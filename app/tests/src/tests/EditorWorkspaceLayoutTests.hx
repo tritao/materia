@@ -6,7 +6,7 @@ import haxeon.ui.docking.DockNode.DockSplitAxis;
 
 class EditorWorkspaceLayoutTests {
   public static function main():Int {
-    var layoutValid = switch (EditorWorkspaceLayout.defaultLayout()) {
+    final layoutValid = switch (EditorWorkspaceLayout.defaultLayout()) {
       case DockNode.Split(DockSplitAxis.Horizontal,
         leftRatio,
         DockNode.Tabs(left, "hierarchy"),

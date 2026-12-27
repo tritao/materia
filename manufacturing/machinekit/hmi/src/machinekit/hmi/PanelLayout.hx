@@ -10,8 +10,6 @@ import cadkit.modeling.FootprintGeometry;
 class PanelLayout {
   /** Outer size of the face plate and its thickness. */
   public final width:Float;
-  public final height:Float;
-  public final thickness:Float;
   /** Case wall thickness; the usable face is inside it. */
   public final wall:Float;
   /** Free depth inside the case behind the face plate. */
@@ -23,8 +21,8 @@ class PanelLayout {
   public final minGap:Float;
 
   public function new(width:Float,
-      height:Float,
-      thickness:Float,
+      public final height:Float,
+      public final thickness:Float,
       wall:Float,
       caseInnerDepth:Float,
       controls:Array<PlacedPart>,
@@ -36,14 +34,12 @@ class PanelLayout {
       if (!(v > 0) || !Math.isFinite(v)) throw "Pendant face dimensions must be positive";
     }
     if (wall * 2 >= width || wall * 2 >= height) throw "Wall is thicker than the face";
-    var ids:Array<String> = [];
+    final ids:Array<String> = [];
     for (c in controls) {
       if (ids.contains(c.id)) throw 'Duplicate control ${c.id}';
       ids.push(c.id);
     }
     this.width = width;
-    this.height = height;
-    this.thickness = thickness;
     this.wall = wall;
     this.caseInnerDepth = caseInnerDepth;
     this.controls = controls.copy();
@@ -59,7 +55,7 @@ class PanelLayout {
   }
 
   /** A copy with one control moved, for layout search. */
-  public function withControl(moved:PlacedPart):PanelLayout return new PanelLayout(width,
+  public function withControl(moved:PlacedPart):PanelLayout return PanelLayout(width,
     height,
     thickness,
     wall,
@@ -95,14 +91,15 @@ class PanelLayout {
   public function assumed():Array<String> return [for (c in controls) if (c.source() == "assumed") c.id];
 
   public function problems():Array<String> {
-    var found:Array<String> = [];
-    var hw = usableHalfWidth(), hh = usableHalfHeight();
+    final found:Array<String> = [];
+    final hw = usableHalfWidth();
+    final hh = usableHalfHeight();
     for (c in controls) {
-      var box = FootprintGeometry.extent(c.keepOut(), c.x, c.y);
+      final box = FootprintGeometry.extent(c.keepOut(), c.x, c.y);
       if (box.x0 < -hw - 1e-9 || box.x1 > hw + 1e-9 || box.y0 < -hh - 1e-9 || box.y1 > hh + 1e-9)
         found.push('${c.id} does not fit inside the usable face (needs x within ${fmt(hw)}, y within ${fmt(hh)} with its keep-out)');
       for (hole in c.holes()) {
-        var r = hole.diameter / 2;
+        final r = hole.diameter / 2;
         if (Math.abs(c.x + hole.x) + r > width / 2 - wall
           || Math.abs(c.y + hole.y) + r > height / 2 - wall) {
           found.push('a hole of ${c.id} reaches the case wall');
@@ -110,8 +107,9 @@ class PanelLayout {
       }
     }
     for (c in controls) {
-      var box = FootprintGeometry.extent(c.body(), c.x, c.y);
-      var wx = width / 2 - wall + 1e-9, wy = height / 2 - wall + 1e-9;
+      final box = FootprintGeometry.extent(c.body(), c.x, c.y);
+      final wx = width / 2 - wall + 1e-9;
+      final wy = height / 2 - wall + 1e-9;
       if (box.x0 < -wx
         || box.x1 > wx || box.y0 < -wy || box.y1 > wy) {
         found.push('the body of ${c.id} reaches into the case wall');
@@ -119,14 +117,14 @@ class PanelLayout {
     }
     for (i in 0...controls.length) {
       for (j in i + 1...controls.length) {
-        var gap = gapBetween(controls[i], controls[j]);
+        final gap = gapBetween(controls[i], controls[j]);
         if (gap < minGap - 1e-9)
           found.push('${controls[i].id} and ${controls[j].id} are ${fmt(gap)} mm apart, less than ${fmt(minGap)}');
       }
     }
     for (i in 0...controls.length) {
       for (j in i + 1...controls.length) {
-        var overlap = bodyGapBetween(controls[i], controls[j]);
+        final overlap = bodyGapBetween(controls[i], controls[j]);
         if (overlap < -1e-9)
           found.push('the bodies of ${controls[i].id} and ${controls[j].id} overlap behind the face by ${fmt(-overlap)} mm');
       }

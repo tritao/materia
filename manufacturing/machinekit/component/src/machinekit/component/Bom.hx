@@ -14,7 +14,7 @@ class Bom {
   public function add(item:BomItem, quantity:Int = 1):Void {
     if (item.partNumber == null || item.partNumber == "") throw "BOM item needs a part number";
     if (quantity <= 0) throw 'BOM quantity for "${item.partNumber}" must be positive';
-    var existing = byPartNumber.get(item.partNumber);
+    final existing = byPartNumber.get(item.partNumber);
     if (existing == null) {
       byPartNumber.set(item.partNumber,
         {
@@ -76,7 +76,7 @@ class Bom {
 
   public function addComponent(component:MachineComponent, quantity:Int = 1):Void {
     if (quantity <= 0) throw "BOM component quantity must be positive";
-    var included = IncludedInPurchase.of(component);
+    final included = IncludedInPurchase.of(component);
     if (included == null) add(component.bom, quantity);
     else includedOwners.push(included.ownerPartNumber);
   }
@@ -87,9 +87,9 @@ class Bom {
       if (!byPartNumber.exists(owner))
         throw 'Included purchase owner missing from BOM: $owner';
     }
-    var result:Array<BomItem> = [];
+    final result:Array<BomItem> = [];
     for (partNumber in order) {
-      var item = byPartNumber.get(partNumber);
+      final item = byPartNumber.get(partNumber);
       if (item != null) {
         result.push({
           partNumber: item.partNumber,
@@ -114,7 +114,7 @@ class Bom {
   }
 
   public function quantity(partNumber:String):Int {
-    var item = byPartNumber.get(partNumber);
+    final item = byPartNumber.get(partNumber);
     return item?.quantity ?? 0;
   }
 
@@ -127,7 +127,8 @@ class Bom {
   /** Copy nested panel data when inventory and BOM snapshots cross ownership boundaries. */
   public static function copyPanel(panel:Null<BomProperties>):Null<BomProperties> {
     if (panel == null) return null;
-    var c = panel.construction, q = c.qualifications;
+    final c = panel.construction;
+    final q = c.qualifications;
     return {
       widthMm: panel.widthMm,
       heightMm: panel.heightMm,

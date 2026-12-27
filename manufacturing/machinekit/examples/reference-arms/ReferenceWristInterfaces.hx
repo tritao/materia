@@ -120,26 +120,27 @@ class ReferenceWristInterfaces {
     return value;
   }
   public static function digest(bytes:Bytes):String {
-    var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
+    final hash = std.crypto.Sha256.digest(bytes);
+    final out = StringBuilder();
     for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
   public static function load(directory:String, expected:String, model:String):Array<WristProfile> {
-    var bytes = std.fs.Files.read(({var _p = std.fs.Path.of(directory).parent();
+    final bytes = std.fs.Files.read(({final _p = std.fs.Path.of(directory).parent();
     _p?.toString() ?? "";
     }) + "/assets/wrist-interfaces.wire.json").unwrap();
     if (digest(bytes) != expected) throw "Changed manufacturer wrist-interface catalog; prepare it again";
-    var catalog:WristInterfaceCatalog = switch std.wire.JsonWire.decode<WristInterfaceCatalog>(bytes.toString()) {
+    final catalog:WristInterfaceCatalog = switch std.wire.JsonWire.decode<WristInterfaceCatalog>(bytes.toString()) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     if (catalog.schema != 1) throw "Unsupported wrist-interface catalog";
-    var selected = [for (p in catalog.profiles) if (p.modelId == model) p];
+    final selected = [for (p in catalog.profiles) if (p.modelId == model) p];
     for (p in selected) {
       validate(p);
       for (port in p.ports) {
         if (port.observedGeometry != null) {
-          var binding:WristGeometryBinding = port.observedGeometry;
+          final binding:WristGeometryBinding = port.observedGeometry;
           if (digest(std.fs.Files.read(directory + "/robot.urdf").unwrap())
             != binding.parentUrdfSha256) {
             throw "Changed wrist observation parent URDF; registration must be reviewed";
@@ -153,7 +154,7 @@ class ReferenceWristInterfaces {
   public static function ur5eForSerial(profiles:Array<WristProfile>, serial:String):WristProfile {
     if (serial == null || !std.regex.Regex.compile("^[0-9]{11}$").unwrap().isMatch(serial))
       throw "UR5e needs its documented 11-digit serial number";
-    var id = serial < "20245501103" ? "ur5e-m8-male" : "ur5e-m8-female";
+    final id = serial < "20245501103" ? "ur5e-m8-male" : "ur5e-m8-female";
     for (p in profiles) {
       if (p.id == id && p.modelId == "ur5e") return p;
     }
@@ -176,14 +177,14 @@ class ReferenceWristInterfaces {
       || profile.ratings.length == 0 || profile.ports.length == 0) {
       throw "Incomplete manufacturer wrist profile";
     }
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (p in profile.ports) {
       if (ids.exists(p.id)
         || p.pins.length != p.contactCount || p.sharedPowerGroup.length == 0) {
         throw "Invalid wrist connector inventory";
       }
       ids.set(p.id, true);
-      var pins = new Map<Int, Bool>();
+      final pins = Map<Int, Bool>();
       for (pin in p.pins) {
         if (pin.number < 1 || pin.number > p.contactCount
           || pins.exists(pin.number) || pin.functions.length == 0) {
@@ -200,7 +201,7 @@ class ReferenceWristInterfaces {
         throw "Qualified wrist placement needs a parent link, frame and source";
       }
     }
-    var cableIds = new Map<String, Bool>();
+    final cableIds = Map<String, Bool>();
     for (c in profile.cables) {
       if (c.id.length == 0 || c.selector.length == 0
         || c.source.length == 0 || cableIds.exists(c.id)) {
@@ -210,7 +211,7 @@ class ReferenceWristInterfaces {
       port(profile, c.portId);
     }
     if (profile.layoutSelection != null) {
-      var selected:WristLayoutSelection = profile.layoutSelection;
+      final selected:WristLayoutSelection = profile.layoutSelection;
       if (!cableIds.exists(selected.cableId) || !Math.isFinite(selected.connectorExitDeg)
         || !Math.isFinite(selected.preferredStudyClockDeg)) {
         throw "Invalid wrist layout selection";
@@ -234,7 +235,7 @@ class ReferenceWristInterfaces {
       if (r.id == ratingId) found = r;
     }
     if (found == null) throw "Select an explicit manufacturer power-rating evidence edition";
-    var rating:WristPowerEvidence = found;
+    final rating:WristPowerEvidence = found;
     for (v in [
       use.voltage,
       use.continuousA,
@@ -254,7 +255,8 @@ class ReferenceWristInterfaces {
       || use.peakA < use.continuousA || use.averageWindowA < use.continuousA) {
       throw "Inconsistent wrist load envelope";
     }
-    var power = port(profile, use.powerPort), signal = port(profile, use.signalPort);
+    final power = port(profile, use.powerPort);
+    final signal = port(profile, use.signalPort);
     pin(profile, power.id, "POWER");
     pin(profile, power.id, "GND");
     var continuous = rating.singlePinContinuousA;
@@ -264,7 +266,7 @@ class ReferenceWristInterfaces {
       pin(profile, power.id, "GND_EXTRA");
       continuous = number(rating.dualPinContinuousA);
     } else if (use.powerMode != "single-pin") throw "Unknown wrist power mode";
-    var peak = rating.peakA == null ? continuous : number(rating.peakA);
+    final peak = rating.peakA == null ? continuous : number(rating.peakA);
     if (use.continuousA > continuous + 1e-9
       || use.averageWindowA > continuous + 1e-9 || use.peakA > peak + 1e-9) {
       throw "Wrist shared power rating exceeded";
@@ -278,7 +280,7 @@ class ReferenceWristInterfaces {
         || use.peakDutyFraction > number(rating.peakDutyFraction)) {
         throw "Wrist peak duration/duty exceeded";
       }
-      var fraction = Math.max(use.peakDutyFraction, Math.min(1, use.peakDurationS / number(rating.averageWindowS)));
+      final fraction = Math.max(use.peakDutyFraction, Math.min(1, use.peakDurationS / number(rating.averageWindowS)));
       if (use.averageWindowA + 1e-9 < use.peakA
         * fraction + use.continuousA * (1 - fraction)) {
         throw "Stated window average understates the load envelope";
@@ -322,10 +324,12 @@ class ReferenceWristInterfaces {
       if (c.id == cableId) found = c;
     }
     if (found == null) throw "Unknown manufacturer cable candidate";
-    var c:WristCableEvidence = found, p = port(profile, c.portId), gaps:Array<String> = [];
+    final c:WristCableEvidence = found;
+    final p = port(profile, c.portId);
+    final gaps:Array<String> = [];
     if (c.exactPartNumber == null || c.exactPartNumber.length == 0) gaps.push("exact cable/plug part number");
     if (c.drawingSource == null || c.drawingSource.length == 0) gaps.push("dimensioned supplier drawing");
-    var sha = c.geometrySha256;
+    final sha = c.geometrySha256;
     if (sha == null || !std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(sha))
       gaps.push("verified plug CAD/envelope hash");
     if (c.seatingOffsetMm == null
@@ -349,16 +353,16 @@ class ReferenceWristInterfaces {
     return gaps;
   }
   public static function requireCableGeometry(profile:WristProfile, cableId:String):Void {
-    var gaps = cableGeometryGaps(profile, cableId);
+    final gaps = cableGeometryGaps(profile, cableId);
     if (gaps.length > 0) throw "Cable placement unavailable: " + gaps.join(", ");
   }
   public static function requireObservedGeometry(profile:WristProfile, portId:String):WristGeometryBinding {
-    var binding = port(profile, portId).observedGeometry;
+    final binding = port(profile, portId).observedGeometry;
     if (binding == null) throw "No source CAD observation for this wrist port";
     return binding;
   }
   public static function requireMatingFrame(profile:WristProfile, portId:String):AssemblyFrame {
-    var p = port(profile, portId);
+    final p = port(profile, portId);
     if (p.geometryStatus != "qualified" || p.matingFrame
       == null) {
       throw "Wrist mating position/key orientation has not been qualified against this source revision";

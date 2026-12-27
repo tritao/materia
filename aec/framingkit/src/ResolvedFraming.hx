@@ -88,7 +88,6 @@ class ResolvedFraming {
       || building.storeys.exists(l -> l.frameFixings.length > 0 || l.ceilings.length > 1
       || l.slabs.exists(p -> p.floorFoundation > 0 || p.subdivided));
 
-  public final building:Building;
   public final foundationSupport:Null<FoundationSupport>;
   public final walls:Array<ResolvedWallFraming> = [];
 
@@ -108,28 +107,28 @@ class ResolvedFraming {
     return [for (storey in building.storeys) for (panel in storey.horizontalPanels()) if (panel.floorProfile != "")
       {
         final schedule = FloorFraming.machining(panel);
-        new ResolvedFloorFraming(storey, panel, [], [], schedule, finishes: CeilingLining.pieces(panel, schedule));
+        ResolvedFloorFraming(storey, panel, [], [], schedule, finishes: CeilingLining.pieces(panel, schedule));
       }];
 
   public function requireSnapshot(source:Building):Void {
-    if (source != building) throw new Exception("Resolved framing belongs to a different building snapshot");
+    if (source != building) throw Exception("Resolved framing belongs to a different building snapshot");
   }
 
   /** Unified ordered view of all framed shop hosts: walls, floors/ceilings, roof cassettes and general roofs. */
   public function hosts():Array<ResolvedHost> {
     final result:Array<ResolvedHost> = [];
     for (wall in walls)
-      result.push(new ResolvedHost(wall.storey.id, wall.wall.id, wall.wall.label, WallHost(wall), wall.schedule));
+      result.push(ResolvedHost(wall.storey.id, wall.wall.id, wall.wall.label, WallHost(wall), wall.schedule));
     for (floor in floors) {
-      result.push(new ResolvedHost(floor.storey.id, floor.panel.id,
+      result.push(ResolvedHost(floor.storey.id, floor.panel.id,
         floor.storey.label + " / " + floor.panel.space.label, FloorHost(floor), floor.schedule));
     }
     for (unit in cassettes) {
-      result.push(new ResolvedHost(unit.roof.spec.level, unit.id,
+      result.push(ResolvedHost(unit.roof.spec.level, unit.id,
         unit.roof.spec.label + " / Cassette " + unit.index, CassetteHost(unit), unit.schedule));
     }
     for (roofFrame in generalRoofs) {
-      result.push(new ResolvedHost(roofFrame.roof.spec.level, roofFrame.id, roofFrame.roof.spec.label,
+      result.push(ResolvedHost(roofFrame.roof.spec.level, roofFrame.id, roofFrame.roof.spec.label,
         GeneralRoofHost(roofFrame), [for (m in roofFrame.members) m.toMemberSchedule()]));
     }
     return result;
@@ -170,8 +169,7 @@ class ResolvedFraming {
     return 'Rivet hole $hole mm';
   }
 
-  public function new(building:Building, preferCentredFeet:Bool = false) {
-    this.building = building;
+  public function new(public final building:Building, preferCentredFeet:Bool = false) {
     foundationSupport = FoundationSupport.from(building);
     dowels = ConcreteJoint.layout(building);
     floors = resolveFloors(building);
@@ -187,7 +185,7 @@ class ResolvedFraming {
         final head = SteelRoofHead.resolve(building, wall, storey);
         final schedule = SteelFraming.machining(wall, storey, network, head, true);
         final skin = WallSheathing.faces(wall, storey, network, head);
-        this.walls.push(new ResolvedWallFraming(storey, wall, [], schedule, skin, network.along(wall.id), []));
+        this.walls.push(ResolvedWallFraming(storey, wall, [], schedule, skin, network.along(wall.id), []));
       }
     }
     for (floor in floors) LatticeConnections.braces(floor.panel.id, floor.schedule, floor.rivets);
@@ -198,7 +196,7 @@ class ResolvedFraming {
     for (unit in cassettes) {
       final other = unit.neighbor == 0
         ? null : cassettes.find(u -> u.roof.spec.id == unit.roof.spec.id && u.index == unit.neighbor)
-        ?? throw new Exception("Missing opposite cassette");
+        ?? throw Exception("Missing opposite cassette");
       ConnectionPattern.apply(unit, other, walls, preferCentredFeet);
       LatticeConnections.braces(unit.id, unit.schedule, unit.rivets);
       LatticeConnections.straps(unit);

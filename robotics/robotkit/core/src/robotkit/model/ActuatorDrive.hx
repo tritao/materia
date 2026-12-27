@@ -51,9 +51,9 @@ class ActuatorDrive {
 
   public static function fromSpec(spec:ActuatorDriveSpec):ActuatorDrive return switch spec {
     case Stepper(s):
-      new StepperDrive(s.fullStepsPerRevolution, s.rotorInertia, s.holdingTorque, TorqueSpeedCurve.unflatten(s.curve));
+      StepperDrive(s.fullStepsPerRevolution, s.rotorInertia, s.holdingTorque, TorqueSpeedCurve.unflatten(s.curve));
     case Servo(s):
-      new ServoDrive(s.ratedTorque,
+      ServoDrive(s.ratedTorque,
         s.peakTorque,
         s.ratedSpeed,
         s.maxSpeed,
@@ -68,7 +68,7 @@ class ActuatorDrive {
   public static function fromCylinderSpec(spec:CylinderDriveSpec,
       scale:Float = 1.0, ?retractedPosition:Float):CylinderDrive return switch spec.control {
         case Pneumatic(ratedSpeed, normallyToA, loadHolding):
-          new PneumaticDrive(spec.bore * scale,
+          PneumaticDrive(spec.bore * scale,
             spec.rod * scale,
             spec.stroke * scale,
             ratedSpeed * scale,
@@ -80,9 +80,9 @@ class ActuatorDrive {
             spec.extendSign,
             loadHolding == true);
         case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint):
-          var channelB = spec.channelB;
+          final channelB = spec.channelB;
           if (channelB == null) throw "Hydraulic cylinder drive has no return coil";
-          new HydraulicDrive(spec.bore * scale,
+          HydraulicDrive(spec.bore * scale,
             spec.rod * scale,
             spec.stroke * scale,
             spec.pressurePa,
@@ -104,22 +104,19 @@ class ActuatorDrive {
  * deployment adds it.
  */
 class StepperDrive extends ActuatorDrive {
-  public final fullStepsPerRevolution:Float;
-  public final holdingTorque:Float;
 
-  public function new(fullStepsPerRevolution:Float, rotorInertia:Float, holdingTorque:Float, pullOut:TorqueSpeedCurve) {
+  public function new(public final fullStepsPerRevolution:Float, rotorInertia:Float, public final holdingTorque:Float,
+      pullOut:TorqueSpeedCurve) {
     super(rotorInertia, pullOut);
     if (!Math.isFinite(fullStepsPerRevolution)
       || fullStepsPerRevolution <= 0.0) {
       throw "A stepper needs a positive number of full steps per revolution";
     }
     if (!Math.isFinite(holdingTorque) || holdingTorque < 0.0) throw "Holding torque must be finite and non-negative";
-    this.fullStepsPerRevolution = fullStepsPerRevolution;
-    this.holdingTorque = holdingTorque;
   }
 
   /** A stepper with a stated step count and no torque ratings. */
-  public static function stepsOnly(fullStepsPerRevolution:Float):StepperDrive return new StepperDrive(fullStepsPerRevolution,
+  public static function stepsOnly(fullStepsPerRevolution:Float):StepperDrive return StepperDrive(fullStepsPerRevolution,
     0.0,
     0.0,
     TorqueSpeedCurve.flat(0.0, 1.0));
@@ -143,18 +140,15 @@ class StepperDrive extends ActuatorDrive {
  * actuator's `servoStiffness` and `servoDamping`.
  */
 class ServoDrive extends ActuatorDrive {
-  public final ratedTorque:Float;
   public final peakTorqueValue:Float;
-  public final ratedSpeed:Float;
   public final maxSpeedValue:Float;
-  public final encoderCounts:Float;
 
-  public function new(ratedTorque:Float,
+  public function new(public final ratedTorque:Float,
       peakTorque:Float,
-      ratedSpeed:Float,
+      public final ratedSpeed:Float,
       maxSpeed:Float,
       rotorInertia:Float,
-      encoderCounts:Float,
+      public final encoderCounts:Float,
       ?envelope:TorqueSpeedCurve) {
     super(rotorInertia,
       envelope ?? ServoDrive.defaultEnvelope(ratedTorque, peakTorque, ratedSpeed, maxSpeed));
@@ -163,11 +157,8 @@ class ServoDrive extends ActuatorDrive {
       throw "A servo needs 0 < rated torque <= peak torque and 0 < rated speed <= max speed";
     }
     if (!Math.isFinite(encoderCounts) || encoderCounts < 0.0) throw "Encoder counts must be finite and non-negative";
-    this.ratedTorque = ratedTorque;
     this.peakTorqueValue = peakTorque;
-    this.ratedSpeed = ratedSpeed;
     this.maxSpeedValue = maxSpeed;
-    this.encoderCounts = encoderCounts;
   }
 
   /**
@@ -177,7 +168,7 @@ class ServoDrive extends ActuatorDrive {
   public static function defaultEnvelope(ratedTorque:Float,
       peakTorque:Float, ratedSpeed:Float, maxSpeed:Float):TorqueSpeedCurve {
     if (maxSpeed <= ratedSpeed) return TorqueSpeedCurve.flat(peakTorque, maxSpeed);
-    return new TorqueSpeedCurve([0.0, ratedSpeed, maxSpeed], [peakTorque, peakTorque, ratedTorque]);
+    return TorqueSpeedCurve([0.0, ratedSpeed, maxSpeed], [peakTorque, peakTorque, ratedTorque]);
   }
 
   /**
@@ -206,28 +197,19 @@ class ServoDrive extends ActuatorDrive {
 
 /** Shared double-acting cylinder dimensions, pressure forces and process channels in SI units. */
 class CylinderDrive extends ActuatorDrive {
-  public final bore:Float;
-  public final rod:Float;
-  public final stroke:Float;
-  public final ratedSpeed:Float;
-  public final pressurePa:Float;
   /** The occurrence of the fluid supply that feeds this cylinder's valve; its live pressure scales the forces. */
   public final supply:String;
-  public final channelA:String;
-  public final channelB:Null<String>;
-  public final normallyToA:Bool;
-  public final extendSign:Float;
 
-  function new(bore:Float,
-      rod:Float,
-      stroke:Float,
-      ratedSpeed:Float,
-      pressurePa:Float,
+  function new(public final bore:Float,
+      public final rod:Float,
+      public final stroke:Float,
+      public final ratedSpeed:Float,
+      public final pressurePa:Float,
       supply:String,
-      channelA:String,
-      channelB:Null<String>,
-      normallyToA:Bool,
-      extendSign:Float) {
+      public final channelA:String,
+      public final channelB:Null<String>,
+      public final normallyToA:Bool,
+      public final extendSign:Float) {
     super(0.0, TorqueSpeedCurve.flat(0.0, ratedSpeed));
     if (!(bore > rod && rod > 0 && stroke > 0 && ratedSpeed > 0 && pressurePa >= 0) || !Math.isFinite(bore
       + rod + stroke + ratedSpeed + pressurePa) || supply == null || supply == "" || channelA == null
@@ -235,16 +217,7 @@ class CylinderDrive extends ActuatorDrive {
       || (extendSign != 1.0 && extendSign != -1.0)) {
       throw "Invalid cylinder drive";
     }
-    this.bore = bore;
-    this.rod = rod;
-    this.stroke = stroke;
-    this.ratedSpeed = ratedSpeed;
-    this.pressurePa = pressurePa;
     this.supply = supply;
-    this.channelA = channelA;
-    this.channelB = channelB;
-    this.normallyToA = normallyToA;
-    this.extendSign = extendSign;
     if (!Math.isFinite(extensionForce() + retractionForce())) throw "Cylinder pressure-area force overflows";
   }
 
@@ -301,10 +274,6 @@ class PneumaticDrive extends CylinderDrive {
 
 /** Flow-limited hydraulic cylinder. Coincident coil states close the valve centre. */
 class HydraulicDrive extends CylinderDrive {
-  public final approachSpeed:Float;
-  public final workingSpeed:Float;
-  public final returnSpeed:Float;
-  public final changePoint:Float;
   /** Joint coordinate at which the cylinder is retracted, in metres. */
   public final retractedPosition:Float;
 
@@ -313,10 +282,10 @@ class HydraulicDrive extends CylinderDrive {
       stroke:Float,
       pressurePa:Float,
       supply:String,
-      approachSpeed:Float,
-      workingSpeed:Float,
-      returnSpeed:Float,
-      changePoint:Float,
+      public final approachSpeed:Float,
+      public final workingSpeed:Float,
+      public final returnSpeed:Float,
+      public final changePoint:Float,
       channelA:String,
       channelB:String,
       extendSign:Float,
@@ -336,10 +305,6 @@ class HydraulicDrive extends CylinderDrive {
       + changePoint + retractedPosition)) {
       throw "Invalid hydraulic phase speeds, change point or valve channels";
     }
-    this.approachSpeed = approachSpeed;
-    this.workingSpeed = workingSpeed;
-    this.returnSpeed = returnSpeed;
-    this.changePoint = changePoint;
     this.retractedPosition = retractedPosition;
   }
   override public function extensionSpeed(extension:Float):Float {

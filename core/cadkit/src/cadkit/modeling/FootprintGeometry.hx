@@ -5,7 +5,7 @@ class FootprintGeometry {
   /** The shape's centre and what it is made of: a `Shifted` footprint unwrapped to its plain shape and total offset. */
   public static function resolve(f:Footprint):{shape:Footprint, dx:Float, dy:Float} return switch f {
     case Shifted(inner, dx, dy):
-      var r = resolve(inner);
+      final r = resolve(inner);
       {
         shape: r.shape, dx: r.dx + dx, dy: r.dy + dy
       };
@@ -15,7 +15,7 @@ class FootprintGeometry {
 
   /** Half the width and height of the box about the footprint's origin that contains the shape. */
   public static function halfExtent(f:Footprint):{x:Float, y:Float} {
-    var r = resolve(f);
+    final r = resolve(f);
     return switch r.shape {
       case Circle(d):
         {x: d / 2 + Math.abs(r.dx), y: d / 2 + Math.abs(r.dy)};
@@ -28,8 +28,8 @@ class FootprintGeometry {
 
   /** The box that exactly contains the shape when its footprint's origin is at (x, y). */
   public static function extent(f:Footprint, x:Float, y:Float):{x0:Float, x1:Float, y0:Float, y1:Float} {
-    var r = resolve(f);
-    var hx = switch r.shape {
+    final r = resolve(f);
+    final hx = switch r.shape {
       case Circle(d):
         d / 2;
       case Rect(w, _):
@@ -37,7 +37,7 @@ class FootprintGeometry {
       case _:
         throw "Unknown footprint";
     };
-    var hy = switch r.shape {
+    final hy = switch r.shape {
       case Circle(d):
         d / 2;
       case Rect(_, h):
@@ -45,7 +45,7 @@ class FootprintGeometry {
       case _:
         throw "Unknown footprint";
     };
-    var cx = x + r.dx, cy = y + r.dy;
+    final cx = x + r.dx, cy = y + r.dy;
     return {x0: cx - hx, x1: cx + hx, y0: cy - hy, y1: cy + hy};
   }
 
@@ -63,7 +63,7 @@ class FootprintGeometry {
 
   /** Radius of the smallest circle around the footprint's origin that contains the shape. */
   public static function maxRadius(f:Footprint):Float {
-    var r = resolve(f);
+    final r = resolve(f);
     return switch r.shape {
       case Circle(d):
         Math.sqrt(sq(r.dx) + sq(r.dy)) + d / 2;
@@ -90,7 +90,8 @@ class FootprintGeometry {
     case Circle(d):
       Math.sqrt(sq(px - fx) + sq(py - fy)) - d / 2;
     case Rect(w, h):
-      var dx = Math.abs(px - fx) - w / 2, dy = Math.abs(py - fy) - h / 2;
+      final dx = Math.abs(px - fx) - w / 2;
+      final dy = Math.abs(py - fy) - h / 2;
       dx > 0 || dy > 0 ? Math.sqrt(sq(Math.max(dx, 0.0)) + sq(Math.max(dy, 0.0))) : Math.max(dx, dy);
     case Shifted(inner, sx, sy):
       distanceTo(inner, fx + sx, fy + sy, px, py);
@@ -100,7 +101,8 @@ class FootprintGeometry {
 
   /** Gap between two shapes (negative when they overlap), each centred at its own position. */
   public static function gap(a:Footprint, ax:Float, ay:Float, b:Footprint, bx:Float, by:Float):Float {
-    var ra = resolve(a), rb = resolve(b);
+    final ra = resolve(a);
+    final rb = resolve(b);
     return plainGap(ra.shape, ax + ra.dx, ay + ra.dy, rb.shape, bx + rb.dx, by + rb.dy);
   }
 
@@ -113,7 +115,8 @@ class FootprintGeometry {
         case [Rect(_, _), Circle(_)]:
           distanceTo(a, ax, ay, bx, by) - radius(b);
         case [Rect(wa, ha), Rect(wb, hb)]:
-          var gx = Math.abs(ax - bx) - (wa + wb) / 2, gy = Math.abs(ay - by) - (ha + hb) / 2;
+          final gx = Math.abs(ax - bx) - (wa + wb) / 2;
+          final gy = Math.abs(ay - by) - (ha + hb) / 2;
           gx > 0 && gy > 0 ? Math.sqrt(gx * gx + gy * gy) : Math.max(gx, gy);
         case _:
           throw "Unknown footprint";
@@ -132,9 +135,9 @@ class FootprintGeometry {
   };
 
   static function block(w:Float, h:Float, x:Float, y:Float, z0:Float, z1:Float):Part {
-    var raw = Part.box(w, h, z1 - z0);
+    final raw = Part.box(w, h, z1 - z0);
     defer raw.close();
-    return raw.translated(new Vector(x, y, z0));
+    return raw.translated(Vector(x, y, z0));
   }
 
   static function radius(f:Footprint):Float return switch f {

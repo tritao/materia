@@ -10,24 +10,24 @@ import machinekit.standard.SocketHeadCapScrew;
 
 class ValidationPipeline {
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception(message);
+    if (!ok) throw Exception(message);
   }
 
   static function contract(rules:Array<AssemblyRule>):RecipeContract return RecipeContract.compileAssembly([
     "plate" => MotorPlate.recipeType(), "motor" => NemaStepper.namedRecipeType(),
     "screw" => SocketHeadCapScrew.recipeType()
-  ], new AssemblyValidation(rules)).unwrap();
+  ], AssemblyValidation(rules)).unwrap();
 
   public static function run():Void {
     final source = Embed.text("../motor-mount.hxon");
     final issues:Array<ComponentDiagnostic> = [];
     final warning:AssemblyRule = assembly -> {
-      final result = new Diagnostics();
+      final result = Diagnostics();
       result.warning("fixture.warning", "c2", "Review finish");
       return result;
     };
     final reject:AssemblyRule = assembly -> {
-      final result = new Diagnostics();
+      final result = Diagnostics();
       result.error("fixture.reject", "c2", "Plate unavailable");
       return result;
     };
@@ -48,7 +48,7 @@ class ValidationPipeline {
       case Ok(_): false;
     }, "String error contract lost");
     issues.truncate(0);
-    final broken:AssemblyRule = assembly -> throw new Exception("Unavailable rule");
+    final broken:AssemblyRule = assembly -> throw Exception("Unavailable rule");
     check(RecipeDocument.load(contract([broken, reject]), source, issues).isErr() && issues.length == 2
       && issues[0].code == "assembly.rule" && issues[1].code == "fixture.reject",
       "Rule failed silently or stopped later checks");

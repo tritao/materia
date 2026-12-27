@@ -4,7 +4,7 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 
 class JointMotionTests {
-  static function target(x:Float, y:Float):Transform3 return Transform3.from(new Vec3(x, y, 0), Quat.identity());
+  static function target(x:Float, y:Float):Transform3 return Transform3.from(Vec3(x, y, 0), Quat.identity());
 
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
@@ -14,7 +14,7 @@ class JointMotionTests {
     var q = [0.0, 0.0];
     var certificates = 0;
     var writes = 0;
-    var motion = new JointScrewdrivingMotion(() -> q, (sample, _) -> {
+    final motion = JointScrewdrivingMotion(() -> q, (sample, _) -> {
       writes++;
       q = sample.copy();
       sample[0] = 1000;
@@ -40,17 +40,17 @@ class JointMotionTests {
     motion.move(target(0, 0), false);
     motion.update(0.2);
     motion.stop();
-    var stopped = q.copy();
+    final stopped = q.copy();
     motion.update(1);
     check(motion.stopped() && q[0] == stopped[0] && q[1] == stopped[1],
       "Planning stop must preserve its accepted joint sample");
     motion.move(target(0, 0), false);
     q[0] += 0.01;
-    var committed = writes;
+    final committed = writes;
     motion.update(0.1);
     check(motion.failure() != null && !motion.stopped() && writes == committed,
       "An external state change must invalidate the certified curve before another sample is written");
-    var ignored = new JointScrewdrivingMotion(() -> [0.0], (_, _) -> {}, _ -> [1.0], (_, _, _) -> {}, [1]);
+    final ignored = JointScrewdrivingMotion(() -> [0.0], (_, _) -> {}, _ -> [1.0], (_, _, _) -> {}, [1]);
     ignored.move(target(1, 0), false);
     ignored.update(1);
     check(ignored.failure() != null && !ignored.completed(),
@@ -60,8 +60,8 @@ class JointMotionTests {
     var peakSpeed = 0.0;
     var peakAcceleration = 0.0;
     var seconds = 0.0;
-    var smooth = new JointScrewdrivingMotion(() -> smoothQ, (next, dt) -> {
-      var speed = (next[0] - smoothQ[0]) / dt;
+    final smooth = JointScrewdrivingMotion(() -> smoothQ, (next, dt) -> {
+      final speed = (next[0] - smoothQ[0]) / dt;
       peakSpeed = Math.max(peakSpeed, Math.abs(speed));
       peakAcceleration = Math.max(peakAcceleration, Math.abs(speed - velocity) / dt);
       velocity = speed;
@@ -78,7 +78,7 @@ class JointMotionTests {
     var offlineQ = [0.0];
     var offlineSeconds = 0.0;
     var offlineWrites = 0;
-    var offline = new JointScrewdrivingMotion(() -> offlineQ, (next, dt) -> {
+    final offline = JointScrewdrivingMotion(() -> offlineQ, (next, dt) -> {
       offlineQ = next;
       offlineSeconds += dt;
       offlineWrites++;
@@ -89,7 +89,7 @@ class JointMotionTests {
     check(offline.completed() && offlineQ[0] == 1 && offlineWrites == 2
       && Math.abs(offlineSeconds - Math.sqrt(20 / Math.sqrt(3))) < 1e-12,
       "Offline edge completion must preserve the bounded profile duration after a partial sample");
-    var before = offlineSeconds;
+    final before = offlineSeconds;
     offline.move(target(1, 0), false);
     offline.finishEdge();
     check(offline.completed() && offlineSeconds == before && offlineWrites == 2,
@@ -100,7 +100,7 @@ class JointMotionTests {
     check(offline.failure() != null && offlineWrites == 2 && offlineSeconds == before,
       "Offline completion must refuse an intervening state change before writing or advancing time");
     var blockedZero = false;
-    var zero = new JointScrewdrivingMotion(() -> [0.0], (_, _) -> {
+    final zero = JointScrewdrivingMotion(() -> [0.0], (_, _) -> {
       throw "Zero edge must not write";
     }, _ -> [0.0], (_, _, _) -> {
       if (blockedZero) throw "New obstruction";
@@ -113,7 +113,7 @@ class JointMotionTests {
     var edges = 0;
     var routeWrites = 0;
     var path = [[0.0, 0.0], [0.0, 1.0], [1.0, 1.0], [1.0, 0.0]];
-    var routed = new JointScrewdrivingMotion(() -> routedQ, (next, _) -> {
+    final routed = JointScrewdrivingMotion(() -> routedQ, (next, _) -> {
       routedQ = next;
       routeWrites++;
     }, _ -> [1.0, 0.0], (a, b, contact) -> {
@@ -137,7 +137,7 @@ class JointMotionTests {
     for (fault in ["endpoint", "late-edge", "state-change"]) {
       var state = [0.0, 0.0];
       var count = 0;
-      var refusedRoute = new JointScrewdrivingMotion(() -> state, (next, _) -> {
+      final refusedRoute = JointScrewdrivingMotion(() -> state, (next, _) -> {
         state = next;
         count++;
       }, _ -> [1.0, 0.0], (a, b, _) -> {
@@ -153,7 +153,7 @@ class JointMotionTests {
     routed.move(target(1, 0), false);
     routed.update(0.2);
     routed.stop();
-    var last = routedQ.copy();
+    final last = routedQ.copy();
     routed.update(10);
     check(routed.stopped() && routedQ[0] == last[0] && routedQ[1] == last[1],
       "Stopping must discard every pending route edge");

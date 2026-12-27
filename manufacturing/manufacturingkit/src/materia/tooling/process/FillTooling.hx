@@ -17,11 +17,11 @@ import materia.tooling.panel.PanelContours;
  */
 class FillTooling {
   public static function project(p:CastingMoldPlan):{blockers:Array<MoldBox>, unsupportedIds:Array<String>} {
-    var blockers:Array<MoldBox> = [], unsupportedIds:Array<String> = [];
-    var fill = p.document.setup.fillHeightMm;
+    final blockers:Array<MoldBox> = [], unsupportedIds:Array<String> = [];
+    final fill = p.document.setup.fillHeightMm;
     function add(box:MoldBox):Bool {
       if (box.z + box.height < fill - 1e-7) return false;
-      var footprint:MoldBox = {
+      final footprint:MoldBox = {
         x: box.x,
         y: box.y,
         z: p.envelope.z,
@@ -29,17 +29,18 @@ class FillTooling {
         depth: box.depth,
         height: p.envelope.height
       };
-      var clip = BoxAlgebra.intersection(footprint, p.envelope);
+      final clip = BoxAlgebra.intersection(footprint, p.envelope);
       if (clip == null) return false;
       blockers.push({x: clip.x, y: clip.y, z: 0, width: clip.width, depth: clip.depth, height: 1});
       return true;
     }
     function prism(contour:Array<CastingSegment>,
         depth:Float, pose:materia.assembly.AssemblyRecord.AssemblyFrame):Array<MoldBox> {
-      var xs = [for (edge in contour) edge.start.x], ys = [for (edge in contour) edge.start.y];
+      final xs = [for (edge in contour) edge.start.x];
+      final ys = [for (edge in contour) edge.start.y];
       std.Comparison.sort(xs);
       std.Comparison.sort(ys);
-      var boxes:Array<MoldBox> = [];
+      final boxes:Array<MoldBox> = [];
       for (i in 0...xs.length - 1) {
         for (j in 0...ys.length - 1) {
           if (xs[i + 1] - xs[i] > 1e-7
@@ -58,13 +59,13 @@ class FillTooling {
     function orthogonal(contour:Array<CastingSegment>):Bool return !contour.any(edge -> edge.center != null
       || (Math.abs(edge.end.x - edge.start.x) > 1e-7 && Math.abs(edge.end.y - edge.start.y) > 1e-7));
     for (member in p.panels.members.concat(p.supportPanels)) {
-      var outline = PanelContours.outside(member.panel), thickness = member.panel.stock.measuredThickness;
-      var bounds = CastingProfileGeometry.bounds(outline);
-      var broad = CastingMoldPlanner.box(bounds.width,
+      final outline = PanelContours.outside(member.panel), thickness = member.panel.stock.measuredThickness;
+      final bounds = CastingProfileGeometry.bounds(outline);
+      final broad = CastingMoldPlanner.box(bounds.width,
         bounds.height,
         thickness,
         F.compose(member.pose, F.translation(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0)));
-      var old = blockers.length;
+      final old = blockers.length;
       if (!add(broad)) continue;
       blockers.splice(old, 1);
       if (!orthogonal(outline)) {
@@ -75,18 +76,18 @@ class FillTooling {
       var material = prism(outline, thickness, member.pose);
       for (op in member.panel.operations) {
         if (op.kind != OutsideProfile) {
-          var pose = op.side == materia.tooling.ToolingEnums.MachiningSide.PositiveZ ? F.compose(member.pose,
+          final pose = op.side == materia.tooling.ToolingEnums.MachiningSide.PositiveZ ? F.compose(member.pose,
             F.translation(0, 0, thickness - op.depth)) : member.pose;
           if (orthogonal(op.contour)) {
             material = BoxAlgebra.subtract(material, prism(op.contour, op.depth, pose));
           }
           else {
-            var cutBounds = CastingProfileGeometry.bounds(op.contour);
-            var cut = CastingMoldPlanner.box(cutBounds.width,
+            final cutBounds = CastingProfileGeometry.bounds(op.contour);
+            final cut = CastingMoldPlanner.box(cutBounds.width,
               cutBounds.height,
               op.depth,
               F.compose(pose, F.translation(cutBounds.x + cutBounds.width / 2, cutBounds.y + cutBounds.height / 2, 0)));
-            var before = blockers.length;
+            final before = blockers.length;
             if (add(cut)) {
               blockers.splice(before, 1);
               unsupportedIds.push(member.panel.id);
@@ -104,8 +105,8 @@ class FillTooling {
             prism(cut.operation.contour, cut.operation.depth, cut.pose));
         }
         else {
-          var bounds = CastingProfileGeometry.bounds(cut.operation.contour);
-          var before = blockers.length;
+          final bounds = CastingProfileGeometry.bounds(cut.operation.contour);
+          final before = blockers.length;
           if (add(CastingMoldPlanner.box(bounds.width,
             bounds.height,
             cut.operation.depth,
@@ -117,7 +118,7 @@ class FillTooling {
       }
       for (box in material) add(box);
       for (profile in volume.profiles) {
-        var exact = materia.tooling.casting.MoldRegions
+        final exact = materia.tooling.casting.MoldRegions
           .boxes(materia.casting.CastingRegion.Difference(materia.casting.CastingRegion.Placed({
             solid: materia.casting.CastingFeature.CastingGeometrySolid.Prism(profile.contour, profile.depth),
             pose: profile.pose
@@ -127,7 +128,7 @@ class FillTooling {
           for (box in exact) add(box);
         }
         else {
-          var bounds = CastingProfileGeometry.bounds(profile.contour);
+          final bounds = CastingProfileGeometry.bounds(profile.contour);
           if (add(CastingMoldPlanner.box(bounds.width,
             bounds.height,
             profile.depth,
@@ -138,22 +139,22 @@ class FillTooling {
       }
     }
     for (core in p.cores) {
-      var exact = materia.tooling.casting.MoldRegions.boxes(core.cavity);
+      final exact = materia.tooling.casting.MoldRegions.boxes(core.cavity);
       if (exact != null) {
         for (box in exact) add(box);
       }
       else {
-        var bounds = MoldCores.stockBounds(core.cavity, core.id);
+        final bounds = MoldCores.stockBounds(core.cavity, core.id);
         if (bounds.z + bounds.height >= fill) unsupportedIds.push(core.id);
       }
     }
     for (insert in p.document.input.inserts) {
-      var boxes = materia.tooling.casting.MoldRegions.boxes(materia.tooling.casting.MoldRegions.insert(p.document,
+      final boxes = materia.tooling.casting.MoldRegions.boxes(materia.tooling.casting.MoldRegions.insert(p.document,
         insert.id));
       if (boxes == null) unsupportedIds.push(insert.id);
       else for (box in boxes) add(box);
     }
-    var unique:Array<String> = [];
+    final unique:Array<String> = [];
     for (id in unsupportedIds) {
       if (!unique.contains(id)) unique.push(id);
     }

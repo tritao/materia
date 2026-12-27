@@ -22,36 +22,28 @@ typedef PlateSeat = {
  * width along Y) are cut clean through.
  */
 class SeatedPlate extends MachineComponent {
-  public final length:Float;
-  public final width:Float;
-  public final thickness:Float;
   public final slots:Array<{x:Float, y:Float, length:Float, width:Float}>;
-  public final seats:Array<PlateSeat>;
 
   public function new(drawing:String,
-      length:Float,
-      width:Float,
-      thickness:Float,
+      public final length:Float,
+      public final width:Float,
+      public final thickness:Float,
       name:String,
-      seats:Array<PlateSeat>,
+      public final seats:Array<PlateSeat>,
       ?slots:Array<{x:Float, y:Float, length:Float, width:Float}>,
       material:String = "aluminium 6061") {
     if (!(length > 0) || !(width > 0) || !(thickness > 0)) throw "A seated plate needs positive dimensions";
-    var slotList = slots ?? [];
+    final slotList = slots ?? [];
     this.slots = slotList;
-    this.seats = seats;
     super('${name.toUpperCase()}-${Dimension.format(length)}x${Dimension.format(width)}x${Dimension.format(thickness)}'
       + layoutTag(seats,
       slotList),
       name,
       material,
       true);
-    this.length = length;
-    this.width = width;
-    this.thickness = thickness;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     for (seat in seats) addConnector(seat.name, Mount, seat.frame);
   }
@@ -62,7 +54,7 @@ class SeatedPlate extends MachineComponent {
    */
   static function layoutTag(seats:Array<PlateSeat>, slots:Array<{x:Float, y:Float, length:Float, width:Float}>):String {
     if (seats.length == 0 && slots.length == 0) return "";
-    var text = new StringBuilder();
+    final text = StringBuilder();
     function number(value:Float):Void text.append('${(value * 1000.0).round().toInt64()}' + ",");
     for (seat in seats) {
       text.append(seat.name + ":");
@@ -87,8 +79,8 @@ class SeatedPlate extends MachineComponent {
     }
     // FNV-1a, 32 bits: stable across runs and targets.
     var hash = 0x811c9dc5;
-    var source = text.toString();
-    var bytes = source.utf8Bytes();
+    final source = text.toString();
+    final bytes = source.utf8Bytes();
     for (index in 0...bytes.length) {
       hash = hash ^ (bytes.get(index) & 0xff);
       hash = hash * 0x01000193;
@@ -104,8 +96,8 @@ class SeatedPlate extends MachineComponent {
   public static function underneath(x:Float, y:Float):AssemblyFrame return AssemblyFrames.axial(x, y, 0);
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = [drawingNumber, materialSpec(), number(length), number(width), number(thickness)];
+    final number = machinekit.component.ComponentNumberKey.encode;
+    final inputs = [drawingNumber, materialSpec(), number(length), number(width), number(thickness)];
     for (seat in seats) {
       inputs.push(seat.name);
       inputs.push(MachinedPlate.frameKey(seat.frame));
@@ -123,7 +115,7 @@ class SeatedPlate extends MachineComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var plate = b.label(b.boxBetween(-length / 2, length / 2, -width / 2, width / 2, 0, thickness), "Plate");
+    final plate = b.label(b.boxBetween(-length / 2, length / 2, -width / 2, width / 2, 0, thickness), "Plate");
     if (detail == Envelope) return plate;
     var result:cadkit.parametric.Feature = plate;
     if (slots.length > 0) {
@@ -132,7 +124,7 @@ class SeatedPlate extends MachineComponent {
         slot.y - slot.width / 2, slot.y + slot.width / 2, -1, thickness + 1)],
         [for (k in 0...slots.length) 'Slot ${k + 1}']), "Slots");
     }
-    var holes:Array<cadkit.parametric.HoleSpec> = [];
+    final holes:Array<cadkit.parametric.HoleSpec> = [];
     for (seat in seats) {
       for (k => hole in seat.holes) {
         holes.push({

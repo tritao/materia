@@ -20,13 +20,13 @@ class CanonicalJson {
   public static function write(value:JsonValue, digits:Int = 4):String return text(value, digits, "") + "\n";
 
   public static function number(value:Float, digits:Int = 4):Float {
-    var scale = Math.pow(10, digits);
-    var rounded = Math.fround(value * scale) / scale;
+    final scale = Math.pow(10, digits);
+    final rounded = Math.fround(value * scale) / scale;
     return rounded == 0 ? 0.0 : rounded; // no "-0"
   }
 
   static function text(value:JsonValue, digits:Int, indent:String):String {
-    var inner = indent + "  ";
+    final inner = indent + "  ";
     return switch value {
       case JNull:
         "null";
@@ -42,10 +42,10 @@ class CanonicalJson {
           digits,
           inner)].join(",\n") + "\n" + indent + "]";
       case JObject(fields):
-        var keys = [for (k in fields.keys()) k];
+        final keys = [for (k in fields.keys()) k];
         keys.sort((a, b) -> std.Comparison.compare(a, b));
         if (keys.length == 0) "{}" else "{\n" + [for (k in keys) {
-          var fieldVal = fields.get(k);
+          final fieldVal = fields.get(k);
           inner + quote(k) + ": " + text(fieldVal ?? JNull, digits, inner);
         }].join(",\n") + "\n" + indent + "}";
     };
@@ -70,7 +70,7 @@ class CanonicalJson {
   }
 
   static function quote(s:String):String {
-    var out = new StringBuilder();
+    final out = StringBuilder();
     out.append('"');
     for (c in s.codePoints()) {
       switch c {

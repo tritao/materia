@@ -8,7 +8,7 @@ import framingkit.WallBoardLayout.WallBoardBlank;
 /** Wall board cutting layout across all storeys. Compare cutting by wall and batching the same stock. */
 class HousingBoards {
   public static function csv(plan:Plan):Result<String, String> {
-    final frame = new ResolvedFraming(plan.building);
+    final frame = ResolvedFraming(plan.building);
     final rows =
       ["batch,product,material,thickness_mm,group_id,sheet,sheet_width_mm,sheet_length_mm,mark,x_mm,y_mm,width_mm,height_mm,net_m2"];
     for (batch in ["wall", "pooled"]) {
@@ -29,7 +29,7 @@ class HousingBoards {
           final key = product + ',"' + p.material.replace('"',
             '""') + '",' + p.thickness + "," + (batch == "wall" ? wall : "all");
           if (!groups.exists(key)) groups.set(key, []);
-          final blanks = groups.get(key) ?? throw new Exception("Missing stock group");
+          final blanks = groups.get(key) ?? throw Exception("Missing stock group");
           blanks.push(WallBoardBlank.fromPiece(wall + "/" + p.component.id, p));
         }
       }
@@ -38,7 +38,8 @@ class HousingBoards {
       for (key in keys) {
         final layout = try WallBoardLayout.mixed(groups.get(key) ?? [], 1200, 2400, 3000, 3);
         for (c in layout.cuts) {
-          final p = c.blank, length = layout.stockLength(c.sheet, 2400);
+          final p = c.blank;
+          final length = layout.stockLength(c.sheet, 2400);
           rows.push('$batch,$key,${c.sheet+1},1200,$length,${p.mark},${c.x},${c.y},${p.width},${p.height},${p.net/1e6}');
         }
       }

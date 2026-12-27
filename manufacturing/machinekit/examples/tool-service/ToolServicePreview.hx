@@ -26,19 +26,19 @@ class ToolServicePreview {
     assert(caught, 'Expected rejection: $label');
   }
   static function posed(part:Part, f:AssemblyFrame):Part {
-    var m = AssemblyFrames.toRotationMatrix(f);
-    return new Part(new Location(new Plane(new Vector(f.x, f.y, f.z),
-      new Vector(m[0], m[3], m[6]),
-      new Vector(m[2], m[5], m[8]))).apply(part.shape));
+    final m = AssemblyFrames.toRotationMatrix(f);
+    return Part(Location(Plane(Vector(f.x, f.y, f.z),
+      Vector(m[0], m[3], m[6]),
+      Vector(m[2], m[5], m[8]))).apply(part.shape));
   }
   static function noOverlap(a:Part, b:Part, label:String):Void {
-    var common = a.shape.common(b.shape);
-    var volume = common.subshapeCount(CadKit.ShapeKind.Solid) > 0 ? common.volume() : 0;
+    final common = a.shape.common(b.shape);
+    final volume = common.subshapeCount(CadKit.ShapeKind.Solid) > 0 ? common.volume() : 0;
     common.close();
     assert(volume < 0.001, '$label overlaps by $volume mm3');
   }
   static function moduleScene(module:ToolServiceModule):std.bytes.Bytes {
-    var assembly = new MachineAssembly();
+    final assembly = MachineAssembly();
     assembly.group("Tool services");
     assembly.addComponent("junction", module);
     assembly.exposePort("powerIn", "junction", "powerIn");
@@ -46,11 +46,12 @@ class ToolServicePreview {
     return SceneArtifact.encode(AssemblyPreview.scene(assembly, "dual-gripper-junction-reference"));
   }
   static function wristScene(scene:materia.project.SceneArtifact.SceneArtifactData):std.bytes.Bytes {
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Wrist scene lost its assembly definition";
-    var state = new AssemblyState(definition, scene.assemblyState), model = new AssemblyModel("mm");
-    var anchor = AssemblyFrames.inverse(state.worldPose("toolFlange"));
-    var parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
+    final state = AssemblyState(definition, scene.assemblyState);
+    final model = AssemblyModel("mm");
+    final anchor = AssemblyFrames.inverse(state.worldPose("toolFlange"));
+    final parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
     for (o in definition.occurrences) {
       if (!o.id.startsWith("toolService")
         && o.id != "link6" && o.id != "toolFlange" && o.id != "joint6" && o.id != "wristRotor6") {
@@ -58,7 +59,7 @@ class ToolServicePreview {
       }
       for (p in scene.parts) {
         if (p.id == o.definition) {
-          var socket = o.id == "toolServiceSocket";
+          final socket = o.id == "toolServiceSocket";
           parts.push({
             id: o.id,
             name: o.id,
@@ -81,8 +82,8 @@ class ToolServicePreview {
         }
       }
     }
-    var rawD = model.definition("wrist-service-static-reference");
-    var d:materia.assembly.AssemblyDefinition = {
+    final rawD = model.definition("wrist-service-static-reference");
+    final d:materia.assembly.AssemblyDefinition = {
       schemaVersion: rawD.schemaVersion,
       id: rawD.id,
       lengthUnit: rawD.lengthUnit,
@@ -115,13 +116,13 @@ class ToolServicePreview {
   static function outputDirectory():String {
     var current = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (true) {
-      var candidate = current + "/manufacturing/machinekit/examples/tool-service";
+      final candidate = current + "/manufacturing/machinekit/examples/tool-service";
       if (std.fs.Files.metadata(candidate + "/haxeon.toml").isOk()) return candidate + "/build";
       if (current.endsWith("/tool-service") && std.fs.Files.metadata(current + "/haxeon.toml").isOk()) {
         return current
           + "/build";
       }
-      var parent = ({var _p = std.fs.Path.of(current).parent();
+      final parent = ({final _p = std.fs.Path.of(current).parent();
       _p?.toString() ?? "";
       });
       if (parent == current || parent == "") throw "Cannot find tool-service example directory";
@@ -129,14 +130,16 @@ class ToolServicePreview {
     }
   }
   public static function electricalChecks():Void {
-    var spec = new ToolServiceSpec(), loads = ToolServiceSpec.pgcPair(), junction = new ToolServiceModule(spec, 2);
+    final spec = ToolServiceSpec();
+    final loads = ToolServiceSpec.pgcPair();
+    final junction = ToolServiceModule(spec, 2);
     assert(Math.abs(junction.checkLoads(24, 5, loads) - 2.4) < 1e-9, "PGC pair current budget");
     reject(() -> junction.checkLoads(48, 5, loads), "48 V motor supply");
     reject(() -> junction.checkLoads(24, 2, loads), "insufficient shared source current");
-    reject(() -> new ToolServiceSpec(24, 2, 2).checkLoads(24, 5, loads), "insufficient shared harness current");
-    reject(() -> new ToolServiceSpec(24, 5, 1).checkLoads(24, 5, loads), "insufficient branch current");
-    var duplicate = ToolServiceSpec.pgcPair();
-    var dup1 = duplicate[1];
+    reject(() -> ToolServiceSpec(24, 2, 2).checkLoads(24, 5, loads), "insufficient shared harness current");
+    reject(() -> ToolServiceSpec(24, 5, 1).checkLoads(24, 5, loads), "insufficient branch current");
+    final duplicate = ToolServiceSpec.pgcPair();
+    final dup1 = duplicate[1];
     duplicate[1] = {
       id: dup1.id,
       voltage: dup1.voltage,
@@ -145,8 +148,8 @@ class ToolServicePreview {
       address: 1
     };
     reject(() -> junction.checkLoads(24, 5, duplicate), "duplicate Modbus addresses");
-    var wrong = ToolServiceSpec.pgcPair();
-    var w1 = wrong[1];
+    final wrong = ToolServiceSpec.pgcPair();
+    final w1 = wrong[1];
     wrong[1] = {
       id: w1.id,
       voltage: w1.voltage,
@@ -155,8 +158,8 @@ class ToolServicePreview {
       address: w1.address
     };
     reject(() -> junction.checkLoads(24, 5, wrong), "wrong protocol");
-    var nan = ToolServiceSpec.pgcPair();
-    var n1 = nan[1];
+    final nan = ToolServiceSpec.pgcPair();
+    final n1 = nan[1];
     nan[1] = {
       id: n1.id,
       voltage: n1.voltage,
@@ -165,10 +168,10 @@ class ToolServicePreview {
       address: n1.address
     };
     reject(() -> junction.checkLoads(24, 5, nan), "nonfinite load");
-    reject(() -> new ToolServiceModule(spec).checkLoads(24, 5, loads), "outlet count");
-    assert(new ToolServiceModule(spec).checkPassThrough(24, 5, loads) == 2.4,
+    reject(() -> ToolServiceModule(spec).checkLoads(24, 5, loads), "outlet count");
+    assert(ToolServiceModule(spec).checkPassThrough(24, 5, loads) == 2.4,
       "Wrist outlet must carry the combined junction current");
-    var restored = cast(ToolServiceModule.recipeType().create(junction.values()), ToolServiceModule);
+    final restored = cast(ToolServiceModule.recipeType().create(junction.values()), ToolServiceModule);
     assert(restored.spec.protocol == spec.protocol
       && restored.spec.totalCurrent == 5 && restored.spec.branchCurrent == 2 && restored.spec.pins == spec.pins
       && restored.spec.connectorKey == spec.connectorKey && restored.outlets == 2 && !restored.spec.pinoutVerified,
@@ -179,11 +182,12 @@ class ToolServicePreview {
       {voltage: 24.0, current: 2.0, harness: 5.0, ok: false},
       {voltage: 24.0, current: 5.0, harness: 2.0, ok: false}
     ]) {
-      var circuit = new MachineAssembly(), wrist = new ToolServiceModule(new ToolServiceSpec(24, rating.harness, 2));
+      final circuit = MachineAssembly();
+      final wrist = ToolServiceModule(ToolServiceSpec(24, rating.harness, 2));
       circuit.group("Tool services");
       circuit.addComponent("supply",
-        new machinekit.motion.PowerSupply(new machinekit.power.DcVoltage(rating.voltage),
-        new machinekit.power.DcCurrent(rating.current)));
+        machinekit.motion.PowerSupply(machinekit.power.DcVoltage(rating.voltage),
+        machinekit.power.DcCurrent(rating.current)));
       circuit.addComponent("wrist", wrist);
       circuit.addComponent("junction", junction);
       circuit.connectPorts("supply", "supply", "power1", "wrist", "powerIn");
@@ -191,8 +195,9 @@ class ToolServicePreview {
       circuit.connectPorts("signal", "wrist", "signal1", "junction", "signalIn");
       circuit.exposePort("serialMaster", "wrist", "signalIn");
       for (i in 0...2) {
-        var id = i == 0 ? "gripper-a" : "gripper-b", channel = i + 1;
-        circuit.addComponent(id, new GripperServiceEndpoint(spec, loads[i]));
+        final id = i == 0 ? "gripper-a" : "gripper-b";
+        final channel = i + 1;
+        circuit.addComponent(id, GripperServiceEndpoint(spec, loads[i]));
         circuit.connectPorts(id + "-power", "junction", 'power$channel', id, "power");
         circuit.connectPorts(id + "-signal", "junction", 'signal$channel', id, "signal");
         assert(circuit.upstreamChain(id, "power").length >= 5, "Missing wired power route");
@@ -202,7 +207,7 @@ class ToolServicePreview {
       if (rating.ok) assert(junction.checkWiredLoads(circuit, "junction", loads) == 2.4, "Rated wired circuit failed");
       else reject(() -> junction.checkWiredLoads(circuit, "junction", loads), "actual wired source rating");
     }
-    var boundary = new MachineAssembly();
+    final boundary = MachineAssembly();
     boundary.group("Tool services");
     boundary.addComponent("junction", junction);
     boundary.exposePort("powerIn", "junction", "powerIn");
@@ -211,28 +216,31 @@ class ToolServicePreview {
     println("Tool service electrical contracts, wired-source rejection, graph tracing and recipe checks passed");
   }
   public static function main():Void {
-    var directory = outputDirectory();
+    final directory = outputDirectory();
     std.fs.Files.createDirectory(directory).unwrap();
     println("Service output: " + directory);
     electricalChecks();
-    var spec = new ToolServiceSpec(), loads = ToolServiceSpec.pgcPair(), junction = new ToolServiceModule(spec, 2);
-    var restored = cast(ToolServiceModule.recipeType().create(junction.values()), ToolServiceModule);
-    var j = junction.geometry(), r = restored.geometry();
+    final spec = ToolServiceSpec();
+    final loads = ToolServiceSpec.pgcPair();
+    final junction = ToolServiceModule(spec, 2);
+    final restored = cast(ToolServiceModule.recipeType().create(junction.values()), ToolServiceModule);
+    final j = junction.geometry();
+    final r = restored.geometry();
     assert(j.valid() && j.solidCount() == 1 && Math.abs(j.volume() - r.volume()) < 1e-6,
       "Junction CAD or recipe round trip");
     r.close();
     j.exportStep(directory + "/junction.step");
     j.close();
     std.fs.Files.write(directory + "/junction.mtrg", moduleScene(junction)).unwrap();
-    var checks:Array<{cls:String, minHousingGapMm:Float, serviceMassKg:Float}> = [];
+    final checks:Array<{cls:String, minHousingGapMm:Float, serviceMassKg:Float}> = [];
     for (cls in [Reach500, Reach850, Reach900, Reach1300]) {
       println('Checking wrist service: $cls');
       _ = std.io.Stdio.stdout().flush();
-      var arm = new CobotArm(cls);
+      final arm = CobotArm(cls);
       arm.installToolService(spec);
       reject(() -> arm.installToolService(spec), "duplicate installation");
       assert(arm.hasPort("toolPower") && arm.hasPort("toolServicePowerIn"), "Missing arm electrical boundaries");
-      var circuit = new MachineAssembly();
+      final circuit = MachineAssembly();
       circuit.group("Tool services");
       circuit.include("arm", arm);
       circuit.addComponent("junction", junction, AssemblyFrames.translation(0, -200, 0));
@@ -241,8 +249,9 @@ class ToolServicePreview {
       circuit.exposePort("controllerPower", "arm/toolServiceSocket", "powerIn");
       circuit.exposePort("controllerSerial", "arm/toolServiceSocket", "signalIn");
       for (i in 0...2) {
-        var id = i == 0 ? "gripper-a" : "gripper-b", channel = i + 1;
-        circuit.addComponent(id, new GripperServiceEndpoint(spec, loads[i]));
+        final id = i == 0 ? "gripper-a" : "gripper-b";
+        final channel = i + 1;
+        circuit.addComponent(id, GripperServiceEndpoint(spec, loads[i]));
         circuit.connectPorts(id + "-power", "junction", 'power$channel', id, "power");
         circuit.connectPorts(id + "-data", "junction", 'signal$channel', id, "signal");
       }
@@ -254,17 +263,18 @@ class ToolServicePreview {
             'Disconnected tool service $id/$port');
         }
       }
-      var upstream = circuit.upstreamChain("junction", "powerIn");
+      final upstream = circuit.upstreamChain("junction", "powerIn");
       assert(upstream.length >= 3, "Junction power does not trace to arm boundary");
-      var model = new AssemblyModel("mm");
+      final model = AssemblyModel("mm");
       arm.addTo(model, "");
-      var state = model.initialState("service-check");
-      var all:Array<{id:String, part:Part}> = [], mass = 0.0;
+      final state = model.initialState("service-check");
+      final all:Array<{id:String, part:Part}> = [];
+      var mass = 0.0;
       for (entry in arm.components()) {
         if (entry.id.startsWith("toolService")) {
-          var local = entry.component.geometry();
+          final local = entry.component.geometry();
           assert(local.valid() && local.solidCount() == 1, 'Invalid service CAD ${entry.id}');
-          var world = posed(local, state.worldPose(entry.id));
+          final world = posed(local, state.worldPose(entry.id));
           local.close();
           all.push({id: entry.id, part: world});
           mass += entry.component.massProperties().mass;
@@ -284,7 +294,8 @@ class ToolServicePreview {
           if (entry.id == id) component = entry.component;
         }
         if (component == null) throw 'Missing adjacent robot member $id';
-        var local = component.geometry(), world = posed(local, state.worldPose(id));
+        final local = component.geometry();
+        final world = posed(local, state.worldPose(id));
         local.close();
         for (p in all) {
           noOverlap(p.part, world, p.id + " / " + id);
@@ -300,13 +311,13 @@ class ToolServicePreview {
       if (cls == Reach1300) {
         var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(arm,
           "cobot-tool-service-prototype");
-        var definition = scene.assemblyDefinition;
+        final definition = scene.assemblyDefinition;
         if (definition == null) throw "Cobot service scene lost its assembly definition";
-        var ss = new AssemblyState(definition);
-        var ready = arm.ready();
+        final ss = AssemblyState(definition);
+        final ready = arm.ready();
         for (i in 0...6) ss.setJoint('j${i+1}', ready[i]);
         // Service study has no simulated harness or commissioned robot motion.
-        var updatedDefinition:materia.assembly.AssemblyDefinition = {
+        final updatedDefinition:materia.assembly.AssemblyDefinition = {
           schemaVersion: definition.schemaVersion,
           id: definition.id,
           lengthUnit: definition.lengthUnit,

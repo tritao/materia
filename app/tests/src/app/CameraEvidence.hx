@@ -36,9 +36,9 @@ class CameraEvidence implements SimulationStepObserver {
   var lastStep = -1;
 
   public static function attach(simulation:ApplicationSimulation, mission:MissionPlayer):CameraEvidence {
-    var physics = @:privateAccess simulation.simulation;
+    final physics = @:privateAccess simulation.simulation;
     if (physics == null) throw "Camera evidence needs a running simulation";
-    var evidence = new CameraEvidence(mission);
+    final evidence = CameraEvidence(mission);
     physics.addStepObserver(evidence);
     return evidence;
   }
@@ -47,21 +47,21 @@ class CameraEvidence implements SimulationStepObserver {
 
   /** With MATERIA_CAMERA_DUMP naming a folder, each look's colour and raw float32 depth frames are written there. */
   function dump(step:Int, camera:String):Void {
-    var folder = std.process.Environment.variable("MATERIA_CAMERA_DUMP");
+    final folder = std.process.Environment.variable("MATERIA_CAMERA_DUMP");
     if (folder == null || folder == "") return;
-    var frame = mission.perception.latest(camera + "/" + SimulatedCameras.COLOR);
-    var sequence = frame?.sequence ?? Int64.ofInt(0);
-    var image = frame?.image;
+    final frame = mission.perception.latest(camera + "/" + SimulatedCameras.COLOR);
+    final sequence = frame?.sequence ?? Int64.ofInt(0);
+    final image = frame?.image;
     if (image == null) return;
-    var header = Bytes.ofString('P6\n${image.width} ${image.height}\n255\n');
-    var pixels = image.bytes();
-    var out = Bytes.alloc(header.length + pixels.length);
+    final header = Bytes.ofString('P6\n${image.width} ${image.height}\n255\n');
+    final pixels = image.bytes();
+    final out = Bytes.alloc(header.length + pixels.length);
     out.blit(0, header, 0, header.length);
     out.blit(header.length, pixels, 0, pixels.length);
     std.fs.Files.write('$folder/look-$step.ppm', out).unwrap();
     // Retain repeated failed/retried looks separately for exact diagnostic replay.
     std.fs.Files.write('$folder/frame-$sequence.ppm', out).unwrap();
-    var depth = mission.perception.latest(camera + "/" + SimulatedCameras.DEPTH);
+    final depth = mission.perception.latest(camera + "/" + SimulatedCameras.DEPTH);
     if (depth != null && depth.image != null) {
       std.fs.Files.write('$folder/look-$step.depth32f', depth.image.bytes()).unwrap();
       std.fs.Files.write('$folder/frame-$sequence.depth32f', depth.image.bytes()).unwrap();
@@ -71,29 +71,29 @@ class CameraEvidence implements SimulationStepObserver {
   var failureSeen = false;
 
   public function afterSimulationStep(_sourceTimestampNs:Int64):Void {
-    var index = mission.stepIndex;
+    final index = mission.stepIndex;
     // A failed look's frame shows why.
     if (mission.failure != null && !failureSeen) {
       failureSeen = true;
-      var failed = index < mission.mission.steps.length ? mission.mission.steps[index].look : null;
+      final failed = index < mission.mission.steps.length ? mission.mission.steps[index].look : null;
       if (failed != null) dump(index, failed.camera);
     }
     if (mission.failure == null) failureSeen = false;
     if (index == lastStep) return;
     // The step before the current one finished on the previous tick.
-    var finished = lastStep;
+    final finished = lastStep;
     lastStep = index;
     if (finished < 0 || finished >= mission.mission.steps.length || mission.failure != null) return;
-    var step = mission.mission.steps[finished];
-    var view = step.look;
+    final step = mission.mission.steps[finished];
+    final view = step.look;
     if (view == null) return;
     dump(finished, view.camera);
     if (step.kind == "solveCamera") {
-      var solved = mission.perception.extrinsic(view.camera);
+      final solved = mission.perception.extrinsic(view.camera);
       if (solved == null) return;
-      var mount = mission.perception.sensor(view.camera);
-      var cad = new Vec3(mount.position.get(0), mount.position.get(1), mount.position.get(2));
-      var cadTurn = new Quat(mount.rotation.get(0),
+      final mount = mission.perception.sensor(view.camera);
+      final cad = Vec3(mount.position.get(0), mount.position.get(1), mount.position.get(2));
+      final cadTurn = Quat(mount.rotation.get(0),
         mount.rotation.get(1),
         mount.rotation.get(2),
         mount.rotation.get(3));
@@ -104,26 +104,26 @@ class CameraEvidence implements SimulationStepObserver {
       return;
     }
     if (view.purpose != "measure" || view.sites == null) return;
-    var registered = mission.perception.targets.get(view.target);
+    final registered = mission.perception.targets.get(view.target);
     if (registered != null) {
-      var truth = mission.handling.designFrame(view.target);
-      var position = new Vec3(registered.x - truth.x, registered.y - truth.y, registered.z - truth.z).norm();
-      var turn = new Quat(registered.qx, registered.qy, registered.qz, registered.qw)
-        .angularDistance(new Quat(truth.qx, truth.qy, truth.qz, truth.qw));
+      final truth = mission.handling.designFrame(view.target);
+      final position = Vec3(registered.x - truth.x, registered.y - truth.y, registered.z - truth.z).norm();
+      final turn = Quat(registered.qx, registered.qy, registered.qz, registered.qw)
+        .angularDistance(Quat(truth.qx, truth.qy, truth.qz, truth.qw));
       registrations++;
       worstTargetPosition = Math.max(worstTargetPosition, position);
       worstTargetTurn = Math.max(worstTargetTurn, turn);
       log.push('${view.target} registered ${position * 1000} mm, ${turn * 1000} mrad from where it is');
     }
     for (site in Present.of(view.sites)) {
-      var part = site.part;
+      final part = site.part;
       if (part == null) continue;
-      var measured = mission.perception.measuredPart(part);
+      final measured = mission.perception.measuredPart(part);
       if (measured == null) continue;
-      var truth = mission.handling.designFrame(part);
-      var position = new Vec3(measured.x - truth.x, measured.y - truth.y, measured.z - truth.z).norm();
-      var turn = new Quat(measured.qx, measured.qy, measured.qz, measured.qw)
-        .angularDistance(new Quat(truth.qx, truth.qy, truth.qz, truth.qw));
+      final truth = mission.handling.designFrame(part);
+      final position = Vec3(measured.x - truth.x, measured.y - truth.y, measured.z - truth.z).norm();
+      var turn = Quat(measured.qx, measured.qy, measured.qz, measured.qw)
+        .angularDistance(Quat(truth.qx, truth.qy, truth.qz, truth.qw));
       // A box measured from its top face is the same box turned half a turn about its normal.
       turn = Math.min(turn, Math.abs(Math.PI - turn));
       measurements++;

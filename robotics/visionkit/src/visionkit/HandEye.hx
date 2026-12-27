@@ -15,7 +15,7 @@ struct HandEyeSolution {
 /** Hand-eye calibration (OpenCV, Park and Martin). */
 class HandEye {
   static function toNativePose(pose:Transform3):vk_pose3 {
-    var n = new vk_pose3();
+    final n = new vk_pose3();
     n.set_struct_size(vk_pose3.byteSize());
     n.set_x(pose.x);
     n.set_y(pose.y);
@@ -28,7 +28,7 @@ class HandEye {
   }
 
   static function fromNativePose(n:vk_pose3):Transform3 {
-    return new Transform3(n.get_x(), n.get_y(), n.get_z(), n.get_qx(), n.get_qy(), n.get_qz(), n.get_qw());
+    return Transform3(n.get_x(), n.get_y(), n.get_z(), n.get_qx(), n.get_qy(), n.get_qz(), n.get_qw());
   }
 
   /**
@@ -40,16 +40,16 @@ class HandEye {
       || baseTFlange.length < 3) {
       throw "Hand-eye calibration needs three or more paired views";
     }
-    var out = new vk_pose3();
+    final out = new vk_pose3();
     out.set_struct_size(vk_pose3.byteSize());
-    var residual = new vk_hand_eye_residual();
+    final residual = new vk_hand_eye_residual();
     residual.set_struct_size(vk_hand_eye_residual.byteSize());
-    var result = VisionKitNative.vk_hand_eye([for (pose in baseTFlange) toNativePose(pose)],
+    final result = VisionKitNative.vk_hand_eye([for (pose in baseTFlange) toNativePose(pose)],
       [for (pose in cameraTTarget) toNativePose(pose)],
       out,
       residual);
     if (result != VkResult.Ok) throw 'Hand-eye calibration failed with VisionKit error $result';
-    return new HandEyeSolution(flangeTCamera: fromNativePose(out),
+    return HandEyeSolution(flangeTCamera: fromNativePose(out),
       translationSpread: residual.get_translation_m(),
       rotationSpread: residual.get_rotation_rad());
   }
@@ -62,25 +62,25 @@ class HandEye {
       || objectPoints.length != pixels.length || pixels.length != viewIndices.length) {
       throw "Hand-eye refinement needs paired views and indexed image corners";
     }
-    var objects:Array<vk_point3> = [], images:Array<vk_pixel> = [];
+    final objects:Array<vk_point3> = [], images:Array<vk_pixel> = [];
     for (point in objectPoints) {
-      var value = new vk_point3();
+      final value = new vk_point3();
       value.set_x(point.x);
       value.set_y(point.y);
       value.set_z(point.z);
       objects.push(value);
     }
     for (point in pixels) {
-      var value = new vk_pixel();
+      final value = new vk_pixel();
       value.set_x(point.x);
       value.set_y(point.y);
       images.push(value);
     }
-    var out = new vk_pose3();
+    final out = new vk_pose3();
     out.set_struct_size(vk_pose3.byteSize());
-    var residual = new vk_hand_eye_residual();
+    final residual = new vk_hand_eye_residual();
     residual.set_struct_size(vk_hand_eye_residual.byteSize());
-    var result = VisionKitNative.vk_refine_hand_eye(model.native(),
+    final result = VisionKitNative.vk_refine_hand_eye(model.native(),
       [for (pose in baseTFlange) toNativePose(pose)],
       [for (pose in cameraTTarget) toNativePose(pose)],
       objects,
@@ -89,7 +89,7 @@ class HandEye {
       out,
       residual);
     if (result != VkResult.Ok) throw 'Hand-eye refinement failed with VisionKit error $result';
-    return new HandEyeSolution(flangeTCamera: fromNativePose(out),
+    return HandEyeSolution(flangeTCamera: fromNativePose(out),
       translationSpread: residual.get_translation_m(),
       rotationSpread: residual.get_rotation_rad());
   }

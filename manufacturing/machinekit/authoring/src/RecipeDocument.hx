@@ -25,18 +25,11 @@ import std.json.Json;
 /** Snapshots contain authoring intent. CAD output can be dropped, regenerated or exported independently. */
 class RecipeDocument {
   public static inline final occurrenceProperty = "machinekit.occurrence";
-  public final binding:RecipeContract;
-  public final document:Document;
-  internal final model:Evaluator;
   // Hand the validated graph to the first export only. History retains the
   // source and evaluator after projection, without a graph per undo entry.
   var pendingAssembly:Null<RecipeAssembly>;
 
-  function new(binding:RecipeContract, document:Document, model:Evaluator) {
-    this.binding = binding;
-    this.document = document;
-    this.model = model;
-  }
+  function new(public final binding:RecipeContract, public final document:Document, internal final model:Evaluator) {}
 
   // Keep the original error strings for callers that do not collect diagnostics.
   static function report(issues:Null<Array<ComponentDiagnostic>>, issue:ComponentDiagnostic):String {
@@ -48,7 +41,7 @@ class RecipeDocument {
       result:Result<T, String>):Result<T, String> {
     return switch result {
       case Ok(_): result;
-      case Err(reason): Err(report(issues, new ComponentDiagnostic(code, id, reason)));
+      case Err(reason): Err(report(issues, ComponentDiagnostic(code, id, reason)));
     };
   }
 
@@ -57,7 +50,7 @@ class RecipeDocument {
     final doc = switch Document.parse(source) {
       case Ok(value): value;
       case Err(problem): return Err(report(issues,
-        new ComponentDiagnostic("document.parse", "", problem.describe(source), Error, problem.offset)));
+        ComponentDiagnostic("document.parse", "", problem.describe(source), Error, problem.offset)));
     };
     return validate(binding, doc, issues);
   }
@@ -99,7 +92,7 @@ class RecipeDocument {
       if (recipe == null) return Err("Unknown component recipe " + root.labels[0]);
       binding = try RecipeContract.compile(recipe);
     } else if (root.kind == "assembly") {
-      final recipes = new Map<String, ComponentType>();
+      final recipes = Map<String, ComponentType>();
       for (block in root.children) {
         if (block.kind == "recipe") {
           if (block.labels.length != 2) return Err("Expected a recipe alias and generator ID");
@@ -130,7 +123,7 @@ class RecipeDocument {
     final path = ComponentContract.path(block) + "." + key;
     return switch model.resolve(path) {
       case Ok(value): value;
-      case Err(reason): throw new Exception('Could not resolve $path: $reason');
+      case Err(reason): throw Exception('Could not resolve $path: $reason');
     };
   }
 
@@ -253,7 +246,7 @@ class RecipeDocument {
         }
       }
     }
-    final block = next.byId(mate.id) ?? throw new Exception("Missing concentric mate");
+    final block = next.byId(mate.id) ?? throw Exception("Missing concentric mate");
     final change = if (value == null) {
       final field = block.field(key);
       if (field == null) return Ok(this);
@@ -284,7 +277,9 @@ class RecipeDocument {
 
   /** Roll, pitch and yaw in degrees of `plane`, as Rz(yaw) Ry(pitch) Rx(roll). At either pole roll is zero. */
   public static function orientationAngles(plane:cadkit.modeling.Plane):Array<Float> {
-    final x = plane.xDirection, y = plane.yDirection, z = plane.normal;
+    final x = plane.xDirection;
+    final y = plane.yDirection;
+    final z = plane.normal;
     final horizontal = Math.sqrt(x.x * x.x + x.y * x.y);
     return [for (radians in [
       horizontal < 1e-10 ? 0.0 : Math.atan2(y.z, z.z),
@@ -348,7 +343,7 @@ class RecipeDocument {
       final line = 'placement #$key { member = ${Json.print(Text(id))} }';
       next = try accept(document.restructure([Insert(document.roots[0], line)], ComponentContract.path));
     }
-    function block():Block return next.byId(key) ?? throw new Exception("Missing placement #" + key);
+    function block():Block return next.byId(key) ?? throw Exception("Missing placement #" + key);
     if (parent == null) {
       final field = block().field("parent");
       if (field == null) return Err("Missing placement parent");
@@ -510,7 +505,7 @@ class RecipeDocument {
         }
         '"$axis"';
     };
-    final block = next.byId(mate.id) ?? throw new Exception("Missing mate");
+    final block = next.byId(mate.id) ?? throw Exception("Missing mate");
     final edited = switch next.setField(block, key, text) {
       case Ok(doc): try validate(binding, doc);
       case Err(problem): return Err(problem.describe(next.source));
@@ -634,7 +629,7 @@ class RecipeDocument {
   }
 
   internal static function units():Context {
-    final ctx = new Context();
+    final ctx = Context();
     ctx.units.set("mm", {factor: 1.0, dimension: "length"});
     ctx.units.set("cm", {factor: 10.0, dimension: "length"});
     ctx.units.set("m", {factor: 1000.0, dimension: "length"});
@@ -655,13 +650,13 @@ class RecipeDocument {
         final parent = try capture(issues, "recipe.type", id, entry.contract.family.reference(block));
         if (doc.byId(parent)?.kind != entry.contract.family.definition) {
           return Err(report(issues,
-            new ComponentDiagnostic("recipe.type", id, 'Invalid type #$parent on #$id', Error, block.start)));
+            ComponentDiagnostic("recipe.type", id, 'Invalid type #$parent on #$id', Error, block.start)));
         }
       }
     }
     final model = try capture(issues, "document.schema", "", binding.schema.validate(doc, ctx, ComponentContract.path));
     _ = try checkBindings(binding, doc, model, issues);
-    final snapshot = new RecipeDocument(binding, doc, model);
+    final snapshot = RecipeDocument(binding, doc, model);
     final assembled = snapshot.hasAssembly();
     try {
       // The assembly builder constructs its occurrences. Validate unused types
@@ -669,7 +664,7 @@ class RecipeDocument {
       for (block in doc.roots[0].children) {
         final entry = binding.family(block.kind);
         if (entry == null || (assembled && binding.isMember(block.kind))) continue;
-        snapshot.createComponent(block.id ?? throw new Exception("Missing component ID"));
+        snapshot.createComponent(block.id ?? throw Exception("Missing component ID"));
       }
       if (assembled) {
         final assembly = RecipeAssembly.build(snapshot, model);
@@ -685,7 +680,7 @@ class RecipeDocument {
     } catch (failure:RecipeFailure) {
       return Err(report(issues, failure.issue));
     } catch (error:Exception) {
-      return Err(report(issues, new ComponentDiagnostic("assembly.build", "", error.message)));
+      return Err(report(issues, ComponentDiagnostic("assembly.build", "", error.message)));
     }
     return Ok(snapshot);
   }
@@ -693,7 +688,7 @@ class RecipeDocument {
   static function checkBindings(binding:RecipeContract, doc:Document, model:Evaluator,
       issues:Null<Array<ComponentDiagnostic>>):Result<Void, String> {
     function reject(block:Block, code:String, message:String):Result<Void, String>
-      return Err(report(issues, new ComponentDiagnostic(code, block.id ?? "", message, Error, block.start)));
+      return Err(report(issues, ComponentDiagnostic(code, block.id ?? "", message, Error, block.start)));
     final root = doc.roots[0];
     function version(block:Block, expected:Int):Result<Void, String> {
       final value = try capture(issues, "recipe.version", block.id ?? "",
@@ -703,7 +698,7 @@ class RecipeDocument {
         default: reject(block, "recipe.version", "Unsupported version for " + block.labels[0]);
       };
     }
-    final declared = new Map<String, Bool>();
+    final declared = Map<String, Bool>();
     if (binding.mixed) {
       _ = try version(root, 1);
       for (block in root.children) {
@@ -740,16 +735,16 @@ class RecipeDocument {
   internal function createComponent(id:String):MachineComponent {
     final entry = switch family(id) {
       case Ok(value): value;
-      case Err(reason): throw new RecipeFailure("recipe.component", id, 'Component #$id: $reason');
+      case Err(reason): throw RecipeFailure("recipe.component", id, 'Component #$id: $reason');
     };
     final params = switch values(id) {
       case Ok(value): value;
-      case Err(reason): throw new RecipeFailure("recipe.component", id, 'Component #$id: $reason');
+      case Err(reason): throw RecipeFailure("recipe.component", id, 'Component #$id: $reason');
     };
     try {
       return entry.recipe.create(params);
     } catch (error:Exception) {
-      throw new RecipeFailure("recipe.component", id, 'Component #$id: ${error.message}');
+      throw RecipeFailure("recipe.component", id, 'Component #$id: ${error.message}');
     }
   }
 
@@ -757,7 +752,7 @@ class RecipeDocument {
     final block = document.byId(id);
     final entry = block == null ? null : binding.family(block.kind);
     return entry == null
-      ? Err(report(issues, new ComponentDiagnostic("recipe.member", id, "Unknown component #" + id))) : Ok(entry);
+      ? Err(report(issues, ComponentDiagnostic("recipe.member", id, "Unknown component #" + id))) : Ok(entry);
   }
 
   public function inspect(id:String, key:String, ?issues:Array<ComponentDiagnostic>):Result<ParameterState, String> {
@@ -777,7 +772,7 @@ class RecipeDocument {
   public function affectedMembers(id:String, keys:Array<String>):Array<String> {
     final target = document.byId(id);
     if (target == null || keys.length == 0) return [];
-    final affected = new Map<String, Bool>();
+    final affected = Map<String, Bool>();
     for (key in keys) affected.set(ComponentContract.path(target) + "." + key, true);
     function depends(path:String):Bool {
       final known = affected.get(path);
@@ -793,7 +788,7 @@ class RecipeDocument {
       final prefix = ComponentContract.path(block) + ".";
       for (spec in entry.contract.parameters) {
         if (depends(prefix + spec.key)) {
-          result.push(block.id ?? throw new Exception("Missing member ID"));
+          result.push(block.id ?? throw Exception("Missing member ID"));
           break;
         }
       }
@@ -831,7 +826,7 @@ class RecipeDocument {
     if (!type.id.startsWith(ProjectReader.PROJECT_PART)) return Err("Expected a project family");
     final name = label.trim();
     if (name == "") return Err("Enter a name for the part");
-    final insert = new RecipeInsert(this);
+    final insert = RecipeInsert(this);
     final alias = insert.projectFamily(type);
     final id = insert.occurrence(alias, name, "Standard", "", _ -> true);
     return Ok({id: id, source: try insert.apply()});
@@ -839,7 +834,7 @@ class RecipeDocument {
 
   /** A fresh value bag for the existing MachineKit API, never a writable mirror. */
   public function values(id:String, ?issues:Array<ComponentDiagnostic>):Result<ComponentValues, String> {
-    final result = new ComponentValues();
+    final result = ComponentValues();
     final entry = try family(id, issues);
     for (p in entry.recipe.parameters()) {
       final state = try capture(issues, "recipe.inspect", id, entry.contract.inspect(document, model, id, p.name));
@@ -880,7 +875,7 @@ class RecipeDocument {
     cad:cadkit.parametric.Document,
     assembly:Null<AssemblyView>
   }, String> {
-    final cad = new cadkit.parametric.Document();
+    final cad = cadkit.parametric.Document();
     try {
       var view:Null<AssemblyView> = null;
       if (hasAssembly()) {
@@ -897,19 +892,19 @@ class RecipeDocument {
       return Err(report(issues, failure.issue));
     } catch (error:Exception) {
       cad.close();
-      return Err(report(issues, new ComponentDiagnostic("recipe.projection", "", error.message)));
+      return Err(report(issues, ComponentDiagnostic("recipe.projection", "", error.message)));
     }
   }
 
   function projectParts(cad:cadkit.parametric.Document):Void {
     final type = binding.recipe;
-    final definitions = new Map<String, cadkit.parametric.Definition>();
+    final definitions = Map<String, cadkit.parametric.Definition>();
     for (block in document.roots[0].children) {
       if (binding.isMember(block.kind)) {
-        final id = block.id ?? throw new Exception("Missing occurrence ID");
+        final id = block.id ?? throw Exception("Missing occurrence ID");
         final resolved = switch values(id) {
           case Ok(found): found;
-          case Err(error): throw new Exception('Values of #$id: $error');
+          case Err(error): throw Exception('Values of #$id: $error');
         };
         final key = type.key(resolved);
         var definition = definitions.get(key);

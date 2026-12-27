@@ -92,7 +92,8 @@ class Authoring {
       stringerWidth:Int = 0, railHeight:Int = 0, ?railing:bimkit.core.Stair.RailingSpec):Result<Plan, String> {
     if (index < 0 || index + 1 >= plan.levels.length) return Err("Add a storey above before drawing stairs");
     final id = allocator(plan)();
-    final base = plan.levels[index].id, top = plan.levels[index + 1].id;
+    final base = plan.levels[index].id;
+    final top = plan.levels[index + 1].id;
     final options = railing == null ? ""
       : ' railSides = ${quote(railing.railSides)} railMaterial = ${quote(railing.railMaterial)} infill = ${quote(railing.infill)} autoGuard = ${railing.autoGuard} guardHeight = ${railing.guardHeight}mm railThickness = ${railing.railThickness}mm infillSpacing = ${railing.infillSpacing}mm infillThickness = ${railing.infillThickness}mm postSpacing = 900mm';
     final text =
@@ -387,7 +388,8 @@ class Authoring {
 
   /** The offset after the opening brace of the block at `start`. A brace inside a quoted label does not count. */
   static function bodyStart(bytes:std.bytes.Bytes, start:Int):Int {
-    var at = start, quoted = false;
+    var at = start;
+    var quoted = false;
     while (at < bytes.length) {
       final c = bytes.get(at++);
       if (c == '"'.code) quoted = !quoted;
@@ -417,7 +419,7 @@ class Authoring {
     final parent = plan.binding.document.byId(roomId);
     if (parent == null || parent.kind != "space") return Err("Select a room to extend");
     final id = allocator(plan)();
-    final text = partText(id, "Extension", new FootprintPart(id, x, y, width, depth));
+    final text = partText(id, "Extension", FootprintPart(id, x, y, width, depth));
     return apply(plan, [Insert(parent, text)]);
   }
 
@@ -428,7 +430,7 @@ class Authoring {
     final id = allocator(plan)();
     final level = plan.levels.find(l -> l.id == levelId);
     if (level == null) return Err("Missing storey");
-    final text = spaceText(id, label ?? new RoomNames(level).next(), use, x, y, width, depth);
+    final text = spaceText(id, label ?? RoomNames(level).next(), use, x, y, width, depth);
     return apply(plan, [Insert(parent, text)]);
   }
 
@@ -488,7 +490,7 @@ class Authoring {
           final parent = binding.document.byId(level.id);
           if (parent == null) return Err("Missing storey");
           final key = allocator(plan)();
-          final text = spaceText(key, new RoomNames(level).next(), s.use, vertical ? at : s.x, vertical ? s.y : at,
+          final text = spaceText(key, RoomNames(level).next(), s.use, vertical ? at : s.x, vertical ? s.y : at,
             vertical ? high - at : s.width, vertical ? s.depth : high - at, finishOf(plan, s.id, true));
           final next = try plan.resolveBinding(try binding.restructure([Insert(parent, text)]), plan.idHighWater);
           return preserveOutline(plan, next);
@@ -569,7 +571,8 @@ class Authoring {
   /** Move the start jamb and change the width in one edit so the far jamb stays fixed. */
   public static function resizeOpeningStart(plan:Plan, cut:bimkit.core.Opening, delta:Float):Result<Plan, String> {
     final block = plan.binding.document.byId(cut.id);
-    final along = block?.field("along"), width = block?.field("width");
+    final along = block?.field("along");
+    final width = block?.field("width");
     if (along == null || width == null) return Err("Missing opening dimensions");
     final next = try plan.binding.edit([
       {field: along, value: Number(cut.along + delta, "length")},
@@ -617,7 +620,7 @@ class Authoring {
   public static function opening(plan:Plan, wallId:String, kind:String, along:Int, width:Int, height:Int,
       sill:Int = 0):Result<Plan, String> {
     if (kind != "door" && kind != "window") return Err("Choose door or window");
-    return insertOpenings(plan, wallId, new OpeningSpec(kind, "", "Individual", width, height, sill), along, 1);
+    return insertOpenings(plan, wallId, OpeningSpec(kind, "", "Individual", width, height, sill), along, 1);
   }
 
   public static function openingArray(plan:Plan, wallId:String, spec:OpeningSpec, count:Int):Result<Plan, String> {
@@ -826,7 +829,8 @@ class Authoring {
               room += "  " + partText(partId, block.labels[0], part) + "\n";
             }
             for (item in s.furniture) {
-              final b = item.bounds, role = item.role == "" ? "" : ' role = ${quote(item.role)}';
+              final b = item.bounds;
+              final role = item.role == "" ? "" : ' role = ${quote(item.role)}';
               room +=
                 '  furniture ${quote(item.label)} #${fresh()} { x = ${b.x-primary.x}mm y = ${b.y-primary.y}mm width = ${b.width}mm depth = ${b.depth}mm$role }\n';
             }
@@ -911,7 +915,8 @@ class Authoring {
     }
     if (duplicate) {
       for (link in spec.wallDistance) {
-        final target = ids.get(link.target), driver = ids.get(link.driver);
+        final target = ids.get(link.target);
+        final driver = ids.get(link.driver);
         if (target == null || driver == null) return Err("Missing wall dimension reference");
         text += "\n  " + WallDistance.text(fresh(), target, driver, link.header.labels[0], link.offset.amount);
       }

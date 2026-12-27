@@ -6,7 +6,7 @@ import spatialkit.Transform3;
 /** Converts between `spatialkit.Transform3` and the native `nksim_pose` FFI struct. */
 class SimPoseNative {
   public static function toNative(pose:Transform3):nksim_pose {
-    var value = new nksim_pose();
+    final value = new nksim_pose();
     value.set_struct_size(nksim_pose.byteSize());
     return writeNative(pose, value);
   }
@@ -23,7 +23,7 @@ class SimPoseNative {
     return value;
   }
 
-  public static function fromNative(value:nksim_pose):Transform3 return new Transform3(value.get_position(0),
+  public static function fromNative(value:nksim_pose):Transform3 return Transform3(value.get_position(0),
     value.get_position(1),
     value.get_position(2),
     value.get_rotation(0),

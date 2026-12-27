@@ -22,9 +22,7 @@ import std.Int64;
  * Call `start()` once, then `update()` after each simulation (or device) step.
  */
 class PolicySession {
-  public final controller:PolicyController;
   public final reference:VelocityReference;
-  final robot:Robot;
   /** Session updates per policy evaluation. */
   final ticksPerControl:Int;
   /** Ticks of warm-up left: the default pose is held and only the IMU filter runs. */
@@ -34,7 +32,7 @@ class PolicySession {
   var commandSequence:Int = 0;
   var nowNs:Int64 = Int64.ofInt(0);
   /** The velocity the policy was last given. */
-  public private(set) var lastCommand:VelocityCommand = new VelocityCommand(vx: 0.0, vy: 0.0, wz: 0.0);
+  public private(set) var lastCommand:VelocityCommand = VelocityCommand(vx: 0.0, vy: 0.0, wz: 0.0);
 
   /**
    * `tickSeconds` is the period at which `update()` is called: the simulation
@@ -42,19 +40,18 @@ class PolicySession {
    * policy runs every `controlPeriod / tickSeconds` ticks, which must be a
    * whole number; the default is one evaluation per tick.
    */
-  public function new(robot:Robot, controller:PolicyController, ?reference:VelocityReference, ?tickSeconds:Float) {
-    this.robot = robot;
-    this.controller = controller;
-    var period = controller.spec.controlPeriod;
+  public function new(final robot:Robot, public final controller:PolicyController, ?reference:VelocityReference,
+      ?tickSeconds:Float) {
+    final period = controller.spec.controlPeriod;
     this.tickSeconds = tickSeconds ?? period;
-    var ratio = period / this.tickSeconds;
+    final ratio = period / this.tickSeconds;
     ticksPerControl = Math.round(ratio);
     if (ticksPerControl < 1 || Math.abs(ratio - ticksPerControl)
       > 1e-6) {
       throw 'the control period ($period s) must be a whole number of ticks of $tickSeconds s';
     }
-    var limits = controller.spec.command;
-    this.reference = reference ?? new VelocityReference(limits.limit, limits.acceleration);
+    final limits = controller.spec.command;
+    this.reference = reference ?? VelocityReference(limits.limit, limits.acceleration);
   }
 
   /**
@@ -90,13 +87,14 @@ class PolicySession {
    * Returns the targets it sent, empty between evaluations.
    */
   public function update():Array<JointTarget> {
-    var snapshot = robot.snapshot();
+    final snapshot = robot.snapshot();
     nowNs = snapshot.sourceTimestampNs;
-    var sensors = snapshot.sensors.toArray();
+    final sensors = snapshot.sensors.toArray();
     controller.observeImu(sensors);
     if (++ticks % ticksPerControl != 0 || ticks <= warmupTicks) return [];
     lastCommand = reference.sample(nowNs);
-    var targets = controller.update(snapshot.positions.toArray(), snapshot.velocities.toArray(), sensors, lastCommand);
+    final targets = controller.update(snapshot.positions.toArray(), snapshot.velocities.toArray(), sensors,
+      lastCommand);
     send(targets);
     return targets;
   }

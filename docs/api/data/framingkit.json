@@ -10,6 +10,28 @@
      "file": "aec/framingkit/src/AssemblyPlan.hx",
      "fields": [
       {
+       "name": "kits",
+       "kind": "var",
+       "signature": ":Array<AssemblyKit>",
+       "final": true
+      },
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Array<ProductionPiece>",
+       "final": true
+      },
+      {
+       "name": "kg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "level",
        "kind": "var",
        "signature": ":String",
@@ -40,28 +62,6 @@
        "final": true
       },
       {
-       "name": "kits",
-       "kind": "var",
-       "signature": ":Array<AssemblyKit>",
-       "final": true
-      },
-      {
-       "name": "pieces",
-       "kind": "var",
-       "signature": ":Array<ProductionPiece>",
-       "final": true
-      },
-      {
-       "name": "kg",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "span",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(level:String, id:String, label:String, stage:String, supports:Array<String>)"
@@ -73,6 +73,22 @@
      "kind": "class",
      "file": "aec/framingkit/src/AssemblyPlan.hx",
      "fields": [
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Array<ProductionPiece>",
+       "final": true
+      },
+      {
+       "name": "kg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
       {
        "name": "id",
        "kind": "var",
@@ -102,22 +118,6 @@
        "kind": "var",
        "signature": ":Bool",
        "final": true
-      },
-      {
-       "name": "pieces",
-       "kind": "var",
-       "signature": ":Array<ProductionPiece>",
-       "final": true
-      },
-      {
-       "name": "kg",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "span",
-       "kind": "var",
-       "signature": "(default, null):Float"
       },
       {
        "name": "status",
@@ -172,6 +172,17 @@
        "final": true
       },
       {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "special",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
        "name": "frame",
        "kind": "var",
        "signature": ":ResolvedFraming",
@@ -182,17 +193,6 @@
        "kind": "var",
        "signature": ":KitLimits",
        "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "special",
-       "kind": "var",
-       "signature": "(default, null):Int"
       },
       {
        "name": "new",
@@ -671,12 +671,6 @@
      "doc": "Developed clearance for a vertical roof opening including its flashing.",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "left",
        "kind": "var",
        "signature": ":Float",
@@ -709,6 +703,12 @@
        "name": "end",
        "kind": "var",
        "signature": "(default, null):Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "report",
@@ -1250,12 +1250,6 @@
      "doc": "Section in horizontal uphill distance and height above the wall top track.",
      "fields": [
       {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Wall",
-       "final": true
-      },
-      {
        "name": "start",
        "kind": "var",
        "signature": ":Float",
@@ -1268,21 +1262,9 @@
        "final": true
       },
       {
-       "name": "center",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "row",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "high",
-       "kind": "var",
-       "signature": ":Bool",
        "final": true
       },
       {
@@ -1341,6 +1323,24 @@
        "kind": "var",
        "signature": ":Float",
        "static": true,
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Wall",
+       "final": true
+      },
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Bool",
        "final": true
       },
       {
@@ -1813,33 +1813,9 @@
        "final": true
       },
       {
-       "name": "roof",
-       "kind": "var",
-       "signature": ":Roof",
-       "final": true
-      },
-      {
        "name": "id",
        "kind": "var",
        "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "topology",
-       "kind": "var",
-       "signature": ":RoofTopology",
-       "final": true
-      },
-      {
-       "name": "options",
-       "kind": "var",
-       "signature": ":GeneralRoofOptions",
-       "final": true
-      },
-      {
-       "name": "preset",
-       "kind": "var",
-       "signature": ":SteelPreset",
        "final": true
       },
       {
@@ -1864,6 +1840,30 @@
        "name": "dormers",
        "kind": "var",
        "signature": ":Array<DormerFrame>",
+       "final": true
+      },
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "topology",
+       "kind": "var",
+       "signature": ":RoofTopology",
+       "final": true
+      },
+      {
+       "name": "options",
+       "kind": "var",
+       "signature": ":GeneralRoofOptions",
+       "final": true
+      },
+      {
+       "name": "preset",
+       "kind": "var",
+       "signature": ":SteelPreset",
        "final": true
       },
       {
@@ -2147,12 +2147,6 @@
      "file": "aec/framingkit/src/HouseManual.hx",
      "fields": [
       {
-       "name": "plan",
-       "kind": "var",
-       "signature": ":AssemblyPlan",
-       "final": true
-      },
-      {
        "name": "joints",
        "kind": "var",
        "signature": ":Array<HouseJoint>",
@@ -2168,6 +2162,12 @@
        "name": "unlinked",
        "kind": "var",
        "signature": "(default, null):Int"
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":AssemblyPlan",
+       "final": true
       },
       {
        "name": "new",
@@ -2626,12 +2626,6 @@
        "final": true
       },
       {
-       "name": "window",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "roofs",
        "kind": "var",
        "signature": ":Array<PurlinRoof>",
@@ -2668,6 +2662,12 @@
        "name": "roofKg",
        "kind": "var",
        "signature": "(default, null):Float"
+      },
+      {
+       "name": "window",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "totalMembers",
@@ -2737,12 +2737,6 @@
      "doc": "Right-handed local-to-world frame for framing members, fasteners and roof faces.\nFor standard channel profiles, xDirection runs across the web, yDirection runs\nalong the member station axis, and normal runs up the flange.",
      "fields": [
       {
-       "name": "origin",
-       "kind": "var",
-       "signature": ":Vec3",
-       "final": true
-      },
-      {
        "name": "xDirection",
        "kind": "var",
        "signature": ":Vec3",
@@ -2756,6 +2750,12 @@
       },
       {
        "name": "normal",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "origin",
        "kind": "var",
        "signature": ":Vec3",
        "final": true
@@ -3615,18 +3615,6 @@
      "file": "aec/framingkit/src/ProductionPlan.hx",
      "fields": [
       {
-       "name": "family",
-       "kind": "var",
-       "signature": ":PartFamily",
-       "final": true
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":ShopPart",
-       "final": true
-      },
-      {
        "name": "length",
        "kind": "var",
        "signature": ":Float",
@@ -3654,6 +3642,18 @@
        "name": "dispatch",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "family",
+       "kind": "var",
+       "signature": ":PartFamily",
+       "final": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":ShopPart",
+       "final": true
       },
       {
        "name": "new",
@@ -3684,18 +3684,6 @@
        "name": "held",
        "kind": "var",
        "signature": ":Array<ProductionPiece>",
-       "final": true
-      },
-      {
-       "name": "limits",
-       "kind": "var",
-       "signature": ":ProductionLimits",
-       "final": true
-      },
-      {
-       "name": "audit",
-       "kind": "var",
-       "signature": ":ManufacturingAudit",
        "final": true
       },
       {
@@ -3734,6 +3722,18 @@
        "signature": "(default, null):Float"
       },
       {
+       "name": "audit",
+       "kind": "var",
+       "signature": ":ManufacturingAudit",
+       "final": true
+      },
+      {
+       "name": "limits",
+       "kind": "var",
+       "signature": ":ProductionLimits",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(audit:ManufacturingAudit, limits:ProductionLimits)"
@@ -3766,18 +3766,6 @@
      "doc": "Purlins, the beams and posts that carry them, and the ceiling carriers they hold up.\nThis places and measures the steel. Connections, bracing and sizes stay with the engineer.",
      "fields": [
       {
-       "name": "roof",
-       "kind": "var",
-       "signature": ":Roof",
-       "final": true
-      },
-      {
-       "name": "spec",
-       "kind": "var",
-       "signature": ":PurlinSpec",
-       "final": true
-      },
-      {
        "name": "faces",
        "kind": "var",
        "signature": ":Array<RoofFace>",
@@ -3801,6 +3789,18 @@
        "kind": "var",
        "signature": "(default, null):Float",
        "doc": "Longest purlin bay between supports."
+      },
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":PurlinSpec",
+       "final": true
       },
       {
        "name": "resolve",
@@ -3915,12 +3915,6 @@
        "final": true
       },
       {
-       "name": "building",
-       "kind": "var",
-       "signature": ":Building",
-       "final": true
-      },
-      {
        "name": "foundationSupport",
        "kind": "var",
        "signature": ":Null<FoundationSupport>",
@@ -3960,6 +3954,12 @@
        "name": "serviceFrames",
        "kind": "var",
        "signature": ":Array<ServiceFrameSteel>",
+       "final": true
+      },
+      {
+       "name": "building",
+       "kind": "var",
+       "signature": ":Building",
        "final": true
       },
       {
@@ -4330,18 +4330,6 @@
        "final": true
       },
       {
-       "name": "rim",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "issue",
-       "kind": "var",
-       "signature": ":RimIssue",
-       "final": true
-      },
-      {
        "name": "a",
        "kind": "var",
        "signature": ":RoofVertex",
@@ -4357,6 +4345,18 @@
        "name": "marks",
        "kind": "var",
        "signature": ":Array<{member:String, point:RoofVertex}>",
+       "final": true
+      },
+      {
+       "name": "rim",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "issue",
+       "kind": "var",
+       "signature": ":RimIssue",
        "final": true
       },
       {
@@ -5039,24 +5039,6 @@
      "doc": "Right-handed axes of one rectangular slope. X follows the eave and Y climbs from the outer eave.",
      "fields": [
       {
-       "name": "roof",
-       "kind": "var",
-       "signature": ":Roof",
-       "final": true
-      },
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "node",
        "kind": "var",
        "signature": ":RoofFaceNode",
@@ -5095,6 +5077,24 @@
        "name": "width",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
        "final": true
       },
       {
@@ -5191,18 +5191,6 @@
      "doc": "One planar face of a roof with a canonical right-handed local frame, classified edges and openings.",
      "fields": [
       {
-       "name": "roof",
-       "kind": "var",
-       "signature": ":Roof",
-       "final": true
-      },
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "id",
        "kind": "var",
        "signature": ":String",
@@ -5290,6 +5278,18 @@
        "name": "openings",
        "kind": "var",
        "signature": ":Array<RoofFaceOpening>",
+       "final": true
+      },
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
        "final": true
       },
       {
@@ -5471,6 +5471,30 @@
      "doc": "One straight structural steel member placed in 3D building coordinates for a general roof.",
      "fields": [
       {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":MemberPose",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<MachiningOperation>",
+       "final": true
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String",
@@ -5484,12 +5508,6 @@
       },
       {
        "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "profile",
        "kind": "var",
        "signature": ":String",
        "final": true
@@ -5531,18 +5549,6 @@
        "final": true
       },
       {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":MemberPose",
-       "final": true
-      },
-      {
        "name": "startCut",
        "kind": "var",
        "signature": ":EndCut",
@@ -5552,12 +5558,6 @@
        "name": "endCut",
        "kind": "var",
        "signature": ":EndCut",
-       "final": true
-      },
-      {
-       "name": "operations",
-       "kind": "var",
-       "signature": ":Array<MachiningOperation>",
        "final": true
       },
       {
@@ -6131,12 +6131,6 @@
      "doc": "Headless face/edge/opening topology graph extracted from an architectural `bimkit.core.Roof`.\nProvides shared faces, classified edges (Ridge, Hip, Valley, Eave, HighEave, Rake, Seam),\nsingle-owner edge joints, edit-stable face-local frames, and projected face openings.",
      "fields": [
       {
-       "name": "roof",
-       "kind": "var",
-       "signature": ":Roof",
-       "final": true
-      },
-      {
        "name": "faces",
        "kind": "var",
        "signature": ":Array<RoofFaceNode>",
@@ -6152,6 +6146,12 @@
        "name": "openings",
        "kind": "var",
        "signature": ":Array<RoofFaceOpening>",
+       "final": true
+      },
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
        "final": true
       },
       {
@@ -6293,15 +6293,15 @@
      "doc": "Posts and rails in one plane at the room side, so no pipe behind them needs a hole in the steel.\nCleats, feet and fixings stay with the supplier.",
      "fields": [
       {
-       "name": "spec",
-       "kind": "var",
-       "signature": ":ServiceFrame",
-       "final": true
-      },
-      {
        "name": "parts",
        "kind": "var",
        "signature": ":Array<RoofSteelPart>",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":ServiceFrame",
        "final": true
       },
       {
@@ -6422,12 +6422,6 @@
      "doc": "Sharp-corner design section in the cassette Y/Z plane, relative to the connection datum.",
      "fields": [
       {
-       "name": "points",
-       "kind": "var",
-       "signature": ":Array<SectionPoint>",
-       "final": true
-      },
-      {
        "name": "width",
        "kind": "var",
        "signature": ":Float",
@@ -6458,13 +6452,19 @@
        "final": true
       },
       {
-       "name": "bevel",
+       "name": "blank",
        "kind": "var",
        "signature": ":Float",
        "final": true
       },
       {
-       "name": "blank",
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<SectionPoint>",
+       "final": true
+      },
+      {
+       "name": "bevel",
        "kind": "var",
        "signature": ":Float",
        "final": true
@@ -6836,6 +6836,21 @@
      "doc": "Members that share a supply route, stock section and use. Mass is net, before stock loss.",
      "fields": [
       {
+       "name": "pieces",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "mm",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "kg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
        "name": "scope",
        "kind": "var",
        "signature": ":String",
@@ -6858,21 +6873,6 @@
        "kind": "var",
        "signature": ":String",
        "final": true
-      },
-      {
-       "name": "pieces",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "mm",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "kg",
-       "kind": "var",
-       "signature": "(default, null):Float"
       },
       {
        "name": "new",
@@ -7575,12 +7575,6 @@
      "doc": "Wall-local review drawings. Fastener coordinates come from the connection audit.",
      "fields": [
       {
-       "name": "plan",
-       "kind": "var",
-       "signature": ":AssemblyPlan",
-       "final": true
-      },
-      {
        "name": "host",
        "kind": "var",
        "signature": ":AssemblyHost",
@@ -7620,6 +7614,12 @@
        "name": "unlinked",
        "kind": "var",
        "signature": "(default, null):Int"
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":AssemblyPlan",
+       "final": true
       },
       {
        "name": "new",
@@ -7722,6 +7722,35 @@
   {
    "name": "framingkit.authoring",
    "types": [
+    {
+     "name": "BimEnumSchema",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/BimEnumSchema.hx",
+     "doc": "The fixed choices of every BIM property that the Inspector shows as a dropdown. The building schema lists what each\nfield accepts. This adds the choices that depend on the state of the object or that come from a catalogue. Lists drawn\nfrom the project itself, such as materials and deck surfaces, are built by the Inspector.",
+     "fields": [
+      {
+       "name": "choices",
+       "kind": "method",
+       "signature": "(kind:String, field:String, parapet:Bool = false, scuppers:Bool = false):Array<String>",
+       "static": true,
+       "doc": "The choices for `field` on a `kind` block, or an empty array when the field is not a dropdown. A roof's drainage\nchoices also depend on its state: `parapet` allows scuppers, and `scuppers` always need a downpipe."
+      },
+      {
+       "name": "scupperEdges",
+       "kind": "method",
+       "signature": "(edges:Array<String>):Array<String>",
+       "static": true,
+       "doc": "The parapet edges that can take scuppers, after the choices that select several."
+      },
+      {
+       "name": "storesNone",
+       "kind": "method",
+       "signature": "(kind:String, field:String):Bool",
+       "static": true,
+       "doc": "Whether \"none\" is a value the source stores. For every other dropdown it clears the field to an empty string."
+      }
+     ]
+    },
     {
      "name": "CableRun",
      "kind": "class",
@@ -7966,9 +7995,28 @@
        "doc": "Returns the stateless structural framing extension to pass explicitly to `archkit` entrypoints."
       },
       {
+       "name": "extensions",
+       "kind": "method",
+       "signature": "():Array<BuildingExtension>",
+       "static": true,
+       "doc": "Returns the framing extension wrapped as a `BuildingExtension` list for `Plan.load`."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable identifier for this building extension (e.g. `\"mep.rules\"`, `\"acoustics\"`)."
+      },
+      {
+       "name": "customViewport",
+       "kind": "method",
+       "signature": "(plan:Plan, view:ViewportInput):Null<Viewport>",
+       "doc": "Produces a custom sheet viewport for `view`, or returns null if not handled by this extension."
       },
       {
        "name": "isLatticePattern",
@@ -8043,7 +8091,8 @@
       {
        "name": "validateBuilding",
        "kind": "method",
-       "signature": "(building:Building):Result<Void, String>"
+       "signature": "(building:Building):Result<Void, String>",
+       "doc": "Validates a resolved `Building`, returning `Err(reason)` on failure."
       },
       {
        "name": "canJoinWalls",
@@ -8053,7 +8102,8 @@
       {
        "name": "collectServiceClashes",
        "kind": "method",
-       "signature": "(building:Building, boxes:Array<OrientedBox>, clashes:Array<ServiceClash>):Void"
+       "signature": "(building:Building, boxes:Array<OrientedBox>, clashes:Array<ServiceClash>):Void",
+       "doc": "Contributes additional obstacle boxes or service clashes during `ServiceReview.clashes`."
       },
       {
        "name": "serviceFrameViewport",
@@ -9100,24 +9150,6 @@
      "doc": "A read-only proposal based on one plan revision. Quantities describe the\nproposed walls, floors and roofs, while the connection audit covers the complete building.",
      "fields": [
       {
-       "name": "base",
-       "kind": "var",
-       "signature": ":Plan",
-       "final": true
-      },
-      {
-       "name": "candidate",
-       "kind": "var",
-       "signature": ":Plan",
-       "final": true
-      },
-      {
-       "name": "rules",
-       "kind": "var",
-       "signature": ":SteelRules",
-       "final": true
-      },
-      {
        "name": "frame",
        "kind": "var",
        "signature": ":ResolvedFraming",
@@ -9127,24 +9159,6 @@
        "name": "audit",
        "kind": "var",
        "signature": ":ConnectionAudit",
-       "final": true
-      },
-      {
-       "name": "changed",
-       "kind": "var",
-       "signature": ":Map<String, String>",
-       "final": true
-      },
-      {
-       "name": "skipped",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "supports",
-       "kind": "var",
-       "signature": ":SteelSupports",
        "final": true
       },
       {
@@ -9192,6 +9206,42 @@
        "name": "adjustments",
        "kind": "var",
        "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "candidate",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "rules",
+       "kind": "var",
+       "signature": ":SteelRules",
+       "final": true
+      },
+      {
+       "name": "changed",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "final": true
+      },
+      {
+       "name": "skipped",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "supports",
+       "kind": "var",
+       "signature": ":SteelSupports",
+       "final": true
       },
       {
        "name": "category",
@@ -9476,12 +9526,6 @@
      "doc": "Contents and elevation of one service frame, taken from the routes that cross it.",
      "fields": [
       {
-       "name": "steel",
-       "kind": "var",
-       "signature": ":ServiceFrameSteel",
-       "final": true
-      },
-      {
        "name": "pipes",
        "kind": "var",
        "signature": ":Array<{a:ServicePoint, b:ServicePoint, run:ServiceSegment}>",
@@ -9491,6 +9535,12 @@
        "name": "ends",
        "kind": "var",
        "signature": ":Array<FrameEnd>",
+       "final": true
+      },
+      {
+       "name": "steel",
+       "kind": "var",
+       "signature": ":ServiceFrameSteel",
        "final": true
       },
       {
@@ -10602,6 +10652,12 @@
      "doc": "Symmetric sharp-corner channel, outside dimensions in mm. Zero lip denotes a U.",
      "fields": [
       {
+       "name": "grade",
+       "kind": "var",
+       "signature": ":SteelGrade",
+       "final": true
+      },
+      {
        "name": "profile",
        "kind": "var",
        "signature": ":String",
@@ -10629,12 +10685,6 @@
        "name": "thickness",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "grade",
-       "kind": "var",
-       "signature": ":SteelGrade",
        "final": true
       },
       {
@@ -10774,6 +10824,12 @@
        "final": true
       },
       {
+       "name": "yieldMPa",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
        "name": "name",
        "kind": "var",
        "signature": ":String",
@@ -10783,12 +10839,6 @@
        "name": "density",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "yieldMPa",
-       "kind": "var",
-       "signature": ":Null<Float>",
        "final": true
       },
       {

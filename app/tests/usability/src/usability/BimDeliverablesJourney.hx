@@ -34,18 +34,14 @@ class BimDeliverablesJourney {
   static inline final DOORS = 4;
   static inline final WINDOWS = 4;
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
   final bim:BimPlanDriver;
 
-  function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-    bim = new BimPlanDriver(suite, editor);
+  function new(final suite:UsabilitySuite, final editor:UiDriver) {
+    bim = BimPlanDriver(suite, editor);
   }
 
   public static function run(suite:UsabilitySuite):Void {
-    var journey = new BimDeliverablesJourney(suite, BimPlanDriver.openExample(suite, UsabilitySuite.BUILDING));
+    final journey = BimDeliverablesJourney(suite, BimPlanDriver.openExample(suite, UsabilitySuite.BUILDING));
     journey.openBuilding();
     journey.lookThroughSchedules();
     journey.saveSchedule();
@@ -74,7 +70,7 @@ class BimDeliverablesJourney {
 
     UsabilitySuite.choose(editor, SCHEDULE, "Custom rooms");
     checkText('Rooms ($ROOMS)', "the room schedule counts the rooms");
-    var rooms = buttonsWith(" · Ground · ");
+    final rooms = buttonsWith(" · Ground · ");
     UsabilitySuite.check(rooms.length == ROOMS, "each room has a row, got " + rooms.join(" | "));
     suite.stepAtEverySize("room schedule");
 
@@ -86,7 +82,7 @@ class BimDeliverablesJourney {
     UsabilitySuite.choose(editor, SCHEDULE, "Custom windows");
     checkText('$WINDOWS windows   ·   ', "the window schedule counts the windows");
     checkOpeningRows(WINDOWS, "window");
-    var row = buttonsWith("#d2")[0];
+    final row = buttonsWith("#d2")[0];
     press(row);
     UsabilitySuite.check(has("Clear  ·  " + row) && has("Show in plan"),
       "a picked window can be let go of, or shown in the plan");
@@ -110,7 +106,7 @@ class BimDeliverablesJourney {
     suite.stepAtEverySize("saved schedule");
 
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       editor.clickNode(editor.reveal(SCHEDULE, AccessibilityRole.ComboBox));
       UsabilitySuite.check(editor.visible(SAVED, AccessibilityRole.ListItem), "the list offers the schedule" + at);
       suite.step("list of schedules" + at);
@@ -157,7 +153,7 @@ class BimDeliverablesJourney {
   /** The plan on the sheet hides and shows its dimensions, and dragging it can go without snapping. */
   function adjustPlanOnSheet():Void {
     editor.clickNode(editor.reveal(PLACED, AccessibilityRole.ComboBox));
-    var plans = [for (label in editor.labels(AccessibilityRole.ListItem)) if (label.startsWith("Ground   1:")) label];
+    final plans = [for (label in editor.labels(AccessibilityRole.ListItem)) if (label.startsWith("Ground   1:")) label];
     UsabilitySuite.check(plans.length == 1, "the sheet has the floor plan once, got " + plans.join(" | "));
     editor.click(plans[0], AccessibilityRole.ListItem);
     checkChoice(PLACED, plans[0], "the floor plan is selected on the sheet");
@@ -201,9 +197,9 @@ class BimDeliverablesJourney {
   function breakAndMendCode():Void {
     UsabilitySuite.choose(editor, VIEW, "Plan");
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       editor.click("Code", AccessibilityRole.Tab);
-      var accepted = editor.fieldValue(CODE);
+      final accepted = editor.fieldValue(CODE);
       for (part in ['Building "Apartment"', 'schedule "$SAVED"', 'sheet "Floor plans"'])
         UsabilitySuite.check(accepted.contains(part), 'Code shows $part' + at);
       UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text), "Code matches the building" + at);
@@ -212,7 +208,7 @@ class BimDeliverablesJourney {
       editor.replaceText(CODE, accepted + "\nlevel {");
       editor.pressKey(UiKey.Enter, UiModifier.Control);
       UsabilitySuite.check(editor.visible("Draft has errors", AccessibilityRole.Text), "a broken text says so" + at);
-      var error = UsabilitySuite.startingWith(editor, "Not applied: Line ");
+      final error = UsabilitySuite.startingWith(editor, "Not applied: Line ");
       UsabilitySuite.check(editor.visible(error, AccessibilityRole.Button), "the error names its line" + at);
       suite.step("code error" + at);
 
@@ -235,7 +231,7 @@ class BimDeliverablesJourney {
   /** A valid edit in Code reaches the panels: the schedule goes by its new name, and lists the same doors. */
   function renameInCode():Void {
     editor.click("Code", AccessibilityRole.Tab);
-    var renamed = editor.fieldValue(CODE).replace('schedule "$SAVED"', 'schedule "$RENAMED"');
+    final renamed = editor.fieldValue(CODE).replace('schedule "$SAVED"', 'schedule "$RENAMED"');
     editor.replaceText(CODE, renamed);
     editor.pressKey(UiKey.Enter, UiModifier.Control);
     UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text) && editor.fieldValue(CODE) == renamed,
@@ -262,7 +258,8 @@ class BimDeliverablesJourney {
 
   /** The plan is one picture without a control for each room, so the building it draws is read here. */
   function checkBuilding(what:String):Void {
-    var level = bim.level(), openings = 0;
+    final level = bim.level();
+    var openings = 0;
     for (wall in level.walls) openings += wall.openings.length;
     UsabilitySuite.check(level.spaces.length == ROOMS && openings == DOORS + WINDOWS,
       '$what has all its rooms and openings, got ${level.spaces.length} and $openings');
@@ -282,11 +279,11 @@ class BimDeliverablesJourney {
   function has(button:String):Bool return editor.find(button, AccessibilityRole.Button) != null;
 
   function buttonsWith(fragment:String):Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     editor.tree().walk(node -> {
-      var semantics = node.semantics;
+      final semantics = node.semantics;
       if (semantics == null || semantics.role != AccessibilityRole.Button) return;
-      var label = semantics.label;
+      final label = semantics.label;
       if (label != null && label.contains(fragment)) result.push(label);
     });
     return result;
@@ -294,7 +291,7 @@ class BimDeliverablesJourney {
 
   /** The openings of the apartment are #d1 to #d8, and each has a row that ends in its storey. */
   function checkOpeningRows(count:Int, kind:String):Void {
-    var rows = [for (label in buttonsWith("  #d")) if (label.endsWith("  ·  Ground")) label];
+    final rows = [for (label in buttonsWith("  #d")) if (label.endsWith("  ·  Ground")) label];
     UsabilitySuite.check(rows.length == count, 'each $kind has a row, got ' + rows.join(" | "));
   }
 
@@ -302,9 +299,9 @@ class BimDeliverablesJourney {
   function textStarting(start:String):Null<String> {
     var result:Null<String> = null;
     editor.tree().walk(node -> {
-      var semantics = node.semantics;
+      final semantics = node.semantics;
       if (result != null || semantics == null || semantics.role != AccessibilityRole.Text) return;
-      var label = semantics.label;
+      final label = semantics.label;
       if (label != null && label.startsWith(start)) result = label;
     });
     return result;
@@ -314,7 +311,7 @@ class BimDeliverablesJourney {
     UsabilitySuite.check(textStarting(start) != null, message + "; the window shows: " + editor.labels().join(" | "));
 
   function checkChoice(list:String, expected:String, message:String):Void {
-    var shown = UsabilitySuite.comboValue(editor, list);
+    final shown = UsabilitySuite.comboValue(editor, list);
     UsabilitySuite.check(shown == expected, '$message, got "$shown"');
   }
 }

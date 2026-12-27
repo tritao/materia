@@ -14,24 +14,24 @@ class SourcingChecks {
   }
   public static function main():Void run();
   public static function run():Void {
-    var fineAssembly = new MachineAssembly();
-    fineAssembly.addComponent("retainingNut", new machinekit.standard.FinePitchNut());
-    var fine = BomJson.parse(materia.project.CanonicalJson.write(fineAssembly.bomDocument("fine-nut", "test",
+    final fineAssembly = MachineAssembly();
+    fineAssembly.addComponent("retainingNut", machinekit.standard.FinePitchNut());
+    final fine = BomJson.parse(materia.project.CanonicalJson.write(fineAssembly.bomDocument("fine-nut", "test",
       "2026-01-01T00:00:00Z")))
       .procurement[0].item;
     check(fine.maturity == "Assumed" && fine.requirements.length == 5,
       "Fine-pitch nut exports dimensions and property class");
-    var assembly = new MachineAssembly();
-    var first = new machinekit.standard.Bushing(8, 12, 10);
-    var second = new machinekit.standard.Bushing(10, 14, 10);
+    final assembly = MachineAssembly();
+    final first = machinekit.standard.Bushing(8, 12, 10);
+    final second = machinekit.standard.Bushing(10, 14, 10);
     assembly.addBomItem(first.bom, 4);
     assembly.addBomItem(second.bom);
-    var json = materia.project.CanonicalJson.write(assembly.bomDocument("sourcing-check", "test",
+    final json = materia.project.CanonicalJson.write(assembly.bomDocument("sourcing-check", "test",
       "2026-01-01T00:00:00Z"));
-    var view = BomJson.parse(json).procurement;
-    var item = SourcingPlan.find(view, first.bom.partNumber);
-    var other = SourcingPlan.find(view, second.bom.partNumber);
-    var plan = new SourcingPlan();
+    final view = BomJson.parse(json).procurement;
+    final item = SourcingPlan.find(view, first.bom.partNumber);
+    final other = SourcingPlan.find(view, second.bom.partNumber);
+    final plan = SourcingPlan();
     check(plan.lines(view)[0].status == "unselected", "Sourcing must be optional");
     var candidate:SupplierOffer = {
       id: "vallder:example", partNumber: item.partNumber, supplierId: "vallder", supplierSku: "example",
@@ -56,7 +56,7 @@ class SourcingChecks {
     check(rejected(() -> plan.add(candidate, item)), "Reject duplicate offer identity");
     check(rejected(() -> plan.select(other, candidate.id)), "Reject offers for a different engineering part");
     plan.select(item, candidate.id);
-    var lines = plan.lines(view);
+    final lines = plan.lines(view);
     check(lines[0].status == "review_required", "Nominal candidate must stay unverified");
     check(lines[0].estimatedLinePriceMinor == 104, "Minor-unit price uses BOM quantity and stored snapshot");
     check(lines[1].status == "unselected", "Unmapped part must remain visible");
@@ -98,8 +98,8 @@ class SourcingChecks {
     check(json
       == materia.project.CanonicalJson.write(assembly.bomDocument("sourcing-check", "test", "2026-01-01T00:00:00Z")),
       "Sourcing preserves engineering BOM");
-    var changed = BomJson.parse(json).procurement;
-    var c0 = changed[0].item;
+    final changed = BomJson.parse(json).procurement;
+    final c0 = changed[0].item;
     changed[0] = {
       item: {
         partNumber: c0.partNumber,
@@ -124,8 +124,8 @@ class SourcingChecks {
       uses: changed[0].uses
     };
     check(rejected(() -> plan.lines(changed)), "Changed fingerprint must orphan the old selection");
-    var revised = BomJson.parse(json).procurement;
-    var r0 = revised[0].item;
+    final revised = BomJson.parse(json).procurement;
+    final r0 = revised[0].item;
     revised[0] = {
       item: {
         partNumber: r0.partNumber,

@@ -6,7 +6,6 @@ import stockkit.hobbing.GashPass;
     mm³/mm²/mm inputs; N, Nm, W, J outputs. Table torque is a magnitude bound
     (resultant force at work radius), not a signed force-vector prediction. */
 class HobbingForceSample {
-  public final pass:GashPass;
   public final removedVolume:Float;
   public final chipArea:Float;
   public final chipThickness:Float;
@@ -16,7 +15,7 @@ class HobbingForceSample {
   public final tableTorqueBound:Float;
   public final power:Float;
   public final energy:Float;
-  public function new(pass:GashPass,
+  public function new(public final pass:GashPass,
       volume:Float,
       travel:Float,
       radius:Float,
@@ -32,7 +31,6 @@ class HobbingForceSample {
       || pressureAngle >= Math.PI / 2 || (volume > 0 && travel <= 0)) {
       throw "invalid force geometry";
     }
-    this.pass = pass;
     removedVolume = volume;
     chipArea = travel == 0 ? 0 : volume / travel;
     chipThickness = chipArea / edgeWidth;

@@ -45,7 +45,7 @@ class ReviewContractTests {
     check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
 
-  static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return new AssemblyFrame(x, frame.y, frame.z,
+  static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return AssemblyFrame(x, frame.y, frame.z,
     frame.qx, frame.qy, frame.qz, frame.qw);
 
   static function withDocument(d:ToolingDocument,
@@ -71,7 +71,7 @@ class ReviewContractTests {
     return withSetup(d, ToolingCodec.inputFingerprint(d.input));
 
   static function withRecipeLimits(d:ToolingDocument, limits:CastingReviewLimits):ToolingDocument {
-    var r = d.recipe;
+    final r = d.recipe;
     return withDocument(d, null, {
       former: r.former,
       featureRules: r.featureRules,
@@ -232,7 +232,7 @@ class ReviewContractTests {
   };
 
   public static function run(p:CastingMoldPlan):Void {
-    var o = MoldOptions.copy(p.options);
+    final o = MoldOptions.copy(p.options);
     var source = ToolingCodec.copy(p.document);
     source.input.inserts[0] = withInsert(source.input.inserts[0],
       null,
@@ -243,13 +243,13 @@ class ReviewContractTests {
       == "tooling.precision.replication." + o.precision[0].insertId && v.status == "pending") == 1,
       "missing replication master has its explicit validation rule");
     var missing = CastingMoldPlanner.plan(source, o);
-    var missingValidation = missing.validation.filter(v -> v.rule
+    final missingValidation = missing.validation.filter(v -> v.rule
       != "tooling.precision.replication." + o.precision[0].insertId);
     missing = withPlan(missing, missingValidation, ToolingReadiness.evaluate(missingValidation));
     rejects(() -> CastingMoldPlanner.validate(missing),
       "Replication requirement differs from source interfaces and process choices");
-    var oldBase = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(o));
-    var oldPrecision = JsonEdit.at(oldBase, "precision.0");
+    final oldBase = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(o));
+    final oldPrecision = JsonEdit.at(oldBase, "precision.0");
     function withFirstPrecision(entry:std.json.JsonValue):std.json.JsonValue
       return JsonEdit.set(oldBase, "precision.0", entry);
     rejects(() -> MoldOptions.read(withFirstPrecision(materia.casting.CastingRecordCodec.withField(oldPrecision,
@@ -273,7 +273,7 @@ class ReviewContractTests {
     check(!CastingMoldPlanner.plan(source,
       o).validation.any(v -> v.rule == "tooling.precision.replication." + o.precision[0].insertId),
       "process options cannot introduce replication into an as-supplied source");
-    var sourceInsert = withInsert(source.input.inserts[0], null, null, [{
+    final sourceInsert = withInsert(source.input.inserts[0], null, null, [{
       id: "replicated-plane",
       geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(materia.assembly.AssemblyFrames
         .translation(0,
@@ -290,12 +290,12 @@ class ReviewContractTests {
     source.input.inserts[0] = sourceInsert;
     check(materia.tooling.casting.InterfaceQualification.replicationRequirement(sourceInsert, o.precision[0]) != null,
       "explicit source interfaces require replication independently of the aggregate finish label");
-    var raw = ToolingCodec.encode(p.document);
+    final raw = ToolingCodec.encode(p.document);
     check(raw.contains('"label"') && !raw.contains('"sourceRole"'),
       "source labels are separate from required typed roles");
     var changed = ToolingCodec.copy(p.document);
     changed = withRecipeLimits(changed, withLimits(changed.recipe.designReview, null, null, 5));
-    var constrained = CastabilityAnalysis.sourceReview(changed).proposals.filter(v -> v.rule
+    final constrained = CastabilityAnalysis.sourceReview(changed).proposals.filter(v -> v.rule
       == "process.level1.insert-edge.seat");
     check(constrained.length == 1 && constrained[0].proposedValue == null,
       "width proposals preserve explicitly declared body openings");
@@ -304,7 +304,7 @@ class ReviewContractTests {
       withFrameX(changed.input.inserts[0].pose, 78));
     for (i in 0...changed.input.features.length) {
       if (changed.input.features[i].owner == "seat") {
-        var recess = changed.input.features[i];
+        final recess = changed.input.features[i];
         changed.input.features[i] = withFeature(recess,
           {solid: recess.geometry.solid, pose: withFrameX(recess.geometry.pose, 78)},
           recess.openings.filter(opening -> opening.target != "body.x-max"));
@@ -312,15 +312,15 @@ class ReviewContractTests {
       }
     }
     changed = withRefreshedFingerprint(changed);
-    var review = CastabilityAnalysis.sourceReview(changed);
-    var proposals = review.proposals.filter(v -> v.rule == "process.level1.insert-edge.seat");
+    final review = CastabilityAnalysis.sourceReview(changed);
+    final proposals = review.proposals.filter(v -> v.rule == "process.level1.insert-edge.seat");
     check(proposals.length == 1
       && proposals[0].sourceParameterId == "input.inserts.seat.body.solid.width" && proposals[0].proposedValue == 34,
       "source-only edge review supplies a mapped width/value proposal");
     check(review.metrics.minimumInsertEdgeMm == 2 && review.metrics.minimumCornerRadiusMm == 0,
       "level-1 metrics retain actual source geometry");
-    var accepted = CastabilityAnalysis.apply(changed, proposals[0]);
-    var replanned = CastingMoldPlanner.plan(accepted, p.options);
+    final accepted = CastabilityAnalysis.apply(changed, proposals[0]);
+    final replanned = CastingMoldPlanner.plan(accepted, p.options);
     check(InsertBodies.box(replanned.document.input.inserts[0].body,
       "seat").width == 34 && replanned.sourceFingerprint != p.sourceFingerprint,
       "accepted source proposal updates linked recess and successfully replans");
@@ -333,12 +333,12 @@ class ReviewContractTests {
     limits = ToolingTestRules.first(limits,
       materia.tooling.casting.CastingSetup.CoreStrategy.ReusableFormer,
       {x: 0, y: 0, z: -1});
-    var levelOne = CastabilityAnalysis.sourceReview(limits);
+    final levelOne = CastabilityAnalysis.sourceReview(limits);
     function sourceFinding(report:materia.tooling.process.CastabilityAnalysis.CastingDesignReport,
         rule:String,
         id:String,
         status:String):Void {
-      var rows = report.validation.filter(row -> row.rule == "process.level1." + rule);
+      final rows = report.validation.filter(row -> row.rule == "process.level1." + rule);
       check(rows.length == 1 && rows[0].status == status && rows[0].affectedIds.length == 1
         && rows[0].affectedIds[0] == id,
         "source-only " + rule + " reports " + status + " with its actual source ID");
@@ -361,7 +361,7 @@ class ReviewContractTests {
     passing = ToolingTestRules.first(passing,
       materia.tooling.casting.CastingSetup.CoreStrategy.ReusableFormer,
       {x: 0, y: 0, z: 1});
-    var positive = CastabilityAnalysis.sourceReview(passing);
+    final positive = CastabilityAnalysis.sourceReview(passing);
     for (row in [
       {rule: "insert-cover.seat", id: "seat"},
       {rule: "insert-edge.seat", id: "seat"},
@@ -402,22 +402,22 @@ class ReviewContractTests {
     rejects(() -> ToolingReadiness.evaluate([invalid]), "severity/status consistency");
     invalid = withValidationSeverity(invalid, materia.tooling.ToolingDiagnostic.ToolingSeverity.Info);
     rejects(() -> ToolingReadiness.evaluate([invalid]), "severity/status consistency");
-    var lower = withSetup(ToolingCodec.copy(p.document), null, p.envelope.z + p.envelope.height / 2);
+    final lower = withSetup(ToolingCodec.copy(p.document), null, p.envelope.z + p.envelope.height / 2);
     check(!CastingMoldPlanner.resinAtFill(lower).any(b -> b.z + b.height > lower.setup.fillHeightMm + 1e-7),
       "neutral datum/resin mask excludes material above fill height");
-    var bridges = CastingMoldPlanner.plan(p.document, p.options);
-    var firstCore = CastingMoldPlanner.plan(p.document, p.options).cores[0];
+    final bridges = CastingMoldPlanner.plan(p.document, p.options);
+    final firstCore = CastingMoldPlanner.plan(p.document, p.options).cores[0];
     var cavity = materia.tooling.casting.MoldCores.singleBox(firstCore.cavity, firstCore.id);
-    var cy = cavity.y + cavity.depth / 2;
+    final cy = cavity.y + cavity.depth / 2;
     cavity = withBox(cavity, cy - 100, 200);
     // Rebuild physical foam too: a larger cavity alone supplies no wider bond pad.
-    var wider = materia.tooling.casting.MoldCoreLayers.box(cavity,
+    final wider = materia.tooling.casting.MoldCoreLayers.box(cavity,
       "wide-core",
       p.document.recipe,
       materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge);
     bridges.cores.push(wider);
     materia.tooling.casting.CoreSupports.sharedBridges(bridges.cavity, bridges.document.recipe, bridges.cores, [], []);
-    var foam = materia.tooling.casting.MoldCores
+    final foam = materia.tooling.casting.MoldCores
       .singleBox(materia.tooling.casting.MoldCores.layerRegion(bridges.cores[0].layers[0]),
       bridges.cores[0].id);
     check(Math.abs(bridges.cores[0].support.bridgeBondAreaMm2 - foam.width * foam.depth) < 1e-7,
@@ -433,7 +433,7 @@ class ReviewContractTests {
           {x: 0, y: 0, z: 1});
       }
     }
-    var noCore = CastingMoldPlanner.plan(rigid, p.options);
+    final noCore = CastingMoldPlanner.plan(rigid, p.options);
     s = withSpec(SpecFixtures.fabrication(), StyreneBearing, ["test resin"]);
     check(noCore.cores.length == 0 && ToolingFabrication.plan(noCore,
       s).validation.count(v -> v.rule == "fabrication.materials.compatibility" && v.status == "fail") == 1,

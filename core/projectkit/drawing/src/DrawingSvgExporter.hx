@@ -115,7 +115,7 @@ class DrawingSvgExporter {
     for (line in drawing.lines) {
       final appearance = styleForLine(line.style);
       push(Line(px(line.x1), py(line.y1), px(line.x2), py(line.y2), appearance.ink, appearance.stroke),
-        new MarkStyle(dashArray: appearance.dashArray,
+        MarkStyle(dashArray: appearance.dashArray,
         lineCap: "round",
         styleName: line.style,
         faceName: line.faceName));
@@ -125,7 +125,7 @@ class DrawingSvgExporter {
     if (arcs != null) {
       for (arc in arcs) {
         final appearance = styleForLine(arc.style);
-        final markStyle = new MarkStyle(dashArray: appearance.dashArray,
+        final markStyle = MarkStyle(dashArray: appearance.dashArray,
           lineCap: "round",
           styleName: arc.style,
           faceName: arc.faceName);
@@ -148,13 +148,13 @@ class DrawingSvgExporter {
         final leaderY = py(callout.leaderY);
         final cy = round3(calloutYs[index]);
         final elbowX = round3(calloutX - 2.0);
-        final leaderStyle = new MarkStyle(lineCap: "round",
+        final leaderStyle = MarkStyle(lineCap: "round",
           styleName: "callout-leader",
           faceName: callout.faceName);
         push(Line(leaderX, leaderY, elbowX, leaderY, "#59636e", 0.18), leaderStyle);
         push(Line(elbowX, leaderY, round3(calloutX - 0.8), cy, "#59636e", 0.18), leaderStyle);
         push(Label(calloutX, cy, callout.text, 2.6, "#17202a"),
-          new MarkStyle(styleName: "callout-label", faceName: callout.faceName, textAnchor: "start"));
+          MarkStyle(styleName: "callout-label", faceName: callout.faceName, textAnchor: "start"));
       }
     }
 
@@ -164,7 +164,7 @@ class DrawingSvgExporter {
 
     final captionTop = round3(vpHeight - CAPTION_HEIGHT_MM);
     push(Line(0, captionTop, round3(vpWidth), captionTop, Sheet.accent, 0.35),
-      new MarkStyle(styleName: "caption-rule"));
+      MarkStyle(styleName: "caption-rule"));
     final captionTitle = title ?? '${drawing.partId} · ${drawing.viewId}';
     final scaleText = 'Scale ${formatScale(scaleFactor)}';
     final scaleWidth = Math.max(22.0, scaleText.codePointCount() * 2.0 + 4.0);
@@ -172,18 +172,18 @@ class DrawingSvgExporter {
     final titleSize = Math.min(3.2, titleRoom / Math.max(1, captionTitle.codePointCount() * 0.73));
     if (titleSize >= 1.6) {
       push(Label(round3(titleRoom / 2.0), round3(vpHeight - 5.0), captionTitle, round3(titleSize), Sheet.dark),
-        new MarkStyle(styleName: "view-title"));
+        MarkStyle(styleName: "view-title"));
     }
     final scaleSize = Math.min(2.8, (scaleWidth - 2.0) / Math.max(1, scaleText.codePointCount() * 0.73));
     if (scaleSize >= 1.6) {
       push(Label(round3(vpWidth - scaleWidth / 2.0), round3(vpHeight - 5.0), scaleText, round3(scaleSize),
         Sheet.accent),
-        new MarkStyle(styleName: "view-scale"));
+        MarkStyle(styleName: "view-scale"));
     }
 
-    final content = new PaperContent(round3(vpWidth), round3(vpHeight), marks, styles);
+    final content = PaperContent(round3(vpWidth), round3(vpHeight), marks, styles);
     final id = viewportId ?? drawing.viewId;
-    final transform = new ViewportTransform(scaleFactor, frame.minX, frame.maxY, padLeft + geomOffsetX,
+    final transform = ViewportTransform(scaleFactor, frame.minX, frame.maxY, padLeft + geomOffsetX,
       padTop + geomOffsetY);
     return Ok(Viewport.paper(id, round3(x), round3(y), content, transform));
   }
@@ -205,7 +205,7 @@ class DrawingSvgExporter {
       final invalid = validateView(view);
       if (invalid != "") return Err(invalid);
     }
-    final opts = options ?? new MechanicalSheetOptions();
+    final opts = options ?? MechanicalSheetOptions();
     final paper = Sheet.size(opts.format)?;
     final sheetWidth = opts.portrait ? paper.h : paper.w;
     final sheetHeight = opts.portrait ? paper.w : paper.h;
@@ -223,7 +223,7 @@ class DrawingSvgExporter {
     final w = Math.round(widthMm);
     final h = Math.round(heightMm);
     if (w < 80 || h < 65) return Err("Drawing SVG page is too small for its margins");
-    final opts = options ?? new MechanicalSheetOptions(sheetId: '${drawing.partId}-${drawing.viewId}',
+    final opts = options ?? MechanicalSheetOptions(sheetId: '${drawing.partId}-${drawing.viewId}',
       project: drawing.partId,
       title: '${drawing.partId} · ${drawing.viewId}',
       number: drawing.viewId);
@@ -256,7 +256,7 @@ class DrawingSvgExporter {
   public static function pdf(views:Array<ProjectedDrawingView>,
       ?options:MechanicalSheetOptions):Result<Bytes, String> {
     final sheet = try toSheet(views, options);
-    final opts = options ?? new MechanicalSheetOptions();
+    final opts = options ?? MechanicalSheetOptions();
     final title = opts.title != "" ? opts.title : sheet.id;
     return SheetPdf.render([sheet], title);
   }
@@ -333,7 +333,7 @@ class DrawingSvgExporter {
       sheet.views.push(Viewport.paper("bom", bomX, bomY, bom));
     }
 
-    final usedIds = new Map<String, Int>();
+    final usedIds = Map<String, Int>();
     if (views.length == 1 && bom == null) {
       final view = views[0];
       final probe = try toViewport(view, 10.0, 10.0, chosenScale, showDimensions: opts.showDimensions);
@@ -370,7 +370,7 @@ class DrawingSvgExporter {
     final useDetailsOrRev = !useCustomBlock && (opts.details != null || opts.revision != null);
     final bomRows = opts.bomRows;
     final bomCount = bomRows == null ? 0 : bomRows.length;
-    final defaultBlock = new TitleBlock([
+    final defaultBlock = TitleBlock([
       'Part: ${first.partId}',
       'ISO 6410-1 conventional thread representation',
       'Units: ${first.lengthUnit}'
@@ -381,7 +381,7 @@ class DrawingSvgExporter {
         bomCount > 0 ? 'BOM: $bomCount items' : 'Sheet ${opts.number}'
       ]);
     final block = useCustomBlock ? opts.titleBlock : (useDetailsOrRev ? null : defaultBlock);
-    return new Sheet(opts.sheetId,
+    return Sheet(opts.sheetId,
       opts.project,
       sheetTitle,
       opts.number,
@@ -409,7 +409,7 @@ class DrawingSvgExporter {
 
     function fits(scale:Float):Bool {
       if (!Math.isFinite(scale) || scale <= 0) return false;
-      final test = new Sheet("fit", "Materia", "Fit", "M0", "custom", false,
+      final test = Sheet("fit", "Materia", "Fit", "M0", "custom", false,
         customSize: {w: sheetWidth, h: sheetHeight});
       if (bom != null) {
         final bomX = round3(sheetWidth - 10.0 - bom.width);
@@ -424,7 +424,7 @@ class DrawingSvgExporter {
         };
         return probe.width <= availW - 0.5 && probe.height <= availH - 0.5;
       }
-      final ids = new Map<String, Int>();
+      final ids = Map<String, Int>();
       for (view in views) {
         final vpId = uniqueViewportId(view, ids);
         final probe = switch toViewport(view, 12.0, 12.0, scale, showDimensions:, viewportId: vpId) {
@@ -433,7 +433,7 @@ class DrawingSvgExporter {
         };
         final pos = test.available(probe.width, probe.height);
         if (pos == null) return false;
-        test.views.push(Viewport.paper(vpId, pos.x, pos.y, new PaperContent(probe.width, probe.height, [])));
+        test.views.push(Viewport.paper(vpId, pos.x, pos.y, PaperContent(probe.width, probe.height, [])));
       }
       return test.problem() == "";
     }
@@ -456,7 +456,7 @@ class DrawingSvgExporter {
 
   static function appendOverallDimensions(push:(Mark, ?MarkStyle) -> Void, frame:GeometryFrame,
       px:(Float) -> Float, py:(Float) -> Float, unit:String):Void {
-    final dimStyle = new MarkStyle(lineCap: "round", styleName: "dimension");
+    final dimStyle = MarkStyle(lineCap: "round", styleName: "dimension");
     final x0 = px(frame.minX);
     final x1 = px(frame.maxX);
     final yTop = py(frame.maxY);

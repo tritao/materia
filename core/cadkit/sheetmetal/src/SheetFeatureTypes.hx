@@ -34,19 +34,19 @@ class SheetFeatureTypes {
 
   /** The seven sheet feature types. */
   public static function codecs():Array<FeatureCodec> return [
-    new SheetBaseCodec(),
-    new SheetEdgeFlangeCodec(),
-    new SheetHemCodec(),
-    new SheetRipCodec(),
-    new SheetCornerCodec(),
-    new SheetCutCodec(),
-    new SheetHolesCodec()
+    SheetBaseCodec(),
+    SheetEdgeFlangeCodec(),
+    SheetHemCodec(),
+    SheetRipCodec(),
+    SheetCornerCodec(),
+    SheetCutCodec(),
+    SheetHolesCodec()
   ];
 
   /** A sheet feature dependency of the expected class, or a named error. */
   public static function sheetSource(context:FeatureCodecContext, id:Int, what:String):SheetFeature {
-    var source = context.feature(id) as? SheetFeature;
-    if (source == null) throw new ParametricError('$what source must be a sheet feature');
+    final source = context.feature(id) as? SheetFeature;
+    if (source == null) throw ParametricError('$what source must be a sheet feature');
     return source;
   }
 
@@ -61,7 +61,7 @@ class SheetFeatureTypes {
     return [for (edge in edges) encodeEdge(edge)];
 
   public static function decodeEdge(edge:SheetEdgeRecord):SheetEdgeReference
-    return new SheetEdgeReference(edge.wall, edge.identity);
+    return SheetEdgeReference(edge.wall, edge.identity);
 
   public static function decodeEdges(edges:Array<SheetEdgeRecord>):Array<SheetEdgeReference>
     return [for (edge in edges) decodeEdge(edge)];
@@ -71,13 +71,13 @@ class SheetFeatureTypes {
 private class SheetCodec implements FeatureCodec {
   public function new() {}
 
-  public function type():String throw new ParametricError("sheet codec without a type");
+  public function type():String throw ParametricError("sheet codec without a type");
 
   public function encode(feature:Feature, context:FeatureCodecContext):JsonObject
-    throw new ParametricError("unsupported");
+    throw ParametricError("unsupported");
 
   public function decode(data:JsonObject, context:FeatureCodecContext):Feature
-    throw new ParametricError("unsupported");
+    throw ParametricError("unsupported");
 
   public function ownedReferences(feature:Feature):Array<TopologyReference> return [];
 
@@ -90,9 +90,9 @@ private class SheetBaseCodec extends SheetCodec {
   override public function type():String return "sheet-base";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var base = feature as? SheetBaseFeature;
-    if (base == null) throw new ParametricError("sheet-base has the wrong feature class");
-    var data:SheetBaseRecord = {
+    final base = feature as? SheetBaseFeature;
+    if (base == null) throw ParametricError("sheet-base has the wrong feature class");
+    final data:SheetBaseRecord = {
       source: context.featureId(base.source),
       thickness: base.thickness.value,
       side: base.side,
@@ -104,16 +104,16 @@ private class SheetBaseCodec extends SheetCodec {
   }
 
   override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
-    var data:SheetBaseRecord = switch JsonWire.decode<SheetBaseRecord>(SheetFeatureTypes.wire(raw)) {
+    final data:SheetBaseRecord = switch JsonWire.decode<SheetBaseRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    var source = context.feature(data.source) as? ConstrainedSketchFeature;
-    if (source == null) throw new ParametricError("sheet base source must be a constrained sketch");
-    return new SheetBaseFeature(source,
+    final source = context.feature(data.source) as? ConstrainedSketchFeature;
+    if (source == null) throw ParametricError("sheet base source must be a constrained sketch");
+    return SheetBaseFeature(source,
       SheetStockCodec.restore(data.material, data.thickness),
       data.side,
-      new SheetIdentityLedger(data.identities.nextWall, data.identities.nextBend),
+      SheetIdentityLedger(data.identities.nextWall, data.identities.nextBend),
       data.wall);
   }
 }
@@ -124,9 +124,9 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
   override public function type():String return "sheet-edge-flange";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var flange = feature as? SheetEdgeFlangeFeature;
-    if (flange == null) throw new ParametricError("sheet-edge-flange has the wrong feature class");
-    var data:SheetFlangeRecord = {
+    final flange = feature as? SheetEdgeFlangeFeature;
+    if (flange == null) throw ParametricError("sheet-edge-flange has the wrong feature class");
+    final data:SheetFlangeRecord = {
       source: context.featureId(flange.source),
       angle: flange.angle.value,
       length: flange.length.value,
@@ -150,11 +150,11 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
   }
 
   override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
-    var data:SheetFlangeRecord = switch JsonWire.decode<SheetFlangeRecord>(SheetFeatureTypes.wire(raw)) {
+    final data:SheetFlangeRecord = switch JsonWire.decode<SheetFlangeRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    return new SheetEdgeFlangeFeature(SheetFeatureTypes.sheetSource(context, data.source, "flange"),
+    return SheetEdgeFlangeFeature(SheetFeatureTypes.sheetSource(context, data.source, "flange"),
       SheetFeatureTypes.decodeEdges(data.edges),
       data.length,
       data.angle,
@@ -181,9 +181,9 @@ private class SheetHemCodec extends SheetCodec {
   override public function type():String return "sheet-hem";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var hem = feature as? SheetHemFeature;
-    if (hem == null) throw new ParametricError("sheet-hem has the wrong feature class");
-    var data:SheetHemRecord = {
+    final hem = feature as? SheetHemFeature;
+    if (hem == null) throw ParametricError("sheet-hem has the wrong feature class");
+    final data:SheetHemRecord = {
       source: context.featureId(hem.source),
       length: hem.length.value,
       spec: hem.authoredSpec(),
@@ -196,11 +196,11 @@ private class SheetHemCodec extends SheetCodec {
   }
 
   override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
-    var data:SheetHemRecord = switch JsonWire.decode<SheetHemRecord>(SheetFeatureTypes.wire(raw)) {
+    final data:SheetHemRecord = switch JsonWire.decode<SheetHemRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    return new SheetHemFeature(SheetFeatureTypes.sheetSource(context, data.source, "hem"),
+    return SheetHemFeature(SheetFeatureTypes.sheetSource(context, data.source, "hem"),
       SheetFeatureTypes.decodeEdges(data.edges),
       data.spec,
       data.length,
@@ -216,18 +216,18 @@ private class SheetRipCodec extends SheetCodec {
   override public function type():String return "sheet-rip";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var rip = feature as? SheetRipFeature;
-    if (rip == null) throw new ParametricError("sheet-rip has the wrong feature class");
-    var data:SheetRipRecord = {source: context.featureId(rip.source), bend: rip.bend};
+    final rip = feature as? SheetRipFeature;
+    if (rip == null) throw ParametricError("sheet-rip has the wrong feature class");
+    final data:SheetRipRecord = {source: context.featureId(rip.source), bend: rip.bend};
     return SheetFeatureTypes.payload(JsonWire.encode(data));
   }
 
   override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
-    var data:SheetRipRecord = switch JsonWire.decode<SheetRipRecord>(SheetFeatureTypes.wire(raw)) {
+    final data:SheetRipRecord = switch JsonWire.decode<SheetRipRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    return new SheetRipFeature(SheetFeatureTypes.sheetSource(context, data.source, "rip"), data.bend);
+    return SheetRipFeature(SheetFeatureTypes.sheetSource(context, data.source, "rip"), data.bend);
   }
 }
 
@@ -237,9 +237,9 @@ private class SheetCornerCodec extends SheetCodec {
   override public function type():String return "sheet-corner";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var corner = feature as? SheetCornerFeature;
-    if (corner == null) throw new ParametricError("sheet-corner has the wrong feature class");
-    var data:SheetCornerRecord = {
+    final corner = feature as? SheetCornerFeature;
+    if (corner == null) throw ParametricError("sheet-corner has the wrong feature class");
+    final data:SheetCornerRecord = {
       source: context.featureId(corner.source),
       first: SheetFeatureTypes.encodeEdge(corner.first),
       second: SheetFeatureTypes.encodeEdge(corner.second),
@@ -253,11 +253,11 @@ private class SheetCornerCodec extends SheetCodec {
   }
 
   override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
-    var data:SheetCornerRecord = switch JsonWire.decode<SheetCornerRecord>(SheetFeatureTypes.wire(raw)) {
+    final data:SheetCornerRecord = switch JsonWire.decode<SheetCornerRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    return new SheetCornerFeature(SheetFeatureTypes.sheetSource(context, data.source, "corner"),
+    return SheetCornerFeature(SheetFeatureTypes.sheetSource(context, data.source, "corner"),
       SheetFeatureTypes.decodeEdge(data.first),
       SheetFeatureTypes.decodeEdge(data.second),
       data.join,
@@ -274,9 +274,9 @@ private class SheetCutCodec extends SheetCodec {
   override public function type():String return "sheet-cut";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var cut = feature as? SheetCutFeature;
-    if (cut == null) throw new ParametricError("sheet-cut has the wrong feature class");
-    var data:SheetCutRecord = {
+    final cut = feature as? SheetCutFeature;
+    if (cut == null) throw ParametricError("sheet-cut has the wrong feature class");
+    final data:SheetCutRecord = {
       source: context.featureId(cut.source),
       profile: context.featureId(cut.profile),
       wall: cut.wall,
@@ -286,18 +286,18 @@ private class SheetCutCodec extends SheetCodec {
   }
 
   override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
-    var data:SheetCutRecord = switch JsonWire.decode<SheetCutRecord>(SheetFeatureTypes.wire(raw)) {
+    final data:SheetCutRecord = switch JsonWire.decode<SheetCutRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    var source = context.feature(data.source) as? SheetFeature;
-    var profile =
+    final source = context.feature(data.source) as? SheetFeature;
+    final profile =
       context.feature(data.profile) as? ConstrainedSketchFeature;
     if (source == null
       || profile == null) {
-      throw new ParametricError("sheet cut requires a sheet source and constrained sketch");
+      throw ParametricError("sheet cut requires a sheet source and constrained sketch");
     }
-    return new SheetCutFeature(source, profile, data.wall, data.side);
+    return SheetCutFeature(source, profile, data.wall, data.side);
   }
 }
 
@@ -307,22 +307,22 @@ private class SheetHolesCodec extends SheetCodec {
   override public function type():String return "sheet-holes";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var drilled = feature as? SheetHolesFeature;
-    if (drilled == null) throw new ParametricError("sheet-holes has the wrong feature class");
-    var specs:Array<cadkit.parametric.HoleSpec> = drilled.holes;
+    final drilled = feature as? SheetHolesFeature;
+    if (drilled == null) throw ParametricError("sheet-holes has the wrong feature class");
+    final specs:Array<cadkit.parametric.HoleSpec> = drilled.holes;
     return JsonObject.of([
-      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(drilled.source)))),
-      new JsonField("holes", DocumentCodec.parseJsonValue(JsonWire.encode(specs)))
+      JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(drilled.source)))),
+      JsonField("holes", DocumentCodec.parseJsonValue(JsonWire.encode(specs)))
     ]);
   }
 
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature {
-    var specs:Array<cadkit.parametric.HoleSpec> =
+    final specs:Array<cadkit.parametric.HoleSpec> =
       switch JsonWire.decode<Array<cadkit.parametric.HoleSpec>>(DocumentCodec.wireText(context.field(data, "holes"))) {
         case Ok(value): value;
-        case Err(error): throw new WireFailure(error);
+        case Err(error): throw WireFailure(error);
       };
-    return new SheetHolesFeature(SheetFeatureTypes.sheetSource(context, context.integer(data, "source"),
+    return SheetHolesFeature(SheetFeatureTypes.sheetSource(context, context.integer(data, "source"),
       "holes"), specs);
   }
 

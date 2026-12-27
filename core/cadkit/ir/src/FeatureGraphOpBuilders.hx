@@ -15,14 +15,11 @@ class FeatureGraphBuildState {
   public final pathXyz:Array<Float> = [];
   public final pathPointCounts:Array<Int> = [];
   public var totalPathPoints:Int = 0;
-  public final idToOpIndex:Map<String, Int> = new Map<String, Int>();
-  public final consumed:Map<Int, Bool> = new Map<Int, Bool>();
+  public final idToOpIndex:Map<String, Int> = Map<String, Int>();
+  public final consumed:Map<Int, Bool> = Map<Int, Bool>();
   public var lastSolidIdx:Int = -1;
-  public final defaultCurveSegs:Int;
 
-  public function new(defaultCurveSegs:Int) {
-    this.defaultCurveSegs = defaultCurveSegs;
-  }
+  public function new(public final defaultCurveSegs:Int) {}
 
   public function pushOp(op:FeatureGraphOpData):Int {
     final idx = ops.length;
@@ -51,7 +48,7 @@ class FeatureGraphOpBuilders {
   public static function makeOp(opcode:Int, target:Int, tool:Int, ax:Float, ay:Float, az:Float, bx:Float, by:Float,
       bz:Float, cx:Float, cy:Float, cz:Float, p0:Float, p1:Float, p2:Float, p3:Float, profileLoopOffset:Int,
       profileLoopCount:Int, flags:Int, tag:String):FeatureGraphOpData {
-    return new FeatureGraphOpData(opcode, flags, target, tool, ax, ay, az, bx, by, bz, cx, cy, cz, p0, p1, p2, p3,
+    return FeatureGraphOpData(opcode, flags, target, tool, ax, ay, az, bx, by, bz, cx, cy, cz, p0, p1, p2, p3,
       profileLoopOffset, profileLoopCount, tag);
   }
 

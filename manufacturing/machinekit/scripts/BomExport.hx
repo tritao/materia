@@ -6,12 +6,7 @@ import machinekit.testing.MobileWelderCellFixture;
 import materia.project.FileAccess;
 
 private class BomExample {
-  public final name:String;
-  public final create:() -> MachineAssembly;
-  public function new(name:String, create:() -> MachineAssembly) {
-    this.name = name;
-    this.create = create;
-  }
+  public function new(public final name:String, public final create:() -> MachineAssembly) {}
 }
 
 private typedef BlueprintBomExample = {
@@ -29,24 +24,24 @@ class BomExport {
       return;
     }
     if (args.length == 5 && args[0] == "--blueprint") {
-      var document = exportBlueprintDocument(args[1], args[2], args[3]);
+      final document = exportBlueprintDocument(args[1], args[2], args[3]);
       FileAccess.writeText(args[4],
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(document), "  ") + "\n");
       return;
     }
     if (args.length != 4) throw "Expected machine, source commit, generation time and output path";
-    var document = exportDocument(args[0], args[1], args[2]);
+    final document = exportDocument(args[0], args[1], args[2]);
     FileAccess.writeText(args[3],
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(document), "  ") + "\n");
   }
 
   /** Builds a schema-v1 BOM document for either a blueprint-only machine or a legacy generator example. */
   public static function exportDocument(name:String, sourceCommit:String, generatedAt:String):BomDocument {
-    var blueprintPath = blueprintAssemblyPath(name);
+    final blueprintPath = blueprintAssemblyPath(name);
     if (blueprintPath != null) return exportBlueprintFromPath(name, blueprintPath, sourceCommit, generatedAt);
-    var machine = build(name);
-    var releasePath = "manufacturing/machinekit/examples/" + name + "/releases.json";
-    var releases = std.fs.Files.metadata(releasePath).isOk()
+    final machine = build(name);
+    final releasePath = "manufacturing/machinekit/examples/" + name + "/releases.json";
+    final releases = std.fs.Files.metadata(releasePath).isOk()
       ? machinekit.component.BomReleases.parse(FileAccess.readText(releasePath)) : null;
     return machine.bomDocument(name, sourceCommit, generatedAt, releases);
   }
@@ -61,8 +56,8 @@ class BomExport {
 
   static function exportBlueprintFromPath(name:String, assemblyPath:String, sourceCommit:String,
       generatedAt:String):BomDocument {
-    var releasePath = "machines/" + name + "/releases.json";
-    var releases = std.fs.Files.metadata(releasePath).isOk()
+    final releasePath = "machines/" + name + "/releases.json";
+    final releases = std.fs.Files.metadata(releasePath).isOk()
       ? machinekit.component.BomReleases.parse(FileAccess.readText(releasePath)) : null;
     return BlueprintBom.fromAssemblyFile(name, assemblyPath, sourceCommit, generatedAt, releases);
   }
@@ -118,10 +113,10 @@ class BomExport {
 
   // Created on demand, so factories never initialise another class's statics at load time.
   static function examples():Array<BomExample> return [
-    new BomExample("enclosed-bench-mill", () -> new EnclosedBenchMill()),
-    new BomExample("mobile-welder", () -> new MobileWelderCellFixture()),
-    new BomExample("mobile-base-cell", () -> new MobileBaseCellFixture()),
-    new BomExample("linear-stage", () -> machinekit.structural.LinearAxis.forRailProfile("MGN12C", 23, 10, 200)),
-    new BomExample("flexspline-hobber", () -> new FlexsplineHobber())
+    BomExample("enclosed-bench-mill", () -> EnclosedBenchMill()),
+    BomExample("mobile-welder", () -> MobileWelderCellFixture()),
+    BomExample("mobile-base-cell", () -> MobileBaseCellFixture()),
+    BomExample("linear-stage", () -> machinekit.structural.LinearAxis.forRailProfile("MGN12C", 23, 10, 200)),
+    BomExample("flexspline-hobber", () -> FlexsplineHobber())
   ];
 }

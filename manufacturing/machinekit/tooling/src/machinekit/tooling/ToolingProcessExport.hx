@@ -20,7 +20,7 @@ class ToolingProcessExport {
       ?foundation:machinekit.structural.MineralFoundation,
       ?existing:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport,
       ?interfaceContext:materia.casting.CastingInterfaceContext):Array<ToolingValidation> {
-    var report = existing ?? CastingProcessAnalysis.analyze(p,
+    final report = existing ?? CastingProcessAnalysis.analyze(p,
       spec,
       gravityMps2,
       fabrication,
@@ -72,7 +72,7 @@ class ToolingProcessExport {
         witnesses:Array<Array<String>>
       } {
     FileAccess.writeText(dir + "/aggregate-wall-review.json", ToolingCodec.canonical(report) + "\n");
-    var groups:Array<Array<String>> = [[
+    final groups:Array<Array<String>> = [[
       "casting",
       "rule_class",
       "feature_a",
@@ -89,7 +89,7 @@ class ToolingProcessExport {
       "source_max_z_mm",
       "criterion"
     ]];
-    var witnesses:Array<Array<String>> = [[
+    final witnesses:Array<Array<String>> = [[
       "casting",
       "gap_id",
       "rule_class",
@@ -113,9 +113,9 @@ class ToolingProcessExport {
       "witness_end_z_mm",
       "method"
     ]];
-    var inverse = materia.assembly.AssemblyFrames.inverse(p.document.setup.sourceToMold);
+    final inverse = materia.assembly.AssemblyFrames.inverse(p.document.setup.sourceToMold);
     function location(b:materia.casting.Box3):Array<String> {
-      var region = materia.tooling.casting.CastingMoldPlanner.box(b.width,
+      final region = materia.tooling.casting.CastingMoldPlanner.box(b.width,
         b.depth,
         b.height,
         materia.assembly.AssemblyFrames.compose(inverse,
@@ -145,10 +145,10 @@ class ToolingProcessExport {
       groups.push(row);
     }
     for (gap in report.gaps) {
-      var required = materia.tooling.process.AggregateGate.required(gap.kind, report.limits);
-      var group = report.groups.filter(group -> group.kind == gap.kind
+      final required = materia.tooling.process.AggregateGate.required(gap.kind, report.limits);
+      final group = report.groups.filter(group -> group.kind == gap.kind
         && ToolingCodec.canonical(group.featurePair) == ToolingCodec.canonical(gap.featurePair))[0];
-      var status = gap.kind == materia.tooling.process.AggregateGate.AggregateGapKind.WithinAssembly
+      final status = gap.kind == materia.tooling.process.AggregateGate.AggregateGapKind.WithinAssembly
         ? group.status : required == null ? ToolingCheckStatus.Pending
         : gap.measuredMm < required - 1e-7 ? ToolingCheckStatus.Fail : ToolingCheckStatus.Pass;
       var row = [
@@ -163,13 +163,13 @@ class ToolingProcessExport {
         (status:String)
       ];
       row = row.concat(location(gap.region));
-      var witness = gap.witness;
+      final witness = gap.witness;
       if (witness == null) {
         for (_ in 0...6) row.push("");
       }
       else {
         for (point in [witness.first, witness.second]) {
-          var source = materia.assembly.AssemblyFrames.transformPoint(inverse, point.x, point.y, point.z);
+          final source = materia.assembly.AssemblyFrames.transformPoint(inverse, point.x, point.y, point.z);
           for (value in [source.x, source.y, source.z]) row.push('$value');
         }
       }
@@ -180,7 +180,7 @@ class ToolingProcessExport {
       materia.tooling.export.ToolingFabrication.csv(groups));
     FileAccess.writeText(dir + "/aggregate-witnesses.csv",
       materia.tooling.export.ToolingFabrication.csv(witnesses));
-    var text = [
+    final text = [
       "# Aggregate wall, flow and steel clearance review",
       "",
       "Geometry unchanged. Coordinates and bounding boxes in the CSVs are foundation-local millimetres; JSON geometry is in mold coordinates.",
@@ -201,7 +201,7 @@ class ToolingProcessExport {
       fill:Null<materia.tooling.process.FillAnalysis.FillReport>,
       dir:String):Void {
     FileAccess.writeText(dir + "/castability-analysis.json", ToolingCodec.canonical(castability) + "\n");
-    var text = [
+    final text = [
       "# Casting design feedback",
       "",
       "Review suggestions only. Source geometry is unchanged; compound limits, CAD and physical release checks remain independent.",
@@ -210,7 +210,7 @@ class ToolingProcessExport {
       ""
     ];
     if (sections != null) {
-      var junction = sections.junction;
+      final junction = sections.junction;
       text.push("Largest inscribed diameter: " + junction.lowerDiameterMm + ".." + junction.upperDiameterMm
         + " mm; numerical tolerance reached: " + junction.converged + ". Witness: "
         + ToolingCodec.canonical(junction.witness) + "; nearby source faces: " + junction.witnessSourceIds.join(", ")
@@ -243,7 +243,7 @@ class ToolingProcessExport {
       review:Null<machinekit.tooling.CastingMoldCad.CastingMoldReview>,
       foundation:Null<machinekit.structural.MineralFoundation>,
       interfaceContext:Null<materia.casting.CastingInterfaceContext>):Array<ToolingValidation> {
-    var checks:Array<ToolingValidation> = [];
+    final checks:Array<ToolingValidation> = [];
     if (foundation == null) {
       checks.push(FillAnalysis.check("process.fill.cad-volume-agreement",
         [p.document.input.id],
@@ -253,7 +253,7 @@ class ToolingProcessExport {
       FileAccess.writeText(dir + "/fill-foundation-cad-check.json", "null\n");
     } else {
       if (review != null && review.fingerprint != sourceFingerprint) throw "Stale process CAD review";
-      var actualInput = FoundationToolingAdapter.snapshot(foundation,
+      final actualInput = FoundationToolingAdapter.snapshot(foundation,
         p.document.input.id,
         p.document.input.revision,
         interfaceContext);
@@ -261,25 +261,25 @@ class ToolingProcessExport {
         != ToolingCodec.inputFingerprint(p.document.input)) {
         throw "Process CAD foundation differs from source revision";
       }
-      var resources:Array<cadkit.modeling.Part> = [];
+      final resources:Array<cadkit.modeling.Part> = [];
       var difference = 0.0;
       {
         defer {
           for (part in resources) part.close();
         }
-        var local = foundation.body.asCastGeometry();
+        final local = foundation.body.asCastGeometry();
         resources.push(local);
-        var actual = machinekit.assembly.PosedParts.moved(local, p.document.setup.sourceToMold);
+        final actual = machinekit.assembly.PosedParts.moved(local, p.document.setup.sourceToMold);
         resources.push(actual);
         if (Math.abs(fill.geometricResinVolumeMm3 - actual.volume()) > Math.max(1e-5,
           actual.volume() * 1e-9)) {
           throw "Fill geometric resin volume differs from actual foundation CAD volume";
         }
-        var region = CastingMoldCad.source(p);
+        final region = CastingMoldCad.source(p);
         resources.push(region);
-        var missing = actual.subtractAll([region]);
+        final missing = actual.subtractAll([region]);
         resources.push(missing);
-        var extra = region.subtractAll([actual]);
+        final extra = region.subtractAll([actual]);
         resources.push(extra);
         difference = missing.volume() + extra.volume();
         if (!Math.isFinite(difference) || difference > Math.max(1e-5,
@@ -304,7 +304,7 @@ class ToolingProcessExport {
 
   static function writePour(report:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport,
       dir:String):Void {
-    var pour = report.pour;
+    final pour = report.pour;
     if (pour == null) {
       FileAccess.writeText(dir + "/pour-plan.json", "null\n");
       FileAccess.writeText(dir + "/pour-quantities.csv", "ingredient_id,material_reference,mass_kg\n");
@@ -317,11 +317,11 @@ class ToolingProcessExport {
       return;
     }
     FileAccess.writeText(dir + "/pour-plan.json", ToolingCodec.canonical(pour) + "\n");
-    var quantities:Array<Array<String>> = [["ingredient_id", "material_reference", "mass_kg"]];
+    final quantities:Array<Array<String>> = [["ingredient_id", "material_reference", "mass_kg"]];
     for (q in pour.quantities) quantities.push([q.ingredientId, q.materialReference, '${q.massKg}']);
     FileAccess.writeText(dir + "/pour-quantities.csv",
       materia.tooling.export.ToolingFabrication.csv(quantities));
-    var batches:Array<Array<String>> = [[
+    final batches:Array<Array<String>> = [[
       "batch",
       "mass_kg",
       "from_level_mm",
@@ -330,8 +330,8 @@ class ToolingProcessExport {
       "pour_start_s",
       "pour_end_s"
     ]];
-    var batchQuantities:Array<Array<String>> = [["batch", "ingredient_id", "material_reference", "mass_kg"]];
-    var text = [
+    final batchQuantities:Array<Array<String>> = [["batch", "ingredient_id", "material_reference", "mass_kg"]];
+    final text = [
       "# Pour plan",
       "",
       "Review calculation; process and physical release checks remain in fabrication-validation.json.",
@@ -346,7 +346,7 @@ class ToolingProcessExport {
     else {
       text.push("Weighing quantities: pour-quantities.csv.");
     }
-    var schedule = pour.schedule;
+    final schedule = pour.schedule;
     if (schedule == null) {
       text.push("Batch schedule is unresolved; see the validation records below.");
     }

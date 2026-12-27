@@ -18,15 +18,9 @@ import toolpathkit.tool.Tool;
 
 /** A program that has been read without errors, with the source it came from. */
 private class OpenProgram {
-  public final source:String;
-  public final program:ToolpathProgram;
-  public final controller:CncController;
 
-  public function new(source:String, program:ToolpathProgram, controller:CncController) {
-    this.source = source;
-    this.program = program;
-    this.controller = controller;
-  }
+  public function new(public final source:String, public final program:ToolpathProgram,
+      public final controller:CncController) {}
 }
 
 /** Holds the open program and the machine it is read with, and carries out the CNC commands on them. */
@@ -98,14 +92,17 @@ class CncCommandHandler implements CncCommandService {
     return Ok(summarize((try current()).program, machine));
 
   public function listOperations(request:ListOperationsRequest):Result<CncOperations, CncCommandError> {
-    final ops = (try current()).program.ops, listed:Array<CncOperation> = [];
-    final from = request.offset.min(ops.length), count = request.limit.min(ops.length - from);
+    final ops = (try current()).program.ops;
+    final listed:Array<CncOperation> = [];
+    final from = request.offset.min(ops.length);
+    final count = request.limit.min(ops.length - from);
     for (index in from...from + count) listed.push(try describe(index, ops[index]));
     return Ok(CncOperations(ops.length, listed));
   }
 
   public function readGcode():Result<GcodeSource, CncCommandError> {
-    final shown = try current(), undefined = summarize(shown.program, machine).undefinedTools;
+    final shown = try current();
+    final undefined = summarize(shown.program, machine).undefinedTools;
     if (undefined.length > 0) {
       return Err(CncCommandError("undefined_tools",
         'The machine has no tool ${undefined.join(", ")}, which the program changes to'));
@@ -114,7 +111,8 @@ class CncCommandHandler implements CncCommandService {
   }
 
   public function saveGcode(request:SaveGcodeRequest):Result<SavedGcode, CncCommandError> {
-    final path = request.path, content = Bytes.ofString((try readGcode()).source);
+    final path = request.path;
+    final content = Bytes.ofString((try readGcode()).source);
     try (request.overwrite ? Files.writeAtomic(path, content) : Files.create(path,
       content)).mapErr(error -> switch error {
         case AlreadyExists:
@@ -130,12 +128,13 @@ class CncCommandHandler implements CncCommandService {
   }
 
   static function read(source:String, machine:CncMachine):Result<OpenProgram, CncCommandError> {
-    final compiled = try compile(source, machine), error = firstError(compiled.result);
+    final compiled = try compile(source, machine);
+    final error = firstError(compiled.result);
     if (error != null) {
       final errors = compiled.result.diagnostics.count(found -> found.severity == Error);
       return Err(CncCommandError("invalid_program", errors == 1 ? '$error' : '$error (and ${errors - 1} more errors)'));
     }
-    return Ok(new OpenProgram(source, compiled.result.program, compiled.controller));
+    return Ok(OpenProgram(source, compiled.result.program, compiled.controller));
   }
 
   static function compile(source:String,
@@ -152,7 +151,7 @@ class CncCommandHandler implements CncCommandService {
     return result.diagnostics.find(found -> found.severity == Error);
 
   static function controllerOf(machine:CncMachine):Result<CncController, CncCommandError> {
-    final controller = new CncController();
+    final controller = CncController();
     for (tool in machine.tools) controller.toolLibrary.set(try attempt("invalid_tool", () -> shaped(tool)));
     for (place in machine.workOffsets) {
       controller.setWorkOffset(gCode(place.offset), metres(place.origin.x), metres(place.origin.y),
@@ -167,7 +166,7 @@ class CncCommandHandler implements CncCommandService {
     final travel = machine.travel;
     if (travel == null) return Ok(null);
     return Ok(try attempt("invalid_travel",
-      () -> new TravelEnvelope(position(travel.minimum), position(travel.maximum))));
+      () -> TravelEnvelope(position(travel.minimum), position(travel.maximum))));
   }
 
   static function shaped(tool:CncTool):Tool {
@@ -179,15 +178,22 @@ class CncCommandHandler implements CncCommandService {
       case Vee(size):
         CutterProfile.vee(metres(size.diameter), size.angle * Math.PI / 180, metres(size.fluteLength));
     };
-    final shank = tool.shank, holder = tool.holder;
+    final shank = tool.shank;
+    final holder = tool.holder;
     if (shank != null) profile = profile.withShank(metres(shank.diameter), metres(shank.length));
     if (holder != null) profile = profile.withHolder(metres(holder.diameter), metres(holder.length));
     return Tool.shaped(tool.number, metres(tool.length), profile);
   }
 
   static function summarize(program:ToolpathProgram, machine:CncMachine):CncProgramSummary {
-    var moves = 0, feedLength = 0.0, rapidLength = 0.0, seconds = 0.0;
-    final tools:Array<Int> = [], offsets:Array<WorkOffset> = [], low = [0.0, 0.0, 0.0], high = [0.0, 0.0, 0.0];
+    var moves = 0;
+    var feedLength = 0.0;
+    var rapidLength = 0.0;
+    var seconds = 0.0;
+    final tools:Array<Int> = [];
+    final offsets:Array<WorkOffset> = [];
+    final low = [0.0, 0.0, 0.0];
+    final high = [0.0, 0.0, 0.0];
     final frame = ToolpathFrame.of(program);
     var measured = false;
     function measure(kind:MoveKind, geometry:PathGeometry, feed:Float):Void {
@@ -206,7 +212,8 @@ class CncCommandHandler implements CncCommandService {
       switch op {
         case Move(kind, geometry, feed, _, _):
           measure(kind, geometry, feed);
-          final origin = frame.setup.workOrigin, offset = workOffset(frame.setup.id);
+          final origin = frame.setup.workOrigin;
+          final offset = workOffset(frame.setup.id);
           if (!offsets.contains(offset)) offsets.push(offset);
           // A move starts where another went, or at home.
           for (distance in GeometryTools.extremeDistances(geometry)) {
@@ -228,8 +235,8 @@ class CncCommandHandler implements CncCommandService {
     tools.sort((a, b) -> std.Comparison.compare(a, b));
     return CncProgramSummary(program.ops.length, moves, tools,
       tools.filter(number -> !machine.tools.any(tool -> tool.number == number)), offsets, millimetres(feedLength),
-      millimetres(rapidLength), seconds, !measured ? null : CncBounds(point(new Vec3(low[0], low[1], low[2])),
-      point(new Vec3(high[0], high[1], high[2]))));
+      millimetres(rapidLength), seconds, !measured ? null : CncBounds(point(Vec3(low[0], low[1], low[2])),
+      point(Vec3(high[0], high[1], high[2]))));
   }
 
   static function describe(index:Int, op:ToolpathOp):Result<CncOperation, CncCommandError> {
@@ -272,7 +279,7 @@ class CncCommandHandler implements CncCommandService {
 
   static function metres(millimetres:Float):Float return millimetres / 1000;
   static function millimetres(metres:Float):Float return metres * 1000;
-  static function position(at:CncPoint):Vec3 return new Vec3(metres(at.x), metres(at.y), metres(at.z));
+  static function position(at:CncPoint):Vec3 return Vec3(metres(at.x), metres(at.y), metres(at.z));
   static function point(at:Vec3):CncPoint
     return CncPoint(millimetres(at.x), millimetres(at.y), millimetres(at.z));
 }

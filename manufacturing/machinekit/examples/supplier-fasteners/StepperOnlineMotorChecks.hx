@@ -25,22 +25,32 @@ class StepperOnlineMotorChecks {
     if (!ok) throw label;
   }
   static function overlap(a:Part, b:Part):Float {
-    var common = a.shape.common(b.shape), v = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0.0 : common.volume();
+    final common = a.shape.common(b.shape);
+    final v = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0.0 : common.volume();
     common.close();
     return v;
   }
   public static function main():Void {
-    var root = std.process.Environment.variable("MATERIA_ROOT");
+    final root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT";
-    var path = root + "/build/suppliers/stepperonline/cad/23HS22-2804S.step";
-    var bytes = std.fs.Files.read(path).unwrap(), sha = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+    final path = root + "/build/suppliers/stepperonline/cad/23HS22-2804S.step";
+    final bytes = std.fs.Files.read(path).unwrap();
+    final sha = std.crypto.Sha256.digest(bytes);
+    final hex = StringBuilder();
     for (i in 0...sha.length) hex.append(std.text.Format.hex(sha.get(i), 2));
     check(hex.toString() == StepperOnline23Geometry.REFERENCE_SHA256, "Only the pinned reference can qualify geometry");
-    var s = Shape.importStep(root + "/build/suppliers/stepperonline/cad/23HS22-2804S.step");
-    var b = s.bounds(), lo = b.get_min(), hi = b.get_max();
-    var circles:Array<StepCylinder> = [], planes:Array<StepPlane> = [], solids:Array<StepSolid> = [];
+    final s = Shape.importStep(root + "/build/suppliers/stepperonline/cad/23HS22-2804S.step");
+    final b = s.bounds();
+    final lo = b.get_min();
+    final hi = b.get_max();
+    final circles:Array<StepCylinder> = [];
+    final planes:Array<StepPlane> = [];
+    final solids:Array<StepSolid> = [];
     for (i in 0...s.subshapeCount(CadKit.ShapeKind.Solid)) {
-      var solid = s.subshape(CadKit.ShapeKind.Solid, i), bb = solid.bounds(), mn = bb.get_min(), mx = bb.get_max();
+      final solid = s.subshape(CadKit.ShapeKind.Solid, i);
+      final bb = solid.bounds();
+      final mn = bb.get_min();
+      final mx = bb.get_max();
       solids.push({
         index: i,
         volume: solid.volume(),
@@ -50,9 +60,14 @@ class StepperOnlineMotorChecks {
       solid.close();
     }
     for (i in 0...s.subshapeCount(CadKit.ShapeKind.Face)) {
-      var f = s.subshape(CadKit.ShapeKind.Face, i), bb = f.bounds(), mn = bb.get_min(), mx = bb.get_max();
+      final f = s.subshape(CadKit.ShapeKind.Face, i);
+      final bb = f.bounds();
+      final mn = bb.get_min();
+      final mx = bb.get_max();
       if (f.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
-        var a = f.faceAxis(), o = a.get_origin(), d = a.get_direction();
+        final a = f.faceAxis();
+        final o = a.get_origin();
+        final d = a.get_direction();
         circles.push({
           r: a.get_radius(),
           o: [o.get_x(), o.get_y(), o.get_z()],
@@ -62,7 +77,8 @@ class StepperOnlineMotorChecks {
         });
       }
       if (f.surfaceKind() == CadKit.SurfaceKind.Plane && f.faceArea() > 15) {
-        var c = f.center(), n = f.faceNormal();
+        final c = f.center();
+        final n = f.faceNormal();
         planes.push({
           area: f.faceArea(),
           center: [c.get_x(), c.get_y(), c.get_z()],
@@ -83,40 +99,46 @@ class StepperOnlineMotorChecks {
         max: [hi.get_x(), hi.get_y(), hi.get_z()]
       }),
       "  ")).unwrap();
-    var raw = new Part(s), reference = raw.translated(new Vector(0, 0, -56));
+    final raw = Part(s);
+    final reference = raw.translated(Vector(0, 0, -56));
     raw.close();
-    var motor = NemaStepper.model("23HS22-2804S"), generated = motor.geometry();
+    final motor = NemaStepper.model("23HS22-2804S");
+    final generated = motor.geometry();
     check(generated.valid() && generated.solidCount() == 1, "Native motor is one valid solid");
-    var bounds = generated.shape.bounds(), mn = bounds.get_min(), mx = bounds.get_max();
+    final bounds = generated.shape.bounds();
+    final mn = bounds.get_min();
+    final mx = bounds.get_max();
     check(Math.abs(mn.get_z() + 56) < 1e-5 && Math.abs(mx.get_z() - 21) < 1e-5,
       "Face-normalized body and shaft length");
     check(Math.abs(mx.get_x() - 28.5) < 1e-5 && Math.abs(mn.get_y() + 28.5) < 1e-5, "Measured 57 mm body envelope");
     check(motor.variant.housingProfile == StepperOnline23Geometry.PROFILE,
       "Named motor retains its own supplier profile");
-    var restored = NemaStepper.namedRecipeType().create(new ComponentValues().setToken("model", "23HS22-2804S"));
+    final restored = NemaStepper.namedRecipeType().create(ComponentValues().setToken("model", "23HS22-2804S"));
     check(restored.geometryKey() == motor.geometryKey(), "Supplier profile survives recipe reconstruction");
-    var points = motor.boltPattern(),
-      headClashes = 0.0,
-      washerClashes = 0.0,
-      generatedHeadClashes = 0.0,
-      generatedWasherClashes = 0.0;
+    final points = motor.boltPattern();
+    var headClashes = 0.0;
+    var washerClashes = 0.0;
+    var generatedHeadClashes = 0.0;
+    var generatedWasherClashes = 0.0;
     for (p in points) {
-      var bore = false, relief = false;
+      var bore = false;
+      var relief = false;
       for (c in circles) {
-        var origin = c.o;
+        final origin = c.o;
         if (Math.abs(origin[0] - p.x) < 1e-6 && Math.abs(origin[1] - p.y) < 1e-6) {
           if (Math.abs(c.r - 2.55) < 1e-6) bore = true;
           if (Math.abs(c.r - 4) < 1e-6) relief = true;
         }
       }
       check(bore && relief, "CAD independently confirms bore and corner relief at each mount");
-      var head = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(3.5, -9, -5, p.x, p.y));
-      var hole = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(2.55, -5, 0, p.x, p.y));
+      final head = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(3.5, -9, -5, p.x, p.y));
+      final hole = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(2.55, -5, 0, p.x, p.y));
       headClashes += overlap(reference, head);
       generatedHeadClashes += overlap(generated, head);
       check(overlap(reference, hole) < 0.001 && overlap(generated, hole) < 0.001,
         "Through flange bore clears in source and native motor");
-      var washer = FlatWasher.metric("M4").geometry(), placed = washer.translated(new Vector(p.x, p.y, -5.8));
+      final washer = FlatWasher.metric("M4").geometry();
+      final placed = washer.translated(Vector(p.x, p.y, -5.8));
       washer.close();
       washerClashes += overlap(reference, placed);
       generatedWasherClashes += overlap(generated, placed);
@@ -129,8 +151,10 @@ class StepperOnlineMotorChecks {
     check(washerClashes > 0.001 && generatedWasherClashes > 0.001,
       "ISO7089 M4 washers really exceed the R4 corner clearance");
     // Independent broad agreement: the generator simplifies only documented small details.
-    var common = overlap(reference, generated), nativeVolume = generated.volume(), sourceVolume = reference.volume();
-    var difference = (nativeVolume + sourceVolume - 2 * common) / sourceVolume;
+    final common = overlap(reference, generated);
+    final nativeVolume = generated.volume();
+    final sourceVolume = reference.volume();
+    final difference = (nativeVolume + sourceVolume - 2 * common) / sourceVolume;
     check(difference < 0.005,
       "Native mechanical exterior agrees with pinned CAD within 0.5% symmetric-difference volume including omitted leads/details");
     generated.shape.exportStep(root + "/build/suppliers/stepperonline/23HS22-2804S-generated.step");

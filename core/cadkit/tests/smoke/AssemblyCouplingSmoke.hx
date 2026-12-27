@@ -12,13 +12,13 @@ import materia.assembly.AssemblyFrames;
 /** A joint that sums two leaders (a CoreXY motor follows both axes): validation, propagation and documents. */
 class AssemblyCouplingSmoke {
   public static function run():Void {
-    var terms:Array<AssemblyJointCoupling> = [
+    final terms:Array<AssemblyJointCoupling> = [
       {id: "m-x", source: "x", target: "m", ratio: 1, offset: 0},
       {id: "m-y", source: "y", target: "m", ratio: 1, offset: 0.5}
     ];
-    var definition = build(terms);
+    final definition = build(terms);
     AssemblyDefinitionCodec.validate(definition);
-    var state = new AssemblyState(definition);
+    final state = AssemblyState(definition);
     state.setJoint("x", 10);
     check(state.joint("m") == 10.5, 'm sums its terms after x moves: ${state.joint("m")}');
     state.setJoint("y", 4);
@@ -26,17 +26,17 @@ class AssemblyCouplingSmoke {
     state.forwardKinematics();
     throws(() -> state.setJoint("m", 1), "a joint with coupling terms is never set directly");
     // A single-leader coupling still reads and writes exactly as before.
-    var single = build([{id: "m-x", source: "x", target: "m", ratio: 2, offset: 0}]);
+    final single = build([{id: "m-x", source: "x", target: "m", ratio: 2, offset: 0}]);
     AssemblyDefinitionCodec.validate(single);
-    var singleState = new AssemblyState(single);
+    final singleState = AssemblyState(single);
     singleState.setJoint("x", 3);
     check(singleState.joint("m") == 6, "one term keeps ratio times leader");
     // The sum survives a document round trip.
-    var document = new Document();
-    var root = AssemblyDocuments.fromDefinition(document, definition);
-    var reopened = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
-    var rebuilt = AssemblyDocuments.toDefinition(reopened.element(root.id));
-    var saved = rebuilt.couplings;
+    final document = Document();
+    final root = AssemblyDocuments.fromDefinition(document, definition);
+    final reopened = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
+    final rebuilt = AssemblyDocuments.toDefinition(reopened.element(root.id));
+    final saved = rebuilt.couplings;
     check(saved != null && saved.length == 2, "both terms are saved as relationships");
     reopened.close();
     document.close();
@@ -60,8 +60,8 @@ class AssemblyCouplingSmoke {
   }
 
   static function build(couplings:Array<AssemblyJointCoupling>):AssemblyDefinition {
-    var frame = AssemblyFrames.identity();
-    var limits:materia.assembly.AssemblyDefinition.AssemblyJointLimits = {
+    final frame = AssemblyFrames.identity();
+    final limits:materia.assembly.AssemblyDefinition.AssemblyJointLimits = {
       lower: -100.0,
       upper: 100.0,
       velocity: null,
@@ -97,8 +97,8 @@ class AssemblyCouplingSmoke {
         id: id, definition: "part", initialPose: frame
       }],
       joints: [
-        slide("x", "root", "a", new AssemblyVector(1, 0, 0)),
-        slide("y", "a", "b", new AssemblyVector(0, 1, 0)),
+        slide("x", "root", "a", AssemblyVector(1, 0, 0)),
+        slide("y", "a", "b", AssemblyVector(0, 1, 0)),
         {
           id: "m",
           type: AssemblyJointType.Revolute,
@@ -107,7 +107,7 @@ class AssemblyCouplingSmoke {
           parentConnector: "c",
           child: "motor",
           childConnector: "c",
-          axis: new AssemblyVector(0, 0, 1),
+          axis: AssemblyVector(0, 0, 1),
           limits: limits,
           defaultValue: 0.5
         }

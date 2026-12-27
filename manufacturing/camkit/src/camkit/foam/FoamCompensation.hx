@@ -17,19 +17,19 @@ class FoamCompensation {
   public function new(root:FoamProfile, tip:FoamProfile, offsetA:Float, offsetB:Float, ?syncPoints:Array<ProfileSync>,
       tolerance:Float = 0.000001, maxSegments:Int = 100000) {
     // Validate synchronization against the original feature indices first.
-    new RuledCurves(root, tip, syncPoints, maxSegments);
-    var sync = syncPoints ?? (root.segments.length == tip.segments.length ? [
-      for (i in 0...root.segments.length) new ProfileSync(i, i)
-    ] : [new ProfileSync(0, 0)]);
-    var left = new FoamProfileAlignment(FoamOffset.apply(root, offsetA, tolerance, maxSegments),
+    RuledCurves(root, tip, syncPoints, maxSegments);
+    final sync = syncPoints ?? (root.segments.length == tip.segments.length ? [
+      for (i in 0...root.segments.length) ProfileSync(i, i)
+    ] : [ProfileSync(0, 0)]);
+    final left = FoamProfileAlignment(FoamOffset.apply(root, offsetA, tolerance, maxSegments),
       FoamProfileAlignment.queries(root, [for (point in sync) point.a], [for (_ in sync) offsetA]),
       maxSegments);
-    var right = new FoamProfileAlignment(FoamOffset.apply(tip, offsetB, tolerance, maxSegments),
+    final right = FoamProfileAlignment(FoamOffset.apply(tip, offsetB, tolerance, maxSegments),
       FoamProfileAlignment.queries(tip, [for (point in sync) point.b], [for (_ in sync) offsetB]),
       maxSegments);
     a = left.profile;
     b = right.profile;
-    this.syncPoints = [for (i in 0...sync.length) new ProfileSync(left.knots[i], right.knots[i])];
-    curves = new RuledCurves(a, b, this.syncPoints, maxSegments);
+    this.syncPoints = [for (i in 0...sync.length) ProfileSync(left.knots[i], right.knots[i])];
+    curves = RuledCurves(a, b, this.syncPoints, maxSegments);
   }
 }

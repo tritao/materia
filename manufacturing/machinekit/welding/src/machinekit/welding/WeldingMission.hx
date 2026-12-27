@@ -29,12 +29,10 @@ interface WeldAccess {
 
 /** One weld of the mission: seams that run on from one another, in the order and direction they are welded. */
 class WeldRun {
-  public final seams:Array<WeldSeam>;
   /** The last seam ends where the first begins (a tube's perimeter). */
   public final closed:Bool;
 
-  public function new(seams:Array<WeldSeam>, closed:Bool) {
-    this.seams = seams;
+  public function new(public final seams:Array<WeldSeam>, closed:Bool) {
     this.closed = closed;
   }
 
@@ -46,7 +44,7 @@ class WeldRun {
   public function exit():TorchPlace return place(seams[seams.length - 1], 1.0);
 
   public static function place(seam:WeldSeam, fraction:Float):TorchPlace {
-    var frame = seam.frameAtParameter(fraction);
+    final frame = seam.frameAtParameter(fraction);
     return {position: frame.position, wire: frame.wire()};
   }
 }
@@ -76,23 +74,15 @@ class WeldingMission {
   /** Millimetres of air travel one radian of torch reorientation costs. */
   public static inline final TURN_COST:Float = 60.0;
 
-  public final steps:Array<SceneArtifactMissionStep>;
-  public final runs:Array<WeldRun>;
-  public final diagnostics:Diagnostics;
   /** The length of the moves between runs, from `home`, in millimetres, and the angle the wire turns over them, in radians. */
   public final airTravel:Float;
-  public final turned:Float;
 
-  function new(steps:Array<SceneArtifactMissionStep>,
-      runs:Array<WeldRun>,
-      diagnostics:Diagnostics,
+  function new(public final steps:Array<SceneArtifactMissionStep>,
+      public final runs:Array<WeldRun>,
+      public final diagnostics:Diagnostics,
       airTravel:Float,
-      turned:Float) {
-    this.steps = steps;
-    this.runs = runs;
-    this.diagnostics = diagnostics;
+      public final turned:Float) {
     this.airTravel = airTravel;
-    this.turned = turned;
   }
 
   /** The steps, or an exception listing every seam that could not be welded and why. */
@@ -113,39 +103,40 @@ class WeldingMission {
       metresPerUnit:Float,
       ?home:TorchPlace,
       ?access:WeldAccess):WeldingMission {
-    var diagnostics = new Diagnostics();
+    final diagnostics = Diagnostics();
     for (item in found.diagnostics.items) diagnostics.add(item.severity, item.code, item.subject, item.message);
-    var seams = found.seams;
-    var deposited:Array<WeldSeam> = [];
+    final seams = found.seams;
+    final deposited:Array<WeldSeam> = [];
     for (seam in seams) {
       if (isFillet(seam)) deposited.push(seam);
       else diagnostics.error("weld.joint-unsupported",
         seam.name(),
         'Seam ${seam.name()} is a ${seam.joint} joint; only fillet joints are welded so far');
     }
-    var verdicts = new Map<String, Null<String>>();
+    final verdicts = Map<String, Null<String>>();
     function problem(seam:WeldSeam):Null<String> {
-      var check = access;
+      final check = access;
       if (check == null) return null;
-      var key = seam.name() + "@" + seam.start.x + "," + seam.start.y + "," + seam.start.z;
+      final key = seam.name() + "@" + seam.start.x + "," + seam.start.y + "," + seam.start.z;
       if (!verdicts.exists(key)) verdicts.set(key, check.problem(seam));
       return verdicts.get(key);
     }
     // A seam is weldable when it is in at least one of the two directions.
     for (seam in deposited) {
-      var forward = problem(seam), backward = forward == null ? null : problem(seam.reversed());
+      final forward = problem(seam);
+      final backward = forward == null ? null : problem(seam.reversed());
       if (forward != null && backward != null) {
         diagnostics.error("weld.unweldable",
           seam.name(),
           'Seam ${seam.name()} cannot be welded: $forward' + (backward == forward ? "" : '; the other way: $backward'));
       }
     }
-    if (diagnostics.hasErrors()) return new WeldingMission([], [], diagnostics, 0.0, 0.0);
+    if (diagnostics.hasErrors()) return WeldingMission([], [], diagnostics, 0.0, 0.0);
     // Runs, each as the ways it can be welded.
-    var chains = [for (chain in WeldSeams.chains(deposited)) for (part in split(chain)) part];
-    var left:Array<Array<Array<WeldSeam>>> = [];
+    final chains = [for (chain in WeldSeams.chains(deposited)) for (part in split(chain)) part];
+    final left:Array<Array<Array<WeldSeam>>> = [];
     for (chain in chains) {
-      var ways = [for (way in ways(chain)) if (usable(way, problem)) way];
+      final ways = [for (way in ways(chain)) if (usable(way, problem)) way];
       if (ways.length == 0) {
         diagnostics.error("weld.unweldable",
           chain.seams[0].name(),
@@ -155,17 +146,19 @@ class WeldingMission {
         left.push(ways);
       }
     }
-    if (diagnostics.hasErrors()) return new WeldingMission([], [], diagnostics, 0.0, 0.0);
+    if (diagnostics.hasErrors()) return WeldingMission([], [], diagnostics, 0.0, 0.0);
     // The tour.
-    var runs:Array<WeldRun> = [];
+    final runs:Array<WeldRun> = [];
     var at = home;
-    var closedLeft = [for (chain in chains) chain.closed];
+    final closedLeft = [for (chain in chains) chain.closed];
     while (left.length > 0) {
-      var best = -1, bestWay = -1, bestCost = Math.POSITIVE_INFINITY;
+      var best = -1;
+      var bestWay = -1;
+      var bestCost = Math.POSITIVE_INFINITY;
       for (index in 0...left.length) {
         for (way in 0...left[index].length) {
-          var entry = WeldRun.place(left[index][way][0], 0.0);
-          var cost = at == null ? 0.0 : travel(at, entry);
+          final entry = WeldRun.place(left[index][way][0], 0.0);
+          final cost = at == null ? 0.0 : travel(at, entry);
           if (cost < bestCost - 1e-9) {
             bestCost = cost;
             best = index;
@@ -173,23 +166,23 @@ class WeldingMission {
           }
         }
       }
-      var chosen = left[best][bestWay];
-      var run = new WeldRun(chosen, closedLeft[best]);
+      final chosen = left[best][bestWay];
+      final run = WeldRun(chosen, closedLeft[best]);
       runs.push(run);
       at = run.exit();
       left.splice(best, 1);
       closedLeft.splice(best, 1);
     }
-    var steps:Array<SceneArtifactMissionStep> = [];
+    final steps:Array<SceneArtifactMissionStep> = [];
     for (run in runs) {
-      var leg = run.seams[0].legSize;
+      final leg = run.seams[0].legSize;
       steps.push(WeldingRecipe.passStep(leg, wire, run.seams, weldment.reference, metal, metresPerUnit));
     }
-    var totals = home == null ? {
+    final totals = home == null ? {
       air: 0.0, turned: 0.0
     }
       : measure(runs, home);
-    return new WeldingMission(steps, runs, diagnostics, totals.air, totals.turned);
+    return WeldingMission(steps, runs, diagnostics, totals.air, totals.turned);
   }
 
   static function isFillet(seam:WeldSeam):Bool return switch seam.joint {
@@ -204,7 +197,7 @@ class WeldingMission {
     var at = home;
     var air = 0.0, turn = 0.0;
     for (run in runs) {
-      var entry = run.entry();
+      final entry = run.entry();
       air += entry.position.subtract(at.position).length();
       turn += angle(at.wire, entry.wire);
       at = run.exit();
@@ -229,7 +222,7 @@ class WeldingMission {
 
   /** The chain cut into runs of one leg size, a closed chain that is cut becoming open. */
   static function split(chain:SeamChain):Array<SeamChain> {
-    var parts:Array<SeamChain> = [];
+    final parts:Array<SeamChain> = [];
     var current:Array<WeldSeam> = [];
     for (seam in chain.seams) {
       if (current.length > 0 && Math.abs(current[0].legSize - seam.legSize) > 1e-9) {
@@ -247,12 +240,12 @@ class WeldingMission {
    * seams as the chain, each running on from the one before.
    */
   static function ways(chain:SeamChain):Array<Array<WeldSeam>> {
-    var result:Array<Array<WeldSeam>> = [];
-    var count = chain.seams.length;
+    final result:Array<Array<WeldSeam>> = [];
+    final count = chain.seams.length;
     for (corner in 0...(chain.closed ? count : 1)) {
-      var rotated = chain.seams.slice(corner).concat(chain.seams.slice(0, corner));
+      final rotated = chain.seams.slice(corner).concat(chain.seams.slice(0, corner));
       result.push(rotated);
-      var back = [for (index in 0...count) rotated[count - 1 - index].reversed()];
+      final back = [for (index in 0...count) rotated[count - 1 - index].reversed()];
       result.push(back);
     }
     return result;

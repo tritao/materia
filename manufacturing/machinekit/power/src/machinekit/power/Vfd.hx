@@ -13,7 +13,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Assumed catalogue-class three-phase spindle VFD with STO terminals. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class Vfd extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.quantity("power", 7500, "W"),
     P.quantity("inputVoltage", 400, "V"),
@@ -44,7 +44,7 @@ class Vfd extends AssumedCatalogComponent {
     }
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.power.vfd", inputs(), v -> new Vfd(v))
+    return recipe.get(() -> ComponentType("machinekit.power.vfd", inputs(), v -> Vfd(v))
       .numbered(v -> 'VFD-ASSUMED-${Dimension.format(v.number("power"))}W-${Dimension.format(v.number("inputVoltage"))}V-'
       + '${Dimension.format(v.number("outputCurrent"))}A-${Dimension.format(v.number("maxFrequency"))}HZ-'
       + (v.boolean("sto") ? "STO" : "NO-STO")).procured(_ -> Buy(null, null, null)).requiringInputs([

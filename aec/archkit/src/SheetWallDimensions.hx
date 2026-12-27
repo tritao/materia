@@ -31,8 +31,10 @@ class SheetWallDimensions {
     function conflicts(w:Wall, at:Float):Bool {
       final start = w.vertical ? w.y : w.x;
       for (note in notes) {
-        final dx = note.width(3) * scale / 2, dy = 2.4 * scale;
-        final along = w.vertical ? note.y : note.x, half = w.vertical ? dy : dx;
+        final dx = note.width(3) * scale / 2;
+        final dy = 2.4 * scale;
+        final along = w.vertical ? note.y : note.x;
+        final half = w.vertical ? dy : dx;
         if (along + half < start || along - half > start + w.length) continue;
         if (Math.abs(at - (w.vertical ? note.x : note.y))
           < (w.vertical ? dx : dy) + (plan.dimensions.textHeight + 1) * scale) {

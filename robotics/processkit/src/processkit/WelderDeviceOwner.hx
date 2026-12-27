@@ -38,8 +38,8 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
   final device:PolledWelderDevice;
   final clock:() -> Float;
   final period:Float;
-  final state = new Guarded(new WelderOwnerState());
-  final ended = new Semaphore();
+  final state = Guarded(WelderOwnerState());
+  final ended = Semaphore();
 
   public function new(device:PolledWelderDevice, clock:() -> Float, period:Float = 0.005) {
     if (device == null || clock == null || !Math.isFinite(period) || period <= 0.0
@@ -135,7 +135,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
         // Device calls are nonblocking. Holding this lock also makes stop atomic
         // against applying the mailbox: no copied ignition can outlive a stop.
         final done = state.with(s -> {
-          var now = clock();
+          final now = clock();
           if (!Math.isFinite(now) || now < 0.0 || now < previous) throw "Welder owner clock moved backwards";
           previous = now;
           if (s.closing && until < 0.0) until = now + 2.0;
@@ -144,7 +144,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
             s.stopPending = false;
           }
           if (s.changed && device.ready() && s.failure == null) {
-            var output = device.outputs();
+            final output = device.outputs();
             output.setVoltage(s.desiredVoltage);
             output.setWireSpeed(s.inhibited ? 0.0 : s.desiredWire);
             output.setArc(!s.inhibited && s.desiredArc);
@@ -154,7 +154,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
           s.latest = device.feedback().reading();
           if (!WeldSensor.valid(WeldSensor.values(s.latest))) throw "Welder owner received malformed feedback";
           s.initialized = device.ready();
-          var detail = device.faultDetail();
+          final detail = device.faultDetail();
           if (detail != null || s.latest.fault != WeldFault.None) {
             if (s.failure == null) {
               s.failure = detail ?? "Welder device fault";
@@ -173,7 +173,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
         s.latest = WeldSensor.idle(WeldFault.ArcLost);
       });
       try device.safe() catch (safeError:Exception) {
-        var safeDetail = 'safe failed: ${safeError}';
+        final safeDetail = 'safe failed: ${safeError}';
         _ = std.io.Stdio.stderr().writeText('WelderDeviceOwner: $safeDetail\n');
         state.withVoid(s -> {
           s.failure = s.failure == null ? safeDetail : '${s.failure} ($safeDetail)';
@@ -181,7 +181,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
       }
     }
     try device.close() catch (closeError:Exception) {
-      var closeDetail = 'close failed: ${closeError}';
+      final closeDetail = 'close failed: ${closeError}';
       _ = std.io.Stdio.stderr().writeText('WelderDeviceOwner: $closeDetail\n');
       state.withVoid(s -> {
         s.failure = s.failure == null ? closeDetail : '${s.failure} ($closeDetail)';

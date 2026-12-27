@@ -4,11 +4,8 @@ import CadKit;
 
 /** Indexed view over an operation's generated, modified, or deleted entries. */
 class OperationHistory {
-  private final operation:Operation;
 
-  public function new(operation:Operation) {
-    this.operation = operation;
-  }
+  public function new(private final operation:Operation) {}
 
   public function count(relation:CadKit.HistoryRelation):Int {
     return operation.historyCount(relation);

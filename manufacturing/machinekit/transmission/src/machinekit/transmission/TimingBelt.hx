@@ -20,69 +20,38 @@ import std.collections.ReadonlyArray;
  * belt's outside.
  */
 class BeltWrap {
-  public final x:Float;
-  public final y:Float;
-  public final radius:Float;
-  public final side:Int;
 
-  public function new(x:Float, y:Float, radius:Float, side:Int = 1) {
+  public function new(public final x:Float, public final y:Float, public final radius:Float,
+      public final side:Int = 1) {
     if (!Math.isFinite(x) || !Math.isFinite(y)) throw "Belt wrap needs a finite centre";
     if (!(radius > 0) || !Math.isFinite(radius)) throw "Belt wrap needs a positive pitch radius";
     if (side != 1 && side != -1) throw "Belt wrap side must be 1 (counter-clockwise) or -1 (clockwise)";
-    this.x = x;
-    this.y = y;
-    this.radius = radius;
-    this.side = side;
   }
 }
 
 /** A straight run of the belt between two wraps: where it leaves one and meets the next. */
 class BeltStrand {
-  public final from:Int;
-  public final to:Int;
-  public final startX:Float;
-  public final startY:Float;
-  public final endX:Float;
-  public final endY:Float;
   /** Unit direction of travel, from the start to the end. */
   public final dx:Float;
-  public final dy:Float;
-  public final length:Float;
 
-  public function new(from:Int,
-      to:Int,
-      startX:Float,
-      startY:Float,
-      endX:Float,
-      endY:Float,
+  public function new(public final from:Int,
+      public final to:Int,
+      public final startX:Float,
+      public final startY:Float,
+      public final endX:Float,
+      public final endY:Float,
       dx:Float,
-      dy:Float,
-      length:Float) {
-    this.from = from;
-    this.to = to;
-    this.startX = startX;
-    this.startY = startY;
-    this.endX = endX;
-    this.endY = endY;
+      public final dy:Float,
+      public final length:Float) {
     this.dx = dx;
-    this.dy = dy;
-    this.length = length;
   }
 }
 
 /** A point on the belt's pitch line in its plane, and the direction the belt travels through it. */
 class BeltPoint {
-  public private(set) var x:Float;
-  public private(set) var y:Float;
-  public private(set) var dx:Float;
-  public private(set) var dy:Float;
 
-  public function new(x:Float, y:Float, dx:Float, dy:Float) {
-    this.x = x;
-    this.y = y;
-    this.dx = dx;
-    this.dy = dy;
-  }
+  public function new(public private(set) var x:Float, public private(set) var y:Float,
+      public private(set) var dx:Float, public private(set) var dy:Float) {}
   @:allow(machinekit.transmission.TimingBelt) inline function assign(x:Float, y:Float, dx:Float, dy:Float):BeltPoint {
     this.x = x;
     this.y = y;
@@ -94,15 +63,8 @@ class BeltPoint {
 
 /** What a belt is made of when it runs round two pulleys of one belt family, which a recipe can rebuild. */
 class BeltPair {
-  public final driverTeeth:Int;
-  public final idlerTeeth:Int;
-  public final centreDistance:Float;
 
-  public function new(driverTeeth:Int, idlerTeeth:Int, centreDistance:Float) {
-    this.driverTeeth = driverTeeth;
-    this.idlerTeeth = idlerTeeth;
-    this.centreDistance = centreDistance;
-  }
+  public function new(public final driverTeeth:Int, public final idlerTeeth:Int, public final centreDistance:Float) {}
 }
 
 /**
@@ -118,9 +80,7 @@ class BeltPair {
  * `loop` lists the wraps in the order the belt visits them. The belt must not cross itself.
  */
 class TimingBelt extends MachineComponent {
-  public final beltProfile:TimingBeltProfile;
   public final pitch:Float;
-  public final width:Float;
   public final thickness:Float;
   /** Length of the pitch line, in millimetres. */
   public final length:Float;
@@ -141,8 +101,8 @@ class TimingBelt extends MachineComponent {
    */
   public final statedDampingRatio:Float;
 
-  public function new(beltProfile:TimingBeltProfile,
-      width:Float,
+  public function new(public final beltProfile:TimingBeltProfile,
+      public final width:Float,
       loop:ReadonlyArray<BeltWrap>,
       ?pair:BeltPair,
       statedCordRigidity:Float = 0,
@@ -157,19 +117,21 @@ class TimingBelt extends MachineComponent {
     }
     this.statedCordRigidity = statedCordRigidity;
     this.statedDampingRatio = statedDampingRatio;
-    var pitch = TimingPulley.profileDimensions(beltProfile).pitch;
+    final pitch = TimingPulley.profileDimensions(beltProfile).pitch;
     if (!(width > 0) || !Math.isFinite(width)) throw "Timing belt needs a positive width";
     if (loop == null || loop.length < 2) throw "Timing belt needs at least two pulleys";
-    var strands:Array<BeltStrand> = [];
+    final strands:Array<BeltStrand> = [];
     for (i in 0...loop.length) strands.push(tangent(loop, i, (i + 1) % loop.length));
-    var arrivals:Array<Float> = [], sweeps:Array<Float> = [];
+    final arrivals:Array<Float> = [];
+    final sweeps:Array<Float> = [];
     var total = 0.0;
     for (strand in strands) total += strand.length;
     for (k in 0...loop.length) {
-      var wrap = loop[k];
-      var coming = strands[(k + loop.length - 1) % loop.length], going = strands[k];
-      var arrival = Math.atan2(coming.endY - wrap.y, coming.endX - wrap.x);
-      var departure = Math.atan2(going.startY - wrap.y, going.startX - wrap.x);
+      final wrap = loop[k];
+      final coming = strands[(k + loop.length - 1) % loop.length];
+      final going = strands[k];
+      final arrival = Math.atan2(coming.endY - wrap.y, coming.endX - wrap.x);
+      final departure = Math.atan2(going.startY - wrap.y, going.startX - wrap.x);
       var sweep = wrap.side * (departure - arrival);
       sweep = sweep - 2 * Math.PI * Math.floor(sweep / (2 * Math.PI));
       if (sweep > 2 * Math.PI - 1e-9) sweep = 0;
@@ -177,9 +139,9 @@ class TimingBelt extends MachineComponent {
       sweeps.push(sweep);
       total += wrap.radius * sweep;
     }
-    var count = Math.round(total / pitch);
+    final count = Math.round(total / pitch);
     if (count < 1) throw "Timing belt is shorter than one tooth";
-    var name = TimingPulley.profileDimensions(beltProfile).name;
+    final name = TimingPulley.profileDimensions(beltProfile).name;
     var key = 0;
     for (wrap in loop) {
       key = (key * 31 + Math.round(wrap.x
@@ -192,9 +154,7 @@ class TimingBelt extends MachineComponent {
       '$name timing belt, ${Dimension.format(pitch)} mm pitch, ${count} teeth, ${Dimension.format(width)} mm wide',
       "rubber",
       pair == null);
-    this.beltProfile = beltProfile;
     this.pitch = pitch;
-    this.width = width;
     thickness = bandThickness(beltProfile, pitch);
     length = total;
     teeth = count;
@@ -205,7 +165,7 @@ class TimingBelt extends MachineComponent {
     this.pair = pair;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     if (pair == null) {
-      addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+      addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
         machinekit.component.Procurement.ProcurementCodec.choice("profile", name),
         machinekit.component.Procurement.ProcurementCodec.requirement("teeth", "1", null, null, count),
         machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, width)
@@ -235,23 +195,31 @@ class TimingBelt extends MachineComponent {
 
   /** The oriented tangent from wrap `a` to wrap `b`, leaving `a` with it on the belt's inside. */
   static function tangent(loop:ReadonlyArray<BeltWrap>, a:Int, b:Int):BeltStrand {
-    var first = loop[a], second = loop[b];
-    var cx = second.x - first.x, cy = second.y - first.y;
-    var distance = Math.sqrt(cx * cx + cy * cy);
+    final first = loop[a];
+    final second = loop[b];
+    final cx = second.x - first.x;
+    final cy = second.y - first.y;
+    final distance = Math.sqrt(cx * cx + cy * cy);
     // A wrap's signed radius is positive when the belt turns counter-clockwise round it, which
     // keeps its centre on the left of the direction of travel.
-    var rho1 = first.side * first.radius, rho2 = second.side * second.radius;
-    var drho = rho2 - rho1;
+    final rho1 = first.side * first.radius;
+    final rho2 = second.side * second.radius;
+    final drho = rho2 - rho1;
     if (!(distance > Math.abs(drho))) throw 'Timing belt pulleys $a and $b are too close, or one lies inside the other';
-    var ux = cx / distance, uy = cy / distance;
-    var along = drho / distance;
-    var across = Math.sqrt(1 - along * along);
+    final ux = cx / distance;
+    final uy = cy / distance;
+    final along = drho / distance;
+    final across = Math.sqrt(1 - along * along);
     // The left normal n of travel satisfies n . (c2 - c1) = rho2 - rho1.
-    var nx = along * ux - across * uy, ny = along * uy + across * ux;
-    var dx = ny, dy = -nx;
-    var sx = first.x - rho1 * nx, sy = first.y - rho1 * ny;
-    var ex = second.x - rho2 * nx, ey = second.y - rho2 * ny;
-    return new BeltStrand(a, b, sx, sy, ex, ey, dx, dy, Math.sqrt(distance * distance - drho * drho));
+    final nx = along * ux - across * uy;
+    final ny = along * uy + across * ux;
+    final dx = ny;
+    final dy = -nx;
+    final sx = first.x - rho1 * nx;
+    final sy = first.y - rho1 * ny;
+    final ex = second.x - rho2 * nx;
+    final ey = second.y - rho2 * ny;
+    return BeltStrand(a, b, sx, sy, ex, ey, dx, dy, Math.sqrt(distance * distance - drho * drho));
   }
 
   /**
@@ -265,16 +233,16 @@ class TimingBelt extends MachineComponent {
       width:Float,
       statedCordRigidity:Float = 0,
       statedDampingRatio:Float = 0):TimingBelt {
-    var pitch = TimingPulley.profileDimensions(beltProfile).pitch;
+    final pitch = TimingPulley.profileDimensions(beltProfile).pitch;
     if (driverTeeth < 8 || idlerTeeth < 8) throw "Timing belt pulleys need at least 8 teeth";
-    return new TimingBelt(beltProfile, width, [
-      new BeltWrap(0, 0, pitch * driverTeeth / (2 * Math.PI)),
-      new BeltWrap(centreDistance, 0, pitch * idlerTeeth / (2 * Math.PI))
+    return TimingBelt(beltProfile, width, [
+      BeltWrap(0, 0, pitch * driverTeeth / (2 * Math.PI)),
+      BeltWrap(centreDistance, 0, pitch * idlerTeeth / (2 * Math.PI))
     ], switch beltProfile {
       case Custom(_, _, _):
         null;
       default:
-        new BeltPair(driverTeeth, idlerTeeth, centreDistance);
+        BeltPair(driverTeeth, idlerTeeth, centreDistance);
     }, statedCordRigidity, statedDampingRatio);
   }
 
@@ -294,9 +262,9 @@ class TimingBelt extends MachineComponent {
   public static function relation(belt:TimingBelt,
       pulley:TimingPulley, alignment:Float, idler:Bool = false):TransmissionRelation {
     if (!(belt.beltProfile == pulley.beltProfile)) {
-      throw new machinekit.transmission.TransmissionDesignError("Belt and pulley profiles differ; update the belt to match the pulley");
+      throw machinekit.transmission.TransmissionDesignError("Belt and pulley profiles differ; update the belt to match the pulley");
     }
-    var result = new TransmissionRelation(alignment * 2 / pulley.pitchDiameter,
+    final result = TransmissionRelation(alignment * 2 / pulley.pitchDiameter,
       idler ? 1.0 : DEFAULT_EFFICIENCY,
       null,
       null,
@@ -322,9 +290,9 @@ class TimingBelt extends MachineComponent {
       followerPulley:TimingPulley,
       alignment:Float):TransmissionRelation {
     if (!(leaderPulley.beltProfile == belt.beltProfile) || !(followerPulley.beltProfile == belt.beltProfile))
-      throw new TransmissionDesignError("Belt and reduction pulley profiles differ; update the pulleys");
-    var ratio = alignment * leaderPulley.teeth / followerPulley.teeth;
-    var result = new TransmissionRelation(ratio,
+      throw TransmissionDesignError("Belt and reduction pulley profiles differ; update the pulleys");
+    final ratio = alignment * leaderPulley.teeth / followerPulley.teeth;
+    final result = TransmissionRelation(ratio,
       DEFAULT_EFFICIENCY,
       null,
       toothClearance(belt.beltProfile) / (followerPulley.pitchDiameter / 2) / Math.abs(ratio),
@@ -342,16 +310,17 @@ class TimingBelt extends MachineComponent {
   public function freePaths(first:Int, second:Int):Array<Float> {
     if (first == second || first < 0 || second < 0 || first >= loop.length
       || second >= loop.length) {
-      throw new TransmissionDesignError("Belt reduction needs two distinct wraps");
+      throw TransmissionDesignError("Belt reduction needs two distinct wraps");
     }
-    var a = 0.0, index = first;
+    var a = 0.0;
+    var index = first;
     while (index != second) {
       a += strandList[index].length;
       index = (index + 1) % loop.length;
       if (index != second) a += loop[index].radius * sweeps[index];
     }
-    var b = length - a - loop[first].radius * sweeps[first] - loop[second].radius * sweeps[second];
-    if (!(a > 0 && b > 0)) throw new TransmissionDesignError("Belt has no free elastic paths between its pulleys");
+    final b = length - a - loop[first].radius * sweeps[first] - loop[second].radius * sweeps[second];
+    if (!(a > 0 && b > 0)) throw TransmissionDesignError("Belt has no free elastic paths between its pulleys");
     return [a, b];
   }
 
@@ -382,15 +351,15 @@ class TimingBelt extends MachineComponent {
   /** A belt under differential pulley force must keep both spans taut and below its working limit. */
   public function checkTension(differential:Float, pretension:Float):Void {
     if (!(pretension > 0) || !Math.isFinite(pretension) || !Math.isFinite(differential))
-      throw new TransmissionDesignError("Belt needs positive finite pretension and finite transmitted force");
-    var half = Math.abs(differential) / 2;
+      throw TransmissionDesignError("Belt needs positive finite pretension and finite transmitted force");
+    final half = Math.abs(differential) / 2;
     if (pretension
       <= half) {
-      throw new TransmissionDesignError("Belt load slackens a span; increase pretension or reduce motor force");
+      throw TransmissionDesignError("Belt load slackens a span; increase pretension or reduce motor force");
     }
     if (pretension + half
       > assumedWorkingTension()) {
-      throw new TransmissionDesignError("Belt tight span exceeds its assumed working tension");
+      throw TransmissionDesignError("Belt tight span exceeds its assumed working tension");
     }
   }
 
@@ -403,11 +372,11 @@ class TimingBelt extends MachineComponent {
    * tooth compliance and the clamp are left out, so a real belt is a little softer.
    */
   public function carriageStiffness(strand:Int = 0):Float {
-    var strands = strandList;
+    final strands = strandList;
     if (strand < 0 || strand >= strands.length) throw "Belt has no such strand";
-    var along = strands[strand].length;
+    final along = strands[strand].length;
     if (!(along > 0 && along < length)) throw "Belt strand is as long as the loop";
-    var cords = cordRigidityPerWidth() * width;
+    final cords = cordRigidityPerWidth() * width;
     return cords * (1 / along + 1 / (length - along));
   }
 
@@ -439,8 +408,8 @@ class TimingBelt extends MachineComponent {
    * the strand must run along or against.
    */
   public function rotation(wrap:Int, strand:Int, travelX:Float, travelY:Float):Int {
-    var run = strandList[strand];
-    var along = run.dx * travelX + run.dy * travelY;
+    final run = strandList[strand];
+    final along = run.dx * travelX + run.dy * travelY;
     if (!(Math.abs(along) > 0.5 * Math.sqrt(travelX
       * travelX + travelY * travelY))) {
       throw 'Timing belt strand $strand does not run along the carriage\'s travel';
@@ -457,12 +426,12 @@ class TimingBelt extends MachineComponent {
     progress -= 2 * Math.PI * Math.floor(progress / (2 * Math.PI));
     if (progress > sweeps[wrap]
       + 1e-6) {
-      throw new TransmissionDesignError("Belt leaves its held drive anchor; update the wrap attachments");
+      throw TransmissionDesignError("Belt leaves its held drive anchor; update the wrap attachments");
     }
     var distance = 0.0;
     for (index in 0...loop.length) {
       distance += strandList[index].length;
-      var next = (index + 1) % loop.length;
+      final next = (index + 1) % loop.length;
       if (next == wrap) return distance + loop[wrap].radius * progress;
       distance += loop[next].radius * sweeps[next];
     }
@@ -473,34 +442,34 @@ class TimingBelt extends MachineComponent {
   public function clampDistanceAt(x:Float, y:Float):Float {
     var found = -1;
     for (index in 0...strandList.length) {
-      var run = strandList[index];
-      var along = (x - run.startX) * run.dx + (y - run.startY) * run.dy;
-      var across = (x - run.startX) * run.dy - (y - run.startY) * run.dx;
+      final run = strandList[index];
+      final along = (x - run.startX) * run.dx + (y - run.startY) * run.dy;
+      final across = (x - run.startX) * run.dy - (y - run.startY) * run.dx;
       if (Math.abs(across) <= 1e-5 && along >= -1e-5 && along <= run.length + 1e-5) {
         if (along <= 1e-5 || along >= run.length
           - 1e-5) {
-          throw new TransmissionDesignError("Belt clamp lies on a wrap; move its connector inside a straight span");
+          throw TransmissionDesignError("Belt clamp lies on a wrap; move its connector inside a straight span");
         }
         if (found
           >= 0) {
-          throw new TransmissionDesignError("Belt clamp lies on several spans; give it one straight attachment");
+          throw TransmissionDesignError("Belt clamp lies on several spans; give it one straight attachment");
         }
         found = index;
       }
     }
-    if (found < 0) throw new TransmissionDesignError("Belt clamp lies on no straight span; update its connector");
+    if (found < 0) throw TransmissionDesignError("Belt clamp lies on no straight span; update its connector");
     return clampDistance(found, x, y);
   }
 
   /** Distance along a specified straight span; callers can derive that span with `clampDistanceAt`. */
   public function clampDistance(strand:Int, x:Float, y:Float):Float {
     if (strand < 0 || strand >= strandList.length) throw "Belt clamp strand is out of range";
-    var run = strandList[strand];
-    var along = (x - run.startX) * run.dx + (y - run.startY) * run.dy;
-    var across = (x - run.startX) * run.dy - (y - run.startY) * run.dx;
+    final run = strandList[strand];
+    final along = (x - run.startX) * run.dx + (y - run.startY) * run.dy;
+    final across = (x - run.startX) * run.dy - (y - run.startY) * run.dx;
     if (along < -1e-5 || along > run.length + 1e-5 || Math.abs(across)
       > 1e-5) {
-      throw new TransmissionDesignError("Belt clamp leaves its attached strand; update its connector or the belt path");
+      throw TransmissionDesignError("Belt clamp leaves its attached strand; update its connector or the belt path");
     }
     var distance = along;
     for (index in 0...strand) distance += strandList[index].length + loop[index + 1].radius * sweeps[index + 1];
@@ -513,10 +482,10 @@ class TimingBelt extends MachineComponent {
    * Display mesh builders may pass their own target to reuse its storage.
    */
   public function pointAt(distance:Float, ?target:BeltPoint):BeltPoint {
-    if (target == null) target = new BeltPoint(0.0, 0.0, 0.0, 0.0);
+    if (target == null) target = BeltPoint(0.0, 0.0, 0.0, 0.0);
     var rest = distance - length * Math.floor(distance / length);
     for (i in 0...strandList.length) {
-      var run = strandList[i];
+      final run = strandList[i];
       if (rest <= run.length) {
         return target.assign(run.startX + run.dx * rest,
           run.startY + run.dy * rest,
@@ -524,10 +493,11 @@ class TimingBelt extends MachineComponent {
           run.dy);
       }
       rest -= run.length;
-      var k = (i + 1) % loop.length, wrap = loop[k];
-      var arc = wrap.radius * sweeps[k];
+      final k = (i + 1) % loop.length;
+      final wrap = loop[k];
+      final arc = wrap.radius * sweeps[k];
       if (rest <= arc) {
-        var angle = arrivals[k] + wrap.side * rest / wrap.radius;
+        final angle = arrivals[k] + wrap.side * rest / wrap.radius;
         return target.assign(wrap.x + wrap.radius * Math.cos(angle),
           wrap.y + wrap.radius * Math.sin(angle),
           -wrap.side * Math.sin(angle),
@@ -535,13 +505,13 @@ class TimingBelt extends MachineComponent {
       }
       rest -= arc;
     }
-    var last = strandList[strandList.length - 1];
+    final last = strandList[strandList.length - 1];
     return target.assign(last.endX, last.endY, last.dx, last.dy);
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = [
+    final number = machinekit.component.ComponentNumberKey.encode;
+    final inputs = [
       TimingPulley.profileDimensions(beltProfile).name,
       materialSpec(),
       number(pitch),
@@ -556,27 +526,30 @@ class TimingBelt extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var left = outline(thickness / 2), right = outline(-thickness / 2);
-    var outer = Math.abs(area(left)) >= Math.abs(area(right)) ? left : right;
-    var inner = outer == left ? right : left;
-    var core = b.extrude(b.polygon(inner, Plane.XY().offset(-0.1)), width + 0.2);
+    final left = outline(thickness / 2);
+    final right = outline(-thickness / 2);
+    final outer = Math.abs(area(left)) >= Math.abs(area(right)) ? left : right;
+    final inner = outer == left ? right : left;
+    final core = b.extrude(b.polygon(inner, Plane.XY().offset(-0.1)), width + 0.2);
     return b.label(b.cutAll(b.label(b.extrude(b.polygon(outer), width), "Outside"), [core], ["Inside"]), "Belt");
   }
 
   /** The pitch line offset `offset` to the left of the way the belt travels, as a polygon. */
   function outline(offset:Float):Array<Vector> {
-    var points:Array<Vector> = [];
+    final points:Array<Vector> = [];
     for (i in 0...strandList.length) {
-      var run = strandList[i];
-      var nx = -run.dy * offset, ny = run.dx * offset;
-      points.push(new Vector(run.startX + nx, run.startY + ny));
-      points.push(new Vector(run.endX + nx, run.endY + ny));
-      var k = (i + 1) % loop.length, wrap = loop[k];
-      var radius = wrap.radius - wrap.side * offset;
-      var steps = Math.ceil(sweeps[k] / (Math.PI / 24));
+      final run = strandList[i];
+      final nx = -run.dy * offset;
+      final ny = run.dx * offset;
+      points.push(Vector(run.startX + nx, run.startY + ny));
+      points.push(Vector(run.endX + nx, run.endY + ny));
+      final k = (i + 1) % loop.length;
+      final wrap = loop[k];
+      final radius = wrap.radius - wrap.side * offset;
+      final steps = Math.ceil(sweeps[k] / (Math.PI / 24));
       for (step in 1...steps) {
-        var angle = arrivals[k] + wrap.side * sweeps[k] * step / steps;
-        points.push(new Vector(wrap.x + radius * Math.cos(angle), wrap.y + radius * Math.sin(angle)));
+        final angle = arrivals[k] + wrap.side * sweeps[k] * step / steps;
+        points.push(Vector(wrap.x + radius * Math.cos(angle), wrap.y + radius * Math.sin(angle)));
       }
     }
     return points;
@@ -585,17 +558,18 @@ class TimingBelt extends MachineComponent {
   static function area(points:Array<Vector>):Float {
     var sum = 0.0;
     for (i in 0...points.length) {
-      var a = points[i], b = points[(i + 1) % points.length];
+      final a = points[i];
+      final b = points[(i + 1) % points.length];
       sum += a.x * b.y - b.x * a.y;
     }
     return sum / 2;
   }
 
-  private static final pairRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final pairRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   /** Belt round a driver and an idler, in plain tooth counts and a centre distance. */
   public static function pairRecipeType():ComponentType {
-    return pairRecipeTypeCache.get(() -> new ComponentType("machinekit.transmission.timing-belt",
+    return pairRecipeTypeCache.get(() -> ComponentType("machinekit.transmission.timing-belt",
       [
         ComponentRecipeSupport.choice("profile", ["GT2", "HTD3M", "HTD5M", "HTD8M", "HTD14M", "T5", "XL"], "GT2"),
         ComponentRecipeSupport.count("driverTeeth", 20),
@@ -627,14 +601,15 @@ class TimingBelt extends MachineComponent {
 
   /** Tooth count of the two-pulley pitch loop, calculated without constructing CAD geometry. */
   static function pairToothCount(v:ComponentValues):Int {
-    var pitch = TimingPulley.profileDimensions(TimingPulley.profileFromToken(v.token("profile"))).pitch;
-    var first = pitch * v.integer("driverTeeth") / (2 * Math.PI);
-    var second = pitch * v.integer("idlerTeeth") / (2 * Math.PI);
-    var centre = v.number("centreDistance"), delta = second - first;
+    final pitch = TimingPulley.profileDimensions(TimingPulley.profileFromToken(v.token("profile"))).pitch;
+    final first = pitch * v.integer("driverTeeth") / (2 * Math.PI);
+    final second = pitch * v.integer("idlerTeeth") / (2 * Math.PI);
+    final centre = v.number("centreDistance");
+    final delta = second - first;
     if (!(centre > Math.abs(delta))) throw "Timing belt pulleys are too close";
-    var length = 2 * Math.sqrt(centre * centre - delta * delta) + Math.PI * (first + second)
+    final length = 2 * Math.sqrt(centre * centre - delta * delta) + Math.PI * (first + second)
       + 2 * delta * Math.asin(delta / centre);
-    var teeth = Math.round(length / pitch);
+    final teeth = Math.round(length / pitch);
     if (teeth < 1) throw "Timing belt is shorter than one tooth";
     return teeth;
   }
@@ -642,9 +617,9 @@ class TimingBelt extends MachineComponent {
   override public function componentType():Null<ComponentType> return pair == null ? null : pairRecipeType();
 
   override public function values():ComponentValues {
-    var layout = pair;
+    final layout = pair;
     if (layout == null) throw 'Belt "$designation" has no recipe values';
-    return new ComponentValues().setToken("profile", '$beltProfile').setInteger("driverTeeth",
+    return ComponentValues().setToken("profile", '$beltProfile').setInteger("driverTeeth",
       layout.driverTeeth).setInteger("idlerTeeth",
       layout.idlerTeeth).setNumber("centreDistance",
       layout.centreDistance).setNumber("width",

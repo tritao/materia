@@ -8,32 +8,15 @@ import motionkit.trajectory.ShaperImpulses;
 
 /** One distance Taylor polynomial, with derivatives at its start in seconds. */
 class PathTimeStage {
-  public final startNs:Int64;
-  public final durationNs:Int64;
-  public final startDistance:Float;
-  public final speed:Float;
-  public final acceleration:Float;
-  public final jerk:Float;
-  public final snap:Float;
-  public final crackle:Float;
 
-  public function new(startNs:Int64,
-      durationNs:Int64,
-      startDistance:Float,
-      speed:Float,
-      acceleration:Float,
-      jerk:Float,
-      snap:Float,
-      crackle:Float) {
-    this.startNs = startNs;
-    this.durationNs = durationNs;
-    this.startDistance = startDistance;
-    this.speed = speed;
-    this.acceleration = acceleration;
-    this.jerk = jerk;
-    this.snap = snap;
-    this.crackle = crackle;
-  }
+  public function new(public final startNs:Int64,
+      public final durationNs:Int64,
+      public final startDistance:Float,
+      public final speed:Float,
+      public final acceleration:Float,
+      public final jerk:Float,
+      public final snap:Float,
+      public final crackle:Float) {}
 }
 
 /** Native piecewise-polynomial distance law. */
@@ -45,12 +28,12 @@ class PathTimeLaw implements std.Disposable {
    * Held restart. Geometry and certificate ownership stay with the plan.
    */
   public function copyTrajectory():motionkit.trajectory.Trajectory {
-    var copied = MotionKitNative.mk_time_law_copy_trajectory(borrow());
+    final copied = MotionKitNative.mk_time_law_copy_trajectory(borrow());
     if (copied.status
       != TrajectoryCoreConstants.MK_OK) {
       throw 'timeLaw.copyTrajectory failed with MotionKit error ${copied.status}';
     }
-    return new motionkit.trajectory.Trajectory(copied.out_trajectory);
+    return motionkit.trajectory.Trajectory(copied.out_trajectory);
   }
 
   /** A separate owned, rest-to-rest distance law, including the shaping tail.
@@ -59,12 +42,12 @@ class PathTimeLaw implements std.Disposable {
       than applying this whole-domain operation independently per window. */
   public function shaped(impulses:ShaperImpulses, maxStages:Int):PathTimeLaw {
     if (impulses == null || maxStages <= 0) throw "Path shaping needs impulses and a positive stage budget";
-    var created = MotionKitNative.mk_shape_time_law(borrow(), impulses.delays, impulses.amplitudes, maxStages);
+    final created = MotionKitNative.mk_shape_time_law(borrow(), impulses.delays, impulses.amplitudes, maxStages);
     if (created.status
       != TrajectoryCoreConstants.MK_OK) {
       throw 'timeLaw.shape failed with MotionKit error ${created.status}';
     }
-    return new PathTimeLaw([], created.out_law);
+    return PathTimeLaw([], created.out_law);
   }
 
   /** A normal 1-DOF Ruckig result expressed as the scalar source clock.
@@ -72,13 +55,13 @@ class PathTimeLaw implements std.Disposable {
    */
   public static function fromTrajectory(clock:motionkit.trajectory.Trajectory):PathTimeLaw {
     if (clock == null || clock.jointCount() != 1) throw "A scalar source clock needs one joint";
-    var stages:Array<PathTimeStage> = [];
+    final stages:Array<PathTimeStage> = [];
     for (segment in clock.segments()) {
-      var c = segment.coefficients[0];
+      final c = segment.coefficients[0];
       for (k in 4...c.length) {
         if (c[k] != 0) throw "Source clock phases must be cubic";
       }
-      stages.push(new PathTimeStage(segment.timeFromStartNs,
+      stages.push(PathTimeStage(segment.timeFromStartNs,
         segment.durationNs,
         c[0],
         c.length > 1 ? c[1] : 0,
@@ -87,7 +70,7 @@ class PathTimeLaw implements std.Disposable {
         0,
         0));
     }
-    return new PathTimeLaw(stages);
+    return PathTimeLaw(stages);
   }
 
   public function new(stages:Null<Array<PathTimeStage>>, ?nativeOwner:Ownedmk_time_law_handle) {
@@ -95,9 +78,9 @@ class PathTimeLaw implements std.Disposable {
       owner = nativeOwner;
     } else {
       if (stages == null || stages.length == 0) throw "Time law needs stages";
-      var native:Array<mk_time_stage> = [];
+      final native:Array<mk_time_stage> = [];
       for (stage in stages) {
-        var value = new mk_time_stage();
+        final value = new mk_time_stage();
         value.set_struct_size(mk_time_stage.byteSize());
         value.set_start_ns(stage.startNs);
         value.set_duration_ns(stage.durationNs);
@@ -109,7 +92,7 @@ class PathTimeLaw implements std.Disposable {
         value.set_crackle(stage.crackle);
         native.push(value);
       }
-      var created = MotionKitNative.mk_time_law_create(native);
+      final created = MotionKitNative.mk_time_law_create(native);
       if (created.status
         != TrajectoryCoreConstants.MK_OK) {
         throw 'timeLaw.create failed with MotionKit error ${created.status}';
@@ -119,18 +102,18 @@ class PathTimeLaw implements std.Disposable {
   }
 
   public function bindingConstraints():Array<BindingConstraint> {
-    var result = MotionKitNative.mk_time_law_binding_count(borrow());
+    final result = MotionKitNative.mk_time_law_binding_count(borrow());
     if (result.status
       != TrajectoryCoreConstants.MK_OK) {
       throw 'timeLaw.bindingCount failed with MotionKit error ${result.status}';
     }
-    var bindings:Array<BindingConstraint> = [];
+    final bindings:Array<BindingConstraint> = [];
     for (index in 0...result.out_count) {
-      var native = new mk_timing_binding();
+      final native = new mk_timing_binding();
       native.set_struct_size(mk_timing_binding.byteSize());
-      var status = MotionKitNative.mk_time_law_get_binding(borrow(), index, native);
+      final status = MotionKitNative.mk_time_law_get_binding(borrow(), index, native);
       if (status != TrajectoryCoreConstants.MK_OK) throw 'timeLaw.binding failed with MotionKit error $status';
-      var kind = switch native.get_kind() {
+      final kind = switch native.get_kind() {
         case MotionKitNativeConstants.MK_TIMING_BINDING_JOINT_VELOCITY:
           BindingConstraintKind.JointVelocity;
         case MotionKitNativeConstants.MK_TIMING_BINDING_JOINT_ACCELERATION:
@@ -140,7 +123,7 @@ class PathTimeLaw implements std.Disposable {
         case _:
           BindingConstraintKind.SpeedCap;
       };
-      bindings.push(new BindingConstraint(native.get_stage_index(),
+      bindings.push(BindingConstraint(native.get_stage_index(),
         native.get_kind() == MotionKitNativeConstants.MK_TIMING_BINDING_FEED_CAP ? -1 : native.get_joint(),
         kind,
         native.get_limit()));
@@ -149,9 +132,9 @@ class PathTimeLaw implements std.Disposable {
   }
 
   public function distanceToTime(distance:Float):Float {
-    var result = MotionKitNative.mk_path_distance_to_time(borrow(), distance);
+    final result = MotionKitNative.mk_path_distance_to_time(borrow(), distance);
     if (result.status != TrajectoryCoreConstants.MK_OK) {
-      var bounds = result.status == TrajectoryCoreConstants.MK_ERROR_INVALID_ARGUMENT ? timesToDistances([-1e12,
+      final bounds = result.status == TrajectoryCoreConstants.MK_ERROR_INVALID_ARGUMENT ? timesToDistances([-1e12,
         1e12]) : [];
       throw 'timeLaw.distanceToTime failed with MotionKit error ${result.status}: distance $distance, domain $bounds';
     }
@@ -164,7 +147,7 @@ class PathTimeLaw implements std.Disposable {
    */
   public function timesToDistances(seconds:Array<Float>):Array<Float> {
     if (seconds.length == 0) return [];
-    var result = MotionKitNative.mk_path_times_to_distances(borrow(), seconds);
+    final result = MotionKitNative.mk_path_times_to_distances(borrow(), seconds);
     if (result.status
       != TrajectoryCoreConstants.MK_OK) {
       throw 'timeLaw.timesToDistances failed with MotionKit error ${result.status}';
@@ -173,13 +156,13 @@ class PathTimeLaw implements std.Disposable {
   }
 
   public function retainGeometry():Null<NativeJointPath> {
-    var result = MotionKitNative.mk_time_law_retain_geometry(borrow());
+    final result = MotionKitNative.mk_time_law_retain_geometry(borrow());
     if (result.status == TrajectoryCoreConstants.MK_ERROR_UNSUPPORTED) return null;
     if (result.status
       != TrajectoryCoreConstants.MK_OK) {
       throw 'timeLaw.geometry failed with MotionKit error ${result.status}';
     }
-    return new NativeJointPath(null, result.out_path);
+    return NativeJointPath(null, result.out_path);
   }
 
   /** Capture immutable affine controls and raw shaping history, if this law
@@ -187,14 +170,14 @@ class PathTimeLaw implements std.Disposable {
    * have no affine preparation and return null.
    */
   public function retainSource():Null<motionkit.planner.PathTimingSource> {
-    var result = MotionKitNative.mk_time_law_source_info(borrow());
+    final result = MotionKitNative.mk_time_law_source_info(borrow());
     if (result.status == TrajectoryCoreConstants.MK_ERROR_UNSUPPORTED) return null;
     if (result.status
       != TrajectoryCoreConstants.MK_OK) {
       throw 'timeLaw.source failed with MotionKit error ${result.status}';
     }
-    var retained = retain();
-    try return new motionkit.planner.PathTimingSource(retained, result.out_info);
+    final retained = retain();
+    try return motionkit.planner.PathTimingSource(retained, result.out_info);
     catch (error:Exception) {
       retained.dispose();
       throw error;
@@ -203,12 +186,12 @@ class PathTimeLaw implements std.Disposable {
 
   /** Independent ownership of immutable clock values; lazy diagnostics remain shared. */
   public function retain():PathTimeLaw {
-    var retained = MotionKitNative.mk_time_law_retain(borrow());
+    final retained = MotionKitNative.mk_time_law_retain(borrow());
     if (retained.status
       != TrajectoryCoreConstants.MK_OK) {
       throw 'timeLaw.retain failed with MotionKit error ${retained.status}';
     }
-    return new PathTimeLaw([], retained.out_retained);
+    return PathTimeLaw([], retained.out_retained);
   }
 
   public function dispose():Void {

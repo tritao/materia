@@ -66,8 +66,8 @@ class FixtureConstraints {
       throw "Invalid fixture rank scale or tolerance";
     }
     if (contacts == null || contacts.length > 256) throw "Invalid fixture contact list";
-    var sorted = contacts.copy();
-    var ids:Map<String, Bool> = [];
+    final sorted = contacts.copy();
+    final ids:Map<String, Bool> = [];
     for (c in sorted) {
       CastingFeatureCodec.identifier(c.id);
       CastingFeatureCodec.identifier(c.sourceId);
@@ -76,19 +76,22 @@ class FixtureConstraints {
       if (c.role != Location && c.role != Preload) throw "Unknown fixture constraint role: " + c.id;
       vector(c.point);
       vector(c.normal);
-      var n = c.normal;
+      final n = c.normal;
       if (Math.abs(n.x * n.x + n.y * n.y + n.z * n.z - 1)
         > 1e-8) {
         throw "Fixture contact normal must be unit length: " + c.id;
       }
     }
     sorted.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var locating = sorted.filter(c -> c.role == Location);
-    var preloads = [for (c in sorted) if (c.role == Preload) c.id];
-    var original:Array<Array<Float>> = [];
+    final locating = sorted.filter(c -> c.role == Location);
+    final preloads = [for (c in sorted) if (c.role == Preload) c.id];
+    final original:Array<Array<Float>> = [];
     for (c in locating) {
-      var n = c.normal, x = c.point.x - origin.x, y = c.point.y - origin.y, z = c.point.z - origin.z;
-      var row = [
+      final n = c.normal;
+      final x = c.point.x - origin.x;
+      final y = c.point.y - origin.y;
+      final z = c.point.z - origin.z;
+      final row = [
         n.x,
         n.y,
         n.z,
@@ -101,13 +104,15 @@ class FixtureConstraints {
       }
       original.push(row);
     }
-    var a = [for (row in original) row.copy()];
-    var combinations:Array<Array<Float>> = [for (i in 0...a.length) [for (j in 0...a.length) i == j ? 1.0 : 0.0]];
-    var pivots:Array<Int> = [], rank = 0;
+    final a = [for (row in original) row.copy()];
+    final combinations:Array<Array<Float>> = [for (i in 0...a.length) [for (j in 0...a.length) i == j ? 1.0 : 0.0]];
+    final pivots:Array<Int> = [];
+    var rank = 0;
     for (column in 0...6) {
-      var chosen = -1, largest = rankTolerance;
+      var chosen = -1;
+      var largest = rankTolerance;
       for (row in rank...a.length) {
-        var value = Math.abs(a[row][column]);
+        final value = Math.abs(a[row][column]);
         if (value > largest) {
           largest = value;
           chosen = row;
@@ -120,12 +125,12 @@ class FixtureConstraints {
       temporary = combinations[rank];
       combinations[rank] = combinations[chosen];
       combinations[chosen] = temporary;
-      var divisor = a[rank][column];
+      final divisor = a[rank][column];
       for (j in 0...6) a[rank][j] /= divisor;
       for (j in 0...a.length) combinations[rank][j] /= divisor;
       for (row in 0...a.length) {
         if (row != rank) {
-          var factor = a[row][column];
+          final factor = a[row][column];
           for (j in 0...6) a[row][j] -= factor * a[rank][j];
           for (j in 0...a.length) combinations[row][j] -= factor * combinations[rank][j];
         }
@@ -141,10 +146,10 @@ class FixtureConstraints {
         }
       }
     }
-    var free:Array<FixtureMotion> = [];
+    final free:Array<FixtureMotion> = [];
     for (column in 0...6) {
       if (!pivots.contains(column)) {
-        var motion = [0.0, 0, 0, 0, 0, 0];
+        final motion = [0.0, 0, 0, 0, 0, 0];
         motion[column] = 1;
         for (row in 0...rank) motion[pivots[row]] = -a[row][column];
         free.push({
@@ -158,9 +163,11 @@ class FixtureConstraints {
         });
       }
     }
-    var redundant:Array<FixtureDependency> = [];
+    final redundant:Array<FixtureDependency> = [];
     for (row in rank...a.length) {
-      var weights = combinations[row], maximum = 0.0, sign = 0.0;
+      final weights = combinations[row];
+      var maximum = 0.0;
+      var sign = 0.0;
       for (value in weights) {
         if (Math.abs(value) > rankTolerance) {
           maximum = Math.max(maximum, Math.abs(value));
@@ -168,7 +175,9 @@ class FixtureConstraints {
         }
       }
       if (maximum == 0) throw "Invalid fixture dependency";
-      var memberIds:Array<String> = [], coefficients:Array<Float> = [], directions = [0.0, 0, 0, 0, 0, 0];
+      final memberIds:Array<String> = [];
+      final coefficients:Array<Float> = [];
+      final directions = [0.0, 0, 0, 0, 0, 0];
       for (i in 0...weights.length) {
         if (Math.abs(weights[i] / maximum) > rankTolerance) {
           memberIds.push(locating[i].id);
@@ -188,7 +197,7 @@ class FixtureConstraints {
   }
 
   static function coordinates(row:Array<Float>, tolerance:Float):Array<FixtureCoordinate> {
-    var names:Array<FixtureCoordinate> = [Tx, Ty, Tz, Rx, Ry, Rz];
+    final names:Array<FixtureCoordinate> = [Tx, Ty, Tz, Rx, Ry, Rz];
     return [for (i in 0...6) if (Math.abs(row[i]) > tolerance) names[i]];
   }
   static function vector(v:FixtureVector):Void {

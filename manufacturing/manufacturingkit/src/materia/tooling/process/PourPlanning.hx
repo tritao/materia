@@ -87,10 +87,10 @@ class PourPlanning {
       composition:Null<MixComposition>,
       mixer:Null<PourMixerSpec>):PourAssessment {
     materia.tooling.ToolingIds.validate(sourceId);
-    var mass = validateCurve(fill);
-    var recipe = composition == null ? null : copyComposition(materia.project.CanonicalJson.toJsonValue(composition));
-    var equipment = mixer == null ? null : copyMixer(materia.project.CanonicalJson.toJsonValue(mixer));
-    var result:PourAssessment = {
+    final mass = validateCurve(fill);
+    final recipe = composition == null ? null : copyComposition(materia.project.CanonicalJson.toJsonValue(composition));
+    final equipment = mixer == null ? null : copyMixer(materia.project.CanonicalJson.toJsonValue(mixer));
+    final result:PourAssessment = {
       sourceFingerprint: fill.sourceFingerprint,
       fillProcessFingerprint: fill.processFingerprint,
       mixingFingerprint: materia.tooling.ToolingCodec.digest({
@@ -114,7 +114,7 @@ class PourPlanning {
         "Declare usable mixer capacity, mixing/transfer times and working time."));
       return result;
     }
-    var declaredMixer:PourMixerSpec = equipment;
+    final declaredMixer:PourMixerSpec = equipment;
     if (fill.model != FillModel.Orthogonal) {
       result.validation.push(check(sourceId,
         "batch-schedule",
@@ -122,8 +122,8 @@ class PourPlanning {
         "Batch level inversion requires an exact volume evaluator for this fill model; no linear approximation is used."));
       return result;
     }
-    var end = fill.levels[fill.levels.length - 1];
-    var duration = end.timeSeconds;
+    final end = fill.levels[fill.levels.length - 1];
+    final duration = end.timeSeconds;
     if (duration == null) {
       result.validation.push(check(sourceId,
         "batch-schedule",
@@ -132,18 +132,18 @@ class PourPlanning {
       return result;
     }
     if (duration <= 0 || !Math.isFinite(duration)) throw "Invalid fill duration for batch planning";
-    var durationSeconds:Float = duration;
-    var flow = mass / durationSeconds;
+    final durationSeconds:Float = duration;
+    final flow = mass / durationSeconds;
     if (!Math.isFinite(flow) || flow <= 0) throw "Invalid fill mass flow";
     for (level in fill.levels) {
-      var time = level.timeSeconds;
+      final time = level.timeSeconds;
       if (time == null || !near(time * flow,
         level.mixMassKg, mass)) {
         throw "Fill times disagree with the declared mass flow";
       }
     }
-    var dead = declaredMixer.mixingSeconds + declaredMixer.transferSeconds;
-    var finalCapacity = Math.min(declaredMixer.capacityKg, flow * (declaredMixer.workingTimeSeconds - dead));
+    final dead = declaredMixer.mixingSeconds + declaredMixer.transferSeconds;
+    final finalCapacity = Math.min(declaredMixer.capacityKg, flow * (declaredMixer.workingTimeSeconds - dead));
     if (finalCapacity <= 0) {
       result.validation.push(check(sourceId,
         "batch-schedule",
@@ -163,7 +163,7 @@ class PourPlanning {
         return result;
       }
     }
-    var nonfinalRatio = mass
+    final nonfinalRatio = mass
       <= finalCapacity + RELATIVE_TOLERANCE * mass ? 0.0 : (mass - finalCapacity) / regularCapacity;
     // Math.ceil returns Int in Haxe: bound the ratio before that conversion.
     if (!Math.isFinite(nonfinalRatio) || nonfinalRatio > MAX_BATCHES - 1 + RELATIVE_TOLERANCE) {
@@ -173,11 +173,15 @@ class PourPlanning {
         "Batch count exceeds the supported planning limit."));
       return result;
     }
-    var count = 1 + Math.ceil(Math.max(0, nonfinalRatio - RELATIVE_TOLERANCE));
-    var batches:Array<PourBatch> = [], cumulative = 0.0, elapsed = 0.0, margin = declaredMixer.workingTimeSeconds;
+    final count = 1 + Math.ceil(Math.max(0, nonfinalRatio - RELATIVE_TOLERANCE));
+    final batches:Array<PourBatch> = [];
+    var cumulative = 0.0;
+    var elapsed = 0.0;
+    var margin = declaredMixer.workingTimeSeconds;
     for (i in 0...count) {
-      var amount = i == count - 1 ? mass - cumulative : Math.min(regularCapacity, mass - cumulative);
-      var start = elapsed + dead, endTime = start + amount / flow;
+      final amount = i == count - 1 ? mass - cumulative : Math.min(regularCapacity, mass - cumulative);
+      final start = elapsed + dead;
+      final endTime = start + amount / flow;
       if (amount <= 0
         || amount > declaredMixer.capacityKg + RELATIVE_TOLERANCE * mass) {
         throw "Invalid computed batch mass";
@@ -204,12 +208,12 @@ class PourPlanning {
       * declaredMixer.workingTimeSeconds) {
       throw "Computed batch schedule exceeds its mass or working-time budget";
     }
-    var schedule:PourSchedule = {
+    final schedule:PourSchedule = {
       batches: batches,
       totalElapsedSeconds: elapsed,
       minimumWorkingTimeMarginSeconds: Math.max(0, margin)
     };
-    var validation = result.validation.copy();
+    final validation = result.validation.copy();
     validation.push(check(sourceId,
       "batch-schedule",
       ToolingCheckStatus.Pass,
@@ -230,12 +234,14 @@ class PourPlanning {
       || !Math.isFinite(fill.totalMixVolumeMm3)) {
       throw "Invalid fill curve for batch planning";
     }
-    var end = fill.levels[fill.levels.length - 1], mass = end.mixMassKg;
+    final end = fill.levels[fill.levels.length - 1];
+    final mass = end.mixMassKg;
     if (!Math.isFinite(mass) || mass <= 0 || !near(end.mixVolumeMm3,
       fill.totalMixVolumeMm3, fill.totalMixVolumeMm3)) {
       throw "Fill curve does not reach its declared total";
     }
-    var previousHeight = fill.levels[0].heightMm - 1, previousMass = 0.0;
+    var previousHeight = fill.levels[0].heightMm - 1;
+    var previousMass = 0.0;
     for (level in fill.levels) {
       if (!Math.isFinite(level.heightMm) || level.heightMm <= previousHeight || !Math.isFinite(level.mixMassKg)
         || level.mixMassKg < previousMass || !Math.isFinite(level.mixVolumeMm3) || level.mixVolumeMm3 < 0
@@ -254,13 +260,14 @@ class PourPlanning {
   static function heightAtMass(fill:FillReport, mass:Float):Float {
     if (mass <= 0) return fill.levels[0].heightMm;
     for (i in 1...fill.levels.length) {
-      var a = fill.levels[i - 1], b = fill.levels[i];
+      final a = fill.levels[i - 1];
+      final b = fill.levels[i];
       if (mass <= b.mixMassKg) {
         if (b.mixMassKg == a.mixMassKg) return a.heightMm;
         return a.heightMm + (b.heightMm - a.heightMm) * (mass - a.mixMassKg) / (b.mixMassKg - a.mixMassKg);
       }
     }
-    var end = fill.levels[fill.levels.length - 1];
+    final end = fill.levels[fill.levels.length - 1];
     if (near(mass, end.mixMassKg, end.mixMassKg)) return end.heightMm;
     throw "Batch mass exceeds the corrected fill curve";
   }
@@ -271,19 +278,22 @@ class PourPlanning {
       }];
 
   public static function copyComposition(raw:std.json.JsonValue):MixComposition {
-    var obj = CastingRecordCodec.requireObject(raw, "mix composition");
+    final obj = CastingRecordCodec.requireObject(raw, "mix composition");
     CastingRecordCodec.jsonFields(obj, ["reference", "compoundReference", "ingredients"]);
-    var ingredients:Array<MixIngredient> = [], ids:Map<String, Bool> = [], total = 0.0;
-    var rows = CastingRecordCodec.jsonArray(obj, "ingredients");
+    final ingredients:Array<MixIngredient> = [];
+    final ids:Map<String, Bool> = [];
+    var total = 0.0;
+    final rows = CastingRecordCodec.jsonArray(obj, "ingredients");
     if (rows.length == 0 || rows.length > 128) throw "Invalid mix ingredient count";
     for (rowValue in rows) {
-      var row = CastingRecordCodec.requireObject(rowValue, "mix ingredient");
+      final row = CastingRecordCodec.requireObject(rowValue, "mix ingredient");
       CastingRecordCodec.jsonFields(row, ["id", "kind", "materialReference", "massFraction"]);
-      var id = CastingRecordCodec.jsonString(row, "id"), fraction = CastingRecordCodec.jsonNumber(row, "massFraction");
+      final id = CastingRecordCodec.jsonString(row, "id");
+      final fraction = CastingRecordCodec.jsonNumber(row, "massFraction");
       CastingFeatureCodec.identifier(id);
       if (ids.exists(id) || fraction <= 0 || fraction > 1) throw "Invalid or duplicate mix ingredient: " + id;
       ids.set(id, true);
-      var kind:MixIngredientKind = switch CastingRecordCodec.jsonString(row, "kind") {
+      final kind:MixIngredientKind = switch CastingRecordCodec.jsonString(row, "kind") {
         case "resin":
           MixIngredientKind.Resin;
         case "hardener":
@@ -308,10 +318,10 @@ class PourPlanning {
   }
 
   public static function copyMixer(raw:std.json.JsonValue):PourMixerSpec {
-    var obj = CastingRecordCodec.requireObject(raw, "pour mixer");
+    final obj = CastingRecordCodec.requireObject(raw, "pour mixer");
     CastingRecordCodec.jsonFields(obj,
       ["reference", "capacityKg", "mixingSeconds", "transferSeconds", "workingTimeSeconds", "workingTimeReference"]);
-    var result:PourMixerSpec = {
+    final result:PourMixerSpec = {
       reference: text(obj, "reference"),
       capacityKg: CastingRecordCodec.jsonNumber(obj, "capacityKg"),
       mixingSeconds: CastingRecordCodec.jsonNumber(obj, "mixingSeconds"),
@@ -326,7 +336,7 @@ class PourPlanning {
     return result;
   }
   static function text(obj:std.json.JsonObject, field:String):String {
-    var value = CastingRecordCodec.jsonString(obj, field);
+    final value = CastingRecordCodec.jsonString(obj, field);
     if (value.trim() == ""
       || materia.assembly.AssemblyCodec.containsNul(value)) {
       throw "Invalid pour specification reference";

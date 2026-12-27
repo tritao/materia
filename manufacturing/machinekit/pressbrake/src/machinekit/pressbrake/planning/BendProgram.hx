@@ -18,7 +18,7 @@ class BendProgram {
   }
   public function steps():ReadonlyArray<BendProgramStep> return ordered;
   public function finalState():SheetState {
-    var state = new SheetState();
+    final state = SheetState();
     for (step in ordered) {
       state.set(step.setup.bend, step.setup.process.targetAngle);
     }

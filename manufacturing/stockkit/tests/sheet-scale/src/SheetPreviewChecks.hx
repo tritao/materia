@@ -17,7 +17,8 @@ class SheetPreviewChecks {
   }
   static function same(update:StockPreviewUpdate, preview:StockPreview):Bool {
     for (i in 0...update.chunks.length) {
-      var a = update.meshes[i], b = preview.meshes[update.chunks[i]];
+      final a = update.meshes[i];
+      final b = preview.meshes[update.chunks[i]];
       if (b == null || a.positions.compare(b.positions) != 0
         || a.normals.compare(b.normals) != 0 || a.indices.compare(b.indices) != 0
         || a.colors.compare(b.colors) != 0 || a.triangleSources.compare(b.triangleSources) != 0) {
@@ -28,11 +29,12 @@ class SheetPreviewChecks {
   }
   public static function run():Void {
     assertions = 0;
-    var lattice = StockLattice.covering(0, 0, 0, 0.08, 0.096, 0.018, 0.0005, true);
-    var stock = Stock.box(lattice, 0, 0, 0, 0.08, 0.096, 0.018);
+    final lattice = StockLattice.covering(0, 0, 0, 0.08, 0.096, 0.018, 0.0005, true);
+    final stock = Stock.box(lattice, 0, 0, 0, 0.08, 0.096, 0.018);
     check(stock.bytes() < 200000, "uniform tiles are active in the loaded native core");
-    var coloring:StockColoring = BySource(_ -> 0xFFFF00FF, 0x777777FF);
-    var preview = new StockPreview(stock, coloring, 2), worker = new StockPreviewWorker(stock, coloring, 2);
+    final coloring:StockColoring = BySource(_ -> 0xFFFF00FF, 0x777777FF);
+    final preview = StockPreview(stock, coloring, 2);
+    final worker = StockPreviewWorker(stock, coloring, 2);
     preview.update();
     check(worker.refresh(), "initial worker refresh");
     worker.wait();
@@ -40,13 +42,13 @@ class SheetPreviewChecks {
     check(updates.length == 1 && updates[0].chunks.length == preview.chunksX * preview.chunksY
       && same(updates[0], preview),
       "worker matches all synchronous contour streams");
-    var tool = new Tool(3, 0.06, 0.006, null, 0.04, 0.06);
-    var saved = stock.snapshot();
-    stock.cut([new CutMove(tool,
-      Path(Line(new Vec3(0.01, 0.01, 0.002), new Vec3(0.025, 0.01, 0.002))),
+    final tool = Tool(3, 0.06, 0.006, null, 0.04, 0.06);
+    final saved = stock.snapshot();
+    stock.cut([CutMove(tool,
+      Path(Line(Vec3(0.01, 0.01, 0.002), Vec3(0.025, 0.01, 0.002))),
       Cut,
       0,
-      new Provenance(1, 1, 1))]);
+      Provenance(1, 1, 1))]);
     var changed = preview.update();
     check(changed.length > 0 && changed.length < preview.chunksX * preview.chunksY,
       "local cut rebuilds only nearby tiles");

@@ -34,7 +34,10 @@ internal class FurnitureLayout {
 
   static function placeSpace(room:Space, walls:Array<Wall>, items:Array<FurnitureInput>):Result<Void, String> {
     final primary = room.parts[0];
-    final rx = primary.x, ry = primary.y, rw = primary.width, rd = primary.depth;
+    final rx = primary.x;
+    final ry = primary.y;
+    final rw = primary.width;
+    final rd = primary.depth;
     final byId:Map<String, FurnitureInput> = [];
     final order:Array<String> = [];
     for (item in items) {
@@ -100,14 +103,16 @@ internal class FurnitureLayout {
       if (clearance < 0) return Err('Furniture #$key clearance cannot be negative');
 
       final anchored = item.face != "" || item.after != null;
-      var fx = 0, fy = 0;
+      var fx = 0;
+      var fy = 0;
       var effFace = "";
       var backward = false;
 
       if (!anchored) {
         if (item.along != null || item.fromEnd != null || clearance != 0)
           return Err('Furniture #$key requires face or after to use along, fromEnd or clearance');
-        final dx = try Plan.mm(item.x, key), dy = try Plan.mm(item.y, key);
+        final dx = try Plan.mm(item.x, key);
+        final dy = try Plan.mm(item.y, key);
         if (dx < 0 || dy < 0 || dx > rw - w || dy > rd - d)
           return Err('Furniture #$key exceeds primary space #${room.id}');
         fx = rx + dx;
@@ -164,7 +169,7 @@ internal class FurnitureLayout {
       _ = active.pop();
       final placed:PlacedFurniture = {
         label: item.header.labels[0],
-        bounds: new FootprintPart(key, fx, fy, w, d),
+        bounds: FootprintPart(key, fx, fy, w, d),
         role: item.role,
         face: effFace,
         backward: backward

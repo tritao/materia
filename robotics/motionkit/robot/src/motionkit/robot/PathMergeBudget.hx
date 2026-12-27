@@ -28,16 +28,17 @@ class PathMergeBudget {
       curve:JointPathSamples,
       seconds:Float,
       projection:Null<CouplingProjection>) {
-    var profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+    final profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
       == "1";
-    var wall = profiling ? std.time.Clock.unixTime() : 0.0, cpu = profiling ? std.time.Clock.processCpuTime() : 0.0;
+    final wall = profiling ? std.time.Clock.unixTime() : 0.0;
+    final cpu = profiling ? std.time.Clock.processCpuTime() : 0.0;
     budget = calculate(solver, timing, path, curve, seconds, projection);
     if (profiling) {
       println("PROCESS_PATH_STAGE "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("stage", std.json.JsonValue.Text("geometry_merge_budget")),
-          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - wall)),
-          new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(std.time.Clock.processCpuTime() - cpu))
+          std.json.JsonField("stage", std.json.JsonValue.Text("geometry_merge_budget")),
+          std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - wall)),
+          std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(std.time.Clock.processCpuTime() - cpu))
         ]))));
     }
   }
@@ -59,7 +60,7 @@ class PathMergeBudget {
       bound = primitive.positionErrorBound(control, from, to);
     } else {
       if (!(primitive is RuledPathPrimitive)) return null;
-      var ordinates = [for (k in 0...6) wire.wire.stationPoints([for (row in control) row[k]])];
+      final ordinates = [for (k in 0...6) wire.wire.stationPoints([for (row in control) row[k]])];
       bound = primitive.stationErrorBound([for (axis in 0...6) [for (ordinate in ordinates) ordinate[axis]]], from, to);
     }
     return Math.isFinite(bound) && bound >= 0 ? bound : null;
@@ -67,9 +68,10 @@ class PathMergeBudget {
 
   /** The furthest either station moves when every tower axis moves by at most one unit. */
   static function stationGain(wire:WireAxisKinematics):Float {
-    var origin = wire.wire.stationPoints([0.0, 0, 0, 0]), reach = [for (_ in 0...6) 0.0];
+    final origin = wire.wire.stationPoints([0.0, 0, 0, 0]);
+    final reach = [for (_ in 0...6) 0.0];
     for (i in 0...4) {
-      var moved = wire.wire.stationPoints([for (axis in 0...4) axis == i ? 1.0 : 0.0]);
+      final moved = wire.wire.stationPoints([for (axis in 0...4) axis == i ? 1.0 : 0.0]);
       for (axis in 0...6) reach[axis] += Math.abs(moved[axis] - origin[axis]);
     }
     return Math.sqrt(Math.max(reach[0] * reach[0] + reach[1] * reach[1] + reach[2] * reach[2],
@@ -83,7 +85,8 @@ class PathMergeBudget {
       seconds:Float,
       projection:Null<CouplingProjection>):Null<MergeErrorBudget> {
     if (path == null || curve == null || !(timing is StreamingPathTimingBackend)) return null;
-    var used = 0.0, allowed = Math.POSITIVE_INFINITY;
+    var used = 0.0;
+    var allowed = Math.POSITIVE_INFINITY;
     if (path.authoredGeometry != null) {
       if (path.geometryDeviationBound == null) return null;
       used = path.geometryDeviationBound;
@@ -94,28 +97,32 @@ class PathMergeBudget {
           Math.min(primitive.startWaypoint().positionTolerance, primitive.endWaypoint().positionTolerance));
       }
     }
-    var wire = solver as? WireAxisKinematics, axes:Array<MotionAxis>;
+    final wire = solver as? WireAxisKinematics;
+    var axes:Array<MotionAxis>;
     if (wire != null) axes = wire.axes;
     else if (solver is AxisKinematics) axes = [solver.x, solver.y, solver.z];
     else return null;
-    var interpolation = 0.0, at = 0;
+    var interpolation = 0.0;
+    var at = 0;
     for (span in 0...curve.s.length - 1) {
       while (at + 1 < path.primitives.length && curve.s[span] >= path.startOf(at) + path.primitives[at].length()) at++;
-      var primitive = path.primitives[at], length = primitive.length();
-      var local = curve.s[span] - path.startOf(at), end = curve.s[span + 1] - path.startOf(at);
+      final primitive = path.primitives[at];
+      final length = primitive.length();
+      var local = curve.s[span] - path.startOf(at);
+      var end = curve.s[span + 1] - path.startOf(at);
       if (local < -1e-12 || end > length + 1e-12) return null;
       local = Math.max(0, local);
       end = Math.min(length, end);
-      var control =
+      final control =
         [for (axis in axes) [for (value in JointPathPolynomial.bernsteinJoint(curve,
         span,
         axis.jointIndices[0]))(value - axis.jointOffset(0)) / axis.jointScale(0)]];
-      var bound = interpolationBound(primitive, wire, control, local, end);
+      final bound = interpolationBound(primitive, wire, control, local, end);
       if (bound == null) return null;
       interpolation = Math.max(interpolation, bound);
     }
-    var tolerances = timing.loweringJointTolerances(curve.jointCount);
-    var errors = [for (axis in axes) tolerances[axis.jointIndices[0]] / Math.abs(axis.jointScale(0))];
+    final tolerances = timing.loweringJointTolerances(curve.jointCount);
+    final errors = [for (axis in axes) tolerances[axis.jointIndices[0]] / Math.abs(axis.jointScale(0))];
     var largest = 0.0;
     for (error in errors) largest = Math.max(largest, error);
     if (!Math.isFinite(largest) || largest <= 0) return null;
@@ -124,24 +131,26 @@ class PathMergeBudget {
     var squares = 0.0;
     for (error in errors) squares += (error / largest) * (error / largest);
     // Cartesian axes are square to each other. Tower axes add up at a station.
-    var gain = wire == null ? Math.sqrt(3.0) : stationGain(wire);
+    final gain = wire == null ? Math.sqrt(3.0) : stationGain(wire);
     if (!Math.isFinite(gain) || gain <= 0) return null;
-    var lowering = largest * (wire == null ? Math.sqrt(squares) : gain);
+    final lowering = largest * (wire == null ? Math.sqrt(squares) : gain);
     var remaining = allowed - used - interpolation - lowering;
     remaining -= 512 * 2.220446049250313e-16 * (allowed + used + interpolation + lowering + path.length());
     if (!Math.isFinite(remaining) || remaining <= 0) return null;
-    var count = solver.jointCount(), position = [for (_ in 0...count) 0.0], owned = [for (_ in 0...count) false];
+    final count = solver.jointCount();
+    final position = [for (_ in 0...count) 0.0];
+    final owned = [for (_ in 0...count) false];
     // The box of axis errors that stays within `remaining` of the path.
     for (axis in axes) {
       for (slot in 0...axis.jointIndices.length) {
-        var joint = axis.jointIndices[slot];
+        final joint = axis.jointIndices[slot];
         position[joint] = remaining / gain * Math.abs(axis.jointScale(slot));
         owned[joint] = true;
       }
     }
     // The distance-driven joint receives the same additional path-phase allowance,
     // expressed in its own units through the actual ramp profile (including overshoot).
-    var drive = path.drive;
+    final drive = path.drive;
     if (drive != null) {
       position[drive.joint] = drive.maximumRate() * remaining;
       owned[drive.joint] = true;
@@ -153,6 +162,6 @@ class PathMergeBudget {
         position[follower] = owned[follower] ? Math.min(position[follower], sum) : sum;
       }
     }
-    return new MergeErrorBudget(position, seconds);
+    return MergeErrorBudget(position, seconds);
   }
 }

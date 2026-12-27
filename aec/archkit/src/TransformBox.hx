@@ -23,10 +23,12 @@ class TransformBox {
 
   // Clip a segment to the two coordinate intervals, including tangencies.
   function intersects(a:PlanPoint, b:PlanPoint):Bool {
-    var lo = 0.0, hi = 1.0;
+    var lo = 0.0;
+    var hi = 1.0;
     function clip(start:Float, end:Float, min:Float, max:Float):Bool {
       if (start == end) return start >= min && start <= max;
-      final u = (min - start) / (end - start), v = (max - start) / (end - start);
+      final u = (min - start) / (end - start);
+      final v = (max - start) / (end - start);
       lo = Math.max(lo, Math.min(u, v));
       hi = Math.min(hi, Math.max(u, v));
       return lo <= hi;

@@ -14,7 +14,7 @@ class WalkCommand {
         + "[--record <file.mcap>] [--warmup <s>] [--truth]");
       std.process.Environment.exit(2);
     }
-    var pushes:Array<humanoid.WalkRun.Push> = [];
+    final pushes:Array<humanoid.WalkRun.Push> = [];
     var record:Null<String> = null;
     var truthObservations = false;
     var warmup = 0.0;
@@ -46,7 +46,7 @@ class WalkCommand {
           std.process.Environment.exit(2);
       }
     }
-    var scenario:WalkScenario = {
+    final scenario:WalkScenario = {
       model: args[0],
       spec: args[1],
       seconds: Float.parse(args[2].trim()).unwrapOr(Float.NaN),
@@ -62,8 +62,8 @@ class WalkCommand {
       report: 1.0,
       warmup: warmup
     };
-    var result = WalkRun.run(scenario);
-    var last = result.samples[result.samples.length - 1];
+    final result = WalkRun.run(scenario);
+    final last = result.samples[result.samples.length - 1];
     println('ran ${last.t} s: ended at (${last.x}, ${last.y}, ${last.z}), yaw ${last.yaw}, worst tilt ${result.worstTilt} rad, '
       + 'worst gravity-estimate error ${result.worstEstimateError} rad (mean bias ${result.meanEstimateError}), ${result.clampedTargets} targets clamped into joint travel, fell: ${result.fell}');
     if (result.fell) {

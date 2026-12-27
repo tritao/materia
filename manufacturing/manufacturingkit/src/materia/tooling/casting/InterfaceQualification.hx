@@ -16,7 +16,7 @@ class InterfaceQualification {
    */
   public static function finishingStock(input:CastingToolingInput,
       insert:CastingToolingInput.CastingToolingInsert):ToolingValidation {
-    var rule = "tooling.precision.allowance." + insert.id;
+    final rule = "tooling.precision.allowance." + insert.id;
     if (insert.interfaces.length == 0) {
       if (insert.finish == materia.casting.InsertSpec.InsertFinish.AsSupplied
         || insert.finish == materia.casting.InsertSpec.InsertFinish.SourceAsCast) {
@@ -29,7 +29,8 @@ class InterfaceQualification {
         [insert.id],
         "Declare source interface requirements and include their finishing stock or replication gap in source geometry.");
     }
-    var failures:Array<String> = [], unsupported:Array<String> = [];
+    final failures:Array<String> = [];
+    final unsupported:Array<String> = [];
     var layers:Array<{interfaceId:String, region:materia.casting.Box3}> = [];
     switch materia.casting.InsertFinishing.assess(insert.body, insert.interfaces) {
       case Invalid(issues):
@@ -40,21 +41,22 @@ class InterfaceQualification {
         layers = steel.replicatedLayers;
     }
     for (entry in layers) {
-      var layer = entry.region, requirementId = entry.interfaceId;
-      var support = CastingBoxSupport.check(input, "tooling.precision.gap-geometry");
-      var unavailable = support.filter(check -> check.status == ToolingCheckStatus.Unsupported);
+      final layer = entry.region;
+      final requirementId = entry.interfaceId;
+      final support = CastingBoxSupport.check(input, "tooling.precision.gap-geometry");
+      final unavailable = support.filter(check -> check.status == ToolingCheckStatus.Unsupported);
       if (unavailable.length > 0) {
         unsupported.push(requirementId + ": " + [for (check in unavailable) check.message].join("; "));
         continue;
       }
-      var region = materia.casting.CastingBounds.box({
+      final region = materia.casting.CastingBounds.box({
         solid: materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Box(layer.width,
           layer.depth,
           layer.height)),
         pose: materia.assembly.AssemblyFrames.compose(insert.pose,
           materia.assembly.AssemblyFrames.translation(layer.x + layer.width / 2, layer.y + layer.depth / 2, layer.z))
       });
-      var material = materia.casting.BoxAlgebra.material(input.envelope, input.features);
+      final material = materia.casting.BoxAlgebra.material(input.envelope, input.features);
       if (material.any(box -> materia.casting.BoxAlgebra.intersection(box,
         region) != null)) {
         failures.push(requirementId
@@ -62,7 +64,7 @@ class InterfaceQualification {
       }
       for (other in input.inserts) {
         if (other.id != insert.id) {
-          var bounds = materia.casting.CastingBounds.box({
+          final bounds = materia.casting.CastingBounds.box({
             solid: materia.casting.CastingFeature.CastingGeometrySolid.Insert(other.body),
             pose: other.pose
           });
@@ -98,7 +100,7 @@ class InterfaceQualification {
    */
   public static function replicationRequirement(source:CastingToolingInput.CastingToolingInsert,
       process:CastingMoldPlan.PrecisionInterface):Null<ToolingValidation> {
-    var required = source.interfaces.length
+    final required = source.interfaces.length
       == 0 ? source.finish == materia.casting.InsertSpec.InsertFinish.ReplicatedAfterCasting
       : source.interfaces.any(requirement -> requirement.route
       == materia.casting.InterfaceRequirement.InterfaceRoute.Replicated);
@@ -124,8 +126,8 @@ class InterfaceQualification {
 
   public static function fixtureBudget(requirement:materia.casting.InterfaceRequirement,
       owner:String):ToolingValidation {
-    var remaining = materia.casting.InterfaceRequirement.InterfaceRequirements.fixtureBudgetMm(requirement);
-    var rule = "tooling.fixture.budget." + owner + "." + requirement.id;
+    final remaining = materia.casting.InterfaceRequirement.InterfaceRequirements.fixtureBudgetMm(requirement);
+    final rule = "tooling.fixture.budget." + owner + "." + requirement.id;
     if (remaining == null) {
       return ToolingReadiness.pending(rule,
         [owner],
@@ -144,7 +146,7 @@ class InterfaceQualification {
   }
 
   public static function fixtureBudgets(input:CastingToolingInput):Array<ToolingValidation> {
-    var checks:Array<ToolingValidation> = [];
+    final checks:Array<ToolingValidation> = [];
     for (requirement in input.interfaces) checks.push(fixtureBudget(requirement, input.id));
     for (insert in input.inserts) {
       for (requirement in insert.interfaces) {
@@ -156,7 +158,7 @@ class InterfaceQualification {
   }
 
   public static function relationships(input:CastingToolingInput):Array<ToolingValidation> {
-    var context = input.interfaceContext;
+    final context = input.interfaceContext;
     if (context == null) {
       var required = input.interfaces.any(requirement -> requirement.relationshipIds.length > 0);
       for (insert in input.inserts) {
@@ -169,10 +171,10 @@ class InterfaceQualification {
         [input.id],
         "Source interfaces reference machine relationships, but their assembly context has not been supplied.")] : [];
     }
-    var checks:Array<ToolingValidation> = [];
+    final checks:Array<ToolingValidation> = [];
     for (instance in context.relationships) {
-      var key = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex();
-      var affected = [input.id];
+      final key = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex();
+      final affected = [input.id];
       for (reference in instance.relationship.members) {
         if (reference is ComponentInterface(part, _)) {
           for (binding in context.inserts) {
@@ -184,7 +186,7 @@ class InterfaceQualification {
         }
       }
       std.Comparison.sort(affected);
-      var budget = metrologyBudget(instance.relationship, affected);
+      final budget = metrologyBudget(instance.relationship, affected);
       checks.push({
         rule: "tooling.relationship.metrology-budget." + key,
         affectedIds: budget.affectedIds,
@@ -202,17 +204,17 @@ class InterfaceQualification {
   }
 
   public static function foundationDatums(input:CastingToolingInput):Array<ToolingValidation> {
-    var scheme = input.datumScheme;
+    final scheme = input.datumScheme;
     if (scheme == null) {
       return [ToolingReadiness.pending("tooling.datum.scheme." + input.id,
         [input.id],
         "The source has no primary/secondary/tertiary datum scheme; fixtures and masters cannot be qualified.")];
     }
-    var unresolved = materia.casting.FoundationDatumScheme.FoundationDatums.validateSource(scheme,
+    final unresolved = materia.casting.FoundationDatumScheme.FoundationDatums.validateSource(scheme,
       input.envelope, input.features, [for (insert in input.inserts) {
         id: insert.id, pose: insert.pose, holes: insert.holes, interfaces: insert.interfaces
       }], input.interfaces);
-    var checks:Array<ToolingValidation> = [];
+    final checks:Array<ToolingValidation> = [];
     for (datum in unresolved) {
       checks.push({
         rule: "tooling.datum.reference." + datum.datumId,
@@ -241,13 +243,13 @@ class InterfaceQualification {
 
   public static function metrologyBudget(relationship:InterfaceRelationship,
       affectedIds:Array<String>):ToolingValidation {
-    var r = InterfaceRelationships.copy([relationship])[0];
+    final r = InterfaceRelationships.copy([relationship])[0];
     if (affectedIds == null || affectedIds.length == 0) throw "Metrology check requires affected source IDs";
     for (id in affectedIds) materia.tooling.ToolingIds.validate(id);
-    var margin = InterfaceRelationships.uncertaintyMargin(r);
-    var fitsBudget = margin != null
+    final margin = InterfaceRelationships.uncertaintyMargin(r);
+    final fitsBudget = margin != null
       && margin >= 0 && materia.casting.CastingInput.CastingInputs.textIsKnown(r.metrology.instrumentReference);
-    var message = if (!materia.casting.CastingInput.CastingInputs.textIsKnown(r.metrology
+    final message = if (!materia.casting.CastingInput.CastingInputs.textIsKnown(r.metrology
       .instrumentReference)) "Select the relationship's measurement instrument; uncertainty budget remains pending."
       else if (margin
       == null) "The instrument's measurement uncertainty has not been declared." else if (margin
@@ -267,7 +269,7 @@ class InterfaceQualification {
 
   public static function validate(input:CastingToolingInput, checks:Array<ToolingValidation>):Void {
     for (expected in source(input)) {
-      var found = checks.filter(check -> check.rule == expected.rule);
+      final found = checks.filter(check -> check.rule == expected.rule);
       if (found.length != 1
         || materia.tooling.ToolingCodec.canonical(found[0]) != materia.tooling.ToolingCodec.canonical(expected)) {
         throw "Source interface validation differs from source: " + expected.rule;

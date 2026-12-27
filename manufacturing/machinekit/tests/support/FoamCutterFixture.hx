@@ -60,7 +60,7 @@ class FoamBallScrew extends BallScrew {
   public function new(length:Float) {
     super(length);
     declareDrawingNumber('FOAM-SFU1605-BF12-L${Dimension.format(length)}');
-    addFacet(new ProcurementIntent(Buy(null, null, null), [
+    addFacet(ProcurementIntent(Buy(null, null, null), [
       ProcurementCodec.requirement("diameter", "mm", null, null, 16),
       ProcurementCodec.requirement("lead", "mm", null, null, 5),
       ProcurementCodec.requirement("length", "mm", null, null, length),
@@ -69,10 +69,12 @@ class FoamBallScrew extends BallScrew {
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var jIn = BallScrew.JOURNAL_DIAMETER / 2;
-    var jOut = ScrewSupportUnit.bf12().boreDiameter / 2;
-    var input = inputJournalLength, output = totalLength - outputJournalLength, end = totalLength;
-    var race = thread.screwDiameter / 2;
+    final jIn = BallScrew.JOURNAL_DIAMETER / 2;
+    final jOut = ScrewSupportUnit.bf12().boreDiameter / 2;
+    final input = inputJournalLength;
+    final output = totalLength - outputJournalLength;
+    final end = totalLength;
+    final race = thread.screwDiameter / 2;
     if (detail == Envelope) {
       return threadedRace(b, machinekit.motion.LeadScrew.turnedSections([
         {r: jIn, z1: input, name: "input-journal"},
@@ -80,7 +82,7 @@ class FoamBallScrew extends BallScrew {
         {r: jOut, z1: end, name: "output-journal"}
       ]).turned(b), detail);
     }
-    var section = new cadkit.parametric.recording.Outline(0, 0).line(jIn - 0.6, 0).line(jIn, 0.6).to("input-journal",
+    final section = cadkit.parametric.recording.Outline(0, 0).line(jIn - 0.6, 0).line(jIn, 0.6).to("input-journal",
       jIn, input - 1.2).line(jIn - 0.3, input - 0.8).line(jIn - 0.3, input).line(race, input).to("race", race,
       output).line(jOut - 0.3, output).line(jOut - 0.3, output + 0.8).line(jOut, output + 1.2).to("output-journal",
       jOut, end - 4.2).line(jOut - 0.4, end - 4.2).to("ring-groove", jOut - 0.4, end - 3.2).line(jOut,
@@ -109,7 +111,7 @@ class EmergencyStopBox extends MachineComponent {
   public function new() {
     super("FOAM-ESTOP-BOX-68", "Surface-mount emergency stop enclosure, 68 mm cube", "plastic", true);
     declareDrawingNumber("FOAM-ESTOP-BOX-68");
-    addFacet(new ProcurementIntent(Buy(null, null, null), [
+    addFacet(ProcurementIntent(Buy(null, null, null), [
       ProcurementCodec.requirement("size", "mm", null, null, SIZE),
       ProcurementCodec.requirement("panelHole", "mm", null, null, PANEL_HOLE)
     ]));
@@ -127,10 +129,10 @@ class EmergencyStopBox extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var half = SIZE / 2;
-    var outer = b.label(b.boxBetween(-half, half, -half, half, 0, SIZE), "Box");
+    final half = SIZE / 2;
+    final outer = b.label(b.boxBetween(-half, half, -half, half, 0, SIZE), "Box");
     if (detail == Envelope) return outer;
-    var inner = half - WALL;
+    final inner = half - WALL;
     return b.label(b.cutAll(outer, [
       b.boxBetween(-inner, inner, -inner, inner, WALL, SIZE - LID),
       b.cylinderZ(PANEL_HOLE / 2, SIZE - LID - 1, SIZE + 1)
@@ -261,7 +263,7 @@ class FoamCutterFixture extends AxisBuilder {
     {id: "u", lower: 0, upper: X_TRAVEL, initial: X_TRAVEL / 2},
     {id: "v", lower: 0, upper: Y_TRAVEL, initial: 300}
   ];
-  public final comb = new WireComb();
+  public final comb = WireComb();
   /** The slots that carry a wire; slot 0 is the base wire the program drives. */
   public final wireSlots:Array<Int>;
   /** What the frame is built from: the reference machine's welded steel, or bolted aluminium extrusion. */
@@ -270,7 +272,7 @@ class FoamCutterFixture extends AxisBuilder {
   public final wireCables:Array<PowerCable> = [];
   /** The wires, one per slot in `wireSlots`, cut to the length between the combs. */
   public final wires:Array<HotWire> = [];
-  public final spring = new TensionSpring();
+  public final spring = TensionSpring();
   public final motor:NemaStepper;
   public final pinion:SpurGear;
   /** |y| of the combs' front faces: the planes the wires pivot in on each side. */
@@ -319,8 +321,8 @@ class FoamCutterFixture extends AxisBuilder {
     slideFoot = TABLE_TOP - comb.firstSlot - ARM_THICKNESS - INSULATOR_THICKNESS;
     slideHeight = comb.height + 2 * (ARM_THICKNESS + INSULATOR_THICKNESS);
     blockZero = slideFoot + slideHeight / 2;
-    var nut = new BallNut();
-    var screwStart = blockZero + Y_TRAVEL + nut.bodyLength / 2 + 65 + BallScrew.INPUT_JOURNAL_LENGTH;
+    final nut = BallNut();
+    final screwStart = blockZero + Y_TRAVEL + nut.bodyLength / 2 + 65 + BallScrew.INPUT_JOURNAL_LENGTH;
     // The vertical motor stands on a plate on the column's top, its shaft down through the plate to the screw.
     columnTop = screwStart + motor.variant.shaftLength - MOTOR_PLATE;
     // The X motor hangs outboard of the beam, its shaft inboard over the rack on the frame's ledge.
@@ -344,26 +346,28 @@ class FoamCutterFixture extends AxisBuilder {
   static function side(sign:Int):String return sign < 0 ? "Left" : "Right";
 
   static function pinionPart():SpurGear
-    return new SpurGear(RACK_MODULE, PINION_TEETH, PINION_WIDTH, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0,
+    return SpurGear(RACK_MODULE, PINION_TEETH, PINION_WIDTH, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0,
       NemaStepper.frame(23).variant.shaftDiameter);
 
   // ---- frame and table ------------------------------------------------------------------------------------------------
 
   /** The frame: two side beams, cross members, legs and a rack ledge along each beam, welded into one part. */
   function addFrame():Void {
-    var frame = new FrameAssembly();
-    var members:Array<String> = [], joints:Array<FrameJoint> = [];
-    var steel = frameFamily == WeldedSteel;
+    final frame = FrameAssembly();
+    final members:Array<String> = [];
+    final joints:Array<FrameJoint> = [];
+    final steel = frameFamily == WeldedSteel;
     // The frame family: rectangular steel tube welded, or aluminium T-slot extrusion of the same outer sizes
     // bolted through brackets, so every seat stays where it is.
     function section(width:Float, height:Float, wall:Float):StructuralProfile
-      return steel ? new RectTube(width, height, wall) : TSlotExtrusion.generic(width, height);
+      return steel ? RectTube(width, height, wall) : TSlotExtrusion.generic(width, height);
     function joining(leg:Float):FrameJoining return steel ? Welded(leg) : Bolted;
-    var beamZ = BEAM_TOP - BEAM_HEIGHT / 2, up = new Vector(0, 0, 1);
-    var crossLength = 2 * (SIDE_Y - BEAM_WIDTH / 2);
+    final beamZ = BEAM_TOP - BEAM_HEIGHT / 2;
+    final up = Vector(0, 0, 1);
+    final crossLength = 2 * (SIDE_Y - BEAM_WIDTH / 2);
     // Cross members restrain the beams' twist under the columns' moment: with crossings only at the table's
     // ends and sixths the cut moved 0.12 mm at the steepest taper, so the long spans each get one more.
-    var crossings = [
+    final crossings = [
       -FRAME_LENGTH / 2 + 40,
       -TABLE_LENGTH / 2 + 100,
       -(TABLE_LENGTH / 2 - 100 + TABLE_LENGTH / 6) / 2,
@@ -373,33 +377,35 @@ class FoamCutterFixture extends AxisBuilder {
       TABLE_LENGTH / 2 - 100,
       FRAME_LENGTH / 2 - 40
     ];
-    var rackBottom = faceZ - pinion.pitchDiameter / 2 - 1.25 * RACK_MODULE - RACK_BAR;
-    var ledgeWidth = pinionY - (SIDE_Y + BEAM_WIDTH / 2), ledgeThickness = 10.0;
+    final rackBottom = faceZ - pinion.pitchDiameter / 2 - 1.25 * RACK_MODULE - RACK_BAR;
+    final ledgeWidth = pinionY - (SIDE_Y + BEAM_WIDTH / 2);
+    final ledgeThickness = 10.0;
     for (sign in [-1, 1]) {
-      var beam = 'beam${side(sign)}';
+      final beam = 'beam${side(sign)}';
       frame.point('$beam-start', -FRAME_LENGTH / 2, sign * SIDE_Y, beamZ);
       frame.point('$beam-end', FRAME_LENGTH / 2, sign * SIDE_Y, beamZ);
       frame.member(beam, '$beam-start', '$beam-end', section(BEAM_WIDTH, BEAM_HEIGHT, BEAM_WALL), up);
       members.push(beam);
       for (index in 0...3) {
-        var leg = 'leg${side(sign)}$index', x = [-FRAME_LENGTH / 2 + 40, 0.0, FRAME_LENGTH / 2 - 40][index];
+        final leg = 'leg${side(sign)}$index';
+        final x = [-FRAME_LENGTH / 2 + 40, 0.0, FRAME_LENGTH / 2 - 40][index];
         frame.point('$leg-foot', x, sign * SIDE_Y, 0);
         frame.point('$leg-top', x, sign * SIDE_Y, BEAM_TOP - BEAM_HEIGHT);
-        frame.member(leg, '$leg-foot', '$leg-top', section(80, 80, TUBE_WALL), new Vector(1, 0, 0));
+        frame.member(leg, '$leg-foot', '$leg-top', section(80, 80, TUBE_WALL), Vector(1, 0, 0));
         members.push(leg);
         joints.push({a: leg, b: beam, joining: joining(5)});
       }
       // The rack ledge: a flat bar along the beam's outer face, its top where the rack's bar sits under the pinion.
-      var ledge = 'ledge${side(sign)}';
-      var ledgeY = sign * (SIDE_Y + BEAM_WIDTH / 2 + ledgeWidth / 2);
+      final ledge = 'ledge${side(sign)}';
+      final ledgeY = sign * (SIDE_Y + BEAM_WIDTH / 2 + ledgeWidth / 2);
       frame.point('$ledge-start', -FRAME_LENGTH / 2, ledgeY, rackBottom - ledgeThickness / 2);
       frame.point('$ledge-end', FRAME_LENGTH / 2, ledgeY, rackBottom - ledgeThickness / 2);
-      frame.member(ledge, '$ledge-start', '$ledge-end', new FlatBar(ledgeWidth, ledgeThickness), up);
+      frame.member(ledge, '$ledge-start', '$ledge-end', FlatBar(ledgeWidth, ledgeThickness), up);
       members.push(ledge);
       joints.push({a: ledge, b: beam, joining: joining(4)});
     }
     for (index in 0...crossings.length) {
-      var cross = 'cross$index';
+      final cross = 'cross$index';
       frame.point('$cross-start', crossings[index], -crossLength / 2, beamZ);
       frame.point('$cross-end', crossings[index], crossLength / 2, beamZ);
       frame.member(cross, '$cross-start', '$cross-end', section(80, BEAM_HEIGHT, TUBE_WALL), up);
@@ -409,7 +415,7 @@ class FoamCutterFixture extends AxisBuilder {
     }
     // Seats, each where the part's own mounting connector lies: the rails' bases on the beams' tops, the table's
     // underside on the cross members (the frame stands at the assembly's origin, so its coordinates are the assembly's).
-    var table = new SeatedPlate("FOAM-TABLE", TABLE_LENGTH, TABLE_WIDTH, TABLE_THICKNESS, "Foam table", [
+    final table = SeatedPlate("FOAM-TABLE", TABLE_LENGTH, TABLE_WIDTH, TABLE_THICKNESS, "Foam table", [
       {name: "base", frame: SeatedPlate.underneath(0, 0), holes: []},
       {
         name: "stockOrigin",
@@ -417,10 +423,10 @@ class FoamCutterFixture extends AxisBuilder {
         holes: []
       }
     ], null, "birch plywood");
-    var seats:Array<FrameSeat> = [
+    final seats:Array<FrameSeat> = [
       {name: "table", frame: connectorAt(AssemblyFrames.translation(0, 0, BEAM_TOP), table, "base")}
     ];
-    var railTop = BEAM_TOP + railSpec.railHeight;
+    final railTop = BEAM_TOP + railSpec.railHeight;
     for (sign in [-1, 1]) {
       for (lane in ["Outer", "Inner"]) {
         seats.push({
@@ -430,22 +436,24 @@ class FoamCutterFixture extends AxisBuilder {
         });
       }
     }
-    place("frame", new StructuralFrame("Foam cutter frame", frame, members, seats, joints,
+    place("frame", StructuralFrame("Foam cutter frame", frame, members, seats, joints,
       steel ? "steel" : "aluminium 6061", steel ? "FOAM-FRAME-STEEL" : "FOAM-FRAME-AL"), AssemblyFrames.identity());
     mount("table", table, "base", "frame", "table");
     // The fence is 20 mm thick and 530 mm long from the table's edge; the arm reaches to the wire's travel.
-    var fence = 20.0, fenceLength = 530.0, z = TABLE_TOP;
-    attach("blockStop", new machinekit.structural.BlockBracket("Block stop", [
+    final fence = 20.0;
+    final fenceLength = 530.0;
+    final z = TABLE_TOP;
+    attach("blockStop", machinekit.structural.BlockBracket("Block stop", [
       {min: [-fence, -fence, 0.0], max: [0.0, fenceLength - fence, STOP_HEIGHT]},
       {min: [0.0, -fence, 0.0], max: [X_ZERO - STOP_CLEARANCE - STOCK_ORIGIN_X, 0.0, STOP_HEIGHT]}
     ]), AssemblyFrames.translation(STOCK_ORIGIN_X, STOCK_ORIGIN_Y, z), "table");
   }
 
-  function columnTube():RectTubeMember return new RectTubeMember(COLUMN_X, COLUMN_Y, COLUMN_WALL,
+  function columnTube():RectTubeMember return RectTubeMember(COLUMN_X, COLUMN_Y, COLUMN_WALL,
     columnTop - carriageTop);
 
   /** A column's section: X along the machine, Y across it. */
-  public static function columnProfile():RectTube return new RectTube(COLUMN_X, COLUMN_Y, COLUMN_WALL);
+  public static function columnProfile():RectTube return RectTube(COLUMN_X, COLUMN_Y, COLUMN_WALL);
 
   function laneY(sign:Int, lane:String):Float return sign * SIDE_Y + (lane == "Outer" ? sign : -sign) * RAIL_SPREAD;
 
@@ -465,32 +473,34 @@ class FoamCutterFixture extends AxisBuilder {
   // ---- a side's carriage, on two rails, driven by rack and pinion --------------------------------------------------
 
   function addCarriage(sign:Int, name:String, axis:AxisSpec):Void {
-    var up = [0.0, 0, 1], alongX = [1.0, 0, 0], inward = [0.0, -sign, 0];
+    final up = [0.0, 0, 1];
+    final alongX = [1.0, 0, 0];
+    final inward = [0.0, -sign, 0];
     for (lane in ["Outer", "Inner"])
       mount('rail$name$lane', LinearRail.metric(RAIL, railLength()), "base", "frame", 'rail$name$lane');
-    var railTop = BEAM_TOP + railSpec.railHeight;
+    final railTop = BEAM_TOP + railSpec.railHeight;
     slideOn(axis, 'rail${name}Inner', 'block${name}InnerRear', LinearRailBlock.metric(RAIL),
       X_ZERO - BLOCK_OFFSET - railStart());
 
     // The carriage plate on its four blocks' tops; the column on its top, the motor hanger under its outer edge.
-    var carriagePose = AssemblyFrames.translation(X_ZERO, sign * (SIDE_Y + CARRIAGE_OUTSET), carriageBottom);
-    var seats:Array<PlateSeat> = [];
+    final carriagePose = AssemblyFrames.translation(X_ZERO, sign * (SIDE_Y + CARRIAGE_OUTSET), carriageBottom);
+    final seats:Array<PlateSeat> = [];
     for (lane in ["Inner", "Outer"]) {
       for (end in ["Rear", "Front"]) {
-        var pose = AxisBuilder.orient(X_ZERO + (end == "Rear" ? -BLOCK_OFFSET : BLOCK_OFFSET), laneY(sign, lane),
+        final pose = AxisBuilder.orient(X_ZERO + (end == "Rear" ? -BLOCK_OFFSET : BLOCK_OFFSET), laneY(sign, lane),
           railTop,
           up, alongX);
         seats.push({name: 'block$lane$end', frame: AxisBuilder.localFrame(carriagePose, blockTop(pose)), holes: []});
       }
     }
-    var columnBase = connectorAt(AssemblyFrames.translation(X_ZERO, sign * (SIDE_Y - COLUMN_INSET), carriageTop),
+    final columnBase = connectorAt(AssemblyFrames.translation(X_ZERO, sign * (SIDE_Y - COLUMN_INSET), carriageTop),
       columnTube(), "base");
     seats.push({name: "column", frame: AxisBuilder.localFrame(carriagePose, columnBase), holes: []});
     // The hanger's top edge meets the carriage's underside: +Z down, from the carriage into the hanger.
-    var hangerTop = AxisBuilder.axes(X_ZERO, sign * (faceY - 3), carriageBottom, alongX, [0.0, 0, -1]);
+    final hangerTop = AxisBuilder.axes(X_ZERO, sign * (faceY - 3), carriageBottom, alongX, [0.0, 0, -1]);
     seats.push({name: "hanger", frame: AxisBuilder.localFrame(carriagePose, hangerTop), holes: []});
-    var carriage = 'carriage$name';
-    mount(carriage, new SeatedPlate("FOAM-CARRIAGE-" + name.toUpperCase(), CARRIAGE_LENGTH, CARRIAGE_WIDTH,
+    final carriage = 'carriage$name';
+    mount(carriage, SeatedPlate("FOAM-CARRIAGE-" + name.toUpperCase(), CARRIAGE_LENGTH, CARRIAGE_WIDTH,
       CARRIAGE_THICKNESS, "Foam cutter carriage " + name, seats), "blockInnerRear", 'block${name}InnerRear', "top");
     for (lane in ["Inner", "Outer"]) {
       for (end in ["Rear", "Front"]) {
@@ -500,35 +510,35 @@ class FoamCutterFixture extends AxisBuilder {
     }
 
     // The motor hanger: a plate standing square to the motor's shaft, the motor on its outer face, the shaft through it.
-    var plateBottom = faceZ - (motor.spec.face + 12) / 2;
-    var hangerPose = AxisBuilder.axes(X_ZERO, sign * faceY, (plateBottom + carriageBottom) / 2, alongX, inward);
-    var motorPose = AxisBuilder.orient(X_ZERO, sign * faceY, faceZ, up, inward);
-    var motorLocal = AxisBuilder.localFrame(hangerPose, motorPose);
-    var motorSeat = AxisBuilder.localFrame(hangerPose, connectorAt(motorPose, motor, "mountFace"));
-    var holes = [{x: motorLocal.x, y: motorLocal.y, diameter: motor.spec.pilotDiameter + 1}];
+    final plateBottom = faceZ - (motor.spec.face + 12) / 2;
+    final hangerPose = AxisBuilder.axes(X_ZERO, sign * faceY, (plateBottom + carriageBottom) / 2, alongX, inward);
+    final motorPose = AxisBuilder.orient(X_ZERO, sign * faceY, faceZ, up, inward);
+    final motorLocal = AxisBuilder.localFrame(hangerPose, motorPose);
+    final motorSeat = AxisBuilder.localFrame(hangerPose, connectorAt(motorPose, motor, "mountFace"));
+    final holes = [{x: motorLocal.x, y: motorLocal.y, diameter: motor.spec.pilotDiameter + 1}];
     for (bolt in motor.boltPattern()) {
-      var at = AssemblyFrames.transformPoint(motorLocal, bolt.x, bolt.y, 0);
+      final at = AssemblyFrames.transformPoint(motorLocal, bolt.x, bolt.y, 0);
       holes.push({x: at.x, y: at.y, diameter: motor.mountScrew(10).clearanceDiameter(ClearanceFit.Medium)});
     }
-    var hanger = 'motorHanger$name';
-    mount(hanger, new SeatedPlate("FOAM-HANGER-" + name.toUpperCase(), motor.spec.face + 12,
+    final hanger = 'motorHanger$name';
+    mount(hanger, SeatedPlate("FOAM-HANGER-" + name.toUpperCase(), motor.spec.face + 12,
       carriageBottom - plateBottom, 6, "X motor hanger " + name, [
         {name: "carriage", frame: AxisBuilder.localFrame(hangerPose, hangerTop), holes: []},
         {name: "motor", frame: motorSeat, holes: holes}
       ]), "carriage", carriage, "hanger");
-    var motorId = 'motor${name}X';
+    final motorId = 'motor${name}X';
     mount(motorId, sign < 0 ? motor : NemaStepper.frame(23), "mountFace", hanger, "motor");
 
     // The pinion on the shaft's end rolls on a rack seated on the frame's welded ledge under it.
-    var rackPitch = Math.PI * RACK_MODULE;
-    var rack = new Rack(RACK_MODULE, Math.ceil((railLength() + 4 * rackPitch) / rackPitch), PINION_WIDTH,
+    final rackPitch = Math.PI * RACK_MODULE;
+    final rack = Rack(RACK_MODULE, Math.ceil((railLength() + 4 * rackPitch) / rackPitch), PINION_WIDTH,
       SpurGear.STANDARD_PRESSURE_ANGLE, RACK_BAR);
-    var rackBottom = faceZ - pinion.pitchDiameter / 2 - 1.25 * RACK_MODULE - RACK_BAR;
-    var rackMount = new RackMount("frame",
+    final rackBottom = faceZ - pinion.pitchDiameter / 2 - 1.25 * RACK_MODULE - RACK_BAR;
+    final rackMount = RackMount("frame",
       AxisBuilder.orient(X_ZERO, sign * pinionY, rackBottom, [0.0, 0, 1], [1.0, 0, 0]),
       "frame",
       [{first: "$rack", second: "frame"}]);
-    var driver = addDriver(motorId);
+    final driver = addDriver(motorId);
     driveRack(axis, 'pinion$name', motorId, sign < 0 ? pinion : pinionPart(),
       AxisBuilder.orient(X_ZERO, sign * pinionY, faceZ, up, inward), rackMount, 'rack$name', rack, _ -> driver);
   }
@@ -536,47 +546,51 @@ class FoamCutterFixture extends AxisBuilder {
   // ---- a side's column, vertical slide and comb ----------------------------------------------------------------------
 
   function addColumn(sign:Int, name:String, axis:AxisSpec, screwStart:Float):Void {
-    var vertical = [0.0, 0, 1], alongX = [1.0, 0, 0], inward = [0.0, -sign, 0], down = [0.0, 0, -1];
-    var column = 'column$name';
+    final vertical = [0.0, 0, 1];
+    final alongX = [1.0, 0, 0];
+    final inward = [0.0, -sign, 0];
+    final down = [0.0, 0, -1];
+    final column = 'column$name';
     mount(column, columnTube(), "base", 'carriage$name', "column");
     // Two rails on the column's inner face (a rail's base: +X up the column, +Z inboard), the slide on their blocks.
-    var railBottom = carriageTop + 10, railLength = columnTop - 10 - railBottom;
-    var railY = sign * (columnFace - railSpec.railHeight);
+    final railBottom = carriageTop + 10;
+    final railLength = columnTop - 10 - railBottom;
+    final railY = sign * (columnFace - railSpec.railHeight);
     for (lane in ["Rear", "Front"]) {
-      var x = X_ZERO + (lane == "Rear" ? -VERTICAL_RAIL_SPREAD : VERTICAL_RAIL_SPREAD);
+      final x = X_ZERO + (lane == "Rear" ? -VERTICAL_RAIL_SPREAD : VERTICAL_RAIL_SPREAD);
       mountAt('rail$name$lane', LinearRail.metric(RAIL, railLength), "base", column,
         AxisBuilder.orient(x, railY, railBottom, inward, vertical));
     }
     slideOn(axis, 'rail${name}Rear', 'block${name}Rear', LinearRailBlock.metric(RAIL), blockZero - railBottom);
 
     // The slide plate stands on the blocks' tops: +X along the machine, +Y up, its thickness inboard of its back.
-    var plateBackY = sign < 0 ? sign * slideFront : sign * slideBack;
-    var slidePose = AxisBuilder.axes(X_ZERO + (SLIDE_FRONT - SLIDE_BACK) / 2, plateBackY, slideFoot + slideHeight / 2,
+    final plateBackY = sign < 0 ? sign * slideFront : sign * slideBack;
+    final slidePose = AxisBuilder.axes(X_ZERO + (SLIDE_FRONT - SLIDE_BACK) / 2, plateBackY, slideFoot + slideHeight / 2,
       alongX, [0.0, -1, 0]);
-    var rearTop = blockTop(AxisBuilder.orient(X_ZERO - VERTICAL_RAIL_SPREAD, railY, blockZero, inward, vertical));
-    var frontTop = blockTop(AxisBuilder.orient(X_ZERO + VERTICAL_RAIL_SPREAD, railY, blockZero, inward, vertical));
+    final rearTop = blockTop(AxisBuilder.orient(X_ZERO - VERTICAL_RAIL_SPREAD, railY, blockZero, inward, vertical));
+    final frontTop = blockTop(AxisBuilder.orient(X_ZERO + VERTICAL_RAIL_SPREAD, railY, blockZero, inward, vertical));
     // The arms meet the plate's front face; the nut's bracket meets its back face, over the screw.
-    var armY = sign * (slideFront - (ARM_REACH + comb.thickness) / 2);
-    var armBottomPose = AssemblyFrames.translation(X_ZERO, armY, slideFoot);
-    var combFoot = slideFoot + ARM_THICKNESS + INSULATOR_THICKNESS;
-    var armTopPose = AssemblyFrames.translation(X_ZERO, armY, combFoot + comb.height + INSULATOR_THICKNESS);
+    final armY = sign * (slideFront - (ARM_REACH + comb.thickness) / 2);
+    final armBottomPose = AssemblyFrames.translation(X_ZERO, armY, slideFoot);
+    final combFoot = slideFoot + ARM_THICKNESS + INSULATOR_THICKNESS;
+    final armTopPose = AssemblyFrames.translation(X_ZERO, armY, combFoot + comb.height + INSULATOR_THICKNESS);
     function armFace(z:Float):AssemblyFrame return AssemblyFrames.translation(X_ZERO, sign * slideFront, z);
-    var nut = new BallNut();
+    final nut = BallNut();
     // The screw stands beside the column's front side, its bearings' mounting faces on that side.
-    var screwX = X_ZERO + COLUMN_X / 2 - ScrewSupportUnit.bk12().connector("mount").frame.y;
-    var screwY = sign * (columnFace + SCREW_INSET);
-    var nutFace = blockZero - nut.bodyLength / 2 - nut.flangeThickness;
-    var flangeEdge = screwY + sign * nut.flangeDiameter / 2;
-    var bracketPose = AssemblyFrames.translation(screwX, (flangeEdge + sign * slideBack) / 2, nutFace - 12);
-    var bracketFace = AssemblyFrames.translation(screwX, sign * slideBack, nutFace - 6);
-    var seats:Array<PlateSeat> = [
+    final screwX = X_ZERO + COLUMN_X / 2 - ScrewSupportUnit.bk12().connector("mount").frame.y;
+    final screwY = sign * (columnFace + SCREW_INSET);
+    final nutFace = blockZero - nut.bodyLength / 2 - nut.flangeThickness;
+    final flangeEdge = screwY + sign * nut.flangeDiameter / 2;
+    final bracketPose = AssemblyFrames.translation(screwX, (flangeEdge + sign * slideBack) / 2, nutFace - 12);
+    final bracketFace = AssemblyFrames.translation(screwX, sign * slideBack, nutFace - 6);
+    final seats:Array<PlateSeat> = [
       {name: "blockRear", frame: AxisBuilder.localFrame(slidePose, rearTop), holes: []},
       {name: "blockFront", frame: AxisBuilder.localFrame(slidePose, frontTop), holes: []},
       {name: "armBottom", frame: AxisBuilder.localFrame(slidePose, armFace(slideFoot + ARM_THICKNESS / 2)), holes: []},
       {name: "armTop", frame: AxisBuilder.localFrame(slidePose, armFace(armTopPose.z + ARM_THICKNESS / 2)), holes: []},
       {name: "nutBracket", frame: AxisBuilder.localFrame(slidePose, bracketFace), holes: []}
     ];
-    var springs = sign > 0 ? springLayout() : [];
+    final springs = sign > 0 ? springLayout() : [];
     for (entry in springs) {
       seats.push({
         name: entry.seat,
@@ -584,14 +598,14 @@ class FoamCutterFixture extends AxisBuilder {
         holes: []
       });
     }
-    var plate = 'slide$name';
-    mount(plate, new SeatedPlate("FOAM-SLIDE-" + name.toUpperCase(), SLIDE_BACK + SLIDE_FRONT, slideHeight,
+    final plate = 'slide$name';
+    mount(plate, SeatedPlate("FOAM-SLIDE-" + name.toUpperCase(), SLIDE_BACK + SLIDE_FRONT, slideHeight,
       SLIDE_THICKNESS, "Slide plate " + name, seats), "blockRear", 'block${name}Rear', "top");
     mount('block${name}Front', LinearRailBlock.metric(RAIL), "top", plate, "blockFront");
 
     // The comb stands on an insulator on the bottom arm, and an insulator hangs under the top arm onto the comb's top; the
     // comb's local +Y points inboard (turned on the right). Each insulator covers the comb's foot.
-    var combPose = sign < 0 ? AssemblyFrames.translation(X_ZERO, -combBack,
+    final combPose = sign < 0 ? AssemblyFrames.translation(X_ZERO, -combBack,
       combFoot) : AssemblyFrames.fromRotationMatrix(X_ZERO, combBack, combFoot, [
         -1.0,
         0,
@@ -603,15 +617,15 @@ class FoamCutterFixture extends AxisBuilder {
         0,
         1
       ]);
-    var insulatorY = sign * (combBack - comb.thickness / 2);
+    final insulatorY = sign * (combBack - comb.thickness / 2);
     function insulatorPose(which:String):AssemblyFrame
       return AssemblyFrames.translation(X_ZERO, insulatorY,
         which == "Bottom" ? combFoot - INSULATOR_THICKNESS : combFoot + comb.height);
     for (which in ["Bottom", "Top"]) {
-      var pose = which == "Bottom" ? armBottomPose : armTopPose;
+      final pose = which == "Bottom" ? armBottomPose : armTopPose;
       // The insulator's face against its arm: its underside on the bottom arm, its top under the top arm.
-      var against = which == "Bottom" ? SeatedPlate.underneath(0, 0) : SeatedPlate.onTop(0, 0, INSULATOR_THICKNESS);
-      var armSeats:Array<PlateSeat> = [
+      final against = which == "Bottom" ? SeatedPlate.underneath(0, 0) : SeatedPlate.onTop(0, 0, INSULATOR_THICKNESS);
+      final armSeats:Array<PlateSeat> = [
         {name: "slide", frame: AxisBuilder.localFrame(pose, armFace(pose.z + ARM_THICKNESS / 2)), holes: []},
         {
           name: "insulator",
@@ -619,9 +633,9 @@ class FoamCutterFixture extends AxisBuilder {
           holes: []
         }
       ];
-      mount('arm$which$name', new SeatedPlate("FOAM-ARM-" + which.toUpperCase() + "-" + name.toUpperCase(), ARM_WIDTH,
+      mount('arm$which$name', SeatedPlate("FOAM-ARM-" + which.toUpperCase() + "-" + name.toUpperCase(), ARM_WIDTH,
         ARM_REACH + comb.thickness, ARM_THICKNESS, "Comb arm", armSeats), "slide", plate, 'arm$which');
-      var insulatorSeats:Array<PlateSeat> = [{name: "arm", frame: against, holes: []}];
+      final insulatorSeats:Array<PlateSeat> = [{name: "arm", frame: against, holes: []}];
       if (which == "Bottom") {
         insulatorSeats.push({
           name: "comb",
@@ -629,20 +643,20 @@ class FoamCutterFixture extends AxisBuilder {
           holes: []
         });
       }
-      mount('insulator$which$name', new SeatedPlate("FOAM-INS-" + which.toUpperCase() + "-" + name.toUpperCase(),
+      mount('insulator$which$name', SeatedPlate("FOAM-INS-" + which.toUpperCase() + "-" + name.toUpperCase(),
         comb.width, comb.thickness, INSULATOR_THICKNESS, "Comb insulator", insulatorSeats, null, "phenolic laminate"),
         "arm", 'arm$which$name', "insulator");
     }
-    mount('comb$name', sign < 0 ? comb : new WireComb(comb.pitch, comb.slots, comb.width, comb.thickness), "mount",
+    mount('comb$name', sign < 0 ? comb : WireComb(comb.pitch, comb.slots, comb.width, comb.thickness), "mount",
       'insulatorBottom$name', "comb");
 
     // The nut on its bracket under the slide plate's back; the springs on anchors on its front (right side only).
-    var outX = [1.0, 0, 0];
-    var nutPose = AxisBuilder.orient(screwX, screwY, blockZero + nut.bodyLength / 2, outX, down);
-    var nutSeat = AxisBuilder.localFrame(bracketPose,
+    final outX = [1.0, 0, 0];
+    final nutPose = AxisBuilder.orient(screwX, screwY, blockZero + nut.bodyLength / 2, outX, down);
+    final nutSeat = AxisBuilder.localFrame(bracketPose,
       AssemblyFrames.compose(nutPose, nut.connector("mountFace").frame));
-    var bracket = 'nutBracket$name';
-    mount(bracket, new SeatedPlate("FOAM-NUT-" + name.toUpperCase(), nut.flangeDiameter,
+    final bracket = 'nutBracket$name';
+    mount(bracket, SeatedPlate("FOAM-NUT-" + name.toUpperCase(), nut.flangeDiameter,
       Math.abs(sign * slideBack - flangeEdge), 12, "Nut bracket", [
         {name: "slide", frame: AxisBuilder.localFrame(bracketPose, bracketFace), holes: []},
         {
@@ -651,12 +665,13 @@ class FoamCutterFixture extends AxisBuilder {
           holes: [{x: nutSeat.x, y: nutSeat.y, diameter: BallScrew.race().screwDiameter + 2}]
         }
       ]), "slide", plate, "nutBracket");
-    var screwId = 'screw${name}V', nutId = screwId + "Nut";
+    final screwId = 'screw${name}V';
+    final nutId = screwId + "Nut";
     mount(nutId, nut, "mountFace", bracket, "nut");
     // The springs are live (the wire ties to them), so each hangs from an insulating phenolic post, not a steel block.
     for (entry in springs) {
-      var anchorPose = AssemblyFrames.translation(X_ZERO, (entry.anchorY + slideFront) / 2, entry.z - 8);
-      mount(entry.seat, new SeatedPlate("FOAM-SPRING-ANCHOR-" + entry.slot, 16, slideFront - entry.anchorY, 16,
+      final anchorPose = AssemblyFrames.translation(X_ZERO, (entry.anchorY + slideFront) / 2, entry.z - 8);
+      mount(entry.seat, SeatedPlate("FOAM-SPRING-ANCHOR-" + entry.slot, 16, slideFront - entry.anchorY, 16,
         "Spring anchor", [
           {name: "slide", frame: AxisBuilder.localFrame(anchorPose, entry.face), holes: []},
           {
@@ -670,15 +685,16 @@ class FoamCutterFixture extends AxisBuilder {
 
     // The ball screw beside the column, its bearings bolted to the column's front side: fixed under the motor,
     // floating at the foot. The motor stands on a plate on the column's top.
-    var motorId = 'motor${name}V';
-    var stepper = NemaStepper.frame(23);
-    var motorPose = AxisBuilder.orient(screwX, screwY, columnTop + MOTOR_PLATE, outX, down);
-    var plateStart = X_ZERO - COLUMN_X / 2, plateEnd = screwX + stepper.spec.face / 2 + 4;
-    var columnY = sign * (SIDE_Y - COLUMN_INSET);
-    var platePose = AssemblyFrames.translation((plateStart + plateEnd) / 2, columnY, columnTop);
-    var plateMotor = AxisBuilder.localFrame(platePose, connectorAt(motorPose, stepper, "mountFace"));
-    var columnEnd = connectorAt(AssemblyFrames.translation(X_ZERO, columnY, carriageTop), columnTube(), "end");
-    mount('motorPlate${name}V', new SeatedPlate("FOAM-MPLATE-" + name.toUpperCase(), plateEnd - plateStart, COLUMN_Y,
+    final motorId = 'motor${name}V';
+    final stepper = NemaStepper.frame(23);
+    final motorPose = AxisBuilder.orient(screwX, screwY, columnTop + MOTOR_PLATE, outX, down);
+    final plateStart = X_ZERO - COLUMN_X / 2;
+    final plateEnd = screwX + stepper.spec.face / 2 + 4;
+    final columnY = sign * (SIDE_Y - COLUMN_INSET);
+    final platePose = AssemblyFrames.translation((plateStart + plateEnd) / 2, columnY, columnTop);
+    final plateMotor = AxisBuilder.localFrame(platePose, connectorAt(motorPose, stepper, "mountFace"));
+    final columnEnd = connectorAt(AssemblyFrames.translation(X_ZERO, columnY, carriageTop), columnTube(), "end");
+    mount('motorPlate${name}V', SeatedPlate("FOAM-MPLATE-" + name.toUpperCase(), plateEnd - plateStart, COLUMN_Y,
       MOTOR_PLATE, "Screw motor plate", [
         {name: "column", frame: AxisBuilder.localFrame(platePose, columnEnd), holes: []},
         {
@@ -688,24 +704,25 @@ class FoamCutterFixture extends AxisBuilder {
         }
       ]), "column", column, "end");
     mount(motorId, stepper, "mountFace", 'motorPlate${name}V', "motor");
-    var coupling = new ShaftCoupling(stepper.variant.shaftDiameter, BallScrew.JOURNAL_DIAMETER);
-    var couplingId = screwId + "Coupling";
+    final coupling = ShaftCoupling(stepper.variant.shaftDiameter, BallScrew.JOURNAL_DIAMETER);
+    final couplingId = screwId + "Coupling";
     hang(couplingId, coupling, AxisBuilder.orient(screwX, screwY, screwStart + coupling.length / 2, outX, down),
       motorId);
-    attach(screwId, new FoamBallScrew(SCREW_LENGTH), AxisBuilder.orient(screwX, screwY, screwStart, outX, down),
+    attach(screwId, FoamBallScrew(SCREW_LENGTH), AxisBuilder.orient(screwX, screwY, screwStart, outX, down),
       couplingId);
-    var near = ScrewSupportUnit.bk12(), far = ScrewSupportUnit.bf12();
+    final near = ScrewSupportUnit.bk12();
+    final far = ScrewSupportUnit.bf12();
     for (end in 0...2) {
-      var unit = end == 0 ? near : far;
-      var offset = end == 0 ? BallScrew.INPUT_JOURNAL_LENGTH - near.length / 2
+      final unit = end == 0 ? near : far;
+      final offset = end == 0 ? BallScrew.INPUT_JOURNAL_LENGTH - near.length / 2
         : SCREW_LENGTH - BallScrew.JOURNAL_LENGTH / 2;
       mountAt(screwId + (end == 0 ? "Fixed" : "Floating"), unit, "mount", column,
         AxisBuilder.orient(screwX, screwY, screwStart - offset, outX, down));
     }
-    var ratio = addTransmission(screwId + "-lead", axis.id, screwId + "-turn", Transmission.LeadScrew(screwId, nutId),
+    final ratio = addTransmission(screwId + "-lead", axis.id, screwId + "-turn", Transmission.LeadScrew(screwId, nutId),
       screwSense(axis.id, down));
     addMateOnAxis(screwId + "-turn", "continuous", motorId, 'to-$couplingId', couplingId, 'attach-$couplingId',
-      new AssemblyVector(0, 0, -1), ratio * axis.initial);
+      AssemblyVector(0, 0, -1), ratio * axis.initial);
     supportScrew(screwId + "-lead", near.support, far.support);
     addMotor(motorId, screwId + "-turn", motorId, addDriver(motorId));
   }
@@ -729,7 +746,7 @@ class FoamCutterFixture extends AxisBuilder {
       if ((wireSlots[index] - wireSlots[index - 1]) * comb.pitch < spring.spec.outerDiameter + 2)
         throw 'Wire slots ${wireSlots[index - 1]} and ${wireSlots[index]} are too close for their springs';
     }
-    var result:Array<{
+    final result:Array<{
       slot:Int,
       seat:String,
       spring:String,
@@ -740,9 +757,9 @@ class FoamCutterFixture extends AxisBuilder {
     }> = [];
     for (slot in wireSlots) {
       if (slot >= comb.slots) throw 'The comb has no slot $slot';
-      var z = slideFoot + ARM_THICKNESS + INSULATOR_THICKNESS + comb.slotHeight(slot);
-      var hookY = combBack + spring.spec.maxExtension + 10;
-      var anchorY = hookY + spring.length();
+      final z = slideFoot + ARM_THICKNESS + INSULATOR_THICKNESS + comb.slotHeight(slot);
+      final hookY = combBack + spring.spec.maxExtension + 10;
+      final anchorY = hookY + spring.length();
       if (anchorY > slideFront - 4) throw "The springs do not fit between the comb and the slide plate";
       result.push({
         slot: slot,
@@ -758,12 +775,12 @@ class FoamCutterFixture extends AxisBuilder {
   }
 
   function addWires():Void {
-    var span = 2 * wirePlaneY;
+    final span = 2 * wirePlaneY;
     for (slot in wireSlots) {
-      var wire = new HotWire(WIRE, span);
+      final wire = HotWire(WIRE, span);
       wires.push(wire);
       addBomItem(wire.bomItem(), 1,
-        Attached(wire.mass(), "combLeft", new Vector(0, comb.thickness + span / 2, comb.slotHeight(slot))));
+        Attached(wire.mass(), "combLeft", Vector(0, comb.thickness + span / 2, comb.slotHeight(slot))));
     }
   }
 
@@ -771,7 +788,7 @@ class FoamCutterFixture extends AxisBuilder {
 
   /** The electronics base on the floor, with a seat for the drivers' supply, the wire supply, the controller and each driver. */
   function addElectronicsBase():Void {
-    var seats:Array<PlateSeat> = [
+    final seats:Array<PlateSeat> = [
       {name: "driverSupply", frame: SeatedPlate.onTop(-220, -40, 20), holes: []},
       {name: "controller", frame: SeatedPlate.onTop(-20, -40, 20), holes: []},
       {name: "wireSupply", frame: SeatedPlate.onTop(200, -40, 20), holes: []},
@@ -788,12 +805,12 @@ class FoamCutterFixture extends AxisBuilder {
         holes: []
       });
     }
-    place("cabinetBase", new SeatedPlate("FOAM-CABINET-BASE", 700, 600, 20, "Electronics base", seats),
+    place("cabinetBase", SeatedPlate("FOAM-CABINET-BASE", 700, 600, 20, "Electronics base", seats),
       AssemblyFrames.translation(CABINET_X, CABINET_Y, 0));
-    mount("driverSupply", new PowerSupply(new machinekit.power.DcVoltage(SUPPLY_VOLTS),
-      new machinekit.power.DcCurrent(10), 4), "mount", "cabinetBase", "driverSupply");
+    mount("driverSupply", PowerSupply(machinekit.power.DcVoltage(SUPPLY_VOLTS),
+      machinekit.power.DcCurrent(10), 4), "mount", "cabinetBase", "driverSupply");
     // The motion controller (a Mach3 USB motion card's cabinet): one step/direction output per axis.
-    mount("controller", new CncController(4, 8, 8, 0), "mount", "cabinetBase", "controller");
+    mount("controller", CncController(4, 8, 8, 0), "mount", "cabinetBase", "controller");
   }
 
   /**
@@ -805,14 +822,14 @@ class FoamCutterFixture extends AxisBuilder {
    * switches go to the controller's inputs.
    */
   function addElectronics():Void {
-    mount("wireSupply", new WireSupply(), "mount", "cabinetBase", "wireSupply");
-    mount("isolator", new PowerSwitch(Isolator, MAINS_SWITCH_AMPS), "mount", "cabinetBase", "isolator");
-    mount("contactor", new PowerSwitch(Contactor, MAINS_SWITCH_AMPS), "mount", "cabinetBase", "contactor");
-    mount("regulator", new PowerSwitch(PhaseAngleRegulator, MAINS_SWITCH_AMPS), "mount", "cabinetBase", "regulator");
-    mount("emergencyStopBox", new EmergencyStopBox(), "mount", "cabinetBase", "emergencyStop");
-    mount("emergencyStop", new EmergencyStop(), "panel", "emergencyStopBox", "panel");
+    mount("wireSupply", WireSupply(), "mount", "cabinetBase", "wireSupply");
+    mount("isolator", PowerSwitch(Isolator, MAINS_SWITCH_AMPS), "mount", "cabinetBase", "isolator");
+    mount("contactor", PowerSwitch(Contactor, MAINS_SWITCH_AMPS), "mount", "cabinetBase", "contactor");
+    mount("regulator", PowerSwitch(PhaseAngleRegulator, MAINS_SWITCH_AMPS), "mount", "cabinetBase", "regulator");
+    mount("emergencyStopBox", EmergencyStopBox(), "mount", "cabinetBase", "emergencyStop");
+    mount("emergencyStop", EmergencyStop(), "panel", "emergencyStopBox", "panel");
     exposePort("mains", "isolator", "line");
-    var mainsRun = new PowerCable(1.5, 3, 500);
+    final mainsRun = PowerCable(1.5, 3, 500);
     connectPorts("mains-isolator-contactor", "isolator", "load", "contactor", "line", mainsRun.bomItem());
     connectPorts("mains-contactor-regulator", "contactor", "load", "regulator", "line", mainsRun.bomItem());
     connectPorts("mains-regulator-transformer", "regulator", "load", "wireSupply", "mains", mainsRun.bomItem());
@@ -820,7 +837,7 @@ class FoamCutterFixture extends AxisBuilder {
     connectPorts("emergency-stop-contactor", "emergencyStopBox", "out", "contactor", "control");
     connectPorts("wire-power-setting", "controller", "output2", "regulator", "control");
     for (entry in [{terminal: "wireA", comb: "combLeft"}, {terminal: "wireB", comb: "combRight"}]) {
-      var cable = new PowerCable(WIRE_CABLE_AREA, 1, WIRE_CABLE_LENGTH);
+      final cable = PowerCable(WIRE_CABLE_AREA, 1, WIRE_CABLE_LENGTH);
       wireCables.push(cable);
       connectPorts('wire-power-${entry.comb}', "wireSupply", entry.terminal, entry.comb, "power", cable.bomItem());
     }
@@ -828,10 +845,10 @@ class FoamCutterFixture extends AxisBuilder {
 
   /** The stepper drivers stand in a row at the back of the electronics base, each on its seat. */
   function addDriver(motorId:String):String {
-    var id = motorId + "Driver";
-    var rating = motor.rating();
-    var current = rating == null ? 2.8 : Math.min(rating.ratedCurrent, 3.0);
-    mount(id, new MotorDriver("GENERIC-DM542", new machinekit.power.PhaseRmsCurrent(current), MICROSTEPS), "mount",
+    final id = motorId + "Driver";
+    final rating = motor.rating();
+    final current = rating == null ? 2.8 : Math.min(rating.ratedCurrent, 3.0);
+    mount(id, MotorDriver("GENERIC-DM542", machinekit.power.PhaseRmsCurrent(current), MICROSTEPS), "mount",
       "cabinetBase", 'driver$driverIndex');
     driverIndex++;
     connectPorts('$id-power', "driverSupply", 'power$driverIndex', id, "power");
@@ -847,49 +864,57 @@ class FoamCutterFixture extends AxisBuilder {
    * out from under the carriage's outer edge and drops into the trough to the upper run.
    */
   function addCableChains():Void {
-    var chain = CableChain.sized();
-    var troughY = 1260.0, inside = new CableChainTrough(1, chain).insideWidth();
-    var upperTop = CableChainTrough.SHEET + chain.foldHeight();
+    final chain = CableChain.sized();
+    final troughY = 1260.0;
+    final inside = CableChainTrough(1, chain).insideWidth();
+    final upperTop = CableChainTrough.SHEET + chain.foldHeight();
     // At the carriage's front edge: its rear edge has the switch flag, its middle the motor and pinion.
-    var bracketX = X_ZERO + CARRIAGE_LENGTH / 2 - 16, troughStart = X_ZERO - 100;
+    final bracketX = X_ZERO + CARRIAGE_LENGTH / 2 - 16;
+    final troughStart = X_ZERO - 100;
     for (sign in [-1, 1]) {
-      var name = side(sign), along = specs[sign < 0 ? 0 : 2];
-      var outer = sign * (SIDE_Y + CARRIAGE_OUTSET + CARRIAGE_WIDTH / 2), y = sign * troughY;
-      var arm = {
+      final name = side(sign);
+      final along = specs[sign < 0 ? 0 : 2];
+      final outer = sign * (SIDE_Y + CARRIAGE_OUTSET + CARRIAGE_WIDTH / 2);
+      final y = sign * troughY;
+      final arm = {
         min: [bracketX - 6, Math.min(outer - sign * 30, y + sign * 10), carriageBottom - 10],
         max: [bracketX + 6, Math.max(outer - sign * 30, y + sign * 10), carriageBottom]
       };
-      var drop = {
+      final drop = {
         min: [bracketX - 6, y - inside / 2 + 4, upperTop],
         max: [bracketX + 6, y + inside / 2 - 4, carriageBottom - 10]
       };
       // The fixed end under the middle of the bracket's travel.
-      var fixedAt = bracketX + X_TRAVEL / 2 - troughStart;
+      final fixedAt = bracketX + X_TRAVEL / 2 - troughStart;
       addCableChain(along, 'chain$name', chain, [troughStart, y, 0], [0.0, 0, 1], 2400, fixedAt, 'carriage$name',
         [arm, drop]);
 
       // Up the column: the trough stands on the column's rear face, opening away from it, outboard of the switch flag.
       // The bracket carries on from the slide plate's back edge behind the column within the plate's own thickness,
       // turns outboard beyond the trough's open side and reaches in to the upper run.
-      var up = specs[sign < 0 ? 1 : 3];
-      var rear = X_ZERO - COLUMN_X / 2, columnY = sign * (SIDE_Y - COLUMN_INSET), z = slideFoot + slideHeight / 2;
-      var floorX = rear, openX = rear - new CableChainTrough(1, chain).wallHeight();
-      var upperX = rear - upperTop;
-      var lowY = Math.min(sign * (slideFront + 1), sign * (slideBack - 1));
-      var highY = Math.max(sign * (slideFront + 1), sign * (slideBack - 1));
-      var behind = {min: [openX - 21, lowY, z - 6], max: [X_ZERO - SLIDE_BACK, highY, z + 6]};
-      var outboard = {
+      final up = specs[sign < 0 ? 1 : 3];
+      final rear = X_ZERO - COLUMN_X / 2;
+      final columnY = sign * (SIDE_Y - COLUMN_INSET);
+      final z = slideFoot + slideHeight / 2;
+      final floorX = rear;
+      final openX = rear - CableChainTrough(1, chain).wallHeight();
+      final upperX = rear - upperTop;
+      final lowY = Math.min(sign * (slideFront + 1), sign * (slideBack - 1));
+      final highY = Math.max(sign * (slideFront + 1), sign * (slideBack - 1));
+      final behind = {min: [openX - 21, lowY, z - 6], max: [X_ZERO - SLIDE_BACK, highY, z + 6]};
+      final outboard = {
         min: [openX - 21, Math.min(lowY, columnY + sign * (inside / 2 - 4)), z - 6],
         max: [openX - 9, Math.max(highY, columnY + sign * (inside / 2 - 4)), z + 6]
       };
-      var into = {
+      final into = {
         min: [openX - 9, columnY - inside / 2 + 4, z - 6],
         max: [upperX, columnY + inside / 2 - 4, z + 6]
       };
       // Both the bracket and the half-speed fold must remain inside the
       // trough through the guide's measured homing overtravel.
-      var homeRoom = axisOvertravel(up.id);
-      var verticalTrough = 1350.0 + 2 * homeRoom, verticalStart = z - 20 - homeRoom;
+      final homeRoom = axisOvertravel(up.id);
+      final verticalTrough = 1350.0 + 2 * homeRoom;
+      final verticalStart = z - 20 - homeRoom;
       addCableChain(up, 'chain${name}Up', chain, [floorX, columnY, verticalStart], [-1.0, 0, 0], verticalTrough,
         z + Y_TRAVEL / 2 - verticalStart, 'slide$name', [behind, outboard, into], 'column$name');
     }
@@ -904,21 +929,22 @@ class FoamCutterFixture extends AxisBuilder {
    * tripped by one flag, each with its own face.
    */
   function addHoming():Void {
-    var frame = structuralFrame();
-    var switches:Array<String> = [];
+    final frame = structuralFrame();
+    final switches:Array<String> = [];
     for (sign in [-1, 1]) {
-      var name = side(sign);
-      var along = specs[sign < 0 ? 0 : 2], up = specs[sign < 0 ? 1 : 3];
+      final name = side(sign);
+      final along = specs[sign < 0 ? 0 : 2];
+      final up = specs[sign < 0 ? 1 : 3];
       // Along: a flag hanging under the carriage's rear edge, outboard of the beam where nothing else runs.
-      var alongFlag = [X_ZERO - CARRIAGE_LENGTH / 2 + 10, sign * (SIDE_Y + BEAM_WIDTH / 2 + 22), carriageBottom - 35];
+      final alongFlag = [X_ZERO - CARRIAGE_LENGTH / 2 + 10, sign * (SIDE_Y + BEAM_WIDTH / 2 + 22), carriageBottom - 35];
       for (end in [-1, 1]) {
         switches.push(addAxisSwitch("FOAM", along, end < 0 ? HomeAndLimit : Limit, name + "X", "frame",
           'carriage$name', alongFlag, [10.0, 10.0, 70.0], [1.0, 0, 0], end, [0.0, 0, 1], false, null, 1,
           frame.memberBounds('beam$name')));
       }
       // Up, homed at the top of travel (the wire rises clear first).
-      var upFlag = [X_ZERO - SLIDE_BACK + 4, sign * (slideBack + 20), slideFoot + slideHeight - 5];
-      var upFlagSize = [8.0, 40.0, 10.0];
+      final upFlag = [X_ZERO - SLIDE_BACK + 4, sign * (slideBack + 20), slideFoot + slideHeight - 5];
+      final upFlagSize = [8.0, 40.0, 10.0];
       switches.push(addAxisSwitch("FOAM", up, HomeAndLimit, name + "Y", 'motorPlate${name}V', 'slide$name', upFlag,
         upFlagSize, [0.0, 0, 1], 1, [-sign, 0, 0]));
       switches.push(addAxisSwitch("FOAM", up, Limit, name + "Y", 'column$name', 'slide$name', upFlag, upFlagSize,
@@ -946,12 +972,14 @@ class FoamCutterFixture extends AxisBuilder {
    */
   public function wireKinematics(slot:Int, celsius:Float, stationA:Float,
       stationB:Float):motionkit.kinematics.WireKinematics {
-    var index = wireSlots.indexOf(slot);
+    final index = wireSlots.indexOf(slot);
     if (index < 0) throw 'The cutter has no wire in slot $slot';
-    var wire = wires[index], left = notchAt(-1, slot, 0, 0), right = notchAt(1, slot, 0, 0);
-    var installed = wire.thermalElongation(WORKING_CELSIUS);
-    var rest = wire.length - installed + wire.thermalElongation(celsius);
-    return new motionkit.kinematics.WireKinematics({plane: left.y / 1000, x0: left.x / 1000, z0: left.z / 1000},
+    final wire = wires[index];
+    final left = notchAt(-1, slot, 0, 0);
+    final right = notchAt(1, slot, 0, 0);
+    final installed = wire.thermalElongation(WORKING_CELSIUS);
+    final rest = wire.length - installed + wire.thermalElongation(celsius);
+    return motionkit.kinematics.WireKinematics({plane: left.y / 1000, x0: left.x / 1000, z0: left.z / 1000},
       {plane: right.y / 1000, x0: right.x / 1000, z0: right.z / 1000}, stationA / 1000, stationB / 1000, rest / 1000,
       spring.spec.maxExtension / 1000, 'springSlot$slot');
   }
@@ -959,13 +987,13 @@ class FoamCutterFixture extends AxisBuilder {
   /** Shared tower coordinates, with every installed spring checked. */
   public function wireSetKinematics(celsius:Float, stationA:Float,
       stationB:Float):motionkit.kinematics.WireSetKinematics
-    return new motionkit.kinematics.WireSetKinematics([
+    return motionkit.kinematics.WireSetKinematics([
       for (slot in wireSlots) wireKinematics(slot, celsius, stationA, stationB)
     ]);
 
   /** Where slot `slot`'s wire leaves the comb on side `sign` (-1 left, 1 right) with the side's axes at `along` and `up`. */
   public function notchAt(sign:Int, slot:Int, along:Float, up:Float):Vector
-    return new Vector(X_ZERO + along, sign * wirePlaneY, TABLE_TOP + up + comb.slotHeight(slot) - comb.firstSlot);
+    return Vector(X_ZERO + along, sign * wirePlaneY, TABLE_TOP + up + comb.slotHeight(slot) - comb.firstSlot);
 }
 
 /** A foam cutter's frame family, chosen by numbers (`FoamCutterChecks.frameStudy`). */

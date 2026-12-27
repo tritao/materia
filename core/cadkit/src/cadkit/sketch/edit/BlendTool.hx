@@ -41,13 +41,13 @@ class BlendTool implements SketchTool {
   }
 
   public function cancel(editor:SketchEditor):Bool {
-    var was = picked;
+    final was = picked;
     picked = false;
     return was;
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     result.hint = continuity == "g1" ? "G1 blend" : "G2 blend";
     return result;
   }

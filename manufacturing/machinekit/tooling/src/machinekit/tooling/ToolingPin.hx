@@ -12,7 +12,7 @@ import materia.assembly.AssemblyFrames as F;
 
 /** Nominal locating pins and stepped bore masks; supplier fits need qualification. */
 class ToolingPin extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function parameters():Array<machinekit.component.ComponentParameter> return [
     P.length("diameter", 6),
     P.length("length", 40),
@@ -20,9 +20,9 @@ class ToolingPin extends MachineComponent {
     P.length("headLength", 0)
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.tooling.plain-pin",
+    return recipe.get(() -> ComponentType("machinekit.tooling.plain-pin",
       parameters(),
-      v -> new ToolingPin(v),
+      v -> ToolingPin(v),
       false,
       false,
       null,
@@ -32,17 +32,18 @@ class ToolingPin extends MachineComponent {
       .procured(_ -> Buy(null, null, null)));
   }
   public function new(?input:ComponentValues) {
-    var v = P.resolve(parameters(), input);
+    final v = P.resolve(parameters(), input);
     if (v.number("diameter") <= 0 || v.number("length") <= 0) throw "Pin dimensions must be positive";
-    var headDiameter = v.number("headDiameter"), headLength = v.number("headLength");
+    final headDiameter = v.number("headDiameter");
+    final headLength = v.number("headLength");
     if (headDiameter < 0 || headLength < 0
       || (headDiameter == 0) != (headLength == 0) || (headDiameter > 0 && (headDiameter <= v.number("diameter")
       || headLength >= v.number("length")))) {
       throw "Invalid stepped tooling pin head";
     }
     if (v.get("material") != null && v.token("material") != "steel") throw "Tooling pin requires steel";
-    var suffix = headDiameter == 0 ? "" : "-HEAD-" + headDiameter + "x" + headLength;
-    var description = headDiameter == 0 ? "Nominal plain locating pin" : "Nominal stepped bore mask";
+    final suffix = headDiameter == 0 ? "" : "-HEAD-" + headDiameter + "x" + headLength;
+    final description = headDiameter == 0 ? "Nominal plain locating pin" : "Nominal stepped bore mask";
     super("TOOLING-PIN-" + v.number("diameter") + "x" + v.number("length") + suffix, description, "steel", false, v);
     addConnector("mount", Mount, F.identity());
   }
@@ -65,16 +66,16 @@ class ToolingPin extends MachineComponent {
         .forThread(machinekit.structural.InsertHoles.threadSpec(hole.thread).mating(),
         plugLength);
     }
-    return new ToolingPin(new ComponentValues().setNumber("diameter",
+    return ToolingPin(ComponentValues().setNumber("diameter",
       hole.diameter).setNumber("length", hole.depth).setNumber("headDiameter",
       hole.counterbore?.diameter ?? 0).setNumber("headLength",
       hole.counterbore?.depth ?? 0));
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var shaft = b.label(b.cylinderZ(parameterNumber("diameter") / 2, 0, parameterNumber("length")), "Shaft");
+    final shaft = b.label(b.cylinderZ(parameterNumber("diameter") / 2, 0, parameterNumber("length")), "Shaft");
     if (parameterNumber("headDiameter") == 0) return shaft;
-    var head = b.label(b.cylinderZ(parameterNumber("headDiameter") / 2, 0, parameterNumber("headLength")), "Head");
+    final head = b.label(b.cylinderZ(parameterNumber("headDiameter") / 2, 0, parameterNumber("headLength")), "Head");
     return b.label(b.unionAll([shaft, head]), "Stepped pin");
   }
 }

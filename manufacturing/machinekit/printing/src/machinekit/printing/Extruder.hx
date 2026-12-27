@@ -32,12 +32,12 @@ typedef ExtruderSpec = {
  * nozzle is on), filament along +Z downwards towards -Z; the drive shaft runs along +Y behind it.
  */
 class Extruder extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<ExtruderSpec>>();
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final table = machinekit.cache.Once<Catalog<ExtruderSpec>>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:ExtruderSpec;
 
   public static function catalog():Catalog<ExtruderSpec> {
-    return table.get(() -> new Catalog("extruder",
+    return table.get(() -> Catalog("extruder",
       s -> s.designation,
       [{designation: "GEARED-HOB-7.3",
       width: 42.0, height: 44.0, depth: 22.0, hobDiameter: 7.3, filamentDiameter: 1.75}],
@@ -52,7 +52,7 @@ class Extruder extends MachineComponent {
   }
 
   public function new(designation:String = "GEARED-HOB-7.3") {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(designation, 'Geared extruder, ${row.hobDiameter} mm hob', "aluminium 6061");
     spec = row;
     if (isExactly(Extruder))
@@ -69,11 +69,11 @@ class Extruder extends MachineComponent {
   public function filamentPerRadian():Float return spec.hobDiameter / 2.0;
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.printing.extruder",
+    return recipe.get(() -> ComponentType("machinekit.printing.extruder",
       [ComponentRecipeSupport.catalog("designation", catalog(), "GEARED-HOB-7.3")],
-      v -> new Extruder(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
+      v -> Extruder(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
       null)).requiring(v -> {
-        var row = catalog().get(v.token("designation"));
+        final row = catalog().get(v.token("designation"));
         return [
           machinekit.component.Procurement.ProcurementCodec.requirement("hobDiameter", "mm", null, null,
             row.hobDiameter),
@@ -83,16 +83,16 @@ class Extruder extends MachineComponent {
       }));
   }
   override public function componentType():Null<ComponentType> return isExactly(Extruder) ? recipeType() : null;
-  override public function values():ComponentValues return new ComponentValues().setToken("designation",
+  override public function values():ComponentValues return ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // The housing is centred on the filament axis; the drive shaft's bore runs through it along y beside the filament.
-    var body = b.label(b.boxBetween(-spec.width / 2, spec.width / 2, -spec.depth / 2, spec.depth / 2, 0, spec.height),
+    final body = b.label(b.boxBetween(-spec.width / 2, spec.width / 2, -spec.depth / 2, spec.depth / 2, 0, spec.height),
       "Housing");
     if (detail == Envelope) return body;
-    var shaftX = spec.hobDiameter / 2 + spec.filamentDiameter / 2;
+    final shaftX = spec.hobDiameter / 2 + spec.filamentDiameter / 2;
     return b.label(b.cutAll(body, [
       b.place(b.cylinder(1.1, 2 * spec.depth), shaftX, -spec.depth, 0, Vector.X(), Vector.Y()),
       b.cylinderZ(spec.filamentDiameter / 2 + 0.1, -spec.height, spec.height)

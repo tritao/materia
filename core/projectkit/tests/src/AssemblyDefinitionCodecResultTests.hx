@@ -41,7 +41,7 @@ class AssemblyDefinitionCodecResultTests {
         parentConnector: "mount",
         child: "arm-1",
         childConnector: "pivot",
-        axis: new AssemblyVector(0, 0, 1),
+        axis: AssemblyVector(0, 0, 1),
         defaultValue: 0,
         limits: {
           lower: -1,
@@ -54,8 +54,8 @@ class AssemblyDefinitionCodecResultTests {
   }
 
   public static function run():Void {
-    var def = sampleDefinition();
-    var validJson = AssemblyDefinitionCodec.encode(def);
+    final def = sampleDefinition();
+    final validJson = AssemblyDefinitionCodec.encode(def);
 
     // Ok: tryValidate and tryDecode
     switch AssemblyDefinitionCodec.tryValidate(def) {
@@ -72,13 +72,13 @@ class AssemblyDefinitionCodecResultTests {
     }
 
     // Ok: tryValidateState, tryValidateStateForValidatedDefinition, tryDecodeState
-    var state:AssemblyStateRecord = {
+    final state:AssemblyStateRecord = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       definition: def.id,
       jointCoordinates: [{joint: "shoulder", value: 0.25}],
       rootPoses: []
     };
-    var stateJson = AssemblyDefinitionCodec.encodeState(def, state);
+    final stateJson = AssemblyDefinitionCodec.encodeState(def, state);
     switch AssemblyDefinitionCodec.tryValidateState(def, state) {
       case Ok(validated):
         check(validated.jointCoordinates.length == 1, "tryValidateState accepts valid state");
@@ -111,8 +111,8 @@ class AssemblyDefinitionCodecResultTests {
     }
 
     // Err: UnsupportedVersion
-    var baseOldDef = sampleDefinition();
-    var oldDef:AssemblyDefinition = {
+    final baseOldDef = sampleDefinition();
+    final oldDef:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION - 1,
       id: baseOldDef.id,
       lengthUnit: baseOldDef.lengthUnit,
@@ -127,7 +127,7 @@ class AssemblyDefinitionCodecResultTests {
       case other:
         throw 'expected UnsupportedVersion from tryDecode, got $other';
     }
-    var oldState:AssemblyStateRecord = {
+    final oldState:AssemblyStateRecord = {
       schemaVersion: AssemblyDefinitionCodec.VERSION - 1,
       definition: def.id,
       jointCoordinates: [],
@@ -142,9 +142,9 @@ class AssemblyDefinitionCodecResultTests {
     }
 
     // Err: ValidationFailed
-    var baseBadDef = sampleDefinition();
-    var baseJoint = baseBadDef.joints[0];
-    var badDef:AssemblyDefinition = {
+    final baseBadDef = sampleDefinition();
+    final baseJoint = baseBadDef.joints[0];
+    final badDef:AssemblyDefinition = {
       schemaVersion: baseBadDef.schemaVersion,
       id: baseBadDef.id,
       lengthUnit: baseBadDef.lengthUnit,
@@ -174,7 +174,7 @@ class AssemblyDefinitionCodecResultTests {
       case other:
         throw 'expected ValidationFailed from tryValidate, got $other';
     }
-    var badState:AssemblyStateRecord = {
+    final badState:AssemblyStateRecord = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       definition: def.id,
       jointCoordinates: [{joint: "shoulder", value: 99}],

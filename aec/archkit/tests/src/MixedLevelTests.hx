@@ -28,10 +28,10 @@ function pick(plan:Plan, x:Float, y:Float):String
   return PlanDrawing.element(plan.levels[0], x, y, 20) ?? "";
 
 function eastWall(level:Storey):Wall
-  return level.walls.find(w -> w.face == "east") ?? throw new Exception("Missing east wall");
+  return level.walls.find(w -> w.face == "east") ?? throw Exception("Missing east wall");
 
 function standalone(plan:Plan):Wall
-  return plan.levels[0].walls.find(w -> w.independent()) ?? throw new Exception("Missing standalone wall");
+  return plan.levels[0].walls.find(w -> w.independent()) ?? throw Exception("Missing standalone wall");
 
 /** Settings on the ground level of the plan, read back from its source. */
 function configured(plan:Plan, settings:String):Result<Plan, String> {
@@ -44,19 +44,21 @@ function configured(plan:Plan, settings:String):Result<Plan, String> {
 }
 
 @:test function polygonBesideRoom():Void {
-  final plan = mixed(), level = plan.levels[0];
+  final plan = mixed();
+  final level = plan.levels[0];
   Expect.equal(level.spaces.length, 1);
   Expect.equal(level.polygons.length, 1);
   Expect.equal(plan.areaM2(), 43.0);
-  final schedule = new archkit.RoomSchedule(plan, new archkit.RoomSchedule.RoomQuery());
+  final schedule = archkit.RoomSchedule(plan, archkit.RoomSchedule.RoomQuery());
   Expect.equal(schedule.count, 2);
   Expect.that(Math.abs(schedule.total.usable - plan.usableAreaM2()) < 1e-9);
   // Saving and loading keeps both rooms.
   final saved = Plan.load(plan.binding.document.source).unwrap();
   Expect.equal(saved.areaM2(), 43.0);
   // One section cuts the walls and floors of both.
-  final cut = new Orthographic(plan.building, Cut(true, 2000));
-  final polygon = level.polygons[0], floor = level.slabs[0];
+  final cut = Orthographic(plan.building, Cut(true, 2000));
+  final polygon = level.polygons[0];
+  final floor = level.slabs[0];
   Expect.equal(cut.pick(2500, -100) ?? "", floor.id);
   Expect.equal(cut.pick(8000, -100) ?? "", polygon.id);
   Expect.equal(cut.pick(6000, 1500) ?? "", polygon.parts[5].id);
@@ -75,13 +77,15 @@ function configured(plan:Plan, settings:String):Result<Plan, String> {
   Expect.equal(copy.areaM2(), 86.0);
   Expect.that(copy.levels[1].spaces.length == 1 && copy.levels[1].polygons.length == 1);
   // Either room can go and leave the other.
-  final room = plan.levels[0].spaces[0].id, polygon = plan.levels[0].polygons[0].id;
+  final room = plan.levels[0].spaces[0].id;
+  final polygon = plan.levels[0].polygons[0].id;
   Expect.equal(Authoring.remove(plan, room).unwrap().areaM2(), 23.0);
   Expect.equal(Authoring.remove(plan, polygon).unwrap().areaM2(), 20.0);
 }
 
 @:test function pickMixedLevel():Void {
-  final plan = mixed(), level = plan.levels[0];
+  final plan = mixed();
+  final level = plan.levels[0];
   final east = eastWall(level);
   final slanted = level.polygons[0].parts[3];
   final withDoor = Authoring.opening(plan, east.id, "door", 1500, 900, 2100).unwrap();
@@ -106,7 +110,8 @@ function configured(plan:Plan, settings:String):Result<Plan, String> {
   Expect.equal(wall.startTrim, 100.0);
   Expect.equal(wall.endTrim, 100.0);
   final fitted = Authoring.opening(plan, wall.id, "door", 1000, 900, 2100).unwrap();
-  final level = fitted.levels[0], polygon = level.polygons[0];
+  final level = fitted.levels[0];
+  final polygon = level.polygons[0];
   final door = standalone(fitted).openings[0].id;
   Expect.equal(pick(fitted, 8000, 1450), door);
   Expect.equal(pick(fitted, 8000, 3000), wall.id);
@@ -166,13 +171,13 @@ function configured(plan:Plan, settings:String):Result<Plan, String> {
 @:test function mixedRaft():Void {
   final plan = configured(mixed(),
     "raftThickness = 250mm raftProjection = 200mm raftEdgeWidth = 600mm raftEdgeDrop = 300mm").unwrap();
-  final raft = plan.building.raft ?? throw new Exception("Missing raft");
+  final raft = plan.building.raft ?? throw Exception("Missing raft");
   final single = configured(Authoring.polygonRoom(empty(), "10", OUTLINE).unwrap(),
     "raftThickness = 250mm raftProjection = 200mm raftEdgeWidth = 600mm raftEdgeDrop = 300mm").unwrap();
-  final part = single.building.raft ?? throw new Exception("Missing polygon raft");
+  final part = single.building.raft ?? throw Exception("Missing polygon raft");
   Expect.that(Math.abs(raft.area - part.area - 5400.0 * 4400) < 1);
   Expect.that(Math.abs(raft.edgeArea - part.edgeArea - (5400.0 * 4400 - 4200.0 * 3200)) < 1);
-  final cut = new Orthographic(plan.building, Cut(true, 2000));
+  final cut = Orthographic(plan.building, Cut(true, 2000));
   Expect.equal(cut.pick(2500, -300) ?? "", raft.id);
   Expect.equal(cut.pick(8000, -300) ?? "", raft.id);
   Expect.that(cut.pick(5500, -300) == null);
@@ -183,15 +188,15 @@ function configured(plan:Plan, settings:String):Result<Plan, String> {
   final settings = "stripWidth = 600mm stripDepth = 300mm";
   final plan = configured(mixed(), settings).unwrap();
   function area(p:Plan):Float return p.building.foundation?.area ?? 0;
-  final strip = plan.building.foundation ?? throw new Exception("Missing strips");
+  final strip = plan.building.foundation ?? throw Exception("Missing strips");
   final rectangle = configured(Authoring.room(empty(), "10", 0, 0, 5000, 4000).unwrap(), settings).unwrap();
   final polygon = configured(Authoring.polygonRoom(empty(), "10", OUTLINE).unwrap(), settings).unwrap();
   Expect.that(area(rectangle) > 0 && area(polygon) > 0);
   Expect.that(Math.abs(area(plan) - area(rectangle) - area(polygon)) < 1);
   Expect.that(Math.abs(strip.volume() - strip.area * 300) < 1);
-  final totals = new QuantitySchedule(plan.building).summarize(new QuantityQuery(category: Foundations));
+  final totals = QuantitySchedule(plan.building).summarize(QuantityQuery(category: Foundations));
   Expect.that(Math.abs(totals.total.volumeM3 - strip.volume() / 1e9) < 1e-7);
-  final cut = new Orthographic(plan.building, Cut(true, 2000));
+  final cut = Orthographic(plan.building, Cut(true, 2000));
   Expect.equal(cut.pick(5000, -400) ?? "", strip.id);
   Expect.equal(cut.pick(6000, -400) ?? "", strip.id);
   Expect.that(cut.pick(2500, -400) == null);

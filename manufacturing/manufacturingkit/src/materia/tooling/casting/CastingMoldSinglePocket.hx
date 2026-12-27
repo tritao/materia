@@ -33,16 +33,19 @@ class CastingMoldSinglePocket {
   };
 
   public static function planSinglePocket(input:ToolingDocument):CastingMoldPlan {
-    var d = ToolingCodec.copy(input), r = d.recipe;
+    final d = ToolingCodec.copy(input);
+    final r = d.recipe;
     for (insert in d.input.inserts) {
       if (insert.anchorage is Bolted(_, _)) {
         throw "Unsupported non-box anchor occupancy: " + insert.id;
       }
     }
-    var b = CastingMoldSupport.envelope(d), t = r.panel.measuredThickness, seat = t / 2;
+    final b = CastingMoldSupport.envelope(d);
+    final t = r.panel.measuredThickness;
+    final seat = t / 2;
     if (seat < r.minimumLigament) throw "Bed sockets leave insufficient stock";
-    var seeded = CastingMoldSupport.seed(d, singlePocketOptions(d), b, b, [], RaisedWalls.NorthSouth);
-    var result:CastingMoldPlan = {
+    final seeded = CastingMoldSupport.seed(d, singlePocketOptions(d), b, b, [], RaisedWalls.NorthSouth);
+    final result:CastingMoldPlan = {
       construction: SinglePocket,
       id: "single-pocket-box",
       document: seeded.document,
@@ -65,13 +68,15 @@ class CastingMoldSinglePocket {
       validation: seeded.validation,
       fabrication: seeded.fabrication
     };
-    var assembly = result.panels, penetrations = MoldOpenings.records(result);
-    var supportPanels = result.supportPanels, cores = result.cores;
+    final assembly = result.panels;
+    final penetrations = MoldOpenings.records(result);
+    final supportPanels = result.supportPanels;
+    final cores = result.cores;
     for (f in d.input.features) {
       if (f.kind != CastingFeatureKind.InsertRecess) {
-        var strategy = CastingStrategies.resolve(d).filter(s -> s.featureId == f.id)[0];
+        final strategy = CastingStrategies.resolve(d).filter(s -> s.featureId == f.id)[0];
         if (strategy.strategy != CoreStrategy.SacrificialEPS) throw "Box template supports EPS only";
-        var cb = CastingMoldSupport.featureBox(d, f);
+        final cb = CastingMoldSupport.featureBox(d, f);
         if (cb.x <= b.x || cb.y <= b.y || cb.x + cb.width >= b.x + b.width
           || cb.y + cb.depth >= b.y + b.depth) {
           throw "EPS core needs an internal pocket accessible through fill face";
@@ -81,30 +86,30 @@ class CastingMoldSinglePocket {
     }
     if (cores.length != 1 || d.input.inserts.length != 1) throw "Single-pocket template needs one core and one insert";
     cores[0] = CoreSupports.build(cores[0], b, r, assembly.members[0], supportPanels, penetrations);
-    var insert = d.input.inserts[0],
-      dimensions = InsertBodies.box(insert.body, insert.id),
-      ip = F.compose(d.setup.sourceToMold,
-        insert.pose),
-      ib = CastingMoldSupport.box(dimensions.width,
-        dimensions.depth,
-        dimensions.height,
-        ip),
-      face = F.compose(ip,
-        F.translation(0, 0, dimensions.height)),
-      normal = F.transformVector(face,
-        0,
-        0,
-        1);
+    final insert = d.input.inserts[0];
+    final dimensions = InsertBodies.box(insert.body, insert.id);
+    final ip = F.compose(d.setup.sourceToMold,
+      insert.pose);
+    final ib = CastingMoldSupport.box(dimensions.width,
+      dimensions.depth,
+      dimensions.height,
+      ip);
+    final face = F.compose(ip,
+      F.translation(0, 0, dimensions.height));
+    final normal = F.transformVector(face,
+      0,
+      0,
+      1);
     if (Math.abs(face.z - b.z) > 1e-7 || normal.z > -1 + 1e-8
       || Math.abs(CastingMoldSupport.volume(CastingMoldSupport.clipped(ib,
       b)) - CastingMoldSupport.volume(ib)) > 1e-5) {
       throw "Insert mounting face must seat on bed with fixing bore";
     }
-    var openings = [for (record in penetrations) MoldOpenings.fromRecord(record)];
+    final openings = [for (record in penetrations) MoldOpenings.fromRecord(record)];
     for (core in cores) {
       for (hardware in core.support.hardware) result.hardware.push(hardware);
     }
-    var withOpenings:CastingMoldPlan = {
+    final withOpenings:CastingMoldPlan = {
       construction: result.construction,
       id: result.id,
       document: result.document,
@@ -128,14 +133,14 @@ class CastingMoldSinglePocket {
       fabrication: result.fabrication
     };
     DatumFixtures.addPanel(withOpenings, insert, face, assembly.members[0]);
-    var fixtureChecks = withOpenings.validation.copy();
-    var coreUnits = CastingMoldSupport.coreUnits(d.input, cores);
-    var features:Array<materia.tooling.casting.CastingMoldPlan.FeatureTooling> = [for (core in cores) {
+    final fixtureChecks = withOpenings.validation.copy();
+    final coreUnits = CastingMoldSupport.coreUnits(d.input, cores);
+    final features:Array<materia.tooling.casting.CastingMoldPlan.FeatureTooling> = [for (core in cores) {
       featureId: core.featureId, kind: EPSFeature, memberIds: [core.id]
     }];
     for (feature in d.input.features) {
       if (feature.kind == CastingFeatureKind.InsertRecess) {
-        var owner = feature.owner;
+        final owner = feature.owner;
         if (owner == null) throw "Insert recess needs its source owner: " + feature.id;
         features.push({featureId: feature.id, kind: InsertFeature, memberIds: [owner]});
       }
@@ -172,7 +177,7 @@ class CastingMoldSinglePocket {
     validation = validation.concat(InsertQualifications.check(d.input.inserts));
     validation = validation.concat(InsertQualifications.manufacturing(d.input.inserts));
     for (source in d.input.inserts) {
-      var stock = InterfaceQualification.finishingStock(d.input, source);
+      final stock = InterfaceQualification.finishingStock(d.input, source);
       validation.push(stock);
       if (stock.status != materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) {
         withOpenings.changeRequests.push({
@@ -184,7 +189,7 @@ class CastingMoldSinglePocket {
         });
       }
     }
-    var finalPlan:CastingMoldPlan = {
+    final finalPlan:CastingMoldPlan = {
       construction: withOpenings.construction,
       id: withOpenings.id,
       document: withOpenings.document,

@@ -18,10 +18,6 @@ class HumanDescription {
   public final hipWidth:Float;
   /** Pelvis joint to neck joint. */
   public final torso:Float;
-  public final upperArm:Float;
-  public final forearm:Float;
-  public final thigh:Float;
-  public final shin:Float;
   /** Uniform scale from the measured rig to this description. */
   public final scale:Float;
 
@@ -29,26 +25,22 @@ class HumanDescription {
       shoulderWidth:Float,
       hipWidth:Float,
       torso:Float,
-      upperArm:Float,
-      forearm:Float,
-      thigh:Float,
-      shin:Float,
+      public final upperArm:Float,
+      public final forearm:Float,
+      public final thigh:Float,
+      public final shin:Float,
       scale:Float = 1.0) {
     if (!(stature > 0.0) || !(scale > 0.0)) throw "A human description needs a positive stature and scale";
     this.stature = stature;
     this.shoulderWidth = shoulderWidth;
     this.hipWidth = hipWidth;
     this.torso = torso;
-    this.upperArm = upperArm;
-    this.forearm = forearm;
-    this.thigh = thigh;
-    this.shin = shin;
     this.scale = scale;
   }
 
   /** Measures a rest pose; stature is the model's rest height (floor to crown). */
   public static function measure(rest:HumanPose, stature:Float):HumanDescription {
-    return new HumanDescription(stature,
+    return HumanDescription(stature,
       distance(rest, UpperArmL, UpperArmR),
       distance(rest, ThighL, ThighR),
       distance(rest, Pelvis, Neck),
@@ -61,8 +53,8 @@ class HumanDescription {
   /** The same body proportions at another stature. */
   public function scaledTo(targetStature:Float):HumanDescription {
     if (!(targetStature > 0.0)) throw "A human stature must be positive";
-    var k = targetStature / stature;
-    return new HumanDescription(targetStature,
+    final k = targetStature / stature;
+    return HumanDescription(targetStature,
       shoulderWidth * k,
       hipWidth * k,
       torso * k,
@@ -84,9 +76,10 @@ class HumanDescription {
     rightTo)) * 0.5;
 
   static function distance(pose:HumanPose, a:HumanBone, b:HumanBone):Float {
-    var from = pose.bonePosition(a), to = pose.bonePosition(b);
+    final from = pose.bonePosition(a);
+    final to = pose.bonePosition(b);
     if (from == null || to == null) throw 'Cannot measure $a to $b: the rig lacks one of them';
-    var delta = Mat4.subtract(to, from);
+    final delta = Mat4.subtract(to, from);
     return Math.sqrt(Mat4.dot(delta, delta));
   }
 }

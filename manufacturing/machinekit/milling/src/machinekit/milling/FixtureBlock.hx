@@ -14,21 +14,16 @@ import materia.assembly.AssemblyFrames;
  * Z zero. It locates and clamps stock, so it meets it with a hard holding contact.
  */
 class FixtureBlock extends MachineComponent {
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(width:Float, depth:Float, height:Float, material:String = "steel") {
+  public function new(public final width:Float, public final depth:Float, public final height:Float,
+      material:String = "steel") {
     if (!(width > 0) || !(depth > 0) || !(height > 0)
       || !Math.isFinite(width + depth + height)) {
       throw "Fixture block needs finite positive dimensions";
     }
     super('FIXTURE-BLOCK-${width}x${depth}x${height}-$material', "Hardened fixture block", material);
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes([[
       -width / 2,
@@ -52,13 +47,13 @@ class FixtureBlock extends MachineComponent {
   override public function simulationContact():Null<materia.project.SceneContactSurface> return HoldingContact.surface();
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.fixture-block",
+    return recipe.get(() -> ComponentType("machinekit.milling.fixture-block",
       [
         ComponentRecipeSupport.length("width", 100),
         ComponentRecipeSupport.length("depth", 15),
         ComponentRecipeSupport.length("height", 30)
       ],
-      v -> new FixtureBlock(v.number("width"), v.number("depth"), v.number("height")),
+      v -> FixtureBlock(v.number("width"), v.number("depth"), v.number("height")),
       false,
       true)
       .numbered(v -> 'FIXTURE-BLOCK-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()}')
@@ -67,6 +62,6 @@ class FixtureBlock extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setNumber("width", width)
+  override public function values():ComponentValues return ComponentValues().setNumber("width", width)
     .setNumber("depth", depth).setNumber("height", height).setToken("material", materialSpec());
 }

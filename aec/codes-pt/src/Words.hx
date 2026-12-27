@@ -38,7 +38,8 @@ class Words {
 
   /** Longer words shrink to the room the original had. */
   static function fit(size:Float, text:String, other:String):Float {
-    final textLen = text.codePointCount(), otherLen = other.codePointCount();
+    final textLen = text.codePointCount();
+    final otherLen = other.codePointCount();
     return otherLen <= textLen ? size : Math.max(1.6, size * textLen / otherLen);
   }
 

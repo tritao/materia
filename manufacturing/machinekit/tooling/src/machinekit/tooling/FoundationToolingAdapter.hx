@@ -13,9 +13,9 @@ class FoundationToolingAdapter {
       revision:Int,
       ?context:materia.casting.CastingInterfaceContext):CastingToolingInput {
     foundation.body.finishedCavities();
-    var expected:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
+    final expected:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
     for (row in foundation.insertLocations()) {
-      var spec = row.part.insertSpec();
+      final spec = row.part.insertSpec();
       if (spec.anchorage is Bolted(_, _)) {
         expected.push({owner: row.id, pose: row.pose, spec: spec});
       }
@@ -50,7 +50,7 @@ class FoundationToolingAdapter {
   static function insert(row:machinekit.structural.MineralFoundation.PostCureInsertPlacement):CastingToolingInsert {
     if (row.part.buildStage() != materia.casting.InsertStages.InsertStage.Service)
       throw "Foundation design requires a service-stage insert: " + row.id;
-    var source = row.part.insertSpec();
+    final source = row.part.insertSpec();
     return {
       id: row.id,
       body: source.body,
@@ -82,11 +82,11 @@ class FoundationToolingAdapter {
         pending:Int,
         unsupported:Int
       } {
-    var input = snapshot(foundation, document.input.id, document.input.revision, context);
+    final input = snapshot(foundation, document.input.id, document.input.revision, context);
     if (ToolingCodec.inputFingerprint(input) != ToolingCodec.inputFingerprint(document.input))
       throw "Foundation casting review source differs from document";
-    var review = materia.tooling.process.CastabilityAnalysis.sourceReview(document);
-    var validation = review.validation.concat(InsertAnchorReview.review(input));
+    final review = materia.tooling.process.CastabilityAnalysis.sourceReview(document);
+    final validation = review.validation.concat(InsertAnchorReview.review(input));
     if (foundation.body.collisionHullQualification.status
       == Unsupported) {
       validation.push(materia.tooling.process.FillAnalysis.check("casting.collision-hull.unsupported." + input.id,

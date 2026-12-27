@@ -25,19 +25,19 @@ function stripFixings(text:String):String {
 
 function auto(text:String):SteelLayout {
   final bare = stripFixings(text.replace('floorProfile = "C90S41"', ''));
-  final settings = new SteelRules("", "", "", "20", false, true, "C90S41", "y", 600);
+  final settings = SteelRules("", "", "", "20", false, true, "C90S41", "y", 600);
   return SteelLayout.preview(FramingPipeline.load(bare).unwrap(), settings).unwrap();
 }
 
 @:test function splitSupports():Void {
-  final manual = new ResolvedFraming(FramingPipeline.load(source()).unwrap().building);
+  final manual = ResolvedFraming(FramingPipeline.load(source()).unwrap().building);
   final layout = auto(source());
   Expect.equal(layout.supports.seats.length, 3);
   Expect.equal(layout.bearings.length, manual.bearings.length);
   Expect.equal(layout.audit.errors, 0);
   Expect.equal(layout.audit.reviews, 0);
   final saved = layout.accept(layout.base, layout.rules).unwrap().binding.document.source;
-  final reopened = new ResolvedFraming(FramingPipeline.load(saved).unwrap().building);
+  final reopened = ResolvedFraming(FramingPipeline.load(saved).unwrap().building);
   for (frame in [manual, layout.frame, reopened]) {
     final row = frame.bearings.filter(b -> b.spec.rim == "start");
     Expect.equal(row.length, 4);
@@ -50,7 +50,7 @@ function auto(text:String):SteelLayout {
     for (b in row) Expect.equal(manual.bearings.exists(a -> a.spec.target == b.spec.target && a.x == b.x), true);
   }
   manual.bearings.splice(0, 1);
-  final broken = new ConnectionAudit(manual);
+  final broken = ConnectionAudit(manual);
   Expect.equal(broken.findings.exists(f -> f.code == "MISSING_BEARING"), true);
   Expect.equal(broken.findings.exists(f -> f.code == "FLOOR_SUPPORT"), true);
 }
@@ -59,7 +59,7 @@ function auto(text:String):SteelLayout {
   final gap = source().replace("startX = 925mm", "startX = 1025mm");
   Expect.equal(FramingPipeline.load(gap).isErr(), true);
   final layout = auto(gap);
-  final issue = layout.supports.reviews[0].diagnostic ?? throw new Exception("Missing gap");
+  final issue = layout.supports.reviews[0].diagnostic ?? throw Exception("Missing gap");
   Expect.equal(issue.a.x == 925 && issue.b.x == 1025, true);
   Expect.equal(issue.marks.length, 0);
   Expect.equal(layout.repair(issue, "x", 600).isErr(), true);
@@ -70,17 +70,17 @@ function auto(text:String):SteelLayout {
 
 @:test function splitBeams():Void {
   final text = Embed.text("../../examples/split-beam-rim.hxon");
-  final frame = new ResolvedFraming(FramingPipeline.load(text).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(text).unwrap().building);
   final bare = stripFixings(text.replace('floorProfile = "C90S41"', '').replace('joistAxis = "x"', ''));
   final layout = SteelLayout.preview(FramingPipeline.load(bare).unwrap(),
-    new SteelRules("", "", "", "20", false, true, "C90S41", "x")).unwrap();
+    SteelRules("", "", "", "20", false, true, "C90S41", "x")).unwrap();
   for (snapshot in [frame, layout.frame]) {
     final row = snapshot.bearings.filter(b -> b.spec.rim == "start");
     Expect.equal(row.length, 4);
     Expect.equal(row.exists(b -> b.spec.target == "b1" && b.y <= 1790), true);
     Expect.equal(row.exists(b -> b.spec.target == "b3" && b.y >= 2210), true);
     for (i in 1...row.length) Expect.equal(row[i - 1].y - row[i].y <= 600, true);
-    final audit = new ConnectionAudit(snapshot);
+    final audit = ConnectionAudit(snapshot);
     Expect.equal(audit.errors, 0);
     Expect.equal(audit.findings.count(f -> f.code == "BEAM_SUPPORT"), 3);
   }
@@ -101,7 +101,7 @@ function auto(text:String):SteelLayout {
   Expect.equal(layout.audit.errors, 0);
   for (i in 1...row.length) Expect.equal(row[i].x - row[i - 1].x <= 600, true);
   final reopened =
-    new ResolvedFraming(FramingPipeline.load(layout.candidate.binding.document.source).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(layout.candidate.binding.document.source).unwrap().building);
   Expect.equal(reopened.bearings.length, 9);
   for (a in row) Expect.equal(reopened.bearings.exists(b -> b.id == a.id && b.x == a.x), true);
 }
@@ -126,9 +126,9 @@ function auto(text:String):SteelLayout {
 @:test function repairPreview():Void {
   final text = Embed.text("../../examples/rim-repair.hxon");
   final base = FramingPipeline.load(text).unwrap();
-  final settings = new SteelRules("c2", "c1", "c3", "", true, true, "C90S41", "y");
+  final settings = SteelRules("c2", "c1", "c3", "", true, true, "C90S41", "y");
   final original = SteelLayout.preview(base, settings).unwrap();
-  final issue = original.supports.reviews[0].diagnostic ?? throw new Exception("Missing diagnostic");
+  final issue = original.supports.reviews[0].diagnostic ?? throw Exception("Missing diagnostic");
   Expect.equal(issue.rim, "end");
   Expect.equal(issue.panel, "slab-d2");
   Expect.equal(issue.a.x == 0 && issue.b.x == 5400 && issue.a.z == 2910, true);
@@ -148,7 +148,7 @@ function auto(text:String):SteelLayout {
 @:test function inspectSavedPanel():Void {
   final bare = stripFixings(source());
   final base = FramingPipeline.load(bare).unwrap();
-  final opts = new SteelRules("", "", "", autoBase: true, rimPanel: "slab-a2");
+  final opts = SteelRules("", "", "", autoBase: true, rimPanel: "slab-a2");
   final proposal = SteelLayout.preview(base, opts).unwrap();
   Expect.equal(proposal.walls.length, 0);
   Expect.equal(proposal.supports.floors.length, 0);
@@ -162,7 +162,7 @@ function auto(text:String):SteelLayout {
     "y = 2000mm\n    width = 300mm\n    depth = 600mm"));
   final plan = FramingPipeline.load(reversed).unwrap();
   final review = SteelLayout.preview(plan, opts).unwrap();
-  final d = review.supports.reviews[0].diagnostic ?? throw new Exception("Missing blocked row");
+  final d = review.supports.reviews[0].diagnostic ?? throw Exception("Missing blocked row");
   Expect.equal(d.issue.blocked, true);
   Expect.equal(d.marks.length > 0, true);
   Expect.equal(d.a.x == d.b.x && d.a.y > d.b.y, true);

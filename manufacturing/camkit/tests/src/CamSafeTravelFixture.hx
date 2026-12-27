@@ -8,18 +8,18 @@ import toolpathkit.tool.Tool;
 /** Mixed profile and drill job verifies safe travel across tool changes. */
 class CamSafeTravelFixture {
   public static function run(check:(Bool, String) -> Void):Void {
-    var contour = new CamContour([
-      new Vec3(0.01, 0.01, 0),
-      new Vec3(0.03, 0.01, 0),
-      new Vec3(0.03, 0.02, 0),
-      new Vec3(0.01, 0.02, 0)
+    final contour = CamContour([
+      Vec3(0.01, 0.01, 0),
+      Vec3(0.03, 0.01, 0),
+      Vec3(0.03, 0.02, 0),
+      Vec3(0.01, 0.02, 0)
     ]);
-    var profileTool = new Tool(21, 0, 0.002);
-    var drillTool = new Tool(22, 0, 0.001);
-    var job = new CamJob(0.005, 10000, new Vec3(0.002, 0.002, -0.001));
-    var program = job.profile(contour, profileTool, -0.003, 0.005, "outside", 0.002, 0.001).drill([
-      new Vec3(0.018, 0.015, 0),
-      new Vec3(0.024, 0.015, 0)
+    final profileTool = Tool(21, 0, 0.002);
+    final drillTool = Tool(22, 0, 0.001);
+    final job = CamJob(0.005, 10000, Vec3(0.002, 0.002, -0.001));
+    final program = job.profile(contour, profileTool, -0.003, 0.005, "outside", 0.002, 0.001).drill([
+      Vec3(0.018, 0.015, 0),
+      Vec3(0.024, 0.015, 0)
     ],
       drillTool,
       -0.004,
@@ -32,9 +32,12 @@ class CamSafeTravelFixture {
       0.002,
       0.001).finish();
 
-    var current = new Vec3(0.002, 0.002, -0.001);
-    var firstRapid = false, toolChanges = 0;
-    var profilePlunges = 0, drillFeeds = 0, xyRapids = 0;
+    var current = Vec3(0.002, 0.002, -0.001);
+    var firstRapid = false;
+    var toolChanges = 0;
+    var profilePlunges = 0;
+    var drillFeeds = 0;
+    var xyRapids = 0;
     for (op in program.ops) {
       switch op {
         case Move(kind, Line(a, b), _, _, _) if (kind == Rapid || kind == Link || kind == Retract):
@@ -73,14 +76,14 @@ class CamSafeTravelFixture {
     check(toolChanges == 3 && xyRapids >= 3 && profilePlunges >= 3 && drillFeeds == 2,
       "mixed job covers profile passes, two holes and two tool switches");
 
-    var machine = new CamTestRig();
+    final machine = CamTestRig();
     machine.toolLibrary.set(profileTool);
     machine.toolLibrary.set(drillTool);
     check(CamTestLowering.lower(program, machine).diagnostics.length == 0, "mixed tool job lowers through MotionKit");
-    var source = machine.export(program, CamTestSetup.standard());
+    final source = machine.export(program, CamTestSetup.standard());
     check(source.split("\n").filter(line -> line.startsWith("G0 "))[0] == "G0 Z5",
       "nonzero initial XY is retained by a Z-only first retract");
-    var imported = machine.compileDetailed(source, new Vec3(0.002, 0.002, -0.001));
+    final imported = machine.compileDetailed(source, Vec3(0.002, 0.002, -0.001));
     check(imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
       "mixed tool G-code round trip keeps operation order");
     for (index in 0...program.ops.length) {
@@ -100,17 +103,18 @@ class CamSafeTravelFixture {
       }
     }
 
-    var rejectedJob = new CamJob(0.005, 10000), rejected = false;
+    final rejectedJob = CamJob(0.005, 10000);
+    var rejected = false;
     try rejectedJob.profile(contour,
       profileTool, -0.001, 0.005, "outside", 0.002, 0.006) catch (_:Exception) rejected = true;
     check(rejected, "profile rejects plunge feed above cutting feed");
     rejected = false;
     try rejectedJob.finish() catch (_:Exception) rejected = true;
     check(rejected, "invalid profile feed leaves no partial CAM operation");
-    var badDrill = new CamJob(0.005, 10000);
+    final badDrill = CamJob(0.005, 10000);
     rejected = false;
-    try badDrill.drill([new Vec3(0.018,
-      0.015, 0), new Vec3(0.024, 0.015, 0.01)], drillTool, -0.004, 0.001, 0.0008) catch (_:Exception) rejected = true;
+    try badDrill.drill([Vec3(0.018,
+      0.015, 0), Vec3(0.024, 0.015, 0.01)], drillTool, -0.004, 0.001, 0.0008) catch (_:Exception) rejected = true;
     check(rejected, "drill validates all hole positions before cutting");
     rejected = false;
     try badDrill.finish() catch (_:Exception) rejected = true;

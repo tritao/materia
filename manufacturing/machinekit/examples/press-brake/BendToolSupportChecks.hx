@@ -26,28 +26,31 @@ class BendToolSupportChecks {
   public static function run():Void {
     checks = 0;
     checkHornCandidates();
-    var identity = Location.identity(), positive = zone(Math.PI / 2), negative = zone(-Math.PI / 2);
+    final identity = Location.identity();
+    final positive = zone(Math.PI / 2);
+    final negative = zone(-Math.PI / 2);
     range(positive, identity, 0, 0, 5);
     range(positive, identity, 1, 0, 10);
     range(positive, identity, 2, -2, 3);
     range(negative, identity, 0, 0, 5);
     range(negative, identity, 2, -5, 0);
-    var c = Math.sqrt(0.5), tilted = new Location(new Plane(new Vector(), new Vector(c, 0, c), new Vector(-c, 0, c)));
+    final c = Math.sqrt(0.5);
+    final tilted = Location(Plane(Vector(), Vector(c, 0, c), Vector(-c, 0, c)));
     range(positive, tilted, 0, 0, c * (5 * (Math.sqrt(2) - 1) + 2));
     for (angle in [0.0, 1e-8, -1e-8, Math.PI / 2, -Math.PI / 2, Math.PI, -Math.PI]) {
-      var stock = zone(angle);
-      for (placement in [identity, tilted, Location.translation(new Vector(7, -3, 11)).compose(tilted)]) {
+      final stock = zone(angle);
+      for (placement in [identity, tilted, Location.translation(Vector(7, -3, 11)).compose(tilted)]) {
         for (axis in [
           Vector.X(),
           Vector.Y(),
           Vector.Z(),
-          new Vector(1, 2, 3).normalized()
+          Vector(1, 2, 3).normalized()
         ]) {
-          var bound = PressBendToolBounds.projectionAlong(stock, placement, axis);
+          final bound = PressBendToolBounds.projectionAlong(stock, placement, axis);
           for (i in 0...201) {
             for (along in [0.0, 10.0]) {
               for (depth in [0.0, 1.0, 2.0]) {
-                var value = placement.plane.toWorld(stock.point(i / 200, along, depth)).dot(axis);
+                final value = placement.plane.toWorld(stock.point(i / 200, along, depth)).dot(axis);
                 check(value >= bound[0] - 1e-8 && value <= bound[1] + 1e-8,
                   "Exact support contains independent interior and boundary samples");
               }
@@ -56,7 +59,7 @@ class BendToolSupportChecks {
         }
       }
     }
-    var hem = new BendZone(2, identity, Math.PI, 2 * Math.PI, 10, 2, 2);
+    final hem = BendZone(2, identity, Math.PI, 2 * Math.PI, 10, 2, 2);
     range(hem, identity, 0, 0, 2);
     range(hem, identity, 2, -2, 2);
     check(!PressBendToolSeparation.clear(hem, identity, tool(rect(4, -0.1, 2, 0.2), 0.9, 1.1)),
@@ -67,7 +70,7 @@ class BendToolSupportChecks {
       "Containing tool cannot receive a clearance certificate");
     check(!PressBendToolSeparation.clear(positive, identity, tool(rect(2, 0.5, 2, 1), 2, 4)),
       "Known annular material penetration cannot receive clearance");
-    var disk = new WallOutline([Segment.arc(new Vec2(4, 1), 2, 0, 2 * Math.PI)]);
+    final disk = WallOutline([Segment.arc(Vec2(4, 1), 2, 0, 2 * Math.PI)]);
     check(!PressBendToolSeparation.clear(positive, identity, tool(disk, 2, 4)),
       "Rounded tool penetration retains material ownership");
     // These points lie strictly inside the strip. Each small tool contains its witness;
@@ -75,8 +78,8 @@ class BendToolSupportChecks {
     for (stock in [positive, negative]) {
       for (placement in [identity, tilted]) {
         for (i in 1...10) {
-          var point = placement.plane.toWorld(stock.point(i / 10, 5, 1));
-          var obstacle = tool(rect(point.y - 0.1, point.z - 0.1, 0.2, 0.2), point.x - 0.1, point.x + 0.1);
+          final point = placement.plane.toWorld(stock.point(i / 10, 5, 1));
+          final obstacle = tool(rect(point.y - 0.1, point.z - 0.1, 0.2, 0.2), point.x - 0.1, point.x + 0.1);
           check(!PressBendToolSeparation.clear(stock, placement, obstacle),
             "Interior witness forbids a false separation certificate");
         }
@@ -85,39 +88,39 @@ class BendToolSupportChecks {
     trace("Bend tool support checks passed: " + checks);
   }
   static function checkHornCandidates():Void {
-    var sheet = SheetDemoParts.p1();
-    var punch:ToolProfile = Punch(ToolingCatalogue.straight());
-    var die = new ToolRow([new ToolSegment(SingleV(ToolingCatalogue.dies()[1]), 200)], []);
-    var plain = new ToolStation("plain",
-      new ToolRow([new ToolSegment(punch, 100), new ToolSegment(punch, 50)], [0]),
+    final sheet = SheetDemoParts.p1();
+    final punch:ToolProfile = Punch(ToolingCatalogue.straight());
+    final die = ToolRow([ToolSegment(SingleV(ToolingCatalogue.dies()[1]), 200)], []);
+    final plain = ToolStation("plain",
+      ToolRow([ToolSegment(punch, 100), ToolSegment(punch, 50)], [0]),
       die,
       700);
-    var relieved = new ToolStation("relieved",
-      new ToolRow([new ToolSegment(punch, 100, new ToolHorn(ToolHornEnd.Left, 25, 25)), new ToolSegment(punch, 50)],
+    final relieved = ToolStation("relieved",
+      ToolRow([ToolSegment(punch, 100, ToolHorn(ToolHornEnd.Left, 25, 25)), ToolSegment(punch, 50)],
       [0]),
       die,
       700);
-    var plainGeometry = PressGeometryChecksFixture.reference(new ToolLayout(1600, [plain]), true, 30);
-    var hornGeometry = PressGeometryChecksFixture.reference(new ToolLayout(1600, [relieved]), true, 30);
+    final plainGeometry = PressGeometryChecksFixture.reference(ToolLayout(1600, [plain]), true, 30);
+    final hornGeometry = PressGeometryChecksFixture.reference(ToolLayout(1600, [relieved]), true, 30);
     check(!BendCandidates.centers(sheet, sheet.bends()[0], plain, plainGeometry, true, false).contains(-25),
       "Unrelieved fixture has no event or midpoint at the horn transition alignment");
     check(BendCandidates.centers(sheet, sheet.bends()[0], relieved, hornGeometry, true, false).contains(-25),
       "Horn boundary at -75 mm aligned with the -50 mm seam end contributes center -25 mm");
   }
-  static function zone(angle:Float):BendZone return new BendZone(1, Location.identity(), angle, 2 * Math.PI, 10, 2, 1);
+  static function zone(angle:Float):BendZone return BendZone(1, Location.identity(), angle, 2 * Math.PI, 10, 2, 1);
   static function range(stock:BendZone, placement:Location, axis:Int, low:Float, high:Float):Void {
-    var actual = PressBendToolBounds.projection(stock, placement, axis);
+    final actual = PressBendToolBounds.projection(stock, placement, axis);
     check(Math.abs(actual[0] - low) <= 1e-8 && Math.abs(actual[1] - high) <= 1e-8,
       "Analytic coordinate extrema match independent dimensions");
   }
   static function rect(y:Float, z:Float, width:Float, height:Float):WallOutline return WallOutline.polygon([
-    new Vec2(y, z),
-    new Vec2(y + width, z),
-    new Vec2(y + width, z + height),
-    new Vec2(y, z + height)
+    Vec2(y, z),
+    Vec2(y + width, z),
+    Vec2(y + width, z + height),
+    Vec2(y, z + height)
   ]);
   static function tool(section:WallOutline, first:Float,
-      last:Float):ToolContactPrism return new ToolContactPrism(section,
+      last:Float):ToolContactPrism return ToolContactPrism(section,
     first,
     last);
   static function check(value:Bool, message:String):Void {

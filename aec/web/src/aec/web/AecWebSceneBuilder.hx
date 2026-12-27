@@ -75,7 +75,7 @@ class AecWebSceneBuilder {
     final boxes:Array<JsonValue> = [];
     final meshes:Array<JsonValue> = [];
     final pipes:Array<JsonValue> = [];
-    final bounds = new SceneBounds();
+    final bounds = SceneBounds();
 
     emitFoundations(building, boxes, bounds);
     for (storey in building.storeys) {
@@ -96,18 +96,18 @@ class AecWebSceneBuilder {
     }
 
     return Object(JsonObject.of([
-      new JsonField("bounds", Object(JsonObject.of([
-        new JsonField("min", List([mm(bounds.minX), mm(bounds.minY), mm(bounds.minZ)])),
-        new JsonField("max", List([mm(bounds.maxX), mm(bounds.maxY), mm(bounds.maxZ)]))
+      JsonField("bounds", Object(JsonObject.of([
+        JsonField("min", List([mm(bounds.minX), mm(bounds.minY), mm(bounds.minZ)])),
+        JsonField("max", List([mm(bounds.maxX), mm(bounds.maxY), mm(bounds.maxZ)]))
       ]))),
-      new JsonField("counts", Object(JsonObject.of([
-        new JsonField("boxes", Integer(boxes.length)),
-        new JsonField("meshes", Integer(meshes.length)),
-        new JsonField("pipes", Integer(pipes.length))
+      JsonField("counts", Object(JsonObject.of([
+        JsonField("boxes", Integer(boxes.length)),
+        JsonField("meshes", Integer(meshes.length)),
+        JsonField("pipes", Integer(pipes.length))
       ]))),
-      new JsonField("boxes", List(boxes)),
-      new JsonField("meshes", List(meshes)),
-      new JsonField("pipes", List(pipes))
+      JsonField("boxes", List(boxes)),
+      JsonField("meshes", List(meshes)),
+      JsonField("pipes", List(pipes))
     ]));
   }
 
@@ -434,15 +434,15 @@ class AecWebSceneBuilder {
   }
 
   static function emitFraming(framing:ResolvedFraming, boxes:Array<JsonValue>, bounds:SceneBounds):Void {
-    final hostMeta = new Map<String, HostTag>();
+    final hostMeta = Map<String, HostTag>();
     for (host in framing.hosts()) {
       final isRoof = host.isRoof();
       final kind = host.isWall() ? "steel_wall" : host.isFloor() ? "steel_floor" : "steel_roof";
-      hostMeta.set(host.id, new HostTag(host.level, kind, isRoof));
+      hostMeta.set(host.id, HostTag(host.level, kind, isRoof));
     }
     for (p in framing.purlins) {
       for (part in p.parts) {
-        hostMeta.set(part.id, new HostTag(p.roof.spec.level, "steel_roof", true));
+        hostMeta.set(part.id, HostTag(p.roof.spec.level, "steel_roof", true));
       }
     }
 
@@ -450,7 +450,7 @@ class AecWebSceneBuilder {
     for (box in steelBoxes) {
       final slash = box.id.find("/");
       final hostId = slash == null ? box.id : box.id.slice(box.id.startIndex(), slash);
-      final tag = hostMeta.get(hostId) ?? hostMeta.get(box.id) ?? new HostTag("", "steel_member", false);
+      final tag = hostMeta.get(hostId) ?? hostMeta.get(box.id) ?? HostTag("", "steel_member", false);
       final color = switch tag.kind {
         case "steel_wall": "#38bdf8";
         case "steel_floor": "#2dd4bf";
@@ -464,17 +464,17 @@ class AecWebSceneBuilder {
       final a1 = box.axes[1];
       final a2 = box.axes[2];
       boxes.push(Object(JsonObject.of([
-        new JsonField("id", Text(box.id)),
-        new JsonField("label", Text('Steel member ${box.id}')),
-        new JsonField("kind", Text(tag.kind)),
-        new JsonField("layer", Text("framing")),
-        new JsonField("storey", Text(tag.storey)),
-        new JsonField("isRoof", Bool(tag.isRoof)),
-        new JsonField("color", Text(color)),
-        new JsonField("opacity", Number(1.0)),
-        new JsonField("c", List([mm(box.centre.x), mm(box.centre.y), mm(box.centre.z)])),
-        new JsonField("h", List([mm(box.half[0]), mm(box.half[1]), mm(box.half[2])])),
-        new JsonField("a", List([
+        JsonField("id", Text(box.id)),
+        JsonField("label", Text('Steel member ${box.id}')),
+        JsonField("kind", Text(tag.kind)),
+        JsonField("layer", Text("framing")),
+        JsonField("storey", Text(tag.storey)),
+        JsonField("isRoof", Bool(tag.isRoof)),
+        JsonField("color", Text(color)),
+        JsonField("opacity", Number(1.0)),
+        JsonField("c", List([mm(box.centre.x), mm(box.centre.y), mm(box.centre.z)])),
+        JsonField("h", List([mm(box.half[0]), mm(box.half[1]), mm(box.half[2])])),
+        JsonField("a", List([
           axisVal(a0.x), axisVal(a0.y), axisVal(a0.z),
           axisVal(a1.x), axisVal(a1.y), axisVal(a1.z),
           axisVal(a2.x), axisVal(a2.y), axisVal(a2.z)
@@ -489,17 +489,17 @@ class AecWebSceneBuilder {
       bounds.include(seg.a.x, seg.a.y, seg.a.z);
       bounds.include(seg.b.x, seg.b.y, seg.b.z);
       pipes.push(Object(JsonObject.of([
-        new JsonField("id", Text('${seg.id}:${seg.index}')),
-        new JsonField("label", Text('${seg.label} (${seg.system} Ø${seg.diameter}mm)')),
-        new JsonField("kind", Text('mep_${seg.system}')),
-        new JsonField("system", Text(seg.system)),
-        new JsonField("layer", Text("mep")),
-        new JsonField("storey", Text(seg.a.level)),
-        new JsonField("isRoof", Bool(false)),
-        new JsonField("color", Text(seg.ink())),
-        new JsonField("diameter", Integer(seg.diameter)),
-        new JsonField("a", List([mm(seg.a.x), mm(seg.a.y), mm(seg.a.z)])),
-        new JsonField("b", List([mm(seg.b.x), mm(seg.b.y), mm(seg.b.z)]))
+        JsonField("id", Text('${seg.id}:${seg.index}')),
+        JsonField("label", Text('${seg.label} (${seg.system} Ø${seg.diameter}mm)')),
+        JsonField("kind", Text('mep_${seg.system}')),
+        JsonField("system", Text(seg.system)),
+        JsonField("layer", Text("mep")),
+        JsonField("storey", Text(seg.a.level)),
+        JsonField("isRoof", Bool(false)),
+        JsonField("color", Text(seg.ink())),
+        JsonField("diameter", Integer(seg.diameter)),
+        JsonField("a", List([mm(seg.a.x), mm(seg.a.y), mm(seg.a.z)])),
+        JsonField("b", List([mm(seg.b.x), mm(seg.b.y), mm(seg.b.z)]))
       ])));
     }
     for (pt in routes.points) {
@@ -515,9 +515,12 @@ class AecWebSceneBuilder {
   static function addAabb(boxes:Array<JsonValue>, bounds:SceneBounds, id:String, label:String, kind:String,
       layer:String, storey:String, isRoof:Bool, color:String, opacity:Float,
       x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float):Void {
-    final loX = Math.min(x0, x1), hiX = Math.max(x0, x1);
-    final loY = Math.min(y0, y1), hiY = Math.max(y0, y1);
-    final loZ = Math.min(z0, z1), hiZ = Math.max(z0, z1);
+    final loX = Math.min(x0, x1);
+    final hiX = Math.max(x0, x1);
+    final loY = Math.min(y0, y1);
+    final hiY = Math.max(y0, y1);
+    final loZ = Math.min(z0, z1);
+    final hiZ = Math.max(z0, z1);
     final hx = (hiX - loX) / 2.0;
     final hy = (hiY - loY) / 2.0;
     final hz = (hiZ - loZ) / 2.0;
@@ -527,16 +530,16 @@ class AecWebSceneBuilder {
     final cz = (loZ + hiZ) / 2.0;
     bounds.includeBox(cx, cy, cz, hx, hy, hz);
     boxes.push(Object(JsonObject.of([
-      new JsonField("id", Text(id)),
-      new JsonField("label", Text(label)),
-      new JsonField("kind", Text(kind)),
-      new JsonField("layer", Text(layer)),
-      new JsonField("storey", Text(storey)),
-      new JsonField("isRoof", Bool(isRoof)),
-      new JsonField("color", Text(color)),
-      new JsonField("opacity", Number(opacity)),
-      new JsonField("c", List([mm(cx), mm(cy), mm(cz)])),
-      new JsonField("h", List([mm(hx), mm(hy), mm(hz)]))
+      JsonField("id", Text(id)),
+      JsonField("label", Text(label)),
+      JsonField("kind", Text(kind)),
+      JsonField("layer", Text(layer)),
+      JsonField("storey", Text(storey)),
+      JsonField("isRoof", Bool(isRoof)),
+      JsonField("color", Text(color)),
+      JsonField("opacity", Number(opacity)),
+      JsonField("c", List([mm(cx), mm(cy), mm(cz)])),
+      JsonField("h", List([mm(hx), mm(hy), mm(hz)]))
     ])));
   }
 
@@ -709,16 +712,16 @@ class AecWebSceneBuilder {
       storey:String, isRoof:Bool, color:String, opacity:Float, positions:Array<JsonValue>,
       indices:Array<JsonValue>):Void {
     meshes.push(Object(JsonObject.of([
-      new JsonField("id", Text(id)),
-      new JsonField("label", Text(label)),
-      new JsonField("kind", Text(kind)),
-      new JsonField("layer", Text(layer)),
-      new JsonField("storey", Text(storey)),
-      new JsonField("isRoof", Bool(isRoof)),
-      new JsonField("color", Text(color)),
-      new JsonField("opacity", Number(opacity)),
-      new JsonField("positions", List(positions)),
-      new JsonField("indices", List(indices))
+      JsonField("id", Text(id)),
+      JsonField("label", Text(label)),
+      JsonField("kind", Text(kind)),
+      JsonField("layer", Text(layer)),
+      JsonField("storey", Text(storey)),
+      JsonField("isRoof", Bool(isRoof)),
+      JsonField("color", Text(color)),
+      JsonField("opacity", Number(opacity)),
+      JsonField("positions", List(positions)),
+      JsonField("indices", List(indices))
     ])));
   }
 

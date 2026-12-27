@@ -9,14 +9,10 @@ import robotkit.skill.SkillStatus;
 
 /** Runs a planned arm program through the same lifecycle as the other robot skills. */
 class MotionProgramSkill implements Skill {
-  final motion:ManipulatorMotion;
-  final program:MotionProgram;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
 
-  public function new(motion:ManipulatorMotion, program:MotionProgram) {
+  public function new(final motion:ManipulatorMotion, final program:MotionProgram) {
     if (motion == null || program == null) throw "MotionProgramSkill needs motion and a program";
-    this.motion = motion;
-    this.program = program;
   }
 
   public function start():Void {

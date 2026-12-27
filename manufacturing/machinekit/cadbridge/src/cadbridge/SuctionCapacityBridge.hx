@@ -30,7 +30,7 @@ class SuctionCapacityBridge {
     for (member in effector.components()) {
       if (member.id == cupInstanceId) {
         found = true;
-        var cup = SuctionFacet.of(member.component);
+        final cup = SuctionFacet.of(member.component);
         if (cup != null) {
           suction = true;
           effectiveArea = cup.effectiveAreaMm2;
@@ -43,22 +43,22 @@ class SuctionCapacityBridge {
     if (!found) throw 'Unknown suction cup "$cupInstanceId"';
     if (!suction) throw 'Member "$cupInstanceId" is not a suction cup';
     if (effectiveArea == null) throw 'Suction cup "$cupInstanceId" has no effective sealed area';
-    var chain = effector.upstreamChain(cupInstanceId, vacuumPort);
+    final chain = effector.upstreamChain(cupInstanceId, vacuumPort);
     for (member in effector.components()) {
-      var source = VacuumSourceFacet.of(member.component);
+      final source = VacuumSourceFacet.of(member.component);
       if (source != null && chain.contains('${member.id}/${source.outputPort}')) {
-        var rating = source.ratedVacuumKpa;
+        final rating = source.ratedVacuumKpa;
         if (rating == null) throw 'Vacuum generator "${member.id}" has no pressure rating';
         if (minimumCupVacuumKpa > rating + 1e-9) throw 'Cup vacuum exceeds generator "${member.id}" rating';
       }
     }
-    var solved = effector.solve(state);
-    var memberPose = solved.poses.get(cupInstanceId);
+    final solved = effector.solve(state);
+    final memberPose = solved.poses.get(cupInstanceId);
     if (memberPose == null) throw 'Missing solved pose for "$cupInstanceId"';
-    var mountTContact = AssemblyFrames.compose(AssemblyFrames.inverse(solved.mountWorld),
+    final mountTContact = AssemblyFrames.compose(AssemblyFrames.inverse(solved.mountWorld),
       AssemblyFrames.compose(memberPose, effector.memberConnectorFrame(cupInstanceId, contactConnector)));
-    var flangeTCup = EndEffectorFrames.toRobotFrame(new machinekit.robotics.ConnectorFrame(mountTContact));
-    return new SuctionGrip(flangeTCup,
+    final flangeTCup = EndEffectorFrames.toRobotFrame(machinekit.robotics.ConnectorFrame(mountTContact));
+    return SuctionGrip(flangeTCup,
       effectiveArea * 1e-6,
       minimumCupVacuumKpa,
       frictionCoefficient,

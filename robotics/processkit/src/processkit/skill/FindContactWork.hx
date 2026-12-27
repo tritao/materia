@@ -9,17 +9,13 @@ import robotkit.skill.SkillStatus;
 
 /** Acquire an accepted work frame through executed, source-identified contact probes. */
 class FindContactWork implements Skill {
-  final make:() -> ContactRegistrationRunner;
-  final accept:(ContactRegistrationRunner) -> Void;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   var runner:Null<ContactRegistrationRunner> = null;
-  public function new(make:() -> ContactRegistrationRunner, accept:(ContactRegistrationRunner) -> Void) {
+  public function new(final make:() -> ContactRegistrationRunner, final accept:(ContactRegistrationRunner) -> Void) {
     if (make == null
       || accept == null) {
       throw "Finding work needs an executed registration factory and evidence consumer";
     }
-    this.make = make;
-    this.accept = accept;
   }
   public function start():Void {
     lifecycle.begin();
@@ -32,27 +28,27 @@ class FindContactWork implements Skill {
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
     try {
-      var active = runner;
+      final active = runner;
       if (active == null) {
         lifecycle.fail("Contact registration skill has no active runner");
         return lifecycle.status();
       }
       active.update(durationSeconds);
-      var activeFailure = active.failure;
+      final activeFailure = active.failure;
       if (activeFailure != null) lifecycle.fail(activeFailure);
       else if (active.completed()) {
         accept(active);
         lifecycle.succeed("work frame measured from contacts");
       }
     } catch (error:Exception) {
-      var active = runner;
+      final active = runner;
       active?.cancel();
       lifecycle.fail('$error');
     }
     return lifecycle.status();
   }
   public function cancel():Void {
-    var active = runner;
+    final active = runner;
     active?.cancel();
     lifecycle.cancel();
   }

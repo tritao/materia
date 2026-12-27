@@ -30,11 +30,12 @@ class LiveControls implements materia.project.LiveDisplay.LiveInputs {
   /** Where `simulation` has its robots' joints relative to the design pose, in metres and radians; null when inactive. */
   public static function simulated(simulation:ApplicationSimulation):Null<Map<String, Float>> {
     if (!simulation.isActive()) return null;
-    var positions:Map<String, Float> = [];
-    var ids = simulation.simulatedRobotIds();
+    final positions:Map<String, Float> = [];
+    final ids = simulation.simulatedRobotIds();
     for (robot in simulation.world.robots()) {
       if (!ids.contains(robot.id())) continue;
-      var joints = robot.description().joints, measured = robot.snapshot().positions;
+      final joints = robot.description().joints;
+      final measured = robot.snapshot().positions;
       if (joints.length != measured.length) continue;
       for (index in 0...joints.length) positions.set(joints[index], measured.get(index));
     }
@@ -42,13 +43,13 @@ class LiveControls implements materia.project.LiveDisplay.LiveInputs {
   }
 
   function valueOf(axis:MachineControlAxis):Float {
-    var live = livePositions?.get(axis.id);
+    final live = livePositions?.get(axis.id);
     return live == null ? axis.value : axis.value + (axis.unit == "mm" ? live * 1000.0 : live * 180.0 / Math.PI);
   }
 
   /** The joint, or null when the model has none called `id`: a display bound to it would otherwise just look idle. */
   function find(id:String):Null<MachineControlAxis> {
-    var axis = axes.get(id);
+    final axis = axes.get(id);
     // A signal without a binding reads the empty joint, and a model has no joints at all until its assembly loads.
     if (axis != null || id == "" || empty || reported.exists(id)) return axis;
     reported.set(id, true);
@@ -58,23 +59,25 @@ class LiveControls implements materia.project.LiveDisplay.LiveInputs {
 
   /** The joint's position, or 0 when the model has no such joint. */
   public function position(id:String):Float {
-    var axis = find(id);
+    final axis = find(id);
     return axis == null ? 0.0 : valueOf(axis);
   }
 
   /** True when a momentary button's joint is in the lower half of its travel; false for a joint the model lacks. */
   public function pressed(id:String):Bool {
-    var axis = find(id);
+    final axis = find(id);
     if (axis == null) return false;
-    var minimum = axis.minimum, maximum = axis.maximum;
+    final minimum = axis.minimum;
+    final maximum = axis.maximum;
     return minimum != null && maximum != null && valueOf(axis) < (minimum + maximum) / 2;
   }
 
   /** Which of a clicking joint's positions it is at (0 for the first); 0 for a joint without detents. */
   public function detentIndex(id:String):Int {
-    var axis = find(id);
+    final axis = find(id);
     if (axis == null || axis.detents.length == 0) return 0;
-    var best = 0, value = valueOf(axis);
+    var best = 0;
+    final value = valueOf(axis);
     for (i in 1...axis.detents.length) {
       if (Math.abs(axis.detents[i] - value)
         < Math.abs(axis.detents[best] - value)) {

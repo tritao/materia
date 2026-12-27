@@ -43,5 +43,5 @@ class ContourTool implements SketchTool {
     message = "";
     return pending;
   }
-  public function preview():SketchPreview return new SketchPreview();
+  public function preview():SketchPreview return SketchPreview();
 }

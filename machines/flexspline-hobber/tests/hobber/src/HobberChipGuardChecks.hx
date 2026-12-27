@@ -8,13 +8,13 @@ import materia.assembly.AssemblyFrames as F;
  * the carriage above the skirt aperture, so its running gap is not waived. */
 class HobberChipGuardChecks {
   public static function run(machine:FlexsplineHobber):Array<String> {
-    var model = new cadkit.modeling.AssemblyModel("mm");
+    final model = cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
-    var definition = model.definition("chip-coverage");
+    final definition = model.definition("chip-coverage");
     for (i in 0...definition.joints.length) {
-      var j = definition.joints[i];
+      final j = definition.joints[i];
       if (j.id == "X") {
-        var limits = j.limits;
+        final limits = j.limits;
         definition.joints[i] = {
           id: j.id,
           type: j.type,
@@ -47,9 +47,12 @@ class HobberChipGuardChecks {
         };
       }
     }
-    var state = new cadkit.modeling.AssemblyState(definition), cache = new PosedParts();
-    var members = machine.components(), back = F.inverse(HobberSkeleton.reference().workFrame()), count = 0;
-    var ids = [for (r in HobberChipCover.installations(HobberSkeleton.reference())) r.id]
+    final state = cadkit.modeling.AssemblyState(definition);
+    final cache = PosedParts();
+    final members = machine.components();
+    final back = F.inverse(HobberSkeleton.reference().workFrame());
+    var count = 0;
+    final ids = [for (r in HobberChipCover.installations(HobberSkeleton.reference())) r.id]
       .concat([for (p in HobberChipCover.plugs(HobberSkeleton.reference())) p.id]).concat([
         "Xbridge",
         "XnutBlock"
@@ -57,15 +60,15 @@ class HobberChipGuardChecks {
     for (x in [20.0, 45.0, 110.0, 115.0]) {
       state.setJoint("X", x);
       state.forwardKinematics();
-      var shields = [for (m in members) if (ids.contains(m.id)) cache.posed(m.component,
+      final shields = [for (m in members) if (ids.contains(m.id)) cache.posed(m.component,
         F.compose(back, state.worldPose(m.id)))];
       for (y in [-40.0, -20.0, 0.0, 20.0, 40.0]) {
         for (station in 0...45) {
-          var xx = 180.0 + station * 10,
-            ray = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(0.1, 214, 282, xx, y)),
-            hit = false;
+          final xx = 180.0 + station * 10;
+          final ray = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(0.1, 214, 282, xx, y));
+          var hit = false;
           for (p in shields) {
-            var common = p.intersect(ray);
+            final common = p.intersect(ray);
             if (common.volume() > 1e-5) hit = true;
             common.close();
             if (hit) break;
@@ -77,16 +80,16 @@ class HobberChipGuardChecks {
       }
       for (p in shields) p.close();
     }
-    var zguards = [for (m in members) if ([for (c in machine.zBellows) for (id in c.members()) id].contains(m.id))
+    final zguards = [for (m in members) if ([for (c in machine.zBellows) for (id in c.members()) id].contains(m.id))
       cache.posed(m.component, F.compose(back, state.worldPose(m.id)))];
     for (y in [-155.0, -145.0, -135.0, 73.0, 81.0, 89.0, 135.0, 145.0, 155.0]) {
       for (k in 0...22) {
         // Z guards travel with X: translate the ray by the same X displacement.
-        var ray = machinekit.component.PartRecordings
-          .evaluate(b -> b.cylinderAlong(new Vector(120 + 115, y, 320 + k * 20), Vector.X(), 0.1, 0, 26)),
-          hit = false;
+        final ray = machinekit.component.PartRecordings
+          .evaluate(b -> b.cylinderAlong(Vector(120 + 115, y, 320 + k * 20), Vector.X(), 0.1, 0, 26));
+        var hit = false;
         for (p in zguards) {
-          var common = p.intersect(ray);
+          final common = p.intersect(ray);
           if (common.volume() > 1e-5) hit = true;
           common.close();
         }

@@ -79,10 +79,10 @@ class MillCastingDetails {
   public var jointFixtureThread:machinekit.design.ThreadedHolePolicy.ThreadedHoleChoice;
   public var jointHolePitchMm:Float {
     get {
-      var clearance = machinekit.design.ThreadedHolePolicy.clearance(columnAnchorThread.clearanceDiameter);
-      var jack = machinekit.design.ThreadedHolePolicy.resolve(jointJackThread.thread, C45Bright);
-      var fixture = machinekit.design.ThreadedHolePolicy.resolve(jointFixtureThread.thread, C45Bright);
-      var separation = columnAnchorThread.clearanceDiameter / 2 + Math.max(jointJackThread.clearanceDiameter,
+      final clearance = machinekit.design.ThreadedHolePolicy.clearance(columnAnchorThread.clearanceDiameter);
+      final jack = machinekit.design.ThreadedHolePolicy.resolve(jointJackThread.thread, C45Bright);
+      final fixture = machinekit.design.ThreadedHolePolicy.resolve(jointFixtureThread.thread, C45Bright);
+      final separation = columnAnchorThread.clearanceDiameter / 2 + Math.max(jointJackThread.clearanceDiameter,
         jointFixtureThread.clearanceDiameter) / 2 + Math.max(Math.max(clearance.minWall, clearance.minClearance),
         Math.max(Math.max(jack.minWall, jack.minClearance), Math.max(fixture.minWall, fixture.minClearance)));
       return columnBoltLengthIncrement * Math.ceil(separation / columnBoltLengthIncrement);
@@ -91,7 +91,8 @@ class MillCastingDetails {
   public var columnBoltAccessDepth:Float {
     get {
       // Reserve a normal M8 head/tool envelope even with headless jacks.
-      var head = machinekit.standard.SocketHeadCapScrew.catalog().get(jointJackThread.thread.designation).headDiameter;
+      final head =
+        machinekit.standard.SocketHeadCapScrew.catalog().get(jointJackThread.thread.designation).headDiameter;
       return 2 * (jointHolePitchMm + head / 2 + jointToolClearanceMm);
     }
   }
@@ -123,7 +124,7 @@ class MillCastingDetails {
 
   /** A centred clearance bore retains the full policy wall on both sides. */
   public function minimumClearancePadSide(diameterMm:Float, thicknessMm:Float):Float {
-    var minimum = machinekit.structural.InsertAnchorGeometry.minimumClearancePadSide(diameterMm, thicknessMm,
+    final minimum = machinekit.structural.InsertAnchorGeometry.minimumClearancePadSide(diameterMm, thicknessMm,
       C45Bright);
     // Source blanks are specified in whole millimetres, outward from the
     // exact geometric floor; tangent bores are not rounded inward.
@@ -131,7 +132,7 @@ class MillCastingDetails {
   }
 
   public function new() {
-    var baseAnchor = anchorRule;
+    final baseAnchor = anchorRule;
     anchorRule = {
       id: baseAnchor.id,
       demandFactor: baseAnchor.demandFactor,

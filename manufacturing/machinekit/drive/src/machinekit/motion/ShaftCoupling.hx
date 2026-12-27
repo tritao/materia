@@ -34,39 +34,35 @@ class ShaftCoupling extends MachineComponent {
     return AssemblyFrames.identity();
   override public function fastensByForm():Bool return true;
 
-  public final boreA:Float;
-  public final boreB:Float;
   public final outerDiameter:Float;
   public final length:Float;
   public final setScrew:String;
   public final setScrews:Array<ShaftCouplingSetScrew>;
   public final setScrewHoleDiameter:Float;
 
-  public function new(boreA:Float,
-      boreB:Float,
+  public function new(public final boreA:Float,
+      public final boreB:Float,
       ?outerDiameter:Float,
       ?length:Float,
       ?setScrews:Array<ShaftCouplingSetScrew>) {
     if (!(boreA > 0) || !(boreB > 0)) throw "Shaft coupling needs positive bore diameters";
-    var maxBore = Math.max(boreA, boreB);
-    var wall = Math.max(3, maxBore * 0.4);
-    var od = outerDiameter ?? maxBore + 2 * wall;
-    var len = length ?? maxBore * 3;
+    final maxBore = Math.max(boreA, boreB);
+    final wall = Math.max(3, maxBore * 0.4);
+    final od = outerDiameter ?? maxBore + 2 * wall;
+    final len = length ?? maxBore * 3;
     if (!(od > maxBore)) throw "Shaft coupling outer diameter must be larger than both bores";
     if (!(len > 0)) throw "Shaft coupling needs a positive length";
-    var a = Dimension.format(boreA),
-      b = Dimension.format(boreB),
-      size = '${Dimension.format(od)}x${Dimension.format(len)}';
+    final a = Dimension.format(boreA);
+    final b = Dimension.format(boreB);
+    final size = '${Dimension.format(od)}x${Dimension.format(len)}';
     super('COUPLING-${a}x$b-$size', 'Shaft coupling $a to $b mm, $size', "aluminium 6061");
-    this.boreA = boreA;
-    this.boreB = boreB;
     this.outerDiameter = od;
     this.length = len;
     setScrew = this.outerDiameter <= 20 ? "M3" : this.outerDiameter <= 30 ? "M4" : "M5";
     setScrewHoleDiameter = SocketHeadCapScrew.catalog().get(setScrew).tapDrill;
-    var resolvedScrews = setScrews?.copy() ?? defaultSetScrews(len);
+    final resolvedScrews = setScrews?.copy() ?? defaultSetScrews(len);
     this.setScrews = resolvedScrews;
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     validateSetScrews(resolvedScrews);
     addConnector("sideA", Face, AssemblyFrames.axial(0, 0, 0));
@@ -74,17 +70,18 @@ class ShaftCoupling extends MachineComponent {
     addConnector("sideB", Face, AssemblyFrames.axial(0, 0, this.length));
     var i = 1;
     for (hole in this.setScrews) {
-      var x = this.outerDiameter / 2 * Math.cos(hole.angle), y = this.outerDiameter / 2 * Math.sin(hole.angle);
+      final x = this.outerDiameter / 2 * Math.cos(hole.angle);
+      final y = this.outerDiameter / 2 * Math.sin(hole.angle);
       addConnector('setScrew${i++}',
         Mount,
         AssemblyFrames.alongY(x, y, hole.z, Math.cos(hole.angle), Math.sin(hole.angle), 0));
     }
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.shaft-coupling",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.motion.shaft-coupling",
       [
         ComponentRecipeSupport.length("boreA", 8),
         ComponentRecipeSupport.length("boreB", 8),
@@ -92,7 +89,7 @@ class ShaftCoupling extends MachineComponent {
         ComponentRecipeSupport.length("length", 30),
         ComponentRecipeSupport.text("setScrews", '[{"z":7.5,"angle":0},{"z":22.5,"angle":0}]')
       ],
-      v -> new ShaftCoupling(v.number("boreA"),
+      v -> ShaftCoupling(v.number("boreA"),
       v.number("boreB"),
       v.number("outerDiameter"),
       v.number("length"),
@@ -103,7 +100,7 @@ class ShaftCoupling extends MachineComponent {
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return isExactly(ShaftCoupling) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setNumber("boreA",
     boreA).setNumber("boreB",
     boreB).setNumber("outerDiameter",
@@ -116,20 +113,22 @@ class ShaftCoupling extends MachineComponent {
 
   /** The turned sleeve less its two bores; Preview adds the set-screw holes, each tapped through the wall into the bore. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var axis = Vector.Z(), origin = new Vector(0, 0, 0);
-    var body = b.label(b.cylinderAlong(origin, axis, outerDiameter / 2, 0, length), "Stock · Sleeve");
-    var tools:Array<Feature> = [
+    final axis = Vector.Z();
+    final origin = Vector(0, 0, 0);
+    final body = b.label(b.cylinderAlong(origin, axis, outerDiameter / 2, 0, length), "Stock · Sleeve");
+    final tools:Array<Feature> = [
       b.cylinderAlong(origin, axis, boreA / 2, -0.1, length / 2 + 0.1),
       b.cylinderAlong(origin, axis, boreB / 2, length / 2 - 0.1, length + 0.1)
-    ],
-      labels = [
-        "bore A",
-        "bore B"
-      ];
+    ];
+    final labels = [
+      "bore A",
+      "bore B"
+    ];
     if (detail != Envelope) {
       for (i in 0...setScrews.length) {
-        var hole = setScrews[i], radial = new Vector(Math.cos(hole.angle), Math.sin(hole.angle), 0);
-        tools.push(b.cylinderAlong(new Vector(0, 0, hole.z), radial, setScrewHoleDiameter / 2, 0,
+        final hole = setScrews[i];
+        final radial = Vector(Math.cos(hole.angle), Math.sin(hole.angle), 0);
+        tools.push(b.cylinderAlong(Vector(0, 0, hole.z), radial, setScrewHoleDiameter / 2, 0,
           outerDiameter / 2 + 0.1));
         labels.push('set screw ${i + 1}');
       }
@@ -142,7 +141,7 @@ class ShaftCoupling extends MachineComponent {
 
   /** Coupling BOM, optionally including one semantic set screw for each radial hole. */
   public function billOfMaterials(screwLength:Float = 10):Bom {
-    var result = new Bom();
+    final result = Bom();
     result.addComponent(this);
     if (setScrews.length > 0) result.addComponent(setScrewPart(screwLength), setScrews.length);
     return result;
@@ -155,8 +154,8 @@ class ShaftCoupling extends MachineComponent {
 
   function validateSetScrews(holes:Array<ShaftCouplingSetScrew>):Void {
     for (i in 0...holes.length) {
-      var hole = holes[i];
-      var endMargin = setScrewPart(10).diameter * 1.5;
+      final hole = holes[i];
+      final endMargin = setScrewPart(10).diameter * 1.5;
       if (hole == null || hole.z < endMargin || hole.z > length - endMargin || !Math.isFinite(hole.z)
         || !Math.isFinite(hole.angle)) {
         throw "Shaft coupling set screw location must clear both ends by 1.5 screw diameters";
@@ -171,10 +170,10 @@ class ShaftCoupling extends MachineComponent {
   }
 
   public static function setScrewsFromText(text:String):Array<ShaftCouplingSetScrew> {
-    var rows = JsonText.parse(text, "set screws").asList();
+    final rows = JsonText.parse(text, "set screws").asList();
     if (rows == null) throw "Set screws must be a JSON array";
     return [for (row in rows) {
-      var obj = row.asObject();
+      final obj = row.asObject();
       if (obj == null) throw "Set screw entry must be an object";
       {
         z: obj.number("z") ?? 0.0, angle: obj.number("angle") ?? 0.0

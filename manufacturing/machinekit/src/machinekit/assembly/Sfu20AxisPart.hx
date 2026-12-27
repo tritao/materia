@@ -12,38 +12,36 @@ import machinekit.component.PartNumbers;
 
 /** Fabricated base, risers, carriage and motor bracket for a standard purchased SFU20 stack. */
 class Sfu20AxisPart extends MachineComponent {
-  public final kind:String;
   public final layout:Sfu20AxisLayout;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function kinds():Array<String> return ["base", "riserLeft", "riserRight", "carriage", "motorBracket"];
-  public function new(kind:String = "base", ?layout:Sfu20AxisLayout) {
-    if (layout == null) layout = new Sfu20AxisLayout();
+  public function new(public final kind:String = "base", ?layout:Sfu20AxisLayout) {
+    if (layout == null) layout = Sfu20AxisLayout();
     if (!kinds().contains(kind)) throw "Unknown SFU20 fabrication";
     super(numberFor(kind, layout),
       "SFU20 axis " + kind,
       "aluminium 6061");
-    this.kind = kind;
     this.layout = layout;
-    addFacet(new EngineeringMetadata(new ComponentValues()
+    addFacet(EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   static function numberFor(kind:String, layout:Sfu20AxisLayout):String {
-    var key = "v1:" + ComponentNumberKey.encode(layout.screwLength) + ":"
+    final key = "v1:" + ComponentNumberKey.encode(layout.screwLength) + ":"
       + ComponentNumberKey.encode(layout.railLength) + ":" + ComponentNumberKey.encode(layout.railSpacing);
     return PartNumbers.geometry("SFU20-AXIS", kind, key);
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var l = layout;
+    final l = layout;
     function box(w:Float, h:Float, len:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + len), label);
-    var body:cadkit.parametric.Feature,
-      tools:Array<cadkit.parametric.Feature> = [],
-      labels:Array<String> = [],
-      holes:Array<cadkit.parametric.HoleSpec> = [];
+    var body:cadkit.parametric.Feature;
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
+    final holes:Array<cadkit.parametric.HoleSpec> = [];
     function bore(radius:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
-      tools.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), radius, y0, y1));
+      tools.push(b.cylinderAlong(Vector(x, 0, z), Vector.Y(), radius, y0, y1));
       labels.push(label);
     }
     function tap(size:String, depth:Float, x:Float, y:Float, z:Float, normal:Vector):Void
@@ -64,7 +62,7 @@ class Sfu20AxisPart extends MachineComponent {
         }
       case "riserLeft", "riserRight":
         body = box(48, 20, l.railLength, 0, 10, 0, "Riser");
-        var x = kind == "riserLeft" ? -16.0 : 16.0;
+        final x = kind == "riserLeft" ? -16.0 : 16.0;
         for (k => z in [10.0, l.railLength - 10]) {
           bore(3.3, -0.1, 20.1, x, z, 'Riser bolt ${k + 1}');
           bore(5.5, 13.5, 20.1, x, z, 'Riser counterbore ${k + 1}');
@@ -95,11 +93,11 @@ class Sfu20AxisPart extends MachineComponent {
       default:
         throw "Unknown SFU20 fabrication";
     }
-    var result = tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Bores");
+    final result = tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Bores");
     return holes.length == 0 ? result : b.label(b.holes(result, holes), "Tapped holes");
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.assembly.sfu20-axis-part",
+    return recipe.get(() -> ComponentType("machinekit.assembly.sfu20-axis-part",
       [
         P.choice("kind", kinds(), "base"),
         P.length("travel", 300),
@@ -107,19 +105,19 @@ class Sfu20AxisPart extends MachineComponent {
         P.length("railLength", 450),
         P.length("railSpacing", 180)
       ],
-      v -> new Sfu20AxisPart(v.token("kind"),
-      new Sfu20AxisLayout(v.number("travel"),
+      v -> Sfu20AxisPart(v.token("kind"),
+      Sfu20AxisLayout(v.number("travel"),
       v.number("screwLength"),
       v.number("railLength"),
       v.number("railSpacing"))),
       true,
       false,
-      ["travel"]).numbered(v -> numberFor(v.token("kind"), new Sfu20AxisLayout(v.number("travel"),
+      ["travel"]).numbered(v -> numberFor(v.token("kind"), Sfu20AxisLayout(v.number("travel"),
       v.number("screwLength"), v.number("railLength"), v.number("railSpacing"))))
       .procured(_ -> Make("CNC machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("kind",
+  override public function values():ComponentValues return ComponentValues().setToken("kind",
     kind).setNumber("travel",
     layout.travel).setNumber("screwLength",
     layout.screwLength).setNumber("railLength",

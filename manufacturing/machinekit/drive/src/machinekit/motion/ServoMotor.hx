@@ -40,14 +40,14 @@ typedef ServoRating = {
  */
 class ServoMotor extends MachineComponent implements MotorDrive implements EncoderPart {
   /** Assumed DC bus for the low-voltage servo winding family. */
-  public static final LOW_VOLTAGE_BUS:machinekit.power.DcVoltage = new machinekit.power.DcVoltage(48);
+  public static final LOW_VOLTAGE_BUS:machinekit.power.DcVoltage = machinekit.power.DcVoltage(48);
   /** Assumed 48 V winding: back EMF uses at most eighty percent of the bus
    * at maximum speed, capped at 0.06 V/(rad/s) line RMS. Rated copper loss
    * is five percent of mechanical output. Resistance scales with the motor. */
   public static function lowVoltageWinding(ratedTorque:Float, ratedSpeed:Float, maxSpeed:Float):ServoElectricalRating {
-    var backEmf = Math.min(0.06, 0.8 * LOW_VOLTAGE_BUS.volts() / (Math.sqrt(2.0) * maxSpeed));
-    var constant = backEmf * Math.sqrt(3.0);
-    var current = ratedTorque / constant;
+    final backEmf = Math.min(0.06, 0.8 * LOW_VOLTAGE_BUS.volts() / (Math.sqrt(2.0) * maxSpeed));
+    final constant = backEmf * Math.sqrt(3.0);
+    final current = ratedTorque / constant;
     return {
       torqueConstant: constant,
       backEmfConstant: backEmf,
@@ -64,8 +64,8 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
     return winding(ratedTorque, ratedSpeed, 0.6);
   }
   static function winding(ratedTorque:Float, ratedSpeed:Float, backEmf:Float):ServoElectricalRating {
-    var constant = backEmf * Math.sqrt(3.0);
-    var current = ratedTorque / constant;
+    final constant = backEmf * Math.sqrt(3.0);
+    final current = ratedTorque / constant;
     return {
       torqueConstant: constant,
       backEmfConstant: backEmf,
@@ -73,14 +73,11 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
       mechanicalEfficiency: 0.95
     };
   }
-  static final table = new machinekit.cache.Once<Array<ServoRating>>();
-
-  public final rating:ServoRating;
-  public final ratingsBasis:materialkit.ValueBasis;
+  static final table = machinekit.cache.Once<Array<ServoRating>>();
 
   public static function ratings():Array<ServoRating> {
     return table.get(() -> {
-      var rpm = 2.0 * Math.PI / 60.0;
+      final rpm = 2.0 * Math.PI / 60.0;
       function generic(name:String,
           watts:Float,
           inertia:Float,
@@ -88,7 +85,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
           length:Float,
           shaftDiameter:Float,
           shaftLength:Float):ServoRating {
-        var rated = watts / (3000.0 * rpm);
+        final rated = watts / (3000.0 * rpm);
         return {
           designation: name,
           ratedTorque: rated,
@@ -104,7 +101,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
           electrical: acWinding(rated, 3000.0 * rpm)
         };
       }
-      var rows:Array<ServoRating> = [
+      final rows:Array<ServoRating> = [
         generic("GENERIC-SERVO-50W", 50, 3.0e-6, 40, 70, 8, 20),
         generic("GENERIC-SERVO-100W", 100, 5.0e-6, 40, 85, 8, 20),
         generic("GENERIC-SERVO-200W", 200, 2.5e-5, 60, 100, 14, 30),
@@ -114,7 +111,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
         generic("GENERIC-SERVO-1000W", 1000, 2.0e-4, 80, 104, 19, 35)
       ];
       // Distinct saved designations preserve the selected winding on reconstruction.
-      var baseRows = rows.copy();
+      final baseRows = rows.copy();
       for (row in baseRows) {
         rows.push({
           designation: row.designation.replace("GENERIC-SERVO-", "GENERIC-LV-SERVO-"),
@@ -152,9 +149,9 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
     });
   }
 
-  static final namedRecipe = new machinekit.cache.Once<machinekit.component.ComponentType>();
+  static final namedRecipe = machinekit.cache.Once<machinekit.component.ComponentType>();
   public static function namedRecipeType():machinekit.component.ComponentType {
-    return namedRecipe.get(() -> new machinekit.component.ComponentType("machinekit.motion.servo-motor",
+    return namedRecipe.get(() -> machinekit.component.ComponentType("machinekit.motion.servo-motor",
       [
         machinekit.component.ComponentRecipeSupport.choice("designation",
           [for (row in ratings()) row.designation],
@@ -178,7 +175,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
   }
 
   public static function requirementsForRating(row:ServoRating):Array<machinekit.component.Procurement.ProcurementRequirement> {
-    var req = machinekit.component.Procurement.ProcurementCodec.requirement;
+    final req = machinekit.component.Procurement.ProcurementCodec.requirement;
     return [
       req("ratedTorque", "N m", row.ratedTorque),
       req("peakTorque", "N m", row.peakTorque),
@@ -191,13 +188,13 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
   }
 
   public static function procurementFor(v:machinekit.component.ComponentValues):machinekit.component.Procurement {
-    var name = v.token("designation");
+    final name = v.token("designation");
     return LeadshineServo.catalog().exists(name) ? Buy("Leadshine", name, null) : Buy(null, null, null);
   }
 
   /** The same assumed motor has one identity across its housing representations. */
   public static function partNumberFor(v:machinekit.component.ComponentValues):String {
-    var model = v.token("designation");
+    final model = v.token("designation");
     return model.startsWith("GENERIC-") ? "SERVO-ASSUMED-" + model.removePrefix("GENERIC-") : model;
   }
 
@@ -207,7 +204,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
     for (rating in ratings()) {
       if (rating.designation
         == designation) {
-        return basis == Assumed ? new CatalogServoMotor(rating) : new ServoMotor(rating,
+        return basis == Assumed ? CatalogServoMotor(rating) : ServoMotor(rating,
           basis);
       }
     }
@@ -242,7 +239,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
       "measured";
   };
 
-  public function new(rating:ServoRating, ratingsBasis:materialkit.ValueBasis = Stated) {
+  public function new(public final rating:ServoRating, public final ratingsBasis:materialkit.ValueBasis = Stated) {
     if (!(rating.ratedTorque > 0) || !(rating.peakTorque >= rating.ratedTorque) || !(rating.ratedSpeed > 0)
       || !(rating.maxSpeed >= rating.ratedSpeed) || !(rating.rotorInertia >= 0) || !(rating.encoderCounts
       >= 0)) {
@@ -255,7 +252,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
         throw "A servo needs finite positive body and shaft dimensions";
       }
     }
-    var electrical = rating.electrical;
+    final electrical = rating.electrical;
     for (value in [
       electrical.torqueConstant,
       electrical.backEmfConstant,
@@ -266,17 +263,15 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
     }
     if (electrical.mechanicalEfficiency > 1) throw "Motor efficiency exceeds one";
     super(rating.designation, 'Servo motor, ${Dimension.format(rating.peakTorque)} N m peak', "aluminium 6061", true);
-    this.rating = rating;
-    this.ratingsBasis = ratingsBasis;
     switch ratingsBasis {
       case Assumed | Stated | Derived:
-        var basis = '$ratingsBasis';
-        addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+        final basis = '$ratingsBasis';
+        addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
           .setToken("ratingsBasis", basis).setToken("errorsBasis", basis).setToken("source", "")));
       default:
     }
     if (isExactly(ServoMotor)) {
-      addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null),
+      addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null),
         requirementsForRating(rating)));
     }
     addConnector("mountFace", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -326,9 +321,9 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
   public function mounting():Null<MotorFlange> return null;
 
   override public function axisMotor():Null<AxisMotor> {
-    var face = mounting();
+    final face = mounting();
     if (face == null) return null;
-    return new AxisMotor(this,
+    return AxisMotor(this,
       face,
       rating.shaftDiameter,
       rating.shaftLength,
@@ -341,19 +336,19 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
    * the pilot's nominal diameter, so the tool is 0.1 mm smaller: it asks for the hole, not for a clearance on top of it.
    */
   public function mountingTappedHoles(depth:Float, pilotClearance:Float = -0.1):Array<cadkit.parametric.HoleSpec> {
-    var face = mounting();
+    final face = mounting();
     if (face == null || !Math.isFinite(depth)
       || depth <= 0) {
       throw "Servo needs declared mounting data and positive cutout depth";
     }
-    var bolt = machinekit.component.MountingFace.boltFor(face.holeDiameter);
+    final bolt = machinekit.component.MountingFace.boltFor(face.holeDiameter);
     return [machinekit.component.MountingHoles.bore("pilot", face.pilotDiameter + pilotClearance,
       depth)].concat(machinekit.component.MountingHoles.tapped(face.holes, bolt.name, depth));
   }
 
   /** Pilot and fastener clearances from the declared interface, in the mounting face, for a plate `depth` thick. */
   public function mountingHoles(depth:Float, pilotClearance:Float = 0.2):Array<cadkit.parametric.HoleSpec> {
-    var face = mounting();
+    final face = mounting();
     if (face == null
       || !Math.isFinite(depth) || depth <= 0) {
       throw "Servo needs declared mounting data and positive cutout depth";
@@ -371,7 +366,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
    * tapped host. A tapped flange (a stepper that takes the mount's screws) is a receiving face and is not described here.
    */
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
-    var flange = mounting();
+    final flange = mounting();
     if (flange == null || !(flange.holeDiameter > 0)) return [];
     // The flange lies behind its face (-Z); the face frame looks into the motor, so its y axis is -Y.
     return [machinekit.component.BoltedFace.clamped("flange",
@@ -384,7 +379,10 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
 
   /** Explicit, unverified flange rows for the generic motor families. */
   public static function assumedMounting(designation:String):MotorFlange {
-    var face = 0.0, pilot = 0.0, pitch = 0.0, hole = 0.0;
+    var face = 0.0;
+    var pilot = 0.0;
+    var pitch = 0.0;
+    var hole = 0.0;
     if ((designation.endsWith("50W") && !designation.endsWith("750W"))
       || designation.endsWith("100W")) {
       face = 40;
@@ -436,17 +434,19 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
       || !Math.isFinite(maxOffset) || minOffset > maxOffset) {
       throw "Invalid motor axial envelope";
     }
-    var envelope = geometry(Envelope);
-    var bounds = envelope.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
+    final envelope = geometry(Envelope);
+    final bounds = envelope.shape.bounds();
+    final low = bounds.get_min();
+    final high = bounds.get_max();
     envelope.close();
-    var top = includeShaft ? Math.max(high.get_z(), rating.shaftLength) : high.get_z();
+    final top = includeShaft ? Math.max(high.get_z(), rating.shaftLength) : high.get_z();
     return machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.get_x(), high.get_x(), low.get_y(),
       high.get_y(),
       low.get_z() + minOffset, top + maxOffset));
   }
 
   /** The exposed rotating shaft is a separate part attached to the driven joint. */
-  public function shaft():SteppedShaft return new SteppedShaft([{
+  public function shaft():SteppedShaft return SteppedShaft([{
     diameter: rating.shaftDiameter,
     length: rating.shaftLength
   }]);
@@ -459,12 +459,13 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var face = rating.bodyDiameter, length = rating.bodyLength;
+    final face = rating.bodyDiameter;
+    final length = rating.bodyLength;
     if (detail == Envelope) {
       return b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, -length, 0),
         "Envelope");
     }
-    var declared = mounting();
+    final declared = mounting();
     return MotorBody.record(b,
       face,
       length,
@@ -483,8 +484,8 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
    * `RELIEF_MARGIN`. The catalogue gives no relief dimension, so this is assumed from the screw.
    */
   public static function reliefDiameter(flange:MotorFlange):Null<Float> {
-    var screw = flange.screw;
-    var spec = screw == null ? machinekit.standard.SocketHeadCapScrew.takenByHole(flange.holeDiameter)
+    final screw = flange.screw;
+    final spec = screw == null ? machinekit.standard.SocketHeadCapScrew.takenByHole(flange.holeDiameter)
       : machinekit.standard.SocketHeadCapScrew.catalog().get(screw);
     return spec == null ? null : spec.headDiameter + RELIEF_MARGIN;
   }
@@ -504,7 +505,7 @@ private class CatalogServoMotor extends ServoMotor {
   public function new(rating:ServoRating) super(rating, Assumed);
   override public function mounting():Null<MotorFlange> return ServoMotor.assumedMounting(rating.designation);
   override public function componentType():Null<machinekit.component.ComponentType> return ServoMotor.namedRecipeType();
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setToken("designation",
     rating.designation).setToken("material",
     materialSpec());

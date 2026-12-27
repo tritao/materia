@@ -68,11 +68,11 @@ import std.Int64;
   }
 
   public static function fromWorld(robotId:Int64, plan:ExecutionPlanSubmission):PlanSubmission {
-    var segments = [for (segment in plan.segments) {
-      var flat = [for (joint in segment.coefficients) for (coefficient in joint) coefficient];
-      new PlanSegment(segment.timeFromStartNs, segment.durationNs, segment.jointCount, segment.degree, flat);
+    final segments = [for (segment in plan.segments) {
+      final flat = [for (joint in segment.coefficients) for (coefficient in joint) coefficient];
+      PlanSegment(segment.timeFromStartNs, segment.durationNs, segment.jointCount, segment.degree, flat);
     }];
-    return new PlanSubmission(robotId,
+    return PlanSubmission(robotId,
       plan.planId,
       plan.modelRevision,
       plan.calibrationRevision,
@@ -97,22 +97,22 @@ import std.Int64;
       > RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS) {
       throw "Plan segment count is invalid";
     }
-    var converted:Array<TrajectorySegment> = [];
+    final converted:Array<TrajectorySegment> = [];
     for (segment in segments) {
       if (segment == null || segment.jointCount < 1 || segment.jointCount > 64
         || segment.degree < 0 || segment.degree > 5 || segment.coefficients == null || segment.coefficients.length
         != segment.jointCount * (segment.degree + 1)) {
         throw "Plan segment coefficients are invalid";
       }
-      var coefficients:Array<Array<Float>> = [];
+      final coefficients:Array<Array<Float>> = [];
       for (joint in 0...segment.jointCount) {
-        var row:Array<Float> = [];
+        final row:Array<Float> = [];
         for (degree in 0...(segment.degree + 1)) row.push(segment.coefficients[joint * (segment.degree + 1) + degree]);
         coefficients.push(row);
       }
-      converted.push(new TrajectorySegment(segment.timeFromStartNs, segment.durationNs, coefficients));
+      converted.push(TrajectorySegment(segment.timeFromStartNs, segment.durationNs, coefficients));
     }
-    return new ExecutionPlanSubmission(planId,
+    return ExecutionPlanSubmission(planId,
       modelRevision,
       calibrationRevision,
       requiredCapabilities,

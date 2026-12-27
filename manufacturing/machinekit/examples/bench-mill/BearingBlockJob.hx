@@ -68,48 +68,54 @@ class BearingBlockJob {
 
   public static function generate(binding:BearingBlockSetup,
       plate:BearingBlock, part:Part, ?loadPosition:Array<Float>):String {
-    final width = plate.width, depth = plate.depth, height = plate.height;
+    final width = plate.width;
+    final depth = plate.depth;
+    final height = plate.height;
     final faces = part.shape.faces().all();
     // Work coordinates put the stock's front-left top corner at zero.
-    final shiftX = width / 2, shiftY = depth / 2, top = height;
+    final shiftX = width / 2;
+    final shiftY = depth / 2;
+    final top = height;
     final upward = [for (face in faces) if (face.surfaceKind() == CadKit.SurfaceKind.Plane
       && face.normal().get_z() > 1 - 1e-9) face];
     final topFace = [for (face in upward) if (Math.abs(face.center().get_z() - top) < 1e-6) face];
     if (topFace.length != 1) throw "The bearing block should have one top face";
     final outlines = CamContour.fromFaceBoundaries(topFace[0], "mm", CHORD).slice(1);
     if (outlines.length == 0) throw "The bearing block's top face has no recesses";
-    final tools = binding.tools, mill = tools[0];
+    final tools = binding.tools;
+    final mill = tools[0];
     // The setup's work origin is the mill's G54: work coordinates put the stock's front-left top corner at zero.
     final offset = binding.workOffset;
-    final setup = new Setup("1",
-      new Vec3(offset[0] / 1000, offset[1] / 1000, offset[2] / 1000),
-      new SetupStock(0.0, width / 1000, 0.0, depth / 1000, 0.0, -height / 1000, 0.02, binding.fixtures));
+    final setup = Setup("1",
+      Vec3(offset[0] / 1000, offset[1] / 1000, offset[2] / 1000),
+      SetupStock(0.0, width / 1000, 0.0, depth / 1000, 0.0, -height / 1000, 0.02, binding.fixtures));
     // The machine starts at its initial pose, which in work coordinates is above the stock's middle.
     final start = binding.start;
-    final job = new CamJob(0.02,
+    final job = CamJob(0.02,
       SPINDLE_RPM,
-      new Vec3((start[0] - offset[0]) / 1000, (start[1] - offset[1]) / 1000, (start[2] - offset[2]) / 1000),
+      Vec3((start[0] - offset[0]) / 1000, (start[1] - offset[1]) / 1000, (start[2] - offset[2]) / 1000),
       BLEND,
       CHORD);
     for (outline in outlines) {
       final floor = floorBelow(upward, outline, top);
       // The outline in work coordinates, and its depth to the floor found in the part.
-      final shifted = new CamContour([for (point in outline.vertices) new Vec3(point.x + shiftX / 1000,
+      final shifted = CamContour([for (point in outline.vertices) Vec3(point.x + shiftX / 1000,
         point.y + shiftY / 1000,
         0.0)]);
       job.pocket(shifted, mill, (floor - top) / 1000, FEED, STEP_OVER, STEP_DOWN, PLUNGE_FEED);
     }
-    final controller = new CncController();
+    final controller = CncController();
     for (tool in tools) controller.toolLibrary.set(tool);
     if (loadPosition != null)
-      job.endAt(new Vec3(loadPosition[0] / 1000, loadPosition[1] / 1000, loadPosition[2] / 1000));
+      job.endAt(Vec3(loadPosition[0] / 1000, loadPosition[1] / 1000, loadPosition[2] / 1000));
     final program = job.finish(setup);
     return CncWriter.write(program, controller);
   }
 
   /** Height of the floor under a recess outline: the upward face whose centre lies inside it. */
   static function floorBelow(upward:Array<Face>, outline:CamContour, top:Float):Float {
-    var cx = 0.0, cy = 0.0;
+    var cx = 0.0;
+    var cy = 0.0;
     for (point in outline.vertices) {
       cx += point.x * 1000;
       cy += point.y * 1000;

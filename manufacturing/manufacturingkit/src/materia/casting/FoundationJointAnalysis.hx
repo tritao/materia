@@ -18,9 +18,9 @@ typedef FoundationJointFinding = ThreadedFastenerFit.NominalThreadFinding;
  */
 class FoundationJointAnalysis {
   public static function validate(source:FoundationJointSources, joints:Array<FoundationJointOccurrence>):Void {
-    var used:Map<String, Bool> = [];
+    final used:Map<String, Bool> = [];
     for (instance in joints) {
-      var j = instance.joint;
+      final j = instance.joint;
       body(source, j.lowerBody);
       body(source, j.upperBody);
       used.set(j.lowerBody, true);
@@ -51,11 +51,13 @@ class FoundationJointAnalysis {
         hole(source, anchor.target);
         used.set(anchor.screw, true);
         used.set(anchor.target.member, true);
-        var lower = belongs(source, j.lowerBody, anchor.target), upper = belongs(source, j.upperBody, anchor.target);
+        final lower = belongs(source, j.lowerBody, anchor.target);
+        final upper = belongs(source, j.upperBody, anchor.target);
         if (!lower && !upper) throw "Foundation joint anchor target does not belong to either casting: " + anchor.id;
-        var linked = false, other = lower ? j.upperBody : j.lowerBody;
+        var linked = false;
+        final other = lower ? j.upperBody : j.lowerBody;
         for (reference in anchor.through) {
-          var clearance = hole(source, reference);
+          final clearance = hole(source, reference);
           if (clearance.extent != InsertHole.HoleExtent.Through || clearance.thread
             != null) {
             throw "Foundation joint anchor needs a source through-clearance hole: " + anchor.id;
@@ -86,41 +88,50 @@ class FoundationJointAnalysis {
       message: message
     });
     for (seat in joint.seats) {
-      var lower = plane(source, seat.lower), upper = plane(source, seat.upper);
-      var normal = F.transformVector(lower, 0, 0, 1), opposite = F.transformVector(upper, 0, 0, 1);
-      var dot = normal.x * opposite.x + normal.y * opposite.y + normal.z * opposite.z;
+      final lower = plane(source, seat.lower);
+      final upper = plane(source, seat.upper);
+      final normal = F.transformVector(lower, 0, 0, 1);
+      final opposite = F.transformVector(upper, 0, 0, 1);
+      final dot = normal.x * opposite.x + normal.y * opposite.y + normal.z * opposite.z;
       add("normals", seat.id, dot <= -1 + 1e-10, "Joint seat planes must have opposing nominal normals.");
-      var gap = (upper.x - lower.x) * normal.x + (upper.y - lower.y) * normal.y + (upper.z - lower.z) * normal.z;
+      final gap = (upper.x - lower.x) * normal.x + (upper.y - lower.y) * normal.y + (upper.z - lower.z) * normal.z;
       add("gap",
         seat.id,
         Math.abs(gap - joint.gapMm) <= joint.gapToleranceMm + 1e-8,
         "Source seat separation " + gap + " mm; declared gap " + joint.gapMm + " +/- " + joint.gapToleranceMm + " mm.");
     }
     for (jack in joint.jacks) {
-      var fastener = screw(source, jack.screw), receiver = hole(source, jack.receiver), thread = receiver.thread;
+      final fastener = screw(source, jack.screw);
+      final receiver = hole(source, jack.receiver);
+      final thread = receiver.thread;
       add("jack-thread",
         jack.id,
         thread != null && matches(fastener.thread, thread),
         "Jack requires a matching source threaded receiver.");
       result = result.concat(threadFit(source, jack.receiver, fastener, "jack-" + jack.id));
-      var contact = plane(source, jack.bearing), head = fastener.bearingFrame;
-      var tip = F.transformPoint(head, 0, 0, fastener.shankLength), normal = F.transformVector(contact, 0, 0, 1);
-      var shaft = F.transformVector(head, 0, 0, 1), dot = shaft.x * normal.x + shaft.y * normal.y + shaft.z * normal.z;
-      var distance = (tip.x - contact.x) * normal.x + (tip.y - contact.y) * normal.y + (tip.z - contact.z) * normal.z;
+      final contact = plane(source, jack.bearing);
+      final head = fastener.bearingFrame;
+      final tip = F.transformPoint(head, 0, 0, fastener.shankLength);
+      final normal = F.transformVector(contact, 0, 0, 1);
+      final shaft = F.transformVector(head, 0, 0, 1);
+      final dot = shaft.x * normal.x + shaft.y * normal.y + shaft.z * normal.z;
+      final distance = (tip.x - contact.x) * normal.x + (tip.y - contact.y) * normal.y + (tip.z - contact.z) * normal.z;
       add("jack-contact",
         jack.id,
         Math.abs(distance) <= requirement(source, jack.bearing).positionToleranceMm + 1e-8 && dot <= -1 + 1e-10,
         "Jack tip must meet the source bearing plane along its inward normal; plane distance " + distance + " mm.");
     }
     for (anchor in joint.anchors) {
-      var fastener = screw(source, anchor.screw), target = hole(source, anchor.target), thread = target.thread;
+      final fastener = screw(source, anchor.screw);
+      final target = hole(source, anchor.target);
+      final thread = target.thread;
       add("anchor-thread",
         anchor.id,
         thread != null && matches(fastener.thread, thread),
         "Anchor requires a matching source tapped hole.");
       result = result.concat(threadFit(source, anchor.target, fastener, "anchor-" + anchor.id));
       for (reference in anchor.through) {
-        var clearance = hole(source, reference);
+        final clearance = hole(source, reference);
         add("anchor-clearance",
           anchor.id + "-"
           + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(reference.member + "/" + reference.feature)).toHex(),
@@ -136,9 +147,9 @@ class FoundationJointAnalysis {
       reference:FoundationJointReference,
       fastener:FoundationJointScrew,
       subject:String):Array<FoundationJointFinding> {
-    var target = hole(source, reference);
+    final target = hole(source, reference);
     if (target.thread == null) return []; // The parent reports a missing source tap as a design failure.
-    var frame = F.compose(insert(source, reference.member).pose, target.frame);
+    final frame = F.compose(insert(source, reference.member).pose, target.frame);
     return ThreadedFastenerFit.checkIntervals(target,
       frame,
       {shankLength: fastener.shankLength, threadedLength: fastener.threadedLength, bearingFrame: fastener.bearingFrame},
@@ -148,30 +159,30 @@ class FoundationJointAnalysis {
       b:InsertHole.InsertThread):Bool return !a.internal && b.internal && a.profile == b.profile && a.hand == b.hand
     && a.starts == b.starts && Math.abs(a.majorDiameter - b.majorDiameter) < 1e-6 && Math.abs(a.pitch - b.pitch) < 1e-6;
   public static function body(source:FoundationJointSources, id:String):FoundationJointBody {
-    var matches = source.bodies.filter(b -> b.member == id);
+    final matches = source.bodies.filter(b -> b.member == id);
     if (matches.length != 1) throw "Unknown foundation joint source casting: " + id;
     return matches[0];
   }
   public static function insert(source:FoundationJointSources, id:String):FoundationJointInsert {
-    var matches = source.inserts.filter(i -> i.member == id);
+    final matches = source.inserts.filter(i -> i.member == id);
     if (matches.length != 1) throw "Unknown foundation joint source insert: " + id;
     return matches[0];
   }
   public static function screw(source:FoundationJointSources, id:String):FoundationJointScrew {
-    var matches = source.screws.filter(s -> s.member == id);
+    final matches = source.screws.filter(s -> s.member == id);
     if (matches.length != 1) throw "Foundation joint screw is not an actual fastener: " + id;
     return matches[0];
   }
   public static function hole(source:FoundationJointSources, reference:FoundationJointReference):InsertHole {
-    var matches = insert(source, reference.member).spec.holes.filter(h -> h.id == reference.feature);
+    final matches = insert(source, reference.member).spec.holes.filter(h -> h.id == reference.feature);
     if (matches.length != 1) throw "Unknown hole " + reference.member + "/" + reference.feature;
     return matches[0];
   }
   public static function requirement(source:FoundationJointSources,
       reference:FoundationJointReference):InterfaceRequirement {
-    var bodies = source.bodies.filter(b -> b.member == reference.member);
-    var interfaces = bodies.length == 1 ? bodies[0].interfaces : insert(source, reference.member).spec.interfaces;
-    var matches = interfaces.filter(r -> r.id == reference.feature);
+    final bodies = source.bodies.filter(b -> b.member == reference.member);
+    final interfaces = bodies.length == 1 ? bodies[0].interfaces : insert(source, reference.member).spec.interfaces;
+    final matches = interfaces.filter(r -> r.id == reference.feature);
     if (matches.length
       != 1) {
       throw "Unknown foundation joint precision interface: " + reference.member + "/" + reference.feature;
@@ -179,8 +190,8 @@ class FoundationJointAnalysis {
     return matches[0];
   }
   public static function plane(source:FoundationJointSources, reference:FoundationJointReference):AssemblyFrame {
-    var bodies = source.bodies.filter(b -> b.member == reference.member);
-    var pose = bodies.length == 1 ? bodies[0].pose : insert(source, reference.member).pose;
+    final bodies = source.bodies.filter(b -> b.member == reference.member);
+    final pose = bodies.length == 1 ? bodies[0].pose : insert(source, reference.member).pose;
     return switch requirement(source, reference).geometry {
       case Plane(frame):
         F.compose(pose, frame);

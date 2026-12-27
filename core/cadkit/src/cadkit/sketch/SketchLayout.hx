@@ -8,11 +8,10 @@ import cadkit.parametric.EvaluationCancelled;
   and tolerance. Fixed for the solve; the other solver parts read it.
  */
 class SketchLayout {
-  public final sketch:ConstrainedSketch;
-  public final pointIndex:Map<String, Int> = new Map();
-  public final radiusIndex:Map<String, Int> = new Map();
-  public final points:Map<String, SketchPoint> = new Map();
-  public final entities:Map<String, SketchEntity> = new Map();
+  public final pointIndex:Map<String, Int> = Map();
+  public final radiusIndex:Map<String, Int> = Map();
+  public final points:Map<String, SketchPoint> = Map();
+  public final entities:Map<String, SketchEntity> = Map();
   /** The driving constraints, solved for. */
   public final constraintList:Array<SketchConstraint>;
   /** The reference (measured) dimensions, evaluated after the solve and left out of it and its diagnosis. */
@@ -20,16 +19,16 @@ class SketchLayout {
   /** Every constraint index, ascending. */
   public final allConstraints:Array<Int>;
   /** The constraints the layout adds itself (an arc's end points on its circle); diagnoses never report them. */
-  public final internalIds:Map<String, Bool> = new Map();
+  public final internalIds:Map<String, Bool> = Map();
   /** Entity ids for radius variables, in variable order starting at `sketch.viewPoints().length * 2`. */
   public final radiusEntityIds:Array<String> = [];
   var cachedVariableNames:Null<Array<String>> = null;
   /** Each variable's name (point id with #x/#y, entity id with #r), built lazily so solves that only hash ids avoid allocating strings. */
   public var variableNames:Array<String> {
     get {
-      var names = cachedVariableNames;
+      final names = cachedVariableNames;
       if (names != null) return names;
-      var built:Array<String> = [];
+      final built:Array<String> = [];
       built.reserve(variableCount);
       for (point in sketch.viewPoints()) {
         built.push(point.id + "#x");
@@ -46,7 +45,7 @@ class SketchLayout {
   /** Lengths are solved divided by this (see `characteristicScale`). */
   public var normalizationScale:Float = 1;
   /** Variables that are ratios (a conic's rho), not lengths: they are solved unscaled. */
-  final ratioVariables:Map<Int, Bool> = new Map();
+  final ratioVariables:Map<Int, Bool> = Map();
 
   /** What variable `index` is divided by in a solve: the sketch's scale, or 1 for a ratio. */
   public function variableScale(index:Int):Float
@@ -55,14 +54,11 @@ class SketchLayout {
   public function isRatio(index:Int):Bool
     return ratioVariables.exists(index);
   public final solveTolerance:Float;
-  final cancellationCheck:Null<() -> Bool>;
 
-  public function new(sketch:ConstrainedSketch, cancellationCheck:Null<() -> Bool>) {
-    this.sketch = sketch;
-    this.cancellationCheck = cancellationCheck;
-    var rawConstraints = sketch.viewConstraints();
-    var rawPoints = sketch.viewPoints();
-    var rawEntities = sketch.viewEntities();
+  public function new(public final sketch:ConstrainedSketch, final cancellationCheck:Null<() -> Bool>) {
+    final rawConstraints = sketch.viewConstraints();
+    final rawPoints = sketch.viewPoints();
+    final rawEntities = sketch.viewEntities();
     constraintList = [];
     referenceList = [];
     constraintList.reserve(rawConstraints.length);
@@ -95,19 +91,19 @@ class SketchLayout {
       }
       if (entity.kind == "arc") {
         // The start and end points both lie on the arc's circle: the radius is a variable too.
-        var startInternal = SketchConstraint.raw(entity.id + "#start", "arcStart", entity.id, null, null, 0);
+        final startInternal = SketchConstraint.raw(entity.id + "#start", "arcStart", entity.id, null, null, 0);
         constraintList.push(startInternal);
         internalIds.set(startInternal.id, true);
-        var endInternal = SketchConstraint.raw(entity.id + "#end", "arcEnd", entity.id, null, null, 0);
+        final endInternal = SketchConstraint.raw(entity.id + "#end", "arcEnd", entity.id, null, null, 0);
         constraintList.push(endInternal);
         internalIds.set(endInternal.id, true);
       }
       if (entity.kind == "ellipseArc") {
         // The start and end points both lie on the arc's ellipse.
-        var startInternal = SketchConstraint.raw(entity.id + "#start", "ellipseStart", entity.id, null, null, 0);
+        final startInternal = SketchConstraint.raw(entity.id + "#start", "ellipseStart", entity.id, null, null, 0);
         constraintList.push(startInternal);
         internalIds.set(startInternal.id, true);
-        var endInternal = SketchConstraint.raw(entity.id + "#end", "ellipseEnd", entity.id, null, null, 0);
+        final endInternal = SketchConstraint.raw(entity.id + "#end", "ellipseEnd", entity.id, null, null, 0);
         constraintList.push(endInternal);
         internalIds.set(endInternal.id, true);
       }
@@ -119,26 +115,27 @@ class SketchLayout {
   /** An arc's radius at the authored pose: its start point's distance from the centre. */
   public function authoredRadius(entity:SketchEntity):Float {
     if (entity.kind != "arc") return entity.radius;
-    var second = entity.second;
+    final second = entity.second;
     if (second == null) return 0;
-    var center = points.get(entity.first), start = points.get(second);
+    final center = points.get(entity.first);
+    final start = points.get(second);
     if (center == null || start == null) return 0;
     return Math.sqrt((start.x - center.x) * (start.x - center.x) + (start.y - center.y) * (start.y - center.y));
   }
 
   public function checkCancelled():Void {
     if (cancellationCheck != null && cancellationCheck())
-      throw new EvaluationCancelled();
+      throw EvaluationCancelled();
   }
 
   public function invalid(message:String, ids:Array<String>):SketchSolveError
-    return new SketchSolveError(new SolveDiagnostic("invalid", false, Math.POSITIVE_INFINITY, variableCount, 0, ids,
+    return SketchSolveError(SolveDiagnostic("invalid", false, Math.POSITIVE_INFINITY, variableCount, 0, ids,
       message));
 
   function requirePoint(id:Null<String>, owner:String):SketchPoint {
     if (id == null)
       throw invalid("entity references a missing point", [owner]);
-    var point = points.get(id);
+    final point = points.get(id);
     if (point == null)
       throw invalid("entity references a missing point", [owner]);
     return point;
@@ -187,13 +184,15 @@ class SketchLayout {
           throw invalid("a conic's rho must be between 0 and 1", [entity.id]);
       }
       if (entity.kind == "ellipse" || entity.kind == "ellipseArc") {
-        var centre = requirePoint(entity.first, entity.id), major = requirePoint(entity.second, entity.id);
+        final centre = requirePoint(entity.first, entity.id);
+        final major = requirePoint(entity.second, entity.id);
         if (!Math.isFinite(entity.radius) || entity.radius <= 0)
           throw invalid("ellipse radii must be positive", [entity.id]);
         if (centre.x == major.x && centre.y == major.y)
           throw invalid("an ellipse needs a major axis", [entity.id]);
         if (entity.kind == "ellipseArc") {
-          var start = requirePoint(entity.third, entity.id), end = requirePoint(entity.fourth, entity.id);
+          final start = requirePoint(entity.third, entity.id);
+          final end = requirePoint(entity.fourth, entity.id);
           if (start.x == end.x && start.y == end.y)
             throw invalid("an arc needs different start and end points", [entity.id]);
         }
@@ -203,13 +202,14 @@ class SketchLayout {
       if (entity.kind == "arc") {
         if (authoredRadius(entity) <= 0)
           throw invalid("circle and arc radii must be positive", [entity.id]);
-        var start = requirePoint(entity.second, entity.id), end = requirePoint(entity.third, entity.id);
+        final start = requirePoint(entity.second, entity.id);
+        final end = requirePoint(entity.third, entity.id);
         if (start.x == end.x && start.y == end.y)
           throw invalid("an arc needs different start and end points", [entity.id]);
       }
       if (entity.kind == "line") {
-        var a = requirePoint(entity.first, entity.id);
-        var b = requirePoint(entity.second, entity.id);
+        final a = requirePoint(entity.first, entity.id);
+        final b = requirePoint(entity.second, entity.id);
         if (a.x == b.x && a.y == b.y) throw invalid("collapsed authored line", [entity.id]);
       }
     }
@@ -231,7 +231,7 @@ class SketchLayout {
 
   /** The authored pose: point x/y pairs, then radii. */
   public function authoredPose():Array<Float> {
-    var x:Array<Float> = [];
+    final x:Array<Float> = [];
     x.reserve(variableCount);
     for (point in sketch.viewPoints()) {
       x.push(point.x);
@@ -245,10 +245,10 @@ class SketchLayout {
 
   /** The pose a solve starts from: `seed`'s values where it has them, the authored ones elsewhere. */
   public function seededPose(seed:Null<SolvedSketch>):Array<Float> {
-    var x:Array<Float> = [];
+    final x:Array<Float> = [];
     x.reserve(variableCount);
     for (point in sketch.viewPoints()) {
-      var seeded = seed?.tryViewPoint(point.id);
+      final seeded = seed?.tryViewPoint(point.id);
       if (seeded == null) {
         x.push(point.x);
         x.push(point.y);
@@ -259,8 +259,8 @@ class SketchLayout {
     }
     for (entity in sketch.viewEntities()) {
       if (SketchEntity.hasRadius(entity.kind)) {
-        var seeded = seed?.tryRadius(entity.id);
-        var radius = seeded ?? authoredRadius(entity);
+        final seeded = seed?.tryRadius(entity.id);
+        final radius = seeded ?? authoredRadius(entity);
         x.push(radius);
       }
     }
@@ -269,11 +269,11 @@ class SketchLayout {
 
   /** The larger extent of the points, the largest radius or length dimension; 1 for an empty sketch. */
   public function characteristicScale(x:Array<Float>):Float {
-    var minimumX = Math.POSITIVE_INFINITY,
-      maximumX = Math.NEGATIVE_INFINITY,
-      minimumY = Math.POSITIVE_INFINITY,
-      maximumY = Math.NEGATIVE_INFINITY;
-    var pts = sketch.viewPoints();
+    var minimumX = Math.POSITIVE_INFINITY;
+    var maximumX = Math.NEGATIVE_INFINITY;
+    var minimumY = Math.POSITIVE_INFINITY;
+    var maximumY = Math.NEGATIVE_INFINITY;
+    final pts = sketch.viewPoints();
     for (point in pts) {
       final index = pointIndex.get(point.id);
       if (index == null) continue;

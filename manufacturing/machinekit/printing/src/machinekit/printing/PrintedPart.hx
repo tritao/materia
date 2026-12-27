@@ -16,14 +16,14 @@ class PrintedPart extends MachineComponent {
 
   public function new() {
     super("PRINTED-PART", "The part being printed", "plastic", true);
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("origin", Face, AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
+    final number = machinekit.component.ComponentNumberKey.encode;
     return machinekit.component.BomRevision.fingerprint(["PrintedPart", materialSpec(), number(MARKER)].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;

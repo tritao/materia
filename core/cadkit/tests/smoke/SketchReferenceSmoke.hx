@@ -14,20 +14,20 @@ import cadkit.sketch.SketchSolveError;
  */
 class SketchReferenceSmoke {
   public static function run():Void {
-    var sketch = rectangle();
+    final sketch = rectangle();
     sketch.addConstraint(SketchConstraint.distance("diagonal",
       "p0", "p2", 1).asReference()).addConstraint(SketchConstraint.angle("corner",
       "bottom",
       "right",
       0).asReference());
-    sketch.addPoint(new SketchPoint("c",
+    sketch.addPoint(SketchPoint("c",
       30, 0)).addEntity(SketchEntity.circle("ring", "c", 2.5)).addConstraint(SketchConstraint.fixed("pin-c",
       "c")).addConstraint(SketchConstraint.radius("ring-r",
       "ring",
       3)).addConstraint(SketchConstraint.radius("ring-measured",
       "ring",
       1).asReference());
-    var solved = sketch.solve();
+    final solved = sketch.solve();
     check(solved.diagnostic.status == "fully-constrained",
       'a reference diagonal does not over-constrain: ${solved.diagnostic.status}');
     near(solved.measured("diagonal"), Math.sqrt(125), "the diagonal is measured");
@@ -39,23 +39,23 @@ class SketchReferenceSmoke {
     sketch.replaceConstraint(SketchConstraint.distance("width", "p0", "p1", 12));
     near(sketch.solve(solved).measured("diagonal"), Math.sqrt(169), "editing the width updates the measured diagonal");
 
-    var invalid = rectangle();
+    final invalid = rectangle();
     invalid.addConstraint(SketchConstraint.horizontal("level", "bottom").asReference());
     var refused = false;
     try invalid.solve() catch (error:SketchSolveError) refused = error.diagnostic.status == "invalid";
     check(refused, "only distances, radii and angles can be references");
 
     // In a document: a reference is no parameter; a driving dimension made a reference loses its parameter, undoably.
-    var document = new Document();
-    var feature = document.add(new ConstrainedSketchFeature(sketch));
+    final document = Document();
+    final feature = document.add(ConstrainedSketchFeature(sketch));
     check(throws(() -> feature.dimension("diagonal")), "a reference dimension is not a parameter");
     feature.replaceConstraint(SketchConstraint.distance("width", "p0", "p1", 12).asReference());
     check(throws(() -> feature.dimension("width")), "a dimension made a reference loses its parameter");
     check(document.undo() && !throws(() -> feature.dimension("width")), "undo makes it driving again");
     document.recompute();
-    var reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var reloadedFeature = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
-    var diagonal = [for (constraint in reloadedFeature.sketch().constraints()) if (constraint.id
+    final reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
+    final reloadedFeature = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
+    final diagonal = [for (constraint in reloadedFeature.sketch().constraints()) if (constraint.id
       == "diagonal") constraint];
     check(diagonal.length == 1 && diagonal[0].reference, "a reference dimension survives a save and reload");
     reloaded.close();
@@ -63,11 +63,11 @@ class SketchReferenceSmoke {
   }
 
   static function rectangle():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("p0", 0, 0)).addPoint(new SketchPoint("p1", 10.3,
-      0.2)).addPoint(new SketchPoint("p2",
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("p0", 0, 0)).addPoint(SketchPoint("p1", 10.3,
+      0.2)).addPoint(SketchPoint("p2",
       9.8,
-      5.1)).addPoint(new SketchPoint("p3",
+      5.1)).addPoint(SketchPoint("p3",
       0.1,
       4.8));
     sketch.addEntity(SketchEntity.line("bottom",

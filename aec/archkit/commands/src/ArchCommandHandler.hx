@@ -102,7 +102,8 @@ class ArchCommandHandler implements ArchCommandService {
   }
 
   public function savePlan(request:SavePlanRequest):Result<SavedPlan, String> {
-    final path = request.path, source = (try current()).binding.document.source;
+    final path = request.path;
+    final source = (try current()).binding.document.source;
     final content = Bytes.ofString(try written(path, source));
     try (request.overwrite ? Files.writeAtomic(path, content) : Files.create(path,
       content)).mapErr(error -> switch error {

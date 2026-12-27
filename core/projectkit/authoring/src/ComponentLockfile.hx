@@ -86,7 +86,6 @@ struct LockedOccurrence {
 
 /** Parsed, schema-validated representation of an ADR-006 `.lock.hxon` lockfile. */
 class LockfileData {
-  public final version:Int;
   public final packages:ReadonlyArray<LockedPackage>;
   public final occurrences:ReadonlyArray<LockedOccurrence>;
 
@@ -94,13 +93,12 @@ class LockfileData {
   final packagesByComponent:Map<String, Array<LockedPackage>>;
   final occurrencesById:Map<String, LockedOccurrence>;
 
-  public function new(version:Int, packages:Array<LockedPackage>, occurrences:Array<LockedOccurrence>) {
-    this.version = version;
+  public function new(public final version:Int, packages:Array<LockedPackage>, occurrences:Array<LockedOccurrence>) {
     this.packages = packages;
     this.occurrences = occurrences;
-    packagesByLabel = new Map();
-    packagesByComponent = new Map();
-    occurrencesById = new Map();
+    packagesByLabel = Map();
+    packagesByComponent = Map();
+    occurrencesById = Map();
     for (pkg in packages) {
       if (!packagesByLabel.exists(pkg.id)) packagesByLabel.set(pkg.id, pkg);
       final bucket = packagesByComponent.get(pkg.componentId);
@@ -149,11 +147,9 @@ struct LockFinding {
 /** Result of verifying an `EvaluatedAssembly` against a `.lock.hxon` lockfile. */
 class LockVerification {
   public final clean:Bool;
-  public final lockfile:LockfileData;
   public final findings:ReadonlyArray<LockFinding>;
 
-  public function new(lockfile:LockfileData, findings:Array<LockFinding>) {
-    this.lockfile = lockfile;
+  public function new(public final lockfile:LockfileData, findings:Array<LockFinding>) {
     this.findings = findings;
     this.clean = findings.length == 0;
   }
@@ -185,7 +181,7 @@ class ComponentLockfile {
 
   static final parsedSchema = switch Schema.fromType<LockfileSchemaInput>("lockfile") {
     case Ok(s): s;
-    case Err(error): throw new Exception('Invalid LockfileSchemaInput: $error');
+    case Err(error): throw Exception('Invalid LockfileSchemaInput: $error');
   };
 
   public static function schema():Schema return parsedSchema;
@@ -216,12 +212,12 @@ class ComponentLockfile {
       }
     }
 
-    final bound = try Hxon.bindDocument<LockfileSchemaInput>(doc, parsedSchema, new Context(), lockBlockPaths());
+    final bound = try Hxon.bindDocument<LockfileSchemaInput>(doc, parsedSchema, Context(), lockBlockPaths());
     final input = bound.value;
     if (input.version != FORMAT_VERSION) return Err('Unsupported lockfile version: ${input.version}');
 
     final packages:Array<LockedPackage> = [];
-    final seenPackages = new Map<String, Bool>();
+    final seenPackages = Map<String, Bool>();
     for (pkg in input.packages) {
       final label = pkg.header.labels[0];
       if (seenPackages.exists(label)) return Err('Duplicate package entry "$label" in lockfile');
@@ -232,11 +228,11 @@ class ComponentLockfile {
       final sourceKind = try parseSourceKind(pkg.sourceKind);
       if (pkg.assetSha256 != null && pkg.assetSha256.trim() == "")
         return Err('Empty assetSha256 on package "$label"');
-      packages.push(new LockedPackage(label, pkg.component, pkg.version, sourceKind, pkg.assetSha256));
+      packages.push(LockedPackage(label, pkg.component, pkg.version, sourceKind, pkg.assetSha256));
     }
 
     final occurrences:Array<LockedOccurrence> = [];
-    final seenOccurrences = new Map<String, Bool>();
+    final seenOccurrences = Map<String, Bool>();
     for (occ in input.occurrence) {
       final id = occ.header.labels[0];
       if (seenOccurrences.exists(id)) return Err('Duplicate occurrence entry "$id" in lockfile');
@@ -244,10 +240,10 @@ class ComponentLockfile {
       if (occ.component.trim() == "") return Err('Missing or empty occurrence "$id" component');
       if (occ.version.trim() == "") return Err('Missing or empty occurrence "$id" version');
       if (occ.blueprintSha256.trim() == "") return Err('Missing or empty occurrence "$id" blueprintSha256');
-      occurrences.push(new LockedOccurrence(id, occ.component, occ.version, occ.blueprintSha256));
+      occurrences.push(LockedOccurrence(id, occ.component, occ.version, occ.blueprintSha256));
     }
 
-    return Ok(new LockfileData(input.version, packages, occurrences));
+    return Ok(LockfileData(input.version, packages, occurrences));
   }
 
   /**
@@ -276,7 +272,7 @@ class ComponentLockfile {
         return Err('Cannot capture lockfile: unresolved package "${u.componentId}" (alias "${u.alias}")');
     }
 
-    final assetHashesByAlias = new Map<String, String>();
+    final assetHashesByAlias = Map<String, String>();
     for (occ in assembly.resolved) {
       final bp = occ.blueprint;
       final hash = occ.hash;
@@ -303,7 +299,7 @@ class ComponentLockfile {
     final sortedOccurrences = [for (o in assembly.resolved) o];
     sortedOccurrences.sort((a, b) -> std.Comparison.compare(a.id, b.id));
 
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("lockfile {\n");
     out.append('  version = $FORMAT_VERSION\n');
 
@@ -349,7 +345,7 @@ class ComponentLockfile {
     final findings:Array<LockFinding> = [];
 
     // Collect live PinnedAsset hashes per use alias from resolved occurrences.
-    final liveAssetHashes = new Map<String, Array<String>>();
+    final liveAssetHashes = Map<String, Array<String>>();
     for (occ in assembly.resolved) {
       final bp = occ.blueprint;
       if (bp == null) continue;
@@ -366,13 +362,13 @@ class ComponentLockfile {
     // 1. Report unresolved occurrences deterministically.
     final sortedUnresolved = [for (u in assembly.unresolved) u];
     sortedUnresolved.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    final unresolvedIds = new Map<String, Bool>();
-    final unresolvedAliases = new Map<String, Bool>();
+    final unresolvedIds = Map<String, Bool>();
+    final unresolvedAliases = Map<String, Bool>();
     for (u in sortedUnresolved) {
       unresolvedIds.set(u.id, true);
       unresolvedAliases.set(u.alias, true);
       final lockedOcc = lock.occurrence(u.id);
-      findings.push(new LockFinding(UnresolvedOccurrence, u.id, u.componentId, lockedOcc?.version, u.version,
+      findings.push(LockFinding(UnresolvedOccurrence, u.id, u.componentId, lockedOcc?.version, u.version,
         'Occurrence #${u.id} is unresolved: ${u.diagnostic.message}'));
     }
 
@@ -385,7 +381,7 @@ class ComponentLockfile {
       return cmp != 0 ? cmp : std.Comparison.compare(a.alias, b.alias);
     });
 
-    final lockedPkgByAlias = new Map<String, LockedPackage>();
+    final lockedPkgByAlias = Map<String, LockedPackage>();
     for (u in sortedUses) {
       final resolvedId = u.descriptor?.id ?? u.componentId;
       final lockedPkg = lock.packageForUse(u.alias, resolvedId);
@@ -394,26 +390,26 @@ class ComponentLockfile {
       final desc = u.descriptor;
       if (desc == null) {
         if (lockedPkg == null) {
-          findings.push(new LockFinding(UnpinnedPackage, u.alias, resolvedId, null, u.version,
+          findings.push(LockFinding(UnpinnedPackage, u.alias, resolvedId, null, u.version,
             'Unresolved package "$resolvedId" (alias "${u.alias}") is not pinned in lockfile'));
         } else if (u.version != null && u.version.trim() != "" && u.version != lockedPkg.version) {
-          findings.push(new LockFinding(VersionMismatch, u.alias, resolvedId, lockedPkg.version, u.version,
+          findings.push(LockFinding(VersionMismatch, u.alias, resolvedId, lockedPkg.version, u.version,
             'Package "$resolvedId" (alias "${u.alias}") version mismatch: locked "${lockedPkg.version}", requested "${u.version}"'));
         } else if (!unresolvedAliases.exists(u.alias)) {
-          findings.push(new LockFinding(UnresolvedOccurrence, u.alias, resolvedId, lockedPkg.version, null,
+          findings.push(LockFinding(UnresolvedOccurrence, u.alias, resolvedId, lockedPkg.version, null,
             'Locked package "$resolvedId" (alias "${u.alias}") could not be resolved from registry'));
         }
         continue;
       }
 
       if (lockedPkg == null) {
-        findings.push(new LockFinding(UnpinnedPackage, u.alias, desc.id, null, desc.version,
+        findings.push(LockFinding(UnpinnedPackage, u.alias, desc.id, null, desc.version,
           'Package "${desc.id}" (alias "${u.alias}") is not pinned in lockfile'));
         continue;
       }
 
       if (desc.version != lockedPkg.version) {
-        findings.push(new LockFinding(VersionMismatch, u.alias, desc.id, lockedPkg.version, desc.version,
+        findings.push(LockFinding(VersionMismatch, u.alias, desc.id, lockedPkg.version, desc.version,
           'Package "${desc.id}" (alias "${u.alias}") version mismatch: locked "${lockedPkg.version}", resolved "${desc.version}"'));
       }
 
@@ -426,22 +422,22 @@ class ComponentLockfile {
         if (assetHashes != null && assetHashes.length > 0) {
           for (liveSha in assetHashes) {
             if (liveSha != lockedPkg.assetSha256) {
-              findings.push(new LockFinding(AssetHashMismatch, u.alias, desc.id, lockedPkg.assetSha256, liveSha,
+              findings.push(LockFinding(AssetHashMismatch, u.alias, desc.id, lockedPkg.assetSha256, liveSha,
                 'PinnedAsset SHA-256 mismatch for "${desc.id}" (alias "${u.alias}"): locked "${lockedPkg.assetSha256}", actual "$liveSha"'));
             }
           }
         } else if (authoredSha != null) {
           if (authoredSha != lockedPkg.assetSha256) {
-            findings.push(new LockFinding(AssetHashMismatch, u.alias, desc.id, lockedPkg.assetSha256, authoredSha,
+            findings.push(LockFinding(AssetHashMismatch, u.alias, desc.id, lockedPkg.assetSha256, authoredSha,
               'PinnedAsset SHA-256 mismatch for "${desc.id}" (alias "${u.alias}"): locked "${lockedPkg.assetSha256}", authored "$authoredSha"'));
           }
         } else if (desc.sourceKind != PinnedAsset) {
-          findings.push(new LockFinding(AssetHashMismatch, u.alias, desc.id, lockedPkg.assetSha256, null,
+          findings.push(LockFinding(AssetHashMismatch, u.alias, desc.id, lockedPkg.assetSha256, null,
             'Package "${desc.id}" (alias "${u.alias}") expected PinnedAsset SHA-256 "${lockedPkg.assetSha256}" but resolved as "${formatSourceKind(desc.sourceKind)}"'));
         }
       } else if (assetHashes != null && assetHashes.length > 0) {
         for (liveSha in assetHashes) {
-          findings.push(new LockFinding(AssetHashMismatch, u.alias, desc.id, null, liveSha,
+          findings.push(LockFinding(AssetHashMismatch, u.alias, desc.id, null, liveSha,
             'Package "${desc.id}" (alias "${u.alias}") produced unpinned PinnedAsset SHA-256 "$liveSha"'));
         }
       }
@@ -450,7 +446,7 @@ class ComponentLockfile {
     // 3. Verify every resolved occurrence against locked occurrences.
     final sortedResolved = [for (o in assembly.resolved) o];
     sortedResolved.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    final seenOccIds = new Map<String, Bool>();
+    final seenOccIds = Map<String, Bool>();
 
     for (occ in sortedResolved) {
       seenOccIds.set(occ.id, true);
@@ -459,19 +455,19 @@ class ComponentLockfile {
       final hash = occ.hash;
 
       if (bp == null || hash == null) {
-        findings.push(new LockFinding(UnresolvedOccurrence, occ.id, occ.componentId, lockedOcc?.blueprintSha256, null,
+        findings.push(LockFinding(UnresolvedOccurrence, occ.id, occ.componentId, lockedOcc?.blueprintSha256, null,
           'Occurrence #${occ.id} ("${occ.componentId}") failed to build a blueprint'));
         continue;
       }
 
       if (lockedOcc == null) {
-        findings.push(new LockFinding(BlueprintDrift, occ.id, occ.componentId, null, hash,
+        findings.push(LockFinding(BlueprintDrift, occ.id, occ.componentId, null, hash,
           'Occurrence #${occ.id} ("${occ.componentId}@${occ.version}") is not pinned in lockfile'));
         continue;
       }
 
       if (occ.componentId != lockedOcc.componentId || occ.version != lockedOcc.version) {
-        findings.push(new LockFinding(VersionMismatch, occ.id, occ.componentId,
+        findings.push(LockFinding(VersionMismatch, occ.id, occ.componentId,
           '${lockedOcc.componentId}@${lockedOcc.version}', '${occ.componentId}@${occ.version}',
           'Occurrence #${occ.id} version mismatch: locked "${lockedOcc.componentId}@${lockedOcc.version}", actual "${occ.componentId}@${occ.version}"'));
         continue;
@@ -484,7 +480,7 @@ class ComponentLockfile {
         final explainedOnlyByAssetTamper = isExplainedOnlyByAssetHash(bp, lockedPkg?.assetSha256,
           lockedOcc.blueprintSha256);
         if (!explainedOnlyByAssetTamper) {
-          findings.push(new LockFinding(BlueprintDrift, occ.id, occ.componentId, lockedOcc.blueprintSha256, hash,
+          findings.push(LockFinding(BlueprintDrift, occ.id, occ.componentId, lockedOcc.blueprintSha256, hash,
             'Blueprint drift on occurrence #${occ.id} ("${occ.componentId}@${occ.version}"): locked "${lockedOcc.blueprintSha256}", actual "$hash"'));
         }
       }
@@ -495,13 +491,13 @@ class ComponentLockfile {
     sortedLockedOccs.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (lockedOcc in sortedLockedOccs) {
       if (!seenOccIds.exists(lockedOcc.id) && !unresolvedIds.exists(lockedOcc.id)) {
-        findings.push(new LockFinding(MissingLockedOccurrence, lockedOcc.id, lockedOcc.componentId,
+        findings.push(LockFinding(MissingLockedOccurrence, lockedOcc.id, lockedOcc.componentId,
           lockedOcc.blueprintSha256, null,
           'Locked occurrence #${lockedOcc.id} ("${lockedOcc.componentId}@${lockedOcc.version}") is missing from assembly'));
       }
     }
 
-    return Ok(new LockVerification(lock, findings));
+    return Ok(LockVerification(lock, findings));
   }
 
   /**
@@ -560,7 +556,7 @@ class ComponentLockfile {
       }
     }
 
-    return Ok(new LockTransition(finalSource, nextLockSource, updated.previousVersion, targetVersion, changed,
+    return Ok(LockTransition(finalSource, nextLockSource, updated.previousVersion, targetVersion, changed,
       unchanged));
   }
 
@@ -579,7 +575,7 @@ class ComponentLockfile {
       return Err('Lockfile does not contain a pinned package for component "$componentId"');
 
     // Capture current occurrence hashes before rollback (best-effort; assembly may currently reference a removed version).
-    final beforeHashes = new Map<String, {componentId:String, version:String, hash:String}>();
+    final beforeHashes = Map<String, {componentId:String, version:String, hash:String}>();
     if (ComponentAssembly.open(assemblySource, registry) is Ok(beforeEval)) {
       for (occ in beforeEval.resolved) {
         if (occ.hash != null)
@@ -625,7 +621,7 @@ class ComponentLockfile {
       }
     }
 
-    return Ok(new LockTransition(updated.source, nextLockSource, updated.previousVersion, restoredVersion, changed,
+    return Ok(LockTransition(updated.source, nextLockSource, updated.previousVersion, restoredVersion, changed,
       unchanged));
   }
 
@@ -704,7 +700,7 @@ class ComponentLockfile {
     var doc = try Document.parse(assemblySource).mapErr(e -> e.describe(assemblySource));
     if (doc.roots.length != 1 || doc.roots[0].kind != "assembly") return Ok(assemblySource);
 
-    final builtAssetShaByAlias = new Map<String, String>();
+    final builtAssetShaByAlias = Map<String, String>();
     for (occ in evaluated.resolved) {
       if (occ.componentId != componentId || occ.blueprint == null) continue;
       if (occ.blueprint.body is PinnedAsset(_, sha256, _)) {
@@ -739,7 +735,7 @@ class ComponentLockfile {
     if (lockedAssetSha == null) return false;
     return switch bp.body {
       case PinnedAsset(path, liveSha, format) if (liveSha != lockedAssetSha):
-        final restored = new Blueprint(bp.componentId, bp.version, PinnedAsset(path, lockedAssetSha, format), bp.ports,
+        final restored = Blueprint(bp.componentId, bp.version, PinnedAsset(path, lockedAssetSha, format), bp.ports,
           bp.facets, bp.findings);
         restored.hash() == lockedBlueprintSha;
       default: false;
@@ -754,11 +750,11 @@ class ComponentLockfile {
   }
 
   static function lockBlockPaths():(DocumentBlock) -> String {
-    final cache = new Map<DocumentBlock, String>();
+    final cache = Map<DocumentBlock, String>();
     return block -> {
       if (block.kind == "lockfile") {
         cache.set(block, "lockfile");
-        final used = new Map<String, Bool>();
+        final used = Map<String, Bool>();
         for (child in block.children) {
           final seg = child.labels.length > 0
             ? ComponentAssemblyEdits.sanitizeIdent(child.labels[0]) : ("at_" + child.start);

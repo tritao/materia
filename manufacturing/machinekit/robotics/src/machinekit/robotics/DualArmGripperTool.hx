@@ -43,7 +43,7 @@ class DualArmGripperTool implements ArmTool {
       ?secondSpec:ParallelGripperSpec,
       withCamera:Bool = false) {
     this.withCamera = withCamera;
-    spec = new ParallelGripperSpec(size,
+    spec = ParallelGripperSpec(size,
       expectedPartWidth,
       fingerLength,
       openingTravel,
@@ -56,8 +56,9 @@ class DualArmGripperTool implements ArmTool {
       || this.adapterThicknessMm <= 0) {
       throw "Dual gripper adapter thickness must be finite and positive";
     }
-    var valve = new SolenoidValve(true, false);
-    var inwardReach = 0.0, crossAxisReach = 0.0;
+    final valve = SolenoidValve(true, false);
+    var inwardReach = 0.0;
+    var crossAxisReach = 0.0;
     for (grip in [spec, specB]) {
       inwardReach = Math.max(inwardReach,
         Math.max(grip.openJawCentre() + grip.jawWidth / 2,
@@ -67,23 +68,24 @@ class DualArmGripperTool implements ArmTool {
     // The grippers sit opposite one another on one diameter and turn 90 degrees.
     // Their inward X projections clear by the assumed edge gap.
     mountOffsetMm = (inwardReach + crossAxisReach + INTER_GRIPPER_CLEARANCE_MM) / 2;
-    var hoseSideEnvelope = Math.max(GripperAirRouting.sideReach(spec), GripperAirRouting.sideReach(specB));
-    var jawAxisMin = 0.0, jawAxisMax = 0.0;
+    final hoseSideEnvelope = Math.max(GripperAirRouting.sideReach(spec), GripperAirRouting.sideReach(specB));
+    var jawAxisMin = 0.0;
+    var jawAxisMax = 0.0;
     for (grip in [spec, specB]) {
       jawAxisMin = Math.min(jawAxisMin, grip.cylinderStartX());
       jawAxisMax = Math.max(jawAxisMax,
         Math.max(grip.bodyWidth / 2,
         Math.max(grip.openJawCentre() + grip.jawWidth / 2, grip.valveSeatX() + valve.bodyWidth / 2)));
     }
-    var sideMin = -hoseSideEnvelope;
-    var sideMax = Math.max(spec.supportSideReach(), specB.supportSideReach());
+    final sideMin = -hoseSideEnvelope;
+    final sideMax = Math.max(spec.supportSideReach(), specB.supportSideReach());
     // A sits at -X with its cylinder outward; B sits at +X turned 90°,
     // with its hose branch outward. Union their projected part envelopes.
     envelopeWidthMm = 2 * mountOffsetMm + hoseSideEnvelope - jawAxisMin;
     // The envelope's +Y side holds no cylinder, so it is the narrow one; a camera hangs past it.
     cameraCentreYMm = Math.max(sideMax, jawAxisMax) + INTER_GRIPPER_CLEARANCE_MM
       + machinekit.vision.DepthCamera.HOUSING_MM / 2;
-    var positiveY = withCamera ? cameraCentreYMm + machinekit.vision.DepthCamera.HOUSING_MM / 2
+    final positiveY = withCamera ? cameraCentreYMm + machinekit.vision.DepthCamera.HOUSING_MM / 2
       : Math.max(sideMax, jawAxisMax);
     envelopeDepthMm = positiveY - Math.min(sideMin, jawAxisMin);
   }
@@ -95,18 +97,18 @@ class DualArmGripperTool implements ArmTool {
   }
 
   public function build(flange:RobotFlange):EndEffector {
-    var result = new EndEffector();
+    final result = EndEffector();
     // The opposing tool-bolt holes are also the two gripper mount stations.
-    var plate = new EndEffectorPlate(flange, adapterThicknessMm, 2 * mountOffsetMm, 4);
+    final plate = EndEffectorPlate(flange, adapterThicknessMm, 2 * mountOffsetMm, 4);
     result.addComponent("plate", plate);
     result.mount("plate", "robot");
-    var seatA = plate.connector("toolBolt3").frame;
-    var seatB = AssemblyFrames.compose(plate.connector("toolBolt1").frame,
-      new AssemblyFrame(0, 0, 0, 0, Math.sin(Math.PI / 4), 0, Math.cos(Math.PI / 4)));
+    final seatA = plate.connector("toolBolt3").frame;
+    final seatB = AssemblyFrames.compose(plate.connector("toolBolt1").frame,
+      AssemblyFrame(0, 0, 0, 0, Math.sin(Math.PI / 4), 0, Math.cos(Math.PI / 4)));
     result.addMemberConnector("plate", "gripperASeat", seatA);
     result.addMemberConnector("plate", "gripperBSeat", seatB);
-    result.include("gripperA", new ParallelGripper(spec));
-    result.include("gripperB", new ParallelGripper(specB));
+    result.include("gripperA", ParallelGripper(spec));
+    result.include("gripperB", ParallelGripper(specB));
     // Each body's logical open/close inputs are supplied at the tool boundary,
     // just as they are for the single-gripper tool. The runtime binds these
     // independent controls to the corresponding valve coils.
@@ -116,18 +118,18 @@ class DualArmGripperTool implements ArmTool {
     result.exposePort("gripperB/close", "gripperB/body", "close");
     result.addMate("gripper-a-mount", "fixed", "plate", "gripperASeat", "gripperA/body", "mount");
     result.addMate("gripper-b-mount", "fixed", "plate", "gripperBSeat", "gripperB/body", "mount");
-    result.addComponent("valveA", new SolenoidValve(true, false));
-    result.addComponent("valveB", new SolenoidValve(true, false));
+    result.addComponent("valveA", SolenoidValve(true, false));
+    result.addComponent("valveB", SolenoidValve(true, false));
     result.addMate("valve-a-mount", "fixed", "gripperA/body", "valveSeat", "valveA", "mount");
     result.addMate("valve-b-mount", "fixed", "gripperB/body", "valveSeat", "valveB", "mount");
-    result.addComponent("manifold", new FluidManifold(Pneumatic, 2), AssemblyFrames.translation(0, 0, 24));
+    result.addComponent("manifold", FluidManifold(Pneumatic, 2), AssemblyFrames.translation(0, 0, 24));
     result.addMate("manifold-mount", "fixed", "plate", "tool", "manifold", "mount");
     result.connectPorts("manifold-valve-a", "manifold", "out1", "valveA", "P");
     result.connectPorts("manifold-valve-b", "manifold", "out2", "valveB", "P");
-    var poses = result.solvedPoses();
+    final poses = result.solvedPoses();
     for (name in ["A", "B"]) {
-      var valve = name == "A" ? "valveA" : "valveB";
-      var gripper = name == "A" ? "gripperA" : "gripperB";
+      final valve = name == "A" ? "valveA" : "valveB";
+      final gripper = name == "A" ? "gripperA" : "gripperB";
       for (outlet in ["A", "B"]) {
         GripperAirRouting.add(result,
           poses,
@@ -142,13 +144,13 @@ class DualArmGripperTool implements ArmTool {
     result.exposePort("compressedAir", "manifold", "input");
     if (withCamera) {
       // The camera hangs on the free tool bolt nearest +Y, its bracket reaching past the grippers.
-      var bolt = plate.connector("toolBolt2").frame.y >= plate.connector("toolBolt4").frame.y
+      final bolt = plate.connector("toolBolt2").frame.y >= plate.connector("toolBolt4").frame.y
         ? "toolBolt2" : "toolBolt4";
-      var boltY = plate.connector(bolt).frame.y;
+      final boltY = plate.connector(bolt).frame.y;
       if (!(boltY > 0)) throw "Dual gripper camera needs a tool bolt on the plate's +Y side";
-      result.addComponent("cameraBracket", new machinekit.vision.CameraBracket(cameraCentreYMm - boltY));
+      result.addComponent("cameraBracket", machinekit.vision.CameraBracket(cameraCentreYMm - boltY));
       result.addMate("camera-bracket-mount", "fixed", "plate", bolt, "cameraBracket", "mount");
-      result.addComponent("camera", new machinekit.vision.DepthCamera());
+      result.addComponent("camera", machinekit.vision.DepthCamera());
       result.addMate("camera-mount", "fixed", "cameraBracket", "camera", "camera", "mount");
     }
     result.workingFrame("contactA", "gripperA/body", "tcp", true);

@@ -26,7 +26,7 @@ class FoundationRelationshipTests {
     }
   };
   static function fixture(relationship:InterfaceRelationship):MachineAssembly {
-    var requirements:Array<InterfaceRequirement> = [{
+    final requirements:Array<InterfaceRequirement> = [{
       id: "mounting-plane",
       geometry: Plane(F.translation(0, 0, 20)),
       route: InterfaceRoute.AsSupplied,
@@ -37,28 +37,30 @@ class FoundationRelationshipTests {
       datumReference: "primary",
       relationshipIds: ["pair-plane"]
     }];
-    var values = CastInsert.boxValues(40,
+    final values = CastInsert.boxValues(40,
       30, 20).setToken("role", materia.casting.InsertSpec.InsertRole.GuideSeat).setToken("finish",
       materia.casting.InsertSpec.InsertFinish.AsSupplied).setToken("interfaces",
       materia.project.CanonicalJson
       .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(requirements)));
-    var result = new MachineAssembly();
-    result.addComponent("left", new CastInsert(values));
-    result.addComponent("right", new CastInsert(values), F.translation(60, 0, 0));
+    final result = MachineAssembly();
+    result.addComponent("left", CastInsert(values));
+    result.addComponent("right", CastInsert(values), F.translation(60, 0, 0));
     result.addDesignRequirement(InterfaceAlignment("plane-instance", relationship));
     return result;
   }
   public static function main():Void run();
 
   public static function run():Void {
-    var source = fixture(relationship()), saved = source.encode(), restored = MachineAssembly.decode(saved);
+    final source = fixture(relationship());
+    final saved = source.encode();
+    final restored = MachineAssembly.decode(saved);
     check(restored.encode() == saved, "typed relationship assembly round trip");
-    var requirements = restored.designRequirements();
+    final requirements = restored.designRequirements();
     switch requirements[0] {
       case InterfaceAlignment(id, relationship):
         check(id == "plane-instance" && relationship.id == "pair-plane",
           "assembly occurrence and source definition IDs remain distinct");
-        var mutatedRel:InterfaceRelationship = {
+        final mutatedRel:InterfaceRelationship = {
           id: relationship.id,
           kind: relationship.kind,
           members: relationship.members,
@@ -78,16 +80,16 @@ class FoundationRelationshipTests {
         throw "Expected relationship requirement";
     }
     check(restored.encode() == saved, "returned relationship evidence is a defensive copy");
-    var root = new MachineAssembly();
+    final root = MachineAssembly();
     root.include("first", source);
     root.include("second", restored, F.translation(200, 0, 0));
-    var nested = MachineAssembly.decode(root.encode()).designRequirements();
+    final nested = MachineAssembly.decode(root.encode()).designRequirements();
     check(nested.length == 2, "two independent occurrences retain the shared design definition");
     for (requirement in nested) {
       switch requirement {
         case InterfaceAlignment(id, relationship):
           check(relationship.id == "pair-plane", "nesting preserves source relationship definition references");
-          var prefix = id.split("/")[0];
+          final prefix = id.split("/")[0];
           for (member in relationship.members) {
             switch member {
               case ComponentInterface(part, face):
@@ -105,8 +107,8 @@ class FoundationRelationshipTests {
     check(!diagnostics.hasErrors(), "nested source references resolve independently of shared part definitions");
     check(diagnostics.items.count(item -> item.code == "design.interface.qualification") == 2,
       "resolved metadata does not qualify actual alignment or replication jigs");
-    var baseExcessive = relationship();
-    var excessive:InterfaceRelationship = {
+    final baseExcessive = relationship();
+    final excessive:InterfaceRelationship = {
       id: baseExcessive.id,
       kind: baseExcessive.kind,
       members: baseExcessive.members,
@@ -120,7 +122,7 @@ class FoundationRelationshipTests {
     diagnostics = AssemblyDesignChecks.check(fixture(excessive));
     check(diagnostics.items.count(item -> item.code == "design.interface.metrology") == 1,
       "uncertainty above tolerance remains a metrology warning");
-    var missing = relationship();
+    final missing = relationship();
     missing.members[1] = ComponentInterface("right", "absent");
     diagnostics = AssemblyDesignChecks.check(fixture(missing));
     check(diagnostics.hasErrors()
@@ -128,10 +130,10 @@ class FoundationRelationshipTests {
       "missing precision source interface is a design error");
     check(diagnostics.items.count(item -> item.code == "design.interface.relationship-reference") == 1,
       "source interface cannot reference a relationship it does not participate in");
-    var baseAxis = relationship();
-    var axisMembers = baseAxis.members.copy();
+    final baseAxis = relationship();
+    final axisMembers = baseAxis.members.copy();
     axisMembers.push(MachineAxis("C"));
-    var axis:InterfaceRelationship = {
+    final axis:InterfaceRelationship = {
       id: baseAxis.id,
       kind: Parallel,
       members: axisMembers,
@@ -142,28 +144,28 @@ class FoundationRelationshipTests {
     check(diagnostics.hasErrors()
       && diagnostics.items.count(item -> item.message.contains("Unknown relationship machine axis: C")) == 1,
       "axis labels cannot substitute for an existing machine joint");
-    var rotating = fixture(axis);
+    final rotating = fixture(axis);
     rotating.addMateOnAxis("C",
       materia.assembly.AssemblyDefinition.AssemblyJointType.Revolute,
       "left",
       "mount",
       "right",
       "mount",
-      new AssemblyVector(0, 0, 1));
+      AssemblyVector(0, 0, 1));
     check(!AssemblyDesignChecks.check(rotating).hasErrors(),
       "machine axis resolves to an explicitly named directed joint");
-    var station = new MachineAssembly();
+    final station = MachineAssembly();
     station.include("station", rotating);
     check(!AssemblyDesignChecks.check(MachineAssembly.decode(station.encode())).hasErrors(),
       "nested saved relationships remap both machine joints and interface member paths");
-    var fixed = fixture(axis);
+    final fixed = fixture(axis);
     fixed.addMate("C", materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed, "left", "mount", "right", "mount");
     diagnostics = AssemblyDesignChecks.check(fixed);
     check(diagnostics.hasErrors()
       && diagnostics.items.count(item -> item.message.contains("single directed joint")) == 1,
       "fixed connections do not become machine axes");
-    var baseVersion = source.describe();
-    var version:machinekit.assembly.MachineAssemblyDescription = {
+    final baseVersion = source.describe();
+    final version:machinekit.assembly.MachineAssemblyDescription = {
       schemaVersion: 21,
       mechanical: baseVersion.mechanical,
       machine: baseVersion.machine,

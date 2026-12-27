@@ -5,7 +5,7 @@ import std.test.Expect;
 
 @:test function framingContactAndSmallVolumes():Void {
   scoped var plate = Part.box(10, 10, 10);
-  for (offset in [new Vector(10, 0, 0), new Vector(10, 10, 0), new Vector(11, 0, 0)]) {
+  for (offset in [Vector(10, 0, 0), Vector(10, 10, 0), Vector(11, 0, 0)]) {
     scoped var other = plate.translated(offset);
     Expect.equal(SolidInterference.overlap(plate, other), 0.0);
   }

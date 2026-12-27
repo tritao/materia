@@ -25,24 +25,24 @@ class ProjectBlueprintController {
       ?owner:DesignProject):Void {
     final built = switch buildBlueprintRegistry(absolute, owner, source) {
       case Ok(v): v;
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
     };
     final ownerDoc = ProjectDocumentSession.createDocument();
-    final bpSession = new BlueprintAssemblySession(null, null, ownerDoc.history, session.sharedBlueprintCache);
+    final bpSession = BlueprintAssemblySession(null, null, ownerDoc.history, session.sharedBlueprintCache);
     var next:Null<EditorScene> = null;
     var nextSensors:Null<SensorConfiguration> = null;
     var handedOff = false;
     try {
       if (bpSession.open(source, built.registry, built.resolver) is Err(reason)) {
-        throw new Exception(reason);
+        throw Exception(reason);
       }
       if (absolute != null) bpSession.attachPath(absolute, owner == null ? null : [owner.path]);
       session.blueprintSceneRevision = session.generation + 1;
-      final geomCache = new BlueprintGeometryCache();
+      final geomCache = BlueprintGeometryCache();
       final prepared = BlueprintSimulationBridge.prepare(bpSession, session.blueprintSceneRevision, geomCache);
-      next = new EditorScene(prepared.records, ownerDoc, null, prepared.meshes, viewOnly: true);
+      next = EditorScene(prepared.records, ownerDoc, null, prepared.meshes, viewOnly: true);
       next.prepareCadDetails();
-      nextSensors = new SensorConfiguration(null, ownerDoc);
+      nextSensors = SensorConfiguration(null, ownerDoc);
       handedOff = true;
       session.replace(next, nextSensors, absolute, null, ownerDoc);
       session.setBlueprintAssembly(bpSession);
@@ -76,7 +76,7 @@ class ProjectBlueprintController {
       session.setProjectPhysical(physical);
       ProjectAssemblyController.configureAssembly(session, target, definition);
       ProjectAssemblyController.installAssemblyRuntime(session, definition,
-        new AssemblyState(definition, prepared.assemblyState), prepared.localCentersByDefinition,
+        AssemblyState(definition, prepared.assemblyState), prepared.localCentersByDefinition,
         prepared.metresPerUnit);
     } else {
       session.setProjectPhysical(null);
@@ -169,7 +169,7 @@ class ProjectBlueprintController {
         registry:ComponentRegistry,
         resolver:(String) -> Result<String, String>
       }, String> {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     _ = try BlueprintAssemblySession.registerBuiltinBlueprints(registry);
     final projectDir = owner == null ? null : std.fs.Path.of(owner.path).parent()?.toString();
     final assemblyDir = absolute == null ? null : std.fs.Path.of(absolute).parent()?.toString();

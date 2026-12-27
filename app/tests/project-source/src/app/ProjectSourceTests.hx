@@ -12,11 +12,11 @@ class ProjectSourceTests {
   public static function main():Int {
     if (std.process.Environment.arguments().contains("--project-command-fixture"))
       return ProjectCommandTests.child();
-    var code = checks();
+    final code = checks();
     // No worker may still be planning when the process exits: the native library's destructors would run under it.
-    var planning = motionkit.robot.ProgramPlanner.active();
+    final planning = motionkit.robot.ProgramPlanner.active();
     if (planning > 0) println('$planning program planners still planning at the end; waiting for them');
-    var running = motionkit.robot.ProgramPlanner.shutdown();
+    final running = motionkit.robot.ProgramPlanner.shutdown();
     if (running != 0) throw 'The process is ending with $running program planners still running';
     return code;
   }
@@ -24,7 +24,7 @@ class ProjectSourceTests {
   static function checks():Int {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/core/cadkit/examples/modeling/materia.project.hxon").isOk()) {
-      var parent = ({var _p = std.fs.Path.of(root).parent();
+      final parent = ({final _p = std.fs.Path.of(root).parent();
       _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Could not locate Materia repository";
@@ -36,20 +36,22 @@ class ProjectSourceTests {
 
   /** Every project-source case: the default suite in order, then focused variants and groups. */
   static function cases():Array<ProjectSourceCase> {
-    var suite = ProjectSourceCase.suite, focused = ProjectSourceCase.focused, group = ProjectSourceCase.group;
-    var model = SimulationRequirement.Model;
-    var physical = SimulationRequirement.AtLeast(SimulationFidelity.Physical, false);
-    var mixed = SimulationRequirement.AtLeast(SimulationFidelity.Physical, true);
-    var diagnostic = SimulationRequirement.AtLeast(SimulationFidelity.Test, false);
-    var kinematic = SimulationRequirement.AtLeast(SimulationFidelity.Kinematic, false);
-    var ideal = SimulationRequirement.AtLeast(SimulationFidelity.Ideal, false);
+    final suite = ProjectSourceCase.suite;
+    final focused = ProjectSourceCase.focused;
+    final group = ProjectSourceCase.group;
+    final model = SimulationRequirement.Model;
+    final physical = SimulationRequirement.AtLeast(SimulationFidelity.Physical, false);
+    final mixed = SimulationRequirement.AtLeast(SimulationFidelity.Physical, true);
+    final diagnostic = SimulationRequirement.AtLeast(SimulationFidelity.Test, false);
+    final kinematic = SimulationRequirement.AtLeast(SimulationFidelity.Kinematic, false);
+    final ideal = SimulationRequirement.AtLeast(SimulationFidelity.Ideal, false);
     // Existing diagnostic backend filters declare Test explicitly; they cannot
     // turn a Test-only debugging run into reported Physical acceptance.
-    var registrationLevel = std.process.Environment.variable("PROJECT_SOURCE_DETERMINISTIC_ONLY") == "1"
+    final registrationLevel = std.process.Environment.variable("PROJECT_SOURCE_DETERMINISTIC_ONLY") == "1"
       ? diagnostic : mixed;
-    var feederLevel = std.process.Environment.variable("PROJECT_SOURCE_FEEDER_BACKEND") == "deterministic"
+    final feederLevel = std.process.Environment.variable("PROJECT_SOURCE_FEEDER_BACKEND") == "deterministic"
       ? diagnostic : mixed;
-    var pickPlaceLevel = std.process.Environment.variable("PICK_PLACE_BACKEND") == "0" ? diagnostic : mixed;
+    final pickPlaceLevel = std.process.Environment.variable("PICK_PLACE_BACKEND") == "0" ? diagnostic : mixed;
     return [suite("ideal-contact", ideal, _ -> IdealContactAcceptanceTests.run()),
       suite("cross-level-geometry", kinematic, _ -> CrossLevelGeometryTests.run()),
       suite("printer-preview", kinematic, root -> PrinterPreviewAcceptanceTests.run(root)),

@@ -40,7 +40,7 @@ import std.test.Expect;
   final rendered = SheetSvg.render(Sheets.compose(updated, "f6a").unwrap()).unwrap();
   Expect.that(rendered.contains("Fir &amp; ash") && !rendered.contains("1286.065"));
   final renamed = Schedules.update(plan, "f2a", "Roof finishes",
-    new bimkit.core.QuantityQuery(category: Roofs)).unwrap();
+    bimkit.core.QuantityQuery(category: Roofs)).unwrap();
   Expect.that(SheetSvg.render(Sheets.compose(renamed, "f6a").unwrap()).unwrap().contains("Roof finishes"));
   Expect.that(Schedules.remove(plan, "f2a").isErr());
   Expect.that(SheetEdit.rescale(plan, "f6c", 50).isErr());
@@ -77,7 +77,7 @@ import std.test.Expect;
   Expect.that(labels.contains("A101") && labels.indexOf("A101") < labels.indexOf("A201"));
   Expect.that(labels.indexOf("A201") < labels.indexOf("A000") && !labels.contains("1:1"));
   final changed = SheetEdit.update(moved, "f10", "A105", "Plans & notes", "A3", false,
-    new SheetDetails("JS", "", "For review")).unwrap();
+    SheetDetails("JS", "", "For review")).unwrap();
   final first = SheetEdit.revise(changed, "f10", "P01", "2026-12-10", "First").unwrap();
   final second = SheetEdit.revise(first, "f10", "P02", "2026-12-23", "Second").unwrap();
   final saved = Plan.load(second.binding.document.source).unwrap();

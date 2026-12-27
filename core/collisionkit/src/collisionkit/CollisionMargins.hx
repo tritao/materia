@@ -6,24 +6,20 @@ package collisionkit;
  * Groups are numbered from 0; every pair starts at `initial`.
  */
 class CollisionMargins {
-  public final groups:Int;
-  public final contact:Bool;
   /** Optional upper bound also applies to sparse object-pair margins. */
   public final ceiling:Null<Float>;
   final table:Array<Float>;
 
-  public function new(groups:Int, initial:Float, contact:Bool = false, ?ceiling:Float) {
+  public function new(public final groups:Int, initial:Float, public final contact:Bool = false, ?ceiling:Float) {
     if (groups < 1) throw "Collision margins need at least one group";
     checkMargin(initial);
-    this.groups = groups;
     if (ceiling != null) checkMargin(ceiling);
-    this.contact = contact;
     this.ceiling = ceiling;
     table = [for (_ in 0...groups * groups) initial];
   }
 
   /** One margin for every pair. */
-  public static function uniform(margin:Float):CollisionMargins return new CollisionMargins(1, margin);
+  public static function uniform(margin:Float):CollisionMargins return CollisionMargins(1, margin);
 
   public function set(g:Int, h:Int, margin:Float):CollisionMargins {
     checkGroup(g);

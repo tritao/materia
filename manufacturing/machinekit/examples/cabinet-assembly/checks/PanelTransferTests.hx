@@ -17,19 +17,20 @@ class PanelTransferTests {
     check(failed, "Invalid panel operation must refuse");
   }
   public static function main():Void {
-    var product = new CabinetProduct(), scene = CabinetClosureCell.scene();
-    var def = scene.assemblyDefinition;
+    final product = CabinetProduct();
+    final scene = CabinetClosureCell.scene();
+    final def = scene.assemblyDefinition;
     if (def == null) throw "Missing closure definition";
-    var state = new AssemblyState(def, scene.assemblyState);
+    final state = AssemblyState(def, scene.assemblyState);
     for (id in product.modules) {
       if (id != "controller") {
-        var target = AssemblyFrames.compose(state.worldPose("work/backplate"), product.plate.connector(id).frame);
+        final target = AssemblyFrames.compose(state.worldPose("work/backplate"), product.plate.connector(id).frame);
         state.setRootPose("work/" + id,
           AssemblyFrames.compose(target,
           AssemblyFrames.inverse(product.member(id).component.connector("mount").frame)));
       }
     }
-    var updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
+    final updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
@@ -51,14 +52,14 @@ class PanelTransferTests {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    var assets = CabinetToolExchange.prepare(updatedScene, CabinetToolSet.cabinetTools()),
-      assembly = new CabinetBackplateAssembly(assets);
+    final assets = CabinetToolExchange.prepare(updatedScene, CabinetToolSet.cabinetTools());
+    final assembly = CabinetBackplateAssembly(assets);
     defer assembly.dispose();
-    var owner = assembly.owner,
-      poses = CabinetPoseInput.reference(owner.worldPose),
-      transfer = new CabinetPanelTransfer(owner, product, poses);
+    final owner = assembly.owner;
+    final poses = CabinetPoseInput.reference(owner.worldPose);
+    final transfer = CabinetPanelTransfer(owner, product, poses);
     HarnessExecutionTests.prepare(assembly);
-    owner.moveTool(Transform3.from(new Vec3(-0.25, -0.15, 0.5), new spatialkit.Quat(1, 0, 0, 0)));
+    owner.moveTool(Transform3.from(Vec3(-0.25, -0.15, 0.5), spatialkit.Quat(1, 0, 0, 0)));
     assembly.installHarnesses(assembly.harnesses.plan.referenceKit);
     owner.select("lifter");
     println("Mounted lifter; approaching populated plate.");
@@ -66,15 +67,16 @@ class PanelTransferTests {
     transfer.approach("backplate");
     println("Reached four-cup capture plane.");
     _ = std.io.Stdio.stdout().flush();
-    var input:CabinetPanelTransfer.CabinetPanelPickup = {
+    final input:CabinetPanelTransfer.CabinetPanelPickup = {
       panel: "work/backplate",
       present: true,
       fixtureReleased: true,
       vacuumReady: true
     };
-    var start = owner.worldPose("work/backplate"), clock = owner.cell.timeSeconds;
+    final start = owner.worldPose("work/backplate");
+    final clock = owner.cell.timeSeconds;
     for (fault in ["identity", "missing", "clamped", "seal"]) {
-      var bad = {
+      final bad = {
         panel: fault == "identity" ? "work/cover" : input.panel,
         present: fault != "missing",
         fixtureReleased: fault != "clamped",
@@ -85,7 +87,7 @@ class PanelTransferTests {
         && owner.worldPose("work/backplate").translation().sub(start.translation()).norm() < 1e-12,
         "Refused pickup must preserve the fixture, clock and panel pose");
     }
-    var members = [];
+    final members = [];
     for (id in product.modules) {
       members.push("work/" + id);
       for (i in 1...3) {
@@ -94,7 +96,7 @@ class PanelTransferTests {
       }
     }
     for (c in product.connections) members.push("work/" + c.harness);
-    var relative:Map<String, Transform3> = [];
+    final relative:Map<String, Transform3> = [];
     for (id in members) relative.set(id, start.inverse().compose(owner.worldPose(id)));
     transfer.capture("backplate", input);
     check(owner.carriesPanel("work/backplate")
@@ -111,19 +113,19 @@ class PanelTransferTests {
     _ = std.io.Stdio.stdout().flush();
     check(owner.worldPose("work/backplate").translation().z - start.translation().z > 0.1,
       "Certified arm playback must lift the complete populated panel above the shell");
-    var screw = "work/controller-screw1",
-      head = owner.worldPose(screw).compose(Transform3.from(new Vec3(0, 0, 0.0012), spatialkit.Quat.identity()));
-    var cube =
+    final screw = "work/controller-screw1";
+    final head = owner.worldPose(screw).compose(Transform3.from(Vec3(0, 0, 0.0012), spatialkit.Quat.identity()));
+    final cube =
       [for (x in [-0.00005, 0.00005]) for (y in [-0.00005, 0.00005]) for (z in [-0.00005, 0.00005]) for (v in [
         x,
         y,
         z
       ]) v];
     owner.addProcessPart({id: "panel-test-obstruction", pose: head, hulls: [cube]});
-    var q = owner.planner.coordinates();
+    final q = owner.planner.coordinates();
     check(!owner.planner.certify(q, q) && owner.planner.failure != null && owner.planner.failure.contains(screw),
       "Arm collision queries must follow accepted screw geometry on the lifted panel: " + owner.planner.failure);
-    owner.cell.observe("panel-test-obstruction", Transform3.from(new Vec3(5, 5, 5), spatialkit.Quat.identity()));
+    owner.cell.observe("panel-test-obstruction", Transform3.from(Vec3(5, 5, 5), spatialkit.Quat.identity()));
     owner.planner.observationsChanged();
     check(owner.planner.certify(q, q),
       "Removing the observed obstruction must restore actual populated-panel clearance");
@@ -133,8 +135,8 @@ class PanelTransferTests {
     check(owner.cell.parent("work/backplate") == "work/enclosure" && !owner.carriesPanel("work/backplate"),
       "Actual panel motion must finish on its named enclosure mount");
     for (id in members) {
-      var actual = owner.worldPose("work/backplate").inverse().compose(owner.worldPose(id)),
-        expected = relative.get(id);
+      final actual = owner.worldPose("work/backplate").inverse().compose(owner.worldPose(id));
+      final expected = relative.get(id);
       if (expected == null) throw "Missing original attachment transform";
       check(actual.translation().sub(expected.translation()).norm() < 1e-10
         && actual.rotation().angularDistance(expected.rotation()) < 1e-7,

@@ -20,9 +20,6 @@ struct WallContact {
 }
 
 class WallJunction {
-  public final x:Int;
-  public final y:Int;
-  public final contacts:Array<WallContact>;
   public final kind:JunctionKind;
   public final id:String;
 
@@ -33,13 +30,13 @@ class WallJunction {
     return kind == Tee && contacts.count(c -> c.wall.vertical) == 2;
   }
 
-  public function new(x:Int, y:Int, contacts:Array<WallContact>) {
-    this.x = x;
-    this.y = y;
-    this.contacts = contacts;
+  public function new(public final x:Int, public final y:Int, public final contacts:Array<WallContact>) {
     contacts.sort((a, b) -> std.Comparison.compare(a.wall.id, b.wall.id));
     id = [for (contact in contacts) contact.key()].join("|");
-    var west = false, east = false, south = false, north = false;
+    var west = false;
+    var east = false;
+    var south = false;
+    var north = false;
     for (c in contacts) {
       if (c.wall.vertical) {
         if (c.along > 0) south = true;
@@ -62,16 +59,16 @@ class WallJunction {
 /** Storey-local incidence on untrimmed baselines. No wall is split at a through contact. */
 class WallNetwork {
   public final junctions:Array<WallJunction> = [];
-  final runs = new Map<String, Array<WallJunction>>();
-  final points = new Map<String, WallJunction>();
+  final runs = Map<String, Array<WallJunction>>();
+  final points = Map<String, WallJunction>();
 
   public function new(walls:Array<Wall>) {
     final ordered = walls.copy();
     ordered.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (w in ordered) runs.set(w.id, []);
     // Index collinear runs so intersection lookup visits only walls on the two axes.
-    final columns = new Map<Int, Array<Wall>>();
-    final rows = new Map<Int, Array<Wall>>();
+    final columns = Map<Int, Array<Wall>>();
+    final rows = Map<Int, Array<Wall>>();
     for (w in ordered) {
       final index = w.vertical ? columns : rows;
       final axis = w.vertical ? w.x : w.y;
@@ -83,7 +80,7 @@ class WallNetwork {
       if (line == null) return;
       for (w in line) {
         final start = w.vertical ? w.y : w.x;
-        if (at >= start && at <= start + w.length) contacts.push(new WallContact(w, at - start));
+        if (at >= start && at <= start + w.length) contacts.push(WallContact(w, at - start));
       }
     }
     function add(x:Int, y:Int):Void {
@@ -92,7 +89,7 @@ class WallNetwork {
       final contacts:Array<WallContact> = [];
       collect(columns.get(x), y, contacts);
       collect(rows.get(y), x, contacts);
-      final node = new WallJunction(x, y, contacts);
+      final node = WallJunction(x, y, contacts);
       points.set(key, node);
       junctions.push(node);
       for (c in contacts) {
@@ -108,7 +105,8 @@ class WallNetwork {
       add(w.x, w.y);
       add(w.vertical ? w.x : w.x + w.length, w.vertical ? w.y + w.length : w.y);
       if (w.vertical) continue;
-      var lo = 0, hi = axes.length;
+      var lo = 0;
+      var hi = axes.length;
       while (lo < hi) {
         final mid = (lo + hi) >> 1;
         if (axes[mid] <= w.x) lo = mid + 1;

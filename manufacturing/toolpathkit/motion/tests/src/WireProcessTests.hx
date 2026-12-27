@@ -24,18 +24,18 @@ class WireProcessTests {
     if (!ok) throw message;
   }
 
-  static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
+  static function p(x:Float, y:Float, z:Float):Vec3 return Vec3(x, y, z);
 
-  static function setup(?stock:SetupStock, ?origin:Vec3):Setup return new Setup("1",
-    origin ?? p(0, 0, 0), stock ?? new SetupStock(0, 0.2, -0.2, 0.2, 0.2, 0, 0.3),
-    new WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), -0.2, 0.2));
+  static function setup(?stock:SetupStock, ?origin:Vec3):Setup return Setup("1",
+    origin ?? p(0, 0, 0), stock ?? SetupStock(0, 0.2, -0.2, 0.2, 0.2, 0, 0.3),
+    WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), -0.2, 0.2));
 
   static function machine():MachineBinding {
-    var wire = new WireBinding(new motionkit.kinematics.WireKinematics({plane: -0.5, x0: 0.0, z0: 0.0},
+    final wire = WireBinding(motionkit.kinematics.WireKinematics({plane: -0.5, x0: 0.0, z0: 0.0},
       {plane: 0.5, x0: 0.0, z0: 0.0}, -0.2, 0.2, 1, 0.05));
-    wire.setProcess(new WireProcessSettings(0.0004, 0.0006, 0.1));
-    var value = MachineBinding.forWire("wire", wire, 0.1, new ToolpathChannels(""));
-    value.heaters.set("wire", new toolpathkit.motion.HeaterBinding(10, 70, 15));
+    wire.setProcess(WireProcessSettings(0.0004, 0.0006, 0.1));
+    final value = MachineBinding.forWire("wire", wire, 0.1, ToolpathChannels(""));
+    value.heaters.set("wire", toolpathkit.motion.HeaterBinding(10, 70, 15));
     return value;
   }
 
@@ -44,11 +44,11 @@ class WireProcessTests {
 
   static function inspect(ops:Array<ToolpathOp>, ?placed:Setup,
       ?binding:MachineBinding):Map<Int, WireMotionContext>
-    return WireProcessChecks.inspect(new ToolpathProgram(ops, new ToolLibrary(), [placed ?? setup()]),
+    return WireProcessChecks.inspect(ToolpathProgram(ops, ToolLibrary(), [placed ?? setup()]),
       binding ?? machine());
 
   static function ready(contexts:Map<Int, WireMotionContext>, index:Int):Bool {
-    var context = contexts.get(index);
+    final context = contexts.get(index);
     if (context == null) throw "Missing preflight context";
     return context.ready;
   }
@@ -62,7 +62,8 @@ class WireProcessTests {
 
   public static function run():Int {
     checks = 0;
-    var source = new Provenance(12, 3, 20), cut = Move(Cut, path(-0.02, 0.22, 0.1), 0.01, 0, source);
+    final source = Provenance(12, 3, 20);
+    final cut = Move(Cut, path(-0.02, 0.22, 0.1), 0.01, 0, source);
     reject([cut], "WIRE_HEAT_OFF");
     check(!ready(inspect([Heat("wire", Power(25), false, Provenance.cam(0)), cut]), 1),
       "unsettled output is retained for actual compiled-time checking");
@@ -70,8 +71,8 @@ class WireProcessTests {
       "waiting power establishes output readiness");
     check(inspect([Heat("wire", Power(25), false, Provenance.cam(0)), Dwell(0.1, Provenance.cam(1)), cut]).exists(2),
       "explicit output settling dwell establishes readiness");
-    var dwellContexts = inspect([Heat("wire", Power(25), false, Provenance.cam(0)), Dwell(0.1, source), cut]);
-    var dwellContext = dwellContexts.get(1);
+    final dwellContexts = inspect([Heat("wire", Power(25), false, Provenance.cam(0)), Dwell(0.1, source), cut]);
+    final dwellContext = dwellContexts.get(1);
     if (dwellContext == null) throw "Missing dwell phase";
     check(dwellContext.dwell && !ready(dwellContexts, 1), "dwell carries the pre-dwell heat state and source");
     check(dwellContext.source == source && ready(dwellContexts, 2),
@@ -89,26 +90,27 @@ class WireProcessTests {
     check(inspect([Move(Rapid, path(-0.02, 0.22, 0.25), 0, 0, source)]).exists(0), "cold traverse above stock passes");
     check(inspect([Move(Cut, path(-0.02, 0.22, 0.25), 0.01, 0, source)]).exists(0),
       "a feed move wholly outside foam does not demand heat");
-    var blocked = setup(new SetupStock(0, 0.2, -0.2, 0.2, 0.2, 0, 0.3,
-      [new Fixture("clamp", 0.09, 0.11, -0.01, 0.01, 0.24, 0.26)]));
+    final blocked = setup(SetupStock(0, 0.2, -0.2, 0.2, 0.2, 0, 0.3,
+      [Fixture("clamp", 0.09, 0.11, -0.01, 0.01, 0.24, 0.26)]));
     reject([Move(Rapid, path(-0.02, 0.22, 0.25), 0, 0, source)], "WIRE_FIXTURE", blocked);
-    var shifted = setup(null, p(1, 0, 0));
+    final shifted = setup(null, p(1, 0, 0));
     check(inspect([MachineMove(Rapid, path(-0.02, 0.22, 0.1), 0, 0, source)], shifted).exists(0),
       "G53 clearance omits the work origin but the block keeps its placement");
     reject([MachineMove(Rapid, path(0.98, 1.22, 0.1), 0, 0, source)], "WIRE_RAPID_STOCK", shifted);
-    var k = new motionkit.kinematics.WireKinematics({plane: -0.5, x0: 0.0, z0: 0.0}, {plane: 0.5, x0: 0.0, z0: 0.0},
+    final k = motionkit.kinematics.WireKinematics({plane: -0.5, x0: 0.0, z0: 0.0}, {plane: 0.5, x0: 0.0, z0: 0.0},
       -0.2, 0.2, 1, 0.001, "narrow-spring");
-    var narrowWire = new WireBinding(k);
-    narrowWire.setProcess(new WireProcessSettings(0.0004, 0.0006, 0.1));
-    var narrow = MachineBinding.forWire("wire", narrowWire, 0.1, new ToolpathChannels(""));
-    narrow.heaters.set("wire", new toolpathkit.motion.HeaterBinding(10, 70, 15));
-    var taper = Ruled(Line(p(-0.1, -0.25, -0.2), p(0.1, -0.25, -0.2)), Line(p(-0.1, -0.25, 0.2), p(0, -0.25, 0.2)));
+    final narrowWire = WireBinding(k);
+    narrowWire.setProcess(WireProcessSettings(0.0004, 0.0006, 0.1));
+    final narrow = MachineBinding.forWire("wire", narrowWire, 0.1, ToolpathChannels(""));
+    narrow.heaters.set("wire", toolpathkit.motion.HeaterBinding(10, 70, 15));
+    final taper = Ruled(Line(p(-0.1, -0.25, -0.2), p(0.1, -0.25, -0.2)), Line(p(-0.1, -0.25, 0.2), p(0, -0.25, 0.2)));
     reject([Move(Cut, taper, 0.01, 0, source)], "WIRE_SPRING", null, narrow);
-    var noProcess = MachineBinding.forWire("wire", new WireBinding(k), 0.1, new ToolpathChannels(""));
+    final noProcess = MachineBinding.forWire("wire", WireBinding(k), 0.1, ToolpathChannels(""));
     reject([cut], "WIRE_PROCESS_MISSING", null, noProcess);
-    var noStock = new Setup("1", p(0, 0, 0), null, setup().wireFrame);
+    final noStock = Setup("1", p(0, 0, 0), null, setup().wireFrame);
     reject([cut], "WIRE_STOCK_MISSING", noStock);
-    var named = machine(), supply = named.heaters.get("wire");
+    final named = machine();
+    final supply = named.heaters.get("wire");
     if (supply == null) throw "Wire fixture has no supply";
     named.heaters.remove("wire");
     named.heaters.set("cut-power", supply);

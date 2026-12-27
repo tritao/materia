@@ -90,14 +90,14 @@ class HxonSchemaInspectorTests {
 }';
 
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception(message);
+    if (!ok) throw Exception(message);
   }
 
   static function findBySuffix(list:Array<PropertyDescriptor>, suffix:String):PropertyDescriptor {
     for (item in list) {
       if (item.id.endsWith(suffix)) return item;
     }
-    throw new Exception("Missing descriptor ending with " + suffix);
+    throw Exception("Missing descriptor ending with " + suffix);
   }
 
   static function testSchemaControlMapping():Void {
@@ -106,12 +106,12 @@ class HxonSchemaInspectorTests {
     final doc = Document.parse(TEST_DOC).unwrap();
     final model = schema.validate(doc, ctx, b -> b.kind + ".id_" + (b.id ?? "")).unwrap();
 
-    final p1 = doc.byId("p1") ?? throw new Exception("Missing #p1");
+    final p1 = doc.byId("p1") ?? throw Exception("Missing #p1");
     var lastCommitField = "";
     var lastCommitValue:Null<Value> = null;
     var lastResetField = "";
 
-    final policy = new HxonSchemaFieldPolicy(schema, doc, model, ctx, b -> b.kind + ".id_" + (b.id ?? ""),
+    final policy = HxonSchemaFieldPolicy(schema, doc, model, ctx, b -> b.kind + ".id_" + (b.id ?? ""),
       (_, name, rule, value) -> {
         lastCommitField = name;
         lastCommitValue = HxonSchemaInspector.toExpressionValue(rule, value);
@@ -173,20 +173,20 @@ class HxonSchemaInspectorTests {
       "String maps to Text");
 
     // Verify commit round-trip through PropertyBinding
-    final ed = new EditorDocument("hxon-schema-inspector-test");
-    final widthBinding = new PropertyBinding(width, new CommandContext(ed));
+    final ed = EditorDocument("hxon-schema-inspector-test");
+    final widthBinding = PropertyBinding(width, CommandContext(ed));
     check(widthBinding.apply(PropertyValue.Float(1800.0)).isApplied(), "width commit applied");
     check(lastCommitField == "width", "committed width");
     final committedWidth = lastCommitValue;
     check(committedWidth != null && committedWidth.match(Number(1800.0, "length")), "preserves length dimension");
 
-    final finishBinding = new PropertyBinding(finish, new CommandContext(ed));
+    final finishBinding = PropertyBinding(finish, CommandContext(ed));
     check(finishBinding.apply(PropertyValue.Enum("none")).isApplied(), "clearing optional ref applied");
     final clearedRef = lastCommitValue;
     check(clearedRef != null && clearedRef.match(Nil), "none on reference converts to Nil");
 
     // Formula & schema-default provenance on #p2
-    final p2 = doc.byId("p2") ?? throw new Exception("Missing #p2");
+    final p2 = doc.byId("p2") ?? throw Exception("Missing #p2");
     final p2Descriptors = HxonSchemaInspector.blockDescriptors(p2, policy);
     final formulaWidth = findBySuffix(p2Descriptors, ".width");
     check(formulaWidth.readOnly, "formula field is read-only");
@@ -234,8 +234,8 @@ class HxonSchemaInspectorTests {
     final keyFn = (b:Block) -> b.kind + ".id_" + (b.id ?? "");
     final model = anySchema.validate(doc, ctx, keyFn).unwrap();
 
-    final p1 = doc.byId("p1") ?? throw new Exception("Missing #p1");
-    final policy = new HxonSchemaFieldPolicy(anySchema, doc, model, ctx, keyFn,
+    final p1 = doc.byId("p1") ?? throw Exception("Missing #p1");
+    final policy = HxonSchemaFieldPolicy(anySchema, doc, model, ctx, keyFn,
       (_, _, _, _) -> PropertyEditResult.Applied) {fieldOrder = (_, _) -> [
         "finish",
         "spacing",
@@ -274,13 +274,13 @@ class HxonSchemaInspectorTests {
       && PropertyValue.same(lengthParam.readValue(), PropertyValue.Float(60.0)),
       "Any length value maps to Float with mm unit");
 
-    final p2 = doc.byId("p2") ?? throw new Exception("Missing #p2");
-    final boolParam = HxonSchemaInspector.singleField(p2, "value", policy) ?? throw new Exception("Missing #p2.value");
+    final p2 = doc.byId("p2") ?? throw Exception("Missing #p2");
+    final boolParam = HxonSchemaInspector.singleField(p2, "value", policy) ?? throw Exception("Missing #p2.value");
     check(boolParam.type == PropertyType.Bool && PropertyValue.same(boolParam.readValue(), PropertyValue.Bool(true)),
       "Any Bool value maps to Bool via singleField");
 
-    final p3 = doc.byId("p3") ?? throw new Exception("Missing #p3");
-    final textParam = HxonSchemaInspector.singleField(p3, "value", policy) ?? throw new Exception("Missing #p3.value");
+    final p3 = doc.byId("p3") ?? throw Exception("Missing #p3");
+    final textParam = HxonSchemaInspector.singleField(p3, "value", policy) ?? throw Exception("Missing #p3.value");
     check(textParam.type == PropertyType.Text
       && PropertyValue.same(textParam.readValue(), PropertyValue.Text("front")),
       "Any Text value maps to Text via singleField");
@@ -346,8 +346,8 @@ class HxonSchemaInspectorTests {
     }
 
     // 1. FramingInspector wall fields (fieldOrder + descriptorIdFor + provenance + reset-to-default)
-    final wall = plan.binding.document.byId("w1") ?? throw new Exception("Missing #w1");
-    final framingPolicy = new HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model,
+    final wall = plan.binding.document.byId("w1") ?? throw Exception("Missing #w1");
+    final framingPolicy = HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model,
       plan.binding.context, blockKey, (_, _, _, _) -> PropertyEditResult.Applied) {referencePickers = false,
       fieldOrder = (_, _) -> ["steelPreset", "steelTrack", "steelRoofHead"],
       includeField = (_, name, _) -> name == "steelPreset" || name == "steelTrack" || name == "steelRoofHead",
@@ -367,17 +367,17 @@ class HxonSchemaInspectorTests {
       "steelRoofHead surfaces defaults wall provenance: " + (roofHead.description ?? ""));
     check(roofHead.reset != null, "explicit steelRoofHead exposes reset");
     if (roofHead.reset != null) roofHead.reset();
-    final wallAfterReset = plan.binding.document.byId("w1") ?? throw new Exception("Missing #w1 after reset");
+    final wallAfterReset = plan.binding.document.byId("w1") ?? throw Exception("Missing #w1 after reset");
     final roofHeadAfter = HxonSchemaInspector.singleField(wallAfterReset, "steelRoofHead",
-      new HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model, plan.binding.context,
-      blockKey, (_, _, _, _) -> PropertyEditResult.Applied)) ?? throw new Exception("Missing steelRoofHead");
+      HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model, plan.binding.context,
+      blockKey, (_, _, _, _) -> PropertyEditResult.Applied)) ?? throw Exception("Missing steelRoofHead");
     check(PropertyValue.same(roofHeadAfter.readValue(), PropertyValue.Bool(true)),
       "resetting steelRoofHead restores defaults wall=true");
     check((roofHeadAfter.description ?? "").contains("Inherited from defaults wall"),
       "post-reset provenance reports defaults wall");
 
     // 2. LgsWorkbench studSpacing (unitFor="" avoids duplicate (mm), preserves provenance & reset)
-    final spacingPolicy = new HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model,
+    final spacingPolicy = HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model,
       plan.binding.context, blockKey, (_, _, _, _) -> PropertyEditResult.Applied) {
         descriptorIdFor = (_, _, _) -> "lgs.spacing",
         categoryFor = (_, _, _) -> "LGS layout",
@@ -386,29 +386,29 @@ class HxonSchemaInspectorTests {
         onReset = (b, name, _) -> resetField(b, name)
       };
     final spacingProp = HxonSchemaInspector.singleField(wallAfterReset, "studSpacing", spacingPolicy)
-      ?? throw new Exception("Missing studSpacing");
+      ?? throw Exception("Missing studSpacing");
     check(spacingProp.id == "lgs.spacing" && spacingProp.label == "Spacing (mm)" && spacingProp.unit == null,
       "LGS studSpacing keeps exact label without duplicate unit");
     check((spacingProp.description ?? "").contains("Overrides defaults wall"),
       "LGS studSpacing surfaces defaults wall provenance");
     if (spacingProp.reset != null) spacingProp.reset();
-    final wallAfterSpacing = plan.binding.document.byId("w1") ?? throw new Exception("Missing #w1");
+    final wallAfterSpacing = plan.binding.document.byId("w1") ?? throw Exception("Missing #w1");
     final spacingRestored = HxonSchemaInspector.singleField(wallAfterSpacing, "studSpacing",
-      new HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model, plan.binding.context,
-      blockKey, (_, _, _, _) -> PropertyEditResult.Applied)) ?? throw new Exception("Missing studSpacing");
+      HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model, plan.binding.context,
+      blockKey, (_, _, _, _) -> PropertyEditResult.Applied)) ?? throw Exception("Missing studSpacing");
     check(PropertyValue.same(spacingRestored.readValue(), PropertyValue.Float(600.0)),
       "resetting studSpacing restores defaults wall=600mm");
 
     // 3. OpeningTypeInspector referenceOptions for doorType
-    final door = plan.binding.document.byId("d1") ?? throw new Exception("Missing #d1");
-    final doorTypeSpec = plan.binding.schema.fieldRule("door", "type") ?? throw new Exception("Missing door.type spec");
+    final door = plan.binding.document.byId("d1") ?? throw Exception("Missing #d1");
+    final doorTypeSpec = plan.binding.schema.fieldRule("door", "type") ?? throw Exception("Missing door.type spec");
     final doorTypeOpts = HxonSchemaInspector.referenceOptions(plan.binding.document, door, doorTypeSpec, "doorType");
     check([for (o in doorTypeOpts) o.key].join(",") == "none,dt1,dt2",
       "doorType referenceOptions collects doorType blocks: " + [for (o in doorTypeOpts) o.key].join(","));
 
     // 4. ArchitectureInspector surface picker (filtered reference:assembly + inherited defaults space)
-    final space = plan.binding.document.byId("a1") ?? throw new Exception("Missing #a1");
-    final surfacePolicy = new HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model,
+    final space = plan.binding.document.byId("a1") ?? throw Exception("Missing #a1");
+    final surfacePolicy = HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model,
       plan.binding.context, blockKey, (_, _, _, _) -> PropertyEditResult.Applied) {
         descriptorIdFor = (_, _, _) -> "finish.a1",
         categoryFor = (_, _, _) -> "Floor finish",
@@ -417,7 +417,7 @@ class HxonSchemaInspectorTests {
         referenceLabelFor = (_, _, _, c) -> c.labels[0] + " · 10 mm"
       };
     final floorFinish = HxonSchemaInspector.singleField(space, "floorFinish", surfacePolicy)
-      ?? throw new Exception("Missing floorFinish");
+      ?? throw Exception("Missing floorFinish");
     check(floorFinish.id == "finish.a1" && [for (o in floorFinish.options) o.key].join(",") == "none,e2",
       "surface picker filters assemblies cleanly");
     check(floorFinish.options[0].label == "No finish" && floorFinish.options[1].label == "Tiles · 10 mm",
@@ -426,17 +426,17 @@ class HxonSchemaInspectorTests {
       "surface picker inherits defaults space provenance");
 
     // 5. TerrainInspector dxfLayer.role (block without #id + schema values = [...])
-    final dxf = plan.binding.document.byId("dx1") ?? throw new Exception("Missing #dx1");
+    final dxf = plan.binding.document.byId("dx1") ?? throw Exception("Missing #dx1");
     final dxfLayer = dxf.children.find(c -> c.kind == "dxfLayer" && c.labels[0] == "MARKS")
-      ?? throw new Exception("Missing MARKS dxfLayer");
-    final dxfPolicy = new HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model,
+      ?? throw Exception("Missing MARKS dxfLayer");
+    final dxfPolicy = HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model,
       plan.binding.context, blockKey, (_, _, _, _) -> PropertyEditResult.Applied) {
         descriptorIdFor = (_, _, _) -> "survey.dxf.0",
         categoryFor = (_, _, _) -> "DXF reimport",
         labelFor = (_, _, _, _, isFormula) -> "MARKS" + (isFormula ? " (fx)" : "")
       };
     final dxfRole = HxonSchemaInspector.singleField(dxfLayer, "role", dxfPolicy)
-      ?? throw new Exception("Missing dxfLayer.role");
+      ?? throw Exception("Missing dxfLayer.role");
     check(dxfRole.id == "survey.dxf.0" && dxfRole.type == PropertyType.Enum,
       "dxfLayer.role maps to Enum without #id");
     check([for (o in dxfRole.options) o.key].join(",") == "ignore,points,boundary,breaklines,contours",
@@ -459,8 +459,8 @@ class HxonSchemaInspectorTests {
     var plan = Plan.load(source).unwrap();
     final schema = Plan.schema().unwrap();
     function buildSpaceDescriptors():Array<PropertyDescriptor> {
-      final block = plan.binding.document.byId("a1") ?? throw new Exception("Missing #a1");
-      final policy = new HxonSchemaFieldPolicy(schema, plan.binding.document, plan.binding.model, plan.binding.context,
+      final block = plan.binding.document.byId("a1") ?? throw Exception("Missing #a1");
+      final policy = HxonSchemaFieldPolicy(schema, plan.binding.document, plan.binding.model, plan.binding.context,
         b -> b.kind + ".id_" + (b.id ?? ""), (_, _, _, _) -> PropertyEditResult.Applied) {onReset = (b, name, _) -> {
           final field = b.field(name);
           if (field == null) return;

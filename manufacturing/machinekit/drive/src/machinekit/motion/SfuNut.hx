@@ -12,11 +12,11 @@ import machinekit.motion.SfuFamilyData.SfuNutReference;
  * Root diameter is an explicit engineering input, not inferred from nominal size/lead.
  */
 class SfuNut extends LeadScrewNut {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:SfuNutReference;
   public function new(model:String = "SFU1605", raceRootDiameter:Float = 0) {
-    var s = SfuFamilyData.nut(model);
-    super(new LeadScrewThread(Ball, s.diameter, s.pitch, 1, RightHand, raceRootDiameter),
+    final s = SfuFamilyData.nut(model);
+    super(LeadScrewThread(Ball, s.diameter, s.pitch, 1, RightHand, raceRootDiameter),
       6,
       true,
       BallNut,
@@ -38,22 +38,25 @@ class SfuNut extends LeadScrewNut {
   }];
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var nut = super.record(b, detail), s = spec, up = Vector.Z(), axis = new Vector(0, 0, 0);
+    final nut = super.record(b, detail);
+    final s = spec;
+    final up = Vector.Z();
+    final axis = Vector(0, 0, 0);
     if (nut == null) throw "An SFU nut records its lead-screw nut";
-    var tools:Array<cadkit.parametric.Feature> = [
+    final tools:Array<cadkit.parametric.Feature> = [
       b.cutAll(b.cylinderAlong(axis, up, s.pilot / 2 + 0.1, s.offset + s.thickness, s.length + 0.1),
         [b.cylinderAlong(axis, up, s.barrel / 2, s.offset + s.thickness - 0.1, s.length + 0.2)], ["inside"])
     ];
-    var labels = ["tail"];
+    final labels = ["tail"];
     for (k => side in [-1, 1]) {
-      var x = side * (s.flats / 2 + s.flange / 2);
+      final x = side * (s.flats / 2 + s.flange / 2);
       tools.push(b.boxBetween(x - s.flange / 2, x + s.flange / 2, -s.flange, s.flange, s.offset - 0.1,
         s.offset + s.thickness + 0.1));
       labels.push('flange flat ${k + 1}');
     }
     if (detail != Envelope) {
       for (k => p in boltPattern()) {
-        tools.push(b.cylinderAlong(new Vector(p.x, p.y, 0), up, s.hole / 2, s.offset - 0.1,
+        tools.push(b.cylinderAlong(Vector(p.x, p.y, 0), up, s.hole / 2, s.offset - 0.1,
           s.offset + s.thickness + 0.1));
         labels.push('flange bolt ${k + 1}');
       }
@@ -62,14 +65,14 @@ class SfuNut extends LeadScrewNut {
   }
 
   public static function familyRecipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.sfu-nut",
+    return recipe.get(() -> ComponentType("machinekit.motion.sfu-nut",
       [P.choice("model", SfuFamilyData.nutModels(), "SFU1605"), P.length("raceRootDiameter", 13)],
-      v -> new SfuNut(v.token("model"), v.number("raceRootDiameter"))).numbered(v -> v.token("model") + "-NUT-R"
+      v -> SfuNut(v.token("model"), v.number("raceRootDiameter"))).numbered(v -> v.token("model") + "-NUT-R"
       + Dimension.format(v.number("raceRootDiameter")))
       .procured(_ -> Buy(null, null, null)).requiringInputs(["model", "raceRootDiameter"]));
   }
   override public function componentType():Null<ComponentType> return familyRecipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("model",
+  override public function values():ComponentValues return ComponentValues().setToken("model",
     spec.model).setNumber("raceRootDiameter",
     thread.rootDiameter()).setToken("material",
     materialSpec());

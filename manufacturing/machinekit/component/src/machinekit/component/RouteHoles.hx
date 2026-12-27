@@ -14,16 +14,16 @@ class RouteHoles {
    * become the hole's face frame (its x axis is any direction across the hole: a round hole does not depend on it).
    */
   public static function spec(hole:RouteHole, transform:AssemblyFrame):HoleSpec {
-    var p = F.transformPoint(transform, hole.position[0], hole.position[1], hole.position[2]);
-    var d = F.transformVector(transform, hole.direction[0], hole.direction[1], hole.direction[2]);
-    var helper = Math.abs(d.z) < 0.9 ? {x: 0.0, y: 0.0, z: 1.0} : {x: 1.0, y: 0.0, z: 0.0};
-    var dot = helper.x * d.x + helper.y * d.y + helper.z * d.z;
-    var across = {x: helper.x - dot * d.x, y: helper.y - dot * d.y, z: helper.z - dot * d.z};
+    final p = F.transformPoint(transform, hole.position[0], hole.position[1], hole.position[2]);
+    final d = F.transformVector(transform, hole.direction[0], hole.direction[1], hole.direction[2]);
+    final helper = Math.abs(d.z) < 0.9 ? {x: 0.0, y: 0.0, z: 1.0} : {x: 1.0, y: 0.0, z: 0.0};
+    final dot = helper.x * d.x + helper.y * d.y + helper.z * d.z;
+    final across = {x: helper.x - dot * d.x, y: helper.y - dot * d.y, z: helper.z - dot * d.z};
     if (hole.slotLength != null
       && hole.slotLength > 0) {
       throw 'Hole ${hole.id} is a slot, which a hole record does not describe yet';
     }
-    var tapped = hole.kind == "tapped";
+    final tapped = hole.kind == "tapped";
     return {
       frame: BoltedFace.frameOf(p, d, across),
       x: 0,
@@ -52,9 +52,10 @@ class RouteHoles {
 
   /** The table row for `spec` (its own frame), named `id`. */
   public static function route(spec:HoleSpec, id:String):RouteHole {
-    var p = F.transformPoint(spec.frame, spec.x, spec.y, 0), d = F.transformVector(spec.frame, 0, 0, 1);
-    var thread = HoleKinds.thread(spec.kind);
-    var nominal = thread != null ? thread.spec.majorDiameter : spec.nominal ?? spec.diameter;
+    final p = F.transformPoint(spec.frame, spec.x, spec.y, 0);
+    final d = F.transformVector(spec.frame, 0, 0, 1);
+    final thread = HoleKinds.thread(spec.kind);
+    final nominal = thread != null ? thread.spec.majorDiameter : spec.nominal ?? spec.diameter;
     return {
       id: id,
       kind: spec.kind == null ? "clearance" : HoleKinds.name(spec.kind),

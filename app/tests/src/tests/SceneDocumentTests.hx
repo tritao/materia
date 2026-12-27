@@ -37,23 +37,23 @@ class SceneDocumentTests {
   }
   static function edit(session:ProjectDocumentSession, value:Float):Void {
     session.scene.select("box");
-    new PropertyBinding(property(session.scene.properties(),
+    PropertyBinding(property(session.scene.properties(),
       "position-x"), session.scene.context()).apply(PropertyValue.Float(value));
   }
 
   public static function run():Void {
-    var directory = "build/document-tests-" + std.random.Random.fromEntropy().int(100000000);
+    final directory = "build/document-tests-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
-    var first = directory + "/scene.materia.json";
-    var second = directory + "/copy.materia.json";
-    var bad = directory + "/invalid.materia.json";
-    var codeOwned = directory + "/code-owned.materia.json";
-    var session = new ProjectDocumentSession();
+    final first = directory + "/scene.materia.json";
+    final second = directory + "/copy.materia.json";
+    final bad = directory + "/invalid.materia.json";
+    final codeOwned = directory + "/code-owned.materia.json";
+    final session = ProjectDocumentSession();
     try {
       edit(session, 1.25);
       session.save(first);
       check(!session.scene.document.isDirty && session.path != null, "save establishes path and savepoint");
-      var saved = std.fs.Files.readText(first).unwrap();
+      final saved = std.fs.Files.readText(first).unwrap();
       edit(session, 2.5);
       check(session.scene.document.history.undoCount == 2, "edits cannot coalesce across a savepoint");
       session.scene.document.undo();
@@ -65,7 +65,7 @@ class SceneDocumentTests {
       check(!session.scene.document.isDirty, "redo reaches saved state");
       edit(session, 3.5);
       check(session.scene.document.history.undoCount == 2, "new branch after undo does not merge through savepoint");
-      var originalPath = session.path;
+      final originalPath = session.path;
       rejects(() -> session.save(first + "/cannot-write.json"), "failed write is reported");
       check(session.path == originalPath && session.scene.document.isDirty, "failed save retains path and dirty state");
       check(std.fs.Files.readText(first).unwrap() == saved, "failed save preserves original file");
@@ -74,10 +74,10 @@ class SceneDocumentTests {
       check(session.path != originalPath && !session.scene.document.isDirty, "Save As adopts new path");
 
       session.scene.select("tower");
-      new PropertyBinding(property(session.scene.properties(),
+      PropertyBinding(property(session.scene.properties(),
         "visible"), session.scene.context()).apply(PropertyValue.Bool(false));
       session.save(second);
-      var encoded = SceneCodec.encode(session.scene, session.sensors);
+      final encoded = SceneCodec.encode(session.scene, session.sensors);
       var oldRevision = session.scene.revision;
       session.newDocument();
       check(session.scene.revision > oldRevision, "new document invalidates retained viewport and tree caches");
@@ -91,26 +91,27 @@ class SceneDocumentTests {
       check(!session.scene.info("tower").visible(), "hidden state is restored");
       check(session.scene.pick(1.1, 0) == "scene", "loaded hidden geometry is excluded from picking");
 
-      var parsed = Json.parse(encoded).unwrap().asObject();
+      final parsed = Json.parse(encoded).unwrap().asObject();
       if (parsed == null) throw "expected JSON object";
       function withField(obj:std.json.JsonObject, name:String, value:std.json.JsonValue):std.json.JsonObject {
-        var fields = [for (f in obj) if (f.name != name) f];
-        fields.push(new std.json.JsonField(name, value));
+        final fields = [for (f in obj) if (f.name != name) f];
+        fields.push(std.json.JsonField(name, value));
         return std.json.JsonObject.of(fields);
       }
       function withObjects(rootObj:std.json.JsonObject,
           list:Array<std.json.JsonValue>):std.json.JsonObject return withField(rootObj, "objects",
         std.json.JsonValue.List(list));
-      var records = parsed.array("objects");
+      final records = parsed.array("objects");
       if (records == null) throw "expected scene objects";
-      var objs = records.copy();
-      var obj0 = objs[0].asObject(), obj1 = objs[1].asObject();
+      final objs = records.copy();
+      var obj0 = objs[0].asObject();
+      final obj1 = objs[1].asObject();
       if (obj0 == null || obj1 == null) throw "expected object entries";
       obj0 = withField(withField(obj0, "id", std.json.JsonValue.Text("part/custom-id")), "label",
         std.json.JsonValue.Text("Custom part"));
       objs[0] = std.json.JsonValue.Object(obj0);
-      var record = withObjects(parsed, objs);
-      var loaded = new EditorScene(SceneCodec.decode(Json.print(std.json.JsonValue.Object(record))));
+      final record = withObjects(parsed, objs);
+      final loaded = EditorScene(SceneCodec.decode(Json.print(std.json.JsonValue.Object(record))));
       check(loaded.items()[0].id == "part/custom-id", "document IDs survive native scene reconstruction");
       check(loaded.items()[0].label == "Custom part", "object names restored");
       loaded.dispose();
@@ -118,17 +119,17 @@ class SceneDocumentTests {
         SceneCodec.decode(Json.print(std.json.JsonValue.Object(withField(record, "version",
           std.json.JsonValue.Integer(std.Int64.ofInt(99))))));
       }, "unsupported version rejected");
-      var dupObjs = objs.copy();
+      final dupObjs = objs.copy();
       dupObjs[1] = std.json.JsonValue.Object(withField(obj1, "id", std.json.JsonValue.Text("part/custom-id")));
       rejects(() -> {
         SceneCodec.decode(Json.print(std.json.JsonValue.Object(withObjects(record, dupObjs))));
       }, "duplicate IDs rejected");
-      var negObjs = objs.copy();
+      final negObjs = objs.copy();
       negObjs[0] = std.json.JsonValue.Object(withField(obj0, "width", std.json.JsonValue.Number(-1)));
       rejects(() -> {
         SceneCodec.decode(Json.print(std.json.JsonValue.Object(withObjects(record, negObjs))));
       }, "negative dimensions rejected");
-      var badVisObjs = objs.copy();
+      final badVisObjs = objs.copy();
       badVisObjs[0] = std.json.JsonValue.Object(withField(obj0, "visible", std.json.JsonValue.Text("yes")));
       rejects(() -> {
         SceneCodec.decode(Json.print(std.json.JsonValue.Object(withObjects(record, badVisObjs))));
@@ -139,22 +140,22 @@ class SceneDocumentTests {
       rejects(() -> {
         SceneCodec.decode('{"format":"materia.scene","version":2,"objects":null}');
       }, "null objects rejected");
-      var empty = new EditorScene(SceneCodec.decode('{"format":"materia.scene","version":2,"objects":[]}'));
+      final empty = EditorScene(SceneCodec.decode('{"format":"materia.scene","version":2,"objects":[]}'));
       check(empty.items().length == 0 && empty.selectedId == "scene", "empty scene opens safely");
       empty.dispose();
 
       std.fs.Files.writeText(bad, "{ broken JSON").unwrap();
       edit(session, 4.0);
-      var previousScene = session.scene;
-      var previousHistory = session.scene.document.history.undoCount;
+      final previousScene = session.scene;
+      final previousHistory = session.scene.document.history.undoCount;
       rejects(() -> session.open(bad), "invalid file fails to open");
       check(session.scene == previousScene && session.scene.document.history.undoCount == previousHistory,
         "invalid open preserves scene and history");
       rejects(() -> session.open(directory + "/missing.json"), "missing file fails to open");
 
       var chosen:Null<String> = null;
-      var chooserError:Null<String> = null;
-      var controller = new SceneDocumentController(session,
+      final chooserError:Null<String> = null;
+      final controller = SceneDocumentController(session,
         (_, _, done) -> done(chosen, chooserError), () -> {});
       var answer:(Null<String>) -> Void = _ -> throw "No native prompt is pending";
       var confirmations = 0;
@@ -225,7 +226,7 @@ class SceneDocumentTests {
         version: 2, reference: "missing-project.py", overrides: [], removed: [], instances: []
       }, [])).unwrap();
       chosen = codeOwned;
-      var beforeTrust = session.scene;
+      final beforeTrust = session.scene;
       controller.requestOpen();
       check(controller.needsTrustConfirmation()
         && controller.trustReference == "missing-project.py" && session.scene == beforeTrust,
@@ -247,13 +248,13 @@ class SceneDocumentTests {
 
       edit(session, -2.0);
       session.save(first);
-      var historyBeforeDrag = session.scene.document.history.undoCount;
-      var camera = new PerspectiveCamera();
+      final historyBeforeDrag = session.scene.document.history.undoCount;
+      final camera = PerspectiveCamera();
       camera.frame(-2.0, 0.0, 0.0, 1.6, 1.2, 0.05, 4.0 / 3.0);
       var drag:Null<PerspectiveSceneDrag> = null;
       var commitCount = 0;
       var cancelCount = 0;
-      var boundaryController = new SceneDocumentController(session, (_, _, done) -> done(null, null),
+      final boundaryController = SceneDocumentController(session, (_, _, done) -> done(null, null),
         () -> {}, () -> {
           if (drag != null && Present.of(drag).commit()) commitCount++;
           drag = null;
@@ -264,7 +265,7 @@ class SceneDocumentTests {
       drag = PerspectiveSceneDrag.begin(session.scene, camera, "box", 400, 300, 800, 600, false, 0.2);
       check(drag != null, "document-boundary perspective drag begins");
       check(Present.of(drag).update(camera, 500, 300, 800, 600), "document-boundary drag previews movement");
-      var movedX = session.scene.info("box").localTransform().element(12);
+      final movedX = session.scene.info("box").localTransform().element(12);
       check(!session.scene.document.isDirty, "active drag preview remains outside saved history");
       boundaryController.save();
       check(commitCount == 1 && drag == null, "Save commits the active drag");
@@ -310,7 +311,7 @@ class SceneDocumentTests {
       boundaryController.resolve("cancel");
 
       final local = std.fs.Files.workingDirectory().join("Studio #1/100% + café.hxon");
-      final uri = SceneFileDialogs.localUri(local) ?? throw new Exception("Missing dialog URI");
+      final uri = SceneFileDialogs.localUri(local) ?? throw Exception("Missing dialog URI");
       check(uri.contains("Studio%20%231/100%25") && SceneFileDialogs.localPath(uri) == local.toString(),
         "Initial dialog path round trip");
       check(SceneFileDialogs.localUri("relative.hxon") == null, "Relative dialog paths have no initial folder");

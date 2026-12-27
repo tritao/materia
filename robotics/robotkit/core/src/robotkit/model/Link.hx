@@ -2,7 +2,6 @@ package robotkit.model;
 
 class Link {
   public final id:LinkId;
-  public var name:String;
   public var mass:Float = 1.0;
   public var centerOfMass:Array<Float> = [0.0, 0.0, 0.0];
   /** Row-major symmetric inertia tensor in kg m², relative to center of mass. */
@@ -12,9 +11,8 @@ class Link {
   /** Primitive collision shapes in the link frame; Simulation collides through them. */
   public var collisionShapes:Array<CollisionShape> = [];
 
-  public function new(name:String, ?id:LinkId) {
+  public function new(public var name:String, ?id:LinkId) {
     // Authors can use the initial name once; imports pass the stored ID.
     this.id = id ?? name;
-    this.name = name;
   }
 }

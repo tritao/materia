@@ -13,7 +13,7 @@ import std.rpc.ServiceDispatch;
 /** The CAD and assembly commands on documents an application already has open, and their dispatch tables. */
 class CommandServiceSmoke {
   static function check(value:Bool,
-      message:String):Void if (!value) throw new Exception("CommandServiceSmoke: " + message);
+      message:String):Void if (!value) throw Exception("CommandServiceSmoke: " + message);
 
   static function refused<T>(result:Result<T, CadCommandError>, code:String):Void switch result {
     case Ok(_): check(false, 'expected $code');
@@ -21,13 +21,13 @@ class CommandServiceSmoke {
   }
 
   static function call(commands:Array<ServiceMethodInfo>, name:String, args:String):Result<String, DispatchError> {
-    final command = commands.find(item -> item.name == name) ?? throw new Exception('No command $name');
+    final command = commands.find(item -> item.name == name) ?? throw Exception('No command $name');
     return command.invokeJson(Json.parse(args).unwrap()).map(value -> Json.print(value));
   }
 
   /** A `.part.hxon` parameter sizes its features, invalid edits roll back atomically, and undo restores it. */
   static function hxonParameters():Void {
-    final cad = new CadCommandHandler();
+    final cad = CadCommandHandler();
     defer cad.dispose();
     final source = 'part "Plate" #p0 {\n'
       + '  length_unit = "mm"\n'
@@ -50,7 +50,7 @@ class CommandServiceSmoke {
 
   /** The members of a nested assembly can be read, and its solution is not written to the definition. */
   static function nestedAssembly():Void {
-    final frame = new AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
+    final frame = AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
     final definition:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION, id: "cell", lengthUnit: "mm", definitions: [
         {id: "base", connectors: [{name: "top", frame: frame}]}
@@ -58,17 +58,17 @@ class CommandServiceSmoke {
       occurrences: [
         {id: "base", definition: "base", initialPose: frame},
         {
-          id: "module", definition: "module", assembly: "module", initialPose: new AssemblyFrame(0, 0, 100, 0, 0, 0, 1)
+          id: "module", definition: "module", assembly: "module", initialPose: AssemblyFrame(0, 0, 100, 0, 0, 0, 1)
         }
       ],
       joints: [], assemblies: [{
         id: "module", definitions: [{id: "body", connectors: [{name: "foot", frame: frame}]}],
-        occurrences: [{id: "body", definition: "body", initialPose: new AssemblyFrame(0, 0, 7, 0, 0, 0, 1)}],
+        occurrences: [{id: "body", definition: "body", initialPose: AssemblyFrame(0, 0, 7, 0, 0, 0, 1)}],
         joints: [],
         exposedConnectors: [{name: "foot", occurrence: "body", connector: "foot"}]
       }]
     };
-    final assembly = new AssemblyCommandHandler(new AssemblyHistory(definition));
+    final assembly = AssemblyCommandHandler(AssemblyHistory(definition));
     final body = assembly.inspectOccurrence(AssemblyOccurrenceRequest("module/body")).unwrap();
     check((body.worldPose.z - 107).abs() < 1e-9, 'a member is in the world: ${body.worldPose}');
     _ = assembly.setMate(SetAssemblyMateRequest("seat", Lock, "base", "top", "module", "foot")).unwrap();
@@ -80,9 +80,9 @@ class CommandServiceSmoke {
   }
 
   static function dispatch():Void {
-    final cad = new CadCommandHandler();
+    final cad = CadCommandHandler();
     defer cad.dispose();
-    final assembly = new AssemblyCommandHandler();
+    final assembly = AssemblyCommandHandler();
     final commands = cadCommands(cad).concat(assemblyCommands(assembly));
     for (command in commands) {
       check(command.doc != ""

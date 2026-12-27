@@ -9,10 +9,10 @@ import projectkit.scene.PreparedSceneCaches;
 /** In-process Cartesian gantry picker scene fixture for app/MuJoCo and belt-display tests. */
 class GantryPickerSceneFixture {
   public static function load(yaw:Bool = false):GeneratedAssemblyScene {
-    var bytes = yaw ? GantryPickerPreviewFixture.yawPicker() : GantryPickerPreviewFixture.picker();
-    var generated = new ProjectArtifactLoader(PreparedSceneCaches.current()).load(bytes);
+    final bytes = yaw ? GantryPickerPreviewFixture.yawPicker() : GantryPickerPreviewFixture.picker();
+    final generated = ProjectArtifactLoader(PreparedSceneCaches.current()).load(bytes);
     for (index in 0...GantryPickerFixture.BOX_COUNT) {
-      var expected = "project:box" + index;
+      final expected = "project:box" + index;
       var found = false;
       for (record in generated.objects) {
         if (record.id == expected) {

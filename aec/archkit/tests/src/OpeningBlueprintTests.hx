@@ -12,7 +12,7 @@ import std.test.Expect;
   Expect.equal(descs[0].id, WindowBlueprint.ID);
   Expect.equal(descs[1].id, DoorBlueprint.ID);
 
-  final win = new Opening("w1", "Living Window", "window", 800, 1500, 1300, 850, 60, 1, 1, "fixed",
+  final win = Opening("w1", "Living Window", "window", 800, 1500, 1300, 850, 60, 1, 1, "fixed",
     frameFinish: "timber", frameDepth: 90, framePosition: "custom", setback: 35, lintelHeight: 150,
     sillThickness: 40, sillProjection: 50);
 
@@ -57,8 +57,8 @@ import std.test.Expect;
 }
 
 @:test function openingBlueprintBridgesDoorsAndRoundtrips():Void {
-  final trim = new DoorTrim(threshold: "raised", thickness: 20);
-  final door = new Opening("d1", "Front Door", "door", 500, 950, 2150, 0, 55, 0, 0, "single",
+  final trim = DoorTrim(threshold: "raised", thickness: 20);
+  final door = Opening("d1", "Front Door", "door", 500, 950, 2150, 0, 55, 0, 0, "single",
     frameFinish: "aluminium", hinge: "end", inside: -1, frameDepth: 90, framePosition: "exterior",
     trim:, panelThickness: 45);
 
@@ -93,7 +93,7 @@ import std.test.Expect;
 }
 
 @:test function openingBlueprintRejectsUnknownKind():Void {
-  final unknown = new Opening("x1", "Archway", "arch", 100, 1000, 2000, 0);
+  final unknown = Opening("x1", "Archway", "arch", 100, 1000, 2000, 0);
   Expect.that(OpeningBlueprint.componentId(unknown).isErr());
   Expect.that(OpeningBlueprint.inputsFor(unknown).isErr());
   Expect.that(OpeningBlueprint.fromOpening(unknown, 200.0).isErr());

@@ -35,12 +35,11 @@ enum WayCoverRole {
  */
 class WayCoverSection extends MachineComponent {
   public final plan:WayCoverPlan;
-  public final role:WayCoverRole;
-  public final level:Int;
 
-  public function new(row:WayCoverRow, role:WayCoverRole, level:Int, width:Float, height:Float, stroke:Float,
+  public function new(row:WayCoverRow, public final role:WayCoverRole, public final level:Int, width:Float,
+      height:Float, stroke:Float,
       space:Float, ?shape:CoverShape) {
-    var plan = new WayCoverPlan(row, width, height, stroke, space, shape);
+    final plan = WayCoverPlan(row, width, height, stroke, space, shape);
     if (level < 0 || level > plan.levels) throw 'Way cover ${row.id} has skins 0 to ${plan.levels}, not $level';
     if (role == Fixed && level != plan.fixedLevel()) throw 'The fixed flange carries skin ${plan.fixedLevel()}';
     if (role == Moving && level != plan.movingLevel()) throw 'The moving flange carries skin ${plan.movingLevel()}';
@@ -54,9 +53,7 @@ class WayCoverSection extends MachineComponent {
       row.material,
       true);
     this.plan = plan;
-    this.role = role;
-    this.level = level;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null),
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null),
       selectionRequirements(row.id, width, height, stroke, space, plan.shape.open, plan.shape.reversed)));
     addFacet(machinekit.component.EngineeringMetadata.assumed(row.basis));
     if (role != Fixed) includedInPurchase(purchaseNumber(row, width, height, stroke, space, plan.shape));
@@ -65,8 +62,9 @@ class WayCoverSection extends MachineComponent {
 
   /** Convex wall boxes around the hollow opening so nested covers clear each other and enclosed ways. */
   function collisionBoxes():Array<Array<Float>> {
-    var boxes:Array<Array<Float>> = [];
-    var row = plan.row, w = plan.innerHalfWidth(level);
+    final boxes:Array<Array<Float>> = [];
+    final row = plan.row;
+    final w = plan.innerHalfWidth(level);
     function addRing(outerHalf:Float, oy0:Float, oy1:Float, innerHalf:Float, iy0:Float, iy1:Float,
         z0:Float, z1:Float):Void {
       if (!(z1 > z0) || !(oy1 > oy0)) return;
@@ -74,7 +72,7 @@ class WayCoverSection extends MachineComponent {
         boxes.push([-outerHalf, oy0, z0, -innerHalf, oy1, z1]);
         boxes.push([innerHalf, oy0, z0, outerHalf, oy1, z1]);
       }
-      var span = Math.min(outerHalf, innerHalf);
+      final span = Math.min(outerHalf, innerHalf);
       if (span > 0 && oy1 > iy1) boxes.push([-span, Math.max(oy0, iy1), z0, span, oy1, z1]);
       if (span > 0 && iy0 > oy0) boxes.push([-span, oy0, z0, span, Math.min(oy1, iy0), z1]);
     }
@@ -95,10 +93,10 @@ class WayCoverSection extends MachineComponent {
       ?shape:CoverShape):String {
     var code = row.purchaseCode;
     if (code == null) code = row.id;
-    var readable =
+    final readable =
       'WAYCOVER-$code-${Dimension.format(width)}x${Dimension.format(height)}-S${Dimension.format(stroke)}-L${Dimension.format(space)}'
       + (shape != null && shape.open ? "-B" : "") + (shape != null && shape.reversed ? "-R" : "");
-    var inputs = [width, height, stroke, space];
+    final inputs = [width, height, stroke, space];
     var lossless = true;
     for (value in inputs) {
       if (Float.parse(Dimension.format(value).trim()).unwrapOr(Float.NaN) != value) {
@@ -127,7 +125,7 @@ class WayCoverSection extends MachineComponent {
   /** The face the flange bolts down by. */
   override public function fasteningFaces():Array<BoltedFace> {
     if (role == Sleeve) return [];
-    var row = plan.row;
+    final row = plan.row;
     if (holes().length < 3) {
       throw 'Way cover flange ${designation} has ${holes().length} holes on its host: the host faces cover heights ${plan.shape.hostMin} to ${plan.shape.hostMax} mm, '
         + 'half width ${plan.shape.hostHalfWidth}; the plate is ${plan.plateHalf() * 2} wide and its roof lip is at ${plan.plateHigh() - row.lip / 2} mm';
@@ -151,11 +149,11 @@ class WayCoverSection extends MachineComponent {
    * holes are only where the host face exists (`CoverShape.hostMin`/`hostMax`, heights above the surface), at least an edge distance in.
    */
   public function holes():Array<{x:Float, y:Float}> {
-    var hx = plateHalf() - plan.row.lip / 2;
-    var out:Array<{x:Float, y:Float}> = [];
+    final hx = plateHalf() - plan.row.lip / 2;
+    final out:Array<{x:Float, y:Float}> = [];
     if (!plan.shape.open) {
-      var hy = plan.outerHeight() / 2 - plan.row.lip / 2;
-      var nx = Math.ceil(2 * hx / plan.row.holePitch), ny = Math.ceil(2 * hy / plan.row.holePitch);
+      final hy = plan.outerHeight() / 2 - plan.row.lip / 2;
+      final nx = Math.ceil(2 * hx / plan.row.holePitch), ny = Math.ceil(2 * hy / plan.row.holePitch);
       for (i in 0...nx + 1) {
         for (sy in [-1, 1]) out.push({x: -hx + 2 * hx * i / nx, y: sy * hy});
       }
@@ -164,27 +162,27 @@ class WayCoverSection extends MachineComponent {
       }
       return out;
     }
-    var screw = plan.row.screw;
-    var edge = 1.5 * Float.parse(screw == "" ? "" : screw.slice(screw.indexAfter(screw.startIndex())).trim())
+    final screw = plan.row.screw;
+    final edge = 1.5 * Float.parse(screw == "" ? "" : screw.slice(screw.indexAfter(screw.startIndex())).trim())
       .unwrapOr(Float.NaN) + 0.5,
       hostLow = plan.shape.hostMin + edge,
       hostHigh = plan.shape.hostMax - edge;
-    var roof = plan.plateHigh() - plan.row.lip / 2;
+    final roof = plan.plateHigh() - plan.row.lip / 2;
     // Across the roof lip, as far as the host face goes; walls' lips only when the plate's walls are over the host too.
-    var hxRoof = role == Moving ? Math.min(hx, plan.shape.hostHalfWidth - edge) : hx;
+    final hxRoof = role == Moving ? Math.min(hx, plan.shape.hostHalfWidth - edge) : hx;
     if (roof >= hostLow - 1e-9 && roof <= hostHigh + 1e-9) {
-      var nx = Math.max(3, Math.ceil(2 * hxRoof / plan.row.holePitch)).toInt();
+      final nx = Math.max(3, Math.ceil(2 * hxRoof / plan.row.holePitch)).toInt();
       for (i in 0...nx + 1) out.push({x: -hxRoof + 2 * hxRoof * i / nx, y: roof});
     }
     // A plate cut back to its host has no lips on its walls.
     if (plateHalf() < plan.fullPlateHalf() - 1e-9) return out;
     // The walls' lips: from the roof down (or from the top of the host face) to the lowest host height, at most a pitch apart.
-    var top = Math.min(roof - (out.length > 0 ? 10 : 0), hostHigh),
+    final top = Math.min(roof - (out.length > 0 ? 10 : 0), hostHigh),
       bottom = Math.max(hostLow, WayCoverPlan.FLOOR_GAP + edge);
     if (top >= bottom - 1e-9) {
-      var ny = Math.max(1, Math.ceil((top - bottom) / plan.row.holePitch)).toInt();
+      final ny = Math.max(1, Math.ceil((top - bottom) / plan.row.holePitch)).toInt();
       for (j in 0...ny + 1) {
-        var y = top - (top - bottom) * j / ny;
+        final y = top - (top - bottom) * j / ny;
         for (sx in [-1, 1]) out.push({x: sx * hx, y: y});
       }
     }
@@ -205,18 +203,21 @@ class WayCoverSection extends MachineComponent {
       [name + " opening"]), name);
 
   function skin(b:DocumentBuilder, z0:Float, z1:Float):Feature {
-    var row = plan.row, w = plan.innerHalfWidth(level);
+    final row = plan.row;
+    final w = plan.innerHalfWidth(level);
     return ring(b, w + row.wall, plan.outerLow(level), plan.outerHigh(level), w, plan.innerLow(level),
       plan.innerHigh(level), z0, z1, "Skin");
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var row = plan.row;
+    final row = plan.row;
     if (role == Sleeve) {
       // The slide lip at the start end rides on the next smaller skin, which is how a loose skin is held and touches its parent.
-      var w = plan.innerHalfWidth(level), g = row.gap, open = plan.shape.open;
-      var shell = skin(b, 0, plan.looseSkin());
-      var lip = plan.shape
+      final w = plan.innerHalfWidth(level);
+      final g = row.gap;
+      final open = plan.shape.open;
+      final shell = skin(b, 0, plan.looseSkin());
+      final lip = plan.shape
         .reversed // Nesting that grows toward the fixed end: the parent is the larger skin, so the lip is on the outside of this one.
         ?ring(b, w + row.wall + g, open ? WayCoverPlan.FLOOR_GAP : plan.outerLow(level) - g, plan.outerHigh(level) + g,
         w + row.wall,
@@ -226,7 +227,7 @@ class WayCoverSection extends MachineComponent {
         "Slide lip");
       return b.label(b.unionAll([shell, lip]), "Loose skin");
     }
-    var parts = [
+    final parts = [
       ring(b, plateHalf(), plan.plateLow(), plan.plateHigh(), plan.width / 2, plan.openingLow(), plan.openingHigh(), 0,
         row.flangeThickness, "Plate"),
       skin(b, row.flangeThickness, row.flangeThickness + plan.flangeSkin())
@@ -241,10 +242,10 @@ class WayCoverSection extends MachineComponent {
     return b.label(b.unionAll(parts), role == Moving ? "Moving flange" : "Fixed flange");
   }
 
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.cover.way-cover-section",
+    return recipe.get(() -> ComponentType("machinekit.cover.way-cover-section",
       [
         ComponentRecipeSupport.choice("row", WayCoverCatalog.ids(), WayCoverCatalog.ids()[0]),
         ComponentRecipeSupport.choice("role", ["Fixed", "Sleeve", "Moving"], "Fixed"),
@@ -260,29 +261,29 @@ class WayCoverSection extends MachineComponent {
         ComponentRecipeSupport.choice("nesting", ["GrowsToMoving", "GrowsToFixed"], "GrowsToMoving")
       ],
       v -> {
-        var shape:CoverShape = {
+        final shape:CoverShape = {
           open: v.token("section") == "Box",
           hostMin: v.number("hostMin"),
           hostMax: v.number("hostMax"),
           hostHalfWidth: v.number("hostHalfWidth"),
           reversed: v.token("nesting") == "GrowsToFixed"
         };
-        var row = WayCoverCatalog.get(v.token("row")),
-          plan = new WayCoverPlan(row, v.number("width"), v.number("height"), v.number("stroke"), v.number("space"),
+        final row = WayCoverCatalog.get(v.token("row")),
+          plan = WayCoverPlan(row, v.number("width"), v.number("height"), v.number("stroke"), v.number("space"),
             shape);
-        var role = switch v.token("role") {
+        final role = switch v.token("role") {
           case "Sleeve": Sleeve;
           case "Moving": Moving;
           default: Fixed;
         };
         // The defaults describe the fixed flange; the other roles name the skin they are.
-        return new WayCoverSection(row, role, role == Fixed ? plan.fixedLevel() : role == Moving
+        return WayCoverSection(row, role, role == Fixed ? plan.fixedLevel() : role == Moving
           ? plan.movingLevel() : v.integer("level"), v.number("width"), v.number("height"),
           v.number("stroke"), v.number("space"), shape);
       },
         true).numbered(v -> {
-      var row = WayCoverCatalog.get(v.token("row"));
-      var base = purchaseNumber(row, v.number("width"), v.number("height"), v.number("stroke"), v.number("space"), {
+      final row = WayCoverCatalog.get(v.token("row"));
+      final base = purchaseNumber(row, v.number("width"), v.number("height"), v.number("stroke"), v.number("space"), {
         open: v.token("section") == "Box",
         hostMin: 0,
         hostMax: 0,
@@ -298,7 +299,7 @@ class WayCoverSection extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues()
+  override public function values():ComponentValues return ComponentValues()
     .setToken("row", plan.row.id)
     .setToken("role", '$role')
     .setInteger("level", level)

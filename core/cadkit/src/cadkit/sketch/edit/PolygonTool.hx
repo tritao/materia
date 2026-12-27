@@ -31,8 +31,10 @@ class PolygonTool implements SketchHudTool {
     final radius = lockedRadius;
     if (first == null || radius == null)
       return snap;
-    var dx = snap.x - first.x, dy = snap.y - first.y, length = Math.sqrt(dx * dx + dy * dy);
-    return length < 1e-12 ? new SketchSnap("free", first.x + radius, first.y) : new SketchSnap("free",
+    final dx = snap.x - first.x;
+    final dy = snap.y - first.y;
+    final length = Math.sqrt(dx * dx + dy * dy);
+    return length < 1e-12 ? SketchSnap("free", first.x + radius, first.y) : SketchSnap("free",
       first.x + dx / length * radius, first.y + dy / length * radius);
   }
 
@@ -41,12 +43,12 @@ class PolygonTool implements SketchHudTool {
     final currentSnap = current;
     if (first == null || currentSnap == null)
       return [];
-    var now = locked(currentSnap);
-    var distance = Math.sqrt((now.x - first.x) * (now.x - first.x) + (now.y - first.y) * (now.y - first.y));
+    final now = locked(currentSnap);
+    final distance = Math.sqrt((now.x - first.x) * (now.x - first.x) + (now.y - first.y) * (now.y - first.y));
     return [
-      new HudField("radius", mode == "inscribed" ? "Radius" : "Apothem", ParameterKind.Length, distance,
+      HudField("radius", mode == "inscribed" ? "Radius" : "Apothem", ParameterKind.Length, distance,
         lockedRadius != null),
-      new HudField("sides", "Sides", ParameterKind.Count, sides, lockedSides != null),
+      HudField("sides", "Sides", ParameterKind.Count, sides, lockedSides != null),
     ];
   }
 
@@ -71,7 +73,7 @@ class PolygonTool implements SketchHudTool {
     final currentSnap = current;
     if (first == null || currentSnap == null)
       return false;
-    var now = locked(currentSnap);
+    final now = locked(currentSnap);
     if (Math.abs(now.x - first.x) + Math.abs(now.y - first.y) < 1e-9)
       return false;
     create(editor, first, now);
@@ -80,7 +82,7 @@ class PolygonTool implements SketchHudTool {
   }
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var snap = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
+    final snap = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
     current = snap;
     final first = center;
     if (first == null) {
@@ -115,8 +117,10 @@ class PolygonTool implements SketchHudTool {
 
   /** The corners for a centre and the point clicked, as x, y pairs; empty when they coincide. */
   public function corners(cx:Float, cy:Float, x:Float, y:Float):Array<Float> {
-    var dx = x - cx, dy = y - cy, distance = Math.sqrt(dx * dx + dy * dy);
-    var result:Array<Float> = [];
+    final dx = x - cx;
+    final dy = y - cy;
+    final distance = Math.sqrt(dx * dx + dy * dy);
+    final result:Array<Float> = [];
     if (distance < 1e-9)
       return result;
     var angle = Math.atan2(dy, dx);
@@ -127,7 +131,7 @@ class PolygonTool implements SketchHudTool {
       angle -= Math.PI / sides;
     }
     for (index in 0...sides) {
-      var at = angle + 2 * Math.PI * index / sides;
+      final at = angle + 2 * Math.PI * index / sides;
       result.push(cx + radius * Math.cos(at));
       result.push(cy + radius * Math.sin(at));
     }
@@ -135,7 +139,7 @@ class PolygonTool implements SketchHudTool {
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     result.snap = current;
     final now = current;
     if (now == null)
@@ -145,9 +149,9 @@ class PolygonTool implements SketchHudTool {
     for (guide in now.guides)
       result.guides.push(guide);
     if (first != null) {
-      var points = corners(first.x, first.y, now.x, now.y);
+      final points = corners(first.x, first.y, now.x, now.y);
       for (index in 0...(points.length / 2).toInt()) {
-        var next = (index + 1) % sides;
+        final next = (index + 1) % sides;
         result.line(points[2 * index], points[2 * index + 1], points[2 * next], points[2 * next + 1]);
       }
     }
@@ -155,34 +159,34 @@ class PolygonTool implements SketchHudTool {
   }
 
   private function create(editor:SketchEditor, middle:SketchSnap, at:SketchSnap):Void {
-    var points = corners(middle.x, middle.y, at.x, at.y);
+    final points = corners(middle.x, middle.y, at.x, at.y);
     if (points.length == 0)
       return;
-    var count = sides;
-    var radius =
+    final count = sides;
+    final radius =
       Math.sqrt((points[0] - middle.x) * (points[0] - middle.x) + (points[1] - middle.y) * (points[1] - middle.y));
-    var radiusLock = lockedRadius;
-    var apothem = mode == "circumscribed";
+    final radiusLock = lockedRadius;
+    final apothem = mode == "circumscribed";
     lockedRadius = null;
     lockedSides = null;
     editor.hud.reset();
     editor.edit("Polygon", function(draft:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(draft);
-      var centerId = w.snapped(middle);
-      var ring = w.circle(centerId, radius, true);
-      var corner:Array<String> = [];
+      final w = SketchDraftWriter(draft);
+      final centerId = w.snapped(middle);
+      final ring = w.circle(centerId, radius, true);
+      final corner:Array<String> = [];
       for (index in 0...count) {
-        var id = w.point(points[2 * index], points[2 * index + 1]);
+        final id = w.point(points[2 * index], points[2 * index + 1]);
         corner.push(id);
         w.pointOn(id, ring);
       }
-      var edges:Array<String> = [];
+      final edges:Array<String> = [];
       for (index in 0...count)
         edges.push(w.line(corner[index], corner[(index + 1) % count]));
       for (index in 1...count)
         w.equal(edges[0], edges[index]);
       // The locked number is the circle's radius, or the distance from the centre to a side (the centre is left of each side, so negative).
-      var lockedValue = radiusLock;
+      final lockedValue = radiusLock;
       if (lockedValue != null) {
         if (apothem)
           w.add(SketchConstraint.lineDistance(w.fresh("lineDistance"), centerId, edges[0], -lockedValue));

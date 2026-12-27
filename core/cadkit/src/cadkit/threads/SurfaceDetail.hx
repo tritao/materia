@@ -24,12 +24,10 @@ enum SurfaceDetail {
 
 /** Which joint feeds one signal of a display's driver. */
 class DisplayBinding {
-  public final signal:String;
   /** An assembly joint id. */
   public final joint:String;
 
-  public function new(signal:String, joint:String) {
-    this.signal = signal;
+  public function new(public final signal:String, joint:String) {
     this.joint = joint;
   }
 }
@@ -40,34 +38,20 @@ class DisplayBinding {
  * driver serves, and `bindings` the joints that feed its signals; the pixels are not part of the model.
  */
 class DisplaySpec {
-  public final width:Float;
-  public final height:Float;
-  public final offsetX:Float;
-  public final offsetY:Float;
-  public final source:String;
-  public final profile:String;
-  public final bindings:Array<DisplayBinding>;
   /** Which output of the driver fills this display; empty for its main picture. */
   public final channel:String;
   /** A disc inscribed in the width and height (an indicator on a round cap), not a rectangle. */
   public final round:Bool;
 
-  public function new(width:Float,
-      height:Float,
-      offsetX:Float,
-      offsetY:Float,
-      source:String,
-      profile:String,
-      bindings:Array<DisplayBinding>,
+  public function new(public final width:Float,
+      public final height:Float,
+      public final offsetX:Float,
+      public final offsetY:Float,
+      public final source:String,
+      public final profile:String,
+      public final bindings:Array<DisplayBinding>,
       channel:String = "",
       round:Bool = false) {
-    this.width = width;
-    this.height = height;
-    this.offsetX = offsetX;
-    this.offsetY = offsetY;
-    this.source = source;
-    this.profile = profile;
-    this.bindings = bindings;
     this.channel = channel;
     this.round = round;
   }

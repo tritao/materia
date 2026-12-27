@@ -10,7 +10,7 @@ class ToolpathSourceMap {
 
   public function add(opIndex:Int, startDistance:Float, endDistance:Float, provenance:Provenance,
       ?wire:WireMotionContext):Void {
-    var entry = new ToolpathSourceMapEntry(opIndex, startDistance, endDistance, provenance, wire);
+    final entry = ToolpathSourceMapEntry(opIndex, startDistance, endDistance, provenance, wire);
     entries.push(entry);
   }
 

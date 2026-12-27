@@ -65,9 +65,9 @@ class ProjectLinkEditor implements Observable {
       apply:(ProjectEdit) -> Void):View {
     final rows:Array<Keyed> = [];
     function button(key:String, title:String, click:() -> Void):Void {
-      final style = new LayoutStyle();
+      final style = LayoutStyle();
       style.width = LayoutAxis.grow();
-      rows.push(new Keyed(key, new Button(title, style, click)));
+      rows.push(Keyed(key, Button(title, style, click)));
     }
     function begin(next:LinkAction):Void {
       reset();
@@ -86,19 +86,19 @@ class ProjectLinkEditor implements Observable {
         button("rename", "Rename link", () -> begin(Rename));
         if (link.id != project.rootId) button("remove", "Remove link", () -> begin(Remove));
       case ChooseTemplate:
-        rows.push(new Keyed("heading", new Text("Choose a template")));
+        rows.push(Keyed("heading", Text("Choose a template")));
         button("building", "Building · Empty floor", () -> begin(Create(Building)));
         button("assembly", "Assembly · Motor and plate", () -> begin(Create(Assembly)));
         button("part", "Part · Pivot lug", () -> begin(Create(Part)));
       case Create(kind):
-        final field = new LayoutStyle();
+        final field = LayoutStyle();
         field.width = LayoutAxis.grow();
-        rows.push(new Keyed("name", new TextField(label, value -> {
+        rows.push(Keyed("name", TextField(label, value -> {
           label = value;
           message = "";
         }, field, "Document name", placeholder: "Document name")));
         final name = label.trim();
-        rows.push(new Keyed("filename", new Text((name == "" ? "Name" : name) + DesignProject.extension(kind))));
+        rows.push(Keyed("filename", Text((name == "" ? "Name" : name) + DesignProject.extension(kind))));
         button("create", "Create and open", () -> {
           if (name == "" || name.contains("/") || name.contains("\\") || name.contains(":")) {
             message = "Enter a name without a path.";
@@ -107,19 +107,19 @@ class ProjectLinkEditor implements Observable {
           apply(DesignProject.newDocument(kind, name));
         });
       case Add, Rename:
-        final field = new LayoutStyle();
+        final field = LayoutStyle();
         field.width = LayoutAxis.grow();
         if (mode == Add) {
-          rows.push(new Keyed("path",
-            new TextField(source, value -> source = value, field, "Project-relative HXON path",
+          rows.push(Keyed("path",
+            TextField(source, value -> source = value, field, "Project-relative HXON path",
             placeholder: "Project-relative HXON path")));
           if (files != null) {
             final chooser:SceneFileDialogs = files;
             button("browse", "Browse…", () -> browse(chooser, project));
           }
         }
-        rows.push(new Keyed("label",
-          new TextField(label, value -> label = value, field, "Display name", placeholder: "Display name")));
+        rows.push(Keyed("label",
+          TextField(label, value -> label = value, field, "Display name", placeholder: "Display name")));
         button("save", mode == Add ? "Add link" : "Save name", () -> {
           if (label.trim() == "") {
             message = "Enter a display name.";
@@ -128,15 +128,15 @@ class ProjectLinkEditor implements Observable {
           apply(mode == Add ? AddLink(label.trim(), source.trim()) : RenameLink(link.id, label.trim()));
         });
       case Remove:
-        rows.push(new Keyed("target", new Text("Unlink " + link.label + "?")));
-        rows.push(new Keyed("keep", new Text("The file and tab will be kept.")));
+        rows.push(Keyed("target", Text("Unlink " + link.label + "?")));
+        rows.push(Keyed("keep", Text("The file and tab will be kept.")));
         button("confirm", "Confirm removal", () -> apply(RemoveLink(link.id)));
     }
     if (mode != null) {
-      if (message != "") rows.push(new Keyed("error", new Text(message)));
+      if (message != "") rows.push(Keyed("error", Text(message)));
       button("cancel", "Cancel", reset);
     }
-    final style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
-    return new Column(rows, style);
+    final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
+    return Column(rows, style);
   }
 }

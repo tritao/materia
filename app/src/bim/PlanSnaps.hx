@@ -17,7 +17,7 @@ class PlanSnaps {
       ?reference:Storey, ?moving:Int, ?guides:Array<archkit.PlanGuide>):DrawingSnap {
     final origin = host.vertical ? host.y : host.x;
     final cross = host.vertical ? host.x : host.y;
-    final result = moving == null ? new DrawingSnap() : build(level, !host.vertical, moving, exclude, reference);
+    final result = moving == null ? DrawingSnap() : build(level, !host.vertical, moving, exclude, reference);
     if (guides != null) {
       for (line in guides) {
         if (line.vertical != host.vertical) {
@@ -45,7 +45,8 @@ class PlanSnaps {
           final witness = host.vertical ? wall.x : wall.y;
           for (cut in wall.openings) {
             if (cut.id != exclude) {
-              final low = start * 1.0 + cut.along, high = low + cut.width;
+              final low = start * 1.0 + cut.along;
+              final high = low + cut.width;
               result.add(low - width, witness, Alignment, width);
               result.add(high, witness, Alignment);
               if (storey.id != level.id || wall.id != host.id) {
@@ -71,7 +72,7 @@ class PlanSnaps {
 
   static function project(level:Storey, horizontal:Bool, origin:Null<Int>, exclude:Null<String>,
       reference:Null<Storey>, guides:Null<Array<archkit.PlanGuide>>):DrawingSnap {
-    final result = new DrawingSnap();
+    final result = DrawingSnap();
     if (guides != null) {
       for (line in guides) {
         if (line.vertical == horizontal)
@@ -79,7 +80,8 @@ class PlanSnaps {
       }
     }
     function point(x:Float, y:Float, middle:Bool):Void {
-      final at = horizontal ? x : y, across = horizontal ? y : x;
+      final at = horizontal ? x : y;
+      final across = horizontal ? y : x;
       if ((origin != null && at == origin) || at != Math.fround(at)) return;
       if (middle || origin != null) result.add(at, across, middle ? Midpoint : Endpoint);
       if (!middle) result.add(at, across, Alignment);

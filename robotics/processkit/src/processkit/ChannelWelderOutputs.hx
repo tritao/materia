@@ -12,14 +12,12 @@ import processkit.WelderProcessDevice.WelderChannels;
  * write is then the same value again.
  */
 class ChannelWelderOutputs implements WelderOutputs {
-  public final channels:WelderChannels;
   var arc:Null<Bool> = null;
   var wireSpeed:Null<Float> = null;
   var voltage:Null<Float> = null;
 
-  public function new(channels:WelderChannels) {
+  public function new(public final channels:WelderChannels) {
     if (channels == null) throw "Channel welder outputs need the welder's channels";
-    this.channels = channels;
   }
 
   public function setArc(on:Bool):Void arc = on;
@@ -29,8 +27,10 @@ class ChannelWelderOutputs implements WelderOutputs {
   /** The writes held since the last call, as the operations that carry them out. */
   public function drain():Array<MotionOp> {
     // The wire stops before the arc goes off (burnback), and the arc comes on after the wire is set.
-    var ops:Array<MotionOp> = [];
-    var on = arc, speed = wireSpeed, volts = voltage;
+    final ops:Array<MotionOp> = [];
+    final on = arc;
+    final speed = wireSpeed;
+    final volts = voltage;
     if (volts != null) ops.push(MotionOp.SetOutput(channels.voltage, EventValue.Analog(volts)));
     if (speed != null) ops.push(MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(speed)));
     if (on != null) ops.push(MotionOp.SetOutput(channels.arc, EventValue.Digital(on)));

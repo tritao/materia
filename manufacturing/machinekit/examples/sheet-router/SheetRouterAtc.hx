@@ -72,7 +72,7 @@ enum RouterAtcAction {
 class SheetRouterAtc {
   /** The saved state in `json`; throws on another version or a missing or mistyped field. */
   public static function savedState(json:String):SavedRouterToolState {
-    var saved = switch Json.decode<SavedRouterToolState>(json) {
+    final saved = switch Json.decode<SavedRouterToolState>(json) {
       case Ok(value): value;
       case Err(error): throw 'Unsupported or incomplete router tool state: $error';
     };
@@ -91,10 +91,7 @@ class SheetRouterAtc {
     cutterId: row.cutterId ?? "unqualified-cutter",
     lifeCount: row.lifeCount ?? 0
   }];
-  public final machine:SheetRouter;
-  public final tools:Array<RouterTool>;
   public final pocketOwner:Array<Int>;
-  public private(set) var loaded:Int;
   public private(set) var target:Int = 0;
   public private(set) var action:Null<RouterAtcAction>;
   public private(set) var actionSerial:Int = 0;
@@ -118,13 +115,11 @@ class SheetRouterAtc {
   public static inline final maximumObservationAgeS:Float = 0.1;
   public static inline final taperClearanceMm:Float = 55;
 
-  public function new(machine:SheetRouter, tools:Array<RouterTool>, loaded:Int = 1, ?checkpoint:(String) -> Void) {
-    this.machine = machine;
-    this.tools = tools;
-    this.loaded = loaded;
+  public function new(public final machine:SheetRouter, public final tools:Array<RouterTool>,
+      public private(set) var loaded:Int = 1, ?checkpoint:(String) -> Void) {
     this.checkpoint = checkpoint;
     pocketOwner = [for (_ in 0...machine.rack.parameterCount("pockets")) 0];
-    var numbers:Map<Int, Bool> = new Map();
+    final numbers:Map<Int, Bool> = Map();
     for (t in tools) {
       if (t.lifeCount < 0 || t.holderId == null || t.holderId.length == 0
         || t.cutterId == null || t.cutterId.length == 0 || t.number <= 0 || numbers.exists(t.number) || t.pocket < 1
@@ -133,7 +128,7 @@ class SheetRouterAtc {
         || !Math.isFinite(t.diameterMm) || t.diameterMm <= 0) {
         throw "Invalid or duplicate router tool-table entry";
       }
-      var measured = t.measuredGaugeTipMm;
+      final measured = t.measuredGaugeTipMm;
       if (measured != null
         && (!Math.isFinite(measured) || Math.abs(measured - t.nominalGaugeTipMm) > 0.5)) {
         throw "Invalid measured tool length";
@@ -150,14 +145,16 @@ class SheetRouterAtc {
     throw 'Unknown router tool T$number';
   }
   public function pocketGauge(number:Int):Array<Float> {
-    var t = tool(number), fork = machine.component('fork${t.pocket}');
-    var p = F.compose(machine.zeroPose('fork${t.pocket}'), fork.connector("pocket").frame);
+    final t = tool(number);
+    final fork = machine.component('fork${t.pocket}');
+    final p = F.compose(machine.zeroPose('fork${t.pocket}'), fork.connector("pocket").frame);
     return checked(machine.gaugeCoordinates(F.translation(p.x, p.y, p.z + 8)));
   }
   public function approachGauge(number:Int, z:Float):Array<Float> {
-    var t = tool(number), fork = machine.component('fork${t.pocket}');
-    var p = F.compose(machine.zeroPose('fork${t.pocket}'), fork.connector("approach").frame);
-    var q = machine.gaugeCoordinates(F.translation(p.x, p.y, 0));
+    final t = tool(number);
+    final fork = machine.component('fork${t.pocket}');
+    final p = F.compose(machine.zeroPose('fork${t.pocket}'), fork.connector("approach").frame);
+    final q = machine.gaugeCoordinates(F.translation(p.x, p.y, 0));
     q[2] = z;
     return checked(q);
   }
@@ -199,7 +196,7 @@ class SheetRouterAtc {
       fail("release_interlock_lost");
       return false;
     }
-    var openingDrawbar = switch action {
+    final openingDrawbar = switch action {
       case Wait("released", _):
         true;
       case _:
@@ -214,7 +211,7 @@ class SheetRouterAtc {
         fail("axis_lease_lost");
         return false;
       }
-      var stopping = switch action {
+      final stopping = switch action {
         case Wait("spindle_stop", _):
           true;
         case _:
@@ -228,7 +225,7 @@ class SheetRouterAtc {
         fail("clamp_feedback_lost");
         return false;
       }
-      var raising = switch action {
+      final raising = switch action {
         case Wait("shoe_raised", _):
           true;
         case _:
@@ -238,7 +235,7 @@ class SheetRouterAtc {
         fail("shoe_feedback_lost");
         return false;
       }
-      var opening = switch action {
+      final opening = switch action {
         case Wait("cover_open", _):
           true;
         case _:
@@ -327,7 +324,8 @@ class SheetRouterAtc {
     queue.push(Set("cover_close", false));
     queue.push(Wait("cover_open", 5));
     if (loaded != 0) {
-      var seat = pocketGauge(loaded), entry = approachGauge(loaded, 0);
+      final seat = pocketGauge(loaded);
+      final entry = approachGauge(loaded, 0);
       queue.push(Move("return_approach", entry, 40000 / 60));
       queue.push(Move("return_above", [seat[0], seat[1], seat[2] - taperClearanceMm], 40000 / 60));
       queue.push(Move("return_lower", seat, 1000 / 60));
@@ -343,7 +341,8 @@ class SheetRouterAtc {
       queue.push(Set("release", true));
       queue.push(Wait("released", 2));
     }
-    var seat = pocketGauge(number), high = seat[2] - taperClearanceMm;
+    final seat = pocketGauge(number);
+    final high = seat[2] - taperClearanceMm;
     queue.push(Move("pickup_approach", approachGauge(number, 0), 40000 / 60));
     queue.push(Move("pickup_above", [seat[0], seat[1], high], 1000 / 60));
     queue.push(Wait('pocket_occupied:${incoming.pocket}', 2));
@@ -355,8 +354,8 @@ class SheetRouterAtc {
     queue.push(Wait('pocket_empty:${incoming.pocket}', 2));
     queue.push(Move("pickup_raise", [seat[0], seat[1], 0], 10000 / 60));
     queue.push(Move("leave_fork", approachGauge(number, 0), 40000 / 60));
-    var setter = F.compose(machine.zeroPose("setter"), machine.component("setter").connector("trigger").frame);
-    var q = checked(machine.gaugeCoordinates(F.translation(setter.x,
+    final setter = F.compose(machine.zeroPose("setter"), machine.component("setter").connector("trigger").frame);
+    final q = checked(machine.gaugeCoordinates(F.translation(setter.x,
       setter.y,
       setter.z + incoming.nominalGaugeTipMm + 5)));
     queue.push(Move("setter_approach", [q[0], q[1], 0], 40000 / 60));
@@ -453,12 +452,12 @@ class SheetRouterAtc {
           case "probe_stopped":
             s.axesAtTarget && s.motionSerial == measurementMotionSerial;
           case _:
-            var parts = name.split(":");
+            final parts = name.split(":");
             if (parts.length != 2) {
               false;
             }
             else {
-              var pocket = (switch Int.parse(parts[1].trim()) {
+              final pocket = (switch Int.parse(parts[1].trim()) {
                 case Ok(v): v;
                 case Err(_): null;
               });
@@ -481,8 +480,8 @@ class SheetRouterAtc {
       case Measure(number):
         if (s.setterTriggered
           && s.setterMotionSerial == actionSerial && s.setterEdgeAtS >= measurementStartS && s.setterEdgeAtS <= now) {
-          var trigger = F.compose(machine.zeroPose("setter"), machine.component("setter").connector("trigger").frame);
-          var length = s.setterGaugeZMm - trigger.z;
+          final trigger = F.compose(machine.zeroPose("setter"), machine.component("setter").connector("trigger").frame);
+          final length = s.setterGaugeZMm - trigger.z;
           if (!Math.isFinite(length) || Math.abs(length - tool(number).nominalGaugeTipMm) > 0.5) {
             fail("tool_length_out_of_range");
             return;
@@ -537,12 +536,13 @@ class SheetRouterAtc {
    * within ±0.5 mm; even the longest allowed tool retains 1 mm setter stroke.
    */
   public function probeTarget(number:Int):Array<Float> {
-    var p = F.compose(machine.zeroPose("setter"), machine.component("setter").connector("trigger").frame);
+    final p = F.compose(machine.zeroPose("setter"), machine.component("setter").connector("trigger").frame);
     return checked(machine.gaugeCoordinates(F.translation(p.x, p.y, p.z + tool(number).nominalGaugeTipMm - 1)));
   }
   public static function fromJson(machine:SheetRouter, json:String, checkpoint:(String) -> Void):SheetRouterAtc {
-    var saved = savedState(json), owners = saved.pocketOwner;
-    var result = new SheetRouterAtc(machine, savedTools(saved), saved.loaded, checkpoint);
+    final saved = savedState(json);
+    final owners = saved.pocketOwner;
+    final result = SheetRouterAtc(machine, savedTools(saved), saved.loaded, checkpoint);
     if (owners.length != result.pocketOwner.length) throw "Tool-state pocket count mismatch";
     for (i in 0...owners.length) {
       if (owners[i] != result.pocketOwner[i]) throw "Tool-state ownership mismatch";
@@ -554,7 +554,8 @@ class SheetRouterAtc {
     return result;
   }
   public function minimumReachAboveBoardMm(number:Int):Float {
-    var t = tool(number), length = t.measuredGaugeTipMm;
+    final t = tool(number);
+    final length = t.measuredGaugeTipMm;
     if (length == null) throw "Tool must be measured before a cutting reach check";
     return machine.routerSpec.longestTool - length;
   }

@@ -31,12 +31,12 @@ typedef FanSpec = {
  * blower's outlet is the face on +X; `outlet` is there. Rows are assumed 24 V parts.
  */
 class Fan extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<FanSpec>>();
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final table = machinekit.cache.Once<Catalog<FanSpec>>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:FanSpec;
 
   public static function catalog():Catalog<FanSpec> {
-    return table.get(() -> new Catalog("fan",
+    return table.get(() -> Catalog("fan",
       s -> s.designation,
       [
         {designation: "FAN-4010-24V", blower: false, width: 40.0, depth: 40.0, height: 10.0, volts: 24.0, watts: 1.5},
@@ -53,7 +53,7 @@ class Fan extends MachineComponent {
   }
 
   public function new(designation:String = "FAN-4010-24V") {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(designation,
       '${row.blower ? "Blower" : "Fan"}, ${Math.round(row.width)} x ${Math.round(row.height)} mm, ${Math.round(row.volts)} V',
       "plastic");
@@ -65,11 +65,11 @@ class Fan extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.printing.fan",
+    return recipe.get(() -> ComponentType("machinekit.printing.fan",
       [ComponentRecipeSupport.catalog("designation", catalog(), "FAN-4010-24V")],
-      v -> new Fan(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
+      v -> Fan(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
       null)).requiring(v -> {
-        var row = catalog().get(v.token("designation"));
+        final row = catalog().get(v.token("designation"));
         return [
           machinekit.component.Procurement.ProcurementCodec.choice("kind", row.blower ? "blower" : "fan"),
           machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, row.width),
@@ -81,7 +81,7 @@ class Fan extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return isExactly(Fan)
     ? recipeType() : null;
-  override public function values():ComponentValues return new ComponentValues().setToken("designation",
+  override public function values():ComponentValues return ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
@@ -89,19 +89,20 @@ class Fan extends MachineComponent {
     if (detail == Envelope) return housing(b);
     if (!spec.blower) {
       // The square frame around the rotor, its hub, and the four corner screw holes.
-      var pitch = 0.8 * spec.width, through = spec.height + 0.1;
-      var tools:Array<Feature> = [b.label(b.cylinderZ(0.47 * spec.width, -0.1, through), "Rotor bore")];
+      final pitch = 0.8 * spec.width;
+      final through = spec.height + 0.1;
+      final tools:Array<Feature> = [b.label(b.cylinderZ(0.47 * spec.width, -0.1, through), "Rotor bore")];
       for (i in 0...4) {
         tools.push(b.label(b.cylinderZ(1.6, -0.1, through, (i % 2 == 0 ? -1 : 1) * pitch / 2,
           (i < 2 ? -1 : 1) * pitch / 2), 'Screw hole ${i + 1}'));
       }
-      var parts:Array<Feature> = [
+      final parts:Array<Feature> = [
         b.label(b.cutAll(housing(b), tools), "Frame"),
         b.label(b.cylinderZ(0.2 * spec.width, 0.1 * spec.height, 0.9 * spec.height), "Hub")
       ];
       for (i in 0...4) {
-        parts.push(b.label(b.cylinderAlong(new Vector(0, 0, 0.3 * spec.height),
-          new Vector(Math.cos(i * Math.PI / 2), Math.sin(i * Math.PI / 2), 0), 0.08 * spec.height, 0,
+        parts.push(b.label(b.cylinderAlong(Vector(0, 0, 0.3 * spec.height),
+          Vector(Math.cos(i * Math.PI / 2), Math.sin(i * Math.PI / 2), 0), 0.08 * spec.height, 0,
           0.49 * spec.width), 'Strut ${i + 1}'));
       }
       return b.label(b.unionAll(parts), "Fan");

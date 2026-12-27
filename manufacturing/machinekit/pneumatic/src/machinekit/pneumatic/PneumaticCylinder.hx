@@ -15,23 +15,20 @@ import materia.assembly.AssemblyFrames;
  * The rod belongs to the guided moving member, so the cylinder adds no second mechanical joint.
  */
 class PneumaticCylinder extends MachineComponent implements CylinderSpec {
-  public final family:String;
-  public final bore:Float;
   public final rod:Float;
-  public final stroke:Float;
-  public final ratedSpeed:Float;
   /** Assumed compression of the internal end cushion under pressure, in mm. */
   public final endStopCompliance:Float = 2.0;
   public final capLength:Float;
   public final bodyLength:Float;
   public final bodyWidth:Float;
   public final stemLength:Float;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(family:String, bore:Float, stroke:Float, ratedSpeed:Float) {
-    var bores = family == "ISO6432" ? [8,
+  public function new(public final family:String, public final bore:Float, public final stroke:Float,
+      public final ratedSpeed:Float) {
+    final bores = family == "ISO6432" ? [8,
       10, 12, 16, 20, 25] : family == "ISO15552" ? [32, 40, 50, 63, 80, 100, 125] : null;
-    var rods = family == "ISO6432" ? [4, 4, 6, 6, 8, 10] : [12, 16, 20, 20, 25, 25, 32];
+    final rods = family == "ISO6432" ? [4, 4, 6, 6, 8, 10] : [12, 16, 20, 20, 25, 25, 32];
     if (bores == null) throw 'Unknown cylinder family "$family"';
     var index = -1;
     for (i in 0...bores.length) {
@@ -42,11 +39,7 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
       throw "Cylinder needs a catalogue bore, finite positive stroke and speed";
     }
     super('$family-${bore}x$stroke', "Reference double-acting pneumatic cylinder", "aluminium 6061", true);
-    this.family = family;
-    this.bore = bore;
     this.rod = rods[index];
-    this.stroke = stroke;
-    this.ratedSpeed = ratedSpeed;
     capLength = Math.max(8, bore * 0.25);
     bodyLength = stroke + 2 * capLength;
     bodyWidth = bore + 12;
@@ -76,32 +69,32 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
     return value;
   }
   public function movingRod():FluidCylinderRod {
-    return new FluidCylinderRod(Pneumatic, rod, stroke + stemLength, bom.partNumber);
+    return FluidCylinderRod(Pneumatic, rod, stroke + stemLength, bom.partNumber);
   }
   override public function hasGeometry():Bool return true;
   /** The barrel, square for ISO 15552 and round for ISO 6432, bored for the piston between its caps and for the rod bearing. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var barrel:cadkit.parametric.Feature = family == "ISO15552" ? b.boxBetween(-bodyWidth / 2, bodyWidth / 2,
+    final barrel:cadkit.parametric.Feature = family == "ISO15552" ? b.boxBetween(-bodyWidth / 2, bodyWidth / 2,
       -bodyWidth / 2, bodyWidth / 2, 0, bodyLength)
       : b.cylinderZ(bodyWidth / 2, 0, bodyLength);
     return b.label(b.cutAll(b.label(barrel, "Barrel"),
       [CylinderBores.record(b, bore, rod + 0.2, capLength, bodyLength, 0.1)]), "Bores");
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.pneumatic.cylinder",
+    return recipe.get(() -> ComponentType("machinekit.pneumatic.cylinder",
       [
         ComponentRecipeSupport.choice("family", ["ISO6432", "ISO15552"], "ISO6432"),
         ComponentRecipeSupport.length("bore", 25),
         ComponentRecipeSupport.length("stroke", 100),
-        new machinekit.component.ComponentParameter("ratedSpeed", Scalar, Number(300), "mm/s", 0)
+        machinekit.component.ComponentParameter("ratedSpeed", Scalar, Number(300), "mm/s", 0)
       ],
-      v -> new PneumaticCylinder(v.token("family"), v.number("bore"), v.number("stroke"), v.number("ratedSpeed")))
+      v -> PneumaticCylinder(v.token("family"), v.number("bore"), v.number("stroke"), v.number("ratedSpeed")))
       .numbered(v -> '${v.token("family")}-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("stroke"))}-ASSUMED-${Dimension.format(v.number("ratedSpeed"))}MMS')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["family", "bore", "stroke"], ["ratedSpeed"]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("family",
+  override public function values():ComponentValues return ComponentValues().setToken("family",
     family).setNumber("bore",
     bore).setNumber("stroke",
     stroke).setNumber("ratedSpeed",

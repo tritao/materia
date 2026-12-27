@@ -14,15 +14,11 @@ import std.collections.ReadonlyArray;
 
 /** Extracts an owning face profile, persisting a fingerprint after first evaluation. */
 class FaceFeature extends Feature {
-  public final source:Feature;
-  public final index:Int;
   private var fingerprint:Null<TopologyFingerprint>;
 
-  public function new(source:Feature, index:Int, ?savedFingerprint:TopologyFingerprint) {
+  public function new(public final source:Feature, public final index:Int, ?savedFingerprint:TopologyFingerprint) {
     super();
-    if (index < 0) throw new ParametricError("face index must not be negative");
-    this.source = source;
-    this.index = index;
+    if (index < 0) throw ParametricError("face index must not be negative");
     fingerprint = savedFingerprint;
   }
 
@@ -39,7 +35,7 @@ class FaceFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var result = selectFace(context.shape(source));
+    final result = selectFace(context.shape(source));
     return EvaluationResult.fromShape(result);
   }
 
@@ -50,9 +46,9 @@ class FaceFeature extends Feature {
 
   private function selectFace(sourceShape:Shape):Shape {
     if (fingerprint == null) {
-      var face = sourceShape.faces().at(index);
+      final face = sourceShape.faces().at(index);
       defer face.close();
-      var result = face.cloneShape();
+      final result = face.cloneShape();
       try fingerprint = TopologyFingerprint.capture(result) catch (error:Exception) {
         result.close();
         throw error;
@@ -60,10 +56,10 @@ class FaceFeature extends Feature {
       return result;
     }
 
-    var resolution = TopologyResolver.resolve(sourceShape, fingerprint, CadKit.ShapeKind.Face);
-    if (resolution.state == ReferenceState.Ambiguous) throw new ParametricError("face profile remap is ambiguous");
+    final resolution = TopologyResolver.resolve(sourceShape, fingerprint, CadKit.ShapeKind.Face);
+    if (resolution.state == ReferenceState.Ambiguous) throw ParametricError("face profile remap is ambiguous");
     if (resolution.state != ReferenceState.Resolved)
-      throw new ParametricError("face profile could not be remapped with sufficient confidence");
+      throw ParametricError("face profile could not be remapped with sufficient confidence");
     return sourceShape.subshape(CadKit.ShapeKind.Face, resolution.index);
   }
 }

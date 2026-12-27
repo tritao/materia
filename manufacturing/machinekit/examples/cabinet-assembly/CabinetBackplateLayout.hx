@@ -13,10 +13,10 @@ class CabinetBackplateLayout {
   /** Positive contact gap for conservative planning bounds, below the 0.5 mm pose window. */
   public static inline final CONTACT_GAP_MM = 0.02;
   public final product:CabinetProduct;
-  public function new(?product:CabinetProduct) this.product = product ?? new CabinetProduct();
+  public function new(?product:CabinetProduct) this.product = product ?? CabinetProduct();
   public function origin():AssemblyFrame return AssemblyFrames.translation(0, -500, CabinetPlacementCell.TABLE_Z - 12);
   function index(id:String):Int {
-    var found = product.modules.indexOf(id);
+    final found = product.modules.indexOf(id);
     if (found < 0) throw "Unknown backplate module";
     return found;
   }
@@ -25,7 +25,7 @@ class CabinetBackplateLayout {
     return AssemblyFrames.compose(origin(), product.member(id).target);
   }
   public function presentation(id:String):AssemblyFrame {
-    var slot = index(id);
+    final slot = index(id);
     // The narrow module's yawed small-gripper capture otherwise puts the
     // elbow within 1 mm of the empty drive-x tray rail in the complete cell.
     if (id == "terminals") {
@@ -49,12 +49,12 @@ class CabinetBackplateLayout {
    */
   public function grip(id:String, ?requested:String):CabinetModuleGrip {
     index(id);
-    var component = cast(product.member(id).component, CabinetParts);
-    var facet = CollisionHullFacet.of(component);
+    final component = cast(product.member(id).component, CabinetParts);
+    final facet = CollisionHullFacet.of(component);
     if (facet == null) throw "Module lost its authored collision solids";
-    var flange = component.connector("screw1").frame.z;
-    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final flange = component.connector("screw1").frame.z;
+    final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     var found = false;
     for (piece in facet.hulls) {
       var top = Math.NEGATIVE_INFINITY;
@@ -62,20 +62,22 @@ class CabinetBackplateLayout {
       if (top <= flange + 1e-6) continue;
       found = true;
       for (i in 0...piece.length) {
-        var axis = i % 3;
+        final axis = i % 3;
         low[axis] = Math.min(low[axis], piece[i]);
         high[axis] = Math.max(high[axis], piece[i]);
       }
     }
     if (!found) throw "Module needs housing material above its mounting flange";
     for (tool in requested == null ? ["gripper", "terminals"] : [requested]) {
-      var spec = CabinetToolSet.gripperTool(tool).spec, window = spec.grippedTravelWindow();
+      final spec = CabinetToolSet.gripperTool(tool).spec;
+      final window = spec.grippedTravelWindow();
       for (axis in 0...2) {
-        var width = high[axis] - low[axis], travel = (spec.maximumPartWidth() - width) / 2;
+        final width = high[axis] - low[axis];
+        final travel = (spec.maximumPartWidth() - width) / 2;
         if (travel < window.lower || travel > window.upper) continue;
         // Leave 2 mm above the mounting flange and below the gripper housing.
         // This is a geometric reference grasp; force/slip limits need hardware.
-        var tip = Math.max(flange + 2, high[2] - spec.fingerLength + 2);
+        final tip = Math.max(flange + 2, high[2] - spec.fingerLength + 2);
         if (tip >= high[2]) continue;
         return {tool: tool, widthMm: width, yawRad: axis == 0 ? 0 : Math.PI / 2, tipHeightMm: tip};
       }
@@ -83,7 +85,8 @@ class CabinetBackplateLayout {
     throw 'No configured gripper can capture the actual $id housing';
   }
   public function graspFrame(id:String, body:AssemblyFrame):AssemblyFrame {
-    var chosen = grip(id), a = chosen.yawRad / 2;
-    return AssemblyFrames.compose(body, new AssemblyFrame(0, 0, chosen.tipHeightMm, Math.cos(a), Math.sin(a), 0, 0));
+    final chosen = grip(id);
+    final a = chosen.yawRad / 2;
+    return AssemblyFrames.compose(body, AssemblyFrame(0, 0, chosen.tipHeightMm, Math.cos(a), Math.sin(a), 0, 0));
   }
 }

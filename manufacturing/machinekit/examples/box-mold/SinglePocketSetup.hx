@@ -11,7 +11,7 @@ import materia.tooling.panel.PanelJoints;
 /** Independent casting study; dimensions come from this foundation instance via the adapter. */
 class SinglePocketSetup {
   public static function foundation(bedCore:Bool =
-    false):MineralFoundation return new MineralFoundation(new ComponentValues().setNumber("width",
+    false):MineralFoundation return MineralFoundation(ComponentValues().setNumber("width",
     240).setNumber("depth", 180).setNumber("height", 100).setToken("features",
     CastingPatterns.encode([CastingPatterns.box("pocket",
     materia.casting.CastingFeature.CastingFeatureKind.Lightening,
@@ -26,7 +26,7 @@ class SinglePocketSetup {
       id: "seat",
       purpose: materia.casting.InsertSpec.InsertRole.GuideSeat,
       openings: [CastingPatterns.face("body.z-max")],
-      part: new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(40, 35, 18),
+      part: CastInsert(CastInsert.precastHoles(CastInsert.boxValues(40, 35, 18),
         machinekit.structural.InsertHoles.tappedBlind(machinekit.structural.InsertHoles
         .metricThread(machinekit.standard.FastenerThreads.coarse(6).mating()),
         18)).setToken("role",
@@ -36,11 +36,11 @@ class SinglePocketSetup {
 
   public static function document(thickness:Float = 18,
       quarterTurn:Bool = false, bedCore:Bool = false):ToolingDocument {
-    var input = FoundationToolingAdapter.snapshot(foundation(bedCore),
+    final input = FoundationToolingAdapter.snapshot(foundation(bedCore),
       bedCore ? "single-pocket-bed-study" : "single-pocket-study",
-      1),
-      baseStock = PanelJoints.stock(thickness);
-    var stock:materia.tooling.panel.PanelStockSpec.PanelStockSpec = {
+      1);
+    final baseStock = PanelJoints.stock(thickness);
+    final stock:materia.tooling.panel.PanelStockSpec.PanelStockSpec = {
       materialSpec: "coated particleboard",
       nominalThickness: baseStock.nominalThickness,
       measuredThickness: baseStock.measuredThickness,
@@ -51,10 +51,10 @@ class SinglePocketSetup {
       allowedRotations: baseStock.allowedRotations,
       directionConstraint: baseStock.directionConstraint
     };
-    var formerStocks = [stock];
+    final formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var baseThicker = ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
-      var thicker:materia.tooling.panel.PanelStockSpec.PanelStockSpec = {
+      final baseThicker = ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
+      final thicker:materia.tooling.panel.PanelStockSpec.PanelStockSpec = {
         materialSpec: baseThicker.materialSpec,
         nominalThickness: 25,
         measuredThickness: 25,

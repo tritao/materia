@@ -19,34 +19,27 @@ import robotkit.spatial.SpatialOps;
  * when the runner is done and the welder reports its arc out and no fault.
  */
 class WeldSeam implements Skill {
-  public final runner:WeldRunner;
-  public final sensor:String;
   /** How long the sensor may stay silent before the weld is given up, in seconds. */
   public static inline final SENSOR_TIMEOUT:Float = 2.0;
 
-  final localization:Localization;
-  final seam:() -> WeldPlan;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   var silent:Float = 0.0;
 
-  public function new(runner:WeldRunner, localization:Localization, seam:() -> WeldPlan, sensor:String) {
+  public function new(public final runner:WeldRunner, final localization:Localization, final seam:() -> WeldPlan,
+      public final sensor:String) {
     if (runner == null || localization == null || seam == null || sensor == null
       || sensor == "") {
       throw "WeldSeam needs a runner, localization, a seam and the torch's weld sensor";
     }
-    this.runner = runner;
-    this.localization = localization;
-    this.seam = seam;
-    this.sensor = sensor;
   }
 
   public function start():Void {
     lifecycle.begin();
     silent = 0.0;
     try {
-      var state = localization.state();
+      final state = localization.state();
       if (state == null) throw "WeldSeam has no robot pose";
-      var base_T_map = SpatialOps.fromPose2(state.pose).inverse();
+      final base_T_map = SpatialOps.fromPose2(state.pose).inverse();
       runner.run(seam().transformed(base_T_map));
     } catch (error:Exception) {
       lifecycle.fail('$error');
@@ -56,20 +49,20 @@ class WeldSeam implements Skill {
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
     try {
-      var values = reported(snapshot);
+      final values = reported(snapshot);
       if (values == null) {
         silent += durationSeconds;
         if (silent > SENSOR_TIMEOUT) throw 'Weld sensor "$sensor" has not reported';
         return lifecycle.status();
       }
       silent = 0.0;
-      var reading = WeldSensor.reading(values);
+      final reading = WeldSensor.reading(values);
       runner.update(durationSeconds, reading);
-      var failure = runner.failure();
+      final failure = runner.failure();
       if (failure != null) fail(failure);
       else if (runner.completed()) {
         if (reading.fault != WeldFault.None) {
-          var faultMessage = WeldSensor.faultMessage(reading.fault);
+          final faultMessage = WeldSensor.faultMessage(reading.fault);
           lifecycle.fail(faultMessage ?? 'weld fault ${reading.fault}');
         } else if (reading.arc) lifecycle.fail("the arc is still burning after the weld");
         else lifecycle.succeed(runner.restarts()
@@ -93,7 +86,7 @@ class WeldSeam implements Skill {
   /** The weld sensor's latest values, or null before it has reported. */
   function reported(snapshot:RobotSnapshot):Null<Array<Float>> {
     for (index in 0...snapshot.sensors.length) {
-      var frame = snapshot.sensors.get(index);
+      final frame = snapshot.sensors.get(index);
       if (frame.sensorId == sensor) return [for (i in 0...frame.values.length) frame.values.get(i)];
     }
     return null;

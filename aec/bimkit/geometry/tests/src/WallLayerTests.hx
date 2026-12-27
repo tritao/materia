@@ -15,22 +15,22 @@ import std.test.Expect;
 
 function house(form:String, depth:Int, door:Bool, frame:Int = 0, bars:Int = 0, mode:String = "", percent:Int = 0,
     tilt:Bool = false, handle:String = "none", ?insert:Opening, doorWidth:Int = 900):Building {
-  final room = new Space("room", "Room", "work", 0, 0, 6000, 4000);
-  final a = new Assembly("asm", "Wall", 200, [
-    new Layer("wood", "Wood", depth),
-    new Layer("brick", "Brick", 200 - depth)
+  final room = Space("room", "Room", "work", 0, 0, 6000, 4000);
+  final a = Assembly("asm", "Wall", 200, [
+    Layer("wood", "Wood", depth),
+    Layer("brick", "Brick", 200 - depth)
   ]);
-  final cuts = [insert ?? new Opening("win", "Window", "window", 500, 1000, 1200, 800, frame, bars, bars,
+  final cuts = [insert ?? Opening("win", "Window", "window", 500, 1000, 1200, 800, frame, bars, bars,
     mode == "double" ? "" : mode, percent,
     "aluminium", "end", tilt ? "tilt" : "turn")];
   if (door) {
-    cuts.push(new Opening("door", "Door", "door", 2000, doorWidth, 2100, 0, 0, 0, 0,
+    cuts.push(Opening("door", "Door", "door", 2000, doorWidth, 2100, 0, 0, 0, 0,
       mode == "double" || mode == "sliding" ? mode : "single", percent, "timber", "start", "turn", 1, handle));
   }
-  final end = new Wall("end", "End", "room", "east", "", a, 6000, 0, true, 4000, cuts, 100, 100);
-  final side = new Wall("side", "Side", "room", "south", "", a, 0, 0, false, 6000, [], -100, -100);
-  final level = new Storey("level", "Ground", 0, 3000, 3000, [room], [], [], [end, side]);
-  final spec = new bimkit.core.Roof.RoofSpec("roof", "Roof", "level", form, "x", 40, 200, 400);
+  final end = Wall("end", "End", "room", "east", "", a, 6000, 0, true, 4000, cuts, 100, 100);
+  final side = Wall("side", "Side", "room", "south", "", a, 0, 0, false, 6000, [], -100, -100);
+  final level = Storey("level", "Ground", 0, 3000, 3000, [room], [], [], [end, side]);
+  final spec = bimkit.core.Roof.RoofSpec("roof", "Roof", "level", form, "x", 40, 200, 400);
   return Building.create("campus", "Campus", [level], [], [], form == "" ? [] : [spec]).unwrap();
 }
 
@@ -39,14 +39,14 @@ function checkWalls(live:LiveModel):Void {
   for (wall in level.walls) {
     final output = live.element(wall.id).output;
     final stack = output is ToolCollectionFeature ? cast(output, ToolCollectionFeature) : null;
-    if (stack == null) throw new Exception("Missing layered wall");
+    if (stack == null) throw Exception("Missing layered wall");
     final parts = WallLayer.ordered(wall);
     Expect.equal(stack.labels[0], "wood");
     Expect.equal(stack.tools.length, 2);
     final head = Roof.headFor(live.building, wall);
     for (i in 0...stack.tools.length) {
       final solid = stack.tools[i].currentShape();
-      if (solid == null) throw new Exception("Missing wall layer");
+      if (solid == null) throw Exception("Missing wall layer");
       Expect.that(solid.hasSolidBoundary());
       Expect.that(Math.abs(solid.volume() - parts[i].volume(wall, level.clearHeight, head)) < 0.1);
     }
@@ -61,9 +61,10 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
 }
 
 @:test function layeredHost():Void {
-  final live = new LiveModel(house("gable", 80, true));
+  final live = LiveModel(house("gable", 80, true));
   defer live.close();
-  final host = live.element("end"), window = live.element("win");
+  final host = live.element("end");
+  final window = live.element("win");
   checkWalls(live);
   live.apply(house("hip", 120, false));
   checkWalls(live);
@@ -77,7 +78,7 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
 }
 
 @:test function framedInserts():Void {
-  final live = new LiveModel(house("", 80, true, 50, 1));
+  final live = LiveModel(house("", 80, true, 50, 1));
   defer live.close();
   final host = live.element("end");
   final leaf = 790.0 * 2045;
@@ -99,7 +100,7 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
 }
 
 @:test function movingInserts():Void {
-  final live = new LiveModel(house("", 80, true, 60, 1, "double", doorWidth: 1400));
+  final live = LiveModel(house("", 80, true, 60, 1, "double", doorWidth: 1400));
   defer live.close();
   final host = live.element("end");
   final volume = live.element("door").shape().volume();
@@ -117,7 +118,7 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
 }
 
 @:test function blueprintOperationParity():Void {
-  final live = new LiveModel(house("", 80, true, 60, 1, "casement", 0, false, "lever"));
+  final live = LiveModel(house("", 80, true, 60, 1, "casement", 0, false, "lever"));
   defer live.close();
   final wall = live.element("end");
   function checkCompiled():Void {
@@ -137,12 +138,12 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
 
 @:test function recessedFrame():Void {
   function sample(position:String, details:Bool):Building {
-    final o = new Opening("win", "Window", "window", 500, 1000, 1200, 800, frameDepth: 70, framePosition: position,
+    final o = Opening("win", "Window", "window", 500, 1000, 1200, 800, frameDepth: 70, framePosition: position,
       setback: 35, lintelHeight: details ? 120 : 0, lintelBearing: 100, sillThickness: details ? 40 : 0,
       sillProjection: 30);
     return house("", 80, false, insert: o);
   }
-  final live = new LiveModel(sample("custom", false));
+  final live = LiveModel(sample("custom", false));
   defer live.close();
   final host = live.element("end");
   final bounds = live.element("win").shape().bounds();
@@ -161,16 +162,16 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
 
 @:test function doorTrimAndSlab():Void {
   function trimmed(mode:String):Building {
-    final room = new Space("room", "Room", "work", 0, 0, 5000, 4000);
-    final assembly = new Assembly("asm", "Wall", 200, [new Layer("wood", "Wood", 200)]);
-    final trim = new bimkit.core.DoorTrim("flat", "stepped", 70, 15, "timber", mode, 16, 8);
-    final door = new Opening("door", "Door", "door", 1000, 900, 2100, 0, trim:);
-    final wall = new Wall("side", "Side", "room", "south", "", assembly, 0, 0, false, 5000, [door], 0, 0);
-    final slab = new bimkit.core.Slab("floor", room, 200);
+    final room = Space("room", "Room", "work", 0, 0, 5000, 4000);
+    final assembly = Assembly("asm", "Wall", 200, [Layer("wood", "Wood", 200)]);
+    final trim = bimkit.core.DoorTrim("flat", "stepped", 70, 15, "timber", mode, 16, 8);
+    final door = Opening("door", "Door", "door", 1000, 900, 2100, 0, trim:);
+    final wall = Wall("side", "Side", "room", "south", "", assembly, 0, 0, false, 5000, [door], 0, 0);
+    final slab = bimkit.core.Slab("floor", room, 200);
     return Building.create("campus", "Campus",
-      [new Storey("level", "Ground", 0, 3000, 3000, [room], [], [slab], [wall])]).unwrap();
+      [Storey("level", "Ground", 0, 3000, 3000, [room], [], [slab], [wall])]).unwrap();
   }
-  final live = new LiveModel(trimmed("raised"));
+  final live = LiveModel(trimmed("raised"));
   defer live.close();
   final volume = live.element("floor").shape().volume();
   final host = live.element("side");
@@ -185,11 +186,11 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
 
 @:test function finishedDoorWallPocket():Void {
   function sample(base:Int):Building {
-    final trim = new bimkit.core.DoorTrim(threshold: "recessed", thickness: 20, recess: 5);
-    final door = new Opening("entry", "Entry", "door", 500, 900, 2100, base, trim:);
+    final trim = bimkit.core.DoorTrim(threshold: "recessed", thickness: 20, recess: 5);
+    final door = Opening("entry", "Entry", "door", 500, 900, 2100, base, trim:);
     return house("", 80, false, insert: door);
   }
-  final live = new LiveModel(sample(90));
+  final live = LiveModel(sample(90));
   defer live.close();
   checkWalls(live);
   live.apply(sample(10));

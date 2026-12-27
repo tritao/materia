@@ -86,8 +86,8 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.that(plan.binding.value.serviceRun.exists(r -> r.system == "waste"));
 
   // Structural framing & ConnectionAudit must resolve with zero errors and real steel tonnage.
-  final frame = new ResolvedFraming(b);
-  final connAudit = new ConnectionAudit(frame);
+  final frame = ResolvedFraming(b);
+  final connAudit = ConnectionAudit(frame);
   Expect.equal(connAudit.errors, 0);
   final mfg = ManufacturingAudit.resolve(frame);
   Expect.that(mfg.members > 500);
@@ -114,7 +114,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
     BudgetCategory.WallLinings,
     BudgetCategory.Openings
   ]) {
-    final row = budget.category(cat) ?? throw new Exception('Missing budget category ${cat.rawValue}');
+    final row = budget.category(cat) ?? throw Exception('Missing budget category ${cat.rawValue}');
     Expect.that(row.materialsIncVat > 0.0, 'Expected materials > 0 for ${cat.rawValue}');
     Expect.that(row.labourIncVat > 0.0, 'Expected labour > 0 for ${cat.rawValue}');
     Expect.that(row.totalIncVat > 0.0, 'Expected total > 0 for ${cat.rawValue}');
@@ -162,7 +162,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   near(zBudget.totalSteelKg, zBudget.shopSteelKg + zBudget.roofSteelKg, 0.05);
 
   // Double-counting waste on top of Ordered steel quantities is rejected by QuantityAccount.verify().
-  final badCfg = new BuildingBudgetConfig(null, null, 5.0, "BAD");
+  final badCfg = BuildingBudgetConfig(null, null, 5.0, "BAD");
   final doubleWaste = BuildingBudget.compute(housePlan, badCfg);
   Expect.that(doubleWaste.isErr());
 }
@@ -189,7 +189,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   // SiteBudget rolls up all 3 buildings with real warehouse steel, concrete, and EUR totals.
   final siteBudget = SiteBudget.compute(doc, option: "self", revision: "S-w5").unwrap();
   Expect.that(siteBudget.account.verifyComplete().isOk());
-  final wh = siteBudget.buildings.find(b -> b.id == "warehouse-1") ?? throw new Exception("Missing warehouse-1");
+  final wh = siteBudget.buildings.find(b -> b.id == "warehouse-1") ?? throw Exception("Missing warehouse-1");
   Expect.equal(wh.kind, BuildingBudgetKind.General);
   Expect.that(wh.buildingBudget != null);
   Expect.that(wh.selfHouseEur > 100000.0);

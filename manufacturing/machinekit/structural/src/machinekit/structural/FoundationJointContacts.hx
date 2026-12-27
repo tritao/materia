@@ -17,8 +17,8 @@ class FoundationJointContacts {
         id:String,
         report:PlanarContactCad.PlanarCoverage
       }> {
-    var result:Array<{id:String, report:PlanarContactCad.PlanarCoverage}> = [];
-    var locals:Map<String, Part> = [];
+    final result:Array<{id:String, report:PlanarContactCad.PlanarCoverage}> = [];
+    final locals:Map<String, Part> = [];
     function at(id:String):Part {
       var part = locals.get(id);
       if (part == null) {
@@ -32,15 +32,15 @@ class FoundationJointContacts {
         for (part in locals) part.close();
       }
       for (jack in joint.jacks) {
-        var fastener = J.screw(source, jack.screw), frame = J.plane(source, jack.bearing);
-        var tip = F.compose(fastener.bearingFrame, F.translation(0, 0, fastener.shankLength));
-        var parts:Array<Part> = [];
+        final fastener = J.screw(source, jack.screw), frame = J.plane(source, jack.bearing);
+        final tip = F.compose(fastener.bearingFrame, F.translation(0, 0, fastener.shankLength));
+        final parts:Array<Part> = [];
         defer {
           for (part in parts) part.close();
         }
-        var support = at(jack.bearing.member);
+        final support = at(jack.bearing.member);
         parts.push(support);
-        var screw = at(jack.screw);
+        final screw = at(jack.screw);
         parts.push(screw);
         result.push({id: jack.id, report: PlanarContactCad.coverage(support, frame, screw, tip)});
       }

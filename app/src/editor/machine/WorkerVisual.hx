@@ -19,7 +19,7 @@ class WorkerVisual {
     var created:Null<HumanCharacter> = null;
     var builtCharacter:HumanCharacter;
     try {
-      var instance = new HumanCharacter(scene, asset, HumanoidRig.detect(asset), parent, "Worker character");
+      final instance = HumanCharacter(scene, asset, HumanoidRig.detect(asset), parent, "Worker character");
       created = instance;
       instance.player.playNamed("Idle", 0.0);
       instance.advance(0.0);
@@ -51,12 +51,12 @@ class WorkerVisual {
   }
 
   static function destroyCharacterNodes(scene:Scene, character:HumanCharacter):Void {
-    var snapshot = scene.snapshot();
-    var rootExists = snapshot.findNode(character.root) != null;
-    var children = [for (node in character.model.primitiveNodes) if (snapshot.findNode(node) != null) node];
+    final snapshot = scene.snapshot();
+    final rootExists = snapshot.findNode(character.root) != null;
+    final children = [for (node in character.model.primitiveNodes) if (snapshot.findNode(node) != null) node];
     snapshot.dispose();
     if (!rootExists && children.length == 0) return;
-    var transaction = scene.beginTransaction();
+    final transaction = scene.beginTransaction();
     defer transaction.dispose();
     for (node in children) transaction.destroyNode(node);
     if (rootExists) transaction.destroyNode(character.root);

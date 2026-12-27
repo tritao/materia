@@ -12,20 +12,20 @@ import spatialkit.Transform3;
 /** Contact-only evidence; deliberately makes no force/servo-accuracy claim. */
 class IdealContactAcceptanceTests {
   public static function run():Void {
-    var scene = Scene.create();
-    var world = MujocoSimWorld.create(scene,
+    final scene = Scene.create();
+    final world = MujocoSimWorld.create(scene,
       {timestep: 0.01, physicsSubsteps: 2, gravity: [0.0, 0.0, -9.81], fidelity: SimulationFidelity.Ideal});
-    var session = new SimSession(scene, world.nativeHandle());
+    final session = SimSession(scene, world.nativeHandle());
     defer {
       session.dispose();
       world.dispose();
       scene.dispose();
     }
-    var acceptance = session.acceptance("gravity-supported object", SimulationFidelity.Ideal);
-    _ = session.createObject(MotionType.Static, SimShape.box(1, 1, 0.1), new Transform3(0, 0, -0.1));
-    var box = session.createObject(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1), new Transform3(0, 0, 1), 1);
+    final acceptance = session.acceptance("gravity-supported object", SimulationFidelity.Ideal);
+    _ = session.createObject(MotionType.Static, SimShape.box(1, 1, 0.1), Transform3(0, 0, -0.1));
+    final box = session.createObject(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1), Transform3(0, 0, 1), 1);
     for (_ in 0...200) session.step();
-    var pose = session.objectPose(box);
+    final pose = session.objectPose(box);
     acceptance.check(Math.abs(pose.z - 0.1) < 0.005, "the rigid object rests on the floor");
     var rejected = false;
     try session.acceptance("force-search accuracy", SimulationFidelity.Physical) catch (_:Exception) rejected = true;

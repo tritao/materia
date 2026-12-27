@@ -74,13 +74,13 @@ class ProcessSpecs {
       || !Patterns.compile("^[a-f0-9]{64}$").isMatch(input.recipeFingerprint)) {
       throw "Invalid process recipe fingerprint/revision";
     }
-    var compound = input.compound;
-    var reference = CastingInput.CastingInputs.text(CastingInput.CastingInputs.textRecord(compound.reference));
-    var mass = CastingInput.CastingInputs.number(CastingInput.CastingInputs.record(compound.maximumMassPerLiftKg));
+    final compound = input.compound;
+    final reference = CastingInput.CastingInputs.text(CastingInput.CastingInputs.textRecord(compound.reference));
+    final mass = CastingInput.CastingInputs.number(CastingInput.CastingInputs.record(compound.maximumMassPerLiftKg));
     if (mass is Known(value)) {
       positive(value);
     }
-    var thickness:CompoundThicknessLimit = switch compound.thickness {
+    final thickness:CompoundThicknessLimit = switch compound.thickness {
       case Unresolved(reason):
         materia.casting.CastingInput.CastingInputs.text(materia.project.CanonicalJson.toJsonValue({
           kind: "unresolved", reason: reason
@@ -91,8 +91,8 @@ class ProcessSpecs {
       case Layer(value):
         CompoundThicknessLimit.Layer(positive(value));
     };
-    var limits = input.castability;
-    var evidence = limits.evidence.copy();
+    final limits = input.castability;
+    final evidence = limits.evidence.copy();
     if (evidence.length > 512) throw "Casting process array exceeds limit";
     for (value in evidence) {
       if (value == null || value.trim() == "" || value.byteLength() > 2048
@@ -122,14 +122,14 @@ class ProcessSpecs {
     };
   }
   static function inputNumber(obj:std.json.JsonObject, key:String):Null<Float> {
-    var value = materia.casting.CastingRecordCodec.jsonField(obj, key);
+    final value = materia.casting.CastingRecordCodec.jsonField(obj, key);
     if (value == null) return null;
-    var n = value.asNumber();
+    final n = value.asNumber();
     if (n == null || !Math.isFinite(n)) throw "Invalid casting process number";
     return n;
   }
   public static function fromRecord(raw:std.json.JsonValue):CastingProcessSpec {
-    var obj = materia.casting.CastingRecordCodec.requireObject(raw, "casting process spec");
+    final obj = materia.casting.CastingRecordCodec.requireObject(raw, "casting process spec");
     materia.casting.CastingRecordCodec.jsonFields(obj,
       [
         "id",
@@ -142,7 +142,7 @@ class ProcessSpecs {
         "castability",
         "compound"
       ]);
-    var limits = materia.casting.CastingRecordCodec.requireFieldObject(obj, "castability", "castability");
+    final limits = materia.casting.CastingRecordCodec.requireFieldObject(obj, "castability", "castability");
     materia.casting.CastingRecordCodec.jsonFields(limits,
       [
         "maximumAggregateSizeMm",
@@ -152,10 +152,10 @@ class ProcessSpecs {
         "steelSpacingAggregateRatio",
         "evidence"
       ]);
-    var c = materia.casting.CastingRecordCodec.requireFieldObject(obj, "compound", "compound");
+    final c = materia.casting.CastingRecordCodec.requireFieldObject(obj, "compound", "compound");
     materia.casting.CastingRecordCodec.jsonFields(c, ["reference", "thickness", "maximumMassPerLiftKg"]);
-    var t = materia.casting.CastingRecordCodec.requireFieldObject(c, "thickness", "thickness");
-    var thickness:CompoundThicknessLimit = switch materia.casting.CastingRecordCodec.jsonString(t, "kind") {
+    final t = materia.casting.CastingRecordCodec.requireFieldObject(c, "thickness", "thickness");
+    final thickness:CompoundThicknessLimit = switch materia.casting.CastingRecordCodec.jsonString(t, "kind") {
       case "unresolved":
         materia.casting.CastingRecordCodec.jsonFields(t, ["kind", "reason"]);
         CompoundThicknessLimit.Unresolved(materia.casting.CastingRecordCodec.jsonString(t, "reason"));
@@ -168,17 +168,17 @@ class ProcessSpecs {
       default:
         throw "Unknown compound thickness limit";
     };
-    var evidence:Array<String> = [];
+    final evidence:Array<String> = [];
     for (value in materia.casting.CastingRecordCodec.jsonArray(limits, "evidence")) {
-      var text = value.asText();
+      final text = value.asText();
       if (text == null) throw "Invalid casting process evidence";
       evidence.push(text);
     }
-    var mixComp = materia.casting.CastingRecordCodec.jsonField(obj, "mixComposition");
-    var mixer = materia.casting.CastingRecordCodec.jsonField(obj, "mixer");
-    var refRaw = materia.casting.CastingRecordCodec.jsonField(c, "reference");
-    var massRaw = materia.casting.CastingRecordCodec.jsonField(c, "maximumMassPerLiftKg");
-    var result:CastingProcessSpec = {
+    final mixComp = materia.casting.CastingRecordCodec.jsonField(obj, "mixComposition");
+    final mixer = materia.casting.CastingRecordCodec.jsonField(obj, "mixer");
+    final refRaw = materia.casting.CastingRecordCodec.jsonField(c, "reference");
+    final massRaw = materia.casting.CastingRecordCodec.jsonField(c, "maximumMassPerLiftKg");
+    final result:CastingProcessSpec = {
       id: materia.casting.CastingRecordCodec.jsonString(obj, "id"),
       revision: materia.casting.CastingRecordCodec.jsonInteger(obj, "revision"),
       recipeFingerprint: materia.casting.CastingRecordCodec.jsonString(obj, "recipeFingerprint"),

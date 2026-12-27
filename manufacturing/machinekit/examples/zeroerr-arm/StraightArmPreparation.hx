@@ -8,18 +8,19 @@ typedef StraightArmPaths = {
 class StraightArmPreparation {
   public static final DIRECTORY = "manufacturing/machinekit/examples/zeroerr-arm";
   public static function paths():StraightArmPaths {
-    var path = DIRECTORY + "/build/straight/current.json";
+    final path = DIRECTORY + "/build/straight/current.json";
     if (!std.fs.Files.metadata(path).isOk())
       throw "Prepare the straight variant first: run zeroerr-arm/prepare-straight.py";
-    var raw = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
-    var result:StraightArmPaths = {
+    final raw = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
+    final result:StraightArmPaths = {
       layoutPath: text(raw, "layoutPath"),
       vendorDirectory: text(raw, "vendorDirectory"),
       preparationPath: text(raw, "preparationPath")
     };
-    var record =
+    final record =
       cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(result.preparationPath).unwrap());
-    var files = record.object("files"), inputs = record.object("inputs");
+    final files = record.object("files");
+    final inputs = record.object("inputs");
     if (files == null || inputs == null || inputs.string("configSha256")
       != std.crypto.Sha256.digest(std.bytes.Bytes
       .ofString(std.fs.Files.readText(DIRECTORY + "/straight-link-config.json").unwrap())).toHex()
@@ -39,7 +40,7 @@ class StraightArmPreparation {
   }
 
   static function text(record:std.json.JsonObject, field:String):String {
-    var value = record.string(field);
+    final value = record.string(field);
     if (value == null) throw 'The current straight variant has no "$field"; rerun prepare-straight.py';
     return value;
   }

@@ -30,7 +30,9 @@ class AssemblyPreview {
   public static function visualOnly(data:SceneArtifactData, occurrences:Array<String>):Void {
     final definition = data.assemblyDefinition;
     if (definition == null) throw "Scene has no assembly to mark visual-only parts in";
-    var listed = [for (id in occurrences) id => true], marked = new Map<String, Bool>(), found = 0;
+    final listed = [for (id in occurrences) id => true];
+    final marked = Map<String, Bool>();
+    var found = 0;
     for (occurrence in definition.occurrences) {
       if (listed.exists(occurrence.id)) {
         marked.set(occurrence.definition, true);
@@ -72,7 +74,7 @@ class AssemblyPreview {
       ?detailFor:(String) -> ComponentDetail):SceneArtifactData {
     if (maxGeometricFaces < 0) throw "Preview geometric-face limit must be nonnegative";
     assembly.validate();
-    final model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
     final parts:Array<SceneArtifactPart> = [];
     final baseMotion = movingBelts(assembly);
@@ -108,13 +110,13 @@ class AssemblyPreview {
       cableChains: baseMotion.cableChains,
       printedPatterns: patterns.length > 0 ? patterns : null
     };
-    final definitionByOccurrence = new Map<String, String>();
+    final definitionByOccurrence = Map<String, String>();
     final definition = model.definition(assemblyId);
     final definitions:Map<String, AssemblyComponentDefinition> = [for (item in definition.definitions) item.id => item];
-    final definitionByDesignation = new Map<String, Array<String>>();
+    final definitionByDesignation = Map<String, Array<String>>();
     final histories:Array<materia.project.SceneArtifact.SceneArtifactHistory> = [];
     final steps:Array<materia.project.SceneSourceMap.SceneSourceFeature> = [];
-    final historyOf = new Map<String, machinekit.component.PartRecordings.RecordedHistory>();
+    final historyOf = Map<String, machinekit.component.PartRecordings.RecordedHistory>();
     for (entry in assembly.components()) {
       if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MACHINEKIT_PREVIEW_TRACE") #end) == "1")
         {
@@ -323,8 +325,8 @@ class AssemblyPreview {
 
   static function displayMesh(part:SceneArtifactPart,
       mesh:machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData):SceneArtifactPart {
-    final vertices = std.bytes.Bytes.alloc(mesh.positions.length * 8),
-      normals = std.bytes.Bytes.alloc(mesh.normals.length * 8);
+    final vertices = std.bytes.Bytes.alloc(mesh.positions.length * 8);
+    final normals = std.bytes.Bytes.alloc(mesh.normals.length * 8);
     final indices = std.bytes.Bytes.alloc(mesh.indices.length * 4);
     for (i in 0...mesh.positions.length) vertices.setDouble(i * 8, mesh.positions[i]);
     for (i in 0...mesh.normals.length) normals.setDouble(i * 8, mesh.normals[i]);
@@ -355,8 +357,8 @@ class AssemblyPreview {
       edgeIds: null,
       faceRanges: [],
       faceDescriptors: null,
-      threads: new Array<materia.project.ThreadRenderData>(),
-      details: new Array<materia.project.SurfaceDetailRenderData>()
+      threads: Array<materia.project.ThreadRenderData>(),
+      details: Array<materia.project.SurfaceDetailRenderData>()
     };
   }
 
@@ -367,7 +369,9 @@ class AssemblyPreview {
       if (!flat.hasMember(path.belt)) continue;
       final belt = flat.member(path.belt) as? machinekit.transmission.TimingBelt;
       if (belt == null) continue;
-      var wraps = belt.wraps(), driver = -1, driverJoint = "";
+      final wraps = belt.wraps();
+      var driver = -1;
+      var driverJoint = "";
       for (i in 0...path.wraps.length) {
         for (motor in flat.motors) {
           for (joint in flat.definition.joints) {
@@ -388,7 +392,7 @@ class AssemblyPreview {
         driverJoint: driverJoint,
         driverWrap: driver,
         driverSign: machinekit.transmission.BeltStretch.axisSign(assembly.definition(),
-          new cadkit.modeling.AssemblyState(assembly.definition()),
+          cadkit.modeling.AssemblyState(assembly.definition()),
           path.belt,
           driverJoint,
           path.wraps[driver].instanceId),
@@ -403,7 +407,8 @@ class AssemblyPreview {
       final routed = entry.component as? machinekit.motion.RoutedCableChain;
       if (routed == null) continue;
       final chain = routed.chain;
-      final parent = entry.id.splitOnceLast("/")?.before, prefix = parent == null ? "" : parent + "/";
+      final parent = entry.id.splitOnceLast("/")?.before;
+      final prefix = parent == null ? "" : parent + "/";
       chains.push({
         occurrence: entry.id,
         fixed: {occurrence: prefix + routed.fixedHost, connector: routed.endConnector},
@@ -499,7 +504,7 @@ class AssemblyPreview {
       final shared = definitionByOccurrence.get(id);
       return shared ?? id;
     }
-    final kept = new Map<String, AssemblyComponentDefinition>();
+    final kept = Map<String, AssemblyComponentDefinition>();
     for (component in definition.definitions) {
       if (sharedId(component.id) == component.id) {
         kept.set(component.id,
@@ -589,7 +594,7 @@ class AssemblyPreview {
       inspectionGeometry:Bool,
       proxyHulls:Null<Array<Array<Float>>>):String {
     final digest = std.crypto.Sha256.digest(part.shape.toBytes());
-    final hex = new StringBuilder();
+    final hex = StringBuilder();
     for (index in 0...digest.length) hex.append(std.text.Format.hex(digest.get(index), 2).toUpperCase());
     final massText = massKey(mass);
     final proxyText = proxyHulls == null ? "" : "|proxy:" + materia.project.CanonicalJson.digest(proxyHulls);
@@ -685,12 +690,12 @@ class AssemblyPreview {
   static function copyPart(value:SceneArtifactPart):SceneArtifactPart return withIdentity(value, value.id, value.name);
 
   static final componentParts:machinekit.cache.Memo<SceneArtifactPart> =
-    new machinekit.cache.Memo<SceneArtifactPart>("scene-component-part",
+    machinekit.cache.Memo<SceneArtifactPart>("scene-component-part",
     256,
     copyPart);
 
   static final parts:machinekit.cache.Memo<SceneArtifactPart> =
-    new machinekit.cache.Memo<SceneArtifactPart>("scene-part",
+    machinekit.cache.Memo<SceneArtifactPart>("scene-part",
     256,
     copyPart);
 
@@ -714,7 +719,7 @@ class AssemblyPreview {
       }) {
       final density = material.physical.density * 1e-9;
       final inertia = massProperties.inertia;
-      physical = new cadkit.PhysicalProperties(massProperties.mass / density,
+      physical = cadkit.PhysicalProperties(massProperties.mass / density,
         0,
         massProperties.centreOfMass,
         inertia.scaled(1 / density));
@@ -799,7 +804,7 @@ class AssemblyPreview {
         && part.shape.subshapeCount(CadKit.ShapeKind.Face) > maxGeometricFaces) ? null
         : cadkit.parametric.GeometricConnectors.describeFaces(part.shape)),
         threads: threads,
-        details: proxy != null ? new Array<materia.project.SurfaceDetailRenderData>()
+        details: proxy != null ? Array<materia.project.SurfaceDetailRenderData>()
         : cadkit.threads.Details.renderData(part.shape),
         faceRanges: mesh == null ? [] : [for (range in mesh.faceRanges) {
           faceIndex: range.faceIndex, firstIndex: range.firstIndex, indexCount: range.indexCount

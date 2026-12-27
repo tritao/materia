@@ -14,7 +14,8 @@ class PowerUpSideOffsets {
       || named == null) {
       throw "Side startup offsets require a full machine offset vector";
     }
-    var offsets = base.copy(), drives:Array<Int> = [];
+    final offsets = base.copy();
+    final drives:Array<Int> = [];
     for (value in offsets) {
       if (!Math.isFinite(value)) throw "Startup offsets must be finite";
     }
@@ -27,14 +28,14 @@ class PowerUpSideOffsets {
         || contact.driveJoint == null) {
         throw 'Startup side "$id" requires a home switch with an explicit motor';
       }
-      var binding = SwitchDriveBinding.resolve(blueprint, contact);
+      final binding = SwitchDriveBinding.resolve(blueprint, contact);
       if (contact.driveJoint == contact.joint
         || drives.contains(binding.joint)) {
         throw "Startup racking requires distinct motor followers";
       }
-      var value = entry;
+      final value = entry;
       if (value == null || !Math.isFinite(value)) throw "Startup side displacement must be finite";
-      var position = offsets[binding.joint] + binding.ratio * value;
+      final position = offsets[binding.joint] + binding.ratio * value;
       if (!Math.isFinite(position)) throw "Startup motor displacement overflow";
       offsets[binding.joint] = position;
       drives.push(binding.joint);

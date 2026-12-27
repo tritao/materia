@@ -13,7 +13,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Assumed catalogue-class bleeder spoilboard. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class Spoilboard extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("width", 1600),
     P.length("length", 2600),
@@ -27,9 +27,9 @@ class Spoilboard extends AssumedCatalogComponent {
     addConnector("top", Face, F.translation(0, 0, n("thickness")));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.routing.spoilboard", inputs(), v -> new Spoilboard(v))
+    return recipe.get(() -> ComponentType("machinekit.routing.spoilboard", inputs(), v -> Spoilboard(v))
       .numbered(_ -> "ROUTER-SPOILBOARD").procured(_ -> Buy(null, null, null)).requiring(v -> {
-        var req = machinekit.component.Procurement.ProcurementCodec.requirement;
+        final req = machinekit.component.Procurement.ProcurementCodec.requirement;
         return [
           req("width", "mm", null, null, v.number("width")),
           req("length", "mm", null, null, v.number("length")),

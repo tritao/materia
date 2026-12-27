@@ -21,7 +21,7 @@ class SceneScrewFeederTests {
   }
   public static function run():Void {
     checks = 0;
-    var feeder:SceneScrewFeeder = {
+    final feeder:SceneScrewFeeder = {
       id: "bowl",
       presenter: "nest",
       presentSensor: "nest/present",
@@ -32,25 +32,25 @@ class SceneScrewFeederTests {
       deliveryDelay: 0.2,
       deliveryTimeout: 2
     };
-    var mission:SceneArtifactMission = {steps: [], screwFeeders: [feeder]};
-    var source = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
-    var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(source);
-    var paths = decoded.screwFeeders;
+    final mission:SceneArtifactMission = {steps: [], screwFeeders: [feeder]};
+    final source = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
+    final decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(source);
+    final paths = decoded.screwFeeders;
     check(paths != null && paths.length == 1 && paths[0].inventory.join(",") == "a,b",
       "Mission wire retains inventory identity/order");
     check(paths != null && paths[0].deposit.z == 0.03 && paths[0].bufferCapacity == 2,
       "Mission wire retains deposit units and buffering");
-    var envelope = std.json.Json.parse(std.wire.JsonWire.encode([feeder])).unwrap();
-    var valueField = envelope.field("value");
-    var value = valueField?.asList();
+    final envelope = std.json.Json.parse(std.wire.JsonWire.encode([feeder])).unwrap();
+    final valueField = envelope.field("value");
+    final value = valueField?.asList();
     if (value == null) throw "Generated feeder schema missing value";
-    var fields = value[0].asList();
+    final fields = value[0].asList();
     if (fields == null) throw "Generated feeder schema missing fields";
     var capacity:Null<Array<std.json.JsonValue>> = null;
     for (pair in fields) {
-      var tuple = pair.asList();
+      final tuple = pair.asList();
       if (tuple == null) continue;
-      var label = tuple[0].asText();
+      final label = tuple[0].asText();
       if (label != null && label.contains(":bufferCapacity")) capacity = tuple;
     }
     if (capacity == null) throw "Generated feeder schema lost its capacity ID";
@@ -61,24 +61,24 @@ class SceneScrewFeederTests {
     capacity[1] = std.json.JsonValue.Number(2.5);
     refuses(envelope);
     capacity[1] = std.json.JsonValue.Integer(std.Int64.ofInt(2));
-    var largeFeeder:SceneScrewFeeder = {
+    final largeFeeder:SceneScrewFeeder = {
       id: feeder.id,
       presenter: feeder.presenter,
       presentSensor: feeder.presentSensor,
       inventory: feeder.inventory,
-      deposit: new AssemblyFrame(4294967296.0, feeder.deposit.y, feeder.deposit.z, feeder.deposit.qx, feeder.deposit.qy,
+      deposit: AssemblyFrame(4294967296.0, feeder.deposit.y, feeder.deposit.z, feeder.deposit.qx, feeder.deposit.qy,
         feeder.deposit.qz, feeder.deposit.qw),
       bufferCapacity: feeder.bufferCapacity,
       trackDelay: feeder.trackDelay,
       deliveryDelay: feeder.deliveryDelay,
       deliveryTimeout: feeder.deliveryTimeout
     };
-    var large = SceneScrewFeeders.decode(std.json.Json
+    final large = SceneScrewFeeders.decode(std.json.Json
       .parse(materia.project.SceneWireJson.preserveNumbers(std.wire.JsonWire.encode([largeFeeder]))).unwrap());
     check(large[0].deposit.x == largeFeeder.deposit.x,
       "Feeder Float coordinates cannot wrap through Int32 parsing");
-    var job = @:privateAccess SceneScrewTests.job();
-    var feed:SceneScrewFeeder = {
+    final job = @:privateAccess SceneScrewTests.job();
+    final feed:SceneScrewFeeder = {
       id: "bowl",
       presenter: "nest",
       presentSensor: "nest/present",
@@ -89,7 +89,7 @@ class SceneScrewFeederTests {
       deliveryDelay: 0.2,
       deliveryTimeout: 2
     };
-    var flat:materia.assembly.AssemblyDefinition = {
+    final flat:materia.assembly.AssemblyDefinition = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
       id: "feeder-test",
       lengthUnit: "mm",
@@ -105,8 +105,8 @@ class SceneScrewFeederTests {
       }],
       sensors: [{id: "nest/present", kind: "presence", occurrence: "nest", connector: "sense", range: 8}]
     };
-    var feedMission:SceneArtifactMission = {steps: [{kind: "screw", screw: Single(job)}], screwFeeders: [feed]};
-    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+    final feedMission:SceneArtifactMission = {steps: [{kind: "screw", screw: Single(job)}], screwFeeders: [feed]};
+    final scene:materia.project.SceneArtifact.SceneArtifactData = {
       metresPerUnit: 0.001,
       parts: [],
       assemblyDefinition: flat,
@@ -132,17 +132,17 @@ class SceneScrewFeederTests {
       try SceneScrewFeeders.validate([bad], feedMission, badScene ?? scene) catch (_:Exception) failed = true;
       check(failed, "Invalid feeder ownership or commissioning must be rejected");
     }
-    var baseDeposit = feed.deposit;
-    invalid(withFeed(feed, null, null, new AssemblyFrame(0.1, baseDeposit.y, baseDeposit.z, baseDeposit.qx,
+    final baseDeposit = feed.deposit;
+    invalid(withFeed(feed, null, null, AssemblyFrame(0.1, baseDeposit.y, baseDeposit.z, baseDeposit.qx,
       baseDeposit.qy, baseDeposit.qz, baseDeposit.qw)));
     invalid(withFeed(feed, null, null, null, 0));
     invalid(withFeed(feed, null, null, null, null, 0.1));
-    invalid(withFeed(feed, null, null, new AssemblyFrame(baseDeposit.x, baseDeposit.y, baseDeposit.z, baseDeposit.qx,
+    invalid(withFeed(feed, null, null, AssemblyFrame(baseDeposit.x, baseDeposit.y, baseDeposit.z, baseDeposit.qx,
       baseDeposit.qy, baseDeposit.qz, 2)));
     invalid(withFeed(feed, "missing"));
     invalid(withFeed(feed, null, ["screw1", "screw1"]));
     invalid(withFeed(feed, null, ["work"]));
-    var badFlat:materia.assembly.AssemblyDefinition = {
+    final badFlat:materia.assembly.AssemblyDefinition = {
       schemaVersion: flat.schemaVersion,
       id: flat.id,
       lengthUnit: flat.lengthUnit,

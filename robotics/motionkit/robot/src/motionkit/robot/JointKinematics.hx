@@ -10,10 +10,8 @@ import spatialkit.Transform3;
 
 /** Joint-program planning for machines without a Cartesian tool frame. */
 class JointKinematics implements KinematicsSolver {
-  final count:Int;
-  public function new(count:Int) {
+  public function new(final count:Int) {
     if (count < 1) throw "Joint kinematics needs at least one joint";
-    this.count = count;
   }
   public function jointCount():Int return count;
   public function affineMap():Null<AffineJointMap> return null;

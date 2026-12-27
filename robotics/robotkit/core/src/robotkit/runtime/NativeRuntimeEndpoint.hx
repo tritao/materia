@@ -3,16 +3,12 @@ import RobotKitRuntime;
 import runtime.memory.NativeSpan;
 /** Owns the native endpoint handle. In-memory, serial and simulation factories share its ABI. */
 class NativeRuntimeEndpoint implements RuntimeEndpoint implements std.Disposable {
-  final owner:Ownedrk_robot_runtime;
-  final sourceClock:robotkit.time.SourceClock;
   final captureContacts:Null<() -> Array<RobotContact>>;
   var closed:Bool = false;
-  public function new(owner:Ownedrk_robot_runtime,
-      sourceClock:robotkit.time.SourceClock,
+  public function new(final owner:Ownedrk_robot_runtime,
+      final sourceClock:robotkit.time.SourceClock,
       ?captureContacts:() -> Array<RobotContact>) {
-    this.owner = owner;
     if (sourceClock == null) throw "Native endpoint requires its source clock";
-    this.sourceClock = sourceClock;
     this.captureContacts = captureContacts;
   }
   /** Used by simulation's native adapter to identify its attached robot. */
@@ -23,11 +19,11 @@ class NativeRuntimeEndpoint implements RuntimeEndpoint implements std.Disposable
   /** Read a copied input observation; no fabricated edge is returned without device state. */
   public function deviceInput(switchId:String):Null<DeviceInputReading> {
     if (switchId == null || switchId == "") throw "Device input requires a switch ID";
-    var result = RobotKitRuntime.rk_robot_runtime_device_input(nativeHandle(), switchId);
+    final result = RobotKitRuntime.rk_robot_runtime_device_input(nativeHandle(), switchId);
     if (result.status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) return null;
     RobotRuntime.check(result.status, "deviceInput");
-    var input = result.out_observation;
-    return new DeviceInputReading(input.get_active() != 0,
+    final input = result.out_observation;
+    return DeviceInputReading(input.get_active() != 0,
       input.get_source_timestamp_ns(),
       input.get_closing_count(),
       input.get_opening_count(),
@@ -41,7 +37,7 @@ class NativeRuntimeEndpoint implements RuntimeEndpoint implements std.Disposable
       || action > 5 || first < 0 || first >= 64 || second < 0 || second >= 64) {
       throw "Invalid device homing control";
     }
-    var control = new rk_device_homing_control();
+    final control = new rk_device_homing_control();
     control.set_struct_size(rk_device_homing_control.byteSize());
     control.set_action(action);
     control.set_sequence(sequence);
@@ -62,12 +58,12 @@ class NativeRuntimeEndpoint implements RuntimeEndpoint implements std.Disposable
       reset that runtime and before any new observation. */
   public function beginSourceEpoch():Void sourceClock.beginEpoch();
   public function observe(snapshot:rk_robot_snapshot):Int {
-    var result = RobotKitRuntime.rk_robot_runtime_snapshot_full(nativeHandle(), snapshot).status;
+    final result = RobotKitRuntime.rk_robot_runtime_snapshot_full(nativeHandle(), snapshot).status;
     if (result == RobotKitRuntimeConstants.RK_OK) sourceClock.observe(snapshot.get_source_timestamp_ns());
     return result;
   }
   public function observeEndpoint(snapshot:rk_robot_snapshot):Int {
-    var result = RobotKitRuntime.rk_robot_runtime_snapshot_endpoint(nativeHandle(), snapshot).status;
+    final result = RobotKitRuntime.rk_robot_runtime_snapshot_endpoint(nativeHandle(), snapshot).status;
     if (result == RobotKitRuntimeConstants.RK_OK) sourceClock.observe(snapshot.get_source_timestamp_ns());
     return result;
   }

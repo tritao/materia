@@ -22,11 +22,11 @@ class RotaryEncoderRing extends MachineComponent implements machinekit.motion.En
     P.quantity("angularAccuracy", 2 * Math.PI / (180 * 3600), "rad"),
     P.quantity("eccentricity", 0.001, "mm")
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.rotary-encoder-ring",
+    return recipe.get(() -> ComponentType("machinekit.motion.rotary-encoder-ring",
       parameters(),
-      v -> new RotaryEncoderRing(v))
+      v -> RotaryEncoderRing(v))
       .numbered(v -> 'ENCODER-ASSUMED-${v.integer("countsPerRevolution")}CPR-${Dimension.format(v.number("bore"))}B')
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("bore", "mm", null, null, v.number("bore")),
@@ -45,14 +45,14 @@ class RotaryEncoderRing extends MachineComponent implements machinekit.motion.En
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("RING-ENCODER-23BIT", "Rotary ring encoder (reference envelope)", "steel", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v,
       [{name: "angularAccuracy", unit: "rad"}, {name: "eccentricity", unit: "mm"}]));
     if (parameterCount("countsPerRevolution") < 1) throw "encoder needs positive counts";
@@ -75,7 +75,9 @@ class RotaryEncoderRing extends MachineComponent implements machinekit.motion.En
   /** Hub and graduated scale band (`RingParts.encoder`). Envelope detail is the annulus, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var outside = parameterNumber("outside"), bore = parameterNumber("bore"), height = parameterNumber("height");
+    final outside = parameterNumber("outside");
+    final bore = parameterNumber("bore");
+    final height = parameterNumber("height");
     return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.encoder(b, outside, bore,
       height);
   }

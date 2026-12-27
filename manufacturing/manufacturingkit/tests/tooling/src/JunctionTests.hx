@@ -38,29 +38,29 @@ class JunctionTests {
   }
 
   public static function run():Void {
-    var settings:JunctionSearchSettings = {diameterToleranceMm: 0.01, maximumCells: 50000};
-    var block = [b(0, 0, 0, 100, 60, 20)];
-    var rectangle = JunctionThickness.analyze("body", "source", block, [], settings);
+    final settings:JunctionSearchSettings = {diameterToleranceMm: 0.01, maximumCells: 50000};
+    final block = [b(0, 0, 0, 100, 60, 20)];
+    final rectangle = JunctionThickness.analyze("body", "source", block, [], settings);
     bounded(rectangle, 20);
     near(rectangle.witness.z, 10, 1e-7, "rectangular witness at shortest-axis midplane");
-    var cross = [b(-5, -1, -4, 10, 2, 8), b(-1, -5, -4, 2, 10, 8)];
-    var junction = JunctionThickness.analyze("body", "source", cross, [], settings);
+    final cross = [b(-5, -1, -4, 10, 2, 8), b(-1, -5, -4, 2, 10, 8)];
+    final junction = JunctionThickness.analyze("body", "source", cross, [], settings);
     bounded(junction, 2 * Math.sqrt(2));
     check(junction.lowerDiameterMm > 2.8, "junction thicker than either arm's 2 mm wall");
-    var before = ToolingCodec.canonical(junction);
+    final before = ToolingCodec.canonical(junction);
     cross.reverse();
     check(ToolingCodec.canonical(JunctionThickness.analyze("body", "source", cross, [], settings)) == before,
       "input permutation leaves exact report unchanged");
-    var l = [b(0, 0, -4, 4, 2, 8), b(0, 0, -4, 2, 4, 8)];
+    final l = [b(0, 0, -4, 4, 2, 8), b(0, 0, -4, 2, 4, 8)];
     bounded(JunctionThickness.analyze("body", "source", l, [], settings), 8 - 4 * Math.sqrt(2));
-    var disconnected = JunctionThickness.analyze("body",
+    final disconnected = JunctionThickness.analyze("body",
       "source",
       [b(0, 0, 0, 2, 2, 2), b(10, 0, 0, 6, 6, 6)],
       [],
       settings);
     bounded(disconnected, 6);
-    var cavity = BoxAlgebra.subtract([b(-5, -5, -5, 10, 10, 10)], [b(-1, -1, -1, 2, 2, 2)]);
-    var withHole = JunctionThickness.analyze("body",
+    final cavity = BoxAlgebra.subtract([b(-5, -5, -5, 10, 10, 10)], [b(-1, -1, -1, 2, 2, 2)]);
+    final withHole = JunctionThickness.analyze("body",
       "source",
       cavity,
       [{id: "hole", box: b(-1, -1, -1, 2, 2, 2)}],
@@ -74,7 +74,8 @@ class JunctionTests {
         : face.axis == Y ? face.region.width * face.region.height : face.region.width * face.region.depth;
     }
     near(faceArea, 392, 1e-7, "cross surface excludes artificial internal partitions");
-    var coarse = JunctionThickness.analyze("body", "source", cross, [], {diameterToleranceMm: 1e-8, maximumCells: 20});
+    final coarse = JunctionThickness.analyze("body", "source", cross, [],
+      {diameterToleranceMm: 1e-8, maximumCells: 20});
     check(!coarse.converged, "exhausted work budget never claims convergence");
     check(coarse.lowerDiameterMm <= 2 * Math.sqrt(2) + 1e-7 && coarse.upperDiameterMm >= 2 * Math.sqrt(2) - 1e-7,
       "budget exhaustion retains valid global bounds");

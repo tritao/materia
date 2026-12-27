@@ -25,7 +25,7 @@ class BlueprintBom {
       case Ok(text): text;
       case Err(error): throw 'Failed to read blueprint assembly "$resolved": $error';
     };
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     if (MachineKitBlueprints.registerAll(registry) is Err(error)) {
       throw 'Failed to register MachineKit blueprints: $error';
     }
@@ -50,7 +50,7 @@ class BlueprintBom {
       case Ok(list): list;
       case Err(reason): throw reason;
     };
-    final root = new BomAssemblyNode("");
+    final root = BomAssemblyNode("");
     for (entry in entries) {
       final kind = entry.kind == "member" ? BomUseKind.Member : BomUseKind.Inventory;
       final item:BomItem = {
@@ -66,7 +66,7 @@ class BlueprintBom {
       };
       root.lines.push(BomDocument.occurrence(item, kind, entry.usePath, 1, null));
     }
-    return new BomDocument(machineId, sourceCommit, generatedAt, root, releases);
+    return BomDocument(machineId, sourceCommit, generatedAt, root, releases);
   }
 
   static function resolvePath(assemblyPath:String):String {

@@ -42,8 +42,6 @@ class PurlinRoof {
   // Room to fix the last line without touching the folded ridge flashing.
   static inline final RIDGE_EDGE = 75.0;
 
-  public final roof:Roof;
-  public final spec:PurlinSpec;
   public final faces:Array<RoofFace>;
   /** Upslope position of each line, shared by both slopes. */
   public final rows:Array<Float> = [];
@@ -51,17 +49,17 @@ class PurlinRoof {
   /** Longest purlin bay between supports. */
   public private(set) var bay = 0.0;
 
-  final storey:Storey;
   final beams:Array<Beam> = [];
   final section:RoofSection;
   final alongX:Bool;
 
   public static function resolve(building:Building):Array<PurlinRoof> return [for (roof in building.roofs) {
-    final spec = roof.spec.purlins, storey = building.storeys.find(l -> l.id == roof.spec.level);
-    if (spec != null && storey != null) new PurlinRoof(roof, spec, storey);
+    final spec = roof.spec.purlins;
+    final storey = building.storeys.find(l -> l.id == roof.spec.level);
+    if (spec != null && storey != null) PurlinRoof(roof, spec, storey);
   }];
 
-  function fail(message:String):Void throw new Exception('Purlins #${spec.id}: $message');
+  function fail(message:String):Void throw Exception('Purlins #${spec.id}: $message');
 
   function vertex(run:Float, across:Float, z:Float):RoofVertex
     return alongX ? {x: run, y: across, z: z} : {x: across, y: run, z: z};
@@ -70,14 +68,11 @@ class PurlinRoof {
   function sideways():RoofVertex return vertex(alongX ? -1 : 1, 0, 0);
 
   static function find(sections:Array<RoofSection>, profile:String):RoofSection
-    return sections.find(s -> s.profile == profile) ?? throw new Exception('Unknown roof section $profile');
+    return sections.find(s -> s.profile == profile) ?? throw Exception('Unknown roof section $profile');
 
-  function new(roof:Roof, spec:PurlinSpec, storey:Storey) {
-    this.roof = roof;
-    this.spec = spec;
-    this.storey = storey;
+  function new(public final roof:Roof, public final spec:PurlinSpec, final storey:Storey) {
     alongX = roof.alongX();
-    faces = [for (i in 0...roof.surface.faces.length) new RoofFace(roof, i + 1, '${roof.spec.id}/purlins/${i + 1}')];
+    faces = [for (i in 0...roof.surface.faces.length) RoofFace(roof, i + 1, '${roof.spec.id}/purlins/${i + 1}')];
     section = find(RoofSection.purlins, spec.profile);
     if (roof.spec.thickness != section.depth) fail('roof thickness must be the ${section.depth} mm purlin depth');
     if (spec.lines < 2) fail("each slope needs an eave and a ridge line");
@@ -87,8 +82,10 @@ class PurlinRoof {
     if (eaves.length == 0 || gables.length == 0) fail("walls must close the storey under the roof");
     eaves.sort((a, b) -> std.Comparison.compare(a, b));
     gables.sort((a, b) -> std.Comparison.compare(a, b));
-    final south = eaves[0], north = eaves[eaves.length - 1];
-    final west = gables[0], east = gables[gables.length - 1];
+    final south = eaves[0];
+    final north = eaves[eaves.length - 1];
+    final west = gables[0];
+    final east = gables[gables.length - 1];
     final first = (south - roof.start()) / faces[0].normal.z;
     final last = faces[0].width - RIDGE_EDGE;
     for (i in 0...spec.lines) rows.push(first + (last - first) * i / (spec.lines - 1));
@@ -102,8 +99,10 @@ class PurlinRoof {
   }
 
   function beam(g:RoofGirder):Beam {
-    final line = support(g.line, true), start = support(g.start, false), end = support(g.end, false);
-    return new Beam(g.id, g.label, g.profile, alongX ? line.x : line.y,
+    final line = support(g.line, true);
+    final start = support(g.start, false);
+    final end = support(g.end, false);
+    return Beam(g.id, g.label, g.profile, alongX ? line.x : line.y,
       (alongX ? start.y : start.x) - g.startOverhang, (alongX ? end.y : end.x) + g.endOverhang);
   }
 
@@ -111,7 +110,7 @@ class PurlinRoof {
   function support(id:String, across:Bool):Wall {
     final wall = storey.walls.find(w -> w.id == id);
     if (wall == null || wall.vertical != (across == alongX) || wall.assembly.wallContribution != SteelFraming.ID)
-      throw new Exception('Purlins #${spec.id}: #$id is not a steel wall ${across ? "across" : "along"} the ridge');
+      throw Exception('Purlins #${spec.id}: #$id is not a steel wall ${across ? "across" : "along"} the ridge');
     return wall;
   }
 
@@ -125,14 +124,16 @@ class PurlinRoof {
         fail('beam #${g.id} must end on two steel walls');
       }
     }
-    parts.push(new RoofSteelPart(g.id, g.label, "girder", steel, vertex(g.at, g.start, plate), sideways(),
+    parts.push(RoofSteelPart(g.id, g.label, "girder", steel, vertex(g.at, g.start, plate), sideways(),
       vertex(0, 1, 0), g.end - g.start));
   }
 
   function line(face:RoofFace, row:Int, west:Float, east:Float, plate:Float):Void {
-    final v = rows[row], base = face.point(0, v, 0);
+    final v = rows[row];
+    final base = face.point(0, v, 0);
     final across = alongX ? base.y : base.x;
-    final origin = alongX ? base.x : base.y, sign = alongX ? face.x.x : face.x.y;
+    final origin = alongX ? base.x : base.y;
+    final sign = alongX ? face.x.x : face.x.y;
     final key = '${face.id}/$row';
     final cuts:Array<{at:Float, clear:Float}> = [];
     final supports = [west, east];
@@ -151,7 +152,8 @@ class PurlinRoof {
     if (row > 0) {
       for (id in spec.walls) {
         final w = support(id, true);
-        final low = alongX ? w.bottom() : w.left(), high = alongX ? w.top() : w.right();
+        final low = alongX ? w.bottom() : w.left();
+        final high = alongX ? w.top() : w.right();
         if (across < low || across > high) continue;
         final at = alongX ? w.x : w.y;
         supports.push(at);
@@ -167,9 +169,10 @@ class PurlinRoof {
     // An eave line stops either side of a beam end, which fills the depth under the panel.
     final gaps = [for (c in cuts) {at: (c.at - origin) * sign, clear: c.clear}];
     gaps.sort((a, b) -> std.Comparison.compare(a.at, b.at));
-    var start = 0.0, piece = 1;
+    var start = 0.0;
+    var piece = 1;
     function add(end:Float):Void {
-      parts.push(new RoofSteelPart('$key/${piece++}', "Purlin", "purlin", section, face.point(start, v, 0), face.y,
+      parts.push(RoofSteelPart('$key/${piece++}', "Purlin", "purlin", section, face.point(start, v, 0), face.y,
         face.x, end - start));
     }
     for (gap in gaps) {
@@ -194,7 +197,7 @@ class PurlinRoof {
     if (top - from < 20) fail('no room for the post under $id');
     // Web along the beam, so the post stands over the flanges.
     final start = vertex(run, across + (alongX ? -1 : 1) * steel.depth / 2, from);
-    parts.push(new RoofSteelPart(id, "Post", "post", steel, start, vertex(1, 0, 0), {x: 0.0, y: 0.0, z: 1.0},
+    parts.push(RoofSteelPart(id, "Post", "post", steel, start, vertex(1, 0, 0), {x: 0.0, y: 0.0, z: 1.0},
       top - from));
   }
 
@@ -202,7 +205,8 @@ class PurlinRoof {
     final steel = RoofSection.carrier;
     if (spec.carrierRise < 0) fail("carriers cannot hang below the wall head");
     // Stop clear of the eave line, and lower down the slope only where the panel leaves the full depth.
-    final slope = roof.spec.pitch / 100, factor = faces[0].normal.z;
+    final slope = roof.spec.pitch / 100;
+    final factor = faces[0].normal.z;
     final needed = plate + spec.carrierRise + steel.depth + PACKER - roof.low - roof.spec.thickness / factor;
     final end = Math.max(70, needed / slope - (south - roof.start()));
     final middle = (south + north) / 2;
@@ -211,12 +215,15 @@ class PurlinRoof {
     lines.sort((a, b) -> std.Comparison.compare(a, b));
     var index = 0;
     for (bay in 1...lines.length) {
-      final from = lines[bay - 1], width = lines[bay] - from, count = Math.ceil(width / spec.carrierSpacing);
+      final from = lines[bay - 1];
+      final width = lines[bay] - from;
+      final count = Math.ceil(width / spec.carrierSpacing);
       for (i in 1...count) {
         index++;
         for (half in 0...2) {
-          final a = half == 0 ? south + end : middle + 5, b = half == 0 ? middle - 5 : north - end;
-          parts.push(new RoofSteelPart('${spec.id}/carrier/$index/${half + 1}', "Ceiling carrier", "carrier", steel,
+          final a = half == 0 ? south + end : middle + 5;
+          final b = half == 0 ? middle - 5 : north - end;
+          parts.push(RoofSteelPart('${spec.id}/carrier/$index/${half + 1}', "Ceiling carrier", "carrier", steel,
             vertex(from + width * i / count, a, plate + spec.carrierRise), sideways(), vertex(0, 1, 0), b - a));
         }
       }
@@ -228,7 +235,7 @@ class PurlinRoof {
 
   /** One CSV per building, with a single header even when several roofs have purlins. */
   public static function schedule(roofs:Array<PurlinRoof>):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("roof,part,role,profile,length_mm,kg,x_mm,y_mm,z_mm\n");
     function n(v:Float):String return '${v.roundTo(2)}';
     for (steel in roofs) {

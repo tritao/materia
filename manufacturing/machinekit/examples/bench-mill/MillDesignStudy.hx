@@ -23,7 +23,7 @@ typedef GuideLoadResult = {
  */
 class MillDesignStudy {
   static function descends(id:String, root:String, parents:Map<String, String>):Bool {
-    var seen:Map<String, Bool> = [];
+    final seen:Map<String, Bool> = [];
     var current:Null<String> = id;
     while (current != null && !seen.exists(current)) {
       if (current == root) return true;
@@ -34,7 +34,7 @@ class MillDesignStudy {
   }
 
   static function add(w:GuideSupportWrench, fx:Float, fy:Float, fz:Float, x:Float, y:Float, z:Float):GuideSupportWrench
-    return new GuideSupportWrench(fx: w.fx + fx,
+    return GuideSupportWrench(fx: w.fx + fx,
       fy: w.fy + fy,
       fz: w.fz + fz,
       mx: w.mx + (y * fz - z * fy),
@@ -43,12 +43,14 @@ class MillDesignStudy {
 
   public static function guideLoads(assembly:MachineAssembly, frame:BenchMillFrame):Array<GuideLoadResult> {
     if (frame.xyAxis == null || frame.zAxis == null) throw "Design load study needs all three mechanical axes";
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    var state = new AssemblyState(model.definition("mill-reference-loads"));
-    var l:MillXYStageLayout = frame.xyAxis, z:MillZAxisLayout = frame.zAxis;
-    var parents = assembly.mateParents(), members = assembly.components();
-    var studies = [
+    final state = AssemblyState(model.definition("mill-reference-loads"));
+    final l:MillXYStageLayout = frame.xyAxis;
+    final z:MillZAxisLayout = frame.zAxis;
+    final parents = assembly.mateParents();
+    final members = assembly.components();
+    final studies = [
       {
         id: "x",
         joint: "xyStage/x",
@@ -74,10 +76,10 @@ class MillDesignStudy {
         blocks: ["zAxis/blockLeftLower", "zAxis/blockLeftUpper", "zAxis/blockRightLower", "zAxis/blockRightUpper"]
       }
     ];
-    var results:Array<GuideLoadResult> = [];
+    final results:Array<GuideLoadResult> = [];
     for (study in studies) {
-      var moving = members.filter(m -> descends(m.id, study.root, parents));
-      var masses = [for (m in moving) m.component.massProperties()];
+      final moving = members.filter(m -> descends(m.id, study.root, parents));
+      final masses = [for (m in moving) m.component.massProperties()];
       var total = 0.0;
       for (mass in masses) total += mass.mass;
       var worst = 0.0;
@@ -88,13 +90,18 @@ class MillDesignStudy {
             state.setJoint("xyStage/y", y);
             state.setJoint("zAxis/z", q);
             state.forwardKinematics();
-            var inverse = F.inverse(state.worldPose(study.rail));
-            var points = [for (id in study.blocks) {
-              var p = state.worldConnector(id, "top");
+            final inverse = F.inverse(state.worldPose(study.rail));
+            final points = [for (id in study.blocks) {
+              final p = state.worldConnector(id, "top");
               F.transformPoint(inverse, p.x, p.y, p.z);
             }];
-            var cx = 0.0, cy = 0.0, cz = 0.0;
-            var minX = points[0].x, maxX = minX, minZ = points[0].z, maxZ = minZ;
+            var cx = 0.0;
+            var cy = 0.0;
+            var cz = 0.0;
+            var minX = points[0].x;
+            var maxX = minX;
+            var minZ = points[0].z;
+            var maxZ = minZ;
             for (p in points) {
               cx += p.x / 4;
               cy += p.y / 4;
@@ -104,36 +111,38 @@ class MillDesignStudy {
               minZ = Math.min(minZ, p.z);
               maxZ = Math.max(maxZ, p.z);
             }
-            var shaft = state.worldPose(study.screw), drive = F.transformPoint(inverse, shaft.x, shaft.y, shaft.z);
-            var support = new GuideSupport((maxX - minX) * 0.001,
+            final shaft = state.worldPose(study.screw);
+            final drive = F.transformPoint(inverse, shaft.x, shaft.y, shaft.z);
+            final support = GuideSupport((maxX - minX) * 0.001,
               (maxZ - minZ) * 0.001,
               (drive.x - cx) * 0.001,
               (drive.y - cy) * 0.001);
-            var tool = state.worldConnector("spindle/tool", "tip");
-            var tip = F.transformPoint(inverse, tool.x, tool.y, study.id == "z" ? tool.z : l.tableTop + 50);
+            final tool = state.worldConnector("spindle/tool", "tip");
+            final tip = F.transformPoint(inverse, tool.x, tool.y, study.id == "z" ? tool.z : l.tableTop + 50);
             for (loadCase in 0...8) {
-              var w:GuideSupportWrench = new GuideSupportWrench(fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0);
-              var ax = (loadCase & 1) == 0 ? -1.0 : 1.0,
-                ay = (loadCase & 2) == 0 ? -1.0 : 1.0,
-                az = (loadCase & 4) == 0 ? -1.0 : 1.0;
+              var w:GuideSupportWrench = GuideSupportWrench(fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0);
+              final ax = (loadCase & 1) == 0 ? -1.0 : 1.0;
+              final ay = (loadCase & 2) == 0 ? -1.0 : 1.0;
+              final az = (loadCase & 4) == 0 ? -1.0 : 1.0;
               for (i in 0...moving.length) {
-                var mass = masses[i], c = mass.centreOfMass;
-                var world = F.transformPoint(state.worldPose(moving[i].id), c.x, c.y, c.z);
-                var p = F.transformPoint(inverse, world.x, world.y, world.z);
-                var force = F.transformVector(inverse, -mass.mass * ax, -mass.mass * ay, mass.mass * (-9.80665 - az));
+                final mass = masses[i];
+                final c = mass.centreOfMass;
+                final world = F.transformPoint(state.worldPose(moving[i].id), c.x, c.y, c.z);
+                final p = F.transformPoint(inverse, world.x, world.y, world.z);
+                final force = F.transformVector(inverse, -mass.mass * ax, -mass.mass * ay, mass.mass * (-9.80665 - az));
                 w = add(w, force.x, force.y, force.z, (p.x - cx) * 0.001, (p.y - cy) * 0.001, (p.z - cz) * 0.001);
               }
               if (study.id != "z") {
-                var p = F.transformPoint(inverse, 0, l.centreY, l.tableTop + 50);
-                var force = F.transformVector(inverse, -20 * ax, -20 * ay, 20 * (-9.80665 - az));
+                final p = F.transformPoint(inverse, 0, l.centreY, l.tableTop + 50);
+                final force = F.transformVector(inverse, -20 * ax, -20 * ay, 20 * (-9.80665 - az));
                 w = add(w, force.x, force.y, force.z, (p.x - cx) * 0.001, (p.y - cy) * 0.001, (p.z - cz) * 0.001);
               }
               for (cuttingCase in 0...8) {
-                var force = F.transformVector(inverse,
+                final force = F.transformVector(inverse,
                   (cuttingCase & 1) == 0 ? -500 : 500,
                   (cuttingCase & 2) == 0 ? -500 : 500,
                   (cuttingCase & 4) == 0 ? -500 : 500);
-                var cut = add(w, force.x, force.y, force.z, (tip.x - cx) * 0.001, (tip.y - cy) * 0.001,
+                final cut = add(w, force.x, force.y, force.z, (tip.x - cx) * 0.001, (tip.y - cy) * 0.001,
                   (tip.z - cz) * 0.001);
                 worst = Math.max(worst,
                   support.requireCapacity(cut,
@@ -150,13 +159,14 @@ class MillDesignStudy {
   }
 
   public static function write(assembly:MachineAssembly, frame:BenchMillFrame, directory:String):Void {
-    var folder = directory + "/design-review";
+    final folder = directory + "/design-review";
     function member(id:String):machinekit.component.MachineComponent return assembly.components().filter(row -> row.id
       == id)[0].component;
-    var drive = cast(member("spindle/motorCarrier"), MillSpindleDrivePart), motor = drive.motor().rating;
-    var belt = cast(member("spindle/belt"), machinekit.transmission.TimingBelt);
+    final drive = cast(member("spindle/motorCarrier"), MillSpindleDrivePart);
+    final motor = drive.motor().rating;
+    final belt = cast(member("spindle/belt"), machinekit.transmission.TimingBelt);
     if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
-    var ids = [
+    final ids = [
       "frame/base/casting",
       "frame/column/casting",
       "xyStage/saddle",
@@ -171,31 +181,34 @@ class MillDesignStudy {
       "spindle/cylinder",
       "spindle/beltGuard"
     ];
-    var cache = new PosedParts();
-    var bounds:Array<{member:String, localBoundsMm:machinekit.assembly.PosedParts.PartBox}> = [];
+    final cache = PosedParts();
+    final bounds:Array<{member:String, localBoundsMm:machinekit.assembly.PosedParts.PartBox}> = [];
     {
       defer cache.close();
       for (id in ids) {
-        var m = assembly.components().filter(row -> row.id == id)[0];
-        var local = cache.local(m.component), box = PosedParts.boxOf(local);
+        final m = assembly.components().filter(row -> row.id == id)[0];
+        final local = cache.local(m.component);
+        final box = PosedParts.boxOf(local);
         local.shape.exportStep(folder + "/" + id.replace("/", "-") + ".step");
         bounds.push({member: id, localBoundsMm: box});
       }
     }
     // Section-only comparison of the actual deck depth and two 34x48 ribs.
-    var xy = frame.xyAxis;
-    var zLayout = frame.zAxis;
+    final xy = frame.xyAxis;
+    final zLayout = frame.zAxis;
     if (xy == null || zLayout == null) throw "Design review needs all three mechanical axes";
-    var depth = xy.tableDepth;
-    var area = depth * 40 + 2 * 34 * 48, centroid = (depth * 40 * 20 + 2 * 34 * 48 * (-24)) / area;
-    var deckI = depth * Math.pow(40, 3) / 12;
-    var ribbedI = deckI + depth * 40 * Math.pow(20 - centroid, 2) + 2 * (34 * Math.pow(48, 3) / 12 + 34 * 48 * Math.pow(
+    final depth = xy.tableDepth;
+    final area = depth * 40 + 2 * 34 * 48;
+    final centroid = (depth * 40 * 20 + 2 * 34 * 48 * (-24)) / area;
+    final deckI = depth * Math.pow(40, 3) / 12;
+    final ribbedI = deckI + depth * 40 * Math.pow(20 - centroid,
+      2) + 2 * (34 * Math.pow(48, 3) / 12 + 34 * 48 * Math.pow(
       -24 - centroid,
       2));
-    var casting = machinekit.tooling.FoundationToolingAdapter.castingReview(frame.base,
+    final casting = machinekit.tooling.FoundationToolingAdapter.castingReview(frame.base,
       MillMoldSetup.document(frame),
       MillMoldSetup.input(frame).interfaceContext);
-    var report = {
+    final report = {
       castingDesign: {
         metrics: casting.metrics,
         failures: casting.failures,

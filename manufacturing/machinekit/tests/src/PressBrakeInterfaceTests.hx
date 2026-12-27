@@ -15,7 +15,7 @@ class PressBrakeInterfaceTests {
     if (!value) throw message;
   }
 
-  static function fresh():PressBrakeInterface return new PressBrakeInterface(0.05);
+  static function fresh():PressBrakeInterface return PressBrakeInterface(0.05);
 
   static function tick(fsm:PressBrakeInterface, image:PressImage):PressBrakeOutputs
     return fsm.update(image.sample(), 0.01);
@@ -86,7 +86,9 @@ class PressBrakeInterfaceTests {
   }
 
   static function extractionChecks():Void {
-    var image = new PressImage(), fsm = fresh(), output = extraction(fsm, image);
+    var image = PressImage();
+    var fsm = fresh();
+    var output = extraction(fsm, image);
     image.holdAfterDecompression = false;
     check(tick(fsm, image).phase == AwaitingExtraction, "dropping extraction hold alone cannot open the press");
     image.clear = true;
@@ -95,14 +97,14 @@ class PressBrakeInterfaceTests {
     image.atTop = true;
     image.ramPositionMm = 0;
     check(tick(fsm, image).phase == Idle, "extraction return still needs the real top switch");
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = extraction(fsm, image);
     image.clear = true;
     check(tick(fsm, image).command == Open,
       "fresh clearance resumes the latched return mode without changing the program");
     for (condition in 0...7) {
-      image = new PressImage();
+      image = PressImage();
       fsm = fresh();
       output = extraction(fsm, image);
       var expected:PressBrakeAlarm = None;
@@ -131,11 +133,11 @@ class PressBrakeInterfaceTests {
       }
       fault(tick(fsm, image), expected, "extraction interlocks stop with neutral valves");
     }
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = extraction(fsm, image);
     timeout(fsm, image, ExtractionTimeout);
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = bottom(fsm, image);
     image.requestStroke = false;
@@ -153,7 +155,7 @@ class PressBrakeInterfaceTests {
     tick(fsm, image);
     image.clear = true;
     check(tick(fsm, image).command == Open, "clearance must rise after the extraction hold is acknowledged");
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = bottom(fsm, image);
     image.requestStroke = false;
@@ -163,7 +165,7 @@ class PressBrakeInterfaceTests {
     image.holdAfterDecompression = true;
     fault(tick(fsm, image), OpenInterlock, "an unlatched late extraction request cannot change a running return");
     for (code in 0...22) {
-      var alarm = PressBrakeChannels.alarmFromCode(code);
+      final alarm = PressBrakeChannels.alarmFromCode(code);
       check(alarm != null && PressBrakeChannels.alarmCode(alarm) == code,
         "press alarm codes retain their stable wire values");
     }
@@ -171,7 +173,8 @@ class PressBrakeInterfaceTests {
   }
 
   static function stationaryExtractionChecks():Void {
-    var image = new PressImage(), fsm = fresh();
+    var image = PressImage();
+    var fsm = fresh();
     image.ramStationary = false;
     var output = extraction(fsm, image);
     check(!output.extractionReady, "unloading alone does not establish measured standstill");
@@ -188,7 +191,7 @@ class PressBrakeInterfaceTests {
     image.clear = true;
     check(tick(fsm, image).command == Open, "clearance must rise after measured extraction readiness");
 
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     image.ramStationary = false;
     output = extraction(fsm, image);
@@ -202,7 +205,7 @@ class PressBrakeInterfaceTests {
     image.holding = false;
     check(tick(fsm, image).command == Open, "fresh checked clearance permits releasing an already extracted part");
 
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = extraction(fsm, image);
     check(output.extractionReady && !output.atTop,
@@ -212,19 +215,19 @@ class PressBrakeInterfaceTests {
     fault(output, ExtractionHoldLost, "motion after acknowledged hold is a named neutral-valve fault");
     check(!output.extractionReady, "a failed hold cannot retain extraction readiness");
 
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     image.ramStationary = false;
     output = extraction(fsm, image);
     image.holding = false;
     image.clear = true;
     fault(tick(fsm, image), RobotHoldLost, "early clearance cannot excuse loss of material ownership");
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     image.ramStationary = false;
     output = extraction(fsm, image);
     timeout(fsm, image, ExtractionTimeout);
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = bottom(fsm, image);
     image.requestStroke = false;
@@ -236,11 +239,11 @@ class PressBrakeInterfaceTests {
     image.holding = false;
     image.clear = true;
     fault(tick(fsm, image), RobotHoldLost, "clearance during decompression cannot excuse lost ownership");
-    var unknown = new PressBrakeInput(false, false, false, 0, false, true, false, true, true, true, 0, true, true,
+    final unknown = PressBrakeInput(false, false, false, 0, false, true, false, true, true, true, 0, true, true,
       false, true, false, false, true, 0, true);
     check(!unknown.ramStationary, "an omitted standstill measurement remains unacknowledged");
     for (code in 0...23) {
-      var alarm = PressBrakeChannels.alarmFromCode(code);
+      final alarm = PressBrakeChannels.alarmFromCode(code);
       check(alarm != null && PressBrakeChannels.alarmCode(alarm) == code,
         "standstill faults preserve existing alarm codes");
     }
@@ -251,7 +254,8 @@ class PressBrakeInterfaceTests {
 
   public static function run():Void {
     assertions = 0;
-    var image = new PressImage(), fsm = fresh();
+    var image = PressImage();
+    var fsm = fresh();
     var output = tick(fsm, image);
     check(output.ready && output.atTop && output.backgaugeInPosition && output.ramPositionMm == 0,
       "idle publishes the complete observed image");
@@ -266,7 +270,7 @@ class PressBrakeInterfaceTests {
     check(output.ready && !output.fingerLeft && output.fingerRight,
       "the controller preserves each measured finger independently");
     for (condition in 0...9) {
-      image = new PressImage();
+      image = PressImage();
       fsm = fresh();
       image.requestStroke = true;
       switch condition {
@@ -282,17 +286,17 @@ class PressBrakeInterfaceTests {
       }
       fault(tick(fsm, image), condition == 7 ? SafetyInterlock : StrokeInterlock, "every closing interlock is checked");
     }
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     image.requestStroke = true;
     image.requestClampOnly = true;
     fault(tick(fsm, image), ConflictingRequests, "simultaneous requests do not pick a winner");
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     image.requestOpen = true;
     fault(tick(fsm, image), OpenInterlock, "open is refused without a held clamp or completed bend");
     for (condition in 0...5) {
-      image = new PressImage();
+      image = PressImage();
       fsm = fresh();
       image.requestStroke = true;
       output = tick(fsm, image);
@@ -303,7 +307,7 @@ class PressBrakeInterfaceTests {
         case 3: image.configuredStep = 1;
         case 4: image.safetyReady = false;
       }
-      var expected:PressBrakeAlarm = switch condition {
+      final expected:PressBrakeAlarm = switch condition {
         case 0: RegistrationLost;
         case 1: RobotHoldLost;
         case 2: PositioningLost;
@@ -312,7 +316,7 @@ class PressBrakeInterfaceTests {
       };
       fault(tick(fsm, image), expected, "approach observations retain their failure cause");
     }
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = bottom(fsm, image);
     image.requestOpen = true;
@@ -339,7 +343,7 @@ class PressBrakeInterfaceTests {
     image.holding = true;
     check(tick(fsm, image).command == CloseToClamp, "fresh request can start the next stroke");
 
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = clamp(fsm, image, true);
     for (_ in 0...10) output = tick(fsm, image);
@@ -347,7 +351,7 @@ class PressBrakeInterfaceTests {
     image.requestOpen = true;
     output = tick(fsm, image);
     check(output.command == Decompress, "held clamp accepts an open request");
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = clamp(fsm, image, true);
     image.requestClampOnly = false;
@@ -366,7 +370,7 @@ class PressBrakeInterfaceTests {
     image.axesInPosition = false;
     check(tick(fsm, image).phase == Working, "resumed bending waits for observed backgauge withdrawal");
     for (missing in 0...3) {
-      image = new PressImage();
+      image = PressImage();
       fsm = fresh();
       output = clamp(fsm, image, true);
       image.requestClampOnly = false;
@@ -377,7 +381,7 @@ class PressBrakeInterfaceTests {
       image.requestStroke = true;
       fault(tick(fsm, image), StrokeInterlock, "clamp resume requires a held tool and measured loaded clamp");
     }
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = clamp(fsm, image);
     image.requestStroke = false;
@@ -385,28 +389,28 @@ class PressBrakeInterfaceTests {
     image.requestStroke = true;
     fault(tick(fsm, image), Busy, "a fresh stroke during a stroke is refused");
 
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     image.requestStroke = true;
     timeout(fsm, image, ClampTimeout);
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = clamp(fsm, image);
     timeout(fsm, image, WithdrawalTimeout);
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = clamp(fsm, image);
     image.backgaugeWithdrawn = true;
     output = tick(fsm, image);
     image.atClamp = false;
     timeout(fsm, image, DepthTimeout);
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = bottom(fsm, image);
     image.requestOpen = true;
     image.clear = true;
     timeout(fsm, image, DecompressionTimeout);
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = bottom(fsm, image);
     image.requestOpen = true;
@@ -415,7 +419,7 @@ class PressBrakeInterfaceTests {
     image.decompressed = true;
     timeout(fsm, image, OpenTimeout);
 
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     image.requestStroke = true;
     image.holding = false;
@@ -430,7 +434,7 @@ class PressBrakeInterfaceTests {
     output = tick(fsm, image);
     check(output.alarm == None && output.ready, "safe fresh reset clears the latched alarm");
     for (condition in 0...4) {
-      image = new PressImage();
+      image = PressImage();
       fsm = fresh();
       switch condition {
         case 0: image.atClamp = true;
@@ -440,24 +444,24 @@ class PressBrakeInterfaceTests {
       }
       fault(tick(fsm, image), InvalidFeedback, "invalid feedback is diagnosed before motion");
     }
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = clamp(fsm, image);
     image.backgaugeWithdrawn = true;
     tick(fsm, image);
     image.depthStopInPosition = false;
     fault(tick(fsm, image), PositioningLost, "depth stop remains positioned during the working stroke");
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = bottom(fsm, image);
     image.requestOpen = true;
     fault(tick(fsm, image), OpenInterlock, "opening requires a held or clear robot");
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = clamp(fsm, image);
     image.requestOpen = true;
     check(tick(fsm, image).command == Decompress, "open can cancel a full stroke at the held pinch point");
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     output = bottom(fsm, image);
     image.requestOpen = true;
@@ -470,7 +474,7 @@ class PressBrakeInterfaceTests {
     image.atTop = true;
     check(tick(fsm, image).phase == Opening, "top alone does not acknowledge a still-pressurized return");
     for (point in 0...5) {
-      image = new PressImage();
+      image = PressImage();
       fsm = fresh();
       if (point == 0) {
         image.requestStroke = true;
@@ -494,7 +498,7 @@ class PressBrakeInterfaceTests {
       fault(tick(fsm, image), SafetyInterlock, "safety loss holds every active hydraulic phase");
     }
     for (condition in 0...4) {
-      image = new PressImage();
+      image = PressImage();
       fsm = fresh();
       image.requestOpen = true;
       tick(fsm, image);
@@ -512,16 +516,16 @@ class PressBrakeInterfaceTests {
     for (seconds in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var rejected = false;
       try {
-        new PressBrakeInterface(seconds);
+        PressBrakeInterface(seconds);
       } catch (_:Exception) rejected = true;
       check(rejected, "timeout configuration must be finite and positive");
       rejected = false;
       try {
-        fresh().update(new PressImage().sample(), seconds);
+        fresh().update(PressImage().sample(), seconds);
       } catch (_:Exception) rejected = true;
       check(rejected, "controller time must be finite and positive");
     }
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     image.programStep = 1;
     output = tick(fsm, image);
@@ -538,29 +542,31 @@ class PressBrakeInterfaceTests {
     image.depthStopInPosition = true;
     output = tick(fsm, image);
     check(output.ready && output.phase == Idle, "positioned program acknowledges readiness");
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     image.axesInPosition = false;
     timeout(fsm, image, PositionTimeout);
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     image.programStep = 1;
     tick(fsm, image);
     image.programStep = 2;
     fault(tick(fsm, image), ProgramChanged, "pending positioning does not silently replace the selected step");
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     image.axesInPosition = false;
     tick(fsm, image);
     image.atTop = false;
     fault(tick(fsm, image), PositioningLost, "ram must remain open while the axes position");
-    image = new PressImage();
+    image = PressImage();
     fsm = fresh();
     fsm.trip(AxisMotionFailure);
     fsm.trip(RuntimeFailure);
     fault(tick(fsm, image), AxisMotionFailure, "hosting trips preserve the first named cause");
-    var channels = PressBrakeChannels.declarations();
-    var alarmSafe = false, safeCode = 0, bits = PressBrakeChannels.alarmCodeBits();
+    final channels = PressBrakeChannels.declarations();
+    var alarmSafe = false;
+    var safeCode = 0;
+    final bits = PressBrakeChannels.alarmCodeBits();
     for (channel in channels) {
       if (channel.id == PressBrakeChannels.ALARM) {
         switch channel.safeValue {
@@ -568,7 +574,7 @@ class PressBrakeInterfaceTests {
           case _: throw "Press alarm must be digital";
         }
       }
-      var bit = bits.indexOf(channel.id);
+      final bit = bits.indexOf(channel.id);
       if (bit >= 0) {
         switch channel.safeValue {
           case Digital(on): if (on) safeCode |= 1 << bit;
@@ -609,7 +615,7 @@ private class PressImage {
 
   public function new() {}
 
-  public function sample():PressBrakeInput return new PressBrakeInput(requestStroke, requestClampOnly, requestOpen,
+  public function sample():PressBrakeInput return PressBrakeInput(requestStroke, requestClampOnly, requestOpen,
     programStep, clear, holding, faultReset, safetyReady, fingerLeft, fingerRight, configuredStep, axesInPosition,
     depthStopInPosition, backgaugeWithdrawn, atTop, atClamp, atBottom, decompressed, ramPositionMm,
     holdAfterDecompression, ramStationary);

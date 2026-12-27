@@ -20,7 +20,7 @@ class GuideTool implements SketchTool {
     start = null;
     final origin:SketchSnap = first;
     editor.edit("Guide", draft -> {
-      final w = new SketchDraftWriter(draft);
+      final w = SketchDraftWriter(draft);
       final a = w.snapped(origin), b = w.snapped(snap);
       w.line(a, b, true);
       w.fixFree(a, origin);
@@ -42,8 +42,9 @@ class GuideTool implements SketchTool {
   }
 
   public function preview():SketchPreview {
-    final result = new SketchPreview();
-    final a = start, b = cursor;
+    final result = SketchPreview();
+    final a = start;
+    final b = cursor;
     result.snap = b;
     if (b != null) {
       result.hint = b.hint();

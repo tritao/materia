@@ -73,16 +73,10 @@ enum GantryHead {
 
 /** Travel is in millimetres. Frame and guide dimensions describe parts, not virtual joints. */
 class GantrySpec {
-  public final travelX:Float;
   public final catalogueRackMount:Bool;
-  public final travelY:Float;
-  public final travelZ:Float;
   public final driveX:GantryDrive;
   public final driveY:GantryDrive;
   public final driveZ:GantryDrive;
-  public final dualY:Bool;
-  public final railProfile:String;
-  public final motorFrame:Int;
   public final frontGuides:Null<FrontGuideLayout>;
   public final beamFootThickness:Float;
   public final beamFootWelded:Bool;
@@ -104,9 +98,6 @@ class GantrySpec {
   public final cableChainOffsetX:AssemblyVector;
   public final cableChainOffsetY:AssemblyVector;
   public final supplyCurrent:Null<machinekit.power.DcCurrent>;
-  public final frameProfile:String;
-  public final beamProfile:String;
-  public final tableMounted:Bool;
   /** Extra frame length ahead of Y travel, clearing an overhanging tool's vertical sweep. */
   public final frontExtension:Float;
   /** Extra space on each X side between the tool travel and the Y frame guides. */
@@ -115,31 +106,29 @@ class GantrySpec {
   public final frameLift:Float;
   /** Requested forward flange reach, in millimetres; enlarged as needed to clear the Z column. */
   public final toolReach:Float;
-  public final head:GantryHead;
   /** Allowed side-to-side displacement; a stated design assumption until measured. */
   public final racking:Float;
   public final rackingBasis:ValueBasis;
   public final supplyVoltage:machinekit.power.DcVoltage;
-  public final microsteps:Int;
   /** Provenance for the authored machine layout and electrical settings. */
   public final assumedFields:Array<String>;
 
-  public function new(travelX:Float = 1500,
-      travelY:Float = 1000,
-      travelZ:Float = 500,
+  public function new(public final travelX:Float = 1500,
+      public final travelY:Float = 1000,
+      public final travelZ:Float = 500,
       ?driveX:GantryDrive,
       ?driveY:GantryDrive,
       ?driveZ:GantryDrive,
-      dualY:Bool = true,
-      railProfile:String = "MGN12C",
-      motorFrame:Int = 23,
-      frameProfile:String = "HFS5-4040",
-      beamProfile:String = "HFS5-4040",
-      tableMounted:Bool = false,
-      head:GantryHead = None,
+      public final dualY:Bool = true,
+      public final railProfile:String = "MGN12C",
+      public final motorFrame:Int = 23,
+      public final frameProfile:String = "HFS5-4040",
+      public final beamProfile:String = "HFS5-4040",
+      public final tableMounted:Bool = false,
+      public final head:GantryHead = None,
       racking:Float = 0.5,
       ?supplyVoltage:machinekit.power.DcVoltage,
-      microsteps:Int = 16,
+      public final microsteps:Int = 16,
       frontExtension:Float = 0,
       sideExtension:Float = 0,
       frameLift:Float = 0,
@@ -161,7 +150,7 @@ class GantrySpec {
       throw "Gantry side extension must be finite and non-negative";
     }
     if (!Math.isFinite(frameLift) || frameLift < 0) throw "Gantry frame lift must be finite and non-negative";
-    var selected:GantryOptions = options ?? {
+    final selected:GantryOptions = options ?? {
       motor: null
     };
     beamFootThickness = selected.beamFootThickness ?? 12;
@@ -182,13 +171,13 @@ class GantrySpec {
         if (!Math.isFinite(value) || value <= 0) throw "Front guide dimensions must be finite and positive";
       }
     }
-    var zGuideOffset = frontGuides?.zGuideOffset;
+    final zGuideOffset = frontGuides?.zGuideOffset;
     if (zGuideOffset != null && (!Math.isFinite(zGuideOffset)
       || zGuideOffset < 0)) {
       throw "Z guide offset must be finite and non-negative";
     }
     if (frontGuides != null && frontGuides.zRibDepth != null) {
-      var ribs:Array<Null<Float>> = [frontGuides.zRibDepth, frontGuides.zRibWidth, frontGuides.zRibWall];
+      final ribs:Array<Null<Float>> = [frontGuides.zRibDepth, frontGuides.zRibWidth, frontGuides.zRibWall];
       for (v in ribs) {
         if (v == null
           || !Math.isFinite(v) || v <= 0) {
@@ -216,8 +205,8 @@ class GantrySpec {
     structure = selected.structure ?? Aluminium;
     cableChain = selected.cableChain;
     supplyCurrent = selected.supplyCurrent;
-    cableChainOffsetX = selected.cableChainOffsetX ?? new AssemblyVector(0.0, 0.0, 0.0);
-    cableChainOffsetY = selected.cableChainOffsetY ?? new AssemblyVector(0.0, 0.0, 0.0);
+    cableChainOffsetX = selected.cableChainOffsetX ?? AssemblyVector(0.0, 0.0, 0.0);
+    cableChainOffsetY = selected.cableChainOffsetY ?? AssemblyVector(0.0, 0.0, 0.0);
     for (offset in [cableChainOffsetX, cableChainOffsetY]) {
       for (value in [offset.x,
         offset.y, offset.z]) {
@@ -228,19 +217,9 @@ class GantrySpec {
       || !isStepper(motorY) || !isStepper(motorZ))) {
       throw "Servo gantries need an explicit DC bus voltage";
     }
-    this.travelX = travelX;
-    this.travelY = travelY;
-    this.travelZ = travelZ;
     this.driveX = driveX ?? Belt(TimingBeltProfile.GT2, 20, 9);
     this.driveY = driveY ?? Belt(TimingBeltProfile.GT2, 20, 9);
-    this.driveZ = driveZ ?? Screw(new LeadScrewThread(MetricTrapezoidal, 12, 3));
-    this.dualY = dualY;
-    this.railProfile = railProfile;
-    this.motorFrame = motorFrame;
-    this.frameProfile = frameProfile;
-    this.beamProfile = beamProfile;
-    this.tableMounted = tableMounted;
-    this.head = head;
+    this.driveZ = driveZ ?? Screw(LeadScrewThread(MetricTrapezoidal, 12, 3));
     this.frontExtension = frontExtension;
     this.sideExtension = sideExtension;
     this.frameLift = frameLift;
@@ -248,8 +227,7 @@ class GantrySpec {
     this.toolReach = toolReach;
     this.racking = racking;
     rackingBasis = ValueBasis.Assumed;
-    this.supplyVoltage = supplyVoltage ?? new machinekit.power.DcVoltage(24);
-    this.microsteps = microsteps;
+    this.supplyVoltage = supplyVoltage ?? machinekit.power.DcVoltage(24);
     assumedFields = [
       "travelX",
       "travelY",
@@ -293,11 +271,11 @@ class GantrySpec {
   }
   function validateReduction(axis:String):Void {
     if (reducerFor(axis) == null) return;
-    var drive = axis == "x" ? driveX : axis == "y" ? driveY : driveZ;
+    final drive = axis == "x" ? driveX : axis == "y" ? driveY : driveZ;
     if (drive is Belt(_, _, _)) {
       throw "Reducer stage requires a screw or rack drive";
     }
-    var choice = motorFor(axis);
+    final choice = motorFor(axis);
     if (choice is BrakedServo(_)) {
       throw "A braked servo requires a direct shaft joint";
     }
@@ -313,20 +291,20 @@ class GantrySpec {
     case Stepper(frame):
       machinekit.motion.NemaStepper.frame(frame);
     case Servo(name):
-      new machinekit.motion.AxisServoMotor(name);
+      machinekit.motion.AxisServoMotor(name);
     case BrakedServo(power):
-      new machinekit.motion.BrakeServo(new machinekit.component.ComponentValues().setToken("power", power));
+      machinekit.motion.BrakeServo(machinekit.component.ComponentValues().setToken("power", power));
   };
   public function reducerFor(axis:String):Null<machinekit.motion.PlanetaryReducer> return axis == "z" ? reducerZ : axis
     == "y" ? reducerY : reducerX;
   public function frameSection(beam:Bool = false):GantrySection return switch structure {
     case Aluminium:
-      new GantrySection(machinekit.structural.TSlotExtrusion.forProfile(beam ? beamProfile : frameProfile));
+      GantrySection(machinekit.structural.TSlotExtrusion.forProfile(beam ? beamProfile : frameProfile));
     case Steel(frame, member):
-      new GantrySection(null, beam ? member : frame);
+      GantrySection(null, beam ? member : frame);
   };
   public function driveFootprint(axis:String, baseline:Float):Float {
-    var stage = reducerFor(axis);
+    final stage = reducerFor(axis);
     if (isStepper(motorFor(axis)) && stage == null) return baseline;
     return Math.max(baseline,
       Math.max(machinekit.motion.AxisMotor.of(motorPart(axis)).face + 12,

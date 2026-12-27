@@ -29,25 +29,27 @@ class BeltStretch {
       mechanical:AssemblyDefinition,
       relation:TransmissionRelation,
       ?context:BeltPoseContext):Float {
-    if (context == null) context = new BeltPoseContext(mechanical);
+    if (context == null) context = BeltPoseContext(mechanical);
     context.reset();
-    var definition = context.definition, state = context.state;
-    var posed = posedBelt(belt, path, state);
+    final definition = context.definition;
+    final state = context.state;
+    final posed = posedBelt(belt, path, state);
     if (Math.abs(posed.length - belt.length)
       > 1e-4) {
-      throw new TransmissionDesignError("Belt length does not match its wrap attachments");
+      throw TransmissionDesignError("Belt length does not match its wrap attachments");
     }
-    var first = wrapIndex(path, driver), second = wrapIndex(path, driven);
-    var contact = contactDirection(belt, first, second);
+    final first = wrapIndex(path, driver);
+    final second = wrapIndex(path, driven);
+    final contact = contactDirection(belt, first, second);
     if (relation.ratio * contact
       < 0) {
-      throw new TransmissionDesignError('Belt "${path.belt}" Sense disagrees with its pulley contact sides');
+      throw TransmissionDesignError('Belt "${path.belt}" Sense disagrees with its pulley contact sides');
     }
-    var driverSign = axisSign(definition, state, path.belt, leader, driver);
-    var drivenSign = axisSign(definition, state, path.belt, follower, driven);
+    final driverSign = axisSign(definition, state, path.belt, leader, driver);
+    final drivenSign = axisSign(definition, state, path.belt, follower, driven);
     relation.ratio = Math.abs(relation.ratio) * contact * driverSign * drivenSign;
-    var paths = posed.freePaths(first, second);
-    var radius = posed.wraps()[first].radius;
+    final paths = posed.freePaths(first, second);
+    final radius = posed.wraps()[first].radius;
     return energy(belt.cordRigidityPerWidth() * belt.width, paths, radius, -radius) / 1000;
   }
 
@@ -62,7 +64,7 @@ class BeltStretch {
   /** Axial spring of one free belt span, shared by clamp and rotary drives. */
   public static function spanStiffness(ea:Float, length:Float):Float {
     if (!(ea > 0) || !(length > 0) || !Math.isFinite(length))
-      throw new TransmissionDesignError("Belt span needs positive cord rigidity and free length");
+      throw TransmissionDesignError("Belt span needs positive cord rigidity and free length");
     return ea / length;
   }
 
@@ -73,35 +75,39 @@ class BeltStretch {
       pulley:String,
       mechanical:AssemblyDefinition,
       ?context:BeltPoseContext):Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring> {
-    if (context == null) context = new BeltPoseContext(mechanical);
+    if (context == null) context = BeltPoseContext(mechanical);
     context.reset();
-    var state = context.state, anchor = wrapIndex(path, pulley), neutral = posedBelt(belt, path, state);
+    final state = context.state;
+    final anchor = wrapIndex(path, pulley);
+    final neutral = posedBelt(belt, path, state);
     if (Math.abs(neutral.length - belt.length)
       > 1e-4) {
-      throw new TransmissionDesignError("Belt length does not match its wrap attachments");
+      throw TransmissionDesignError("Belt length does not match its wrap attachments");
     }
-    var phase = neutral.anchorPhase(anchor), baseline = lengths(neutral, path, state, anchor, phase);
-    var gradients:Array<{joint:String, zero:Float, lower:Float, upper:Float, a:Float, b:Float}> = [];
+    final phase = neutral.anchorPhase(anchor);
+    final baseline = lengths(neutral, path, state, anchor, phase);
+    final gradients:Array<{joint:String, zero:Float, lower:Float, upper:Float, a:Float, b:Float}> = [];
     for (joint in mechanical.joints) {
       if (joint.role == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree
         && joint.type == AssemblyJointType.Prismatic) {
         context.reset();
         state.setJoint(joint.id, joint.defaultValue + 1.0);
-        var plus = lengths(posedBelt(belt, path, state), path, state, anchor, phase);
+        final plus = lengths(posedBelt(belt, path, state), path, state, anchor, phase);
         context.reset();
         state.setJoint(joint.id, joint.defaultValue - 1.0);
-        var minus = lengths(posedBelt(belt, path, state), path, state, anchor, phase);
-        var a = (plus[0] - minus[0]) * 0.5, b = (plus[1] - minus[1]) * 0.5;
+        final minus = lengths(posedBelt(belt, path, state), path, state, anchor, phase);
+        final a = (plus[0] - minus[0]) * 0.5;
+        final b = (plus[1] - minus[1]) * 0.5;
         if (Math.abs(a) < 1e-7 && Math.abs(b) < 1e-7) continue;
         if (Math.abs(a - Math.round(a)) > 1e-7 || Math.abs(b - Math.round(b))
           > 1e-7) {
-          throw new TransmissionDesignError('Moving belt spans need affine Cartesian geometry for joint "${joint.id}"');
+          throw TransmissionDesignError('Moving belt spans need affine Cartesian geometry for joint "${joint.id}"');
         }
         if (joint.limits.lower == null || joint.limits.upper
           == null) {
-          throw new TransmissionDesignError('Cannot certify belt stiffness without limits for joint "${joint.id}"');
+          throw TransmissionDesignError('Cannot certify belt stiffness without limits for joint "${joint.id}"');
         }
-        var overtravel = joint.limits.overtravel ?? 0.0;
+        final overtravel = joint.limits.overtravel ?? 0.0;
         gradients.push({
           joint: joint.id,
           zero: joint.defaultValue,
@@ -112,10 +118,10 @@ class BeltStretch {
         });
       }
     }
-    if (gradients.length > 5) throw new TransmissionDesignError("Belt span law has too many moving coordinates");
+    if (gradients.length > 5) throw TransmissionDesignError("Belt span law has too many moving coordinates");
     var poses:Array<Array<Float>> = [[]];
     for (coordinate in gradients) {
-      var next:Array<Array<Float>> = [];
+      final next:Array<Array<Float>> = [];
       for (pose in poses) {
         for (q in [coordinate.lower,
           (coordinate.lower + coordinate.upper) * 0.5, coordinate.upper]) {
@@ -126,18 +132,18 @@ class BeltStretch {
     }
     for (pose in poses) {
       context.reset();
-      var expected = baseline.copy();
+      final expected = baseline.copy();
       for (index in 0...gradients.length) {
-        var coordinate = gradients[index];
+        final coordinate = gradients[index];
         state.setJoint(coordinate.joint, pose[index]);
         expected[0] += coordinate.a * (pose[index] - coordinate.zero);
         expected[1] += coordinate.b * (pose[index] - coordinate.zero);
       }
-      var actual = lengths(posedBelt(belt, path, state), path, state, anchor, phase);
+      final actual = lengths(posedBelt(belt, path, state), path, state, anchor, phase);
       for (index in 0...2) {
         if (Math.abs(actual[index] - expected[index])
           > 1e-6) {
-          throw new TransmissionDesignError("Belt free paths are not affine over their declared travel");
+          throw TransmissionDesignError("Belt free paths are not affine over their declared travel");
         }
       }
     }
@@ -145,14 +151,15 @@ class BeltStretch {
     for (coordinate in gradients) {
       if (coordinate.joint == leader) derivative = [coordinate.a, coordinate.b];
     }
-    var ea = belt.cordRigidityPerWidth() * belt.width;
-    var result:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring> = [];
+    final ea = belt.cordRigidityPerWidth() * belt.width;
+    final result:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring> = [];
     for (index in 0...2) {
       if (derivative[index] != 0.0) {
-        var scale = ea * derivative[index] * derivative[index], constant = baseline[index];
-        var terms:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceCoordinate> = [];
+        final scale = ea * derivative[index] * derivative[index];
+        var constant = baseline[index];
+        final terms:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceCoordinate> = [];
         for (coordinate in gradients) {
-          var gradient = index == 0 ? coordinate.a : coordinate.b;
+          final gradient = index == 0 ? coordinate.a : coordinate.b;
           constant -= gradient * coordinate.zero;
           if (gradient != 0.0) terms.push({joint: coordinate.joint, coefficient: gradient / scale});
         }
@@ -160,7 +167,7 @@ class BeltStretch {
       }
     }
     context.reset();
-    if (result.length == 0) throw new TransmissionDesignError("The belt's spans do not resist its carriage");
+    if (result.length == 0) throw TransmissionDesignError("The belt's spans do not resist its carriage");
     return result;
   }
 
@@ -168,11 +175,11 @@ class BeltStretch {
     var found = -1;
     for (index in 0...path.wraps.length) {
       if (path.wraps[index].instanceId == member) {
-        if (found >= 0) throw new TransmissionDesignError('Pulley "$member" appears twice on its belt');
+        if (found >= 0) throw TransmissionDesignError('Pulley "$member" appears twice on its belt');
         found = index;
       }
     }
-    if (found < 0) throw new TransmissionDesignError('Belt "${path.belt}" has no attachment for pulley "$member"');
+    if (found < 0) throw TransmissionDesignError('Belt "${path.belt}" has no attachment for pulley "$member"');
     return found;
   }
 
@@ -187,8 +194,9 @@ class BeltStretch {
       if (joint.id == jointId) axis = joint;
     }
     if (axis == null || (axis.type != AssemblyJointType.Revolute && axis.type != AssemblyJointType.Continuous))
-      throw new TransmissionDesignError('Belt pulley "$pulley" needs a rotary joint "$jointId"');
-    var member = pulley, found = member == axis.child;
+      throw TransmissionDesignError('Belt pulley "$pulley" needs a rotary joint "$jointId"');
+    var member = pulley;
+    var found = member == axis.child;
     for (_ in 0...definition.joints.length) {
       if (found) break;
       var parent:Null<String> = null;
@@ -202,25 +210,26 @@ class BeltStretch {
       member = parent;
       found = member == axis.child;
     }
-    if (!found) throw new TransmissionDesignError('Pulley "$pulley" does not turn with joint "$jointId"');
-    var world = AssemblyFrames.transformVector(state.worldConnector(axis.parent, axis.parentConnector),
+    if (!found) throw TransmissionDesignError('Pulley "$pulley" does not turn with joint "$jointId"');
+    final world = AssemblyFrames.transformVector(state.worldConnector(axis.parent, axis.parentConnector),
       axis.axis.x,
       axis.axis.y,
       axis.axis.z);
-    var local = AssemblyFrames.transformVector(AssemblyFrames.inverse(state.worldPose(belt)),
+    final local = AssemblyFrames.transformVector(AssemblyFrames.inverse(state.worldPose(belt)),
       world.x, world.y, world.z);
-    var centre = state.worldPose(pulley), origin = state.worldConnector(axis.parent, axis.parentConnector);
-    var offset = AssemblyFrames.transformVector(AssemblyFrames.inverse(state.worldPose(belt)),
+    final centre = state.worldPose(pulley);
+    final origin = state.worldConnector(axis.parent, axis.parentConnector);
+    final offset = AssemblyFrames.transformVector(AssemblyFrames.inverse(state.worldPose(belt)),
       centre.x - origin.x,
       centre.y - origin.y,
       centre.z - origin.z);
     if (Math.abs(offset.x) > 1e-5 || Math.abs(offset.y)
       > 1e-5) {
-      throw new TransmissionDesignError('Pulley "$pulley" is eccentric to joint "$jointId"; align its shaft centre');
+      throw TransmissionDesignError('Pulley "$pulley" is eccentric to joint "$jointId"; align its shaft centre');
     }
     if (Math.abs(local.x) > 1e-5 || Math.abs(local.y) > 1e-5 || Math.abs(local.z)
       < 1e-5) {
-      throw new TransmissionDesignError('Pulley "$pulley" joint axis is not normal to its belt');
+      throw TransmissionDesignError('Pulley "$pulley" joint axis is not normal to its belt');
     }
     return local.z > 0 ? 1.0 : -1.0;
   }
@@ -232,67 +241,67 @@ class BeltStretch {
       pulley:String,
       mechanical:AssemblyDefinition,
       ?context:BeltPoseContext):Float {
-    var response = new materia.assembly.PositionStiffness(law(belt, path, leader, pulley, mechanical, context));
+    final response = materia.assembly.PositionStiffness(law(belt, path, leader, pulley, mechanical, context));
     return response.range(id -> {
       for (joint in mechanical.joints) {
         if (joint.id == id) {
-          var lower = joint.limits.lower, upper = joint.limits.upper;
+          final lower = joint.limits.lower, upper = joint.limits.upper;
           if (lower == null
             || upper == null) {
-            throw new TransmissionDesignError("Belt stiffness needs bounded physical travel");
+            throw TransmissionDesignError("Belt stiffness needs bounded physical travel");
           }
-          var overtravel = joint.limits.overtravel ?? 0.0;
+          final overtravel = joint.limits.overtravel ?? 0.0;
           return {lower: lower - overtravel, upper: upper + overtravel};
         }
       }
-      throw new TransmissionDesignError('Missing belt stiffness coordinate "$id"');
+      throw TransmissionDesignError('Missing belt stiffness coordinate "$id"');
     }).minimum;
   }
 
   public static function posedBelt(belt:TimingBelt, path:BeltPath, state:AssemblyState):TimingBelt {
-    var inverse = AssemblyFrames.inverse(state.worldPose(path.belt));
-    var original = belt.wraps();
+    final inverse = AssemblyFrames.inverse(state.worldPose(path.belt));
+    final original = belt.wraps();
     if (path.wraps == null || path.wraps.length != original.length)
-      throw new TransmissionDesignError('Belt "${path.belt}" path has ${path.wraps?.length ?? 0} wrap attachments for ${original.length} wraps');
-    var wraps:Array<BeltWrap> = [];
+      throw TransmissionDesignError('Belt "${path.belt}" path has ${path.wraps?.length ?? 0} wrap attachments for ${original.length} wraps');
+    final wraps:Array<BeltWrap> = [];
     for (index in 0...path.wraps.length) {
-      var reference = path.wraps[index];
-      var world = state.worldConnector(reference.instanceId, reference.connectorName);
-      var point = AssemblyFrames.transformPoint(inverse, world.x, world.y, world.z);
+      final reference = path.wraps[index];
+      final world = state.worldConnector(reference.instanceId, reference.connectorName);
+      final point = AssemblyFrames.transformPoint(inverse, world.x, world.y, world.z);
       if (Math.abs(point.z)
         > 1e-5) {
-        throw new TransmissionDesignError("Belt wrap leaves its plane; align its pulley attachment");
+        throw TransmissionDesignError("Belt wrap leaves its plane; align its pulley attachment");
       }
-      wraps.push(new BeltWrap(point.x, point.y, original[index].radius, original[index].side));
+      wraps.push(BeltWrap(point.x, point.y, original[index].radius, original[index].side));
     }
-    try return new TimingBelt(belt.beltProfile,
+    try return TimingBelt(belt.beltProfile,
       belt.width,
       wraps,
       null,
       belt.statedCordRigidity,
       belt.statedDampingRatio) catch (error:Exception)
-      throw new TransmissionDesignError('Belt "${path.belt}" wrap geometry is incompatible; update its pulley attachments: $error');
+      throw TransmissionDesignError('Belt "${path.belt}" wrap geometry is incompatible; update its pulley attachments: $error');
   }
 
   static function lengths(belt:TimingBelt,
       path:BeltPath, state:AssemblyState, anchor:Int, phase:Float):Array<Float> {
-    var clamp = path.clamp;
-    if (clamp == null) throw new TransmissionDesignError("Carriage belt needs a clamp attachment");
-    var world = state.worldConnector(clamp.instanceId, clamp.connectorName);
-    var point = AssemblyFrames.transformPoint(AssemblyFrames.inverse(state.worldPose(path.belt)),
+    final clamp = path.clamp;
+    if (clamp == null) throw TransmissionDesignError("Carriage belt needs a clamp attachment");
+    final world = state.worldConnector(clamp.instanceId, clamp.connectorName);
+    final point = AssemblyFrames.transformPoint(AssemblyFrames.inverse(state.worldPose(path.belt)),
       world.x,
       world.y,
       world.z);
     if (Math.abs(point.z)
       > 1e-5) {
-      throw new TransmissionDesignError("Belt clamp leaves its plane; align its attachment with axis travel");
+      throw TransmissionDesignError("Belt clamp leaves its plane; align its attachment with axis travel");
     }
-    var difference = belt.clampDistanceAt(point.x, point.y) - belt.anchorDistance(anchor, phase);
-    var a = difference - belt.length * Math.floor(difference / belt.length);
-    var b = belt.length - a;
+    final difference = belt.clampDistanceAt(point.x, point.y) - belt.anchorDistance(anchor, phase);
+    final a = difference - belt.length * Math.floor(difference / belt.length);
+    final b = belt.length - a;
     if (!(a > 1e-6 && b
       > 1e-6)) {
-      throw new TransmissionDesignError('Belt "${path.belt}" clamp meets its drive anchor; give both elastic paths a free length');
+      throw TransmissionDesignError('Belt "${path.belt}" clamp meets its drive anchor; give both elastic paths a free length');
     }
     return [a, b];
   }

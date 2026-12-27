@@ -7,11 +7,6 @@ import processkit.screwdriving.feeding.ScrewFeederIo.ScrewFeederIoSample;
 class DiscreteBlowFeed implements ScrewFeederDevice {
   final io:ObservedBlowIo;
   final feeder:DiscreteScrewFeeder;
-  final airPin:Int;
-  final blockedPin:Null<Int>;
-  final noseJamPin:Null<Int>;
-  final airPulse:Float;
-  final receiverReady:() -> Bool;
   var now = -1.0;
   var requestAt = -1.0;
   var pending = false;
@@ -19,18 +14,18 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
   var fault:Null<String> = null;
   public function new(source:ScrewFeederIo,
       profile:ScrewFeederIoProfile,
-      airPin:Int,
-      airPulse:Float,
-      blockedPin:Null<Int>,
-      noseJamPin:Null<Int>,
-      receiverReady:() -> Bool) {
+      final airPin:Int,
+      final airPulse:Float,
+      final blockedPin:Null<Int>,
+      final noseJamPin:Null<Int>,
+      final receiverReady:() -> Bool) {
     if (profile == null
       || source == null || receiverReady == null || airPin < 0 || airPin > 65535 || airPin == profile.enablePin
       || airPin == profile.requestPin || !Math.isFinite(airPulse) || airPulse <= 0
       || airPulse >= profile.deliveryTimeout) {
       throw "Blow-feed I/O needs distinct air/metering outputs, commissioned air timing and receiver readiness";
     }
-    var inputs = [profile.readyPin, profile.presentPin];
+    final inputs = [profile.readyPin, profile.presentPin];
     if (profile.emptyPin != null) inputs.push(profile.emptyPin);
     if (profile.jamPin != null) inputs.push(profile.jamPin);
     for (pin in [blockedPin, noseJamPin]) {
@@ -42,18 +37,13 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
         inputs.push(pin);
       }
     }
-    io = new ObservedBlowIo(source);
-    feeder = new DiscreteScrewFeeder(io, profile);
-    this.airPin = airPin;
-    this.airPulse = airPulse;
-    this.blockedPin = blockedPin;
-    this.noseJamPin = noseJamPin;
-    this.receiverReady = receiverReady;
+    io = ObservedBlowIo(source);
+    feeder = DiscreteScrewFeeder(io, profile);
     safe();
   }
   public function faultDetail():Null<String> return fault ?? feeder.faultDetail();
   public function reading():Null<ScrewFeederReading> {
-    var value = feeder.reading();
+    final value = feeder.reading();
     return value == null ? null : {
       sequence: value.sequence,
       acquiredAt: value.acquiredAt,
@@ -69,12 +59,12 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
       safe();
       return;
     }
-    var error = faultDetail();
+    final error = faultDetail();
     if (error != null) throw 'Blow-feed fault: $error';
     feeder.enable(true);
   }
   public function request():Void {
-    var value = reading();
+    final value = reading();
     if (value == null || !value.ready) throw "Blow-feed request needs an idle receiver and fresh ready acquisition";
     try {
       feeder.request();
@@ -109,10 +99,10 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
     if (fault != null) return;
     try {
       feeder.poll(time);
-      var error = feeder.faultDetail();
+      final error = feeder.faultDetail();
       if (error != null) throw error;
       now = time;
-      var sample = io.latest;
+      final sample = io.latest;
       if (sample != null) {
         for (pin in [blockedPin, noseJamPin]) {
           if (pin != null
@@ -123,7 +113,7 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
         if (blockedPin != null && sample.inputs[blockedPin]) throw "Blow-feed tube is blocked";
         if (noseJamPin != null && sample.inputs[noseJamPin]) throw "Blow-feed receiving nosepiece is jammed";
       }
-      var value = feeder.reading();
+      final value = feeder.reading();
       if (pending && value != null && value.present) {
         io.write(airPin, false);
         airOn = false;
@@ -143,7 +133,7 @@ private class ObservedBlowIo implements ScrewFeederIo {
   public function new(source:ScrewFeederIo) this.source = source;
   public function write(pin:Int, on:Bool):Void source.write(pin, on);
   public function sample():Null<ScrewFeederIoSample> {
-    var value = source.sample();
+    final value = source.sample();
     latest = value == null ? null : {
       sequence: value.sequence,
       acquiredAt: value.acquiredAt,

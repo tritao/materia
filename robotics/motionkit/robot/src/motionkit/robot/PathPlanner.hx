@@ -34,20 +34,14 @@ typedef LinearPathPlanRequest = {
 /** Cartesian planner with immutable machine configuration and no request state. */
 class PathPlanner {
   final axes:Array<MotionAxis>;
-  final fixedTimestepSeconds:Float;
-  final modelRevision:Int64;
-  final calibrationRevision:Int64;
-  final startPositionTolerances:Map<String, Float> = new Map();
+  final startPositionTolerances:Map<String, Float> = Map();
 
   public function new(axes:Array<MotionAxis>,
-      fixedTimestepSeconds:Float,
-      modelRevision:Int64,
-      calibrationRevision:Int64,
+      final fixedTimestepSeconds:Float,
+      final modelRevision:Int64,
+      final calibrationRevision:Int64,
       ?startPositionTolerances:Map<String, Float>) {
     this.axes = axes.copy();
-    this.fixedTimestepSeconds = fixedTimestepSeconds;
-    this.modelRevision = modelRevision;
-    this.calibrationRevision = calibrationRevision;
     if (startPositionTolerances != null) {
       for (id => tolerance in startPositionTolerances) {
         if (axis(id) == null || !Math.isFinite(tolerance)
@@ -67,19 +61,19 @@ class PathPlanner {
   }
 
   public function planLinear(start:Array<Float>, request:LinearPathPlanRequest):PlanningResult {
-    var target = request.target;
-    var feed = request.feed;
-    var options = request.options;
+    final target = request.target;
+    final feed = request.feed;
+    final options = request.options;
     if (target == null || feed == null) throw "Linear move needs a target and feed";
-    var xAxis = requireAxis("x");
-    var yAxis = requireAxis("y");
-    var zAxis = requireAxis("z");
-    var current = new PathPoint(xAxis.logicalPosition(start),
+    final xAxis = requireAxis("x");
+    final yAxis = requireAxis("y");
+    final zAxis = requireAxis("z");
+    final current = PathPoint(xAxis.logicalPosition(start),
       yAxis.logicalPosition(start),
       zAxis.logicalPosition(start));
-    var chosen = options ?? new MotionOptions(feed.value, 0.0, 0.0);
-    var maxVelocity = chosen.maxVelocity <= 0.0 ? feed.value : Math.min(feed.value, chosen.maxVelocity);
-    var resolved = new MotionOptions(maxVelocity, chosen.maxAcceleration, chosen.maxJerk);
+    final chosen = options ?? MotionOptions(feed.value, 0.0, 0.0);
+    final maxVelocity = chosen.maxVelocity <= 0.0 ? feed.value : Math.min(feed.value, chosen.maxVelocity);
+    final resolved = MotionOptions(maxVelocity, chosen.maxAcceleration, chosen.maxJerk);
     return plan(start,
       {
         path: GeometricPath.lines([current, target]),
@@ -89,12 +83,12 @@ class PathPlanner {
   }
 
   public function plan(start:Array<Float>, request:PathPlanRequest):PlanningResult {
-    var path = request.path;
-    var pathOptions = request.pathOptions;
-    var motionOptions = request.motionOptions;
+    final path = request.path;
+    final pathOptions = request.pathOptions;
+    final motionOptions = request.motionOptions;
     var diagnostics:Array<String> = [];
     if (path == null) throw "Cartesian path is required";
-    var options = pathOptions ?? PathPlanningOptions.exactStopMode();
+    final options = pathOptions ?? PathPlanningOptions.exactStopMode();
     var planningPath = path;
     if (!options.exactStop && options.blendTolerance > 0.0) {
       // Rounded corners are worth keeping where the axes can take them at a good share of the path speed.
@@ -109,27 +103,27 @@ class PathPlanner {
         cornerAcceleration = Math.min(cornerAcceleration,
           motionOptions.maxAcceleration);
       }
-      var blended = CornerBlender.blend(path,
+      final blended = CornerBlender.blend(path,
         options.blendTolerance * CornerBlender.GEOMETRY_SHARE,
         options.maxBlendTurnAngleRadians,
         CornerBlender.minimumRadius(cornerSpeed, cornerAcceleration));
       planningPath = blended.path;
       diagnostics = blended.diagnostics;
     }
-    var xAxis = requireAxis("x");
-    var yAxis = requireAxis("y");
-    var zAxis = requireAxis("z");
-    var first = path.primitives[0].pointAt(0.0);
+    final xAxis = requireAxis("x");
+    final yAxis = requireAxis("y");
+    final zAxis = requireAxis("z");
+    final first = path.primitives[0].pointAt(0.0);
     checkStartCoordinate(xAxis, "x", start, first.x);
     checkStartCoordinate(yAxis, "y", start, first.y);
     checkStartCoordinate(zAxis, "z", start, first.z);
 
-    var jointCount = start.length;
-    var directAxes = [xAxis, yAxis, zAxis];
+    final jointCount = start.length;
+    final directAxes = [xAxis, yAxis, zAxis];
     validatePathLimits(planningPath, directAxes);
-    var maxVelocity:Array<Float> = [];
-    var maxAcceleration:Array<Float> = [];
-    var jointUnits:Array<Float> = [];
+    final maxVelocity:Array<Float> = [];
+    final maxAcceleration:Array<Float> = [];
+    final jointUnits:Array<Float> = [];
     maxVelocity.resize(jointCount);
     maxAcceleration.resize(jointCount);
     jointUnits.resize(jointCount);
@@ -138,14 +132,14 @@ class PathPlanner {
       maxAcceleration[joint] = 1e8;
       jointUnits[joint] = 1.0;
     }
-    var requested = motionOptions ?? new MotionOptions();
-    var unit:Array<Float> = [];
+    final requested = motionOptions ?? MotionOptions();
+    final unit:Array<Float> = [];
     unit.resize(jointCount);
     for (direct in directAxes) {
       for (joint in 0...jointCount) unit[joint] = 0.0;
       direct.writeLogicalDelta(unit, 1.0);
       for (joint in direct.jointIndices) {
-        var scale = Math.abs(unit[joint]);
+        final scale = Math.abs(unit[joint]);
         jointUnits[joint] = scale;
         maxVelocity[joint] = direct.maxVelocity * scale;
         maxAcceleration[joint] = direct.maxAcceleration * scale;
@@ -155,10 +149,10 @@ class PathPlanner {
         }
       }
     }
-    var segments:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
+    final segments:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
     // Numerical primitive boundaries are not physical speed constraints.
     // Time each continuous section as a whole; non-C2 joins require rest.
-    var sections:Array<Array<PathPrimitive>> = [];
+    final sections:Array<Array<PathPrimitive>> = [];
     for (primitive in planningPath.primitives) {
       if (primitive.length() <= 1e-12) continue;
       var current:Null<Array<PathPrimitive>> = sections.length == 0 ? null : sections[sections.length - 1];
@@ -172,21 +166,21 @@ class PathPlanner {
     var previousEnd:Null<PathPoint> = null;
     var worstTaskDeviation = 0.0;
     var worstTaskTime = 0.0;
-    var q:Array<Float> = [];
-    var qPrime:Array<Float> = [];
-    var qDoublePrime:Array<Float> = [];
-    var scratchActual:Array<Float> = [];
-    var scratchValues:Array<Float> = [];
+    final q:Array<Float> = [];
+    final qPrime:Array<Float> = [];
+    final qDoublePrime:Array<Float> = [];
+    final scratchActual:Array<Float> = [];
+    final scratchValues:Array<Float> = [];
     q.resize(jointCount);
     qPrime.resize(jointCount);
     qDoublePrime.resize(jointCount);
     scratchActual.resize(jointCount);
     scratchValues.resize(jointCount);
-    var invJointUnits:Array<Float> = [];
+    final invJointUnits:Array<Float> = [];
     invJointUnits.resize(jointCount);
     for (joint in 0...jointCount) invJointUnits[joint] = 1.0 / jointUnits[joint];
-    var limitVelocity:Array<Float> = [];
-    var limitAcceleration:Array<Float> = [];
+    final limitVelocity:Array<Float> = [];
+    final limitAcceleration:Array<Float> = [];
     limitVelocity.resize(jointCount);
     limitAcceleration.resize(jointCount);
     for (joint in 0...jointCount) {
@@ -194,22 +188,22 @@ class PathPlanner {
       limitAcceleration[joint] = maxAcceleration[joint] * invJointUnits[joint] * 0.999;
     }
     for (section in sections) {
-      var distances:Array<Float> = [];
-      var positions:Array<Array<Float>> = [];
-      var firstDerivatives:Array<Array<Float>> = [];
-      var second:Array<Array<Float>> = [];
+      final distances:Array<Float> = [];
+      final positions:Array<Array<Float>> = [];
+      final firstDerivatives:Array<Array<Float>> = [];
+      final second:Array<Array<Float>> = [];
       var sectionDistance = 0.0;
       for (primitive in section) {
-        var length = primitive.length();
-        var primitiveStart = primitive.pointAt(0.0);
+        final length = primitive.length();
+        final primitiveStart = primitive.pointAt(0.0);
         if (previousEnd != null
           && previousEnd.distanceTo(primitiveStart) > 1e-8) {
           throw "Path primitives must form a connected path";
         }
         previousEnd = primitive.pointAt(length);
-        var kind = primitive.kind();
+        final kind = primitive.kind();
         var count = 1;
-        var circularPrimitive = primitive as? motionkit.path.CircularSegment;
+        final circularPrimitive = primitive as? motionkit.path.CircularSegment;
         if (primitive is ArcSegment) {
           count = Math.ceil(Math.abs(primitive.sweepAngle) * 16.0);
         } else if (circularPrimitive != null) {
@@ -218,15 +212,15 @@ class PathPlanner {
           count = 32;
         }
         for (index in (distances.length == 0 ? 0 : 1)...(count + 1)) {
-          var distance = index == count ? length : length * index / count;
-          var point = primitive.pointAt(distance);
-          var tangent = primitive.tangentAt(distance);
-          var curvature = primitive.curvatureAt(distance);
+          final distance = index == count ? length : length * index / count;
+          final point = primitive.pointAt(distance);
+          final tangent = primitive.tangentAt(distance);
+          final curvature = primitive.curvatureAt(distance);
           var s0:Float;
           var s1:Float;
           var s2:Float;
           if (circularPrimitive != null) {
-            var secondDerivative = circularPrimitive.secondDerivativeAt(distance);
+            final secondDerivative = circularPrimitive.secondDerivativeAt(distance);
             s0 = secondDerivative[0];
             s1 = secondDerivative[1];
             s2 = secondDerivative[2];
@@ -252,14 +246,14 @@ class PathPlanner {
           distances.push(sectionDistance + distance);
           // The lowering tolerance is a Cartesian distance. Retiming and
           // Hermite fitting use equivalent carriage units for every shaft too.
-          var posRow:Array<Float> = [];
-          var firstRow:Array<Float> = [];
-          var secondRow:Array<Float> = [];
+          final posRow:Array<Float> = [];
+          final firstRow:Array<Float> = [];
+          final secondRow:Array<Float> = [];
           posRow.resize(jointCount);
           firstRow.resize(jointCount);
           secondRow.resize(jointCount);
           for (joint in 0...jointCount) {
-            var invScale = invJointUnits[joint];
+            final invScale = invJointUnits[joint];
             posRow[joint] = q[joint] * invScale;
             firstRow[joint] = qPrime[joint] * invScale;
             secondRow[joint] = qDoublePrime[joint] * invScale;
@@ -270,10 +264,10 @@ class PathPlanner {
         }
         sectionDistance += length;
       }
-      var jointPath = new JointPathSamples(distances, positions, firstDerivatives, second);
-      var speedCaps:Array<Float> = [];
+      final jointPath = JointPathSamples(distances, positions, firstDerivatives, second);
+      final speedCaps:Array<Float> = [];
       if (requested.maxVelocity > 0.0) {
-        var capCount = distances.length - 1;
+        final capCount = distances.length - 1;
         if (capCount > 0) {
           speedCaps.resize(capCount);
           for (i in 0...capCount) speedCaps[i] = requested.maxVelocity;
@@ -281,42 +275,42 @@ class PathPlanner {
       }
       // Leave room for nanosecond stage rounding and Hermite coefficient
       // roundoff before the runtime validates exact polynomial extrema.
-      var limits = new PathTimingLimits(limitVelocity, limitAcceleration, speedCaps, 0.0, 0.0);
-      var loweringTolerance = options.exactStop ? 1e-6 : Math.min(1e-6, options.blendTolerance * 0.01);
-      var timed = new ToppraPathTiming(loweringTolerance).time(jointPath, limits);
-      var pieceDuration = timed.trajectory.durationSeconds();
-      var sampleCount = Math.ceil(pieceDuration / 0.001);
+      final limits = PathTimingLimits(limitVelocity, limitAcceleration, speedCaps, 0.0, 0.0);
+      final loweringTolerance = options.exactStop ? 1e-6 : Math.min(1e-6, options.blendTolerance * 0.01);
+      final timed = ToppraPathTiming(loweringTolerance).time(jointPath, limits);
+      final pieceDuration = timed.trajectory.durationSeconds();
+      final sampleCount = Math.ceil(pieceDuration / 0.001);
       for (sampleIndex in 0...(sampleCount + 1)) {
-        var localTime = pieceDuration * sampleIndex / sampleCount;
+        final localTime = pieceDuration * sampleIndex / sampleCount;
         timed.trajectory.evaluatePositionsInto(localTime, scratchActual);
         for (joint in 0...jointCount) scratchActual[joint] *= jointUnits[joint];
-        var tool = new PathPoint(xAxis.logicalPosition(scratchActual),
+        final tool = PathPoint(xAxis.logicalPosition(scratchActual),
           yAxis.logicalPosition(scratchActual),
           zAxis.logicalPosition(scratchActual));
-        var deviation = distanceToAuthoredPath(tool, path);
+        final deviation = distanceToAuthoredPath(tool, path);
         if (deviation > worstTaskDeviation) {
           worstTaskDeviation = deviation;
           worstTaskTime = Int64.toFloat(offset) * 1e-9 + localTime;
         }
       }
-      var pieceSegments = timed.trajectory.segments();
+      final pieceSegments = timed.trajectory.segments();
       for (segment in pieceSegments) {
         // Fit each independent coordinate once. Followers come from the axis mapping,
         // rather than independent Hermite fits whose large coefficients can drift apart.
-        var powerCount = segment.coefficients[0].length;
-        var coefficients:Array<Array<Float>> = [];
+        final powerCount = segment.coefficients[0].length;
+        final coefficients:Array<Array<Float>> = [];
         for (joint in 0...jointCount) {
-          var srcRow = segment.coefficients[joint];
-          var dstRow:Array<Float> = [];
+          final srcRow = segment.coefficients[joint];
+          final dstRow:Array<Float> = [];
           dstRow.resize(powerCount);
-          var scale = jointUnits[joint];
+          final scale = jointUnits[joint];
           for (power in 0...powerCount) dstRow[power] = srcRow[power] * scale;
           coefficients.push(dstRow);
         }
         for (power in 0...powerCount) {
           for (joint in 0...jointCount) scratchValues[joint] = coefficients[joint][power];
           for (direct in directAxes) {
-            var logical = power
+            final logical = power
               == 0 ? direct.logicalPosition(scratchValues) : scratchValues[direct.jointIndices[0]]
               / direct.jointScale(0);
             if (power == 0) direct.writeLogicalPosition(scratchValues, logical);
@@ -330,7 +324,7 @@ class PathPlanner {
           coefficients: coefficients
         });
       }
-      var last = pieceSegments[pieceSegments.length - 1];
+      final last = pieceSegments[pieceSegments.length - 1];
       offset = Int64.add(offset, Int64.add(last.timeFromStartNs, last.durationNs));
       timed.releaseDistanceMap();
       timed.trajectory.dispose();
@@ -342,9 +336,9 @@ class PathPlanner {
         diagnostics: diagnostics
       };
     }
-    var finalPoint = previousEnd;
+    final finalPoint = previousEnd;
     if (finalPoint == null) throw "Cartesian path has no endpoint";
-    var finalPosition = start.copy();
+    final finalPosition = start.copy();
     xAxis.writeLogicalPosition(finalPosition, finalPoint.x);
     yAxis.writeLogicalPosition(finalPosition, finalPoint.y);
     zAxis.writeLogicalPosition(finalPosition, finalPoint.z);
@@ -353,16 +347,16 @@ class PathPlanner {
       durationNs: Int64.ofInt(1),
       coefficients: [for (position in finalPosition) [position]]
     });
-    var result = Trajectory.fromSegments(segments);
-    var validation = new ValidationLimits(start.length, modelRevision, calibrationRevision);
+    final result = Trajectory.fromSegments(segments);
+    final validation = ValidationLimits(start.length, modelRevision, calibrationRevision);
     validation.continuity(0, 1e-9);
     for (joint in 0...start.length) {
       validation.velocity(joint, maxVelocity[joint] / jointUnits[joint]);
       validation.acceleration(joint, maxAcceleration[joint] / jointUnits[joint]);
     }
     for (direct in [xAxis, yAxis, zAxis]) {
-      var lower = start.copy();
-      var upper = start.copy();
+      final lower = start.copy();
+      final upper = start.copy();
       direct.writeLogicalPosition(lower, direct.lowerLimit);
       direct.writeLogicalPosition(upper, direct.upperLimit);
       for (joint in direct.jointIndices) {
@@ -373,14 +367,14 @@ class PathPlanner {
     }
     // Cartesian claims are in metres. Validate every mapped shaft in equivalent
     // carriage units, so a screw ratio does not turn a 1 nm seam claim into radians.
-    var normalized = Trajectory.fromSegments([for (segment in segments) {
+    final normalized = Trajectory.fromSegments([for (segment in segments) {
       timeFromStartNs: segment.timeFromStartNs, durationNs: segment.durationNs,
       coefficients: [for (joint in 0...start.length) [for (value in segment.coefficients[joint]) value
         / jointUnits[joint]]]
     }]);
-    var report = normalized.validate(validation);
+    final report = normalized.validate(validation);
     normalized.dispose();
-    var tolerance = options.exactStop || options.blendTolerance == 0.0 ? 1e-5 : options.blendTolerance;
+    final tolerance = options.exactStop || options.blendTolerance == 0.0 ? 1e-5 : options.blendTolerance;
     report.setTaskSpace(worstTaskDeviation
       <= tolerance ? TrajectoryCoreConstants.MK_CHECK_PASSED : TrajectoryCoreConstants.MK_CHECK_FAILED,
       worstTaskDeviation,
@@ -389,7 +383,7 @@ class PathPlanner {
       Int64.ofInt(1000000));
     if (report.hasFailure()) {
       for (index in 0...report.checks.length) {
-        var check = report.checks[index];
+        final check = report.checks[index];
         if (check.status == TrajectoryCoreConstants.MK_CHECK_FAILED)
           throw 'Timed Cartesian path check $index failed: ${check.value} > ${check.limit} at ${check.timeSeconds}';
       }
@@ -403,24 +397,24 @@ class PathPlanner {
     for (primitive in path.primitives) {
       switch primitive {
         case line is LineSegment:
-          var length = line.length();
+          final length = line.length();
           if (length <= 0.0) {
             closest = Math.min(closest, point.distanceTo(line.start));
             continue;
           }
-          var directionX = (line.end.x - line.start.x) / length;
-          var directionY = (line.end.y - line.start.y) / length;
-          var directionZ = (line.end.z - line.start.z) / length;
-          var projection = (point.x - line.start.x)
+          final directionX = (line.end.x - line.start.x) / length;
+          final directionY = (line.end.y - line.start.y) / length;
+          final directionZ = (line.end.z - line.start.z) / length;
+          final projection = (point.x - line.start.x)
             * directionX + (point.y - line.start.y) * directionY + (point.z - line.start.z) * directionZ;
           closest = Math.min(closest, point.distanceTo(line.pointAt(Math.max(0.0, Math.min(length, projection)))));
         case arc is ArcSegment:
-          var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
-          var baseShift = Math.round((arc.startAngle - angle) / (2.0 * Math.PI));
+          final angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
+          final baseShift = Math.round((arc.startAngle - angle) / (2.0 * Math.PI));
           for (shift in -2...3) {
-            var candidate = angle + 2.0 * Math.PI * (baseShift + shift);
-            var fraction = arc.sweepAngle == 0.0 ? 0.0 : (candidate - arc.startAngle) / arc.sweepAngle;
-            var distance = arc.length() * Math.max(0.0, Math.min(1.0, fraction));
+            final candidate = angle + 2.0 * Math.PI * (baseShift + shift);
+            final fraction = arc.sweepAngle == 0.0 ? 0.0 : (candidate - arc.startAngle) / arc.sweepAngle;
+            final distance = arc.length() * Math.max(0.0, Math.min(1.0, fraction));
             closest = Math.min(closest, point.distanceTo(arc.pointAt(distance)));
           }
         case circular is motionkit.path.CircularSegment:
@@ -437,9 +431,9 @@ class PathPlanner {
 
   function validatePathLimits(path:GeometricPath, directAxes:Array<MotionAxis>):Void {
     for (primitive in path.primitives) {
-      var length = primitive.length();
+      final length = primitive.length();
       for (sampleIndex in 0...65) {
-        var point = primitive.pointAt(length * sampleIndex / 64.0);
+        final point = primitive.pointAt(length * sampleIndex / 64.0);
         checkAxisLimit(directAxes[0], "x", point.x);
         checkAxisLimit(directAxes[1], "y", point.y);
         checkAxisLimit(directAxes[2], "z", point.z);
@@ -448,20 +442,20 @@ class PathPlanner {
   }
 
   static inline function checkAxisLimit(axis:MotionAxis, name:String, value:Float):Void {
-    var roundoff = 1e-12 * Math.max(1.0, axis.upperLimit - axis.lowerLimit);
+    final roundoff = 1e-12 * Math.max(1.0, axis.upperLimit - axis.lowerLimit);
     if (value < axis.lowerLimit - roundoff || value > axis.upperLimit + roundoff)
       throw 'Axis "$name" path point $value is outside its limits';
   }
 
   function checkStartCoordinate(axis:MotionAxis, name:String, start:Array<Float>, expected:Float):Void {
-    var actual = axis.logicalPosition(start);
-    var tolerance = startPositionTolerances.get(name);
+    final actual = axis.logicalPosition(start);
+    final tolerance = startPositionTolerances.get(name);
     if (Math.abs(actual - expected) > (tolerance ?? 1e-8))
       throw 'Cartesian path starts at $expected but axis $name is at $actual';
   }
 
   function requireAxis(id:String):MotionAxis {
-    var result = axis(id);
+    final result = axis(id);
     if (result == null) throw 'Motion system needs a "$id" axis';
     return result;
   }

@@ -34,7 +34,9 @@ class RoofPanels {
     var total = 0.0;
     for (face in faces) {
       for (i in 2...face.length) {
-        final a = face[0], b = face[i - 1], c = face[i];
+        final a = face[0];
+        final b = face[i - 1];
+        final c = face[i];
         total += triangle(a, b, c) * ((a.z - base) + (b.z - base) + (c.z - base)) / 3;
       }
     }
@@ -49,7 +51,8 @@ class RoofPanels {
     if (face.length == 0) return result;
     var a = face[face.length - 1];
     for (b in face) {
-      final u = horizontal ? a.x : a.y, v = horizontal ? b.x : b.y;
+      final u = horizontal ? a.x : a.y;
+      final v = horizontal ? b.x : b.y;
       if ((u < bound && v > bound) || (u > bound && v < bound)) {
         final t = (bound - u) / (v - u);
         result.push({
@@ -70,7 +73,7 @@ class RoofPanels {
       final strip = clip(clip(face, acrossX, low, true), acrossX, high, false);
       if (strip.length >= 3) parts.push(strip);
     }
-    return new RoofPanels(parts);
+    return RoofPanels(parts);
   }
 
   public function over(w:Wall):RoofPanels {
@@ -80,7 +83,7 @@ class RoofPanels {
       final panel = clip(clip(strip, false, w.bottom(), true), false, w.top(), false);
       if (panel.length >= 3) parts.push(panel);
     }
-    return new RoofPanels(parts);
+    return RoofPanels(parts);
   }
 
   /** Return distinct connected spans, including the two sides of a courtyard.
@@ -100,8 +103,10 @@ class RoofPanels {
       var a = face[face.length - 1];
       final hits:Array<ProfilePoint> = [];
       for (b in face) {
-        final l = alongX ? a.x : a.y, r = alongX ? b.x : b.y;
-        final u = alongX ? a.y : a.x, v = alongX ? b.y : b.x;
+        final l = alongX ? a.x : a.y;
+        final r = alongX ? b.x : b.y;
+        final u = alongX ? a.y : a.x;
+        final v = alongX ? b.y : b.x;
         if (offset == null) add({u: l, z: a.z}, {u: r, z: b.z}, u, v);
         else if (u != v && offset >= Math.min(u, v) && offset < Math.max(u, v)) {
           final t = (offset - u) / (v - u);
@@ -115,10 +120,13 @@ class RoofPanels {
     if (offset == null && upper) {
       for (i in 0...segments.length) {
         for (j in 0...i) {
-          final p = segments[i], q = segments[j];
-          final l = Math.max(p.a.u, q.a.u), r = Math.min(p.b.u, q.b.u);
+          final p = segments[i];
+          final q = segments[j];
+          final l = Math.max(p.a.u, q.a.u);
+          final r = Math.min(p.b.u, q.b.u);
           if (r <= l) continue;
-          final f = at(p.a, p.b, l) - at(q.a, q.b, l), g = at(p.a, p.b, r) - at(q.a, q.b, r);
+          final f = at(p.a, p.b, l) - at(q.a, q.b, l);
+          final g = at(p.a, p.b, r) - at(q.a, q.b, r);
           if (f * g < 0) breaks.push(l + (r - l) * f / (f - g));
         }
       }
@@ -127,10 +135,12 @@ class RoofPanels {
     final paths:Array<Array<ProfilePoint>> = [];
     var path:Array<ProfilePoint> = [];
     for (i in 1...breaks.length) {
-      final l = breaks[i - 1], r = breaks[i];
+      final l = breaks[i - 1];
+      final r = breaks[i];
       if (r - l < 1e-7) continue;
       var z = Math.NEGATIVE_INFINITY;
-      var start = 0.0, end = 0.0;
+      var start = 0.0;
+      var end = 0.0;
       for (s in segments) {
         if (s.a.u <= l && s.b.u >= r) {
           final mid = (l + r) / 2;

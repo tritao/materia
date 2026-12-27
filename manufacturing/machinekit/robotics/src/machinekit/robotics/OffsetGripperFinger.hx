@@ -17,15 +17,15 @@ import materia.assembly.AssemblyFrames;
 class OffsetGripperFinger extends MachineComponent {
   public final spec:OffsetFingerSpec;
   public final variant:ManufacturingVariant;
-  static final familyCache = new machinekit.cache.Once<ComponentFamily>();
+  static final familyCache = machinekit.cache.Once<ComponentFamily>();
   public static function variants():Array<ManufacturingVariant> return [
-    new ManufacturingVariant("cnc-aluminium",
+    ManufacturingVariant("cnc-aluminium",
       "cnc-milling",
       "aluminium 6061",
       "prototype",
       [],
       ["CAM and workholding", "tolerances and bolt preload", "stiffness and gripping-force derating"]),
-    new ManufacturingVariant("sls-pa12",
+    ManufacturingVariant("sls-pa12",
       "sls",
       "PA12 nylon",
       "prototype",
@@ -48,13 +48,13 @@ class OffsetGripperFinger extends MachineComponent {
     throw 'Unknown offset finger variant "$id"';
   }
   public function new(left:Bool = true, variantId:String = "cnc-aluminium") {
-    var definition = lookup(variantId);
+    final definition = lookup(variantId);
     super('OFFSET-FINGER-${left ? "L" : "R"}-$variantId',
       "Offset gripper finger, " + definition.process,
       definition.material);
-    spec = new OffsetFingerSpec(left);
+    spec = OffsetFingerSpec(left);
     variant = definition;
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.translation(spec.mountX, OffsetFingerSpec.MOUNT_Y, spec.mountZ));
     addConnector("contact",
@@ -63,23 +63,23 @@ class OffsetGripperFinger extends MachineComponent {
   }
   public static function family():ComponentFamily {
     return familyCache.get(() -> {
-      var recipe = new ComponentType("machinekit.robotics.offset-gripper-finger",
+      final recipe = ComponentType("machinekit.robotics.offset-gripper-finger",
         [
           ComponentRecipeSupport.choice("side", ["left", "right"], "left"),
           ComponentRecipeSupport.choice("variant", ["cnc-aluminium", "sls-pa12"], "cnc-aluminium")
         ],
-        v -> new OffsetGripperFinger(v.token("side") == "left", v.token("variant")),
+        v -> OffsetGripperFinger(v.token("side") == "left", v.token("variant")),
         true,
         false,
         null,
         false)
         .numbered(v -> 'OFFSET-FINGER-${v.token("side") == "left" ? "L" : "R"}-${v.token("variant").toUpperCase()}')
         .procured(v -> Make(lookup(v.token("variant")).process));
-      return new ComponentFamily(recipe.id, OffsetFingerSpec.INTERFACE_ID, recipe, variants());
+      return ComponentFamily(recipe.id, OffsetFingerSpec.INTERFACE_ID, recipe, variants());
     });
   }
   override public function componentType():Null<ComponentType> return family().recipe;
-  override public function values():ComponentValues return new ComponentValues().setToken("side",
+  override public function values():ComponentValues return ComponentValues().setToken("side",
     spec.left ? "left" : "right").setToken("variant",
     variant.id);
   override public function setMaterial(material:String):Void {
@@ -93,11 +93,11 @@ class OffsetGripperFinger extends MachineComponent {
   /** Owned sleeve solids; explicitly instantiate them in an assembly/BOM as hardware. */
   public function compressionSleeves():Array<Part> {
     if (variant.id != "sls-pa12") return [];
-    var seat = OffsetFingerSpec.MOUNT_Y;
+    final seat = OffsetFingerSpec.MOUNT_Y;
     return [for (x in spec.holes()) PartRecordings.evaluate(b -> {
       function along(radius:Float, y0:Float, y1:Float):Feature
-        return b.cylinderAlong(new Vector(x, 0, spec.mountZ), Vector.Y(), radius, y0, y1);
-      var blank = b.unionAll([along(3, seat, seat + 3.5), along(5, seat + 3.5, seat + 4.5)]);
+        return b.cylinderAlong(Vector(x, 0, spec.mountZ), Vector.Y(), radius, y0, y1);
+      final blank = b.unionAll([along(3, seat, seat + 3.5), along(5, seat + 3.5, seat + 4.5)]);
       b.cutAll(blank, [along(2.25, seat - 1, seat + 5.5)], ["Bore"]);
     })];
   }

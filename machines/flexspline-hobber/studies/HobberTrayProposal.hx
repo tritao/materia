@@ -21,18 +21,18 @@ class HobberTrayProposal {
 
   public function new() {
     folder = findFolder();
-    var record = R.parseJsonObject(readData(folder, "tray-mounting-proposal.json"));
+    final record = R.parseJsonObject(readData(folder, "tray-mounting-proposal.json"));
     revision = R.jsonString(record, "revision");
-    var tray = R.requireFieldObject(record, "tray", "tray proposal");
+    final tray = R.requireFieldObject(record, "tray", "tray proposal");
     blankMm = numbers(R.jsonArray(tray, "blankMm"));
     openingBoundsMm = numbers(R.jsonArray(tray, "openingBoundsMm"));
     outlineLoopsMm = [for (loop in R.jsonArray(tray, "outlineLoopsMm")) points(R.requireArray(loop, "tray outline"))];
-    var sockets = R.requireFieldObject(record, "sockets", "tray proposal");
+    final sockets = R.requireFieldObject(record, "sockets", "tray proposal");
     socketCount = R.jsonInteger(sockets, "count");
     socketPositionsMm = points(R.jsonArray(sockets, "positionsMm"));
     gasketPurchaseLengthM =
       R.jsonNumber(R.requireFieldObject(record, "gasket", "tray proposal"), "suggestedPurchaseLengthM");
-    var stack = R.requireFieldObject(record, "stackZMm", "tray proposal");
+    final stack = R.requireFieldObject(record, "stackZMm", "tray proposal");
     trayUndersideMm = R.jsonNumber(stack, "trayUnderside");
     trayTopMm = R.jsonNumber(stack, "trayTop");
     socketMouthMm = R.jsonNumber(stack, "socketMouthAndSeat");
@@ -48,7 +48,7 @@ class HobberTrayProposal {
     return [for (row in rows) numbers(R.requireArray(row, "tray point"))];
 
   static function numbers(values:Array<JsonValue>):Array<Float> return [for (value in values) {
-    var number = value.asNumber();
+    final number = value.asNumber();
     if (number == null) throw "Invalid tray proposal number";
     number;
   }];
@@ -57,7 +57,8 @@ class HobberTrayProposal {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json").isOk())
       {
-      var path = std.fs.Path.of(root).parent(), parent = path?.toString() ?? "";
+      final path = std.fs.Path.of(root).parent();
+      final parent = path?.toString() ?? "";
       if (parent == root || parent == "") throw "Cannot find tray proposal";
       root = parent;
     }

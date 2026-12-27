@@ -87,17 +87,18 @@ typedef FormerMachiningPlan = {
 
 class FormerConstruction {
   public static function recipeSnapshot(raw:std.json.JsonValue):FormerRecipe {
-    var obj = materia.casting.CastingRecordCodec.requireObject(raw, "former recipe");
+    final obj = materia.casting.CastingRecordCodec.requireObject(raw, "former recipe");
     materia.casting.CastingRecordCodec.jsonFields(obj,
       ["stocks", "cutters", "finishingStockMm", "toleranceMm", "pocketScrew"]);
-    var stocks = [for (row in materia.casting.CastingRecordCodec.jsonArray(obj,
+    final stocks = [for (row in materia.casting.CastingRecordCodec.jsonArray(obj,
       "stocks")) materia.tooling.ToolingCodec.stockSnapshot(row)];
-    var cutters:Array<FormerCutter> = [], ids:Map<String, Bool> = [];
+    final cutters:Array<FormerCutter> = [];
+    final ids:Map<String, Bool> = [];
     for (rowValue in materia.casting.CastingRecordCodec.jsonArray(obj, "cutters")) {
-      var row = materia.casting.CastingRecordCodec.requireObject(rowValue, "former cutter");
+      final row = materia.casting.CastingRecordCodec.requireObject(rowValue, "former cutter");
       materia.casting.CastingRecordCodec.jsonFields(row,
         ["id", "tipDiameterMm", "taperDegrees", "fluteLengthMm", "stickOutMm"]);
-      var tool:FormerCutter = {
+      final tool:FormerCutter = {
         id: materia.casting.CastingRecordCodec.jsonString(row, "id"),
         tipDiameterMm: materia.casting.CastingRecordCodec.jsonNumber(row, "tipDiameterMm"),
         taperDegrees: materia.casting.CastingRecordCodec.jsonNumber(row, "taperDegrees"),
@@ -129,13 +130,13 @@ class FormerConstruction {
       }
     }
     cutters.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var allowance = materia.casting.CastingRecordCodec.jsonNumber(obj, "finishingStockMm");
-    var tolerance = materia.casting.CastingRecordCodec.jsonNumber(obj, "toleranceMm");
+    final allowance = materia.casting.CastingRecordCodec.jsonNumber(obj, "finishingStockMm");
+    final tolerance = materia.casting.CastingRecordCodec.jsonNumber(obj, "toleranceMm");
     if (allowance < 0 || tolerance <= 0) throw "Invalid former finishing stock/tolerance";
-    var rawScrew = materia.casting.CastingRecordCodec.requireFieldObject(obj, "pocketScrew", "former pocket screw");
+    final rawScrew = materia.casting.CastingRecordCodec.requireFieldObject(obj, "pocketScrew", "former pocket screw");
     materia.casting.CastingRecordCodec.jsonFields(rawScrew,
       ["diameterMm", "lengthMm", "jigAngleDegrees", "edgeDistanceMm", "maximumPitchMm"]);
-    var screw:FormerPocketScrew = {
+    final screw:FormerPocketScrew = {
       diameterMm: materia.casting.CastingRecordCodec.jsonNumber(rawScrew, "diameterMm"),
       lengthMm: materia.casting.CastingRecordCodec.jsonNumber(rawScrew, "lengthMm"),
       jigAngleDegrees: materia.casting.CastingRecordCodec.jsonNumber(rawScrew, "jigAngleDegrees"),
@@ -169,7 +170,7 @@ class FormerConstruction {
   public static function solidStock(stocks:Array<PanelStockSpec>,
       heightMm:Float, widthMm:Float, depthMm:Float):Null<PanelStockSpec> {
     if (!Math.isFinite(heightMm) || heightMm <= 0) throw "Invalid former height";
-    var suitable = stocks.filter(stock -> stock.measuredThickness >= heightMm - 1e-7
+    final suitable = stocks.filter(stock -> stock.measuredThickness >= heightMm - 1e-7
       && ((stock.allowedRotations.contains(0) && widthMm <= stock.width && depthMm <= stock.height)
       || (stock.allowedRotations.contains(90) && depthMm <= stock.width && widthMm <= stock.height)));
     suitable.sort((a, b) -> a.measuredThickness == b.measuredThickness
@@ -180,7 +181,7 @@ class FormerConstruction {
   }
 
   public static function cutter(recipe:FormerRecipe, draftDegrees:Float, _id:String):Null<FormerCutter> {
-    var matching = recipe.cutters.filter(tool -> Math.abs(tool.taperDegrees - draftDegrees) < 1e-7);
+    final matching = recipe.cutters.filter(tool -> Math.abs(tool.taperDegrees - draftDegrees) < 1e-7);
     return matching.length == 0 ? null : matching[0];
   }
 }

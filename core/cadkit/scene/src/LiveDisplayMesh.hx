@@ -13,27 +13,31 @@ class LiveDisplayMesh {
 
   /** A fan's points for a disc inscribed in the square: the centre, then the rim counter-clockwise. */
   static function disc(rim:Int):Array<Array<Float>> {
-    var points:Array<Array<Float>> = [[0.0, 0.0]];
+    final points:Array<Array<Float>> = [[0.0, 0.0]];
     for (i in 0...rim) points.push([Math.cos(2 * Math.PI * i / rim), Math.sin(2 * Math.PI * i / rim)]);
     return points;
   }
 
   public static function build(detail:CadDetailGeometry):GeometryData {
-    var frame = detail.frame;
-    var halfWidth = detail.width / 2, halfHeight = detail.height / 2, lift = detail.width * 0.0002;
-    var corners = detail.source.round ? disc(RIM) : [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]];
-    var count = corners.length;
-    var positions = Bytes.alloc(count * 12), normals = Bytes.alloc(count * 12), uvs = Bytes.alloc(count * 8);
-    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-      high = [
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY
-      ];
+    final frame = detail.frame;
+    final halfWidth = detail.width / 2;
+    final halfHeight = detail.height / 2;
+    final lift = detail.width * 0.0002;
+    final corners = detail.source.round ? disc(RIM) : [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]];
+    final count = corners.length;
+    final positions = Bytes.alloc(count * 12);
+    final normals = Bytes.alloc(count * 12);
+    final uvs = Bytes.alloc(count * 8);
+    final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final high = [
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY
+    ];
     for (i in 0...count) {
-      var point = frame.toWorld(new cadkit.modeling.Vector(corners[i][0] * halfWidth,
+      final point = frame.toWorld(cadkit.modeling.Vector(corners[i][0] * halfWidth,
         corners[i][1] * halfHeight, lift));
-      var values = [point.x, point.y, point.z];
+      final values = [point.x, point.y, point.z];
       for (axis in 0...3) {
         positions.setFloat(i * 12 + axis * 4, values[axis]);
         low[axis] = Math.min(low[axis], values[axis]);
@@ -46,7 +50,7 @@ class LiveDisplayMesh {
       // Image rows run top-down.
       uvs.setFloat(i * 8 + 4, (1 - corners[i][1]) / 2);
     }
-    var result = new GeometryData();
+    final result = GeometryData();
     if (detail.source.round) {
       for (i in 1...count) result.addTriangle(0, i, i == count - 1 ? 1 : i + 1);
     } else {

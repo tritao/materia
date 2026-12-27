@@ -14,15 +14,19 @@ class PressSweepTests {
   static inline final CONTACT = 0.03;
 
   public static function run():Void {
-    var failures:Array<String> = [], report:Array<String> = [], runs = 0;
+    final failures:Array<String> = [];
+    final report:Array<String> = [];
+    var runs = 0;
     for (hand in hands) {
       for (height in heights) {
         for (yaw in yaws) {
           final label = 'press hand=$hand height=$height yaw=$yaw';
           final scenario = PressScenario.build(hand, height, yaw);
-          final worker = scenario.worker, body = worker.body;
-          final gate = new JobGate(worker, scenario.session, [scenario.hand], []);
-          var closest = Math.POSITIVE_INFINITY, ticks = 0;
+          final worker = scenario.worker;
+          final body = worker.body;
+          final gate = JobGate(worker, scenario.session, [scenario.hand], []);
+          var closest = Math.POSITIVE_INFINITY;
+          var ticks = 0;
           while (!worker.currentJobDone() && ticks++ < 900) {
             scenario.tick();
             gate.sample();

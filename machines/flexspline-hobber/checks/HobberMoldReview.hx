@@ -7,19 +7,19 @@ class HobberMoldReview {
    * certify bought lifting equipment or invent its permitted sling angle. */
   public static function liftingReview(document:materia.tooling.ToolingDocument,
       handling:materia.tooling.casting.CastingMoldPlan.HandlingPlan):Array<materia.tooling.ToolingValidation> {
-    var ids = materia.tooling.casting.CastHandling.liftingIds(document);
-    var inverse = materia.assembly.AssemblyFrames.inverse(document.setup.sourceToMold);
-    var center = materia.assembly.AssemblyFrames.transformPoint(inverse,
+    final ids = materia.tooling.casting.CastHandling.liftingIds(document);
+    final inverse = materia.assembly.AssemblyFrames.inverse(document.setup.sourceToMold);
+    final center = materia.assembly.AssemblyFrames.transformPoint(inverse,
       handling.centerOfMassMoldMm.x,
       handling.centerOfMassMoldMm.y,
       handling.centerOfMassMoldMm.z);
-    var points:Array<{id:String, x:Float, y:Float}> = [];
+    final points:Array<{id:String, x:Float, y:Float}> = [];
     for (point in document.input.liftingPoints) {
       if (ids.contains(point.id)) {
-        var insert = document.input.inserts.filter(insert -> insert.id == point.insertId)[0];
-        var hole = materia.tooling.casting.InsertFixturePlanner.holes(insert).filter(hole -> hole.id
+        final insert = document.input.inserts.filter(insert -> insert.id == point.insertId)[0];
+        final hole = materia.tooling.casting.InsertFixturePlanner.holes(insert).filter(hole -> hole.id
           == point.holeId)[0];
-        var entry = materia.assembly.AssemblyFrames.compose(insert.pose, hole.frame);
+        final entry = materia.assembly.AssemblyFrames.compose(insert.pose, hole.frame);
         points.push({id: point.id, x: entry.x, y: entry.y});
       }
     }
@@ -27,10 +27,11 @@ class HobberMoldReview {
       Math.atan2(b.y - center.y, b.x - center.x)));
     var inside = points.length >= 3;
     for (index in 0...points.length) {
-      var a = points[index], b = points[(index + 1) % points.length];
+      final a = points[index];
+      final b = points[(index + 1) % points.length];
       if ((b.x - a.x) * (center.y - a.y) - (b.y - a.y) * (center.x - a.x) <= 1e-7) inside = false;
     }
-    var checks = [materia.tooling.export.ToolingLoads.check("tooling.handling.lift-polygon",
+    final checks = [materia.tooling.export.ToolingLoads.check("tooling.handling.lift-polygon",
       ids,
       inside ? materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass
       : materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail,
@@ -38,13 +39,13 @@ class HobberMoldReview {
       ? "Source casting CoM lies strictly inside the declared attachment polygon in the upright lifting projection."
       : "Source casting CoM does not lie strictly inside the declared attachment polygon.",
       [])];
-    var rule = materia.casting.InsertAnchorage.InsertAnchorSelection.sourceDemandRule("hobber-source-anchors");
-    var vertical = handling.castingMassKg * rule.gravityMps2 * rule.demandFactor / Math.min(rule.liftingLoadPaths,
+    final rule = materia.casting.InsertAnchorage.InsertAnchorSelection.sourceDemandRule("hobber-source-anchors");
+    final vertical = handling.castingMassKg * rule.gravityMps2 * rule.demandFactor / Math.min(rule.liftingLoadPaths,
       points.length);
-    var x0 = Math.POSITIVE_INFINITY,
-      x1 = Math.NEGATIVE_INFINITY,
-      y0 = Math.POSITIVE_INFINITY,
-      y1 = Math.NEGATIVE_INFINITY;
+    var x0 = Math.POSITIVE_INFINITY;
+    var x1 = Math.NEGATIVE_INFINITY;
+    var y0 = Math.POSITIVE_INFINITY;
+    var y1 = Math.NEGATIVE_INFINITY;
     for (point in points) {
       x0 = Math.min(x0, point.x);
       x1 = Math.max(x1, point.x);
@@ -59,12 +60,16 @@ class HobberMoldReview {
         rectangle = false;
       }
     }
-    var shares:Array<String> = [];
+    final shares:Array<String> = [];
     if (rectangle && inside) {
-      var fx = (center.x - x0) / (x1 - x0), fy = (center.y - y0) / (y1 - y0);
-      var force = 0.0, mx = 0.0, my = 0.0, weight = handling.castingMassKg * rule.gravityMps2;
+      final fx = (center.x - x0) / (x1 - x0);
+      final fy = (center.y - y0) / (y1 - y0);
+      var force = 0.0;
+      var mx = 0.0;
+      var my = 0.0;
+      final weight = handling.castingMassKg * rule.gravityMps2;
       for (point in points) {
-        var load = weight * (Math.abs(point.x - x0)
+        final load = weight * (Math.abs(point.x - x0)
           < 1e-7 ? 1 - fx : fx) * (Math.abs(point.y - y0) < 1e-7 ? 1 - fy : fy);
         force += load;
         mx += load * point.x;
@@ -102,11 +107,12 @@ class HobberMoldReview {
   }
 
   public static function supportRecords(planned:CastingMoldPlan):Void {
-    var coreRecords = machinekit.tooling.ToolingFabricationExport.coreSupportRecords(planned.cores,
+    final coreRecords = machinekit.tooling.ToolingFabricationExport.coreSupportRecords(planned.cores,
       planned.panels.members.concat(planned.supportPanels));
     if (coreRecords.length != planned.cores.length) throw 'Every EPS unit needs a shop support record';
     for (index in 0...coreRecords.length) {
-      var record = coreRecords[index], manual = planned.cores[index].support.breakoutAfterLift;
+      final record = coreRecords[index];
+      final manual = planned.cores[index].support.breakoutAfterLift;
       if (manual == materia.casting.CastingRecordCodec.has(record,
         'withdrawal')) {
         throw 'EPS shop removal must match its checked/manual route: ' + record.coreId;
@@ -122,26 +128,26 @@ class HobberMoldReview {
       }
     }
     if (review.symmetricDifferenceMm3 > 1e-3) throw 'Hobber native reconstruction differs from source';
-    var cured = review.permanentGroups.filter(group -> group.id == 'cured-casting');
-    var lifted = planned.cores.filter(core -> core.support.breakoutAfterLift);
+    final cured = review.permanentGroups.filter(group -> group.id == 'cured-casting');
+    final lifted = planned.cores.filter(core -> core.support.breakoutAfterLift);
     if (cured.length
       != (lifted.length > 0 ? 1 : 0)) {
       throw 'Manually broken EPS must belong to the checked cured composite';
     }
-    var map = new Map<String, Array<String>>();
+    final map = Map<String, Array<String>>();
     for (group in review.assemblyGroups.concat(review.permanentGroups)) map.set(group.id, group.members);
     function leaves(id:String):Array<String> {
-      var group = map.get(id);
+      final group = map.get(id);
       return group == null ? [id] : [for (member in group) for (leaf in leaves(member)) leaf];
     }
-    var installed = [for (motion in review.assemblyMotions) for (id in leaves(motion.id)) id];
+    final installed = [for (motion in review.assemblyMotions) for (id in leaves(motion.id)) id];
     for (core in planned.cores) {
       for (id in materia.tooling.casting.MoldCores.assemblyMembers(core)) {
         if (installed.count(member -> member
           == id) != 1) {
           throw 'EPS assembly stock must be checked exactly once: ' + id;
         }
-        var inCured = cured.length == 1 && cured[0].members.contains(id);
+        final inCured = cured.length == 1 && cured[0].members.contains(id);
         if (inCured
           != core.support.breakoutAfterLift) {
           throw 'Cured lifting ownership differs from the EPS removal route: '
@@ -149,7 +155,7 @@ class HobberMoldReview {
         }
       }
     }
-    var breakup = review.demoldingSteps.filter(step -> step.kind
+    final breakup = review.demoldingSteps.filter(step -> step.kind
       == machinekit.tooling.CastingMoldCad.DemoldingStepKind.BreakoutEPS);
     if (breakup.length != planned.cores.count(core -> core.support.breakoutAfterLift)
       || breakup.any(step -> step.status
@@ -157,9 +163,9 @@ class HobberMoldReview {
       throw 'Sacrificial breakup must be an explicit unqualified manual step after lifting';
     }
     supportRecords(planned);
-    var memberIds = [for (member in machinekit.tooling.CastingMoldCad.assembly(planned).components()) member.id];
-    var playback = machinekit.tooling.MoldPlayback.frames(planned, review, memberIds);
-    var bondRelease = playback.filter(frame -> frame.action
+    final memberIds = [for (member in machinekit.tooling.CastingMoldCad.assembly(planned).components()) member.id];
+    final playback = machinekit.tooling.MoldPlayback.frames(planned, review, memberIds);
+    final bondRelease = playback.filter(frame -> frame.action
       == machinekit.tooling.MoldPlayback.MoldPlaybackAction.ReleaseCoreBonds);
     if (bondRelease.length != 1
       || bondRelease[0].status != materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) {
@@ -168,7 +174,7 @@ class HobberMoldReview {
     for (id in bondRelease[0].activeMemberIds) {
       if (!bondRelease[0].visibleMemberIds.contains(id)) throw 'Releasing an EPS bond must not remove the EPS: ' + id;
     }
-    var breakoutFrames = playback.filter(frame -> frame.action
+    final breakoutFrames = playback.filter(frame -> frame.action
       == machinekit.tooling.MoldPlayback.MoldPlaybackAction.BreakoutCore);
     if (breakoutFrames.length != breakup.length) throw 'Every manual EPS breakup needs its own playback snapshot';
     for (frame in breakoutFrames) {
@@ -176,7 +182,7 @@ class HobberMoldReview {
         if (frame.visibleMemberIds.contains(id)) throw 'Manual breakup must remove the sacrificial EPS: ' + id;
       }
     }
-    var finalFrame = playback[playback.length - 1];
+    final finalFrame = playback[playback.length - 1];
     if (finalFrame.visibleMemberIds.length != 1 || finalFrame.visibleMemberIds[0]
       != 'cured-casting') {
       throw 'All sacrificial EPS must be removed in the final playback';

@@ -51,15 +51,15 @@ class MoldAssemblyPlanner {
       sweep:ToolingSweepReport,
       motions:Array<{id:String, x:Float, y:Float, z:Float}>,
       groups:Array<{id:String, members:Array<String>}>):MoldAssemblyPlan {
-    var steps:Array<MoldAssemblyStep> = [], owner = new Map<String, MoldAssemblyStep>();
-    var groupMap = new Map<String, Array<String>>();
+    final steps:Array<MoldAssemblyStep> = [], owner = Map<String, MoldAssemblyStep>();
+    final groupMap = Map<String, Array<String>>();
     for (group in groups) {
       if (groupMap.exists(group.id)) throw "Duplicate assembly group: " + group.id;
       groupMap.set(group.id, group.members);
     }
     function leaves(id:String, visiting:Array<String>):Array<String> {
       if (visiting.contains(id)) throw "Cyclic assembly group: " + id;
-      var members = groupMap.get(id);
+      final members = groupMap.get(id);
       if (members == null) return [id];
       var result:Array<String> = [];
       for (member in members) result = result.concat(leaves(member, visiting.concat([id])));
@@ -74,7 +74,7 @@ class MoldAssemblyPlanner {
     }
     function manual(id:String,
         kind:MoldAssemblyStepKind, members:Array<String>, title:String, instruction:String):MoldAssemblyStep {
-      var step:MoldAssemblyStep = {
+      final step:MoldAssemblyStep = {
         id: id,
         kind: kind,
         title: title,
@@ -82,14 +82,14 @@ class MoldAssemblyPlanner {
         memberIds: members,
         highlightIds: members.copy(),
         dependsOn: [],
-        clearance: new AssemblyVector(0, 0, 0),
+        clearance: AssemblyVector(0, 0, 0),
         evidence: {kind: ManualOperation, checkedMember: null, blockers: [], travelMm: 0, toleranceMm3: 0}
       };
       add(step);
       return step;
     }
     function operation(member:String):MoldAssemblyStep {
-      var step = owner.get(member);
+      final step = owner.get(member);
       if (step == null) throw "Missing explicit assembly operation: " + member;
       return step;
     }
@@ -98,18 +98,18 @@ class MoldAssemblyPlanner {
     }
     function after(member:String, support:String):Void requires(operation(member), operation(support));
     function replaceStep(old:MoldAssemblyStep, next:MoldAssemblyStep):MoldAssemblyStep {
-      var index = steps.indexOf(old);
+      final index = steps.indexOf(old);
       if (index >= 0) steps[index] = next;
       for (member in next.memberIds) owner.set(member, next);
       return next;
     }
-    var byMotion = new Map<String, MoldAssemblyStep>();
+    final byMotion = Map<String, MoldAssemblyStep>();
     for (id in sweep.assemblyOrder) {
-      var matches = motions.filter(m -> m.id == id);
+      final matches = motions.filter(m -> m.id == id);
       if (matches.length != 1) throw "Missing or duplicate checked assembly motion: " + id;
-      var motion = matches[0], members = leaves(id, []);
+      final motion = matches[0], members = leaves(id, []);
       if (members.length == 0) throw "Empty assembly movement: " + id;
-      var step:MoldAssemblyStep = {
+      final step:MoldAssemblyStep = {
         id: "install-" + id,
         kind: Tooling,
         title: "Install " + id,
@@ -117,7 +117,7 @@ class MoldAssemblyPlanner {
         memberIds: members,
         highlightIds: members.copy(),
         dependsOn: [],
-        clearance: new AssemblyVector(motion.x * sweep.travelMm, motion.y * sweep.travelMm, motion.z * sweep.travelMm),
+        clearance: AssemblyVector(motion.x * sweep.travelMm, motion.y * sweep.travelMm, motion.z * sweep.travelMm),
         evidence: {
           kind: CheckedSweep,
           checkedMember: id,
@@ -130,13 +130,13 @@ class MoldAssemblyPlanner {
       byMotion.set(id, step);
     }
     for (edge in sweep.blocking) {
-      var before = byMotion.get(edge.movingId), later = byMotion.get(edge.blockerId);
+      final before = byMotion.get(edge.movingId), later = byMotion.get(edge.blockerId);
       if (before == null || later == null) throw "Unknown checked assembly dependency";
       requires(later, before);
     }
-    var base = p.panels.members[0].panel.id;
+    final base = p.panels.members[0].panel.id;
     for (panel in p.panels.members.concat(p.supportPanels)) {
-      var current = operation(panel.panel.id);
+      final current = operation(panel.panel.id);
       replaceStep(current, {
         id: current.id,
         kind: Panel,
@@ -149,7 +149,7 @@ class MoldAssemblyPlanner {
         evidence: current.evidence
       });
     }
-    var baseStep = operation(base);
+    final baseStep = operation(base);
     replaceStep(baseStep, {
       id: baseStep.id,
       kind: Base,
@@ -161,7 +161,7 @@ class MoldAssemblyPlanner {
       clearance: baseStep.clearance,
       evidence: baseStep.evidence
     });
-    var prepare = manual("prepare-base",
+    final prepare = manual("prepare-base",
       Preparation,
       [],
       "Prepare the mould base",
@@ -173,7 +173,7 @@ class MoldAssemblyPlanner {
     // The CAD producer expands these declared fasteners using the same occurrence contract.
     for (hardware in p.hardware) {
       if (!owner.exists(hardware.id)) {
-        var protection = hardware.kind == BoreMask || hardware.kind == BorePlug;
+        final protection = hardware.kind == BoreMask || hardware.kind == BorePlug;
         manual("fit-" + hardware.id,
           protection ? Protection : Fastening,
           ToolingHardwareMembers.of(hardware.id, hardware.kind),
@@ -182,7 +182,7 @@ class MoldAssemblyPlanner {
           : "Fit and secure this fastener set after its joined members are located. This is a manual operation.");
       }
     }
-    var attachments = new Map<String, Array<String>>();
+    final attachments = Map<String, Array<String>>();
     function attach(id:String, parts:Array<String>):Void {
       var known = attachments.get(id);
       if (known == null) {
@@ -197,14 +197,14 @@ class MoldAssemblyPlanner {
       if (hardware.attachmentIds != null) attach(hardware.id, hardware.attachmentIds);
     }
     for (fixture in p.fixtures) {
-      var insert = DatumFixtures.memberId(p, fixture.insertId), steel = operation(insert);
-      var support = switch fixture.support {
+      final insert = DatumFixtures.memberId(p, fixture.insertId), steel = operation(insert);
+      final support = switch fixture.support {
         case OnPanel(id):
           id;
         case OnDatum(volume, _, _):
           volume.id;
       };
-      var steelStep = replaceStep(steel, {
+      final steelStep = replaceStep(steel, {
         id: steel.id,
         kind: Steel,
         title: "Place steel insert " + fixture.insertId,
@@ -225,7 +225,7 @@ class MoldAssemblyPlanner {
       }
       for (fixing in fixture.fixings) {
         attach(fixing.hardwareId, [insert, fixing.panelId]);
-        var plug = DatumFixtures.plugId(p, fixture.insertId, fixing.sourceHoleId);
+        final plug = DatumFixtures.plugId(p, fixture.insertId, fixing.sourceHoleId);
         if (owner.exists(plug)) attach(plug, [insert]);
       }
       for (mask in fixture.boreMasks) {
@@ -234,9 +234,9 @@ class MoldAssemblyPlanner {
       }
     }
     for (hardware in p.hardware) {
-      var joined = attachments.get(hardware.id);
+      final joined = attachments.get(hardware.id);
       if (joined == null || joined.length == 0) throw "Missing hardware attachment relationship: " + hardware.id;
-      var step = operation(hardware.id);
+      final step = operation(hardware.id);
       for (part in joined) {
         after(hardware.id, part);
         if (!step.highlightIds.contains(part)) step.highlightIds.push(part);
@@ -246,7 +246,7 @@ class MoldAssemblyPlanner {
       operation(core.id);
       for (panel in core.support.panelIds) after(core.id, panel);
       if (core.support.foot != null) {
-        var foot = materia.tooling.ToolingIds.derive("", core.id, "-foot");
+        final foot = materia.tooling.ToolingIds.derive("", core.id, "-foot");
         if (!owner.exists(foot)) {
           manual("bond-" + foot,
             Tooling,
@@ -270,7 +270,7 @@ class MoldAssemblyPlanner {
     for (step in steps) {
       if (step != prepare && step != operation(base)) requires(step, prepare);
     }
-    var ready = manual("ready-to-pour",
+    final ready = manual("ready-to-pour",
       Ready,
       [],
       "Confirm tooling readiness",
@@ -283,7 +283,7 @@ class MoldAssemblyPlanner {
 
   /** Deterministic dependency order, preferring accessible box construction and promptly securing located parts. */
   public static function order(steps:Array<MoldAssemblyStep>):Array<MoldAssemblyStep> {
-    var byId = new Map<String, MoldAssemblyStep>();
+    final byId = Map<String, MoldAssemblyStep>();
     for (step in steps) {
       if (byId.exists(step.id)) throw "Duplicate assembly step: " + step.id;
       byId.set(step.id, step);
@@ -309,12 +309,13 @@ class MoldAssemblyPlanner {
       default:
         throw "Unknown assembly step kind";
     };
-    var pending = steps.copy();
+    final pending = steps.copy();
     pending.sort((a, b) -> {
-      var difference = rank(a.kind) - rank(b.kind);
+      final difference = rank(a.kind) - rank(b.kind);
       return difference == 0 ? std.Comparison.compare(a.id, b.id) : difference;
     });
-    var done = new Map<String, Bool>(), result:Array<MoldAssemblyStep> = [];
+    final done = Map<String, Bool>();
+    final result:Array<MoldAssemblyStep> = [];
     while (result.length < steps.length) {
       var next:Null<MoldAssemblyStep> = null;
       for (step in pending) {

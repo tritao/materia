@@ -17,9 +17,9 @@ class OpenProtocolResult {
       || frame.bytes.length != 232) {
       throw "Open Protocol requires a complete revision-1 tightening result";
     }
-    var bytes = frame.bytes;
+    final bytes = frame.bytes;
     // Every field tag must occur at its published byte offset.
-    var offsets = [
+    final offsets = [
       20,
       26,
       30,
@@ -77,7 +77,7 @@ class OpenProtocolResult {
       }
     }
     program = OpenProtocolFrame.number(bytes, 90, 3).toInt();
-    var status = OpenProtocolFrame.number(bytes, 107, 1).toInt();
+    final status = OpenProtocolFrame.number(bytes, 107, 1).toInt();
     torqueStatus = OpenProtocolFrame.number(bytes, 110, 1).toInt();
     angleStatus = OpenProtocolFrame.number(bytes, 113, 1).toInt();
     if (program < 1

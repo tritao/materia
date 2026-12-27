@@ -20,18 +20,18 @@ class PresentationTests {
     check(rejected, "Invalid presentation accepted");
   }
   static function signature(frame:projectkit.presentation.PresentationEvaluator.PresentationFrame):String {
-    var ids = [for (id in frame.poses.keys()) id];
+    final ids = [for (id in frame.poses.keys()) id];
     std.Comparison.sort(ids);
-    var values:Array<String> = [];
+    final values:Array<String> = [];
     for (id in ids) {
-      var item = frame.poses.get(id);
+      final item = frame.poses.get(id);
       if (item == null) throw "Missing pose";
       values.push(id + ":" + item.x + ":" + item.y + ":" + item.z + ":" + '${frame.visibility.get(id)}');
     }
     return values.join("|") + ":" + frame.highlight.join(",") + ":" + frame.evidence;
   }
   static function pose(frame:PresentationEvaluator.PresentationFrame):AssemblyFrame {
-    var value = frame.poses.get("unit/a");
+    final value = frame.poses.get("unit/a");
     if (value == null) throw "Missing pose";
     return value;
   }
@@ -113,14 +113,14 @@ class PresentationTests {
 
   static function withView(v:PresentationView, ?visibility:Array<VisibilityRule>,
       ?sections:Array<SectionPlane>, ?source:PresentationSource):PresentationView
-    return new PresentationView(v.id, v.label, v.camera, visibility ?? v.visibility, sections ?? v.sections,
+    return PresentationView(v.id, v.label, v.camera, visibility ?? v.visibility, sections ?? v.sections,
       v.explode, source ?? v.source);
 
   static function withProcMotion(p:AssemblyPresentation, motion:PresentationMotion,
       ?source:PresentationSource):AssemblyPresentation {
-    var proc = p.procedures[0];
-    var step0 = proc.steps[0];
-    var leaf:PartSelector = {occurrence: "unit/a", subtree: false};
+    final proc = p.procedures[0];
+    final step0 = proc.steps[0];
+    final leaf:PartSelector = {occurrence: "unit/a", subtree: false};
     return withPres(p, null, null, null, null, [{
       id: proc.id,
       label: proc.label,
@@ -142,15 +142,15 @@ class PresentationTests {
   }
 
   static function rigidGroups(definition:AssemblyDefinition):Void {
-    var a:PartSelector = {occurrence: "unit/a",
-      subtree: false},
-      b:PartSelector = {occurrence: "unit/b", subtree: false};
-    var path:PresentationMotion = {
-      path: [new AssemblyVector(0, 0, 0), new AssemblyVector(0, 10, 0)],
+    final a:PartSelector = {occurrence: "unit/a",
+      subtree: false};
+    final b:PartSelector = {occurrence: "unit/b", subtree: false};
+    final path:PresentationMotion = {
+      path: [AssemblyVector(0, 0, 0), AssemblyVector(0, 10, 0)],
       evidence: Checked("swept-removal", Passed, "geometry", "group report")
     };
-    var members:Array<PartMotion> = [{select: a, motion: path}, {select: b, motion: path}];
-    var baseProc:Procedure = {
+    final members:Array<PartMotion> = [{select: a, motion: path}, {select: b, motion: path}];
+    final baseProc:Procedure = {
       id: "group",
       label: "Rigid group",
       kind: Disassembly,
@@ -169,35 +169,35 @@ class PresentationTests {
     record = PresentationCodec.decode(definition, PresentationCodec.encode(definition, record));
     check(materia.presentation.StepMotions.members(record.procedures[0].steps[0].action).length == 2,
       "Rigid group survives wire round trip");
-    var poses = new Map<String, AssemblyFrame>();
+    final poses = Map<String, AssemblyFrame>();
     for (id in ["unit/a", "unit/b"]) poses.set(id, AssemblyFrames.identity());
     var cursor = PresentationEvaluator.reset(record);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, "group", cursor.step, cursor.progress);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 0.5);
+    cursor = PresentationCursor(cursor.view, cursor.explode, "group", cursor.step, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 0.5);
     function y(frame:projectkit.presentation.PresentationEvaluator.PresentationFrame, id:String):Float {
-      var pose = frame.poses.get(id);
+      final pose = frame.poses.get(id);
       if (pose == null) throw "Missing group pose";
       return pose.y;
     }
     var frame = PresentationEvaluator.evaluate(definition, poses, record, cursor, "geometry");
     check(y(frame, "unit/a") == 5 && y(frame, "unit/b") == 5, "Rigid group moves all members together");
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 0);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 0);
     frame = PresentationEvaluator.evaluate(definition, poses, record, cursor, "geometry");
     check(frame.visibility.get("unit/a") == Hidden && frame.visibility.get("unit/b") == Hidden,
       "Rigid group completes atomically");
-    var reverse = projectkit.presentation.Procedures.reverse(record.procedures[0], "install", "Install group", []);
+    final reverse = projectkit.presentation.Procedures.reverse(record.procedures[0], "install", "Install group", []);
     record = withPres(record, null, null, null, null, record.procedures.concat([reverse]));
-    cursor = new PresentationCursor(cursor.view, cursor.explode, "install", cursor.step, cursor.progress);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, "install", cursor.step, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, poses, record, cursor, "geometry");
     check(y(frame, "unit/a") == 10 && y(frame, "unit/b") == 10, "Reversed group starts at its withdrawal endpoint");
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, poses, record, cursor, "geometry");
     check(frame.visibility.get("unit/a") == Shown && frame.visibility.get("unit/b") == Shown,
       "Reversed group installs all members");
     function withGroupAction(action:StepAction, ?source:PresentationSource):AssemblyPresentation {
-      var step = baseProc.steps[0];
+      final step = baseProc.steps[0];
       return withPres(record, null, null, null, null, [{
         id: baseProc.id,
         label: baseProc.label,
@@ -216,25 +216,25 @@ class PresentationTests {
     }
     rejects(() -> PresentationCodec.validate(definition, withGroupAction(RemoveGroup([]))));
     rejects(() -> PresentationCodec.validate(definition, withGroupAction(RemoveGroup([members[0], members[0]]))));
-    var blockedMembers:Array<PartMotion> = [
+    final blockedMembers:Array<PartMotion> = [
       members[0],
       {select: b, motion: {path: path.path, evidence: Checked("checker", Failed, "geometry", "blocked")}}
     ];
     record = withGroupAction(RemoveGroup(blockedMembers));
-    cursor = new PresentationCursor(cursor.view, cursor.explode, "group", cursor.step, cursor.progress);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 1);
+    cursor = PresentationCursor(cursor.view, cursor.explode, "group", cursor.step, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 1);
     frame = PresentationEvaluator.evaluate(definition, poses, record, cursor, "geometry");
     check(frame.evidence == "Failed" && y(frame, "unit/a") == 0 && y(frame, "unit/b") == 0,
       "One failed member blocks the entire rigid group");
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, poses, record, cursor, "geometry");
     check(frame.visibility.get("unit/a") == Shown && frame.visibility.get("unit/b") == Shown,
       "Failed group cannot be hidden by a completed cursor");
     rejects(() -> PresentationCodec.validate(definition, withGroupAction(RemoveGroup(blockedMembers), Authored)));
   }
   public static function run():Void {
-    var definition:AssemblyDefinition = {
+    final definition:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "test",
       definitions: [{id: "part", connectors: []}],
@@ -244,21 +244,21 @@ class PresentationTests {
       ],
       joints: []
     };
-    var select:PartSelector = {occurrence: "unit", subtree: true};
-    var leaf:PartSelector = {occurrence: "unit/a", subtree: false};
-    var motion:PresentationMotion = {
-      path: [new AssemblyVector(0, 0, 0), new AssemblyVector(0, 5, 0)],
+    final select:PartSelector = {occurrence: "unit", subtree: true};
+    final leaf:PartSelector = {occurrence: "unit/a", subtree: false};
+    final motion:PresentationMotion = {
+      path: [AssemblyVector(0, 0, 0), AssemblyVector(0, 5, 0)],
       evidence: Checked("checker", Failed, "geometry", "report")
     };
     var value:AssemblyPresentation = {
       schemaVersion: 1,
       definition: "test",
       defaultView: "assembled",
-      views: [new materia.presentation.AssemblyPresentation.PresentationView("assembled", "Assembled",
+      views: [materia.presentation.AssemblyPresentation.PresentationView("assembled", "Assembled",
         Frame([select], 0, 0, 1), [], [], 0)],
       explode: [
-        {select: select, direction: new AssemblyVector(1, 0, 0), distance: 10, stage: 1},
-        {select: leaf, direction: new AssemblyVector(0, 1, 0), distance: 20, stage: 2}
+        {select: select, direction: AssemblyVector(1, 0, 0), distance: 10, stage: 1},
+        {select: leaf, direction: AssemblyVector(0, 1, 0), distance: 20, stage: 2}
       ],
       procedures: [{
         id: "remove",
@@ -271,143 +271,144 @@ class PresentationTests {
         ]
       }]
     };
-    var compiled = new projectkit.presentation.CompiledPresentation(definition, value);
-    var compiledCursor = PresentationEvaluator.reset(value);
-    var compiledPoses:Map<String, AssemblyFrame> = [];
+    final compiled = projectkit.presentation.CompiledPresentation(definition, value);
+    final compiledCursor = PresentationEvaluator.reset(value);
+    final compiledPoses:Map<String, AssemblyFrame> = [];
     for (occurrence in definition.occurrences) compiledPoses.set(occurrence.id, occurrence.initialPose);
     check(signature(compiled.evaluate(compiledPoses, compiledCursor, "geometry"))
       == signature(PresentationEvaluator.evaluate(definition, compiledPoses, value, compiledCursor, "geometry")),
       "compiled and boundary-validated presentation evaluation agree");
-    var badView = withPres(value, null, "missing");
+    final badView = withPres(value, null, "missing");
     check(compiled.evaluate(compiledPoses, compiledCursor, "geometry").view == "assembled",
       "compiled presentation snapshots authoring data");
-    rejects(() -> new projectkit.presentation.CompiledPresentation(definition, badView));
+    rejects(() -> projectkit.presentation.CompiledPresentation(definition, badView));
     nestedComposition(value);
     rigidGroups(definition);
-    var engineering = AssemblyDefinitionCodec.encode(definition);
-    var baseScene = ProjectKitTestSupport.sceneData();
-    var candidate = materia.project.MeshClosure.declare(baseScene.parts[0]);
+    final engineering = AssemblyDefinitionCodec.encode(definition);
+    final baseScene = ProjectKitTestSupport.sceneData();
+    final candidate = materia.project.MeshClosure.declare(baseScene.parts[0]);
     check(candidate.closed == true, "A checked closed mesh can explicitly declare caps");
     rejects(() -> materia.project.MeshClosure.validate(withPart(candidate, candidate.indexCount - 3)));
-    var corner = candidate.indices.getInt32(0), other = candidate.indices.getInt32(4);
+    final corner = candidate.indices.getInt32(0);
+    final other = candidate.indices.getInt32(4);
     candidate.indices.setInt32(0, other);
     candidate.indices.setInt32(4, corner);
     rejects(() -> materia.project.MeshClosure.validate(candidate));
     candidate.indices.setInt32(0, corner);
     candidate.indices.setInt32(4, other);
-    var sceneParts = baseScene.parts.copy();
+    final sceneParts = baseScene.parts.copy();
     sceneParts[0] = candidate;
-    var scene = withScene(baseScene, sceneParts, definition, false, value);
-    var fingerprint = projectkit.presentation.PresentationGeometry.fingerprint(scene);
-    var bumpedExplode = withPres(value, null, null, null,
+    final scene = withScene(baseScene, sceneParts, definition, false, value);
+    final fingerprint = projectkit.presentation.PresentationGeometry.fingerprint(scene);
+    final bumpedExplode = withPres(value, null, null, null,
       [withExplode(value.explode[0], null, value.explode[0].distance + 1), value.explode[1]]);
     check(projectkit.presentation.PresentationGeometry.fingerprint(withScene(scene, null, null, false, bumpedExplode))
       == fingerprint,
       "Presentation edits do not change the geometry fingerprint");
-    var vertex = scene.parts[0].vertices.get(0);
+    final vertex = scene.parts[0].vertices.get(0);
     scene.parts[0].vertices.set(0, vertex ^ 1);
     check(projectkit.presentation.PresentationGeometry.fingerprint(scene) != fingerprint,
       "Mesh changes invalidate evidence fingerprints");
     scene.parts[0].vertices.set(0, vertex);
-    var bytes = materia.project.SceneArtifact.encode(scene);
-    var decodedScene = materia.project.SceneArtifact.decode(bytes);
-    var decodedPresentation = decodedScene.presentation;
+    final bytes = materia.project.SceneArtifact.encode(scene);
+    final decodedScene = materia.project.SceneArtifact.decode(bytes);
+    final decodedPresentation = decodedScene.presentation;
     if (decodedPresentation == null) throw "Scene lost presentation";
     check(PresentationCodec.encode(definition, decodedPresentation) == PresentationCodec.encode(definition, value),
       "Scene presentation round trip");
     check(decodedScene.parts[0].closed == true, "Closed boundary declaration survives the scene artifact");
     check(materia.project.SceneArtifact.encode(decodedScene).compare(bytes) == 0, "Scene re-encodes identically");
     rejects(() -> materia.project.SceneArtifact.encode(withScene(scene, null, null, true)));
-    var encoded = PresentationCodec.encode(definition, value);
-    var viewObject = materia.project.CanonicalJson.toJsonValue(value.views[0]).asObject();
+    final encoded = PresentationCodec.encode(definition, value);
+    final viewObject = materia.project.CanonicalJson.toJsonValue(value.views[0]).asObject();
     check(viewObject != null && !viewObject.has("$haxeonObservableState"),
       "Observable wire source stays out of reflected presentation fields");
-    var encodedView = std.wire.JsonWire.encode(value.views[0]);
+    final encodedView = std.wire.JsonWire.encode(value.views[0]);
     check(!encodedView.contains("haxeonObservableState"),
       "Observable wire source stays out of presentation JSON");
-    var decodedView:materia.presentation.AssemblyPresentation.PresentationView =
+    final decodedView:materia.presentation.AssemblyPresentation.PresentationView =
       switch std.wire.JsonWire.decode<materia.presentation.AssemblyPresentation.PresentationView>(encodedView) {
         case Ok(decoded): decoded;
-        case Err(error): throw new WireFailure(error);
+        case Err(error): throw WireFailure(error);
       };
     check(std.wire.JsonWire.encode(decodedView) == encodedView,
       "Observable presentation view round trip is byte-stable");
     check(PresentationCodec.encode(definition, PresentationCodec.decode(definition, encoded)) == encoded,
       "Presentation round trip");
-    var poses = new Map<String, AssemblyFrame>();
+    final poses = Map<String, AssemblyFrame>();
     for (part in definition.occurrences) poses.set(part.id, AssemblyFrames.identity());
     var cursor = PresentationEvaluator.reset(value);
-    cursor = new PresentationCursor(cursor.view, 0.5, cursor.procedure, cursor.step, cursor.progress);
+    cursor = PresentationCursor(cursor.view, 0.5, cursor.procedure, cursor.step, cursor.progress);
     var frame = PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry");
     check(pose(frame).x == 10 && pose(frame).y == 0, "First explode stage");
-    cursor = new PresentationCursor(cursor.view, 1, cursor.procedure, cursor.step, cursor.progress);
+    cursor = PresentationCursor(cursor.view, 1, cursor.procedure, cursor.step, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry");
     check(pose(frame).x == 10 && pose(frame).y == 20, "Nested explode offsets compose");
     poses.set("unit", AssemblyFrames.turnY(Math.PI / 2));
-    var turnedValue = withPres(value, null, null, null,
-      [value.explode[0], withExplode(value.explode[1], new AssemblyVector(1, 0, 0))]);
+    final turnedValue = withPres(value, null, null, null,
+      [value.explode[0], withExplode(value.explode[1], AssemblyVector(1, 0, 0))]);
     frame = PresentationEvaluator.evaluate(definition, poses, turnedValue, cursor, "geometry");
     check(Math.abs(pose(frame).x - 10) < 1e-8 && Math.abs(pose(frame).z + 20) < 1e-8,
       "Child explode follows rotated parent frame");
     poses.remove("unit");
-    var visValue = withPres(value, null, null,
+    final visValue = withPres(value, null, null,
       [withView(value.views[0], [{select: select, mode: Hidden}, {select: leaf, mode: Transparent}])]);
     frame = PresentationEvaluator.evaluate(definition, poses, visValue, cursor, "geometry");
     check(frame.visibility.get("unit/a") == Transparent && frame.visibility.get("unit/b") == Hidden,
       "Ordered visibility overrides");
-    var secValue = withPres(value, null, null,
+    final secValue = withPres(value, null, null,
       [withView(value.views[0], [], [{
         occurrence: "unit/a",
-        point: new AssemblyVector(1, 2, 3),
-        normal: new AssemblyVector(0, 1, 0)
+        point: AssemblyVector(1, 2, 3),
+        normal: AssemblyVector(0, 1, 0)
       }])]);
     frame = PresentationEvaluator.evaluate(definition, poses, secValue, cursor, "geometry");
     check(frame.sections[0].point.x == 11 && frame.sections[0].point.y == 22, "Section follows displayed occurrence");
-    var original = poses.get("unit/a");
+    final original = poses.get("unit/a");
     if (original == null) throw "Missing input pose";
     check(original.x == 0, "Solved poses are immutable");
-    cursor = new PresentationCursor(cursor.view, cursor.explode, "remove", cursor.step, cursor.progress);
-    cursor = new PresentationCursor(cursor.view, 0, cursor.procedure, cursor.step, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, "remove", cursor.step, cursor.progress);
+    cursor = PresentationCursor(cursor.view, 0, cursor.procedure, cursor.step, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry");
     check(frame.evidence == "Failed", "Negative evidence is visible");
     check(PresentationEvaluator.evaluate(definition, poses, value, cursor, "changed").evidence == "Stale",
       "Changed geometry invalidates evidence");
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 1);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 1);
     check(pose(PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry")).y == 0,
       "Failed motion stays at its starting pose");
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
     check(PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry").visibility.get("unit/a")
       == Shown,
       "Failed withdrawal is never hidden as completed");
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 0);
-    var passedMotion:PresentationMotion = {
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 0);
+    final passedMotion:PresentationMotion = {
       path: motion.path,
       evidence: Checked("checker", Passed, "geometry", "report")
     };
     value = withProcMotion(value, passedMotion);
-    var fresh = signature(PresentationEvaluator.evaluate(definition,
+    final fresh = signature(PresentationEvaluator.evaluate(definition,
       poses,
       value,
       PresentationEvaluator.reset(value),
       "geometry"));
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
     check(PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry").visibility.get("unit/a")
       == Hidden,
       "Completed removal");
-    var forward = signature(PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry"));
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 2, cursor.progress);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step - 1, cursor.progress);
+    final forward = signature(PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry"));
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 2, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step - 1, cursor.progress);
     check(signature(PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry")) == forward,
       "Previous equals direct fold");
     check(PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry").visibility.get("unit/a")
       == Hidden,
       "Previous recomputes fold");
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
     check(PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry").visibility.get("unit/a")
       == Shown,
       "Restart restores assembly");
-    cursor = new PresentationCursor(cursor.view, 1, cursor.procedure, cursor.step, cursor.progress);
+    cursor = PresentationCursor(cursor.view, 1, cursor.procedure, cursor.step, cursor.progress);
     check(pose(PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry", true)).x == 0,
       "Playback suppresses display motion");
     check(signature(PresentationEvaluator.evaluate(definition,
@@ -415,15 +416,15 @@ class PresentationTests {
       "Reset equals fresh open");
     check(AssemblyDefinitionCodec.encode(definition) == engineering,
       "Presentation leaves engineering definition byte-identical");
-    var reversed = projectkit.presentation.Procedures.reverse(value.procedures[0], "install", "Install", []);
+    final reversed = projectkit.presentation.Procedures.reverse(value.procedures[0], "install", "Install", []);
     check(reversed.start == Disassembled && reversed.kind == Assembly, "Explicit reverse procedure start and kind");
     switch reversed.steps[1].action {
       case Install(_, _):
       case _:
         throw "Reverse removal is an installation";
     }
-    var revStep = reversed.steps[1];
-    var revEdited:ProcedureStep = {
+    final revStep = reversed.steps[1];
+    final revEdited:ProcedureStep = {
       id: revStep.id,
       title: revStep.title,
       instruction: "Replacement instruction",
@@ -434,13 +435,13 @@ class PresentationTests {
     _ = revEdited;
     check(value.procedures[0].steps[0].instruction == "Withdraw A", "Reverse owns its records");
     value = withPres(value, null, null, null, null, value.procedures.concat([reversed]));
-    cursor = new PresentationCursor(cursor.view, 0, cursor.procedure, cursor.step, cursor.progress);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, "install", cursor.step, cursor.progress);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
+    cursor = PresentationCursor(cursor.view, 0, cursor.procedure, cursor.step, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, "install", cursor.step, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
     check(PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry").visibility.get("unit/a")
       == Hidden,
       "Disassembled starts removed");
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 2, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 2, cursor.progress);
     check(PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry").visibility.get("unit/a")
       == Shown,
       "Installation restores part");
@@ -453,29 +454,30 @@ class PresentationTests {
     rejects(() -> PresentationCodec.resolve(definition, {occurrence: "uni", subtree: true}));
     rejects(() -> PresentationCodec.validate(definition, withPres(value, null, null,
       [withView(value.views[0], null, null, Generated(""))])));
-    var authoredView = withView(value.views[0], null, null, Authored);
+    final authoredView = withView(value.views[0], null, null, Authored);
     rejects(() -> PresentationCodec.validate(definition, withPres(value, null, null, [authoredView, authoredView])));
     rejects(() -> PresentationCodec.validate(definition, withProcMotion(value, passedMotion, Authored)));
-    var illustrativeMotion:PresentationMotion = {path: motion.path, evidence: Illustrative};
-    var illustrative = withProcMotion(value, illustrativeMotion, Authored);
-    var authored = PresentationCodec.decode(definition, PresentationCodec.encode(definition, illustrative));
+    final illustrativeMotion:PresentationMotion = {path: motion.path, evidence: Illustrative};
+    final illustrative = withProcMotion(value, illustrativeMotion, Authored);
+    final authored = PresentationCodec.decode(definition, PresentationCodec.encode(definition, illustrative));
     check((switch (authored.procedures[0].source) {
       case Authored: true;
       default: false;
     }), "Authored procedure source round trip");
-    var nanMotion:PresentationMotion = {
-      path: [motion.path[0], new AssemblyVector(Math.NaN, motion.path[1].y, motion.path[1].z)],
+    final nanMotion:PresentationMotion = {
+      path: [motion.path[0], AssemblyVector(Math.NaN, motion.path[1].y, motion.path[1].z)],
       evidence: Illustrative
     };
     rejects(() -> PresentationCodec.validate(definition, withProcMotion(value, nanMotion, Authored)));
-    var emptyFpMotion:PresentationMotion = {path: motion.path, evidence: Checked("checker", Passed, "", "report")};
+    final emptyFpMotion:PresentationMotion = {path: motion.path, evidence: Checked("checker", Passed, "", "report")};
     rejects(() -> PresentationCodec.validate(definition, withProcMotion(value, emptyFpMotion, Generated("test"))));
     jointFold();
     println('Presentation tests passed ($assertions assertions)');
   }
   static function nestedComposition(value:AssemblyPresentation):Void {
-    var a = AssemblyFrames.translation(1, 0, 0), b = AssemblyFrames.translation(0, 0, 1);
-    var definition:AssemblyDefinition = {
+    final a = AssemblyFrames.translation(1, 0, 0);
+    final b = AssemblyFrames.translation(0, 0, 1);
+    final definition:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "test",
       definitions: [],
@@ -493,22 +495,22 @@ class PresentationTests {
         joints: []
       }]
     };
-    var baseGroup = AssemblyFrames.turnY(Math.PI / 2);
-    var group:AssemblyFrame = new AssemblyFrame(100, baseGroup.y, baseGroup.z,
+    final baseGroup = AssemblyFrames.turnY(Math.PI / 2);
+    final group:AssemblyFrame = AssemblyFrame(100, baseGroup.y, baseGroup.z,
       baseGroup.qx, baseGroup.qy, baseGroup.qz, baseGroup.qw);
-    var solved = new Map<String, AssemblyFrame>();
+    final solved = Map<String, AssemblyFrame>();
     solved.set("unit/a", AssemblyFrames.compose(group, a));
     solved.set("unit/b", AssemblyFrames.compose(group, b));
     var cursor = PresentationEvaluator.reset(value);
-    cursor = new PresentationCursor(cursor.view, 1, cursor.procedure, cursor.step, cursor.progress);
-    var turnedValue = withPres(value, null, null, null,
-      [value.explode[0], withExplode(value.explode[1], new AssemblyVector(1, 0, 0))]);
-    var frame = PresentationEvaluator.evaluate(definition, solved, turnedValue, cursor, "geometry");
+    cursor = PresentationCursor(cursor.view, 1, cursor.procedure, cursor.step, cursor.progress);
+    final turnedValue = withPres(value, null, null, null,
+      [value.explode[0], withExplode(value.explode[1], AssemblyVector(1, 0, 0))]);
+    final frame = PresentationEvaluator.evaluate(definition, solved, turnedValue, cursor, "geometry");
     check(Math.abs(pose(frame).x - 110) < 1e-8 && Math.abs(pose(frame).z + 21) < 1e-8,
       "Nested assembly offsets recover the solved parent scope from flattened poses");
   }
   static function jointFold():Void {
-    var definition:AssemblyDefinition = {
+    final definition:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "joints",
       definitions: [{id: "part", connectors: [{name: "pin", frame: AssemblyFrames.identity()}]}],
@@ -524,16 +526,16 @@ class PresentationTests {
         parentConnector: "pin",
         child: "jaw",
         childConnector: "pin",
-        axis: new AssemblyVector(1, 0, 0),
+        axis: AssemblyVector(1, 0, 0),
         defaultValue: 0,
         limits: {lower: null, upper: null, velocity: null, effort: null}
       }]
     };
-    var value:AssemblyPresentation = {
+    final value:AssemblyPresentation = {
       schemaVersion: 1,
       definition: "joints",
       defaultView: "assembled",
-      views: [new materia.presentation.AssemblyPresentation.PresentationView("assembled", "Assembled", Frame([{
+      views: [materia.presentation.AssemblyPresentation.PresentationView("assembled", "Assembled", Frame([{
         occurrence: "base",
         subtree: false
       }], 0, 0, 1), [], [], 0)],
@@ -555,27 +557,27 @@ class PresentationTests {
         ]
       }]
     };
-    var poses = new Map<String, AssemblyFrame>();
+    final poses = Map<String, AssemblyFrame>();
     poses.set("base", AssemblyFrames.identity());
     poses.set("jaw", AssemblyFrames.identity());
     var cursor = PresentationEvaluator.reset(value);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, "service", cursor.step, cursor.progress);
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
-    var state:materia.assembly.AssemblyDefinition.AssemblyStateRecord = {
+    cursor = PresentationCursor(cursor.view, cursor.explode, "service", cursor.step, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 1, cursor.progress);
+    final state:materia.assembly.AssemblyDefinition.AssemblyStateRecord = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       definition: definition.id,
       jointCoordinates: [{joint: "open", value: 0}],
       rootPoses: []
     };
-    var before = AssemblyDefinitionCodec.encodeState(definition, state);
-    var frame = PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry");
+    final before = AssemblyDefinitionCodec.encodeState(definition, state);
+    final frame = PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry");
     check(frame.jointOverrides.get("open") == 5, "Joint overrides fold from completed steps");
     check(AssemblyDefinitionCodec.encodeState(definition, state) == before,
       "Procedure does not modify saved engineering state");
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
     check(!PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry").jointOverrides.exists("open"),
       "Previous removes later joint overrides");
-    var reverse = projectkit.presentation.Procedures.reverse(value.procedures[0],
+    final reverse = projectkit.presentation.Procedures.reverse(value.procedures[0],
       "restore",
       "Restore",
       [{joint: "open", value: 0}]);

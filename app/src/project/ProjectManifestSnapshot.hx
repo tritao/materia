@@ -19,7 +19,7 @@ class ProjectManifestSnapshot {
 
   public function verify(file:String):Void {
     if (FileAccess.canonical(file).toString() != path || FileAccess.readText(path) != source)
-      throw new Exception("Project manifest changed. Open the project again to review it.");
+      throw Exception("Project manifest changed. Open the project again to review it.");
   }
 
   public function describe(?variant:String):String {

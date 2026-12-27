@@ -6,29 +6,31 @@ class PressBrakePartTests {
   public static function main():Void run();
   public static function run():Void {
     checkPhaseSpeeds();
-    var cylinder = new HydraulicCylinder(160, 100, 100);
+    final cylinder = HydraulicCylinder(160, 100, 100);
     near(cylinder.extendForce(10e6), Math.PI * 160 * 160 * 10 / 4, "Full-bore force");
     near(cylinder.retractForce(10e6), Math.PI * (160 * 160 - 100 * 100) * 10 / 4, "Annular force");
     near(cylinder.extendForce(0), 0, "Unpressurised force");
-    var body = cylinder.geometry(), rod = cylinder.movingRod().geometry();
+    final body = cylinder.geometry();
+    final rod = cylinder.movingRod().geometry();
     if (CadKit.shapeValidChecked(body.shape.borrowHandle()) == 0
       || CadKit.shapeValidChecked(rod.shape.borrowHandle()) == 0) {
       throw "Hydraulic cylinder native validity";
     }
     // The envelope (also the mass model) is the plain bored barrel; the preview recesses the wall between the end caps.
-    var plainBarrel = Math.PI / 4 * (200 * 200 * 180 - 160 * 160 * 100 - 100 * 100 * 40);
-    var envelope = cylinder.geometry(Envelope);
+    final plainBarrel = Math.PI / 4 * (200 * 200 * 180 - 160 * 160 * 100 - 100 * 100 * 40);
+    final envelope = cylinder.geometry(Envelope);
     near(envelope.volume(), plainBarrel, "Barrel material volume");
     envelope.close();
-    var outer = 100.0, recessed = outer - cylinder.wall / 2;
+    final outer = 100.0;
+    final recessed = outer - cylinder.wall / 2;
     near(body.volume(), plainBarrel - Math.PI * (outer * outer - recessed * recessed) * (180 - 2 * cylinder.capLength),
       "Barrel preview recessed between its end caps");
     // The rod's envelope (and mass model) is the bar; its preview turns the threaded tip and wrench neck from it.
-    var rodEnvelope = cylinder.movingRod().geometry(Envelope);
+    final rodEnvelope = cylinder.movingRod().geometry(Envelope);
     near(rodEnvelope.volume(), Math.PI / 4 * 100 * 100 * 190, "Moving rod volume");
     if (!(rod.volume() < rodEnvelope.volume())) throw "Rod preview removes its tip and neck from the bar";
     rodEnvelope.close();
-    var rodLength = cylinder.movingRod().length;
+    final rodLength = cylinder.movingRod().length;
     near(cylinder.bodyLength + cylinder.stemLength - rodLength, cylinder.capLength, "Retracted rod end in bore");
     near(cylinder.bodyLength + cylinder.stemLength + cylinder.stroke - rodLength,
       cylinder.bodyLength - cylinder.capLength,
@@ -37,10 +39,10 @@ class PressBrakePartTests {
     rod.close();
     near(cylinder.connector("extension").frame.z, 230, "Retracted rod-tip datum");
     reject(() -> {
-      new HydraulicCylinder(100, 100, 100);
+      HydraulicCylinder(100, 100, 100);
     });
     reject(() -> {
-      new HydraulicCylinder(160, 100, Math.POSITIVE_INFINITY);
+      HydraulicCylinder(160, 100, Math.POSITIVE_INFINITY);
     });
     reject(() -> {
       cylinder.extendForce(-1);
@@ -49,7 +51,7 @@ class PressBrakePartTests {
   }
   static function checkPhaseSpeeds():Void {
     // An 80 mm open tip gap above a 1.5 mm sheet changes speed 10 mm above it.
-    var phases = new CylinderPhaseSpeeds(100, 80, 8, 70, 80 - 1.5 - 10);
+    final phases = CylinderPhaseSpeeds(100, 80, 8, 70, 80 - 1.5 - 10);
     near(phases.extensionSpeed(68.499), 80, "Approach before change point");
     near(phases.extensionSpeed(68.5), 8, "Working at change point");
     near(phases.extensionSpeed(100.1), 8, "Working during end-stop overtravel");
@@ -60,19 +62,19 @@ class PressBrakePartTests {
     near(phases.extensionTime(0, 68.5) + phases.extensionTime(68.5, 100),
       phases.extensionTime(0, 100),
       "Phase times compose");
-    near(new CylinderPhaseSpeeds(100, 80, 8, 70, 0).extensionTime(0, 100), 12.5, "Entire stroke working");
-    near(new CylinderPhaseSpeeds(100, 80, 8, 70, 100).extensionTime(0, 100), 1.25, "Entire stroke approaching");
+    near(CylinderPhaseSpeeds(100, 80, 8, 70, 0).extensionTime(0, 100), 12.5, "Entire stroke working");
+    near(CylinderPhaseSpeeds(100, 80, 8, 70, 100).extensionTime(0, 100), 1.25, "Entire stroke approaching");
     reject(() -> {
-      new CylinderPhaseSpeeds(100, 80, 0, 70, 68.5);
+      CylinderPhaseSpeeds(100, 80, 0, 70, 68.5);
     });
     reject(() -> {
-      new CylinderPhaseSpeeds(100, 80, 8, 70, 101);
+      CylinderPhaseSpeeds(100, 80, 8, 70, 101);
     });
     reject(() -> {
-      new CylinderPhaseSpeeds(100, 80, 8, 70, -1);
+      CylinderPhaseSpeeds(100, 80, 8, 70, -1);
     });
     reject(() -> {
-      new CylinderPhaseSpeeds(100, Math.POSITIVE_INFINITY, 8, 70, 68.5);
+      CylinderPhaseSpeeds(100, Math.POSITIVE_INFINITY, 8, 70, 68.5);
     });
     reject(() -> {
       phases.extensionTime(10, 0);

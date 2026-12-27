@@ -8,18 +8,16 @@ import nativekit.scene.GeometryData;
 
 /** Local display interval; nominal thread dimensions stay in the model's millimetres. */
 class CadThreadGeometry {
-  public final source:ThreadRenderData;
   public final frame:Plane;
   public final length:Float;
   public final pitch:Float;
   public final diameter:Float;
-  public function new(source:ThreadRenderData, center:Array<Float>, scale:Float) {
-    this.source = source;
-    frame = new Plane(new Vector((source.origin[0] - center[0]) * scale,
+  public function new(public final source:ThreadRenderData, center:Array<Float>, scale:Float) {
+    frame = Plane(Vector((source.origin[0] - center[0]) * scale,
       (source.origin[1] - center[1]) * scale,
       (source.origin[2] - center[2]) * scale),
-      new Vector(source.xDirection[0], source.xDirection[1], source.xDirection[2]),
-      new Vector(source.direction[0], source.direction[1], source.direction[2]));
+      Vector(source.xDirection[0], source.xDirection[1], source.xDirection[2]),
+      Vector(source.direction[0], source.direction[1], source.direction[2]));
     length = source.length * scale;
     pitch = source.spec.pitch * CadSceneGeometry.METRES_PER_MILLIMETRE;
     diameter = source.spec.majorDiameter * CadSceneGeometry.METRES_PER_MILLIMETRE;
@@ -28,7 +26,6 @@ class CadThreadGeometry {
 
 /** A cosmetic detail's face frame and size in the scene's units, and its radii in millimetres for the texture. */
 class CadDetailGeometry {
-  public final source:SurfaceDetailRenderData;
   public final frame:Plane;
   public final length:Float;
   public final radiusMm:Float;
@@ -37,15 +34,14 @@ class CadDetailGeometry {
   /** A display's picture size in the scene's units. */
   public final width:Float;
   public final height:Float;
-  public function new(source:SurfaceDetailRenderData, center:Array<Float>, scale:Float) {
-    this.source = source;
-    frame = new Plane(new Vector((source.origin[0] - center[0]) * scale,
+  public function new(public final source:SurfaceDetailRenderData, center:Array<Float>, scale:Float) {
+    frame = Plane(Vector((source.origin[0] - center[0]) * scale,
       (source.origin[1] - center[1]) * scale,
       (source.origin[2] - center[2]) * scale),
-      new Vector(source.xDirection[0], source.xDirection[1], source.xDirection[2]),
-      new Vector(source.direction[0], source.direction[1], source.direction[2]));
+      Vector(source.xDirection[0], source.xDirection[1], source.xDirection[2]),
+      Vector(source.direction[0], source.direction[1], source.direction[2]));
     length = source.length * scale;
-    var millimetres = scale / CadSceneGeometry.METRES_PER_MILLIMETRE;
+    final millimetres = scale / CadSceneGeometry.METRES_PER_MILLIMETRE;
     radiusMm = source.radius * millimetres;
     radiusEndMm = source.radiusEnd * millimetres;
     surfaceMm = source.surface * millimetres;
@@ -92,7 +88,7 @@ class CadGeometryData extends GeometryData {
     clearStrokeSegments();
     for (stroke in cadStrokes) {
       if (showsStroke(stroke.feature)) {
-        var p = stroke.points;
+        final p = stroke.points;
         super.addStrokeSegment(p[0], p[1], p[2], p[3], p[4], p[5], stroke.id, stroke.step, stroke.faceA, stroke.faceB);
       }
     }
@@ -103,7 +99,7 @@ class CadGeometryData extends GeometryData {
       scale:Float,
       ?details:Array<SurfaceDetailRenderData>) {
     super();
-    this.threads = threads == null ? [] : [for (thread in threads) new CadThreadGeometry(thread, center, scale)];
-    this.details = details == null ? [] : [for (detail in details) new CadDetailGeometry(detail, center, scale)];
+    this.threads = threads == null ? [] : [for (thread in threads) CadThreadGeometry(thread, center, scale)];
+    this.details = details == null ? [] : [for (detail in details) CadDetailGeometry(detail, center, scale)];
   }
 }

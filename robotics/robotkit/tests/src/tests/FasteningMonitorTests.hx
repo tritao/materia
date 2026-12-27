@@ -97,7 +97,7 @@ class FasteningMonitorTests {
       "overclamp",
       "cancel"
     ]) {
-      var monitor = new FasteningAcceptance(new FasteningPolicy(config()), "test-screw");
+      final monitor = FasteningAcceptance(FasteningPolicy(config()), "test-screw");
       monitor.observe(sample(0), 0);
       var s = sample(0.005);
       switch fault {
@@ -134,18 +134,18 @@ class FasteningMonitorTests {
         case "clock": c = withConfig(c, null, null, null, 0.2);
       }
       var refused = false;
-      try new FasteningPolicy(c) catch (_:Exception) refused = true;
+      try FasteningPolicy(c) catch (_:Exception) refused = true;
       check(refused, "Invalid fastening policy accepted: " + fault);
     }
     // A continuous tightening interval starts at the first qualifying sample;
     // the interval before that sample cannot contribute observed stable time.
-    var monitor = new FasteningAcceptance(new FasteningPolicy(config()), "test-screw");
+    final monitor = FasteningAcceptance(FasteningPolicy(config()), "test-screw");
     var t = 0.0;
     monitor.observe(sample(t), t);
     for (i in 1...630) {
       t += 0.005;
-      var angle = Math.min(2 * Math.PI, i * 0.01);
-      var s = withObs(sample(t), null, null, angle, angle * 0.001 / (2 * Math.PI), 2, 0.001 / Math.PI);
+      final angle = Math.min(2 * Math.PI, i * 0.01);
+      final s = withObs(sample(t), null, null, angle, angle * 0.001 / (2 * Math.PI), 2, 0.001 / Math.PI);
       monitor.observe(s, t);
     }
     function tightened(time:Float):FasteningObservation
@@ -157,7 +157,7 @@ class FasteningMonitorTests {
       t += 0.005;
       monitor.observe(tightened(t), t);
     }
-    var interrupted = withObs(tightened(t + 0.005), null, null, null, null, null, null, 0.08);
+    final interrupted = withObs(tightened(t + 0.005), null, null, null, null, null, null, 0.08);
     t += 0.005;
     monitor.observe(interrupted, t);
     check(monitor.stableSeconds == 0 && monitor.phase == Tightening, "Out-of-band torque retained old stable evidence");
@@ -172,9 +172,9 @@ class FasteningMonitorTests {
     }
     check(monitor.phase == Stopping, "A stable tightening interval failed to request drive stop");
     t += 0.005;
-    var lost = withObs(tightened(t), null, null, null, null, null, null, null, 0);
+    final lost = withObs(tightened(t), null, null, null, null, null, null, null, 0);
     check(monitor.observe(lost, t) == Failed && monitor.phase == Failed, "Loss of clamp after stopping was accepted");
-    var adapter = new FasteningMonitor(new FasteningPolicy(config()), "test-screw");
+    final adapter = FasteningMonitor(FasteningPolicy(config()), "test-screw");
     check(adapter.update(sample(0), 0) == 2, "The fixture adapter lost its bounded drive request");
     adapter.cancel();
     check(adapter.update(sample(0.005), 0.005) == 0, "The fixture adapter must stop after refusal");

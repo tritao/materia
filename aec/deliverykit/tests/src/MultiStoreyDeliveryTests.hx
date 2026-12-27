@@ -90,15 +90,15 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   Expect.that(roofSvg.contains("South dormer"));
 
   // Multi-storey schedules include all 12 rooms and openings from both Ground and Upper storeys.
-  final rooms = new RoomSchedule(set, new RoomQuery());
+  final rooms = RoomSchedule(set, RoomQuery());
   Expect.equal(rooms.count, 12);
   Expect.that(rooms.lines.exists(r -> r.storey == "Ground") && rooms.lines.exists(r -> r.storey == "Upper"));
 
-  final doors = new OpeningSchedule(set, new OpeningQuery("doors"));
+  final doors = OpeningSchedule(set, OpeningQuery("doors"));
   Expect.that(doors.count >= 9);
   Expect.that(doors.lines.exists(r -> r.storey == "Ground") && doors.lines.exists(r -> r.storey == "Upper"));
 
-  final windows = new OpeningSchedule(set, new OpeningQuery("windows"));
+  final windows = OpeningSchedule(set, OpeningQuery("windows"));
   Expect.that(windows.count >= 10);
   Expect.that(windows.lines.exists(r -> r.storey == "Ground") && windows.lines.exists(r -> r.storey == "Upper"));
 }

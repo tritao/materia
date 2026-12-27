@@ -23,12 +23,12 @@ private class ScriptedTighteningController implements OpenProtocolTransport {
   public function new() {}
   public function send(bytes:Bytes):Void {
     if (closed) throw "Scripted controller disconnected";
-    var frame = OpenProtocolFrame.decode(bytes);
+    final frame = OpenProtocolFrame.decode(bytes);
     requests.push(frame);
     if (!automatic) return;
-    if (frame.mid == 1) replies.push(new OpenProtocolFrame(2, "010001020103" + spaces(25)).bytes);
+    if (frame.mid == 1) replies.push(OpenProtocolFrame(2, "010001020103" + spaces(25)).bytes);
     else if (frame.mid == 9999) replies.push(frame.bytes);
-    else if (frame.mid != 62) replies.push(new OpenProtocolFrame(5, OpenProtocolFrame.digits(frame.mid, 4)).bytes);
+    else if (frame.mid != 62) replies.push(OpenProtocolFrame(5, OpenProtocolFrame.digits(frame.mid, 4)).bytes);
   }
   public static function spaces(count:Int):String {
     var result = "";
@@ -38,7 +38,7 @@ private class ScriptedTighteningController implements OpenProtocolTransport {
   public function receive():Bytes {
     if (closed) throw "Scripted controller disconnected";
     if (replies.length == 0) return Bytes.alloc(0);
-    var reply = replies.shift();
+    final reply = replies.shift();
     return reply ?? Bytes.alloc(0);
   }
   public function close():Void closed = true;
@@ -75,7 +75,7 @@ class ScrewControllerTests {
     check(refused, "Malformed controller input must be refused");
   }
   static function result(id:String = "4294967295", ok:Bool = true):OpenProtocolFrame {
-    var fields = [
+    final fields = [
       "0001",
       "01",
       ScriptedTighteningController.spaces(25),
@@ -102,10 +102,10 @@ class ScrewControllerTests {
     ];
     var body = "";
     for (i in 0...fields.length) body += OpenProtocolFrame.digits(i + 1, 2) + fields[i];
-    return new OpenProtocolFrame(61, body);
+    return OpenProtocolFrame(61, body);
   }
   static function initialized(server:ScriptedTighteningController):OpenProtocolClient {
-    var client = new OpenProtocolClient(server);
+    final client = OpenProtocolClient(server);
     client.safe();
     for (i in 0...4) client.poll(i * 0.01);
     check(client.initialized && client.safeAcknowledged() && !client.ready(),
@@ -117,33 +117,33 @@ class ScrewControllerTests {
   public static function main():Void {
     run();
     ScrewHardwareTests.native();
-    var pureCount = count;
+    final pureCount = count;
     tcp();
     trace('Open Protocol TCP controller tests passed (${count - pureCount} checks)');
   }
   public static function run():Void {
     count = 0;
     discrete();
-    var encoded = new OpenProtocolFrame(18, "007").bytes;
+    final encoded = OpenProtocolFrame(18, "007").bytes;
     check(encoded.length == 24 && encoded.getString(0, 11) == "00230018001" && encoded.get(23) == 0,
       "Length excludes NUL");
     for (split in 1...encoded.length) {
-      var stream = new OpenProtocolStream();
+      final stream = OpenProtocolStream();
       stream.feed(Bytes.view(encoded, 0, split));
       check(stream.next() == null, "Fragment must wait");
       stream.feed(Bytes.view(encoded, split, encoded.length - split));
-      var frame = stream.next();
+      final frame = stream.next();
       check(frame != null && frame.mid == 18, "Fragment reassembly");
       check(stream.next() == null, "Stream drains exactly one packet");
     }
-    var joined = Bytes.alloc(encoded.length * 2);
+    final joined = Bytes.alloc(encoded.length * 2);
     joined.blit(0, encoded, 0, encoded.length);
     joined.blit(encoded.length, encoded, 0, encoded.length);
-    var stream = new OpenProtocolStream();
+    final stream = OpenProtocolStream();
     stream.feed(joined);
     check(stream.next() != null && stream.next() != null && stream.next() == null, "Coalesced packets");
     for (index in [0, 4, 8, 11, 12, 18, 23]) {
-      var invalid = Bytes.alloc(encoded.length);
+      final invalid = Bytes.alloc(encoded.length);
       invalid.blit(0, encoded, 0, encoded.length);
       invalid.set(index, 65);
       rejects(() -> {
@@ -151,35 +151,36 @@ class ScrewControllerTests {
       });
     }
     rejects(() -> {
-      new OpenProtocolFrame(0);
+      OpenProtocolFrame(0);
     });
     rejects(() -> {
-      new OpenProtocolFrame(18, "é");
+      OpenProtocolFrame(18, "é");
     });
     rejects(() -> {
-      var truncated = new OpenProtocolStream();
+      final truncated = OpenProtocolStream();
       truncated.feed(Bytes.ofString("0019"));
       truncated.next();
     });
     rejects(() -> {
-      var oversized = new OpenProtocolStream();
+      final oversized = OpenProtocolStream();
       oversized.feed(Bytes.alloc(20001));
     });
-    var reading = new OpenProtocolResult(result());
+    final reading = OpenProtocolResult(result());
     check(reading.id == 4294967295.0 && reading.program == 1
       && reading.ok && reading.torqueNm == 16.5 && Math.abs(reading.angleRad - 4 * Math.PI) < 1e-12,
       "Measured torque and angle units, uint32 ID without Int truncation");
-    check(!new OpenProtocolResult(result("0000000001", false)).ok, "NOK remains unclassified");
+    check(!OpenProtocolResult(result("0000000001", false)).ok, "NOK remains unclassified");
     rejects(() -> {
-      new OpenProtocolResult(result("4294967296"));
+      OpenProtocolResult(result("4294967296"));
     });
-    var malformed = result().bytes;
+    final malformed = result().bytes;
     malformed.set(138, 48);
     malformed.set(139, 49);
     rejects(() -> {
-      new OpenProtocolResult(OpenProtocolFrame.decode(malformed));
+      OpenProtocolResult(OpenProtocolFrame.decode(malformed));
     });
-    var server = new ScriptedTighteningController(), client = initialized(server);
+    final server = ScriptedTighteningController();
+    final client = initialized(server);
     rejects(() -> client.selectProgram(1000));
     rejects(() -> client.enable());
     client.selectProgram(7);
@@ -197,7 +198,7 @@ class ScrewControllerTests {
       "Parameter set and enable use published MIDs");
     server.replies.push(result("0000000001").bytes);
     client.poll(0.08);
-    var first = client.nextResult();
+    final first = client.nextResult();
     check(first != null && first.torqueNm == 16.5, "Subscribed measured result");
     server.replies.push(result("0000000001").bytes);
     client.poll(0.09);
@@ -214,43 +215,43 @@ class ScrewControllerTests {
     check(client.fault == null, "Keep-alive echo accepted");
     client.poll(10.12);
     check(client.fault != null && server.closed, "Backwards owner clock disconnects");
-    var lost = new ScriptedTighteningController();
+    final lost = ScriptedTighteningController();
     lost.automatic = false;
-    var timeout = new OpenProtocolClient(lost);
+    final timeout = OpenProtocolClient(lost);
     defer timeout.dispose();
     timeout.poll(0);
     timeout.poll(0.5);
     check(timeout.fault != null && lost.closed, "Missing acknowledgement disconnects");
-    var mismatch = new ScriptedTighteningController();
-    var wrong = initialized(mismatch);
+    final mismatch = ScriptedTighteningController();
+    final wrong = initialized(mismatch);
     defer wrong.dispose();
     mismatch.automatic = false;
     wrong.selectProgram(7);
     wrong.poll(0.04);
-    mismatch.replies.push(new OpenProtocolFrame(5, "0043").bytes);
+    mismatch.replies.push(OpenProtocolFrame(5, "0043").bytes);
     wrong.poll(0.05);
     check(wrong.fault != null, "Mismatched acknowledgement rejected");
-    var rejected = new ScriptedTighteningController();
-    var error = initialized(rejected);
+    final rejected = ScriptedTighteningController();
+    final error = initialized(rejected);
     defer error.dispose();
     rejected.automatic = false;
     error.selectProgram(7);
     error.poll(0.04);
-    rejected.replies.push(new OpenProtocolFrame(4, "001802").bytes);
+    rejected.replies.push(OpenProtocolFrame(4, "001802").bytes);
     error.poll(0.05);
     final fault = error.fault;
     check(fault != null && fault.contains("18") && fault.contains("2"),
       "Error names MID and published error code");
-    var changed = new ScriptedTighteningController();
-    var duplicate = initialized(changed);
+    final changed = ScriptedTighteningController();
+    final duplicate = initialized(changed);
     defer duplicate.dispose();
     changed.replies.push(result("0000000001").bytes);
     duplicate.poll(0.04);
     changed.replies.push(result("0000000001", false).bytes);
     duplicate.poll(0.05);
     check(duplicate.fault != null, "Changed duplicate tightening ID rejected");
-    var late = new ScriptedTighteningController();
-    var stopping = initialized(late);
+    final late = ScriptedTighteningController();
+    final stopping = initialized(late);
     defer stopping.dispose();
     stopping.selectProgram(1);
     stopping.poll(0.04);
@@ -265,7 +266,7 @@ class ScrewControllerTests {
     trace('Screw controller profile tests passed ($count checks)');
     ScrewHardwareTests.run();
   }
-  static function profile():ScrewdriverIoProfile return new ScrewdriverIoProfile([0, 1],
+  static function profile():ScrewdriverIoProfile return ScrewdriverIoProfile([0, 1],
     [{slot: 1, code: 2}, {slot: 2, code: 1}],
     2,
     3,
@@ -277,7 +278,8 @@ class ScrewControllerTests {
     "commissioned-host-clock",
     0.05);
   static function discrete():Void {
-    var io = new ScriptedScrewIo(), driver = new DiscreteScrewdriver(io, profile());
+    final io = ScriptedScrewIo();
+    final driver = DiscreteScrewdriver(io, profile());
     check(!driver.ready() && !io.outputs[2] && !io.outputs[3], "Discrete controller starts stopped");
     driver.selectProgram(1);
     check(!io.outputs[0] && io.outputs[1], "Commissioned LSB-first program code");
@@ -314,13 +316,14 @@ class ScrewControllerTests {
     io.acquire(3, 0.07);
     driver.poll(0.07);
     check(!driver.ready(), "Acquisition fault cannot silently restart");
-    var badIo = new ScriptedScrewIo(), bad = new DiscreteScrewdriver(badIo, profile());
+    final badIo = ScriptedScrewIo();
+    final bad = DiscreteScrewdriver(badIo, profile());
     bad.selectProgram(1);
     badIo.acquire(1, 0, 4);
     bad.poll(0);
     check(bad.faultDetail() == null && bad.reading().result == 4,
       "NOK uses measured classification rather than guessing from its bit");
-    var process = new ScrewdriverProcessDevice(bad,
+    final process = ScrewdriverProcessDevice(bad,
       bad,
       {start: "start", direction: "reverse", program: "program", vacuum: "vacuum"},
       1,
@@ -328,19 +331,21 @@ class ScrewControllerTests {
     process.prepare();
     check(!process.ready() && process.fault() == "screwdriver: cross-thread",
       "Shared process boundary carries measured NOK");
-    var bitsIo = new ScriptedScrewIo(), bits = new DiscreteScrewdriver(bitsIo, profile());
+    final bitsIo = ScriptedScrewIo();
+    final bits = DiscreteScrewdriver(bitsIo, profile());
     defer bits.dispose();
     bits.selectProgram(1);
     bitsIo.acquire(1, 0);
-    var inconsistent = bitsIo.latest;
+    final inconsistent = bitsIo.latest;
     if (inconsistent == null) throw "Test acquisition missing";
     inconsistent.inputs[1] = true;
     bits.poll(0);
     check(bits.faultDetail() != null, "OK bit cannot fabricate a measured result");
-    var clockIo = new ScriptedScrewIo(), clock = new DiscreteScrewdriver(clockIo, profile());
+    final clockIo = ScriptedScrewIo();
+    final clock = DiscreteScrewdriver(clockIo, profile());
     defer clock.dispose();
     clockIo.acquire(1, 0);
-    var wrongClock = clockIo.latest;
+    final wrongClock = clockIo.latest;
     if (wrongClock == null) throw "Test acquisition missing";
     clockIo.latest = {
       sequence: wrongClock.sequence,
@@ -352,13 +357,14 @@ class ScrewControllerTests {
     };
     clock.poll(0);
     check(clock.faultDetail() != null, "Clock domains cannot be mixed");
-    var futureIo = new ScriptedScrewIo(), future = new DiscreteScrewdriver(futureIo, profile());
+    final futureIo = ScriptedScrewIo();
+    final future = DiscreteScrewdriver(futureIo, profile());
     defer future.dispose();
     futureIo.acquire(1, 1);
     future.poll(0);
     check(future.faultDetail() != null, "Future acquisition rejected");
     rejects(() -> {
-      new ScrewdriverIoProfile([0, 0],
+      ScrewdriverIoProfile([0, 0],
         [{slot: 1, code: 1}],
         2,
         3,
@@ -371,10 +377,10 @@ class ScrewControllerTests {
         0.05);
     });
     rejects(() -> {
-      new ScrewdriverIoProfile([0], [{slot: 1, code: 2}], 2, 3, 4, 0, 1, 2, false, "clock", 0.05);
+      ScrewdriverIoProfile([0], [{slot: 1, code: 2}], 2, 3, 4, 0, 1, 2, false, "clock", 0.05);
     });
     rejects(() -> {
-      new ScrewdriverIoProfile([0],
+      ScrewdriverIoProfile([0],
         [{slot: 1, code: 1}, {slot: 2, code: 1}],
         2,
         3,
@@ -388,25 +394,26 @@ class ScrewControllerTests {
     });
   }
   static function tcp():Void {
-    var runtime = Runtime.start();
-    var listener = TransportInterop.listen(36279);
-    var accepted:Array<TransportHandle> = [];
-    var subscription = runtime.events.listen((event:PlatformEvent) -> {
+    final runtime = Runtime.start();
+    final listener = TransportInterop.listen(36279);
+    final accepted:Array<TransportHandle> = [];
+    final subscription = runtime.events.listen((event:PlatformEvent) -> {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue
             == listener.borrow().rawValue) {
-            accepted.push(new TransportHandle(data.getInt32(4)));
+            accepted.push(TransportHandle(data.getInt32(4)));
           }
         case _:
           return;
       }
     });
-    var client = OpenProtocolClient.connect("127.0.0.1", 36279);
-    var script = new ScriptedTighteningController(), stream = new OpenProtocolStream();
+    final client = OpenProtocolClient.connect("127.0.0.1", 36279);
+    final script = ScriptedTighteningController();
+    final stream = OpenProtocolStream();
     var failure:Null<Exception> = null;
     try {
-      var deadline = std.time.Clock.unixTime() + 3;
+      final deadline = std.time.Clock.unixTime() + 3;
       while (accepted.length == 0 && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
         runtime.events.wait(0.001);
@@ -415,15 +422,15 @@ class ScrewControllerTests {
       var stage = 0;
       while (stage < 4 && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        var bytes = TransportInterop.receive(accepted[0], 2048);
+        final bytes = TransportInterop.receive(accepted[0], 2048);
         if (bytes.length > 0) stream.feed(bytes);
         while (true) {
-          var frame = stream.next();
+          final frame = stream.next();
           if (frame == null) break;
           script.send(frame.bytes);
         }
         while (script.replies.length > 0) {
-          var reply = script.receive();
+          final reply = script.receive();
           TransportInterop.send(accepted[0], Bytes.view(reply, 0, 5));
           TransportInterop.send(accepted[0], Bytes.view(reply, 5, reply.length - 5));
         }
@@ -439,7 +446,7 @@ class ScrewControllerTests {
           TransportInterop.send(accepted[0], result("0000000001").bytes);
           stage = 3;
         } else if (stage == 3) {
-          var value = client.nextResult();
+          final value = client.nextResult();
           if (value != null) {
             check(value.ok && value.torqueNm == 16.5, "TCP result decoded in measured Nm");
             stage = 4;
@@ -451,10 +458,10 @@ class ScrewControllerTests {
       client.safe();
       while (!client.safeAcknowledged() && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        var bytes = TransportInterop.receive(accepted[0], 2048);
+        final bytes = TransportInterop.receive(accepted[0], 2048);
         if (bytes.length > 0) stream.feed(bytes);
         while (true) {
-          var frame = stream.next();
+          final frame = stream.next();
           if (frame == null) break;
           script.send(frame.bytes);
         }

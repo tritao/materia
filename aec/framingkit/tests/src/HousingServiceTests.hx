@@ -10,7 +10,8 @@ import std.test.Expect;
   final moved = plan.setLength("f103", "x", 240).unwrap();
   final revised = ServiceLayout.resolve(moved).unwrap();
   for (i in 0...routes.length) {
-    final a = routes[i].a, b = routes[i].b;
+    final a = routes[i].a;
+    final b = routes[i].b;
     Expect.equal(revised[i].a.x, a.x + (a.fixture == "f103" ? 20 : 0));
     Expect.equal(revised[i].b.x, b.x + (b.fixture == "f103" ? 20 : 0));
   }

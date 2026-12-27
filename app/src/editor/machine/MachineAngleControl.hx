@@ -50,20 +50,14 @@ class AngleControlState implements Observable {
 /** A dial and an endless scrub strip share accumulated degrees and gesture transactions. */
 struct MachineAngleControl implements Stateful<AngleControlState> {
   /** The kind of every angle control; two side by side need slots of their own (`Keyed`). */
-  public static final Kind = new StyleType("machine-angle-control");
+  public static final Kind = StyleType("machine-angle-control");
 
-  final label:String;
-  final dial:Bool;
-  final change:(Float) -> Void;
-  final begin:(UiEvent) -> Void;
-  final finish:(Bool) -> Void;
   final minimum:Null<Float>;
   final maximum:Null<Float>;
   /** The joint's value now, read after each change; without it a change is shown as asked. */
   final accepted:Null<() -> Float>;
   /** Ascending positions the joint clicks into, which keys step between; empty when it turns freely. */
   final detents:Array<Float>;
-  public var value:Float;
   public var enabled:Bool = true;
   public var style:LayoutStyle;
   /** Where Reset returns the joint, marked on the dial; null marks nothing. */
@@ -73,27 +67,21 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
   /** The held key was let go, or the control lost focus. */
   public var release:Null<() -> Void> = null;
 
-  public function new(label:String,
-      value:Float,
-      dial:Bool,
-      change:(Float) -> Void,
-      begin:(UiEvent) -> Void,
-      finish:(Bool) -> Void,
+  public function new(final label:String,
+      public var value:Float,
+      final dial:Bool,
+      final change:(Float) -> Void,
+      final begin:(UiEvent) -> Void,
+      final finish:(Bool) -> Void,
       ?minimum:Float,
       ?maximum:Float,
       ?accepted:() -> Float,
       ?detents:Array<Float>) {
-    this.label = label;
-    this.value = value;
-    this.dial = dial;
-    this.change = change;
-    this.begin = begin;
-    this.finish = finish;
     this.minimum = minimum;
     this.maximum = maximum;
     this.accepted = accepted;
     this.detents = detents ?? [];
-    style = new LayoutStyle();
+    style = LayoutStyle();
     style.width = dial ? LayoutAxis.fixed(72) : LayoutAxis.grow();
     style.height = LayoutAxis.fixed(dial ? 72 : 36);
   }
@@ -115,7 +103,7 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
     return Kind;
 
   public function createState(context:BuildContext):AngleControlState
-    return new AngleControlState(value);
+    return AngleControlState(value);
 
   /** Takes the caller's value when it gives a new one; a gesture's own value stays until then. */
   public function updateState(control:AngleControlState):Void {
@@ -135,7 +123,7 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
     node.enabled = enabled;
     final wrapped = minimum == null && maximum == null;
     final displayed = wrapped ? app.simulation.MachineControlModel.wrapDegrees(control.value) : control.value;
-    node.semantics = new Semantics(AccessibilityRole.Slider, label:, value: '$displayed' + " degrees",
+    node.semantics = Semantics(AccessibilityRole.Slider, label:, value: '$displayed' + " degrees",
       states: enabled ? AccessibilityState.empty() : AccessibilityState.Disabled,
       actions: AccessibilityAction.Increment | AccessibilityAction.Decrement | AccessibilityAction.SetValue,
       numericValue: displayed, numericMinimum: wrapped ? 0 : minimum ?? control.value - 360,
@@ -169,9 +157,11 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
       return {x: p.x - bounds.x, y: p.y - bounds.y};
     };
     final move = (event:UiEvent) -> {
-      final state:AngleDrag = control.drag, bounds = RenderNode.latest(node).resolved;
+      final state:AngleDrag = control.drag;
+      final bounds = RenderNode.latest(node).resolved;
       if (!state.active || bounds == null || !enabled) return;
-      final p = point(event), fine = event.modifiers.contains(UiModifier.Shift) ? 0.1 : 1.0;
+      final p = point(event);
+      final fine = event.modifiers.contains(UiModifier.Shift) ? 0.1 : 1.0;
       final angle = Radians.of(Math.atan2(p.x - bounds.width / 2, bounds.height / 2 - p.y)).toDegrees().value;
       final delta = dial ? deltaAngle(state.angle, angle) : p.x - state.x;
       var position = state.position;
@@ -270,7 +260,7 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
       final ink = enabled ? tokens.accent : tokens.textDisabled;
       if (dial) {
         final cx = bounds.width / 2, cy = bounds.height / 2, r = Math.min(cx, cy) - 6;
-        final ring = new PathBuilder();
+        final ring = PathBuilder();
         for (i in 0...49) {
           final a = i * Math.PI * 2 / 48;
           final x = cx + r * Math.sin(a), y = cy - r * Math.cos(a);
@@ -278,7 +268,7 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
           else ring.lineTo(x, y);
         }
         canvas.strokeTransient(ring.build(), tokens.borderStrong, 2);
-        final marks = new PathBuilder();
+        final marks = PathBuilder();
         for (i in 0...12) {
           final a = i * Math.PI / 6;
           marks.moveTo(cx + (r - 4) * Math.sin(a), cy - (r - 4) * Math.cos(a)).lineTo(cx + r * Math.sin(a),
@@ -288,7 +278,7 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
         // A spoke across the ring at an angle in degrees, from `inner` to `outer` pixels off the ring.
         final spoke = (degrees:Float, inner:Float, outer:Float, color:haxeon.ui.Color, width:Float) -> {
           final at = Degrees.of(degrees % 360).toRadians().value;
-          canvas.strokeTransient(new PathBuilder().moveTo(cx + (r + inner) * Math.sin(at),
+          canvas.strokeTransient(PathBuilder().moveTo(cx + (r + inner) * Math.sin(at),
             cy - (r + inner) * Math.cos(at)).lineTo(cx + (r + outer) * Math.sin(at),
             cy - (r + outer) * Math.cos(at)).build(),
             color,
@@ -296,7 +286,7 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
         };
         // The part of the circle a limited joint can reach, between its two stops.
         if (minimum != null && maximum != null && maximum > minimum && maximum - minimum < 360) {
-          final travel = new PathBuilder(),
+          final travel = PathBuilder(),
             from = Degrees.of(minimum).toRadians().value,
             sweep = Degrees.of(maximum - minimum).toRadians().value;
           for (i in 0...49) {
@@ -316,18 +306,18 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
         final home = initial;
         if (home != null) {
           final at = Degrees.of(home % 360).toRadians().value;
-          canvas.fillRoundedRect(new Rect(cx + r * Math.sin(at) - 3, cy - r * Math.cos(at) - 3, 6, 6), 3,
+          canvas.fillRoundedRect(Rect(cx + r * Math.sin(at) - 3, cy - r * Math.cos(at) - 3, 6, 6), 3,
             tokens.textPrimary);
         }
         final a = Degrees.of(control.value % 360).toRadians().value;
-        canvas.strokeTransient(new PathBuilder().moveTo(cx, cy).lineTo(cx + (r - 7) * Math.sin(a),
+        canvas.strokeTransient(PathBuilder().moveTo(cx, cy).lineTo(cx + (r - 7) * Math.sin(a),
           cy - (r - 7) * Math.cos(a)).build(),
           ink,
           3);
-        canvas.fillRoundedRect(new Rect(cx - 3, cy - 3, 6, 6), 3, ink);
+        canvas.fillRoundedRect(Rect(cx - 3, cy - 3, 6, 6), 3, ink);
       } else {
-        canvas.fillRoundedRect(new Rect(0, 0, bounds.width, bounds.height), 5, tokens.surfaceSunken);
-        final ticks = new PathBuilder(), offset = ((control.value % 15) + 15) % 15;
+        canvas.fillRoundedRect(Rect(0, 0, bounds.width, bounds.height), 5, tokens.surfaceSunken);
+        final ticks = PathBuilder(), offset = ((control.value % 15) + 15) % 15;
         for (i in -1...(bounds.width / 15).toInt() + 2) {
           final x = i * 15 - offset;
           if (x > 0 && x < bounds.width) ticks.moveTo(x, 12).lineTo(x, 24);
@@ -336,16 +326,16 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
         // Past a limit the strip is blocked out, one pixel to the degree as it scrubs.
         if (minimum != null) {
           final stop = Math.min(bounds.width, bounds.width / 2 + minimum - control.value);
-          if (stop > 0) canvas.fillRect(new Rect(0, 0, stop, bounds.height), tokens.border);
+          if (stop > 0) canvas.fillRect(Rect(0, 0, stop, bounds.height), tokens.border);
         }
         if (maximum != null) {
           final stop = Math.max(0.0, bounds.width / 2 + maximum - control.value);
           if (stop < bounds.width) {
-            canvas.fillRect(new Rect(stop, 0, bounds.width - stop, bounds.height),
+            canvas.fillRect(Rect(stop, 0, bounds.width - stop, bounds.height),
               tokens.border);
           }
         }
-        canvas.fillRect(new Rect(bounds.width / 2 - 1, 7, 2, bounds.height - 14), ink);
+        canvas.fillRect(Rect(bounds.width / 2 - 1, 7, 2, bounds.height - 14), ink);
       }
     });
     return node;

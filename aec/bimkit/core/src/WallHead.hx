@@ -15,7 +15,10 @@ class WallHead {
 
   public function new(surface:RoofSurface, wall:Wall, level:Storey, summitX:Float, summitY:Float, ?panels:RoofPanels) {
     base = level.elevation * 1.0 + level.clearHeight;
-    final left = wall.left(), right = wall.right(), south = wall.bottom(), north = wall.top();
+    final left = wall.left();
+    final right = wall.right();
+    final south = wall.bottom();
+    final north = wall.top();
     patches = panels?.over(wall);
     final local = patches;
     final xs = local != null ? local.profiles(true)[0] : trim(surface.section(true, summitY), left, right);
@@ -38,7 +41,8 @@ class WallHead {
 
   static function height(path:Array<ProfilePoint>, u:Float):Float {
     for (i in 1...path.length) {
-      final a = path[i - 1], b = path[i];
+      final a = path[i - 1];
+      final b = path[i];
       if (u <= b.u) return a.z + (b.z - a.z) * ((u - a.u) / (b.u - a.u));
     }
     return path[path.length - 1].z;
@@ -72,8 +76,10 @@ class WallHead {
   static function width(path:Array<ProfilePoint>, z:Float):Float {
     var total = 0.0;
     for (i in 1...path.length) {
-      final a = path[i - 1], b = path[i];
-      final low = Math.min(a.z, b.z), high = Math.max(a.z, b.z);
+      final a = path[i - 1];
+      final b = path[i];
+      final low = Math.min(a.z, b.z);
+      final high = Math.max(a.z, b.z);
       if (z <= low) total += b.u - a.u;
       else if (z < high) total += (b.u - a.u) * ((high - z) / (high - low));
     }

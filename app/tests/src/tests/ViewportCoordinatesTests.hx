@@ -30,17 +30,17 @@ import nativekit.scene.SceneView;
   static function viewportNode(root:RenderNode):Null<RenderNode> {
     if (root.semantics != null && root.semantics.label == "Scene perspective GPU view") return root;
     for (child in root.children) {
-      var found = viewportNode(child);
+      final found = viewportNode(child);
       if (found != null) return found;
     }
     return null;
   }
   static function fill():LayoutStyle {
-    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }
   static function sectionInspection(events:EventPump):Void {
-    var scene = new EditorScene([new projectkit.scene.SceneObjectData {
+    final scene = EditorScene([projectkit.scene.SceneObjectData {
       id = "part",
       label = "Part",
       type = "rectangle",
@@ -58,9 +58,10 @@ import nativekit.scene.SceneView;
       blue = 0.5,
       visible = true
     }]);
-    var host = UiHostContext.detached(TestPaths.hostFonts(), events);
-    var viewport = new EditorPerspectiveViewport("section-test", scene, host, fill()), ui = new UiContext();
-    var definition:materia.assembly.AssemblyDefinition = {
+    final host = UiHostContext.detached(TestPaths.hostFonts(), events);
+    final viewport = EditorPerspectiveViewport("section-test", scene, host, fill());
+    final ui = UiContext();
+    final definition:materia.assembly.AssemblyDefinition = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
       id: "section-test",
       definitions: [{id: "part", connectors: []}],
@@ -71,16 +72,18 @@ import nativekit.scene.SceneView;
     viewport.setPresentation(record, definition, null, 1);
     viewport.preparePresentationFrame();
     viewport.onSectionEdit = planes -> {
-      var next:materia.presentation.AssemblyPresentation =
+      final next:materia.presentation.AssemblyPresentation =
         std.wire.JsonWire.decode<materia.presentation.AssemblyPresentation>(std.wire.JsonWire.encode(record)).unwrap();
       next.views[0].sections = planes;
       record = next;
       viewport.setPresentation(record, definition, null, 1);
     };
     function section():Array<Float> {
-      var frame = viewport.presentationFrame();
+      final frame = viewport.presentationFrame();
       if (frame == null || frame.sections.length == 0) throw "Missing section plane";
-      var plane = frame.sections[0], n = plane.normal, p = plane.point;
+      final plane = frame.sections[0];
+      final n = plane.normal;
+      final p = plane.point;
       return [n.x, n.y, n.z, -n.x * p.x - n.y * p.y - n.z * p.z];
     }
 
@@ -89,18 +92,19 @@ import nativekit.scene.SceneView;
       viewport.dispose();
       scene.dispose();
     }
-    ui.submit(viewport.view(), new LayoutFrame(800, 600));
-    var revision = scene.revision, key = viewport.presentationKey();
+    ui.submit(viewport.view(), LayoutFrame(800, 600));
+    final revision = scene.revision;
+    var key = viewport.presentationKey();
     viewport.inspectObject("part");
     viewport.preparePresentationFrame();
     check(viewport.sectionActive(), "inspection opens a section plane");
     check(viewport.presentationKey() != key, "inspection invalidates retained viewport");
-    var plane = section();
-    check(viewport.sectionView(new SceneView()).clipPlaneCount() == 1,
+    final plane = section();
+    check(viewport.sectionView(SceneView()).clipPlaneCount() == 1,
       "section plane reaches rendering and picking views");
-    var ray = viewport.camera.screenRay(400, 300, 800, 600);
-    var view = viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600));
-    var hit = scene.pickHitRayWithView(view,
+    final ray = viewport.camera.screenRay(400, 300, 800, 600);
+    final view = viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600));
+    final hit = scene.pickHitRayWithView(view,
       ray.originX,
       ray.originY,
       ray.originZ,
@@ -115,7 +119,7 @@ import nativekit.scene.SceneView;
     key = viewport.presentationKey();
     viewport.flipSection();
     viewport.preparePresentationFrame();
-    var flipped = section();
+    final flipped = section();
     for (i in 0...4) near(flipped[i], -plane[i], "flip reverses the section side");
     check(viewport.presentationKey() != key, "flip invalidates retained viewport");
     viewport.clearSection();
@@ -129,28 +133,32 @@ import nativekit.scene.SceneView;
   /** Two-finger touchpad scrolling orbits around the surface under the cursor, pans with Shift, zooms with Ctrl. */
   static function touchpadNavigation(ui:UiContext, viewport:EditorPerspectiveViewport, scene:EditorScene, left:Float,
       top:Float, width:Float, height:Float):Void {
-    var camera = viewport.camera, target = scene.object("target");
+    final camera = viewport.camera;
+    final target = scene.object("target");
     if (target == null) throw "Missing target";
-    var point = camera.project(target.x, target.y, target.z, width, height);
+    final point = camera.project(target.x, target.y, target.z, width, height);
     if (point == null) throw "Target is behind the camera";
     check(viewport.pick(point.x, point.y) == "target", "touchpad fixture starts over the target");
-    var x = left + point.x, y = top + point.y;
-    var yaw = camera.yaw, pitch = camera.pitch, distance = camera.distance;
+    final x = left + point.x;
+    final y = top + point.y;
+    var yaw = camera.yaw;
+    final pitch = camera.pitch;
+    var distance = camera.distance;
     ui.scroll(x, y, -40, 0, UiModifier.empty(), ScrollSource.Continuous);
-    var pivot = viewport.orbitPivot;
+    final pivot = viewport.orbitPivot;
     if (pivot == null) throw "Touchpad orbit did not choose a pivot";
     check(camera.yaw != yaw, "two-finger horizontal scroll orbits");
     near(camera.distance, distance, "touchpad orbit keeps the zoom");
     ui.scroll(x, y, 0, 30, UiModifier.empty(), ScrollSource.Continuous);
     check(viewport.orbitPivot == pivot, "one touchpad gesture keeps its pivot");
     check(camera.pitch != pitch, "two-finger vertical scroll tilts");
-    var projected = camera.project(pivot[0], pivot[1], pivot[2], width, height);
+    final projected = camera.project(pivot[0], pivot[1], pivot[2], width, height);
     if (projected == null) throw "Touchpad pivot moved behind the camera";
     near(projected.x, point.x, "touchpad pivot stays under the cursor horizontally");
     near(projected.y, point.y, "touchpad pivot stays under the cursor vertically");
 
     yaw = camera.yaw;
-    var focus = [camera.targetX, camera.targetY, camera.targetZ];
+    final focus = [camera.targetX, camera.targetY, camera.targetZ];
     ui.scroll(x, y, 25, -15, UiModifier.Shift, ScrollSource.Continuous);
     near(camera.yaw, yaw, "Shift touchpad scroll does not orbit");
     check(camera.targetX != focus[0] || camera.targetY != focus[1] || camera.targetZ != focus[2],
@@ -177,7 +185,7 @@ import nativekit.scene.SceneView;
 
   /** The checks on a runtime the caller started, so another entry can run them inside its own. */
   public static function run(events:EventPump):Void {
-    var scene = new EditorScene([new projectkit.scene.SceneObjectData {
+    final scene = EditorScene([projectkit.scene.SceneObjectData {
       id = "target",
       label = "Target",
       type = "rectangle",
@@ -195,17 +203,18 @@ import nativekit.scene.SceneView;
       blue = 0.5,
       visible = true
     }]);
-    var host = UiHostContext.detached(TestPaths.hostFonts(), events);
-    var viewport = new EditorPerspectiveViewport("coordinate-test", scene, host, fill()), ui = new UiContext();
-    var row = new Row([
-      new Keyed("left", new Spacer(LayoutAxis.fixed(300), LayoutAxis.grow())),
-      new Keyed("viewport", viewport.view()),
-      new Keyed("right", new Spacer(LayoutAxis.fixed(200), LayoutAxis.grow()))
+    final host = UiHostContext.detached(TestPaths.hostFonts(), events);
+    final viewport = EditorPerspectiveViewport("coordinate-test", scene, host, fill());
+    final ui = UiContext();
+    final row = Row([
+      Keyed("left", Spacer(LayoutAxis.fixed(300), LayoutAxis.grow())),
+      Keyed("viewport", viewport.view()),
+      Keyed("right", Spacer(LayoutAxis.fixed(200), LayoutAxis.grow()))
     ],
       fill());
-    var layout = new Column([
-      new Keyed("toolbar", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(80))),
-      new Keyed("body", row)
+    final layout = Column([
+      Keyed("toolbar", Spacer(LayoutAxis.grow(), LayoutAxis.fixed(80))),
+      Keyed("body", row)
     ],
       fill());
     {
@@ -216,10 +225,12 @@ import nativekit.scene.SceneView;
       }
       // Wide, tall, both capped, fractional layout, and resizing back below the cap.
       for (size in [[3840.0, 2160.0], [1700.0, 3000.0], [3600.0, 2800.0], [3100.5, 1700.25], [1400.0, 900.0]]) {
-        var node = viewportNode(ui.submit(new KeyedRoot("coordinates", () -> layout),
-          new LayoutFrame(size[0], size[1])));
+        final node = viewportNode(ui.submit(KeyedRoot("coordinates", () -> layout),
+          LayoutFrame(size[0], size[1])));
         check(node != null, "docked viewport resolves");
-        var bounds = Present.of(node).globalBounds(), width = bounds.width, height = bounds.height;
+        final bounds = Present.of(node).globalBounds();
+        final width = bounds.width;
+        final height = bounds.height;
         near(bounds.x, 300, "viewport accounts for the hierarchy dock");
         near(bounds.y, 80, "viewport accounts for the toolbar");
         near(viewport.viewportWidth, width, "input dimensions update during layout before painting");
@@ -230,7 +241,7 @@ import nativekit.scene.SceneView;
         near(viewport.aspect(), width / height, "projection follows the displayed aspect ratio");
         scene.setPositionXY("target", 0.3, -0.2);
         viewport.camera.frame(0, 0, 0, 4, 3, 2, width / height);
-        var point = viewport.camera.project(0.3, -0.2, 0, width, height);
+        final point = viewport.camera.project(0.3, -0.2, 0, width, height);
         if (point == null) throw "Target is behind the camera";
         check(viewport.pick(point.x, point.y) == "target", "pick matches the displayed object after resize");
         if (width > 2048 || height > 2048) {
@@ -242,22 +253,23 @@ import nativekit.scene.SceneView;
             point.y) != "target",
             "fixture reproduces the old texture-coordinate miss");
         }
-        var x = bounds.x + point.x, y = bounds.y + point.y;
+        final x = bounds.x + point.x;
+        final y = bounds.y + point.y;
         ui.pointerMove(x, y);
         check(viewport.hoveredId() == "target", "hover uses viewport-local layout coordinates");
         ui.pointerDown(x, y, 0);
         check(viewport.objectDrag == null, "press waits for click release or drag threshold");
         ui.pointerMove(x + 36, y - 18);
         ui.pointerUp(x + 36, y - 18, 0);
-        var target = scene.object("target");
+        final target = scene.object("target");
         if (target == null) throw "Missing target";
-        var moved = viewport.camera.project(target.x, target.y, target.z, width, height);
+        final moved = viewport.camera.project(target.x, target.y, target.z, width, height);
         if (moved == null) throw "Moved target is behind the camera";
         near(moved.x, point.x + 36, "drag follows the cursor horizontally");
         near(moved.y, point.y - 18, "drag follows the cursor vertically");
-        var ray = viewport.camera.screenRay(moved.x, moved.y, width, height);
-        var view = scene.configureRenderView(new SceneView(), viewport.camera.viewProjection(width / height));
-        var hit = scene.pickHitRayWithView(view,
+        final ray = viewport.camera.screenRay(moved.x, moved.y, width, height);
+        final view = scene.configureRenderView(SceneView(), viewport.camera.viewProjection(width / height));
+        final hit = scene.pickHitRayWithView(view,
           ray.originX,
           ray.originY,
           ray.originZ,
@@ -268,23 +280,23 @@ import nativekit.scene.SceneView;
         var distance = viewport.camera.distance;
         ui.scroll(bounds.x + moved.x, bounds.y + moved.y, 0, -120);
         check(viewport.camera.distance < distance, "wheel zoom reaches the docked viewport");
-        var anchor = viewport.camera.project(hit.x, hit.y, hit.z, width, height);
+        final anchor = viewport.camera.project(hit.x, hit.y, hit.z, width, height);
         if (anchor == null) throw "Zoom anchor is behind the camera";
         near(anchor.x, moved.x, "zoom preserves the cursor's surface anchor horizontally");
         near(anchor.y, moved.y, "zoom preserves the cursor's surface anchor vertically");
         // Starting orbit chooses the visible surface without moving the camera.
-        var eye = viewport.camera.eyePosition(),
-          focus = [
-            viewport.camera.targetX,
-            viewport.camera.targetY,
-            viewport.camera.targetZ
-          ];
+        final eye = viewport.camera.eyePosition();
+        final focus = [
+          viewport.camera.targetX,
+          viewport.camera.targetY,
+          viewport.camera.targetZ
+        ];
         distance = viewport.camera.distance;
         ui.pointerMove(bounds.x + anchor.x, bounds.y + anchor.y);
         check(viewport.hoveredObjectId == "target", "surface hover is active before orbit");
         ui.pointerDown(bounds.x + anchor.x, bounds.y + anchor.y, 2);
         check(viewport.hoveredObjectId == null, "orbit press clears surface hover");
-        var pivot = viewport.orbitPivot;
+        final pivot = viewport.orbitPivot;
         if (pivot == null) throw "Orbit did not choose a pivot";
         for (i in 0...3) {
           near(pivot[i], [hit.x, hit.y, hit.z][i], "orbit chooses the displayed surface after zoom and resize");
@@ -297,15 +309,15 @@ import nativekit.scene.SceneView;
         for (i in 0...3) radius += Math.pow(eye[i] - pivot[i], 2);
         for (step in 1...4) {
           viewport.updateRetainedPaint();
-          ui.submit(new KeyedRoot("coordinates", () -> layout), new LayoutFrame(size[0], size[1]));
+          ui.submit(KeyedRoot("coordinates", () -> layout), LayoutFrame(size[0], size[1]));
           ui.pointerMove(bounds.x + anchor.x + step * 25, bounds.y + anchor.y + step * 12);
           check(viewport.updateRetainedPaint(), "camera paint reaches the mounted viewport");
-          ui.submit(new KeyedRoot("coordinates", () -> layout), new LayoutFrame(size[0], size[1]));
-          var metrics = ui.frameMetrics;
+          ui.submit(KeyedRoot("coordinates", () -> layout), LayoutFrame(size[0], size[1]));
+          final metrics = ui.frameMetrics;
           check(metrics != null && metrics.reusedSubmission, "camera-only moves reuse the submitted UI tree");
           check(viewport.hoveredObjectId == null, "orbit moves keep surface hover suspended");
           check(viewport.orbitPivot == pivot, "orbit pivot stays fixed across view rebuilds");
-          var projected = viewport.camera.project(pivot[0], pivot[1], pivot[2], width, height);
+          final projected = viewport.camera.project(pivot[0], pivot[1], pivot[2], width, height);
           if (projected == null) throw "Orbit pivot moved behind camera";
           near(projected.x, anchor.x, "off-centre orbit pivot stays horizontally fixed");
           near(projected.y, anchor.y, "off-centre orbit pivot stays vertically fixed");
@@ -313,7 +325,8 @@ import nativekit.scene.SceneView;
         ui.pointerUp(bounds.x + anchor.x + 75, bounds.y + anchor.y + 36, 2);
         ui.pointerMove(bounds.x + anchor.x, bounds.y + anchor.y);
         check(viewport.hoveredObjectId == "target", "surface hover resumes after orbit");
-        var nextEye = viewport.camera.eyePosition(), nextRadius = 0.0;
+        final nextEye = viewport.camera.eyePosition();
+        var nextRadius = 0.0;
         for (i in 0...3) nextRadius += Math.pow(nextEye[i] - pivot[i], 2);
         near(nextRadius, radius, "orbit preserves distance from the surface pivot");
         near(viewport.camera.distance, distance, "surface orbit preserves zoom");
@@ -322,13 +335,13 @@ import nativekit.scene.SceneView;
         check(viewport.orbitPivot == pivot, "empty-space drag keeps the previous pivot");
         ui.pointerMove(bounds.x + 12, bounds.y + 8);
         ui.pointerUp(bounds.x + 12, bounds.y + 8, 2);
-        var elsewhere = viewport.camera.state();
+        final elsewhere = viewport.camera.state();
         elsewhere[3] += 1.0;
         viewport.camera.transitionTo(elsewhere, 60.0, std.time.Clock.unixTime() - 30.0);
         check(viewport.advanceCamera(), "the view is turning before the reset");
         viewport.resetView();
         check(!viewport.cameraAnimating() && !viewport.advanceCamera(), "reset ends a turn under way");
-        near(viewport.camera.yaw, new app.ui.PerspectiveCamera().yaw, "reset during a turn reaches the reset view");
+        near(viewport.camera.yaw, app.ui.PerspectiveCamera().yaw, "reset during a turn reaches the reset view");
         check(viewport.orbitPivot == null, "reset clears the surface pivot");
         touchpadNavigation(ui, viewport, scene, bounds.x, bounds.y, width, height);
 

@@ -14,32 +14,26 @@ import haxeon.ui.Rect;
 /** World or parent-frame axes and a rotation ring about their Z. Geometry and picking share the same projection. */
 class PlacementGizmo {
   public static final axes = ["x", "y", "z", "yaw"];
-  public final origin:Array<Float>;
-  final camera:PerspectiveCamera;
   final travel:Null<Array<Float>>;
   /** The parent frame's X, Y and Z in world space, or null for world axes. */
   final basis:Null<Array<Array<Float>>>;
-  final width:Float;
-  final height:Float;
   final center:Null<PerspectiveScreenPoint>;
   final tips:Map<Int, PerspectiveScreenPoint> = [];
   final ring:Array<PerspectiveScreenPoint> = [];
 
-  public function new(camera:PerspectiveCamera, width:Float, height:Float, origin:Array<Float>, enabled:Array<Bool>,
+  public function new(final camera:PerspectiveCamera, final width:Float, final height:Float,
+      public final origin:Array<Float>, enabled:Array<Bool>,
       ?travel:Array<Float>, ?frame:Plane) {
     this.travel = travel;
     basis = frame == null ? null : [for (v in [frame.xDirection, frame.yDirection, frame.normal]) [v.x, v.y, v.z]];
-    this.camera = camera;
-    this.width = width;
-    this.height = height;
-    this.origin = origin;
     final matrix = camera.viewProjection(width / Math.max(1, height));
     function point(x:Float, y:Float, z:Float) return camera.projectWithMatrix(matrix, origin[0] + x, origin[1] + y,
       origin[2] + z, width, height);
     final at = point(0, 0, 0);
     center = at;
     if (at == null) return;
-    final eye = camera.eyePosition(), back = camera.viewDirection();
+    final eye = camera.eyePosition();
+    final back = camera.viewDirection();
     var depth = 0.0;
     for (i in 0...3) depth += (eye[i] - origin[i]) * back[i];
     final scale = camera.pixelSizeAt(camera.orthographic ? camera.distance : depth, height);
@@ -52,12 +46,15 @@ class PlacementGizmo {
         if (tip != null && distance(tip.x, tip.y, at, at) > 26) tips.set(i, tip);
       }
     }
-    final u = unit(0), v = unit(1), n = unit(2);
+    final u = unit(0);
+    final v = unit(1);
+    final n = unit(2);
     final facing = camera.orthographic ? dot(back, n) : dot([for (i in 0...3) eye[i] - origin[i]], n) / depth;
     if (enabled[3] && Math.abs(facing) > 0.08) {
       for (i in 0...65) {
         final angle = i * Math.PI / 32;
-        final a = 68 * scale * Math.cos(angle), b = 68 * scale * Math.sin(angle);
+        final a = 68 * scale * Math.cos(angle);
+        final b = 68 * scale * Math.sin(angle);
         final p = point(a * u[0] + b * v[0], a * u[1] + b * v[1], a * u[2] + b * v[2]);
         if (p == null) {
           ring.truncate(0);
@@ -69,9 +66,11 @@ class PlacementGizmo {
   }
 
   static function distance(x:Float, y:Float, a:PerspectiveScreenPoint, b:PerspectiveScreenPoint):Float {
-    final dx = b.x - a.x, dy = b.y - a.y;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
     final t = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / Math.max(0.00001, dx * dx + dy * dy)));
-    final u = x - a.x - t * dx, v = y - a.y - t * dy;
+    final u = x - a.x - t * dx;
+    final v = y - a.y - t * dy;
     return Math.sqrt(u * u + v * v);
   }
 
@@ -121,7 +120,8 @@ class PlacementGizmo {
       return Math.atan2(dot(p, unit(1)), dot(p, unit(0))) * 180 / Math.PI;
     }
     final v = direction(axis);
-    final projection = dot(d, v), squared = dot(v, v);
+    final projection = dot(d, v);
+    final squared = dot(v, v);
     final denom = squared - projection * projection;
     if (denom < 0.0001 * squared) return null;
     return 1000 * (dot(o, v) - projection * dot(o, d)) / denom;
@@ -148,23 +148,26 @@ class PlacementGizmo {
       canvas.strokeTransient(line, colors[i], active == i ? 5 : 3);
     }
     if (ring.length > 0) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       path.moveTo(ring[0].x, ring[0].y);
       for (i in 1...ring.length) path.lineTo(ring[i].x, ring[i].y);
       stroke(path, 3);
     }
     for (i => tip in tips) {
-      final dx = tip.x - at.x, dy = tip.y - at.y;
+      final dx = tip.x - at.x;
+      final dy = tip.y - at.y;
       final length = Math.sqrt(dx * dx + dy * dy);
-      final u = dx / length, v = dy / length;
-      final x = tip.x - 13 * u, y = tip.y - 13 * v;
-      stroke(new PathBuilder().moveTo(at.x, at.y).lineTo(x, y), i);
-      canvas.fillTransient(new PathBuilder().moveTo(tip.x, tip.y).lineTo(x - 6 * v, y + 6 * u).lineTo(x + 6 * v,
+      final u = dx / length;
+      final v = dy / length;
+      final x = tip.x - 13 * u;
+      final y = tip.y - 13 * v;
+      stroke(PathBuilder().moveTo(at.x, at.y).lineTo(x, y), i);
+      canvas.fillTransient(PathBuilder().moveTo(tip.x, tip.y).lineTo(x - 6 * v, y + 6 * u).lineTo(x + 6 * v,
         y - 6 * u).close().build(), colors[i]);
       surface.label(canvas, fonts, axes[i].toUpperCase(), tip.x + 12 * u, tip.y + 12 * v, 22, ink, 13);
     }
-    canvas.fillRoundedRect(new Rect(at.x - 5, at.y - 5, 10, 10), 5, ink);
-    canvas.fillRoundedRect(new Rect(at.x - 3, at.y - 3, 6, 6), 3, white);
+    canvas.fillRoundedRect(Rect(at.x - 5, at.y - 5, 10, 10), 5, ink);
+    canvas.fillRoundedRect(Rect(at.x - 3, at.y - 3, 6, 6), 3, white);
     if (active >= 0) {
       final x = Math.max(105, Math.min(width - 105, at.x));
       final y = Math.max(20, Math.min(height - 20, at.y + 86));
@@ -172,13 +175,13 @@ class PlacementGizmo {
       final amount = input == "" ? "" + value : input + "|";
       if (target != null) {
         final accent = Color.rgba(0.0, 0.55, 0.64, 1);
-        canvas.strokeTransient(new PathBuilder().moveTo(at.x, at.y).lineTo(target.x, target.y).build(), accent, 1.5);
-        canvas.fillRoundedRect(new Rect(target.x - 7, target.y - 7, 14, 14), 7, white);
-        canvas.fillRoundedRect(new Rect(target.x - 5, target.y - 5, 10, 10), 5, accent);
+        canvas.strokeTransient(PathBuilder().moveTo(at.x, at.y).lineTo(target.x, target.y).build(), accent, 1.5);
+        canvas.fillRoundedRect(Rect(target.x - 7, target.y - 7, 14, 14), 7, white);
+        canvas.fillRoundedRect(Rect(target.x - 5, target.y - 5, 10, 10), 5, accent);
       }
       final suffix = gap ? "" : target != null ? " · " + target.kind : (input == ""
         && step > 0) ? " · Snap " + step + unit : "";
-      canvas.fillRoundedRect(new Rect(x - 102, y - 13, 204, 26), 6, ink);
+      canvas.fillRoundedRect(Rect(x - 102, y - 13, 204, 26), 6, ink);
       final label = !gap ? axes[active].toUpperCase() + " " + amount + unit + suffix
         : !valid ? (input != "" && target != null ? "Check gap or face" : "Pick parallel outer face")
         : (persistent ? "Mate · " : "Gap ") + (input == "" ? "0" : input + "|") + " mm";

@@ -13,7 +13,7 @@ import projectkit.scene.PresentationCopies;
 /** Presentation viewport wiring, saved views, explode offset editing, and illustrative step authoring. */
 class PresentationViewportController {
   public static function configure(app:ReferenceEditorApp):Void {
-    var viewport = app.perspectiveViewport;
+    final viewport = app.perspectiveViewport;
     if (viewport == null) return;
     final activeViewport = viewport;
     app.activeDomain()?.attachViewportHandles(app.session, activeViewport, app.scene);
@@ -31,7 +31,7 @@ class PresentationViewportController {
         for (i in 1...handles.length) handles[i].dispose();
       }
     }
-    var controller = activeViewport.presentation;
+    final controller = activeViewport.presentation;
     if (controller == null || controller.record != app.session.presentation
       || controller.definition != app.session.projectAssemblyDefinition) {
       activeViewport.setPresentation(app.session.presentation,
@@ -63,7 +63,7 @@ class PresentationViewportController {
       app.invalidateView();
       return;
     }
-    var selected = app.scene.selectedId;
+    final selected = app.scene.selectedId;
     if (!viewport.beginPresentationOffsetEdit(selected, offset -> {
       app.session.savePresentationOffset(offset);
       configure(app);
@@ -76,9 +76,10 @@ class PresentationViewportController {
 
   public static function saveView(app:ReferenceEditorApp, viewport:EditorPerspectiveViewport,
       ?sections:Array<SectionPlane>):Void {
-    var controller = viewport.presentation;
+    final controller = viewport.presentation;
     if (controller == null) return;
-    var id = controller.cursor.view, existing = controller.record.views.filter(v -> v.id == id)[0];
+    var id = controller.cursor.view;
+    final existing = controller.record.views.filter(v -> v.id == id)[0];
     if (sections == null || !(switch (existing.source) {
       case PresentationSource.Authored: true;
       default: false;
@@ -87,7 +88,7 @@ class PresentationViewportController {
       while (controller.record.views.any(v -> v.id == "view-" + index)) index++;
       id = "view-" + index;
     }
-    var view = viewport.capturePresentationView(id, sections == null ? "Saved view " + id : "Section view");
+    final view = viewport.capturePresentationView(id, sections == null ? "Saved view " + id : "Section view");
     if (sections != null) view.sections = sections;
     app.session.savePresentationView(view);
     configure(app);
@@ -97,14 +98,15 @@ class PresentationViewportController {
   }
 
   public static function addStep(app:ReferenceEditorApp, viewport:EditorPerspectiveViewport):Void {
-    var controller = viewport.presentation, item = app.scene.object(app.scene.selectedId);
-    var occurrence = item == null ? null : app.session.assemblyOccurrenceId(item.id);
+    final controller = viewport.presentation;
+    final item = app.scene.object(app.scene.selectedId);
+    final occurrence = item == null ? null : app.session.assemblyOccurrenceId(item.id);
     if (controller == null || item == null || occurrence == null) {
       app.log("Select an assembly part before adding a procedure step.");
       return;
     }
-    var select:PartSelector = {occurrence: occurrence, subtree: false};
-    var selected = controller.selectedProcedure();
+    final select:PartSelector = {occurrence: occurrence, subtree: false};
+    final selected = controller.selectedProcedure();
     var procedure:Procedure = selected == null ? {
       id: "", label: "Service procedure", kind: Service, start: Assembled, steps: [], source: Authored
     } : PresentationCopies.procedure(selected);
@@ -142,8 +144,8 @@ class PresentationViewportController {
         source: Authored
       };
     }
-    var direction = new AssemblyVector(0, 0, 1),
-      distance = Math.max(item.width, Math.max(item.height, item.depth)) * 2 / app.session.assemblyUnitMetres();
+    var direction = AssemblyVector(0, 0, 1);
+    var distance = Math.max(item.width, Math.max(item.height, item.depth)) * 2 / app.session.assemblyUnitMetres();
     for (offset in controller.record.explode) {
       if (offset.select.occurrence == select.occurrence) {
         direction = offset.direction;
@@ -161,8 +163,8 @@ class PresentationViewportController {
       highlight: [select],
       action: Remove(select, {
         path: [
-          new AssemblyVector(0, 0, 0),
-          new AssemblyVector(direction.x * distance, direction.y * distance, direction.z * distance)
+          AssemblyVector(0, 0, 0),
+          AssemblyVector(direction.x * distance, direction.y * distance, direction.z * distance)
         ],
         evidence: Illustrative
       })
@@ -170,7 +172,7 @@ class PresentationViewportController {
     app.session.savePresentationProcedure(procedure);
     configure(app);
     viewport.selectPresentationProcedure(procedure.id);
-    var current = viewport.presentation;
+    final current = viewport.presentation;
     if (current != null) {
       for (_ in 0...procedure.steps.length - 1) current.next(false);
     }

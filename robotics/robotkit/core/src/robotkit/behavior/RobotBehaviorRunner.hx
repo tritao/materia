@@ -6,16 +6,14 @@ import std.Int64;
 
 /** Runs one behavior against each new snapshot and returns its live intent. */
 class RobotBehaviorRunner {
-  public final behavior:RobotBehavior;
   public final intents:IntentBuffer;
   var hasSnapshot:Bool = false;
   var lastSequence:Int64 = Int64.ofInt(0);
   final pendingEvents:Array<RobotEvent> = [];
 
-  public function new(behavior:RobotBehavior) {
+  public function new(public final behavior:RobotBehavior) {
     if (behavior == null) throw "RobotKit behavior runner requires a behavior";
-    this.behavior = behavior;
-    intents = new IntentBuffer();
+    intents = IntentBuffer();
   }
 
   public function update(snapshot:RobotSnapshot, nowNs:Int64):Null<JointTargetIntent> {
@@ -23,9 +21,9 @@ class RobotBehaviorRunner {
     if (!hasSnapshot || Int64.compare(snapshot.sequence, lastSequence) != 0 || pendingEvents.length > 0) {
       hasSnapshot = true;
       lastSequence = snapshot.sequence;
-      var delivered = pendingEvents.copy();
+      final delivered = pendingEvents.copy();
       pendingEvents.truncate(0);
-      behavior.update(new RobotContext(snapshot, intents, delivered));
+      behavior.update(RobotContext(snapshot, intents, delivered));
     }
     return intents.current(nowNs);
   }

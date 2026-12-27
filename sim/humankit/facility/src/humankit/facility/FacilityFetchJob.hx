@@ -11,14 +11,8 @@ import humankit.job.HumanJob;
 
 /** A fetch plan resolved into one HumanJob when its delivery is named. */
 class FacilityFetchJob {
-  public final targets:FacilityTargets;
-  public final rackId:String;
-  public final slotId:String;
 
-  public function new(targets:FacilityTargets, rackId:String, slotId:String) {
-    this.targets = targets;
-    this.rackId = rackId;
-    this.slotId = slotId;
+  public function new(public final targets:FacilityTargets, public final rackId:String, public final slotId:String) {
     targets.rackSlotPoint(rackId, slotId);
   }
 
@@ -37,7 +31,7 @@ class FacilityFetchJob {
       ?rackSurface:HumanTargetBox,
       ?stationSurface:HumanTargetBox,
       ?part:HumanTargetBox):HumanJob {
-    var slot = targets.rackSlotPoint(rackId, slotId);
+    final slot = targets.rackSlotPoint(rackId, slotId);
     if (rackSurface == null) rackSurface = targets.surfaceBox(rackId);
     if (stationSurface == null) stationSurface = targets.surfaceBox(stationId);
     if (part == null) part = targets.slotItemBox(rackId, slotId);
@@ -53,21 +47,21 @@ class FacilityFetchJob {
       ];
     }
     if (placePoint.length < 3) throw "Delivery needs a world place point";
-    var route = targets.route(rackId, stationId);
-    var path = FacilityWalk.routeFromFacilityRoute(route);
-    var station = path[path.length - 1];
+    final route = targets.route(rackId, stationId);
+    final path = FacilityWalk.routeFromFacilityRoute(route);
+    final station = path[path.length - 1];
     // After placing, step back to the station so the hands leave the part.
-    return new HumanJob().add(new ApproachFor(slot, ArmR, 1.0, false, null, rackSurface)).add(new Pick(slot,
+    return HumanJob().add(ApproachFor(slot, ArmR, 1.0, false, null, rackSurface)).add(Pick(slot,
       [ArmR],
       0.35,
       part)).add(WalkTo.along(path,
-      route.maximumSpeedMetersPerSecond)).add(new ApproachFor(placePoint,
+      route.maximumSpeedMetersPerSecond)).add(ApproachFor(placePoint,
       ArmR,
       1.0,
       false,
       null,
-      stationSurface)).add(new Place(placePoint,
-      [ArmR])).add(new WalkTo(station,
-      route.maximumSpeedMetersPerSecond)).add(new ReleaseLimb(ArmR));
+      stationSurface)).add(Place(placePoint,
+      [ArmR])).add(WalkTo(station,
+      route.maximumSpeedMetersPerSecond)).add(ReleaseLimb(ArmR));
   }
 }

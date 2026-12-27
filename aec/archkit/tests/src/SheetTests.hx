@@ -28,7 +28,7 @@ function sheetHouse():Plan return Plan.load(Embed.text("../../examples/house.hxo
   Expect.that(SheetSvg.render(Sheets.compose(model, "f20").unwrap()).unwrap().contains('South - Street'));
   for (size in ["A0", "A1", "A2", "A3", "A4"]) {
     final paper = Sheet.size(size).unwrap();
-    final portrait = new Sheet("1", "Project", "Plan", "01", size, true);
+    final portrait = Sheet("1", "Project", "Plan", "01", size, true);
     Expect.that(portrait.width == paper.h && portrait.height == paper.w);
   }
 }
@@ -273,7 +273,7 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   Expect.equal(blank.errors.length, 0);
   Expect.that(blank.warnings.join(" ").contains("No views") && blank.warnings.join(" ").contains("title"));
   final updated = SheetEdit.update(plan, id, "A000", "Index", "A3", false,
-    new SheetDetails("JS", "AM", "Draft")).unwrap();
+    SheetDetails("JS", "AM", "Draft")).unwrap();
   final revised = SheetEdit.revise(updated, id, "P01", "2026-12-23", "Review").unwrap();
   final ready = SheetEdit.place(revised, id, Sheets.registerView, 1).unwrap();
   final review = SheetExport.review(ready, id);
@@ -322,7 +322,9 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   final svg = SheetSvg.render(page).unwrap();
   Expect.that(svg.contains(">6000</text>") && svg.contains(">3000</text>") && svg.contains(">1600</text>"));
   for (view in page.views) {
-    var baseline = false, window = false, depth = false;
+    var baseline = false;
+    var window = false;
+    var depth = false;
     for (mark in view.marks) {
       switch mark {
         case Line(x, y, u, v, _, _) if (x == view.px(0) && u == view.px(6000) && v == y && y == view.py(-1250)):
@@ -367,7 +369,8 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
     plan = archkit.WallDimensions.set(plan, "10", wall.id, true).unwrap();
   function checkCorner(model:Plan, manual:Bool):Void {
     for (view in Sheets.compose(model, "b01").unwrap().views) {
-      var height = false, width = false;
+      var height = false;
+      var width = false;
       final crossing = view.py(3150 + 8 * view.scale);
       for (mark in view.marks) {
         switch mark {
@@ -432,7 +435,10 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   final dotView = Sheets.compose(medium, "f10").unwrap().views[0];
   for (v in [ticks, arrowView, dotView]) {
     Expect.equal(v.px(5000) - v.px(0), 100.0);
-    var strokes = 0, heads = 0, circles = 0, size = 0.0;
+    var strokes = 0;
+    var heads = 0;
+    var circles = 0;
+    var size = 0.0;
     for (idx in 0...v.marks.length) {
       final mark = v.marks[idx];
       switch mark {

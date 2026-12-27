@@ -18,7 +18,7 @@ class Mjcf {
       }
     }
     if (model.closureCount() > 0) throw "MJCF export does not support closures";
-    var out = new StringBuilder();
+    final out = StringBuilder();
     out.append('<mujoco model="kinematicskit-oracle"><compiler angle="radian"/><worldbody>');
     for (body in model.bodyOrder) {
       if (model.bodyParentJoint[body] < 0) {
@@ -38,33 +38,34 @@ class Mjcf {
     out.append('<inertial pos="0 0 0" mass="1" diaginertia="0.01 0.01 0.01"/>');
     if (joint >= 0 && model.jointKind[joint] != JointKind.Fixed) {
       // The joint frame seen from the child body: (joint_T_child)⁻¹.
-      var childTJoint = flat(model.jointJointTChild, joint).inverse();
-      var a = childTJoint.transformVector(model.jointAxis[joint * 3],
+      final childTJoint = flat(model.jointJointTChild, joint).inverse();
+      final a = childTJoint.transformVector(model.jointAxis[joint * 3],
         model.jointAxis[joint * 3 + 1],
         model.jointAxis[joint * 3 + 2]);
-      var type = model.jointKind[joint] == JointKind.Revolute ? "hinge" : "slide";
-      var dof = model.jointDof[joint];
-      var lower = model.dofLower[dof], upper = model.dofUpper[dof];
-      var range = (Math.isFinite(lower)
+      final type = model.jointKind[joint] == JointKind.Revolute ? "hinge" : "slide";
+      final dof = model.jointDof[joint];
+      final lower = model.dofLower[dof];
+      final upper = model.dofUpper[dof];
+      final range = (Math.isFinite(lower)
         && Math.isFinite(upper)) ? ' limited="true" range="$lower $upper"' : ' limited="false"';
       out.append('<joint name="${model.jointIds[joint]}" type="$type" pos="${childTJoint.x} ${childTJoint.y} ${childTJoint.z}" axis="${a.x} ${a.y} ${a.z}"$range/>');
     }
     for (frame in 0...model.frameCount()) {
       if (model.frameBody[frame] == body) {
-        var f = model.frameTransform(frame);
+        final f = model.frameTransform(frame);
         out.append('<site name="${model.frameIds[frame]}" pos="${f.x} ${f.y} ${f.z}" quat="${f.qw} ${f.qx} ${f.qy} ${f.qz}"/>');
       }
     }
     for (child in 0...model.jointCount()) {
       if (model.jointParent[child] == body) {
-        var place = flat(model.jointParentTJoint, child).compose(flat(model.jointJointTChild, child));
+        final place = flat(model.jointParentTJoint, child).compose(flat(model.jointJointTChild, child));
         writeBody(model, model.jointChild[child], place, child, out);
       }
     }
     out.append('</body>');
   }
 
-  static function flat(values:Array<Float>, index:Int):Transform3 return new Transform3(values[index * 7],
+  static function flat(values:Array<Float>, index:Int):Transform3 return Transform3(values[index * 7],
     values[index * 7 + 1],
     values[index * 7 + 2],
     values[index * 7 + 3],

@@ -20,16 +20,17 @@ class SceneArtifactRobotValidator {
 
   static function validateRobotTools(tools:Array<SceneArtifactRobotTool>, data:SceneArtifactData):Void {
     function fail(detail:String):Void throw 'Scene artifact robot tool $detail';
-    var definition = data.assemblyDefinition;
+    final definition = data.assemblyDefinition;
     if (definition == null) {
       fail("needs the robot's assembly definition");
       return;
     }
-    var flat = AssemblyDefinitionFlattener.flattenView(definition);
-    var channels = new Map<String, Bool>();
-    var torches = new Map<String, Int>(), drivers = new Map<String, Int>();
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final channels = Map<String, Bool>();
+    final torches = Map<String, Int>();
+    final drivers = Map<String, Int>();
     function count(counts:Map<String, Int>, owner:String):Int {
-      var next = (counts.exists(owner) ? counts.get(owner) : 0) + 1;
+      final next = (counts.exists(owner) ? counts.get(owner) : 0) + 1;
       counts.set(owner, next);
       return next;
     }
@@ -38,8 +39,9 @@ class SceneArtifactRobotValidator {
         && tool.kind != "screwdriver")) {
         fail('kind "${tool?.kind}" is unknown');
       }
-      var contact = tool.contact;
-      var occurrence = contact == null ? [] : [for (item in flat.occurrences) if (item.id == contact.occurrence) item];
+      final contact = tool.contact;
+      final occurrence = contact == null
+        ? [] : [for (item in flat.occurrences) if (item.id == contact.occurrence) item];
       if (occurrence.length != 1) fail("touches with no occurrence of the assembly");
       var found = false;
       for (component in flat.definitions) {
@@ -57,7 +59,7 @@ class SceneArtifactRobotValidator {
       if (tool.members == null || tool.members.length == 0 || !tool.members.contains(contact.occurrence)) {
         fail("needs its exact CAD tool members, including the contact occurrence");
       }
-      var memberIds = new Map<String, Bool>();
+      final memberIds = Map<String, Bool>();
       for (member in tool.members) {
         if (memberIds.exists(member) || [for (item in flat.occurrences) if (item.id
           == member) item].length != 1) {
@@ -78,7 +80,7 @@ class SceneArtifactRobotValidator {
           fail('"${contact.occurrence}" names controller "${tool.controller}" in a scene without controllers');
         }
       } else {
-        var owners = [for (candidate in data.controllers) if (candidate.id == tool.controller) candidate];
+        final owners = [for (candidate in data.controllers) if (candidate.id == tool.controller) candidate];
         if (owners.length != 1
           || owners[0].kind != Robot) {
           fail('"${contact.occurrence}" names no robot controller "${tool.controller}"');
@@ -95,14 +97,14 @@ class SceneArtifactRobotValidator {
           || tool.sensor == null) {
           driverProblem("needs one screwdriver, a sensor and no other process description");
         }
-        var driver = tool.screwdriver;
+        final driver = tool.screwdriver;
         if (driver == null) {
           driverProblem("has no screwdriver description");
           return;
         }
         if (driver.bitMember == null || !memberIds.exists(driver.bitMember))
           driverProblem('needs its exact screwdriver bit member, "${driver.bitMember}"');
-        var bitMounts = [for (joint in flat.joints) if (joint.type == "fixed"
+        final bitMounts = [for (joint in flat.joints) if (joint.type == "fixed"
           && ((joint.parent == contact.occurrence && joint.child == driver.bitMember)
           || (joint.child == contact.occurrence && joint.parent == driver.bitMember))) joint];
         if (bitMounts.length
@@ -116,7 +118,7 @@ class SceneArtifactRobotValidator {
           driverProblem("has an invalid bit drive");
         }
         if (driver.bit.kind != "hexalobular") {
-          var size = Float.parse(driver.bit.size.trim()).unwrapOr(Float.NaN);
+          final size = Float.parse(driver.bit.size.trim()).unwrapOr(Float.NaN);
           if (!SceneArtifactValidator.finite(size) || '$size' != driver.bit.size
             || (driver.bit.kind == "cross" ? size < 0
             || size != Math.floor(size) : size <= 0)) {
@@ -136,21 +138,21 @@ class SceneArtifactRobotValidator {
           }
           channels.set(name, true);
         }
-        var feed = [for (joint in flat.joints) if (joint.id == driver.feedJoint && joint.type == "prismatic") joint];
-        var spindle = [for (joint in flat.joints) if (joint.id == driver.spindleJoint
+        final feed = [for (joint in flat.joints) if (joint.id == driver.feedJoint && joint.type == "prismatic") joint];
+        final spindle = [for (joint in flat.joints) if (joint.id == driver.spindleJoint
           && joint.type == "continuous") joint];
         if (feed.length != 1 || spindle.length != 1 || spindle[0].child != contact.occurrence || spindle[0].parent
           != feed[0].child) {
           driverProblem("needs its real feed and spindle joints on the contact chain");
         }
-        var limits = feed[0].limits;
-        var millimetresPerUnit = LengthUnit.metresPerUnit(flat.lengthUnit ?? "mm") * 1000;
+        final limits = feed[0].limits;
+        final millimetresPerUnit = LengthUnit.metresPerUnit(flat.lengthUnit ?? "mm") * 1000;
         if (limits == null || limits.lower == null || limits.upper == null
           || Math.abs((limits.upper - limits.lower) * millimetresPerUnit - driver.strokeMm)
           > 1e-6) {
           driverProblem("feed limits disagree with its stated stroke");
         }
-        var rotation = spindle[0].limits;
+        final rotation = spindle[0].limits;
         if (rotation == null || rotation.velocity == null || rotation.effort == null
           || Math.abs(rotation.velocity - driver.maxSpeed) > 1e-6 || Math.abs(rotation.effort
           - driver.maxTorque) > 1e-6) {
@@ -160,7 +162,7 @@ class SceneArtifactRobotValidator {
           > 1e-6) {
           driverProblem("feed effort disagrees with its spring at full stroke");
         }
-        var encoders = flat.encoders ?? [];
+        final encoders = flat.encoders ?? [];
         if ([for (encoder in encoders) if (encoder.id == driver.strokeEncoder
           && encoder.joint == driver.feedJoint) encoder].length != 1) {
           driverProblem("needs its feed stroke encoder");
@@ -170,21 +172,21 @@ class SceneArtifactRobotValidator {
       if (tool.kind == "suction") {
         if (tool.torch != null || tool.gripper != null) fail("is a suction tool with another tool description");
         SuctionModels.validate(tool.suction);
-        var cups = tool.suctionContacts;
+        final cups = tool.suctionContacts;
         if (cups == null || cups.length == 0) {
           fail("needs its actual suction cup contacts");
         }
         else {
-          var cupIds = new Map<String, Bool>();
+          final cupIds = Map<String, Bool>();
           for (cup in cups) {
             if (cup == null || !memberIds.exists(cup.occurrence)) {
               fail("has a cup outside its mounted tool");
             }
             else {
-              var key = cup.occurrence + "/" + cup.connector;
+              final key = cup.occurrence + "/" + cup.connector;
               if (cupIds.exists(key)) fail("repeats a suction cup contact");
               cupIds.set(key, true);
-              var cupOccurrence = [for (item in flat.occurrences) if (item.id == cup.occurrence) item];
+              final cupOccurrence = [for (item in flat.occurrences) if (item.id == cup.occurrence) item];
               var connected = false;
               for (component in flat.definitions) {
                 if (component.id
@@ -207,7 +209,7 @@ class SceneArtifactRobotValidator {
       if (tool.kind == "gripper") {
         if (tool.torch != null) fail("is a gripper with a torch description");
         if (tool.sensor == null) fail("has no jaw-state sensor");
-        var gripper = tool.gripper;
+        final gripper = tool.gripper;
         if (gripper == null) {
           fail("is a gripper with no jaw description");
           return;
@@ -238,12 +240,12 @@ class SceneArtifactRobotValidator {
             fail('gripper pad "$member" is outside its envelope');
           }
         }
-        var sensors = flat.sensors ?? [];
-        var foundSwitch = [for (sensor in sensors) if (sensor.id == tool.sensor
+        final sensors = flat.sensors ?? [];
+        final foundSwitch = [for (sensor in sensors) if (sensor.id == tool.sensor
           && sensor.kind == "joint_switch") sensor];
         if (foundSwitch.length != 1) fail('has no physical joint switch "${tool.sensor}"');
-        var actuators = flat.actuators ?? [];
-        var cylinders = [for (actuator in actuators) if (actuator.joint == foundSwitch[0].joint
+        final actuators = flat.actuators ?? [];
+        final cylinders = [for (actuator in actuators) if (actuator.joint == foundSwitch[0].joint
           && pneumaticDoubleSolenoid(actuator.cylinder)) actuator];
         if (cylinders.length
           != 1) {
@@ -252,7 +254,7 @@ class SceneArtifactRobotValidator {
         continue;
       }
       // A torch is worked on three channels and reports on one sensor; the weld circuit closes through its work.
-      var welder = tool.torch;
+      final welder = tool.torch;
       if (welder == null) {
         fail("is a torch with no welder description");
         return;
@@ -273,7 +275,7 @@ class SceneArtifactRobotValidator {
         == 0) {
         fail("is a torch with no grounded work: the arc has nothing to return through");
       }
-      var grounded = new Map<String, Bool>();
+      final grounded = Map<String, Bool>();
       for (id in welder.groundedWork) {
         if (grounded.exists(id) || [for (item in flat.occurrences) if (item.id == id) item].length
           != 1) {
@@ -310,13 +312,13 @@ class SceneArtifactRobotValidator {
 
   static function validateRobotSensors(sensors:Array<SceneArtifactRobotSensor>, data:SceneArtifactData):Void {
     function fail(detail:String):Void throw 'Scene artifact robot sensor $detail';
-    var definition = data.assemblyDefinition;
+    final definition = data.assemblyDefinition;
     if (definition == null) {
       fail("needs the robot's assembly definition");
       return;
     }
-    var flat = AssemblyDefinitionFlattener.flattenView(definition);
-    var ids = new Map<String, Bool>();
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final ids = Map<String, Bool>();
     for (sensor in sensors) {
       if (sensor == null || (sensor.kind != "lidar" && sensor.kind != "camera" && sensor.kind != "laser"
         && sensor.kind != "tool_contact" && sensor.kind != "force_torque")) {
@@ -324,8 +326,8 @@ class SceneArtifactRobotValidator {
       }
       if (sensor.id == null || sensor.id == "" || ids.exists(sensor.id)) fail("needs an id of its own");
       ids.set(sensor.id, true);
-      var mount = sensor.mount;
-      var occurrence = mount == null ? [] : [for (item in flat.occurrences) if (item.id == mount.occurrence) item];
+      final mount = sensor.mount;
+      final occurrence = mount == null ? [] : [for (item in flat.occurrences) if (item.id == mount.occurrence) item];
       if (occurrence.length != 1) fail('"${sensor.id}" is mounted on no occurrence of the assembly');
       var found = false;
       for (component in flat.definitions) {
@@ -341,13 +343,15 @@ class SceneArtifactRobotValidator {
       }
       if (!found) fail('"${sensor.id}" has no mount connector "${mount.connector}" on "${mount.occurrence}"');
       if (sensor.kind == "lidar" || sensor.kind == "camera" || sensor.kind == "laser") {
-        var rate = sensor.updateRate;
+        final rate = sensor.updateRate;
         if (rate == null || !SceneArtifactValidator.finite(rate)
           || rate <= 0) {
           fail('"${sensor.id}" needs a positive rate');
         }
       }
-      var lidar = sensor.lidar, camera = sensor.camera, laser = sensor.laser;
+      final lidar = sensor.lidar;
+      final camera = sensor.camera;
+      final laser = sensor.laser;
       if ((sensor.kind == "lidar") != (lidar != null) || (sensor.kind == "camera") != (camera != null)
         || (sensor.kind == "laser") != (laser != null)) {
         fail('"${sensor.id}" needs exactly the model of its kind');
@@ -421,14 +425,14 @@ class SceneArtifactRobotValidator {
       fail("needs the robot's assembly definition");
       return;
     }
-    var flat = AssemblyDefinitionFlattener.flattenView(definition);
-    var prefix = base.robot == null ? "" : base.robot + "/";
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final prefix = base.robot == null ? "" : base.robot + "/";
     if (base.robot != null && [for (item in flat.occurrences) if (item.id.startsWith(prefix)) item].length == 0)
       fail('robot "${base.robot}" has no occurrences');
     for (wheel in [base.leftWheel, base.rightWheel]) {
-      var joint = [for (joint in flat.joints) if (joint.id == wheel) joint];
+      final joint = [for (joint in flat.joints) if (joint.id == wheel) joint];
       if (joint.length != 1) fail('wheel "$wheel" is not a joint');
-      var type = '${joint[0].type}';
+      final type = '${joint[0].type}';
       if (type != "continuous" && type != "revolute") fail('wheel "$wheel" is a $type joint, not a rotary one');
       if (!joint[0].child.startsWith(prefix)) fail('wheel "$wheel" is not part of the robot');
     }
@@ -444,7 +448,8 @@ class SceneArtifactRobotValidator {
     ]) {
       if (!SceneArtifactValidator.finite(value) || value <= 0) fail("needs positive dimensions and limits");
     }
-    var length = base.footprintLength, width = base.footprintWidth;
+    final length = base.footprintLength;
+    final width = base.footprintWidth;
     if ((length == null) != (width == null)) fail("needs both footprint sides or neither");
     if (length != null && width != null) {
       if (!SceneArtifactValidator.finite(length) || length <= 0 || !SceneArtifactValidator.finite(width)
@@ -453,8 +458,8 @@ class SceneArtifactRobotValidator {
       }
     }
     if (base.energy != null) {
-      var energy = base.energy;
-      var occurrences = new Map<String, Bool>();
+      final energy = base.energy;
+      final occurrences = Map<String, Bool>();
       for (item in flat.occurrences) occurrences.set(item.id, true);
       for (name in [energy.batteryOccurrence, energy.chargerOccurrence]) {
         if (name == null

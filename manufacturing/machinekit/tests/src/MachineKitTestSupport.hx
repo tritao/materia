@@ -26,7 +26,7 @@ class MachineKitTestSupport {
     try {
       action();
     } catch (error:Exception) {
-      var message = '$error';
+      final message = '$error';
       check(message.contains(fragment), 'unexpected error "$message"');
       return;
     }
@@ -39,7 +39,7 @@ class MachineKitTestSupport {
   }
 
   public static function bounds(part:Part):{minX:Float, minZ:Float, maxX:Float, maxZ:Float} {
-    var box = part.shape.bounds();
+    final box = part.shape.bounds();
     return {
       minX: box.get_min().get_x(),
       minZ: box.get_min().get_z(),
@@ -53,18 +53,19 @@ class MachineKitTestSupport {
 
   /** `part` (closed) moved to the assembly pose `frame`. */
   public static function placedAt(part:Part, frame:AssemblyFrame):Part {
-    var x = AssemblyFrames.transformVector(frame, 1, 0, 0), z = AssemblyFrames.transformVector(frame, 0, 0, 1);
+    final x = AssemblyFrames.transformVector(frame, 1, 0, 0);
+    final z = AssemblyFrames.transformVector(frame, 0, 0, 1);
     defer part.close();
-    var result = part.placed(new Location(new Plane(new Vector(frame.x, frame.y, frame.z),
-      new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z))));
+    final result = part.placed(Location(Plane(Vector(frame.x, frame.y, frame.z),
+      Vector(x.x, x.y, x.z),
+      Vector(z.x, z.y, z.z))));
     return result;
   }
 
   /** Checks the fused volume of `a` and `b` is their summed volume less `overlap`; closes both. */
   public static function checkOverlap(a:Part, b:Part, overlap:Float, message:String):Void {
-    var expected = a.volume() + b.volume() - overlap;
-    var fused = a.combine(b);
+    final expected = a.volume() + b.volume() - overlap;
+    final fused = a.combine(b);
     a.close();
     b.close();
     near(fused.volume(), expected, message, 1e-6);

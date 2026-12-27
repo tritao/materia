@@ -54,12 +54,10 @@ class PlacementFreedom {
   public final freedoms:ReadonlyArray<MateFreedom>;
   /** Always `x`, `y`, `z` and `yaw`, in that order. */
   public final handles:ReadonlyArray<PlacementHandle>;
-  public final joint:Null<JointMotion>;
 
-  function new(freedoms:Array<MateFreedom>, handles:Array<PlacementHandle>, joint:Null<JointMotion>) {
+  function new(freedoms:Array<MateFreedom>, handles:Array<PlacementHandle>, public final joint:Null<JointMotion>) {
     this.freedoms = freedoms;
     this.handles = handles;
-    this.joint = joint;
   }
 
   /** Null unless `id` is a directly linked part. Pattern copies, nested parts and linked assemblies have no mates. */
@@ -92,7 +90,7 @@ class PlacementFreedom {
         for (axis in ["x", "y", "z"]) freedoms.push(Rotate(axis));
       }
     }
-    final motion = control == null ? null : new JointMotion(control, JointControls.editableValue(source, control));
-    return new PlacementFreedom(freedoms, [for (axis in HANDLES) new PlacementHandle(axis, state(axis))], motion);
+    final motion = control == null ? null : JointMotion(control, JointControls.editableValue(source, control));
+    return PlacementFreedom(freedoms, [for (axis in HANDLES) PlacementHandle(axis, state(axis))], motion);
   }
 }

@@ -31,7 +31,7 @@ class MechanicalAssembly {
    */
   public static function groundPlaced(occurrences:Array<AssemblyComponentOccurrence>,
       joints:Array<KinematicJoint>):Void {
-    final carried = new Map<String, Bool>();
+    final carried = Map<String, Bool>();
     for (joint in joints) {
       if (joint.role == AssemblyJointRole.Tree) carried.set(joint.child, true);
     }
@@ -191,7 +191,9 @@ class MechanicalAssembly {
       if (spin == null) continue;
       final screw = (member.component is machinekit.motion.LeadScrew);
       // The spin axis's frame in the frame of each member above it, up to the joint that moves it.
-      var spinIn:AssemblyFrame = spin, current = member.id, spinning:Null<KinematicJoint> = null;
+      var spinIn:AssemblyFrame = spin;
+      var current = member.id;
+      var spinning:Null<KinematicJoint> = null;
       for (_ in 0...flat.definition.joints.length) {
         final joint = byChild.get(current);
         if (joint == null) break;
@@ -199,7 +201,8 @@ class MechanicalAssembly {
           spinning = joint;
           break;
         }
-        final up = connector(joint.parent, joint.parentConnector), down = connector(current, joint.childConnector);
+        final up = connector(joint.parent, joint.parentConnector);
+        final down = connector(current, joint.childConnector);
         if (up == null || down == null) break;
         spinIn = AssemblyFrames.compose(AssemblyFrames.compose(up, AssemblyFrames.inverse(down)), spinIn);
         current = joint.parent;
@@ -215,13 +218,20 @@ class MechanicalAssembly {
       final axis = AssemblyFrames.transformVector(seat, joint.axis.x, joint.axis.y, joint.axis.z);
       final length = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
       if (!(length > 0)) continue;
-      final ax = axis.x / length, ay = axis.y / length, az = axis.z / length;
-      final along = AssemblyFrames.transformVector(spinIn, 0, 0, 1),
-        origin = AssemblyFrames.transformPoint(spinIn, 0, 0,
-          0);
-      final cx = ay * along.z - az * along.y, cy = az * along.x - ax * along.z, cz = ax * along.y - ay * along.x;
+      final ax = axis.x / length;
+      final ay = axis.y / length;
+      final az = axis.z / length;
+      final along = AssemblyFrames.transformVector(spinIn, 0, 0, 1);
+      final origin = AssemblyFrames.transformPoint(spinIn, 0, 0,
+        0);
+      final cx = ay * along.z - az * along.y;
+      final cy = az * along.x - ax * along.z;
+      final cz = ax * along.y - ay * along.x;
       final tilt = Math.asin(Math.min(1, Math.sqrt(cx * cx + cy * cy + cz * cz))) * 180 / Math.PI;
-      final dx = origin.x - seat.x, dy = origin.y - seat.y, dz = origin.z - seat.z, t = dx * ax + dy * ay + dz * az;
+      final dx = origin.x - seat.x;
+      final dy = origin.y - seat.y;
+      final dz = origin.z - seat.z;
+      final t = dx * ax + dy * ay + dz * az;
       final off = Math.sqrt(Math.pow(dx - t * ax, 2) + Math.pow(dy - t * ay, 2) + Math.pow(dz - t * az, 2));
       if (tilt > 1e-4 || off > 1e-3) {
         result.error("assembly.spin-axis", member.id, '"${member.id}" turns on joint "${joint.id}" about a line '

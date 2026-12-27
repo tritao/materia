@@ -97,20 +97,15 @@ struct BuildingBudgetRates {
 class BuildingBudgetConfig {
   public final rates:BuildingBudgetRates;
   public final wallLining:WallLiningConfig;
-  public final extraLossAllowancePercent:Float;
-  public final revision:String;
-  public final option:String;
   public final prices:Null<HousingPrices>;
 
   public function new(?rates:BuildingBudgetRates, ?wallLining:WallLiningConfig,
-      extraLossAllowancePercent:Float = 0.0, revision:String = "", option:String = "general",
+      public final extraLossAllowancePercent:Float = 0.0, public final revision:String = "",
+      public final option:String = "general",
       ?prices:HousingPrices) {
-    this.rates = rates ?? new BuildingBudgetRates();
-    this.wallLining = wallLining ?? new WallLiningConfig(null, null, null, null, null, 10.0, this.rates.vatPercent,
+    this.rates = rates ?? BuildingBudgetRates();
+    this.wallLining = wallLining ?? WallLiningConfig(null, null, null, null, null, 10.0, this.rates.vatPercent,
       true, 0.0, revision, option);
-    this.extraLossAllowancePercent = extraLossAllowancePercent;
-    this.revision = revision;
-    this.option = option;
     this.prices = prices;
   }
 }
@@ -154,33 +149,16 @@ struct BudgetCategorySummary {
 }
 
 private class OpeningGroup {
-  public final key:String;
-  public final kind:String;
-  public final scope:String;
-  public final operation:String;
-  public final widthMm:Int;
-  public final heightMm:Int;
   public var count:Int = 0;
 
-  public function new(key:String, kind:String, scope:String, operation:String, widthMm:Int, heightMm:Int) {
-    this.key = key;
-    this.kind = kind;
-    this.scope = scope;
-    this.operation = operation;
-    this.widthMm = widthMm;
-    this.heightMm = heightMm;
-  }
+  public function new(public final key:String, public final kind:String, public final scope:String,
+      public final operation:String, public final widthMm:Int, public final heightMm:Int) {}
 }
 
 private class AreaGroup {
-  public final id:String;
-  public final label:String;
   public var areaM2:Float = 0.0;
 
-  public function new(id:String, label:String) {
-    this.id = id;
-    this.label = label;
-  }
+  public function new(public final id:String, public final label:String) {}
 }
 
 /**
@@ -200,15 +178,9 @@ class BuildingBudget {
     BudgetCategory.Openings
   ];
 
-  public final buildingId:String;
-  public final buildingLabel:String;
   public final floorAreaM2:Float;
-  public final measures:HousingMeasures;
-  public final rateSheet:Null<HousingCost>;
-  public final supplyBudget:SupplyBudget;
   public final lines:ReadonlyArray<BudgetLineItem>;
   public final byCategory:ReadonlyArray<BudgetCategorySummary>;
-  public final wallLining:Null<WallLiningBudget>;
   public final account:QuantityAccount;
 
   public final shopSteelKg:Float;
@@ -219,7 +191,6 @@ class BuildingBudget {
   public final totalRoofAreaM2:Float;
   public final totalWallCladdingM2:Float;
   public final totalWallLiningM2:Float;
-  public final totalOpenings:Int;
 
   public final totalMaterialsExVat:Float;
   public final totalMaterialsVat:Float;
@@ -230,21 +201,17 @@ class BuildingBudget {
   public final grandTotalExVat:Float;
   public final grandTotalIncVat:Float;
 
-  function new(buildingId:String, buildingLabel:String, floorAreaM2:Float, measures:HousingMeasures,
-      rateSheet:Null<HousingCost>, supplyBudget:SupplyBudget, wallLining:Null<WallLiningBudget>, shopSteelKg:Float,
+  function new(public final buildingId:String, public final buildingLabel:String, floorAreaM2:Float,
+      public final measures:HousingMeasures,
+      public final rateSheet:Null<HousingCost>, public final supplyBudget:SupplyBudget,
+      public final wallLining:Null<WallLiningBudget>, shopSteelKg:Float,
       roofSteelKg:Float, totalConcreteM3:Float, totalFloorFinishM2:Float, totalRoofAreaM2:Float,
-      totalWallCladdingM2:Float, totalWallLiningM2:Float, totalOpenings:Int) {
-    this.buildingId = buildingId;
-    this.buildingLabel = buildingLabel;
+      totalWallCladdingM2:Float, totalWallLiningM2:Float, public final totalOpenings:Int) {
     this.floorAreaM2 = round3(floorAreaM2);
-    this.measures = measures;
-    this.rateSheet = rateSheet;
-    this.supplyBudget = supplyBudget;
     this.lines = [for (l in supplyBudget.lines) toBudgetLineItem(l)];
-    this.byCategory = [for (c in supplyBudget.byCategory) new BudgetCategorySummary(BudgetCategory.fromRaw(c.category)
+    this.byCategory = [for (c in supplyBudget.byCategory) BudgetCategorySummary(BudgetCategory.fromRaw(c.category)
       ?? Openings, c.title, c.lineCount, c.materialsExVat, c.materialsVat,
       c.materialsIncVat, c.labourExVat, c.labourVat, c.labourIncVat, c.totalExVat, c.totalIncVat)];
-    this.wallLining = wallLining;
     this.account = supplyBudget.account;
     this.shopSteelKg = round3(shopSteelKg);
     this.roofSteelKg = round3(roofSteelKg);
@@ -254,7 +221,6 @@ class BuildingBudget {
     this.totalRoofAreaM2 = round3(totalRoofAreaM2);
     this.totalWallCladdingM2 = round3(totalWallCladdingM2);
     this.totalWallLiningM2 = round3(totalWallLiningM2);
-    this.totalOpenings = totalOpenings;
     totalMaterialsExVat = supplyBudget.totalMaterialsExVat;
     totalMaterialsVat = supplyBudget.totalMaterialsVat;
     totalMaterialsIncVat = supplyBudget.totalMaterialsIncVat;
@@ -266,7 +232,7 @@ class BuildingBudget {
   }
 
   static function toBudgetLineItem(l:BudgetLine):BudgetLineItem
-    return new BudgetLineItem(BudgetCategory.fromRaw(l.category) ?? Openings, l.id, l.label, l.unit, l.netQuantity,
+    return BudgetLineItem(BudgetCategory.fromRaw(l.category) ?? Openings, l.id, l.label, l.unit, l.netQuantity,
       l.orderedQuantity, l.wastePercent, l.basis, l.materialRateExVat, l.labourRateExVat, l.materialsExVat,
       l.materialsVat, l.materialsIncVat, l.labourExVat, l.labourVat, l.labourIncVat, l.totalExVat, l.totalIncVat,
       l.supplyLine);
@@ -285,19 +251,19 @@ class BuildingBudget {
   public function hiredTotalIncVat():Float return rateSheet?.get("hired_house") ?? grandTotalIncVat;
 
   /** Reprice this building's unified takeoff against an explicit rate-sheet catalogue. */
-  public function priceWith(prices:HousingPrices):HousingCost return new HousingCost(measures, prices);
+  public function priceWith(prices:HousingPrices):HousingCost return HousingCost(measures, prices);
 
   /** Build `SupplyMeasures` for `SupplyPlan` (`--shopping`, `--comparison`, `--shipments`) from this budget. */
   public function supplies(plan:Plan, ?prices:HousingPrices):Result<HousingSupplies, String> {
-    final cost = prices != null ? new HousingCost(measures, prices)
-      : rateSheet ?? new HousingCost(measures, try HousingPrices.parse(HousingPrices.defaults()));
+    final cost = prices != null ? HousingCost(measures, prices)
+      : rateSheet ?? HousingCost(measures, try HousingPrices.parse(HousingPrices.defaults()));
     return HousingSupplies.read(plan, cost);
   }
 
   /** Compute a complete materials + waste + labour budget, unified takeoff, and reconciled QuantityAccount for `plan`. */
   public static function compute(plan:Plan, ?config:BuildingBudgetConfig, ?catalog:SupplyCatalog,
       ?date:DateTime, revision:String = ""):Result<BuildingBudget, String> {
-    final cfg = config ?? new BuildingBudgetConfig(null, null, 0.0, revision);
+    final cfg = config ?? BuildingBudgetConfig(null, null, 0.0, revision);
     final rates = cfg.rates;
     if (!rates.valid()) return Err("BuildingBudgetRates must contain finite, nonnegative rates and valid percentages");
     if (!cfg.extraLossAllowancePercent.isFinite() || cfg.extraLossAllowancePercent < 0)
@@ -308,11 +274,11 @@ class BuildingBudget {
     final building = plan.building;
     final vatRate = rates.vatPercent / 100.0;
 
-    final builder = new SupplyBudgetBuilder(rev, cfg.option);
+    final builder = SupplyBudgetBuilder(rev, cfg.option);
 
     // 1. Structural steel framing (shop-cut walls/floors/cassettes/general roofs + bought-in Z-purlins/girders)
     //    and unified building takeoff across all storeys.
-    final frame = new ResolvedFraming(building);
+    final frame = ResolvedFraming(building);
     final measures = try HousingMeasures.read(plan, frame);
     final audit = ManufacturingAudit.resolve(frame);
     final shopSteelKg = audit.kg;
@@ -402,7 +368,7 @@ class BuildingBudget {
         final matRate = m.orderedAreaM2 > 0 ? m.materialsExVat / m.orderedAreaM2 : 0.0;
         final labRate = m.netAreaM2 > 0 ? m.labourExVat / m.netAreaM2 : 0.0;
         final supplyLine = m.productId != "" ? m.productId : lineId;
-        builder.addPrecomputedLine(new BudgetLine(WallLinings.rawValue, lineId,
+        builder.addPrecomputedLine(BudgetLine(WallLinings.rawValue, lineId,
           'Wall lining · ${m.material} (${m.orderedSheets} sheets)', "m²", round6(m.netAreaM2),
           round6(m.orderedAreaM2), m.wastePercent, QuantityBasis.Ordered, round2(matRate), round2(labRate), 0.0,
           m.materialsExVat, m.materialsVat, m.materialsTotal, m.labourExVat, m.labourVat, m.labourTotal, 0.0, 0.0, 0.0,
@@ -467,14 +433,14 @@ class BuildingBudget {
     final built = try builder.build(order, titles);
 
     final rateSheet:Null<HousingCost> = if (cfg.prices != null) {
-      new HousingCost(measures, cfg.prices);
+      HousingCost(measures, cfg.prices);
     } else if (HousingMeasures.isResidential(building)) {
-      new HousingCost(measures, try HousingPrices.parse(HousingPrices.defaults()));
+      HousingCost(measures, try HousingPrices.parse(HousingPrices.defaults()));
     } else {
       null;
     };
 
-    return Ok(new BuildingBudget(building.id, building.label, building.areaM2(), measures, rateSheet, built,
+    return Ok(BuildingBudget(building.id, building.label, building.areaM2(), measures, rateSheet, built,
       wallLiningBudget, shopSteelKg, roofSteelKg, totalConcreteM3, totalFloorFinishM2, totalRoofAreaM2,
       totalWallCladdingM2, totalWallLiningM2, totalOpenings));
   }
@@ -484,7 +450,7 @@ class BuildingBudget {
 
   /** Renders a human-readable Markdown summary of materials, waste, labour, and totals. */
   public function summary():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append('# Building budget · ${SupplyPlan.cell(buildingLabel)} (#$buildingId)\n\n');
     out.append('Floor area **${Numbers.fixed(floorAreaM2, 1)} m²** · '
       + 'steel **${Numbers.fixed(totalSteelKg, 1)} kg** · '
@@ -548,7 +514,7 @@ class BuildingBudget {
   }
 
   static function measureFloorFinishes(building:Building):Array<AreaGroup> {
-    final groups = new Map<String, AreaGroup>();
+    final groups = Map<String, AreaGroup>();
     final keys:Array<String> = [];
     for (level in building.storeys) {
       final roomIds = [for (s in level.spaces) s.id].concat([for (p in level.polygons) p.id]);
@@ -562,7 +528,7 @@ class BuildingBudget {
           final label = part.assembly?.label ?? "Floor finish";
           var g = groups.get(key);
           if (g == null) {
-            g = new AreaGroup(key, label);
+            g = AreaGroup(key, label);
             groups.set(key, g);
             keys.push(key);
           }
@@ -571,7 +537,7 @@ class BuildingBudget {
       }
     }
     keys.sort((a, b) -> std.Comparison.compare(a, b));
-    return [for (k in keys) groups.get(k) ?? new AreaGroup(k, k)];
+    return [for (k in keys) groups.get(k) ?? AreaGroup(k, k)];
   }
 
   static function measureRoofAreaM2(roof:Roof):Float {
@@ -595,7 +561,7 @@ class BuildingBudget {
   }
 
   static function measureExteriorWallCladding(building:Building):Array<AreaGroup> {
-    final groups = new Map<String, AreaGroup>();
+    final groups = Map<String, AreaGroup>();
     final keys:Array<String> = [];
     for (level in building.storeys) {
       for (wall in level.walls) {
@@ -612,7 +578,7 @@ class BuildingBudget {
         final label = wall.assembly.label;
         var g = groups.get(key);
         if (g == null) {
-          g = new AreaGroup(key, label);
+          g = AreaGroup(key, label);
           groups.set(key, g);
           keys.push(key);
         }
@@ -620,11 +586,11 @@ class BuildingBudget {
       }
     }
     keys.sort((a, b) -> std.Comparison.compare(a, b));
-    return [for (k in keys) groups.get(k) ?? new AreaGroup(k, k)];
+    return [for (k in keys) groups.get(k) ?? AreaGroup(k, k)];
   }
 
   static function measureOpenings(building:Building):Array<OpeningGroup> {
-    final groups = new Map<String, OpeningGroup>();
+    final groups = Map<String, OpeningGroup>();
     final keys:Array<String> = [];
     for (level in building.storeys) {
       for (wall in level.walls) {
@@ -637,7 +603,7 @@ class BuildingBudget {
           final key = '${o.kind}-$scope-$op-${o.width}x${o.height}';
           var g = groups.get(key);
           if (g == null) {
-            g = new OpeningGroup(key, o.kind, scope, op, o.width, o.height);
+            g = OpeningGroup(key, o.kind, scope, op, o.width, o.height);
             groups.set(key, g);
             keys.push(key);
           }
@@ -646,7 +612,7 @@ class BuildingBudget {
       }
     }
     keys.sort((a, b) -> std.Comparison.compare(a, b));
-    return [for (k in keys) groups.get(k) ?? new OpeningGroup(k, "door", "internal", "standard", 0, 0)];
+    return [for (k in keys) groups.get(k) ?? OpeningGroup(k, "door", "internal", "standard", 0, 0)];
   }
 
   static function openingLabel(g:OpeningGroup):String {

@@ -8,25 +8,23 @@ class Transaction {
   public final changes:Array<ParameterChange>;
   public final documentChanges:Array<DocumentChange>;
 
-  private final document:Document;
   private var finished:Bool;
 
-  public function new(document:Document) {
+  public function new(private final document:Document) {
     initialFeatureCount = document.featureCount();
-    this.document = document;
     this.changes = [];
     this.documentChanges = [];
     this.finished = false;
   }
 
   public function commit():Void {
-    if (finished) throw new ParametricError("transaction is already finished");
+    if (finished) throw ParametricError("transaction is already finished");
     finished = true;
     document.commitTransaction(this);
   }
 
   public function cancel():Void {
-    if (finished) throw new ParametricError("transaction is already finished");
+    if (finished) throw ParametricError("transaction is already finished");
     finished = true;
     document.cancelTransaction(this);
   }
@@ -38,7 +36,7 @@ class Transaction {
         return;
       }
     }
-    changes.push(new ParameterChange(parameter, oldValue, parameter.value));
+    changes.push(ParameterChange(parameter, oldValue, parameter.value));
   }
 
   public function recordDocumentChange(change:DocumentChange):Void {

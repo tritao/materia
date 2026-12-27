@@ -13,7 +13,6 @@ import humankit.action.Reach;
  * the tuning in `HumanPosture` into the pose. See BODY.md for how the layers fit together.
  */
 class HumanBody {
-  public final character:HumanCharacter;
   public final walker:HumanWalker;
   public final description:HumanDescription;
   public final posture:HumanPosture;
@@ -42,23 +41,23 @@ class HumanBody {
   /** The turn of the line between the shoulders when the body stands at rest, in radians; see bodyTurn. */
   var standingTurn:Float = 0.0;
   /** Where the bones planning reads stand when the body is upright and at rest, in model space. */
-  final standing:Map<String, Array<Float>> = new Map();
+  final standing:Map<String, Array<Float>> = Map();
 
-  public function new(character:HumanCharacter, ?walker:HumanWalker, ?posture:HumanPosture) {
-    this.character = character;
-    this.walker = walker ?? new HumanWalker(character);
+  public function new(public final character:HumanCharacter, ?walker:HumanWalker, ?posture:HumanPosture) {
+    this.walker = walker ?? HumanWalker(character);
     if (this.walker.character != character) throw "A human body needs its character's walker";
     description = HumanDescription.measure(character.pose, character.height());
-    var wristAt = character.pose.bonePosition(HandL), knuckleAt = character.pose.bonePosition(MiddleL);
+    final wristAt = character.pose.bonePosition(HandL);
+    final knuckleAt = character.pose.bonePosition(MiddleL);
     palmReach = wristAt == null || knuckleAt == null ? 0.0 : 0.5 * Math.sqrt(Math.pow(knuckleAt[0] - wristAt[0],
       2) + Math.pow(knuckleAt[1] - wristAt[1],
       2) + Math.pow(knuckleAt[2] - wristAt[2],
       2));
     this.posture = posture ?? HumanPosture.forStature(description.stature);
-    state = new PostureState(character, this.posture);
-    limbs = [for (limb in [HumanLimb.ArmL, HumanLimb.ArmR, HumanLimb.LegL, HumanLimb.LegR]) new LimbControl(limb,
+    state = PostureState(character, this.posture);
+    limbs = [for (limb in [HumanLimb.ArmL, HumanLimb.ArmR, HumanLimb.LegL, HumanLimb.LegR]) LimbControl(limb,
       this.posture.relaxedCurl)];
-    feet = new FootHold(this);
+    feet = FootHold(this);
     for (hand in [HumanLimb.ArmL, HumanLimb.ArmR]) character.setHandCurl(hand, this.posture.relaxedCurl);
     // Standing at rest is the idle pose: its shoulder line is what a turn is measured from.
     character.probe();
@@ -73,7 +72,7 @@ class HumanBody {
       HumanBone.FootL,
       HumanBone.FootR
     ]) {
-      var position = character.pose.bonePosition(bone);
+      final position = character.pose.bonePosition(bone);
       if (position != null) standing.set(bone.rawValue, position.copy());
     }
   }
@@ -84,17 +83,17 @@ class HumanBody {
    * a reach near the limit be possible in one phase of a stride and not another.
    */
   public function standingBone(bone:HumanBone):Null<Array<Float>> {
-    var position = standing.get(bone.rawValue);
+    final position = standing.get(bone.rawValue);
     return position?.copy();
   }
 
   /** What each finger is asked to close to: around what it holds, open while reaching, relaxed otherwise. */
   function curlsFor(hand:HumanLimb):Array<Float> {
-    var control = limbs[hand];
-    var holding = control.mode == Carry || heldPoints[hand] != null;
+    final control = limbs[hand];
+    final holding = control.mode == Carry || heldPoints[hand] != null;
     if (holding) {
       wasHolding[hand] = true;
-      var grasp = grasps[hand];
+      final grasp = grasps[hand];
       return grasp ?? uniformCurl(posture.gripCurl);
     }
     // What was held is let go: its shape goes with it.
@@ -112,22 +111,24 @@ class HumanBody {
    * is about to close on it: the fingers must curl down that far. `object` is the object's box.
    */
   public function graspDepth(hand:HumanLimb, object:HumanTargetBox):Float {
-    var normal = palmNormal(hand), root = rootTransform();
-    var world = [
+    final normal = palmNormal(hand);
+    final root = rootTransform();
+    final world = [
       root[0] * normal[0] + root[4] * normal[1] + root[8] * normal[2],
       root[1] * normal[0] + root[5] * normal[1] + root[9] * normal[2],
       root[2] * normal[0] + root[6] * normal[1] + root[10] * normal[2]
     ];
-    var c = Math.cos(object.yaw), s = Math.sin(object.yaw);
+    final c = Math.cos(object.yaw);
+    final s = Math.sin(object.yaw);
     return 2.0 * (Math.abs(world[0] * c + world[1] * s) * object.halfExtents[0]
       + Math.abs(-world[0] * s + world[1] * c) * object.halfExtents[1] + Math.abs(world[2]) * object.halfExtents[2]);
   }
 
   /** The direction the palm faces, in model space. The hand frame's Z leaves the two hands through opposite faces. */
   function palmNormal(hand:HumanLimb):Array<Float> {
-    var frame = character.pose.boneFrame(hand == ArmL ? HandL : HandR);
+    final frame = character.pose.boneFrame(hand == ArmL ? HandL : HandR);
     if (frame == null) throw "The character has no hand frame";
-    var sign = hand == ArmL ? 1.0 : -1.0;
+    final sign = hand == ArmL ? 1.0 : -1.0;
     return [sign * frame[8], sign * frame[9], sign * frame[10]];
   }
 
@@ -136,7 +137,7 @@ class HumanBody {
 
   /** The curl each finger closes to around what a hand holds (THUMB to PINKY), or null when it holds nothing shaped. */
   public function grasp(hand:HumanLimb):Null<Array<Float>> {
-    var curls = grasps[hand];
+    final curls = grasps[hand];
     return curls?.copy();
   }
 
@@ -145,12 +146,12 @@ class HumanBody {
    * side, where an object is held. Zero for a hand without that finger.
    */
   public function fingerDepth(hand:HumanLimb, finger:Int):Float {
-    var tip = character.fingertip(hand, finger);
-    var wrist = character.pose.bonePosition(hand == ArmL ? HandL : HandR);
+    final tip = character.fingertip(hand, finger);
+    final wrist = character.pose.bonePosition(hand == ArmL ? HandL : HandR);
     if (tip == null || wrist == null) return 0.0;
-    var knuckle = character.pose.bonePosition(hand == ArmL ? MiddleL : MiddleR);
-    var palm = knuckle == null ? wrist : [for (axis in 0...3)(wrist[axis] + knuckle[axis]) * 0.5];
-    var normal = palmNormal(hand);
+    final knuckle = character.pose.bonePosition(hand == ArmL ? MiddleL : MiddleR);
+    final palm = knuckle == null ? wrist : [for (axis in 0...3)(wrist[axis] + knuckle[axis]) * 0.5];
+    final normal = palmNormal(hand);
     return (tip[0] - palm[0]) * normal[0] + (tip[1] - palm[1]) * normal[1] + (tip[2] - palm[2]) * normal[2];
   }
 
@@ -162,9 +163,9 @@ class HumanBody {
    * posture's pinch limit is pinched between thumb and index. The pose is left as it was.
    */
   function graspCurls(hand:HumanLimb, depth:Float):Array<Float> {
-    var saved = character.handCurls(hand);
-    var steps = posture.graspSteps;
-    var depths:Array<Array<Float>> = [for (_ in 0...HumanHand.FINGERS) []];
+    final saved = character.handCurls(hand);
+    final steps = posture.graspSteps;
+    final depths:Array<Array<Float>> = [for (_ in 0...HumanHand.FINGERS) []];
     for (step in 0...steps + 1) {
       character.setHandCurl(hand, step / steps);
       character.probe();
@@ -172,13 +173,15 @@ class HumanBody {
     }
     character.setHandCurls(hand, saved);
     character.probe();
-    var curls = uniformCurl(0.0);
+    final curls = uniformCurl(0.0);
     for (kind in 1...HumanHand.FINGERS) {
-      var reached = depths[kind], peak = 0, found = -1;
+      final reached = depths[kind];
+      var peak = 0;
+      var found = -1;
       // A hand whose open pose is already loosely curled (the library's) starts with its tips off the palm plane and
       // closes them down toward it; a flat hand's tips start at the plane and rise. Either way the finger stops where
       // its tip crosses the object's depth, so the search follows the way the depth moves.
-      var falling = reached[1] < reached[0];
+      final falling = reached[1] < reached[0];
       for (step in 0...steps + 1) {
         if (falling ? reached[step] < reached[peak] : reached[step] > reached[peak])
           peak = step;
@@ -272,14 +275,16 @@ class HumanBody {
         0.0
       ];
     }
-    var savedCrouch = character.crouch(), savedKneel = character.kneel(), savedLean = character.spineLean();
+    final savedCrouch = character.crouch();
+    final savedKneel = character.kneel();
+    final savedLean = character.spineLean();
     character.setSpineLean(0.0);
     character.setDown(0.0, 0.0);
     character.probe();
-    var upright = character.pose.bonePosition(bone);
+    final upright = character.pose.bonePosition(bone);
     character.setDown(crouchAmount, kneelAmount);
     character.probe();
-    var down = character.pose.bonePosition(bone);
+    final down = character.pose.bonePosition(bone);
     character.setDown(savedCrouch, savedKneel);
     character.setSpineLean(savedLean);
     character.probe();
@@ -339,21 +344,21 @@ class HumanBody {
         drop:Float,
         belly:Float
       } {
-    var none = {angle: 0.0, shift: 0.0, drop: 0.0, belly: 0.0};
+    final none = {angle: 0.0, shift: 0.0, drop: 0.0, belly: 0.0};
     if (!(shift > 1e-4)) return none;
-    var bone = hand == ArmL ? HumanBone.UpperArmL : HumanBone.UpperArmR;
-    var saved = character.spineLean(),
+    final bone = hand == ArmL ? HumanBone.UpperArmL : HumanBone.UpperArmR;
+    final saved = character.spineLean(),
       savedHinge = character.spineHinge(),
       savedCrouch = character.crouch(),
       savedKneel = character.kneel();
-    var limit = hinging ? posture.maxHinge : posture.maxLean;
+    final limit = hinging ? posture.maxHinge : posture.maxLean;
     character.setDown(crouch, kneel);
     character.setSpineLean(hinging ? base : 0.0);
     character.setSpineHinge(0.0);
     character.probe();
-    var upright = character.pose.bonePosition(bone);
-    var uprightBelly = bellyBone == null ? null : character.pose.bonePosition(bellyBone);
-    var at = function(angle:Float):Null<Array<Float>> {
+    final upright = character.pose.bonePosition(bone);
+    final uprightBelly = bellyBone == null ? null : character.pose.bonePosition(bellyBone);
+    final at = function(angle:Float):Null<Array<Float>> {
       if (hinging) character.setSpineHinge(angle);
       else character.setSpineLean(angle);
       character.probe();
@@ -361,16 +366,16 @@ class HumanBody {
     };
     // The forward shift is not linear in the angle, so the probe only gives a first guess: the angle is then
     // corrected where it is used, and the shift and the drop of the shoulder reported are the measured ones.
-    var probe = 0.2;
-    var leaned = at(probe);
+    final probe = 0.2;
+    final leaned = at(probe);
     var result = none;
     if (upright != null && leaned != null && leaned[0] - upright[0] > 1e-4) {
       var angle = Math.min(limit, shift * probe / (leaned[0] - upright[0]));
       for (_ in 0...3) {
-        var there = at(angle);
+        final there = at(angle);
         if (there == null) break;
-        var made = there[0] - upright[0];
-        var bellyNow = bellyBone == null ? null : character.pose.bonePosition(bellyBone);
+        final made = there[0] - upright[0];
+        final bellyNow = bellyBone == null ? null : character.pose.bonePosition(bellyBone);
         result = {
           angle: angle,
           shift: made,
@@ -390,8 +395,9 @@ class HumanBody {
 
   function moveFingers(seconds:Float):Void {
     for (hand in [HumanLimb.ArmL, HumanLimb.ArmR]) {
-      var control = limbs[hand];
-      var step = posture.curlRate * seconds, wanted = curlsFor(hand);
+      final control = limbs[hand];
+      final step = posture.curlRate * seconds;
+      final wanted = curlsFor(hand);
       for (kind in 0...HumanHand.FINGERS) {
         control.curls[kind] = Math.abs(wanted[kind] - control.curls[kind])
           <= step ? wanted[kind] : control.curls[kind] + (wanted[kind] > control.curls[kind] ? step : -step);
@@ -403,7 +409,7 @@ class HumanBody {
   public function rootTransform():Array<Float> return walker.rootTransform();
 
   public function toModel(worldPoint:Array<Float>):Array<Float> {
-    var inverse = Mat4.rigidInverse(rootTransform());
+    final inverse = Mat4.rigidInverse(rootTransform());
     return transformPoint(inverse, worldPoint);
   }
 
@@ -441,7 +447,7 @@ class HumanBody {
 
   /** Where a limb's shoulder is, in model space. */
   public function shoulderPosition(limb:HumanLimb):Array<Float> {
-    var shoulder = character.pose.bonePosition(limb == ArmL ? UpperArmL : UpperArmR);
+    final shoulder = character.pose.bonePosition(limb == ArmL ? UpperArmL : UpperArmR);
     if (shoulder == null) throw "The character has no shoulder";
     return shoulder;
   }
@@ -458,7 +464,7 @@ class HumanBody {
   public function reachTargetModel(control:LimbControl):Array<Float> {
     if (control.space == ReachSpace.World) return toModel(control.target);
     if (control.space == ReachSpace.Model) return control.target.copy();
-    var shoulder = shoulderPosition(control.limb);
+    final shoulder = shoulderPosition(control.limb);
     return [for (axis in 0...3) shoulder[axis] + control.target[axis]];
   }
 
@@ -477,7 +483,7 @@ class HumanBody {
   }
 
   public function heldPoint(hand:HumanLimb):Null<Array<Float>> {
-    var provider = heldPoints[hand];
+    final provider = heldPoints[hand];
     return provider == null ? null : provider();
   }
 
@@ -487,18 +493,18 @@ class HumanBody {
    * brings this point to its grasp point.
    */
   public function gripPoint(hand:HumanLimb):Array<Float> {
-    var wrist = character.pose.bonePosition(hand == ArmL ? HandL : HandR);
+    final wrist = character.pose.bonePosition(hand == ArmL ? HandL : HandR);
     if (wrist == null) throw "The character has no hand bone";
-    var knuckle = character.pose.bonePosition(hand == ArmL ? MiddleL : MiddleR);
+    final knuckle = character.pose.bonePosition(hand == ArmL ? MiddleL : MiddleR);
     return toWorld(knuckle == null ? wrist : [for (axis in 0...3)(wrist[axis] + knuckle[axis]) * 0.5]);
   }
 
   /** Why a wrist goal is beyond 95% of the arm's length from its shoulder, or null. */
   public function reachFailure(hand:HumanLimb, goal:Array<Float>):Null<String> {
-    var shoulder = character.pose.bonePosition(hand == ArmL ? UpperArmL : UpperArmR);
+    final shoulder = character.pose.bonePosition(hand == ArmL ? UpperArmL : UpperArmR);
     if (shoulder == null) return "The character has no shoulder bone";
-    var fromShoulder = distance(toWorld(shoulder), goal);
-    var limit = posture.reachLimit * (description.upperArm + description.forearm);
+    final fromShoulder = distance(toWorld(shoulder), goal);
+    final limit = posture.reachLimit * (description.upperArm + description.forearm);
     return fromShoulder > limit ? 'out of reach (${fromShoulder} m from the shoulder, limit ${limit} m)' : null;
   }
 
@@ -523,16 +529,16 @@ class HumanBody {
         failure:Null<String>
       } {
     // The guess is the point to be held at; the wrist, which the arm has to bring there, starts a palm's depth short of it.
-    var shoulderAt = character.pose.bonePosition(hand == ArmL ? UpperArmL : UpperArmR);
+    final shoulderAt = character.pose.bonePosition(hand == ArmL ? UpperArmL : UpperArmR);
     if (shoulderAt != null && palmReach > 0.0) {
-      var from = toWorld(shoulderAt);
-      var gap = distance(from, guess);
+      final from = toWorld(shoulderAt);
+      final gap = distance(from, guess);
       if (gap
         > palmReach * 2.0) {
         guess = [for (axis in 0...3) guess[axis] - (guess[axis] - from[axis]) / gap * palmReach];
       }
     }
-    var failure = reachFailure(hand, guess);
+    final failure = reachFailure(hand, guess);
     if (failure != null) return {goal: guess.copy(), error: Math.POSITIVE_INFINITY, failure: failure};
     var best = guess.copy(), bestMiss = [0.0, 0.0, 0.0], bestError = Math.POSITIVE_INFINITY;
     var goal = guess.copy(), gain = 1.0;
@@ -540,9 +546,9 @@ class HumanBody {
       if (reachFailure(hand, goal) == null) {
         setReachWorld(hand, goal, 1.0);
         evaluate(false);
-        var reached = point();
-        var miss = [for (axis in 0...3) target[axis] - reached[axis]];
-        var error = Math.sqrt(miss[0] * miss[0] + miss[1] * miss[1] + miss[2] * miss[2]);
+        final reached = point();
+        final miss = [for (axis in 0...3) target[axis] - reached[axis]];
+        final error = Math.sqrt(miss[0] * miss[0] + miss[1] * miss[1] + miss[2] * miss[2]);
         if (error < bestError) {
           best = goal;
           bestMiss = miss;
@@ -555,7 +561,7 @@ class HumanBody {
       }
       if (bestError < 0.002) break;
       var next = [for (axis in 0...3) best[axis] + bestMiss[axis] * gain];
-      var moved = distance(next, guess);
+      final moved = distance(next, guess);
       if (moved > cap) next = [for (axis in 0...3) guess[axis] + (next[axis] - guess[axis]) * cap / moved];
       goal = next;
     }
@@ -574,13 +580,13 @@ class HumanBody {
    * the IK holds it to where its animation puts it. The pose is left as it was.
    */
   public function travelToAnimation(limb:HumanLimb):Float {
-    var bone = limb == ArmL ? HumanBone.HandL : limb == ArmR ? HumanBone.HandR : null;
+    final bone = limb == ArmL ? HumanBone.HandL : limb == ArmR ? HumanBone.HandR : null;
     if (bone == null) return 0.0;
-    var held = character.pose.bonePosition(bone);
+    final held = character.pose.bonePosition(bone);
     if (held == null) return 0.0;
     character.release(limb);
     character.probe();
-    var free = character.pose.bonePosition(bone);
+    final free = character.pose.bonePosition(bone);
     // The limb's reach is applied again, from its own record of what it is asked to do.
     evaluate();
     return free == null ? 0.0 : distance(held, free);
@@ -588,7 +594,7 @@ class HumanBody {
 
   /** Where a hand's wrist is in the world now. */
   public function wristWorld(limb:HumanLimb):Array<Float> {
-    var wrist = character.pose.bonePosition(limb == ArmL ? HandL : HandR);
+    final wrist = character.pose.bonePosition(limb == ArmL ? HandL : HandR);
     if (wrist == null) throw "The character has no hand bone";
     return toWorld(wrist);
   }
@@ -604,7 +610,7 @@ class HumanBody {
   public function reachPole(limb:HumanLimb):Null<Array<Float>> return limbs[limb].pole;
 
   public function reachTargetWorld(limb:HumanLimb):Null<Array<Float>> {
-    var control = limbs[limb];
+    final control = limbs[limb];
     if (control.mode != Reach) return null;
     return control.space == ReachSpace.World ? control.target.copy() : toWorld(reachTargetModel(control));
   }
@@ -617,9 +623,9 @@ class HumanBody {
       if (control.mode == Carry && !hands.contains(control.limb)) clearReach(control.limb);
     }
     for (hand in hands) {
-      var control = limbs[hand];
+      final control = limbs[hand];
       // A hand takes up the carry pose from where it is, not by jumping there.
-      var wrist = character.pose.bonePosition(hand == ArmL ? HandL : HandR);
+      final wrist = character.pose.bonePosition(hand == ArmL ? HandL : HandR);
       control.carry(wrist);
       control.dropIk(character);
     }
@@ -629,17 +635,21 @@ class HumanBody {
 
   /** Current carry target in model space, tied to the animated chest. */
   public function carryTargetModel(limb:HumanLimb):Array<Float> {
-    var chest = chestPosition();
-    var side = limb == ArmL ? 1.0 : -1.0;
+    final chest = chestPosition();
+    final side = limb == ArmL ? 1.0 : -1.0;
     // A load is held in front of the body, which a turn clip turns in model space without moving the root: the offset turns
     // with it, or the hands would stay where the root faces and jump to the body when the root takes up the turn.
-    var turn = walker.turningByClip() ? bodyTurn() : 0.0, c = Math.cos(turn), s = Math.sin(turn);
-    var ahead = posture.carryOffset[0], across = side * posture.carryOffset[1];
+    final turn = walker.turningByClip() ? bodyTurn() : 0.0;
+    final c = Math.cos(turn);
+    final s = Math.sin(turn);
+    final ahead = posture.carryOffset[0];
+    final across = side * posture.carryOffset[1];
     return [chest[0] + ahead * c - across * s, chest[1] + ahead * s + across * c, chest[2] + posture.carryOffset[2]];
   }
 
   function shoulderTurn():Float {
-    var left = character.pose.bonePosition(UpperArmL), right = character.pose.bonePosition(UpperArmR);
+    final left = character.pose.bonePosition(UpperArmL);
+    final right = character.pose.bonePosition(UpperArmR);
     return left == null || right == null ? 0.0 : Math.atan2(left[1] - right[1], left[0] - right[0]);
   }
 

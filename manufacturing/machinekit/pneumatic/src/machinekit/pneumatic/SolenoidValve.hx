@@ -14,8 +14,6 @@ import materia.assembly.AssemblyFrames;
  * Installed 6 mm fittings and the valve envelope are assumed.
  */
 class SolenoidValve extends MachineComponent implements ValveSpec {
-  public final doubleSolenoid:Bool;
-  public final normallyToA:Bool;
   /** Assumed installed body envelope, in mm. Geometry and mounting clearances use these same dimensions. */
   public final bodyWidth:Float;
   public final bodyDepth:Float;
@@ -24,8 +22,9 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
   public final bodyHeight:Float = 30;
   /** Outside diameter (mm) of the tube its push-in ports take. */
   static inline final TUBE_DIAMETER = 6;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
-  public function new(doubleSolenoid:Bool = false, normallyToA:Bool = false, pilotChecks:Bool = false) {
+  static final recipe = machinekit.cache.Once<ComponentType>();
+  public function new(public final doubleSolenoid:Bool = false, public final normallyToA:Bool = false,
+      pilotChecks:Bool = false) {
     super((doubleSolenoid ? "VALVE-5/2-DOUBLE" : "VALVE-5/2-SINGLE") + (pilotChecks ? "-PILOT-CHECKS" : ""),
       pilotChecks ? "Reference pneumatic valve with load-holding checks" : "Reference pneumatic directional valve",
       "aluminium 6061",
@@ -33,8 +32,6 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
     this.pilotChecks = pilotChecks;
     // The check block adds an assumed 20 mm to the installed valve depth.
     bodyDepth = pilotChecks ? 45 : 25;
-    this.doubleSolenoid = doubleSolenoid;
-    this.normallyToA = normallyToA;
     bodyWidth = doubleSolenoid ? 100 : 80;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -91,13 +88,13 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
 
   override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.pneumatic.solenoid-valve",
+    return recipe.get(() -> ComponentType("machinekit.pneumatic.solenoid-valve",
       [
         ComponentRecipeSupport.choice("solenoids", ["single", "double"], "single"),
         ComponentRecipeSupport.choice("normalOutlet", ["A", "B"], "B"),
         ComponentRecipeSupport.choice("loadChecks", ["none", "pilot-operated"], "none")
       ],
-      v -> new SolenoidValve(v.token("solenoids") == "double", v.token("normalOutlet") == "A",
+      v -> SolenoidValve(v.token("solenoids") == "double", v.token("normalOutlet") == "A",
       v.token("loadChecks") == "pilot-operated"))
       .numbered(v -> 'VALVE-ASSUMED-5/2-${v.token("solenoids").toUpperCase()}-N${v.token("normalOutlet")}'
       + (v.token("loadChecks") == "pilot-operated" ? "-CHECK" : ""))
@@ -111,7 +108,7 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
       ]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("solenoids",
+  override public function values():ComponentValues return ComponentValues().setToken("solenoids",
     doubleSolenoid ? "double" : "single").setToken("normalOutlet",
     normallyToA ? "A" : "B").setToken("loadChecks",
     pilotChecks ? "pilot-operated" : "none").setToken("material",

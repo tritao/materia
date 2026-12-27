@@ -14,7 +14,6 @@ import processkit.screwdriving.ScrewdriverReading;
     Commissioned program codes identify the same parameter sets on both interfaces.
     MID 0061 remains a controller report; it never replaces cumulative spindle feedback. */
 class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements ScrewdriverOutputs implements ScrewdriverFeedback implements ScrewdriverDeviceControl implements std.Disposable {
-  final client:OpenProtocolClient;
   final machine:DiscreteScrewdriver;
   final profile:ScrewdriverIoProfile;
   var requested = 0;
@@ -25,7 +24,7 @@ class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements Scre
   var failure:Null<String> = null;
   var report:Null<OpenProtocolResult> = null;
 
-  public function new(client:OpenProtocolClient, io:ScrewdriverIo, profile:ScrewdriverIoProfile) {
+  public function new(final client:OpenProtocolClient, io:ScrewdriverIo, profile:ScrewdriverIoProfile) {
     if (client == null
       || io == null || profile == null) {
       throw "Network screwdriver needs a client and commissioned measured I/O";
@@ -36,9 +35,8 @@ class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements Scre
         throw "Network screwdriver parameter-set codes must be in 1..999";
       }
     }
-    this.client = client;
     this.profile = profile.copy();
-    machine = new DiscreteScrewdriver(io, profile);
+    machine = DiscreteScrewdriver(io, profile);
     client.safe();
   }
   public function outputs():ScrewdriverOutputs return this;
@@ -99,11 +97,11 @@ class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements Scre
     try {
       machine.poll(now);
       client.poll(now);
-      var detail = machine.faultDetail();
+      final detail = machine.faultDetail();
       if (detail != null) throw detail;
       if (client.fault != null) throw client.fault;
       while (true) {
-        var value = client.nextResult();
+        final value = client.nextResult();
         if (value == null) break;
         report = value;
       }

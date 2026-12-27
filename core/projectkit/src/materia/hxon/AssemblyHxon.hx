@@ -79,15 +79,11 @@ private class AssemblyRewrite {
   /** Poses this close are the same, so that solving mates does not write rounding over a formula. */
   static inline final POSE_TOLERANCE = 1e-9;
 
-  var document:Document;
-  final mmPerUnit:Float;
   /** The path of every block: two blocks cannot share one. */
   final paths:Map<String, Bool> = [];
   var lastId = 1000;
 
-  public function new(document:Document, mmPerUnit:Float) {
-    this.document = document;
-    this.mmPerUnit = mmPerUnit;
+  public function new(var document:Document, final mmPerUnit:Float) {
     final pending = document.roots.copy();
     while (true) {
       final block = pending.pop();
@@ -194,7 +190,8 @@ private class AssemblyRewrite {
   /** Adds a block whose field `key` names what it holds, under a label no other block's path has. */
   function insert(parent:Block, kind:String, name:String, key:String, value:String,
       fields:Array<FieldText>):Result<Void, String> {
-    var label = name, copy = 1;
+    var label = name;
+    var copy = 1;
     while (paths.exists(kind + "." + HxonPath.slug(label))) label = '$name ${++copy}';
     paths.set(kind + "." + HxonPath.slug(label), true);
     do lastId++ while (document.byId('$lastId') != null);
@@ -242,7 +239,8 @@ private class AssemblyRewrite {
   }
 
   function mateFields(mate:AssemblyMate):Array<FieldText> {
-    final axis = mate.axis, value = mate.value;
+    final axis = mate.axis;
+    final value = mate.value;
     final offset = mate.kind == AssemblyMateKind.Distance || mate.kind == AssemblyMateKind.Planar;
     return [
       {name: "kind", text: quote(mate.kind)},
@@ -272,13 +270,11 @@ private class AssemblyRewrite {
 
 /** Bound `.assembly.hxon` document compiled to validated `AssemblyDefinition` + `AssemblyStateRecord` with lossless editing. */
 class AssemblyHxon {
-  public final document:HxonDocument<HxonAssembly>;
   public final definition:AssemblyDefinition;
   public final state:AssemblyStateRecord;
   public final metadata:AssemblyHxonMetadata;
 
-  function new(document:HxonDocument<HxonAssembly>, compiled:CompileOutput) {
-    this.document = document;
+  function new(public final document:HxonDocument<HxonAssembly>, compiled:CompileOutput) {
     this.definition = compiled.definition;
     this.state = compiled.state;
     this.metadata = compiled.metadata;
@@ -308,7 +304,7 @@ class AssemblyHxon {
   /** Compile an already-bound `HxonDocument<HxonAssembly>` into validated `AssemblyDefinition` + `AssemblyStateRecord`. */
   public static function fromDocument(document:HxonDocument<HxonAssembly>):Result<AssemblyHxon, String> {
     final compiled = try compile(document.value);
-    return Ok(new AssemblyHxon(document, compiled));
+    return Ok(AssemblyHxon(document, compiled));
   }
 
   /** Load an `.assembly.hxon` file from disk and compile it to validated `AssemblyDefinition` + `AssemblyStateRecord`. */
@@ -377,7 +373,7 @@ class AssemblyHxon {
    */
   public function withDefinition(next:AssemblyDefinition):Result<AssemblyHxon, String> {
     final mmPerUnit = LengthUnit.metresPerUnit(data.length_unit) * 1000.0;
-    final source = try new AssemblyRewrite(document.document, mmPerUnit).apply(data, definition, next);
+    final source = try AssemblyRewrite(document.document, mmPerUnit).apply(data, definition, next);
     final changed = try fromDocument(try document.rebindSource(source));
     return structure(changed.definition) == structure(next) ? Ok(changed)
       : Err("The change cannot be written to the assembly's HXON source");
@@ -393,7 +389,7 @@ class AssemblyHxon {
       + '  version = ${AssemblyDefinitionCodec.VERSION}\n  length_unit = ${Json.print(Text(unit))}\n}\n',
       Units.metricMm());
     final empty = definition with {definitions: [], occurrences: [], mates: null};
-    final source = try new AssemblyRewrite(blank.document, LengthUnit.metresPerUnit(unit) * 1000.0)
+    final source = try AssemblyRewrite(blank.document, LengthUnit.metresPerUnit(unit) * 1000.0)
       .apply(blank.value, empty, definition);
     final written = try fromDocument(try blank.rebindSource(source));
     return structure(written.definition) == structure(definition) ? Ok(written)
@@ -402,7 +398,8 @@ class AssemblyHxon {
 
   /** `definition` as text without what is measured, in no particular order: what a rewritten source must keep. */
   static function structure(definition:AssemblyDefinition):String {
-    final still = new AssemblyFrame(0, 0, 0, 0, 0, 0, 1), up = new AssemblyVector(0, 0, 1);
+    final still = AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
+    final up = AssemblyVector(0, 0, 1);
     final definitions = [for (item in definition.definitions) item with {
       connectors: [for (connector in item.connectors) connector with {frame: still}]
     }];
@@ -437,8 +434,8 @@ class AssemblyHxon {
     final mmPerUnit = metresPerUnit * 1000.0;
 
     final definitions:Array<AssemblyComponentDefinition> = [];
-    final componentLookup = new Map<String, String>();
-    final componentMeta = new Map<String, AssemblyComponentMetadata>();
+    final componentLookup = Map<String, String>();
+    final componentMeta = Map<String, AssemblyComponentMetadata>();
     for (comp in doc.component) {
       final compId = comp.id ?? labelOf(comp.header);
       final connectors:Array<AssemblyConnector> = [];
@@ -480,7 +477,7 @@ class AssemblyHxon {
     }
 
     final occurrences:Array<AssemblyComponentOccurrence> = [];
-    final occurrenceLookup = new Map<String, String>();
+    final occurrenceLookup = Map<String, String>();
     for (occ in doc.occurrence) {
       switch compileOccurrence(occ, null, componentLookup, occurrenceLookup, mmPerUnit) {
         case Ok(compiledOcc): occurrences.push(compiledOcc);
@@ -498,8 +495,8 @@ class AssemblyHxon {
     }
 
     final joints:Array<KinematicJoint> = [];
-    final jointLookup = new Map<String, String>();
-    final jointTypesById = new Map<String, AssemblyJointType>();
+    final jointLookup = Map<String, String>();
+    final jointTypesById = Map<String, AssemblyJointType>();
     for (jointData in doc.joint) {
       switch compileJoint(jointData, occurrenceLookup, mmPerUnit) {
         case Ok(compiledJoint):
@@ -772,7 +769,7 @@ class AssemblyHxon {
         final amount = raw.field("amount")?.asNumber();
         final dim = raw.field("dimension")?.asText();
         if (amount == null || dim == null || dim == "") Err('$owner expects a dimensional quantity');
-        else Ok(new Quantity(amount, dim));
+        else Ok(Quantity(amount, dim));
       default:
         Err('$owner expects a dimensional quantity');
     };
@@ -858,7 +855,7 @@ class AssemblyHxon {
         + quaternion[2] * quaternion[2]
         + quaternion[3] * quaternion[3]);
       if (!Math.isFinite(norm) || norm < 1e-12) return Err('$owner quaternion must be non-zero and finite');
-      return Ok(new AssemblyFrame(px, py, pz, quaternion[0] / norm, quaternion[1] / norm, quaternion[2] / norm,
+      return Ok(AssemblyFrame(px, py, pz, quaternion[0] / norm, quaternion[1] / norm, quaternion[2] / norm,
         quaternion[3] / norm));
     }
     // Intrinsic Z-Y-X (roll=rx, pitch=ry, yaw=rz) unit quaternion
@@ -868,7 +865,7 @@ class AssemblyHxon {
     final sy = Math.sin(ry.value * 0.5);
     final cz = Math.cos(rz.value * 0.5);
     final sz = Math.sin(rz.value * 0.5);
-    return Ok(new AssemblyFrame(px, py, pz, sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz,
+    return Ok(AssemblyFrame(px, py, pz, sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz,
       cx * cy * sz - sx * sy * cz, cx * cy * cz + sx * sy * sz));
   }
 
@@ -876,7 +873,7 @@ class AssemblyHxon {
     if (values.length != 3) return Err('$owner axis requires 3 components, got ${values.length}');
     final length = Math.sqrt(values[0] * values[0] + values[1] * values[1] + values[2] * values[2]);
     if (!Math.isFinite(length) || length < 1e-12) return Err('$owner axis must be finite and non-zero');
-    return Ok(new AssemblyVector(values[0] / length, values[1] / length, values[2] / length));
+    return Ok(AssemblyVector(values[0] / length, values[1] / length, values[2] / length));
   }
 
   static function indexName(map:Map<String, String>, header:BlockHeader, canonicalId:String):Void {

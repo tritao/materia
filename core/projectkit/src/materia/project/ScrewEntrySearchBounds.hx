@@ -15,7 +15,7 @@ class ScrewEntrySearchBounds {
         throw "Screw-entry travel needs finite non-negative approach, entry advance, region and servo-step lengths";
       }
     }
-    var axial = approachMeters + advanceMeters;
+    final axial = approachMeters + advanceMeters;
     return Math.sqrt(axial * axial + halfUMeters * halfUMeters + halfVMeters * halfVMeters) + maximumLinearStepMeters;
   }
 
@@ -25,8 +25,9 @@ class ScrewEntrySearchBounds {
       || !Math.isFinite(pitch) || !(pitch > 0)) {
       throw "Screw-entry spiral needs a positive radius and pitch";
     }
-    var scale = pitch / (2.0 * Math.PI), angle = radius / scale;
-    var root = Math.sqrt(1.0 + angle * angle);
+    final scale = pitch / (2.0 * Math.PI);
+    final angle = radius / scale;
+    final root = Math.sqrt(1.0 + angle * angle);
     return 0.5 * scale * (angle * root + Math.log(angle + root));
   }
 

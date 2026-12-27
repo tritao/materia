@@ -16,8 +16,6 @@ class PanelMountFacet implements ComponentFacet {
   public final keepOut:Footprint;
   /** Extra round holes (studs), as offsets from its centre. */
   public final holes:Array<{x:Float, y:Float, diameter:Float}>;
-  public final above:Float;
-  public final behind:Float;
   /** What it occupies behind the panel, seen from the front. */
   public final body:Footprint;
   /** The thickest panel it can be fixed to; large when the part states no limit. */
@@ -30,8 +28,8 @@ class PanelMountFacet implements ComponentFacet {
   public function new(cutout:Footprint,
       keepOut:Footprint,
       holes:Array<{x:Float, y:Float, diameter:Float}>,
-      above:Float,
-      behind:Float,
+      public final above:Float,
+      public final behind:Float,
       body:Footprint,
       maxPanelThickness:Float,
       source:String,
@@ -39,8 +37,6 @@ class PanelMountFacet implements ComponentFacet {
     this.cutout = cutout;
     this.keepOut = keepOut;
     this.holes = holes.copy();
-    this.above = above;
-    this.behind = behind;
     this.body = body;
     this.maxPanelThickness = maxPanelThickness;
     this.source = source;
@@ -48,7 +44,7 @@ class PanelMountFacet implements ComponentFacet {
   }
 
   public function check(component:MachineComponent):Void {
-    var name = component.designation;
+    final name = component.designation;
     for (v in [above, behind, maxPanelThickness]) {
       if (!Math.isFinite(v)
         && v != maxPanelThickness) {

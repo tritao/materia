@@ -35,14 +35,14 @@ import haxeon.ui.theme.Theme;
   static function run():Void {
     if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
     if (!std.fs.Files.metadata(DIRECTORY).isOk()) std.fs.Files.createDirectory(DIRECTORY).unwrap();
-    var settingsFile = DIRECTORY + "/settings.json";
+    final settingsFile = DIRECTORY + "/settings.json";
     if (std.fs.Files.metadata(settingsFile).isOk()) std.fs.Files.delete(settingsFile).unwrap();
-    var fontPath = TestPaths.font();
+    final fontPath = TestPaths.font();
     check(std.fs.Files.metadata(fontPath).isOk(), "a test font is available");
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.add(fontPath);
-    var editor = new ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
-    var frame = new LayoutFrame(1320.0, 900.0);
+    final editor = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
+    final frame = LayoutFrame(1320.0, 900.0);
     editor.submit(frame);
     check(editor.settingsPanel == null && closeButton(editor.submit(frame)) == null,
       "the dialog starts closed");
@@ -57,8 +57,8 @@ import haxeon.ui.theme.Theme;
     check(panel(editor).selectedCategory == "interface/start_page", "the first category is selected");
 
     // Edit a setting through its row: the store, the preferences and the file all follow.
-    var toggle = (tree:RenderNode) -> UiQuery.find(tree, START_PAGE, AccessibilityRole.Checkbox);
-    var reset = (tree:RenderNode) -> UiQuery.find(tree, "Reset " + START_PAGE + " to default",
+    final toggle = (tree:RenderNode) -> UiQuery.find(tree, START_PAGE, AccessibilityRole.Checkbox);
+    final reset = (tree:RenderNode) -> UiQuery.find(tree, "Reset " + START_PAGE + " to default",
       AccessibilityRole.Button);
     check(UiQuery.visible(toggle(root)), "the Start page setting has a row");
     check(reset(root) == null, "no reset arrow while every value is at its default");
@@ -83,7 +83,7 @@ import haxeon.ui.theme.Theme;
 
     // Filtering narrows the tree; a filter with no match says so.
     panel(editor).setFilter("anti");
-    var filteredCategories = panel(editor).categories().join(",");
+    final filteredCategories = panel(editor).categories().join(",");
     check(filteredCategories == "editors/3d", "the filter narrows the categories: " + filteredCategories);
     panel(editor).setFilter("zzz");
     check(panel(editor).selectedCategory == null, "nothing matches");
@@ -129,7 +129,7 @@ import haxeon.ui.theme.Theme;
     viewSettings(fonts);
 
     // A restarted editor keeps the new binding.
-    var restarted = new ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
+    final restarted = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
     check(!restarted.commands.dispatch(UiKey.Comma, UiModifier.Control) && restarted.commands.dispatch(UiKey.O,
       UiModifier.Control | UiModifier.Shift) && restarted.settingsPanel != null,
       "custom shortcuts survive a restart");
@@ -147,7 +147,7 @@ import haxeon.ui.theme.Theme;
   /** Clicks the control `control` finds in a fresh submission, and submits again. */
   static function click(editor:ReferenceEditorApp, frame:LayoutFrame, control:(RenderNode) -> Null<RenderNode>,
       what:String):Void {
-    var node = control(editor.submit(frame));
+    final node = control(editor.submit(frame));
     if (node == null || !UiQuery.visible(node)) throw "a control is visible: " + what;
     UiQuery.click(editor.ui, node);
     editor.submit(frame);
@@ -161,14 +161,14 @@ import haxeon.ui.theme.Theme;
 
   /** The Shortcuts tab's list: the scroll area next to its filter. */
   static function shortcutList(root:RenderNode):Null<RenderNode> {
-    var filter = UiQuery.find(root, "Filter by name or shortcut", AccessibilityRole.TextField);
+    final filter = UiQuery.find(root, "Filter by name or shortcut", AccessibilityRole.TextField);
     return filter == null ? null : UiQuery.near(filter, AccessibilityRole.ScrollArea);
   }
 
   /** The button in the row of the command labelled `command`: its shortcut, or the one labelled `label`. */
   static function shortcutControl(root:RenderNode, command:String, ?label:String):Null<RenderNode> {
-    var list = shortcutList(root);
-    var name = list == null ? null : UiQuery.find(list, command, AccessibilityRole.Text);
+    final list = shortcutList(root);
+    final name = list == null ? null : UiQuery.find(list, command, AccessibilityRole.Text);
     return name == null ? null : UiQuery.near(name, AccessibilityRole.Button, label);
   }
 
@@ -176,21 +176,21 @@ import haxeon.ui.theme.Theme;
     command);
 
   static function shortcuts(editor:ReferenceEditorApp):ShortcutsPanelController {
-    var open:Null<ShortcutsPanelController> = editor.shortcutsPanel;
+    final open:Null<ShortcutsPanelController> = editor.shortcutsPanel;
     if (open == null) throw "the shortcuts tab is not open";
     return open;
   }
 
   static function panel(editor:ReferenceEditorApp):SettingsPanelController {
-    var open:Null<SettingsPanelController> = editor.settingsPanel;
+    final open:Null<SettingsPanelController> = editor.settingsPanel;
     if (open == null) throw "the settings dialog is not open";
     return open;
   }
 
   /** The grid, lighting and theme: menu commands save them, the dialog changes them, a restart keeps them. */
   static function viewSettings(fonts:FontCollection):Void {
-    var editor = new ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
-    var store = editor.preferences.store;
+    final editor = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
+    final store = editor.preferences.store;
     check(editor.gridVisible
       && !editor.gridSnapEnabled && editor.gridSpacing == 0.2 && editor.lightingPreset == 0 && !editor.appearance.dark,
       "view settings start at their defaults");
@@ -225,11 +225,11 @@ import haxeon.ui.theme.Theme;
     store.set(AppSettings.COLOR_SCHEME, PropertyValue.Enum("dark"));
     editor.dispose();
 
-    var restarted = new ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
+    final restarted = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
     check(restarted.appearance.dark && !restarted.gridVisible
       && restarted.gridSnapEnabled && restarted.gridSpacing == 0.25 && restarted.lightingPreset == 2,
       "a restarted editor starts with the saved view settings");
-    var launchedLight = new ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json", Theme.light());
+    final launchedLight = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json", Theme.light());
     check(!launchedLight.appearance.dark
       && launchedLight.preferences.store.getString(AppSettings.COLOR_SCHEME) == "dark",
       "a theme given at launch wins for that run without changing the saved one");

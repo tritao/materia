@@ -100,7 +100,7 @@ function checkPerimeter(level:Storey):Void {
 @:test function orderingAndIdentity():Void {
   final plan = sample();
   final living = plan.binding.document.byId("a1");
-  if (living == null) throw new Exception("Missing fixture");
+  if (living == null) throw Exception("Missing fixture");
   final changed = plan.binding.restructure([Rename(living, 0, "Family")]).unwrap();
   final renamed = Plan.resolve(changed).unwrap();
   Expect.equal(renamed.levels[0].spaces[0].label, "Family");
@@ -651,7 +651,7 @@ function joined(body:String):String {
   final assembly = sample().levels[0].walls[0].assembly;
   final walls:Array<bimkit.core.Wall> = [];
   function add(x:Int, y:Int, vertical:Bool, length:Int):Void {
-    walls.push(new bimkit.core.Wall("w" + walls.length, "Wall", "", "", "", assembly, x, y, vertical,
+    walls.push(bimkit.core.Wall("w" + walls.length, "Wall", "", "", "", assembly, x, y, vertical,
       length, [], 0, 0));
   }
   function square(r:Int):Void {
@@ -660,7 +660,7 @@ function joined(body:String):String {
     add(-r, -r, true, 2 * r);
     add(r, -r, true, 2 * r);
   }
-  final level = new Storey("g", "Ground", 0, 3000, 3000, [], [], [], walls);
+  final level = Storey("g", "Ground", 0, 3000, 3000, [], [], [], walls);
   square(5000);
   square(1000);
   add(-5000, 0, false, 2000);
@@ -670,7 +670,7 @@ function joined(body:String):String {
   Expect.equal(faces.length, 2);
   Expect.that(faces[0].areaM2 == 96 && faces[0].perimeterM == 48);
   Expect.that(faces[1].areaM2 == 4 && faces[1].perimeterM == 8);
-  level.spaces.push(new bimkit.core.Space("r", "Room", "", -500, -500, 1000, 1000));
+  level.spaces.push(bimkit.core.Space("r", "Room", "", -500, -500, 1000, 1000));
   final remaining = archkit.Enclosure.detect(level);
   Expect.that(remaining.length == 1 && remaining[0].areaM2 == 96);
   walls.pop();
@@ -824,7 +824,8 @@ function joined(body:String):String {
   final level = partial.levels[0];
   final measured = partial.roomMeasure(level, level.spaces[0]);
   Expect.that(measured.areaM2 == 20.868 && measured.perimeterM == 22.5);
-  final lower = measured.spansAt(1000, 1000), upper = measured.spansAt(2000, 3000);
+  final lower = measured.spansAt(1000, 1000);
+  final upper = measured.spansAt(2000, 3000);
   Expect.that(lower != null && lower.width() == 1790 && lower.depth() == 3700);
   Expect.that(upper != null && upper.width() == 5700 && upper.depth() == 1850);
   Expect.that(measured.spansAt(2000, 1000) == null);
@@ -975,7 +976,8 @@ function checkRebuild(candidate:Plan):Void {
     final reference = full.levels[i];
     Expect.equal(level.walls.length, reference.walls.length);
     for (j in 0...level.walls.length) {
-      final w = level.walls[j], r = reference.walls[j];
+      final w = level.walls[j];
+      final r = reference.walls[j];
       Expect.that(w.id == r.id && w.startTrim == r.startTrim && w.endTrim == r.endTrim
         && w.x == r.x && w.y == r.y && w.length == r.length && w.assembly.thickness == r.assembly.thickness);
     }
@@ -1037,7 +1039,8 @@ function checkRebuild(candidate:Plan):Void {
   ')).unwrap().levels[0];
   Expect.equal(simple.walls.length + 1, general.walls.length);
   for (i in 0...simple.walls.length) {
-    final a = simple.walls[i], b = general.walls[i];
+    final a = simple.walls[i];
+    final b = general.walls[i];
     Expect.that(a.id == b.id && a.startTrim == b.startTrim && a.endTrim == b.endTrim);
   }
 }
@@ -1163,17 +1166,17 @@ function stacked():Plan {
 
 @:test function pavilionSection():Void {
   final plan = Plan.load(Embed.text("../../examples/framing.hxon")).unwrap();
-  final cut = new bimkit.core.Section(plan.building, true, 500);
+  final cut = bimkit.core.Section(plan.building, true, 500);
   Expect.that(cut.bottom == -250 && cut.top == 6600 && cut.left == 0 && cut.right == 10000);
   Expect.that(cut.pick(500, 3000) == "c1" && cut.pick(2000, 3000) == "b1" && cut.pick(2000, 2900) == null);
   Expect.that(cut.pick(2000, 3400) == "slab-a1" && cut.pick(2000, -100) == "slab-a0");
-  final other = new bimkit.core.Section(plan.building, false, 5000);
+  final other = bimkit.core.Section(plan.building, false, 5000);
   Expect.that(other.pick(3000, 3000) == "b6" && other.right == 6000);
   final moved = plan.setLength("c2", "x", 5500).unwrap();
-  Expect.that(new bimkit.core.Section(moved.building, false, 5000).pick(3000, 3000) == null);
-  Expect.that(new bimkit.core.Section(moved.building, false, 5500).pick(3000, 3000) == "b6");
+  Expect.that(bimkit.core.Section(moved.building, false, 5000).pick(3000, 3000) == null);
+  Expect.that(bimkit.core.Section(moved.building, false, 5500).pick(3000, 3000) == "b6");
   final gallery = Plan.load(Embed.text("../../examples/frame.hxon")).unwrap();
-  final multi = new bimkit.core.Section(gallery.building, true, 500);
+  final multi = bimkit.core.Section(gallery.building, true, 500);
   Expect.that(multi.pick(500, 3500) == "c1" && multi.pick(500, 6400) == "slab-a2");
 }
 
@@ -1197,11 +1200,12 @@ function stacked():Plan {
 @:test function swingConflictsNameTheOtherDoor():Void {
   final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final walls = base.levels[0].walls;
-  final south = walls.find(w -> !w.vertical && w.y == 0) ?? throw new Exception("No south wall");
-  final west = walls.find(w -> w.vertical && w.x == 0) ?? throw new Exception("No west wall");
+  final south = walls.find(w -> !w.vertical && w.y == 0) ?? throw Exception("No south wall");
+  final west = walls.find(w -> w.vertical && w.x == 0) ?? throw Exception("No west wall");
   final one = archkit.Authoring.opening(base, south.id, "door", 200, 900, 2100).unwrap();
   final both = archkit.Authoring.opening(one, west.id, "door", 200, 900, 2100).unwrap();
-  final level = both.levels[0], checks = both.warnings(level);
+  final level = both.levels[0];
+  final checks = both.warnings(level);
   final doors = [for (w in level.walls) for (o in w.openings)
     if (!base.levels[0].walls.exists(old -> old.openings.exists(p -> p.id == o.id))) o];
   Expect.equal(doors.length, 2);
@@ -1259,7 +1263,7 @@ function stacked():Plan {
     area += p.part.width * 1.0 * p.part.depth;
   }
   Expect.that(area == 40000000 - 3360000 && plan.warnings(upper).count == 0);
-  final section = new bimkit.core.Section(plan.building, true, 3800);
+  final section = bimkit.core.Section(plan.building, true, 3800);
   Expect.that(section.pick(5200, 1000) == "c1" && section.pick(5200, 2900) == null);
   final taller = plan.setLength("20", "elevation", 3200).unwrap();
   Expect.that(taller.building.stairs[0].count == 18);
@@ -1289,7 +1293,9 @@ function stacked():Plan {
   final u = Plan.load(Embed.text("../../examples/stair-u.hxon")).unwrap();
   for (plan in [l, u]) {
     final s = plan.building.stairs[0];
-    final first = s.strips[0], landing = s.strips[1], last = s.strips[2];
+    final first = s.strips[0];
+    final landing = s.strips[1];
+    final last = s.strips[2];
     Expect.that(first.steps == 8 && landing.offset == 8 && last.steps == 7 && last.offset == 9);
     Expect.that(first.going == 280 && last.going == 280 && first.start == 1120);
     Expect.that(landing.width == (plan == u ? 2000 : 1000) && landing.run == 1000);
@@ -1301,8 +1307,9 @@ function stacked():Plan {
       area += panel.part.width * 1.0 * panel.part.depth;
     }
     Expect.that(area == 40000000 - (plan == u ? 5080000 : 4080000));
-    final x = landing.part.x + 500, y = landing.part.y + 500;
-    final section = new bimkit.core.Section(plan.building, true, y);
+    final x = landing.part.x + 500;
+    final y = landing.part.y + 500;
+    final section = bimkit.core.Section(plan.building, true, y);
     Expect.that(section.pick(x, 1580) == "c1" && section.pick(x, 1600) == null);
     Expect.that(archkit.PlanDrawing.stair(plan, upper, x, y) == "c1");
     Expect.that(archkit.Authoring.column(plan, "10", "20", x, y, 150, 150).isErr());
@@ -1323,7 +1330,8 @@ function stacked():Plan {
     for (layout in ["l-left", "l-right", "u-left", "u-right"]) {
       final plan = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 1000, 500, 16, 2000, layout).unwrap();
       final s = plan.building.stairs[0];
-      final a = s.strips[0], b = s.strips[2];
+      final a = s.strips[0];
+      final b = s.strips[2];
       Expect.that(a.steps == 7 && b.steps == 7 && a.going == b.going);
       Expect.that(a.part.touches(s.strips[1].part) && b.part.touches(s.strips[1].part));
       Expect.that(!a.part.overlaps(b.part) && !s.lower.overlaps(s.upper));
@@ -1343,13 +1351,13 @@ function stacked():Plan {
   Expect.that(s.count == 17 && s.strips[0].steps == 7 && s.strips[1].steps == 3 && s.strips[2].steps == 6);
   Expect.that(s.pieces.count(p -> p.role == "stringer" && p.strip != 1) == 4);
   Expect.that(s.pieces.count(p -> p.role == "tread") == 13);
-  final cut = new bimkit.core.Section(plan.building, true, 3800);
+  final cut = bimkit.core.Section(plan.building, true, 3800);
   Expect.that(cut.pick(4100, 860) == "c1" && cut.pick(4100, 790) == null);
   Expect.that(cut.pick(4900, 1450) == null && cut.pick(5500, 1450) == null && cut.pick(5500, 1570) == "c1");
-  final side = new bimkit.core.Section(plan.building, true, 3320);
+  final side = bimkit.core.Section(plan.building, true, 3320);
   Expect.that(side.pick(4100, 790) == "c1" && side.pick(4100, 1920) == "c1");
   final higher = plan.setLength("c1", "railHeight", 1050).unwrap();
-  Expect.that(new bimkit.core.Section(higher.building, true, 3320).pick(4100, 2020) == "c1");
+  Expect.that(bimkit.core.Section(higher.building, true, 3320).pick(4100, 2020) == "c1");
   Expect.that(s.shapeKey() != higher.building.stairs[0].shapeKey());
   final more = plan.setLength("c1", "postSpacing", 450).unwrap();
   Expect.that(more.building.stairs[0].pieces.count(p -> p.role == "post")
@@ -1389,7 +1397,8 @@ function stacked():Plan {
       for (n in [0, 2, 3, 4]) {
         final current = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 950, 500, 17, 2000, layout, n,
           40).unwrap();
-        final stair = current.building.stairs[0], turn = stair.strips[1];
+        final stair = current.building.stairs[0];
+        final turn = stair.strips[1];
         final pieces = stair.pieces.filter(p -> p.strip == 1);
         final seats = pieces.filter(p -> p.role == "stringer");
         // A section along each stringer should hit timber on both sides of
@@ -1400,7 +1409,7 @@ function stacked():Plan {
           final station = i == 0 ? flight.run : 0;
           final z = (flight.offset + (i == 0 ? flight.steps : 0) - 0.5) * stair.riser - stair.spec.treadThickness;
           for (offset in [edge + 20, edge + flight.width - 20]) {
-            final section = new bimkit.core.Section(current.building, !flight.vertical, offset);
+            final section = bimkit.core.Section(current.building, !flight.vertical, offset);
             for (delta in [-0.1, 0.1]) Expect.that(section.pick(flight.at(station + delta), z) == stair.spec.id);
           }
         }
@@ -1413,8 +1422,9 @@ function stacked():Plan {
         if (n == 0) {
           final deck = pieces.find(p -> p.role == "landing");
           Expect.that(deck != null && Math.abs(deck.volume() - turn.width * turn.run * 40) < 0.001);
-          final cx = turn.part.x + turn.part.width / 2, cy = turn.part.y + turn.part.depth / 2;
-          final cut = new bimkit.core.Section(current.building, true, Math.round(cy));
+          final cx = turn.part.x + turn.part.width / 2;
+          final cy = turn.part.y + turn.part.depth / 2;
+          final cut = bimkit.core.Section(current.building, true, Math.round(cy));
           final z = (turn.offset + 1) * stair.riser;
           Expect.that(cut.pick(cx, z - 20) == stair.spec.id && cut.pick(cx, z - 600) == null);
         } else {
@@ -1452,9 +1462,11 @@ function stacked():Plan {
   // Distinct inner endpoints. Each division crosses the walking line at its station.
   final pieces = s.pieces.filter(p -> p.role == "winder");
   for (i in 1...3) {
-    final a = pieces[i].path[0], b = pieces[i].path[1];
+    final a = pieces[i].path[0];
+    final b = pieces[i].path[1];
     final angle = (i * 280 - 112) / s.walkingRadius();
-    final x = 4872 + s.walkingRadius() * Math.sin(angle), y = 3300 + s.walkingRadius() * Math.cos(angle);
+    final x = 4872 + s.walkingRadius() * Math.sin(angle);
+    final y = 3300 + s.walkingRadius() * Math.cos(angle);
     Expect.that(Math.abs((x - a.u) * (b.z - a.z) - (y - a.z) * (b.u - a.u)) < 0.001);
     Expect.that(a.u != pieces[i - 1].path[0].u || a.z != pieces[i - 1].path[0].z);
   }
@@ -1468,7 +1480,8 @@ function stacked():Plan {
           n).unwrap();
         final stair = current.building.stairs[0];
         final corner = stair.strips[1];
-        var expected = 0.0, actual = 0.0;
+        var expected = 0.0;
+        var actual = 0.0;
         for (r in corner.regions) expected += r.width * r.depth;
         for (piece in stair.pieces) {
           if (piece.role == "winder") actual += piece.volume() / (piece.high - piece.low);
@@ -1508,7 +1521,8 @@ function stacked():Plan {
         final landing = (stair.strips[1].offset + 1) * stair.riser;
         var caps = 0;
         for (i in 1...rails.length) {
-          final a = rails[i - 1], b = rails[i];
+          final a = rails[i - 1];
+          final b = rails[i];
           // Successive top and bottom faces meet at the same elevation.
           Expect.that(Math.abs(a.path[2].z - b.path[3].z) < 0.00001);
           Expect.that(Math.abs(a.path[1].z - b.path[0].z) < 0.00001);
@@ -1617,9 +1631,10 @@ function stacked():Plan {
   for (g in stair.guards) {
     Expect.that(!g.overlaps(stair.upper) && !stair.openings.exists(o -> g.overlaps(o)));
     Expect.that(!stair.guards.exists(other -> other != g && other.overlaps(g)));
-    final x = g.x + g.width / 2, y = g.y + g.depth / 2;
+    final x = g.x + g.width / 2;
+    final y = g.y + g.depth / 2;
     Expect.that(archkit.PlanDrawing.stair(plan, plan.levels[1], x, y) == "c1");
-    Expect.that(new bimkit.core.Section(plan.building, true, y).pick(x, 4080) == "c1");
+    Expect.that(bimkit.core.Section(plan.building, true, y).pick(x, 4080) == "c1");
   }
   final unguarded = archkit.Authoring.stairOption(plan, "c1", "autoGuard", Boolean(false)).unwrap();
   Expect.that(unguarded.building.stairs[0].guards.length == 0);
@@ -1703,8 +1718,9 @@ function stacked():Plan {
 @:test function windowModesAndFinishes():Void {
   final studio = Plan.load(Embed.text("../../examples/openings.hxon")).unwrap();
   final wall = studio.levels[0].walls.find(w -> w.id == "c4");
-  if (wall == null) throw new Exception("Missing courtyard wall");
-  final turn = wall.openings[0], tilt = wall.openings[1];
+  if (wall == null) throw Exception("Missing courtyard wall");
+  final turn = wall.openings[0];
+  final tilt = wall.openings[1];
   Expect.that(turn.hinged() && turn.hinge == "end" && turn.inside == -1 && turn.frameFinish == "timber");
   Expect.that(tilt.tilting() && Math.abs(tilt.angle() - Math.PI / 15) < 0.00001);
   var segments = 0;
@@ -1722,7 +1738,8 @@ function stacked():Plan {
 
 @:test function generatedWallDimensions():Void {
   final plan = Plan.load(joined('space "Studio" #a { use="lab" width=3m depth=2m }')).unwrap();
-  final level = plan.levels[0], id = level.walls[0].id;
+  final level = plan.levels[0];
+  final id = level.walls[0].id;
   final pinned = archkit.WallDimensions.set(plan, level.id, id, true).unwrap();
   Expect.equal(pinned.binding.value.wall.length, 0);
   Expect.equal(archkit.WallDimensions.targets(pinned, level.id)[0], id);

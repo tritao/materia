@@ -25,7 +25,7 @@ class CornerBlender {
    **/
   public static function minimumRadius(speed:Float, acceleration:Float):Float {
     if (!(acceleration > 0.0) || !(speed > 0.0) || !Math.isFinite(speed) || !Math.isFinite(acceleration)) return 0.0;
-    var kept = CORNER_SPEED_SHARE * speed;
+    final kept = CORNER_SPEED_SHARE * speed;
     return kept * kept / acceleration;
   }
 
@@ -68,27 +68,29 @@ class CornerBlender {
       throw "Corner minimum radii must match the corners";
     }
     if (continuity == Tangent) return tangentBlends(path, cornerTolerances, maxTurnAngleRadians, minRadii);
-    var count = path.primitives.length;
-    var blends:Array<Null<PathPrimitive>> = [for (_ in 0...count) null];
-    var startCuts = [for (_ in 0...count) 0.0];
-    var endCuts = [for (_ in 0...count) 0.0];
-    var diagnostics:Array<String> = [];
-    var diagnosticCorners:Array<Int> = [];
+    final count = path.primitives.length;
+    final blends:Array<Null<PathPrimitive>> = [for (_ in 0...count) null];
+    final startCuts = [for (_ in 0...count) 0.0];
+    final endCuts = [for (_ in 0...count) 0.0];
+    final diagnostics:Array<String> = [];
+    final diagnosticCorners:Array<Int> = [];
     for (i in 0...(count - 1)) {
-      var tolerance = cornerTolerances[i];
-      var minRadius = minRadii == null ? 0.0 : minRadii[i];
+      final tolerance = cornerTolerances[i];
+      final minRadius = minRadii == null ? 0.0 : minRadii[i];
       if (tolerance == 0.0) continue;
-      var before = path.primitives[i], after = path.primitives[i + 1];
-      var supported = (before.kind() == PathPrimitiveKind.Line || before.kind() == PathPrimitiveKind.Arc)
+      final before = path.primitives[i];
+      final after = path.primitives[i + 1];
+      final supported = (before.kind() == PathPrimitiveKind.Line || before.kind() == PathPrimitiveKind.Arc)
         && (after.kind() == PathPrimitiveKind.Line || after.kind() == PathPrimitiveKind.Arc);
-      var corner = before.pointAt(before.length());
+      final corner = before.pointAt(before.length());
       if (corner.distanceTo(after.pointAt(0.0)) > 1e-8) throw 'Corner ${i + 1} is disconnected';
-      var incoming = before.tangentAt(before.length()), outgoing = after.tangentAt(0.0);
+      final incoming = before.tangentAt(before.length());
+      final outgoing = after.tangentAt(0.0);
       var dot = 0.0;
       for (axis in 0...3) dot += incoming[axis] * outgoing[axis];
-      var turn = Math.acos(Math.max(-1.0, Math.min(1.0, dot)));
+      final turn = Math.acos(Math.max(-1.0, Math.min(1.0, dot)));
       // G1 is insufficient: a tangent line/arc junction still steps q''.
-      var circular = before.kind() == PathPrimitiveKind.Circular || after.kind() == PathPrimitiveKind.Circular;
+      final circular = before.kind() == PathPrimitiveKind.Circular || after.kind() == PathPrimitiveKind.Circular;
       if (GeometricPath.joinsC2(before, after)) continue;
       var reason:Null<String> = null;
       if (circular) reason = "circular primitive";
@@ -103,7 +105,7 @@ class CornerBlender {
         diagnosticCorners.push(i + 1);
         continue;
       }
-      var lines = before.kind() == PathPrimitiveKind.Line && after.kind() == PathPrimitiveKind.Line;
+      final lines = before.kind() == PathPrimitiveKind.Line && after.kind() == PathPrimitiveKind.Line;
       // Symmetric zero-curvature quintic: midpoint setback is
       // 3/8 * cut * sin(turn/2). Reserve neighbouring trims independently.
       var cut = 0.45 * Math.min(before.length(), after.length());
@@ -111,7 +113,7 @@ class CornerBlender {
       var accepted:Null<QuinticBlend> = null;
       for (_ in 0...16) {
         if (cut <= 1e-9) break;
-        var candidate = new QuinticBlend(before, before.length() - cut, after, cut, 2.0 * cut);
+        final candidate = QuinticBlend(before, before.length() - cut, after, cut, 2.0 * cut);
         if (!candidate.isRegular()) {
           cut *= 0.5;
           continue;
@@ -124,7 +126,7 @@ class CornerBlender {
           for (point in candidate.controlHull(0.5, 1.0)) bound = Math.max(bound, distanceToPrimitive(point, after));
         } else {
           for (sample in 0...257) {
-            var point = candidate.pointAtParameter(sample / 256.0);
+            final point = candidate.pointAtParameter(sample / 256.0);
             bound = Math.max(bound, Math.min(distanceToPrimitive(point, before), distanceToPrimitive(point, after)));
           }
           // Distance to the source union is 1-Lipschitz. The derivative
@@ -140,7 +142,7 @@ class CornerBlender {
             tightest = Math.max(tightest,
               Math.abs(candidate.curvatureAt(candidate.length() * sample / 64.0)));
           }
-          var floor = Math.min(minRadius, 1.2 * tolerance);
+          final floor = Math.min(minRadius, 1.2 * tolerance);
           if (floor > 0.0 && tightest > 1.0 / floor) break;
           accepted = candidate;
           break;
@@ -167,18 +169,18 @@ class CornerBlender {
       cornerTolerances:Array<Float>,
       maxTurnAngleRadians:Float,
       minRadii:Null<Array<Float>>):BlendedGeometry {
-    var count = path.primitives.length;
-    var blends:Array<Null<PathPrimitive>> = [for (_ in 0...count) null];
-    var startCuts = [for (_ in 0...count) 0.0];
-    var endCuts = [for (_ in 0...count) 0.0];
-    var diagnostics:Array<String> = [];
-    var diagnosticCorners:Array<Int> = [];
+    final count = path.primitives.length;
+    final blends:Array<Null<PathPrimitive>> = [for (_ in 0...count) null];
+    final startCuts = [for (_ in 0...count) 0.0];
+    final endCuts = [for (_ in 0...count) 0.0];
+    final diagnostics:Array<String> = [];
+    final diagnosticCorners:Array<Int> = [];
     for (i in 0...(count - 1)) {
-      var tolerance = cornerTolerances[i];
-      var minRadius = minRadii == null ? 0.0 : minRadii[i];
+      final tolerance = cornerTolerances[i];
+      final minRadius = minRadii == null ? 0.0 : minRadii[i];
       if (tolerance == 0.0) continue;
-      var before = path.primitives[i];
-      var after = path.primitives[i + 1];
+      final before = path.primitives[i];
+      final after = path.primitives[i + 1];
       if (before.kind() == PathPrimitiveKind.Circular || after.kind() == PathPrimitiveKind.Circular) {
         diagnostics.push('corner ${i + 1}: exact stop (circular primitive)');
         diagnosticCorners.push(i + 1);
@@ -187,12 +189,12 @@ class CornerBlender {
       if (before.kind() != PathPrimitiveKind.Line || after.kind() != PathPrimitiveKind.Line) {
         if ((before.kind() == PathPrimitiveKind.Line || before.kind() == PathPrimitiveKind.Arc)
           && (after.kind() == PathPrimitiveKind.Line || after.kind() == PathPrimitiveKind.Arc)) {
-          var corner = before.pointAt(before.length());
+          final corner = before.pointAt(before.length());
           if (corner.distanceTo(after.pointAt(0.0)) > 1e-8) throw 'Corner ${i + 1} is disconnected';
-          var incoming = before.tangentAt(before.length());
-          var outgoing = after.tangentAt(0.0);
-          var dot = Math.max(-1.0, Math.min(1.0, incoming[0] * outgoing[0] + incoming[1] * outgoing[1]));
-          var turn = Math.acos(dot);
+          final incoming = before.tangentAt(before.length());
+          final outgoing = after.tangentAt(0.0);
+          final dot = Math.max(-1.0, Math.min(1.0, incoming[0] * outgoing[0] + incoming[1] * outgoing[1]));
+          final turn = Math.acos(dot);
           if (Math.abs(incoming[2]) > 1e-9
             || Math.abs(outgoing[2]) > 1e-9 || Math.abs(corner.z - after.pointAt(0.0).z) > 1e-9) {
             diagnostics.push('corner ${i + 1}: exact stop (nonplanar primitive)');
@@ -208,14 +210,14 @@ class CornerBlender {
           var cut = Math.min(tolerance * 1.5, 0.45 * Math.min(before.length(), after.length()));
           var accepted:Null<QuinticBlend> = null;
           for (_ in 0...12) {
-            var candidate = new QuinticBlend(before, before.length() - cut, after, cut, 2.0 * cut);
+            final candidate = QuinticBlend(before, before.length() - cut, after, cut, 2.0 * cut);
             if (!candidate.isRegular()) {
               cut *= 0.5;
               continue;
             }
             var worst = 0.0;
             for (sample in 0...257) {
-              var point = candidate.pointAtParameter(sample / 256.0);
+              final point = candidate.pointAtParameter(sample / 256.0);
               worst = Math.max(worst, Math.min(distanceToPrimitive(point, before), distanceToPrimitive(point, after)));
             }
             // Distance to a set is 1-Lipschitz. This half-sample travel
@@ -227,7 +229,7 @@ class CornerBlender {
                 tightest = Math.max(tightest,
                   Math.abs(candidate.curvatureAt(candidate.length() * sample / 64.0)));
               }
-              var floor = Math.min(minRadius, 1.2 * tolerance);
+              final floor = Math.min(minRadius, 1.2 * tolerance);
               if (floor > 0.0 && tightest > 1.0 / floor) break;
               accepted = candidate;
               break;
@@ -244,8 +246,8 @@ class CornerBlender {
           startCuts[i + 1] = cut;
           continue;
         }
-        var incoming = before.tangentAt(before.length());
-        var outgoing = after.tangentAt(0.0);
+        final incoming = before.tangentAt(before.length());
+        final outgoing = after.tangentAt(0.0);
         var alignment = 0.0;
         for (coordinate in 0...3) alignment += incoming[coordinate] * outgoing[coordinate];
         if (alignment < 0.99999) {
@@ -254,35 +256,35 @@ class CornerBlender {
         }
         continue;
       }
-      var first = before as? LineSegment ?? throw new Exception('Corner ${i + 1} expected incoming line segment');
-      var second = after as? LineSegment ?? throw new Exception('Corner ${i + 1} expected outgoing line segment');
+      final first = before as? LineSegment ?? throw Exception('Corner ${i + 1} expected incoming line segment');
+      final second = after as? LineSegment ?? throw Exception('Corner ${i + 1} expected outgoing line segment');
       if (first.end.distanceTo(second.start) > 1e-8) throw 'Corner ${i + 1} is disconnected';
-      var incoming = first.tangentAt(first.length());
-      var outgoing = second.tangentAt(0.0);
+      final incoming = first.tangentAt(first.length());
+      final outgoing = second.tangentAt(0.0);
       if (Math.abs(incoming[2]) > 1e-9 || Math.abs(outgoing[2]) > 1e-9 || Math.abs(first.end.z - second.end.z) > 1e-9) {
         diagnostics.push('corner ${i + 1}: exact stop (nonplanar line)');
         diagnosticCorners.push(i + 1);
         continue;
       }
-      var dot = Math.max(-1.0, Math.min(1.0, incoming[0] * outgoing[0] + incoming[1] * outgoing[1]));
-      var cross = incoming[0] * outgoing[1] - incoming[1] * outgoing[0];
-      var turn = Math.atan2(cross, dot);
-      var magnitude = Math.abs(turn);
+      final dot = Math.max(-1.0, Math.min(1.0, incoming[0] * outgoing[0] + incoming[1] * outgoing[1]));
+      final cross = incoming[0] * outgoing[1] - incoming[1] * outgoing[0];
+      final turn = Math.atan2(cross, dot);
+      final magnitude = Math.abs(turn);
       if (magnitude < 1e-6) continue;
       if (magnitude >= maxTurnAngleRadians || magnitude >= Math.PI - 1e-6) {
         diagnostics.push('corner ${i + 1}: exact stop (turn angle $magnitude exceeds blend limit)');
         diagnosticCorners.push(i + 1);
         continue;
       }
-      var halfTangent = Math.tan(magnitude * 0.5);
+      final halfTangent = Math.tan(magnitude * 0.5);
       var radius = tolerance / (1.0 / Math.cos(magnitude * 0.5) - 1.0);
-      var cut = Math.min(radius * halfTangent, 0.45 * Math.min(first.length(), second.length()));
+      final cut = Math.min(radius * halfTangent, 0.45 * Math.min(first.length(), second.length()));
       if (cut <= 1e-9) {
         diagnostics.push('corner ${i + 1}: exact stop (insufficient line length)');
         diagnosticCorners.push(i + 1);
         continue;
       }
-      var wanted = radius;
+      final wanted = radius;
       radius = cut / halfTangent;
       if (radius < Math.min(minRadius, 0.5 * wanted)) {
         diagnostics.push('corner ${i + 1}: exact stop (blend radius below the minimum)');
@@ -291,11 +293,11 @@ class CornerBlender {
       }
       endCuts[i] = cut;
       startCuts[i + 1] = cut;
-      var start = new PathPoint(first.end.x - incoming[0] * cut, first.end.y - incoming[1] * cut, first.end.z);
-      var sign = turn < 0.0 ? -1.0 : 1.0;
-      var center = new PathPoint(start.x - sign * incoming[1] * radius, start.y + sign * incoming[0] * radius, start.z);
-      var startAngle = Math.atan2(start.y - center.y, start.x - center.x);
-      blends[i] = new ArcSegment(center, radius, startAngle, turn);
+      final start = PathPoint(first.end.x - incoming[0] * cut, first.end.y - incoming[1] * cut, first.end.z);
+      final sign = turn < 0.0 ? -1.0 : 1.0;
+      final center = PathPoint(start.x - sign * incoming[1] * radius, start.y + sign * incoming[0] * radius, start.z);
+      final startAngle = Math.atan2(start.y - center.y, start.x - center.x);
+      blends[i] = ArcSegment(center, radius, startAngle, turn);
     }
     return finish(path, blends, startCuts, endCuts, diagnostics, diagnosticCorners);
   }
@@ -306,17 +308,17 @@ class CornerBlender {
       endCuts:Array<Float>,
       diagnostics:Array<String>,
       diagnosticCorners:Array<Int>):BlendedGeometry {
-    var count = path.primitives.length;
-    var primitives:Array<PathPrimitive> = [];
-    var sourcePrimitiveIndices:Array<Int> = [];
+    final count = path.primitives.length;
+    final primitives:Array<PathPrimitive> = [];
+    final sourcePrimitiveIndices:Array<Int> = [];
     for (i in 0...count) {
-      var primitive = path.primitives[i];
+      final primitive = path.primitives[i];
       switch primitive {
         case line is LineSegment:
-          primitives.push(new LineSegment(line.pointAt(startCuts[i]), line.pointAt(line.length() - endCuts[i])));
+          primitives.push(LineSegment(line.pointAt(startCuts[i]), line.pointAt(line.length() - endCuts[i])));
         case arc is ArcSegment:
-          var direction = arc.sweepAngle < 0.0 ? -1.0 : 1.0;
-          primitives.push(new ArcSegment(arc.center,
+          final direction = arc.sweepAngle < 0.0 ? -1.0 : 1.0;
+          primitives.push(ArcSegment(arc.center,
             arc.radius,
             arc.startAngle + direction * startCuts[i] / arc.radius,
             arc.sweepAngle - direction * (startCuts[i] + endCuts[i]) / arc.radius));
@@ -324,13 +326,13 @@ class CornerBlender {
           primitives.push(primitive);
       }
       sourcePrimitiveIndices.push(i);
-      var blend = blends[i];
+      final blend = blends[i];
       if (blend != null) {
         primitives.push(blend);
         sourcePrimitiveIndices.push(i + 1);
       }
     }
-    return new BlendedGeometry(new GeometricPath(primitives),
+    return BlendedGeometry(GeometricPath(primitives),
       diagnostics,
       sourcePrimitiveIndices,
       diagnosticCorners,
@@ -341,17 +343,17 @@ class CornerBlender {
   static function distanceToPrimitive(point:PathPoint, primitive:PathPrimitive):Float {
     final line = primitive as? LineSegment;
     if (line != null) {
-      var tangent = line.tangentAt(0.0);
-      var projection = (point.x
+      final tangent = line.tangentAt(0.0);
+      final projection = (point.x
         - line.start.x) * tangent[0] + (point.y - line.start.y) * tangent[1] + (point.z - line.start.z) * tangent[2];
       return point.distanceTo(line.pointAt(Math.max(0.0, Math.min(line.length(), projection))));
     }
-    var arc = primitive as? ArcSegment ?? throw new Exception("Expected ArcSegment primitive");
-    var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
+    final arc = primitive as? ArcSegment ?? throw Exception("Expected ArcSegment primitive");
+    final angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
     var best = Math.POSITIVE_INFINITY;
     for (shift in -2...3) {
-      var candidate = angle + 2.0 * Math.PI * shift;
-      var fraction = (candidate - arc.startAngle) / arc.sweepAngle;
+      final candidate = angle + 2.0 * Math.PI * shift;
+      final fraction = (candidate - arc.startAngle) / arc.sweepAngle;
       best = Math.min(best, point.distanceTo(arc.pointAt(arc.length() * Math.max(0.0, Math.min(1.0, fraction)))));
     }
     return best;
@@ -359,7 +361,6 @@ class CornerBlender {
 }
 
 class BlendedGeometry {
-  public final path:GeometricPath;
   public final diagnostics:Array<String>;
   /** One-based authored corner index for each diagnostic. */
   public final diagnosticCorners:Array<Int>;
@@ -368,13 +369,12 @@ class BlendedGeometry {
   /** Authored path distance removed at each source primitive's two ends. */
   public final startTrims:Array<Float>;
   public final endTrims:Array<Float>;
-  public function new(path:GeometricPath,
+  public function new(public final path:GeometricPath,
       diagnostics:Array<String>,
       sourcePrimitiveIndices:Array<Int>,
       diagnosticCorners:Array<Int>,
       startTrims:Array<Float>,
       endTrims:Array<Float>) {
-    this.path = path;
     this.diagnostics = diagnostics.copy();
     this.diagnosticCorners = diagnosticCorners.copy();
     this.sourcePrimitiveIndices = sourcePrimitiveIndices.copy();

@@ -42,8 +42,6 @@ typedef ScrewFasteningReceipt = {
  */
 class ScrewFasteningEvidence {
   final monitor:FasteningEvidence;
-  final domain:String;
-  final torqueSource:ScrewTorqueSource;
   public var phase:FasteningPhase {
     get return monitor.phase;
   }
@@ -53,11 +51,9 @@ class ScrewFasteningEvidence {
 
   public function new(policy:FasteningPolicy,
       fastenerId:String,
-      torqueSource:ScrewTorqueSource,
-      domain:String) {
-    monitor = new FasteningEvidence(policy, fastenerId, torqueSource, domain);
-    this.domain = domain;
-    this.torqueSource = torqueSource;
+      final torqueSource:ScrewTorqueSource,
+      final domain:String) {
+    monitor = FasteningEvidence(policy, fastenerId, torqueSource, domain);
   }
 
   /**
@@ -80,7 +76,7 @@ class ScrewFasteningEvidence {
       return monitor.refuse("Fastening receipt clock differs from the acquisition clock");
     if (actualTorqueSource != torqueSource)
       return monitor.refuse("Fastening torque provenance differs from the qualified policy");
-    var reading = ScrewdriverSensor.reading(acquired.values);
+    final reading = ScrewdriverSensor.reading(acquired.values);
     if (reading.result != robotkit.tool.ScrewdriverContract.NONE
       && reading.result != robotkit.tool.ScrewdriverContract.OK) {
       return monitor.refuse('Fastening controller refused: ${ScrewdriverSensor.faultMessage(reading.result)}');
@@ -88,15 +84,15 @@ class ScrewFasteningEvidence {
     if (joint == null) return monitor.refuse("Fastening joint observation unavailable");
     if (joint.clockId != acquired.clockId || joint.acquiredAt != acquired.acquiredAt)
       return monitor.refuse("Fastening joint and screwdriver acquisitions are not synchronized");
-    var advanceM = joint.advanceM;
-    var axialSpeedMps = joint.axialSpeedMps;
+    final advanceM = joint.advanceM;
+    final axialSpeedMps = joint.axialSpeedMps;
     if (advanceM == null || axialSpeedMps == null)
       return monitor.refuse("Fastening relative screw motion unavailable");
-    var clampForceN = joint.clampForceN;
+    final clampForceN = joint.clampForceN;
     if (clampForceN == null) return monitor.refuse("Fastening clamp measurement unavailable");
-    var driveStopped = joint.driveStopped;
+    final driveStopped = joint.driveStopped;
     if (driveStopped == null) return monitor.refuse("Fastening drive-stop acknowledgement unavailable");
-    var observation:FasteningObservation = {
+    final observation:FasteningObservation = {
       sourceClock: acquired.clockId,
       fastenerId: joint.fastenerId,
       timeSeconds: acquired.acquiredAt,

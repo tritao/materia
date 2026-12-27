@@ -11,24 +11,20 @@ import spatialkit.Transform3;
  * limit) and keeps at most `maxCandidates` configurations per sample.
  */
 class PathRequest {
-  public final distances:Array<Float>;
-  public final poses:Array<Transform3>;
   public final startQ:Array<Float>;
-  public final tolerance:IkTolerance;
   public final maxJump:Array<Float>;
   public final velocity:Array<Float>;
-  public final maxCandidates:Int;
   public final drives:Null<PathDriveLimits>;
   /** One hard orientation policy per sample. */
   public final freedoms:Array<OrientationPolicy>;
 
-  public function new(distances:Array<Float>,
-      poses:Array<Transform3>,
+  public function new(public final distances:Array<Float>,
+      public final poses:Array<Transform3>,
       startQ:Array<Float>,
-      tolerance:IkTolerance,
+      public final tolerance:IkTolerance,
       maxJump:Array<Float>,
       velocity:Array<Float>,
-      maxCandidates:Int = 32,
+      public final maxCandidates:Int = 32,
       ?freedoms:Array<OrientationPolicy>,
       ?drives:PathDriveLimits) {
     if (distances == null || poses == null
@@ -37,13 +33,9 @@ class PathRequest {
       || maxCandidates < 1) {
       throw "A path request needs aligned samples, a start, a tolerance and per-joint limits";
     }
-    this.distances = distances;
-    this.poses = poses;
     this.startQ = startQ.copy();
-    this.tolerance = tolerance;
     this.maxJump = maxJump.copy();
     this.velocity = velocity.copy();
-    this.maxCandidates = maxCandidates;
     if (drives != null && (drives.acceleration.length != startQ.length || drives.feed.length
       != poses.length)) {
       throw "Drive refinement limits must match path samples and compiled joints";
@@ -62,11 +54,11 @@ class PathRequest {
    * after it, is null (the caller reports where the path became unreachable).
    */
   public function followPointByPoint(solver:KinematicsSolver):Array<Null<Array<Float>>> {
-    var result:Array<Null<Array<Float>>> = [startQ.copy()];
+    final result:Array<Null<Array<Float>>> = [startQ.copy()];
     var previous:Null<Array<Float>> = startQ;
     for (index in 1...poses.length) {
-      var seed:Null<Array<Float>> = previous;
-      var solved = seed == null ? null : solver.solvePose(poses[index], seed, tolerance, freedoms[index]);
+      final seed:Null<Array<Float>> = previous;
+      final solved = seed == null ? null : solver.solvePose(poses[index], seed, tolerance, freedoms[index]);
       result.push(solved);
       previous = solved;
     }

@@ -14,7 +14,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed catalogue-class planetary reducer. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class PlanetaryReducer extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.scalar("ratio", 5, 1),
     P.scalar("efficiency", 0.95, 0, 1),
@@ -49,9 +49,9 @@ class PlanetaryReducer extends AssumedCatalogComponent {
     addConnector("output", Axis, AssemblyFrames.axial(0, 0, n("length")));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.planetary-reducer",
+    return recipe.get(() -> ComponentType("machinekit.motion.planetary-reducer",
       inputs(),
-      v -> new PlanetaryReducer(v)).numbered(v -> 'PLANETARY-ASSUMED-${Dimension.format(v.number("ratio"))}R-'
+      v -> PlanetaryReducer(v)).numbered(v -> 'PLANETARY-ASSUMED-${Dimension.format(v.number("ratio"))}R-'
       + '${Dimension.format(v.number("ratedOutputTorque"))}NM-'
       + '${Dimension.format(v.number("backlash"))}AM-${Dimension.format(v.number("bore"))}B').procured(_ -> Buy(null,
       null, null)).requiringInputs([
@@ -72,12 +72,15 @@ class PlanetaryReducer extends AssumedCatalogComponent {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var d = n("diameter"), l = n("length"), adapter = l * 0.25, flange = l * 0.12;
+    final d = n("diameter");
+    final l = n("length");
+    final adapter = l * 0.25;
+    final flange = l * 0.12;
     if (detail == Envelope) return RingParts.annulus(b, d, n("bore"), l);
     return RoundHousing.record(b, [
-      new HousingStep(z0: 0, z1: adapter, diameter: d * 0.96),
-      new HousingStep(z0: adapter, z1: l - flange, diameter: d * 0.86),
-      new HousingStep(z0: l - flange, z1: l, diameter: d)
+      HousingStep(z0: 0, z1: adapter, diameter: d * 0.96),
+      HousingStep(z0: adapter, z1: l - flange, diameter: d * 0.86),
+      HousingStep(z0: l - flange, z1: l, diameter: d)
     ], n("bore"), 2, 4, d * 0.8, Math.max(3, d * 0.07));
   }
 

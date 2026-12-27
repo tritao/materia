@@ -161,8 +161,10 @@ private class DrawingOcclusionNode {
   public final right:Null<DrawingOcclusionNode>;
 
   public function new(values:Array<ProjectedTriangle>) {
-    var loX = Math.POSITIVE_INFINITY, hiX = Math.NEGATIVE_INFINITY;
-    var loY = Math.POSITIVE_INFINITY, hiY = Math.NEGATIVE_INFINITY;
+    var loX = Math.POSITIVE_INFINITY;
+    var hiX = Math.NEGATIVE_INFINITY;
+    var loY = Math.POSITIVE_INFINITY;
+    var hiY = Math.NEGATIVE_INFINITY;
     for (triangle in values) {
       loX = Math.min(loX, triangle.minX);
       hiX = Math.max(hiX, triangle.maxX);
@@ -185,8 +187,8 @@ private class DrawingOcclusionNode {
         return first < second ? -1 : first > second ? 1 : 0;
       });
       final middle = (values.length / 2).toInt();
-      left = new DrawingOcclusionNode(values.slice(0, middle));
-      right = new DrawingOcclusionNode(values.slice(middle));
+      left = DrawingOcclusionNode(values.slice(0, middle));
+      right = DrawingOcclusionNode(values.slice(middle));
     }
   }
 
@@ -203,7 +205,8 @@ private class DrawingOcclusionNode {
       }
       return;
     }
-    final first = left, second = right;
+    final first = left;
+    final second = right;
     first?.collectCandidates(minX, maxX, minY, maxY, output);
     second?.collectCandidates(minX, maxX, minY, maxY, output);
   }
@@ -267,7 +270,7 @@ class DrawingProjection {
         direction: normal,
         up: up,
         showHiddenLines: false,
-        section: new DrawingSectionSpec(center ?? [0.0, 0.0, 0.0], normal, false)
+        section: DrawingSectionSpec(center ?? [0.0, 0.0, 0.0], normal, false)
       });
     }
     return specs;
@@ -322,21 +325,24 @@ class DrawingProjection {
         z: part.vertices.getDouble(index * 24 + 16)
       });
     }
-    final occlusionTriangles:Array<ProjectedTriangle> = [], sectionLines:Array<Segment3> = [];
-    final sectionKeys = new Map<String, Bool>();
+    final occlusionTriangles:Array<ProjectedTriangle> = [];
+    final sectionLines:Array<Segment3> = [];
+    final sectionKeys = Map<String, Bool>();
     final sectionCoplanarTriangles:Array<Array<Point2>> = [];
-    final sectionFaceEdges = new Map<String, Segment3>();
-    final sectionFaceEdgeCounts = new Map<String, Int>();
+    final sectionFaceEdges = Map<String, Segment3>();
+    final sectionFaceEdgeCounts = Map<String, Int>();
     for (offset in 0...(part.indexCount / 3).toInt()) {
       final base = offset * 12;
-      final ia = part.indices.getInt32(base),
-        ib = part.indices.getInt32(base + 4),
-        ic = part.indices.getInt32(base + 8);
+      final ia = part.indices.getInt32(base);
+      final ib = part.indices.getInt32(base + 4);
+      final ic = part.indices.getInt32(base + 8);
       if (ia < 0 || ib < 0 || ic < 0 || ia >= vertices.length || ib >= vertices.length
         || ic >= vertices.length) {
         throw 'Drawing part "${part.id}" has a triangle index outside its vertex stream';
       }
-      final a = vertices[ia], b = vertices[ib], c = vertices[ic];
+      final a = vertices[ia];
+      final b = vertices[ib];
+      final c = vertices[ic];
       final sectionValue = section;
       if (sectionValue != null) {
         final onPlaneA = Math.abs(signedSection(a, sectionValue)) <= 1e-10;
@@ -365,9 +371,10 @@ class DrawingProjection {
       if (polygon.length >= 3) {
         final first = projectPoint(polygon[0]);
         for (index in 1...polygon.length - 1) {
-          final second = projectPoint(polygon[index]), third = projectPoint(polygon[index + 1]);
+          final second = projectPoint(polygon[index]);
+          final third = projectPoint(polygon[index + 1]);
           final area = (second.x - first.x) * (third.y - first.y) - (second.y - first.y) * (third.x - first.x);
-          if (Math.abs(area) > 1e-12) occlusionTriangles.push(new ProjectedTriangle(first, second, third));
+          if (Math.abs(area) > 1e-12) occlusionTriangles.push(ProjectedTriangle(first, second, third));
         }
       }
     }
@@ -378,13 +385,13 @@ class DrawingProjection {
         sectionLines.push(edge);
       }
     }
-    final occlusion = occlusionTriangles.length == 0 ? null : new DrawingOcclusionNode(occlusionTriangles);
+    final occlusion = occlusionTriangles.length == 0 ? null : DrawingOcclusionNode(occlusionTriangles);
     final edgeLines:Array<DrawingLine> = [];
     final edgeCount = (edges.length / 48).toInt();
     final depthEpsilon = Math.max(1e-7, unitScale * 1e-8);
 
     // Pre-select exact B-Rep circular edges that are parallel to the view plane (end-on) and not split by a section.
-    final handledAnalyticalEdgeIds = new Map<Int, Bool>();
+    final handledAnalyticalEdgeIds = Map<Int, Bool>();
     final activeAnalyticalCircles:Array<DrawingAnalyticalCircle> = [];
     if (analyticalCircles != null && analyticalCircles.length > 0) {
       for (circle in analyticalCircles) {
@@ -475,8 +482,10 @@ class DrawingProjection {
     if (consolidatedLines.length == 0 && finalArcs.length == 0) {
       throw 'Drawing view "${view.id}" projected no CAD edges or thread symbols from part "${part.id}"';
     }
-    var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY;
-    var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
     for (line in consolidatedLines) {
       minX = Math.min(minX, Math.min(line.x1, line.x2));
       minY = Math.min(minY, Math.min(line.y1, line.y2));
@@ -504,22 +513,28 @@ class DrawingProjection {
       lines: consolidatedLines,
       arcs: finalArcs,
       callouts: callouts,
-      bounds: new DrawingBounds(minX:, minY:, maxX:, maxY:)
+      bounds: DrawingBounds(minX:, minY:, maxX:, maxY:)
     };
   }
 
   /** Compute exact axis-aligned model-space bounds of a `DrawingArc` or full circle. */
   internal static function arcBounds(arc:DrawingArc):DrawingBounds {
-    final cx = arc.cx, cy = arc.cy, r = arc.radius;
+    final cx = arc.cx;
+    final cy = arc.cy;
+    final r = arc.radius;
     if (Math.abs(arc.sweepDeg) >= 359.999) {
-      return new DrawingBounds(minX: cx - r, minY: cy - r, maxX: cx + r, maxY: cy + r);
+      return DrawingBounds(minX: cx - r, minY: cy - r, maxX: cx + r, maxY: cy + r);
     }
     final a0 = arc.startDeg * Math.PI / 180.0;
     final a1 = (arc.startDeg + arc.sweepDeg) * Math.PI / 180.0;
-    final x0 = cx + Math.cos(a0) * r, y0 = cy + Math.sin(a0) * r;
-    final x1 = cx + Math.cos(a1) * r, y1 = cy + Math.sin(a1) * r;
-    var minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
-    var minY = Math.min(y0, y1), maxY = Math.max(y0, y1);
+    final x0 = cx + Math.cos(a0) * r;
+    final y0 = cy + Math.sin(a0) * r;
+    final x1 = cx + Math.cos(a1) * r;
+    final y1 = cy + Math.sin(a1) * r;
+    var minX = Math.min(x0, x1);
+    var maxX = Math.max(x0, x1);
+    var minY = Math.min(y0, y1);
+    var maxY = Math.max(y0, y1);
     final lo = arc.sweepDeg >= 0.0 ? arc.startDeg : arc.startDeg + arc.sweepDeg;
     final hi = arc.sweepDeg >= 0.0 ? arc.startDeg + arc.sweepDeg : arc.startDeg;
     for (cardinal in [0.0, 90.0, 180.0, 270.0]) {
@@ -536,7 +551,7 @@ class DrawingProjection {
         maxY = Math.max(maxY, py);
       }
     }
-    return new DrawingBounds(minX:, minY:, maxX:, maxY:);
+    return DrawingBounds(minX:, minY:, maxX:, maxY:);
   }
 
   /** Hatches the section's actual coplanar material mesh or its closed cut loops. */
@@ -545,9 +560,12 @@ class DrawingProjection {
       coplanarTriangles:Array<Array<Point2>>,
       project:(Point3) -> Point2):Void {
     if (boundaries.length == 0 && coplanarTriangles.length == 0) return;
-    final axis = Math.sqrt(0.5), normalX = -axis, normalY = axis;
+    final axis = Math.sqrt(0.5);
+    final normalX = -axis;
+    final normalY = axis;
     final projectedBoundaries:Array<{a:Point2, b:Point2}> = [];
-    var minimum = Math.POSITIVE_INFINITY, maximum = Math.NEGATIVE_INFINITY;
+    var minimum = Math.POSITIVE_INFINITY;
+    var maximum = Math.NEGATIVE_INFINITY;
     if (coplanarTriangles.length > 0) {
       for (triangle in coplanarTriangles) {
         for (point in triangle) {
@@ -558,8 +576,10 @@ class DrawingProjection {
       }
     } else {
       for (boundary in boundaries) {
-        final a = project(boundary.a), b = project(boundary.b);
-        final da = a.x * normalX + a.y * normalY, db = b.x * normalX + b.y * normalY;
+        final a = project(boundary.a);
+        final b = project(boundary.b);
+        final da = a.x * normalX + a.y * normalY;
+        final db = b.x * normalX + b.y * normalY;
         projectedBoundaries.push({a: a, b: b});
         minimum = Math.min(minimum, Math.min(da, db));
         maximum = Math.max(maximum, Math.max(da, db));
@@ -586,7 +606,8 @@ class DrawingProjection {
         appendHatchIntervals(intervals, hits, offset);
       }
       intervals.sort((a, b) -> std.Comparison.compare(a.start, b.start));
-      var start:Null<Float> = null, end = 0.0;
+      var start:Null<Float> = null;
+      var end = 0.0;
       for (interval in intervals) {
         if (start == null) {
           start = interval.start;
@@ -641,11 +662,13 @@ class DrawingProjection {
       axis:Float,
       normalX:Float,
       normalY:Float):Void {
-    final aNormal = a.x * normalX + a.y * normalY, bNormal = b.x * normalX + b.y * normalY;
+    final aNormal = a.x * normalX + a.y * normalY;
+    final bNormal = b.x * normalX + b.y * normalY;
     // Half-open crossing avoids counting a shared vertex twice.
     if ((aNormal <= offset && offset < bNormal) || (bNormal <= offset && offset < aNormal)) {
       final fraction = (offset - aNormal) / (bNormal - aNormal);
-      final x = a.x + (b.x - a.x) * fraction, y = a.y + (b.y - a.y) * fraction;
+      final x = a.x + (b.x - a.x) * fraction;
+      final y = a.y + (b.y - a.y) * fraction;
       intersections.push(x * axis + y * axis);
     }
   }
@@ -707,7 +730,8 @@ class DrawingProjection {
       epsilon:Float,
       visibleStyle:String,
       faceName:Null<String>):Void {
-    final a = project(segment.a), b = project(segment.b);
+    final a = project(segment.a);
+    final b = project(segment.b);
     final hidden:Array<{start:Float, end:Float}> = [];
     if (occlusion != null) {
       final candidates:Array<ProjectedTriangle> = [];
@@ -720,10 +744,11 @@ class DrawingProjection {
         final overlap = segmentTriangleInterval(a, b, triangle);
         if (overlap == null) continue;
         final interval = overlap;
-        final first = pointAlong(a, b, interval.start), last = pointAlong(a, b, interval.end);
-        final firstTriangleDepth = triangle.depthAt(first.x, first.y),
-          lastTriangleDepth = triangle.depthAt(last.x,
-            last.y);
+        final first = pointAlong(a, b, interval.start);
+        final last = pointAlong(a, b, interval.end);
+        final firstTriangleDepth = triangle.depthAt(first.x, first.y);
+        final lastTriangleDepth = triangle.depthAt(last.x,
+          last.y);
         if (firstTriangleDepth == null || lastTriangleDepth == null) continue;
         final firstDifference = firstTriangleDepth - first.depth - epsilon;
         final lastDifference = lastTriangleDepth - last.depth - epsilon;
@@ -740,7 +765,9 @@ class DrawingProjection {
       }
     }
     hidden.sort((left, right) -> std.Comparison.compare(left.start, right.start));
-    var cursor = 0.0, activeStart:Null<Float> = null, activeEnd = 0.0;
+    var cursor = 0.0;
+    var activeStart:Null<Float> = null;
+    var activeEnd = 0.0;
     for (interval in hidden) {
       if (interval.end <= cursor + 1e-12) continue;
       if (activeStart == null) {
@@ -906,7 +933,7 @@ class DrawingProjection {
           epsilon,
           unitScale);
       }
-      final callout:DrawingCallout = new DrawingCallout(x: 0,
+      final callout:DrawingCallout = DrawingCallout(x: 0,
         y: 0,
         leaderX: projectedCentre.x,
         leaderY: projectedCentre.y,
@@ -953,7 +980,7 @@ class DrawingProjection {
         face);
     }
     final midpoint = project(scale(add(start, end), 0.5));
-    callouts.push(new DrawingCallout(x: 0,
+    callouts.push(DrawingCallout(x: 0,
       y: 0,
       leaderX: midpoint.x,
       leaderY: midpoint.y,
@@ -968,7 +995,7 @@ class DrawingProjection {
     final spacing = Math.max(4.0, (top - bottom) / (callouts.length + 1));
     for (index in 0...callouts.length) {
       final callout = callouts[index];
-      callouts[index] = new DrawingCallout(x: right + 7.0,
+      callouts[index] = DrawingCallout(x: right + 7.0,
         y: centre + (index - (callouts.length - 1) / 2) * spacing,
         leaderX: callout.leaderX,
         leaderY: callout.leaderY,
@@ -1012,9 +1039,15 @@ class DrawingProjection {
     var startRad = 0.0;
     var sweepRad = 2.0 * Math.PI;
     if (!circle.full) {
-      final sx = circle.sx, sy = circle.sy, sz = circle.sz;
-      final mx = circle.mx, my = circle.my, mz = circle.mz;
-      final ex = circle.ex, ey = circle.ey, ez = circle.ez;
+      final sx = circle.sx;
+      final sy = circle.sy;
+      final sz = circle.sz;
+      final mx = circle.mx;
+      final my = circle.my;
+      final mz = circle.mz;
+      final ex = circle.ex;
+      final ey = circle.ey;
+      final ez = circle.ez;
       if (sx == null || sy == null || sz == null || mx == null || my == null || mz == null
         || ex == null || ey == null || ez == null) {
         return;
@@ -1078,7 +1111,8 @@ class DrawingProjection {
     }
 
     function refineTransition(tA:Float, occA:Bool, tB:Float):Float {
-      var lo = tA, hi = tB;
+      var lo = tA;
+      var hi = tB;
       for (_ in 0...8) {
         final mid = (lo + hi) * 0.5;
         if (occludedAtParam(mid) == occA) lo = mid;
@@ -1150,14 +1184,14 @@ class DrawingProjection {
   /** Drops exact duplicate arcs and hidden arcs directly behind identical visible full circles. */
   static function deduplicateArcs(arcs:Array<DrawingArc>):Array<DrawingArc> {
     if (arcs.length <= 1) return arcs;
-    final visibleFullCircles = new Map<String, Bool>();
+    final visibleFullCircles = Map<String, Bool>();
     for (arc in arcs) {
       if (arc.style == "visible" && arc.faceName == null && Math.abs(arc.sweepDeg) >= 359.999) {
         final ck = '${Math.fround(arc.cx * 100.0)},${Math.fround(arc.cy * 100.0)},${Math.fround(arc.radius * 100.0)}';
         visibleFullCircles.set(ck, true);
       }
     }
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     final out:Array<DrawingArc> = [];
     for (arc in arcs) {
       final ck = '${Math.fround(arc.cx * 100.0)},${Math.fround(arc.cy * 100.0)},${Math.fround(arc.radius * 100.0)}';
@@ -1259,7 +1293,7 @@ class DrawingProjection {
    */
   static function consolidateCircularArcs(lines:Array<DrawingLine>, arcs:Array<DrawingArc>):Array<DrawingLine> {
     if (lines.length < 6) return lines;
-    final groups = new Map<String, {style:String, faceName:Null<String>, indices:Array<Int>}>();
+    final groups = Map<String, {style:String, faceName:Null<String>, indices:Array<Int>}>();
     for (idx in 0...lines.length) {
       final line = lines[idx];
       if (line.style != "visible" && line.style != "hidden" && line.style != "section") continue;
@@ -1272,15 +1306,15 @@ class DrawingProjection {
       group.indices.push(idx);
     }
 
-    final consumed = new Map<Int, Bool>();
+    final consumed = Map<Int, Bool>();
 
     for (group in groups) {
       if (group.indices.length < 6) continue;
       final coords:Array<{x:Float, y:Float}> = [];
-      final vertIds = new Map<String, Int>();
+      final vertIds = Map<String, Int>();
       final adj:Array<Array<Int>> = [];
       final edges:Array<{u:Int, v:Int, lineIndices:Array<Int>, used:Bool}> = [];
-      final edgeMap = new Map<String, Int>();
+      final edgeMap = Map<String, Int>();
 
       function internVert(x:Float, y:Float):Int {
         final k = '${Math.fround(x * 1000.0)},${Math.fround(y * 1000.0)}';
@@ -1355,7 +1389,8 @@ class DrawingProjection {
           var bestEdge = 0;
           var bestLen = -1.0;
           for (i in 0...segCount) {
-            final a = coords[verts[i]], b = coords[verts[i + 1]];
+            final a = coords[verts[i]];
+            final b = coords[verts[i + 1]];
             final len = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
             if (len > bestLen) {
               bestLen = len;
@@ -1395,7 +1430,8 @@ class DrawingProjection {
             processChain(verts, chainEdges, false);
             return;
           }
-          final n0 = adj[nextV][0], n1 = adj[nextV][1];
+          final n0 = adj[nextV][0];
+          final n1 = adj[nextV][1];
           final nextE = n0 == curE ? n1 : n0;
           if (edges[nextE].used) {
             processChain(verts, chainEdges, false);
@@ -1655,7 +1691,8 @@ class DrawingProjection {
   }
 
   static function minorDiameterMm(thread:ThreadRenderData):Float {
-    final spec = thread.spec, reduction = switch spec.profile {
+    final spec = thread.spec;
+    final reduction = switch spec.profile {
       case ThreadProfile.Metric:
         spec.internal ? 1.082532 * spec.pitch : 1.226869 * spec.pitch;
       case ThreadProfile.Trapezoidal:
@@ -1674,7 +1711,9 @@ class DrawingProjection {
   }
 
   static function threadCallout(thread:ThreadRenderData, unitScale:Float):String {
-    final spec = thread.spec, pitch = fmt(spec.pitch), lengthMm = thread.length * unitScale;
+    final spec = thread.spec;
+    final pitch = fmt(spec.pitch);
+    final lengthMm = thread.length * unitScale;
     final starts = spec.starts > 1 ? ' · ${spec.starts}-start' : "";
     final hand = switch spec.hand {
       case materia.project.ThreadSpecData.ThreadHand.LeftHand:
@@ -1759,7 +1798,8 @@ class DrawingProjection {
   }
 
   static function segmentKey(segment:Segment3):String {
-    final first = pointKey(segment.a), second = pointKey(segment.b);
+    final first = pointKey(segment.a);
+    final second = pointKey(segment.b);
     return std.Comparison.compare(first, second) <= 0 ? first + "|" + second : second + "|" + first;
   }
 

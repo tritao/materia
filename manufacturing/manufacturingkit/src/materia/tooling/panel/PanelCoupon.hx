@@ -12,7 +12,7 @@ typedef PanelCouponPlan = {
 class PanelCoupon {
   public static function make(stock:PanelStockSpec, clearances:Array<Float>, router:Float = 6):PanelCouponPlan {
     if (clearances == null || clearances.length < 1 || clearances.length > 8) throw "Invalid coupon clearance count";
-    var pair = PanelJoints.tabSlot({
+    final pair = PanelJoints.tabSlot({
       id: "coupon",
       fixedStock: stock,
       movingStock: stock,
@@ -27,10 +27,10 @@ class PanelCoupon {
       routerDiameter: router,
       minimumLigament: 6
     });
-    var fixedOps = pair.fixed.operations.filter(o -> o.kind == OutsideProfile);
-    var used:Array<Float> = [];
+    final fixedOps = pair.fixed.operations.filter(o -> o.kind == OutsideProfile);
+    final used:Array<Float> = [];
     for (i in 0...clearances.length) {
-      var c = clearances[i];
+      final c = clearances[i];
       if (!Math.isFinite(c) || c < 0 || used.contains(c)) throw "Invalid or duplicate coupon clearance";
       used.push(c);
       fixedOps.push(PanelJoints.operation('fit-$i',
@@ -42,7 +42,7 @@ class PanelCoupon {
         true,
         router));
     }
-    var fixed:PanelPlan = {
+    final fixed:PanelPlan = {
       id: pair.fixed.id,
       revision: pair.fixed.revision,
       stock: pair.fixed.stock,

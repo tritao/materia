@@ -10,14 +10,14 @@ import processkit.screwdriving.FasteningRunReport.FasteningPass;
 /** Failed snug cannot supply an installed screw; skipping final invents no tightening measurement. */
 class SkippedFinalFastening implements FasteningExecution {
   final report:FasteningRunReport;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   public function new(snug:FasteningRunReport) {
     if (snug == null
       || snug.pass != SnugPass || !snug.finished || !snug.failed || snug.fault != null || snug.installed()
       != null) {
       throw "Skipping final needs a completed failed snug report without a controller fault";
     }
-    report = new FasteningRunReport(snug.fastening, FinalPass);
+    report = FasteningRunReport(snug.fastening, FinalPass);
   }
   public function start():Void {
     lifecycle.begin();

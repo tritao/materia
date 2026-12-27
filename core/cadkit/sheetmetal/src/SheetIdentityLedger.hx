@@ -4,19 +4,15 @@ import materialkit.sheetmetal.SheetDiagnosis;
 
 /** The only sheet identity allocator: one per authored sheet chain (or code-built part), never per derived graph copy. */
 class SheetIdentityLedger {
-  var nextWall:Int;
-  var nextBend:Int;
   final wallOwners:Map<Int, String>;
   final bendOwners:Map<Int, String>;
-  public function new(nextWall:Int = 1, nextBend:Int = 1) {
+  public function new(var nextWall:Int = 1, var nextBend:Int = 1) {
     if (nextWall < 1 || nextBend < 1) {
-      throw new SheetDiagnosis("sheet.invalid-identity-ledger",
+      throw SheetDiagnosis("sheet.invalid-identity-ledger",
         "Sheet identity counters start at 1");
     }
-    this.nextWall = nextWall;
-    this.nextBend = nextBend;
-    wallOwners = new Map();
-    bendOwners = new Map();
+    wallOwners = Map();
+    bendOwners = Map();
   }
   public function wallCounter():Int {
     return nextWall;
@@ -26,9 +22,9 @@ class SheetIdentityLedger {
   }
   public function reserveWalls(owner:String, count:Int):Array<Int> {
     checkCapacity(nextWall, count);
-    var result:Array<Int> = [];
+    final result:Array<Int> = [];
     for (i in 0...count) {
-      var id = nextWall++;
+      final id = nextWall++;
       result.push(id);
       wallOwners.set(id, owner + ":" + i);
     }
@@ -36,9 +32,9 @@ class SheetIdentityLedger {
   }
   public function reserveBends(owner:String, count:Int):Array<Int> {
     checkCapacity(nextBend, count);
-    var result:Array<Int> = [];
+    final result:Array<Int> = [];
     for (i in 0...count) {
-      var id = nextBend++;
+      final id = nextBend++;
       result.push(id);
       bendOwners.set(id, owner + ":" + i);
     }
@@ -52,17 +48,17 @@ class SheetIdentityLedger {
   }
   static function checkCapacity(next:Int, count:Int):Void {
     if (count <= 0 || count > 2147483647 - next) {
-      throw new SheetDiagnosis("sheet.identity-exhausted",
+      throw SheetDiagnosis("sheet.identity-exhausted",
         "Sheet identity counter cannot reserve the requested outputs");
     }
   }
   static function claim(owner:String, ids:Array<Int>, next:Int, owners:Map<Int, String>):Void {
     for (i in 0...ids.length) {
-      var id = ids[i];
-      var label = owner + ":" + i;
+      final id = ids[i];
+      final label = owner + ":" + i;
       if (id <= 0 || id >= next
         || (owners.exists(id) && owners.get(id) != label)) {
-        throw new SheetDiagnosis("sheet.invalid-identity-ledger",
+        throw SheetDiagnosis("sheet.invalid-identity-ledger",
           "Saved sheet output identity is duplicated or outside its allocator",
           [label, '$id']);
       }

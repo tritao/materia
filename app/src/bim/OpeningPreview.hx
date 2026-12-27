@@ -17,20 +17,15 @@ private class PreviewState implements std.Observable {
 
 /** Schematic elevation of the opening above the finished floor. */
 struct OpeningPreview implements Stateful<PreviewState> {
-  public static final Kind = new StyleType("opening-preview");
-  final o:bimkit.core.Opening;
-  final axon:Bool;
+  public static final Kind = StyleType("opening-preview");
 
-  public function new(o:bimkit.core.Opening, axon:Bool) {
-    this.o = o;
-    this.axon = axon;
-  }
+  public function new(final o:bimkit.core.Opening, final axon:Bool) {}
 
   public function kind():StyleType return Kind;
-  public function createState(context:BuildContext):PreviewState return new PreviewState();
+  public function createState(context:BuildContext):PreviewState return PreviewState();
 
   public function body(context:BuildContext, state:PreviewState):ViewRoot {
-    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(158)};
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(158)};
     final node = context.createNode(context.rootId("preview"), LayoutVisualKind.Custom, style);
     final t = context.theme.tokens;
     node.onPaint((canvas, bounds) -> {
@@ -45,11 +40,11 @@ struct OpeningPreview implements Stateful<PreviewState> {
       final high = o.sill + o.height + Math.max(o.shadeHeight(), Math.max(o.lintelHeight, extra));
       final scale = Math.min((w - 32) / (o.width + 2 * extra + dx * depth), (h - 28) / (high + dy * depth));
       final left = (w - (o.width + dx * (wall - projection)) * scale) / 2, floor = h - 12;
-      canvas.fillRect(new Rect(0, 0, w, h), t.surfaceSunken);
+      canvas.fillRect(Rect(0, 0, w, h), t.surfaceSunken);
       function x(a:Float, b:Float):Float return left + (a + b * dx) * scale;
       function y(b:Float, c:Float):Float return floor - (c + b * dy) * scale;
       function line(a:Float, b:Float, c:Float, d:Float):Void {
-        final path = new PathBuilder();
+        final path = PathBuilder();
         path.moveTo(a, b).lineTo(c, d);
         canvas.strokeTransient(path.build(), t.textSecondary, 1);
       }
@@ -65,10 +60,10 @@ struct OpeningPreview implements Stateful<PreviewState> {
           canvas.strokeTransient(shape, haxeon.ui.Color.rgba(0.1, 0.16, 0.2, 0.6), 0.5);
         }
         if (axon) {
-          face(new PathBuilder().moveTo(l, u).lineTo(l + run, u - rise).lineTo(r + run, u - rise).lineTo(r, u), 1);
-          face(new PathBuilder().moveTo(r, u).lineTo(r + run, u - rise).lineTo(r + run, v - rise).lineTo(r, v), 0.62);
+          face(PathBuilder().moveTo(l, u).lineTo(l + run, u - rise).lineTo(r + run, u - rise).lineTo(r, u), 1);
+          face(PathBuilder().moveTo(r, u).lineTo(r + run, u - rise).lineTo(r + run, v - rise).lineTo(r, v), 0.62);
         }
-        face(new PathBuilder().moveTo(l, u).lineTo(r, u).lineTo(r, v).lineTo(l, v), 0.92);
+        face(PathBuilder().moveTo(l, u).lineTo(r, u).lineTo(r, v).lineTo(l, v), 0.92);
       }
       final f = o.frame(), d = o.depthIn(wall), start = o.frameStart(wall);
       final z = o.sill, top = z + o.height, width = o.width;

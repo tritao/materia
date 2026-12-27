@@ -39,9 +39,9 @@ class CastingSolidCodec {
   }
 
   public static function snapshot(raw:JsonValue):CastingSolid {
-    var obj = CastingRecordCodec.requireObject(raw, "casting solid");
-    var kind = CastingRecordCodec.jsonString(obj, "kind");
-    var body = switch kind {
+    final obj = CastingRecordCodec.requireObject(raw, "casting solid");
+    final kind = CastingRecordCodec.jsonString(obj, "kind");
+    final body = switch kind {
       case "box":
         CastingRecordCodec.jsonFields(obj, ["kind", "width", "depth", "height"]);
         Box(CastingRecordCodec.jsonNumber(obj, "width"),
@@ -69,7 +69,7 @@ class CastingSolidCodec {
 
   public static function validate(body:CastingSolid):Void {
     if (body == null) throw "Missing casting solid";
-    var dimensions = switch body {
+    final dimensions = switch body {
       case Box(width, depth, height):
         [width, depth, height];
       case Cylinder(diameter, height):

@@ -16,31 +16,26 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  */
 class MillIndexer extends MachineAssembly {
   public final spec:MillIndexerSpec;
-  public final tailstockSpan:Float;
-  public final chuck:Bool;
-  public final grip:Float;
 
-  public function new(?values:ComponentValues, tailstockSpan:Float = 300, chuck:Bool = true, grip:Float = 45) {
+  public function new(?values:ComponentValues, public final tailstockSpan:Float = 300, public final chuck:Bool = true,
+      public final grip:Float = 45) {
     super();
-    spec = new MillIndexerSpec(values);
-    this.tailstockSpan = tailstockSpan;
-    this.chuck = chuck;
-    this.grip = grip;
-    var reach = chuck ? spec.number("chuckLength") : 0.0;
+    spec = MillIndexerSpec(values);
+    final reach = chuck ? spec.number("chuckLength") : 0.0;
     if (!Math.isFinite(tailstockSpan) || tailstockSpan <= reach + MillIndexerPart.QUILL_REACH)
       throw "Tailstock must stand clear of the faceplate and chuck";
-    var h = spec.number("centreHeight");
+    final h = spec.number("centreHeight");
     addComponent("body", part("body"));
     // The servo in the body (`MillIndexerPart.servo`) turns A through the worm: its reduction, inside the housing below
     // the through bore. Its envelope stands for the worm set, not its shape.
-    var worm = new machinekit.motion.Gearbox(spec.number("wormRatio"), spec.number("wormEfficiency"), 50, 40, 19, true);
-    var wormSeat = materia.assembly.AssemblyFrames.axial(-spec.number("bodyLength") / 2, 0,
+    final worm = machinekit.motion.Gearbox(spec.number("wormRatio"), spec.number("wormEfficiency"), 50, 40, 19, true);
+    final wormSeat = materia.assembly.AssemblyFrames.axial(-spec.number("bodyLength") / 2, 0,
       h - 0.6 * spec.number("housingRadius"));
     addComponent("worm", worm, wormSeat);
     addMemberConnector("body", "wormSeat", wormSeat);
     addMate("worm-in-body", Fixed, "body", "wormSeat", "worm", "input");
     addComponent("faceplate", part("faceplate"), F.translation(0, 0, h));
-    addMateOnAxis("A", Continuous, "body", "rotation", "faceplate", "axis", new AssemblyVector(0, 1, 0), 0,
+    addMateOnAxis("A", Continuous, "body", "rotation", "faceplate", "axis", AssemblyVector(0, 1, 0), 0,
       {
         lower: null,
         upper: null,
@@ -54,13 +49,13 @@ class MillIndexer extends MachineAssembly {
     if (chuck) {
       addComponent("chuck", part("chuck"), F.translation(0, 0, h));
       addMate("chuck-on-faceplate", Fixed, "faceplate", "work", "chuck", "seat");
-      var stroke = spec.number("chuckJawStroke");
+      final stroke = spec.number("chuckJawStroke");
       for (i in 0...4) {
-        var guide = jawFrame(spec, i, grip);
-        addComponent('jaw$i', new MillIndexerPart(spec.values().setToken("role", "jaw").setNumber("grip", grip)),
+        final guide = jawFrame(spec, i, grip);
+        addComponent('jaw$i', MillIndexerPart(spec.values().setToken("role", "jaw").setNumber("grip", grip)),
           F.compose(F.translation(0, 0, h), guide));
         addMemberConnector("chuck", 'jawGuide$i', guide);
-        addMateOnAxis('chuck-jaw$i', Prismatic, "chuck", 'jawGuide$i', 'jaw$i', "guide", new AssemblyVector(0, 0, 1), 0,
+        addMateOnAxis('chuck-jaw$i', Prismatic, "chuck", 'jawGuide$i', 'jaw$i', "guide", AssemblyVector(0, 0, 1), 0,
           {lower: 0, upper: stroke, velocity: null, effort: null});
         if (i > 0) addCoupling('self-centring-$i', "chuck-jaw0", 'chuck-jaw$i', 1);
       }
@@ -81,7 +76,9 @@ class MillIndexer extends MachineAssembly {
 
   /** Jaw `i`'s guide in the chuck frame: on its grip face at the chuck's front, Z opening radially, jaw 0 at +Z. */
   public static function jawFrame(spec:MillIndexerSpec, i:Int, grip:Float):AssemblyFrame {
-    var a = i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+    final a = i * Math.PI / 2;
+    final c = Math.cos(a);
+    final s = Math.sin(a);
     return F.fromRotationMatrix(spec.number("chuckLength") - MillIndexerPart.JAW_LENGTH, -s * grip, c * grip, [
       1,
       0,
@@ -95,12 +92,14 @@ class MillIndexer extends MachineAssembly {
     ]);
   }
 
-  function part(role:String):MillIndexerPart return new MillIndexerPart(spec.values().setToken("role", role));
+  function part(role:String):MillIndexerPart return MillIndexerPart(spec.values().setToken("role", role));
 
   /** The work frame (`work` connector) when A is at `angle`, relative to the body's mounting face. */
   public function workFrame(angle:Float = 0):AssemblyFrame {
-    var h = spec.number("centreHeight"), x = chuck ? spec.number("chuckLength") : 0.0;
-    var c = Math.cos(angle), s = Math.sin(angle);
+    final h = spec.number("centreHeight");
+    final x = chuck ? spec.number("chuckLength") : 0.0;
+    final c = Math.cos(angle);
+    final s = Math.sin(angle);
     return F.fromRotationMatrix(x, 0, h, [1, 0, 0, 0, c, -s, 0, s, c]);
   }
 }

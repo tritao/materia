@@ -22,7 +22,6 @@ private enum HomingPhase {
 
 /** Sensor-driven homing with controlled stops between every change of direction. */
 class HomingCycle implements HomingProcedure {
-  final driver:HomingDriver;
   final axes:Array<HomingAxis>;
   final sides:Null<robotkit.runtime.HomingSideControl>;
   var index:Int = 0;
@@ -37,17 +36,17 @@ class HomingCycle implements HomingProcedure {
   var approachSpeed:Float = 0.0;
   var captures:Array<Null<Float>> = [];
   var approachEdges:Array<Null<Int>> = [];
-  var sequences:Map<String, Int64> = new Map();
+  var sequences:Map<String, Int64> = Map();
   var lastTimestamp:Null<Int64> = null;
   var observationClock:Null<String> = null;
   public private(set) var fault:Null<String> = null;
 
-  public function new(driver:HomingDriver, axes:Array<HomingAxis>, ?sides:robotkit.runtime.HomingSideControl) {
+  public function new(final driver:HomingDriver, axes:Array<HomingAxis>, ?sides:robotkit.runtime.HomingSideControl) {
     if (driver == null || axes == null || axes.length == 0) throw "Homing requires a driver and physical axes";
-    this.driver = driver;
     this.axes = HomingSequence.order(axes);
     this.sides = sides;
-    var ids = new Map<String, Bool>(), joints = new Map<Int, Bool>();
+    final ids = Map<String, Bool>();
+    final joints = Map<Int, Bool>();
     for (axis in this.axes) {
       if (axis == null
         || ids.exists(axis.id) || joints.exists(axis.joint)) {
@@ -57,7 +56,7 @@ class HomingCycle implements HomingProcedure {
       joints.set(axis.joint, true);
       if (axis.switches.length > 1) {
         if (sides == null) throw "Multi-side homing requires independent motor holds";
-        var drives = new Map<String, Bool>();
+        final drives = Map<String, Bool>();
         for (contact in axis.switches) {
           if (contact.driveJoint == null
             || drives.exists(contact.driveJoint)) {
@@ -77,13 +76,14 @@ class HomingCycle implements HomingProcedure {
   public function start():Void {
     if (phase != Idle) throw "Homing cycle has already started";
     try beginAxis() catch (error:Exception) {
-      var detail = failAndStop(axes[index], error);
-      throw detail != '$error' ? new Exception(detail, error) : error;
+      final detail = failAndStop(axes[index], error);
+      throw detail != '$error' ? Exception(detail, error) : error;
     }
   }
 
   function beginAxis():Void {
-    var axis = axes[index], observation = driver.observe(axis.joint);
+    final axis = axes[index];
+    final observation = driver.observe(axis.joint);
     lastTimestamp = null;
     observationClock = null;
     validateFresh(axis, observation);
@@ -109,14 +109,14 @@ class HomingCycle implements HomingProcedure {
   public function update(dt:Float):Bool {
     if (!Math.isFinite(dt) || dt <= 0) throw "Homing update requires a finite positive interval";
     if (!isActive()) return false;
-    var axis = axes[index];
+    final axis = axes[index];
     try {
-      var observation = driver.observe(axis.joint);
+      final observation = driver.observe(axis.joint);
       // Stop/hold/counter acknowledgements can precede their confirming state.
       // Progress the controls, but do not consume cached captures during that barrier.
       elapsed += dt;
-      var controlsConfirmed = controlsReady();
-      var timeout = axis.maximumTravel / axis.latchSpeed + 10 * axis.seekSpeed / axis.acceleration;
+      final controlsConfirmed = controlsReady();
+      final timeout = axis.maximumTravel / axis.latchSpeed + 10 * axis.seekSpeed / axis.acceleration;
       if (elapsed > timeout || Math.abs(observation.position - origin)
         > axis.maximumTravel) {
         throw 'Homing axis "${axis.id}" did not reach its switch within physical travel';
@@ -129,7 +129,7 @@ class HomingCycle implements HomingProcedure {
           throw "Homing switch capture capability changed during the cycle";
         }
       }
-      var stopped = Math.abs(observation.velocity) <= axis.latchSpeed * 0.01;
+      final stopped = Math.abs(observation.velocity) <= axis.latchSpeed * 0.01;
       if (!stopped || !observation.calibrationReady
         || Math.abs(observation.position - origin) > axis.positionTolerance) {
         phaseMoved = true;
@@ -166,8 +166,8 @@ class HomingCycle implements HomingProcedure {
               captures = [for (_ in axis.switches) null];
               enter(Approach, observation);
             } else {
-              var side = axis.switches[0].side;
-              var target = releasePosition == null ? observation.position - side * axis.releaseSearchDistance
+              final side = axis.switches[0].side;
+              final target = releasePosition == null ? observation.position - side * axis.releaseSearchDistance
                 : releasePosition - side * (axis.releaseDistance + axis.positionTolerance);
               planBackoff(axis, observation, target);
             }
@@ -178,13 +178,13 @@ class HomingCycle implements HomingProcedure {
           controlsReady();
           var all = true;
           for (i in 0...axis.switches.length) {
-            var signal = signalFor(axis.switches[i].id, observation);
-            var baselineValue = approachEdges[i];
-            var countValue = signal.closingEdges;
-            var baseline:Int = baselineValue ?? -1;
-            var count:Int = countValue ?? -1;
+            final signal = signalFor(axis.switches[i].id, observation);
+            final baselineValue = approachEdges[i];
+            final countValue = signal.closingEdges;
+            final baseline:Int = baselineValue ?? -1;
+            final count:Int = countValue ?? -1;
             if (count >= 0 && baseline >= 0 && count < baseline) throw "Homing edge counter reset during approach";
-            var freshEdge = signal.capturesEdges && baseline >= 0 && count > baseline;
+            final freshEdge = signal.capturesEdges && baseline >= 0 && count > baseline;
             if ((signal.active || freshEdge) && captures[i] == null) {
               if (signal.capturesEdges
                 && signal.edgePosition == null) {
@@ -231,14 +231,14 @@ class HomingCycle implements HomingProcedure {
       }
       return isActive();
     } catch (error:Exception) {
-      var detail = failAndStop(axis, error);
-      throw detail != '$error' ? new Exception(detail, error) : error;
+      final detail = failAndStop(axis, error);
+      throw detail != '$error' ? Exception(detail, error) : error;
     }
   }
 
   function failAndStop(axis:HomingAxis, error:Exception):String {
-    var message = '$error';
-    var stopFailures:Array<String> = [];
+    final message = '$error';
+    final stopFailures:Array<String> = [];
     phase = Fault;
     try driver.stop(axis.joint, axis.acceleration) catch (stopError:Exception) {
       stopFailures.push('stop failed: ${stopError}');
@@ -246,7 +246,7 @@ class HomingCycle implements HomingProcedure {
     try releaseSides() catch (releaseError:Exception) {
       stopFailures.push('releaseSides failed: ${releaseError}');
     }
-    var detail = stopFailures.length == 0 ? message : '$message (${stopFailures.join("; ")})';
+    final detail = stopFailures.length == 0 ? message : '$message (${stopFailures.join("; ")})';
     fault = detail;
     return detail;
   }
@@ -254,20 +254,20 @@ class HomingCycle implements HomingProcedure {
   public function cancel():Void {
     if (!isActive()) return;
     phase = Fault;
-    var failures:Array<String> = [];
+    final failures:Array<String> = [];
     try driver.stop(axes[index].joint, axes[index].acceleration) catch (error:Exception) {
       failures.push('stop failed: ${error}');
     }
     try releaseSides() catch (error:Exception) {
       failures.push('releaseSides failed: ${error}');
     }
-    var detail = failures.length == 0 ? "Homing cancelled" : 'Homing cancelled (${failures.join("; ")})';
+    final detail = failures.length == 0 ? "Homing cancelled" : 'Homing cancelled (${failures.join("; ")})';
     fault = detail;
     if (failures.length > 0) throw detail;
   }
 
   function requireSides():robotkit.runtime.HomingSideControl {
-    var control = sides;
+    final control = sides;
     if (control == null) throw "Multi-switch homing requires side control";
     return control;
   }
@@ -282,9 +282,9 @@ class HomingCycle implements HomingProcedure {
 
   function latchAndCalibrate(axis:HomingAxis):Void {
     for (i in 0...axis.switches.length) {
-      var capture = captures[i];
+      final capture = captures[i];
       if (capture == null) throw "Homing has no captured latch position";
-      var leaderCapture:Null<Float> = axis.switches.length > 1 ? requireSides().leaderCapture(axis.switches[i].id,
+      final leaderCapture:Null<Float> = axis.switches.length > 1 ? requireSides().leaderCapture(axis.switches[i].id,
         capture) : null;
       driver.latch(axis.switches[i].id, capture, leaderCapture);
     }
@@ -295,7 +295,7 @@ class HomingCycle implements HomingProcedure {
 
   function finishCalibration(axis:HomingAxis):Void {
     if (axis.switches.length > 1) requireSides().endSquaring();
-    var observation = driver.observe(axis.joint);
+    final observation = driver.observe(axis.joint);
     if (!controlsReady()) enter(AwaitScopeEnd, observation);
     else enter(Return, observation);
   }
@@ -315,12 +315,13 @@ class HomingCycle implements HomingProcedure {
     origin = observation.position;
     elapsed = 0.0;
     phaseMoved = false;
-    var axis = axes[index], side = axis.switches[0].side;
+    final axis = axes[index];
+    final side = axis.switches[0].side;
     switch next {
       case Seek:
         driver.velocity(axis.joint, side * axis.seekSpeed, axis.acceleration);
       case Backoff:
-        var basis = switchPosition ?? observation.position;
+        final basis = switchPosition ?? observation.position;
         planBackoff(axis, observation, basis - side * axis.releaseSearchDistance);
       case Approach:
         approachEdges = [for (contact in axis.switches) signalFor(contact.id, observation).closingEdges];
@@ -348,7 +349,7 @@ class HomingCycle implements HomingProcedure {
   function observationAdvanced(axis:HomingAxis, observation:HomingObservation):Bool {
     if (observationClock != null && observation.clockId != observationClock) return true;
     for (contact in axis.switches) {
-      var signal = signalFor(contact.id, observation);
+      final signal = signalFor(contact.id, observation);
       if (signal.clockId != observation.clockId || Int64.compare(signal.timestampNs,
         observation.timestampNs) > 0) {
         return true;
@@ -356,7 +357,8 @@ class HomingCycle implements HomingProcedure {
     }
     if (lastTimestamp != null && Int64.compare(observation.timestampNs, lastTimestamp) <= 0) return false;
     for (contact in axis.switches) {
-      var signal = signalFor(contact.id, observation), previous = sequences.get(signal.id);
+      final signal = signalFor(contact.id, observation);
+      final previous = sequences.get(signal.id);
       if (Int64.toFloat(Int64.sub(observation.timestampNs,
         signal.timestampNs)) > axis.timestep * 1e9 * (1 + 1e-9) || (previous != null && Int64.compare(signal.sequence,
         previous) <= 0)) {
@@ -377,8 +379,8 @@ class HomingCycle implements HomingProcedure {
       throw "Homing position observation did not advance";
     }
     for (contact in axis.switches) {
-      var signal = signalFor(contact.id, observation);
-      var previous = sequences.get(signal.id);
+      final signal = signalFor(contact.id, observation);
+      final previous = sequences.get(signal.id);
       if (signal.clockId != observation.clockId || Int64.compare(signal.timestampNs,
         observation.timestampNs) > 0 || Int64.toFloat(Int64.sub(observation.timestampNs,
         signal.timestampNs)) > axis.timestep * 1e9 * (1 + 1e-9) || (previous != null && Int64.compare(signal.sequence,
@@ -387,7 +389,7 @@ class HomingCycle implements HomingProcedure {
       }
     }
     for (contact in axis.switches) {
-      var signal = signalFor(contact.id, observation);
+      final signal = signalFor(contact.id, observation);
       sequences.set(signal.id, signal.sequence);
     }
     lastTimestamp = observation.timestampNs;

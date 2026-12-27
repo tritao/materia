@@ -65,7 +65,8 @@ class CastingPackageExport {
   };
 
   static function holeJson(pose:AssemblyFrame, hole:materia.casting.InsertHole, beforeCasting:Array<String>):Any {
-    final at = F.compose(pose, hole.frame), thread = hole.thread;
+    final at = F.compose(pose, hole.frame);
+    final thread = hole.thread;
     return {
       id: hole.id,
       entry: pt({x: at.x, y: at.y, z: at.z}),
@@ -137,14 +138,17 @@ class CastingPackageExport {
       || (args[1] != "bed" && args[1] != "column")) {
       throw "usage: hl main.hl <output dir> bed|column";
     }
-    final dir = args[0], kind = args[1];
+    final dir = args[0];
+    final kind = args[1];
     FileAccess.createDirectory(dir);
     FileAccess.createDirectory(dir + "/inserts");
     final began = std.time.Clock.unixTime();
     final foundation:MineralFoundation = kind == "bed"
-      ? new MineralCastBed(HobberSkeleton.reference()) : new MineralCastColumn(HobberSkeleton.reference());
+      ? MineralCastBed(HobberSkeleton.reference()) : MineralCastColumn(HobberSkeleton.reference());
     final sized = std.time.Clock.unixTime() - began;
-    final body = foundation.body, cache = new PosedParts(), closers:Array<cadkit.modeling.Part> = [];
+    final body = foundation.body;
+    final cache = PosedParts();
+    final closers:Array<cadkit.modeling.Part> = [];
     final dims = HobberSkeleton.reference().foundationDimensions(kind);
     final asCast = body.asCastGeometry();
     closers.push(asCast);
@@ -156,11 +160,13 @@ class CastingPackageExport {
     asCast.shape.exportStep('$dir/$kind-casting.step');
 
     // Cavities: every design cut that reaches the body, except the insert recesses (listed with their inserts).
-    final cavities:Array<Any> = [], recesses:Array<Any> = [];
+    final cavities:Array<Any> = [];
+    final recesses:Array<Any> = [];
     final features = body.castingFeatures();
     for (cavity in body.finishedCavities()) {
       final feature = features.filter(f -> f.id == cavity.featureId)[0];
-      final part = CastingCavityCad.part(cavity), b = PosedParts.boxOf(part);
+      final part = CastingCavityCad.part(cavity);
+      final b = PosedParts.boxOf(part);
       final row = {
         id: cavity.featureId,
         kind: '${feature.kind}',
@@ -178,10 +184,14 @@ class CastingPackageExport {
     }
 
     // Inserts: distinct geometries get one STEP each; every placement is listed.
-    final posed:Array<cadkit.Shape> = [], posedLight:Array<cadkit.Shape> = [], inserts:Array<Any> = [];
+    final posed:Array<cadkit.Shape> = [];
+    final posedLight:Array<cadkit.Shape> = [];
+    final inserts:Array<Any> = [];
     posed.push(asCast.shape);
     posedLight.push(asCast.shape);
-    final files:Map<String, String> = [], quantity:Map<String, Array<Int>> = [], used:Map<String, Bool> = [];
+    final files:Map<String, String> = [];
+    final quantity:Map<String, Array<Int>> = [];
+    final used:Map<String, Bool> = [];
     final steps:Array<InsertStep> = [];
     var tablePosition:Null<Array<Float>> = null;
     // Identical steel (same body, holes, origin and stock) shares one STEP file.
@@ -196,8 +206,9 @@ class CastingPackageExport {
       counts.get(k)[0]++;
     }
     for (row in foundation.insertLocations()) {
-      final service = row.part, spec = service.insertSpec();
-      final raw = new CastInsert(service.values().copy().setToken("buildStage", STAGE));
+      final service = row.part;
+      final spec = service.insertSpec();
+      final raw = CastInsert(service.values().copy().setToken("buildStage", STAGE));
       final key = keyOf(service);
       final local = cache.local(raw);
       if (!files.exists(key)) {
@@ -206,7 +217,8 @@ class CastingPackageExport {
         final base = countEntry[0] > 1
           ? slug(service.parameterToken("label")) : slug(service.parameterToken("partId") == ""
           ? service.parameterToken("label") : service.parameterToken("partId"));
-        var name = base, n = 1;
+        var name = base;
+        var n = 1;
         while (used.exists(name)) name = base + "-" + (++n);
         used.set(name, true);
         final step = 'inserts/$kind-insert-$name.step';
@@ -261,7 +273,8 @@ class CastingPackageExport {
           finish: finish
         };
       }
-      final anchors = machinekit.structural.InsertAnchorGeometry.components(spec), anchorRows:Array<Any> = [];
+      final anchors = machinekit.structural.InsertAnchorGeometry.components(spec);
+      final anchorRows:Array<Any> = [];
       for (a in anchors) {
         final ap = F.compose(row.pose, a.pose);
         final moved = cache.posed(a.part, ap);
@@ -322,7 +335,8 @@ class CastingPackageExport {
     cadkit.Shape.compound(posedLight).exportStep('$dir/$kind-casting-with-inserts-light.step');
 
     // Sections of the as-cast body: the six faces (0.5 mm inside) and internal planes.
-    final lo = bounds, sections:Array<Any> = [];
+    final lo = bounds;
+    final sections:Array<Any> = [];
     final faceInset = 0.5;
     sections.push(section(asCast, "face-z-max", "z", lo.maxZ - faceInset));
     sections.push(section(asCast, "face-z-min", "z", lo.minZ + faceInset));
@@ -362,7 +376,7 @@ class CastingPackageExport {
       bounds: boxJson(bounds),
       volumeMm3: volume,
       massKg: mass,
-      centreOfMass: {final com = new machinekit.structural.MineralCasting(body.values().copy().setToken("buildStage",
+      centreOfMass: {final com = machinekit.structural.MineralCasting(body.values().copy().setToken("buildStage",
       STAGE)).massProperties().centreOfMass;
     [com.x, com.y, com.z];
     },

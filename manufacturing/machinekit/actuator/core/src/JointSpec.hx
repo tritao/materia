@@ -3,15 +3,8 @@ package machinekit.actuator;
 /** Requirements, not a reducer design. Duty samples are consecutive and repeat.
  * Torque and speed are signed at the joint output; opposite signs indicate regeneration. */
 struct DutySample implements Hashable {
-  public final torqueNm:Float;
-  public final speedRpm:Float;
-  public final durationS:Float;
 
-  public function new(torqueNm:Float, speedRpm:Float, durationS:Float) {
-    this.torqueNm = torqueNm;
-    this.speedRpm = speedRpm;
-    this.durationS = durationS;
-  }
+  public function new(public final torqueNm:Float, public final speedRpm:Float, public final durationS:Float) {}
 }
 typedef ReducerPreference = {
   var kind:String;

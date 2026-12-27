@@ -18,14 +18,13 @@ class MountingFace {
 
   /** The flange's footprint along the part's x and y, mm. */
   public final width:Float;
-  public final height:Float;
   /** The face frame in the part's frame: origin on the flange face, +Z into the host. */
   public final pose:AssemblyFrame;
-  final clearance:(Float) -> Array<HoleSpec>;
   /** The holes for a host that threads the flange's bolts (pilot and tap-drill holes), where the flange takes that. */
   final tapped:Null<(Float) -> Array<HoleSpec>>;
 
-  public function new(width:Float, height:Float, clearance:(Float) -> Array<HoleSpec>, ?pose:AssemblyFrame,
+  public function new(width:Float, public final height:Float, final clearance:(Float) -> Array<HoleSpec>,
+      ?pose:AssemblyFrame,
       ?tapped:(Float) -> Array<HoleSpec>) {
     this.tapped = tapped;
     if (!(width > 0) || !(height > 0) || !Math.isFinite(width)
@@ -33,8 +32,6 @@ class MountingFace {
       throw "A mounting face needs a positive finite footprint";
     }
     this.width = width;
-    this.height = height;
-    this.clearance = clearance;
     this.pose = pose ?? AssemblyFrames.identity();
   }
 
@@ -53,7 +50,7 @@ class MountingFace {
    * the tap drill wide, so it passes too.
    */
   public function hostHoles(depth:Float):Array<HoleSpec> {
-    var make = tapped;
+    final make = tapped;
     return make == null ? clearance(depth) : make(depth);
   }
 
@@ -71,14 +68,14 @@ class MountingFace {
       {hole: 9.0, name: "M8", diameter: 8.0},
       {hole: 11.0, name: "M10", diameter: 10.0}
     ]) {
-      var gap = Math.abs(row.hole - holeDiameter);
+      final gap = Math.abs(row.hole - holeDiameter);
       if (gap < bestGap) {
         bestGap = gap;
         best = row.name;
         bestDiameter = row.diameter;
       }
     }
-    var screw = MetricThreadCatalog.catalog().get(best);
+    final screw = MetricThreadCatalog.catalog().get(best);
     if (screw == null) throw 'No $best screw row';
     return {name: best, diameter: bestDiameter, tapDrill: screw.tapDrill};
   }
@@ -102,12 +99,12 @@ class MountingFace {
       maxZ = Math.max(maxZ, hole.z);
       widest = Math.max(widest, hole.diameter);
     }
-    var cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, margin = 2 * widest;
-    var local = [for (hole in holes) {x: hole.x - cx, y: hole.z - cz, bolt: boltFor(hole.diameter)}];
-    return new MountingFace(Math.max(maxX - minX, widest) + 2 * margin,
+    final cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, margin = 2 * widest;
+    final local = [for (hole in holes) {x: hole.x - cx, y: hole.z - cz, bolt: boltFor(hole.diameter)}];
+    return MountingFace(Math.max(maxX - minX, widest) + 2 * margin,
       Math.max(maxZ - minZ, widest) + 2 * margin,
       depth -> [for (k => hole in local) {
-        var spec = MountingHoles.tapped([{x: hole.x, y: hole.y}], hole.bolt.name, depth)[0];
+        final spec = MountingHoles.tapped([{x: hole.x, y: hole.y}], hole.bolt.name, depth)[0];
         {
           frame: spec.frame,
           x: spec.x,

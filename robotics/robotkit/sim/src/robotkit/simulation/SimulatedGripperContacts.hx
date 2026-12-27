@@ -11,19 +11,16 @@ import robotkit.runtime.RobotRuntimeBlueprint;
  * valve, and a held part is never attached kinematically.
  */
 class SimulatedGripperContacts {
-  public final runtime:RobotRuntime;
-  public final graspSensor:String;
   /** Jaw links derived from the cylinder joint and its mirrored follower. */
   public final contactLinks:Array<Int>;
 
-  public function new(runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, graspSensor:String) {
+  public function new(public final runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint,
+      public final graspSensor:String) {
     if (runtime == null || blueprint == null || graspSensor == null || graspSensor == "")
       throw "Simulated gripper contacts need a runtime and a jaw switch";
-    var sensor = blueprint.sensorById(graspSensor);
+    final sensor = blueprint.sensorById(graspSensor);
     if (sensor == null || sensor.kind != "joint_switch" || sensor.joint < 0)
       throw 'Gripper feedback "$graspSensor" must be a joint switch';
-    this.runtime = runtime;
-    this.graspSensor = graspSensor;
     contactLinks = [blueprint.joints[sensor.joint].childLink];
     for (coupling in blueprint.couplings) {
       if (coupling.leader == sensor.joint)
@@ -40,10 +37,11 @@ class SimulatedGripperContacts {
       if (frame.sensorId == graspSensor && frame.values.length > 0 && frame.values.get(0) >= 0.5) confirmed = true;
     }
     if (!confirmed) return [];
-    var left:Array<Int> = [], right:Array<Int> = [];
+    final left:Array<Int> = [];
+    final right:Array<Int> = [];
     for (contact in contacts) {
       if (contact.active && contact.otherKind == RobotContactOtherKind.Object) {
-        var pad:Null<Array<Int>> = contact.linkIndex == contactLinks[0] ? left
+        final pad:Null<Array<Int>> = contact.linkIndex == contactLinks[0] ? left
           : contact.linkIndex == contactLinks[1] ? right : null;
         if (pad != null && !pad.contains(contact.otherObject)) pad.push(contact.otherObject);
       }

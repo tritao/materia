@@ -29,7 +29,7 @@ import materia.assembly.AssemblyFrames;
  * links moved from the SPI default.
  */
 class OledModule extends HmiPart {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   // Vendor drawing 2_42inch_oled_module-sku25742 (millimetres).
   static inline final GLASS_WIDTH:Float = 60.5;
@@ -88,10 +88,10 @@ class OledModule extends HmiPart {
       Terminal,
       AssemblyFrames.alongY(headerX0() + HEADER_LENGTH, headerCentre(), boardBack() - HEADER_PITCH / 2, 1, 0, 0));
     addPort(headerPort());
-    var insert = ThreadedInsert.m2_5Short();
+    final insert = ThreadedInsert.m2_5Short();
     // The glass covers the board's own holes, so the board is held by a frame over its back, screwed into four bosses on the
     // plate's back just outside the corners.
-    var bosses = [for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
+    final bosses = [for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
       x: sx * CLAMP_X, y: boardCentre() + sy * CLAMP_ROW,
       diameter: BOSS_DIAMETER, height: PCB_DEPTH, pilotDiameter: insert.pilotDiameter, pilotDepth: insert.pilotDepth
     }];
@@ -104,17 +104,17 @@ class OledModule extends HmiPart {
       rearBody(),
       1e9,
       bosses);
-    declareMass(n("massGrams") / 1000.0, new Vector(0, -ACTIVE_OFFSET, -n("panelThickness") - PCB_DEPTH / 2));
+    declareMass(n("massGrams") / 1000.0, Vector(0, -ACTIVE_OFFSET, -n("panelThickness") - PCB_DEPTH / 2));
   }
 
   /** What is behind the plate, seen from the front: the board, its flex circuit and the frame's bosses, below the window's centre. */
   static function rearBody():Footprint {
-    var half = Math.max(PCB_HEIGHT / 2 + 0.5, CLAMP_ROW + BOSS_DIAMETER / 2);
+    final half = Math.max(PCB_HEIGHT / 2 + 0.5, CLAMP_ROW + BOSS_DIAMETER / 2);
     return Shifted(Rect(2 * (CLAMP_X + BOSS_DIAMETER / 2), 2 * half), 0.0, boardCentre());
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hmi.oled-module", inputs(), v -> new OledModule(v))
+    return recipe.get(() -> ComponentType("machinekit.hmi.oled-module", inputs(), v -> OledModule(v))
       .numbered(v -> "WAVESHARE-25742"));
   }
   override public function componentType():Null<ComponentType> return recipeType();
@@ -129,10 +129,10 @@ class OledModule extends HmiPart {
 
   /** The printed frame, four inserts in the bosses and four screws from behind. */
   override public function hardware():Array<PanelHardware> {
-    var insert = ThreadedInsert.m2_5Short();
-    var screw = ButtonHeadScrew.m2_5(5.0);
-    var frame = PanelSolid.recorded("DISPLAY-FRAME", "display frame", clampFrame, "PA12 nylon");
-    var result:Array<PanelHardware> = [new PanelHardware("frame",
+    final insert = ThreadedInsert.m2_5Short();
+    final screw = ButtonHeadScrew.m2_5(5.0);
+    final frame = PanelSolid.recorded("DISPLAY-FRAME", "display frame", clampFrame, "PA12 nylon");
+    final result:Array<PanelHardware> = [PanelHardware("frame",
       frame,
       0.0,
       boardCentre(),
@@ -141,9 +141,9 @@ class OledModule extends HmiPart {
     for (sx in [-1.0, 1.0]) {
       for (sy in [-1.0, 1.0]) {
         i++;
-        var y = boardCentre() + sy * CLAMP_ROW;
-        result.push(new PanelHardware('insert-$i', insert, sx * CLAMP_X, y, boardBack(), true));
-        result.push(new PanelHardware('screw-$i', screw, sx * CLAMP_X, y, boardBack() - CLAMP_THICKNESS, true));
+        final y = boardCentre() + sy * CLAMP_ROW;
+        result.push(PanelHardware('insert-$i', insert, sx * CLAMP_X, y, boardBack(), true));
+        result.push(PanelHardware('screw-$i', screw, sx * CLAMP_X, y, boardBack() - CLAMP_THICKNESS, true));
       }
     }
     return result;
@@ -156,17 +156,18 @@ class OledModule extends HmiPart {
    * which covers them. The pegs locate the board; the screws clamp it.
    */
   function clampFrame(b:DocumentBuilder):Feature {
-    var halfW = PCB_WIDTH / 2, halfH = PCB_HEIGHT / 2;
+    final halfW = PCB_WIDTH / 2;
+    final halfH = PCB_HEIGHT / 2;
     // The ring: the board's outline less the opening.
-    var ring = b.label(b.cutAll(box(b, PCB_WIDTH, PCB_HEIGHT, CLAMP_THICKNESS, 0.0, 0.0, 0.0),
+    final ring = b.label(b.cutAll(box(b, PCB_WIDTH, PCB_HEIGHT, CLAMP_THICKNESS, 0.0, 0.0, 0.0),
       [box(b, PCB_WIDTH - 2 * RAIL_SIDE, PCB_HEIGHT - 2 * RAIL_END, CLAMP_THICKNESS + 2.0, 0.0, 0.0, -1.0)],
       ["opening"]), "Ring");
-    var parts:Array<Feature> = [ring];
+    final parts:Array<Feature> = [ring];
     for (sx in [-1.0, 1.0]) {
       for (sy in [-1.0, 1.0]) {
-        var at = (sx < 0 ? "left " : "right ") + (sy < 0 ? "lower" : "upper");
+        final at = (sx < 0 ? "left " : "right ") + (sy < 0 ? "lower" : "upper");
         // An ear: a web out from the rail to a boss-sized pad around the screw.
-        var webX = (halfW + CLAMP_X) / 2;
+        final webX = (halfW + CLAMP_X) / 2;
         parts.push(b.label(box(b, CLAMP_X - halfW + 1.0, EAR_WIDTH, CLAMP_THICKNESS, sx * webX, sy * CLAMP_ROW, 0.0),
           'Ear web $at'));
         parts.push(b.label(post(b, BOSS_DIAMETER / 2, 0.0, CLAMP_THICKNESS, sx * CLAMP_X, sy * CLAMP_ROW),
@@ -177,7 +178,8 @@ class OledModule extends HmiPart {
           sx * HOLE_DX, sy * HOLE_DY), 'Peg $at'));
       }
     }
-    var tools:Array<Feature> = [], labels:Array<String> = [];
+    final tools:Array<Feature> = [];
+    final labels:Array<String> = [];
     for (sx in [-1.0, 1.0]) {
       for (sy in [-1.0, 1.0]) {
         tools.push(post(b, CLAMP_HOLE / 2, -1.0, CLAMP_THICKNESS + 1.0, sx * CLAMP_X, sy * CLAMP_ROW));
@@ -202,27 +204,28 @@ class OledModule extends HmiPart {
    * its signals. Without it the glass is plain. Returns the module, for a layout to chain.
    */
   public function driven(source:String, profile:String, bindings:Array<DisplayBinding>):OledModule {
-    driver = new DisplaySpec(VIEW_WIDTH, VIEW_HEIGHT, 0.0, ACTIVE_OFFSET, source, profile, bindings);
+    driver = DisplaySpec(VIEW_WIDTH, VIEW_HEIGHT, 0.0, ACTIVE_OFFSET, source, profile, bindings);
     return this;
   }
 
   override public function bodies():Null<Array<DeviceBodySpec>> {
     return [
-      new DeviceBodySpec("pcb", "OLED module circuit board", "FR4 PCB blue", pcb),
-      new DeviceBodySpec("glass", "OLED panel", "ABS black", glass),
-      new DeviceBodySpec("foam", "panel adhesive foam", "rubber", foam),
-      new DeviceBodySpec("fpc", "OLED flex circuit", "polyimide film", flex),
-      new DeviceBodySpec("zif", "flex circuit connector", "ABS grey", zif),
-      new DeviceBodySpec("header", "2.54 mm header body", "device housing dark", headerBody),
-      new DeviceBodySpec("pins", "2.54 mm header pins", "brass", headerPins, [headerPort()]),
-      new DeviceBodySpec("connector", "1.25 mm 7-pin connector", "ABS white", sevenPinConnector)
+      DeviceBodySpec("pcb", "OLED module circuit board", "FR4 PCB blue", pcb),
+      DeviceBodySpec("glass", "OLED panel", "ABS black", glass),
+      DeviceBodySpec("foam", "panel adhesive foam", "rubber", foam),
+      DeviceBodySpec("fpc", "OLED flex circuit", "polyimide film", flex),
+      DeviceBodySpec("zif", "flex circuit connector", "ABS grey", zif),
+      DeviceBodySpec("header", "2.54 mm header body", "device housing dark", headerBody),
+      DeviceBodySpec("pins", "2.54 mm header pins", "brass", headerPins, [headerPort()]),
+      DeviceBodySpec("connector", "1.25 mm 7-pin connector", "ABS white", sevenPinConnector)
     ];
   }
 
   function pcb(b:DocumentBuilder):Feature {
-    var board = b.label(b.extrude(b.roundedRectangle(PCB_WIDTH, PCB_HEIGHT, PCB_CORNER,
+    final board = b.label(b.extrude(b.roundedRectangle(PCB_WIDTH, PCB_HEIGHT, PCB_CORNER,
       plane(0.0, boardCentre(), boardBack())), PCB_THICKNESS), "Board");
-    var tools:Array<Feature> = [], labels:Array<String> = [];
+    final tools:Array<Feature> = [];
+    final labels:Array<String> = [];
     for (sx in [-1.0, 1.0]) {
       for (sy in [-1.0, 1.0]) {
         tools.push(post(b, HOLE_DIAMETER / 2, boardBack() - 1.0, boardBack() + PCB_THICKNESS + 1.0, sx * HOLE_DX,
@@ -235,8 +238,8 @@ class OledModule extends HmiPart {
 
   /** Double-sided foam strips that bond the glass to the board across the gap between them, above the flex circuit. */
   function foam(b:DocumentBuilder):Feature {
-    var top = boardCentre() + GLASS_HEIGHT / 2;
-    var strips:Array<Feature> = [for (k => dy in [3.0, 9.0])
+    final top = boardCentre() + GLASS_HEIGHT / 2;
+    final strips:Array<Feature> = [for (k => dy in [3.0, 9.0])
       b.label(box(b, 2 * 24.0, 3.0, bossHeight() - GLASS_THICKNESS, 0.0, top - dy - 1.5, boardFront()),
       'Strip ${k + 1}')];
     return b.label(b.unionAll(strips), "Foam strips");
@@ -244,20 +247,21 @@ class OledModule extends HmiPart {
 
   /** The glass; when the module is `driven`, its front face carries the display (the active area), which a simulator fills. */
   function glass(b:DocumentBuilder):Feature {
-    var plain = b.label(box(b, GLASS_WIDTH, GLASS_HEIGHT, GLASS_THICKNESS, 0.0, boardCentre(),
+    final plain = b.label(box(b, GLASS_WIDTH, GLASS_HEIGHT, GLASS_THICKNESS, 0.0, boardCentre(),
       glassFront() - GLASS_THICKNESS), "Glass");
-    var spec = driver;
+    final spec = driver;
     return spec == null ? plain : b.label(b.surfaceDetail(plain, "box.+z", Display(spec)), "Display");
   }
 
   /** The flex circuit: along the glass's back, round the board's lower edge and up its back to the connector. */
   function flex(b:DocumentBuilder):Feature {
-    var w = 14.0, t = 0.12;
-    var gap = glassFront() - (GLASS_THICKNESS + bossHeight()) / 2;
-    var rear = boardBack() - 1.2;
-    var low = boardCentre() - PCB_HEIGHT / 2 - 0.3;
-    var glassBottom = boardCentre() - GLASS_HEIGHT / 2;
-    var zifFront = boardCentre() + zifY() - 2.6;
+    final w = 14.0;
+    final t = 0.12;
+    final gap = glassFront() - (GLASS_THICKNESS + bossHeight()) / 2;
+    final rear = boardBack() - 1.2;
+    final low = boardCentre() - PCB_HEIGHT / 2 - 0.3;
+    final glassBottom = boardCentre() - GLASS_HEIGHT / 2;
+    final zifFront = boardCentre() + zifY() - 2.6;
     return b.label(b.unionAll([
       b.label(box(b, w, glassBottom - low, t, 0.0, (glassBottom + low) / 2, gap - t / 2), "Behind the glass"),
       b.label(box(b, w, t, gap - rear + t, 0.0, low - t / 2, rear - t / 2), "Round the edge"),
@@ -290,8 +294,8 @@ class OledModule extends HmiPart {
   };
 
   function headerPins(b:DocumentBuilder):Feature {
-    var length = HEADER_LENGTH - HEADER_PITCH;
-    var pins:Array<Feature> =
+    final length = HEADER_LENGTH - HEADER_PITCH;
+    final pins:Array<Feature> =
       [for (i in 0...HEADER_PINS) b.label(box(b, length, 0.64, 0.64, headerX0() + HEADER_PITCH + length / 2,
       headerCentre() + (i - (HEADER_PINS - 1) / 2) * HEADER_PITCH, boardBack() - HEADER_PITCH / 2 - 0.32),
       'Pin ${i + 1}')];
@@ -300,7 +304,7 @@ class OledModule extends HmiPart {
 
   /** The 1.25 mm connector, open toward the board's left edge, with a slot for the mating housing. */
   function sevenPinConnector(b:DocumentBuilder):Feature {
-    var body = b.label(box(b, 5.2, 14.01, CONNECTOR_HEIGHT, -24.15, boardCentre() + 0.5,
+    final body = b.label(box(b, 5.2, 14.01, CONNECTOR_HEIGHT, -24.15, boardCentre() + 0.5,
       boardBack() - CONNECTOR_HEIGHT), "Connector body");
     return b.label(b.cutAll(body, [box(b, 3.5, 10.5, 2.2, -24.15 - 1.3, boardCentre() + 0.5, boardBack() - 2.8)],
       ["mating slot"]), "Mating slot");
@@ -312,9 +316,9 @@ class OledModule extends HmiPart {
 
   /** A cylinder of radius `r` up Z through (x, y), from z0 to z1. */
   static function post(b:DocumentBuilder, r:Float, z0:Float, z1:Float, x:Float, y:Float):Feature
-    return b.cylinderAlong(new Vector(x, y, 0), Vector.Z(), r, z0, z1);
+    return b.cylinderAlong(Vector(x, y, 0), Vector.Z(), r, z0, z1);
 
   /** The XY plane through (x, y, z). */
   static function plane(x:Float, y:Float, z:Float):cadkit.modeling.Plane
-    return new cadkit.modeling.Plane(new Vector(x, y, z), Vector.X(), Vector.Z());
+    return cadkit.modeling.Plane(Vector(x, y, z), Vector.X(), Vector.Z());
 }

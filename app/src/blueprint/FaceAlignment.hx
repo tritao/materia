@@ -6,16 +6,11 @@ import machinekit.authoring.OuterFaces.OuterPlane;
 
 /** One gesture, one immutable projection. All distances are in CadKit millimetres. */
 class FaceAlignment {
-  final view:RecipeProjection;
-  final axis:Int;
-  final moving:String;
   final planes:Map<String, Null<OuterPlane>> = [];
   final supports:Map<Int, Null<Float>> = [];
 
-  public function new(view:RecipeProjection, moving:String, axis:Int, ?draft:PartInsertion, initial:Float = 0.0) {
-    this.view = view;
-    this.moving = moving;
-    this.axis = axis;
+  public function new(final view:RecipeProjection, final moving:String, final axis:Int, ?draft:PartInsertion,
+      initial:Float = 0.0) {
     // Freeze both opposing planes at drag start, even when switching modes mid-drag.
     if (draft != null) {
       for (side in [-1, 1]) {

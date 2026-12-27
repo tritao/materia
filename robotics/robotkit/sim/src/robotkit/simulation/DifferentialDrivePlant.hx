@@ -18,18 +18,15 @@ import spatialkit.Pose2;
  * simulation, and the IMU measures the chassis motion.
  */
 class DifferentialDrivePlant {
-  final harness:SimulationHarness;
   public final simulation:Simulation;
-  public final robotIndex:Int;
-  public final base:MobileBase;
   /**
    * Planar base pose after the latest step or teleport: position on the floor
    * and heading (unwrapped). The base keeps its authored roll and pitch.
    */
   public var pose:Pose2 {
     get {
-      var state = simulation.differentialDriveState(robotIndex);
-      return new Pose2(state.x, state.y, state.yaw);
+      final state = simulation.differentialDriveState(robotIndex);
+      return Pose2(state.x, state.y, state.yaw);
     }
   }
   /** Base height, preserved while the plant drives the planar pose. */
@@ -37,17 +34,15 @@ class DifferentialDrivePlant {
     get return simulation.differentialDriveState(robotIndex).height;
   }
 
-  public function new(harness:SimulationHarness, robotIndex:Int, base:MobileBase, ?initialPose:Pose2) {
+  public function new(final harness:SimulationHarness, public final robotIndex:Int, public final base:MobileBase,
+      ?initialPose:Pose2) {
     if (harness == null || robotIndex < 0
       || base == null) {
       throw "Differential-drive plant requires a simulation, robot index, and mobile base";
     }
-    var odometry = base.driveModel.createOdometry();
+    final odometry = base.driveModel.createOdometry();
     if (odometry == null) throw "Differential-drive plant requires a differential drive model";
-    this.harness = harness;
     this.simulation = harness.simulation;
-    this.robotIndex = robotIndex;
-    this.base = base;
     simulation.setDifferentialDrive(robotIndex,
       odometry.leftWheelJoint,
       odometry.rightWheelJoint,
@@ -77,7 +72,7 @@ class DifferentialDrivePlant {
 
   /** Wheel rates, in rad/s, the robot applied during the latest step. */
   public function appliedWheelRates():{left:Float, right:Float} {
-    var state = simulation.differentialDriveState(robotIndex);
+    final state = simulation.differentialDriveState(robotIndex);
     return {left: state.leftWheelRate, right: state.rightWheelRate};
   }
 }

@@ -9,10 +9,9 @@ import machinekit.motion.ServoMotor;
  */
 class SpindleMotor extends ServoMotor {
   public static inline final POWER:Float = 1100;
-  public final highVoltage:Bool;
-  public function new(highVoltage:Bool = false) {
-    var speed = 10000 * 2 * Math.PI / 60; // Independent assumed motor winding limit.
-    var torque = POWER / (speed * 0.8);
+  public function new(public final highVoltage:Bool = false) {
+    final speed = 10000 * 2 * Math.PI / 60; // Independent assumed motor winding limit.
+    final torque = POWER / (speed * 0.8);
     super({
       designation: highVoltage ? "GENERIC-HV-SPINDLE-1100W" : "GENERIC-SPINDLE-1100W",
       ratedTorque: torque,
@@ -33,13 +32,12 @@ class SpindleMotor extends ServoMotor {
       }
     },
       Assumed);
-    this.highVoltage = highVoltage;
   }
-  static final spindleMotorRecipe = new machinekit.cache.Once<ComponentType>();
+  static final spindleMotorRecipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return spindleMotorRecipe.get(() -> new ComponentType("machinekit.milling.spindle-motor",
+    return spindleMotorRecipe.get(() -> ComponentType("machinekit.milling.spindle-motor",
       [machinekit.component.ComponentRecipeSupport.flag("highVoltage", false)],
-      v -> new SpindleMotor(v.boolean("highVoltage"))).numbered(v -> v.boolean("highVoltage")
+      v -> SpindleMotor(v.boolean("highVoltage"))).numbered(v -> v.boolean("highVoltage")
       ? "SPINDLE-MOTOR-ASSUMED-1100W-HV" : "SPINDLE-MOTOR-ASSUMED-1100W-LV")
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("ratedPower", "W", POWER),
@@ -49,7 +47,7 @@ class SpindleMotor extends ServoMotor {
       ]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setBoolean("highVoltage",
+  override public function values():ComponentValues return ComponentValues().setBoolean("highVoltage",
     highVoltage).setToken("material",
     materialSpec());
 }

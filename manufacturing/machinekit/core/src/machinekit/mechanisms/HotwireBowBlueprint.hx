@@ -77,9 +77,9 @@ class HotwireBowBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<HotwireBowParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid HotwireBowParams: $error');
+      case Err(error): throw Exception('Invalid HotwireBowParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -89,22 +89,22 @@ class HotwireBowBlueprint {
     final recommendedPower = MechanismHelpers.clamp(MechanismHelpers.round3(spanMm * 0.14), 20.0, 1200.0);
 
     final controls:Map<String, FieldControl> = [
-      "wirePowerW" => new FieldControl(new ParameterHints([], 20.0, 1200.0, false), true, true,
+      "wirePowerW" => FieldControl(ParameterHints([], 20.0, 1200.0, false), true, true,
         Number(recommendedPower, Power.DIMENSION))
     ];
 
     final density = linearPowerWPerM(Length.mm(spanMm), Power.watts(powerW));
     final findings:Array<ComponentDiagnostic> = [];
     if (density < 60.0) {
-      findings.push(new ComponentDiagnostic("hotwire.power.too-low", "wirePowerW",
+      findings.push(ComponentDiagnostic("hotwire.power.too-low", "wirePowerW",
         'Linear heating density ${MechanismHelpers.round3(density)} W/m is below 60 W/m EPS cutting threshold',
         Warning));
     } else if (density > 350.0) {
-      findings.push(new ComponentDiagnostic("hotwire.power.burnout-risk", "wirePowerW",
+      findings.push(ComponentDiagnostic("hotwire.power.burnout-risk", "wirePowerW",
         'Linear heating density ${MechanismHelpers.round3(density)} W/m exceeds 350 W/m safe NiCr wire limit',
         Warning));
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -191,7 +191,7 @@ class HotwireBowBlueprint {
     final facets:Array<BlueprintFacet> = [
       leftBoltFace.toFacet(),
       rightBoltFace.toFacet(),
-      new BlueprintFacet("machinekit.hotwire-spec", [
+      BlueprintFacet("machinekit.hotwire-spec", [
         "wireSpanMm" => Number(span, Length.DIMENSION),
         "wireDiameterMm" => Number(wireDiaMm, Length.DIMENSION),
         "wirePowerW" => Number(wirePowerWVal, Power.DIMENSION),
@@ -200,7 +200,7 @@ class HotwireBowBlueprint {
         "driveCurrentA" => Number(MechanismHelpers.round3(current.toAmps()), Current.DIMENSION),
         "linearPowerWPerM" => Number(MechanismHelpers.round3(density), "")
       ]),
-      new BlueprintFacet("materialkit.material", [
+      BlueprintFacet("materialkit.material", [
         "id" => Text("aluminum-6061"),
         "insulators" => Text("peek-natural"),
         "wire" => Text("nichrome-80-20")
@@ -210,6 +210,6 @@ class HotwireBowBlueprint {
       "MachineKit Thermal", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 }

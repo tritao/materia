@@ -13,18 +13,14 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * and machining allowances are separate from this finished load-bearing shape.
  * X/Y/Z match RadialPinionCarrier. Host face is explicitly top or axial. */
 class PinionPivotAnchor extends MachineComponent {
-  public final hostZ:Float;
-  public final topMount:Bool;
   public final bores:Array<{id:String, frame:AssemblyFrame, diameter:Float, depth:Float}>;
-  public function new(drawing:String, hostZ:Float, topMount:Bool) {
+  public function new(drawing:String, public final hostZ:Float, public final topMount:Bool) {
     if (!Math.isFinite(hostZ) || hostZ < 55) throw "Pivot anchor needs a declared host beyond its clevis";
     super('PINION-PIVOT-ANCHOR-' + hostZ + '-' + topMount, "Machined pinion pivot anchor", "steel C45");
-    this.hostZ = hostZ;
-    this.topMount = topMount;
     bores = [];
     declareDrawingNumber(drawing);
-    addFacet(new ProcurementIntent(Make("machining")));
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+    addFacet(ProcurementIntent(Make("machining")));
+    addFacet(EngineeringMetadata(ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
     lockManufacturingMaterial("steel C45");
     for (z in [-9.0, 16.0]) {
@@ -83,8 +79,8 @@ class PinionPivotAnchor extends MachineComponent {
   override public function hasGeometry():Bool return true;
   /** Canonical box bounds x0,x1,y0,y1,z0,z1, shared by CAD and local FE. */
   public function stockRegions():Array<Array<Float>> {
-    var end = hostZ - (topMount ? 16 : 8);
-    var regions = [
+    final end = hostZ - (topMount ? 16 : 8);
+    final regions = [
       [-17.0, 27, 24, 30, -9, hostZ + (topMount ? 56 : 0)],
       [-17.0, -13, 30, 90, 26, end],
       [23.0, 27, 30, 90, 26, end],
@@ -106,9 +102,9 @@ class PinionPivotAnchor extends MachineComponent {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var stock = b.label(b.unionAll([for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5])]),
+    final stock = b.label(b.unionAll([for (r in stockRegions()) b.boxBetween(r[0], r[1], r[2], r[3], r[4], r[5])]),
       "Stock");
-    var holes:Array<cadkit.parametric.HoleSpec> = [for (bore in bores) {
+    final holes:Array<cadkit.parametric.HoleSpec> = [for (bore in bores) {
       frame: bore.frame,
       x: 0,
       y: 0,

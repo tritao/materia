@@ -6,7 +6,7 @@ class HobberFastenerChecks {
     if (derivation == null) throw "The hobber derived no fasteners";
     final lines:Array<String> = [];
     for (item in derivation.diagnostics.items) lines.push(item.code + " " + item.message);
-    final sizes = new Map<String, Int>();
+    final sizes = Map<String, Int>();
     for (line in derivation.lines()) {
       sizes.set(line.item.description + " [" + line.item.partNumber + "]",
         line.quantity);

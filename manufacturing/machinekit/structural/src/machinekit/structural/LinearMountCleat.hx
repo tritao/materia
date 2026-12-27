@@ -16,7 +16,7 @@ import materia.assembly.AssemblyFrames as F;
  * Local base spans X=0..28, Y=±32 (end pieces shifted 3 mm inward); web X=0..11. Source dimensions are engineering
  * inputs. Two recessed M6 base clearances and two recessed M6 web clearances have real connectors. */
 class LinearMountCleat extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final height:Float;
   public final bodyShift:Float;
   public static inline final WALL = 11.0;
@@ -34,7 +34,7 @@ class LinearMountCleat extends MachineComponent {
     P.choice("endBias", ["middle", "front", "back"], "middle")
   ];
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(inputs(), overrides);
+    final v = P.resolve(inputs(), overrides);
     height = v.number("height");
     bodyShift = switch (v.token("endBias")) {
       case "front":
@@ -46,7 +46,7 @@ class LinearMountCleat extends MachineComponent {
     };
     if (!Math.isFinite(height) || height < 29 || height > 120) throw "Cleat web height must be 29..120 mm";
     super(numberFor(v), "C45 discrete bolted mount cleat", "steel C45", false, v);
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+    addFacet(EngineeringMetadata(ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
     lockManufacturingMaterial("steel C45");
     for (y in [-18.0, 18.0]) addConnector('base-' + y, Mount, F.axial(BOLT_X, y, BASE - 8 + 1.6));
@@ -59,18 +59,18 @@ class LinearMountCleat extends MachineComponent {
     addConnector("receiver", Mount, AxisBuilder.orient(0, 0, height - 10, [0.0, 1, 0], [-1.0, 0, 0]));
   }
   static function numberFor(v:ComponentValues):String {
-    var height = v.number("height");
-    var size = Dimension.format(height);
-    var bias = v.token("endBias").toUpperCase();
+    final height = v.number("height");
+    final size = Dimension.format(height);
+    final bias = v.token("endBias").toUpperCase();
     if (Float.parse(size.trim()).unwrapOr(Float.NaN) == height) return "LM-C45-CLEAT-H" + size + "-" + bias;
     return machinekit.component.PartNumbers.geometry("LM", "CLEAT-" + bias,
       machinekit.component.ComponentNumberKey.encode(height) + "|" + bias);
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.structural.linear-mount-cleat",
+    return recipe.get(() -> ComponentType("machinekit.structural.linear-mount-cleat",
       inputs(),
-      v -> new LinearMountCleat(v),
+      v -> LinearMountCleat(v),
       false,
       false,
       null,
@@ -84,7 +84,7 @@ class LinearMountCleat extends MachineComponent {
   ];
   /** Exact positive cutting tools, shared with local section integration. */
   public function cutBores():Array<{frame:materia.assembly.AssemblyRecord.AssemblyFrame, diameter:Float, depth:Float}> {
-    var result:Array<{frame:materia.assembly.AssemblyRecord.AssemblyFrame, diameter:Float, depth:Float}> = [];
+    final result:Array<{frame:materia.assembly.AssemblyRecord.AssemblyFrame, diameter:Float, depth:Float}> = [];
     for (y in [-18.0, 18.0]) {
       result.push({frame: F.translation(BOLT_X, y, -1), diameter: 6.6, depth: height + 2});
       result.push({frame: F.translation(BOLT_X, y, BASE - 8), diameter: 13, depth: 8});
@@ -105,12 +105,14 @@ class LinearMountCleat extends MachineComponent {
   }
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var blocks:Array<cadkit.parametric.Feature> = [for (k => r in stockRegions()) b.label(b.boxBetween(r[0], r[1], r[2],
+    final blocks:Array<cadkit.parametric.Feature> =
+      [for (k => r in stockRegions()) b.label(b.boxBetween(r[0], r[1], r[2],
       r[3], r[4], r[5]), k == 0 ? "Base" : "Wall")];
-    var bores = cutBores(), tools:Array<cadkit.parametric.Feature> = [];
+    final bores = cutBores();
+    final tools:Array<cadkit.parametric.Feature> = [];
     for (h in bores) {
-      var axis = F.transformVector(h.frame, 0, 0, 1);
-      tools.push(b.cylinderAlong(new Vector(h.frame.x, h.frame.y, h.frame.z), new Vector(axis.x, axis.y, axis.z),
+      final axis = F.transformVector(h.frame, 0, 0, 1);
+      tools.push(b.cylinderAlong(Vector(h.frame.x, h.frame.y, h.frame.z), Vector(axis.x, axis.y, axis.z),
         h.diameter / 2, 0, h.depth));
     }
     return b.label(b.cutAll(b.label(b.unionAll(blocks), "Cleat"), tools, [for (k in 0...bores.length) 'Bore ${k + 1}']),
@@ -141,38 +143,38 @@ class LinearMountCleat extends MachineComponent {
     for (v in [tangentialN, radialN, axialN]) {
       if (!Math.isFinite(v) || v < 0) throw "Invalid cleat load envelope";
     }
-    var force = Math.sqrt(tangentialN * tangentialN + axialN * axialN);
+    final force = Math.sqrt(tangentialN * tangentialN + axialN * axialN);
     // Conservative net-section bound: debit both washer recesses and
     // both key corridors together, even though the longer toe moves the
     // key corridors outside the web. No gross-section stiffness credit.
-    var netWidth = BODY_LENGTH - 2 * 12.5 - 2 * 6.6, effectiveWall = WALL - WEB_RECESS;
-    var bearing = force / (2 * 6 * effectiveWall), net = force / (netWidth * effectiveWall);
+    final netWidth = BODY_LENGTH - 2 * 12.5 - 2 * 6.6, effectiveWall = WALL - WEB_RECESS;
+    final bearing = force / (2 * 6 * effectiveWall), net = force / (netWidth * effectiveWall);
     // Retain the earlier 20 mm envelope plus the 11 mm added toe.
     // The local model must replace this bound with actual reaction arms.
-    var moment = force * (31 + Math.abs(bodyShift)) + radialN * (height - 10);
-    var bending = 6 * moment / (netWidth * effectiveWall * effectiveWall);
-    var tension = 2 * (radialN / 2 + moment / 24); // factor-two prying allowance
-    var area = 20.1, proof = 830.0, preload = 0.7 * proof * area;
-    var capacity = 0.9 * 1000 * area / 1.25, shearCapacity = 0.6 * 1000 * area / 1.25;
-    var slip = Math.max(0, 2 * preload - 2 * tension) * 0.1;
-    var washerArea = Math.PI * (6 * 6 - 3.3 * 3.3), punchDemand = preload + tension;
-    var washerBearing = punchDemand / washerArea;
+    final moment = force * (31 + Math.abs(bodyShift)) + radialN * (height - 10);
+    final bending = 6 * moment / (netWidth * effectiveWall * effectiveWall);
+    final tension = 2 * (radialN / 2 + moment / 24); // factor-two prying allowance
+    final area = 20.1, proof = 830.0, preload = 0.7 * proof * area;
+    final capacity = 0.9 * 1000 * area / 1.25, shearCapacity = 0.6 * 1000 * area / 1.25;
+    final slip = Math.max(0, 2 * preload - 2 * tension) * 0.1;
+    final washerArea = Math.PI * (6 * 6 - 3.3 * 3.3), punchDemand = preload + tension;
+    final washerBearing = punchDemand / washerArea;
     // Controlled-preload service bearing stays elastic at assumed Fy=235;
     // punching and external-load net/bending checks retain factor 1.5.
-    var punchCapacity = Math.PI * 13 * (BASE - 8) * 235 / Math.sqrt(3) / 1.5;
+    final punchCapacity = Math.PI * 13 * (BASE - 8) * 235 / Math.sqrt(3) / 1.5;
     // The recessed head leaves only 1.5 mm to the base's narrow edge.
     // Check the two remaining shear planes per bolt at the counterbore
     // floor, rather than claiming the gross 13 mm thickness carries them.
-    var edgeLigament = Math.min(BOLT_X, BASE_WIDTH - BOLT_X) - 13 / 2, floor = BASE - 8;
-    var tearout = 2 * 2 * edgeLigament * floor * 235 / Math.sqrt(3) / 1.5;
-    var baseBearing = force / (2 * 6 * floor);
-    var interaction = tension / capacity + (force / 2) / shearCapacity;
-    var engagement = WEB_BOLT_LENGTH - webBoltSeat();
-    var rm = materia.casting.InsertMaterial.InsertMaterials.specification(C45Bright).minimumTensileStrengthMPa;
+    final edgeLigament = Math.min(BOLT_X, BASE_WIDTH - BOLT_X) - 13 / 2, floor = BASE - 8;
+    final tearout = 2 * 2 * edgeLigament * floor * 235 / Math.sqrt(3) / 1.5;
+    final baseBearing = force / (2 * 6 * floor);
+    final interaction = tension / capacity + (force / 2) / shearCapacity;
+    final engagement = WEB_BOLT_LENGTH - webBoltSeat();
+    final rm = materia.casting.InsertMaterial.InsertMaterials.specification(C45Bright).minimumTensileStrengthMPa;
     // Conservative half-cylinder thread shear at (major - pitch), with
     // assumed ultimate shear 0.6 Rm and factor 1.25. Installation preload
     // is included; no friction or pin credit is needed for stripping.
-    var threadCapacity = 0.5 * Math.PI * (6 - 1) * engagement * (0.6 * rm) / 1.25;
+    final threadCapacity = 0.5 * Math.PI * (6 - 1) * engagement * (0.6 * rm) / 1.25;
     return {
       bearingMPa: bearing,
       netMPa: net,

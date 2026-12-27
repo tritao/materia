@@ -58,24 +58,14 @@ typedef CopyCheck = {
  * only in the original.
  */
 class RecipeStructureCopy {
-  public final definition:AssemblyDefinition;
-  public final state:AssemblyStateRecord;
-  public final header:CopiedBlock;
-  public final blocks:Array<CopiedBlock>;
-  public final references:Array<CopiedReference>;
   /** Equivalence report: the recipe rebuilt from `header` and `blocks`, compared with the original. */
   public final report:Array<CopyCheck> = [];
 
   static final referenceFields = ["type", "member", "parent", "child", "document", "seed"];
 
-  function new(definition:AssemblyDefinition, state:AssemblyStateRecord, header:CopiedBlock, blocks:Array<CopiedBlock>,
-      references:Array<CopiedReference>) {
-    this.definition = definition;
-    this.state = state;
-    this.header = header;
-    this.blocks = blocks;
-    this.references = references;
-  }
+  function new(public final definition:AssemblyDefinition, public final state:AssemblyStateRecord,
+      public final header:CopiedBlock, public final blocks:Array<CopiedBlock>,
+      public final references:Array<CopiedReference>) {}
 
   public function equivalent():Bool return report.length > 0 && !report.exists(check -> !check.ok);
 
@@ -90,7 +80,7 @@ class RecipeStructureCopy {
     final header = copyBlock(bytes, source.document.roots[0]);
     final blocks = [for (block in source.document.roots[0].children) copyBlock(bytes, block)];
     final definition = view.definition();
-    final copy = new RecipeStructureCopy(definition, view.state(), header, blocks, map(source, definition, blocks));
+    final copy = RecipeStructureCopy(definition, view.state(), header, blocks, map(source, definition, blocks));
     copy.verify(source, purchases(built.cad));
     return Ok(copy);
   }

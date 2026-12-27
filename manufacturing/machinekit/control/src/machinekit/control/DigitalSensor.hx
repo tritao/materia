@@ -13,31 +13,29 @@ class DigitalSensor extends MachineComponent {
   public static inline final BODY_WIDTH:Float = 12;
   public static inline final BODY_DEPTH:Float = 8;
   public static inline final BODY_HEIGHT:Float = 20;
-  public final kind:String;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(kind:String = "reed") {
+  public function new(public final kind:String = "reed") {
     if (kind != "reed" && kind != "presence" && kind != "scanner"
       && kind != "pressure") {
       throw 'Unknown digital sensor kind "$kind"';
     }
     super('DIGITAL-SENSOR-${kind.toUpperCase()}', '$kind digital sensor', "plastic", true);
-    this.kind = kind;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    addFacet(new machinekit.component.DigitalSensorFacet(kind));
+    addFacet(machinekit.component.DigitalSensorFacet(kind));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "signal", kind: Signal, role: Supply, iface: Unspecified, required: true});
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.control.digital-sensor",
+    return recipe.get(() -> ComponentType("machinekit.control.digital-sensor",
       [ComponentRecipeSupport.choice("kind", ["reed", "presence", "scanner", "pressure"], "reed")],
-      v -> new DigitalSensor(v.token("kind"))).numbered(v -> 'SENSOR-ASSUMED-${v.token("kind").toUpperCase()}')
+      v -> DigitalSensor(v.token("kind"))).numbered(v -> 'SENSOR-ASSUMED-${v.token("kind").toUpperCase()}')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["kind"]));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("kind",
+  override public function values():ComponentValues return ComponentValues().setToken("kind",
     kind).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;

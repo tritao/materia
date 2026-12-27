@@ -38,10 +38,12 @@ class FixedMesh {
       contactTolerance:Float = 0.001,
       contactOffset:Float = 0.0,
       sectionLimit:Float = 2.0):FixedMeshReport {
-    var input = pair.input, zf = input.flexTeeth, zc = input.circularTeeth;
+    final input = pair.input;
+    final zf = input.flexTeeth;
+    final zc = input.circularTeeth;
     if (spline.teeth != zc) throw "circular spline tooth count differs from the pair's";
     if (thetaSamples < 1) throw "need at least one wave-generator angle";
-    var report = new FixedMeshReport {
+    final report = FixedMeshReport {
       name = input.name,
       spline = spline.label,
       contactTolerance,
@@ -49,24 +51,33 @@ class FixedMesh {
     };
     var kin = pair.kinematics;
     if (errors.camAmplitude != 0) {
-      var rn = kin.deformation.neutralRadius;
-      kin = new StrainWaveKinematics(zf, zc,
-        new WaveDeformation(Cams.make(input.cam, rn, input.w0() + errors.camAmplitude), rn));
+      final rn = kin.deformation.neutralRadius;
+      kin = StrainWaveKinematics(zf, zc,
+        WaveDeformation(Cams.make(input.cam, rn, input.w0() + errors.camAmplitude), rn));
     }
-    var pts = pair.boundary(pointSamples), n = pts.length;
-    var regions = [for (p in pts) pair.profile.regionAt(p.norm())];
-    var span = thetaSpan > 0 ? thetaSpan : 2 * Math.PI / zc;
-    var rootR = spline.rootRadius, tipR = spline.tipRadius;
-    var qx = [for (_ in 0...zf * n) 0.0], qy = [for (_ in 0...zf * n) 0.0], qr = [for (_ in 0...zf * n) 0.0];
-    var active = [for (_ in 0...zf) true];
+    final pts = pair.boundary(pointSamples);
+    final n = pts.length;
+    final regions = [for (p in pts) pair.profile.regionAt(p.norm())];
+    final span = thetaSpan > 0 ? thetaSpan : 2 * Math.PI / zc;
+    final rootR = spline.rootRadius;
+    final tipR = spline.tipRadius;
+    final qx = [for (_ in 0...zf * n) 0.0];
+    final qy = [for (_ in 0...zf * n) 0.0];
+    final qr = [for (_ in 0...zf * n) 0.0];
+    final active = [for (_ in 0...zf) true];
     var nextBand = MINBAND;
-    var flankSum = 0, tipSum = 0, firstFlank = 0, firstTip = 0, resolved = 0;
+    var flankSum = 0;
+    var tipSum = 0;
+    var firstFlank = 0;
+    var firstTip = 0;
+    var resolved = 0;
     for (s in 0...thetaSamples) {
-      var theta = thetaFrom + span * s / thetaSamples;
+      final theta = thetaFrom + span * s / thetaSamples;
       // Whole-ring translation errors at this angle.
-      var ox = 0.0, oy = 0.0;
+      var ox = 0.0;
+      var oy = 0.0;
       for (o in errors.offsets) {
-        var a = o.phase + switch o.frame {
+        final a = o.phase + switch o.frame {
           case Fixed: 0.0;
           case Carrier: theta;
           case Flexspline: kin.meanRotation(theta);
@@ -74,15 +85,22 @@ class FixedMesh {
         ox -= o.magnitude * Math.sin(a);
         oy += o.magnitude * Math.cos(a);
       }
-      var rc = Math.cos(-errors.toothRotation), rs = Math.sin(-errors.toothRotation), over = 0.0;
+      final rc = Math.cos(-errors.toothRotation);
+      final rs = Math.sin(-errors.toothRotation);
+      var over = 0.0;
       for (j in 0...zf) {
-        var delta = kin.sectionAngle(j, theta);
+        final delta = kin.sectionAngle(j, theta);
         active[j] = Math.abs(delta - Math.PI * Math.round(delta / Math.PI)) <= sectionLimit;
         if (!active[j]) continue;
-        var pose = kin.pose(j, theta), c = Math.cos(pose.angle), sn = Math.sin(pose.angle);
+        final pose = kin.pose(j, theta);
+        final c = Math.cos(pose.angle);
+        final sn = Math.sin(pose.angle);
         for (i in 0...n) {
-          var x = c * pts[i].x - sn * pts[i].y + pose.tx + ox, y = sn * pts[i].x + c * pts[i].y + pose.ty + oy;
-          var k = j * n + i, x2 = rc * x - rs * y, y2 = rs * x + rc * y;
+          final x = c * pts[i].x - sn * pts[i].y + pose.tx + ox;
+          final y = sn * pts[i].x + c * pts[i].y + pose.ty + oy;
+          final k = j * n + i;
+          final x2 = rc * x - rs * y;
+          final y2 = rs * x + rc * y;
           qx[k] = x2;
           qy[k] = y2;
           qr[k] = Math.sqrt(x2 * x2 + y2 * y2);
@@ -90,29 +108,32 @@ class FixedMesh {
         }
       }
       report.rootBottoming = Math.max(report.rootBottoming, over);
-      var found = false, band = nextBand;
+      var found = false;
+      var band = nextBand;
       while (true) {
-        var drive = new PointSet();
-        var reverse = new PointSet();
+        final drive = PointSet();
+        final reverse = PointSet();
         var radial = 0.0;
         for (k in 0...zf * n) {
           if (!active[(k / n).toInt()]) continue;
           if (qr[k] > rootR || qr[k] < tipR - band) continue;
-          var p = new Vec2(qx[k], qy[k]);
-          var c0 = spline.clearance(p) + contactOffset;
+          final p = Vec2(qx[k], qy[k]);
+          final c0 = spline.clearance(p) + contactOffset;
           if (c0 > band) continue;
-          var eps = 2e-7, lever = RADIAL * qr[k];
-          var cd = at(spline, qx[k], qy[k], 0, 1) + contactOffset, cl = at(spline, qx[k], qy[k], 0, -1) + contactOffset;
-          var sd = (at(spline, qx[k], qy[k], eps, 1) - at(spline, qx[k], qy[k], -eps, 1)) / (2 * eps);
-          var sl = (at(spline, qx[k], qy[k], eps, -1) - at(spline, qx[k], qy[k], -eps, -1)) / (2 * eps);
+          final eps = 2e-7;
+          final lever = RADIAL * qr[k];
+          final cd = at(spline, qx[k], qy[k], 0, 1) + contactOffset;
+          final cl = at(spline, qx[k], qy[k], 0, -1) + contactOffset;
+          final sd = (at(spline, qx[k], qy[k], eps, 1) - at(spline, qx[k], qy[k], -eps, 1)) / (2 * eps);
+          final sl = (at(spline, qx[k], qy[k], eps, -1) - at(spline, qx[k], qy[k], -eps, -1)) / (2 * eps);
           if (c0 <= 0 && (cd <= cl ? -sd < lever : sl < lever)) radial = Math.max(radial, -c0);
           if (cd <= band && -sd >= lever) drive.add(qx[k], qy[k], (k / n).toInt(), k % n, 1);
           if (cl <= band && sl >= lever) reverse.add(qx[k], qy[k], (k / n).toInt(), k % n, -1);
         }
         report.radialOverlap = Math.max(report.radialOverlap, radial);
-        var window = band / (1.01 * rootR);
-        var d = root(drive, spline, contactOffset, true, window, rootR);
-        var r = root(reverse, spline, contactOffset, false, window, rootR);
+        final window = band / (1.01 * rootR);
+        final d = root(drive, spline, contactOffset, true, window, rootR);
+        final r = root(reverse, spline, contactOffset, false, window, rootR);
         if (Math.isNaN(d) || Math.isNaN(r)) {
           if (band >= MAXBAND) break;
           band = Math.min(MAXBAND, 3 * band);
@@ -124,11 +145,14 @@ class FixedMesh {
         report.drive.push(d);
         report.reverse.push(r);
         report.backlash.push(d - r);
-        var dc = contacts(drive, spline, d, contactOffset, contactTolerance, regions, kin, theta, zf);
+        final dc = contacts(drive, spline, d, contactOffset, contactTolerance, regions, kin, theta, zf);
         report.driveContacts.push(dc);
         report.reverseContacts.push(contacts(reverse, spline, r, contactOffset, contactTolerance, regions, kin, theta,
           zf));
-        var fl = 0, tp = 0, best = Math.POSITIVE_INFINITY, bestRegion = ToothRegion.Root;
+        var fl = 0;
+        var tp = 0;
+        var best = Math.POSITIVE_INFINITY;
+        var bestRegion = ToothRegion.Root;
         for (t in dc) {
           switch t.region {
             case Flank: fl++;
@@ -158,9 +182,11 @@ class FixedMesh {
       var sum = 0.0;
       for (d in report.drive) sum += d;
       report.meanDrive = sum / resolved;
-      var lo = Math.POSITIVE_INFINITY, hi = Math.NEGATIVE_INFINITY, sq = 0.0;
+      var lo = Math.POSITIVE_INFINITY;
+      var hi = Math.NEGATIVE_INFINITY;
+      var sq = 0.0;
       for (d in report.drive) {
-        var e = d - report.meanDrive;
+        final e = d - report.meanDrive;
         report.transmissionError.push(e);
         lo = Math.min(lo, e);
         hi = Math.max(hi, e);
@@ -182,7 +208,7 @@ class FixedMesh {
       report.firstContactFlank = firstFlank / resolved;
       report.firstContactTip = firstTip / resolved;
     }
-    var pitchRadius = input.module * zc / 2;
+    final pitchRadius = input.module * zc / 2;
     if (report.rootBottoming > 1e-6) {
       report.interference
         .push('kappa or cam amplitude too large for this circular spline: flexspline tips reach ${report.rootBottoming} mm past its root circle');
@@ -205,8 +231,9 @@ class FixedMesh {
   /** Clearance of the point (x, y) turned by -psi, i.e. the flexspline turned by psi in the drive direction, to the tooth
       on `side` (see `CircularSpline.sideClearance`). */
   @:allow(gearkit.PointSet) static function at(spline:CircularSpline, x:Float, y:Float, psi:Float, side:Int):Float {
-    var c = Math.cos(psi), s = Math.sin(psi);
-    return spline.sideClearance(new Vec2(x * c + y * s, -x * s + y * c), side);
+    final c = Math.cos(psi);
+    final s = Math.sin(psi);
+    return spline.sideClearance(Vec2(x * c + y * s, -x * s + y * c), side);
   }
 
   /** Root of the monotone minimum clearance of `set` against psi, given only its sign (clear or not), starting from psi = 0:
@@ -215,11 +242,14 @@ class FixedMesh {
       bracket half-width times `radius`, plus 10 um) are dropped from the set; they cannot change the sign. */
   static function root(set:PointSet, spline:CircularSpline, offset:Float, decreasing:Bool, window:Float,
       radius:Float):Float {
-    var pa = set.clear(spline, 0, offset, -1);
-    var dir = pa == decreasing ? 1.0 : -1.0, step = 1e-6, a = 0.0, b = 0.0;
+    final pa = set.clear(spline, 0, offset, -1);
+    final dir = pa == decreasing ? 1.0 : -1.0;
+    var step = 1e-6;
+    var a = 0.0;
+    var b = 0.0;
     while (true) {
       b = a + dir * step;
-      var last = Math.abs(b) >= window;
+      final last = Math.abs(b) >= window;
       if (last) b = dir * window;
       if (set.clear(spline, b, offset, -1) != pa) break;
       if (last) return Math.NaN;
@@ -227,7 +257,7 @@ class FixedMesh {
       step *= 4;
     }
     for (_ in 0...80) {
-      var m = 0.5 * (a + b);
+      final m = 0.5 * (a + b);
       if (set.clear(spline, m, offset, 0.5 * Math.abs(b - a) * radius * 1.01 + 0.01) == pa) a = m;
       else b = m;
       if (Math.abs(b - a) < 1e-10) break;
@@ -244,19 +274,21 @@ class FixedMesh {
       kin:StrainWaveKinematics,
       theta:Float,
       zf:Int):Array<ToothContact> {
-    var best = [for (_ in 0...zf) Math.POSITIVE_INFINITY], where = [for (_ in 0...zf) -1];
+    final best = [for (_ in 0...zf) Math.POSITIVE_INFINITY];
+    final where = [for (_ in 0...zf) -1];
     for (k in 0...set.length()) {
-      var c = at(spline, set.x[k], set.y[k], psi, set.side[k]) + offset, t = set.tooth[k];
+      final c = at(spline, set.x[k], set.y[k], psi, set.side[k]) + offset;
+      final t = set.tooth[k];
       if (c < best[t]) {
         best[t] = c;
         where[t] = set.index[k];
       }
     }
-    var out:Array<ToothContact> = [];
+    final out:Array<ToothContact> = [];
     for (t in 0...zf) {
       if (where[t] < 0 || best[t] > tolerance) continue;
-      var delta = kin.sectionAngle(t, theta);
-      out.push(new ToothContact(t, regions[where[t]], best[t], delta - Math.PI * Math.round(delta / Math.PI)));
+      final delta = kin.sectionAngle(t, theta);
+      out.push(ToothContact(t, regions[where[t]], best[t], delta - Math.PI * Math.round(delta / Math.PI)));
     }
     out.sort((a, b) -> std.Comparison.compare(a.tooth, b.tooth));
     return out;
@@ -298,9 +330,9 @@ private class PointSet {
       && FixedMesh.at(spline, x[offender], y[offender], psi, side[offender]) + offset <= 0) {
       return false;
     }
-    var keep:Array<Int> = [];
+    final keep:Array<Int> = [];
     for (k in 0...x.length) {
-      var c = FixedMesh.at(spline, x[k], y[k], psi, side[k]) + offset;
+      final c = FixedMesh.at(spline, x[k], y[k], psi, side[k]) + offset;
       if (c <= 0) {
         offender = k;
         return false;

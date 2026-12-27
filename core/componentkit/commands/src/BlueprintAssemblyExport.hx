@@ -73,7 +73,7 @@ class BlueprintAssemblyExport {
 
   /** Filesystem-safe lowercase slug derived from an assembly name. */
   public static function slugForName(raw:String):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     var lastDash = true;
     for (cp in raw.codePoints()) {
       final isUpper = cp >= 65 && cp <= 90;
@@ -214,7 +214,7 @@ class BlueprintAssemblyExport {
     }
     _ = try ensureParentDirectory(outputPath);
 
-    final tessByHash = new Map<String, Mesh>();
+    final tessByHash = Map<String, Mesh>();
     final meshItems:Array<{
       mesh:Mesh,
       ox:Float,
@@ -313,7 +313,7 @@ class BlueprintAssemblyExport {
       }, String> {
     _ = try ensureParentDirectory(outputPath);
     final lines = assembly.billOfMaterials();
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("sku,description,quantity,unit,component,version,occurrences,category,manufacturer\n");
     for (line in lines) {
       var componentId = "";
@@ -349,11 +349,11 @@ class BlueprintAssemblyExport {
   /** Collect resolved body port frames by occurrence ID. */
   public static function collectBodyPorts(assembly:EvaluatedAssembly,
       compiledOf:(String) -> Null<CompiledBlueprint>):Map<String, Map<String, BlueprintPose>> {
-    final portsByBodyId = new Map<String, Map<String, BlueprintPose>>();
+    final portsByBodyId = Map<String, Map<String, BlueprintPose>>();
     for (occ in assembly.resolved) {
       final compiled = compiledOf(occ.id);
       if (compiled == null) continue;
-      final bodyPorts = new Map<String, BlueprintPose>();
+      final bodyPorts = Map<String, BlueprintPose>();
       for (portName => resolvedPort in compiled.ports) {
         bodyPorts.set(portName, resolvedPort.pose);
       }
@@ -372,13 +372,13 @@ class BlueprintAssemblyExport {
         final qtyStr = AssemblyDrawingMerge.formatQuantity(line.quantity);
         final unitTrim = line.unit.trim();
         final qtyDisplay = (unitTrim != "" && unitTrim != "ea") ? '$qtyStr $unitTrim' : qtyStr;
-        rows.push(new DrawingBomRow('${i + 1}', line.partNumber,
+        rows.push(DrawingBomRow('${i + 1}', line.partNumber,
           AssemblyDrawingMerge.truncateText(line.description, MAX_DRAWING_BOM_DESC_CHARS), qtyDisplay, ""));
       }
       return rows;
     }
 
-    final counts = new Map<String, {partId:String, desc:String, qty:Int}>();
+    final counts = Map<String, {partId:String, desc:String, qty:Int}>();
     final order:Array<String> = [];
     for (occ in assembly.resolved) {
       final existing = counts.get(occ.componentId);
@@ -392,7 +392,7 @@ class BlueprintAssemblyExport {
     for (i in 0...order.length) {
       final entry = counts.get(order[i]);
       if (entry != null) {
-        rows.push(new DrawingBomRow('${i + 1}', entry.partId,
+        rows.push(DrawingBomRow('${i + 1}', entry.partId,
           AssemblyDrawingMerge.truncateText(entry.desc, MAX_DRAWING_BOM_DESC_CHARS), '${entry.qty}', ""));
       }
     }
@@ -421,7 +421,7 @@ class BlueprintAssemblyExport {
     if (assembly.resolved.length == 0) {
       return Err('Assembly "${assembly.name}" has no resolved occurrences to project');
     }
-    final cachedByHash = new Map<String, CachedDrawingPart>();
+    final cachedByHash = Map<String, CachedDrawingPart>();
     final items:Array<{
       mesh:Mesh,
       ox:Float,
@@ -535,9 +535,15 @@ class BlueprintAssemblyExport {
         full: true
       };
     }
-    final sx = c.sx ?? 0.0, sy = c.sy ?? 0.0, sz = c.sz ?? 0.0;
-    final mx = c.mx ?? 0.0, my = c.my ?? 0.0, mz = c.mz ?? 0.0;
-    final ex = c.ex ?? 0.0, ey = c.ey ?? 0.0, ez = c.ez ?? 0.0;
+    final sx = c.sx ?? 0.0;
+    final sy = c.sy ?? 0.0;
+    final sz = c.sz ?? 0.0;
+    final mx = c.mx ?? 0.0;
+    final my = c.my ?? 0.0;
+    final mz = c.mz ?? 0.0;
+    final ex = c.ex ?? 0.0;
+    final ey = c.ey ?? 0.0;
+    final ez = c.ez ?? 0.0;
     return {
       edgeId: c.edgeId + edgeIdOffset,
       cx: wcx,

@@ -17,9 +17,7 @@ import std.text.StringBuilder;
   them in place while the plan is alive, and `segments()` copies them out.
  **/
 class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
-  final owner:Ownedmk_plan_handle;
   var context:Null<ExecutionPlanContext> = null;
-  public final report:ValidationReport;
   /** What a plan check found, set by the compiler that made the plan when it ran one. */
   public var checked:Null<PlanCheckResult> = null;
   /** False only for a certified publication cut inside continuous motion. */
@@ -53,8 +51,8 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   final storedVelocityTolerances:Array<Float>;
   final storedAccelerationTolerances:Array<Float>;
 
-  private function new(owner:Ownedmk_plan_handle,
-      report:ValidationReport,
+  private function new(final owner:Ownedmk_plan_handle,
+      public final report:ValidationReport,
       positions:Array<Float>,
       velocities:Array<Float>,
       accelerations:Array<Float>,
@@ -62,15 +60,13 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
       vTol:Array<Float>,
       aTol:Array<Float>) {
     super();
-    this.owner = owner;
-    this.report = report;
     storedStartPositions = positions.copy();
     storedStartVelocities = velocities.copy();
     storedStartAccelerations = accelerations.copy();
     storedPositionTolerances = pTol.copy();
     storedVelocityTolerances = vTol.copy();
     storedAccelerationTolerances = aTol.copy();
-    var info = new mk_plan_info();
+    final info = new mk_plan_info();
     info.set_struct_size(mk_plan_info.byteSize());
     check(TrajectoryCore.mk_plan_get_info(owner.borrow(), info), "plan.info");
     planId = info.get_plan_id();
@@ -84,24 +80,24 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     jointCount = info.get_joint_count();
     storedEvents = [];
     for (index in 0...info.get_event_count()) {
-      var nativeEvent = new mk_timed_event();
+      final nativeEvent = new mk_timed_event();
       check(TrajectoryCore.mk_plan_get_event(owner.borrow(), index, nativeEvent), "plan.event");
-      var channel = new StringBuilder();
+      final channel = StringBuilder();
       for (i in 0...TrajectoryCoreConstants.MK_EVENT_CHANNEL_BYTES) {
-        var code = nativeEvent.get_channel(i);
+        final code = nativeEvent.get_channel(i);
         if (code == 0) break;
         channel.appendChar(code);
       }
-      var nativeValue = nativeEvent.get_value();
-      var value = switch nativeValue.get_kind() {
+      final nativeValue = nativeEvent.get_value();
+      final value = switch nativeValue.get_kind() {
         case TrajectoryCoreConstants.MK_EVENT_DIGITAL:
           EventValue.Digital(nativeValue.get_digital() != 0);
         case TrajectoryCoreConstants.MK_EVENT_ANALOG:
           EventValue.Analog(nativeValue.get_analog());
         case TrajectoryCoreConstants.MK_EVENT_PROCESS:
-          var command = new StringBuilder();
+          final command = StringBuilder();
           for (i in 0...TrajectoryCoreConstants.MK_EVENT_COMMAND_BYTES) {
-            var code = nativeValue.get_command(i);
+            final code = nativeValue.get_command(i);
             if (code == 0) break;
             command.appendChar(code);
           }
@@ -109,7 +105,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
         default:
           throw "Unknown native event value";
       };
-      var hold = switch nativeEvent.get_hold_policy() {
+      final hold = switch nativeEvent.get_hold_policy() {
         case TrajectoryCoreConstants.MK_EVENT_SAFE_WHILE_HELD:
           HoldPolicy.SafeWhileHeld;
         case TrajectoryCoreConstants.MK_EVENT_RESTORE_ON_RESUME:
@@ -117,7 +113,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
         default:
           HoldPolicy.Keep;
       };
-      storedEvents.push(new TimedEvent(nativeEvent.get_time_ns(), channel.toString(), value, hold));
+      storedEvents.push(TimedEvent(nativeEvent.get_time_ns(), channel.toString(), value, hold));
     }
   }
 
@@ -128,9 +124,9 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
    * events and context remain with this immutable source owner.
    */
   public function copyTrajectory():Trajectory {
-    var copied = TrajectoryCore.mk_plan_copy_trajectory(live());
+    final copied = TrajectoryCore.mk_plan_copy_trajectory(live());
     check(copied.status, "plan.copyTrajectory");
-    return new Trajectory(copied.out_trajectory);
+    return Trajectory(copied.out_trajectory);
   }
   /** Each segment's start, in nanoseconds from the plan's start. */
   public function segmentStarts():NativeSpan<Int64> return TrajectoryCore.mk_plan_segment_starts(live()).ownedBy(this);
@@ -149,7 +145,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
 
   /** Copies the segments out of native memory. */
   public function segments():Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> {
-    var starts = segmentStarts(),
+    final starts = segmentStarts(),
       durations = segmentDurations(),
       degrees = segmentDegrees(),
       coefficients = segmentCoefficients();
@@ -181,9 +177,9 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
 
   /** A separately disposable owner of this same immutable certified plan. */
   public function retain():ExecutionPlan {
-    var retained = TrajectoryCore.mk_plan_retain(live());
+    final retained = TrajectoryCore.mk_plan_retain(live());
     check(retained.status, "plan.retain");
-    var result = new ExecutionPlan(retained.out_retained,
+    final result = ExecutionPlan(retained.out_retained,
       report,
       storedStartPositions,
       storedStartVelocities,
@@ -221,14 +217,14 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
       velocityTolerances:Array<Float>,
       accelerationTolerances:Array<Float>,
       ?events:Array<TimedEvent>):ExecutionPlan {
-    var count = trajectory.jointCount();
+    final count = trajectory.jointCount();
     if (count != limits.jointCount || positions.length != count || velocities.length != count
       || accelerations.length != count || positionTolerances.length != count || velocityTolerances.length != count
       || accelerationTolerances.length != count) {
       throw "Plan start-state joint count mismatch";
     }
     limits = limits.withStartTolerance(positionTolerances);
-    var start = new mk_start_state();
+    final start = new mk_start_state();
     start.set_struct_size(mk_start_state.byteSize());
     start.set_joint_count(count);
     for (joint in 0...count) {
@@ -239,13 +235,13 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
       start.set_velocity_tolerance(joint, velocityTolerances[joint]);
       start.set_acceleration_tolerance(joint, accelerationTolerances[joint]);
     }
-    var spec = new mk_plan_spec();
+    final spec = new mk_plan_spec();
     spec.set_struct_size(mk_plan_spec.byteSize());
     spec.set_plan_id(planId);
     spec.set_model_revision(limits.modelRevision);
     spec.set_calibration_revision(limits.calibrationRevision);
     spec.set_required_capabilities(Int64.ofInt(TrajectoryCoreConstants.MK_CAP_TIMED_TRAJECTORY));
-    var authored = events ?? [];
+    final authored = events ?? [];
     if (authored.length > TrajectoryCoreConstants.MK_MAX_PLAN_EVENTS) throw "Too many timed events in plan";
     if (authored.length > 0) {
       spec.set_required_capabilities(Int64.ofInt(TrajectoryCoreConstants.MK_CAP_TIMED_TRAJECTORY
@@ -254,10 +250,10 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     spec.set_event_count(authored.length);
     var previous = Int64.ofInt(0);
     for (index in 0...authored.length) {
-      var event = authored[index];
+      final event = authored[index];
       if (event == null || Int64.compare(event.timeNs, previous) < 0) throw "Timed events must be sorted";
       previous = event.timeNs;
-      var nativeEvent = new mk_timed_event();
+      final nativeEvent = new mk_timed_event();
       writeAscii(event.channel,
         TrajectoryCoreConstants.MK_EVENT_CHANNEL_BYTES,
         (i, code) -> nativeEvent.set_channel(i, code));
@@ -270,7 +266,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
         case RestoreOnResume:
           TrajectoryCoreConstants.MK_EVENT_RESTORE_ON_RESUME;
       });
-      var nativeValue = new mk_event_value();
+      final nativeValue = new mk_event_value();
       switch event.value {
         case Digital(enabled):
           nativeValue.set_kind(TrajectoryCoreConstants.MK_EVENT_DIGITAL);
@@ -290,16 +286,16 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     }
     spec.set_planning_authority(TrajectoryCoreConstants.MK_AUTHORITY_MATERIA);
     spec.set_start_state(start);
-    var nativeReport = new mk_validation_report();
+    final nativeReport = new mk_validation_report();
     nativeReport.set_struct_size(mk_validation_report.byteSize());
-    var created = TrajectoryCore.mk_plan_create(trajectory.owner.borrow(), spec, limits.nativeValue(), nativeReport);
+    final created = TrajectoryCore.mk_plan_create(trajectory.owner.borrow(), spec, limits.nativeValue(), nativeReport);
     if (created.status
       == TrajectoryCoreConstants.MK_ERROR_LIMIT) {
-      throw new PlanLimitError(new ValidationReport(nativeReport));
+      throw PlanLimitError(ValidationReport(nativeReport));
     }
     check(created.status, "plan.create");
-    return new ExecutionPlan(created.out_plan,
-      new ValidationReport(nativeReport),
+    return ExecutionPlan(created.out_plan,
+      ValidationReport(nativeReport),
       positions,
       velocities,
       accelerations,
@@ -310,7 +306,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
 
   /** Evaluates the same native state while copying only joint positions. */
   public function evaluatePositions(timeSeconds:Float):Array<Float> {
-    var positions:Array<Float> = [];
+    final positions:Array<Float> = [];
     evaluatePositionsInto(timeSeconds, positions);
     return positions;
   }
@@ -319,7 +315,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   public function evaluatePositionsInto(timeSeconds:Float, positions:Array<Float>):Void {
     if (positions == null) throw "Plan position output must not be null";
     if (isClosed()) throw "Native plan has been disposed";
-    var state = TrajectoryStateBuffer.acquire();
+    final state = TrajectoryStateBuffer.acquire();
     defer TrajectoryStateBuffer.release();
     check(TrajectoryCore.mk_plan_evaluate(owner.borrow(), Trajectory.nanoseconds(timeSeconds), state),
       "plan.evaluate");
@@ -335,15 +331,15 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   public function evaluateNanoseconds(timeNs:Int64):TrajectoryState {
     if (isClosed()) throw "Native plan has been disposed";
     if (Int64.compare(timeNs, Int64.ofInt(0)) < 0) throw "Negative native plan time";
-    var state = TrajectoryStateBuffer.acquire();
+    final state = TrajectoryStateBuffer.acquire();
     defer TrajectoryStateBuffer.release();
     check(TrajectoryCore.mk_plan_evaluate(owner.borrow(), timeNs, state), "plan.evaluate");
-    var result = TrajectoryStateBuffer.copyOut();
+    final result = TrajectoryStateBuffer.copyOut();
     return result;
   }
 
   override function release():Void {
-    var previous = context;
+    final previous = context;
     context = null;
     defer owner.close();
     previous?.dispose();
@@ -355,10 +351,10 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
 
   static function writeAscii(value:String, capacity:Int, write:(Int, Int) -> Void):Void {
     if (value == null) throw "Event text does not fit native ABI";
-    var bytes = value.utf8Bytes();
+    final bytes = value.utf8Bytes();
     if (bytes.length == 0 || bytes.length >= capacity) throw "Event text does not fit native ABI";
     for (i in 0...bytes.length) {
-      var code = bytes.get(i);
+      final code = bytes.get(i);
       if (code <= ' '.code || code > '~'.code) throw "Native events need printable ASCII text";
       write(i, code);
     }

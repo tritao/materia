@@ -5,10 +5,8 @@ class FilletTool implements SketchOperationTool {
   public var size:Float = 0;
   public var lastResult:Null<SketchActionResult> = null;
 
-  final keepCorner:Bool;
-  public function new(size:Float = 0, keepCorner:Bool = false) {
+  public function new(size:Float = 0, final keepCorner:Bool = false) {
     this.size = size;
-    this.keepCorner = keepCorner;
   }
 
   public function name():String return "fillet";
@@ -20,5 +18,5 @@ class FilletTool implements SketchOperationTool {
   public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {}
   public function key(editor:SketchEditor, key:String):Bool return false;
   public function cancel(editor:SketchEditor):Bool return false;
-  public function preview():SketchPreview return new SketchPreview();
+  public function preview():SketchPreview return SketchPreview();
 }

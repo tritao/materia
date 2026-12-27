@@ -24,7 +24,6 @@ import std.collections.ReadonlyArray;
  * inspector sections, frame/dispose lifecycle hooks, object kinds, and simulation `SessionProvider`s.
  */
 class DeclaredWorkbench implements Workbench implements Observable {
-  final description:WorkbenchDescriptor;
   final register:(CommandRegistry, WorkbenchHost) -> Void;
   final kinds:Array<ObjectKindProvider>;
   final providers:Array<SessionProvider>;
@@ -44,7 +43,7 @@ class DeclaredWorkbench implements Workbench implements Observable {
   final onDisposeFn:Null<(WorkbenchHost) -> Void>;
   var enabled:Bool;
 
-  public function new(description:WorkbenchDescriptor, escaping register:(CommandRegistry, WorkbenchHost) -> Void,
+  public function new(final description:WorkbenchDescriptor, escaping register:(CommandRegistry, WorkbenchHost) -> Void,
       ?kinds:Array<ObjectKindProvider>, ?providers:Array<SessionProvider>, ?panels:Array<DockPanelDescriptor>,
       ?registerPanelsFn:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
       ?viewportOverlaysFn:(WorkbenchContext) -> Array<ViewportOverlayLayer>,
@@ -59,7 +58,6 @@ class DeclaredWorkbench implements Workbench implements Observable {
       ?onFrameUpdateFn:(WorkbenchHost) -> Void,
       ?onPresentationTickFn:(WorkbenchHost, Float) -> Void,
       ?onDisposeFn:(WorkbenchHost) -> Void) {
-    this.description = description;
     this.register = register;
     this.kinds = kinds ?? [];
     this.providers = providers ?? [];

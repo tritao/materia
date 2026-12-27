@@ -62,8 +62,8 @@ class AssemblyState {
       }
     }
     kinematics = model.kinematics;
-    kinematicState = new KinematicState(kinematics.model);
-    snapshot = new KinematicSnapshot(kinematics.model);
+    kinematicState = KinematicState(kinematics.model);
+    snapshot = KinematicSnapshot(kinematics.model);
     if (state != null) {
       model.validateState(state);
       for (coordinate in state.jointCoordinates) coordinates.set(coordinate.joint, coordinate.value);
@@ -73,14 +73,14 @@ class AssemblyState {
 
   /** Shares immutable topology and compiled kinematics; owns all mutable configuration and evaluated poses. */
   public static function fromModel(model:CompiledAssembly,
-      ?state:AssemblyStateRecord):AssemblyState return new AssemblyState(model.definition,
+      ?state:AssemblyStateRecord):AssemblyState return AssemblyState(model.definition,
     state,
     model);
 
   var orderedTargets:Null<Array<String>> = null;
 
   public function setJoint(id:String, value:Float):Void {
-    var joint = joints.get(id);
+    final joint = joints.get(id);
     if (joint == null || joint.role != AssemblyJointRole.Tree
       || !AssemblyDefinitionCodec.hasCoordinate(joint.type)) {
       throw 'Joint "$id" is not a driving tree joint';
@@ -89,24 +89,26 @@ class AssemblyState {
       != null && value > joint.limits.upper)) {
       throw 'Joint "$id" coordinate is outside its limits';
     }
-    var couplings = definition.couplings ?? [];
+    final couplings = definition.couplings ?? [];
     for (coupling in couplings) {
       if (coupling.target
         == id) {
         throw 'Joint "$id" is driven by coupled joint "${coupling.source}"';
       }
     }
-    var updates = new Map<String, Float>();
+    final updates = Map<String, Float>();
     updates.set(id, value);
     // A target is the sum of its terms, so recompute each one a changed joint reaches, sources first.
-    var changed = new Map<String, Bool>();
+    final changed = Map<String, Bool>();
     changed.set(id, true);
     for (target in couplingOrder()) {
-      var reached = false, sum = 0.0;
+      var reached = false;
+      var sum = 0.0;
       for (coupling in couplings) {
         if (coupling.target == target) {
           if (changed.exists(coupling.source)) reached = true;
-          var updated = updates.get(coupling.source), stored = coordinates.get(coupling.source);
+          final updated = updates.get(coupling.source);
+          final stored = coordinates.get(coupling.source);
           var source = 0.0;
           if (updated != null) source = updated;
           else if (stored != null) source = stored;
@@ -114,7 +116,7 @@ class AssemblyState {
         }
       }
       if (!reached) continue;
-      var follower = joints.get(target);
+      final follower = joints.get(target);
       if (follower == null || !Math.isFinite(sum)
         || (follower.limits.lower != null && sum < follower.limits.lower) || (follower.limits.upper != null
         && sum > follower.limits.upper)) {
@@ -131,11 +133,12 @@ class AssemblyState {
 
   /** Coupled joints with every source before the joints it feeds (the validated terms have no cycle). */
   function couplingOrder():Array<String> {
-    var cached = orderedTargets;
+    final cached = orderedTargets;
     if (cached != null) return cached;
-    var couplings = definition.couplings ?? [];
-    var order:Array<String> = [], placed = new Map<String, Bool>();
-    var targets = [for (coupling in couplings) coupling.target];
+    final couplings = definition.couplings ?? [];
+    final order:Array<String> = [];
+    final placed = Map<String, Bool>();
+    final targets = [for (coupling in couplings) coupling.target];
     function place(target:String):Void {
       if (placed.exists(target)) return;
       placed.set(target, true);
@@ -153,12 +156,12 @@ class AssemblyState {
   }
 
   public function joint(id:String):Float {
-    var joint = joints.get(id);
+    final joint = joints.get(id);
     if (joint == null || joint.role != AssemblyJointRole.Tree
       || !AssemblyDefinitionCodec.hasCoordinate(joint.type)) {
       throw 'Joint "$id" is not a driving tree joint';
     }
-    var value = coordinates.get(id);
+    final value = coordinates.get(id);
     if (value == null) throw 'Missing coordinate for joint "$id"';
     return value;
   }
@@ -192,13 +195,13 @@ class AssemblyState {
   }
 
   function syncKinematicState():Void {
-    var model = kinematics.model;
+    final model = kinematics.model;
     for (dof in 0...model.dofCount()) {
-      var value = coordinates.get(model.dofId(dof));
+      final value = coordinates.get(model.dofId(dof));
       kinematicState.q[dof] = value ?? model.jointDefault[model.dofJoint[dof]];
     }
     for (id => value in rootPoses) {
-      var pose = value;
+      final pose = value;
       if (pose != null) kinematicState.setRootPose(kinematics.body(id), AssemblyFrames.toTransform(pose));
     }
   }
@@ -215,9 +218,9 @@ class AssemblyState {
   }
 
   public function worldConnector(id:String, name:String):AssemblyFrame {
-    var occurrence = occurrences.get(id);
+    final occurrence = occurrences.get(id);
     if (occurrence == null) throw 'Missing assembly occurrence "$id"';
-    var component = components.get(occurrence.definition);
+    final component = components.get(occurrence.definition);
     if (component == null) throw 'Missing assembly component "${occurrence.definition}"';
     for (connector in component.connectors) {
       if (connector.name == name) {
@@ -231,19 +234,23 @@ class AssemblyState {
   /** Closure checks are diagnostic only; dependent coordinates need a loop solver. */
   public function closureResiduals():Array<AssemblyClosureResidual> {
     if (dirty) forwardKinematics();
-    var result:Array<AssemblyClosureResidual> = [];
+    final result:Array<AssemblyClosureResidual> = [];
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Closure) {
-        var first = worldConnector(joint.parent, joint.parentConnector);
-        var second = worldConnector(joint.child, joint.childConnector);
-        var dx = second.x - first.x, dy = second.y - first.y, dz = second.z - first.z;
-        var axisFirst = AssemblyFrames.transformVector(first, joint.axis.x, joint.axis.y, joint.axis.z);
-        var axisSecond = AssemblyFrames.transformVector(second, joint.axis.x, joint.axis.y, joint.axis.z);
+        final first = worldConnector(joint.parent, joint.parentConnector);
+        final second = worldConnector(joint.child, joint.childConnector);
+        final dx = second.x - first.x;
+        final dy = second.y - first.y;
+        final dz = second.z - first.z;
+        final axisFirst = AssemblyFrames.transformVector(first, joint.axis.x, joint.axis.y, joint.axis.z);
+        final axisSecond = AssemblyFrames.transformVector(second, joint.axis.x, joint.axis.y, joint.axis.z);
         var axisDot = Math.abs(axisFirst.x * axisSecond.x + axisFirst.y * axisSecond.y + axisFirst.z * axisSecond.z);
         var position:Float;
-        var along = dx * axisFirst.x + dy * axisFirst.y + dz * axisFirst.z;
+        final along = dx * axisFirst.x + dy * axisFirst.y + dz * axisFirst.z;
         if (joint.type == AssemblyJointType.Prismatic || joint.type == AssemblyJointType.Cylindrical) {
-          var px = dx - along * axisFirst.x, py = dy - along * axisFirst.y, pz = dz - along * axisFirst.z;
+          final px = dx - along * axisFirst.x;
+          final py = dy - along * axisFirst.y;
+          final pz = dz - along * axisFirst.z;
           position = Math.sqrt(px * px + py * py + pz * pz);
         } else if (joint.type == AssemblyJointType.Planar) position = Math.abs(along);
         else position = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -251,7 +258,7 @@ class AssemblyState {
         if (joint.type == AssemblyJointType.Spherical) axisDot = 1;
         var rotation = 0.0;
         if (joint.type == AssemblyJointType.Fixed || joint.type == AssemblyJointType.Prismatic) {
-          var dot = first.qx * second.qx + first.qy * second.qy + first.qz * second.qz + first.qw * second.qw;
+          final dot = first.qx * second.qx + first.qy * second.qy + first.qz * second.qz + first.qw * second.qw;
           rotation = 1 - Math.abs(dot);
         }
         result.push({joint: joint.id, position: position, axis: 1 - axisDot, rotation: rotation});
@@ -263,7 +270,7 @@ class AssemblyState {
   /** Check closures using a one-micrometre default in the definition's length unit. */
   public function checkClosures():Void {
     for (residual in closureResiduals()) {
-      var joint = joints.get(residual.joint);
+      final joint = joints.get(residual.joint);
       if (joint == null) throw 'Missing assembly joint "${residual.joint}"';
       var tolerance = joint.closureTolerance;
       if (tolerance == null) tolerance = 1e-6 / LengthUnit.metresPerUnit(definition.lengthUnit ?? "mm");
@@ -289,20 +296,21 @@ class AssemblyState {
     definition order.
    */
   public function dependentJoints():Array<String> {
-    var parentJoint = new Map<String, KinematicJoint>();
+    final parentJoint = Map<String, KinematicJoint>();
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Tree) parentJoint.set(joint.child, joint);
     }
-    var coupled = new Map<String, Bool>();
+    final coupled = Map<String, Bool>();
     if (definition.couplings != null) {
       for (coupling in definition.couplings) coupled.set(coupling.target, true);
     }
-    var onLoop = new Map<String, Bool>();
+    final onLoop = Map<String, Bool>();
     for (closure in definition.joints) {
       if (closure.role == AssemblyJointRole.Closure) {
         // Occurrences from each end up to its root, then the joints below their lowest common ancestor.
-        var fromParent = pathToRoot(closure.parent, parentJoint), fromChild = pathToRoot(closure.child, parentJoint);
-        var common = new Map<String, Bool>();
+        final fromParent = pathToRoot(closure.parent, parentJoint);
+        final fromChild = pathToRoot(closure.child, parentJoint);
+        final common = Map<String, Bool>();
         for (step in fromParent) common.set(step.occurrence, true);
         var meet:Null<String> = null;
         for (step in fromChild) {
@@ -329,10 +337,10 @@ class AssemblyState {
     occurrence:String,
     joint:Null<KinematicJoint>
   }> {
-    var path:Array<{occurrence:String, joint:Null<KinematicJoint>}> = [];
+    final path:Array<{occurrence:String, joint:Null<KinematicJoint>}> = [];
     var current:Null<String> = start;
     while (current != null) {
-      var joint = parentJoint.get(current);
+      final joint = parentJoint.get(current);
       path.push({occurrence: current, joint: joint});
       current = joint?.parent;
     }
@@ -340,18 +348,18 @@ class AssemblyState {
   }
 
   public function record():AssemblyStateRecord {
-    var values:Array<AssemblyJointCoordinate> = [];
+    final values:Array<AssemblyJointCoordinate> = [];
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Tree
         && AssemblyDefinitionCodec.hasCoordinate(joint.type)) {
-        var value = coordinates.get(joint.id);
+        final value = coordinates.get(joint.id);
         if (value == null) throw 'Missing coordinate for joint "${joint.id}"';
         values.push({joint: joint.id, value: value});
       }
     }
-    var roots:Array<AssemblyRootPose> = [];
+    final roots:Array<AssemblyRootPose> = [];
     for (occurrence in definition.occurrences) {
-      var pose = rootPoses.get(occurrence.id);
+      final pose = rootPoses.get(occurrence.id);
       if (pose != null) {
         roots.push({
           occurrence: occurrence.id,
@@ -359,7 +367,7 @@ class AssemblyState {
         });
       }
     }
-    var result:AssemblyStateRecord = {
+    final result:AssemblyStateRecord = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       definition: definition.id,
       jointCoordinates: values,

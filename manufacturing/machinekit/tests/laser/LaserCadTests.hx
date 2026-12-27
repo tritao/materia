@@ -15,11 +15,11 @@ class LaserCadTests {
   }
 
   public static function main():Void {
-    var profiler = new LaserLineProfiler();
-    var facet = LaserLineProfilerFacet.of(profiler);
+    final profiler = LaserLineProfiler();
+    final facet = LaserLineProfilerFacet.of(profiler);
     if (facet == null) throw "Physical profiler declares its optical calibration";
     checks++;
-    var config = facet.configuration();
+    final config = facet.configuration();
     check(config.width == 256 && config.height == 64 && config.nearMeters == 0.02 && config.sheetNormal[2] == 1
       && config.transverseAxis[1] == -1 && config.deliveryLatencySeconds == 0.02,
       "CAD calibration preserves camera axes, metric units and timing");
@@ -27,62 +27,64 @@ class LaserCadTests {
     check(facet.configuration().sheetNormal[2] == 1, "Export cannot mutate physical optical calibration");
     check(Math.abs(profiler.massProperties().mass - LaserLineProfiler.MASS) < 1e-9,
       "Profiler has declared physical mass");
-    var body = profiler.geometry();
+    final body = profiler.geometry();
     check(Math.abs(body.shape.volume() - LaserLineProfiler.LENGTH * LaserLineProfiler.WIDTH * LaserLineProfiler.HEIGHT)
       < 0.01,
       "Profiler housing is derived from its declared CAD dimensions");
-    var bounds = body.shape.bounds();
-    var minY = bounds.get_min().get_y(), maxY = bounds.get_max().get_y();
+    final bounds = body.shape.bounds();
+    final minY = bounds.get_min().get_y();
+    final maxY = bounds.get_max().get_y();
     check(Math.abs(minY + LaserLineProfiler.WINDOW_INSET) < 1e-5
       && Math.abs(maxY - minY - LaserLineProfiler.WIDTH) < 1e-5,
       "Full CAD housing sits behind its explicitly inset optical window");
     check(Math.abs(profiler.massProperties().centreOfMass.y - (minY + maxY) / 2) < 1e-5,
       "Declared mass centre follows the actual housing around the offset window");
     body.close();
-    var tracking = new ArmWeldingToolFixture(45, true).build(new RobotFlange(50));
-    var sensors = RobotScene.robotSensors(tracking, "tool/");
+    final tracking = ArmWeldingToolFixture(45, true).build(RobotFlange(50));
+    final sensors = RobotScene.robotSensors(tracking, "tool/");
     check(sensors.length == 1 && sensors[0].kind == "laser" && sensors[0].mount.occurrence == "tool/profiler"
       && sensors[0].mount.connector == "camera", "Tracking tool exports its mounted sensor from CAD facets");
-    var poses = tracking.solvedPoses();
-    var profilerPose = poses.get("profiler"), torchPose = poses.get("torch");
+    final poses = tracking.solvedPoses();
+    final profilerPose = poses.get("profiler");
+    final torchPose = poses.get("torch");
     if (profilerPose == null || torchPose == null) throw "Missing tracking tool poses";
-    var camera = AssemblyFrames.compose(profilerPose, tracking.memberConnectorFrame("profiler", "camera"));
-    var tcp = AssemblyFrames.compose(torchPose, tracking.memberConnectorFrame("torch", "tcp"));
-    var relative = AssemblyFrames.compose(AssemblyFrames.inverse(tcp), camera);
-    var exposed = machinekit.welding.WeldingTorch.STICKOUT + machinekit.welding.WeldingTorch.TIP_PROTRUSION;
+    final camera = AssemblyFrames.compose(profilerPose, tracking.memberConnectorFrame("profiler", "camera"));
+    final tcp = AssemblyFrames.compose(torchPose, tracking.memberConnectorFrame("torch", "tcp"));
+    final relative = AssemblyFrames.compose(AssemblyFrames.inverse(tcp), camera);
+    final exposed = machinekit.welding.WeldingTorch.STICKOUT + machinekit.welding.WeldingTorch.TIP_PROTRUSION;
     check(relative.x > 0 && Math.abs(relative.y) < 1e-8 && -relative.z > exposed
       && -relative.z < exposed + machinekit.welding.WeldingTorch.NOZZLE_LENGTH,
       "Physical optical window is beside the nozzle rather than behind its neck");
-    var rimDistance = relative.x * exposed / (-relative.z);
+    final rimDistance = relative.x * exposed / (-relative.z);
     check(rimDistance >= machinekit.welding.WeldingTorch.NOZZLE_R + LaserLineProfiler.OPTICAL_CLEARANCE - 1e-8,
       "CAD optical ray reaches the wire tip without passing through the nozzle rim");
     check(rimDistance - (1 - exposed / (-relative.z)) * machinekit.welding.WeldingRecipe.MAX_LEG
       >= machinekit.welding.WeldingTorch.NOZZLE_R + LaserLineProfiler.OPTICAL_CLEARANCE - 1e-8,
       "Camera rays clear the nozzle across the entire recipe-sized profile section");
-    var tipDistance = relative.x * machinekit.welding.WeldingTorch.STICKOUT / (-relative.z);
+    final tipDistance = relative.x * machinekit.welding.WeldingTorch.STICKOUT / (-relative.z);
     check(tipDistance >= machinekit.welding.WeldingTorch.TIP_R + LaserLineProfiler.OPTICAL_CLEARANCE,
       "CAD optical ray also clears the exposed contact tip");
-    var laser:materia.project.SceneArtifact.SceneArtifactLaser = sensors[0].laser
-      ?? throw new Exception("Missing laser");
+    final laser:materia.project.SceneArtifact.SceneArtifactLaser = sensors[0].laser
+      ?? throw Exception("Missing laser");
     check(laser.width == 1024 && laser.height == 256,
       "Tracking camera declares the endpoint sampling resolution in its CAD calibration");
-    var sheetNormal = AssemblyFrames.transformVector(relative, laser.sheetNormal[0], laser.sheetNormal[1],
+    final sheetNormal = AssemblyFrames.transformVector(relative, laser.sheetNormal[0], laser.sheetNormal[1],
       laser.sheetNormal[2]);
-    var transverse = AssemblyFrames.transformVector(relative, laser.transverseAxis[0], laser.transverseAxis[1],
+    final transverse = AssemblyFrames.transformVector(relative, laser.transverseAxis[0], laser.transverseAxis[1],
       laser.transverseAxis[2]);
     check(Math.abs(transverse.x) < 1e-8 && Math.abs(transverse.y - 1) < 1e-8 && Math.abs(transverse.z) < 1e-8,
       "Profile ordering follows the torch's lateral axis across both fillet faces");
-    var sheetOffset = laser.sheetOffsetMeters * 1000 + sheetNormal.x * relative.x + sheetNormal.y * relative.y
+    final sheetOffset = laser.sheetOffsetMeters * 1000 + sheetNormal.x * relative.x + sheetNormal.y * relative.y
       + sheetNormal.z * relative.z;
-    var push = machinekit.welding.WeldSeam.PUSH_ANGLE;
+    final push = machinekit.welding.WeldSeam.PUSH_ANGLE;
     check(Math.abs(sheetOffset) < 1e-8 && Math.abs(sheetNormal.x - Math.cos(push)) < 1e-8
       && Math.abs(sheetNormal.z - Math.sin(push)) < 1e-8,
       "CAD projector defines the recipe's exact cross-section through the nominal wire tip");
     check(Math.abs(laser.sheetOffsetMeters) > 0.02, "Triangulating camera is physically outside the projector plane");
-    var projectorPose = poses.get("projector");
+    final projectorPose = poses.get("projector");
     if (projectorPose == null) throw "Missing projector pose";
-    var emitter = AssemblyFrames.compose(projectorPose, tracking.memberConnectorFrame("projector", "emitter"));
-    var projected = AssemblyFrames.compose(AssemblyFrames.inverse(tcp), emitter);
+    final emitter = AssemblyFrames.compose(projectorPose, tracking.memberConnectorFrame("projector", "emitter"));
+    final projected = AssemblyFrames.compose(AssemblyFrames.inverse(tcp), emitter);
     check(projected.x > 0 && projected.y > 0 && Math.abs(projected.z - relative.z) < 1e-8,
       "Camera and laser have distinct CAD optical windows");
     check(projected.y * exposed / (-projected.z)
@@ -91,23 +93,24 @@ class LaserCadTests {
     check(Math.abs(sheetNormal.x * projected.x + sheetNormal.y * projected.y + sheetNormal.z * projected.z
       - sheetOffset) < 1e-8,
       "Calibrated sheet is derived from the physical emitter window");
-    var seam = new machinekit.welding.WeldSeam({member: "base", face: "top"}, {member: "post", face: "side"},
-      machinekit.welding.WeldSeam.JointType.Fillet, new cadkit.modeling.Vector(0, 0, 0),
-      new cadkit.modeling.Vector(0, 40, 0), new cadkit.modeling.Vector(0, 0, 1), new cadkit.modeling.Vector(1, 0, 0),
+    final seam = machinekit.welding.WeldSeam({member: "base", face: "top"}, {member: "post", face: "side"},
+      machinekit.welding.WeldSeam.JointType.Fillet, cadkit.modeling.Vector(0, 0, 0),
+      cadkit.modeling.Vector(0, 40, 0), cadkit.modeling.Vector(0, 0, 1), cadkit.modeling.Vector(1, 0, 0),
       5.0, 1, machinekit.welding.WeldSeam.PUSH_ANGLE, 0.0);
-    var seamFrame = seam.frameAtParameter(0.0).toAssemblyFrame();
-    var section = AssemblyFrames.transformVector(seamFrame, sheetNormal.x, sheetNormal.y, sheetNormal.z);
+    final seamFrame = seam.frameAtParameter(0.0).toAssemblyFrame();
+    final section = AssemblyFrames.transformVector(seamFrame, sheetNormal.x, sheetNormal.y, sheetNormal.z);
     check(Math.abs(Math.abs(section.x * seam.tangent().x + section.y * seam.tangent().y + section.z * seam.tangent().z)
       - 1) < 1e-8,
       "The mounted projector observes a perpendicular section at the CAD push angle");
-    var view = AssemblyFrames.compose(seamFrame, relative), look = AssemblyFrames.transformVector(view, 1, 0, 0);
+    final view = AssemblyFrames.compose(seamFrame, relative);
+    final look = AssemblyFrames.transformVector(view, 1, 0, 0);
     check(Math.abs(look.x) > 0.5 && Math.abs(look.z) > 0.5,
       "Both CAD fillet faces have a nongrazing view from the physical camera");
-    check(RobotScene.robotSensors(new ArmWeldingToolFixture().build(new RobotFlange(50)), "tool/").length == 0,
+    check(RobotScene.robotSensors(ArmWeldingToolFixture().build(RobotFlange(50)), "tool/").length == 0,
       "Ordinary torch does not acquire an undeclared optical device");
-    var mobile = new MobileWeldingRobotFixture(null, null, null, true);
-    var mobileSensors = RobotScene.robotSensors(mobile, "robot/");
-    var laserSensors = [for (sensor in mobileSensors) if (sensor.kind == "laser") sensor];
+    final mobile = MobileWeldingRobotFixture(null, null, null, true);
+    final mobileSensors = RobotScene.robotSensors(mobile, "robot/");
+    final laserSensors = [for (sensor in mobileSensors) if (sensor.kind == "laser") sensor];
     check(mobile.tracking && laserSensors.length == 1 && laserSensors[0].mount.occurrence == "robot/arm/tool/profiler",
       "Mobile tracking configuration carries and exports its physical torch profiler");
     check([for (sensor in mobileSensors) if (sensor.kind == "lidar") sensor].length == 1,

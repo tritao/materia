@@ -17,7 +17,7 @@ class FrameAssemblyDrag implements SceneAssemblyDrag {
   }
 
   public function flush():Bool {
-    var target = pending;
+    final target = pending;
     if (finished || target == null) return false;
     pending = null;
     drag.setFreeDetents(freeDetents);

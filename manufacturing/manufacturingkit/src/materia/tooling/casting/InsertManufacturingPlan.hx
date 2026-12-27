@@ -106,7 +106,7 @@ class InsertManufacturingPlan {
     });
 
   public static function build(insert:CastingToolingInsert):InsertManufacturingJob {
-    var spec = switch insert.origin {
+    final spec = switch insert.origin {
       case Fabricated(manufacturing):
         InsertManufacturingCodec.snapshot(InsertManufacturingCodec.record(manufacturing));
       case Catalogue(_):
@@ -114,7 +114,8 @@ class InsertManufacturingPlan {
     };
     InsertManufacturingCodec.references(spec, insert.holes, insert.interfaces);
     if (spec.material.grade != insert.material.grade) throw "Insert manufacturing grade differs from source stock";
-    var operations:Array<InsertOperationRecord> = [], missing:Array<String> = [];
+    var operations:Array<InsertOperationRecord> = [];
+    final missing:Array<String> = [];
     function add(suffix:String,
         kind:InsertOperationKind, stage:InsertOperationStage, ids:Array<String>):Void operations.push({
           id: materia.tooling.ToolingIds.derive("make-", insert.id, "-" + suffix),
@@ -127,25 +128,25 @@ class InsertManufacturingPlan {
     if (spec.processReference is Unresolved(reason)) {
       missing.push(reason);
     }
-    var holes = insert.holes.copy();
+    final holes = insert.holes.copy();
     holes.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (hole in holes) {
-      var routes = spec.holeRoutes.filter(choice -> choice.holeId == hole.id);
+      final routes = spec.holeRoutes.filter(choice -> choice.holeId == hole.id);
       if (routes.length == 0) {
         missing.push("hole route " + hole.id);
         continue;
       }
-      var stage = routes[0].route
+      final stage = routes[0].route
         == InsertHoleRoute.BeforeCasting ? InsertOperationStage.BeforeCasting : InsertOperationStage.AfterCasting;
-      var holeHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex();
-      var suffix = holeHash.slice(holeHash.startIndex(), holeHash.utf8Bytes().textIndex(12));
+      final holeHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex();
+      final suffix = holeHash.slice(holeHash.startIndex(), holeHash.utf8Bytes().textIndex(12));
       add("drill-" + suffix, stage == InsertOperationStage.BeforeCasting ? Drill : TransferDrill, stage, [hole.id]);
       if (hole.thread != null) add("tap-" + suffix, Tap, stage, [hole.id]);
     }
-    var requirements = insert.interfaces.copy();
+    final requirements = insert.interfaces.copy();
     requirements.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (requirement in requirements) {
-      var kind:Null<InsertOperationKind> = switch requirement.route {
+      final kind:Null<InsertOperationKind> = switch requirement.route {
         case InterfaceRoute.Machined:
           MachineInterface;
         case InterfaceRoute.Ground:
@@ -160,7 +161,7 @@ class InsertManufacturingPlan {
           throw "Unknown source finishing route";
       };
       if (kind != null) {
-        var reqHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(requirement.id)).toHex();
+        final reqHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(requirement.id)).toHex();
         add("finish-" + reqHash.slice(reqHash.startIndex(), reqHash.utf8Bytes().textIndex(12)),
           kind,
           InsertOperationStage.AfterCasting,
@@ -172,7 +173,7 @@ class InsertManufacturingPlan {
     add("bond", PrepareBondSurface, InsertOperationStage.BeforeCasting, [insert.id]);
     if (insert.anchorage is Bolted(_, anchors)) {
       for (anchor in anchors) {
-        var anchorHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(anchor.id)).toHex();
+        final anchorHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(anchor.id)).toHex();
         add("anchor-" + anchorHash.slice(anchorHash.startIndex(), anchorHash.utf8Bytes().textIndex(12)),
           FitAnchors,
           InsertOperationStage.BeforeCasting,
@@ -180,26 +181,26 @@ class InsertManufacturingPlan {
       }
     }
     add("inspect", Inspect, InsertOperationStage.BeforeCasting, [insert.id]);
-    var finishing = operations.filter(operation -> operation.kind == MachineInterface
+    final finishing = operations.filter(operation -> operation.kind == MachineInterface
       || operation.kind == GrindInterface || operation.kind == ReplicateInterface || operation.kind == AdjustInterface);
     operations = operations.filter(operation -> operation.stage
       == InsertOperationStage.BeforeCasting).concat(finishing).concat(operations.filter(operation -> operation.stage
       == InsertOperationStage.AfterCasting && !finishing.contains(operation)));
-    var hasPostCastOperations = operations.any(operation -> operation.stage
+    final hasPostCastOperations = operations.any(operation -> operation.stage
       == InsertOperationStage.AfterCasting);
     if (hasPostCastOperations) {
       add("post-deburr", Deburr, InsertOperationStage.AfterCasting, [insert.id]);
       add("post-clean", Clean, InsertOperationStage.AfterCasting, [insert.id]);
       add("post-inspect", Inspect, InsertOperationStage.AfterCasting, [insert.id]);
     }
-    var inspections = inspectionRequirements(spec, insert);
+    final inspections = inspectionRequirements(spec, insert);
     for (inspection in inspections) {
       if (!inspection.declared) missing.push("inspection " + inspection.key);
     }
-    var validation:Array<ToolingValidation> = [];
-    var holeBudgets = mountingHoleReports(spec);
+    final validation:Array<ToolingValidation> = [];
+    final holeBudgets = mountingHoleReports(spec);
     for (report in holeBudgets) {
-      var rule = mountingRule(insert.id, report.holeId);
+      final rule = mountingRule(insert.id, report.holeId);
       validation.push(report.status == ToolingCheckStatus.Pending ? ToolingReadiness.pending(rule,
         [insert.id],
         report.message) : check(rule,
@@ -207,9 +208,9 @@ class InsertManufacturingPlan {
         report.status,
         report.message));
     }
-    var fit = materia.casting.InsertBlankFit.assess(insert.body,
-      spec.blank),
-      blankRule = "fabrication.insert.blank." + insert.id;
+    final fit = materia.casting.InsertBlankFit.assess(insert.body,
+      spec.blank);
+    final blankRule = "fabrication.insert.blank." + insert.id;
     switch fit {
       case Unselected:
         validation.push(ToolingReadiness.pending(blankRule,
@@ -225,7 +226,7 @@ class InsertManufacturingPlan {
       case Unsupported(reason):
         validation.push(check(blankRule, insert.id, ToolingCheckStatus.Unsupported, reason));
     }
-    var planRule = "fabrication.insert.plan." + insert.id;
+    final planRule = "fabrication.insert.plan." + insert.id;
     validation.push(missing.length == 0 ? check(planRule,
       insert.id,
       ToolingCheckStatus.Pass,
@@ -241,8 +242,8 @@ class InsertManufacturingPlan {
         [insert.id],
         "Execute and record inspection after post-cast finishing and drilling before service assembly."));
     }
-    var unresolved = holes.filter(hole -> !spec.holeRoutes.any(choice -> choice.holeId == hole.id));
-    var geometryRule = "fabrication.insert.hole-geometry." + insert.id;
+    final unresolved = holes.filter(hole -> !spec.holeRoutes.any(choice -> choice.holeId == hole.id));
+    final geometryRule = "fabrication.insert.hole-geometry." + insert.id;
     validation.push(unresolved.length > 0 ? ToolingReadiness.pending(geometryRule,
       [insert.id],
       "Declare the manufacturing stage of source holes before qualifying pre-cast insert geometry.")
@@ -265,12 +266,13 @@ class InsertManufacturingPlan {
       holeId:String):String return "fabrication.insert.mounting-hole." + insertId + "." + holeId;
 
   public static function mountingHoleReports(spec:InsertManufacturing):Array<InsertMountHoleReport> {
-    var reports:Array<InsertMountHoleReport> = [];
+    final reports:Array<InsertMountHoleReport> = [];
     for (requirement in spec.mountingRequirements) {
-      var assessed = HoleClearanceBudgets.assess(requirement.budget);
+      final assessed = HoleClearanceBudgets.assess(requirement.budget);
       var route:Null<InsertHoleRoute> = null;
       var status:ToolingCheckStatus = ToolingCheckStatus.Pending;
-      var missing:Array<String> = [], message = "";
+      var missing:Array<String> = [];
+      var message = "";
       switch HoleClearanceBudgets.choose(requirement.budget, requirement.permittedRoutes) {
         case UsePreCast(margin):
           route = InsertHoleRoute.BeforeCasting;
@@ -332,7 +334,7 @@ class InsertManufacturingPlan {
   }
 
   static function finishGeometry(insert:CastingToolingInsert):ToolingValidation {
-    var rule = "fabrication.insert.finish-geometry." + insert.id;
+    final rule = "fabrication.insert.finish-geometry." + insert.id;
     if (insert.interfaces.length == 0 && insert.finish != materia.casting.InsertSpec.InsertFinish.AsSupplied
       && insert.finish != materia.casting.InsertSpec.InsertFinish.SourceAsCast) {
       return ToolingReadiness.pending(rule,
@@ -351,7 +353,8 @@ class InsertManufacturingPlan {
           ToolingCheckStatus.Unsupported,
           [for (issue in issues) issue.interfaceIds.join(", ") + ": " + issue.message].join("; "));
       case Resolved(steel):
-        var error:Null<String> = null, box = materia.casting.InsertFinishing.box(steel);
+        var error:Null<String> = null;
+        final box = materia.casting.InsertFinishing.box(steel);
         try {
           if (box != null && steel.removedSteel.length
             > 0) {
@@ -381,10 +384,10 @@ class InsertManufacturingPlan {
 
   static function inspectionRequirements(spec:InsertManufacturing,
       insert:CastingToolingInsert):Array<InsertInspectionRequirement> {
-    var result:Array<InsertInspectionRequirement> = [];
+    final result:Array<InsertInspectionRequirement> = [];
     function add(kind:InsertInspectionKind, ids:Array<String>, stage:InsertInspectionStage):Void {
-      var key = (kind:String) + (ids.length == 0 ? "" : "/" + ids[0]);
-      var declarations = spec.inspections.filter(inspection -> InsertManufacturingCodec.inspectionKey(inspection)
+      final key = (kind:String) + (ids.length == 0 ? "" : "/" + ids[0]);
+      final declarations = spec.inspections.filter(inspection -> InsertManufacturingCodec.inspectionKey(inspection)
         == key);
       var tolerance:Null<Float> = null;
       if (declarations.length == 1) {
@@ -413,16 +416,16 @@ class InsertManufacturingPlan {
         [],
         InsertInspectionStage.BeforeCasting);
     }
-    var holes = insert.holes.copy();
+    final holes = insert.holes.copy();
     holes.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (hole in holes) {
-      var route = spec.holeRoutes.filter(choice -> choice.holeId == hole.id);
-      var stage = route.length == 0 ? InsertInspectionStage.Undecided : route[0].route
+      final route = spec.holeRoutes.filter(choice -> choice.holeId == hole.id);
+      final stage = route.length == 0 ? InsertInspectionStage.Undecided : route[0].route
         == InsertHoleRoute.BeforeCasting ? InsertInspectionStage.BeforeCasting : InsertInspectionStage.AfterCasting;
       add(InsertInspectionKind.HolePosition, [hole.id], stage);
       if (hole.thread != null) add(InsertInspectionKind.ThreadGauge, [hole.id], stage);
     }
-    var interfaces = insert.interfaces.copy();
+    final interfaces = insert.interfaces.copy();
     interfaces.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (requirement in interfaces) {
       if (requirement.geometry is Plane(_)) {

@@ -19,25 +19,25 @@ class ClockObservationTests {
   }
 
   static function exerciseTripSwitch():Void {
-    var model = new RobotModel("switch-clock-test");
-    var base = model.addLink(new Link("base"));
-    var tool = model.addLink(new Link("tool"));
-    var joint = model.addJoint(new Joint("axis", JointType.Revolute, base, tool));
-    joint.limits = new JointLimits(-2, 2, 3, 10, 10);
-    var frame = model.addFrame(new robotkit.model.Frame("home-frame", base));
-    var sensor = new robotkit.model.Sensor("home", "trip_switch");
+    final model = RobotModel("switch-clock-test");
+    final base = model.addLink(Link("base"));
+    final tool = model.addLink(Link("tool"));
+    final joint = model.addJoint(Joint("axis", JointType.Revolute, base, tool));
+    joint.limits = JointLimits(-2, 2, 3, 10, 10);
+    final frame = model.addFrame(robotkit.model.Frame("home-frame", base));
+    final sensor = robotkit.model.Sensor("home", "trip_switch");
     sensor.frame = frame;
     model.addSensor(sensor);
-    model.addSwitch(new robotkit.model.JointSwitch("home", "axis", "home-frame", "home", -1, -0.01, 0, 0));
-    var harness = new SimulationHarness(0.01);
+    model.addSwitch(robotkit.model.JointSwitch("home", "axis", "home-frame", "home", -1, -0.01, 0, 0));
+    final harness = SimulationHarness(0.01);
     defer harness.dispose();
-    var runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(model,
-      new robotkit.profile.RobotProfile()));
-    var robot = new SimulatedRobot("switch-clock-test", runtime, "switch-clock-test", ["base", "tool"], ["axis"]);
+    final runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(model,
+      robotkit.profile.RobotProfile()));
+    final robot = SimulatedRobot("switch-clock-test", runtime, "switch-clock-test", ["base", "tool"], ["axis"]);
     var previousClock = "";
     for (epoch in 0...3) {
       for (_ in 0...30) harness.step();
-      var snapshot = robot.snapshot();
+      final snapshot = robot.snapshot();
       check(snapshot.sourceClockId != previousClock, "Trip switch reset creates a fresh joint clock epoch");
       var observed:Null<robotkit.core.SensorFrame> = null;
       for (index in 0...snapshot.sensors.length) {
@@ -59,15 +59,15 @@ class ClockObservationTests {
   }
 
   static function exercise(device:Bool):Void {
-    var model = new RobotModel("clock-test");
-    var base = model.addLink(new Link("base"));
-    var tool = model.addLink(new Link("tool"));
-    var joint = model.addJoint(new Joint("axis", JointType.Revolute, base, tool));
-    joint.limits = new JointLimits(-2, 2, 3, 10, 10);
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    final model = RobotModel("clock-test");
+    final base = model.addLink(Link("base"));
+    final tool = model.addLink(Link("tool"));
+    final joint = model.addJoint(Joint("axis", JointType.Revolute, base, tool));
+    joint.limits = JointLimits(-2, 2, 3, 10, 10);
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     blueprint.sensors.truncate(0);
     if (!device) {
-      blueprint.sensors.push(new RobotRuntimeSensorBlueprint("encoder",
+      blueprint.sensors.push(RobotRuntimeSensorBlueprint("encoder",
         "joint_encoder",
         "base",
         "base",
@@ -75,7 +75,7 @@ class ClockObservationTests {
         [0.0, 0.0, 0.0],
         [0.0, 0.0, 0.0, 1.0]));
     }
-    blueprint.sensors.push(new RobotRuntimeSensorBlueprint("external",
+    blueprint.sensors.push(RobotRuntimeSensorBlueprint("external",
       "tool_contact",
       "tool",
       "tool",
@@ -84,16 +84,16 @@ class ClockObservationTests {
       [0.0, 0.0, 0.0, 1.0]));
     var options:Null<VirtualDeviceOptions> = null;
     if (device) {
-      options = new VirtualDeviceOptions();
+      options = VirtualDeviceOptions();
       options.offsetTicks = Int64.ofInt(70000);
       options.driftPpm = 125;
     }
-    var harness = new SimulationHarness(0.01);
-    var runtime = harness.simulation.addRobot(blueprint, null, options);
-    var robot = new SimulatedRobot("clock-test", runtime, "clock-test", ["base", "tool"], ["axis"]);
+    final harness = SimulationHarness(0.01);
+    final runtime = harness.simulation.addRobot(blueprint, null, options);
+    final robot = SimulatedRobot("clock-test", runtime, "clock-test", ["base", "tool"], ["axis"]);
     try {
       for (_ in 0...30) harness.step();
-      var first = robot.snapshot();
+      final first = robot.snapshot();
       check(first.sourceClockId.startsWith(device ? "robotkit.device." : "robotkit.simulation."),
         "The endpoint factory declares the actual joint clock");
       check(first.sourceClockId == runtime.endpoint.sourceClockId(), "Robot adapter retains endpoint clock identity");
@@ -106,24 +106,24 @@ class ClockObservationTests {
         check(first.sensors.get(0).sourceClockId == first.sourceClockId, "Native encoder shares the endpoint clock");
       }
       runtime.publishSensorFrame("external", [0.0], Int64.ofInt(1), first.sourceTimestampNs, "unspecified");
-      var unknown = robot.snapshot();
-      var external = unknown.sensors.get(unknown.sensors.length - 1);
+      final unknown = robot.snapshot();
+      final external = unknown.sensors.get(unknown.sensors.length - 1);
       check(external.sourceClockId == "unspecified", "Unknown external clocks remain unresolved");
       runtime.publishSensorFrame("external", [0.0], Int64.ofInt(2), first.sourceTimestampNs, "independent.device.0");
-      var explicit = robot.snapshot();
+      final explicit = robot.snapshot();
       check(explicit.sensors.get(explicit.sensors.length - 1).sourceClockId == "independent.device.0",
         "External device clocks are preserved rather than reassigned");
       for (_ in 0...100) harness.step();
-      var later = robot.snapshot();
-      var elapsed = Int64.toFloat(later.sourceTimestampNs - first.sourceTimestampNs);
+      final later = robot.snapshot();
+      final elapsed = Int64.toFloat(later.sourceTimestampNs - first.sourceTimestampNs);
       check(Math.abs(elapsed - (device ? 1000125000.0 : 1000000000.0)) < (device ? 11000000.0 : 10.0),
         "Joint timestamps follow their endpoint oscillator including board drift");
       harness.reset();
       check(runtime.endpoint.sourceClockId() != later.sourceClockId,
         "Shared-session reset invalidates the old epoch immediately");
-      var resetClock = runtime.endpoint.sourceClockId();
+      final resetClock = runtime.endpoint.sourceClockId();
       for (_ in 0...30) harness.step();
-      var after = robot.snapshot();
+      final after = robot.snapshot();
       check(after.sourceClockId == resetClock, "New observations use the reset epoch");
       check(after.sourceClockId != first.sourceClockId, "Repeating a prior timestamp cannot reuse its epoch");
       if (!device) {
@@ -142,9 +142,10 @@ class ClockObservationTests {
 
   public static function run():Void {
     checks = 0;
-    var a = new SourceClock("device"), b = new SourceClock("device");
+    final a = SourceClock("device");
+    final b = SourceClock("device");
     check(a.id() != b.id(), "Independent owners never infer a shared clock from its domain name");
-    var old = a.id();
+    final old = a.id();
     a.observe(Int64.ofInt(10));
     a.observe(Int64.ofInt(9));
     check(a.id() != old, "Unexpected clock regression creates a distinct epoch");
@@ -156,7 +157,7 @@ class ClockObservationTests {
 
   public static function main():Void {
     if (std.process.Environment.arguments().length > 0 && std.process.Environment.arguments()[0] == "--identity") {
-      println(new SourceClock("device").id());
+      println(SourceClock("device").id());
       return;
     }
     run();

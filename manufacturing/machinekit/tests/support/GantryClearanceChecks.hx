@@ -12,16 +12,16 @@ import materia.assembly.AssemblyDefinition;
 
 /** OCCT checks across moving bodies; fixed-body contacts and declared drive meshes are interfaces. */
 class GantryClearanceChecks {
-  final posedCache = new PosedParts();
-  final members = new Map<String, machinekit.component.MachineComponent>();
-  final localBoxes = new Map<String, PartBox>();
-  final body = new Map<String, String>();
-  final interfaces = new Map<String, Bool>();
-  final sensors = new Map<String, Bool>();
+  final posedCache = PosedParts();
+  final members = Map<String, machinekit.component.MachineComponent>();
+  final localBoxes = Map<String, PartBox>();
+  final body = Map<String, String>();
+  final interfaces = Map<String, Bool>();
+  final sensors = Map<String, Bool>();
   final rackMeshes:Array<{pinion:String, rack:String}> = [];
   final shaftSeatings:Array<{parent:String, child:String}> = [];
   final chains:Array<{id:String, axis:String, chain:machinekit.motion.CableChain, offset:Float}> = [];
-  final chainById = new Map<String, {id:String, axis:String, chain:machinekit.motion.CableChain, offset:Float}>();
+  final chainById = Map<String, {id:String, axis:String, chain:machinekit.motion.CableChain, offset:Float}>();
   final chainPositions:Map<String, Float> = [];
   final chainRouted:Map<String, Float> = [];
   final clearPairs:Map<String, Bool> = [];
@@ -37,7 +37,7 @@ class GantryClearanceChecks {
       for (member in group.occurrences) body.set(member, group.id);
     }
     for (binding in gantry.cableChainBindings) {
-      var entry = {id: binding.member, axis: binding.axis, chain: binding.chain, offset: binding.positionOffset};
+      final entry = {id: binding.member, axis: binding.axis, chain: binding.chain, offset: binding.positionOffset};
       chains.push(entry);
       chainById.set(binding.member, entry);
       chainPositions.set(binding.member, 0.0);
@@ -53,11 +53,11 @@ class GantryClearanceChecks {
         shaftSeatings.push({parent: joint.parent, child: joint.child});
       }
     }
-    var description = gantry.describe().machine;
+    final description = gantry.describe().machine;
     if (definition.switches != null) {
       for (contact in definition.switches) sensors.set(contact.part, true);
     }
-    var transmissions = description.transmissions;
+    final transmissions = description.transmissions;
     if (transmissions != null) {
       for (relation in transmissions) {
         switch relation.source {
@@ -76,10 +76,10 @@ class GantryClearanceChecks {
         }
       }
     }
-    var paths = description.beltPaths;
+    final paths = description.beltPaths;
     if (paths != null) {
       for (path in paths) {
-        var clamp = path.clamp;
+        final clamp = path.clamp;
         if (clamp != null) allow(path.belt, clamp.instanceId);
       }
     }
@@ -113,26 +113,26 @@ class GantryClearanceChecks {
 
   /** Members are moved to their poses only for pairs whose boxes, the local boxes carried to the poses, overlap. */
   public function check(state:AssemblyState):Void {
-    var placed = new Map<String, Part>();
-    var boxes = new Map<String, PartBox>();
-    var ids:Array<String> = [];
+    final placed = Map<String, Part>();
+    final boxes = Map<String, PartBox>();
+    final ids:Array<String> = [];
     function dispose():Void {
       for (part in placed) {
         if (!part.shape.isClosed()) part.close();
       }
     }
     function at(id:String):Part {
-      var world = placed.get(id);
+      final world = placed.get(id);
       if (world != null) return world;
-      var chain = chainById.get(id);
+      final chain = chainById.get(id);
       var moved:Part;
       if (chain != null) {
         final active = chain;
-        var routed = chainRouted.get(id) ?? active.chain.n("travel") / 2;
+        final routed = chainRouted.get(id) ?? active.chain.n("travel") / 2;
         moved = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(active.chain.recordAt(b,
           routed, ComponentDetail.Preview), state.worldPose(id)));
       } else {
-        var component = members.get(id);
+        final component = members.get(id);
         if (component == null) throw "Gantry clearance member is missing";
         moved = posedCache.posed(component, state.worldPose(id), ComponentDetail.Preview);
       }
@@ -140,32 +140,34 @@ class GantryClearanceChecks {
       return moved;
     }
     function signature(a:String, b:String):String {
-      var relative =
+      final relative =
         materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(state.worldPose(a)),
         state.worldPose(b));
-      var rotation = [relative.qx, relative.qy, relative.qz, relative.qw], largest = 0;
+      var rotation = [relative.qx, relative.qy, relative.qz, relative.qw];
+      var largest = 0;
       for (i in 1...4) {
         if (Math.abs(rotation[i]) > Math.abs(rotation[largest])) largest = i;
       }
       if (rotation[largest] < 0) rotation = [for (value in rotation) -value];
-      var values = [relative.x, relative.y, relative.z].concat(rotation);
+      final values = [relative.x, relative.y, relative.z].concat(rotation);
       return a + "|" + b + "|" + [for (value in values) '${Math.ffloor(value
         * 1e12 + 0.5)}'].join(",") + "|"
         + '${chainPositions.get(a)}' + "|" + '${chainPositions.get(b)}';
     }
     function overlap(a:String, b:String):Float {
-      var first = at(a), second = at(b);
-      var common = first.intersect(second);
+      final first = at(a);
+      final second = at(b);
+      final common = first.intersect(second);
       defer common.close();
-      var volume = common.volume();
+      final volume = common.volume();
       return volume;
     }
     {
       defer dispose();
       for (binding in chains) {
-        var position = state.joint(binding.axis);
+        final position = state.joint(binding.axis);
         if (chainPositions.get(binding.id) != position) {
-          var routed = binding.chain.geometryAt(position + binding.offset);
+          final routed = binding.chain.geometryAt(position + binding.offset);
           localBoxes.set(binding.id, PosedParts.boxOf(routed));
           routed.close();
           chainPositions.set(binding.id, position);
@@ -173,25 +175,27 @@ class GantryClearanceChecks {
         }
       }
       for (id in members.keys()) {
-        var local = localBoxes.get(id);
+        final local = localBoxes.get(id);
         if (local == null) throw "Missing gantry geometry";
         boxes.set(id, PosedParts.carried(local, state.worldPose(id)));
         ids.push(id);
       }
-      var clashes:Array<String> = [];
+      final clashes:Array<String> = [];
       for (i in 0...ids.length) {
         for (j in i + 1...ids.length) {
-          var a = ids[i], b = ids[j];
+          final a = ids[i];
+          final b = ids[j];
           // Separate sensor bodies cannot occupy the same space even when
           // both mounts belong to one fixed structural body.
-          var sensorPair = sensors.exists(a) && sensors.exists(b);
+          final sensorPair = sensors.exists(a) && sensors.exists(b);
           if ((!sensorPair && body.get(a) == body.get(b)) || interfaces.exists(a + "|" + b)) continue;
-          var boxA = boxes.get(a), boxB = boxes.get(b);
+          final boxA = boxes.get(a);
+          final boxB = boxes.get(b);
           if (boxA == null || boxB == null) throw "Missing gantry bounds";
           if (!boxesOverlap(boxA, boxB)) continue;
-          var key = signature(a, b);
+          final key = signature(a, b);
           if (clearPairs.exists(key)) continue;
-          var volume = overlap(a, b);
+          final volume = overlap(a, b);
           if (volume <= 1e-3) clearPairs.set(key, true);
           if (volume > 1e-3) clashes.push('$a / $b: $volume mm³');
         }
@@ -201,12 +205,13 @@ class GantryClearanceChecks {
           state.joint("y"), state.joint("z")].join(", ") + ":\n" + clashes.join("\n");
       }
       for (pair in shaftSeatings) {
-        var parentBox = boxes.get(pair.parent), childBox = boxes.get(pair.child);
+        final parentBox = boxes.get(pair.parent);
+        final childBox = boxes.get(pair.child);
         if (parentBox == null || childBox == null) throw "Missing shaft seating bounds";
         if (!boxesOverlap(parentBox, childBox)) continue;
-        var key = signature(pair.parent, pair.child);
+        final key = signature(pair.parent, pair.child);
         if (clearPairs.exists(key)) continue;
-        var volume = overlap(pair.parent, pair.child);
+        final volume = overlap(pair.parent, pair.child);
         if (volume <= 1e-3) clearPairs.set(key, true);
         if (volume > 1e-3) throw 'Shaft does not fit ${pair.child}: $volume mm³';
       }
@@ -214,26 +219,26 @@ class GantryClearanceChecks {
       for (pair in rackMeshes) {
         // A rack repeats every pitch and a pinion every tooth. Reuse only
         // congruent relative poses; the separate tooth sweep covers the period.
-        var part = pinions.get(pair.pinion);
+        final part = pinions.get(pair.pinion);
         if (part == null) throw "Missing rack pinion";
-        var wheel = machinekit.transmission.RackGeometry.pinion(part);
-        var relative =
+        final wheel = machinekit.transmission.RackGeometry.pinion(part);
+        final relative =
           materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(state.worldPose(pair.rack)),
           state.worldPose(pair.pinion));
-        var joint = shaftJoints.get(pair.pinion);
+        final joint = shaftJoints.get(pair.pinion);
         if (joint == null) throw "Rack pinion has no shaft joint";
         function periodic(value:Float, period:Float):Float {
-          var phase = value - period * Math.ffloor(value / period);
+          final phase = value - period * Math.ffloor(value / period);
           return phase < 1e-9 || period - phase < 1e-9 ? 0 : phase;
         }
-        var key = pair.pinion + "|" + [for (value in [
+        final key = pair.pinion + "|" + [for (value in [
           relative.x,
           relative.y,
           periodic(relative.z, Math.PI * wheel.moduleSize),
           periodic(state.joint(joint), 2 * Math.PI / wheel.teeth)
         ]) '${Math.ffloor(value * 1e9 + 0.5)}'].join(",");
         if (clearMeshPhases.exists(key)) continue;
-        var volume = overlap(pair.pinion, pair.rack);
+        final volume = overlap(pair.pinion, pair.rack);
         if (volume <= 0.05) clearMeshPhases.set(key, true);
         if (volume > 0.05) throw 'Rack/pinion tooth interference ${pair.pinion}: $volume mm³';
       }

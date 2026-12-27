@@ -10,14 +10,12 @@ import std.collections.ReadonlyArray;
 class RetimingErrorBudget {
   public static inline final NATIVE_SHARE = 0.5;
   final limits:Array<Float>;
-  public final spent:Float;
-  public function new(limits:ReadonlyArray<Float>, spent:Float = 0.0) {
+  public function new(limits:ReadonlyArray<Float>, public final spent:Float = 0.0) {
     if (limits == null || limits.length == 0
       || !Math.isFinite(spent) || spent < 0) {
       throw "Retiming needs finite reserved geometry allowances";
     }
     this.limits = limits.copy();
-    this.spent = spent;
     for (limit in limits) {
       if (!Math.isFinite(limit)
         || limit <= 0 || spent > limit) {
@@ -35,7 +33,7 @@ class RetimingErrorBudget {
     return half;
   }
   /** The other half is passed to native lowering before source publication. */
-  public static function reserve(original:Array<Float>):RetimingErrorBudget return new RetimingErrorBudget([for (value in original)
+  public static function reserve(original:Array<Float>):RetimingErrorBudget return RetimingErrorBudget([for (value in original)
     value - nativeAllowance(value)]);
   public function jointCount():Int return limits.length;
   public function allowances():ReadonlyArray<Float> return limits;
@@ -44,24 +42,25 @@ class RetimingErrorBudget {
       || values.length == 0 || values[0] == null) {
       throw "Retiming needs every source's geometry reserve";
     }
-    var limits = values[0].allowances().copy(), spent = 0.0;
+    final limits = values[0].allowances().copy();
+    var spent = 0.0;
     for (value in values) {
       if (value == null
         || value.jointCount() != limits.length) {
         throw "Retiming sources have different geometry budgets";
       }
-      var next = value.allowances();
+      final next = value.allowances();
       for (joint in 0...limits.length) limits[joint] = Math.min(limits[joint], next[joint]);
       spent = Math.max(spent, value.spent);
     }
-    return new RetimingErrorBudget(limits, spent);
+    return RetimingErrorBudget(limits, spent);
   }
   public function nextTolerance(preferred:Float):Float {
     if (!Math.isFinite(preferred) || preferred <= 0) throw "Retiming needs a positive requested accuracy";
     var remaining = Math.POSITIVE_INFINITY;
     for (limit in limits) remaining = Math.min(remaining, limit - spent);
     // Retain headroom for further restarts and outward-rounded accumulation.
-    var tolerance = Math.min(preferred, remaining / 2);
+    final tolerance = Math.min(preferred, remaining / 2);
     if (!Math.isFinite(tolerance) || tolerance <= 0
       || spent + tolerance <= spent) {
       throw "Held restart has exhausted its representable geometry reserve";
@@ -75,7 +74,7 @@ class RetimingErrorBudget {
     }
     // One binary64 successor encloses addition rounding, including subnormals;
     // never recover budget by concatenating fresh successor windows.
-    var total = FloatBits.fromInt64(Int64.add(FloatBits.toInt64(spent + tolerance), Int64.ofInt(1)));
-    return new RetimingErrorBudget(limits, total);
+    final total = FloatBits.fromInt64(Int64.add(FloatBits.toInt64(spent + tolerance), Int64.ofInt(1)));
+    return RetimingErrorBudget(limits, total);
   }
 }

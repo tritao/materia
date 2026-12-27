@@ -26,8 +26,8 @@ private final class SheetStocksSlot {
 class SheetStockSessionProvider implements SessionProvider {
   public static inline final ID = "sheet-stocks";
   /** Physical sheet stocks constructed during environment build before tool and mission assembly. */
-  public static final STOCKS = new SessionKey<Array<SimulatedSheetStock>>("sheets.stocks",
-    raw -> (raw as? SheetStocksSlot)?.value, value -> new SheetStocksSlot(value));
+  public static final STOCKS = SessionKey<Array<SimulatedSheetStock>>("sheets.stocks",
+    raw -> (raw as? SheetStocksSlot)?.value, value -> SheetStocksSlot(value));
 
   public function new() {}
 
@@ -36,13 +36,13 @@ class SheetStockSessionProvider implements SessionProvider {
   /** All live physical sheet stocks in the session. */
   public static function stocks(members:SessionMembers):Array<SimulatedSheetStock>
     return [for (member in members.membersOf(ID)) member as? SimulatedSheetStock
-      ?? throw new Exception("Expected SimulatedSheetStock session member")];
+      ?? throw Exception("Expected SimulatedSheetStock session member")];
 
   /** The physical sheet stock for scene id `id`, or null when absent. */
   public static function stock(members:SessionMembers, id:String):Null<SimulatedSheetStock> {
     for (member in members.membersOf(ID)) {
-      var candidate = member as? SimulatedSheetStock
-        ?? throw new Exception("Expected SimulatedSheetStock session member");
+      final candidate = member as? SimulatedSheetStock
+        ?? throw Exception("Expected SimulatedSheetStock session member");
       if (candidate.id == id) return candidate;
     }
     return null;
@@ -53,21 +53,21 @@ class SheetStockSessionProvider implements SessionProvider {
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
 
   public function environmentBuilt(build:SessionBuild):Void {
-    var created = build.get(STOCKS);
+    final created = build.get(STOCKS);
     if (created == null || created.length == 0) return;
-    var payloads = new Map<String, SimulatedSuctionPayload>();
-    var carriers = new Map<String, SimulationPartCarrier>();
-    var sheetsById = new Map<String, SimulatedSheet>();
+    final payloads = Map<String, SimulatedSuctionPayload>();
+    final carriers = Map<String, SimulationPartCarrier>();
+    final sheetsById = Map<String, SimulatedSheet>();
     for (item in created) {
       build.add(ID, item, SessionOrder.SHEETS);
-      payloads.set(item.id, new SheetSuctionPayload(item.sheet));
-      carriers.set(item.id, new SheetStockCarrier(build.simulation, item));
+      payloads.set(item.id, SheetSuctionPayload(item.sheet));
+      carriers.set(item.id, SheetStockCarrier(build.simulation, item));
       sheetsById.set(item.id, item.sheet);
     }
     build.put(SimulatedToolsSessionProvider.SUCTION_PAYLOADS, payloads);
     build.put(MissionSessionProvider.PART_CARRIERS, carriers);
-    var bending:processkit.session.MissionBending.MissionBendingAdapter =
-      new PressBrakeMissionAdapter(build.session, sheetsById);
+    final bending:processkit.session.MissionBending.MissionBendingAdapter =
+      PressBrakeMissionAdapter(build.session, sheetsById);
     build.put(MissionSessionProvider.BENDING, bending);
   }
 

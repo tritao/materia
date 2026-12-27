@@ -14,22 +14,23 @@ class FasteningPhaseTests {
   }
   public static function main():Void run(false);
   public static function run(relocate:Bool):Void {
-    var assets = CabinetToolExchange.prepare(CabinetClosureCell.scene(), CabinetToolSet.cabinetTools());
-    var assembly = new CabinetBackplateAssembly(assets), owner = assembly.owner;
+    final assets = CabinetToolExchange.prepare(CabinetClosureCell.scene(), CabinetToolSet.cabinetTools());
+    final assembly = CabinetBackplateAssembly(assets);
+    final owner = assembly.owner;
     var sequence:Null<CabinetControllerSequence> = null;
     try {
       owner.select("driver");
       owner.approachFastening();
-      var missions = assets.scene.missions;
+      final missions = assets.scene.missions;
       if (missions == null || missions.length == 0) throw "Fixture lost its mission";
-      var jobs = [for (step in missions[0].steps) materia.project.SceneScrewInvocation.job(step.screw,
+      final jobs = [for (step in missions[0].steps) materia.project.SceneScrewInvocation.job(step.screw,
         missions[0].steps)];
-      var controller = [for (job in jobs) if (job != null && job.clamped == "work/controller") job];
-      var cover = [for (job in jobs) if (job != null && job.clamped == "work/cover") job];
+      final controller = [for (job in jobs) if (job != null && job.clamped == "work/controller") job];
+      final cover = [for (job in jobs) if (job != null && job.clamped == "work/cover") job];
       check(jobs.length == 20 && controller.length == 2 && cover.length == 4,
         "Fixture must retain all twenty actual jobs");
-      var generation = assembly.recipe.run.generation;
-      final seq = new CabinetControllerSequence(owner, null,
+      final generation = assembly.recipe.run.generation;
+      final seq = CabinetControllerSequence(owner, null,
         completion -> assembly.recipe.fastened(completion, generation), [controller[0].screw]);
       sequence = seq;
       var clock = owner.cell.timeSeconds;
@@ -52,15 +53,15 @@ class FasteningPhaseTests {
       check(owner.cell.timeSeconds == clock && owner.cell.parent(controller[1].screw) == null,
         "Repeated accepted jobs must refuse the entire phase before the next screw moves");
       if (relocate) {
-        var relative = owner.worldPose(controller[0].frame).inverse().compose(owner.worldPose(controller[0].screw));
-        var start = owner.worldPose("work/backplate");
-        var offset = spatialkit.Transform3.from(new spatialkit.Vec3(0.004, 0.003, 0.002),
-          new spatialkit.Quat(0, 0, Math.sin(0.0025), Math.cos(0.0025)));
+        final relative = owner.worldPose(controller[0].frame).inverse().compose(owner.worldPose(controller[0].screw));
+        final start = owner.worldPose("work/backplate");
+        final offset = spatialkit.Transform3.from(spatialkit.Vec3(0.004, 0.003, 0.002),
+          spatialkit.Quat(0, 0, Math.sin(0.0025), Math.cos(0.0025)));
         owner.cell.detach("work/backplate");
         owner.cell.observe("work/backplate", offset.compose(start));
         owner.planner.observationsChanged();
-        var expected = owner.worldPose(controller[0].frame).compose(relative),
-          actual = owner.worldPose(controller[0].screw);
+        final expected = owner.worldPose(controller[0].frame).compose(relative);
+        final actual = owner.worldPose(controller[0].screw);
         check(owner.cell.timeSeconds == clock && sequence.attached(controller[0]) && actual.translation()
           .sub(expected.translation()).norm() < 1e-9 && actual.rotation().angularDistance(expected.rotation()) < 1e-7,
           "Retained screw must follow its moved support without another scene or clock");
@@ -76,8 +77,8 @@ class FasteningPhaseTests {
         && assembly.recipe.run.completed().contains("fasten-controller"),
         "Later phase must reuse the runner owner and complete bound recipe receipts");
       for (job in controller) {
-        var actual = owner.worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
-        var seat = owner.worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
+        final actual = owner.worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+        final seat = owner.worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
         check(sequence.attached(job) && owner.cell.parent(job.screw) == job.frame
           && actual.translation().sub(seat.translation()).norm() < 0.00005,
           "Both phase attachments must remain at their live support seats");

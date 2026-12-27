@@ -46,13 +46,13 @@ class ScriptedSetupTests {
   }
 
   public static function run():Void {
-    var session = new ProjectDocumentSession();
-    var setup = session.openScript(TwoRobotSetupScript.REFERENCE);
+    final session = ProjectDocumentSession();
+    final setup = session.openScript(TwoRobotSetupScript.REFERENCE);
     check(setup.sensors.configuredRobotIds().length == 2, "script creates two stable robots");
-    var lidar:Sensor = Present.of(setup.sensors.selected());
+    final lidar:Sensor = Present.of(setup.sensors.selected());
     check(lidar != null && lidar.frame != null && lidar.frame.link.id == "arm",
       "script attaches LiDAR to its articulated link");
-    var ownership:ScriptOwnership = Present.of(session.scriptOwnership);
+    final ownership:ScriptOwnership = Present.of(session.scriptOwnership);
     check(ownership != null && ownership.document == session.document
       && setup.scene.document == session.document && setup.sensors.document == session.document,
       "script overrides, scene and sensors share the project history instance");
@@ -61,8 +61,8 @@ class ScriptedSetupTests {
     ownership.setOverridesEnabled(true);
     ownership.setSensorRate(setup.sensors.robotId, lidar.id, 33.0);
     check(session.document.undo(), "project undo reaches the script sensor override");
-    var undoneOverride = session.refreshScriptOverrides();
-    var restoredSensor:Sensor = Present.of(undoneOverride.sensors.selected());
+    final undoneOverride = session.refreshScriptOverrides();
+    final restoredSensor:Sensor = Present.of(undoneOverride.sensors.selected());
     check(restoredSensor != null && restoredSensor.updateRate != 33.0,
       "undo rematerializes the script baseline without its last override");
     check(session.document.redo(), "project redo restores the script sensor override");
@@ -71,7 +71,7 @@ class ScriptedSetupTests {
     check(overriddenLidar.updateRate == 33.0 && ownership.sensorRateOrigin(overridden.sensors.robotId,
       overriddenLidar.id) == "override",
       "stable-ID sensor rate override materializes independently of script data");
-    var sensorTarget = overridden.sensors.robotId + "/" + overriddenLidar.id;
+    final sensorTarget = overridden.sensors.robotId + "/" + overriddenLidar.id;
     ownership.setOverride(sensorTarget, "noiseStddev", "number", 0.125);
     ownership.setOverride(sensorTarget, "rayCount", "integer", 17);
     ownership.setOverride(sensorTarget, "maxRange", "number", 8.5);
@@ -84,14 +84,14 @@ class ScriptedSetupTests {
     ownership.setOverride("moving-obstacle", "collisionEnabled", "boolean", false);
     ownership.setOverride(ScriptOwnership.SIMULATION_TARGET, "timestep", "number", 0.02);
     ownership.setOverride(ScriptOwnership.SIMULATION_TARGET, "backend", "integer", ApplicationSimulation.DETERMINISTIC);
-    var retainedScene = session.scene;
-    var retainedGeneration = session.generation;
+    final retainedScene = session.scene;
+    final retainedGeneration = session.generation;
     overridden = session.refreshScriptOverrides();
     check(session.scene == retainedScene && session.generation == retainedGeneration,
       "script override refresh retains the scene and editor generation");
     overriddenLidar = Present.of(overridden.sensors.selected());
-    var obstacle = overridden.scene.records()[0];
-    var overriddenFrame:robotkit.model.Frame = Present.of(overriddenLidar.frame);
+    final obstacle = overridden.scene.records()[0];
+    final overriddenFrame:robotkit.model.Frame = Present.of(overriddenLidar.frame);
     check(overriddenLidar.noiseStddev == 0.125
       && overriddenLidar.rayCount == 17 && overriddenLidar.maxRange == 8.5 && overriddenLidar.startAngleRadians == -1.2
       && overriddenLidar.fieldOfViewRadians == 2.4 && overriddenFrame != null && overriddenFrame.position[0] == 0.6,
@@ -106,63 +106,63 @@ class ScriptedSetupTests {
       "origin is reported per property");
 
     if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
-    var directory = "build/scripted-setup-" + std.random.Random.fromEntropy().int(100000000);
+    final directory = "build/scripted-setup-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
-    var path = directory + "/scene.materia";
+    final path = directory + "/scene.materia";
     session.save(path);
-    var encoded = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
+    final encoded = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
     check(std.crypto.Sha256.digest(std.bytes.Bytes.ofString("abc")).toHex()
       == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
       "script content hash matches SHA-256 known vector");
     check(materia.project.CanonicalJson.digest({b: 1, a: 2})
       == materia.project.CanonicalJson.digest({a: 2, b: 1, extra: null}),
       "script content identity uses CanonicalJson (ignores key order and null fields)");
-    var identity = encoded?.object("script");
-    var configSha = identity?.string("configurationSha256");
+    final identity = encoded?.object("script");
+    final configSha = identity?.string("configurationSha256");
     check(identity != null && identity.string("packageId") == "materia.examples"
       && identity.string("sourceSha256") == SetupScriptRegistry.TWO_ROBOT_SOURCE_SHA256
       && configSha == ownership.configurationSha256 && configSha != null && configSha.trim().codePointCount() == 64,
       "script documents persist package, source, and configuration identities");
-    var encodedObjects = encoded?.array("objects");
-    var encodedSensors = encoded?.field("sensors");
+    final encodedObjects = encoded?.array("objects");
+    final encodedSensors = encoded?.field("sensors");
     check(encodedObjects != null && encodedObjects.length == 0
       && (encodedSensors == null || encodedSensors.match(std.json.JsonValue.Null)),
       "script document saves a reference and overrides without an editable configuration copy");
-    var reopened = new ProjectDocumentSession();
+    final reopened = ProjectDocumentSession();
     reopened.open(path);
-    var reopenedLidar:Sensor = Present.of(reopened.sensors.selected());
+    final reopenedLidar:Sensor = Present.of(reopened.sensors.selected());
     check(reopened.scriptOwnership != null && reopenedLidar.updateRate == 33.0
       && reopenedLidar.noiseStddev == 0.125 && reopened.scene.records()[0].width == 1.0,
       "typed script overrides survive reopen");
     check(reopenedLidar.frame != null
       && reopenedLidar.frame.link.id == "arm" && reopenedLidar.frame.position[0] == 0.6 && reopenedLidar.rayCount == 17,
       "scripted sensor identity, link mount, and ray count survive reopen");
-    var incompatible = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
-    var incompatScript = incompatible?.object("script");
+    final incompatible = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
+    final incompatScript = incompatible?.object("script");
     if (incompatible == null || incompatScript == null) throw "expected saved script document";
-    var scriptFields = [for (f in incompatScript) if (f.name != "configurationSha256") f];
-    scriptFields.push(new std.json.JsonField("configurationSha256",
+    final scriptFields = [for (f in incompatScript) if (f.name != "configurationSha256") f];
+    scriptFields.push(std.json.JsonField("configurationSha256",
       std.json.JsonValue.Text("0000000000000000000000000000000000000000000000000000000000000000")));
-    var rootFields = [for (f in incompatible)
-      f.name == "script" ? new std.json.JsonField("script",
+    final rootFields = [for (f in incompatible)
+      f.name == "script" ? std.json.JsonField("script",
       std.json.JsonValue.Object(std.json.JsonObject.of(scriptFields))) : f];
-    var incompatiblePath = directory + "/incompatible.materia";
+    final incompatiblePath = directory + "/incompatible.materia";
     std.fs.Files.writeText(incompatiblePath,
       std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(rootFields)))).unwrap();
     reopened.open(incompatiblePath);
-    var mismatchLidar:Sensor = Present.of(reopened.sensors.selected());
+    final mismatchLidar:Sensor = Present.of(reopened.sensors.selected());
     check(reopened.scriptOwnership != null
       && reopened.scriptOwnership.identityMismatch != null && mismatchLidar.updateRate == 33.0,
       "script identity mismatch stays open with a diagnostic and valid overrides");
 
-    var legacy = '{"format":"materia.scene","version":2,"objects":[],"sensors":null,"script":{'
+    final legacy = '{"format":"materia.scene","version":2,"objects":[],"sensors":null,"script":{'
       + '"reference":"${TwoRobotSetupScript.REFERENCE}","version":1,"overridesEnabled":true,'
       + '"overrides":[{"targetId":"$sensorTarget","property":"updateRate","value":44.0}]}}';
-    var migrated:projectkit.scene.ScriptOwnershipRecord = Present.of(SceneCodec.decodeScript(legacy));
+    final migrated:projectkit.scene.ScriptOwnershipRecord = Present.of(SceneCodec.decodeScript(legacy));
     check(migrated.overrideVersion == ScriptOwnership.OVERRIDE_VERSION && migrated.overrides[0].kind == "number",
       "legacy numeric overrides migrate to the versioned typed contract");
 
-    var stale = new ScriptOwnership(TwoRobotSetupScript.REFERENCE,
+    final stale = ScriptOwnership(TwoRobotSetupScript.REFERENCE,
       {
         reference: TwoRobotSetupScript.REFERENCE,
         version: 1,
@@ -175,7 +175,7 @@ class ScriptedSetupTests {
           encodedValue: "7"
         }]
       });
-    var staleSetup = stale.materialize();
+    final staleSetup = stale.materialize();
     check(stale.diagnostics.length == 1 && stale.diagnostics[0].contains("deleted-sensor"),
       "deleted stable IDs are reported without applying an override elsewhere");
     check(stale.removeStaleOverrides() && stale.staleOverrides.length == 0,
@@ -184,7 +184,8 @@ class ScriptedSetupTests {
     staleSetup.sensors.dispose();
     stale.dispose();
 
-    var world = new RobotWorld(), simulation = new ApplicationSimulation(world);
+    final world = RobotWorld();
+    final simulation = ApplicationSimulation(world);
     ownership.revertTarget(ScriptOwnership.SIMULATION_TARGET);
     session.refreshScriptOverrides();
     simulation.setBackend(ownership.backend());
@@ -192,12 +193,12 @@ class ScriptedSetupTests {
     check(simulation.rebuild(session.sensors, session.scene), "script configuration rebuilds headlessly");
     check(simulation.backend == ApplicationSimulation.MUJOCO && simulation.timestep == 0.01,
       "headless instantiation reproduces the script simulation settings");
-    var recordingPath = directory + "/scripted.mcap";
-    var writer = new McapRobotRecording(recordingPath, 1024 * 1024, false);
+    final recordingPath = directory + "/scripted.mcap";
+    final writer = McapRobotRecording(recordingPath, 1024 * 1024, false);
     for (_ in 0...9) simulation.step();
-    var observed = simulation.snapshot();
+    final observed = simulation.snapshot();
     for (robotId in ["materia/robot", "materia/robot-b"]) {
-      var robot = observed.robot(robotId);
+      final robot = observed.robot(robotId);
       check(robot != null && Present.of(world.robot(robotId)).streams().latestFrames().length == 3,
         "scripted robots publish all configured sensors");
       if (robot != null) {
@@ -206,14 +207,14 @@ class ScriptedSetupTests {
       }
     }
     writer.close();
-    var loaded = McapRecordingReader.load(recordingPath);
+    final loaded = McapRecordingReader.load(recordingPath);
     for (robotId in ["materia/robot", "materia/robot-b"]) {
-      var original = observed.robot(robotId);
-      var replay = new ReplayRobot(robotId, loaded);
+      final original = observed.robot(robotId);
+      final replay = ReplayRobot(robotId, loaded);
       check(original != null && replay.snapshot().id == robotId, "MCAP replay selects the scripted robot by stable ID");
       if (original != null) {
-        var expected = Present.of(world.robot(robotId)).streams().latestFrames();
-        var actual = replay.streams().latestFrames();
+        final expected = Present.of(world.robot(robotId)).streams().latestFrames();
+        final actual = replay.streams().latestFrames();
         check(actual.length == expected.length, "MCAP replay preserves the scripted sensor count");
         for (index in 0...expected.length) {
           check(actual[index].sensorId == expected[index].sensorId
@@ -231,34 +232,34 @@ class ScriptedSetupTests {
           }
         }
       }
-      var liveAdapter = world.robot(robotId);
-      check(liveAdapter != null && new WorldBehaviorRunner(new HoldJointBehavior(0, 0.25)).update(liveAdapter) == 1,
+      final liveAdapter = world.robot(robotId);
+      check(liveAdapter != null && WorldBehaviorRunner(HoldJointBehavior(0, 0.25)).update(liveAdapter) == 1,
         "scripted behavior produces a command from live simulation observations");
-      check(new WorldBehaviorRunner(new HoldJointBehavior(0,
+      check(WorldBehaviorRunner(HoldJointBehavior(0,
         0.25)).update(replay) == 1 && replay.generatedCommands.commands.length == 1 && loaded.commands.length == 0,
         "the same behavior consumes replay observations without altering historical commands");
       replay.close();
     }
-    var keepRecording = std.process.Environment.variable("MATERIA_KEEP_SCRIPT_MCAP") == "1";
+    final keepRecording = std.process.Environment.variable("MATERIA_KEEP_SCRIPT_MCAP") == "1";
     if (keepRecording) {
       println("Materia scripted MCAP fixture: " + recordingPath);
     }
     else {
       std.fs.Files.delete(recordingPath).unwrap();
-      var recordingStatusPath = recordingPath + ".incomplete.status";
+      final recordingStatusPath = recordingPath + ".incomplete.status";
       if (std.fs.Files.metadata(recordingStatusPath).isOk()) std.fs.Files.delete(recordingStatusPath).unwrap();
     }
     simulation.start();
-    var generation = session.generation;
+    final generation = session.generation;
     SetupScriptRegistry.register(TwoRobotSetupScript.REFERENCE,
-      () -> new FailingReloadScript(),
+      () -> FailingReloadScript(),
       SetupScriptRegistry.identity(TwoRobotSetupScript.REFERENCE));
     var failed = false;
     try session.reloadScript() catch (_:Exception) failed = true;
     check(failed && session.generation == generation && simulation.isRunning(),
       "failed reload preserves both published configuration and running simulation");
     SetupScriptRegistry.register(TwoRobotSetupScript.REFERENCE,
-      () -> new TwoRobotSetupScript(),
+      () -> TwoRobotSetupScript(),
       SetupScriptRegistry.identity(TwoRobotSetupScript.REFERENCE));
 
     simulation.dispose();
@@ -274,19 +275,19 @@ class ScriptedSetupTests {
   }
 
   static function inspectorInteraction(directory:String):Void {
-    var workspacePath = directory + "/workspace.json";
-    var fontPath = TestPaths.font();
+    final workspacePath = directory + "/workspace.json";
+    final fontPath = TestPaths.font();
     check(std.fs.Files.metadata(fontPath).isOk(), "scripted inspector test font is available");
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.add(fontPath);
-    var editor = new ReferenceEditorApp(fonts, workspacePath, null, null, null, TwoRobotSetupScript.REFERENCE);
+    final editor = ReferenceEditorApp(fonts, workspacePath, null, null, null, TwoRobotSetupScript.REFERENCE);
     editor.workspace.activate("sensors");
-    var frame = new LayoutFrame(1320.0, 900.0);
-    var root = editor.submit(frame);
-    var sensorPanel:RenderNode = Present.of(sensorPane(root));
+    final frame = LayoutFrame(1320.0, 900.0);
+    final root = editor.submit(frame);
+    final sensorPanel:RenderNode = Present.of(sensorPane(root));
     check(sensorPanel != null && sensorPanel.resolved != null, "Sensors pane is laid out");
-    var sensorBounds:ResolvedLayoutItem = Present.of(sensorPanel.resolved);
-    var sensorRight = sensorBounds.x + sensorBounds.width;
+    final sensorBounds:ResolvedLayoutItem = Present.of(sensorPanel.resolved);
+    final sensorRight = sensorBounds.x + sensorBounds.width;
     check(checkTextFieldsFit(root, sensorRight, frame.width) >= 3,
       "scripted scene property fields are present and fit the inspector");
     for (key in [
@@ -302,21 +303,21 @@ class ScriptedSetupTests {
       "Sensors: Reset",
       "Sensors: Stop"
     ]) {
-      var button = sensorAction(root, key);
-      var placed = button?.resolved;
+      final button = sensorAction(root, key);
+      final placed = button?.resolved;
       check(placed != null && placed.x >= 0 && placed.x + placed.width <= sensorRight + 0.01,
         "scripted inspector actions fit the default Sensors pane: " + key);
     }
     click(editor, frame, "Enable overrides");
-    var ownership:ScriptOwnership = Present.of(editor.session.scriptOwnership);
+    final ownership:ScriptOwnership = Present.of(editor.session.scriptOwnership);
     check(ownership.overridesEnabled, "inspector enables stable-ID overrides");
     click(editor, frame, "Rate +1 Hz");
-    var selected:Sensor = Present.of(editor.sensors.selected());
+    final selected:Sensor = Present.of(editor.sensors.selected());
     check(selected.updateRate == 21.0 && ownership.sensorRateOrigin("materia/robot", selected.id) == "override",
       "inspector changes one scripted sensor rate");
     click(editor, frame, "Apply");
     // Apply prepares on a worker; pump frames until the UI installs its completed candidate.
-    var deadline = std.time.Clock.unixTime() + 30;
+    final deadline = std.time.Clock.unixTime() + 30;
     while (editor.openingProject() && std.time.Clock.unixTime() < deadline) {
       editor.tick();
       editor.submit(frame);
@@ -347,14 +348,15 @@ class ScriptedSetupTests {
     var bounds = Present.of(button.resolved).clippedViewportBounds();
     for (_ in 0...8) {
       if (bounds.width > 0 && bounds.height > 0) break;
-      var location:ResolvedLayoutItem = Present.of(button.resolved);
+      final location:ResolvedLayoutItem = Present.of(button.resolved);
       // Scroll over the button's own pane: starting the simulation moves the Sensors panel to another dock.
       editor.ui.scroll(location.x + location.width / 2.0, 500.0, 0.0, location.y >= frame.height ? 250.0 : -250.0);
       button = Present.of(sensorAction(editor.submit(frame), key));
       bounds = Present.of(button.resolved).clippedViewportBounds();
     }
     check(bounds.width > 0 && bounds.height > 0, "inspector action is visible: " + key);
-    var x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+    final x = bounds.x + bounds.width / 2;
+    final y = bounds.y + bounds.height / 2;
     editor.ui.pointerDown(x, y, 0);
     editor.ui.pointerUp(x, y, 0);
     editor.submit(frame);
@@ -362,7 +364,7 @@ class ScriptedSetupTests {
 
   /** The Sensors pane: the scroll area its SENSORS heading is shown in. */
   static function sensorPane(root:RenderNode):Null<RenderNode> {
-    var heading = UiQuery.find(root, "SENSORS", AccessibilityRole.Text);
+    final heading = UiQuery.find(root, "SENSORS", AccessibilityRole.Text);
     return heading == null ? null : UiQuery.ancestor(heading, AccessibilityRole.ScrollArea);
   }
 
@@ -371,15 +373,15 @@ class ScriptedSetupTests {
    * pane, such as "Sensors: Undo".
    */
   static function sensorAction(root:RenderNode, label:String):Null<RenderNode> {
-    var pane = sensorPane(root);
+    final pane = sensorPane(root);
     return pane == null ? null : UiQuery.find(pane, label, AccessibilityRole.Button);
   }
 
   static function checkTextFieldsFit(node:RenderNode, sensorRight:Float, viewportWidth:Float):Int {
-    var bounds = node.resolved;
+    final bounds = node.resolved;
     var count = 0;
     if (node.styleType == "text-field" && bounds != null && bounds.visible && bounds.width > 0) {
-      var paneRight = bounds.x < sensorRight ? sensorRight : viewportWidth;
+      final paneRight = bounds.x < sensorRight ? sensorRight : viewportWidth;
       check(bounds.x >= 0.0 && bounds.x + bounds.width <= paneRight + 0.01,
         "scripted inspector field fits its pane: " + UiQuery.describe(node));
       count++;

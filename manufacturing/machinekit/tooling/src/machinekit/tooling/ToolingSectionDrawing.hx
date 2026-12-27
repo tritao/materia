@@ -29,9 +29,10 @@ class ToolingSectionDrawing {
       throw "Invalid tooling drawing section count: " + volume.id;
     }
     frame = materia.casting.CastingRecordCodec.frame(frame);
-    var scope = new Scope();
+    final scope = Scope();
     defer scope.close();
-    var part = scope.own(ToolingVolume.geometryOf(volume)), result = draw(part, volume.id, frame, levels);
+    final part = scope.own(ToolingVolume.geometryOf(volume));
+    final result = draw(part, volume.id, frame, levels);
     return result;
   }
 
@@ -39,33 +40,38 @@ class ToolingSectionDrawing {
    * not bounding-box faces, determine the end sections.
    */
   public static function byDirection(volume:MoldVolume, direction:{x:Float, y:Float, z:Float}):ToolingSectionSheet {
-    var frame = CastingSectionContours.normalFrame(direction, volume.id);
-    var scope = new Scope();
+    final frame = CastingSectionContours.normalFrame(direction, volume.id);
+    final scope = Scope();
     defer scope.close();
-    var part = scope.own(ToolingVolume.geometryOf(volume));
-    var local = scope.own(machinekit.assembly.PosedParts.moved(part, F.inverse(frame)));
-    var geometry = new CastingFillGeometry(volume.id, local), levels:Array<Float>;
+    final part = scope.own(ToolingVolume.geometryOf(volume));
+    final local = scope.own(machinekit.assembly.PosedParts.moved(part, F.inverse(frame)));
+    var geometry = CastingFillGeometry(volume.id, local), levels:Array<Float>;
     {
       defer geometry.close();
       levels = geometry.heightInterval();
     }
     if (levels.length < 2) throw "Tooling drawing has no positive depth: " + volume.id;
-    var low = levels[0], high = levels[levels.length - 1];
-    var result = draw(part, volume.id, frame, [low, (low + high) / 2, high]);
+    final low = levels[0], high = levels[levels.length - 1];
+    final result = draw(part, volume.id, frame, [low, (low + high) / 2, high]);
     return result;
   }
 
   public static function draw(part:Part, id:String, frame:AssemblyFrame, levels:Array<Float>):ToolingSectionSheet {
-    var sections:Array<CastingSection> = [];
-    var entities:Array<DrawingEntity> = [], offset = 0.0;
+    final sections:Array<CastingSection> = [];
+    final entities:Array<DrawingEntity> = [];
+    var offset = 0.0;
     for (level in levels) {
       if (!Math.isFinite(level)) throw "Invalid tooling drawing level: " + id;
-      var plane = F.compose(frame, F.translation(0, 0, level));
-      var contours = CastingSectionContours.section(part, plane, id);
+      final plane = F.compose(frame, F.translation(0, 0, level));
+      final contours = CastingSectionContours.section(part, plane, id);
       sections.push({plane: plane, contours: contours});
-      var minX = 0.0, minY = 0.0, maxX = 0.0, maxY = 0.0, first = true;
+      var minX = 0.0;
+      var minY = 0.0;
+      var maxX = 0.0;
+      var maxY = 0.0;
+      var first = true;
       for (contour in contours) {
-        var bounds = CastingProfileGeometry.bounds(contour.contour);
+        final bounds = CastingProfileGeometry.bounds(contour.contour);
         if (first) {
           minX = bounds.x;
           minY = bounds.y;
@@ -79,23 +85,23 @@ class ToolingSectionDrawing {
         maxY = Math.max(maxY, bounds.y + bounds.height);
       }
       for (contour in contours) {
-        var layer = DrawingLayer.Process(contour.depth % 2 == 0 ? "OUTSIDE_PROFILE" : "INSIDE_PROFILE");
+        final layer = DrawingLayer.Process(contour.depth % 2 == 0 ? "OUTSIDE_PROFILE" : "INSIDE_PROFILE");
         for (segment in CastingProfiles.placed(contour.contour, 0, offset - minX, -minY)) {
           entities.push(Curve(layer,
             PanelCad.segment(segment)));
         }
       }
       // Round annotation text only; stored planes and exact contours stay unchanged.
-      var scaled = level * 1e6;
-      var display = Math.isFinite(scaled) ? Math.fround(scaled) / 1e6 : level;
+      final scaled = level * 1e6;
+      final display = Math.isFinite(scaled) ? Math.fround(scaled) / 1e6 : level;
       entities.push(Label(Text,
-        new Vec2(offset, maxY - minY + 8),
+        Vec2(offset, maxY - minY + 8),
         2.5,
         id + " / section " + (display == 0 ? 0.0 : display) + " mm"));
-      if (contours.length == 0) entities.push(Label(Text, new Vec2(offset, 0), 2.5, "No material section"));
+      if (contours.length == 0) entities.push(Label(Text, Vec2(offset, 0), 2.5, "No material section"));
       offset += Math.max(40, maxX - minX) + 25;
     }
-    entities.push(Label(Text, new Vec2(0, -10), 2.5, "Finished sections / mm / no cutter compensation"));
-    return {drawing: new Drawing2D(entities), sections: sections};
+    entities.push(Label(Text, Vec2(0, -10), 2.5, "Finished sections / mm / no cutter compensation"));
+    return {drawing: Drawing2D(entities), sections: sections};
   }
 }

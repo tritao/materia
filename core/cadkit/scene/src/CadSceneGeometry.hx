@@ -80,7 +80,7 @@ class CadSceneGeometry {
   public static function meshRecord(id:String, label:String, item:CenteredSceneMesh,
       red:Float, green:Float, blue:Float, visible:Bool = true,
       scale:Float = METRES_PER_MILLIMETRE):SceneObjectData {
-    return new SceneObjectData {
+    return SceneObjectData {
       id,
       label,
       type = "cad-preview",
@@ -113,7 +113,7 @@ class CadSceneGeometry {
       xMm:Float, yMm:Float, zMm:Float, widthMm:Float, heightMm:Float, depthMm:Float,
       red:Float, green:Float, blue:Float, ?meshSnapshot:String, ?rotation:Array<Float>,
       visible:Bool = true, scale:Float = METRES_PER_MILLIMETRE):SceneObjectData {
-    return new SceneObjectData {
+    return SceneObjectData {
       id,
       label,
       type,
@@ -143,8 +143,14 @@ class CadSceneGeometry {
 
   /** Hamilton product `a * b` of two `[x, y, z, w]` quaternions. */
   public static function multiplyQuat(a:Array<Float>, b:Array<Float>):Array<Float> {
-    final ax = a[0], ay = a[1], az = a[2], aw = a[3];
-    final bx = b[0], by = b[1], bz = b[2], bw = b[3];
+    final ax = a[0];
+    final ay = a[1];
+    final az = a[2];
+    final aw = a[3];
+    final bx = b[0];
+    final by = b[1];
+    final bz = b[2];
+    final bw = b[3];
     return [
       aw * bx + ax * bw + ay * bz - az * by,
       aw * by - ax * bz + ay * bw + az * bx,
@@ -165,7 +171,7 @@ class CadSceneGeometry {
       else if (localRot != null) localRot.copy()
       else if (worldRotation != null) worldRotation.copy()
       else null;
-    return new SceneObjectData {
+    return SceneObjectData {
       id,
       label,
       type = local.type,
@@ -201,13 +207,13 @@ class CadSceneGeometry {
       heightMetres:Float,
       thicknessMetres:Float,
       holeDiameterMetres:Float):GeometryData {
-    var plate = CadPlateModel.create(widthMetres, heightMetres, thicknessMetres, holeDiameterMetres);
+    final plate = CadPlateModel.create(widthMetres, heightMetres, thicknessMetres, holeDiameterMetres);
     defer plate.close();
     return plate.geometry();
   }
 
   public static function mountingPlateGraph(graph:String):GeometryData {
-    var plate = CadPlateModel.decode(graph);
+    final plate = CadPlateModel.decode(graph);
     defer plate.close();
     return plate.geometry();
   }
@@ -222,7 +228,8 @@ class CadSceneGeometry {
       || mesh.vertices.length != mesh.vertexCount * 24) {
       throw "CadKit returned an inconsistent fast-preview mesh";
     }
-    final low = bounds.get_min(), high = bounds.get_max();
+    final low = bounds.get_min();
+    final high = bounds.get_max();
     final minimum = [low.get_x(), low.get_y(), low.get_z()];
     final maximum = [high.get_x(), high.get_y(), high.get_z()];
     final edges = mesh.edgeSegments.length == 0 ? null : mesh.edgeSegments;
@@ -236,24 +243,26 @@ class CadSceneGeometry {
    */
   public static function fromMesh(mesh:Mesh,
       ?source:Shape, ?origin:Array<Float>, scale:Float = METRES_PER_MILLIMETRE):GeometryData {
-    var minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     if (mesh.vertexCount <= 0
       || mesh.vertices.length != mesh.vertexCount * 24) {
       throw "CadKit returned an inconsistent tessellation";
     }
     for (index in 0...mesh.vertexCount) {
       for (axis in 0...3) {
-        var value = mesh.vertices.getDouble(index * 24 + axis * 8);
+        final value = mesh.vertices.getDouble(index * 24 + axis * 8);
         if (!Math.isFinite(value)) throw "CadKit returned a non-finite vertex";
         minimum[axis] = Math.min(minimum[axis], value);
         maximum[axis] = Math.max(maximum[axis], value);
       }
     }
     if (source != null) {
-      var bounds = source.bounds(), low = bounds.get_min(), high = bounds.get_max();
-      var sourceMinimum = [low.get_x(), low.get_y(), low.get_z()];
-      var sourceMaximum = [high.get_x(), high.get_y(), high.get_z()];
+      final bounds = source.bounds();
+      final low = bounds.get_min();
+      final high = bounds.get_max();
+      final sourceMinimum = [low.get_x(), low.get_y(), low.get_z()];
+      final sourceMaximum = [high.get_x(), high.get_y(), high.get_z()];
       for (axis in 0...3) {
         minimum[axis] = Math.min(minimum[axis], sourceMinimum[axis]);
         maximum[axis] = Math.max(maximum[axis], sourceMaximum[axis]);

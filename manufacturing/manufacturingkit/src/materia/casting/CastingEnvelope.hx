@@ -6,8 +6,10 @@ import materia.casting.CastingPrism;
 /** Disjoint convex envelope pieces for the supported planar body family. */
 class CastingEnvelope {
   public static function build(width:Float, depth:Float, height:Float, chamfer:Float = 0):Array<CastingPrism> {
-    var x = width / 2, y = depth / 2, c = chamfer;
-    var profile = c == 0 ? [{x: -x, y: -y}, {x: x, y: -y}, {x: x, y: y}, {x: -x, y: y}] : [
+    final x = width / 2;
+    final y = depth / 2;
+    final c = chamfer;
+    final profile = c == 0 ? [{x: -x, y: -y}, {x: x, y: -y}, {x: x, y: y}, {x: -x, y: y}] : [
       {x: -x + c, y: -y},
       {x: x - c, y: -y},
       {x: x, y: -y + c},

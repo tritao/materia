@@ -25,7 +25,8 @@ class RegionCorePlannerTests {
       options:CastingMoldOptions,
       original:CastingMoldPlan):Void {
     function withDocHeight(doc:materia.tooling.ToolingDocument, height:Float):materia.tooling.ToolingDocument {
-      var r = doc.recipe, rc = r.core;
+      final r = doc.recipe;
+      final rc = r.core;
       return {
         input: doc.input,
         setup: doc.setup,
@@ -66,14 +67,14 @@ class RegionCorePlannerTests {
         }
       };
     }
-    var changed = withDocHeight(ToolingCodec.copy(document), 20);
-    var alternate = machinekit.tooling.CastingMoldCad.plan(changed, options);
+    final changed = withDocHeight(ToolingCodec.copy(document), 20);
+    final alternate = machinekit.tooling.CastingMoldCad.plan(changed, options);
     check(alternate.cores[0].layers.length != original.cores[0].layers.length,
       "a stock-thickness change rebuilds the actual foam pieces");
     check(ToolingCodec.canonical(alternate.cores[0].cavity) == ToolingCodec.canonical(original.cores[0].cavity),
       "stock changes never modify the design cavity");
     var mixed = ToolingCodec.copy(document);
-    var service = materia.casting.CastingPatterns.box("side-service",
+    final service = materia.casting.CastingPatterns.box("side-service",
       materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening,
       [materia.casting.CastingPatterns.face("body.x-min"), materia.casting.CastingPatterns.feature("pocket")],
       100,
@@ -84,7 +85,7 @@ class RegionCorePlannerTests {
       20);
     mixed.input.features.push(service);
     ToolingTestRules.set(mixed, service.id, ReusableFormer, 10, {x: -1, y: 0, z: 0});
-    var ms = mixed.setup;
+    final ms = mixed.setup;
     mixed = {
       input: mixed.input,
       setup: {
@@ -97,14 +98,14 @@ class RegionCorePlannerTests {
       },
       recipe: mixed.recipe
     };
-    var mixedPlan = machinekit.tooling.CastingMoldCad.plan(mixed, options);
+    final mixedPlan = machinekit.tooling.CastingMoldCad.plan(mixed, options);
     check(mixedPlan.cores.length == 1 && mixedPlan.formers.length == 1,
       "an intersecting side former reserves the exact triangular EPS region");
-    var mixedReview = machinekit.tooling.CastingMoldCad.review(mixedPlan);
+    final mixedReview = machinekit.tooling.CastingMoldCad.review(mixedPlan);
     check(mixedReview.symmetricDifferenceMm3 < 1e-5, "mixed core/former ownership reconstructs the source union");
     var pair = ToolingCodec.copy(document);
-    var r0 = materia.casting.CastingFeatureCodec.copy(pair.input.features)[0];
-    var round:materia.casting.CastingFeature = {
+    final r0 = materia.casting.CastingFeatureCodec.copy(pair.input.features)[0];
+    final round:materia.casting.CastingFeature = {
       id: "round-pocket",
       kind: r0.kind,
       geometry: {
@@ -118,7 +119,7 @@ class RegionCorePlannerTests {
       adjustable: r0.adjustable
     };
     pair.input.features.push(round);
-    var ps = pair.setup;
+    final ps = pair.setup;
     pair = {
       input: pair.input,
       setup: {
@@ -131,11 +132,11 @@ class RegionCorePlannerTests {
       },
       recipe: pair.recipe
     };
-    var plan = machinekit.tooling.CastingMoldCad.plan(pair, options);
+    final plan = machinekit.tooling.CastingMoldCad.plan(pair, options);
     check(plan.cores.length == 2, "two different non-box cores share the generic support planner");
-    var forward:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = [],
-      backward:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = [];
-    var reversed = plan.cores.copy();
+    final forward:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = [];
+    final backward:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = [];
+    final reversed = plan.cores.copy();
     reversed.reverse();
     materia.tooling.casting.CoreSupports.sharedBridges(plan.cavity, pair.recipe, plan.cores.copy(), forward, []);
     materia.tooling.casting.CoreSupports.sharedBridges(plan.cavity, pair.recipe, reversed, backward, []);
@@ -143,7 +144,7 @@ class RegionCorePlannerTests {
     backward.sort((a, b) -> std.Comparison.compare(a.panel.id, b.panel.id));
     check(ToolingCodec.canonical(forward) == ToolingCodec.canonical(backward),
       "real core-order reversal after decoding preserves support geometry and IDs");
-    var review = machinekit.tooling.CastingMoldCad.review(plan);
+    final review = machinekit.tooling.CastingMoldCad.review(plan);
     check(review.symmetricDifferenceMm3 < 1e-5, "curved and polygon cores reconstruct the shared casting");
     for (rule in ["assembly-graph", "demolding-graph"]) {
       check(review.validation.count(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass) == 1,
@@ -153,8 +154,8 @@ class RegionCorePlannerTests {
 
   static function packageEvidence(plan:CastingMoldPlan,
       process:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport):Void {
-    var fabrication = materia.tooling.export.ToolingFabrication.plan(plan, SpecFixtures.fabrication(), process);
-    var directory = std.fs.Files.workingDirectory().toString() + "/build/tooling/nonbox-core-"
+    final fabrication = materia.tooling.export.ToolingFabrication.plan(plan, SpecFixtures.fabrication(), process);
+    final directory = std.fs.Files.workingDirectory().toString() + "/build/tooling/nonbox-core-"
       + fabrication.fingerprint.substr(0, 12);
     machinekit.tooling.ToolingFiles.directory(directory);
     var checks = machinekit.tooling.ToolingFabricationExport.write(plan, fabrication, directory);
@@ -166,7 +167,7 @@ class RegionCorePlannerTests {
       SpecFixtures.fabrication(),
       null,
       process));
-    var castability = materia.casting.CastingRecordCodec
+    final castability = materia.casting.CastingRecordCodec
       .parseJsonValue(std.fs.Files.readText(directory + "/castability-analysis.json").unwrap());
     check(materia.casting.CastingRecordCodec.array(castability, "proposals").length > 0,
       "native process export retains the real castability report without orthogonal section support");
@@ -176,8 +177,8 @@ class RegionCorePlannerTests {
     check(materia.casting.CastingRecordCodec.optionalNumber(castability, "minimumOpposingFaceSpanMm") == null
       && materia.casting.CastingRecordCodec.optionalNumber(castability, "maximumDiameterUpperMm") == null,
       "exported unsupported section measurements remain null");
-    var originalFingerprint = process.processFingerprint;
-    var staleProcess:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport = {
+    final originalFingerprint = process.processFingerprint;
+    final staleProcess:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport = {
       sourceFingerprint: process.sourceFingerprint,
       processFingerprint: "stale",
       spec: process.spec,
@@ -212,7 +213,7 @@ class RegionCorePlannerTests {
       validation: process.validation,
       fabrication: process.fabrication
     };
-    var markdown = std.fs.Files.readText(directory + "/castability-review.md").unwrap();
+    final markdown = std.fs.Files.readText(directory + "/castability-review.md").unwrap();
     check(markdown.contains("process.castability.release.")
       && markdown.contains("process.level1.lifting-points"),
       "human review includes available release and source findings rather than only an Unsupported note");
@@ -240,8 +241,9 @@ class RegionCorePlannerTests {
 
   public static function main():Void run();
   public static function run():Void {
-    var baseDoc = SinglePocketSetup.document(), f0 = baseDoc.input.features.filter(row -> row.id == "pocket")[0];
-    var feature:materia.casting.CastingFeature = {
+    final baseDoc = SinglePocketSetup.document();
+    final f0 = baseDoc.input.features.filter(row -> row.id == "pocket")[0];
+    final feature:materia.casting.CastingFeature = {
       id: f0.id,
       kind: f0.kind,
       geometry: {
@@ -254,8 +256,12 @@ class RegionCorePlannerTests {
       owner: f0.owner,
       adjustable: f0.adjustable
     };
-    var bi = baseDoc.input, br = baseDoc.recipe, rc = br.core, rh = br.hardware, bs = baseDoc.setup;
-    var docInput:materia.tooling.casting.CastingToolingInput = {
+    final bi = baseDoc.input;
+    final br = baseDoc.recipe;
+    final rc = br.core;
+    final rh = br.hardware;
+    final bs = baseDoc.setup;
+    final docInput:materia.tooling.casting.CastingToolingInput = {
       id: bi.id,
       revision: bi.revision,
       lengthUnit: bi.lengthUnit,
@@ -268,7 +274,7 @@ class RegionCorePlannerTests {
       inserts: [],
       liftingPoints: bi.liftingPoints
     };
-    var document:materia.tooling.ToolingDocument = {
+    final document:materia.tooling.ToolingDocument = {
       input: docInput,
       setup: {
         id: bs.id,
@@ -335,10 +341,10 @@ class RegionCorePlannerTests {
         processEvidence: br.processEvidence
       }
     };
-    var options = RegionCorePlannerTests.options(document);
-    var plan = machinekit.tooling.CastingMoldCad.plan(document, options);
+    final options = RegionCorePlannerTests.options(document);
+    final plan = machinekit.tooling.CastingMoldCad.plan(document, options);
     check(plan.cores.length == 1 && plan.formers.length == 0, "a triangular source cavity uses one exact EPS core");
-    var core = plan.cores[0];
+    final core = plan.cores[0];
     check(core.layers.length > 1, "thin EPS stock creates real manufacturing pieces");
     check(R.boxes(core.cavity) == null && R.boxes(MoldCores.foam(core)) == null,
       "neither gross displacement nor finished foam becomes a stock box");
@@ -355,28 +361,28 @@ class RegionCorePlannerTests {
       "inter-piece glue gaps remain distinct from EPS material");
     check(R.volume(core.cavity, core.id) > R.volume(core.foamEnvelope, core.id),
       "lining and the carrier glue line stay inside the finished cavity");
-    var carrier = plan.supportPanels.filter(row -> row.panel.id
+    final carrier = plan.supportPanels.filter(row -> row.panel.id
       == MoldCores.carrierId(core))[0];
-    var carrierArea =
+    final carrierArea =
       Math.abs(materia.casting.CastingProfileGeometry.area(materia.tooling.panel.PanelContours.outside(carrier.panel)));
-    var topArea = MoldCores.area(MoldCores.section(core.foamEnvelope, 100 - core.support.adhesiveThickness, core.id));
+    final topArea = MoldCores.area(MoldCores.section(core.foamEnvelope, 100 - core.support.adhesiveThickness, core.id));
     check(Math.abs(carrierArea - topArea) < 1e-6, "carrier follows the actual triangular contact footprint");
     check(core.support.bridgeBondAreaMm2 > 0 && core.support.bridgeBondAreaMm2 <= core.support.bondAreaMm2 + 1e-7,
       "beam bonding credits only exact foam contact");
-    var review = machinekit.tooling.CastingMoldCad.review(plan);
+    final review = machinekit.tooling.CastingMoldCad.review(plan);
     check(review.symmetricDifferenceMm3 < 1e-5, "non-box EPS reconstructs the source casting exactly");
     for (rule in ["coverage", "assembly-graph", "demolding-graph"]) {
       check(review.validation.count(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass) == 1,
         "non-box EPS passes complete " + rule);
     }
-    var sections = machinekit.tooling.ToolingSectionReview.build(plan);
+    final sections = machinekit.tooling.ToolingSectionReview.build(plan);
     check(sections.records.length == core.layers.length
       && !sections.validation.any(row -> row.status != Status.Pass),
       "every real EPS stock piece has exact finished section drawings");
     check(Math.abs(R.volume(core.cavity, core.id) - 192000) < 1e-5,
       "gross triangular cavity agrees with its independent analytic volume");
-    var baseSpec = SpecFixtures.process();
-    var spec:materia.tooling.process.CastingProcessSpec = {
+    final baseSpec = SpecFixtures.process();
+    final spec:materia.tooling.process.CastingProcessSpec = {
       id: baseSpec.id,
       revision: baseSpec.revision,
       recipeFingerprint: ToolingCodec.recipeFingerprint(document.recipe),
@@ -387,16 +393,16 @@ class RegionCorePlannerTests {
       castability: baseSpec.castability,
       compound: baseSpec.compound
     };
-    var process = materia.tooling.process.CastingProcessAnalysis.analyze(plan,
+    final process = materia.tooling.process.CastingProcessAnalysis.analyze(plan,
       spec,
       9.80665,
       SpecFixtures.fabrication(),
       machinekit.tooling.CastingFillAnalysis.fromPlan);
-    var fill = process.fill;
+    final fill = process.fill;
     check(fill != null, "non-box EPS keeps the native fill analysis in the shared process pipeline");
     if (fill == null) throw "Missing exact triangular-core fill report";
-    var level = fill.levels[fill.levels.length - 1];
-    var uplift = level.cores.filter(row -> row.id == core.id)[0];
+    final level = fill.levels[fill.levels.length - 1];
+    final uplift = level.cores.filter(row -> row.id == core.id)[0];
     check(Math.abs(uplift.submergedVolumeMm3 - 192000) < 1e-5,
       "native uplift displaces the gross cavity, rather than foam tiles or stock blanks");
     check(process.castability.sourceFingerprint == process.sourceFingerprint
@@ -412,7 +418,7 @@ class RegionCorePlannerTests {
       && process.validation.any(row -> row.status == Status.Unsupported
       && row.rule.startsWith("process.sections.geometry")),
       "non-box orthogonal sections stay explicitly Unsupported");
-    var ring = materia.casting.CastingRegion.Difference(materia.casting.CastingRegion.Placed({
+    final ring = materia.casting.CastingRegion.Difference(materia.casting.CastingRegion.Placed({
       solid: Cut(materia.casting.CastingSolid.Cylinder(40, 40)),
       pose: F.identity()
     }),
@@ -420,8 +426,8 @@ class RegionCorePlannerTests {
         solid: Cut(materia.casting.CastingSolid.Cylinder(20, 40)),
         pose: F.identity()
       })]);
-    var ringCore = materia.tooling.casting.MoldCoreLayers.build(ring, "annular-core", document.recipe)[0];
-    var expectedRing = Math.PI * (19.9 * 19.9 - 10.1 * 10.1) * (40 - 0.1 - 0.2);
+    final ringCore = materia.tooling.casting.MoldCoreLayers.build(ring, "annular-core", document.recipe)[0];
+    final expectedRing = Math.PI * (19.9 * 19.9 - 10.1 * 10.1) * (40 - 0.1 - 0.2);
     check(Math.abs(R.volume(ringCore.foamEnvelope, ringCore.id) - expectedRing) < 1e-5,
       "lining shrinks the outside and grows retained-material openings by their true normal thickness");
     variants(document, options, plan);

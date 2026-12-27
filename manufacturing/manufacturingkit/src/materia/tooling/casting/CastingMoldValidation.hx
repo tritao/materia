@@ -53,7 +53,7 @@ class CastingMoldValidation {
       throw "Stale source-derived handling plan";
     }
     DatumFixtures.validate(p);
-    var members = new Map<String, Bool>();
+    final members = Map<String, Bool>();
     function member(id:String):Void {
       materia.tooling.panel.PanelCodec.identifier(id);
       if (members.exists(id)) throw "Duplicate mold member";
@@ -70,7 +70,7 @@ class CastingMoldValidation {
     for (f in p.formers) member(f.volume.id);
     for (volume in MoldFixtures.allVolumes(p)) member(volume.id);
     for (i in p.document.input.inserts) member(materia.tooling.ToolingIds.derive("insert-", i.id));
-    var ruleIds = [for (v in p.validation) v.rule];
+    final ruleIds = [for (v in p.validation) v.rule];
     for (strategy in CastingStrategies.resolve(p.document)) {
       if (strategy.strategy == CoreStrategy.ReusableFormer
         && p.document.input.features.filter(feature -> feature.id == strategy.featureId)[0].draft.degrees == 0
@@ -85,20 +85,21 @@ class CastingMoldValidation {
       }
     }
     for (seat in p.options.precision) {
-      var source = p.document.input.inserts.filter(i -> i.id == seat.insertId)[0];
-      var replication = InterfaceQualification.replicationRequirement(source, seat);
-      var replicationChecks = p.validation.filter(check -> check.rule == "tooling.precision.replication." + source.id);
+      final source = p.document.input.inserts.filter(i -> i.id == seat.insertId)[0];
+      final replication = InterfaceQualification.replicationRequirement(source, seat);
+      final replicationChecks =
+        p.validation.filter(check -> check.rule == "tooling.precision.replication." + source.id);
       if (replication == null ? replicationChecks.length != 0 : replicationChecks.length != 1
         || ToolingCodec.canonical(replicationChecks[0]) != ToolingCodec.canonical(replication)) {
         throw "Replication requirement differs from source interfaces and process choices";
       }
-      var stock = InterfaceQualification.finishingStock(p.document.input, source);
-      var decisions = p.validation.filter(decision -> decision.rule == stock.rule);
+      final stock = InterfaceQualification.finishingStock(p.document.input, source);
+      final decisions = p.validation.filter(decision -> decision.rule == stock.rule);
       if (decisions.length != 1 || ToolingCodec.canonical(decisions[0])
         != ToolingCodec.canonical(stock)) {
         throw "Finishing stock decision differs from source geometry";
       }
-      var requests = p.changeRequests.filter(request -> request.id == "allowance-" + seat.insertId);
+      final requests = p.changeRequests.filter(request -> request.id == "allowance-" + seat.insertId);
       if (stock.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass
         ? requests.length != 0 : requests.length != 1 || !requests[0].blockingChecks.contains(stock.rule)) {
         throw "Finishing stock change request differs from source decision";
@@ -115,7 +116,7 @@ class CastingMoldValidation {
         throw "Unsupported feature needs blocking validation";
       }
     }
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (seal in p.seals) {
       member(seal.volume.id);
       if (p.panels.members.count(panel -> panel.panel.id == seal.panelId) != 1
@@ -140,9 +141,9 @@ class CastingMoldValidation {
       if (!ids.exists(f.id)) throw "Unclassified source feature: " + f.id;
     }
     if (p.features.length != p.document.input.features.length) throw "Unexpected feature classification";
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (o in p.openings) {
-      var key = o.panelId + "/" + o.operationId;
+      final key = o.panelId + "/" + o.operationId;
       if (seen.exists(key)) throw "Duplicate mold opening";
       seen.set(key, true);
       if (o.protection != null && o.kind != ToolingOpening) throw "Protected opening must be tooling-sealed";
@@ -173,9 +174,9 @@ class CastingMoldValidation {
       sealingProfiles = sealingProfiles.concat(core.support.registrationProfiles);
     }
     for (profile in sealingProfiles) {
-      var panels = p.panels.members.filter(m -> m.panel.id == profile.panelId);
+      final panels = p.panels.members.filter(m -> m.panel.id == profile.panelId);
       if (panels.length != 1) throw "Unknown former sealing panel";
-      var operations = panels[0].panel.operations.filter(o -> o.id == profile.operationId);
+      final operations = panels[0].panel.operations.filter(o -> o.id == profile.operationId);
       if (operations.length != 1 || ToolingCodec.canonical(operations[0].contour)
         != ToolingCodec.canonical(profile.contour) || ToolingCodec.canonical(F.compose(panels[0].pose,
         F.translation(0,
@@ -186,8 +187,9 @@ class CastingMoldValidation {
         throw "Former sealing profile differs from panel operation";
       }
     }
-    var exactResin = CastingMoldSupport.requiresRegions(p.document), volumes = MoldFixtures.allVolumes(p);
-    var resin = p.fixtures.length == 0 || exactResin ? [] : CastingMoldSupport.resinAtFill(p.document);
+    final exactResin = CastingMoldSupport.requiresRegions(p.document);
+    final volumes = MoldFixtures.allVolumes(p);
+    final resin = p.fixtures.length == 0 || exactResin ? [] : CastingMoldSupport.resinAtFill(p.document);
     for (volume in volumes) {
       MoldVolumeRecords.copy(volume);
       if (volume.profiles.length > 0
@@ -204,14 +206,14 @@ class CastingMoldValidation {
       }
     }
     if (exactResin && volumes.length > 0) {
-      var kernel = CastingMoldPlanner.geometry;
+      final kernel = CastingMoldPlanner.geometry;
       if (kernel == null) throw "Exact tooling geometry kernel required: " + p.document.input.id;
-      var regions = [for (volume in volumes)
+      final regions = [for (volume in volumes)
         materia.casting.CastingRegion.Union([for (piece in volume.pieces) MoldRegions.box(piece)])];
-      var intersections = kernel.resinIntersections(p.document, regions);
+      final intersections = kernel.resinIntersections(p.document, regions);
       if (intersections.length != volumes.length) throw "Incomplete datum/resin intersection batch";
       for (index in 0...volumes.length) {
-        var value = intersections[index];
+        final value = intersections[index];
         if (!Math.isFinite(value) || value < 0) throw "Invalid datum/resin intersection: " + volumes[index].id;
         if (value > 1e-7) throw "Datum fixture intersects resin: " + volumes[index].id;
       }
@@ -226,11 +228,11 @@ class CastingMoldValidation {
       plan.validation);
     InsertQualifications.validateAnchorage(plan.document.input.inserts, plan.validation);
     for (source in plan.document.input.inserts) {
-      var stock = InterfaceQualification.finishingStock(plan.document.input, source);
-      var checks = plan.validation.filter(check -> check.rule == stock.rule);
+      final stock = InterfaceQualification.finishingStock(plan.document.input, source);
+      final checks = plan.validation.filter(check -> check.rule == stock.rule);
       if (checks.length != 1 || ToolingCodec.canonical(checks[0]) != ToolingCodec.canonical(stock))
         throw "Box mold finishing stock decision differs from source geometry: " + source.id;
-      var requests = plan.changeRequests.filter(request -> request.id == "allowance-" + source.id);
+      final requests = plan.changeRequests.filter(request -> request.id == "allowance-" + source.id);
       if (stock.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass
         ? requests.length != 0 : requests.length != 1 || !requests[0].blockingChecks.contains(stock.rule)) {
         throw "Box mold finishing stock request differs from source geometry: " + source.id;
@@ -263,9 +265,9 @@ class CastingMoldValidation {
         c.id), plan.cavity) != c.support.kind) {
         throw "Core support disagrees with opening";
       }
-      var b = c.layers[0].block,
-        f = MoldCores.singleBox(c.foamEnvelope, c.id),
-        pose = c.layers[0].stockToMold;
+      final b = c.layers[0].block;
+      final f = MoldCores.singleBox(c.foamEnvelope, c.id);
+      final pose = c.layers[0].stockToMold;
       for (size in [b.width, b.depth,
         b.height, f.width, f.depth, f.height]) {
         if (!Math.isFinite(size) || size <= 0) throw "Invalid core block";
@@ -279,16 +281,16 @@ class CastingMoldValidation {
       }
       CoreSupports.validateCutting(c.layers[0], f, plan.document.recipe);
       CoreSupports.validateFoot(c, plan.document.recipe, plan.cavity);
-      var support = c.support;
+      final support = c.support;
       if (support.kind == CoreSupportKind.Bridge) {
-        var carrier = plan.supportPanels.filter(m -> m.panel.id == materia.tooling.ToolingIds.derive("",
+        final carrier = plan.supportPanels.filter(m -> m.panel.id == materia.tooling.ToolingIds.derive("",
           c.id,
           "-carrier"))[0];
         for (pad in plan.supportPanels) {
           if (pad.panel.id.endsWith("-pad")) {
-            var a =
+            final a =
               materia.casting.CastingProfileGeometry.bounds(materia.tooling.panel.PanelContours.outside(carrier.panel));
-            var padBounds =
+            final padBounds =
               materia.casting.CastingProfileGeometry.bounds(materia.tooling.panel.PanelContours.outside(pad.panel));
             if (Math.min(carrier.pose.x + a.x + a.width, pad.pose.x + padBounds.x + padBounds.width)
               > Math.max(carrier.pose.x + a.x,
@@ -334,9 +336,9 @@ class CastingMoldValidation {
         || support.foot == null || support.socketOperationId == null)) {
         throw "Incomplete bed socket";
       }
-      var l = c.coveringThickness,
-        cb = MoldCores.singleBox(c.cavity, c.id),
-        bridge = support.kind == CoreSupportKind.Bridge;
+      final l = c.coveringThickness;
+      final cb = MoldCores.singleBox(c.cavity, c.id);
+      final bridge = support.kind == CoreSupportKind.Bridge;
       if (!Math.isFinite(l)
         || l < 0 || Math.abs(f.x - cb.x - l) + Math.abs(f.y - cb.y - l) + Math.abs(f.z - cb.z - (bridge
         ? l : 0)) + Math.abs(f.width + 2 * l - cb.width) + Math.abs(f.depth + 2 * l - cb.depth) + Math.abs(f.height + l
@@ -351,12 +353,12 @@ class CastingMoldValidation {
         throw "Protected opening must be tooling-sealed";
       }
     }
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (p in MoldOpenings.records(plan)) {
-      var key = p.panelId + "/" + p.operationId;
+      final key = p.panelId + "/" + p.operationId;
       if (seen.exists(key)) throw "Duplicate penetration";
       seen.set(key, true);
-      var members = plan.panels.members.filter(m -> m.panel.id == p.panelId);
+      final members = plan.panels.members.filter(m -> m.panel.id == p.panelId);
       if (members.length != 1
         || !members[0].panel.contactOpenings.contains(p.operationId)) {
         throw "Unknown penetration";

@@ -11,25 +11,18 @@ import spatialkit.Transform3;
 
 /** The weld metal laid along one seam of the mission, and where it is shown. */
 class SeamBead {
-  public final step:Int;
   /** Which segment of the step's path the bead lies along. */
   public final segment:Int;
-  public final weld:SceneArtifactWeld;
-  public final bead:WeldBead;
   /** First part index of the bead's chunks among its host's parts, and how many chunks the bead is cut into. */
   public final firstPart:Int;
-  public final chunks:Int;
   /** Stations changed since the bead was last shown. */
   public var dirtyFrom:Int;
   public var dirtyTo:Int = -1;
 
-  public function new(step:Int, segment:Int, weld:SceneArtifactWeld, bead:WeldBead, firstPart:Int, chunks:Int) {
-    this.step = step;
+  public function new(public final step:Int, segment:Int, public final weld:SceneArtifactWeld,
+      public final bead:WeldBead, firstPart:Int, public final chunks:Int) {
     this.segment = segment;
-    this.weld = weld;
-    this.bead = bead;
     this.firstPart = firstPart;
-    this.chunks = chunks;
     dirtyFrom = bead.count;
   }
 }
@@ -70,11 +63,6 @@ class WeldBeads implements SessionMember {
   public final beads:Array<SeamBead> = [];
 
   final paths:Array<{step:Int, path:WeldPathBead, frame:Null<SimulationAssemblyPart>}> = [];
-  final mission:MissionPlayer;
-  final welder:SimulatedWelder;
-  final simulation:Simulation;
-  final scene:SessionRuntimeGeometry;
-  final timestep:Float;
   final hosts:Array<BeadHost> = [];
   var elapsed:Float = 0.0;
   var shownAt:Float = Math.NEGATIVE_INFINITY;
@@ -83,33 +71,28 @@ class WeldBeads implements SessionMember {
    * The mission resolves each weld's metal and reference occurrence; `wireDiameterMm` is the
    * torch's wire and `depositionEfficiency` the fraction of its melted metal that reaches the weld.
    */
-  public function new(mission:MissionPlayer,
-      welder:SimulatedWelder,
-      simulation:Simulation,
-      scene:SessionRuntimeGeometry,
-      timestep:Float,
+  public function new(final mission:MissionPlayer,
+      final welder:SimulatedWelder,
+      final simulation:Simulation,
+      final scene:SessionRuntimeGeometry,
+      final timestep:Float,
       wireDiameterMm:Float,
       depositionEfficiency:Float) {
-    this.mission = mission;
-    this.welder = welder;
-    this.simulation = simulation;
-    this.scene = scene;
-    this.timestep = timestep;
     mission.depositedWeldHulls = () -> clearanceHulls();
     for (index in 0...mission.mission.steps.length) {
-      var step = mission.mission.steps[index];
-      var weld = step.weld;
+      final step = mission.mission.steps[index];
+      final weld = step.weld;
       if (step.kind != "weld" || weld == null) continue;
-      var id = "project:" + weld.metal;
+      final id = "project:" + weld.metal;
       var host:Null<BeadHost> = null;
       for (candidate in hosts) {
         if (candidate.part.id == id) host = candidate;
       }
       if (host == null) {
-        host = new BeadHost(mission.assemblyParts.get(id));
+        host = BeadHost(mission.assemblyParts.get(id));
         hosts.push(host);
       }
-      var path = new WeldPathBead([for (segment in weld.path) segment.start.position],
+      final path = WeldPathBead([for (segment in weld.path) segment.start.position],
         [for (segment in weld.path) segment.stop.position],
         [for (segment in weld.path) segment.normals],
         wireDiameterMm,
@@ -118,13 +101,13 @@ class WeldBeads implements SessionMember {
       if (weld.frame != null && weld.frame != "") {
         frame = mission.assemblyParts.get("project:" + weld.frame);
       }
-      var entry = {step: index, path: path, frame: frame};
+      final entry = {step: index, path: path, frame: frame};
       paths.push(entry);
-      for (bead in path.beads) welder.addWork(new processkit.tool.WeldBeadWork(bead, () -> frameOf(entry)));
+      for (bead in path.beads) welder.addWork(processkit.tool.WeldBeadWork(bead, () -> frameOf(entry)));
       for (number in 0...path.beads.length) {
-        var bead = path.beads[number];
-        var chunks = Math.ceil(bead.count / CHUNK);
-        var seam = new SeamBead(index, number, weld, bead, host.parts, chunks);
+        final bead = path.beads[number];
+        final chunks = Math.ceil(bead.count / CHUNK);
+        final seam = SeamBead(index, number, weld, bead, host.parts, chunks);
         host.parts += chunks;
         host.beads.push(seam);
         beads.push(seam);
@@ -134,18 +117,18 @@ class WeldBeads implements SessionMember {
 
   /** Prior deposited station prisms, transformed once before a pass's clearance is compiled. */
   function clearanceHulls():Array<{name:String, vertices:Array<Float>}> {
-    var result:Array<{name:String, vertices:Array<Float>}> = [];
+    final result:Array<{name:String, vertices:Array<Float>}> = [];
     for (entry in paths) {
-      var frame = frameOf(entry);
+      final frame = frameOf(entry);
       for (number in 0...entry.path.beads.length) {
-        var bead = entry.path.beads[number];
-        var work = new processkit.tool.WeldBeadWork(bead, () -> frame);
+        final bead = entry.path.beads[number];
+        final work = processkit.tool.WeldBeadWork(bead, () -> frame);
         for (station in 0...bead.count) {
-          var points = work.vertices(station);
+          final points = work.vertices(station);
           if (points.length == 0) continue;
-          var world:Array<Float> = [];
+          final world:Array<Float> = [];
           for (index in 0...(points.length / 3).toInt()) {
-            var point = frame.transformPoint(points[3 * index], points[3 * index + 1], points[3 * index + 2]);
+            final point = frame.transformPoint(points[3 * index], points[3 * index + 1], points[3 * index + 2]);
             world.push(point.x);
             world.push(point.y);
             world.push(point.z);
@@ -167,9 +150,9 @@ class WeldBeads implements SessionMember {
 
   /** The pose of weld step `step`'s frame in the world now: its reference member's, or the world's own. */
   function frameOf(entry:{step:Int, path:WeldPathBead, frame:Null<SimulationAssemblyPart>}):Transform3 {
-    var part = entry.frame;
+    final part = entry.frame;
     if (part == null) return Transform3.identity();
-    var live = part.pose();
+    final live = part.pose();
     return Transform3.fromArrays(live.position, live.rotation);
   }
 
@@ -195,9 +178,9 @@ class WeldBeads implements SessionMember {
   /** Deposits what the welder melted in the tick that just ran, into the seam being welded. */
   public function feed():Void {
     elapsed += timestep;
-    var index = mission.weldingStep();
+    final index = mission.weldingStep();
     if (index < 0) return;
-    var reading = welder.reading();
+    final reading = welder.reading();
     for (entry in paths) {
       if (entry.step == index) {
         entry.path.step(timestep,
@@ -208,7 +191,7 @@ class WeldBeads implements SessionMember {
     }
     for (seam in beads) {
       if (seam.step == index) {
-        var changed = seam.bead.takeChanges();
+        final changed = seam.bead.takeChanges();
         if (changed != null) {
           seam.dirtyFrom = Math.min(seam.dirtyFrom, changed.first).toInt();
           seam.dirtyTo = Math.max(seam.dirtyTo, changed.last).toInt();
@@ -248,14 +231,14 @@ class WeldBeads implements SessionMember {
   /** Publishes any newly deposited weld bead chunks to the scene immediately. */
   public function publishGeometry():Void {
     for (host in hosts) {
-      var changed:Map<Int, GeometryData> = new Map();
-      var pose = host.part.pose();
+      final changed:Map<Int, GeometryData> = Map();
+      final pose = host.part.pose();
       for (seam in host.beads) {
         if (seam.dirtyTo >= seam.dirtyFrom) {
-          var frame = frameOf([for (entry in paths) if (entry.step == seam.step) entry][0]);
+          final frame = frameOf([for (entry in paths) if (entry.step == seam.step) entry][0]);
           // A station's mesh depends on its neighbours' legs, so the chunks beside the changed stretch change too.
-          var first = (Math.max(0, seam.dirtyFrom - 1) / CHUNK).toInt();
-          var last = (Math.min(seam.bead.count - 1, seam.dirtyTo + 1) / CHUNK).toInt();
+          final first = (Math.max(0, seam.dirtyFrom - 1) / CHUNK).toInt();
+          final last = (Math.min(seam.bead.count - 1, seam.dirtyTo + 1) / CHUNK).toInt();
           for (chunk in first...last + 1) {
             changed.set(seam.firstPart + chunk,
               chunkGeometry(seam.bead, chunk, frame, pose, host.part.center));
@@ -290,10 +273,10 @@ class WeldBeads implements SessionMember {
       frame:Transform3,
       pose:{position:Array<Float>, rotation:Array<Float>},
       center:Array<Float>):GeometryData {
-    var first = chunk * CHUNK, end = Math.min(bead.count, first + CHUNK).toInt();
-    var relative = Transform3.fromArrays(pose.position, pose.rotation).inverse().compose(frame);
+    final first = chunk * CHUNK, end = Math.min(bead.count, first + CHUNK).toInt();
+    final relative = Transform3.fromArrays(pose.position, pose.rotation).inverse().compose(frame);
     function local(point:Array<Float>):Array<Float> {
-      var turned = relative.transformPoint(point[0], point[1], point[2]);
+      final turned = relative.transformPoint(point[0], point[1], point[2]);
       return [turned.x - center[0], turned.y - center[1], turned.z - center[2]];
     }
     function turn(direction:Array<Float>):Array<Float> return relative.transformVector(direction[0],
@@ -302,27 +285,28 @@ class WeldBeads implements SessionMember {
     function leg(station:Int):Float return station < 0 || station >= bead.count ? 0.0 : bead.leg(station);
     // The leg of the section at the boundary before station `j`.
     function ring(j:Int):Float {
-      var a = leg(j - 1), b = leg(j);
+      final a = leg(j - 1);
+      final b = leg(j);
       return a > 0 && b > 0 ? (a + b) / 2 : a > 0 ? a : b;
     }
-    var mesh = new FlatMesh();
+    final mesh = FlatMesh();
     function triangle(p:Array<Array<Float>>, normal:Array<Float>):Void mesh.triangle(p[0], p[1], p[2], normal);
     for (station in first...end) {
       if (!(leg(station) > 0)) continue;
-      var near = ring(station), far = ring(station + 1);
-      var s0 = station * WeldBead.BIN, s1 = Math.min(bead.length, (station + 1) * WeldBead.BIN);
-      var p0 = bead.pointAt(s0), p1 = bead.pointAt(s1);
+      final near = ring(station), far = ring(station + 1);
+      final s0 = station * WeldBead.BIN, s1 = Math.min(bead.length, (station + 1) * WeldBead.BIN);
+      final p0 = bead.pointAt(s0), p1 = bead.pointAt(s1);
       function corner(base:Array<Float>, direction:Array<Float>,
           size:Float):Array<Float> return local([for (axis in 0...3) base[axis] + direction[axis] * size]);
-      var a0 = corner(p0, bead.legA, near), b0 = corner(p0, bead.legB, near);
-      var a1 = corner(p1, bead.legA, far), b1 = corner(p1, bead.legB, far);
+      final a0 = corner(p0, bead.legA, near), b0 = corner(p0, bead.legB, near);
+      final a1 = corner(p1, bead.legA, far), b1 = corner(p1, bead.legB, far);
       // The face of the fillet looks out of the corner, along the sum of the faces' normals.
-      var open = turn([for (axis in 0...3) bead.normalA[axis] + bead.normalB[axis]]);
-      var length = Math.sqrt(open[0] * open[0] + open[1] * open[1] + open[2] * open[2]);
-      var normal = [for (axis in 0...3) open[axis] / length];
+      final open = turn([for (axis in 0...3) bead.normalA[axis] + bead.normalB[axis]]);
+      final length = Math.sqrt(open[0] * open[0] + open[1] * open[1] + open[2] * open[2]);
+      final normal = [for (axis in 0...3) open[axis] / length];
       triangle([a0, b0, b1], normal);
       triangle([a0, b1, a1], normal);
-      var along = turn(bead.tangent);
+      final along = turn(bead.tangent);
       if (!(leg(station - 1) > 0)) triangle([local(p0), a0, b0], [-along[0], -along[1], -along[2]]);
       if (!(leg(station + 1) > 0)) triangle([local(p1), a1, b1], along);
     }

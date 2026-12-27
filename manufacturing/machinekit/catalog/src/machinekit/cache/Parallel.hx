@@ -22,7 +22,7 @@ class Parallel {
   static inline final MAX_THREADS = 8;
 
   @:processWide("guards threadCount and helpers")
-  static final threadLock = new Mutex();
+  static final threadLock = Mutex();
   @:processWide("the thread cap of the process, under threadLock")
   static var threadCount = 0;
   /** Helper threads running now, across all steps. */
@@ -36,14 +36,15 @@ class Parallel {
     #else
     threadLock.acquire();
     if (threadCount == 0) {
-      var configured = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MACHINEKIT_THREADS") #end);
-      var parsed = configured == null ? null : (switch Int.parse(configured.trim()) {
+      final configured =
+        (#if wasm (null:Null<String>) #else std.process.Environment.variable("MACHINEKIT_THREADS") #end);
+      final parsed = configured == null ? null : (switch Int.parse(configured.trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
       threadCount = parsed != null && parsed >= 1 ? parsed : Math.min(MAX_THREADS, cores()).toInt();
     }
-    var result = threadCount;
+    final result = threadCount;
     threadLock.release();
     return result;
     #end
@@ -73,7 +74,7 @@ class Parallel {
   /** Native work that must not run on two threads at once, one call at a time process-wide. */
   @:processWide("one caller at a time in native code that keeps process-wide state")
   static final serialLock =
-    new Mutex();
+    Mutex();
 
   /**
    * `work` run while no other thread runs serialized work: OCCT's STEP translator keeps process-wide state (its static
@@ -82,7 +83,7 @@ class Parallel {
   public static function serialized<T>(work:() -> T):T {
     serialLock.acquire();
     defer serialLock.release();
-    var result = work();
+    final result = work();
     return result;
   }
 
@@ -91,14 +92,16 @@ class Parallel {
     #if wasm
     return [for (task in tasks) task()];
     #else
-    var extra = claim(tasks.length - 1);
+    final extra = claim(tasks.length - 1);
     if (extra == 0) return [for (task in tasks) task()];
-    var outcomes:Array<Null<Result<T, Exception>>> = [for (_ in tasks) null];
-    var queue = new Mutex(), next = 0, finished = new Semaphore();
+    final outcomes:Array<Null<Result<T, Exception>>> = [for (_ in tasks) null];
+    final queue = Mutex();
+    var next = 0;
+    final finished = Semaphore();
     function work():Void {
       while (true) {
         queue.acquire();
-        var index = next++;
+        final index = next++;
         queue.release();
         if (index >= tasks.length) break;
         outcomes[index] = try Ok(tasks[index]()) catch (error:Exception) Err(error);
@@ -119,17 +122,17 @@ class Parallel {
     return [for (outcome in outcomes) switch outcome {
       case Ok(value): value;
       case Err(error): throw error;
-      case null: throw new Exception("A parallel task never finished");
+      case null: throw Exception("A parallel task never finished");
     }];
     #end
   }
 
   /** Up to `wanted` helper threads, within the cap: how many were granted. */
   static function claim(wanted:Int):Int {
-    var cap = threads();
+    final cap = threads();
     threadLock.acquire();
     // The cap counts every working thread: the helpers and the threads that started steps (at least this one).
-    var granted = Math.max(0, Math.min(wanted, cap - 1 - helpers)).toInt();
+    final granted = Math.max(0, Math.min(wanted, cap - 1 - helpers)).toInt();
     helpers += granted;
     threadLock.release();
     return granted;
@@ -142,31 +145,32 @@ class Parallel {
    * value, as the serial scan would.
    */
   public static function first<T>(count:Int, attempt:(Int) -> Null<T>):Null<ParallelFound<T>> {
-    var batch = threads(), start = 0;
+    final batch = threads();
+    var start = 0;
     if (batch <= 1) {
       for (index in 0...count) {
-        var value = attempt(index);
-        if (value != null) return new ParallelFound<T>(index, value);
+        final value = attempt(index);
+        if (value != null) return ParallelFound<T>(index, value);
       }
       return null;
     }
     while (start < count) {
-      var end = Math.min(count, start + batch).toInt();
+      final end = Math.min(count, start + batch).toInt();
       var tasks:Array<() -> ParallelAttempt<T>> = [];
       for (index in start...end) {
         tasks.push(() -> {
-          try return new ParallelAttempt<T>(attempt(index), null,
-            false) catch (error:Exception) return new ParallelAttempt<T>(null, error, true);
+          try return ParallelAttempt<T>(attempt(index), null,
+            false) catch (error:Exception) return ParallelAttempt<T>(null, error, true);
         });
       }
-      var outcomes = all(tasks);
+      final outcomes = all(tasks);
       for (offset in 0...outcomes.length) {
-        var outcome = outcomes[offset];
+        final outcome = outcomes[offset];
         if (outcome.failed) {
-          var err = outcome.error;
+          final err = outcome.error;
           if (err != null) throw err;
         }
-        if (outcome.value != null) return new ParallelFound<T>(start + offset, outcome.value);
+        if (outcome.value != null) return ParallelFound<T>(start + offset, outcome.value);
       }
       start = end;
     }
@@ -176,23 +180,11 @@ class Parallel {
 
 /** What `Parallel.first` found: the index and its attempt's value. */
 class ParallelFound<T> {
-  public final index:Int;
-  public final value:T;
 
-  public function new(index:Int, value:T) {
-    this.index = index;
-    this.value = value;
-  }
+  public function new(public final index:Int, public final value:T) {}
 }
 
 private class ParallelAttempt<T> {
-  public final value:Null<T>;
-  public final error:Null<Exception>;
-  public final failed:Bool;
 
-  public function new(value:Null<T>, error:Null<Exception>, failed:Bool) {
-    this.value = value;
-    this.error = error;
-    this.failed = failed;
-  }
+  public function new(public final value:Null<T>, public final error:Null<Exception>, public final failed:Bool) {}
 }

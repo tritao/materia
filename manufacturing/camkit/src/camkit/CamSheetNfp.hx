@@ -21,23 +21,16 @@ struct CamNestPlaced {
   public final pieces:Array<Array<SheetPoint>>;
 }
 class CamNfpStats {
-  public var pairs:Int;
-  public var candidates:Int;
-  public var decompositions:Int;
 
-  public function new(pairs:Int = 0, candidates:Int = 0, decompositions:Int = 0) {
-    this.pairs = pairs;
-    this.candidates = candidates;
-    this.decompositions = decompositions;
-  }
+  public function new(public var pairs:Int = 0, public var candidates:Int = 0, public var decompositions:Int = 0) {}
 }
 
 /** Configuration obstacles are unions of convex Minkowski sums, with exact rounded clearance offsets. */
 class CamSheetNfp {
   public static function hull(points:Array<SheetPoint>):Array<SheetPoint> {
-    var sorted = points.copy();
+    final sorted = points.copy();
     sorted.sort((a, b) -> a.x != b.x ? (a.x < b.x ? -1 : 1) : a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
-    var unique:Array<SheetPoint> = [];
+    final unique:Array<SheetPoint> = [];
     for (p in sorted) {
       if (unique.length == 0
         || p.x != unique[unique.length - 1].x || p.y != unique[unique.length - 1].y) {
@@ -45,7 +38,8 @@ class CamSheetNfp {
       }
     }
     if (unique.length < 3) throw "Degenerate no-fit polygon";
-    var lower:Array<SheetPoint> = [], upper:Array<SheetPoint> = [];
+    final lower:Array<SheetPoint> = [];
+    final upper:Array<SheetPoint> = [];
     for (p in unique) {
       while (lower.length > 1 && SheetPolygon.cross(lower[lower.length - 2],
         lower[lower.length - 1], p) <= 0) {
@@ -67,7 +61,7 @@ class CamSheetNfp {
   }
   public static function convex(shape:SheetShape):Bool {
     if (shape.length != 1) return false;
-    var loop = shape[0];
+    final loop = shape[0];
     for (i in 0...loop.length) {
       if (SheetPolygon.cross(loop[i],
         loop[(i + 1) % loop.length], loop[(i + 2) % loop.length]) < 0) {
@@ -78,19 +72,22 @@ class CamSheetNfp {
   }
   public static function decompose(shape:SheetShape, stats:CamNfpStats):Array<Array<SheetPoint>> {
     if (convex(shape)) return [shape[0]];
-    var wires:Array<Curve> = [], face:Null<Sketch> = null;
+    final wires:Array<Curve> = [];
+    var face:Null<Sketch> = null;
     try {
-      for (loop in shape) wires.push(Curve.polyline([for (p in loop) new Vector(p.x, p.y, 0)], true));
+      for (loop in shape) wires.push(Curve.polyline([for (p in loop) Vector(p.x, p.y, 0)], true));
       face = Sketch.face(wires[0], [for (i in 1...wires.length) wires[i]]);
-      var mesh = face.shape.tessellate(0.001, 0.1), pieces:Array<Array<SheetPoint>> = [], area = 0.0;
+      final mesh = face.shape.tessellate(0.001, 0.1);
+      final pieces:Array<Array<SheetPoint>> = [];
+      var area = 0.0;
       for (i in 0...(mesh.indexCount / 3).toInt()) {
-        var triangle:Array<SheetPoint> = [];
+        final triangle:Array<SheetPoint> = [];
         for (j in 0...3) {
-          var vertex = mesh.indices.getInt32((i * 3 + j) * 4);
+          final vertex = mesh.indices.getInt32((i * 3 + j) * 4);
           triangle.push(SheetPolygon.point(mesh.vertices.getDouble(vertex * 24),
             mesh.vertices.getDouble(vertex * 24 + 8)));
         }
-        var size = SheetPolygon.area(triangle);
+        final size = SheetPolygon.area(triangle);
         if (Math.abs(size) < 1e-9) continue;
         if (size < 0) triangle.reverse();
         pieces.push(triangle);
@@ -111,28 +108,30 @@ class CamSheetNfp {
     }
   }
   static function rounded(polygon:Array<SheetPoint>, spacing:Float):Array<Segment> {
-    var result:Array<Segment> = [];
+    final result:Array<Segment> = [];
     for (i in 0...polygon.length) {
-      var a = polygon[(i + polygon.length - 1) % polygon.length], b = polygon[i], c = polygon[(i + 1) % polygon.length];
-      var prior = Math.atan2(-(b.x - a.x),
-        b.y - a.y),
-        next = Math.atan2(-(c.x - b.x), c.y - b.y),
-        sweep = (next - prior) % (2 * Math.PI);
+      final a = polygon[(i + polygon.length - 1) % polygon.length];
+      final b = polygon[i];
+      final c = polygon[(i + 1) % polygon.length];
+      final prior = Math.atan2(-(b.x - a.x),
+        b.y - a.y);
+      final next = Math.atan2(-(c.x - b.x), c.y - b.y);
+      var sweep = (next - prior) % (2 * Math.PI);
       if (sweep < 0) sweep += 2 * Math.PI;
-      if (spacing > 0 && sweep > 1e-12) result.push(Segment.arc(new Vec2(b.x, b.y), spacing, prior, sweep));
-      var start = new Vec2(b.x + spacing * Math.cos(next), b.y + spacing * Math.sin(next));
-      var end = new Vec2(c.x + spacing * Math.cos(next), c.y + spacing * Math.sin(next));
+      if (spacing > 0 && sweep > 1e-12) result.push(Segment.arc(Vec2(b.x, b.y), spacing, prior, sweep));
+      final start = Vec2(b.x + spacing * Math.cos(next), b.y + spacing * Math.sin(next));
+      final end = Vec2(c.x + spacing * Math.cos(next), c.y + spacing * Math.sin(next));
       result.push(Segment.line(start, end));
     }
     return result;
   }
   public static function obstacles(placed:Array<CamNestPlaced>,
       moving:CamNestVariant, spacing:Float, stats:CamNfpStats):Array<Segment> {
-    var edges:Array<Segment> = [];
+    final edges:Array<Segment> = [];
     for (part in placed) {
       for (a in part.pieces) {
         for (b in moving.pieces) {
-          var sum:Array<SheetPoint> = [];
+          final sum:Array<SheetPoint> = [];
           for (p in a) {
             for (q in b) sum.push(SheetPolygon.point(p.x - q.x, p.y - q.y));
           }
@@ -150,24 +149,26 @@ class CamSheetNfp {
       margin:Float,
       spacing:Float,
       stats:CamNfpStats):Array<SheetPoint> {
-    var b = SheetPolygon.bounds(variant.shape),
-      lowX = margin - b.minX,
-      lowY = margin - b.minY,
-      highX = width - margin - b.maxX,
-      highY = height - margin - b.maxY;
+    final b = SheetPolygon.bounds(variant.shape);
+    final lowX = margin - b.minX;
+    final lowY = margin - b.minY;
+    final highX = width - margin - b.maxX;
+    final highY = height - margin - b.maxY;
     if (highX < lowX - SheetPolygon.EPS || highY < lowY - SheetPolygon.EPS) return [];
-    var points:Array<SheetPoint> = [], seen = new Map<String, Bool>();
+    final points:Array<SheetPoint> = [];
+    final seen = Map<String, Bool>();
     function add(p:Vec2):Void {
       // Grid neighbours of analytic contacts keep round-off from discarding a feasible boundary placement.
-      var x = SheetPolygon.snap(p.x), y = SheetPolygon.snap(p.y);
+      final x = SheetPolygon.snap(p.x);
+      final y = SheetPolygon.snap(p.y);
       for (dx in [0.0, -0.001, 0.001]) {
         for (dy in [0.0, -0.001, 0.001]) {
-          var q = SheetPolygon.point(x + dx, y + dy);
+          final q = SheetPolygon.point(x + dx, y + dy);
           if (q.x < lowX - SheetPolygon.EPS || q.y < lowY - SheetPolygon.EPS
             || q.x > highX + SheetPolygon.EPS || q.y > highY + SheetPolygon.EPS) {
             continue;
           }
-          var key = '${(q.x * 1000.0).round().toInt64()},${(q.y * 1000.0).round().toInt64()}';
+          final key = '${(q.x * 1000.0).round().toInt64()},${(q.y * 1000.0).round().toInt64()}';
           if (!seen.exists(key)) {
             seen.set(key, true);
             points.push(q);
@@ -175,29 +176,29 @@ class CamSheetNfp {
         }
       }
     }
-    var boundary:Array<Segment> = [];
+    final boundary:Array<Segment> = [];
     if (highX - lowX > 1e-9 && highY - lowY > 1e-9) {
-      var corners = [new Vec2(lowX,
-        lowY), new Vec2(highX, lowY), new Vec2(highX, highY), new Vec2(lowX, highY)];
+      final corners = [Vec2(lowX,
+        lowY), Vec2(highX, lowY), Vec2(highX, highY), Vec2(lowX, highY)];
       for (i in 0...4) {
         add(corners[i]);
         boundary.push(Segment.line(corners[i], corners[(i + 1) % 4]));
       }
     } else {
-      add(new Vec2(lowX, lowY));
-      add(new Vec2(highX, highY));
+      add(Vec2(lowX, lowY));
+      add(Vec2(highX, highY));
       if (highX - lowX > 1e-9 || highY - lowY > 1e-9) {
-        boundary.push(Segment.line(new Vec2(lowX, lowY),
-          new Vec2(highX, highY)));
+        boundary.push(Segment.line(Vec2(lowX, lowY),
+          Vec2(highX, highY)));
       }
     }
-    var edges = obstacles(placed, variant, spacing, stats);
-    var bounded:Array<Segment> = [];
+    final edges = obstacles(placed, variant, spacing, stats);
+    final bounded:Array<Segment> = [];
     for (edge in edges) {
-      var minX = Math.POSITIVE_INFINITY,
-        minY = Math.POSITIVE_INFINITY,
-        maxX = Math.NEGATIVE_INFINITY,
-        maxY = Math.NEGATIVE_INFINITY;
+      var minX = Math.POSITIVE_INFINITY;
+      var minY = Math.POSITIVE_INFINITY;
+      var maxX = Math.NEGATIVE_INFINITY;
+      var maxY = Math.NEGATIVE_INFINITY;
       for (p in edge.extrema()) {
         minX = Math.min(minX, p.x);
         maxX = Math.max(maxX, p.x);
@@ -227,7 +228,7 @@ class CamSheetNfp {
     return points;
   }
   public static function place(id:String,
-      requirementId:String, variant:CamNestVariant, p:SheetPoint):CamNestPlaced return new CamNestPlaced(id:,
+      requirementId:String, variant:CamNestVariant, p:SheetPoint):CamNestPlaced return CamNestPlaced(id:,
     requirementId:,
     x: p.x,
     y: p.y,

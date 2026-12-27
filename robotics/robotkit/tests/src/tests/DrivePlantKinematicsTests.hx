@@ -34,42 +34,42 @@ class DrivePlantKinematicsTests {
   }
 
   static function testDifferentialDrivePlantKinematics():Void {
-    var profile = new robotkit.profile.RobotProfile();
-    var model = new RobotModel("plant-kinematics");
-    var baseLink = model.addLink(new Link("base", "link/base"));
-    var leftLink = model.addLink(new Link("left wheel", "link/left-wheel"));
-    var rightLink = model.addLink(new Link("right wheel", "link/right-wheel"));
-    var left = new Joint("left wheel", JointType.Continuous, baseLink, leftLink, "joint/left-wheel") {
+    final profile = robotkit.profile.RobotProfile();
+    final model = RobotModel("plant-kinematics");
+    final baseLink = model.addLink(Link("base", "link/base"));
+    final leftLink = model.addLink(Link("left wheel", "link/left-wheel"));
+    final rightLink = model.addLink(Link("right wheel", "link/right-wheel"));
+    final left = Joint("left wheel", JointType.Continuous, baseLink, leftLink, "joint/left-wheel") {
       axis = [0.0, 1.0, 0.0],
-      limits = new JointLimits(-1000.0, 1000.0, 10.0, 100.0)
+      limits = JointLimits(-1000.0, 1000.0, 10.0, 100.0)
     };
     model.addJoint(left);
-    var right = new Joint("right wheel", JointType.Continuous, baseLink, rightLink, "joint/right-wheel") {
+    final right = Joint("right wheel", JointType.Continuous, baseLink, rightLink, "joint/right-wheel") {
       axis = [0.0, 1.0, 0.0],
-      limits = new JointLimits(-1000.0, 1000.0, 10.0, 100.0)
+      limits = JointLimits(-1000.0, 1000.0, 10.0, 100.0)
     };
     model.addJoint(right);
-    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+    profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
       "joint/right-wheel", 0.1, 0.5),
       0.8,
       1.5,
       100.0,
       100.0);
-    var imu = model.addSensor(new Sensor("base imu", "imu", 0.0, "sensor/imu"));
-    imu.frame = model.addFrame(new Frame("imu mount", baseLink, "frame/imu"));
-    var blueprint = RobotRuntimeCompiler.compile(model, profile);
-    var simulationHarness = new SimulationHarness(0.02);
+    final imu = model.addSensor(Sensor("base imu", "imu", 0.0, "sensor/imu"));
+    imu.frame = model.addFrame(Frame("imu mount", baseLink, "frame/imu"));
+    final blueprint = RobotRuntimeCompiler.compile(model, profile);
+    final simulationHarness = SimulationHarness(0.02);
 
-    var simulation = simulationHarness.simulation;
-    var robot = new SimulatedRobot("plant-kinematics",
+    final simulation = simulationHarness.simulation;
+    final robot = SimulatedRobot("plant-kinematics",
       simulation.addRobot(blueprint),
       model.name,
       [for (link in model.links) link.name],
       [for (joint in model.joints) joint.name]);
-    var base = MobileBase.fromBlueprint(robot, blueprint);
-    var startYaw = 0.5;
+    final base = MobileBase.fromBlueprint(robot, blueprint);
+    final startYaw = 0.5;
     simulationHarness.teleportRobot(0, [1.0, 2.0, 0.3], [0.0, 0.0, Math.sin(startYaw * 0.5), Math.cos(startYaw * 0.5)]);
-    var plant = new DifferentialDrivePlant(simulationHarness, 0, base);
+    final plant = DifferentialDrivePlant(simulationHarness, 0, base);
     check(Math.abs(plant.pose.x - 1.0) < 1e-9 && Math.abs(plant.pose.y - 2.0) < 1e-9
       && Math.abs(plant.pose.yaw - startYaw) < 1e-9 && Math.abs(plant.baseHeight - 0.3) < 1e-9,
       "DifferentialDrivePlant starts from the simulated base pose and authored height");
@@ -84,24 +84,24 @@ class DrivePlantKinematicsTests {
       return null; // Unpublished while the derivative is priming.
     }
     function imuSequence(snapshot:RobotSnapshot):Int64 {
-      var frame = imuFrame(snapshot);
+      final frame = imuFrame(snapshot);
       return frame?.sequence ?? Int64.ofInt(0);
     }
     function imuValue(snapshot:RobotSnapshot, index:Int):Float {
-      var frame = imuFrame(snapshot);
+      final frame = imuFrame(snapshot);
       if (frame == null) throw "IMU sample was not published";
       return frame.values.get(index);
     }
     // Straight line: 0.5 m/s is 5 rad/s on each 0.1 m wheel, so ten 0.02 s
     // ticks roll 0.1 m along the heading.
-    base.command(new Twist2(0.5, 0.0));
-    var firstImu = imuSequence(plant.step(Int64.ofInt(tick++)));
+    base.command(Twist2(0.5, 0.0));
+    final firstImu = imuSequence(plant.step(Int64.ofInt(tick++)));
     var snapshot = plant.step(Int64.ofInt(tick++));
     for (_ in 0...8) snapshot = plant.step(Int64.ofInt(tick++));
     check(Math.abs(plant.pose.x - (1.0 + 0.1 * Math.cos(startYaw))) < 1e-9
       && Math.abs(plant.pose.y - (2.0 + 0.1 * Math.sin(startYaw))) < 1e-9 && Math.abs(plant.pose.yaw - startYaw) < 1e-9,
       "DifferentialDrivePlant rolls equal wheel rates straight along the heading for v*dt per tick");
-    var physics = simulation.robotPose(0);
+    final physics = simulation.robotPose(0);
     check(Math.abs(physics.position[0] - plant.pose.x) < 1e-6
       && Math.abs(physics.position[1] - plant.pose.y) < 1e-6 && Math.abs(physics.position[2] - 0.3) < 1e-6,
       "DifferentialDrivePlant drives the physics base and preserves its authored height");
@@ -114,8 +114,8 @@ class DrivePlantKinematicsTests {
 
     // Turn sign: a positive yaw rate spins the right wheel forward and turns
     // counter-clockwise at (vr - vl) / track.
-    base.command(new Twist2(0.0, 1.0));
-    var turnStart = plant.pose;
+    base.command(Twist2(0.0, 1.0));
+    final turnStart = plant.pose;
     for (_ in 0...10) snapshot = plant.step(Int64.ofInt(tick++));
     check(Math.abs(Pose2.wrapAngle(plant.pose.yaw - turnStart.yaw) - 0.2) < 1e-9
       && Math.abs(plant.pose.x - turnStart.x) < 1e-9 && Math.abs(plant.pose.y - turnStart.y) < 1e-9,
@@ -128,7 +128,7 @@ class DrivePlantKinematicsTests {
       "IMU gyro reads the in-place turn rate with no linear acceleration");
 
     // An arc at 0.5 m/s and 1 rad/s pulls the IMU 0.5 m/s^2 to the left.
-    base.command(new Twist2(0.5, 1.0));
+    base.command(Twist2(0.5, 1.0));
     for (_ in 0...5) snapshot = plant.step(Int64.ofInt(tick++));
     check(Math.abs(imuValue(snapshot, 2) - 1.0) < 1e-3 && Math.abs(imuValue(snapshot, 3)) < 2e-2
       && Math.abs(imuValue(snapshot,
@@ -136,10 +136,10 @@ class DrivePlantKinematicsTests {
       "IMU measures the arc's yaw rate and centripetal acceleration");
 
     // Combined motion is scaled before submission, preserving curvature at the wheel ceiling.
-    base.command(new Twist2(0.8, 1.5));
-    var saturatedStart = plant.pose;
+    base.command(Twist2(0.8, 1.5));
+    final saturatedStart = plant.pose;
     plant.step(Int64.ofInt(tick++));
-    var expectedSaturated = saturatedStart.integrateDisplacement((4.25 / 1.175 + 10.0) * 0.1 * 0.02 * 0.5,
+    final expectedSaturated = saturatedStart.integrateDisplacement((4.25 / 1.175 + 10.0) * 0.1 * 0.02 * 0.5,
       (10.0 - 4.25 / 1.175) * 0.1 * 0.02 / 0.5);
     check(Math.abs(plant.pose.x - expectedSaturated.x) < 1e-9
       && Math.abs(plant.pose.y - expectedSaturated.y) < 1e-9 && Math.abs(plant.pose.yaw - expectedSaturated.yaw) < 1e-9
@@ -150,24 +150,24 @@ class DrivePlantKinematicsTests {
     // drive the chassis on the tick they are applied.
     base.stop();
     plant.step(Int64.ofInt(tick++));
-    var directStart = plant.pose;
+    final directStart = plant.pose;
     robot.submit(RobotCommand.JointTargets([
       robotkit.core.JointTarget.velocity(0, 3.0),
       robotkit.core.JointTarget.velocity(1, 3.0)
     ],
       null));
     plant.step(Int64.ofInt(tick++));
-    var directExpected = directStart.integrateDisplacement(3.0 * 0.1 * 0.02, 0.0);
+    final directExpected = directStart.integrateDisplacement(3.0 * 0.1 * 0.02, 0.0);
     check(base.currentCommand().linear == 0.0
       && Math.abs(plant.pose.x - directExpected.x) < 1e-9 && Math.abs(plant.pose.y - directExpected.y) < 1e-9,
       "DifferentialDrivePlant moves with wheel targets submitted directly to the robot");
 
     // A stop issued directly on the robot halts the chassis on the tick the
     // runtime applies it, even though MobileBase still caches its last command.
-    base.command(new Twist2(0.5, 0.0));
+    base.command(Twist2(0.5, 0.0));
     plant.step(Int64.ofInt(tick++));
     robot.stop(StopMode.Emergency);
-    var stopped = plant.pose;
+    final stopped = plant.pose;
     for (_ in 0...4) plant.step(Int64.ofInt(tick++));
     check(base.currentCommand().linear > 0.0
       && Math.abs(plant.pose.x - stopped.x) < 1e-12 && Math.abs(plant.pose.y - stopped.y) < 1e-12,
@@ -176,11 +176,11 @@ class DrivePlantKinematicsTests {
     for (_ in 0...3) plant.step(Int64.ofInt(tick++));
     check(Math.abs(plant.pose.x - stopped.x) < 1e-12 && Math.abs(plant.pose.y - stopped.y) < 1e-12,
       "DifferentialDrivePlant ignores the stale cached command after a safety reset");
-    base.command(new Twist2(0.5, 0.0));
+    base.command(Twist2(0.5, 0.0));
     for (_ in 0...3) plant.step(Int64.ofInt(tick++));
     check(Math.abs(plant.pose.x - stopped.x) > 1e-3, "DifferentialDrivePlant moves again after a new command");
     robot.stop(StopMode.Normal);
-    var normalStopped = plant.pose;
+    final normalStopped = plant.pose;
     for (_ in 0...4) snapshot = plant.step(Int64.ofInt(tick++));
     check(base.currentCommand().linear > 0.0 && Math.abs(plant.pose.x - normalStopped.x) < 1e-12
       && Math.abs(plant.pose.y
@@ -190,7 +190,7 @@ class DrivePlantKinematicsTests {
     // Driving and teleporting never replace the reset pose chosen at add time.
     simulationHarness.resetRobot(0);
     simulationHarness.step(Int64.ofInt(tick++));
-    var reset = simulation.robotPose(0);
+    final reset = simulation.robotPose(0);
     check(Math.abs(reset.position[0]) < 1e-6 && Math.abs(reset.position[1]) < 1e-6
       && Math.abs(reset.position[2]) < 1e-6,
       "resetRobot restores the addRobot default pose after driving and teleporting");
@@ -199,39 +199,40 @@ class DrivePlantKinematicsTests {
   }
 
   static function testHolonomicDrivePlantKinematics():Void {
-    var profile = new robotkit.profile.RobotProfile();
-    var model = new RobotModel("omni-plant-kinematics");
-    var baseLink = model.addLink(new Link("base", "link/base"));
-    var wheelRadius = 0.05, baseRadius = 0.3;
-    var wheelIds:Array<String> = [];
+    final profile = robotkit.profile.RobotProfile();
+    final model = RobotModel("omni-plant-kinematics");
+    final baseLink = model.addLink(Link("base", "link/base"));
+    final wheelRadius = 0.05;
+    final baseRadius = 0.3;
+    final wheelIds:Array<String> = [];
     for (i in 0...3) {
-      var wheel = model.addLink(new Link('wheel$i', 'link/wheel$i'));
-      var joint = new Joint('wheel$i', JointType.Continuous, baseLink, wheel, 'joint/wheel$i');
-      joint.limits = new JointLimits(-1000.0, 1000.0, 10.0, 100.0);
+      final wheel = model.addLink(Link('wheel$i', 'link/wheel$i'));
+      final joint = Joint('wheel$i', JointType.Continuous, baseLink, wheel, 'joint/wheel$i');
+      joint.limits = JointLimits(-1000.0, 1000.0, 10.0, 100.0);
       model.addJoint(joint);
       wheelIds.push(joint.id);
     }
-    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Holonomic(wheelIds, wheelRadius,
+    profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Holonomic(wheelIds, wheelRadius,
       baseRadius),
       0.8,
       1.5,
       100.0,
       100.0);
-    var imu = model.addSensor(new Sensor("base imu", "imu", 0.0, "sensor/imu"));
-    imu.frame = model.addFrame(new Frame("imu mount", baseLink, "frame/imu"));
-    var blueprint = RobotRuntimeCompiler.compile(model, profile);
-    var simulationHarness = new SimulationHarness(0.02);
+    final imu = model.addSensor(Sensor("base imu", "imu", 0.0, "sensor/imu"));
+    imu.frame = model.addFrame(Frame("imu mount", baseLink, "frame/imu"));
+    final blueprint = RobotRuntimeCompiler.compile(model, profile);
+    final simulationHarness = SimulationHarness(0.02);
 
-    var simulation = simulationHarness.simulation;
-    var robot = new SimulatedRobot("omni-plant-kinematics",
+    final simulation = simulationHarness.simulation;
+    final robot = SimulatedRobot("omni-plant-kinematics",
       simulation.addRobot(blueprint),
       model.name,
       [for (link in model.links) link.name],
       [for (joint in model.joints) joint.name]);
-    var base = MobileBase.fromBlueprint(robot, blueprint);
-    var startYaw = 0.5;
+    final base = MobileBase.fromBlueprint(robot, blueprint);
+    final startYaw = 0.5;
     simulationHarness.teleportRobot(0, [1.0, 2.0, 0.3], [0.0, 0.0, Math.sin(startYaw * 0.5), Math.cos(startYaw * 0.5)]);
-    var plant = new HolonomicDrivePlant(simulationHarness, 0, base);
+    final plant = HolonomicDrivePlant(simulationHarness, 0, base);
     check(Math.abs(plant.pose.x - 1.0) < 1e-9 && Math.abs(plant.pose.y - 2.0) < 1e-9
       && Math.abs(plant.pose.yaw - startYaw) < 1e-9 && Math.abs(plant.baseHeight - 0.3) < 1e-9,
       "HolonomicDrivePlant starts from the simulated base pose and authored height");
@@ -246,24 +247,24 @@ class DrivePlantKinematicsTests {
       return null;
     }
     function imuSequence(snapshot:RobotSnapshot):Int64 {
-      var frame = imuFrame(snapshot);
+      final frame = imuFrame(snapshot);
       return frame?.sequence ?? Int64.ofInt(0);
     }
     function imuValue(snapshot:RobotSnapshot, index:Int):Float {
-      var frame = imuFrame(snapshot);
+      final frame = imuFrame(snapshot);
       if (frame == null) throw "IMU sample was not published";
       return frame.values.get(index);
     }
 
     // Forward at 0.3 m/s: ten 0.02 s ticks move 0.06 m along the heading.
-    base.command(new Twist2(0.3, 0.0));
-    var firstImu = imuSequence(plant.step(Int64.ofInt(tick++)));
+    base.command(Twist2(0.3, 0.0));
+    final firstImu = imuSequence(plant.step(Int64.ofInt(tick++)));
     var snapshot = plant.step(Int64.ofInt(tick++));
     for (_ in 0...8) snapshot = plant.step(Int64.ofInt(tick++));
     check(Math.abs(plant.pose.x - (1.0 + 0.06 * Math.cos(startYaw))) < 1e-9 && Math.abs(plant.pose.y
       - (2.0 + 0.06 * Math.sin(startYaw))) < 1e-9 && Math.abs(plant.pose.yaw - startYaw) < 1e-9,
       "HolonomicDrivePlant drives a forward twist along the heading for v*dt per tick");
-    var physics = simulation.robotPose(0);
+    final physics = simulation.robotPose(0);
     check(Math.abs(physics.position[0] - plant.pose.x) < 1e-6
       && Math.abs(physics.position[1] - plant.pose.y) < 1e-6 && Math.abs(physics.position[2] - 0.3) < 1e-6,
       "HolonomicDrivePlant drives the physics base and preserves its authored height");
@@ -271,8 +272,8 @@ class DrivePlantKinematicsTests {
       "IMU keeps publishing every tick while the holonomic plant drives the base");
 
     // An arc at 0.3 m/s and 1 rad/s turns 0.02 rad per tick.
-    base.command(new Twist2(0.3, 1.0));
-    var arcStart = plant.pose;
+    base.command(Twist2(0.3, 1.0));
+    final arcStart = plant.pose;
     for (_ in 0...5) snapshot = plant.step(Int64.ofInt(tick++));
     check(Math.abs(plant.pose.yaw - arcStart.yaw - 0.1) < 1e-9 && Math.abs(imuValue(snapshot, 2) - 1.0) < 1e-3,
       "HolonomicDrivePlant turns at the commanded yaw rate and the gyro reads it");
@@ -280,13 +281,13 @@ class DrivePlantKinematicsTests {
     // Wheels driven straight on the robot can strafe, which Twist2 cannot
     // express: 0.3 m/s along body +Y for ten ticks is 0.06 m to the left.
     base.stop();
-    var strafeBaseline = plant.step(Int64.ofInt(tick++));
-    var strafeStart = plant.pose;
-    var strafeOdometry = new HolonomicOdometry([0, 1, 2], wheelRadius, baseRadius, strafeStart);
+    final strafeBaseline = plant.step(Int64.ofInt(tick++));
+    final strafeStart = plant.pose;
+    final strafeOdometry = HolonomicOdometry([0, 1, 2], wheelRadius, baseRadius, strafeStart);
     strafeOdometry.update(strafeBaseline);
-    base.command(new Twist2(0.0, 0.0, 0.3));
+    base.command(Twist2(0.0, 0.0, 0.3));
     for (_ in 0...10) snapshot = plant.step(Int64.ofInt(tick++));
-    var expectedStrafe = new Twist2(0.0, 0.0, 0.3).integrate(strafeStart, 0.2);
+    final expectedStrafe = Twist2(0.0, 0.0, 0.3).integrate(strafeStart, 0.2);
     check(Math.abs(plant.pose.x - expectedStrafe.x) < 1e-9
       && Math.abs(plant.pose.y - expectedStrafe.y) < 1e-9 && Math.abs(plant.pose.yaw - expectedStrafe.yaw) < 1e-9,
       "HolonomicDrivePlant drives a pure lateral twist along body +Y");
@@ -295,18 +296,18 @@ class DrivePlantKinematicsTests {
       && Math.abs(strafeOdometry.current().y - plant.pose.y)
       < 1e-9 && Math.abs(strafeOdometry.current().yaw - plant.pose.yaw) < 1e-9,
       "Holonomic odometry agrees with the simulated pure lateral drive");
-    base.command(new Twist2(0.2, 0.5, 0.15));
-    var diagonalStart = plant.pose;
+    base.command(Twist2(0.2, 0.5, 0.15));
+    final diagonalStart = plant.pose;
     for (_ in 0...10) snapshot = plant.step(Int64.ofInt(tick++));
-    var expectedDiagonal = new Twist2(0.2, 0.5, 0.15).integrate(diagonalStart, 0.2);
+    final expectedDiagonal = Twist2(0.2, 0.5, 0.15).integrate(diagonalStart, 0.2);
     check(Math.abs(plant.pose.x - expectedDiagonal.x) < 1e-9
       && Math.abs(plant.pose.y - expectedDiagonal.y) < 1e-9 && Math.abs(plant.pose.yaw - expectedDiagonal.yaw) < 1e-9,
       "HolonomicDrivePlant integrates diagonal translation with yaw");
     base.stop();
     plant.step(Int64.ofInt(tick++));
-    var wheelStart = plant.pose;
-    var strafe = [for (i in 0...3) {
-      var angle = Math.PI * 0.5 + i * Math.PI * 2.0 / 3.0;
+    final wheelStart = plant.pose;
+    final strafe = [for (i in 0...3) {
+      final angle = Math.PI * 0.5 + i * Math.PI * 2.0 / 3.0;
       robotkit.core.JointTarget.velocity(i, Math.cos(angle) * 0.3 / wheelRadius);
     }];
     robot.submit(RobotCommand.JointTargets(strafe, null));
@@ -319,18 +320,18 @@ class DrivePlantKinematicsTests {
 
     // A stop issued directly on the robot halts the chassis at once, even
     // though MobileBase still caches its last command.
-    base.command(new Twist2(0.3, 0.0));
+    base.command(Twist2(0.3, 0.0));
     plant.step(Int64.ofInt(tick++));
     robot.stop(StopMode.Emergency);
-    var stopped = plant.pose;
+    final stopped = plant.pose;
     for (_ in 0...4) plant.step(Int64.ofInt(tick++));
-    var rates = plant.appliedWheelRates();
+    final rates = plant.appliedWheelRates();
     check(base.currentCommand().linear > 0.0 && Math.abs(plant.pose.x - stopped.x) < 1e-12
       && Math.abs(plant.pose.y - stopped.y) < 1e-12 && rates[0] == 0.0 && rates[1] == 0.0 && rates[2] == 0.0,
       "HolonomicDrivePlant does not move a robot under a direct emergency stop");
 
     // Teleport keeps the authored height.
-    plant.teleport(new Pose2(3.0, 4.0, 0.0));
+    plant.teleport(Pose2(3.0, 4.0, 0.0));
     plant.step(Int64.ofInt(tick++));
     check(Math.abs(plant.pose.x - 3.0) < 1e-9
       && Math.abs(plant.pose.y - 4.0) < 1e-9 && Math.abs(simulation.robotPose(0).position[2] - 0.3) < 1e-6,

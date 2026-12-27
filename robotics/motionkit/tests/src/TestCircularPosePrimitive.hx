@@ -7,13 +7,8 @@ import spatialkit.Transform3;
 
 /** Exact geometric primitive for MotionKit's circular compiler test. */
 class TestCircularPosePrimitive implements PosePrimitive {
-  final geometry:PathPrimitive;
-  final feed:Float;
 
-  public function new(geometry:PathPrimitive, feed:Float) {
-    this.geometry = geometry;
-    this.feed = feed;
-  }
+  public function new(final geometry:PathPrimitive, final feed:Float) {}
 
   public function length():Float return geometry.length();
   public function startWaypoint():PoseWaypoint return waypoint(geometry.pointAt(0.0));
@@ -25,7 +20,7 @@ class TestCircularPosePrimitive implements PosePrimitive {
     distance);
   public function waypointAt(distance:Float):PoseWaypoint return waypoint(geometry.pointAt(distance));
 
-  function waypoint(point:PathPoint):PoseWaypoint return new PoseWaypoint(new Transform3(point.x, point.y, point.z),
+  function waypoint(point:PathPoint):PoseWaypoint return PoseWaypoint(Transform3(point.x, point.y, point.z),
     0.0005,
     0.02);
 }

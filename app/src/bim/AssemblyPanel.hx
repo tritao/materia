@@ -28,7 +28,7 @@ import std.Observable;
 /** Drafts belong to one plan snapshot. Undo and document edits dismiss them. */
 class AssemblyPanel implements Observable {
   public var open = false;
-  internal final library = new MaterialPanel();
+  internal final library = MaterialPanel();
   var active = "";
   internal var base:Null<Plan>;
   var mode = "";
@@ -94,20 +94,20 @@ class AssemblyPanel implements Observable {
 
   /** A field up to `width` wide, and narrower in a narrow panel: a fixed one would widen every row past its edge. */
   static function field(width:Int):LayoutStyle {
-    final style = new LayoutStyle {width = LayoutAxis.grow(0, width), height = LayoutAxis.fixed(30)};
+    final style = LayoutStyle {width = LayoutAxis.grow(0, width), height = LayoutAxis.fixed(30)};
     return style;
   }
 
   static function barStyle():LayoutStyle {
-    return new LayoutStyle {childGap = 6, rowGap = 6, width = LayoutAxis.grow(), wrapMode = LayoutWrapMode.Wrap};
+    return LayoutStyle {childGap = 6, rowGap = 6, width = LayoutAxis.grow(), wrapMode = LayoutWrapMode.Wrap};
   }
 
   static function pushRow(rows:Array<Keyed>, key:String, children:Array<Keyed>):Void {
-    rows.push(new Keyed(key, new Row(children, barStyle())));
+    rows.push(Keyed(key, Row(children, barStyle())));
   }
 
   static function pushText(rows:Array<Keyed>, key:String, label:String):Void {
-    rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
+    rows.push(Keyed(key, Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
   }
 
   function appendEditForm(editor:ArchitectureSession, plan:Plan, current:Null<archkit.BuildingInput.AssemblyInput>,
@@ -120,32 +120,32 @@ class AssemblyPanel implements Observable {
       default: "Edit layer";
     });
     if (mode == "new" || mode == "rename") {
-      rows.push(new Keyed("name",
-        new TextField(name, s -> name = s, field(255), "Assembly name", placeholder: "Assembly name",
+      rows.push(Keyed("name",
+        TextField(name, s -> name = s, field(255), "Assembly name", placeholder: "Assembly name",
         onSubmit: submit)));
     }
     if (mode != "rename") {
-      rows.push(new Keyed("material",
-        new TextField(material, s -> material = s, field(255), "Layer name", placeholder: "Layer name",
+      rows.push(Keyed("material",
+        TextField(material, s -> material = s, field(255), "Layer name", placeholder: "Layer name",
         onSubmit: submit)));
       if (face != "") {
-        final roles = [for (f in ["interior", "exterior", "cavity", "opening"]) new SelectOption<String>(f, f, f)];
-        rows.push(new Keyed("face",
-          new Select<String>(roles, face, s -> face = s, field(255), accessibilityLabel: "Layer face")));
+        final roles = [for (f in ["interior", "exterior", "cavity", "opening"]) SelectOption<String>(f, f, f)];
+        rows.push(Keyed("face",
+          Select<String>(roles, face, s -> face = s, field(255), accessibilityLabel: "Layer face")));
       }
       pushRow(rows, "thickness", [
-        new Keyed("mm", new TextField(thickness, s -> thickness = s, field(135), "Thickness in millimetres",
+        Keyed("mm", TextField(thickness, s -> thickness = s, field(135), "Thickness in millimetres",
           placeholder: "Thickness", onSubmit: submit)),
-        new Keyed("unit", new Text("mm"))
+        Keyed("unit", Text("mm"))
       ]);
       if (problem != "") pushText(rows, "problem", problem);
     }
     pushRow(rows, "apply", [
-      new Keyed("save", new Button(mode == "new" ? "Create" : "Save", null, () -> save(editor, id))),
-      new Keyed("cancel", new Button("Cancel", null, () -> base = null))
+      Keyed("save", Button(mode == "new" ? "Create" : "Save", null, () -> save(editor, id))),
+      Keyed("cancel", Button("Cancel", null, () -> base = null))
     ]);
     if (mode == "edit" && current != null && current.layer.length > 1) {
-      rows.push(new Keyed("remove", new Button("Remove layer", null, () -> {
+      rows.push(Keyed("remove", Button("Remove layer", null, () -> {
         if (editor.create(AssemblyEdit.remove(plan, id, layer))) base = null;
       })));
     }
@@ -154,15 +154,15 @@ class AssemblyPanel implements Observable {
   function appendAssemblyDetails(editor:ArchitectureSession, scene:EditorScene, plan:Plan,
       items:Array<archkit.BuildingInput.AssemblyInput>, current:archkit.BuildingInput.AssemblyInput, id:String,
       target:String, assigned:String, floor:Bool, eligible:Bool, rows:Array<Keyed>):Void {
-    final options = [for (a in items) new SelectOption<String>(a.header.id ?? "",
+    final options = [for (a in items) SelectOption<String>(a.header.id ?? "",
       a.header.labels[0] + "  #" + a.header.id, a.header.id ?? "")];
-    rows.push(new Keyed("library",
-      new Select<String>(options, id, s -> active = s, field(255), accessibilityLabel: "Assembly")));
+    rows.push(Keyed("library",
+      Select<String>(options, id, s -> active = s, field(255), accessibilityLabel: "Assembly")));
     if (current.layer.length == 0) {
       final uses = AssemblyEdit.users(plan, id);
       pushText(rows, "preset", current.steelAssembly + " · " + uses + (uses == 1 ? " use" : " uses"));
-      rows.push(new Keyed("customize",
-        new Button("Make layers editable", null, () -> editor.create(AssemblyEdit.customize(plan, id)))));
+      rows.push(Keyed("customize",
+        Button("Make layers editable", null, () -> editor.create(AssemblyEdit.customize(plan, id)))));
       return;
     }
     final custom = current.steelAssembly == framingkit.SteelAssembly.CUSTOM;
@@ -170,8 +170,8 @@ class AssemblyPanel implements Observable {
       final label = scene.object(scene.selectedId)?.label ?? target;
       if (floor) pushText(rows, "scope", "All floor panels on this level share one assembly.");
       pushText(rows, "target", label + (assigned == "" ? " · single thickness" : " · #" + assigned));
-      rows.push(new Keyed("assign",
-        new Button(assigned == id ? "Assigned" : floor ? "Assign to entire level" : "Assign to selection", null,
+      rows.push(Keyed("assign",
+        Button(assigned == id ? "Assigned" : floor ? "Assign to entire level" : "Assign to selection", null,
         () -> editor.create(AssemblyEdit.assign(plan, target, id)), assigned != id)));
     } else {
       pushText(rows, "target",
@@ -184,9 +184,9 @@ class AssemblyPanel implements Observable {
     final count = AssemblyEdit.users(plan, id);
     pushText(rows, "summary", total + " mm total · " + count + (count == 1 ? " use" : " uses"));
     pushRow(rows, "manage", [
-      new Keyed("add",
-        new Button("Add layer", null, () -> start(plan, "add", "", "", "", custom ? "exterior" : ""))),
-      new Keyed("rename", new Button("Rename", null, () -> start(plan, "rename", "", current.header.labels[0], "")))
+      Keyed("add",
+        Button("Add layer", null, () -> start(plan, "add", "", "", "", custom ? "exterior" : ""))),
+      Keyed("rename", Button("Rename", null, () -> start(plan, "rename", "", current.header.labels[0], "")))
     ]);
     var order = "Roofs and floors · bottom to top";
     for (level in plan.levels) {
@@ -217,13 +217,13 @@ class AssemblyPanel implements Observable {
     final title = finish == "" ? label : label + " · " + finish;
     pushText(rows, "title-" + key, (i + 1) + ". " + (custom ? part.face + " · " : "") + title + " · " + mm + " mm");
     pushRow(rows, "layer-" + key, [
-      new Keyed("edit", new Button("Edit", null, () -> start(plan, "edit", key, label, mm, part.face),
+      Keyed("edit", Button("Edit", null, () -> start(plan, "edit", key, label, mm, part.face),
         accessibilityLabel: "Edit " + spoken)),
-      new Keyed("link", new Button("Material", null, () -> library.show(key, ref.id, ref.origin == Catalog),
+      Keyed("link", Button("Material", null, () -> library.show(key, ref.id, ref.origin == Catalog),
         accessibilityLabel: "Material for " + spoken)),
-      new Keyed("up", new Button("Up", null, () -> editor.create(AssemblyEdit.move(plan, id, key, -1)), i > 0,
+      Keyed("up", Button("Up", null, () -> editor.create(AssemblyEdit.move(plan, id, key, -1)), i > 0,
         accessibilityLabel: "Move " + spoken + " up")),
-      new Keyed("down", new Button("Down", null, () -> editor.create(AssemblyEdit.move(plan, id, key, 1)),
+      Keyed("down", Button("Down", null, () -> editor.create(AssemblyEdit.move(plan, id, key, 1)),
         i + 1 < layers.length, accessibilityLabel: "Move " + spoken + " down"))
     ]);
   }
@@ -232,7 +232,7 @@ class AssemblyPanel implements Observable {
     if (library.open) return library.build(editor);
     final plan = editor.plan;
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle {padding = new Insets(10, 10, 10, 10), childGap = 8, width = LayoutAxis.grow()};
+    final stack = LayoutStyle {padding = Insets(10, 10, 10, 10), childGap = 8, width = LayoutAxis.grow()};
     final target = scene.selectedId.startsWith("hxon:") ? scene.selectedId.removePrefix("hxon:") : "";
     final assigned = AssemblyEdit.current(plan, target);
     final floor = AssemblyEdit.slabLevel(plan, target) != "";
@@ -241,24 +241,24 @@ class AssemblyPanel implements Observable {
     final current = items.length == 0 ? null : (items.find(a -> a.header.id == active) ?? items[0]);
     final id = current == null ? "" : (current.header.id ?? "");
     final editing = base == plan;
-    pushRow(rows, "top", [new Keyed("back", new Button("Properties", null, () -> {
+    pushRow(rows, "top", [Keyed("back", Button("Properties", null, () -> {
       open = false;
       base = null;
     })),
-      new Keyed("new", new Button("New assembly", null, () -> start(plan, "new", "", "", ""), !editing))]);
-    if (!editing) rows.push(new Keyed("materials", new Button("Material library", null, () -> library.show("", ""))));
+      Keyed("new", Button("New assembly", null, () -> start(plan, "new", "", "", ""), !editing))]);
+    if (!editing) rows.push(Keyed("materials", Button("Material library", null, () -> library.show("", ""))));
     if (editor.draft != editor.accepted) pushText(rows, "pending", "Apply or revert the HXON draft first.");
     else if (editing) appendEditForm(editor, plan, current, id, rows);
     else if (current == null) pushText(rows, "empty", "Create an assembly to start adding layers.");
     else appendAssemblyDetails(editor, scene, plan, items, current, id, target, assigned, floor, eligible, rows);
     if (editor.message != "") pushText(rows, "status", editor.message);
-    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final viewport = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     // Escape leaves the form as Cancel does; without one it stays the plan's.
-    return new RootModifier().on(UiEventKind.KeyDown, event -> {
+    return RootModifier().on(UiEventKind.KeyDown, event -> {
       if (base != plan || event.defaultPrevented || event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
       event.preventDefault();
       event.stopPropagation();
       base = null;
-    }).modify(new ScrollView(new Column(rows, stack), viewport));
+    }).modify(ScrollView(Column(rows, stack), viewport));
   }
 }

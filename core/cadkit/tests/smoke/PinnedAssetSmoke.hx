@@ -12,42 +12,43 @@ class PinnedAssetSmoke {
   }
 
   static function digest(path:String):String {
-    var bytes = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), hex = new StringBuilder();
+    final bytes = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap());
+    final hex = StringBuilder();
     for (i in 0...bytes.length) hex.append(std.text.Format.hex(bytes.get(i), 2));
     return hex.toString();
   }
 
   public static function run():Void {
-    var directory =
+    final directory =
       std.fs.Path.of(std.process.Environment.variable("TMPDIR") ?? "/tmp").join("cadkit-pinned-asset-"
       + std.random.Random.fromEntropy().int(1000000000)).toString();
     std.fs.Files.createDirectory(directory).unwrap();
     // A two-solid file: a 10 mm cube beside a 2 mm cube, as a supplier's model with a loose part beside the unit.
-    var big = Shape.box(10, 10, 10),
-      small = Shape.box(2, 2, 2),
-      smallMoved = small.translate(new cadkit.modeling.Vector(20, 0, 0).native());
-    var pair = Shape.compound([big, smallMoved]);
-    var file = std.fs.Path.of(directory).join("pair.step").toString();
+    final big = Shape.box(10, 10, 10);
+    final small = Shape.box(2, 2, 2);
+    final smallMoved = small.translate(cadkit.modeling.Vector(20, 0, 0).native());
+    final pair = Shape.compound([big, smallMoved]);
+    final file = std.fs.Path.of(directory).join("pair.step").toString();
     pair.exportStep(file);
     for (shape in [big, small, smallMoved, pair]) shape.close();
-    var sha = digest(file);
+    final sha = digest(file);
     PinnedAssets.setResolver((library, hash) -> {
       if (library != "test") throw 'unknown library $library';
       return std.fs.Path.of(directory).join(hash == sha ? "pair.step" : hash + ".step").toString();
     });
 
-    var whole = DocumentBuilder.build(b -> b.output(b.pinnedAsset("test", sha)));
+    final whole = DocumentBuilder.build(b -> b.output(b.pinnedAsset("test", sha)));
     check(Math.abs(whole.result().volume() - 1008) < 1e-6, "the whole file: " + whole.result().volume());
-    var unit = DocumentBuilder.build(b -> b.output(b.placeFrame(b.pinnedAsset("test", sha, 1),
-      new AssemblyFrame(5, 0, 0, 0, 0, 0, 1))));
+    final unit = DocumentBuilder.build(b -> b.output(b.placeFrame(b.pinnedAsset("test", sha, 1),
+      AssemblyFrame(5, 0, 0, 0, 0, 0, 1))));
     check(Math.abs(unit.result().volume() - 1000) < 1e-6, "only the unit's first solid: " + unit.result().volume());
     check(Math.abs(unit.result().bounds().get_min().get_x() - 5) < 1e-6, "placed by its frame");
 
     // The document holds the reference, not the model, and evaluates the same after a save.
-    var text = DocumentCodec.encode(unit);
+    final text = DocumentCodec.encode(unit);
     check(text.contains(sha) && !text.contains("ISO-10303"),
       "the document names the digest and carries no STEP text");
-    var reloaded = DocumentCodec.decode(text);
+    final reloaded = DocumentCodec.decode(text);
     reloaded.recompute();
     check(Math.abs(reloaded.result().volume() - 1000) < 1e-6, "a saved pinned asset evaluates the same");
 

@@ -34,7 +34,7 @@ class JointReferenceState {
       if (blueprint == null) throw "Reference state requires a runtime blueprint";
       this.blueprint = blueprint;
       for (joint in 0...blueprint.jointCount) {
-        var id = blueprint.identity?.jointId(joint);
+        final id = blueprint.identity?.jointId(joint);
         names.push(id ?? 'joint[$joint]');
         referenced.push(true);
         offsets.push(0.0);
@@ -48,7 +48,7 @@ class JointReferenceState {
         if (!Math.isFinite(term.ratio) || term.ratio == 0) throw "Reference coupling needs a finite nonzero ratio";
       }
       for (contact in homes) {
-        var joint = names.indexOf(contact.joint);
+        final joint = names.indexOf(contact.joint);
         if (joint < 0) throw 'Home switch "${contact.id}" monitors an unknown joint';
         homeJoints.push(joint);
         latched.push(false);
@@ -62,7 +62,7 @@ class JointReferenceState {
   }
 
   /** Detached candidate for an atomic native calibration transaction. */
-  public function copy():JointReferenceState return new JointReferenceState(blueprint, this);
+  public function copy():JointReferenceState return JointReferenceState(blueprint, this);
 
   public function coordinateOffsets():Array<Float> return offsets.copy();
 
@@ -102,10 +102,10 @@ class JointReferenceState {
       if (homes[i].id == switchId) index = i;
     }
     if (index < 0) throw 'Unknown home switch "$switchId"';
-    var zero = homes[index].trip - observedPosition;
+    final zero = homes[index].trip - observedPosition;
     if (!Math.isFinite(zero)) throw "Home coordinate zero must be finite";
     if (!Math.isFinite(homeDrives[index].ratio * zero)) throw "Home shaft coordinate zero must be finite";
-    var leaderZero = homes[index].trip - (leaderPosition ?? observedPosition);
+    final leaderZero = homes[index].trip - (leaderPosition ?? observedPosition);
     if (!Math.isFinite(leaderZero)) throw "Home leader coordinate zero must be finite";
     latchOffsets[index] = zero;
     leaderLatchOffsets[index] = leaderZero;
@@ -131,7 +131,7 @@ class JointReferenceState {
     for (i in 0...homes.length) {
       if (homes[i].id == switchId) {
         if (!latched[i]) throw 'Home switch "$switchId" has not latched';
-        var zero = homeDrives[i].ratio * latchOffsets[i];
+        final zero = homeDrives[i].ratio * latchOffsets[i];
         if (!Math.isFinite(zero)) throw "Home shaft coordinate zero must be finite";
         return zero;
       }
@@ -221,7 +221,9 @@ class JointReferenceState {
     // Fixed-point propagation handles chained and multiple-input followers.
     for (_ in 0...names.length) {
       for (joint in 0...names.length) {
-        var hasTerms = false, ready = true, sum = 0.0;
+        var hasTerms = false;
+        var ready = true;
+        var sum = 0.0;
         for (term in couplings) {
           if (term.follower == joint) {
             requireJoint(term.leader);

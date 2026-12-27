@@ -27,7 +27,7 @@ class SheetRouterFemExport {
     if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
     final path = folder + "/manifest.json";
     if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
-    final state = new AssemblyState(machine.definition());
+    final state = AssemblyState(machine.definition());
     final spec = machine.routerSpec;
     state.setJoint("x", spec.workX / 2);
     state.setJoint("y", spec.workY / 2);
@@ -192,7 +192,7 @@ class SheetRouterFemExport {
     if (root == null) root = "build/sheet-router-sr6";
     if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     for (length in [2600.0, 3150.0]) {
-      final result = packet(new SheetRouter(new SheetRouterSpec(length)), root + "/y" + length.toInt());
+      final result = packet(SheetRouter(SheetRouterSpec(length)), root + "/y" + length.toInt());
       println("SR5 packet: Y=" + length + "; " + result.parts.length + " components; " + result.beams.length
         + " stock members");
     }

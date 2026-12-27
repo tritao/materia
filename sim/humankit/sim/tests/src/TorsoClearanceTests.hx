@@ -11,9 +11,12 @@ class TorsoClearanceTests {
 
   /** Signed distance from a point to a box's footprint: negative inside, by how far in. */
   public static function outside(point:Array<Float>, box:humankit.HumanTargetBox):Float {
-    final c = Math.cos(box.yaw), s = Math.sin(box.yaw);
-    final dx = point[0] - box.center[0], dy = point[1] - box.center[1];
-    final lx = Math.abs(c * dx + s * dy) - box.halfExtents[0], ly = Math.abs(-s * dx + c * dy) - box.halfExtents[1];
+    final c = Math.cos(box.yaw);
+    final s = Math.sin(box.yaw);
+    final dx = point[0] - box.center[0];
+    final dy = point[1] - box.center[1];
+    final lx = Math.abs(c * dx + s * dy) - box.halfExtents[0];
+    final ly = Math.abs(-s * dx + c * dy) - box.halfExtents[1];
     if (lx <= 0.0 && ly <= 0.0) return Math.max(lx, ly);
     return Math.sqrt(Math.max(lx, 0.0) * Math.max(lx, 0.0) + Math.max(ly, 0.0) * Math.max(ly, 0.0));
   }

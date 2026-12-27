@@ -25,33 +25,30 @@ import spatialkit.Vec3;
 /** Mounted tool hulls filter supported grips before bend-order search; the robot filter extends this check. */
 class BendingToolGripCheck implements GripCheck {
   static inline final MESH_ERROR_MM:Float = 0.1;
-  final patch:GeometricGripCheck;
-  final press:PressGeometry;
   final hulls:Array<Array<Float>> = [];
   final names:Array<String> = [];
   final cupHulls:Array<Bool> = [];
 
-  public function new(press:PressGeometry, patch:GeometricGripCheck, ?mounted:EndEffector) {
-    this.press = press;
-    this.patch = patch;
-    var tool = mounted ?? new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50));
-    var primaryFrame = tool.primaryFrame;
+  public function new(final press:PressGeometry, final patch:GeometricGripCheck, ?mounted:EndEffector) {
+    final tool = mounted ?? BendingVacuumTool().build(machinekit.robotics.RobotFlange(50));
+    final primaryFrame = tool.primaryFrame;
     if (primaryFrame == null) throw "Tool grip checking needs an explicit primary contact frame";
-    var contactMembers = BendingStockClearance.contacts(tool);
-    var solved = tool.solve();
-    var contact = AssemblyFrames.compose(solved.mountWorld, tool.mountTFrame(primaryFrame).raw());
+    final contactMembers = BendingStockClearance.contacts(tool);
+    final solved = tool.solve();
+    final contact = AssemblyFrames.compose(solved.mountWorld, tool.mountTFrame(primaryFrame).raw());
     for (member in tool.components()) {
       if (member.component.hasGeometry()) {
-        var frame = solved.poses.get(member.id);
+        final frame = solved.poses.get(member.id);
         if (frame == null) throw 'Tool grip check lost ${member.id}';
-        var tcpFromMember = transform(AssemblyFrames.compose(AssemblyFrames.inverse(contact), frame));
-        var part = member.component.geometry();
+        final tcpFromMember = transform(AssemblyFrames.compose(AssemblyFrames.inverse(contact), frame));
+        final part = member.component.geometry();
         defer part.close();
-        var mesh = part.shape.tessellate(MESH_ERROR_MM);
-        var enclosing = ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, MESH_ERROR_MM, 0);
-        var points = enclosing.vertices, hull:Array<Float> = [];
+        final mesh = part.shape.tessellate(MESH_ERROR_MM);
+        final enclosing = ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, MESH_ERROR_MM, 0);
+        final points = enclosing.vertices;
+        final hull:Array<Float> = [];
         for (i in 0...(points.length / 3).toInt()) {
-          var p = tcpFromMember.transformPointVec(new Vec3(points[i * 3] * 0.001, points[i * 3 + 1] * 0.001,
+          final p = tcpFromMember.transformPointVec(Vec3(points[i * 3] * 0.001, points[i * 3 + 1] * 0.001,
             points[i * 3 + 2] * 0.001));
           hull.push(p.x);
           hull.push(p.y);
@@ -75,11 +72,12 @@ class BendingToolGripCheck implements GripCheck {
 
   function checkSamples(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke,
       clampOnly:Bool):Array<GripCandidateResult> {
-    var result = clampOnly ? patch.checkClampCandidates(sheet, setup, grips, gauge)
+    final result = clampOnly ? patch.checkClampCandidates(sheet, setup, grips, gauge)
       : patch.checkCandidates(sheet, setup, grips, gauge);
-    var station = press.station(setup.station), stroke = setup.stroke();
-    var gripFromTcp = BendingVacuumTool.gripFromTcp();
-    var margins = new CollisionMargins(3, CollisionClearance.MARGIN);
+    final station = press.station(setup.station);
+    final stroke = setup.stroke();
+    final gripFromTcp = BendingVacuumTool.gripFromTcp();
+    final margins = CollisionMargins(3, CollisionClearance.MARGIN);
     for (sample in 0...(clampOnly ? 1 : stroke.length)) {
       var remaining = false;
       for (candidate in result) {
@@ -88,12 +86,15 @@ class BendingToolGripCheck implements GripCheck {
         }
       }
       if (!remaining) break;
-      var pose = stroke[sample], travel = station.ramTravel(pose.depth);
-      var world = new NativeCollisionWorld(), labels:Map<Int, String> = new Map();
+      final pose = stroke[sample];
+      final travel = station.ramTravel(pose.depth);
+      final world = NativeCollisionWorld();
+      final labels:Map<Int, String> = Map();
       defer world.dispose();
-      var carrier = world.addBody(0), cupObjects:Array<Int> = [];
+      final carrier = world.addBody(0);
+      final cupObjects:Array<Int> = [];
       for (i in 0...hulls.length) {
-        var object = world.add(carrier, Transform3.identity(), CollisionGeometry.Convex(hulls[i]));
+        final object = world.add(carrier, Transform3.identity(), CollisionGeometry.Convex(hulls[i]));
         world.setInflation(object, MESH_ERROR_MM * 0.001);
         labels.set(object, names[i]);
         if (cupHulls[i]) cupObjects.push(object);
@@ -105,18 +106,19 @@ class BendingToolGripCheck implements GripCheck {
           station.ramTravel(stroke[stroke.length - 1].depth)),
           1);
       }
-      var stockObjects = addFixtures(world, labels, PressCollisionGeometry.sheet(sheet, pose), 2);
+      final stockObjects = addFixtures(world, labels, PressCollisionGeometry.sheet(sheet, pose), 2);
       BendingStockClearance.apply(world, stockObjects, cupObjects);
       for (i in 0...grips.length) {
         if (result[i] is GripAccepted(grip)) {
-          var target = PressBendFollowTarget.atPose(sheet, pose, grip, Transform3.identity(), gripFromTcp);
+          final target = PressBendFollowTarget.atPose(sheet, pose, grip, Transform3.identity(), gripFromTcp);
           world.setBodyPose(carrier, target);
-          var hit = world.violation(margins);
+          final hit = world.violation(margins);
           if (hit != null) {
-            var a = labels.get(hit.a), b = labels.get(hit.b);
+            final a = labels.get(hit.a);
+            final b = labels.get(hit.b);
             if (a == null || b == null) throw "Tool grip check lost collision object ownership";
             result[i] = GripRejected(grip,
-              new SheetDiagnosis("press.tool-grip-clearance",
+              SheetDiagnosis("press.tool-grip-clearance",
               '$a/$b at sample $sample: ${hit.distance} m, required ${hit.required} m', [
                 "wall:" + grip.wall,
                 a + "/" + b,
@@ -131,18 +133,18 @@ class BendingToolGripCheck implements GripCheck {
 
   static function addFixtures(world:NativeCollisionWorld, labels:Map<Int, String>, bodies:Array<PressCollisionBody>,
       group:Int):Array<Int> {
-    var objects:Array<Int> = [];
+    final objects:Array<Int> = [];
     for (body in bodies) {
-      var fixed = world.addBody(group);
+      final fixed = world.addBody(group);
       world.setBodyStatic(fixed, true);
       for (piece in body.pieces()) {
-        var points:Array<Float> = [];
+        final points:Array<Float> = [];
         for (p in piece.vertices()) {
           points.push(p.x * 0.001);
           points.push(p.y * 0.001);
           points.push(p.z * 0.001);
         }
-        var object = world.add(fixed, Transform3.identity(), CollisionGeometry.Convex(points));
+        final object = world.add(fixed, Transform3.identity(), CollisionGeometry.Convex(points));
         world.setInflation(object, body.error * 0.001);
         labels.set(object, '${body.owner}/' + piece.id);
         objects.push(object);
@@ -152,6 +154,6 @@ class BendingToolGripCheck implements GripCheck {
   }
 
   static function transform(frame:AssemblyFrame):Transform3
-    return Transform3.from(new Vec3(frame.x * 0.001, frame.y * 0.001, frame.z * 0.001),
-      new Quat(frame.qx, frame.qy, frame.qz, frame.qw));
+    return Transform3.from(Vec3(frame.x * 0.001, frame.y * 0.001, frame.z * 0.001),
+      Quat(frame.qx, frame.qy, frame.qz, frame.qw));
 }

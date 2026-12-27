@@ -9,9 +9,9 @@ import std.test.Expect;
   final input = Embed.text("../../examples/roof-to-foundation.hxon");
   for (text in [input, input.replace("C90S41", "C150S41"), Embed.text("../../examples/lattice-foundation.hxon")]) {
     final plan = FramingPipeline.load(text).unwrap();
-    final frame = new ResolvedFraming(plan.building);
+    final frame = ResolvedFraming(plan.building);
     final floor = frame.floors[0];
-    final audit = new ConnectionAudit(frame);
+    final audit = ConnectionAudit(frame);
     Expect.equal(audit.errors, 0);
     Expect.equal(floor.foundations.length > 0, true);
     Expect.equal(audit.findings.exists(r -> r.code == "FLOOR_SUPPORT" || r.code == "NO_FOUNDATION_PATH"
@@ -32,9 +32,9 @@ import std.test.Expect;
     }
     final first = floor.foundations[0];
     floor.foundations[0] = first.with(x: first.x + 5);
-    Expect.equal(new ConnectionAudit(frame).findings.exists(r -> r.code == "HOLE_MISMATCH"), true);
+    Expect.equal(ConnectionAudit(frame).findings.exists(r -> r.code == "HOLE_MISMATCH"), true);
     floor.foundations.splice(0, floor.foundations.length);
-    final broken = new ConnectionAudit(frame);
+    final broken = ConnectionAudit(frame);
     Expect.equal(broken.findings.exists(r -> r.code == "FLOOR_SUPPORT"), true);
     Expect.equal(broken.findings.exists(r -> r.code == "INFERRED_PATH" || r.code == "ANCHORED_PATH"), false);
   }
@@ -43,7 +43,7 @@ import std.test.Expect;
 @:test function floorFoundationIsOptInAndGroundOnly():Void {
   final src = Embed.text("../../examples/lattice-foundation.hxon");
   final disabled = FramingPipeline.load(src.replace("180mm", "0mm")).unwrap();
-  Expect.equal(new ResolvedFraming(disabled.building).floors[0].foundations.length, 0);
+  Expect.equal(ResolvedFraming(disabled.building).floors[0].foundations.length, 0);
   for (bad in [
     src.replace("180mm", "109mm"),
     src.replace("180mm", "-1mm"),
@@ -62,12 +62,12 @@ import std.test.Expect;
   final input = Embed.text("../../examples/floor.hxon").replace("joistSpacing =",
     "floorFoundation = 180mm joistSpacing =");
   final plan = FramingPipeline.load(input).unwrap();
-  final frame = new ResolvedFraming(plan.building);
+  final frame = ResolvedFraming(plan.building);
   final csv = WallSheathing.takeoff(plan.building, frame);
   Expect.equal(csv.contains("Concrete,Floor foundation 180 mm"), true);
   for (line in csv.split("\n")) {
     if (line != "") Expect.equal(line.split(",").length, 10);
   }
-  Expect.equal(new ConnectionAudit(frame).verifiedPins, frame.floors[0].foundations.length + 10);
+  Expect.equal(ConnectionAudit(frame).verifiedPins, frame.floors[0].foundations.length + 10);
   Expect.equal(FramingPipeline.load(input.replace("2400mm", "300mm")).isErr(), true);
 }

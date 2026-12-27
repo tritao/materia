@@ -8,17 +8,13 @@ class DepthPrecision {
   /** Largest depth step at the focus, in pixel footprints there. */
   public static inline final FOCUS_STEP_PIXELS:Float = 0.02;
 
-  public final depthBits:Int;
-  public final viewportHeight:Float;
   /**
    * View depth of the looked-at surface, which is searched for only when it can move the near plane; absent, zero or
    * less falls back to the orbit distance.
    */
   public final focusDepth:Null<() -> Float>;
 
-  public function new(depthBits:Int, viewportHeight:Float, ?focusDepth:() -> Float) {
-    this.depthBits = depthBits;
-    this.viewportHeight = viewportHeight;
+  public function new(public final depthBits:Int, public final viewportHeight:Float, ?focusDepth:() -> Float) {
     this.focusDepth = focusDepth;
   }
 

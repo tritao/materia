@@ -21,7 +21,7 @@ struct WallLayer {
     var depth = 0.0;
     for (i in 0...layers.length) {
       final layer = layers[reverse ? layers.length - 1 - i : i];
-      parts.push(new WallLayer(layer, depth));
+      parts.push(WallLayer(layer, depth));
       depth += layer.thickness;
     }
     return parts;

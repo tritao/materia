@@ -20,18 +20,18 @@ class HolesFeatureSmoke {
     '$what: $a vs $b');
 
   static function shapeOf(feature:Feature):Shape {
-    var shape = feature.currentShape();
+    final shape = feature.currentShape();
     if (shape == null) throw "HolesFeatureSmoke: expected feature shape";
     return shape;
   }
 
-  static function m8():cadkit.threads.ThreadSpec return new cadkit.threads.ThreadSpec("M8", 8, 1.25, 1, RightHand,
+  static function m8():cadkit.threads.ThreadSpec return cadkit.threads.ThreadSpec("M8", 8, 1.25, 1, RightHand,
     true);
 
   static function specs():Array<HoleSpec> {
     // The plate's top face, +Z into the material (pointing down), as a joint's face frame is.
     // Its +Y is world -Y, so holes at frame y 10..30 lie in the plate (world y -60..0).
-    var top = F.fromRotationMatrix(0, 0, 20, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
+    final top = F.fromRotationMatrix(0, 0, 20, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
     return [
       {
         frame: top,
@@ -59,46 +59,47 @@ class HolesFeatureSmoke {
 
   /** 100 x 60 x 20 plate less: a 13 deep tap drill, a through clearance hole counterbored 11.5 from the far face, a through dowel. */
   static function expectedVolume():Float {
-    var area = (d:Float) -> Math.PI * d * d / 4;
+    final area = (d:Float) -> Math.PI * d * d / 4;
     return 100 * 60 * 20 - area(6.8) * 13 - (area(9) * (20 - 11.5) + area(15) * 11.5) - area(6) * 20;
   }
 
   public static function run():Void {
-    var document = DocumentBuilder.build(b -> {
-      var plate = b.boxBetween(0, 100, -60, 0, 0, 20);
+    final document = DocumentBuilder.build(b -> {
+      final plate = b.boxBetween(0, 100, -60, 0, 0, 20);
       b.output(b.holes(plate, specs()));
     });
-    var shape = shapeOf(document.outputFeature());
+    final shape = shapeOf(document.outputFeature());
     near(shape.volume(), expectedVolume(), "plate with holes");
-    var names = shape.elementNames(CadKit.ShapeKind.Face).join(" ");
+    final names = shape.elementNames(CadKit.ShapeKind.Face).join(" ");
     for (name in ["J1.h1.tap", "J2.h1.clearance", "J2.h1.counterbore", "cut1"])
       check(names.contains(name), 'faces named under $name: $names');
 
     // The same tools as MachineComponent.machined cuts (it calls HolesFeature.tools): identical solid.
-    var raw = Part.box(100, 60, 20), body = raw.translated(new cadkit.modeling.Vector(50, -30, 0));
+    final raw = Part.box(100, 60, 20);
+    final body = raw.translated(cadkit.modeling.Vector(50, -30, 0));
     raw.close();
-    var tools = HolesFeature.tools(specs());
-    var direct = body.subtractAll(tools);
+    final tools = HolesFeature.tools(specs());
+    final direct = body.subtractAll(tools);
     near(direct.volume(), shape.volume(), "same volume as the direct cut");
-    var directNames = direct.shape.elementNames(CadKit.ShapeKind.Face).join(" ");
+    final directNames = direct.shape.elementNames(CadKit.ShapeKind.Face).join(" ");
     // The document prefixes each name with the feature that made it (f1:, f2:); the rest is the same name.
-    var unprefixed = [for (name in names.split(" ")) std.regex.Regex.compile("^f[0-9]+:").unwrap().replace(name,
+    final unprefixed = [for (name in names.split(" ")) std.regex.Regex.compile("^f[0-9]+:").unwrap().replace(name,
       "")].join(" ");
     check(unprefixed == directNames, 'same face names as the direct cut: $unprefixed vs $directNames');
     direct.close();
     body.close();
     for (tool in tools) tool.close();
 
-    var threads = cadkit.threads.Threads.ofShape(shape);
+    final threads = cadkit.threads.Threads.ofShape(shape);
     check(threads.length == 1 && threads[0].attribute.spec.designation == "M8",
       "the tapped bore carries its M8 thread");
     near(threads[0].length, 10, "the thread runs its length from the mouth");
 
-    var text = DocumentCodec.encode(document);
+    final text = DocumentCodec.encode(document);
     check(text.contains('"type":"holes"') && text.contains('"J2.h1.counterbore"'),
       "holes saved with their names");
     document.close();
-    var restored = DocumentCodec.decode(text);
+    final restored = DocumentCodec.decode(text);
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
     near(shapeOf(restored.outputFeature()).volume(), expectedVolume(), "restored plate");
     restored.close();
@@ -113,8 +114,8 @@ class HolesFeatureSmoke {
   static function brokenBore():Void {
     // A 20 mm plate with a 6 mm cavity from z 6 to 12 across the hole: the thread, cut 16 mm from the top, keeps 8 + 2 mm.
     function plate(b:DocumentBuilder, needed:Float) {
-      var body = b.cutAll(b.boxBetween(0, 40, -40, 0, 0, 20), [b.boxBetween(-1, 41, -25, -15, 6, 12)]);
-      var top = F.fromRotationMatrix(0, 0, 20, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
+      final body = b.cutAll(b.boxBetween(0, 40, -40, 0, 0, 20), [b.boxBetween(-1, 41, -25, -15, 6, 12)]);
+      final top = F.fromRotationMatrix(0, 0, 20, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
       return b.holes(body, [{
         frame: top,
         x: 20,
@@ -125,14 +126,14 @@ class HolesFeatureSmoke {
         kind: Tapped({spec: m8().data(), length: 16, engagement: needed})
       }]);
     }
-    var document = DocumentBuilder.build(b -> b.output(plate(b, 9)));
-    var threads = cadkit.threads.Threads.ofShape(shapeOf(document.outputFeature()));
+    final document = DocumentBuilder.build(b -> b.output(plate(b, 9)));
+    final threads = cadkit.threads.Threads.ofShape(shapeOf(document.outputFeature()));
     var kept = 0.0;
     for (thread in threads) kept += thread.length;
     check(threads.length == 2, 'the broken bore carries the thread on both pieces: ${threads.length}');
     near(kept, 10, "thread kept: 16 cut less the 6 mm the cavity takes");
     document.close();
-    var refused = try {
+    final refused = try {
       DocumentBuilder.build(b -> b.output(plate(b, 11))).close();
       false;
     } catch (error:Exception) '$error'.contains("keeps 10 mm of M8 thread");

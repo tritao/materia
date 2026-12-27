@@ -12,45 +12,46 @@ class MotedisProductCodec {
   static function asObject(value:JsonValue):Null<JsonObject> return value.asObject();
 
   static function text(obj:JsonObject, key:String):String {
-    var result = obj.string(key);
+    final result = obj.string(key);
     if (result == null) throw "Invalid Motedis product field: " + key;
     return result;
   }
 
   static function array(obj:JsonObject, key:String):Array<JsonValue> {
-    var result = obj.array(key);
+    final result = obj.array(key);
     if (result == null) throw "Invalid Motedis product array: " + key;
     return result;
   }
 
   /** Reads a product from a `JsonValue` or from the plain record `DocumentCodec.fromJson` makes of one. */
   public static function decode(value:Null<Any>):MotedisProduct {
-    var obj = CanonicalJson.toJsonValue(value).asObject();
+    final obj = CanonicalJson.toJsonValue(value).asObject();
     if (obj == null) throw "Invalid Motedis product field: sku";
     return decodeObject(obj);
   }
 
   static function decodeObject(obj:JsonObject):MotedisProduct {
-    var sku = text(obj, "sku"), id = text(obj, "id");
+    final sku = text(obj, "sku");
+    final id = text(obj, "id");
     if (id != "motedis:" + sku || sku == "") throw "Invalid Motedis supplier identity";
-    var categories:Array<String> = [];
+    final categories:Array<String> = [];
     for (category in array(obj, "categories")) {
-      var label = category.asText();
+      final label = category.asText();
       if (label == null) throw "Invalid Motedis category";
       categories.push(label);
     }
-    var properties:Array<MotedisProperty> = [];
+    final properties:Array<MotedisProperty> = [];
     for (property in array(obj, "properties")) {
-      var propObj = asObject(property);
+      final propObj = asObject(property);
       if (propObj == null) throw "Invalid Motedis product field: name";
       properties.push({
         name: text(propObj, "name"),
         value: text(propObj, "value")
       });
     }
-    var downloads:Array<MotedisDownload> = [];
+    final downloads:Array<MotedisDownload> = [];
     for (download in array(obj, "downloads")) {
-      var dlObj = asObject(download);
+      final dlObj = asObject(download);
       if (dlObj == null) throw "Invalid Motedis product field: url";
       downloads.push({
         url: text(dlObj, "url"),
@@ -76,10 +77,10 @@ class MotedisProductCodec {
   }
 
   public static function products(value:JsonValue):Array<MotedisProduct> {
-    var obj = asObject(value);
+    final obj = asObject(value);
     if (obj == null) throw "Invalid Motedis product array: products";
     return [for (row in array(obj, "products")) {
-      var rowObj = asObject(row);
+      final rowObj = asObject(row);
       if (rowObj == null) throw "Invalid Motedis product field: sku";
       decodeObject(rowObj);
     }];

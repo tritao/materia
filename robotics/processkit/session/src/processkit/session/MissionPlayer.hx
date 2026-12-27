@@ -132,7 +132,6 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** An obstacle the lidar has lost sight of stays on the map this long (s), unless a scan sees through its place. */
   public static inline final MEMORY_SECONDS:Float = 20.0;
 
-  public final mission:SceneArtifactMission;
   /** The navigation map, when the mission drives. */
   public final costmap:Null<Costmap2>;
   public final assemblyParts:SimulationAssemblyParts;
@@ -141,7 +140,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** The software guard that slows and stops the base for what the lidar sees, when the robot has a lidar. */
   public final guard:Null<MotionGuard>;
   /** What the lidar found beyond the map in its latest scan, in the map frame. */
-  public private(set) var sensed:PerceptionSnapshot = new PerceptionSnapshot();
+  public private(set) var sensed:PerceptionSnapshot = PerceptionSnapshot();
   /** The step running now. */
   public private(set) var stepIndex:Int = 0;
   /** Steps finished since the session started. */
@@ -165,14 +164,13 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** The latest tick's status, handed from the thread that runs the mission to the one that presents it. */
   final status:Guarded<MissionStatus>;
 
-  final robot:AssemblyRobot;
   final startup:MissionHoming;
   /** The robot's homing sequence, or null when it has no home switches. */
   var homing:Null<MotionSystem> {
     get return startup.system;
   }
   public private(set) var homingSeconds:Float = 0.0;
-  var runner = new SkillRunner();
+  var runner = SkillRunner();
   final collision:MissionCollision;
   final jointMotions:MissionJointMotions;
   final drive:MissionNavigation;
@@ -211,9 +209,6 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   public final welding:Null<MissionWelding>;
   /** Runtime weld metal in world coordinates, read before each pass is planned. */
   public var depositedWeldHulls:Void->Array<{name:String, vertices:Array<Float>}> = () -> [];
-  final robotIndex:Int;
-  final simulation:Simulation;
-  final project:SessionBuildContext;
   /** The tools this program's controller carries; other controllers' tools belong to their own programs. */
   final ownTools:Array<SceneArtifactRobotTool>;
   final placement:Null<SessionAssemblyPlacement>;
@@ -221,7 +216,6 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   final localization:Localization;
   /** The robot's wheel odometry, run beside the truth for comparison; seeded from the truth when the mission starts. */
   final wheels:Null<WheelOdometryLocalization>;
-  final timestep:Float;
   /** The cell's wires as this robot sees them. */
   final signals:MissionCellSignals;
   var failedStepIndex:Int = -1;
@@ -234,14 +228,14 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** A mobile welder's dock trips, when the robot has a battery model. */
   public final energy:Null<MissionEnergyTransfer>;
 
-  public function new(mission:SceneArtifactMission,
-      robot:AssemblyRobot,
-      simulation:Simulation,
-      robotIndex:Int,
-      timestep:Float,
+  public function new(public final mission:SceneArtifactMission,
+      final robot:AssemblyRobot,
+      final simulation:Simulation,
+      final robotIndex:Int,
+      final timestep:Float,
       obstacles:Array<FloorObstacle>,
       objects:Array<GripObject>,
-      project:SessionBuildContext,
+      final project:SessionBuildContext,
       cellRobots:Array<AssemblyRobot>,
       services:MissionCellServices,
       ?cellInput:(String) -> Null<EventValue>,
@@ -260,42 +254,36 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       throw "Invalid welding planning acceleration";
     }
     if (mission.steps.length == 0) throw "A mission needs steps";
-    this.mission = mission;
-    this.robot = robot;
-    var allRobots = cellRobots.copy();
+    final allRobots = cellRobots.copy();
     if (!allRobots.contains(robot)) allRobots.push(robot);
-    this.timestep = timestep;
-    signals = new MissionCellSignals(robot, cellInput, cellOutput, cellValueOutput);
+    signals = MissionCellSignals(robot, cellInput, cellOutput, cellValueOutput);
     this.obstacles = standing(obstacles);
-    this.simulation = simulation;
-    this.robotIndex = robotIndex;
-    this.project = project;
     ownTools = [for (tool in project.robotTools()) if (tool.controller == mission.controllerId) tool];
-    var driverArm = MissionFastening.missionArm(mission, ownTools, robot);
-    assemblyParts = new SimulationAssemblyParts(simulation, allRobots, objects, project, partCarriers);
-    var physical = project.physical();
-    var metres = physical?.metresPerUnit ?? 1.0;
-    var definition = project.assemblyDefinition();
-    var assembly = definition == null ? null : AssemblyDefinitionFlattener.flattenView(definition);
+    final driverArm = MissionFastening.missionArm(mission, ownTools, robot);
+    assemblyParts = SimulationAssemblyParts(simulation, allRobots, objects, project, partCarriers);
+    final physical = project.physical();
+    final metres = physical?.metresPerUnit ?? 1.0;
+    final definition = project.assemblyDefinition();
+    final assembly = definition == null ? null : AssemblyDefinitionFlattener.flattenView(definition);
     placement = project.placement();
-    localization = new SimulationTruthLocalization(simulation, robotIndex, FRAME, robot.rootLink);
-    drive = new MissionNavigation(mission.steps, robot, simulation, robotIndex, obstacles, project.robotSensors(),
+    localization = SimulationTruthLocalization(simulation, robotIndex, FRAME, robot.rootLink);
+    drive = MissionNavigation(mission.steps, robot, simulation, robotIndex, obstacles, project.robotSensors(),
       localization);
     costmap = drive.costmap;
     guard = drive.guard;
     wheels = drive.wheels;
-    var handles = [
+    final handles = [
       for (step in mission.steps) if (step.kind == "pick" || step.kind == "place" || step.kind == "bend"
         || step.kind == "regrip") step
     ].length > 0;
-    var welds = [for (step in mission.steps) if (step.kind == "weld" || step.kind == "stow") step].length > 0;
-    var registrations = [for (step in mission.steps) if (step.kind == "findWork") step].length > 0;
+    final welds = [for (step in mission.steps) if (step.kind == "weld" || step.kind == "stow") step].length > 0;
+    final registrations = [for (step in mission.steps) if (step.kind == "findWork") step].length > 0;
     if (handles && (welds || registrations))
       throw "A mission picks and places, or it probes or welds: the robot works with one tool on its arm";
-    var suctions = [for (tool in ownTools) if (tool.kind == "suction") tool];
-    var grippers = [for (tool in ownTools) if (tool.kind == "gripper") tool];
-    var torches = [for (tool in ownTools) if (tool.kind == "torch") tool];
-    handling = new MissionHandling(handles ? suctions.concat(grippers) : [],
+    final suctions = [for (tool in ownTools) if (tool.kind == "suction") tool];
+    final grippers = [for (tool in ownTools) if (tool.kind == "gripper") tool];
+    final torches = [for (tool in ownTools) if (tool.kind == "torch") tool];
+    handling = MissionHandling(handles ? suctions.concat(grippers) : [],
       robot,
       simulation,
       robotIndex,
@@ -307,7 +295,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       tool -> toolArmOf(robot, tool),
       ARM_ACCELERATION,
       channel -> orientedHandlingTool(channel));
-    collision = new MissionCollision(mission,
+    collision = MissionCollision(mission,
       robot,
       robotIndex,
       allRobots,
@@ -318,14 +306,14 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       assemblyParts,
       handling,
       () -> depositedWeldHulls());
-    jointMotions = new MissionJointMotions(robot,
+    jointMotions = MissionJointMotions(robot,
       signals,
       collision,
       jointMotionPolicy ?? JointMotionPolicy.mission(),
       assembly,
       placement,
       metres);
-    bending = new MissionBending({
+    bending = MissionBending({
       mission: mission,
       robot: robot,
       robotIndex: robotIndex,
@@ -341,26 +329,26 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     }, bendingAdapter);
     if (handles && suctions.length + grippers.length == 0)
       throw "A handling mission needs a suction tool or physical gripper";
-    var machine = project.machineMotion();
-    var printed = machine == null || machine.printedPatterns == null ? [] : machine.printedPatterns;
-    perception = new MissionPerception(robot, link -> {
-      var pose = simulation.linkPose(robotIndex, link);
+    final machine = project.machineMotion();
+    final printed = machine == null || machine.printedPatterns == null ? [] : machine.printedPatterns;
+    perception = MissionPerception(robot, link -> {
+      final pose = simulation.linkPose(robotIndex, link);
       Transform3.fromArrays(pose.position, pose.rotation);
     }, handling.designFrame, handling.connectorFrame, handling.partBounds, metres, printed);
     handling.perception = perception;
     if (!welds) welding = null else {
       if (torches.length != 1) throw 'A mission that welds needs one torch, the robot has ${torches.length}';
-      var tool = torches[0];
-      var carrier = robot.part("project:" + tool.contact.occurrence);
-      var tip = robot.toolFrames.get(tool.contact.occurrence);
+      final tool = torches[0];
+      final carrier = robot.part("project:" + tool.contact.occurrence);
+      final tip = robot.toolFrames.get(tool.contact.occurrence);
       if (tip == null) throw 'The robot has no frame for torch "${tool.channel}"';
-      var weldKinematics:HandlingToolKinematics = {
+      final weldKinematics:HandlingToolKinematics = {
         link: carrier.linkIndex,
-        tip: new AssemblyFrame(tip.position[0], tip.position[1], tip.position[2], tip.rotation[0], tip.rotation[1],
+        tip: AssemblyFrame(tip.position[0], tip.position[1], tip.position[2], tip.rotation[0], tip.rotation[1],
           tip.rotation[2], tip.rotation[3])
       };
       torchKinematics = {channel: tool.channel, kinematics: weldKinematics};
-      welding = new MissionWelding(tool,
+      welding = MissionWelding(tool,
         mission,
         robot,
         toolArmOf(robot, tool),
@@ -374,7 +362,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         services,
         collision.scene);
     }
-    fastening = new MissionFastening(driverArm,
+    fastening = MissionFastening(driverArm,
       screwdrivers?.copy() ?? [],
       screwFeeders?.copy() ?? [],
       blowFeeds?.copy() ?? [],
@@ -390,7 +378,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       frame -> registeredWork.get(frame));
     screwResults = fastening.results;
     screwRuns = fastening.runs;
-    registration = new MissionRegistration(mission,
+    registration = MissionRegistration(mission,
       robot,
       project,
       services,
@@ -402,9 +390,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       wheels,
       welding,
       weldAcceleration);
-    startup = new MissionHoming(robot, simulation, robotIndex, timestep);
+    startup = MissionHoming(robot, simulation, robotIndex, timestep);
     bending.initializePressMission();
-    energy = energyPower == null ? null : new MissionEnergyTransfer(energyPower,
+    energy = energyPower == null ? null : MissionEnergyTransfer(energyPower,
       project,
       ownTools,
       robot,
@@ -417,8 +405,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       frame -> welding != null && welding.workRegistered(frame));
     // The mission can describe itself only once every field is set, these two included.
     final blank = MissionStatus.blank();
-    presentation = new MissionPresentation(blank);
-    status = new Guarded(captureStatus());
+    presentation = MissionPresentation(blank);
+    status = Guarded(captureStatus());
     present();
   }
 
@@ -432,7 +420,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
 
   /** The welding torch, which a weld, registration or stow step needs. */
   function torch():MissionWelding {
-    var active = welding;
+    final active = welding;
     if (active == null) throw "This mission has no welding torch";
     return active;
   }
@@ -452,10 +440,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** The arm that works the tool: its tool frame is the tool's contact connector, on the link that carries it. */
   internal static function toolArmOf(robot:AssemblyRobot, tool:SceneArtifactRobotTool):Manipulator {
     // The arm's tool frame: the tool's contact connector on the link that carries it, made with the robot.
-    var tcp = robot.toolFrames.get(tool.contact.occurrence);
+    final tcp = robot.toolFrames.get(tool.contact.occurrence);
     if (tcp == null) throw 'The robot has no frame for tool "${tool.contact.occurrence}"';
-    var model = robot.model;
-    return new Manipulator(model, model.links[0].id, tcp.id);
+    final model = robot.model;
+    return Manipulator(model, model.links[0].id, tcp.id);
   }
 
   function toolArm(tool:SceneArtifactRobotTool):Manipulator return toolArmOf(robot, tool);
@@ -477,7 +465,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   public function statusLabel(detailed:Bool = false):String {
     if (failure != null) return detailed ? "Mission failed: " + failure : "Mission failed";
     if (finished) return "Mission complete";
-    var starting = startup.label(detailed);
+    final starting = startup.label(detailed);
     if (starting != null) return starting;
     return "Step " + (stepIndex + 1) + " / " + mission.steps.length + " · " + stepKindLabel(mission.steps[stepIndex]
       .kind);
@@ -536,7 +524,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     if (changed) _ = status.replace(captureStatus());
   }
 
-  function captureStatus():MissionStatus return new MissionStatus(progress(), completed, startupAxis(),
+  function captureStatus():MissionStatus return MissionStatus(progress(), completed, startupAxis(),
     startupPhase(), statusLabel(), statusLabel(true));
 
   function advance():Void {
@@ -545,7 +533,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       return;
     }
     if (failure != null || finished) return;
-    var runtimeState = robot.runtime.snapshot();
+    final runtimeState = robot.runtime.snapshot();
     if (runtimeState.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
       || runtimeState.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
       || runtimeState.endpoint == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT) {
@@ -555,7 +543,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     // A submitted stop reaches the runtime on its next tick. Do not submit a
     // fresh plan between that command and the observation that confirms it.
     if (operatorStopPending) return;
-    var machineAlarm = signals.machineAlarm();
+    final machineAlarm = signals.machineAlarm();
     if (machineAlarm != null) {
       failMission('CNC controller alarm ${machineAlarm.name}', machineAlarm.alarm);
       return;
@@ -571,19 +559,20 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         return;
       }
     }
-    var snapshot = robot.robot.snapshot();
-    var activeStep = mission.steps[stepIndex];
-    var releasing = activeStep.kind == "place" ? handling.channelFor(activeStep) : bending.releasingChannel(activeStep);
-    var dropped = handling.dropped(snapshot, releasing);
+    final snapshot = robot.robot.snapshot();
+    final activeStep = mission.steps[stepIndex];
+    final releasing = activeStep.kind == "place"
+      ? handling.channelFor(activeStep) : bending.releasingChannel(activeStep);
+    final dropped = handling.dropped(snapshot, releasing);
     if (dropped != null) {
-      var held = handling.heldParts.get(dropped);
+      final held = handling.heldParts.get(dropped);
       failMission('Grasp sensor for "$dropped" opened while carrying ${held?.occurrence ?? "a part"}',
         RobotCellAlarm.PartDropped);
       return;
     }
     localization.update(snapshot);
     drive.trackWheels(snapshot);
-    var trips = energy;
+    final trips = energy;
     if (trips != null && trips.active()) {
       trips.advance(snapshot, mission, stepIndex, message -> failure = message);
       return;
@@ -595,12 +584,12 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     switch runner.status() {
       case Running:
       case _:
-        var nextStep = mission.steps[stepIndex];
+        final nextStep = mission.steps[stepIndex];
         var skill:Skill;
         try {
           skill = skillFor(nextStep);
         } catch (error:Exception) {
-          var message = '$error';
+          final message = '$error';
           failMission('step $stepIndex (${nextStep.kind}) could not be planned: $message',
             alarmForFailure(nextStep));
           return;
@@ -633,7 +622,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** The step that was running stops through the robot's runtime, which still answers until the session resets. */
   public function beforeReset():Void {
     runner.cancel();
-    var trips = energy;
+    final trips = energy;
     trips?.cancel();
     signals.deenergize();
     startup.abort();
@@ -644,7 +633,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** Back to the first step; the next tick starts it from wherever the reset put the robot. */
   public function reset():Void {
     signals.deenergize();
-    runner = new SkillRunner();
+    runner = SkillRunner();
     jointMotions.clear();
     // A reset starts the mission over, its camera calibration included.
     perception.reset();
@@ -664,7 +653,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     recoveryStep = -1;
     finished = false;
     handling.reset();
-    var trips = energy;
+    final trips = energy;
     trips?.reset();
     drive.reset();
     sensed = drive.sensed;
@@ -719,7 +708,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     // A latched mission fault must also abort the active motion or handling
     // plan; otherwise the robot would keep executing while the operator sees
     // a stopped mission.
-    var activeSkill = runner.activeSkill();
+    final activeSkill = runner.activeSkill();
     runner.cancel();
     interruptedScrewSkill = (code == RobotCellAlarm.EmergencyStop
       && mission.steps[stepIndex].kind == "screw" && activeSkill is robotkit.skill.ResumableSkill
@@ -729,12 +718,12 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   }
 
   function alarmForFailure(step:SceneArtifactMissionStep):RobotCellAlarm {
-    var state = robot.runtime.snapshot();
-    var emergencyStopped = state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
+    final state = robot.runtime.snapshot();
+    final emergencyStopped = state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
       || state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
       || state.endpoint == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT;
-    var picking = activeHandle;
-    var looking = activeLook;
+    final picking = activeHandle;
+    final looking = activeLook;
     var lookFailure:Null<PerceptionFailure> = null;
     if (looking != null && (looking is LookSkill)) lookFailure = looking.failure;
     if (looking != null && (looking is SolveCameraSkill))
@@ -752,7 +741,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
    */
   public function retryFailedStep():Bool {
     if (failure == null || failedStepIndex < 0 || recoveryPending) return false;
-    var step = mission.steps[failedStepIndex];
+    final step = mission.steps[failedStepIndex];
     var resume = failedStepIndex;
     if (step.kind == "waitFor"
       && step.waitFor != null && step.waitFor.retryStep != null) {
@@ -775,7 +764,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
 
   function advanceRecovery():Void {
     recoveryElapsed += timestep;
-    var activeAlarm = signals.machineAlarmed();
+    final activeAlarm = signals.machineAlarmed();
     // CellSignals samples cabinet outputs before this member runs. Keep reset high
     // until the following controller image has carried it to the CNC cabinet.
     if (recoveryPulsePending) {
@@ -784,11 +773,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         // Best-effort lowering of the reset pulse after the controller image has carried it.
       }
     }
-    var state = robot.runtime.snapshot();
-    var safetyStopped = state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
+    final state = robot.runtime.snapshot();
+    final safetyStopped = state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
       || state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
       || state.endpoint == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT;
-    var safetyReady = !safetyStopped && state.safety == RobotKitRuntimeConstants.RK_SAFETY_READY;
+    final safetyReady = !safetyStopped && state.safety == RobotKitRuntimeConstants.RK_SAFETY_READY;
     if (safetyReady) handling.holdCarriedGrips();
     if (recoveryOutputPending && safetyReady) {
       try signals.write(RobotInterfaceChannels.FAULT_RESET, true) catch (error:Exception) {
@@ -814,8 +803,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         recoveryStep = -1;
         recoveryPending = false;
         recoveryOutputPending = false;
-        runner = new SkillRunner();
-        var continuation = interruptedScrewSkill;
+        runner = SkillRunner();
+        final continuation = interruptedScrewSkill;
         interruptedScrewSkill = null;
         if (continuation != null && continuation.canResume()) {
           if (!isRunning(runner.start(continuation))) settle();
@@ -840,7 +829,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   function settle():Void switch runner.status() {
     case Succeeded:
       fastening.record(mission.steps[stepIndex]);
-      var completedStep = mission.steps[stepIndex];
+      final completedStep = mission.steps[stepIndex];
       if (completedStep.kind == "weld" && welding != null) welding.releaseLaser();
       if (completedStep.kind == "screw" && completedStep.screw != null) {
         switch completedStep.screw {
@@ -874,15 +863,15 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       }
     case Failed(message):
       fastening.record(mission.steps[stepIndex]);
-      var code = alarmForFailure(mission.steps[stepIndex]);
+      final code = alarmForFailure(mission.steps[stepIndex]);
       failMission('step $stepIndex (${mission.steps[stepIndex].kind}): $message', code);
     case _:
   }
 
   function configurationFor(step:SceneArtifactMissionStep):Null<motionkit.kinematics.SixAxisConfiguration> {
-    var pin = step.configuration;
+    final pin = step.configuration;
     if (pin == null) return null;
-    return new motionkit.kinematics.SixAxisConfiguration(pin.shoulder, pin.elbow, pin.wrist, pin.turns);
+    return motionkit.kinematics.SixAxisConfiguration(pin.shoulder, pin.elbow, pin.wrist, pin.turns);
   }
 
   function skillFor(step:SceneArtifactMissionStep):Skill {
@@ -894,32 +883,32 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       case "moveVia":
         return withTimeout(step, jointMotions.viaMove(step));
       case "signal":
-        var command = step.signal;
+        final command = step.signal;
         if (command == null) throw "Signal mission step has no command";
-        return new MissionSignalSkill(command.name, command.value, signals.write);
+        return MissionSignalSkill(command.name, command.value, signals.write);
       case "waitFor":
-        var condition = step.waitFor;
+        final condition = step.waitFor;
         if (condition == null) throw "Wait mission step has no input condition";
-        return new MissionWaitSkill(condition.name, condition.value, condition.timeout, signals.read);
+        return MissionWaitSkill(condition.name, condition.value, condition.timeout, signals.read);
       case "stow":
         return torch().stow();
       case "goTo":
         welding?.leaveStation();
         registration.clear();
-        var activeNavigator = drive.navigator;
+        final activeNavigator = drive.navigator;
         if (activeNavigator == null) throw "GoTo mission step has no navigator";
         var contact:Null<SceneContactWork> = null;
         if (stepIndex + 1 < mission.steps.length) {
-          var next = mission.steps[stepIndex + 1];
-          var nextContact = next.contactWork;
+          final next = mission.steps[stepIndex + 1];
+          final nextContact = next.contactWork;
           if (next.kind == "findWork" && nextContact != null) contact = nextContact;
         }
-        var tolerances = contactNavigationTolerances(contact);
-        return new GoTo(activeNavigator,
-          new NavigationGoal(floorPose(step), FRAME, tolerances[0], tolerances[1]),
+        final tolerances = contactNavigationTolerances(contact);
+        return GoTo(activeNavigator,
+          NavigationGoal(floorPose(step), FRAME, tolerances[0], tolerances[1]),
           observe);
       case "pick":
-        var picking = handling.pick(step, configurationFor(step));
+        final picking = handling.pick(step, configurationFor(step));
         activeHandle = picking;
         return withTimeout(step, picking);
       case "place":
@@ -929,23 +918,23 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       case "regrip":
         return withTimeout(step, bending.regripSkill(step));
       case "weld":
-        var weld = step.weld;
+        final weld = step.weld;
         if (weld == null) throw "Weld mission step has no weld definition";
         final activeWeld = weld;
-        var welder = torch();
-        return new processkit.skill.WeldPasses([
+        final welder = torch();
+        return processkit.skill.WeldPasses([
           for (pass in activeWeld.passes)() -> welder.pass(activeWeld, pass, configurationFor(step))
         ], [for (pass in activeWeld.passes) pass.interpassDwell]);
       case "screw":
-        var job = step.screw;
+        final job = step.screw;
         if (job == null) throw "Screw mission step has no fastening definition";
         return withTimeout(step, fastening.screwSkill(job, configurationFor(step)));
       case "findWork":
-        var job = step.contactWork;
+        final job = step.contactWork;
         if (job == null) throw "Contact mission step has no work definition";
         return registration.findWork(job);
       case "look" | "solveCamera":
-        var looking = perception.look(step);
+        final looking = perception.look(step);
         activeLook = looking;
         return looking;
       default:
@@ -954,8 +943,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   }
 
   function withTimeout(step:SceneArtifactMissionStep, skill:Skill):Skill {
-    var seconds = step.timeoutSeconds;
-    return seconds == null ? skill : new MissionTimedSkill(skill, step.kind, seconds);
+    final seconds = step.timeoutSeconds;
+    return seconds == null ? skill : MissionTimedSkill(skill, step.kind, seconds);
   }
 
   /** Plans one `moveJoints` step's arm motion. */
@@ -966,7 +955,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
 
   /** What the lidar sees beyond the map, in the map frame, read once per scan. */
   function observe(snapshot:RobotSnapshot):PerceptionSnapshot {
-    var seen = drive.observe(snapshot);
+    final seen = drive.observe(snapshot);
     sensed = drive.sensed;
     return seen;
   }
@@ -982,7 +971,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
 
   /** The current energy-transfer phase, for the mission view and bounded execution diagnostics. */
   public function energyTransferPhase():String {
-    var trips = energy;
+    final trips = energy;
     return trips?.phase() ?? "idle";
   }
 
@@ -992,10 +981,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
    * retains clearance and reach margin for the actual part displacement.
    */
   public static function contactNavigationTolerances(contact:Null<SceneContactWork>):Array<Float> {
-    var position = POSITION_TOLERANCE, heading = HEADING_TOLERANCE;
+    var position = POSITION_TOLERANCE;
+    var heading = HEADING_TOLERANCE;
     if (contact != null) {
       if (contact.translation.length >= 2) {
-        var planar = Math.min(contact.translation[0], contact.translation[1]);
+        final planar = Math.min(contact.translation[0], contact.translation[1]);
         if (Math.isFinite(planar) && planar > 0.0) position = Math.min(position, planar * 0.5);
       }
       if (contact.rotation.length >= 3
@@ -1020,20 +1010,20 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
 
   /** Where a tool's contact is now, in metres: a handling tool's or the torch's. */
   public function toolContact(channel:String):Vec3 {
-    var torch = torchKinematics;
-    var tool = torch != null && torch.channel == channel ? torch.kinematics : handling.kinematics.get(channel);
+    final torch = torchKinematics;
+    final tool = torch != null && torch.channel == channel ? torch.kinematics : handling.kinematics.get(channel);
     if (tool == null) throw 'The mission has no tool frame for "$channel"';
-    var tip = tool.tip;
-    var link = simulation.linkPose(robotIndex, tool.link);
-    var at:AssemblyFrame = new AssemblyFrame(link.position[0], link.position[1], link.position[2], link.rotation[0],
+    final tip = tool.tip;
+    final link = simulation.linkPose(robotIndex, tool.link);
+    final at:AssemblyFrame = AssemblyFrame(link.position[0], link.position[1], link.position[2], link.rotation[0],
       link.rotation[1], link.rotation[2], link.rotation[3]);
-    var point = AssemblyFrames.transformPoint(at, tip.x, tip.y, tip.z);
-    return new Vec3(point.x, point.y, point.z);
+    final point = AssemblyFrames.transformPoint(at, tip.x, tip.y, tip.z);
+    return Vec3(point.x, point.y, point.z);
   }
 
   public static function floorPose(step:SceneArtifactMissionStep):Pose2 {
-    var pose = step.pose;
+    final pose = step.pose;
     if (pose == null) throw 'Mission step "${step.kind}" needs a pose';
-    return new Pose2(pose.x, pose.y, pose.yaw);
+    return Pose2(pose.x, pose.y, pose.yaw);
   }
 }

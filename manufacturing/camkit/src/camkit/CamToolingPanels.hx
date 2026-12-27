@@ -99,9 +99,9 @@ class CamToolingPanels {
 
   /** Extend only outside the finished panel; neutral operation geometry is untouched. */
   public static function openRebate(op:PanelOperation, outline:Array<CastingSegment>, radiusMm:Float):PanelOperation {
-    var segments:Array<CastingSegment> = [];
+    final segments:Array<CastingSegment> = [];
     for (segment in op.contour) {
-      var shared = outline.filter(edge -> edge.center == null && segment.center == null
+      final shared = outline.filter(edge -> edge.center == null && segment.center == null
         && CastingProfileGeometry.on(edge,
         segment.start) && CastingProfileGeometry.on(edge,
         segment.end));
@@ -109,9 +109,14 @@ class CamToolingPanels {
         segments.push(segment);
         continue;
       }
-      var edge = shared[0], dx = edge.end.x - edge.start.x, dy = edge.end.y - edge.start.y;
-      var length = Math.sqrt(dx * dx + dy * dy), nx = dy / length * radiusMm, ny = -dx / length * radiusMm;
-      var a = {x: segment.start.x + nx, y: segment.start.y + ny}, b = {x: segment.end.x + nx, y: segment.end.y + ny};
+      final edge = shared[0];
+      final dx = edge.end.x - edge.start.x;
+      final dy = edge.end.y - edge.start.y;
+      final length = Math.sqrt(dx * dx + dy * dy);
+      final nx = dy / length * radiusMm;
+      final ny = -dx / length * radiusMm;
+      final a = {x: segment.start.x + nx, y: segment.start.y + ny};
+      final b = {x: segment.end.x + nx, y: segment.end.y + ny};
       segments.push({kind: CastingCurveKind.Line, start: segment.start, end: a, center: null, sweep: 0});
       segments.push({kind: CastingCurveKind.Line, start: a, end: b, center: null, sweep: 0});
       segments.push({kind: CastingCurveKind.Line, start: b, end: segment.end, center: null, sweep: 0});
@@ -131,7 +136,7 @@ class CamToolingPanels {
   }
 
   public static function build(input:PanelPlan, settings:PanelCamSettings):Array<PanelCamSetup> {
-    var p = PanelCodec.copy(input);
+    final p = PanelCodec.copy(input);
     if (settings.cutDirection != CamCutDirection.Climb
       && settings.cutDirection != CamCutDirection.Conventional) {
       throw "Invalid panel CAM cut direction";
@@ -146,21 +151,21 @@ class CamToolingPanels {
       || !Math.isFinite(settings.blendTolerance) || settings.blendTolerance <= 0) {
       throw "Invalid panel CAM tolerances";
     }
-    var matchedTools = new Map<Int, Tool>();
+    final matchedTools = Map<Int, Tool>();
     function matched(op:PanelOperation):Tool {
-      var nominal = settings.nominalDiameters.filter(t -> Math.abs(t.diameter
+      final nominal = settings.nominalDiameters.filter(t -> Math.abs(t.diameter
         - LengthUnit.mmToMetres(op.toolDiameter)) < 1e-10);
       if (nominal.length != 1) throw 'Panel CAM needs exactly one tool for ${op.id} (${op.toolDiameter} mm)';
-      var candidates = settings.tools.filter(t -> t.number == nominal[0].number);
+      final candidates = settings.tools.filter(t -> t.number == nominal[0].number);
       if (candidates.length != 1
         || Math.abs(candidates[0].diameter - nominal[0].diameter) > settings.diameterMatchTolerance
         + 1e-12) {
         throw "Panel CAM measured diameter exceeds matching tolerance: " + op.id;
       }
-      var tool = candidates[0];
+      final tool = candidates[0];
       var found = matchedTools.get(tool.number);
       if (found == null) {
-        found = new Tool(tool.number,
+        found = Tool(tool.number,
           tool.length,
           tool.diameter,
           tool.cutter,
@@ -171,7 +176,7 @@ class CamToolingPanels {
       }
       return found;
     }
-    var nominalNumbers = new Map<Int, Bool>();
+    final nominalNumbers = Map<Int, Bool>();
     for (nominal in settings.nominalDiameters) {
       if (nominal.number <= 0 || nominalNumbers.exists(nominal.number) || !Math.isFinite(nominal.diameter)
         || nominal.diameter <= 0) {
@@ -179,7 +184,7 @@ class CamToolingPanels {
       }
       nominalNumbers.set(nominal.number, true);
     }
-    var toolNumbers = new Map<Int, Bool>();
+    final toolNumbers = Map<Int, Bool>();
     for (tool in settings.tools) {
       if (!Math.isFinite(tool.diameter) || tool.diameter <= 0 || tool.number <= 0 || tool.length < 0
         || toolNumbers.exists(tool.number)) {
@@ -212,7 +217,7 @@ class CamToolingPanels {
       >= LengthUnit.mmToMetres(p.stock.measuredThickness))) {
       throw "Invalid panel onion-skin depth";
     }
-    var vacuum = settings.vacuumHold;
+    final vacuum = settings.vacuumHold;
     if (vacuum != null) {
       for (value in [vacuum.areaMm2, vacuum.holdingForceN, vacuum.cuttingForceN,
         vacuum.safetyFactor]) {
@@ -223,10 +228,10 @@ class CamToolingPanels {
         throw "Vacuum holding force is inadequate for declared cutting force";
       }
     }
-    var bounds = CastingProfileGeometry.bounds(PanelContours.outside(p));
-    var groups = new Map<String, Array<PanelOperation>>();
+    final bounds = CastingProfileGeometry.bounds(PanelContours.outside(p));
+    final groups = Map<String, Array<PanelOperation>>();
     for (op in p.operations) {
-      var key = op.side + "-" + op.setupId;
+      final key = op.side + "-" + op.setupId;
       var group = groups.get(key);
       if (group == null) {
         group = [];
@@ -234,29 +239,29 @@ class CamToolingPanels {
       }
       group.push(op);
       if (op.accessVia != null) {
-        var parent = p.operations.filter(o -> o.id == op.accessVia)[0];
+        final parent = p.operations.filter(o -> o.id == op.accessVia)[0];
         if (parent.side != op.side
           || parent.setupId != op.setupId) {
           throw "Panel CAM access pocket must be in the same setup";
         }
       }
     }
-    var keys = [for (k in groups.keys()) k];
+    final keys = [for (k in groups.keys()) k];
     keys.sort((a, b) -> {
-      var aOps = groups.get(a);
-      var bOps = groups.get(b);
-      var ao = aOps?.filter(o -> o.kind == OutsideProfile)?.length ?? 0;
-      var bo = bOps?.filter(o -> o.kind == OutsideProfile)?.length ?? 0;
+      final aOps = groups.get(a);
+      final bOps = groups.get(b);
+      final ao = aOps?.filter(o -> o.kind == OutsideProfile)?.length ?? 0;
+      final bo = bOps?.filter(o -> o.kind == OutsideProfile)?.length ?? 0;
       return ao == bo ? std.Comparison.compare(a, b) : ao - bo;
     });
-    var result:Array<PanelCamSetup> = [];
+    final result:Array<PanelCamSetup> = [];
     for (key in keys) {
-      var operations = groups.get(key);
+      final operations = groups.get(key);
       if (operations == null) continue;
       var ordered:Array<PanelOperation> = [];
       operations.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       ordered = PanelToolOrder.order(operations, op -> matched(op).number);
-      var batches:Array<Array<PanelOperation>> = [];
+      final batches:Array<Array<PanelOperation>> = [];
       for (op in ordered) {
         if (batches.length == 0 || (settings.singleToolPrograms
           && matched(op).number != matched(batches[batches.length - 1][0]).number)) {
@@ -266,13 +271,13 @@ class CamToolingPanels {
       }
       for (batchIndex in 0...batches.length) {
         ordered = batches[batchIndex];
-        var selected = [for (tool in settings.tools) if (ordered.any(op -> matched(op).number
+        final selected = [for (tool in settings.tools) if (ordered.any(op -> matched(op).number
           == tool.number)) matched(ordered.filter(op -> matched(op).number == tool.number)[0])];
         if (selected.length > 1 && selected.any(t -> t.length
           <= 0)) {
           throw "Panel CAM multi-tool programs require measured positive tool lengths";
         }
-        var stock = new SetupStock(0,
+        final stock = SetupStock(0,
           LengthUnit.mmToMetres(bounds.width) + 2 * settings.blankMargin,
           0,
           LengthUnit.mmToMetres(bounds.height) + 2 * settings.blankMargin,
@@ -282,33 +287,33 @@ class CamToolingPanels {
           settings.fixtures,
           settings.spoilboardPlane,
           ordered.any(op -> op.through) ? settings.breakthroughAllowance : 0);
-        var setup = new Setup("1", settings.workOrigin, stock);
+        final setup = Setup("1", settings.workOrigin, stock);
         var longest = 0.0;
         for (tool in selected) longest = Math.max(longest, tool.length);
-        var job = new CamJob(settings.safeZ,
+        final job = CamJob(settings.safeZ,
           settings.spindleRpm,
-          new Vec3(0, 0, settings.safeZ + longest),
+          Vec3(0, 0, settings.safeZ + longest),
           settings.blendTolerance,
           settings.arcTolerance,
           settings.spindleSpinUpSeconds,
           true,
           settings.cutDirection,
           settings.approachClearance);
-        var mirrored = operations[0].side == NegativeZ;
+        final mirrored = operations[0].side == NegativeZ;
         for (op in ordered) {
-          var tool = matched(op);
+          final tool = matched(op);
           if (tool.fluteLength == null
             || tool.stickOut == null) {
             throw "Panel CAM requires declared flute length and stick-out";
           }
-          var depth = -(LengthUnit.mmToMetres(op.depth) + (op.through ? settings.breakthroughAllowance : 0));
+          final depth = -(LengthUnit.mmToMetres(op.depth) + (op.through ? settings.breakthroughAllowance : 0));
           if (-depth > tool.fluteLength + 1e-10 || -depth + settings.approachClearance
             > tool.stickOut + 1e-10) {
             throw "Panel CAM depth exceeds flute length/stick-out: " + op.id;
           }
-          var source = op.kind == Rebate ? openRebate(op, PanelContours.outside(p),
+          final source = op.kind == Rebate ? openRebate(op, PanelContours.outside(p),
             LengthUnit.metresToMm(tool.diameter) * 0.5) : op;
-          var c = contour(source,
+          final c = contour(source,
             settings.chordTolerance,
             mirrored,
             bounds.x,
@@ -317,9 +322,9 @@ class CamToolingPanels {
             settings.blankMargin);
           switch op.kind {
             case OutsideProfile, InsideProfile:
-              var onionSkinDepth = settings.onionSkinDepth;
+              final onionSkinDepth = settings.onionSkinDepth;
               if (op.kind == OutsideProfile && onionSkinDepth != null) {
-                var skinPlane = -LengthUnit.mmToMetres(p.stock.measuredThickness) + onionSkinDepth;
+                final skinPlane = -LengthUnit.mmToMetres(p.stock.measuredThickness) + onionSkinDepth;
                 job.profile(c,
                   tool, skinPlane, settings.feed, "outside", settings.stepDown, settings.plungeFeed, op.id);
                 job.profile(c,
@@ -351,9 +356,9 @@ class CamToolingPanels {
                 settings.plungeFeed,
                 op.id);
             case Drill:
-              var b = CastingProfileGeometry.bounds(PanelContours.operation(op));
-              var x = b.x + b.width / 2 - bounds.x;
-              job.drill([new Vec3(LengthUnit.mmToMetres(mirrored ? bounds.width - x : x) + settings.blankMargin,
+              final b = CastingProfileGeometry.bounds(PanelContours.operation(op));
+              final x = b.x + b.width / 2 - bounds.x;
+              job.drill([Vec3(LengthUnit.mmToMetres(mirrored ? bounds.width - x : x) + settings.blankMargin,
                 LengthUnit.mmToMetres(b.y + b.height / 2 - bounds.y) + settings.blankMargin,
                 0)],
                 tool,
@@ -366,11 +371,11 @@ class CamToolingPanels {
               throw "Unsupported panel CAM operation kind";
           }
         }
-        var program = job.finish(setup);
+        final program = job.finish(setup);
         setup.validate(program.ops, program.tools);
-        var violations = settings.travelSpace == MachineCoordinates ? settings.travel.check(program) : [];
+        final violations = settings.travelSpace == MachineCoordinates ? settings.travel.check(program) : [];
         if (violations.length > 0) throw 'Panel CAM travel: ${violations[0].message()}';
-        var pending:Array<String> = [];
+        final pending:Array<String> = [];
         if (settings.fixtures.length == 0) pending.push("No fixture geometry declared");
         if (selected.any(t -> t.length <= 0) || !declared(settings.toolMeasurementReference))
           pending.push("Tool lengths/measurement evidence are unqualified");

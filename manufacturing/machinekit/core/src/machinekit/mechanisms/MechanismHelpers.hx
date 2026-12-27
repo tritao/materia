@@ -14,16 +14,16 @@ struct Vec3 {
   public final y:Float;
   public final z:Float;
 
-  public function add(other:Vec3):Vec3 return new Vec3(x + other.x, y + other.y, z + other.z);
+  public function add(other:Vec3):Vec3 return Vec3(x + other.x, y + other.y, z + other.z);
 
-  public function scale(s:Float):Vec3 return new Vec3(x * s, y * s, z * s);
+  public function scale(s:Float):Vec3 return Vec3(x * s, y * s, z * s);
 
   public function length():Float return Math.sqrt(x * x + y * y + z * z);
 
   public function normalized():Vec3 {
     final len = length();
-    if (len < 1e-12) return new Vec3(0.0, 0.0, 1.0);
-    return new Vec3(x / len, y / len, z / len);
+    if (len < 1e-12) return Vec3(0.0, 0.0, 1.0);
+    return Vec3(x / len, y / len, z / len);
   }
 }
 
@@ -35,13 +35,13 @@ struct PoseFrame {
   public final az:Vec3;
 
   public static function identity():PoseFrame {
-    return new PoseFrame(new Vec3(0.0, 0.0, 0.0), new Vec3(1.0, 0.0, 0.0), new Vec3(0.0, 1.0, 0.0),
-      new Vec3(0.0, 0.0, 1.0));
+    return PoseFrame(Vec3(0.0, 0.0, 0.0), Vec3(1.0, 0.0, 0.0), Vec3(0.0, 1.0, 0.0),
+      Vec3(0.0, 0.0, 1.0));
   }
 
   public function translateLocal(dx:Float, dy:Float, dz:Float):PoseFrame {
     final nextOrigin = origin.add(ax.scale(dx)).add(ay.scale(dy)).add(az.scale(dz));
-    return new PoseFrame(nextOrigin, ax, ay, az);
+    return PoseFrame(nextOrigin, ax, ay, az);
   }
 
   public function rotateLocalX(angle:Angle):PoseFrame {
@@ -49,7 +49,7 @@ struct PoseFrame {
     final s = angle.sin();
     final ny = ay.scale(c).add(az.scale(s)).normalized();
     final nz = az.scale(c).add(ay.scale(-s)).normalized();
-    return new PoseFrame(origin, ax, ny, nz);
+    return PoseFrame(origin, ax, ny, nz);
   }
 
   public function rotateLocalY(angle:Angle):PoseFrame {
@@ -57,7 +57,7 @@ struct PoseFrame {
     final s = angle.sin();
     final nx = ax.scale(c).add(az.scale(-s)).normalized();
     final nz = az.scale(c).add(ax.scale(s)).normalized();
-    return new PoseFrame(origin, nx, ay, nz);
+    return PoseFrame(origin, nx, ay, nz);
   }
 
   public function rotateLocalZ(angle:Angle):PoseFrame {
@@ -65,11 +65,11 @@ struct PoseFrame {
     final s = angle.sin();
     final nx = ax.scale(c).add(ay.scale(s)).normalized();
     final ny = ay.scale(c).add(ax.scale(-s)).normalized();
-    return new PoseFrame(origin, nx, ny, az);
+    return PoseFrame(origin, nx, ny, az);
   }
 
   public function toBlueprintPose():BlueprintPose {
-    return new BlueprintPose(MechanismHelpers.round3(origin.x), MechanismHelpers.round3(origin.y),
+    return BlueprintPose(MechanismHelpers.round3(origin.x), MechanismHelpers.round3(origin.y),
       MechanismHelpers.round3(origin.z), MechanismHelpers.round6(ax.x), MechanismHelpers.round6(ax.y),
       MechanismHelpers.round6(ax.z), MechanismHelpers.round6(ay.x), MechanismHelpers.round6(ay.y),
       MechanismHelpers.round6(ay.z), MechanismHelpers.round6(az.x), MechanismHelpers.round6(az.y),
@@ -112,7 +112,7 @@ class MechanismHelpers {
   /** Box centred in X and Y around `(ox, oy)` and extending in Z from `oz` to `oz + z`. */
   public static function boxFeature(id:String, x:Float, y:Float, z:Float, ox:Float = 0.0, oy:Float = 0.0,
       oz:Float = 0.0):BlueprintFeature {
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(round3(x), Length.DIMENSION),
       "y" => Number(round3(y), Length.DIMENSION),
       "z" => Number(round3(z), Length.DIMENSION),
@@ -125,7 +125,7 @@ class MechanismHelpers {
   /** Cylinder along unit `axis` from station `from` to `from + length` starting at `(ox, oy, oz)`. */
   public static function cylinderFeature(id:String, diameter:Float, length:Float, ox:Float, oy:Float, oz:Float,
       ax:Float, ay:Float, az:Float, from:Float = 0.0):BlueprintFeature {
-    return new BlueprintFeature(id, "cylinder", [
+    return BlueprintFeature(id, "cylinder", [
       "diameter" => Number(round3(diameter), Length.DIMENSION),
       "from" => Number(round3(from), Length.DIMENSION),
       "length" => Number(round3(length), Length.DIMENSION),
@@ -142,23 +142,23 @@ class MechanismHelpers {
 
   /** Pose whose local +Z axis points along +X. */
   public static function poseFacingPosX(ox:Float, oy:Float, oz:Float):BlueprintPose
-    return new BlueprintPose(round3(ox), round3(oy), round3(oz), 0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0);
+    return BlueprintPose(round3(ox), round3(oy), round3(oz), 0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0);
 
   /** Pose whose local +Z axis points along -X. */
   public static function poseFacingNegX(ox:Float, oy:Float, oz:Float):BlueprintPose
-    return new BlueprintPose(round3(ox), round3(oy), round3(oz), 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0);
+    return BlueprintPose(round3(ox), round3(oy), round3(oz), 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0);
 
   /** Pose whose local +Z axis points along +Y. */
   public static function poseFacingPosY(ox:Float, oy:Float, oz:Float):BlueprintPose
-    return new BlueprintPose(round3(ox), round3(oy), round3(oz), 1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0);
+    return BlueprintPose(round3(ox), round3(oy), round3(oz), 1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0);
 
   /** Pose whose local +Z axis points along -Y. */
   public static function poseFacingNegY(ox:Float, oy:Float, oz:Float):BlueprintPose
-    return new BlueprintPose(round3(ox), round3(oy), round3(oz), 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0);
+    return BlueprintPose(round3(ox), round3(oy), round3(oz), 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0);
 
   /** Pose whose local +Z axis points along -Z. */
   public static function poseFacingNegZ(ox:Float, oy:Float, oz:Float):BlueprintPose
-    return new BlueprintPose(round3(ox), round3(oy), round3(oz), 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
+    return BlueprintPose(round3(ox), round3(oy), round3(oz), 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
 
   /** Single structured BOM line item value. */
   public static function bomItem(partNumber:String, description:String, quantity:Int,
@@ -175,7 +175,7 @@ class MechanismHelpers {
   public static function purchasingAndBomFacets(sku:String, description:String, policy:String, manufacturer:String,
       mass:Mass, items:Array<Value>):Array<BlueprintFacet> {
     return [
-      new BlueprintFacet("machinekit.purchasing", [
+      BlueprintFacet("machinekit.purchasing", [
         "policy" => Text(policy),
         "manufacturer" => Text(manufacturer),
         "partNumber" => Text(sku),
@@ -184,7 +184,7 @@ class MechanismHelpers {
         "mass" => Number(round3(mass.toKg()), Mass.DIMENSION),
         "bomItemCount" => Number(items.length * 1.0, "")
       ]),
-      new BlueprintFacet("machinekit.bom", [
+      BlueprintFacet("machinekit.bom", [
         "sku" => Text(sku),
         "items" => List(items)
       ])

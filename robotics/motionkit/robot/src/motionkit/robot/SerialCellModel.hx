@@ -14,14 +14,12 @@ class SerialCellModel {
   public final armIndices:Array<Int>;
   public final externalIndices:Array<Int>;
   public final armRoot:LinkId;
-  final group:KinematicGroup;
 
-  public function new(group:KinematicGroup, base:Transform3, tool:Transform3) {
+  public function new(final group:KinematicGroup, base:Transform3, tool:Transform3) {
     if (group == null
       || base == null || tool == null) {
       throw "Serial cell export requires group and analytic frame conventions";
     }
-    this.group = group;
     armIndices = [for (i in 0...group.group.count()) if (!group.external[i]) i];
     externalIndices = [for (i in 0...group.group.count()) if (group.external[i]) i];
     if (armIndices.length != 6) throw "Serial cell export requires six arm joints";
@@ -40,15 +38,15 @@ class SerialCellModel {
     native.set_arm_joint_count(6);
     native.set_external_count(externalIndices.length);
     for (i in 0...6) native.set_arm_joint_indices(i, armIndices[i]);
-    var entries = new Map<Int, {axis:Vec3, origin:Vec3, scope:Int, kind:Int}>();
+    final entries = Map<Int, {axis:Vec3, origin:Vec3, scope:Int, kind:Int}>();
     function collect(path:Array<Joint>, scope:Int):Void {
       var at = Transform3.identity();
       for (joint in path) {
-        var frame = at.compose(Transform3.fromArrays(joint.parentFramePosition, joint.parentFrameRotation));
+        final frame = at.compose(Transform3.fromArrays(joint.parentFramePosition, joint.parentFrameRotation));
         if (joint.type != JointType.Fixed) {
-          var index = group.group.jointIds.indexOf(joint.id);
+          final index = group.group.jointIds.indexOf(joint.id);
           if (index < 0 || !group.external[index]) throw 'External cell path has unsupported joint ${joint.id}';
-          var kind = switch joint.type {
+          final kind = switch joint.type {
             case JointType.Prismatic:
               0;
             case JointType.Revolute | JointType.Continuous:
@@ -56,7 +54,8 @@ class SerialCellModel {
             default:
               throw "External cell joint must be scalar";
           };
-          var axis = frame.transformVectorVec(Vec3.fromArray(joint.axis)).normalized(), prior = entries.get(index);
+          final axis = frame.transformVectorVec(Vec3.fromArray(joint.axis)).normalized();
+          final prior = entries.get(index);
           if (prior != null) {
             if (prior.kind != kind || prior.axis.sub(axis).norm() > 1e-8 || prior.origin.sub(frame.translation()).norm()
               > 1e-8) {
@@ -83,21 +82,28 @@ class SerialCellModel {
       collect(KinematicGroup.walk(group.robot, group.rootLink, link), 1);
     }
     for (i in 0...externalIndices.length) {
-      var joint = externalIndices[i], entry = entries.get(joint);
+      final joint = externalIndices[i];
+      final entry = entries.get(joint);
       if (entry == null) throw "Serial cell export has an external joint outside base/work paths";
       native.set_external_joint_indices(i, joint);
       native.set_external_scopes(i, entry.scope);
       native.set_external_kinds(i, entry.kind);
-      var axis = entry.axis.toArray(), origin = entry.origin.toArray();
+      final axis = entry.axis.toArray();
+      final origin = entry.origin.toArray();
       for (k in 0...3) {
         native.set_external_axes(3 * i + k, axis[k]);
         native.set_external_origins(3 * i + k, origin[k]);
       }
     }
-    var zero = [for (_ in 0...group.group.count()) 0.0], work = group.workPose(zero);
-    var armBase = work.compose(group.linkPoses(zero, [armRoot])[0]).compose(base);
-    var bp = armBase.positionArray(), wp = work.positionArray(), tp = tool.positionArray();
-    var bq = armBase.rotationArray(), wq = work.rotationArray(), tq = tool.rotationArray();
+    final zero = [for (_ in 0...group.group.count()) 0.0];
+    final work = group.workPose(zero);
+    final armBase = work.compose(group.linkPoses(zero, [armRoot])[0]).compose(base);
+    final bp = armBase.positionArray();
+    final wp = work.positionArray();
+    final tp = tool.positionArray();
+    final bq = armBase.rotationArray();
+    final wq = work.rotationArray();
+    final tq = tool.rotationArray();
     for (i in 0...3) {
       native.set_base_position(i, bp[i]);
       native.set_work_position(i, wp[i]);

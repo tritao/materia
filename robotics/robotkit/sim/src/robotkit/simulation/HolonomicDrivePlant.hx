@@ -20,18 +20,15 @@ import spatialkit.Pose2;
  * driven directly can strafe through the full `Twist2` command.
  */
 class HolonomicDrivePlant {
-  final harness:SimulationHarness;
   public final simulation:Simulation;
-  public final robotIndex:Int;
-  public final base:MobileBase;
   /**
    * Planar base pose after the latest step or teleport: position on the floor
    * and heading (unwrapped). The base keeps its authored roll and pitch.
    */
   public var pose:Pose2 {
     get {
-      var state = simulation.omniDriveState(robotIndex);
-      return new Pose2(state.x, state.y, state.yaw);
+      final state = simulation.omniDriveState(robotIndex);
+      return Pose2(state.x, state.y, state.yaw);
     }
   }
   /** Base height, preserved while the plant drives the planar pose. */
@@ -39,17 +36,15 @@ class HolonomicDrivePlant {
     get return simulation.omniDriveState(robotIndex).height;
   }
 
-  public function new(harness:SimulationHarness, robotIndex:Int, base:MobileBase, ?initialPose:Pose2) {
+  public function new(final harness:SimulationHarness, public final robotIndex:Int, public final base:MobileBase,
+      ?initialPose:Pose2) {
     if (harness == null || robotIndex < 0
       || base == null) {
       throw "Holonomic-drive plant requires a simulation, robot index, and mobile base";
     }
-    var drive = base.driveModel as? HolonomicDrive;
+    final drive = base.driveModel as? HolonomicDrive;
     if (drive == null) throw "Holonomic-drive plant requires a holonomic drive model";
-    this.harness = harness;
     this.simulation = harness.simulation;
-    this.robotIndex = robotIndex;
-    this.base = base;
     simulation.setOmniDrive(robotIndex, drive.wheelJoints, drive.wheelAngles, drive.wheelRadius, drive.baseRadius);
     if (initialPose != null) teleport(initialPose);
   }

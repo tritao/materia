@@ -21,6 +21,6 @@ struct DeviceTag {
       y = anchorY + (i % 2 == 0 ? -1 : 1) * Math.ceil(i / 2) * step;
       if (!placed.exists(t -> Math.abs(t.x - x) < width && Math.abs(t.y - y) < height)) break;
     }
-    return new DeviceTag(x, y, anchorY, text, color);
+    return DeviceTag(x, y, anchorY, text, color);
   }
 }

@@ -24,8 +24,8 @@ import nativekit.scene.Transform;
 
 /** SceneKit resources, renderer changes, and hover presentation state. */
 class ScenePresentation {
-  public final sourceFaces:SourceFacePresentation = new SourceFacePresentation();
-  public final threads:CosmeticThreadPresentation = new CosmeticThreadPresentation();
+  public final sourceFaces:SourceFacePresentation = SourceFacePresentation();
+  public final threads:CosmeticThreadPresentation = CosmeticThreadPresentation();
   public var bridge:SceneBridge;
   public var snapshot:SceneSnapshot;
   public var spatial:SpatialIndex;
@@ -40,16 +40,16 @@ class ScenePresentation {
   /** RGB swatches only; the renderer retains every surface's authored material. */
   public var collidingMaterial:Material;
   public var nearMaterial:Material;
-  public final faceHoverNodes:Map<String, NodeId> = new Map();
-  public final faceHoverGeometries:Map<String, Geometry> = new Map();
-  public final faceHoverIndexes:Map<String, Int> = new Map();
+  public final faceHoverNodes:Map<String, NodeId> = Map();
+  public final faceHoverGeometries:Map<String, Geometry> = Map();
+  public final faceHoverIndexes:Map<String, Int> = Map();
 
   // Scratch transforms are copied into each SceneView, never published by reference.
   final poseTransformScratch:Array<Transform> = [];
   final poseValuesScratch:Array<Array<Float>> = [];
 
   public function new() {
-    bridge = new SceneBridge();
+    bridge = SceneBridge();
     translucentViewMaterial = bridge.scene.createMaterial();
     selectionMaterial = bridge.scene.createMaterial();
     hoverMaterial = bridge.scene.createMaterial();
@@ -216,7 +216,7 @@ class ScenePresentation {
     if (collisions != null) {
       // Red for objects in a colliding pair, amber for objects only near; the selection and the hovered
       // object keep their own highlight.
-      final colliding = new Map<String, Bool>();
+      final colliding = Map<String, Bool>();
       for (pair in collisions) {
         if (pair.colliding()) {
           colliding.set(pair.a, true);
@@ -237,7 +237,7 @@ class ScenePresentation {
     }
     final selectedObjects = owner.selectionObjects;
     final selectedIds = selectedObjects == null ? [owner.selectedId] : selectedObjects();
-    final selection = new SelectionSet();
+    final selection = SelectionSet();
     final selectedKeys:Map<String, Bool> = [];
     for (id in selectedIds) selectedKeys.set(id, true);
     final emphasized = owner.highlightedObjects;
@@ -303,7 +303,8 @@ class ScenePresentation {
             poseTransformScratch.push(Transform.identity());
             poseValuesScratch.push([Math.NaN, Math.NaN, Math.NaN, Math.NaN, Math.NaN, Math.NaN, Math.NaN]);
           }
-          var previous = poseValuesScratch[poseIndex], changed = previous.length == 0;
+          final previous = poseValuesScratch[poseIndex];
+          var changed = previous.length == 0;
           for (axis in 0...3) {
             if (previous[axis] != pose.position[axis]) changed = true;
           }

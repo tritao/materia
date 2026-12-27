@@ -14,26 +14,26 @@ import std.fs.Files;
 /** Sketch drafting, constraint, pattern, and profile editing tests for `app.cad.HxonDocumentSession`. */
 class HxonSketchSessionTests {
   public static function patternsAndSplit(root:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing part");
+    final part = scene.part ?? throw Exception("Missing part");
     function volume(host:HxonPartProject):Float
-      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+      return (host.current.partDocument ?? throw Exception("Missing CAD")).result().volume();
     final initial = volume(part);
     final original = part.current.source;
     check(part.beginSketch() && scene.sketchKey("b"), "split shortcut");
     sketchClick(part, -30, -20, 0.05);
     sketchClick(part, 20, 0, 0.05);
     drawProfile(part, "circle", -48, 8, -46, 8, true);
-    final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
+    final editor = scene.sketchEditor() ?? throw Exception("Missing editor");
     editor.selection.selectEntity("circle0");
     pickTool(part, "linear-pattern");
     sketchClick(part, -48, 8, 0.05, true);
     check(scene.sketchKey("4"), "type linear total");
     check(scene.sketchPointer(1, -38, 8, 0.05, false, true), "move linear preview");
-    final rowPreview = scene.sketchPreview()?.pattern ?? throw new Exception("Missing linear preview");
+    final rowPreview = scene.sketchPreview()?.pattern ?? throw Exception("Missing linear preview");
     check(rowPreview.copies.length == 3 && editor.peek().patterns().length == 0, "preview before creating");
     near(rowPreview.copies[2].x(-48, 8), -18, "last preview position");
     sketchClick(part, -38, 8, 0.05, true);
@@ -44,7 +44,7 @@ class HxonSketchSessionTests {
     pickTool(part, "circular-pattern");
     sketchClick(part, 0, 0, 0.05);
     check(scene.sketchKey("3"), "type circular total");
-    final polarPreview = scene.sketchPreview()?.pattern ?? throw new Exception("Missing circular preview");
+    final polarPreview = scene.sketchPreview()?.pattern ?? throw Exception("Missing circular preview");
     near(polarPreview.copies[0].y(13, 0), 13 * Math.sin(2 * Math.PI / 3), "live circular preview");
     check(scene.sketchKey("Enter") && scene.sketchPreview()?.pattern == null, "confirm circular total");
     check(editor.selection.entities().length == 2, "circular total includes original");
@@ -58,38 +58,38 @@ class HxonSketchSessionTests {
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);
-    final loaded = session.scene.part ?? throw new Exception("Missing patterns");
+    final loaded = session.scene.part ?? throw Exception("Missing patterns");
     near(volume(loaded), expected, "reopen patterns");
     check(loaded.beginSketch(), "inspect patterns");
-    final sketch = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing sketch");
+    final sketch = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing sketch");
     final rows = sketch.constraints();
     final rotations = rows.filter(c -> c.kind == "rotated" && c.third == "14");
     final shifts = rows.filter(c -> c.kind == "translated");
     check(shifts.length == 3 && rotations.length == 2, "persist pattern links and pivot");
     check(rows.find(c -> c.kind == "collinear" && c.first == "21") != null
       && rows.find(c -> c.kind == "equal" && c.first == "24") != null, "split halves stay linked");
-    final pitch = rows.find(c -> c.kind == "horizontalDistance") ?? throw new Exception("Missing pitch");
+    final pitch = rows.find(c -> c.kind == "horizontalDistance") ?? throw Exception("Missing pitch");
     check(session.scene.sketchCommand("dimension", pitch.id + "=9"), "change reopened pattern spacing");
-    final pose = session.scene.sketchDraftSolution() ?? throw new Exception("Missing solution");
+    final pose = session.scene.sketchDraftSolution() ?? throw Exception("Missing solution");
     for (shift in shifts)
-      near(pose.x(shift.first) - pose.x(shift.second ?? throw new Exception("Missing original")), 9, "live step");
+      near(pose.x(shift.first) - pose.x(shift.second ?? throw Exception("Missing original")), 9, "live step");
     near(pose.y(rotations[0].first), 13 * Math.sin(2 * Math.PI / 3), "rotated center");
     publishSketch(loaded);
     near(volume(loaded), expected, "spacing edit preserves holes");
     final linear = sketch.patterns().find(p -> p.first(sketch).kind == "translated")
-      ?? throw new Exception("Missing linear pattern");
+      ?? throw Exception("Missing linear pattern");
     final circular = sketch.patterns().find(p -> p.first(sketch).kind == "rotated")
-      ?? throw new Exception("Missing circular pattern");
+      ?? throw Exception("Missing circular pattern");
     check(loaded.beginSketch(), "resize reopened patterns");
     final current = session.scene;
     final revision = current.sketchRevision();
     current.previewPattern(linear.id, "dimension", pitch.id, "7");
-    final pitchGhost = current.sketchPreview()?.pattern ?? throw new Exception("Missing pitch preview");
+    final pitchGhost = current.sketchPreview()?.pattern ?? throw Exception("Missing pitch preview");
     near(pitchGhost.copies[0].x(-48, 8), -41, "preview step edit");
     current.previewPattern(linear.id, "pattern-count", linear.id, "3");
     check(Present.of(current.sketchPreview()?.pattern?.removed).exists(linear.members[3]) == true, "mark removed copy");
     current.previewPattern(circular.id, "pattern-angle", circular.id, "90");
-    final angleGhost = current.sketchPreview()?.pattern ?? throw new Exception("Missing angle preview");
+    final angleGhost = current.sketchPreview()?.pattern ?? throw Exception("Missing angle preview");
     near(angleGhost.copies[0].y(13, 0), 13, "preview angle");
     current.previewPattern(circular.id, "pattern-angle", circular.id, null);
     check(current.sketchRevision() == revision && current.sketchPreview()?.pattern == null
@@ -101,11 +101,11 @@ class HxonSketchSessionTests {
     near(volume(loaded), expected, "replace one linear hole with one polar hole");
     session.save();
     session.open(path);
-    final resized = session.scene.part ?? throw new Exception("Missing resized part");
+    final resized = session.scene.part ?? throw Exception("Missing resized part");
     check(resized.beginSketch(), "reopen resized patterns");
-    final draft = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing resized sketch");
-    final row = draft.patterns().find(p -> p.id == linear.id) ?? throw new Exception("Lost linear id");
-    final ring = draft.patterns().find(p -> p.id == circular.id) ?? throw new Exception("Lost circular id");
+    final draft = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing resized sketch");
+    final row = draft.patterns().find(p -> p.id == linear.id) ?? throw Exception("Lost linear id");
+    final ring = draft.patterns().find(p -> p.id == circular.id) ?? throw Exception("Lost circular id");
     check(row.count == 3 && row.members.join(",") == linear.members.slice(0, 3).join(",")
       && ring.count == 4 && ring.members.slice(0, 3).join(",") == circular.members.join(","),
       "keep surviving member IDs");
@@ -115,23 +115,23 @@ class HxonSketchSessionTests {
     publishSketch(resized);
     near(volume(resized), expected - Math.PI * 4 * 12, "regrown linear hole");
     check(resized.beginSketch(), "inspect changed angle");
-    final result = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing edited pattern");
+    final result = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing edited pattern");
     near(ring.first(result).value, 85 * Math.PI / 180, "persist polar step", 1e-7);
     drawProfile(resized, "guide", 1, 0, 1, 4, true, 0.05);
-    final pick = session.scene.sketchEditor() ?? throw new Exception("Missing editor");
+    final pick = session.scene.sketchEditor() ?? throw Exception("Missing editor");
     pick.selection.selectPoint("p0");
     check(session.scene.sketchCommand("pattern-center", ring.id), "rebind pivot to a guide endpoint");
     publishSketch(resized);
     near(volume(resized), expected - Math.PI * 4 * 12, "pivot edit keeps circular holes");
     check(resized.beginSketch(), "reopen changed pivot");
-    final moved = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing pivot edit");
-    final anchor = ring.first(moved).third ?? throw new Exception("Missing pivot");
+    final moved = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing pivot edit");
+    final anchor = ring.first(moved).third ?? throw Exception("Missing pivot");
     check(anchor != "14" && moved.constraints().count(c -> c.kind == "rotated" && c.third == anchor) == 3,
       "persist a single remapped center for every copy");
     final host = session.scene;
-    final active = host.sketchEditor() ?? throw new Exception("Missing pattern editor");
-    final instance = moved.entities().find(e -> e.id == ring.members[1]) ?? throw new Exception("Missing copy");
-    final before = host.sketchDraftSolution() ?? throw new Exception("Missing pattern solution");
+    final active = host.sketchEditor() ?? throw Exception("Missing pattern editor");
+    final instance = moved.entities().find(e -> e.id == ring.members[1]) ?? throw Exception("Missing copy");
+    final before = host.sketchDraftSolution() ?? throw Exception("Missing pattern solution");
     pickTool(resized, "select");
     sketchClick(resized, before.x(instance.first) + 2, before.y(instance.first), 0.02);
     check(active.selection.entities().length == 1 && active.selection.hasEntity(instance.id),
@@ -142,9 +142,9 @@ class HxonSketchSessionTests {
     check(host.sketchCommand("pattern-select", ring.id) && active.selection.entities().length == 4,
       "select complete ring");
     final radius = moved.constraints().find(c -> c.kind == "radius" && c.first == ring.members[0])
-      ?? throw new Exception("Missing seed radius");
+      ?? throw Exception("Missing seed radius");
     check(host.sketchCommand("dimension", radius.id + "=1.5"), "resize repeated holes before releasing them");
-    final linked = host.sketchDraftSolution() ?? throw new Exception("Missing linked solution");
+    final linked = host.sketchDraftSolution() ?? throw Exception("Missing linked solution");
     final previous = resized.current.source;
     check(host.sketchCommand("pattern-dissolve", ring.id) && host.sketchUndo()
       && active.peek().patterns().length == 2 && host.sketchRedo(), "one undoable dissolve");
@@ -156,28 +156,28 @@ class HxonSketchSessionTests {
       && resized.current.source == detached, "exact history for both pattern operations");
     session.save();
     session.open(path);
-    final released = session.scene.part ?? throw new Exception("Missing released pattern");
+    final released = session.scene.part ?? throw Exception("Missing released pattern");
     near(volume(released), initial - Math.PI * (4 + 4 * 1.5 * 1.5) * 12, "one seed and four independent holes");
     check(released.beginSketch(), "reopen released copies");
-    final free = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing independent geometry");
-    final freePose = session.scene.sketchDraftSolution() ?? throw new Exception("Missing independent solution");
+    final free = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing independent geometry");
+    final freePose = session.scene.sketchDraftSolution() ?? throw Exception("Missing independent solution");
     check(free.patterns().length == 0 && free.entities().find(e -> e.id == row.members[0]) != null
       && free.entities().count(e -> e.construction) == 1 && free.points().find(p -> p.id == anchor) != null,
       "keep the seed and separate pivot guide, remove the owned vector");
     for (id in ring.members) {
-      final circle = free.entities().find(e -> e.id == id) ?? throw new Exception("Lost member");
+      final circle = free.entities().find(e -> e.id == id) ?? throw Exception("Lost member");
       near(freePose.x(circle.first), linked.x(circle.first), "preserve solved x", 1e-5);
       near(freePose.y(circle.first), linked.y(circle.first), "preserve solved y", 1e-5);
       near(freePose.radius(id), 1.5, "preserve solved radius", 1e-5);
     }
     check(session.scene.sketchCommand("dimension", radius.id + "=2"), "resize independent seed");
-    final changed = session.scene.sketchDraftSolution() ?? throw new Exception("Missing independent resize");
+    final changed = session.scene.sketchDraftSolution() ?? throw Exception("Missing independent resize");
     near(changed.radius(instance.id), 1.5, "detached hole stays independent");
     released.cancelSketch();
   }
 
   public static function chamferMirrorOffset(root:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     final path =
       std.process.Environment.temporaryDirectory().join("offset-" + std.time.Clock.unixTime()
@@ -204,15 +204,15 @@ class HxonSketchSessionTests {
     defer Files.delete(path).unwrap();
     session.open(path);
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing part");
+    final part = scene.part ?? throw Exception("Missing part");
     function volume(host:HxonPartProject):Float
-      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+      return (host.current.partDocument ?? throw Exception("Missing CAD")).result().volume();
     final initial = volume(part);
     check(part.beginSketch() && scene.sketchKey("k"), "chamfer shortcut");
     sketchClick(part, -60, -20, 0.05);
     drawProfile(part, "circle", -18, 12, -16, 12);
     pickTool(part, "select");
-    final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
+    final editor = scene.sketchEditor() ?? throw Exception("Missing editor");
     editor.selection.selectEntity("circle0");
     check(scene.sketchKey("m"), "mirror shortcut");
     sketchClick(part, -19, 7, 0.05);
@@ -228,10 +228,10 @@ class HxonSketchSessionTests {
     check(session.document.undo() && part.current.source == source && session.document.redo(), "one exact edit");
     session.save();
     session.open(path);
-    final loaded = session.scene.part ?? throw new Exception("Missing reopened part");
+    final loaded = session.scene.part ?? throw Exception("Missing reopened part");
     near(volume(loaded), expected, "reopen chamfer, mirror and offset");
     check(loaded.beginSketch(), "inspect reopened sketch");
-    final sketch = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing sketch");
+    final sketch = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing sketch");
     final constraints = sketch.constraints();
     check(constraints.count(c -> c.kind == "distance") == 3
       && constraints.find(c -> c.kind == "symmetric" && c.third == "84") != null
@@ -240,7 +240,7 @@ class HxonSketchSessionTests {
   }
 
   public static function modifySketch(root:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     final path =
       std.process.Environment.temporaryDirectory().join("modify-" + std.time.Clock.unixTime()
@@ -268,7 +268,7 @@ class HxonSketchSessionTests {
     defer Files.delete(path).unwrap();
     session.open(path);
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing modify fixture");
+    final part = scene.part ?? throw Exception("Missing modify fixture");
     check(part.beginSketch() && scene.sketchKey("t"), "trim shortcut");
     sketchClick(part, -39, 5, 0.05);
     check(scene.sketchKey("e"), "extend shortcut");
@@ -285,20 +285,20 @@ class HxonSketchSessionTests {
       && part.current.source == edited, "one exact modify edit");
     session.save();
     session.open(path);
-    final reopened = session.scene.part ?? throw new Exception("Missing reopened sketch");
+    final reopened = session.scene.part ?? throw Exception("Missing reopened sketch");
     check(reopened.beginSketch(), "reopen trim and extend");
-    final sketch = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing sketch");
-    final pose = session.scene.sketchDraftSolution() ?? throw new Exception("Missing pose");
-    final edge = sketch.entities().find(e -> e.id == "80") ?? throw new Exception("Missing trimmed edge");
+    final sketch = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing sketch");
+    final pose = session.scene.sketchDraftSolution() ?? throw Exception("Missing pose");
+    final edge = sketch.entities().find(e -> e.id == "80") ?? throw Exception("Missing trimmed edge");
     near(pose.x(edge.first), -35, "trim to crossing");
-    near(pose.x(edge.second ?? throw new Exception("Missing end")), -25, "extend to crossing");
+    near(pose.x(edge.second ?? throw Exception("Missing end")), -25, "extend to crossing");
     check(sketch.entities().find(e -> e.id == "84" && e.kind == "arc" && e.construction) != null
       && sketch.constraints().count(c -> c.kind == "pointOn") == 4, "reopen cut bindings");
     reopened.cancelSketch();
     final formula = source.replace("radius = 12mm", "radius = 6mm * 2");
     Files.writeText(path, formula).unwrap();
     session.open(path);
-    final guarded = session.scene.part ?? throw new Exception("Missing formula circle");
+    final guarded = session.scene.part ?? throw Exception("Missing formula circle");
     pickTool(guarded, "trim");
     sketchClick(guarded, 0, 12, 0.05);
     check(guarded.applySketch().isErr() && guarded.current.source == formula && guarded.editingSketch
@@ -307,18 +307,18 @@ class HxonSketchSessionTests {
   }
 
   public static function defineAndFillet(root:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing part");
+    final part = scene.part ?? throw Exception("Missing part");
     function volume(host:HxonPartProject):Float
-      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+      return (host.current.partDocument ?? throw Exception("Missing CAD")).result().volume();
     final initial = volume(part);
     final original = part.current.source;
     drawProfile(part, "circle", -35, -5, -33, -5);
     pickTool(part, "select");
-    final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
+    final editor = scene.sketchEditor() ?? throw Exception("Missing editor");
     editor.selection.selectEntity("circle0");
     check(scene.sketchKey("ctrl+c") && scene.sketchKey("ctrl+v"), "paste free hole");
     check(editor.diagnostic()?.degreesOfFreedom == 2 && scene.sketchCommand("fully-define")
@@ -344,24 +344,24 @@ class HxonSketchSessionTests {
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);
-    final loaded = session.scene.part ?? throw new Exception("Missing fillet part");
+    final loaded = session.scene.part ?? throw Exception("Missing fillet part");
     check(loaded.beginSketch(), "reopen fillet");
-    final saved = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing fillet");
+    final saved = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing fillet");
     check(saved.constraints().count(c -> c.kind == "tangent") == 2, "both tangencies survive");
     near(volume(loaded), expected, "reopened fillet");
     loaded.cancelSketch();
   }
 
   public static function drivingDimensions(root:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing part");
+    final part = scene.part ?? throw Exception("Missing part");
     final original = part.current.source;
     drawProfile(part, "line", -40, 4, -30, 8);
     pickTool(part, "select");
-    final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
+    final editor = scene.sketchEditor() ?? throw Exception("Missing editor");
     editor.selection.selectEntity("line0");
     check(scene.sketchCommand("construction"), "make open line construction");
     pickTool(part, "dimension");
@@ -379,23 +379,23 @@ class HxonSketchSessionTests {
       && !after.contains("reference = true"), "persist driving horizontal distance");
     check(session.document.undo() && part.current.source == original && session.document.redo(), "driving history");
     final width = part.current.sceneTree().find(node -> node.kind == "horizontalDistance")
-      ?? throw new Exception("Missing width");
+      ?? throw Exception("Missing width");
     check(part.editDimension("a1", width.id, "-12", part.revision).unwrap()
       && part.current.source.contains("length = -12mm") && session.document.undo(), "signed driving distance");
     pickTool(part, "select");
-    final select = (scene.sketchEditor() ?? throw new Exception("Missing editor")).selection;
+    final select = (scene.sketchEditor() ?? throw Exception("Missing editor")).selection;
     select.selectEntity("d2");
     check(scene.sketchCommand("copy") && scene.sketchCommand("paste"), "paste construction with dimension");
     publishSketch(part);
     check(part.beginSketch(), "reopen construction copy");
-    final sketch = scene.sketchDraftSnapshot() ?? throw new Exception("Missing pasted line");
+    final sketch = scene.sketchDraftSnapshot() ?? throw Exception("Missing pasted line");
     check(sketch.entities().count(e -> e.construction) == 2
       && sketch.constraints().count(c -> c.kind == "horizontalDistance" && !c.reference) == 2,
       "copied construction and remapped dimensions");
     part.cancelSketch();
     final before = part.current.source;
     pickTool(part, "select");
-    final toggle = (scene.sketchEditor() ?? throw new Exception("Missing editor")).selection;
+    final toggle = (scene.sketchEditor() ?? throw Exception("Missing editor")).selection;
     toggle.selectEntity("d2");
     check(scene.sketchKey("x") && part.applySketch().isErr() && part.current.source == before, "reject open contour");
     check(scene.sketchUndo() && !part.applySketch().unwrap(), "undo rejected toggle without a project edit");
@@ -405,29 +405,29 @@ class HxonSketchSessionTests {
     sketchClick(part, -32, -8, 0.05);
     sketchClick(part, -35, -5, 0.05);
     pickTool(part, "select");
-    final arcPick = (scene.sketchEditor() ?? throw new Exception("Missing arc editor")).selection;
+    final arcPick = (scene.sketchEditor() ?? throw Exception("Missing arc editor")).selection;
     arcPick.selectEntity("arc0");
     check(scene.sketchKey("x") && scene.sketchKey("ctrl+c") && scene.sketchKey("ctrl+v"), "copy construction arc");
     publishSketch(part);
     check(part.beginSketch(), "reopen construction arcs");
-    final arcs = scene.sketchDraftSnapshot() ?? throw new Exception("Missing arcs");
+    final arcs = scene.sketchDraftSnapshot() ?? throw Exception("Missing arcs");
     check(arcs.entities().count(e -> e.kind == "arc" && e.construction) == 2,
       "pasted arcs remain construction");
     part.cancelSketch();
   }
 
   public static function dimensionsAndClipboard(root:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing lug");
+    final part = scene.part ?? throw Exception("Missing lug");
     function volume(host:HxonPartProject):Float
-      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+      return (host.current.partDocument ?? throw Exception("Missing CAD")).result().volume();
     final initial = volume(part);
     final source = part.current.source;
     check(part.beginSketch() && scene.sketchKey("d"), "dimension shortcut");
-    final editor = scene.sketchEditor() ?? throw new Exception("Missing dimension editor");
+    final editor = scene.sketchEditor() ?? throw Exception("Missing dimension editor");
     function measure(kind:String, points:Array<String>, entities:Array<String>, mode:Int):Void {
       editor.selection.clear();
       for (id in points) editor.selection.selectPoint(id, true);
@@ -435,7 +435,7 @@ class HxonSketchSessionTests {
       for (_ in 0...mode) check(scene.sketchKey("m"), "cycle dimension");
       check(scene.sketchKey("Enter"), "place dimension");
       final id = editor.selection.constraints()[0];
-      final item = editor.peek().constraints().find(c -> c.id == id) ?? throw new Exception("Missing " + kind);
+      final item = editor.peek().constraints().find(c -> c.id == id) ?? throw Exception("Missing " + kind);
       check(item.kind == kind && item.reference && !scene.sketchBeginDimensionEdit(id), "measured " + kind);
     }
     measure("horizontalDistance", ["11", "13"], [], 1);
@@ -450,7 +450,7 @@ class HxonSketchSessionTests {
       && session.document.redo() && part.current.source == measured, "reference history");
     drawProfile(part, "circle", -30, -5, -28, -5);
     pickTool(part, "select");
-    final select = (scene.sketchEditor() ?? throw new Exception("Missing clipboard editor")).selection;
+    final select = (scene.sketchEditor() ?? throw Exception("Missing clipboard editor")).selection;
     select.selectEntity("circle0");
     check(scene.sketchKey("ctrl+c") && scene.sketchKey("ctrl+v"), "copy and paste a circle");
     check(scene.sketchUndo() && scene.sketchRedo(), "paste is a local edit");
@@ -465,10 +465,10 @@ class HxonSketchSessionTests {
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);
-    final loaded = session.scene.part ?? throw new Exception("Missing reopened part");
+    final loaded = session.scene.part ?? throw Exception("Missing reopened part");
     check(loaded.current.source == edited && loaded.beginSketch(), "reopen clipboard sketch");
     final reopened = session.scene;
-    final sketch = reopened.sketchDraftSnapshot() ?? throw new Exception("Missing clipboard sketch");
+    final sketch = reopened.sketchDraftSnapshot() ?? throw Exception("Missing clipboard sketch");
     final refs = sketch.constraints().filter(c -> c.reference);
     check(refs.length == 6 && !reopened.sketchKey("ctrl+v"), "reference flags survive and clipboard is draft-local");
     for (c in refs) {
@@ -481,33 +481,33 @@ class HxonSketchSessionTests {
       check(sketch.constraints().find(c -> c.kind == "radius" && c.first == circle.id) != null,
         "remap each radius");
     }
-    final pose = reopened.sketchDraftSolution() ?? throw new Exception("Missing pasted pose");
+    final pose = reopened.sketchDraftSolution() ?? throw Exception("Missing pasted pose");
     near(pose.x(copies[1].first), -25, "clipboard offset");
     near(pose.y(copies[1].first), 0, "clipboard offset y");
     check(sketch.constraints().find(c -> c.kind == "fixed" && c.first == copies[1].first) == null,
       "paste omits fixed anchors");
-    final current = reopened.sketchEditor() ?? throw new Exception("Missing editor");
+    final current = reopened.sketchEditor() ?? throw Exception("Missing editor");
     current.selection.selectEntity("25");
     check(reopened.sketchCommand("construction"), "restore original contour");
     publishSketch(loaded);
     near(volume(loaded), initial - Math.PI * 8 * 12, "restore pin cut");
-    final diameter = refs.find(c -> c.kind == "diameter") ?? throw new Exception("Missing diameter");
+    final diameter = refs.find(c -> c.kind == "diameter") ?? throw Exception("Missing diameter");
     check(!reopened.sketchBeginDimensionEdit(diameter.id) && !loaded.editingSketch
       && loaded.editDimension("a1", diameter.id, "18", loaded.revision).isErr(),
       "reject measured edits outside the draft");
     check(loaded.editDimension("a1", "42", "9", loaded.revision).unwrap() && loaded.beginSketch(),
       "change driving radius");
-    final updated = reopened.sketchDraftSolution() ?? throw new Exception("Missing updated pose");
+    final updated = reopened.sketchDraftSolution() ?? throw Exception("Missing updated pose");
     near(updated.measured(diameter.id), 18, "diameter follows radius");
     loaded.cancelSketch();
   }
 
   public static function tangentChain(root:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing part");
+    final part = scene.part ?? throw Exception("Missing part");
     pickTool(part, "line");
     sketchClick(part, -40, 0, 0.05);
     scene.sketchPointer(1, -30, 0, 0.05);
@@ -522,10 +522,10 @@ class HxonSketchSessionTests {
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);
-    final loaded = session.scene.part ?? throw new Exception("Missing curve");
+    final loaded = session.scene.part ?? throw Exception("Missing curve");
     check(loaded.beginSketch(), "reopen tangent chain");
-    final sketch = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing tangent chain");
-    final angle = sketch.constraints().find(c -> c.kind == "angle") ?? throw new Exception("Missing angle");
+    final sketch = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing tangent chain");
+    final angle = sketch.constraints().find(c -> c.kind == "angle") ?? throw Exception("Missing angle");
     check(sketch.entities().find(e -> e.id == angle.first && e.construction) != null
       && sketch.constraints().find(c -> c.kind == "tangent" && c.first == angle.second) != null,
       "angle axis and tangent share the correct references");
@@ -534,7 +534,7 @@ class HxonSketchSessionTests {
     // Off-axis pointer positions trigger horizontal inference. Warm starts used to
     // place this free arc differently from a fresh solve of the same source.
     session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
-    final free = session.scene.part ?? throw new Exception("Missing second part");
+    final free = session.scene.part ?? throw Exception("Missing second part");
     drawProfile(free, "line", -38.112, -4.58, -25.16, -4.388, false, 0.3);
     check(session.scene.sketchKey("a"), "tangent shortcut after inference");
     sketchClick(free, -23.043, 7.179, 0.3);
@@ -550,13 +550,13 @@ class HxonSketchSessionTests {
     final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing part");
+    final part = scene.part ?? throw Exception("Missing part");
     function volume(host:HxonPartProject):Float
-      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+      return (host.current.partDocument ?? throw Exception("Missing CAD")).result().volume();
     final initial = volume(part);
     final sign = clockwise ? -1 : 1;
     check(part.beginSketch() && scene.sketchKey("a") && scene.sketchToolName() == "arc", "arc shortcut");
@@ -574,12 +574,12 @@ class HxonSketchSessionTests {
     check(session.document.undo() && part.current.source == source && session.document.redo(), "arc history");
     session.save();
     session.open(path);
-    final loaded = session.scene.part ?? throw new Exception("Missing arc part");
+    final loaded = session.scene.part ?? throw Exception("Missing arc part");
     check(loaded.current.source == after && loaded.beginSketch(), "reopened arc");
-    final sketch = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing arc draft");
-    final arc = sketch.entities().find(e -> e.kind == "arc" && e.id != "24") ?? throw new Exception("Missing arc");
+    final sketch = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing arc draft");
+    final arc = sketch.entities().find(e -> e.kind == "arc" && e.id != "24") ?? throw Exception("Missing arc");
     check(arc.clockwise == clockwise, "arc orientation");
-    final sweep = sketch.constraints().find(c -> c.kind == "angle") ?? throw new Exception("Missing sweep");
+    final sweep = sketch.constraints().find(c -> c.kind == "angle") ?? throw Exception("Missing sweep");
     near(sweep.value, sign * Math.PI / 2, "signed radians", 1e-8);
     check(session.scene.sketchBeginDimensionEdit(sweep.id), "open sweep from label");
     if (clockwise) check(session.scene.sketchKey("-"), "negative sweep");
@@ -590,9 +590,9 @@ class HxonSketchSessionTests {
     check(loaded.editDimension("a1", sweep.id, "" + sign * 90, loaded.revision).unwrap(), "restore sweep in degrees");
     near(volume(loaded), initial - (Math.PI / 4 - 0.5) * 25 * 12, "restored sweep");
     final row = app.editor.cad.PartInspector.rows(loaded).find(r -> r.id == "part." + sweep.id + ".angle")
-      ?? throw new Exception("Missing sweep inspector");
-    final commit = row.commit ?? throw new Exception("Missing edit");
-    final context = new haxeon.ui.core.Command.CommandContext(session.document);
+      ?? throw Exception("Missing sweep inspector");
+    final commit = row.commit ?? throw Exception("Missing edit");
+    final context = haxeon.ui.core.Command.CommandContext(session.document);
     check(commit(context, Float(sign * 60), null).isApplied(), "inspector edits degrees");
     near(volume(loaded), initial - (Math.PI / 3 - Math.sin(Math.PI / 3)) * 25 * 6, "inspector sweep");
     check(session.document.undo(), "undo inspector edit");
@@ -602,16 +602,16 @@ class HxonSketchSessionTests {
   }
 
   public static function geometricConstraints(root:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing lug");
+    final part = scene.part ?? throw Exception("Missing lug");
     drawProfile(part, "guide", -40, 0, -30, 0, true);
     drawProfile(part, "guide", -20, 0, -10, 0, true);
     drawProfile(part, "guide", -30, -10, -30, 10, true);
     pickTool(part, "select");
-    final pick = (scene.sketchEditor() ?? throw new Exception("Missing editor")).selection;
+    final pick = (scene.sketchEditor() ?? throw Exception("Missing editor")).selection;
     function constrain(kind:String, points:Array<String>, entities:Array<String>):Void {
       pick.clear();
       for (id in points) pick.selectPoint(id, true);
@@ -628,9 +628,9 @@ class HxonSketchSessionTests {
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);
-    final loaded = session.scene.part ?? throw new Exception("Missing guide part");
+    final loaded = session.scene.part ?? throw Exception("Missing guide part");
     check(loaded.beginSketch(), "reopen relations");
-    final relations = (session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing guides")).constraints();
+    final relations = (session.scene.sketchDraftSnapshot() ?? throw Exception("Missing guides")).constraints();
     check(relations.find(c -> c.kind == "collinear" && c.first == "d6" && c.second == "d7") != null
       && relations.find(c -> c.kind == "concentric" && c.first == "24" && c.second == "25") != null
       && relations.find(c -> c.kind == "symmetric" && c.third == "d8") != null
@@ -644,16 +644,16 @@ class HxonSketchSessionTests {
     final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing part");
+    final part = scene.part ?? throw Exception("Missing part");
     function volume(host:HxonPartProject):Float
-      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+      return (host.current.partDocument ?? throw Exception("Missing CAD")).result().volume();
     final initial = volume(part);
     check(part.beginSketch() && scene.sketchKey("l"), "line shortcut");
-    final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
+    final editor = scene.sketchEditor() ?? throw Exception("Missing editor");
     check(!scene.sketchKey("z") && !scene.sketchKey("ctrl+v") && !scene.sketchSetTool("tool:nonexistent")
       && !scene.sketchSupportsCommand("constrain", "unknown") && !scene.sketchCommand("construction")
       && scene.sketchToolName() == "line", "unsupported inputs leave the line active");
@@ -691,10 +691,10 @@ class HxonSketchSessionTests {
     check(session.document.undo() && part.current.source == source && session.document.redo(), "chain project history");
     session.save();
     session.open(path);
-    final loaded = session.scene.part ?? throw new Exception("Missing reopened chain");
+    final loaded = session.scene.part ?? throw Exception("Missing reopened chain");
     check(loaded.current.source == result && loaded.beginSketch(), "reopened chain source");
     near(volume(loaded), initial - 1200, "reopened square");
-    final restored = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing chain");
+    final restored = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing chain");
     check(restored.constraints().find(c -> c.kind == "perpendicular" && c.first == "d4" && c.second == "d7") != null
       && restored.constraints().find(c -> c.kind == "equal" && c.first == "d4" && c.second == "d5") != null,
       "reopened constraints reference the same lines");
@@ -704,7 +704,7 @@ class HxonSketchSessionTests {
     drawProfile(loaded, "guide", -8, 8, 8, 8, true);
     drawProfile(loaded, "guide", 8, 8, 12, 12, true);
     pickTool(loaded, "select");
-    final selected = (session.scene.sketchEditor() ?? throw new Exception("Missing guide editor")).selection;
+    final selected = (session.scene.sketchEditor() ?? throw Exception("Missing guide editor")).selection;
     selected.selectPoint("p1");
     selected.selectPoint("p2", true);
     check(session.scene.sketchCommand("constrain", "coincident"), "join independent guide endpoints");
@@ -714,9 +714,9 @@ class HxonSketchSessionTests {
     publishSketch(loaded);
     session.save();
     session.open(path);
-    final guides = session.scene.part ?? throw new Exception("Missing guides");
+    final guides = session.scene.part ?? throw Exception("Missing guides");
     check(guides.beginSketch(), "reopen guides");
-    final relations = (session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing guide draft")).constraints();
+    final relations = (session.scene.sketchDraftSnapshot() ?? throw Exception("Missing guide draft")).constraints();
     check(relations.find(c -> c.kind == "coincident" && c.first != c.second) != null
       && relations.find(c -> c.kind == "tangent" && c.second == "25") != null, "reopened guide relationships");
     near(volume(guides), initial - 1200, "guides preserve volume");
@@ -730,15 +730,15 @@ class HxonSketchSessionTests {
     final source = cm ? fixture.replace("#aa03 {", '#aa03 { length_unit = "cm"') : fixture;
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing part");
+    final part = scene.part ?? throw Exception("Missing part");
     final k = cm ? 0.1 : 1.0;
     final pixel = k * 0.1;
     function volume(host:HxonPartProject):Float
-      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume() / (k * k * k);
+      return (host.current.partDocument ?? throw Exception("Missing CAD")).result().volume() / (k * k * k);
     final expected = volume(part) + (400 - Math.PI * 9) * 12;
     drawProfile(part, "circle", -25 * k, 0, -22 * k, 0, false, pixel);
     pickTool(part, "contour");
@@ -767,9 +767,9 @@ class HxonSketchSessionTests {
     check(session.document.redo() && part.current.source == edited, "exact redo");
     session.save();
     session.open(path);
-    final loaded = session.scene.part ?? throw new Exception("Missing reopened part");
+    final loaded = session.scene.part ?? throw Exception("Missing reopened part");
     check(loaded.current.source == edited && loaded.beginSketch(), "reopen mixed draft");
-    final pose = session.scene.sketchDraftSolution() ?? throw new Exception("Missing pose");
+    final pose = session.scene.sketchDraftSolution() ?? throw Exception("Missing pose");
     near(pose.x("d1"), -27 * k, "attached center x");
     near(pose.y("d1"), 4 * k, "attached center y");
     near(pose.x("11"), -70 * k, "reach");
@@ -778,13 +778,13 @@ class HxonSketchSessionTests {
   }
 
   public static function sketchMoves(root:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing part host");
+    final part = scene.part ?? throw Exception("Missing part host");
     function pose():cadkit.sketch.SolvedSketch return scene.sketchDraftSolution()
-      ?? throw new Exception("Missing pose");
+      ?? throw Exception("Missing pose");
     function start(x:Float, y:Float, shift:Bool):Void {
       pickTool(part, "move");
       scene.sketchPointer(0, x, y, 0.1, shift);
@@ -835,7 +835,7 @@ class HxonSketchSessionTests {
     Files.writeText(path, protectedSource).unwrap();
     defer Files.delete(path).unwrap();
     session.open(path);
-    final loaded = session.scene.part ?? throw new Exception("Missing formula part");
+    final loaded = session.scene.part ?? throw Exception("Missing formula part");
     check(loaded.current.inspectorRow("d1", "x")?.isFormula == true, "fixture has a formula coordinate");
     pickTool(loaded, "move");
     loaded.scene.sketchPointer(0, -35, 0, 0.1, true);
@@ -847,12 +847,12 @@ class HxonSketchSessionTests {
   }
 
   public static function sketchRelationships(root:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
-    final part = session.scene.part ?? throw new Exception("Missing part host");
+    final part = session.scene.part ?? throw Exception("Missing part host");
     final scene = session.scene;
-    function volume():Float return (part.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    function volume():Float return (part.current.partDocument ?? throw Exception("Missing CAD")).result().volume();
     function draw(tool:String, x:Float, y:Float, u:Float, v:Float, ctrl:Bool = false):Void {
       drawProfile(part, tool, x, y, u, v, ctrl);
       publishSketch(part);
@@ -893,7 +893,7 @@ class HxonSketchSessionTests {
       "persist both snap constraints");
     check(part.editDimension("a1", "41", "70", part.revision).unwrap(), "move guide reference");
     check(part.beginSketch(), "inspect moved guide");
-    final moved = scene.sketchDraftSolution() ?? throw new Exception("Missing guide pose");
+    final moved = scene.sketchDraftSolution() ?? throw Exception("Missing guide pose");
     near(moved.x("d0"), -35, "midpoint follows changed reach");
     near(moved.y("d1"), 20, "opposite point remains on edge");
     part.cancelSketch();
@@ -935,19 +935,19 @@ class HxonSketchSessionTests {
   }
 
   public static function sketchProfiles(root:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
-    final part = session.scene.part ?? throw new Exception("Missing part host");
-    function active():PartSketch return part.activeSketch ?? throw new Exception("No selected sketch");
-    function volume():Float return (part.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    final part = session.scene.part ?? throw Exception("Missing part host");
+    function active():PartSketch return part.activeSketch ?? throw Exception("No selected sketch");
+    function volume():Float return (part.current.partDocument ?? throw Exception("Missing CAD")).result().volume();
     final source = part.current.source;
     final initial = volume();
     final outline = active();
     check(part.sketches().length == 2 && outline.id == "a1", "list constrained sketches");
     final scene = session.scene;
     pickTool(part, "rectangle");
-    final paint = new std.reactive.Derived(() -> scene.sketchOverlay(0.02).length);
+    final paint = std.reactive.Derived(() -> scene.sketchOverlay(0.02).length);
     defer paint.dispose();
     check(paint.value == 5, "solved outline can be cached during tracked paint");
     sketchClick(part, -38, -7, 0.1);
@@ -974,7 +974,7 @@ class HxonSketchSessionTests {
     near(volume(), initial - (Math.PI * 9 + 70) * 12, "rectangle cut");
     final both = part.current.source;
     final width = part.current.sceneTree().find(node -> node.label.startsWith("Width "))
-      ?? throw new Exception("Missing width dimension");
+      ?? throw Exception("Missing width dimension");
     check(part.editDimension("a1", width.id, "12", part.revision).unwrap(), "edit new driving dimension");
     near(volume(), initial - (Math.PI * 9 + 84) * 12, "regenerated rectangle");
     check(session.document.undo() && part.current.source == both, "restore rectangle");
@@ -988,16 +988,16 @@ class HxonSketchSessionTests {
     session.save(path);
     defer Files.delete(path).unwrap();
     session.open(path);
-    final loaded = session.scene.part ?? throw new Exception("Failed to reopen");
+    final loaded = session.scene.part ?? throw Exception("Failed to reopen");
     check(loaded.current.source == both && loaded.selectSketch("a2")
       && loaded.activeSketch?.annotations(0.1)?.length == 2, "reopen multi-sketch part");
     Files.writeText(path, source.replace("#aa03 {", '#aa03 { length_unit = "cm"')).unwrap();
     session.open(path);
-    final cm = session.scene.part ?? throw new Exception("Missing cm part");
+    final cm = session.scene.part ?? throw Exception("Missing cm part");
     drawProfile(cm, "circle", -3, 0, -2.7, 0, false, 0.01);
     publishSketch(cm);
     check(cm.revision == 1, "centimetre profile");
-    final model = cm.current.partDocument ?? throw new Exception("Missing cm CAD");
+    final model = cm.current.partDocument ?? throw Exception("Missing cm CAD");
     near(model.result().volume() * 1000, initial - Math.PI * 9 * 12, "circle respects part units");
   }
 }

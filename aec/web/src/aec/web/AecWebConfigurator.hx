@@ -41,17 +41,17 @@ class AecWebConfigurator {
     final items:Array<JsonValue> = [];
     for (p in AecBuildingCatalog.all()) {
       items.push(Object(JsonObject.of([
-        new JsonField("id", Text(p.id)),
-        new JsonField("name", Text(p.name)),
-        new JsonField("category", Text(p.category)),
-        new JsonField("summary", Text(p.summary)),
-        new JsonField("sourcePath", Text(p.sourcePath))
+        JsonField("id", Text(p.id)),
+        JsonField("name", Text(p.name)),
+        JsonField("category", Text(p.category)),
+        JsonField("summary", Text(p.summary)),
+        JsonField("sourcePath", Text(p.sourcePath))
       ])));
     }
     return Object(JsonObject.of([
-      new JsonField("ok", Bool(true)),
-      new JsonField("count", Integer(items.length)),
-      new JsonField("presets", List(items))
+      JsonField("ok", Bool(true)),
+      JsonField("count", Integer(items.length)),
+      JsonField("presets", List(items))
     ]));
   }
 
@@ -96,7 +96,7 @@ class AecWebConfigurator {
     };
 
     final mfg = ManufacturingAudit.resolve(pipe.framing);
-    final connAudit = new ConnectionAudit(pipe.framing);
+    final connAudit = ConnectionAudit(pipe.framing);
     final scene = AecWebSceneBuilder.build(pipe.plan, pipe.framing, pipe.routes);
 
     var wallCount = 0;
@@ -108,13 +108,13 @@ class AecWebConfigurator {
       roomCount += s.spaces.length + s.polygons.length;
       for (w in s.walls) openingCount += w.openings.length;
       storeysJson.push(Object(JsonObject.of([
-        new JsonField("id", Text(s.id)),
-        new JsonField("label", Text(s.label)),
-        new JsonField("elevation", Integer(s.elevation)),
-        new JsonField("height", Integer(s.height)),
-        new JsonField("clearHeight", Integer(s.clearHeight)),
-        new JsonField("areaM2", Number(round2(s.areaM2()))),
-        new JsonField("roomCount", Integer(s.spaces.length + s.polygons.length))
+        JsonField("id", Text(s.id)),
+        JsonField("label", Text(s.label)),
+        JsonField("elevation", Integer(s.elevation)),
+        JsonField("height", Integer(s.height)),
+        JsonField("clearHeight", Integer(s.clearHeight)),
+        JsonField("areaM2", Number(round2(s.areaM2()))),
+        JsonField("roomCount", Integer(s.spaces.length + s.polygons.length))
       ])));
     }
 
@@ -132,10 +132,10 @@ class AecWebConfigurator {
 
     // Clashes
     final clashItems:Array<JsonValue> = [for (c in pipe.clashes) Object(JsonObject.of([
-      new JsonField("run", Text(c.run)),
-      new JsonField("segment", Integer(c.segment)),
-      new JsonField("other", Text(c.other)),
-      new JsonField("overlapMm", Number(round2(c.overlap)))
+      JsonField("run", Text(c.run)),
+      JsonField("segment", Integer(c.segment)),
+      JsonField("other", Text(c.other)),
+      JsonField("overlapMm", Number(round2(c.overlap)))
     ]))];
 
     // PT codes summary
@@ -150,39 +150,39 @@ class AecWebConfigurator {
         case RuleStatus.Review: reviewCount++;
       }
       codeItems.push(Object(JsonObject.of([
-        new JsonField("rule", Text(r.rule)),
-        new JsonField("subject", Text(r.subject)),
-        new JsonField("found", Text(r.found)),
-        new JsonField("required", Text(r.required)),
-        new JsonField("status", Text(r.status)),
-        new JsonField("law", Text(r.law.title)),
-        new JsonField("edition", Text(r.law.edition)),
-        new JsonField("article", Text(r.article))
+        JsonField("rule", Text(r.rule)),
+        JsonField("subject", Text(r.subject)),
+        JsonField("found", Text(r.found)),
+        JsonField("required", Text(r.required)),
+        JsonField("status", Text(r.status)),
+        JsonField("law", Text(r.law.title)),
+        JsonField("edition", Text(r.law.edition)),
+        JsonField("article", Text(r.article))
       ])));
     }
 
     // Budget categories & line items
     final catItems:Array<JsonValue> = [for (c in budget.byCategory) Object(JsonObject.of([
-      new JsonField("category", Text(c.category.rawValue)),
-      new JsonField("title", Text(c.title)),
-      new JsonField("lineCount", Integer(c.lineCount)),
-      new JsonField("materialsExVat", Number(round2(c.materialsExVat))),
-      new JsonField("labourExVat", Number(round2(c.labourExVat))),
-      new JsonField("totalExVat", Number(round2(c.totalExVat))),
-      new JsonField("totalIncVat", Number(round2(c.totalIncVat)))
+      JsonField("category", Text(c.category.rawValue)),
+      JsonField("title", Text(c.title)),
+      JsonField("lineCount", Integer(c.lineCount)),
+      JsonField("materialsExVat", Number(round2(c.materialsExVat))),
+      JsonField("labourExVat", Number(round2(c.labourExVat))),
+      JsonField("totalExVat", Number(round2(c.totalExVat))),
+      JsonField("totalIncVat", Number(round2(c.totalIncVat)))
     ]))];
 
     final lineItems:Array<JsonValue> = [for (l in budget.lines) Object(JsonObject.of([
-      new JsonField("category", Text(l.category.rawValue)),
-      new JsonField("id", Text(l.id)),
-      new JsonField("label", Text(l.label)),
-      new JsonField("unit", Text(l.unit)),
-      new JsonField("netQuantity", Number(round2(l.netQuantity))),
-      new JsonField("orderedQuantity", Number(round2(l.orderedQuantity))),
-      new JsonField("wastePercent", Number(round1(l.wastePercent))),
-      new JsonField("materialsIncVat", Number(round2(l.materialsIncVat))),
-      new JsonField("labourIncVat", Number(round2(l.labourIncVat))),
-      new JsonField("totalIncVat", Number(round2(l.totalIncVat)))
+      JsonField("category", Text(l.category.rawValue)),
+      JsonField("id", Text(l.id)),
+      JsonField("label", Text(l.label)),
+      JsonField("unit", Text(l.unit)),
+      JsonField("netQuantity", Number(round2(l.netQuantity))),
+      JsonField("orderedQuantity", Number(round2(l.orderedQuantity))),
+      JsonField("wastePercent", Number(round1(l.wastePercent))),
+      JsonField("materialsIncVat", Number(round2(l.materialsIncVat))),
+      JsonField("labourIncVat", Number(round2(l.labourIncVat))),
+      JsonField("totalIncVat", Number(round2(l.totalIncVat)))
     ]))];
 
     final accountVerified = budget.account.verifyComplete().isOk();
@@ -190,85 +190,85 @@ class AecWebConfigurator {
     final eurPerM2 = budget.floorAreaM2 > 0 ? budget.grandTotalIncVat / budget.floorAreaM2 : 0.0;
 
     return Object(JsonObject.of([
-      new JsonField("ok", Bool(true)),
-      new JsonField("presetId", Text(preset != null ? preset.id : "custom")),
-      new JsonField("buildingId", Text(building.id)),
-      new JsonField("label", Text(building.label)),
-      new JsonField("category", Text(category)),
-      new JsonField("isResidential", Bool(residential)),
-      new JsonField("sourcePath", Text(sourcePath)),
-      new JsonField("source", Text(source)),
-      new JsonField("summary", Object(JsonObject.of([
-        new JsonField("grossAreaM2", Number(round2(building.areaM2()))),
-        new JsonField("usableAreaM2", Number(round2(pipe.plan.usableAreaM2()))),
-        new JsonField("storeyCount", Integer(building.storeys.length)),
-        new JsonField("roomCount", Integer(roomCount)),
-        new JsonField("wallCount", Integer(wallCount)),
-        new JsonField("openingCount", Integer(openingCount)),
-        new JsonField("roofCount", Integer(building.roofs.length)),
-        new JsonField("stairCount", Integer(building.stairs.length)),
-        new JsonField("serviceSegmentCount", Integer(pipe.routes.segments.length))
+      JsonField("ok", Bool(true)),
+      JsonField("presetId", Text(preset != null ? preset.id : "custom")),
+      JsonField("buildingId", Text(building.id)),
+      JsonField("label", Text(building.label)),
+      JsonField("category", Text(category)),
+      JsonField("isResidential", Bool(residential)),
+      JsonField("sourcePath", Text(sourcePath)),
+      JsonField("source", Text(source)),
+      JsonField("summary", Object(JsonObject.of([
+        JsonField("grossAreaM2", Number(round2(building.areaM2()))),
+        JsonField("usableAreaM2", Number(round2(pipe.plan.usableAreaM2()))),
+        JsonField("storeyCount", Integer(building.storeys.length)),
+        JsonField("roomCount", Integer(roomCount)),
+        JsonField("wallCount", Integer(wallCount)),
+        JsonField("openingCount", Integer(openingCount)),
+        JsonField("roofCount", Integer(building.roofs.length)),
+        JsonField("stairCount", Integer(building.stairs.length)),
+        JsonField("serviceSegmentCount", Integer(pipe.routes.segments.length))
       ]))),
-      new JsonField("storeys", List(storeysJson)),
-      new JsonField("quickControls", List(controls)),
-      new JsonField("scene", scene),
-      new JsonField("drawings", List(drawingsJson)),
-      new JsonField("engineering", Object(JsonObject.of([
-        new JsonField("framing", Object(JsonObject.of([
-          new JsonField("totalMembers", Integer(mfg.totalMembers())),
-          new JsonField("shopMembers", Integer(mfg.members)),
-          new JsonField("roofMembers", Integer(mfg.roofMembers)),
-          new JsonField("totalKg", Number(round2(mfg.totalKg()))),
-          new JsonField("shopKg", Number(round2(mfg.kg))),
-          new JsonField("roofKg", Number(round2(mfg.roofKg))),
-          new JsonField("wallHosts", Integer(wallHosts)),
-          new JsonField("floorHosts", Integer(floorHosts)),
-          new JsonField("roofHosts", Integer(roofHosts)),
-          new JsonField("cassetteHosts", Integer(pipe.framing.cassettes.length)),
-          new JsonField("generalRoofHosts", Integer(pipe.framing.generalRoofs.length)),
-          new JsonField("purlinRoofs", Integer(pipe.framing.purlins.length)),
-          new JsonField("connectionErrors", Integer(connAudit.errors)),
-          new JsonField("connectionWarnings", Integer(connAudit.reviews))
+      JsonField("storeys", List(storeysJson)),
+      JsonField("quickControls", List(controls)),
+      JsonField("scene", scene),
+      JsonField("drawings", List(drawingsJson)),
+      JsonField("engineering", Object(JsonObject.of([
+        JsonField("framing", Object(JsonObject.of([
+          JsonField("totalMembers", Integer(mfg.totalMembers())),
+          JsonField("shopMembers", Integer(mfg.members)),
+          JsonField("roofMembers", Integer(mfg.roofMembers)),
+          JsonField("totalKg", Number(round2(mfg.totalKg()))),
+          JsonField("shopKg", Number(round2(mfg.kg))),
+          JsonField("roofKg", Number(round2(mfg.roofKg))),
+          JsonField("wallHosts", Integer(wallHosts)),
+          JsonField("floorHosts", Integer(floorHosts)),
+          JsonField("roofHosts", Integer(roofHosts)),
+          JsonField("cassetteHosts", Integer(pipe.framing.cassettes.length)),
+          JsonField("generalRoofHosts", Integer(pipe.framing.generalRoofs.length)),
+          JsonField("purlinRoofs", Integer(pipe.framing.purlins.length)),
+          JsonField("connectionErrors", Integer(connAudit.errors)),
+          JsonField("connectionWarnings", Integer(connAudit.reviews))
         ]))),
-        new JsonField("clashes", Object(JsonObject.of([
-          new JsonField("count", Integer(pipe.clashes.length)),
-          new JsonField("items", List(clashItems))
+        JsonField("clashes", Object(JsonObject.of([
+          JsonField("count", Integer(pipe.clashes.length)),
+          JsonField("items", List(clashItems))
         ]))),
-        new JsonField("codesPt", Object(JsonObject.of([
-          new JsonField("applicable", Bool(residential)),
-          new JsonField("scope", Text(residential ? "residential" : "services")),
-          new JsonField("passCount", Integer(passCount)),
-          new JsonField("failCount", Integer(failCount)),
-          new JsonField("reviewCount", Integer(reviewCount)),
-          new JsonField("totalCount", Integer(codeResults.length)),
-          new JsonField("items", List(codeItems))
+        JsonField("codesPt", Object(JsonObject.of([
+          JsonField("applicable", Bool(residential)),
+          JsonField("scope", Text(residential ? "residential" : "services")),
+          JsonField("passCount", Integer(passCount)),
+          JsonField("failCount", Integer(failCount)),
+          JsonField("reviewCount", Integer(reviewCount)),
+          JsonField("totalCount", Integer(codeResults.length)),
+          JsonField("items", List(codeItems))
         ]))),
-        new JsonField("budget", Object(JsonObject.of([
-          new JsonField("grandTotalExVat", Number(round2(budget.grandTotalExVat))),
-          new JsonField("grandTotalIncVat", Number(round2(budget.grandTotalIncVat))),
-          new JsonField("totalMaterialsIncVat", Number(round2(budget.totalMaterialsIncVat))),
-          new JsonField("totalLabourIncVat", Number(round2(budget.totalLabourIncVat))),
-          new JsonField("eurPerM2", Number(round2(eurPerM2))),
-          new JsonField("hasRateSheet", Bool(budget.rateSheet != null)),
-          new JsonField("teamTotalIncVat", Number(round2(budget.teamTotalIncVat()))),
-          new JsonField("hiredTotalIncVat", Number(round2(budget.hiredTotalIncVat()))),
-          new JsonField("account", Object(JsonObject.of([
-            new JsonField("totalItems", Integer(budget.account.items.length)),
-            new JsonField("unresolvedCount", Integer(unresolvedCount)),
-            new JsonField("verified", Bool(accountVerified))
+        JsonField("budget", Object(JsonObject.of([
+          JsonField("grandTotalExVat", Number(round2(budget.grandTotalExVat))),
+          JsonField("grandTotalIncVat", Number(round2(budget.grandTotalIncVat))),
+          JsonField("totalMaterialsIncVat", Number(round2(budget.totalMaterialsIncVat))),
+          JsonField("totalLabourIncVat", Number(round2(budget.totalLabourIncVat))),
+          JsonField("eurPerM2", Number(round2(eurPerM2))),
+          JsonField("hasRateSheet", Bool(budget.rateSheet != null)),
+          JsonField("teamTotalIncVat", Number(round2(budget.teamTotalIncVat()))),
+          JsonField("hiredTotalIncVat", Number(round2(budget.hiredTotalIncVat()))),
+          JsonField("account", Object(JsonObject.of([
+            JsonField("totalItems", Integer(budget.account.items.length)),
+            JsonField("unresolvedCount", Integer(unresolvedCount)),
+            JsonField("verified", Bool(accountVerified))
           ]))),
-          new JsonField("quantities", Object(JsonObject.of([
-            new JsonField("floorAreaM2", Number(round2(budget.floorAreaM2))),
-            new JsonField("totalSteelKg", Number(round2(budget.totalSteelKg))),
-            new JsonField("totalConcreteM3", Number(round2(budget.totalConcreteM3))),
-            new JsonField("totalFloorFinishM2", Number(round2(budget.totalFloorFinishM2))),
-            new JsonField("totalRoofAreaM2", Number(round2(budget.totalRoofAreaM2))),
-            new JsonField("totalWallCladdingM2", Number(round2(budget.totalWallCladdingM2))),
-            new JsonField("totalWallLiningM2", Number(round2(budget.totalWallLiningM2))),
-            new JsonField("totalOpenings", Integer(budget.totalOpenings))
+          JsonField("quantities", Object(JsonObject.of([
+            JsonField("floorAreaM2", Number(round2(budget.floorAreaM2))),
+            JsonField("totalSteelKg", Number(round2(budget.totalSteelKg))),
+            JsonField("totalConcreteM3", Number(round2(budget.totalConcreteM3))),
+            JsonField("totalFloorFinishM2", Number(round2(budget.totalFloorFinishM2))),
+            JsonField("totalRoofAreaM2", Number(round2(budget.totalRoofAreaM2))),
+            JsonField("totalWallCladdingM2", Number(round2(budget.totalWallCladdingM2))),
+            JsonField("totalWallLiningM2", Number(round2(budget.totalWallLiningM2))),
+            JsonField("totalOpenings", Integer(budget.totalOpenings))
           ]))),
-          new JsonField("categories", List(catItems)),
-          new JsonField("lines", List(lineItems))
+          JsonField("categories", List(catItems)),
+          JsonField("lines", List(lineItems))
         ])))
       ])))
     ]));
@@ -317,28 +317,28 @@ class AecWebConfigurator {
     // 1. Diagnostics (parse, schema, units, bounds, unresolved #id references).
     final rawDiags = HxonAssist.diagnose(source, schema, resolver, sourcePath, buildingExpressionContext());
     final diagnosticsJson:Array<JsonValue> =
-      [for (d in rawDiags) Object(JsonObject.of([new JsonField("line", Integer(d.line)),
-      new JsonField("column", Integer(d.column)),
-      new JsonField("endLine", Integer(d.endLine)),
-      new JsonField("endColumn", Integer(d.endColumn)),
-      new JsonField("severity", Text(switch d.severity {
+      [for (d in rawDiags) Object(JsonObject.of([JsonField("line", Integer(d.line)),
+      JsonField("column", Integer(d.column)),
+      JsonField("endLine", Integer(d.endLine)),
+      JsonField("endColumn", Integer(d.endColumn)),
+      JsonField("severity", Text(switch d.severity {
         case HxonDiagnosticSeverity.Error: "error";
         case HxonDiagnosticSeverity.Warning: "warning";
       })),
-        new JsonField("message", Text(d.message))]))];
+        JsonField("message", Text(d.message))]))];
 
     // 2. Schema-aware completions filtered by any partial token prefix at the cursor.
     final scan = HxonAssist.scan(source);
     final rawCompletions = HxonAssist.complete(source, offset, schema, resolver, sourcePath);
     final filteredCompletions = filterAndSortCompletions(rawCompletions, scan, offset);
     final completionsJson:Array<JsonValue> = [for (item in filteredCompletions) Object(JsonObject.of([
-      new JsonField("label", Text(item.label)),
-      new JsonField("kind", Text(completionKindName(item.kind))),
-      new JsonField("detail", item.detail == null ? Null : Text(item.detail)),
-      new JsonField("insertText", Text(item.insertText)),
-      new JsonField("doc", item.doc == null ? Null : Text(item.doc)),
-      new JsonField("replaceStart", Integer(item.replaceStart)),
-      new JsonField("replaceEnd", Integer(item.replaceEnd))
+      JsonField("label", Text(item.label)),
+      JsonField("kind", Text(completionKindName(item.kind))),
+      JsonField("detail", item.detail == null ? Null : Text(item.detail)),
+      JsonField("insertText", Text(item.insertText)),
+      JsonField("doc", item.doc == null ? Null : Text(item.doc)),
+      JsonField("replaceStart", Integer(item.replaceStart)),
+      JsonField("replaceEnd", Integer(item.replaceEnd))
     ]))];
 
     // 3. Hover documentation at cursor (with fault-tolerant fallback for incomplete drafts).
@@ -352,26 +352,26 @@ class AecWebConfigurator {
       if (id == null || id == "") continue;
       final label = block.labels.length > 0 ? block.labels[0] : "";
       symbolsJson.push(Object(JsonObject.of([
-        new JsonField("id", Text(id)),
-        new JsonField("kind", Text(block.kind)),
-        new JsonField("label", Text(label)),
-        new JsonField("line", Integer(block.line)),
-        new JsonField("endLine", Integer(block.endLine)),
-        new JsonField("depth", Integer(block.depth))
+        JsonField("id", Text(id)),
+        JsonField("kind", Text(block.kind)),
+        JsonField("label", Text(label)),
+        JsonField("line", Integer(block.line)),
+        JsonField("endLine", Integer(block.endLine)),
+        JsonField("depth", Integer(block.depth))
       ])));
     }
     final symbolAtCursorJson = resolveSymbolAtCursorJson(source, offset, clampedLine, allBlocks, resolver, sourcePath);
 
     return Object(JsonObject.of([
-      new JsonField("ok", Bool(true)),
-      new JsonField("line", Integer(clampedLine)),
-      new JsonField("column", Integer(clampedColumn)),
-      new JsonField("offset", Integer(offset)),
-      new JsonField("diagnostics", List(diagnosticsJson)),
-      new JsonField("completions", List(completionsJson)),
-      new JsonField("hover", hoverJson),
-      new JsonField("symbolAtCursor", symbolAtCursorJson),
-      new JsonField("symbols", List(symbolsJson))
+      JsonField("ok", Bool(true)),
+      JsonField("line", Integer(clampedLine)),
+      JsonField("column", Integer(clampedColumn)),
+      JsonField("offset", Integer(offset)),
+      JsonField("diagnostics", List(diagnosticsJson)),
+      JsonField("completions", List(completionsJson)),
+      JsonField("hover", hoverJson),
+      JsonField("symbolAtCursor", symbolAtCursorJson),
+      JsonField("symbols", List(symbolsJson))
     ]));
   }
 
@@ -457,15 +457,15 @@ class AecWebConfigurator {
   static function exportSheetSuccess(format:String, sheetId:String, sheetNumber:String, sheetTitle:String,
       filename:String, mimeType:String, encoding:String, content:String):JsonValue {
     return Object(JsonObject.of([
-      new JsonField("ok", Bool(true)),
-      new JsonField("format", Text(format)),
-      new JsonField("sheetId", Text(sheetId)),
-      new JsonField("sheetNumber", Text(sheetNumber)),
-      new JsonField("sheetTitle", Text(sheetTitle)),
-      new JsonField("filename", Text(filename)),
-      new JsonField("mimeType", Text(mimeType)),
-      new JsonField("encoding", Text(encoding)),
-      new JsonField("content", Text(content))
+      JsonField("ok", Bool(true)),
+      JsonField("format", Text(format)),
+      JsonField("sheetId", Text(sheetId)),
+      JsonField("sheetNumber", Text(sheetNumber)),
+      JsonField("sheetTitle", Text(sheetTitle)),
+      JsonField("filename", Text(filename)),
+      JsonField("mimeType", Text(mimeType)),
+      JsonField("encoding", Text(encoding)),
+      JsonField("content", Text(content))
     ]));
   }
 
@@ -500,7 +500,7 @@ class AecWebConfigurator {
   }
 
   static function buildingExpressionContext():Context {
-    final ctx = new Context();
+    final ctx = Context();
     ctx.units.set("mm", {factor: 1.0, dimension: "length"});
     ctx.units.set("cm", {factor: 10.0, dimension: "length"});
     ctx.units.set("m", {factor: 1000.0, dimension: "length"});
@@ -555,9 +555,9 @@ class AecWebConfigurator {
     final direct = HxonAssist.hover(source, offset, schema, resolver, sourcePath);
     if (direct != null) {
       return Object(JsonObject.of([
-        new JsonField("title", Text(direct.title)),
-        new JsonField("detail", direct.detail == null ? Null : Text(direct.detail)),
-        new JsonField("doc", Text(direct.doc))
+        JsonField("title", Text(direct.title)),
+        JsonField("detail", direct.detail == null ? Null : Text(direct.detail)),
+        JsonField("doc", Text(direct.doc))
       ]));
     }
     if (schema == null) return Null;
@@ -572,18 +572,18 @@ class AecWebConfigurator {
       case Value(kind, name) if (kind != null && name != null):
         final rule = schema.fieldRule(kind, name);
         if (rule == null) Null else Object(JsonObject.of([
-          new JsonField("title", Text('$kind.$name')),
-          new JsonField("detail", Text(HxonAssist.fieldDetail(rule))),
-          new JsonField("doc", Text(HxonAssist.ruleText(schema, kind, name) ?? HxonAssist.fieldDetail(rule)))
+          JsonField("title", Text('$kind.$name')),
+          JsonField("detail", Text(HxonAssist.fieldDetail(rule))),
+          JsonField("doc", Text(HxonAssist.ruleText(schema, kind, name) ?? HxonAssist.fieldDetail(rule)))
         ]));
       case Item(frame) if (frame.kind != null && cursor.token != null && cursor.token.type == Word):
         final kind = frame.kind;
         final name = cursor.token.text;
         final rule = kind == null ? null : schema.fieldRule(kind, name);
         if (rule == null || kind == null) Null else Object(JsonObject.of([
-          new JsonField("title", Text('$kind.$name')),
-          new JsonField("detail", Text(HxonAssist.fieldDetail(rule))),
-          new JsonField("doc", Text(HxonAssist.ruleText(schema, kind, name) ?? HxonAssist.fieldDetail(rule)))
+          JsonField("title", Text('$kind.$name')),
+          JsonField("detail", Text(HxonAssist.fieldDetail(rule))),
+          JsonField("doc", Text(HxonAssist.ruleText(schema, kind, name) ?? HxonAssist.fieldDetail(rule)))
         ]));
       default:
         Null;
@@ -606,10 +606,10 @@ class AecWebConfigurator {
         if (target != null) {
           final label = target.labels.length > 0 ? target.labels[0] : "";
           return Object(JsonObject.of([
-            new JsonField("id", Text(identity.id)),
-            new JsonField("kind", Text(target.kind)),
-            new JsonField("label", Text(label)),
-            new JsonField("line", Integer(target.range().from().line))
+            JsonField("id", Text(identity.id)),
+            JsonField("kind", Text(target.kind)),
+            JsonField("label", Text(label)),
+            JsonField("line", Integer(target.range().from().line))
           ]));
         }
       }
@@ -637,15 +637,15 @@ class AecWebConfigurator {
     if (bestBlock == null || bestId == null) return Null;
     final label = bestBlock.labels.length > 0 ? bestBlock.labels[0] : "";
     return Object(JsonObject.of([
-      new JsonField("id", Text(bestId)),
-      new JsonField("kind", Text(bestBlock.kind)),
-      new JsonField("label", Text(label)),
-      new JsonField("line", Integer(bestBlock.line))
+      JsonField("id", Text(bestId)),
+      JsonField("kind", Text(bestBlock.kind)),
+      JsonField("label", Text(label)),
+      JsonField("line", Integer(bestBlock.line))
     ]));
   }
 
   static function slugify(text:String):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     var lastDash = true;
     for (cp in text.toLowerCase().codePoints()) {
       final isAlnum = (cp >= "a".code && cp <= "z".code) || (cp >= "0".code && cp <= "9".code);
@@ -663,7 +663,7 @@ class AecWebConfigurator {
   }
 
   static function sanitizeFilenamePart(text:String):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     for (cp in text.trim().codePoints()) {
       final ok = (cp >= "a".code && cp <= "z".code) || (cp >= "A".code && cp <= "Z".code)
         || (cp >= "0".code && cp <= "9".code) || cp == "-".code || cp == "_".code;
@@ -695,15 +695,15 @@ class AecWebConfigurator {
       final svg = try SheetSvg.render(composed);
       final scale = sheetDef.viewport.length > 0 ? sheetDef.viewport[0].scale : 100;
       out.push(Object(JsonObject.of([
-        new JsonField("id", Text(id)),
-        new JsonField("number", Text(sheetDef.number)),
-        new JsonField("title", Text(sheetDef.header.labels[0])),
-        new JsonField("kind", Text(kind)),
-        new JsonField("paper", Text(sheetDef.paper)),
-        new JsonField("scale", Integer(scale)),
-        new JsonField("widthMm", Number(composed.width)),
-        new JsonField("heightMm", Number(composed.height)),
-        new JsonField("svg", Text(svg))
+        JsonField("id", Text(id)),
+        JsonField("number", Text(sheetDef.number)),
+        JsonField("title", Text(sheetDef.header.labels[0])),
+        JsonField("kind", Text(kind)),
+        JsonField("paper", Text(sheetDef.paper)),
+        JsonField("scale", Integer(scale)),
+        JsonField("widthMm", Number(composed.width)),
+        JsonField("heightMm", Number(composed.height)),
+        JsonField("svg", Text(svg))
       ])));
     }
     return Ok(out);
@@ -730,14 +730,14 @@ class AecWebConfigurator {
       };
       if (current == null || !current.isFinite()) return;
       out.push(Object(JsonObject.of([
-        new JsonField("blockId", Text(blockId)),
-        new JsonField("label", Text(label)),
-        new JsonField("field", Text(fieldName)),
-        new JsonField("unit", Text(unit)),
-        new JsonField("value", Number(current)),
-        new JsonField("min", Number(minVal)),
-        new JsonField("max", Number(maxVal)),
-        new JsonField("step", Number(stepVal))
+        JsonField("blockId", Text(blockId)),
+        JsonField("label", Text(label)),
+        JsonField("field", Text(fieldName)),
+        JsonField("unit", Text(unit)),
+        JsonField("value", Number(current)),
+        JsonField("min", Number(minVal)),
+        JsonField("max", Number(maxVal)),
+        JsonField("step", Number(stepVal))
       ])));
     }
 
@@ -765,8 +765,8 @@ class AecWebConfigurator {
 
   public static function errorJson(message:String):JsonValue {
     return Object(JsonObject.of([
-      new JsonField("ok", Bool(false)),
-      new JsonField("error", Text(message))
+      JsonField("ok", Bool(false)),
+      JsonField("error", Text(message))
     ]));
   }
 

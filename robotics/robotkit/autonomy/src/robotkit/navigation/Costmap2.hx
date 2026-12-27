@@ -17,11 +17,6 @@ import std.collections.ReadonlyArray;
  * cells that are not lethal.
  */
 class Costmap2 {
-  public final grid:OccupancyGrid2;
-  public final footprintRadiusMeters:Float;
-  public final unknownIsBlocked:Bool;
-  public final inflationCostDistanceMeters:Float;
-  public final inflationCostWeight:Float;
   /**
    * How long (s) an obstacle sensed once stays in the dynamic layer after it was last seen, unless a later
    * observation sees through its place; zero keeps only what the latest observation shows.
@@ -46,11 +41,11 @@ class Costmap2 {
   var touchedCells:Array<Int> = [];
   var touchedFlags:Array<Bool> = [];
 
-  public function new(grid:OccupancyGrid2,
-      footprintRadiusMeters:Float,
-      unknownIsBlocked:Bool = true,
-      inflationCostDistanceMeters:Float = 0.5,
-      inflationCostWeight:Float = 2.0,
+  public function new(public final grid:OccupancyGrid2,
+      public final footprintRadiusMeters:Float,
+      public final unknownIsBlocked:Bool = true,
+      public final inflationCostDistanceMeters:Float = 0.5,
+      public final inflationCostWeight:Float = 2.0,
       obstacleMemorySeconds:Float = 0.0) {
     if (grid == null || !Math.isFinite(footprintRadiusMeters)
       || footprintRadiusMeters < 0.0 || !Math.isFinite(inflationCostDistanceMeters) || inflationCostDistanceMeters < 0.0
@@ -58,11 +53,6 @@ class Costmap2 {
       || obstacleMemorySeconds < 0.0) {
       throw "Costmap2 requires a grid and finite nonnegative inflation settings";
     }
-    this.grid = grid;
-    this.footprintRadiusMeters = footprintRadiusMeters;
-    this.unknownIsBlocked = unknownIsBlocked;
-    this.inflationCostDistanceMeters = inflationCostDistanceMeters;
-    this.inflationCostWeight = inflationCostWeight;
     this.obstacleMemorySeconds = obstacleMemorySeconds;
     refresh();
   }
@@ -74,14 +64,14 @@ class Costmap2 {
       if (obstacle.detection.frameId != grid.frameId)
         throw 'Dynamic obstacle ${obstacle.detection.id} is in frame ${obstacle.detection.frameId}; expected ${grid.frameId}';
     }
-    var count = grid.width * grid.height;
+    final count = grid.width * grid.height;
     blockedValues = [for (_ in 0...count) false];
     lethalValues = [for (_ in 0...count) false];
     costs = [for (_ in 0...count) 0.0];
-    var halfCellDiagonal = grid.resolutionMeters * Math.sqrt(2.0) * 0.5;
+    final halfCellDiagonal = grid.resolutionMeters * Math.sqrt(2.0) * 0.5;
     for (y in 0...grid.height) {
       for (x in 0...grid.width) {
-        var value = grid.cell(x, y);
+        final value = grid.cell(x, y);
         if (value == OccupancyCell.Occupied || (unknownIsBlocked && value == OccupancyCell.Unknown)) {
           rasterizeObstacle((x + 0.5) * grid.resolutionMeters,
             (y + 0.5) * grid.resolutionMeters,
@@ -114,8 +104,9 @@ class Costmap2 {
     }
     touchedCells = [];
     for (obstacle in dynamicObstacles) {
-      var ends = obstacle.ends();
-      var from = ends[0].relativeTo(grid.origin), to = ends[1].relativeTo(grid.origin);
+      final ends = obstacle.ends();
+      final from = ends[0].relativeTo(grid.origin);
+      final to = ends[1].relativeTo(grid.origin);
       rasterizeObstacle(from.x, from.y, to.x, to.y, obstacle.radiusMeters, true);
     }
   }
@@ -152,7 +143,7 @@ class Costmap2 {
       setDynamicObstacles(seen);
       return;
     }
-    var next = [for (obstacle in seen) new RememberedObstacle(obstacle, clockSeconds)];
+    final next = [for (obstacle in seen) RememberedObstacle(obstacle, clockSeconds)];
     for (old in remembered) {
       if (clockSeconds - old.seenAt > obstacleMemorySeconds) continue;
       var resighted = false;
@@ -190,7 +181,8 @@ class Costmap2 {
   function sameObstacles(next:ReadonlyArray<Obstacle>):Bool {
     if (next.length != dynamicObstacles.length) return false;
     for (index in 0...next.length) {
-      var a = next[index], b = dynamicObstacles[index];
+      final a = next[index];
+      final b = dynamicObstacles[index];
       if (a.radiusMeters != b.radiusMeters
         || a.halfLengthMeters != b.halfLengthMeters || a.detection.pose.x != b.detection.pose.x
         || a.detection.pose.y != b.detection.pose.y || a.detection.pose.yaw != b.detection.pose.yaw) {
@@ -204,7 +196,7 @@ class Costmap2 {
 
   public function isTraversable(x:Int, y:Int):Bool {
     if (!grid.contains(x, y)) return false;
-    var index = y * grid.width + x;
+    final index = y * grid.width + x;
     return !blockedValues[index];
   }
 
@@ -217,18 +209,18 @@ class Costmap2 {
   /** Returns nonnegative traversal cost, or a large sentinel if blocked. */
   public function cellCost(x:Int, y:Int):Float {
     if (!grid.contains(x, y)) return 1.0e300;
-    var index = y * grid.width + x;
+    final index = y * grid.width + x;
     return blockedValues[index] ? 1.0e300 : costs[index];
   }
 
   /** Blocks the cells within an obstacle capsule (the segment a to b, grown by `obstacleRadiusMeters`) and its robot-sized margin. */
   function rasterizeObstacle(ax:Float,
       ay:Float, bx:Float, by:Float, obstacleRadiusMeters:Float, dynamicLayer:Bool):Void {
-    var resolution = grid.resolutionMeters;
-    var cellRadius = resolution * Math.sqrt(2.0) * 0.5;
-    var lethalRadius = obstacleRadiusMeters + footprintRadiusMeters;
-    var hardRadius = lethalRadius + cellRadius;
-    var extent = hardRadius + inflationCostDistanceMeters;
+    final resolution = grid.resolutionMeters;
+    final cellRadius = resolution * Math.sqrt(2.0) * 0.5;
+    final lethalRadius = obstacleRadiusMeters + footprintRadiusMeters;
+    final hardRadius = lethalRadius + cellRadius;
+    final extent = hardRadius + inflationCostDistanceMeters;
     var minX = Math.floor((Math.min(ax, bx) - extent) / resolution);
     var maxX = Math.floor((Math.max(ax, bx) + extent) / resolution);
     var minY = Math.floor((Math.min(ay, by) - extent) / resolution);
@@ -237,27 +229,28 @@ class Costmap2 {
     if (minY < 0) minY = 0;
     if (maxX >= grid.width) maxX = grid.width - 1;
     if (maxY >= grid.height) maxY = grid.height - 1;
-    var sx = bx - ax, sy = by - ay;
-    var lengthSquared = sx * sx + sy * sy;
+    final sx = bx - ax;
+    final sy = by - ay;
+    final lengthSquared = sx * sx + sy * sy;
     for (y in minY...maxY + 1) {
       for (x in minX...maxX + 1) {
-        var centerX = (x + 0.5) * resolution;
-        var centerY = (y + 0.5) * resolution;
-        var t = lengthSquared <= 1e-18 ? 0.0 : Math.max(0.0,
+        final centerX = (x + 0.5) * resolution;
+        final centerY = (y + 0.5) * resolution;
+        final t = lengthSquared <= 1e-18 ? 0.0 : Math.max(0.0,
           Math.min(1.0, ((centerX - ax) * sx + (centerY - ay) * sy) / lengthSquared));
-        var dx = centerX - (ax + t * sx);
-        var dy = centerY - (ay + t * sy);
-        var distance = Math.sqrt(dx * dx + dy * dy);
-        var index = y * grid.width + x;
+        final dx = centerX - (ax + t * sx);
+        final dy = centerY - (ay + t * sy);
+        final distance = Math.sqrt(dx * dx + dy * dy);
+        final index = y * grid.width + x;
         var changed = false;
         if (distance <= hardRadius) {
           blockedValues[index] = true;
           if (distance <= lethalRadius) lethalValues[index] = true;
           changed = true;
         } else if (inflationCostDistanceMeters > 0.0) {
-          var clearance = distance - hardRadius;
+          final clearance = distance - hardRadius;
           if (clearance < inflationCostDistanceMeters) {
-            var cost = inflationCostWeight * (1.0 - clearance / inflationCostDistanceMeters);
+            final cost = inflationCostWeight * (1.0 - clearance / inflationCostDistanceMeters);
             if (cost > costs[index]) {
               costs[index] = cost;
               changed = true;
@@ -274,11 +267,6 @@ class Costmap2 {
 }
 
 private class RememberedObstacle {
-  public final obstacle:Obstacle;
-  public final seenAt:Float;
 
-  public function new(obstacle:Obstacle, seenAt:Float) {
-    this.obstacle = obstacle;
-    this.seenAt = seenAt;
-  }
+  public function new(public final obstacle:Obstacle, public final seenAt:Float) {}
 }

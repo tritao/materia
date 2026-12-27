@@ -25,12 +25,12 @@ import std.expression.Value;
  */
 class BlueprintPrototypeTests {
   static function check(condition:Bool, message:String):Void {
-    if (!condition) throw new Exception("BlueprintPrototypeTests failed: " + message);
+    if (!condition) throw Exception("BlueprintPrototypeTests failed: " + message);
   }
 
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.05):Void {
     if (Math.abs(actual - expected) > tolerance)
-      throw new Exception('BlueprintPrototypeTests failed ($message): expected $expected, got $actual');
+      throw Exception('BlueprintPrototypeTests failed ($message): expected $expected, got $actual');
   }
 
   static function lugPartSource():String {
@@ -122,7 +122,7 @@ part "Pivot Lug" #aa03 {
     check(descriptor.build(["thickness" => Units.lengthMm(99.0)]).isErr(), "reject thickness above maximum");
 
     // Default build: kernel-free Blueprint inspection before compilation.
-    final bpDefault = descriptor.build(new Map()).unwrap();
+    final bpDefault = descriptor.build(Map()).unwrap();
     check(bpDefault.ports.length == 3, "lug blueprint declares 3 ports");
     final basePort = bpDefault.port("base");
     check(basePort != null, "base datum port present");
@@ -210,7 +210,7 @@ part "Pivot Lug" #aa03 {
     // Source edit also changes Blueprint.hash().
     final tweakedDescriptor = PartComponent.describe("parts/pivot-lug",
       source.replace("y = -20mm", "y = -21mm")).unwrap();
-    final bpTweaked = tweakedDescriptor.build(new Map()).unwrap();
+    final bpTweaked = tweakedDescriptor.build(Map()).unwrap();
     check(bpTweaked.hash() != bpDefault.hash(), "source edit changes blueprint hash");
 
     // Verify persistent topological name selector (e.g. from extruded sketch entity e.25) resolves cleanly.
@@ -230,7 +230,7 @@ part "Pivot Lug" #aa03 {
 
     // Verify missing topology selector fails cleanly without leaking handles.
     final badPortSource = source.replace('selector = "max:+z"', 'selector = "hxon-b1:missing_face"');
-    final badPortBp = PartComponent.describe("parts/bad-port", badPortSource).unwrap().build(new Map()).unwrap();
+    final badPortBp = PartComponent.describe("parts/bad-port", badPortSource).unwrap().build(Map()).unwrap();
     check(BlueprintCompiler.compile(badPortBp).isErr(), "unresolved topology port fails cleanly");
   }
 
@@ -296,7 +296,7 @@ part "608-2RS Deep Groove Bearing" #brg1 {
     check(descriptor.sourceKind == ComponentSourceKind.PinnedAsset, "bearing sourceKind is PinnedAsset");
     check(descriptor.inputs.length == 0, "bearing has 0 exported inputs");
 
-    final bp = descriptor.build(new Map()).unwrap();
+    final bp = descriptor.build(Map()).unwrap();
     switch bp.body {
       case PinnedAsset(path, digest, fmt):
         check(path == "supplier/bearings/608-2rs.step", "pinnedAsset path");
@@ -334,7 +334,7 @@ part "608-2RS Deep Groove Bearing" #brg1 {
       ? "1" + sha.removePrefix("0") : "0" + sha.slice(sha.indexAfter(sha.startIndex()));
     final badDesc = PartComponent.describe("supplier/bearing-608",
       bearingSource.replace(sha, wrongSha)).unwrap();
-    final badBp = badDesc.build(new Map()).unwrap();
+    final badBp = badDesc.build(Map()).unwrap();
     switch BlueprintCompiler.compile(badBp, resolver) {
       case Ok(unexpected):
         unexpected.close();
@@ -357,35 +357,35 @@ part "608-2RS Deep Groove Bearing" #brg1 {
 
   /** Verify procedural `FeatureGraph` (`box`, `cylinder`, `cut`, `hole`) + port resolution. */
   static function featureGraphCompilation():Void {
-    final bp = new Blueprint("procedural/flange-block", "1.0.0", FeatureGraph([
-      new BlueprintFeature("body", "box", [
+    final bp = Blueprint("procedural/flange-block", "1.0.0", FeatureGraph([
+      BlueprintFeature("body", "box", [
         "width" => Units.lengthMm(40.0),
         "depth" => Units.lengthMm(40.0),
         "height" => Units.lengthMm(10.0)
       ]),
-      new BlueprintFeature("boss", "cylinder", [
+      BlueprintFeature("boss", "cylinder", [
         "radius" => Units.lengthMm(12.0),
         "from" => Units.lengthMm(10.0),
         "to" => Units.lengthMm(22.0)
       ]),
-      new BlueprintFeature("joined", "fuse", ["first" => Text("body"), "second" => Text("boss")]),
-      new BlueprintFeature("bore", "hole", [
+      BlueprintFeature("joined", "fuse", ["first" => Text("body"), "second" => Text("boss")]),
+      BlueprintFeature("bore", "hole", [
         "target" => Text("joined"),
         "diameter" => Units.lengthMm(10.0)
       ]),
-      new BlueprintFeature("notch_tool", "box", [
+      BlueprintFeature("notch_tool", "box", [
         "x" => Units.lengthMm(10.0),
         "y" => Units.lengthMm(10.0),
         "z" => Units.lengthMm(10.0),
         "ox" => Units.lengthMm(20.0)
       ]),
-      new BlueprintFeature("final", "cut", ["first" => Text("bore"), "second" => Text("notch_tool")])
+      BlueprintFeature("final", "cut", ["first" => Text("bore"), "second" => Text("notch_tool")])
     ]), [
       BlueprintPort.datum("mount", "cadkit.frame", BlueprintPose.identity()),
       BlueprintPort.topology("top", "cadkit.frame", "final", TopologyKind.Face, "max:+z"),
       BlueprintPort.topology("bore_axis", "cadkit.axis", "final", TopologyKind.Axis, "cylinder:min_radius")
     ], [
-      new BlueprintFacet("materialkit.material", ["value" => Text("aluminum-6061")])
+      BlueprintFacet("materialkit.material", ["value" => Text("aluminum-6061")])
     ], []);
 
     final compiled = BlueprintCompiler.compile(bp).unwrap();
@@ -403,7 +403,7 @@ part "608-2RS Deep Groove Bearing" #brg1 {
     }
 
     // Verify BlueprintPose <-> AssemblyFrame round-trip.
-    final testPose = new BlueprintPose(12.5, -4.0, 8.25, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0);
+    final testPose = BlueprintPose(12.5, -4.0, 8.25, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0);
     final rtPose = BlueprintCompiler.frameToPose(BlueprintCompiler.poseToFrame(testPose));
     check(rtPose.isValid(), "round-tripped pose valid");
     near(rtPose.ox, testPose.ox, "pose round-trip ox", 1e-6);
@@ -420,7 +420,7 @@ part "608-2RS Deep Groove Bearing" #brg1 {
     final desc = PartComponent.describe("examples/lug", legacyLug).unwrap();
     check(desc.sourceKind == ComponentSourceKind.HxonPart, "legacy lug sourceKind");
     check(desc.inputs.length == 0, "legacy lug has 0 exported params");
-    final bp = desc.build(new Map()).unwrap();
+    final bp = desc.build(Map()).unwrap();
     final compiled = BlueprintCompiler.compile(bp).unwrap();
     defer compiled.close();
     near(compiled.part.volume(), (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 12.0,
@@ -447,8 +447,8 @@ part "Spacer" #sp1 {
     if (spacerTop != null) near(spacerTop.frame.z, 15.0, "spacer top face Z = 15mm");
 
     // Blueprint with error finding is refused before compiling geometry.
-    final erroredBp = new Blueprint("parts/errored", "1.0.0", spacerBp.body, spacerBp.ports, spacerBp.facets, [
-      new componentkit.ComponentDiagnostic("INVALID", "height", "Height conflict")
+    final erroredBp = Blueprint("parts/errored", "1.0.0", spacerBp.body, spacerBp.ports, spacerBp.facets, [
+      componentkit.ComponentDiagnostic("INVALID", "height", "Height conflict")
     ]);
     check(BlueprintCompiler.compile(erroredBp).isErr(), "BlueprintCompiler refuses blueprints with error findings");
   }
@@ -543,18 +543,18 @@ part "Spacer" #sp1 {
   static function subAssemblyCompilation():Void {
     final beforeCounts = CadKit.resourceCountsGetChecked();
 
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
 
     // Leaf part: 20x10x30mm block centered in X/Y, z in [0, 30], with datum base and topology top port.
-    final blockDesc = new ComponentDescriptor("test/block", "Block", "1.0.0", Code, [
-      new InputSpec("z", "quantity:length", Units.lengthMm(30.0), "mm")
+    final blockDesc = ComponentDescriptor("test/block", "Block", "1.0.0", Code, [
+      InputSpec("z", "quantity:length", Units.lengthMm(30.0), "mm")
     ], [], (inputs, _host) -> {
       final sz = switch inputs.get("z") {
         case Number(n, _): n;
         default: 30.0;
       };
-      Ok(new Blueprint("test/block", "1.0.0", FeatureGraph([
-        new BlueprintFeature("body", "box", [
+      Ok(Blueprint("test/block", "1.0.0", FeatureGraph([
+        BlueprintFeature("body", "box", [
           "x" => Units.lengthMm(20.0),
           "y" => Units.lengthMm(10.0),
           "z" => Units.lengthMm(sz)
@@ -568,15 +568,15 @@ part "Spacer" #sp1 {
 
     // Level-1 SubAssembly: two blocks — one translated, one rotated +90 deg around Y (local +Z -> parent +X) and translated.
     // Rotation +90 deg around Y: X'=(0,0,-1), Y'=(0,1,0), Z'=(1,0,0) (det = +1).
-    final rotY90Pose = new BlueprintPose(100.0, 25.0, 10.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0);
+    final rotY90Pose = BlueprintPose(100.0, 25.0, 10.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0);
     check(rotY90Pose.isValid(), "rotY90Pose is valid");
 
-    final level1Desc = new ComponentDescriptor("test/bracket-pair", "Bracket Pair", "1.0.0", Assembly, [], [],
+    final level1Desc = ComponentDescriptor("test/bracket-pair", "Bracket Pair", "1.0.0", Assembly, [], [],
       (_inputs, _host) -> {
-        Ok(new Blueprint("test/bracket-pair", "1.0.0", SubAssembly([
-          new BlueprintChild("upright", "test/block", "1.0.0", ["z" => Units.lengthMm(30.0)],
+        Ok(Blueprint("test/bracket-pair", "1.0.0", SubAssembly([
+          BlueprintChild("upright", "test/block", "1.0.0", ["z" => Units.lengthMm(30.0)],
             BlueprintPose.translate(10.0, 0.0, 0.0)),
-          new BlueprintChild("arm", "test/block", "1.0.0", ["z" => Units.lengthMm(40.0)], rotY90Pose)
+          BlueprintChild("arm", "test/block", "1.0.0", ["z" => Units.lengthMm(40.0)], rotY90Pose)
         ]), [
           BlueprintPort.datum("origin", "cadkit.frame", BlueprintPose.identity()),
           BlueprintPort.topology("upright_top", "cadkit.frame", "upright", TopologyKind.Face, "max:+z")
@@ -584,7 +584,7 @@ part "Spacer" #sp1 {
       });
     registry.register(level1Desc).unwrap();
 
-    final level1Bp = level1Desc.build(new Map()).unwrap();
+    final level1Bp = level1Desc.build(Map()).unwrap();
 
     // compile() without registry must refuse SubAssembly cleanly.
     check(BlueprintCompiler.compile(level1Bp).isErr(), "compile() without registry rejects SubAssembly");
@@ -644,9 +644,9 @@ part "Spacer" #sp1 {
     }
 
     // Level-2 nested SubAssembly: rotates level-1 by +90 deg around Z (X->Y, Y->-X, Z->Z) at (50, 200, 5).
-    final rotZ90Pose = new BlueprintPose(50.0, 200.0, 5.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
-    final level2Bp = new Blueprint("test/station", "1.0.0", SubAssembly([
-      new BlueprintChild("sub", "test/bracket-pair", "1.0.0", new Map(), rotZ90Pose)
+    final rotZ90Pose = BlueprintPose(50.0, 200.0, 5.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    final level2Bp = Blueprint("test/station", "1.0.0", SubAssembly([
+      BlueprintChild("sub", "test/bracket-pair", "1.0.0", Map(), rotZ90Pose)
     ]), [
       BlueprintPort.datum("station_base", "cadkit.frame", BlueprintPose.identity())
     ], [], []);
@@ -685,23 +685,23 @@ part "Spacer" #sp1 {
     }
 
     // Empty SubAssembly returns a clear error.
-    final emptySub = new Blueprint("test/empty-sub", "1.0.0", SubAssembly([]), [], [], []);
+    final emptySub = Blueprint("test/empty-sub", "1.0.0", SubAssembly([]), [], [], []);
     check(BlueprintCompiler.compileWithRegistry(emptySub, registry).isErr(),
       "empty SubAssembly must fail compilation");
 
     // Cycle detection: A -> B -> A must return a clear circular reference error.
-    final cycleA = new ComponentDescriptor("test/cycle-a", "Cycle A", "1.0.0", Assembly, [], [],
-      (_i, _h) -> Ok(new Blueprint("test/cycle-a", "1.0.0", SubAssembly([
-        new BlueprintChild("b", "test/cycle-b", "1.0.0", new Map(), BlueprintPose.identity())
+    final cycleA = ComponentDescriptor("test/cycle-a", "Cycle A", "1.0.0", Assembly, [], [],
+      (_i, _h) -> Ok(Blueprint("test/cycle-a", "1.0.0", SubAssembly([
+        BlueprintChild("b", "test/cycle-b", "1.0.0", Map(), BlueprintPose.identity())
       ]), [], [], [])));
-    final cycleB = new ComponentDescriptor("test/cycle-b", "Cycle B", "1.0.0", Assembly, [], [],
-      (_i, _h) -> Ok(new Blueprint("test/cycle-b", "1.0.0", SubAssembly([
-        new BlueprintChild("a", "test/cycle-a", "1.0.0", new Map(), BlueprintPose.identity())
+    final cycleB = ComponentDescriptor("test/cycle-b", "Cycle B", "1.0.0", Assembly, [], [],
+      (_i, _h) -> Ok(Blueprint("test/cycle-b", "1.0.0", SubAssembly([
+        BlueprintChild("a", "test/cycle-a", "1.0.0", Map(), BlueprintPose.identity())
       ]), [], [], [])));
     registry.register(cycleA).unwrap();
     registry.register(cycleB).unwrap();
 
-    final cycleRootBp = cycleA.build(new Map()).unwrap();
+    final cycleRootBp = cycleA.build(Map()).unwrap();
     switch BlueprintCompiler.compileWithRegistry(cycleRootBp, registry) {
       case Ok(unexpected):
         unexpected.close();

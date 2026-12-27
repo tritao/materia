@@ -32,7 +32,9 @@ class ToolingReleaseExport {
   static inline final CONTACT_MM = 1e-6;
 
   static function bounds(part:Model):materia.casting.Box3 {
-    var box = part.shape.bounds(), a = box.get_min(), b = box.get_max();
+    final box = part.shape.bounds();
+    final a = box.get_min();
+    final b = box.get_max();
     return {
       x: a.get_x(),
       y: a.get_y(),
@@ -49,13 +51,16 @@ class ToolingReleaseExport {
 
   static function exposed(face:Model, context:ReleaseStockFrame):Bool {
     if (face.shape.surfaceKind() != CadKit.SurfaceKind.Plane) return true;
-    var inverse = F.inverse(context.pose), worldNormal = face.shape.faceNormal();
-    var normal = F.transformVector(inverse, worldNormal.get_x(), worldNormal.get_y(), worldNormal.get_z());
+    final inverse = F.inverse(context.pose);
+    final worldNormal = face.shape.faceNormal();
+    final normal = F.transformVector(inverse, worldNormal.get_x(), worldNormal.get_y(), worldNormal.get_z());
     if (Math.abs(Math.abs(normal.z) - 1) > 1e-8) return true;
-    var center = face.shape.center();
-    var z = F.transformPoint(inverse, center.get_x(), center.get_y(), center.get_z()).z;
-    var stock = context.stock, bottom = Math.abs(z) <= CONTACT_MM;
-    var top = Math.abs(z - stock.measuredThickness) <= CONTACT_MM, coated = stock.coatedFace;
+    final center = face.shape.center();
+    final z = F.transformPoint(inverse, center.get_x(), center.get_y(), center.get_z()).z;
+    final stock = context.stock;
+    final bottom = Math.abs(z) <= CONTACT_MM;
+    final top = Math.abs(z - stock.measuredThickness) <= CONTACT_MM;
+    final coated = stock.coatedFace;
     if (bottom && (coated == materia.tooling.ToolingEnums.CoatedFace.Both
       || coated == materia.tooling.ToolingEnums.CoatedFace.NegativeZ)) {
       return false;
@@ -75,28 +80,30 @@ class ToolingReleaseExport {
       coveringThicknessMm:Float,
       resin:Part,
       parts:Array<ReleaseGeometryPart>):ReleasePlan {
-    var scope = new Scope(), faces:Array<ReleaseFace> = [];
-    var contacts:Array<{face:ReleaseFace, part:Model, bounds:materia.casting.Box3}> = [];
+    final scope = Scope();
+    final faces:Array<ReleaseFace> = [];
+    final contacts:Array<{face:ReleaseFace, part:Model, bounds:materia.casting.Box3}> = [];
     defer scope.close();
     function add(id:String,
         sourceIds:Array<String>,
         part:Part,
         substrate:ReleaseSubstrate,
         stock:Null<ReleaseStockFrame>):Void {
-      part = scope.own(new Part(part.shape.cloneShape()));
+      part = scope.own(Part(part.shape.cloneShape()));
       // These are physical contact queries, not machining/thread records.
       part.shape.setThreadedFaces([]);
       for (index in 0...part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-        var face = scope.own(new Model(part.shape.subshape(CadKit.ShapeKind.Face, index)));
-        var area = face.shape.area();
+        final face = scope.own(Model(part.shape.subshape(CadKit.ShapeKind.Face, index)));
+        final area = face.shape.area();
         if (area <= 0) continue;
-        var wet = scope.own(new Model(face.shape.common(resin.shape))), wetArea = wet.shape.area();
-        var stockModel = stock;
-        var seal = substrate == Board && (stockModel == null || exposed(face, stockModel));
+        final wet = scope.own(Model(face.shape.common(resin.shape)));
+        final wetArea = wet.shape.area();
+        final stockModel = stock;
+        final seal = substrate == Board && (stockModel == null || exposed(face, stockModel));
         // Keep dry exposed board faces for sealing and all source steel
         // for clean handling; only real wet patches receive release.
         if (wetArea <= 0 && !seal && !ReleasePlans.isBonding(substrate) && substrate != EPSCovering) continue;
-        var record:ReleaseFace = {
+        final record:ReleaseFace = {
           id: materia.tooling.ToolingIds.derive("", id, "-release-face-" + index),
           partId: id,
           sourceIds: sourceIds.copy(),
@@ -125,17 +132,20 @@ class ToolingReleaseExport {
         std.Comparison.sort(steel.face.adjacentCoatedFaceIds);
       }
     }
-    var result = ReleasePlans.build(sourceId, system, coveringThicknessMm, faces);
+    final result = ReleasePlans.build(sourceId, system, coveringThicknessMm, faces);
     return result;
   }
 
   public static function build(plan:CastingMoldPlan, shop:FormerShopExport.FormerShopReport):ReleasePlan {
-    var scope = new Scope(), parts:Array<ReleaseGeometryPart> = [], seen = new Map<String, Bool>();
+    final scope = Scope();
+    final parts:Array<ReleaseGeometryPart> = [];
+    final seen = Map<String, Bool>();
     defer scope.close();
-    var source = scope.own(CastingMoldCad.source(plan));
-    var box = bounds(source), height = Math.min(box.height, plan.document.setup.fillHeightMm - box.z);
+    final source = scope.own(CastingMoldCad.source(plan));
+    final box = bounds(source);
+    final height = Math.min(box.height, plan.document.setup.fillHeightMm - box.z);
     if (height <= 0) throw "Release surfaces need resin below the declared fill plane";
-    var fill = scope.own(ToolingBlock.placedBox({
+    final fill = scope.own(ToolingBlock.placedBox({
       x: box.x,
       y: box.y,
       z: box.z,
@@ -143,7 +153,7 @@ class ToolingReleaseExport {
       depth: box.depth,
       height: height
     }));
-    var resin = scope.own(source.intersect(fill));
+    final resin = scope.own(source.intersect(fill));
     function add(id:String,
         sourceIds:Array<String>,
         part:Part,
@@ -153,7 +163,7 @@ class ToolingReleaseExport {
       seen.set(id, true);
       parts.push({id: id, sourceIds: sourceIds, part: part, substrate: substrate, stock: stock});
     }
-    var posed = new machinekit.assembly.PosedParts();
+    final posed = machinekit.assembly.PosedParts();
     defer posed.close();
     for (member in plan.panels.members.concat(plan.supportPanels)) {
       add(member.panel.id,
@@ -170,9 +180,9 @@ class ToolingReleaseExport {
         null);
     }
     for (former in plan.formers) {
-      var items = shop.formers.filter(item -> item.id == former.volume.id);
+      final items = shop.formers.filter(item -> item.id == former.volume.id);
       if (items.length != 1) throw "Missing former construction for release surfaces: " + former.volume.id;
-      var item = items[0];
+      final item = items[0];
       seen.set(former.volume.id, true);
       if (item.boards.length == 0) {
         // The missing manufacturing route stays Unsupported elsewhere;
@@ -224,10 +234,11 @@ class ToolingReleaseExport {
     }
     // Reuse the actual shared hardware builders, including threaded masks,
     // end caps and fixture screws. No second screw-stack implementation.
-    var assembly = CastingMoldCad.assembly(plan), poses = assembly.solvedPoses();
+    final assembly = CastingMoldCad.assembly(plan);
+    final poses = assembly.solvedPoses();
     for (row in assembly.components()) {
       if (!seen.exists(row.id)) {
-        var rowPose = poses.get(row.id);
+        final rowPose = poses.get(row.id);
         if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
         add(row.id,
           [plan.document.input.id],
@@ -236,7 +247,7 @@ class ToolingReleaseExport {
           null);
       }
     }
-    var result = fromGeometry(plan.document.input.id,
+    final result = fromGeometry(plan.document.input.id,
       plan.document.recipe.releaseSystem,
       plan.document.recipe.linerThickness,
       resin,
@@ -249,22 +260,25 @@ class ToolingReleaseExport {
    */
   public static function fromAssembly(document:materia.tooling.ToolingDocument,
       assembly:machinekit.assembly.MachineAssembly):ReleasePlan {
-    var scope = new Scope(), parts:Array<ReleaseGeometryPart> = [], resin:Null<Part> = null;
-    var poses = assembly.solvedPoses(), posed = new machinekit.assembly.PosedParts();
+    final scope = Scope();
+    final parts:Array<ReleaseGeometryPart> = [];
+    var resin:Null<Part> = null;
+    final poses = assembly.solvedPoses();
+    final posed = machinekit.assembly.PosedParts();
     defer {
       posed.close();
       scope.close();
     }
     for (row in assembly.components()) {
-      var pose = poses.get(row.id);
+      final pose = poses.get(row.id);
       if (pose == null) throw 'Missing solved pose for "${row.id}"';
-      var part = scope.own(posed.posed(row.component, pose));
+      final part = scope.own(posed.posed(row.component, pose));
       if ((row.component is ToolingSourceCasting)) {
         if (resin != null) throw "Release fixture has more than one source casting";
         resin = part;
         continue;
       }
-      var insert = document.input.inserts.filter(item -> materia.tooling.ToolingIds.derive("insert-",
+      final insert = document.input.inserts.filter(item -> materia.tooling.ToolingIds.derive("insert-",
         item.id) == row.id);
       var kind:ReleaseSubstrate = insert.length > 0 ? BondingSteel : ToolingMetal;
       var stock:Null<ReleaseStockFrame> = null;
@@ -282,7 +296,7 @@ class ToolingReleaseExport {
       });
     }
     if (resin == null) throw "Release fixture needs its source casting geometry";
-    var result = fromGeometry(document.input.id,
+    final result = fromGeometry(document.input.id,
       document.recipe.releaseSystem,
       document.recipe.linerThickness,
       resin,
@@ -292,7 +306,7 @@ class ToolingReleaseExport {
 
   static function timing(input:Null<materia.casting.CastingInput>):String {
     if (input == null) return "";
-    var value:materia.casting.CastingInput = input;
+    final value:materia.casting.CastingInput = input;
     return switch value {
       case Known(seconds):
         '$seconds' + " s";
@@ -313,7 +327,7 @@ class ToolingReleaseExport {
   public static function writeAssembly(document:materia.tooling.ToolingDocument,
       assembly:machinekit.assembly.MachineAssembly,
       dir:String):Array<materia.tooling.ToolingValidation> {
-    var fingerprint = materia.tooling.ToolingCodec.digest({
+    final fingerprint = materia.tooling.ToolingCodec.digest({
       document: materia.tooling.ToolingCodec.documentFingerprint(document),
       assembly: assembly.encode()
     });
@@ -324,7 +338,7 @@ class ToolingReleaseExport {
       fingerprint:String,
       dir:String,
       chemical:Null<materia.tooling.ToolingValidation>):Array<materia.tooling.ToolingValidation> {
-    var checks = ReleasePlans.validate(release);
+    final checks = ReleasePlans.validate(release);
     var resolvedChemical = chemical;
     if (resolvedChemical == null) {
       resolvedChemical =
@@ -333,42 +347,43 @@ class ToolingReleaseExport {
         "Physical resin/EPS/adhesive/release coupon evidence has not been supplied to this review export.");
       checks.push(resolvedChemical);
     }
-    var baseObj = materia.casting.CastingRecordCodec.requireObject(ReleasePlans.record(release), "release plan");
-    var fields = [for (entry in baseObj) entry];
+    final baseObj = materia.casting.CastingRecordCodec.requireObject(ReleasePlans.record(release), "release plan");
+    final fields = [for (entry in baseObj) entry];
     for (entry in [
-      new std.json.JsonField("format", std.json.JsonValue.Text("materia.tooling.release-system")),
-      new std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
-      new std.json.JsonField("sourceFingerprint", std.json.JsonValue.Text(fingerprint)),
-      new std.json.JsonField("chemicalCompatibilityRule",
+      std.json.JsonField("format", std.json.JsonValue.Text("materia.tooling.release-system")),
+      std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
+      std.json.JsonField("sourceFingerprint", std.json.JsonValue.Text(fingerprint)),
+      std.json.JsonField("chemicalCompatibilityRule",
         std.json.JsonValue.Text("fabrication.materials.compatibility")),
-      new std.json.JsonField("chemicalCompatibility", materia.project.CanonicalJson.toJsonValue(chemical)),
-      new std.json.JsonField("validation", materia.project.CanonicalJson.toJsonValue(checks))
+      std.json.JsonField("chemicalCompatibility", materia.project.CanonicalJson.toJsonValue(chemical)),
+      std.json.JsonField("validation", materia.project.CanonicalJson.toJsonValue(checks))
     ]) {
       fields.push(entry);
     }
     FileAccess.writeText(dir + "/release-system.json",
       materia.tooling.ToolingCodec.canonical(std.json.JsonValue.Object(std.json.JsonObject.of(fields)))
       + "\n");
-    var rows = [["sequence", "part_id", "action", "coat", "time", "face_ids"]],
-      lines = [
-        "# Release and sealing procedure",
-        "",
-        "Complete every preparation step below before fitting any insert or anchored steel assembly. Then follow the "
-          + "checked geometric assembly order. Keep source steel out of the coating area; never coat insert or anchor "
-          + "bonding faces.",
-        "",
-        "Resolve the declared product references and manufacturer times before work. Chemical compatibility of resin, "
-          + "EPS, adhesive and release remains Pending until the existing fabrication materials rule has a passing physical"
-          + " coupon-trial reference. Product declarations alone are insufficient.",
-        "",
-        "Cover the resin-wetted EPS portions continuously across stock glue seams, and seal the covering at mold "
-          + "penetrations with the declared seam process. Keep dry carrier/foot adhesive and clamp contacts free of "
-          + "covering and release agent. Complete and cure support bonds before applying release. The covering thickness is"
-          + " already included in core geometry; do not add another dimensional allowance.",
-        ""
-      ];
+    final rows = [["sequence", "part_id", "action", "coat", "time", "face_ids"]];
+    final lines = [
+      "# Release and sealing procedure",
+      "",
+      "Complete every preparation step below before fitting any insert or anchored steel assembly. Then follow the "
+        + "checked geometric assembly order. Keep source steel out of the coating area; never coat insert or anchor "
+        + "bonding faces.",
+      "",
+      "Resolve the declared product references and manufacturer times before work. Chemical compatibility of resin, "
+        + "EPS, adhesive and release remains Pending until the existing fabrication materials rule has a passing physical"
+        + " coupon-trial reference. Product declarations alone are insufficient.",
+      "",
+      "Cover the resin-wetted EPS portions continuously across stock glue seams, and seal the covering at mold "
+        + "penetrations with the declared seam process. Keep dry carrier/foot adhesive and clamp contacts free of "
+        + "covering and release agent. Complete and cure support bonds before applying release. The covering thickness is"
+        + " already included in core geometry; do not add another dimensional allowance.",
+      ""
+    ];
     for (index in 0...release.steps.length) {
-      var step = release.steps[index], time = timing(step.seconds);
+      final step = release.steps[index];
+      final time = timing(step.seconds);
       rows.push([
         '${index + 1}',
         step.partId,

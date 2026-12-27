@@ -56,7 +56,7 @@ class AssemblyDefinitionCodec {
   public static function same(a:AssemblyDefinition, b:AssemblyDefinition):Bool return encode(a) == encode(b);
 
   public static function tryDecode(text:String):Result<AssemblyDefinition, AssemblyDefinitionError> {
-    var result:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(text) {
+    final result:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(text) {
       case Ok(value): value;
       case Err(error): return Err(CorruptWire(error));
     };
@@ -65,7 +65,7 @@ class AssemblyDefinitionCodec {
 
   public static function decode(text:String):AssemblyDefinition return switch tryDecode(text) {
     case Ok(value): value;
-    case Err(CorruptWire(error)): throw new WireFailure(error);
+    case Err(CorruptWire(error)): throw WireFailure(error);
     case Err(error): throw AssemblyDefinitionErrors.format(error);
   };
 
@@ -76,7 +76,7 @@ class AssemblyDefinitionCodec {
 
   public static function tryDecodeState(definition:AssemblyDefinition,
       text:String):Result<AssemblyStateRecord, AssemblyDefinitionError> {
-    var decoded:AssemblyStateRecord = switch JsonWire.decode<AssemblyStateRecord>(text) {
+    final decoded:AssemblyStateRecord = switch JsonWire.decode<AssemblyStateRecord>(text) {
       case Ok(value): value;
       case Err(error): return Err(CorruptWire(error));
     };
@@ -86,7 +86,7 @@ class AssemblyDefinitionCodec {
   public static function decodeState(definition:AssemblyDefinition,
       text:String):AssemblyStateRecord return switch tryDecodeState(definition, text) {
         case Ok(value): value;
-        case Err(CorruptWire(error)): throw new WireFailure(error);
+        case Err(CorruptWire(error)): throw WireFailure(error);
         case Err(error): throw AssemblyDefinitionErrors.format(error);
       };
 
@@ -121,7 +121,7 @@ class AssemblyDefinitionCodec {
     }
     LengthUnit.metresPerUnit(definition.lengthUnit ?? "mm");
 
-    var definitions = new Map<String, AssemblyComponentDefinition>();
+    final definitions = Map<String, AssemblyComponentDefinition>();
     for (component in definition.definitions) {
       if (component == null || !validText(component.id)
         || definitions.exists(component.id) || component.connectors == null || component.connectors.length
@@ -129,13 +129,13 @@ class AssemblyDefinitionCodec {
         throw component == null ? "Assembly definition has a null component definition"
           : 'Invalid or duplicate component definition "${component.id}" (connectors=${component.connectors?.length ?? -1}, maximum=$MAX_CONNECTORS)';
       }
-      var names = new Map<String, Bool>();
+      final names = Map<String, Bool>();
       for (connector in component.connectors) {
         if (connector == null || !validText(connector.name) || names.exists(connector.name))
           throw 'Component definition "${component.id}" has an invalid or duplicate connector';
         names.set(connector.name, true);
         AssemblyCodec.validateFrame(connector.frame);
-        var reference = connector.reference;
+        final reference = connector.reference;
         if (reference != null && (reference == "" || reference.byteLength()
           > 4096)) {
           throw 'Connector "${connector.name}" of "${component.id}" has an invalid reference';
@@ -158,7 +158,7 @@ class AssemblyDefinitionCodec {
       definitions.set(component.id, component);
     }
 
-    var occurrences = new Map<String, AssemblyComponentOccurrence>();
+    final occurrences = Map<String, AssemblyComponentOccurrence>();
     for (occurrence in definition.occurrences) {
       if (occurrence == null
         || !validText(occurrence.id) || occurrences.exists(occurrence.id) || occurrence.assembly != null
@@ -168,10 +168,10 @@ class AssemblyDefinitionCodec {
       AssemblyCodec.validateFrame(occurrence.initialPose);
       occurrences.set(occurrence.id, occurrence);
     }
-    var exposedNames = new Map<String, Bool>();
+    final exposedNames = Map<String, Bool>();
     if (definition.exposedConnectors != null) {
       for (exposed in definition.exposedConnectors) {
-        var member = exposed == null ? null : occurrences.get(exposed.occurrence);
+        final member = exposed == null ? null : occurrences.get(exposed.occurrence);
         if (exposed == null
           || !validText(exposed.name) || exposedNames.exists(exposed.name) || member == null
           || !hasConnector(definitions.get(member.definition),
@@ -182,8 +182,9 @@ class AssemblyDefinitionCodec {
       }
     }
 
-    var joints = new Map<String, Bool>(), incoming = new Map<String, String>();
-    var movable = new Map<String, KinematicJoint>();
+    final joints = Map<String, Bool>();
+    final incoming = Map<String, String>();
+    final movable = Map<String, KinematicJoint>();
     for (joint in definition.joints) {
       if (joint == null || !validText(joint.id) || joints.exists(joint.id) || !validJointType(joint.type) || (joint.role
         != AssemblyJointRole.Tree && joint.role != AssemblyJointRole.Closure) || joint.parent == joint.child
@@ -196,7 +197,7 @@ class AssemblyDefinitionCodec {
         joint.defaultValue)) {
         throw "Assembly definition has an invalid joint";
       }
-      var stop = joint.stop;
+      final stop = joint.stop;
       if (stop != null) {
         if (joint.role != AssemblyJointRole.Tree || !hasCoordinate(joint.type)
           || joint.limits.lower == null || joint.limits.upper == null || joint.limits.lower
@@ -205,12 +206,13 @@ class AssemblyDefinitionCodec {
         }
         validateStop(stop, joint.id);
       }
-      var bias = joint.biasForce;
+      final bias = joint.biasForce;
       if (bias != null && (!Math.isFinite(bias) || joint.role != AssemblyJointRole.Tree || !hasCoordinate(joint.type)))
         throw 'Assembly joint "${joint.id}" can carry a finite bias force only as a movable tree joint';
       joints.set(joint.id, true);
       if (joint.role == AssemblyJointRole.Tree && hasCoordinate(joint.type)) movable.set(joint.id, joint);
-      var parent = occurrences.get(joint.parent), child = occurrences.get(joint.child);
+      final parent = occurrences.get(joint.parent);
+      final child = occurrences.get(joint.child);
       if (parent == null || child == null || !hasConnector(definitions.get(parent.definition),
         joint.parentConnector) || !hasConnector(definitions.get(child.definition),
         joint.childConnector)) {
@@ -222,12 +224,12 @@ class AssemblyDefinitionCodec {
       }
     }
     validateTree(occurrences, incoming);
-    var mates = definition.mates ?? [];
-    var mateIds = new Map<String, Bool>();
+    final mates = definition.mates ?? [];
+    final mateIds = Map<String, Bool>();
     for (mate in mates) {
-      var first = mate == null ? null : occurrences.get(mate.first),
-        second = mate == null ? null : occurrences.get(mate.second);
-      var value:Null<Float> = mate?.value;
+      final first = mate == null ? null : occurrences.get(mate.first);
+      final second = mate == null ? null : occurrences.get(mate.second);
+      final value:Null<Float> = mate?.value;
       if (mate == null
         || !validText(mate.id) || mateIds.exists(mate.id) || joints.exists(mate.id) || !validMateKind(mate.kind)
         || first == null || second == null || mate.first == mate.second || !validAxis(mate.axis)
@@ -249,10 +251,11 @@ class AssemblyDefinitionCodec {
       }
       mateIds.set(mate.id, true);
     }
-    var couplings = definition.couplings ?? [];
+    final couplings = definition.couplings ?? [];
     if (couplings.length > 4000) throw "Assembly has too many coupled joints";
-    var targets = new Map<String, Bool>(), names = new Map<String, Bool>();
-    var sourcesByTarget = new Map<String, Array<String>>();
+    final targets = Map<String, Bool>();
+    final names = Map<String, Bool>();
+    final sourcesByTarget = Map<String, Array<String>>();
     for (coupling in couplings) {
       if (coupling == null || !validText(coupling.id)
         || names.exists(coupling.id) || coupling.source == coupling.target || movable.get(coupling.source) == null
@@ -272,17 +275,17 @@ class AssemblyDefinitionCodec {
           || !(coupling.stiffness > 0.0)) {
           throw "A position stiffness law needs a positive planning stiffness";
         }
-        new PositionStiffness(coupling.stiffnessLaw).range(id -> {
-          var joint = movable.get(id);
+        PositionStiffness(coupling.stiffnessLaw).range(id -> {
+          final joint = movable.get(id);
           if (joint == null || joint.limits.lower == null
             || joint.limits.upper == null) {
             throw "Position stiffness needs bounded joint coordinates";
           }
-          var overtravel = joint.limits.overtravel ?? 0.0;
+          final overtravel = joint.limits.overtravel ?? 0.0;
           return {lower: joint.limits.lower - overtravel, upper: joint.limits.upper + overtravel};
         });
       }
-      var targetJoint = movable.get(coupling.target);
+      final targetJoint = movable.get(coupling.target);
       if (targetJoint != null
         && targetJoint.driven
         == true) {
@@ -298,7 +301,8 @@ class AssemblyDefinitionCodec {
       }
       sources.push(coupling.source);
     }
-    var networkIds = new Map<String, Bool>(), owned = new Map<String, Bool>();
+    final networkIds = Map<String, Bool>();
+    final owned = Map<String, Bool>();
     if (definition.elasticNetworks != null) {
       for (network in definition.elasticNetworks) {
         if (!validText(network.id)
@@ -311,7 +315,7 @@ class AssemblyDefinitionCodec {
             throw "Elastic networks require distinct, existing motion couplings";
           owned.set(id, true);
         }
-        var clearanceJoints = new Map<String, Bool>();
+        final clearanceJoints = Map<String, Bool>();
         if (network.clearances != null) {
           for (clearance in network.clearances) {
             if (!movable.exists(clearance.joint)
@@ -327,7 +331,7 @@ class AssemblyDefinitionCodec {
             || span.terms.length == 0) {
             throw "Elastic span needs positive finite stiffness and coordinate terms";
           }
-          var terms = new Map<String, Bool>();
+          final terms = Map<String, Bool>();
           for (term in span.terms) {
             if (!movable.exists(term.joint) || terms.exists(term.joint) || !Math.isFinite(term.coefficient)
               || term.coefficient == 0) {
@@ -339,9 +343,9 @@ class AssemblyDefinitionCodec {
       }
     }
 
-    var actuators = definition.actuators ?? [];
+    final actuators = definition.actuators ?? [];
     if (actuators.length > 4000) throw "Assembly has too many actuators";
-    var actuatorIds = new Map<String, Bool>();
+    final actuatorIds = Map<String, Bool>();
     for (actuator in actuators) {
       if (actuator == null || !validText(actuator.id) || actuatorIds.exists(actuator.id)
         || movable.get(actuator.joint) == null || !Math.isFinite(actuator.maxEffort) || actuator.maxEffort < 0
@@ -351,16 +355,16 @@ class AssemblyDefinitionCodec {
         || !validDrive(actuator)) {
         throw 'Assembly has an invalid actuator "${actuator?.id ?? ""}"';
       }
-      var boundJoint = movable.get(actuator.joint);
+      final boundJoint = movable.get(actuator.joint);
       if (boundJoint != null
         && boundJoint.passive == true) {
         throw 'Actuator "${actuator.id}" cannot drive passive joint "${actuator.joint}"';
       }
       actuatorIds.set(actuator.id, true);
-      var cylinder = actuator.cylinder;
+      final cylinder = actuator.cylinder;
       if (cylinder != null) {
         if (cylinder.control is Hydraulic(approachSpeed, workingSpeed, returnSpeed, _)) {
-          var joint = movable.get(actuator.joint);
+          final joint = movable.get(actuator.joint);
           if (joint == null || joint.type
             != AssemblyJointType.Prismatic) {
             throw 'Hydraulic actuator "${actuator.id}" needs a prismatic joint';
@@ -377,8 +381,8 @@ class AssemblyDefinitionCodec {
         }
       }
       if (actuator.processVelocity != null) {
-        var process = actuator.processVelocity;
-        var joint = movable.get(actuator.joint);
+        final process = actuator.processVelocity;
+        final joint = movable.get(actuator.joint);
         if (actuator.drive != "servo" || actuator.cylinder != null
           || joint == null || joint.type != AssemblyJointType.Continuous || !validText(process.speedChannel)
           || !validText(process.directionChannel) || process.speedChannel == process.directionChannel
@@ -387,8 +391,8 @@ class AssemblyDefinitionCodec {
         }
       }
     }
-    var sensorIds = new Map<String, Bool>();
-    var sensors = definition.sensors ?? [];
+    final sensorIds = Map<String, Bool>();
+    final sensors = definition.sensors ?? [];
     if (sensors.length > 4000) throw "Assembly has too many sensors";
     for (sensor in sensors) {
       if (sensor == null || !validText(sensor.id) || sensorIds.exists(sensor.id) || (sensor.kind != "joint_switch"
@@ -419,7 +423,7 @@ class AssemblyDefinitionCodec {
           throw 'Pressure switch "${sensor.id}" needs its supply, a positive setpoint and a hysteresis below it';
         }
       } else if (sensor.kind == "joint_switch" || sensor.kind == "at_speed") {
-        var joint = sensor.joint == null ? null : movable.get(sensor.joint);
+        final joint = sensor.joint == null ? null : movable.get(sensor.joint);
         if (joint == null || sensor.occurrence != null || sensor.connector != null || sensor.windowLower == null
           || !Math.isFinite(sensor.windowLower) || sensor.hysteresis == null || !Math.isFinite(sensor.hysteresis)
           || sensor.hysteresis < 0 || (sensor.kind == "joint_switch" && (sensor.windowUpper == null
@@ -429,9 +433,9 @@ class AssemblyDefinitionCodec {
           throw 'Assembly sensor "${sensor.id}" has an invalid joint window';
         }
       } else {
-        var member = sensor.occurrence == null ? null : occurrences.get(sensor.occurrence);
-        var connectorName = sensor.connector;
-        var zone = sensor.kind == "robot_zone";
+        final member = sensor.occurrence == null ? null : occurrences.get(sensor.occurrence);
+        final connectorName = sensor.connector;
+        final zone = sensor.kind == "robot_zone";
         if (sensor.joint != null || sensor.windowLower != null || sensor.windowUpper != null
           || sensor.hysteresis != null || member == null || connectorName == null || !validText(connectorName)
           || !hasConnector(definitions.get(member.definition),
@@ -445,13 +449,14 @@ class AssemblyDefinitionCodec {
         }
       }
     }
-    var switches = definition.switches ?? [];
+    final switches = definition.switches ?? [];
     if (switches.length > 4000) throw "Assembly has too many switches";
-    var switchIds = new Map<String, Bool>();
+    final switchIds = Map<String, Bool>();
     for (contact in switches) {
       if (contact == null) throw "Assembly has a null switch";
-      var part = occurrences.get(contact.part), trigger = occurrences.get(contact.trigger);
-      var driveJoint = contact.driveJoint;
+      final part = occurrences.get(contact.part);
+      final trigger = occurrences.get(contact.trigger);
+      final driveJoint = contact.driveJoint;
       if (!validText(contact.id) || switchIds.exists(contact.id) || movable.get(contact.joint) == null
         || (driveJoint != null && (!validText(driveJoint) || movable.get(driveJoint) == null))
         || part == null || trigger == null || part.id == trigger.id || !hasConnector(definitions.get(part.definition),
@@ -464,21 +469,21 @@ class AssemblyDefinitionCodec {
       }
       switchIds.set(contact.id, true);
     }
-    var homeDependencies = new Map<String, Array<String>>();
+    final homeDependencies = Map<String, Array<String>>();
     for (contact in switches) {
-      var dependencies = contact.homeAfter ?? [];
+      final dependencies = contact.homeAfter ?? [];
       if (contact.role != "home" && dependencies.length > 0) throw "Only home switches may declare homing dependencies";
       if (contact.role != "home"
         && contact.limitOnceReferenced == true) {
         throw 'Switch "${contact.id}" is a limit once referenced but not a home';
       }
       if (contact.role != "home") continue;
-      var seenDependencies = new Map<String, Bool>();
+      final seenDependencies = Map<String, Bool>();
       for (id in dependencies) {
         if (!validText(id) || id == contact.joint || seenDependencies.exists(id)) throw "Invalid home dependency";
         seenDependencies.set(id, true);
       }
-      var sorted = dependencies.copy();
+      final sorted = dependencies.copy();
       std.Comparison.sort(sorted);
       if (homeDependencies.exists(contact.joint) && homeDependencies.get(contact.joint).join("\n")
         != sorted.join("\n")) {
@@ -486,7 +491,8 @@ class AssemblyDefinitionCodec {
       }
       homeDependencies.set(contact.joint, sorted);
     }
-    var homeVisiting = new Map<String, Bool>(), homeVisited = new Map<String, Bool>();
+    final homeVisiting = Map<String, Bool>();
+    final homeVisited = Map<String, Bool>();
     function visitHome(id:String):Void {
       if (!homeDependencies.exists(id)) throw 'Home dependency "$id" has no home switch';
       if (homeVisiting.exists(id)) throw "Homing dependencies contain a cycle";
@@ -497,11 +503,14 @@ class AssemblyDefinitionCodec {
       homeVisited.set(id, true);
     }
     for (id in homeDependencies.keys()) visitHome(id);
-    var brakeIds = new Map<String, Bool>(), brakeOutputs = new Map<String, Bool>();
-    var brakeJoints = new Map<String, Bool>(), brakeContacts = new Map<String, Bool>();
+    final brakeIds = Map<String, Bool>();
+    final brakeOutputs = Map<String, Bool>();
+    final brakeJoints = Map<String, Bool>();
+    final brakeContacts = Map<String, Bool>();
     for (actuator in actuators) {
       if (actuator.brake != null) {
-        var brake = actuator.brake, joint = movable.get(actuator.joint);
+        final brake = actuator.brake;
+        final joint = movable.get(actuator.joint);
         if (brakeIds.exists(brake.id) || brakeOutputs.exists(brake.releaseChannel)
           || brakeJoints.exists(actuator.joint) || brakeContacts.exists(brake.releasedSensor)
           || joint == null || (joint.type != AssemblyJointType.Continuous && joint.type
@@ -521,7 +530,8 @@ class AssemblyDefinitionCodec {
         }
         if (!contact) throw 'Brake "${brake.id}" needs its released contact on the motor joint';
         for (other in actuators) {
-          var p = other.cylinder, v = other.processVelocity;
+          final p = other.cylinder;
+          final v = other.processVelocity;
           if ((p != null && (p.channelA == brake.releaseChannel
             || p.channelB == brake.releaseChannel)) || (v != null && (v.speedChannel == brake.releaseChannel
             || v.directionChannel == brake.releaseChannel))) {
@@ -530,9 +540,9 @@ class AssemblyDefinitionCodec {
         }
       }
     }
-    var encoders = definition.encoders ?? [];
+    final encoders = definition.encoders ?? [];
     if (encoders.length > 4000) throw "Assembly has too many encoders";
-    var encoderIds = new Map<String, Bool>();
+    final encoderIds = Map<String, Bool>();
     for (encoder in encoders) {
       if (encoder == null || !validText(encoder.id) || encoderIds.exists(encoder.id) || movable.get(encoder.joint)
         == null || (encoder.kind != "incremental" && encoder.kind != "absolute")
@@ -546,13 +556,13 @@ class AssemblyDefinitionCodec {
         throw 'Assembly actuator "${actuator.id}" names an unknown encoder "${actuator.encoder}"';
     }
     // No joint may depend on itself through any chain of terms: depth-first search, 1 on the path, 2 done.
-    var visiting = new Map<String, Int>();
+    final visiting = Map<String, Int>();
     function visit(joint:String):Void {
-      var mark = visiting.get(joint);
+      final mark = visiting.get(joint);
       if (mark == 2) return;
       if (mark == 1) throw "Assembly coupled joints contain a cycle";
       visiting.set(joint, 1);
-      var sources = sourcesByTarget.get(joint);
+      final sources = sourcesByTarget.get(joint);
       if (sources != null) {
         for (source in sources) visit(source);
       }
@@ -569,8 +579,8 @@ class AssemblyDefinitionCodec {
     if (state != null && !supportedVersion(state.schemaVersion))
       return Err(UnsupportedVersion(state.schemaVersion, VERSION));
     try {
-      var flattenedState = AssemblyDefinitionFlattener.flattenState(definition, state);
-      var flattenedDefinition = AssemblyDefinitionFlattener.flattenView(definition);
+      final flattenedState = AssemblyDefinitionFlattener.flattenState(definition, state);
+      final flattenedDefinition = AssemblyDefinitionFlattener.flattenView(definition);
       return tryValidateStateForValidatedDefinition(flattenedDefinition, flattenedState);
     } catch (error:Exception) {
       return Err(ValidationFailed(error.message));
@@ -612,7 +622,7 @@ class AssemblyDefinitionCodec {
       throw "Assembly state has an invalid version, definition, or item count";
     }
 
-    var joints = new Map<String, KinematicJoint>();
+    final joints = Map<String, KinematicJoint>();
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Tree
         && hasCoordinate(joint.type)) {
@@ -620,10 +630,10 @@ class AssemblyDefinitionCodec {
           joint);
       }
     }
-    var values = new Map<String, Bool>();
-    var coordinateValues = new Map<String, Float>();
+    final values = Map<String, Bool>();
+    final coordinateValues = Map<String, Float>();
     for (coordinate in state.jointCoordinates) {
-      var joint = coordinate == null ? null : joints.get(coordinate.joint);
+      final joint = coordinate == null ? null : joints.get(coordinate.joint);
       if (joint == null || values.exists(coordinate.joint) || !Math.isFinite(coordinate.value)
         || !withinLimits(joint.limits,
         coordinate.value)) {
@@ -633,26 +643,27 @@ class AssemblyDefinitionCodec {
       coordinateValues.set(coordinate.joint, coordinate.value);
     }
     if (definition.couplings != null) {
-      var expected = new Map<String, Float>();
+      final expected = Map<String, Float>();
       for (coupling in definition.couplings) {
         var source = coordinateValues.get(coupling.source);
-        var sourceJoint = joints.get(coupling.source), targetJoint = joints.get(coupling.target);
+        final sourceJoint = joints.get(coupling.source);
+        final targetJoint = joints.get(coupling.target);
         if (sourceJoint == null || targetJoint == null) throw "Assembly coupling has a missing joint";
         if (source == null) source = sourceJoint.defaultValue;
-        var sum = expected.get(coupling.target);
+        final sum = expected.get(coupling.target);
         expected.set(coupling.target, (sum ?? 0.0) + source * coupling.ratio + coupling.offset);
       }
       for (target => sum in expected) {
         var value = coordinateValues.get(target);
-        var targetJoint = joints.get(target);
+        final targetJoint = joints.get(target);
         if (targetJoint == null) throw "Assembly coupling has a missing joint";
         if (value == null) value = targetJoint.defaultValue;
         if (Math.abs(value - sum) > 1e-7) throw 'Assembly coupling on "$target" has inconsistent state';
       }
     }
 
-    var roots = rootOccurrences(definition);
-    var seenRoots = new Map<String, Bool>();
+    final roots = rootOccurrences(definition);
+    final seenRoots = Map<String, Bool>();
     for (root in state.rootPoses) {
       if (root == null || !roots.exists(root.occurrence)
         || seenRoots.exists(root.occurrence)) {
@@ -665,11 +676,11 @@ class AssemblyDefinitionCodec {
 
   public static function rootOccurrences(definition:AssemblyDefinition):Map<String, Bool> {
     definition = AssemblyDefinitionFlattener.flattenView(definition);
-    var hasParent = new Map<String, Bool>();
+    final hasParent = Map<String, Bool>();
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Tree) hasParent.set(joint.child, true);
     }
-    var result = new Map<String, Bool>();
+    final result = Map<String, Bool>();
     for (occurrence in definition.occurrences) {
       if (!hasParent.exists(occurrence.id)) result.set(occurrence.id, true);
     }
@@ -682,7 +693,8 @@ class AssemblyDefinitionCodec {
   static function validateTree(occurrences:Map<String, AssemblyComponentOccurrence>,
       incoming:Map<String, String>):Void {
     for (id in occurrences.keys()) {
-      var path = new Map<String, Bool>(), current:Null<String> = id;
+      final path = Map<String, Bool>();
+      var current:Null<String> = id;
       while (current != null) {
         if (path.exists(current)) throw 'Assembly tree contains a cycle at "$current"';
         path.set(current, true);
@@ -714,7 +726,7 @@ class AssemblyDefinitionCodec {
 
   static function validAxis(axis:AssemblyVector):Bool {
     if (!Math.isFinite(axis.x) || !Math.isFinite(axis.y) || !Math.isFinite(axis.z)) return false;
-    var length = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+    final length = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
     return Math.isFinite(length) && Math.abs(length - 1) <= 1e-5;
   }
 
@@ -787,7 +799,7 @@ class AssemblyDefinitionCodec {
       return false;
     }
     if (actuator.gearEfficiency != null && !(actuator.gearEfficiency > 0 && actuator.gearEfficiency <= 1)) return false;
-    var curve = actuator.torqueSpeed;
+    final curve = actuator.torqueSpeed;
     if (curve != null) {
       if (curve.length == 0 || curve.length % 2 != 0) return false;
       for (index in 0...curve.length) {
@@ -799,9 +811,9 @@ class AssemblyDefinitionCodec {
       && (actuator.microsteps == null || actuator.maxStepRate == null)) {
       return false;
     }
-    var kind = actuator.drive;
+    final kind = actuator.drive;
     if (actuator.brake != null) {
-      var brake = actuator.brake;
+      final brake = actuator.brake;
       if (kind != "servo" || actuator.gearRatio != null
         || !validText(brake.id) || !validText(brake.releaseChannel) || !validText(brake.releasedSensor)
         || !(brake.holdingEffort > 0) || !Math.isFinite(brake.holdingEffort) || brake.releaseDelay < 0
@@ -811,7 +823,7 @@ class AssemblyDefinitionCodec {
       }
     }
     if (kind == null) return actuator.cylinder == null;
-    var cylinder = actuator.cylinder;
+    final cylinder = actuator.cylinder;
     if (kind == "cylinder") {
       if (cylinder == null || actuator.processVelocity != null || !(cylinder.bore > cylinder.rod && cylinder.rod > 0
         && cylinder.stroke > 0 && cylinder.pressurePa >= 0) || !Math.isFinite(cylinder.bore + cylinder.rod

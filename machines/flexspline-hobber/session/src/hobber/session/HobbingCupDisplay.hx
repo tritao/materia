@@ -11,7 +11,7 @@ import toolpathkit.motion.CutterGeometry;
 class HobbingCupDisplay {
   public static function body(inner:Float,
       outer:Float, band:Float, height:Float, end:Float, center:Array<Float>):GeometryData {
-    var geometry = CutterGeometry.sectionGeometry([
+    final geometry = CutterGeometry.sectionGeometry([
       {r: outer, z: band},
       {r: outer, z: height},
       {r: 0.0, z: height},
@@ -26,7 +26,7 @@ class HobbingCupDisplay {
       ],
       (x, y, z) -> [x, y, z],
       256);
-    var colors = geometry.stream(NksceneVertexSemantic.Color0);
+    final colors = geometry.stream(NksceneVertexSemantic.Color0);
     if (colors != null) {
       for (i in 0...colors.bytes.length) colors.bytes.set(i, 255);
     }
@@ -34,37 +34,39 @@ class HobbingCupDisplay {
   }
   public static function combine(band:GeometryData,
       body:GeometryData, center:Array<Float>, root:Float, bandTop:Float):GeometryData {
-    var a = band.vertexCount(),
-      b = body.vertexCount(),
-      positions = Bytes.alloc((a + b) * 12),
-      normals = Bytes.alloc((a + b) * 12),
-      colors = Bytes.alloc((a + b) * 4);
-    var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-      hi = [
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY
-      ],
-      at = 0;
+    final a = band.vertexCount();
+    final b = body.vertexCount();
+    final positions = Bytes.alloc((a + b) * 12);
+    final normals = Bytes.alloc((a + b) * 12);
+    final colors = Bytes.alloc((a + b) * 4);
+    final lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final hi = [
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY
+    ];
+    var at = 0;
     for (source in [band, body]) {
-      var p = source.stream(NksceneVertexSemantic.Position),
-        n = source.stream(NksceneVertexSemantic.Normal),
-        c = source.stream(NksceneVertexSemantic.Color0);
+      final p = source.stream(NksceneVertexSemantic.Position);
+      final n = source.stream(NksceneVertexSemantic.Normal);
+      final c = source.stream(NksceneVertexSemantic.Color0);
       if (p == null || n == null) throw "Cup mesh requires positions and normals";
       for (i in 0...source.vertexCount()) {
-        var x = p.bytes.getFloat(i * 12), y = p.bytes.getFloat(i * 12 + 4), z = p.bytes.getFloat(i * 12 + 8);
+        var x = p.bytes.getFloat(i * 12);
+        var y = p.bytes.getFloat(i * 12 + 4);
+        final z = p.bytes.getFloat(i * 12 + 8);
         // The upper band cap begins at the body's outside, not at its bore: remove the buried joining face.
         if (source == band && n.bytes.getFloat(i * 12 + 8) > 0.9
           && Math.abs(LengthUnit.metresToMm(z + center[2]) - bandTop) < 1e-4) {
-          var rx = LengthUnit.metresToMm(x + center[0]),
-            ry = LengthUnit.metresToMm(y + center[1]),
-            r = Math.sqrt(rx * rx + ry * ry);
+          final rx = LengthUnit.metresToMm(x + center[0]);
+          final ry = LengthUnit.metresToMm(y + center[1]);
+          final r = Math.sqrt(rx * rx + ry * ry);
           if (r < root) {
             x = LengthUnit.mmToMetres(rx * root / r) - center[0];
             y = LengthUnit.mmToMetres(ry * root / r) - center[1];
           }
         }
-        var point = [x, y, z];
+        final point = [x, y, z];
         for (axis in 0...3) {
           positions.setFloat(at * 12 + axis * 4, point[axis]);
           normals.setFloat(at * 12 + axis * 4, n.bytes.getFloat(i * 12 + axis * 4));
@@ -78,17 +80,19 @@ class HobbingCupDisplay {
         at++;
       }
     }
-    var corners:Array<Int> = [];
+    final corners:Array<Int> = [];
     for (source in [band, body]) {
       for (t in 0...source.triangleCount()) {
-        var local = [for (k in 0...3) source.indexAt(t * 3 + k)], offset = source == body ? a : 0;
+        final local = [for (k in 0...3) source.indexAt(t * 3 + k)];
+        final offset = source == body ? a : 0;
         // Omit the band/body joining cap, including whole radial cells beneath the body.
         var buried = source == band;
         for (i in local) {
-          var p = source.stream(NksceneVertexSemantic.Position), n = source.stream(NksceneVertexSemantic.Normal);
+          final p = source.stream(NksceneVertexSemantic.Position);
+          final n = source.stream(NksceneVertexSemantic.Normal);
           if (p == null || n == null) throw "Cup mesh streams absent";
-          var rx = LengthUnit.metresToMm(p.bytes.getFloat(i * 12) + center[0]),
-            ry = LengthUnit.metresToMm(p.bytes.getFloat(i * 12 + 4) + center[1]);
+          final rx = LengthUnit.metresToMm(p.bytes.getFloat(i * 12) + center[0]);
+          final ry = LengthUnit.metresToMm(p.bytes.getFloat(i * 12 + 4) + center[1]);
           if (n.bytes.getFloat(i * 12 + 8) < 0.9
             || Math.abs(LengthUnit.metresToMm(p.bytes.getFloat(i * 12 + 8) + center[2]) - bandTop)
             > 1e-4 || Math.sqrt(rx * rx + ry * ry) > root + 1e-5) {
@@ -96,18 +100,18 @@ class HobbingCupDisplay {
           }
         }
         if (buried) continue;
-        var ids = [for (i in local) i + offset],
-          u = [for (k in 0...3) positions.getFloat(ids[1] * 12 + k * 4) - positions.getFloat(ids[0] * 12 + k * 4)],
-          v = [for (k in 0...3) positions.getFloat(ids[2] * 12 + k * 4) - positions.getFloat(ids[0] * 12 + k * 4)];
-        var cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        final ids = [for (i in local) i + offset];
+        final u = [for (k in 0...3) positions.getFloat(ids[1] * 12 + k * 4) - positions.getFloat(ids[0] * 12 + k * 4)];
+        final v = [for (k in 0...3) positions.getFloat(ids[2] * 12 + k * 4) - positions.getFloat(ids[0] * 12 + k * 4)];
+        final cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
         if (cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2] > 1e-30) {
           for (i in ids) corners.push(i);
         }
       }
     }
-    var indices = Bytes.alloc(corners.length * 4);
+    final indices = Bytes.alloc(corners.length * 4);
     for (i in 0...corners.length) indices.setInt32(i * 4, corners[i]);
-    return new GeometryData().addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, a + b,
+    return GeometryData().addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, a + b,
       12).addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normals, a + b,
       12).addStream(NksceneVertexSemantic.Color0,
       NksceneVertexFormat.Unorm8x4,

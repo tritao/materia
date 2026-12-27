@@ -12,7 +12,7 @@ import std.collections.ReadonlyArray;
 class SketchDiagnosisTools {
   /** The constraints the solver blames (in conflict, or redundant), visible ones only. */
   public static function culprits(editor:SketchEditor):ReadonlyArray<String> {
-    var diagnostic = editor.diagnostic();
+    final diagnostic = editor.diagnostic();
     if (diagnostic == null || (diagnostic.status != "conflicting" && diagnostic.status != "redundant"
       && diagnostic.status != "nonconvergent")) {
       return [];
@@ -22,7 +22,7 @@ class SketchDiagnosisTools {
 
   /** Selects the culprits (and nothing else); false when there are none. */
   public static function selectCulprits(editor:SketchEditor):Bool {
-    var ids = culprits(editor);
+    final ids = culprits(editor);
     if (ids.length == 0)
       return false;
     editor.selection.clear();
@@ -37,14 +37,14 @@ class SketchDiagnosisTools {
     out (fewer degrees of freedom first: they keep more of the design).
    */
   public static function resolutionSets(editor:SketchEditor):Array<ResolutionSet> {
-    var diagnostic = editor.diagnostic();
+    final diagnostic = editor.diagnostic();
     if (diagnostic == null || (diagnostic.status != "conflicting" && diagnostic.status != "redundant"
       && diagnostic.status != "nonconvergent")) {
       return [];
     }
-    var candidates:Array<Array<String>> = [];
-    var add = function(ids:Array<String>):Void {
-      var sorted = ids.copy();
+    final candidates:Array<Array<String>> = [];
+    final add = function(ids:Array<String>):Void {
+      final sorted = ids.copy();
       std.Comparison.sort(sorted);
       for (known in candidates) {
         if (known.join(",") == sorted.join(","))
@@ -53,7 +53,7 @@ class SketchDiagnosisTools {
       if (sorted.length > 0)
         candidates.push(sorted);
     };
-    var report = diagnostic.report;
+    final report = diagnostic.report;
     if (report != null) {
       for (group in report.dependencyGroups) {
         for (owner in group.owners)
@@ -65,9 +65,9 @@ class SketchDiagnosisTools {
       for (id in diagnostic.constraintIds)
         add([id]);
     }
-    var draft = editor.peek();
-    var seed = editor.solution();
-    var sets = [for (ids in candidates) tried(draft, seed, ids)];
+    final draft = editor.peek();
+    final seed = editor.solution();
+    final sets = [for (ids in candidates) tried(draft, seed, ids)];
     sets.sort(function(a:ResolutionSet, b:ResolutionSet):Int {
       if (a.restores != b.restores)
         return a.restores ? -1 : 1;
@@ -82,23 +82,23 @@ class SketchDiagnosisTools {
 
   private static function tried(draft:ConstrainedSketch, seed:Null<cadkit.sketch.SolvedSketch>,
       ids:Array<String>):ResolutionSet {
-    var trial = draft.copy();
+    final trial = draft.copy();
     for (id in ids)
       trial.removeConstraint(id);
     try {
-      var solved = trial.solve(seed);
-      var status = solved.diagnostic.status;
-      return new ResolutionSet(ids, status != "conflicting" && status != "nonconvergent",
+      final solved = trial.solve(seed);
+      final status = solved.diagnostic.status;
+      return ResolutionSet(ids, status != "conflicting" && status != "nonconvergent",
         status == "under-constrained" || status == "fully-constrained",
         solved.diagnostic.degreesOfFreedom);
     } catch (_:SketchSolveError) {
-      return new ResolutionSet(ids, false, false, 0);
+      return ResolutionSet(ids, false, false, 0);
     }
   }
 
   /** Deletes the constraints of a resolution set, as one undoable edit. */
   public static function resolve(editor:SketchEditor, set:ResolutionSet):SketchActionResult {
-    var result = editor.apply("Resolve", function(draft:ConstrainedSketch):Void {
+    final result = editor.apply("Resolve", function(draft:ConstrainedSketch):Void {
       for (id in set.constraintIds)
         draft.removeConstraint(id);
     });
@@ -109,13 +109,13 @@ class SketchDiagnosisTools {
 
   /** Deletes the constraints that only repeat others (the solver's suggestion for a redundant sketch). */
   public static function removeRedundant(editor:SketchEditor):SketchActionResult {
-    var diagnostic = editor.diagnostic();
+    final diagnostic = editor.diagnostic();
     if (diagnostic == null || diagnostic.status != "redundant" || diagnostic.report == null)
       return SketchActionResult.failure("nothing is redundant");
-    var ids = diagnostic.report.suggestedRemovals;
+    final ids = diagnostic.report.suggestedRemovals;
     if (ids.length == 0)
       return SketchActionResult.failure("no constraint can be removed without losing rank");
-    var result = editor.apply("Remove redundant", function(draft:ConstrainedSketch):Void {
+    final result = editor.apply("Remove redundant", function(draft:ConstrainedSketch):Void {
       for (id in ids)
         draft.removeConstraint(id);
     });
@@ -126,8 +126,8 @@ class SketchDiagnosisTools {
 
   /** Constraints whose id contains `text` (any case), of `kind` when it is given ("" for any). Hidden rows are never listed. */
   public static function find(sketch:ConstrainedSketch, text:String, kind:String = ""):Array<String> {
-    var needle = text.toLowerCase();
-    var result:Array<String> = [];
+    final needle = text.toLowerCase();
+    final result:Array<String> = [];
     for (constraint in sketch.viewConstraints()) {
       if (!constraint.id.startsWith("ext.") && (kind == "" || constraint.kind == kind)
         && (needle == "" || constraint.id.toLowerCase().contains(needle))) {

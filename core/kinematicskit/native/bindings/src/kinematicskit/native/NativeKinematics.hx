@@ -8,15 +8,14 @@ import kinematicskit.KinematicModel;
  * `kinematicskit.h`). Owns the native handle; call `dispose` when done.
  */
 class NativeKinematics implements std.Disposable {
-  public final model:KinematicModel;
   final owner:Ownedkk_model_handle;
   var disposed = false;
 
-  public function new(model:KinematicModel) {
+  public function new(public final model:KinematicModel) {
     if (model == null) throw "Native kinematics requires a model";
-    this.model = model;
-    var ints = packInts(model), reals = packReals(model);
-    var created = KinematicsKitNative.kk_model_create(ints, reals);
+    final ints = packInts(model);
+    final reals = packReals(model);
+    final created = KinematicsKitNative.kk_model_create(ints, reals);
     check(created.status, "model.create");
     owner = created.out_model;
   }
@@ -24,7 +23,7 @@ class NativeKinematics implements std.Disposable {
   /** World poses of every body, seven floats each, for DOF values `q` (and optional root poses, seven per body). */
   public function forward(q:Array<Float>, ?rootPoses:Array<Float>):Array<Float> {
     requireLive();
-    var result = KinematicsKitNative.kk_forward(owner.borrow(),
+    final result = KinematicsKitNative.kk_forward(owner.borrow(),
       q,
       rootPoses ?? [],
       model.bodyCount() * 7);
@@ -35,7 +34,7 @@ class NativeKinematics implements std.Disposable {
   /** 6 x `columns.length` Jacobian (row-major) of a world point on `body`, over the listed DOFs. */
   public function pointJacobian(q:Array<Float>, body:Int, point:Array<Float>, columns:Array<Int>):Array<Float> {
     requireLive();
-    var result = KinematicsKitNative.kk_point_jacobian(owner.borrow(), q, body, point, columns, 6 * columns.length);
+    final result = KinematicsKitNative.kk_point_jacobian(owner.borrow(), q, body, point, columns, 6 * columns.length);
     check(result.status, "point_jacobian");
     return result.out_jacobian;
   }
@@ -48,7 +47,7 @@ class NativeKinematics implements std.Disposable {
 
   /** The integer half of the packed model (format 2). */
   public static function packInts(model:KinematicModel):Array<Int> {
-    var ints = [
+    final ints = [
       2,
       model.bodyCount(),
       model.jointCount(),
@@ -75,7 +74,7 @@ class NativeKinematics implements std.Disposable {
 
   /** The floating-point half of the packed model (format 2). */
   public static function packReals(model:KinematicModel):Array<Float> {
-    var reals:Array<Float> = [];
+    final reals:Array<Float> = [];
     for (pose in model.bodyRootPoses) {
       reals.push(pose.x);
       reals.push(pose.y);

@@ -20,7 +20,6 @@ class PlanningLimits {
   public final assumptions:Array<String>;
   public final modelRevision:Int64;
   public final calibrationRevision:Int64;
-  final model:RobotModel;
   final steady:SteadyLoads;
 
   public static function of(model:RobotModel,
@@ -30,9 +29,9 @@ class PlanningLimits {
       ?jointJerk:Array<Float>,
       ?modelRevision:Int64,
       ?calibrationRevision:Int64):PlanningLimits {
-    return new PlanningLimits(model,
+    return PlanningLimits(model,
       jointIds,
-      steady ?? new SteadyLoads(),
+      steady ?? SteadyLoads(),
       defaultAcceleration,
       jointJerk,
       modelRevision,
@@ -56,7 +55,7 @@ class PlanningLimits {
       calibrationRevision);
   }
 
-  function new(model:RobotModel,
+  function new(final model:RobotModel,
       jointIds:Array<String>,
       steady:SteadyLoads,
       defaultAcceleration:Float,
@@ -69,7 +68,6 @@ class PlanningLimits {
     }
     positive(defaultAcceleration, "default acceleration");
     if (jointJerk != null && jointJerk.length != jointIds.length) throw "Planning jerk limits need one value per joint";
-    this.model = model;
     this.modelRevision = modelRevision ?? Int64.ofInt(1);
     this.calibrationRevision = calibrationRevision ?? Int64.ofInt(0);
     this.jointIds = jointIds.copy();
@@ -80,13 +78,13 @@ class PlanningLimits {
     jerk = [];
     jerkProvenance = [];
     assumptions = [];
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (index in 0...jointIds.length) {
-      var id = jointIds[index];
+      final id = jointIds[index];
       if (seen.exists(id)) throw 'Planning joint "$id" is repeated';
       seen.set(id, true);
-      var bound = model.coupledLimits(id, this.steady);
-      var speed = bound.velocity;
+      final bound = model.coupledLimits(id, this.steady);
+      final speed = bound.velocity;
       if (speed == null) throw 'Planning joint "$id" has no velocity limit';
       positive(speed, 'joint "$id" velocity');
       var accel = bound.maxAcceleration;
@@ -113,7 +111,7 @@ class PlanningLimits {
   }
 
   public function requireGroup(group:KinematicGroup):Void {
-    var ids = [for (id in group.jointIds()) '$id'];
+    final ids = [for (id in group.jointIds()) '$id'];
     if (ids.length != jointIds.length) throw "Planning limits do not match the group's joints";
     for (index in 0...ids.length) {
       if (ids[index]
@@ -124,11 +122,11 @@ class PlanningLimits {
   }
 
   public function validation(?modelRevision:Int64, ?calibrationRevision:Int64):ValidationLimits {
-    var result = new ValidationLimits(jointIds.length,
+    final result = ValidationLimits(jointIds.length,
       modelRevision ?? this.modelRevision,
       calibrationRevision ?? this.calibrationRevision);
     for (index in 0...jointIds.length) {
-      var bound = bounds[index];
+      final bound = bounds[index];
       if (bound.lower < bound.upper) result.position(index, bound.lower, bound.upper);
       result.velocity(index, velocity[index]);
       result.acceleration(index, acceleration[index]);
@@ -137,16 +135,16 @@ class PlanningLimits {
     return result;
   }
 
-  public function startTolerances(position:Float):StartTolerances return new StartTolerances([for (_ in jointIds)
+  public function startTolerances(position:Float):StartTolerances return StartTolerances([for (_ in jointIds)
     position],
     [for (value in acceleration) value * 0.01],
     [for (value in jerk) value * 0.01]);
 
   /** Check the original drive model with the same steady loads used to derive its caps. */
   public function check(?options:PlanCheckOptions):PlanCheck {
-    var settings = options?.copy() ?? new PlanCheckOptions();
+    final settings = options?.copy() ?? PlanCheckOptions();
     settings.steady = steady.copy();
-    return new PlanCheck(model, jointIds, settings);
+    return PlanCheck(model, jointIds, settings);
   }
 
   static function positive(value:Float, label:String):Void {

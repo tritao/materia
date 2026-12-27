@@ -56,7 +56,8 @@ class Enclosure {
     for (input in inputs) {
       final id = try Plan.identity(input.header);
       if (input.use.trim() == "") return Err('Room #$id requires a use');
-      final x = try Plan.mm(input.x, '#$id.x'), y = try Plan.mm(input.y, '#$id.y');
+      final x = try Plan.mm(input.x, '#$id.x');
+      final y = try Plan.mm(input.y, '#$id.y');
       for (w in level.walls) {
         if (w.independent() && x >= w.x && x <= w.endX() && y >= w.y && y <= w.endY())
           return Err('Room #$id point lies on wall #${w.id}');
@@ -73,8 +74,9 @@ class Enclosure {
   function footprint(id:String, name:String, use:String):Result<bimkit.core.Space, String> {
     // Merge matching vertical runs so unrelated wall endpoints do not split floor panels.
     final panels:Array<bimkit.core.FootprintPart> = [];
-    final last = new Map<Int, Int>();
-    var west = parts[0].west, east = parts[0].east;
+    final last = Map<Int, Int>();
+    var west = parts[0].west;
+    var east = parts[0].east;
     for (p in parts) {
       west = west.min(p.west);
       east = east.max(p.east);
@@ -83,15 +85,15 @@ class Enclosure {
       final i = last.get(p.west);
       if (i != null && panels[i].east() == p.east && panels[i].north() == p.south) {
         final prev = panels[i];
-        panels[i] = new bimkit.core.FootprintPart(prev.id, p.west, prev.y, prev.width, p.north - prev.y);
+        panels[i] = bimkit.core.FootprintPart(prev.id, p.west, prev.y, prev.width, p.north - prev.y);
       } else {
         final key = panels.length == 0 ? id : id + "-strip-" + panels.length;
         last.set(p.west, panels.length);
-        panels.push(new bimkit.core.FootprintPart(key, p.west, p.south, p.east - p.west, p.north - p.south));
+        panels.push(bimkit.core.FootprintPart(key, p.west, p.south, p.east - p.west, p.north - p.south));
       }
     }
     final first = panels[0];
-    return Ok(new bimkit.core.Space(id, name, use, first.x, first.y, first.width, first.depth, panels.slice(1)));
+    return Ok(bimkit.core.Space(id, name, use, first.x, first.y, first.width, first.depth, panels.slice(1)));
   }
 
   /** Sweep horizontal bands. Only positive-width gaps connect adjacent bands. */
@@ -99,17 +101,18 @@ class Enclosure {
     final walls = level.walls.filter(w -> w.independent());
     if (walls.length < 4) return [];
     walls.sort((a, b) -> std.Comparison.compare(a.x, b.x));
-    final rows = new Map<Int, Bool>();
+    final rows = Map<Int, Bool>();
     for (w in walls) {
       rows.set(w.y, true);
       rows.set(w.endY(), true);
     }
     final ys = [for (y in rows.keys()) y];
     ys.sort((a, b) -> std.Comparison.compare(a, b));
-    final outside = new Region();
+    final outside = Region();
     final cells:Array<Cell> = [];
     final contacts:Array<Contact> = [];
-    final left = -2147483647 - 1, right = 2147483647;
+    final left = -2147483647 - 1;
+    final right = 2147483647;
     var below:Array<Span> = [{west: left, east: right, region: outside}];
     for (i in 0...ys.length) {
       final y = ys[i];
@@ -121,9 +124,9 @@ class Enclosure {
         if (!w.vertical || w.y > y || w.endY() <= y) continue;
         var region = outside;
         if (above.length > 0) {
-          region = new Region();
+          region = Region();
           final top = ys[i + 1];
-          cells.push({strip: new Strip(west, w.x, y, top), region: region});
+          cells.push({strip: Strip(west, w.x, y, top), region: region});
           contacts.push({a: above[above.length - 1].region, b: region, length: top * 1.0 - y});
         }
         above.push({west: west, east: w.x, region: region});
@@ -132,10 +135,14 @@ class Enclosure {
       above.push({west: west, east: right, region: outside});
 
       // Intersect two ordered interval lists. Contiguous split walls seal a gap together.
-      var j = 0, k = 0, h = 0;
+      var j = 0;
+      var k = 0;
+      var h = 0;
       while (j < below.length && k < above.length) {
-        final a = below[j], b = above[k];
-        final start = a.west.max(b.west), end = a.east.min(b.east);
+        final a = below[j];
+        final b = above[k];
+        final start = a.west.max(b.west);
+        final end = a.east.min(b.east);
         if (start < end && a.region != b.region) {
           var cursor = start;
           while (h < barriers.length && barriers[h].x <= cursor && cursor < end) {
@@ -152,14 +159,14 @@ class Enclosure {
     }
 
     final found:Array<Enclosure> = [];
-    final groups = new Map<Region, Enclosure>();
+    final groups = Map<Region, Enclosure>();
     for (cell in cells) {
       final root = cell.region.root();
       if (root == outside.root()) continue;
       final p = cell.strip;
       var face = groups.get(root);
       if (face == null) {
-        face = new Enclosure(p);
+        face = Enclosure(p);
         groups.set(root, face);
         found.push(face);
       }

@@ -19,7 +19,7 @@ import std.fs.TempDir;
 
 /** A host-approved project part bound as a recipe family: type edits, overrides, history and reload. */
 class ProjectFamilyTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function near(actual:Float, expected:Float, message:String):Void
     check(Math.abs(actual - expected) < 1e-5, '$message: $actual, expected $expected');
@@ -33,7 +33,7 @@ class ProjectFamilyTests {
   }
 
   static function approve(source:String, id:String = "b1", ?manifest:String):ComponentRegistry {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     registry.register(bind(source, ["thickness" => "a1"], id, manifest).unwrap());
     return registry;
   }
@@ -56,7 +56,9 @@ class ProjectFamilyTests {
   /** `yaw` turns the frame about Z; its +Y, the face normal, stays on -Z. */
   static function connectorAt(view:RecipeProjection, id:String, x:Float, yaw:Float):Void {
     final plane = view.connector(id, "base").location.plane;
-    final origin = plane.origin, axis = plane.xDirection, normal = plane.normal;
+    final origin = plane.origin;
+    final axis = plane.xDirection;
+    final normal = plane.normal;
     near(origin.x, x, '#$id connector x');
     near(origin.y, 0, '#$id connector y');
     near(origin.z, 0, '#$id connector z');
@@ -76,7 +78,7 @@ class ProjectFamilyTests {
     check(bind(part, ["depth" => "a1", "height" => "a1"]).isErr(), "Bound one input twice");
     check(bind(part, ["thickness" => "b2"]).isErr(), "Exposed a feature as a parameter");
     check(RecipeDocument.loadRegistered(std.document.Document.parse(assembly).unwrap(), ["b1" => part],
-      new ComponentRegistry()).isErr(), "Project files implicitly registered a family");
+      ComponentRegistry()).isErr(), "Project files implicitly registered a family");
 
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
@@ -90,10 +92,10 @@ class ProjectFamilyTests {
     Files.writeText(directory + "/mixed.assembly.hxon", mixed).unwrap();
     Files.writeText(partRoot, Files.readText(path).unwrap().replace('root = "a1"',
       'root = "b1"\n  document "Mixed" #a2 { kind = "assembly" source = "mixed.assembly.hxon" }')).unwrap();
-    final publisher = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/publish.json", projectPath: partRoot);
+    final publisher = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/publish.json", projectPath: partRoot);
     defer publisher.dispose();
     final origin = publisher.session;
-    final draft = origin.familyDraft() ?? throw new Exception("Missing publication controls");
+    final draft = origin.familyDraft() ?? throw Exception("Missing publication controls");
     check(draft.inputs.length == 1 && draft.inputs[0].name == "thickness", "Exposed a formula or missed a length");
     draft.toggle("a1");
     draft.base = true;
@@ -113,10 +115,10 @@ class ProjectFamilyTests {
     check(publishedIface.exportedParams.length == 1 && publishedIface.exportedParams[0].id == "a1"
       && publishedIface.exportedParams[0].name == "thickness" && publishedIface.hasBasePort,
       "Published .part.hxon missing expected exported input or base port");
-    final manifest = origin.designProject ?? throw new Exception("Missing project");
+    final manifest = origin.designProject ?? throw Exception("Missing project");
     final pair = manifest.read("a1").item.link;
     EditorSessionManager.openProjectLink(publisher, manifest, pair);
-    final opened = publisher.session.mechanical ?? throw new Exception("Published family unavailable to assembly tab");
+    final opened = publisher.session.mechanical ?? throw Exception("Published family unavailable to assembly tab");
     sized(opened.current, "c1", 5);
     connectorAt(opened.current, "c2", 50, 90);
     check(!machinekit.component.MachineKitComponents.defaultRegistry().has("project:b1"), "Published globally");
@@ -129,29 +131,29 @@ class ProjectFamilyTests {
     final copiedManifest = copiedDir + "/copied.project.hxon";
     Files.writeText(copiedManifest,
       Embed.text("../../../../manufacturing/machinekit/tests/authoring/spacer.project.hxon")).unwrap();
-    final portable = new ProjectDocumentSession(false);
+    final portable = ProjectDocumentSession(false);
     defer portable.dispose();
     check(portable.tryOpenDesign(copiedManifest), "Copied project with self-describing part failed to open");
-    final portableMech = portable.mechanical ?? throw new Exception("Missing portable assembly");
+    final portableMech = portable.mechanical ?? throw Exception("Missing portable assembly");
     sized(portableMech.current, "c1", 5);
     connectorAt(portableMech.current, "c2", 50, 90);
     check(!Files.readText(copiedManifest).unwrap().contains("family"),
       "Copied manifest should not need a family block");
 
-    final restricted = new ProjectDocumentSession(false, new ComponentRegistry());
+    final restricted = ProjectDocumentSession(false, ComponentRegistry());
     defer restricted.dispose();
     restricted.openLinked(manifest.read("b1"));
     check(restricted.familyDraft() == null, "Explicit host allowed publishing");
     var refused = false;
     try restricted.openLinked(manifest.read("a1")) catch (_:Exception) refused = true;
     check(refused && restricted.scene.part != null, "Manifest bypassed the host registry");
-    final restart = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/restart.json", projectPath: partRoot);
+    final restart = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/restart.json", projectPath: partRoot);
     defer restart.dispose();
-    final restored = restart.session.designProject ?? throw new Exception("Missing restored manifest");
+    final restored = restart.session.designProject ?? throw Exception("Missing restored manifest");
     check(restart.session.familyDraft()?.published == true, "Publication lost on restart");
     EditorSessionManager.openProjectLink(restart, restored, restored.read("a2").item.link);
     final target = restart.session;
-    final recipe = target.mechanical ?? throw new Exception("Missing mixed assembly");
+    final recipe = target.mechanical ?? throw Exception("Missing mixed assembly");
     final first = recipe.current.source;
     check(app.blueprint.SubassemblyEdit.families(target).exists(link -> link.id == "b1"),
       "Self-describing part not discovered in SubassemblyEdit.families");
@@ -169,16 +171,16 @@ class ProjectFamilyTests {
     check(blocks.count(block -> block.kind.endsWith("Type")) == 1, "Duplicate shared type");
     edit(recipe, one, 7);
     target.save();
-    final reload = new ProjectDocumentSession(false);
+    final reload = ProjectDocumentSession(false);
     defer reload.dispose();
     reload.openLinked(restored.read("a2"));
-    final loaded = reload.mechanical ?? throw new Exception("Missing saved assembly");
+    final loaded = reload.mechanical ?? throw Exception("Missing saved assembly");
     sized(loaded.current, one, 7);
     sized(loaded.current, two, 5);
     check(loaded.current.source.document.source.contains("// retained"), "Lost assembly comments");
 
     function selection():ComponentRegistry {
-      final linked = ProjectFiles.open(path).unwrap().byId("b1") ?? throw new Exception("Missing part");
+      final linked = ProjectFiles.open(path).unwrap().byId("b1") ?? throw Exception("Missing part");
       return approve(linked.document.source, linked.link.id, path);
     }
     final registry = selection();
@@ -189,10 +191,10 @@ class ProjectFamilyTests {
       "Shared an approval across manifests");
     check(RecipeDocument.loadRegistered(parsed, ["b1" => part.replace("y = 20mm", "y = 23mm")],
       approve(part), path).isErr(), "Rebound a frozen family without approval");
-    final session = new ProjectDocumentSession(false, registry);
+    final session = ProjectDocumentSession(false, registry);
     defer session.dispose();
     check(session.tryOpenDesign(path), "Manifest did not open");
-    final project = session.mechanical ?? throw new Exception("Missing assembly");
+    final project = session.mechanical ?? throw Exception("Missing assembly");
     sized(project.current, "c1", 5);
     sized(project.current, "c2", 5);
     connectorAt(project.current, "c1", 0, 0);
@@ -225,11 +227,11 @@ class ProjectFamilyTests {
     session.save();
     check(Files.readText(directory + "/spacer.part.hxon").unwrap() == publishedPart, "Edited the part template");
     check(Files.readText(directory + "/spacer-pair.assembly.hxon").unwrap() == saved, "Lost assembly edits");
-    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json",
+    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json",
       projectPath: path, recipeRegistry: selection());
     defer editor.dispose();
     final next = editor.session;
-    final reopened = next.mechanical ?? throw new Exception("Missing reopened assembly");
+    final reopened = next.mechanical ?? throw Exception("Missing reopened assembly");
     sized(reopened.current, "c1", 6);
     sized(reopened.current, "c2", 8);
     connectorAt(reopened.current, "c2", 50, 90);
@@ -237,11 +239,11 @@ class ProjectFamilyTests {
     // The same ID bound to other source builds that source, without disturbing the first binding.
     final deeper = part.replace("y = 20mm", "y = 30mm");
     check(deeper != part, "Fixture depth was not replaced");
-    final rebound = new RecipeProject("project-family-rebound", load(saved, approve(deeper)));
+    final rebound = RecipeProject("project-family-rebound", load(saved, approve(deeper)));
     defer rebound.close();
     sized(rebound.current, "c1", 6, 30);
     sized(rebound.current, "c2", 8, 30);
-    final original = new RecipeProject("project-family-original", load(saved, registry));
+    final original = RecipeProject("project-family-original", load(saved, registry));
     defer original.close();
     sized(original.current, "c1", 6);
     sized(original.current, "c2", 8);
@@ -257,7 +259,7 @@ class ProjectFamilyTests {
       EditorSessionManager.retryPendingRefresh(editor);
       return next.assemblyRefreshError;
     }
-    function current():RecipeProject return next.mechanical ?? throw new Exception("Refresh lost the assembly");
+    function current():RecipeProject return next.mechanical ?? throw Exception("Refresh lost the assembly");
     function refreshed(depth:Float, previous:RecipeProject, message:String):Void {
       final active = current();
       check(active != previous && next.assemblyRefreshError == null && !next.isDirty() && !active.document.canUndo,
@@ -277,7 +279,7 @@ class ProjectFamilyTests {
     final kept = current();
     final missing = deeper.replace("#a1 {", "#a9 {");
     check(missing != deeper, "Fixture parameter ID was not replaced");
-    final warning = savePart(missing) ?? throw new Exception("Accepted a part without its exposed parameter");
+    final warning = savePart(missing) ?? throw Exception("Accepted a part without its exposed parameter");
     check(warning.contains("#a1") && next.assemblyRefreshError == warning, 'Unexpected warning: $warning');
     check(current() == kept && !kept.current.isClosed(), "Failed refresh replaced the assembly");
     sized(kept.current, "c1", 6, 30);
@@ -291,7 +293,7 @@ class ProjectFamilyTests {
     final unsaved = current();
     edit(unsaved, "c2", 7);
     final refusal = savePart(part.replace("y = 20mm", "y = 25mm"))
-      ?? throw new Exception("Refreshed a dirty assembly");
+      ?? throw Exception("Refreshed a dirty assembly");
     check(refusal.contains("unsaved changes"), 'Unexpected refusal: $refusal');
     check(current() == unsaved && next.isDirty() && unsaved.document.canUndo, "Refusal discarded the pending edit");
     sized(unsaved.current, "c1", 6, 40);

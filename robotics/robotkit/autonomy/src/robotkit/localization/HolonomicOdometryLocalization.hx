@@ -12,10 +12,6 @@ import spatialkit.Pose2;
  * joints/geometry directly from the authored holonomic role.
  */
 class HolonomicOdometryLocalization implements Localization {
-  public final referenceFrame:String;
-  public final bodyFrame:String;
-  public final variancePerMeter:Float;
-  public final yawVariancePerRadian:Float;
 
   final odometry:HolonomicOdometry;
   var varianceX:Float = 0.0;
@@ -26,32 +22,28 @@ class HolonomicOdometryLocalization implements Localization {
   public function new(wheelJoints:Array<Int>,
       wheelRadius:Float,
       baseRadius:Float,
-      referenceFrame:String = "odom",
-      bodyFrame:String = "base",
-      variancePerMeter:Float = 0.01,
-      yawVariancePerRadian:Float = 0.02,
+      public final referenceFrame:String = "odom",
+      public final bodyFrame:String = "base",
+      public final variancePerMeter:Float = 0.01,
+      public final yawVariancePerRadian:Float = 0.02,
       ?initialPose:Pose2) {
     if (!Math.isFinite(variancePerMeter) || variancePerMeter < 0.0 || !Math.isFinite(yawVariancePerRadian)
       || yawVariancePerRadian < 0.0) {
       throw "Holonomic odometry noise rates must be finite and non-negative";
     }
-    this.referenceFrame = referenceFrame;
-    this.bodyFrame = bodyFrame;
-    this.variancePerMeter = variancePerMeter;
-    this.yawVariancePerRadian = yawVariancePerRadian;
-    odometry = new HolonomicOdometry(wheelJoints, wheelRadius, baseRadius, initialPose);
+    odometry = HolonomicOdometry(wheelJoints, wheelRadius, baseRadius, initialPose);
   }
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
-    var pose = odometry.update(snapshot);
+    final pose = odometry.update(snapshot);
     varianceX += variancePerMeter * Math.abs(odometry.lastDistance);
     varianceY += variancePerMeter * Math.abs(odometry.lastLateralDistance);
     varianceYaw += yawVariancePerRadian * Math.abs(odometry.lastHeadingChange);
-    currentState = new LocalizationState(snapshot.sourceSequence,
+    currentState = LocalizationState(snapshot.sourceSequence,
       pose,
       referenceFrame,
       bodyFrame,
-      new PoseCovariance2(varianceX, 0.0, 0.0, varianceY, 0.0, varianceYaw),
+      PoseCovariance2(varianceX, 0.0, 0.0, varianceY, 0.0, varianceYaw),
       LocalizationQuality.Degraded,
       snapshot.sourceTimestampNs,
       snapshot.receivedTimestampNs,

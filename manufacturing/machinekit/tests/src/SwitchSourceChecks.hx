@@ -23,10 +23,10 @@ class SwitchSourceChecks {
   }
 
   static function finger():MachineAssembly {
-    var result = new MachineAssembly();
-    result.addComponent("base", new GaugeFinger());
-    result.addComponent("finger", new GaugeFinger());
-    result.addMateOnAxis("hinge", "revolute", "base", "mount", "finger", "mount", new AssemblyVector(1, 0, 0), 0, {
+    final result = MachineAssembly();
+    result.addComponent("base", GaugeFinger());
+    result.addComponent("finger", GaugeFinger());
+    result.addMateOnAxis("hinge", "revolute", "base", "mount", "finger", "mount", AssemblyVector(1, 0, 0), 0, {
       lower: -0.1,
       upper: 0,
       velocity: null,
@@ -39,15 +39,15 @@ class SwitchSourceChecks {
   }
 
   static function cell(wire:Bool):MachineAssembly {
-    var result = new MachineAssembly();
+    final result = MachineAssembly();
     result.include("module", finger());
-    result.addComponent("controller", new PressBrakeController(0, 1, 0, 0), AssemblyFrames.translation(1000, 0, 0));
+    result.addComponent("controller", PressBrakeController(0, 1, 0, 0), AssemblyFrames.translation(1000, 0, 0));
     if (wire) result.connectPorts("contact-input", "module/finger", "contact", "controller", "input1");
     return result;
   }
 
   static function owner(scene:SceneArtifactData):Void {
-    var controllers = scene.controllers;
+    final controllers = scene.controllers;
     if (controllers == null || controllers.length != 1
       || controllers[0].kind != materia.project.CabinetKind.PressBrake) {
       throw "A passive switch needs its declared press cabinet";
@@ -59,10 +59,10 @@ class SwitchSourceChecks {
   }
 
   static function installedPress(withR:Bool):Void {
-    var assembly = new MachineAssembly();
-    assembly.include("press", new PressBrake(withR));
-    var drives = withR ? ["depth", "gaugeX", "gaugeR"] : ["depth", "gaugeX"];
-    assembly.addComponent("controller", new PressBrakeController(drives.length, 2, 0, 2),
+    final assembly = MachineAssembly();
+    assembly.include("press", PressBrake(withR));
+    final drives = withR ? ["depth", "gaugeX", "gaugeR"] : ["depth", "gaugeX"];
+    assembly.addComponent("controller", PressBrakeController(drives.length, 2, 0, 2),
       AssemblyFrames.translation(1500, 0, 0));
     for (i in 0...drives.length) {
       assembly.connectPorts('axis${i + 1}', "controller", 'axis${i + 1}',
@@ -76,13 +76,13 @@ class SwitchSourceChecks {
       assembly.connectPorts('finger${i + 1}', i == 0 ? "press/fingerLeft" : "press/fingerRight",
         "contact", "controller", 'input${i + 1}');
     }
-    var model = new cadkit.modeling.AssemblyModel("mm");
+    final model = cadkit.modeling.AssemblyModel("mm");
     assembly.addTo(model, "");
-    var definition = model.definition("wired-press");
-    var wiring = machinekit.assembly.ControllerWiring.of(assembly, definition);
+    final definition = model.definition("wired-press");
+    final wiring = machinekit.assembly.ControllerWiring.of(assembly, definition);
     check(wiring != null && wiring.controllers.length == 1, "Installed press has one wired motion owner");
     if (wiring == null) throw "Installed press lost its cabinet wiring";
-    var cabinet = wiring.controllers[0];
+    final cabinet = wiring.controllers[0];
     for (joint in definition.joints) {
       if ('${joint.role}' == "tree" && '${joint.type}' != "fixed")
         check(cabinet.joints.contains(joint.id), 'Installed press joint ${joint.id} belongs to its cabinet');
@@ -96,24 +96,25 @@ class SwitchSourceChecks {
 
   public static function run():Void {
     checks = 0;
-    var assembly = cell(true), saved = assembly.describe();
-    var nestedSources = saved.subassemblies.length == 1 ? saved.subassemblies[0].machine.switchSources : null;
+    final assembly = cell(true);
+    final saved = assembly.describe();
+    final nestedSources = saved.subassemblies.length == 1 ? saved.subassemblies[0].machine.switchSources : null;
     check(saved.schemaVersion == MachineAssembly.SCHEMA_VERSION && nestedSources != null && nestedSources.length == 1,
       "Current machine descriptions retain the nested physical switch source");
     owner(AssemblyPreview.scene(assembly, "switch-source"));
-    var registry = machinekit.pressbrake.PressBrakeComponents.registry();
+    final registry = machinekit.pressbrake.PressBrakeComponents.registry();
     machinekit.control.ControlComponents.register(registry);
-    var rebuilt = MachineAssembly.decode(assembly.encode(), registry);
+    final rebuilt = MachineAssembly.decode(assembly.encode(), registry);
     check(rebuilt.encode() == assembly.encode(), "The current source/wire format round trips exactly");
     owner(SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(rebuilt, "switch-source"))));
     rejected(() -> {
       AssemblyPreview.scene(cell(false), "unwired-switch");
     }, "no controller input wire");
-    var duplicate = finger();
+    final duplicate = finger();
     rejected(() -> duplicate.bindSwitchSource("contact", "finger", "contact"), "multiple physical sources");
     rejected(() -> duplicate.bindSwitchSource("unknown", "finger", "contact"), "declared joint switch");
-    var ambiguous = cell(true);
-    ambiguous.addComponent("other", new PressBrakeController(0, 1, 0, 0), AssemblyFrames.translation(1200, 0, 0));
+    final ambiguous = cell(true);
+    ambiguous.addComponent("other", PressBrakeController(0, 1, 0, 0), AssemblyFrames.translation(1200, 0, 0));
     ambiguous.connectPorts("other-contact-input", "module/finger", "contact", "other", "input1");
     rejected(() -> {
       AssemblyPreview.scene(ambiguous, "ambiguous-switch");

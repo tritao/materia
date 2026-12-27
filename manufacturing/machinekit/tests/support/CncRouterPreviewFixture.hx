@@ -23,14 +23,14 @@ class CncRouterPreviewFixture {
    * and its machining job: CAM made from the motor plate it mills, with the plate as the target.
    */
   public static function router(belts:Bool = false, foldedZ:Bool = false):Bytes {
-    var router = new CncRouterFixture(belts, foldedZ);
-    var scene = AssemblyPreview.scene(router, ASSEMBLY_ID);
-    var definition = scene.assemblyDefinition;
+    final router = CncRouterFixture(belts, foldedZ);
+    final scene = AssemblyPreview.scene(router, ASSEMBLY_ID);
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "CNC router preview scene has no assembly definition";
-    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition,
+    final physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
+    final model = cadbridge.AssemblySimulationBridge.toRobotModel(definition,
       physical, scene.assemblyState).model;
-    var motors = new Map<String, NemaStepper>();
+    final motors = Map<String, NemaStepper>();
     for (row in router.components()) {
       if ((row.component is NemaStepper)) {
         motors.set(row.id,
@@ -45,15 +45,15 @@ class CncRouterPreviewFixture {
       0.1,
       physical.metresPerUnit,
       "desktop-router commissioning; configuration-invariant Cartesian inertia");
-    var plate = motorPlate();
-    var part = plate.geometry(ComponentDetail.Preview);
-    var program = MountPlateJobFixture.program(router, plate, part);
+    final plate = motorPlate();
+    final part = plate.geometry(ComponentDetail.Preview);
+    final program = MountPlateJobFixture.program(router, plate, part);
     scene.parts.push(AssemblyPreview.part(TARGET_PART,
       "Finished motor plate",
       part,
       plate.materialId,
       TARGET_DEFLECTION));
-    var withMachining:materia.project.SceneArtifact.SceneArtifactData = {
+    final withMachining:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
@@ -101,7 +101,7 @@ class CncRouterPreviewFixture {
   public static function foldedZRouter():Bytes return router(false, true);
 
   /** The part the router mills from its stock block. */
-  public static function motorPlate():NemaMountPlateFixture return new NemaMountPlateFixture(NemaStepper.frame(23),
+  public static function motorPlate():NemaMountPlateFixture return NemaMountPlateFixture(NemaStepper.frame(23),
     CncRouterFixture.STOCK_WIDTH,
     CncRouterFixture.STOCK_DEPTH,
     CncRouterFixture.STOCK_HEIGHT,

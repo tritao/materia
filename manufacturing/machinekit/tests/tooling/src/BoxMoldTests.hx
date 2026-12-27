@@ -22,7 +22,8 @@ class BoxMoldTests {
   }
 
   static function rejects(fn:() -> Void, label:String, ?expected:String):Void {
-    var caught = false, message = "";
+    var caught = false;
+    var message = "";
     try fn() catch (e:Exception) {
       caught = true;
       message = '$e';
@@ -34,9 +35,9 @@ class BoxMoldTests {
   public static function main():Void run();
 
   static function finishedCore():Void {
-    var baseCutting = CoreSupports.cutting({x: -17, y: 12, z: 4, width: 40, depth: 30, height: 20},
+    final baseCutting = CoreSupports.cutting({x: -17, y: 12, z: 4, width: 40, depth: 30, height: 20},
       materia.tooling.ToolingRecipe.CoreWireAxis.Z);
-    var cutting:materia.tooling.casting.CoreSupport.CoreCutting = {
+    final cutting:materia.tooling.casting.CoreSupport.CoreCutting = {
       solid: materia.casting.CastingRegion.Placed({
         solid: materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Cylinder(16, 20)),
         pose: F.translation(20, 15, 0)
@@ -47,31 +48,32 @@ class BoxMoldTests {
       entryFace: baseCutting.entryFace,
       exitFace: baseCutting.exitFace
     };
-    var scope = new cadkit.modeling.Scope(), cache = new PosedParts();
+    final scope = cadkit.modeling.Scope();
+    final cache = PosedParts();
     defer {
       scope.close();
       cache.close();
     }
-    var world = scope.own(cache.posed(machinekit.tooling.ToolingVolume.fromCoreCutting("circular-core", cutting),
+    final world = scope.own(cache.posed(machinekit.tooling.ToolingVolume.fromCoreCutting("circular-core", cutting),
       cutting.stockToMold));
-    var expected = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(8, 4, 24, 3, 27)));
-    var missing = scope.own(expected.subtractAll([world]));
-    var excess = scope.own(world.subtractAll([expected]));
+    final expected = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(8, 4, 24, 3, 27)));
+    final missing = scope.own(expected.subtractAll([world]));
+    final excess = scope.own(world.subtractAll([expected]));
     check(missing.volume() + excess.volume() < 1e-7,
       "finished circular foam follows its stock frame and never becomes its rectangular cutting blank");
-    var sourcePose = F.fromRotationMatrix(3, 27, 4, [0, 0, 1, 1, 0, 0, 0, 1, 0]);
-    var posedCylinder = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinder(8, 20),
+    final sourcePose = F.fromRotationMatrix(3, 27, 4, [0, 0, 1, 1, 0, 0, 0, 1, 0]);
+    final posedCylinder = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinder(8, 20),
       sourcePose)));
     for (axis in [
       materia.tooling.ToolingRecipe.CoreWireAxis.X,
       materia.tooling.ToolingRecipe.CoreWireAxis.Y,
       materia.tooling.ToolingRecipe.CoreWireAxis.Z
     ]) {
-      var record = CoreSupports.prismCutting(materia.casting.CastingProfiles.circle(0, 0, 8), 20, sourcePose, axis);
-      var posed = scope.own(cache.posed(machinekit.tooling.ToolingVolume.fromCoreCutting("posed-circular-core",
+      final record = CoreSupports.prismCutting(materia.casting.CastingProfiles.circle(0, 0, 8), 20, sourcePose, axis);
+      final posed = scope.own(cache.posed(machinekit.tooling.ToolingVolume.fromCoreCutting("posed-circular-core",
         record), record.stockToMold));
-      var absent = scope.own(posedCylinder.subtractAll([posed]));
-      var added = scope.own(posed.subtractAll([posedCylinder]));
+      final absent = scope.own(posedCylinder.subtractAll([posed]));
+      final added = scope.own(posed.subtractAll([posedCylinder]));
       check(absent.volume() + added.volume() < 1e-7,
         "exact curved core geometry is invariant under stock wire-axis selection: " + axis);
     }
@@ -79,39 +81,39 @@ class BoxMoldTests {
 
   public static function run():Void {
     finishedCore();
-    var hole = SinglePocketSetup.document().input.inserts[0].holes[0];
-    var protection = machinekit.tooling.ToolingPin.boreMask(hole, 5);
+    final hole = SinglePocketSetup.document().input.inserts[0].holes[0];
+    final protection = machinekit.tooling.ToolingPin.boreMask(hole, 5);
     check((protection is machinekit.standard.SocketSetScrew),
       "tapped-hole protection is standard threaded hardware");
-    var plug = cast(protection, machinekit.standard.SocketSetScrew);
-    var sourceThread = hole.thread ?? throw "The pocket setup needs a tapped source hole";
+    final plug = cast(protection, machinekit.standard.SocketSetScrew);
+    final sourceThread = hole.thread ?? throw "The pocket setup needs a tapped source hole";
     check(plug.thread.majorDiameter == sourceThread.majorDiameter
       && plug.thread.pitch == sourceThread.pitch && !plug.thread.internal,
       "plug carries the mating source thread, rather than a smooth tap-drill pin");
-    var shape = plug.geometry();
+    final shape = plug.geometry();
     check(shape.shape.threadedFaces().length == 1, "plug CAD retains its external thread attribute");
     // The flat point, at z = -length in the screw's frame (socket at the origin), must stay solid.
-    var end = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(1, -plug.length,
+    final end = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(1, -plug.length,
       -plug.length + plug.thread.pitch / 2));
-    var leak = end.subtract(shape);
-    var leakVolume = leak.volume();
+    final leak = end.subtract(shape);
+    final leakVolume = leak.volume();
     leak.close();
     end.close();
     shape.close();
     check(leakVolume < 1e-7, "driving socket leaves a solid resin-sealing end");
-    var foundationCache = new PosedParts();
+    final foundationCache = PosedParts();
     defer foundationCache.close();
     for (t in [18.0, 17.8]) {
       for (rotated in [false, true]) {
         for (bed in [false, true]) {
-          var d = SinglePocketSetup.document(t,
-            rotated, bed),
-            p = CastingMoldPlanner.planSinglePocket(d),
-            report = CastingMoldCad.review(p);
-          var original = foundationCache.posed(SinglePocketSetup.foundation(bed).body, d.setup.sourceToMold);
-          var actual = CastingMoldCad.reconstructed(p),
-            missing = original.subtractAll([actual]),
-            excess = actual.subtractAll([original]);
+          final d = SinglePocketSetup.document(t,
+            rotated, bed);
+          final p = CastingMoldPlanner.planSinglePocket(d);
+          final report = CastingMoldCad.review(p);
+          final original = foundationCache.posed(SinglePocketSetup.foundation(bed).body, d.setup.sourceToMold);
+          final actual = CastingMoldCad.reconstructed(p);
+          final missing = original.subtractAll([actual]);
+          final excess = actual.subtractAll([original]);
           check(missing.volume() + excess.volume() < 1e-5, "actual foundation CAD matches mold reconstruction");
           missing.close();
           excess.close();
@@ -123,7 +125,7 @@ class BoxMoldTests {
           check(p.panels.members.length == 5 && p.cores.length == 1 && p.fixtures.length == 1, "complete box kit");
           check(Math.abs(MoldCores.singleBox(p.cores[0].cavity, p.cores[0].id).height - 60) < 1e-6,
             "finished cavity derives from the declared cut and body");
-          var c = p.cores[0];
+          final c = p.cores[0];
           check(Math.abs(MoldCores.singleBox(c.foamEnvelope,
             c.id).width + 2 * c.coveringThickness - MoldCores.singleBox(c.cavity,
             c.id).width) < 1e-8,
@@ -141,7 +143,7 @@ class BoxMoldTests {
             "support selected from opening");
           check(p.supportPanels.length == (bed ? 0 : 4), "support templates realized");
           if (bed) {
-            var foot = p.cores[0].support.foot;
+            final foot = p.cores[0].support.foot;
             check(foot != null && foot.foam.z < p.cavity.z,
               "locating foot embedded below bed without extending cavity");
             check(report.demolding.removalOrder.indexOf("bed") < report.demolding.removalOrder.indexOf(p.cores[0].id),
@@ -157,27 +159,27 @@ class BoxMoldTests {
               < report.demolding.removalOrder.indexOf("cured-casting"),
               "suspended core removed before lifting casting");
           }
-          var saved = CastingMoldCad.assembly(p).encode(),
-            restored = MachineAssembly.decode(saved, machinekit.tooling.ToolingComponents.registry());
+          final saved = CastingMoldCad.assembly(p).encode();
+          final restored = MachineAssembly.decode(saved, machinekit.tooling.ToolingComponents.registry());
           restored.validate();
           check(restored.encode() == saved, "saved recipes restore complete assembly");
           check(report.validation.length > 0 && !report.fabrication.ready, "physical qualification pending");
         }
       }
     }
-    var baseMetric = SinglePocketSetup.document();
+    final baseMetric = SinglePocketSetup.document();
     // The M8 blind policy needs thicker stock than the M6 example.
-    var mi0 = baseMetric.input.inserts[0];
-    var insertSize = InsertBodies.box(mi0.body, mi0.id);
-    var newBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(insertSize.width,
+    final mi0 = baseMetric.input.inserts[0];
+    final insertSize = InsertBodies.box(mi0.body, mi0.id);
+    final newBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(insertSize.width,
       insertSize.depth,
       20));
-    var newPoseZ = mi0.pose.z - (20 - insertSize.height);
-    var threadChoice =
+    final newPoseZ = mi0.pose.z - (20 - insertSize.height);
+    final threadChoice =
       machinekit.structural.InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(8).mating());
-    var blindPattern = machinekit.structural.InsertHoles.tappedBlind(threadChoice,
+    final blindPattern = machinekit.structural.InsertHoles.tappedBlind(threadChoice,
       InsertBodies.height(newBody));
-    var newInsert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
+    final newInsert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
       id: mi0.id,
       body: newBody,
       holes: machinekit.structural.InsertHoles.records(blindPattern),
@@ -185,19 +187,19 @@ class BoxMoldTests {
       anchorage: mi0.anchorage,
       interfaces: mi0.interfaces,
       material: mi0.material,
-      pose: new AssemblyFrame(mi0.pose.x, mi0.pose.y, newPoseZ, mi0.pose.qx, mi0.pose.qy, mi0.pose.qz, mi0.pose.qw),
+      pose: AssemblyFrame(mi0.pose.x, mi0.pose.y, newPoseZ, mi0.pose.qx, mi0.pose.qy, mi0.pose.qz, mi0.pose.qw),
       role: mi0.role,
       label: mi0.label,
       positionTolerance: mi0.positionTolerance,
       finish: mi0.finish
     };
-    var newFeatures = [for (feature in baseMetric.input.features)
+    final newFeatures = [for (feature in baseMetric.input.features)
       if (feature.owner == mi0.id) {
         id: feature.id,
         kind: feature.kind,
         geometry: {
           solid: materia.casting.CastingFeature.CastingGeometrySolid.Insert(newBody),
-          pose: new AssemblyFrame(feature.geometry.pose.x, feature.geometry.pose.y, newPoseZ, feature.geometry.pose.qx,
+          pose: AssemblyFrame(feature.geometry.pose.x, feature.geometry.pose.y, newPoseZ, feature.geometry.pose.qx,
             feature.geometry.pose.qy, feature.geometry.pose.qz, feature.geometry.pose.qw)
         },
         openings: feature.openings,
@@ -206,8 +208,11 @@ class BoxMoldTests {
         owner: feature.owner,
         adjustable: feature.adjustable
       } else feature];
-    var mIn = baseMetric.input, mS = baseMetric.setup, mR = baseMetric.recipe, mH = mR.hardware;
-    var metricInput:materia.tooling.casting.CastingToolingInput = {
+    final mIn = baseMetric.input;
+    final mS = baseMetric.setup;
+    final mR = baseMetric.recipe;
+    final mH = mR.hardware;
+    final metricInput:materia.tooling.casting.CastingToolingInput = {
       id: mIn.id,
       revision: mIn.revision,
       lengthUnit: mIn.lengthUnit,
@@ -220,7 +225,7 @@ class BoxMoldTests {
       inserts: [newInsert].concat(mIn.inserts.slice(1)),
       liftingPoints: mIn.liftingPoints
     };
-    var metric:materia.tooling.ToolingDocument = {
+    final metric:materia.tooling.ToolingDocument = {
       input: metricInput,
       setup: {
         id: mS.id,
@@ -277,12 +282,12 @@ class BoxMoldTests {
         processEvidence: mR.processEvidence
       }
     };
-    var selected = CastingMoldPlanner.planSinglePocket(metric);
-    var hardware = BoxMoldCad.assembly(selected);
+    final selected = CastingMoldPlanner.planSinglePocket(metric);
+    final hardware = BoxMoldCad.assembly(selected);
     var screws = 0;
     for (row in hardware.components()) {
       if ((row.component is machinekit.standard.SocketHeadCapScrew)) {
-        var screw = cast(row.component, machinekit.standard.SocketHeadCapScrew);
+        final screw = cast(row.component, machinekit.standard.SocketHeadCapScrew);
         check(screw.diameter == 8, "CAD hardware follows recipe M8 selection");
         screws++;
       }
@@ -329,9 +334,9 @@ class BoxMoldTests {
     p = withPlan(p, p.openings.filter(x -> x.operationId != "insert-fixing-fixing"));
     rejects(() -> BoxMoldCad.penetrations(p), "unclassified hole fails");
     p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
-    var sealedOpenings = [for (open in p.openings)
+    final sealedOpenings = [for (open in p.openings)
       if (open.operationId == "insert-fixing-fixing" && open.protection != null) {
-        var pr = open.protection;
+        final pr = open.protection;
         {
           panelId: open.panelId,
           operationId: open.operationId,
@@ -363,7 +368,8 @@ class BoxMoldTests {
     rejects(() -> BoxMoldCad.review(p), "trapped opposite walls rejected");
     var d = SinglePocketSetup.document();
     var badBed = CastingMoldPlanner.planSinglePocket(d);
-    var bb0 = badBed.cores[0], bbs = bb0.support;
+    final bb0 = badBed.cores[0];
+    final bbs = bb0.support;
     badBed = withPlan(badBed, null, [withCoreSupport(bb0, {
       kind: CoreSupportKind.RoutedSocket,
       assemblyByLayer: bbs.assemblyByLayer,
@@ -388,7 +394,8 @@ class BoxMoldTests {
       "Core support disagrees with opening");
     d = SinglePocketSetup.document(18, false, true);
     var badBridge = CastingMoldPlanner.planSinglePocket(d);
-    var br0 = badBridge.cores[0], brs = br0.support;
+    final br0 = badBridge.cores[0];
+    final brs = br0.support;
     badBridge = withPlan(badBridge, null, [withCoreSupport(br0, {
       kind: CoreSupportKind.Bridge,
       assemblyByLayer: brs.assemblyByLayer,
@@ -412,7 +419,8 @@ class BoxMoldTests {
       "bridge cannot pass through a closed casting top",
       "Core support disagrees with opening");
     var deepSocket = CastingMoldPlanner.planSinglePocket(d);
-    var ds0 = deepSocket.cores[0], dss = ds0.support;
+    final ds0 = deepSocket.cores[0];
+    final dss = ds0.support;
     deepSocket = withPlan(deepSocket, null, [withCoreSupport(ds0, {
       kind: dss.kind,
       assemblyByLayer: dss.assemblyByLayer,
@@ -436,16 +444,16 @@ class BoxMoldTests {
       "socket cannot consume bed stock",
       "Locating foot does not match support");
     p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
-    var missingCore = p.cores[0];
-    var nc = MoldCores.singleBox(missingCore.cavity, missingCore.id);
-    var nf = MoldCores.singleBox(missingCore.foamEnvelope, missingCore.id);
-    var narrowedCavity:materia.tooling.casting.CastingMoldPlan.MoldBox = {
+    final missingCore = p.cores[0];
+    final nc = MoldCores.singleBox(missingCore.cavity, missingCore.id);
+    final nf = MoldCores.singleBox(missingCore.foamEnvelope, missingCore.id);
+    final narrowedCavity:materia.tooling.casting.CastingMoldPlan.MoldBox = {
       x: nc.x, y: nc.y, z: nc.z, width: nc.width - 2, depth: nc.depth, height: nc.height
     };
-    var narrowedFoam:materia.tooling.casting.CastingMoldPlan.MoldBox = {
+    final narrowedFoam:materia.tooling.casting.CastingMoldPlan.MoldBox = {
       x: nf.x, y: nf.y, z: nf.z, width: nf.width - 2, depth: nf.depth, height: nf.height
     };
-    var missingLayers = missingCore.layers.copy();
+    final missingLayers = missingCore.layers.copy();
     missingLayers[0] = CoreSupports.cutting(narrowedFoam, p.document.recipe.coreWireAxis);
     p = withPlan(p, null, [{
       id: missingCore.id,
@@ -458,10 +466,10 @@ class BoxMoldTests {
     }].concat(p.cores.slice(1)));
     rejects(() -> BoxMoldCad.review(p), "missing core geometry rejected");
     p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
-    var south = p.panels.members.filter(m -> m.panel.id == "south")[0];
-    var southPose:AssemblyFrame = new AssemblyFrame(south.pose.x, south.pose.y - 0.5,
+    final south = p.panels.members.filter(m -> m.panel.id == "south")[0];
+    final southPose:AssemblyFrame = AssemblyFrame(south.pose.x, south.pose.y - 0.5,
       south.pose.z, south.pose.qx, south.pose.qy, south.pose.qz, south.pose.qw);
-    var fixedFrame = F.compose(F.inverse(p.panels.members[0].pose), southPose);
+    final fixedFrame = F.compose(F.inverse(p.panels.members[0].pose), southPose);
     p = withPlan(p, null, null, {
       id: p.panels.id,
       members: [for (m in p.panels.members)
@@ -484,10 +492,10 @@ class BoxMoldTests {
         } : j]
     });
     rejects(() -> BoxMoldCad.review(p), "open wall seam rejected by solid coverage");
-    var block = new ToolingBlock(new ComponentValues().setNumber("width", 20).setNumber("depth", 30).setNumber("height",
+    final block = ToolingBlock(ComponentValues().setNumber("width", 20).setNumber("depth", 30).setNumber("height",
       40).setToken("material",
       "EPS tooling"));
-    var native = block.geometry();
+    final native = block.geometry();
     check(Math.abs(native.volume() - 24000) < 1e-6, "core block CAD volume");
     native.close();
     println('BoxMoldTests: $assertions assertions passed');

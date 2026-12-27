@@ -48,7 +48,8 @@ class JointControls {
   }
 
   public static function clamp(joint:JointControl, value:Float):Float {
-    final lower = joint.lower, upper = joint.upper;
+    final lower = joint.lower;
+    final upper = joint.upper;
     if (lower != null && value < lower) return lower;
     return upper != null && value > upper ? upper : value;
   }
@@ -163,16 +164,16 @@ class JointControls {
     function read(key:String):Null<Float> {
       if (block.field(key) == null) return null;
       final limit = number(key);
-      if (!Math.isFinite(limit)) throw new RecipeFailure("assembly.joint", id, 'Joint #$id: $key must be finite');
+      if (!Math.isFinite(limit)) throw RecipeFailure("assembly.joint", id, 'Joint #$id: $key must be finite');
       return limit;
     }
     final lower = read("lower"), upper = read("upper");
     if (lower != null && upper != null && lower >= upper) {
-      throw new RecipeFailure("assembly.joint", id,
+      throw RecipeFailure("assembly.joint", id,
         'Joint #$id: the lower limit must be below the upper limit');
     }
     if ((lower != null && value < lower) || (upper != null && value > upper)) {
-      throw new RecipeFailure("assembly.joint", id, 'Joint #$id: $value $unit is outside its travel limits. '
+      throw RecipeFailure("assembly.joint", id, 'Joint #$id: $value $unit is outside its travel limits. '
         + "Move it inside the range first; limits never move a part.");
     }
     return {lower: lower, upper: upper};

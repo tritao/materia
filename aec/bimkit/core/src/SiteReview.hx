@@ -74,12 +74,10 @@ struct SiteDrainageIssue {
 }
 
 private class PlacedFootprints {
-  public final placed:PlacedBuilding;
   public final walls:Array<Array<Corner>>;
   public final bases:Array<Array<Corner>>;
 
-  public function new(placed:PlacedBuilding) {
-    this.placed = placed;
+  public function new(public final placed:PlacedBuilding) {
     walls = placed.footprintPaths();
     bases = placed.foundationPaths();
   }
@@ -91,7 +89,7 @@ class SiteReview {
     final result:Array<GradeFootprint> = [];
     for (path in paths) {
       if (path.length < 3) continue;
-      final shape = new GradeFootprint([[for (c in path) new Vertex(c.x, c.y, 0)]]);
+      final shape = GradeFootprint([[for (c in path) Vertex(c.x, c.y, 0)]]);
       if (shape.areaM2 > 1e-12) result.push(shape);
     }
     return result;
@@ -104,7 +102,7 @@ class SiteReview {
     for (placed in buildings) {
       final shapes = toGradeFootprints(placed.footprintPaths());
       final check = parcel.checkFootprints(shapes);
-      results.push(new BuildingSetbackCheck(placed.id, placed.displayLabel(), check.insideBoundary,
+      results.push(BuildingSetbackCheck(placed.id, placed.displayLabel(), check.insideBoundary,
         check.insideBuildable, check.minBoundaryClearanceMm, check.minSetbackMarginMm, check.edgeClearances));
     }
     return results;
@@ -138,12 +136,13 @@ class SiteReview {
     final conflicts:Array<BuildingConflict> = [];
     for (i in 0...buildings.length) {
       for (j in i + 1...buildings.length) {
-        final a = buildings[i], b = buildings[j];
+        final a = buildings[i];
+        final b = buildings[j];
         final overlaps = footprintPairOverlap(wallShapes[i], wallShapes[j]);
         final sep = overlaps ? 0.0 : footprintPairDistance(wallShapes[i], wallShapes[j]);
         final touches = overlaps || sep <= 1e-6;
         final baseOverlaps = footprintPairOverlap(baseShapes[i], baseShapes[j]);
-        conflicts.push(new BuildingConflict(a.id, a.displayLabel(), b.id, b.displayLabel(), overlaps, touches,
+        conflicts.push(BuildingConflict(a.id, a.displayLabel(), b.id, b.displayLabel(), overlaps, touches,
           baseOverlaps, sep, minSeparationMm));
       }
     }
@@ -153,14 +152,19 @@ class SiteReview {
   // Split at boundary crossings, then test interval interiors. A tangent
   // or a run along the outside edge does not pass through the footprint.
   static function entry(path:Array<Corner>, a:Vertex, b:Vertex):Null<Float> {
-    final dx = b.x - a.x, dy = b.y - a.y;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
     final cuts = [0.0, 1.0];
     var last = path[path.length - 1];
     for (p in path) {
-      final u = p.x - last.x, v = p.y - last.y, det = dx * v - dy * u;
+      final u = p.x - last.x;
+      final v = p.y - last.y;
+      final det = dx * v - dy * u;
       if (Math.abs(det) > 1e-8) {
-        final x = last.x - a.x, y = last.y - a.y;
-        final t = (x * v - y * u) / det, s = (x * dy - y * dx) / det;
+        final x = last.x - a.x;
+        final y = last.y - a.y;
+        final t = (x * v - y * u) / det;
+        final s = (x * dy - y * dx) / det;
         if (t > 0 && t < 1 && s >= 0 && s <= 1) cuts.push(t);
       }
       last = p;
@@ -168,10 +172,13 @@ class SiteReview {
     cuts.sort((u, v) -> std.Comparison.compare(u, v));
     for (i in 1...cuts.length) {
       if (cuts[i] - cuts[i - 1] < 1e-10) continue;
-      final t = (cuts[i] + cuts[i - 1]) / 2, x = a.x + t * dx, y = a.y + t * dy;
+      final t = (cuts[i] + cuts[i - 1]) / 2;
+      final x = a.x + t * dx;
+      final y = a.y + t * dy;
       if (!PolygonRoom.contains(path, x, y)) continue;
-      final q = new Corner("", "", x, y);
-      var edge = path[path.length - 1], onEdge = false;
+      final q = Corner("", "", x, y);
+      var edge = path[path.length - 1];
+      var onEdge = false;
       for (p in path) {
         if (PolygonRoom.intersects(q, q, edge, p)) onEdge = true;
         edge = p;
@@ -191,7 +198,8 @@ class SiteReview {
   }
 
   static function segmentHitsAny(paths:Array<Array<Corner>>, a:Vertex, b:Vertex):Bool {
-    final start = new Corner("", "", a.x, a.y), end = new Corner("", "", b.x, b.y);
+    final start = Corner("", "", a.x, a.y);
+    final end = Corner("", "", b.x, b.y);
     for (path in paths) {
       if (PolygonRoom.contains(path, a.x, a.y)) return true;
       var last = path[path.length - 1];
@@ -214,8 +222,9 @@ class SiteReview {
       else group.push(piece);
     }
     function checkPath(path:Array<Corner>, ?bottom:Float, ?top:Float):Void {
-      final shape = new GradeFootprint([[for (p in path) new Vertex(p.x, p.y, 0)]]);
-      var east = shape.west, north = shape.south;
+      final shape = GradeFootprint([[for (p in path) Vertex(p.x, p.y, 0)]]);
+      var east = shape.west;
+      var north = shape.south;
       for (p in path) {
         east = Math.max(east, p.x);
         north = Math.max(north, p.y);
@@ -236,7 +245,7 @@ class SiteReview {
           if (piece.area() > largest.area()) largest = piece;
         }
         final hit = largest.centre();
-        issues.push(new SiteDrainageIssue(kind, buildingId, buildingId, "Channel " + id + " " + description, hit.x,
+        issues.push(SiteDrainageIssue(kind, buildingId, buildingId, "Channel " + id + " " + description, hit.x,
           hit.y, hit, hit, pieces));
       }
       groups.clear();
@@ -290,7 +299,7 @@ class SiteReview {
         if (t != null && t > 0) {
           final hitX = prev.x + t * (next.x - prev.x);
           final hitY = prev.y + t * (next.y - prev.y);
-          issues.push(new SiteDrainageIssue("downpipeFoundation", source.id, target.placed.id,
+          issues.push(SiteDrainageIssue("downpipeFoundation", source.id, target.placed.id,
             '${source.displayLabel()} $roofLabel runoff enters ${target.placed.displayLabel()} foundation footprint',
             hitX, hitY, prev, next));
           flagged = true;
@@ -310,13 +319,13 @@ class SiteReview {
     final downpipes:Array<SiteDownpipeRoute> = [];
     final issues:Array<SiteDrainageIssue> = [];
     if (flow == null) return {downpipes: downpipes, issues: issues};
-    final entries = [for (b in buildings) new PlacedFootprints(b)];
+    final entries = [for (b in buildings) PlacedFootprints(b)];
     final allWalls = [for (e in entries) for (path in e.walls) path];
     checkChannelConflicts(entries, work, issues);
 
     function addIssue(kind:String, buildingId:String, targetId:String, message:String, a:Vertex, b:Vertex,
         t:Float):Void {
-      issues.push(new SiteDrainageIssue(kind, buildingId, targetId, message, a.x + t * (b.x - a.x),
+      issues.push(SiteDrainageIssue(kind, buildingId, targetId, message, a.x + t * (b.x - a.x),
         a.y + t * (b.y - a.y), a, b));
     }
     function tag(n:FlowNode, link:String):String return n.name == "" ? "" : " " + link + " " + n.name;
@@ -335,9 +344,9 @@ class SiteReview {
             final label = roof.spec.label + (run.edge == "" ? "" : " " + run.edge);
             final footXY = placed.toSite(d.foot.x, d.foot.y, 0);
             final sample = gradeSurface?.sample(footXY.x, footXY.y);
-            final foot = new Vertex(footXY.x, footXY.y, (sample == null ? placed.elevation : sample.point.z) + 100.0);
+            final foot = Vertex(footXY.x, footXY.y, (sample == null ? placed.elevation : sample.point.z) + 100.0);
             final route = sample == null ? [] : flow.route(sample, blocked);
-            final dp = new SiteDownpipeRoute(placed.id, placed.displayLabel(), roof.spec.label, run.edge, foot,
+            final dp = SiteDownpipeRoute(placed.id, placed.displayLabel(), roof.spec.label, run.edge, foot,
               sample != null, route);
             downpipes.push(dp);
             if (route.length == 0) {

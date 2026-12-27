@@ -15,9 +15,11 @@ class HobbingEngagement {
       || centreDistance <= 0 || Math.abs(tilt) >= Math.PI / 2) {
       throw "Invalid hobbing engagement cylinders";
     }
-    var lo = Math.max(-hobRadius, centreDistance - blankRadius), hi = Math.min(hobRadius, centreDistance + blankRadius);
+    final lo = Math.max(-hobRadius, centreDistance - blankRadius);
+    final hi = Math.min(hobRadius, centreDistance + blankRadius);
     if (lo >= hi) throw "Hob does not engage the blank";
-    var cosine = Math.cos(tilt), tangent = Math.abs(Math.tan(tilt));
+    final cosine = Math.cos(tilt);
+    final tangent = Math.abs(Math.tan(tilt));
     // At radial penetration w, |y| <= sqrt(r²-(D-w)²) and |v| <= sqrt(R²-w²).
     // Global Z = -y*tan(A)-v/cos(A), global axial S = -y/cos(A)-v*tan(A).
     overrun = maximum(lo,
@@ -33,9 +35,11 @@ class HobbingEngagement {
   }
   static function maximum(lo:Float, hi:Float, f:(Float) -> Float):Float {
     // Both square-root terms are concave on this common domain; ternary search has one maximum.
-    var a = lo, b = hi;
+    var a = lo;
+    var b = hi;
     for (_ in 0...100) {
-      var u = a + (b - a) / 3, v = b - (b - a) / 3;
+      final u = a + (b - a) / 3;
+      final v = b - (b - a) / 3;
       if (f(u) < f(v)) a = u;
       else b = v;
     }

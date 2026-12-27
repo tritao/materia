@@ -73,9 +73,9 @@ class EnclosureBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<EnclosureParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid EnclosureParams: $error');
+      case Err(error): throw Exception('Invalid EnclosureParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -89,18 +89,18 @@ class EnclosureBlueprint {
     final allowed = maxDim > 2400.0 ? ["4040"] : seriesChoices();
 
     final controls:Map<String, FieldControl> = [
-      "series" => new FieldControl(new ParameterHints(allowed, null, null, false), true, true, Text("4040"))
+      "series" => FieldControl(ParameterHints(allowed, null, null, false), true, true, Text("4040"))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (!seriesChoices().contains(series)) {
-      findings.push(new ComponentDiagnostic("enclosure.series.unknown", "series",
+      findings.push(ComponentDiagnostic("enclosure.series.unknown", "series",
         'Unknown extrusion series "$series"', Error));
     } else if (series == "3030" && maxDim > 1800.0) {
-      findings.push(new ComponentDiagnostic("enclosure.series.light-frame", "series",
+      findings.push(ComponentDiagnostic("enclosure.series.light-frame", "series",
         '3030 extrusion on ${Math.round(maxDim)} mm span may flex; consider 4040 series', Warning));
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -207,7 +207,7 @@ class EnclosureBlueprint {
 
     final facets:Array<BlueprintFacet> = [
       floorBoltFace.toFacet(),
-      new BlueprintFacet("machinekit.enclosure-spec", [
+      BlueprintFacet("machinekit.enclosure-spec", [
         "series" => Text(params.series),
         "widthMm" => Number(w, Length.DIMENSION),
         "depthMm" => Number(d, Length.DIMENSION),
@@ -219,7 +219,7 @@ class EnclosureBlueprint {
         "hasInterlockDoor" => Boolean(params.hasInterlockDoor),
         "hasFumePort" => Boolean(params.hasFumePort)
       ]),
-      new BlueprintFacet("materialkit.material", [
+      BlueprintFacet("materialkit.material", [
         "id" => Text("aluminum-6063"),
         "panels" => Text("polycarbonate-clear")
       ])
@@ -228,6 +228,6 @@ class EnclosureBlueprint {
       "make-assembly", "MachineKit Enclosures", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 }

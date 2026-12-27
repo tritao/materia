@@ -17,15 +17,16 @@ class DriveLoadTests {
 
   public static function main():Void {
     for (ratio in [1.0, 100.0, -100.0]) {
-      var model = new RobotModel("geared-output");
-      var base = model.addLink(new Link("base")), output = model.addLink(new Link("output"));
+      final model = RobotModel("geared-output");
+      final base = model.addLink(Link("base"));
+      final output = model.addLink(Link("output"));
       output.inertiaTensor = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.25];
-      var joint = model.addJoint(new Joint("axis", JointType.Revolute, base, output));
+      final joint = model.addJoint(Joint("axis", JointType.Revolute, base, output));
       joint.armature = 0.00003 * ratio * ratio;
-      var motor = model.addActuator(new Actuator("motor", 2.0, 1000.0,
+      final motor = model.addActuator(Actuator("motor", 2.0, 1000.0,
         Transmission.SimpleTransmission("axis", ratio, 0.0)));
       motor.efficiency = 0.85;
-      var load = DriveLoads.forAxis(model, "axis");
+      final load = DriveLoads.forAxis(model, "axis");
       if (load == null) throw "Missing geared output load";
       near(load.mass, 0.25 + joint.armature, "Output load includes reflected armature once");
       near(load.motors[0].rotorInertia, 0.0, "Output body is not a separate rotor");
@@ -33,19 +34,19 @@ class DriveLoadTests {
         "Acceleration torque reflects output inertia back once");
     }
     for (gear in [1.0, 4.0]) {
-      var model = new RobotModel("coupled-shaft");
-      var base = model.addLink(new Link("base")),
-        table = model.addLink(new Link("table")),
-        rotor = model.addLink(new Link("rotor"));
+      final model = RobotModel("coupled-shaft");
+      final base = model.addLink(Link("base"));
+      final table = model.addLink(Link("table"));
+      final rotor = model.addLink(Link("rotor"));
       table.mass = 10.0;
       rotor.inertiaTensor = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.002];
-      var slide = model.addJoint(new Joint("slide", JointType.Prismatic, base, table));
+      final slide = model.addJoint(Joint("slide", JointType.Prismatic, base, table));
       slide.axis = [1.0, 0.0, 0.0];
-      var shaft = model.addJoint(new Joint("shaft", JointType.Continuous, base, rotor));
+      final shaft = model.addJoint(Joint("shaft", JointType.Continuous, base, rotor));
       shaft.armature = 0.00003 * gear * gear;
-      model.addCoupling(new JointCoupling("lead", "slide", "shaft", 20.0, 0.0));
-      model.addActuator(new Actuator("motor", 2.0, 1000.0, Transmission.SimpleTransmission("shaft", gear, 0.0)));
-      var load = DriveLoads.forAxis(model, "slide");
+      model.addCoupling(JointCoupling("lead", "slide", "shaft", 20.0, 0.0));
+      model.addActuator(Actuator("motor", 2.0, 1000.0, Transmission.SimpleTransmission("shaft", gear, 0.0)));
+      final load = DriveLoads.forAxis(model, "slide");
       if (load == null) throw "Missing coupled slide load";
       near(load.mass, 10.0, "Separately driven shaft is excluded from slide mass");
       near(load.motors[0].rotorInertia, (0.002 + shaft.armature) / (gear * gear),

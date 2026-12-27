@@ -26,7 +26,7 @@ class BodyState {
     x = value.get_position(0);
     y = value.get_position(1);
     z = value.get_position(2);
-    pose = new Transform3(x,
+    pose = Transform3(x,
       y,
       z,
       value.get_rotation(0),
@@ -44,5 +44,5 @@ class BodyState {
 
   @:allow(nativekit.sim.SimWorld,
     nativekit.sim.SimSnapshot, nativekit.sim.SimFrame,
-    nativekit.sim.Body) static function fromNative(value:nksim_body_state):BodyState return new BodyState(value);
+    nativekit.sim.Body) static function fromNative(value:nksim_body_state):BodyState return BodyState(value);
 }

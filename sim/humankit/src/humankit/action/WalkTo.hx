@@ -5,11 +5,9 @@ import humankit.HumanTargetBox;
 
 /** Walks to one floor point, or along an explicit sequence of floor points. */
 class WalkTo extends HumanActionBase {
-  public final speed:Float;
   final point:Null<Array<Float>>;
   final path:Null<Array<Array<Float>>>;
   final pointProvider:Null<() -> Array<Float>>;
-  final preserveFacing:Bool;
   /** The route to start once the body has stood up from a crouch; null when walking or not yet planned. */
   var waiting:Null<Array<Array<Float>>> = null;
   var obstacles:Array<HumanTargetBox> = [];
@@ -26,29 +24,27 @@ class WalkTo extends HumanActionBase {
 
   /** Resolve a destination from the worker's pose when this action starts. */
   public static function deferred(pointProvider:() -> Array<Float>,
-      speed:Float, preserveFacing:Bool = false):WalkTo return new WalkTo(null,
+      speed:Float, preserveFacing:Bool = false):WalkTo return WalkTo(null,
     speed,
     null,
     pointProvider,
     preserveFacing);
 
   public static function along(path:Array<Array<Float>>,
-      speed:Float, ?destination:() -> Array<Float>):WalkTo return new WalkTo(null,
+      speed:Float, ?destination:() -> Array<Float>):WalkTo return WalkTo(null,
     speed,
     path,
     destination);
 
   public function new(point:Null<Array<Float>>,
-      speed:Float,
+      public final speed:Float,
       ?path:Array<Array<Float>>,
       ?pointProvider:() -> Array<Float>,
-      preserveFacing:Bool = false) {
+      final preserveFacing:Bool = false) {
     super();
     this.point = point?.copy();
     this.path = path == null ? null : [for (p in path) p.copy()];
-    this.speed = speed;
     this.pointProvider = pointProvider;
-    this.preserveFacing = preserveFacing;
   }
 
   override public function start(worker:HumanBody):Void {
@@ -57,10 +53,10 @@ class WalkTo extends HumanActionBase {
       fail("Walking speed must be positive");
       return;
     }
-    var root = worker.rootTransform();
-    var start = [root[12], root[13]];
+    final root = worker.rootTransform();
+    final start = [root[12], root[13]];
     var route:Array<Array<Float>>;
-    var pathValue = path;
+    final pathValue = path;
     if (pathValue != null) {
       if (pathValue.length == 0) {
         fail("Walking route is empty");
@@ -81,7 +77,7 @@ class WalkTo extends HumanActionBase {
         }
       }
       if (pointProvider != null) {
-        var destination = pointProvider();
+        final destination = pointProvider();
         if (destination == null
           || destination.length < 2 || !Math.isFinite(destination[0]) || !Math.isFinite(destination[1])) {
           fail("Walking point needs finite x and y");
@@ -97,7 +93,7 @@ class WalkTo extends HumanActionBase {
         }
       }
     } else {
-      var goal = pointProvider == null ? point : pointProvider();
+      final goal = pointProvider == null ? point : pointProvider();
       if (goal == null || goal.length < 2 || !Math.isFinite(goal[0]) || !Math.isFinite(goal[1])) {
         fail("Walking point needs finite x and y");
         return;
@@ -109,8 +105,8 @@ class WalkTo extends HumanActionBase {
       return;
     }
     // Setting off from tight against a platform: step back out of it first, then turn and go round it.
-    var pad = RouteAround.paddingFor(worker);
-    var back = preserveFacing ? null : RouteAround.stepBack(route[0], route[1], RouteAround.blocking(obstacles), pad);
+    final pad = RouteAround.paddingFor(worker);
+    final back = preserveFacing ? null : RouteAround.stepBack(route[0], route[1], RouteAround.blocking(obstacles), pad);
     if (back != null) {
       stepOut = [route[0], back];
       route = RouteAround.route([back].concat(route.slice(1)), obstacles, pad);
@@ -135,9 +131,9 @@ class WalkTo extends HumanActionBase {
     && worker.bentAmount() <= 0.05;
 
   function begin(route:Array<Array<Float>>):Void {
-    var worker = requireWorker();
+    final worker = requireWorker();
     waiting = null;
-    var step = stepOut;
+    final step = stepOut;
     if (step != null) {
       stepOut = null;
       afterStep = route;
@@ -147,10 +143,10 @@ class WalkTo extends HumanActionBase {
   }
 
   override public function advance(seconds:Float):Void {
-    var worker = requireWorker();
-    var route = waiting;
+    final worker = requireWorker();
+    final route = waiting;
     if (route != null && standing(worker)) begin(route);
-    var next = afterStep;
+    final next = afterStep;
     if (next != null && !worker.walker.isWalking()) {
       afterStep = null;
       worker.walker.continueAlong(next, speed);
@@ -158,7 +154,7 @@ class WalkTo extends HumanActionBase {
   }
 
   override public function isDone():Bool {
-    var worker = this.worker;
+    final worker = this.worker;
     return done || (worker != null && waiting == null && afterStep == null && !worker.walker.isWalking());
   }
 }

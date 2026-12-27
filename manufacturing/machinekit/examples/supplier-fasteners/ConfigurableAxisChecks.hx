@@ -31,28 +31,32 @@ class ConfigurableAxisChecks {
     check(failed, label);
   }
   static function bom(axis:MachineAssembly):String {
-    var lines = axis.billOfMaterials().lines();
+    final lines = axis.billOfMaterials().lines();
     lines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     return materia.project.CanonicalJson.write(lines);
   }
   public static function main():Void {
-    var root = std.process.Environment.variable("MATERIA_ROOT");
+    final root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT";
-    var directory = root + "/build/suppliers/vallder/";
+    final directory = root + "/build/suppliers/vallder/";
     machinekit.catalog.SupplierLibraries.setVallderDirectory(directory);
-    var original = MachineAssembly.decode(std.fs.Files.readText(directory + "rbk-sfu1605-axis.assembly.json").unwrap(),
+    final original =
+      MachineAssembly.decode(std.fs.Files.readText(directory + "rbk-sfu1605-axis.assembly.json").unwrap(),
       RbkSfuAxis.registry());
-    var baseline = new RbkSfuAxis();
+    final baseline = RbkSfuAxis();
     baseline.validate();
     println("Baseline assembled and validated");
     check(bom(original) == bom(baseline), "Extraction preserves the original engineering BOM");
-    var oldState = new AssemblyState(original.definition()), newState = new AssemblyState(baseline.definition());
+    final oldState = AssemblyState(original.definition());
+    final newState = AssemblyState(baseline.definition());
     for (travel in [0.0, 100, 200]) {
       oldState.setJoint("travel", travel);
       newState.setJoint("travel", travel);
-      var before = original.solvedPoses(oldState), after = baseline.solvedPoses(newState);
+      final before = original.solvedPoses(oldState);
+      final after = baseline.solvedPoses(newState);
       for (entry in original.components()) {
-        var a = before.get(entry.id), b = after.get(entry.id);
+        final a = before.get(entry.id);
+        final b = after.get(entry.id);
         check(a != null && b != null && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z
           - b.z) + Math.abs(a.qx - b.qx) + Math.abs(a.qy - b.qy) + Math.abs(a.qz - b.qz) + Math.abs(a.qw - b.qw) < 1e-8,
           "Extraction preserves pose " + entry.id);
@@ -60,52 +64,55 @@ class ConfigurableAxisChecks {
     }
     println("Baseline BOM and poses match saved artifact");
     for (kind in ScrewAxisPart.kinds()) {
-      var old = new RbkAxisPart(kind).geometry(), fresh = new ScrewAxisPart(kind).geometry();
+      final old = RbkAxisPart(kind).geometry();
+      final fresh = ScrewAxisPart(kind).geometry();
       check(fresh.valid() && Math.abs(old.volume() - fresh.volume()) < 1e-5,
         "Shared fabrication preserves baseline " + kind);
       old.close();
       fresh.close();
     }
     println("Fabrication volumes match baseline");
-    var defaults = new ScrewAxisLayout();
-    rejects(() -> new ScrewAxisLayout(400), "Reject travel beyond guides");
-    rejects(() -> new ScrewAxisLayout(200, 300, 300), "Reject unsupported rail/support overlap");
-    rejects(() -> new ScrewAxisLayout(200, 400, 300, 100), "Reject insufficient rail spacing");
-    rejects(() -> new ScrewAxisLayout(Math.NaN), "Reject nonfinite layout");
+    final defaults = ScrewAxisLayout();
+    rejects(() -> ScrewAxisLayout(400), "Reject travel beyond guides");
+    rejects(() -> ScrewAxisLayout(200, 300, 300), "Reject unsupported rail/support overlap");
+    rejects(() -> ScrewAxisLayout(200, 400, 300, 100), "Reject insufficient rail spacing");
+    rejects(() -> ScrewAxisLayout(Math.NaN), "Reject nonfinite layout");
     rejects(() -> RbkSfuAxis.componentsFor(defaults, "34HS31-5504S").check(defaults),
       "Reject incompatible motor interface");
-    var wrongNut = new ScrewAxisComponents(MotorMount.of("RBK12-57", null, "vallder"),
+    final wrongNut = ScrewAxisComponents(MotorMount.of("RBK12-57", null, "vallder"),
       NemaStepper.model("OPENBUILDS-NEMA23-56"),
-      new SfuDrawingScrew("SFU1605", 400, BallScrew.RACE_ROOT_DIAMETER),
-      new BallNut(),
+      SfuDrawingScrew("SFU1605", 400, BallScrew.RACE_ROOT_DIAMETER),
+      BallNut(),
       ScrewSupportUnit.model("BF12", "vallder"),
       LinearRail.metric("HGH15CA", 300),
       LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER));
     rejects(() -> wrongNut.check(defaults), "Reject nominal SFU nut with a different flange/length");
-    var layout = new ScrewAxisLayout(300, 500, 400, 160);
-    var selected = RbkSfuAxis.componentsFor(layout);
-    var axis = new TwinRailScrewAxis(layout, selected);
+    final layout = ScrewAxisLayout(300, 500, 400, 160);
+    final selected = RbkSfuAxis.componentsFor(layout);
+    final axis = TwinRailScrewAxis(layout, selected);
     check(SourcingDocuments.procurement(axis).length > 0, "Axis exports a version-one procurement view");
     axis.validate();
     println("Second configuration assembled and validated");
-    var saved = axis.encode(), loaded = MachineAssembly.decode(saved, MachineKitComponents.standard());
+    final saved = axis.encode();
+    final loaded = MachineAssembly.decode(saved, MachineKitComponents.standard());
     check(bom(axis) == bom(loaded), "Second supplier configuration preserves saved BOM");
     check(bom(axis) != bom(baseline), "Second motor and lengths produce distinct engineering requirements");
     // The independent supplier CAD audit proves that bare M4 heads clear this motor;
     // ISO7089 M4 washers do not fit its R4 corner relief.
-    var candidate = new TwinRailScrewAxis(layout, RbkSfuAxis.componentsFor(layout, "23HS22-2804S", false));
+    final candidate = TwinRailScrewAxis(layout, RbkSfuAxis.componentsFor(layout, "23HS22-2804S", false));
     candidate.validate();
-    var secondSaved = candidate.encode(),
-      secondLoaded = MachineAssembly.decode(secondSaved,
-        MachineKitComponents.standard());
+    final secondSaved = candidate.encode();
+    final secondLoaded = MachineAssembly.decode(secondSaved,
+      MachineKitComponents.standard());
     check(bom(candidate) == bom(secondLoaded), "Second supplier motor and bare-head installation survive reload");
-    var supplierClearances = candidate.installationClearances();
+    final supplierClearances = candidate.installationClearances();
     check(supplierClearances.length == 168, "Second motor retains 56 required-clearance pairs at three states");
     for (row in supplierClearances) check(row.intersectionMm3 < 0.001, "Second supplier clash " + row.a + "/" + row.b);
-    var secondState = new AssemblyState(secondLoaded.definition());
+    final secondState = AssemblyState(secondLoaded.definition());
     for (travel in [0.0, 150, 300]) {
       candidate.setTravel(secondState, travel);
-      var poses = secondLoaded.solvedPoses(secondState), bracket = poses.get("bracket");
+      final poses = secondLoaded.solvedPoses(secondState);
+      final bracket = poses.get("bracket");
       check(bracket != null && Math.abs(bracket.z - 140 - travel) < 1e-6, "Second supplier carriage follows travel");
       check(Math.abs(secondState.joint("screwTurn") + travel * 2 * Math.PI / 5) < 1e-6,
         "Second supplier retains screw lead");
@@ -118,19 +125,20 @@ class ConfigurableAxisChecks {
       }
     }
     println("Second supplier axis passed all travel states");
-    var state = new AssemblyState(loaded.definition());
+    final state = AssemblyState(loaded.definition());
     for (h in axis.hardware) {
-      var clamp = h.interfacePair.startsWith("coupling/");
+      final clamp = h.interfacePair.startsWith("coupling/");
       check(clamp ? h.engagement > 0
         && h.engagement < 1 : h.engagement >= h.minimumEngagement && h.engagement <= h.availableDepth,
         "Second configuration screw engagement " + h.id);
     }
-    var clearances = axis.installationClearances();
+    final clearances = axis.installationClearances();
     check(clearances.length == 180, "Three states retain all 60 installation clearance pairs");
     for (row in clearances) check(row.intersectionMm3 < 0.001, "Configured installation clash " + row.a + "/" + row.b);
     for (travel in [0.0, 150, 300]) {
       axis.setTravel(state, travel);
-      var poses = loaded.solvedPoses(state), bracket = poses.get("bracket");
+      final poses = loaded.solvedPoses(state);
+      final bracket = poses.get("bracket");
       if (bracket == null) throw "Missing bracket pose";
       check(Math.abs(bracket.z - 140 - travel) < 1e-6, "Configured carriage travel");
       check(Math.abs(state.joint("screwTurn") + travel * 2 * Math.PI / 5) < 1e-6, "Configured screw lead");
@@ -138,20 +146,23 @@ class ConfigurableAxisChecks {
     }
     rejects(() -> axis.setTravel(state, 301), "Configured travel bounds enforced");
     // Supplier offers are optional and cannot change the engineering BOM.
-    var sourcing = new SourcingPlan(), before = bom(axis), lines = sourcing.lines(SourcingDocuments.procurement(axis));
+    final sourcing = SourcingPlan();
+    final before = bom(axis);
+    final lines = sourcing.lines(SourcingDocuments.procurement(axis));
     check(lines.length > 0 && lines[0].status == "unselected" && before == bom(axis),
       "Sourcing remains optional and separate");
-    var output = root + "/build/suppliers/configurable-axis/";
+    final output = root + "/build/suppliers/configurable-axis/";
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.writeText(output + "extended-300.assembly.json", saved).unwrap();
     std.fs.Files.writeText(output + "extended-300.sourcing.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(lines), "  ")).unwrap();
     std.fs.Files.writeText(output + "extended-300.bom.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()), "  ")).unwrap();
-    var scene = AssemblyPreview.scene(loaded, "extended-300-axis"), definition = scene.assemblyDefinition;
+    var scene = AssemblyPreview.scene(loaded, "extended-300-axis");
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing assembly definition";
     for (j in 0...definition.joints.length) {
-      var joint = definition.joints[j];
+      final joint = definition.joints[j];
       if (joint.id == "travel") {
         definition.joints[j] = {
           id: joint.id,
@@ -205,13 +216,13 @@ class ConfigurableAxisChecks {
       "  ")).unwrap();
     std.fs.Files.writeText(output + "stepperonline-300.sourcing.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec
-      .toJsonValue(new SourcingPlan().lines(SourcingDocuments.procurement(candidate))), "  ")).unwrap();
+      .toJsonValue(SourcingPlan().lines(SourcingDocuments.procurement(candidate))), "  ")).unwrap();
     var secondScene = AssemblyPreview.scene(secondLoaded,
-      "stepperonline-300-axis"),
-      secondDefinition = secondScene.assemblyDefinition;
+      "stepperonline-300-axis");
+    final secondDefinition = secondScene.assemblyDefinition;
     if (secondDefinition == null) throw "Missing second assembly definition";
     for (j in 0...secondDefinition.joints.length) {
-      var joint = secondDefinition.joints[j];
+      final joint = secondDefinition.joints[j];
       if (joint.id == "travel") {
         secondDefinition.joints[j] = {
           id: joint.id,
@@ -259,18 +270,19 @@ class ConfigurableAxisChecks {
       wireCutting: secondScene.wireCutting
     };
     std.fs.Files.write(output + "stepperonline-300.mtrg", SceneArtifact.encode(secondScene)).unwrap();
-    var exportState = new AssemblyState(secondLoaded.definition()),
-      exportPoses = secondLoaded.solvedPoses(exportState),
-      cache = new PosedParts();
-    var placed:Array<cadkit.modeling.Part> = [], shapes:Array<cadkit.Shape> = [];
+    final exportState = AssemblyState(secondLoaded.definition());
+    final exportPoses = secondLoaded.solvedPoses(exportState);
+    final cache = PosedParts();
+    final placed:Array<cadkit.modeling.Part> = [];
+    final shapes:Array<cadkit.Shape> = [];
     for (entry in secondLoaded.components()) {
-      var pose = exportPoses.get(entry.id);
+      final pose = exportPoses.get(entry.id);
       if (pose == null) throw "Missing export pose " + entry.id;
-      var part = cache.posed(entry.component, pose);
+      final part = cache.posed(entry.component, pose);
       placed.push(part);
       shapes.push(part.shape);
     }
-    var compound = cadkit.Shape.compound(shapes);
+    final compound = cadkit.Shape.compound(shapes);
     compound.exportStep(output + "stepperonline-300.step");
     compound.close();
     for (part in placed) part.close();

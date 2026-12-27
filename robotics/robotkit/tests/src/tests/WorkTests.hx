@@ -26,21 +26,21 @@ class WorkTests {
   }
 
   static function testPolygonScanlineAndContains():Void {
-    var rectangle = rect(0.0, 0.0, 2.0, 1.0);
-    var intervals = rectangle.scanlineIntervals(0.5);
+    final rectangle = rect(0.0, 0.0, 2.0, 1.0);
+    final intervals = rectangle.scanlineIntervals(0.5);
     check(intervals.length == 1, "Scanline through a rectangle yields one interval");
     check(approx(intervals[0][0], 0.0, 1e-9) && approx(intervals[0][1], 2.0, 1e-9),
       "Scanline interval matches the rectangle's horizontal extent");
-    check(rectangle.contains(new Vec2(1.0, 0.5)), "Point inside the rectangle is contained");
-    check(!rectangle.contains(new Vec2(3.0, 0.5)), "Point outside the rectangle is not contained");
+    check(rectangle.contains(Vec2(1.0, 0.5)), "Point inside the rectangle is contained");
+    check(!rectangle.contains(Vec2(3.0, 0.5)), "Point outside the rectangle is not contained");
     check(approx(rectangle.area(), 2.0, 1e-9), "Rectangle area matches width times height");
   }
 
   static function testWorkSurfaceFrameRegistration():Void {
-    var surface = new WorkSurface("wall-1", "wall-1/panel", Transform3.identity(), rect(0.0, 0.0, 3.0, 2.5));
-    var tree = new FrameTree3();
+    final surface = WorkSurface("wall-1", "wall-1/panel", Transform3.identity(), rect(0.0, 0.0, 3.0, 2.5));
+    final tree = FrameTree3();
     tree.add(surface.frameEdge());
-    var lookup = tree.lookup("wall-1/panel", surface.surfaceFrameId);
+    final lookup = tree.lookup("wall-1/panel", surface.surfaceFrameId);
     check(approx(lookup.translation().norm(), 0.0, 1e-9),
       "Identity frame_T_surface registers cleanly into a FrameTree3");
     check(surface.provenance.designElementId == "wall-1",
@@ -48,16 +48,20 @@ class WorkTests {
   }
 
   static function testRasterCoversWallWithDoorExclusion():Void {
-    var boundary = rect(0.0, 0.0, 3.0, 2.5);
-    var door = rect(1.0, 0.0, 0.9, 2.1);
-    var surface = new WorkSurface("wall-2", "wall-2/panel", Transform3.identity(), boundary, [door]);
+    final boundary = rect(0.0, 0.0, 3.0, 2.5);
+    final door = rect(1.0, 0.0, 0.9, 2.1);
+    final surface = WorkSurface("wall-2", "wall-2/panel", Transform3.identity(), boundary, [door]);
 
-    var toolWidth = 0.1, overlap = 0.4, standoff = 0.05, feedRate = 0.1, leadInOut = 0.05;
-    var toolpath = RasterToolpathGenerator.generate(surface, toolWidth, overlap, standoff, feedRate, leadInOut);
+    final toolWidth = 0.1;
+    final overlap = 0.4;
+    final standoff = 0.05;
+    final feedRate = 0.1;
+    final leadInOut = 0.05;
+    final toolpath = RasterToolpathGenerator.generate(surface, toolWidth, overlap, standoff, feedRate, leadInOut);
     check(toolpath.frameId == surface.surfaceFrameId,
       "Generated toolpath is expressed in the surface's own local frame");
 
-    var coverage = new CoverageMap(surface, 0.02);
+    final coverage = CoverageMap(surface, 0.02);
     sweepProcessMoves(coverage, toolpath, toolWidth * 0.5, 0.01);
 
     check(coverage.coverageFraction() >= 0.99,
@@ -67,23 +71,28 @@ class WorkTests {
   }
 
   static function testCoverageFromSimulatedExecutionMatchesPlanned():Void {
-    var boundary = rect(0.0, 0.0, 1.0, 0.6);
-    var notch = rect(0.4, 0.0, 0.2, 0.2);
-    var surface = new WorkSurface("wall-3", "wall-3/panel", Transform3.identity(), boundary, [notch]);
+    final boundary = rect(0.0, 0.0, 1.0, 0.6);
+    final notch = rect(0.4, 0.0, 0.2, 0.2);
+    final surface = WorkSurface("wall-3", "wall-3/panel", Transform3.identity(), boundary, [notch]);
 
-    var toolWidth = 0.06, overlap = 0.4, standoff = 0.05, feedRate = 0.2, leadInOut = 0.03;
-    var toolpath = RasterToolpathGenerator.generate(surface, toolWidth, overlap, standoff, feedRate, leadInOut);
+    final toolWidth = 0.06;
+    final overlap = 0.4;
+    final standoff = 0.05;
+    final feedRate = 0.2;
+    final leadInOut = 0.03;
+    final toolpath = RasterToolpathGenerator.generate(surface, toolWidth, overlap, standoff, feedRate, leadInOut);
 
-    var planned = new CoverageMap(surface, 0.01);
+    final planned = CoverageMap(surface, 0.01);
     sweepProcessMoves(planned, toolpath, toolWidth * 0.5, 0.005);
 
-    var simulated = new CoverageMap(surface, 0.01);
-    var path = ToolpathPosePath.convert(toolpath, "surface.process");
-    var eventIndex = 0, processOn = false;
-    var steps = Math.ceil(path.length() / 0.005);
+    final simulated = CoverageMap(surface, 0.01);
+    final path = ToolpathPosePath.convert(toolpath, "surface.process");
+    var eventIndex = 0;
+    var processOn = false;
+    final steps = Math.ceil(path.length() / 0.005);
     for (step in 0...steps) {
-      var fromDistance = path.length() * step / steps;
-      var toDistance = path.length() * (step + 1) / steps;
+      final fromDistance = path.length() * step / steps;
+      final toDistance = path.length() * (step + 1) / steps;
       while (eventIndex < path.events.length && path.events[eventIndex].distance <= fromDistance + 1e-9) {
         processOn = switch path.events[eventIndex].value {
           case EventValue.Digital(on):
@@ -94,9 +103,9 @@ class WorkTests {
         eventIndex++;
       }
       if (!processOn) continue;
-      var fromPose = path.waypointAt(fromDistance).pose;
-      var toPose = path.waypointAt(toDistance).pose;
-      simulated.markSweep(new Vec2(fromPose.x, fromPose.y), new Vec2(toPose.x, toPose.y), toolWidth * 0.5, 0.005);
+      final fromPose = path.waypointAt(fromDistance).pose;
+      final toPose = path.waypointAt(toDistance).pose;
+      simulated.markSweep(Vec2(fromPose.x, fromPose.y), Vec2(toPose.x, toPose.y), toolWidth * 0.5, 0.005);
     }
 
     check(planned.coverageFraction() >= 0.99,
@@ -108,28 +117,28 @@ class WorkTests {
   }
 
   static function testRasterOffsetsRotatedAndConcaveExclusions():Void {
-    var diamond = new Polygon2([
-      new Vec2(1.5, 0.85),
-      new Vec2(2.15, 1.5),
-      new Vec2(1.5, 2.15),
-      new Vec2(0.85, 1.5)
+    final diamond = Polygon2([
+      Vec2(1.5, 0.85),
+      Vec2(2.15, 1.5),
+      Vec2(1.5, 2.15),
+      Vec2(0.85, 1.5)
     ]);
-    var diamondSurface = new WorkSurface("rotated-exclusion",
+    final diamondSurface = WorkSurface("rotated-exclusion",
       "panel",
       Transform3.identity(),
       rect(0.0, 0.0, 3.0, 3.0),
       [diamond]);
     assertRasterAvoidsExclusion(diamondSurface, "Raster offsets a 45-degree exclusion without process-on contact");
 
-    var concave = new Polygon2([
-      new Vec2(0.8, 0.8),
-      new Vec2(2.2, 0.8),
-      new Vec2(2.2, 1.3),
-      new Vec2(1.3, 1.3),
-      new Vec2(1.3, 2.2),
-      new Vec2(0.8, 2.2)
+    final concave = Polygon2([
+      Vec2(0.8, 0.8),
+      Vec2(2.2, 0.8),
+      Vec2(2.2, 1.3),
+      Vec2(1.3, 1.3),
+      Vec2(1.3, 2.2),
+      Vec2(0.8, 2.2)
     ]);
-    var concaveSurface = new WorkSurface("concave-exclusion",
+    final concaveSurface = WorkSurface("concave-exclusion",
       "panel",
       Transform3.identity(),
       rect(0.0, 0.0, 3.0, 3.0),
@@ -138,9 +147,9 @@ class WorkTests {
   }
 
   static function assertRasterAvoidsExclusion(surface:WorkSurface, label:String):Void {
-    var toolWidth = 0.2;
-    var toolpath = RasterToolpathGenerator.generate(surface, toolWidth, 0.4, 0.05, 0.2, 0.03);
-    var coverage = new CoverageMap(surface, 0.025);
+    final toolWidth = 0.2;
+    final toolpath = RasterToolpathGenerator.generate(surface, toolWidth, 0.4, 0.05, 0.2, 0.03);
+    final coverage = CoverageMap(surface, 0.025);
     sweepProcessMoves(coverage, toolpath, toolWidth * 0.5, 0.005);
     check(coverage.coverageFraction() >= 0.98,
       '$label while covering the allowed area (got ${coverage.coverageFraction()})');
@@ -155,18 +164,18 @@ class WorkTests {
       stepSize:Float):Void {
     for (i in 0...(toolpath.points.length - 1)) {
       if (toolpath.points[i].processOn) {
-        var from = toolpath.points[i].work_T_tcp.translation();
-        var to = toolpath.points[i + 1].work_T_tcp.translation();
-        coverage.markSweep(new Vec2(from.x, from.y), new Vec2(to.x, to.y), radius, stepSize);
+        final from = toolpath.points[i].work_T_tcp.translation();
+        final to = toolpath.points[i + 1].work_T_tcp.translation();
+        coverage.markSweep(Vec2(from.x, from.y), Vec2(to.x, to.y), radius, stepSize);
       }
     }
   }
 
-  static function rect(x:Float, y:Float, width:Float, height:Float):Polygon2 return new Polygon2([
-    new Vec2(x, y),
-    new Vec2(x + width, y),
-    new Vec2(x + width, y + height),
-    new Vec2(x, y + height)
+  static function rect(x:Float, y:Float, width:Float, height:Float):Polygon2 return Polygon2([
+    Vec2(x, y),
+    Vec2(x + width, y),
+    Vec2(x + width, y + height),
+    Vec2(x, y + height)
   ]);
 
   static function approx(a:Float, b:Float, tolerance:Float):Bool return Math.abs(a - b) <= tolerance;

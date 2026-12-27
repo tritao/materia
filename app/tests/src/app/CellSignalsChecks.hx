@@ -24,7 +24,7 @@ class CellSignalsChecks {
   public static function main():Void run();
 
   public static function run():Void {
-    var wires:Array<SceneArtifactCellSignal> = [
+    final wires:Array<SceneArtifactCellSignal> = [
       {
         name: "press.ready",
         from: {controller: "press", port: "ready"},
@@ -38,10 +38,14 @@ class CellSignalsChecks {
         analog: true
       }
     ];
-    var now = 0.0, ready = false, ram = 210.0;
-    var samples:Array<EventValue> = [], sequences:Array<Int64> = [], stamps:Array<Int64> = [];
-    var writes:Array<EventValue> = [];
-    var bus = new CellSignals(wires, () -> now,
+    var now = 0.0;
+    var ready = false;
+    var ram = 210.0;
+    final samples:Array<EventValue> = [];
+    final sequences:Array<Int64> = [];
+    final stamps:Array<Int64> = [];
+    final writes:Array<EventValue> = [];
+    final bus = CellSignals(wires, () -> now,
       (_controller, name) -> name == "press.ready" ? Digital(ready) : Analog(ram),
       (_controller, _channel, value, sequence, stamp) -> {
         samples.push(value);
@@ -82,7 +86,7 @@ class CellSignalsChecks {
       "the signal sequence keeps counting up through a reset, whatever order receivers reset in");
     var overridePublications = 0;
     var measuredOverride:Null<EventValue> = Digital(true);
-    var overriddenBus = new CellSignals([
+    final overriddenBus = CellSignals([
       {
         name: "changer.locked",
         from: {controller: "press", port: "lock-copy"},

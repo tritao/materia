@@ -21,7 +21,7 @@ class DesignGeometry {
         if (mouth <= 0 || mouth >= r || end <= a || end >= b) throw "Invalid coupler mouth";
     }
     return PartRecordings.evaluate(doc -> {
-      var local:cadkit.parametric.Feature = switch (e.volume) {
+      final local:cadkit.parametric.Feature = switch (e.volume) {
         case BoxVolume(w, d, h):
           doc.block(w, d, h);
         case CylinderVolume(r, a, b):

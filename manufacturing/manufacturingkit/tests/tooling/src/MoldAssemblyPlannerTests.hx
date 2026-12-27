@@ -18,7 +18,7 @@ class MoldAssemblyPlannerTests {
     memberIds: [id],
     highlightIds: [id],
     dependsOn: dependencies,
-    clearance: new AssemblyVector(0, 0, 0),
+    clearance: AssemblyVector(0, 0, 0),
     evidence: {kind: ManualOperation, checkedMember: null, blockers: [], travelMm: 0, toleranceMm3: 0}
   };
   static function rejects(steps:Array<MoldAssemblyStep>):Bool {
@@ -26,7 +26,7 @@ class MoldAssemblyPlannerTests {
     return false;
   }
   public static function main():Void {
-    var source = [
+    final source = [
       step("insert-b", Steel, ["support"]),
       step("closure", Panel, ["insert-b"]),
       step("insert-a", Steel, ["support"]),
@@ -35,8 +35,9 @@ class MoldAssemblyPlannerTests {
       step("wall", Panel, ["base"]),
       step("base", Base, [])
     ];
-    var original = [for (value in source) value.id].join(",");
-    var ordered = MoldAssemblyPlanner.order(source), ids = [for (value in ordered) value.id];
+    final original = [for (value in source) value.id].join(",");
+    final ordered = MoldAssemblyPlanner.order(source);
+    final ids = [for (value in ordered) value.id];
     check(ids.join(",") == "base,wall,support,insert-a,fix-a,insert-b,closure",
       "Build supports first, promptly fasten their insert, and defer obstructing closure");
     for (value in ordered) {

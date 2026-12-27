@@ -12,7 +12,7 @@ class BallScrew extends LeadScrew {
   /* Assumed machined bearing journals, shared by support and coupling placement. */
   /** Assumed SFU1605 race root; not a formula for other nominal sizes. */
   public static inline final RACE_ROOT_DIAMETER:Float = 13;
-  public static function race():LeadScrewThread return new LeadScrewThread(Ball,
+  public static function race():LeadScrewThread return LeadScrewThread(Ball,
     16,
     5,
     1,
@@ -21,15 +21,13 @@ class BallScrew extends LeadScrew {
   public static inline final JOURNAL_DIAMETER:Float = 12;
   public static inline final JOURNAL_LENGTH:Float = 25;
   public static inline final INPUT_JOURNAL_LENGTH:Float = 50;
-  public final inputJournalLength:Float;
   /** Length of the floating-end journal (`JOURNAL_LENGTH` unless the drawing's standard 11 mm end is used). */
   public final outputJournalLength:Float;
   /** Procurement requirement only; ground does not certify a lead-error grade. */
   public final ground:Bool;
-  public function new(length:Float, inputJournalLength:Float = INPUT_JOURNAL_LENGTH, ground:Bool = false,
+  public function new(length:Float, public final inputJournalLength:Float = INPUT_JOURNAL_LENGTH, ground:Bool = false,
       outputJournalLength:Float = JOURNAL_LENGTH) {
     super(race(), length);
-    this.inputJournalLength = inputJournalLength;
     this.ground = ground;
     this.outputJournalLength = outputJournalLength;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
@@ -55,10 +53,13 @@ class BallScrew extends LeadScrew {
       to) < 0 || Math.max(from, to) > totalLength) {
       throw "Axial load path must lie on the ball screw shaft";
     }
-    var low = Math.min(from, to), high = Math.max(from, to), compliance = 0.0;
-    var boundaries = [0.0, inputJournalLength, totalLength - outputJournalLength, totalLength];
+    final low = Math.min(from, to);
+    final high = Math.max(from, to);
+    var compliance = 0.0;
+    final boundaries = [0.0, inputJournalLength, totalLength - outputJournalLength, totalLength];
     for (index in 0...3) {
-      var a = Math.max(low, boundaries[index]), b = Math.min(high, boundaries[index + 1]);
+      final a = Math.max(low, boundaries[index]);
+      final b = Math.min(high, boundaries[index + 1]);
       if (b > a) compliance += (b - a) / axialRigidityAt((a + b) * 0.5);
     }
     return compliance;
@@ -70,11 +71,11 @@ class BallScrew extends LeadScrew {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:machinekit.component.ComponentDetail):Null<cadkit.parametric.Feature> {
-    var j = JOURNAL_DIAMETER / 2,
-      input = inputJournalLength,
-      output = totalLength - outputJournalLength,
-      end = totalLength;
-    var race = thread.screwDiameter / 2;
+    final j = JOURNAL_DIAMETER / 2;
+    final input = inputJournalLength;
+    final output = totalLength - outputJournalLength;
+    final end = totalLength;
+    final race = thread.screwDiameter / 2;
     if (detail == Envelope) {
       return threadedRace(b, LeadScrew.turnedSections([
         {r: j, z1: input, name: "input-journal"},
@@ -83,7 +84,7 @@ class BallScrew extends LeadScrew {
         {r: j, z1: end, name: "output-journal"}
       ]).turned(b), detail);
     }
-    var section = new cadkit.parametric.recording.Outline(0, 0).line(5.4, 0).line(6.0, 0.6).to("input-journal", 6.0,
+    final section = cadkit.parametric.recording.Outline(0, 0).line(5.4, 0).line(6.0, 0.6).to("input-journal", 6.0,
       input - 1.2).line(5.7, input - 0.8)
       .line(5.7, input).line(race, input).to("race", race, output).line(5.7, output).line(5.7, output + 0.8).line(6.0,
       output + 1.2)
@@ -93,20 +94,20 @@ class BallScrew extends LeadScrew {
     return threadedRace(b, section.turned(b), detail);
   }
 
-  public function retainer():BallScrewRetainer return new BallScrewRetainer();
+  public function retainer():BallScrewRetainer return BallScrewRetainer();
 
-  public static function sfu1605(length:Float):BallScrew return new BallScrew(length);
+  public static function sfu1605(length:Float):BallScrew return BallScrew(length);
 
-  static final ballRecipe = new machinekit.cache.Once<ComponentType>();
+  static final ballRecipe = machinekit.cache.Once<ComponentType>();
   public static function ballRecipeType():ComponentType {
-    return ballRecipe.get(() -> new ComponentType("machinekit.motion.ball-screw",
+    return ballRecipe.get(() -> ComponentType("machinekit.motion.ball-screw",
       [
         ComponentRecipeSupport.length("length", 400),
         ComponentRecipeSupport.length("inputJournalLength", INPUT_JOURNAL_LENGTH),
         ComponentRecipeSupport.flag("ground", false),
         ComponentRecipeSupport.length("outputJournalLength", JOURNAL_LENGTH)
       ],
-      v -> new BallScrew(v.number("length"), v.number("inputJournalLength"), v.boolean("ground"),
+      v -> BallScrew(v.number("length"), v.number("inputJournalLength"), v.boolean("ground"),
       v.number("outputJournalLength")))
       .numbered(v -> 'SFU1605-L${Dimension.format(v.number("length"))}-J${Dimension.format(v.number("inputJournalLength"))}-'
       + (v.number("outputJournalLength") == JOURNAL_LENGTH
@@ -124,7 +125,7 @@ class BallScrew extends LeadScrew {
       ])));
   }
   override public function componentType():Null<ComponentType> return ballRecipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("length",
+  override public function values():ComponentValues return ComponentValues().setNumber("length",
     totalLength).setNumber("inputJournalLength",
     inputJournalLength).setNumber("outputJournalLength",
     outputJournalLength).setBoolean("ground",

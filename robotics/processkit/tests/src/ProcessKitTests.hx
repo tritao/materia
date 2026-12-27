@@ -45,7 +45,7 @@ class ProcessKitTests {
       println('Process lifecycle tests passed ($assertions assertions)');
       return;
     }
-    var everything = Shards.run([{name: "ProcessKitCore",
+    final everything = Shards.run([{name: "ProcessKitCore",
       run: () -> {
         observedOwnerRecovery();
         paintFaultRecovery();
@@ -131,11 +131,11 @@ class ProcessKitTests {
   static function observedOwnerRecovery():Void {
     var stopped = false;
     var released = false;
-    var motionState = new processkit.ProcessMotionState(() -> stopped && released);
-    var device = simulatedDevice("observed.rate");
-    var recipe = new ProcessRecipe(0.05, 0.2, 0.1, 0.0, OrientationPolicy.Interpolated, 0.02, 0.4, 0.0, 0.03,
+    final motionState = processkit.ProcessMotionState(() -> stopped && released);
+    final device = simulatedDevice("observed.rate");
+    final recipe = ProcessRecipe(0.05, 0.2, 0.1, 0.0, OrientationPolicy.Interpolated, 0.02, 0.4, 0.0, 0.03,
       FeedChangePolicy.Reject);
-    var run = new ProcessRun(recipe, straightPath(), device, "observed.rate", motionState);
+    final run = ProcessRun(recipe, straightPath(), device, "observed.rate", motionState);
     run.start();
     run.update(0.0);
     run.activatePrepared(0.0);
@@ -160,12 +160,12 @@ class ProcessKitTests {
   }
 
   static function paintFaultRecovery():Void {
-    var sprayer = new SimulatedSprayer();
-    var adapter = new ChannelToolAdapter();
+    final sprayer = SimulatedSprayer();
+    final adapter = ChannelToolAdapter();
     adapter.bindSprayerFlow("paint.flow", sprayer, 1.0);
-    var clock = Int64.ofInt(100);
-    var device = new ChannelProcessDevice(adapter, "paint.flow", () -> clock);
-    var recipe = new ProcessRecipe(0.05,
+    final clock = Int64.ofInt(100);
+    final device = ChannelProcessDevice(adapter, "paint.flow", () -> clock);
+    final recipe = ProcessRecipe(0.05,
       0.2,
       0.1,
       0.03,
@@ -175,16 +175,16 @@ class ProcessKitTests {
       0.02,
       0.05,
       FeedChangePolicy.Adapt);
-    var session = new MotionSession();
-    var run = new ProcessRun(recipe, straightPath(), device, "paint.flow",
+    final session = MotionSession();
+    final run = ProcessRun(recipe, straightPath(), device, "paint.flow",
       processkit.ProcessMotionState.planned(session));
     run.start();
     run.update(0.0);
     check(run.state == ProcessRunState.Ready, "Paint waits for a ready device");
-    var first = run.takeProgram();
+    final first = run.takeProgram();
     check(first.ops.length == 2, "Paint compiles approach and process operations");
     check(firstRate(first) == 0.2, "Paint flow matches quantity per distance");
-    run.applyRecords([new FiredProcessEvent(Int64.ofInt(1),
+    run.applyRecords([FiredProcessEvent(Int64.ofInt(1),
       "paint.flow",
       ProcessEventValue.Analog(0.2),
       Int64.ofInt(100),
@@ -216,13 +216,13 @@ class ProcessKitTests {
     try run.takeProgram() catch (_:Exception) blockedWhileFaulted = true;
     check(blockedWhileFaulted, "Process recovery cannot start from a faulted session");
     session.reset();
-    var resumed = run.takeProgram();
+    final resumed = run.takeProgram();
     check(Math.abs(run.lastProgramStart - 0.55) < 1e-9, "Recovery backs off from the interrupted path distance");
     check(firstX(resumed) >= 0.55 - 1e-9 && firstX(resumed) <= 0.55 + 1e-9,
       "Recovery reapproaches the backed-off path pose");
     var overlap = 0;
     for (cell in 0...1000) {
-      var x = (cell + 0.5) / 1000.0;
+      final x = (cell + 0.5) / 1000.0;
       if (x <= 0.6 && x >= run.lastProgramStart) overlap++;
     }
     check(Math.abs(overlap / 1000.0 - 0.05) <= 0.001, "Recovery overlaps only the configured backoff span");
@@ -233,8 +233,8 @@ class ProcessKitTests {
   }
 
   static function dispenseAdapt():Void {
-    var device = simulatedDevice("dispense.rate");
-    var recipe = new ProcessRecipe(0.05,
+    final device = simulatedDevice("dispense.rate");
+    final recipe = ProcessRecipe(0.05,
       0.2,
       0.1,
       0.01,
@@ -244,22 +244,22 @@ class ProcessKitTests {
       0.0,
       0.03,
       FeedChangePolicy.Adapt);
-    var run = new ProcessRun(recipe, straightPath(), device, "dispense.rate",
-      processkit.ProcessMotionState.planned(new MotionSession()));
+    final run = ProcessRun(recipe, straightPath(), device, "dispense.rate",
+      processkit.ProcessMotionState.planned(MotionSession()));
     run.start();
     run.update(0.0);
-    var original = run.takeProgram();
+    final original = run.takeProgram();
     check(Math.abs(firstRate(original) / 0.1 - 0.4) < 0.008, "Nominal dispense quantity per distance is within 2%");
     run.requestFeed(0.15, 0.4);
     check(run.state == ProcessRunState.ControlledInterruption, "Adapt safely interrupts before changing feed");
     run.update(0.4);
-    var adapted = run.takeProgram();
+    final adapted = run.takeProgram();
     check(Math.abs(run.lastProgramStart - 0.4) < 1e-9, "Feed adaptation resumes at the current distance");
     check(Math.abs(firstRate(adapted) / 0.15 - 0.4) < 0.008, "Adapt keeps dispense quantity per distance within 2%");
   }
 
   static function rejectOverride():Void {
-    var recipe = new ProcessRecipe(0.05,
+    final recipe = ProcessRecipe(0.05,
       0.2,
       0.1,
       0.01,
@@ -269,9 +269,9 @@ class ProcessKitTests {
       0.0,
       0.03,
       FeedChangePolicy.Reject);
-    var run = new ProcessRun(recipe,
+    final run = ProcessRun(recipe,
       straightPath(), simulatedDevice("reject.rate"), "reject.rate",
-      processkit.ProcessMotionState.planned(new MotionSession()));
+      processkit.ProcessMotionState.planned(MotionSession()));
     run.start();
     run.update(0.0);
     run.takeProgram();
@@ -282,7 +282,7 @@ class ProcessKitTests {
   }
 
   static function pauseOverride():Void {
-    var recipe = new ProcessRecipe(0.05,
+    final recipe = ProcessRecipe(0.05,
       0.2,
       0.1,
       0.01,
@@ -292,8 +292,8 @@ class ProcessKitTests {
       0.0,
       0.03,
       FeedChangePolicy.Pause);
-    var run = new ProcessRun(recipe, straightPath(), simulatedDevice("pause.rate"), "pause.rate",
-      processkit.ProcessMotionState.planned(new MotionSession()));
+    final run = ProcessRun(recipe, straightPath(), simulatedDevice("pause.rate"), "pause.rate",
+      processkit.ProcessMotionState.planned(MotionSession()));
     run.start();
     run.update(0.0);
     run.requestFeed(0.15, 0.0);
@@ -313,15 +313,15 @@ class ProcessKitTests {
   }
 
   static function straightPath():PosePath {
-    var start = new PoseWaypoint(new Transform3(0.0, 0.0, 0.0), 0.001, 0.001);
-    var end = new PoseWaypoint(new Transform3(1.0, 0.0, 0.0), 0.001, 0.001);
-    return new PosePath("work", [new PoseLine(start, end, OrientationPolicy.Interpolated, 0.1, 0.1)]);
+    final start = PoseWaypoint(Transform3(0.0, 0.0, 0.0), 0.001, 0.001);
+    final end = PoseWaypoint(Transform3(1.0, 0.0, 0.0), 0.001, 0.001);
+    return PosePath("work", [PoseLine(start, end, OrientationPolicy.Interpolated, 0.1, 0.1)]);
   }
 
   static function simulatedDevice(channel:String):ChannelProcessDevice {
-    var adapter = new ChannelToolAdapter();
+    final adapter = ChannelToolAdapter();
     adapter.bind(channel, _ -> {});
-    return new ChannelProcessDevice(adapter, channel, () -> Int64.ofInt(0));
+    return ChannelProcessDevice(adapter, channel, () -> Int64.ofInt(0));
   }
 
   static function firstRate(program:motionkit.program.MotionProgram):Float {

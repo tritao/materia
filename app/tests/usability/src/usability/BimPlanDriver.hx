@@ -18,17 +18,12 @@ class BimPlanDriver {
   /** The strip below the drawing that holds the plan's caption and scale bar. */
   static inline final CAPTION_HEIGHT = 30.0;
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
-
-  public function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-  }
+  public function new(final suite:UsabilitySuite, final editor:UiDriver) {}
 
   /** An editor showing the plan of a copy of the repository's `example`, in a folder of its own. */
   public static function openExample(suite:UsabilitySuite, example:String):UiDriver {
-    final folder = suite.newFolder(), path = folder + "/" + (example.splitOnceLast("/")?.after ?? example);
+    final folder = suite.newFolder();
+    final path = folder + "/" + (example.splitOnceLast("/")?.after ?? example);
     std.fs.Files.writeText(path, UsabilitySuite.readRepository(example)).unwrap();
     final editor = suite.launchDocument(folder, path);
     editor.waitFor("the building to open", _ -> editor.visible(PLAN, AccessibilityRole.Image));
@@ -65,9 +60,12 @@ class BimPlanDriver {
 
   /** Drags over the plan between two points in millimetres. */
   public function dragPlan(x:Float, y:Float, endX:Float, endY:Float):Void {
-    final from = planPoint(x, y), to = planPoint(endX, endY);
+    final from = planPoint(x, y);
+    final to = planPoint(endX, endY);
     editor.clock += UiDriver.CLICK_SPACING;
-    final ui = editor.ui, held = UiModifier.empty(), at = editor.clock;
+    final ui = editor.ui;
+    final held = UiModifier.empty();
+    final at = editor.clock;
     ui.pointerMove(from.x, from.y);
     _ = editor.submit();
     ui.pointerDown(from.x, from.y, 0, held, 0, null, at);
@@ -82,7 +80,7 @@ class BimPlanDriver {
   function planPoint(x:Float, y:Float):{x:Float, y:Float} {
     final session = building(), plan = editor.require(PLAN, AccessibilityRole.Image), bounds = plan.viewportBounds();
     // Only the Terrain tool fits the whole site in the plan.
-    final frame = new PlanFrame(level(), bounds.width, bounds.height - CAPTION_HEIGHT, session.camera, session.basis,
+    final frame = PlanFrame(level(), bounds.width, bounds.height - CAPTION_HEIGHT, session.camera, session.basis,
       session.referenceFloor(), session.plan.building.columns,
       session.tool == "Terrain" ? session.plan.building.terrain : null);
     final at = {x: bounds.x + frame.x(x), y: bounds.y + frame.y(y)};

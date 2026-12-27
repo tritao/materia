@@ -21,14 +21,16 @@ class UniversalSweepTests {
     final mayRefuse = character != library;
     final refused:Array<String> = [];
     final began = std.time.Clock.unixTime();
-    var failures:Array<String> = [], report:Array<String> = [], runs = 0;
-    var tilt = 0.0,
-      footJerk = 0.0,
-      skate = 0.0,
-      margin = Math.POSITIVE_INFINITY,
-      pelvisJerk = 0.0,
-      wristJerk = 0.0,
-      floor = 0.0;
+    final failures:Array<String> = [];
+    final report:Array<String> = [];
+    var runs = 0;
+    var tilt = 0.0;
+    var footJerk = 0.0;
+    var skate = 0.0;
+    var margin = Math.POSITIVE_INFINITY;
+    var pelvisJerk = 0.0;
+    var wristJerk = 0.0;
+    var floor = 0.0;
     for (hand in ["right", "left", "both"]) {
       for (half in [0.2, 0.4]) {
         for (surface in [
@@ -59,11 +61,14 @@ class UniversalSweepTests {
             };
             final scenario = RackScenario.build(true, layout);
             final worker = scenario.worker;
-            final gate = new JobGate(worker, scenario.session, scenario.limbs(), [scenario.rack, scenario.table]);
+            final gate = JobGate(worker, scenario.session, scenario.limbs(), [scenario.rack, scenario.table]);
             gate.slideLimit = 0.09;
             // Shorter arms lean and hinge to their limits on a low shelf, which puts the mass further past the feet (-0.13 m against the library's -0.08).
             if (mayRefuse) gate.supportLimit = -0.14;
-            var ticks = 0, deepest = 0.0, kneeled = 0.0, hinged = 0.0;
+            var ticks = 0;
+            var deepest = 0.0;
+            var kneeled = 0.0;
+            var hinged = 0.0;
             while (!worker.currentJobDone() && ticks++ < 1500) {
               scenario.tick();
               gate.sample();

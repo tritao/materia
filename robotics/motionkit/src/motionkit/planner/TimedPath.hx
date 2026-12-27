@@ -6,13 +6,12 @@ import std.collections.ReadonlyArray;
 
 /** Lowered trajectory plus its exact path-distance timing contract. */
 class TimedPath {
-  public final trajectory:Trajectory;
   /** Which limit bound each stage of the time law; read lazily, and only while the time law is still held. */
   public var bindingConstraints:Array<BindingConstraint> {
     get {
       if (bindings == null) {
         if (mapReleased) throw "Timed path bindings must be read before its distance map is released";
-        var supplier = bindingSupplier;
+        final supplier = bindingSupplier;
         if (supplier == null) throw "Timed path has no binding constraints";
         bindings = supplier();
       }
@@ -21,7 +20,6 @@ class TimedPath {
   }
   var bindings:Null<Array<BindingConstraint>>;
   final bindingSupplier:Null<() -> Array<BindingConstraint>>;
-  final distanceToTimeMap:(Float) -> Float;
   final releaseMap:Null<() -> Void>;
   final timesToDistancesMap:Null<(Array<Float>) -> Array<Float>>;
   var mapReleased:Bool = false;
@@ -33,8 +31,8 @@ class TimedPath {
    * `timesToDistancesMap`, when the timing backend can invert its time law directly, maps many times to
    * path distances in one step; callers otherwise search with `distanceToTime`.
    */
-  public function new(trajectory:Trajectory,
-      distanceToTimeMap:(Float) -> Float,
+  public function new(public final trajectory:Trajectory,
+      final distanceToTimeMap:(Float) -> Float,
       bindingConstraints:Array<BindingConstraint>,
       ?releaseMap:() -> Void,
       ?timesToDistancesMap:(Array<Float>) -> Array<Float>,
@@ -46,8 +44,6 @@ class TimedPath {
       || bindingConstraints == null) {
       throw "Timed path needs a trajectory, distance map, and constraint report";
     }
-    this.trajectory = trajectory;
-    this.distanceToTimeMap = distanceToTimeMap;
     bindings = lazyBindings == null ? bindingConstraints.copy() : null;
     bindingSupplier = lazyBindings;
     this.releaseMap = releaseMap;
@@ -56,7 +52,7 @@ class TimedPath {
   /** Transfer a law and its lowered candidate into one shared lifetime. */
   public static function ownLaw(law:PathTimeLaw, trajectory:Trajectory):TimedPath {
     try {
-      var result = new TimedPath(trajectory,
+      final result = TimedPath(trajectory,
         distance -> law.distanceToTime(distance),
         [],
         () -> law.dispose(),
@@ -82,7 +78,7 @@ class TimedPath {
     if (mapReleased) throw "Timed path distance map has been released";
     if (timingSupplier != null) return timingSupplier();
     if (nativeLaw == null) return null;
-    var retained = nativeLaw.retain();
+    final retained = nativeLaw.retain();
     try return PathTimingSnapshot.single(retained, trajectory.durationNanoseconds());
     catch (error:Exception) {
       retained.dispose();
@@ -97,10 +93,10 @@ class TimedPath {
    */
   public function takeSelectedJoints(indices:Array<Int>):TimedPath {
     if (mapReleased) throw "Timed path distance map has been released";
-    var selected = trajectory.selectJoints(indices);
-    var currentJoints = selectedJoints;
+    final selected = trajectory.selectJoints(indices);
+    final currentJoints = selectedJoints;
     try {
-      var result = new TimedPath(selected,
+      final result = TimedPath(selected,
         distanceToTimeMap,
         bindings ?? [],
         releaseMap,

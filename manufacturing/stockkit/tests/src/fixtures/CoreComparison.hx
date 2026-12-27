@@ -49,21 +49,22 @@ class CoreComparison {
       maxY:Float,
       maxZ:Float,
       label:String):Void {
-    var stock = cutBox(moves, minX, minY, minZ, maxX, maxY, maxZ);
+    final stock = cutBox(moves, minX, minY, minZ, maxX, maxY, maxZ);
     {
       defer stock.dispose();
-      var min = [minX, minY, minZ], max = [maxX, maxY, maxZ];
+      final min = [minX, minY, minZ];
+      final max = [maxX, maxY, maxZ];
       eachRay(stock, (axis,
         u, v, actual) -> {
-          var along = index(axis), before = min[along] - 0.01, length = max[along] - min[along] + 0.02;
-          var start = point(axis, before, u, v), direction = point(axis, 1, 0, 0);
-          var expected = [for (span in ExactOracle.rayIntervals(oracle,
-            new Vector(start[0], start[1], start[2]),
-            new Vector(direction[0], direction[1], direction[2]),
+          final along = index(axis), before = min[along] - 0.01, length = max[along] - min[along] + 0.02;
+          final start = point(axis, before, u, v), direction = point(axis, 1, 0, 0);
+          final expected = [for (span in ExactOracle.rayIntervals(oracle,
+            Vector(start[0], start[1], start[2]),
+            Vector(direction[0], direction[1], direction[2]),
             length)) {
               lo: before + span.enter, hi: before + span.exit
             }];
-          var where = '$label: core $axis ray at ($u, $v)';
+          final where = '$label: core $axis ray at ($u, $v)';
           Assert.check(actual.length == expected.length, '$where is ${describe(actual)}, oracle ${describe(expected)}');
           for (k in 0...expected.length) {
             Assert.near(actual[k].lo, expected[k].lo, '$where start $k', DEPTH_TOLERANCE);
@@ -88,14 +89,15 @@ class CoreComparison {
       maxY:Float,
       maxZ:Float,
       label:String):Void {
-    var spacing = Math.min((maxX - minX) / CELLS_ACROSS, (maxZ - minZ) / 12);
-    var lattice = StockLattice.covering(minX, minY, minZ, maxX, maxY, maxZ, spacing);
-    var stock = Stock.box(lattice, minX, minY, minZ, maxX, maxY, maxZ);
+    final spacing = Math.min((maxX - minX) / CELLS_ACROSS, (maxZ - minZ) / 12);
+    final lattice = StockLattice.covering(minX, minY, minZ, maxX, maxY, maxZ, spacing);
+    final stock = Stock.box(lattice, minX, minY, minZ, maxX, maxY, maxZ);
     try {
       stock.cut(moves);
-      var mesh = stock.contour(0, 0, stock.tilesX(), stock.tilesY());
+      final mesh = stock.contour(0, 0, stock.tilesX(), stock.tilesY());
       stock.dispose();
-      var box = (maxX - minX) * (maxY - minY) * (maxZ - minZ), expected = oracle.volume();
+      final box = (maxX - minX) * (maxY - minY) * (maxZ - minZ);
+      final expected = oracle.volume();
       Assert.near(enclosed(mesh), expected, '$label: contoured volume', CONTOUR_TOLERANCE * (box - expected));
     } catch (error:Exception) {
       stock.dispose();
@@ -108,9 +110,9 @@ class CoreComparison {
     var total = 0.0;
     inline function coordinate(vertex:Int, axis:Int):Float return mesh.positions.getFloat(12 * vertex + 4 * axis);
     for (t in 0...mesh.triangleCount) {
-      var a = mesh.indices.getInt32(12 * t),
-        b = mesh.indices.getInt32(12 * t + 4),
-        c = mesh.indices.getInt32(12 * t + 8);
+      final a = mesh.indices.getInt32(12 * t);
+      final b = mesh.indices.getInt32(12 * t + 4);
+      final c = mesh.indices.getInt32(12 * t + 8);
       total += (coordinate(a,
         0) * (coordinate(b, 1) * coordinate(c, 2) - coordinate(b, 2) * coordinate(c, 1)) - coordinate(a,
         1) * (coordinate(b,
@@ -141,13 +143,14 @@ class CoreComparison {
       maxZ:Float,
       samples:Int,
       label:String):Void {
-    var stock = cutBox(moves, minX, minY, minZ, maxX, maxY, maxZ);
+    final stock = cutBox(moves, minX, minY, minZ, maxX, maxY, maxZ);
     defer stock.dispose();
-    var reference = SampledReference.fromCutMoves(moves);
-    var min = [minX, minY, minZ], max = [maxX, maxY, maxZ];
+    final reference = SampledReference.fromCutMoves(moves);
+    final min = [minX, minY, minZ];
+    final max = [maxX, maxY, maxZ];
     eachRay(stock, (axis, u, v, actual) -> {
-      var along = index(axis);
-      var bounds = SampledReference.remainingAlong(referenceAxis(axis),
+      final along = index(axis);
+      final bounds = SampledReference.remainingAlong(referenceAxis(axis),
         [{lo: min[along], hi: max[along]}],
         reference,
         u,
@@ -163,8 +166,8 @@ class CoreComparison {
   /** Calls `visit` with every ray of every grid of `stock`: its axis, (u, v) and intervals. */
   static function eachRay(stock:Stock, visit:(axis:StockAxis, u:Float, v:Float, actual:Array<Span>) -> Void):Void {
     for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
-      var grid = stock.lattice.grid(axis);
-      var rays = stock.rays(0, 0, grid.countU, grid.countV, axis);
+      final grid = stock.lattice.grid(axis);
+      final rays = stock.rays(0, 0, grid.countU, grid.countV, axis);
       for (j in 0...grid.countV) {
         for (i in 0...grid.countU) {
           visit(axis,
@@ -218,18 +221,20 @@ class CoreComparison {
       maxZ:Float,
       samples:Int,
       label:String):Void {
-    var tool = Tool.shaped(1, 0.0, profile);
-    var across = 11, up = 9;
+    final tool = Tool.shaped(1, 0.0, profile);
+    final across = 11;
+    final up = 9;
     for (axis in [StockAxis.X, StockAxis.Y]) {
-      var lo = axis == StockAxis.X ? minY : minX, hi = axis == StockAxis.X ? maxY : maxX;
+      final lo = axis == StockAxis.X ? minY : minX;
+      final hi = axis == StockAxis.X ? maxY : maxX;
       for (a in 0...across) {
         for (b in 0...up) {
           // Off round coordinates, like a cell-centred lattice.
-          var u = lo + (a + 0.37) * (hi - lo) / across;
-          var v = minZ + (b + 0.41) * (maxZ - minZ) / up;
-          var actual = spans(Stock.sweep(tool, geometry, axis, u, v));
-          var reference = axis == StockAxis.X ? ReferenceAxis.X : ReferenceAxis.Y;
-          var bounds = SampledReference.sweepAlong(reference, profile, geometry, u, v, samples);
+          final u = lo + (a + 0.37) * (hi - lo) / across;
+          final v = minZ + (b + 0.41) * (maxZ - minZ) / up;
+          final actual = spans(Stock.sweep(tool, geometry, axis, u, v));
+          final reference = axis == StockAxis.X ? ReferenceAxis.X : ReferenceAxis.Y;
+          final bounds = SampledReference.sweepAlong(reference, profile, geometry, u, v, samples);
           Assert.check(SampledReference.contains(bounds.inner, actual, bounds.outer, 1e-12),
             '$label: core $axis ray at ($u, $v) sweeps ${describe(actual)}, outside the sampled '
             + 'bounds ${describe(bounds.inner)} .. ${describe(bounds.outer)}');
@@ -251,16 +256,18 @@ class CoreComparison {
       maxX:Float,
       maxY:Float,
       maxZ:Float):Stock {
-    var spacing = Math.min((maxX - minX) / RAYS_ACROSS, (maxZ - minZ) / 4);
-    var originX = minX + 0.37 * spacing, originY = minY + 0.41 * spacing, originZ = minZ + 0.43 * spacing;
-    var lattice = new StockLattice(originX,
+    final spacing = Math.min((maxX - minX) / RAYS_ACROSS, (maxZ - minZ) / 4);
+    final originX = minX + 0.37 * spacing;
+    final originY = minY + 0.41 * spacing;
+    final originZ = minZ + 0.43 * spacing;
+    final lattice = StockLattice(originX,
       originY,
       originZ,
       spacing,
       Math.floor((maxX - originX) / spacing) + 1,
       Math.floor((maxY - originY) / spacing) + 1,
       Math.floor((maxZ - originZ) / spacing) + 1);
-    var stock = Stock.box(lattice, minX, minY, minZ, maxX, maxY, maxZ);
+    final stock = Stock.box(lattice, minX, minY, minZ, maxX, maxY, maxZ);
     try {
       stock.cut(moves);
     } catch (error:Exception) {

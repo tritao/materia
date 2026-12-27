@@ -7,7 +7,7 @@
     {
      "name": "BimError",
      "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/BimError.hx",
+     "file": "aec/bimkit/src/bimkit/BimError.hx",
      "extends": [
       "Exception"
      ],
@@ -22,7 +22,7 @@
     {
      "name": "BimSchema",
      "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/BimSchema.hx",
+     "file": "aec/bimkit/src/bimkit/BimSchema.hx",
      "doc": "Stable names for the BIM domain vocabulary stored in generic CadKit data.",
      "fields": [
       {
@@ -198,9 +198,27 @@
     {
      "name": "HostRelationship",
      "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/HostRelationship.hx",
+     "file": "aec/bimkit/src/bimkit/HostRelationship.hx",
      "doc": "Authoritative authored coordinates for one opening on one wall baseline.",
      "fields": [
+      {
+       "name": "unhostPlacement",
+       "kind": "var",
+       "signature": ":Placement",
+       "final": true
+      },
+      {
+       "name": "unhostParent",
+       "kind": "var",
+       "signature": ":Null<ElementReference>",
+       "final": true
+      },
+      {
+       "name": "unhostDepth",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
       {
        "name": "openingId",
        "kind": "var",
@@ -232,24 +250,6 @@
        "final": true
       },
       {
-       "name": "unhostPlacement",
-       "kind": "var",
-       "signature": ":Placement",
-       "final": true
-      },
-      {
-       "name": "unhostParent",
-       "kind": "var",
-       "signature": ":Null<ElementReference>",
-       "final": true
-      },
-      {
-       "name": "unhostDepth",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(openingId:ElementId, wallId:ElementId, along:Float, sill:Float, outputName:String = \"opening\", ?unhostPlacement:Placement, ?unhostParent:ElementReference, ?unhostDepth:Float)"
@@ -259,7 +259,7 @@
     {
      "name": "IfcCeiling",
      "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/IfcCeiling.hx",
+     "file": "aec/bimkit/src/bimkit/IfcCeiling.hx",
      "doc": "A decomposed IfcCovering positioned relative to its building storey.",
      "fields": [
       {
@@ -303,7 +303,7 @@
     {
      "name": "IfcExporter",
      "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/IfcExporter.hx",
+     "file": "aec/bimkit/src/bimkit/IfcExporter.hx",
      "doc": "IFC4 STEP export for the BIM object, type, spatial, containment, and hosting subset.",
      "fields": [
       {
@@ -330,7 +330,7 @@
     {
      "name": "IfcPartGeometry",
      "kind": "enum",
-     "file": "aec/bimkit/haxe/src/bimkit/IfcWallPart.hx",
+     "file": "aec/bimkit/src/bimkit/IfcWallPart.hx",
      "fields": [
       {
        "name": "Box",
@@ -352,7 +352,7 @@
     {
      "name": "IfcSolidMesh",
      "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/IfcSolidMesh.hx",
+     "file": "aec/bimkit/src/bimkit/IfcSolidMesh.hx",
      "doc": "Join CadKit's face-local tessellation vertices into a closed IFC shell.",
      "fields": [
       {
@@ -366,7 +366,7 @@
     {
      "name": "IfcWallPart",
      "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/IfcWallPart.hx",
+     "file": "aec/bimkit/src/bimkit/IfcWallPart.hx",
      "doc": "Optional IFC decomposition of a source wall. Placement is relative to that wall.",
      "fields": [
       {
@@ -489,7 +489,7 @@
     {
      "name": "IfcWallPartKind",
      "kind": "enum",
-     "file": "aec/bimkit/haxe/src/bimkit/IfcWallPart.hx",
+     "file": "aec/bimkit/src/bimkit/IfcWallPart.hx",
      "fields": [
       {
        "name": "Rivet",
@@ -536,7 +536,7 @@
     {
      "name": "WallLayers",
      "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/WallLayers.hx",
+     "file": "aec/bimkit/src/bimkit/WallLayers.hx",
      "doc": "Partition the finished host after extensions and opening cuts. Only the\nmasks and intersections belong to this projection. The host is shared.",
      "fields": [
       {
@@ -569,21 +569,9 @@
     {
      "name": "WallRole",
      "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/WallRole.hx",
+     "file": "aec/bimkit/src/bimkit/WallRole.hx",
      "doc": "BIM metadata for a straight vertical wall; geometry stays in CadKit.",
      "fields": [
-      {
-       "name": "elementId",
-       "kind": "var",
-       "signature": ":ElementId",
-       "final": true
-      },
-      {
-       "name": "uncutOutput",
-       "kind": "var",
-       "signature": ":Feature",
-       "final": true
-      },
       {
        "name": "body",
        "kind": "var",
@@ -600,6 +588,18 @@
        "name": "levelBody",
        "kind": "var",
        "signature": ":Null<LevelBoxFeature>",
+       "final": true
+      },
+      {
+       "name": "elementId",
+       "kind": "var",
+       "signature": ":ElementId",
+       "final": true
+      },
+      {
+       "name": "uncutOutput",
+       "kind": "var",
+       "signature": ":Feature",
        "final": true
       },
       {
@@ -640,6 +640,31 @@
      "file": "aec/bimkit/core/src/Assembly.hx",
      "fields": [
       {
+       "name": "interiorFinish",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "exteriorFinish",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cavity",
+       "kind": "var",
+       "signature": ":Null<Layer>",
+       "final": true,
+       "doc": "Infill occupies the core and adds no overall thickness."
+      },
+      {
+       "name": "openingLiner",
+       "kind": "var",
+       "signature": ":Null<Layer>",
+       "final": true
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String",
@@ -673,31 +698,6 @@
        "name": "coreThickness",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "interiorFinish",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "exteriorFinish",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "cavity",
-       "kind": "var",
-       "signature": ":Null<Layer>",
-       "final": true,
-       "doc": "Infill occupies the core and adds no overall thickness."
-      },
-      {
-       "name": "openingLiner",
-       "kind": "var",
-       "signature": ":Null<Layer>",
        "final": true
       },
       {
@@ -962,24 +962,6 @@
      "doc": "Shared building snapshot. Lengths are millimetres. Treat the collections as read-only.",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "drainage",
-       "kind": "var",
-       "signature": ":Null<Drainage>",
-       "final": true
-      },
-      {
        "name": "drainageIssues",
        "kind": "var",
        "signature": ":Array<DrainageIssue>",
@@ -989,60 +971,6 @@
        "name": "earthworks",
        "kind": "var",
        "signature": ":Null<Earthworks>",
-       "final": true
-      },
-      {
-       "name": "terrain",
-       "kind": "var",
-       "signature": ":Null<Terrain>",
-       "final": true
-      },
-      {
-       "name": "raft",
-       "kind": "var",
-       "signature": ":Null<RaftFoundation>",
-       "final": true
-      },
-      {
-       "name": "pads",
-       "kind": "var",
-       "signature": ":Array<PadFooting>",
-       "final": true
-      },
-      {
-       "name": "foundation",
-       "kind": "var",
-       "signature": ":Null<StripFoundation>",
-       "final": true
-      },
-      {
-       "name": "stairs",
-       "kind": "var",
-       "signature": ":Array<Stair>",
-       "final": true
-      },
-      {
-       "name": "roofs",
-       "kind": "var",
-       "signature": ":Array<Roof>",
-       "final": true
-      },
-      {
-       "name": "beams",
-       "kind": "var",
-       "signature": ":Array<Beam>",
-       "final": true
-      },
-      {
-       "name": "columns",
-       "kind": "var",
-       "signature": ":Array<Column>",
-       "final": true
-      },
-      {
-       "name": "storeys",
-       "kind": "var",
-       "signature": ":Array<Storey>",
        "final": true
       },
       {
@@ -1086,6 +1014,78 @@
        "name": "serviceBoxes",
        "kind": "var",
        "signature": ":Array<ServiceBox>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "storeys",
+       "kind": "var",
+       "signature": ":Array<Storey>",
+       "final": true
+      },
+      {
+       "name": "columns",
+       "kind": "var",
+       "signature": ":Array<Column>",
+       "final": true
+      },
+      {
+       "name": "beams",
+       "kind": "var",
+       "signature": ":Array<Beam>",
+       "final": true
+      },
+      {
+       "name": "roofs",
+       "kind": "var",
+       "signature": ":Array<Roof>",
+       "final": true
+      },
+      {
+       "name": "stairs",
+       "kind": "var",
+       "signature": ":Array<Stair>",
+       "final": true
+      },
+      {
+       "name": "foundation",
+       "kind": "var",
+       "signature": ":Null<StripFoundation>",
+       "final": true
+      },
+      {
+       "name": "pads",
+       "kind": "var",
+       "signature": ":Array<PadFooting>",
+       "final": true
+      },
+      {
+       "name": "raft",
+       "kind": "var",
+       "signature": ":Null<RaftFoundation>",
+       "final": true
+      },
+      {
+       "name": "terrain",
+       "kind": "var",
+       "signature": ":Null<Terrain>",
+       "final": true
+      },
+      {
+       "name": "drainage",
+       "kind": "var",
+       "signature": ":Null<Drainage>",
        "final": true
       },
       {
@@ -1340,18 +1340,6 @@
      "doc": "A single rectangular member from the base datum to the clear ceiling of the last storey.",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "base",
        "kind": "var",
        "signature": ":String",
@@ -1359,6 +1347,36 @@
       },
       {
        "name": "top",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "pad",
+       "kind": "var",
+       "signature": ":Null<PadSpec>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
        "kind": "var",
        "signature": ":String",
        "final": true
@@ -1385,24 +1403,6 @@
        "name": "depth",
        "kind": "var",
        "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "bottom",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "pad",
-       "kind": "var",
-       "signature": ":Null<PadSpec>",
        "final": true
       },
       {
@@ -3037,6 +3037,13 @@
      "doc": "The box around one part, turned with it, in building coordinates. Notches, lips and holes count as solid.",
      "fields": [
       {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<RoofVertex>",
+       "final": true,
+       "doc": "Unit axes, with half the size of the box along each."
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String",
@@ -3047,13 +3054,6 @@
        "kind": "var",
        "signature": ":RoofVertex",
        "final": true
-      },
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<RoofVertex>",
-       "final": true,
-       "doc": "Unit axes, with half the size of the box along each."
       },
       {
        "name": "half",
@@ -3773,31 +3773,7 @@
      "doc": "Simple closed centreline, symmetric constant-thickness wall offsets.",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "corners",
-       "kind": "var",
-       "signature": ":Array<Corner>",
-       "final": true
-      },
-      {
-       "name": "inner",
-       "kind": "var",
-       "signature": ":Array<Corner>",
-       "final": true
-      },
-      {
-       "name": "outer",
        "kind": "var",
        "signature": ":Array<Corner>",
        "final": true
@@ -3836,6 +3812,30 @@
        "name": "center",
        "kind": "var",
        "signature": ":Corner",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "inner",
+       "kind": "var",
+       "signature": ":Array<Corner>",
+       "final": true
+      },
+      {
+       "name": "outer",
+       "kind": "var",
+       "signature": ":Array<Corner>",
        "final": true
       },
       {
@@ -4199,33 +4199,9 @@
        "final": true
       },
       {
-       "name": "spec",
-       "kind": "var",
-       "signature": ":RaftSpec",
-       "final": true
-      },
-      {
-       "name": "top",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "bottom",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "footprint",
-       "kind": "var",
-       "signature": ":Array<StripRect>",
-       "final": true
-      },
-      {
-       "name": "edges",
-       "kind": "var",
-       "signature": ":Array<StripRect>",
        "final": true
       },
       {
@@ -4250,6 +4226,30 @@
        "name": "edgeArea",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":RaftSpec",
+       "final": true
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "footprint",
+       "kind": "var",
+       "signature": ":Array<StripRect>",
+       "final": true
+      },
+      {
+       "name": "edges",
+       "kind": "var",
+       "signature": ":Array<StripRect>",
        "final": true
       },
       {
@@ -6421,6 +6421,42 @@
      "doc": "One rectangular floor panel below its storey datum.",
      "fields": [
       {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":Null<Assembly>",
+       "final": true
+      },
+      {
+       "name": "ceiling",
+       "kind": "var",
+       "signature": ":Null<Ceiling>",
+       "final": true
+      },
+      {
+       "name": "frameCuts",
+       "kind": "var",
+       "signature": ":Array<FootprintPart>",
+       "final": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":FootprintPart",
+       "final": true
+      },
+      {
+       "name": "layers",
+       "kind": "var",
+       "signature": ":Array<PanelLayer>",
+       "final": true
+      },
+      {
+       "name": "pockets",
+       "kind": "var",
+       "signature": ":Array<ThresholdPocket>",
+       "final": true
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String",
@@ -6436,36 +6472,6 @@
        "name": "thickness",
        "kind": "var",
        "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "assembly",
-       "kind": "var",
-       "signature": ":Null<Assembly>",
-       "final": true
-      },
-      {
-       "name": "ceiling",
-       "kind": "var",
-       "signature": ":Null<Ceiling>",
-       "final": true
-      },
-      {
-       "name": "turned",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "subdivided",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "frameCuts",
-       "kind": "var",
-       "signature": ":Array<FootprintPart>",
        "final": true
       },
       {
@@ -6505,21 +6511,15 @@
        "final": true
       },
       {
-       "name": "part",
+       "name": "turned",
        "kind": "var",
-       "signature": ":FootprintPart",
+       "signature": ":Bool",
        "final": true
       },
       {
-       "name": "layers",
+       "name": "subdivided",
        "kind": "var",
-       "signature": ":Array<PanelLayer>",
-       "final": true
-      },
-      {
-       "name": "pockets",
-       "kind": "var",
-       "signature": ":Array<ThresholdPocket>",
+       "signature": ":Bool",
        "final": true
       },
       {
@@ -6633,24 +6633,6 @@
      "doc": "One spatial identity. The public dimensions bound the union of its footprint parts.",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "use",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "x",
        "kind": "var",
        "signature": ":Int",
@@ -6690,6 +6672,24 @@
        "name": "furniture",
        "kind": "var",
        "signature": ":Array<{bounds:FootprintPart, label:String, role:String}>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":String",
        "final": true
       },
       {
@@ -6908,13 +6908,13 @@
        "final": true
       },
       {
-       "name": "vertical",
+       "name": "strip",
        "kind": "var",
-       "signature": ":Bool",
+       "signature": ":Int",
        "final": true
       },
       {
-       "name": "horizontal",
+       "name": "vertical",
        "kind": "var",
        "signature": ":Bool",
        "final": true
@@ -6938,9 +6938,9 @@
        "final": true
       },
       {
-       "name": "strip",
+       "name": "horizontal",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":Bool",
        "final": true
       },
       {
@@ -7109,30 +7109,6 @@
        "final": true
       },
       {
-       "name": "vertical",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "sign",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "steps",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "run",
        "kind": "var",
        "signature": ":Int",
@@ -7152,6 +7128,30 @@
       },
       {
        "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "vertical",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "sign",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "steps",
        "kind": "var",
        "signature": ":Int",
        "final": true
@@ -7311,30 +7311,6 @@
        "final": true
       },
       {
-       "name": "spec",
-       "kind": "var",
-       "signature": ":StripSpec",
-       "final": true
-      },
-      {
-       "name": "top",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "parts",
-       "kind": "var",
-       "signature": ":Array<StripRect>",
-       "final": true
-      },
-      {
-       "name": "profiles",
-       "kind": "var",
-       "signature": ":Array<Array<Corner>>",
-       "final": true
-      },
-      {
        "name": "pours",
        "kind": "var",
        "signature": ":Array<{base:Float, path:Array<Corner>}>",
@@ -7368,6 +7344,30 @@
        "name": "bottom",
        "kind": "var",
        "signature": "(default, null):Float"
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":StripSpec",
+       "final": true
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<StripRect>",
+       "final": true
+      },
+      {
+       "name": "profiles",
+       "kind": "var",
+       "signature": ":Array<Array<Corner>>",
+       "final": true
       },
       {
        "name": "volume",
@@ -8316,6 +8316,18 @@
      "file": "aec/bimkit/core/src/WallNetwork.hx",
      "fields": [
       {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":JunctionKind",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "x",
        "kind": "var",
        "signature": ":Int",
@@ -8331,18 +8343,6 @@
        "name": "contacts",
        "kind": "var",
        "signature": ":Array<WallContact>",
-       "final": true
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":JunctionKind",
-       "final": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
        "final": true
       },
       {

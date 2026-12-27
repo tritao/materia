@@ -45,8 +45,8 @@ class AnalyticPathRefiner {
       .length) {
       throw "Analytic refinement requires a complete selected path with at least two samples";
     }
-    var isCartesian = problem.family == "XYZ" || problem.family == "XYZ+C" || problem.family == "XYZ+C+A";
-    var isNumeric = problem.family == "numeric-fallback";
+    final isCartesian = problem.family == "XYZ" || problem.family == "XYZ+C" || problem.family == "XYZ+C+A";
+    final isNumeric = problem.family == "numeric-fallback";
     if (!isNumeric && !isCartesian && problem.family != "EAIK") throw "Refinement requires a supported analytic family";
     this.group = group;
     this.problem = problem;
@@ -56,15 +56,15 @@ class AnalyticPathRefiner {
     this.weights = weights?.copy();
     this.preferences = preferences;
     freeCentre = group.tcpPose(selection.candidates[0].q).rotation();
-    sampler = isCartesian || isNumeric ? null : new SerialCandidateSampler(group);
-    var problemDiagnostic = problem.diagnostic;
-    numeric = isNumeric ? new NumericBranchIk(group,
+    sampler = isCartesian || isNumeric ? null : SerialCandidateSampler(group);
+    final problemDiagnostic = problem.diagnostic;
+    numeric = isNumeric ? NumericBranchIk(group,
       problemDiagnostic ?? "unsupported analytic family",
       problem.request.tolerance) : null;
     diagnostic = problem.diagnostic;
-    cartesian = isCartesian ? new CartesianCandidateSampler(group) : null;
+    cartesian = isCartesian ? CartesianCandidateSampler(group) : null;
     branch = selection.candidates[0].branch;
-    var distances = [for (layer in problem.samples) layer.distance];
+    final distances = [for (layer in problem.samples) layer.distance];
     for (c in selection.candidates) {
       if (!isNumeric
         && c.branch != branch) {
@@ -73,12 +73,13 @@ class AnalyticPathRefiner {
     }
     internalJoints = [];
     if (isNumeric) {
-      var arm = [for (j in 0...group.group.count()) if (!group.external[j]) j];
+      final arm = [for (j in 0...group.group.count()) if (!group.external[j]) j];
       if (arm.length > 6) {
-        var independent:Array<Int> = [], jacobian = group.tcpJacobian(selection.candidates[0].q);
+        final independent:Array<Int> = [];
+        final jacobian = group.tcpJacobian(selection.candidates[0].q);
         for (j in arm) {
-          var trial = independent.concat([j]);
-          var columns = [for (row in 0...6) for (column in trial) jacobian[row * group.group.count() + column]];
+          final trial = independent.concat([j]);
+          final columns = [for (row in 0...6) for (column in trial) jacobian[row * group.group.count() + column]];
           if (kinematicskit.LinearAlgebra.rank(columns,
             6, trial.length, 1e-10) > independent.length) {
             independent.push(j);
@@ -90,8 +91,8 @@ class AnalyticPathRefiner {
           if (!independent.contains(j)) internalJoints.push(j);
         }
         for (c in selection.candidates) {
-          var matrix = group.tcpJacobian(c.q);
-          var columns = [for (row in 0...6) for (j in independent) matrix[row * group.group.count() + j]];
+          final matrix = group.tcpJacobian(c.q);
+          final columns = [for (row in 0...6) for (j in independent) matrix[row * group.group.count() + j]];
           if (kinematicskit.LinearAlgebra.rank(columns,
             6, 6, 1e-10) != 6) {
             throw "Numeric refinement must split at an internal redundancy chart transition";
@@ -100,10 +101,13 @@ class AnalyticPathRefiner {
       }
     }
     prescribedJoints = problem.externalJoints.concat(internalJoints);
-    external = [for (j in prescribedJoints) new RedundancySpline(distances, [for (c in selection.candidates) c.q[j]])];
-    var rolls:Array<Float> = [], xs:Array<Float> = [], ys:Array<Float> = [];
+    external = [for (j in prescribedJoints) RedundancySpline(distances, [for (c in selection.candidates) c.q[j]])];
+    final rolls:Array<Float> = [];
+    final xs:Array<Float> = [];
+    final ys:Array<Float> = [];
     for (i in 0...selection.candidates.length) {
-      var actual = group.tcpPose(selection.candidates[i].q), layer = problem.samples[i];
+      final actual = group.tcpPose(selection.candidates[i].q);
+      final layer = problem.samples[i];
       // Full orientation has no redundancy to smooth. Fitting IK residuals
       // would turn numerical pose error into artificial spline curvature.
       if (ToolFreedom.isFull(layer.freedom)) {
@@ -112,26 +116,29 @@ class AnalyticPathRefiner {
         ys.push(0);
         continue;
       }
-      var centre = OrientationLattice.centre(layer.target, layer.freedom);
-      var reference = switch layer.freedom {
+      final centre = OrientationLattice.centre(layer.target, layer.freedom);
+      final reference = switch layer.freedom {
         case Free:
           freeCentre;
         default:
-          new Quat(centre.qx, centre.qy, centre.qz, centre.qw);
+          Quat(centre.qx, centre.qy, centre.qz, centre.qw);
       };
-      var relative = reference.conjugate().multiply(actual.rotation()),
-        length = Math.sqrt(relative.z * relative.z + relative.w * relative.w);
+      final relative = reference.conjugate().multiply(actual.rotation());
+      final length = Math.sqrt(relative.z * relative.z + relative.w * relative.w);
       if (length < 1e-10) throw "Refinement roll is undefined at an antipodal tool axis";
-      var spin = 2 * Math.atan2(relative.z, relative.w), twist = Quat.fromAxisAngle(new Vec3(0, 0, 1), spin);
-      var swing = relative.multiply(twist.conjugate()), axis = swing.rotate(new Vec3(0, 0, 1));
-      var tilt = Math.atan2(Math.sqrt(axis.x * axis.x + axis.y * axis.y), axis.z), azimuth = Math.atan2(axis.y, axis.x);
+      final spin = 2 * Math.atan2(relative.z, relative.w);
+      final twist = Quat.fromAxisAngle(Vec3(0, 0, 1), spin);
+      final swing = relative.multiply(twist.conjugate());
+      final axis = swing.rotate(Vec3(0, 0, 1));
+      final tilt = Math.atan2(Math.sqrt(axis.x * axis.x + axis.y * axis.y), axis.z);
+      final azimuth = Math.atan2(axis.y, axis.x);
       rolls.push(spin);
       xs.push(tilt * Math.cos(azimuth));
       ys.push(tilt * Math.sin(azimuth));
     }
-    roll = new RedundancySpline(distances, rolls, 2 * Math.PI);
-    swingX = new RedundancySpline(distances, xs);
-    swingY = new RedundancySpline(distances, ys);
+    roll = RedundancySpline(distances, rolls, 2 * Math.PI);
+    swingX = RedundancySpline(distances, xs);
+    swingY = RedundancySpline(distances, ys);
   }
   /** Fit one global banded QP so stopped sections share identical positions.
    * The ladder's route is quantized: the true optimum lies within half a
@@ -147,7 +154,7 @@ class AnalyticPathRefiner {
    * (a sequential QP step). */
   public function constrain(tasks:Array<RefinementTarget>, sections:Array<{first:Int, last:Int}>):Void {
     if (constrained) return;
-    var drives = problem.request.drives;
+    final drives = problem.request.drives;
     var distances = [for (layer in problem.samples) layer.distance], n = distances.length;
     if (tasks == null || tasks.length != n) throw "Refinement tasks must align with the route";
     var orientation = false, tilt = false;
@@ -163,8 +170,8 @@ class AnalyticPathRefiner {
         }
       }
     }
-    var orientationCount = orientation ? (tilt ? 3 : 1) : 0;
-    var d = prescribedJoints.length + orientationCount;
+    final orientationCount = orientation ? (tilt ? 3 : 1) : 0;
+    final d = prescribedJoints.length + orientationCount;
     if (d == 0) {
       if (drives != null) {
         for (i in 0...n) {
@@ -172,8 +179,8 @@ class AnalyticPathRefiner {
           // cap is enforced by physical timing, which may slow that motion.
           // The prescribed weld feed must still be feasible geometrically.
           if (!drives.fixedFeed[i]) continue;
-          var task = tasks[i], q = selection.candidates[i].q;
-          var violation = rateViolation(drives, i,
+          final task = tasks[i], q = selection.candidates[i].q;
+          final violation = rateViolation(drives, i,
             refinedDerivatives(distances[i], q, task.pose, task.freedom, task.velocity, task.acceleration));
           if (violation != null) throw 'Process $violation';
         }
@@ -184,9 +191,9 @@ class AnalyticPathRefiner {
     var route = [for (j in 0...d) [for (i in 0...n) j < prescribedJoints.length
       ? external[j].evaluate(distances[i]).value : j == prescribedJoints.length ? roll.evaluate(distances[i]).value
       : j == prescribedJoints.length + 1 ? swingX.evaluate(distances[i]).value : swingY.evaluate(distances[i]).value]];
-    var lower:Array<Float> = [], upper:Array<Float> = [], velocity:Array<Float> = [], acceleration:Array<Float> = [];
+    final lower:Array<Float> = [], upper:Array<Float> = [], velocity:Array<Float> = [], acceleration:Array<Float> = [];
     for (j in prescribedJoints) {
-      var limit = group.group.limitsOf(j);
+      final limit = group.group.limitsOf(j);
       lower.push(limit.lower);
       upper.push(limit.upper);
       velocity.push(drives == null ? Math.POSITIVE_INFINITY : problem.request.velocity[j]);
@@ -202,8 +209,8 @@ class AnalyticPathRefiner {
         acceleration.push(Math.POSITIVE_INFINITY);
       }
     }
-    var fullDistances = distances, fullTasks = tasks, fullRoute = route;
-    var controls = [0],
+    final fullDistances = distances, fullTasks = tasks, fullRoute = route;
+    final controls = [0],
       stops = [for (section in sections) section.first].concat([for (section in sections) section.last]);
     for (i in 1...n) {
       if (i == n - 1
@@ -218,12 +225,15 @@ class AnalyticPathRefiner {
       route = [for (row in fullRoute) [for (i in controls) row[i]]];
       n = controls.length;
       bands = quantization(controls, route);
-      var currentDrives = drives;
+      final currentDrives = drives;
       if (currentDrives == null) return;
       // A knot carries the fastest feed of the samples it stands for.
-      var controlFeed:Array<Float> = [], controlGradient:Array<Float> = [];
+      final controlFeed:Array<Float> = [];
+      final controlGradient:Array<Float> = [];
       for (i in 0...n) {
-        var last = i + 1 < n ? controls[i + 1] : controls[i] + 1, v = 0.0, g = 0.0;
+        final last = i + 1 < n ? controls[i + 1] : controls[i] + 1;
+        var v = 0.0;
+        var g = 0.0;
         for (k in controls[i]...last) {
           v = Math.max(v, currentDrives.feed[k]);
           g = Math.max(g, currentDrives.feedGradient[k]);
@@ -231,7 +241,7 @@ class AnalyticPathRefiner {
         controlFeed.push(v);
         controlGradient.push(g);
       }
-      controlDrives = new motionkit.kinematics.PathDriveLimits(currentDrives.acceleration,
+      controlDrives = motionkit.kinematics.PathDriveLimits(currentDrives.acceleration,
         controlFeed,
         controlGradient);
     }
@@ -256,49 +266,49 @@ class AnalyticPathRefiner {
       if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1") {
         println("PROCESS_PATH_REFINEMENT "
           + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-            new std.json.JsonField("coordinates", std.json.JsonValue.Integer(std.Int64.ofInt(d))),
-            new std.json.JsonField("controlKnots", std.json.JsonValue.Integer(std.Int64.ofInt(n))),
-            new std.json.JsonField("exactKnots", std.json.JsonValue.Integer(std.Int64.ofInt(fullDistances.length))),
-            new std.json.JsonField("timed", std.json.JsonValue.Bool(drives != null))
+            std.json.JsonField("coordinates", std.json.JsonValue.Integer(std.Int64.ofInt(d))),
+            std.json.JsonField("controlKnots", std.json.JsonValue.Integer(std.Int64.ofInt(n))),
+            std.json.JsonField("exactKnots", std.json.JsonValue.Integer(std.Int64.ofInt(fullDistances.length))),
+            std.json.JsonField("timed", std.json.JsonValue.Bool(drives != null))
           ]))));
       }
-      var bounds:Array<MotionKitNative.mk_refinement_bound> = [],
+      final bounds:Array<MotionKitNative.mk_refinement_bound> = [],
         costs:Array<MotionKitNative.mk_refinement_cost> = [];
       for (i in 0...n) {
-        var target = tasks[i],
+        final target = tasks[i],
           q = sample(distances[i],
             target.pose,
             target.freedom,
             selection.candidates[controls[i]].q,
             true).q;
-        var values = [for (curve in linearization) curve.evaluate(distances[i])];
-        var known = [for (_ in q) false];
+        final values = [for (curve in linearization) curve.evaluate(distances[i])];
+        final known = [for (_ in q) false];
         for (j in prescribedJoints) known[j] = true;
-        var columns:Array<Array<Float>> = [], spins:Array<Array<Float>> = [];
+        final columns:Array<Array<Float>> = [], spins:Array<Array<Float>> = [];
         for (c in 0...d) {
-          var first = [for (_ in q) 0.0], taskFirst = [for (_ in 0...6) 0.0];
+          final first = [for (_ in q) 0.0], taskFirst = [for (_ in 0...6) 0.0];
           if (c < prescribedJoints.length) {
             first[prescribedJoints[c]] = 1;
           }
           else {
-            var centre = OrientationLattice.centre(target.pose, target.freedom);
-            var reference = switch target.freedom {
+            final centre = OrientationLattice.centre(target.pose, target.freedom);
+            final reference = switch target.freedom {
               case Free:
                 freeCentre;
               default:
-                new Quat(centre.qx, centre.qy, centre.qz, centre.qw);
+                Quat(centre.qx, centre.qy, centre.qz, centre.qw);
             };
-            var offset = prescribedJoints.length;
-            var motion = OrientationDifferential.refine(reference,
+            final offset = prescribedJoints.length;
+            final motion = OrientationDifferential.refine(reference,
               [0.0, 0, 0],
               [0.0, 0, 0],
-              new motionkit.robot.RedundancySpline.SplineSample(swingX.evaluate(distances[i]).value,
+              motionkit.robot.RedundancySpline.SplineSample(swingX.evaluate(distances[i]).value,
               c == offset + 1 ? 1 : 0,
               0),
-              new motionkit.robot.RedundancySpline.SplineSample(swingY.evaluate(distances[i]).value,
+              motionkit.robot.RedundancySpline.SplineSample(swingY.evaluate(distances[i]).value,
               c == offset + 2 ? 1 : 0,
               0),
-              new motionkit.robot.RedundancySpline.SplineSample(values[offset].value, c == offset ? 1 : 0, 0));
+              motionkit.robot.RedundancySpline.SplineSample(values[offset].value, c == offset ? 1 : 0, 0));
             for (axis in 0...3) taskFirst[axis + 3] = motion.velocity[axis];
           }
           spins.push(taskFirst.slice(3));
@@ -310,7 +320,7 @@ class AnalyticPathRefiner {
             first,
             [for (_ in q) 0.0]).first);
         }
-        var actual = refinedDerivatives(distances[i],
+        final actual = refinedDerivatives(distances[i],
           q,
           target.pose,
           target.freedom,
@@ -327,39 +337,39 @@ class AnalyticPathRefiner {
               firstBias -= coefficients[c] * values[c].first;
               secondBias -= coefficients[c] * values[c].second;
             }
-            var limit = group.group.limitsOf(j);
+            final limit = group.group.limitsOf(j);
             if (limit.lower < limit.upper)
               bounds.push(ConstrainedRefinement.bound(i, coefficients, limit.lower - bias, limit.upper - bias));
             // The ladder's cost is time-like joint motion; this is its
             // continuous, linearized form on the arm joint's rate.
             costs.push(ConstrainedRefinement.cost(i, coefficients, -firstBias, rateWeight(j), 1));
-            var preferred = preferences?.armPosture(j);
+            final preferred = preferences?.armPosture(j);
             if (preferred != null)
               costs.push(ConstrainedRefinement.cost(i, coefficients, preferred - bias, JointPathPreferences.PER_METRE));
             clearanceCosts(costs, i, coefficients, bias, preferences?.armClearance(j));
             if (drives == null || controlDrives == null) continue;
-            var timing:motionkit.kinematics.PathDriveLimits = controlDrives;
+            final timing:motionkit.kinematics.PathDriveLimits = controlDrives;
             // Linearization error is absorbed by a fifth of each drive limit;
             // the exact recheck below holds the full limit.
-            var feed = timing.feed[i], vmax = problem.request.velocity[j] * LINEARIZED_SHARE / feed;
+            final feed = timing.feed[i], vmax = problem.request.velocity[j] * LINEARIZED_SHARE / feed;
             bounds.push(ConstrainedRefinement.bound(i, coefficients, -vmax - firstBias, vmax - firstBias, 1));
-            var available = timing.acceleration[j] * LINEARIZED_SHARE
+            final available = timing.acceleration[j] * LINEARIZED_SHARE
               - problem.request.velocity[j] * timing.feedGradient[i];
             if (available <= 0) throw 'Refinement joint $j cannot sustain feed $feed';
-            var amax = available / (feed * feed);
+            final amax = available / (feed * feed);
             bounds.push(ConstrainedRefinement.bound(i, coefficients, -amax - secondBias, amax - secondBias, 2));
           }
         }
-        var pinned = [for (_ in 0...d) false];
+        final pinned = [for (_ in 0...d) false];
         if (orientation) {
           for (c in prescribedJoints.length...d) {
-            var fixed = ToolFreedom.isFull(target.freedom) || (c > prescribedJoints.length && switch target.freedom {
+            final fixed = ToolFreedom.isFull(target.freedom) || (c > prescribedJoints.length && switch target.freedom {
               case FreeAboutTool:
                 true;
               default:
                 false;
             });
-            var unit = [for (_ in 0...d) 0.0];
+            final unit = [for (_ in 0...d) 0.0];
             unit[c] = 1;
             if (fixed) {
               bounds.push(ConstrainedRefinement.bound(i, unit, 0, 0));
@@ -367,7 +377,7 @@ class AnalyticPathRefiner {
               pinned[c] = true;
             } else if (c > prescribedJoints.length) {
               if (target.freedom is Cone(_, angle)) {
-                var box = angle / Math.sqrt(2);
+                final box = angle / Math.sqrt(2);
                 bounds.push(ConstrainedRefinement.bound(i, unit, -box, box));
               }
             }
@@ -376,22 +386,22 @@ class AnalyticPathRefiner {
         if (problem.pinnedStart && i == 0) {
           for (c in 0...d) {
             if (!pinned[c]) {
-              var unit = [for (_ in 0...d) 0.0];
+              final unit = [for (_ in 0...d) 0.0];
               unit[c] = 1;
               bounds.push(ConstrainedRefinement.bound(i, unit, route[c][0], route[c][0]));
             }
           }
         }
-        var desired = preferences?.orientationAt(target.pose);
+        final desired = preferences?.orientationAt(target.pose);
         if (desired != null) {
           // Orientation preference: the reached rotation turns by each
           // coordinate's angular rate, so its rotation-vector error is linear.
-          var reached = group.tcpPose(q).rotation();
-          var error = new Quat(desired.qx, desired.qy, desired.qz, desired.qw).multiply(reached.conjugate());
-          var sign = error.w < 0 ? -1.0 : 1.0,
+          final reached = group.tcpPose(q).rotation();
+          final error = Quat(desired.qx, desired.qy, desired.qz, desired.qw).multiply(reached.conjugate());
+          final sign = error.w < 0 ? -1.0 : 1.0,
             length = Math.sqrt(error.x * error.x + error.y * error.y + error.z * error.z);
-          var factor = length > 1e-12 ? sign * 2 * Math.atan2(length, sign * error.w) / length : 2.0;
-          var vector = [factor * error.x, factor * error.y, factor * error.z];
+          final factor = length > 1e-12 ? sign * 2 * Math.atan2(length, sign * error.w) / length : 2.0;
+          final vector = [factor * error.x, factor * error.y, factor * error.z];
           for (axis in 0...3) {
             var coefficients = [for (c in 0...d) spins[c][axis]], aim = vector[axis];
             for (c in 0...d) aim += coefficients[c] * values[c].value;
@@ -399,7 +409,7 @@ class AnalyticPathRefiner {
           }
         }
         for (c in 0...d) {
-          var unit = [for (_ in 0...d) 0.0], half = trust * bands[c][i];
+          final unit = [for (_ in 0...d) 0.0], half = trust * bands[c][i];
           unit[c] = 1;
           if (Math.isFinite(half))
             bounds.push(ConstrainedRefinement.bound(i, unit, route[c][i] - half, route[c][i] + half));
@@ -407,24 +417,24 @@ class AnalyticPathRefiner {
           // alone shape the path inside the bands.
           costs.push(ConstrainedRefinement.cost(i, unit, route[c][i], ROUTE_WEIGHT));
           if (c < prescribedJoints.length) {
-            var joint = prescribedJoints[c];
+            final joint = prescribedJoints[c];
             costs.push(ConstrainedRefinement.cost(i, unit, 0, rateWeight(joint), 1));
-            var preferred = preferences?.armPosture(joint);
+            final preferred = preferences?.armPosture(joint);
             if (preferred != null)
               costs.push(ConstrainedRefinement.cost(i, unit, preferred, JointPathPreferences.PER_METRE));
             clearanceCosts(costs, i, unit, 0, preferences?.armClearance(joint));
           }
         }
       }
-      var fit = ConstrainedRefinement.fit(distances, lower, upper, velocity, acceleration, controlDrives, bounds,
+      final fit = ConstrainedRefinement.fit(distances, lower, upper, velocity, acceleration, controlDrives, bounds,
         costs);
       install(fit);
       // The first unreachable pose, or else the first broken drive limit.
       var geometry:Null<String> = null, rate:Null<String> = null, failed = -1;
       for (i in 0...fullDistances.length) {
-        var target = fullTasks[i];
+        final target = fullTasks[i];
         try {
-          var q = sample(fullDistances[i],
+          final q = sample(fullDistances[i],
             target.pose,
             target.freedom,
             selection.candidates[i].q,
@@ -499,12 +509,13 @@ class AnalyticPathRefiner {
   function rateViolation(drives:motionkit.kinematics.PathDriveLimits,
       i:Int,
       rates:motionkit.robot.PathDifferential.JointDerivatives):Null<String> {
-    var feed = drives.feed[i], distance = problem.samples[i].distance;
+    final feed = drives.feed[i];
+    final distance = problem.samples[i].distance;
     for (j in 0...rates.first.length) {
-      var v = Math.abs(rates.first[j]) * feed;
-      var a = Math.abs(rates.second[j]) * feed * feed + Math.abs(rates.first[j]) * drives.feedGradient[i] * feed;
+      final v = Math.abs(rates.first[j]) * feed;
+      final a = Math.abs(rates.second[j]) * feed * feed + Math.abs(rates.first[j]) * drives.feedGradient[i] * feed;
       if (v > problem.request.velocity[j] * (1 + 1e-6) || a > drives.acceleration[j] * (1 + 1e-6)) {
-        var sustainable = feed * Math.min(v == 0 ? Math.POSITIVE_INFINITY : problem.request.velocity[j] / v,
+        final sustainable = feed * Math.min(v == 0 ? Math.POSITIVE_INFINITY : problem.request.velocity[j] / v,
           a == 0 ? Math.POSITIVE_INFINITY : Math.sqrt(drives.acceleration[j] / a));
         return 'joint $j at distance $distance cannot sustain feed $feed; sustainable feed at most $sustainable';
       }
@@ -515,10 +526,12 @@ class AnalyticPathRefiner {
   /** Half the lattice cell around each control knot's route value, per
    * refined coordinate; infinite where the coordinate is not quantized. */
   function quantization(controls:Array<Int>, route:Array<Array<Float>>):Array<Array<Float>> {
-    var result:Array<Array<Float>> = [], offset = prescribedJoints.length, rings = problem.tiltCount - 1;
+    final result:Array<Array<Float>> = [];
+    final offset = prescribedJoints.length;
+    final rings = problem.tiltCount - 1;
     for (c in 0...route.length) {
       result.push([for (k in 0...controls.length) {
-        var i = controls[k], layer = problem.samples[i];
+        final i = controls[k], layer = problem.samples[i];
         if (c < problem.externalJoints.length) problem.externalCells[i][c] / 2;
         else if (c < offset) problem.request.maxJump[prescribedJoints[c]] / 2;
         // Coordinates the task fixes keep their own exact bounds.
@@ -528,13 +541,13 @@ class AnalyticPathRefiner {
           // Swing is a tilt-azimuth chart: half a ring radially plus half an
           // azimuth step along the ring through the route's tilt.
           case Cone(_, _) | Free:
-            var ring = switch layer.freedom {
+            final ring = switch layer.freedom {
               case Cone(_, half):
                 half / rings;
               default:
                 Math.PI / rings;
             };
-            var tilt = Math.sqrt(route[offset + 1][k] * route[offset + 1][k]
+            final tilt = Math.sqrt(route[offset + 1][k] * route[offset + 1][k]
               + route[offset + 2][k] * route[offset + 2][k]);
             ring / 2 + tilt * Math.PI / problem.azimuthCount;
           default:
@@ -547,7 +560,7 @@ class AnalyticPathRefiner {
 
   /** Squared form of the ladder's time-like motion cost, weight * |dq| / v. */
   function rateWeight(joint:Int):Float {
-    var w = (weights == null ? 1.0 : weights[joint]) / problem.request.velocity[joint];
+    final w = (weights == null ? 1.0 : weights[joint]) / problem.request.velocity[joint];
     return w * w;
   }
   public function externalState(index:Int, distance:Float):motionkit.robot.RedundancySpline.SplineSample {
@@ -562,9 +575,12 @@ class AnalyticPathRefiner {
       taskAcceleration:Array<Float>,
       freeToolAxis:Bool = false):motionkit.robot.PathDifferential.JointDerivatives {
     if (q == null || q.length != group.group.count()) throw "Refined derivatives require the complete configuration";
-    var known = [for (_ in q) false], first = [for (_ in q) 0.0], second = [for (_ in q) 0.0];
+    final known = [for (_ in q) false];
+    final first = [for (_ in q) 0.0];
+    final second = [for (_ in q) 0.0];
     for (i in 0...external.length) {
-      var j = prescribedJoints[i], state = external[i].evaluate(distance);
+      final j = prescribedJoints[i];
+      final state = external[i].evaluate(distance);
       if (!Math.isFinite(q[j])
         || Math.abs(q[j] - state.value) > 1e-8) {
         throw "Differential configuration differs from its redundancy spline";
@@ -580,7 +596,7 @@ class AnalyticPathRefiner {
       freedom:OrientationPolicy,
       centreOmega:Array<Float>,
       centreAlpha:Array<Float>):motionkit.robot.OrientationDifferential.OrientationMotion {
-    var centre = OrientationLattice.centre(target, freedom);
+    final centre = OrientationLattice.centre(target, freedom);
     if (freedom.match(Free)) {
       // Authored rotation is unconstrained. Its movement must not inject
       // angular rates or put the selected start at an artificial pole.
@@ -591,7 +607,7 @@ class AnalyticPathRefiner {
         swingY.evaluate(distance),
         roll.evaluate(distance));
     }
-    return OrientationDifferential.refine(new Quat(centre.qx, centre.qy, centre.qz, centre.qw),
+    return OrientationDifferential.refine(Quat(centre.qx, centre.qy, centre.qz, centre.qw),
       centreOmega,
       centreAlpha,
       swingX.evaluate(distance),
@@ -610,7 +626,7 @@ class AnalyticPathRefiner {
       || centreAcceleration.length != 6) {
       throw "Refined task derivatives need six-dimensional centre rates";
     }
-    var motion = orientationMotion(distance, target, freedom, centreVelocity.slice(3), centreAcceleration.slice(3));
+    final motion = orientationMotion(distance, target, freedom, centreVelocity.slice(3), centreAcceleration.slice(3));
     return derivatives(distance,
       q,
       centreVelocity.slice(0, 3).concat(motion.velocity),
@@ -638,7 +654,8 @@ class AnalyticPathRefiner {
       || distances.length < 2 || task == null) {
       throw "Refinement section requires at least two samples and its task";
     }
-    var first = -1, last = -1;
+    var first = -1;
+    var last = -1;
     for (i in 0...problem.samples.length) {
       if (problem.samples[i].distance == distances[0]) first = i;
       if (problem.samples[i].distance == distances[distances.length - 1]) last = i;
@@ -655,17 +672,18 @@ class AnalyticPathRefiner {
         throw "Refined path distances must increase finitely";
       }
     }
-    var positions:Array<Array<Float>> = [],
-      first:Array<Array<Float>> = [],
-      second:Array<Array<Float>> = [],
-      before:Array<Array<Float>> = [];
+    final positions:Array<Array<Float>> = [];
+    final first:Array<Array<Float>> = [];
+    final second:Array<Array<Float>> = [];
+    final before:Array<Array<Float>> = [];
     var previous = selection.candidates[firstSample].q.copy();
     for (i in 0...distances.length) {
-      var distance = distances[i], target = task(distance);
+      final distance = distances[i];
+      final target = task(distance);
       if (target == null) throw 'Missing refinement task at distance $distance';
-      var candidate = sample(distance,
-        target.pose, target.freedom, previous, i == 0 && !problem.pinnedStart),
-        q = candidate.q.copy();
+      final candidate = sample(distance,
+        target.pose, target.freedom, previous, i == 0 && !problem.pinnedStart);
+      var q = candidate.q.copy();
       if (i == 0) {
         var same = true;
         for (j in 0...q.length) {
@@ -676,12 +694,12 @@ class AnalyticPathRefiner {
         // re-solve of the authored pose would move it by that residual.
         if (same || (firstSample == 0 && problem.pinnedStart)) q = previous.copy();
       }
-      var rates = refinedDerivatives(distance, q, target.pose, target.freedom, target.velocity, target.acceleration);
+      final rates = refinedDerivatives(distance, q, target.pose, target.freedom, target.velocity, target.acceleration);
       var sameCurvature = true;
       for (row in 0...6) {
         if (target.acceleration[row] != target.accelerationBefore[row]) sameCurvature = false;
       }
-      var incoming = sameCurvature ? rates : refinedDerivatives(distance,
+      final incoming = sameCurvature ? rates : refinedDerivatives(distance,
         q,
         target.pose,
         target.freedom,
@@ -693,7 +711,7 @@ class AnalyticPathRefiner {
       before.push(incoming.second);
       previous = q;
     }
-    return new motionkit.planner.JointPathSamples(distances, positions, first, second, before);
+    return motionkit.planner.JointPathSamples(distances, positions, first, second, before);
   }
   public function sample(distance:Float,
       target:Transform3,
@@ -701,27 +719,29 @@ class AnalyticPathRefiner {
       ?seed:Array<Float>,
       allowRelocation:Bool = false):LatticeCandidate {
     if (target == null || freedom == null) throw "Refinement needs a target and task freedom";
-    var q = seed?.copy() ?? selection.candidates[0].q.copy();
+    final q = seed?.copy() ?? selection.candidates[0].q.copy();
     if (q.length != group.group.count()) throw "Refinement seed must contain the complete group";
-    var previous = q.copy();
-    var ranges:Array<ExternalAxisRange> = [];
+    final previous = q.copy();
+    final ranges:Array<ExternalAxisRange> = [];
     for (i in 0...external.length) {
-      var j = prescribedJoints[i], value = external[i].evaluate(distance).value;
-      var limits = group.group.limitsOf(j);
+      final j = prescribedJoints[i];
+      final value = external[i].evaluate(distance).value;
+      final limits = group.group.limitsOf(j);
       if (value < limits.lower
         || value > limits.upper) {
         throw 'Refined external axis exceeds limits at distance $distance';
       }
       q[j] = value;
-      if (group.external[j]) ranges.push(new ExternalAxisRange(j, value, value, 1));
+      if (group.external[j]) ranges.push(ExternalAxisRange(j, value, value, 1));
     }
-    var rotation = orientationMotion(distance, target, freedom, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]).rotation;
-    var refined = new Transform3(target.x, target.y, target.z, rotation.x, rotation.y, rotation.z, rotation.w);
+    final rotation = orientationMotion(distance, target, freedom, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]).rotation;
+    final refined = Transform3(target.x, target.y, target.z, rotation.x, rotation.y, rotation.z, rotation.w);
     if (ToolFreedom.orientationError(refined, target, freedom)
       > problem.request.tolerance.orientation) {
       throw 'Refined orientation exceeds task freedom at distance $distance';
     }
-    var best:Null<LatticeCandidate> = null, bestDistance = Math.POSITIVE_INFINITY;
+    var best:Null<LatticeCandidate> = null;
+    var bestDistance = Math.POSITIVE_INFINITY;
     var candidates:Array<LatticeCandidate>;
     if (numeric != null) {
       // Numeric IDs identify seeds rather than geometric branches. Continue
@@ -731,7 +751,7 @@ class AnalyticPathRefiner {
         q,
         OrientationPolicy.Fixed,
         false,
-        internalJoints)) new LatticeCandidate(c.q,
+        internalJoints)) LatticeCandidate(c.q,
         [for (_ in c.q) 0],
         [for (_ in problem.externalJoints) 0],
         0,
@@ -754,11 +774,12 @@ class AnalyticPathRefiner {
     } else {
       throw "Analytic path refiner has no candidate sampler";
     }
-    var configuration = problem.configuration;
+    final configuration = problem.configuration;
     for (c in candidates) {
       if ((numeric != null || c.branch == branch)
         && (configuration == null || configuration.accepts(c.configuration))) {
-        var d = 0.0, legal = true;
+        var d = 0.0;
+        var legal = true;
         for (j in 0...q.length) {
           d += Math.abs(c.q[j] - q[j]);
           if (!allowRelocation && Math.abs(c.q[j] - previous[j]) > problem.request.maxJump[j] + 1e-12) legal = false;
@@ -770,7 +791,7 @@ class AnalyticPathRefiner {
       }
     }
     if (best == null) throw 'Selected analytic branch is unreachable or exceeds joint jumps at distance $distance';
-    var checked = group.tcpPose(best.q);
+    final checked = group.tcpPose(best.q);
     if (PoseMath.distance(checked, target) > problem.request.tolerance.position || ToolFreedom.orientationError(checked,
       target,
       freedom) > problem.request.tolerance.orientation) {
@@ -782,13 +803,11 @@ class AnalyticPathRefiner {
 
 /** Centre rates are six-dimensional spatial derivatives: linear then angular. */
 class RefinementTarget {
-  public final pose:Transform3;
-  public final freedom:OrientationPolicy;
   public final velocity:Array<Float>;
   public final acceleration:Array<Float>;
   public final accelerationBefore:Array<Float>;
-  public function new(pose:Transform3,
-      freedom:OrientationPolicy,
+  public function new(public final pose:Transform3,
+      public final freedom:OrientationPolicy,
       velocity:Array<Float>,
       acceleration:Array<Float>,
       ?accelerationBefore:Array<Float>) {
@@ -797,8 +816,6 @@ class RefinementTarget {
       && accelerationBefore.length != 6)) {
       throw "Refinement targets require a pose and spatial derivatives";
     }
-    this.pose = pose;
-    this.freedom = freedom;
     this.velocity = velocity.copy();
     this.acceleration = acceleration.copy();
     this.accelerationBefore = accelerationBefore?.copy() ?? acceleration.copy();

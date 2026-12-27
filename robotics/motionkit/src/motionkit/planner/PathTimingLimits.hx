@@ -13,18 +13,15 @@ class PathTimingLimits {
   public final jerkProvenance:Array<String>;
   /** Empty means no authored feed caps; zero in one span means uncapped. */
   public final speedCaps:Array<Float>;
-  public final startPathSpeed:Float;
-  public final endPathSpeed:Float;
-  public final requireFeasiblePath:Bool;
   /** Hard position bounds used during representation refinement; infinite pair is unclaimed. */
   public final positionBounds:Array<{lower:Float, upper:Float}>;
 
   public function new(maxVelocity:Array<Float>,
       maxAcceleration:Array<Float>,
       ?speedCaps:Array<Float>,
-      startPathSpeed:Float = 0.0,
-      endPathSpeed:Float = 0.0,
-      requireFeasiblePath:Bool = false,
+      public final startPathSpeed:Float = 0.0,
+      public final endPathSpeed:Float = 0.0,
+      public final requireFeasiblePath:Bool = false,
       ?maxJerk:Array<Float>,
       ?jerkProvenance:Array<String>,
       ?positionBounds:Array<{lower:Float, upper:Float}>,
@@ -47,8 +44,8 @@ class PathTimingLimits {
         throw "Path timing joint acceleration limits must be finite and positive";
       }
     }
-    var jerks = maxJerk?.copy() ?? [];
-    var sources = jerkProvenance?.copy() ?? [];
+    final jerks = maxJerk?.copy() ?? [];
+    final sources = jerkProvenance?.copy() ?? [];
     if (jerks.length != 0 && jerks.length != maxVelocity.length) throw "Path timing needs one jerk ceiling per joint";
     if (sources.length != jerks.length) throw "Path timing jerk ceilings need provenance";
     for (joint in 0...jerks.length) {
@@ -63,7 +60,7 @@ class PathTimingLimits {
     }
     this.maxJerk = jerks;
     this.jerkProvenance = sources;
-    var caps = speedCaps?.copy() ?? [];
+    final caps = speedCaps?.copy() ?? [];
     for (value in caps) {
       if (!Math.isFinite(value)
         || value < 0.0) {
@@ -87,9 +84,6 @@ class PathTimingLimits {
     this.maxVelocity = maxVelocity.copy();
     this.maxAcceleration = maxAcceleration.copy();
     this.speedCaps = caps;
-    this.startPathSpeed = startPathSpeed;
-    this.endPathSpeed = endPathSpeed;
-    this.requireFeasiblePath = requireFeasiblePath;
     if (positionBounds != null
       && positionBounds.length != maxVelocity.length) {
       throw "Path timing position-bound count must match joints";

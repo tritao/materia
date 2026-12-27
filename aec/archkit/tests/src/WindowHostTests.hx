@@ -9,15 +9,15 @@ function hostStudy():Plan return Plan.load(Embed.text("../../examples/window-hos
 function checkHosts(plan:Plan, depth:Int, width:Int, pinned:Bool):Void {
   final library = OpeningTypes.library(plan);
   Expect.equal(library.entries.length, 1);
-  final studio = library.find("e3") ?? throw new Exception("Missing Studio type");
+  final studio = library.find("e3") ?? throw Exception("Missing Studio type");
   Expect.equal(studio.users.length, 3);
-  final schedule = new OpeningSchedule(plan, new OpeningQuery("windows", groupBy: "type"));
+  final schedule = OpeningSchedule(plan, OpeningQuery("windows", groupBy: "type"));
   Expect.equal(schedule.count, 3);
   Expect.equal(schedule.lines.length, 4);
-  final keys = new Map<String, Bool>();
+  final keys = Map<String, Bool>();
   for (i in 1...4) {
     final id = "d" + i;
-    final host = plan.levels[0].walls.find(w -> w.id == "c" + i) ?? throw new Exception("Missing host " + id);
+    final host = plan.levels[0].walls.find(w -> w.id == "c" + i) ?? throw Exception("Missing host " + id);
     final wall = host.assembly.thickness;
     Expect.equal(wall, i == 1 ? depth : i == 2 ? 250 : 400);
     final opening = host.openings[0];
@@ -27,11 +27,11 @@ function checkHosts(plan:Plan, depth:Int, width:Int, pinned:Bool):Void {
     Expect.equal(opening.depthIn(wall), 90.0);
     Expect.that(!keys.exists(opening.layoutKey(wall)));
     keys.set(opening.layoutKey(wall), true);
-    final row = [for (r in schedule.lines) if (r.id == id) r][0] ?? throw new Exception("Missing scheduled window");
+    final row = [for (r in schedule.lines) if (r.id == id) r][0] ?? throw Exception("Missing scheduled window");
     Expect.equal(row.specification, "Studio #e3");
     Expect.equal(row.width, opening.width);
     Expect.equal(row.wall, host.id);
-    final block = plan.binding.document.byId(id) ?? throw new Exception("Missing window " + id);
+    final block = plan.binding.document.byId(id) ?? throw Exception("Missing window " + id);
     Expect.equal(block.field("width") != null, pinned && i == 2);
     Expect.that(block.field("frameDepth") == null && block.field("sillThickness") == null);
   }

@@ -23,20 +23,21 @@ class CutterGeometry {
       place:(Float, Float, Float) -> Array<Float>,
       turn:(Float, Float, Float) -> Array<Float>):GeometryData {
     // The half-section from the tip up its side, closed across the top back to the axis.
-    var section:Array<{r:Float, z:Float}> = [{r: 0.0, z: 0.0}];
+    final section:Array<{r:Float, z:Float}> = [{r: 0.0, z: 0.0}];
     for (segment in profile.segments) {
       switch segment {
         case Line(_, _, r1, z1, _):
           section.push({r: r1, z: z1});
         case Arc(cr, cz, r0, z0, r1, z1, _):
-          var from = Math.atan2(z0 - cz, r0 - cr), to = Math.atan2(z1 - cz, r1 - cr);
-          var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
+          final from = Math.atan2(z0 - cz, r0 - cr);
+          final to = Math.atan2(z1 - cz, r1 - cr);
+          final radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
           // The minor arc: unwrap the sweep into (-pi, pi].
           var sweep = to - from;
           while (sweep > Math.PI) sweep -= 2 * Math.PI;
           while (sweep <= -Math.PI) sweep += 2 * Math.PI;
           for (step in 1...ARC_STEPS + 1) {
-            var angle = from + sweep * step / ARC_STEPS;
+            final angle = from + sweep * step / ARC_STEPS;
             section.push({r: cr + radius * Math.cos(angle), z: cz + radius * Math.sin(angle)});
           }
       }
@@ -51,25 +52,25 @@ class CutterGeometry {
       turn:(Float, Float, Float) -> Array<Float>,
       sides:Int = SIDES):GeometryData {
     // Each section edge has its own normals; no smoothing across physical corners.
-    var bands = [for (index in 0...section.length - 1) if (Math.abs(section[index].r
+    final bands = [for (index in 0...section.length - 1) if (Math.abs(section[index].r
       - section[index + 1].r) + Math.abs(section[index].z - section[index + 1].z) > 1e-12) index];
-    var vertices = bands.length * (sides + 1) * 2, triangles = bands.length * sides * 2;
-    var positions = Bytes.alloc(vertices * 12), normals = Bytes.alloc(vertices * 12);
-    var colors = Bytes.alloc(vertices * 4), indices = Bytes.alloc(triangles * 12);
-    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final vertices = bands.length * (sides + 1) * 2, triangles = bands.length * sides * 2;
+    final positions = Bytes.alloc(vertices * 12), normals = Bytes.alloc(vertices * 12);
+    final colors = Bytes.alloc(vertices * 4), indices = Bytes.alloc(triangles * 12);
+    final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     var vertex = 0, triangle = 0;
     for (band in bands) {
-      var a = section[band], b = section[band + 1];
+      final a = section[band], b = section[band + 1];
       // Outward normal of the edge in the (r, z) half-plane.
-      var dr = b.r - a.r, dz = b.z - a.z, size = Math.sqrt(dr * dr + dz * dz);
-      var nr = dz / size, nz = -dr / size;
-      var first = vertex;
+      final dr = b.r - a.r, dz = b.z - a.z, size = Math.sqrt(dr * dr + dz * dz);
+      final nr = dz / size, nz = -dr / size;
+      final first = vertex;
       for (side in 0...sides + 1) {
-        var angle = 2 * Math.PI * side / sides, c = Math.cos(angle), s = Math.sin(angle);
-        var normal = turn(nr * c, nr * s, nz);
+        final angle = 2 * Math.PI * side / sides, c = Math.cos(angle), s = Math.sin(angle);
+        final normal = turn(nr * c, nr * s, nz);
         for (end in [a, b]) {
-          var point = place(end.r * c, end.r * s, end.z);
+          final point = place(end.r * c, end.r * s, end.z);
           for (axis in 0...3) {
             positions.setFloat(vertex * 12 + axis * 4, point[axis]);
             normals.setFloat(vertex * 12 + axis * 4, normal[axis]);
@@ -81,14 +82,14 @@ class CutterGeometry {
         }
       }
       for (side in 0...sides) {
-        var lower = first + side * 2, next = first + side * 2 + 2;
+        final lower = first + side * 2, next = first + side * 2 + 2;
         for (corner in [lower, next, lower + 1, lower + 1, next, next + 1]) {
           indices.setInt32(triangle * 4, corner);
           triangle++;
         }
       }
     }
-    var geometry = new GeometryData();
+    final geometry = GeometryData();
     geometry.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, vertices, 12);
     geometry.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normals, vertices, 12);
     geometry.addStream(NksceneVertexSemantic.Color0, NksceneVertexFormat.Unorm8x4, colors, vertices, 4);

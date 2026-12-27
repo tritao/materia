@@ -32,18 +32,11 @@ class SimulatedSurfaceTool implements SurfaceTool {
 
   public function standoff():Float return standoffState;
 
-  function record(timestampNs:Int64):Void history.push(new SurfaceToolEvent(enabledState, standoffState, timestampNs));
+  function record(timestampNs:Int64):Void history.push(SurfaceToolEvent(enabledState, standoffState, timestampNs));
 }
 
 /** One recorded `SimulatedSurfaceTool` state change. */
 class SurfaceToolEvent {
-  public final enabled:Bool;
-  public final standoff:Float;
-  public final timestampNs:Int64;
 
-  public function new(enabled:Bool, standoff:Float, timestampNs:Int64) {
-    this.enabled = enabled;
-    this.standoff = standoff;
-    this.timestampNs = timestampNs;
-  }
+  public function new(public final enabled:Bool, public final standoff:Float, public final timestampNs:Int64) {}
 }

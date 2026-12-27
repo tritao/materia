@@ -33,7 +33,7 @@ class FastenedAssembly extends MachineAssembly {
       || angleWindow.maximum <= angleWindow.minimum)) {
       throw 'Invalid tightening angle window for $screw';
     }
-    var target = Fastening.copyTorqueTarget(torqueTarget);
+    final target = Fastening.copyTorqueTarget(torqueTarget);
     policies.set(screw,
       {
         minimumDiameters: minimumDiameters,

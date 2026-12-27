@@ -15,12 +15,7 @@ import robotkit.skill.SkillStatus;
 
 /** Advances one assigned mission by composing its ordered tasks from RobotKit skills. */
 class MissionExecutor {
-  public final fleet:Fleet;
-  public final assignment:FleetAssignment;
-  public final facility:Facility;
-  public final skillFactory:TaskSkillFactory;
   public final trafficManager:Null<TrafficManager>;
-  public final trafficPriority:Int;
   public private(set) var status:MissionExecutionStatus = Idle;
   public private(set) var currentSkill:Null<Skill> = null;
 
@@ -28,12 +23,12 @@ class MissionExecutor {
   var currentSkillStarted = false;
   var currentTrafficRoute:Null<FacilityRoute> = null;
 
-  public function new(fleet:Fleet,
-      assignment:FleetAssignment,
-      facility:Facility,
-      skillFactory:TaskSkillFactory,
+  public function new(public final fleet:Fleet,
+      public final assignment:FleetAssignment,
+      public final facility:Facility,
+      public final skillFactory:TaskSkillFactory,
       ?trafficManager:TrafficManager,
-      trafficPriority:Int = 0) {
+      public final trafficPriority:Int = 0) {
     if (fleet == null || assignment == null || facility == null
       || skillFactory == null) {
       throw "MissionExecutor requires a fleet assignment, facility, and task skill factory";
@@ -46,12 +41,7 @@ class MissionExecutor {
       != facility)) {
       throw "MissionExecutor traffic manager must use the same fleet and facility";
     }
-    this.fleet = fleet;
-    this.assignment = assignment;
-    this.facility = facility;
-    this.skillFactory = skillFactory;
     this.trafficManager = trafficManager;
-    this.trafficPriority = trafficPriority;
   }
 
   public function start():Void {
@@ -80,11 +70,11 @@ class MissionExecutor {
       || durationSeconds <= 0.0) {
       return fail("mission update duration must be finite and positive");
     }
-    var robotValue = assignedRobot();
+    final robotValue = assignedRobot();
     if (robotValue == null) return fail("assigned robot is no longer attached to RobotWorld");
-    var activeSkill = currentSkill;
+    final activeSkill = currentSkill;
     if (activeSkill == null) return fail("mission has no skill for its current task");
-    var robot:Robot = robotValue;
+    final robot:Robot = robotValue;
     if (!currentSkillStarted) {
       if (!startCurrentSkillIfReserved()) {
         if (!(switch (status) {
@@ -96,7 +86,7 @@ class MissionExecutor {
         return status;
       }
     }
-    var skill:Skill = activeSkill;
+    final skill:Skill = activeSkill;
     var skillStatus:SkillStatus;
     try skillStatus = skill.update(robot.snapshot(),
       durationSeconds) catch (error:Exception) return fail('$error');
@@ -155,18 +145,18 @@ class MissionExecutor {
     }
     currentSkillStarted = false;
     currentTrafficRoute = null;
-    var taskValue = assignment.mission.currentTask();
+    final taskValue = assignment.mission.currentTask();
     if (taskValue == null) {
       fail("running mission has no current task");
       return;
     }
-    var task:materia.automation.task.Task = taskValue;
-    var robotValue = assignedRobot();
+    final task:materia.automation.task.Task = taskValue;
+    final robotValue = assignedRobot();
     if (robotValue == null) {
       fail("assigned robot is no longer attached to RobotWorld");
       return;
     }
-    var robot:Robot = robotValue;
+    final robot:Robot = robotValue;
     try {
       currentSkill = skillFactory.create(task, robot, facility);
       if (currentSkill == null) {
@@ -184,8 +174,8 @@ class MissionExecutor {
     if (trafficManager == null) return null;
     return switch task.kind {
       case TaskKind.Transport:
-        var transport = task as? Transport ?? throw new Exception("Transport task must be a Transport");
-        new FacilityRouter(facility).route(transport.pickupStationId, transport.destinationStationId);
+        final transport = task as? Transport ?? throw Exception("Transport task must be a Transport");
+        FacilityRouter(facility).route(transport.pickupStationId, transport.destinationStationId);
       case _:
         null;
     };
@@ -194,9 +184,9 @@ class MissionExecutor {
   /** Starts the task only after its complete route reservation is available. */
   function startCurrentSkillIfReserved():Bool {
     if (currentSkillStarted) return true;
-    var route = currentTrafficRoute;
+    final route = currentTrafficRoute;
     if (route != null) {
-      var manager = trafficManager;
+      final manager = trafficManager;
       if (manager == null) {
         fail("mission has a traffic route without a traffic manager");
         return false;
@@ -208,7 +198,7 @@ class MissionExecutor {
         return false;
       }
     }
-    var skill = currentSkill;
+    final skill = currentSkill;
     if (skill == null) {
       fail("mission has no skill for its current task");
       return false;
@@ -222,7 +212,8 @@ class MissionExecutor {
   }
 
   function releaseCurrentTrafficRoute():Void {
-    var route = currentTrafficRoute, manager = trafficManager;
+    final route = currentTrafficRoute;
+    final manager = trafficManager;
     if (route != null && manager != null) {
       manager.releaseRoute(route, assignment.robotId);
     }

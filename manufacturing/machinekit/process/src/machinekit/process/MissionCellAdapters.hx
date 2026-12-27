@@ -15,9 +15,9 @@ import spatialkit.Transform3;
 class MissionCellAdapters {
   public static final services:MissionCellServices = {
     cellCollision: (controller, root,
-      ignored) -> new CellCollisionSnapshotCapture(new CellCollisionSnapshot(controller, root, ignored)),
+      ignored) -> CellCollisionSnapshotCapture(CellCollisionSnapshot(controller, root, ignored)),
     contactSequence: (job, planner, positions, toolOccurrence, toolMember,
-      nominalRootWork) -> new WeldContactSelection(job,
+      nominalRootWork) -> WeldContactSelection(job,
       planner, positions, toolOccurrence, toolMember).sequence(nominalRootWork)
   };
 }

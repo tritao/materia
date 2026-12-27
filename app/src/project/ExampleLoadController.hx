@@ -26,7 +26,7 @@ class ExampleLoadController {
 
   /** CPU render completion; this measures frame submission, not monitor scan-out. */
   public static function projectFrameRendered(app:ReferenceEditorApp):Void {
-    var control = app.projectFrameControl;
+    final control = app.projectFrameControl;
     if (control == null) return;
     app.projectFrameControl = null;
     println("project-open-profile " + Json.print(CanonicalJson.toJsonValue({
@@ -44,7 +44,7 @@ class ExampleLoadController {
 
   /** Queues the bundled example `id`, as its Start page card does; false when there is no such example. */
   public static function openExampleById(app:ReferenceEditorApp, id:String):Bool {
-    var entry = ExampleCatalog.find(id);
+    final entry = ExampleCatalog.find(id);
     if (entry == null) {
       app.log('Unknown example "$id"');
       return false;
@@ -62,7 +62,7 @@ class ExampleLoadController {
 
   /** Stops a project build that is running for the Start page. */
   public static function cancelExampleLoad(app:ReferenceEditorApp):Void {
-    var job = app.startJob;
+    final job = app.startJob;
     if (job == null) {
       app.startLoading = null;
       clearProgress(app);
@@ -85,7 +85,7 @@ class ExampleLoadController {
   }
 
   public static function loadingStatus(app:ReferenceEditorApp):Null<ProjectLoadingStatus> {
-    var entry = app.startLoading;
+    final entry = app.startLoading;
     if (entry == null) return app.projectVariants.loadingStatus();
     return {
       title: "Opening " + entry.title,
@@ -96,9 +96,9 @@ class ExampleLoadController {
   }
 
   public static function updateProgress(app:ReferenceEditorApp, job:Null<ExampleLoadJob>):Bool {
-    var phase = job == null ? "Starting" : job.control.currentPhase();
-    var elapsed = (std.time.Clock.unixTime() - app.projectOpenStartedAt).toInt();
-    var cancelling = job != null && job.control.isCancelled();
+    final phase = job == null ? "Starting" : job.control.currentPhase();
+    final elapsed = (std.time.Clock.unixTime() - app.projectOpenStartedAt).toInt();
+    final cancelling = job != null && job.control.isCancelled();
     if (app.startLoadingPhase == phase && app.startLoadingElapsedSeconds == elapsed
       && app.startLoadingCancelling == cancelling) {
       return false;
@@ -128,11 +128,11 @@ class ExampleLoadController {
 
   /** Advances queued example/project loading on each host tick. */
   public static function poll(app:ReferenceEditorApp):Void {
-    var queued = app.startLoading;
+    final queued = app.startLoading;
     if (queued == null) return;
     final entry = queued;
-    var job = app.startJob;
-    var progressChanged = updateProgress(app, job);
+    final job = app.startJob;
+    final progressChanged = updateProgress(app, job);
     if (job != null) {
       // A project is building on its worker thread, which wakes the host when its phase changes or it finishes. Draw
       // only when the shown phase or elapsed second changes (the spinner wakes the host for its own steps).

@@ -7,24 +7,22 @@ import spatialkit.Pose2;
 class Path {
   final waypoints:Array<Pose2>;
   final distances:Array<Float>;
-  public final frameId:String;
   public final length:Float;
 
-  public function new(waypoints:Array<Pose2>, frameId:String = "map") {
+  public function new(waypoints:Array<Pose2>, public final frameId:String = "map") {
     if (waypoints == null || waypoints.length < 2) throw "A path requires at least two poses";
     if (frameId == null || frameId == "") throw "A path requires a frame ID";
-    this.frameId = frameId;
     this.waypoints = [];
     distances = [0.0];
     var total = 0.0;
     for (index in 0...waypoints.length) {
-      var point = waypoints[index];
+      final point = waypoints[index];
       if (point == null) throw "Path poses cannot be null";
-      this.waypoints.push(new Pose2(point.x, point.y, point.yaw));
+      this.waypoints.push(Pose2(point.x, point.y, point.yaw));
       if (index > 0) {
-        var previous = waypoints[index - 1];
-        var dx = point.x - previous.x;
-        var dy = point.y - previous.y;
+        final previous = waypoints[index - 1];
+        final dx = point.x - previous.x;
+        final dy = point.y - previous.y;
         total += Math.sqrt(dx * dx + dy * dy);
         distances.push(total);
       }
@@ -42,16 +40,16 @@ class Path {
   }
 
   public function start():Pose2 {
-    var point = waypoints[0];
-    return new Pose2(point.x, point.y, point.yaw);
+    final point = waypoints[0];
+    return Pose2(point.x, point.y, point.yaw);
   }
 
   public function goal():Pose2 {
-    var point = waypoints[waypoints.length - 1];
-    return new Pose2(point.x, point.y, point.yaw);
+    final point = waypoints[waypoints.length - 1];
+    return Pose2(point.x, point.y, point.yaw);
   }
 
-  public function poses():Array<Pose2> return [for (point in waypoints) new Pose2(point.x, point.y, point.yaw)];
+  public function poses():Array<Pose2> return [for (point in waypoints) Pose2(point.x, point.y, point.yaw)];
 
   /** Returns the path pose at an arc-length distance from its start. */
   public function poseAt(distance:Float):Pose2 {
@@ -59,15 +57,15 @@ class Path {
     if (distance <= 0.0) return start();
     if (distance >= length) return goal();
     for (index in 0...waypoints.length - 1) {
-      var startDistance = distances[index];
-      var endDistance = distances[index + 1];
-      var segmentLength = endDistance - startDistance;
+      final startDistance = distances[index];
+      final endDistance = distances[index + 1];
+      final segmentLength = endDistance - startDistance;
       if (segmentLength <= 1e-9 || distance > endDistance) continue;
-      var alpha = (distance - startDistance) / segmentLength;
-      var from = waypoints[index];
-      var to = waypoints[index + 1];
-      var yawDelta = Pose2.wrapAngle(to.yaw - from.yaw);
-      return new Pose2(from.x + (to.x - from.x) * alpha, from.y + (to.y - from.y) * alpha, from.yaw + yawDelta * alpha);
+      final alpha = (distance - startDistance) / segmentLength;
+      final from = waypoints[index];
+      final to = waypoints[index + 1];
+      final yawDelta = Pose2.wrapAngle(to.yaw - from.yaw);
+      return Pose2(from.x + (to.x - from.x) * alpha, from.y + (to.y - from.y) * alpha, from.yaw + yawDelta * alpha);
     }
     return goal();
   }
@@ -95,37 +93,37 @@ class Path {
     var bestTangent = 0.0;
     var bestCrossTrack = 0.0;
     for (index in 0...waypoints.length - 1) {
-      var startDistance = distances[index];
-      var endDistance = distances[index + 1];
-      var segmentLength = endDistance - startDistance;
+      final startDistance = distances[index];
+      final endDistance = distances[index + 1];
+      final segmentLength = endDistance - startDistance;
       if (segmentLength <= 1e-9 || endDistance < minimum || startDistance > maximum) continue;
-      var from = waypoints[index];
-      var to = waypoints[index + 1];
-      var dx = to.x - from.x;
-      var dy = to.y - from.y;
+      final from = waypoints[index];
+      final to = waypoints[index + 1];
+      final dx = to.x - from.x;
+      final dy = to.y - from.y;
       var alpha = ((pose.x - from.x) * dx + (pose.y - from.y) * dy) / (segmentLength * segmentLength);
-      var minimumAlpha = Math.max(0.0, (minimum - startDistance) / segmentLength);
-      var maximumAlpha = Math.min(1.0, (maximum - startDistance) / segmentLength);
+      final minimumAlpha = Math.max(0.0, (minimum - startDistance) / segmentLength);
+      final maximumAlpha = Math.min(1.0, (maximum - startDistance) / segmentLength);
       if (alpha < minimumAlpha) alpha = minimumAlpha;
       if (alpha > maximumAlpha) alpha = maximumAlpha;
-      var candidate = startDistance + alpha * segmentLength;
-      var px = from.x + alpha * dx;
-      var py = from.y + alpha * dy;
-      var errorX = pose.x - px;
-      var errorY = pose.y - py;
-      var squaredError = errorX * errorX + errorY * errorY;
+      final candidate = startDistance + alpha * segmentLength;
+      final px = from.x + alpha * dx;
+      final py = from.y + alpha * dy;
+      final errorX = pose.x - px;
+      final errorY = pose.y - py;
+      final squaredError = errorX * errorX + errorY * errorY;
       if (squaredError < bestDistance) {
         bestDistance = squaredError;
         bestProgress = candidate;
         bestSegment = index;
-        var yawDelta = Pose2.wrapAngle(to.yaw - from.yaw);
-        bestPose = new Pose2(px, py, from.yaw + yawDelta * alpha);
+        final yawDelta = Pose2.wrapAngle(to.yaw - from.yaw);
+        bestPose = Pose2(px, py, from.yaw + yawDelta * alpha);
         bestTangent = PlanarMath.atan2(dy, dx);
         bestCrossTrack = (dx * errorY - dy * errorX) / segmentLength;
       }
     }
     if (bestPose == null) throw "Path projection could not find a non-degenerate segment";
-    return new PathProjection(bestProgress,
+    return PathProjection(bestProgress,
       bestSegment,
       bestPose,
       bestTangent,

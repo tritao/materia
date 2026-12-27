@@ -19,19 +19,21 @@ class RouterCut {
       widthMm, maxFeedMPerMinute, maxRpm]) {
       if (!Math.isFinite(v) || v <= 0) throw operation + ": invalid cutting input";
     }
-    var flute = bit.tool.fluteLength;
+    final flute = bit.tool.fluteLength;
     if (flute == null) throw operation + ": cutter needs flute length";
     if (minChipMm > maxChipMm || depthMm > flute * 1000
       || widthMm > bit.tool.diameter * 1000) {
       throw operation + ": invalid chip range or engagement exceeds cutter";
     }
-    var speed = Math.min(rpm, maxRpm), requested = rpm * bit.flutes * chipMm / 1000;
-    var feed = Math.min(speed * bit.flutes * chipMm / 1000, maxFeedMPerMinute);
-    var actualChip = feed * 1000 / (speed * bit.flutes);
-    var power = energyJPerMm3 * depthMm * widthMm * feed * 1000 / 60;
-    var omega = speed * 2 * Math.PI / 60, torque = power / omega;
+    final speed = Math.min(rpm, maxRpm);
+    final requested = rpm * bit.flutes * chipMm / 1000;
+    final feed = Math.min(speed * bit.flutes * chipMm / 1000, maxFeedMPerMinute);
+    final actualChip = feed * 1000 / (speed * bit.flutes);
+    final power = energyJPerMm3 * depthMm * widthMm * feed * 1000 / 60;
+    final omega = speed * 2 * Math.PI / 60;
+    final torque = power / omega;
     // Mean tangential cutting force; 2x envelope covers intermittent tooth loading.
-    var mean = power / (omega * bit.tool.diameter / 2);
+    final mean = power / (omega * bit.tool.diameter / 2);
     return {
       operation: operation,
       rpm: speed,

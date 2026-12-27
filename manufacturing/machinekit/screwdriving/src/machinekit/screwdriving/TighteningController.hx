@@ -10,7 +10,7 @@ import materia.assembly.AssemblyFrames;
 class TighteningController extends MachineComponent {
   public function new(?programs:Array<Int>, controlInterface:TighteningControlInterface = DiscreteIO) {
     super("CUSTOM-TIGHTENING-CONTROLLER", "Tightening controller cabinet", "steel", true);
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("controlInterface", '$controlInterface'),
       machinekit.component.Procurement.ProcurementCodec.requirement("inputVoltage", "V", null, null, 230),
       machinekit.component.Procurement.ProcurementCodec.requirement("programs", "1",
@@ -40,10 +40,10 @@ class TighteningController extends MachineComponent {
       iface: ScrewdrivingInterfaces.control(controlInterface),
       required: true
     });
-    addFacet(new TighteningSupplyFacet(programs ?? [1, 2, 3, 4], controlInterface));
+    addFacet(TighteningSupplyFacet(programs ?? [1, 2, 3, 4], controlInterface));
   }
   override public function revisionFingerprint():Null<String> {
-    var supply = TighteningSupplyFacet.of(this);
+    final supply = TighteningSupplyFacet.of(this);
     if (supply == null) return null;
     return machinekit.component.BomRevision.fingerprint([
       "TighteningController",

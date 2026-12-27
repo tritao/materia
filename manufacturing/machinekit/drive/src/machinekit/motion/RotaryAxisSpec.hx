@@ -7,24 +7,14 @@ import materialkit.ValueBasis;
 typedef RotaryAxisField = {name:String, value:Float, unit:String, basis:ValueBasis, reason:String};
 /** RA-D8 machine-independent rotary-axis data. Every numeric input retains its own provenance. */
 class RotaryAxisSpec {
-  public final mountPart:String;
-  public final workPart:String;
-  public final drivePart:String;
-  public final encoderPart:String;
-  public final errorPart:String;
   final data:ComponentValues;
   public function new(data:ComponentValues,
-      drivePart:String,
-      encoderPart:String,
-      errorPart:String,
-      mountPart:String = "housing",
-      workPart:String = "platen") {
-    this.mountPart = mountPart;
-    this.workPart = workPart;
+      public final drivePart:String,
+      public final encoderPart:String,
+      public final errorPart:String,
+      public final mountPart:String = "housing",
+      public final workPart:String = "platen") {
     this.data = data.copy();
-    this.drivePart = drivePart;
-    this.encoderPart = encoderPart;
-    this.errorPart = errorPart;
     for (row in all()) {
       if (!Math.isFinite(row.value)
         || row.value < 0 || row.reason.trim() == "") {
@@ -70,7 +60,7 @@ class RotaryAxisSpec {
     }];
   public function values():ComponentValues return data.copy();
   public static function parameters():Array<ComponentParameter> {
-    var out:Array<ComponentParameter> = [];
+    final out:Array<ComponentParameter> = [];
     for (row in defaults()) {
       out.push(P.quantity(row.name, row.value, row.unit));
       out.push(P.choice(row.name + "Basis",
@@ -81,8 +71,8 @@ class RotaryAxisSpec {
     return out;
   }
   public static function defaults():Array<RotaryAxisField> {
-    var arc = Math.PI / 648000;
-    var c =
+    final arc = Math.PI / 648000;
+    final c =
       "Published purchase data; source: machinekit/STRAIN_WAVE_RESEARCH.md, Suppliers and prices. Confirm unit certificate.";
     return [
       {name: "faceDiameter", value: 200, unit: "mm", basis: Catalog, reason: c},

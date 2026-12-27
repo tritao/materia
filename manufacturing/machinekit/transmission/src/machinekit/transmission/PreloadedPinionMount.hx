@@ -13,7 +13,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed catalogue-class hinged spring-preloaded pinion mount. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class PreloadedPinionMount extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.choice("layout", ["plate", "radial-fork"], "plate"),
     P.length("width", 100),
@@ -60,9 +60,9 @@ class PreloadedPinionMount extends AssumedCatalogComponent {
       n("thickness")));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.transmission.preloaded-pinion-mount",
+    return recipe.get(() -> ComponentType("machinekit.transmission.preloaded-pinion-mount",
       inputs(),
-      v -> new PreloadedPinionMount(v))
+      v -> PreloadedPinionMount(v))
       .numbered(v -> 'PIN-MOUNT-ASSUMED-${v.token("layout").toUpperCase()}-${Dimension.format(v.number("springForce"))}N')
       .procured(_ -> Buy(null, null, null)).requiringInputs([
         "layout",
@@ -81,7 +81,8 @@ class PreloadedPinionMount extends AssumedCatalogComponent {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var depth = n("thickness"), arm = n("leverArm");
+    final depth = n("thickness");
+    final arm = n("leverArm");
     function bore(name:String, diameter:Float, x:Float, y:Float):cadkit.parametric.HoleSpec
       return {
         frame: AssemblyFrames.identity(),
@@ -94,8 +95,8 @@ class PreloadedPinionMount extends AssumedCatalogComponent {
         name: name
       };
     if (parameterToken("layout") == "radial-fork") {
-      var eye = n("shaftClearance") / 2 + 5;
-      var fork = b.label(b.unionAll([
+      final eye = n("shaftClearance") / 2 + 5;
+      final fork = b.label(b.unionAll([
         b.boxBetween(0, arm, eye, eye + 12, 0, depth),
         b.boxBetween(-6, 6, 0, eye + 12, 0, depth),
         b.boxBetween(arm - 6, arm + 6, 0, eye + 12, 0, depth),
@@ -107,8 +108,8 @@ class PreloadedPinionMount extends AssumedCatalogComponent {
         bore("pinion-shaft-clearance", n("shaftClearance"), arm, 0)
       ]), "Bores");
     }
-    var width = n("width");
-    var plate = b.label(b.boxBetween(-width / 2, width / 2, 0, n("length"), 0, depth), "Hinged plate");
+    final width = n("width");
+    final plate = b.label(b.boxBetween(-width / 2, width / 2, 0, n("length"), 0, depth), "Hinged plate");
     return b.label(b.holes(plate, [
       bore("hinge-bore", n("hingeBore"), 0, 0),
       bore("pinion-shaft-clearance", n("shaftClearance"), 0, arm)

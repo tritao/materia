@@ -86,26 +86,26 @@ class WalkRun {
   static inline final PHYSICS_STEP = 0.002;
 
   static function build(scenario:WalkScenario):WalkRig {
-    var model = RobotModelCodec.decode(FileAccess.read(scenario.model));
-    var spec = PolicySpec.load(scenario.spec);
-    var specDirectory = ({var _p = std.fs.Path.of(scenario.spec).parent();
+    final model = RobotModelCodec.decode(FileAccess.read(scenario.model));
+    final spec = PolicySpec.load(scenario.spec);
+    final specDirectory = ({final _p = std.fs.Path.of(scenario.spec).parent();
     _p == null ? "" : _p.toString();
     });
-    var policy = OnnxPolicy.load(std.fs.Path.of(specDirectory).join(spec.model).toString());
+    final policy = OnnxPolicy.load(std.fs.Path.of(specDirectory).join(spec.model).toString());
     PolicyController.prepareModel(model, spec);
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     // A compliant stop always gives a little; the policy leans on its stops.
     blueprint.observedLimitTolerance = 0.05;
 
     // One simulation tick is one physics step of 2 ms, the IMU's period; the policy runs every 10th.
-    var harness = new SimulationHarness(PHYSICS_STEP,
+    final harness = SimulationHarness(PHYSICS_STEP,
       1,
       SimulationSpace.MUJOCO,
       {integrator: INTEGRATOR_EULER, solverIterations: 100, lineSearchIterations: 50});
-    var simulation = harness.simulation;
-    var runtime = simulation.addRobotAtPose(blueprint, [0.0, 0.0, 0.793], [0.0, 0.0, 0.0, 1.0]);
+    final simulation = harness.simulation;
+    final runtime = simulation.addRobotAtPose(blueprint, [0.0, 0.0, 0.793], [0.0, 0.0, 0.0, 1.0]);
     harness.spawnPlane();
-    var simulated = new SimulatedRobot("g1",
+    final simulated = SimulatedRobot("g1",
       runtime,
       model.name,
       [for (link in model.links) link.name],
@@ -122,43 +122,49 @@ class WalkRun {
   }
 
   public static function run(scenario:WalkScenario):WalkResult {
-    var rig = build(scenario);
-    var model = rig.model, spec = rig.spec, policy = rig.policy, simulation = rig.simulation, simulated = rig.simulated;
-    var writer:Null<McapRobotRecording> = scenario.record == null ? null : new McapRobotRecording(scenario.record,
+    final rig = build(scenario);
+    final model = rig.model;
+    final spec = rig.spec;
+    final policy = rig.policy;
+    final simulation = rig.simulation;
+    final simulated = rig.simulated;
+    final writer:Null<McapRobotRecording> = scenario.record == null ? null : McapRobotRecording(scenario.record,
       16 * 1024 * 1024,
       false);
-    var robot:Robot = writer == null ? simulated : new RecordingRobot(simulated, writer);
+    final robot:Robot = writer == null ? simulated : RecordingRobot(simulated, writer);
 
-    var controller = new PolicyController(spec, policy, model);
+    final controller = PolicyController(spec, policy, model);
     if (scenario.truthObservations) {
       controller.debugTruth = () -> {
-        var pose = simulation.robotPose(0), velocity = simulation.robotBaseVelocity(0);
-        return new DebugTruth(down: rotateInverse(pose.rotation, [0.0, 0.0, -1.0]),
+        final pose = simulation.robotPose(0);
+        final velocity = simulation.robotBaseVelocity(0);
+        return DebugTruth(down: rotateInverse(pose.rotation, [0.0, 0.0, -1.0]),
           angularVelocity: rotateInverse(pose.rotation, velocity.angular));
       };
     }
-    var session = new PolicySession(robot, controller, null, PHYSICS_STEP);
+    final session = PolicySession(robot, controller, null, PHYSICS_STEP);
     session.start(scenario.warmup);
 
-    var samples:Array<WalkSample> = [];
+    final samples:Array<WalkSample> = [];
     var fell = false;
     var fallTime = 0.0;
     var worstTilt = 0.0;
     var lowest = 9.0;
     var worstEstimateError = 0.0;
     var meanEstimateError = [0.0, 0.0, 0.0];
-    var errSum = [0.0, 0.0, 0.0], errCount = 0;
-    var ticks = Math.round(scenario.seconds / PHYSICS_STEP);
+    final errSum = [0.0, 0.0, 0.0];
+    var errCount = 0;
+    final ticks = Math.round(scenario.seconds / PHYSICS_STEP);
     var nextReport = scenario.report;
     for (tick in 0...ticks) {
-      var t = tick * PHYSICS_STEP;
+      final t = tick * PHYSICS_STEP;
       rig.harness.step(Int64.ofInt(tick));
       // The command is a cyclic reference: refreshed every tick with a deadline a few ticks ahead.
       var segment = scenario.commands[0];
       for (candidate in scenario.commands) {
         if (candidate.from <= t + 1e-9) segment = candidate;
       }
-      session.commandFor(new VelocityCommand(vx: segment.vx, vy: segment.vy, wz: segment.wz), 5.0 * spec.controlPeriod);
+      session.commandFor(VelocityCommand(vx: segment.vx, vy: segment.vy, wz: segment.wz), 5.0 * spec.controlPeriod);
       for (push in scenario.pushes) {
         if (t + 1e-9 >= push.at
           && t < push.at + push.duration - 1e-9) {
@@ -168,12 +174,13 @@ class WalkRun {
       }
       session.update();
 
-      var pose = simulation.robotPose(0), velocity = simulation.robotBaseVelocity(0);
-      var up = rotate(pose.rotation, [0.0, 0.0, 1.0]);
-      var tilt = Math.acos(Math.max(-1.0, Math.min(1.0, up[2])));
-      var local = rotateInverse(pose.rotation, velocity.linear);
-      var q = pose.rotation;
-      var yaw = Math.atan2(2.0 * (q[3] * q[2] + q[0] * q[1]), 1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]));
+      final pose = simulation.robotPose(0);
+      final velocity = simulation.robotBaseVelocity(0);
+      final up = rotate(pose.rotation, [0.0, 0.0, 1.0]);
+      final tilt = Math.acos(Math.max(-1.0, Math.min(1.0, up[2])));
+      final local = rotateInverse(pose.rotation, velocity.linear);
+      final q = pose.rotation;
+      final yaw = Math.atan2(2.0 * (q[3] * q[2] + q[0] * q[1]), 1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]));
       samples.push({
         t: (tick + 1) * PHYSICS_STEP,
         x: pose.position[0],
@@ -188,8 +195,9 @@ class WalkRun {
       worstTilt = Math.max(worstTilt, tilt);
       if (t > 0.5) lowest = Math.min(lowest, pose.position[2]);
       if (controller.ready()) {
-        var truth = rotateInverse(pose.rotation, [0.0, 0.0, -1.0]), estimate = controller.estimatedDown();
-        var dot = truth[0] * estimate[0] + truth[1] * estimate[1] + truth[2] * estimate[2];
+        final truth = rotateInverse(pose.rotation, [0.0, 0.0, -1.0]);
+        final estimate = controller.estimatedDown();
+        final dot = truth[0] * estimate[0] + truth[1] * estimate[1] + truth[2] * estimate[2];
         worstEstimateError = Math.max(worstEstimateError, Math.acos(Math.max(-1.0, Math.min(1.0, dot))));
         if (t > 2.0) {
           for (a in 0...3) errSum[a] += estimate[a] - truth[a];
@@ -207,7 +215,7 @@ class WalkRun {
         break;
       }
     }
-    var clampedTargets = controller.clampedTargets;
+    final clampedTargets = controller.clampedTargets;
     if (errCount > 0) meanEstimateError = [for (v in errSum) round(v / errCount, 4)];
     writer?.close();
     robot.close();
@@ -237,7 +245,7 @@ class WalkRun {
     worstJoint:Float,
     worstTime:Float
   } {
-    var rig = build(scenario);
+    final rig = build(scenario);
     var steps = 0, worstJoint = 0.0, worstTime = 0.0, sequence = 1;
     for (event in recording.events) {
       switch event {
@@ -245,7 +253,7 @@ class WalkRun {
           rig.runtime.submitTargets(targets, sequence++);
         case RobotSnapshot(recorded):
           rig.harness.step(Int64.ofInt(steps++));
-          var now = rig.runtime.snapshot();
+          final now = rig.runtime.snapshot();
           for (joint in 0...recorded.positions.length) {
             worstJoint = Math.max(worstJoint,
               Math.abs(now.q.get(joint) - recorded.positions.get(joint)));
@@ -262,7 +270,10 @@ class WalkRun {
 
   /** Mean base velocity in the base frame over [from, to] seconds. */
   public static function meanVelocity(result:WalkResult, from:Float, to:Float):VelocityCommand {
-    var vx = 0.0, vy = 0.0, wz = 0.0, count = 0;
+    var vx = 0.0;
+    var vy = 0.0;
+    var wz = 0.0;
+    var count = 0;
     for (sample in result.samples) {
       if (sample.t >= from && sample.t <= to) {
         vx += sample.vx;
@@ -271,19 +282,24 @@ class WalkRun {
         count++;
       }
     }
-    return count == 0 ? new VelocityCommand(vx: 0.0, vy: 0.0, wz: 0.0)
-      : new VelocityCommand(vx: vx / count, vy: vy / count, wz: wz / count);
+    return count == 0 ? VelocityCommand(vx: 0.0, vy: 0.0, wz: 0.0)
+      : VelocityCommand(vx: vx / count, vy: vy / count, wz: wz / count);
   }
 
   static function round(value:Float, digits:Int):Float {
-    var scale = Math.pow(10.0, digits);
+    final scale = Math.pow(10.0, digits);
     return Math.fround(value * scale) / scale;
   }
 
   /** Unit xyzw quaternion rotation of v. */
   public static function rotate(q:Array<Float>, v:Array<Float>):Array<Float> {
-    var x = q[0], y = q[1], z = q[2], w = q[3];
-    var tx = 2.0 * (y * v[2] - z * v[1]), ty = 2.0 * (z * v[0] - x * v[2]), tz = 2.0 * (x * v[1] - y * v[0]);
+    final x = q[0];
+    final y = q[1];
+    final z = q[2];
+    final w = q[3];
+    final tx = 2.0 * (y * v[2] - z * v[1]);
+    final ty = 2.0 * (z * v[0] - x * v[2]);
+    final tz = 2.0 * (x * v[1] - y * v[0]);
     return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
   }
 

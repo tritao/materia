@@ -19,7 +19,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Assumed catalogue-class cable chain. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class CableChain extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("bendRadius", 75),
     P.length("innerWidth", 40),
@@ -38,7 +38,7 @@ class CableChain extends AssumedCatalogComponent {
     addConnector("moving", Mount, movingFrame(n("travel") / 2));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.cable-chain", inputs(), v -> new CableChain(v))
+    return recipe.get(() -> ComponentType("machinekit.motion.cable-chain", inputs(), v -> CableChain(v))
       .numbered(partNumber).procured(_ -> Buy(null, null, null)).requiringInputs([
         "bendRadius",
         "innerWidth",
@@ -70,24 +70,27 @@ class CableChain extends AssumedCatalogComponent {
    */
   public function recordAt(b:DocumentBuilder, position:Float, detail:ComponentDetail):Feature {
     movingFrame(position);
-    var h = n("innerHeight") + 2 * n("wall"), w = n("innerWidth") + 2 * n("wall"), r = n("bendRadius");
+    final h = n("innerHeight") + 2 * n("wall");
+    final w = n("innerWidth") + 2 * n("wall");
+    final r = n("bendRadius");
     if (detail == Envelope) {
       return b.label(b.boxBetween(-w / 2, w / 2, -n("travel") / 2, n("travel") / 2 + r + h / 2,
         -h / 2, 2 * r + h / 2),
         "Travel envelope");
     }
-    var delta = position - n("travel") / 2, lower = position / 2;
+    final delta = position - n("travel") / 2;
+    final lower = position / 2;
     function run(width:Float, height:Float):Feature {
-      var section = new Outline(-width / 2, -height / 2).line(width / 2, -height / 2).line(width / 2,
+      final section = Outline(-width / 2, -height / 2).line(width / 2, -height / 2).line(width / 2,
         height / 2).line(-width / 2, height / 2)
         .close();
-      var pieces:Array<Feature> = [b.revolve(section.profile(b,
-        new Plane(new Vector(0, lower, 0), Vector.X(), Vector.Y())), new Vector(0, lower, r), Vector.X(),
+      final pieces:Array<Feature> = [b.revolve(section.profile(b,
+        Plane(Vector(0, lower, 0), Vector.X(), Vector.Y())), Vector(0, lower, r), Vector.X(),
         Math.PI)];
-      if (lower > 1e-9) pieces.push(section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Y()), lower));
+      if (lower > 1e-9) pieces.push(section.extruded(b, Plane(Vector(0, 0, 0), Vector.X(), Vector.Y()), lower));
       if (lower - delta > 1e-9) {
         pieces.push(section.extruded(b,
-          new Plane(new Vector(0, lower, 2 * r), Vector.X(), Vector.Y().scale(-1)),
+          Plane(Vector(0, lower, 2 * r), Vector.X(), Vector.Y().scale(-1)),
           lower - delta));
       }
       return b.unionAll(pieces);
@@ -100,7 +103,7 @@ class CableChain extends AssumedCatalogComponent {
       bendRadius:Float = 75,
       wall:Float = 4,
       travel:Float = 2000):CableChain {
-    return new CableChain(new ComponentValues()
+    return CableChain(ComponentValues()
       .setNumber("innerWidth", innerWidth)
       .setNumber("innerHeight", innerHeight)
       .setNumber("bendRadius", bendRadius)
@@ -127,13 +130,15 @@ class CableChain extends AssumedCatalogComponent {
   /** Centreline in the YZ plane, lower run, 180-degree bend, upper run. */
   public function path(position:Float):Array<Vector> {
     movingFrame(position);
-    var delta = position - n("travel") / 2, lower = (n("travel") / 2 + delta) / 2, r = n("bendRadius");
-    var points = [new Vector(0, 0, 0), new Vector(0, lower, 0)];
+    final delta = position - n("travel") / 2;
+    final lower = (n("travel") / 2 + delta) / 2;
+    final r = n("bendRadius");
+    final points = [Vector(0, 0, 0), Vector(0, lower, 0)];
     for (i in 1...33) {
-      var a = Math.PI * i / 32;
-      points.push(new Vector(0, lower + r * Math.sin(a), r * (1 - Math.cos(a))));
+      final a = Math.PI * i / 32;
+      points.push(Vector(0, lower + r * Math.sin(a), r * (1 - Math.cos(a))));
     }
-    points.push(new Vector(0, delta, 2 * r));
+    points.push(Vector(0, delta, 2 * r));
     return points;
   }
 }

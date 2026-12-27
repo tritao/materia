@@ -102,11 +102,11 @@ private typedef InputProbe = {
     }
     drainCensusWorkspaces();
     actionCensusSeen++;
-    if (actionCensusSeen == 1) actionCensusMarker = new ActionCensusCalibrationMarker();
+    if (actionCensusSeen == 1) actionCensusMarker = ActionCensusCalibrationMarker();
     if (actionCensusSeen == 2) {
       Collector.resetCensus();
       Collector.startCensus(1);
-      actionCensusMarker = new ActionCensusCalibrationMarker();
+      actionCensusMarker = ActionCensusCalibrationMarker();
       actionCensusRecording = true;
     }
   }
@@ -115,7 +115,7 @@ private typedef InputProbe = {
       drainCensusWorkspaces();
       Collector.stopCensus();
       actionCensusRecording = false;
-      var outputPath = actionCensusOutput;
+      final outputPath = actionCensusOutput;
       if (outputPath != null) Collector.writeCensus(outputPath);
       actionCensusCaptured = true;
     }
@@ -133,14 +133,14 @@ private typedef InputProbe = {
     drainCensusWorkspaces();
     Collector.resetCensus();
     Collector.startCensus(1);
-    actionCensusMarker = new ActionCensusCalibrationMarker();
+    actionCensusMarker = ActionCensusCalibrationMarker();
     actionCensusRecording = true;
   }
   static function qualifyCncProgressCensus(changed:Bool):Void {
     if (actionCensusFilter != "cnc-progress" || actionCensusCaptured) return;
     if (changed) {
       actionCensusSeen++;
-      if (actionCensusSeen == 1) actionCensusMarker = new ActionCensusCalibrationMarker();
+      if (actionCensusSeen == 1) actionCensusMarker = ActionCensusCalibrationMarker();
     } else if (actionCensusRecording) {
       Collector.stopCensus();
       actionCensusRecording = false;
@@ -154,9 +154,10 @@ private typedef InputProbe = {
   static var idleMarkMicros = 0.0;
   static var renderHost:Null<UiRenderProfileHost> = null;
   static function main():Int {
-    var args = std.process.Environment.arguments();
+    final args = std.process.Environment.arguments();
     if (args.length > 0) {
-      var mode = args[0], rest = args.slice(1);
+      final mode = args[0];
+      final rest = args.slice(1);
       if (mode == "--depth-capture") return DepthCapture.run(rest);
       if (mode == "--presentation-capture") return PresentationCapture.run(rest);
       if (mode == "--inspector-resize") return InspectorResizeTests.run(rest);
@@ -170,13 +171,13 @@ private typedef InputProbe = {
         > 4) {
         throw "Usage: headless-profile OUTPUT_DIR CYCLES [tab-inspector|inspector-edits|selection-stress|tab-matrix] [HEAP_DUMP_PATH]";
       }
-      var output = std.process.Environment.arguments()[0];
-      var cycles = (switch Int.parse(std.process.Environment.arguments()[1].trim()) {
+      final output = std.process.Environment.arguments()[0];
+      final cycles = (switch Int.parse(std.process.Environment.arguments()[1].trim()) {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });
       if (cycles == null || cycles < 1) throw "CYCLES must be positive";
-      var scenario = (std.process.Environment.arguments().length >= 3
+      final scenario = (std.process.Environment.arguments().length >= 3
         && (std.process.Environment.arguments()[2] == "tab-inspector"
         || std.process.Environment.arguments()[2] == "inspector-edits"
         || std.process.Environment.arguments()[2] == "selection-stress"
@@ -193,7 +194,7 @@ private typedef InputProbe = {
         throw "Unknown headless scenario: "
           + std.process.Environment.arguments()[2];
       }
-      var heapDumpPath = std.process.Environment.arguments().length == 4
+      final heapDumpPath = std.process.Environment.arguments().length == 4
         ? std.process.Environment.arguments()[3] : (std.process.Environment.arguments().length == 3
         && std.process.Environment.arguments()[2] != scenario) ? std.process.Environment.arguments()[2] : null;
       if (!std.fs.Files.metadata(output).isOk()) materia.project.FileAccess.createDirectory(output);
@@ -207,18 +208,18 @@ private typedef InputProbe = {
 
   static function run(output:String, cycles:Int, scenario:String, heapDumpPath:Null<String>):Void {
     profileSpans = std.process.Environment.variable("HAXEON_PROFILE_SPANS") == "1";
-    var fontPath = TestPaths.font();
+    final fontPath = TestPaths.font();
     if (!std.fs.Files.metadata(fontPath).isOk()) throw "Benchmark font is unavailable: " + fontPath;
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.add(fontPath);
     // The scenarios drive the starter objects ("box", "tower"); a plain editor starts with an empty scene.
-    var editor = new ReferenceEditorApp(fonts, output + "/workspace.json", null, null, null, null, null, null,
+    final editor = ReferenceEditorApp(fonts, output + "/workspace.json", null, null, null, null, null, null,
       true);
     registerCensusEditor(editor);
-    var frame = new LayoutFrame(1320.0, 900.0);
-    var frames:Array<String> = [];
-    var actions:Array<String> = [];
-    var retained:Array<String> = [];
+    final frame = LayoutFrame(1320.0, 900.0);
+    final frames:Array<String> = [];
+    final actions:Array<String> = [];
+    final retained:Array<String> = [];
     try {
       if (std.process.Environment.variable("MATERIA_UI_RENDER") == "1") {
         if (scenario != "interaction" && scenario != "tab-matrix" && scenario != "selection-stress")
@@ -228,8 +229,8 @@ private typedef InputProbe = {
       submit(editor, frame, frames, "initial");
       drainCensusWorkspaces();
       // MATERIA_ALLOC_CENSUS=<bytes> counts every allocation by type and samples stacks once per that many bytes.
-      var censusText = std.process.Environment.variable("MATERIA_ALLOC_CENSUS");
-      var censusInterval = censusText == null ? 0 : Int.parse(censusText.trim()).unwrapOr(0);
+      final censusText = std.process.Environment.variable("MATERIA_ALLOC_CENSUS");
+      final censusInterval = censusText == null ? 0 : Int.parse(censusText.trim()).unwrapOr(0);
       if (censusInterval > 0) Collector.startCensus(censusInterval);
       if (scenario == "dock-drag") {
         runDockDragScenario(editor, frame, frames, actions);
@@ -251,7 +252,7 @@ private typedef InputProbe = {
           action(actions, "noop", cycle);
         }
       } else if (scenario == "tab-matrix") {
-        var groups = [["hierarchy", "sensors"], ["console", "telemetry"]];
+        final groups = [["hierarchy", "sensors"], ["console", "telemetry"]];
         for (cycle in 0...cycles) {
           for (group in groups) {
             for (from in group) {
@@ -261,9 +262,9 @@ private typedef InputProbe = {
                   click(editor, Target.tab(editor, from));
                   submit(editor, frame, frames, "setup:" + from, cycle);
                 }
-                var input = measuredClick(editor, Target.tab(editor, to), from + "->" + to);
+                final input = measuredClick(editor, Target.tab(editor, to), from + "->" + to);
                 if (editor.workspace.activePanelId != to) throw "Tab did not activate: " + to;
-                var name = from + "->" + to;
+                final name = from + "->" + to;
                 submit(editor, frame, frames, name, cycle, input);
                 action(actions, name, cycle);
               }
@@ -291,7 +292,7 @@ private typedef InputProbe = {
           action(actions, "hierarchy", cycle);
           if ((cycle + 1) % 20 == 0) retained.push(retainedCounts(editor, cycle + 1));
         }
-        var nameKey = Target.labelled("Name", AccessibilityRole.TextField);
+        final nameKey = Target.labelled("Name", AccessibilityRole.TextField);
         click(editor, nameKey);
         submit(editor, frame, frames, "inspector-focus");
         action(actions, "inspector-focus", 0);
@@ -300,7 +301,7 @@ private typedef InputProbe = {
         editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);
         submit(editor, frame, frames, "rename");
         action(actions, "rename", 0);
-        var box = editor.scene.object("box");
+        final box = editor.scene.object("box");
         if (box == null || box.label != "Profile box") throw "Inspector rename did not commit";
       }
       if (actionCensusFilter != null && !actionCensusCaptured)
@@ -356,8 +357,8 @@ private typedef InputProbe = {
       actions:Array<String>):Void {
     click(editor, Target.tab(editor, "inspector"));
     submit(editor, frame, frames, "setup:inspector");
-    var shows = function(label:String):Bool {
-      var root = editor.ui.root;
+    final shows = function(label:String):Bool {
+      final root = editor.ui.root;
       return root != null && UiQuery.find(root, label, AccessibilityRole.Button) != null;
     };
     for (cycle in 0...cycles) {
@@ -382,7 +383,8 @@ private typedef InputProbe = {
 
   /** Whether any text in the submitted UI contains `text`. */
   static function showsText(editor:ReferenceEditorApp, text:String):Bool {
-    var root = editor.ui.root, found = false;
+    final root = editor.ui.root;
+    var found = false;
     if (root != null) {
       root.walk(node -> {
         if (node.text != "" && node.text.contains(text)) found = true;
@@ -393,7 +395,8 @@ private typedef InputProbe = {
 
   /** The first text in the submitted UI that starts with `prefix`, or null. */
   static function textStarting(editor:ReferenceEditorApp, prefix:String):Null<String> {
-    var root = editor.ui.root, found:Null<String> = null;
+    final root = editor.ui.root;
+    var found:Null<String> = null;
     if (root != null) {
       root.walk(node -> {
         if (found == null && node.text != ""
@@ -441,7 +444,7 @@ private typedef InputProbe = {
       cycles:Int,
       frames:Array<String>,
       actions:Array<String>):Void {
-    var host = renderHost;
+    final host = renderHost;
     if (host != null)
       runPanelFlowsScenarioWithEvents(editor, frame, output, cycles, frames, actions, host.eventPump());
     else
@@ -456,7 +459,7 @@ private typedef InputProbe = {
       frames:Array<String>,
       actions:Array<String>,
       events:haxeon.platform.event.EventPump):Void {
-    var fonts = editor.ui.buildContext.fonts;
+    final fonts = editor.ui.buildContext.fonts;
     if (fonts == null) throw "Panel flows scenario requires loaded fonts";
     CncRetention.run(fonts, output, cycles, frames);
     MissionRetention.run(fonts, output, cycles, frames);
@@ -464,11 +467,11 @@ private typedef InputProbe = {
     runBimFlowsScenario(editor, frame, cycles, frames);
     // A camera panel needs no generated machine to exercise its headless presentation transitions.
     showPanel(editor, frame, frames, "inspection-camera");
-    var noAssembly = "Open an assembly to inspect its views.";
-    var noHost = "Inspection rendering requires the desktop GPU host.";
+    final noAssembly = "Open an assembly to inspect its views.";
+    final noHost = "Inspection rendering requires the desktop GPU host.";
     function cameraText(value:String):Null<RenderNode> {
       var found:Null<RenderNode> = null;
-      var root = editor.ui.root;
+      final root = editor.ui.root;
       if (root != null) {
         root.walk(node -> {
           if (node.text == value) found = node;
@@ -476,12 +479,12 @@ private typedef InputProbe = {
       }
       return found;
     }
-    var originalPresentation = editor.session.presentation;
+    final originalPresentation = editor.session.presentation;
     for (cycle in 0...cycles) {
       editor.session.presentation = null;
       editor.invalidateView();
       submit(editor, frame, frames, "camera-no-assembly", cycle);
-      var before = cameraText(noAssembly);
+      final before = cameraText(noAssembly);
       if (before == null) throw "Inspection camera does not show the empty assembly state";
       editor.invalidateView();
       submit(editor, frame, frames, "camera-unchanged", cycle);
@@ -498,8 +501,8 @@ private typedef InputProbe = {
     }
     editor.session.presentation = originalPresentation;
     // The host services can be exercised without creating a window or submitting GPU work.
-    var host = haxeon.ui.host.UiHostContext.detached(fonts, events);
-    var cameraEditor = new ReferenceEditorApp(fonts,
+    final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
+    final cameraEditor = ReferenceEditorApp(fonts,
       output + "/camera-workspace.json",
       null,
       null,
@@ -510,7 +513,7 @@ private typedef InputProbe = {
       true);
     registerCensusEditor(cameraEditor);
     try {
-      var definition:materia.assembly.AssemblyDefinition = {
+      final definition:materia.assembly.AssemblyDefinition = {
         schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION, id: "camera-fixture", lengthUnit: "m",
         definitions: [{id: "block", connectors: []}],
         occurrences: [{id: "box", definition: "block",
@@ -528,9 +531,10 @@ private typedef InputProbe = {
       if (!showsText(cameraEditor, "independent view")) throw "Inspection camera controls were not built";
       // The disclosure is named by what it does: open the explode controls, or hide them.
       // The main viewport shows the same controls for its own view, so take the ones in the camera's panel.
-      var presentationDisclosure = Target.button(["Explode & procedures", "Hide controls"]).beside("independent view");
+      final presentationDisclosure = Target.button(["Explode & procedures",
+        "Hide controls"]).beside("independent view");
       for (cycle in 0...cycles) {
-        var viewport = cameraEditor.inspectionCamera.viewport;
+        final viewport = cameraEditor.inspectionCamera.viewport;
         if (viewport == null) throw "Inspection camera did not create its viewport";
         click(cameraEditor, presentationDisclosure);
         submit(cameraEditor, frame, frames, "camera-disclosure", cycle);
@@ -538,11 +542,11 @@ private typedef InputProbe = {
           throw "Inspection camera disclosure did not toggle";
         click(cameraEditor, Target.button(["Zoom +"]));
         submit(cameraEditor, frame, frames, "camera-zoom", cycle);
-        var current = cameraEditor.session.presentation;
+        final current = cameraEditor.session.presentation;
         if (current == null) throw "Inspection camera fixture lost its presentation";
         // The session publishes an edited presentation as a new record, as saving a view does; the viewport compiles
         // its own copy of each record it is given.
-        var record = std.wire.JsonWire
+        final record = std.wire.JsonWire
           .decode<materia.presentation.AssemblyPresentation>(std.wire.JsonWire.encode(current)).unwrap();
         record.views[0].label = "Camera view " + cycle;
         cameraEditor.session.presentation = record;
@@ -552,15 +556,15 @@ private typedef InputProbe = {
         submit(cameraEditor, frame, frames, "camera-geometry-settled", cycle);
         // A paint-only input must reconcile the image while preserving the surrounding controls.
         var root = cameraEditor.ui.root;
-        var before = root == null ? null : presentationDisclosure.find(root);
-        var imageId = viewport.paintNodeId;
+        final before = root == null ? null : presentationDisclosure.find(root);
+        final imageId = viewport.paintNodeId;
         if (root == null || before == null
           || imageId == null) {
           throw "Inspection camera test targets are missing";
         }
-        var imageBefore = root.find(imageId);
+        final imageBefore = root.find(imageId);
         if (imageBefore == null) throw "Inspection camera image is missing";
-        viewport.setCollisions([new app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.01 - cycle * 0.001,
+        viewport.setCollisions([app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.01 - cycle * 0.001,
           [0, 0, 0], [0, 0, 0], true)]);
         submit(cameraEditor, frame, frames, "camera-live-paint", cycle);
         root = cameraEditor.ui.root;
@@ -582,20 +586,20 @@ private typedef InputProbe = {
           throw "Inspection camera did not return to its dock";
         }
         submit(cameraEditor, frame, frames, "camera-redock-settled", cycle);
-        var beforeHidden = cameraEditor.ui.root;
-        var beforeHiddenId = viewport.paintNodeId;
-        var beforeHiddenImage = (beforeHidden == null
+        final beforeHidden = cameraEditor.ui.root;
+        final beforeHiddenId = viewport.paintNodeId;
+        final beforeHiddenImage = (beforeHidden == null
           || beforeHiddenId == null) ? null : beforeHidden.find(beforeHiddenId);
         showPanel(cameraEditor, frame, frames, "sensors");
         showPanel(cameraEditor, frame, frames, "inspection-camera");
         var paintRoot = cameraEditor.ui.root;
-        var paintId = viewport.paintNodeId;
+        final paintId = viewport.paintNodeId;
         if (paintRoot == null || paintId == null) throw "Remounted inspection image is missing";
-        var mounted = paintRoot.find(paintId);
+        final mounted = paintRoot.find(paintId);
         if (mounted == null) throw "Remounted inspection image is missing";
         if (cameraEditor.ui.verifyRetentionEvery == 0 && mounted != beforeHiddenImage)
           throw "Unchanged inspection image was rebuilt instead of remounted";
-        viewport.setCollisions([new app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.03 - cycle * 0.001,
+        viewport.setCollisions([app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.03 - cycle * 0.001,
           [0, 0, 0], [0, 0, 0], true)]);
         submit(cameraEditor, frame, frames, "camera-remounted-paint", cycle);
         paintRoot = cameraEditor.ui.root;
@@ -604,7 +608,7 @@ private typedef InputProbe = {
           throw "Remounted inspection image was replaced on live paint";
         }
         showPanel(cameraEditor, frame, frames, "sensors");
-        viewport.setCollisions([new app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.02 - cycle * 0.001,
+        viewport.setCollisions([app.project.SceneCollision.SceneCollisionPair("box", "tower", -0.02 - cycle * 0.001,
           [0, 0, 0], [0, 0, 0], true)]);
         cameraEditor.workspace.activate("inspection-camera");
         cameraEditor.invalidateView();
@@ -621,13 +625,13 @@ private typedef InputProbe = {
     }
     unregisterCensusEditor(cameraEditor);
     cameraEditor.dispose();
-    var recent = std.fs.Files.canonical(output).unwrap().toString() + "/recent-file.materia";
+    final recent = std.fs.Files.canonical(output).unwrap().toString() + "/recent-file.materia";
     // The bundled examples are found from the repository root, where the editor is launched.
-    var started = std.fs.Files.workingDirectory().toString();
+    final started = std.fs.Files.workingDirectory().toString();
     std.fs.Files.setWorkingDirectory(std.fs.Files.canonical("..").unwrap().toString()).unwrap();
     for (cycle in 0...cycles) {
       showPanel(editor, frame, frames, "start");
-      var browser = editor.startExamples;
+      final browser = editor.startExamples;
       if (!showsText(editor, "EXAMPLES")
         || !showsText(editor, "Collaborative robots")) {
         throw "The Start page does not list the examples";
@@ -705,11 +709,11 @@ private typedef InputProbe = {
     for (cycle in 0...cycles) {
       if (!editor.commands.execute("scene.create"))
         throw "Undo ordering fixture could not create its first rectangle";
-      var first = editor.scene.selectedId;
+      final first = editor.scene.selectedId;
       submit(editor, frame, frames, "undo-first-mounted", cycle);
       if (!editor.commands.execute("scene.create"))
         throw "Undo ordering fixture could not create its second rectangle";
-      var second = editor.scene.selectedId;
+      final second = editor.scene.selectedId;
       submit(editor, frame, frames, "undo-second-mounted", cycle);
       if (first == second
         || editor.scene.object(second) == null) {
@@ -730,7 +734,7 @@ private typedef InputProbe = {
   /** Telemetry follows the physics and the human workers of a running cell. */
   static function runTelemetryFlow(editor:ReferenceEditorApp, frame:LayoutFrame, cycles:Int,
       frames:Array<String>):Void {
-    var gallery = app.editor.chrome.ExampleCatalog.find("worker-gallery");
+    final gallery = app.editor.chrome.ExampleCatalog.find("worker-gallery");
     if (gallery == null) throw "The worker gallery example is missing";
     app.editor.chrome.ExampleCatalog.open(editor, gallery);
     // The example plays in real time; the scenario steps it by hand.
@@ -740,24 +744,24 @@ private typedef InputProbe = {
       throw "BIM dock retained a replaced document";
     showPanel(editor, frame, frames, "telemetry");
     // The line is named by how the run is simulated, which the example decides.
-    var frameShown = editor.currentFramePresentation();
+    final frameShown = editor.currentFramePresentation();
     if (frameShown == null) throw "The worker gallery has no simulation frame";
     if (frameShown.fidelity == nativekit.sim.SimulationFidelity.Kinematic)
       throw "The worker gallery no longer runs its physics";
-    var stepLabel = nativekit.sim.SimulationCheck.label(frameShown.fidelity) + " step ";
+    final stepLabel = nativekit.sim.SimulationCheck.label(frameShown.fidelity) + " step ";
     if (textStarting(editor, stepLabel) == null) throw "Telemetry does not show the physics step";
-    var seen:Map<String, Bool> = new Map();
+    final seen:Map<String, Bool> = Map();
     for (cycle in 0...cycles * 3) {
       beginActionCensus("telemetry-step");
       editor.simulation.step();
       editor.invalidateView();
       submit(editor, frame, frames, "telemetry-step", cycle);
-      var stepText = textStarting(editor, stepLabel);
+      final stepText = textStarting(editor, stepLabel);
       if (stepText == null) throw "Telemetry does not show the physics step";
       seen.set(stepText, true);
       if (textStarting(editor, "Zones:") == null) throw "Telemetry does not show the human workers";
     }
-    var distinct = [for (key in seen.keys()) key].length;
+    final distinct = [for (key in seen.keys()) key].length;
     if (distinct < cycles) throw "Telemetry did not follow the physics step: " + distinct + " distinct values";
   }
 
@@ -768,49 +772,49 @@ private typedef InputProbe = {
       actions:Array<String>):Void {
     click(editor, Target.tab(editor, "inspector"));
     submit(editor, frame, frames, "setup:inspector");
-    var initialBox = editor.scene.object("box");
+    final initialBox = editor.scene.object("box");
     if (initialBox == null) throw "Inspector property edit scenario has no box object";
-    var initialVisible = initialBox.visible;
-    var initialX = initialBox.x;
+    final initialVisible = initialBox.visible;
+    final initialX = initialBox.x;
     for (cycle in 0...cycles) {
       if (cycle > 0) {
-        var nextSelection = cycle % 2 == 0 ? "box" : "tower";
+        final nextSelection = cycle % 2 == 0 ? "box" : "tower";
         editor.scene.select(nextSelection);
 
         submit(editor, frame, frames, "selection", cycle);
         action(actions, "selection", cycle);
       }
-      var visibleKey = Target.labelled("Visible", AccessibilityRole.Checkbox);
-      var visibleInput = measuredClick(editor, visibleKey, "property-visible");
+      final visibleKey = Target.labelled("Visible", AccessibilityRole.Checkbox);
+      final visibleInput = measuredClick(editor, visibleKey, "property-visible");
       submit(editor, frame, frames, "property-visible", cycle, visibleInput);
       action(actions, "property-visible", cycle);
 
-      var positionKey = Target.labelled("Position X (m)", AccessibilityRole.TextField);
-      var positionInput = measuredClick(editor, positionKey, "property-position");
+      final positionKey = Target.labelled("Position X (m)", AccessibilityRole.TextField);
+      final positionInput = measuredClick(editor, positionKey, "property-position");
       editor.ui.key(UiEventKind.KeyDown, UiKey.A, UiModifier.Control);
       editor.ui.text(UiEventKind.TextInput, '${0.1 + cycle * 0.01}');
       editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);
       submit(editor, frame, frames, "property-position", cycle, positionInput);
       action(actions, "property-position", cycle);
-      var validMetrics = editor.ui.frameMetrics;
+      final validMetrics = editor.ui.frameMetrics;
       if (validMetrics == null) throw "Inspector property edit scenario has no valid frame metrics";
-      var validPositionNodes = validMetrics.nodeCount;
+      final validPositionNodes = validMetrics.nodeCount;
 
-      var invalidInput = measuredClick(editor, positionKey, "property-invalid");
+      final invalidInput = measuredClick(editor, positionKey, "property-invalid");
       editor.ui.key(UiEventKind.KeyDown, UiKey.A, UiModifier.Control);
       editor.ui.text(UiEventKind.TextInput, "not-a-number");
       editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);
       submit(editor, frame, frames, "property-invalid", cycle, invalidInput);
       action(actions, "property-invalid", cycle);
-      var invalidMetrics = editor.ui.frameMetrics;
+      final invalidMetrics = editor.ui.frameMetrics;
       if (invalidMetrics == null || invalidMetrics.nodeCount
         <= validPositionNodes) {
         throw "Inspector validation error did not reach the submitted tree";
       }
     }
-    var box = editor.scene.object("box");
-    var boxVisibleToggles = ((cycles + 1) / 2).toInt();
-    var expectedVisible = boxVisibleToggles % 2 == 0 ? initialVisible : !initialVisible;
+    final box = editor.scene.object("box");
+    final boxVisibleToggles = ((cycles + 1) / 2).toInt();
+    final expectedVisible = boxVisibleToggles % 2 == 0 ? initialVisible : !initialVisible;
     if (box == null || box.x == initialX
       || box.visible != expectedVisible) {
       throw "Inspector property edit scenario did not apply the expected values";
@@ -829,25 +833,25 @@ private typedef InputProbe = {
       actions:Array<String>):Void {
     click(editor, Target.tab(editor, "inspector"));
     submit(editor, frame, frames, "setup:inspector");
-    var nameKey = Target.labelled("Name", AccessibilityRole.TextField);
-    var tabA = targetCenter(editor, Target.tab(editor, "hierarchy")),
-      tabB = targetCenter(editor, Target.tab(editor, "sensors"));
-    var field = targetCenter(editor, nameKey);
-    var results:Map<String, Array<Float>> = new Map();
-    var dirtyCounts:Map<String, Int> = new Map();
-    var order:Array<String> = [];
+    final nameKey = Target.labelled("Name", AccessibilityRole.TextField);
+    final tabA = targetCenter(editor, Target.tab(editor, "hierarchy"));
+    final tabB = targetCenter(editor, Target.tab(editor, "sensors"));
+    final field = targetCenter(editor, nameKey);
+    final results:Map<String, Array<Float>> = Map();
+    final dirtyCounts:Map<String, Int> = Map();
+    final order:Array<String> = [];
     // MATERIA_INTERACTION_ONLY=hover-enter,hover-other limits the run to those actions (for the allocation census); the other actions are skipped entirely.
     final only = std.process.Environment.variable("MATERIA_INTERACTION_ONLY");
-    var measure = (name:String, input:() -> Void) -> {
-      var filter = only;
+    final measure = (name:String, input:() -> Void) -> {
+      final filter = only;
       if (filter != null && filter.length > 0 && !filter.split(",").contains(name)) return;
       beginActionCensus(name);
-      var before = Collector.allocatedBytes().toFloat();
+      final before = Collector.allocatedBytes().toFloat();
       input();
-      var dirty = editor.ui.isDirty();
+      final dirty = editor.ui.isDirty();
       submit(editor, frame, frames, name);
       // Up to the end of the frame: the harness's own timeline record is not the UI's allocation.
-      var bytes = lastFrameAllocatedAt - before;
+      final bytes = lastFrameAllocatedAt - before;
       var series = results.get(name);
       if (series == null) {
         series = [];
@@ -857,19 +861,19 @@ private typedef InputProbe = {
       }
       series.push(bytes);
       if (dirty) {
-        var count:Int = Present.of(dirtyCounts.get(name));
+        final count:Int = Present.of(dirtyCounts.get(name));
         dirtyCounts.set(name, count + 1);
       }
     };
     // Unfocused: hovering and scrolling the way a user moves around the editor.
     for (cycle in 0...cycles) {
-      var wobble = cycle % 2 == 0 ? 1.0 : -1.0;
+      final wobble = cycle % 2 == 0 ? 1.0 : -1.0;
       measure("hover-enter", () -> editor.ui.pointerMove(tabA.x, tabA.y));
       measure("hover-inside", () -> editor.ui.pointerMove(tabA.x + wobble, tabA.y));
       measure("hover-other", () -> editor.ui.pointerMove(tabB.x, tabB.y));
       measure("hover-field", () -> editor.ui.pointerMove(field.x, field.y));
       measure("hover-away", () -> editor.ui.pointerMove(tabA.x, tabA.y));
-      var beforeY = targetCenter(editor, nameKey).y;
+      final beforeY = targetCenter(editor, nameKey).y;
       measure("scroll-inspector", () -> editor.ui.scroll(field.x, field.y, 0.0, 30.0 * wobble));
       // A scroll must still move the content: it is applied by layout feedback, not by rebuilding.
       if (cycle == 0 && (only == null || only.length == 0) && targetCenter(editor,
@@ -888,11 +892,11 @@ private typedef InputProbe = {
       if ((cycle == 1 || cycle == 7) && (only == null || only.length == 0)) {
         // The event dispatcher writes hover and press flags onto live nodes, and a fresh build only sets them on widgets that read
         // them, so those two annotations are not compared; everything else (structure, text, geometry, focus) is.
-        var pointerFlags = std.regex.Regex.compile(" ?(states=)?(hovered|pressed)").unwrap();
-        var patched = pointerFlags.replace(editor.ui.dumpTree(), "");
+        final pointerFlags = std.regex.Regex.compile(" ?(states=)?(hovered|pressed)").unwrap();
+        final patched = pointerFlags.replace(editor.ui.dumpTree(), "");
         editor.ui.setTheme(editor.ui.buildContext.theme);
         submit(editor, frame, frames, "verify:rebuild");
-        var rebuilt = pointerFlags.replace(editor.ui.dumpTree(), "");
+        final rebuilt = pointerFlags.replace(editor.ui.dumpTree(), "");
         if (patched != rebuilt) {
           std.fs.Files.writeText(output + "/patched.tree", patched).unwrap();
           std.fs.Files.writeText(output + "/rebuilt.tree", rebuilt).unwrap();
@@ -903,11 +907,11 @@ private typedef InputProbe = {
       measure("idle-focused", () -> {});
       action(actions, "typing", cycle);
     }
-    var lines:Array<{action:String, medianBytes:Float, maxBytes:Float, dirtyFrames:Null<Int>, cycles:Int}> = [];
+    final lines:Array<{action:String, medianBytes:Float, maxBytes:Float, dirtyFrames:Null<Int>, cycles:Int}> = [];
     for (name in order) {
-      var series = results.get(name);
+      final series = results.get(name);
       if (series == null) continue;
-      var values = series.slice((cycles / 4).toInt());
+      final values = series.slice((cycles / 4).toInt());
       values.sort((a, b) -> std.Comparison.compare(a, b));
       lines.push({
         action: name,
@@ -928,7 +932,7 @@ private typedef InputProbe = {
       case DockNode.Tabs(ids, _):
         return ids.contains(panelId) ? ids : null;
       case DockNode.Split(_, _, first, second):
-        var found = tabGroupOf(first, panelId);
+        final found = tabGroupOf(first, panelId);
         return found ?? tabGroupOf(second, panelId);
       case DockNode.Empty:
         return null;
@@ -942,29 +946,29 @@ private typedef InputProbe = {
       actions:Array<String>):Void {
     // Warm every pane's cache first: hover each tab so a stale retained pane would show up during the drag.
     for (name in ["hierarchy", "sensors", "console", "telemetry"]) {
-      var at = targetCenter(editor, Target.tab(editor, name));
+      final at = targetCenter(editor, Target.tab(editor, name));
       editor.ui.pointerMove(at.x, at.y);
       submit(editor, frame, frames, "warm:" + name);
     }
     submit(editor, frame, frames, "warm:settle");
-    var before = tabGroupOf(editor.workspace.root, "console");
+    final before = tabGroupOf(editor.workspace.root, "console");
     if (before == null
       || before.contains("hierarchy")) {
       throw "Drag scenario expects console and hierarchy in different panes";
     }
-    var source = targetCenter(editor, Target.tab(editor, "console"));
-    var target = targetCenter(editor, Target.tab(editor, "hierarchy"));
+    final source = targetCenter(editor, Target.tab(editor, "console"));
+    final target = targetCenter(editor, Target.tab(editor, "hierarchy"));
     editor.ui.pointerDown(source.x, source.y, 0);
     submit(editor, frame, frames, "drag:down");
     for (step in 1...9) {
-      var t = step / 8.0;
+      final t = step / 8.0;
       editor.ui.pointerMove(source.x + (target.x - source.x) * t, source.y + (target.y - source.y) * t + 2.0);
       submit(editor, frame, frames, "drag:move");
     }
     editor.ui.pointerUp(target.x, target.y, 0);
     submit(editor, frame, frames, "drag:up");
     submit(editor, frame, frames, "drag:settle");
-    var after = tabGroupOf(editor.workspace.root, "console");
+    final after = tabGroupOf(editor.workspace.root, "console");
     if (after == null || !after.contains("hierarchy"))
       throw "Dragging a tab onto another pane's strip did not dock it there: " + '$after';
     action(actions, "dock-drag", 0);
@@ -972,12 +976,12 @@ private typedef InputProbe = {
   }
 
   static function targetCenter(editor:ReferenceEditorApp, target:Target):{x:Float, y:Float} {
-    var root = editor.ui.root;
+    final root = editor.ui.root;
     if (root == null) throw "UI tree is not ready";
-    var node = target.find(root);
-    var resolved = node?.resolved;
+    final node = target.find(root);
+    final resolved = node?.resolved;
     if (node == null || resolved == null) throw "Benchmark target is unavailable: " + target.name;
-    var bounds = resolved.clippedViewportBounds();
+    final bounds = resolved.clippedViewportBounds();
     return {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2};
   }
 
@@ -1006,18 +1010,18 @@ private typedef InputProbe = {
       actions:Array<String>):Void {
     var started = std.time.Clock.unixTime();
     editor.scene.createBracket();
-    var bracketId = editor.scene.selectedId;
+    final bracketId = editor.scene.selectedId;
     for (cycle in 0...cycles) editor.scene.setBracketWallThickness(bracketId, 0.003 + (cycle % 7) * 0.0001);
     action(actions, "cad-parameter-edits", 0);
     submit(editor, frame, frames, "architecture:cad-parameter-edits", 0);
-    var cadSeconds = std.time.Clock.unixTime() - started;
+    final cadSeconds = std.time.Clock.unixTime() - started;
 
     started = std.time.Clock.unixTime();
-    var bimSeconds = std.time.Clock.unixTime() - started;
-    var records:Array<SceneObjectData> = [];
+    final bimSeconds = std.time.Clock.unixTime() - started;
+    final records:Array<SceneObjectData> = [];
     for (index in 0...10000) {
-      var moving = index < 500;
-      records.push(new SceneObjectData {
+      final moving = index < 500;
+      records.push(SceneObjectData {
         id = "stress-" + index,
         label = "Stress object " + index,
         type = "rectangle",
@@ -1037,10 +1041,10 @@ private typedef InputProbe = {
       });
     }
     started = std.time.Clock.unixTime();
-    var sceneLoadPhases = new Map<String, Float>();
-    var candidate = new EditorScene(records, null, sceneLoadPhases);
-    var sceneLoadSeconds = std.time.Clock.unixTime() - started;
-    var sceneLoadPhaseSummary = candidate.loadProfileSummary();
+    final sceneLoadPhases = Map<String, Float>();
+    final candidate = EditorScene(records, null, sceneLoadPhases);
+    final sceneLoadSeconds = std.time.Clock.unixTime() - started;
+    final sceneLoadPhaseSummary = candidate.loadProfileSummary();
     if (candidate.objects.length
       != records.length) {
       throw 'Loaded ${candidate.objects.length} scene objects from ${records.length} records';
@@ -1049,7 +1053,7 @@ private typedef InputProbe = {
 
     started = std.time.Clock.unixTime();
     candidate.setPosition("stress-9999", 0, 0.25);
-    var nudgeSeconds = std.time.Clock.unixTime() - started;
+    final nudgeSeconds = std.time.Clock.unixTime() - started;
     action(actions, "single-object-nudge", 0);
 
     started = std.time.Clock.unixTime();
@@ -1060,17 +1064,17 @@ private typedef InputProbe = {
           (index / 100).toInt() * 0.15);
       }
     }
-    var movingSeconds = std.time.Clock.unixTime() - started;
+    final movingSeconds = std.time.Clock.unixTime() - started;
     action(actions, "move-500-objects", 0);
 
-    var position = candidate.object("stress-9999");
+    final position = candidate.object("stress-9999");
     if (position == null) throw "Architecture scenario lost its selected stress object";
     final stressY = position.y;
     var previousX = position.x;
     for (cycle in 0...1000) {
-      var fromX = previousX;
-      var nextX = 0.25 + (cycle % 2) * 0.01;
-      candidate.document.apply(new EditOperation("Stress move " + cycle,
+      final fromX = previousX;
+      final nextX = 0.25 + (cycle % 2) * 0.01;
+      candidate.document.apply(EditOperation("Stress move " + cycle,
         () -> candidate.setPositionXY("stress-9999", nextX, stressY),
         () -> candidate.setPositionXY("stress-9999", fromX, stressY)));
       previousX = nextX;
@@ -1083,18 +1087,18 @@ private typedef InputProbe = {
     for (_ in 0...1000) {
       if (!candidate.document.undo()) throw "Undo history ended during stress scenario";
     }
-    var undo1000Seconds = std.time.Clock.unixTime() - started;
+    final undo1000Seconds = std.time.Clock.unixTime() - started;
 
     // Repeated add/remove edits expose the retained payload cost of structural history.
-    var structuralAllocatedBefore = Collector.allocatedBytes().toFloat();
+    final structuralAllocatedBefore = Collector.allocatedBytes().toFloat();
     started = std.time.Clock.unixTime();
     for (_ in 0...20) {
       if (!candidate.deleteSelected()) throw "Structural history could not delete an object";
       if (!candidate.createRectangle()) throw "Structural history could not recreate an object";
     }
-    var structuralHistorySeconds = std.time.Clock.unixTime() - started;
-    var structuralAllocatedBytes = Collector.allocatedBytes().toFloat() - structuralAllocatedBefore;
-    var structuralHistoryOperations = candidate.document.history.undoCount;
+    final structuralHistorySeconds = std.time.Clock.unixTime() - started;
+    final structuralAllocatedBytes = Collector.allocatedBytes().toFloat() - structuralAllocatedBefore;
+    final structuralHistoryOperations = candidate.document.history.undoCount;
     if (structuralHistoryOperations
       != 40) {
       throw 'Expected 40 structural history entries, found $structuralHistoryOperations';
@@ -1107,35 +1111,35 @@ private typedef InputProbe = {
       if (!candidate.document.redo()) throw "Structural history ended before redo";
     }
     if (candidate.objects.length != 10000) throw "Structural history redo did not restore the 10,000-object scene";
-    var structuralHistoryEstimatedBytes = candidate.document.history.estimatedRetainedBytes;
+    final structuralHistoryEstimatedBytes = candidate.document.history.estimatedRetainedBytes;
     action(actions, "structural-history-40-edits", 0);
 
-    var staticPickSamples:Array<Float> = [];
-    var emptyViewSamples:Array<Float> = [];
-    var viewBuildSamples:Array<Float> = [];
-    var viewPickSamples:Array<Float> = [];
-    var movingPoses:Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> = [];
+    final staticPickSamples:Array<Float> = [];
+    final emptyViewSamples:Array<Float> = [];
+    final viewBuildSamples:Array<Float> = [];
+    final viewPickSamples:Array<Float> = [];
+    final movingPoses:Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> = [];
     for (index in 1...501) {
-      var id = "stress-" + index;
-      var item = candidate.object(id);
+      final id = "stress-" + index;
+      final item = candidate.object(id);
       if (item == null) throw "Moving profile object is missing: " + id;
       movingPoses.push({id: id, position: [item.x, item.y, item.z], rotation: [0.0, 0.0, 0.0, 1.0]});
     }
     candidate.prepareFrame();
     for (sample in 0...6) {
       started = std.time.Clock.unixTime();
-      var staticHit = candidate.pickRay(0.15, 0.0, 10.0, 0.0, 0.0, -1.0);
-      var staticPickSeconds = std.time.Clock.unixTime() - started;
+      final staticHit = candidate.pickRay(0.15, 0.0, 10.0, 0.0, 0.0, -1.0);
+      final staticPickSeconds = std.time.Clock.unixTime() - started;
       started = std.time.Clock.unixTime();
-      candidate.configureRenderView(new SceneView(), Transform.identity());
-      var emptyViewSeconds = std.time.Clock.unixTime() - started;
+      candidate.configureRenderView(SceneView(), Transform.identity());
+      final emptyViewSeconds = std.time.Clock.unixTime() - started;
       started = std.time.Clock.unixTime();
-      var view = new SceneView();
+      final view = SceneView();
       candidate.configureRenderView(view, Transform.identity(), movingPoses);
-      var viewBuildSeconds = std.time.Clock.unixTime() - started;
+      final viewBuildSeconds = std.time.Clock.unixTime() - started;
       started = std.time.Clock.unixTime();
-      var viewHit = candidate.pickRayWithView(view, 0.15, 0.0, 10.0, 0.0, 0.0, -1.0);
-      var viewPickSeconds = std.time.Clock.unixTime() - started;
+      final viewHit = candidate.pickRayWithView(view, 0.15, 0.0, 10.0, 0.0, 0.0, -1.0);
+      final viewPickSeconds = std.time.Clock.unixTime() - started;
       if (staticHit != viewHit) throw "View picking disagrees with the authored scene";
       if (sample > 0) {
         staticPickSamples.push(staticPickSeconds);
@@ -1144,25 +1148,25 @@ private typedef InputProbe = {
         viewPickSamples.push(viewPickSeconds);
       }
     }
-    var staticPickMedianSeconds = medianDuration(staticPickSamples);
-    var emptyViewMedianSeconds = medianDuration(emptyViewSamples);
-    var viewBuildMedianSeconds = medianDuration(viewBuildSamples);
-    var viewPickMedianSeconds = medianDuration(viewPickSamples);
+    final staticPickMedianSeconds = medianDuration(staticPickSamples);
+    final emptyViewMedianSeconds = medianDuration(emptyViewSamples);
+    final viewBuildMedianSeconds = medianDuration(viewBuildSamples);
+    final viewPickMedianSeconds = medianDuration(viewPickSamples);
     action(actions, "perspective-picking-500-moving", 0);
 
     // Separate snapshot capture from BVH construction after the end-to-end timings.
     // Ignore the first sample to exclude one-time allocator and code-path warmup.
-    var snapshotSamples:Array<Float> = [];
-    var spatialSamples:Array<Float> = [];
+    final snapshotSamples:Array<Float> = [];
+    final spatialSamples:Array<Float> = [];
     for (sample in 0...6) {
       started = std.time.Clock.unixTime();
-      var measuredSnapshot = candidate.scene.snapshot();
-      var snapshotSeconds = std.time.Clock.unixTime() - started;
+      final measuredSnapshot = candidate.scene.snapshot();
+      final snapshotSeconds = std.time.Clock.unixTime() - started;
       measuredSnapshot.dispose();
 
       started = std.time.Clock.unixTime();
-      var measuredSpatial = SpatialIndex.create(candidate.snapshot);
-      var spatialSeconds = std.time.Clock.unixTime() - started;
+      final measuredSpatial = SpatialIndex.create(candidate.snapshot);
+      final spatialSeconds = std.time.Clock.unixTime() - started;
       measuredSpatial.dispose();
 
       if (sample > 0) {
@@ -1170,16 +1174,16 @@ private typedef InputProbe = {
         spatialSamples.push(spatialSeconds);
       }
     }
-    var spatialSnapshotMedianSeconds = medianDuration(snapshotSamples);
-    var spatialIndexMedianSeconds = medianDuration(spatialSamples);
+    final spatialSnapshotMedianSeconds = medianDuration(snapshotSamples);
+    final spatialIndexMedianSeconds = medianDuration(spatialSamples);
     candidate.dispose();
     action(actions, "undo-1000-edits", 0);
 
     editor.sensors.model.collisionApproximation = CollisionApproximation.None;
     for (index in 1...500) {
-      var link = editor.sensors.model.addLink(new robotkit.model.Link("Profile link " + index,
+      final link = editor.sensors.model.addLink(robotkit.model.Link("Profile link " + index,
         "profile/link-" + index));
-      var joint = new robotkit.model.Joint("Profile joint " + index,
+      final joint = robotkit.model.Joint("Profile joint " + index,
         robotkit.model.JointType.Fixed,
         editor.sensors.model.links[index - 1],
         link,
@@ -1199,17 +1203,17 @@ private typedef InputProbe = {
     action(actions, "simulation-presentation-500-links", 0);
     editor.simulation.stop();
 
-    var projectHistory = editor.session.document.history;
+    final projectHistory = editor.session.document.history;
     for (_ in 0...1100) {
-      editor.session.document.apply(new EditOperation("History operation limit", () -> {},
+      editor.session.document.apply(EditOperation("History operation limit", () -> {},
         () -> {}));
     }
-    var budgetedOperationCount = projectHistory.undoCount;
+    final budgetedOperationCount = projectHistory.undoCount;
     for (_ in 0...3) {
-      editor.session.document.apply(new EditOperation("History byte limit", () -> {},
+      editor.session.document.apply(EditOperation("History byte limit", () -> {},
         () -> {}, null, null, null, (ProjectDocumentSession.MAX_HISTORY_ESTIMATED_BYTES * 3 / 4).toInt()));
     }
-    var budgetedEstimatedBytes = projectHistory.estimatedRetainedBytes;
+    final budgetedEstimatedBytes = projectHistory.estimatedRetainedBytes;
     if (budgetedOperationCount != ProjectDocumentSession.MAX_HISTORY_OPERATIONS || projectHistory.undoCount
       > ProjectDocumentSession.MAX_HISTORY_OPERATIONS || projectHistory.undoCount != 1 || budgetedEstimatedBytes
       > ProjectDocumentSession.MAX_HISTORY_ESTIMATED_BYTES) {
@@ -1273,7 +1277,7 @@ private typedef InputProbe = {
       actionName:String,
       ?cycle:Int,
       ?input:InputProbe):Void {
-    var subtrees:Array<{name:String, preparationSeconds:Float, buildSeconds:Float, nodeCount:Int}> = [];
+    final subtrees:Array<{name:String, preparationSeconds:Float, buildSeconds:Float, nodeCount:Int}> = [];
     editor.ui.buildContext.buildProbe = (name, preparationSeconds, buildSeconds, nodes) -> {
       subtrees.push({
         name: name,
@@ -1284,21 +1288,21 @@ private typedef InputProbe = {
     };
     if (profileSpans && input != null) std.profile.ProfileSpan.begin("tab/" + actionName + "/frame");
     // Scalar counters bracket every frame, including pilot frames without an input probe.
-    var frameCollectionsBefore = Collector.collections().toFloat();
-    var framePauseBefore = Collector.markingSeconds() * 1e6;
-    var started = std.time.Clock.unixTime();
+    final frameCollectionsBefore = Collector.collections().toFloat();
+    final framePauseBefore = Collector.markingSeconds() * 1e6;
+    final started = std.time.Clock.unixTime();
     frameGc.beginFrame();
     editor.submit(frame);
     renderHost?.render(editor.ui, frame);
     frameGc.endFrame();
     lastFrameAllocatedAt = Collector.allocatedBytes().toFloat();
     endActionCensus(actionName);
-    var frameCollectionsAfter = Collector.collections().toFloat();
-    var framePauseAfter = Collector.markingSeconds() * 1e6;
+    final frameCollectionsAfter = Collector.collections().toFloat();
+    final framePauseAfter = Collector.markingSeconds() * 1e6;
     editor.ui.buildContext.buildProbe = null;
-    var elapsed = std.time.Clock.unixTime() - started;
+    final elapsed = std.time.Clock.unixTime() - started;
     if (profileSpans && input != null) std.profile.ProfileSpan.end("tab/" + actionName + "/frame");
-    var metrics = editor.ui.frameMetrics;
+    final metrics = editor.ui.frameMetrics;
     if (metrics == null) throw "UI frame metrics are unavailable";
     var allocatedBytes:Null<Float> = null;
     var gcCollections:Null<Float> = null;
@@ -1310,9 +1314,9 @@ private typedef InputProbe = {
     var submitGcCollections:Null<Float> = null;
     var submitGcMarkMicros:Null<Float> = null;
     if (input != null) {
-      var allocatedAfter = Collector.allocatedBytes().toFloat();
-      var collectionsAfter = Collector.collections().toFloat();
-      var markAfter = Collector.markingSeconds() * 1e6;
+      final allocatedAfter = Collector.allocatedBytes().toFloat();
+      final collectionsAfter = Collector.collections().toFloat();
+      final markAfter = Collector.markingSeconds() * 1e6;
       allocatedBytes = allocatedAfter - input.allocatedBefore;
       gcCollections = collectionsAfter - input.collectionsBefore;
       gcMarkMicros = markAfter - input.markBefore;
@@ -1358,8 +1362,8 @@ private typedef InputProbe = {
     renderHost?.record(actionName, cycle, started, elapsed, metrics);
     // The interaction is over; a real host would now be idle.
     if (input != null) {
-      var idleStarted = std.time.Clock.unixTime();
-      var idleMarkBefore = Collector.markingSeconds() * 1e6;
+      final idleStarted = std.time.Clock.unixTime();
+      final idleMarkBefore = Collector.markingSeconds() * 1e6;
       frameGc.idle();
       idleSeconds += std.time.Clock.unixTime() - idleStarted;
       idleMarkMicros += Collector.markingSeconds() * 1e6 - idleMarkBefore;
@@ -1368,13 +1372,13 @@ private typedef InputProbe = {
 
   static function measuredClick(editor:ReferenceEditorApp, target:Target, actionName:String):InputProbe {
     beginActionCensus(actionName);
-    var allocatedBefore = Collector.allocatedBytes().toFloat();
-    var collectionsBefore = Collector.collections().toFloat();
-    var markBefore = Collector.markingSeconds() * 1e6;
+    final allocatedBefore = Collector.allocatedBytes().toFloat();
+    final collectionsBefore = Collector.collections().toFloat();
+    final markBefore = Collector.markingSeconds() * 1e6;
     if (profileSpans) std.profile.ProfileSpan.begin("tab/" + actionName + "/input");
-    var started = std.time.Clock.unixTime();
-    var phases = click(editor, target);
-    var seconds = std.time.Clock.unixTime() - started;
+    final started = std.time.Clock.unixTime();
+    final phases = click(editor, target);
+    final seconds = std.time.Clock.unixTime() - started;
     if (profileSpans) std.profile.ProfileSpan.end("tab/" + actionName + "/input");
     return {
       seconds: seconds,
@@ -1389,21 +1393,21 @@ private typedef InputProbe = {
   }
 
   static function click(editor:ReferenceEditorApp, target:Target):ClickPhases {
-    var lookupStarted = std.time.Clock.unixTime();
-    var root = editor.ui.root;
+    final lookupStarted = std.time.Clock.unixTime();
+    final root = editor.ui.root;
     if (root == null) throw "UI tree is not ready";
-    var node = target.find(root);
-    var resolved = node?.resolved;
+    final node = target.find(root);
+    final resolved = node?.resolved;
     if (node == null || resolved == null) throw "Benchmark target is unavailable: " + target.name;
-    var lookupDone = std.time.Clock.unixTime();
-    var bounds = resolved.clippedViewportBounds();
+    final lookupDone = std.time.Clock.unixTime();
+    final bounds = resolved.clippedViewportBounds();
     if (bounds.width <= 0 || bounds.height <= 0) throw "Benchmark target is outside the viewport: " + target.name;
-    var x = bounds.x + bounds.width / 2;
-    var y = bounds.y + bounds.height / 2;
-    var boundsDone = std.time.Clock.unixTime();
+    final x = bounds.x + bounds.width / 2;
+    final y = bounds.y + bounds.height / 2;
+    final boundsDone = std.time.Clock.unixTime();
     editor.ui.pointerDown(x, y, 0);
-    var downDone = std.time.Clock.unixTime();
-    var eventPhases:PointerUpPhases = {
+    final downDone = std.time.Clock.unixTime();
+    final eventPhases:PointerUpPhases = {
       hitTestSeconds: 0.0,
       pointerDispatchSeconds: 0.0,
       clickDispatchSeconds: 0.0,
@@ -1432,7 +1436,7 @@ private typedef InputProbe = {
     };
     editor.ui.pointerUp(x, y, 0);
     editor.ui.events.pointerUpProbe = null;
-    var upDone = std.time.Clock.unixTime();
+    final upDone = std.time.Clock.unixTime();
     return {
       lookupSeconds: lookupDone - lookupStarted,
       boundsSeconds: boundsDone - lookupDone,
@@ -1456,38 +1460,35 @@ class Target {
   /** What failure messages call it. */
   public final name:String;
 
-  final match:(RenderNode) -> Bool;
-
   /** Text in the panel the control belongs to, where several panels show the same control. */
   final landmark:Null<String>;
 
-  function new(name:String, match:(RenderNode) -> Bool, ?landmark:String) {
+  function new(name:String, final match:(RenderNode) -> Bool, ?landmark:String) {
     this.name = name;
-    this.match = match;
     this.landmark = landmark;
   }
 
   public function find(root:RenderNode):Null<RenderNode> {
-    var text = landmark;
+    final text = landmark;
     return text == null ? UiQuery.first(root, match) : findBeside(root, text);
   }
 
   function findBeside(root:RenderNode, text:String):Null<RenderNode> {
-    var anchor = UiQuery.first(root, node -> node.text.contains(text));
+    final anchor = UiQuery.first(root, node -> node.text.contains(text));
     return anchor == null ? null : UiQuery.nearest(anchor, match);
   }
 
   /** This control in the panel that shows `text`. */
-  public function beside(text:String):Target return new Target(name + " beside \"" + text + "\"", match, text);
+  public function beside(text:String):Target return Target(name + " beside \"" + text + "\"", match, text);
 
   /** The tab of dock panel `panelId`, named by its title (and its badge count, when it shows one). */
   public static function tab(editor:ReferenceEditorApp, panelId:String):Target {
-    var descriptor = editor.workspace.get(panelId);
+    final descriptor = editor.workspace.get(panelId);
     if (descriptor == null) throw "Unknown dock panel: " + panelId;
-    var title = descriptor.title;
-    return new Target(title + " tab", node -> {
-      var semantics = node.semantics;
-      var label = semantics?.label;
+    final title = descriptor.title;
+    return Target(title + " tab", node -> {
+      final semantics = node.semantics;
+      final label = semantics?.label;
       return semantics != null && semantics.role == AccessibilityRole.Tab && label != null
         && (label == title || label.startsWith(title + ", "));
     });
@@ -1495,13 +1496,13 @@ class Target {
 
   /** The control labelled `label` of `role`. */
   public static function labelled(label:String, role:AccessibilityRole):Target
-    return new Target(label, node -> UiQuery.labelled(node, label, role));
+    return Target(label, node -> UiQuery.labelled(node, label, role));
 
   /** The button labelled any of `labels`: one whose label names the state it toggles. */
   public static function button(labels:Array<String>):Target
-    return new Target(labels.join(" / "), node -> {
-      var semantics = node.semantics;
-      var label = semantics?.label;
+    return Target(labels.join(" / "), node -> {
+      final semantics = node.semantics;
+      final label = semantics?.label;
       return semantics != null && semantics.role == AccessibilityRole.Button && label != null
         && labels.contains(label);
     });

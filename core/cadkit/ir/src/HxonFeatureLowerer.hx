@@ -14,36 +14,14 @@ import std.expression.Value;
 
 /** Shared lowering state passed across 3D feature lowerer helpers during a document pass. */
 class HxonLowererState {
-  public final eval:Evaluator;
-  public final profileLookup:Map<String, LoweredProfile2D>;
-  public final pathLookup:Map<String, HxonLoweredPath3D>;
-  public final profileSupportLookup:Map<String, String>;
-  public final loweredFeatures:Array<BlueprintFeature>;
-  public final idByRef:Map<String, String>;
-  public final boxMetaById:Map<String, HxonBoxTrackMeta>;
-  public final consumed:Map<String, Bool>;
-  public final resolveRef:(Null<String>) -> Null<String>;
-  public final resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D>;
-  public final resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>;
 
-  public function new(eval:Evaluator, profileLookup:Map<String, LoweredProfile2D>,
-      pathLookup:Map<String, HxonLoweredPath3D>, profileSupportLookup:Map<String, String>,
-      loweredFeatures:Array<BlueprintFeature>, idByRef:Map<String, String>,
-      boxMetaById:Map<String, HxonBoxTrackMeta>, consumed:Map<String, Bool>,
-      resolveRef:(Null<String>) -> Null<String>, resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D>,
-      resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>) {
-    this.eval = eval;
-    this.profileLookup = profileLookup;
-    this.pathLookup = pathLookup;
-    this.profileSupportLookup = profileSupportLookup;
-    this.loweredFeatures = loweredFeatures;
-    this.idByRef = idByRef;
-    this.boxMetaById = boxMetaById;
-    this.consumed = consumed;
-    this.resolveRef = resolveRef;
-    this.resolveDatumPlaneRef = resolveDatumPlaneRef;
-    this.resolveDatumAxisRef = resolveDatumAxisRef;
-  }
+  public function new(public final eval:Evaluator, public final profileLookup:Map<String, LoweredProfile2D>,
+      public final pathLookup:Map<String, HxonLoweredPath3D>, public final profileSupportLookup:Map<String, String>,
+      public final loweredFeatures:Array<BlueprintFeature>, public final idByRef:Map<String, String>,
+      public final boxMetaById:Map<String, HxonBoxTrackMeta>, public final consumed:Map<String, Bool>,
+      public final resolveRef:(Null<String>) -> Null<String>,
+      public final resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D>,
+      public final resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>) {}
 }
 
 /**
@@ -118,7 +96,7 @@ class HxonFeatureLowerer {
     if (ox != 0.0) boxFields.set("ox", Number(ox, "length"));
     if (oy != 0.0) boxFields.set("oy", Number(oy, "length"));
     if (oz != 0.0) boxFields.set("oz", Number(oz, "length"));
-    state.loweredFeatures.push(new BlueprintFeature(featId, "box", boxFields));
+    state.loweredFeatures.push(BlueprintFeature(featId, "box", boxFields));
     state.boxMetaById.set(featId, {
       xmin: x0 + ox,
       xmax: x0 + ox + sx,
@@ -126,7 +104,7 @@ class HxonFeatureLowerer {
       ymax: y0 + oy + sy,
       zmin: z0 + oz,
       zmax: z0 + oz + sz,
-      faceHoles: new Map()
+      faceHoles: Map()
     });
     return true;
   }
@@ -168,7 +146,7 @@ class HxonFeatureLowerer {
       HxonLowererValues.resolveNum(eval, '$prefix.oz', HxonLowererValues.resolveNum(eval, '$prefix.z', 0.0)));
     if (!Math.isFinite(ox) || !Math.isFinite(oy) || !Math.isFinite(oz)) return false;
 
-    state.loweredFeatures.push(new BlueprintFeature(featId, "cylinder", [
+    state.loweredFeatures.push(BlueprintFeature(featId, "cylinder", [
       "radius" => Number(radOpt, "length"),
       "from" => Number(fromVal, "length"),
       "to" => Number(toOpt, "length"),
@@ -271,7 +249,7 @@ class HxonFeatureLowerer {
 
     if (isCounterbore) {
       final boreId = featId + "$bore";
-      state.loweredFeatures.push(new BlueprintFeature(boreId, "hole", [
+      state.loweredFeatures.push(BlueprintFeature(boreId, "hole", [
         "target" => Text(targetId),
         "radius" => Number(hr, "length"),
         "ox" => Number(localOrigin.x, "length"),
@@ -282,7 +260,7 @@ class HxonFeatureLowerer {
         "to" => Number(boreLength, "length")
       ]));
       state.consumed.set(targetId, true);
-      state.loweredFeatures.push(new BlueprintFeature(featId, "hole", [
+      state.loweredFeatures.push(BlueprintFeature(featId, "hole", [
         "target" => Text(boreId),
         "radius" => Number(rr, "length"),
         "ox" => Number(localOrigin.x, "length"),
@@ -294,7 +272,7 @@ class HxonFeatureLowerer {
       ]));
       state.consumed.set(boreId, true);
     } else {
-      state.loweredFeatures.push(new BlueprintFeature(featId, "hole", [
+      state.loweredFeatures.push(BlueprintFeature(featId, "hole", [
         "target" => Text(targetId),
         "radius" => Number(hr, "length"),
         "ox" => Number(localOrigin.x, "length"),
@@ -346,7 +324,7 @@ class HxonFeatureLowerer {
     if (sourceId == null) return false;
 
     final step = FeatureGraphCurveOps.scale3(dir, spacing);
-    state.loweredFeatures.push(new BlueprintFeature(featId, "linear_pattern", [
+    state.loweredFeatures.push(BlueprintFeature(featId, "linear_pattern", [
       "source" => Text(sourceId),
       "count" => Number(countVal, ""),
       "step" => List([Number(step.x, "length"), Number(step.y, "length"), Number(step.z, "length")]),
@@ -402,7 +380,7 @@ class HxonFeatureLowerer {
     final sourceId = state.resolveRef(HxonLowererValues.fieldRefId(node, "source"));
     if (sourceId == null) return false;
 
-    state.loweredFeatures.push(new BlueprintFeature(featId, "circular_pattern", [
+    state.loweredFeatures.push(BlueprintFeature(featId, "circular_pattern", [
       "source" => Text(sourceId),
       "count" => Number(countVal, ""),
       "angle" => Number(spanDeg, ""),
@@ -486,7 +464,7 @@ class HxonFeatureLowerer {
       if (tagTargetId == null) return false;
       shellFields.set("feature", Text(tagTargetId));
     }
-    state.loweredFeatures.push(new BlueprintFeature(featId, "shell", shellFields));
+    state.loweredFeatures.push(BlueprintFeature(featId, "shell", shellFields));
     state.consumed.set(sourceId, true);
     return true;
   }
@@ -519,7 +497,7 @@ class HxonFeatureLowerer {
       case Ok(v): v;
       case Err(_): return false;
     };
-    state.loweredFeatures.push(new BlueprintFeature(featId, "mirror", [
+    state.loweredFeatures.push(BlueprintFeature(featId, "mirror", [
       "source" => Text(sourceId),
       "origin" => List([
         Number(origin.x, "length"),
@@ -573,7 +551,7 @@ class HxonFeatureLowerer {
       if (tagTargetId == null) return false;
       draftFields.set("feature", Text(tagTargetId));
     }
-    state.loweredFeatures.push(new BlueprintFeature(featId, "draft", draftFields));
+    state.loweredFeatures.push(BlueprintFeature(featId, "draft", draftFields));
     state.consumed.set(sourceId, true);
     return true;
   }
@@ -681,7 +659,7 @@ class HxonFeatureLowerer {
       ]));
     }
 
-    state.loweredFeatures.push(new BlueprintFeature(featId, isFillet ? "fillet" : "chamfer", finishFields));
+    state.loweredFeatures.push(BlueprintFeature(featId, isFillet ? "fillet" : "chamfer", finishFields));
     state.consumed.set(sourceId, true);
     return true;
   }
@@ -696,7 +674,7 @@ class HxonFeatureLowerer {
     final secondId = state.resolveRef(HxonLowererValues.fieldRefId(node, "second"));
     if (firstId == null || secondId == null) return false;
 
-    state.loweredFeatures.push(new BlueprintFeature(featId, PartFeatureSemantics.booleanOpToken(boolOp), [
+    state.loweredFeatures.push(BlueprintFeature(featId, PartFeatureSemantics.booleanOpToken(boolOp), [
       "first" => Text(firstId),
       "second" => Text(secondId)
     ]));

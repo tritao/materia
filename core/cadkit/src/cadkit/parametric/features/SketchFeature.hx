@@ -13,7 +13,6 @@ import cadkit.parametric.ParametricError;
  * Rectangle/slot use width and height; circle uses width as its radius; rounded-rectangle adds a corner radius.
  */
 class SketchFeature extends Feature {
-  public final profile:String;
   public final plane:Plane;
   public var width:Parameter {
     get return parameter("sketch.width");
@@ -24,18 +23,18 @@ class SketchFeature extends Feature {
   /** Only the rounded-rectangle profile has a corner radius. */
   public final radius:Null<Parameter>;
 
-  public function new(profile:String, widthValue:Float, heightValue:Float = 1, ?plane:Plane, radiusValue:Float = 0) {
+  public function new(public final profile:String, widthValue:Float, heightValue:Float = 1, ?plane:Plane,
+      radiusValue:Float = 0) {
     super();
     if (profile != "rectangle" && profile != "circle" && profile != "slot"
       && profile != "rounded-rectangle") {
-      throw new ParametricError("unsupported sketch profile: " + profile);
+      throw ParametricError("unsupported sketch profile: " + profile);
     }
-    this.profile = profile;
     this.plane = plane ?? Plane.XY();
-    new Parameter(this, "sketch.width", widthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "sketch.height", heightValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "sketch.width", widthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "sketch.height", heightValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     radius = profile == "rounded-rectangle"
-      ? new Parameter(this, "sketch.radius", radiusValue, 0, false, Math.POSITIVE_INFINITY,
+      ? Parameter(this, "sketch.radius", radiusValue, 0, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length) : null;
   }
 
@@ -47,14 +46,14 @@ class SketchFeature extends Feature {
     var sketch:Sketch;
     if (profile == "rectangle") sketch = Sketch.rectangle(width.value, height.value, plane);
     else if (profile == "rounded-rectangle") {
-      var corner = radius;
-      if (corner == null) throw new ParametricError("rounded rectangle has no radius");
+      final corner = radius;
+      if (corner == null) throw ParametricError("rounded rectangle has no radius");
       sketch = Sketch.roundedRectangle(width.value, height.value, corner.value, plane);
     }
     else if (profile == "circle") sketch = Sketch.circle(width.value, plane);
     else sketch = Sketch.slot(width.value, height.value, plane);
     defer sketch.close();
-    var result = EvaluationResult.fromShape(sketch.shape.cloneShape());
+    final result = EvaluationResult.fromShape(sketch.shape.cloneShape());
     return result;
   }
 }

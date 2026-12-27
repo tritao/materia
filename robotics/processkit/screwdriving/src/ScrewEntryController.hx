@@ -23,16 +23,12 @@ class ScrewEntryLimits {
   public final contactForceN:Float;
   /** Compression that, held for `confirmationSamples`, confirms contact. */
   public final contactThresholdN:Float;
-  public final confirmationSamples:Int;
   /** Free-space descent speed: the guarded move before and between contacts. */
   public final approachSpeed:Float;
-  public final maximumLinearSpeed:Float;
-  public final spiralRadius:Float;
   /** Radial spacing of successive spiral turns; below the hole's capture diameter. */
   public final spiralPitch:Float;
   /** Path speed of the spiral reference while the tool keeps up with it. */
   public final spiralSpeed:Float;
-  public final trackingGainPerSecond:Float;
   /** Lateral error inside which the spiral reference advances. */
   public final trackingTolerance:Float;
   /** Depth past a touched surface, or past the CAD entry plane, that shows the screw is in a hole. */
@@ -42,13 +38,13 @@ class ScrewEntryLimits {
 
   public function new(contactForceN:Float,
       contactThresholdN:Float,
-      confirmationSamples:Int,
+      public final confirmationSamples:Int,
       approachSpeed:Float,
-      maximumLinearSpeed:Float,
-      spiralRadius:Float,
+      public final maximumLinearSpeed:Float,
+      public final spiralRadius:Float,
       spiralPitch:Float,
       spiralSpeed:Float,
-      trackingGainPerSecond:Float,
+      public final trackingGainPerSecond:Float,
       trackingTolerance:Float,
       entryAdvance:Float,
       stallSeconds:Float) {
@@ -63,13 +59,9 @@ class ScrewEntryLimits {
     }
     this.contactForceN = contactForceN;
     this.contactThresholdN = contactThresholdN;
-    this.confirmationSamples = confirmationSamples;
     this.approachSpeed = approachSpeed;
-    this.maximumLinearSpeed = maximumLinearSpeed;
-    this.spiralRadius = spiralRadius;
     this.spiralPitch = spiralPitch;
     this.spiralSpeed = spiralSpeed;
-    this.trackingGainPerSecond = trackingGainPerSecond;
     this.trackingTolerance = trackingTolerance;
     this.entryAdvance = entryAdvance;
     this.stallSeconds = stallSeconds;
@@ -89,15 +81,10 @@ class ScrewEntryLimits {
  * handover. Whether a thread is there to engage is the tightening cycle's to measure.
  */
 class ScrewEntryController {
-  public final limits:ScrewEntryLimits;
-  public final axisU:Vec3;
-  public final axisV:Vec3;
   /** The advance axis, into the hole. */
   public final axisN:Vec3;
   /** Depth of the CAD entry plane below the approach origin, and its measurement tolerance. */
   public final entryDepth:Float;
-  public final depthTolerance:Float;
-  final admittance:CartesianAdmittance;
   public private(set) var phase:ScrewEntryPhase = Approach;
   public private(set) var failure:Null<String> = null;
   /** Depth at which the current or last search touched its surface. */
@@ -113,12 +100,12 @@ class ScrewEntryController {
   var contactSamples = 0;
 
   /** `admittance` works in the search axes (u, v, n, then rotations about them), with a target of `-contactForceN` on n. */
-  public function new(limits:ScrewEntryLimits,
-      axisU:Vec3,
-      axisV:Vec3,
+  public function new(public final limits:ScrewEntryLimits,
+      public final axisU:Vec3,
+      public final axisV:Vec3,
       entryDepth:Float,
-      depthTolerance:Float,
-      admittance:CartesianAdmittance) {
+      public final depthTolerance:Float,
+      final admittance:CartesianAdmittance) {
     if (limits == null || axisU == null || axisV == null || admittance == null
       || Math.abs(axisU.norm() - 1.0) > 1e-8 || Math.abs(axisV.norm() - 1.0) > 1e-8 || Math.abs(axisU.dot(axisV))
       > 1e-8) {
@@ -140,13 +127,8 @@ class ScrewEntryController {
       > limits.maximumLinearSpeed) {
       throw "Screw entry admittance exceeds the commissioned linear speed";
     }
-    this.limits = limits;
-    this.axisU = axisU;
-    this.axisV = axisV;
     axisN = axisU.cross(axisV);
     this.entryDepth = entryDepth;
-    this.depthTolerance = depthTolerance;
-    this.admittance = admittance;
   }
 
   public function finished():Bool return phase == Seated || phase == Failed;
@@ -159,14 +141,16 @@ class ScrewEntryController {
    * environment-on-tool wrench at the TCP, both in the root frame; `dt` is the period since the previous step.
    */
   public function step(displacement:Vec3, wrench:Wrench3, dt:Float):Twist6 {
-    if (finished()) return new Twist6(0, 0, 0, 0, 0, 0);
+    if (finished()) return Twist6(0, 0, 0, 0, 0, 0);
     if (displacement == null || wrench == null
       || !Math.isFinite(dt) || !(dt > 0)) {
       throw "Screw entry needs a measured displacement, wrench and positive period";
     }
-    final u = displacement.dot(axisU), v = displacement.dot(axisV), depth = displacement.dot(axisN);
-    final local = new Wrench3(new Vec3(wrench.force.dot(axisU), wrench.force.dot(axisV), wrench.force.dot(axisN)),
-      new Vec3(wrench.torque.dot(axisU), wrench.torque.dot(axisV), wrench.torque.dot(axisN)));
+    final u = displacement.dot(axisU);
+    final v = displacement.dot(axisV);
+    final depth = displacement.dot(axisN);
+    final local = Wrench3(Vec3(wrench.force.dot(axisU), wrench.force.dot(axisV), wrench.force.dot(axisN)),
+      Vec3(wrench.torque.dot(axisU), wrench.torque.dot(axisV), wrench.torque.dot(axisN)));
     compressionN = -local.force.z;
     contactSamples = compressionN >= limits.contactThresholdN ? contactSamples + 1 : 0;
     final touching = contactSamples >= limits.confirmationSamples;
@@ -175,7 +159,7 @@ class ScrewEntryController {
       case Approach, Descend:
         if (pastPlane >= limits.entryAdvance - depthTolerance) {
           phase = Seated;
-          return new Twist6(0, 0, 0, 0, 0, 0);
+          return Twist6(0, 0, 0, 0, 0, 0);
         }
         if (touching) {
           phase = Search;
@@ -195,15 +179,19 @@ class ScrewEntryController {
       targetV = v;
     }
     final correction = admittance.step(local, dt);
-    var lateralU = correction.linearX, lateralV = correction.linearY, axial = correction.linearZ;
+    var lateralU = correction.linearX;
+    var lateralV = correction.linearY;
+    var axial = correction.linearZ;
     // Unloaded before or between surfaces, the advance axis is a guarded move, and any measured load hands it to the
     // force regulation. On a searched surface it stays regulated: a slip on a chamfer must not become a plunge.
     if (phase != Search && compressionN < limits.contactThresholdN) axial = limits.approachSpeed;
-    var referenceU = targetU, referenceV = targetV;
+    var referenceU = targetU;
+    var referenceV = targetV;
     if (phase == Search) {
       final scale = spiralScale();
       var radius = scale * theta;
-      final errorU = targetU + radius * Math.cos(theta) - u, errorV = targetV + radius * Math.sin(theta) - v;
+      final errorU = targetU + radius * Math.cos(theta) - u;
+      final errorV = targetV + radius * Math.sin(theta) - v;
       // A lateral contact force deflects the tool from its reference by design: tracking and admittance settle at
       // force / (damping * gain). Progress is judged on the lag beyond that, so a hole's chamfer pushing the screw
       // towards the hole is not mistaken for a stall. A chamfer pushes sideways by about the regulated axial force;
@@ -249,7 +237,7 @@ class ScrewEntryController {
     final linear = axisU.scale(lateralU * scale).add(axisV.scale(lateralV * scale)).add(axisN.scale(axial * scale));
     final angular =
       axisU.scale(correction.angularX).add(axisV.scale(correction.angularY)).add(axisN.scale(correction.angularZ));
-    return new Twist6(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z);
+    return Twist6(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z);
   }
 
   /** Radius gained per radian of spiral angle. */
@@ -259,7 +247,7 @@ class ScrewEntryController {
     phase = Failed;
     failure = reason;
     admittance.stop();
-    return new Twist6(0, 0, 0, 0, 0, 0);
+    return Twist6(0, 0, 0, 0, 0, 0);
   }
 
   static function millimetres(metres:Float):Float return Math.fround(metres * 1e6) / 1e3;

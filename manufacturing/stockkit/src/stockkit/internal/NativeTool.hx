@@ -9,15 +9,13 @@ import toolpathkit.tool.Tool;
  * A tool registered with the core: its flutes cut, its shank and holder are checked for contact.
  */
 class NativeTool implements std.Disposable {
-  public final tool:Tool;
   final owner:Ownedsk_tool_handle;
   var disposed = false;
 
-  public function new(tool:Tool) {
-    this.tool = tool;
-    var segments:Array<sk_profile_segment> = [];
+  public function new(public final tool:Tool) {
+    final segments:Array<sk_profile_segment> = [];
     for (segment in tool.profile().segments) {
-      var native = new sk_profile_segment();
+      final native = new sk_profile_segment();
       native.set_struct_size(sk_profile_segment.byteSize());
       native.set_zone(switch CutterProfile.zoneOf(segment) {
         case Cutting:
@@ -45,7 +43,7 @@ class NativeTool implements std.Disposable {
       }
       segments.push(native);
     }
-    var created = StockKitNative.sk_tool_create(segments);
+    final created = StockKitNative.sk_tool_create(segments);
     if (created.status != StockKitNativeConstants.SK_OK)
       throw 'tool ${tool.number} profile rejected by StockKit core (error ${created.status})';
     owner = created.out_tool;

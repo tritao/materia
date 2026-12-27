@@ -7,7 +7,7 @@ import std.test.Expect;
 function source():String return Embed.text("../../examples/automatic-perimeter.hxon");
 function layout(text:String):SteelLayout {
   final plan = FramingPipeline.load(text).unwrap();
-  return SteelLayout.preview(plan, new SteelRules("c2", "c1", "c3", "", true, true)).unwrap();
+  return SteelLayout.preview(plan, SteelRules("c2", "c1", "c3", "", true, true)).unwrap();
 }
 
 @:test function directPerimeter():Void {
@@ -16,7 +16,7 @@ function layout(text:String):SteelLayout {
       "raftThickness = 180mm");
     final p = layout(text);
     Expect.equal(p.audit.errors, 0);
-    final support = p.frame.foundationSupport ?? throw new Exception("Missing concrete");
+    final support = p.frame.foundationSupport ?? throw Exception("Missing concrete");
     Expect.equal(support.mode, mode);
     Expect.equal(p.supports.reviews.length, mode == "strip" ? 2 : 1);
     Expect.equal(p.anchors.length > 20, true);
@@ -26,7 +26,7 @@ function layout(text:String):SteelLayout {
       Expect.equal(a.run.storey.id, "10");
     }
     final updated = p.accept(p.base, p.rules).unwrap().binding.document.source;
-    final restored = new ResolvedFraming(FramingPipeline.load(updated).unwrap().building);
+    final restored = ResolvedFraming(FramingPipeline.load(updated).unwrap().building);
     Expect.equal(restored.anchors.length, p.anchors.length);
     Expect.equal(restored.anchors.exists(a -> a.run.wall.id == "a2"), mode == "raft");
     Expect.equal(p.audit.findings.exists(f -> f.code == "NO_FOUNDATION_PATH" && f.host == "b1"), false);
@@ -54,13 +54,13 @@ function layout(text:String):SteelLayout {
 @:test function concreteSeamsAndRimDepth():Void {
   final strip = "stripWidth = 600mm\n    stripDepth = 300mm";
   final p = layout(source().replace(strip, "raftThickness = 90mm raftEdgeDrop = 250mm"));
-  final s = p.frame.foundationSupport ?? throw new Exception("Missing mat");
+  final s = p.frame.foundationSupport ?? throw Exception("Missing mat");
   Expect.equal(s.covers(0, 0), true);
   Expect.equal(s.covers(-140, 100), true);
   Expect.equal(s.covers(-141, 100), false);
   Expect.equal(s.covers(2000, 2100), false);
   Expect.equal(p.anchors.exists(a -> a.run.wall.id == "a2"), false);
-  final band = layout(source()).frame.foundationSupport ?? throw new Exception("Missing strip");
+  final band = layout(source()).frame.foundationSupport ?? throw Exception("Missing strip");
   Expect.equal(band.covers(0, 300), true);
   Expect.equal(band.covers(260, 300), false);
   Expect.equal(band.covers(2000, 2100), false);

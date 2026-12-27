@@ -34,11 +34,11 @@ class OpeningTypeInspector {
     policy.categoryFor = (_, _, _) -> "Opening type";
     policy.labelFor = (_, _, _, _, isFormula) -> isFormula ? "Type (fx)" : "Type";
     policy.choicesFor = (b, _, rule) -> {
-      final opts = [new PropertyOption(":individual", "Individual")];
+      final opts = [PropertyOption(":individual", "Individual")];
       for (opt in HxonSchemaInspector.referenceOptions(plan.binding.document, b, rule, o.kind + "Type")) {
         if (opt.key != HxonSchemaInspector.NONE_KEY) opts.push(opt);
       }
-      if (current == "") opts.push(new PropertyOption(":create", "Create from opening"));
+      if (current == "") opts.push(PropertyOption(":create", "Create from opening"));
       return opts;
     };
     policy.valueFor = (_, _, _, _, _) -> PropertyValue.Enum(current == "" ? ":individual" : current);
@@ -50,7 +50,7 @@ class OpeningTypeInspector {
       final name = paramSpec.key;
       final field = switch contract.inspect(plan.binding.document, plan.binding.model, o.id, name) {
         case Ok(found): found;
-        case Err(reason): throw new Exception('Could not read $name of #${o.id}: $reason');
+        case Err(reason): throw Exception('Could not read $name of #${o.id}: $reason');
       };
       result.push(ComponentInspector.pin(field, "opening.override." + o.id + "." + name,
         "Override " + OpeningFields.label(name), "Overrides · " + OpeningFields.group(name),

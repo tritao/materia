@@ -22,7 +22,7 @@ class ExtrusionProfile implements StructuralProfile {
   public final height:Float;
 
   public function new(designation:String = "I5-1x1") {
-    var source = ExtrusionCatalog.catalog().get(designation);
+    final source = ExtrusionCatalog.catalog().get(designation);
     spec = {
       designation: source.designation,
       series: source.series,
@@ -37,10 +37,11 @@ class ExtrusionProfile implements StructuralProfile {
 
   /** Conservative solid-core estimate inside the slot depth, less cell bores. */
   public function torsionConstant():Float {
-    var a = Math.max(width, height) - 2 * series.depth, b = Math.min(width, height) - 2 * series.depth;
+    final a = Math.max(width, height) - 2 * series.depth;
+    final b = Math.min(width, height) - 2 * series.depth;
     if (!(a > 0) || !(b > 0)) return 0.0;
-    var core = a * b * b * b * (1.0 / 3 - 0.21 * b / a * (1 - b * b * b * b / (12 * a * a * a * a)));
-    var bores = spec.columns * spec.rows * Math.PI / 32 * Math.pow(series.bore, 4);
+    final core = a * b * b * b * (1.0 / 3 - 0.21 * b / a * (1 - b * b * b * b / (12 * a * a * a * a)));
+    final bores = spec.columns * spec.rows * Math.PI / 32 * Math.pow(series.bore, 4);
     return Math.max(0.0, core - bores);
   }
 
@@ -67,21 +68,21 @@ class ExtrusionProfile implements StructuralProfile {
    * The same frame places nuts and brackets: their mount frame is the identity.
    */
   public function slotFrame(face:Int, slot:Int, distance:Float):AssemblyFrame {
-    var count = slotCount(face);
+    final count = slotCount(face);
     if (!isOpen(face) || slot < 0 || slot >= count || !Math.isFinite(distance))
       throw "Invalid extrusion slot or distance";
-    var offset = (slot + 0.5) * series.grid - count * series.grid / 2;
-    var p = sectionPoint(face, offset, 0);
-    var angle = (face - 1) * Math.PI / 2;
-    return new AssemblyFrame(p.x, p.y, distance, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2));
+    final offset = (slot + 0.5) * series.grid - count * series.grid / 2;
+    final p = sectionPoint(face, offset, 0);
+    final angle = (face - 1) * Math.PI / 2;
+    return AssemblyFrame(p.x, p.y, distance, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2));
   }
 
   /** Map across-slot coordinate and inward depth onto a face. */
   public function sectionPoint(face:Int, across:Float, depth:Float):Vector return switch face {
-    case 0: new Vector(width / 2 - depth, -across);
-    case 1: new Vector(across, height / 2 - depth);
-    case 2: new Vector(-width / 2 + depth, across);
-    case 3: new Vector(-across, -height / 2 + depth);
+    case 0: Vector(width / 2 - depth, -across);
+    case 1: Vector(across, height / 2 - depth);
+    case 2: Vector(-width / 2 + depth, across);
+    case 3: Vector(-across, -height / 2 + depth);
     default: throw "Invalid extrusion face";
   };
 
@@ -89,19 +90,20 @@ class ExtrusionProfile implements StructuralProfile {
    * webs connecting the cell core and corners. Type-B has a sloping lip underside.
    */
   public function chamber(open:Bool):Array<Vector> {
-    var a = series.opening / 2, b = series.undercut / 2;
-    var shoulder = series.lip + (series.depth - series.lip) * 0.25;
-    var upper = series.id.startsWith("B") ? series.lip + 0.15 * (b - a) : series.lip;
-    var points = open
-      ? [new Vector(-a, -0.1), new Vector(a, -0.1), new Vector(a, series.lip)]
-      : [new Vector(-a, series.lip), new Vector(a, series.lip)];
-    points.push(new Vector(b, upper));
-    points.push(new Vector(b, shoulder));
-    points.push(new Vector(a * 0.65, series.depth));
-    points.push(new Vector(-a * 0.65, series.depth));
-    points.push(new Vector(-b, shoulder));
-    points.push(new Vector(-b, upper));
-    if (open) points.push(new Vector(-a, series.lip));
+    final a = series.opening / 2;
+    final b = series.undercut / 2;
+    final shoulder = series.lip + (series.depth - series.lip) * 0.25;
+    final upper = series.id.startsWith("B") ? series.lip + 0.15 * (b - a) : series.lip;
+    final points = open
+      ? [Vector(-a, -0.1), Vector(a, -0.1), Vector(a, series.lip)]
+      : [Vector(-a, series.lip), Vector(a, series.lip)];
+    points.push(Vector(b, upper));
+    points.push(Vector(b, shoulder));
+    points.push(Vector(a * 0.65, series.depth));
+    points.push(Vector(-a * 0.65, series.depth));
+    points.push(Vector(-b, shoulder));
+    points.push(Vector(-b, upper));
+    if (open) points.push(Vector(-a, series.lip));
     return points;
   }
 
@@ -109,13 +111,13 @@ class ExtrusionProfile implements StructuralProfile {
     if (!Math.isFinite(length) || length <= 0) throw "Extrusion length must be finite and positive";
     if (SupplierExtrusions.has(spec.designation)) return SupplierExtrusions.geometry(spec.designation, length);
     return PartRecordings.evaluate(b -> {
-      var body = b.block(width, height, length);
-      var tools:Array<Feature> = [];
+      final body = b.block(width, height, length);
+      final tools:Array<Feature> = [];
       // Numbered as the member's slot connectors are, so a wall's name says which slot it bounds.
       for (face in 0...4) {
         for (index in 0...slotCount(face)) {
-          var offset = (index + 0.5) * series.grid - slotCount(face) * series.grid / 2;
-          var profile = b.polygon([for (p in chamber(isOpen(face))) sectionPoint(face, offset + p.x, p.y)],
+          final offset = (index + 0.5) * series.grid - slotCount(face) * series.grid / 2;
+          final profile = b.polygon([for (p in chamber(isOpen(face))) sectionPoint(face, offset + p.x, p.y)],
             Plane.XY().offset(-0.1));
           tools.push(b.label(b.extrude(profile, length + 0.2), 'slot-$face-$index'));
         }

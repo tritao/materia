@@ -59,22 +59,22 @@ class CamSheetNester {
     return h;
   }
   static function compatible(req:SheetPartRequirement, stock:SheetStockSpec):Bool {
-    var thickness = SheetPlanValidator.millimetres(stock.thickness, stock.lengthUnit);
+    final thickness = SheetPlanValidator.millimetres(stock.thickness, stock.lengthUnit);
     return req.materialId == stock.materialId && thickness >= req.thickness - req.thicknessToleranceMinus - 1e-7
       && thickness <= req.thickness + req.thicknessTolerancePlus + 1e-7;
   }
   static function slots(stocks:Array<CamNestStock>):Array<Slot> {
-    var result:Array<Slot> = [];
+    final result:Array<Slot> = [];
     for (item in stocks) {
       if (item.quantity < 1 || item.quantity > 100 || result.length + item.quantity
         > 1000) {
         throw "Nesting stock quantity must be 1..100, with at most 1000 source sheets";
       }
       for (_ in 0...item.quantity) {
-        var w = SheetPlanValidator.millimetres(item.stock.width,
-          item.stock.lengthUnit),
-          h = SheetPlanValidator.millimetres(item.stock.height,
-            item.stock.lengthUnit);
+        final w = SheetPlanValidator.millimetres(item.stock.width,
+          item.stock.lengthUnit);
+        final h = SheetPlanValidator.millimetres(item.stock.height,
+          item.stock.lengthUnit);
         if (w <= 0 || h <= 0 || w > 10000 || h > 10000) throw "Invalid nesting sheet dimensions";
         result.push({
           stock: item.stock,
@@ -88,7 +88,7 @@ class CamSheetNester {
     return result;
   }
   static function capture(req:SheetPartRequirement, step:Float):SheetPartRequirement {
-    var scale = SheetPlanValidator.millimetres(1, req.lengthUnit);
+    final scale = SheetPlanValidator.millimetres(1, req.lengthUnit);
     var shape:SheetShape = req.shape == null ? SheetPolygon.rectangle(0,
       0,
       req.blankWidth * scale,
@@ -126,7 +126,7 @@ class CamSheetNester {
       margin:Float,
       spacing:Float,
       stats:CamNfpStats):Null<Array<Slot>> {
-    var sheets = slots(stock);
+    final sheets = slots(stock);
     for (item in instances) {
       var assigned = false;
       for (sheet in sheets) {
@@ -134,7 +134,8 @@ class CamSheetNester {
         var best:Null<CamNestPlaced> = null;
         for (variant in item.variants) {
           for (p in CamSheetNfp.candidates(sheet.placed, variant, sheet.width, sheet.height, margin, spacing, stats)) {
-            var shape = SheetPolygon.transform(variant.shape, 0, p.x, p.y), valid = true;
+            final shape = SheetPolygon.transform(variant.shape, 0, p.x, p.y);
+            var valid = true;
             for (other in sheet.placed) {
               if (!SheetPolygon.separated(shape, other.shape, spacing)) {
                 valid = false;
@@ -142,7 +143,7 @@ class CamSheetNester {
               }
             }
             if (!valid) continue;
-            var candidate = CamSheetNfp.place(item.id, item.requirement.id, variant, p);
+            final candidate = CamSheetNfp.place(item.id, item.requirement.id, variant, p);
             if (best == null || candidate.y < best.y - SheetPolygon.EPS
               || (Math.abs(candidate.y - best.y) < SheetPolygon.EPS && candidate.x < best.x - SheetPolygon.EPS)
               || (Math.abs(candidate.y - best.y) < SheetPolygon.EPS && Math.abs(candidate.x - best.x) < SheetPolygon.EPS
@@ -164,9 +165,10 @@ class CamSheetNester {
   }
   static function rectangle(shape:SheetShape):Bool {
     if (shape.length != 1 || shape[0].length != 4) return false;
-    var loop = shape[0];
+    final loop = shape[0];
     for (i in 0...4) {
-      var a = loop[i], b = loop[(i + 1) % 4];
+      final a = loop[i];
+      final b = loop[(i + 1) % 4];
       if (a.x != b.x && a.y != b.y) return false;
     }
     return true;
@@ -175,28 +177,30 @@ class CamSheetNester {
   static function guillotine(instances:Array<Instance>,
       stock:Array<CamNestStock>, margin:Float, spacing:Float):Null<Array<Slot>> {
     for (item in instances) {
-      var shape = item.requirement.shape;
+      final shape = item.requirement.shape;
       if (shape == null || !rectangle(shape)) return null;
     }
     spacing = Math.ceil(spacing / SheetPolygon.QUANTUM) * SheetPolygon.QUANTUM;
-    var sheets = slots(stock),
-      free:Array<Array<FreeRect>> = [for (s in sheets) [new FreeRect(x: margin,
-        y: margin,
-        width: s.width - 2 * margin + spacing,
-        height: s.height - 2 * margin + spacing)]];
+    final sheets = slots(stock);
+    final free:Array<Array<FreeRect>> = [for (s in sheets) [FreeRect(x: margin,
+      y: margin,
+      width: s.width - 2 * margin + spacing,
+      height: s.height - 2 * margin + spacing)]];
     for (item in instances) {
       var found = false;
       for (index in 0...sheets.length) {
-        var sheet = sheets[index];
+        final sheet = sheets[index];
         if (!compatible(item.requirement, sheet.stock)) continue;
-        var selected = -1, variant:Null<CamNestVariant> = null, waste = Math.POSITIVE_INFINITY;
+        var selected = -1;
+        var variant:Null<CamNestVariant> = null;
+        var waste = Math.POSITIVE_INFINITY;
         for (i in 0...free[index].length) {
           for (v in item.variants) {
             if (v.angle % 90 != 0) continue;
-            var b = SheetPolygon.bounds(v.shape),
-              w = b.maxX - b.minX + spacing,
-              h = b.maxY - b.minY + spacing,
-              f = free[index][i];
+            final b = SheetPolygon.bounds(v.shape);
+            final w = b.maxX - b.minX + spacing;
+            final h = b.maxY - b.minY + spacing;
+            final f = free[index][i];
             if (w <= f.width + SheetPolygon.EPS
               && h <= f.height + SheetPolygon.EPS && f.width * f.height - w * h < waste) {
               selected = i;
@@ -206,11 +210,11 @@ class CamSheetNester {
           }
         }
         if (selected < 0 || variant == null) continue;
-        var f = free[index].splice(selected,
-          1)[0],
-          b = SheetPolygon.bounds(variant.shape),
-          w = b.maxX - b.minX + spacing,
-          h = b.maxY - b.minY + spacing;
+        final f = free[index].splice(selected,
+          1)[0];
+        final b = SheetPolygon.bounds(variant.shape);
+        final w = b.maxX - b.minX + spacing;
+        final h = b.maxY - b.minY + spacing;
         sheet.placed.push(CamSheetNfp.place(item.id,
           item.requirement.id,
           variant,
@@ -218,12 +222,12 @@ class CamSheetNester {
         if (f.width - w > f.height - h) {
           if (f.width - w > SheetPolygon.EPS) free[index].push(f with {x: f.x + w, width: f.width - w});
           if (f.height - h > SheetPolygon.EPS) {
-            free[index].push(new FreeRect(x: f.x, y: f.y + h, width: w,
+            free[index].push(FreeRect(x: f.x, y: f.y + h, width: w,
               height: f.height - h));
           }
         } else {
           if (f.width - w > SheetPolygon.EPS) {
-            free[index].push(new FreeRect(x: f.x + w, y: f.y, width: f.width - w,
+            free[index].push(FreeRect(x: f.x + w, y: f.y, width: f.width - w,
               height: h));
           }
           if (f.height - h > SheetPolygon.EPS) free[index].push(f with {y: f.y + h, height: f.height - h});
@@ -243,7 +247,8 @@ class CamSheetNester {
     return area;
   }
   static function remnantRects(sheet:Slot, spacing:Float, minimum:Float):Array<SheetRemnant> {
-    var xs = [0.0, sheet.width], ys = [0.0, sheet.height];
+    var xs = [0.0, sheet.width];
+    var ys = [0.0, sheet.height];
     for (part in sheet.placed) {
       for (loop in part.shape) {
         for (p in loop) {
@@ -258,7 +263,7 @@ class CamSheetNester {
     }
     function axis(values:Array<Float>):Array<Float> {
       values.sort((a, b) -> std.Comparison.compare(a, b));
-      var unique:Array<Float> = [];
+      final unique:Array<Float> = [];
       for (v in values) {
         if (unique.length == 0 || v != unique[unique.length - 1]) unique.push(v);
       }
@@ -267,13 +272,17 @@ class CamSheetNester {
     }
     xs = axis(xs);
     ys = axis(ys);
-    var rectangles:Array<SheetRemnant> = [];
+    final rectangles:Array<SheetRemnant> = [];
     for (row in 0...ys.length - 1) {
-      var runs:Array<SheetRemnant> = [];
+      final runs:Array<SheetRemnant> = [];
       for (column in 0...xs.length - 1) {
-        var x = xs[column], y = ys[row], w = xs[column + 1] - x, h = ys[row + 1] - y;
+        final x = xs[column];
+        final y = ys[row];
+        final w = xs[column + 1] - x;
+        final h = ys[row + 1] - y;
         if (w < 0.0005 || h < 0.0005) continue;
-        var shape = SheetPolygon.rectangle(x, y, w, h), valid = true;
+        final shape = SheetPolygon.rectangle(x, y, w, h);
+        var valid = true;
         for (p in sheet.placed) {
           if (!SheetPolygon.separated(shape, p.shape, spacing)) {
             valid = false;
@@ -283,7 +292,7 @@ class CamSheetNester {
         if (!valid) continue;
         if (runs.length > 0 && Math.abs(runs[runs.length - 1].x + runs[runs.length - 1].width - x)
           < SheetPolygon.EPS) {
-          var prev = runs[runs.length - 1];
+          final prev = runs[runs.length - 1];
           runs[runs.length - 1] = {id: prev.id, x: prev.x, y: prev.y, width: prev.width + w, height: prev.height};
         } else {
           runs.push({id: "", x: x, y: y, width: w, height: h});
@@ -292,7 +301,7 @@ class CamSheetNester {
       for (run in runs) {
         var extended = false;
         for (idx in 0...rectangles.length) {
-          var r = rectangles[idx];
+          final r = rectangles[idx];
           if (Math.abs(r.x - run.x) < SheetPolygon.EPS
             && Math.abs(r.width - run.width) < SheetPolygon.EPS
             && Math.abs(r.y + r.height - run.y) < SheetPolygon.EPS) {
@@ -304,7 +313,7 @@ class CamSheetNester {
         if (!extended) rectangles.push(run);
       }
     }
-    var retained = [for (r in rectangles) if (r.width >= minimum && r.height >= minimum) r];
+    final retained = [for (r in rectangles) if (r.width >= minimum && r.height >= minimum) r];
     return [for (i in 0...retained.length) {
       id: 'remnant-${sheet.index}-${i+1}',
       x: retained[i].x,
@@ -316,21 +325,21 @@ class CamSheetNester {
   public static function nest(requirements:Array<SheetPartRequirement>,
       stock:Array<CamNestStock>,
       options:CamNestOptions):CamNestResult {
-    var started = std.time.Clock.unixTime();
+    final started = std.time.Clock.unixTime();
     if (requirements == null || requirements.length == 0 || stock == null || stock.length == 0 || options == null
       || !Math.isFinite(options.toolDiameter) || options.toolDiameter <= 0 || !Math.isFinite(options.gap) || options.gap
       < 0 || !Math.isFinite(options.edgeMargin) || options.edgeMargin < 0) {
       throw "Invalid sheet nesting inputs";
     }
-    var step:Float = options.rotationStepDegrees ?? 90.0,
-      seed = options.seed ?? 1;
+    final step:Float = options.rotationStepDegrees ?? 90.0;
+    final seed = options.seed ?? 1;
     if (!Math.isFinite(step) || step < 1
       || step > 360) {
       throw "Rotation step must be 1..360 degrees; explicit angle lists may contain arbitrary angles";
     }
-    var captured = [for (req in requirements) capture(req, step)];
-    var empty = SheetProjectCodec.empty();
-    var record:SheetProjectRecord = {
+    final captured = [for (req in requirements) capture(req, step)];
+    final empty = SheetProjectCodec.empty();
+    final record:SheetProjectRecord = {
       schemaVersion: empty.schemaVersion,
       stockSpecs: [for (s in stock) s.stock],
       requirements: captured,
@@ -344,12 +353,14 @@ class CamSheetNester {
       if (req.quantity > 1000 - instanceCount) throw "Sheet nesting is limited to 1000 instances per batch";
       instanceCount += req.quantity;
     }
-    var stats = new CamNfpStats(), instances:Array<Instance> = [];
+    final stats = CamNfpStats();
+    final instances:Array<Instance> = [];
     for (req in captured) {
-      var shape = req.shape;
-      var angles = req.allowedAngles;
+      final shape = req.shape;
+      final angles = req.allowedAngles;
       if (shape == null || angles == null) throw 'Sheet requirement "${req.id}" is missing shape or angles';
-      var base = CamSheetNfp.decompose(shape, stats), variants:Array<CamNestVariant> = [];
+      final base = CamSheetNfp.decompose(shape, stats);
+      final variants:Array<CamNestVariant> = [];
       for (angle in angles) {
         variants.push({
           angle: angle,
@@ -358,7 +369,7 @@ class CamSheetNester {
         });
       }
       for (i in 0...req.quantity) {
-        var id = '${req.id}-${i+1}';
+        final id = '${req.id}-${i+1}';
         instances.push({
           id: id,
           requirement: req,
@@ -372,15 +383,15 @@ class CamSheetNester {
       b) -> a.area != b.area ? (a.area > b.area ? -1 : 1) : a.tie != b.tie
       ? (a.tie < b.tie ? -1 : 1) : std.Comparison.compare(a.id,
       b.id));
-    var margin = Math.ceil(options.edgeMargin / SheetPolygon.QUANTUM) * SheetPolygon.QUANTUM,
-      spacing = options.toolDiameter + options.gap;
-    var baseline = guillotine(instances, stock, margin, spacing),
-      sheets = pack(instances,
-        stock,
-        margin,
-        spacing,
-        stats),
-      engine = "no-fit";
+    final margin = Math.ceil(options.edgeMargin / SheetPolygon.QUANTUM) * SheetPolygon.QUANTUM;
+    final spacing = options.toolDiameter + options.gap;
+    final baseline = guillotine(instances, stock, margin, spacing);
+    var sheets = pack(instances,
+      stock,
+      margin,
+      spacing,
+      stats);
+    var engine = "no-fit";
     if (baseline != null && (sheets == null || sourceArea(baseline) < sourceArea(sheets) - SheetPolygon.EPS)) {
       sheets = baseline;
       engine = "guillotine-candidate";
@@ -389,13 +400,14 @@ class CamSheetNester {
       == null) {
       throw "No complete layout found with the requested sheets, rotations and deterministic search order";
     }
-    var plans:Array<SheetCutPlan> = [], total = 0.0;
-    var minimum:Float = options.minimumRemnantSide ?? 100.0;
+    final plans:Array<SheetCutPlan> = [];
+    var total = 0.0;
+    final minimum:Float = options.minimumRemnantSide ?? 100.0;
     if (!Math.isFinite(minimum) || minimum <= 0) throw "Minimum remnant side must be positive";
-    var batch = options.batchId ?? 'nest-$seed';
+    final batch = options.batchId ?? 'nest-$seed';
     for (sheet in sheets) {
       if (sheet.placed.length > 0) {
-        var plan:SheetCutPlan = {
+        final plan:SheetCutPlan = {
           schemaVersion: 2,
           id: '$batch-sheet-${sheet.index+1}',
           revision: 1,
@@ -418,7 +430,7 @@ class CamSheetNester {
           }],
           remnants: remnantRects(sheet, spacing, minimum)
         };
-        var checked = SheetPlanValidator.validate(plan, sheet.stock, captured);
+        final checked = SheetPlanValidator.validate(plan, sheet.stock, captured);
         if (!checked.valid) throw 'Nesting independent validation failed: ${checked.messages.join("; ")}';
         total += checked.partAreaMm2;
         plans.push(plan);
@@ -432,7 +444,7 @@ class CamSheetNester {
       }
       baselineCount = count;
     }
-    var result:CamNestResult = {
+    final result:CamNestResult = {
       plans: plans,
       requirements: captured,
       utilisation: total / sourceArea(sheets),
@@ -446,7 +458,9 @@ class CamSheetNester {
     return result;
   }
   public static function validateBatch(result:CamNestResult, stock:Array<SheetStockSpec>):Void {
-    var counts = new Map<String, Int>(), ids = new Map<String, Bool>(), batch:Null<String> = null;
+    final counts = Map<String, Int>();
+    final ids = Map<String, Bool>();
+    var batch:Null<String> = null;
     for (plan in result.plans) {
       if (ids.exists(plan.id) || (batch != null && plan.batchId != batch))
         throw "Mixed or duplicate nesting batch plans";
@@ -457,14 +471,14 @@ class CamSheetNester {
         if (s.id == plan.stockSpecId) found = s;
       }
       if (found == null) throw 'Missing stock specification "${plan.stockSpecId}"';
-      var checked = SheetPlanValidator.validate(plan, found, result.requirements);
+      final checked = SheetPlanValidator.validate(plan, found, result.requirements);
       if (!checked.valid) throw checked.messages.join("; ");
-      var freePlacements = plan.freePlacements;
+      final freePlacements = plan.freePlacements;
       if (freePlacements == null) throw 'Missing free placements on plan "${plan.id}"';
       for (p in freePlacements) {
         if (ids.exists(p.id)) throw "Duplicate nesting batch placement";
         ids.set(p.id, true);
-        var count = counts.get(p.requirementId) ?? 0;
+        final count = counts.get(p.requirementId) ?? 0;
         counts.set(p.requirementId, count + 1);
       }
     }

@@ -23,11 +23,8 @@ import std.document.ImportResolver;
 
 /** Capability wrapper carrying `archkit.BuildingExtension`s without coupling `core/componentkit/commands` to `archkit`. */
 class BuildingExtensionCapability implements ExtensionCapability {
-  public final extensions:Array<BuildingExtension>;
 
-  public function new(extensions:Array<BuildingExtension>) {
-    this.extensions = extensions;
-  }
+  public function new(public final extensions:Array<BuildingExtension>) {}
 }
 
 /**
@@ -38,11 +35,11 @@ class MateriaExtensions {
   /** Register all built-in Materia extensions into `catalog` (idempotent). */
   public static function install(?catalog:ExtensionCatalog):ExtensionCatalog {
     final target = catalog ?? ExtensionCatalog.builtin();
-    target.register(new SheetMetalExtension());
-    target.register(new FramingExtensionPlugin());
-    target.register(new AecDeliveryExtension());
-    target.register(new MechanicalBlueprintsExtension());
-    target.register(new SimkitBlueprintExtension());
+    target.register(SheetMetalExtension());
+    target.register(FramingExtensionPlugin());
+    target.register(AecDeliveryExtension());
+    target.register(MechanicalBlueprintsExtension());
+    target.register(SimkitBlueprintExtension());
     return target;
   }
 
@@ -50,7 +47,7 @@ class MateriaExtensions {
   public static function builtin():ExtensionCatalog return install(ExtensionCatalog.builtin());
 
   /** Fresh `ExtensionCatalog` populated with all built-in Materia extensions. */
-  public static function createBuiltin():ExtensionCatalog return install(new ExtensionCatalog());
+  public static function createBuiltin():ExtensionCatalog return install(ExtensionCatalog());
 
   /** All registered `archkit.BuildingExtension`s across `catalog` (defaulting to `builtin()`). */
   public static function buildingExtensions(?catalog:ExtensionCatalog):Array<BuildingExtension> {
@@ -93,7 +90,7 @@ private class SheetMetalExtension implements MateriaExtension {
   public function sessionCommandDomains(access:ExtensionSessionAccess):Array<ExtensionCommandDomain> return [
     {
       name: "cad",
-      build: () -> sheetCommands(new SheetCommandHandler(access.currentPartHxon))
+      build: () -> sheetCommands(SheetCommandHandler(access.currentPartHxon))
     }
   ];
 }
@@ -104,7 +101,7 @@ private class FramingExtensionPlugin implements MateriaExtension {
   public function id():String return "framingkit.authoring";
 
   public function capabilities():Array<ExtensionCapability> return [
-    new BuildingExtensionCapability(FramingAuthoring.extensions())
+    BuildingExtensionCapability(FramingAuthoring.extensions())
   ];
 }
 
@@ -119,7 +116,7 @@ private class AecDeliveryExtension implements MateriaExtension {
   public function commandDomains():Array<ExtensionCommandDomain> return [
     {
       name: "aec",
-      build: () -> aecCommands(new AecCommandHandler())
+      build: () -> aecCommands(AecCommandHandler())
     }
   ];
 }
@@ -140,5 +137,5 @@ private class SimkitBlueprintExtension implements MateriaExtension {
 
   public function id():String return "simkit.blueprint";
 
-  public function capabilities():Array<ExtensionCapability> return [new SimkitMjcfExportCapability()];
+  public function capabilities():Array<ExtensionCapability> return [SimkitMjcfExportCapability()];
 }

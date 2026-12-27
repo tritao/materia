@@ -33,14 +33,16 @@ class WireMotionKerf {
     for (value in velocities) {
       if (!Math.isFinite(value)) throw "Wire joint velocities must be finite";
     }
-    var q = solver.logical(positions),
-      rates = [for (axis in solver.axes) velocities[axis.jointIndices[0]] / axis.jointScale(0)];
-    var wires = WireTrajectoryChecks.installedWires(binding);
+    final q = solver.logical(positions);
+    final rates = [for (axis in solver.axes) velocities[axis.jointIndices[0]] / axis.jointScale(0)];
+    final wires = WireTrajectoryChecks.installedWires(binding);
     if (powerPerLength == null || powerPerLength.length != wires.length)
       throw "Motion kerf needs one effective cutting power per installed wire";
-    var process = binding.process;
+    final process = binding.process;
     if (process == null) throw "Motion kerf needs its process envelope";
-    var explicitPlanes = false, planeA = 0.0, planeB = 0.0;
+    var explicitPlanes = false;
+    var planeA = 0.0;
+    var planeB = 0.0;
     if (materialPlanes != null) {
       if (materialPlanes.length != 2 || !Math.isFinite(materialPlanes[0]) || !Math.isFinite(materialPlanes[1])
         || materialPlanes[0] == materialPlanes[1]) {
@@ -51,16 +53,17 @@ class WireMotionKerf {
       planeB = materialPlanes[1];
     }
     return [for (i in 0...wires.length) {
-      var wire = wires[i], guides = wire.guides(q);
-      var motion = new WireKerf(guides.left.concat(guides.right), [rates[0], 0, rates[1], rates[2], 0, rates[3]],
+      final wire = wires[i];
+      final guides = wire.guides(q);
+      final motion = WireKerf(guides.left.concat(guides.right), [rates[0], 0, rates[1], rates[2], 0, rates[3]],
         [0, 1, 0]);
-      var from = ((explicitPlanes ? planeA : wire.stationA) - wire.left.plane) / (wire.right.plane - wire.left.plane);
-      var to = ((explicitPlanes ? planeB : wire.stationB) - wire.left.plane) / (wire.right.plane - wire.left.plane);
-      var a = motion.at(from, material, powerPerLength[i], process.wireDiameter);
-      var b = motion.at(to, material, powerPerLength[i], process.wireDiameter);
-      var span = motion.range(Math.min(from, to), Math.max(from, to), material, powerPerLength[i],
+      final from = ((explicitPlanes ? planeA : wire.stationA) - wire.left.plane) / (wire.right.plane - wire.left.plane);
+      final to = ((explicitPlanes ? planeB : wire.stationB) - wire.left.plane) / (wire.right.plane - wire.left.plane);
+      final a = motion.at(from, material, powerPerLength[i], process.wireDiameter);
+      final b = motion.at(to, material, powerPerLength[i], process.wireDiameter);
+      final span = motion.range(Math.min(from, to), Math.max(from, to), material, powerPerLength[i],
         process.wireDiameter);
-      new WireStationKerf(springId: wire.springId, a:, b:, span:,
+      WireStationKerf(springId: wire.springId, a:, b:, span:,
         withinEnvelope: span.maxKerf <= process.maxKerf + 1e-12);
     }];
   }

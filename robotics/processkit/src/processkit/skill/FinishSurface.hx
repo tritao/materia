@@ -68,16 +68,6 @@ private enum FinishStage {
  * measured from observed joint positions and the current base localization.
  */
 class FinishSurface implements Skill {
-  public final navigator:Navigator;
-  public final manipulator:Manipulator;
-  public final robot:Robot;
-  public final map_T_surface:Transform3;
-  public final surface:WorkSurface;
-  public final spec:FinishSpec;
-  public final observePerception:(RobotSnapshot) -> PerceptionSnapshot;
-  public final runner:SurfacePlanRunner;
-  public final toolAdapter:ChannelToolAdapter;
-  public final processChannel:String;
   public final seed:Array<Float>;
   public final obstacles:CollisionDescription;
   public final toolPlanning:Null<ToolPlanningContext>;
@@ -85,7 +75,7 @@ class FinishSurface implements Skill {
   /** Cumulative coverage across every executed patch; available once planning succeeds. */
   public private(set) var coverage:Null<CoverageMap> = null;
 
-  final lifecycle:SkillLifecycle = new SkillLifecycle();
+  final lifecycle:SkillLifecycle = SkillLifecycle();
   var patches:Array<WorkPatch> = [];
   var patchIndex:Int = 0;
   var stage:FinishStage = Planning;
@@ -93,16 +83,16 @@ class FinishSurface implements Skill {
   var eventIndex:Int = 0;
   var toolOn:Bool = false;
 
-  public function new(navigator:Navigator,
-      manipulator:Manipulator,
-      robot:Robot,
-      map_T_surface:Transform3,
-      surface:WorkSurface,
-      spec:FinishSpec,
-      observePerception:(RobotSnapshot) -> PerceptionSnapshot,
-      runner:SurfacePlanRunner,
-      toolAdapter:ChannelToolAdapter,
-      processChannel:String,
+  public function new(public final navigator:Navigator,
+      public final manipulator:Manipulator,
+      public final robot:Robot,
+      public final map_T_surface:Transform3,
+      public final surface:WorkSurface,
+      public final spec:FinishSpec,
+      public final observePerception:(RobotSnapshot) -> PerceptionSnapshot,
+      public final runner:SurfacePlanRunner,
+      public final toolAdapter:ChannelToolAdapter,
+      public final processChannel:String,
       seed:Array<Float>,
       ?obstacles:CollisionDescription,
       ?toolPlanning:ToolPlanningContext) {
@@ -111,18 +101,8 @@ class FinishSurface implements Skill {
       || seed == null) {
       throw "FinishSurface requires navigation, a manipulator, a robot, a surface, a spec, and a seed";
     }
-    this.navigator = navigator;
-    this.manipulator = manipulator;
-    this.robot = robot;
-    this.map_T_surface = map_T_surface;
-    this.surface = surface;
-    this.spec = spec;
-    this.observePerception = observePerception;
-    this.runner = runner;
-    this.toolAdapter = toolAdapter;
-    this.processChannel = processChannel;
     this.seed = seed.copy();
-    this.obstacles = obstacles ?? new CollisionDescription();
+    this.obstacles = obstacles ?? CollisionDescription();
     if (toolPlanning != null
       && (toolPlanning.tool.flangeTTcp.translation().sub(manipulator.flangeTTcp.translation()).norm()
       > 1e-6 || toolPlanning.tool.flangeTTcp.rotation().angularDistance(manipulator.flangeTTcp.rotation())
@@ -135,7 +115,7 @@ class FinishSurface implements Skill {
   public function start():Void {
     lifecycle.begin();
     try {
-      var result = WorkPatchPlanner.plan(surface,
+      final result = WorkPatchPlanner.plan(surface,
         map_T_surface,
         manipulator,
         spec.maxPatchWidth,
@@ -168,7 +148,7 @@ class FinishSurface implements Skill {
         return;
       }
       patches = result.patches;
-      coverage = new CoverageMap(surface, spec.coverageCellSize);
+      coverage = CoverageMap(surface, spec.coverageCellSize);
       patchIndex = 0;
       beginPatch(patchIndex);
     } catch (error:Exception) {
@@ -186,12 +166,12 @@ class FinishSurface implements Skill {
       case Planning:
         lifecycle.fail("FinishSurface reached update() before a patch was staged");
       case NavigatingToPatch:
-        var goTo:Null<GoTo> = currentGoTo;
+        final goTo:Null<GoTo> = currentGoTo;
         if (goTo == null) {
           lifecycle.fail("FinishSurface has no active navigation task");
           return lifecycle.status();
         }
-        var navStatus = goTo.update(snapshot, durationSeconds);
+        final navStatus = goTo.update(snapshot, durationSeconds);
         switch navStatus {
           case SkillStatus.Running:
           case SkillStatus.Succeeded:
@@ -225,8 +205,8 @@ class FinishSurface implements Skill {
   public function result():Null<SkillResult> return lifecycle.result();
 
   function beginPatch(index:Int):Void {
-    var patch = patches[index];
-    var goTo = new GoTo(navigator, new NavigationGoal(patch.basePose, surface.frameId, 0.02, 0.02), observePerception);
+    final patch = patches[index];
+    final goTo = GoTo(navigator, NavigationGoal(patch.basePose, surface.frameId, 0.02, 0.02), observePerception);
     currentGoTo = goTo;
     stage = NavigatingToPatch;
     goTo.start();
@@ -247,13 +227,13 @@ class FinishSurface implements Skill {
 
   function beginExecution():Void {
     try {
-      var patch = patches[patchIndex];
-      var estimate = navigator.navigation.localization.state();
+      final patch = patches[patchIndex];
+      final estimate = navigator.navigation.localization.state();
       if (estimate == null) throw "FinishSurface has no localization state to execute a patch from";
-      var baseWorld = SpatialOps.fromPose2(estimate.pose, 0.0);
-      var base_T_work = baseWorld.inverse().compose(map_T_surface);
+      final baseWorld = SpatialOps.fromPose2(estimate.pose, 0.0);
+      final base_T_work = baseWorld.inverse().compose(map_T_surface);
       runner.runPatch(patch, base_T_work, seed);
-      var runnerFailure = runner.failure();
+      final runnerFailure = runner.failure();
       if (runnerFailure != null) throw runnerFailure;
       eventIndex = 0;
       toolOn = false;
@@ -265,9 +245,9 @@ class FinishSurface implements Skill {
 
   function advanceExecution(snapshot:RobotSnapshot, dtSeconds:Float):Void {
     runner.update(dtSeconds);
-    var fired = runner.firedEvents();
+    final fired = runner.firedEvents();
     while (eventIndex < fired.length) {
-      var event = fired[eventIndex++];
+      final event = fired[eventIndex++];
       toolAdapter.apply(event);
       if (event.channel == processChannel) {
         toolOn = switch event.value {
@@ -280,20 +260,20 @@ class FinishSurface implements Skill {
         };
       }
     }
-    var runnerFailure = runner.failure();
+    final runnerFailure = runner.failure();
     if (runnerFailure != null) {
       lifecycle.fail(runnerFailure);
       return;
     }
     if (toolOn) {
-      var indices = runner.jointIndices();
-      var q = [for (index in indices) snapshot.positions.get(index)];
-      var estimate = navigator.navigation.localization.state();
+      final indices = runner.jointIndices();
+      final q = [for (index in indices) snapshot.positions.get(index)];
+      final estimate = navigator.navigation.localization.state();
       if (estimate != null) {
-        var baseWorld = SpatialOps.fromPose2(estimate.pose, 0.0);
-        var tcpWorld = baseWorld.compose(manipulator.tcpPose(q));
-        var local = map_T_surface.inverse().transformPointVec(tcpWorld.translation());
-        coverage?.markFootprint(new Vec2(local.x, local.y), spec.footprintRadius);
+        final baseWorld = SpatialOps.fromPose2(estimate.pose, 0.0);
+        final tcpWorld = baseWorld.compose(manipulator.tcpPose(q));
+        final local = map_T_surface.inverse().transformPointVec(tcpWorld.translation());
+        coverage?.markFootprint(Vec2(local.x, local.y), spec.footprintRadius);
       }
     }
     if (runner.completed()) {

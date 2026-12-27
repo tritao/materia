@@ -17,9 +17,9 @@ class EditorDomainRegistry {
 
   public static function create():Array<EditorDomain> {
     final domains:Array<EditorDomain> = [
-      new BlueprintDomain(),
-      new RecipeDomain(),
-      new ArchitectureDomain()
+      BlueprintDomain(),
+      RecipeDomain(),
+      ArchitectureDomain()
     ];
     for (factory in pluginFactories) domains.push(factory());
     return domains;

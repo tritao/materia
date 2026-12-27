@@ -36,7 +36,6 @@ import std.collections.ReadonlyArray;
 
 /** Serializable document feature backed by an authored constrained sketch. */
 class ConstrainedSketchFeature extends Feature {
-  public final openPath:Bool;
   private var authored:ConstrainedSketch;
   private final dimensionSlots:Map<String, Parameter>;
   private final dimensionKinds:Map<String, String>;
@@ -56,8 +55,6 @@ class ConstrainedSketchFeature extends Feature {
   public private(set) var support:Null<Feature>;
   public private(set) var supportSelection:Null<SelectionRecipe>;
   public private(set) var supportXDirection:Null<Vector>;
-  public private(set) var supportOffset:Float;
-  public private(set) var supportFlipped:Bool;
   /** The regions this feature takes from the sketch, by name; null means the default (see `selectedRegions`). */
   private var regionNames:Null<Array<String>> = null;
   /** Model geometry linked into the sketch (see `ExternalGeometry`). */
@@ -69,15 +66,15 @@ class ConstrainedSketchFeature extends Feature {
 
   public function new(authored:ConstrainedSketch, ?support:Feature, ?supportSelection:SelectionRecipe,
       ?supportXDirection:Vector,
-      supportOffset:Float = 0, supportFlipped:Bool = false, ?supportFace:Shape,
-      ?savedSupportFaceFingerprint:TopologyFingerprint, openPath:Bool = false) {
+      public private(set) var supportOffset:Float = 0, public private(set) var supportFlipped:Bool = false,
+      ?supportFace:Shape,
+      ?savedSupportFaceFingerprint:TopologyFingerprint, public final openPath:Bool = false) {
     super();
-    this.openPath = openPath;
     this.authored = authored.copy();
-    dimensionSlots = new Map();
-    dimensionKinds = new Map();
-    retiredDimensionSlots = new Map();
-    retiredDimensionKinds = new Map();
+    dimensionSlots = Map();
+    dimensionKinds = Map();
+    retiredDimensionSlots = Map();
+    retiredDimensionKinds = Map();
     lastDiagnostic = null;
     lastAttemptDiagnostic = null;
     lastSolveSeconds = 0;
@@ -92,9 +89,7 @@ class ConstrainedSketchFeature extends Feature {
     this.support = support;
     this.supportSelection = supportSelection;
     this.supportXDirection = supportXDirection;
-    this.supportOffset = supportOffset;
-    this.supportFlipped = supportFlipped;
-    var hasFaceReference = supportFace != null || savedSupportFaceFingerprint != null;
+    final hasFaceReference = supportFace != null || savedSupportFaceFingerprint != null;
     if ((support == null && (supportSelection != null || hasFaceReference || supportXDirection != null))
       || (support != null && (supportXDirection == null || (supportSelection == null && !hasFaceReference)))
       || (supportFace != null && savedSupportFaceFingerprint != null)) {
@@ -109,7 +104,7 @@ class ConstrainedSketchFeature extends Feature {
     supportFaceReference = null;
     for (constraint in authored.constraints()) {
       if (isDimensional(constraint.kind) && !constraint.reference) {
-        dimensionSlots.set(constraint.id, new Parameter(this, "constraint." + constraint.id,
+        dimensionSlots.set(constraint.id, Parameter(this, "constraint." + constraint.id,
           toCanonicalDimension(authored, constraint.kind, constraint.value),
           SketchConstraint.mustBePositive(constraint.kind) ? 0 : Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
           constraint.kind == "angle" ? ParameterKind.Angle : ParameterKind.Length));
@@ -127,16 +122,16 @@ class ConstrainedSketchFeature extends Feature {
 
   /** Chooses the regions as one undoable document change; null returns to the default. */
   public function selectRegions(names:Null<Array<String>>):Void {
-    var doc = document;
+    final doc = document;
     if (doc == null)
       throw "choosing regions requires an attached document feature";
-    var before = selectedRegions();
+    final before = selectedRegions();
     restoreRegionSelection(names);
-    doc.recordDocumentChange(new ConstrainedSketchRegionsChange(this, before, names));
+    doc.recordDocumentChange(ConstrainedSketchRegionsChange(this, before, names));
   }
 
   public function restoreRegionSelection(names:Null<Array<String>>):Void {
-    if (openPath && names != null) throw new ParametricError("An open path has no selectable regions");
+    if (openPath && names != null) throw ParametricError("An open path has no selectable regions");
     regionNames = names?.copy();
     markDirty();
   }
@@ -151,13 +146,13 @@ class ConstrainedSketchFeature extends Feature {
     var solved = committedSolution;
     var solvedFrom = authored;
     if (solved == null) {
-      var candidate = new ConstrainedSketch(Plane.XY(), authored.units, authored.settings);
+      final candidate = ConstrainedSketch(Plane.XY(), authored.units, authored.settings);
       for (point in authored.points())
         candidate.addPoint(point);
       for (entity in authored.entities())
         candidate.addEntity(entity);
       for (constraint in authored.constraints()) {
-        var slot = dimensionSlots.get(constraint.id);
+        final slot = dimensionSlots.get(constraint.id);
         candidate.addConstraint(slot == null
           ? constraint : constraint.withValue(fromCanonicalDimension(authored, constraint.kind, slot.value)));
       }
@@ -168,9 +163,9 @@ class ConstrainedSketchFeature extends Feature {
       }
       solvedFrom = candidate;
     }
-    var currentSolved = solved;
+    final currentSolved = solved;
     if (currentSolved == null) return [];
-    var geometry = SketchGeometry.build(solvedFrom, currentSolved);
+    final geometry = SketchGeometry.build(solvedFrom, currentSolved);
     defer geometry.close();
     return geometry.regions();
   }
@@ -181,103 +176,103 @@ class ConstrainedSketchFeature extends Feature {
 
   /** Exact regions matching this context's profile, including staged parameter and support edits. */
   public function profileForEvaluation(context:EvaluationContext):ProfileGeometry {
-    if (context.owner() != document) throw new ParametricError("sketch profile belongs to another document");
+    if (context.owner() != document) throw ParametricError("sketch profile belongs to another document");
     context.shape(this);
     if (pendingProfileContext == context && pendingProfile != null) return pendingProfile;
-    if (committedProfile == null) throw new ParametricError("sketch profile has not been evaluated");
+    if (committedProfile == null) throw ParametricError("sketch profile has not been evaluated");
     return committedProfile;
   }
 
   /** Solved sketch for this evaluation pass (staged or committed), including open-path sketches. */
   public function solvedForEvaluation(context:EvaluationContext):SolvedSketch {
-    if (context.owner() != document) throw new ParametricError("sketch belongs to another document");
+    if (context.owner() != document) throw ParametricError("sketch belongs to another document");
     context.shape(this);
     final solved = pendingSolution ?? committedSolution;
-    if (solved == null) throw new ParametricError("sketch has not been evaluated");
+    if (solved == null) throw ParametricError("sketch has not been evaluated");
     return solved;
   }
 
   /** Resolved workplane for this evaluation pass (staged or committed). */
   public function workplaneForEvaluation(context:EvaluationContext):Plane {
-    if (context.owner() != document) throw new ParametricError("sketch belongs to another document");
+    if (context.owner() != document) throw ParametricError("sketch belongs to another document");
     context.shape(this);
     return pendingWorkplane ?? committedWorkplane ?? workplane();
   }
 
   /** Resolve the world workplane currently used to evaluate this sketch. */
   public function workplane():Plane {
-    var supportFeature = support;
+    final supportFeature = support;
     if (supportFeature == null)
       return authored.plane;
-    var supportShape = supportFeature.currentShape();
+    final supportShape = supportFeature.currentShape();
     if (supportShape == null)
-      throw new ParametricError("attached sketch support has no evaluated shape");
-    var xDir = supportXDirection;
+      throw ParametricError("attached sketch support has no evaluated shape");
+    final xDir = supportXDirection;
     if (xDir == null)
-      throw new ParametricError("attached sketch has no support X direction");
-    var faceRef = supportFaceReference;
+      throw ParametricError("attached sketch has no support X direction");
+    final faceRef = supportFaceReference;
     if (faceRef == null) {
-      var selection = supportSelection;
+      final selection = supportSelection;
       if (selection == null)
-        throw new ParametricError("attached sketch has no selected support face");
+        throw ParametricError("attached sketch has no selected support face");
       final owner = supportFeature.document;
       return FaceWorkplane.resolve(supportShape, selection, xDir, supportOffset, supportFlipped,
-        selection.elementName == null || owner == null ? null : new EvaluationContext(owner));
+        selection.elementName == null || owner == null ? null : EvaluationContext(owner));
     }
-    var face = faceRef.resolveFor(supportShape);
+    final face = faceRef.resolveFor(supportShape);
     defer face.close();
-    var result = FaceWorkplane.fromFace(face, xDir, supportOffset, supportFlipped);
+    final result = FaceWorkplane.fromFace(face, xDir, supportOffset, supportFlipped);
     return result;
   }
 
   /** Resolve an explicitly picked planar face on this sketch's support feature. */
   public function resolveSupportFace(fingerprint:TopologyFingerprint):Shape {
     if (support == null || supportFaceReference == null)
-      throw new ParametricError("constrained sketch has no repairable support face");
+      throw ParametricError("constrained sketch has no repairable support face");
     if (fingerprint == null || fingerprint.kind != CadKit.ShapeKind.Face
       || fingerprint.surfaceKind != CadKit.SurfaceKind.Plane) {
-      throw new ParametricError("replacement support must be a planar face");
+      throw ParametricError("replacement support must be a planar face");
     }
-    var source = support.currentShape();
+    final source = support.currentShape();
     if (source == null)
-      throw new ParametricError("support feature has no evaluated shape");
-    var resolution = TopologyResolver.resolve(source, fingerprint, CadKit.ShapeKind.Face);
+      throw ParametricError("support feature has no evaluated shape");
+    final resolution = TopologyResolver.resolve(source, fingerprint, CadKit.ShapeKind.Face);
     if (resolution.state != ReferenceState.Resolved) {
-      throw new ParametricError("selected face does not uniquely match a face on the sketch support",
+      throw ParametricError("selected face does not uniquely match a face on the sketch support",
         resolution.state);
     }
-    var face = source.subshape(CadKit.ShapeKind.Face, resolution.index);
+    final face = source.subshape(CadKit.ShapeKind.Face, resolution.index);
     if (face.surfaceKind() != CadKit.SurfaceKind.Plane) {
       face.close();
-      throw new ParametricError("replacement support must be a planar face");
+      throw ParametricError("replacement support must be a planar face");
     }
     return face;
   }
 
   /** Apply a user-confirmed support-face replacement as one document change. */
   public function repairSupportFace(fingerprint:TopologyFingerprint):Void {
-    var doc = document;
+    final doc = document;
     if (doc == null)
-      throw new ParametricError("support-face repair requires an attached feature");
-    var reference = supportFaceReference;
+      throw ParametricError("support-face repair requires an attached feature");
+    final reference = supportFaceReference;
     if (reference == null)
-      throw new ParametricError("constrained sketch has no support-face reference");
-    var replacement = resolveSupportFace(fingerprint);
+      throw ParametricError("constrained sketch has no support-face reference");
+    final replacement = resolveSupportFace(fingerprint);
     defer replacement.close();
-    var beforeFingerprint = reference.fingerprintData();
-    var beforeState = reference.state;
-    var afterFingerprint = TopologyFingerprint.capture(replacement);
+    final beforeFingerprint = reference.fingerprintData();
+    final beforeState = reference.state;
+    final afterFingerprint = TopologyFingerprint.capture(replacement);
     reference.rebind(replacement);
     markDirty();
-    doc.recordDocumentChange(new ConstrainedSketchSupportFaceChange(this, beforeFingerprint, beforeState,
+    doc.recordDocumentChange(ConstrainedSketchSupportFaceChange(this, beforeFingerprint, beforeState,
       afterFingerprint));
   }
 
   /** Restore one side of a support-face change without recording nested history. */
   public function restoreSupportFaceReference(fingerprint:TopologyFingerprint, state:ReferenceState):Void {
-    var reference = supportFaceReference;
+    final reference = supportFaceReference;
     if (reference == null)
-      throw new ParametricError("constrained sketch has no support-face reference");
+      throw ParametricError("constrained sketch has no support-face reference");
     var replacement:Null<Shape> = null;
     if (state == ReferenceState.Resolved || state == ReferenceState.Remapped)
       replacement = resolveSupportFace(fingerprint);
@@ -294,11 +289,11 @@ class ConstrainedSketchFeature extends Feature {
 
   /** Where the sketch lies now (see `ConstrainedSketchPlacement`). */
   public function placement():ConstrainedSketchPlacement {
-    var reference = supportFaceReference;
+    final reference = supportFaceReference;
     var face = reference?.fingerprintData() ?? pendingSupportFaceFingerprint;
     if (face == null && pendingSupportFace != null)
       face = TopologyFingerprint.capture(pendingSupportFace);
-    return new ConstrainedSketchPlacement(support, supportSelection, supportXDirection, supportOffset, supportFlipped,
+    return ConstrainedSketchPlacement(support, supportSelection, supportXDirection, supportOffset, supportFlipped,
       face, authored.plane);
   }
 
@@ -310,14 +305,14 @@ class ConstrainedSketchFeature extends Feature {
    */
   public function reorient(source:Feature, face:Shape, ?xDirection:Vector, offset:Float = 0,
       flipped:Bool = false):Void {
-    var doc = document;
+    final doc = document;
     if (doc == null)
-      throw new ParametricError("reorienting requires an attached document feature");
+      throw ParametricError("reorienting requires an attached document feature");
     if (face.kind() != CadKit.ShapeKind.Face || face.surfaceKind() != CadKit.SurfaceKind.Plane)
-      throw new ParametricError("a sketch can only be placed on a planar face");
+      throw ParametricError("a sketch can only be placed on a planar face");
     if (source == this || dependsOn(source, this))
-      throw new ParametricError("a sketch cannot be placed on a face that depends on it");
-    var before = placement();
+      throw ParametricError("a sketch cannot be placed on a face that depends on it");
+    final before = placement();
     var x = xDirection;
     if (x == null) {
       try
@@ -327,26 +322,26 @@ class ConstrainedSketchFeature extends Feature {
       catch (_:cadkit.CadKitError)
         x = authored.plane.xDirection;
     }
-    var finalX = x ?? authored.plane.xDirection;
-    var fingerprint = TopologyFingerprint.capture(face);
+    final finalX = x ?? authored.plane.xDirection;
+    final fingerprint = TopologyFingerprint.capture(face);
     // Refuses a face the x direction cannot lie in, before anything changes.
     FaceWorkplane.fromFace(face, finalX, offset, flipped);
-    var after = new ConstrainedSketchPlacement(source, null, x, offset, flipped, fingerprint, authored.plane);
+    final after = ConstrainedSketchPlacement(source, null, x, offset, flipped, fingerprint, authored.plane);
     restorePlacement(after);
-    doc.recordDocumentChange(new ConstrainedSketchPlacementChange(this, before, after));
+    doc.recordDocumentChange(ConstrainedSketchPlacementChange(this, before, after));
   }
 
   /** Freezes the sketch on the plane it lies on now, with no link to the model (its geometry does not move). One undoable change. */
   public function detachPlacement():Void {
-    var doc = document;
+    final doc = document;
     if (doc == null)
-      throw new ParametricError("detaching requires an attached document feature");
+      throw ParametricError("detaching requires an attached document feature");
     if (support == null)
       return;
-    var before = placement();
-    var after = new ConstrainedSketchPlacement(null, null, null, 0, false, null, workplane());
+    final before = placement();
+    final after = ConstrainedSketchPlacement(null, null, null, 0, false, null, workplane());
     restorePlacement(after);
-    doc.recordDocumentChange(new ConstrainedSketchPlacementChange(this, before, after));
+    doc.recordDocumentChange(ConstrainedSketchPlacementChange(this, before, after));
   }
 
   /** Puts a placement back (undo, redo and the two operations above). */
@@ -407,16 +402,16 @@ class ConstrainedSketchFeature extends Feature {
 
   /** Replace the full authored sketch as one undoable document change. */
   public function replaceSketch(sketch:ConstrainedSketch):Void {
-    var doc = document;
+    final doc = document;
     if (doc == null)
       throw "constrained sketch edits require an attached document feature";
     if (sketch == null)
       throw "replacement sketch must not be null";
-    var before = authored.copy();
-    var after = sketch.copy();
+    final before = authored.copy();
+    final after = sketch.copy();
     validateReferences(after);
     restoreSketch(after);
-    doc.recordDocumentChange(new ConstrainedSketchChange(this, before, after.copy()));
+    doc.recordDocumentChange(ConstrainedSketchChange(this, before, after.copy()));
   }
 
   public function removePoint(id:String):Void {
@@ -432,19 +427,19 @@ class ConstrainedSketchFeature extends Feature {
   }
 
   private function edit(change:(ConstrainedSketch) -> Void):Void {
-    var doc = document;
+    final doc = document;
     if (doc == null)
       throw "constrained sketch edits require an attached document feature";
-    var before = authored.copy();
-    var after = authored.copy();
+    final before = authored.copy();
+    final after = authored.copy();
     change(after);
     validateReferences(after);
     restoreSketch(after);
-    doc.recordDocumentChange(new ConstrainedSketchChange(this, before, after.copy()));
+    doc.recordDocumentChange(ConstrainedSketchChange(this, before, after.copy()));
   }
 
   public function restoreSketch(snapshot:ConstrainedSketch):Void {
-    var next = snapshot.copy();
+    final next = snapshot.copy();
     validateReferences(next);
     reconcileDimensionSlots(next);
     authored = next;
@@ -452,42 +447,42 @@ class ConstrainedSketchFeature extends Feature {
   }
 
   private function reconcileDimensionSlots(next:ConstrainedSketch):Void {
-    var required:Map<String, SketchConstraint> = new Map();
+    final required:Map<String, SketchConstraint> = Map();
     // Reference dimensions are measured, not parameters.
     for (constraint in next.constraints()) {
       if (isDimensional(constraint.kind) && !constraint.reference)
         required.set(constraint.id, constraint);
     }
 
-    var removedIds:Array<String> = [];
+    final removedIds:Array<String> = [];
     for (id => value in dimensionSlots) {
       if (required.exists(id))
         continue;
-      var slot = value;
+      final slot = value;
       removedIds.push(id);
       if (document != null) {
         for (named in document.namedParameters()) {
           if (named.contains(slot)) {
-            throw new ParametricError("cannot remove dimensional constraint " + id + " while named parameter "
+            throw ParametricError("cannot remove dimensional constraint " + id + " while named parameter "
               + named.name + " is bound; unbind the parameter first");
           }
         }
       }
     }
     for (id => value in required) {
-      var constraint = value;
+      final constraint = value;
       var existingKind = dimensionKinds.get(id);
       if (existingKind == null)
         existingKind = retiredDimensionKinds.get(id);
       if (existingKind != null && existingKind != constraint.kind) {
-        throw new ParametricError("cannot change the kind of a dimensional constraint while preserving its parameter: "
+        throw ParametricError("cannot change the kind of a dimensional constraint while preserving its parameter: "
           + id);
       }
     }
 
     for (id in removedIds) {
-      var slot = dimensionSlots.get(id);
-      var kind = dimensionKinds.get(id);
+      final slot = dimensionSlots.get(id);
+      final kind = dimensionKinds.get(id);
       if (slot != null) {
         retiredDimensionSlots.set(id, slot);
         unregisterParameter(slot);
@@ -499,7 +494,7 @@ class ConstrainedSketchFeature extends Feature {
     }
 
     for (id => entry in required) {
-      var constraint = entry;
+      final constraint = entry;
       if (!dimensionSlots.exists(id)) {
         var slot = retiredDimensionSlots.get(id);
         if (slot != null) {
@@ -508,7 +503,7 @@ class ConstrainedSketchFeature extends Feature {
           registerParameter(slot);
           restoreDimensionValue(slot, toCanonicalDimension(next, constraint.kind, constraint.value));
         } else {
-          slot = new Parameter(this, "constraint." + id,
+          slot = Parameter(this, "constraint." + id,
             toCanonicalDimension(next, constraint.kind, constraint.value),
             SketchConstraint.mustBePositive(constraint.kind) ? 0 : Math.NEGATIVE_INFINITY, false,
             Math.POSITIVE_INFINITY,
@@ -583,8 +578,8 @@ class ConstrainedSketchFeature extends Feature {
   }
 
   private static function validateReferences(sketch:ConstrainedSketch):Void {
-    var pointIds:Map<String, Bool> = new Map();
-    var entityIds:Map<String, Bool> = new Map();
+    final pointIds:Map<String, Bool> = Map();
+    final entityIds:Map<String, Bool> = Map();
     for (point in sketch.points())
       pointIds.set(point.id, true);
     for (entity in sketch.entities()) {
@@ -595,11 +590,11 @@ class ConstrainedSketchFeature extends Feature {
       entityIds.set(entity.id, true);
     }
     for (constraint in sketch.constraints()) {
-      var firstIsPoint = SketchConstraint.referencesPoint(constraint.kind, 0);
+      final firstIsPoint = SketchConstraint.referencesPoint(constraint.kind, 0);
       if (firstIsPoint ? !pointIds.exists(constraint.first) : !entityIds.exists(constraint.first))
         throw "constraint references a missing object: " + constraint.id;
       if (constraint.second != null) {
-        var secondIsPoint = SketchConstraint.referencesPoint(constraint.kind, 1);
+        final secondIsPoint = SketchConstraint.referencesPoint(constraint.kind, 1);
         if (secondIsPoint ? !pointIds.exists(constraint.second) : !entityIds.exists(constraint.second))
           throw "constraint references a missing object: " + constraint.id;
       }
@@ -611,7 +606,7 @@ class ConstrainedSketchFeature extends Feature {
   }
 
   public function dimension(constraintId:String):Parameter {
-    var value = dimensionSlots.get(constraintId);
+    final value = dimensionSlots.get(constraintId);
     if (value == null)
       throw "constraint is not dimensional: " + constraintId;
     return value;
@@ -629,9 +624,9 @@ class ConstrainedSketchFeature extends Feature {
     return [for (feature in dependencyFeatures()) feature.id];
 
   override public function dependencyFeatures():ReadonlyArray<Feature> {
-    var result:Array<Feature> = support == null ? [] : [support];
+    final result:Array<Feature> = support == null ? [] : [support];
     for (external in externalList) {
-      var source = external.source;
+      final source = external.source;
       if (source != null && !result.contains(source))
         result.push(source);
     }
@@ -640,37 +635,37 @@ class ConstrainedSketchFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var plane = authored.plane;
-    var supportFeature = support;
+    final supportFeature = support;
     if (supportFeature != null) {
-      var xDir = supportXDirection;
+      final xDir = supportXDirection;
       if (xDir == null)
-        throw new ParametricError("attached sketch has no support X direction");
-      var faceRef = supportFaceReference;
-      var selection = supportSelection;
+        throw ParametricError("attached sketch has no support X direction");
+      final faceRef = supportFaceReference;
+      final selection = supportSelection;
       if (faceRef != null) {
-        var selectedFace = faceRef.resolveFor(context.shape(supportFeature));
+        final selectedFace = faceRef.resolveFor(context.shape(supportFeature));
         defer selectedFace.close();
         plane = FaceWorkplane.fromFace(selectedFace, xDir, supportOffset, supportFlipped);
       } else if (selection != null) {
         plane = FaceWorkplane.resolve(context.shape(supportFeature), selection, xDir,
           supportOffset, supportFlipped, context);
       } else {
-        throw new ParametricError("attached sketch has no selected support face");
+        throw ParametricError("attached sketch has no selected support face");
       }
     }
-    var candidate = new ConstrainedSketch(plane, authored.units, authored.settings);
+    final candidate = ConstrainedSketch(plane, authored.units, authored.settings);
     for (point in authored.points())
       candidate.addPoint(point);
     for (entity in authored.entities())
       candidate.addEntity(entity);
     for (constraint in authored.constraints()) {
-      var slot = dimensionSlots.get(constraint.id);
-      var value = slot == null ? constraint.value : fromCanonicalDimension(authored, constraint.kind, slot.value);
+      final slot = dimensionSlots.get(constraint.id);
+      final value = slot == null ? constraint.value : fromCanonicalDimension(authored, constraint.kind, slot.value);
       candidate.addConstraint(constraint.withValue(value));
     }
     refreshExternals(context, plane, candidate);
     var solved:SolvedSketch;
-    var solveStarted = std.time.Clock.unixTime();
+    final solveStarted = std.time.Clock.unixTime();
     try {
       solved = candidate.solve(committedSolution, () -> context.isCancelled());
     } catch (error:Exception) {
@@ -685,7 +680,7 @@ class ConstrainedSketchFeature extends Feature {
     lastSolveSeconds = std.time.Clock.unixTime() - solveStarted;
     context.recordSketchSolve(lastSolveSeconds);
     context.checkCancelled();
-    var profileStarted = std.time.Clock.unixTime();
+    final profileStarted = std.time.Clock.unixTime();
     var profile:cadkit.modeling.Model;
     var geometry:Null<ProfileGeometry> = null;
     try {
@@ -718,7 +713,7 @@ class ConstrainedSketchFeature extends Feature {
     context.recordSketchProfile(lastProfileBuildSeconds);
     try {
       context.checkCancelled();
-      var result = EvaluationResult.fromShape(profile.shape.cloneShape());
+      final result = EvaluationResult.fromShape(profile.shape.cloneShape());
       profile.close();
       pendingSolution = solved;
       pendingProfile = geometry;
@@ -765,7 +760,7 @@ class ConstrainedSketchFeature extends Feature {
     return addExternal("axis", null, null, mode, axis);
 
   private function addExternal(kind:String, source:Null<Feature>, element:Null<Shape>, mode:String, axis:Int):String {
-    var ids = addExternals([new ExternalRequest(kind, source, element, axis)], mode, "");
+    final ids = addExternals([ExternalRequest(kind, source, element, axis)], mode, "");
     return ids[0];
   }
 
@@ -778,12 +773,12 @@ class ConstrainedSketchFeature extends Feature {
   public function addExternalFaceOutline(source:Feature, face:Shape, mode:String = "reference"):String {
     if (document == null)
       throw "external geometry requires an attached document feature";
-    var factor = LengthUnit.tryMillimetresPerUnit(authored.units);
+    final factor = LengthUnit.tryMillimetresPerUnit(authored.units);
     if (factor == null)
       throw "unsupported sketch length unit: " + authored.units;
-    var plane = workplane();
+    final plane = workplane();
     return ExternalProjection.withOutline(face, plane, factor, edges -> {
-      final requests = [for (edge in edges) new ExternalRequest("edge", source, edge, 0)];
+      final requests = [for (edge in edges) ExternalRequest("edge", source, edge, 0)];
       final group = freshExternalId(externalList, authored, "g");
       addExternals(requests, mode, group);
       return group;
@@ -791,31 +786,32 @@ class ConstrainedSketchFeature extends Feature {
   }
 
   private function addExternals(requests:Array<ExternalRequest>, mode:String, group:String):Array<String> {
-    var doc = document;
+    final doc = document;
     if (doc == null)
       throw "external geometry requires an attached document feature";
     if (mode != "reference" && mode != "defining")
       throw "external geometry is \"reference\" or \"defining\", not " + mode;
-    var plane = workplane();
-    var factor = LengthUnit.tryMillimetresPerUnit(authored.units);
+    final plane = workplane();
+    final factor = LengthUnit.tryMillimetresPerUnit(authored.units);
     if (factor == null)
       throw "unsupported sketch length unit: " + authored.units;
-    var before = authored.copy(), beforeExternals = externalList.copy();
-    var after = authored.copy();
-    var next = externalList.copy();
-    var ids:Array<String> = [];
+    final before = authored.copy();
+    final beforeExternals = externalList.copy();
+    final after = authored.copy();
+    final next = externalList.copy();
+    final ids:Array<String> = [];
     for (request in requests) {
       final reqElement = request.element;
-      var projected = switch request.kind {
+      final projected = switch request.kind {
         case "edge": ExternalProjection.edge(reqElement
-          ?? throw new ParametricError("edge projection requires an element"), plane, factor);
+          ?? throw ParametricError("edge projection requires an element"), plane, factor);
         case "vertex": ExternalProjection.vertex(reqElement
-          ?? throw new ParametricError("vertex projection requires an element"), plane, factor);
+          ?? throw ParametricError("vertex projection requires an element"), plane, factor);
         case "origin": ExternalProjection.origin(plane, factor);
         default: ExternalProjection.axis(plane, factor, request.axis);
       };
-      var id = freshExternalId(next, after, "x");
-      var external = new ExternalGeometry(id, request.kind, projected.shape, request.source, mode, request.axis, null,
+      final id = freshExternalId(next, after, "x");
+      final external = ExternalGeometry(id, request.kind, projected.shape, request.source, mode, request.axis, null,
         group);
       final reqSource = request.source;
       if (reqElement != null && reqSource != null)
@@ -826,41 +822,42 @@ class ConstrainedSketchFeature extends Feature {
     }
     restoreSketch(after);
     restoreExternals(next);
-    doc.recordDocumentChange(new ConstrainedSketchExternalChange(this, before, after.copy(), beforeExternals,
+    doc.recordDocumentChange(ConstrainedSketchExternalChange(this, before, after.copy(), beforeExternals,
       next.copy()));
     return ids;
   }
 
   /** The externals an id stands for: every edge of an outline when it is a group id, otherwise the one external. */
   private function membersOf(id:String):Array<ExternalGeometry> {
-    var members = [for (external in externalList) if (external.group == id) external];
+    final members = [for (external in externalList) if (external.group == id) external];
     return members.length > 0 ? members : [externalList[externalIndex(id)]];
   }
 
   /** Switches an external between "reference" (construction) and "defining" (part of profiles), as one undoable change. */
   public function setExternalMode(id:String, mode:String):Void {
-    var doc = document;
+    final doc = document;
     if (doc == null)
       throw "external geometry requires an attached document feature";
     if (mode != "reference" && mode != "defining")
       throw "external geometry is \"reference\" or \"defining\", not " + mode;
-    var members = membersOf(id);
-    var before = authored.copy(), beforeExternals = externalList.copy();
-    var after = authored.copy();
-    var next = externalList.copy();
+    final members = membersOf(id);
+    final before = authored.copy();
+    final beforeExternals = externalList.copy();
+    final after = authored.copy();
+    final next = externalList.copy();
     for (member in members) {
       for (entity in authored.entities()) {
         if (entity.id == member.id)
           after.replaceEntity(entity.asConstruction(mode == "reference"));
       }
-      var found = externalIndex(member.id);
-      var changed = next[found].copy();
+      final found = externalIndex(member.id);
+      final changed = next[found].copy();
       changed.mode = mode;
       next[found] = changed;
     }
     restoreSketch(after);
     restoreExternals(next);
-    doc.recordDocumentChange(new ConstrainedSketchExternalChange(this, before, after.copy(), beforeExternals,
+    doc.recordDocumentChange(ConstrainedSketchExternalChange(this, before, after.copy(), beforeExternals,
       next.copy()));
   }
 
@@ -869,19 +866,20 @@ class ConstrainedSketchFeature extends Feature {
     visible ones), and no longer follows the model. One undoable change.
    */
   public function breakExternalLink(id:String):Void {
-    var doc = document;
+    final doc = document;
     if (doc == null)
       throw "external geometry requires an attached document feature";
-    var members = membersOf(id);
-    var before = authored.copy(), beforeExternals = externalList.copy();
-    var after = authored.copy();
-    var next = externalList.copy();
+    final members = membersOf(id);
+    final before = authored.copy();
+    final beforeExternals = externalList.copy();
+    final after = authored.copy();
+    final next = externalList.copy();
     for (external in members) {
       for (constraintId in external.constraintIds()) {
         for (constraint in authored.constraints()) {
           if (constraint.id == constraintId) {
             after.removeConstraint(constraintId);
-            final cursor = new std.text.TextCursor(constraintId);
+            final cursor = std.text.TextCursor(constraintId);
             for (_ in 0...4) {
               if (cursor.advance() < 0) break;
             }
@@ -894,23 +892,24 @@ class ConstrainedSketchFeature extends Feature {
     }
     restoreSketch(after);
     restoreExternals(next);
-    doc.recordDocumentChange(new ConstrainedSketchExternalChange(this, before, after.copy(), beforeExternals,
+    doc.recordDocumentChange(ConstrainedSketchExternalChange(this, before, after.copy(), beforeExternals,
       next.copy()));
   }
 
   /** Removes an external and its geometry; refused (and nothing changed) while a constraint of the user's still names it. */
   public function removeExternal(id:String):Void {
-    var doc = document;
+    final doc = document;
     if (doc == null)
       throw "external geometry requires an attached document feature";
-    var members = membersOf(id);
-    var before = authored.copy(), beforeExternals = externalList.copy();
-    var after = authored.copy();
-    var next = externalList.copy();
+    final members = membersOf(id);
+    final before = authored.copy();
+    final beforeExternals = externalList.copy();
+    final after = authored.copy();
+    final next = externalList.copy();
     for (external in members) {
       for (constraintId in external.constraintIds())
         after.removeConstraint(constraintId);
-      var entity = external.entityId();
+      final entity = external.entityId();
       if (entity != null)
         after.removeEntity(entity);
       for (pointId in external.pointIds())
@@ -919,13 +918,13 @@ class ConstrainedSketchFeature extends Feature {
     }
     restoreSketch(after);
     restoreExternals(next);
-    doc.recordDocumentChange(new ConstrainedSketchExternalChange(this, before, after.copy(), beforeExternals,
+    doc.recordDocumentChange(ConstrainedSketchExternalChange(this, before, after.copy(), beforeExternals,
       next.copy()));
   }
 
   /** Points a dangling external at another element of the source, one of `externalCandidates`, or one the user picked (see `TopologyReference.retarget`). */
   public function retargetExternal(id:String, replacement:TopologyFingerprint):Void {
-    var reference = externalList[externalIndex(id)].reference;
+    final reference = externalList[externalIndex(id)].reference;
     if (reference == null)
       throw "that external has no link to the model";
     reference.retarget(replacement);
@@ -933,7 +932,7 @@ class ConstrainedSketchFeature extends Feature {
 
   /** What a dangling external could mean, best first (empty when the model element is simply gone). */
   public function externalCandidates(id:String):ReadonlyArray<TopologyFingerprint> {
-    var reference = externalList[externalIndex(id)].reference;
+    final reference = externalList[externalIndex(id)].reference;
     return reference?.candidates() ?? [];
   }
 
@@ -972,7 +971,7 @@ class ConstrainedSketchFeature extends Feature {
 
   private function freshExternalId(externals:Array<ExternalGeometry>, sketch:ConstrainedSketch, prefix:String):String {
     var number = 0;
-    var taken = function(id:String):Bool {
+    final taken = function(id:String):Bool {
       for (external in externals) {
         if (external.id == id || external.group == id)
           return true;
@@ -995,7 +994,7 @@ class ConstrainedSketchFeature extends Feature {
   /** Finds each external in the model again and moves its geometry in `candidate` to match; an external that cannot be found keeps its last geometry and is marked dangling. */
   private function refreshExternals(context:EvaluationContext, plane:Plane, candidate:ConstrainedSketch):Void {
     pendingExternals = [];
-    var factor = LengthUnit.tryMillimetresPerUnit(authored.units);
+    final factor = LengthUnit.tryMillimetresPerUnit(authored.units);
     if (factor == null)
       return;
     for (external in externalList) {
@@ -1006,16 +1005,17 @@ class ConstrainedSketchFeature extends Feature {
           case "origin": found = ExternalProjection.origin(plane, factor);
           case "axis": found = ExternalProjection.axis(plane, factor, external.axis);
           default:
-            var reference = external.reference, source = external.source;
+            final reference = external.reference;
+            final source = external.source;
             if (reference == null || source == null)
-              throw new ParametricError("the link to the model is detached");
-            var element = reference.resolveFor(context.shape(source));
+              throw ParametricError("the link to the model is detached");
+            final element = reference.resolveFor(context.shape(source));
             defer element.close();
             found = external.kind == "vertex" ? ExternalProjection.vertex(element, plane,
               factor) : ExternalProjection.edge(element, plane, factor);
         }
         if (found.shape != external.shape)
-          throw new ParametricError("the model element is now a " + found.shape + ", not a " + external.shape);
+          throw ParametricError("the model element is now a " + found.shape + ", not a " + external.shape);
         projected = found;
         external.state = "linked";
         external.message = "";
@@ -1029,7 +1029,7 @@ class ConstrainedSketchFeature extends Feature {
       final linked = projected;
       if (linked != null) {
         ExternalProjection.refresh(external, linked, candidate);
-        pendingExternals.push(new ExternalRefresh(external, linked));
+        pendingExternals.push(ExternalRefresh(external, linked));
       }
     }
   }
@@ -1037,13 +1037,13 @@ class ConstrainedSketchFeature extends Feature {
   /** The face of the chosen regions; an error naming what the sketch has now when one of them is gone. */
   private function regionProfile(candidate:ConstrainedSketch, solved:SolvedSketch,
       names:Array<String>):cadkit.modeling.Sketch {
-    var geometry = SketchGeometry.build(candidate, solved);
+    final geometry = SketchGeometry.build(candidate, solved);
     var regions:ReadonlyArray<SketchRegion>;
     {
       defer geometry.close();
       regions = geometry.regions();
     }
-    var chosen:Array<SketchRegion> = [];
+    final chosen:Array<SketchRegion> = [];
     for (name in names) {
       var found:Null<SketchRegion> = null;
       for (region in regions) {
@@ -1052,7 +1052,7 @@ class ConstrainedSketchFeature extends Feature {
       }
       final matched = found;
       if (matched == null) {
-        throw new ParametricError("sketch region " + name + " no longer exists; the sketch has "
+        throw ParametricError("sketch region " + name + " no longer exists; the sketch has "
           + [for (region in regions) region.name].join(", "));
       }
       chosen.push(matched);
@@ -1101,25 +1101,12 @@ class ConstrainedSketchFeature extends Feature {
 
 /** An external and where the model puts it now, held until the evaluation is committed. */
 private class ExternalRequest {
-  public final kind:String;
-  public final source:Null<Feature>;
-  public final element:Null<Shape>;
-  public final axis:Int;
 
-  public function new(kind:String, source:Null<Feature>, element:Null<Shape>, axis:Int) {
-    this.kind = kind;
-    this.source = source;
-    this.element = element;
-    this.axis = axis;
-  }
+  public function new(public final kind:String, public final source:Null<Feature>, public final element:Null<Shape>,
+      public final axis:Int) {}
 }
 
 private class ExternalRefresh {
-  public final external:ExternalGeometry;
-  public final projected:ProjectedCurve;
 
-  public function new(external:ExternalGeometry, projected:ProjectedCurve) {
-    this.external = external;
-    this.projected = projected;
-  }
+  public function new(public final external:ExternalGeometry, public final projected:ProjectedCurve) {}
 }

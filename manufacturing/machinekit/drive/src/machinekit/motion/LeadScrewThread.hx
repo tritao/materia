@@ -24,22 +24,17 @@ enum LeadScrewHand {
 class LeadScrewThread {
   /** Assumed rolling efficiency for the generic ball-race family. */
   public static inline final BALL_EFFICIENCY:Float = 0.9;
-  public final family:LeadScrewThreadFamily;
-  public final screwDiameter:Float;
-  public final pitch:Float;
-  public final starts:Int;
-  public final hand:LeadScrewHand;
   /** Positive axial distance per revolution, independent of handedness. */
   public final lead:Float;
   public final designation:String;
   /** Explicit catalogue or assumed race root, mm; required for ball screws. */
   public final raceRootDiameter:Null<Float>;
 
-  public function new(family:LeadScrewThreadFamily,
-      screwDiameter:Float,
-      pitch:Float,
-      starts:Int = 1,
-      hand:LeadScrewHand = RightHand,
+  public function new(public final family:LeadScrewThreadFamily,
+      public final screwDiameter:Float,
+      public final pitch:Float,
+      public final starts:Int = 1,
+      public final hand:LeadScrewHand = RightHand,
       ?raceRootDiameter:Float) {
     if (family == null) throw "Lead screw thread needs a family";
     if (!(screwDiameter > 0)
@@ -55,17 +50,12 @@ class LeadScrewThread {
     if (family != Ball && raceRootDiameter != null) throw "Only a ball race has a stated race root";
     if (starts < 1) throw "Lead screw thread needs at least one start";
     if (hand == null) throw "Lead screw thread needs a hand";
-    var calculatedLead = pitch * starts;
+    final calculatedLead = pitch * starts;
     if (!Math.isFinite(calculatedLead)) throw "Lead screw thread lead is too large";
-    this.family = family;
-    this.screwDiameter = screwDiameter;
-    this.pitch = pitch;
-    this.starts = starts;
-    this.hand = hand;
     this.raceRootDiameter = raceRootDiameter;
     lead = calculatedLead;
-    var familyCode = family == MetricTrapezoidal ? "TR" : family == Acme ? "ACME" : "BALL";
-    var handCode = hand == RightHand ? "RH" : "LH";
+    final familyCode = family == MetricTrapezoidal ? "TR" : family == Acme ? "ACME" : "BALL";
+    final handCode = hand == RightHand ? "RH" : "LH";
     designation = '${familyCode}-D${Dimension.format(screwDiameter)}-P${Dimension.format(pitch)}-S$starts-$handCode';
   }
 
@@ -76,7 +66,7 @@ class LeadScrewThread {
 
   /** The common face-thread value retains this family's profile and positive lead. */
   public function threadSpec(internal:Bool = false):ThreadSpec {
-    var profile = switch family {
+    final profile = switch family {
       case MetricTrapezoidal:
         materia.project.ThreadSpecData.ThreadProfile.Trapezoidal;
       case Acme:
@@ -84,7 +74,7 @@ class LeadScrewThread {
       case Ball:
         materia.project.ThreadSpecData.ThreadProfile.Ball;
     };
-    return new ThreadSpec(designation,
+    return ThreadSpec(designation,
       screwDiameter,
       pitch,
       starts,
@@ -104,9 +94,9 @@ class LeadScrewThread {
   public function efficiency(friction:Float = 0.1):Float {
     if (!(friction >= 0) || !Math.isFinite(friction)) throw "Lead screw friction must be non-negative";
     if (family == Ball) return BALL_EFFICIENCY;
-    var pitchDiameter = screwDiameter - pitch / 2;
-    var leadAngle = Math.atan(lead / (Math.PI * pitchDiameter));
-    var frictionAngle = Math.atan(friction / Math.cos(15 * Math.PI / 180));
+    final pitchDiameter = screwDiameter - pitch / 2;
+    final leadAngle = Math.atan(lead / (Math.PI * pitchDiameter));
+    final frictionAngle = Math.atan(friction / Math.cos(15 * Math.PI / 180));
     return Math.tan(leadAngle) / Math.tan(leadAngle + frictionAngle);
   }
 
@@ -118,12 +108,12 @@ class LeadScrewThread {
    */
   public function rootDiameter():Float {
     if (family == Ball) {
-      var root = raceRootDiameter;
+      final root = raceRootDiameter;
       if (root == null) throw "Ball race root is missing";
       return root;
     }
     if (family == Acme) return screwDiameter - pitch;
-    var clearance = pitch <= 5 ? 0.25 : pitch <= 12 ? 0.5 : 1.0;
+    final clearance = pitch <= 5 ? 0.25 : pitch <= 12 ? 0.5 : 1.0;
     return screwDiameter - pitch - 2 * clearance;
   }
 
@@ -156,7 +146,7 @@ class LeadScrewThread {
       throw 'Unknown thread hand "$value"';
   };
 
-  public static function fromValues(v:ComponentValues):LeadScrewThread return new LeadScrewThread(familyFromToken(v.token("family")),
+  public static function fromValues(v:ComponentValues):LeadScrewThread return LeadScrewThread(familyFromToken(v.token("family")),
     v.number("screwDiameter"),
     v.number("pitch"),
     v.integer("starts"),
@@ -165,11 +155,11 @@ class LeadScrewThread {
 
   /** Compact thread identity including the explicit ball-race root when present. */
   public static function partNumberFromValues(v:ComponentValues):String {
-    var result = fromValues(v).designation;
+    final result = fromValues(v).designation;
     return v.token("family") == "Ball" ? result + "-R" + Dimension.format(v.number("raceRootDiameter")) : result;
   }
 
-  public static function toValues(t:LeadScrewThread):ComponentValues return new ComponentValues().setToken("family",
+  public static function toValues(t:LeadScrewThread):ComponentValues return ComponentValues().setToken("family",
     '${t.family}').setNumber("screwDiameter",
     t.screwDiameter).setNumber("pitch",
     t.pitch).setInteger("starts",

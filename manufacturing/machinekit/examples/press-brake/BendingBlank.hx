@@ -25,7 +25,9 @@ class BendingBlank extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    final pattern = FlatPattern.of(sheet), blanks:Array<Feature> = [], openings:Array<Feature> = [];
+    final pattern = FlatPattern.of(sheet);
+    final blanks:Array<Feature> = [];
+    final openings:Array<Feature> = [];
     for (region in pattern.regions()) {
       for (k => loop in region.loops()) {
         final solid = b.extrude(b.profile([for (segment in loop) edge(segment)], pattern.plane), sheet.thickness(),
@@ -40,11 +42,11 @@ class BendingBlank extends MachineComponent {
 
   static function edge(segment:Segment):ProfileEdge {
     if (segment.isLine()) {
-      return Straight(new Vector(segment.start.x, segment.start.y),
-        new Vector(segment.end.x, segment.end.y));
+      return Straight(Vector(segment.start.x, segment.start.y),
+        Vector(segment.end.x, segment.end.y));
     }
     final centre = segment.arcCenter();
-    return Arc(new Vector(centre.x, centre.y), segment.radius, segment.startAngle, segment.startAngle + segment.sweep,
+    return Arc(Vector(centre.x, centre.y), segment.radius, segment.startAngle, segment.startAngle + segment.sweep,
       segment.sweep < 0);
   }
 }

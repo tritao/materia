@@ -5,7 +5,7 @@ import std.bytes.Bytes;
 /** Each assembly in isolation, with the production machine's installed parts. */
 class HobberUnitPreview {
   static function unit(key:String):Bytes {
-    var machine = new FlexsplineHobber();
+    final machine = FlexsplineHobber();
     for (unit in machine.units) {
       if (unit.key == key) {
         return SceneArtifact.encode(AssemblyPreview.scene(unit,

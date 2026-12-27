@@ -16,12 +16,12 @@ class OpeningAlignmentInspector {
     if (current != null && current.driverSide != "") return;
     final reference = state.referenceFloor();
     final selected = current == null ? "none" : current.header.labels[0] + ":" + current.driver;
-    final options = new PropertyDescriptorOptions {
+    final options = PropertyDescriptorOptions {
       category = "Storey alignment",
       readOnly = state.draft != state.accepted,
       recordHistory = false
     };
-    options.options.push(new PropertyOption("none", "Unlinked"));
+    options.options.push(PropertyOption("none", "Unlinked"));
     for (level in plan.levels) {
       if (level.id == levelId) continue;
       for (wall in level.walls) {
@@ -33,7 +33,7 @@ class OpeningAlignmentInspector {
             for (side in ["centre", "start", "end"]) {
               final edge = side == "centre" ? "Centre" : side == "start" ? (vertical ? "South" : "West")
                 : vertical ? "North" : "East";
-              options.options.push(new PropertyOption(side + ":" + cut.id, title + " · " + edge));
+              options.options.push(PropertyOption(side + ":" + cut.id, title + " · " + edge));
             }
           }
         }
@@ -48,7 +48,7 @@ class OpeningAlignmentInspector {
         state.create(change) ? Applied : Rejected(state.message);
       default: Rejected("Select the opening again");
     };
-    result.push(new PropertyDescriptor("opening.align." + target, "Follow", PropertyType.Enum,
+    result.push(PropertyDescriptor("opening.align." + target, "Follow", PropertyType.Enum,
       () -> PropertyValue.Enum(selected), (_, _) -> {}, options));
   }
 }

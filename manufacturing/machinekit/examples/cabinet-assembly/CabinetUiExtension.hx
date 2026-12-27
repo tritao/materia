@@ -24,7 +24,7 @@ class CabinetUiExtension {
   };
 
   static function requireText(obj:JsonObject, name:String):String {
-    var v = obj.field(name);
+    final v = obj.field(name);
     if (v == null) throw 'Cabinet UI field "$name" needs a string';
     return switch v {
       case Text(s): s;
@@ -33,7 +33,7 @@ class CabinetUiExtension {
   }
 
   static function requireList(obj:JsonObject, name:String):Array<JsonValue> {
-    var v = obj.field(name);
+    final v = obj.field(name);
     if (v == null) throw 'Cabinet UI field "$name" needs an array';
     return switch v {
       case List(items): items;
@@ -42,29 +42,31 @@ class CabinetUiExtension {
   }
 
   public static function render(request:JsonValue):CabinetUiResponse {
-    var root = requireObject(request, "Cabinet UI request");
+    final root = requireObject(request, "Cabinet UI request");
     if (requireText(root, "protocol") != "materia.project-ui.v1") throw "Unsupported cabinet UI protocol";
-    var events = requireList(root, "actions");
-    var recipe = new CabinetProduct().recipe(), run = new AssemblyRun(recipe, "walkthrough");
+    final events = requireList(root, "actions");
+    final recipe = CabinetProduct().recipe();
+    var run = AssemblyRun(recipe, "walkthrough");
     for (item in events) {
-      var event = requireObject(item, "Cabinet UI event");
-      var kind = requireText(event, "kind"), id = requireText(event, "id");
+      final event = requireObject(item, "Cabinet UI event");
+      final kind = requireText(event, "kind");
+      final id = requireText(event, "id");
       switch kind {
         case "select":
         // Selection does not provide acceptance evidence.
         case "action":
           switch id {
             case "next":
-              var ready = run.ready();
+              final ready = run.ready();
               if (ready.length > 0) {
                 run.complete(ready[0].id,
                   "walkthrough",
                   CabinetAssembly.demonstrationEvidence(ready[0]));
               }
             case "reset":
-              run = new AssemblyRun(recipe, "walkthrough");
+              run = AssemblyRun(recipe, "walkthrough");
             case "rework":
-              var completed = run.completed();
+              final completed = run.completed();
               if (completed.length > 0) run.invalidate(completed[completed.length - 1]);
             default:
               throw 'Unknown cabinet walkthrough action "$id"';
@@ -73,8 +75,10 @@ class CabinetUiExtension {
           throw 'Unknown cabinet UI event "$kind"';
       }
     }
-    var ready = run.ready(), completed = run.completed(), next = ready.length == 0 ? null : ready[0];
-    var rows:Array<CabinetUiRow> = [
+    final ready = run.ready();
+    final completed = run.completed();
+    final next = ready.length == 0 ? null : ready[0];
+    final rows:Array<CabinetUiRow> = [
       {key: "mode", text: "Process walkthrough · synthetic evidence"},
       {key: "progress", text: '${completed.length}/${recipe.data.operations.length} operations reviewed'},
       {key: "status", text: next == null ? "Recipe review finished" : "Next: " + next.label}
@@ -87,11 +91,12 @@ class CabinetUiExtension {
       rows.push({key: "recovery", text: "Recovery: " + next.recovery});
     }
     rows.push({key: "fidelity", text: "Concept geometry; robot motion, tightening and electrical tests are pending."});
-    var active = next?.parts ?? [], installed = new Map<String, Bool>();
+    final active = next?.parts ?? [];
+    final installed = Map<String, Bool>();
     for (id in completed) {
       for (part in recipe.operation(id).parts) installed.set(part, true);
     }
-    var colours:Array<CabinetUiColour> = [for (part in recipe.data.parts) {
+    final colours:Array<CabinetUiColour> = [for (part in recipe.data.parts) {
       id: "project:" + part,
       r: active.contains(part) ? 1.0 : installed.exists(part) ? 0.25 : 0.55,
       g: active.contains(part) ? 0.65 : installed.exists(part) ? 0.75 : 0.58,

@@ -70,7 +70,7 @@ class HumanKitTests {
     if (!rejected) throw "A non-humanoid rig was accepted";
 
     final scene = Scene.create();
-    final human = new HumanCharacter(scene, worker, rig, null, "Worker");
+    final human = HumanCharacter(scene, worker, rig, null, "Worker");
     final height = human.height();
     if (height < 1.7 || height > 1.95) throw 'Unexpected worker height $height';
     final head = bonePos(human.pose, HumanBone.Head);
@@ -145,14 +145,16 @@ class HumanKitTests {
     final asset = AnimationAsset.load(assetDir() + "/quaternius-ual/ual-standard.glb");
     final rig = HumanoidRig.detect(asset);
     if (rig.mapping.name != "universal") throw 'The library character matched the ${rig.mapping.name} preset';
-    final human = new HumanCharacter(scene, asset, rig, null, "Universal");
+    final human = HumanCharacter(scene, asset, rig, null, "Universal");
     inRange(human.height(), 1.7, 1.95, "library character height");
     // Its fingers curl by the same joint turns, about the axis found on its own skeleton: in the rest pose a
     // light curl brings the middle fingertip toward the palm's face. (Its relaxed idle hand already starts
     // partly curled, so a full curl overshoots there; only the rest pose is held to this.)
     final depth = function():Float {
-      final frame = boneFrame(human.pose, HumanBone.HandR), wrist = bonePos(human.pose, HumanBone.HandR);
-      final knuckle = bonePos(human.pose, HumanBone.MiddleR), tip = human.fingertip(ArmR, HumanHand.MIDDLE);
+      final frame = boneFrame(human.pose, HumanBone.HandR);
+      final wrist = bonePos(human.pose, HumanBone.HandR);
+      final knuckle = bonePos(human.pose, HumanBone.MiddleR);
+      final tip = human.fingertip(ArmR, HumanHand.MIDDLE);
       if (tip == null) throw "Missing middle fingertip";
       var total = 0.0;
       for (axis in 0...3) total -= (tip[axis] - (wrist[axis] + knuckle[axis]) * 0.5) * frame[8 + axis];
@@ -208,17 +210,17 @@ class HumanKitTests {
     human.setCrouch(0.0);
     human.advance(0.0);
     // The planner crouches for a low surface and not for a shelf; the bundled worker, which cannot, refuses the low one.
-    final body = new HumanBody(human);
+    final body = HumanBody(human);
     final bench:HumanTargetBox = {center: [0.6, 0.0, 0.55], halfExtents: [0.2, 0.2, 0.05], yaw: 0.0};
     final shelf:HumanTargetBox = {center: [0.6, 0.0, 1.15], halfExtents: [0.2, 0.2, 0.05], yaw: 0.0};
-    final low = new ApproachFor([0.6, 0.0, 0.62], ArmR, 1.0, false, null, bench);
-    final lowJob = new HumanJob(body).add(low);
+    final low = ApproachFor([0.6, 0.0, 0.62], ArmR, 1.0, false, null, bench);
+    final lowJob = HumanJob(body).add(low);
     final planStart = std.time.Clock.unixTime();
     lowJob.advance(1.0 / 60.0);
     println('PLAN bench approach took ${Math.round((std.time.Clock.unixTime() - planStart) * 1000)} ms');
     if (lowJob.failure() != null) throw 'A bench was not reachable crouched: ${lowJob.failure()}';
-    final high = new ApproachFor([0.6, 0.0, 1.22], ArmR, 1.0, false, null, shelf);
-    final highJob = new HumanJob(body).add(high);
+    final high = ApproachFor([0.6, 0.0, 1.22], ArmR, 1.0, false, null, shelf);
+    final highJob = HumanJob(body).add(high);
     highJob.advance(1.0 / 60.0);
     if (highJob.failure() != null) throw 'A shelf was not reachable: ${highJob.failure()}';
     if (!(low.crouch >= 0.4)
@@ -227,8 +229,8 @@ class HumanKitTests {
     }
     // A deep top at table height is no reason to crouch: it lowers the shoulder, not forward over the edge.
     final wide:HumanTargetBox = {center: [0.7, 0.0, 1.01], halfExtents: [0.4, 0.4, 0.05], yaw: 0.0};
-    final deep = new ApproachFor([0.7, 0.0, 1.1], ArmR, 1.0, false, null, wide);
-    final deepJob = new HumanJob(body).add(deep);
+    final deep = ApproachFor([0.7, 0.0, 1.1], ArmR, 1.0, false, null, wide);
+    final deepJob = HumanJob(body).add(deep);
     deepJob.advance(1.0 / 60.0);
     if (!(deep.crouch <= 0.1)) throw 'The planner crouched ${deep.crouch} for a deep top at table height';
     if (deepJob.failure() != null) throw 'A deep top at table height was not reachable: ${deepJob.failure()}';
@@ -238,14 +240,14 @@ class HumanKitTests {
     }
     body.cancel();
     human.dispose();
-    final plain = new HumanCharacter(scene, bundled, bundledRig, null, "Bundled");
-    final plainBody = new HumanBody(plain);
+    final plain = HumanCharacter(scene, bundled, bundledRig, null, "Bundled");
+    final plainBody = HumanBody(plain);
     if (plain.canCrouch() || plainBody.canCrouch()) throw "The bundled worker has no crouch clip but claims to crouch";
     if (plain.canKneel() || plainBody.canKneel()) throw "The bundled worker has no kneeling clip but claims to kneel";
     plainBody.setCrouch(1.0);
     plainBody.advance(0.1);
     if (plainBody.crouchAmount() != 0.0) throw "A body that cannot crouch crouched";
-    final refused = new HumanJob(plainBody).add(new ApproachFor([0.6, 0.0, 0.62], ArmR, 1.0, false, null, bench));
+    final refused = HumanJob(plainBody).add(ApproachFor([0.6, 0.0, 0.62], ArmR, 1.0, false, null, bench));
     refused.advance(1.0 / 60.0);
     final refusedFailure = refused.failure();
     if (refusedFailure == null || !refusedFailure.contains("crouching is unsupported"))
@@ -276,12 +278,13 @@ class HumanKitTests {
     if (manifest == null) throw "The library manifest must be a JSON object";
     final clips = manifest.array("clips");
     if (clips == null) throw "The library manifest is missing clips";
-    final human = new HumanCharacter(scene, asset, rig, null, "Library");
+    final human = HumanCharacter(scene, asset, rig, null, "Library");
     var extracted = 0;
     final standing = function(name:String):{pelvis:Float, foot:Float} {
       human.player.restart(asset.clipIndex(name), true);
       human.advance(0.0);
-      var low = 9.0, pelvis = 0.0;
+      var low = 9.0;
+      var pelvis = 0.0;
       for (step in 0...10) {
         human.advance(step == 0 ? 0.0 : asset.clipDurations[asset.clipIndex(name)] / 10.0);
         low = Math.min(low,
@@ -334,8 +337,8 @@ class HumanKitTests {
     }
     human.dispose();
     // A body that carries walks with the carrying gait, and one that does not with the ordinary walk.
-    final again = new HumanCharacter(scene, asset, rig, null, "Carrier");
-    final body = new HumanBody(again);
+    final again = HumanCharacter(scene, asset, rig, null, "Carrier");
+    final body = HumanBody(again);
     if (body.walker.carryGait == null || !(body.walker.carryGait.naturalSpeed > 0.5
       && body.walker.carryGait.naturalSpeed < 2.5)) {
       throw "The library character has no usable carrying gait";
@@ -356,11 +359,11 @@ class HumanKitTests {
   }
 
   static function jobSpecs(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
-    final human = new HumanCharacter(scene, asset, rig, null, "Spec worker");
-    final body = new HumanBody(human);
+    final human = HumanCharacter(scene, asset, rig, null, "Spec worker");
+    final body = HumanBody(human);
     body.walker.place(0.0, 0.0, 0.0);
     body.advance(0.0);
-    final targets = new JobTargets();
+    final targets = JobTargets();
     targets.boxes.set("part", {center: [0.8, 0.0, 1.1], halfExtents: [0.1, 0.1, 0.05], yaw: 0.0});
     targets.boxes.set("table", {center: [2.0, 1.0, 0.65], halfExtents: [0.5, 0.4, 0.4], yaw: Math.PI / 2});
     final spec =
@@ -423,7 +426,7 @@ class HumanKitTests {
     final heights =
       HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"object":"high"}},{"action":"press","target":{"object":"low"}}]}');
     if (HumanJobSpec.check(heights, targets, body).length != 2) throw "Missing reach warnings";
-    final walkTargets = new JobTargets();
+    final walkTargets = JobTargets();
     walkTargets.boxes.set("rack", {center: [2.0, 0.0, 0.5], halfExtents: [0.5, 0.5, 0.5], yaw: 0.0});
     final walkSpec =
       HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"object":"rack"}}]}');
@@ -485,8 +488,8 @@ class HumanKitTests {
 
   static function placeReferencePoint(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
     for (withObject in [false, true]) {
-      final human = new HumanCharacter(scene, asset, rig, null, "Place reference test");
-      final body = new HumanBody(human);
+      final human = HumanCharacter(scene, asset, rig, null, "Place reference test");
+      final body = HumanBody(human);
       body.advance(0.0);
       // Without a held object Place puts the palm on target.
       final hand = withObject ? body.toWorld(bonePos(human.pose, HumanBone.HandR)) : body.gripPoint(ArmR);
@@ -497,8 +500,8 @@ class HumanKitTests {
           return [current[0] + 0.07, current[1], current[2]];
         });
       }
-      final place = new Place(target, [ArmR], withObject ? 0.0 : 0.1);
-      final job = new HumanJob(body).add(place);
+      final place = Place(target, [ArmR], withObject ? 0.0 : 0.1);
+      final job = HumanJob(body).add(place);
       job.advance(1.0 / 60.0);
       if (withObject) {
         final held = body.heldPoint(ArmR);
@@ -520,12 +523,12 @@ class HumanKitTests {
       }
       human.dispose();
     }
-    final human = new HumanCharacter(scene, asset, rig, null, "Unreachable place test");
-    final body = new HumanBody(human);
+    final human = HumanCharacter(scene, asset, rig, null, "Unreachable place test");
+    final body = HumanBody(human);
     body.advance(0.0);
     final hand = body.toWorld(bonePos(human.pose, HumanBone.HandR));
-    final unreachable = new Place([hand[0] + 2.0, hand[1], hand[2]], [ArmR], 0.1);
-    final job = new HumanJob(body).add(unreachable);
+    final unreachable = Place([hand[0] + 2.0, hand[1], hand[2]], [ArmR], 0.1);
+    final job = HumanJob(body).add(unreachable);
     for (_ in 0...5) {
       final before = body.toWorld(bonePos(human.pose, HumanBone.HandR));
       job.advance(1.0 / 60.0);
@@ -557,14 +560,16 @@ class HumanKitTests {
     if (proxy.capsules.length != 15) throw 'Expected 15 capsules, got ${proxy.capsules.length}';
     final placements = proxy.place(rest);
     final arm = capsuleIndex(proxy, "upper_arm.L");
-    final shoulder = bonePos(rest, HumanBone.UpperArmL), elbow = bonePos(rest, HumanBone.ForearmL);
+    final shoulder = bonePos(rest, HumanBone.UpperArmL);
+    final elbow = bonePos(rest, HumanBone.ForearmL);
     for (axis in 0...3) {
       if (Math.abs(placements[arm].center[axis] - (shoulder[axis] + elbow[axis]) * 0.5)
         > 1e-6) {
         throw "The upper arm capsule is not centred between shoulder and elbow";
       }
     }
-    final along = Mat4.normalize(Mat4.subtract(elbow, shoulder)), axisOfArm = capsuleAxis(placements[arm]);
+    final along = Mat4.normalize(Mat4.subtract(elbow, shoulder));
+    final axisOfArm = capsuleAxis(placements[arm]);
     if (Mat4.dot(along, axisOfArm) < 1 - 1e-9) throw "The upper arm capsule does not lie along the arm";
     final head = capsuleIndex(proxy, "head");
     final crown = capsuleEnd(proxy.capsules[head], placements[head], 1.0)[2] + proxy.capsules[head].radius;
@@ -612,7 +617,7 @@ class HumanKitTests {
   static function bodyView(scene:Scene, human:HumanCharacter):Void {
     final proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
     final base = drawCalls(scene);
-    final view = new HumanBodyView(scene, human.root, proxy, human.pose);
+    final view = HumanBodyView(scene, human.root, proxy, human.pose);
     if (drawCalls(scene) != base) throw "A new body view draws before it is shown";
     view.show(Capsules);
     if (drawCalls(scene) != base + proxy.capsules.length)
@@ -645,8 +650,8 @@ class HumanKitTests {
 
   /** Walking a route with the clip matched to the speed keeps planted feet still. */
   static function walking(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
-    final human = new HumanCharacter(scene, asset, rig, null, "Walker");
-    final walker = new HumanWalker(human);
+    final human = HumanCharacter(scene, asset, rig, null, "Walker");
+    final walker = HumanWalker(human);
     inRange(walker.gait.naturalSpeed, 0.5, 2.5, "natural walking speed");
     if (walker.isWalking()) throw "A new walker is already walking";
 
@@ -654,8 +659,11 @@ class HumanKitTests {
     final speed = 1.4;
     walker.follow([[0.0, 0.0], [3.0, 0.0], [3.0, 2.0]], speed);
     final step = 1.0 / 60.0;
-    var drift = 0.0, travel = 0.0, lowest = Math.POSITIVE_INFINITY;
-    final heights:Array<Float> = [], worldFeet:Array<Array<Float>> = [];
+    var drift = 0.0;
+    var travel = 0.0;
+    var lowest = Math.POSITIVE_INFINITY;
+    final heights:Array<Float> = [];
+    final worldFeet:Array<Array<Float>> = [];
     for (_ in 0...90) {
       walker.advance(step);
       final root = walker.rootTransform();
@@ -703,7 +711,7 @@ class HumanKitTests {
 
   /** Two-bone IK puts a wrist on a target, bends the elbow downwards, and lets go cleanly. */
   static function reaching(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
-    final human = new HumanCharacter(scene, asset, rig, null, "Reacher");
+    final human = HumanCharacter(scene, asset, rig, null, "Reacher");
     human.advance(0.0);
     final shoulder = bonePos(human.pose, HumanBone.UpperArmR);
     final restHand = bonePos(human.pose, HumanBone.HandR);
@@ -750,14 +758,15 @@ class HumanKitTests {
 
   /** Curling a hand brings its fingertips toward the wrist, on both hands, and opening returns them. */
   static function fingersCurl(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
-    final human = new HumanCharacter(scene, asset, rig, null, "Curler");
+    final human = HumanCharacter(scene, asset, rig, null, "Curler");
     human.instance.clearLayers();
     for (side in ["L", "R"]) {
       final hand = side == "L" ? HumanLimb.ArmL : HumanLimb.ArmR;
       final spread = function():Float {
         human.instance.evaluate();
         final matrices = human.instance.readJointMatrices();
-        final tip = asset.jointIndex('Middle4.$side') * 64, wrist = asset.jointIndex('Wrist.$side') * 64;
+        final tip = asset.jointIndex('Middle4.$side') * 64;
+        final wrist = asset.jointIndex('Wrist.$side') * 64;
         return distance([matrices.getFloat(tip + 48), matrices.getFloat(tip + 52), matrices.getFloat(tip + 56)],
           [matrices.getFloat(wrist + 48), matrices.getFloat(wrist + 52), matrices.getFloat(wrist + 56)]);
       };
@@ -791,14 +800,16 @@ class HumanKitTests {
    * thin one is pinched, and the shape goes once the object is let go.
    */
   static function grasping(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
-    final human = new HumanCharacter(scene, asset, rig, null, "Grasper");
+    final human = HumanCharacter(scene, asset, rig, null, "Grasper");
     human.player.play(asset.clipIndex("idle"), 0.0);
     human.advance(0.0);
-    final body = new HumanBody(human);
+    final body = HumanBody(human);
     final step = 1.0 / 60.0;
     for (hand in [ArmR, ArmL]) {
       // Tip depth runs from about 2.3 cm (open) to 6 to 7 cm (curled half way), then falls as the fist closes.
-      final shallow = grasped(body, hand, 0.035), medium = grasped(body, hand, 0.05), deep = grasped(body, hand, 0.06);
+      final shallow = grasped(body, hand, 0.035);
+      final medium = grasped(body, hand, 0.05);
+      final deep = grasped(body, hand, 0.06);
       if (!(shallow[HumanHand.INDEX] < medium[HumanHand.INDEX] && medium[HumanHand.INDEX] < deep[HumanHand.INDEX]))
         throw 'A thicker object did not close the $hand hand further: ${shallow[1]}, ${medium[1]}, ${deep[1]}';
       // Each finger's tip ends as deep as the object, to a few millimetres.
@@ -868,10 +879,10 @@ class HumanKitTests {
 
   /** Leaning carries the shoulders forward, an unused arm hangs instead of swinging back, and standing up undoes it. */
   static function leaning(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
-    final human = new HumanCharacter(scene, asset, rig, null, "Leaner");
+    final human = HumanCharacter(scene, asset, rig, null, "Leaner");
     human.player.play(asset.clipIndex("idle"), 0.0);
     human.advance(0.0);
-    final body = new HumanBody(human);
+    final body = HumanBody(human);
     final step = 1.0 / 60.0;
     final shoulderX = function(bone:HumanBone):Float return bonePos(human.pose, bone)[0];
     final upright = shoulderX(HumanBone.UpperArmR);
@@ -900,7 +911,8 @@ class HumanKitTests {
     }
     body.setLean(0.5);
     for (_ in 0...90) body.advance(step);
-    final far = bonePos(human.pose, HumanBone.UpperArmL), hand = bonePos(human.pose, HumanBone.HandL);
+    final far = bonePos(human.pose, HumanBone.UpperArmL);
+    final hand = bonePos(human.pose, HumanBone.HandL);
     final length = body.description.upperArm + body.description.forearm;
     if (far[2] - hand[2] < 0.6 * length || Math.abs(hand[0] - far[0])
       > 0.25 * length) {
@@ -921,7 +933,7 @@ class HumanKitTests {
    * elbow would swing through a half turn around the arm on a one-degree step of the hand.
    */
   static function elbowStaysPut(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
-    final human = new HumanCharacter(scene, asset, rig, null, "Sweeper");
+    final human = HumanCharacter(scene, asset, rig, null, "Sweeper");
     human.advance(0.0);
     final shoulder = bonePos(human.pose, HumanBone.UpperArmR);
     final description = HumanDescription.measure(human.pose, human.height());
@@ -950,10 +962,12 @@ class HumanKitTests {
   static function elbowStaysPutEverywhere(scene:Scene, bundled:AnimationAsset, bundledRig:HumanoidRig):Void {
     final library = AnimationAsset.load(assetDir() + "/quaternius-ual/ual-work.glb");
     final libraryRig = HumanoidRig.detect(library);
-    var worst = 0.0, worstWhere = "";
+    var worst = 0.0;
+    var worstWhere = "";
     for (variant in 0...2) {
-      final asset = variant == 0 ? bundled : library, rig = variant == 0 ? bundledRig : libraryRig;
-      final human = new HumanCharacter(scene, asset, rig, null, "Sweeper");
+      final asset = variant == 0 ? bundled : library;
+      final rig = variant == 0 ? bundledRig : libraryRig;
+      final human = HumanCharacter(scene, asset, rig, null, "Sweeper");
       if (variant == 1) {
         human.setSpineLean(0.7);
         human.setSpineHinge(0.8);
@@ -968,7 +982,8 @@ class HumanKitTests {
         final elbowBone = limb == ArmL ? HumanBone.ForearmL : HumanBone.ForearmR;
         for (ring in 0...12) {
           // A great circle: the plane through the shoulder with normal (cos a cos b, sin a cos b, sin b).
-          final a = ring * Math.PI / 6.0, b = (ring % 4) * Math.PI / 8.0;
+          final a = ring * Math.PI / 6.0;
+          final b = (ring % 4) * Math.PI / 8.0;
           final normal = [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)];
           final u = Mat4.normalize(Mat4.cross(normal, Math.abs(normal[2]) < 0.9 ? [0.0, 0.0, 1.0] : [1.0, 0.0, 0.0]));
           final v = Mat4.cross(normal, u);
@@ -1008,23 +1023,23 @@ class HumanKitTests {
    * not the straight line from the start.
    */
   static function facilityRoute(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
-    final facility = new Facility("warehouse", "Warehouse A");
-    facility.addZone(new Zone("floor", "Floor", "map", Footprint.rectangle(10.0, 10.0)));
-    final start = new Station("start", "Start", "floor", "map", new Pose2(0.0, 0.0, 0.0));
-    final corner = new Station("corner", "Corner", "floor", "map", new Pose2(4.0, 0.0, 0.0));
-    final dest = new Station("dest", "Dest", "floor", "map", new Pose2(4.0, 3.0, Math.PI / 2));
+    final facility = Facility("warehouse", "Warehouse A");
+    facility.addZone(Zone("floor", "Floor", "map", Footprint.rectangle(10.0, 10.0)));
+    final start = Station("start", "Start", "floor", "map", Pose2(0.0, 0.0, 0.0));
+    final corner = Station("corner", "Corner", "floor", "map", Pose2(4.0, 0.0, 0.0));
+    final dest = Station("dest", "Dest", "floor", "map", Pose2(4.0, 3.0, Math.PI / 2));
     facility.addStation(start);
     facility.addStation(corner);
     facility.addStation(dest);
-    facility.addLane(new Lane("start-corner",
-      start.id, corner.id, new Path([start.pose, corner.pose], "map"), 1.0, 1.4));
-    facility.addLane(new Lane("corner-dest", corner.id, dest.id, new Path([corner.pose, dest.pose], "map"), 1.0, 1.4));
-    final route = new FacilityRouter(facility).route(start.id, dest.id);
+    facility.addLane(Lane("start-corner",
+      start.id, corner.id, Path([start.pose, corner.pose], "map"), 1.0, 1.4));
+    facility.addLane(Lane("corner-dest", corner.id, dest.id, Path([corner.pose, dest.pose], "map"), 1.0, 1.4));
+    final route = FacilityRouter(facility).route(start.id, dest.id);
     final points = FacilityWalk.routeFromFacilityRoute(route);
     if (points.length != 3) throw 'Expected 3 route points, got ${points.length}';
 
-    final human = new HumanCharacter(scene, asset, rig, null, "FacilityWalker");
-    final walker = new HumanWalker(human);
+    final human = HumanCharacter(scene, asset, rig, null, "FacilityWalker");
+    final walker = HumanWalker(human);
     walker.follow(points, route.maximumSpeedMetersPerSecond);
     final step = 1.0 / 60.0;
     for (_ in 0...600) walker.advance(step);
@@ -1050,11 +1065,11 @@ class HumanKitTests {
    */
   static function naturalness(scene:Scene,
       asset:AnimationAsset, rig:HumanoidRig, label:String, slideLimit:Float = 0.08):Void {
-    final human = new HumanCharacter(scene, asset, rig, null, "Natural");
-    final body = new HumanBody(human);
+    final human = HumanCharacter(scene, asset, rig, null, "Natural");
+    final body = HumanBody(human);
     final step = 1.0 / 60.0;
     for (_ in 0...30) body.advance(step);
-    final still = new Naturalness();
+    final still = Naturalness();
     for (_ in 0...120) {
       body.advance(step);
       still.sample(body, step);
@@ -1063,7 +1078,7 @@ class HumanKitTests {
       || still.minSupportMargin < -0.02) {
       throw 'A worker standing still slid or tipped ($label): ${still.summary()}';
     }
-    final walking = new Naturalness();
+    final walking = Naturalness();
     // Sampling starts mid-walk, where a foot may be in the air: the floor is the one the worker stood on.
     walking.standOnTheFloorOf(still);
     body.walker.follow([[0.0, 0.0], [20.0, 0.0]], 1.0);
@@ -1087,15 +1102,15 @@ class HumanKitTests {
   static function stoppingAndRising(scene:Scene,
       asset:AnimationAsset, rig:HumanoidRig, label:String, stopLimit:Float):Void {
     final step = 1.0 / 60.0;
-    var human = new HumanCharacter(scene, asset, rig, null, "Stopper");
-    var body = new HumanBody(human);
+    var human = HumanCharacter(scene, asset, rig, null, "Stopper");
+    var body = HumanBody(human);
     for (_ in 0...30) body.advance(step);
-    final still = new Naturalness();
+    final still = Naturalness();
     for (_ in 0...120) {
       body.advance(step);
       still.sample(body, step);
     }
-    final stopping = new Naturalness();
+    final stopping = Naturalness();
     stopping.standOnTheFloorOf(still);
     body.walker.follow([[0.0, 0.0], [3.0, 0.0]], 1.0);
     for (index in 0...330) {
@@ -1108,21 +1123,21 @@ class HumanKitTests {
       throw 'Braking to a stop slid a planted foot ${stopping.maxSlide} m ($label), over $stopLimit: ${stopping.summary()}';
     }
     human.dispose();
-    human = new HumanCharacter(scene, asset, rig, null, "Riser");
-    body = new HumanBody(human);
+    human = HumanCharacter(scene, asset, rig, null, "Riser");
+    body = HumanBody(human);
     if (!body.canCrouch()) {
       human.dispose();
       return;
     }
     for (_ in 0...30) body.advance(step);
-    final floor = new Naturalness();
+    final floor = Naturalness();
     for (_ in 0...60) {
       body.advance(step);
       floor.sample(body, step);
     }
     body.setCrouch(1.0);
     for (_ in 0...180) body.advance(step);
-    final rising = new Naturalness();
+    final rising = Naturalness();
     rising.standOnTheFloorOf(floor);
     body.setCrouch(0.0);
     for (_ in 0...150) {
@@ -1134,7 +1149,7 @@ class HumanKitTests {
       > 0.03) {
       throw 'Rising from a crouch slid a planted foot ${rising.maxSlide} m ($label): ${rising.summary()}';
     }
-    final leaving = new Naturalness();
+    final leaving = Naturalness();
     leaving.standOnTheFloorOf(floor);
     body.walker.follow([[0.0, 0.0], [3.0, 0.0]], 1.0);
     for (_ in 0...200) {
@@ -1160,14 +1175,16 @@ class HumanKitTests {
       heading:Float,
       clips:Int
     } {
-      final human = new HumanCharacter(scene, asset, rig, null, "Turner");
-      final body = new HumanBody(human);
+      final human = HumanCharacter(scene, asset, rig, null, "Turner");
+      final body = HumanBody(human);
       final step = 1.0 / 60.0;
       for (_ in 0...30) body.advance(step);
-      final natural = new Naturalness();
+      final natural = Naturalness();
       final before = body.rootTransform();
       body.walker.face(Math.atan2(before[1], before[0]) + angle);
-      var seconds = 0.0, clips = 0, last = -1;
+      var seconds = 0.0;
+      var clips = 0;
+      var last = -1;
       while (body.walker.isTurning() && seconds < 6.0) {
         body.advance(step);
         natural.sample(body, step);
@@ -1193,19 +1210,20 @@ class HumanKitTests {
     final half = turnOf(asset, rig, Math.PI);
     final odd = turnOf(asset, rig, -2.0);
     final arc = (label:String, charAsset:AnimationAsset, charRig:HumanoidRig, corner:Bool, carrying:Bool = false) -> {
-      final human = new HumanCharacter(scene, charAsset, charRig, null, "Arc");
-      final body = new HumanBody(human);
+      final human = HumanCharacter(scene, charAsset, charRig, null, "Arc");
+      final body = HumanBody(human);
       for (_ in 0...30) body.advance(1.0 / 60.0);
       final stand = bonePos(human.pose, HumanBone.FootL)[2];
       body.walker.setCarrying(carrying);
       body.walker.follow(corner ? [[0.0, 0.0], [3.0, 0.0], [3.0, 2.0], [6.0, 2.0]] : [[0.0, 0.0], [8.0, 0.0]], 1.4);
-      var low = Math.POSITIVE_INFINITY,
-        high = Math.NEGATIVE_INFINITY,
-        hips = [Math.POSITIVE_INFINITY, Math.NEGATIVE_INFINITY];
+      var low = Math.POSITIVE_INFINITY;
+      var high = Math.NEGATIVE_INFINITY;
+      var hips = [Math.POSITIVE_INFINITY, Math.NEGATIVE_INFINITY];
       for (index in 0...(corner ? 700 : 360)) {
         body.advance(1.0 / 60.0);
         if (index < 90) continue;
-        final z = bonePos(human.pose, HumanBone.FootL)[2], pelvis = bonePos(human.pose, HumanBone.Pelvis)[2];
+        final z = bonePos(human.pose, HumanBone.FootL)[2];
+        final pelvis = bonePos(human.pose, HumanBone.Pelvis)[2];
         low = Math.min(low, z);
         high = Math.max(high, z);
         hips = [Math.min(hips[0], pelvis), Math.max(hips[1], pelvis)];
@@ -1240,12 +1258,12 @@ class HumanKitTests {
   static function retreating(scene:Scene, bundled:AnimationAsset, bundledRig:HumanoidRig):Void {
     final asset = AnimationAsset.load(assetDir() + "/quaternius-ual/ual-work.glb");
     final rig = HumanoidRig.detect(asset);
-    final human = new HumanCharacter(scene, asset, rig, null, "Retreater");
-    final body = new HumanBody(human);
+    final human = HumanCharacter(scene, asset, rig, null, "Retreater");
+    final body = HumanBody(human);
     final step = 1.0 / 60.0;
     for (_ in 0...30) body.advance(step);
     if (body.walker.backGait == null) throw "The library character has no backward gait";
-    final natural = new Naturalness();
+    final natural = Naturalness();
     final start = body.rootTransform();
     body.walker.retreatAlong([[start[12], start[13]], [start[12] - 2.0 * start[0], start[13] - 2.0 * start[1]]], 0.8);
     if (human.player.currentClip() != asset.clipIndex("walk_bwd")) throw "A retreat did not take the backward walk";
@@ -1267,8 +1285,8 @@ class HumanKitTests {
       throw 'A backward retreat slid its feet: ${natural.summary()}';
     }
     human.dispose();
-    final plain = new HumanCharacter(scene, bundled, bundledRig, null, "PlainRetreater");
-    final plainBody = new HumanBody(plain);
+    final plain = HumanCharacter(scene, bundled, bundledRig, null, "PlainRetreater");
+    final plainBody = HumanBody(plain);
     if (plainBody.walker.backGait != null) throw "The bundled worker claims a backward gait";
     plain.dispose();
   }
@@ -1282,10 +1300,10 @@ class HumanKitTests {
     final rig = HumanoidRig.detect(asset);
     // How far the left foot, which stays planted as the first step is taken with the right, is dragged along the floor in the first sixth of a second.
     final dragOf = function(hold:Bool):Float {
-      final human = new HumanCharacter(scene, asset, rig, null, "FootHolder");
+      final human = HumanCharacter(scene, asset, rig, null, "FootHolder");
       final posture = HumanPosture.forStature(human.height());
       posture.lockFeet = hold;
-      final body = new HumanBody(human, null, posture);
+      final body = HumanBody(human, null, posture);
       final step = 1.0 / 60.0;
       for (_ in 0...30) body.advance(step);
       final before = body.toWorld(bonePos(human.pose, HumanBone.FootL));
@@ -1295,7 +1313,8 @@ class HumanKitTests {
       human.dispose();
       return Math.sqrt(Math.pow(after[0] - before[0], 2) + Math.pow(after[1] - before[1], 2));
     };
-    final held = dragOf(true), loose = dragOf(false);
+    final held = dragOf(true);
+    final loose = dragOf(false);
     if (!(held < 0.03) || !(loose > held
       + 0.05)) {
       throw 'Holding the feet did not stop the drag at the start of a walk: ${held} m held, ${loose} m loose';
@@ -1309,11 +1328,12 @@ class HumanKitTests {
   static function footKeepsItsPitch(scene:Scene):Void {
     final asset = AnimationAsset.load(assetDir() + "/quaternius-ual/ual-work.glb");
     final rig = HumanoidRig.detect(asset);
-    final human = new HumanCharacter(scene, asset, rig, null, "FootPitch");
+    final human = HumanCharacter(scene, asset, rig, null, "FootPitch");
     human.player.play(asset.clipIndex("idle"), 0.0);
     human.advance(0.0);
     final pitch = function():Float {
-      final ankle = bonePos(human.pose, HumanBone.FootL), toe = bonePos(human.pose, HumanBone.ToeL);
+      final ankle = bonePos(human.pose, HumanBone.FootL);
+      final toe = bonePos(human.pose, HumanBone.ToeL);
       return Math.atan2(toe[2] - ankle[2],
         Math.sqrt(Math.pow(toe[0] - ankle[0], 2) + Math.pow(toe[1] - ankle[1], 2))) * 180 / Math.PI;
     };
@@ -1342,13 +1362,13 @@ class HumanKitTests {
   static function kneeling(scene:Scene):Void {
     final asset = AnimationAsset.load(assetDir() + "/quaternius-ual/ual-work.glb");
     final rig = HumanoidRig.detect(asset);
-    final human = new HumanCharacter(scene, asset, rig, null, "Kneeler");
-    final body = new HumanBody(human);
+    final human = HumanCharacter(scene, asset, rig, null, "Kneeler");
+    final body = HumanBody(human);
     if (!body.canKneel()) throw "The full library character cannot kneel";
     final plan = function(z:Float, top:Float):ApproachFor {
       final box:HumanTargetBox = {center: [0.6, 0.0, top - 0.05], halfExtents: [0.2, 0.2, 0.05], yaw: 0.0};
-      final approach = new ApproachFor([0.6, 0.0, z], ArmR, 1.0, false, null, box);
-      final job = new HumanJob(body).add(approach);
+      final approach = ApproachFor([0.6, 0.0, z], ArmR, 1.0, false, null, box);
+      final job = HumanJob(body).add(approach);
       job.advance(1.0 / 60.0);
       if (job.failure() != null) throw 'A target at $z m was not reachable: ${job.failure()}';
       body.cancel();
@@ -1364,7 +1384,7 @@ class HumanKitTests {
       > 0.3)) {
       throw 'The planner knelt for a bench a crouch reaches: kneel ${bench.kneel}, crouch ${bench.crouch}';
     }
-    final tooLow = new HumanJob(body).add(new ApproachFor([0.6, 0.0, 0.05], ArmR));
+    final tooLow = HumanJob(body).add(ApproachFor([0.6, 0.0, 0.05], ArmR));
     tooLow.advance(1.0 / 60.0);
     final tooLowFailure = tooLow.failure();
     if (tooLowFailure == null || !tooLowFailure.contains("even kneeling"))
@@ -1381,7 +1401,8 @@ class HumanKitTests {
 
   /** A posture's lengths grow with the body; its angles, fractions and times do not. */
   static function postureStature():Void {
-    final standard = HumanPosture.standard(), same = HumanPosture.forStature(HumanPosture.REFERENCE_STATURE);
+    final standard = HumanPosture.standard();
+    final same = HumanPosture.forStature(HumanPosture.REFERENCE_STATURE);
     if (same.bellyFront != standard.bellyFront
       || same.carryOffset[0] != standard.carryOffset[0]) {
       throw "The reference stature changed the posture";
@@ -1404,29 +1425,29 @@ class HumanKitTests {
 
   /** A facility's surfaces and slot items become boxes in its frame, turned with their owners. */
   static function facilitySurfaces():Void {
-    final facility = new Facility("surfaces", "Surfaces");
-    facility.addZone(new Zone("floor", "Floor", "map", Footprint.rectangle(12, 12)));
+    final facility = Facility("surfaces", "Surfaces");
+    facility.addZone(Zone("floor", "Floor", "map", Footprint.rectangle(12, 12)));
     // A rack turned a quarter turn, its top offset along its own x axis, holding a 10 x 8 x 6 cm item.
-    final rack = new Rack("rack",
+    final rack = Rack("rack",
       "Rack",
       "floor",
       "map",
-      new Pose2(2, 1, Math.PI / 2),
-      [new RackSlot("B3", new RackSlotPose(0.25, 0, 1.2), [0.05, 0.04, 0.03])],
-      new Surface(0.3, 0.2, 1.1, 0.1, 0.0, 0.25));
+      Pose2(2, 1, Math.PI / 2),
+      [RackSlot("B3", RackSlotPose(0.25, 0, 1.2), [0.05, 0.04, 0.03])],
+      Surface(0.3, 0.2, 1.1, 0.1, 0.0, 0.25));
     // A station's table lies ahead of where the worker stands.
-    final table = new Station("table", "Table", "floor", "map", new Pose2(4, 1, 0.0), new Surface(0.2, 0.2, 1.0, 0.65));
-    final bare = new Station("bare", "Bare", "floor", "map", new Pose2(6, 1));
+    final table = Station("table", "Table", "floor", "map", Pose2(4, 1, 0.0), Surface(0.2, 0.2, 1.0, 0.65));
+    final bare = Station("bare", "Bare", "floor", "map", Pose2(6, 1));
     facility.addRack(rack);
     facility.addStation(table);
     facility.addStation(bare);
-    facility.addLane(new Lane("rack-table",
+    facility.addLane(Lane("rack-table",
       "rack",
       "table",
-      new Path([rack.pose, new Pose2(3, 1), table.pose], "map"),
+      Path([rack.pose, Pose2(3, 1), table.pose], "map"),
       1,
       1));
-    final targets = new FacilityTargets(facility);
+    final targets = FacilityTargets(facility);
     final top = targets.surfaceBox("rack");
     if (top == null || distance(top.center,
       [2.0, 1.1, 1.05]) > 1e-9 || Math.abs(top.yaw - (Math.PI / 2 + 0.25)) > 1e-9 || top.halfExtents[0] != 0.3
@@ -1464,32 +1485,32 @@ class HumanKitTests {
 
   /** Rack-relative slots resolve in facility space and jobs use routed lanes. */
   static function facilityTargets(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
-    final facility = new Facility("fetch", "Fetch facility");
-    facility.addZone(new Zone("floor", "Floor", "map", Footprint.rectangle(12, 12)));
-    final dock = new Station("dock", "Dock", "floor", "map", new Pose2(0, 0));
-    final rack = new Rack("rack",
+    final facility = Facility("fetch", "Fetch facility");
+    facility.addZone(Zone("floor", "Floor", "map", Footprint.rectangle(12, 12)));
+    final dock = Station("dock", "Dock", "floor", "map", Pose2(0, 0));
+    final rack = Rack("rack",
       "Rack",
       "floor",
       "map",
-      new Pose2(2, 1, Math.PI / 2),
-      [new RackSlot("B3", new RackSlotPose(0.25, 0, 1.2))]);
-    final table = new Station("table", "Table", "floor", "map", new Pose2(4, 1));
+      Pose2(2, 1, Math.PI / 2),
+      [RackSlot("B3", RackSlotPose(0.25, 0, 1.2))]);
+    final table = Station("table", "Table", "floor", "map", Pose2(4, 1));
     facility.addStation(dock);
     facility.addRack(rack);
     facility.addStation(table);
-    facility.addLane(new Lane("dock-rack",
+    facility.addLane(Lane("dock-rack",
       "dock",
       "rack",
-      new Path([dock.pose, new Pose2(2, 0), rack.pose], "map"),
+      Path([dock.pose, Pose2(2, 0), rack.pose], "map"),
       1,
       1));
-    facility.addLane(new Lane("rack-table",
+    facility.addLane(Lane("rack-table",
       "rack",
       "table",
-      new Path([rack.pose, new Pose2(3, 1), table.pose], "map"),
+      Path([rack.pose, Pose2(3, 1), table.pose], "map"),
       1,
       1));
-    final targets = new FacilityTargets(facility);
+    final targets = FacilityTargets(facility);
     final slot = targets.rackSlotPoint("rack", "B3");
     if (distance(slot, [2, 1.25, 1.2]) > 1e-9) throw 'Rack slot did not resolve through yaw: $slot';
     // A facility that describes no surface or item gives the job nothing to lean over or shape a grip to.
@@ -1503,12 +1524,13 @@ class HumanKitTests {
       points[1][1], 0], [3, 1, 0]) > 1e-9) {
       throw 'Fetch route did not follow facility lane: $points';
     }
-    final human = new HumanCharacter(scene, asset, rig, null, "Fetcher");
-    final body = new HumanBody(human);
+    final human = HumanCharacter(scene, asset, rig, null, "Fetcher");
+    final body = HumanBody(human);
     final placePoint = [4.25, 1.0, 1.2];
     final job = FacilityJobs.fetch(facility, "rack", "B3").deliver("table", placePoint);
     job.bind(body);
-    var checkedSlot = false, checkedPlace = false;
+    var checkedSlot = false;
+    var checkedPlace = false;
     for (_ in 0...1200) {
       job.advance(1.0 / 60.0);
       if (!checkedSlot && job.currentIndex() >= 1) {
@@ -1543,15 +1565,15 @@ class HumanKitTests {
    * cleanly.
    */
   static function reachTask(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
-    final human = new HumanCharacter(scene, asset, rig, null, "ReachTasker");
-    final walker = new HumanWalker(human);
+    final human = HumanCharacter(scene, asset, rig, null, "ReachTasker");
+    final walker = HumanWalker(human);
     human.advance(0.0);
     final shoulder = bonePos(human.pose, HumanBone.UpperArmR);
     final description = HumanDescription.measure(human.pose, human.height());
     final reachLength = description.upperArm + description.forearm;
     final direction = Mat4.normalize([1.0, -0.2, -0.3]);
     final target = [for (axis in 0...3) shoulder[axis] + direction[axis] * reachLength * 0.8];
-    final task = new HumanReachTask(walker, [[0.0, 0.0], [1.5, 0.0]], 1.2, ArmR, target, 0.3, 0.4, null, "interact",
+    final task = HumanReachTask(walker, [[0.0, 0.0], [1.5, 0.0]], 1.2, ArmR, target, 0.3, 0.4, null, "interact",
       0.2);
     final step = 1.0 / 60.0;
     var checkedHold = false;
@@ -1583,7 +1605,7 @@ class HumanKitTests {
       target) < 0.02) {
       throw "The reach did not release cleanly; the wrist is still pinned to the target";
     }
-    final resetRoute = new HumanReachTask(walker, [[2.0, 1.0], [2.5, 1.0]], 1.0, ArmR, target, 0.2, 0.1);
+    final resetRoute = HumanReachTask(walker, [[2.0, 1.0], [2.5, 1.0]], 1.0, ArmR, target, 0.2, 0.1);
     final resetRoot = walker.rootTransform();
     if (Math.abs(resetRoot[12] - 2.0) > 1e-5
       || Math.abs(resetRoot[13] - 1.0) > 1e-5) {
@@ -1595,27 +1617,31 @@ class HumanKitTests {
 
   /** World-space actions, persistent carry IK, failure, and cancellation. */
   static function jobs(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
-    final human = new HumanCharacter(scene, asset, rig, null, "JobWorker");
-    final body = new HumanBody(human);
+    final human = HumanCharacter(scene, asset, rig, null, "JobWorker");
+    final body = HumanBody(human);
     body.advance(0.0);
     final shoulder = bonePos(human.pose, HumanBone.UpperArmR);
     final pickPoint = body.toWorld([shoulder[0] + 0.32, shoulder[1] - 0.03, shoulder[2] - 0.18]);
-    final approach = new ApproachFor(pickPoint, ArmR);
-    final pick = new Pick(pickPoint, [ArmR], 0.25);
+    final approach = ApproachFor(pickPoint, ArmR);
+    final pick = Pick(pickPoint, [ArmR], 0.25);
     final placePoint = [1.7, -0.15, pickPoint[2]];
-    final job = new HumanJob(body).add(approach).add(pick).add(new Carry(HumanCarryPosture.RightHand)).add(new WalkTo([
+    final job = HumanJob(body).add(approach).add(pick).add(Carry(HumanCarryPosture.RightHand)).add(WalkTo([
       1.2,
       0.0
     ],
-      1.0)).add(new ApproachFor(placePoint,
-      ArmR)).add(new Place(placePoint,
+      1.0)).add(ApproachFor(placePoint,
+      ArmR)).add(Place(placePoint,
       [ArmR],
-      0.2)).add(new Press(placePoint,
+      0.2)).add(Press(placePoint,
       ArmR,
       0.1,
-      0.1)).add(new Wait(0.05)).add(new PlayClip("wave",
+      0.1)).add(Wait(0.05)).add(PlayClip("wave",
       0.1));
-    var approached = false, picked = false, carried = false, advanced = false, fullSpeed = false;
+    var approached = false;
+    var picked = false;
+    var carried = false;
+    var advanced = false;
+    var fullSpeed = false;
     var carriedSteps = 0;
     final step = 1.0 / 60.0;
     for (_ in 0...900) {
@@ -1631,7 +1657,8 @@ class HumanKitTests {
         // The target lies straight ahead of the reaching shoulder, within reach.
         final root = body.rootTransform();
         final shoulderNow = body.toWorld(bonePos(human.pose, HumanBone.UpperArmR));
-        final dx = pickPoint[0] - shoulderNow[0], dy = pickPoint[1] - shoulderNow[1];
+        final dx = pickPoint[0] - shoulderNow[0];
+        final dy = pickPoint[1] - shoulderNow[1];
         final range = Math.sqrt(dx * dx + dy * dy);
         final reachLength = body.description.upperArm + body.description.forearm;
         if (distance(shoulderNow, pickPoint) > reachLength || (root[0] * dx + root[1] * dy) / range
@@ -1698,7 +1725,7 @@ class HumanKitTests {
       body.carryTargetModel(ArmL)) < 0.04) {
       throw "Dropped left hand remained locked in its carry pose";
     }
-    final malformed = new HumanJob(body).add(WalkTo.along([[0.0, 0.0], [1.0]], 1.0));
+    final malformed = HumanJob(body).add(WalkTo.along([[0.0, 0.0], [1.0]], 1.0));
     malformed.advance(step);
     final malformedFailure = malformed.failure();
     if (malformedFailure == null
@@ -1707,22 +1734,22 @@ class HumanKitTests {
     }
     human.dispose();
 
-    final unreachableHuman = new HumanCharacter(scene, asset, rig, null, "UnreachableWorker");
-    final unreachableBody = new HumanBody(unreachableHuman);
-    final unreachable = new HumanJob(unreachableBody).add(new ApproachFor([0.5, 0.0, 5.0], ArmR));
+    final unreachableHuman = HumanCharacter(scene, asset, rig, null, "UnreachableWorker");
+    final unreachableBody = HumanBody(unreachableHuman);
+    final unreachable = HumanJob(unreachableBody).add(ApproachFor([0.5, 0.0, 5.0], ArmR));
     unreachable.advance(step);
     final reason = unreachable.failure();
     if (!unreachable.isDone() || reason == null || !reason.contains("Action 0") || !reason.contains("above reachable"))
       throw 'An unreachable approach did not explain its failure: ${unreachable.failure()}';
-    final tooLow = new HumanJob(unreachableBody).add(new ApproachFor([0.5, 0.0, 0.1], ArmR));
+    final tooLow = HumanJob(unreachableBody).add(ApproachFor([0.5, 0.0, 0.1], ArmR));
     tooLow.advance(step);
     final lowReason = tooLow.failure();
     if (lowReason == null
       || !lowReason.contains("below standing arm reach")) {
       throw 'A low target did not explain its failure: $lowReason';
     }
-    final cancel = new HumanJob(unreachableBody).add(new Reach(ArmR,
-      [0.4, -0.2, 1.3], 0.1)).add(new Wait(1.0)).add(new ReleaseLimb(ArmR,
+    final cancel = HumanJob(unreachableBody).add(Reach(ArmR,
+      [0.4, -0.2, 1.3], 0.1)).add(Wait(1.0)).add(ReleaseLimb(ArmR,
       0.1));
     for (_ in 0...10) cancel.advance(step);
     cancel.cancel();
@@ -1761,7 +1788,8 @@ class HumanKitTests {
 
   /** A hemisphere centre: the capsule's +Z end for sign 1, its -Z end for -1. */
   static function capsuleEnd(capsule:HumanCapsule, placement:CapsulePlacement, sign:Float):Array<Float> {
-    final axis = capsuleAxis(placement), half = capsule.length * 0.5 * sign;
+    final axis = capsuleAxis(placement);
+    final half = capsule.length * 0.5 * sign;
     return [
       placement.center[0] + axis[0] * half,
       placement.center[1] + axis[1] * half,
@@ -1773,7 +1801,7 @@ class HumanKitTests {
     final snapshot = scene.snapshot();
     final renderer = SceneRenderer.createHeadless();
     defer renderer.dispose();
-    final stats = renderer.render(snapshot, new SceneView());
+    final stats = renderer.render(snapshot, SceneView());
     snapshot.dispose();
     return std.Int64.toInt(stats.get_draw_calls());
   }
@@ -1802,8 +1830,8 @@ class HumanKitTests {
     for (leg in 1...through.length) {
       for (step in 0...21) {
         final t = step / 20.0;
-        final x = through[leg - 1][0] + (through[leg][0] - through[leg - 1][0]) * t,
-          y = through[leg - 1][1] + (through[leg][1] - through[leg - 1][1]) * t;
+        final x = through[leg - 1][0] + (through[leg][0] - through[leg - 1][0]) * t;
+        final y = through[leg - 1][1] + (through[leg][1] - through[leg - 1][1]) * t;
         if (RouteAround.outside(x, y, slab) < padding - 0.01)
           throw 'The bent route came within ${RouteAround.outside(x, y, slab)} m of the platform at ($x, $y)';
       }
@@ -1833,8 +1861,8 @@ class HumanKitTests {
     for (leg in 1...both.length) {
       for (step in 0...21) {
         final t = step / 20.0;
-        final x = both[leg - 1][0] + (both[leg][0] - both[leg - 1][0]) * t,
-          y = both[leg - 1][1] + (both[leg][1] - both[leg - 1][1]) * t;
+        final x = both[leg - 1][0] + (both[leg][0] - both[leg - 1][0]) * t;
+        final y = both[leg - 1][1] + (both[leg][1] - both[leg - 1][1]) * t;
         if (RouteAround.outside(x, y, slab) < padding - 0.01 || RouteAround.outside(x, y, twin) < padding - 0.01)
           throw 'A route between two platforms entered one at ($x, $y)';
       }
@@ -1855,7 +1883,9 @@ class HumanKitTests {
   }
 
   static function checkRigid(m:Array<Float>, label:String):Void {
-    final x = [m[0], m[1], m[2]], y = [m[4], m[5], m[6]], z = [m[8], m[9], m[10]];
+    final x = [m[0], m[1], m[2]];
+    final y = [m[4], m[5], m[6]];
+    final z = [m[8], m[9], m[10]];
     if (Math.abs(Mat4.dot(x,
       x) - 1) > 1e-4 || Math.abs(Mat4.dot(y, y) - 1) > 1e-4 || Math.abs(Mat4.dot(x, y)) > 1e-4
       || Mat4.dot(Mat4.cross(x, y),

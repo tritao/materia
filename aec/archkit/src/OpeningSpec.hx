@@ -11,20 +11,20 @@ struct OpeningSpec {
   public final sill:Int;
 
   public static function individual(door:Bool):OpeningSpec
-    return door ? new OpeningSpec("door", "", "Individual", 900, 2100, 0)
-      : new OpeningSpec("window", "", "Individual", 1200, 1200, 900);
+    return door ? OpeningSpec("door", "", "Individual", 900, 2100, 0)
+      : OpeningSpec("window", "", "Individual", 1200, 1200, 900);
 
   public static function choices(plan:Plan, door:Bool):Array<OpeningSpec> {
     final result = [individual(door)];
     if (door) {
       for (spec in plan.binding.value.doorType) {
-        result.push(new OpeningSpec("door", spec.header.id ?? "", spec.header.labels[0],
+        result.push(OpeningSpec("door", spec.header.id ?? "", spec.header.labels[0],
           Math.round(spec.width.amount), Math.round(spec.height.amount), 0));
       }
     }
     else {
       for (spec in plan.binding.value.windowType) {
-        result.push(new OpeningSpec("window", spec.header.id ?? "", spec.header.labels[0],
+        result.push(OpeningSpec("window", spec.header.id ?? "", spec.header.labels[0],
           Math.round(spec.width.amount), Math.round(spec.height.amount), Math.round(spec.sill.amount)));
       }
     }
@@ -36,14 +36,14 @@ struct OpeningSpec {
     if (door) {
       for (spec in plan.binding.value.doorType) {
         if (spec.header.id == id) {
-          return Ok(new OpeningSpec("door", id, spec.header.labels[0],
+          return Ok(OpeningSpec("door", id, spec.header.labels[0],
             Math.round(spec.width.amount), Math.round(spec.height.amount), 0));
         }
       }
     } else {
       for (spec in plan.binding.value.windowType) {
         if (spec.header.id == id) {
-          return Ok(new OpeningSpec("window", id, spec.header.labels[0],
+          return Ok(OpeningSpec("window", id, spec.header.labels[0],
             Math.round(spec.width.amount), Math.round(spec.height.amount), Math.round(spec.sill.amount)));
         }
       }

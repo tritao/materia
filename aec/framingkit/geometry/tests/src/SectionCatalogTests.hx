@@ -28,24 +28,25 @@ import std.test.Expect;
 }
 
 function checkWallSolids(source:String):Void {
-  final frame = new ResolvedFraming(framingkit.authoring.FramingPipeline.load(source).unwrap().building);
+  final frame = ResolvedFraming(framingkit.authoring.FramingPipeline.load(source).unwrap().building);
   for (run in frame.walls) {
-    final check = new SolidInterference();
+    final check = SolidInterference();
     defer check.close();
     for (e in run.schedule) {
-      final m = e.member, c = m.component;
+      final m = e.member;
+      final c = m.component;
       final stock = MachinedProfile.forMember(e);
       defer stock.close();
       Expect.equal(stock.solidCount(), 1);
       final p = MachinedProfile.placementFor(m, false);
-      final center = new Vector(m.centerX(), c.offset, m.centerZ());
-      check.add(c.id, c.id, stock, new Plane(center.add(p.origin), p.xDirection, p.normal));
+      final center = Vector(m.centerX(), c.offset, m.centerZ());
+      check.add(c.id, c.id, stock, Plane(center.add(p.origin), p.xDirection, p.normal));
     }
     for (pin in run.rivets) {
       final stock = CassetteGeometry.rivet(pin);
       defer stock.close();
       final axes = CassetteGeometry.rivetAxes(pin);
-      check.add(pin.id, pin.id, stock, new Plane(new Vector(pin.x, pin.y, pin.z), axes.xDirection, axes.normal));
+      check.add(pin.id, pin.id, stock, Plane(Vector(pin.x, pin.y, pin.z), axes.xDirection, axes.normal));
     }
   }
 }

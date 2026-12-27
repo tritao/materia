@@ -29,11 +29,11 @@ import tests.PrismaticJointTests.rejects;
 @:access(app.ui.EditorPerspectiveViewport)
 @:access(app.simulation.JointHandles) class JointControlTests {
   static function jointed(pair:String, lug:String, prismatic:Bool):RecipeDocument {
-    final project = new RecipeProject("picks", load(pair, lug));
+    final project = RecipeProject("picks", load(pair, lug));
     defer project.close();
     final constrained = project.current.source.constrainCylinders(cylinder(project, "c2"),
       cylinder(project, "c1")).unwrap();
-    final posed = new RecipeProject("constrained", constrained);
+    final posed = RecipeProject("constrained", constrained);
     defer posed.close();
     final mate = constrained.coaxialMates()[0];
     final source = prismatic ? constrained.setTwist(mate, 30).unwrap()
@@ -66,13 +66,13 @@ import tests.PrismaticJointTests.rejects;
     final control = joint(bounded);
     check(control.lower == -20 && control.upper == 500 && bounded.document.source.contains("// authored note"),
       "Limits");
-    final project = new RecipeProject("limits", bounded);
+    final project = RecipeProject("limits", bounded);
     defer project.close();
-    final view = project.current.assembly ?? throw new Exception("Missing view");
+    final view = project.current.assembly ?? throw Exception("Missing view");
     final published = view.definition().joints[0];
     check(Math.abs((published.limits.lower ?? 0) + 20 * scale) < 1e-12
       && Math.abs((published.limits.upper ?? 0) - 500 * scale) < 1e-12, "Published limits");
-    final driven = new AssemblyState(view.definition(), view.state());
+    final driven = AssemblyState(view.definition(), view.state());
     var refused = false;
     try driven.setJoint(published.id, 501 * scale) catch (_:Exception) refused = true;
     check(refused, "A consumer passed a published limit");
@@ -87,7 +87,7 @@ import tests.PrismaticJointTests.rejects;
 
     // A range which excludes the joint zero still publishes a valid default.
     final moved = JointControls.setValue(source, joint(source), 40).unwrap();
-    final away = new RecipeProject("away", limited(moved, 30, 50));
+    final away = RecipeProject("away", limited(moved, 30, 50));
     defer away.close();
     check(away.current.assembly != null, "Range away from zero");
 
@@ -103,7 +103,7 @@ import tests.PrismaticJointTests.rejects;
   static function removal(source:RecipeDocument, lug:String):Void {
     final mateId = joint(source).mate.id;
     final moved = JointControls.setValue(source, joint(source), 25).unwrap();
-    final project = new RecipeProject("removal", moved);
+    final project = RecipeProject("removal", moved);
     defer project.close();
     final before = pose(project);
     final placement = project.current.placementPose("c1");
@@ -116,7 +116,7 @@ import tests.PrismaticJointTests.rejects;
     check(project.document.undo() && project.current.source == moved, "Removal is one edit");
 
     final reset = JointControls.remove(moved, joint(moved), placement, true).unwrap();
-    final zero = new RecipeProject("zero", JointControls.setValue(source, joint(source), 0).unwrap());
+    final zero = RecipeProject("zero", JointControls.setValue(source, joint(source), 0).unwrap());
     defer zero.close();
     check(project.apply(moved, Ok(reset)).unwrap(), "Reset rejected");
     same(pose(project), pose(zero), "Reset is not the joint zero");
@@ -129,15 +129,15 @@ import tests.PrismaticJointTests.rejects;
   /** A prismatic travel coordinate written as a formula cannot absorb the position. */
   static function drivenPlacement(source:RecipeDocument, lug:String):Void {
     final axis = joint(source).mate.axis;
-    final project = new RecipeProject("driven", source);
+    final project = RecipeProject("driven", source);
     defer project.close();
     final block = source.document.roots[0].children.find(block -> block.kind == "placement"
       && block.field("member")?.expression.match(Text("c1")) == true)
-      ?? throw new Exception("Missing placement of #c1");
+      ?? throw Exception("Missing placement of #c1");
     final text = source.document.setField(block, axis, "5mm * 2").unwrap().source;
     final formula = load(text, lug);
     final moved = JointControls.setValue(formula, joint(formula), 7).unwrap();
-    final posed = new RecipeProject("driven pose", moved);
+    final posed = RecipeProject("driven pose", moved);
     defer posed.close();
     final at = posed.current.placementPose("c1");
     rejects(JointControls.remove(moved, joint(moved), at, false), "drives its placement");
@@ -161,7 +161,8 @@ import tests.PrismaticJointTests.rejects;
 
   /** `child` sits at x = 20mm, yaw = 30deg in the frame of `parent`. */
   static function offset(parent:AssemblyFrame, child:AssemblyFrame, message:String):Void {
-    final cos = Math.cos(Math.PI / 6), sin = Math.sin(Math.PI / 6);
+    final cos = Math.cos(Math.PI / 6);
+    final sin = Math.sin(Math.PI / 6);
     for (point in [[0.0, 0.0, 0.0], [100.0, 0.0, 0.0], [0.0, 100.0, 0.0]]) {
       final p = materia.assembly.AssemblyFrames.transformPoint(child, point[0], point[1], point[2]);
       final q = materia.assembly.AssemblyFrames.transformPoint(parent,
@@ -189,17 +190,17 @@ import tests.PrismaticJointTests.rejects;
     }
     final bounded = limited(patterned, -20, 500);
     final control = joint(bounded);
-    final project = new RecipeProject("followers", bounded);
+    final project = RecipeProject("followers", bounded);
     defer project.close();
-    final view = project.current.assembly ?? throw new Exception("Missing view");
+    final view = project.current.assembly ?? throw Exception("Missing view");
     final ids = [for (entry in view.occurrences()) entry.occurrenceId];
     check(ids.contains("f9/1") && ids.contains("f8/1") && ids.contains("f8/3") && !ids.contains("f8/2")
       && ids.contains("f7/1"),
       "Follower identity: " + ids.join(","));
-    final driven = new AssemblyState(view.definition(), view.state());
+    final driven = AssemblyState(view.definition(), view.state());
     for (value in [125.0, -20.0, 500.0]) {
       driven.setJoint(control.id, value * scale);
-      final posed = new RecipeProject("followers pose", JointControls.setValue(bounded, control, value).unwrap());
+      final posed = RecipeProject("followers pose", JointControls.setValue(bounded, control, value).unwrap());
       defer posed.close();
       for (id in ["c1", "c3", "c4", "f9/1", "f8/1", "f8/3", "f7/1"]) {
         same(driven.worldPose(id), world(posed, id),
@@ -209,13 +210,14 @@ import tests.PrismaticJointTests.rejects;
       offset(world(posed, "c3"), world(posed, "c4"), 'Tail left its parent at $value');
       // A copy seeded on an attached follower steps in that follower's frame.
       same(world(posed, "f7/1"), materia.assembly.AssemblyFrames.compose(world(posed, "c3"),
-        new AssemblyFrame(0, 15, 0, 0, 0, 0, 1)), 'Branch left its seed at $value');
+        AssemblyFrame(0, 15, 0, 0, 0, 0, 1)), 'Branch left its seed at $value');
     }
   }
 
   static function refused(project:RecipeProject, id:String, parent:String):Void {
-    final source = project.current.source, count = project.document.history.undoCount;
-    if (project.reparentPlacement(source, id, parent) is Ok(_)) throw new Exception('Attached #$id to #$parent');
+    final source = project.current.source;
+    final count = project.document.history.undoCount;
+    if (project.reparentPlacement(source, id, parent) is Ok(_)) throw Exception('Attached #$id to #$parent');
     check(project.current.source == source && project.document.history.undoCount == count,
       "A refused attachment edited the source");
   }
@@ -227,7 +229,7 @@ import tests.PrismaticJointTests.rejects;
       linkedPart "Follower" #c3 { document = "b2" }
       placement #d9 { member = "c3" x = 50mm z = 13mm yaw = 30deg }
       linkedPart "Tail" #c4 { document = "b1" }');
-    final project = new RecipeProject("reparent", free);
+    final project = RecipeProject("reparent", free);
     defer project.close();
     final before = world(project, "c3");
     check(project.reparentPlacement(free, "c3", "c1").unwrap(), "Attachment rejected");
@@ -258,11 +260,11 @@ import tests.PrismaticJointTests.rejects;
       "An attachment lost its parent");
     check(chain.constrainFace("c4", "c2", "z", 1, 0).isErr(), "Face mate replaced an attachment");
 
-    final constrained = new RecipeProject("face", free.constrainFace("c4", "c2", "z", 1, 0).unwrap());
+    final constrained = RecipeProject("face", free.constrainFace("c4", "c2", "z", 1, 0).unwrap());
     defer constrained.close();
     refused(constrained, "c4", "c1");
 
-    final formula = new RecipeProject("formula", linked(source, lug,
+    final formula = RecipeProject("formula", linked(source, lug,
       '
       linkedPart "Follower" #c3 { document = "b2" }
       placement #d9 { member = "c3" x = 25mm * 2 }'));
@@ -273,22 +275,22 @@ import tests.PrismaticJointTests.rejects;
   /** Real pointer and key events through the editor's viewport. */
   static function drag(directory:String, manifest:String, fonts:FontCollection, _prismatic:Bool, patterned:Bool):Void {
     TestEventRuntime.withEvents(events -> {
-      final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+      final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
       defer editor.dispose();
-      final frame = new LayoutFrame(1320, 1800);
+      final frame = LayoutFrame(1320, 1800);
       editor.documents.requestOpenPath(manifest);
       final session = editor.session;
-      final project = session.mechanical ?? throw new Exception("Assembly did not open");
+      final project = session.mechanical ?? throw Exception("Assembly did not open");
       editor.submit(frame);
       session.scene.select("recipe:c1");
-      final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-      final viewport = new EditorPerspectiveViewport("joint-drag", session.scene,
+      final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+      final viewport = EditorPerspectiveViewport("joint-drag", session.scene,
         UiHostContext.detached(fonts, events, () -> {}), style);
       defer viewport.dispose();
       // The same attachment the editor shell makes for its viewport.
-      new app.editor.RecipeDomain().attachViewportHandles(session, viewport, session.scene);
-      final ui = new UiContext(null, fonts);
-      final viewportFrame = new LayoutFrame(800, 600);
+      app.editor.RecipeDomain().attachViewportHandles(session, viewport, session.scene);
+      final ui = UiContext(null, fonts);
+      final viewportFrame = LayoutFrame(800, 600);
       final root = ui.submit(viewport.view(), viewportFrame);
       viewport.frameSelected();
       viewport.setPlacementOptions(false, 0.01, true);
@@ -301,13 +303,13 @@ import tests.PrismaticJointTests.rejects;
       check(viewport.parameters != null, "No viewport handles");
 
       final initial = project.current.source;
-      final handles = new JointHandles(session, project, _ -> {});
+      final handles = JointHandles(session, project, _ -> {});
       defer handles.dispose();
       /** Screen point of the handle after moving it by `by` millimetres or degrees from where it is grabbed. */
       function at(by:Float):{x:Float, y:Float} {
         final control = joint(project.current.source);
-        final axis = handles.axisOf(control) ?? throw new Exception("Missing joint axis");
-        final item = session.scene.object("recipe:c1") ?? throw new Exception("Missing part");
+        final axis = handles.axisOf(control) ?? throw Exception("Missing joint axis");
+        final item = session.scene.object("recipe:c1") ?? throw Exception("Missing part");
         final center = [item.x, item.y, item.z];
         final camera = viewport.camera;
         var point:Array<Float>;
@@ -326,7 +328,7 @@ import tests.PrismaticJointTests.rejects;
             + 68 * scale * (u[k] * Math.cos(angle) + v[k] * Math.sin(angle))];
         }
         final screen = camera.project(point[0], point[1], point[2], bounds.width, bounds.height)
-          ?? throw new Exception("Handle behind the camera");
+          ?? throw Exception("Handle behind the camera");
         return {x: bounds.x + screen.x, y: bounds.y + screen.y};
       }
       function value():Float return joint(project.current.source).value;
@@ -334,17 +336,17 @@ import tests.PrismaticJointTests.rejects;
       function relevant(a:String, b:String):Bool return moving.contains(a) || moving.contains(b);
       function preview(id:String) {
         final poses = viewport.editPoses;
-        if (poses == null) throw new Exception("Missing joint preview");
+        if (poses == null) throw Exception("Missing joint preview");
         for (pose in poses) {
           if (pose.id == "recipe:" + id) return pose;
         }
-        throw new Exception("Missing preview of #" + id);
+        throw Exception("Missing preview of #" + id);
       }
       function previewReport() {
         // Dependents are solved only once the drag pauses.
         if (patterned) std.time.Clock.sleep(0.12);
         viewport.preparePresentationFrame();
-        final report = session.placementReport ?? throw new Exception("No live joint interference report");
+        final report = session.placementReport ?? throw Exception("No live joint interference report");
         check(report.complete() && report.checkedPairs == (patterned ? 9 : 2)
           && report.interfering.exists(pair -> pair.a == "c1" && pair.b == "c3"), "Missing joint overlap");
         viewport.preparePresentationFrame();
@@ -375,8 +377,8 @@ import tests.PrismaticJointTests.rejects;
       }
       final offsets = [for (id in moving) {
         final point = marker(id);
-        final body = session.scene.object("recipe:" + id) ?? throw new Exception("Missing joint child #" + id);
-        new spatialkit.Vec3(point.x / 1000 - body.x, point.y / 1000 - body.y, point.z / 1000 - body.z);
+        final body = session.scene.object("recipe:" + id) ?? throw Exception("Missing joint child #" + id);
+        spatialkit.Vec3(point.x / 1000 - body.x, point.y / 1000 - body.y, point.z / 1000 - body.z);
       }];
       // Release: one edit.
       ui.pointerDown(grab.x, grab.y, 0);
@@ -399,7 +401,7 @@ import tests.PrismaticJointTests.rejects;
       }
       for (i in 0...moving.length) {
         final committed = marker(moving[i]);
-        check(shown[i].scale(1000).sub(new spatialkit.Vec3(committed.x, committed.y, committed.z)).length() < 1e-5,
+        check(shown[i].scale(1000).sub(spatialkit.Vec3(committed.x, committed.y, committed.z)).length() < 1e-5,
           "Joint preview and commit disagree on #" + moving[i]);
       }
       check(Math.abs(value() - 10) < 0.2 && session.document.history.undoCount == history + 1
@@ -436,7 +438,7 @@ import tests.PrismaticJointTests.rejects;
       ui.submit(viewport.view(), viewportFrame);
       final control = joint(reverted);
       final key = control.prismatic ? "position" : "angle", unit = control.prismatic ? "mm" : "deg";
-      final block = reverted.document.byId(control.id) ?? throw new Exception("Missing joint block");
+      final block = reverted.document.byId(control.id) ?? throw Exception("Missing joint block");
       final formula = RecipeDocument.load(reverted.binding,
         reverted.document.setField(block, key, '${control.value}$unit * 1').unwrap().source).unwrap();
       check(project.apply(reverted, Ok(formula)).unwrap(), "Formula");
@@ -462,7 +464,8 @@ import tests.PrismaticJointTests.rejects;
   public static function run():Void {
     final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxon");
     final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
-    final slide = jointed(pair, lug, true), turn = jointed(pair, lug, false);
+    final slide = jointed(pair, lug, true);
+    final turn = jointed(pair, lug, false);
     limits(slide, lug, 1);
     limits(turn, lug, Math.PI / 180);
     removal(slide, lug);
@@ -475,10 +478,10 @@ import tests.PrismaticJointTests.rejects;
 
     // Bounded rotary joints keep accumulated turns.
     final wound = JointControls.setValue(turn, joint(turn), 400).unwrap();
-    final bounded = new RecipeProject("wound", limited(wound, 0, 720));
+    final bounded = RecipeProject("wound", limited(wound, 0, 720));
     defer bounded.close();
-    final view = bounded.current.assembly ?? throw new Exception("Missing view");
-    check(Math.abs(new AssemblyState(view.definition(), view.state()).joint(joint(wound).id)
+    final view = bounded.current.assembly ?? throw Exception("Missing view");
+    check(Math.abs(AssemblyState(view.definition(), view.state()).joint(joint(wound).id)
       - 400 * Math.PI / 180) < 1e-9, "Lost a turn");
 
     final fonts = FontCollection.create();

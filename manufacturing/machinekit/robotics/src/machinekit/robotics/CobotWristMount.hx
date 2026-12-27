@@ -17,12 +17,12 @@ class CobotWristMount {
   public static function pilotRadius(module:CobotJoint):Float return module.pocketDiameter / 2 + 2.5;
   public static function points(module:CobotJoint, clocking:Float = 0):Array<Vector> {
     if (!Math.isFinite(clocking)) throw "Wrist mounting clocking must be finite";
-    var radius = (module.pocketDiameter + module.diameter) / 4;
+    final radius = (module.pocketDiameter + module.diameter) / 4;
     if (radius - HOLE_RADIUS < pilotRadius(module) + 1 || radius + 3.5 + 1
       > hubRadius(module)) {
       throw "Wrist interface has no room for its pilot and M4 mounting pattern";
     }
-    return [for (i in 0...COUNT) new Vector(radius * Math.cos(clocking + 2 * Math.PI * i / COUNT),
+    return [for (i in 0...COUNT) Vector(radius * Math.cos(clocking + 2 * Math.PI * i / COUNT),
       radius * Math.sin(clocking + 2 * Math.PI * i / COUNT),
       0)];
   }
@@ -33,7 +33,7 @@ class CobotWristMount {
    */
   public static function recordPilot(b:cadkit.parametric.recording.DocumentBuilder, module:CobotJoint, x:Float, y:Float,
       z:Float):cadkit.parametric.Feature {
-    var lip = b.cylinderZ(pilotRadius(module), z, z + PILOT_DEPTH, x, y);
+    final lip = b.cylinderZ(pilotRadius(module), z, z + PILOT_DEPTH, x, y);
     return b.label(b.cutAll(lip, [b.cylinderZ(module.pocketDiameter / 2 + 0.5, z - 0.1, z + PILOT_DEPTH + 0.1, x, y)],
       ["Pilot bore"]), "Pilot");
   }
@@ -49,11 +49,11 @@ class CobotWristMount {
         tools:Array<cadkit.parametric.Feature>,
         labels:Array<String>
       } {
-    var face = rotor ? module.length : 0;
-    var low = rotor ? face - PILOT_DEPTH - PILOT_CLEARANCE : -0.1;
-    var high = rotor ? face + 0.1 : PILOT_DEPTH + PILOT_CLEARANCE;
-    var side = rotor ? "Rotor" : "Stator";
-    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(pilotRadius(module) + PILOT_CLEARANCE, low + dz,
+    final face = rotor ? module.length : 0;
+    final low = rotor ? face - PILOT_DEPTH - PILOT_CLEARANCE : -0.1;
+    final high = rotor ? face + 0.1 : PILOT_DEPTH + PILOT_CLEARANCE;
+    final side = rotor ? "Rotor" : "Stator";
+    final tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(pilotRadius(module) + PILOT_CLEARANCE, low + dz,
       high + dz)],
       labels = ['$side pilot seat'];
     for (k => point in points(module, clocking)) {
@@ -70,7 +70,8 @@ class CobotWristMount {
    */
   public static function recordRotorPocket(b:cadkit.parametric.recording.DocumentBuilder,
       module:CobotJoint):Array<cadkit.parametric.Feature> {
-    var outer = module.diameter / 2 - 2.3, top = module.length + 0.1;
+    final outer = module.diameter / 2 - 2.3;
+    final top = module.length + 0.1;
     return [
       b.label(b.cylinderZ(outer, module.length - 4.2, top), "Rotor face pocket"),
       b.label(b.cutAll(b.cylinderZ(outer, module.length - 8.2, top),

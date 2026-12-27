@@ -7,23 +7,23 @@ struct SectionPoint {
 
 /** Sharp-corner design section in the cassette Y/Z plane, relative to the connection datum. */
 class SheetPiece {
-  public final points:Array<SectionPoint>;
   public final width:Float;
   public final height:Float;
   public final centerY:Float;
   public final centerZ:Float;
   public final area:Float;
-  public final bevel:Float;
   public final blank:Float;
-  public final fold:Float;
 
-  public function new(points:Array<SectionPoint>, bevel:Float, blank:Float, fold:Float = 0, gauge:Float = 0) {
-    this.points = points;
-    this.bevel = bevel;
-    this.fold = fold;
-    var left = points[0].y, right = left, bottom = points[0].z, top = bottom, sum = 0.0;
+  public function new(public final points:Array<SectionPoint>, public final bevel:Float, blank:Float,
+      public final fold:Float = 0, gauge:Float = 0) {
+    var left = points[0].y;
+    var right = left;
+    var bottom = points[0].z;
+    var top = bottom;
+    var sum = 0.0;
     for (i in 0...points.length) {
-      final a = points[i], b = points[(i + 1) % points.length];
+      final a = points[i];
+      final b = points[(i + 1) % points.length];
       left = Math.min(left, a.y);
       right = Math.max(right, a.y);
       bottom = Math.min(bottom, a.z);

@@ -2,23 +2,21 @@ package cadkit;
 
 /** Lazy indexed edges; no native edge handles are allocated until at(). */
 class EdgeCollection {
-  private final owner:Shape;
 
-  public function new(owner:Shape) {
-    this.owner = owner;
-  }
+  public function new(private final owner:Shape) {}
 
   public function count():Int {
     return owner.subshapeCount(CadKit.ShapeKind.Edge);
   }
 
   public function at(index:Int):Edge {
-    return new Edge(owner.subshape(CadKit.ShapeKind.Edge, index));
+    return Edge(owner.subshape(CadKit.ShapeKind.Edge, index));
   }
 
   public function first(predicate:(Edge) -> Bool):Null<Edge> {
     for (index in 0...count()) {
-      var value = at(index), found = false;
+      final value = at(index);
+      var found = false;
       defer {
         if (!found) value.close();
       }

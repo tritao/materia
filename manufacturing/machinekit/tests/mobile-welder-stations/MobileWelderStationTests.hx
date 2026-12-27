@@ -4,11 +4,12 @@ import machinekit.testing.MobileWelderPreviewFixture;
 
 class MobileWelderStationTests {
   public static function main():Void {
-    var cell = new MobileWelderCellFixture();
-    var scene = MobileWelderPreviewFixture.design(cell);
-    var steps = new MobileWeldStationsFixture(cell, scene).mission();
-    var stations = 0, registrations = 0;
-    var seams:Map<String, Bool> = new Map();
+    final cell = MobileWelderCellFixture();
+    final scene = MobileWelderPreviewFixture.design(cell);
+    final steps = MobileWeldStationsFixture(cell, scene).mission();
+    var stations = 0;
+    var registrations = 0;
+    final seams:Map<String, Bool> = Map();
     for (step in steps) {
       if (step.kind == "goTo") stations++;
       if (step.kind == "findWork") {

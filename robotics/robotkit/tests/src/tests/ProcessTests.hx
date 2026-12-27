@@ -47,21 +47,21 @@ class ProcessTests {
   }
 
   static function testToolpathConversion():Void {
-    var identity = Quat.identity();
-    var p0 = new ToolpathPoint(Transform3.from(new Vec3(0.0, 0.0, 0.0), identity), 0.1, false);
-    var p1 = new ToolpathPoint(Transform3.from(new Vec3(1.0, 0.0, 0.0), identity), 0.1, true);
-    var p2 = new ToolpathPoint(Transform3.from(new Vec3(1.0, 2.0, 0.0), identity), 0.1, true);
-    var p3 = new ToolpathPoint(Transform3.from(new Vec3(1.0, 2.0, 0.0), identity), 0.1, false);
-    var toolpath = new Toolpath("work", [p0, p1, p2, p3]);
+    final identity = Quat.identity();
+    final p0 = ToolpathPoint(Transform3.from(Vec3(0.0, 0.0, 0.0), identity), 0.1, false);
+    final p1 = ToolpathPoint(Transform3.from(Vec3(1.0, 0.0, 0.0), identity), 0.1, true);
+    final p2 = ToolpathPoint(Transform3.from(Vec3(1.0, 2.0, 0.0), identity), 0.1, true);
+    final p3 = ToolpathPoint(Transform3.from(Vec3(1.0, 2.0, 0.0), identity), 0.1, false);
+    final toolpath = Toolpath("work", [p0, p1, p2, p3]);
 
     check(approx(toolpath.length(), 3.0, 1e-9), "Toolpath length sums consecutive point distances");
     check(approx(toolpath.processOnLength(), 2.0, 1e-9), "Toolpath process-on length counts departing process moves");
-    var segments = toolpath.segmentByProcess();
+    final segments = toolpath.segmentByProcess();
     check(segments.approach.points.length == 1
       && segments.process.points.length == 2 && segments.retract.points.length == 1,
       "Toolpath process runs retain their authored points");
 
-    var path = ToolpathPosePath.convert(toolpath, "sprayer.flow");
+    final path = ToolpathPosePath.convert(toolpath, "sprayer.flow");
     check(path.frameId == "work" && approx(path.length(), 3.0, 1e-9),
       "B1 conversion keeps the frame and geometric length");
     check(path.primitives.length == 2, "B1 conversion drops the duplicate zero-length terminal move");
@@ -75,22 +75,22 @@ class ProcessTests {
       case _:
         false;
     }, "Process transitions turn the tool on and off");
-    var midpoint = path.waypointAt(2.0).pose;
+    final midpoint = path.waypointAt(2.0).pose;
     check(approx(midpoint.x, 1.0, 1e-9) && approx(midpoint.y, 1.0, 1e-9),
       "B1 path evaluates the process span in its frame");
   }
 
   static function testScheduledToolEvents():Void {
-    var sprayer = new SimulatedSprayer();
-    var adapter = new ChannelToolAdapter();
+    final sprayer = SimulatedSprayer();
+    final adapter = ChannelToolAdapter();
     adapter.bindSprayerFlow("sprayer.flow", sprayer, 1.5);
-    adapter.apply(new FiredProcessEvent(Int64.ofInt(7),
+    adapter.apply(FiredProcessEvent(Int64.ofInt(7),
       "sprayer.flow",
       ProcessEventValue.Digital(true),
       Int64.ofInt(200),
       Int64.ofInt(210),
       1));
-    adapter.apply(new FiredProcessEvent(Int64.ofInt(7),
+    adapter.apply(FiredProcessEvent(Int64.ofInt(7),
       "sprayer.flow",
       ProcessEventValue.Digital(false),
       Int64.ofInt(400),
@@ -105,23 +105,23 @@ class ProcessTests {
   }
 
   static function testMultiCapabilityTool():Void {
-    var gripper = new SimulatedGripper();
-    var vacuum = new SimulatedVacuum();
-    var tool = new Tool("combination", "combination", Transform3.identity());
-    var runtime = new ToolRuntime(tool, gripper, vacuum);
+    final gripper = SimulatedGripper();
+    final vacuum = SimulatedVacuum();
+    final tool = Tool("combination", "combination", Transform3.identity());
+    final runtime = ToolRuntime(tool, gripper, vacuum);
     check(runtime.tool == tool && runtime.gripper == gripper && runtime.vacuum == vacuum,
       "One mounted tool exposes both independent capabilities");
 
-    var adapter = new ChannelToolAdapter();
+    final adapter = ChannelToolAdapter();
     adapter.bindGripper("tool.grip", gripper);
     adapter.bindVacuum("tool.vacuum", vacuum);
-    adapter.apply(new FiredProcessEvent(Int64.ofInt(1),
+    adapter.apply(FiredProcessEvent(Int64.ofInt(1),
       "tool.grip",
       ProcessEventValue.Digital(true),
       Int64.ofInt(100),
       Int64.ofInt(105),
       1));
-    adapter.apply(new FiredProcessEvent(Int64.ofInt(1),
+    adapter.apply(FiredProcessEvent(Int64.ofInt(1),
       "tool.vacuum",
       ProcessEventValue.Digital(true),
       Int64.ofInt(200),
@@ -134,14 +134,14 @@ class ProcessTests {
     gripper.observeContact(true, Int64.ofInt(240));
     vacuum.observeVacuumKpa(45, Int64.ofInt(250));
     check(gripper.isGrasped() && vacuum.isHolding(), "Contact and sufficient vacuum confirm independent pickups");
-    adapter.apply(new FiredProcessEvent(Int64.ofInt(1),
+    adapter.apply(FiredProcessEvent(Int64.ofInt(1),
       "tool.grip",
       ProcessEventValue.Digital(false),
       Int64.ofInt(300),
       Int64.ofInt(305),
       1));
     check(gripper.isOpen() && vacuum.isHolding(), "Opening the gripper leaves vacuum active");
-    adapter.apply(new FiredProcessEvent(Int64.ofInt(1),
+    adapter.apply(FiredProcessEvent(Int64.ofInt(1),
       "tool.vacuum",
       ProcessEventValue.Digital(false),
       Int64.ofInt(400),
@@ -166,7 +166,7 @@ class ProcessTests {
       Int64.ofInt(250)) == 0,
       "Sensor observations are recorded separately from commands");
     var rejected = false;
-    try adapter.apply(new FiredProcessEvent(Int64.ofInt(1),
+    try adapter.apply(FiredProcessEvent(Int64.ofInt(1),
       "tool.vacuum",
       ProcessEventValue.Analog(1.0),
       Int64.ofInt(500),
@@ -179,33 +179,33 @@ class ProcessTests {
   }
 
   static function testSelectedToolSensorFrames():Void {
-    var firstGripper = new SimulatedGripper();
-    var firstVacuum = new SimulatedVacuum();
-    var first = new ToolRuntime(new Tool("first", "first", Transform3.identity()), firstGripper, firstVacuum);
+    final firstGripper = SimulatedGripper();
+    final firstVacuum = SimulatedVacuum();
+    final first = ToolRuntime(Tool("first", "first", Transform3.identity()), firstGripper, firstVacuum);
     first.bindGripper("first.close");
     first.bindVacuum("first.vacuum");
-    var secondGripper = new SimulatedGripper();
-    var second = new ToolRuntime(new Tool("second", "second", Transform3.identity()), secondGripper);
+    final secondGripper = SimulatedGripper();
+    final second = ToolRuntime(Tool("second", "second", Transform3.identity()), secondGripper);
     second.bindGripper("second.close");
-    var selection = new ToolRuntimeSelection();
-    var sensors = new SimulatedToolSensorAdapter(selection);
+    final selection = ToolRuntimeSelection();
+    final sensors = SimulatedToolSensorAdapter(selection);
     sensors.bindGripperContact(first, "first/contact");
     sensors.bindVacuumPressure(first, "first/pressure");
     sensors.bindGripperContact(second, "second/contact");
     selection.select(first, Int64.ofInt(100));
-    selection.apply(new FiredProcessEvent(Int64.ofInt(1),
+    selection.apply(FiredProcessEvent(Int64.ofInt(1),
       "first.close",
       ProcessEventValue.Digital(true),
       Int64.ofInt(101),
       Int64.ofInt(101),
       1));
-    selection.apply(new FiredProcessEvent(Int64.ofInt(1),
+    selection.apply(FiredProcessEvent(Int64.ofInt(1),
       "first.vacuum",
       ProcessEventValue.Digital(true),
       Int64.ofInt(102),
       Int64.ofInt(102),
       1));
-    var missed = new RobotSnapshot("robot",
+    final missed = RobotSnapshot("robot",
       Int64.ofInt(1),
       Int64.ofInt(110),
       [],
@@ -220,7 +220,7 @@ class ProcessTests {
       ]);
     check(sensors.applySnapshot(missed) == 2 && !firstGripper.isGrasped() && !firstVacuum.isHolding(),
       "missed pickup sensor frames leave both capabilities unheld");
-    var pickup = new RobotSnapshot("robot",
+    final pickup = RobotSnapshot("robot",
       Int64.ofInt(2),
       Int64.ofInt(120),
       [],
@@ -239,7 +239,7 @@ class ProcessTests {
 
     selection.select(second, Int64.ofInt(150));
     check(!firstGripper.isGrasped() && !firstVacuum.isHolding(), "tool change releases the previous configuration");
-    selection.apply(new FiredProcessEvent(Int64.ofInt(2),
+    selection.apply(FiredProcessEvent(Int64.ofInt(2),
       "second.close",
       ProcessEventValue.Digital(true),
       Int64.ofInt(151),
@@ -259,14 +259,14 @@ class ProcessTests {
   }
 
   static function testSimulationSensorClock():Void {
-    var vacuum = new SimulatedVacuum();
-    var tool = new ToolRuntime(new Tool("sim-cup", "sim-cup", Transform3.identity()), null, vacuum);
-    var selection = new ToolRuntimeSelection();
-    var sensors = new SimulatedToolSensorAdapter(selection);
+    final vacuum = SimulatedVacuum();
+    final tool = ToolRuntime(Tool("sim-cup", "sim-cup", Transform3.identity()), null, vacuum);
+    final selection = ToolRuntimeSelection();
+    final sensors = SimulatedToolSensorAdapter(selection);
     sensors.bindVacuumPressure(tool, "sim/pressure");
     selection.select(tool, Int64.ofInt(10), "robotkit.simulation");
     vacuum.enable(Int64.ofInt(10));
-    var frame = new SensorFrame("sim/pressure",
+    final frame = SensorFrame("sim/pressure",
       "tool_vacuum_kpa",
       "tool",
       Int64.ofInt(1),
@@ -285,11 +285,11 @@ class ProcessTests {
   }
 
   static function testToolProcessOwnership():Void {
-    var gripper = new SimulatedGripper();
-    var first = new ToolRuntime(new Tool("gripper", "gripper", Transform3.identity()), gripper);
+    final gripper = SimulatedGripper();
+    final first = ToolRuntime(Tool("gripper", "gripper", Transform3.identity()), gripper);
     first.bindGripper("gripper.close");
-    var second = new ToolRuntime(new Tool("screwdriver", "screwdriver", Transform3.identity()));
-    var selection = new ToolRuntimeSelection();
+    final second = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()));
+    final selection = ToolRuntimeSelection();
     selection.select(first, Int64.ofInt(10));
     selection.beginProcess("pick:part-17");
     check(selection.activeProcessOwner() == "pick:part-17" && selection.activeProcessToolId() == "gripper",
@@ -300,7 +300,7 @@ class ProcessTests {
       Int64.ofInt(20)) catch (error:Exception) rejected = '$error'.contains("owns tool");
     check(rejected && selection.active() == first, "tool identity cannot change while its process still owns outputs");
     rejected = false;
-    try selection.apply(new FiredProcessEvent(Int64.ofInt(1),
+    try selection.apply(FiredProcessEvent(Int64.ofInt(1),
       "gripper.close",
       ProcessEventValue.Digital(true),
       Int64.ofInt(11),
@@ -309,7 +309,7 @@ class ProcessTests {
     check(rejected && gripper.isOpen(), "unowned output cannot enter a live process");
     rejected = false;
     try selection.applyFor("fastening:screw-4",
-      new FiredProcessEvent(Int64.ofInt(1),
+      FiredProcessEvent(Int64.ofInt(1),
       "gripper.close",
       ProcessEventValue.Digital(true),
       Int64.ofInt(12),
@@ -318,7 +318,7 @@ class ProcessTests {
     check(rejected && gripper.isOpen(), "another process cannot write the leased tool");
 
     selection.applyFor("pick:part-17",
-      new FiredProcessEvent(Int64.ofInt(1),
+      FiredProcessEvent(Int64.ofInt(1),
       "gripper.close",
       ProcessEventValue.Digital(true),
       Int64.ofInt(13),
@@ -336,7 +336,7 @@ class ProcessTests {
     check(rejected && selection.activeProcessOwner() == "pick:part-17",
       "a process cannot release its lease while a tool output remains active");
     selection.applyFor("pick:part-17",
-      new FiredProcessEvent(Int64.ofInt(2),
+      FiredProcessEvent(Int64.ofInt(2),
       "gripper.close",
       ProcessEventValue.Digital(false),
       Int64.ofInt(14),
@@ -349,9 +349,9 @@ class ProcessTests {
   }
 
   static function testToolChangeTransaction():Void {
-    var lock = new SimulatedChangerLock("gripper");
-    var gripper = new ToolRuntime(new Tool("gripper", "gripper", Transform3.identity()),
-      new SimulatedGripper(),
+    final lock = SimulatedChangerLock("gripper");
+    final gripper = ToolRuntime(Tool("gripper", "gripper", Transform3.identity()),
+      SimulatedGripper(),
       null,
       null,
       null,
@@ -359,7 +359,7 @@ class ProcessTests {
       lock,
       "gripper");
     gripper.bindChangerLock("changer.lock");
-    var screwdriver = new ToolRuntime(new Tool("screwdriver", "screwdriver", Transform3.identity()),
+    final screwdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
       null,
       null,
       null,
@@ -368,9 +368,9 @@ class ProcessTests {
       lock,
       "screwdriver");
     screwdriver.bindChangerLock("changer.lock");
-    var selection = new ToolRuntimeSelection();
+    final selection = ToolRuntimeSelection();
     selection.select(gripper, Int64.ofInt(5));
-    var change = new ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(10));
+    final change = ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(10));
     change.begin("screwdriver", Int64.ofInt(10));
     check(change.phase == ToolChangePhase.UnlockRequested && selection.active() == null && !lock.observation().locked,
       "tool exchange safes routing and requests unlock after docking");
@@ -391,7 +391,7 @@ class ProcessTests {
     change.confirmAttached(Int64.ofInt(13));
     check(change.phase == ToolChangePhase.LockRequested && lock.observation().locked,
       "tool exchange requests lock only after measured incoming identity");
-    var lockCommands = lock.history.length;
+    final lockCommands = lock.history.length;
     change.requestLock(Int64.ofInt(13));
     check(lock.history.length == lockCommands, "retrying an already confirmed lock does not issue another command");
     change.confirmLocked(Int64.ofInt(13));
@@ -401,8 +401,8 @@ class ProcessTests {
   }
 
   static function testToolChangeCommandRetry():Void {
-    var lock = new RetryChangerLock("gripper");
-    var gripper = new ToolRuntime(new Tool("gripper", "gripper", Transform3.identity()),
+    final lock = RetryChangerLock("gripper");
+    final gripper = ToolRuntime(Tool("gripper", "gripper", Transform3.identity()),
       null,
       null,
       null,
@@ -411,7 +411,7 @@ class ProcessTests {
       lock,
       "gripper");
     gripper.bindChangerLock("changer.lock");
-    var screwdriver = new ToolRuntime(new Tool("screwdriver", "screwdriver", Transform3.identity()),
+    final screwdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
       null,
       null,
       null,
@@ -420,9 +420,9 @@ class ProcessTests {
       lock,
       "screwdriver");
     screwdriver.bindChangerLock("changer.lock");
-    var selection = new ToolRuntimeSelection();
+    final selection = ToolRuntimeSelection();
     selection.select(gripper, Int64.ofInt(5));
-    var change = new ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(10));
+    final change = ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(10));
     lock.failNextUnlock = true;
     var interrupted = false;
     try change.begin("screwdriver", Int64.ofInt(10)) catch (_:Exception) interrupted = true;
@@ -446,8 +446,8 @@ class ProcessTests {
   }
 
   static function testToolChangeRejectsStaleObservation():Void {
-    var lock = new SimulatedChangerLock("gripper");
-    var gripper = new ToolRuntime(new Tool("gripper", "gripper", Transform3.identity()),
+    final lock = SimulatedChangerLock("gripper");
+    final gripper = ToolRuntime(Tool("gripper", "gripper", Transform3.identity()),
       null,
       null,
       null,
@@ -456,7 +456,7 @@ class ProcessTests {
       lock,
       "gripper");
     gripper.bindChangerLock("changer.lock");
-    var screwdriver = new ToolRuntime(new Tool("screwdriver", "screwdriver", Transform3.identity()),
+    final screwdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
       null,
       null,
       null,
@@ -465,22 +465,22 @@ class ProcessTests {
       lock,
       "screwdriver");
     screwdriver.bindChangerLock("changer.lock");
-    var selection = new ToolRuntimeSelection();
+    final selection = ToolRuntimeSelection();
     selection.select(gripper, Int64.ofInt(5));
     var rejectedAge = false;
-    try new ToolChangeTransaction(selection, [gripper, screwdriver],
+    try ToolChangeTransaction(selection, [gripper, screwdriver],
       Int64.ofInt(0)) catch (error:Exception) rejectedAge = '$error'.contains("positive commissioned");
     check(rejectedAge && selection.active() == gripper,
       "tool exchange requires an explicit positive lock-feedback freshness limit");
-    var change = new ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(2));
+    final change = ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(2));
     var rejected = false;
     try change.begin("screwdriver",
       Int64.ofInt(10)) catch (error:Exception) rejected = '$error'.contains("stale");
     check(rejected && change.phase == ToolChangePhase.Idle && selection.active() == gripper,
       "stale lock and tool-identity feedback cannot begin a tool exchange");
 
-    var advancingLock = new SimulatedChangerLock("gripper");
-    var advancingGripper = new ToolRuntime(new Tool("gripper", "gripper", Transform3.identity()),
+    final advancingLock = SimulatedChangerLock("gripper");
+    final advancingGripper = ToolRuntime(Tool("gripper", "gripper", Transform3.identity()),
       null,
       null,
       null,
@@ -489,7 +489,7 @@ class ProcessTests {
       advancingLock,
       "gripper");
     advancingGripper.bindChangerLock("changer.lock");
-    var advancingScrewdriver = new ToolRuntime(new Tool("screwdriver", "screwdriver", Transform3.identity()),
+    final advancingScrewdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
       null,
       null,
       null,
@@ -498,9 +498,9 @@ class ProcessTests {
       advancingLock,
       "screwdriver");
     advancingScrewdriver.bindChangerLock("changer.lock");
-    var advancingSelection = new ToolRuntimeSelection();
+    final advancingSelection = ToolRuntimeSelection();
     advancingSelection.select(advancingGripper, Int64.ofInt(5));
-    var advancing = new ToolChangeTransaction(advancingSelection,
+    final advancing = ToolChangeTransaction(advancingSelection,
       [advancingGripper, advancingScrewdriver],
       Int64.ofInt(10));
     advancing.begin("screwdriver", Int64.ofInt(10));
@@ -511,7 +511,7 @@ class ProcessTests {
   }
 
   static function toolSensor(id:String,
-      kind:String, sequence:Int, timestamp:Int, value:Float):SensorFrame return new SensorFrame(id,
+      kind:String, sequence:Int, timestamp:Int, value:Float):SensorFrame return SensorFrame(id,
     kind,
     "tool",
     Int64.ofInt(sequence),
@@ -537,7 +537,7 @@ private class RetryChangerLock implements ChangerLock {
   public var failNextLock:Bool = false;
 
   public function new(initialToolId:String) {
-    simulated = new SimulatedChangerLock(initialToolId);
+    simulated = SimulatedChangerLock(initialToolId);
   }
 
   public function lock(timestampNs:Int64):Void {

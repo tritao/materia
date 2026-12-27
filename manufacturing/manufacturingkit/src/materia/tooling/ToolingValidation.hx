@@ -38,12 +38,12 @@ class ToolingReadiness {
       && check.status != Pending && check.status != Unsupported) {
       throw "Invalid tooling validation status";
     }
-    var expected = check.status == Pass ? Info : check.status == Pending ? Warning : Error;
+    final expected = check.status == Pass ? Info : check.status == Pending ? Warning : Error;
     if (check.severity != expected) throw "Invalid tooling validation severity/status consistency";
   }
 
   public static function evaluate(checks:Array<ToolingValidation>):FabricationReadiness {
-    var blocked:Array<String> = [];
+    final blocked:Array<String> = [];
     if (checks == null || checks.length == 0) throw "Missing fabrication validation";
     for (check in checks) {
       validate(check);

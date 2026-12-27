@@ -58,7 +58,7 @@ class AssemblyArticulationCompiler {
 
     // Recover exact all-joints-zero rest poses so SimKit/MuJoCo q=0 matches EvaluatedAssembly rest poses.
     final restAssembly = try resolveRestAssembly(assembly, registry);
-    final restOccById = new Map<String, ResolvedOccurrence>();
+    final restOccById = Map<String, ResolvedOccurrence>();
     for (occ in restAssembly.resolved) restOccById.set(occ.id, occ);
 
     final occOrder:Array<String> = [for (occ in restAssembly.resolved) occ.id];
@@ -106,7 +106,7 @@ class AssemblyArticulationCompiler {
     }
 
     // Build an acyclic tree forest over top-level occurrences: kinematic mates first, then fixed mates.
-    final parentEdgeByChild = new Map<String, {
+    final parentEdgeByChild = Map<String, {
       index:Int,
       mate:AssemblyMate,
       kind:AssemblyJointKind,
@@ -115,7 +115,7 @@ class AssemblyArticulationCompiler {
       childId:String,
       childPort:String
     }>();
-    final childrenByParent = new Map<String, Array<String>>();
+    final childrenByParent = Map<String, Array<String>>();
 
     function wouldCycle(parentId:String, childId:String):Bool {
       var cur:Null<String> = parentId;
@@ -169,7 +169,7 @@ class AssemblyArticulationCompiler {
 
     // Topological order (parents before children), preserving declaration order among siblings.
     final topoOrder:Array<String> = [];
-    final visited = new Map<String, Bool>();
+    final visited = Map<String, Bool>();
     function visitTree(id:String):Void {
       if (visited.exists(id)) return;
       visited.set(id, true);
@@ -186,10 +186,10 @@ class AssemblyArticulationCompiler {
 
     // Emit body specs, tree joint specs, and expanded SubAssembly hierarchies.
     final bodySpecs:Array<AssemblyBodySpec> = [];
-    final bodyPoseById = new Map<String, Transform3>();
+    final bodyPoseById = Map<String, Transform3>();
     final jointSpecs:Array<AssemblyJointSpec> = [];
-    final usedBodyIds = new Map<String, Bool>();
-    final usedJointIds = new Map<String, Bool>();
+    final usedBodyIds = Map<String, Bool>();
+    final usedJointIds = Map<String, Bool>();
 
     function allocBodyId(preferred:String):String {
       final base = preferred.trim() != "" ? preferred.trim() : "body";
@@ -231,7 +231,7 @@ class AssemblyArticulationCompiler {
         var childBp:Null<Blueprint> = null;
         if (registry != null) {
           if (registry.resolve(child.componentId, child.version) is Ok(desc)) {
-            if (desc.build(child.inputs, new Map()) is Ok(bp)) {
+            if (desc.build(child.inputs, Map()) is Ok(bp)) {
               childBp = bp;
             }
           }
@@ -245,7 +245,7 @@ class AssemblyArticulationCompiler {
           ?? deriveProxyBox(childBp, child.inputs, defaultHalf));
         final inertial = deriveInertial(childBp, child.inputs, proxy, MotionType.Dynamic, density, minMass, maxMass);
 
-        bodySpecs.push(new AssemblyBodySpec(childId, child.id, child.componentId, parentId, isContainer,
+        bodySpecs.push(AssemblyBodySpec(childId, child.id, child.componentId, parentId, isContainer,
           MotionType.Dynamic, childWorldT, inertial.massKg, inertial.centerOfMassM, inertial.inertiaTensorKgM2,
           proxy));
         bodyPoseById.set(childId, childWorldT);
@@ -259,7 +259,7 @@ class AssemblyArticulationCompiler {
         final apx = axisLen > 1e-12 ? axisInParent.x / axisLen : 0.0;
         final apy = axisLen > 1e-12 ? axisInParent.y / axisLen : 0.0;
         final apz = axisLen > 1e-12 ? axisInParent.z / axisLen : 1.0;
-        jointSpecs.push(new AssemblyJointSpec(allocJointId('sub_$childId'), null, 'SubAssembly $childId', Fixed,
+        jointSpecs.push(AssemblyJointSpec(allocJointId('sub_$childId'), null, 'SubAssembly $childId', Fixed,
           parentId, childId, frameA, frameB, [0.0, 0.0, 1.0], [apx, apy, apz], false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
           0.0));
 
@@ -289,7 +289,7 @@ class AssemblyArticulationCompiler {
         ?? deriveProxyBox(occ.blueprint, occ.resolvedInputs, defaultHalf));
       final inertial = deriveInertial(occ.blueprint, occ.resolvedInputs, proxy, motion, density, minMass, maxMass);
 
-      bodySpecs.push(new AssemblyBodySpec(bodyId, occ.label, occ.componentId, incoming?.parentId, isContainer,
+      bodySpecs.push(AssemblyBodySpec(bodyId, occ.label, occ.componentId, incoming?.parentId, isContainer,
         motion, worldT, inertial.massKg, inertial.centerOfMassM, inertial.inertiaTensorKgM2, proxy));
       bodyPoseById.set(bodyId, worldT);
 
@@ -350,7 +350,7 @@ class AssemblyArticulationCompiler {
             ? mateId.trim()
             : (incoming.kind == Fixed ? 'fixed_${incoming.parentId}_$bodyId' : bodyId);
 
-          jointSpecs.push(new AssemblyJointSpec(allocJointId(preferredId), incoming.mate.id,
+          jointSpecs.push(AssemblyJointSpec(allocJointId(preferredId), incoming.mate.id,
             mateDisplayName(incoming.mate, incoming.index), incoming.kind, incoming.parentId, bodyId, frameA, frameB,
             [ax, ay, az], [apx, apy, apz], hasValidLimits, lowerSi, upperSi, initSi, homeSi,
             incoming.kind == Fixed ? 0.0 : maxForce, incoming.kind == Fixed ? 0.0 : jointDamping,
@@ -363,13 +363,13 @@ class AssemblyArticulationCompiler {
       }
     }
 
-    return Ok(new AssemblySimModel(assembly.name, bodySpecs, jointSpecs, warnings));
+    return Ok(AssemblySimModel(assembly.name, bodySpecs, jointSpecs, warnings));
   }
 
   static function resolveRestAssembly(assembly:EvaluatedAssembly,
       registry:Null<ComponentRegistry>):Result<EvaluatedAssembly, String> {
     var hasNonZero = false;
-    final zeroOverrides = new Map<String, Float>();
+    final zeroOverrides = Map<String, Float>();
     for (m in assembly.mates) {
       if (!m.isKinematic()) continue;
       if (m.value != 0.0) hasNonZero = true;
@@ -377,7 +377,7 @@ class AssemblyArticulationCompiler {
       if (key != null && !zeroOverrides.exists(key)) zeroOverrides.set(key, 0.0);
     }
     if (!hasNonZero) return Ok(assembly);
-    return assembly.withJointValues(zeroOverrides, registry ?? new ComponentRegistry());
+    return assembly.withJointValues(zeroOverrides, registry ?? ComponentRegistry());
   }
 
   static function mateOverrideKey(mate:AssemblyMate):Null<String> {
@@ -432,7 +432,7 @@ class AssemblyArticulationCompiler {
     }
     final resolvedTo = resolvedPortPoses?.get('${childOcc.id}.$toPortName');
     if (resolvedTo != null) return childPose.compose(resolvedTo);
-    return new BlueprintPose(childPose.ox, childPose.oy, childPose.oz, parentPose.xx, parentPose.xy, parentPose.xz,
+    return BlueprintPose(childPose.ox, childPose.oy, childPose.oz, parentPose.xx, parentPose.xy, parentPose.xz,
       parentPose.yx, parentPose.yy, parentPose.yz, parentPose.zx, parentPose.zy, parentPose.zz);
   }
 
@@ -445,7 +445,7 @@ class AssemblyArticulationCompiler {
     final hx = Math.max(MIN_OVERRIDE_HALF_EXTENT_M, Math.abs(box.halfX));
     final hy = Math.max(MIN_OVERRIDE_HALF_EXTENT_M, Math.abs(box.halfY));
     final hz = Math.max(MIN_OVERRIDE_HALF_EXTENT_M, Math.abs(box.halfZ));
-    return new AssemblyProxyBox(box.centerX, box.centerY, box.centerZ, hx, hy, hz);
+    return AssemblyProxyBox(box.centerX, box.centerY, box.centerZ, hx, hy, hz);
   }
 
   static function extractSubAssemblyChildren(bp:Null<Blueprint>):Null<std.collections.ReadonlyArray<BlueprintChild>> {
@@ -469,9 +469,12 @@ class AssemblyArticulationCompiler {
         || !Math.isFinite(x1) || !Math.isFinite(y1) || !Math.isFinite(z1)) {
         return;
       }
-      final lx = Math.min(x0, x1), hx = Math.max(x0, x1);
-      final ly = Math.min(y0, y1), hy = Math.max(y0, y1);
-      final lz = Math.min(z0, z1), hz = Math.max(z0, z1);
+      final lx = Math.min(x0, x1);
+      final hx = Math.max(x0, x1);
+      final ly = Math.min(y0, y1);
+      final hy = Math.max(y0, y1);
+      final lz = Math.min(z0, z1);
+      final hz = Math.max(z0, z1);
       if (!hasBounds) {
         minX = lx;
         maxX = hx;
@@ -565,7 +568,7 @@ class AssemblyArticulationCompiler {
     }
 
     if (!hasBounds) {
-      return new AssemblyProxyBox(0.0, 0.0, 0.0, defaultHalfM, defaultHalfM, defaultHalfM);
+      return AssemblyProxyBox(0.0, 0.0, 0.0, defaultHalfM, defaultHalfM, defaultHalfM);
     }
 
     final cxM = Length.mm((minX + maxX) * 0.5).toM();
@@ -574,7 +577,7 @@ class AssemblyArticulationCompiler {
     final hxM = Math.max(MIN_HALF_EXTENT_M, Length.mm((maxX - minX) * 0.5).toM());
     final hyM = Math.max(MIN_HALF_EXTENT_M, Length.mm((maxY - minY) * 0.5).toM());
     final hzM = Math.max(MIN_HALF_EXTENT_M, Length.mm((maxZ - minZ) * 0.5).toM());
-    return new AssemblyProxyBox(cxM, cyM, czM, hxM, hyM, hzM);
+    return AssemblyProxyBox(cxM, cyM, czM, hxM, hyM, hzM);
   }
 
   static function deriveInertial(bp:Null<Blueprint>, inputs:Map<String, Value>, proxy:Null<AssemblyProxyBox>,

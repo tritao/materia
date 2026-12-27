@@ -131,7 +131,7 @@ class BlueprintBomDocument {
     final entries = try extractEntries(machineId, evaluated);
     final assemblyLines:Array<JsonValue> = [];
     final procurementOrder:Array<RolledProcurementLine> = [];
-    final procurementByNumber = new Map<String, Int>();
+    final procurementByNumber = Map<String, Int>();
 
     for (entry in entries) {
       assemblyLines.push(encodeLine(entry.partNumber, entry.description, entry.quantity, entry.unit, entry.typeId,

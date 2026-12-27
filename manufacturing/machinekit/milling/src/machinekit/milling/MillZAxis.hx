@@ -12,16 +12,15 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * moving carriage/head. Electrical control and spindle payload attach outside.
  */
 class MillZAxis extends AxisBuilder {
-  public final layout:MillZAxisLayout;
   public final carriage:MillZCarriage;
   public final head:MillZHead;
 
-  public function new(layout:MillZAxisLayout) {
+  public function new(public final layout:MillZAxisLayout) {
     super();
     if (layout == null) throw "Z assembly needs a layout";
-    this.layout = layout;
-    var l = layout, f = l.frame;
-    carriage = new MillZCarriage(new ComponentValues().setNumber("width", l.carriageWidth).setNumber("height",
+    final l = layout;
+    final f = l.frame;
+    carriage = MillZCarriage(ComponentValues().setNumber("width", l.carriageWidth).setNumber("height",
       l.carriageHeight).setToken("nutModel",
       MillZCarriage.nutModel(l.nut)).setNumber("thickness",
       l.carriageThickness).setNumber("nutReach",
@@ -33,13 +32,13 @@ class MillZAxis extends AxisBuilder {
       f.zRailSpacing).setNumber("blockSpan",
       l.blockSpan).setToken("profile",
       l.profile));
-    head = new MillZHead(l.headValues);
+    head = MillZHead(l.headValues);
     group("Z axis");
     l.drive.install(this);
 
-    var railPose = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, -1, 0, 0, 0, 1]);
+    final railPose = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, -1, 0, 0, 0, 1]);
     for (placed in MillRailPlacement.z(l)) attach(placed.memberId, placed.rail, placed.pose, "fixedMount");
-    var blockPoses:Array<AssemblyFrame> = [];
+    final blockPoses:Array<AssemblyFrame> = [];
     for (side in [-1, 1]) {
       for (span in [-l.blockSpan, l.blockSpan]) {
         blockPoses.push(F.compose(F.translation(side
@@ -59,7 +58,7 @@ class MillZAxis extends AxisBuilder {
       carriage,
       F.translation(0, l.carriageBack, l.headCentre - l.carriageHeight / 2),
       "blockLeftLower");
-    var names = ["blockLeftLower", "blockLeftUpper", "blockRightLower", "blockRightUpper"];
+    final names = ["blockLeftLower", "blockLeftUpper", "blockRightLower", "blockRightUpper"];
     for (i in 1...names.length) attach(names[i], l.block, blockPoses[i], "carriage");
     attach("nut", l.nut, down(0, l.screwY, l.headCentre + l.nut.bodyLength / 2), "carriage");
     attach("head", head, F.translation(0, l.headBack, l.headBottom), "carriage");
@@ -74,15 +73,16 @@ class MillZAxis extends AxisBuilder {
           "head");
       }
     }
-    var barrel = l.counterbalanceBarrel, rod = l.counterbalanceRod;
+    final barrel = l.counterbalanceBarrel;
+    final rod = l.counterbalanceRod;
     if (barrel != null && rod != null) {
       for (side in [-1, 1]) {
         attach('counterbalanceBarrel$side',
-          new MillZCounterbalance(barrel),
+          MillZCounterbalance(barrel),
           F.translation(side * l.counterbalanceX, l.counterbalanceY, l.barrelBottom),
           "fixedMount");
         attach('counterbalanceRod$side',
-          new MillZCounterbalance(rod),
+          MillZCounterbalance(rod),
           F.translation(side * l.counterbalanceX, l.counterbalanceY, l.lugBottom),
           "carriage");
       }
@@ -93,18 +93,18 @@ class MillZAxis extends AxisBuilder {
     exposeConnector("head", "head", "mount");
     exposeConnector("spindle", "head", "spindle");
     // The motor lifts straight off the top of the column: its four screws off, then up until the shaft is out of the coupling and the body clear.
-    var motorBolts = [for (m in components()) if (m.id.startsWith("motorBolt")) m.id];
+    final motorBolts = [for (m in components()) if (m.id.startsWith("motorBolt")) m.id];
     addDesignRequirement(ServiceRemoval("zMotorWithdrawal", ["motor", "motorShaft"],
       [{direction: [0.0, 0.0, 1.0], distance: l.motor.rating.shaftLength + l.motor.rating.bodyLength}], motorBolts,
       []));
     // Support the head at its upper stop, disconnect the nut flange and adapter-to-column anchors,
     // and lift the complete upper drive. Keeping the adapter with the nut avoids cutting the M80E seat.
     if ((l.drive is MillScrewDrive)) {
-      var driveBolts = [for (m in components()) if (m.id.startsWith("motorBolt")
+      final driveBolts = [for (m in components()) if (m.id.startsWith("motorBolt")
         || m.id.startsWith("mountBolt")) m.id];
-      var lowerBolts = [for (m in components()) if (m.id.startsWith("floatingBolt")) m.id];
-      var shaftBottom = l.screwTop - l.screw.totalLength;
-      var withdrawal = f.columnMountPlane + f.columnHeight - shaftBottom + l.clearance;
+      final lowerBolts = [for (m in components()) if (m.id.startsWith("floatingBolt")) m.id];
+      final shaftBottom = l.screwTop - l.screw.totalLength;
+      final withdrawal = f.columnMountPlane + f.columnHeight - shaftBottom + l.clearance;
       addDesignRequirement(ServiceRemoval("zDriveWithdrawal",
         ["fixedMount", "motorMount", "motor", "motorShaft", "coupling", "screw", "nut"].concat(driveBolts),
         [{direction: [0.0, 0.0, 1.0], distance: withdrawal}],

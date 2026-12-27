@@ -6,33 +6,29 @@ import spatialkit.Vec2;
 
 /** Geometric stand-in follows its authored wall through the stroke, without exempting contact bodies. */
 class GeometricGripCheck implements GripCheck {
-  public final envelope:GripperBox;
-  final press:PressGeometry;
-  final prisms:SheetCollisionQuery;
   final material:PressMaterialQuery;
   final contact:PressContactQuery;
-  public function new(press:PressGeometry, envelope:GripperBox, prisms:SheetCollisionQuery) {
+  public function new(final press:PressGeometry, public final envelope:GripperBox, final prisms:SheetCollisionQuery) {
     if (press == null || envelope == null || prisms == null) {
-      throw new SheetDiagnosis("press.grip-check",
+      throw SheetDiagnosis("press.grip-check",
         "Grip checks need press geometry, an explicit envelope and a collision query");
     }
-    this.press = press;
-    this.envelope = envelope;
-    this.prisms = prisms;
-    material = new PressMaterialQuery(prisms);
-    contact = new PressContactQuery();
+    material = PressMaterialQuery(prisms);
+    contact = PressContactQuery();
   }
   /** Deterministic finite candidates are filtered by full patch support, including interior holes. */
   public function candidates(sheet:Sheet, ?rotations:Array<Float>):Array<SheetGrip> {
-    var result:Array<SheetGrip> = [];
-    var angles = rotations ?? [0.0];
+    final result:Array<SheetGrip> = [];
+    final angles = rotations ?? [0.0];
     for (angle in angles) {
       if (!Math.isFinite(angle))
-        throw new SheetDiagnosis("press.grip-rotation", "Grip candidate rotations must be finite radians");
+        throw SheetDiagnosis("press.grip-rotation", "Grip candidate rotations must be finite radians");
     }
     for (wall in sheet.walls()) {
-      var lowX = Math.POSITIVE_INFINITY, lowY = Math.POSITIVE_INFINITY;
-      var highX = Math.NEGATIVE_INFINITY, highY = Math.NEGATIVE_INFINITY;
+      var lowX = Math.POSITIVE_INFINITY;
+      var lowY = Math.POSITIVE_INFINITY;
+      var highX = Math.NEGATIVE_INFINITY;
+      var highY = Math.NEGATIVE_INFINITY;
       for (loop in wall.outline.loops()) {
         for (segment in loop) {
           for (point in segment.extrema()) {
@@ -44,15 +40,17 @@ class GeometricGripCheck implements GripCheck {
         }
       }
       for (angle in angles) {
-        var cosine = Math.abs(Math.cos(angle)), sine = Math.abs(Math.sin(angle));
-        var halfX = (envelope.width * cosine + envelope.length * sine) / 2;
-        var halfY = (envelope.width * sine + envelope.length * cosine) / 2;
+        final cosine = Math.abs(Math.cos(angle));
+        final sine = Math.abs(Math.sin(angle));
+        final halfX = (envelope.width * cosine + envelope.length * sine) / 2;
+        final halfY = (envelope.width * sine + envelope.length * cosine) / 2;
         if (highX - halfX < lowX + halfX || highY - halfY < lowY + halfY) continue;
-        var xs = coordinates(lowX + halfX, highX - halfX), ys = coordinates(lowY + halfY, highY - halfY);
+        final xs = coordinates(lowX + halfX, highX - halfX);
+        final ys = coordinates(lowY + halfY, highY - halfY);
         for (x in xs) {
           for (y in ys) {
             for (face in [true, false]) {
-              var grip = new SheetGrip(wall.id, new Vec2(x, y), face, angle);
+              final grip = SheetGrip(wall.id, Vec2(x, y), face, angle);
               if (envelope.supported(sheet, grip)) result.push(grip);
             }
           }
@@ -85,29 +83,34 @@ class GeometricGripCheck implements GripCheck {
       grips:Array<SheetGrip>,
       gauge:BackgaugeStroke,
       clampOnly:Bool):Array<GripCandidateResult> {
-    var result:Array<GripCandidateResult> = [], supported:Array<Bool> = [], hasSupported = false;
+    final result:Array<GripCandidateResult> = [];
+    final supported:Array<Bool> = [];
+    var hasSupported = false;
     for (grip in grips) {
-      var fits = envelope.supported(sheet, grip);
+      final fits = envelope.supported(sheet, grip);
       supported.push(fits);
       if (fits) hasSupported = true;
       if (fits) result.push(GripAccepted(grip));
       else result.push(GripRejected(grip,
-        new SheetDiagnosis("press.grip-support",
+        SheetDiagnosis("press.grip-support",
         "The entire gripper patch must lie on wall material",
         ["wall:" + grip.wall])));
     }
     if (!hasSupported) return result;
     gauge.validate(setup.registration);
-    var station = press.station(setup.station), stroke = setup.stroke();
-    if (stroke.length < 2) throw new SheetDiagnosis("press.grip-check", "Grip checks need both stroke endpoints");
-    var count = clampOnly ? 1 : stroke.length;
-    var toolsBySample:Array<Array<PressToolContact>> = [], machineBySample:Array<Array<PressCollisionBody>> = [];
-    var materialBySample:Array<Array<Array<PressCollisionBody>>> = [];
+    final station = press.station(setup.station);
+    final stroke = setup.stroke();
+    if (stroke.length < 2) throw SheetDiagnosis("press.grip-check", "Grip checks need both stroke endpoints");
+    final count = clampOnly ? 1 : stroke.length;
+    final toolsBySample:Array<Array<PressToolContact>> = [];
+    final machineBySample:Array<Array<PressCollisionBody>> = [];
+    final materialBySample:Array<Array<Array<PressCollisionBody>>> = [];
     for (sample in 0...count) {
-      var pose = stroke[sample], travel = station.ramTravel(pose.depth);
+      final pose = stroke[sample];
+      final travel = station.ramTravel(pose.depth);
       toolsBySample.push(PressCollisionGeometry.toolContacts(press, travel));
-      var machine:Array<PressCollisionBody> = [];
-      var positions = clampOnly ? [gauge.registeredX] : sample == 0 ? gauge.withdrawal() : [gauge.strokeX];
+      final machine:Array<PressCollisionBody> = [];
+      final positions = clampOnly ? [gauge.registeredX] : sample == 0 ? gauge.withdrawal() : [gauge.strokeX];
       for (x in positions) {
         for (body in PressCollisionGeometry.machineMembers(press,
           travel, x, gauge.r, station.ramTravel(stroke[stroke.length - 1].depth))) {
@@ -117,14 +120,16 @@ class GeometricGripCheck implements GripCheck {
       machineBySample.push(machine);
       materialBySample.push([]);
     }
-    var errors = [0.01, 0.0025, 0.000625], checked:Array<GripCandidateResult> = [];
+    final errors = [0.01, 0.0025, 0.000625];
+    final checked:Array<GripCandidateResult> = [];
     for (gripIndex in 0...grips.length) {
-      var grip = grips[gripIndex];
+      final grip = grips[gripIndex];
       if (!supported[gripIndex]) continue;
       var rejected:Null<SheetDiagnosis> = null;
       for (sample in 0...count) {
-        var pose = stroke[sample], box = envelope.at(sheet, pose, grip);
-        var obstacle = new PressCollisionBody(MachineMember("gripper"), [box], 0);
+        final pose = stroke[sample];
+        final box = envelope.at(sheet, pose, grip);
+        final obstacle = PressCollisionBody(MachineMember("gripper"), [box], 0);
         for (tool in toolsBySample[sample]) {
           if (contact.exactPrisms([box], tool)) {
             rejected = failure("press.grip-collision", tool.owner, sample, grip);
@@ -132,7 +137,8 @@ class GeometricGripCheck implements GripCheck {
           }
         }
         if (rejected != null) break;
-        var boxBounds = obstacle.materialBounds(), bodies = machineBySample[sample];
+        final boxBounds = obstacle.materialBounds();
+        final bodies = machineBySample[sample];
         for (body in bodies) {
           if (rejected == null && !PressCollisionBody.apart(boxBounds, body.materialBounds())) {
             for (piece in body.pieces()) {
@@ -154,7 +160,7 @@ class GeometricGripCheck implements GripCheck {
           }
           for (body in materialBySample[sample][level]) {
             if (PressCollisionBody.apart(boxBounds, body.materialBounds())) continue;
-            var overlap = material.overlap(sheet, pose, body, obstacle);
+            final overlap = material.overlap(sheet, pose, body, obstacle);
             if (overlap == true) {
               rejected = failure("press.grip-collision", body.owner, sample, grip);
               break;
@@ -180,8 +186,8 @@ class GeometricGripCheck implements GripCheck {
     return result;
   }
   static function failure(code:String, owner:PressCollisionOwner, sample:Int, grip:SheetGrip):SheetDiagnosis {
-    var obstacle = PressStrokeCollision.ownerName(owner);
-    return new SheetDiagnosis(code,
+    final obstacle = PressStrokeCollision.ownerName(owner);
+    return SheetDiagnosis(code,
       "Gripper on wall " + grip.wall + " fails against " + obstacle + " at sample " + sample,
       ["wall:" + grip.wall, obstacle, "sample:" + sample]);
   }

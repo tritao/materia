@@ -18,7 +18,7 @@ class MirroredMountingBracket {
   public private(set) var finish:BooleanFeature;
 
   public function new() {
-    var built = build();
+    final built = build();
     document = built.document;
     half = built.half;
     body = built.body;
@@ -35,29 +35,29 @@ class MirroredMountingBracket {
     counterbores:MirrorFeature,
     finish:BooleanFeature
   } {
-    var builder = new DocumentBuilder();
+    final builder = DocumentBuilder();
     try {
-      var halfWidth = builder.dimension("bracket.half-width", 40);
-      var depth = builder.dimension("bracket.depth", 30);
-      var height = builder.dimension("bracket.height", 8);
-      var holeLocalX = builder.dimension("holes.local-x", 14);
-      var holeLocalY = builder.dimension("holes.local-y", 0);
-      var boreDiameter = builder.dimension("holes.bore-diameter", 4);
-      var recessDiameter = builder.dimension("holes.recess-diameter", 8);
-      var recessDepth = builder.dimension("holes.recess-depth", 2);
+      final halfWidth = builder.dimension("bracket.half-width", 40);
+      final depth = builder.dimension("bracket.depth", 30);
+      final height = builder.dimension("bracket.height", 8);
+      final holeLocalX = builder.dimension("holes.local-x", 14);
+      final holeLocalY = builder.dimension("holes.local-y", 0);
+      final boreDiameter = builder.dimension("holes.bore-diameter", 4);
+      final recessDiameter = builder.dimension("holes.recess-diameter", 8);
+      final recessDepth = builder.dimension("holes.recess-depth", 2);
 
-      var half = builder.box(halfWidth, depth, height);
-      var body = builder.mirror(half, new Vector(), Vector.X(), "fuse");
-      var counterbore = builder.throughCounterbore(half,
-        new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
+      final half = builder.box(halfWidth, depth, height);
+      final body = builder.mirror(half, Vector(), Vector.X(), "fuse");
+      final counterbore = builder.throughCounterbore(half,
+        SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
         holeLocalX,
         holeLocalY,
         boreDiameter,
         recessDiameter,
         recessDepth);
-      var counterbores = builder.mirror(counterbore, new Vector(), Vector.X(), "both");
-      var finish = builder.subtract(body, counterbores);
+      final counterbores = builder.mirror(counterbore, Vector(), Vector.X(), "both");
+      final finish = builder.subtract(body, counterbores);
       builder.output(finish);
       return {
         document: builder.finish(),
@@ -76,11 +76,11 @@ class MirroredMountingBracket {
   public function resize(totalWidth:Float, holeSpacing:Float):Void {
     if (totalWidth <= 20 || holeSpacing <= 8 || holeSpacing
       >= totalWidth - 8) {
-      throw new ParametricError("bracket width and hole spacing must preserve edge clearance");
+      throw ParametricError("bracket width and hole spacing must preserve edge clearance");
     }
-    var halfWidth = totalWidth / 2;
-    var localX = holeSpacing / 2 - halfWidth / 2;
-    var transaction = document.beginTransaction();
+    final halfWidth = totalWidth / 2;
+    final localX = holeSpacing / 2 - halfWidth / 2;
+    final transaction = document.beginTransaction();
     try {
       document.parameter("bracket.half-width").set(halfWidth);
       document.parameter("holes.local-x").set(localX);

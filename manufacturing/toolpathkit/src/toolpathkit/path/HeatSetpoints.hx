@@ -15,7 +15,7 @@ class HeatSetpoints {
 
   public static function validate(setpoint:HeatSetpoint):Void {
     if (setpoint == null) throw "Heat needs a setpoint";
-    var number = value(setpoint);
+    final number = value(setpoint);
     if (!Math.isFinite(number) || number < 0) throw "Heat needs a finite non-negative temperature or power";
   }
 }

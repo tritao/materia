@@ -12,14 +12,15 @@ import std.text.StringBuilder;
 /** CAD entrypoints and a process walkthrough, without claiming robot or electrical execution. */
 class CabinetAssembly {
   public static function assembled():Bytes
-    return SceneArtifact.encode(AssemblyPreview.scene(new CabinetProduct().assembly(), CabinetProduct.ID));
+    return SceneArtifact.encode(AssemblyPreview.scene(CabinetProduct().assembly(), CabinetProduct.ID));
 
   public static function kitted():Bytes
-    return SceneArtifact.encode(AssemblyPreview.scene(new CabinetProduct().assembly([], false),
+    return SceneArtifact.encode(AssemblyPreview.scene(CabinetProduct().assembly([], false),
       CabinetProduct.ID + "-kit"));
 
   public static function backplate():Bytes {
-    var product = new CabinetProduct(), completed:Array<String> = [];
+    final product = CabinetProduct();
+    final completed:Array<String> = [];
     for (op in product.recipe().ordered()) {
       completed.push(op.id);
       if (op.id == "test-backplate") break;
@@ -29,12 +30,12 @@ class CabinetAssembly {
   }
 
   public static function main():Void {
-    var args = std.process.Environment.arguments();
-    var command = args.length == 0 ? "check" : args[0];
+    final args = std.process.Environment.arguments();
+    final command = args.length == 0 ? "check" : args[0];
     switch command {
       case "ui-extension":
         if (args.length != 3) throw "Usage: ui-extension REQUEST.json RESPONSE.json";
-        var response = CabinetUiExtension.render(Json.parse(Files.readText(args[1]).unwrap()).unwrap());
+        final response = CabinetUiExtension.render(Json.parse(Files.readText(args[1]).unwrap()).unwrap());
         Files.writeText(args[2], CanonicalJson.write(response) + "\n").unwrap();
       case "check":
         CabinetChecks.run();
@@ -43,12 +44,12 @@ class CabinetAssembly {
         Files.write(args[1], CabinetScrewdrivingCell.preview()).unwrap();
         println('Exported reference controller screw operation to ${args[1]}');
       case "plan":
-        var recipe = new CabinetProduct().recipe();
+        final recipe = CabinetProduct().recipe();
         for (op in recipe.ordered()) println('${op.id} [${op.executor}] ${op.label} <- ${op.requires.join(", ")}');
       case "fastening-map":
         if (args.length != 2) throw "Usage: fastening-map OUTPUT.json";
-        var product = new CabinetProduct();
-        var connections = machinekit.screwdriving.Fastenings.find(product.controllerMountingAssembly()).require();
+        final product = CabinetProduct();
+        final connections = machinekit.screwdriving.Fastenings.find(product.controllerMountingAssembly()).require();
         connections.sort((a, b) -> std.Comparison.compare(a.screw.member, b.screw.member));
         Files.writeText(args[1],
           CanonicalJson.write({
@@ -77,17 +78,22 @@ class CabinetAssembly {
         ensureDirectory(args[1]);
         // Export the actual production partition, not a second implementation
         // of its algorithm in the native SDF benchmark.
-        var width = 20.0, depth = 12.0, z0 = -1.5, z1 = 1.5, boreRadius = 1.7;
-        var hulls = machinekit.component.DrilledCollision.plate(width,
+        final width = 20.0;
+        final depth = 12.0;
+        final z0 = -1.5;
+        final z1 = 1.5;
+        final boreRadius = 1.7;
+        final hulls = machinekit.component.DrilledCollision.plate(width,
           depth,
           z0,
           z1,
-          [new machinekit.component.DrilledCollision.CollisionBore(0.0, 0.0, boreRadius)]);
-        var assets = new StringBuilder(), geoms = new StringBuilder();
+          [machinekit.component.DrilledCollision.CollisionBore(0.0, 0.0, boreRadius)]);
+        final assets = StringBuilder();
+        final geoms = StringBuilder();
         assets.append("<mujocoinclude>\n");
         geoms.append("<mujocoinclude>\n");
         for (i in 0...hulls.length) {
-          var vertices = [for (value in hulls[i]) '${value * 0.001}'].join(" ");
+          final vertices = [for (value in hulls[i]) '${value * 0.001}'].join(" ");
           assets.append('<mesh name="partition-$i" vertex="$vertices"/>\n');
           geoms.append('<geom type="mesh" mesh="partition-$i"/>\n');
         }
@@ -111,9 +117,9 @@ class CabinetAssembly {
         println('Exported ${hulls.length} production collision pieces to ${args[1]}');
       case "export":
         if (args.length != 2) throw "Usage: export DIRECTORY";
-        var dir = args[1];
+        final dir = args[1];
         ensureDirectory(dir);
-        var product = new CabinetProduct();
+        final product = CabinetProduct();
         Files.writeText(dir + "/assembly-recipe.json", product.recipe().encode() + "\n").unwrap();
         Files.writeText(dir + "/product.json",
           CanonicalJson.write({
@@ -137,7 +143,8 @@ class CabinetAssembly {
         Files.write(dir + "/backplate.mtrg", backplate()).unwrap();
         println('Exported product, recipe and three CAD scenes to $dir');
       case "walkthrough":
-        var recipe = new CabinetProduct().recipe(), run = new AssemblyRun(recipe, "walkthrough");
+        final recipe = CabinetProduct().recipe();
+        final run = AssemblyRun(recipe, "walkthrough");
         for (op in recipe.ordered()) {
           run.complete(op.id, "walkthrough", demonstrationEvidence(op));
           println('${op.id}: planned ${op.skill} (${op.executor})');

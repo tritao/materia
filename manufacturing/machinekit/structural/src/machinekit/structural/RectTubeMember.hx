@@ -11,31 +11,31 @@ import materia.assembly.AssemblyFrames;
 /** A cut rectangular tube with end mounting frames; dimensions are in millimetres. */
 class RectTubeMember extends MachineComponent {
   public final profile:RectTube;
-  public final length:Float;
   public final drilling:Array<materia.casting.InsertHole>;
   public final partId:String;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(width:Float, depth:Float, wall:Float, length:Float, ?holes:Array<materia.casting.InsertHole>,
+  public function new(width:Float, depth:Float, wall:Float, public final length:Float,
+      ?holes:Array<materia.casting.InsertHole>,
       ?partId:String) {
     if (!Math.isFinite(width + depth + wall + length)
       || !(length > 0)) {
       throw "Tube member needs finite positive dimensions";
     }
-    var section = new RectTube(width, depth, wall);
+    final section = RectTube(width, depth, wall);
     super('${section.designation}-L$length', "Cut rectangular structural tube", "steel");
     profile = section;
-    this.length = length;
     this.partId = partId ?? "";
     drilling = holes == null ? [] : InsertHoles.records(InsertHoles.fromNeutral(holes));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     for (hole in drilling) {
-      var axis = AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
-      var normal = [axis.x, axis.y, axis.z];
-      var index = Math.abs(axis.x) > 0.9 ? 0 : Math.abs(axis.y) > 0.9 ? 1 : 2;
+      final axis = AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
+      final normal = [axis.x, axis.y, axis.z];
+      final index = Math.abs(axis.x) > 0.9 ? 0 : Math.abs(axis.y) > 0.9 ? 1 : 2;
       if (index == 2) throw "Longitudinal tube drilling needs an explicit end detail";
-      var low = [-width / 2, -depth / 2, 0.0], size = [width, depth, length];
+      final low = [-width / 2, -depth / 2, 0.0];
+      final size = [width, depth, length];
       if (normal[index] < 0) low[index] += size[index] - wall;
       size[index] = wall;
       materia.casting.InsertStages.validateServiceHole(hole,
@@ -50,7 +50,7 @@ class RectTubeMember extends MachineComponent {
     return InsertHoles.recordDrilled(b, profile.record(b, length), drilling, profile.width, profile.height, length);
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.structural.rect-tube-member",
+    return recipe.get(() -> ComponentType("machinekit.structural.rect-tube-member",
       [
         ComponentRecipeSupport.length("width", 30),
         ComponentRecipeSupport.length("depth", 30),
@@ -59,7 +59,7 @@ class RectTubeMember extends MachineComponent {
         ComponentRecipeSupport.text("holes", InsertHoles.fromNeutral([])),
         ComponentRecipeSupport.text("partId", "")
       ],
-      v -> new RectTubeMember(v.number("width"),
+      v -> RectTubeMember(v.number("width"),
       v.number("depth"),
       v.number("wall"),
       v.number("length"),
@@ -71,7 +71,7 @@ class RectTubeMember extends MachineComponent {
       ? Buy(null, null, null) : Make("cutting and drilling")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("width",
+  override public function values():ComponentValues return ComponentValues().setNumber("width",
     profile.width).setNumber("depth",
     profile.height).setNumber("wall",
     profile.wall).setNumber("length",

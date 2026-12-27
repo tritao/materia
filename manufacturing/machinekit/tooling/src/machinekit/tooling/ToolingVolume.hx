@@ -13,7 +13,7 @@ import materia.tooling.casting.MoldRegions.MoldVolumeRecords;
 
 /** Rebuildable exact finished tooling volume, in mold coordinates (mm). */
 class ToolingVolume extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   @:allow(machinekit.tooling.CastingMoldExport) @:allow(machinekit.tooling.ToolingSectionReview) final volume:MoldVolume;
 
@@ -31,15 +31,15 @@ class ToolingVolume extends MachineComponent {
   ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.tooling.volume",
-      parameters(), v -> new ToolingVolume(v)).numbered(v -> {
-        var volume = MoldVolumeRecords.snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("volume")));
+    return recipe.get(() -> ComponentType("machinekit.tooling.volume",
+      parameters(), v -> ToolingVolume(v)).numbered(v -> {
+        final volume = MoldVolumeRecords.snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("volume")));
         return machinekit.component.PartNumbers.bounded('MOLD-${volume.id.toUpperCase()}');
       }));
   }
 
   public static function fromVolume(v:MoldVolume, ?materialSpec:String):ToolingVolume {
-    var material = materialSpec ?? switch v.material {
+    final material = materialSpec ?? switch v.material {
       case EPSStock:
         "EPS tooling";
       case SteelStock:
@@ -51,7 +51,7 @@ class ToolingVolume extends MachineComponent {
       default:
         throw "Unknown tooling volume material";
     };
-    return new ToolingVolume(new ComponentValues().setToken("volume",
+    return ToolingVolume(ComponentValues().setToken("volume",
       ToolingCodec.canonical(MoldVolumeRecords.record(v))).setToken("stockMaterial",
       material));
   }
@@ -70,10 +70,10 @@ class ToolingVolume extends MachineComponent {
       });
 
   public function new(?input:ComponentValues) {
-    var v = P.resolve(parameters(), input),
-      record = MoldVolumeRecords.snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("volume")));
-    var material = v.token("stockMaterial");
-    var digest = ToolingCodec.digest({
+    final v = P.resolve(parameters(), input);
+    final record = MoldVolumeRecords.snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("volume")));
+    final material = v.token("stockMaterial");
+    final digest = ToolingCodec.digest({
       volume: MoldVolumeRecords.record(record),
       materialSpec: material
     });

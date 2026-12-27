@@ -22,10 +22,10 @@ import robotkit.world.RobotWorld;
 class WelderDeviceTests {
   public static function main():Void tests.TestPaths.fromRepository(() -> run(tests.TestPaths.repository()));
   public static function run(root:String):Void {
-    var selected = std.process.Environment.variable("WELDER_DEVICE_ONLY");
-    var onlyShutdown = std.process.Environment.variable("WELDER_DEVICE_SHUTDOWN_ONLY");
+    final selected = std.process.Environment.variable("WELDER_DEVICE_ONLY");
+    final onlyShutdown = std.process.Environment.variable("WELDER_DEVICE_SHUTDOWN_ONLY");
     if (selected != "modbus") {
-      var generated = RobotWelderSceneFixture.loadSeam();
+      final generated = RobotWelderSceneFixture.loadSeam();
       if (onlyShutdown == null) runMission(root, true, null, generated);
       for (mode in ["stop",
         "abort", "estop", "pause", "fault", "link"]) {
@@ -46,56 +46,56 @@ class WelderDeviceTests {
   static function runModbus(root:String):Void {
     // CAD compilation can take longer than the device's response deadline.
     // Establish the live connection only after the static artifact is available.
-    var generated = RobotWelderSceneFixture.loadSeam();
-    var native = Runtime.start();
-    var listener = TransportInterop.listen(36278);
-    var accepted:Array<TransportHandle> = [];
-    var subscription = native.events.listen((event:PlatformEvent) -> {
+    final generated = RobotWelderSceneFixture.loadSeam();
+    final native = Runtime.start();
+    final listener = TransportInterop.listen(36278);
+    final accepted:Array<TransportHandle> = [];
+    final subscription = native.events.listen((event:PlatformEvent) -> {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue
             == listener.borrow().rawValue) {
-            accepted.push(new TransportHandle(data.getInt32(4)));
+            accepted.push(TransportHandle(data.getInt32(4)));
           }
         case _:
           return;
       }
     });
-    var client = new ModbusTcpClient("127.0.0.1", 36278, 1, 0.3);
+    final client = ModbusTcpClient("127.0.0.1", 36278, 1, 0.3);
     var deadline = clock() + 3.0;
     while (accepted.length == 0 && clock() < deadline) {
       native.events.poll();
       native.events.wait(0.001);
     }
     if (accepted.length == 0) throw "CAD mission Modbus accept timed out";
-    var map = new ModbusWelderMap(1,
+    final map = ModbusWelderMap(1,
       100,
       1,
-      new ModbusRegister(101, 0.01),
-      new ModbusRegister(102, 0.01),
+      ModbusRegister(101, 0.01),
+      ModbusRegister(102, 0.01),
       200,
       1,
       2,
       4,
-      new ModbusRegister(201, 0.1),
-      new ModbusRegister(202, 0.01),
-      new ModbusRegister(203),
+      ModbusRegister(201, 0.1),
+      ModbusRegister(202, 0.01),
+      ModbusRegister(203),
       103,
       1000);
-    var server = new FakeModbusServer(map, accepted[0]);
+    final server = FakeModbusServer(map, accepted[0]);
     server.modelEnabled = true;
-    var supply = new ModbusWelder(client, map);
-    var hardware = new FakeModbusOwner(server, clock);
-    var owner = new WelderDeviceOwner(supply, clock);
+    final supply = ModbusWelder(client, map);
+    final hardware = FakeModbusOwner(server, clock);
+    final owner = WelderDeviceOwner(supply, clock);
     var failure:Null<String> = null;
     try {
-      var readyUntil = clock() + 3.0;
+      final readyUntil = clock() + 3.0;
       while (!owner.ready() && clock() < readyUntil) std.time.Clock.sleep(0.001);
       if (!owner.ready()) throw 'CAD mission Modbus source did not initialize: ${owner.faultDetail()}';
       owner.reset();
-      var factory =
+      final factory =
         function(welder:processkit.simulation.SimulatedWelder):processkit.simulation.SimulationWelderSupply {
-          return new ModbusWelderSupply(owner,
+          return ModbusWelderSupply(owner,
             welder.runtime,
             {arc: welder.arcChannel, wireSpeed: welder.wireSpeedChannel, voltage: welder.voltageChannel},
             welder.sensorId,
@@ -127,10 +127,10 @@ class WelderDeviceTests {
       ?prepared:GeneratedAssemblyScene,
       ?shutdown:String,
       ?hardware:FakeModbusOwner):Void {
-    var generated = prepared ?? RobotWelderSceneFixture.loadSeam();
-    var session = new ProjectDocumentSession(false);
+    final generated = prepared ?? RobotWelderSceneFixture.loadSeam();
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    var simulation = new ApplicationSimulation(new RobotWorld()) {
+    final simulation = ApplicationSimulation(RobotWorld()) {
       virtualWelder = virtualDevice,
       welderSupplyFactory = factory
     };
@@ -141,16 +141,16 @@ class WelderDeviceTests {
         session.scene, session)) {
         throw "Virtual welding cell failed: " + simulation.error;
       }
-      var mission = processkit.session.MissionSessionProvider.player(simulation),
-        welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation),
-        beads = processkit.session.MissionSessionProvider.beads(simulation);
+      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
+      final beads = processkit.session.MissionSessionProvider.beads(simulation);
       if (mission == null || welder == null || beads == null) throw "Missing virtual welding mission";
-      var active = simulation.activeSession();
+      final active = simulation.activeSession();
       if (active == null) throw "Missing virtual welding session";
-      var wallStart = clock();
+      final wallStart = clock();
       while (!mission.finished && active.simulationTime() < 120.0) {
         if (!virtualDevice) {
-          var until = wallStart + active.simulationTime() + simulation.timestep;
+          final until = wallStart + active.simulationTime() + simulation.timestep;
           while (clock() < until) std.time.Clock.sleep(0.001);
         }
         simulation.step();
@@ -178,13 +178,13 @@ class WelderDeviceTests {
             if (!virtualDevice) std.time.Clock.sleep(simulation.timestep);
             active.step();
           }
-          var reading = welder.reading();
+          final reading = welder.reading();
           if (reading.arc || (hardware != null && (hardware.arc() || hardware.wire()
             != 0.0))) {
             throw 'Welding $shutdown left source feedback on: arc=${reading.arc}, current=${reading.currentA}, fault=${reading.fault}, runtimeFault=${welder.runtime.snapshot().faultCode}';
           }
           if (virtualDevice) {
-            var sensor = welder.simulation.virtualDeviceSensor(welder.robotIndex, 0);
+            final sensor = welder.simulation.virtualDeviceSensor(welder.robotIndex, 0);
             if (sensor.get_values(0) != 0
               || sensor.get_values(1) != 0) {
               throw 'RKD6 $shutdown left device welding feedback on';
@@ -205,8 +205,8 @@ class WelderDeviceTests {
         }
       }
       if (!mission.finished) throw "RKD6 welding mission timed out";
-      var bead = beads.beadOf(0).beads[0];
-      var leg = bead.meanLeg(0.3, 0.7);
+      final bead = beads.beadOf(0).beads[0];
+      final leg = bead.meanLeg(0.3, 0.7);
       if (Math.abs(leg - 0.005) > 0.0005 || Math.abs(bead.extent() - bead.length) > 0.002 || beads.beadOf(0).gaps()
         != 0) {
         throw 'RKD6 bead failed: leg ${leg * 1000}, length ${bead.extent() * 1000}, gaps ${beads.beadOf(0).gaps()}';

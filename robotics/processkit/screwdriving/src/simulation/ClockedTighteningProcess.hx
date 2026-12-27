@@ -14,18 +14,16 @@ import robotkit.tool.ScrewdriverContract;
  * before feedback reports that the socket is free.
  */
 class ClockedTighteningProcess implements ScrewdriverOutputs implements ScrewdriverFeedback {
-  public final model:TighteningModel;
-  public final slot:Int;
   public private(set) var elapsedSeconds = 0.0;
   final geometry:TighteningInput;
-  final attach:() -> Void;
   var driving = false;
   var held = true;
   var cancelled = false;
   var angle:Float;
   var observed:ScrewdriverReading;
 
-  public function new(model:TighteningModel, slot:Int, sample:TighteningInput, attach:() -> Void) {
+  public function new(public final model:TighteningModel, public final slot:Int, sample:TighteningInput,
+      final attach:() -> Void) {
     if (model == null || slot <= 0 || sample == null || attach == null || sample.start || !sample.screwPresent
       || !sample.vacuum || model.reading.result != ScrewdriverContract.NONE) {
       throw "Process continuation needs a stopped, retained engagement and an attachment owner";
@@ -37,9 +35,6 @@ class ClockedTighteningProcess implements ScrewdriverOutputs implements Screwdri
       || sample.angle != model.reading.angle) {
       throw "Process handoff must preserve its model angle and nonnegative geometry";
     }
-    this.model = model;
-    this.slot = slot;
-    this.attach = attach;
     geometry = sample with {start: false};
     angle = sample.angle;
     observed = model.step(geometry);

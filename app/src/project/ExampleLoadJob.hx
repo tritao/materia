@@ -9,7 +9,7 @@ import projectkit.scene.RepositoryFiles;
 /** Opening an example may acquire resources first, then use the ordinary project loader. */
 class ExampleLoadJob {
   /** Wakes the host its `wakeOn` names when the load moves on. */
-  public final control:WakingLoadControl = new WakingLoadControl();
+  public final control:WakingLoadControl = WakingLoadControl();
   public final startedAt:Float = std.time.Clock.unixTime();
   final entry:ExampleEntry;
   var project:Null<ProjectLoadJob>;
@@ -22,7 +22,7 @@ class ExampleLoadJob {
     this.entry = entry;
     try {
       #if wasm
-      if (BrowserExamples.has(entry.id)) download = new BrowserExampleDownload(entry.id, control);
+      if (BrowserExamples.has(entry.id)) download = BrowserExampleDownload(entry.id, control);
       else startProject();
       #else
       startProject();
@@ -37,9 +37,9 @@ class ExampleLoadJob {
       case Project(path):
         #if wasm
         var source = BrowserExamples.has(entry.id) ? BrowserExamples.source(entry.id) : path;
-        project = new ProjectLoadJob(source, null, control);
+        project = ProjectLoadJob(source, null, control);
         #else
-        project = new ProjectLoadJob(RepositoryFiles.resolve(path), entry.variantId, control);
+        project = ProjectLoadJob(RepositoryFiles.resolve(path), entry.variantId, control);
         #end
       default:
         ready = true;
@@ -62,7 +62,7 @@ class ExampleLoadJob {
       }
     }
     #end
-    var running = project;
+    final running = project;
     return ready || (running != null && running.isFinished());
   }
   public function wasCancelled():Bool return control.isCancelled()

@@ -128,10 +128,7 @@ class UsabilitySuite {
   static inline final CHECKS = "Building checks: ";
   static inline final STATUS_BAR_HEIGHT = 28.0;
 
-  final fonts:FontCollection;
-  final events:EventPump;
-  final directory:String;
-  final findings:Map<String, SeenFinding> = new Map();
+  final findings:Map<String, SeenFinding> = Map();
   final findingOrder:Array<String> = [];
   final observations:Array<String> = [];
   var journey = "";
@@ -139,14 +136,11 @@ class UsabilitySuite {
   var workspaces = 0;
   var open:Null<UiDriver> = null;
 
-  function new(fonts:FontCollection, events:EventPump, directory:String) {
-    this.fonts = fonts;
-    this.events = events;
-    this.directory = directory;
-  }
+  function new(final fonts:FontCollection, final events:EventPump, final directory:String) {}
 
   public static function main():Int {
-    var wanted:Array<String> = [], strict = false;
+    final wanted:Array<String> = [];
+    var strict = false;
     for (argument in std.process.Environment.arguments()) {
       if (argument == "--strict") strict = true;
       else if ([for (journey in journeys) if (journey.name == argument) journey].length == 1) {
@@ -157,18 +151,18 @@ class UsabilitySuite {
         return 2;
       }
     }
-    var runtime = Runtime.start();
+    final runtime = Runtime.start();
     // The fonts the desktop editor measures its text with.
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.addDefaultFonts();
-    var directory = "/tmp/materia-usability-" + std.process.Environment.id();
+    final directory = "/tmp/materia-usability-" + std.process.Environment.id();
     std.fs.Files.createDirectory(directory).unwrap();
-    var suite = new UsabilitySuite(fonts, runtime.events, directory);
-    var failures = suite.run(wanted);
+    final suite = UsabilitySuite(fonts, runtime.events, directory);
+    final failures = suite.run(wanted);
     suite.report();
     fonts.dispose();
     runtime.dispose();
-    var problems = suite.findingOrder.length + suite.observations.length;
+    final problems = suite.findingOrder.length + suite.observations.length;
     println(failures == 0 ? "Usability journeys passed" : '$failures usability checks failed');
     return failures > 0 || (strict && problems > 0) ? 1 : 0;
   }
@@ -185,7 +179,8 @@ class UsabilitySuite {
   /** Runs one journey, so that one failing leaves the others to run. */
   function attempt(name:String, body:() -> Void):Bool {
     journey = name;
-    var started = PlatformClock.now(), passed = true;
+    final started = PlatformClock.now();
+    var passed = true;
     try body() catch (error:Exception) {
       passed = false;
       println('FAIL $name: $error');
@@ -197,7 +192,7 @@ class UsabilitySuite {
 
   /** Closes the editor the journey has open, if any. */
   function closeEditor():Void {
-    var editor = open;
+    final editor = open;
     open = null;
     editor?.dispose();
   }
@@ -206,7 +201,7 @@ class UsabilitySuite {
 
   /** Finds the examples from a fresh editor, narrows them down, recovers from an empty search, and starts a scene. */
   function startPageDiscovery():Void {
-    var editor = launch();
+    final editor = launch();
     editor.click("More editor actions");
     step("more menu");
     editor.click("Show Start page", AccessibilityRole.MenuItem);
@@ -230,7 +225,7 @@ class UsabilitySuite {
     check(editor.fieldValue("Search examples...") == "" && editor.visible("Open Picking station"),
       "clearing the filters brings every example back");
 
-    var count = examplesShown(editor);
+    final count = examplesShown(editor);
     editor.replaceText("Search examples...", "picking");
     editor.reveal("Open Picking station");
     check(editor.visible("Open Picking station") && examplesShown(editor) < count, "the search narrows the examples");
@@ -252,7 +247,7 @@ class UsabilitySuite {
 
   /** Adds an object, selects and edits it in the Inspector, undoes and redoes, and deletes it. */
   function basicSceneEditing():Void {
-    var editor = launch();
+    final editor = launch();
     check(!editor.enabled("Undo", AccessibilityRole.Button), "a new scene has nothing to undo");
     addObject(editor, "Rectangle");
     check(editor.shows("Rectangle selected"), "the status bar names the new object");
@@ -265,8 +260,8 @@ class UsabilitySuite {
     editor.doubleClick("Rectangle", AccessibilityRole.Text);
     check(editor.fieldValue("Console output").contains("Framed"), "double-clicking a row frames its object");
 
-    var field = "Position X (m)";
-    var before = editor.fieldValue(field);
+    final field = "Position X (m)";
+    final before = editor.fieldValue(field);
     editor.replaceText(field, "2.5");
     editor.pressKey(UiKey.Enter);
     check(editor.fieldValue(field) == "2.5", "Enter commits the typed position, got " + editor.fieldValue(field));
@@ -300,7 +295,7 @@ class UsabilitySuite {
 
   /** Finds an object by name among several, and hides and shows it from its row, the keyboard and the row's menu. */
   function hierarchySearchAndVisibility():Void {
-    var editor = launch();
+    final editor = launch();
     addObject(editor, "Rectangle");
     addObject(editor, "Mounting plate");
     check(editor.row("Rectangle") != null && editor.row("Mounting plate") != null, "both objects are listed");
@@ -343,7 +338,7 @@ class UsabilitySuite {
 
   /** Goes to Simulate, runs, pauses, steps and stops a simulation, and is back to editing the same scene. */
   function designSimulateLoop():Void {
-    var editor = launch();
+    final editor = launch();
     addObject(editor, "Rectangle");
     editor.click("Simulate", AccessibilityRole.Button);
     check(editor.visible("Sensors", AccessibilityRole.Tab), "Simulate brings its panels");
@@ -382,21 +377,21 @@ class UsabilitySuite {
 
   /** Keeps the everyday controls usable from a large desktop window down to a small one. */
   function responsiveShellWidths():Void {
-    var editor = launch();
+    final editor = launch();
     addObject(editor, "Rectangle");
     for (size in [[1600.0, 1000.0], [1024.0, 768.0], [800.0, 600.0]]) {
       editor.resize(size[0], size[1]);
-      var at = " at " + size[0] + "x" + size[1];
+      final at = " at " + size[0] + "x" + size[1];
       // A compact toolbar shows icons only, which are named by their commands.
-      var design = named(editor, ["Design", "Design mode"], at),
-        simulate = named(editor,
-          ["Simulate", "Simulate mode"], at);
-      var play = named(editor, ["Play", "Simulation: Play"], at);
+      final design = named(editor, ["Design", "Design mode"], at);
+      final simulate = named(editor,
+        ["Simulate", "Simulate mode"], at);
+      final play = named(editor, ["Play", "Simulation: Play"], at);
       for (name in ["New", "Open", "Save", "Undo", design, simulate, play, "More editor actions", "Add", "Delete"])
         check(editor.enabled(name, AccessibilityRole.Button), '"$name" is usable' + at);
       check(editor.row("Rectangle") != null, "the hierarchy lists the object" + at);
       step("design" + at);
-      var field = editor.reveal("Position X (m)", AccessibilityRole.TextField);
+      final field = editor.reveal("Position X (m)", AccessibilityRole.TextField);
       editor.clickNode(field);
       step("inspector field" + at);
       editor.click("More editor actions");
@@ -414,7 +409,7 @@ class UsabilitySuite {
 
   /** Closes the Console and brings it back by itself, from the More menu and from the command palette. */
   function reopenClosedPanels():Void {
-    var editor = launch();
+    final editor = launch();
     closeConsole(editor);
     check(editor.visible("Hierarchy", AccessibilityRole.Tab) && editor.visible("Inspector", AccessibilityRole.Tab),
       "closing the Console leaves the other panels open");
@@ -438,8 +433,9 @@ class UsabilitySuite {
 
   /** New keeps to an empty untitled tab, and never replaces a document that has something in it. */
   function tabUnification():Void {
-    var first = "Untitled (unsaved)", second = "Untitled 2 (unsaved)";
-    var editor = launch();
+    final first = "Untitled (unsaved)";
+    final second = "Untitled 2 (unsaved)";
+    final editor = launch();
     editor.click("New", AccessibilityRole.Button);
     check(!editor.visible(second, AccessibilityRole.Button), "New reuses the empty untitled tab");
 
@@ -459,7 +455,7 @@ class UsabilitySuite {
 
   /** A refused edit says so in the status bar while the Console is closed, and leads to the Console. */
   function errorStatusBar():Void {
-    var editor = launch();
+    final editor = launch();
     addObject(editor, "Rectangle");
     closeConsole(editor);
     editor.rightClickNode(editor.requireRow("Rectangle"));
@@ -471,7 +467,7 @@ class UsabilitySuite {
     editor.click("Cancel", AccessibilityRole.Button);
     check(editor.row("Rectangle") != null, "the refused rename keeps the old name");
 
-    var failure = [for (label in editor.labels(AccessibilityRole.Button))
+    final failure = [for (label in editor.labels(AccessibilityRole.Button))
       if (label.startsWith("Show in Console: Rename failed")) label];
     check(failure.length == 1, "the failure stays in the status bar and can be clicked");
     editor.click(failure[0], AccessibilityRole.Button);
@@ -489,7 +485,7 @@ class UsabilitySuite {
 
   /** Draws in a sketch, leaves for another tab and comes back to it, and steps through the sketch's own history. */
   function sketchPreservation():Void {
-    var editor = launch();
+    final editor = launch();
     addEmptyCadPart(editor);
     editor.requireRow("Part");
     editor.clickNode(editor.reveal("Create sketch", AccessibilityRole.Button));
@@ -498,7 +494,7 @@ class UsabilitySuite {
     editor.click("Inspector", AccessibilityRole.Tab);
     check(editor.shows("Sketch is empty"), "a new sketch says that it is empty");
     editor.clickNode(editor.reveal("Add rectangle", AccessibilityRole.Button));
-    var drawn = sketchStatus(editor);
+    final drawn = sketchStatus(editor);
     check(drawn != null, "the sketch says how far its rectangle is defined");
     step("rectangle drawn");
 
@@ -534,7 +530,7 @@ class UsabilitySuite {
 
   /** Deletes with the key, edits text with the same key, and leaves menus and the command palette with Escape. */
   function keyboardAndEscape():Void {
-    var editor = launch();
+    final editor = launch();
     addObject(editor, "Rectangle");
     editor.clickNode(editor.requireRow("Rectangle"));
     editor.pressKey(UiKey.Delete);
@@ -586,13 +582,13 @@ class UsabilitySuite {
 
   /** Builds, undoes and simulates in a 600 pixel wide window, where the toolbar is at its smallest. */
   function minimalWidth600():Void {
-    var editor = launch();
+    final editor = launch();
     addObject(editor, "Rectangle");
-    var at = " at 600x500";
+    final at = " at 600x500";
     editor.resize(600.0, 500.0);
-    var design = named(editor, ["Design", "Design mode"], at),
-      simulate = named(editor, ["Simulate", "Simulate mode"], at),
-      play = named(editor, ["Play", "Simulation: Play"], at);
+    final design = named(editor, ["Design", "Design mode"], at);
+    final simulate = named(editor, ["Simulate", "Simulate mode"], at);
+    final play = named(editor, ["Play", "Simulation: Play"], at);
     checkUsable(editor, ["New", "Open", "Save", "More editor actions", "Add", design, simulate, play], at);
     step("design" + at);
 
@@ -609,10 +605,10 @@ class UsabilitySuite {
     step("simulate" + at);
     editor.click(design, AccessibilityRole.Button);
     editor.click(play, AccessibilityRole.Button);
-    var pauses = ["Pause", "Simulation: Pause"];
+    final pauses = ["Pause", "Simulation: Pause"];
     editor.waitFor("the simulation to run" + at,
       _ -> [for (name in pauses) if (editor.visible(name, AccessibilityRole.Button)) name].length > 0);
-    var stop = named(editor, ["Stop", "Simulation: Stop and return to Design"], at);
+    final stop = named(editor, ["Stop", "Simulation: Stop and return to Design"], at);
     checkUsable(editor, ["More editor actions", named(editor, pauses, at), stop], at);
     step("running" + at);
     editor.click(stop, AccessibilityRole.Button);
@@ -624,11 +620,11 @@ class UsabilitySuite {
 
   /** Changes and finds settings, looks up a shortcut, and hides and isolates objects from over the 3D view. */
   function editorSettingsAndShortcuts():Void {
-    var editor = launch(UiHostContext.detached(fonts, events));
+    final editor = launch(UiHostContext.detached(fonts, events));
     addObject(editor, "Rectangle");
     addObject(editor, "Mounting plate");
     for (size in PART_WINDOWS) {
-      var at = resizePart(editor, size);
+      final at = resizePart(editor, size);
       lookThroughSettings(editor, at);
       changeVisibility(editor, at);
     }
@@ -640,7 +636,8 @@ class UsabilitySuite {
     check(editor.visible("Editor Settings", AccessibilityRole.Dialog), "More opens Editor Settings" + at);
     // The dialog opens on the tab last used.
     editor.click("General", AccessibilityRole.Tab);
-    var startPage = "Show at Startup", reset = "Reset Show at Startup to default";
+    final startPage = "Show at Startup";
+    final reset = "Reset Show at Startup to default";
     check(editor.isOn(startPage, AccessibilityRole.Checkbox) && editor.find(reset) == null,
       "the Start page setting is at its default" + at);
     step("general settings" + at);
@@ -724,7 +721,7 @@ class UsabilitySuite {
   // Shared helpers used across journey modules
 
   static function checkField(editor:UiDriver, label:String, expected:String, at:String):Void {
-    var value = editor.fieldValue(label);
+    final value = editor.fieldValue(label);
     check(value == expected, '"$label" is "$expected"' + at + ', got "$value"');
   }
 
@@ -740,7 +737,7 @@ class UsabilitySuite {
     editor.click("Empty", AccessibilityRole.Button);
     check(editor.labels(AccessibilityRole.Dialog).length == 0, "a new building asks nothing, not even where to save");
     check(editor.visible("2D floor plan", AccessibilityRole.Image), "a new building opens on its plan");
-    var status = statusBar(editor);
+    final status = statusBar(editor);
     check(status.contains("Building"), 'the status bar says "Building", got ' + status.join(" | "));
     for (text in status) check(!text.contains("MuJoCo"), 'a building has no physics backend, got "$text"');
 
@@ -767,7 +764,7 @@ class UsabilitySuite {
 
   /** A click places a preset room, whose warning leads to the Door tool. */
   function placeWarnedRoom(editor:UiDriver):Void {
-    var preset = startingWith(editor, "Bedroom preset: ");
+    final preset = startingWith(editor, "Bedroom preset: ");
     editor.click(preset, AccessibilityRole.Button);
     check(editor.isOn(preset, AccessibilityRole.Button), "the clicked preset is the one in use");
     checkField(editor, "Width in mm or metres", "4000", " for a bedroom");
@@ -782,7 +779,7 @@ class UsabilitySuite {
     check(editor.visible("Go to Bedroom on Ground: No clear entrance", AccessibilityRole.Button),
       "the list names the room and what is wrong with it");
     check(editor.visible("No clear entrance", AccessibilityRole.Text), "the reason can be read");
-    var fix = "Add door to Bedroom on Ground";
+    final fix = "Add door to Bedroom on Ground";
     check(editor.visible(fix, AccessibilityRole.Button),
       "a room without an entrance offers a door");
     stepAtEverySize("building checks");
@@ -804,7 +801,7 @@ class UsabilitySuite {
   }
 
   static function checkWarnings(editor:UiDriver, count:String):Void {
-    var button = startingWith(editor, CHECKS);
+    final button = startingWith(editor, CHECKS);
     check(button == CHECKS + count && editor.visible(button), 'the toolbar shows "$count", got "$button"');
   }
 
@@ -814,11 +811,11 @@ class UsabilitySuite {
 
   /** The texts on the window's bottom line. */
   static function statusBar(editor:UiDriver):Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     editor.tree().walk(node -> {
-      var semantics = node.semantics;
+      final semantics = node.semantics;
       if (semantics == null || !editor.onScreen(node)) return;
-      var label = semantics.label;
+      final label = semantics.label;
       if (label != null && label != "" && node.viewportBounds().y >= editor.frame.height - STATUS_BAR_HEIGHT)
         result.push(label);
     });
@@ -832,7 +829,7 @@ class UsabilitySuite {
   /** The Machine panel says `axis` is at `position`, in millimetres, whether or not it is scrolled to. */
   static function checkAxis(editor:UiDriver, axis:String, position:Float, message:String):Void {
     if (editor.find('$axis · $position mm', AccessibilityRole.Text) != null) return;
-    var shown:Array<String> = [];
+    final shown:Array<String> = [];
     editor.tree().walk(node -> {
       if (node.text.startsWith(axis + " · ") && node.text.endsWith(" mm")) shown.push(node.text);
     });
@@ -849,38 +846,38 @@ class UsabilitySuite {
 
   /** Each rule reports the mistake it is for, and a correct screen reports nothing. */
   function auditRules():Void {
-    var broken = auditOf(new Stack([
-      new StackChild("unnamed", new Button("", box(60.0, 24.0)), 10.0, 10.0),
-      new StackChild("away", new Button("Away", box(60.0, 24.0)), 500.0, 10.0, 0, null, null, false),
-      new StackChild("flat", new Button("Flat", box(60.0, 0.0)), 10.0, 50.0),
-      new StackChild("text", new Text("Much too long for its box", box(40.0, 20.0), null,
+    final broken = auditOf(Stack([
+      StackChild("unnamed", Button("", box(60.0, 24.0)), 10.0, 10.0),
+      StackChild("away", Button("Away", box(60.0, 24.0)), 500.0, 10.0, 0, null, null, false),
+      StackChild("flat", Button("Flat", box(60.0, 0.0)), 10.0, 50.0),
+      StackChild("text", Text("Much too long for its box", box(40.0, 20.0), null,
         TextStyleOverride.paragraph(TextWrap.None)), 10.0, 80.0),
-      new StackChild("first", new Button("Same", box(60.0, 24.0)), 10.0, 120.0),
-      new StackChild("second", new Button("Same", box(60.0, 24.0)), 100.0, 120.0)
+      StackChild("first", Button("Same", box(60.0, 24.0)), 10.0, 120.0),
+      StackChild("second", Button("Same", box(60.0, 24.0)), 100.0, 120.0)
     ]));
     for (rule in [UnlabeledControl, OffscreenControl, ZeroSizeControl, DuplicateLabel])
       check(broken.count(rule) == 1, UiAudit.ruleName(rule) + " is reported once in: " + broken.format());
     check([for (finding in broken.findings) if (finding.rule == TextOverflow
       && finding.subject == 'text "Much too long for its box"') finding].length == 1,
       "text-overflow is reported in: " + broken.format());
-    var sound = auditOf(new Column([
-      new Keyed("title", new Text("Title")),
-      new Keyed("save", new Button("Save", box(80.0, 28.0))),
-      new Keyed("open", new Button("Open", box(80.0, 28.0)))
+    final sound = auditOf(Column([
+      Keyed("title", Text("Title")),
+      Keyed("save", Button("Save", box(80.0, 28.0))),
+      Keyed("open", Button("Open", box(80.0, 28.0)))
     ]));
     check(sound.controls == 2 && sound.findings.length == 0, "a correct screen is clean: " + sound.format());
   }
 
   function auditOf(view:View):UiAuditReport {
-    var ui = new UiContext(null, fonts);
-    var frame = new LayoutFrame(400.0, 300.0);
-    var report = UiAudit.inspect(ui.submit(view, frame), frame, fonts);
+    final ui = UiContext(null, fonts);
+    final frame = LayoutFrame(400.0, 300.0);
+    final report = UiAudit.inspect(ui.submit(view, frame), frame, fonts);
     ui.dispose();
     return report;
   }
 
   static function box(width:Float, height:Float):LayoutStyle {
-    var style = new LayoutStyle {width = LayoutAxis.fixed(width), height = LayoutAxis.fixed(height)};
+    final style = LayoutStyle {width = LayoutAxis.fixed(width), height = LayoutAxis.fixed(height)};
     return style;
   }
 
@@ -891,9 +888,9 @@ class UsabilitySuite {
    * opens the demo's scene and building.
    */
   function launch(?host:UiHostContext, demo:Bool = false):UiDriver {
-    var workspace = directory + "/" + workspaces++;
+    final workspace = directory + "/" + workspaces++;
     std.fs.Files.createDirectory(workspace).unwrap();
-    var editor = new UiDriver(fonts, workspace, 1600.0, 1000.0, null, host, demo);
+    final editor = UiDriver(fonts, workspace, 1600.0, 1000.0, null, host, demo);
     open = editor;
     step("launch");
     return editor;
@@ -901,20 +898,20 @@ class UsabilitySuite {
 
   /** An editor showing a copy of the part `example`, with a workspace of its own. */
   function launchPart(example:String, ?change:(String) -> String):UiDriver {
-    var workspace = directory + "/" + workspaces++;
+    final workspace = directory + "/" + workspaces++;
     std.fs.Files.createDirectory(workspace).unwrap();
-    var editor = UiDriver.openPart(fonts, events, workspace, example, 1600.0, 1000.0, change);
+    final editor = UiDriver.openPart(fonts, events, workspace, example, 1600.0, 1000.0, change);
     open = editor;
     return editor;
   }
 
   /** An editor showing a fresh copy of `MachineFixture`, opened as a file named at launch is. */
   function launchMachine():UiDriver {
-    var workspace = directory + "/" + workspaces++;
+    final workspace = directory + "/" + workspaces++;
     std.fs.Files.createDirectory(workspace).unwrap();
-    var path = workspace + "/mill.mtrg";
+    final path = workspace + "/mill.mtrg";
     MachineFixture.write(path);
-    var editor = new UiDriver(fonts, workspace, 1600.0, 1000.0, path, UiHostContext.detached(fonts, events));
+    final editor = UiDriver(fonts, workspace, 1600.0, 1000.0, path, UiHostContext.detached(fonts, events));
     open = editor;
     editor.waitFor("the machine to open", _ -> editor.visible("MACHINE CONTROL", AccessibilityRole.Text));
     return editor;
@@ -922,14 +919,14 @@ class UsabilitySuite {
 
   /** An editor showing the document at `path`, in a workspace folder of its own. */
   function launchDocument(folder:String, path:String):UiDriver {
-    var editor = new UiDriver(fonts, folder, 1600.0, 1000.0, path, UiHostContext.detached(fonts, events));
+    final editor = UiDriver(fonts, folder, 1600.0, 1000.0, path, UiHostContext.detached(fonts, events));
     open = editor;
     return editor;
   }
 
   /** A new folder for one editor's workspace and documents, by its real path. */
   function newFolder():String {
-    var folder = directory + "/" + workspaces++;
+    final folder = directory + "/" + workspaces++;
     std.fs.Files.createDirectory(folder).unwrap();
     return std.fs.Files.canonical(folder).unwrap().toString();
   }
@@ -942,11 +939,11 @@ class UsabilitySuite {
 
   /** The button whose name starts with `start`, such as one that names what it undoes. */
   static function startingWith(editor:UiDriver, start:String):String {
-    var found:Array<String> = [];
+    final found:Array<String> = [];
     editor.tree().walk(node -> {
-      var semantics = node.semantics;
+      final semantics = node.semantics;
       if (semantics == null || semantics.role != AccessibilityRole.Button) return;
-      var label = semantics.label;
+      final label = semantics.label;
       if (label != null && label.startsWith(start)) found.push(label);
     });
     if (found.length != 1) throw '${found.length} buttons start with "$start": ' + found.join(" | ");
@@ -961,10 +958,10 @@ class UsabilitySuite {
 
   /** The part is the first row of the Hierarchy, in sight above its tools. */
   static function checkPartLeads(editor:UiDriver, part:String, at:String):Void {
-    var rows = editor.hierarchyRows();
+    final rows = editor.hierarchyRows();
     check(rows.length > 0 && rows[0] == part, 'the Hierarchy leads with "$part"' + at + ", got " + rows.join(" | "));
-    var row = editor.require(part, AccessibilityRole.TreeItem).viewportBounds();
-    var tools = editor.require("PART TOOLS", AccessibilityRole.Text).viewportBounds();
+    final row = editor.require(part, AccessibilityRole.TreeItem).viewportBounds();
+    final tools = editor.require("PART TOOLS", AccessibilityRole.Text).viewportBounds();
     check(row.y + row.height <= tools.y, '"$part" is above PART TOOLS' + at);
   }
 
@@ -976,7 +973,7 @@ class UsabilitySuite {
 
   /** What the opened file holds on disk. */
   static function readFile(editor:UiDriver):String {
-    var path = editor.documentPath;
+    final path = editor.documentPath;
     if (path == null) throw "The editor was not opened with a file";
     return std.fs.Files.readText(path).unwrap();
   }
@@ -1011,8 +1008,8 @@ class UsabilitySuite {
   }
 
   static function accessibleName(editor:UiDriver, row:String):String {
-    var semantics = editor.requireRow(row).semantics;
-    var label = semantics?.label;
+    final semantics = editor.requireRow(row).semantics;
+    final label = semantics?.label;
     return label ?? "";
   }
 
@@ -1021,7 +1018,7 @@ class UsabilitySuite {
    * internal ID is reported without failing the journey.
    */
   function checkRowName(editor:UiDriver, label:String):Void {
-    var name = accessibleName(editor, label);
+    final name = accessibleName(editor, label);
     check(name.trim() != "", 'the hierarchy row "$label" has an accessible name');
     observe(name.contains(label),
       'the hierarchy row shown as "$label" is announced as "$name", which is not its readable name');
@@ -1029,7 +1026,7 @@ class UsabilitySuite {
 
   /** Clicks the tab strip's New tab, whose name ends in the shortcut it has now. */
   static function openNewTab(editor:UiDriver):Void {
-    var names = [for (label in editor.labels(AccessibilityRole.Button)) if (label.startsWith("New tab")) label];
+    final names = [for (label in editor.labels(AccessibilityRole.Button)) if (label.startsWith("New tab")) label];
     check(names.length == 1, "the tab strip offers one New tab");
     editor.click(names[0], AccessibilityRole.Button);
   }
@@ -1065,11 +1062,11 @@ class UsabilitySuite {
 
   /** Each named button can be seen and used, and the audit finds nothing flat, cut off or overflowing in it. */
   function checkUsable(editor:UiDriver, names:Array<String>, at:String):Void {
-    var findings = UiAudit.inspect(editor.tree(), editor.frame, fonts).findings;
+    final findings = UiAudit.inspect(editor.tree(), editor.frame, fonts).findings;
     for (name in names) {
       check(editor.visible(name, AccessibilityRole.Button) && editor.enabled(name, AccessibilityRole.Button),
         '"$name" is usable' + at);
-      var button = UiDriver.describe(editor.require(name, AccessibilityRole.Button));
+      final button = UiDriver.describe(editor.require(name, AccessibilityRole.Button));
       for (finding in findings) {
         if (finding.rule != ZeroSizeControl && finding.rule != OffscreenControl && finding.rule != TextOverflow)
           continue;
@@ -1097,15 +1094,15 @@ class UsabilitySuite {
    * share their name with another in this frame; every other rule still holds for them.
    */
   function step(name:String, ?repeats:Array<String>):Void {
-    var editor = open;
+    final editor = open;
     if (editor == null) return;
     audits++;
     for (finding in UiAudit.inspect(editor.tree(), editor.frame, fonts).findings) {
       if (repeats != null && finding.rule == DuplicateLabel && repeats.contains(finding.subject)) continue;
-      var key = finding.key();
+      final key = finding.key();
       var seen = findings.get(key);
       if (seen == null) {
-        seen = new SeenFinding(finding);
+        seen = SeenFinding(finding);
         findings.set(key, seen);
         findingOrder.push(key);
       }
@@ -1115,7 +1112,7 @@ class UsabilitySuite {
 
   /** Audits the frame in each of `PART_WINDOWS`, and leaves the window at the first size. */
   function stepAtEverySize(name:String):Void {
-    var editor = open;
+    final editor = open;
     if (editor == null) return;
     for (size in PART_WINDOWS) step(name + resizePart(editor, size));
     resizePart(editor, PART_WINDOWS[0]);
@@ -1124,9 +1121,9 @@ class UsabilitySuite {
   function report():Void {
     println('UX audit: $audits frames, ${findingOrder.length} distinct findings');
     for (key in findingOrder) {
-      var seen = findings.get(key);
+      final seen = findings.get(key);
       if (seen == null) continue;
-      var steps = seen.steps;
+      final steps = seen.steps;
       println("  - " + seen.finding.toString());
       println("      seen in " + steps[0] + (steps.length == 1 ? "" : " and " + (steps.length - 1) + " more"));
     }

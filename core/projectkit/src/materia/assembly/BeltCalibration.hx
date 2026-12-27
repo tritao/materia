@@ -31,7 +31,7 @@ class BeltCalibrations {
       || value.decaySource == null || value.decaySource == "") {
       throw "Invalid measured belt calibration";
     }
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (position in value.pose) {
       if (position.joint == null || position.joint == "" || seen.exists(position.joint)
         || !Math.isFinite(position.value)) {

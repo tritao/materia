@@ -11,7 +11,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 /** Nested schema, compatibility input, and solver equivalence. */
 class AssemblyNestingSmoke {
   public static function run():Void {
-    var nested:AssemblyDefinition = {
+    final nested:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "nested-test",
       definitions: [{id: "root-part", connectors: [{name: "tip", frame: at(10)}]}],
@@ -27,7 +27,7 @@ class AssemblyNestingSmoke {
         parentConnector: "tip",
         child: "module",
         childConnector: "base",
-        axis: new AssemblyVector(0, 1, 0),
+        axis: AssemblyVector(0, 1, 0),
         limits: emptyLimits(),
         defaultValue: 0
       }],
@@ -46,12 +46,12 @@ class AssemblyNestingSmoke {
       }]
     };
     AssemblyDefinitionCodec.validate(nested);
-    var flat = AssemblyDefinitionFlattener.flatten(nested);
+    final flat = AssemblyDefinitionFlattener.flatten(nested);
     if (flat.occurrences.length != 2 || flat.occurrences[1].id != "module/body"
       || flat.joints[0].child != "module/body") {
       throw "Nested assembly did not flatten correctly";
     }
-    var handBuilt:AssemblyDefinition = {
+    final handBuilt:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "nested-test",
       definitions: [
@@ -70,7 +70,7 @@ class AssemblyNestingSmoke {
         parentConnector: "tip",
         child: "module/body",
         childConnector: "base",
-        axis: new AssemblyVector(0, 1, 0),
+        axis: AssemblyVector(0, 1, 0),
         limits: emptyLimits(),
         defaultValue: 0,
         includePath: ""
@@ -78,22 +78,22 @@ class AssemblyNestingSmoke {
       couplings: []
     };
     if (!AssemblyDefinitionCodec.same(flat, handBuilt)) throw "Nested and flat assembly definitions differ";
-    var restored = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
+    final restored = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
     if (!AssemblyDefinitionCodec.same(AssemblyDefinitionFlattener.flatten(restored),
       flat)) {
       throw "Nested assembly JSON round trip changed the flattened definition";
     }
-    var state = new AssemblyState(restored);
+    final state = AssemblyState(restored);
     if (Math.abs(state.worldPose("module/body").x - 110) > 1e-9) throw "Nested assembly solved to the wrong pose";
-    var saved = state.record();
-    var loadedState = AssemblyDefinitionCodec.decodeState(restored,
+    final saved = state.record();
+    final loadedState = AssemblyDefinitionCodec.decodeState(restored,
       AssemblyDefinitionCodec.encodeState(restored, saved));
     if (AssemblyDefinitionCodec.encodeState(restored, loadedState) != AssemblyDefinitionCodec.encodeState(restored,
       saved)) {
       throw "Nested assembly state JSON round trip changed the state";
     }
-    var deeper = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
-    var occ1 = deeper.occurrences[1];
+    final deeper = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
+    final occ1 = deeper.occurrences[1];
     deeper.occurrences[1] = {
       id: occ1.id,
       definition: "wrapper",
@@ -106,7 +106,7 @@ class AssemblyNestingSmoke {
       selectionKinds: occ1.selectionKinds,
       includeFolder: occ1.includeFolder
     };
-    var deeperAssemblies = deeper.assemblies;
+    final deeperAssemblies = deeper.assemblies;
     if (deeperAssemblies == null) throw "Nested assembly lost its subassemblies";
     deeperAssemblies.push({
       id: "wrapper",
@@ -121,7 +121,7 @@ class AssemblyNestingSmoke {
       exposedConnectors: [{name: "base", occurrence: "inner", connector: "base"}]
     });
     AssemblyDefinitionCodec.validate(deeper);
-    if (Math.abs(new AssemblyState(deeper).worldPose("module/inner/body").x - 110)
+    if (Math.abs(AssemblyState(deeper).worldPose("module/inner/body").x - 110)
       > 1e-9) {
       throw "Two-level assembly nesting solved to the wrong pose";
     }
@@ -143,43 +143,43 @@ class AssemblyNestingSmoke {
       sensors: unjoined.sensors,
       switches: unjoined.switches
     };
-    var groupPose:materia.assembly.AssemblyDefinition.AssemblyStateRecord = {
+    final groupPose:materia.assembly.AssemblyDefinition.AssemblyStateRecord = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       definition: unjoined.id,
       jointCoordinates: [],
       rootPoses: [{occurrence: "module", pose: at(200)}]
     };
     AssemblyDefinitionCodec.validateState(unjoined, groupPose);
-    if (Math.abs(new AssemblyState(unjoined, groupPose).worldPose("module/body").x - 200)
+    if (Math.abs(AssemblyState(unjoined, groupPose).worldPose("module/body").x - 200)
       > 1e-9) {
       throw "Saved subassembly root pose did not reach its flattened member";
     }
-    var legacy = DocumentCodec.toJsonValue(handBuilt).asObject();
+    final legacy = DocumentCodec.toJsonValue(handBuilt).asObject();
     if (legacy == null) throw "Expected assembly definition object";
-    var legacyJson = std.json.JsonValue.Object(std.json.JsonObject.of([
-      for (entry in legacy) new std.json.JsonField(entry.name,
+    final legacyJson = std.json.JsonValue.Object(std.json.JsonObject.of([
+      for (entry in legacy) std.json.JsonField(entry.name,
         entry.name == "schemaVersion" ? std.json.JsonValue.Integer(std.Int64.ofInt(1)) : entry.value)
     ]));
     reject(() -> AssemblyDefinitionCodec.decode(std.json.Json.print(legacyJson)),
       "old JSON assembly definition");
-    var oldState = DocumentCodec.toJsonValue(saved).asObject();
+    final oldState = DocumentCodec.toJsonValue(saved).asObject();
     if (oldState == null) throw "Expected assembly state object";
-    var oldStateJson = std.json.JsonValue.Object(std.json.JsonObject.of([
-      for (entry in oldState) new std.json.JsonField(entry.name,
+    final oldStateJson = std.json.JsonValue.Object(std.json.JsonObject.of([
+      for (entry in oldState) std.json.JsonField(entry.name,
         entry.name == "schemaVersion" ? std.json.JsonValue.Integer(std.Int64.ofInt(1)) : entry.value)
     ]));
     reject(() -> AssemblyDefinitionCodec.decodeState(restored, std.json.Json.print(oldStateJson)),
       "old JSON assembly state");
-    var nestedAssemblies = nested.assemblies;
+    final nestedAssemblies = nested.assemblies;
     if (nestedAssemblies == null) throw "Expected nested assemblies";
-    var moduleAssembly = nestedAssemblies[0];
-    var moduleExposed = moduleAssembly.exposedConnectors;
+    final moduleAssembly = nestedAssemblies[0];
+    final moduleExposed = moduleAssembly.exposedConnectors;
     if (moduleExposed == null) throw "Expected exposed connectors";
-    var e0 = moduleExposed[0];
+    final e0 = moduleExposed[0];
     moduleExposed[0] = {name: e0.name, occurrence: e0.occurrence, connector: "missing"};
     reject(() -> AssemblyDefinitionCodec.validate(nested), "missing connector");
     moduleExposed[0] = {name: e0.name, occurrence: e0.occurrence, connector: "base"};
-    var mo0 = moduleAssembly.occurrences[0];
+    final mo0 = moduleAssembly.occurrences[0];
     moduleAssembly.occurrences[0] = {
       id: mo0.id,
       definition: "module-design",
@@ -200,7 +200,7 @@ class AssemblyNestingSmoke {
     throw 'Expected invalid $message to be rejected';
   }
 
-  static function at(x:Float):AssemblyFrame return new AssemblyFrame(x, 0, 0, 0, 0, 0, 1);
+  static function at(x:Float):AssemblyFrame return AssemblyFrame(x, 0, 0, 0, 0, 0, 1);
 
   static function emptyLimits():materia.assembly.AssemblyDefinition.AssemblyJointLimits return {
     lower: null,

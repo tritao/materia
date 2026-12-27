@@ -46,14 +46,14 @@ class WireCamPlayerTests {
   }
 
   public static function star(_root:String):Void play("star",
-    new ProjectArtifactLoader().load(FoamCutterJobsFixture.star()));
+    ProjectArtifactLoader().load(FoamCutterJobsFixture.star()));
   public static function wing(_root:String):Void play("wing",
-    new ProjectArtifactLoader().load(FoamCutterJobsFixture.wing()));
+    ProjectArtifactLoader().load(FoamCutterJobsFixture.wing()));
 
   /** The canonical project gate runs both selectable CAM entries in-process. */
   public static function project(_root:String):Void {
-    play("star", new ProjectArtifactLoader().load(FoamCutterJobsFixture.star()));
-    play("wing", new ProjectArtifactLoader().load(FoamCutterJobsFixture.wing()));
+    play("star", ProjectArtifactLoader().load(FoamCutterJobsFixture.star()));
+    play("wing", ProjectArtifactLoader().load(FoamCutterJobsFixture.wing()));
   }
 
   /**
@@ -61,18 +61,23 @@ class WireCamPlayerTests {
    * bin. It does not turn grazing ray lengths into normal surface distance.
    */
   static function deviationMap(comparison:StockComparison):DeviationMapRecord {
-    var grid = comparison.grid;
-    var stepU = Math.ceil(grid.countU / 128.0), stepV = Math.ceil(grid.countV / 128.0);
-    var countU = Math.ceil(grid.countU / stepU), countV = Math.ceil(grid.countV / stepV);
-    var leftover = [for (_ in 0...countU * countV) 0.0], gouge = leftover.copy();
+    final grid = comparison.grid;
+    final stepU = Math.ceil(grid.countU / 128.0);
+    final stepV = Math.ceil(grid.countV / 128.0);
+    final countU = Math.ceil(grid.countU / stepU);
+    final countV = Math.ceil(grid.countV / stepV);
+    final leftover = [for (_ in 0...countU * countV) 0.0];
+    final gouge = leftover.copy();
     for (j in 0...grid.countV) {
       for (i in 0...grid.countU) {
-        var sample = j * grid.countU + i, bin = Math.floor(j / stepV) * countU + Math.floor(i / stepU);
+        final sample = j * grid.countU + i;
+        final bin = Math.floor(j / stepV) * countU + Math.floor(i / stepU);
         leftover[bin] = Math.max(leftover[bin], comparison.largestLeftover[sample]);
         gouge[bin] = Math.max(gouge[bin], comparison.largestGouge[sample]);
       }
     }
-    var maximumLeftover = 0.0, maximumGouge = 0.0;
+    var maximumLeftover = 0.0;
+    var maximumGouge = 0.0;
     for (value in leftover) maximumLeftover = Math.max(maximumLeftover, value);
     for (value in gouge) maximumGouge = Math.max(maximumGouge, value);
     check(maximumLeftover == comparison.thickestLeftover() && maximumGouge == comparison.deepestGouge(),
@@ -96,21 +101,21 @@ class WireCamPlayerTests {
   static function deviationMapJson(map:DeviationMapRecord):JsonValue {
     function floats(values:Array<Float>):JsonValue return JsonValue.List([for (v in values) JsonValue.Number(v)]);
     return JsonValue.Object(JsonObject.of([
-      new JsonField("axis", JsonValue.Text(map.axis)),
-      new JsonField("frame", JsonValue.Text("centred CAD/material")),
-      new JsonField("units", JsonValue.Text("metres")),
-      new JsonField("values", JsonValue.Text("maximum axial interval error per bin")),
-      new JsonField("originU", JsonValue.Number(map.originU)),
-      new JsonField("originV", JsonValue.Number(map.originV)),
-      new JsonField("sampleSpacing", JsonValue.Number(map.sampleSpacing)),
-      new JsonField("samplesU", JsonValue.Integer(Int64.ofInt(map.samplesU))),
-      new JsonField("samplesV", JsonValue.Integer(Int64.ofInt(map.samplesV))),
-      new JsonField("strideU", JsonValue.Integer(Int64.ofInt(map.strideU))),
-      new JsonField("strideV", JsonValue.Integer(Int64.ofInt(map.strideV))),
-      new JsonField("countU", JsonValue.Integer(Int64.ofInt(map.countU))),
-      new JsonField("countV", JsonValue.Integer(Int64.ofInt(map.countV))),
-      new JsonField("leftover", floats(map.leftover)),
-      new JsonField("gouge", floats(map.gouge))
+      JsonField("axis", JsonValue.Text(map.axis)),
+      JsonField("frame", JsonValue.Text("centred CAD/material")),
+      JsonField("units", JsonValue.Text("metres")),
+      JsonField("values", JsonValue.Text("maximum axial interval error per bin")),
+      JsonField("originU", JsonValue.Number(map.originU)),
+      JsonField("originV", JsonValue.Number(map.originV)),
+      JsonField("sampleSpacing", JsonValue.Number(map.sampleSpacing)),
+      JsonField("samplesU", JsonValue.Integer(Int64.ofInt(map.samplesU))),
+      JsonField("samplesV", JsonValue.Integer(Int64.ofInt(map.samplesV))),
+      JsonField("strideU", JsonValue.Integer(Int64.ofInt(map.strideU))),
+      JsonField("strideV", JsonValue.Integer(Int64.ofInt(map.strideV))),
+      JsonField("countU", JsonValue.Integer(Int64.ofInt(map.countU))),
+      JsonField("countV", JsonValue.Integer(Int64.ofInt(map.countV))),
+      JsonField("leftover", floats(map.leftover)),
+      JsonField("gouge", floats(map.gouge))
     ]));
   }
 
@@ -120,27 +125,29 @@ class WireCamPlayerTests {
    * three axes. Depth is measured vertically: rays along the other two graze these shapes for centimetres.
    */
   static function checkFit(name:String, comparisons:Array<StockComparison>):Void {
-    var limits = switch name {
+    final limits = switch name {
       case "wing": {gougeCm3: 9.0, gougeMm: 0.5};
       case "star": {gougeCm3: 4.0, gougeMm: 0.1};
       case _: throw 'CAM part $name has no accuracy limits';
     };
     var vertical = 0;
     for (comparison in comparisons) {
-      var axis = '${comparison.grid.axis}', gouge = comparison.gougeVolume() * 1e6;
+      final axis = '${comparison.grid.axis}';
+      final gouge = comparison.gougeVolume() * 1e6;
       check(gouge <= limits.gougeCm3, '$name is gouged by $gouge cm3 along $axis, more than ${limits.gougeCm3}');
-      var leftover = comparison.leftoverVolume() * 1e6;
+      final leftover = comparison.leftoverVolume() * 1e6;
       check(leftover <= 0.25, '$name keeps $leftover cm3 of foam outside its target along $axis');
       if (comparison.grid.axis != StockAxis.Z) continue;
       vertical++;
-      var depth = comparison.deepestGouge() * 1000;
+      final depth = comparison.deepestGouge() * 1000;
       check(depth <= limits.gougeMm, '$name is gouged $depth mm deep, more than ${limits.gougeMm}');
     }
     check(vertical == 1, name + " is compared with its target vertically");
   }
 
   static function play(name:String, generated:GeneratedAssemblyScene):Void {
-    var document = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
+    final document = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();
@@ -149,11 +156,16 @@ class WireCamPlayerTests {
     document.openGeneratedProject(generated, null);
     check(simulation.rebuild(document.sensors, document.scene, document),
       name + " simulation rebuild: " + simulation.error);
-    var player = WireCutSessionProvider.player(simulation), engine = @:privateAccess simulation.simulation;
+    final player = WireCutSessionProvider.player(simulation);
+    final engine = @:privateAccess simulation.simulation;
     if (player == null || engine == null) throw "Generated CAM has no native wire player";
-    var at = Math.NaN, wall = Math.NaN, submit = 0.0;
+    var at = Math.NaN;
+    var wall = Math.NaN;
+    var submit = 0.0;
     for (tick in 0...300000) {
-      var started = @:privateAccess player.started, before = engine.simulationTime(), begin = Clock.unixTime();
+      final started = @:privateAccess player.started;
+      final before = engine.simulationTime();
+      final begin = Clock.unixTime();
       simulation.step();
       if (!started && (@:privateAccess player.started)) {
         at = before;
@@ -161,7 +173,8 @@ class WireCamPlayerTests {
         submit = Clock.unixTime() - begin;
       }
       if (player.failure != null) {
-        var capture = Environment.variable("WIRE_STOCK_CAPTURE"), loaded = document.wireJob;
+        final capture = Environment.variable("WIRE_STOCK_CAPTURE");
+        final loaded = document.wireJob;
         if (capture != null && loaded != null) {
           @:privateAccess WireCutPlayerTests.captureStock(loaded, player,
             capture);
@@ -173,61 +186,64 @@ class WireCamPlayerTests {
         println('CAM $name tick=$tick sim=${engine.simulationTime()} plans=${player.certifiedPlanCount} pieces=${player.cutting.stocks.length} batches=${player.cutting.nativeCutBatches}');
     }
     check(player.passes == 1, name + " CAM must complete one physical pass");
-    var elapsed = engine.simulationTime() - at, seconds = Clock.unixTime() - wall;
-    var fixed = player.plannedMotionSeconds + player.plannedDwellSeconds;
-    var presentation = simulation.capturePresentationSnapshot();
+    final elapsed = engine.simulationTime() - at;
+    final seconds = Clock.unixTime() - wall;
+    final fixed = player.plannedMotionSeconds + player.plannedDwellSeconds;
+    final presentation = simulation.capturePresentationSnapshot();
     check(presentation.simulationTime >= 0, "CAM captures its final material bodies");
     check(player.cutting.stocks.length >= 2 && player.offcuts.splitCount > 0,
       name + " CAM physically releases material");
     check(player.offcuts.bodies().length == player.cutting.stocks.length, "all CAM material has a native body");
-    var chosen:Null<WireStock> = null, best = 0.0;
+    var chosen:Null<WireStock> = null;
+    var best = 0.0;
     for (piece in player.cutting.stocks) {
-      var reference = piece.target;
+      final reference = piece.target;
       if (reference == null) throw "CAM piece lost its reference target";
-      var material = piece.stock, comparison = material.compare(reference, StockAxis.Z);
-      var overlap = material.volume() - comparison.leftoverVolume();
+      final material = piece.stock;
+      final comparison = material.compare(reference, StockAxis.Z);
+      final overlap = material.volume() - comparison.leftoverVolume();
       if (overlap > best) {
         best = overlap;
         chosen = piece;
       }
     }
     if (chosen == null) throw "CAM retains no sampled target material";
-    var target = chosen.target;
+    final target = chosen.target;
     if (target == null) throw "CAM selected piece lost its target";
-    var comparisons = chosen.stock.compareAll(target);
-    var axesJson:Array<JsonValue> = [
+    final comparisons = chosen.stock.compareAll(target);
+    final axesJson:Array<JsonValue> = [
       for (comparison in comparisons) JsonValue.Object(JsonObject.of([
-        new JsonField("axis", JsonValue.Text('${comparison.grid.axis}')),
-        new JsonField("leftoverM3", JsonValue.Number(comparison.leftoverVolume())),
-        new JsonField("gougeM3", JsonValue.Number(comparison.gougeVolume())),
-        new JsonField("maxAxialLeftover", JsonValue.Number(comparison.thickestLeftover())),
-        new JsonField("maxAxialGouge", JsonValue.Number(comparison.deepestGouge()))
+        JsonField("axis", JsonValue.Text('${comparison.grid.axis}')),
+        JsonField("leftoverM3", JsonValue.Number(comparison.leftoverVolume())),
+        JsonField("gougeM3", JsonValue.Number(comparison.gougeVolume())),
+        JsonField("maxAxialLeftover", JsonValue.Number(comparison.thickestLeftover())),
+        JsonField("maxAxialGouge", JsonValue.Number(comparison.deepestGouge()))
       ]))
     ];
-    var summary = JsonValue.Object(JsonObject.of([
-      new JsonField("part", JsonValue.Text(name)),
-      new JsonField("simulatedSeconds", JsonValue.Number(elapsed)),
-      new JsonField("fixedPlannedSeconds", JsonValue.Number(fixed)),
-      new JsonField("wallSeconds", JsonValue.Number(seconds)),
-      new JsonField("submissionSeconds", JsonValue.Number(submit)),
-      new JsonField("speed", JsonValue.Number(elapsed / seconds)),
-      new JsonField("slabs", JsonValue.Integer(Int64.ofInt(player.cutting.slabCount))),
-      new JsonField("batches", JsonValue.Integer(Int64.ofInt(player.cutting.nativeCutBatches))),
-      new JsonField("physicalPieces", JsonValue.Integer(Int64.ofInt(player.cutting.stocks.length))),
-      new JsonField("removedM3", JsonValue.Number(player.cutting.removed)),
-      new JsonField("targetOverlapM3", JsonValue.Number(best)),
-      new JsonField("comparison", JsonValue.Text("sampled axial intervals, not a Hausdorff certificate")),
-      new JsonField("axes", JsonValue.List(axesJson))
+    final summary = JsonValue.Object(JsonObject.of([
+      JsonField("part", JsonValue.Text(name)),
+      JsonField("simulatedSeconds", JsonValue.Number(elapsed)),
+      JsonField("fixedPlannedSeconds", JsonValue.Number(fixed)),
+      JsonField("wallSeconds", JsonValue.Number(seconds)),
+      JsonField("submissionSeconds", JsonValue.Number(submit)),
+      JsonField("speed", JsonValue.Number(elapsed / seconds)),
+      JsonField("slabs", JsonValue.Integer(Int64.ofInt(player.cutting.slabCount))),
+      JsonField("batches", JsonValue.Integer(Int64.ofInt(player.cutting.nativeCutBatches))),
+      JsonField("physicalPieces", JsonValue.Integer(Int64.ofInt(player.cutting.stocks.length))),
+      JsonField("removedM3", JsonValue.Number(player.cutting.removed)),
+      JsonField("targetOverlapM3", JsonValue.Number(best)),
+      JsonField("comparison", JsonValue.Text("sampled axial intervals, not a Hausdorff certificate")),
+      JsonField("axes", JsonValue.List(axesJson))
     ]));
     println('CAM $name report: ' + Json.print(summary));
-    var reportPath = Environment.variable("WIRE_CAM_REPORT");
+    final reportPath = Environment.variable("WIRE_CAM_REPORT");
     if (reportPath != null) {
-      var destination = reportPath.replace("{part}", name);
-      var payload = JsonValue.Object(JsonObject.of([
-        new JsonField("format", JsonValue.Text("materia.foam-cam-acceptance")),
-        new JsonField("version", JsonValue.Integer(Int64.ofInt(1))),
-        new JsonField("summary", summary),
-        new JsonField("deviationMaps", JsonValue.List([
+      final destination = reportPath.replace("{part}", name);
+      final payload = JsonValue.Object(JsonObject.of([
+        JsonField("format", JsonValue.Text("materia.foam-cam-acceptance")),
+        JsonField("version", JsonValue.Integer(Int64.ofInt(1))),
+        JsonField("summary", summary),
+        JsonField("deviationMaps", JsonValue.List([
           for (comparison in comparisons) deviationMapJson(deviationMap(comparison))
         ]))
       ]));

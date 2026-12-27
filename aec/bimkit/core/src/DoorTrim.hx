@@ -59,9 +59,9 @@ struct DoorTrim {
       if (profile == "none") continue;
       function surround(x:Float, y:Float, b:Float, d:Float):Void {
         final h = o.height - x - b;
-        result.push(new TrimBox(x, y, bottom, b, d, h - bottom));
-        result.push(new TrimBox(o.width - x - b, y, bottom, b, d, h - bottom));
-        result.push(new TrimBox(x, y, h, o.width - 2 * x, d, b));
+        result.push(TrimBox(x, y, bottom, b, d, h - bottom));
+        result.push(TrimBox(o.width - x - b, y, bottom, b, d, h - bottom));
+        result.push(TrimBox(x, y, h, o.width - 2 * x, d, b));
       }
       final start = o.frameStart(wall);
       final reveal = side < 0 ? start : wall - start - o.depthIn(wall);
@@ -81,5 +81,5 @@ struct DoorTrim {
   }
 
   public function strip(o:Opening, wall:Float):TrimBox
-    return new TrimBox(0, 0, -pocket(), o.width, wall, thickness);
+    return TrimBox(0, 0, -pocket(), o.width, wall, thickness);
 }

@@ -20,7 +20,7 @@ import materia.assembly.AssemblyFrames;
  * from photos. A compact maker's part (EAO Series 84, APEM EC Compact) is the same recipe with a thin base.
  */
 class EmergencyStop extends HmiPart {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   /** Depth of the counterbore each terminal screw head sits in. */
   static inline final TERMINAL_POCKET:Float = 1.5;
@@ -91,8 +91,8 @@ class EmergencyStop extends HmiPart {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hmi.emergency-stop",
-      inputs(), v -> new EmergencyStop(v)).numbered(v -> v.token("model") == "CUSTOM"
+    return recipe.get(() -> ComponentType("machinekit.hmi.emergency-stop",
+      inputs(), v -> EmergencyStop(v)).numbered(v -> v.token("model") == "CUSTOM"
       ? 'ESTOP-ASSUMED-${v.integer("blocks")}NC' : '${v.token("model")}-${v.integer("blocks")}NC')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["panelHole", "blocks"], [], []));
   }
@@ -117,10 +117,15 @@ class EmergencyStop extends HmiPart {
    * It latches (no rest position), and a pushed head opens the contacts, so a simulator reads the chain as open while it is in.
    */
   override public function joints():Array<DeviceJointSpec> {
-    var travel = n("pressTravel");
-    var limits:AssemblyJointLimits = {lower: -travel,
-      upper: 0.0, velocity: null, effort: null, detents: [-travel, 0.0]};
-    return [new DeviceJointSpec("press", Prismatic, "operator", "head", limits, 0.0)];
+    final travel = n("pressTravel");
+    final limits:AssemblyJointLimits = {
+      lower: -travel,
+      upper: 0.0,
+      velocity: null,
+      effort: null,
+      detents: [-travel, 0.0]
+    };
+    return [DeviceJointSpec("press", Prismatic, "operator", "head", limits, 0.0)];
   }
 
   /**
@@ -128,8 +133,9 @@ class EmergencyStop extends HmiPart {
    * the red mushroom head on its collar.
    */
   override public function bodies():Null<Array<DeviceBodySpec>> {
-    var t = n("panelThickness"), nut = n("nutThickness");
-    return [new DeviceBodySpec("operator", "emergency stop operator and latching base", "ABS grey", b -> {
+    final t = n("panelThickness");
+    final nut = n("nutThickness");
+    return [DeviceBodySpec("operator", "emergency stop operator and latching base", "ABS grey", b -> {
       // The latching base is a rounded block; the stem goes up through the panel from it.
       b.label(b.unionAll([
         b.label(HmiPart.post(b, n("panelHole") / 2, -t - nut, 0.0), "Stem"),
@@ -138,20 +144,20 @@ class EmergencyStop extends HmiPart {
           "Latching base")
       ]), "Operator");
     }),
-      new DeviceBodySpec("nut", "emergency stop ring nut", "stainless A2-70",
+      DeviceBodySpec("nut", "emergency stop ring nut", "stainless A2-70",
       b -> b.label(HmiPart.tube(b, n("nutDiameter") / 2,
       n("panelHole") / 2, -t - nut, -t), "Ring nut")),
-      new DeviceBodySpec("blocks", "emergency stop contact blocks", "device housing dark", b -> {
+      DeviceBodySpec("blocks", "emergency stop contact blocks", "device housing dark", b -> {
       // Contact blocks side by side across the base's depth, centred. Each has a shoulder at one rear corner and four shallow
       // counterbores in its rear face for the terminal screws, and its terminal numbers inlaid flush in that face.
-      var w = n("blockWidth"), th = n("blockThickness"), rear = blockRear();
-      var blocks:Array<Feature> = [];
+      final w = n("blockWidth"), th = n("blockThickness"), rear = blockRear();
+      final blocks:Array<Feature> = [];
       for (i in 0...count("blocks")) {
-        var y = blockY(i), which = 'block ${i + 1}';
-        var body = HmiPart.block(b, w, th, n("blockLength"), 0.0, y, rear);
-        var tools:Array<Feature> = [b.boxBetween(w / 2 - 2.0, w / 2, y - th / 2 - 1.0, y + th / 2 + 1.0, rear,
+        final y = blockY(i), which = 'block ${i + 1}';
+        final body = HmiPart.block(b, w, th, n("blockLength"), 0.0, y, rear);
+        final tools:Array<Feature> = [b.boxBetween(w / 2 - 2.0, w / 2, y - th / 2 - 1.0, y + th / 2 + 1.0, rear,
           rear + 5.0)];
-        var labels = ['$which shoulder'];
+        final labels = ['$which shoulder'];
         for (k => spot in terminalSpots()) {
           tools.push(HmiPart.post(b, 3.1, rear - 1.0, rear + TERMINAL_POCKET, spot.x, y + spot.y));
           labels.push('$which terminal ${k + 1} counterbore');
@@ -162,26 +168,26 @@ class EmergencyStop extends HmiPart {
       }
       b.label(b.unionAll(blocks), "Contact blocks");
     }, contactPorts()),
-      new DeviceBodySpec("contact-screws", "emergency stop terminal screws", "stainless A2-70", b -> {
-      var heads:Array<Feature> = [];
+      DeviceBodySpec("contact-screws", "emergency stop terminal screws", "stainless A2-70", b -> {
+      final heads:Array<Feature> = [];
       for (i in 0...count("blocks")) {
         for (spot in terminalSpots())
           heads.push(ScrewHeads.pan(b, 2.2, 1.2, 2.6, 0.7, spot.x, blockY(i) + spot.y, blockRear() + TERMINAL_POCKET));
       }
       b.label(b.unionAll(heads), "Terminal screws");
     }),
-      new DeviceBodySpec("legend", "emergency stop terminal numbers", "ABS white", b -> {
+      DeviceBodySpec("legend", "emergency stop terminal numbers", "ABS white", b -> {
       // The terminal numbers are an inlay, flush with the rear face: the same shape is cut from the block.
-      var pieces:Array<Feature> = [for (i in 0...count("blocks")) legend(b, blockY(i), blockRear())];
+      final pieces:Array<Feature> = [for (i in 0...count("blocks")) legend(b, blockY(i), blockRear())];
       b.label(b.unionAll(pieces), "Terminal numbers");
     }),
-      new DeviceBodySpec("head", "emergency stop mushroom head", materialSpec(), b -> {
+      DeviceBodySpec("head", "emergency stop mushroom head", materialSpec(), b -> {
       // Drawn released: the collar's foot stands `pressTravel` above the panel and reaches it when the head is pushed in. The head is
       // hollow underneath and slides over the operator's post, on its wall, at both ends of the travel.
-      var above = aboveFace(), c = n("collarHeight"), h = n("headDiameter") / 2, travel = n("pressTravel");
-      var post = postRadius();
-      var socket = postTop() + travel + 1.0, collar = n("collarDiameter") / 2;
-      b.label(new cadkit.parametric.recording.Outline(post, travel).to("collar-foot", collar, travel).to("collar",
+      final above = aboveFace(), c = n("collarHeight"), h = n("headDiameter") / 2, travel = n("pressTravel");
+      final post = postRadius();
+      final socket = postTop() + travel + 1.0, collar = n("collarDiameter") / 2;
+      b.label(cadkit.parametric.recording.Outline(post, travel).to("collar-foot", collar, travel).to("collar",
         collar, c).to("underside", h - 1.5, c + 1.5)
         .to("lower-edge", h, c + 4.0).to("side", h, above - 3.0).to("shoulder", h - 3.0, above - 0.6).to("crown",
         h - 8.0, above)

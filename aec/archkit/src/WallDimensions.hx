@@ -11,10 +11,12 @@ class WallDimensions {
     final cross = vertical ? wall.x : wall.y;
     final start = vertical ? wall.y : wall.x;
     final end = vertical ? wall.endY() : wall.endX();
-    var negative = false, positive = false;
+    var negative = false;
+    var positive = false;
     function inspect(west:Int, south:Int, east:Int, north:Int):Void {
       if ((vertical ? north : east) <= start || (vertical ? south : west) >= end) return;
-      final low = vertical ? west : south, high = vertical ? east : north;
+      final low = vertical ? west : south;
+      final high = vertical ? east : north;
       if (low < cross && high >= cross) negative = true;
       if (low <= cross && high > cross) positive = true;
     }

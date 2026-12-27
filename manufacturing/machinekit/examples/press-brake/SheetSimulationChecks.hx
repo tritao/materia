@@ -37,26 +37,29 @@ class SheetSimulationChecks {
   public static function main():Void {
     checkStatePatches();
     checkSignedContactMotion();
-    var steel = exercise("A", 1.5, 7850, 400, 250, 205000);
-    var aluminium = exercise("B", 1, 2700, 228, 193, 70000);
+    final steel = exercise("A", 1.5, 7850, 400, 250, 205000);
+    final aluminium = exercise("B", 1, 2700, 228, 193, 70000);
     checks++;
     if (aluminium <= steel) throw "Material B must spring back further than material A";
     trace("Sheet physical adapter checks passed (" + checks + " assertions)");
   }
 
   static function checkStatePatches():Void {
-    var sheet = SheetDemoParts.p3(), flat = sheet.flat();
-    var worstCase = SheetBodyGeometry.of(sheet), compact = SheetBodyGeometry.atState(sheet, flat);
+    final sheet = SheetDemoParts.p3();
+    final flat = sheet.flat();
+    final worstCase = SheetBodyGeometry.of(sheet);
+    final compact = SheetBodyGeometry.atState(sheet, flat);
     checks++;
     if (compact.length != sheet.walls().length + sheet.bends().length)
       throw "A rectangular flat bend must remain one exact physical patch";
-    var volume = 0.0, compactVolume = 0.0;
+    var volume = 0.0;
+    var compactVolume = 0.0;
     for (part in worstCase) volume += part.properties.volume;
     for (part in compact) compactVolume += part.properties.volume;
     near(compactVolume, volume, volume * 1e-9, "Flat coalescing conserves developed volume and mass");
-    var activeBend = sheet.bends()[0].id;
-    var unrestricted = SheetBodyGeometry.atState(sheet, flat, 0.05, activeBend);
-    var strip = [for (part in unrestricted) if (part.bend == activeBend) part];
+    final activeBend = sheet.bends()[0].id;
+    final unrestricted = SheetBodyGeometry.atState(sheet, flat, 0.05, activeBend);
+    final strip = [for (part in unrestricted) if (part.bend == activeBend) part];
     checks++;
     if (strip.length < 3 || !strip[0].sharesBendInterface(strip[1]) || !strip[1].sharesBendInterface(strip[0]))
       throw "Adjacent strip partitions share an internal material interface symmetrically";
@@ -77,12 +80,13 @@ class SheetSimulationChecks {
           throw "Separate bend regions must retain collision checks";
       }
     }
-    var limited = SheetBodyGeometry.atState(sheet, flat, 0.05, activeBend, 1.7);
+    final limited = SheetBodyGeometry.atState(sheet, flat, 0.05, activeBend, 1.7);
     checks++;
     if (limited.length >= unrestricted.length)
       throw "A smaller tooling travel envelope must avoid unnecessary physical patches";
-    var limitState = flat.copy().set(activeBend, sheet.bends()[0].angle < 0 ? -1.7 : 1.7);
-    var limitEvaluation = sheet.evaluate(limitState), limitedVolume = 0.0;
+    final limitState = flat.copy().set(activeBend, sheet.bends()[0].angle < 0 ? -1.7 : 1.7);
+    final limitEvaluation = sheet.evaluate(limitState);
+    var limitedVolume = 0.0;
     for (part in limited) {
       part.frame(limitEvaluation);
       limitedVolume += part.properties.volume;
@@ -91,10 +95,12 @@ class SheetSimulationChecks {
     }
     near(limitedVolume, volume, volume * 1e-9, "Tool-limited patching conserves material at maximum travel");
     for (bend in sheet.bends()) {
-      var state = flat.copy().set(bend.id, bend.angle * 1.01);
-      var next = sheet.bends()[0].id == bend.id ? sheet.bends()[1] : sheet.bends()[0];
-      var patches = SheetBodyGeometry.atState(sheet, state, 0.05, next.id);
-      var total = 0.0, active = 0, previous = 0;
+      final state = flat.copy().set(bend.id, bend.angle * 1.01);
+      final next = sheet.bends()[0].id == bend.id ? sheet.bends()[1] : sheet.bends()[0];
+      final patches = SheetBodyGeometry.atState(sheet, state, 0.05, next.id);
+      var total = 0.0;
+      var active = 0;
+      var previous = 0;
       for (part in patches) {
         total += part.properties.volume;
         checks++;
@@ -110,21 +116,22 @@ class SheetSimulationChecks {
   }
 
   static function checkSignedContactMotion():Void {
-    var sheet = SheetDemoParts.p3(), bends = sheet.bends();
-    var tooling = new ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 1);
-    var station = new PressStationGeometry("v12", 400, 0, 480);
+    final sheet = SheetDemoParts.p3();
+    final bends = sheet.bends();
+    final tooling = ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 1);
+    final station = PressStationGeometry("v12", 400, 0, 480);
     for (bend in bends) {
       for (reverse in [false, true]) {
-        var other = bends[0].id == bend.id ? bends[1] : bends[0];
-        var prior = other.angle * 1.01;
-        var initial = sheet.flat().set(other.id, prior);
-        var orientation = new BendOrientation(bend.angle > 0, reverse, 20);
-        var motion = new ManufacturedSheetMotion(sheet, initial, bend.id, tooling, station, orientation);
+        final other = bends[0].id == bend.id ? bends[1] : bends[0];
+        final prior = other.angle * 1.01;
+        final initial = sheet.flat().set(other.id, prior);
+        final orientation = BendOrientation(bend.angle > 0, reverse, 20);
+        final motion = ManufacturedSheetMotion(sheet, initial, bend.id, tooling, station, orientation);
         for (fraction in [0.0, 0.2, 0.6, 1.0]) {
-          var angle = bend.angle * fraction;
-          var actual = initial.copy().set(bend.id, angle);
-          var contact = PressSheetPose.manufactured(sheet, actual, bend.id, tooling, station, orientation);
-          var observed = motion.atDepth(contact.depth);
+          final angle = bend.angle * fraction;
+          final actual = initial.copy().set(bend.id, angle);
+          final contact = PressSheetPose.manufactured(sheet, actual, bend.id, tooling, station, orientation);
+          final observed = motion.atDepth(contact.depth);
           near(observed.evaluation.bend(bend.id).angle, angle, 1e-9,
             "Signed depth inversion survives reversed insertion");
           near(observed.evaluation.bend(other.id).angle, prior, 1e-12,
@@ -135,23 +142,26 @@ class SheetSimulationChecks {
   }
 
   static function exercise(id:String, thickness:Float, density:Float, uts:Float, yield:Float, youngs:Float):Float {
-    var punch = ToolingCatalogue.acute(), die = ToolingCatalogue.dies()[1];
-    var tooling = new ProcessTooling(punch.id, die.id, punch.tipRadius, punch.includedAngle, die.groove.vWidth,
+    final punch = ToolingCatalogue.acute();
+    final die = ToolingCatalogue.dies()[1];
+    final tooling = ProcessTooling(punch.id, die.id, punch.tipRadius, punch.includedAngle, die.groove.vWidth,
       die.groove.includedAngle, die.groove.shoulderRadius);
-    var rule = new ProcessBendRule(tooling);
-    var stock = new SheetMaterial(id, thickness, SheetDemoParts.kFactorsA(), rule, {
+    final rule = ProcessBendRule(tooling);
+    final stock = SheetMaterial(id, thickness, SheetDemoParts.kFactorsA(), rule, {
       uts: uts,
       yield: yield,
       youngs: youngs
     });
-    var sheet = SheetDemoParts.p1(stock), bend = sheet.bends()[0];
-    var process = rule.predict(stock, bend.angle, bend.edgeA.span.length());
-    var scene = Scene.create(), world = MujocoSimWorld.create(scene, {timestep: 0.001, physicsSubsteps: 5});
-    var session = new SimSession(scene, world.nativeHandle());
-    var floor = session.createObject(MotionType.Static, SimShape.box(3, 3, 0.1), new Transform3(0, 0, -0.1));
-    var diePieces:Array<Array<Float>> = [];
+    final sheet = SheetDemoParts.p1(stock);
+    final bend = sheet.bends()[0];
+    final process = rule.predict(stock, bend.angle, bend.edgeA.span.length());
+    final scene = Scene.create();
+    final world = MujocoSimWorld.create(scene, {timestep: 0.001, physicsSubsteps: 5});
+    final session = SimSession(scene, world.nativeHandle());
+    final floor = session.createObject(MotionType.Static, SimShape.box(3, 3, 0.1), Transform3(0, 0, -0.1));
+    final diePieces:Array<Array<Float>> = [];
     for (piece in ToolProfiles.collisionSection(ToolProfile.SingleV(die), 0.01).convexPieces()) {
-      var vertices:Array<Float> = [];
+      final vertices:Array<Float> = [];
       for (x in [0.0, 0.48]) {
         for (point in piece) {
           vertices.push(x);
@@ -161,48 +171,51 @@ class SheetSimulationChecks {
       }
       diePieces.push(vertices);
     }
-    var carrier = session.createObject(MotionType.Static, SimShape.compoundConvex(diePieces),
-      new Transform3(0, 0, 0.4));
-    var part = new SimulatedSheet(session, sheet, sheet.flat(),
-      Transform3.from(new Vec3(0, 0, 0.4), Quat.identity()), density);
-    var root = part.root.handle, area = 0.0;
-    var suction = new SheetSuctionPayload(part), contactBodies = suction.contactObjects();
+    final carrier = session.createObject(MotionType.Static, SimShape.compoundConvex(diePieces),
+      Transform3(0, 0, 0.4));
+    final part = SimulatedSheet(session, sheet, sheet.flat(),
+      Transform3.from(Vec3(0, 0, 0.4), Quat.identity()), density);
+    final root = part.root.handle;
+    var area = 0.0;
+    final suction = SheetSuctionPayload(part);
+    final contactBodies = suction.contactObjects();
     checks++;
     if (contactBodies.length != sheet.walls().length)
       throw "Suction must expose the current sealable walls, excluding bend patches";
     for (wall in sheet.walls()) area += wall.outline.area();
-    var developed = sheet.evaluate(sheet.flat());
+    final developed = sheet.evaluate(sheet.flat());
     for (record in sheet.bends()) {
       for (region in record.materialRegions(developed.bend(record.id).allowance))
         area += region.area();
     }
     near(part.mass, area * thickness * density * 1e-9, 1e-9, "Physical mass conserves exact developed stock");
-    var initialBody = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), part.root.handle);
+    final initialBody = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), part.root.handle);
     if (initialBody.status != 0) throw "Missing physical sheet root";
-    part.beginStroke(bend.id, tooling, new PressStationGeometry("v12", 400, 0, 480),
-      new BendOrientation(true, false, 0), Transform3.identity(), PressCarrier.ofObject(session, carrier));
-    var clampedContacts = suction.contactObjects();
+    part.beginStroke(bend.id, tooling, PressStationGeometry("v12", 400, 0, 480),
+      BendOrientation(true, false, 0), Transform3.identity(), PressCarrier.ofObject(session, carrier));
+    final clampedContacts = suction.contactObjects();
     for (i in 0...contactBodies.length) {
       checks++;
       if (clampedContacts[i] != contactBodies[i])
         throw "Preparing curved patches must preserve every wall's existing suction seal";
     }
     for (i in 0...101) {
-      var angle = process.loadedAngle * i / 100;
-      var actual = sheet.flat().set(bend.id, angle);
-      var pose = PressSheetPose.manufactured(sheet, actual, bend.id, tooling,
-        new PressStationGeometry("v12", 400, 0, 480), new BendOrientation(true, false, 0));
+      final angle = process.loadedAngle * i / 100;
+      final actual = sheet.flat().set(bend.id, angle);
+      final pose = PressSheetPose.manufactured(sheet, actual, bend.id, tooling,
+        PressStationGeometry("v12", 400, 0, 480), BendOrientation(true, false, 0));
       part.driveAtDepth(pose.depth);
       session.step();
       near(part.measuredAngle(bend.id), angle, Math.PI / 1800, "Native wall angle follows supplied depth");
-      var expected = pose.wall(bend.wallA).plane.origin;
-      var measured = part.wallFrame(bend.wallA).translation();
-      near(measured.sub(new Vec3(expected.x * 0.001, expected.y * 0.001, expected.z * 0.001)).norm(), 0, 0.00005,
+      final expected = pose.wall(bend.wallA).plane.origin;
+      final measured = part.wallFrame(bend.wallA).translation();
+      near(measured.sub(Vec3(expected.x * 0.001, expected.y * 0.001, expected.z * 0.001)).norm(), 0, 0.00005,
         "Native root placement follows the contact construction");
     }
-    var clock = session.stepIndex(), loaded = part.measuredAngle(bend.id);
-    var released = part.release();
-    var releasedContacts = suction.contactObjects();
+    final clock = session.stepIndex();
+    final loaded = part.measuredAngle(bend.id);
+    final released = part.release();
+    final releasedContacts = suction.contactObjects();
     checks++;
     if (suction.rootObject() != part.root || releasedContacts[0] != contactBodies[0])
       throw "Suction must retain the public root through physical springback";
@@ -212,7 +225,7 @@ class SheetSimulationChecks {
     checks++;
     if (part.root.handle != root || Int64.compare(session.stepIndex(), clock) != 0)
       throw "Springback must preserve the root object and shared clock";
-    var releasedBody = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), part.root.handle);
+    final releasedBody = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), part.root.handle);
     checks++;
     if (releasedBody.status != 0 || releasedBody.out_body.rawValue != initialBody.out_body.rawValue)
       throw "Springback must preserve the native root body";
@@ -221,7 +234,7 @@ class SheetSimulationChecks {
     near(released, bend.angle, Math.PI / 1800, "Nominal springback agrees with the process model");
     // Carry stock clear of the tooling before testing free rest on the table.
     session.stop();
-    PressCarrier.ofObject(session, carrier).hold(part.root, Transform3.from(new Vec3(0.8, 0, 0.2), Quat.identity()));
+    PressCarrier.ofObject(session, carrier).hold(part.root, Transform3.from(Vec3(0.8, 0, 0.2), Quat.identity()));
     session.step();
     near(part.measuredAngle(bend.id), released, Math.PI / 1800, "Transfer preserves the manufactured bend");
     for (_ in 0...10) {
@@ -232,7 +245,7 @@ class SheetSimulationChecks {
     for (_ in 0...5000) {
       session.step();
     }
-    var resting = part.wallFrame(bend.wallA);
+    final resting = part.wallFrame(bend.wallA);
     checks++;
     if (resting.translation().z < -0.01 || resting.translation().z > 0.15)
       throw 'The released part must actually reach the table: ${resting.translation().x},${resting.translation().y},${resting.translation().z}';
@@ -245,7 +258,7 @@ class SheetSimulationChecks {
       "The resting part keeps its orientation");
     // A completed part can transfer to a carrier with its fixed children intact.
     session.stop();
-    PressCarrier.ofObject(session, carrier).hold(part.root, Transform3.from(new Vec3(0.8, 0, 0.2), Quat.identity()));
+    PressCarrier.ofObject(session, carrier).hold(part.root, Transform3.from(Vec3(0.8, 0, 0.2), Quat.identity()));
     session.step();
     near(session.objectPose(part.root).x, 0.8, 0.00005, "Regrip carries the completed rigid tree");
     near(session.objectPose(part.root).z, 0.6, 0.00005, "Regrip follows the carrier frame");

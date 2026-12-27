@@ -23,8 +23,8 @@ class RobotRuntimeCompiler {
       profile:RobotProfile,
       revision:Int = 1,
       calibrationRevision:Int = 0):RobotRuntimeBlueprint {
-    var diagnostics = validate(robot, profile, revision, calibrationRevision);
-    if (diagnostics.length > 0) throw new RobotCompileException(robot?.name ?? "<null>", diagnostics);
+    final diagnostics = validate(robot, profile, revision, calibrationRevision);
+    if (diagnostics.length > 0) throw RobotCompileException(robot?.name ?? "<null>", diagnostics);
     // A robot whose authored sensors are all external still gets the native
     // runtime's default sensor slots, ahead of its authored ones.
     var authoredNativeSensors = false;
@@ -36,11 +36,11 @@ class RobotRuntimeCompiler {
     }
     var sensorIdentityIds = [for (sensor in robot.sensors) sensor.id];
     if (!authoredNativeSensors) sensorIdentityIds = ["joint_encoders", "imu", "lidar"].concat(sensorIdentityIds);
-    var result = new RobotRuntimeBlueprint(revision,
+    final result = RobotRuntimeBlueprint(revision,
       robot.joints.length,
       robot.links.length,
       robot.frames.length,
-      new RobotRuntimeIdentity([for (link in robot.links) link.id],
+      RobotRuntimeIdentity([for (link in robot.links) link.id],
       [for (joint in robot.joints) joint.id],
       sensorIdentityIds,
       [for (frame in robot.frames) frame.id],
@@ -51,15 +51,15 @@ class RobotRuntimeCompiler {
       RobotRuntimeProfileCompiler.compileConfiguration(robot, profile),
       calibrationRevision);
     for (actuator in robot.actuators) {
-      var drive = actuator.drive;
-      var cylinder = drive?.cylinder();
+      final drive = actuator.drive;
+      final cylinder = drive?.cylinder();
       if (cylinder != null) {
         // Pneumatic outputs survive an ordinary stop; hydraulic valves close centre.
         // Emergency stops and faults de-energize every coil.
         ensureDigitalChannel(result, cylinder.channelA, cylinder.hydraulic() == null);
         if (cylinder.channelB != null) ensureDigitalChannel(result, cylinder.channelB, cylinder.hydraulic() == null);
       }
-      var processVelocity = actuator.processVelocity;
+      final processVelocity = actuator.processVelocity;
       if (processVelocity != null) {
         ensureAnalogChannel(result, processVelocity.speedChannel);
         ensureAnalogChannel(result, processVelocity.directionChannel);
@@ -67,7 +67,7 @@ class RobotRuntimeCompiler {
     }
 
     for (contact in robot.switches) {
-      result.switches.push(new robotkit.model.JointSwitch(contact.id,
+      result.switches.push(robotkit.model.JointSwitch(contact.id,
         contact.joint,
         contact.frameId,
         contact.role,
@@ -90,16 +90,16 @@ class RobotRuntimeCompiler {
         throw 'Unknown collision approximation ${robot.collisionApproximation}';
     };
     for (index in 0...robot.links.length) {
-      var link = robot.links[index];
-      result.links[index] = new RobotRuntimeLinkBlueprint(link.mass, link.centerOfMass, link.inertiaTensor);
-      for (shape in link.collisionShapes) result.linkCollisionShapes.push(new RobotRuntimeLinkShape(index, shape));
+      final link = robot.links[index];
+      result.links[index] = RobotRuntimeLinkBlueprint(link.mass, link.centerOfMass, link.inertiaTensor);
+      for (shape in link.collisionShapes) result.linkCollisionShapes.push(RobotRuntimeLinkShape(index, shape));
     }
     for (index in 0...robot.joints.length) {
-      var joint:robotkit.model.Joint = robot.joints[index];
-      var parent = robot.links.indexOf(joint.parent);
-      var child = robot.links.indexOf(joint.child);
+      final joint:robotkit.model.Joint = robot.joints[index];
+      final parent = robot.links.indexOf(joint.parent);
+      final child = robot.links.indexOf(joint.child);
       if (parent < 0 || child < 0) throw 'Joint ${joint.name} references a link outside robot ${robot.name}';
-      var nativeType = switch (joint.type) {
+      final nativeType = switch (joint.type) {
         case JointType.Fixed:
           RobotKitRuntimeConstants.RK_RUNTIME_JOINT_FIXED;
         case JointType.Revolute, JointType.Continuous:
@@ -111,7 +111,7 @@ class RobotRuntimeCompiler {
         default:
           throw 'Joint ${joint.name} has unknown type ${joint.type}';
       };
-      var compiled = new RobotRuntimeJointBlueprint(index,
+      final compiled = RobotRuntimeJointBlueprint(index,
         nativeType,
         parent,
         child,
@@ -132,14 +132,14 @@ class RobotRuntimeCompiler {
       for (actuator in robot.actuators) {
         switch actuator.transmission {
           case SimpleTransmission(jointId, ratio, _) if (jointId == joint.id):
-            var drive = actuator.drive;
-            var cylinder = drive?.cylinder();
+            final drive = actuator.drive;
+            final cylinder = drive?.cylinder();
             if (cylinder != null) {
-              result.cylinderDrives.push(new RobotRuntimeCylinderDriveBlueprint(index, cylinder));
+              result.cylinderDrives.push(RobotRuntimeCylinderDriveBlueprint(index, cylinder));
             }
             if (actuator.processVelocity != null) {
-              var process = actuator.processVelocity;
-              result.velocityDrives.push(new RobotRuntimeVelocityDriveBlueprint(index,
+              final process = actuator.processVelocity;
+              result.velocityDrives.push(RobotRuntimeVelocityDriveBlueprint(index,
                 process.speedChannel,
                 process.directionChannel,
                 process.radiansPerSpeedUnit,
@@ -156,9 +156,9 @@ class RobotRuntimeCompiler {
           case SimpleTransmission(jointId, ratio, offset) if (jointId == joint.id):
             if (actuator.fullStepsPerRevolution > 0.0 && actuator.processVelocity == null
               && actuator.encoder == "") {
-              var microsteps = actuator.microsteps;
+              final microsteps = actuator.microsteps;
               if (microsteps == null || microsteps <= 0) throw 'Stepper "${actuator.id}" needs its driver microsteps';
-              var scale = actuator.fullStepsPerRevolution * microsteps / (2.0 * Math.PI);
+              final scale = actuator.fullStepsPerRevolution * microsteps / (2.0 * Math.PI);
               if (compiled.stepperStepsPerUnit != 0.0
                 && (compiled.stepperStepsPerUnit != ratio * scale || compiled.stepperOffset != offset * scale)) {
                 throw 'Independent stepper counters need separate shaft joints: "${joint.id}"';
@@ -166,9 +166,9 @@ class RobotRuntimeCompiler {
               compiled.stepperStepsPerUnit = ratio * scale;
               compiled.stepperOffset = offset * scale;
             }
-            var hold = robotkit.model.MotorHold.of(robot, actuator);
+            final hold = robotkit.model.MotorHold.of(robot, actuator);
             if (hold != null) {
-              var previousStiffness = compiled.servoStiffness;
+              final previousStiffness = compiled.servoStiffness;
               compiled.servoStiffness += hold.stiffness;
               compiled.servoGravityCompensation = (previousStiffness * compiled.servoGravityCompensation
                 + hold.stiffness * hold.gravityCompensation) / compiled.servoStiffness;
@@ -190,7 +190,7 @@ class RobotRuntimeCompiler {
       result.addJoint(compiled);
     }
     // Contact pairs refer to shapes by their place in linkCollisionShapes.
-    var firstShape = new Map<String, Int>();
+    final firstShape = Map<String, Int>();
     var shapeCount = 0;
     for (link in robot.links) {
       firstShape.set(link.id, shapeCount);
@@ -198,21 +198,24 @@ class RobotRuntimeCompiler {
     }
     for (pair in robot.contactPairs) {
       // Validation guarantees both links exist.
-      var firstAValue = firstShape.get(pair.linkA), firstBValue = firstShape.get(pair.linkB);
+      final firstAValue = firstShape.get(pair.linkA);
+      final firstBValue = firstShape.get(pair.linkB);
       if (firstAValue == null
         || firstBValue == null) {
         throw 'Contact pair "${pair.linkA}/${pair.linkB}" references an unknown link';
       }
-      var firstA = firstAValue, firstB = firstBValue;
-      result.contactPairs.push(new RobotRuntimeContactPair(firstA + pair.shapeA, firstB + pair.shapeB, pair.surface));
+      final firstA = firstAValue;
+      final firstB = firstBValue;
+      result.contactPairs.push(RobotRuntimeContactPair(firstA + pair.shapeA, firstB + pair.shapeB, pair.surface));
     }
     for (coupling in robot.couplings) {
-      var leader = -1, follower = -1;
+      var leader = -1;
+      var follower = -1;
       for (index in 0...robot.joints.length) {
         if (robot.joints[index].id == coupling.leader) leader = index;
         if (robot.joints[index].id == coupling.follower) follower = index;
       }
-      var compiledCoupling = new RobotRuntimeJointCouplingBlueprint(leader, follower, coupling.ratio, coupling.offset) {
+      final compiledCoupling = RobotRuntimeJointCouplingBlueprint(leader, follower, coupling.ratio, coupling.offset) {
         stiffness = coupling.stiffness / (coupling.ratio * coupling.ratio),
         dampingRatio = coupling.dampingRatio
       };
@@ -234,7 +237,7 @@ class RobotRuntimeCompiler {
       }
       result.couplings.push(compiledCoupling);
     }
-    var children = [for (joint in robot.joints) joint.child];
+    final children = [for (joint in robot.joints) joint.child];
     var root = robot.links[0];
     for (link in robot.links) {
       if (!children.contains(link)) {
@@ -249,8 +252,8 @@ class RobotRuntimeCompiler {
       }
     }
     for (sensor in robot.sensors) {
-      var frame = sensor.frame;
-      var link = frame?.link ?? root;
+      final frame = sensor.frame;
+      final link = frame?.link ?? root;
       var sensorJoint = -1;
       if (sensor.joint != null) {
         for (jointIndex in 0...robot.joints.length) {
@@ -260,7 +263,7 @@ class RobotRuntimeCompiler {
           }
         }
       }
-      result.sensors.push(new RobotRuntimeSensorBlueprint(sensor.id,
+      result.sensors.push(RobotRuntimeSensorBlueprint(sensor.id,
         sensor.kind,
         frame?.id ?? link.id,
         link.id,
@@ -288,12 +291,12 @@ class RobotRuntimeCompiler {
         if (robot.joints[i].id == brake.joint) jointIndex = i;
       }
       ensureDigitalChannel(result, brake.releaseChannel, true);
-      result.brakes.push(new RobotRuntimeBrakeBlueprint(jointIndex,
+      result.brakes.push(RobotRuntimeBrakeBlueprint(jointIndex,
         brake.releaseChannel,
         brake.releasedSensor,
         std.Int64.ofInt(brake.releaseTimeoutMs) * std.Int64.ofInt(1000000),
         std.Int64.ofInt(brake.feedbackMaxAgeMs) * std.Int64.ofInt(1000000)));
-      result.brakePhysics.push(new RobotRuntimeBrakePhysicsBlueprint(jointIndex,
+      result.brakePhysics.push(RobotRuntimeBrakePhysicsBlueprint(jointIndex,
         brake.holdingEffort,
         brake.releaseDelay,
         brake.applicationDelay));
@@ -322,7 +325,7 @@ class RobotRuntimeCompiler {
         return;
       }
     }
-    blueprint.channels.push(new ProcessChannelDeclaration(id,
+    blueprint.channels.push(ProcessChannelDeclaration(id,
       robotkit.execution.ProcessEventValue.Digital(false),
       keepOnStop));
   }
@@ -339,7 +342,7 @@ class RobotRuntimeCompiler {
         return;
       }
     }
-    blueprint.channels.push(new ProcessChannelDeclaration(id, ProcessEventValue.Analog(0.0), false));
+    blueprint.channels.push(ProcessChannelDeclaration(id, ProcessEventValue.Analog(0.0), false));
   }
 
   /** Returns all semantic diagnostics without attempting native lowering. */

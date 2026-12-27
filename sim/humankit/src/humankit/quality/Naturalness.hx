@@ -70,23 +70,24 @@ class Naturalness {
   /** Takes one sample of a body whose pose is current; `seconds` is the time since the last. */
   public function sample(body:HumanBody, seconds:Float):Void {
     samples++;
-    var pose = body.character.pose;
-    var feet = [HumanBone.FootL, HumanBone.FootR], toes = [HumanBone.ToeL, HumanBone.ToeR];
-    var points:Array<Array<Float>> = [];
-    var planted = [false, false];
+    final pose = body.character.pose;
+    final feet = [HumanBone.FootL, HumanBone.FootR];
+    final toes = [HumanBone.ToeL, HumanBone.ToeR];
+    final points:Array<Array<Float>> = [];
+    final planted = [false, false];
     for (side in 0...2) {
-      var local = pose.bonePosition(feet[side]);
+      final local = pose.bonePosition(feet[side]);
       if (local == null) continue;
-      var world = body.toWorld(local);
+      final world = body.toWorld(local);
       if (restHeight.length < 2) restHeight.push(world[2]);
       if (restHeight.length <= side) continue;
       floorPenetration = Math.max(floorPenetration, restHeight[side] - world[2]);
-      var previous = lastFoot[side];
-      var speed = (previous == null
+      final previous = lastFoot[side];
+      final speed = (previous == null
         || seconds <= 0.0) ? 0.0 : Math.sqrt(Math.pow(world[0] - previous[0], 2) + Math.pow(world[1] - previous[1],
         2)) / seconds;
-      var low = world[2] <= restHeight[side] + PLANTED_HEIGHT;
-      var origin = plantedAt[side];
+      final low = world[2] <= restHeight[side] + PLANTED_HEIGHT;
+      final origin = plantedAt[side];
       if (origin == null) {
         lowFor[side] = low && speed < PLANTED_SPEED ? lowFor[side] + 1 : 0;
         if (lowFor[side] >= PLANTED_SAMPLES) {
@@ -107,11 +108,11 @@ class Naturalness {
         }
       }
       planted[side] = plantedAt[side] != null;
-      var toeAt = pose.bonePosition(toes[side]);
+      final toeAt = pose.bonePosition(toes[side]);
       if (toeAt != null) {
-        var run = Math.sqrt(Math.pow(toeAt[0] - local[0], 2) + Math.pow(toeAt[1] - local[1], 2));
-        var pitch = Math.atan2(toeAt[2] - local[2], run) * 180.0 / Math.PI;
-        var rest = restPitch[side];
+        final run = Math.sqrt(Math.pow(toeAt[0] - local[0], 2) + Math.pow(toeAt[1] - local[1], 2));
+        final pitch = Math.atan2(toeAt[2] - local[2], run) * 180.0 / Math.PI;
+        final rest = restPitch[side];
         if (rest == null) restPitch[side] = pitch;
         else if (planted[side]) maxFootTilt = Math.max(maxFootTilt, Math.abs(pitch - rest));
       }
@@ -119,30 +120,30 @@ class Naturalness {
       lastFoot[side] = world;
       // The foot's outline: from a heel behind the ankle to the toe (its bone when the rig has one, else a foot's
       // length ahead), a hand's width across.
-      var toe = pose.bonePosition(toes[side]);
-      var tipX = toe == null ? local[0] + FOOT_LENGTH : toe[0];
+      final toe = pose.bonePosition(toes[side]);
+      final tipX = toe == null ? local[0] + FOOT_LENGTH : toe[0];
       for (x in [local[0] - HEEL_BEHIND, tipX]) {
         for (y in [local[1] - FOOT_HALF_WIDTH, local[1] + FOOT_HALF_WIDTH]) {
-          var corner = body.toWorld([x, y, local[2]]);
+          final corner = body.toWorld([x, y, local[2]]);
           points.push([corner[0], corner[1]]);
         }
       }
     }
     if (planted[0] && planted[1] && points.length == 8) {
-      var mass = centreOfMass(body);
+      final mass = centreOfMass(body);
       if (mass != null) minSupportMargin = Math.min(minSupportMargin, marginInside(hull(points), mass[0], mass[1]));
     }
     tick++;
     if (tick % JERK_STRIDE != 0) return;
-    var tracked = [HumanBone.Pelvis, HumanBone.HandL, HumanBone.HandR, HumanBone.FootL, HumanBone.FootR];
+    final tracked = [HumanBone.Pelvis, HumanBone.HandL, HumanBone.HandR, HumanBone.FootL, HumanBone.FootR];
     for (index in 0...5) {
-      var local = pose.bonePosition(tracked[index]);
+      final local = pose.bonePosition(tracked[index]);
       if (local == null) continue;
-      var series = history[index];
+      final series = history[index];
       series.push(body.toWorld(local));
       if (series.length > 4) series.shift();
       if (series.length < 4) continue;
-      var step = seconds * JERK_STRIDE;
+      final step = seconds * JERK_STRIDE;
       var k = 0.0;
       for (axis in 0...3) {
         k += Math.pow((series[3][axis] - 3.0 * series[2][axis] + 3.0 * series[1][axis]
@@ -158,13 +159,14 @@ class Naturalness {
 
   /** A rough centre of mass in the world: the pelvis, trunk, head, and knees, weighted. Null if the rig lacks them. */
   static function centreOfMass(body:HumanBody):Null<Array<Float>> {
-    var bones = [HumanBone.Pelvis, HumanBone.Spine, HumanBone.Chest, HumanBone.Head, HumanBone.ShinL, HumanBone.ShinR];
-    var weights = [0.30, 0.15, 0.30, 0.08, 0.085, 0.085];
-    var total = [0.0, 0.0, 0.0];
+    final bones = [HumanBone.Pelvis, HumanBone.Spine, HumanBone.Chest, HumanBone.Head, HumanBone.ShinL,
+      HumanBone.ShinR];
+    final weights = [0.30, 0.15, 0.30, 0.08, 0.085, 0.085];
+    final total = [0.0, 0.0, 0.0];
     for (index in 0...bones.length) {
-      var local = body.character.pose.bonePosition(bones[index]);
+      final local = body.character.pose.bonePosition(bones[index]);
       if (local == null) return null;
-      var world = body.toWorld(local);
+      final world = body.toWorld(local);
       for (axis in 0...3) total[axis] += world[axis] * weights[index];
     }
     return total;
@@ -172,19 +174,19 @@ class Naturalness {
 
   /** The convex hull of 2D points, counter-clockwise (Andrew's monotone chain). */
   static function hull(points:Array<Array<Float>>):Array<Array<Float>> {
-    var sorted = points.copy();
+    final sorted = points.copy();
     sorted.sort((a, b) -> a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
-    var cross = function(o:Array<Float>,
+    final cross = function(o:Array<Float>,
         a:Array<Float>, b:Array<Float>):Float return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-    var lower:Array<Array<Float>> = [];
+    final lower:Array<Array<Float>> = [];
     for (point in sorted) {
       while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0.0) lower.pop();
       lower.push(point);
     }
-    var upper:Array<Array<Float>> = [];
+    final upper:Array<Array<Float>> = [];
     var index = sorted.length - 1;
     while (index >= 0) {
-      var point = sorted[index];
+      final point = sorted[index];
       while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0.0) upper.pop();
       upper.push(point);
       index--;
@@ -198,8 +200,9 @@ class Naturalness {
   static function marginInside(polygon:Array<Array<Float>>, x:Float, y:Float):Float {
     var least = Math.POSITIVE_INFINITY;
     for (index in 0...polygon.length) {
-      var a = polygon[index], b = polygon[(index + 1) % polygon.length];
-      var length = Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1], 2));
+      final a = polygon[index];
+      final b = polygon[(index + 1) % polygon.length];
+      final length = Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1], 2));
       if (length < 1e-9) continue;
       least = Math.min(least, ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / length);
     }
@@ -208,7 +211,7 @@ class Naturalness {
 
   /** One line for a report. */
   public function summary():String {
-    var r = function(value:Float, scale:Float):Float return Math.fround(value * scale) / scale;
+    final r = function(value:Float, scale:Float):Float return Math.fround(value * scale) / scale;
     return 'slide ${r(maxSlide, 100)} m at most (${r(slideTotal, 100)} m in all over ${r(plantedSeconds, 10)} s planted), support margin '
       + (minSupportMargin == Math.POSITIVE_INFINITY ? "n/a" : '${r(minSupportMargin, 100)} m')
       + ', floor ${r(floorPenetration, 100)} m, foot tilt ${Math.round(maxFootTilt)} deg, jerk pelvis '

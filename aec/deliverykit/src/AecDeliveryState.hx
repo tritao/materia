@@ -197,7 +197,7 @@ class AecDeliveryState implements Observable {
     clashCount = serviceClashes.length;
 
     try {
-      final audit = new ConnectionAudit(new ResolvedFraming(plan.building));
+      final audit = ConnectionAudit(ResolvedFraming(plan.building));
       steelFindings = audit.findings.filter(f -> f.severity == "error" || f.severity == "warning"
         || f.severity == "review");
       steelErrorCount = audit.errors;

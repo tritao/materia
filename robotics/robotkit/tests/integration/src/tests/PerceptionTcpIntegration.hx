@@ -25,24 +25,24 @@ private class DetectionBehavior implements WorldBehavior {
 
 class PerceptionTcpIntegration {
   public static function run(host:String, port:Int):Void {
-    var runtime = Runtime.start();
-    var worldHost = new WorldHost();
-    var remote = worldHost.addRemoteRobot("tcp-perception", false, null, IntegrationCredentials.controller());
+    final runtime = Runtime.start();
+    final worldHost = WorldHost();
+    final remote = worldHost.addRemoteRobot("tcp-perception", false, null, IntegrationCredentials.controller());
     remote.enableCamera();
     remote.enableObservations();
     var failure:Null<Exception> = null;
     try {
       remote.connect(host, port, runtime.events);
-      var recording = new RobotRecording();
-      var recorded = new RecordingRobot(remote, recording);
-      var behavior = new DetectionBehavior();
-      var runner = new WorldBehaviorRunner(behavior);
+      final recording = RobotRecording();
+      final recorded = RecordingRobot(remote, recording);
+      final behavior = DetectionBehavior();
+      final runner = WorldBehaviorRunner(behavior);
       var event:Null<RobotEvent> = null;
       for (tick in 0...500) {
         while (runtime.events.poll()) {}
         worldHost.step(Int64.fromFloat((tick + 1) * 10000000.0));
         runner.update(recorded);
-        var available = remote.events(Int64.ofInt(0), 8);
+        final available = remote.events(Int64.ofInt(0), 8);
         for (candidate in available) {
           switch candidate {
             case Observation(_, _) if (event == null):
@@ -55,7 +55,7 @@ class PerceptionTcpIntegration {
         runtime.events.wait(0.01);
       }
       if (event == null) throw "robotd detection did not reach RemoteRobot over TCP";
-      var observation = switch event {
+      final observation = switch event {
         case Observation(_, value):
           value;
         case _:
@@ -66,10 +66,10 @@ class PerceptionTcpIntegration {
         throw "TCP detection lost image boxes or provenance";
       }
       if (behavior.count < 1) throw "World behavior did not receive TCP observation";
-      var replay = new ReplayRobot(remote.id(), recording);
+      final replay = ReplayRobot(remote.id(), recording);
       while (replay.advance()) {}
-      var liveEvents = remote.events(Int64.ofInt(0), 256);
-      var replayed = replay.events(Int64.ofInt(0), 256);
+      final liveEvents = remote.events(Int64.ofInt(0), 256);
+      final replayed = replay.events(Int64.ofInt(0), 256);
       if (liveEvents.length != replayed.length) throw "Replay changed event count";
       for (index in 0...liveEvents.length) {
         if (Int64.compare(RobotEventRing.ordinalOf(liveEvents[index]),

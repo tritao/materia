@@ -35,7 +35,7 @@ typedef TSlotProfileSpec = {
  * approximation; `forProfile()` selects a catalog-backed profile with vendor dimensions.
  */
 class TSlotExtrusion implements FrameAssembly.RecordedProfile {
-  static final table = new machinekit.cache.Once<Catalog<TSlotProfileSpec>>();
+  static final table = machinekit.cache.Once<Catalog<TSlotProfileSpec>>();
 
   public final designation:String;
   public final description:String;
@@ -102,14 +102,14 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
       slotDepth = throatDepth + headDepth;
       boreDiameter = 0.15 * size;
       family = null;
-      var sizeText = Dimension.format(size);
+      final sizeText = Dimension.format(size);
       designation = 'GENERIC-TSLOT-${sizeText}x$sizeText' + (sectionVariantId
         == null ? "" : "-SECTION-" + sectionVariantId);
       description = 'Generic T-slot extrusion ${sizeText}x$sizeText';
     }
     if (faceSlots.length != 4) throw "T-slot layout requires four face lists";
     for (face in 0...4) {
-      var span = face % 2 == 0 ? height : this.size;
+      final span = face % 2 == 0 ? height : this.size;
       for (offset in faceSlots[face]) {
         if (!Math.isFinite(offset)
           || Math.abs(offset) + tWidth / 2 >= span / 2) {
@@ -124,7 +124,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
       }
     }
     if (sectionVariant != null) {
-      var bounds = sectionVariant.sectionBounds();
+      final bounds = sectionVariant.sectionBounds();
       if (Math.abs(bounds.minX + this.size / 2) > 0.02
         || Math.abs(bounds.maxX - this.size / 2) > 0.02 || Math.abs(bounds.minY + height / 2) > 0.02
         || Math.abs(bounds.maxY - height / 2) > 0.02) {
@@ -138,7 +138,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
    */
   public static function forSystem(system:String,
       width:Float, height:Float, ?section:StructuralProfile):TSlotExtrusion {
-    var pitch = switch system {
+    final pitch = switch system {
       case "TSLOT-30-SLOT8":
         30.0;
       case "TSLOT-40-SLOT8":
@@ -146,11 +146,12 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
       default:
         throw 'Unknown T-slot system "$system"';
     };
-    var xs = centres(width, pitch), ys = centres(height, pitch);
-    var bores = [for (x in xs) for (y in ys) {
+    final xs = centres(width, pitch);
+    final ys = centres(height, pitch);
+    final bores = [for (x in xs) for (y in ys) {
       x: x, y: y
     }];
-    return new TSlotExtrusion(width,
+    return TSlotExtrusion(width,
       {
         designation: '$system-${Dimension.format(width)}x${Dimension.format(height)}',
         family: system,
@@ -171,7 +172,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
   }
 
   static function centres(span:Float, pitch:Float):Array<Float> {
-    var count = Math.round(span / pitch);
+    final count = Math.round(span / pitch);
     if (!Math.isFinite(span) || span <= 0 || count < 1 || count > 128 || Math.abs(span - count * pitch)
       > 1e-8) {
       throw "Profile dimension must be a positive multiple of the system pitch";
@@ -242,7 +243,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
 
   /** MISUMI HFS5 profile catalog, with nominal cross-section dimensions in millimetres. */
   public static function catalog():Catalog<TSlotProfileSpec> {
-    return table.get(() -> new Catalog("T-slot profile",
+    return table.get(() -> Catalog("T-slot profile",
       spec -> spec.designation,
       rows(),
       _ -> ({
@@ -256,7 +257,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
   }
 
   /** Construct a catalog-backed profile by designation, for example `HFS5-2040`. */
-  public static function forProfile(designation:String):TSlotExtrusion return new TSlotExtrusion(catalog()
+  public static function forProfile(designation:String):TSlotExtrusion return TSlotExtrusion(catalog()
     .get(designation).width,
     catalog().get(designation));
 
@@ -266,9 +267,10 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
    * consistently.
    */
   public function torsionConstant():Float {
-    var variant = sectionVariant;
+    final variant = sectionVariant;
     if (variant != null) return variant.torsionConstant();
-    var a = Math.max(size, height) - 2 * slotDepth, b = Math.min(size, height) - 2 * slotDepth;
+    final a = Math.max(size, height) - 2 * slotDepth;
+    final b = Math.min(size, height) - 2 * slotDepth;
     return a * b * b * b * (1.0 / 3 - 0.21 * b / a * (1 - b * b * b * b / (12 * a * a * a * a)))
       - Math.PI / 32 * Math.pow(boreDiameter, 4);
   }
@@ -280,8 +282,9 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
    */
   public static function generic(width:Float, height:Float):TSlotExtrusion {
     if (!(width > 0) || !(height > 0)) throw "A T-slot extrusion needs a positive width and height";
-    var side = Math.min(width, height), text = '${Dimension.format(width)}x${Dimension.format(height)}';
-    return new TSlotExtrusion(width, {
+    final side = Math.min(width, height);
+    final text = '${Dimension.format(width)}x${Dimension.format(height)}';
+    return TSlotExtrusion(width, {
       designation: 'GENERIC-TSLOT-$text',
       family: "Generic T-slot",
       width: width,
@@ -309,7 +312,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
   /** The body of `geometry(length)`, recorded in `b`: the nominal section, or its section variant when that records. */
   public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
     if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
-    var variant = sectionVariant;
+    final variant = sectionVariant;
     if (variant != null) {
       if (!(variant is FrameAssembly.RecordedProfile))
         throw 'T-slot section "${variant.profileDesignation()}" cannot be recorded';
@@ -320,14 +323,16 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
 
   function recordNominal(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
     if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
-    var half = size / 2, halfHeight = height / 2;
-    var body = b.label(b.boxBetween(-half, half, -halfHeight, halfHeight, 0, length), "Extrusion");
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final half = size / 2;
+    final halfHeight = height / 2;
+    final body = b.label(b.boxBetween(-half, half, -halfHeight, halfHeight, 0, length), "Extrusion");
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     for (k => p in borePositions) {
       tools.push(b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1, p.x, p.y));
       labels.push('Bore ${k + 1}');
     }
-    var start = new cadkit.modeling.Plane(new Vector(0, 0, -0.1), Vector.X(), Vector.Z());
+    final start = cadkit.modeling.Plane(Vector(0, 0, -0.1), Vector.X(), Vector.Z());
     for (face in 0...4) {
       for (k => offset in faceSlots[face]) {
         // Slot k of face f (faces rotate from +X): `slot2.1` is the second slot of the +Y face.
@@ -357,45 +362,48 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
 
   function nominalSlotDepth(face:Int):Float {
     if (family == null) return slotDepth;
-    var faceHalf = cellPitch != null ? cellPitch / 2 : (face % 2 == 0 ? height : size) / 2;
-    var total = Math.min(slotDepth, faceHalf - tWidth / 2 - 0.5);
+    final faceHalf = cellPitch != null ? cellPitch / 2 : (face % 2 == 0 ? height : size) / 2;
+    final total = Math.min(slotDepth, faceHalf - tWidth / 2 - 0.5);
     return Math.max(0.1, total - headDepth) + headDepth;
   }
 
   /** T-slot notch tool for one face, rotated 90 degrees `face` times from the +X face. */
   function slotPoints(face:Int, offset:Float = 0):Array<Vector> {
-    var half = size / 2, halfHeight = height / 2;
-    var faceHalf = face % 2 == 0 ? halfHeight : half;
-    var outer = (face % 2 == 0 ? half : halfHeight) + 1;
+    final half = size / 2;
+    final halfHeight = height / 2;
+    final faceHalf = face % 2 == 0 ? halfHeight : half;
+    final outer = (face % 2 == 0 ? half : halfHeight) + 1;
     // The catalog records the nominal 6 mm slot depth. The preview keeps a small corner web
     // so the four simplified straight slot tools do not split the profile into loose solids.
-    var effectiveHeadDepth = headDepth;
+    final effectiveHeadDepth = headDepth;
     var effectiveThroatDepth = throatDepth;
     if (family != null) {
-      var totalDepth = nominalSlotDepth(face);
+      final totalDepth = nominalSlotDepth(face);
       effectiveThroatDepth = Math.max(0.1, totalDepth - effectiveHeadDepth);
     }
-    var points = [
-      new Vector(outer, -slotWidth / 2),
-      new Vector(outer - 1 - effectiveThroatDepth, -slotWidth / 2),
-      new Vector(outer - 1 - effectiveThroatDepth, -tWidth / 2),
-      new Vector(outer - 1 - effectiveThroatDepth - effectiveHeadDepth, -tWidth / 2),
-      new Vector(outer - 1 - effectiveThroatDepth - effectiveHeadDepth, tWidth / 2),
-      new Vector(outer - 1 - effectiveThroatDepth, tWidth / 2),
-      new Vector(outer - 1 - effectiveThroatDepth, slotWidth / 2),
-      new Vector(outer, slotWidth / 2),
+    final points = [
+      Vector(outer, -slotWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth, -slotWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth, -tWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth - effectiveHeadDepth, -tWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth - effectiveHeadDepth, tWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth, tWidth / 2),
+      Vector(outer - 1 - effectiveThroatDepth, slotWidth / 2),
+      Vector(outer, slotWidth / 2),
     ];
     if (tWidth > 2 * faceHalf) throw 'T-slot profile slot is wider than face ${Dimension.format(faceHalf * 2)}';
-    return [for (p in points) rotate90(new Vector(p.x, p.y + offset), face)];
+    return [for (p in points) rotate90(Vector(p.x, p.y + offset), face)];
   }
 
   static function rotate90(p:Vector, times:Int):Vector {
-    var x = p.x, y = p.y;
+    var x = p.x;
+    var y = p.y;
     for (_ in 0...times) {
-      var nx = -y, ny = x;
+      final nx = -y;
+      final ny = x;
       x = nx;
       y = ny;
     }
-    return new Vector(x, y);
+    return Vector(x, y);
   }
 }

@@ -26,19 +26,19 @@ class InsertStageTests {
   public static function main():Void run();
 
   static function postCure():Void {
-    var insert =
-      new CastInsert(CastInsert.precastHoles(CastInsert.manufacturedValues(materia.casting.InsertMaterial.C45Bright)
+    final insert =
+      CastInsert(CastInsert.precastHoles(CastInsert.manufacturedValues(materia.casting.InsertMaterial.C45Bright)
       .setToken("body",
       InsertBodyCodec.encode(Primitive(Cylinder(12, 12)))),
       InsertHoles.tappedBlind(InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(4).mating()),
       12)).setToken("role",
       materia.casting.InsertSpec.InsertRole.HatchMount));
-    var steelAssembly = new machinekit.assembly.MachineAssembly();
+    final steelAssembly = machinekit.assembly.MachineAssembly();
     steelAssembly.addComponent("hatch", insert);
     check(!machinekit.structural.AssemblyDesignChecks.check(steelAssembly).hasErrors(),
       "bonded steel retains the full threaded-hole policy wall");
-    var baseReceiver = InsertHoles.records(InsertHoles.through(12.2, 12))[0];
-    var receiver:materia.casting.InsertHole = {
+    final baseReceiver = InsertHoles.records(InsertHoles.through(12.2, 12))[0];
+    final receiver:materia.casting.InsertHole = {
       id: "hatch-receiver",
       frame: F.fromRotationMatrix(0, 0, 50, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
       diameter: baseReceiver.diameter,
@@ -64,11 +64,11 @@ class InsertStageTests {
       receiver: receiver,
       adhesive: materia.casting.CastingInput.CastingTextInput.Unresolved("Adhesive coupon")
     }];
-    function values():ComponentValues return new ComponentValues().setNumber("width",
+    function values():ComponentValues return ComponentValues().setNumber("width",
       40).setNumber("depth", 40).setNumber("height",
       50).setToken("postCureBonds",
       materia.project.CanonicalJson.write(materia.casting.PostCureBond.PostCureBonds.records(bonds)));
-    var foundation = new machinekit.structural.MineralFoundation(values(),
+    final foundation = machinekit.structural.MineralFoundation(values(),
       [],
       null,
       [{
@@ -78,24 +78,27 @@ class InsertStageTests {
         pose: F.translation(0, 0, 40)
       }]);
     check(foundation.castingMemberIds().length == 1, "bonded steel is not a pour member");
-    var raw = foundation.body.asCastGeometry(), service = foundation.body.geometry();
+    final raw = foundation.body.asCastGeometry();
+    final service = foundation.body.geometry();
     near(raw.volume(), 80000, "receiver does not exist in the as-cast part");
     near(raw.volume() - service.volume(), Math.PI * 6.1 * 6.1 * 12, "receiver exists only after drilling");
     raw.close();
     service.close();
-    var input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, "bonded-source", 1);
+    final input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, "bonded-source", 1);
     check(input.inserts.length == 0 && input.postCureInserts.length == 1,
       "adapter distinguishes post-cure and cast-in steel");
-    var encoded = materia.tooling.ToolingCodec.encodeInput(input),
-      decoded = materia.tooling.ToolingCodec.decodeInput(encoded);
+    final encoded = materia.tooling.ToolingCodec.encodeInput(input);
+    final decoded = materia.tooling.ToolingCodec.decodeInput(encoded);
     check(decoded.postCureInserts[0].bond.receiver.id == "hatch-receiver",
       "delivered source retains receiver provenance");
-    var oldFormat = materia.casting.CastingRecordCodec
+    final oldFormat = materia.casting.CastingRecordCodec
       .withField(materia.casting.CastingRecordCodec.parseJsonValue(encoded), "version", 24);
     rejects(() -> materia.tooling.ToolingCodec.decodeInput(materia.project.CanonicalJson.write(oldFormat)),
       "Unsupported tooling source format or version");
-    var fingerprint = materia.tooling.ToolingCodec.inputFingerprint(input);
-    var pc0 = decoded.postCureInserts[0], pb = pc0.bond, pr = pb.receiver;
+    final fingerprint = materia.tooling.ToolingCodec.inputFingerprint(input);
+    final pc0 = decoded.postCureInserts[0];
+    final pb = pc0.bond;
+    final pr = pb.receiver;
     decoded.postCureInserts[0] = {
       insert: pc0.insert,
       bond: {
@@ -119,21 +122,21 @@ class InsertStageTests {
     };
     check(materia.tooling.ToolingCodec.inputFingerprint(decoded) != fingerprint,
       "receiver machining dimensions enter the fingerprint");
-    var checks = materia.tooling.casting.InsertQualifications.postCure(input);
+    final checks = materia.tooling.casting.InsertQualifications.postCure(input);
     check(checks.count(check -> check.rule == "tooling.insert.post-cure-bond"
       && check.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) == 1,
       "adhesive input blocks all bonded installations once");
-    var saved = machinekit.assembly.MachineAssembly.decode(foundation.encode());
-    var casting = cast(saved.components().filter(row -> row.id
+    final saved = machinekit.assembly.MachineAssembly.decode(foundation.encode());
+    final casting = cast(saved.components().filter(row -> row.id
       == "casting")[0].component, machinekit.structural.MineralCasting);
     check(casting.postCureBonds()[0].receiver.depth == 12, "portable assembly retains the post-cure source holes");
-    rejects(() -> new machinekit.structural.MineralFoundation(values(), []),
+    rejects(() -> machinekit.structural.MineralFoundation(values(), []),
       "receivers and insert placements must agree");
     function receiverAt(x:Float):materia.casting.InsertHole {
-      var rf = receiver.frame;
+      final rf = receiver.frame;
       return {
         id: receiver.id,
-        frame: new AssemblyFrame(x, rf.y, rf.z, rf.qx, rf.qy, rf.qz, rf.qw),
+        frame: AssemblyFrame(x, rf.y, rf.z, rf.qx, rf.qy, rf.qz, rf.qw),
         diameter: receiver.diameter,
         depth: receiver.depth,
         extent: receiver.extent,
@@ -151,7 +154,7 @@ class InsertStageTests {
       receiver: receiverAt(15),
       adhesive: bonds[0].adhesive
     }];
-    rejects(() -> new machinekit.structural.MineralFoundation(values(),
+    rejects(() -> machinekit.structural.MineralFoundation(values(),
       [],
       null,
       [{
@@ -166,7 +169,7 @@ class InsertStageTests {
       receiver: receiverAt(13),
       adhesive: bonds[0].adhesive
     }];
-    rejects(() -> new machinekit.structural.MineralFoundation(values(),
+    rejects(() -> machinekit.structural.MineralFoundation(values(),
       [],
       null,
       [{
@@ -180,13 +183,15 @@ class InsertStageTests {
 
   public static function run():Void {
     postCure();
-    var pattern =
+    final pattern =
       InsertHoles.tappedBlind(InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(6).mating()),
       20);
-    var holes = InsertHoles.records(pattern), h0 = holes[0], h0f = h0.frame;
-    var first:materia.casting.InsertHole = {
+    final holes = InsertHoles.records(pattern);
+    final h0 = holes[0];
+    final h0f = h0.frame;
+    final first:materia.casting.InsertHole = {
       id: "pre",
-      frame: new AssemblyFrame(-12, h0f.y, h0f.z, h0f.qx, h0f.qy, h0f.qz, h0f.qw),
+      frame: AssemblyFrame(-12, h0f.y, h0f.z, h0f.qx, h0f.qy, h0f.qz, h0f.qw),
       diameter: h0.diameter,
       depth: h0.depth,
       extent: h0.extent,
@@ -199,12 +204,12 @@ class InsertStageTests {
       limits: h0.limits
     };
     holes[0] = first;
-    var s0 = materia.casting.InsertHole.InsertHoleCodec
-      .snapshot(materia.project.CanonicalJson.toJsonValue([first]))[0],
-      s0f = s0.frame;
-    var second:materia.casting.InsertHole = {
+    final s0 = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([first]))[0];
+    final s0f = s0.frame;
+    final second:materia.casting.InsertHole = {
       id: "post",
-      frame: new AssemblyFrame(12, s0f.y, s0f.z, s0f.qx, s0f.qy, s0f.qz, s0f.qw),
+      frame: AssemblyFrame(12, s0f.y, s0f.z, s0f.qx, s0f.qy, s0f.qz, s0f.qw),
       diameter: s0.diameter,
       depth: s0.depth,
       extent: s0.extent,
@@ -217,10 +222,10 @@ class InsertStageTests {
       limits: s0.limits
     };
     holes.push(second);
-    var material =
+    final material =
       materia.casting.InsertMaterial.InsertMaterials.specification(materia.casting.InsertMaterial.C45Bright);
-    var baseMfg = InsertManufacturingCodec.draft(material);
-    var manufacturing:InsertManufacturing = {
+    final baseMfg = InsertManufacturingCodec.draft(material);
+    final manufacturing:InsertManufacturing = {
       material: baseMfg.material,
       blank: baseMfg.blank,
       holeRoutes: [
@@ -231,13 +236,14 @@ class InsertStageTests {
       inspections: baseMfg.inspections,
       processReference: baseMfg.processReference
     };
-    var values = CastInsert.boxValues(50,
+    final values = CastInsert.boxValues(50,
       40, 20).setToken("role", materia.casting.InsertSpec.InsertRole.GenericMount).setToken("holes",
       InsertHoles.fromNeutral(holes)).setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec
       .record(materia.casting.InsertOrigin.Fabricated(manufacturing))));
-    var source = new CastInsert(values), spec = source.insertSpec();
-    var input:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
+    final source = CastInsert(values);
+    final spec = source.insertSpec();
+    final input:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
       id: "staged-insert",
       body: spec.body,
       holes: spec.holes,
@@ -251,17 +257,21 @@ class InsertStageTests {
       positionTolerance: 0.01,
       finish: materia.casting.InsertSpec.InsertFinish.AsSupplied
     };
-    var raw = ToolingInsertCad.component(input), service = ToolingInsertCad.serviceComponent(input);
+    final raw = ToolingInsertCad.component(input);
+    final service = ToolingInsertCad.serviceComponent(input);
     check(raw.buildStage() == InsertStage.BeforeCasting && service.buildStage() == InsertStage.Service,
       "geometry stage is explicit");
-    var rawFacet = DesignInterfaces.of(raw), serviceFacet = DesignInterfaces.of(service);
+    final rawFacet = DesignInterfaces.of(raw);
+    final serviceFacet = DesignInterfaces.of(service);
     if (rawFacet == null) throw "Missing pre-cast physical interfaces";
     if (serviceFacet == null) throw "Missing service interfaces";
     check(rawFacet.holes.length == 1 && rawFacet.holes[0].id == "pre",
       "pre-cast physical interface facet contains only its actual hole");
     check(serviceFacet.holes.length == 2 && raw.insertSpec().holes.length == 2,
       "full source design survives the pre-cast view without phantom physical interfaces");
-    var drawing = machinekit.tooling.InsertDrawing.review(input).drawing, entries = 0, serviceNote = false;
+    final drawing = machinekit.tooling.InsertDrawing.review(input).drawing;
+    var entries = 0;
+    var serviceNote = false;
     for (entity in drawing.entities()) {
       switch entity {
         case Curve(layer, segment):
@@ -274,15 +284,15 @@ class InsertStageTests {
       }
     }
     check(entries == 2 && serviceNote, "raw drawings omit the future bore while retaining its service schedule");
-    var assembly = new machinekit.assembly.MachineAssembly();
+    final assembly = machinekit.assembly.MachineAssembly();
     assembly.addComponent("blank", raw);
-    var restored = machinekit.assembly.MachineAssembly.decode(assembly.encode());
-    var restoredPart = cast(restored.components()[0].component, CastInsert);
-    var restoredFacet = DesignInterfaces.of(restoredPart);
+    final restored = machinekit.assembly.MachineAssembly.decode(assembly.encode());
+    final restoredPart = cast(restored.components()[0].component, CastInsert);
+    final restoredFacet = DesignInterfaces.of(restoredPart);
     if (restoredFacet == null) throw "Missing restored pre-cast interfaces";
     check(restoredPart.buildStage() == InsertStage.BeforeCasting && restoredFacet.holes.length == 1,
       "portable assembly reconstruction retains the physical manufacturing stage");
-    var stockValues = values.copy().setToken("body",
+    final stockValues = values.copy().setToken("body",
       InsertBodyCodec.encode(Primitive(Box(50, 40, 21)))).setToken("interfaces",
       materia.project.CanonicalJson.write(materia.casting.InterfaceRequirement.InterfaceRequirements.records([{
         id: "finished-top",
@@ -295,13 +305,13 @@ class InsertStageTests {
         datumReference: "primary",
         relationshipIds: []
       }])));
-    var finished = new CastInsert(stockValues);
-    var unfinished = new CastInsert(stockValues.copy().setToken("buildStage", InsertStage.BeforeCasting));
+    final finished = CastInsert(stockValues);
+    final unfinished = CastInsert(stockValues.copy().setToken("buildStage", InsertStage.BeforeCasting));
     near(finished.connector("top").frame.z, 20, "service top connector lies on the finished steel");
     near(unfinished.connector("top").frame.z, 21, "pre-cast top connector lies on the raw stock");
-    var interfaces = DesignInterfaces.of(unfinished);
+    final interfaces = DesignInterfaces.of(unfinished);
     if (interfaces == null) throw "Missing unfinished design interfaces";
-    var rawStockHoles = InsertHoles.copy(interfaces);
+    final rawStockHoles = InsertHoles.copy(interfaces);
     near(rawStockHoles[0].frame.z, 21, "pre-cast drilling starts on the raw stock surface");
     near(rawStockHoles[0].frame.z - rawStockHoles[0].depth,
       first.frame.z - first.depth,
@@ -309,7 +319,7 @@ class InsertStageTests {
     near(rawStockHoles[0].frame.z - materia.casting.InsertHole.InsertHoleCodec.threadDepth(rawStockHoles[0]),
       first.frame.z - materia.casting.InsertHole.InsertHoleCodec.threadDepth(first),
       "extending tapping through stock preserves usable service thread");
-    var stockInput:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
+    final stockInput:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
       id: input.id,
       body: finished.insertSpec().body,
       holes: finished.insertSpec().holes,
@@ -335,64 +345,64 @@ class InsertStageTests {
     }
     check(rawSchedule,
       "raw manufacturing drawing gives the extended machining entry and depth, not only service dimensions");
-    var owned:Array<Part> = [];
+    final owned:Array<Part> = [];
     {
       defer {
         for (part in owned) part.close();
       }
-      var rawStock = unfinished.geometry();
+      final rawStock = unfinished.geometry();
       owned.push(rawStock);
-      var finishedSteel = finished.geometry();
+      final finishedSteel = finished.geometry();
       owned.push(finishedSteel);
-      var baseline = source.geometry();
+      final baseline = source.geometry();
       owned.push(baseline);
-      var finishedExtra = finishedSteel.subtractAll([baseline]);
+      final finishedExtra = finishedSteel.subtractAll([baseline]);
       owned.push(finishedExtra);
-      var baselineExtra = baseline.subtractAll([finishedSteel]);
+      final baselineExtra = baseline.subtractAll([finishedSteel]);
       owned.push(baselineExtra);
       near(finishedExtra.volume() + baselineExtra.volume(),
         0,
         "finished steel and finished blind holes match the exact no-stock source by symmetric difference");
       check(rawStock.volume() > finishedSteel.volume(), "raw physical steel retains stock until finishing");
-      var a = raw.geometry();
+      final a = raw.geometry();
       owned.push(a);
-      var b = service.geometry();
+      final b = service.geometry();
       owned.push(b);
-      var original = source.geometry();
+      final original = source.geometry();
       owned.push(original);
       check(a.valid() && b.valid() && a.volume() > b.volume(),
         "post-cast drilling removes material only in service geometry");
-      var difference = original.subtractAll([b]);
+      final difference = original.subtractAll([b]);
       owned.push(difference);
-      var reverse = b.subtractAll([original]);
+      final reverse = b.subtractAll([original]);
       owned.push(reverse);
       near(difference.volume() + reverse.volume(),
         0,
         "service geometry equals the complete source CAD by symmetric difference");
-      var saved = restoredPart.geometry();
+      final saved = restoredPart.geometry();
       owned.push(saved);
-      var savedDifference = saved.subtractAll([a]);
+      final savedDifference = saved.subtractAll([a]);
       owned.push(savedDifference);
-      var savedReverse = a.subtractAll([saved]);
+      final savedReverse = a.subtractAll([saved]);
       owned.push(savedReverse);
       near(savedDifference.volume() + savedReverse.volume(),
         0,
         "restored pre-cast CAD equals original by symmetric difference");
-      var postWitness = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(1, 18, 19, 12, 0));
+      final postWitness = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(1, 18, 19, 12, 0));
       owned.push(postWitness);
-      var preWitness = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(1, 18, 19, -12, 0));
+      final preWitness = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(1, 18, 19, -12, 0));
       owned.push(preWitness);
-      var postRaw = a.intersect(postWitness);
+      final postRaw = a.intersect(postWitness);
       owned.push(postRaw);
-      var postService = b.intersect(postWitness);
+      final postService = b.intersect(postWitness);
       owned.push(postService);
-      var preRaw = a.intersect(preWitness);
+      final preRaw = a.intersect(preWitness);
       owned.push(preRaw);
       near(postRaw.volume(), postWitness.volume(), "future bore is solid steel during casting at its actual location");
       near(postService.volume(), 0, "future bore exists after drilling in service");
       near(preRaw.volume(), 0, "declared pre-cast bore already exists at its own location");
     }
-    var foundation = new machinekit.structural.MineralFoundation(new ComponentValues().setNumber("width",
+    final foundation = machinekit.structural.MineralFoundation(ComponentValues().setNumber("width",
       100).setNumber("depth", 80).setNumber("height", 100),
       [{
         id: "seat",

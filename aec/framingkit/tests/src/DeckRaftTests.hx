@@ -37,7 +37,7 @@ import std.test.Expect;
     }
     final surface = deck.parts[1];
     Expect.equal(surface.bottom + surface.height, deck.top - fall);
-    final cut = new bimkit.core.Section(building, false, x);
+    final cut = bimkit.core.Section(building, false, x);
     Expect.equal(cut.pick(deck.south + 1, deck.top - fall - 1) ?? "", surface.id);
     Expect.equal(cut.pick(deck.north - 1, deck.top - 1) ?? "", surface.id);
     Expect.that(cut.pick(deck.south + 1, deck.top - 1) == null);

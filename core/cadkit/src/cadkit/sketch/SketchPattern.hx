@@ -9,8 +9,6 @@ import std.collections.ReadonlyArray;
   and rotation stay authoritative in the sketch and its solver constraints.
  */
 class SketchPattern {
-  public final id:String;
-  public final count:Int;
   final memberIds:Array<String>;
   final linkIds:Array<String>;
   // Optional ownership of a generated pivot, or a step vector with its two dimensions.
@@ -26,12 +24,11 @@ class SketchPattern {
     get return linkIds;
   }
 
-  public function new(id:String, count:Int, members:ReadonlyArray<String>, links:ReadonlyArray<String>,
+  public function new(public final id:String, public final count:Int, members:ReadonlyArray<String>,
+      links:ReadonlyArray<String>,
       ?helpers:ReadonlyArray<String>) {
     if (count < 2 || links.length < count - 1 || links.length % (count - 1) != 0 || members.length % count != 0)
-      throw new PatternError('Invalid membership for pattern $id');
-    this.id = id;
-    this.count = count;
+      throw PatternError('Invalid membership for pattern $id');
     this.memberIds = members.copy();
     this.linkIds = links.copy();
     this.helperIds = helpers?.copy() ?? [];
@@ -42,16 +39,16 @@ class SketchPattern {
 
   public function first(sketch:ConstrainedSketch):SketchConstraint
     return sketch.viewConstraints().find(c -> c.id == linkIds[0])
-      ?? throw new PatternError('Missing pattern link in $id');
+      ?? throw PatternError('Missing pattern link in $id');
 
   /** Check ownership before any edit can detach a copy or silently repurpose a link. */
   public function validate(sketch:ConstrainedSketch):Void {
-    var rows = [for (c in sketch.viewConstraints()) c.id => c];
-    var shapes = [for (e in sketch.viewEntities()) e.id => e];
-    var firstRow = first(sketch);
-    var seen = new Map<String, Bool>();
+    final rows = [for (c in sketch.viewConstraints()) c.id => c];
+    final shapes = [for (e in sketch.viewEntities()) e.id => e];
+    final firstRow = first(sketch);
+    final seen = Map<String, Bool>();
     function require(ok:Bool):Void {
-      if (!ok) throw new PatternError('Edit pattern $id as a group. Its linked geometry must stay intact.');
+      if (!ok) throw PatternError('Edit pattern $id as a group. Its linked geometry must stay intact.');
     }
     require(firstRow.kind == "translated" || firstRow.kind == "rotated");
     if (helperIds.length > 0) {
@@ -60,10 +57,10 @@ class SketchPattern {
         require(helperIds.length == 1);
       } else {
         require(helperIds.length == 3);
-        var vector = shapes.get(helperIds[0]) ?? throw new PatternError('Missing vector in pattern $id');
+        final vector = shapes.get(helperIds[0]) ?? throw PatternError('Missing vector in pattern $id');
         require(vector.kind == "line" && vector.construction);
         for (i in 1...3) {
-          var dim = rows.get(helperIds[i]) ?? throw new PatternError('Missing step dimension in pattern $id');
+          final dim = rows.get(helperIds[i]) ?? throw PatternError('Missing step dimension in pattern $id');
           require(dim.kind == (i == 1 ? "horizontalDistance" : "verticalDistance")
             && dim.first == vector.first && dim.second == vector.second);
         }
@@ -73,15 +70,16 @@ class SketchPattern {
       require(!seen.exists(key));
       seen.set(key, true);
     }
-    var n = width(), step = stride();
+    final n = width();
+    final step = stride();
     var previous:Array<String> = [];
     for (i in 1...count) {
-      var mapping = new Map<String, String>();
-      var equal = new Map<String, String>();
-      var current:Array<String> = [];
+      final mapping = Map<String, String>();
+      final equal = Map<String, String>();
+      final current:Array<String> = [];
       for (j in 0...step) {
-        var row = rows.get(linkIds[(i - 1) * step + j]) ?? throw new PatternError('Missing link in pattern $id');
-        var other = row.second ?? throw new PatternError('Incomplete link in pattern $id');
+        final row = rows.get(linkIds[(i - 1) * step + j]) ?? throw PatternError('Missing link in pattern $id');
+        final other = row.second ?? throw PatternError('Incomplete link in pattern $id');
         require(!row.reference && !row.inactive);
         if (row.kind == "equal") {
           require(!equal.exists(row.first));
@@ -99,9 +97,10 @@ class SketchPattern {
       require(current.length > 0 && (i == 1 || previous.length == current.length));
       previous = current;
       for (j in 0...n) {
-        var a = shapes.get(memberIds[(i - 1) * n + j]) ?? throw new PatternError('Missing member in pattern $id');
-        var b = shapes.get(memberIds[i * n + j]) ?? throw new PatternError('Missing member in pattern $id');
-        var source = a.pointIds(), copy = b.pointIds();
+        final a = shapes.get(memberIds[(i - 1) * n + j]) ?? throw PatternError('Missing member in pattern $id');
+        final b = shapes.get(memberIds[i * n + j]) ?? throw PatternError('Missing member in pattern $id');
+        final source = a.pointIds();
+        final copy = b.pointIds();
         require(a.kind == b.kind && source.length == copy.length && a.clockwise == b.clockwise);
         for (k in 0...source.length) require(mapping.get(source[k]) == copy[k]);
         if (a.kind != "arc" && SketchEntity.hasRadius(a.kind)) {

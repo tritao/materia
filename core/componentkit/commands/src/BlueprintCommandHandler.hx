@@ -91,7 +91,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       if (name == "" || value == "") {
         return Err('Invalid --param "$raw" (both name and value must be non-empty)');
       }
-      out.push(new BlueprintParamOverride(name, value));
+      out.push(BlueprintParamOverride(name, value));
     }
     return Ok(out);
   }
@@ -183,14 +183,14 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     final reportErrors = report.errors();
     for (err in reportErrors) errors.push('${err.code}: ${err.message}');
     final allFixedTouching = !report.mateContacts.any(c -> !c.touching);
-    final integritySummary = new BlueprintIntegritySummary(report.isOk(), report.occurrencesChecked,
+    final integritySummary = BlueprintIntegritySummary(report.isOk(), report.occurrencesChecked,
       report.overlaps.length, [
         for (ov in report.overlaps)
-          new BlueprintOverlapSummary(ov.a, ov.b, round3(ov.volume),
+          BlueprintOverlapSummary(ov.a, ov.b, round3(ov.volume),
           Math.isFinite(ov.allowedVolume) ? round3(ov.allowedVolume) : 0.0)
       ],
       report.mateContacts.length, allFixedTouching, [
-        for (err in reportErrors) new BlueprintIntegrityFinding(err.code, err.subject, err.message)
+        for (err in reportErrors) BlueprintIntegrityFinding(err.code, err.subject, err.message)
       ],
       report.diagnostics.warnings());
 
@@ -206,22 +206,22 @@ class BlueprintCommandHandler implements BlueprintCommandService {
         case Ok(sweep):
           final sweepErrors = sweep.errors();
           for (err in sweepErrors) errors.push('${err.code}: ${err.message}');
-          new BlueprintSweepSummary(true, sweep.isOk(), sweep.jointsSwept, sweep.samplesChecked,
+          BlueprintSweepSummary(true, sweep.isOk(), sweep.jointsSwept, sweep.samplesChecked,
             sweep.collisionSamples.length, [
-              for (err in sweepErrors) new BlueprintIntegrityFinding(err.code, err.subject, err.message)
+              for (err in sweepErrors) BlueprintIntegrityFinding(err.code, err.subject, err.message)
             ]);
         case Err(reason):
           errors.push('Kinematic sweep failed: $reason');
-          new BlueprintSweepSummary(true, false, 0, 0, 0,
-            [new BlueprintIntegrityFinding("integrity.sweep.failed", assembly.name, reason)]);
+          BlueprintSweepSummary(true, false, 0, 0, 0,
+            [BlueprintIntegrityFinding("integrity.sweep.failed", assembly.name, reason)]);
       }
     } else {
-      new BlueprintSweepSummary(false, true, 0, 0, 0, []);
+      BlueprintSweepSummary(false, true, 0, 0, 0, []);
     };
 
     final valid = errors.length == 0 && lockSummary.ok && integritySummary.ok && sweepSummary.ok
       && assembly.unresolved.length == 0 && ctx.compileErrors.length == 0;
-    return Ok(new BlueprintCheckResult("component_assembly", request.path ?? request.source_path, assembly.name,
+    return Ok(BlueprintCheckResult("component_assembly", request.path ?? request.source_path, assembly.name,
       valid, assembly.resolved.length, assembly.unresolved.length, countMap(ctx.compiledByOcc), lockSummary,
       integritySummary, sweepSummary, errors.length == 0 ? null : errors.join("; ")));
   }
@@ -284,17 +284,17 @@ class BlueprintCommandHandler implements BlueprintCommandService {
         }
       }
       final p = occ.pose;
-      occInfos.push(new BlueprintOccurrenceInfo(occ.id, occ.label, occ.componentId, occ.version,
+      occInfos.push(BlueprintOccurrenceInfo(occ.id, occ.label, occ.componentId, occ.version,
         sourceKindLabel(occ.sourceKind),
-        new BlueprintPoseSummary(round3(p.ox), round3(p.oy), round3(p.oz), round4(p.xx), round4(p.xy), round4(p.xz),
+        BlueprintPoseSummary(round3(p.ox), round3(p.oy), round3(p.oz), round4(p.xx), round4(p.xy), round4(p.xz),
         round4(p.yx), round4(p.yy), round4(p.yz), round4(p.zx), round4(p.zy), round4(p.zz)),
         occBounds, portNames));
     }
 
     final overallBounds:Null<BlueprintBounds> = hasBounds
-      ? new BlueprintBounds(new BlueprintVec3(round3(minX), round3(minY), round3(minZ)),
-      new BlueprintVec3(round3(maxX), round3(maxY), round3(maxZ)),
-      new BlueprintVec3(round3(maxX - minX), round3(maxY - minY), round3(maxZ - minZ)))
+      ? BlueprintBounds(BlueprintVec3(round3(minX), round3(minY), round3(minZ)),
+      BlueprintVec3(round3(maxX), round3(maxY), round3(maxZ)),
+      BlueprintVec3(round3(maxX - minX), round3(maxY - minY), round3(maxZ - minZ)))
       : null;
 
     final paramInfos = collectParamInfos(assembly);
@@ -307,7 +307,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
         final parentOcc = parseOccurrenceId(mate.from) ?? mate.from;
         final childOcc = parseOccurrenceId(mate.to) ?? mate.to;
         final unit = mate.kind.trim().toLowerCase() == "prismatic" ? "mm" : "deg";
-        joints.push(new BlueprintJointInfo(jId, mate.label, mate.kind, parentOcc, mate.from, childOcc, mate.to,
+        joints.push(BlueprintJointInfo(jId, mate.label, mate.kind, parentOcc, mate.from, childOcc, mate.to,
           mate.axis, [round4(mate.axisX), round4(mate.axisY), round4(mate.axisZ)], mate.min, mate.max,
           round3(mate.value), round3(mate.home), unit));
       } else {
@@ -318,7 +318,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     final bomRows = collectBomRows(assembly);
     final connections = [
       for (c in assembly.connections)
-        new BlueprintConnectionInfo(c.id, c.label, c.kind, c.from, c.to, c.spec,
+        BlueprintConnectionInfo(c.id, c.label, c.kind, c.from, c.to, c.spec,
         c.length == null ? null : round3(c.length))
     ];
     final promotedPorts = [for (p in assembly.ports) p.name];
@@ -326,7 +326,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     final rootId = assembly.document.roots.length == 1 ? assembly.document.roots[0].id : null;
     final assemblyId = (rootId != null && rootId.trim() != "") ? rootId.trim() : slugForName(assembly.name);
 
-    return Ok(new BlueprintInspectResult("component_assembly", request.path ?? request.source_path, assemblyId,
+    return Ok(BlueprintInspectResult("component_assembly", request.path ?? request.source_path, assemblyId,
       assembly.name, assembly.lengthUnit, paramInfos, occInfos, joints, fixedMates, overallBounds, bomRows,
       connections, promotedPorts));
   }
@@ -389,7 +389,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       files.push(dxfInfo);
       var totalBytes = 0;
       for (f in files) totalBytes += f.byte_size;
-      return Ok(new BlueprintExportResult("component_assembly", "bundle", assembly.name, slug, null, outDir,
+      return Ok(BlueprintExportResult("component_assembly", "bundle", assembly.name, slug, null, outDir,
         assembly.resolved.length, totalBytes, stlInfo.triangle_count, bomJsonInfo.bom_line_count,
         mjcfInfo.body_count, mjcfInfo.joint_count, files));
     }
@@ -428,7 +428,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
         return Err(CommandError("invalid_format", 'Unsupported format "$fmt"'));
     };
 
-    return Ok(new BlueprintExportResult("component_assembly", fmt, assembly.name, slug, info.path, null,
+    return Ok(BlueprintExportResult("component_assembly", fmt, assembly.name, slug, info.path, null,
       assembly.resolved.length, info.byte_size, info.triangle_count, info.bom_line_count, info.body_count,
       info.joint_count, [info]));
   }
@@ -480,7 +480,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
   }
 
   function buildRegistry(resolvedPath:Null<String>, source:String):Result<ComponentRegistry, String> {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     _ = try catalog.registerBlueprints(registry);
     if (resolvedPath != null && resolvedPath.trim() != "") {
       final parent = Path.of(resolvedPath).parent();
@@ -495,7 +495,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       overrides:Array<BlueprintParamOverride>):Result<String, String> {
     final baseline = try ComponentAssembly.open(source, registry);
     var currentSource = source;
-    final topParams = new Map<String, Value>();
+    final topParams = Map<String, Value>();
     final inputEdits:Array<{occId:String, inputName:String, value:Value}> = [];
 
     for (entry in overrides) {
@@ -551,7 +551,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     };
     final expr = doc.roots[0].children[0].field("value")?.expression;
     if (expr == null) return Ok(Value.Text(raw));
-    final eval = new Evaluator(ComponentAssembly.context(), ["v" => expr]);
+    final eval = Evaluator(ComponentAssembly.context(), ["v" => expr]);
     return switch eval.resolve("v") {
       case Ok(v): Ok(v);
       case Err(_): Ok(Value.Text(raw));
@@ -563,15 +563,15 @@ class BlueprintCommandHandler implements BlueprintCommandService {
   static function verifySiblingLockfile(filePath:Null<String>, assembly:EvaluatedAssembly,
       hadParamOverrides:Bool):BlueprintLockfileSummary {
     final res = BlueprintLockfileController.verifySiblingLockfile(filePath, assembly, hadParamOverrides);
-    return new BlueprintLockfileSummary(res.status, res.path, res.ok, res.findings);
+    return BlueprintLockfileSummary(res.status, res.path, res.ok, res.findings);
   }
 
   // ---- OCCT Compilation & Bounds ----
 
   static function compileAllOccurrences(assembly:EvaluatedAssembly,
       registry:ComponentRegistry):CompiledAssemblyContext {
-    final cache = new CompiledBlueprintCache();
-    final compiledByOcc = new Map<String, CompiledBlueprint>();
+    final cache = CompiledBlueprintCache();
+    final compiledByOcc = Map<String, CompiledBlueprint>();
     final compileErrors:Array<String> = [];
     for (occ in assembly.resolved) {
       final bp = occ.blueprint;
@@ -609,9 +609,9 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     final maxX = high.get_x();
     final maxY = high.get_y();
     final maxZ = high.get_z();
-    return new BlueprintBounds(new BlueprintVec3(round3(minX), round3(minY), round3(minZ)),
-      new BlueprintVec3(round3(maxX), round3(maxY), round3(maxZ)),
-      new BlueprintVec3(round3(maxX - minX), round3(maxY - minY), round3(maxZ - minZ)));
+    return BlueprintBounds(BlueprintVec3(round3(minX), round3(minY), round3(minZ)),
+      BlueprintVec3(round3(maxX), round3(maxY), round3(maxZ)),
+      BlueprintVec3(round3(maxX - minX), round3(maxY - minY), round3(maxZ - minZ)));
   }
 
   // ---- Individual Artifact Exporters ----
@@ -628,7 +628,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     _ = try checkOverwrite(outputPath, overwrite);
     final size = try BlueprintAssemblyExport.exportStep(assembly, id -> compiledByOcc.get(id), outputPath)
       .mapErr(msg -> CommandError("export_failed", msg));
-    return Ok(new BlueprintExportFileInfo("step", outputPath, size, 0, 0, 0, 0));
+    return Ok(BlueprintExportFileInfo("step", outputPath, size, 0, 0, 0, 0));
   }
 
   static function exportStlFile(assembly:EvaluatedAssembly, compiledByOcc:Map<String, CompiledBlueprint>,
@@ -641,7 +641,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     }
     final res = try BlueprintAssemblyExport.exportStl(assembly, id -> compiledByOcc.get(id), outputPath,
       linearDeflection).mapErr(msg -> CommandError("export_failed", msg));
-    return Ok(new BlueprintExportFileInfo("stl", outputPath, res.byteSize, res.triangleCount, 0, 0, 0));
+    return Ok(BlueprintExportFileInfo("stl", outputPath, res.byteSize, res.triangleCount, 0, 0, 0));
   }
 
   static function exportBomJsonFile(assembly:EvaluatedAssembly, slug:String, outputPath:String,
@@ -649,7 +649,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     _ = try checkOverwrite(outputPath, overwrite);
     final res = try BlueprintAssemblyExport.exportBomJson(assembly, slug, outputPath)
       .mapErr(msg -> CommandError("io_failed", msg));
-    return Ok(new BlueprintExportFileInfo("bom-json", outputPath, res.byteSize, 0, res.bomLineCount, 0, 0));
+    return Ok(BlueprintExportFileInfo("bom-json", outputPath, res.byteSize, 0, res.bomLineCount, 0, 0));
   }
 
   static function exportBomCsvFile(assembly:EvaluatedAssembly, outputPath:String,
@@ -657,7 +657,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     _ = try checkOverwrite(outputPath, overwrite);
     final res = try BlueprintAssemblyExport.exportBomCsv(assembly, outputPath)
       .mapErr(msg -> CommandError("io_failed", msg));
-    return Ok(new BlueprintExportFileInfo("bom-csv", outputPath, res.byteSize, 0, res.bomLineCount, 0, 0));
+    return Ok(BlueprintExportFileInfo("bom-csv", outputPath, res.byteSize, 0, res.bomLineCount, 0, 0));
   }
 
   function mjcfExporter():Null<BlueprintAssemblyExport.BlueprintMjcfExportCapability> {
@@ -677,7 +677,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     }
     final res = try exporter.exportMjcf(assembly, registry, id -> compiledByOcc.get(id), slug, outputPath)
       .mapErr(msg -> CommandError("export_failed", msg));
-    return Ok(new BlueprintExportFileInfo("mjcf", outputPath, res.byteSize, 0, 0, res.bodyCount, res.jointCount));
+    return Ok(BlueprintExportFileInfo("mjcf", outputPath, res.byteSize, 0, 0, res.bodyCount, res.jointCount));
   }
 
   static function composeDrawingSheet(assembly:EvaluatedAssembly, compiledByOcc:Map<String, CompiledBlueprint>,
@@ -697,17 +697,17 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     if (size <= 0) {
       return Err(CommandError("export_failed", 'Drawing $format export wrote empty file at "$outputPath"'));
     }
-    return Ok(new BlueprintExportFileInfo(format, outputPath, size, 0, composed.bomLineCount, 0, 0));
+    return Ok(BlueprintExportFileInfo(format, outputPath, size, 0, composed.bomLineCount, 0, 0));
   }
 
   // ---- Inspection Metadata Helpers ----
 
   static function collectParamInfos(assembly:EvaluatedAssembly):Array<BlueprintParamInfo> {
     // Gather min/max hints from component inputs that bind directly to an assembly param.
-    final minByParam = new Map<String, Float>();
-    final maxByParam = new Map<String, Float>();
+    final minByParam = Map<String, Float>();
+    final maxByParam = Map<String, Float>();
     for (occ in assembly.resolved) {
-      final specByName = new Map<String, componentkit.ComponentDescriptor.InputSpec>();
+      final specByName = Map<String, componentkit.ComponentDescriptor.InputSpec>();
       for (spec in occ.descriptor.inputs) specByName.set(spec.name, spec);
       for (inputName => assign in occ.authoredInputs) {
         final expr = assign.expression.trim();
@@ -735,7 +735,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     final out:Array<BlueprintParamInfo> = [];
     for (p in assembly.params) {
       final described = describeValue(p.value);
-      out.push(new BlueprintParamInfo(p.name, p.id, described.display, described.numeric, described.type,
+      out.push(BlueprintParamInfo(p.name, p.id, described.display, described.numeric, described.type,
         described.unit, p.exported, p.formula, p.expression, minByParam.get(p.name), maxByParam.get(p.name), null));
     }
     return out;
@@ -777,7 +777,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
           break;
         }
       }
-      out.push(new BlueprintBomRowInfo(line.partNumber, line.description, line.quantity, line.unit,
+      out.push(BlueprintBomRowInfo(line.partNumber, line.description, line.quantity, line.unit,
         normalizeBomUnit(line.unit), line.category, line.manufacturer, componentId, componentVersion,
         [for (s in line.sources) s]));
     }

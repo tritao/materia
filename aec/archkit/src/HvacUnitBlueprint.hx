@@ -40,13 +40,13 @@ class HvacUnitBlueprint {
   public static function descriptor():ComponentDescriptor {
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<HvacUnitBlueprintParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid HvacUnitBlueprintParams: $error');
+      case Err(error): throw Exception('Invalid HvacUnitBlueprintParams: $error');
     };
     final hostInputs = [
-      new HostInputSpec("wallDepth", "quantity:length", false,
+      HostInputSpec("wallDepth", "quantity:length", false,
         "Thickness of the hosting wall for refrigerant sleeve and anchor sizing")
     ];
-    return new ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, hostInputs, build, describe);
+    return ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, hostInputs, build, describe);
   }
 
   public static function host(wallDepth:Float):Map<String, Value>
@@ -55,19 +55,19 @@ class HvacUnitBlueprint {
   static function describe(inputs:Map<String, Value>, host:Map<String, Value>):InterfaceState {
     final kind = readText(inputs, "kind") ?? "indoor";
     final indoor = kind == "indoor";
-    final controls = new Map<String, FieldControl>();
+    final controls = Map<String, FieldControl>();
 
-    controls.set("width", new FieldControl(new ParameterHints([], indoor ? 600.0 : 650.0, indoor ? 1300.0 : 1400.0),
+    controls.set("width", FieldControl(ParameterHints([], indoor ? 600.0 : 650.0, indoor ? 1300.0 : 1400.0),
       true, true, Number(indoor ? 800.0 : 820.0, "length")));
-    controls.set("height", new FieldControl(new ParameterHints([], indoor ? 220.0 : 450.0, indoor ? 420.0 : 1100.0),
+    controls.set("height", FieldControl(ParameterHints([], indoor ? 220.0 : 450.0, indoor ? 420.0 : 1100.0),
       true, true, Number(indoor ? 295.0 : 600.0, "length")));
-    controls.set("depth", new FieldControl(new ParameterHints([], indoor ? 160.0 : 240.0, indoor ? 320.0 : 500.0),
+    controls.set("depth", FieldControl(ParameterHints([], indoor ? 160.0 : 240.0, indoor ? 320.0 : 500.0),
       true, true, Number(indoor ? 215.0 : 330.0, "length")));
     controls.set("mountingHeight",
-      new FieldControl(new ParameterHints([], indoor ? 1200.0 : 0.0, indoor ? 3200.0 : 2400.0), true, true,
+      FieldControl(ParameterHints([], indoor ? 1200.0 : 0.0, indoor ? 3200.0 : 2400.0), true, true,
       Number(indoor ? 2200.0 : 150.0, "length")));
     controls.set("finish",
-      new FieldControl(new ParameterHints(indoor ? ["white", "silver", "anthracite"] : [
+      FieldControl(ParameterHints(indoor ? ["white", "silver", "anthracite"] : [
         "white",
         "silver",
         "anthracite",
@@ -78,7 +78,7 @@ class HvacUnitBlueprint {
     if (decodeParams(inputs) is Ok(params)) {
       collectFindings(params, readLength(host, "wallDepth"), findings);
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(inputs:Map<String, Value>, host:Map<String, Value>):Result<Blueprint, String> {
@@ -104,7 +104,7 @@ class HvacUnitBlueprint {
     if (indoor) {
       features.push(boxFeature("mounting_plate", Math.max(200.0, widthMm - 80.0), 12.0,
         Math.max(120.0, heightMm - 60.0), 40.0, 0.0, mountingHeightMm + 30.0));
-      features.push(new BlueprintFeature("wall_sleeve", "cylinder", [
+      features.push(BlueprintFeature("wall_sleeve", "cylinder", [
         "diameter" => Number(65.0, "length"),
         "length" => Number(effectiveWallDepth, "length"),
         "ox" => Number(widthMm - 70.0, "length"),
@@ -165,7 +165,7 @@ class HvacUnitBlueprint {
     final sku = 'ARCH-HVAC-${indoor ? "IN" : "OUT"}-${params.capacityBtu}-${params.finish.toUpperCase()}';
 
     final facets:Array<BlueprintFacet> = [
-      new BlueprintFacet("archkit.thermal", [
+      BlueprintFacet("archkit.thermal", [
         "kind" => Text(params.kind),
         "capacityBtu" => Number(params.capacityBtu, ""),
         "coolingKw" => Number(coolingKw, "power"),
@@ -175,19 +175,19 @@ class HvacUnitBlueprint {
         "refrigerant" => Text("R32"),
         "airflowM3h" => Number(airflowM3h, "")
       ]),
-      new BlueprintFacet("archkit.electrical", [
+      BlueprintFacet("archkit.electrical", [
         "voltage" => Number(230.0, "voltage"),
         "phases" => Number(1.0, ""),
         "ratedPowerW" => Number(ratedPowerW, "power"),
         "breakerA" => Number(breakerA, "current"),
         "dedicatedCircuit" => Boolean(true)
       ]),
-      new BlueprintFacet("archkit.ifc", [
+      BlueprintFacet("archkit.ifc", [
         "entity" => Text(indoor ? "IfcUnitaryEquipment" : "IfcCondenser"),
         "predefinedType" => Text(indoor ? "SPLITSYSTEM" : "AIRCOOLED"),
         "objectType" => Text('hvac_unit.${params.kind}')
       ]),
-      new BlueprintFacet("archkit.supply", [
+      BlueprintFacet("archkit.supply", [
         "category" => Text("hvac"),
         "sku" => Text(sku),
         "unit" => Text("ea"),
@@ -197,7 +197,7 @@ class HvacUnitBlueprint {
       ])
     ];
 
-    return Ok(new Blueprint(ID, VERSION, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, VERSION, FeatureGraph(features), ports, facets, findings));
   }
 
   static function decodeParams(inputs:Map<String, Value>):Result<HvacUnitBlueprintParams, String> {
@@ -209,24 +209,24 @@ class HvacUnitBlueprint {
     final widthMm = params.width.toMm();
     final mountingHeightMm = params.mountingHeight.toMm();
     if (params.kind == "indoor" && mountingHeightMm < MIN_INDOOR_MOUNTING_HEIGHT) {
-      out.push(new ComponentDiagnostic("hvac.mounting-height", "mountingHeight",
+      out.push(ComponentDiagnostic("hvac.mounting-height", "mountingHeight",
         'Indoor split mounting height (${mountingHeightMm} mm) is below recommended clearance (${MIN_INDOOR_MOUNTING_HEIGHT} mm)',
         Warning));
     }
     if (params.kind == "indoor" && wallDepth != null && Math.isFinite(wallDepth) && wallDepth > 0.0
       && wallDepth < MIN_INDOOR_WALL_DEPTH) {
-      out.push(new ComponentDiagnostic("hvac.wall-depth", "wallDepth",
+      out.push(ComponentDiagnostic("hvac.wall-depth", "wallDepth",
         'Host wall depth (${wallDepth} mm) is thinner than recommended ${MIN_INDOOR_WALL_DEPTH} mm for indoor unit anchors and sleeve',
         Warning));
     }
     if (params.capacityBtu >= 18000 && widthMm < 850.0) {
-      out.push(new ComponentDiagnostic("hvac.chassis-size", "width",
+      out.push(ComponentDiagnostic("hvac.chassis-size", "width",
         'Unit width (${widthMm} mm) is compact for ${params.capacityBtu} BTU/h capacity', Warning));
     }
   }
 
   static function boxFeature(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(x, "length"),
       "y" => Number(y, "length"),
       "z" => Number(z, "length"),

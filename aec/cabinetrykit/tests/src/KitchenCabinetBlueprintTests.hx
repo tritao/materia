@@ -13,14 +13,14 @@ function expectNumber(value:Null<Value>, expected:Float, dimension:String):Void 
       Expect.equal(n, expected);
       Expect.equal(dim, dimension);
     default:
-      throw new Exception('Expected Number($expected, "$dimension"), got $value');
+      throw Exception('Expected Number($expected, "$dimension"), got $value');
   }
 }
 
 function expectText(value:Null<Value>, expected:String):Void {
   switch value {
     case Text(s): Expect.equal(s, expected);
-    default: throw new Exception('Expected Text("$expected"), got $value');
+    default: throw Exception('Expected Text("$expected"), got $value');
   }
 }
 
@@ -48,7 +48,7 @@ function expectAllPosesValid(bp:Blueprint):Void {
   final contract = desc.contract().unwrap();
   Expect.equal(contract.parameters.length, desc.inputs.length);
 
-  final registry = new ComponentRegistry();
+  final registry = ComponentRegistry();
   registry.register(desc).unwrap();
   Expect.that(registry.has(KitchenCabinetBlueprint.ID));
 }
@@ -76,7 +76,7 @@ function expectAllPosesValid(bp:Blueprint):Void {
     Expect.that(sink.port(portName) != null);
   }
   Expect.that(sink.port("power") == null);
-  final sinkCab = sink.facet("cabinetrykit.cabinetry") ?? throw new Exception("Missing cabinetry facet");
+  final sinkCab = sink.facet("cabinetrykit.cabinetry") ?? throw Exception("Missing cabinetry facet");
   expectText(sinkCab.fields.get("doorStyle"), "shaker");
   expectText(sinkCab.fields.get("facing"), "north");
   expectNumber(sinkCab.fields.get("doorCount"), 2.0, "");
@@ -144,7 +144,7 @@ function inputsFor(params:KitchenCabinetBlueprintParams):Map<String, Value> {
 function featureList(bp:Blueprint):Array<BlueprintFeature> {
   return switch bp.body {
     case FeatureGraph(features): [for (f in features) f];
-    default: throw new Exception("Expected FeatureGraph body");
+    default: throw Exception("Expected FeatureGraph body");
   };
 }
 
@@ -273,7 +273,7 @@ function findFeature(features:Array<BlueprintFeature>, id:String):Null<Blueprint
 
     // 3D FeatureGraph geometry matches CabinetPlan panels and cutout.
     final features = featureList(bp);
-    final carcass = findFeature(features, "carcass") ?? throw new Exception("Missing carcass feature");
+    final carcass = findFeature(features, "carcass") ?? throw Exception("Missing carcass feature");
     expectNumber(carcass.fields.get("x"), c.params.width.toMm(), "length");
     expectNumber(carcass.fields.get("y"), c.params.depth.toMm(), "length");
     expectNumber(carcass.fields.get("z"), c.params.height.toMm(), "length");
@@ -282,7 +282,7 @@ function findFeature(features:Array<BlueprintFeature>, id:String):Null<Blueprint
 
     for (panel in plan.panels) {
       if (panel.key.startsWith("shelf_") || panel.key.startsWith("door_")) {
-        final feat = findFeature(features, panel.key) ?? throw new Exception('Missing 3D feature ${panel.key}');
+        final feat = findFeature(features, panel.key) ?? throw Exception('Missing 3D feature ${panel.key}');
         expectNumber(feat.fields.get("x"), panel.sizeX, "length");
         expectNumber(feat.fields.get("y"), panel.sizeY, "length");
         expectNumber(feat.fields.get("z"), panel.sizeZ, "length");
@@ -294,9 +294,9 @@ function findFeature(features:Array<BlueprintFeature>, id:String):Null<Blueprint
 
     final cutoutId = c.cutoutId;
     if (cutoutId != null) {
-      final cutout = plan.cutout ?? throw new Exception('Expected cutout $cutoutId');
+      final cutout = plan.cutout ?? throw Exception('Expected cutout $cutoutId');
       Expect.equal(cutout.id, cutoutId);
-      final feat = findFeature(features, cutoutId) ?? throw new Exception('Missing cutout feature $cutoutId');
+      final feat = findFeature(features, cutoutId) ?? throw Exception('Missing cutout feature $cutoutId');
       Expect.equal(feat.kind, "cut");
       expectText(feat.fields.get("target"), "carcass");
       expectNumber(feat.fields.get("x"), cutout.x, "length");
@@ -336,7 +336,7 @@ function findFeature(features:Array<BlueprintFeature>, id:String):Null<Blueprint
   Expect.that(shallowHob.findings.exists(f -> f.code == "kitchen-cabinet.hob-depth"));
 
   // Direct CabinetPlan for wall_unit ignores any non-zero plinthHeight and mounts at wall-unit elevation.
-  final wallPlan = KitchenCabinetBlueprint.plan(new KitchenCabinetBlueprintParams(kind: "wall_unit",
+  final wallPlan = KitchenCabinetBlueprint.plan(KitchenCabinetBlueprintParams(kind: "wall_unit",
     depth: 350mm, plinthHeight: 150mm));
   Expect.equal(wallPlan.effectivePlinthHeightMm, 0.0);
   Expect.equal(wallPlan.baseZMm, CabinetModel.WALL_UNIT_ELEVATION_MM);

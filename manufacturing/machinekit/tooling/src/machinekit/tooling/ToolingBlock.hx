@@ -14,7 +14,7 @@ import materia.assembly.AssemblyFrames as F;
  */
 class ToolingBlock extends MachineComponent {
   public static function fromBox(b:materia.tooling.casting.CastingMoldPlan.MoldBox,
-      material:String):ToolingBlock return new ToolingBlock(new ComponentValues().setNumber("width",
+      material:String):ToolingBlock return ToolingBlock(ComponentValues().setNumber("width",
     b.width).setNumber("depth",
     b.depth).setNumber("height",
     b.height).setToken("material",
@@ -23,11 +23,11 @@ class ToolingBlock extends MachineComponent {
   public static function placedBox(b:materia.tooling.casting.CastingMoldPlan.MoldBox):Part {
     final local = fromBox(b, "unspecified").geometry();
     defer local.close();
-    final world = local.translated(new cadkit.modeling.Vector(b.x, b.y, b.z));
+    final world = local.translated(cadkit.modeling.Vector(b.x, b.y, b.z));
     return world;
   }
 
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   static function parameters():Array<machinekit.component.ComponentParameter> return [
     P.length("width", 100),
@@ -36,7 +36,7 @@ class ToolingBlock extends MachineComponent {
   ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.tooling.block", parameters(), v -> new ToolingBlock(v), false,
+    return recipe.get(() -> ComponentType("machinekit.tooling.block", parameters(), v -> ToolingBlock(v), false,
       true)
       .numbered(v -> 'TOOL-BLOCK-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()}')
       .procured(_ -> Make("CNC machining")));

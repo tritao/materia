@@ -32,11 +32,11 @@ typedef BayonetChangerMasterRow = {
 /** The robot-side half of a manual bayonet tool changer (no lock actuator or signals, unlike `ToolChangerMaster`),
  * from a maker's catalogue, with its pneumatic passages. Box envelope and mass centre are estimates from published bounds. */
 class BayonetChangerMaster extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<BayonetChangerMasterRow>>();
+  static final table = machinekit.cache.Once<Catalog<BayonetChangerMasterRow>>();
   public final spec:BayonetChangerMasterRow;
 
   public static function catalog():Catalog<BayonetChangerMasterRow> {
-    return table.get(() -> new Catalog("robot-side bayonet changer",
+    return table.get(() -> Catalog("robot-side bayonet changer",
       row -> row.designation,
       [{
         maker: "Schmalz",
@@ -69,10 +69,10 @@ class BayonetChangerMaster extends MachineComponent {
   }
 
   public function new(designation:String) {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(row.designation, '${row.maker} ${row.label} robot-side bayonet', "aluminium 6061");
     this.spec = row;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(row.maker, row.designation, null)));
+    addFacet(machinekit.component.ProcurementIntent(Buy(row.maker, row.designation, null)));
     addConnector("robot", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("tool", Mount, AssemblyFrames.axial(0, 0, row.lengthMm));
     for (i in 1...row.channels + 1) {
@@ -86,20 +86,23 @@ class BayonetChangerMaster extends MachineComponent {
       });
       addBridge('airIn$i', 'airOut$i');
     }
-    addFacet(new machinekit.component.CouplingFacet('schmalz:sxt:${spec.nominalPipeDiameterMm}:${spec.channels}',
+    addFacet(machinekit.component.CouplingFacet('schmalz:sxt:${spec.nominalPipeDiameterMm}:${spec.channels}',
       "tool"));
-    var x = row.widthMm, y = row.depthMm, z = row.lengthMm, m = row.massKg;
+    final x = row.widthMm;
+    final y = row.depthMm;
+    final z = row.lengthMm;
+    final m = row.massKg;
     declareMass(m,
-      new Vector(0, 0, z / 2),
-      new InertiaTensor(m * (y * y + z * z) / 12, 0, 0, m * (x * x + z * z) / 12, 0, m * (x * x + y * y) / 12));
+      Vector(0, 0, z / 2),
+      InertiaTensor(m * (y * y + z * z) / 12, 0, 0, m * (x * x + z * z) / 12, 0, m * (x * x + y * y) / 12));
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.robotics.bayonet-changer-master",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.bayonet-changer-master",
       [ComponentRecipeSupport.catalog("designation", BayonetChangerMaster.catalog(), "10.07.13.00013")],
-      v -> new BayonetChangerMaster(v.token("designation")),
+      v -> BayonetChangerMaster(v.token("designation")),
       true));
   }
 
@@ -107,7 +110,7 @@ class BayonetChangerMaster extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(BayonetChangerMaster)
     ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setToken("designation",
     spec.designation).setToken("material",
     materialSpec());
@@ -115,7 +118,8 @@ class BayonetChangerMaster extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var x = spec.widthMm / 2, y = spec.depthMm / 2;
+    final x = spec.widthMm / 2;
+    final y = spec.depthMm / 2;
     return b.label(b.boxBetween(-x, x, -y, y, 0, spec.lengthMm), "Envelope");
   }
 }

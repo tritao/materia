@@ -18,10 +18,8 @@ import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquis
  * changes acceptance limits or infers completion from mission success.
  */
 class AssemblyFasteningCapture {
-  final run:AssemblyRun;
   final generation:Int;
   final check:AssemblyCheck;
-  public final operationId:String;
   public final fastenerId:String;
   public final requiresMeasuredStart:Bool;
   var drive:Null<FasteningEvidence> = null;
@@ -33,9 +31,9 @@ class AssemblyFasteningCapture {
   public var phase:FasteningPhase {
     get {
       if (failure != null) return Failed;
-      var retained = retention;
+      final retained = retention;
       if (retained != null) return retained.phase;
-      var acquired = drive;
+      final acquired = drive;
       return acquired?.phase ?? Rundown;
     }
   }
@@ -43,22 +41,20 @@ class AssemblyFasteningCapture {
     get {
       if (refusal != null) return refusal;
       if (run.generation != generation) return "Assembly rework invalidated this fastening capture";
-      var retained = retention;
+      final retained = retention;
       if (retained != null && retained.failure != null) return retained.failure;
-      var acquired = drive;
+      final acquired = drive;
       return acquired?.failure;
     }
   }
 
-  public function new(run:AssemblyRun, operationId:String, checkId:String) {
+  public function new(final run:AssemblyRun, public final operationId:String, checkId:String) {
     if (run == null || run.mode == "walkthrough")
       throw "Acquired fastening needs a simulation or physical assembly run";
-    this.run = run;
-    this.operationId = operationId;
     generation = run.generation;
-    var ready = [for (op in run.ready()) if (op.id == operationId) op];
+    final ready = [for (op in run.ready()) if (op.id == operationId) op];
     if (ready.length != 1) throw "Fastening capture needs a ready, incomplete assembly operation";
-    var checks = [for (item in ready[0].checks) if (item.id == checkId) item];
+    final checks = [for (item in ready[0].checks) if (item.id == checkId) item];
     if (checks.length != 1) throw "Fastening capture needs an identified recipe check";
     check = checks[0];
     fastenerId = check.subject;
@@ -77,7 +73,7 @@ class AssemblyFasteningCapture {
     if (failure != null) return Failed;
     if (reason == null || reason.trim() == "") throw "Capture refusal needs a reason";
     if (sample != null && sample.acquisition != null && sample.acquisition.observation != null) {
-      var acquired = drive;
+      final acquired = drive;
       if (acquired != null && acquired.phase == Complete && sample.withdrawal != null)
         rejectingWithdrawal = FasteningRetentionEvidence.copy(sample);
       else rejectingDrive = FasteningEvidence.copy(sample.acquisition);
@@ -100,11 +96,11 @@ class AssemblyFasteningCapture {
     }
     if (drive == null) {
       try {
-        var policy = AssemblyRecipe.boundFasteningPolicy(check, measuredStart, sample.acquisition);
-        var torqueSource = check.fasteningTorqueSource;
+        final policy = AssemblyRecipe.boundFasteningPolicy(check, measuredStart, sample.acquisition);
+        final torqueSource = check.fasteningTorqueSource;
         if (torqueSource == null) throw "Fastening capture lost its torque source";
         start = measuredStart == null ? null : ScrewStartBinding.copy(measuredStart);
-        drive = new FasteningEvidence(policy, check.subject, torqueSource, run.mode);
+        drive = FasteningEvidence(policy, check.subject, torqueSource, run.mode);
       } catch (error:Exception) {
         if (sample.acquisition.observation != null) rejectingDrive = FasteningEvidence.copy(sample.acquisition);
         refusal = '$error';
@@ -114,7 +110,7 @@ class AssemblyFasteningCapture {
       refusal = "Measured fastening start may only bind the first acquisition";
       return Failed;
     }
-    var acquired = drive;
+    final acquired = drive;
     if (acquired == null) throw "Fastening capture lost its drive gate";
     if (acquired.phase != Complete) {
       if (acquired.observe(sample.acquisition) == Failed) {
@@ -122,12 +118,12 @@ class AssemblyFasteningCapture {
         return Failed;
       }
       if (acquired.phase == Complete && check.fasteningScope == Installed) {
-        var policy = check.fasteningRetention;
+        final policy = check.fasteningRetention;
         if (policy == null) throw "Installed fastening lost its withdrawal qualification";
-        retention = new FasteningRetentionEvidence(acquired, policy.toolId, policy.minimumClearanceM);
+        retention = FasteningRetentionEvidence(acquired, policy.toolId, policy.minimumClearanceM);
       }
     } else {
-      var retained = retention;
+      final retained = retention;
       if (retained == null) throw "Installed fastening lost its continuous withdrawal gate";
       if (retained.observe(sample) == Failed) {
         if (sample.withdrawal != null && sample.acquisition.observation != null)
@@ -138,12 +134,12 @@ class AssemblyFasteningCapture {
   }
 
   public function driveAcquisitions():Array<FasteningAcquisition> {
-    var acquired = drive;
+    final acquired = drive;
     return acquired?.snapshot() ?? [];
   }
 
   public function withdrawalAcquisitions():Array<FasteningRetentionAcquisition> {
-    var retained = retention;
+    final retained = retention;
     return retained?.snapshot() ?? [];
   }
 
@@ -169,7 +165,7 @@ class AssemblyFasteningCapture {
    * against the run's immutable recipe before recording the whole operation.
    */
   public function complete(?otherChecks:Array<AssemblyEvidence>):Void {
-    var records = otherChecks?.copy() ?? [];
+    final records = otherChecks?.copy() ?? [];
     records.push(evidence());
     run.complete(operationId, run.mode, records);
   }

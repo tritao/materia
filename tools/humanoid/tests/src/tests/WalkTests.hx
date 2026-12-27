@@ -120,7 +120,8 @@ class WalkTests {
     pushed.pushes.push({at: 3.0, force: [-200.0, 0.0, 0.0], duration: 0.2});
     final shoved = WalkRun.run(pushed);
     uprightAtEnd(shoved, "backward 200 N push");
-    final q = quiet.samples[quiet.samples.length - 1], p = shoved.samples[shoved.samples.length - 1];
+    final q = quiet.samples[quiet.samples.length - 1];
+    final p = shoved.samples[shoved.samples.length - 1];
     require(p.x < q.x - 0.5, 'a 200 N push moved the robot only ${round(q.x - p.x)} m');
   }
 
@@ -133,7 +134,8 @@ class WalkTests {
     // One snapshot per 2 ms tick, one servo batch per 20 ms control period and one to start.
     require(recording.snapshots.length == 3000, 'recorded ${recording.snapshots.length} snapshots');
     require(recording.commands.length == 301, 'recorded ${recording.commands.length} commands');
-    var first:Array<JointTarget> = [], last:Array<JointTarget> = [];
+    var first:Array<JointTarget> = [];
+    var last:Array<JointTarget> = [];
     var seen = false;
     for (command in recording.commands) {
       switch command {

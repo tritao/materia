@@ -15,7 +15,7 @@ import haxeon.ui.core.UiKey;
  */
 class SimulationCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
-    commands.register(new Command("scene.create-worker", "Add worker", () -> {
+    commands.register(Command("scene.create-worker", "Add worker", () -> {
       host.runSceneEdit("Could not add worker", () -> host.scene.createWorker());
     }, null, () -> host.canEditObjects() && host.scene.canCreate()));
     for (command in [
@@ -24,8 +24,8 @@ class SimulationCommands {
       "scene.worker-step-up",
       "scene.worker-step-down"
     ]) {
-      var selected = command;
-      commands.register(new Command(selected, switch selected {
+      final selected = command;
+      commands.register(Command(selected, switch selected {
         case "scene.worker-add-step":
           "Add job step";
         case "scene.worker-remove-step":
@@ -36,7 +36,7 @@ class SimulationCommands {
           "Move job step down";
       }, () -> host.runSceneEdit("Could not edit worker job",
         () -> HumanWorkerKind.command(host.scene, selected)), null, () -> {
-          var selectedObject = host.scene.object(host.scene.selectedId);
+          final selectedObject = host.scene.object(host.scene.selectedId);
           return host.canEditObjects() && selectedObject != null && selectedObject.kind == HumanWorkerKind.KIND;
         }));
     }
@@ -45,7 +45,7 @@ class SimulationCommands {
   }
 
   static function registerSimulationTransport(commands:CommandRegistry, host:SimulationWorkbenchHost):Void {
-    var simulation = host.simulation;
+    final simulation = host.simulation;
     function available():Bool return host.canSimulate();
     function previewPlaying():Bool return host.kinematicPreview?.cursor?.playing == true;
     // Applies the pending configuration, or builds the first one, before a transport action.
@@ -66,7 +66,7 @@ class SimulationCommands {
       });
     }
     function pause():Void {
-      var preview = host.previewTransport;
+      final preview = host.previewTransport;
       if (preview != null) {
         preview.pause();
         return;
@@ -76,7 +76,7 @@ class SimulationCommands {
     }
     // Continues whatever is open, so pausing a geometry preview and playing again never replaces it with physics.
     function toggle():Void {
-      var preview = host.previewTransport;
+      final preview = host.previewTransport;
       if (simulation.isRunning() || previewPlaying()) pause();
       else if (preview != null) preview.resume();
       else play();
@@ -86,12 +86,12 @@ class SimulationCommands {
 
       host.invalidateView();
     };
-    commands.register(new Command("sim.preview",
+    commands.register(Command("sim.preview",
       "Simulation: Preview selected fidelity",
       transport(() -> {
         try {
           if (host.previewFidelity == nativekit.sim.SimulationFidelity.Kinematic) {
-            var preview = host.previewTransport;
+            final preview = host.previewTransport;
             if (preview == null) host.openGeometryPreview();
             else preview.resume();
             host.clearFailure();
@@ -112,24 +112,24 @@ class SimulationCommands {
         && simulation.previewBlock(host.previewFidelity, host.session) == null
         && (!simulation.isActive() || (host.previewFidelity != nativekit.sim.SimulationFidelity.Kinematic
         && simulation.appliedFidelity == host.previewFidelity))));
-    commands.register(new Command("sim.play",
+    commands.register(Command("sim.play",
       "Simulation: Play",
       transport(play),
       null,
       () -> available() && !simulation.isRunning()));
-    commands.register(new Command("sim.pause",
+    commands.register(Command("sim.pause",
       "Simulation: Pause",
       transport(pause),
       null,
       () -> available() && (simulation.isRunning() || previewPlaying())));
-    commands.register(new Command("sim.toggle",
+    commands.register(Command("sim.toggle",
       "Simulation: Play / Pause",
       transport(toggle),
-      new Shortcut(UiKey.F5),
+      Shortcut(UiKey.F5),
       available,
       () -> simulation.isRunning() || previewPlaying()));
-    commands.register(new Command("sim.step", "Simulation: Step", transport(() -> {
-      var preview = host.previewTransport;
+    commands.register(Command("sim.step", "Simulation: Step", transport(() -> {
+      final preview = host.previewTransport;
       if (preview != null) {
         preview.step(0.02);
         return;
@@ -141,32 +141,32 @@ class SimulationCommands {
       } catch (error:Exception) {
         host.reportFailure("Step rejected: " + '$error');
       });
-    }), new Shortcut(UiKey.F10), () -> available() && !simulation.isRunning()));
-    commands.register(new Command("sim.reset", "Simulation: Reset", transport(() -> {
-      var preview = host.previewTransport;
+    }), Shortcut(UiKey.F10), () -> available() && !simulation.isRunning()));
+    commands.register(Command("sim.reset", "Simulation: Reset", transport(() -> {
+      final preview = host.previewTransport;
       if (preview != null) {
         preview.reset();
         return;
       }
       host.log(simulation.reset() ? "Shared simulation reset" : "No simulation to reset");
-    }), new Shortcut(UiKey.F5, UiModifier.Shift), () -> available()
+    }), Shortcut(UiKey.F5, UiModifier.Shift), () -> available()
       && (simulation.isActive() || host.kinematicPreview != null)));
-    commands.register(new Command("sim.emergency-stop",
+    commands.register(Command("sim.emergency-stop",
       "Simulation: Emergency Stop",
       transport(() -> host.log(simulation.emergencyStop()
       ? "Emergency stop requested for every simulated robot" : "No simulated robots to stop")),
       null,
       () -> available() && simulation.isActive()));
-    commands.register(new Command("sim.retry-mission",
+    commands.register(Command("sim.retry-mission",
       "Simulation: Reset Fault and Retry Mission", transport(() -> host.log(simulation.retryFailedStep()
       ? "Mission recovery requested" : "No recoverable mission fault")), null,
       () -> available() && simulation.canRetryFailedStep()));
-    commands.register(new Command("sim.stop",
+    commands.register(Command("sim.stop",
       "Simulation: Stop and return to Design",
       transport(() -> host.stopSimulation()),
-      new Shortcut(UiKey.F8),
+      Shortcut(UiKey.F8),
       () -> available() && (simulation.isActive() || host.kinematicPreview != null)));
-    commands.register(new Command("sim.rebuild",
+    commands.register(Command("sim.rebuild",
       "Simulation: Apply / Rebuild",
       transport(() -> host.prepareSimulation()),
       null,

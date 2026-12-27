@@ -9,12 +9,9 @@ import framingkit.SteelFraming.CutMember;
 
 /** Section in horizontal uphill distance and height above the wall top track. */
 class EaveBearing {
-  public final wall:Wall;
   public final start:Float;
   public final end:Float;
-  public final center:Float;
   public final row:Float;
-  public final high:Bool;
   public function panel():String return high ? "lattice/end" : "lattice/start";
   public final section:SheetPiece;
   public final tie:SheetPiece;
@@ -26,11 +23,11 @@ class EaveBearing {
   public static inline final clipLength = 40.0;
   public static inline final clearance = 25.0;
 
-  public function new(unit:RoofCassette, wall:Wall, center:Float, ?extension:{start:Float, end:Float},
-      high:Bool = false) {
-    this.high = high;
-    this.wall = wall;
-    this.center = center;
+  public function new(unit:RoofCassette, public final wall:Wall, public final center:Float, ?extension:{
+    start:Float,
+    end:Float
+  },
+      public final high:Bool = false) {
     // Project the steel run, including corner returns, onto the signed cassette axis.
     final origin = (wall.left() - unit.origin.x) * unit.x.x + (wall.bottom() - unit.origin.y) * unit.x.y;
     final direction = wall.vertical ? unit.x.y : unit.x.x;
@@ -49,38 +46,39 @@ class EaveBearing {
     final foot = center - 20;
     final h = rise(foot);
     final run = Math.max(40, row * c + d * s + 30 - foot);
-    if (run > 130 || h <= t + t / c) throw new Exception('Increase roof overhang for bearing on #${wall.id}');
+    if (run > 130 || h <= t + t / c) throw Exception('Increase roof overhang for bearing on #${wall.id}');
     final top = h + run * s / c;
     final points = [
-      new SectionPoint(foot, 0.0), new SectionPoint(foot + 40, 0.0), new SectionPoint(foot + 40, t),
-      new SectionPoint(foot + t, t),
-      new SectionPoint(foot + t, h + t * s / c - t / c), new SectionPoint(foot + run + t * s, top - t * c),
-      new SectionPoint(foot + run, top), new SectionPoint(foot, h)
+      SectionPoint(foot, 0.0), SectionPoint(foot + 40, 0.0), SectionPoint(foot + 40, t),
+      SectionPoint(foot + t, t),
+      SectionPoint(foot + t, h + t * s / c - t / c), SectionPoint(foot + run + t * s, top - t * c),
+      SectionPoint(foot + run, top), SectionPoint(foot, h)
     ];
     // Inverse rotation into cassette coordinates relative to the underside datum.
     final z0 = rise(0);
     function local(v:SectionPoint):SectionPoint {
-      final dx = v.y - d * s, dz = v.z - z0 - d * s * s / c;
-      return new SectionPoint(c * dx + s * dz, c * dz - s * dx);
+      final dx = v.y - d * s;
+      final dz = v.z - z0 - d * s * s / c;
+      return SectionPoint(c * dx + s * dz, c * dz - s * dx);
     }
-    section = new SheetPiece(points.map(local), 0, 40 + h + run / c - t - t * (1 - s) / c);
+    section = SheetPiece(points.map(local), 0, 40 + h + run / c - t - t * (1 - s) / c);
     // The vertical leg wraps the exterior flange of the wall top track.
     final dir = high ? -1 : 1;
     final out = center - dir * SteelFraming.track(wall).web / 2;
     final tip = (row + (high ? SteelPreset.DEFAULT.web - 40 : 40)) * c + d * s;
-    tie = new SheetPiece([
-      local(new SectionPoint(out - dir * t, -drop)), local(new SectionPoint(out, -drop)),
-      local(new SectionPoint(out, rise(out) - t / c)), local(new SectionPoint(tip + t * s, rise(tip) - t * c)),
-      local(new SectionPoint(tip, rise(tip))), local(new SectionPoint(out - dir * t, rise(out - dir * t)))
+    tie = SheetPiece([
+      local(SectionPoint(out - dir * t, -drop)), local(SectionPoint(out, -drop)),
+      local(SectionPoint(out, rise(out) - t / c)), local(SectionPoint(tip + t * s, rise(tip) - t * c)),
+      local(SectionPoint(tip, rise(tip))), local(SectionPoint(out - dir * t, rise(out - dir * t)))
     ], 0, 0, 90 + dir * unit.joint.angle, t);
   }
 
   public function addTie(id:String, x:Float, gauge:Float):MemberSchedule {
     final base = tie.centerZ - tie.height / 2;
     tieStations.push(x - tieWidth / 2);
-    final item = new WallComponent(id, "Folded uplift tie", x - tieWidth / 2, base, tieWidth,
-      tie.height, tie.width, new WallSection(gauge, 0, true, false), tie.centerY);
-    return new MemberSchedule(new CutMember(item, "Uplift tie", tieWidth, "uplift-tie", base, false,
+    final item = WallComponent(id, "Folded uplift tie", x - tieWidth / 2, base, tieWidth,
+      tie.height, tie.width, WallSection(gauge, 0, true, false), tie.centerY);
+    return MemberSchedule(CutMember(item, "Uplift tie", tieWidth, "uplift-tie", base, false,
       "eave", wall.id, lattice: true, sheetPiece: tie), []);
   }
 
@@ -96,11 +94,11 @@ class EaveBearing {
       bays.push({index: i, lo: lo, hi: hi, slot: schedule.length});
       stations.push(x);
       final base = section.centerZ - section.height / 2;
-      final item = new WallComponent("eave-seat/" + wall.id + "/" + i, "Folded eave seat", x, base,
-        clipLength, section.height, section.width, new WallSection(gauge, 0, true, false), section.centerY);
-      schedule.push(new MemberSchedule(new CutMember(item, "Eave seat", clipLength, "eave-seat", base, false,
+      final item = WallComponent("eave-seat/" + wall.id + "/" + i, "Folded eave seat", x, base,
+        clipLength, section.height, section.width, WallSection(gauge, 0, true, false), section.centerY);
+      schedule.push(MemberSchedule(CutMember(item, "Eave seat", clipLength, "eave-seat", base, false,
         "eave", wall.id, lattice: true, sheetPiece: section), []));
     }
-    if (stations.length == 0) throw new Exception('No clear seat location on wall #${wall.id}');
+    if (stations.length == 0) throw Exception('No clear seat location on wall #${wall.id}');
   }
 }

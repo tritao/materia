@@ -10,7 +10,7 @@ import robotkit.skill.SkillStatus;
 class WeldPasses implements Skill {
   final passes:Array<() -> Skill>;
   final dwells:Array<Float>;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   var index:Int = 0;
   var active:Null<Skill> = null;
   var waiting:Bool = false;
@@ -42,12 +42,12 @@ class WeldPasses implements Skill {
 
   function beginPass():Void {
     try {
-      var pass = passes[index]();
+      final pass = passes[index]();
       if (pass == null) throw "Pass factory produced no skill";
       active = pass;
       pass.start();
     } catch (error:Exception) {
-      var pass = active;
+      final pass = active;
       if (pass != null) {
         try pass.cancel() catch (_:Exception) {}
       }
@@ -65,9 +65,9 @@ class WeldPasses implements Skill {
       return lifecycle.status();
     }
     try {
-      var pass = active;
+      final pass = active;
       if (pass == null) throw "No active weld pass";
-      var outcome = pass.update(snapshot, durationSeconds);
+      final outcome = pass.update(snapshot, durationSeconds);
       switch outcome {
         case Succeeded:
           active = null;
@@ -87,7 +87,7 @@ class WeldPasses implements Skill {
           {}
       }
     } catch (error:Exception) {
-      var pass = active;
+      final pass = active;
       if (pass != null) {
         try pass.cancel() catch (_:Exception) {}
       }
@@ -98,7 +98,7 @@ class WeldPasses implements Skill {
 
   public function cancel():Void {
     if (!lifecycle.isRunning()) return;
-    var pass = active;
+    final pass = active;
     pass?.cancel();
     lifecycle.cancel();
   }

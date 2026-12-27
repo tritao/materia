@@ -4,19 +4,14 @@ import robotkit.material.Payload;
 
 /** Move a known payload from one facility station to another. */
 class Transport extends Task {
-  public final pickupStationId:String;
-  public final destinationStationId:String;
-  public final payload:Payload;
 
-  public function new(id:String, pickupStationId:String, destinationStationId:String, payload:Payload) {
+  public function new(id:String, public final pickupStationId:String, public final destinationStationId:String,
+      public final payload:Payload) {
     super(id, TaskKind.Transport);
     if (pickupStationId == null || pickupStationId == ""
       || destinationStationId == null || destinationStationId == "" || pickupStationId == destinationStationId
       || payload == null) {
       throw "Transport requires distinct stations and a payload";
     }
-    this.pickupStationId = pickupStationId;
-    this.destinationStationId = destinationStationId;
-    this.payload = payload;
   }
 }

@@ -39,42 +39,46 @@ class EditorToolbar {
   /** The 3D view `content` under its toolbar, with workbench headers, overlays, and footers. */
   public static function viewportWithControls(app:ReferenceEditorApp, context:BuildContext, content:View,
       availableWidth:Float):View {
-    var divider = new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border);
-    var canvas = new Stack(layers(app, content, availableWidth));
+    final divider = StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border);
+    final canvas = Stack(layers(app, content, availableWidth));
     final workbenches = app.session.workbenches();
-    var viewportRows:Array<Keyed> = [
-      new Keyed("toolbar", toolbar(app, context, availableWidth))
+    final viewportRows:Array<Keyed> = [
+      Keyed("toolbar", toolbar(app, context, availableWidth))
     ];
     for (header in workbenches.collectViewportHeaders(app, availableWidth)) viewportRows.push(header);
-    viewportRows.push(new Keyed("divider", divider));
-    viewportRows.push(new Keyed("canvas", new SizedBox(canvas, LayoutAxis.grow(), LayoutAxis.grow())));
+    viewportRows.push(Keyed("divider", divider));
+    viewportRows.push(Keyed("canvas", SizedBox(canvas, LayoutAxis.grow(), LayoutAxis.grow())));
     for (footer in workbenches.collectViewportFooters(app)) viewportRows.push(footer);
-    return new Column(viewportRows, ReferenceEditorApp.fillStyle());
+    return Column(viewportRows, ReferenceEditorApp.fillStyle());
   }
 
   /** Navigation, grid and display tools, which drop their labels and then their gaps as the view narrows. */
   static function toolbar(app:ReferenceEditorApp, context:BuildContext, availableWidth:Float):View {
-    var simulate = app.mode == EditorMode.Simulate;
-    var edgeLabel = CadEdgeModes.label(app.scene.cadEdgeMode);
-    var spacing = app.gridSpacingLabel();
-    var navigation = [
+    final simulate = app.mode == EditorMode.Simulate;
+    final edgeLabel = CadEdgeModes.label(app.scene.cadEdgeMode);
+    final spacing = app.gridSpacingLabel();
+    final navigation = [
       {key: "frame", command: "scene.frame-selected", label: "Frame", icon: IconName.Inspect},
       {key: "fit-all", command: "scene.fit-all", label: "Fit", icon: IconName.WindowMaximize},
       {key: "reset", command: "scene.reset-perspective", label: "Reset", icon: IconName.Reset}
     ];
-    var gridActions = [
+    final gridActions = [
       {key: "ortho", command: "scene.toggle-orthographic", label: "Ortho", icon: IconName.WindowRestore},
       {key: "grid", command: "scene.toggle-grid", label: "Grid", icon: IconName.Grid},
       {key: "snap", command: "scene.toggle-grid-snap", label: "Snap", icon: IconName.Magnet}
     ];
 
-    var padding = 7.0, buttonGap = 4.0, controlGap = 4.0, barInset = 8.0;
+    final padding = 7.0;
+    final buttonGap = 4.0;
+    final controlGap = 4.0;
+    final barInset = 8.0;
     // A tool's label is styled under its button, as Button styles it.
-    var toolButtonStyle = context.resolveStyle(new StyleTarget(Button.Kind, null,
+    final toolButtonStyle = context.resolveStyle(StyleTarget(Button.Kind, null,
       [EditorStyles.ToolbarButton]), null);
-    var labelStyle = context.resolveStyle(Text.roleTarget(TextRole.Button), null,
+    final labelStyle = context.resolveStyle(Text.roleTarget(TextRole.Button), null,
       null, toolButtonStyle);
-    var labelTextStyle = labelStyle.textStyle(), labelParagraphStyle = labelStyle.paragraphStyle();
+    final labelTextStyle = labelStyle.textStyle();
+    final labelParagraphStyle = labelStyle.paragraphStyle();
     var labelLayout:Null<TextLayout> = null;
     function toolWidth(label:String, iconSize:Float, iconCount:Int = 1):Float {
       var labelWidth = 0.0;
@@ -94,15 +98,15 @@ class EditorToolbar {
           labelWidth = layout.measure().width;
         }
       }
-      var children = iconCount + (label == "" ? 0 : 1);
+      final children = iconCount + (label == "" ? 0 : 1);
       return Math.ceil(labelWidth) + iconSize * iconCount + 2.0 * padding + (children - 1) * buttonGap;
     }
     // The menu behind it holds lighting, anti-aliasing and overlays as well as the spacing it shows.
     function optionsLabel(compact:Bool):String return compact ? "View" : "View · " + spacing + " m";
-    var visibilityWidth = toolWidth("Visibility", 12.0, 2);
+    final visibilityWidth = toolWidth("Visibility", 12.0, 2);
     function toolbarWidth(compact:Bool):Float {
       // Count the divider and three display controls, with room for the gap before the status.
-      var controlCount = navigation.length + gridActions.length + 4 + (simulate ? 1 : 0);
+      final controlCount = navigation.length + gridActions.length + 4 + (simulate ? 1 : 0);
       var width = 2.0 * barInset + 1.0 + controlCount * controlGap;
       for (tool in navigation.concat(gridActions)) width += toolWidth(compact ? "" : tool.label, 16.0);
       if (simulate) width += toolWidth(compact ? "" : "Camera", 16.0);
@@ -110,15 +114,15 @@ class EditorToolbar {
       width += compact ? toolWidth("", 12.0, 2) : visibilityWidth;
       return width + toolWidth(compact ? "" : edgeLabel, 12.0);
     }
-    var compact = availableWidth > 0.0 && availableWidth < toolbarWidth(false);
-    var tiny = compact && availableWidth < toolbarWidth(true);
+    final compact = availableWidth > 0.0 && availableWidth < toolbarWidth(false);
+    final tiny = compact && availableWidth < toolbarWidth(true);
     // The tiny bar with "View" and both menu arrows needs 303 px; under that they go, so nothing is cut off.
-    var cramped = tiny && availableWidth < 310.0;
-    var triggerWidth = compact ? toolWidth("", 12.0, cramped ? 1 : 2) : visibilityWidth;
+    final cramped = tiny && availableWidth < 310.0;
+    final triggerWidth = compact ? toolWidth("", 12.0, cramped ? 1 : 2) : visibilityWidth;
     labelLayout?.dispose();
-    var toolStyle = new LayoutStyle {padding = new Insets(padding, 5.0, padding, 5.0), childGap = buttonGap};
+    final toolStyle = LayoutStyle {padding = Insets(padding, 5.0, padding, 5.0), childGap = buttonGap};
 
-    var options = new Button(cramped ? "" : optionsLabel(compact), toolStyle, null, null, ButtonVariant.Navigation,
+    final options = Button(cramped ? "" : optionsLabel(compact), toolStyle, null, null, ButtonVariant.Navigation,
       app.viewportOptionsVisible, [EditorStyles.ToolbarButton], cramped ? IconName.Sliders : null,
       cramped ? null : IconName.ChevronDown, null, null, null, null,
       Length.px(12.0),
@@ -128,50 +132,50 @@ class EditorToolbar {
           app.invalidateView();
           return;
         }
-        var bounds = app.menuTriggerBounds(event);
+        final bounds = app.menuTriggerBounds(event);
         app.viewportOptionsX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));
         app.viewportOptionsY = Math.max(8.0, Math.min(app.viewportHeight - 245.0, bounds.y + bounds.height));
         app.viewportOptionsVisible = true;
         app.invalidateView();
       });
-    var controls:Array<Keyed> = [];
+    final controls:Array<Keyed> = [];
     for (tool in navigation) {
       if (tiny && tool.key == "reset") continue;
       if (tool.key == "reset" && !compact) {
         // Its accessible name tells it from the simulation's Reset, which is on screen at the same time.
-        controls.push(new Keyed(tool.key,
-          new Button(tool.label, toolStyle, () -> _ = app.commands.execute(tool.command),
+        controls.push(Keyed(tool.key,
+          Button(tool.label, toolStyle, () -> _ = app.commands.execute(tool.command),
           (context.commandFlags(app.commands, tool.command) & 1) != 0, ButtonVariant.Navigation, null,
           [EditorStyles.ToolbarButton], tool.icon, accessibilityLabel: "Reset perspective view")));
         continue;
       }
-      controls.push(new Keyed(tool.key,
+      controls.push(Keyed(tool.key,
         action(app, tool.command, tool.label, tool.icon, compact, toolStyle)));
     }
     if (simulate) {
-      var cameraButton = new Button(compact ? "" : "Camera", toolStyle, app.openInspectionCamera, null,
+      final cameraButton = Button(compact ? "" : "Camera", toolStyle, app.openInspectionCamera, null,
         ButtonVariant.Navigation, null, [EditorStyles.ToolbarButton], IconName.Radar, null, null, null, null, null,
         null, "Open inspection camera");
-      controls.push(new Keyed("inspection-camera", compact
-        ? new Tooltip(cameraButton, new Text("Inspection camera"), 0.0, 34.0)
+      controls.push(Keyed("inspection-camera", compact
+        ? Tooltip(cameraButton, Text("Inspection camera"), 0.0, 34.0)
         : cameraButton));
     }
-    var groupDivider = new StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
+    final groupDivider = StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
       app.appearance.theme.tokens.border);
-    controls.push(new Keyed("group-divider", groupDivider));
+    controls.push(Keyed("group-divider", groupDivider));
     for (tool in gridActions) {
-      controls.push(new Keyed(tool.key,
+      controls.push(Keyed(tool.key,
         action(app, tool.command, tool.label, tool.icon, compact, toolStyle)));
     }
-    controls.push(new Keyed("options", compact
-      ? new Tooltip(options, new Text("View options · grid " + spacing + " m"), 0.0, 34.0) : options));
-    var visibilityLabel = compact ? "" : "Visibility";
-    var visibilityStyle = toolStyle;
+    controls.push(Keyed("options", compact
+      ? Tooltip(options, Text("View options · grid " + spacing + " m"), 0.0, 34.0) : options));
+    final visibilityLabel = compact ? "" : "Visibility";
+    final visibilityStyle = toolStyle;
     visibilityStyle.width = LayoutAxis.fixed(triggerWidth);
-    var visibility = new Button(visibilityLabel, visibilityStyle, null, null, ButtonVariant.Navigation,
+    final visibility = Button(visibilityLabel, visibilityStyle, null, null, ButtonVariant.Navigation,
       app.visibilityPopupVisible, [EditorStyles.ToolbarButton], IconName.Hierarchy,
       cramped ? null : IconName.ChevronDown, null, null, null, null, Length.px(12.0), "Component visibility", event -> {
-        var bounds = app.menuTriggerBounds(event);
+        final bounds = app.menuTriggerBounds(event);
         app.visibilityPopupX = bounds.x;
         app.visibilityPopupY = bounds.y + bounds.height;
         app.viewportOptionsVisible = false;
@@ -179,55 +183,55 @@ class EditorToolbar {
         app.visibilityPopupVisible = !app.visibilityPopupVisible;
         app.invalidateView();
       });
-    var visibilityTip:View = compact
-      ? new Tooltip(visibility, new Text("Component visibility"),
+    final visibilityTip:View = compact
+      ? Tooltip(visibility, Text("Component visibility"),
       placement: TooltipPlacement.Below)
       : visibility;
-    controls.push(new Keyed("visibility", visibilityTip));
-    var edgeMode = new Button(compact ? "" : edgeLabel, toolStyle, () -> {
+    controls.push(Keyed("visibility", visibilityTip));
+    final edgeMode = Button(compact ? "" : edgeLabel, toolStyle, () -> {
       app.scene.setCadEdgeMode(CadEdgeModes.next(app.scene.cadEdgeMode));
       app.invalidateView();
     }, null, ButtonVariant.Navigation, null, [EditorStyles.ToolbarButton], IconName.Cube, null, null, null, null, null,
       Length.px(12.0), "CAD display: "
       + edgeLabel + ". Cycle Feature edges, All edges, Shaded.");
-    controls.push(new Keyed("cad-edge-mode", compact
-      ? new Tooltip(edgeMode, new Text("CAD display: " + edgeLabel), 0.0, 34.0) : edgeMode));
+    controls.push(Keyed("cad-edge-mode", compact
+      ? Tooltip(edgeMode, Text("CAD display: " + edgeLabel), 0.0, 34.0) : edgeMode));
 
     // While a jointed part is dragged, say whether it follows the cursor and why.
-    var dragMessage = app.perspectiveViewport?.assemblyDragMessage();
-    var mateMessage = app.perspectiveViewport?.matePickMessage();
-    var message:Null<String> = mateMessage ?? (dragMessage != null ? dragMessage
+    final dragMessage = app.perspectiveViewport?.assemblyDragMessage();
+    final mateMessage = app.perspectiveViewport?.matePickMessage();
+    final message:Null<String> = mateMessage ?? (dragMessage != null ? dragMessage
       : app.collisionSummary);
     if (message != null) {
-      var status = new MiddleEllipsisText(message, false,
+      final status = MiddleEllipsisText(message, false,
         TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
         TextStyleOverride.foreground(app.appearance.theme.tokens.textSecondary)));
-      var tip = new Tooltip(status, new Text(message),
+      final tip = Tooltip(status, Text(message),
         placement: TooltipPlacement.Below, fillAnchor: true,
         onlyWhenTruncated: true);
-      controls.push(new Keyed("viewport-status", tip));
+      controls.push(Keyed("viewport-status", tip));
     }
-    var barStyle = new LayoutStyle {
+    final barStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fixed(38.0),
       childAlignY = LayoutAlignmentY.Center,
       childGap = tiny ? 2.0 : controlGap
     };
-    var inset = tiny ? 4.0 : barInset;
-    barStyle.padding = new Insets(inset, 4.0, inset, 4.0);
+    final inset = tiny ? 4.0 : barInset;
+    barStyle.padding = Insets(inset, 4.0, inset, 4.0);
     barStyle.background = app.appearance.theme.tokens.surfaceRaised;
-    return new Row(controls, barStyle);
+    return Row(controls, barStyle);
   }
 
   static function viewAngleButton(app:ReferenceEditorApp):View {
-    return new Button(app.perspectiveViewport == null ? "Perspective" : app.perspectiveViewport.viewAngleLabel(), null,
+    return Button(app.perspectiveViewport == null ? "Perspective" : app.perspectiveViewport.viewAngleLabel(), null,
       null, null, ButtonVariant.Navigation, app.viewAngleMenuVisible, null, null, IconName.ChevronDown, null, null,
       null,
       null, null, "Choose perspective view angle", event -> {
         if (app.viewAngleMenuVisible) {
           app.viewAngleMenuVisible = false;
         } else {
-          var bounds = app.menuTriggerBounds(event);
+          final bounds = app.menuTriggerBounds(event);
           app.viewAngleMenuX = Math.max(8.0, Math.min(app.viewportWidth - 190.0, bounds.x));
           app.viewAngleMenuY = Math.max(8.0, Math.min(app.viewportHeight - 155.0, bounds.y + bounds.height));
           app.viewAngleMenuVisible = true;
@@ -238,19 +242,19 @@ class EditorToolbar {
 
   /** The 3D view and what is laid over it. */
   static function layers(app:ReferenceEditorApp, content:View, availableWidth:Float):Array<StackChild> {
-    var layers = [
-      new StackChild("scene", content, 0.0, 0.0, 0, LayoutAxis.grow(), LayoutAxis.grow()),
-      new StackChild("view-angle", viewAngleButton(app), 10.0, 10.0, 1)
+    final layers = [
+      StackChild("scene", content, 0.0, 0.0, 0, LayoutAxis.grow(), LayoutAxis.grow()),
+      StackChild("view-angle", viewAngleButton(app), 10.0, 10.0, 1)
     ];
     final workbenchLayers = app.session.workbenches().collectViewportHudLayers(app,
       availableWidth > 0 ? availableWidth : app.viewportWidth);
     for (layer in workbenchLayers) layers.push(layer);
-    var variantState = app.projectVariants.snapshot();
-    var sceneControls:Array<Keyed> = [];
-    var activeViewport = app.perspectiveViewport;
+    final variantState = app.projectVariants.snapshot();
+    final sceneControls:Array<Keyed> = [];
+    final activeViewport = app.perspectiveViewport;
     if (activeViewport != null && activeViewport.presentation != null) {
       final controlsViewport = activeViewport;
-      sceneControls.push(new Keyed("presentation",
+      sceneControls.push(Keyed("presentation",
         PresentationControls.build(controlsViewport,
         () -> app.invalidateView(),
         () -> PresentationViewportController.saveView(app, controlsViewport),
@@ -258,12 +262,12 @@ class EditorToolbar {
         () -> PresentationViewportController.editOffset(app, controlsViewport))));
     }
     if (variantState.variants.length > 0 || variantState.error != null) {
-      sceneControls.push(new Keyed("project",
+      sceneControls.push(Keyed("project",
         ProjectVariantView.build(app.projectVariants, app.appearance.theme.tokens, app.kinematicPreview != null,
         app.stopForVariants)));
     }
     if (app.missionController.hasWork()) {
-      sceneControls.push(new Keyed("mission",
+      sceneControls.push(Keyed("mission",
         MissionStatusView.build(app.missionController, app.appearance.theme.tokens, () -> {
           app.workspace.open("mission", app.workspace.isOpen("sensors") ? "sensors" : "inspector");
           app.workspace.activate("mission");
@@ -271,7 +275,7 @@ class EditorToolbar {
         })));
     }
     if (sceneControls.length > 0) {
-      layers.push(new StackChild("project-controls",
+      layers.push(StackChild("project-controls",
         app.sceneCard.layer(sceneControls,
         SceneControlsCard.summary(app.perspectiveViewport != null && app.perspectiveViewport.presentation != null
         ? PresentationControls.lastViewLabel : null,
@@ -293,9 +297,9 @@ class EditorToolbar {
   /** A command's tool, which names itself and its shortcut on hover while it has no room for its label. */
   static function action(app:ReferenceEditorApp, commandId:String, label:String, icon:IconName, compact:Bool,
       style:LayoutStyle):View {
-    var action = new CommandButton(commandId, app.commands, null, style, variant: ButtonVariant.Navigation,
+    final action = CommandButton(commandId, app.commands, null, style, variant: ButtonVariant.Navigation,
       displayLabel: compact ? "" : label, leadingIcon: icon, classes: [EditorStyles.ToolbarButton]);
-    return compact ? new Tooltip(action, new Text(label + EditorChrome.shortcutHint(app, commandId)), 0.0,
+    return compact ? Tooltip(action, Text(label + EditorChrome.shortcutHint(app, commandId)), 0.0,
       34.0) : action;
   }
 }

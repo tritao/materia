@@ -4,16 +4,12 @@ import std.collections.ReadonlyArray;
 
 /** Declared manufacturing intent, not a certificate of process or load capability. */
 class ManufacturingVariant {
-  public final id:String;
-  public final process:String;
-  public final material:String;
-  public final status:String;
   final requiredHardware:Array<{partNumber:String, quantity:Int, description:String, material:String}>;
   final pending:Array<String>;
-  public function new(id:String,
-      process:String,
-      material:String,
-      status:String,
+  public function new(public final id:String,
+      public final process:String,
+      public final material:String,
+      public final status:String,
       hardware:Array<{partNumber:String, quantity:Int, description:String, material:String}>,
       pendingChecks:Array<String>) {
     if (id == null || id == "" || process == null || process == "" || material == null || material == ""
@@ -28,10 +24,6 @@ class ManufacturingVariant {
       if (item.partNumber == "" || item.quantity <= 0) throw "Invalid variant hardware";
       materialkit.MaterialLibrary.fromSpec(item.material);
     }
-    this.id = id;
-    this.process = process;
-    this.material = material;
-    this.status = status;
     requiredHardware = [for (item in hardware) {
       partNumber: item.partNumber, quantity: item.quantity, description: item.description, material: item.material
     }];

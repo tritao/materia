@@ -14,16 +14,13 @@ import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.SimulationHarness;
 
 class RobotHost {
-  final args:Array<String>;
 
-  public function new(args:Array<String>) {
-    this.args = args;
-  }
+  public function new(final args:Array<String>) {}
 
   public function run():Void {
     var current = args.copy();
     while (true) {
-      var next = new RobotHost(current).runCycle();
+      final next = RobotHost(current).runCycle();
       if (next == null) return;
       current = next;
     }
@@ -44,18 +41,18 @@ class RobotHost {
     }
     var authorization:Null<robotkit.auth.RobotAuthorization> = null;
     if (args.contains("--server")) {
-      var authPath = optionValue("--auth=");
+      final authPath = optionValue("--auth=");
       if (authPath == null || authPath == "") throw "robotd requires --auth=FILE";
-      authorization = new robotkit.auth.RobotAuthorization(authPath);
+      authorization = robotkit.auth.RobotAuthorization(authPath);
     }
     var requestedDeployment:Null<String> = null;
-    var port = parsePort();
-    var listenAddress = parseListenAddress();
-    var robotId = parseRobotId();
-    var bulkBudgetBytes = parseBulkBudget();
-    var deploymentPath = optionValue("--deployment=");
-    var perceptionFixtureModel = optionValue("--perception-fixture-model=");
-    var deployment = deploymentPath == null ? null : new RobotDeployment(deploymentPath);
+    final port = parsePort();
+    final listenAddress = parseListenAddress();
+    final robotId = parseRobotId();
+    final bulkBudgetBytes = parseBulkBudget();
+    final deploymentPath = optionValue("--deployment=");
+    final perceptionFixtureModel = optionValue("--perception-fixture-model=");
+    final deployment = deploymentPath == null ? null : RobotDeployment(deploymentPath);
     if (optionValue("--serial=") != null || optionValue("--controller=") != null || optionValue("--target-error=")
       != null || optionValue("--baud=") != null) {
       throw "robotd: serial settings belong in --deployment";
@@ -73,21 +70,21 @@ class RobotHost {
       && deployment != null) {
       throw "robotd: perception fixture requires the demo robot";
     }
-    var behavior = parseBehavior();
-    var multiJoint = args.contains("--multi-joint");
-    var cameraFixtureStream = args.contains("--camera-fixture-stream") || perceptionFixtureModel != null;
-    var cameraFixture = args.contains("--camera-fixture") || cameraFixtureStream;
+    final behavior = parseBehavior();
+    final multiJoint = args.contains("--multi-joint");
+    final cameraFixtureStream = args.contains("--camera-fixture-stream") || perceptionFixtureModel != null;
+    final cameraFixture = args.contains("--camera-fixture") || cameraFixtureStream;
     if (cameraFixture && deployment != null) throw "robotd: --camera-fixture requires the demo robot";
     // A deployment plans on its binding's model, whose actuator rates are what the step tick can drive.
-    var profile = deployment?.profile ?? new robotkit.profile.RobotProfile();
-    var robot = deployment?.binding?.model ?? new RobotModel(multiJoint ? "demo-forklift" : "demo-arm");
+    final profile = deployment?.profile ?? robotkit.profile.RobotProfile();
+    final robot = deployment?.binding?.model ?? RobotModel(multiJoint ? "demo-forklift" : "demo-arm");
     if (deployment == null) {
-      var base = robot.addLink(new Link("base"));
+      final base = robot.addLink(Link("base"));
       if (multiJoint) {
-        var leftWheel = robot.addLink(new Link("left wheel", "link/left-wheel"));
-        var rightWheel = robot.addLink(new Link("right wheel", "link/right-wheel"));
-        var carriage = robot.addLink(new Link("fork carriage", "link/carriage"));
-        var leftWheelJoint = robot.addJoint(new Joint("left wheel joint",
+        final leftWheel = robot.addLink(Link("left wheel", "link/left-wheel"));
+        final rightWheel = robot.addLink(Link("right wheel", "link/right-wheel"));
+        final carriage = robot.addLink(Link("fork carriage", "link/carriage"));
+        final leftWheelJoint = robot.addJoint(Joint("left wheel joint",
           JointType.Continuous,
           base,
           leftWheel,
@@ -97,7 +94,7 @@ class RobotHost {
         leftWheelJoint.limits.upper = 100.0;
         leftWheelJoint.limits.effort = 100.0;
         leftWheelJoint.limits.maxAcceleration = 1.0;
-        var rightWheelJoint = robot.addJoint(new Joint("right wheel joint",
+        final rightWheelJoint = robot.addJoint(Joint("right wheel joint",
           JointType.Continuous,
           base,
           rightWheel,
@@ -107,41 +104,41 @@ class RobotHost {
         rightWheelJoint.limits.upper = 100.0;
         rightWheelJoint.limits.effort = 100.0;
         rightWheelJoint.limits.maxAcceleration = 1.0;
-        var liftJoint = robot.addJoint(new Joint("mast lift", JointType.Prismatic, base, carriage, "joint/lift"));
+        final liftJoint = robot.addJoint(Joint("mast lift", JointType.Prismatic, base, carriage, "joint/lift"));
         liftJoint.limits.lower = 0.0;
         liftJoint.limits.upper = 1.0;
         liftJoint.limits.velocity = 2.0;
         liftJoint.limits.effort = 100.0;
         liftJoint.limits.maxAcceleration = 1.0;
-        profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+        profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
           "joint/right-wheel", 0.1, 0.5),
           0.5,
           1.0,
           1.0,
           1.0);
-        profile.forkMechanism = new RobotForkConfiguration("joint/lift", 1000.0, 600.0, 1.0);
+        profile.forkMechanism = RobotForkConfiguration("joint/lift", 1000.0, 600.0, 1.0);
       } else {
-        var tool = robot.addLink(new Link("tool"));
-        var shoulder = robot.addJoint(new Joint("shoulder", JointType.Revolute, base, tool));
+        final tool = robot.addLink(Link("tool"));
+        final shoulder = robot.addJoint(Joint("shoulder", JointType.Revolute, base, tool));
         shoulder.limits.lower = -3.14;
         shoulder.limits.upper = 3.14;
         shoulder.limits.effort = 100.0;
       }
-      var mount = robot.addFrame(new robotkit.model.Frame("sensor mount", base, "demo/sensor-mount"));
+      final mount = robot.addFrame(robotkit.model.Frame("sensor mount", base, "demo/sensor-mount"));
       mount.position = [0.2, 0.0, 0.0];
       for (kind in ["joint_encoder", "imu", "lidar"]) {
-        var sensor = robot.addSensor(new robotkit.model.Sensor(kind, kind, 0, 'demo/$kind'));
+        final sensor = robot.addSensor(robotkit.model.Sensor(kind, kind, 0, 'demo/$kind'));
         sensor.frame = mount;
       }
       if (cameraFixture) {
-        var camera = robot.addSensor(new robotkit.model.Sensor("camera", "camera", 0, "demo/camera"));
+        final camera = robot.addSensor(robotkit.model.Sensor("camera", "camera", 0, "demo/camera"));
         camera.frame = mount;
         if (cameraFixtureStream) {
-          var secondCamera = robot.addSensor(new robotkit.model.Sensor("camera-right",
+          final secondCamera = robot.addSensor(robotkit.model.Sensor("camera-right",
             "camera", 0, "demo/camera-right"));
           secondCamera.frame = mount;
           if (perceptionFixtureModel == null) {
-            var oversizeCamera = robot.addSensor(new robotkit.model.Sensor("camera-oversize",
+            final oversizeCamera = robot.addSensor(robotkit.model.Sensor("camera-oversize",
               "camera",
               0,
               "demo/camera-oversize"));
@@ -150,7 +147,7 @@ class RobotHost {
         }
       }
     }
-    var blueprint = RobotRuntimeCompiler.compile(robot, profile);
+    final blueprint = RobotRuntimeCompiler.compile(robot, profile);
     if (deployment != null) {
       blueprint.ownerPeriodNs = deployment.ownerPeriodNs;
       blueprint.serialProcessingAllowanceNs = deployment.processingAllowanceNs;
@@ -172,31 +169,31 @@ class RobotHost {
             deployment.clockSyncBoundNs);
         }
         else {
-          var newServerSimulation = new SimulationHarness();
+          final newServerSimulation = SimulationHarness();
           serverSimulation = newServerSimulation;
           serverRuntime = newServerSimulation.simulation.addRobot(blueprint);
         }
         if (serverRuntime == null) throw "robotd: failed to create runtime";
-        var hostedRuntime:RobotRuntime = serverRuntime;
+        final hostedRuntime:RobotRuntime = serverRuntime;
         var fixtureTick:Null<() -> Void> = null;
         if (cameraFixtureStream) {
-          var largeFixture = perceptionFixtureModel == null || args.contains("--perception-stall-large");
-          var fixtureWidth = largeFixture ? 640 : 8;
-          var fixtureHeight = largeFixture ? 480 : 4;
-          var pixels = std.bytes.Bytes.alloc(fixtureWidth * fixtureHeight * 3);
+          final largeFixture = perceptionFixtureModel == null || args.contains("--perception-stall-large");
+          final fixtureWidth = largeFixture ? 640 : 8;
+          final fixtureHeight = largeFixture ? 480 : 4;
+          final pixels = std.bytes.Bytes.alloc(fixtureWidth * fixtureHeight * 3);
           for (index in 0...pixels.length) pixels.set(index, perceptionFixtureModel == null ? index % 251 : 51);
-          var image = new robotkit.streams.CameraImage(fixtureWidth, fixtureHeight, "rgb8", pixels);
-          final oversizeImage = perceptionFixtureModel == null ? new robotkit.streams.CameraImage(1920,
+          final image = robotkit.streams.CameraImage(fixtureWidth, fixtureHeight, "rgb8", pixels);
+          final oversizeImage = perceptionFixtureModel == null ? robotkit.streams.CameraImage(1920,
             1080,
             "rgb8",
             std.bytes.Bytes.alloc(1920 * 1080 * 3)) : null;
           var fixtureSequence = std.Int64.ofInt(0);
           var nextFixtureNs = std.Int64.ofInt(0);
           fixtureTick = () -> {
-            var now = nativekit.ffi.NativeKit.nk_time_now_ns();
+            final now = nativekit.ffi.NativeKit.nk_time_now_ns();
             if (std.Int64.compare(now, nextFixtureNs) < 0) return;
             fixtureSequence = std.Int64.add(fixtureSequence, std.Int64.ofInt(1));
-            var oversize = oversizeImage;
+            final oversize = oversizeImage;
             if (oversize != null && std.Int64.compare(fixtureSequence,
               std.Int64.ofInt(1)) == 0) {
               hostedRuntime.publishCameraFrame("demo/camera-oversize",
@@ -210,15 +207,15 @@ class RobotHost {
             nextFixtureNs = std.Int64.add(now, std.Int64.ofInt(20000000));
           };
         } else if (cameraFixture) {
-          var pixels = std.bytes.Bytes.alloc(6);
+          final pixels = std.bytes.Bytes.alloc(6);
           for (index in 0...6) pixels.set(index, index + 1);
           hostedRuntime.publishCameraFrame("demo/camera",
-            new robotkit.streams.CameraImage(2, 1, "rgb8", pixels),
+            robotkit.streams.CameraImage(2, 1, "rgb8", pixels),
             std.Int64.ofInt(1),
             std.Int64.ofInt(1),
             "camera.fixture");
         }
-        var server = new RobotServer(robot,
+        final server = RobotServer(robot,
           blueprint,
           hostedRuntime,
           serverSimulation,
@@ -230,7 +227,7 @@ class RobotHost {
           bulkBudgetBytes,
           fixtureTick,
           deployment != null ? deployment.perception
-          : perceptionFixtureModel == null ? [] : [new robotkit.deployment.PerceptionPipelineConfig("front_objects",
+          : perceptionFixtureModel == null ? [] : [robotkit.deployment.PerceptionPipelineConfig("front_objects",
           "demo/camera",
           "object_detector",
           perceptionFixtureModel,
@@ -251,14 +248,14 @@ class RobotHost {
       serverRuntime?.dispose();
       serverSimulation?.dispose();
       if (requestedDeployment != null) {
-        var restartArgs = [for (arg in args) if (!arg.startsWith("--deployment=") && arg != "--multi-joint" && arg
+        final restartArgs = [for (arg in args) if (!arg.startsWith("--deployment=") && arg != "--multi-joint" && arg
           != "--in-memory" && !arg.startsWith("--camera-fixture") && !arg.startsWith("--perception-fixture")) arg];
         restartArgs.push("--deployment=" + requestedDeployment);
         return restartArgs;
       }
       return null;
     }
-    var inMemory = args.contains("--in-memory");
+    final inMemory = args.contains("--in-memory");
     var simulation:Null<SimulationHarness> = null;
     var runtime:RobotRuntime;
     if (deployment != null) {
@@ -275,7 +272,7 @@ class RobotHost {
       runtime = RobotRuntime.create(blueprint);
     }
     else {
-      var newSimulation = new SimulationHarness();
+      final newSimulation = SimulationHarness();
       simulation = newSimulation;
       runtime = newSimulation.simulation.addRobot(blueprint);
     }
@@ -287,8 +284,8 @@ class RobotHost {
     } else {
       simulation.step(std.Int64.ofInt(1));
     }
-    var snapshot = runtime.snapshot();
-    var endpoint = deployment != null ? "serial" : inMemory ? "in-memory" : "simkit";
+    final snapshot = runtime.snapshot();
+    final endpoint = deployment != null ? "serial" : inMemory ? "in-memory" : "simkit";
     println('robotd: compiled ${robot.name} with ${blueprint.jointCount} joints via $endpoint; '
       + 'native position=${snapshot.q.get(0)}');
     runtime.dispose();
@@ -299,7 +296,7 @@ class RobotHost {
   /** `robotd identify DEVICE_PATH BAUD`: prints the unique id of the board on a serial port. */
   function identify():Void {
     if (args.length != 3) throw "usage: robotd identify DEVICE_PATH BAUD";
-    var baud = (switch Int.parse(args[2].trim()) {
+    final baud = (switch Int.parse(args[2].trim()) {
       case Ok(v): v;
       case Err(_): null;
     });
@@ -315,7 +312,7 @@ class RobotHost {
   function parsePort():Int {
     for (arg in args) {
       if (arg.startsWith("--port=")) {
-        var value = (switch Int.parse(arg.removePrefix("--port=").trim()) {
+        final value = (switch Int.parse(arg.removePrefix("--port=").trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -327,9 +324,9 @@ class RobotHost {
   }
 
   function parseBulkBudget():Int {
-    var raw = optionValue("--bulk-budget-bytes=");
+    final raw = optionValue("--bulk-budget-bytes=");
     if (raw == null) return 0;
-    var value = (switch Int.parse(raw.trim()) {
+    final value = (switch Int.parse(raw.trim()) {
       case Ok(v): v;
       case Err(_): null;
     });
@@ -339,25 +336,25 @@ class RobotHost {
   }
 
   static function isDecimal(text:String):Bool {
-    var bytes = text.utf8Bytes();
+    final bytes = text.utf8Bytes();
     for (i in 0...bytes.length) {
-      var code = bytes.get(i);
+      final code = bytes.get(i);
       if (code < "0".code || code > "9".code) return false;
     }
     return bytes.length > 0;
   }
 
   function parseListenAddress():String {
-    var value = optionValue("--listen=");
+    final value = optionValue("--listen=");
     if (value == null) return "127.0.0.1";
-    var parts = value.split(".");
+    final parts = value.split(".");
     if (parts.length != 4) throw "robotd: --listen requires an IPv4 address";
     for (part in parts) {
       if (part == ""
         || part.byteLength() > 3 || !isDecimal(part)) {
         throw "robotd: --listen requires an IPv4 address";
       }
-      var octet = (switch Int.parse(part.trim()) {
+      final octet = (switch Int.parse(part.trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -369,7 +366,7 @@ class RobotHost {
   function parseRobotId():Int {
     for (arg in args) {
       if (arg.startsWith("--robot-id=")) {
-        var value = (switch Int.parse(arg.removePrefix("--robot-id=").trim()) {
+        final value = (switch Int.parse(arg.removePrefix("--robot-id=").trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -392,7 +389,7 @@ class RobotHost {
       if (!arg.startsWith("--behavior=")) continue;
       return switch (arg.removePrefix("--behavior=")) {
         case "oscillate":
-          new OscillateBehavior();
+          OscillateBehavior();
         case value:
           throw 'robotd: unsupported behavior "$value"';
       };

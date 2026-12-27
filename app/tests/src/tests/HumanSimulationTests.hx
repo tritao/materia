@@ -23,11 +23,11 @@ class HumanSimulationTests {
   }
 
   public static function run():Void {
-    var directory = "build/human-simulation-test";
+    final directory = "build/human-simulation-test";
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.add(requirePath(TestPaths.font()));
-    var editor = new ReferenceEditorApp(fonts,
+    final editor = ReferenceEditorApp(fonts,
       directory + "/workspace.json",
       null,
       null,
@@ -38,12 +38,12 @@ class HumanSimulationTests {
     check(editor.simulation.pending(editor.sensors, editor.scene), "a new person requires a rebuild");
     check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
       "the simulation builds with a person: " + editor.simulation.error);
-    var session = editor.simulation.activeSession();
+    final session = editor.simulation.activeSession();
     check(session != null, "the application simulation has a session");
-    var live:SimSession = Present.of(session);
+    final live:SimSession = Present.of(session);
 
     // The walk starts 2.5 m along +X; a ray along +Y at chest height meets the person.
-    var start = torsoDistance(live);
+    final start = torsoDistance(live);
     check(start > 2.4 && start < 3.0, 'the person does not stand at the start of the walk: $start');
 
     // Frames without simulation ticks leave the person where the physics has them.
@@ -55,12 +55,12 @@ class HumanSimulationTests {
       editor.simulation.step();
       editor.tick();
     }
-    var walked = torsoDistance(live);
+    final walked = torsoDistance(live);
     check(walked > start + 0.3, 'the person did not walk with simulation time: $start then $walked');
     editor.dispose();
   }
 
-  static function torsoDistance(session:SimSession):Float return session.raycast(new Transform3(2.5, -3.0, 1.0),
+  static function torsoDistance(session:SimSession):Float return session.raycast(Transform3(2.5, -3.0, 1.0),
     0.0,
     1.0,
     0.0,

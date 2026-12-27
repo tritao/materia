@@ -52,7 +52,7 @@ class HumanJob {
 
   public function advance(seconds:Float):Void {
     if (seconds < 0.0) throw "A job cannot advance backwards";
-    var body = worker;
+    final body = worker;
     if (isDone()) {
       if (body != null && error == null && !cancelled) body.advance(seconds);
       return;
@@ -63,7 +63,7 @@ class HumanJob {
       startReady(body);
     }
     if (isDone()) return;
-    var current = actions[index];
+    final current = actions[index];
     current.advance(seconds);
     body.advance(seconds);
     if (current.failure() != null) {
@@ -79,7 +79,7 @@ class HumanJob {
 
   function startReady(body:HumanBody):Void {
     while (index < actions.length) {
-      var current = actions[index];
+      final current = actions[index];
       current.start(body);
       if (current.failure() != null) {
         error = 'Action $index: ${current.failure()}';

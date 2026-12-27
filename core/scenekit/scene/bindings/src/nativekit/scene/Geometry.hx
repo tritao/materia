@@ -4,13 +4,9 @@ import NativeKitScene;
 
 /** Owns one geometry resource ID in a Scene. */
 class Geometry implements std.Disposable {
-  final scene:Scene;
-  final value:nkscene_geometry_id;
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.Scene) private function new(scene:Scene, value:nkscene_geometry_id) {
-    this.scene = scene;
-    this.value = value;
+  @:allow(nativekit.scene.Scene) private function new(final scene:Scene, final value:nkscene_geometry_id) {
     scene.registerResource(dispose);
   }
 

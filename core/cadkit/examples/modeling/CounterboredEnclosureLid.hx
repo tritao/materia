@@ -19,7 +19,7 @@ class CounterboredEnclosureLid {
   private static inline final EDGE_CLEARANCE:Float = 6;
 
   public function new() {
-    var built = build();
+    final built = build();
     document = built.document;
     lid = built.lid;
     hole = built.hole;
@@ -34,32 +34,32 @@ class CounterboredEnclosureLid {
     holes:LinearPatternFeature,
     finish:BooleanFeature
   } {
-    var builder = new DocumentBuilder();
+    final builder = DocumentBuilder();
     try {
-      var width = builder.dimension("lid.width", 60);
-      var depth = builder.dimension("lid.depth", 40);
-      var thickness = builder.dimension("lid.thickness", 6);
-      var localX = builder.dimension("holes.local-x", 0);
-      var localY = builder.dimension("holes.local-y", 0);
-      var boreDiameter = builder.dimension("holes.bore-diameter", 4);
-      var recessDiameter = builder.dimension("holes.recess-diameter", 8);
-      var recessDepth = builder.dimension("holes.recess-depth", 2);
-      var columns = builder.dimension("holes.columns", 2);
-      var rows = builder.dimension("holes.rows", 2);
-      var spacingX = builder.dimension("holes.spacing-x", width.value - 2 * EDGE_CLEARANCE);
-      var spacingY = builder.dimension("holes.spacing-y", depth.value - 2 * EDGE_CLEARANCE);
+      final width = builder.dimension("lid.width", 60);
+      final depth = builder.dimension("lid.depth", 40);
+      final thickness = builder.dimension("lid.thickness", 6);
+      final localX = builder.dimension("holes.local-x", 0);
+      final localY = builder.dimension("holes.local-y", 0);
+      final boreDiameter = builder.dimension("holes.bore-diameter", 4);
+      final recessDiameter = builder.dimension("holes.recess-diameter", 8);
+      final recessDepth = builder.dimension("holes.recess-depth", 2);
+      final columns = builder.dimension("holes.columns", 2);
+      final rows = builder.dimension("holes.rows", 2);
+      final spacingX = builder.dimension("holes.spacing-x", width.value - 2 * EDGE_CLEARANCE);
+      final spacingY = builder.dimension("holes.spacing-y", depth.value - 2 * EDGE_CLEARANCE);
 
-      var lid = builder.box(width, depth, thickness);
-      var hole = builder.throughCounterbore(lid,
-        new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
+      final lid = builder.box(width, depth, thickness);
+      final hole = builder.throughCounterbore(lid,
+        SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
         localX,
         localY,
         boreDiameter,
         recessDiameter,
         recessDepth);
-      var holes = builder.linearPattern(hole, columns, spacingX, Vector.X(), rows, spacingY, Vector.Y());
-      var finish = builder.subtract(lid, holes);
+      final holes = builder.linearPattern(hole, columns, spacingX, Vector.X(), rows, spacingY, Vector.Y());
+      final finish = builder.subtract(lid, holes);
       builder.output(finish);
       return {
         document: builder.finish(),
@@ -77,9 +77,9 @@ class CounterboredEnclosureLid {
   public function resize(width:Float, depth:Float, thickness:Float):Void {
     if (width <= 2 * EDGE_CLEARANCE + 8 || depth <= 2 * EDGE_CLEARANCE + 8
       || thickness <= 2) {
-      throw new ParametricError("lid dimensions must contain the counterbored holes");
+      throw ParametricError("lid dimensions must contain the counterbored holes");
     }
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     try {
       document.parameter("lid.width").set(width);
       document.parameter("lid.depth").set(depth);

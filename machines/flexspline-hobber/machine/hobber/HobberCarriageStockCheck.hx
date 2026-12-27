@@ -21,11 +21,11 @@ class HobberCarriageStockCheck {
     finishingRequired:Bool,
     assumedStock:Bool
   } {
-    var stock = GroundStock.plate(GroundStock.STEEL, skeleton.xCarriageThickness);
-    var spacing = 2 * skeleton.bedRailCentre;
-    var allowance = 0.085 * spacing / 500;
-    var flatness = stock.flatness * spacing / 100;
-    var required = Math.min(allowance, Math.min(BLOCK_HEIGHT_VARIATION_MM, PAD_COPLANARITY_MM));
+    final stock = GroundStock.plate(GroundStock.STEEL, skeleton.xCarriageThickness);
+    final spacing = 2 * skeleton.bedRailCentre;
+    final allowance = 0.085 * spacing / 500;
+    final flatness = stock.flatness * spacing / 100;
+    final required = Math.min(allowance, Math.min(BLOCK_HEIGHT_VARIATION_MM, PAD_COPLANARITY_MM));
     return {
       stockFlatnessMm: flatness,
       hiwinMountHeightMm: allowance,
@@ -36,7 +36,7 @@ class HobberCarriageStockCheck {
     };
   }
   public static function report(skeleton:HobberSkeleton):String {
-    var r = result(skeleton);
+    final r = result(skeleton);
     return 'X plate stock flatness ${r.stockFlatnessMm} mm (ASSUMED stock) versus HIWIN mounting S1 ${r.hiwinMountHeightMm} mm '
       + 'and class $ACCURACY_CLASS block height variation ${r.blockHeightVariationMm} mm; all-pad target ${r.requiredMm} mm; preload $PRELOAD; '
       + (r.finishingRequired

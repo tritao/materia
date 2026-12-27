@@ -12,18 +12,13 @@ import spatialkit.Transform3;
 
 /** Standalone fixtures author mechanisms and work/obstacles explicitly through the kit adapters. */
 class CollisionFixture {
-  final arm:KinematicGroup;
   final reference:Array<Float>;
-  final margin:Float;
-  final contactMargin:Float;
   final hulls:Array<{hull:RobotLinkShape, tool:Bool}> = [];
   final fixtures:Array<{name:String, vertices:Array<Float>, pose:Transform3, work:Bool}> = [];
 
-  public function new(arm:KinematicGroup, reference:Array<Float>, margin:Float = 0.005, contactMargin:Float = 0.0005) {
-    this.arm = arm;
+  public function new(final arm:KinematicGroup, reference:Array<Float>, final margin:Float = 0.005,
+      final contactMargin:Float = 0.0005) {
     this.reference = reference.copy();
-    this.margin = margin;
-    this.contactMargin = contactMargin;
   }
 
   public function mechanism(name:String, link:String, vertices:Array<Float>, tool:Bool = false):Void {
@@ -33,9 +28,9 @@ class CollisionFixture {
     }
     if (index < 0) throw 'Fixture hull "$name" has unknown link "$link"';
     hulls.push({
-      hull: new RobotLinkShape(index,
+      hull: RobotLinkShape(index,
         name,
-        new robotkit.model.CollisionShape(CollisionGeometry.Convex(vertices)),
+        robotkit.model.CollisionShape(CollisionGeometry.Convex(vertices)),
         tool ? CollisionMarginClass.Tool : CollisionMarginClass.Installed),
       tool: tool
     });
@@ -50,7 +45,7 @@ class CollisionFixture {
       });
 
   public function layout():CollisionClearanceLayout {
-    var scene = new CollisionSceneBuilder(arm,
+    final scene = CollisionSceneBuilder(arm,
       reference,
       "fixture",
       margin,
@@ -58,7 +53,7 @@ class CollisionFixture {
       [for (entry in hulls) entry.hull]);
     for (entry in hulls) scene.identify(entry.hull.name, Mechanism("fixture", arm.robot.links[entry.hull.link].id));
     for (part in fixtures) {
-      var at = part.pose;
+      final at = part.pose;
       scene.addGeometry(part.name,
         part.work ? Loose : Fixture,
         CollisionGeometry.Convex(part.vertices),
@@ -66,15 +61,15 @@ class CollisionFixture {
     }
     scene.description.setGroupMargins(CollisionMarginClass.Tool, CollisionMarginClass.Work, margin, contactMargin);
     scene.bodies.declare();
-    return new CollisionClearanceLayout(scene.description, scene.bodies);
+    return CollisionClearanceLayout(scene.description, scene.bodies);
   }
 
   public function clearance():CollisionClearance {
-    var layout = layout();
-    return new CollisionClearance(arm,
+    final layout = layout();
+    return CollisionClearance(arm,
       layout.description,
       reference,
-      () -> new collisionkit.native.NativeCollisionWorld(),
+      () -> collisionkit.native.NativeCollisionWorld(),
       layout.bodies);
   }
 }

@@ -7,18 +7,11 @@ import processkit.tool.WeldSensor;
 import processkit.tool.WeldSensor.WeldReading;
 
 private class FailingStopWelderDevice implements PolledWelderDevice implements WelderOutputs implements WelderFeedback {
-  public var failOnPoll:Bool;
-  public var failOnSafe:Bool;
-  public var failOnClose:Bool;
   public var safeCalls:Int = 0;
   public var closeCalls:Int = 0;
   var pollCalls:Int = 0;
 
-  public function new(failOnPoll:Bool, failOnSafe:Bool, failOnClose:Bool) {
-    this.failOnPoll = failOnPoll;
-    this.failOnSafe = failOnSafe;
-    this.failOnClose = failOnClose;
-  }
+  public function new(public var failOnPoll:Bool, public var failOnSafe:Bool, public var failOnClose:Bool) {}
 
   public function outputs():WelderOutputs return this;
   public function feedback():WelderFeedback return this;
@@ -54,15 +47,15 @@ class WelderOwnerStopTests {
   public static function run():Void {
     // 1. Fault-path safe() and close() failures are recorded in faultDetail() rather than swallowed.
     var time = 0.0;
-    var device = new FailingStopWelderDevice(true, true, true);
-    var owner = new WelderDeviceOwner(device, () -> {
+    final device = FailingStopWelderDevice(true, true, true);
+    final owner = WelderDeviceOwner(device, () -> {
       time += 0.005;
       return time;
     }, 0.002);
-    var deadline = std.time.Clock.unixTime() + 2.0;
+    final deadline = std.time.Clock.unixTime() + 2.0;
     while (device.closeCalls == 0 && std.time.Clock.unixTime() < deadline) std.time.Clock.sleep(0.005);
     owner.close();
-    var detail = owner.faultDetail();
+    final detail = owner.faultDetail();
     if (detail == null) throw "WelderOwnerStopTests: faultDetail must be populated when poll/safe/close fail";
     check(detail.contains("poll transport lost"), 'expected poll error in "$detail"');
     check(detail.contains("safe failed: safe write failed"), 'expected safe error in "$detail"');
@@ -71,15 +64,15 @@ class WelderOwnerStopTests {
 
     // 2. Clean shutdown close() failure is also recorded in faultDetail() and reading().fault.
     var closeTime = 0.0;
-    var closeFailDevice = new FailingStopWelderDevice(false, false, true);
-    var closeOwner = new WelderDeviceOwner(closeFailDevice, () -> {
+    final closeFailDevice = FailingStopWelderDevice(false, false, true);
+    final closeOwner = WelderDeviceOwner(closeFailDevice, () -> {
       closeTime += 0.005;
       return closeTime;
     }, 0.002);
-    var readyDeadline = std.time.Clock.unixTime() + 2.0;
+    final readyDeadline = std.time.Clock.unixTime() + 2.0;
     while (!closeOwner.ready() && std.time.Clock.unixTime() < readyDeadline) std.time.Clock.sleep(0.005);
     closeOwner.close();
-    var closeDetail = closeOwner.faultDetail();
+    final closeDetail = closeOwner.faultDetail();
     if (closeDetail == null || !closeDetail.contains("close failed: close handle failed")) {
       throw 'WelderOwnerStopTests: close() failure must not be swallowed (got "$closeDetail")';
     }

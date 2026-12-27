@@ -325,7 +325,7 @@ class MoldFixtures {
       throw "Fixture is supported by a datum: " + fixture.insertId;
   };
   public static function allVolumes(plan:CastingMoldPlan):Array<MoldVolume> {
-    var result:Array<MoldVolume> = [];
+    final result:Array<MoldVolume> = [];
     for (fixture in plan.fixtures) {
       for (volume in volumes(fixture)) result.push(volume);
     }
@@ -354,9 +354,10 @@ class MoldOpenings {
     }
   };
   public static function attach(plan:CastingMoldPlan, record:PenetrationPlan):Void {
-    var matchIndex = -1, count = 0;
+    var matchIndex = -1;
+    var count = 0;
     for (i in 0...plan.openings.length) {
-      var open = plan.openings[i];
+      final open = plan.openings[i];
       if (open.panelId == record.panelId && open.operationId == record.operationId) {
         matchIndex = i;
         count++;
@@ -366,7 +367,7 @@ class MoldOpenings {
       || plan.openings[matchIndex].protection != null) {
       throw "Opening protection must have one unassigned operation";
     }
-    var open = plan.openings[matchIndex];
+    final open = plan.openings[matchIndex];
     plan.openings[matchIndex] = {
       panelId: open.panelId,
       operationId: open.operationId,
@@ -377,9 +378,9 @@ class MoldOpenings {
     };
   }
   public static function records(plan:CastingMoldPlan, ?insertId:String):Array<PenetrationPlan> {
-    var result:Array<PenetrationPlan> = [];
+    final result:Array<PenetrationPlan> = [];
     for (open in plan.openings) {
-      var protection = open.protection;
+      final protection = open.protection;
       if (protection == null) {
         if (insertId == null && open.kind == MoldOpeningKind.ExteriorOpening) {
           result.push({
@@ -412,9 +413,9 @@ class MoldOpenings {
     return result;
   }
   public static function sourceProtection(plan:CastingMoldPlan, operationId:String):OpeningProtection {
-    var matches = plan.openings.filter(open -> open.operationId == operationId && open.protection != null);
+    final matches = plan.openings.filter(open -> open.operationId == operationId && open.protection != null);
     if (matches.length != 1) throw "Expected one protected source opening: " + operationId;
-    var protection = matches[0].protection;
+    final protection = matches[0].protection;
     if (protection == null) throw "Expected protected source opening protection: " + operationId;
     return protection;
   }
@@ -436,7 +437,7 @@ class MoldOptions {
     });
 
   public static function read(raw:std.json.JsonValue):CastingMoldOptions {
-    var parsed = materia.casting.CastingRecordCodec.requireObject(raw, "mold process");
+    final parsed = materia.casting.CastingRecordCodec.requireObject(raw, "mold process");
     return readOptions(parsed);
   }
 
@@ -451,9 +452,9 @@ class MoldOptions {
         "overlapRule",
         "liftingEvidence"
       ]);
-    var joints:Array<FoundationJointProcess> = [];
+    final joints:Array<FoundationJointProcess> = [];
     for (rawJoint in arr(o, "foundationJointProcesses")) {
-      var j = materia.casting.CastingRecordCodec.requireObject(rawJoint, "mold process");
+      final j = materia.casting.CastingRecordCodec.requireObject(rawJoint, "mold process");
       obj(j, ["jointId", "materialReference", "cureEvidence"]);
       joints.push({
         jointId: text(j, "jointId"),
@@ -461,9 +462,9 @@ class MoldOptions {
         cureEvidence: strings(j, "cureEvidence")
       });
     }
-    var precision:Array<PrecisionInterface> = [];
+    final precision:Array<PrecisionInterface> = [];
     for (rawPrecision in arr(o, "precision")) {
-      var p = materia.casting.CastingRecordCodec.requireObject(rawPrecision, "mold process");
+      final p = materia.casting.CastingRecordCodec.requireObject(rawPrecision, "mold process");
       obj(p,
         [
           "insertId",
@@ -484,9 +485,9 @@ class MoldOptions {
         evidence: strings(p, "evidence")
       });
     }
-    var c = requireObj(o, "compaction");
+    final c = requireObj(o, "compaction");
     obj(c, ["method", "bedInterfaceReference", "frequencyHz", "amplitudeMm", "durationSeconds", "evidence"]);
-    var method:CompactionMethod = switch text(c, "method") {
+    final method:CompactionMethod = switch text(c, "method") {
       case "undeclared":
         Undeclared;
       case "vibration-table":
@@ -500,7 +501,7 @@ class MoldOptions {
       default:
         throw "Invalid compaction method";
     };
-    var jointIds = new Map<String, Bool>();
+    final jointIds = Map<String, Bool>();
     for (j in joints) {
       materia.casting.CastingRecordCodec.referencePath(j.jointId);
       if (jointIds.exists(j.jointId)) throw "Duplicate foundation joint process ID";
@@ -508,18 +509,18 @@ class MoldOptions {
     }
     joints.sort((a, b) -> std.Comparison.compare(a.jointId, b.jointId));
     if (text(o, "overlapRule") != "inserts-eps-datums-then-priority-id") throw "Unsupported overlap ownership rule";
-    var pose = requireObj(o, "serviceOrientation");
+    final pose = requireObj(o, "serviceOrientation");
     obj(pose, ["x", "y", "z", "qx", "qy", "qz", "qw"]);
-    var orientation:AssemblyFrame = new AssemblyFrame(number(pose, "x"), number(pose,
+    final orientation:AssemblyFrame = AssemblyFrame(number(pose, "x"), number(pose,
       "y"), number(pose, "z"), number(pose, "qx"), number(pose, "qy"), number(pose, "qz"), number(pose, "qw"));
     materia.assembly.AssemblyCodec.validateFrame(orientation);
     if (Math.abs(orientation.qx * orientation.qx + orientation.qy * orientation.qy + orientation.qz
       * orientation.qz + orientation.qw * orientation.qw - 1) > 1e-8) {
       throw "Service orientation needs unit rotation";
     }
-    var lifting:Array<LiftingQualification> = [];
+    final lifting:Array<LiftingQualification> = [];
     for (rawItem in arr(o, "liftingEvidence")) {
-      var item = materia.casting.CastingRecordCodec.requireObject(rawItem, "mold process");
+      final item = materia.casting.CastingRecordCodec.requireObject(rawItem, "mold process");
       obj(item,
         [
           "method",
@@ -531,7 +532,7 @@ class MoldOptions {
           "attachmentIds",
           "verificationReference"
         ]);
-      var liftingMethod:LiftingMethod = switch text(item, "method") {
+      final liftingMethod:LiftingMethod = switch text(item, "method") {
         case "cast-in-points":
           CastInPoints;
         case "external-cradle":
@@ -539,12 +540,12 @@ class MoldOptions {
         default:
           throw "Invalid lifting method";
       };
-      var com = requireObj(item, "centerOfMass");
+      final com = requireObj(item, "centerOfMass");
       obj(com, ["x", "y", "z"]);
-      var capacity = number(item, "capacityKg"),
-        mass = number(item, "verifiedMassKg"),
-        tolerance = number(item,
-          "positionToleranceMm");
+      final capacity = number(item, "capacityKg");
+      final mass = number(item, "verifiedMassKg");
+      final tolerance = number(item,
+        "positionToleranceMm");
       if (capacity <= 0 || mass <= 0 || tolerance < 0) throw "Invalid lifting qualification capacity/mass/tolerance";
       lifting.push({
         method: liftingMethod,
@@ -558,7 +559,7 @@ class MoldOptions {
       });
     }
     precision.sort((a, b) -> std.Comparison.compare(a.insertId, b.insertId));
-    var jigsRaw = materia.casting.CastingRecordCodec.jsonField(o, "replicationJigs");
+    final jigsRaw = materia.casting.CastingRecordCodec.jsonField(o, "replicationJigs");
     return {
       foundationJointProcesses: joints,
       replicationJigs: ReplicationJig.ReplicationJigCodec.snapshot(jigsRaw ?? std.json.JsonValue.Null),
@@ -578,8 +579,8 @@ class MoldOptions {
   }
 
   static function requireObj(o:std.json.JsonObject, k:String):std.json.JsonObject {
-    var v = materia.casting.CastingRecordCodec.jsonField(o, k);
-    var parsed = v?.asObject();
+    final v = materia.casting.CastingRecordCodec.jsonField(o, k);
+    final parsed = v?.asObject();
     if (parsed == null) throw "Invalid mold process record";
     return parsed;
   }
@@ -592,16 +593,16 @@ class MoldOptions {
   }
 
   static function arr(o:std.json.JsonObject, k:String):Array<std.json.JsonValue> {
-    var a = o.array(k);
+    final a = o.array(k);
     if (a == null) throw "Expected mold process array";
     if (a.length > 512) throw "Too many mold process records";
     return a;
   }
 
   static function strings(o:std.json.JsonObject, k:String):Array<String> {
-    var out:Array<String> = [];
+    final out:Array<String> = [];
     for (v in arr(o, k)) {
-      var s = v.asText();
+      final s = v.asText();
       if (s == null) throw "Expected evidence reference";
       if (s.trim() == ""
         || s.byteLength() > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) {
@@ -613,7 +614,7 @@ class MoldOptions {
   }
 
   static function text(o:std.json.JsonObject, k:String):String {
-    var s = o.string(k);
+    final s = o.string(k);
     if (s == null) throw "Expected mold process text";
     if (s.trim() == ""
       || s.byteLength() > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) {
@@ -626,14 +627,14 @@ class MoldOptions {
     return materia.casting.CastingRecordCodec.jsonField(o, k) == null ? null : text(o, k);
 
   static function number(o:std.json.JsonObject, k:String):Float {
-    var v = o.number(k);
+    final v = o.number(k);
     if (v == null || !Math.isFinite(v)) throw "Expected finite process number";
     return v;
   }
 
   static function nullableNumber(o:std.json.JsonObject, k:String):Null<Float> {
     if (materia.casting.CastingRecordCodec.jsonField(o, k) == null) return null;
-    var n = number(o, k);
+    final n = number(o, k);
     if (n < 0) throw "Negative process dimension/capacity";
     return n;
   }

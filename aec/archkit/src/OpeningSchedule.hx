@@ -43,7 +43,7 @@ private class OpeningGroup {
     rows.push(row);
     area += row.area;
   }
-  public function total(showCount:Bool = true):OpeningLine return new OpeningLine("",
+  public function total(showCount:Bool = true):OpeningLine return OpeningLine("",
     showCount ? title + " (" + rows.length + ")" : title, area,
     quantity: rows.length);
 
@@ -56,7 +56,7 @@ private class OpeningGroup {
       }
       return result.join(", ");
     }
-    return new OpeningLine("", distinct([for (r in rows) r.name]), area,
+    return OpeningLine("", distinct([for (r in rows) r.name]), area,
       storey: distinct([for (r in rows) r.storey]), wall: distinct([for (r in rows) r.wall]),
       width: first.width, height: first.height, sill: first.sill, operation: first.operation,
       hinge: first.hinge, swing: first.swing, specification: first.specification,
@@ -74,7 +74,7 @@ class OpeningSchedule {
   public static function supports(type:String):Bool return type == "doors" || type == "windows";
 
   public static function fromDefinition(def:ScheduleInput):OpeningQuery
-    return new OpeningQuery(def.type, def.level ?? "", def.groupBy == "" ? "storey" : def.groupBy);
+    return OpeningQuery(def.type, def.level ?? "", def.groupBy == "" ? "storey" : def.groupBy);
 
   public static function columns(type:String):Array<String> {
     final keys = ["tag", "name", "type", "storey", "wall", "width", "height", "operation"];
@@ -103,7 +103,7 @@ class OpeningSchedule {
 
   public function new(plan:Plan, q:OpeningQuery) {
     query = q;
-    final all = new OpeningGroup("Total");
+    final all = OpeningGroup("Total");
     final groups:Array<OpeningGroup> = [];
     final byKey:Map<String, OpeningGroup> = [];
     for (level in plan.levels) {
@@ -119,7 +119,7 @@ class OpeningSchedule {
           final type = block == null ? "" : OpeningTypes.typeId(block);
           final spec = plan.binding.document.byId(type);
           final label = spec == null ? "Individual" : spec.labels[0] + " #" + type;
-          final row = new OpeningLine(o.id, o.label, o.width * 0.001 * o.height * 0.001,
+          final row = OpeningLine(o.id, o.label, o.width * 0.001 * o.height * 0.001,
             level.id, level.label, wall.id, o.width, o.height, o.sill, operation, hinge, swing, label,
             plan.openingTag(o.id));
           all.add(row);
@@ -133,7 +133,7 @@ class OpeningSchedule {
           }
           var group = byKey.get(key);
           if (group == null) {
-            group = new OpeningGroup(q.groupBy == "type" ? label : q.groupBy == "size" ? size : level.label);
+            group = OpeningGroup(q.groupBy == "type" ? label : q.groupBy == "size" ? size : level.label);
             byKey.set(key, group);
             groups.push(group);
           }
@@ -169,7 +169,7 @@ class OpeningSchedule {
     case "hinge": "Hinge";
     case "swing": "Swing";
     case "area": "Area (m²)";
-    default: throw new Exception('Unknown opening column "$key"');
+    default: throw Exception('Unknown opening column "$key"');
   }
 
   public static function cell(row:OpeningLine, key:String):String {
@@ -188,7 +188,7 @@ class OpeningSchedule {
       case "hinge": row.hinge;
       case "swing": row.swing;
       case "area": '${row.area.roundTo(6)}';
-      default: throw new Exception('Unknown opening column "$key"');
+      default: throw Exception('Unknown opening column "$key"');
     }
   }
 

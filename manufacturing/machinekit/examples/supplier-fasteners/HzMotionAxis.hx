@@ -26,27 +26,27 @@ typedef HzMotionCatalogNote = {model:String, status:String};
 class HzMotionAxis extends MachineAssembly {
   public final mount = MotorMount.of("M60D-BK12-C", null, "hzmotion");
   public final motor = LeadshineServo.model("ELM2H-0400LA60F");
-  public final screw = new HzMotionDrawingScrew(400);
-  public final nut = new SfuNut("SFU1605", BallScrew.RACE_ROOT_DIAMETER);
-  public final coupling = new ShaftCoupling(14, 10, 25, 32);
+  public final screw = HzMotionDrawingScrew(400);
+  public final nut = SfuNut("SFU1605", BallScrew.RACE_ROOT_DIAMETER);
+  public final coupling = ShaftCoupling(14, 10, 25, 32);
   public function new(supplierFloating:Bool = true) {
     super();
     group("Linear axis");
     addComponent("mount", mount);
     addComponent("motor", motor);
     addMate("motor-seat", "fixed", "mount", "motor", "motor", "mountFace");
-    var tip = mount.connector("screwShoulder").frame.z - HzMotionDrawingScrew.FIXED_END;
+    final tip = mount.connector("screwShoulder").frame.z - HzMotionDrawingScrew.FIXED_END;
     addComponent("screw", screw, F.translation(0, 25, tip));
     addMemberConnector("mount", "screwSeat", F.axial(0, 25, tip));
-    addMateOnAxis("screw-turn", "continuous", "mount", "screwSeat", "screw", "input", new AssemblyVector(0, 1, 0));
+    addMateOnAxis("screw-turn", "continuous", "mount", "screwSeat", "screw", "input", AssemblyVector(0, 1, 0));
     attach("motorShaft", motor.shaft(), F.translation(0, 25, 0), "screw");
     attach("coupling", coupling, F.translation(0, 25, 16), "screw");
-    var floating = tip + screw.totalLength - 11;
+    final floating = tip + screw.totalLength - 11;
     // BF12's 6000 bearing is 8 mm wide, centered in its 20 mm housing; its DIN 471 ring holds it on the journal.
-    var support = ScrewSupportUnit.model("BF12", supplierFloating ? "hzmotion" : ScrewSupportUnit.NOMINAL);
-    var supportPose = F.compose(F.translation(0, 0, floating - 6), support.supportInFootFrame());
+    final support = ScrewSupportUnit.model("BF12", supplierFloating ? "hzmotion" : ScrewSupportUnit.NOMINAL);
+    final supportPose = F.compose(F.translation(0, 0, floating - 6), support.supportInFootFrame());
     attach("floating", support, supportPose, "mount");
-    var seat = support.ringSeatZ();
+    final seat = support.ringSeatZ();
     if (seat == null) throw "BF12 has no reviewed ring seat";
     attach("floatingRing",
       machinekit.standard.RetainingRing.forShaft(support.boreDiameter),
@@ -61,7 +61,7 @@ class HzMotionAxis extends MachineAssembly {
       "nutTravel",
       "nut",
       "travelSeat",
-      new AssemblyVector(0, 0, 1),
+      AssemblyVector(0, 0, 1),
       0,
       {lower: 0, upper: 200, velocity: null, effort: null});
     addCoupling("screw-lead", "travel", "screw-turn", 2 * Math.PI / screw.thread.signedLead());
@@ -74,7 +74,7 @@ class HzMotionAxis extends MachineAssembly {
     }
   }
   function attach(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
-    var parentPose = solvedPoses().get(parent);
+    final parentPose = solvedPoses().get(parent);
     if (parentPose == null) throw "Missing parent pose " + parent;
     addComponent(id, part, pose);
     addMemberConnector(parent, 'to-$id', F.compose(F.inverse(parentPose), pose));
@@ -85,12 +85,12 @@ class HzMotionAxis extends MachineAssembly {
     if (!ok) throw label;
   }
   public static function checkAndWrite(catalogRows:Array<HzMotionCatalogNote>):Void {
-    var axis = new HzMotionAxis();
+    final axis = HzMotionAxis();
     axis.validate();
-    var report:Array<{a:String, b:String, intersectionMm3:Float}> = [];
-    var poses:Map<String, AssemblyFrame> = axis.solvedPoses();
-    var cache = new PosedParts();
-    var pairs = [
+    final report:Array<{a:String, b:String, intersectionMm3:Float}> = [];
+    final poses:Map<String, AssemblyFrame> = axis.solvedPoses();
+    final cache = PosedParts();
+    final pairs = [
       ["mount", "motor"],
       ["mount", "motorShaft"],
       ["mount", "coupling"],
@@ -102,57 +102,63 @@ class HzMotionAxis extends MachineAssembly {
       ["floatingRing", "screw"]
     ];
     for (pair in pairs) {
-      var a = axis.components().filter(m -> m.id == pair[0])[0], b = axis.components().filter(m -> m.id == pair[1])[0];
-      var poseA = poses.get(a.id), poseB = poses.get(b.id);
+      final a = axis.components().filter(m -> m.id == pair[0])[0];
+      final b = axis.components().filter(m -> m.id == pair[1])[0];
+      final poseA = poses.get(a.id);
+      final poseB = poses.get(b.id);
       if (poseA == null || poseB == null) throw 'Missing pose for ${a.id}/${b.id}';
-      var v = cache.overlap(a.component, poseA, b.component, poseB);
+      final v = cache.overlap(a.component, poseA, b.component, poseB);
       report.push({a: a.id, b: b.id, intersectionMm3: v});
       assert(v < 1e-5, 'Drive stack clash ${a.id}/${b.id}: $v');
     }
     cache.close();
-    assert(axis.screw.designation != new BallScrew(400).designation,
+    assert(axis.screw.designation != BallScrew(400).designation,
       "Required machining profile has a distinct BOM identity");
-    var saved = axis.encode(), rebuilt = MachineAssembly.decode(saved, MachineKitComponents.standard());
-    var before = axis.billOfMaterials().lines(), after = rebuilt.billOfMaterials().lines();
+    final saved = axis.encode();
+    final rebuilt = MachineAssembly.decode(saved, MachineKitComponents.standard());
+    final before = axis.billOfMaterials().lines();
+    final after = rebuilt.billOfMaterials().lines();
     before.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     after.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     assert(materia.project.CanonicalJson.write(before) == materia.project.CanonicalJson.write(after),
       "Complete drive BOM survives saved reconstruction");
-    assert(new LeadScrew(BallScrew.race(), 400).componentType() != null, "Default base screw recipe remains available");
-    assert(new LeadScrew(BallScrew.race(), 400, "CUSTOM-END").componentType() == null,
+    assert(LeadScrew(BallScrew.race(), 400).componentType() != null, "Default base screw recipe remains available");
+    assert(LeadScrew(BallScrew.race(), 400, "CUSTOM-END").componentType() == null,
       "Code-only base screw identity cannot silently reconstruct as generic");
-    var rebuiltModel = new AssemblyModel("mm");
+    final rebuiltModel = AssemblyModel("mm");
     rebuilt.addTo(rebuiltModel, "");
-    var reopened = new AssemblyState(rebuiltModel.definition("saved-y-drive"));
+    final reopened = AssemblyState(rebuiltModel.definition("saved-y-drive"));
     for (travel in [0.0, 100, 200]) {
       reopened.setJoint("travel", travel);
       reopened.forwardKinematics();
       assert(Math.abs(reopened.joint("screw-turn") + travel * 2 * Math.PI / 5) < 1e-7, "Saved screw lead retained");
-      var p = reopened.worldPose("nut");
+      final p = reopened.worldPose("nut");
       assert(Math.abs(p.z - 120 - travel) < 1e-6, "Nut follows travel");
       assert(p.z > axis.mount.connector("screwShoulder").frame.z
         && p.z + axis.nut.bodyLength < 34 + axis.screw.totalLength - 11,
         "Nut stays on race");
     }
-    var tip = axis.mount.connector("screwShoulder").frame.z - HzMotionDrawingScrew.FIXED_END;
+    final tip = axis.mount.connector("screwShoulder").frame.z - HzMotionDrawingScrew.FIXED_END;
     assert(Math.abs(tip - 34) < 1e-6, "HZMotion prescribed end locates coupling tip");
     assert(tip - axis.motor.rating.shaftLength == 4, "Four mm shaft-end gap");
-    var couplingPose = poses.get("coupling"), shaftPose = poses.get("motorShaft");
+    final couplingPose = poses.get("coupling");
+    final shaftPose = poses.get("motorShaft");
     if (couplingPose == null || shaftPose == null) throw "Missing coupling or motorShaft pose";
-    var couplingStart = couplingPose.z, motorEnd = shaftPose.z + axis.motor.rating.shaftLength;
-    var motorEngagement = Math.min(motorEnd, couplingStart + axis.coupling.length / 2) - couplingStart;
-    var screwEngagement = couplingStart + axis.coupling.length - Math.max(tip,
+    final couplingStart = couplingPose.z;
+    final motorEnd = shaftPose.z + axis.motor.rating.shaftLength;
+    final motorEngagement = Math.min(motorEnd, couplingStart + axis.coupling.length / 2) - couplingStart;
+    final screwEngagement = couplingStart + axis.coupling.length - Math.max(tip,
       couplingStart + axis.coupling.length / 2);
     assert(Math.abs(motorEngagement - 14) < 1e-6 && Math.abs(screwEngagement - 14) < 1e-6,
       "Actual shafts engage their respective coupling halves");
     for (hole in axis.coupling.setScrews) {
-      var station = couplingStart + hole.z;
+      final station = couplingStart + hole.z;
       assert(station < couplingStart + axis.coupling.length / 2 ? station < motorEnd : station > tip,
         "Each clamp acts on a shaft, not the end gap");
     }
-    var root = std.process.Environment.variable("MATERIA_ROOT");
+    final root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to the repository root";
-    var dir = root + "/build/suppliers/hzmotion";
+    final dir = root + "/build/suppliers/hzmotion";
     if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/y-drive.assembly.json", saved).unwrap();
     std.fs.Files.writeText(dir + "/y-drive.bom.json",

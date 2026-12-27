@@ -18,7 +18,7 @@ import std.fs.Path;
 class AssemblyCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
     final extrusionHost:Null<ExtrusionWorkbenchHost> = host is ExtrusionWorkbenchHost ? host : null;
-    commands.register(new Command("extrusion.mount-selected", "Mount selected extrusion accessory…", () -> {
+    commands.register(Command("extrusion.mount-selected", "Mount selected extrusion accessory…", () -> {
       if (extrusionHost == null) return;
       try {
         extrusionHost.extrusionBrowser.useExisting(host.scene, host.scene.selectedId);
@@ -31,12 +31,12 @@ class AssemblyCommands {
       } catch (failure:Exception) host.reportFailure("Could not mount accessory: " + '$failure');
     }, null, () -> {
       if (extrusionHost == null || !host.canEditObjects()) return false;
-      var model = host.scene.extrusionPlacement.model(host.scene.selectedId);
+      final model = host.scene.extrusionPlacement.model(host.scene.selectedId);
       return model != null && (model.component() is machinekit.extrusion.ExtrusionAccessory);
     }));
-    commands.register(new Command("extrusion.frame-edit", "Edit current extrusion frame…", () -> {
+    commands.register(Command("extrusion.frame-edit", "Edit current extrusion frame…", () -> {
       if (extrusionHost == null) return;
-      var frame = host.session.extrusionFrameSettings();
+      final frame = host.session.extrusionFrameSettings();
       if (frame == null) return;
       extrusionHost.extrusionBrowser.loadFrame(frame);
       extrusionHost.extrusionBrowser.frameEnabled = true;
@@ -47,17 +47,17 @@ class AssemblyCommands {
       host.workspace.activate("extrusions");
       host.invalidateView();
     }, null, () -> extrusionHost != null && host.canEditObjects() && host.session.extrusionFrameSettings() != null));
-    commands.register(new Command("motedis.browse", "Motedis product catalog…", () -> {
+    commands.register(Command("motedis.browse", "Motedis product catalog…", () -> {
       if (extrusionHost == null) return;
       extrusionHost.extrusionBrowser.motedisEnabled = true;
       host.workspace.open("extrusions", "hierarchy");
       host.workspace.activate("extrusions");
       host.invalidateView();
     }));
-    commands.register(new Command("extrusion.detach", "Detach from slot", () -> {
+    commands.register(Command("extrusion.detach", "Detach from slot", () -> {
       host.runSceneEdit("Could not detach accessory", () -> host.scene.detachExtrusion(host.scene.selectedId));
     }, null, () -> host.canEditObjects() && host.scene.extrusionPlacement.isMounted(host.scene.selectedId)));
-    commands.register(new Command("extrusion.browse", "Extrusion library…", () -> {
+    commands.register(Command("extrusion.browse", "Extrusion library…", () -> {
       host.workspace.open("extrusions", "hierarchy");
       host.workspace.activate("extrusions");
       host.invalidateView();
@@ -67,7 +67,7 @@ class AssemblyCommands {
     registerMate(commands, host, "assembly.mate-parallel", "Mate faces: Parallel", AssemblyMateKind.Parallel);
     registerMate(commands, host, "assembly.mate-perpendicular", "Mate faces: Perpendicular",
       AssemblyMateKind.Perpendicular);
-    commands.register(new Command("assembly.check-interference", "Check interference", () -> {
+    commands.register(Command("assembly.check-interference", "Check interference", () -> {
       try host.log(InterferenceResults.summary(host.session.checkInterference()))
       catch (error:Exception) host.log("Could not check interference: " + error.message);
       host.invalidateView();
@@ -90,8 +90,8 @@ class AssemblyCommands {
         case NoAssembly: false;
       }
     }
-    commands.register(new Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
-      var id = host.scene.selectedId;
+    commands.register(Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
+      final id = host.scene.selectedId;
       if (id == null || !canConvert()) return;
       switch host.session.assemblyAuthority() {
         case LinkedAssembly(project):
@@ -111,7 +111,7 @@ class AssemblyCommands {
           host.invalidateView();
         case GeneratedAssembly:
           try {
-            var joint = host.session.convertMatesToJoint(id);
+            final joint = host.session.convertMatesToJoint(id);
             host.log("Mates replaced by joint " + joint);
           } catch (error:Exception) {
             host.log("Could not make a joint: " + '$error');
@@ -188,7 +188,7 @@ class AssemblyCommands {
 
   static function registerBlueprintExport(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,
       kind:BlueprintExportKind):Void {
-    commands.register(new Command(id, label, () -> exportBlueprint(host, kind), null, () -> {
+    commands.register(Command(id, label, () -> exportBlueprint(host, kind), null, () -> {
       if (host.documents.blocked()) return false;
       final bp = host.session.blueprintAssembly;
       if (bp == null || bp.closed || bp.assembly == null) return false;
@@ -207,10 +207,10 @@ class AssemblyCommands {
         case NoAssembly: false;
       }
     }
-    commands.register(new Command(id, label, () -> {
-      var viewport = host.perspectiveViewport;
+    commands.register(Command(id, label, () -> {
+      final viewport = host.perspectiveViewport;
       if (viewport == null || !available()) return;
-      viewport.beginMatePick(new MatePickTool(host.session, kind));
+      viewport.beginMatePick(MatePickTool(host.session, kind));
     }, null, available));
   }
 }

@@ -15,30 +15,30 @@ import spatialkit.Transform3;
 class ToolpathPosePath {
   public static function convert(toolpath:Toolpath, channel:String, rotationWeight:Float = 0.1):PosePath {
     if (toolpath == null || toolpath.points.length < 2) throw "Toolpath conversion needs at least two points";
-    var primitives:Array<PosePrimitive> = [];
-    var events:Array<PathEvent> = [];
+    final primitives:Array<PosePrimitive> = [];
+    final events:Array<PathEvent> = [];
     var distance = 0.0;
     var wasOn = false;
     for (i in 0...(toolpath.points.length - 1)) {
-      var current = toolpath.points[i];
-      var next = toolpath.points[i + 1];
+      final current = toolpath.points[i];
+      final next = toolpath.points[i + 1];
       if (current.processOn != wasOn) {
-        events.push(new PathEvent(distance, channel, EventValue.Digital(current.processOn)));
+        events.push(PathEvent(distance, channel, EventValue.Digital(current.processOn)));
         wasOn = current.processOn;
       }
-      var start = waypoint(current.work_T_tcp, current.positionTolerance, current.orientationTolerance);
-      var end = waypoint(next.work_T_tcp, next.positionTolerance, next.orientationTolerance);
+      final start = waypoint(current.work_T_tcp, current.positionTolerance, current.orientationTolerance);
+      final end = waypoint(next.work_T_tcp, next.positionTolerance, next.orientationTolerance);
       if (PoseMath.distance(start.pose, end.pose) <= 1e-12 && PoseMath.angle(start.pose, end.pose) <= 1e-12) continue;
-      var segment = new PoseLine(start, end, OrientationPolicy.Interpolated, rotationWeight, next.feedRate);
+      final segment = PoseLine(start, end, OrientationPolicy.Interpolated, rotationWeight, next.feedRate);
       primitives.push(segment);
       distance += segment.length();
     }
     if (primitives.length == 0) throw "Toolpath conversion needs a nonzero path";
-    if (wasOn) events.push(new PathEvent(distance, channel, EventValue.Digital(false)));
-    return new PosePath(toolpath.frameId, primitives, events);
+    if (wasOn) events.push(PathEvent(distance, channel, EventValue.Digital(false)));
+    return PosePath(toolpath.frameId, primitives, events);
   }
 
   static function waypoint(transform:Transform3, positionTolerance:Float, orientationTolerance:Float):PoseWaypoint {
-    return new PoseWaypoint(transform, positionTolerance, orientationTolerance);
+    return PoseWaypoint(transform, positionTolerance, orientationTolerance);
   }
 }

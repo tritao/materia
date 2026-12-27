@@ -29,11 +29,11 @@ class ProviderIsolationTests {
 }
 ';
 
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function provider(depth:Float, connector:String, recorded:Bool):Provider {
     final made = Shim.recipe(depth * 10, connector, recorded);
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     registry.register(made);
     return {type: made, registry: registry, depth: depth, connector: connector};
   }
@@ -45,7 +45,7 @@ class ProviderIsolationTests {
 
   static function verify(cad:CadDocument, host:Provider, when:String):Void {
     final root = cad.allElements().find(e -> e.property("machinekit.assembly.side") != null)
-      ?? throw new Exception("Missing assembly root");
+      ?? throw Exception("Missing assembly root");
     final rebuilt = MachineAssemblyDocuments.rebuildAssembly(root);
     check(rebuilt.components()[0].component.type == host.type, "Rebuild lost its document provider");
     var count = 0;
@@ -89,7 +89,7 @@ class ProviderIsolationTests {
     verify(b, second, "second opened");
     final text = DocumentCodec.encode(a);
     var refused = false;
-    try MachineKitRecipes.decode(text, new ComponentRegistry()).close() catch (error:Exception)
+    try MachineKitRecipes.decode(text, ComponentRegistry()).close() catch (error:Exception)
       refused = error.message.contains(ID);
     check(refused, "Empty host selection silently resolved a recipe");
     final hosted = MachineKitRecipes.decode(text);
@@ -106,13 +106,15 @@ class ProviderIsolationTests {
 
   public static function run():Void {
     for (recorded in [false, true]) {
-      final single = provider(1, "alpha", recorded), double = provider(2, "beta", recorded);
-      final thin = single.type.create(), thick = double.type.create();
+      final single = provider(1, "alpha", recorded);
+      final double = provider(2, "beta", recorded);
+      final thin = single.type.create();
+      final thick = double.type.create();
       check(thin.isRecorded() == recorded && thick.isRecorded() == recorded, "Fixture geometry path");
       check(thin.geometryCacheKey() != thick.geometryCacheKey(), "Providers shared a geometry cache entry");
       check(Math.abs(thick.massProperties().mass / thin.massProperties().mass - 2) < 1e-6,
         "Computed mass leaked across providers");
-      final assembly = new MachineAssembly();
+      final assembly = MachineAssembly();
       assembly.addComponent("shim", thin);
       final text = assembly.encode();
       var missing = false;
@@ -124,7 +126,7 @@ class ProviderIsolationTests {
       final edited = source.edit("c1", ["size" => Units.lengthMm(12)]).unwrap();
       final changed = edited.projectAssembly().unwrap().cad;
       defer changed.close();
-      final instance = changed.allElements().find(e -> e is InstanceElement) ?? throw new Exception("Missing shim");
+      final instance = changed.allElements().find(e -> e is InstanceElement) ?? throw Exception("Missing shim");
       check(Math.abs(instance.shape().volume() - 1440) < 1e-6, "Override did not change the supplied part");
       check(edited.reset("c1", "size").unwrap().values("c1").unwrap().number("size") == 10,
         "Reset lost the inherited size");

@@ -35,7 +35,7 @@ struct BaseAnchor {
 
   public static function report(anchors:Array<BaseAnchor>, ?floors:Array<ResolvedFraming.ResolvedFloorFraming>,
       ?bearings:Array<FrameBearing>):String {
-    final csv = new StringBuilder();
+    final csv = StringBuilder();
     csv.append("fastener,storey,wall,track,panel,support,mode,x_mm,y_mm,z_mm,diameter_mm,hole_mm,drill_depth_mm,grip_mm\n");
     for (a in anchors) {
       final wall = a.run.wall;
@@ -71,7 +71,7 @@ struct BaseAnchor {
     }
     if (floors != null && bearings != null) {
       for (a in bearings) {
-        final run = floors.find(f -> f.panel.id == a.spec.frame) ?? throw new Exception("Missing supported bay");
+        final run = floors.find(f -> f.panel.id == a.spec.frame) ?? throw Exception("Missing supported bay");
         csv.append([for (s in [
           a.id,
           run.storey.id,
@@ -101,13 +101,13 @@ struct BaseAnchor {
           final direct = result.foundationSupport;
           if (foundation && wall.steelBase != "foundation" && (direct == null || direct.mode != wall.steelBase
             || direct.level != level.id || direct.top != level.elevation)) {
-            throw new Exception('Missing direct ${wall.steelBase} support at wall #${wall.id}');
+            throw Exception('Missing direct ${wall.steelBase} support at wall #${wall.id}');
           }
           if (foundation && result.building.storeys.exists(s -> s.elevation < level.elevation))
-            throw new Exception('Foundation anchors require the lowest storey on #${wall.id}');
-          final run = result.walls.find(r -> r.wall.id == wall.id) ?? throw new Exception("Missing base track");
+            throw Exception('Foundation anchors require the lowest storey on #${wall.id}');
+          final run = result.walls.find(r -> r.wall.id == wall.id) ?? throw Exception("Missing base track");
           if (layout(result, run, wall.steelBase, result.anchors, true) is Err(problem)) {
-            throw new Exception(problem);
+            throw Exception(problem);
           }
         }
       }
@@ -146,7 +146,10 @@ struct BaseAnchor {
 
   static function layout(result:ResolvedFraming, run:ResolvedWallFraming, mode:String, reserved:Array<BaseAnchor>,
       apply:Bool):Result<Void, String> {
-    final level = run.storey, wall = run.wall, system = SteelFraming.preset(wall), foundation = mode != "floor";
+    final level = run.storey;
+    final wall = run.wall;
+    final system = SteelFraming.preset(wall);
+    final foundation = mode != "floor";
     final drills:Array<{entry:MemberSchedule, op:MachiningOperation}>= [];
     final tracks = run.schedule.filter(e -> e.member.role == "bottom-track");
     if (tracks.length == 0) return Err('No bottom track on #${wall.id}');
@@ -180,9 +183,9 @@ struct BaseAnchor {
             if (support == null) continue;
             drills.push({
               entry: entry,
-              op: new MachiningOperation(ConnectionHole, station,
+              op: MachiningOperation(ConnectionHole, station,
                 diameter: foundation ? bit : ConnectionPattern.hole,
-                bore: new Bore(id, cross, -m.component.height / 2, 0, 1))
+                bore: Bore(id, cross, -m.component.height / 2, 0, 1))
             });
             reserved.push(support);
             found = true;
@@ -208,7 +211,7 @@ struct BaseAnchor {
         || !support.covers(x, y)) {
         return null;
       }
-      return new BaseAnchor(id, run, track, support.id, "concrete", x, y, gauge, embed);
+      return BaseAnchor(id, run, track, support.id, "concrete", x, y, gauge, embed);
     }
     final foundation = mode == "foundation";
     for (panel in run.storey.slabs) {
@@ -222,7 +225,7 @@ struct BaseAnchor {
       }
       if (foundation) {
         if (panel.floorProfile == "" && panel.assembly == null && panel.thickness >= minimumDepth)
-          return new BaseAnchor(id, run, track, panel.id, "concrete", x, y, gauge, embed);
+          return BaseAnchor(id, run, track, panel.id, "concrete", x, y, gauge, embed);
         continue;
       }
       final floor = result.floors.find(f -> f.panel.id == panel.id);
@@ -244,13 +247,13 @@ struct BaseAnchor {
           && Math.abs(u - e.member.centerX()) < 35)) {
           continue;
         }
-        final section = item.section ?? throw new Exception("Missing floor steel section");
+        final section = item.section ?? throw Exception("Missing floor steel section");
         drills.push({
           entry: entry,
-          op: new MachiningOperation(ConnectionHole, station, diameter: ConnectionPattern.hole,
-            bore: new Bore(id, transverse, (lattice ? item.height : item.depth) / 2, 0, 1))
+          op: MachiningOperation(ConnectionHole, station, diameter: ConnectionPattern.hole,
+            bore: Bore(id, transverse, (lattice ? item.height : item.depth) / 2, 0, 1))
         });
-        return new BaseAnchor(id, run, track, panel.id, item.id, x, y, gauge, section.thickness);
+        return BaseAnchor(id, run, track, panel.id, item.id, x, y, gauge, section.thickness);
       }
     }
     return null;

@@ -23,13 +23,13 @@ private struct HomeType {
 /** Room sizes, daylight, heights and wheelchair space in a new single-family house. */
 class RoomRules {
   static final homes = [
-    new HomeType([], 10, 6, 3.5, 35),
-    new HomeType([10.5], 10, 4, 3.5, 52),
-    new HomeType([10.5, 9], 12, 6, 3.5, 72),
-    new HomeType([10.5, 9, 9], 12, 8, 4.5, 91),
-    new HomeType([10.5, 9, 9, 6.5], 12, 8, 4.5, 105),
-    new HomeType([10.5, 9, 9, 9, 6.5], 16, 8, 6, 122),
-    new HomeType([10.5, 9, 9, 9, 6.5, 6.5], 16, 10, 6, 134)
+    HomeType([], 10, 6, 3.5, 35),
+    HomeType([10.5], 10, 4, 3.5, 52),
+    HomeType([10.5, 9], 12, 6, 3.5, 72),
+    HomeType([10.5, 9, 9], 12, 8, 4.5, 91),
+    HomeType([10.5, 9, 9, 6.5], 12, 8, 4.5, 105),
+    HomeType([10.5, 9, 9, 9, 6.5], 16, 8, 6, 122),
+    HomeType([10.5, 9, 9, 9, 6.5, 6.5], 16, 10, 6, 134)
   ];
   static inline final kitchen = 6.0;
   static inline final turning = 1500.0;
@@ -40,7 +40,7 @@ class RoomRules {
   function new(plan:Plan) this.plan = plan;
 
   public static function check(plan:Plan):Array<RuleResult> {
-    final rules = new RoomRules(plan);
+    final rules = RoomRules(plan);
     rules.areas();
     for (level in plan.levels) {
       for (room in level.spaces) rules.room(level, room);
@@ -58,13 +58,17 @@ class RoomRules {
 
   function add(law:LegalText, article:String, rule:String, subject:String, found:String, required:String,
       ok:Bool, otherwise:Rule.RuleStatus = Fail):Void
-    result.push(new RuleResult(rule, subject, found, required, ok ? Pass : otherwise, law, article));
+    result.push(RuleResult(rule, subject, found, required, ok ? Pass : otherwise, law, article));
 
   static function m2(value:Float):String return RuleResult.number(value, 1) + " m²";
   static function mm(value:Float):String return RuleResult.number(value, 0) + " mm";
 
   function areas():Void {
-    var gross = 0.0, living = 0.0, cooking = 0.0, bathrooms = 0.0, bathSpaces = 0;
+    var gross = 0.0;
+    var living = 0.0;
+    var cooking = 0.0;
+    var bathrooms = 0.0;
+    var bathSpaces = 0;
     final bedrooms:Array<{label:String, area:Float}> = [];
     for (level in plan.levels) {
       for (room in level.spaces) {
@@ -86,7 +90,8 @@ class RoomRules {
         Review);
       return;
     }
-    final home = homes[bedrooms.length], name = 'T${bedrooms.length}';
+    final home = homes[bedrooms.length];
+    final name = 'T${bedrooms.length}';
     bedrooms.sort((a, b) -> std.Comparison.compare(b.area, a.area));
     for (i in 0...bedrooms.length) {
       add(LegalText.rgeu, "66", "Área do quarto", bedrooms[i].label, m2(bedrooms[i].area),
@@ -115,9 +120,10 @@ class RoomRules {
       default: false;
     });
     final floor = plan.roomMeasure(level, room);
-    final height = clearHeight(level, room), least = main ? 2400 : 2200;
+    final height = clearHeight(level, room);
+    final least = main ? 2400 : 2200;
     add(LegalText.rgeu, "65", "Pé-direito livre", room.label, mm(height), 'pelo menos ${mm(least)}', height >= least);
-    final empty = new ClearFloor(floor.parts, []);
+    final empty = ClearFloor(floor.parts, []);
     if (main) {
       shape(level, room, floor.areaM2, empty);
       daylight(level, room, floor.areaM2);
@@ -145,7 +151,7 @@ class RoomRules {
   }
 
   function furnished(level:Storey, room:Space):ClearFloor
-    return new ClearFloor(plan.roomMeasure(level, room).parts, [for (f in room.furniture) block(f)]);
+    return ClearFloor(plan.roomMeasure(level, room).parts, [for (f in room.furniture) block(f)]);
 
   /** One bathroom a wheelchair can turn in is enough for the home, so a small second one is allowed. */
   function accessibleBath():Void {
@@ -161,19 +167,21 @@ class RoomRules {
   /** A basin with knee space may cover 200 mm of the circle and a raised toilet 100 mm, by 2.9.19. */
   static function block(item:{bounds:bimkit.core.FootprintPart, role:String}):FloorSpan {
     final inset = item.role == "basin" ? 200.0 : item.role == "wc" ? 100.0 : 0.0, b = item.bounds;
-    return new FloorSpan(b.x + inset, b.east() - inset, b.y + inset, b.north() - inset);
+    return FloorSpan(b.x + inset, b.east() - inset, b.y + inset, b.north() - inset);
   }
 
   static function doorway(wall:Wall, o:Opening):FloorSpan {
-    final start = o.along, end = o.along + o.width;
-    return wall.vertical ? new FloorSpan(wall.left(), wall.right(), wall.y + start, wall.y + end)
-      : new FloorSpan(wall.x + start, wall.x + end, wall.bottom(), wall.top());
+    final start = o.along;
+    final end = o.along + o.width;
+    return wall.vertical ? FloorSpan(wall.left(), wall.right(), wall.y + start, wall.y + end)
+      : FloorSpan(wall.x + start, wall.x + end, wall.bottom(), wall.top());
   }
 
   function clearHeight(level:Storey, room:Space):Float {
     final floors = plan.building.floorFinishes.get(room.id) ?? [];
     final ceilings = plan.building.roomCeilings.get(room.id) ?? [];
-    var base = level.elevation * 1.0, top = level.elevation + level.clearHeight * 1.0;
+    var base = level.elevation * 1.0;
+    var top = level.elevation + level.clearHeight * 1.0;
     for (p in floors) base = Math.max(base, p.bottom + p.height);
     for (p in ceilings) top = Math.min(top, p.bottom);
     return top - base;
@@ -186,7 +194,8 @@ class RoomRules {
         'círculo de ${mm(circle)}', floor.holds(circle));
       return;
     }
-    final long = Math.max(room.width, room.depth), short = Math.min(room.width, room.depth);
+    final long = Math.max(room.width, room.depth);
+    final short = Math.min(room.width, room.depth);
     // Windows in the two walls furthest apart light a longer room.
     final ends = room.width > room.depth ? ["west", "east"] : ["south", "north"];
     final lit = !ends.exists(face -> !windowOn(level, room, face));

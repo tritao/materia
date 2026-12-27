@@ -31,7 +31,7 @@ struct PolygonSnap {
         return;
       }
       best = d;
-      hit = new PolygonSnap(u, v, label);
+      hit = PolygonSnap(u, v, label);
     }
     for (room in level.polygons) {
       for (p in room.corners) {
@@ -85,8 +85,8 @@ struct PolygonSnap {
       ?draft:Array<{x:Int, y:Int}>, ?moving:Corner, ?guides:Array<PlanGuide>):PolygonSnap {
     final radius = 8 / scale;
     if (draft != null && draft.length >= 3 && Math.abs(x - draft[0].x) <= radius && Math.abs(y - draft[0].y) <= radius)
-      return new PolygonSnap(draft[0].x, draft[0].y, "Close outline", null, null, true);
-    if (step <= 1) return new PolygonSnap(Math.round(x), Math.round(y), "");
+      return PolygonSnap(draft[0].x, draft[0].y, "Close outline", null, null, true);
+    if (step <= 1) return PolygonSnap(Math.round(x), Math.round(y), "");
     final hit = geometry(level, x, y, radius, moving,
       draft == null || draft.length == 0 ? null : draft[draft.length - 1]);
     if (hit != null) return hit;
@@ -96,7 +96,8 @@ struct PolygonSnap {
     var gx:Null<Float> = null, gy:Null<Float> = null;
     function align(a:Float, b:Float):Void {
       if (moving != null && a == ox && b == oy) return;
-      final dx = Math.abs(a - x), dy = Math.abs(b - y);
+      final dx = Math.abs(a - x);
+      final dy = Math.abs(b - y);
       if (dx <= radius && (gx == null || dx < Math.abs(u - x)
         || (dx == Math.abs(u - x) && (a < u || (a == u && dy < Math.abs(gx - y)))))) {
         u = Math.round(a);
@@ -126,6 +127,6 @@ struct PolygonSnap {
         gy = x;
       }
     }
-    return new PolygonSnap(u, v, gx != null || gy != null ? "Align" : "Grid", gx, gy);
+    return PolygonSnap(u, v, gx != null || gy != null ? "Align" : "Grid", gx, gy);
   }
 }

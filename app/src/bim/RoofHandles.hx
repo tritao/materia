@@ -13,7 +13,7 @@ import haxeon.ui.theme.ThemeTokens;
 /** Model-space eaves, screen-space handles. Keep picking and drawing in sync. */
 class RoofHandles {
   static function handle(frame:PlanFrame, end:RoofEnd):Rect
-    return new Rect(frame.x(end.x()) - 13, frame.y(end.y()) - 11, 26, 22);
+    return Rect(frame.x(end.x()) - 13, frame.y(end.y()) - 11, 26, 22);
 
   public static function pick(frame:PlanFrame, roof:Roof, x:Float, y:Float):Null<RoofEnd> {
     if (roof.spec.form == "hip") {
@@ -29,8 +29,9 @@ class RoofHandles {
       fonts:Null<FontCollection>, t:ThemeTokens):Void {
     for (edge in roof.surface.edges) {
       if (edge.kind == Seam) continue;
-      final a = roof.surface.vertices[edge.a], b = roof.surface.vertices[edge.b];
-      final path = new PathBuilder();
+      final a = roof.surface.vertices[edge.a];
+      final b = roof.surface.vertices[edge.b];
+      final path = PathBuilder();
       path.moveTo(frame.x(a.x), frame.y(a.y));
       path.lineTo(frame.x(b.x), frame.y(b.y));
       canvas.strokeTransient(path.build(), t.accent, edge.kind == Perimeter ? 2 : 1);
@@ -38,11 +39,12 @@ class RoofHandles {
     for (part in roof.trim) {
       if (part.label == "Parapet") {
         function strip(x:Float, y:Float, right:Float, north:Float):Void {
-          canvas.fillRoundedRect(new Rect(frame.x(x), frame.y(north), (right - x) * frame.view.scale,
+          canvas.fillRoundedRect(Rect(frame.x(x), frame.y(north), (right - x) * frame.view.scale,
             (north - y) * frame.view.scale), 0, t.accent);
         }
         for (face in part.panels.faces) {
-          final a = face[0], b = face[2];
+          final a = face[0];
+          final b = face[2];
           strip(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y));
         }
         // Draw the two base segments either side of each scupper.
@@ -63,7 +65,8 @@ class RoofHandles {
       final cut = roof.openings.find(o -> o.id == p.id);
       if (cut == null) continue;
       function ring(points:Array<bimkit.core.RoofSurface.RoofVertex>, fill:Bool):Void {
-        final path = new PathBuilder(), last = points[points.length - 1];
+        final path = PathBuilder();
+        final last = points[points.length - 1];
         path.moveTo(frame.x(last.x), frame.y(last.y));
         for (v in points) path.lineTo(frame.x(v.x), frame.y(v.y));
         final shape = path.build();
@@ -76,14 +79,16 @@ class RoofHandles {
     for (d in roof.spec.dormers) {
       final host = switch bimkit.core.RoofOpening.plane(roof.surface, d.x, d.y) {
         case Ok(found): found;
-        case Err(reason): throw new Exception('Dormer ${d.id} has no host plane: $reason');
+        case Err(reason): throw Exception('Dormer ${d.id} has no host plane: $reason');
       };
       final cut = roof.openings.find(o -> o.id == d.id);
       if (cut == null) continue;
-      final l = frame.x(cut.left()), r = frame.x(cut.right());
-      final top = frame.y(cut.north()), b = frame.y(cut.south());
+      final l = frame.x(cut.left());
+      final r = frame.x(cut.right());
+      final top = frame.y(cut.north());
+      final b = frame.y(cut.south());
       final ring = cut.polygon();
-      final border = new PathBuilder();
+      final border = PathBuilder();
       final last = ring[ring.length - 1];
       border.moveTo(frame.x(last.x), frame.y(last.y));
       for (p in ring) border.lineTo(frame.x(p.x), frame.y(p.y));
@@ -93,30 +98,32 @@ class RoofHandles {
       final acrossX = Math.abs(host.dy) > Math.abs(host.dx);
       final front = acrossX ? (host.dy > 0 ? b : top) : (host.dx > 0 ? l : r);
       if (cut.outline.length > 0 && d.overhang > 0) {
-        final eaves = new PathBuilder();
-        final points = new bimkit.core.DormerJunction(d, host, roof.spec.thickness).eaves();
+        final eaves = PathBuilder();
+        final points = bimkit.core.DormerJunction(d, host, roof.spec.thickness).eaves();
         final start = points[points.length - 1];
         eaves.moveTo(frame.x(start.x), frame.y(start.y));
         for (p in points) eaves.lineTo(frame.x(p.x), frame.y(p.y));
         canvas.strokeTransient(eaves.build(), t.accent, 0.8);
       }
-      final path = new PathBuilder();
+      final path = PathBuilder();
       if (d.form == "gable") {
         path.moveTo(acrossX ? (l + r) / 2 : l, acrossX ? top : (top + b) / 2);
         path.lineTo(acrossX ? (l + r) / 2 : r, acrossX ? b : (top + b) / 2);
         canvas.strokeTransient(path.build(), t.accent, 1);
       }
-      final window = new PathBuilder();
+      final window = PathBuilder();
       window.moveTo(acrossX ? l + 0.2 * (r - l) : front, acrossX ? front : top + 0.2 * (b - top));
       window.lineTo(acrossX ? r - 0.2 * (r - l) : front, acrossX ? front : b - 0.2 * (b - top));
       canvas.strokeTransient(window.build(), t.accent, 4);
     }
     for (s in roof.spec.skylights) {
       final cut = s.opening();
-      final left = frame.x(cut.left()), right = frame.x(cut.right());
-      final top = frame.y(cut.north()), bottom = frame.y(cut.south());
-      canvas.fillRoundedRect(new Rect(left, top, right - left, bottom - top), 0, t.surfaceRaised);
-      final path = new PathBuilder();
+      final left = frame.x(cut.left());
+      final right = frame.x(cut.right());
+      final top = frame.y(cut.north());
+      final bottom = frame.y(cut.south());
+      canvas.fillRoundedRect(Rect(left, top, right - left, bottom - top), 0, t.surfaceRaised);
+      final path = PathBuilder();
       for (inset in [0.0, s.frame.thickness * frame.view.scale]) {
         path.moveTo(left + inset, top + inset);
         path.lineTo(right - inset, top + inset);
@@ -134,12 +141,12 @@ class RoofHandles {
       for (run in part.runs) {
         function x(u:Float):Float return frame.x(run.horizontal ? u : run.centre);
         function y(u:Float):Float return frame.y(run.horizontal ? run.centre : u);
-        final path = new PathBuilder();
+        final path = PathBuilder();
         path.moveTo(x(run.start), y(run.start));
         path.lineTo(x(run.end), y(run.end));
         canvas.strokeTransient(path.build(), t.accent, 1);
         final u = run.outlet;
-        if (u != null) canvas.fillRoundedRect(new Rect(x(u) - 3, y(u) - 3, 6, 6), 1, t.accent);
+        if (u != null) canvas.fillRoundedRect(Rect(x(u) - 3, y(u) - 3, 6, 6), 1, t.accent);
       }
     }
     if (roof.spec.form == "hip") {

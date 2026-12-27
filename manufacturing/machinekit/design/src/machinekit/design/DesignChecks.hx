@@ -41,7 +41,7 @@ class DesignChecks {
       throw "Invalid blind thread relief";
     }
     minimum(out, subject + " thread engagement", Math.min(length - grip, threadDepth), minEngagement);
-    var tipLimit = reliefStart == null ? threadDepth : cylindricalDrillDepth;
+    final tipLimit = reliefStart == null ? threadDepth : cylindricalDrillDepth;
     minimum(out, subject + " screw tip gap", tipLimit - (length - grip), minTipGap);
     minimum(out, subject + " tap runout", cylindricalDrillDepth - threadDepth, 0.5);
     minimum(out, subject + " back wall", thickness - cylindricalDrillDepth - drillTip, minBack);
@@ -53,10 +53,14 @@ class DesignChecks {
       a:AssemblyFrame,
       b:AssemblyFrame,
       tolerance:Float = 0.01):Void {
-    var u = F.transformVector(a, 0, 0, 1), v = F.transformVector(b, 0, 0, 1);
-    var dot = u.x * v.x + u.y * v.y + u.z * v.z;
-    var dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, axial = dx * u.x + dy * u.y + dz * u.z;
-    var error = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - axial * axial));
+    final u = F.transformVector(a, 0, 0, 1);
+    final v = F.transformVector(b, 0, 0, 1);
+    final dot = u.x * v.x + u.y * v.y + u.z * v.z;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
+    final dz = b.z - a.z;
+    final axial = dx * u.x + dy * u.y + dz * u.z;
+    final error = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - axial * axial));
     if (error > tolerance || Math.abs(dot) < 0.999999) {
       out.error("design.fastener-axis",
         subject,
@@ -68,8 +72,8 @@ class DesignChecks {
    * This catches nearby holes and pockets as well as the outer boundary.
    */
   public static function material(out:Diagnostics, subject:String, required:Part, host:Part):Void {
-    var common = required.intersect(host);
-    var missing = required.volume() - common.volume();
+    final common = required.intersect(host);
+    final missing = required.volume() - common.volume();
     common.close();
     if (missing > 1e-5) {
       out.error("design.material-envelope",
@@ -82,7 +86,7 @@ class DesignChecks {
   public static function access(out:Diagnostics,
       subject:String, envelope:Part, obstacles:Array<{id:String, part:Part}>):Void {
     for (obstacle in obstacles) {
-      var common = envelope.intersect(obstacle.part), volume = common.volume();
+      final common = envelope.intersect(obstacle.part), volume = common.volume();
       common.close();
       if (volume > 1e-5) {
         out.error("design.access-blocked",

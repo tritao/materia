@@ -12,45 +12,49 @@ class BendingSupportChecks {
   public static function run():Void {
     BendingStrokeWindingChecks.run();
     BendingStockClearanceChecks.run();
-    var part = new BendingPartPlan(3), cell = new BendingCell(part, Reach1300, 450, 550, true);
-    var placement = new BendingSupportPlacement(cell, part.sheet);
-    var held = new SheetGrip(1, new Vec2(20, 9), true);
-    var underside = new SheetGrip(1, new Vec2(30, 9), false);
+    final part = BendingPartPlan(3);
+    final cell = BendingCell(part, Reach1300, 450, 550, true);
+    final placement = BendingSupportPlacement(cell, part.sheet);
+    final held = SheetGrip(1, Vec2(20, 9), true);
+    final underside = SheetGrip(1, Vec2(30, 9), false);
     if (placement.rejection(part.sheet.evaluate(part.sheet.flat()), held, underside) == null)
       throw "A flat supported sheet cannot expose both opposing faces for pickup";
-    var formed = part.sheet.flat();
+    final formed = part.sheet.flat();
     formed.set(2, part.sheet.bend(2).angle);
-    var next = new SheetGrip(3, new Vec2(9, 9), true, Math.PI / 2);
+    final next = SheetGrip(3, Vec2(9, 9), true, Math.PI / 2);
     if (placement.rejection(part.sheet.evaluate(formed), held, next) != null)
       throw "A formed flange must permit a supported side pickup or a clear overhang";
-    var opposite = new SheetGrip(held.wall, held.center, !held.faceA, held.rotation);
+    final opposite = SheetGrip(held.wall, held.center, !held.faceA, held.rotation);
     if (placement.rejection(part.sheet.evaluate(formed), held, opposite) == null)
       throw "Opposing grips must not rely on an unclamped edge balance";
-    var ready:Map<String, Float> = [];
-    var joints = cell.arm.ready();
+    final ready:Map<String, Float> = [];
+    final joints = cell.arm.ready();
     for (i in 0...joints.length) ready.set('arm/j${i + 1}', joints[i]);
-    var integrity = machinekit.assembly.AssemblyIntegrity.check(cell, {
+    final integrity = machinekit.assembly.AssemblyIntegrity.check(cell, {
       floorZ: 0,
       initialState: ready,
       sweepStates: [ready]
     });
     PressAssemblyIntegrityChecks.requirePressAndCell("bending support cell", integrity);
     cell.addStock(held);
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     cell.addTo(model, "");
-    var state = new AssemblyState(model.definition("support-check"));
-    var blank = state.worldPose("blank"),
-      top = state.worldConnector(cell.stockSeat.occurrence, cell.stockSeat.connector);
+    final state = AssemblyState(model.definition("support-check"));
+    final blank = state.worldPose("blank");
+    final top = state.worldConnector(cell.stockSeat.occurrence, cell.stockSeat.connector);
     if (Math.abs(blank.z - top.z - part.sheet.thickness()) > 1e-8)
       throw "Face-A-up stock penetrates its source support";
-    var shape = new BendingBlank(part.sheet).geometry(), bounds = shape.shape.bounds();
-    var low = bounds.get_min(), high = bounds.get_max(), table = state.worldPose(cell.stockSeat.occurrence);
-    var contained = blank.x + low.get_x() >= table.x - 150 && blank.x + high.get_x() <= table.x + 150
+    final shape = BendingBlank(part.sheet).geometry();
+    final bounds = shape.shape.bounds();
+    final low = bounds.get_min();
+    final high = bounds.get_max();
+    final table = state.worldPose(cell.stockSeat.occurrence);
+    final contained = blank.x + low.get_x() >= table.x - 150 && blank.x + high.get_x() <= table.x + 150
       && blank.y + low.get_y() >= table.y - 150 && blank.y + high.get_y() <= table.y + 150;
     shape.close();
     if (!contained) throw "The face-A-up blank overhangs its source table";
-    var arm = new BendingRobotGeometry(cell.arm).arm;
-    var wound = [
+    final arm = BendingRobotGeometry(cell.arm).arm;
+    final wound = [
       -0.8050260290560601,
       -2.3606591199887403,
       3.850306290533003,
@@ -58,30 +62,33 @@ class BendingSupportChecks {
       -3.9073629507626553,
       -2.3561944912465416
     ];
-    var lifted = BendingRobotGeometry.leastWound(arm, BendingRobotGeometry.lifts(arm), wound);
+    final lifted = BendingRobotGeometry.leastWound(arm, BendingRobotGeometry.lifts(arm), wound);
     if (lifted == null) throw "The supported side pickup must retain a bounded equivalent joint lift";
-    var original = arm.tcpPose(wound), equivalent = arm.tcpPose(lifted);
+    final original = arm.tcpPose(wound);
+    final equivalent = arm.tcpPose(lifted);
     if (original.translation().sub(equivalent.translation()).norm() > 1e-10
       || original.rotation().angularDistance(equivalent.rotation()) > 1e-7) {
       throw "Changing joint winding must preserve the physical TCP pose";
     }
-    var inverse = motionkit.robot.BranchIk.of(arm, motionkit.robot.HandlingPlanRunner.gripperTolerance());
-    var seeds = BendingRobotGeometry.inverseSeeds(arm, inverse, original, wound);
+    final inverse = motionkit.robot.BranchIk.of(arm, motionkit.robot.HandlingPlanRunner.gripperTolerance());
+    final seeds = BendingRobotGeometry.inverseSeeds(arm, inverse, original, wound);
     if (seeds.length == 0) throw "A reachable mounted-tool pose needs model-derived inverse branches";
     for (candidate in seeds) {
-      var actual = arm.tcpPose(candidate);
+      final actual = arm.tcpPose(candidate);
       if (actual.translation().sub(original.translation()).norm() > 1e-7
         || actual.rotation().angularDistance(original.rotation()) > 1e-6) {
         throw "A model-derived bend seed must match the complete mounted TCP pose";
       }
     }
-    var retained = BendingHandlingReach.solveFixed(arm, wound, original, Transform3.identity(), [], [], null);
+    final retained = BendingHandlingReach.solveFixed(arm, wound, original, Transform3.identity(), [], [], null);
     for (index in 0...wound.length) {
       if (Math.abs(retained[index] - wound[index]) > 1e-8)
         throw "Ordinary carried handling must retain an already conditioned reference winding";
     }
-    var unwound = BendingHandlingReach.solveFixed(arm, wound, original, Transform3.identity(), [], [], null, true);
-    var unwoundPose = arm.tcpPose(unwound), originalTurns = 0.0, selectedTurns = 0.0;
+    final unwound = BendingHandlingReach.solveFixed(arm, wound, original, Transform3.identity(), [], [], null, true);
+    final unwoundPose = arm.tcpPose(unwound);
+    var originalTurns = 0.0;
+    var selectedTurns = 0.0;
     for (i in 0...wound.length) {
       originalTurns += wound[i] * wound[i];
       selectedTurns += unwound[i] * unwound[i];

@@ -17,13 +17,13 @@ import materia.assembly.AssemblyFrames;
  * design or separately made shaft is implied. The taper is MAS BT30; rotor,
  * rear stub, drawbar/gripper envelope and mass partition are ASSUMED. */
 class HobSpindlePart extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters()
     .concat([ComponentRecipeSupport.text("role", "rotor")]);
   public static function recipeType():ComponentType {
     return recipe.get(
-      () -> new ComponentType("machinekit.hobbing.bt30-spindle-rotor", parameters(),
-        v -> new HobSpindlePart(v)).numbered(v -> v.token("role") == "rotor"
+      () -> ComponentType("machinekit.hobbing.bt30-spindle-rotor", parameters(),
+        v -> HobSpindlePart(v)).numbered(v -> v.token("role") == "rotor"
         ? "BT30-D80-INCLUDED-ROTOR" : "BT30-M12-45-PULL-STUD-ASSUMED")
         .procured(v -> v.token("role") == "rotor" ? NotSupplied : Buy(null, null,
         "MAS BT30 45 degree; head geometry assumed")) // The pull stud is bought to the standard; the rotor comes inside the cartridge purchase.
@@ -34,14 +34,14 @@ class HobSpindlePart extends MachineComponent {
     );
   }
   public function new(?overrides:ComponentValues) {
-    var v = ComponentRecipeSupport.resolve(parameters(), overrides);
+    final v = ComponentRecipeSupport.resolve(parameters(), overrides);
     super(v.token("role") == "rotor" ? "BT30-D80-INCLUDED-ROTOR" : "BT30-M12-45-PULL-STUD-ASSUMED",
       v.token("role") == "rotor" ? "BT30 cartridge rotor (included; assumed envelope)"
       : "BT30 M12 45-degree pull stud (head envelope assumed)", "steel", false, v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(machinekit.motion.PrecisionErrors.fromValues(v, []));
-    if (v.token("role") == "rotor") addFacet(new IncludedInPurchase(Bt30SpindleData.DESIGNATION));
+    if (v.token("role") == "rotor") addFacet(IncludedInPurchase(Bt30SpindleData.DESIGNATION));
     else if (v.token("role") != "pullStud") throw "unknown BT30 cartridge hardware";
   }
   override public function componentType():Null<ComponentType> return recipeType();
@@ -54,12 +54,13 @@ class HobSpindlePart extends MachineComponent {
         b.label(b.cylinderZ(7, -64, -60), "Head")
       ]), "Pull stud");
     }
-    var g = Bt30SpindleData.GAUGE_Z, rear = Bt30SpindleData.STUB_REAR;
+    final g = Bt30SpindleData.GAUGE_Z;
+    final rear = Bt30SpindleData.STUB_REAR;
     // Bought spindle drive dogs: width/radial envelope fit MAS holder slots;
     // axial projection is assumed until the cartridge drawing is received.
     function dog(x:Float, name:String):Feature
       return b.label(b.boxBetween(x - 3.3, x + 3.3, -8, 8, g, g + Bt30SpindleData.DRIVE_DOG_LENGTH), name);
-    var body = b.label(b.unionAll([
+    final body = b.label(b.unionAll([
       b.label(b.cylinderZ(Bt30SpindleData.STUB_DIAMETER / 2, rear, 0), "Stub"),
       b.label(b.cylinderZ(Bt30SpindleData.ROTOR_DIAMETER / 2, 0, g), "Rotor"),
       dog(19.65, "Drive dog +X"),

@@ -15,19 +15,19 @@ class ConvexHullVertices {
       && (!Math.isFinite(offset) || offset < 0))) {
       throw "Collision mesh data or minimum thickness is invalid";
     }
-    var directions:Array<Array<Float>> = [];
-    var supports:Array<Float> = [];
-    var minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final directions:Array<Array<Float>> = [];
+    final supports:Array<Float> = [];
+    final minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (index in 0...count) {
       for (axis in 0...3) {
-        var value = vertices.getDouble(index * 24 + axis * 8);
+        final value = vertices.getDouble(index * 24 + axis * 8);
         if (!Math.isFinite(value)) throw "Convex hull mesh has a non-finite vertex";
         minimum[axis] = Math.min(minimum[axis], value);
         maximum[axis] = Math.max(maximum[axis], value);
       }
     }
-    var diagonal = Math.sqrt(Math.pow(maximum[0] - minimum[0], 2) + Math.pow(maximum[1] - minimum[1],
+    final diagonal = Math.sqrt(Math.pow(maximum[0] - minimum[0], 2) + Math.pow(maximum[1] - minimum[1],
       2) + Math.pow(maximum[2] - minimum[2],
       2));
     var flat = false;
@@ -37,13 +37,15 @@ class ConvexHullVertices {
     for (xi in 0...3) {
       for (yi in 0...3) {
         for (zi in 0...3) {
-          var x = xi - 1, y = yi - 1, z = zi - 1;
+          final x = xi - 1;
+          final y = yi - 1;
+          final z = zi - 1;
           if (x == 0 && y == 0 && z == 0) continue;
-          var length = Math.sqrt(x * x + y * y + z * z);
-          var direction = [x / length, y / length, z / length];
+          final length = Math.sqrt(x * x + y * y + z * z);
+          final direction = [x / length, y / length, z / length];
           var support = Math.NEGATIVE_INFINITY;
           for (index in 0...count) {
-            var at = index * 24;
+            final at = index * 24;
             support = Math.max(support,
               direction[0] * vertices.getDouble(at)
               + direction[1] * vertices.getDouble(at + 8) + direction[2] * vertices.getDouble(at + 16));
@@ -54,16 +56,20 @@ class ConvexHullVertices {
         }
       }
     }
-    var result:Array<Float> = [];
-    var scale = Math.max(1.0, Math.max(diagonal, minimumThickness));
+    final result:Array<Float> = [];
+    final scale = Math.max(1.0, Math.max(diagonal, minimumThickness));
     for (i in 0...directions.length) {
       for (j in i + 1...directions.length) {
         for (k in j + 1...directions.length) {
-          var a = directions[i], b = directions[j], c = directions[k];
-          var bc = cross(b, c), ca = cross(c, a), ab = cross(a, b);
-          var determinant = dot(a, bc);
+          final a = directions[i];
+          final b = directions[j];
+          final c = directions[k];
+          final bc = cross(b, c);
+          final ca = cross(c, a);
+          final ab = cross(a, b);
+          final determinant = dot(a, bc);
           if (Math.abs(determinant) < 1e-10) continue;
-          var point = [for (axis in 0...3)(supports[i]
+          final point = [for (axis in 0...3)(supports[i]
             * bc[axis] + supports[j] * ca[axis] + supports[k] * ab[axis]) / determinant];
           var inside = true;
           for (plane in 0...directions.length) {
@@ -75,7 +81,7 @@ class ConvexHullVertices {
           if (!inside) continue;
           var duplicate = false;
           for (index in 0...(result.length / 3).toInt()) {
-            var at = index * 3;
+            final at = index * 3;
             if (Math.abs(result[at] - point[0]) <= scale * 1e-8 && Math.abs(result[at + 1] - point[1]) <= scale * 1e-8
               && Math.abs(result[at + 2] - point[2]) <= scale * 1e-8) {
               duplicate = true;
@@ -113,21 +119,22 @@ class ConvexHullVertices {
       || minimumThickness <= 0) {
       throw "Collision mesh data or minimum thickness is invalid";
     }
-    var minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (index in 0...count) {
       for (axis in 0...3) {
-        var value = vertices.getDouble(index * 24 + axis * 8);
+        final value = vertices.getDouble(index * 24 + axis * 8);
         if (!Math.isFinite(value)) throw "Convex hull mesh has a non-finite vertex";
         minimum[axis] = Math.min(minimum[axis], value);
         maximum[axis] = Math.max(maximum[axis], value);
       }
     }
-    var diagonal = Math.sqrt(Math.pow(maximum[0] - minimum[0], 2) + Math.pow(maximum[1] - minimum[1],
+    final diagonal = Math.sqrt(Math.pow(maximum[0] - minimum[0], 2) + Math.pow(maximum[1] - minimum[1],
       2) + Math.pow(maximum[2] - minimum[2],
       2));
-    var origin = [for (axis in 0...3) vertices.getDouble(axis * 8)];
-    var first = -1, longest = 0.0;
+    final origin = [for (axis in 0...3) vertices.getDouble(axis * 8)];
+    var first = -1;
+    var longest = 0.0;
     for (index in 1...count) {
       var distance = 0.0;
       for (axis in 0...3) distance += Math.pow(vertices.getDouble(index * 24 + axis * 8) - origin[axis], 2);
@@ -138,16 +145,17 @@ class ConvexHullVertices {
     }
     var flat = first < 0 || longest <= diagonal * diagonal * 1e-16;
     if (!flat) {
-      var direction = [for (axis in 0...3) vertices.getDouble(first * 24 + axis * 8) - origin[axis]];
-      var normal = [0.0, 0.0, 0.0], widest = 0.0;
+      final direction = [for (axis in 0...3) vertices.getDouble(first * 24 + axis * 8) - origin[axis]];
+      var normal = [0.0, 0.0, 0.0];
+      var widest = 0.0;
       for (index in 1...count) {
-        var delta = [for (axis in 0...3) vertices.getDouble(index * 24 + axis * 8) - origin[axis]];
-        var cross = [
+        final delta = [for (axis in 0...3) vertices.getDouble(index * 24 + axis * 8) - origin[axis]];
+        final cross = [
           direction[1] * delta[2] - direction[2] * delta[1],
           direction[2] * delta[0] - direction[0] * delta[2],
           direction[0] * delta[1] - direction[1] * delta[0]
         ];
-        var area = cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2];
+        final area = cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2];
         if (area > widest) {
           widest = area;
           normal = cross;
@@ -166,7 +174,7 @@ class ConvexHullVertices {
     }
     if (!flat) {
       try {
-        var hull = fromMesh(vertices, count);
+        final hull = fromMesh(vertices, count);
         return {vertices: hull, warning: null, errorRatio: supportErrorRatio(vertices, count, hull, diagonal)};
       } catch (_:Exception) {
         // Fall back to a bounding box with a warning when hull sampling fails.
@@ -174,12 +182,12 @@ class ConvexHullVertices {
     }
     for (axis in 0...3) {
       if (maximum[axis] - minimum[axis] < minimumThickness) {
-        var center = (minimum[axis] + maximum[axis]) * 0.5;
+        final center = (minimum[axis] + maximum[axis]) * 0.5;
         minimum[axis] = center - minimumThickness * 0.5;
         maximum[axis] = center + minimumThickness * 0.5;
       }
     }
-    var box:Array<Float> = [];
+    final box:Array<Float> = [];
     for (index in 0...8) {
       for (axis in 0...3) box.push((index & (1 << axis)) == 0 ? minimum[axis] : maximum[axis]);
     }
@@ -196,18 +204,20 @@ class ConvexHullVertices {
     if (diagonal <= 0) return 0.0;
     var maximum = 0.0;
     for (sample in 0...128) {
-      var z = 1.0 - 2.0 * (sample + 0.5) / 128.0;
-      var radius = Math.sqrt(Math.max(0.0, 1.0 - z * z));
-      var angle = sample * Math.PI * (3.0 - Math.sqrt(5.0));
-      var x = radius * Math.cos(angle), y = radius * Math.sin(angle);
-      var meshSupport = Math.NEGATIVE_INFINITY, hullSupport = Math.NEGATIVE_INFINITY;
+      final z = 1.0 - 2.0 * (sample + 0.5) / 128.0;
+      final radius = Math.sqrt(Math.max(0.0, 1.0 - z * z));
+      final angle = sample * Math.PI * (3.0 - Math.sqrt(5.0));
+      final x = radius * Math.cos(angle);
+      final y = radius * Math.sin(angle);
+      var meshSupport = Math.NEGATIVE_INFINITY;
+      var hullSupport = Math.NEGATIVE_INFINITY;
       for (index in 0...count) {
-        var at = index * 24;
+        final at = index * 24;
         meshSupport = Math.max(meshSupport,
           x * mesh.getDouble(at) + y * mesh.getDouble(at + 8) + z * mesh.getDouble(at + 16));
       }
       for (index in 0...(hull.length / 3).toInt()) {
-        var at = index * 3;
+        final at = index * 3;
         hullSupport = Math.max(hullSupport, x * hull[at] + y * hull[at + 1] + z * hull[at + 2]);
       }
       maximum = Math.max(maximum, meshSupport - hullSupport);
@@ -220,26 +230,29 @@ class ConvexHullVertices {
       || count < 4 || vertices.length < count * 24) {
       throw "Convex hull needs at least four 3D mesh vertices";
     }
-    var result:Array<Float> = [];
-    var selected = new Map<Int, Bool>();
+    final result:Array<Float> = [];
+    final selected = Map<Int, Bool>();
     for (sample in 0...MAX_VERTICES) {
-      var x:Float, y:Float, z:Float;
+      var x:Float;
+      var y:Float;
+      var z:Float;
       if (sample < 6) {
         x = sample == 0 ? 1.0 : sample == 1 ? -1.0 : 0.0;
         y = sample == 2 ? 1.0 : sample == 3 ? -1.0 : 0.0;
         z = sample == 4 ? 1.0 : sample == 5 ? -1.0 : 0.0;
       } else {
-        var step = sample - 6;
+        final step = sample - 6;
         z = 1.0 - 2.0 * (step + 0.5) / (MAX_VERTICES - 6);
-        var radius = Math.sqrt(Math.max(0.0, 1.0 - z * z));
-        var angle = step * Math.PI * (3.0 - Math.sqrt(5.0));
+        final radius = Math.sqrt(Math.max(0.0, 1.0 - z * z));
+        final angle = step * Math.PI * (3.0 - Math.sqrt(5.0));
         x = radius * Math.cos(angle);
         y = radius * Math.sin(angle);
       }
-      var best = -1, score = Math.NEGATIVE_INFINITY;
+      var best = -1;
+      var score = Math.NEGATIVE_INFINITY;
       for (index in 0...count) {
-        var at = index * 24;
-        var projected = x * vertices.getDouble(at) + y * vertices.getDouble(at + 8) + z * vertices.getDouble(at + 16);
+        final at = index * 24;
+        final projected = x * vertices.getDouble(at) + y * vertices.getDouble(at + 8) + z * vertices.getDouble(at + 16);
         if (projected > score) {
           score = projected;
           best = index;
@@ -247,7 +260,7 @@ class ConvexHullVertices {
       }
       if (!selected.exists(best)) {
         selected.set(best, true);
-        var at = best * 24;
+        final at = best * 24;
         for (axis in 0...3) result.push(vertices.getDouble(at + axis * 8));
       }
     }

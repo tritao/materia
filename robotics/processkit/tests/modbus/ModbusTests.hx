@@ -16,19 +16,19 @@ class ModbusTests {
     check(rejected);
   }
   public static function main():Void {
-    var r = new ModbusRegister(123, 0.01);
+    final r = ModbusRegister(123, 0.01);
     check(r.encode(8.0) == 800);
     check(r.decode(2400) == 24.0);
     rejects(() -> r.encode(-1.0));
     rejects(() -> r.encode(1000));
-    rejects(() -> new ModbusRegister(65536));
-    rejects(() -> new ModbusRegister(1, 0));
+    rejects(() -> ModbusRegister(65536));
+    rejects(() -> ModbusRegister(1, 0));
     for (id in [0, 1, 65535]) {
-      var pdu = ModbusFrame.writeHolding(123, 800);
-      var bytes = new ModbusFrame(id, 1, pdu).encode();
+      final pdu = ModbusFrame.writeHolding(123, 800);
+      final bytes = ModbusFrame(id, 1, pdu).encode();
       check(bytes.length == 12);
       check(bytes.get(7) == 6);
-      var frame = ModbusFrame.decode(bytes);
+      final frame = ModbusFrame.decode(bytes);
       check(frame.transaction == id);
       check(frame.unit == 1);
       check(ModbusFrame.word(frame.pdu, 1) == 123);
@@ -36,30 +36,30 @@ class ModbusTests {
       bytes.set(2, 1);
       rejects(() -> ModbusFrame.decode(bytes));
     }
-    var read = ModbusFrame.readHolding(65535, 1);
+    final read = ModbusFrame.readHolding(65535, 1);
     check(ModbusFrame.word(read, 1) == 65535);
     rejects(() -> ModbusFrame.readHolding(65535, 2));
     rejects(() -> ModbusFrame.readHolding(0, 126));
     rejects(() -> ModbusFrame.decode(Bytes.alloc(7)));
     rejects(() -> r.encode(Math.POSITIVE_INFINITY));
-    var map = new ModbusWelderMap(1,
+    final map = ModbusWelderMap(1,
       100,
       1,
-      new ModbusRegister(101, 0.01),
-      new ModbusRegister(102, 0.01),
+      ModbusRegister(101, 0.01),
+      ModbusRegister(102, 0.01),
       200,
       1,
       2,
       4,
-      new ModbusRegister(201, 0.1),
-      new ModbusRegister(202, 0.01),
-      new ModbusRegister(203),
+      ModbusRegister(201, 0.1),
+      ModbusRegister(202, 0.01),
+      ModbusRegister(203),
       103,
       200);
     check(map.wire.encode(8) == 800);
     check(map.current.decode(2400) == 240);
     check(map.leaseMs == 200);
-    rejects(() -> new ModbusWelderMap(1,
+    rejects(() -> ModbusWelderMap(1,
       100,
       1,
       map.wire,
@@ -73,7 +73,7 @@ class ModbusTests {
       map.power,
       103,
       200));
-    rejects(() -> new ModbusWelderMap(1,
+    rejects(() -> ModbusWelderMap(1,
       100,
       1,
       map.wire,
@@ -87,27 +87,27 @@ class ModbusTests {
       map.power,
       103,
       5000));
-    var encoded = new ModbusFrame(42, 1, ModbusFrame.writeHolding(100, 1)).encode();
+    final encoded = ModbusFrame(42, 1, ModbusFrame.writeHolding(100, 1)).encode();
     for (split in 1...encoded.length) {
-      var stream = new ModbusFrameStream();
+      final stream = ModbusFrameStream();
       stream.feed(Bytes.view(encoded, 0, split));
       check(stream.next() == null);
       stream.feed(Bytes.view(encoded, split, encoded.length - split));
-      var packet = stream.next();
+      final packet = stream.next();
       check(packet != null && packet.transaction == 42);
       check(stream.next() == null);
     }
-    var coalesced = Bytes.alloc(encoded.length * 2);
+    final coalesced = Bytes.alloc(encoded.length * 2);
     coalesced.blit(0, encoded, 0, encoded.length);
     coalesced.blit(encoded.length, encoded, 0, encoded.length);
-    var stream = new ModbusFrameStream();
+    final stream = ModbusFrameStream();
     stream.feed(coalesced);
     check(stream.next() != null);
     check(stream.next() != null);
     check(stream.next() == null);
-    var bad = Bytes.alloc(7);
+    final bad = Bytes.alloc(7);
     bad.set(5, 255);
-    var invalidStream = new ModbusFrameStream();
+    final invalidStream = ModbusFrameStream();
     invalidStream.feed(bad);
     rejects(() -> invalidStream.next());
     check(!processkit.tool.WeldSensor.valid([0, 0, 0, 0, 4, 0]));

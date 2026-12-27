@@ -18,44 +18,47 @@ class PreparedSceneCodec {
       parts:Array<materia.project.SceneArtifact.SceneArtifactPart>):Array<PreparedProjectPart> {
     if (bytes.length > LIMIT) throw "Prepared cache is too large";
     if (bytes.length < 40 || bytes.getInt32(0) != 0x5052544d) throw "Invalid prepared cache header";
-    var end = bytes.length - 32;
-    var digest = Sha256.digest(Bytes.view(bytes, 0, end));
+    final end = bytes.length - 32;
+    final digest = Sha256.digest(Bytes.view(bytes, 0, end));
     for (i in 0...32) {
       if (bytes.get(end + i) != digest.get(i)) throw "Prepared cache checksum mismatch";
     }
-    var length = bytes.getInt32(4);
+    final length = bytes.getInt32(4);
     if (length <= 0 || length > end - 8) throw "Invalid prepared cache metadata";
-    var entries = JsonText.parse(bytes.getString(8, length), "the prepared cache metadata").asList();
+    final entries = JsonText.parse(bytes.getString(8, length), "the prepared cache metadata").asList();
     if (entries == null || entries.length != parts.length) throw "Prepared cache part count mismatch";
     var offset = 8 + length;
-    var result:Array<PreparedProjectPart> = [];
+    final result:Array<PreparedProjectPart> = [];
     for (i in 0...parts.length) {
-      var source = parts[i], entry = entries[i].asObject();
+      final source = parts[i];
+      final entry = entries[i].asObject();
       if (entry == null || entry.string("id") != source.id) throw "Prepared cache part identity mismatch";
-      var hullCountOpt = entry.int("hullCount");
+      final hullCountOpt = entry.int("hullCount");
       if (hullCountOpt == null) throw "Invalid prepared hull count";
-      var hullCount:Int = hullCountOpt;
+      final hullCount:Int = hullCountOpt;
       if (hullCount < 12 || hullCount > spatialkit.ConvexHullVertices.MAX_VERTICES * 3
         || hullCount % 3 != 0) {
         throw "Invalid prepared hull count";
       }
-      var size = source.vertexCount * 12;
+      final size = source.vertexCount * 12;
       if (size <= 0 || size > ((end - offset - (21 + hullCount) * 8) / 2).toInt()) throw "Invalid prepared streams";
       function numbers(count:Int):Array<Float> {
-        var values:Array<Float> = [];
+        final values:Array<Float> = [];
         for (_ in 0...count) {
           values.push(bytes.getDouble(offset));
           offset += 8;
         }
         return values;
       }
-      var minimum = numbers(3), maximum = numbers(3), scalars = numbers(3);
+      final minimum = numbers(3);
+      final maximum = numbers(3);
+      final scalars = numbers(3);
       finiteArray(minimum, 3);
       finiteArray(maximum, 3);
       for (axis in 0...3) {
         if (minimum[axis] > maximum[axis]) throw "Invalid prepared bounds";
       }
-      var materialId = entry.string("materialId");
+      final materialId = entry.string("materialId");
       var physical:AssemblyPhysicalPart = {
         id: source.id,
         materialId: materialId ?? "",
@@ -68,7 +71,8 @@ class PreparedSceneCodec {
         collisionWarning: entry.string("collisionWarning")
       };
       physical = ProjectScenePreparation.restoreAuthoredMass(source, physical);
-      var positions = Bytes.view(bytes, offset, size), normals = Bytes.view(bytes, offset + size, size);
+      final positions = Bytes.view(bytes, offset, size);
+      final normals = Bytes.view(bytes, offset + size, size);
       offset += size * 2;
       if (physical.id != source.id || materialId == null || !Math.isFinite(physical.volume) || physical.volume
         < 0 || !Math.isFinite(physical.density) || physical.density <= 0) {
@@ -81,7 +85,7 @@ class PreparedSceneCodec {
         throw "Invalid prepared collision hull";
       }
       finiteArray(physical.collisionHull, physical.collisionHull.length);
-      var errorRatio = physical.collisionErrorRatio;
+      final errorRatio = physical.collisionErrorRatio;
       if (errorRatio == null || !Math.isFinite(errorRatio)) throw "Invalid prepared hull error";
       result.push({
         id: source.id,
@@ -94,26 +98,26 @@ class PreparedSceneCodec {
   }
 
   public static function encode(parts:Array<PreparedProjectPart>):Bytes {
-    var entries:Array<JsonValue> = [for (part in parts) {
-      var hull = part.physical.collisionHull;
+    final entries:Array<JsonValue> = [for (part in parts) {
+      final hull = part.physical.collisionHull;
       if (hull == null) throw "Missing collision hull";
       JsonValue.Object(JsonObject.of([
-        new JsonField("id", JsonValue.Text(part.id)),
-        new JsonField("materialId",
+        JsonField("id", JsonValue.Text(part.id)),
+        JsonField("materialId",
           part.physical.materialId == null ? JsonValue.Null : JsonValue.Text(part.physical.materialId)),
-        new JsonField("collisionWarning",
+        JsonField("collisionWarning",
           part.physical.collisionWarning == null ? JsonValue.Null : JsonValue.Text(part.physical.collisionWarning)),
-        new JsonField("hullCount", JsonValue.Integer(Int64.ofInt(hull.length)))
+        JsonField("hullCount", JsonValue.Integer(Int64.ofInt(hull.length)))
       ]));
     }];
-    var metadata = Bytes.ofString(Json.print(JsonValue.List(entries)));
-    var output = new BytesBuffer();
+    final metadata = Bytes.ofString(Json.print(JsonValue.List(entries)));
+    final output = BytesBuffer();
     output.addInt32(0x5052544d);
     output.addInt32(metadata.length);
     output.add(metadata);
     for (part in parts) {
-      var errorRatio = part.physical.collisionErrorRatio;
-      var hull = part.physical.collisionHull;
+      final errorRatio = part.physical.collisionErrorRatio;
+      final hull = part.physical.collisionHull;
       if (errorRatio == null || hull == null) throw "Missing collision properties";
       // Preserve every float64 bit, including small inertias and signed zero. JSON is only for labels.
       for (values in [
@@ -129,9 +133,9 @@ class PreparedSceneCodec {
       output.add(part.geometry.positions);
       output.add(part.geometry.normals);
     }
-    var payload = output.getBytes();
+    final payload = output.getBytes();
     if (payload.length > LIMIT - 32) throw "Prepared data is too large";
-    var bytes = Bytes.alloc(payload.length + 32);
+    final bytes = Bytes.alloc(payload.length + 32);
     bytes.blit(0, payload, 0, payload.length);
     bytes.blit(payload.length, Sha256.digest(payload), 0, 32);
     return bytes;

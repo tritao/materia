@@ -28,35 +28,38 @@ class SfuFamilyChecks {
     check(failed, label);
   }
   static function bom(axis:MachineAssembly):String {
-    var lines = axis.billOfMaterials().lines();
+    final lines = axis.billOfMaterials().lines();
     lines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     return materia.project.CanonicalJson.write(lines);
   }
   public static function main():Void {
-    var rows:Array<std.json.JsonValue> = [],
-      assembly = new MachineAssembly(),
-      registry = MachineKitComponents.standard();
-    rejects(() -> new SfuNut("SFU2005"), "Require explicit root");
-    rejects(() -> new DsgNutHousing("DSG20H"), "Require explicit thread depths");
+    final rows:Array<std.json.JsonValue> = [];
+    final assembly = MachineAssembly();
+    final registry = MachineKitComponents.standard();
+    rejects(() -> SfuNut("SFU2005"), "Require explicit root");
+    rejects(() -> DsgNutHousing("DSG20H"), "Require explicit thread depths");
     rejects(() -> ScrewSupportUnit.model("FK17", "vallder"), "Quarantine FK17 flange discrepancy");
     rejects(() -> ScrewSupportUnit.model("FF17", "vallder"), "Quarantine FF17 flange discrepancy");
     for (model in SfuFamilyData.nutModels()) {
-      var s = SfuFamilyData.nut(model),
-        root = s.diameter - 4,
-        nut = new SfuNut(model, root),
-        housingModel = "DSG" + s.diameter.toInt() + "H",
-        housing = new DsgNutHousing(housingModel,
-          10,
-          10);
-      var body = nut.geometry(), holder = housing.geometry();
+      final s = SfuFamilyData.nut(model);
+      final root = s.diameter - 4;
+      final nut = SfuNut(model, root);
+      final housingModel = "DSG" + s.diameter.toInt() + "H";
+      final housing = DsgNutHousing(housingModel,
+        10,
+        10);
+      final body = nut.geometry();
+      final holder = housing.geometry();
       check(body.valid() && holder.valid(), "Valid SFU/DSG " + model);
-      var posed = body.placed(new Location(new Plane(new Vector(0, housing.spec.shaftHeight, -s.offset - s.thickness),
+      final posed = body.placed(Location(Plane(Vector(0, housing.spec.shaftHeight, -s.offset - s.thickness),
         Vector.Y(),
         Vector.Z())));
-      var common = holder.intersect(posed), overlap = common.volume();
+      final common = holder.intersect(posed);
+      final overlap = common.volume();
       check(overlap < 0.001, "Nut/housing seats " + model + ": " + overlap);
       common.close();
-      var points = nut.boltPattern(), other = housing.flangePattern();
+      final points = nut.boltPattern();
+      final other = housing.flangePattern();
       for (i in 0...points.length) {
         check(Math.abs(-points[i].y - other[i].x) + Math.abs(points[i].x - other[i].y)
           < 1e-6,
@@ -64,37 +67,37 @@ class SfuFamilyChecks {
       }
       for (c in housing.connectors()) {
         if (c.name.startsWith("baseBolt")) {
-          var probe = PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0, c.frame.z), Vector.Y(), 1,
-            0.1, 9.9)),
-            hit = holder.intersect(probe);
+          final probe = PartRecordings.evaluate(b -> b.cylinderAlong(Vector(c.frame.x, 0, c.frame.z), Vector.Y(), 1,
+            0.1, 9.9));
+          final hit = holder.intersect(probe);
           check(hit.volume() < 0.001, "DSG base thread direction");
           hit.close();
           probe.close();
         }
       }
       for (p in other) {
-        var probe = PartRecordings.evaluate(b -> b.cylinderZ(1, 0.1, 9.9, p.x, housing.spec.shaftHeight + p.y)),
-          hit = holder.intersect(probe);
+        final probe = PartRecordings.evaluate(b -> b.cylinderZ(1, 0.1, 9.9, p.x, housing.spec.shaftHeight + p.y));
+        final hit = holder.intersect(probe);
         check(hit.volume() < 0.001, "DSG flange thread direction");
         hit.close();
         probe.close();
       }
-      var shaft = new LeadScrew(new LeadScrewThread(Ball,
-        s.diameter, s.pitch, 1, RightHand, root), 200),
-        shaftPart = shaft.geometry();
-      var shifted = shaftPart.translated(new Vector(0,
-        housing.spec.shaftHeight, -50)),
-        touch = holder.intersect(shifted);
+      final shaft = LeadScrew(LeadScrewThread(Ball,
+        s.diameter, s.pitch, 1, RightHand, root), 200);
+      final shaftPart = shaft.geometry();
+      final shifted = shaftPart.translated(Vector(0,
+        housing.spec.shaftHeight, -50));
+      final touch = holder.intersect(shifted);
       check(touch.volume() < 0.001, "Screw clears housing");
       touch.close();
       shifted.close();
       shaftPart.close();
-      var offset = (s.diameter - 16) * 60 + (s.pitch == 10 ? 140 : 0);
+      final offset = (s.diameter - 16) * 60 + (s.pitch == 10 ? 140 : 0);
       assembly.addComponent(model + "-housing", housing, F.translation(offset, 0, 0));
       // Assembly pose is a quarter-turn about Z and the flange seat at Z=0.
       assembly.addComponent(model + "-nut",
         nut,
-        new AssemblyFrame(offset, housing.spec.shaftHeight, -s.offset - s.thickness, 0, 0, Math.sqrt(0.5),
+        AssemblyFrame(offset, housing.spec.shaftHeight, -s.offset - s.thickness, 0, 0, Math.sqrt(0.5),
         Math.sqrt(0.5)));
       rows.push(materia.project.CanonicalJson.toJsonValue({
         model: model,
@@ -108,28 +111,28 @@ class SfuFamilyChecks {
       holder.close();
     }
     for (model in SfuDrawingScrew.models()) {
-      var large = model.startsWith("SFU25"),
-        screw = new SfuDrawingScrew(model,
-          500,
-          large ? 21 : model.startsWith("SFU16") ? 13 : 16),
-        p = screw.geometry();
+      final large = model.startsWith("SFU25");
+      final screw = SfuDrawingScrew(model,
+        500,
+        large ? 21 : model.startsWith("SFU16") ? 13 : 16);
+      final p = screw.geometry();
       check(p.valid() && p.solidCount() == 1, "Drawing screw solid " + model);
       check(screw.axialComplianceBetween(0, 500) > 0
         && Math.abs(screw.axialStiffness() * screw.axialComplianceBetween(0,
         500) - 1) < 1e-9,
         "Piecewise shaft compliance " + model);
-      var ends = SfuFamilyData.ends(model);
+      final ends = SfuFamilyData.ends(model);
       check(screw.fixedEnd == ends.fixedEnd && screw.journalDiameter == ends.journalDiameter
         && screw.journalStart == ends.couplingLength + ends.threadReliefLength,
         "Drawing screw ends " + model);
       for (fixed in [true, false]) {
-        var support = ScrewSupportUnit.forScrew(screw.thread.screwDiameter,
-          fixed, "vallder"),
-          body = support.geometry();
-        var journalDiameter = fixed ? screw.journalDiameter : screw.floatingJournalDiameter;
+        final support = ScrewSupportUnit.forScrew(screw.thread.screwDiameter,
+          fixed, "vallder");
+        final body = support.geometry();
+        final journalDiameter = fixed ? screw.journalDiameter : screw.floatingJournalDiameter;
         check(support.spec.bore == journalDiameter, "Journal/support diameter " + model);
-        var journal = PartRecordings.evaluate(b -> b.cylinderZ(journalDiameter / 2 - 0.03, -0.5, 0.5)),
-          common = body.intersect(journal);
+        final journal = PartRecordings.evaluate(b -> b.cylinderZ(journalDiameter / 2 - 0.03, -0.5, 0.5));
+        final common = body.intersect(journal);
         check(common.volume() < 0.001, "Journal/support centre " + model);
         common.close();
         journal.close();
@@ -141,10 +144,11 @@ class SfuFamilyChecks {
       p.close();
     }
     assembly.validate();
-    var encoded = assembly.encode(), loaded = MachineAssembly.decode(encoded, registry);
+    final encoded = assembly.encode();
+    final loaded = MachineAssembly.decode(encoded, registry);
     check(loaded.components().length == assembly.components().length && bom(loaded) == bom(assembly),
       "SFU family recipes and engineering BOM survive reload");
-    var output = std.process.Environment.variable("MATERIA_ROOT") + "/build/suppliers/vallder/";
+    final output = std.process.Environment.variable("MATERIA_ROOT") + "/build/suppliers/vallder/";
     std.fs.Files.writeText(output + "sfu-family-checks.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         checks: checks,

@@ -27,18 +27,18 @@ class ArmDesignReview {
   ]);
   static function wanted(p:JsonObject):Transform3 {
     function n(name:String):Float return StudyInput.number(p, name);
-    return new Transform3(n("x"), n("y"), n("z"), n("qx"), n("qy"), n("qz"), n("qw"));
+    return Transform3(n("x"), n("y"), n("z"), n("qx"), n("qy"), n("qz"), n("qw"));
   }
   static function proof(clearance:robotkit.collision.CollisionClearance, path:Array<Array<Float>>):JsonObject {
-    var zeros = [for (q in path) [for (_ in q) 0.0]],
-      curve = new motionkit.planner.JointPathSamples([for (i in 0...path.length) i * 1.0],
-        path,
-        zeros,
-        zeros);
+    final zeros = [for (q in path) [for (_ in q) 0.0]];
+    final curve = motionkit.planner.JointPathSamples([for (i in 0...path.length) i * 1.0],
+      path,
+      zeros,
+      zeros);
     var review:Null<motionkit.robot.JointCurveClearance> = null;
     try {
-      review = new motionkit.robot.JointCurveClearance(clearance, curve, [for (_ in 0...curve.jointCount) 1e-6], false);
-      var clear = review.check();
+      review = motionkit.robot.JointCurveClearance(clearance, curve, [for (_ in 0...curve.jointCount) 1e-6], false);
+      final clear = review.check();
       return StudyReport.row([
         "clear" => clear,
         "queries" => review.queries,
@@ -53,42 +53,44 @@ class ArmDesignReview {
     ]);
   }
   public static function run():Void {
-    var inputText = std.fs.Files.readText(ROOT + "/inputs.json").unwrap(),
-      input = StudyInput.parse(inputText);
-    var rows = StudyInput.rows(input, "models"),
-      targets = StudyInput.rows(input, "targets"),
-      tasks = StudyInput.rows(input, "paths");
-    var moduleHash =
-      std.crypto.Sha256.digest(std.fs.Files.read(std.process.Environment.programPath().toString()).unwrap()),
-      moduleHex = new StringBuilder();
+    final inputText = std.fs.Files.readText(ROOT + "/inputs.json").unwrap();
+    final input = StudyInput.parse(inputText);
+    final rows = StudyInput.rows(input, "models");
+    final targets = StudyInput.rows(input, "targets");
+    final tasks = StudyInput.rows(input, "paths");
+    final moduleHash =
+      std.crypto.Sha256.digest(std.fs.Files.read(std.process.Environment.programPath().toString()).unwrap());
+    final moduleHex = StringBuilder();
     for (i in 0...moduleHash.length) moduleHex.append(std.text.Format.hex(moduleHash.get(i), 2));
-    var dependencies = [for (name in ["ComparisonProject.hx", "ReferenceRobot.hx", "ReferenceKinematics.hx"]) {
+    final dependencies = [for (name in ["ComparisonProject.hx", "ReferenceRobot.hx", "ReferenceKinematics.hx"]) {
       name: name,
       sha256: std.crypto.Sha256.digest(std.bytes.Bytes
         .ofString(std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../" + name).unwrap())).toHex()
     }];
     for (row in rows) {
-      var id = StudyInput.text(row, "id"),
-        raw = ComparisonProject.source(id),
-        sourceHash = ComparisonReview.fingerprint(raw);
+      final id = StudyInput.text(row, "id");
+      final raw = ComparisonProject.source(id);
+      final sourceHash = ComparisonReview.fingerprint(raw);
       if (sourceHash != row.string("sourceFingerprint")) throw "Changed standalone source: " + id;
-      var scene = ComparisonProject.withTool(raw), definition:AssemblyDefinition = SceneDefinitions.of(scene);
-      var converted = AssemblySimulationBridge.toRobotModel(definition,
+      final scene = ComparisonProject.withTool(raw);
+      final definition:AssemblyDefinition = SceneDefinitions.of(scene);
+      final converted = AssemblySimulationBridge.toRobotModel(definition,
         AssemblyPhysicalPartView.fromSceneArtifact(scene));
-      var frames = [for (f in converted.model.frames) if (f.name.endsWith(" robot flange")) f];
+      final frames = [for (f in converted.model.frames) if (f.name.endsWith(" robot flange")) f];
       if (frames.length != 1) throw "Standalone arm needs one flange";
-      var limits:Array<Array<Float>> = StudyInput.table(row, "limits");
-      var moving = [for (j in converted.model.joints) if (j.type != robotkit.model.JointType.Fixed) j];
+      final limits:Array<Array<Float>> = StudyInput.table(row, "limits");
+      final moving = [for (j in converted.model.joints) if (j.type != robotkit.model.JointType.Fixed) j];
       if (moving.length != 6) throw "Standalone arm needs six joints";
       for (i in 0...6) {
         moving[i].limits.lower = limits[i][0];
         moving[i].limits.upper = limits[i][1];
       }
-      var arm = new Manipulator(converted.model,
+      final arm = Manipulator(converted.model,
         converted.model.links[0].id,
         frames[0].id,
-        Transform3.from(new Vec3(0, 0, 0.15), Quat.identity()));
-      var solver = new ReferenceKinematics(arm), tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
+        Transform3.from(Vec3(0, 0, 0.15), Quat.identity()));
+      final solver = ReferenceKinematics(arm);
+      final tolerance = IkTolerance(1e-6, 1e-6, 400, 0.005);
       function bounded(q:Array<Float>):Bool {
         if (q == null || q.length != 6) return false;
         for (i in 0...6) {
@@ -99,22 +101,24 @@ class ArmDesignReview {
         }
         return true;
       }
-      var probes:Array<Array<Float>> = StudyInput.table(row, "probes");
-      var builder = new CollisionSceneBuilder(arm, probes[0], id, StudyInput.number(input, "collisionMarginMetres"));
-      var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
-      var observations:Array<JsonObject> = [],
-        queries:Array<JsonObject> = [],
-        paths:Array<JsonObject> = [],
-        wraps:Array<JsonObject> = [];
+      final probes:Array<Array<Float>> = StudyInput.table(row, "probes");
+      final builder = CollisionSceneBuilder(arm, probes[0], id, StudyInput.number(input, "collisionMarginMetres"));
+      final clearance = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
+      final observations:Array<JsonObject> = [];
+      final queries:Array<JsonObject> = [];
+      final paths:Array<JsonObject> = [];
+      final wraps:Array<JsonObject> = [];
       var initial:Null<Array<Float>> = null;
       for (index in 0...probes.length) {
-        var q = probes[index];
+        final q = probes[index];
         if (!bounded(q)) throw "Invalid standalone probe";
-        var p = solver.forward(q), violation = clearance.violation(q), ik:Null<JsonObject> = null;
+        final p = solver.forward(q);
+        final violation = clearance.violation(q);
+        var ik:Null<JsonObject> = null;
         if (violation == null && initial == null) initial = q.copy();
         if (index % 4 == 0 && violation == null) {
-          var seed = [for (i in 0...6) Math.max(limits[i][0], Math.min(limits[i][1], q[i] + 0.02 * Math.sin(i + 1)))];
-          var solved = solver.solvePose(p, seed, tolerance);
+          final seed = [for (i in 0...6) Math.max(limits[i][0], Math.min(limits[i][1], q[i] + 0.02 * Math.sin(i + 1)))];
+          final solved = solver.solvePose(p, seed, tolerance);
           if (solved == null || !bounded(solved) || PoseMath.distance(solver.forward(solved),
             p) > 1e-6 || PoseMath.angle(solver.forward(solved),
             p) > 1e-6) {
@@ -135,20 +139,20 @@ class ArmDesignReview {
         ]));
       }
       function candidates(target:Transform3, seed:Null<Array<Float>>):Array<Array<Float>> {
-        var options:Array<Array<Float>> = solver.exact == null ? solver.sampleCandidates(target,
+        final options:Array<Array<Float>> = solver.exact == null ? solver.sampleCandidates(target,
           8, tolerance) : [for (b in solver.exact.branches(target,
           seed ?? [0.0, 0.0, 0.0, 0.0, 0.0, 0.0])) b.q];
         if (options.length == 0) {
-          var q = solver.solvePose(target, seed ?? [0.2, -0.8, 1.0, 0.1, -0.6, 0.2], tolerance);
+          final q = solver.solvePose(target, seed ?? [0.2, -0.8, 1.0, 0.1, -0.6, 0.2], tolerance);
           if (q != null) options.push(q);
         }
         return options;
       }
       for (target in targets) {
-        var goal = wanted(StudyInput.object(target, "pose")),
-          selected:Null<Array<Float>> = null,
-          witness:Null<ClearanceViolation> = null;
-        var options = candidates(goal, null);
+        final goal = wanted(StudyInput.object(target, "pose"));
+        var selected:Null<Array<Float>> = null;
+        var witness:Null<ClearanceViolation> = null;
+        final options = candidates(goal, null);
         for (q in options) {
           if (bounded(q)) {
             if (PoseMath.distance(solver.forward(q),
@@ -172,16 +176,16 @@ class ArmDesignReview {
         ]));
       }
       for (task in tasks) {
-        var samples = StudyInput.rows(task, "poses"),
-          path:Array<Array<Float>> = [],
-          failure:Null<JsonObject> = null,
-          maximumJump = 0.0;
+        final samples = StudyInput.rows(task, "poses");
+        final path:Array<Array<Float>> = [];
+        var failure:Null<JsonObject> = null;
+        var maximumJump = 0.0;
         for (index in 0...samples.length) {
-          var goal = wanted(samples[index]),
-            seed = path.length == 0 ? null : path[path.length - 1],
-            options = candidates(goal,
-              seed),
-            chosen:Null<Array<Float>> = null;
+          final goal = wanted(samples[index]);
+          final seed = path.length == 0 ? null : path[path.length - 1];
+          final options = candidates(goal,
+            seed);
+          var chosen:Null<Array<Float>> = null;
           if (seed != null) {
             options.sort((a, b) -> {
               var da = 0.0, db = 0.0;
@@ -211,8 +215,11 @@ class ArmDesignReview {
           }
           path.push(chosen);
         }
-        var continuous = failure == null ? proof(clearance,
-          path) : StudyReport.row(["clear" => false, "error" => null]);
+        final continuous = failure == null ? proof(clearance,
+          path) : StudyReport.row([
+            "clear" => false,
+            "error" => null
+          ]);
         paths.push(StudyReport.row([
           "id" => task.field("id"),
           "path" => path,
@@ -226,10 +233,12 @@ class ArmDesignReview {
       }
       for (j in 0...6) {
         if (limits[j][1] - limits[j][0] >= 2 * Math.PI + 0.2) {
-          var a = probes[0].copy(), b = a.copy();
+          final a = probes[0].copy();
+          final b = a.copy();
           a[j] = limits[j][0] + 0.1;
           b[j] = a[j] + 2 * Math.PI;
-          var pa = solver.forward(a), pb = solver.forward(b);
+          final pa = solver.forward(a);
+          final pb = solver.forward(b);
           if (PoseMath.distance(pa, pb) > 1e-8 || PoseMath.angle(pa, pb) > 1e-7) throw "Joint periodicity regression";
           wraps.push(StudyReport.row([
             "joint" => j,
@@ -243,12 +252,12 @@ class ArmDesignReview {
       }
       clearance.world.dispose();
       if (initial == null) throw "No hull-clear standalone observation";
-      var state = new cadkit.modeling.AssemblyState(definition);
-      var joints = [for (j in definition.joints) if (j.type != "fixed") j];
+      final state = cadkit.modeling.AssemblyState(definition);
+      final joints = [for (j in definition.joints) if (j.type != "fixed") j];
       for (i in 0...6) state.setJoint(joints[i].id, initial[i]);
       scene.assemblyState = state.record();
       std.fs.Files.write(ROOT + "/" + id + ".mtrg", SceneArtifact.encode(scene)).unwrap();
-      var result = {
+      final result = {
         model: id,
         collisionMarginMetres: input.field("collisionMarginMetres"),
         sourceFingerprint: sourceHash,

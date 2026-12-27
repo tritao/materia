@@ -31,14 +31,11 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * Hole tools share the convention: the seat surface is z=0 and material lies at z<0.
  */
 class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
-  static final table = new machinekit.cache.Once<Catalog<MetricScrewSpec>>();
+  static final table = machinekit.cache.Once<Catalog<MetricScrewSpec>>();
 
   // Private vertex data only. CollisionHullFacet copies every hull into the screw.
-  static final socketRings = new machinekit.cache.Memo<CollisionHullFacet>("socket-head-rings", 64);
+  static final socketRings = machinekit.cache.Memo<CollisionHullFacet>("socket-head-rings", 64);
 
-  public final spec:MetricScrewSpec;
-  public final length:Float;
-  public final propertyClass:PropertyClass;
   public final drive:ScrewDrive;
   public final thread:ThreadSpec;
   /** A code-only screw's defining values (size spec, length, class), from which its number and revision come; null for catalogue screws. */
@@ -72,9 +69,10 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
    * fits: the screw a flange or foot with that hole is meant for when its maker names none.
    */
   public static function takenByHole(diameter:Float):Null<MetricScrewSpec> {
-    var rows = catalog(), found:Null<MetricScrewSpec> = null;
+    final rows = catalog();
+    var found:Null<MetricScrewSpec> = null;
     for (name in rows.designations()) {
-      var candidate = rows.get(name);
+      final candidate = rows.get(name);
       if (candidate.clearanceMedium <= diameter + 1e-6
         && (found == null || candidate.diameter > found.diameter)) {
         found = candidate;
@@ -84,7 +82,7 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   }
 
   public static function catalog():Catalog<MetricScrewSpec> {
-    return table.get(() -> new Catalog("metric screw size", spec -> spec.size, rows(), spec -> switch (spec.size) {
+    return table.get(() -> Catalog("metric screw size", spec -> spec.size, rows(), spec -> switch (spec.size) {
       case "M5":
         ({
           source: "https://www.accu.co.uk/api/product-datasheet?id=652689",
@@ -219,7 +217,7 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
 
   public static function metric(size:String,
       length:Float,
-      propertyClass:PropertyClass = Steel129):SocketHeadCapScrew return new SocketHeadCapScrew(catalog().get(size),
+      propertyClass:PropertyClass = Steel129):SocketHeadCapScrew return SocketHeadCapScrew(catalog().get(size),
     length,
     propertyClass);
 
@@ -229,7 +227,7 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
    * is a code-only part until the catalogue carries the low-head series.
    */
   public static function lowHeadSpec(size:String):MetricScrewSpec {
-    var base = catalog().get(size);
+    final base = catalog().get(size);
     if (size != "M8") throw 'No low-head cap screw is tabulated for $size (M8 only)';
     return {
       size: base.size, diameter: base.diameter, pitch: base.pitch, headDiameter: 13, headHeight: 5, socketSize: 6,
@@ -245,14 +243,14 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     propertyClass);
 
   public static function custom(spec:MetricScrewSpec,
-      length:Float, propertyClass:PropertyClass = Steel129):SocketHeadCapScrew return new SocketHeadCapScrew(spec,
+      length:Float, propertyClass:PropertyClass = Steel129):SocketHeadCapScrew return SocketHeadCapScrew(spec,
     length,
     propertyClass,
     true);
 
-  private function new(spec:MetricScrewSpec,
-      length:Float,
-      propertyClass:PropertyClass = Steel129,
+  private function new(public final spec:MetricScrewSpec,
+      public final length:Float,
+      public final propertyClass:PropertyClass = Steel129,
       codeOnly:Bool = false) {
     if (!(length > 0) || !Math.isFinite(length)) throw 'Screw ${spec.size} needs a positive length';
     if (propertyClass == null) throw 'Screw ${spec.size} needs a property class';
@@ -262,10 +260,10 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
       || !(spec.counterboreDepth > spec.headHeight)) {
       throw 'Screw ${spec.size} has inconsistent dimensions';
     }
-    var name = '${spec.size}x${Dimension.format(length)}';
-    var material = PropertyClasses.material(propertyClass);
-    var materialSuffix = propertyClass == Steel129 ? "" : '-' + PropertyClasses.token(propertyClass);
-    var designation = 'ISO4762-$name$materialSuffix';
+    final name = '${spec.size}x${Dimension.format(length)}';
+    final material = PropertyClasses.material(propertyClass);
+    final materialSuffix = propertyClass == Steel129 ? "" : '-' + PropertyClasses.token(propertyClass);
+    final designation = 'ISO4762-$name$materialSuffix';
     super(codeOnly ? MachineComponent.customDesignation("SOCKET-SCREW-" + spec.size, {
       spec: spec,
       length: length,
@@ -274,9 +272,6 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
       'Socket head cap screw $name$materialSuffix',
       material,
       codeOnly);
-    this.spec = spec;
-    this.length = length;
-    this.propertyClass = propertyClass;
     customIdentity = codeOnly ? machinekit.component.PartNumbers.exactKey({
       spec: spec,
       length: length,
@@ -284,14 +279,14 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     }) : null;
     drive = HexSocket(spec.socketSize);
     thread = FastenerThreads.metric(spec.diameter, spec.pitch);
-    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    if (codeOnly) addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 4762")));
     addConnector("head", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("tip", Face, AssemblyFrames.axial(0, 0, -length));
-    var floor = driveFrame().z;
-    var plainStart = -length + threadLength;
+    final floor = driveFrame().z;
+    final plainStart = -length + threadLength;
     // Teeth are semantic, not collision geometry. Use the standard thread-root
     // envelope where a screw must enter its mating tap-drill bore.
     var pieces = [CollisionHullFacet.cylinder(thread.externalMinorDiameter() / 2,
@@ -313,17 +308,17 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
       defer part.close();
       return CollisionHullFacet.fromExtrusion(part, floor, spec.headHeight);
     });
-    addFacet(new CollisionHullFacet(pieces.concat(ring.hulls)));
+    addFacet(CollisionHullFacet(pieces.concat(ring.hulls)));
   }
 
   override public function hasGeometry():Bool return true;
 
-  public function bearingFrame():AssemblyFrame return new AssemblyFrame(0, 0, 0, 1, 0,
+  public function bearingFrame():AssemblyFrame return AssemblyFrame(0, 0, 0, 1, 0,
     0, 0);
   public function headClearanceRadius():Float return spec.headDiameter / 2;
   public function headBearingRadius():Float return spec.headDiameter / 2;
   public function screwDrive():ScrewDrive return drive;
-  public function driveFrame():AssemblyFrame return new AssemblyFrame(0, 0,
+  public function driveFrame():AssemblyFrame return AssemblyFrame(0, 0,
     spec.headHeight - spec.socketDepth, 1, 0, 0, 0);
   public function threadSpec():ThreadSpec return thread;
   public function fastenerClass():PropertyClass return propertyClass;
@@ -342,9 +337,9 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var shank = b.thread(b.cylinderZ(diameter / 2, -length, 0), "cyl.side", thread, AxisMaximum, threadLength,
+    final shank = b.thread(b.cylinderZ(diameter / 2, -length, 0), "cyl.side", thread, AxisMaximum, threadLength,
       length - threadLength);
-    var body = b.unionAll([
+    final body = b.unionAll([
       b.label(shank, "Threaded shank"),
       b.label(b.cylinderZ(spec.headDiameter / 2, 0, spec.headHeight), "Head")
     ]);
@@ -354,9 +349,9 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
 
   /** The hex socket, from the drive floor up through the head's top. */
   function socket(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
-    var floor = driveFrame().z;
+    final floor = driveFrame().z;
     return b.extrude(b.polygonSketch(cadkit.modeling.Polygon.regular(6, spec.socketSize),
-      new cadkit.modeling.Plane(new cadkit.modeling.Vector(0, 0,
+      cadkit.modeling.Plane(cadkit.modeling.Vector(0, 0,
       floor), cadkit.modeling.Vector.X(), cadkit.modeling.Vector.Z())), spec.headHeight + 0.1 - floor);
   }
 
@@ -391,13 +386,13 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   }
 
   override public function toolSpecs():Array<ToolSpec> return [
-    new ToolSpec("clearanceHole",
+    ToolSpec("clearanceHole",
       [
         ComponentRecipeSupport.toolDepth(length),
         ComponentRecipeSupport.choice("fit", ["Fine", "Medium", "Coarse"], "Medium")
       ]),
-    new ToolSpec("tapHole", [ComponentRecipeSupport.toolDepth(length)]),
-    new ToolSpec("counterboreHole",
+    ToolSpec("tapHole", [ComponentRecipeSupport.toolDepth(length)]),
+    ToolSpec("counterboreHole",
       [
         ComponentRecipeSupport.toolDepth(Math.max(length, spec.counterboreDepth + 1)),
         ComponentRecipeSupport.choice("fit", ["Fine", "Medium", "Coarse"], "Medium")
@@ -405,7 +400,7 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   ];
 
   override function buildTool(name:String, values:ComponentValues):Part {
-    var depth = values.number("depth");
+    final depth = values.number("depth");
     return switch name {
       case "clearanceHole":
         clearanceHole(depth, ClearanceFit.ClearanceFitTools.fromToken(values.token("fit")));
@@ -450,10 +445,10 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     };
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.socket-head-cap-screw",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.standard.socket-head-cap-screw",
       [
         ComponentRecipeSupport.catalog("size", SocketHeadCapScrew.catalog(), "M5"),
         ComponentRecipeSupport.length("length", 20),
@@ -476,7 +471,7 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("size", Token(this.spec.size)).set("length",
+    return ComponentValues().set("size", Token(this.spec.size)).set("length",
       Number(this.length)).set("propertyClass",
       Token(PropertyClasses.token(propertyClass)));
   }

@@ -36,22 +36,22 @@ class ProjectSourceTestSupport {
   }
 
   public static function singleHandlingChannel(mission:MissionPlayer):String {
-    var channels:Array<String> = [];
+    final channels:Array<String> = [];
     for (channel in mission.handling.tools.keys()) channels.push(channel);
     if (channels.length != 1) throw 'Expected one handling tool, found ${channels.length}';
     return channels[0];
   }
 
   public static function handlingRunner(mission:MissionPlayer, channel:String):motionkit.robot.HandlingPlanRunner {
-    var runner = mission.handling.runners.get(channel);
+    final runner = mission.handling.runners.get(channel);
     if (runner == null) throw 'Handling runner "$channel" is unavailable';
     return runner;
   }
 
   public static function rotateVector(x:Float, y:Float, z:Float, q:Array<Float>):Array<Float> {
-    var tx = 2 * (q[1] * z - q[2] * y);
-    var ty = 2 * (q[2] * x - q[0] * z);
-    var tz = 2 * (q[0] * y - q[1] * x);
+    final tx = 2 * (q[1] * z - q[2] * y);
+    final ty = 2 * (q[2] * x - q[0] * z);
+    final tz = 2 * (q[0] * y - q[1] * x);
     return [
       x + q[3] * tx + q[1] * tz - q[2] * ty,
       y + q[3] * ty + q[2] * tx - q[0] * tz,
@@ -70,22 +70,23 @@ class ProjectSourceTestSupport {
    */
   public static function checkLimitsFromDrives(session:ProjectDocumentSession, driven:Array<String>,
       label:String):Map<String, Array<Float>> {
-    var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+    final definition = session.projectAssemblyDefinition;
+    final physical = session.projectPhysical;
     if (definition == null || physical == null) throw '$label has no assembly to build a robot from';
-    var model = AssemblySimulationBridge.toRobotModel(definition,
+    final model = AssemblySimulationBridge.toRobotModel(definition,
       physical,
       session.projectAssemblyState,
       null,
       null,
       session.mobileBase).model;
-    var compiled = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    var found = new Map<String, Array<Float>>();
+    final compiled = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final found = Map<String, Array<Float>>();
     for (id in driven) {
       var index = -1;
       for (candidate in 0...model.joints.length) {
         if (model.joints[candidate].id == id) index = candidate;
       }
-      var motors:Array<Actuator> = [];
+      final motors:Array<Actuator> = [];
       for (actuator in model.actuators) {
         switch actuator.transmission {
           case SimpleTransmission(joint, _, _):
@@ -93,13 +94,14 @@ class ProjectSourceTestSupport {
         }
       }
       check(index >= 0 && motors.length == 1, '$label drives joint $id with exactly one motor');
-      var motor = motors[0];
-      var ratio = switch motor.transmission {
+      final motor = motors[0];
+      final ratio = switch motor.transmission {
         case SimpleTransmission(_, ratio, _):
           Math.abs(ratio);
       };
-      var speed = motor.requireRate() / ratio, torque = motor.requireEffort() * ratio * motor.efficiency;
-      var effective = model.joints[index].limits;
+      final speed = motor.requireRate() / ratio;
+      final torque = motor.requireEffort() * ratio * motor.efficiency;
+      final effective = model.joints[index].limits;
       check(effective.velocity != null && effective.effort != null && Math.abs(effective.requireVelocity() - speed)
         <= 1e-9 * speed && Math.abs(effective.requireEffort() - torque) <= 1e-9 * torque,
         '$label compiled model preserves the drive limits used by mission planning and jogging on $id');
@@ -119,16 +121,16 @@ class ProjectSourceTestSupport {
       state:AssemblyState,
       prefix:String):Void {
     for (id in [prefix + "/fixedJaw", prefix + "/movingJaw"]) {
-      var occurrence = [for (entry in definition.occurrences) if (entry.id == id) entry][0];
-      var center = session.assemblyPreviewCenter(occurrence.definition);
+      final occurrence = [for (entry in definition.occurrences) if (entry.id == id) entry][0];
+      final center = session.assemblyPreviewCenter(occurrence.definition);
       if (center == null) throw "Missing jaw geometry centre";
-      var expected = AssemblyFrames.transformPoint(state.worldPose(id), center[0], center[1], center[2]);
-      var visuals = [for (part in simulation.assemblyParts) if (part.id == ProjectSceneId.of(id)) part];
+      final expected = AssemblyFrames.transformPoint(state.worldPose(id), center[0], center[1], center[2]);
+      final visuals = [for (part in simulation.assemblyParts) if (part.id == ProjectSceneId.of(id)) part];
       check(visuals.length == 1, "each jaw has one live visual: " + id);
-      var part = visuals[0];
-      var actual = AssemblyRobot.compose(Present.of(simulation.simulation).linkPose(part.robotIndex, part.linkIndex),
+      final part = visuals[0];
+      final actual = AssemblyRobot.compose(Present.of(simulation.simulation).linkPose(part.robotIndex, part.linkIndex),
         part.offset);
-      var error = Math.sqrt(Math.pow(actual.position[0] - expected.x / 1000,
+      final error = Math.sqrt(Math.pow(actual.position[0] - expected.x / 1000,
         2) + Math.pow(actual.position[1] - expected.y / 1000, 2) + Math.pow(actual.position[2] - expected.z / 1000, 2));
       println('vise pose $id: CAD ${[expected.x, expected.y, expected.z]} mm; physics ${actual.position} m');
       check(error < 1e-8, 'jaw occurrence retains its CAD pose: $id, error ${error * 1000} mm');

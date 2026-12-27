@@ -10,28 +10,25 @@ import spatialkit.Transform3;
 class MujocoSimWorld implements std.Disposable {
   /** Unloaded velocity-mode response rate; force limits and contacts may reduce tracking. */
   public static function velocityResponseRate():Float return NativeKitSimMujoco.nksim_mujoco_velocity_response_rate();
-  final world:SimWorld;
 
-  private function new(world:SimWorld) {
-    this.world = world;
-  }
+  private function new(final world:SimWorld) {}
 
   public function configureIntegration(substeps:Int, integrator:Int):Void world.configureIntegration(substeps,
     integrator);
 
   public static function create(scene:Scene, ?options:SimWorldOptions):MujocoSimWorld {
-    var desc = SimWorld.makeDescription(scene, options);
-    var result = NativeKitSimMujoco.nksim_mujoco_world_create(desc);
+    final desc = SimWorld.makeDescription(scene, options);
+    final result = NativeKitSimMujoco.nksim_mujoco_world_create(desc);
     SimWorld.check(result.status, "mujocoWorld.create");
     // The successful MuJoCo factory resolves default to Physical; Ideal is
     // its only other supported level. Keep world-only checks in the guard.
-    var actual = options != null && options.fidelity == SimulationFidelity.Ideal
+    final actual = options != null && options.fidelity == SimulationFidelity.Ideal
       ? SimulationFidelity.Ideal : SimulationFidelity.Physical;
     try SimulationAcceptance.observe(actual) catch (error:Exception) {
       result.out_world.close();
       throw error;
     }
-    return new MujocoSimWorld(SimWorld.fromNativeOwner(scene, result.out_world));
+    return MujocoSimWorld(SimWorld.fromNativeOwner(scene, result.out_world));
   }
 
   public function asSimWorld():SimWorld return world;

@@ -15,7 +15,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed precision needle/roller radial support. No flanges or axial locating
     stiffness: the inner race slides +/- axialFloat on the arbor journal. */
 class FloatingRadialBearing extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters().concat([
     P.length("outside", 32),
     P.length("bore", 15),
@@ -25,15 +25,15 @@ class FloatingRadialBearing extends MachineComponent {
     P.quantity("radialClearance", 0, "mm")
   ]);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.floating-radial-bearing",
+    return recipe.get(() -> ComponentType("machinekit.hobbing.floating-radial-bearing",
       parameters(),
-      v -> new FloatingRadialBearing(v))
+      v -> FloatingRadialBearing(v))
       .numbered(v -> 'FLOAT-BRG-ASSUMED-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("outside"))}x${Dimension.format(v.number("height"))}')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["bore", "outside", "height", "axialFloat"],
       ["radialStiffness"]));
   }
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     super("FLOATING-RADIAL-15-32",
       "Assumed preloaded radial roller support; axially floating +/-1 mm, not a second thrust locator",
       "bearing steel",
@@ -44,7 +44,7 @@ class FloatingRadialBearing extends MachineComponent {
       || v.number("radialStiffness") <= 0 || v.number("radialClearance") < 0) {
       throw "invalid floating radial support";
     }
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
   }

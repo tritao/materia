@@ -10,11 +10,11 @@ class InterfaceSourceSupport {
       partId:String,
       interfaceId:String,
       definitionId:String):materia.casting.InterfaceRequirement {
-    var component = members.get(partId);
+    final component = members.get(partId);
     if (component == null) throw "Unknown relationship component: " + partId;
-    var interfaces = DesignInterfaces.of(component);
+    final interfaces = DesignInterfaces.of(component);
     if (interfaces == null) throw "Relationship component has no design interfaces: " + partId;
-    var matches = interfaces.precisionRequirements().filter(requirement -> requirement.id == interfaceId);
+    final matches = interfaces.precisionRequirements().filter(requirement -> requirement.id == interfaceId);
     if (matches.length != 1) throw "Unknown relationship precision interface: " + partId + "/" + interfaceId;
     if (!matches[0].relationshipIds.contains(definitionId)) {
       throw "Source interface omits participating relationship: "
@@ -24,9 +24,9 @@ class InterfaceSourceSupport {
   }
 
   public static function axis(definition:AssemblyDefinition, id:String):KinematicJoint {
-    var joints = definition.joints.filter(joint -> joint.id == id);
+    final joints = definition.joints.filter(joint -> joint.id == id);
     if (joints.length != 1) throw "Unknown relationship machine axis: " + id;
-    var kind = joints[0].type;
+    final kind = joints[0].type;
     if (kind != AssemblyDefinition.AssemblyJointType.Revolute
       && kind != AssemblyDefinition.AssemblyJointType.Continuous
       && kind != AssemblyDefinition.AssemblyJointType.Prismatic) {

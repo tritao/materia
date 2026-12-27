@@ -15,9 +15,10 @@ import materia.assembly.AssemblyFrames;
 class FluidBodies {
   /** A manifold bar along z with `outlets` ports drilled into its front and the inlet into its base. */
   public static function manifold(b:DocumentBuilder, width:Float, depth:Float, height:Float, outlets:Int):Feature {
-    var bar = b.label(chamferedBox(b, width, depth, height, Math.min(width, depth) * 0.08, -width / 2), "Bar");
-    var pitch = (height - 12) / outlets, r = Math.min(width, height / outlets) * 0.2;
-    var holes = [for (i in 0...outlets) port(front(depth), 0, -(6 + pitch * (i + 0.5)), 2 * r, depth / 2, i)];
+    final bar = b.label(chamferedBox(b, width, depth, height, Math.min(width, depth) * 0.08, -width / 2), "Bar");
+    final pitch = (height - 12) / outlets;
+    final r = Math.min(width, height / outlets) * 0.2;
+    final holes = [for (i in 0...outlets) port(front(depth), 0, -(6 + pitch * (i + 0.5)), 2 * r, depth / 2, i)];
     holes.push({
       frame: AssemblyFrames.identity(),
       x: 0,
@@ -33,8 +34,11 @@ class FluidBodies {
 
   /** A piston rod from z = -`length` to 0: chamfered ends, a wrench neck and a threaded-end shoulder at its tip. */
   public static function rod(b:DocumentBuilder, diameter:Float, length:Float):Feature {
-    var r = diameter / 2, c = r * 0.15, flats = Math.min(length * 0.08, diameter), tip = -length;
-    return b.label(new Outline(0, tip).line(r * 0.7 - c, tip).line(r * 0.7, tip + c).line(r * 0.7, tip + flats).line(r,
+    final r = diameter / 2;
+    final c = r * 0.15;
+    final flats = Math.min(length * 0.08, diameter);
+    final tip = -length;
+    return b.label(Outline(0, tip).line(r * 0.7 - c, tip).line(r * 0.7, tip + c).line(r * 0.7, tip + flats).line(r,
       tip + flats + c)
       .line(r, -c).line(r - c, 0).line(0, 0).close().turned(b), "Rod");
   }
@@ -63,8 +67,8 @@ class FluidBodies {
   public static function chamferedBox(b:DocumentBuilder, dx:Float, dy:Float, dz:Float, c:Float, x0:Float,
       z0:Float = 0):Feature {
     // Sketch x along +Y, sketch y up (+Z), extruded along +X.
-    return new Outline(-dy / 2, z0).line(dy / 2, z0).line(dy / 2, z0 + dz - c).line(dy / 2 - c,
+    return Outline(-dy / 2, z0).line(dy / 2, z0).line(dy / 2, z0 + dz - c).line(dy / 2 - c,
       z0 + dz).line(-dy / 2 + c, z0 + dz)
-      .line(-dy / 2, z0 + dz - c).close().extruded(b, new Plane(new Vector(x0, 0, 0), Vector.Y(), Vector.X()), dx);
+      .line(-dy / 2, z0 + dz - c).close().extruded(b, Plane(Vector(x0, 0, 0), Vector.Y(), Vector.X()), dx);
   }
 }

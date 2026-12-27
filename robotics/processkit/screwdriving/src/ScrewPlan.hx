@@ -11,29 +11,21 @@ typedef ScrewFinalContact = {
 
 /** One qualified fastening in the arm's reference frame; distances are metres. */
 class ScrewPlan {
-  public final fastening:String;
-  public final slot:Int;
-  public final program:TighteningProgram;
-  public final pickup:Null<Transform3>;
-  public final toolFed:Bool;
   /** Socket frame at thread entry, with +Z into the threaded member. */
   public final entry:Transform3;
-  public final leadMm:Float;
-  public final runDownMm:Float;
-  public final approach:Float;
   public final strokeMm:Float;
   public final finalContact:Null<ScrewFinalContact>;
 
-  public function new(fastening:String,
-      slot:Int,
-      program:TighteningProgram,
-      pickup:Null<Transform3>,
+  public function new(public final fastening:String,
+      public final slot:Int,
+      public final program:TighteningProgram,
+      public final pickup:Null<Transform3>,
       entry:Transform3,
-      leadMm:Float,
-      runDownMm:Float,
-      approach:Float = 0.04,
+      public final leadMm:Float,
+      public final runDownMm:Float,
+      public final approach:Float = 0.04,
       ?finalContact:ScrewFinalContact,
-      toolFed:Bool = false) {
+      public final toolFed:Bool = false) {
     if (fastening == null || fastening == ""
       || slot <= 0 || program == null || (!toolFed && pickup == null) || (toolFed && pickup != null)
       || entry == null) {
@@ -46,14 +38,6 @@ class ScrewPlan {
       }
     }
     if (!Math.isFinite(runDownMm) || runDownMm < 0) throw 'Fastening "$fastening" has invalid run-down';
-    this.fastening = fastening;
-    this.slot = slot;
-    this.program = program;
-    this.pickup = pickup;
-    this.toolFed = toolFed;
-    this.leadMm = leadMm;
-    this.runDownMm = runDownMm;
-    this.approach = approach;
     if (finalContact != null
       && (finalContact.socket == null || !Math.isFinite(finalContact.advanceMm) || finalContact.advanceMm
       < 0)) {
@@ -70,13 +54,13 @@ class ScrewPlan {
     if (strokeMm <= 0) throw 'Fastening "$fastening" needs compliant feed compression';
   }
   public function pickupPose():Transform3 {
-    var value = pickup;
+    final value = pickup;
     if (value == null) throw 'Fastening "$fastening" has no presenter pickup';
     return value;
   }
   public function transformed(reference:Transform3):ScrewPlan {
-    var value = pickup;
-    return new ScrewPlan(fastening,
+    final value = pickup;
+    return ScrewPlan(fastening,
       slot,
       program,
       value == null ? null : reference.compose(value),
@@ -92,6 +76,6 @@ class ScrewPlan {
   }
   /** Offset a socket frame along its +Z without changing its orientation. */
   public static function along(frame:Transform3,
-      distance:Float):Transform3 return Transform3.from(frame.transformPointVec(new Vec3(0, 0, distance)),
+      distance:Float):Transform3 return Transform3.from(frame.transformPointVec(Vec3(0, 0, distance)),
     frame.rotation());
 }

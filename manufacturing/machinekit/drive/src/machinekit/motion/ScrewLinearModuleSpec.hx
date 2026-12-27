@@ -10,13 +10,6 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class ScrewLinearModuleSpec {
   public final scaleHousing:SealedScalePart;
   public final scaleHead:SealedScalePart;
-  public final hostLength:Float;
-  public final hostWidth:Float;
-  public final profile:String;
-  public final stroke:Float;
-  public final overtravel:Float;
-  public final railSpacing:Float;
-  public final blockSpacing:Float;
   public final guide:LinearRailProfile.LinearRailProfileSpec;
   public final drive:SupportedScrewDrive;
   public final baseThickness:Float;
@@ -41,8 +34,9 @@ class ScrewLinearModuleSpec {
   public static inline final GAP = 2.0;
   public static inline final SCALE_PACKING = 7.0;
   public static inline final KEY_LEG = 5.5; // ASSUMED exposed AF3 leg; confirm the actual key before assembly.
-  public function new(profile:String = "HGH15CA", stroke:Float = 20, railSpacing:Float = 150, blockSpacing:Float = 80,
-      overtravel:Float = 5, hostLength:Float = 0, hostWidth:Float = 0) {
+  public function new(public final profile:String = "HGH15CA", public final stroke:Float = 20,
+      public final railSpacing:Float = 150, public final blockSpacing:Float = 80,
+      public final overtravel:Float = 5, public final hostLength:Float = 0, public final hostWidth:Float = 0) {
     for (n in [stroke, railSpacing, blockSpacing, overtravel]) {
       if (!Math.isFinite(n)
         || n <= 0) {
@@ -52,24 +46,17 @@ class ScrewLinearModuleSpec {
     for (n in [hostLength, hostWidth]) {
       if (!Math.isFinite(n) || n < 0) throw "Invalid host footprint";
     }
-    this.hostLength = hostLength;
-    this.hostWidth = hostWidth;
-    this.profile = profile;
-    this.stroke = stroke;
-    this.overtravel = overtravel;
-    this.railSpacing = railSpacing;
-    this.blockSpacing = blockSpacing;
-    var row = LinearRailSystem.catalog().get(profile);
+    final row = LinearRailSystem.catalog().get(profile);
     if (row == null) throw "Unknown module guide: " + profile;
     guide = row;
     drive = SupportedScrewDrive.m60dBk12(true);
     drive.fixed.footPinned = true;
     drive.floating.footPinned = true;
-    var nut = new BallNut(),
-      mount = drive.fixed.spec,
-      bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(guide.blockMountThread);
-    var scale = SealedScalePart.pair("JFT-40", stroke + 2 * overtravel, "3", "5", false,
-      new ComponentValues().setToken("airPort", "end").setToken("headSide", "+x").setToken("cableBend",
+    final nut = BallNut();
+    final mount = drive.fixed.spec;
+    final bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(guide.blockMountThread);
+    final scale = SealedScalePart.pair("JFT-40", stroke + 2 * overtravel, "3", "5", false,
+      ComponentValues().setToken("airPort", "end").setToken("headSide", "+x").setToken("cableBend",
       "-y").setNumber("mountSpacer", SCALE_PACKING));
     scaleHousing = scale.housing;
     scaleHead = scale.head;
@@ -80,43 +67,44 @@ class ScrewLinearModuleSpec {
     // Keep the nut flange/carrier clear of the unpocketed floor by GAP + 1 mm.
     var reach = 0.0;
     for (hole in nut.boltPattern()) reach = Math.max(reach, Math.abs(hole.x));
-    var nutCarrierReach = reach + machinekit.standard.SocketHeadCapScrew.catalog().get(nut.mountScrew).diameter;
+    final nutCarrierReach = reach + machinekit.standard.SocketHeadCapScrew.catalog().get(nut.mountScrew).diameter;
     supportLift = Math.max(0.0, GAP + 1 - (mount.shaftHeight - nutCarrierReach));
     drive.fixed.footSpacer = supportLift;
     drive.floating.footSpacer = supportLift;
-    var railBolt = machinekit.standard.SocketHeadCapScrew.catalog().get(guide.railMountScrew.size);
+    final railBolt = machinekit.standard.SocketHeadCapScrew.catalog().get(guide.railMountScrew.size);
     wallWidth = GroundStock.atLeast("flat bar", guide.railWidth + 2 * railBolt.diameter);
-    var height = Math.max(mount.shaftHeight + nut.flangeDiameter / 2 + 4 - guide.blockHeight,
+    final height = Math.max(mount.shaftHeight + nut.flangeDiameter / 2 + 4 - guide.blockHeight,
       mount.shaftHeight + mount.face / 2 + GAP - guide.blockHeight) + supportLift;
     // Stand the stock on edge: 32 x 25 ground bar gives a 25-wide, 32-high wall.
-    var heights = GroundStock.barWidths().filter(h -> h >= Math.max(wallWidth, height));
+    final heights = GroundStock.barWidths().filter(h -> h >= Math.max(wallWidth, height));
     if (heights.length == 0) throw "No ground wall section";
     wallHeight = heights[0];
     railLength = Math.ceil((blockSpacing + guide.blockLength + stroke + 2 * overtravel + 2 * guide.railEndMargin) / 20)
       * 20;
     carriageLength = Math.ceil(Math.max(hostLength,
       blockSpacing + guide.blockHoleSpacingAlong + 3 * bolt.diameter) / 10) * 10;
-    var cMaxY = Math.ceil((railSpacing / 2 + guide.blockHoleSpacingAcross / 2 + 1.5 * bolt.diameter) / 5) * 5;
-    var sFootMaxY = -railSpacing / 2 - guide.blockWidth / 2 - GAP - 19 + 14;
+    final cMaxY = Math.ceil((railSpacing / 2 + guide.blockHoleSpacingAcross / 2 + 1.5 * bolt.diameter) / 5) * 5;
+    final sFootMaxY = -railSpacing / 2 - guide.blockWidth / 2 - GAP - 19 + 14;
     carriageWidth = Math.ceil(Math.max(hostWidth, cMaxY - (sFootMaxY - 44)) / 10) * 10;
     if (railSpacing - wallWidth < mount.width + 2 * GAP) throw "Module rails do not clear the fixed support";
-    var half = stroke / 2 + overtravel, nutLength = nut.bodyLength + nut.flangeThickness;
+    final half = stroke / 2 + overtravel;
+    final nutLength = nut.bodyLength + nut.flangeThickness;
     // The raised guide stack clears the end block; the plain plate may overlap it.
-    var fixedReach = nutLength + carrierThickness / 2;
+    final fixedReach = nutLength + carrierThickness / 2;
     var floatingReach = carrierThickness / 2;
-    var cBottom = baseThickness + wallHeight + guide.blockHeight;
+    final cBottom = baseThickness + wallHeight + guide.blockHeight;
     if (baseThickness + supportLift + drive.floating.height >= cBottom - GAP) {
       floatingReach =
         Math.max(floatingReach, carriageLength / 2);
     }
-    var low = drive.floatingEnd + drive.floating.length / 2 + floatingReach + half + GAP + 1;
+    final low = drive.floatingEnd + drive.floating.length / 2 + floatingReach + half + GAP + 1;
     var high = drive.faceToStart() - mount.length - fixedReach - half - GAP;
     high = Math.min(high, -drive.fixedEnd - nutLength - carrierThickness / 2 - half - GAP);
     screwLength = Math.ceil(Math.max(150, low - high) / 10) * 10;
     centre = (low + screwLength + high) / 2;
     nutStation = screwLength - centre - nutLength - carrierThickness / 2;
     var driveEnd = 0.0;
-    var driveAxis:SupportedScrewDrive.ScrewDriveAxis = {
+    final driveAxis:SupportedScrewDrive.ScrewDriveAxis = {
       start: [screwLength, 0.0, baseThickness + supportLift + mount.shaftHeight],
       direction: [-1.0, 0, 0],
       normal: [0.0, 0, 1]
@@ -128,8 +116,8 @@ class ScrewLinearModuleSpec {
     // rides on the same one-piece bracket, shifted along the plain carriage.
     scaleCentre = carriageCentre + scaleHousing.overallLength() / 2 - scaleHousing.startOffset()
       - scaleHousing.measuringLength / 2;
-    var sStart = scaleCentre + scaleHousing.startOffset() + scaleHousing.measuringLength / 2;
-    var rStart = carriageCentre - railLength / 2;
+    final sStart = scaleCentre + scaleHousing.startOffset() + scaleHousing.measuringLength / 2;
+    final rStart = carriageCentre - railLength / 2;
     baseMin = Math.min(sStart - scaleHousing.overallLength() - GAP,
       Math.min(rStart - 5, drive.floatingEnd - drive.floating.length / 2 - 10));
     baseMax = Math.max(sStart + GAP, Math.max(driveEnd, rStart + railLength + 5));
@@ -137,7 +125,7 @@ class ScrewLinearModuleSpec {
 
   }
   public function carriageMaxY():Float {
-    var bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(guide.blockMountThread);
+    final bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(guide.blockMountThread);
     return Math.ceil((railY(1) + guide.blockHoleSpacingAcross / 2 + 1.5 * bolt.diameter) / 5) * 5;
   }
   /** The bracket bolts to the plain plate outside the guide block, not through
@@ -175,7 +163,8 @@ class ScrewLinearModuleSpec {
   public function axisHeight():Float return baseThickness + supportLift + drive.fixed.spec.shaftHeight;
   public function carriageBottom():Float return baseThickness + wallHeight + guide.blockHeight;
   public function carrierReach():Float {
-    var nut = new BallNut(), reach = 0.0;
+    final nut = BallNut();
+    var reach = 0.0;
     for (hole in nut.boltPattern()) reach = Math.max(reach, Math.abs(hole.x));
     return reach + machinekit.standard.SocketHeadCapScrew.catalog().get(nut.mountScrew).diameter;
   }
@@ -194,21 +183,23 @@ class ScrewLinearModuleSpec {
       0
     ]);
   public function nutPose():AssemblyFrame {
-    var at = drive.poses(axis(), screwLength, nutStation).get("nut");
+    final at = drive.poses(axis(), screwLength, nutStation).get("nut");
     if (at == null) throw "Missing module nut pose";
     return F.compose(at, F.fromRotationMatrix(0, 0, 0, [0.0, -1, 0, 1, 0, 0, 0, 0, 1]));
   }
   public function wallBolts():Array<Float> {
-    var rail = LinearRail.metric(profile, railLength), points = [];
+    final rail = LinearRail.metric(profile, railLength);
+    final points = [];
     for (i in 0...rail.holePositions.length - 1)
       points.push(railStart() + (rail.holePositions[i] + rail.holePositions[i + 1]) / 2);
     return points;
   }
   public function wallPins():Array<Float> {
-    var rail = LinearRail.metric(profile, railLength), h = rail.holePositions;
+    final rail = LinearRail.metric(profile, railLength);
+    final h = rail.holePositions;
     return [railStart() + h[0] + guide.railHolePitch / 4, railStart() + h[h.length - 1] - guide.railHolePitch / 4];
   }
-  public function values():ComponentValues return new ComponentValues().setToken("profile", profile).setNumber("stroke",
+  public function values():ComponentValues return ComponentValues().setToken("profile", profile).setNumber("stroke",
     stroke)
     .setNumber("railSpacing", railSpacing).setNumber("blockSpacing", blockSpacing).setNumber("overtravel",
     overtravel).setNumber("hostLength", hostLength).setNumber("hostWidth", hostWidth);

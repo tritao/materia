@@ -17,16 +17,18 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
     flue().replace("3300mm", "1100mm"),
     light().replace('ridge = "x"', 'ridge = "y"').replace("south", "west").replace("north", "east")
   ]) {
-    final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
-    final audit = new ConnectionAudit(frame);
+    final frame = ResolvedFraming(FramingPipeline.load(input).unwrap().building);
+    final audit = ConnectionAudit(frame);
     Expect.equal(audit.errors + audit.reviews, 0);
     final units = frame.cassettes.filter(u -> u.cuts.length > 0);
     Expect.equal(units.length, 1);
-    final u = units[0], cut = u.cuts[0];
+    final u = units[0];
+    final cut = u.cuts[0];
     final opening = u.roof.openings[0];
     for (p in opening.envelope()) {
       for (z in [-u.roof.spec.thickness - 41.0, 20 + 0.015 * u.width]) {
-        final dx = p.x - u.origin.x, dy = p.y - u.origin.y;
+        final dx = p.x - u.origin.x;
+        final dy = p.y - u.origin.y;
         final x = dx * u.x.x + dy * u.x.y;
         final y = ((dx * u.y.x + dy * u.y.y) / u.normal.z + z * u.y.z) / u.normal.z;
         Expect.equal(x > cut.left && x < cut.right && y > cut.low && y < cut.high, true);
@@ -51,7 +53,8 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
       Expect.equal(Math.abs(axis[0].z - axis[1].z) > 1, true);
     }
     for (entry in u.schedule) {
-      final m = entry.member, c = m.component;
+      final m = entry.member;
+      final c = m.component;
       Expect.equal(audit.steps(u.id + "/" + c.id).length > 0, true);
       Expect.equal(m.centerX() + m.extentX() / 2 <= cut.left + 0.001 || m.centerX() - m.extentX() / 2 >= cut.right
         - 0.001 || c.offset + c.depth / 2 <= cut.low + 0.001 || c.offset - c.depth / 2 >= cut.high - 0.001, true);
@@ -62,12 +65,12 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
 @:test function openingEditsAndAutoFrame():Void {
   final plan = FramingPipeline.load(light()).unwrap();
   final removed = RoofEdit.removeSkylight(plan, "c2").unwrap();
-  Expect.equal(new ResolvedFraming(removed.building).cassettes[0].cuts.length, 0);
+  Expect.equal(ResolvedFraming(removed.building).cassettes[0].cuts.length, 0);
   final added = RoofEdit.addSkylight(removed, "c1", 1200, 1200).unwrap();
-  Expect.equal(new ResolvedFraming(added.building).cassettes[0].cuts.length, 1);
+  Expect.equal(ResolvedFraming(added.building).cassettes[0].cuts.length, 1);
   Expect.equal(RoofEdit.addPenetration(removed, "c1", 1200, 1200, "pipe").isErr(), true);
   Expect.equal(RoofEdit.addDormer(removed, "c1", 1200, 1200).isErr(), true);
-  final rules = new SteelRules("", "", "", roofPattern: "WARREN");
+  final rules = SteelRules("", "", "", roofPattern: "WARREN");
   for (input in [light(), flue()]) {
     final base = FramingPipeline.load(input.replace('cassettePattern = "WARREN"', '').replace('cassetteSpacing = 600mm',
       ''))
@@ -88,18 +91,18 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
 @:test function sideBySideLights():Void {
   final input = light().replace("width = 2400mm", "width = 4800mm").replace("    cassettePattern",
     '    skylight "Second" #c3 { x = 3600mm y = 1200mm width = 700mm depth = 800mm }\n    cassettePattern');
-  final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(input).unwrap().building);
   final u = frame.cassettes[0];
   Expect.equal(u.cuts.length, 2);
   Expect.equal(u.schedule.count(e -> e.member.role == "opening-header"), 4);
-  final audit = new ConnectionAudit(frame);
+  final audit = ConnectionAudit(frame);
   Expect.equal(audit.errors + audit.reviews, 0);
 }
 
 @:test function missingHeaderFixing():Void {
-  final frame = new ResolvedFraming(FramingPipeline.load(light()).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(light()).unwrap().building);
   final u = frame.cassettes[0];
-  final pin = u.rivets.find(p -> p.first.startsWith("opening-header/")) ?? throw new Exception("Missing header pin");
+  final pin = u.rivets.find(p -> p.first.startsWith("opening-header/")) ?? throw Exception("Missing header pin");
   for (i in 0...u.rivets.length) {
     if (u.rivets[i].id == pin.id) {
       u.rivets.splice(i, 1);
@@ -114,12 +117,12 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
       }
     }
   }
-  final audit = new ConnectionAudit(frame);
+  final audit = ConnectionAudit(frame);
   Expect.equal(audit.findings.exists(f -> f.code == "HEADER_CONNECTION" && f.connection == pin.id), true);
 }
 
 @:test function shortJoistSheetsIncludeHeaderDrop():Void {
-  final frame = new ResolvedFraming(FramingPipeline.load(light()).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(light()).unwrap().building);
   final sheets = framingkit.FabricationSheets.pages(frame.building, frame);
   final short = sheets.filter(s -> s.id.contains("/lattice/short/"));
   Expect.equal(short.length, 2);

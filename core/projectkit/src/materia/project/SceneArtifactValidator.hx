@@ -27,7 +27,7 @@ class SceneArtifactValidator {
       == null ? [for (part in data.parts) part.id] : [for (item in definition.occurrences) item.id];
     if (project.sources != null) materia.project.SceneSourceMap.SceneSourceMaps.validate(project.sources, data);
     if (project.histories != null) {
-      final historyIds = new Map<String, Bool>();
+      final historyIds = Map<String, Bool>();
       for (history in project.histories) {
         if (!occurrences.contains(history.occurrence)
           || historyIds.exists(history.occurrence)) {
@@ -37,7 +37,7 @@ class SceneArtifactValidator {
       }
     }
     if (project.navigation != null) {
-      final navigationIds = new Map<String, Bool>();
+      final navigationIds = Map<String, Bool>();
       for (link in project.navigation) {
         if (!occurrences.contains(link.occurrence)
           || navigationIds.exists(link.occurrence)) {
@@ -48,12 +48,12 @@ class SceneArtifactValidator {
       }
     }
     final joints = definition == null ? [] : [for (item in definition.joints) item.id];
-    var seen = new Map<String, Bool>();
+    var seen = Map<String, Bool>();
     for (id in project.dynamicParts) {
       if (!occurrences.contains(id) || seen.exists(id)) throw "Invalid project dynamic part";
       seen.set(id, true);
     }
-    seen = new Map();
+    seen = Map();
     for (motion in project.motions) {
       if (!joints.contains(motion.joint) || seen.exists(motion.joint)
         || motion.keys.length < 2 || motion.keys.length > 10000) {
@@ -84,7 +84,7 @@ class SceneArtifactValidator {
       > 1e-12) {
       throw "Scene artifact length unit and scale disagree";
     }
-    final ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (part in data.parts) {
       if (part.id == null || part.id.trim() == ""
         || ids.exists(part.id)) {
@@ -155,7 +155,7 @@ class SceneArtifactValidator {
         != null)) {
         throw "Scene artifact without controllers holds one program for its one robot";
       }
-      final owners = new Map<String, Bool>();
+      final owners = Map<String, Bool>();
       for (program in missions) {
         final owner = program.controllerId;
         if (data.controllers != null && (owner == null || owners.exists(owner)))
@@ -167,10 +167,13 @@ class SceneArtifactValidator {
   }
 
   static function validateSheets(data:SceneArtifactData):Void {
-    final stocks = data.sheets, assembly = data.assemblyDefinition, project = data.project;
+    final stocks = data.sheets;
+    final assembly = data.assemblyDefinition;
+    final project = data.project;
     if (stocks == null || stocks.length == 0 || stocks.length > 1000 || assembly == null || project == null)
       throw "Scene sheet stock needs an assembly and dynamic project occurrences";
-    final flat = AssemblyDefinitionFlattener.flattenView(assembly), seen = new Map<String, Bool>();
+    final flat = AssemblyDefinitionFlattener.flattenView(assembly);
+    final seen = Map<String, Bool>();
     for (stock in stocks) {
       if (stock.occurrence == null || seen.exists(stock.occurrence)
         || !project.dynamicParts.contains(stock.occurrence)
@@ -187,7 +190,7 @@ class SceneArtifactValidator {
         throw "Scene sheet stock needs a graph, actual angles and positive patch resolution";
       }
       materia.sheetmetal.SheetDefinition.SheetDefinitions.validateVersion(stock.graph);
-      final bends = new Map<Int, Bool>();
+      final bends = Map<Int, Bool>();
       for (entry in stock.initialAngles) {
         if (bends.exists(entry.bend) || !finite(entry.angle) || Math.abs(entry.angle) > Math.PI
           || [for (bend in stock.graph.bends) if (bend.id == entry.bend) bend].length != 1) {
@@ -205,7 +208,7 @@ class SceneArtifactValidator {
       throw "Scene artifact cell needs controllers and an assembly";
     }
     final flat = AssemblyDefinitionFlattener.flatten(data.assemblyDefinition);
-    final validJoints = new Map<String, Bool>();
+    final validJoints = Map<String, Bool>();
     for (joint in flat.joints) {
       if ('${joint.role}' == "tree"
         && '${joint.type}' != "fixed") {
@@ -213,14 +216,14 @@ class SceneArtifactValidator {
           true);
       }
     }
-    final validSensors = new Map<String, Bool>();
+    final validSensors = Map<String, Bool>();
     if (flat.sensors != null) {
       for (sensor in flat.sensors) validSensors.set(sensor.id, true);
     }
-    final owners = new Map<String, String>();
-    final sensorOwners = new Map<String, String>();
-    final cabinetIds = new Map<String, Bool>();
-    final outputs = new Map<String, Array<String>>();
+    final owners = Map<String, String>();
+    final sensorOwners = Map<String, String>();
+    final cabinetIds = Map<String, Bool>();
+    final outputs = Map<String, Array<String>>();
     for (cabinet in controllers) {
       if (cabinet == null || cabinet.id == null || cabinet.id == ""
         || cabinetIds.exists(cabinet.id) || (cabinet.kind != Robot && cabinet.kind != Cnc
@@ -233,7 +236,7 @@ class SceneArtifactValidator {
           throw 'Scene artifact controller "${cabinet.id}" has analog channel "$channel" outside its channels';
       }
       cabinetIds.set(cabinet.id, true);
-      final channelIds = new Map<String, Bool>();
+      final channelIds = Map<String, Bool>();
       for (channel in cabinet.channels) {
         if (channel == null || channel == "" || channelIds.exists(channel))
           throw 'Scene artifact controller "${cabinet.id}" has a duplicate or empty channel';
@@ -279,7 +282,8 @@ class SceneArtifactValidator {
     }
     if (flat.actuators != null) {
       for (actuator in flat.actuators) {
-        final cabinet = owners.get(actuator.joint), channels = cabinet == null ? null : outputs.get(cabinet);
+        final cabinet = owners.get(actuator.joint);
+        final channels = cabinet == null ? null : outputs.get(cabinet);
         function requireChannel(channel:String):Void {
           final available = channels;
           if (available == null || !available.contains(channel)) {
@@ -300,7 +304,8 @@ class SceneArtifactValidator {
         if (brake != null) requireChannel(brake.releaseChannel);
       }
     }
-    final signalIds = new Map<String, Bool>(), destinations = new Map<String, Bool>();
+    final signalIds = Map<String, Bool>();
+    final destinations = Map<String, Bool>();
     if (data.signals != null) {
       for (signal in data.signals) {
         if (signal == null || signal.name == null || signal.name == "" || signal.from == null
@@ -372,7 +377,8 @@ class SceneArtifactValidator {
   }
 
   public static function toolController(data:SceneArtifactData, tool:SceneArtifactRobotTool):Null<String> {
-    final controllers = data.controllers, definition = data.assemblyDefinition;
+    final controllers = data.controllers;
+    final definition = data.assemblyDefinition;
     if (controllers == null || definition == null || tool == null || tool.contact == null) return null;
     final flat = AssemblyDefinitionFlattener.flattenView(definition);
     var start = tool.contact.occurrence;
@@ -391,7 +397,8 @@ class SceneArtifactValidator {
         }
       }
     }
-    var current = start, visited = new Map<String, Bool>();
+    var current = start;
+    final visited = Map<String, Bool>();
     while (current != null && !visited.exists(current)) {
       visited.set(current, true);
       final incoming = [for (joint in flat.joints) if (joint.child == current) joint];
@@ -500,7 +507,9 @@ class SceneArtifactValidator {
       }
     }
     final appearance = part.appearance;
-    final materialId = part.materialId, materialDensity = part.materialDensity, materialSpec = part.materialSpec;
+    final materialId = part.materialId;
+    final materialDensity = part.materialDensity;
+    final materialSpec = part.materialSpec;
     if (materialId != null && MaterialLibrary.get(materialId) == null && (materialDensity == null
       || materialSpec == null)) {
       throw 'Scene artifact part "${part.id}" needs resolved custom material properties';
@@ -519,7 +528,8 @@ class SceneArtifactValidator {
       > 4096)) {
       throw 'Scene artifact part "${part.id}" has an invalid material specification';
     }
-    final volume = part.volume, physicalMassKg = part.physicalMassKg;
+    final volume = part.volume;
+    final physicalMassKg = part.physicalMassKg;
     if ((volume != null && (!finite(volume) || volume <= 0)) || (part.centerOfMass != null
       && part.centerOfMass.length != 3) || (part.inertia != null && part.inertia.length != 9) || (physicalMassKg
       != null && (!finite(physicalMassKg) || physicalMassKg < 0)) || (part.physicalInertiaKgM2 != null

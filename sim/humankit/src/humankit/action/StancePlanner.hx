@@ -16,10 +16,6 @@ import humankit.HumanTargetBox;
  * a stance is has one measure (`discomfort`), so every comparison below uses the same one.
  */
 class StancePlanner {
-  final worker:HumanBody;
-  final target:Array<Float>;
-  final limb:HumanLimb;
-  final bothHands:Bool;
   final support:Null<HumanTargetBox>;
   // What the planning works from, found once in `plan`.
   var bone:HumanBone = UpperArmR;
@@ -29,11 +25,8 @@ class StancePlanner {
   var standingBelly:Null<Array<Float>> = null;
   var root:Array<Float> = [];
 
-  public function new(worker:HumanBody, target:Array<Float>, limb:HumanLimb, bothHands:Bool, ?support:HumanTargetBox) {
-    this.worker = worker;
-    this.target = target;
-    this.limb = limb;
-    this.bothHands = bothHands;
+  public function new(final worker:HumanBody, final target:Array<Float>, final limb:HumanLimb, final bothHands:Bool,
+      ?support:HumanTargetBox) {
     this.support = support;
   }
 
@@ -45,8 +38,8 @@ class StancePlanner {
     // Two hands reach with both arms: the stance has to suit the shoulder that is further back, which on a body whose idle
     // pose twists a little is the farther one from the point, not the one of the limb the action was given.
     if (bothHands) {
-      var otherBone = limb == ArmL ? UpperArmR : UpperArmL;
-      var other = worker.standingBone(otherBone);
+      final otherBone = limb == ArmL ? UpperArmR : UpperArmL;
+      final other = worker.standingBone(otherBone);
       if (other != null && other[0] < shoulder[0]) {
         bone = otherBone;
         shoulder = other;
@@ -58,15 +51,15 @@ class StancePlanner {
     standingBelly = worker.standingBone(bellyBone);
     root = worker.rootTransform();
 
-    var levels = worker.canCrouch() ? Math.max(1.0, worker.posture.crouchLevels).toInt() : 1;
+    final levels = worker.canCrouch() ? Math.max(1.0, worker.posture.crouchLevels).toInt() : 1;
     var chosen:Null<Stance> = null;
     var failure:Null<String> = null;
     // Whether the point is within comfortable reach below the shoulder standing: then no way down helps, and a surface that
     // is merely deep is a matter of bending over it, not of kneeling.
     var reachesStanding = false;
     for (step in 0...levels) {
-      var depth = levels > 1 ? step / (levels - 1) : 0.0;
-      var stance = stanceAt(depth, false);
+      final depth = levels > 1 ? step / (levels - 1) : 0.0;
+      final stance = stanceAt(depth, false);
       if (stance.failure != null) {
         if (step == 0) failure = stance.failure;
         continue;
@@ -86,7 +79,7 @@ class StancePlanner {
     if (worker.canKneel() && (chosen == null || (!easy(chosen) && !reachesStanding))) {
       var kneeling:Null<Stance> = null;
       for (step in 1...levels) {
-        var stance = stanceAt(step / (levels - 1), true);
+        final stance = stanceAt(step / (levels - 1), true);
         if (stance.failure != null) continue;
         if (kneeling == null || discomfort(stance) < discomfort(kneeling) - 0.01) kneeling = stance;
         if (easy(stance)) {
@@ -105,7 +98,7 @@ class StancePlanner {
    * arm's limit it stretches, how far past a comfortable lean, and how far it bends at the hips.
    */
   function discomfort(stance:Stance):Float {
-    var posture = worker.posture;
+    final posture = worker.posture;
     return stance.shortfall * 4.0 + (stance.comfortable
       ? 0.0 : 0.15) + (stance.tight ? posture.tightDiscomfort : 0.0) + Math.max(0.0,
       stance.lean - posture.comfortLean) + stance.hinge * posture.hingeDiscomfort;
@@ -120,24 +113,26 @@ class StancePlanner {
    * (with `kneeling`) kneeling; or why it cannot at that depth.
    */
   function stanceAt(depth:Float, kneeling:Bool):Stance {
-    var drop = kneeling ? worker.kneelShift(bone, depth) : worker.crouchShift(bone, depth);
+    final drop = kneeling ? worker.kneelShift(bone, depth) : worker.crouchShift(bone, depth);
     var shoulder = [standingShoulder[0] + drop[0], standingShoulder[1] + drop[1], standingShoulder[2] + drop[2]];
     // Two hands face the point with the shoulders square, which turns the body by the idle pose's twist, so the shoulder is
     // planned where that puts it.
     if (bothHands && worker.standingTwist() != 0.0) {
-      var square = -worker.standingTwist(), c = Math.cos(square), s = Math.sin(square);
+      final square = -worker.standingTwist();
+      final c = Math.cos(square);
+      final s = Math.sin(square);
       shoulder = [shoulder[0] * c - shoulder[1] * s, shoulder[0] * s + shoulder[1] * c, shoulder[2]];
     }
-    var length = worker.description.upperArm + worker.description.forearm;
+    final length = worker.description.upperArm + worker.description.forearm;
     // With two hands the stance is centred on the object, so each shoulder stays a little to the side of
     // its hand's grasp point. That sideways gap takes its share of the arm, leaving less for the reach
     // ahead and below; measuring only those would stand the worker further out than the arm reaches.
-    var sideways = bothHands ? Math.abs(Math.abs(shoulder[1]) - worker.posture.handSpread) : 0.0;
+    final sideways = bothHands ? Math.abs(Math.abs(shoulder[1]) - worker.posture.handSpread) : 0.0;
     // The arm brings the wrist; the point being reached for is the palm's, a little beyond it.
-    var comfortable = inPlane(worker.posture.comfort * length + worker.palmReach, sideways);
-    var farthest = inPlane(worker.posture.stretch * length + worker.palmReach, sideways);
-    var rise = target[2] - (root[14] + shoulder[2]);
-    var stance = new StanceDraft(kneeling ? 0.0 : depth, kneeling ? depth : 0.0, -rise <= comfortable);
+    final comfortable = inPlane(worker.posture.comfort * length + worker.palmReach, sideways);
+    final farthest = inPlane(worker.posture.stretch * length + worker.palmReach, sideways);
+    final rise = target[2] - (root[14] + shoulder[2]);
+    final stance = StanceDraft(kneeling ? 0.0 : depth, kneeling ? depth : 0.0, -rise <= comfortable);
     // A point is out of reach only beyond what the arm will stretch to, not beyond the comfortable reach.
     if (rise >= farthest) {
       stance.failure = "Target is above reachable height";
@@ -151,16 +146,16 @@ class StancePlanner {
     }
     // Stand where the shoulder is a comfortable reach away; a point as far below the shoulder as that has
     // the shoulder straight over it, and any more reach comes from leaning and stretching below.
-    var ahead = Math.abs(rise) < comfortable ? Math.sqrt(comfortable * comfortable - rise * rise) : 0.0;
+    final ahead = Math.abs(rise) < comfortable ? Math.sqrt(comfortable * comfortable - rise * rise) : 0.0;
     faceTheSurface(stance);
     // Stand so the shoulder (model +X forward, +Y left of the root) sits
     // `ahead` metres behind the target along the facing direction.
     stance.lateral = bothHands ? 0.0 : shoulder[1];
     stance.standDistance = ahead + shoulder[0];
     var finalRise = rise;
-    var surface = support;
+    final surface = support;
     if (surface != null) {
-      var required = standOffFor(surface, stance, depth, kneeling);
+      final required = standOffFor(surface, stance, depth, kneeling);
       if (required > stance.standDistance) {
         finalRise = makeUpByPitch(stance, required, shoulder, rise, farthest, depth, kneeling);
         if (stance.failure != null) return stance.toStance();
@@ -177,16 +172,20 @@ class StancePlanner {
    * Without a surface it faces the point from where it stands.
    */
   function faceTheSurface(stance:StanceDraft):Void {
-    var dx = target[0] - root[12], dy = target[1] - root[13];
-    var distance = Math.sqrt(dx * dx + dy * dy);
+    final dx = target[0] - root[12];
+    final dy = target[1] - root[13];
+    final distance = Math.sqrt(dx * dx + dy * dy);
     stance.ux = distance > 1e-8 ? dx / distance : root[0];
     stance.uy = distance > 1e-8 ? dy / distance : root[1];
-    var faced = support;
+    final faced = support;
     if (faced == null) return;
-    var c = Math.cos(faced.yaw), s = Math.sin(faced.yaw);
-    var best = -2.0, bx = stance.ux, by = stance.uy;
+    final c = Math.cos(faced.yaw);
+    final s = Math.sin(faced.yaw);
+    var best = -2.0;
+    var bx = stance.ux;
+    var by = stance.uy;
     for (candidate in [[c, s], [-c, -s], [-s, c], [s, -c]]) {
-      var along = candidate[0] * stance.ux + candidate[1] * stance.uy;
+      final along = candidate[0] * stance.ux + candidate[1] * stance.uy;
       if (along > best) {
         best = along;
         bx = candidate[0];
@@ -204,19 +203,19 @@ class StancePlanner {
   function standOffFor(surface:HumanTargetBox, stance:StanceDraft, depth:Float, kneeling:Bool):Float {
     var belly = standingBelly;
     if (belly != null) {
-      var shift = kneeling ? worker.kneelShift(bellyBone, depth) : worker.crouchShift(bellyBone, depth);
+      final shift = kneeling ? worker.kneelShift(bellyBone, depth) : worker.crouchShift(bellyBone, depth);
       belly = [belly[0] + shift[0], belly[1] + shift[1], belly[2] + shift[2]];
     }
     // The belly travels along a line parallel to the facing, a shoulder's width to the side of the target's: where an
     // edge is not square to the facing, that line meets it at a different distance from the target's own.
-    var edge = edgeDistance(surface,
+    final edge = edgeDistance(surface,
       [target[0] + stance.uy * stance.lateral, target[1] - stance.ux * stance.lateral],
       stance.ux,
       stance.uy);
     var required = edge + (belly == null ? 0.0 : belly[0]) + worker.posture.bellyFront + worker.posture.edgeGap;
     // A belly held above the surface's top (a worker kneeling at a low shelf) overhangs the edge instead of meeting it; the
     // knees and thighs, below, still have to stay behind.
-    var top = surface.center[2] + surface.halfExtents[2];
+    final top = surface.center[2] + surface.halfExtents[2];
     if (belly != null && root[14] + belly[2] - worker.posture.bellyHalfHeight - worker.posture.bellyOverhangMargin
       > top + worker.posture.slabMargin) {
       required = 0.0;
@@ -224,20 +223,22 @@ class StancePlanner {
     // A body that is down puts its knees and thighs at about the height of a low top, where they would meet the slab:
     // the legs have to stay behind the edge wherever they cross the slab's thickness.
     if (depth > 0.0) {
-      var thickness = 2.0 * surface.halfExtents[2] + worker.posture.slabMargin;
+      final thickness = 2.0 * surface.halfExtents[2] + worker.posture.slabMargin;
       for (legBones in [[Pelvis, ShinL, FootL], [Pelvis, ShinR, FootR]]) {
-        var chain:Array<Array<Float>> = [];
+        final chain:Array<Array<Float>> = [];
         for (legBone in legBones) {
-          var base = worker.standingBone(legBone);
+          final base = worker.standingBone(legBone);
           if (base == null) break;
-          var move = kneeling ? worker.kneelShift(legBone, depth) : worker.crouchShift(legBone, depth);
+          final move = kneeling ? worker.kneelShift(legBone, depth) : worker.crouchShift(legBone, depth);
           chain.push([base[0] + move[0], base[1] + move[1], base[2] + move[2]]);
         }
         if (chain.length < 3) continue;
         for (segment in 0...2) {
           for (part in 0...6) {
-            var t = part / 6.0, from = chain[segment], to = chain[segment + 1];
-            var z = root[14] + from[2] + (to[2] - from[2]) * t;
+            final t = part / 6.0;
+            final from = chain[segment];
+            final to = chain[segment + 1];
+            final z = root[14] + from[2] + (to[2] - from[2]) * t;
             if (z > top + worker.posture.slabMargin || z < top - thickness) continue;
             required = Math.max(required,
               edge + from[0] + (to[0] - from[0]) * t + worker.posture.legRadius + worker.posture.edgeGap);
@@ -263,7 +264,7 @@ class StancePlanner {
       depth:Float,
       kneeling:Bool):Float {
     var required = requiredAtFirst;
-    var lean = (gap:Float) -> kneeling ? worker.leanFor(planLimb,
+    final lean = (gap:Float) -> kneeling ? worker.leanFor(planLimb,
       gap, 0.0, depth, bellyBone) : worker.leanFor(planLimb,
       gap,
       depth,
@@ -279,28 +280,28 @@ class StancePlanner {
     }
     required = requiredAtFirst + made.belly;
     stance.lean = made.angle;
-    var riseAfter = rise - made.drop;
+    final riseAfter = rise - made.drop;
     if (Math.abs(riseAfter) >= farthest) {
       stance.failure = riseAfter
         > 0.0 ? "Target is above reachable height" : "Target is below the arm's reach when leaning";
       return riseAfter;
     }
-    var reachMost = shoulder[0]
+    final reachMost = shoulder[0]
       + made.shift + Math.sqrt(farthest * farthest - riseAfter * riseAfter) - worker.posture.reachSlack;
     stance.standDistance = Math.max(stance.standDistance, Math.min(required, reachMost));
     stance.shortfall = Math.max(0.0, required - stance.standDistance);
     var finalRise = riseAfter;
     if (stance.shortfall > 0.01 && worker.posture.maxHinge > 0.0 && (depth <= 0.0 || worker.posture.hingeWithCrouch)) {
-      var bent = worker.hingeFor(planLimb,
+      final bent = worker.hingeFor(planLimb,
         stance.shortfall,
         kneeling ? 0.0 : depth,
         kneeling ? depth : 0.0,
         made.angle,
         bellyBone);
       stance.hinge = bent.angle;
-      var riseBent = riseAfter - bent.drop;
+      final riseBent = riseAfter - bent.drop;
       if (Math.abs(riseBent) < farthest) {
-        var reachBent = shoulder[0]
+        final reachBent = shoulder[0]
           + made.shift + bent.shift + Math.sqrt(farthest * farthest - riseBent * riseBent) - worker.posture.reachSlack;
         stance.standDistance = Math.max(stance.standDistance, Math.min(required, reachBent));
         stance.shortfall = Math.max(0.0, required - stance.standDistance);
@@ -310,7 +311,7 @@ class StancePlanner {
     return finalRise;
   }
 
-  static function failed(message:String):Stance return new Stance(failure: message,
+  static function failed(message:String):Stance return Stance(failure: message,
     crouch: 0.0,
     kneel: 0.0,
     lean: 0.0,
@@ -332,22 +333,25 @@ class StancePlanner {
    * point out to the edge the worker stands at. Zero when the point is not over the footprint.
    */
   static function edgeDistance(box:HumanTargetBox, point:Array<Float>, ux:Float, uy:Float):Float {
-    var c = Math.cos(box.yaw), s = Math.sin(box.yaw);
-    var dx = point[0] - box.center[0], dy = point[1] - box.center[1];
-    var px = c * dx + s * dy, py = -s * dx + c * dy;
-    var vx = c * -ux + s * -uy, vy = -s * -ux + c * -uy;
-    var hx = box.halfExtents[0], hy = box.halfExtents[1];
+    final c = Math.cos(box.yaw);
+    final s = Math.sin(box.yaw);
+    final dx = point[0] - box.center[0];
+    final dy = point[1] - box.center[1];
+    final px = c * dx + s * dy;
+    final py = -s * dx + c * dy;
+    final vx = c * -ux + s * -uy;
+    final vy = -s * -ux + c * -uy;
+    final hx = box.halfExtents[0];
+    final hy = box.halfExtents[1];
     if (Math.abs(px) > hx || Math.abs(py) > hy) return 0.0;
-    var tx = vx > 1e-9 ? (hx - px) / vx : vx < -1e-9 ? (-hx - px) / vx : Math.POSITIVE_INFINITY;
-    var ty = vy > 1e-9 ? (hy - py) / vy : vy < -1e-9 ? (-hy - py) / vy : Math.POSITIVE_INFINITY;
+    final tx = vx > 1e-9 ? (hx - px) / vx : vx < -1e-9 ? (-hx - px) / vx : Math.POSITIVE_INFINITY;
+    final ty = vy > 1e-9 ? (hy - py) / vy : vy < -1e-9 ? (-hy - py) / vy : Math.POSITIVE_INFINITY;
     return Math.max(0.0, Math.min(tx, ty));
   }
 }
 
 private class StanceDraft {
   public var failure:Null<String> = null;
-  public var crouch:Float;
-  public var kneel:Float;
   public var lean:Float = 0.0;
   public var hinge:Float = 0.0;
   public var standDistance:Float = 0.0;
@@ -355,16 +359,11 @@ private class StanceDraft {
   public var ux:Float = 0.0;
   public var uy:Float = 0.0;
   public var lateral:Float = 0.0;
-  public var comfortable:Bool;
   public var tight:Bool = false;
 
-  public function new(crouch:Float, kneel:Float, comfortable:Bool) {
-    this.crouch = crouch;
-    this.kneel = kneel;
-    this.comfortable = comfortable;
-  }
+  public function new(public var crouch:Float, public var kneel:Float, public var comfortable:Bool) {}
 
-  public function toStance():Stance return new Stance(failure:,
+  public function toStance():Stance return Stance(failure:,
     crouch:,
     kneel:,
     lean:,

@@ -18,7 +18,7 @@ import materia.assembly.AssemblyFrames;
  * one input per position: exactly one closed is a valid position.
  */
 class RotarySwitch extends HmiPart {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   static function inputs():Array<ComponentParameter> return [
     HmiPart.basisParameter("assumed"),
@@ -68,7 +68,7 @@ class RotarySwitch extends HmiPart {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hmi.rotary-switch", inputs(), v -> new RotarySwitch(v))
+    return recipe.get(() -> ComponentType("machinekit.hmi.rotary-switch", inputs(), v -> RotarySwitch(v))
       .numbered(v -> 'ROTARY-SWITCH-ASSUMED-${v.integer("positions")}POS'));
   }
   override public function componentType():Null<ComponentType> return recipeType();
@@ -91,28 +91,33 @@ class RotarySwitch extends HmiPart {
 
   /** The switch (brass bush and nut, grey body) and the knob that turns on it. */
   override public function bodies():Null<Array<DeviceBodySpec>> {
-    var t = n("panelThickness"), nut = n("nutThickness");
-    return [new DeviceBodySpec("switch", "rotary switch bush and nut", "brass", b -> b.label(b.unionAll([
+    final t = n("panelThickness");
+    final nut = n("nutThickness");
+    return [DeviceBodySpec("switch", "rotary switch bush and nut", "brass", b -> b.label(b.unionAll([
       b.label(HmiPart.post(b, n("bushDiameter") / 2, -t - nut, 0.0), "Bush"),
       b.label(HmiPart.post(b, n("nutDiameter") / 2, -t - nut, -t), "Nut")
     ]), "Bush and nut")),
-      new DeviceBodySpec("body", "rotary switch body", "ABS grey",
+      DeviceBodySpec("body", "rotary switch body", "ABS grey",
       b -> b.label(HmiPart.post(b, n("bodyDiameter") / 2, -n("behindDepth"), -t - nut),
       "Body"), [contactsPort()]),
-      new DeviceBodySpec("knob", "rotary switch knob", materialSpec(), b -> {
-        var r = n("knobDiameter") / 2, k = n("knobHeight");
-        var knob = b.label(new cadkit.parametric.recording.Outline(0.0, 0.0).to("base", r - 1.0, 0.0).to("base-chamfer",
+      DeviceBodySpec("knob", "rotary switch knob", materialSpec(), b -> {
+        final r = n("knobDiameter") / 2, k = n("knobHeight");
+        final knob = b.label(cadkit.parametric.recording.Outline(0.0, 0.0).to("base", r - 1.0, 0.0).to("base-chamfer",
           r, 1.0).to("side", r, k - 2.0)
           .to("top-chamfer", r - 2.0, k).to("top", 0.0, k).close("axis").turned(b), "Knob blank");
         // The pointer's groove, filled flush by the white pointer body.
         b.label(b.cutAll(knob, [pointerGroove(b)], ["pointer groove"]), "Pointer groove");
       }),
-        new DeviceBodySpec("pointer", "rotary switch pointer", "ABS white", b -> b.label(pointerGroove(b), "Pointer"))];
+        DeviceBodySpec("pointer", "rotary switch pointer", "ABS white", b -> b.label(pointerGroove(b), "Pointer"))];
   }
 
   /** The white pointer's shape: a line along the knob's top from near the centre toward its rim, 0.5 mm deep, at the knob's rest angle (up). */
   function pointerGroove(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
-    var r = n("knobDiameter") / 2, k = n("knobHeight"), from = 4.0, to = r - 3.5, depth = 0.5;
+    final r = n("knobDiameter") / 2;
+    final k = n("knobHeight");
+    final from = 4.0;
+    final to = r - 3.5;
+    final depth = 0.5;
     return b.boxBetween(-0.7, 0.7, from, to, k - depth, k);
   }
 
@@ -123,9 +128,10 @@ class RotarySwitch extends HmiPart {
    * positions unless asked for free motion.
    */
   override public function joints():Array<DeviceJointSpec> {
-    var pitch = n("detentDegrees") * Math.PI / 180.0, start = n("startDegrees") * Math.PI / 180.0;
-    var positions = count("positions");
-    var limits:AssemblyJointLimits = {
+    final pitch = n("detentDegrees") * Math.PI / 180.0;
+    final start = n("startDegrees") * Math.PI / 180.0;
+    final positions = count("positions");
+    final limits:AssemblyJointLimits = {
       lower: start,
       upper: start + (positions - 1) * pitch,
       velocity: null,
@@ -134,8 +140,8 @@ class RotarySwitch extends HmiPart {
     };
     // The pointer is part of the knob: it is fixed to it and turns with it.
     return [
-      new DeviceJointSpec("position", Revolute, "switch", "knob", limits, start),
-      new DeviceJointSpec("pointer-mount", Fixed, "knob", "pointer")
+      DeviceJointSpec("position", Revolute, "switch", "knob", limits, start),
+      DeviceJointSpec("pointer-mount", Fixed, "knob", "pointer")
     ];
   }
 }

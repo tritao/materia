@@ -22,34 +22,33 @@ class KinematicGeometry implements std.Disposable {
   public final fidelity:SimulationFidelity = SimulationFidelity.Kinematic;
   public final description:CollisionDescription;
   public final build:CollisionBuild;
-  final robot:RobotModel;
   final converted:RobotCollisionBodies;
   final state:KinematicState;
   final snapshot:KinematicSnapshot;
   final slots:Array<Int>;
   var disposed = false;
 
-  public function new(robot:RobotModel, initialPositions:Array<Float>, world:CollisionWorld, ?rootPose:Transform3) {
+  public function new(final robot:RobotModel, initialPositions:Array<Float>, world:CollisionWorld,
+      ?rootPose:Transform3) {
     if (robot == null || initialPositions == null || initialPositions.length != robot.joints.length
       || world == null) {
       throw "Kinematic geometry needs a model, complete joints and collision world";
     }
     if (robot.floatingBase) throw "Kinematic geometry needs an authored fixed root pose";
-    this.robot = robot;
-    var reference = RobotKinematics.compile(robot);
-    var ids = [for (joint in robot.joints) joint.id];
+    final reference = RobotKinematics.compile(robot);
+    final ids = [for (joint in robot.joints) joint.id];
     slots = [for (dof in 0...reference.dofCount()) ids.indexOf(reference.dofId(dof))];
     for (value in initialPositions) {
       if (!Math.isFinite(value)) throw "Non-finite kinematic geometry start";
     }
-    var options = new RobotCollisionOptions(robot.name) {
+    final options = RobotCollisionOptions(robot.name) {
       reference = [for (slot in slots) initialPositions[slot]],
       rootPose
     };
-    description = new CollisionDescription(0.0);
+    description = CollisionDescription(0.0);
     converted = RobotCollision.describe(description, robot, options);
     state = converted.bodies.reference.copy();
-    snapshot = new KinematicSnapshot(converted.model);
+    snapshot = KinematicSnapshot(converted.model);
     build = description.build(world);
     update(initialPositions);
   }
@@ -67,9 +66,9 @@ class KinematicGeometry implements std.Disposable {
 
   public function linkPose(id:String):{position:Array<Float>, rotation:Array<Float>} {
     ensureLive();
-    var index = converted.model.bodyIndex(id);
+    final index = converted.model.bodyIndex(id);
     if (index < 0) throw 'Unknown kinematic link "$id"';
-    var pose = snapshot.bodyPose(index);
+    final pose = snapshot.bodyPose(index);
     return {position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]};
   }
 

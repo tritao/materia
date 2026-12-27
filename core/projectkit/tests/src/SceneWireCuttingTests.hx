@@ -24,18 +24,18 @@ class SceneWireCuttingTests {
   }
 
   static function fixture():SceneArtifactData {
-    var vertices = Bytes.alloc(96);
-    var normals = Bytes.alloc(96);
-    var indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96);
+    final normals = Bytes.alloc(96);
+    final indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
-    var corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+    final corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
     for (i in 0...corners.length) indices.setInt32(i * 4, corners[i]);
-    var frame = AssemblyFrames.identity();
-    var axes = ["x", "y", "u", "v"];
-    var bodies = ["base", "leftX", "leftZ", "rightX", "rightZ"];
-    var definition:AssemblyDefinition = {
+    final frame = AssemblyFrames.identity();
+    final axes = ["x", "y", "u", "v"];
+    final bodies = ["base", "leftX", "leftZ", "rightX", "rightZ"];
+    final definition:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "cutter",
       lengthUnit: "m",
@@ -61,7 +61,7 @@ class SceneWireCuttingTests {
           child: bodies[i + 1],
           parentConnector: "seat",
           childConnector: "seat",
-          axis: new AssemblyVector(i % 2 == 0 ? 1.0 : 0.0, 0.0, i % 2 == 1 ? 1.0 : 0.0),
+          axis: AssemblyVector(i % 2 == 0 ? 1.0 : 0.0, 0.0, i % 2 == 1 ? 1.0 : 0.0),
           limits: {lower: 0.0, upper: 2.0, velocity: null, effort: null},
           defaultValue: 0.0
         }
@@ -77,7 +77,7 @@ class SceneWireCuttingTests {
       diameter: 0.0004,
       thermal: {assumed: true, resistance: 10.0, coefficient: 0.0004, referenceCelsius: 20.0, capacity: 1.0, loss: 0.06}
     };
-    var job:SceneWireCutting = {
+    final job:SceneWireCutting = {
       program: {
         source: "G21\nG90\nM3 S100\nG4 P10\nG1 X100 Y100 Z100 A100 F200\nM5\nM2\n",
         stocks: ["stock"],
@@ -143,10 +143,10 @@ class SceneWireCuttingTests {
 
   public static function run():Int {
     checks = 0;
-    var data = fixture();
-    var bytes = SceneArtifact.encode(data);
-    var decoded = SceneArtifact.decode(bytes).wireCutting;
-    var original = data.wireCutting;
+    final data = fixture();
+    final bytes = SceneArtifact.encode(data);
+    final decoded = SceneArtifact.decode(bytes).wireCutting;
+    final original = data.wireCutting;
     if (original == null) throw "wire fixture has no job";
     if (decoded == null) throw "wire scene lost its job";
     check(decoded.program.source == original.program.source && decoded.program.target == "target"
@@ -168,11 +168,11 @@ class SceneWireCuttingTests {
       "independent heat-transfer coefficients survive decoding");
     check(decoded.wires[1].left.mount.occurrence == "leftZ" && decoded.wires[1].right.mount.connector == "wire1",
       "physical guide CAD seats survive decoding");
-    var old = bytes.sub(0, bytes.length);
+    final old = bytes.sub(0, bytes.length);
     old.setInt32(4, SceneArtifact.VERSION - 1);
     refuses(() -> SceneArtifact.decode(old), "old wire artifacts must be regenerated",
       'expected v${SceneArtifact.VERSION}');
-    var borrowed = SceneArtifact.decodeView(bytes).wireCutting;
+    final borrowed = SceneArtifact.decodeView(bytes).wireCutting;
     check(borrowed != null && borrowed.maxKerf == 0.003 && borrowed.tolerance == 0.00005,
       "wire process preserved by borrowed scene decoding");
 
@@ -317,10 +317,10 @@ class SceneWireCuttingTests {
         };
 
     function invalid(change:(SceneWireCutting) -> SceneWireCutting, message:String):Void {
-      var item = fixture();
-      var job = item.wireCutting;
+      final item = fixture();
+      final job = item.wireCutting;
       if (job == null) throw "wire fixture has no job";
-      var nextJob = change(job);
+      final nextJob = change(job);
       refuses(() -> SceneArtifact.encode(withData(item, nextJob)), message);
     }
 
@@ -426,12 +426,12 @@ class SceneWireCuttingTests {
     invalid(job -> withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3, null, [])),
       "work offsets must cover G54 through G59");
     invalid(job -> {
-      var offsets = job.mach3.workOffsets.copy();
+      final offsets = job.mach3.workOffsets.copy();
       offsets[0] = [0.0, 0.0, 0.0];
       return withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3, null, offsets));
     }, "work offsets need four axes");
     invalid(job -> {
-      var offsets = [for (o in job.mach3.workOffsets) o.copy()];
+      final offsets = [for (o in job.mach3.workOffsets) o.copy()];
       offsets[2][1] = Math.NaN;
       return withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3, null, offsets));
     }, "work offsets must be finite");
@@ -442,7 +442,7 @@ class SceneWireCuttingTests {
     invalid(job -> withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3, null, null, 1000.0)),
       "S range cannot exceed supply volts");
 
-    var competing:Array<(SceneArtifactData) -> SceneArtifactData> = [
+    final competing:Array<(SceneArtifactData) -> SceneArtifactData> = [
       (item:SceneArtifactData) -> withData(item, null, {
         source: "M2",
         axes: ["x", "y", "u"],
@@ -470,13 +470,13 @@ class SceneWireCuttingTests {
       (item:SceneArtifactData) -> withData(item, null, null, null, [])
     ];
     for (change in competing) {
-      var item = fixture();
+      final item = fixture();
       refuses(() -> SceneArtifact.encode(change(item)), "wire cutting owns execution exclusively",
         "wire cutting needs exclusive execution ownership");
     }
     for (digital in [false, true]) {
-      var item = fixture();
-      var motion:materia.project.SceneArtifact.SceneArtifactMachineMotion = digital
+      final item = fixture();
+      final motion:materia.project.SceneArtifact.SceneArtifactMachineMotion = digital
         ? {belts: [], digitalProgram: {durationSec: 1.0, events: [], loop: false}}
         : {
           belts: [], program: {
@@ -491,11 +491,11 @@ class SceneWireCuttingTests {
         "wire cutting needs exclusive execution ownership");
     }
 
-    var cellBase = fixture();
-    var cellBaseJob = cellBase.wireCutting;
+    final cellBase = fixture();
+    final cellBaseJob = cellBase.wireCutting;
     if (cellBaseJob == null) throw "wire fixture has no job";
-    var cellJob = withJob(cellBaseJob, withProg(cellBaseJob.program, null, null, null, null, false, "cnc"));
-    var cellController:materia.project.SceneArtifact.SceneArtifactCellController = {
+    final cellJob = withJob(cellBaseJob, withProg(cellBaseJob.program, null, null, null, null, false, "cnc"));
+    final cellController:materia.project.SceneArtifact.SceneArtifactCellController = {
       id: "cnc",
       kind: CabinetKind.Cnc,
       joints: ["x", "y", "u", "v"],
@@ -503,11 +503,11 @@ class SceneWireCuttingTests {
       channels: [],
       analogChannels: []
     };
-    var cell = withData(cellBase, cellJob, null, null, null, null, [cellController], []);
-    var cellRestored = SceneArtifact.decode(SceneArtifact.encode(cell)).wireCutting;
+    final cell = withData(cellBase, cellJob, null, null, null, null, [cellController], []);
+    final cellRestored = SceneArtifact.decode(SceneArtifact.encode(cell)).wireCutting;
     check(cellRestored != null && cellRestored.program.controllerId == "cnc",
       "wire job retains named controller ownership");
-    var badCell = withData(cell, null, null, null, null, null, [{
+    final badCell = withData(cell, null, null, null, null, null, [{
       id: cellController.id,
       kind: cellController.kind,
       joints: ["x", "y", "u"],
@@ -519,14 +519,14 @@ class SceneWireCuttingTests {
       "uses a tower axis owned by another controller");
 
     // Strict typed @:wire decoding rejects malformed or incomplete wire payloads.
-    var wireEncoded = SceneWireCuttingCodec.encode(original);
-    var wireDecoded = SceneWireCuttingCodec.decode(wireEncoded);
+    final wireEncoded = SceneWireCuttingCodec.encode(original);
+    final wireDecoded = SceneWireCuttingCodec.decode(wireEncoded);
     check(wireDecoded.axes.join(",") == "x,y,u,v" && wireDecoded.heatTransfer.conductancePerLength == 0.2,
       "direct typed wire codec round trip");
-    var badSlotString = wireEncoded.replace('["3:slot",0]', '["3:slot","0"]');
-    var badSlotFloat = wireEncoded.replace('["3:slot",0]', '["3:slot",0.5]');
-    var badAssumed = wireEncoded.replace('["6:assumed",true]', '["6:assumed","false"]');
-    var missingHeatTransfer = wireEncoded.replace('"6:heatTransfer"', '"99:removed"');
+    final badSlotString = wireEncoded.replace('["3:slot",0]', '["3:slot","0"]');
+    final badSlotFloat = wireEncoded.replace('["3:slot",0]', '["3:slot",0.5]');
+    final badAssumed = wireEncoded.replace('["6:assumed",true]', '["6:assumed","false"]');
+    final missingHeatTransfer = wireEncoded.replace('"6:heatTransfer"', '"99:removed"');
     check(badSlotString != wireEncoded && badSlotFloat != wireEncoded && badAssumed != wireEncoded
       && missingHeatTransfer != wireEncoded, "wire corruption fixtures modify encoded payload");
     for (bad in [
@@ -541,10 +541,10 @@ class SceneWireCuttingTests {
       refuses(() -> SceneWireCuttingCodec.decode(bad), "malformed or incomplete wire payload rejected");
     }
 
-    var coupledBase = fixture();
-    var coupledDefinition = coupledBase.assemblyDefinition;
+    final coupledBase = fixture();
+    final coupledDefinition = coupledBase.assemblyDefinition;
     if (coupledDefinition == null) throw "wire fixture has no assembly";
-    var coupled = withData(coupledBase, null, null, null, null, null, null, null, {
+    final coupled = withData(coupledBase, null, null, null, null, null, null, null, {
       schemaVersion: coupledDefinition.schemaVersion,
       id: coupledDefinition.id,
       lengthUnit: coupledDefinition.lengthUnit,
@@ -563,7 +563,7 @@ class SceneWireCuttingTests {
     });
     refuses(() -> SceneArtifact.encode(coupled), "wire tower axes cannot be coupled followers");
 
-    var truncated = bytes.sub(0, bytes.length - 1);
+    final truncated = bytes.sub(0, bytes.length - 1);
     refuses(() -> SceneArtifact.decode(truncated), "truncated wire payload");
     println('Wire-cutting scene: $checks assertions passed');
     return checks;

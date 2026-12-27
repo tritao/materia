@@ -20,14 +20,15 @@ class ConstrainedRefinement {
       drives:Null<PathDriveLimits>,
       bounds:Array<mk_refinement_bound>,
       costs:Array<mk_refinement_cost>):Array<RedundancyCurve> {
-    var n = distances.length, d = lower.length;
+    final n = distances.length;
+    final d = lower.length;
     if (n < 2 || d < 1 || upper.length != d || velocity.length != d || acceleration.length != d || bounds == null
       || costs == null) {
       throw "Constrained refinement requires aligned redundant coordinates";
     }
     if (drives != null && (drives.feed.length != n || drives.feedGradient.length != n))
       throw "Refinement feeds must align with sample knots";
-    var limits = new mk_refinement_limits();
+    final limits = new mk_refinement_limits();
     limits.set_struct_size(mk_refinement_limits.byteSize());
     limits.set_coordinate_count(d);
     limits.set_curvature_weight(CURVATURE_WEIGHT);
@@ -39,9 +40,9 @@ class ConstrainedRefinement {
       limits.set_max_velocity(j, velocity[j]);
       limits.set_max_acceleration(j, acceleration[j] * 0.8);
     }
-    var samples:Array<mk_refinement_sample> = [];
+    final samples:Array<mk_refinement_sample> = [];
     for (i in 0...n) {
-      var sample = new mk_refinement_sample();
+      final sample = new mk_refinement_sample();
       sample.set_struct_size(mk_refinement_sample.byteSize());
       sample.set_s(distances[i]);
       sample.set_feed(drives == null ? 1 : drives.feed[i]);
@@ -52,11 +53,12 @@ class ConstrainedRefinement {
       }
       samples.push(sample);
     }
-    var solved = MotionKitNative.mk_refine_redundancy(limits, samples, bounds, costs);
+    final solved = MotionKitNative.mk_refine_redundancy(limits, samples, bounds, costs);
     if (solved.status != TrajectoryCoreConstants.MK_OK) {
       if (drives != null) {
         for (j in 0...d) {
-          var from:Null<Float> = null, to:Null<Float> = null;
+          var from:Null<Float> = null;
+          var to:Null<Float> = null;
           for (bound in bounds) {
             if (bound.get_derivative() == 0 && bound.get_lower() == bound.get_upper()) {
               var unit = true;
@@ -68,7 +70,8 @@ class ConstrainedRefinement {
             }
           }
           if (from != null && to != null) {
-            var travel = Math.abs(to - from), seconds = 0.0;
+            final travel = Math.abs(to - from);
+            var seconds = 0.0;
             for (i in 0...n - 1) seconds += (distances[i + 1] - distances[i]) / drives.feed[i];
             if (travel > velocity[j] * seconds * (1 + 1e-8))
               throw 'Refinement coordinate $j cannot sustain the planned feed; sustainable feed scale at most ${velocity[j]*seconds/travel}';
@@ -79,7 +82,7 @@ class ConstrainedRefinement {
         throw "Refinement QP did not converge within its deterministic iteration budget";
       throw 'Refinement could not satisfy its constraints at the requested feed (native status ${solved.status}); change the path or feed';
     }
-    return [for (j in 0...d) new CubicRedundancyCurve(distances,
+    return [for (j in 0...d) CubicRedundancyCurve(distances,
       [for (i in 0...n) solved.out_solutions[i].get_value(j)],
       [for (i in 0...n) solved.out_solutions[i].get_first(j)],
       lower[j],
@@ -87,7 +90,7 @@ class ConstrainedRefinement {
   }
   public static function bound(sample:Int,
       coefficients:Array<Float>, lower:Float, upper:Float, derivative:Int = 0):mk_refinement_bound {
-    var result = new mk_refinement_bound();
+    final result = new mk_refinement_bound();
     result.set_struct_size(mk_refinement_bound.byteSize());
     result.set_sample(sample);
     result.set_derivative(derivative);
@@ -104,7 +107,7 @@ class ConstrainedRefinement {
       weight:Float,
       derivative:Int = 0,
       side:Int = MotionKitNativeConstants.MK_COST_BOTH_SIDES):mk_refinement_cost {
-    var result = new mk_refinement_cost();
+    final result = new mk_refinement_cost();
     result.set_struct_size(mk_refinement_cost.byteSize());
     result.set_sample(sample);
     result.set_derivative(derivative);

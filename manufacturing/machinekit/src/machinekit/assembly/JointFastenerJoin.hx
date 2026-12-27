@@ -33,9 +33,9 @@ class JointFastenerJoin {
       members:Map<String, MachineComponent>,
       used:Map<String, String>,
       derived:Map<String, Array<{x:Float, y:Float, joint:String}>>):Null<FastenedJoint> {
-    var diagnostics = result.diagnostics;
-    var id = a.member + "#" + a.face.id + " -> " + b.member + "#" + b.face.id;
-    var before = diagnostics.items.length;
+    final diagnostics = result.diagnostics;
+    final id = a.member + "#" + a.face.id + " -> " + b.member + "#" + b.face.id;
+    final before = diagnostics.items.length;
     if (group.get(a.member) != group.get(b.member)) {
       diagnostics.error("fasteners.not-fixed",
         id,
@@ -74,30 +74,30 @@ class JointFastenerJoin {
         id,
         '$id: the clearance holes are for $clampedSize but the thread is $receivingSize');
     }
-    var size = clampedSize ?? receivingSize;
+    final size = clampedSize ?? receivingSize;
     if (size == null) {
       diagnostics.error("fasteners.size", id, '$id: neither face names the fastener size');
       return null;
     }
-    var catalog = SocketHeadCapScrew.catalog();
+    final catalog = SocketHeadCapScrew.catalog();
     if (!catalog.exists(size)) {
       diagnostics.error("fasteners.size", id, '$id: no catalogue screw of size $size');
       return null;
     }
-    var spec = a.face.lowHead ? SocketHeadCapScrew.lowHeadSpec(size) : catalog.get(size);
+    final spec = a.face.lowHead ? SocketHeadCapScrew.lowHeadSpec(size) : catalog.get(size);
     // Pattern correspondence, in the receiving face frame.
-    var local = AssemblyFrames.compose(AssemblyFrames.inverse(b.world), a.world);
-    var points:Array<BoltHole> = [];
-    var matched = new Map<Int, Int>();
-    var tappedHoles = b.face.holes;
-    var drilled = tappedHoles == null;
-    var aFaceHoles = a.face.holes ?? [];
+    final local = AssemblyFrames.compose(AssemblyFrames.inverse(b.world), a.world);
+    final points:Array<BoltHole> = [];
+    final matched = Map<Int, Int>();
+    final tappedHoles = b.face.holes;
+    final drilled = tappedHoles == null;
+    final aFaceHoles = a.face.holes ?? [];
     var index = 0;
     for (hole in aFaceHoles) {
-      var at = AssemblyFrames.transformPoint(local, hole.x, hole.y, 0);
+      final at = AssemblyFrames.transformPoint(local, hole.x, hole.y, 0);
       points.push({x: at.x, y: at.y});
       if (tappedHoles == null) {
-        var requiredEdge = JointFasteners.receivingEdgeRadius(b.face, spec.diameter);
+        final requiredEdge = JointFasteners.receivingEdgeRadius(b.face, spec.diameter);
         if (!JointFastenerMatching.over(b.face, at.x, at.y, tolerance,
           requiredEdge)) {
           diagnostics.error("fasteners.edge",
@@ -108,7 +108,7 @@ class JointFastenerJoin {
       } else {
         var found = -1;
         for (i in 0...tappedHoles.length) {
-          var candidate = tappedHoles[i];
+          final candidate = tappedHoles[i];
           if (Math.abs(candidate.x - at.x) <= tolerance && Math.abs(candidate.y - at.y) <= tolerance) found = i;
         }
         if (found < 0) {
@@ -125,7 +125,7 @@ class JointFastenerJoin {
           matched.set(found, index);
         }
         if (found >= 0) {
-          var key = b.member + "#" + b.face.id + "#" + found;
+          final key = b.member + "#" + b.face.id + "#" + found;
           if (used.exists(key)) {
             diagnostics.error("fasteners.duplicate",
               id,
@@ -140,7 +140,7 @@ class JointFastenerJoin {
     }
     // A clamped face drilled to suit: its holes keep an edge distance from its footprint.
     if (a.face.width > 0) {
-      var edge = JointFasteners.EDGE_DIAMETERS * spec.diameter;
+      final edge = JointFasteners.EDGE_DIAMETERS * spec.diameter;
       var holeIndex = 0;
       for (hole in aFaceHoles) {
         holeIndex++;
@@ -165,12 +165,12 @@ class JointFastenerJoin {
         '$id: ${round(plateClearance)} mm holes in the plate do not pass an $size screw (${round(spec.clearanceFine)} mm needed)');
     }
     // Washers: under the head where the clamped face asks for one, and always under the nut of a bolt.
-    var headWasher = a.face.washer ? washerOf(diagnostics, id, size) : null;
-    var nutWasher = nutted ? washerOf(diagnostics, id, size) : null;
-    var nut = nutted ? nutOf(diagnostics, id, size) : null;
-    var lift = headWasher == null ? 0.0 : headWasher.thickness;
-    var headWasherOuter = headWasher == null ? 0.0 : headWasher.outerDiameter;
-    var headWidth = Math.max(spec.headDiameter, headWasherOuter);
+    final headWasher = a.face.washer ? washerOf(diagnostics, id, size) : null;
+    final nutWasher = nutted ? washerOf(diagnostics, id, size) : null;
+    final nut = nutted ? nutOf(diagnostics, id, size) : null;
+    final lift = headWasher == null ? 0.0 : headWasher.thickness;
+    final headWasherOuter = headWasher == null ? 0.0 : headWasher.outerDiameter;
+    final headWidth = Math.max(spec.headDiameter, headWasherOuter);
     if (recess != null && (headWidth > recess.diameter + 1e-9
       || spec.headHeight + lift > recess.depth + 1e-9)) {
       diagnostics.error("fasteners.head-clearance",
@@ -179,9 +179,9 @@ class JointFastenerJoin {
         + '${round(recess.diameter)} dia x ${round(recess.depth)} recess');
     }
     if (hasErrorSince(diagnostics, before)) return null;
-    var washerT = nutWasher == null ? 0.0 : nutWasher.thickness,
+    final washerT = nutWasher == null ? 0.0 : nutWasher.thickness,
       washerOuter = nutWasher == null ? 0.0 : nutWasher.outerDiameter;
-    var nutHeight = nut == null ? 0.0 : nut.height, nutAcross = nut == null ? 0.0 : nut.acrossFlats;
+    final nutHeight = nut == null ? 0.0 : nut.height, nutAcross = nut == null ? 0.0 : nut.acrossFlats;
     var minEngagement:Float, length:Null<Float>, engagement:Float, stack = grip + lift, tipGap = 0.0, reach = 0.0;
     if (nutted) {
       stack += thickness + washerT;
@@ -229,10 +229,10 @@ class JointFastenerJoin {
         '$id: the unthreaded shank of an $size x ${round(length)} screw (${round(length - spec.threadLength)} mm) is longer than the grip '
         + '${round(stack)} mm, so it enters the ${nutted ? "nut" : "thread"}');
     }
-    var threadDepth = nutted ? 0.0 : Math.min(depth, Math.fceil((engagement + tipGap) * 2) / 2);
-    var drillDepth = nutted ? 0.0 : through ? thickness : threadDepth + 2 * spec.pitch + 0.3 * spec.diameter;
+    final threadDepth = nutted ? 0.0 : Math.min(depth, Math.fceil((engagement + tipGap) * 2) / 2);
+    final drillDepth = nutted ? 0.0 : through ? thickness : threadDepth + 2 * spec.pitch + 0.3 * spec.diameter;
     var wall = thickness;
-    var wallAt = b.face.thicknessAt;
+    final wallAt = b.face.thicknessAt;
     if (wallAt != null) {
       for (point in points) wall = Math.min(wall, wallAt(point.x, point.y));
     }
@@ -243,9 +243,9 @@ class JointFastenerJoin {
         '$id: a ${round(drillDepth)} mm tapped hole leaves less than ${JointFasteners.BACK_WALL} mm of back wall in ${round(wall)} mm of material');
     }
     if (hasErrorSince(diagnostics, before)) return null;
-    var screw = a.face.lowHead ? SocketHeadCapScrew.lowHead(size, length,
+    final screw = a.face.lowHead ? SocketHeadCapScrew.lowHead(size, length,
       propertyClass) : SocketHeadCapScrew.metric(size, length, propertyClass);
-    var host = b.member + "#" + b.face.id;
+    final host = b.member + "#" + b.face.id;
     if (drilled) {
       var hostList = derived.get(host);
       if (hostList == null) {
@@ -254,8 +254,8 @@ class JointFastenerJoin {
       }
       for (point in points) hostList.push({x: point.x, y: point.y, joint: id});
     }
-    var memberB = members.get(b.member);
-    var memberA = members.get(a.member);
+    final memberB = members.get(b.member);
+    final memberA = members.get(a.member);
     // The holes the parts are cut with, in their own frames.
     if (drilled) {
       if (memberB == null || !memberB.machinable()) {
@@ -300,7 +300,7 @@ class JointFastenerJoin {
         }
       }
     }
-    var aHoles:Array<BoltHole> = a.face.holes ?? [];
+    final aHoles:Array<BoltHole> = a.face.holes ?? [];
     if (!a.face.drawn) {
       if (memberA == null || !memberA.machinable()) {
         diagnostics.error("fasteners.machining",
@@ -309,7 +309,7 @@ class JointFastenerJoin {
       }
       else {
         for (k => hole in aHoles) {
-          var back = grip + (recess == null ? 0.0 : recess.depth);
+          final back = grip + (recess == null ? 0.0 : recess.depth);
           // The screw head's counterbore opens from the far face, back to the grip.
           cutsOf(result, a.member).push({
             name: JointFasteners.cutName(id, k + 1, "clearance"),
@@ -332,8 +332,8 @@ class JointFastenerJoin {
     if (hasErrorSince(diagnostics, before)) return null;
     // The fastener's envelope, per hole, in the receiving frame; the clamped part lies at negative z. Each end is drawn a
     // hair short of the faces it touches, so touching is not overlap.
-    var volumes:Array<FastenerVolume> = [];
-    var margin = 0.01;
+    final volumes:Array<FastenerVolume> = [];
+    final margin = 0.01;
     // The shank's hole through the clamped part, and the thread's (or the plate's) hole in the receiving part.
     volumes.push({
       name: "clamped hole",
@@ -372,7 +372,7 @@ class JointFastenerJoin {
       access: false
     });
     // A recess is the driver's way in: it must be clear to its mouth, and then the driver's own length beyond it.
-    var pocket = recess == null ? 0.0 : Math.max(0.0, recess.depth - spec.headHeight - lift);
+    final pocket = recess == null ? 0.0 : Math.max(0.0, recess.depth - spec.headHeight - lift);
     volumes.push({
       name: "driver access",
       code: "fasteners.access",
@@ -381,10 +381,10 @@ class JointFastenerJoin {
       to: seat - spec.headHeight - margin,
       access: true
     });
-    var extras:Array<{item:BomItem, count:Int}> = [];
+    final extras:Array<{item:BomItem, count:Int}> = [];
     if (headWasher != null) extras.push({item: FlatWasher.metric(size).bom, count: points.length});
     if (nutted) {
-      var far = thickness + margin;
+      final far = thickness + margin;
       volumes.push({
         name: "nut washer",
         code: "fasteners.head-clearance",
@@ -393,7 +393,7 @@ class JointFastenerJoin {
         to: thickness + washerT - margin,
         access: false
       });
-      var corners = nutAcross / Math.cos(Math.PI / 6);
+      final corners = nutAcross / Math.cos(Math.PI / 6);
       volumes.push({
         name: "nut",
         code: "fasteners.head-clearance",

@@ -15,5 +15,5 @@ class SplitTool implements SketchOperationTool {
   public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {}
   public function key(editor:SketchEditor, key:String):Bool return false;
   public function cancel(editor:SketchEditor):Bool return false;
-  public function preview():SketchPreview return new SketchPreview();
+  public function preview():SketchPreview return SketchPreview();
 }

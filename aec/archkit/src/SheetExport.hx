@@ -9,14 +9,9 @@ class SheetReview {
   public final errors:Array<String> = [];
   public final warnings:Array<String> = [];
   public final pages:Array<Sheet> = [];
-  public final all:Bool;
   public final names:Array<String> = [];
-  public final batch:Bool;
 
-  public function new(all:Bool, batch:Bool) {
-    this.all = all;
-    this.batch = batch;
-  }
+  public function new(public final all:Bool, public final batch:Bool) {}
 
   public function write(path:String):Result<Void, String> {
     if (errors.length > 0) return Err(errors.join("\n"));
@@ -28,7 +23,7 @@ class SheetExport {
   /** A null ID issues the complete drawing set in document order. */
   public static function review(plan:Plan, id:Null<String>, ?selection:Array<String>,
       ?framing:FramingExtension):SheetReview {
-    final report = new SheetReview(id == null && selection == null, selection != null);
+    final report = SheetReview(id == null && selection == null, selection != null);
     if (selection != null) {
       if (selection.length == 0) report.errors.push("Select at least one sheet");
       for (item in selection) {

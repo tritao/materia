@@ -17,7 +17,7 @@ class XmlElement {
     return [for (child in children) if (child.localName() == local) child];
 
   public static function parse(source:String):XmlElement {
-    var cursor = new TextCursor(source);
+    var cursor = TextCursor(source);
     function skipWs():Void
       cursor.skipWhile(c -> c == " ".code || c == "\t".code || c == "\r".code || c == "\n".code);
     function unescape(s:String):String
@@ -30,16 +30,16 @@ class XmlElement {
       final start = cursor.index();
       cursor.skipWhile(isNameChar);
       final value = cursor.sliceFrom(start);
-      if (value == "") throw new Exception("Expected XML name");
+      if (value == "") throw Exception("Expected XML name");
       return value;
     }
     function readAttrValue():String {
       skipWs();
       final quote = cursor.advance();
-      if (quote != '"'.code && quote != "'".code) throw new Exception("Expected XML attribute quote");
+      if (quote != '"'.code && quote != "'".code) throw Exception("Expected XML attribute quote");
       final start = cursor.index();
       cursor.skipWhile(c -> c != quote);
-      if (cursor.atEnd()) throw new Exception("Unterminated XML attribute value");
+      if (cursor.atEnd()) throw Exception("Unterminated XML attribute value");
       final val = unescape(cursor.sliceFrom(start));
       cursor.advance();
       return val;
@@ -47,9 +47,9 @@ class XmlElement {
     function readUntil(delimiter:String, err:String):String {
       final start = cursor.index();
       final found = source.find(delimiter, start);
-      if (found == null) throw new Exception(err);
+      if (found == null) throw Exception(err);
       final content = source.slice(start, found);
-      final next = new TextCursor(source, found);
+      final next = TextCursor(source, found);
       next.skipText(delimiter);
       cursor = next;
       return content;
@@ -64,27 +64,27 @@ class XmlElement {
       }
     }
     function parseElement():XmlElement {
-      if (!cursor.skip("<".code)) throw new Exception("Expected '<'");
+      if (!cursor.skip("<".code)) throw Exception("Expected '<'");
       final tag = readName();
-      final node = new XmlElement(tag);
+      final node = XmlElement(tag);
       while (true) {
         skipWs();
-        if (cursor.atEnd()) throw new Exception("Unexpected end of XML element");
+        if (cursor.atEnd()) throw Exception("Unexpected end of XML element");
         if (cursor.skipText("/>")) return node;
         if (cursor.skip(">".code)) break;
         final attr = readName();
         skipWs();
-        if (!cursor.skip("=".code)) throw new Exception("Expected '='");
+        if (!cursor.skip("=".code)) throw Exception("Expected '='");
         node.attrs.set(attr, readAttrValue());
       }
-      final buf = new StringBuilder();
+      final buf = StringBuilder();
       while (!cursor.atEnd()) {
         if (cursor.peek() == "<".code) {
           if (cursor.skipText("</")) {
             final close = readName();
             skipWs();
             if (close != tag || !cursor.skip(">".code))
-              throw new Exception("Mismatched XML closing tag");
+              throw Exception("Mismatched XML closing tag");
             node.text = unescape(buf.toString());
             return node;
           }
@@ -105,7 +105,7 @@ class XmlElement {
           buf.appendChar(cursor.advance());
         }
       }
-      throw new Exception("Unclosed XML element");
+      throw Exception("Unclosed XML element");
     }
     skipMarkup();
     return parseElement();
@@ -161,7 +161,7 @@ class SurveyImport implements std.Observable {
 
   public static function read(plan:Plan, text:String, path:String,
       controlsOnly:Bool = false):Result<SurveyImport, String> {
-    final data = new SurveyImport(plan);
+    final data = SurveyImport(plan);
     final source = text.replace("\uFEFF", "");
     final name = path.toLowerCase();
     data.controlsOnly = controlsOnly;
@@ -171,7 +171,7 @@ class SurveyImport implements std.Observable {
       data.format = "DXF";
       final site = plan.binding.value.terrain;
       final saved = site.length == 0 || site[0].importDXF.length == 0 ? null : site[0].importDXF[0];
-      final drawing = new DxfSurvey(path, saved);
+      final drawing = DxfSurvey(path, saved);
       if (saved != null) {
         data.units = saved.units;
         data.skipDuplicates = saved.skipDuplicates;
@@ -208,7 +208,8 @@ class SurveyImport implements std.Observable {
             }
             return -1;
           }
-          final east = find(["x", "e", "east", "easting"]), north = find(["y", "n", "north", "northing"]);
+          final east = find(["x", "e", "east", "easting"]);
+          final north = find(["y", "n", "north", "northing"]);
           final z = find(["z", "h", "height", "elev", "elevation", "altitude"]);
           data.header = east >= 0 && north >= 0 && z >= 0;
           for (i in 0...row.length) data.columns.push(data.header ? row[i].trim() : "Col " + (i + 1));
@@ -326,7 +327,9 @@ class SurveyImport implements std.Observable {
         final name = (node.get("name") ?? "").trim();
         if (names.exists(name)) return Err("LandXML surface names must be unique");
         names.set(name, true);
-        var count = 0, low = Math.POSITIVE_INFINITY, high = -low;
+        var count = 0;
+        var low = Math.POSITIVE_INFINITY;
+        var high = -low;
         for (points in defs[0].elements("Pnts")) {
           for (p in points.elements("P")) {
             final xyz = words(p.text);
@@ -339,7 +342,7 @@ class SurveyImport implements std.Observable {
             }
           }
         }
-        surfaces.push(new LandSurface(name, count, low.isFinite() ? low + " … " + high : "Unavailable", node, defs[0]));
+        surfaces.push(LandSurface(name, count, low.isFinite() ? low + " … " + high : "Unavailable", node, defs[0]));
       }
     }
     if (surfaces.length == 0) {

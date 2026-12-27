@@ -51,7 +51,7 @@ class WorkerGalleryTests {
   }
 
   static function run():Void {
-    final editor = new ReferenceEditorApp();
+    final editor = ReferenceEditorApp();
     editor.enableWorkerDemo(0, false, ReferenceEditorApp.WORKER_GALLERY);
     measureCost(editor);
     final ids = WorkforceSessionProvider.workerIds(editor.simulation);
@@ -80,7 +80,8 @@ class WorkerGalleryTests {
       throw 'The gallery has no object $wanted';
     };
     for (lane in 0...LANES) {
-      final part = find('gallery-$lane-part'), table = find('gallery-$lane-table');
+      final part = find('gallery-$lane-part');
+      final table = find('gallery-$lane-table');
       // The table's centre is half its thickness (0.05 m) under its top, and the part's half height (0.04 m) above it.
       final across = Math.sqrt(Math.pow(part[0] - table[0], 2) + Math.pow(part[1] - table[1], 2));
       if (across

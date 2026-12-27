@@ -14,16 +14,16 @@ class DraftedCorePlannerTests {
   static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-5,
     message + ": " + actual + " vs " + expected);
   static function volume(width:Float, depth:Float, radius:Float, height:Float, degrees:Float):Float {
-    var inset = height * Math.tan(degrees * Math.PI / 180);
-    var opening = width * depth - (4 - Math.PI) * radius * radius;
-    var linear = 2 * (width + depth) - 2 * (4 - Math.PI) * radius;
+    final inset = height * Math.tan(degrees * Math.PI / 180);
+    final opening = width * depth - (4 - Math.PI) * radius * radius;
+    final linear = 2 * (width + depth) - 2 * (4 - Math.PI) * radius;
     return height * (opening - linear * inset / 2 + Math.PI * inset * inset / 3);
   }
   public static function main():Void run();
   public static function run():Void {
-    var baseDoc = SinglePocketSetup.document(),
-      baseFeature = baseDoc.input.features.filter(row -> row.id == "pocket")[0];
-    var feature:materia.casting.CastingFeature = {
+    final baseDoc = SinglePocketSetup.document();
+    final baseFeature = baseDoc.input.features.filter(row -> row.id == "pocket")[0];
+    final feature:materia.casting.CastingFeature = {
       id: baseFeature.id,
       kind: baseFeature.kind,
       geometry: baseFeature.geometry,
@@ -33,8 +33,8 @@ class DraftedCorePlannerTests {
       owner: baseFeature.owner,
       adjustable: baseFeature.adjustable
     };
-    var baseInput = baseDoc.input;
-    var input:materia.tooling.casting.CastingToolingInput = {
+    final baseInput = baseDoc.input;
+    final input:materia.tooling.casting.CastingToolingInput = {
       id: baseInput.id,
       revision: baseInput.revision,
       lengthUnit: baseInput.lengthUnit,
@@ -47,8 +47,11 @@ class DraftedCorePlannerTests {
       inserts: [],
       liftingPoints: baseInput.liftingPoints
     };
-    var r = baseDoc.recipe, rc = r.core, rh = r.hardware, s = baseDoc.setup;
-    var document:materia.tooling.ToolingDocument = {
+    final r = baseDoc.recipe;
+    final rc = r.core;
+    final rh = r.hardware;
+    final s = baseDoc.setup;
+    final document:materia.tooling.ToolingDocument = {
       input: input,
       setup: {
         id: s.id,
@@ -115,8 +118,9 @@ class DraftedCorePlannerTests {
         processEvidence: r.processEvidence
       }
     };
-    var options = RegionCorePlannerTests.options(document);
-    var plan = machinekit.tooling.CastingMoldCad.plan(document, options), core = plan.cores[0];
+    final options = RegionCorePlannerTests.options(document);
+    final plan = machinekit.tooling.CastingMoldCad.plan(document, options);
+    final core = plan.cores[0];
     check(plan.cores.length == 1 && core.layers.length == 4, "drafted EPS uses four full-cross-section stock layers");
     check(switch core.foamEnvelope {
       case Drafted(_, _, _, _, degrees):
@@ -124,14 +128,16 @@ class DraftedCorePlannerTests {
       default:
         false;
     }, "lining preserves exact draft rather than flattening it to a prism");
-    var expected = volume(100, 80, 6, 60, 2);
+    final expected = volume(100, 80, 6, 60, 2);
     near(R.volume(core.cavity, core.id), expected, "gross rounded draft agrees with analytic frustum volume");
-    var cover = document.recipe.linerThickness, glue = document.recipe.adhesiveLineThickness;
-    var radians = 2 * Math.PI / 180, inset = cover / Math.cos(radians) + glue * Math.tan(radians);
+    final cover = document.recipe.linerThickness;
+    final glue = document.recipe.adhesiveLineThickness;
+    final radians = 2 * Math.PI / 180;
+    final inset = cover / Math.cos(radians) + glue * Math.tan(radians);
     near(R.volume(core.foamEnvelope, core.id),
       volume(100 - 2 * inset, 80 - 2 * inset, 6 - inset, 60 - cover - glue, 2),
       "foam includes normal lining thickness on drafted walls and the top adhesive line");
-    var top = MoldCores.section(core.foamEnvelope, 100 - glue, core.id);
+    final top = MoldCores.section(core.foamEnvelope, 100 - glue, core.id);
     near(materia.casting.CastingProfileGeometry.bounds(top[0].contour).width,
       100 - 2 * inset,
       "authored opening dimensions stay at withdrawal, with explicit foam allowances");
@@ -144,17 +150,17 @@ class DraftedCorePlannerTests {
       check(layer.block.height <= 16 + 1e-7,
         "drafted stock fits the declared block thickness");
     }
-    var drawings = machinekit.tooling.ToolingSectionReview.build(plan);
+    final drawings = machinekit.tooling.ToolingSectionReview.build(plan);
     check(drawings.records.length == 4 && !drawings.validation.any(row -> row.status != Status.Pass),
       "all drafted foam layers retain exact line/arc section drawings");
-    var review = machinekit.tooling.CastingMoldCad.review(plan);
+    final review = machinekit.tooling.CastingMoldCad.review(plan);
     near(review.symmetricDifferenceMm3, 0, "drafted EPS reconstructs the actual source casting");
     for (rule in ["coverage", "assembly-graph", "demolding-graph"]) {
       check(review.validation.count(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass) == 1,
         "drafted EPS passes complete " + rule);
     }
-    var baseSpec = SpecFixtures.process();
-    var processSpec:materia.tooling.process.CastingProcessSpec = {
+    final baseSpec = SpecFixtures.process();
+    final processSpec:materia.tooling.process.CastingProcessSpec = {
       id: baseSpec.id,
       revision: baseSpec.revision,
       recipeFingerprint: ToolingCodec.recipeFingerprint(document.recipe),
@@ -165,23 +171,23 @@ class DraftedCorePlannerTests {
       castability: baseSpec.castability,
       compound: baseSpec.compound
     };
-    var process = materia.tooling.process.CastingProcessAnalysis.analyze(plan,
+    final process = materia.tooling.process.CastingProcessAnalysis.analyze(plan,
       processSpec,
       9.80665,
       null,
-      machinekit.tooling.CastingFillAnalysis.fromPlan),
-      fill = process.fill;
+      machinekit.tooling.CastingFillAnalysis.fromPlan);
+    final fill = process.fill;
     check(fill != null, "drafted EPS shares the native fill pipeline");
     if (fill == null) throw "Missing drafted EPS fill report";
-    var uplift = fill.levels[fill.levels.length - 1].cores.filter(row -> row.id == core.id)[0];
+    final uplift = fill.levels[fill.levels.length - 1].cores.filter(row -> row.id == core.id)[0];
     near(uplift.submergedVolumeMm3, expected, "drafted gross uplift uses the exact cavity volume");
-    var effort = materia.tooling.export.ToolingFabrication.effort(plan, SpecFixtures.fabrication());
+    final effort = materia.tooling.export.ToolingFabrication.effort(plan, SpecFixtures.fabrication());
     near(effort.mixMassKg,
       (240 * 180 * 100 - expected) * document.recipe.mixDensityKgM3 * 1e-9,
       "drafted orientation effort uses exact resin geometry");
-    var copied = ToolingCodec.copy(document);
-    var sr = copied.recipe;
-    var shortStock:materia.tooling.ToolingDocument = {
+    final copied = ToolingCodec.copy(document);
+    final sr = copied.recipe;
+    final shortStock:materia.tooling.ToolingDocument = {
       input: copied.input,
       setup: copied.setup,
       recipe: {

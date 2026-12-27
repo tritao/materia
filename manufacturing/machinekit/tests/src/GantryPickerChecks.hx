@@ -4,8 +4,8 @@ import materia.project.SceneArtifact;
 /** Smoke checks for the belt-driven Cartesian gantry picker fixture. */
 class GantryPickerChecks {
   public static function run():Void {
-    var scene = SceneArtifact.decode(GantryPickerPreviewFixture.picker());
-    var definition = scene.assemblyDefinition;
+    final scene = SceneArtifact.decode(GantryPickerPreviewFixture.picker());
+    final definition = scene.assemblyDefinition;
     if (definition == null || scene.missions == null
       || scene.missions[0].steps.length != 12) {
       throw "Gantry picker needs six pick/place pairs";
@@ -14,13 +14,13 @@ class GantryPickerChecks {
       || scene.robotTools[0].sensor == null) {
       throw "Gantry picker needs a sensed suction tool";
     }
-    var axes = [for (joint in definition.joints) if ('${joint.type}' == "prismatic") joint.id];
+    final axes = [for (joint in definition.joints) if ('${joint.type}' == "prismatic") joint.id];
     if (axes.length != 3 || !axes.contains("x") || !axes.contains("y")
       || !axes.contains("z")) {
       throw "Gantry picker needs three physical translational leaders";
     }
     var rejected = false;
-    var withMachining:materia.project.SceneArtifact.SceneArtifactData = {
+    final withMachining:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
@@ -55,21 +55,21 @@ class GantryPickerChecks {
     } catch (error:Exception) rejected = '$error'
       == "Scene artifact CNC job and mission need distinct controller owners";
     if (!rejected) throw "A picker mission must reject simultaneous machining";
-    var yawScene = SceneArtifact.decode(GantryPickerPreviewFixture.yawPicker());
-    var yawMissions = yawScene.missions;
+    final yawScene = SceneArtifact.decode(GantryPickerPreviewFixture.yawPicker());
+    final yawMissions = yawScene.missions;
     if (yawMissions == null
       || yawMissions[0].steps[1].yaw != Math.PI / 2 || yawMissions[0].steps[3].yaw
       != -Math.PI / 2) {
       throw "The C-head picker must retain its requested pallet headings";
     }
-    var yawMission:materia.project.SceneArtifact.SceneArtifactMission = yawMissions[0];
-    var yawDefinition = yawScene.assemblyDefinition;
+    final yawMission:materia.project.SceneArtifact.SceneArtifactMission = yawMissions[0];
+    final yawDefinition = yawScene.assemblyDefinition;
     if (yawDefinition == null || [for (joint in yawDefinition.joints) if (joint.id
       == "head/c") joint].length != 1) {
       throw "The yaw picker needs an included C head";
     }
-    var yawSteps = yawMission.steps.copy();
-    var firstStep = yawSteps[0];
+    final yawSteps = yawMission.steps.copy();
+    final firstStep = yawSteps[0];
     yawSteps[0] = {
       kind: firstStep.kind,
       configuration: firstStep.configuration,
@@ -95,7 +95,7 @@ class GantryPickerChecks {
       bend: firstStep.bend,
       regrip: firstStep.regrip
     };
-    var badYawMissions = yawMissions.copy();
+    final badYawMissions = yawMissions.copy();
     badYawMissions[0] = {
       screwFeeders: yawMission.screwFeeders,
       blowFeeds: yawMission.blowFeeds,
@@ -109,7 +109,7 @@ class GantryPickerChecks {
       controllerId: yawMission.controllerId,
       expectedDurationSeconds: yawMission.expectedDurationSeconds
     };
-    var badYawScene:materia.project.SceneArtifact.SceneArtifactData = {
+    final badYawScene:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: yawScene.sheets,
       lengthUnit: yawScene.lengthUnit,
       metresPerUnit: yawScene.metresPerUnit,

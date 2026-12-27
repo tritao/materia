@@ -45,12 +45,12 @@ class MoonrakerTests {
 
   static function framing():Void {
     // A response split anywhere is one response; two in one read are two.
-    var firstResponse = 'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\n\r\n{"ok":true}';
-    var text = firstResponse + 'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n';
-    var bytes = Bytes.ofString(text);
-    var firstEnd = firstResponse.byteLength();
+    final firstResponse = 'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\n\r\n{"ok":true}';
+    final text = firstResponse + 'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n';
+    final bytes = Bytes.ofString(text);
+    final firstEnd = firstResponse.byteLength();
     for (cut in [1, 17, 60, firstEnd - 1, firstEnd, firstEnd + 1, bytes.length - 1]) {
-      var stream = new HttpFrameStream();
+      final stream = HttpFrameStream();
       stream.feed(bytes.sub(0, cut));
       var first = stream.nextResponse();
       if (cut < firstEnd) check(first == null, 'a response cut at $cut is not yet one');
@@ -59,31 +59,31 @@ class MoonrakerTests {
       check(first != null
         && first.status == 200 && first.text() == '{"ok":true}' && first.header("content-type") == "application/json",
         'a response cut at $cut comes whole');
-      var second = stream.nextResponse();
+      final second = stream.nextResponse();
       check(second != null && second.status == 404 && second.body.length == 0 && stream.pending() == 0,
         'and the next follows ($cut)');
     }
     // Requests: the body follows Content-Length, and a POST with no body says so.
-    var request = new HttpRequest("POST",
-      "/printer/print/pause", new Map<String, String>(), Bytes.alloc(0)).encode("host:7125");
-    var read = new HttpFrameStream();
+    final request = HttpRequest("POST",
+      "/printer/print/pause", Map<String, String>(), Bytes.alloc(0)).encode("host:7125");
+    final read = HttpFrameStream();
     read.feed(request);
-    var parsed = read.nextRequest();
+    final parsed = read.nextRequest();
     check(parsed != null && parsed.method == "POST" && parsed.target == "/printer/print/pause"
       && parsed.header("Content-Length") == "0" && parsed.header("host") == "host:7125",
       "a request reads back as it was written");
     // What it cannot do, it refuses.
-    var chunked = new HttpFrameStream();
+    final chunked = HttpFrameStream();
     chunked.feed(Bytes.ofString("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"));
     var refused = false;
     try chunked.nextResponse() catch (_:Exception) refused = true;
     check(refused, "chunked transfer coding is refused");
-    var huge = new HttpFrameStream();
+    final huge = HttpFrameStream();
     huge.feed(Bytes.ofString("HTTP/1.1 200 OK\r\nContent-Length: 999999999999\r\n\r\n"));
     refused = false;
     try huge.nextResponse() catch (_:Exception) refused = true;
     check(refused, "a length beyond the limit is refused");
-    var garbled = new HttpFrameStream();
+    final garbled = HttpFrameStream();
     garbled.feed(Bytes.ofString("NOT HTTP\r\n\r\n"));
     refused = false;
     try garbled.nextResponse() catch (_:Exception) refused = true;
@@ -91,8 +91,8 @@ class MoonrakerTests {
   }
 
   static function hex(bytes:Bytes):String {
-    var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"];
-    var out = new StringBuilder();
+    final digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"];
+    final out = StringBuilder();
     for (index in 0...bytes.length) {
       out.append(digits[bytes.get(index) >> 4]);
       out.append(digits[bytes.get(index) & 15]);
@@ -101,10 +101,10 @@ class MoonrakerTests {
   }
 
   static function fromHex(text:String):Bytes {
-    var raw = Bytes.ofString(text);
-    var out = Bytes.alloc(raw.length >> 1);
+    final raw = Bytes.ofString(text);
+    final out = Bytes.alloc(raw.length >> 1);
     for (index in 0...out.length) {
-      var parsed = (switch Int.parse(raw.getString(index * 2, 2).trim(), 16) {
+      final parsed = (switch Int.parse(raw.getString(index * 2, 2).trim(), 16) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -137,14 +137,14 @@ class MoonrakerTests {
       "the accept answer for the RFC's key");
     check(WebSocketFrames.newKey() != WebSocketFrames.newKey(), "each handshake has its own key");
     // The RFC's frames: unmasked and masked "Hello", fragmented "Hello", a ping, 16- and 64-bit lengths.
-    var reader = new WebSocketReader();
+    final reader = WebSocketReader();
     reader.feed(fromHex("810548656c6c6f"));
     var hello = reader.next();
     check(hello != null && hello.opcode == WebSocketMessage.TEXT && hello.text() == "Hello", "an unmasked text frame");
     reader.feed(fromHex("818537fa213d7f9f4d5158"));
     hello = reader.next();
     check(hello != null && hello.text() == "Hello", "a masked text frame");
-    var mask = fromHex("37fa213d");
+    final mask = fromHex("37fa213d");
     check(hex(WebSocketFrames.encode(WebSocketMessage.TEXT, Bytes.ofString("Hello"), mask)) == "818537fa213d7f9f4d5158",
       "a masked frame is written as the RFC has it");
     check(hex(WebSocketFrames.encode(WebSocketMessage.TEXT, Bytes.ofString("Hello"))) == "810548656c6c6f",
@@ -157,46 +157,46 @@ class MoonrakerTests {
     hello = reader.next();
     check(hello != null && hello.text() == "Hello", "fragments join");
     reader.feed(fromHex("890548656c6c6f"));
-    var ping = reader.next();
+    final ping = reader.next();
     check(ping != null && ping.opcode == WebSocketMessage.PING && ping.text() == "Hello", "a ping");
     for (size in [125, 126, 300, 65535, 65536, 70000]) {
-      var payload = Bytes.alloc(size);
+      final payload = Bytes.alloc(size);
       for (index in 0...size) payload.set(index, (index * 7) & 0xFF);
-      var wire = WebSocketFrames.encode(WebSocketMessage.BINARY, payload, fromHex("01020304"));
-      var each = new WebSocketReader();
+      final wire = WebSocketFrames.encode(WebSocketMessage.BINARY, payload, fromHex("01020304"));
+      final each = WebSocketReader();
       // Fed a byte at a time at the start and then whole: any split is one message.
       each.feed(wire.sub(0, 3));
       check(each.next() == null, 'a frame of $size bytes cut at its header is not yet one');
       each.feed(wire.sub(3, wire.length - 3));
-      var message = each.next();
+      final message = each.next();
       check(message != null && message.opcode == WebSocketMessage.BINARY && same(message.payload, payload),
         'a frame of $size bytes round trips');
     }
     // What it refuses.
     var refused = false;
-    var reserved = new WebSocketReader();
+    final reserved = WebSocketReader();
     reserved.feed(fromHex("c10548656c6c6f"));
     try reserved.next() catch (_:Exception) refused = true;
     check(refused, "a reserved bit is refused");
     refused = false;
-    var orphan = new WebSocketReader();
+    final orphan = WebSocketReader();
     orphan.feed(fromHex("800148"));
     try orphan.next() catch (_:Exception) refused = true;
     check(refused, "a continuation with nothing to continue is refused");
     refused = false;
-    var huge = new WebSocketReader();
+    final huge = WebSocketReader();
     huge.feed(fromHex("827f0000000100000000"));
     try huge.next() catch (_:Exception) refused = true;
     check(refused, "a frame beyond the limit is refused");
   }
 
   static function status():Void {
-    var reply =
+    final reply =
       Json.parse('{"result":{"status":{"motion_report":{"live_position":[10.5,20,0.3,4.25],"live_velocity":42.5,"live_extruder_velocity":1.5},'
       + '"toolhead":{"position":[14.5,20,0.3,4.75]},"extruder":{"temperature":209.8,"target":210},'
       + '"heater_bed":{"temperature":59.5,"target":60},"print_stats":{"state":"printing","filename":"tab.gcode","message":""},'
       + '"virtual_sdcard":{"progress":0.42}}}}').unwrap();
-    var status = MoonrakerStatus.parse(reply);
+    final status = MoonrakerStatus.parse(reply);
     check(status.state == "printing" && status.filename == "tab.gcode" && status.progress == 0.42,
       "state, file and progress");
     check(status.position.join(",") == "10.5,20,0.3,4.25" && status.velocity == 42.5 && status.extruderVelocity == 1.5,
@@ -207,51 +207,51 @@ class MoonrakerTests {
       "heaters");
     check(MoonrakerStatus.QUERY.contains("motion_report=live_position,live_velocity,live_extruder_velocity"),
       "the query asks for the live position");
-    var rawFields = MoonrakerStatus.subscription().array("motion_report");
-    var fields:Array<String> = [];
+    final rawFields = MoonrakerStatus.subscription().array("motion_report");
+    final fields:Array<String> = [];
     if (rawFields != null) {
       for (f in rawFields) {
-        var name = f.asText();
+        final name = f.asText();
         if (name != null) fields.push(name);
       }
     }
     check(fields.contains("live_position"), "and so does the subscription");
-    var sparse =
+    final sparse =
       MoonrakerStatus.parse(Json.parse('{"result":{"status":{"print_stats":{"state":"standby"}}}}').unwrap());
     check(sparse.state == "standby" && sparse.position.join(",") == "0,0,0,0" && sparse.bed.target == 0.0,
       "what the machine leaves out reads as zero");
-    var kept = MoonrakerStatus.parse(Json.parse('{"result":{"status":{"print_stats":{"state":"paused"}}}}').unwrap(),
+    final kept = MoonrakerStatus.parse(Json.parse('{"result":{"status":{"print_stats":{"state":"paused"}}}}').unwrap(),
       status);
     check(kept.state == "paused" && kept.position.join(",") == "10.5,20,0.3,4.25"
       && kept.bed.target == 60 && kept.progress == 0.42 && kept.filename == "tab.gcode",
       "what a later reply leaves out keeps the last value, not zero");
     var refused = false;
-    var errReply = Json.parse('{"error":{"message":"no"}}').unwrap();
+    final errReply = Json.parse('{"error":{"message":"no"}}').unwrap();
     try MoonrakerStatus.parse(errReply) catch (_:Exception) refused = true;
     check(refused, "a reply with no status is refused");
     refused = false;
-    var badPosition = Json.parse('{"result":{"status":{"motion_report":{"live_position":"here"}}}}').unwrap();
+    final badPosition = Json.parse('{"result":{"status":{"motion_report":{"live_position":"here"}}}}').unwrap();
     try MoonrakerStatus.parse(badPosition) catch (_:Exception) refused = true;
     check(refused, "a position that is not a list is refused");
   }
 
   static function readback():Void {
-    var expected = new Map<String, Map<String, String>>();
-    var stepper = new Map<String, String>();
+    final expected = Map<String, Map<String, String>>();
+    final stepper = Map<String, String>();
     stepper.set("rotation_distance", "40");
     stepper.set("pid_Kp", "12.5");
     stepper.set("homing_positive_dir", "true");
     stepper.set("endstop_pin", "!PA1");
     expected.set("stepper_x", stepper);
-    var settings =
+    final settings =
       Json.parse('{"stepper_x":{"rotation_distance":40.0000001,"pid_kp":12.5,"homing_positive_dir":true,"endstop_pin":"!pa1","extra":1}}')
       .unwrap().asObject();
     check(ConfigReadback.compare(expected, settings, []).length == 0,
       "a running configuration that agrees (keys lower-cased, defaults extra) has no differences");
-    var off = ConfigReadback.compare(expected,
+    final off = ConfigReadback.compare(expected,
       Json.parse('{"stepper_x":{"rotation_distance":39.9,"pid_kp":12.5,"homing_positive_dir":false}}').unwrap()
       .asObject(),
-      [Object(JsonObject.of([new JsonField("message", Text("pin is odd"))]))]);
+      [Object(JsonObject.of([JsonField("message", Text("pin is odd"))]))]);
     check(off.length == 4, 'a value, a flag, a missing key and a warning are four differences, got $off');
     check(off.join("|").contains("rotation_distance is 39.9, the file says 40")
       && off.join("|").contains("endstop_pin is not in the running")
@@ -263,13 +263,13 @@ class MoonrakerTests {
   }
 
   static function conversation():Void {
-    var runtime = Runtime.start();
-    var fake = FakeMoonrakerServer.start(runtime, 36291);
-    var client = new MoonrakerClient("127.0.0.1", 36291, runtime.events, 0.5);
-    var socket = new MoonrakerSocket("127.0.0.1", 36291, runtime.events, 0.5);
+    final runtime = Runtime.start();
+    final fake = FakeMoonrakerServer.start(runtime, 36291);
+    final client = MoonrakerClient("127.0.0.1", 36291, runtime.events, 0.5);
+    final socket = MoonrakerSocket("127.0.0.1", 36291, runtime.events, 0.5);
     var installer:Null<ConfigInstaller> = null;
     function live():MoonrakerStatus {
-      var current = socket.status;
+      final current = socket.status;
       if (current == null) throw "the socket has no status yet";
       return current;
     }
@@ -278,12 +278,12 @@ class MoonrakerTests {
       fake.poll();
       client.poll(std.time.Clock.unixTime());
       socket.poll(std.time.Clock.unixTime());
-      var current = installer;
+      final current = installer;
       current?.poll(std.time.Clock.unixTime());
       runtime.events.wait(0.001);
     }
     function run(until:() -> Bool, what:String):Void {
-      var limit = std.time.Clock.unixTime() + 3.0;
+      final limit = std.time.Clock.unixTime() + 3.0;
       while (!until() && std.time.Clock.unixTime() < limit && client.fault == null && socket.fault == null) turn();
       check(client.fault == null, '$what: ${client.fault}');
       check(socket.fault == null, '$what: ${socket.fault}');
@@ -295,11 +295,12 @@ class MoonrakerTests {
     run(() -> info != null, "server info");
     check(info != null && info.string("klippy_state") == "ready", "Klippy is ready");
 
-    var parallel = new MoonrakerClient("127.0.0.1", 36291, runtime.events, 0.5);
-    var mainReply = false, otherReply = false;
+    final parallel = MoonrakerClient("127.0.0.1", 36291, runtime.events, 0.5);
+    var mainReply = false;
+    var otherReply = false;
     client.serverInfo(_ -> mainReply = true);
     parallel.status(_ -> otherReply = true);
-    var parallelLimit = std.time.Clock.unixTime() + 3;
+    final parallelLimit = std.time.Clock.unixTime() + 3;
     while ((!mainReply || !otherReply) && std.time.Clock.unixTime() < parallelLimit) {
       turn();
       parallel.poll(std.time.Clock.unixTime());
@@ -331,7 +332,7 @@ class MoonrakerTests {
     check(unsafe, "artifact path cannot escape the named Moonraker root");
 
     // An upload that starts a print: a file large enough to cross several reads.
-    var program = [for (index in 0...6000) 'G1 X${index % 100} Y${index % 90} E0.01'].join("\n");
+    final program = [for (index in 0...6000) 'G1 X${index % 100} Y${index % 90} E0.01'].join("\n");
     var stored = "";
     client.upload("tab.gcode", program, true, file -> stored = file.printStarted ? file.path : "not started");
     run(() -> stored != "", "upload");
@@ -346,11 +347,11 @@ class MoonrakerTests {
       if (got == null) throw "no status";
       return got;
     }
-    var before = ask();
+    final before = ask();
     check(before.state == "printing" && before.filename == "tab.gcode" && before.progress == 0.0,
       "printing from the start");
     fake.advance(1.0);
-    var later = ask();
+    final later = ask();
     check(later.position[0] > 40.0 && later.position[0] < 60.0 && Math.abs(later.position[0] - fake.position[0]) < 1e-9,
       "after a second the nozzle is fifty millimetres along, and that is what the status reports");
     check(later.queuedPosition[0] > later.position[0] + 5.0,
@@ -363,15 +364,15 @@ class MoonrakerTests {
     socket.subscribe();
     run(() -> socket.status != null, "subscription");
     check(socket.updates == 1 && live().position[0] == fake.position[0], "the subscription answers with the state");
-    var mirrored:Array<MoonrakerStatus> = [];
+    final mirrored:Array<MoonrakerStatus> = [];
     socket.onUpdate = value -> mirrored.push(value);
     fake.fragmentedSocketMessages = true;
     for (step in 0...5) {
-      var count = socket.updates;
+      final count = socket.updates;
       fake.advance(0.1);
       run(() -> socket.updates > count, "update " + step);
       check(socket.updates == count + 1, "one advance of the machine is one update");
-      var seen = live();
+      final seen = live();
       check(Math.abs(seen.position[0] - fake.position[0]) < 1e-9
         && Math.abs(seen.position[1] - fake.position[1]) < 1e-9,
         "the update carries where the nozzle is now");
@@ -381,8 +382,8 @@ class MoonrakerTests {
     }
     check(mirrored.length == 5, "the listener was told each time through fragmented messages");
     run(() -> fake.pongs >= 5, "NativeKit answers interleaved control pings");
-    var large = [for (_ in 0...70000) "x"].join("");
-    var largeCount = socket.updates;
+    final large = [for (_ in 0...70000) "x"].join("");
+    final largeCount = socket.updates;
     fake.message = large;
     fake.advance(0);
     run(() -> socket.updates > largeCount, "message larger than the initial receive buffer");
@@ -391,7 +392,7 @@ class MoonrakerTests {
     fake.advance(0);
     run(() -> live().message == "", "clearing the large message");
     // An update leaves out what did not change, and the socket keeps it.
-    var calm = socket.updates;
+    final calm = socket.updates;
     fake.bed = fake.bed with {target: 60.0};
     fake.advance(0.0);
     for (_ in 0...20) turn();
@@ -402,7 +403,7 @@ class MoonrakerTests {
     var done = 0;
     client.pause(() -> done++);
     run(() -> done == 1 && live().state == "paused", "pause");
-    var heldAt = fake.position[0];
+    final heldAt = fake.position[0];
     fake.advance(1.0);
     check(fake.position[0] == heldAt && live().velocity == 0.0, "paused, the toolhead stands");
     client.resume(() -> done++);
@@ -424,37 +425,37 @@ class MoonrakerTests {
     run(() -> socket.klippyProblem != null, "Klippy going away");
     fake.announceKlippy("notify_klippy_ready");
     run(() -> socket.klippyProblem == null, "subscribing again");
-    var again = socket.updates;
-    fake.extruder = new MoonrakerHeater(temperature: 33.0, target: 0.0);
+    final again = socket.updates;
+    fake.extruder = MoonrakerHeater(temperature: 33.0, target: 0.0);
     fake.advance(0.0);
     run(() -> socket.updates > again && live().extruder.temperature == 33.0, "the state after Klippy came back");
 
     refusals(runtime, fake, client, run);
 
     // A printer.cfg installed: uploaded to the config root, the firmware restarted, the running configuration read back.
-    var text =
+    final text =
       "[stepper_x]\nrotation_distance: 40\nmicrosteps: 16\nhoming_positive_dir: true\nendstop_pin: !PIN_X_ENDSTOP\n\n[extruder]\nPID_Kp: 22.5\nrotation_distance: 22.93\ngear_ratio: 54:18\n";
-    var expected = new Map<String, Map<String, String>>();
+    final expected = Map<String, Map<String, String>>();
     var section:Null<Map<String, String>> = null;
     for (line in text.split("\n")) {
       if (line == "") continue;
       if (line.startsWith("[")) {
-        section = new Map<String, String>();
+        section = Map<String, String>();
         expected.set(line.removePrefix("[").removeSuffix("]"), section);
         continue;
       }
-      var entry = line.splitOnce(":");
-      var own = section;
+      final entry = line.splitOnce(":");
+      final own = section;
       if (own != null && entry != null) own.set(entry.before, entry.after.trim());
     }
     function install(what:String):ConfigInstaller {
-      var made = new ConfigInstaller(client, "printer.cfg", text, expected, 0.01, 3.0);
+      final made = ConfigInstaller(client, "printer.cfg", text, expected, 0.01, 3.0);
       installer = made;
       made.start(std.time.Clock.unixTime());
       run(() -> made.done, what);
       return made;
     }
-    var agreed = install("install");
+    final agreed = install("install");
     check(fake.configFiles.get("printer.cfg") == text && fake.restarts == 1,
       "the file is in the config root and the firmware restarted");
     check(agreed.failure == null && agreed.written && agreed.backup == null, "there was no file to keep");
@@ -466,7 +467,7 @@ class MoonrakerTests {
     // Klipper reports something else than the file says, and a warning.
     fake.deviations.set("stepper_x/rotation_distance", "39.5");
     fake.warnings.push("Option 'microsteps' is deprecated");
-    var differs = install("install with a deviation");
+    final differs = install("install with a deviation");
     check(fake.restarts == 2 && differs.mismatches.length == 2,
       'a value that differs and a warning are reported: ${differs.mismatches}');
     check(differs.mismatches.join("|").contains("[stepper_x] rotation_distance is 39.5, the file says 40")
@@ -477,22 +478,22 @@ class MoonrakerTests {
     check(differs.backup == null, "the same file again is not backed up");
     // The file that is replaced is kept.
     fake.configFiles.set("printer.cfg", "[mcu]\nserial: /dev/ttyACM0\n");
-    var replaced = install("install over another config");
-    var backup = replaced.backup;
+    final replaced = install("install over another config");
+    final backup = replaced.backup;
     check(backup != null && !backup.endsWith(".cfg")
       && fake.configFiles.get(backup) == "[mcu]\nserial: /dev/ttyACM0\n" && fake.configFiles.get("printer.cfg") == text,
       'the replaced file is kept: $backup');
     // Nothing is replaced when the present file cannot be kept, or while the machine prints or is paused.
     fake.configFiles.set("printer.cfg", "[present]\n");
     fake.refusals.set("/server/files/upload", "disk full");
-    var restartsBefore = fake.restarts;
-    var unkept = install("install without a backup");
+    final restartsBefore = fake.restarts;
+    final unkept = install("install without a backup");
     check(unkept.failure != null && unkept.failure.contains("disk full") && !unkept.written,
       'no backup, no install: ${unkept.failure}');
     fake.refusals.clear();
     for (state in ["printing", "paused"]) {
       fake.state = state;
-      var blocked = install("install while " + state);
+      final blocked = install("install while " + state);
       check(blocked.failure != null && blocked.failure.contains(state) && !blocked.written,
         'refused while $state: ${blocked.failure}');
     }
@@ -502,7 +503,7 @@ class MoonrakerTests {
     // A config Klippy cannot start with.
     fake.klippyState = "ready";
     fake.configFiles.remove("printer.cfg");
-    var failed = new ConfigInstaller(client, "other.cfg", "[x]\n", new Map<String, Map<String, String>>(), 0.01, 3.0);
+    final failed = ConfigInstaller(client, "other.cfg", "[x]\n", Map<String, Map<String, String>>(), 0.01, 3.0);
     installer = failed;
     failed.start(std.time.Clock.unixTime());
     run(() -> failed.done, "install without printer.cfg");
@@ -515,9 +516,9 @@ class MoonrakerTests {
     fake.klippyState = "ready";
     var limit = 0.0;
     // An install whose upload cannot go out ends with the client's fault; it does not wait for ever.
-    var nowhere = new MoonrakerClient("127.0.0.1", 1, runtime.events, 0.3);
-    var unsent = new ConfigInstaller(nowhere,
-      "printer.cfg", "[x]\n", new Map<String, Map<String, String>>(), 0.01, 3.0);
+    final nowhere = MoonrakerClient("127.0.0.1", 1, runtime.events, 0.3);
+    final unsent = ConfigInstaller(nowhere,
+      "printer.cfg", "[x]\n", Map<String, Map<String, String>>(), 0.01, 3.0);
     unsent.start(std.time.Clock.unixTime());
     limit = std.time.Clock.unixTime() + 3.0;
     while (!unsent.done && std.time.Clock.unixTime() < limit) {
@@ -544,7 +545,7 @@ class MoonrakerTests {
     while (socket.fault == null && std.time.Clock.unixTime() < limit) turn();
     check(socket.fault != null, "a closed connection ends the socket");
     // New owners reconnect after a drop; stale terminal events must not poison them.
-    var reconnected = new MoonrakerSocket("127.0.0.1", 36291, runtime.events, 0.5);
+    final reconnected = MoonrakerSocket("127.0.0.1", 36291, runtime.events, 0.5);
     reconnected.onUpdate = _ -> reconnected.close();
     reconnected.subscribe();
     limit = std.time.Clock.unixTime() + 3;
@@ -558,7 +559,7 @@ class MoonrakerTests {
       "a fresh socket reconnects and subscribes after a drop");
     reconnected.close();
     // Closing an in-flight HTTP owner must suppress callbacks from queued completions.
-    var abandoned = new MoonrakerClient("127.0.0.1", 36291, runtime.events, 0.5);
+    final abandoned = MoonrakerClient("127.0.0.1", 36291, runtime.events, 0.5);
     var calledAfterClose = false;
     abandoned.status(_ -> calledAfterClose = true);
     abandoned.poll(std.time.Clock.unixTime());
@@ -576,21 +577,21 @@ class MoonrakerTests {
       case other:
         throw 'expected InvalidConfig from MoonrakerClient.tryCreate, got $other';
     }
-    switch MoonrakerClient.tryJson(new processkit.moonraker.HttpResponse(500, "Error", new Map(),
+    switch MoonrakerClient.tryJson(processkit.moonraker.HttpResponse(500, "Error", Map(),
       Bytes.ofString("boom"))) {
       case Err(HttpError(500, _, _)):
         assertions++;
       case other:
         throw 'expected HttpError from MoonrakerClient.tryJson, got $other';
     }
-    switch MoonrakerClient.tryJson(new processkit.moonraker.HttpResponse(200, "OK", new Map(),
+    switch MoonrakerClient.tryJson(processkit.moonraker.HttpResponse(200, "OK", Map(),
       Bytes.ofString("{bad"))) {
       case Err(InvalidJson(_)):
         assertions++;
       case other:
         throw 'expected InvalidJson from MoonrakerClient.tryJson, got $other';
     }
-    var late = new MoonrakerSocket("127.0.0.1", 1, runtime.events, 0.3);
+    final late = MoonrakerSocket("127.0.0.1", 1, runtime.events, 0.3);
     limit = std.time.Clock.unixTime() + 3.0;
     while (late.fault == null && std.time.Clock.unixTime() < limit) {
       while (runtime.events.poll()) {}
@@ -628,8 +629,10 @@ class MoonrakerTests {
     // An upload and a pause that hang: the cancel goes out and is answered beside them.
     fake.unanswered.set("/server/files/upload", true);
     fake.unanswered.set("/printer/print/pause", true);
-    var uploaded = false, cancelled = false, asked = false;
-    var upload = client.upload("slow.gcode", "G28\n", false, _ -> uploaded = true, failed);
+    var uploaded = false;
+    var cancelled = false;
+    var asked = false;
+    final upload = client.upload("slow.gcode", "G28\n", false, _ -> uploaded = true, failed);
     client.actionTimeout = 1.0;
     why = "";
     client.pause(() -> answered = true, failed);
@@ -652,7 +655,7 @@ class MoonrakerTests {
 
     // A server whose Klippy is down refuses the subscription, and is subscribed to when Klippy is ready.
     fake.subscriptionRefusal = "Klippy Host not connected";
-    var early = new MoonrakerSocket("127.0.0.1", 36291, runtime.events, 0.5);
+    final early = MoonrakerSocket("127.0.0.1", 36291, runtime.events, 0.5);
     early.subscribe();
     function watch(until:() -> Bool, what:String):Void {
       run(() -> {
@@ -662,7 +665,7 @@ class MoonrakerTests {
       check(early.fault == null, '$what: ${early.fault}');
     }
     watch(() -> early.answered(), "a refused subscription");
-    var problem = early.klippyProblem;
+    final problem = early.klippyProblem;
     check(early.status == null && problem != null && problem.contains("not connected"), 'it says why: $problem');
     fake.subscriptionRefusal = null;
     fake.announceKlippy("notify_klippy_ready");

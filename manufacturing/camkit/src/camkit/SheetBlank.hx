@@ -12,16 +12,16 @@ class SheetBlank {
       || order.id.trim() == "" || order.partId == null || order.partId.trim() == ""
       || order.revision < 1 || order.partRevision < 1
       || order.quantity < 1) {
-      throw new SheetDiagnosis("sheet.blank-order",
+      throw SheetDiagnosis("sheet.blank-order",
         "A blank needs explicit requirement/part identities, positive revisions and quantity");
     }
-    var bounds = flat.bounds();
-    var width = bounds.maxX - bounds.minX;
-    var height = bounds.maxY - bounds.minY;
+    final bounds = flat.bounds();
+    final width = bounds.maxX - bounds.minX;
+    final height = bounds.maxY - bounds.minY;
     order.thicknessTolerance.validate(flat.material.thickness, "thickness");
     order.widthTolerance.validate(width, "width");
     order.heightTolerance.validate(height, "height");
-    var grained = flat.material.grainAngle != null;
+    final grained = flat.material.grainAngle != null;
     return {
       id: order.id,
       revision: order.revision,

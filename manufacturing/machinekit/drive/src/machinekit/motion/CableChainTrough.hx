@@ -16,17 +16,15 @@ import materia.assembly.AssemblyFrames;
  * on local z = 0, its walls high enough for the upper run, open on top. Its `base` connector is under its start.
  */
 class CableChainTrough extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final chain:CableChain;
-  public final length:Float;
   public static inline final SHEET:Float = 2;
   /** Room either side of the links, millimetres. */
   public static inline final CLEARANCE:Float = 3;
 
-  public function new(length:Float, ?chain:CableChain) {
+  public function new(public final length:Float, ?chain:CableChain) {
     if (!(length > 0) || !Math.isFinite(length)) throw "A cable chain trough needs a positive length";
     this.chain = chain ?? CableChain.sized();
-    this.length = length;
     super(numberFor(this.chain.innerWidth(), this.chain.innerHeight(), this.chain.bendRadius(), length),
       'Cable chain trough, ${Dimension.format(length)} mm', "painted steel");
     addFacet(EngineeringMetadata.assumed(""));
@@ -40,12 +38,12 @@ class CableChainTrough extends MachineComponent {
   public function wallHeight():Float return SHEET + chain.foldHeight() + CLEARANCE;
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.cable-chain-trough", [
+    return recipe.get(() -> ComponentType("machinekit.motion.cable-chain-trough", [
       ComponentRecipeSupport.length("length", 1000),
       ComponentRecipeSupport.length("innerWidth", 25),
       ComponentRecipeSupport.length("innerHeight", 15),
       ComponentRecipeSupport.length("bendRadius", 75)
-    ], v -> new CableChainTrough(v.number("length"),
+    ], v -> CableChainTrough(v.number("length"),
       CableChain.sized(v.number("innerWidth"), v.number("innerHeight"), v.number("bendRadius"))))
       .numbered(v -> numberFor(v.number("innerWidth"), v.number("innerHeight"), v.number("bendRadius"),
       v.number("length")))
@@ -56,7 +54,7 @@ class CableChainTrough extends MachineComponent {
   override public function componentType():Null<ComponentType>
     return isExactly(CableChainTrough) ? recipeType() : null;
 
-  override public function values():ComponentValues return new ComponentValues()
+  override public function values():ComponentValues return ComponentValues()
     .setNumber("length", length)
     .setNumber("innerWidth", chain.innerWidth())
     .setNumber("innerHeight", chain.innerHeight())
@@ -66,8 +64,10 @@ class CableChainTrough extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var inside = insideWidth() / 2, outside = inside + SHEET, height = wallHeight();
-    var channel = b.label(b.boxBetween(0, length, -outside, outside, 0, height), "Channel");
+    final inside = insideWidth() / 2;
+    final outside = inside + SHEET;
+    final height = wallHeight();
+    final channel = b.label(b.boxBetween(0, length, -outside, outside, 0, height), "Channel");
     if (detail == Envelope) return channel;
     return b.label(b.cutAll(channel, [b.boxBetween(-1, length + 1, -inside, inside, SHEET, height + SHEET)],
       ["Inside"]),

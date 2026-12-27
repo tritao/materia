@@ -7,10 +7,11 @@ import toolpathkit.tool.Tool;
 /** Long and short pocket spans exercise ramp and plunge entry. */
 class CamPocketEntryFixture {
   public static function run(check:(Bool, String) -> Void):Void {
-    var tool = new Tool(12, 0, 0.002);
-    var large = rectangle(0.02, 0.01);
-    var program = new CamJob(0.005, 10000).pocket(large, tool, -0.002, 0.005, 0.001, 0.001, 0.001).finish();
-    var ramps = 0, plunges = 0;
+    final tool = Tool(12, 0, 0.002);
+    final large = rectangle(0.02, 0.01);
+    final program = CamJob(0.005, 10000).pocket(large, tool, -0.002, 0.005, 0.001, 0.001, 0.001).finish();
+    var ramps = 0;
+    var plunges = 0;
     var firstRapid = false;
     for (index in 0...program.ops.length) {
       switch program.ops[index] {
@@ -26,7 +27,7 @@ class CamPocketEntryFixture {
               "pocket XY rapids stay at safe Z");
           }
         case Move(kind, Line(a, b), speed, _, _) if ((kind == Plunge || kind == Ramp) && b.z < a.z - 1e-9):
-          var xy = Math.sqrt(Math.pow(b.x - a.x, 2) + Math.pow(b.y - a.y, 2));
+          final xy = Math.sqrt(Math.pow(b.x - a.x, 2) + Math.pow(b.y - a.y, 2));
           if (xy > 1e-9) {
             ramps++;
             check(Math.abs(speed - 0.005) < 1e-10 && (a.z - b.z) / xy <= 0.1 + 1e-9,
@@ -49,9 +50,10 @@ class CamPocketEntryFixture {
     }
     check(ramps > 0 && plunges > 0, "large pocket uses ramps and short inner rings use controlled plunges");
 
-    var narrow = rectangle(0.005, 0.005);
-    var narrowProgram = new CamJob(0.005, 10000).pocket(narrow, tool, -0.001, 0.005, 0.001, 0.001, 0.001).finish();
-    var cuttingRamps = 0, cuttingPlunges = 0;
+    final narrow = rectangle(0.005, 0.005);
+    final narrowProgram = CamJob(0.005, 10000).pocket(narrow, tool, -0.001, 0.005, 0.001, 0.001, 0.001).finish();
+    var cuttingRamps = 0;
+    var cuttingPlunges = 0;
     for (op in narrowProgram.ops) {
       switch op {
         case Move(kind, Line(a, b), speed, _,
@@ -63,7 +65,8 @@ class CamPocketEntryFixture {
     }
     check(cuttingRamps == 0 && cuttingPlunges > 0, "narrow pocket falls back to its configured plunge feed");
 
-    var rejectedJob = new CamJob(0.005, 10000), rejected = false;
+    final rejectedJob = CamJob(0.005, 10000);
+    var rejected = false;
     try rejectedJob.pocket(large, tool, -0.001, 0.005, 0.001, 0.001, 0.006) catch (_:Exception) rejected = true;
     check(rejected, "pocket rejects plunge feed above cutting feed");
     rejected = false;
@@ -71,10 +74,10 @@ class CamPocketEntryFixture {
     check(rejected, "invalid plunge feed leaves no partial CAM operation");
   }
 
-  static function rectangle(width:Float, height:Float):CamContour return new CamContour([
-    new Vec3(0, 0, 0),
-    new Vec3(width, 0, 0),
-    new Vec3(width, height, 0),
-    new Vec3(0, height, 0)
+  static function rectangle(width:Float, height:Float):CamContour return CamContour([
+    Vec3(0, 0, 0),
+    Vec3(width, 0, 0),
+    Vec3(width, height, 0),
+    Vec3(0, height, 0)
   ]);
 }

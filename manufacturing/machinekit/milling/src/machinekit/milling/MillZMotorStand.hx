@@ -14,7 +14,7 @@ import materia.assembly.AssemblyFrames;
  * The caller supplies the selected motor hole pitch and pilot recess.
  */
 class MillZMotorStand extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.flag("anchored", false),
     P.length("registerDiameter", 0),
@@ -28,12 +28,12 @@ class MillZMotorStand extends MachineComponent {
     P.length("boltPitch", 40)
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.z-motor-stand",
+    return recipe.get(() -> ComponentType("machinekit.milling.z-motor-stand",
       parameters(),
-      v -> new MillZMotorStand(v)).numbered(_ -> "MILL-Z-MOTOR-STAND"));
+      v -> MillZMotorStand(v)).numbered(_ -> "MILL-Z-MOTOR-STAND"));
   }
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     if (v.number("height") <= v.number("plate") || v.number("plate") <= 0 || v.number("leg") <= 0
       || v.number("width") - 2 * v.number("leg") <= v.number("shaftBore")
       || v.number("boltPitch") + 12 >= Math.min(v.number("width"),
@@ -53,22 +53,26 @@ class MillZMotorStand extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var w = parameterNumber("width"),
-      d = parameterNumber("depth"),
-      h = parameterNumber("height"),
-      t = parameterNumber("plate");
-    var leg = parameterNumber("leg"), anchored = values().boolean("anchored"), up = Vector.Z();
+    final w = parameterNumber("width");
+    final d = parameterNumber("depth");
+    final h = parameterNumber("height");
+    final t = parameterNumber("plate");
+    final leg = parameterNumber("leg");
+    final anchored = values().boolean("anchored");
+    final up = Vector.Z();
     function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
-      return b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1);
-    var pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, h - t, h),
+      return b.cylinderAlong(Vector(x, y, 0), up, r, z0, z1);
+    final pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, h - t, h),
       "Plate")];
     for (k => side in [-1, 1]) {
-      var x = side * (w - leg) / 2;
+      final x = side * (w - leg) / 2;
       pieces.push(b.label(b.boxBetween(x - leg / 2, x + leg / 2, -d / 2, d / 2, 0, h - t), 'Leg ${k + 1}'));
     }
     if (anchored) pieces.push(b.label(b.boxBetween(-80, 80, -45, -25, 0, 8), "Foot"));
-    var tools = [post(parameterNumber("shaftBore") / 2, h - t - 1, h + 1)], labels = ["shaft bore"];
-    var pitch = parameterNumber("boltPitch") / 2, bolt = 0;
+    final tools = [post(parameterNumber("shaftBore") / 2, h - t - 1, h + 1)];
+    final labels = ["shaft bore"];
+    final pitch = parameterNumber("boltPitch") / 2;
+    var bolt = 0;
     for (x in [-pitch, pitch]) {
       for (y in [-pitch, pitch]) {
         tools.push(post(3.3, h - t - 1, h + 1, x, y));
@@ -77,7 +81,7 @@ class MillZMotorStand extends MachineComponent {
     }
     if (anchored) {
       for (k => side in [-1, 1]) {
-        tools.push(b.cylinderAlong(new Vector(side * (w - leg) / 2, 0, 16), Vector.Y(), 1.65, -d / 2 - 1, -d / 2 + 10));
+        tools.push(b.cylinderAlong(Vector(side * (w - leg) / 2, 0, 16), Vector.Y(), 1.65, -d / 2 - 1, -d / 2 + 10));
         labels.push('leg tap ${k + 1}');
       }
       for (k => x in [-70.0, 70.0]) {

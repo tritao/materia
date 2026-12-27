@@ -5,20 +5,10 @@ import cadkit.sketch.ConstrainedSketch;
 
 /** Undoable change to a sketch's authored geometry together with the model geometry linked into it (externals). */
 class ConstrainedSketchExternalChange implements DocumentChange {
-  final feature:ConstrainedSketchFeature;
-  final beforeSketch:ConstrainedSketch;
-  final afterSketch:ConstrainedSketch;
-  final beforeExternals:Array<ExternalGeometry>;
-  final afterExternals:Array<ExternalGeometry>;
 
-  public function new(feature:ConstrainedSketchFeature, beforeSketch:ConstrainedSketch, afterSketch:ConstrainedSketch,
-      beforeExternals:Array<ExternalGeometry>, afterExternals:Array<ExternalGeometry>) {
-    this.feature = feature;
-    this.beforeSketch = beforeSketch;
-    this.afterSketch = afterSketch;
-    this.beforeExternals = beforeExternals;
-    this.afterExternals = afterExternals;
-  }
+  public function new(final feature:ConstrainedSketchFeature, final beforeSketch:ConstrainedSketch,
+      final afterSketch:ConstrainedSketch,
+      final beforeExternals:Array<ExternalGeometry>, final afterExternals:Array<ExternalGeometry>) {}
 
   public function undo():Void {
     feature.restoreSketch(beforeSketch);

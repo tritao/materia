@@ -49,31 +49,32 @@ class AssemblyOccurrenceSourceTests {
 
   /** `assembly|occurrence|definition`, with "-" for the root assembly, or "none". */
   static function resolve(source:AssemblyDefinition, path:String):String {
-    var found = AssemblyDefinitionFlattener.sourceOf(source, path);
+    final found = AssemblyDefinitionFlattener.sourceOf(source, path);
     return found == null ? "none" : '${found.assembly ?? "-"}|${found.occurrence}|${found.definition}';
   }
 
   static function expect(source:AssemblyDefinition, path:String, expected:String):Void {
-    var actual = resolve(source, path);
+    final actual = resolve(source, path);
     check(actual == expected, 'source of "$path": expected $expected, got $actual');
   }
 
   public static function run():Void {
-    var source = cart();
-    var before = AssemblyDefinitionCodec.encode(source);
-    var flat = AssemblyDefinitionFlattener.flatten(source);
-    var flatBefore = AssemblyDefinitionCodec.encode(flat);
+    final source = cart();
+    final before = AssemblyDefinitionCodec.encode(source);
+    final flat = AssemblyDefinitionFlattener.flatten(source);
+    final flatBefore = AssemblyDefinitionCodec.encode(flat);
 
     expect(source, "deck", "-|deck|plate");
     expect(source, "front/beam", "axle|beam|plate");
     expect(source, "rear/beam", "axle|beam|plate");
     expect(source, "front/left/rim", "wheel|rim|plate");
 
-    var parts = new Map<String, Int>(), flatDefinitions = new Map<String, Bool>();
+    final parts = Map<String, Int>();
+    final flatDefinitions = Map<String, Bool>();
     for (occurrence in flat.occurrences) {
-      var found = AssemblyDefinitionFlattener.sourceOf(source, occurrence.id);
+      final found = AssemblyDefinitionFlattener.sourceOf(source, occurrence.id);
       if (found == null) throw 'Flat occurrence "${occurrence.id}" has no source';
-      var key = '${found.assembly ?? "-"}|${found.definition}';
+      final key = '${found.assembly ?? "-"}|${found.definition}';
       parts.set(key, (parts.get(key) ?? 0) + 1);
       flatDefinitions.set(occurrence.definition, true);
     }
@@ -107,7 +108,7 @@ class AssemblyOccurrenceSourceTests {
       "resolving leaves solver inputs and placements unchanged");
 
     // Saved subassembly poses use the same path walk.
-    var state = AssemblyDefinitionFlattener.flattenState(source, {
+    final state = AssemblyDefinitionFlattener.flattenState(source, {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       definition: source.id,
       jointCoordinates: [],

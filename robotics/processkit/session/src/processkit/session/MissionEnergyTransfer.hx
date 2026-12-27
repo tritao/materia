@@ -40,17 +40,7 @@ private enum EnergyTransferStage {
  * the station, re-anchoring odometry to the map before the weld resumes. The weld step itself is left to the mission.
  */
 class MissionEnergyTransfer {
-  final power:MissionPower;
-  final project:SessionBuildContext;
   final ownTools:Array<SceneArtifactRobotTool>;
-  final robot:AssemblyRobot;
-  final navigator:Null<Navigator>;
-  final localization:Localization;
-  final wheels:Null<WheelOdometryLocalization>;
-  final timestep:Float;
-  final stow:() -> Skill;
-  final observe:(RobotSnapshot) -> PerceptionSnapshot;
-  final registered:(String) -> Bool;
 
   var stage:EnergyTransferStage = NoEnergyTransfer;
   var runner:Null<SkillRunner> = null;
@@ -65,28 +55,18 @@ class MissionEnergyTransfer {
   public private(set) var chargeSeconds:Float = 0.0;
 
   /** `stow` plans the torch's clearance-checked stow; `registered` says whether a work frame was contact-registered. */
-  public function new(power:MissionPower,
-      project:SessionBuildContext,
+  public function new(final power:MissionPower,
+      final project:SessionBuildContext,
       ownTools:Array<SceneArtifactRobotTool>,
-      robot:AssemblyRobot,
-      navigator:Null<Navigator>,
-      localization:Localization,
-      wheels:Null<WheelOdometryLocalization>,
-      timestep:Float,
-      stow:() -> Skill,
-      observe:(RobotSnapshot) -> PerceptionSnapshot,
-      registered:(String) -> Bool) {
-    this.power = power;
-    this.project = project;
+      final robot:AssemblyRobot,
+      final navigator:Null<Navigator>,
+      final localization:Localization,
+      final wheels:Null<WheelOdometryLocalization>,
+      final timestep:Float,
+      final stow:() -> Skill,
+      final observe:(RobotSnapshot) -> PerceptionSnapshot,
+      final registered:(String) -> Bool) {
     this.ownTools = ownTools.copy();
-    this.robot = robot;
-    this.navigator = navigator;
-    this.localization = localization;
-    this.wheels = wheels;
-    this.timestep = timestep;
-    this.stow = stow;
-    this.observe = observe;
-    this.registered = registered;
   }
 
   /** Whether a trip is under way. */
@@ -104,7 +84,7 @@ class MissionEnergyTransfer {
 
   /** Stops a trip through the runtime, which still answers until the session resets. */
   public function cancel():Void {
-    var active = runner;
+    final active = runner;
     active?.cancel();
     power.requestCharging(false);
   }
@@ -123,20 +103,21 @@ class MissionEnergyTransfer {
    * Returns true when it started a trip or failed (`fail` names why); false when the weld may run.
    */
   public function begin(mission:SceneArtifactMission, stepIndex:Int, fail:(String) -> Void):Bool {
-    var mobile = project.mobileBase();
-    var energyProfile = mobile?.energy;
+    final mobile = project.mobileBase();
+    final energyProfile = mobile?.energy;
     if (mobile == null || energyProfile == null || mission.steps[stepIndex].kind != "weld") return false;
     if (readyStep == stepIndex) return false;
-    var state = localization.state();
-    var planner = navigator;
+    final state = localization.state();
+    final planner = navigator;
     if (state == null || planner == null) {
       fail("Energy reserve needs a localized mobile base and dock route planner");
       return true;
     }
-    var dock = energyProfile.dockPose;
-    var dockPose = new Pose2(dock.x, dock.y, dock.yaw);
-    var resumePose = resumePoseFor(mission, stepIndex, state.pose);
-    var outbound:Null<Path> = null, inbound:Null<Path> = null;
+    final dock = energyProfile.dockPose;
+    final dockPose = Pose2(dock.x, dock.y, dock.yaw);
+    final resumePose = resumePoseFor(mission, stepIndex, state.pose);
+    var outbound:Null<Path> = null;
+    var inbound:Null<Path> = null;
     try {
       outbound = planner.planner.plan(state.pose, dockPose);
     } catch (error:Exception) {
@@ -153,9 +134,9 @@ class MissionEnergyTransfer {
       fail("Energy reserve cannot plan a route between the seam station and charging dock");
       return true;
     }
-    var outboundWh = routeEnergyWh(outbound.length, state.pose.yaw, dockPose.yaw, mobile);
-    var inboundWh = routeEnergyWh(inbound.length, dockPose.yaw, resumePose.yaw, mobile);
-    var weldStep = mission.steps[stepIndex].weld;
+    final outboundWh = routeEnergyWh(outbound.length, state.pose.yaw, dockPose.yaw, mobile);
+    final inboundWh = routeEnergyWh(inbound.length, dockPose.yaw, resumePose.yaw, mobile);
+    final weldStep = mission.steps[stepIndex].weld;
     if (weldStep == null) {
       fail('Energy reserve could not estimate seam $stepIndex: missing weld definition');
       return true;
@@ -165,16 +146,16 @@ class MissionEnergyTransfer {
       fail('Energy reserve could not estimate seam $stepIndex: ${error}');
       return true;
     }
-    var reserveWh = Math.max(5.0, energyProfile.capacityWh * 0.03);
-    var voltageSupportWh = minimumVoltageSupportWh(weldStep, energyProfile);
+    final reserveWh = Math.max(5.0, energyProfile.capacityWh * 0.03);
+    final voltageSupportWh = minimumVoltageSupportWh(weldStep, energyProfile);
     targetWattHours = inboundWh + weldWh + outboundWh + reserveWh + voltageSupportWh;
-    var beforeDockWh = outboundWh + targetWattHours;
-    var remaining = power.batteryState();
+    final beforeDockWh = outboundWh + targetWattHours;
+    final remaining = power.batteryState();
     if (remaining == null) {
       fail("Energy reserve has no battery observation");
       return true;
     }
-    var remainingWh = remaining.remainingEnergyWattHours ?? 0.0;
+    final remainingWh = remaining.remainingEnergyWattHours ?? 0.0;
     if (targetWattHours > energyProfile.capacityWh) {
       fail('Seam ${stepIndex} requires ${roundWh(targetWattHours)} Wh after docking, beyond pack capacity');
       return true;
@@ -184,11 +165,11 @@ class MissionEnergyTransfer {
       fail('Pack has ${roundWh(remainingWh)} Wh and cannot reserve ${roundWh(outboundWh + reserveWh)} Wh to reach the dock');
       return true;
     }
-    returnPose = new Pose2(resumePose.x, resumePose.y, resumePose.yaw);
+    returnPose = Pose2(resumePose.x, resumePose.y, resumePose.yaw);
     dockTrips++;
     power.requestCharging(false);
     stage = StowingForDock;
-    var stowing = new SkillRunner();
+    final stowing = SkillRunner();
     stowing.start(stow());
     runner = stowing;
     return true;
@@ -204,7 +185,7 @@ class MissionEnergyTransfer {
       stage = NoEnergyTransfer;
     }
     if (stage == StowingForDock) {
-      var stowing = runner;
+      final stowing = runner;
       if (stowing == null) return abort("Energy transfer lost the clearance-checked torch stow");
       if (isRunning(stowing.status())) stowing.update(snapshot, timestep);
       switch stowing.status() {
@@ -212,12 +193,12 @@ class MissionEnergyTransfer {
           return;
         case Succeeded:
           runner = null;
-          var mobile = project.mobileBase();
-          var energy = mobile?.energy;
+          final mobile = project.mobileBase();
+          final energy = mobile?.energy;
           if (energy == null) return abort("Energy transfer lost the CAD charging dock profile after stow");
-          var dock = energy.dockPose;
+          final dock = energy.dockPose;
           stage = ToChargingDock;
-          startNavigation(new Pose2(dock.x, dock.y, dock.yaw), mission, stepIndex);
+          startNavigation(Pose2(dock.x, dock.y, dock.yaw), mission, stepIndex);
         case Failed(message):
           runner = null;
           abort('Energy reserve could not clearance-check the torch stow: $message');
@@ -240,10 +221,10 @@ class MissionEnergyTransfer {
       handoffAt = Int64.ofInt(0);
       if (stage == SettlingAtDock) {
         if (!power.atDock()) return abort("Mobile drive left the CAD charging dock while settling");
-        var mobile = project.mobileBase();
+        final mobile = project.mobileBase();
         if (mobile == null || mobile.energy == null) return abort("CAD charging dock lost its mobile energy profile");
-        var state = power.batteryState();
-        var remainingEnergy = state?.remainingEnergyWattHours;
+        final state = power.batteryState();
+        final remainingEnergy = state?.remainingEnergyWattHours;
         chargeStartWattHours = remainingEnergy ?? 0.0;
         stage = ChargingAtDock;
         power.requestCharging(true);
@@ -259,20 +240,20 @@ class MissionEnergyTransfer {
       }
       power.requestCharging(true);
       chargeSeconds += timestep;
-      var state = power.batteryState();
-      var remainingEnergy = state?.remainingEnergyWattHours;
-      var remaining:Float = remainingEnergy ?? 0.0;
+      final state = power.batteryState();
+      final remainingEnergy = state?.remainingEnergyWattHours;
+      final remaining:Float = remainingEnergy ?? 0.0;
       if (remaining + 1e-6 >= targetWattHours) {
         chargedWattHours += Math.max(0.0, remaining - chargeStartWattHours);
         power.requestCharging(false);
         stage = ReturningFromDock;
-        var pose = returnPose;
+        final pose = returnPose;
         if (pose == null) return abort("Energy transfer lost the saved seam station pose");
         startNavigation(pose, mission, stepIndex);
       }
       return;
     }
-    var active = runner;
+    final active = runner;
     if (active == null) return abort("Energy transfer has no navigation runner");
     if (isRunning(active.status())) active.update(snapshot, timestep);
     switch active.status() {
@@ -306,10 +287,11 @@ class MissionEnergyTransfer {
   };
 
   function driveStopped(snapshot:RobotSnapshot):Bool {
-    var mobile = project.mobileBase();
+    final mobile = project.mobileBase();
     if (mobile == null) return false;
-    var names = robot.robot.description().joints;
-    var left = names.indexOf(mobile.leftWheel), right = names.indexOf(mobile.rightWheel);
+    final names = robot.robot.description().joints;
+    final left = names.indexOf(mobile.leftWheel);
+    final right = names.indexOf(mobile.rightWheel);
     return left >= 0 && right >= 0 && Math.abs(snapshot.velocities.get(left)) <= 1e-5
       && Math.abs(snapshot.velocities.get(right)) <= 1e-5;
   }
@@ -318,9 +300,9 @@ class MissionEnergyTransfer {
       mission:SceneArtifactMission,
       stepIndex:Int,
       abort:(String) -> Void):Void {
-    var job = contactWorkFor(mission, stepIndex);
-    var odometry = wheels;
-    var localized = localization.state();
+    final job = contactWorkFor(mission, stepIndex);
+    final odometry = wheels;
+    final localized = localization.state();
     if (odometry == null || localized == null || localized.referenceFrame != MissionPlayer.FRAME
       || localized.bodyFrame != robot.rootLink || localized.sequence != snapshot.sourceSequence) {
       return abort("Energy return needs a fresh map pose before resuming the saved work frame");
@@ -334,14 +316,14 @@ class MissionEnergyTransfer {
     if (job != null && !registered(job.frame))
       return abort("Energy return lost the map-anchored contact registration for the clamped workpiece");
     if (job != null) {
-      var covariance = localized.covariance;
-      var planarTrace = covariance.xx + covariance.yy;
-      var planarSpread = Math.sqrt(Math.max(0.0,
+      final covariance = localized.covariance;
+      final planarTrace = covariance.xx + covariance.yy;
+      final planarSpread = Math.sqrt(Math.max(0.0,
         (covariance.xx - covariance.yy) * (covariance.xx - covariance.yy) + 4.0 * covariance.xy * covariance.xy));
-      var positionThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, 0.5 * (planarTrace + planarSpread)));
-      var headingThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, covariance.yawYaw));
-      var positionEnvelope = job.translation.length < 2 ? 0.0 : Math.min(job.translation[0], job.translation[1]);
-      var headingEnvelope = job.rotation.length < 3 ? 0.0 : job.rotation[2];
+      final positionThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, 0.5 * (planarTrace + planarSpread)));
+      final headingThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, covariance.yawYaw));
+      final positionEnvelope = job.translation.length < 2 ? 0.0 : Math.min(job.translation[0], job.translation[1]);
+      final headingEnvelope = job.rotation.length < 3 ? 0.0 : job.rotation[2];
       if (positionThreeSigma > positionEnvelope || headingThreeSigma > headingEnvelope) {
         return abort('Energy return localization uncertainty exceeds the saved contact envelope: '
           + '3σ position=${positionThreeSigma} m / ${positionEnvelope} m, '
@@ -359,12 +341,12 @@ class MissionEnergyTransfer {
   /** The contact registration that located weld step `weldStep`'s work, or null. */
   static function contactWorkFor(mission:SceneArtifactMission, weldStep:Int):Null<SceneContactWork> {
     if (weldStep < 0 || weldStep >= mission.steps.length || mission.steps[weldStep].kind != "weld") return null;
-    var weld = mission.steps[weldStep].weld;
+    final weld = mission.steps[weldStep].weld;
     if (weld == null) return null;
     var index = weldStep - 1;
     while (index >= 0) {
-      var step = mission.steps[index];
-      var job = step.contactWork;
+      final step = mission.steps[index];
+      final job = step.contactWork;
       if (step.kind == "findWork" && job != null && job.frame == weld.frame) return job;
       index--;
     }
@@ -380,17 +362,17 @@ class MissionEnergyTransfer {
   }
 
   function startNavigation(pose:Pose2, mission:SceneArtifactMission, stepIndex:Int):Void {
-    var activeNavigator = navigator;
+    final activeNavigator = navigator;
     if (activeNavigator == null) throw "Energy docking requires a Navigator";
-    var mobile = project.mobileBase();
-    var energy = mobile?.energy;
+    final mobile = project.mobileBase();
+    final energy = mobile?.energy;
     if (energy == null) throw "Energy docking requires the CAD dock alignment profile";
-    var tolerances = stage == ToChargingDock
+    final tolerances = stage == ToChargingDock
       ? [energy.dockPositionToleranceMeters, energy.dockHeadingToleranceRadians]
       : MissionPlayer.contactNavigationTolerances(contactWorkFor(mission, stepIndex));
-    var navigation = new SkillRunner();
-    navigation.start(new GoTo(activeNavigator,
-      new NavigationGoal(pose, MissionPlayer.FRAME, tolerances[0], tolerances[1]), observe));
+    final navigation = SkillRunner();
+    navigation.start(GoTo(activeNavigator,
+      NavigationGoal(pose, MissionPlayer.FRAME, tolerances[0], tolerances[1]), observe));
     runner = navigation;
   }
 
@@ -398,44 +380,45 @@ class MissionEnergyTransfer {
   static function resumePoseFor(mission:SceneArtifactMission, stepIndex:Int, fallback:Pose2):Pose2 {
     var index = stepIndex - 1;
     while (index >= 0) {
-      var step = mission.steps[index];
+      final step = mission.steps[index];
       if (step.kind == "goTo") return MissionPlayer.floorPose(step);
       index--;
     }
-    return new Pose2(fallback.x, fallback.y, fallback.yaw);
+    return Pose2(fallback.x, fallback.y, fallback.yaw);
   }
 
   static function poseText(pose:Pose2):String return '(${pose.x},${pose.y},${pose.yaw})';
 
   /** Conservative energy for a full CAD seam, its passes, pauses and arm load envelope. */
   function weldEnergyWh(weld:SceneArtifactWeld, energy:SceneArtifactMobileEnergy):Float {
-    var torches = [for (tool in ownTools) if (tool.kind == "torch") tool];
-    var torch = torches.length == 1 ? torches[0].torch : null;
+    final torches = [for (tool in ownTools) if (tool.kind == "torch") tool];
+    final torch = torches.length == 1 ? torches[0].torch : null;
     if (torch == null) throw "Energy reservation needs the CAD torch process profile";
-    var arc = new WeldArcModel(new WeldArcConfig(maxCurrentA: torch.maxCurrentA,
+    final arc = WeldArcModel(WeldArcConfig(maxCurrentA: torch.maxCurrentA,
       efficiency: torch.efficiency,
       wireDiameterMm: torch.wireDiameterMm,
       stickoutMm: torch.stickoutMm));
     var length = 0.0;
     for (segment in weld.path) {
-      var a = segment.start.position, b = segment.stop.position;
+      final a = segment.start.position;
+      final b = segment.stop.position;
       length += Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1], 2) + Math.pow(b[2] - a[2], 2));
     }
-    var maxArmMechanicalWatts = maximumJointPower(false, project.mobileBase());
-    var armBusWatts = maxArmMechanicalWatts / (energy.armDriveEfficiency * energy.armSupplyEfficiency);
-    var computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
+    final maxArmMechanicalWatts = maximumJointPower(false, project.mobileBase());
+    final armBusWatts = maxArmMechanicalWatts / (energy.armDriveEfficiency * energy.armSupplyEfficiency);
+    final computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
     var wattHours = 0.0;
     // A tracked pass may require a checked release/re-alignment between CAD
     // segments; reserve the worst possible ignition count before starting it.
-    var ignitions = weld.trackingSensor == null ? 1 : weld.path.length;
+    final ignitions = weld.trackingSensor == null ? 1 : weld.path.length;
     for (pass in weld.passes) {
-      var weaveFactor = pass.weave == null ? 1.0 : 1.0 + 2.0 * pass.weave.amplitude * pass.weave.cyclesPerMetre;
-      var seconds = length * weaveFactor / pass.process.travelSpeed + ignitions * (pass.process.startDwell
+      final weaveFactor = pass.weave == null ? 1.0 : 1.0 + 2.0 * pass.weave.amplitude * pass.weave.cyclesPerMetre;
+      final seconds = length * weaveFactor / pass.process.travelSpeed + ignitions * (pass.process.startDwell
         + pass.process.craterDwell + pass.process.burnback + WeldArcModel.IGNITION_DELAY);
-      var current = arc.currentFor(pass.process.wireSpeed);
-      var volts = WeldArcModel.arcVoltage(pass.process.voltage, WeldArcModel.NOMINAL_ARC_LENGTH);
-      var mainsWatts = current * volts / torch.efficiency;
-      var dcWatts = mainsWatts / energy.inverterEfficiency;
+      final current = arc.currentFor(pass.process.wireSpeed);
+      final volts = WeldArcModel.arcVoltage(pass.process.voltage, WeldArcModel.NOMINAL_ARC_LENGTH);
+      final mainsWatts = current * volts / torch.efficiency;
+      final dcWatts = mainsWatts / energy.inverterEfficiency;
       wattHours += (dcWatts + armBusWatts + computerWatts) * seconds / 3600.0;
       wattHours += computerWatts * pass.interpassDwell / 3600.0;
     }
@@ -446,40 +429,40 @@ class MissionEnergyTransfer {
   function minimumVoltageSupportWh(weld:SceneArtifactWeld, energy:SceneArtifactMobileEnergy):Float {
     var torch:Null<SceneArtifactTorch> = null;
     for (tool in ownTools) {
-      var candidate = tool.torch;
+      final candidate = tool.torch;
       if (tool.kind == "torch" && candidate != null) torch = candidate;
     }
     if (torch == null) throw "Voltage reserve needs the CAD torch process profile";
-    var arc = new WeldArcModel(new WeldArcConfig(maxCurrentA: torch.maxCurrentA,
+    final arc = WeldArcModel(WeldArcConfig(maxCurrentA: torch.maxCurrentA,
       efficiency: torch.efficiency,
       wireDiameterMm: torch.wireDiameterMm,
       stickoutMm: torch.stickoutMm));
     var peakPackWatts = 0.0;
-    var armWatts = maximumJointPower(false, project.mobileBase())
+    final armWatts = maximumJointPower(false, project.mobileBase())
       / (energy.armDriveEfficiency * energy.armSupplyEfficiency);
-    var computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
+    final computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
     for (pass in weld.passes) {
-      var arcWatts = arc.currentFor(pass.process.wireSpeed)
+      final arcWatts = arc.currentFor(pass.process.wireSpeed)
         * WeldArcModel.arcVoltage(pass.process.voltage, WeldArcModel.NOMINAL_ARC_LENGTH)
         / (torch.efficiency * energy.inverterEfficiency);
       peakPackWatts = Math.max(peakPackWatts, arcWatts + armWatts + computerWatts);
     }
-    var requiredOpenCircuit = energy.cutoffVoltage
+    final requiredOpenCircuit = energy.cutoffVoltage
       + peakPackWatts * energy.internalResistanceOhms / energy.cutoffVoltage;
     if (requiredOpenCircuit >= energy.fullVoltage) return energy.capacityWh + 1.0;
-    var fraction = Math.max(0.0, (requiredOpenCircuit - energy.emptyVoltage)
+    final fraction = Math.max(0.0, (requiredOpenCircuit - energy.emptyVoltage)
       / (energy.fullVoltage - energy.emptyVoltage));
     return fraction * energy.capacityWh;
   }
 
   /** Rated joint power comes from the CAD-mapped runtime drive limits. */
   function maximumJointPower(wheelsOnly:Bool, mobile:Null<SceneArtifactMobileBase>):Float {
-    var names = robot.robot.description().joints;
+    final names = robot.robot.description().joints;
     var total = 0.0;
     for (index in 0...names.length) {
-      var wheel = mobile != null && (names[index] == mobile.leftWheel || names[index] == mobile.rightWheel);
+      final wheel = mobile != null && (names[index] == mobile.leftWheel || names[index] == mobile.rightWheel);
       if (wheel != wheelsOnly) continue;
-      var joint = robot.blueprint.joints[index];
+      final joint = robot.blueprint.joints[index];
       if (joint.maxEffort != null && joint.maxRate != null)
         total += joint.maxEffort * joint.maxRate;
     }
@@ -487,14 +470,14 @@ class MissionEnergyTransfer {
   }
 
   function routeEnergyWh(distance:Float, startYaw:Float, endYaw:Float, mobile:SceneArtifactMobileBase):Float {
-    var energy = mobile.energy;
+    final energy = mobile.energy;
     if (energy == null) return 0.0;
-    var driveMechanicalWatts = maximumJointPower(true, mobile);
-    var driveBusWatts = driveMechanicalWatts
+    final driveMechanicalWatts = maximumJointPower(true, mobile);
+    final driveBusWatts = driveMechanicalWatts
       / (energy.driveMotorEfficiency * energy.driveGearEfficiency * energy.driveSupplyEfficiency);
-    var computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
-    var turn = Math.atan2(Math.sin(endYaw - startYaw), Math.cos(endYaw - startYaw));
-    var travelSeconds = distance / mobile.maxLinearSpeed * 1.8 + Math.abs(turn) / mobile.maxAngularSpeed * 1.8 + 2.0;
+    final computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
+    final turn = Math.atan2(Math.sin(endYaw - startYaw), Math.cos(endYaw - startYaw));
+    final travelSeconds = distance / mobile.maxLinearSpeed * 1.8 + Math.abs(turn) / mobile.maxAngularSpeed * 1.8 + 2.0;
     return (driveBusWatts + computerWatts) * travelSeconds / 3600.0 * 1.25;
   }
 

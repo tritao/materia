@@ -14,30 +14,30 @@ class SuctionCapacityChecker {
       || samples == null || samples.length == 0) {
       throw "Suction check requires a workpiece, grip and motion samples";
     }
-    var capacity = grip.normalCapacityN();
-    var allowedNormal = capacity / grip.safetyFactor;
+    final capacity = grip.normalCapacityN();
+    final allowedNormal = capacity / grip.safetyFactor;
     var worstNormal = Math.POSITIVE_INFINITY;
     var worstShear = Math.POSITIVE_INFINITY;
     var worstMoment:Null<Float> = grip.ratedMomentNm == null ? null : Math.POSITIVE_INFINITY;
-    var workpieceAtFlange = workpiece.atFlange();
-    var gravity = new Vec3(0, 0, -GRAVITY);
+    final workpieceAtFlange = workpiece.atFlange();
+    final gravity = Vec3(0, 0, -GRAVITY);
     for (index in 0...samples.length) {
-      var sample = samples[index];
+      final sample = samples[index];
       if (sample == null) throw "Suction motion sample cannot be null";
-      var cupPose = sample.baseTFlange.compose(grip.flangeTCup);
-      var normal = cupPose.transformVectorVec(new Vec3(0, 0, 1));
-      var requiredForce = sample.baseAccelerationAtWorkpieceCom.sub(gravity).scale(workpieceAtFlange.massKg);
-      var axial = requiredForce.dot(normal);
-      var tension = Math.max(0.0, -axial);
-      var shear = requiredForce.sub(normal.scale(axial)).norm();
-      var normalMargin = allowedNormal - tension;
-      var shearMargin = grip.frictionCoefficient * Math.max(0.0, normalMargin) - shear;
+      final cupPose = sample.baseTFlange.compose(grip.flangeTCup);
+      final normal = cupPose.transformVectorVec(Vec3(0, 0, 1));
+      final requiredForce = sample.baseAccelerationAtWorkpieceCom.sub(gravity).scale(workpieceAtFlange.massKg);
+      final axial = requiredForce.dot(normal);
+      final tension = Math.max(0.0, -axial);
+      final shear = requiredForce.sub(normal.scale(axial)).norm();
+      final normalMargin = allowedNormal - tension;
+      final shearMargin = grip.frictionCoefficient * Math.max(0.0, normalMargin) - shear;
       worstNormal = Math.min(worstNormal, normalMargin);
       worstShear = Math.min(worstShear, shearMargin);
-      var cupToCom = sample.baseTFlange.transformPointVec(workpieceAtFlange.centerOfMass).sub(cupPose.translation());
-      var moment = cupToCom.cross(requiredForce).norm();
-      var momentRating = grip.ratedMomentNm;
-      var previousWorst = worstMoment;
+      final cupToCom = sample.baseTFlange.transformPointVec(workpieceAtFlange.centerOfMass).sub(cupPose.translation());
+      final moment = cupToCom.cross(requiredForce).norm();
+      final momentRating = grip.ratedMomentNm;
+      final previousWorst = worstMoment;
       if (momentRating != null && previousWorst != null) {
         worstMoment = Math.min(previousWorst, momentRating / grip.safetyFactor - moment);
       }
@@ -50,7 +50,7 @@ class SuctionCapacityChecker {
       }
       else if (worstMoment != null && worstMoment < -1e-9) reason = "Cup overturning moment exceeds its rating";
       if (reason != null) {
-        return new SuctionCapacityResult(false,
+        return SuctionCapacityResult(false,
           index,
           reason,
           capacity,
@@ -59,6 +59,6 @@ class SuctionCapacityChecker {
           worstMoment);
       }
     }
-    return new SuctionCapacityResult(true, -1, null, capacity, worstNormal, worstShear, worstMoment);
+    return SuctionCapacityResult(true, -1, null, capacity, worstNormal, worstShear, worstMoment);
   }
 }

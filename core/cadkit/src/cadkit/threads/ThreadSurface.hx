@@ -74,18 +74,18 @@ class ThreadSurface {
       points:Array<Float>,
       normals:Array<Float>,
       faceTriangles:Array<Int>):ThreadSurface {
-    var result = new ThreadSurface();
-    var vertexMap:Map<Int, Int> = [];
-    var phaseOffset = phase(faceName);
-    var starts = spec.starts;
-    var hand = spec.hand == LeftHand ? -1 : 1;
+    final result = ThreadSurface();
+    final vertexMap:Map<Int, Int> = [];
+    final phaseOffset = phase(faceName);
+    final starts = spec.starts;
+    final hand = spec.hand == LeftHand ? -1 : 1;
     for (triangle in 0...(faceTriangles.length / 3).toInt()) {
       var polygon:Array<ThreadVertex> = [];
       for (corner in 0...3) {
-        var index = faceTriangles[triangle * 3 + corner];
-        var point = new Vector(points[index * 3], points[index * 3 + 1], points[index * 3 + 2]);
-        var normal = new Vector(normals[index * 3], normals[index * 3 + 1], normals[index * 3 + 2]);
-        var local = frame.toLocal(point);
+        final index = faceTriangles[triangle * 3 + corner];
+        final point = Vector(points[index * 3], points[index * 3 + 1], points[index * 3 + 2]);
+        final normal = Vector(normals[index * 3], normals[index * 3 + 1], normals[index * 3 + 2]);
+        final local = frame.toLocal(point);
         var depth = local.z;
         if (Math.abs(depth) < 1e-8) depth = 0;
         if (Math.abs(depth - length) < 1e-8) depth = length;
@@ -101,13 +101,13 @@ class ThreadSurface {
           seam: false
         });
       }
-      var minimum = Math.min(polygon[0].u, Math.min(polygon[1].u, polygon[2].u));
-      var maximum = Math.max(polygon[0].u, Math.max(polygon[1].u, polygon[2].u));
+      final minimum = Math.min(polygon[0].u, Math.min(polygon[1].u, polygon[2].u));
+      final maximum = Math.max(polygon[0].u, Math.max(polygon[1].u, polygon[2].u));
       // Unwrap before multiplying by starts: a seam shift spans 'starts' texture periods.
       for (vi in 0...polygon.length) {
-        var vertex = polygon[vi];
-        var wrapped = maximum - minimum > 0.5 && vertex.u < 0.5;
-        var u = wrapped ? vertex.u + 1 : vertex.u;
+        final vertex = polygon[vi];
+        final wrapped = maximum - minimum > 0.5 && vertex.u < 0.5;
+        final u = wrapped ? vertex.u + 1 : vertex.u;
         polygon[vi] = {
           point: vertex.point,
           normal: vertex.normal,
@@ -124,10 +124,10 @@ class ThreadSurface {
       outside(result, clip(polygon, length, true), length);
       polygon = clip(clip(polygon, 0, true), length, false);
       if (polygon.length < 3) continue;
-      var polygonIndices:Array<Int> = [];
+      final polygonIndices:Array<Int> = [];
       for (vertex in polygon) {
-        var key = vertex.sourceIndex * 2 + (vertex.seam ? 1 : 0);
-        var existing = vertex.sourceIndex < 0 ? null : vertexMap.get(key);
+        final key = vertex.sourceIndex * 2 + (vertex.seam ? 1 : 0);
+        final existing = vertex.sourceIndex < 0 ? null : vertexMap.get(key);
         var index:Int;
         if (existing == null) {
           index = result.vertexCount;
@@ -155,7 +155,7 @@ class ThreadSurface {
   }
 
   static function interpolate(a:ThreadVertex, b:ThreadVertex, depth:Float):ThreadVertex {
-    var amount = (depth - a.depth) / (b.depth - a.depth);
+    final amount = (depth - a.depth) / (b.depth - a.depth);
     return {
       point: a.point.add(b.point.subtract(a.point).scale(amount)),
       normal: a.normal.add(b.normal.subtract(a.normal).scale(amount)).normalized(),
@@ -168,12 +168,12 @@ class ThreadSurface {
   }
 
   static function clip(polygon:Array<ThreadVertex>, depth:Float, greater:Bool):Array<ThreadVertex> {
-    var result:Array<ThreadVertex> = [];
+    final result:Array<ThreadVertex> = [];
     if (polygon.length == 0) return result;
     var previous = polygon[polygon.length - 1];
     for (current in polygon) {
-      var before = greater ? previous.depth >= depth : previous.depth <= depth;
-      var after = greater ? current.depth >= depth : current.depth <= depth;
+      final before = greater ? previous.depth >= depth : previous.depth <= depth;
+      final after = greater ? current.depth >= depth : current.depth <= depth;
       if (before != after) result.push(interpolate(previous, current, depth));
       if (after) result.push(current);
       previous = current;
@@ -202,7 +202,7 @@ class ThreadSurface {
 
   /** Intersection with an interior depth plane: one ring segment per crossed triangle. */
   static function ring(result:ThreadSurface, polygon:Array<ThreadVertex>, depth:Float):Void {
-    var crossings:Array<Vector> = [];
+    final crossings:Array<Vector> = [];
     var previous = polygon[polygon.length - 1];
     for (current in polygon) {
       if ((previous.depth < depth

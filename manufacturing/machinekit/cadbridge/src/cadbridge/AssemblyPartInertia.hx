@@ -16,18 +16,18 @@ class AssemblyPartInertia {
       || origin == null || origin.length != 3) {
       throw "CAD body inertia needs valid mass, units, volume and origin";
     }
-    var physicalInertia = part.physicalInertiaKgM2;
-    var source = physicalInertia ?? part.inertia;
+    final physicalInertia = part.physicalInertiaKgM2;
+    final source = physicalInertia ?? part.inertia;
     if (source == null || source.length != 9) throw "CAD body inertia needs a centroidal tensor";
     var factor = mass / part.volume * scale * scale;
     if (physicalInertia != null) {
-      var resolved = part.physicalMassKg;
+      final resolved = part.physicalMassKg;
       if (resolved != null && (!Math.isFinite(resolved) || resolved <= 0))
         throw "CAD body inertia has an invalid reference mass";
       factor = resolved == null ? 1.0 : mass / resolved;
     }
-    var center = [for (i in 0...3)(part.centerOfMass[i] - origin[i]) * scale];
-    var tensor = [for (value in source) value * factor];
+    final center = [for (i in 0...3)(part.centerOfMass[i] - origin[i]) * scale];
+    final tensor = [for (value in source) value * factor];
     for (value in center) {
       if (!Math.isFinite(value)) throw "CAD body centre must be finite";
     }

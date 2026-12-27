@@ -18,7 +18,6 @@ enum InputShaperKind {
  * the belt springs and the mass they carry.
  */
 class InputShaper {
-  public final kind:InputShaperKind;
   /** The mode to cancel, hertz. */
   public final frequency:Float;
   /** Its damping ratio (0 for an undamped mode, 0.1 is typical of a belt-driven carriage). */
@@ -30,7 +29,7 @@ class InputShaper {
 
   /** A shaper by the name its kind goes by in a project (`zv`, `zvd`, `mzv`, `ei`). */
   public static function named(kind:String, frequency:Float, damping:Float):InputShaper {
-    var found = switch kind {
+    final found = switch kind {
       case "zv":
         InputShaperKind.ZV;
       case "zvd":
@@ -42,7 +41,7 @@ class InputShaper {
       default:
         throw 'Unknown input shaper "$kind"';
     };
-    return new InputShaper(found, frequency, damping);
+    return InputShaper(found, frequency, damping);
   }
 
   /** A fixed shaper centered on a physical travel envelope; refuses a band this impulse family cannot suppress. */
@@ -57,8 +56,8 @@ class InputShaper {
       || !(maximumResidual > 0.0) || maximumResidual >= 1.0) {
       throw "Invalid input shaping frequency envelope";
     }
-    var shaped = new InputShaper(kind, Math.sqrt(lower * upper), damping);
-    var residual = shaped.impulses.residualBound(lower * (1 - uncertainty), upper * (1 + uncertainty), damping);
+    final shaped = InputShaper(kind, Math.sqrt(lower * upper), damping);
+    final residual = shaped.impulses.residualBound(lower * (1 - uncertainty), upper * (1 + uncertainty), damping);
     if (residual
       > maximumResidual) {
       throw 'Fixed input shaper cannot cover $lower..$upper Hz with $uncertainty uncertainty: residual $residual';
@@ -66,16 +65,16 @@ class InputShaper {
     return shaped;
   }
 
-  public function new(kind:InputShaperKind, frequency:Float, damping:Float = 0.1) {
+  public function new(public final kind:InputShaperKind, frequency:Float, damping:Float = 0.1) {
     if (!(frequency > 0.0) || !Math.isFinite(frequency)) throw "An input shaper needs a positive frequency";
     if (!(damping >= 0.0) || !(damping < 1.0)) throw "An input shaper needs a damping ratio from 0 up to 1";
-    this.kind = kind;
     this.frequency = frequency;
     this.damping = damping;
-    var root = Math.sqrt(1.0 - damping * damping);
-    var halfPeriod = 0.5 / (frequency * root);
-    var decay = Math.exp(-damping * Math.PI / root);
-    var times:Array<Float>, weights:Array<Float>;
+    final root = Math.sqrt(1.0 - damping * damping);
+    final halfPeriod = 0.5 / (frequency * root);
+    final decay = Math.exp(-damping * Math.PI / root);
+    var times:Array<Float>;
+    var weights:Array<Float>;
     switch kind {
       case ZV:
         times = [0.0, halfPeriod];
@@ -84,14 +83,14 @@ class InputShaper {
         times = [0.0, halfPeriod, 2.0 * halfPeriod];
         weights = [1.0, 2.0 * decay, decay * decay];
       case MZV:
-        var first = 1.0 - 1.0 / Math.sqrt(2.0);
+        final first = 1.0 - 1.0 / Math.sqrt(2.0);
         times = [0.0, 0.75 * halfPeriod, 1.5 * halfPeriod];
         weights = [first, (Math.sqrt(2.0) - 1.0) * decay, first * decay * decay];
       case EI:
-        var first = 0.25 * (1.0 + EI_VIBRATION);
+        final first = 0.25 * (1.0 + EI_VIBRATION);
         times = [0.0, halfPeriod, 2.0 * halfPeriod];
         weights = [first, 0.5 * (1.0 - EI_VIBRATION) * decay, first * decay * decay];
     }
-    this.impulses = new ShaperImpulses(times, weights);
+    this.impulses = ShaperImpulses(times, weights);
   }
 }

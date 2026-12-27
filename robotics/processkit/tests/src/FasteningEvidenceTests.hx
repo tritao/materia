@@ -17,7 +17,7 @@ class FasteningEvidenceTests {
     check(refused, "Incomplete or failed evidence must not produce accepted recipe observations");
   }
 
-  static function policy():FasteningPolicy return new FasteningPolicy({
+  static function policy():FasteningPolicy return FasteningPolicy({
     pitchM: 0.001,
     advanceM: 0.001,
     depthToleranceM: 0.0001,
@@ -80,10 +80,10 @@ class FasteningEvidenceTests {
       "invalid-frame",
       "unspecified-clock"
     ]) {
-      var evidence = new ScrewFasteningEvidence(policy(), "screw", MeasuredSpindle, "simulation");
+      final evidence = ScrewFasteningEvidence(policy(), "screw", MeasuredSpindle, "simulation");
       evidence.observe(acquisition(0), joint(0), MeasuredSpindle, {clockId: "test", receivedAt: 0});
       var a = acquisition(1);
-      var j = joint(1);
+      final j = joint(1);
       var source = MeasuredSpindle;
       var now = a.acquiredAt;
       var receiptClock = "test";
@@ -135,21 +135,21 @@ class FasteningEvidenceTests {
       check(evidence.observe(a, passedJoint, source, {clockId: receiptClock, receivedAt: now}) == Failed,
         fault + ": unavailable/incompatible evidence accepted");
       refusesTrace(evidence);
-      var reason = evidence.failure;
+      final reason = evidence.failure;
       check(evidence.observe(acquisition(2), joint(2), MeasuredSpindle, {clockId: "test", receivedAt: 0.01}) == Failed
         && evidence.failure == reason,
         fault + ": refusal must latch until a new attempt");
     }
 
-    var evidence = new ScrewFasteningEvidence(policy(), "screw", MeasuredSpindle, "simulation");
+    final evidence = ScrewFasteningEvidence(policy(), "screw", MeasuredSpindle, "simulation");
     refusesTrace(evidence);
     evidence.observe(acquisition(0), joint(0), MeasuredSpindle, {clockId: "test", receivedAt: 0.001});
     for (i in 1...630) {
-      var a = acquisition(i);
-      var angle = Math.min(2 * Math.PI, i * 0.01);
+      final a = acquisition(i);
+      final angle = Math.min(2 * Math.PI, i * 0.01);
       a.values[1] = angle;
       a.values[2] = 2;
-      var j = joint(i, advanceM: angle * 0.001 / (2 * Math.PI), axialSpeedMps: 0.001 / Math.PI);
+      final j = joint(i, advanceM: angle * 0.001 / (2 * Math.PI), axialSpeedMps: 0.001 / Math.PI);
       check(evidence.observe(a, j, MeasuredSpindle, {clockId: "test", receivedAt: a.acquiredAt + 0.001}) != Failed,
         "Valid rundown refused");
     }
@@ -157,7 +157,7 @@ class FasteningEvidenceTests {
     var stopObserved = false;
     var stoppingSamples = 0;
     while (evidence.phase != Complete && i < 750) {
-      var a = acquisition(i);
+      final a = acquisition(i);
       a.values[0] = 0.1;
       a.values[1] = 2 * Math.PI;
       if (evidence.phase == Stopping) stoppingSamples++;
@@ -165,7 +165,7 @@ class FasteningEvidenceTests {
       // Hold that state longer than the complete settling interval, then supply
       // the owner's applied-zero acknowledgement and observe a fresh interval.
       // No OK flag is needed to establish the independently measured sequence.
-      var j = joint(i, advanceM: 0.001, clampForceN: 20, driveStopped: stoppingSamples > 25);
+      final j = joint(i, advanceM: 0.001, clampForceN: 20, driveStopped: stoppingSamples > 25);
       evidence.observe(a, j, MeasuredSpindle, {clockId: "test", receivedAt: a.acquiredAt + 0.001});
       if (stoppingSamples > 0 && stoppingSamples <= 25)
         check(evidence.phase == Stopping, "Measured rest was substituted for applied-zero drive acknowledgement");
@@ -173,13 +173,13 @@ class FasteningEvidenceTests {
       i++;
     }
     check(stopObserved && evidence.phase == Complete, "Valid synchronized tightening/retention refused");
-    var replay = FasteningEvidence.replay(policy(), "screw", MeasuredSpindle, "simulation", evidence.snapshot());
+    final replay = FasteningEvidence.replay(policy(), "screw", MeasuredSpindle, "simulation", evidence.snapshot());
     check(replay.phase == Complete, "The shared recipe replay boundary disagrees with live acceptance");
     var modelPhysicalRejected = false;
-    try new FasteningEvidence(policy(), "screw", ProcessModel,
+    try FasteningEvidence(policy(), "screw", ProcessModel,
       "physical") catch (_:Exception) modelPhysicalRejected = true;
     check(modelPhysicalRejected, "A physical policy must not accept process-model torque");
-    var accepted = evidence.acceptedObservations();
+    final accepted = evidence.acceptedObservations();
     accepted[0] = {
       sourceClock: accepted[0].sourceClock,
       fastenerId: "edited",
@@ -194,7 +194,7 @@ class FasteningEvidenceTests {
       clampForceN: accepted[0].clampForceN
     };
     check(evidence.acceptedObservations()[0].fastenerId == "screw", "Accepted recipe observations must be detached");
-    var snapshot = evidence.snapshot();
+    final snapshot = evidence.snapshot();
     check(snapshot[0].receivedAt == 0.001 && snapshot[0].observation.timeSeconds == 0,
       "Live receipt time must remain distinct from acquisition time");
     snapshot[0] = {
@@ -207,7 +207,7 @@ class FasteningEvidenceTests {
     };
     check(evidence.snapshot()[0].observation.fastenerId == "screw" && evidence.snapshot()[0].receivedAt == 0.001,
       "Evidence snapshots must be detached");
-    var changed = evidence.snapshot();
+    final changed = evidence.snapshot();
     changed.pop();
     check(evidence.snapshot().length == snapshot.length, "Consumers must not edit retained evidence");
     println("Fastening evidence: synchronized acquisition, relative motion, provenance, missing channels, faults and retained clamp passed.");

@@ -34,7 +34,7 @@ class SupplierExtrusions {
   public static function has(id:String):Bool return SupplierSectionData.ids().contains(id);
 
   public static function metadata(id:String):CatalogMetadata {
-    var info = SupplierSectionData.info(id);
+    final info = SupplierSectionData.info(id);
     return {
       source: info.cadUrl,
       sources: [info.productUrl],
@@ -48,33 +48,36 @@ class SupplierExtrusions {
 
   public static function geometry(id:String, length:Float):Part {
     if (!Math.isFinite(length) || length <= 0) throw "Extrusion length must be finite and positive";
-    var curves:Array<Curve> = [], wires:Array<Curve> = [], sketch:Null<Sketch> = null;
+    final curves:Array<Curve> = [];
+    final wires:Array<Curve> = [];
+    var sketch:Null<Sketch> = null;
     function close():Void {
-      var currentSketch = sketch;
+      final currentSketch = sketch;
       currentSketch?.close();
       for (wire in wires) wire.close();
       for (curve in curves) curve.close();
     }
     defer close();
     // The pinned section data fixes the order of loops and segments, so their numbers name the same walls at any length.
-    var loops = SupplierSectionData.loops(id);
+    final loops = SupplierSectionData.loops(id);
     for (index in 0...loops.length) {
-      var loop = loops[index], boundary = index == 0 ? "outline" : 'cavity$index';
-      var segments:Array<Curve> = [];
+      final loop = loops[index];
+      final boundary = index == 0 ? "outline" : 'cavity$index';
+      final segments:Array<Curve> = [];
       for (step in 0...loop.length) {
-        var segment = loop[step];
-        var start = new Vector(segment[0], segment[1]);
-        var curve = segment.length == 4
-          ? Curve.line(start, new Vector(segment[2], segment[3]))
-          : Curve.arc(start, new Vector(segment[2], segment[3]), new Vector(segment[4], segment[5]));
-        var wall = Curve.named(curve, '$boundary.$step');
+        final segment = loop[step];
+        final start = Vector(segment[0], segment[1]);
+        final curve = segment.length == 4
+          ? Curve.line(start, Vector(segment[2], segment[3]))
+          : Curve.arc(start, Vector(segment[2], segment[3]), Vector(segment[4], segment[5]));
+        final wall = Curve.named(curve, '$boundary.$step');
         curves.push(wall);
         segments.push(wall);
       }
       wires.push(Curve.wire(segments));
     }
     sketch = Sketch.face(wires[0], wires.slice(1));
-    var result = sketch.extrude(length);
+    final result = sketch.extrude(length);
     return result;
   }
 }

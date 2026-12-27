@@ -17,30 +17,26 @@ import robotkit.safety.StoppingEnvelope;
 
 /** Applies load- and fork-height-dependent soft limits to one mobile forklift. */
 class LoadSafetyPolicy implements Safety {
-  public final base:MobileBase;
-  public final forks:Forks;
   public final configuration:LoadSafetyConfiguration;
   var currentState:Null<SafetyState> = null;
 
-  public function new(base:MobileBase, forks:Forks, ?configuration:LoadSafetyConfiguration) {
+  public function new(public final base:MobileBase, public final forks:Forks, ?configuration:LoadSafetyConfiguration) {
     if (base == null || forks == null || base.robot.id()
       != forks.robot.id()) {
       throw "Load safety requires a MobileBase and Forks view over the same robot";
     }
-    this.base = base;
-    this.forks = forks;
-    this.configuration = configuration ?? new LoadSafetyConfiguration();
+    this.configuration = configuration ?? LoadSafetyConfiguration();
     refresh();
   }
 
   /** Reads the latest fork and load state, updates MobileBase caps, and returns a snapshot. */
   public function refresh():SafetyState {
-    var forkState:ForkState = forks.state();
-    var load:LoadState = forks.loadState;
-    var limits = forks.config.loadLimits;
-    var liftHeight = forkState.lift.position;
-    var massRatio = load.payload == null ? 0.0 : clamp01(load.payload.massKg / limits.maxMassKg);
-    var liftRatio = raisedLiftRatio(liftHeight, limits.maxLiftHeightMeters, configuration.raisedForkThresholdMeters);
+    final forkState:ForkState = forks.state();
+    final load:LoadState = forks.loadState;
+    final limits = forks.config.loadLimits;
+    final liftHeight = forkState.lift.position;
+    final massRatio = load.payload == null ? 0.0 : clamp01(load.payload.massKg / limits.maxMassKg);
+    final liftRatio = raisedLiftRatio(liftHeight, limits.maxLiftHeightMeters, configuration.raisedForkThresholdMeters);
     var speedScale = load.observed ? 1.0 : configuration.unknownLoadSpeedScale;
     var accelerationScale = load.observed ? 1.0 : configuration.unknownLoadAccelerationScale;
     speedScale *= 1.0 - configuration.payloadSpeedReduction * massRatio;
@@ -48,28 +44,28 @@ class LoadSafetyPolicy implements Safety {
     accelerationScale *= 1.0 - configuration.payloadAccelerationReduction * massRatio;
     accelerationScale *= 1.0 - configuration.raisedForkAccelerationReduction * liftRatio;
 
-    var violation = limits.violation(load.payload, liftHeight);
-    var speedViolation = load.payload != null && load.payload.massKg > limits.maxMassKg;
-    var momentViolation = load.payload != null
+    final violation = limits.violation(load.payload, liftHeight);
+    final speedViolation = load.payload != null && load.payload.massKg > limits.maxMassKg;
+    final momentViolation = load.payload != null
       && load.payload.massKg * load.payload.centerOfMassForwardMeters > limits.maxLoadMomentKgMeters;
-    var heightViolation = liftHeight > limits.maxLiftHeightMeters;
+    final heightViolation = liftHeight > limits.maxLiftHeightMeters;
     if (violation != null) {
       speedScale = Math.min(speedScale, 0.1);
       accelerationScale = Math.min(accelerationScale, 0.1);
     }
 
-    var nominal:MotionLimits = base.nominalMotionLimits;
-    var effective = new MotionLimits(nominal.maxLinearSpeed * speedScale,
+    final nominal:MotionLimits = base.nominalMotionLimits;
+    final effective = MotionLimits(nominal.maxLinearSpeed * speedScale,
       nominal.maxAngularSpeed * speedScale,
       nominal.maxLinearAcceleration * accelerationScale,
       nominal.maxAngularAcceleration * accelerationScale);
-    var movingSpeed = Math.abs(base.currentCommand().linear);
+    final movingSpeed = Math.abs(base.currentCommand().linear);
     base.applySafetyLimits(effective);
-    var wasStopped = base.safetyStopRequired;
+    final wasStopped = base.safetyStopRequired;
     base.applySafetyStop(violation != null);
     if (violation != null && !wasStopped) base.stop(StopMode.Normal);
 
-    var restrictions:Array<SafetyRestriction> = [];
+    final restrictions:Array<SafetyRestriction> = [];
     if (!load.observed) restrictions.push(LoadStateUnknown);
     if (speedViolation || momentViolation) restrictions.push(PayloadLimited(limits.maxMassKg));
     if (heightViolation || liftHeight
@@ -79,10 +75,10 @@ class LoadSafetyPolicy implements Safety {
     if (speedScale < 0.999) restrictions.push(SpeedLimited(violation == null ? effective.maxLinearSpeed : 0.0));
     if (violation != null) restrictions.push(StopRequired(violation));
 
-    var phase = violation != null ? ProtectiveStop : (restrictions.length == 0 ? Normal : Restricted);
-    var stopping = new StoppingEnvelope(movingSpeed,
+    final phase = violation != null ? ProtectiveStop : (restrictions.length == 0 ? Normal : Restricted);
+    final stopping = StoppingEnvelope(movingSpeed,
       configuration.reactionTimeSeconds, effective.maxLinearAcceleration);
-    currentState = new SafetyState(phase,
+    currentState = SafetyState(phase,
       violation == null ? effective.maxLinearSpeed : 0.0,
       stopping,
       restrictions,
@@ -97,7 +93,7 @@ class LoadSafetyPolicy implements Safety {
 
   /** Returns the last policy result; call refresh at the application's control frequency. */
   public function state():SafetyState {
-    var current = currentState;
+    final current = currentState;
     if (current == null) return refresh();
     return current;
   }
@@ -132,17 +128,17 @@ class LoadSafetyPolicy implements Safety {
       maxY += unknownMargin;
     }
     if (load.payload != null) {
-      var payload = load.payload;
+      final payload = load.payload;
       minX = Math.min(minX, payload.centerOfMassForwardMeters - payload.lengthMeters * 0.5);
       maxX = Math.max(maxX, payload.centerOfMassForwardMeters + payload.lengthMeters * 0.5);
       minY = Math.min(minY, payload.centerOfMassLateralMeters - payload.widthMeters * 0.5);
       maxY = Math.max(maxY, payload.centerOfMassLateralMeters + payload.widthMeters * 0.5);
     }
-    return new Footprint([
-      new FootprintPoint(minX, minY),
-      new FootprintPoint(maxX, minY),
-      new FootprintPoint(maxX, maxY),
-      new FootprintPoint(minX, maxY)
+    return Footprint([
+      FootprintPoint(minX, minY),
+      FootprintPoint(maxX, minY),
+      FootprintPoint(maxX, maxY),
+      FootprintPoint(minX, maxY)
     ]);
   }
 }

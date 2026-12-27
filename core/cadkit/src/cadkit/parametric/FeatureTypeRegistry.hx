@@ -22,9 +22,9 @@ class FeatureTypeRegistry {
 
   static function __init__():Void sharedLock();
 
-  final instanceLock = new std.thread.Mutex();
-  final instanceCodecs = new Map<String, FeatureCodec>();
-  final instanceProviderIds = new Map<String, Bool>();
+  final instanceLock = std.thread.Mutex();
+  final instanceCodecs = Map<String, FeatureCodec>();
+  final instanceProviderIds = Map<String, Bool>();
   final instancePendingProviders:Array<() -> Array<FeatureCodec>> = [];
 
   /**
@@ -34,7 +34,7 @@ class FeatureTypeRegistry {
    */
   public function new(includeBuiltin:Bool = true) {
     if (includeBuiltin) {
-      var held = sharedLock();
+      final held = sharedLock();
       held.acquire();
       defer held.release();
       registerOwnTypes();
@@ -44,7 +44,7 @@ class FeatureTypeRegistry {
 
   /** Creates an independent child registry inheriting all codecs currently in this registry. */
   public function fork():FeatureTypeRegistry {
-    var copy = new FeatureTypeRegistry(false);
+    final copy = FeatureTypeRegistry(false);
     instanceLock.acquire();
     defer instanceLock.release();
     drainInstanceProviders();
@@ -54,8 +54,8 @@ class FeatureTypeRegistry {
 
   /** Registers a lazy codec provider on this scoped registry instance. */
   public function registerCodecProvider(id:String, provider:() -> Array<FeatureCodec>):Void {
-    if (id == null || id.trim() == "") throw new ParametricError("feature provider id must not be empty");
-    if (provider == null) throw new ParametricError("feature provider must not be null");
+    if (id == null || id.trim() == "") throw ParametricError("feature provider id must not be empty");
+    if (provider == null) throw ParametricError("feature provider must not be null");
     instanceLock.acquire();
     defer instanceLock.release();
     if (instanceProviderIds.exists(id)) return;
@@ -89,7 +89,7 @@ class FeatureTypeRegistry {
 
   function drainInstanceProviders():Void {
     if (instancePendingProviders.length == 0) return;
-    var pending = instancePendingProviders.copy();
+    final pending = instancePendingProviders.copy();
     instancePendingProviders.truncate(0);
     for (provider in pending) {
       for (codec in provider()) addTo(instanceCodecs, codec);
@@ -102,7 +102,7 @@ class FeatureTypeRegistry {
   static function sharedLock():std.thread.Mutex {
     var known = lock;
     if (known == null) {
-      known = new std.thread.Mutex();
+      known = std.thread.Mutex();
       lock = known;
     }
     return known;
@@ -111,7 +111,7 @@ class FeatureTypeRegistry {
   static function ensureMaps():Map<String, FeatureCodec> {
     var map = codecs;
     if (map == null) {
-      map = new Map();
+      map = Map();
       codecs = map;
     }
     return map;
@@ -122,14 +122,14 @@ class FeatureTypeRegistry {
    * registration, keeping `cadkit.parametric` independent of concrete feature catalogs and `cadkit.sheetmetal`.
    */
   public static function registerProvider(id:String, provider:() -> Array<FeatureCodec>):Void {
-    if (id == null || id.trim() == "") throw new ParametricError("feature provider id must not be empty");
-    if (provider == null) throw new ParametricError("feature provider must not be null");
-    var held = sharedLock();
+    if (id == null || id.trim() == "") throw ParametricError("feature provider id must not be empty");
+    if (provider == null) throw ParametricError("feature provider must not be null");
+    final held = sharedLock();
     held.acquire();
     defer held.release();
     var ids = providerIds;
     if (ids == null) {
-      ids = new Map();
+      ids = Map();
       providerIds = ids;
     }
     if (ids.exists(id)) return;
@@ -143,7 +143,7 @@ class FeatureTypeRegistry {
   }
 
   static function registerOwnTypes():Void {
-    var pending = pendingProviders;
+    final pending = pendingProviders;
     if (pending == null || pending.length == 0) return;
     pendingProviders = [];
     for (provider in pending) {
@@ -153,7 +153,7 @@ class FeatureTypeRegistry {
 
   /** Register `codec` on the default process registry. */
   public static function register(codec:FeatureCodec):Void {
-    var held = sharedLock();
+    final held = sharedLock();
     held.acquire();
     defer held.release();
     registerOwnTypes();
@@ -161,18 +161,18 @@ class FeatureTypeRegistry {
   }
 
   static function addTo(map:Map<String, FeatureCodec>, codec:FeatureCodec):Void {
-    if (codec == null) throw new ParametricError("feature codec must not be null");
-    var type = codec.type();
+    if (codec == null) throw ParametricError("feature codec must not be null");
+    final type = codec.type();
     if (type == null || type.trim() == "" || type != type.trim())
-      throw new ParametricError("feature type name must be non-empty without surrounding spaces");
-    var existing = map.get(type);
+      throw ParametricError("feature type name must be non-empty without surrounding spaces");
+    final existing = map.get(type);
     if (existing == codec) return;
-    if (existing != null) throw new ParametricError("feature type is already registered: " + type);
+    if (existing != null) throw ParametricError("feature type is already registered: " + type);
     map.set(type, codec);
   }
 
   public static function isRegistered(type:String):Bool {
-    var held = sharedLock();
+    final held = sharedLock();
     held.acquire();
     defer held.release();
     registerOwnTypes();
@@ -180,7 +180,7 @@ class FeatureTypeRegistry {
   }
 
   public static function codec(type:String):Null<FeatureCodec> {
-    var held = sharedLock();
+    final held = sharedLock();
     held.acquire();
     defer held.release();
     registerOwnTypes();

@@ -17,41 +17,42 @@ class StudioEnvironment {
 
   /** The map for a camera at `theta` degrees about the vertical (from +Z towards +X) and `phi` down from it. */
   public static function hdr(look:ViewportLook, theta:Float, phi:Float):Bytes {
-    var t = theta * Math.PI / 180, p = phi * Math.PI / 180;
+    final t = theta * Math.PI / 180;
+    final p = phi * Math.PI / 180;
     // Camera basis: z toward the viewer, x to its right, y up on screen.
-    var z = [Math.sin(p) * Math.sin(t), Math.cos(p), Math.sin(p) * Math.cos(t)];
-    var x = normalize(cross([0, 1, 0], z));
-    var y = cross(z, x);
-    var panels = [for (light in look.lights) {
-      var d = light.direction;
+    final z = [Math.sin(p) * Math.sin(t), Math.cos(p), Math.sin(p) * Math.cos(t)];
+    final x = normalize(cross([0, 1, 0], z));
+    final y = cross(z, x);
+    final panels = [for (light in look.lights) {
+      final d = light.direction;
       // Toward the light, in world axes.
-      var toward = [for (axis in 0...3) -(d[0] * x[axis] + d[1] * y[axis] + d[2] * z[axis])];
+      final toward = [for (axis in 0...3) -(d[0] * x[axis] + d[1] * y[axis] + d[2] * z[axis])];
       {
         toward: toward, light: light
       };
     }];
-    var header = Bytes.ofString('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y $HEIGHT +X $WIDTH\n');
-    var out = Bytes.alloc(header.length + WIDTH * HEIGHT * 4);
+    final header = Bytes.ofString('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y $HEIGHT +X $WIDTH\n');
+    final out = Bytes.alloc(header.length + WIDTH * HEIGHT * 4);
     out.blit(0, header, 0, header.length);
     var offset = header.length;
     for (row in 0...HEIGHT) {
       // three.js reads the top row as straight up and column u as the direction (cos a, y, sin a),
       // a = (u - 0.5) * 2 pi.
-      var elevation = Math.PI / 2 - (row + 0.5) * Math.PI / HEIGHT;
+      final elevation = Math.PI / 2 - (row + 0.5) * Math.PI / HEIGHT;
       for (column in 0...WIDTH) {
-        var a = ((column + 0.5) / WIDTH - 0.5) * 2 * Math.PI;
-        var dir = [Math.cos(elevation) * Math.cos(a), Math.sin(elevation), Math.cos(elevation) * Math.sin(a)];
+        final a = ((column + 0.5) / WIDTH - 0.5) * 2 * Math.PI;
+        final dir = [Math.cos(elevation) * Math.cos(a), Math.sin(elevation), Math.cos(elevation) * Math.sin(a)];
         // Sky above the horizon, ground below, over a narrow edge: the editor's room, whose irradiance is its
         // hemisphere ambient (SceneKit blurs the edge by roughness; model-viewer's prefiltering does here).
-        var horizonT = Math.max(0.0, Math.min(1.0, (dir[1] + 0.05) / 0.1)),
-          up = horizonT * horizonT * (3 - 2 * horizonT);
-        var rgb = [for (channel in 0...3) look.ground[channel] + (look.sky[channel] - look.ground[channel]) * up];
+        final horizonT = Math.max(0.0, Math.min(1.0, (dir[1] + 0.05) / 0.1));
+        final up = horizonT * horizonT * (3 - 2 * horizonT);
+        final rgb = [for (channel in 0...3) look.ground[channel] + (look.sky[channel] - look.ground[channel]) * up];
         for (panel in panels) {
-          var radius = panel.light.radius;
+          final radius = panel.light.radius;
           if (radius <= 0) continue;
-          var cosine = dir[0] * panel.toward[0] + dir[1] * panel.toward[1] + dir[2] * panel.toward[2];
-          var angle = Math.acos(Math.max(-1.0, Math.min(1.0, cosine)));
-          var radiance = panel.light.intensity / (radius * radius) * Math.exp(-angle * angle / (radius * radius));
+          final cosine = dir[0] * panel.toward[0] + dir[1] * panel.toward[1] + dir[2] * panel.toward[2];
+          final angle = Math.acos(Math.max(-1.0, Math.min(1.0, cosine)));
+          final radiance = panel.light.intensity / (radius * radius) * Math.exp(-angle * angle / (radius * radius));
           for (channel in 0...3) rgb[channel] += panel.light.color[channel] * radiance;
         }
         rgbe(out, offset, rgb);
@@ -62,7 +63,7 @@ class StudioEnvironment {
   }
 
   static function rgbe(out:Bytes, offset:Int, rgb:Array<Float>):Void {
-    var peak = Math.max(rgb[0], Math.max(rgb[1], rgb[2]));
+    final peak = Math.max(rgb[0], Math.max(rgb[1], rgb[2]));
     if (peak < 1e-32) {
       out.setInt32(offset, 0);
       return;
@@ -74,7 +75,7 @@ class StudioEnvironment {
       exponent++;
       scale *= 2;
     }
-    var factor = 256 / scale;
+    final factor = 256 / scale;
     for (channel in 0...3) out.set(offset + channel, Math.min(255, rgb[channel] * factor).toInt());
     out.set(offset + 3, exponent + 128);
   }
@@ -86,7 +87,7 @@ class StudioEnvironment {
   ];
 
   static function normalize(v:Array<Float>):Array<Float> {
-    var length = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    final length = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     return [v[0] / length, v[1] / length, v[2] / length];
   }
 }

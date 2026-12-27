@@ -20,7 +20,7 @@ class SheetMetalAuthoring {
   public function new() {}
   public static function number(value:String, label:String):Float {
     final text = value.trim();
-    final cursor = new std.text.TextCursor(text);
+    final cursor = std.text.TextCursor(text);
     if (cursor.peek() == "+".code || cursor.peek() == "-".code) cursor.advance();
     var digits = 0;
     while (isDigit(cursor.peek())) {
@@ -71,18 +71,18 @@ class SheetMetalAuthoring {
         number(thickness, "Thickness"),
         defaults.grain ? Degrees.of(number(grainDegrees, "Rolling direction")).toRadians().value : null);
       if (kFactor.trim() == "") return stock;
-      return new SheetMaterial(stock.id,
+      return SheetMaterial(stock.id,
         stock.thickness,
-        new KFactorTable([0], [number(kFactor, "ANSI K factor")]),
+        KFactorTable([0], [number(kFactor, "ANSI K factor")]),
         stock.process,
         stock.mechanical,
         stock.defaultRadiusRatio,
         stock.minRadiusRatio,
         stock.grainAngle);
     }
-    return new SheetMaterial(materialId,
+    return SheetMaterial(materialId,
       number(thickness, "Thickness"),
-      new KFactorTable([0], [number(kFactor, "ANSI K factor")]),
+      KFactorTable([0], [number(kFactor, "ANSI K factor")]),
       null,
       definition?.mechanical);
   }

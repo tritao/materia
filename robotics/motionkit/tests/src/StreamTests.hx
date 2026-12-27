@@ -27,12 +27,12 @@ class StreamTests extends MotionKitTestSupport {
   }
 
   public function testPlanCapableReplayRecordsMotionPlan():Void {
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.1, 0.4);
-    var source = new RobotRecording();
-    var initial = [for (_ in blueprint.model.joints) 0.0];
-    var axisMapping = new MotionAxis(blueprint.axes[0], [for (joint in blueprint.model.joints) joint.id]);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(LinearAxis(23, 10, 80), "x", 0.1, 0.4);
+    final source = RobotRecording();
+    final initial = [for (_ in blueprint.model.joints) 0.0];
+    final axisMapping = MotionAxis(blueprint.axes[0], [for (joint in blueprint.model.joints) joint.id]);
     axisMapping.writeLogicalPosition(initial, axisMapping.homePosition);
-    source.recordSnapshot(new RobotSnapshot("plan-replay",
+    source.recordSnapshot(RobotSnapshot("plan-replay",
       Int64.ofInt(0),
       Int64.ofInt(0),
       initial,
@@ -40,14 +40,14 @@ class StreamTests extends MotionKitTestSupport {
       [for (_ in initial) 0.0],
       0,
       0));
-    var description = new RobotDescription("plan-replay",
+    final description = RobotDescription("plan-replay",
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var capabilities = new RobotCapabilities("plan-replay",
+    final capabilities = RobotCapabilities("plan-replay",
       blueprint.model.joints.length,
       [robotkit.core.JointTargetMode.Position],
-      new robotkit.core.ExecutionCapabilities(true,
+      robotkit.core.ExecutionCapabilities(true,
       5,
       64,
       4096,
@@ -55,14 +55,14 @@ class StreamTests extends MotionKitTestSupport {
       true,
       true,
       trajectorykit.validation.ValidationGuarantee.Unchecked),
-      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
-    var unsupported = new ReplayRobot("plan-replay", source, description);
+      robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
+    final unsupported = ReplayRobot("plan-replay", source, description);
     throws(() -> MotionSystem.fromBlueprint(unsupported, blueprint),
       "MotionSystem rejects a robot without queue and plan capabilities");
     unsupported.close();
-    var replay = new ReplayRobot("plan-replay", source, description, capabilities);
-    var machine = MotionSystem.fromBlueprint(replay, blueprint);
-    machine.moveAxes([new AxisTarget("x", 0.02)]);
+    final replay = ReplayRobot("plan-replay", source, description, capabilities);
+    final machine = MotionSystem.fromBlueprint(replay, blueprint);
+    machine.moveAxes([AxisTarget("x", 0.02)]);
     check(replay.generatedCommands.commands.length == 1, "plan-capable replay records one generated command");
     switch replay.generatedCommands.commands[0] {
       case ExecutionPlan(plan):
@@ -74,34 +74,34 @@ class StreamTests extends MotionKitTestSupport {
   }
 
   public function testBufferedExecution():Void {
-    var blueprint =
-      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(80, 60, 40)),
+    final blueprint =
+      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(80, 60, 40)),
       0.1,
       0.4);
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot("buffered-gantry",
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = SimulatedRobot("buffered-gantry",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var recording = new RobotRecording();
-    var instrumented = new RecordingRobot(robot, recording);
-    var machine = MotionSystem.fromBlueprint(instrumented, blueprint);
+    final recording = RobotRecording();
+    final instrumented = RecordingRobot(robot, recording);
+    final machine = MotionSystem.fromBlueprint(instrumented, blueprint);
     var tick = homeGantryFixture(blueprint, runtime, simulationHarness, instrumented, machine) + 1;
-    var jobStartTick = tick;
+    final jobStartTick = tick;
     // The assertions below count buffered job submissions after setup homing.
     recording.commands.truncate(0);
-    var options = new MotionOptions(0.05, 0.2);
+    final options = MotionOptions(0.05, 0.2);
     check(machine.robot.capabilities().execution.plans, "simulation runtime advertises trajectory queue support");
 
-    var first = planned(machine.queueAxes([new AxisTarget("x", 0.02)], options));
-    var second = planned(machine.queueAxes([new AxisTarget("x", 0.04)], options));
+    final first = planned(machine.queueAxes([AxisTarget("x", 0.02)], options));
+    final second = planned(machine.queueAxes([AxisTarget("x", 0.04)], options));
     check(machine.queueDepth() == 2, "buffer reports active and waiting trajectories");
     check(machine.queuedDurationSeconds() > first.durationSeconds(), "buffer reports the duration of waiting motion");
     near(second.evaluate(0.0).positions[0], 0.02, "queued axis motion starts at the previous trajectory endpoint");
-    var positionsOnly = second.evaluatePositions(0.0);
+    final positionsOnly = second.evaluatePositions(0.0);
     check(positionsOnly.length == second.evaluate(0.0).positions.length,
       "position-only plan evaluation preserves joint count");
     for (joint in 0...positionsOnly.length) {
@@ -126,7 +126,7 @@ class StreamTests extends MotionKitTestSupport {
       check(machine.update(), "buffer remains active while its first move is running");
       simulationHarness.step(Int64.ofInt(tick++));
       if (iteration == 0) {
-        var nativeProgress = runtime.snapshot();
+        final nativeProgress = runtime.snapshot();
         check(nativeProgress.trajectoryActive && nativeProgress.trajectoryQueueDepth > 0,
           "native runtime reports active trajectory queue progress");
         check(nativeProgress.trajectoryDurationNs > nativeProgress.trajectoryTimeNs,
@@ -137,7 +137,7 @@ class StreamTests extends MotionKitTestSupport {
     // resume from the runtime's authoritative trajectory time, not replay
     // source samples that are already behind the actual machine pose.
     for (_ in 0...5) simulationHarness.step(Int64.ofInt(tick++));
-    var beforeHold = robot.snapshot().positions.get(0);
+    final beforeHold = robot.snapshot().positions.get(0);
     machine.hold();
     check(machine.isHolding(), "buffer reports controlled hold");
     check(machine.queueDepth() == 2, "hold preserves active and waiting trajectories");
@@ -145,7 +145,7 @@ class StreamTests extends MotionKitTestSupport {
       check(!machine.update(), "held buffer does not submit motion commands");
       simulationHarness.step(Int64.ofInt(tick++));
     }
-    var heldPosition = robot.snapshot().positions.get(0);
+    final heldPosition = robot.snapshot().positions.get(0);
     check(heldPosition > beforeHold && heldPosition < 0.02, "controlled hold decelerates before coming to rest");
     var holdTicks = 0;
     while (runtime.snapshot().sessionState != RobotKitRuntimeConstants.RK_SESSION_HELD) {
@@ -154,7 +154,7 @@ class StreamTests extends MotionKitTestSupport {
       holdTicks += 1;
       if (holdTicks > 200) throw "controlled hold did not settle";
     }
-    var stoppedPosition = robot.snapshot().positions.get(0);
+    final stoppedPosition = robot.snapshot().positions.get(0);
     check(stoppedPosition >= heldPosition, "controlled hold follows the path while slowing down");
     for (_ in 0...2) {
       simulationHarness.step(Int64.ofInt(tick++));
@@ -169,7 +169,7 @@ class StreamTests extends MotionKitTestSupport {
       machine.update();
       simulationHarness.step(Int64.ofInt(tick++));
     }
-    var resumedPosition = robot.snapshot().positions.get(0);
+    final resumedPosition = robot.snapshot().positions.get(0);
     check(resumedPosition >= heldPosition - 1e-6, "resume does not replay a stale trajectory sample backwards");
     while (machine.isMoving()) {
       machine.update();
@@ -180,7 +180,7 @@ class StreamTests extends MotionKitTestSupport {
     check(machine.queueDepth() == 0, "buffer empties after the final trajectory");
     near(machine.progress(), 1.0, "buffer reports completed progress");
 
-    machine.queueAxes([new AxisTarget("x", 0.01)], options);
+    machine.queueAxes([AxisTarget("x", 0.01)], options);
     check(machine.queueDepth() == 1, "buffer accepts a new trajectory after completion");
     machine.abort();
     check(machine.queueDepth() == 0 && !machine.isMoving(), "abort clears active and waiting trajectories");
@@ -189,28 +189,28 @@ class StreamTests extends MotionKitTestSupport {
   }
 
   public function testLongBufferedExecution():Void {
-    var axis = new LinearAxis(23, 10, 80);
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.08, 0.4);
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot("long-buffer",
+    final axis = LinearAxis(23, 10, 80);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.08, 0.4);
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = SimulatedRobot("long-buffer",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var recording = new RobotRecording();
-    var instrumented = new RecordingRobot(robot, recording);
-    var machine = MotionSystem.fromBlueprint(instrumented, blueprint);
-    var axisMapping = machine.axis("x");
+    final recording = RobotRecording();
+    final instrumented = RecordingRobot(robot, recording);
+    final machine = MotionSystem.fromBlueprint(instrumented, blueprint);
+    final axisMapping = machine.axis("x");
     if (axisMapping == null) throw "Long buffered axis is missing";
-    var samples:Array<Array<Float>> = [];
+    final samples:Array<Array<Float>> = [];
     for (index in 0...601) {
-      var sample = [for (_ in blueprint.model.joints) 0.0];
+      final sample = [for (_ in blueprint.model.joints) 0.0];
       axisMapping.writeLogicalPosition(sample, 0.05 * index / 600.0);
       samples.push(sample);
     }
-    var trajectory = Trajectory.fromPositionSamples([for (index in 0...601) index * 0.01], samples);
+    final trajectory = Trajectory.fromPositionSamples([for (index in 0...601) index * 0.01], samples);
     machine.queueTrajectory(trajectory);
     function submittedSegments():Int {
       var total = 0;
@@ -222,15 +222,15 @@ class StreamTests extends MotionKitTestSupport {
       return total;
     }
     // A quarter second of the six-second, 600-segment trajectory to start with.
-    var initialSegments = submittedSegments();
+    final initialSegments = submittedSegments();
     check(initialSegments >= 25 && initialSegments <= 40,
       'long trajectory starts with a short native plan window, got $initialSegments segments');
     // Updates top the window up a tenth of a second at a time, to two seconds and no further.
     for (_ in 0...30) machine.update();
-    var windowSegments = submittedSegments();
+    final windowSegments = submittedSegments();
     check(windowSegments >= 200 && windowSegments <= 212,
       'the streamer fills a two-second window before the owner advances, got $windowSegments segments');
-    var windowPlans = recording.commands.length;
+    final windowPlans = recording.commands.length;
     machine.update();
     check(recording.commands.length == windowPlans, "the streamer stops at a full window");
 
@@ -259,22 +259,22 @@ class StreamTests extends MotionKitTestSupport {
   }
 
   public function testHoldRefillsNearChunkBoundary():Void {
-    var axis = new LinearAxis(23, 10, 80);
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.08, 0.4);
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot("hold-refill-boundary",
+    final axis = LinearAxis(23, 10, 80);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.08, 0.4);
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = SimulatedRobot("hold-refill-boundary",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var machine = MotionSystem.fromBlueprint(robot, blueprint);
-    var axisMapping = machine.axis("x");
+    final machine = MotionSystem.fromBlueprint(robot, blueprint);
+    final axisMapping = machine.axis("x");
     if (axisMapping == null) throw "Hold refill axis is missing";
-    var samples:Array<Array<Float>> = [];
+    final samples:Array<Array<Float>> = [];
     for (index in 0...2001) {
-      var sample = [for (_ in blueprint.model.joints) 0.0];
+      final sample = [for (_ in blueprint.model.joints) 0.0];
       axisMapping.writeLogicalPosition(sample, 0.06 * index / 2000.0);
       samples.push(sample);
     }
@@ -289,8 +289,8 @@ class StreamTests extends MotionKitTestSupport {
       simulationHarness.step(Int64.ofInt(tick++));
       preHoldPosition = robot.snapshot().positions.get(0);
     }
-    var beforeHoldSnapshot = robot.snapshot();
-    var beforeHold = beforeHoldSnapshot.positions.get(0);
+    final beforeHoldSnapshot = robot.snapshot();
+    final beforeHold = beforeHoldSnapshot.positions.get(0);
     machine.hold();
     var previousPosition = beforeHold;
     var previousVelocity = (beforeHold - previousPreHoldPosition) / 0.01;
@@ -299,8 +299,8 @@ class StreamTests extends MotionKitTestSupport {
     while (runtime.snapshot().sessionState != RobotKitRuntimeConstants.RK_SESSION_HELD) {
       machine.update();
       simulationHarness.step(Int64.ofInt(tick++));
-      var position = robot.snapshot().positions.get(0);
-      var velocity = (position - previousPosition) / 0.01;
+      final position = robot.snapshot().positions.get(0);
+      final velocity = (position - previousPosition) / 0.01;
       peakAcceleration = Math.max(peakAcceleration, Math.abs(velocity - previousVelocity) / 0.01);
       previousPosition = position;
       previousVelocity = velocity;

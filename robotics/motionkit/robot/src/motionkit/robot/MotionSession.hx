@@ -139,7 +139,7 @@ class MotionSession {
         return [];
       case Stopping(then):
         state = Idle;
-        var result = then == Replan ? pending : [];
+        final result = then == Replan ? pending : [];
         pending = [];
         return result;
       case _:

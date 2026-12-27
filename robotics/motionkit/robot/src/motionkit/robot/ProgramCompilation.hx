@@ -14,9 +14,6 @@ import motionkit.program.MotionProgram;
 @:allow(motionkit.robot.ProgramCompiler)
 @:allow(motionkit.robot.ProgramSectionLowering)
 class ProgramCompilation implements ProgramPlanningWork implements std.Disposable {
-  public final compiler:ProgramCompiler;
-  public final program:MotionProgram;
-  public final sink:ProgramSink;
   /** Whether every op is planned. */
   public private(set) var done:Bool = false;
   /** The speed of paths planned from now on, as a fraction of their programmed speed. */
@@ -40,12 +37,12 @@ class ProgramCompilation implements ProgramPlanningWork implements std.Disposabl
   var sectionFeed:Float = 0.0;
   var sectionEvents:Array<PathEvent> = [];
 
-  public function new(compiler:ProgramCompiler,
-      program:MotionProgram,
+  public function new(public final compiler:ProgramCompiler,
+      public final program:MotionProgram,
       initialQ:Array<Float>,
       firstPlanId:Int64,
       firstOp:Int,
-      sink:ProgramSink) {
+      public final sink:ProgramSink) {
     if (sink == null) throw "Program compilation needs a sink";
     if (program == null || initialQ == null || initialQ.length
       != compiler.solver.jointCount()) {
@@ -54,12 +51,9 @@ class ProgramCompilation implements ProgramPlanningWork implements std.Disposabl
     for (value in initialQ) {
       if (!Math.isFinite(value)) throw "Non-finite program start position";
     }
-    this.compiler = compiler;
-    this.program = program;
     this.q = initialQ.copy();
     this.nextId = firstPlanId;
     this.cursor = firstOp;
-    this.sink = sink;
   }
 
   public function workerCompiler():ProgramCompiler return compiler;
@@ -72,14 +66,14 @@ class ProgramCompilation implements ProgramPlanningWork implements std.Disposabl
 
   /** Disposes the motion not yet delivered; delivered plans belong to the sink. */
   public function dispose():Void {
-    var unfinished = pending;
+    final unfinished = pending;
     if (unfinished != null) {
       unfinished.trajectory.dispose();
-      var abandon = unfinished.abandon;
+      final abandon = unfinished.abandon;
       if (abandon != null) abandon();
     }
     streaming?.dispose();
-    var cleanup = streamingCleanup;
+    final cleanup = streamingCleanup;
     if (cleanup != null) cleanup();
     streaming = null;
     streamingComplete = null;

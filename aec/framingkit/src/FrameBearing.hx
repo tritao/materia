@@ -37,7 +37,7 @@ struct FrameBearing {
         final specs = level.frameFixings.filter(f -> f.frame == spec.frame && f.rim == spec.rim);
         if (specs[0].id != spec.id) continue;
         final run = frame.floors.find(f -> f.storey.id == level.id && f.panel.id == spec.frame)
-          ?? throw new Exception('Unknown horizontal frame on #${spec.id}');
+          ?? throw Exception('Unknown horizontal frame on #${spec.id}');
         if (run.panel.floorFoundation != 0 || run.panel.latticePattern != "" || (switch spec.rim {
           case "start" | "end": false;
           default: true;
@@ -49,19 +49,19 @@ struct FrameBearing {
           || (run.panel.ceiling != null) != (f.mode == "hanger"))
           || (spec.mode == "hanger" && specs.length != 1)
           || frame.bearings.exists(a -> a.spec.frame == spec.frame && a.spec.rim == spec.rim)) {
-          throw new Exception('Invalid or duplicate rim fixing #${spec.id}');
+          throw Exception('Invalid or duplicate rim fixing #${spec.id}');
         }
         final edge = run.schedule.find(e -> e.member.component.id == "rim/" + spec.rim)
-          ?? throw new Exception("Missing bearing rim");
+          ?? throw Exception("Missing bearing rim");
         if (spec.mode != "hanger") {
           final row = RimLayout.plan(frame, run, specs);
-          final gauge = edge.member.component.section?.thickness ?? throw new Exception("Missing rim gauge");
+          final gauge = edge.member.component.section?.thickness ?? throw Exception("Missing rim gauge");
           for (pt in row) {
-            final fix = specs.find(f -> f.target == pt.target) ?? throw new Exception("Missing rim target");
+            final fix = specs.find(f -> f.target == pt.target) ?? throw Exception("Missing rim target");
             final index = frame.bearingCounts.get(fix.id) ?? 0;
             final id = fixingId(fix, index);
             final rail = pt.rail;
-            final a = new FrameBearing(id, fix, rail?.member?.component?.id ?? "concrete",
+            final a = FrameBearing(id, fix, rail?.member?.component?.id ?? "concrete",
               pt.x, pt.y, run.panel.base(level.elevation), gauge,
               rail == null ? BaseAnchor.embed : (rail.member.component.section?.thickness ?? 0), 0);
             if (rail != null) drill(rail, id, pt.station, pt.across, rail.member.component.height / 2, a.bit());
@@ -85,11 +85,13 @@ struct FrameBearing {
               || !clear(edge, u)) {
               continue;
             }
-            final v = edge.member.centerZ(), p = run.panel;
-            final x = p.part.x + p.planX(u, v), y = p.part.y + p.planY(u, v);
+            final v = edge.member.centerZ();
+            final p = run.panel;
+            final x = p.part.x + p.planX(u, v);
+            final y = p.part.y + p.planY(u, v);
             final z = p.base(level.elevation) + p.thickness;
-            final gauge = edge.member.component.section?.thickness ?? throw new Exception("Missing rim gauge");
-            final anchor = locateHanger(frame, new FrameBearing(id, spec, "", x, y, z, gauge, 0, 0), run);
+            final gauge = edge.member.component.section?.thickness ?? throw Exception("Missing rim gauge");
+            final anchor = locateHanger(frame, FrameBearing(id, spec, "", x, y, z, gauge, 0, 0), run);
             if (anchor == null) continue;
             drill(edge, id, u, 0, p.thickness / 2, anchor.bit());
             frame.bearings.push(anchor);
@@ -97,7 +99,7 @@ struct FrameBearing {
             break;
           }
           if (!found)
-            throw new Exception('No clear contact for $id on #${spec.target}. Check alignment, level, material and flange clearances.');
+            throw Exception('No clear contact for $id on #${spec.target}. Check alignment, level, material and flange clearances.');
         }
       }
     }
@@ -108,13 +110,17 @@ struct FrameBearing {
       && Math.abs(o.station - s) < 20 + (o.diameter ?? 0) / 2);
 
   static function drill(e:MemberSchedule, id:String, s:Float, y:Float, z:Float, d:Float):Void
-    e.operations.push(new MachiningOperation(ConnectionHole, s, diameter: d, bore: new Bore(id, y, z, 0, 1)));
+    e.operations.push(MachiningOperation(ConnectionHole, s, diameter: d, bore: Bore(id, y, z, 0, 1)));
 
   static function locateHanger(frame:ResolvedFraming, a:FrameBearing, run:ResolvedFloorFraming):Null<FrameBearing> {
-    final x = a.x, y = a.y, z = a.z, target = a.spec.target;
+    final x = a.x;
+    final y = a.y;
+    final z = a.z;
+    final target = a.spec.target;
     final top = frame.floors.find(f -> f.panel.id == target && f.panel.ceiling == null);
     if (top == null || top.panel.latticePattern != "" || top.panel.floorFoundation > 0) return null;
-    final p = top.panel, gap = p.base(top.storey.elevation) - z;
+    final p = top.panel;
+    final gap = p.base(top.storey.elevation) - z;
     if (gap <= 0 || p.base(top.storey.elevation) != run.storey.elevation + run.storey.clearHeight) return null;
     if (run.storey.walls.exists(w -> x >= w.left() - 12 && x <= w.right() + 12 && y >= w.bottom() - 12
       && y <= w.top() + 12)
@@ -126,10 +132,13 @@ struct FrameBearing {
       && x >= b.left - 12 && x <= b.left + b.sizeX() + 12 && y >= b.south - 12 && y <= b.south + b.sizeY() + 12)) {
       return null;
     }
-    final u = p.localX(x - p.part.x, y - p.part.y), v = p.localY(x - p.part.x, y - p.part.y);
+    final u = p.localX(x - p.part.x, y - p.part.y);
+    final v = p.localY(x - p.part.x, y - p.part.y);
     for (e in top.schedule) {
       if (e.member.role == "joist") {
-        final m = e.member, s = v - m.component.base, offset = u - m.centerX();
+        final m = e.member;
+        final s = v - m.component.base;
+        final offset = u - m.centerX();
         if (Math.abs(offset) > m.component.width / 2 - 14 || s < 70 || s > m.length - 70 || !clear(e, s)) continue;
         drill(e, a.id, s, offset, -p.thickness / 2, a.bit());
         return a.with(member: m.component.id, other: m.component.section?.thickness ?? 0, drop: gap);

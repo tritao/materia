@@ -26,26 +26,26 @@ typedef MachineControlAxis = {
 /** Joint controls use the document's validated kinematics and undo, in human-facing units. */
 class MachineControlModel {
   public static function axes(session:ProjectDocumentSession):Array<MachineControlAxis> {
-    var definition = session.projectAssemblyDefinition;
-    var state = session.liveAssemblyState;
+    final definition = session.projectAssemblyDefinition;
+    final state = session.liveAssemblyState;
     if (definition == null || state == null) return [];
-    var positions:Map<String, Float> = [];
+    final positions:Map<String, Float> = [];
     for (coordinate in state.jointCoordinates) positions.set(coordinate.joint, coordinate.value);
-    var coupled:Map<String, String> = [];
+    final coupled:Map<String, String> = [];
     if (definition.couplings != null) {
       for (coupling in definition.couplings) {
         coupled.set(coupling.target,
           coupling.source);
       }
     }
-    var result:Array<MachineControlAxis> = [];
+    final result:Array<MachineControlAxis> = [];
     for (joint in definition.joints) {
       if (joint.role == Tree && AssemblyDefinitionCodec.hasCoordinate(joint.type)) {
-        var linear = joint.type == Prismatic;
-        var factor = linear
+        final linear = joint.type == Prismatic;
+        final factor = linear
           ? Metres.of(session.assemblyUnitMetres()).toMillimetres().value : Radians.of(1.0).toDegrees()
           .value;
-        var value = positions.get(joint.id);
+        final value = positions.get(joint.id);
         result.push({
           id: joint.id,
           value: (value ?? joint.defaultValue) * factor,
@@ -80,12 +80,12 @@ class MachineControlModel {
   }
 
   public static function parsePosition(text:String):Float {
-    var clean = text.trim();
+    final clean = text.trim();
     if (!Patterns.compile("^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$")
       .isMatch(clean)) {
       throw "Enter a numeric axis position";
     }
-    var value = Float.parse(clean.trim()).unwrapOr(Math.NaN);
+    final value = Float.parse(clean.trim()).unwrapOr(Math.NaN);
     if (!Math.isFinite(value)) throw "Enter a finite axis position";
     return value;
   }
@@ -111,7 +111,7 @@ class MachineControlModel {
         }
         // Clamp only rounding error introduced by conversion at the exact stops.
         var native = value / axis.factor;
-        var definition = session.projectAssemblyDefinition;
+        final definition = session.projectAssemblyDefinition;
         if (definition != null) {
           for (joint in definition.joints) {
             if (joint.id == id) {
@@ -129,7 +129,8 @@ class MachineControlModel {
 
   /** Human-readable title for a rotary joint id (e.g. `"gantry/rotor-turn"` → `"gantry · Rotor rotation"`). */
   public static function rotaryTitle(id:String):String {
-    final path = id.split("/"), leaf = path.pop();
+    final path = id.split("/");
+    final leaf = path.pop();
     if (leaf == null) return "Rotation";
     var stem = leaf == "rotor-turn" && path.length > 0 ? path[path.length - 1] : leaf.replace("-turn", "");
     stem = stem.replace("-", " ").replace("_", " ");

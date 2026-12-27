@@ -10,23 +10,23 @@ class JsonEdit {
   /** The value at `path`, which must exist. */
   public static function at(root:JsonValue, path:String):JsonValue {
     var value = root;
-    for (step in path.split(".")) value = child(value, step) ?? throw new Exception('No "$step" in $path');
+    for (step in path.split(".")) value = child(value, step) ?? throw Exception('No "$step" in $path');
     return value;
   }
 
   /** `root` with `value` at `path`; the last step may name a field the record does not have yet. */
   public static function set(root:JsonValue, path:String, value:Null<Any>):JsonValue {
-    var steps = path.split(".");
-    var last = steps.pop() ?? throw new Exception("Empty path");
-    var parents = [root];
+    final steps = path.split(".");
+    final last = steps.pop() ?? throw Exception("Empty path");
+    final parents = [root];
     for (step in steps) {
-      var parent = parents[parents.length - 1];
-      parents.push(child(parent, step) ?? throw new Exception('No "$step" in $path'));
+      final parent = parents[parents.length - 1];
+      parents.push(child(parent, step) ?? throw Exception('No "$step" in $path'));
     }
     steps.push(last);
     var edited = CanonicalJson.toJsonValue(value);
     while (parents.length > 0) {
-      var parent = parents.pop() ?? throw new Exception("Empty path");
+      final parent = parents.pop() ?? throw Exception("Empty path");
       edited = withChild(parent, steps[parents.length], edited);
     }
     return edited;
@@ -34,7 +34,7 @@ class JsonEdit {
 
   /** `root` with the list at `path` changed by `edit`, which is given a copy of it. */
   public static function editList(root:JsonValue, path:String, edit:(Array<JsonValue>) -> Void):JsonValue {
-    var list = CastingRecordCodec.requireArray(at(root, path), path).copy();
+    final list = CastingRecordCodec.requireArray(at(root, path), path).copy();
     edit(list);
     return set(root, path, JsonValue.List(list));
   }
@@ -48,7 +48,7 @@ class JsonEdit {
 
   static function withChild(parent:JsonValue, step:String, value:JsonValue):JsonValue return switch parent {
     case List(items):
-      var changed = items.copy();
+      final changed = items.copy();
       changed[index(step, items.length)] = value;
       JsonValue.List(changed);
     case _:
@@ -59,6 +59,6 @@ class JsonEdit {
     case Ok(index) if (index >= 0 && index < length):
       index;
     case _:
-      throw new Exception('No item "$step" in a list of $length');
+      throw Exception('No item "$step" in a list of $length');
   };
 }

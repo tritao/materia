@@ -28,9 +28,9 @@ class SheetProjectCodec {
   public static function encode(record:SheetProjectRecord):String {
     validate(record);
     return Json.print(JsonValue.Object(JsonObject.of([
-      new JsonField("format", JsonValue.Text(FORMAT)),
-      new JsonField("version", JsonValue.Integer(Int64.ofInt(VERSION))),
-      new JsonField("project", CanonicalJson.toJsonValue(record))
+      JsonField("format", JsonValue.Text(FORMAT)),
+      JsonField("version", JsonValue.Integer(Int64.ofInt(VERSION))),
+      JsonField("project", CanonicalJson.toJsonValue(record))
     ])), "\t") + "\n";
   }
 
@@ -81,7 +81,8 @@ class SheetProjectCodec {
   }
 
   static function decodeStock(value:JsonObject):SheetStockSpec {
-    final supplier = optionalText(value, "supplier"), supplierCode = optionalText(value, "supplierCode");
+    final supplier = optionalText(value, "supplier");
+    final supplierCode = optionalText(value, "supplierCode");
     return {
       id: textField(value, "id"),
       revision: intField(value, "revision"),
@@ -96,7 +97,8 @@ class SheetProjectCodec {
   }
 
   static function decodeRequirement(value:JsonObject):SheetPartRequirement {
-    final rawShape = value.field("shape"), angles = value.field("allowedAngles");
+    final rawShape = value.field("shape");
+    final angles = value.field("allowedAngles");
     return {
       id: textField(value, "id"),
       revision: intField(value, "revision"),
@@ -205,7 +207,8 @@ class SheetProjectCodec {
         };
       }]};
     }
-    final fp = value.field("freePlacements"), lay = value.field("layout");
+    final fp = value.field("freePlacements");
+    final lay = value.field("layout");
     if ((fp != null && fp != JsonValue.Null) || (lay != null && lay != JsonValue.Null))
       throw "Legacy sheet plan cannot contain free-form geometry";
     return {
@@ -233,7 +236,7 @@ class SheetProjectCodec {
     }
     return [for (loop in array(value)) [for (pValue in array(loop)) {
       final p = asObject(pValue, "shape point");
-      new SheetPoint(x: numberField(p, "x"), y: numberField(p, "y"));
+      SheetPoint(x: numberField(p, "x"), y: numberField(p, "y"));
     }]];
   }
 
@@ -294,7 +297,8 @@ class SheetProjectCodec {
   }
 
   static function decodeMaterial(value:JsonObject):MaterialDef {
-    final visual = objectField(value, "visual"), physical = objectField(value, "physical");
+    final visual = objectField(value, "visual");
+    final physical = objectField(value, "physical");
     final frictionField = physical.field("friction");
     final emissiveField = visual.field("emissive");
     final alphaField = visual.field("alpha");
@@ -325,7 +329,7 @@ class SheetProjectCodec {
       throw "Sheet project has an invalid schema or record count";
     }
     MaterialLibrary.validateCustom(record.customMaterials ?? []);
-    final specs:Map<String, SheetStockSpec> = new Map();
+    final specs:Map<String, SheetStockSpec> = Map();
     for (item in record.stockSpecs) {
       if (item == null || !validText(item.id) || item.revision < 1 || specs.exists(item.id)
         || !validMaterial(item.materialId,
@@ -337,7 +341,7 @@ class SheetProjectCodec {
       if (item.supplier != null && !validText(item.supplier)) throw "Invalid sheet supplier reference";
       specs.set(item.id, item);
     }
-    final requirements:Map<String, SheetPartRequirement> = new Map();
+    final requirements:Map<String, SheetPartRequirement> = Map();
     for (item in record.requirements) {
       if (item == null || !validText(item.id) || item.revision < 1 || requirements.exists(item.id)
         || !validText(item.partId) || item.partRevision < 1 || item.quantity < 1 || !validMaterial(item.materialId,
@@ -390,7 +394,7 @@ class SheetProjectCodec {
       }
       requirements.set(item.id, item);
     }
-    final plans:Map<String, SheetCutPlan> = new Map();
+    final plans:Map<String, SheetCutPlan> = Map();
     for (plan in record.plans) {
       if (plan == null
         || (plan.schemaVersion != SheetPlanValidator.VERSION && plan.schemaVersion != 2) || !validText(plan.id)
@@ -401,7 +405,7 @@ class SheetProjectCodec {
         throw "Sheet project has an invalid or duplicate cut plan";
       }
       checkUnit(plan.lengthUnit);
-      final planReferences:Map<String, Bool> = new Map();
+      final planReferences:Map<String, Bool> = Map();
       for (reference in plan.requirements) {
         if (reference == null
           || !requirements.exists(reference.id) || !validText(reference.fingerprint) || reference.revision < 1
@@ -414,7 +418,7 @@ class SheetProjectCodec {
       else if (plan.freePlacements != null || plan.layout != null) throw "Legacy plan contains free-form geometry";
       plans.set(plan.id, plan);
     }
-    final pieces:Map<String, StockPiece> = new Map();
+    final pieces:Map<String, StockPiece> = Map();
     for (piece in record.stockPieces) {
       if (piece == null
         || !validText(piece.id) || pieces.exists(piece.id) || !specs.exists(piece.stockSpecId)
@@ -449,7 +453,7 @@ class SheetProjectCodec {
         throw "Stock remnant refers to a missing parent piece";
       }
     }
-    final executionIds:Map<String, Bool> = new Map();
+    final executionIds:Map<String, Bool> = Map();
     for (execution in record.executions) {
       if (execution == null || !validText(execution.id)
         || executionIds.exists(execution.id) || !plans.exists(execution.planId) || execution.planRevision < 1

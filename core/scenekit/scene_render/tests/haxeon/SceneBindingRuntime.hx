@@ -38,11 +38,11 @@ import std.bytes.Bytes;
 /** End-to-end smoke of the scene, renderer and interaction bindings on a real GPU surface; exits with 42 when it passes. */
 class SceneBindingRuntime {
   static function main():Int {
-    var scene = Scene.create(),
-      geometry = scene.createGeometry(),
-      material = scene.createMaterial();
+    final scene = Scene.create();
+    final geometry = scene.createGeometry();
+    final material = scene.createMaterial();
 
-    var geometryData = new GeometryData();
+    final geometryData = GeometryData();
     geometryData.addVertex(-0.6, -0.6, 0.0);
     geometryData.addVertex(0.6, -0.6, 0.0);
     geometryData.addVertex(0.0, 0.6, 0.0);
@@ -50,34 +50,34 @@ class SceneBindingRuntime {
     geometryData.setBounds(-0.6, -0.6, 0.0, 0.6, 0.6, 0.0);
     geometryData.addSubelement(0, 1, 42);
     scene.setGeometryData(geometry, geometryData);
-    var image = scene.createImage(),
-      pixels = Bytes.alloc(4);
+    final image = scene.createImage();
+    final pixels = Bytes.alloc(4);
     pixels.set(0, 255);
     pixels.set(1, 128);
     pixels.set(2, 64);
     pixels.set(3, 255);
-    scene.setImageData(image, new ImageData(1, 1).setPixels(pixels));
-    var texture = scene.createTexture();
-    scene.setTextureData(texture, new TextureData(image));
-    var sampler = scene.createSampler();
-    scene.setSamplerData(sampler, new SamplerData());
+    scene.setImageData(image, ImageData(1, 1).setPixels(pixels));
+    final texture = scene.createTexture();
+    scene.setTextureData(texture, TextureData(image));
+    final sampler = scene.createSampler();
+    scene.setSamplerData(sampler, SamplerData());
     scene.setMaterialData(material, MaterialData.opaque(0.2, 0.7, 1.0)
       .setBaseColorTexture(texture, sampler));
-    var highlight = scene.createMaterial();
+    final highlight = scene.createMaterial();
     scene.setMaterialData(highlight, MaterialData.opaque(1.0, 0.8, 0.1));
-    var hoverHighlight = scene.createMaterial();
+    final hoverHighlight = scene.createMaterial();
     scene.setMaterialData(hoverHighlight, MaterialData.opaque(1.0, 0.2, 0.1));
-    var camera = scene.createCamera();
-    scene.setCameraData(camera, new CameraData().setPerspective(1.0, 0.01, 100.0, 1.0));
-    var light = scene.createLight();
-    scene.setLightData(light, new LightData().setIntensity(1.25));
+    final camera = scene.createCamera();
+    scene.setCameraData(camera, CameraData().setPerspective(1.0, 0.01, 100.0, 1.0));
+    final light = scene.createLight();
+    scene.setLightData(light, LightData().setIntensity(1.25));
 
-    var transaction = scene.beginTransaction(),
-      group = transaction.createNode(),
-      first = transaction.createNode(),
-      second = transaction.createNode(),
-      cameraNode = transaction.createNode(),
-      lightNode = transaction.createNode();
+    final transaction = scene.beginTransaction();
+    final group = transaction.createNode();
+    final first = transaction.createNode();
+    final second = transaction.createNode();
+    final cameraNode = transaction.createNode();
+    final lightNode = transaction.createNode();
     transaction.setParent(first, group);
     transaction.setParent(second, group);
     transaction.setName(group, "World");
@@ -91,21 +91,21 @@ class SceneBindingRuntime {
     transaction.setCamera(cameraNode, camera);
     transaction.setLight(lightNode, light);
     transaction.setTransforms([
-      new TransformUpdate(first, Transform.identity().translated(-0.65, 0.0, 0.0)),
-      new TransformUpdate(second, Transform.identity().translated(0.65, 0.0, 0.0))
+      TransformUpdate(first, Transform.identity().translated(-0.65, 0.0, 0.0)),
+      TransformUpdate(second, Transform.identity().translated(0.65, 0.0, 0.0))
     ]);
-    var changes = transaction.commitWithChanges(),
-      snapshot = scene.snapshot(),
-      view = new SceneView().setRoot(group).setViewProjection(Transform.identity())
-        .setCameraNode(cameraNode);
-    var infos = snapshot.nodes(),
-      groupInfo = snapshot.findNode(group),
-      firstInfo = snapshot.findNode(first),
-      secondInfo = snapshot.findNode(second),
-      children = snapshot.childrenOf(group);
+    final changes = transaction.commitWithChanges();
+    final snapshot = scene.snapshot();
+    final view = SceneView().setRoot(group).setViewProjection(Transform.identity())
+      .setCameraNode(cameraNode);
+    final infos = snapshot.nodes();
+    final groupInfo = snapshot.findNode(group);
+    final firstInfo = snapshot.findNode(first);
+    final secondInfo = snapshot.findNode(second);
+    final children = snapshot.childrenOf(group);
     if (infos.length != 5 || groupInfo == null || firstInfo == null || secondInfo == null)
       return 10;
-    var interaction = SceneInteraction.create();
+    final interaction = SceneInteraction.create();
     interaction.select(first, SelectionMode.Replace);
     if (!interaction.isSelected(first) || interaction.selected().length != 1)
       return 26;
@@ -117,7 +117,7 @@ class SceneBindingRuntime {
       return 26;
     interaction.clearSelection();
     interaction.select(second, SelectionMode.Replace);
-    var interactionView = new SceneView().setRoot(group);
+    final interactionView = SceneView().setRoot(group);
     interaction.applySelection(interactionView, highlight);
     if (interaction.selectionSet().count() != 1
       || interactionView.materialOverrideCount() != 1
@@ -141,10 +141,10 @@ class SceneBindingRuntime {
       return 27;
     }
     interaction.dispose();
-    var spatialIndex = SpatialIndex.create(snapshot),
-      spatialBounds = spatialIndex.queryBounds(-2.0, -1.0, -1.0, 0.0, 1.0, 1.0),
-      spatialRay = spatialIndex.queryRay(-0.65, 0.0, 1.0, 0.0, 0.0, -1.0),
-      spatialPick = spatialIndex.pickRay(-0.65, 0.0, 1.0, 0.0, 0.0, -1.0);
+    final spatialIndex = SpatialIndex.create(snapshot);
+    final spatialBounds = spatialIndex.queryBounds(-2.0, -1.0, -1.0, 0.0, 1.0, 1.0);
+    final spatialRay = spatialIndex.queryRay(-0.65, 0.0, 1.0, 0.0, 0.0, -1.0);
+    final spatialPick = spatialIndex.pickRay(-0.65, 0.0, 1.0, 0.0, 0.0, -1.0);
     if (spatialIndex.sourceRevision() != snapshot.revision()
       || spatialBounds.length != 1
       || !spatialBounds[0].equals(first)
@@ -156,16 +156,16 @@ class SceneBindingRuntime {
       || Math.abs(spatialPick.depth() - 1.0) > 0.0001) {
       return 25;
     }
-    var ffiSpatialIndex = NativeKitSceneRender.nkscene_render_spatial_index_create(snapshot.nativeHandle());
+    final ffiSpatialIndex = NativeKitSceneRender.nkscene_render_spatial_index_create(snapshot.nativeHandle());
     if (ffiSpatialIndex.status != 0) return 25;
-    var batchRay = new nkscene_render_ray();
+    final batchRay = new nkscene_render_ray();
     batchRay.set_origin(0, -0.65);
     batchRay.set_origin(1, 0.0);
     batchRay.set_origin(2, 1.0);
     batchRay.set_direction(0, 0.0);
     batchRay.set_direction(1, 0.0);
     batchRay.set_direction(2, -1.0);
-    var batchPick = NativeKitSceneRender.nkscene_render_spatial_index_pick_rays(ffiSpatialIndex.out_index.borrow(),
+    final batchPick = NativeKitSceneRender.nkscene_render_spatial_index_pick_rays(ffiSpatialIndex.out_index.borrow(),
       [batchRay]);
     ffiSpatialIndex.out_index.close();
     if (batchPick.status != 0 || batchPick.out_results.length != 1
@@ -173,8 +173,8 @@ class SceneBindingRuntime {
       || Math.abs(batchPick.out_results[0].get_depth() - 1.0) > 0.0001) {
       return 25;
     }
-    var firstParent = firstInfo.parent(),
-      secondParent = secondInfo.parent();
+    final firstParent = firstInfo.parent();
+    final secondParent = secondInfo.parent();
     if (children.length != 2
       || !children[0].equals(first)
       || !children[1].equals(second)
@@ -190,23 +190,23 @@ class SceneBindingRuntime {
       return 10;
     }
 
-    var queryScene = Scene.create(),
-      queryTransaction = queryScene.beginTransaction(),
-      queryGroup = queryTransaction.createNode(),
-      queryLeaves:Array<NodeId> = [];
+    final queryScene = Scene.create();
+    final queryTransaction = queryScene.beginTransaction();
+    final queryGroup = queryTransaction.createNode();
+    final queryLeaves:Array<NodeId> = [];
     for (_ in 0...49999) {
-      var leaf = queryTransaction.createNode();
+      final leaf = queryTransaction.createNode();
       queryTransaction.setParent(leaf, queryGroup);
       queryLeaves.push(leaf);
     }
     queryTransaction.commit();
-    var querySnapshot = queryScene.snapshot(),
-      queryRevision = querySnapshot.revision(),
-      queryStart = std.time.Clock.unixTime(),
-      queryInfos = querySnapshot.nodes(),
-      queryElapsed = std.time.Clock.unixTime() - queryStart,
-      queryLast = querySnapshot.findNode(queryLeaves[queryLeaves.length - 1]),
-      queryChildren = querySnapshot.childrenOf(queryGroup);
+    final querySnapshot = queryScene.snapshot();
+    final queryRevision = querySnapshot.revision();
+    final queryStart = std.time.Clock.unixTime();
+    final queryInfos = querySnapshot.nodes();
+    final queryElapsed = std.time.Clock.unixTime() - queryStart;
+    final queryLast = querySnapshot.findNode(queryLeaves[queryLeaves.length - 1]);
+    final queryChildren = querySnapshot.childrenOf(queryGroup);
     println("NativeKit scene query 50k: " + queryElapsed + "s");
     if (queryInfos.length != 50000
       || queryLast == null
@@ -217,17 +217,17 @@ class SceneBindingRuntime {
     querySnapshot.dispose();
     queryScene.dispose();
 
-    var sceneRenderer = SceneRenderer.createHeadless(),
-      execution = sceneRenderer.render(snapshot, view);
+    final sceneRenderer = SceneRenderer.createHeadless();
+    final execution = sceneRenderer.render(snapshot, view);
     if (std.Int64.toInt(execution.get_commands()) != 2
       || std.Int64.toInt(execution.get_draw_calls()) != 2
       || std.Int64.toInt(execution.get_geometry_resources_created()) != 1) {
       return 11;
     }
-    var filter = new VisibilityFilter().hide(first),
-      hiddenView = new SceneView().setRoot(group).applyVisibilityFilter(filter);
-    var hiddenExecution = sceneRenderer.render(snapshot, hiddenView),
-      hiddenUpdate = sceneRenderer.lastUpdate();
+    final filter = VisibilityFilter().hide(first);
+    final hiddenView = SceneView().setRoot(group).applyVisibilityFilter(filter);
+    final hiddenExecution = sceneRenderer.render(snapshot, hiddenView);
+    final hiddenUpdate = sceneRenderer.lastUpdate();
     if (filter.count() != 1
       || hiddenView.visibilityOverrideCount() != 1
       || hiddenUpdate == null
@@ -236,11 +236,11 @@ class SceneBindingRuntime {
       || std.Int64.toInt(hiddenExecution.get_commands()) != 1) {
       return 12;
     }
-    var selection = new SelectionSet().add(second),
-      materialView = new SceneView().setRoot(group).applySelection(selection, highlight);
+    final selection = SelectionSet().add(second);
+    final materialView = SceneView().setRoot(group).applySelection(selection, highlight);
     // Selection and hover tint what is drawn; the source material stays, so no material is patched.
-    var materialExecution = sceneRenderer.render(snapshot, materialView),
-      materialUpdate = sceneRenderer.lastUpdate();
+    final materialExecution = sceneRenderer.render(snapshot, materialView);
+    final materialUpdate = sceneRenderer.lastUpdate();
     if (selection.count() != 1
       || materialView.materialOverrideCount() != 1
       || materialView.selectionOverrideCount() != 1
@@ -251,20 +251,20 @@ class SceneBindingRuntime {
       || std.Int64.toInt(materialExecution.get_commands()) != 2) {
       return 13;
     }
-    var refreshView = new SceneView().setRoot(group).setViewProjection(Transform.identity());
+    final refreshView = SceneView().setRoot(group).setViewProjection(Transform.identity());
     refreshView.setIncludeInvisible(true);
-    var refreshedExecution = sceneRenderer.render(snapshot, refreshView),
-      refreshed = sceneRenderer.lastUpdate();
+    final refreshedExecution = sceneRenderer.render(snapshot, refreshView);
+    final refreshed = sceneRenderer.lastUpdate();
     if (refreshed == null || refreshed.get_plan_rebuilt() != 0
       || std.Int64.toInt(refreshed.get_patched_materials()) != 0
       || std.Int64.toInt(refreshedExecution.get_commands()) != 2) {
       return 14;
     }
-    var subtreePolicy = new SceneViewPolicy().hideSubtree(group),
-      subtreeView = new SceneView().setRoot(group).setViewProjection(Transform.identity())
-        .applyPolicy(subtreePolicy),
-      subtreeExecution = sceneRenderer.render(snapshot, subtreeView),
-      subtreeUpdate = sceneRenderer.lastUpdate();
+    final subtreePolicy = SceneViewPolicy().hideSubtree(group);
+    final subtreeView = SceneView().setRoot(group).setViewProjection(Transform.identity())
+      .applyPolicy(subtreePolicy);
+    final subtreeExecution = sceneRenderer.render(snapshot, subtreeView);
+    final subtreeUpdate = sceneRenderer.lastUpdate();
     if (subtreePolicy.visibilityCount() != 1
       || subtreeView.visibilityOverrideCount() != 1
       || subtreeUpdate == null
@@ -273,14 +273,14 @@ class SceneBindingRuntime {
       || std.Int64.toInt(subtreeExecution.get_commands()) != 0) {
       return 29;
     }
-    var sourceFilter = new SourceEntityFilter()
+    final sourceFilter = SourceEntityFilter()
       .hideSource(std.Int64.ofInt(84))
-      .setSourceMaterial(std.Int64.ofInt(42), highlight),
-      sourcePolicy = new SceneViewPolicy().applySourceFilter(snapshot, sourceFilter),
-      sourceView = new SceneView().setRoot(group).setViewProjection(Transform.identity())
-        .applyPolicy(sourcePolicy),
-      sourceExecution = sceneRenderer.render(snapshot, sourceView),
-      sourceUpdate = sceneRenderer.lastUpdate();
+      .setSourceMaterial(std.Int64.ofInt(42), highlight);
+    final sourcePolicy = SceneViewPolicy().applySourceFilter(snapshot, sourceFilter);
+    final sourceView = SceneView().setRoot(group).setViewProjection(Transform.identity())
+      .applyPolicy(sourcePolicy);
+    final sourceExecution = sceneRenderer.render(snapshot, sourceView);
+    final sourceUpdate = sceneRenderer.lastUpdate();
     if (sourceFilter.visibilityRuleCount() != 1
       || sourceFilter.materialRuleCount() != 1
       || sourceView.visibilityOverrideCount() != 0
@@ -296,15 +296,15 @@ class SceneBindingRuntime {
       || std.Int64.toInt(sourceExecution.get_commands()) != 1) {
       return 30;
     }
-    var isolationFilter = new SourceEntityFilter().isolateSource(std.Int64.ofInt(42)),
-      isolationPolicy = new SceneViewPolicy().applySourceFilter(snapshot, isolationFilter),
-      isolationView = new SceneView().setRoot(group).setViewProjection(Transform.identity())
-        .applyPolicy(isolationPolicy),
-      isolationRenderer = SceneRenderer.createHeadless(),
-      isolationBaseView = new SceneView().setRoot(group).setViewProjection(Transform.identity()),
-      isolationBaseExecution = isolationRenderer.render(snapshot, isolationBaseView),
-      isolationExecution = isolationRenderer.render(snapshot, isolationView),
-      isolationUpdate = isolationRenderer.lastUpdate();
+    final isolationFilter = SourceEntityFilter().isolateSource(std.Int64.ofInt(42));
+    final isolationPolicy = SceneViewPolicy().applySourceFilter(snapshot, isolationFilter);
+    final isolationView = SceneView().setRoot(group).setViewProjection(Transform.identity())
+      .applyPolicy(isolationPolicy);
+    final isolationRenderer = SceneRenderer.createHeadless();
+    final isolationBaseView = SceneView().setRoot(group).setViewProjection(Transform.identity());
+    final isolationBaseExecution = isolationRenderer.render(snapshot, isolationBaseView);
+    final isolationExecution = isolationRenderer.render(snapshot, isolationView);
+    final isolationUpdate = isolationRenderer.lastUpdate();
     if (isolationFilter.isolationRuleCount() != 1
       || isolationPolicy.isolationRuleCount() != 1
       || isolationView.isolatedSourceCount() != 1
@@ -318,13 +318,13 @@ class SceneBindingRuntime {
       return 31;
     }
     isolationRenderer.dispose();
-    var presentationView = new SceneView().setRoot(group).setViewProjection(Transform.identity()),
-      presentationRenderer = SceneRenderer.createHeadless(),
-      sourcePresentation = ScenePresentation.create(presentationView, highlight, hoverHighlight);
+    final presentationView = SceneView().setRoot(group).setViewProjection(Transform.identity());
+    final presentationRenderer = SceneRenderer.createHeadless();
+    final sourcePresentation = ScenePresentation.create(presentationView, highlight, hoverHighlight);
     sourcePresentation.select(first, SelectionMode.Replace);
     presentationView.setSourceVisibility(std.Int64.ofInt(84), false);
-    var sourcePresentationExecution = sourcePresentation.render(presentationRenderer, snapshot),
-      sourcePresentationUpdate = presentationRenderer.lastUpdate();
+    final sourcePresentationExecution = sourcePresentation.render(presentationRenderer, snapshot);
+    final sourcePresentationUpdate = presentationRenderer.lastUpdate();
     if (presentationView.sourceVisibilityOverrideCount() != 1
       || presentationView.isolatedSourceCount() != 0
       || presentationView.selectionOverrideCount() != 1
@@ -333,8 +333,8 @@ class SceneBindingRuntime {
       return 32;
     }
     presentationView.setIsolatedSource(std.Int64.ofInt(42), true);
-    var selectedIsolationExecution = sourcePresentation.render(presentationRenderer, snapshot),
-      selectedIsolationUpdate = presentationRenderer.lastUpdate();
+    final selectedIsolationExecution = sourcePresentation.render(presentationRenderer, snapshot);
+    final selectedIsolationUpdate = presentationRenderer.lastUpdate();
     if (presentationView.isolatedSourceCount() != 1
       || selectedIsolationUpdate == null
       || selectedIsolationUpdate.get_plan_rebuilt() != 0
@@ -343,8 +343,8 @@ class SceneBindingRuntime {
       return 32;
     }
     presentationView.clearIsolation();
-    var clearedIsolationExecution = sourcePresentation.render(presentationRenderer, snapshot),
-      clearedIsolationUpdate = presentationRenderer.lastUpdate();
+    final clearedIsolationExecution = sourcePresentation.render(presentationRenderer, snapshot);
+    final clearedIsolationUpdate = presentationRenderer.lastUpdate();
     if (presentationView.isolatedSourceCount() != 0
       || clearedIsolationUpdate == null
       || clearedIsolationUpdate.get_plan_rebuilt() != 0
@@ -352,8 +352,8 @@ class SceneBindingRuntime {
       return 32;
     }
     presentationView.clearSourceFilter();
-    var restoredPresentationExecution = sourcePresentation.render(presentationRenderer, snapshot),
-      restoredPresentationUpdate = presentationRenderer.lastUpdate();
+    final restoredPresentationExecution = sourcePresentation.render(presentationRenderer, snapshot);
+    final restoredPresentationUpdate = presentationRenderer.lastUpdate();
     if (presentationView.sourceVisibilityOverrideCount() != 0
       || restoredPresentationUpdate == null
       || restoredPresentationUpdate.get_plan_rebuilt() != 0
@@ -364,8 +364,8 @@ class SceneBindingRuntime {
     sourcePresentation.clearSelection();
     sourcePresentation.select(group, SelectionMode.Replace);
     presentationView.setIsolatedNode(group, true);
-    var fallbackIsolationExecution = sourcePresentation.render(presentationRenderer, snapshot),
-      fallbackIsolationUpdate = presentationRenderer.lastUpdate();
+    final fallbackIsolationExecution = sourcePresentation.render(presentationRenderer, snapshot);
+    final fallbackIsolationUpdate = presentationRenderer.lastUpdate();
     if (presentationView.isolatedSourceCount() != 0
       || presentationView.isolatedNodeCount() != 1
       || fallbackIsolationUpdate == null
@@ -376,10 +376,10 @@ class SceneBindingRuntime {
     presentationView.clearIsolation();
     sourcePresentation.dispose();
     presentationRenderer.dispose();
-    var clippedView = new SceneView().setRoot(group).setViewProjection(Transform.identity())
-      .addClipPlane(1.0, 0.0, 0.0, 0.0),
-      clippedExecution = sceneRenderer.render(snapshot, clippedView),
-      clippedUpdate = sceneRenderer.lastUpdate();
+    final clippedView = SceneView().setRoot(group).setViewProjection(Transform.identity())
+      .addClipPlane(1.0, 0.0, 0.0, 0.0);
+    final clippedExecution = sceneRenderer.render(snapshot, clippedView);
+    final clippedUpdate = sceneRenderer.lastUpdate();
     if (clippedView.clipPlaneCount() != 1
       || clippedUpdate == null
       || clippedUpdate.get_plan_rebuilt() != 0
@@ -387,15 +387,15 @@ class SceneBindingRuntime {
       || std.Int64.toInt(clippedExecution.get_commands()) != 1) {
       return 15;
     }
-    var visibilityPolicy = new SceneViewPolicy().hide(first).show(first).hide(first),
-      materialPolicy = new SceneViewPolicy().setMaterial(second, material)
-        .setMaterial(second, highlight),
-      composedView = new SceneView().setRoot(group).setViewProjection(Transform.identity())
-        .applyPolicy(visibilityPolicy)
-        .applyPolicy(materialPolicy)
-        .addClipPlane(1.0, 0.0, 0.0, 0.6),
-      composedExecution = sceneRenderer.render(snapshot, composedView),
-      composedUpdate = sceneRenderer.lastUpdate();
+    final visibilityPolicy = SceneViewPolicy().hide(first).show(first).hide(first);
+    final materialPolicy = SceneViewPolicy().setMaterial(second, material)
+      .setMaterial(second, highlight);
+    final composedView = SceneView().setRoot(group).setViewProjection(Transform.identity())
+      .applyPolicy(visibilityPolicy)
+      .applyPolicy(materialPolicy)
+      .addClipPlane(1.0, 0.0, 0.0, 0.6);
+    final composedExecution = sceneRenderer.render(snapshot, composedView);
+    final composedUpdate = sceneRenderer.lastUpdate();
     if (visibilityPolicy.visibilityCount() != 1
       || materialPolicy.materialCount() != 1
       || composedUpdate == null
@@ -408,16 +408,16 @@ class SceneBindingRuntime {
     }
     view.setIncludeInvisible(true);
 
-    var movedTransaction = scene.beginTransaction(),
-      transform = Transform.identity().translated(-0.55, 0.0, 0.0);
+    final movedTransaction = scene.beginTransaction();
+    final transform = Transform.identity().translated(-0.55, 0.0, 0.0);
     movedTransaction.setTransform(first, transform);
-    var movedFrame = movedTransaction.commitFrame(),
-      movedChanges = movedFrame.changeSet(),
-      movedSnapshot = movedFrame.sceneSnapshot(),
-      movedExecution = sceneRenderer.renderFrame(movedFrame, view),
-      update = sceneRenderer.lastUpdate();
-    var oldFirstInfo = snapshot.findNode(first),
-      movedFirstInfo = movedSnapshot.findNode(first);
+    final movedFrame = movedTransaction.commitFrame();
+    final movedChanges = movedFrame.changeSet();
+    final movedSnapshot = movedFrame.sceneSnapshot();
+    final movedExecution = sceneRenderer.renderFrame(movedFrame, view);
+    final update = sceneRenderer.lastUpdate();
+    final oldFirstInfo = snapshot.findNode(first);
+    final movedFirstInfo = movedSnapshot.findNode(first);
     if (oldFirstInfo == null || movedFirstInfo == null
       || Math.abs(oldFirstInfo.worldTransform().element(12) + 0.65) > 0.0001
       || Math.abs(movedFirstInfo.worldTransform().element(12) + 0.55) > 0.0001
@@ -429,12 +429,12 @@ class SceneBindingRuntime {
       || std.Int64.toInt(movedExecution.get_commands()) != 2) {
       return 17;
     }
-    var culledTransaction = scene.beginTransaction();
+    final culledTransaction = scene.beginTransaction();
     culledTransaction.setTransform(first, Transform.identity().translated(2.0, 0.0, 0.0));
-    var culledChanges = culledTransaction.commitWithChanges(),
-      culledSnapshot = scene.snapshot(),
-      culledExecution = sceneRenderer.render(culledSnapshot, view, culledChanges),
-      culledUpdate = sceneRenderer.lastUpdate();
+    final culledChanges = culledTransaction.commitWithChanges();
+    final culledSnapshot = scene.snapshot();
+    final culledExecution = sceneRenderer.render(culledSnapshot, view, culledChanges);
+    final culledUpdate = sceneRenderer.lastUpdate();
     if (culledUpdate == null
       || culledUpdate.get_plan_rebuilt() != 0
       || std.Int64.toInt(culledUpdate.get_patched_instances()) != 1
@@ -444,38 +444,38 @@ class SceneBindingRuntime {
       || std.Int64.toInt(culledExecution.get_commands()) != 1) {
       return 22;
     }
-    var restoredTransaction = scene.beginTransaction();
+    final restoredTransaction = scene.beginTransaction();
     restoredTransaction.setTransform(first, Transform.identity().translated(-0.55, 0.0, 0.0));
-    var restoredChanges = restoredTransaction.commitWithChanges(),
-      restoredSnapshot = scene.snapshot();
+    final restoredChanges = restoredTransaction.commitWithChanges();
+    final restoredSnapshot = scene.snapshot();
     sceneRenderer.render(restoredSnapshot, view, restoredChanges);
 
-    var realRuntime = Runtime.start(),
-      windowOptions = new WindowOptions(64, 64);
+    final realRuntime = Runtime.start();
+    final windowOptions = WindowOptions(64, 64);
     windowOptions.title = "Haxeon: NativeKit scene renderer";
     windowOptions.flags = WindowFlags.Resizable;
-    var window = realRuntime.createWindow(windowOptions),
-      surface = window.createSurface(SurfaceOptions.forGpu(64, 64)),
-      ready = false,
-      subscription = realRuntime.events.listen(value -> switch value {
-        case SurfaceReady(source) if (source.rawValue == surface.nativeHandle().rawValue):
-          ready = true;
-        case _:
-      });
-    var deadline = std.time.Clock.unixTime() + 5.0;
+    final window = realRuntime.createWindow(windowOptions);
+    final surface = window.createSurface(SurfaceOptions.forGpu(64, 64));
+    var ready = false;
+    final subscription = realRuntime.events.listen(value -> switch value {
+      case SurfaceReady(source) if (source.rawValue == surface.nativeHandle().rawValue):
+        ready = true;
+      case _:
+    });
+    final deadline = std.time.Clock.unixTime() + 5.0;
     while (!ready && std.time.Clock.unixTime() < deadline)
       realRuntime.events.poll();
     if (!ready) return 18;
-    var renderer:Renderer = Renderer.create(surface).unwrap(),
-      realSceneRenderer = SceneRenderer.create(renderer.nativeHandle()),
-      realExecution = realSceneRenderer.render(snapshot, view);
+    final renderer:Renderer = Renderer.create(surface).unwrap();
+    final realSceneRenderer = SceneRenderer.create(renderer.nativeHandle());
+    final realExecution = realSceneRenderer.render(snapshot, view);
     if (realExecution.get_result() != NativeKitGpu.GpuStatus.Ok
       || std.Int64.toInt(realExecution.get_commands()) != 2
       || std.Int64.toInt(realExecution.get_draw_calls()) != 1
       || std.Int64.toInt(realExecution.get_geometry_resources_created()) != 1) {
       return 19;
     }
-    var realMovedExecution = realSceneRenderer.render(movedSnapshot, view, movedChanges);
+    final realMovedExecution = realSceneRenderer.render(movedSnapshot, view, movedChanges);
     if (realMovedExecution.get_result() != NativeKitGpu.GpuStatus.Ok
       || std.Int64.toInt(realMovedExecution.get_commands()) != 2
       || std.Int64.toInt(realMovedExecution.get_draw_calls()) != 1
@@ -484,8 +484,8 @@ class SceneBindingRuntime {
       || std.Int64.toInt(realMovedExecution.get_instance_records_updated()) != 1) {
       return 20;
     }
-    var pickedFirst = realSceneRenderer.pickPixel(movedSnapshot, 64, 64, 16, 32),
-      pickedSecond = realSceneRenderer.pickPixel(movedSnapshot, 64, 64, 48, 32);
+    final pickedFirst = realSceneRenderer.pickPixel(movedSnapshot, 64, 64, 16, 32);
+    final pickedSecond = realSceneRenderer.pickPixel(movedSnapshot, 64, 64, 48, 32);
     if (!pickedFirst.node().equals(first)
       || !pickedSecond.node().equals(second)
       || pickedFirst.sourceValue() != std.Int64.ofInt(42)
@@ -494,15 +494,15 @@ class SceneBindingRuntime {
       || pickedSecond.subelement() != 42) {
       return 21;
     }
-    var depth = realSceneRenderer.captureDepth(movedSnapshot, view, 64, 64);
+    final depth = realSceneRenderer.captureDepth(movedSnapshot, view, 64, 64);
     if (depth.length != 64 * 64 * 4
       || Math.abs(depth.getFloat((32 * 64 + 16) * 4) - 0.5) > 1e-5
       || Math.abs(depth.getFloat((32 * 64 + 48) * 4) - 0.5) > 1e-5
       || Math.abs(depth.getFloat(0) - 1.0) > 1e-5) {
       return 40;
     }
-    var asyncPickRequest = realSceneRenderer.pickPixelAsync(movedSnapshot, 64, 64, 16, 32),
-      asyncPick:Null<PickResult> = null;
+    final asyncPickRequest = realSceneRenderer.pickPixelAsync(movedSnapshot, 64, 64, 16, 32);
+    var asyncPick:Null<PickResult> = null;
     for (_ in 0...100) {
       switch (asyncPickRequest.poll(movedSnapshot)) {
         case Pending:
@@ -529,15 +529,15 @@ class SceneBindingRuntime {
       return 22;
     }
     asyncPickRequest.dispose();
-    var presentation = ScenePresentation.create(view, highlight, hoverHighlight);
+    final presentation = ScenePresentation.create(view, highlight, hoverHighlight);
     presentation.select(second, SelectionMode.Replace);
-    var presentationFrameTransaction = scene.beginTransaction(),
-      presentationFrameChanges = presentationFrameTransaction.commitWithChanges(),
-      presentationSnapshot = scene.snapshot();
+    final presentationFrameTransaction = scene.beginTransaction();
+    final presentationFrameChanges = presentationFrameTransaction.commitWithChanges();
+    final presentationSnapshot = scene.snapshot();
     presentation.requestHover(realSceneRenderer, presentationSnapshot, 64, 64, 16, 32);
     var presentationExecution = presentation.render(realSceneRenderer, presentationSnapshot,
-      presentationFrameChanges),
-      hoverReady = presentation.interaction.hovered() != null;
+      presentationFrameChanges);
+    var hoverReady = presentation.interaction.hovered() != null;
     for (_ in 0...100) {
       if (hoverReady)
         break;
@@ -546,19 +546,19 @@ class SceneBindingRuntime {
         presentationFrameChanges);
       hoverReady = presentation.interaction.hovered() != null;
     }
-    var presentationUpdate = realSceneRenderer.lastUpdate();
-    var presentationPatchedMaterials = presentationUpdate == null
+    final presentationUpdate = realSceneRenderer.lastUpdate();
+    final presentationPatchedMaterials = presentationUpdate == null
       ? -1 : std.Int64.toInt(presentationUpdate.get_patched_materials());
     presentationSnapshot.dispose();
     presentationFrameChanges.dispose();
-    var nextFrameTransaction = scene.beginTransaction(),
-      nextFrameChanges = nextFrameTransaction.commitWithChanges(),
-      nextFrameSnapshot = scene.snapshot(),
-      nextFrameExecution = presentation.render(realSceneRenderer, nextFrameSnapshot,
-        nextFrameChanges),
-      nextFrameUpdate = realSceneRenderer.lastUpdate();
+    final nextFrameTransaction = scene.beginTransaction();
+    final nextFrameChanges = nextFrameTransaction.commitWithChanges();
+    final nextFrameSnapshot = scene.snapshot();
+    final nextFrameExecution = presentation.render(realSceneRenderer, nextFrameSnapshot,
+      nextFrameChanges);
+    final nextFrameUpdate = realSceneRenderer.lastUpdate();
     // Both nodes keep the one material and carry their tint per instance, so they share a draw.
-    var validPresentationFrames = hoverReady
+    final validPresentationFrames = hoverReady
       && presentation.view.selectionOverrideCount() == 1
       && presentation.view.hoverOverrideCount() == 1
       && presentation.view.materialOverrideCount() == 2
@@ -576,18 +576,18 @@ class SceneBindingRuntime {
     presentation.dispose();
     if (!validPresentationFrames)
       return 28;
-    var gpuClippedView = new SceneView().setRoot(group).setViewProjection(Transform.identity())
-      .addClipPlane(1.0, 0.0, 0.0, 0.6),
-      gpuClippedExecution = realSceneRenderer.render(nextFrameSnapshot, gpuClippedView),
-      gpuClippedUpdate = realSceneRenderer.lastUpdate();
+    final gpuClippedView = SceneView().setRoot(group).setViewProjection(Transform.identity())
+      .addClipPlane(1.0, 0.0, 0.0, 0.6);
+    final gpuClippedExecution = realSceneRenderer.render(nextFrameSnapshot, gpuClippedView);
+    final gpuClippedUpdate = realSceneRenderer.lastUpdate();
     if (gpuClippedUpdate == null
       || gpuClippedUpdate.get_plan_rebuilt() != 0
       || std.Int64.toInt(gpuClippedExecution.get_commands()) != 2
       || std.Int64.toInt(gpuClippedExecution.get_draw_calls()) != 1) {
       return 23;
     }
-    var clippedLeft = realSceneRenderer.pickPixel(nextFrameSnapshot, 64, 64, 8, 32),
-      clippedRight = realSceneRenderer.pickPixel(nextFrameSnapshot, 64, 64, 16, 32);
+    final clippedLeft = realSceneRenderer.pickPixel(nextFrameSnapshot, 64, 64, 8, 32);
+    final clippedRight = realSceneRenderer.pickPixel(nextFrameSnapshot, 64, 64, 16, 32);
     if (clippedLeft.node().stableValue() != std.Int64.ofInt(0)
       || !clippedRight.node().equals(first)
       || clippedRight.subelement() != 42) {
@@ -617,11 +617,11 @@ class SceneBindingRuntime {
     changes.dispose();
     scene.dispose();
 
-    var scaleSession = SceneSession.createHeadless(),
-      scaleScene = scaleSession.scene(),
-      scaleGeometry = scaleScene.createGeometry(),
-      scaleMaterial = scaleScene.createMaterial(),
-      scaleGeometryData = new GeometryData();
+    final scaleSession = SceneSession.createHeadless();
+    final scaleScene = scaleSession.scene();
+    final scaleGeometry = scaleScene.createGeometry();
+    final scaleMaterial = scaleScene.createMaterial();
+    final scaleGeometryData = GeometryData();
     scaleGeometryData.addVertex(-0.01, -0.01, 0.0);
     scaleGeometryData.addVertex(0.01, -0.01, 0.0);
     scaleGeometryData.addVertex(0.0, 0.01, 0.0);
@@ -629,28 +629,28 @@ class SceneBindingRuntime {
     scaleGeometryData.setBounds(-0.01, -0.01, 0.0, 0.01, 0.01, 0.0);
     scaleScene.setGeometryData(scaleGeometry, scaleGeometryData);
     scaleScene.setMaterialData(scaleMaterial, MaterialData.opaque(0.3, 0.8, 0.4));
-    var scaleTransaction = scaleSession.beginTransaction(),
-      scaleLast:Null<NodeId> = null;
+    final scaleTransaction = scaleSession.beginTransaction();
+    var scaleLast:Null<NodeId> = null;
     for (_ in 0...50000) {
-      var node = scaleTransaction.createNode();
+      final node = scaleTransaction.createNode();
       scaleTransaction.setGeometry(node, scaleGeometry);
       scaleTransaction.setMaterial(node, scaleMaterial);
       scaleLast = node;
     }
-    var scaleInitialFrame = scaleSession.commit(scaleTransaction),
-      scaleInitialStats = scaleSession.render(scaleInitialFrame),
-      scaleUpdate = scaleSession.renderer().lastUpdate();
+    final scaleInitialFrame = scaleSession.commit(scaleTransaction);
+    final scaleInitialStats = scaleSession.render(scaleInitialFrame);
+    final scaleUpdate = scaleSession.renderer().lastUpdate();
     if (scaleLast == null
       || std.Int64.toInt(scaleInitialStats.get_commands()) != 50000
       || std.Int64.toInt(scaleInitialStats.get_draw_calls()) != 50000
       || scaleUpdate != null) {
       return 35;
     }
-    var scaleMoveTransaction = scaleSession.beginTransaction();
+    final scaleMoveTransaction = scaleSession.beginTransaction();
     scaleMoveTransaction.setTransform(scaleLast, Transform.identity().translated(0.25, 0.0, 0.0));
-    var scaleMovedFrame = scaleSession.commit(scaleMoveTransaction),
-      scaleMovedStats = scaleSession.render(scaleMovedFrame),
-      scaleMovedUpdate = scaleSession.renderer().lastUpdate();
+    final scaleMovedFrame = scaleSession.commit(scaleMoveTransaction);
+    final scaleMovedStats = scaleSession.render(scaleMovedFrame);
+    final scaleMovedUpdate = scaleSession.renderer().lastUpdate();
     if (scaleMovedUpdate == null
       || scaleMovedUpdate.get_plan_rebuilt() != 0
       || std.Int64.toInt(scaleMovedUpdate.get_patched_instances()) != 1

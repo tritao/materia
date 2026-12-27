@@ -36,7 +36,7 @@ class CncStockController {
   /** Ray spacing of the simulated stock, in metres. */
   static inline final STOCK_SPACING = 0.0005;
 
-  final sources:Map<String, {part:SimulationAssemblyPart, source:CncJobStock}> = new Map();
+  final sources:Map<String, {part:SimulationAssemblyPart, source:CncJobStock}> = Map();
   final allStocks:Array<MachiningStock> = [];
   final completed:Array<CncCompletedStock> = [];
   var showStock:Bool = true;
@@ -50,7 +50,7 @@ class CncStockController {
   var meshingSeconds:Float = 0.0;
   var commandedKind:MoveKind = MoveKind.Rapid;
   var commandedOp = -1;
-  var commandedProvenance = new Provenance(0, 0, 0);
+  var commandedProvenance = Provenance(0, 0, 0);
 
   function new() {}
 
@@ -64,7 +64,7 @@ class CncStockController {
     for (source in job.stockSources) {
       if (!job.stocks.contains(source.occurrence) || sources.exists(source.occurrence))
         throw 'CNC stock geometry has an unexpected occurrence "${source.occurrence}"';
-      var part = assemblyParts.get("project:" + source.occurrence);
+      final part = assemblyParts.get("project:" + source.occurrence);
       if (interfaceManaged
         && !part.freeObject) {
         throw 'Robot-tended CNC stock "${source.occurrence}" must be a free dynamic part';
@@ -87,27 +87,27 @@ class CncStockController {
       || sensor.link < 0) {
       throw 'CNC part-presence input "$presenceSensorId" has no live sensor mount';
     }
-    var range = sensor.maxRange;
+    final range = sensor.maxRange;
     if (!Math.isFinite(range)
       || range <= 0.0) {
       throw 'CNC part-presence input "$presenceSensorId" has no positive sensing range';
     }
-    var mount = AssemblyRobot.compose(simulation.linkPose(machineRobotIndex, sensor.link),
-      new AssemblyFrame(sensor.position.get(0), sensor.position.get(1), sensor.position.get(2), sensor.rotation.get(0),
+    final mount = AssemblyRobot.compose(simulation.linkPose(machineRobotIndex, sensor.link),
+      AssemblyFrame(sensor.position.get(0), sensor.position.get(1), sensor.position.get(2), sensor.rotation.get(0),
       sensor.rotation.get(1), sensor.rotation.get(2), sensor.rotation.get(3)));
-    var direction = AssemblyRobot.rotate(mount.rotation, [0.0, 0.0, 1.0]);
-    var center = [for (axis in 0...3) mount.position[axis] + direction[axis] * range * 0.5];
-    var volume = new Transform3(center[0],
+    final direction = AssemblyRobot.rotate(mount.rotation, [0.0, 0.0, 1.0]);
+    final center = [for (axis in 0...3) mount.position[axis] + direction[axis] * range * 0.5];
+    final volume = Transform3(center[0],
       center[1],
       center[2],
       mount.rotation[0],
       mount.rotation[1],
       mount.rotation[2],
       mount.rotation[3]);
-    var halfExtents = [range, range, range * 0.5];
+    final halfExtents = [range, range, range * 0.5];
     var selected:Null<String> = null;
     for (occurrence in job.stocks) {
-      var candidate = sources.get(occurrence);
+      final candidate = sources.get(occurrence);
       if (candidate == null) throw 'CNC stock "$occurrence" has no simulated body';
       if (candidate.part.overlapsVolume(volume, halfExtents)) {
         if (selected
@@ -125,10 +125,10 @@ class CncStockController {
   static function targetForStock(job:CncJob,
       occurrence:String):Null<{positions:Array<Float>, indices:Array<Int>}> {
     if (job.targets == null) return job.target;
-    var positions:Array<Float> = [], indices:Array<Int> = [];
+    final positions:Array<Float> = [], indices:Array<Int> = [];
     for (target in job.targets) {
       if (target.stock == occurrence) {
-        var base = (positions.length / 3).toInt();
+        final base = (positions.length / 3).toInt();
         for (value in target.positions) positions.push(value);
         for (index in target.indices) indices.push(base + index);
       }
@@ -142,10 +142,10 @@ class CncStockController {
       toolsByNumber:Map<Int, Tool>,
       spindlePart:SimulationAssemblyPart):Void {
     if (active != null) throw 'CNC stock "$activeOccurrence" is still active at the next cycle start';
-    var selected = sources.get(occurrence);
+    final selected = sources.get(occurrence);
     if (selected == null) throw 'CNC job selected undeclared stock "$occurrence"';
-    var source = selected.source;
-    var cut = new MachiningStock(source.minimum,
+    final source = selected.source;
+    final cut = MachiningStock(source.minimum,
       source.maximum,
       source.center,
       job.stockSpacing ?? STOCK_SPACING,
@@ -163,21 +163,21 @@ class CncStockController {
     allStocks.push(cut);
     commandedKind = MoveKind.Rapid;
     commandedOp = -1;
-    commandedProvenance = new Provenance(0, 0, 0);
+    commandedProvenance = Provenance(0, 0, 0);
   }
 
   function follow(at:{op:Int, distance:Float},
       provenance:Null<Provenance>,
       hasContinuation:Bool,
       kindBySource:Map<Provenance, MoveKind>):Void {
-    var cutting = active;
+    final cutting = active;
     if (cutting == null) return;
-    var clock = std.time.Clock.unixTime();
+    final clock = std.time.Clock.unixTime();
     // Restart approaches are authored MoveL feeds, with no original G-code
     // provenance. Preserve that cutting mode while feeding back into the cut.
-    var kind = hasContinuation && at.op < 0 ? MoveKind.Cut : provenance == null ? null : kindBySource.get(provenance);
-    var now = kind ?? MoveKind.Rapid;
-    var nowProvenance = provenance ?? new Provenance(0, 0, 0);
+    final kind = hasContinuation && at.op < 0 ? MoveKind.Cut : provenance == null ? null : kindBySource.get(provenance);
+    final now = kind ?? MoveKind.Rapid;
+    final nowProvenance = provenance ?? Provenance(0, 0, 0);
     if ((commandedKind == MoveKind.Rapid || commandedKind == MoveKind.Link || commandedKind == MoveKind.Retract)
       && now != MoveKind.Rapid && now != MoveKind.Link && now != MoveKind.Retract) {
       cutting.follow(now,
@@ -195,17 +195,18 @@ class CncStockController {
 
   /** Persists the finished contour and the matching inertial mass on the blank occurrence. */
   function finish(project:SessionBuildContext):Void {
-    var cut = active, occurrence = activeOccurrence;
+    final cut = active;
+    final occurrence = activeOccurrence;
     if (cut == null || occurrence == null) return;
-    var selected = sources.get(occurrence);
+    final selected = sources.get(occurrence);
     if (selected == null) throw 'Finished CNC stock "$occurrence" lost its physical definition';
-    var geometry = cut.geometry();
+    final geometry = cut.geometry();
     project.runtimeGeometry().setRuntimeGeometry("project:" + occurrence, geometry);
-    var finishedMass = cut.stock.volume() * selected.source.density;
+    final finishedMass = cut.stock.volume() * selected.source.density;
     selected.part.setMass(finishedMass);
-    var targetMass = cut.target == null ? 0.0 : cut.target.volume() * selected.source.density;
-    var massError = targetMass <= 0.0 ? 0.0 : Math.abs(finishedMass - targetMass) / targetMass;
-    var deviation = cut.target == null ? {
+    final targetMass = cut.target == null ? 0.0 : cut.target.volume() * selected.source.density;
+    final massError = targetMass <= 0.0 ? 0.0 : Math.abs(finishedMass - targetMass) / targetMass;
+    final deviation = cut.target == null ? {
       leftover: 0.0, gouge: 0.0
     } : cut.deviation();
     completed.push({
@@ -226,10 +227,11 @@ class CncStockController {
   }
 
   function present(project:SessionBuildContext, simulationTime:Float):Void {
-    var cut = shown, id = stockObject;
+    final cut = shown;
+    final id = stockObject;
     if (cut == null || id == null || !showStock) return;
-    var clock = std.time.Clock.unixTime();
-    var chunks = cut.takePreview();
+    final clock = std.time.Clock.unixTime();
+    final chunks = cut.takePreview();
     if (chunks != null) project.runtimeGeometry().setRuntimeGeometryParts(id, cut.previewChunks(), chunks);
     if (cut.hasChanged() && (simulationTime - shownAt >= STOCK_REFRESH || simulationTime < shownAt)
       && cut.refreshPreview()) {

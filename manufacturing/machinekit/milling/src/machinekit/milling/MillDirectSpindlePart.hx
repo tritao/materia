@@ -14,20 +14,20 @@ import machinekit.milling.MillDirectSpindle as D;
  * cylinder and piston on the motor's rear, and the reserved rotary-union envelope above them.
  */
 class MillDirectSpindlePart extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final role:String;
 
   public static function roles():Array<String> return ["adapter", "coupling", "drawbar", "cylinder", "piston", "union"];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.direct-spindle-part",
+    return recipe.get(() -> ComponentType("machinekit.milling.direct-spindle-part",
       [P.choice("role", roles(), "adapter")],
-      v -> new MillDirectSpindlePart(v))
+      v -> MillDirectSpindlePart(v))
       .numbered(v -> "DIRECT-BT30-" + v.token("role").toUpperCase()));
   }
 
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve([P.choice("role", roles(), "adapter")], overrides);
+    final v = P.resolve([P.choice("role", roles(), "adapter")], overrides);
     role = v.token("role");
     super("DIRECT-BT30-" + role.toUpperCase(), switch role {
       case "adapter": "Motor adapter and coupling housing — assumed interfaces";
@@ -67,8 +67,8 @@ class MillDirectSpindlePart extends MachineComponent {
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     return switch role {
       case "adapter":
-        var top = D.FACE - MillSpindleServo.FLANGE;
-        var cuts:Array<Feature> = [
+        final top = D.FACE - MillSpindleServo.FLANGE;
+        final cuts:Array<Feature> = [
           b.label(b.cylinderZ(D.COUPLING_RADIUS + 1.5, top - 1, D.FACE + 1), "Coupling bore"),
           b.label(b.cylinderZ(114.3 / 2 + 0.25, D.FACE - 4.5, D.FACE + 1), "Motor pilot")
         ];
@@ -76,7 +76,7 @@ class MillDirectSpindlePart extends MachineComponent {
           cuts.push(b.label(b.cylinderZ(2.75, Bt30Cartridge.REAR - 1, D.ADAPTER_FLANGE + 1, p[0], p[1]),
             'Cartridge bolt ${k + 1}'));
         }
-        var servoMounting = new MillSpindleServo().mounting();
+        final servoMounting = MillSpindleServo().mounting();
         if (servoMounting == null) throw "MillSpindleServo has no mounting flange";
         for (k => p in servoMounting.holes)
           cuts.push(b.label(b.cylinderZ(5.1, top - 1, D.FACE + 1, p.x, p.y), 'Motor bolt ${k + 1}'));
@@ -85,7 +85,7 @@ class MillDirectSpindlePart extends MachineComponent {
           cuts.push(b.label(b.boxBetween(-30, 30, side * 50 - 15, side * 50 + 15,
             D.COUPLING_BOTTOM + 10, D.COUPLING_TOP - 10), side < 0 ? "Front window" : "Rear window"));
         }
-        var housing = b.unionAll([
+        final housing = b.unionAll([
           ring(b, 55, 35, Bt30Cartridge.REAR, D.ADAPTER_FLANGE, "Cartridge flange"),
           ring(b, 55, 45, D.ADAPTER_FLANGE - 1, top + 1, "Collar"),
           slab(b, MillSpindleServo.FRAME, top, D.FACE, "Motor flange")
@@ -108,10 +108,10 @@ class MillDirectSpindlePart extends MachineComponent {
           b.label(b.cylinderZ(7, 68, 71), "Gripper collar")
         ]), "Drawbar");
       case "cylinder":
-        var bottom = D.CYLINDER_BOTTOM,
-          top = bottom + MillDrawbarLayout.HEIGHT,
-          width = MillDrawbarLayout.WIDTH,
-          cap = MillDrawbarLayout.CAP;
+        final bottom = D.CYLINDER_BOTTOM;
+        final top = bottom + MillDrawbarLayout.HEIGHT;
+        final width = MillDrawbarLayout.WIDTH;
+        final cap = MillDrawbarLayout.CAP;
         b.label(b.unionAll([
           b.label(b.cutAll(slab(b, width, bottom, bottom + cap, "Lower cap"),
             [b.cylinderZ(10.5, bottom - 1, bottom + cap + 1)], ["Rod bore"]), "Bored lower cap"),
@@ -119,13 +119,14 @@ class MillDirectSpindlePart extends MachineComponent {
           ring(b, MillDrawbarLayout.BORE / 2 + 5, MillDrawbarLayout.BORE / 2, bottom + cap, top - cap, "Barrel")
         ]), "Release cylinder");
       case "piston":
-        var bottom = D.PISTON_BOTTOM, top = bottom + MillDrawbarLayout.PISTON_THICKNESS;
+        final bottom = D.PISTON_BOTTOM;
+        final top = bottom + MillDrawbarLayout.PISTON_THICKNESS;
         b.label(b.unionAll([
           ring(b, MillDrawbarLayout.BORE / 2 - 0.5, 10, bottom, top, "Piston"),
           b.label(b.cylinderZ(10, D.DRAWBAR_TOP + D.RELEASE_GAP, top), "Rod")
         ]), "Piston and rod");
       default:
-        var bottom = D.CYLINDER_BOTTOM + MillDrawbarLayout.HEIGHT;
+        final bottom = D.CYLINDER_BOTTOM + MillDrawbarLayout.HEIGHT;
         b.label(b.cylinderZ(25, bottom, bottom + 60), "Rotary-union envelope");
     };
   }

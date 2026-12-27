@@ -28,15 +28,15 @@ import std.test.Expect;
   Expect.that(variantSource != source);
   final variant = HousingMeasures.read(FramingPipeline.load(variantSource).unwrap()).unwrap();
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  final original = new HousingCost(baseline, rates);
-  final current = new HousingCost(variant, rates);
+  final original = HousingCost(baseline, rates);
+  final current = HousingCost(variant, rates);
   Expect.that(Math.abs(baseline.get("steel_kg") - 2673.367) < 0.01);
   Expect.that(variant.get("steel_kg") > baseline.get("steel_kg"));
   Expect.that(current.hours < original.hours);
   Expect.that(current.get("self_house") < original.get("self_house"));
   Expect.that(current.csv(baseline).contains("11.34,9.18,-2.16"));
   final offer = HousingPrices.parse(HousingPrices.defaults().replace("3.96", "4.96")).unwrap();
-  final revised = new HousingCost(variant, offer);
+  final revised = HousingCost(variant, offer);
   Expect.that(revised.get("kit") > current.get("kit"));
   Expect.that(original.get("kit") > 14000.0);
 }

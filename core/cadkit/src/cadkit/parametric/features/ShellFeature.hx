@@ -15,16 +15,12 @@ import cadkit.parametric.SelectionRecipe;
 import std.collections.ReadonlyArray;
 
 class ShellFeature extends Feature {
-  public final source:Feature;
   public final thickness:Parameter;
-  public final selection:SelectionRecipe;
 
-  public function new(source:Feature, thickness:Float, selection:SelectionRecipe) {
+  public function new(public final source:Feature, thickness:Float, public final selection:SelectionRecipe) {
     super();
-    if (selection.kind != "face") throw new ParametricError("shell requires a face selection");
-    this.source = source;
-    this.selection = selection;
-    this.thickness = new Parameter(this, "shell.thickness", thickness, Math.NEGATIVE_INFINITY, false,
+    if (selection.kind != "face") throw ParametricError("shell requires a face selection");
+    this.thickness = Parameter(this, "shell.thickness", thickness, Math.NEGATIVE_INFINITY, false,
       Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
 
@@ -42,7 +38,7 @@ class ShellFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var shape = context.shape(source);
-    var faces = selection.resolve(shape);
+    final faces = selection.resolve(shape);
     var solid:Null<Shape> = null;
     defer {
       solid?.close();
@@ -51,12 +47,12 @@ class ShellFeature extends Feature {
     if (shape.kind() != CadKit.ShapeKind.Solid) {
       if (shape.subshapeCount(CadKit.ShapeKind.Solid)
         != 1) {
-        throw new ParametricError("shell requires exactly one solid");
+        throw ParametricError("shell requires exactly one solid");
       }
       solid = shape.subshape(CadKit.ShapeKind.Solid, 0);
       shape = solid;
     }
-    var result = EvaluationResult.fromOperation(new Operation(CadKit.shellOperationChecked(shape.borrowHandle(),
+    final result = EvaluationResult.fromOperation(Operation(CadKit.shellOperationChecked(shape.borrowHandle(),
       Model.refs(faces), thickness.value),
       [context.shape(source)]));
     return result;

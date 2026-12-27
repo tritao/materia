@@ -69,13 +69,13 @@ class BeltDriveBlueprint {
   static final CARRIAGE_HEIGHT:Length = Length.mm(22.0);
 
   static final BELTS:Array<BeltSpecRow> = [
-    new BeltSpecRow("GT2-6", Length.mm(2.0), Length.mm(6.0), Length.mm(500.0), "nema17", Length.mm(42.0),
+    BeltSpecRow("GT2-6", Length.mm(2.0), Length.mm(6.0), Length.mm(500.0), "nema17", Length.mm(42.0),
       Length.mm(48.0), Power.watts(60.0), AngularVelocity.rpm(1200.0), AngularVelocity.rpm(2500.0),
       Voltage.volts(24.0), Mass.kg(0.015)),
-    new BeltSpecRow("GT2-10", Length.mm(2.0), Length.mm(10.0), Length.mm(900.0), "nema23", Length.mm(56.0),
+    BeltSpecRow("GT2-10", Length.mm(2.0), Length.mm(10.0), Length.mm(900.0), "nema23", Length.mm(56.0),
       Length.mm(56.0), Power.watts(150.0), AngularVelocity.rpm(1500.0), AngularVelocity.rpm(3000.0),
       Voltage.volts(48.0), Mass.kg(0.025)),
-    new BeltSpecRow("HTD3M", Length.mm(3.0), Length.mm(15.0), Length.mm(1500.0), "nema23", Length.mm(56.0),
+    BeltSpecRow("HTD3M", Length.mm(3.0), Length.mm(15.0), Length.mm(1500.0), "nema23", Length.mm(56.0),
       Length.mm(76.0), Power.watts(250.0), AngularVelocity.rpm(1800.0), AngularVelocity.rpm(3500.0),
       Voltage.volts(48.0), Mass.kg(0.045))
   ];
@@ -118,9 +118,9 @@ class BeltDriveBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<BeltDriveParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid BeltDriveParams: $error');
+      case Err(error): throw Exception('Invalid BeltDriveParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -134,28 +134,28 @@ class BeltDriveBlueprint {
     final row = beltSpec(beltType);
 
     final controls:Map<String, FieldControl> = [
-      "spanX" => new FieldControl(new ParameterHints([], 100.0, 1500.0, false), true, true,
+      "spanX" => FieldControl(ParameterHints([], 100.0, 1500.0, false), true, true,
         Number(350.0, Length.DIMENSION)),
-      "spanY" => new FieldControl(new ParameterHints([], 100.0, 1500.0, false), true, true,
+      "spanY" => FieldControl(ParameterHints([], 100.0, 1500.0, false), true, true,
         Number(350.0, Length.DIMENSION)),
-      "beltType" => new FieldControl(new ParameterHints(beltChoices(), null, null, true), true, true,
+      "beltType" => FieldControl(ParameterHints(beltChoices(), null, null, true), true, true,
         Text("GT2-6")),
-      "pulleyTeeth" => new FieldControl(new ParameterHints([], 16.0, 40.0, false), true, true, Number(20.0, "")),
-      "headX" => new FieldControl(new ParameterHints([], 0.0, spanX, false), true, true,
+      "pulleyTeeth" => FieldControl(ParameterHints([], 16.0, 40.0, false), true, true, Number(20.0, "")),
+      "headX" => FieldControl(ParameterHints([], 0.0, spanX, false), true, true,
         Number(0.0, Length.DIMENSION)),
-      "headY" => new FieldControl(new ParameterHints([], 0.0, spanY, false), true, true,
+      "headY" => FieldControl(ParameterHints([], 0.0, spanY, false), true, true,
         Number(0.0, Length.DIMENSION))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (row == null) {
-      findings.push(new ComponentDiagnostic("belt-drive.belt-type.unknown", "beltType",
+      findings.push(ComponentDiagnostic("belt-drive.belt-type.unknown", "beltType",
         'Unknown belt type "$beltType"', Error));
     } else {
       final spanWarn = beltSpanFinding(Length.mm(spanX), Length.mm(spanY), row);
       if (spanWarn != null) findings.push(spanWarn);
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -225,9 +225,9 @@ class BeltDriveBlueprint {
     // Exact outer-surface DatumFrame ports (`head_carriage` tracks headX/headY).
     final baseMountPose = BlueprintPose.identity();
     final headCarriagePose = BlueprintPose.translate(toolX, toolY, carriageTopZ);
-    final motorAPowerPose = new BlueprintPose(motorAX, round3(outerY * 0.5 + motorSize), round3(motorH * 0.5), -1.0,
+    final motorAPowerPose = BlueprintPose(motorAX, round3(outerY * 0.5 + motorSize), round3(motorH * 0.5), -1.0,
       0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0);
-    final motorBPowerPose = new BlueprintPose(motorBX, round3(outerY * 0.5 + motorSize), round3(motorH * 0.5), -1.0,
+    final motorBPowerPose = BlueprintPose(motorBX, round3(outerY * 0.5 + motorSize), round3(motorH * 0.5), -1.0,
       0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0);
 
     final ratedTorque:Torque = row.motorPower / row.ratedSpeed;
@@ -264,9 +264,9 @@ class BeltDriveBlueprint {
       ])
     ];
 
-    final motorAFacet = new MotorDriveFacet(row.motorSeries + "-A", row.motorPower, ratedTorque, peakTorque,
+    final motorAFacet = MotorDriveFacet(row.motorSeries + "-A", row.motorPower, ratedTorque, peakTorque,
       row.ratedSpeed, row.maxSpeed, false, "IP54", row.busVoltage, ratedCurrent, "head_carriage", "motor_a_power");
-    final motorBFacet = new MotorDriveFacet(row.motorSeries + "-B", row.motorPower, ratedTorque, peakTorque,
+    final motorBFacet = MotorDriveFacet(row.motorSeries + "-B", row.motorPower, ratedTorque, peakTorque,
       row.ratedSpeed, row.maxSpeed, false, "IP54", row.busVoltage, ratedCurrent, "head_carriage", "motor_b_power");
 
     final baseBoltedFace = BoltedFaceFacet.clamped("base_mount", baseMountPose,
@@ -281,7 +281,7 @@ class BeltDriveBlueprint {
       motorBFacet.toFacet(),
       baseBoltedFace.toFacet(),
       carriageBoltedFace.toFacet(),
-      new BlueprintFacet("machinekit.belt-drive-spec", [
+      BlueprintFacet("machinekit.belt-drive-spec", [
         "kinematics" => Text("CoreXY"),
         "spanX" => Number(round3(spanXMm), Length.DIMENSION),
         "spanY" => Number(round3(spanYMm), Length.DIMENSION),
@@ -296,7 +296,7 @@ class BeltDriveBlueprint {
         "outerY" => Number(outerY, Length.DIMENSION),
         "estimatedMass" => Number(round3(estMass.toKg()), Mass.DIMENSION)
       ]),
-      new BlueprintFacet("machinekit.purchasing", [
+      BlueprintFacet("machinekit.purchasing", [
         "policy" => Text("make-assembly"),
         "category" => Text("xy-gantry"),
         "manufacturer" => Text("MachineKit Motion"),
@@ -308,7 +308,7 @@ class BeltDriveBlueprint {
         "pulleyCount" => Number(2.0, ""),
         "mass" => Number(round3(estMass.toKg()), Mass.DIMENSION)
       ]),
-      new BlueprintFacet("materialkit.material", [
+      BlueprintFacet("materialkit.material", [
         "id" => Text("aluminum-6061"),
         "frame" => Text("aluminum-6061"),
         "belt" => Text("neoprene-fiberglass")
@@ -319,13 +319,13 @@ class BeltDriveBlueprint {
     final spanWarn = beltSpanFinding(spanX, spanY, row);
     if (spanWarn != null) findings.push(spanWarn);
 
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 
   static function beltSpanFinding(spanX:Length, spanY:Length, row:BeltSpecRow):Null<ComponentDiagnostic> {
     final maxSpan = spanX.max(spanY);
     if (maxSpan <= row.maxRecommendedSpan) return null;
-    return new ComponentDiagnostic("belt-drive.belt.undersized", "beltType",
+    return ComponentDiagnostic("belt-drive.belt.undersized", "beltType",
       '${row.beltType} over ${maxSpan.toMm()} mm span exceeds ${row.maxRecommendedSpan.toMm()} mm limit; consider a wider belt',
       Warning);
   }
@@ -336,7 +336,7 @@ class BeltDriveBlueprint {
   }
 
   static function box(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature {
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(round3(x), Length.DIMENSION),
       "y" => Number(round3(y), Length.DIMENSION),
       "z" => Number(round3(z), Length.DIMENSION),
@@ -348,7 +348,7 @@ class BeltDriveBlueprint {
 
   static function cylinderZ(id:String, ox:Float, oy:Float, fromZ:Float, toZ:Float,
       diameter:Float):BlueprintFeature {
-    return new BlueprintFeature(id, "cylinder", [
+    return BlueprintFeature(id, "cylinder", [
       "diameter" => Number(round3(diameter), Length.DIMENSION),
       "ox" => Number(round3(ox), Length.DIMENSION),
       "oy" => Number(round3(oy), Length.DIMENSION),

@@ -16,25 +16,25 @@ class HobberCell {
   public static function shellGroup(path:String):String return ENCLOSURE_GROUP + "/" + path;
 
   public static function build(machine:FlexsplineHobber):HobberInstalledCell {
-    var fit = HobberEnclosureFit.fit(machine),
-      shell = new GeneratedEnclosure(fit.layout, {
-        halfWidth: hobber.HobberChipCover.OUTER_HALF_WIDTH + machinekit.enclosure.TraySeat.SEAM,
-        rearY: hobber.HobberChipCover.REAR_END
-      }),
-      assembly = new MachineAssembly();
+    final fit = HobberEnclosureFit.fit(machine);
+    final shell = GeneratedEnclosure(fit.layout, {
+      halfWidth: hobber.HobberChipCover.OUTER_HALF_WIDTH + machinekit.enclosure.TraySeat.SEAM,
+      rearY: hobber.HobberChipCover.REAR_END
+    });
+    final assembly = MachineAssembly();
     assembly.includeAsGroup("Machine", "machine", machine);
     assembly.includeAsGroup(ENCLOSURE_GROUP, SHELL_ID, shell);
     HobberEnclosureMounts.install(assembly, shell, machine.skeleton);
     HobberTrayMounts.install(assembly, shell, machine.skeleton);
     for (name in machine.portNames()) {
-      var port = machine.port(name, "machine");
+      final port = machine.port(name, "machine");
       assembly.exposePort(name, port.instanceId, port.portName);
     }
-    var uses:Array<PanelUse> = [];
+    final uses:Array<PanelUse> = [];
     for (m in shell.components()) {
       final panel = m.component as? machinekit.enclosure.EnclosurePanel;
       if (panel == null) continue;
-      var zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window,
+      final zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window,
         Impact, Splash] : m.id.startsWith("tray") ? [Chute] : [Splash];
       uses.push({
         panelId: m.id,
@@ -44,7 +44,7 @@ class HobberCell {
         seamsSealed: false
       });
     }
-    var qualificationIssues = EnclosureRules.check(uses,
+    final qualificationIssues = EnclosureRules.check(uses,
       {
         process: WetMachining,
         maximumTemperatureC: 60,

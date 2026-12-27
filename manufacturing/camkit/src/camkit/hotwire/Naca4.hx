@@ -6,31 +6,25 @@ package camkit.hotwire;
  * edge form (its last thickness coefficient -0.1036 instead of -0.1015), so the outline meets itself there.
  */
 class Naca4 {
-  public final camber:Float;
-  public final camberPosition:Float;
-  public final thickness:Float;
 
-  public function new(camber:Float, camberPosition:Float, thickness:Float) {
+  public function new(public final camber:Float, public final camberPosition:Float, public final thickness:Float) {
     if (!(camber >= 0) || !(camber < 0.1) || !(thickness > 0) || !(thickness < 0.4)
       || (camber > 0 && !(camberPosition > 0 && camberPosition < 1))) {
       throw "A NACA 4-digit section needs a camber under 10 %, its position inside the chord and a thickness under 40 %";
     }
-    this.camber = camber;
-    this.camberPosition = camberPosition;
-    this.thickness = thickness;
   }
 
   /** The aerofoil a 4-digit code names, "2412" or "0012". */
   public static function parse(code:String):Naca4 {
-    var bytes = code.utf8Bytes();
+    final bytes = code.utf8Bytes();
     if (bytes.length != 4) throw 'A NACA 4-digit code has four digits, not "$code"';
-    var digits:Array<Int> = [];
+    final digits:Array<Int> = [];
     for (i in 0...4) {
-      var digit = bytes.get(i) - "0".code;
+      final digit = bytes.get(i) - "0".code;
       if (digit < 0 || digit > 9) throw 'A NACA 4-digit code has four digits, not "$code"';
       digits.push(digit);
     }
-    return new Naca4(digits[0] / 100, digits[1] / 10, (digits[2] * 10 + digits[3]) / 100);
+    return Naca4(digits[0] / 100, digits[1] / 10, (digits[2] * 10 + digits[3]) / 100);
   }
 
   /** Half thickness at `x` (a share of the chord), as a share of the chord. */
@@ -41,8 +35,8 @@ class Naca4 {
   /** The mean camber line's height and slope at `x`. */
   public function camberLine(x:Float):{height:Float, slope:Float} {
     if (camber == 0) return {height: 0.0, slope: 0.0};
-    var m = camber;
-    var p = camberPosition;
+    final m = camber;
+    final p = camberPosition;
     return x < p ? {height: m / (p * p) * (2 * p * x - x * x), slope: 2 * m / (p * p) * (p - x)}
       : {
         height: m / ((1 - p) * (1 - p)) * (1 - 2 * p + 2 * p * x - x * x),
@@ -58,16 +52,16 @@ class Naca4 {
   public function section(chord:Float, perSide:Int = 60):Array<{x:Float, y:Float}> {
     if (!(chord > 0) || perSide < 4) throw "A NACA section needs a positive chord and at least four intervals a side";
     function surface(x:Float, upper:Bool):{x:Float, y:Float} {
-      var line = camberLine(x);
-      var half = halfThickness(x);
-      var angle = Math.atan(line.slope);
-      var side = upper ? 1.0 : -1.0;
+      final line = camberLine(x);
+      final half = halfThickness(x);
+      final angle = Math.atan(line.slope);
+      final side = upper ? 1.0 : -1.0;
       return {
         x: chord * (x - side * half * Math.sin(angle)),
         y: chord * (line.height + side * half * Math.cos(angle))
       };
     }
-    var points:Array<{x:Float, y:Float}> = [];
+    final points:Array<{x:Float, y:Float}> = [];
     // Upper surface from the trailing edge (beta = pi) to the leading edge (beta = 0), then the lower one back.
     for (i in 0...perSide + 1) points.push(surface((1 + Math.cos(Math.PI * i / perSide)) / 2, true));
     for (i in 1...perSide) points.push(surface((1 - Math.cos(Math.PI * i / perSide)) / 2, false));

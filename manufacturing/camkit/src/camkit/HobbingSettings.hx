@@ -29,7 +29,7 @@ class HobbingSettings {
   public var stoppedSignal:String = "hob.stopped";
   public function new() {}
   public function copy():HobbingSettings {
-    var r = new HobbingSettings {
+    final r = HobbingSettings {
       cuttingSpeed,
       feedPerRevolution,
       climb,

@@ -26,41 +26,41 @@ class EndEffectorBridge {
       boxCollision:Bool = false):Tool {
     if (endEffector == null) throw "End effector is required";
     endEffector.validate();
-    var solved = endEffector.solve(state);
-    var transform = EndEffectorFrames.toRobotFrame(endEffector.mountTFrame(frameName, state, solved));
-    var properties = endEffector.massPropertiesAtMount(state, solved);
+    final solved = endEffector.solve(state);
+    final transform = EndEffectorFrames.toRobotFrame(endEffector.mountTFrame(frameName, state, solved));
+    final properties = endEffector.massPropertiesAtMount(state, solved);
     if (properties.unaccounted.length
       != 0) {
       throw 'End effector has unaccounted BOM mass: ${properties.unaccounted.join(", ")}';
     }
     if (!Math.isFinite(properties.mass) || properties.mass <= 0) throw "End effector requires positive mass";
-    var centre = EndEffectorFrames.pointYToZ(properties.centreOfMass.x,
+    final centre = EndEffectorFrames.pointYToZ(properties.centreOfMass.x,
       properties.centreOfMass.y,
       properties.centreOfMass.z);
-    var tensor = properties.inertia;
-    var inertia = tensor == null ? null : new Inertia3(tensor.xx * 1e-6,
+    final tensor = properties.inertia;
+    final inertia = tensor == null ? null : Inertia3(tensor.xx * 1e-6,
       tensor.xy * 1e-6,
       tensor.xz * 1e-6,
       tensor.yy * 1e-6,
       tensor.yz * 1e-6,
-      tensor.zz * 1e-6).rotated(new Quat(Math.sqrt(0.5),
+      tensor.zz * 1e-6).rotated(Quat(Math.sqrt(0.5),
       0,
       0,
       Math.sqrt(0.5)));
-    var mass = new MassProperties(properties.mass,
-      new Vec3(Millimetres.of(centre.x).toMetres().value,
+    final mass = MassProperties(properties.mass,
+      Vec3(Millimetres.of(centre.x).toMetres().value,
       Millimetres.of(centre.y).toMetres().value,
       Millimetres.of(centre.z).toMetres().value),
       inertia);
     var collision:Array<CollisionShape>;
     if (boxCollision) {
-      var bounds = envelopeBox(endEffector, solved);
+      final bounds = envelopeBox(endEffector, solved);
       collision = ToolGeometry.box(bounds.halfExtents, bounds.centre);
     } else {
-      var result = EndEffectorCollision.pieces(endEffector, state, collisionOptions, solved);
+      final result = EndEffectorCollision.pieces(endEffector, state, collisionOptions, solved);
       collision = ToolGeometry.convex([for (piece in result.pieces) piece.vertices], result.padding);
     }
-    return new Tool(id ?? frameName, frameName, transform, collision, properties.mass, mass);
+    return Tool(id ?? frameName, frameName, transform, collision, properties.mass, mass);
   }
 
   /** Axis-aligned bounds of all component envelopes in the robot flange frame. */
@@ -68,27 +68,27 @@ class EndEffectorBridge {
     centre:Vec3,
     halfExtents:Vec3
   } {
-    var mountInverse = AssemblyFrames.inverse(solved.mountWorld);
+    final mountInverse = AssemblyFrames.inverse(solved.mountWorld);
     var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
     var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
     for (member in endEffector.components()) {
       if (endEffector.collisionExcluded(member.id)) continue;
-      var part = member.component.geometry(Envelope);
+      final part = member.component.geometry(Envelope);
       var bounds:CadKit.Bounds;
       {
         defer part.close();
         bounds = part.shape.bounds();
       }
-      var min = bounds.get_min(), max = bounds.get_max();
-      var pose = solved.poses.get(member.id);
+      final min = bounds.get_min(), max = bounds.get_max();
+      final pose = solved.poses.get(member.id);
       if (pose == null) throw 'Missing solved pose for "${member.id}"';
-      var relative = AssemblyFrames.compose(mountInverse, pose);
+      final relative = AssemblyFrames.compose(mountInverse, pose);
       for (x in [min.get_x(),
         max.get_x()]) {
         for (y in [min.get_y(), max.get_y()]) {
           for (z in [min.get_z(), max.get_z()]) {
-            var point = AssemblyFrames.transformPoint(relative, x, y, z);
-            var robot = EndEffectorFrames.pointYToZ(point.x, point.y, point.z);
+            final point = AssemblyFrames.transformPoint(relative, x, y, z);
+            final robot = EndEffectorFrames.pointYToZ(point.x, point.y, point.z);
             minX = Math.min(minX, robot.x);
             minY = Math.min(minY, robot.y);
             minZ = Math.min(minZ, robot.z);
@@ -101,10 +101,10 @@ class EndEffectorBridge {
     }
     if (!Math.isFinite(minX) || !Math.isFinite(maxX)) throw "End effector needs envelope geometry for collision";
     return {
-      centre: new Vec3(Millimetres.of((minX + maxX) * 0.5).toMetres().value,
+      centre: Vec3(Millimetres.of((minX + maxX) * 0.5).toMetres().value,
         Millimetres.of((minY + maxY) * 0.5).toMetres().value,
         Millimetres.of((minZ + maxZ) * 0.5).toMetres().value),
-      halfExtents: new Vec3(Millimetres.of((maxX - minX) * 0.5).toMetres().value,
+      halfExtents: Vec3(Millimetres.of((maxX - minX) * 0.5).toMetres().value,
         Millimetres.of((maxY - minY) * 0.5).toMetres().value,
         Millimetres.of((maxZ - minZ) * 0.5).toMetres().value)
     };

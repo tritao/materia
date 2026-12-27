@@ -10,7 +10,7 @@ import std.bytes.Bytes;
 class RobotClientSmoke {
   public static function run(host:String, port:Int):Void {
     verifyFrameCodec();
-    var client = new RobotClient("materia-cli", "controller", IntegrationCredentials.controller());
+    final client = RobotClient("materia-cli", "controller", IntegrationCredentials.controller());
     var targetStateReceived = false;
     var targetSent = false;
     var stateCount = 0;
@@ -22,7 +22,7 @@ class RobotClientSmoke {
       client.connect(host, port);
       var attempts = 0;
       while (!targetStateReceived && attempts < 500) {
-        var hadEvent = client.poll();
+        final hadEvent = client.poll();
         if (client.isReady() && !targetSent) {
           client.sendJointTarget(0, 1, 0.5);
           targetSent = true;
@@ -42,14 +42,14 @@ class RobotClientSmoke {
   }
 
   static function verifyFrameCodec():Void {
-    var original = new RobotFrame(RobotMessageType.Hello, Bytes.ofString("probe"), -1, [Bytes.ofString("attachment")]);
-    var encoded = original.encode();
-    var stream = new RobotFrameStream();
-    var decoded:Array<RobotFrame> = [];
+    final original = RobotFrame(RobotMessageType.Hello, Bytes.ofString("probe"), -1, [Bytes.ofString("attachment")]);
+    final encoded = original.encode();
+    final stream = RobotFrameStream();
+    final decoded:Array<RobotFrame> = [];
     var offset = 0;
     var width = 1;
     while (offset < encoded.length) {
-      var amount = encoded.length - offset < width ? encoded.length - offset : width;
+      final amount = encoded.length - offset < width ? encoded.length - offset : width;
       for (frame in stream.push(Bytes.view(encoded, offset, amount))) decoded.push(frame);
       offset += amount;
       width = width == 1 ? 3 : width == 3 ? 7 : encoded.length;

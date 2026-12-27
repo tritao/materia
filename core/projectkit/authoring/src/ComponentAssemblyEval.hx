@@ -49,7 +49,7 @@ internal class ComponentAssemblyEval {
     final bound = try Hxon.bindDocument<AssemblySchemaInput>(doc, ComponentAssembly.schema(), ctx, pathFn);
     final input = bound.value;
 
-    final blocksByKind = new Map<String, Array<Block>>();
+    final blocksByKind = Map<String, Array<Block>>();
     for (child in root.children) {
       var list = blocksByKind.get(child.kind);
       if (list == null) {
@@ -64,12 +64,12 @@ internal class ComponentAssemblyEval {
 
     final diagnostics:Array<ComponentDiagnostic> = [];
     final uses:Array<AssemblyUse> = [];
-    final usesByAlias = new Map<String, AssemblyUse>();
-    final useErrors = new Map<String, ComponentDiagnostic>();
+    final usesByAlias = Map<String, AssemblyUse>();
+    final useErrors = Map<String, ComponentDiagnostic>();
     final params:Array<AssemblyParam> = [];
-    final paramNames = new Map<String, Bool>();
+    final paramNames = Map<String, Bool>();
     final variants:Array<AssemblyVariant> = [];
-    final variantsById = new Map<String, AssemblyVariant>();
+    final variantsById = Map<String, AssemblyVariant>();
 
     // Pass 1: collect `use`, `param`, and `variant` declarations.
     final useBlocks = blocksByKind.get("use") ?? [];
@@ -78,7 +78,7 @@ internal class ComponentAssemblyEval {
       final block = useBlocks[i];
       final alias = useInput.header.labels[0];
       if (alias.trim() == "") {
-        diagnostics.push(new ComponentDiagnostic("assembly.invalidUse", "", "Empty use alias", Error, block.start));
+        diagnostics.push(ComponentDiagnostic("assembly.invalidUse", "", "Empty use alias", Error, block.start));
         continue;
       }
       final compText = useInput.component;
@@ -87,18 +87,18 @@ internal class ComponentAssemblyEval {
       final shaText = useInput.sha256;
 
       if (usesByAlias.exists(alias)) {
-        diagnostics.push(new ComponentDiagnostic("assembly.duplicateUse", alias,
+        diagnostics.push(ComponentDiagnostic("assembly.duplicateUse", alias,
           'Duplicate use alias "$alias"', Error, block.start));
         continue;
       }
       var componentId = "";
       var resolveDiag:Null<ComponentDiagnostic> = null;
       if ((compText == null || compText.trim() == "") && (pkgText == null || pkgText.trim() == "")) {
-        resolveDiag = new ComponentDiagnostic("assembly.useMissingComponent", alias,
+        resolveDiag = ComponentDiagnostic("assembly.useMissingComponent", alias,
           'use "$alias" must specify "component" or "package"', Error, block.start);
       } else if (compText != null && pkgText != null && compText != pkgText) {
         componentId = compText;
-        resolveDiag = new ComponentDiagnostic("assembly.useConflict", alias,
+        resolveDiag = ComponentDiagnostic("assembly.useConflict", alias,
           'use "$alias" specifies conflicting component "$compText" and package "$pkgText"', Error, block.start);
       } else {
         componentId = (compText != null && compText.trim() != "") ? compText : (pkgText ?? "");
@@ -111,14 +111,14 @@ internal class ComponentAssemblyEval {
           case Ok(found):
             descriptor = found;
           case Err(reason):
-            resolveDiag = new ComponentDiagnostic("assembly.missingPackage", alias, reason, Warning, block.start);
+            resolveDiag = ComponentDiagnostic("assembly.missingPackage", alias, reason, Warning, block.start);
         }
       }
       if (resolveDiag != null) {
         diagnostics.push(resolveDiag);
         useErrors.set(alias, resolveDiag);
       }
-      final useEntry = new AssemblyUse(alias, componentId, versionText, shaText, descriptor, block.start);
+      final useEntry = AssemblyUse(alias, componentId, versionText, shaText, descriptor, block.start);
       uses.push(useEntry);
       usesByAlias.set(alias, useEntry);
     }
@@ -129,7 +129,7 @@ internal class ComponentAssemblyEval {
       final block = paramBlocks[i];
       final name = paramInput.header.labels[0];
       if (paramNames.exists(name)) {
-        diagnostics.push(new ComponentDiagnostic("assembly.duplicateParam", name,
+        diagnostics.push(ComponentDiagnostic("assembly.duplicateParam", name,
           'Duplicate param "$name"', Error, block.start));
         continue;
       }
@@ -141,7 +141,7 @@ internal class ComponentAssemblyEval {
         case Err(_): null;
       };
       final formula = valField != null && !ComponentAssemblyEdits.isLiteral(valField.expression);
-      params.push(new AssemblyParam(name, value, paramInput.export, formula, valField?.text(), block.start,
+      params.push(AssemblyParam(name, value, paramInput.export, formula, valField?.text(), block.start,
         paramInput.header.id));
     }
 
@@ -151,11 +151,11 @@ internal class ComponentAssemblyEval {
       final block = variantBlocks[i];
       final id = variantInput.header.id ?? ("at_" + block.start);
       if (variantInput.header.id == null) {
-        diagnostics.push(new ComponentDiagnostic("assembly.missingId", id,
+        diagnostics.push(ComponentDiagnostic("assembly.missingId", id,
           'Variant "${variantInput.header.labels[0]}" is missing an #id', Error, block.start));
       }
       final sets = collectAssignments(block, "set", bound, id, diagnostics);
-      final variant = new AssemblyVariant(id, variantInput.header.labels[0], variantInput.of, sets, block.start);
+      final variant = AssemblyVariant(id, variantInput.header.labels[0], variantInput.of, sets, block.start);
       variants.push(variant);
       variantsById.set(id, variant);
     }
@@ -163,9 +163,9 @@ internal class ComponentAssemblyEval {
     // Pass 2: evaluate every `component` occurrence.
     final resolved:Array<ResolvedOccurrence> = [];
     final unresolved:Array<UnresolvedOccurrence> = [];
-    final resolvedById = new Map<String, ResolvedOccurrence>();
-    final unresolvedById = new Map<String, UnresolvedOccurrence>();
-    final occOffsets = new Map<String, Int>();
+    final resolvedById = Map<String, ResolvedOccurrence>();
+    final unresolvedById = Map<String, UnresolvedOccurrence>();
+    final occOffsets = Map<String, Int>();
     final compBlocks = blocksByKind.get("component") ?? [];
 
     for (i in 0...input.component.length) {
@@ -174,7 +174,7 @@ internal class ComponentAssemblyEval {
       final id = comp.header.id ?? ("at_" + block.start);
       occOffsets.set(id, block.start);
       if (comp.header.id == null) {
-        diagnostics.push(new ComponentDiagnostic("assembly.missingId", id,
+        diagnostics.push(ComponentDiagnostic("assembly.missingId", id,
           'Component "${comp.header.labels[0]}" is missing an #id', Error, block.start));
       }
       final label = comp.header.labels[0];
@@ -194,12 +194,12 @@ internal class ComponentAssemblyEval {
       if (variantId != null) {
         linkedVariant = variantsById.get(variantId);
         if (linkedVariant == null) {
-          final d = new ComponentDiagnostic("assembly.missingVariant", id,
+          final d = ComponentDiagnostic("assembly.missingVariant", id,
             'Component #$id references missing variant "$variantId"', Error, block.start);
           occDiagnostics.push(d);
           diagnostics.push(d);
         } else if (linkedVariant.alias != alias) {
-          final d = new ComponentDiagnostic("assembly.variantMismatch", id,
+          final d = ComponentDiagnostic("assembly.variantMismatch", id,
             'Component #$id ("$alias") cannot use variant #$variantId ("${linkedVariant.alias}")', Error, block.start);
           occDiagnostics.push(d);
           diagnostics.push(d);
@@ -209,10 +209,10 @@ internal class ComponentAssemblyEval {
 
       final useEntry = usesByAlias.get(alias);
       if (useEntry == null) {
-        final diag = new ComponentDiagnostic("assembly.unknownAlias", id,
+        final diag = ComponentDiagnostic("assembly.unknownAlias", id,
           'Component #$id references undeclared use alias "$alias"', Error, block.start);
         diagnostics.push(diag);
-        final u = new UnresolvedOccurrence(id, label, alias, null, null, variantId, pose, authoredInputs, hostInputs,
+        final u = UnresolvedOccurrence(id, label, alias, null, null, variantId, pose, authoredInputs, hostInputs,
           diag);
         unresolved.push(u);
         unresolvedById.set(id, u);
@@ -222,10 +222,10 @@ internal class ComponentAssemblyEval {
       final descriptor = useEntry.descriptor;
       if (descriptor == null) {
         final cause = useErrors.get(alias);
-        final diag = new ComponentDiagnostic(cause?.code ?? "assembly.missingPackage", id,
+        final diag = ComponentDiagnostic(cause?.code ?? "assembly.missingPackage", id,
           cause?.message ?? 'Missing component "${useEntry.componentId}"', cause?.severity ?? Warning, block.start);
         diagnostics.push(diag);
-        final u = new UnresolvedOccurrence(id, label, alias, useEntry.componentId, useEntry.version, variantId, pose,
+        final u = UnresolvedOccurrence(id, label, alias, useEntry.componentId, useEntry.version, variantId, pose,
           authoredInputs, hostInputs, diag);
         unresolved.push(u);
         unresolvedById.set(id, u);
@@ -235,7 +235,7 @@ internal class ComponentAssemblyEval {
       // Check for unknown authored inputs on occurrence or variant.
       for (name => assignment in authoredInputs) {
         if (descriptor.input(name) == null) {
-          final d = new ComponentDiagnostic("assembly.unknownInput", id,
+          final d = ComponentDiagnostic("assembly.unknownInput", id,
             'Unknown input "$name" for component "${descriptor.id}" on #$id', Warning, assignment.offset);
           occDiagnostics.push(d);
           diagnostics.push(d);
@@ -243,25 +243,25 @@ internal class ComponentAssemblyEval {
       }
 
       // Unified ADR-006 precedence: occurrence `set` > variant `set` > dynamic describe() default > static default.
-      final explicitInputs = new Map<String, Value>();
+      final explicitInputs = Map<String, Value>();
       for (spec in descriptor.inputs) {
         final chosen:Null<Value> = authoredInputs.get(spec.name)?.value
           ?? linkedVariant?.authoredInputs?.get(spec.name)?.value;
         if (chosen != null) explicitInputs.set(spec.name, chosen);
       }
 
-      final resolvedHost = new Map<String, Value>();
+      final resolvedHost = Map<String, Value>();
       for (name => assignment in hostInputs) resolvedHost.set(name, assignment.value);
 
       final interfaceState = descriptor.describe(explicitInputs, resolvedHost);
-      final resolvedInputs = new Map<String, Value>();
+      final resolvedInputs = Map<String, Value>();
       for (spec in descriptor.inputs) {
         final chosen:Null<Value> = explicitInputs.get(spec.name) ?? interfaceState.controls.get(spec.name)?.defaultValue
           ?? spec.defaultValue;
         if (chosen != null) resolvedInputs.set(spec.name, chosen);
       }
       for (finding in interfaceState.findings) {
-        final attributed = new ComponentDiagnostic(finding.code, finding.id == "" ? id : finding.id, finding.message,
+        final attributed = ComponentDiagnostic(finding.code, finding.id == "" ? id : finding.id, finding.message,
           finding.severity, finding.offset ?? block.start);
         occDiagnostics.push(attributed);
         diagnostics.push(attributed);
@@ -274,19 +274,19 @@ internal class ComponentAssemblyEval {
           blueprint = bp;
           hash = bp.hash();
           for (finding in bp.findings) {
-            final attributed = new ComponentDiagnostic(finding.code, finding.id == "" ? id : finding.id,
+            final attributed = ComponentDiagnostic(finding.code, finding.id == "" ? id : finding.id,
               finding.message, finding.severity, finding.offset ?? block.start);
             occDiagnostics.push(attributed);
             diagnostics.push(attributed);
           }
         case Err(reason):
           final code = reason.contains("Circular sub-assembly") ? "assembly.circularReference" : "assembly.buildFailed";
-          final d = new ComponentDiagnostic(code, id, reason, Error, block.start);
+          final d = ComponentDiagnostic(code, id, reason, Error, block.start);
           occDiagnostics.push(d);
           diagnostics.push(d);
       }
 
-      final occ = new ResolvedOccurrence(id, label, alias, descriptor.id, descriptor.version, descriptor.sourceKind,
+      final occ = ResolvedOccurrence(id, label, alias, descriptor.id, descriptor.version, descriptor.sourceKind,
         variantId, pose, descriptor, authoredInputs, resolvedInputs, hostInputs, resolvedHost, interfaceState,
         blueprint, hash, occDiagnostics, explicitPose);
       resolved.push(occ);
@@ -325,24 +325,24 @@ internal class ComponentAssemblyEval {
       final home = rawHome ?? 0.0;
 
       if (minVal != null && maxVal != null && minVal > maxVal) {
-        diagnostics.push(new ComponentDiagnostic("assembly.invalidMateLimits", ownerId,
+        diagnostics.push(ComponentDiagnostic("assembly.invalidMateLimits", ownerId,
           'Mate "$ownerId" has min ($minVal) > max ($maxVal)', Error, block.start));
       } else {
         if ((minVal != null && value < minVal - 1e-9) || (maxVal != null && value > maxVal + 1e-9)) {
           final loStr = minVal != null ? '$minVal' : "-inf";
           final hiStr = maxVal != null ? '$maxVal' : "+inf";
-          diagnostics.push(new ComponentDiagnostic("assembly.mateValueOutOfRange", ownerId,
+          diagnostics.push(ComponentDiagnostic("assembly.mateValueOutOfRange", ownerId,
             'Mate "$ownerId" value ($value) is outside limits [$loStr, $hiStr]', Error, block.start));
         }
         if (rawHome != null
           && ((minVal != null && home < minVal - 1e-9) || (maxVal != null && home > maxVal + 1e-9))) {
           final loStr = minVal != null ? '$minVal' : "-inf";
           final hiStr = maxVal != null ? '$maxVal' : "+inf";
-          diagnostics.push(new ComponentDiagnostic("assembly.mateHomeOutOfRange", ownerId,
+          diagnostics.push(ComponentDiagnostic("assembly.mateHomeOutOfRange", ownerId,
             'Mate "$ownerId" home ($home) is outside limits [$loStr, $hiStr]', Warning, block.start));
         }
       }
-      mates.push(new AssemblyMate(mate.header.id, mateLabel, mate.from, mate.to, mate.kind, block.start,
+      mates.push(AssemblyMate(mate.header.id, mateLabel, mate.from, mate.to, mate.kind, block.start,
         parsedAxis.text, parsedAxis.x, parsedAxis.y, parsedAxis.z, minVal, maxVal, value, home, mateAlign, mateRoll,
         parsedOffset.x, parsedOffset.y, parsedOffset.z));
     }
@@ -355,16 +355,16 @@ internal class ComponentAssemblyEval {
       final length = conn.length?.amount;
       final ownerId = conn.header.id ?? connLabel;
       if (conn.kind.trim() == "") {
-        diagnostics.push(new ComponentDiagnostic("assembly.invalidConnection", ownerId,
+        diagnostics.push(ComponentDiagnostic("assembly.invalidConnection", ownerId,
           'Connection "$connLabel" must specify a non-empty service kind', Error, block.start));
       }
       if (length != null && (!Math.isFinite(length) || length <= 0.0)) {
-        diagnostics.push(new ComponentDiagnostic("assembly.invalidConnection", ownerId,
+        diagnostics.push(ComponentDiagnostic("assembly.invalidConnection", ownerId,
           'Connection "$connLabel" length must be positive', Error, block.start));
       }
       validateConnectionEndpoint(conn.from, conn.kind, ownerId, block.start, resolvedById, unresolvedById, diagnostics);
       validateConnectionEndpoint(conn.to, conn.kind, ownerId, block.start, resolvedById, unresolvedById, diagnostics);
-      connections.push(new AssemblyConnection(conn.header.id, connLabel, conn.kind, conn.from, conn.to, conn.spec,
+      connections.push(AssemblyConnection(conn.header.id, connLabel, conn.kind, conn.from, conn.to, conn.spec,
         length, block.start));
     }
 
@@ -377,18 +377,18 @@ internal class ComponentAssemblyEval {
       final forOccurrence = (rawForOcc != null && rawForOcc.trim() != "") ? rawForOcc.trim() : null;
       final ownerId = bom.header.id ?? desc;
       if (bom.partNumber.trim() == "") {
-        diagnostics.push(new ComponentDiagnostic("assembly.invalidBomItem", ownerId,
+        diagnostics.push(ComponentDiagnostic("assembly.invalidBomItem", ownerId,
           'bomItem "$desc" must specify a non-empty partNumber', Error, block.start));
       }
       if (!Math.isFinite(bom.quantity) || bom.quantity <= 0.0) {
-        diagnostics.push(new ComponentDiagnostic("assembly.invalidBomItem", ownerId,
+        diagnostics.push(ComponentDiagnostic("assembly.invalidBomItem", ownerId,
           'bomItem "$desc" quantity must be positive', Error, block.start));
       }
       if (forOccurrence != null && !resolvedById.exists(forOccurrence) && !unresolvedById.exists(forOccurrence)) {
-        diagnostics.push(new ComponentDiagnostic("assembly.bomItemMissingOccurrence", ownerId,
+        diagnostics.push(ComponentDiagnostic("assembly.bomItemMissingOccurrence", ownerId,
           'bomItem "$desc" references unknown occurrence #$forOccurrence', Error, block.start));
       }
-      bomItems.push(new AssemblyBomItem(bom.header.id, desc, bom.partNumber, bom.quantity, bom.unit, bom.category,
+      bomItems.push(AssemblyBomItem(bom.header.id, desc, bom.partNumber, bom.quantity, bom.unit, bom.category,
         bom.manufacturer, forOccurrence, block.start));
     }
 
@@ -403,7 +403,7 @@ internal class ComponentAssemblyEval {
     // record solved rest poses, apply non-zero kinematic mates, then resolve promoted ports.
     final rigidResult = solveRigidMates(resolved, mates, occOffsets, diagnostics);
     final rigidResolved:Array<ResolvedOccurrence> = [];
-    final restPoses = new Map<String, BlueprintPose>();
+    final restPoses = Map<String, BlueprintPose>();
     for (occ in resolved) {
       final solvedPose = rigidResult.poses.get(occ.id) ?? occ.pose;
       restPoses.set(occ.id, solvedPose);
@@ -437,17 +437,17 @@ internal class ComponentAssemblyEval {
     final ports:Array<AssemblyPromotedPort> = [];
     for (p in pendingPorts) {
       final promoted = resolvePromotedPort(p.name, p.target, p.offset, resolvedById, unresolvedById, diagnostics);
-      ports.push(new AssemblyPromotedPort(p.name, p.target, promoted, p.offset));
+      ports.push(AssemblyPromotedPort(p.name, p.target, promoted, p.offset));
     }
 
-    return Ok(new EvaluatedAssembly(assemblyName, lengthUnit, source, doc, uses, params, variants, finalResolved,
+    return Ok(EvaluatedAssembly(assemblyName, lengthUnit, source, doc, uses, params, variants, finalResolved,
       unresolved, mates, connections, bomItems, ports, diagnostics, restPoses, rigidResult.rigidChildren));
   }
 
   internal static function withJointValues(assembly:EvaluatedAssembly, overrides:Map<String, Float>,
       registry:ComponentRegistry):Result<EvaluatedAssembly, String> {
     _ = registry;
-    final matchedOverride = new Map<String, Bool>();
+    final matchedOverride = Map<String, Bool>();
     for (key => val in overrides) {
       if (!Math.isFinite(val)) return Err('Joint override "$key" must be a finite number');
     }
@@ -486,7 +486,7 @@ internal class ComponentAssemblyEval {
           || (updated.max != null && updated.value > updated.max + 1e-9)) {
           final loStr = updated.min != null ? '${updated.min}' : "-inf";
           final hiStr = updated.max != null ? '${updated.max}' : "+inf";
-          nextDiagnostics.push(new ComponentDiagnostic("assembly.mateValueOutOfRange", ownerId,
+          nextDiagnostics.push(ComponentDiagnostic("assembly.mateValueOutOfRange", ownerId,
             'Mate "$ownerId" value (${updated.value}) is outside limits [$loStr, $hiStr]', Error, updated.offset));
         }
       }
@@ -500,7 +500,7 @@ internal class ComponentAssemblyEval {
     final nextPoses = applyKinematicMates(assembly.resolved, nextMates, assembly.restPosesById, null,
       assembly.rigidChildrenById);
     final nextResolved:Array<ResolvedOccurrence> = [];
-    final nextResolvedById = new Map<String, ResolvedOccurrence>();
+    final nextResolvedById = Map<String, ResolvedOccurrence>();
     for (occ in assembly.resolved) {
       final pose = nextPoses.get(occ.id) ?? occ.pose;
       final shifted = occ.withPose(pose);
@@ -513,10 +513,10 @@ internal class ComponentAssemblyEval {
     for (p in assembly.ports) {
       final resolvedPort = resolvePromotedPort(p.name, p.target, p.offset, nextResolvedById,
         assembly.unresolvedById, portDiagnostics);
-      nextPorts.push(new AssemblyPromotedPort(p.name, p.target, resolvedPort, p.offset));
+      nextPorts.push(AssemblyPromotedPort(p.name, p.target, resolvedPort, p.offset));
     }
 
-    return Ok(new EvaluatedAssembly(assembly.name, assembly.lengthUnit, assembly.source, assembly.document,
+    return Ok(EvaluatedAssembly(assembly.name, assembly.lengthUnit, assembly.source, assembly.document,
       [for (u in assembly.uses) u], [for (p in assembly.params) p], [for (v in assembly.variants) v], nextResolved,
       [for (u in assembly.unresolved) u], nextMates, [for (c in assembly.connections) c],
       [for (b in assembly.bomItems) b], nextPorts, nextDiagnostics, assembly.restPosesById,
@@ -544,7 +544,7 @@ internal class ComponentAssemblyEval {
       value:Null<Value>,
       hasValueField:Bool
     }> = [];
-    final seenNames = new Map<String, Bool>();
+    final seenNames = Map<String, Bool>();
     final paramBlocks = [for (child in root.children) if (child.kind == "param") child];
     for (i in 0...bound.value.param.length) {
       final param = bound.value.param[i];
@@ -571,7 +571,7 @@ internal class ComponentAssemblyEval {
     final exposed = hasExplicitExport ? [for (p in allParams) if (p.exported) p] : allParams;
 
     final inputSpecs:Array<InputSpec> = [];
-    final dimensionsByParam = new Map<String, String>();
+    final dimensionsByParam = Map<String, String>();
     for (entry in exposed) {
       var inputType = "Any";
       var defaultValue:Null<Value> = null;
@@ -601,7 +601,7 @@ internal class ComponentAssemblyEval {
         }
       }
       final required = !entry.hasValueField;
-      inputSpecs.push(new InputSpec(entry.name, inputType, defaultValue, unit, new ParameterHints(), "", required));
+      inputSpecs.push(InputSpec(entry.name, inputType, defaultValue, unit, ParameterHints(), "", required));
     }
 
     final displayLabel = (label != null && label.trim() != "")
@@ -610,19 +610,19 @@ internal class ComponentAssemblyEval {
     final stackKey = trimmedId + "@" + trimmedVersion;
 
     function describeFn(inputs:Map<String, Value>, _host:Map<String, Value>):InterfaceState {
-      final controls = new Map<String, FieldControl>();
-      for (spec in inputSpecs) controls.set(spec.name, new FieldControl(spec.hints, true, true, spec.defaultValue));
+      final controls = Map<String, FieldControl>();
+      for (spec in inputSpecs) controls.set(spec.name, FieldControl(spec.hints, true, true, spec.defaultValue));
 
       if (activeSubAssemblies.contains(stackKey)) {
         final cyclePath = activeSubAssemblies.concat([stackKey]).join(" -> ");
-        return new InterfaceState(controls, [
-          new ComponentDiagnostic("assembly.circularReference", trimmedId,
+        return InterfaceState(controls, [
+          ComponentDiagnostic("assembly.circularReference", trimmedId,
             'Circular sub-assembly reference detected: $cyclePath', Error)
         ]);
       }
       if (activeSubAssemblies.length >= MAX_SUBASSEMBLY_DEPTH) {
-        return new InterfaceState(controls, [
-          new ComponentDiagnostic("assembly.circularReference", trimmedId,
+        return InterfaceState(controls, [
+          ComponentDiagnostic("assembly.circularReference", trimmedId,
             'Circular sub-assembly depth limit ($MAX_SUBASSEMBLY_DEPTH) exceeded at $stackKey', Error)
         ]);
       }
@@ -634,16 +634,16 @@ internal class ComponentAssemblyEval {
         dimensionsByParam) {
           case Ok(s): s;
           case Err(reason):
-            return new InterfaceState(controls, [
-              new ComponentDiagnostic("assembly.invalidSubAssemblyParams", trimmedId, reason, Error)
+            return InterfaceState(controls, [
+              ComponentDiagnostic("assembly.invalidSubAssemblyParams", trimmedId, reason, Error)
             ]);
         };
       return switch open(effectiveSource, registry) {
         case Ok(evaluated):
-          new InterfaceState(controls, [for (d in evaluated.diagnostics) d]);
+          InterfaceState(controls, [for (d in evaluated.diagnostics) d]);
         case Err(reason):
-          new InterfaceState(controls, [
-            new ComponentDiagnostic("assembly.subAssemblyEvalFailed", trimmedId, reason, Error)
+          InterfaceState(controls, [
+            ComponentDiagnostic("assembly.subAssemblyEvalFailed", trimmedId, reason, Error)
           ]);
       };
     }
@@ -670,7 +670,7 @@ internal class ComponentAssemblyEval {
       return Ok(evaluated.toBlueprint(trimmedId, trimmedVersion));
     }
 
-    return Ok(new ComponentDescriptor(trimmedId, displayLabel, trimmedVersion, ComponentSourceKind.Assembly,
+    return Ok(ComponentDescriptor(trimmedId, displayLabel, trimmedVersion, ComponentSourceKind.Assembly,
       inputSpecs, [], buildFn, describeFn));
   }
 
@@ -696,9 +696,9 @@ internal class ComponentAssemblyEval {
         poses:Map<String, BlueprintPose>,
         rigidChildren:Map<String, Array<String>>
       } {
-    final poses = new Map<String, BlueprintPose>();
-    final rigidChildren = new Map<String, Array<String>>();
-    final occById = new Map<String, ResolvedOccurrence>();
+    final poses = Map<String, BlueprintPose>();
+    final rigidChildren = Map<String, Array<String>>();
+    final occById = Map<String, ResolvedOccurrence>();
     for (occ in resolved) {
       occById.set(occ.id, occ);
       poses.set(occ.id, occ.pose);
@@ -714,7 +714,7 @@ internal class ComponentAssemblyEval {
       alignPose:BlueprintPose,
       fixed:Bool
     }> = [];
-    final adj = new Map<String, Array<{
+    final adj = Map<String, Array<{
       mateIndex:Int,
       mate:AssemblyMate,
       fromOcc:String,
@@ -804,9 +804,9 @@ internal class ComponentAssemblyEval {
 
     if (edges.length == 0) return {poses: poses, rigidChildren: rigidChildren};
 
-    final solved = new Map<String, Bool>();
-    final solvedViaReverse = new Map<String, Bool>();
-    final usedMate = new Map<Int, Bool>();
+    final solved = Map<String, Bool>();
+    final solvedViaReverse = Map<String, Bool>();
+    final usedMate = Map<Int, Bool>();
 
     function recordRigidChild(parentId:String, childId:String):Void {
       var list = rigidChildren.get(parentId);
@@ -882,7 +882,7 @@ internal class ComponentAssemblyEval {
     runBfs(explicitSeeds);
 
     // Wave 2: seed remaining ungrounded roots (in-degree 0 in the unsolved mate subgraph) at identity.
-    final inDeg = new Map<String, Int>();
+    final inDeg = Map<String, Int>();
     for (edge in edges) {
       if (!solved.exists(edge.fromOcc) && !solved.exists(edge.toOcc)) {
         inDeg.set(edge.toOcc, (inDeg.get(edge.toOcc) ?? 0) + 1);
@@ -910,7 +910,7 @@ internal class ComponentAssemblyEval {
       final worldB = toPose.compose(edge.toPose);
       if (!worldA.closeTo(worldB)) {
         final ownerId = edge.mate.id ?? (edge.mate.label.trim() != "" ? edge.mate.label : edge.toOcc);
-        diagnostics.push(new ComponentDiagnostic("assembly.overConstrainedMate", ownerId,
+        diagnostics.push(ComponentDiagnostic("assembly.overConstrainedMate", ownerId,
           'Fixed mate "$ownerId" conflicts with already-solved rigid pose between #${edge.fromOcc} and #${edge.toOcc}',
           Warning, edge.mate.offset));
       }
@@ -920,7 +920,7 @@ internal class ComponentAssemblyEval {
     for (occ in resolved) {
       if (!solved.exists(occ.id)) {
         poses.set(occ.id, occ.pose);
-        diagnostics.push(new ComponentDiagnostic("assembly.rigidMateCycle", occ.id,
+        diagnostics.push(ComponentDiagnostic("assembly.rigidMateCycle", occ.id,
           'Occurrence #${occ.id} is part of an ungrounded rigid mate cycle and has no explicit pose', Error,
           occOffsets.get(occ.id)));
       }
@@ -932,9 +932,9 @@ internal class ComponentAssemblyEval {
   internal static function applyKinematicMates(resolved:ReadonlyArray<ResolvedOccurrence>,
       mates:ReadonlyArray<AssemblyMate>, ?restPoses:Map<String, BlueprintPose>,
       ?jointOverrides:Map<String, Float>, ?rigidChildren:Map<String, Array<String>>):Map<String, BlueprintPose> {
-    final poses = new Map<String, BlueprintPose>();
-    final occById = new Map<String, ResolvedOccurrence>();
-    final occIndex = new Map<String, Int>();
+    final poses = Map<String, BlueprintPose>();
+    final occById = Map<String, ResolvedOccurrence>();
+    final occIndex = Map<String, Int>();
     for (i in 0...resolved.length) {
       final occ = resolved[i];
       occById.set(occ.id, occ);
@@ -953,8 +953,8 @@ internal class ComponentAssemblyEval {
     }
 
     // Build directed mate graph (fromOcc -> toOcc) for topological ordering and downstream propagation.
-    final childrenByOcc = new Map<String, Array<String>>();
-    final inDegree = new Map<String, Int>();
+    final childrenByOcc = Map<String, Array<String>>();
+    final inDegree = Map<String, Int>();
     for (occ in resolved) inDegree.set(occ.id, 0);
 
     final parsedMates:Array<{
@@ -1000,7 +1000,7 @@ internal class ComponentAssemblyEval {
     if (!hasActive) return poses;
 
     // Kahn's topological sort for deterministic parent-before-child evaluation.
-    final topoRank = new Map<String, Int>();
+    final topoRank = Map<String, Int>();
     final queue:Array<String> = [];
     for (occ in resolved) {
       if ((inDegree.get(occ.id) ?? 0) == 0) queue.push(occ.id);
@@ -1069,12 +1069,12 @@ internal class ComponentAssemblyEval {
 
   static function collectAssignments(parent:Block, childKind:String, bound:Binding<AssemblySchemaInput>,
       ownerId:String, diagnostics:Array<ComponentDiagnostic>):Map<String, AuthoredAssignment> {
-    final map = new Map<String, AuthoredAssignment>();
+    final map = Map<String, AuthoredAssignment>();
     for (child in parent.children) {
       if (child.kind != childKind || child.labels.length != 1) continue;
       final name = child.labels[0];
       if (map.exists(name)) {
-        diagnostics.push(new ComponentDiagnostic("assembly.duplicate" + (childKind == "set" ? "Set" : "Host"), ownerId,
+        diagnostics.push(ComponentDiagnostic("assembly.duplicate" + (childKind == "set" ? "Set" : "Host"), ownerId,
           'Duplicate $childKind "$name" on #$ownerId', Error, child.start));
         continue;
       }
@@ -1086,7 +1086,7 @@ internal class ComponentAssemblyEval {
         case Err(_): Value.Nil;
       };
       final formula = !ComponentAssemblyEdits.isLiteral(valField.expression);
-      map.set(name, new AuthoredAssignment(name, value, valField.text(), formula, child.start));
+      map.set(name, AuthoredAssignment(name, value, valField.text(), formula, child.start));
     }
     return map;
   }
@@ -1110,19 +1110,19 @@ internal class ComponentAssemblyEval {
       diagnostics:Array<ComponentDiagnostic>):Void {
     final parsed = splitPortRef(ref);
     if (parsed == null) {
-      diagnostics.push(new ComponentDiagnostic('assembly.invalid$ownerKind', ownerId,
+      diagnostics.push(ComponentDiagnostic('assembly.invalid$ownerKind', ownerId,
         'Invalid port reference "$ref" (expected "<occurrenceId>.<portName>")', Error, offset));
       return;
     }
     if (unresolvedById.exists(parsed.occId)) return; // Preserve mates to missing-package occurrences cleanly.
     final occ = resolvedById.get(parsed.occId);
     if (occ == null) {
-      diagnostics.push(new ComponentDiagnostic("assembly.mateMissingOccurrence", ownerId,
+      diagnostics.push(ComponentDiagnostic("assembly.mateMissingOccurrence", ownerId,
         'Port reference "$ref" names unknown occurrence #${parsed.occId}', Error, offset));
       return;
     }
     if (occ.blueprint != null && occ.blueprint.port(parsed.portName) == null) {
-      diagnostics.push(new ComponentDiagnostic("assembly.mateMissingPort", ownerId,
+      diagnostics.push(ComponentDiagnostic("assembly.mateMissingPort", ownerId,
         'Occurrence #${parsed.occId} ("${occ.componentId}") has no port "${parsed.portName}"', Error, offset));
     }
   }
@@ -1132,21 +1132,21 @@ internal class ComponentAssemblyEval {
       diagnostics:Array<ComponentDiagnostic>):Void {
     final parsed = splitPortRef(ref);
     if (parsed == null) {
-      diagnostics.push(new ComponentDiagnostic("assembly.invalidConnection", ownerId,
+      diagnostics.push(ComponentDiagnostic("assembly.invalidConnection", ownerId,
         'Invalid connection port reference "$ref" (expected "<occurrenceId>.<portName>")', Error, offset));
       return;
     }
     if (unresolvedById.exists(parsed.occId)) return; // Preserve connections to missing-package occurrences cleanly.
     final occ = resolvedById.get(parsed.occId);
     if (occ == null) {
-      diagnostics.push(new ComponentDiagnostic("assembly.connectionMissingOccurrence", ownerId,
+      diagnostics.push(ComponentDiagnostic("assembly.connectionMissingOccurrence", ownerId,
         'Connection port reference "$ref" names unknown occurrence #${parsed.occId}', Error, offset));
       return;
     }
     if (occ.blueprint == null) return;
     final port = occ.blueprint.port(parsed.portName);
     if (port == null) {
-      diagnostics.push(new ComponentDiagnostic("assembly.connectionMissingPort", ownerId,
+      diagnostics.push(ComponentDiagnostic("assembly.connectionMissingPort", ownerId,
         'Occurrence #${parsed.occId} ("${occ.componentId}") has no port "${parsed.portName}"', Error, offset));
       return;
     }
@@ -1154,12 +1154,12 @@ internal class ComponentAssemblyEval {
     final declaredDomain = portServiceDomain(port);
     if (declaredDomain != null) {
       if (!domainMatches(connKind, declaredDomain)) {
-        diagnostics.push(new ComponentDiagnostic("assembly.connectionKindMismatch", ownerId,
+        diagnostics.push(ComponentDiagnostic("assembly.connectionKindMismatch", ownerId,
           'Connection kind "$connKind" is incompatible with port "$ref" service domain "$declaredDomain"', Error,
           offset));
       }
     } else if (port.kind.trim() != "" && !domainMatches(connKind, port.kind)) {
-      diagnostics.push(new ComponentDiagnostic("assembly.connectionKindMismatch", ownerId,
+      diagnostics.push(ComponentDiagnostic("assembly.connectionKindMismatch", ownerId,
         'Connection kind "$connKind" is incompatible with port "$ref" kind "${port.kind}"', Error, offset));
     }
   }
@@ -1195,33 +1195,33 @@ internal class ComponentAssemblyEval {
       diagnostics:Array<ComponentDiagnostic>):Null<BlueprintPort> {
     final parsed = splitPortRef(target);
     if (parsed == null) {
-      diagnostics.push(new ComponentDiagnostic("assembly.invalidPort", name,
+      diagnostics.push(ComponentDiagnostic("assembly.invalidPort", name,
         'Invalid promoted port target "$target" (expected "<occurrenceId>.<portName>")', Error, offset));
       return null;
     }
     if (unresolvedById.exists(parsed.occId)) return null;
     final occ = resolvedById.get(parsed.occId);
     if (occ == null) {
-      diagnostics.push(new ComponentDiagnostic("assembly.portMissingOccurrence", name,
+      diagnostics.push(ComponentDiagnostic("assembly.portMissingOccurrence", name,
         'Promoted port "$name" references unknown occurrence #${parsed.occId}', Error, offset));
       return null;
     }
     if (occ.blueprint == null) return null;
     final childPort = occ.blueprint.port(parsed.portName);
     if (childPort == null) {
-      diagnostics.push(new ComponentDiagnostic("assembly.portMissingTarget", name,
+      diagnostics.push(ComponentDiagnostic("assembly.portMissingTarget", name,
         'Promoted port "$name": occurrence #${parsed.occId} has no port "${parsed.portName}"', Error, offset));
       return null;
     }
     final anchor:PortAnchor = switch childPort.anchor {
       case DatumFrame(localPose): DatumFrame(occ.pose.compose(localPose));
       case TopologyAnchor(sel):
-        TopologyAnchor(new TopologySelector(occ.id, sel.kind, sel.selector));
+        TopologyAnchor(TopologySelector(occ.id, sel.kind, sel.selector));
     };
-    final meta = new Map<String, Value>();
+    final meta = Map<String, Value>();
     for (k => v in childPort.metadata) meta.set(k, v);
     meta.set("promotedFrom", Text(target));
-    return new BlueprintPort(name, childPort.kind, anchor, meta);
+    return BlueprintPort(name, childPort.kind, anchor, meta);
   }
 
   internal static function occurrenceIdFromPortRef(ref:String):Null<String> {
@@ -1271,7 +1271,7 @@ internal class ComponentAssemblyEval {
       case "coincident": "coincident";
       case "face_to_face": "face_to_face";
       default:
-        diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAlign", ownerId,
+        diagnostics.push(ComponentDiagnostic("assembly.invalidMateAlign", ownerId,
           'Invalid mate align "$raw" (expected "coincident" or "face_to_face")', Error, offset));
         "coincident";
     };
@@ -1291,11 +1291,11 @@ internal class ComponentAssemblyEval {
       final scalar = jsonNumber(raw);
       if (scalar != null) {
         if (!Math.isFinite(scalar.amount)) {
-          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
+          diagnostics.push(ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
             'Mate "$ownerId" offset must be finite', Error, offset));
         } else {
           if (scalar.dim != "" && scalar.dim != "length") {
-            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
+            diagnostics.push(ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
               'Mate "$ownerId" field "offset" has incompatible unit dimension "${scalar.dim}" (expected "length")',
               Error, offset));
           }
@@ -1309,7 +1309,7 @@ internal class ComponentAssemblyEval {
               final num = jsonNumber(item);
               if (num != null && Math.isFinite(num.amount)) {
                 if (num.dim != "" && num.dim != "length") {
-                  diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
+                  diagnostics.push(ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
                     'Mate "$ownerId" field "offset" component has incompatible unit dimension "${num.dim}" (expected "length")',
                     Error, offset));
                 }
@@ -1317,7 +1317,7 @@ internal class ComponentAssemblyEval {
               }
             }
             if (vals.length != 3) {
-              diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
+              diagnostics.push(ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
                 'Mate "$ownerId" offset 3-vector must contain 3 finite lengths', Error, offset));
             } else {
               ox += vals[0];
@@ -1325,7 +1325,7 @@ internal class ComponentAssemblyEval {
               oz += vals[2];
             }
           default:
-            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
+            diagnostics.push(ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
               'Mate "$ownerId" offset must be a length (along +Z) or 3-vector [dx, dy, dz]', Error, offset));
         }
       }
@@ -1350,12 +1350,12 @@ internal class ComponentAssemblyEval {
     final c = Math.abs(rawC) < 1e-15 ? 0.0 : rawC;
     final s = Math.abs(rawS) < 1e-15 ? 0.0 : rawS;
     if (flip) {
-      return new BlueprintPose(mate.offsetX, mate.offsetY, mate.offsetZ,
+      return BlueprintPose(mate.offsetX, mate.offsetY, mate.offsetZ,
         c, s, 0.0,
         s, -c, 0.0,
         0.0, 0.0, -1.0);
     }
-    return new BlueprintPose(mate.offsetX, mate.offsetY, mate.offsetZ,
+    return BlueprintPose(mate.offsetX, mate.offsetY, mate.offsetZ,
       c, s, 0.0,
       -s, c, 0.0,
       0.0, 0.0, 1.0);
@@ -1381,7 +1381,7 @@ internal class ComponentAssemblyEval {
           case "z", "+z": {text: "z", x: 0.0, y: 0.0, z: 1.0};
           case "-z": {text: "-z", x: 0.0, y: 0.0, z: -1.0};
           default:
-            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
+            diagnostics.push(ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
               'Invalid mate axis "$text" (expected "x", "y", "z", "-x", "-y", "-z", or 3-vector)', Error, offset));
             fallback;
         }
@@ -1392,13 +1392,13 @@ internal class ComponentAssemblyEval {
           if (num != null && Math.isFinite(num.amount)) nums.push(num.amount);
         }
         if (nums.length != 3) {
-          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
+          diagnostics.push(ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
             'Mate "$ownerId" axis 3-vector must contain 3 finite numbers', Error, offset));
           return fallback;
         }
         final len = Math.sqrt(nums[0] * nums[0] + nums[1] * nums[1] + nums[2] * nums[2]);
         if (len <= 1e-9) {
-          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
+          diagnostics.push(ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
             'Mate "$ownerId" axis 3-vector must be non-zero', Error, offset));
           return fallback;
         }
@@ -1412,7 +1412,7 @@ internal class ComponentAssemblyEval {
           z: uz
         };
       default:
-        diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
+        diagnostics.push(ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
           'Mate "$ownerId" axis must be an axis string ("x".."z") or 3-vector', Error, offset));
         fallback;
     };
@@ -1423,17 +1423,17 @@ internal class ComponentAssemblyEval {
     if (raw == null || raw.match(JsonValue.Null)) return null;
     final num = jsonNumber(raw);
     if (num == null) {
-      diagnostics.push(new ComponentDiagnostic("assembly.invalidMateValue", ownerId,
+      diagnostics.push(ComponentDiagnostic("assembly.invalidMateValue", ownerId,
         'Mate "$ownerId" field "$key" must be a number', Error, offset));
       return null;
     }
     if (!Math.isFinite(num.amount)) {
-      diagnostics.push(new ComponentDiagnostic("assembly.invalidMateValue", ownerId,
+      diagnostics.push(ComponentDiagnostic("assembly.invalidMateValue", ownerId,
         'Mate "$ownerId" field "$key" must be a finite number', Error, offset));
       return null;
     }
     if (num.dim != "" && expectedDim != null && num.dim != expectedDim) {
-      diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
+      diagnostics.push(ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
         'Mate "$ownerId" field "$key" has incompatible unit dimension "${num.dim}" (expected "$expectedDim")', Error,
         offset));
     }
@@ -1450,7 +1450,7 @@ internal class ComponentAssemblyEval {
     if (toPort != null) {
       if (toPort.anchor is DatumFrame(localTo)) return childPose.compose(localTo);
     }
-    return new BlueprintPose(childPose.ox, childPose.oy, childPose.oz,
+    return BlueprintPose(childPose.ox, childPose.oy, childPose.oz,
       parentPose.xx, parentPose.xy, parentPose.xz,
       parentPose.yx, parentPose.yy, parentPose.yz,
       parentPose.zx, parentPose.zy, parentPose.zz);
@@ -1458,7 +1458,7 @@ internal class ComponentAssemblyEval {
 
   static function collectDownstream(startOcc:String, parentOcc:String,
       childrenByOcc:Map<String, Array<String>>):Array<String> {
-    final visited = new Map<String, Bool>();
+    final visited = Map<String, Bool>();
     final out:Array<String> = [];
     visited.set(parentOcc, true);
     if (!visited.exists(startOcc)) {

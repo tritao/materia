@@ -9,21 +9,22 @@ import std.bytes.Bytes;
 /** The tending cell's actual tool, isolated for close inspection of its services and guides. */
 class TendingEndEffectorPreview {
   public static function preview():Bytes {
-    var assembly = new MachineAssembly();
+    final assembly = MachineAssembly();
     assembly.group("End effector");
     assembly.include("tool",
-      TendingReach.tendingTool().build(new RobotFlange(50)),
+      TendingReach.tendingTool().build(RobotFlange(50)),
       AssemblyFrames.compose(AssemblyFrames.translation(0, 0, 160), AssemblyFrames.turnY(Math.PI)));
     // Compile the real pneumatic bindings with their regulated pressure. The
     // remote FRL is a service source, not part of the displayed wrist tool.
-    assembly.addComponent("air", new AirSupply(), AssemblyFrames.translation(0, 0, -1000));
+    assembly.addComponent("air", AirSupply(), AssemblyFrames.translation(0, 0, -1000));
     assembly.connectPorts("air", "air", "air", "tool", "compressedAir");
     var scene = materia.project.SceneOccurrences.remove(AssemblyPreview.scene(assembly, "tending-end-effector"),
       ["air"]);
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "End-effector preview lost its assembly";
-    var presentation = projectkit.presentation.Presentations.assembled(definition, -1.1, 0.35, "tending-end-effector");
-    presentation.views.push(new materia.presentation.AssemblyPresentation.PresentationView("tool-services",
+    final presentation = projectkit.presentation.Presentations.assembled(definition, -1.1, 0.35,
+      "tending-end-effector");
+    presentation.views.push(materia.presentation.AssemblyPresentation.PresentationView("tool-services",
       "Tool services and guides",
       Frame([{occurrence: "tool", subtree: true}], 2.0, 0.45, 1.25),
       [],
@@ -56,7 +57,7 @@ class TendingEndEffectorPreview {
   }
 
   public static function main():Void {
-    var path = std.process.Environment.arguments().length > 0
+    final path = std.process.Environment.arguments().length > 0
       ? std.process.Environment.arguments()[0] : "end-effector.mtrg";
     std.fs.Files.write(path, preview()).unwrap();
     println('Exported $path');

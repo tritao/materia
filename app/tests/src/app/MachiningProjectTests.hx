@@ -71,13 +71,16 @@ class MachiningProjectTests {
     check(model.brakes.length == 1,
       'mill has one installed Z brake, has ${model.brakes.length} (actuators ${[for (a in model.actuators) a.id].join(", ")})');
     final brake = model.brakes[0];
-    var motorIndex = -1, zIndex = -1;
+    var motorIndex = -1;
+    var zIndex = -1;
     for (i in 0...model.joints.length) {
       if (model.joints[i].id == brake.joint) motorIndex = i;
       if (model.joints[i].id == "z") zIndex = i;
     }
     check(motorIndex >= 0 && zIndex >= 0, "installed mill brake binds the motor of the mechanical Z axis");
-    var requestedZ = -0.03, motorTarget = 0.0, screwTerms = 0;
+    final requestedZ = -0.03;
+    var motorTarget = 0.0;
+    var screwTerms = 0;
     for (coupling in model.couplings) {
       if (coupling.leader == model.joints[zIndex].id
         && coupling.follower == brake.joint) {
@@ -87,14 +90,14 @@ class MachiningProjectTests {
     }
     check(screwTerms == 1, "mill brake check uses the installed Z screw relation");
     for (jammed in [false, true]) {
-      final blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+      final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
       if (jammed) {
-        blueprint.brakePhysics[0] = new robotkit.runtime.RobotRuntimeBrakePhysicsBlueprint(motorIndex,
+        blueprint.brakePhysics[0] = robotkit.runtime.RobotRuntimeBrakePhysicsBlueprint(motorIndex,
           brake.holdingEffort,
           1.0,
           brake.applicationDelay);
       }
-      final physical = new SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
+      final physical = SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
       defer physical.dispose();
       final runtime = physical.simulation.addRobot(blueprint);
       runtime.submitTargets([
@@ -180,7 +183,7 @@ class MachiningProjectTests {
     if (scene == null) scene = root + "/machines/flexspline-hobber/" + "hobber.scene.json";
     final fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, "/tmp/hobber-interactive-" + std.process.Environment.id() + ".json");
+    final editor = ReferenceEditorApp(fonts, "/tmp/hobber-interactive-" + std.process.Environment.id() + ".json");
     editor.simulation.backgroundPacing = true;
     defer {
       editor.dispose();
@@ -314,7 +317,8 @@ class MachiningProjectTests {
     }
     for (id in ["electricalPanel", "powerSupply"].concat(drivers)) {
       // The external electrical rack keeps its geometry but every view of the machine hides it.
-      final occurrence = "machine/" + id, presentation = generated.presentation;
+      final occurrence = "machine/" + id;
+      final presentation = generated.presentation;
       check(definition.occurrences.count(o -> o.id == occurrence) == 1,
         "hobber keeps its electrical occurrence: " + id);
       if (presentation == null) throw "hobber has no presentation views";
@@ -331,21 +335,22 @@ class MachiningProjectTests {
       'hobber exports its six machine drives: ${[for (a in model.actuators) a.id].join(", ")}');
     // The linear axes; Y is the travel of its linear module.
     for (joint in ["machine/X", "machine/Ymodule/travel", "machine/Z"]) {
-      final limits = model.coupledLimits(joint, new SteadyLoads());
-      final velocity = limits.velocity, acceleration = limits.maxAcceleration;
+      final limits = model.coupledLimits(joint, SteadyLoads());
+      final velocity = limits.velocity;
+      final acceleration = limits.maxAcceleration;
       check(velocity != null && velocity > 0 && acceleration != null && acceleration > 0,
         'hobber $joint limits derive from screw/motor/load (velocity $velocity, acceleration $acceleration)');
     }
-    final blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     final process = blueprint.processJoints();
     for (i in 0...model.joints.length) {
       final id = '${model.joints[i].id}';
       if (id == "machine/spindle/B") check(process[i], "hob B is process velocity owned");
       if (id == "machine/table/C") check(!process[i], "table C remains servo controlled before EGB");
     }
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();
@@ -402,7 +407,7 @@ class MachiningProjectTests {
     final definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill project has no assembly definition";
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
-    final blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     var driverRate = 0.0;
     for (actuator in model.actuators) driverRate = Math.max(driverRate, actuator.positionLoopRate);
     check(driverRate == 4000, "mill driver loop rate survives project generation");
@@ -435,16 +440,16 @@ class MachiningProjectTests {
       "the spindle motor and belt-coupled cartridge both reject controller position targets");
     final limits:Array<String> = [];
     for (joint in axes) {
-      var rate = model.coupledLimits(joint.id, new SteadyLoads());
+      var rate = model.coupledLimits(joint.id, SteadyLoads());
       final rapid = rate.requireVelocity();
-      rate = model.coupledLimits(joint.id, new SteadyLoads(), false, rapid);
+      rate = model.coupledLimits(joint.id, SteadyLoads(), false, rapid);
       final acceleration = rate.requireAcceleration();
       check(rapid >= 8.0 / 60, 'mill ${joint.id} rapid reaches 8 m/min, got $rapid');
       limits.push('${joint.id}: ${Math.fround(rapid * 6000) / 100} m/min, ${acceleration.roundTo(2)} m/s²');
     }
     println('bench mill derived limits: ${limits.join("; ")}');
-    final session = new ProjectDocumentSession(false);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final session = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld());
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -472,7 +477,8 @@ class MachiningProjectTests {
       final player = CncSessionProvider.player(simulation);
       if (player == null) throw "Mill has no CNC player";
       simulation.step(); // Compile and initialise before counting steady runtime allocations, as on the router.
-      var allocated = std.memory.Collector.allocatedBytes().toFloat(), ticks = 0;
+      final allocated = std.memory.Collector.allocatedBytes().toFloat();
+      var ticks = 0;
       while (player.passes == 0 && Present.of(simulation.activeSession()).simulationTime() < 600 && ticks++ < 1000000) {
         simulation.step();
         final failure = CncSessionProvider.failure(simulation);
@@ -572,8 +578,8 @@ class MachiningProjectTests {
     final job = generated.cncJob;
     if (job == null) throw "Drill-tap project has no CNC job";
     check(job.rotaryAxis == "fourthAxis/A", "drill-tap job indexes the 4th axis");
-    final session = new ProjectDocumentSession(false);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final session = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld());
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -603,7 +609,8 @@ class MachiningProjectTests {
     check(simulation.rebuild(session.sensors, session.scene, session), "drill-tap mill builds: " + simulation.error);
     final player = CncSessionProvider.player(simulation);
     if (player == null) throw "Drill-tap mill has no CNC player";
-    var ticks = 0, started = std.time.Clock.unixTime();
+    var ticks = 0;
+    final started = std.time.Clock.unixTime();
     // A backstop against a hang only: a stalled axis faults after its in-position timeout.
     while (player.passes == 0 && Present.of(simulation.activeSession()).simulationTime() < 3600
       && ticks++ < 10000000) {
@@ -639,10 +646,10 @@ class MachiningProjectTests {
       + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon").unwrap().toString();
     final generated = MateriaProjectRunner.loadProject(manifest, null, null, "enclosed");
     final definition = requiredAssemblyDefinition(generated.assemblyDefinition);
-    final state = new AssemblyState(definition, generated.assemblyState);
-    final session = new ProjectDocumentSession(false);
+    final state = AssemblyState(definition, generated.assemblyState);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();
@@ -705,14 +712,14 @@ class MachiningProjectTests {
     check(generated.cncJob != null
       && generated.cncJob.mission != null && generated.cncJob.mission.id == "bearing-block" && !generated.cncJob.loop,
       "enclosed mill exports a named, finite bearing-block mission");
-    final state = new AssemblyState(definition);
+    final state = AssemblyState(definition);
     final opening = state.worldConnector("chipTray", "doorOpening");
     final datum = state.worldConnector("mill/vise/body", "datum");
     check(opening.y < datum.y && opening.z < datum.z, "door opening and vise datum survive project generation");
     if (doorActuator == null || viseActuator == null) throw "Enclosed mill lost its pneumatic drives";
     checkPneumaticDynamics(model, doorActuator, viseActuator);
-    final session = new ProjectDocumentSession(false);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final session = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld());
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -775,12 +782,12 @@ class MachiningProjectTests {
     final relation = relations[0];
     generated.cncJob = null;
     generated.robotMotions = [
-      new RobotMotionTrack(identity,
+      RobotMotionTrack(identity,
         0,
         false,
         [{time: 0.0, position: 0.0}, {time: 0.5, position: 10.0}],
         "mill/screwX-turn"),
-      new RobotMotionTrack(identity,
+      RobotMotionTrack(identity,
         0,
         false,
         [
@@ -789,9 +796,9 @@ class MachiningProjectTests {
         ],
         "mill/x")
     ];
-    final trackedSession = new ProjectDocumentSession(false);
+    final trackedSession = ProjectDocumentSession(false);
     trackedSession.openGeneratedProject(generated, manifest);
-    final tracked = new ApplicationSimulation(new RobotWorld());
+    final tracked = ApplicationSimulation(RobotWorld());
     tracked.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       tracked.dispose();
@@ -817,7 +824,8 @@ class MachiningProjectTests {
   static function checkPneumaticDynamics(model:RobotModel,
       doorActuator:Actuator,
       viseActuator:Actuator):Void {
-    final doorMotor = doorActuator.drive, viseMotor = viseActuator.drive;
+    final doorMotor = doorActuator.drive;
+    final viseMotor = viseActuator.drive;
     final doorDrive = doorMotor?.pneumatic();
     final viseDrive = viseMotor?.pneumatic();
     if (doorDrive == null
@@ -826,13 +834,13 @@ class MachiningProjectTests {
     }
     final doorChannelB = doorDrive.channelB;
     if (doorChannelB == null) throw "Enclosed mill door needs a second valve coil";
-    final fixture = new RobotModel("enclosed mill pneumatic stroke");
+    final fixture = RobotModel("enclosed mill pneumatic stroke");
     // This pressure/flow fixture has no collision geometry. Default fallback
     // boxes would put its independent door and vise sliders inside each other.
     fixture.collisionApproximation = robotkit.model.CollisionApproximation.None;
-    final base = fixture.addLink(new Link("base"));
-    final doorLink = fixture.addLink(new Link("door"));
-    final viseLink = fixture.addLink(new Link("vise jaw"));
+    final base = fixture.addLink(Link("base"));
+    final doorLink = fixture.addLink(Link("door"));
+    final viseLink = fixture.addLink(Link("vise jaw"));
     final doorJointId = switch doorActuator.transmission {
       case SimpleTransmission(id, _, _):
         id;
@@ -841,26 +849,27 @@ class MachiningProjectTests {
       case SimpleTransmission(id, _, _):
         id;
     };
-    var doorCompliance = 0.0, viseCompliance = 0.0;
+    var doorCompliance = 0.0;
+    var viseCompliance = 0.0;
     for (joint in model.joints) {
       if (joint.id == doorJointId) doorCompliance = joint.limits.overtravel;
       if (joint.id == viseJointId) viseCompliance = joint.limits.overtravel;
     }
     check(doorCompliance > 0.0 && viseCompliance > 0.0, "pneumatic end cushion compression comes from cylinder parts");
-    final doorJoint = fixture.addJoint(new Joint("door", JointType.Prismatic, base, doorLink, doorJointId));
+    final doorJoint = fixture.addJoint(Joint("door", JointType.Prismatic, base, doorLink, doorJointId));
     doorJoint.axis = [0.0, 1.0, 0.0];
-    doorJoint.limits = doorDrive.extendSign > 0.0 ? new JointLimits(0.0, doorDrive.stroke) : new JointLimits(
+    doorJoint.limits = doorDrive.extendSign > 0.0 ? JointLimits(0.0, doorDrive.stroke) : JointLimits(
       -doorDrive.stroke,
       0.0);
     doorJoint.limits.overtravel = doorCompliance;
     doorJoint.limitTimeConstant = doorDrive.limitTimeConstant(doorLink.mass, doorCompliance);
     doorJoint.limitDampingRatio = 1.0;
-    final viseJoint = fixture.addJoint(new Joint("vise jaw", JointType.Prismatic, base, viseLink, viseJointId));
+    final viseJoint = fixture.addJoint(Joint("vise jaw", JointType.Prismatic, base, viseLink, viseJointId));
     viseJoint.axis = [1.0, 0.0, 0.0];
     // The preset blank stops the jaw before the cylinder's full empty stroke.
-    final gripTravel = new machinekit.milling.PneumaticVise().grippedPosition * 0.001;
-    viseJoint.limits = viseDrive.extendSign > 0.0 ? new JointLimits(0.0,
-      gripTravel) : new JointLimits(-gripTravel, 0.0);
+    final gripTravel = machinekit.milling.PneumaticVise().grippedPosition * 0.001;
+    viseJoint.limits = viseDrive.extendSign > 0.0 ? JointLimits(0.0,
+      gripTravel) : JointLimits(-gripTravel, 0.0);
     viseJoint.limits.overtravel = viseCompliance;
     viseJoint.limitTimeConstant = viseDrive.limitTimeConstant(viseLink.mass, viseCompliance);
     viseJoint.limitDampingRatio = 1.0;
@@ -873,7 +882,7 @@ class MachiningProjectTests {
     check(clampSwitch.length == 1 && clampSwitch[0].windowLower < 0.0
       && 0.0 < clampSwitch[0].windowUpper && clampSwitch[0].windowUpper < emptyTravel,
       "clamped switch sees the seated blank and excludes the empty full stroke");
-    final fixtureSwitch = new robotkit.model.Sensor(clampSwitch[0].name,
+    final fixtureSwitch = robotkit.model.Sensor(clampSwitch[0].name,
       clampSwitch[0].kind,
       clampSwitch[0].updateRate,
       clampSwitch[0].id) {
@@ -883,7 +892,7 @@ class MachiningProjectTests {
         hysteresis = clampSwitch[0].hysteresis
       };
     fixture.addSensor(fixtureSwitch);
-    final blueprint = RobotRuntimeCompiler.compile(fixture, new robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(fixture, robotkit.profile.RobotProfile());
     final expectedDoorSeconds = doorDrive.stroke * 0.98 / doorDrive.ratedSpeed;
     final expectedDoorCloseSeconds = expectedDoorSeconds * doorDrive.extensionForce() / doorDrive.retractionForce();
     // MT10 widened the door. Derive both coil windows from this cylinder's
@@ -892,20 +901,20 @@ class MachiningProjectTests {
     final finalTick = reverseTick + Math.ceil(1.15 * expectedDoorCloseSeconds / 0.01) + 10;
     // Start with one 10 ms fixture step. addRobot derives the cylinder cushion's stability
     // interval from its pressure, mass and overtravel; this check has no servo-loop dependency.
-    final physical = new SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
+    final physical = SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
     defer physical.dispose();
     final runtime = physical.simulation.addRobot(blueprint);
-    final stroke = new TrajectorySegment(Int64.ofInt(0),
+    final stroke = TrajectorySegment(Int64.ofInt(0),
       Int64.fromFloat(finalTick * 10000000.0),
       [[0.0, 0.0], [0.0, 0.0]]);
     final events = [
-      new ProcessTimedEvent(Int64.ofInt(10000000), doorDrive.channelA, ProcessEventValue.Digital(true)),
-      new ProcessTimedEvent(Int64.fromFloat(reverseTick * 10000000.0),
+      ProcessTimedEvent(Int64.ofInt(10000000), doorDrive.channelA, ProcessEventValue.Digital(true)),
+      ProcessTimedEvent(Int64.fromFloat(reverseTick * 10000000.0),
         doorDrive.channelA,
         ProcessEventValue.Digital(false)),
-      new ProcessTimedEvent(Int64.fromFloat(reverseTick * 10000000.0), doorChannelB, ProcessEventValue.Digital(true))
+      ProcessTimedEvent(Int64.fromFloat(reverseTick * 10000000.0), doorChannelB, ProcessEventValue.Digital(true))
     ];
-    runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(1202),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1202),
       Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
@@ -921,15 +930,19 @@ class MachiningProjectTests {
       true,
       events),
       1);
-    var doorOpenStart = -1, doorOpenReached = -1;
-    var doorCloseStart = -1, doorCloseReached = -1;
+    var doorOpenStart = -1;
+    var doorOpenReached = -1;
+    var doorCloseStart = -1;
+    var doorCloseReached = -1;
     var viseClampEffort = 0.0;
     // MT14 C3: the controller energizes the vise coil before the first tick, so the valve is open over that
     // whole physics interval: the clamp is timed from t = 0 to the interpolated 98% crossing. A coil read back
     // after its tick, or an event's owner time stamp, lags the interval the physics moved the jaw in.
-    var viseCrossing = -1.0, lastVisePosition = 0.0;
+    var viseCrossing = -1.0;
+    var lastVisePosition = 0.0;
     var lastDoorPosition = 0.0;
-    var peakDoorPosition = 0.0, peakDoorEffort = 0.0;
+    var peakDoorPosition = 0.0;
+    var peakDoorEffort = 0.0;
     for (tick in 1...finalTick + 1) {
       if (tick == 1) runtime.writeDigitalOutput(viseDrive.channelA, true);
       physical.step(Int64.fromFloat(tick * 10000000.0));
@@ -1006,23 +1019,23 @@ class MachiningProjectTests {
         }
       }
       check(matches.length == 1, "Router switch has exactly one physical motor side: " + contact.id);
-      inputs.push(new robotkit.device.DeviceInput(inputs.length, contact.id, matches[0].id, false));
+      inputs.push(robotkit.device.DeviceInput(inputs.length, contact.id, matches[0].id, false));
     }
     final channels = DeviceLayout.forActuators(model).channels;
-    return DeviceBinding.bind(model, new DeviceLayout(channels, inputs), stepTickHz);
+    return DeviceBinding.bind(model, DeviceLayout(channels, inputs), stepTickHz);
   }
 
   /** Physical screw router homes using RKD6 switch captures, never host switch synthesis. */
   public static function checkVirtualRouterHoming(_root:String):Void {
-    final generated = new ProjectArtifactLoader().load(CncRouterPreviewFixture.router());
+    final generated = ProjectArtifactLoader().load(CncRouterPreviewFixture.router());
     final definition:AssemblyDefinition = Present.of(generated.assemblyDefinition);
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     final homes = [for (contact in model.switches) if (contact.role == "home") contact];
     check(homes.length == 4, "Physical router declares X, Z and two independent Y home switches");
     final binding = routerDeviceBinding(model, 40000);
     final axes = [for (joint in binding.model.joints) if (joint.type == JointType.Prismatic) {
-      final limits = binding.model.coupledLimits(joint.id, new SteadyLoads());
-      new motionkit.axis.MotionAxisBlueprint(joint.id,
+      final limits = binding.model.coupledLimits(joint.id, SteadyLoads());
+      motionkit.axis.MotionAxisBlueprint(joint.id,
         [joint.id],
         joint.limits.lower,
         joint.limits.upper,
@@ -1031,23 +1044,23 @@ class MachiningProjectTests {
         joint.id == "z" ? joint.limits.upper : joint.limits.lower);
     }];
     final blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(binding.model, axes);
-    final options = new robotkit.runtime.VirtualDeviceOptions();
+    final options = robotkit.runtime.VirtualDeviceOptions();
     // Four motors' short home ramps require more than the default 921600-baud link.
     // This is the virtual deployment's rate, not a verified bench UART assignment.
     options.baud = 2000000;
     options.actuators = binding.virtualActuators();
     options.inputs = binding.virtualInputs();
-    final harness = new SimulationHarness(0.01);
+    final harness = SimulationHarness(0.01);
     defer harness.dispose();
     final runtime = harness.simulation.addRobot(blueprint.runtime, null, options);
     for (_ in 0...30) harness.step();
-    final robot = new robotkit.simulation.SimulatedRobot("virtual-router",
+    final robot = robotkit.simulation.SimulatedRobot("virtual-router",
       runtime,
       binding.model.name,
       [for (link in binding.model.links) link.name],
       [for (joint in binding.model.joints) joint.name]);
     final sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime, binding, 0.01);
-    final motion = new motionkit.robot.MotionSystem(robot, blueprint);
+    final motion = motionkit.robot.MotionSystem(robot, blueprint);
     motion.configureRuntimeHoming(runtime, () -> {}, sides);
     motion.home();
     var ticks = 0;
@@ -1080,8 +1093,8 @@ class MachiningProjectTests {
     for (id in ["z", "x", "y"]) {
       for (joint in model.joints) {
         if (joint.id == id) {
-          final limits = model.coupledLimits(id, new SteadyLoads());
-          axes.push(new motionkit.axis.MotionAxisBlueprint(id,
+          final limits = model.coupledLimits(id, SteadyLoads());
+          axes.push(motionkit.axis.MotionAxisBlueprint(id,
             [id],
             joint.limits.lower,
             joint.limits.upper,
@@ -1095,15 +1108,15 @@ class MachiningProjectTests {
     final blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(model, axes);
     // Assumed commissioning policy: square the loaded Y at 0.05 mm/s on its final pass.
     blueprint.homingCaptureSpeedLimits.set("y", 0.00005);
-    final harness = new SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
+    final harness = SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
     defer harness.dispose();
     final runtime = harness.simulation.addRobot(blueprint.runtime);
-    final robot = new robotkit.simulation.SimulatedRobot("sheet-router",
+    final robot = robotkit.simulation.SimulatedRobot("sheet-router",
       runtime,
       model.name,
       [for (link in model.links) link.name],
       [for (joint in model.joints) joint.name]);
-    final motion = new motionkit.robot.MotionSystem(robot, blueprint);
+    final motion = motionkit.robot.MotionSystem(robot, blueprint);
     motion.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
     final before = runtime.snapshot();
     for (tick in 0...100) {
@@ -1165,7 +1178,7 @@ class MachiningProjectTests {
 
   public static function checkCncRouter(_root:String, belts:Bool = false):Void {
     final kind = belts ? "belt router" : "screw router";
-    final generated = new ProjectArtifactLoader().load(CncRouterPreviewFixture.router(belts));
+    final generated = ProjectArtifactLoader().load(CncRouterPreviewFixture.router(belts));
     final definition:AssemblyDefinition = cast(Present.of(generated.assemblyDefinition), AssemblyDefinition);
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     final axes = [for (joint in model.joints) if (joint.type == JointType.Prismatic) joint];
@@ -1198,10 +1211,13 @@ class MachiningProjectTests {
     // are authoritative, rather than re-quantizing rounded continuous rates.
     final binding = routerDeviceBinding(model, controller.stepTickHz);
     final wired = binding.model;
-    final steady = new SteadyLoads();
-    final derived:Array<String> = [], free:Array<String> = [];
+    final steady = SteadyLoads();
+    final derived:Array<String> = [];
+    final free:Array<String> = [];
     for (joint in axes) {
-      var motorRatio = 0.0, critical = Math.POSITIVE_INFINITY, leadRatio = 0.0;
+      var motorRatio = 0.0;
+      var critical = Math.POSITIVE_INFINITY;
+      var leadRatio = 0.0;
       for (coupling in model.couplings) {
         if (coupling.leader == joint.id) {
           for (actuator in model.actuators) {
@@ -1222,7 +1238,8 @@ class MachiningProjectTests {
         }
       }
       check(motorRatio > 0, '$kind axis ${joint.id} has a motor');
-      var ceiling = critical, channels = 0;
+      var ceiling = critical;
+      var channels = 0;
       for (channel in binding.channels) {
         if (wired.joints[channel.jointIndex].id == joint.id) {
           final pulseRate = binding.stepTickHz / (channel.minStepTicks * channel.stepsPerUnit);
@@ -1257,8 +1274,8 @@ class MachiningProjectTests {
         "CNC process scope is explicit and independent of the spindle part path");
       job.channelScope = originalScope;
     }
-    final session = new ProjectDocumentSession(false);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final session = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld());
     session.openGeneratedScene(generated.objects,
       null,
       generated.geometryBySnapshot,
@@ -1293,11 +1310,15 @@ class MachiningProjectTests {
     // The Z screw (and the X screw of the screw router) turns half a turn for every millimetre of its axis.
     final screwParts = belts ? ["", "screwZCoupling"] : ["screwXCoupling", "screwZCoupling"];
     var screwStart = [for (id in screwParts) id == "" ? [] : partRotation(id)];
-    var lastHomingSeconds = player.homingSeconds, machiningReference = false;
-    var lowest = 0.0, steps = 0, stepping = 0.0, tools:Array<Int> = [player.loadedTool];
+    var lastHomingSeconds = player.homingSeconds;
+    var machiningReference = false;
+    var lowest = 0.0;
+    var steps = 0;
+    var stepping = 0.0;
+    final tools:Array<Int> = [player.loadedTool];
     // Allocation is counted, not timed, so it holds whatever else the machine is doing.
-    final allocatedBefore = std.memory.Collector.allocatedBytes().toFloat(),
-      collectionsBefore = std.memory.Collector.collections().toFloat();
+    final allocatedBefore = std.memory.Collector.allocatedBytes().toFloat();
+    final collectionsBefore = std.memory.Collector.collections().toFloat();
     while (player.passes == 0 && Present.of(simulation.activeSession()).simulationTime() < 600.0 && steps++ < 1000000) {
       final before = std.time.Clock.unixTime();
       simulation.step();
@@ -1318,7 +1339,8 @@ class MachiningProjectTests {
         final now = toolPosition();
         for (axis in [0, 2]) {
           if (screwParts[axis == 0 ? 0 : 1] == "") continue;
-          final started = screwStart[axis == 0 ? 0 : 1], after = partRotation(screwParts[axis == 0 ? 0 : 1]);
+          final started = screwStart[axis == 0 ? 0 : 1];
+          final after = partRotation(screwParts[axis == 0 ? 0 : 1]);
           final dot = Math.abs(started[0] * after[0] + started[1] * after[1] + started[2] * after[2]
             + started[3] * after[3]);
           final turned = Math.PI * 1000 * (now[axis] - start[axis]);
@@ -1346,10 +1368,14 @@ class MachiningProjectTests {
     check(player.passes == 1, 'the router finishes one pass of its program, at $seconds s');
     // What the plan checks found over the pass: stepper stalls and the drives' stretch against the tolerance.
     final checks = player.planChecks();
-    final stalls = checks.count(PlanDiagnosticKind.StepperStall),
-      inaccurate = checks.count(PlanDiagnosticKind.Accuracy);
-    final checkedPlans = checks.plans, flaggedPlans = checks.flagged, worstRatio = checks.worstTorqueRatio;
-    final worstMotor = checks.worstMotor, worstDeviation = checks.worstDeviation, worstAxis = checks.worstAxis;
+    final stalls = checks.count(PlanDiagnosticKind.StepperStall);
+    final inaccurate = checks.count(PlanDiagnosticKind.Accuracy);
+    final checkedPlans = checks.plans;
+    final flaggedPlans = checks.flagged;
+    final worstRatio = checks.worstTorqueRatio;
+    final worstMotor = checks.worstMotor;
+    final worstDeviation = checks.worstDeviation;
+    final worstAxis = checks.worstAxis;
     final worstFinding = [for (diagnostic in checks.diagnostics) if (diagnostic.kind
       == PlanDiagnosticKind.Accuracy) diagnostic];
     worstFinding.sort((a, b) -> a.value < b.value ? 1 : a.value > b.value ? -1 : 0);
@@ -1434,9 +1460,9 @@ class MachiningProjectTests {
    * carries on, takes a speed override, and restarts at the drilling with the drill loaded.
    */
   public static function checkCncControls(_root:String):Void {
-    final generated = new ProjectArtifactLoader().load(CncRouterPreviewFixture.router());
-    final session = new ProjectDocumentSession(false);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final generated = ProjectArtifactLoader().load(CncRouterPreviewFixture.router());
+    final session = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld());
     session.openGeneratedScene(generated.objects,
       null,
       generated.geometryBySnapshot,
@@ -1472,9 +1498,9 @@ class MachiningProjectTests {
     final fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
     final theme = Theme.dark();
-    final ui = new UiContext(null, fonts, theme);
-    final panel = new app.editor.machine.CncPanel();
-    final frame = new LayoutFrame(480.0, 720.0);
+    final ui = UiContext(null, fonts, theme);
+    final panel = app.editor.machine.CncPanel();
+    final frame = LayoutFrame(480.0, 720.0);
     // As the editor does each frame: the panel samples the simulation, then a build reads what it sampled.
     function submit():RenderNode {
       panel.update(simulation);
@@ -1490,7 +1516,8 @@ class MachiningProjectTests {
       if (resolved == null) throw 'the CNC panel lays out $label';
       final bounds = resolved.clippedViewportBounds();
       check(bounds.width > 0 && bounds.height > 0, 'the CNC panel shows $label on screen');
-      final x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+      final x = bounds.x + bounds.width / 2;
+      final y = bounds.y + bounds.height / 2;
       ui.pointerDown(x, y, 0);
       ui.pointerUp(x, y, 0);
       submit();

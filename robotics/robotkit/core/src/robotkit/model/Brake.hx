@@ -6,25 +6,16 @@ import materia.hardware.MotorBrakeSpec.JointBrakeSpec;
 /** Spring-applied brake on a motor joint. Effort and delays describe the physical device;
  * release timeout and feedback age describe the controller's admission policy. */
 class Brake {
-  public final id:String;
-  public final joint:String;
-  public final releaseChannel:String;
-  public final releasedSensor:String;
-  public final holdingEffort:Float;
-  public final releaseDelay:Float;
-  public final applicationDelay:Float;
-  public final releaseTimeoutMs:Int;
-  public final feedbackMaxAgeMs:Int;
 
-  public function new(id:String,
-      joint:String,
-      releaseChannel:String,
-      releasedSensor:String,
-      holdingEffort:Float,
-      releaseDelay:Float,
-      applicationDelay:Float,
-      releaseTimeoutMs:Int,
-      feedbackMaxAgeMs:Int) {
+  public function new(public final id:String,
+      public final joint:String,
+      public final releaseChannel:String,
+      public final releasedSensor:String,
+      public final holdingEffort:Float,
+      public final releaseDelay:Float,
+      public final applicationDelay:Float,
+      public final releaseTimeoutMs:Int,
+      public final feedbackMaxAgeMs:Int) {
     if (id == null || id == "" || joint == null
       || joint == "" || releaseChannel == null || releaseChannel == "" || releasedSensor == null
       || releasedSensor == "") {
@@ -39,18 +30,9 @@ class Brake {
       || releaseTimeoutMs <= releaseDelay * 1000) {
       throw "Brake release timeout must exceed its physical release delay";
     }
-    this.id = id;
-    this.joint = joint;
-    this.releaseChannel = releaseChannel;
-    this.releasedSensor = releasedSensor;
-    this.holdingEffort = holdingEffort;
-    this.releaseDelay = releaseDelay;
-    this.applicationDelay = applicationDelay;
-    this.releaseTimeoutMs = releaseTimeoutMs;
-    this.feedbackMaxAgeMs = feedbackMaxAgeMs;
   }
 
-  public static function fromSpec(joint:String, spec:MotorBrakeSpec):Brake return new Brake(spec.id,
+  public static function fromSpec(joint:String, spec:MotorBrakeSpec):Brake return Brake(spec.id,
     joint,
     spec.releaseChannel,
     spec.releasedSensor,

@@ -69,22 +69,22 @@ class FlexsplineHobber extends MachineAssembly {
     super();
     HobberComponents.install();
     this.skeleton = skeleton ?? HobberSkeleton.reference();
-    var layout = this.skeleton;
-    this.spec = spec ?? new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180));
+    final layout = this.skeleton;
+    this.spec = spec ?? GearSpec(0.3, 200, 8, Involute(20 * Math.PI / 180));
     if (this.spec.internal) throw "external hobbing machine requires external gear";
-    var foundation = new HobberFoundation(layout);
+    final foundation = HobberFoundation(layout);
     bed = foundation.bed;
     column = foundation.column;
-    var work = new HobberTableWork(layout, this.spec, rotaryAxis);
+    final work = HobberTableWork(layout, this.spec, rotaryAxis);
     table = work.table;
     tableSpec = work.tableSpec;
     mandrel = work.mandrel;
     workOrigin = work.workOrigin;
-    var cutter = new HobberBSpindle(layout, this.spec, gashes, detailedHob);
+    final cutter = HobberBSpindle(layout, this.spec, gashes, detailedHob);
     spindle = cutter.spindle;
     hob = cutter.hob;
-    var minX = Math.max(25, mandrel.parameterNumber("outside") / 2 + hob.design.outsideDiameter / 2 + 0.2);
-    var cutDistance = this.spec.pitchRadius() + hob.design.pitchDiameter / 2 + this.spec.profileShift
+    final minX = Math.max(25, mandrel.parameterNumber("outside") / 2 + hob.design.outsideDiameter / 2 + 0.2);
+    final cutDistance = this.spec.pitchRadius() + hob.design.pitchDiameter / 2 + this.spec.profileShift
       * this.spec.module;
     if (cutDistance < minX || cutDistance > 100
       || this.spec.faceWidth > 20) {
@@ -95,25 +95,25 @@ class FlexsplineHobber extends MachineAssembly {
       {id: "Y", lower: -15, upper: 15, initial: 0},
       {id: "Z", lower: layout.zTravelMin, upper: layout.zTravelMax, initial: 0}
     ];
-    var xUnit = new HobberXAxis(layout, cutDistance, minX);
-    zUnit = new HobberZAxis(layout);
+    final xUnit = HobberXAxis(layout, cutDistance, minX);
+    zUnit = HobberZAxis(layout);
     zBellows = zUnit.zBellows;
     zBellowsMounts = zUnit.zBellowsMounts;
-    var head = new HobberAHead(layout);
+    final head = HobberAHead(layout);
     swivel = head.swivel;
-    var yUnit = new HobberYStage(layout);
+    final yUnit = HobberYStage(layout);
     yModule = yUnit.yModule;
-    var rack = new HobberElectricalRack(layout, tableSpec);
+    final rack = HobberElectricalRack(layout, tableSpec);
     units = [foundation, work, xUnit, zUnit, head, yUnit, cutter, rack];
-    var owners = [for (unit in units) unit.key => unit];
+    final owners = [for (unit in units) unit.key => unit];
     for (unit in units) {
       for (mount in unit.mounts) {
-        var owner = owners.get(mount.owner);
+        final owner = owners.get(mount.owner);
         if (owner == null) throw "Missing hobber unit: " + mount.owner;
         owner.offer(mount);
       }
     }
-    var groups = [
+    final groups = [
       "Bed and column",
       "C table and work",
       "X axis",
@@ -127,7 +127,8 @@ class FlexsplineHobber extends MachineAssembly {
     for (unit in units) {
       for (contact in unit.mountContacts) mountContacts.push(contact);
       for (mount in unit.mounts) {
-        var parent = connector(mount.owner + "/" + mount.id), child = connector(mount.child);
+        final parent = connector(mount.owner + "/" + mount.id);
+        final child = connector(mount.child);
         addMate(mount.id, Fixed, parent.instanceId, parent.connectorName, child.instanceId,
           child.connectorName);
         if (mount.contact) mountContacts.push({parent: parent.instanceId, child: child.instanceId});
@@ -135,11 +136,11 @@ class FlexsplineHobber extends MachineAssembly {
       }
     }
     for (name in work.portNames()) {
-      var port = work.port(name);
+      final port = work.port(name);
       exposePort(name, port.instanceId, port.portName);
     }
     for (name in rack.portNames()) {
-      var port = rack.port(name);
+      final port = rack.port(name);
       exposePort(name, port.instanceId, port.portName);
     }
     HobberControls.install(this);
@@ -153,7 +154,7 @@ class FlexsplineHobber extends MachineAssembly {
     addBomItem(machinekit.cover.WayWiperCatalog.bomItem("WIPER-HG15-SCRAPER", 16));
     for (r in serviceRemovals()) addDesignRequirement(r);
   }
-  public function serviceRemovals():Array<DesignRequirement> return new HobberServiceAccess(this).serviceRemovals();
+  public function serviceRemovals():Array<DesignRequirement> return HobberServiceAccess(this).serviceRemovals();
   public function processContacts():Array<{a:String, b:String}> return [
     {a: "blank", b: "hob"},
     {a: "mandrel", b: "hob"},
@@ -162,8 +163,8 @@ class FlexsplineHobber extends MachineAssembly {
     .concat([for (pair in yModule.stopContacts()) {a: "Ymodule/" + pair.a, b: "Ymodule/" + pair.b}])
     .concat(zUnit.internalContacts(this));
   public function hobToWork(state:AssemblyState):AssemblyFrame {
-    var work = F.compose(state.worldPose("mandrel"), F.translation(0, 0, mandrel.parameterNumber("workSeat")));
-    var cutter = F.compose(state.worldPose("hob"), F.translation(0, 0, hob.parameterNumber("height") / 2));
+    final work = F.compose(state.worldPose("mandrel"), F.translation(0, 0, mandrel.parameterNumber("workSeat")));
+    final cutter = F.compose(state.worldPose("hob"), F.translation(0, 0, hob.parameterNumber("height") / 2));
     return F.compose(F.inverse(work), cutter);
   }
 }

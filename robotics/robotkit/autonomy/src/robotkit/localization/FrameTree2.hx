@@ -25,7 +25,7 @@ class FrameTree2 {
     }
     if (bodyLinkCount != 1) throw 'Robot model has no unique body link "$bodyLinkId"';
 
-    var result = new FrameTree2();
+    final result = FrameTree2();
     for (frame in model.frames) {
       if (frame == null || frame.link == null || frame.link.id != bodyLinkId) continue;
       if (frame.position == null || frame.position.length != 3 || frame.rotation == null
@@ -41,19 +41,19 @@ class FrameTree2 {
           throw 'Model frame "${frame.id}" has a non-finite mount rotation';
       }
 
-      var qx = frame.rotation[0];
-      var qy = frame.rotation[1];
-      var qz = frame.rotation[2];
-      var qw = frame.rotation[3];
-      var norm = qx * qx + qy * qy + qz * qz + qw * qw;
+      final qx = frame.rotation[0];
+      final qy = frame.rotation[1];
+      final qz = frame.rotation[2];
+      final qw = frame.rotation[3];
+      final norm = qx * qx + qy * qy + qz * qz + qw * qw;
       if (Math.abs(norm - 1.0) > 1e-6) throw 'Model frame "${frame.id}" mount rotation must be unit length';
-      var verticalAlignment = 1.0 - 2.0 * (qx * qx + qy * qy);
+      final verticalAlignment = 1.0 - 2.0 * (qx * qx + qy * qy);
       if (Math.abs(verticalAlignment - 1.0)
         > 1e-6) {
         throw 'Model frame "${frame.id}" has roll or pitch and cannot enter a planar frame tree';
       }
-      var yaw = Math.atan2(2.0 * (qw * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz));
-      result.add(new FrameTransform2(bodyLinkId, frame.id, new Pose2(frame.position[0], frame.position[1], yaw)));
+      final yaw = Math.atan2(2.0 * (qw * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz));
+      result.add(FrameTransform2(bodyLinkId, frame.id, Pose2(frame.position[0], frame.position[1], yaw)));
     }
     return result;
   }
@@ -68,7 +68,7 @@ class FrameTree2 {
       }
     }
     transforms.push(transform);
-    var path:Array<String> = [];
+    final path:Array<String> = [];
     var current = transform.childFrame;
     while (true) {
       if (path.contains(current)) {
@@ -94,11 +94,11 @@ class FrameTree2 {
       || sourceFrame == null || sourceFrame == "") {
       throw "Frame lookup requires non-empty frame IDs";
     }
-    if (targetFrame == sourceFrame) return new Pose2();
-    var source = rootPose(sourceFrame);
-    var target = rootPose(targetFrame);
+    if (targetFrame == sourceFrame) return Pose2();
+    final source = rootPose(sourceFrame);
+    final target = rootPose(targetFrame);
     if (source.root != target.root) throw 'Frames "$targetFrame" and "$sourceFrame" are disconnected';
-    var rootToTargetInverse = new Pose2().relativeTo(target.pose);
+    final rootToTargetInverse = Pose2().relativeTo(target.pose);
     return rootToTargetInverse.compose(source.pose);
   }
 
@@ -112,8 +112,8 @@ class FrameTree2 {
 
   function rootPose(frame:String):FrameRootPose {
     var current = frame;
-    var rootToFrame = new Pose2();
-    var visited:Array<String> = [];
+    var rootToFrame = Pose2();
+    final visited:Array<String> = [];
     while (true) {
       if (visited.contains(current)) throw "Frame tree contains a cycle";
       visited.push(current);
@@ -124,7 +124,7 @@ class FrameTree2 {
           break;
         }
       }
-      if (edge == null) return new FrameRootPose(current, rootToFrame);
+      if (edge == null) return FrameRootPose(current, rootToFrame);
       rootToFrame = edge.childPoseInParent.compose(rootToFrame);
       current = edge.parentFrame;
     }
@@ -132,11 +132,6 @@ class FrameTree2 {
 }
 
 private class FrameRootPose {
-  public final root:String;
-  public final pose:Pose2;
 
-  public function new(root:String, pose:Pose2) {
-    this.root = root;
-    this.pose = pose;
-  }
+  public function new(public final root:String, public final pose:Pose2) {}
 }

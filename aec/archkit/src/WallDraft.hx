@@ -5,8 +5,6 @@ import bimkit.core.Wall;
 
 /** Centreline geometry for a two-click wall edit on one storey. */
 class WallDraft {
-  public final level:Storey;
-  public final source:Wall;
   var merge = "";
   final edits:Array<{id:String, finish:Bool, target:Int}> = [];
 
@@ -21,7 +19,8 @@ class WallDraft {
       problem = "Choose a free wall end";
       return;
     }
-    final start = finish ? low(w) : target, end = finish ? target : high(w);
+    final start = finish ? low(w) : target;
+    final end = finish ? target : high(w);
     edits.push({id: w.id, finish: finish, target: target});
     lines.push({
       x: w.vertical ? w.x : start,
@@ -41,10 +40,9 @@ class WallDraft {
     else resize(w, pick < target, target);
   }
 
-  public function new(level:Storey, source:Wall, mode:String, along:Float, x:Float, y:Float, tolerance:Float,
+  public function new(public final level:Storey, public final source:Wall, mode:String, along:Float, x:Float, y:Float,
+      tolerance:Float,
       distance:Int) {
-    this.level = level;
-    this.source = source;
     if (mode == "Offset") {
       if (distance <= 0) {
         problem = "Enter a positive distance in mm or metres";
@@ -56,7 +54,8 @@ class WallDraft {
         return;
       }
       final delta = side < 0 ? -distance : distance;
-      final dx = source.vertical ? delta : 0, dy = source.vertical ? 0 : delta;
+      final dx = source.vertical ? delta : 0;
+      final dy = source.vertical ? 0 : delta;
       lines.push({x: source.x + dx, y: source.y + dy, ex: source.endX() + dx, ey: source.endY() + dy});
       caption = "Offset " + distance + " mm · Click to place";
       return;
@@ -92,7 +91,8 @@ class WallDraft {
       problem = "Pick a perpendicular boundary wall";
       return;
     }
-    final target = axis(other), cross = axis(source);
+    final target = axis(other);
+    final cross = axis(source);
     if (cross < low(other) || cross > high(other)) {
       problem = "Boundary does not reach the wall line";
       return;

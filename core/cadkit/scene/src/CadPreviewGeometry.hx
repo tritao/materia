@@ -43,31 +43,33 @@ class CadPreviewGeometry {
       centered:Bool = true,
       includeTopology:Bool = false,
       ?origin:Array<Float>):GeometryData {
-    var minimum = prepared.minimum, maximum = prepared.maximum;
+    final minimum = prepared.minimum;
+    final maximum = prepared.maximum;
     if (prepared.positions.length != part.vertexCount * 12
       || prepared.normals.length != part.vertexCount * 12) {
       throw "Prepared CAD streams have invalid sizes";
     }
-    var positions = prepared.positions, normals = prepared.normals;
-    var centerX = origin != null ? origin[0] : centered ? (minimum[0] + maximum[0]) * 0.5 : 0.0;
-    var centerY = origin != null ? origin[1] : centered ? (minimum[1] + maximum[1]) * 0.5 : 0.0;
-    var centerZ = origin != null ? origin[2] : centered ? (minimum[2] + maximum[2]) * 0.5 : 0.0;
-    var geometry = new CadGeometryData(part.threads ?? [],
+    final positions = prepared.positions;
+    final normals = prepared.normals;
+    final centerX = origin != null ? origin[0] : centered ? (minimum[0] + maximum[0]) * 0.5 : 0.0;
+    final centerY = origin != null ? origin[1] : centered ? (minimum[1] + maximum[1]) * 0.5 : 0.0;
+    final centerZ = origin != null ? origin[2] : centered ? (minimum[2] + maximum[2]) * 0.5 : 0.0;
+    final geometry = CadGeometryData(part.threads ?? [],
       [centerX, centerY, centerZ], scale, part.details);
     geometry.setClosed(part.closed == true);
     if (includeTopology) {
       for (index in 0...part.vertexCount) {
-        var source = index * 24;
+        final source = index * 24;
         geometry.addVertex((part.vertices.getDouble(source) - centerX) * scale,
           (part.vertices.getDouble(source + 8) - centerY) * scale,
           (part.vertices.getDouble(source + 16) - centerZ) * scale);
       }
     }
     for (triangle in 0...(part.indexCount / 3).toInt()) {
-      var offset = triangle * 12;
-      var first = part.indices.getInt32(offset),
-        second = part.indices.getInt32(offset + 4),
-        third = part.indices.getInt32(offset + 8);
+      final offset = triangle * 12;
+      final first = part.indices.getInt32(offset);
+      final second = part.indices.getInt32(offset + 4);
+      final third = part.indices.getInt32(offset + 8);
       if (first < 0 || second < 0 || third < 0 || first >= part.vertexCount
         || second >= part.vertexCount || third >= part.vertexCount) {
         throw "CAD mesh has an out-of-range triangle index";
@@ -84,14 +86,14 @@ class CadPreviewGeometry {
       }
       geometry.addSubelement((range.firstIndex / 3).toInt(), (range.indexCount / 3).toInt(), range.faceIndex);
     }
-    var edges = part.edgeSegments;
-    var edgeIds = part.edgeIds;
+    final edges = part.edgeSegments;
+    final edgeIds = part.edgeIds;
     if (edges != null && edges.length % 48 != 0) throw "CAD mesh has invalid edges";
     if (edgeIds != null && edgeIds.length != 0
       && (edges == null || edgeIds.length != (edges.length / 48).toInt() * 4)) {
       throw "CAD mesh has invalid edge IDs";
     }
-    var featureEdges = cadkit.MeshFeatureEdges.classify(part.vertices,
+    final featureEdges = cadkit.MeshFeatureEdges.classify(part.vertices,
       part.normals,
       part.indices,
       part.vertexCount,
@@ -100,8 +102,8 @@ class CadPreviewGeometry {
       edgeIds);
     // Each edge's size on screen to draw fully: sub-pixel steps and edges under a couple of pixels long fade instead of
     // drawing full lines (app/plans/EDGE_SIGNIFICANCE.md, EDGE_DENSITY.md).
-    var strokeFaces:Array<Int> = [];
-    var steps = cadkit.MeshFeatureEdges.sizes(part.vertices,
+    final strokeFaces:Array<Int> = [];
+    final steps = cadkit.MeshFeatureEdges.sizes(part.vertices,
       part.indices,
       part.vertexCount,
       part.indexCount,
@@ -112,7 +114,7 @@ class CadPreviewGeometry {
       strokeFaces);
     if (edges != null) {
       for (index in 0...(edges.length / 48).toInt()) {
-        var offset = index * 48;
+        final offset = index * 48;
         for (axis in 0...6) {
           if (!finite(edges.getDouble(offset
             + axis * 8))) {

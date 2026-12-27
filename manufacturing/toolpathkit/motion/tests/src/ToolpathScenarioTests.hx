@@ -2,7 +2,7 @@ import motionkit.testing.MotionKitTestSupport;
 
 class ToolpathScenarioTests {
   public static function main():Void {
-    var tests = new ToolpathProcessTests();
+    final tests = ToolpathProcessTests();
     tests.testCncProgramBinding();
     tests.testPhysicalAssemblyCncBinding();
     tests.testVirtualCncProgram();

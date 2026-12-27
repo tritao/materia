@@ -20,7 +20,7 @@ class FabricationSheets {
   static inline final cutInk = "#9c3827";
 
   public static function pages(building:Building, ?resolved:ResolvedFraming):Array<Sheet> {
-    final result = resolved ?? new ResolvedFraming(building);
+    final result = resolved ?? ResolvedFraming(building);
     result.requireSnapshot(building);
     final sheets:Array<Sheet> = [];
     for (host in result.hosts()) {
@@ -111,9 +111,11 @@ class FabricationSheets {
   static function generalRoofPlan(project:String, rf:GeneralRoofFraming):Sheet {
     final id = rf.id + "-plan";
     final spec = rf.roof.spec;
-    final paper = new Sheet(id, project, spec.label + " / Roof framing plan", id.toUpperCase(), "A3", false);
-    var minX = Math.POSITIVE_INFINITY, maxX = Math.NEGATIVE_INFINITY;
-    var minY = Math.POSITIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
+    final paper = Sheet(id, project, spec.label + " / Roof framing plan", id.toUpperCase(), "A3", false);
+    var minX = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
     for (face in rf.topology.faces) {
       for (pt in face.worldPolygon) {
         minX = Math.min(minX, pt.x);
@@ -137,7 +139,7 @@ class FabricationSheets {
       maxY = 1000;
     }
     final scale = drawingScale(Math.max(100, maxX - minX), Math.max(100, maxY - minY));
-    final view = new Viewport("roof-plan", "General roof framing plan / world XY in mm", 16, 43, scale, minX, minY,
+    final view = Viewport("roof-plan", "General roof framing plan / world XY in mm", 16, 43, scale, minX, minY,
       maxX, maxY, 23, 18);
     paper.views.push(view);
     final ridges = rf.membersByRole(RidgeBeam).length;
@@ -160,12 +162,14 @@ class FabricationSheets {
         roofMemberInk(m), roofMemberStroke(m)));
     }
     for (conn in rf.connections) {
-      final px = view.px(conn.point.x), py = view.py(conn.point.y);
+      final px = view.px(conn.point.x);
+      final py = view.py(conn.point.y);
       view.marks.push(Line(px - 0.8, py, px + 0.8, py, cutInk, 0.3));
       view.marks.push(Line(px, py - 0.8, px, py + 0.8, cutInk, 0.3));
     }
     for (face in rf.topology.faces) {
-      var cx = 0.0, cy = 0.0;
+      var cx = 0.0;
+      var cy = 0.0;
       for (pt in face.worldPolygon) {
         cx += pt.x;
         cy += pt.y;
@@ -182,14 +186,17 @@ class FabricationSheets {
   static function generalRoofFaceSheet(project:String, rf:GeneralRoofFraming, face:RoofFaceNode):Sheet {
     final id = rf.id + "-face-" + face.index;
     final spec = rf.roof.spec;
-    final paper = new Sheet(id, project, spec.label + " / Face " + face.index, id.toUpperCase(), "A3", false);
+    final paper = Sheet(id, project, spec.label + " / Face " + face.index, id.toUpperCase(), "A3", false);
     final faceMembers = rf.membersOnFace(face.index);
     final borderJoints:Array<RoofFrameMember> = [];
     for (ref in face.edges) {
       final joint = rf.jointMemberForEdge(ref.edgeIndex);
       if (joint != null && joint.faceIndex != face.index && !borderJoints.contains(joint)) borderJoints.push(joint);
     }
-    var minU = 0.0, maxU = face.length, minV = 0.0, maxV = face.width;
+    var minU = 0.0;
+    var maxU = face.length;
+    var minV = 0.0;
+    var maxV = face.width;
     function expand(m:RoofFrameMember):Void {
       for (pt in [m.start, m.end]) {
         final local = face.toLocal(pt);
@@ -202,7 +209,7 @@ class FabricationSheets {
     for (m in faceMembers) expand(m);
     for (m in borderJoints) expand(m);
     final scale = drawingScale(Math.max(100, maxU - minU), Math.max(100, maxV - minV));
-    final view = new Viewport("roof-face", 'Face ${face.index} developed slope / dimensions in mm', 16, 43, scale,
+    final view = Viewport("roof-face", 'Face ${face.index} developed slope / dimensions in mm', 16, 43, scale,
       minU, minV, maxU, maxV, 23, 18);
     paper.views.push(view);
     paper.marks.push(Label(210, 19, '${spec.label} / Face ${face.index} (${number(face.pitchDeg)}° slope)', 5.5,
@@ -220,16 +227,19 @@ class FabricationSheets {
         Math.max(12, opening.width() / scale), cutInk);
     }
     for (m in borderJoints) {
-      final a = face.toLocal(m.start), b = face.toLocal(m.end);
+      final a = face.toLocal(m.start);
+      final b = face.toLocal(m.end);
       view.marks.push(Line(view.px(a.x), view.py(a.y), view.px(b.x), view.py(b.y), ghostInk, 0.55));
     }
     final memberIds:Map<String, Bool> = [];
     for (m in faceMembers) {
       memberIds.set(m.id, true);
-      final a = face.toLocal(m.start), b = face.toLocal(m.end);
+      final a = face.toLocal(m.start);
+      final b = face.toLocal(m.end);
       view.marks.push(Line(view.px(a.x), view.py(a.y), view.px(b.x), view.py(b.y),
         roofMemberInk(m), roofMemberStroke(m)));
-      final mx = view.px((a.x + b.x) / 2), my = view.py((a.y + b.y) / 2);
+      final mx = view.px((a.x + b.x) / 2);
+      final my = view.py((a.y + b.y) / 2);
       final mark = m.toMemberSchedule().member.mark();
       if (Math.abs(a.x - b.x) < Math.abs(a.y - b.y)) {
         final room = Math.abs(b.y - a.y) / scale;
@@ -241,7 +251,8 @@ class FabricationSheets {
     for (conn in rf.connections) {
       if (!memberIds.exists(conn.firstMember) && !memberIds.exists(conn.secondMember)) continue;
       final local = face.toLocal(conn.point);
-      final px = view.px(local.x), py = view.py(local.y);
+      final px = view.px(local.x);
+      final py = view.py(local.y);
       view.marks.push(Line(px - 0.9, py, px + 0.9, py, cutInk, 0.35));
       view.marks.push(Line(px, py - 0.9, px, py + 0.9, cutInk, 0.35));
     }
@@ -253,12 +264,15 @@ class FabricationSheets {
   static function generalRoofDormerSheet(project:String, rf:GeneralRoofFraming, dormer:DormerFrame):Sheet {
     final id = rf.id + "-dormer-" + dormer.id;
     final spec = rf.roof.spec;
-    final paper = new Sheet(id, project, spec.label + " / Dormer #" + dormer.id, id.toUpperCase(), "A3", false);
+    final paper = Sheet(id, project, spec.label + " / Dormer #" + dormer.id, id.toUpperCase(), "A3", false);
     final face = rf.topology.face(dormer.faceIndex);
     final members = rf.membersForOpening(dormer.id);
-    var minU = Math.POSITIVE_INFINITY, maxU = Math.NEGATIVE_INFINITY;
-    var minV = Math.POSITIVE_INFINITY, maxV = Math.NEGATIVE_INFINITY;
-    var minZ = Math.POSITIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
+    var minU = Math.POSITIVE_INFINITY;
+    var maxU = Math.NEGATIVE_INFINITY;
+    var minV = Math.POSITIVE_INFINITY;
+    var maxV = Math.NEGATIVE_INFINITY;
+    var minZ = Math.POSITIVE_INFINITY;
+    var maxZ = Math.NEGATIVE_INFINITY;
     for (m in members) {
       for (pt in [m.start, m.end]) {
         final local = face.toLocal(pt);
@@ -283,9 +297,9 @@ class FabricationSheets {
     final rise = Math.max(100, maxZ - minZ);
     final frontScale = Math.ceil(Math.max(5, Math.max(frontW / 145, rise / 70)));
     final sideScale = Math.ceil(Math.max(5, Math.max(sideW / 145, rise / 70)));
-    final frontView = new Viewport("dormer-front", "Front elevation (U-Z) / mm", 16, 40, frontScale, minU, minZ, maxU,
+    final frontView = Viewport("dormer-front", "Front elevation (U-Z) / mm", 16, 40, frontScale, minU, minZ, maxU,
       maxZ, 18, 12);
-    final sideView = new Viewport("dormer-side", "Cheek elevation (V-Z) / mm", 212, 40, sideScale, minV, minZ, maxV,
+    final sideView = Viewport("dormer-side", "Cheek elevation (V-Z) / mm", 212, 40, sideScale, minV, minZ, maxV,
       maxZ, 18, 12);
     paper.views.push(frontView);
     paper.views.push(sideView);
@@ -295,8 +309,10 @@ class FabricationSheets {
       + '${dormer.cheekMembers.length} cheek, ${dormer.frontMembers.length} front, ${dormer.roofMembers.length} roof',
       3.2, Sheet.accent));
     for (m in members) {
-      final a = face.toLocal(m.start), b = face.toLocal(m.end);
-      final ink = roofMemberInk(m), stroke = roofMemberStroke(m);
+      final a = face.toLocal(m.start);
+      final b = face.toLocal(m.end);
+      final ink = roofMemberInk(m);
+      final stroke = roofMemberStroke(m);
       frontView.marks.push(Line(frontView.px(a.x), frontView.py(m.start.z), frontView.px(b.x), frontView.py(m.end.z),
         ink, stroke));
       sideView.marks.push(Line(sideView.px(a.y), sideView.py(m.start.z), sideView.px(b.y), sideView.py(m.end.z),
@@ -341,7 +357,7 @@ class FabricationSheets {
       totalPages:Int):Sheet {
     final id = rf.id + "-schedule-" + page;
     final spec = rf.roof.spec;
-    final paper = new Sheet(id, project, spec.label + " / Cut schedule " + page + " of " + totalPages,
+    final paper = Sheet(id, project, spec.label + " / Cut schedule " + page + " of " + totalPages,
       id.toUpperCase(), "A3", false);
     paper.marks.push(Label(210, 20, '${spec.label} / General roof cut schedule ($page / $totalPages)', 5.5,
       Sheet.dark));
@@ -375,11 +391,13 @@ class FabricationSheets {
 
   static function dowelDetail(project:String, pins:Array<ConcreteJoint>, page:Int):Sheet {
     final id = "dowels-" + page;
-    final paper = new Sheet(id, project, "Concrete joints", id.toUpperCase(), "A3", false);
+    final paper = Sheet(id, project, "Concrete joints", id.toUpperCase(), "A3", false);
     paper.marks.push(Label(210, 20, "Beam and column dowels / world coordinates in mm", 6, Sheet.dark));
     paper.marks.push(Label(90, 52, "Joint section along drill axis / 1:2", 3.6, Sheet.accent));
-    final cx = 90, cy = 115;
-    final depth = ConcreteJoint.drill / 2, half = ConcreteJoint.embed / 2;
+    final cx = 90;
+    final cy = 115;
+    final depth = ConcreteJoint.drill / 2;
+    final half = ConcreteJoint.embed / 2;
     for (side in [-1, 1]) {
       final y = cy + side * ConcreteJoint.hole / 4;
       paper.marks.push(Line(cx - depth, y, cx + depth, y, Sheet.dark, 0.5));
@@ -408,12 +426,14 @@ class FabricationSheets {
   }
 
   static function anchorDetail(project:String, anchors:Array<BaseAnchor>, page:Int):Sheet {
-    final first = anchors[0], wall = first.run.wall;
+    final first = anchors[0];
+    final wall = first.run.wall;
     final id = wall.id + "-base-" + page;
-    final paper = new Sheet(id, project, wall.label + " / Base connections", id.toUpperCase(), "A3", false);
+    final paper = Sheet(id, project, wall.label + " / Base connections", id.toUpperCase(), "A3", false);
     final system = SteelFraming.preset(wall);
     final concrete = first.concrete();
-    final cx = 107.0, cy = 115.0;
+    final cx = 107.0;
+    final cy = 115.0;
     final half = system.web / 2;
     final start = wall.vertical ? wall.bottom() : wall.left();
     function line(x:Float, y:Float, u:Float, v:Float, color:String, width:Float):Void
@@ -459,12 +479,17 @@ class FabricationSheets {
 
   static function tieDetail(project:String, unit:RoofCassette, seat:EaveBearing):Sheet {
     final id = unit.id + "-tie-" + seat.wall.id;
-    final paper = new Sheet(id, project, seat.wall.label + " / Uplift ties", id.toUpperCase(), "A3", false);
-    final tie = seat.tie, foot = tie.points[1], system = SteelFraming.track(seat.wall);
-    final c = unit.normal.z, s = unit.y.z, tip = tie.points[4];
+    final paper = Sheet(id, project, seat.wall.label + " / Uplift ties", id.toUpperCase(), "A3", false);
+    final tie = seat.tie;
+    final foot = tie.points[1];
+    final system = SteelFraming.track(seat.wall);
+    final c = unit.normal.z;
+    final s = unit.y.z;
+    final tip = tie.points[4];
     final rise = (tip.y - foot.y) * s + (tip.z - foot.z) * c - EaveBearing.drop;
     final scale = Math.max(1, Math.ceil(Math.max(rise / 85, (unit.roof.spec.thickness * s + 90) / 220)));
-    final cx = 114.0, cy = 135.0;
+    final cx = 114.0;
+    final cy = 135.0;
     function point(y:Float, z:Float):{x:Float, y:Float} return {
       x: cx + (seat.high ? -1 : 1) * ((y - foot.y) * c - (z - foot.z) * s) / scale,
       y: cy + (EaveBearing.drop - (y - foot.y) * s - (z - foot.z) * c) / scale
@@ -475,13 +500,15 @@ class FabricationSheets {
     final right = cx + system.web / scale;
     paper.marks.push(Line(cx, cy, right, cy, Sheet.dark, 0.6));
     for (x in [cx, right]) paper.marks.push(Line(x, cy, x, cy + system.flange / scale, Sheet.dark, 0.5));
-    final a = point(seat.row, 0), b = point(seat.row + SteelPreset.DEFAULT.web, 0);
+    final a = point(seat.row, 0);
+    final b = point(seat.row + SteelPreset.DEFAULT.web, 0);
     paper.marks.push(Line(a.x, a.y, b.x, b.y, Sheet.accent, 0.6));
     paper.marks.push(Polygon([for (v in tie.points) point(v.y, v.z)], trackInk, 0.25));
     for (r in unit.rivets) {
       if (r.id.contains("/uplift-tie/" + seat.wall.id + "/")
         && r.x < seat.tieStations[0] + EaveBearing.tieWidth) {
-        final left = point(r.y - 5 * r.dy, r.z - 5 * r.dz), end = point(r.y + 5 * r.dy, r.z + 5 * r.dz);
+        final left = point(r.y - 5 * r.dy, r.z - 5 * r.dz);
+        final end = point(r.y + 5 * r.dy, r.z + 5 * r.dz);
         paper.marks.push(Line(left.x, left.y, end.x, end.y, cutInk, 0.65));
       }
     }
@@ -507,15 +534,18 @@ class FabricationSheets {
 
   static function eaveDetail(project:String, unit:RoofCassette, seat:EaveBearing):Sheet {
     final id = unit.id + "-eave-" + seat.wall.id;
-    final paper = new Sheet(id, project, seat.wall.label + " / Eave bearing", id.toUpperCase(), "A3", false);
-    final spec = unit.roof.spec, piece = seat.section;
-    final c = unit.normal.z, s = unit.y.z;
+    final paper = Sheet(id, project, seat.wall.label + " / Eave bearing", id.toUpperCase(), "A3", false);
+    final spec = unit.roof.spec;
+    final piece = seat.section;
+    final c = unit.normal.z;
+    final s = unit.y.z;
     final web = SteelFraming.track(seat.wall).web;
     final foot = piece.points[0];
     final top = piece.points[6];
     final rise = (top.y - foot.y) * s + (top.z - foot.z) * c;
     final scale = Math.max(1, Math.ceil(rise / 87));
-    final cx = 180.0, cy = 141.0;
+    final cx = 180.0;
+    final cy = 141.0;
     function point(y:Float, z:Float):{x:Float, y:Float} return {
       x: cx + ((y - foot.y) * c - (z - foot.z) * s - 20) / scale,
       y: cy - ((y - foot.y) * s + (z - foot.z) * c) / scale
@@ -523,10 +553,12 @@ class FabricationSheets {
     paper.marks.push(Label(210, 21, seat.wall.label + " / Eave bearing ES", 6, Sheet.dark));
     paper.marks.push(Label(210, 32, unit.id + "   /   " + spec.pitch + "% pitch   /   Section 1:" + scale + "   /   mm",
       3.5, Sheet.accent));
-    final left = cx - web / (2 * scale), right = cx + web / (2 * scale);
+    final left = cx - web / (2 * scale);
+    final right = cx + web / (2 * scale);
     paper.marks.push(Line(left, cy, right, cy, Sheet.dark, 0.6));
     for (x in [left, right]) paper.marks.push(Line(x, cy, x, cy + 41 / scale, Sheet.dark, 0.5));
-    final a = point(seat.row, 0), b = point(seat.row + SteelPreset.DEFAULT.web, 0);
+    final a = point(seat.row, 0);
+    final b = point(seat.row + SteelPreset.DEFAULT.web, 0);
     paper.marks.push(Line(a.x, a.y, b.x, b.y, Sheet.accent, 0.6));
     paper.marks.push(Polygon([for (v in piece.points) point(v.y, v.z)], trackInk, 0.25));
     paper.marks.push(Label(75, cy + 9, "Wall top track / #" + seat.wall.id, 3.5, Sheet.dark));
@@ -544,7 +576,8 @@ class FabricationSheets {
     for (r in unit.rivets) {
       if (r.id.contains("/eave-seat/" + seat.wall.id + "/")
         && r.x < seat.stations[0] + EaveBearing.clipLength) {
-        final p1 = point(r.y - 4 * r.dy, r.z - 4 * r.dz), p2 = point(r.y + 4 * r.dy, r.z + 4 * r.dz);
+        final p1 = point(r.y - 4 * r.dy, r.z - 4 * r.dz);
+        final p2 = point(r.y + 4 * r.dy, r.z + 4 * r.dz);
         paper.marks.push(Line(p1.x, p1.y, p2.x, p2.y, cutInk, 0.6));
       }
     }
@@ -556,14 +589,17 @@ class FabricationSheets {
   }
 
   static function ridgeDetail(project:String, unit:RoofCassette):Sheet {
-    final spec = unit.roof.spec, joint = unit.joint;
+    final spec = unit.roof.spec;
+    final joint = unit.joint;
     final id = spec.id + "-ridge";
-    final paper = new Sheet(id, project, spec.label + " / Ridge section", id.toUpperCase(), "A3", false);
-    final c = unit.normal.z, s = unit.y.z;
+    final paper = Sheet(id, project, spec.label + " / Ridge section", id.toUpperCase(), "A3", false);
+    final c = unit.normal.z;
+    final s = unit.y.z;
     final half = joint.setback * c + joint.leg * s + 20;
     final down = joint.setback * s + joint.leg * c + 10;
     final scale = Math.ceil(Math.max(1, Math.max(half / 165, down / 93)));
-    final cx = 210.0, cy = 54.0;
+    final cx = 210.0;
+    final cy = 54.0;
     paper.marks.push(Label(cx, 21, "Ridge connection / " + spec.pitch + "% pitch", 6, Sheet.dark));
     paper.marks.push(Label(cx, 31, "Section across ridge   1:" + scale + "   /   mm   /   one RT and one RC per face",
       3.2, Sheet.accent));
@@ -580,8 +616,10 @@ class FabricationSheets {
       for (pin in unit.rivets) {
         final seamPin = pin.id.endsWith("/seam/1");
         if (!(pin.id.endsWith("/return/1") || (seamPin && side == 1))) continue;
-        final y = pin.y - unit.width, z = pin.z - spec.thickness;
-        final a = point(y - 4 * pin.dy, z - 4 * pin.dz), b = point(y + 4 * pin.dy, z + 4 * pin.dz);
+        final y = pin.y - unit.width;
+        final z = pin.z - spec.thickness;
+        final a = point(y - 4 * pin.dy, z - 4 * pin.dz);
+        final b = point(y + 4 * pin.dy, z + 4 * pin.dz);
         paper.marks.push(Line(a.x, a.y, b.x, b.y, cutInk, 0.6));
       }
       final seat = point(-joint.setback, 0);
@@ -613,9 +651,9 @@ class FabricationSheets {
   }
 
   static function cassettePlan(project:String, label:String, unit:RoofCassette):Sheet {
-    final paper = new Sheet(unit.id, project, label, unit.id.toUpperCase(), "A3", false);
+    final paper = Sheet(unit.id, project, label, unit.id.toUpperCase(), "A3", false);
     final scale = drawingScale(unit.length, unit.width);
-    final view = new Viewport("cassette", "Developed face / mm", 16, 43, scale, 0, 0, unit.length, unit.width, 23, 18);
+    final view = Viewport("cassette", "Developed face / mm", 16, 43, scale, 0, 0, unit.length, unit.width, 23, 18);
     paper.views.push(view);
     paper.marks.push(Label(210, 19, label + " / " + unit.roof.spec.pitch + "% pitch", 5, Sheet.dark));
     final cover = unit.roof.spec.cassetteCover;
@@ -637,7 +675,8 @@ class FabricationSheets {
     }
     for (p in unit.panels) {
       view.rect(p.x, p.y, p.x + p.length, p.y + p.width, "#f5efdd");
-      final cx = view.px(p.x + p.length / 2), cy = view.py(p.y + p.width / 2);
+      final cx = view.px(p.x + p.length / 2);
+      final cy = view.py(p.y + p.width / 2);
       view.label(cx, cy, 'EPS ${p.index} / ${number(p.length)} x ${number(p.width)}', 3, p.length / scale - 2);
       view.label(cx, cy + 5, '${number(p.low)} to ${number(p.high)} mm', 2.7, p.length / scale - 2);
     }
@@ -670,7 +709,8 @@ class FabricationSheets {
       }
     }
     for (r in unit.rivets) {
-      final px = view.px(r.x), py = view.py(r.y);
+      final px = view.px(r.x);
+      final py = view.py(r.y);
       view.marks.push(Line(px - 1, py, px + 1, py, cutInk, 0.35));
       view.marks.push(Line(px, py - 1, px, py + 1, cutInk, 0.35));
     }
@@ -682,13 +722,13 @@ class FabricationSheets {
   static function floorPlan(project:String, floor:ResolvedFraming.ResolvedFloorFraming,
       bearings:Array<FrameBearing>):Sheet {
     final panel = floor.panel;
-    final paper = new Sheet(panel.id, project, floor.storey.label + " / " + panel.space.label,
+    final paper = Sheet(panel.id, project, floor.storey.label + " / " + panel.space.label,
       panel.id.toUpperCase(), "A3", false);
     final width = panel.across();
     final depth = panel.span();
     final scale = drawingScale(width, depth);
     final ceiling = panel.ceiling;
-    final view = new Viewport("framing",
+    final view = Viewport("framing",
       ceiling == null ? "Steel floor plan / dimensions in mm" : "Ceiling plan / dimensions in mm", 15, 39,
       scale, 0, 0, width, depth, 23, 18);
     paper.views.push(view);
@@ -720,7 +760,8 @@ class FabricationSheets {
       paper.marks.push(Label(210, 35, panel.floorFoundation + " mm concrete / " + floor.foundations.length
         + " anchors / " + gap + " mm stand-off / Drill 12 x 90 mm / See anchors.csv", 3, cutInk));
       for (a in floor.foundations) {
-        final x = view.px(panel.localX(a.x, a.y)), y = view.py(panel.localY(a.x, a.y));
+        final x = view.px(panel.localX(a.x, a.y));
+        final y = view.py(panel.localY(a.x, a.y));
         view.marks.push(Line(x - 1.6, y - 1.6, x + 1.6, y + 1.6, cutInk, 0.45));
         view.marks.push(Line(x - 1.6, y + 1.6, x + 1.6, y - 1.6, cutInk, 0.45));
       }
@@ -787,7 +828,7 @@ class FabricationSheets {
   static function trussSheet(project:String, label:String, host:String, span:Float, depth:Float, pattern:String,
       profile:String, spacing:Int, schedule:Array<MemberSchedule>, panel:String = "lattice/start"):Sheet {
     final id = host + "-truss";
-    final paper = new Sheet(id, project, label, id.toUpperCase(), "A3", false);
+    final paper = Sheet(id, project, label, id.toUpperCase(), "A3", false);
     final entries = schedule.filter(e -> e.member.panel == panel);
     final hasHeaders = panel.startsWith("lattice/short/") || schedule.exists(e -> e.member.role == "opening-header");
     var below = hasHeaders ? SteelPreset.DEFAULT.flange : 0.0;
@@ -796,7 +837,7 @@ class FabricationSheets {
       below = Math.max(below, m.extentZ() / 2 - m.centerZ());
     }
     final scale = drawingScale(span, depth + below);
-    final view = new Viewport("elevation", "Typical lattice joist / dimensions in mm",
+    final view = Viewport("elevation", "Typical lattice joist / dimensions in mm",
       (420 - Math.max(55, span / scale + 35)) / 2, 44, scale, 0, -below, span, depth, 23, 18);
     paper.views.push(view);
     paper.marks.push(Label(210, 19, pattern + " lattice joist / " + profile, 6, Sheet.dark));
@@ -828,7 +869,8 @@ class FabricationSheets {
         for (op in entry.operations) {
           final bore = op.bore;
           if (bore == null || !bore.id.contains("/brace/")) continue;
-          final x = view.px(op.station), y = view.py(entry.member.centerZ() + bore.z);
+          final x = view.px(op.station);
+          final y = view.py(entry.member.centerZ() + bore.z);
           view.marks.push(Line(x - 1, y, x + 1, y, cutInk, 0.4));
           view.marks.push(Line(x, y - 1, x, y + 1, cutInk, 0.4));
         }
@@ -868,9 +910,11 @@ class FabricationSheets {
 
   static function elevation(project:String, storey:Storey, wall:Wall, schedule:Array<MemberSchedule>,
       junctions:Array<WallJunction>):Sheet {
-    final paper = new Sheet(wall.id, project, storey.label + " / " + wall.label, wall.id.toUpperCase(), "A3", false);
-    var left = 0.0, right = wall.span();
-    var height = 0.0, rightHeight:Float = storey.clearHeight;
+    final paper = Sheet(wall.id, project, storey.label + " / " + wall.label, wall.id.toUpperCase(), "A3", false);
+    var left = 0.0;
+    var right = wall.span();
+    var height = 0.0;
+    var rightHeight:Float = storey.clearHeight;
     for (entry in schedule) {
       final item = entry.member.component;
       left = Math.min(left, item.along);
@@ -883,12 +927,13 @@ class FabricationSheets {
     }
     height = Math.max(height, storey.clearHeight);
     final scale = drawingScale(right - left, height);
-    final view = new Viewport("framing", "Steel framing elevation / member marks scoped to this wall", 15, 39,
+    final view = Viewport("framing", "Steel framing elevation / member marks scoped to this wall", 15, 39,
       scale, left, 0, right, height, 23, 18);
     paper.views.push(view);
     paper.marks.push(Label(210, 21, "LGS fabrication elevation", 6, Sheet.dark));
     final rule = wall.fastening ?? bimkit.core.WallFastening.defaults;
-    final stud = SteelFraming.preset(wall), rail = SteelFraming.track(wall);
+    final stud = SteelFraming.preset(wall);
+    final rail = SteelFraming.track(wall);
     final system = stud.profile + (rail.profile == stud.profile ? "" : " + " + rail.profile);
     paper.marks.push(Label(210, 29, system + ' / ${rule.rivet} / Max pitch ${rule.pitch}'
       + ' / Ends ${rule.endDistance} / Edge ${rule.edgeDistance} mm / Flange ${rule.flangeSide} Y / Row head ${rule.rowSide}',
@@ -909,11 +954,13 @@ class FabricationSheets {
     for (entry in schedule) {
       final item = entry.member.component;
       final member = entry.member;
-      final start = item.along, finish = start + item.width;
+      final start = item.along;
+      final finish = start + item.width;
       function point(x:Float, z:Float):{x:Float, y:Float} return {x: view.px(x), y: view.py(z)};
       final line = member.strap;
       if (line != null) {
-        final half = line.width / 2, end = member.length;
+        final half = line.width / 2;
+        final end = member.length;
         final path:WallStraps.StrapLine = line;
         function corner(s:Float, d:Float):{x:Float, y:Float} return point(path.along(s, d), path.height(s, d));
         view.marks.push(Polygon([corner(0, -half), corner(end, -half), corner(end, half), corner(0, half)],
@@ -1082,7 +1129,8 @@ class FabricationSheets {
   }
 
   static function dimension(view:Viewport, start:Float, end:Float, y:Float):Void {
-    final x = view.px(start), right = view.px(end);
+    final x = view.px(start);
+    final right = view.px(end);
     view.marks.push(Line(x, y, right, y, ghostInk, 0.22));
     for (at in [x, right]) view.marks.push(Line(at - 1, y + 1, at + 1, y - 1, ghostInk, 0.22));
     view.label((x + right) / 2, y - 2.6, number(end - start), 2.7, right - x - 2);

@@ -57,9 +57,9 @@ class ReleaseSystems {
    */
   public static function unresolved(sealerCoats:Int,
       agentCoats:Int, pvaCoats:Null<Int>, kind:EPSCoveringKind):ReleaseSystem {
-    var seal = "Select an exposed-board sealer and supply its product timing data";
-    var agent = "Select a mold-release wax and supply its product timing data";
-    var film = "Select PVA release film and supply its product drying data";
+    final seal = "Select an exposed-board sealer and supply its product timing data";
+    final agent = "Select a mold-release wax and supply its product timing data";
+    final film = "Select PVA release film and supply its product drying data";
     var pva:Null<ReleaseFilm> = null;
     if (pvaCoats != null) {
       pva = {
@@ -90,7 +90,7 @@ class ReleaseSystems {
   }
 
   public static function safety(raw:std.json.JsonValue):EPSReleaseSafety {
-    var obj = CastingRecordCodec.requireObject(raw, "EPS release safety");
+    final obj = CastingRecordCodec.requireObject(raw, "EPS release safety");
     return switch CastingRecordCodec.jsonString(obj, "kind") {
       case "declared-safe":
         CastingRecordCodec.jsonFields(obj, ["kind"]);
@@ -99,7 +99,7 @@ class ReleaseSystems {
         CastingRecordCodec.jsonFields(obj, ["kind"]);
         EPSReleaseSafety.Unsafe;
       case "unresolved":
-        var reason = switch CastingInputs.text(raw) {
+        final reason = switch CastingInputs.text(raw) {
           case Known(_):
             throw "Expected unresolved EPS safety";
           case Unresolved(value):
@@ -138,14 +138,14 @@ class ReleaseSystems {
   public static function coveringValues():Array<EPSCoveringKind> return [Tape, Film];
 
   static function coats(obj:std.json.JsonObject):Int {
-    var count = CastingRecordCodec.jsonNumber(obj, "coats");
+    final count = CastingRecordCodec.jsonNumber(obj, "coats");
     if (count != Math.floor(count) || count < 1 || count > 100) throw "Invalid release coat count";
     return count.toInt();
   }
 
   static function seconds(obj:std.json.JsonObject, key:String):CastingInput {
-    var raw = CastingRecordCodec.jsonField(obj, key);
-    var value = CastingInputs.number(raw ?? std.json.JsonValue.Null);
+    final raw = CastingRecordCodec.jsonField(obj, key);
+    final value = CastingInputs.number(raw ?? std.json.JsonValue.Null);
     if (value is Known(number)) {
       if (number < 0) throw "Negative release process time: " + key;
     }
@@ -154,30 +154,31 @@ class ReleaseSystems {
 
   /** Raw records only. Typed copies explicitly pass through record(). */
   public static function snapshot(raw:std.json.JsonValue):ReleaseSystem {
-    var obj = CastingRecordCodec.requireObject(raw, "release system");
+    final obj = CastingRecordCodec.requireObject(raw, "release system");
     CastingRecordCodec.jsonFields(obj, ["sealer", "agent", "pva", "epsCovering", "epsSafety"]);
-    var sealer = CastingRecordCodec.requireFieldObject(obj, "sealer", "release sealer"),
-      agent = CastingRecordCodec.requireFieldObject(obj, "agent", "release agent");
+    final sealer = CastingRecordCodec.requireFieldObject(obj, "sealer", "release sealer");
+    final agent = CastingRecordCodec.requireFieldObject(obj, "agent", "release agent");
     CastingRecordCodec.jsonFields(sealer, ["reference", "coats", "drySeconds", "cureSeconds"]);
     CastingRecordCodec.jsonFields(agent,
       ["reference", "coats", "drySeconds", "buffSeconds", "recoatSeconds", "cureSeconds"]);
-    var pvaRaw = CastingRecordCodec.jsonField(obj, "pva"), pva:Null<ReleaseFilm> = null;
+    final pvaRaw = CastingRecordCodec.jsonField(obj, "pva");
+    var pva:Null<ReleaseFilm> = null;
     if (pvaRaw != null) {
-      var pvaObj = CastingRecordCodec.requireObject(pvaRaw, "release PVA film");
+      final pvaObj = CastingRecordCodec.requireObject(pvaRaw, "release PVA film");
       CastingRecordCodec.jsonFields(pvaObj, ["reference", "coats", "drySeconds"]);
-      var pvaRef = CastingRecordCodec.jsonField(pvaObj, "reference");
+      final pvaRef = CastingRecordCodec.jsonField(pvaObj, "reference");
       pva = {
         reference: CastingInputs.text(pvaRef ?? std.json.JsonValue.Null),
         coats: coats(pvaObj),
         drySeconds: seconds(pvaObj, "drySeconds")
       };
     }
-    var eps = CastingRecordCodec.requireFieldObject(obj, "epsCovering", "EPS covering");
+    final eps = CastingRecordCodec.requireFieldObject(obj, "epsCovering", "EPS covering");
     CastingRecordCodec.jsonFields(eps, ["kind", "reference"]);
-    var sealerRef = CastingRecordCodec.jsonField(sealer, "reference");
-    var agentRef = CastingRecordCodec.jsonField(agent, "reference");
-    var epsRef = CastingRecordCodec.jsonField(eps, "reference");
-    var epsSafetyRaw = CastingRecordCodec.jsonField(obj, "epsSafety");
+    final sealerRef = CastingRecordCodec.jsonField(sealer, "reference");
+    final agentRef = CastingRecordCodec.jsonField(agent, "reference");
+    final epsRef = CastingRecordCodec.jsonField(eps, "reference");
+    final epsSafetyRaw = CastingRecordCodec.jsonField(obj, "epsSafety");
     return {
       sealer: {
         reference: CastingInputs.text(sealerRef ?? std.json.JsonValue.Null),
@@ -243,9 +244,9 @@ class ReleaseSystems {
         reason:String,
         blocks:Array<String>
       }> {
-    var result:Array<{reason:String, blocks:Array<String>}> = [];
+    final result:Array<{reason:String, blocks:Array<String>}> = [];
     function add(reason:String, block:String):Void {
-      var existing = result.filter(item -> item.reason == reason);
+      final existing = result.filter(item -> item.reason == reason);
       if (existing.length == 0) result.push({reason: reason, blocks: [block]});
       else if (!existing[0].blocks.contains(block)) existing[0].blocks.push(block);
     }
@@ -270,7 +271,7 @@ class ReleaseSystems {
       time(system.agent.buffSeconds, "release-agent buffing");
       time(system.agent.recoatSeconds, "release-agent recoating");
       time(system.agent.cureSeconds, "assembly after release cure");
-      var film = system.pva;
+      final film = system.pva;
       if (film != null) {
         text(film.reference, "PVA coating");
         time(film.drySeconds, "assembly after PVA drying");

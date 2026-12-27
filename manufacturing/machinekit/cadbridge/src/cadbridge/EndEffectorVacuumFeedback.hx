@@ -14,12 +14,8 @@ import std.Int64;
  * Geometric touch is a seal proxy; this model has no leakage or evacuation time.
  */
 class EndEffectorVacuumFeedback implements SimulationStepObserver {
-  final selection:ToolRuntimeSelection;
-  final bundle:EndEffectorRuntimeBundle;
-  final robot:RobotRuntime;
   final vacuumSensorId:String;
   final cupPieceIndex:Int;
-  final sealedVacuumKpa:Float;
   final adapter:robotkit.tool.SimulatedToolSensorAdapter;
   var sequence:Int64 = Int64.ofInt(0);
   var lastTimestampNs:Null<Int64>;
@@ -28,14 +24,14 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
 
   public function new(set:EndEffectorSet,
       configurationId:String,
-      selection:ToolRuntimeSelection,
-      bundle:EndEffectorRuntimeBundle,
-      robot:RobotRuntime,
-      sealedVacuumKpa:Float = 60.0,
+      final selection:ToolRuntimeSelection,
+      final bundle:EndEffectorRuntimeBundle,
+      final robot:RobotRuntime,
+      final sealedVacuumKpa:Float = 60.0,
       ?state:AssemblyState) {
     if (set == null || selection == null || bundle == null || robot == null)
       throw "Simulation vacuum feedback needs a coupled pressure sensor and vacuum runtime";
-    var sensorId = bundle.bindings.vacuumSensorId;
+    final sensorId = bundle.bindings.vacuumSensorId;
     if (sensorId == null || bundle.runtime.vacuum == null)
       throw "Simulation vacuum feedback needs a coupled pressure sensor and vacuum runtime";
     if (!Math.isFinite(sealedVacuumKpa) || sealedVacuumKpa <= 0
@@ -48,9 +44,9 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
       "tool_vacuum_kpa")) {
       throw "Robot blueprint needs the authored EOAT pressure sensor";
     }
-    var configuration = set.configuration(configurationId);
-    var collision = EndEffectorCollision.pieces(configuration, state);
-    var cups:Array<String> = [];
+    final configuration = set.configuration(configurationId);
+    final collision = EndEffectorCollision.pieces(configuration, state);
+    final cups:Array<String> = [];
     for (member in configuration.components()) {
       if ((member.component is SuctionCup)) cups.push(member.id);
     }
@@ -66,7 +62,7 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
       }
     }
     if (cupIndex < 0) throw "Suction cup has no collision piece";
-    var shapes = bundle.runtime.tool.collision;
+    final shapes = bundle.runtime.tool.collision;
     if (shapes.length
       != collision.pieces.length) {
       throw "Mounted tool collision does not match the coupled configuration";
@@ -78,12 +74,8 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
           throw "Simulation vacuum feedback needs per-member tool hulls";
       }
     }
-    this.selection = selection;
-    this.bundle = bundle;
-    this.robot = robot;
     this.vacuumSensorId = sensorId;
     this.cupPieceIndex = cupIndex;
-    this.sealedVacuumKpa = sealedVacuumKpa;
     adapter = EndEffectorRuntimeBridge.bindSensors(selection, bundle);
   }
 
@@ -113,12 +105,12 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
       lastTimestampNs) <= 0)) {
       throw "Vacuum feedback needs increasing non-negative simulation timestamps";
     }
-    var sourceClockId = robot.sourceClockId;
+    final sourceClockId = robot.sourceClockId;
     if (selection.active() == bundle.runtime && selection.selectedClockId()
       != sourceClockId) {
       throw "Vacuum feedback selection needs the robot endpoint's current source clock";
     }
-    var vacuum = bundle.runtime.vacuum;
+    final vacuum = bundle.runtime.vacuum;
     var sealed = false;
     if (selection.active() == bundle.runtime
       && vacuum != null
@@ -131,8 +123,8 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
         }
       }
     }
-    var nextSequence = Int64.add(sequence, Int64.ofInt(1));
-    var frame = robot.publishSensorFrameAndGet(vacuumSensorId,
+    final nextSequence = Int64.add(sequence, Int64.ofInt(1));
+    final frame = robot.publishSensorFrameAndGet(vacuumSensorId,
       [sealed ? sealedVacuumKpa : 0.0],
       nextSequence,
       timestampNs,

@@ -41,11 +41,12 @@ class SheetCuttingTests {
     final record = fixture();
     check(record.stockPieces.length == 0 && record.executions.length == 0,
       "planning fixture has no physical inventory or execution history");
-    final inventory = new SheetInventory(record, null);
+    final inventory = SheetInventory(record, null);
     final nominal = inventory.preview("plan-one");
     check(nominal.valid, "nominal stock dimensions validate without a physical sheet");
     near(nominal.sourceAreaMm2, 10000, "nominal preview uses stock-spec dimensions");
-    final plan = inventory.plan("plan-one"), stock = inventory.stockSpec(plan.stockSpecId);
+    final plan = inventory.plan("plan-one");
+    final stock = inventory.stockSpec(plan.stockSpecId);
     final requirements = [for (reference in plan.requirements) inventory.requirement(reference.id)];
     final csv = SheetPlanExporter.csv(plan, stock, requirements, nominal);
     final svg = SheetPlanExporter.svg(plan, stock, requirements, nominal);
@@ -68,19 +69,22 @@ class SheetCuttingTests {
     }
     check(nominalRight != null && measuredRight != null,
       "nominal and measured validation expose the same remnant region identity");
-    final nominalRegion:materia.sheet.SheetCutRegion = nominalRight ?? throw new Exception("Missing nominal region");
-    final measuredRegion:materia.sheet.SheetCutRegion = measuredRight ?? throw new Exception("Missing measured region");
+    final nominalRegion:materia.sheet.SheetCutRegion = nominalRight ?? throw Exception("Missing nominal region");
+    final measuredRegion:materia.sheet.SheetCutRegion = measuredRight ?? throw Exception("Missing measured region");
     near(nominalRegion.widthMm, 58, "nominal remnant geometry follows the stock specification");
     near(measuredRegion.widthMm, 48, "measured remnant geometry follows the physical sheet");
   }
 
   static function codecUnitsAndAreaBalance():Void {
-    final record = fixture(), roundTrip = SheetProjectCodec.decode(SheetProjectCodec.encode(record));
+    final record = fixture();
+    final roundTrip = SheetProjectCodec.decode(SheetProjectCodec.encode(record));
     check(roundTrip.schemaVersion == 1 && roundTrip.plans.length == 2 && roundTrip.requirements.length == 2,
       "versioned project records roundtrip");
     near(SheetPlanValidator.millimetres(1, "in"), 25.4, "inch conversion uses shared project units");
     near(SheetPlanValidator.millimetres(10, "cm"), 100, "centimetres convert to millimetres");
-    final plan = record.plans[0], stock = record.stockSpecs[0], requirement = record.requirements[0];
+    final plan = record.plans[0];
+    final stock = record.stockSpecs[0];
+    final requirement = record.requirements[0];
     final stockWithNull = {
       id: stock.id,
       revision: stock.revision,
@@ -127,7 +131,7 @@ class SheetCuttingTests {
       if (region.id == "right") right = region;
     }
     check(right != null, "selected stock tail is an explicit reusable remnant");
-    final retainedRight:materia.sheet.SheetCutRegion = right ?? throw new Exception("Missing retained right");
+    final retainedRight:materia.sheet.SheetCutRegion = right ?? throw Exception("Missing retained right");
     check(retainedRight.retained, "selected stock tail is an explicit reusable remnant");
     near(retainedRight.widthMm, 58, "first remnant width includes kerf geometry");
     near(retainedRight.heightMm, 90, "first remnant height follows the cut tree");
@@ -168,7 +172,7 @@ class SheetCuttingTests {
     };
     final customRoundTrip = SheetProjectCodec.decode(SheetProjectCodec.encode(customRecord));
     final customMaterials:Array<MaterialDef> = customRoundTrip.customMaterials
-      ?? throw new Exception("Missing custom materials");
+      ?? throw Exception("Missing custom materials");
     final customResult = SheetPlanValidator.validate(customRoundTrip.plans[0],
       customRoundTrip.stockSpecs[0],
       [customRoundTrip.requirements[0]],
@@ -234,9 +238,10 @@ class SheetCuttingTests {
   }
 
   static function requirementRevisionOwnership():Void {
-    final inventory = new SheetInventory(fixture(), null);
+    final inventory = SheetInventory(fixture(), null);
     final requirement = inventory.requirement("req-a");
-    final partRevision = requirement.partRevision, revision = requirement.revision;
+    final partRevision = requirement.partRevision;
+    final revision = requirement.revision;
     inventory.editRequirement("req-a", item -> {
       id: item.id,
       revision: item.revision,
@@ -273,7 +278,7 @@ class SheetCuttingTests {
     if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
     expectThrow(() -> SheetInventory.open(path), "Cannot read sheet inventory");
     try {
-      final inventory = new SheetInventory(fixture(), path);
+      final inventory = SheetInventory(fixture(), path);
       inventory.registerSheet("sheet-a", "small-sheet");
       inventory.allocate("sheet-a", "plan-one");
       final savedBeforePreview = SheetProjectCodec.encode(inventory.record);
@@ -314,7 +319,7 @@ class SheetCuttingTests {
     }
     if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
 
-    final changed = new SheetInventory(fixture(), null);
+    final changed = SheetInventory(fixture(), null);
     changed.registerSheet("sheet-changed", "small-sheet");
     changed.allocate("sheet-changed", "plan-one");
     changed.record.stockPieces[0] = withPiece(changed.record.stockPieces[0], 9);
@@ -323,7 +328,7 @@ class SheetCuttingTests {
     check(changed.record.executions.length == 0 && changed.piece("sheet-changed").state == "allocated",
       "a changed allocated source is rejected without creating outputs");
 
-    final moved = new SheetInventory(fixture(), null);
+    final moved = SheetInventory(fixture(), null);
     moved.registerSheet("sheet-moved", "small-sheet", null, null, null, null, null, "rack-a");
     moved.allocate("sheet-moved", "plan-one");
     moved.record.stockPieces[0] = withPiece(moved.record.stockPieces[0], null, "rack-b");
@@ -332,7 +337,7 @@ class SheetCuttingTests {
     check(moved.record.executions.length == 0 && moved.piece("sheet-moved").state == "allocated",
       "moving stock after allocation also rejects execution atomically");
 
-    final invalid = new SheetInventory(fixture(), null);
+    final invalid = SheetInventory(fixture(), null);
     invalid.registerSheet("sheet-invalid", "small-sheet");
     invalid.allocate("sheet-invalid", "plan-one");
     invalid.plan("plan-one").placements[0] = withPlacement(invalid.plan("plan-one").placements[0], -1);
@@ -344,7 +349,7 @@ class SheetCuttingTests {
 
   static function undoAndCutReversal():Void {
     final path = "/tmp/materia-sheet-undo-" + std.process.Environment.id() + ".json";
-    final inventory = new SheetInventory(fixture(), path);
+    final inventory = SheetInventory(fixture(), path);
     final kerf = inventory.plan("plan-one").kerf;
     function saved():SheetInventory return SheetInventory.open(path);
     try {

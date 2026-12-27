@@ -6,15 +6,13 @@ import cadkit.Shape;
 
 /** Deterministic, lazy vertex selector. Returned vertices are caller-owned. */
 class VertexQuery implements std.Disposable {
-  private final owner:Shape;
   private var hasPoint:Bool;
   private var pointX:Float;
   private var pointY:Float;
   private var pointZ:Float;
   private var pointTolerance:Float;
 
-  private function new(owner:Shape) {
-    this.owner = owner;
+  private function new(private final owner:Shape) {
     hasPoint = false;
     pointX = 0.0;
     pointY = 0.0;
@@ -23,7 +21,7 @@ class VertexQuery implements std.Disposable {
   }
 
   public static function from(shape:Shape):VertexQuery {
-    return new VertexQuery(shape.cloneShape());
+    return VertexQuery(shape.cloneShape());
   }
 
   /** Release the query owner without evaluating it. */
@@ -46,19 +44,19 @@ class VertexQuery implements std.Disposable {
   }
 
   public function count():Int {
-    var values = all();
-    var result = values.length;
+    final values = all();
+    final result = values.length;
     for (value in values) value.close();
     return result;
   }
 
   public function all():Array<Vertex> {
     defer owner.close();
-    var values:Array<Vertex> = [];
-    var collection = owner.vertices();
+    final values:Array<Vertex> = [];
+    final collection = owner.vertices();
     try {
       for (index in 0...collection.count()) {
-        var candidate = collection.at(index);
+        final candidate = collection.at(index);
         values.push(candidate);
         if (!matches(candidate)) {
           values.pop();
@@ -78,19 +76,19 @@ class VertexQuery implements std.Disposable {
   }
 
   public function unique():Vertex {
-    var values = all();
+    final values = all();
     if (values.length == 1) return values[0];
     for (value in values) value.close();
-    if (values.length == 0) throw new SelectionError(SelectionErrorKind.Empty, "vertex selector matched no vertices");
-    throw new SelectionError(SelectionErrorKind.Ambiguous, "vertex selector matched multiple vertices");
+    if (values.length == 0) throw SelectionError(SelectionErrorKind.Empty, "vertex selector matched no vertices");
+    throw SelectionError(SelectionErrorKind.Ambiguous, "vertex selector matched multiple vertices");
   }
 
   private function matches(value:Vertex):Bool {
     if (!hasPoint) return true;
-    var position = value.position();
-    var dx = position.get_x() - pointX;
-    var dy = position.get_y() - pointY;
-    var dz = position.get_z() - pointZ;
+    final position = value.position();
+    final dx = position.get_x() - pointX;
+    final dy = position.get_y() - pointY;
+    final dz = position.get_z() - pointZ;
     return dx * dx + dy * dy + dz * dz <= pointTolerance * pointTolerance;
   }
 
@@ -100,6 +98,6 @@ class VertexQuery implements std.Disposable {
 
   private function invalid(message:String):Void {
     owner.close();
-    throw new SelectionError(SelectionErrorKind.Invalid, message);
+    throw SelectionError(SelectionErrorKind.Invalid, message);
   }
 }

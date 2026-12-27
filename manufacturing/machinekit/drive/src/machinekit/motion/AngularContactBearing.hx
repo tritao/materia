@@ -24,11 +24,11 @@ class AngularContactBearing extends MachineComponent {
     P.quantity("axialRunout", 0.002, "mm"),
     P.quantity("momentStiffness", 150000, "N m/rad")
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.angular-contact-bearing",
+    return recipe.get(() -> ComponentType("machinekit.motion.angular-contact-bearing",
       parameters(),
-      v -> new AngularContactBearing(v))
+      v -> AngularContactBearing(v))
       .numbered(v -> 'AC-BEARING-ASSUMED-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("outside"))}x${Dimension.format(v.number("height"))}-${v.token("precisionClass")}')
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("bore", "mm", null, null, v.number("bore")),
@@ -50,14 +50,14 @@ class AngularContactBearing extends MachineComponent {
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("AC-BEARING-25-62-17", "Angular-contact precision bearing (reference envelope)", "bearing steel", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}]));
     if (parameterNumber("contactAngle") <= 0 || parameterNumber("contactAngle") >= Math.PI / 2
       || parameterNumber("momentStiffness") <= 0) {
@@ -79,7 +79,9 @@ class AngularContactBearing extends MachineComponent {
   /** Chamfered rings and shields (`RingParts.bearing`). Envelope detail is the annulus, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var outside = parameterNumber("outside"), bore = parameterNumber("bore"), height = parameterNumber("height");
+    final outside = parameterNumber("outside");
+    final bore = parameterNumber("bore");
+    final height = parameterNumber("height");
     return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.bearing(b, outside, bore,
       height);
   }

@@ -12,16 +12,9 @@ import haxeon.ui.style.StyleType;
  * returns.
  */
 struct KeyedRoot implements Component implements Equatable {
-  public static final Kind = new StyleType("keyed-root");
+  public static final Kind = StyleType("keyed-root");
 
-  public final key:String;
-
-  final make:() -> View;
-
-  public function new(key:String, make:() -> View) {
-    this.key = key;
-    this.make = make;
-  }
+  public function new(public final key:String, final make:() -> View) {}
 
   public function kind():StyleType
     return Kind;

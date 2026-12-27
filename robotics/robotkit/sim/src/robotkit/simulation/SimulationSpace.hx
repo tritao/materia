@@ -20,33 +20,21 @@ class SimulationSpace implements std.Disposable {
   /** The MuJoCo backend; must be built in. */
   public static inline final MUJOCO:Int = 1;
 
-  public final session:SimSession;
   /** Backend selected when this space was created; sensor contracts use it to reject unsupported observations. */
   public final backend:Int;
-  final scene:Scene;
-  final releaseWorld:() -> Void;
-  final configureWorld:(Int, Int) -> Void;
   var requiredSubsteps:Int;
-  var integrator:Int;
-  final timestep:Float;
   var disposed:Bool = false;
 
-  function new(scene:Scene,
-      session:SimSession,
-      releaseWorld:() -> Void,
-      configureWorld:(Int, Int) -> Void,
-      timestep:Float,
+  function new(final scene:Scene,
+      public final session:SimSession,
+      final releaseWorld:() -> Void,
+      final configureWorld:(Int, Int) -> Void,
+      final timestep:Float,
       substeps:Int,
       backend:Int,
-      integrator:Int) {
-    this.scene = scene;
-    this.session = session;
-    this.releaseWorld = releaseWorld;
-    this.configureWorld = configureWorld;
-    this.timestep = timestep;
+      var integrator:Int) {
     this.requiredSubsteps = substeps;
     this.backend = backend;
-    this.integrator = integrator;
   }
 
   /**
@@ -59,7 +47,7 @@ class SimulationSpace implements std.Disposable {
     if (backend != MUJOCO && backend != DETERMINISTIC) throw "Unknown simulation backend";
     var noslip = solver?.noslipIterations;
     if (backend == MUJOCO && noslip == null) noslip = STATIC_FRICTION_ITERATIONS;
-    var options:SimWorldOptions = {
+    final options:SimWorldOptions = {
       timestep: timestep,
       physicsSubsteps: physicsSubsteps,
       fidelity: solver?.fidelity,
@@ -72,13 +60,13 @@ class SimulationSpace implements std.Disposable {
       solverTolerance: solver?.solverTolerance,
       arenaMemoryBytes: solver?.arenaMemoryBytes
     };
-    var scene = Scene.create();
-    var integrator = options.integrator ?? NativeKitSimConstants.NKSIM_INTEGRATOR_DEFAULT;
+    final scene = Scene.create();
+    final integrator = options.integrator ?? NativeKitSimConstants.NKSIM_INTEGRATOR_DEFAULT;
     try {
       if (backend == MUJOCO) {
-        var world = MujocoSimWorld.create(scene, options);
-        return new SimulationSpace(scene,
-          new SimSession(scene, world.nativeHandle()),
+        final world = MujocoSimWorld.create(scene, options);
+        return SimulationSpace(scene,
+          SimSession(scene, world.nativeHandle()),
           world.dispose,
           world.configureIntegration,
           timestep,
@@ -86,9 +74,9 @@ class SimulationSpace implements std.Disposable {
           backend,
           integrator);
       }
-      var world = new SimWorld(scene, options);
-      return new SimulationSpace(scene,
-        new SimSession(scene, world.nativeHandle()),
+      final world = SimWorld(scene, options);
+      return SimulationSpace(scene,
+        SimSession(scene, world.nativeHandle()),
         world.dispose,
         world.configureIntegration,
         timestep,
@@ -109,7 +97,7 @@ class SimulationSpace implements std.Disposable {
     // Motor compliance and sampling constraints belong to the immutable drive-effects layer.
     // Ideal rigid sources and diagnostic Test dynamics do not integrate these physical springs.
     if (session.modelLayers.driveEffects) {
-      var rate = blueprint.fastestPositionLoopRate();
+      final rate = blueprint.fastestPositionLoopRate();
       interval = Math.min(interval, blueprint.servoStabilityInterval(false));
       if (rate != null) interval = Math.min(interval, 1.0 / rate);
       // A servo that moves its load through a belt holds only a light rotor and pulley. Their vibration is far faster
@@ -144,7 +132,7 @@ class SimulationSpace implements std.Disposable {
 
   /** Resolves authored positive contact time constants without MuJoCo's two-step safety floor changing them. */
   public function requireContact(surface:robotkit.model.CollisionShape.ContactSurface):Void {
-    var issue = surface.validate();
+    final issue = surface.validate();
     if (issue != null) throw 'Simulation contact: $issue';
     requireConstraintInterval(surface.contactTimeConstant);
   }
@@ -160,12 +148,12 @@ class SimulationSpace implements std.Disposable {
       throw "Simulation constraint time constant must be finite and non-negative";
     }
     if (timeConstant == 0 || !session.modelLayers.dynamics) return;
-    var requested = 2.0 * timestep / timeConstant;
+    final requested = 2.0 * timestep / timeConstant;
     if (!Math.isFinite(requested) || requested
       > 2147483647.0) {
       throw "Simulation constraint time constant needs an unrepresentable number of physics substeps";
     }
-    var substeps = Math.ceil(requested);
+    final substeps = Math.ceil(requested);
     if (substeps <= requiredSubsteps) return;
     requiredSubsteps = substeps;
     configureWorld(requiredSubsteps, integrator);

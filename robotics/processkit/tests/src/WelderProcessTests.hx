@@ -31,7 +31,7 @@ import std.Int64;
  * the way a retrofit I/O board or a Modbus supply would, with the tip `height` metres above the work.
  */
 class ModelWelder implements WelderOutputs implements WelderFeedback {
-  public final model = new WeldArcModel(new WeldArcConfig(maxCurrentA: 350, efficiency: 0.88, wireDiameterMm: 1.2,
+  public final model = WeldArcModel(WeldArcConfig(maxCurrentA: 350, efficiency: 0.88, wireDiameterMm: 1.2,
     stickoutMm: 15));
   public var height = 0.002;
   public var arc = false;
@@ -62,7 +62,7 @@ class ModelWelder implements WelderOutputs implements WelderFeedback {
   public function elapse(seconds:Float):Void {
     for (_ in 0...Math.round(seconds / 0.01)) {
       model.step(0.01,
-        new WeldArcInput(arcCommanded: arc,
+        WeldArcInput(arcCommanded: arc,
         wireSpeed:,
         voltageSet: voltage,
         supplyReady: true,
@@ -76,7 +76,7 @@ class ModelWelder implements WelderOutputs implements WelderFeedback {
 class StuckWelder implements WelderFeedback {
   public function new() {}
 
-  public function reading():WeldReading return new WeldReading(arc: false,
+  public function reading():WeldReading return WeldReading(arc: false,
     currentA: 0.0,
     voltageV: 0.0,
     touch: true,
@@ -88,7 +88,7 @@ class WelderProcessTests {
   static var assertions = 0;
 
   static function event(channel:String,
-      value:ProcessEventValue):FiredProcessEvent return new FiredProcessEvent(Int64.ofInt(1),
+      value:ProcessEventValue):FiredProcessEvent return FiredProcessEvent(Int64.ofInt(1),
     channel,
     value,
     Int64.ofInt(100),
@@ -97,9 +97,9 @@ class WelderProcessTests {
 
   public static function run():Int {
     assertions = 0;
-    var supply = new ModelWelder();
-    var channels = {arc: "tool/torch.arc", wireSpeed: "tool/torch.wire_speed", voltage: "tool/torch.voltage"};
-    var device = new WelderProcessDevice(supply, supply, channels, {voltage: 24.0});
+    final supply = ModelWelder();
+    final channels = {arc: "tool/torch.arc", wireSpeed: "tool/torch.wire_speed", voltage: "tool/torch.voltage"};
+    final device = WelderProcessDevice(supply, supply, channels, {voltage: 24.0});
 
     check(!device.ready(), "a device that was not prepared is not ready");
     check(device.fault() == null, "and has no fault");
@@ -131,9 +131,9 @@ class WelderProcessTests {
       "safe stops the wire, then switches the arc off: " + supply.log);
 
     // A fault from the supply is the device's fault and stops it being ready.
-    var open = new ModelWelder();
+    final open = ModelWelder();
     open.height = 0.05;
-    var failing = new WelderProcessDevice(open, open, channels, {voltage: 24.0});
+    final failing = WelderProcessDevice(open, open, channels, {voltage: 24.0});
     failing.prepare();
     failing.apply([event(channels.wireSpeed, Analog(8.0)), event(channels.arc, Digital(true))]);
     open.elapse(1.2);
@@ -152,10 +152,10 @@ class WelderProcessTests {
       "a wire speed needs an analog value");
     expectFailure(() -> device.apply([event(channels.arc, Process("go", 1.0))]),
       "the arc takes no process command");
-    expectFailure(() -> new WelderProcessDevice(supply, supply, {arc: "a", wireSpeed: "a", voltage: "v"},
+    expectFailure(() -> WelderProcessDevice(supply, supply, {arc: "a", wireSpeed: "a", voltage: "v"},
       {voltage: 24.0}),
       "channels must be distinct");
-    expectFailure(() -> new WelderProcessDevice(supply, supply, channels, {voltage: 0.0}),
+    expectFailure(() -> WelderProcessDevice(supply, supply, channels, {voltage: 0.0}),
       "a setpoint voltage must be positive");
     runEngagement();
     runPreparedActivation();
@@ -167,7 +167,7 @@ class WelderProcessTests {
   }
 
   /** The motion that closes a program whose exit ends on an output change. */
-  static function closing():MotionOp return MotionOp.MoveL(new Transform3(0.18, 0.0, 0.04),
+  static function closing():MotionOp return MotionOp.MoveL(Transform3(0.18, 0.0, 0.04),
     "arm-base",
     0.08,
     Blend.ExactStop);
@@ -177,9 +177,10 @@ class WelderProcessTests {
    * and does not move further back each time; a restart that gets some way along and then stops backs up from there.
    */
   static function runPreparedActivation():Void {
-    var supply = new ModelWelder(), channels = {arc: "a", wireSpeed: "w", voltage: "v"};
-    var device = new WelderProcessDevice(supply, supply, channels, {voltage: 24.0});
-    var recipe = new ProcessRecipe(0.005,
+    final supply = ModelWelder();
+    final channels = {arc: "a", wireSpeed: "w", voltage: "v"};
+    final device = WelderProcessDevice(supply, supply, channels, {voltage: 24.0});
+    final recipe = ProcessRecipe(0.005,
       0.03,
       0.0115,
       0.0,
@@ -189,10 +190,10 @@ class WelderProcessTests {
       0.0,
       0.01,
       FeedChangePolicy.Reject,
-      new ProcessEngagement([], [MotionOp.SetOutput("a", EventValue.Digital(false))]),
+      ProcessEngagement([], [MotionOp.SetOutput("a", EventValue.Digital(false))]),
       0.08);
-    var session = new MotionSession(),
-      run = new ProcessRun(recipe, seamPath(), device, "w", processkit.ProcessMotionState.planned(session));
+    final session = MotionSession();
+    final run = ProcessRun(recipe, seamPath(), device, "w", processkit.ProcessMotionState.planned(session));
     expectFailure(() -> run.activatePrepared(0), "prepared activation requires a ready process");
     run.start();
     run.update(0);
@@ -219,10 +220,10 @@ class WelderProcessTests {
   }
 
   static function runRestartPoint():Void {
-    var supply = new ModelWelder();
-    var channels = {arc: "tool/torch.arc", wireSpeed: "tool/torch.wire_speed", voltage: "tool/torch.voltage"};
-    var device = new WelderProcessDevice(supply, supply, channels, {voltage: 24.0});
-    var recipe = new ProcessRecipe(0.005,
+    final supply = ModelWelder();
+    final channels = {arc: "tool/torch.arc", wireSpeed: "tool/torch.wire_speed", voltage: "tool/torch.voltage"};
+    final device = WelderProcessDevice(supply, supply, channels, {voltage: 24.0});
+    final recipe = ProcessRecipe(0.005,
       0.03,
       0.0115,
       0.0,
@@ -232,11 +233,11 @@ class WelderProcessTests {
       0.0,
       0.01,
       FeedChangePolicy.Reject,
-      new ProcessEngagement([MotionOp.SetOutput(channels.arc, EventValue.Digital(true))],
+      ProcessEngagement([MotionOp.SetOutput(channels.arc, EventValue.Digital(true))],
       [MotionOp.SetOutput(channels.arc, EventValue.Digital(false))]),
       0.08);
-    var run = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
-      processkit.ProcessMotionState.planned(new MotionSession()));
+    final run = ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
+      processkit.ProcessMotionState.planned(MotionSession()));
     run.start();
     run.update(0.0);
     run.takeProgram(closing());
@@ -261,11 +262,11 @@ class WelderProcessTests {
 
   /** A welder that holds a fault (a wire stuck to the work) never becomes ready: the run says so after its timeout. */
   static function runPrepareTimeout():Void {
-    var supply = new ModelWelder();
-    var stuck = new StuckWelder();
-    var channels = {arc: "tool/torch.arc", wireSpeed: "tool/torch.wire_speed", voltage: "tool/torch.voltage"};
-    var device = new WelderProcessDevice(supply, stuck, channels, {voltage: 24.0});
-    var recipe = new ProcessRecipe(0.005,
+    final supply = ModelWelder();
+    final stuck = StuckWelder();
+    final channels = {arc: "tool/torch.arc", wireSpeed: "tool/torch.wire_speed", voltage: "tool/torch.voltage"};
+    final device = WelderProcessDevice(supply, stuck, channels, {voltage: 24.0});
+    final recipe = ProcessRecipe(0.005,
       0.03,
       0.0115,
       0.0,
@@ -278,8 +279,8 @@ class WelderProcessTests {
       null,
       null,
       1.0);
-    var run = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
-      processkit.ProcessMotionState.planned(new MotionSession()));
+    final run = ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
+      processkit.ProcessMotionState.planned(MotionSession()));
     run.start();
     run.update(0.0, 0.5);
     check(run.state == ProcessRunState.Preparation, "a welder in fault is waited for at first");
@@ -287,24 +288,24 @@ class WelderProcessTests {
     check(run.state == ProcessRunState.Preparation, "up to the timeout");
     run.update(0.0, 0.2);
     check(run.state == ProcessRunState.Failed, "and then the run fails");
-    var reason = run.failure;
+    final reason = run.failure;
     check(reason != null && reason.contains("stuck"), "with the welder's fault as the reason: " + reason);
     expectFailure(() -> run.takeProgram(), "a failed run gives no program");
     // A healthy welder is ready at once, whatever the timeout.
-    var healthy = new ProcessRun(recipe,
+    final healthy = ProcessRun(recipe,
       seamPath(),
-      new WelderProcessDevice(supply, supply, channels, {voltage: 24.0}),
+      WelderProcessDevice(supply, supply, channels, {voltage: 24.0}),
       channels.wireSpeed,
-      processkit.ProcessMotionState.planned(new MotionSession()));
+      processkit.ProcessMotionState.planned(MotionSession()));
     healthy.start();
     healthy.update(0.0, 0.1);
     check(healthy.state == ProcessRunState.Ready, "a healthy welder prepares within the timeout");
   }
 
   static function seamPath():PosePath {
-    var start = new PoseWaypoint(new Transform3(0.0, 0.0, 0.0), 0.001, 0.001);
-    var end = new PoseWaypoint(new Transform3(0.18, 0.0, 0.0), 0.001, 0.001);
-    return new PosePath("arm-base", [new PoseLine(start, end, OrientationPolicy.Interpolated, 0.1, 0.0115)]);
+    final start = PoseWaypoint(Transform3(0.0, 0.0, 0.0), 0.001, 0.001);
+    final end = PoseWaypoint(Transform3(0.18, 0.0, 0.0), 0.001, 0.001);
+    return PosePath("arm-base", [PoseLine(start, end, OrientationPolicy.Interpolated, 0.1, 0.0115)]);
   }
 
   static function kinds(program:MotionProgram):String return [for (op in program.ops) switch op {
@@ -330,20 +331,20 @@ class WelderProcessTests {
    * program is done; and a restart engages again.
    */
   static function runEngagement():Void {
-    var supply = new ModelWelder();
-    var channels = {arc: "tool/torch.arc", wireSpeed: "tool/torch.wire_speed", voltage: "tool/torch.voltage"};
-    var device = new WelderProcessDevice(supply, supply, channels, {voltage: 24.0});
-    var entry = [
+    final supply = ModelWelder();
+    final channels = {arc: "tool/torch.arc", wireSpeed: "tool/torch.wire_speed", voltage: "tool/torch.voltage"};
+    final device = WelderProcessDevice(supply, supply, channels, {voltage: 24.0});
+    final entry = [
       MotionOp.SetOutput(channels.arc, EventValue.Digital(true)),
       MotionOp.WaitInput("weld.arc_established", InputPredicate.Equals(EventValue.Digital(true)), 2.0),
       MotionOp.Dwell(0.15)
     ];
-    var exit = [
+    final exit = [
       MotionOp.Dwell(0.15),
       MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(0.0)),
       MotionOp.SetOutput(channels.arc, EventValue.Digital(false))
     ];
-    var recipe = new ProcessRecipe(0.005,
+    final recipe = ProcessRecipe(0.005,
       0.03,
       0.0115,
       0.0,
@@ -353,17 +354,17 @@ class WelderProcessTests {
       0.0,
       0.01,
       FeedChangePolicy.Reject,
-      new ProcessEngagement(entry, exit),
+      ProcessEngagement(entry, exit),
       0.08);
-    var session = new MotionSession();
-    var run = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
+    final session = MotionSession();
+    final run = ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
       processkit.ProcessMotionState.planned(session));
     run.start();
     run.update(0.0);
     check(run.state == ProcessRunState.Ready, "a prepared welder is ready");
     // The exit ends on an output change, which a program may not: the caller closes it with a motion.
     expectFailure(() -> run.takeProgram(), "a program may not end on an output change");
-    var program = run.takeProgram(closing());
+    final program = run.takeProgram(closing());
     check(kinds(program) == "MoveL,SetOutput,WaitInput,Dwell,FollowPath,Dwell,SetOutput,SetOutput,MoveL",
       "the approach, then the entry, the path and the exit: " + kinds(program));
     check(run.followOp == 4, "the path is the fifth operation");
@@ -398,7 +399,7 @@ class WelderProcessTests {
     expectFailure(() -> run.finish(), "a finished run cannot finish again");
 
     // An interruption at 0.09 m restarts 10 mm back, and the restart engages again.
-    var again = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
+    final again = ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
       processkit.ProcessMotionState.planned(session));
     again.start();
     again.update(0.0);
@@ -407,13 +408,13 @@ class WelderProcessTests {
     check(again.state == ProcessRunState.ControlledInterruption && !supply.arc, "an interruption made safe");
     again.update(0.09);
     check(again.state == ProcessRunState.Recovery, "and recovers once the motion is at rest");
-    var restart = again.takeProgram(closing());
+    final restart = again.takeProgram(closing());
     near(again.lastProgramStart, 0.08, "the restart backs up the recovery distance");
     check(kinds(restart) == kinds(program), "and engages and disengages again");
     expectFailure(() -> again.interruptNow(0.5, "off the path"), "an interruption has to be on the path");
 
     // A process may use a different re-engagement, without repeating its initial pooling dwell.
-    var gentleRecipe = new ProcessRecipe(0.005,
+    final gentleRecipe = ProcessRecipe(0.005,
       0.03,
       0.0115,
       0.0,
@@ -423,22 +424,22 @@ class WelderProcessTests {
       0.0,
       0.01,
       FeedChangePolicy.Reject,
-      new ProcessEngagement(entry, exit, [entry[0], entry[1]]),
+      ProcessEngagement(entry, exit, [entry[0], entry[1]]),
       0.08);
-    var gentle = new ProcessRun(gentleRecipe, seamPath(), device, channels.wireSpeed,
+    final gentle = ProcessRun(gentleRecipe, seamPath(), device, channels.wireSpeed,
       processkit.ProcessMotionState.planned(session));
     gentle.start();
     gentle.update(0.0);
     check(kinds(gentle.takeProgram(closing())) == kinds(program), "the first engagement retains its dwell");
     gentle.interruptNow(0.09, "arc loss");
     gentle.update(0.09);
-    var recovered = gentle.takeProgram(closing());
+    final recovered = gentle.takeProgram(closing());
     check(kinds(recovered) == "MoveL,SetOutput,WaitInput,FollowPath,Dwell,SetOutput,SetOutput,MoveL",
       "recovery omits the start dwell but retains the arc wait and crater exit");
     check(gentle.followOp == 3, "recovery path progress follows the shorter engagement");
 
     // Without an engagement the run ends at the path's end, as it always did.
-    var plain = new ProcessRun(new ProcessRecipe(0.005,
+    final plain = ProcessRun(ProcessRecipe(0.005,
       0.03,
       0.0115,
       0.0,
@@ -451,7 +452,7 @@ class WelderProcessTests {
       seamPath(),
       device,
       channels.wireSpeed,
-      processkit.ProcessMotionState.planned(new MotionSession()));
+      processkit.ProcessMotionState.planned(MotionSession()));
     plain.start();
     plain.update(0.0);
     check(kinds(plain.takeProgram()) == "MoveL,FollowPath" && plain.followOp == 1,
@@ -462,14 +463,14 @@ class WelderProcessTests {
 
   /** The channel outputs hold writes until a program carries them out. */
   static function runChannelOutputs():Void {
-    var channels = {arc: "a", wireSpeed: "w", voltage: "v"};
-    var outputs = new ChannelWelderOutputs(channels);
+    final channels = {arc: "a", wireSpeed: "w", voltage: "v"};
+    final outputs = ChannelWelderOutputs(channels);
     check(outputs.drain().length == 0, "nothing is written until something is");
     outputs.setVoltage(24.0);
     outputs.setArc(false);
     outputs.setWireSpeed(0.0);
     outputs.setWireSpeed(8.0);
-    var ops = outputs.drain();
+    final ops = outputs.drain();
     check(ops.length == 3, "each channel written is one operation, the last write winning");
     check(switch ops[0] {
       case SetOutput("v", Analog(24.0)):

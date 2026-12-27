@@ -52,7 +52,7 @@ class PrintingStock implements std.Disposable {
   final filamentArea:Float;
   /** The feature a G-code line is printed as, as the program labels it. */
   final featureOfLine:(Int) -> Null<PrintFeature>;
-  final tools = new Map<String, Tool>();
+  final tools = Map<String, Tool>();
   var nextTool = 1;
   var last:Null<Vec3> = null;
   var lastFed = Math.NaN;
@@ -85,11 +85,11 @@ class PrintingStock implements std.Disposable {
     this.filamentArea = toolpathkit.path.BeadSection.filamentArea(filamentDiameter);
     this.meltLag = meltLag;
     this.featureOfLine = featureOfLine;
-    var low = [for (axis in 0...3) minimum[axis] - center[axis]];
-    var high = [for (axis in 0...3) maximum[axis] - center[axis]];
-    var lattice = StockLattice.covering(low[0], low[1], low[2], high[0], high[1], high[2], spacing);
+    final low = [for (axis in 0...3) minimum[axis] - center[axis]];
+    final high = [for (axis in 0...3) maximum[axis] - center[axis]];
+    final lattice = StockLattice.covering(low[0], low[1], low[2], high[0], high[1], high[2], spacing);
     stock = Stock.empty(lattice);
-    meshes = new StockMeshes(stock, BySource(move -> colorOf(featureOfLine(move.provenance.line)), OTHER));
+    meshes = StockMeshes(stock, BySource(move -> colorOf(featureOfLine(move.provenance.line)), OTHER));
     this.center = center.copy();
   }
 
@@ -124,18 +124,19 @@ class PrintingStock implements std.Disposable {
    */
   public static function section(area:Float, height:Float):{width:Float, height:Float} {
     if (area >= height * height * MIN_ASPECT) return {width: area / height, height: height};
-    var side = Math.sqrt(area);
+    final side = Math.sqrt(area);
     return {width: side * MIN_ASPECT, height: side};
   }
 
   function toolFor(width:Float, height:Float):Tool {
     // In whole quanta, a bead of at least two quanta high and two wider than high.
-    var h = Math.max(2.0, Math.round(height / QUANTUM)), w = Math.max(h + 2.0, Math.round(width / QUANTUM));
-    var key = w + ":" + h;
-    var known = tools.get(key);
+    final h = Math.max(2.0, Math.round(height / QUANTUM));
+    final w = Math.max(h + 2.0, Math.round(width / QUANTUM));
+    final key = w + ":" + h;
+    final known = tools.get(key);
     if (known != null) return known;
-    var tall = h * QUANTUM;
-    var made = Tool.shaped(nextTool++, tall, CutterProfile.flat(w * QUANTUM, tall));
+    final tall = h * QUANTUM;
+    final made = Tool.shaped(nextTool++, tall, CutterProfile.flat(w * QUANTUM, tall));
     tools.set(key, made);
     return made;
   }
@@ -152,7 +153,7 @@ class PrintingStock implements std.Disposable {
    */
   public function follow(tip:Vec3, fed:Float, height:Float, seconds:Float, opIndex:Int, provenance:Provenance):Void {
     if (Math.isNaN(lastFed)) lastFed = fed;
-    var pushed = fed - lastFed;
+    final pushed = fed - lastFed;
     lastFed = fed;
     // The melt follows the filament like a spring: what flows out of the nozzle over this tick is a share of what
     // is stored behind it (the filament pushed and not yet out), which pressure advance in the plan cancels.
@@ -165,19 +166,21 @@ class PrintingStock implements std.Disposable {
     // Pulling filament back takes what is waiting to be laid first, then what the nozzle is owed.
     var fedNow = 0.0;
     if (delta < 0.0) {
-      var taken = Math.min(pending, -delta);
+      final taken = Math.min(pending, -delta);
       pending -= taken;
       owed += -delta - taken;
     } else {
-      var repaid = Math.min(owed, delta);
+      final repaid = Math.min(owed, delta);
       owed -= repaid;
       fedNow = delta - repaid;
     }
-    var start = last;
+    final start = last;
     last = tip;
     if (start == null) return;
-    var dx = tip.x - start.x, dy = tip.y - start.y, dz = tip.z - start.z;
-    var step = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    final dx = tip.x - start.x;
+    final dy = tip.y - start.y;
+    final dz = tip.z - start.z;
+    final step = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (step < STILL) {
       standing += fedNow;
       return;
@@ -188,7 +191,7 @@ class PrintingStock implements std.Disposable {
     }
     pending += fedNow;
     density += (fedNow * filamentArea / step - density) * Math.min(1.0, step / SMOOTHING);
-    var volume = Math.min(pending * filamentArea, density * step);
+    final volume = Math.min(pending * filamentArea, density * step);
     // Nothing was fed over this stretch: it is a travel.
     if (volume < 1e-15 || !(height > 0.0)) return;
     pending -= volume / filamentArea;
@@ -197,24 +200,24 @@ class PrintingStock implements std.Disposable {
     // is short of its volume, and the shortfall is made up by the beads that follow (one that spills out narrows
     // the next). Without this, a layer of beads laid at the pitch a slicer keeps would lose what they overlap.
     // The outer wall and the skirt face the air: their width is what was fed, and the dimensions of the print hold.
-    var free = switch featureOfLine(provenance.line) {
+    final free = switch featureOfLine(provenance.line) {
       case ExternalPerimeter | Skirt:
         true;
       case _:
         false;
     };
-    var wanted = free ? volume : volume + Math.max(-SQUEEZE * volume, Math.min(SQUEEZE * volume, shortfall));
-    var shape = section(wanted / step, height);
-    var added = lay(start, tip, shape.width, shape.height, opIndex, provenance);
+    final wanted = free ? volume : volume + Math.max(-SQUEEZE * volume, Math.min(SQUEEZE * volume, shortfall));
+    final shape = section(wanted / step, height);
+    final added = lay(start, tip, shape.width, shape.height, opIndex, provenance);
     shortfall = Math.max(-LIMIT, Math.min(LIMIT, shortfall + volume - added));
   }
 
   /** Filament pushed while the tip stood: a disc of the layer's height that holds its volume, laid at `at`. */
   function blob(at:Vec3, volume:Float, height:Float, opIndex:Int, provenance:Provenance):Void {
     if (volume < 1e-15) return;
-    var radius = Math.sqrt(volume / (Math.PI * height));
-    var added = lay(at,
-      new Vec3(at.x + STILL / 2.0, at.y, at.z),
+    final radius = Math.sqrt(volume / (Math.PI * height));
+    final added = lay(at,
+      Vec3(at.x + STILL / 2.0, at.y, at.z),
       Math.max(2.0 * radius, height + 2.0 * QUANTUM),
       height,
       opIndex,
@@ -223,11 +226,11 @@ class PrintingStock implements std.Disposable {
   }
 
   function lay(from:Vec3, to:Vec3, width:Float, height:Float, opIndex:Int, provenance:Provenance):Float {
-    var tool = toolFor(width, height);
+    final tool = toolFor(width, height);
     // The bead lies below the tip: the tip is the top of the layer it is laying.
-    var start = new Vec3(from.x - center[0], from.y - center[1], from.z - height - center[2]);
-    var end = new Vec3(to.x - center[0], to.y - center[1], to.z - height - center[2]);
-    var added = stock.add([new CutMove(tool,
+    final start = Vec3(from.x - center[0], from.y - center[1], from.z - height - center[2]);
+    final end = Vec3(to.x - center[0], to.y - center[1], to.z - height - center[2]);
+    final added = stock.add([CutMove(tool,
       CutMotion.Path(PathGeometry.Line(start, end)),
       MoveKind.Cut,
       opIndex,

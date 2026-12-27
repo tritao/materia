@@ -4,12 +4,8 @@ import spatialkit.Pose2;
 
 /** A parking pose supplied by the CAD-derived candidate generator. */
 class WeldStationCandidate {
-  public final id:String;
-  public final pose:Pose2;
-  public function new(id:String, pose:Pose2) {
+  public function new(public final id:String, public final pose:Pose2) {
     if (id == null || id == "" || pose == null) throw "A welding station requires an id and pose";
-    this.id = id;
-    this.pose = pose;
   }
 }
 
@@ -17,27 +13,21 @@ class WeldStationCandidate {
 class WeldStationPlan {
   public final stations:Array<WeldStationCandidate>;
   public final seams:Array<Array<String>>;
-  public final travelCost:Float;
-  public function new(stations:Array<WeldStationCandidate>, seams:Array<Array<String>>, travelCost:Float) {
+  public function new(stations:Array<WeldStationCandidate>, seams:Array<Array<String>>, public final travelCost:Float) {
     this.stations = stations.copy();
     this.seams = [for (group in seams) group.copy()];
-    this.travelCost = travelCost;
   }
 }
 
 /** A complete scheduled station group failed after its individual seam checks passed. */
 class WeldStationPlanFailure {
-  public final stationId:String;
   public final seams:Array<String>;
-  public final reason:String;
-  public function new(stationId:String, seams:Array<String>, reason:String) {
+  public function new(public final stationId:String, seams:Array<String>, public final reason:String) {
     if (stationId == null || stationId == "" || seams == null || seams.length == 0 || reason == null
       || reason == "") {
       throw "A station-plan failure needs a station, assigned seams and a reason";
     }
-    this.stationId = stationId;
     this.seams = seams.copy();
-    this.reason = reason;
   }
 }
 
@@ -63,7 +53,7 @@ class WeldStationPlanner {
       route:(Pose2, Pose2) -> Null<Float>,
       ?verifyPlan:(WeldStationPlan) -> Null<WeldStationPlanFailure>):WeldStationPlan {
     if (screen == null || verify == null) throw "Verified station planning requires a screen and full motion check";
-    return new StationVerification(screen, verify, verifyPlan).solve(required, candidates, start, route);
+    return StationVerification(screen, verify, verifyPlan).solve(required, candidates, start, route);
   }
 
   public static function plan(required:Array<String>,
@@ -75,48 +65,41 @@ class WeldStationPlanner {
       || route == null) {
       throw "Station planning requires seams, candidates, start, access and navigation";
     }
-    var names = new Map<String, Bool>();
+    final names = Map<String, Bool>();
     for (name in required) {
       if (name == null || name == "" || names.exists(name)) throw "Station seams must have unique nonempty names";
       names.set(name, true);
     }
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (candidate in candidates) {
       if (candidate == null || ids.exists(candidate.id)) throw "Station candidates must have unique ids";
       ids.set(candidate.id, true);
     }
-    if (required.length == 0) return new WeldStationPlan([], [], 0);
-    return new StationSearch(required, candidates, start, access, route).solve();
+    if (required.length == 0) return WeldStationPlan([], [], 0);
+    return StationSearch(required, candidates, start, access, route).solve();
   }
 }
 
 private class StationVerification {
-  final screen:(WeldStationCandidate, String) -> Null<String>;
-  final verify:(WeldStationCandidate, String) -> Null<String>;
-  final verifyPlan:Null<(WeldStationPlan) -> Null<WeldStationPlanFailure>>;
-  final screened:Map<String, Map<String, Null<String>>> = new Map();
-  final verified:Map<String, Map<String, Null<String>>> = new Map();
+  final screened:Map<String, Map<String, Null<String>>> = Map();
+  final verified:Map<String, Map<String, Null<String>>> = Map();
 
-  public function new(screen:(WeldStationCandidate, String) -> Null<String>,
-      verify:(WeldStationCandidate, String) -> Null<String>,
-      verifyPlan:Null<(WeldStationPlan) -> Null<WeldStationPlanFailure>>) {
-    this.screen = screen;
-    this.verify = verify;
-    this.verifyPlan = verifyPlan;
-  }
+  public function new(final screen:(WeldStationCandidate, String) -> Null<String>,
+      final verify:(WeldStationCandidate, String) -> Null<String>,
+      final verifyPlan:Null<(WeldStationPlan) -> Null<WeldStationPlanFailure>>) {}
 
   function results(table:Map<String, Map<String, Null<String>>>, id:String):Map<String, Null<String>> {
-    var found = table.get(id);
+    final found = table.get(id);
     if (found != null) return found;
-    var made:Map<String, Null<String>> = new Map();
+    final made:Map<String, Null<String>> = Map();
     table.set(id, made);
     return made;
   }
 
   function access(station:WeldStationCandidate, seam:String):Null<String> {
-    var full = results(verified, station.id);
+    final full = results(verified, station.id);
     if (full.exists(seam)) return full.get(seam);
-    var cheap = results(screened, station.id);
+    final cheap = results(screened, station.id);
     if (!cheap.exists(seam)) cheap.set(seam, screen(station, seam));
     return cheap.get(seam);
   }
@@ -126,11 +109,11 @@ private class StationVerification {
       start:Pose2,
       route:(Pose2, Pose2) -> Null<Float>):WeldStationPlan {
     while (true) {
-      var plan = WeldStationPlanner.plan(required, candidates, start, access, route);
+      final plan = WeldStationPlanner.plan(required, candidates, start, access, route);
       var complete = true;
       for (index in 0...plan.stations.length) {
-        var station = plan.stations[index];
-        var full = results(verified, station.id);
+        final station = plan.stations[index];
+        final full = results(verified, station.id);
         for (seam in plan.seams[index]) {
           if (!full.exists(seam)) full.set(seam, verify(station, seam));
           if (full.get(seam) != null) complete = false;
@@ -138,14 +121,14 @@ private class StationVerification {
       }
       if (complete) {
         if (verifyPlan == null) return plan;
-        var failure = verifyPlan(plan);
+        final failure = verifyPlan(plan);
         if (failure == null) return plan;
         var stationIndex = -1;
         for (index in 0...plan.stations.length) {
           if (plan.stations[index].id == failure.stationId) stationIndex = index;
         }
         if (stationIndex < 0) throw "Station-plan verification rejected a station outside the proposed plan";
-        var full = results(verified, failure.stationId);
+        final full = results(verified, failure.stationId);
         var rejected = 0;
         for (seam in failure.seams) {
           if (!plan.seams[stationIndex].contains(seam))
@@ -165,26 +148,22 @@ private class StationSearch {
   final required:Array<String>;
   final candidates:Array<WeldStationCandidate>;
   final covers:Array<Array<Bool>> = [];
-  final start:Pose2;
-  final route:(Pose2, Pose2) -> Null<Float>;
-  final costs:Map<String, Null<Float>> = new Map();
+  final costs:Map<String, Null<Float>> = Map();
   var best:Array<Int> = [];
   var bestCost:Float = Math.POSITIVE_INFINITY;
 
   public function new(required:Array<String>,
       candidates:Array<WeldStationCandidate>,
-      start:Pose2,
+      final start:Pose2,
       access:(WeldStationCandidate, String) -> Null<String>,
-      route:(Pose2, Pose2) -> Null<Float>) {
+      final route:(Pose2, Pose2) -> Null<Float>) {
     this.required = required.copy();
     this.candidates = candidates.copy();
-    this.start = start;
-    this.route = route;
-    var failures:Array<Array<String>> = [for (_ in required) []];
+    final failures:Array<Array<String>> = [for (_ in required) []];
     for (candidate in candidates) {
-      var covered:Array<Bool> = [];
+      final covered:Array<Bool> = [];
       for (index in 0...required.length) {
-        var problem = access(candidate, required[index]);
+        final problem = access(candidate, required[index]);
         covered.push(problem == null);
         if (problem != null) failures[index].push(candidate.id + ": " + problem);
       }
@@ -208,7 +187,7 @@ private class StationSearch {
   }
 
   function edgeCost(from:Int, to:Int):Null<Float> {
-    var key = '$from>$to';
+    final key = '$from>$to';
     if (!costs.exists(key)) {
       costs.set(key,
         checkedCost(route(from < 0 ? start : candidates[from].pose, candidates[to].pose)));
@@ -220,10 +199,10 @@ private class StationSearch {
     for (size in 1...candidates.length + 1) {
       subsets(size);
       if (best.length > 0) {
-        var assigned = new Map<String, Bool>();
-        var groups:Array<Array<String>> = [];
+        final assigned = Map<String, Bool>();
+        final groups:Array<Array<String>> = [];
         for (index in best) {
-          var group:Array<String> = [];
+          final group:Array<String> = [];
           for (seam in 0...required.length) {
             if (covers[index][seam] && !assigned.exists(required[seam])) {
               group.push(required[seam]);
@@ -232,19 +211,19 @@ private class StationSearch {
           }
           groups.push(group);
         }
-        return new WeldStationPlan([for (index in best) candidates[index]], groups, bestCost);
+        return WeldStationPlan([for (index in best) candidates[index]], groups, bestCost);
       }
     }
     throw "Welding stations cover the seams but no navigation route visits a complete cover";
   }
 
   function subsets(size:Int):Void {
-    var visited = new Map<String, Bool>();
+    final visited = Map<String, Bool>();
 
     function search(selected:Array<Int>):Void {
-      var keyParts = selected.copy();
+      final keyParts = selected.copy();
       keyParts.sort((a, b) -> std.Comparison.compare(a, b));
-      var key = keyParts.join(",");
+      final key = keyParts.join(",");
       if (visited.exists(key)) return;
       visited.set(key, true);
 
@@ -264,7 +243,7 @@ private class StationSearch {
         if (alreadyCovered) continue;
         complete = false;
         uncovered++;
-        var options:Array<Int> = [];
+        final options:Array<Int> = [];
         for (index in 0...candidates.length) {
           if (!selected.contains(index) && covers[index][seam]) options.push(index);
         }
@@ -286,7 +265,7 @@ private class StationSearch {
         // disconnected. Enumerate the fillers only after all seam coverage is established.
         for (index in 0...candidates.length) {
           if (!selected.contains(index)) {
-            var extended = selected.copy();
+            final extended = selected.copy();
             extended.push(index);
             search(extended);
           }
@@ -316,7 +295,7 @@ private class StationSearch {
       // duplicate subsets reached through overlapping seam coverage.
       if (pivot == null) return;
       for (index in pivot) {
-        var extended = selected.copy();
+        final extended = selected.copy();
         extended.push(index);
         search(extended);
       }
@@ -333,11 +312,11 @@ private class StationSearch {
       return;
     }
     for (index in remaining) {
-      var edge = edgeCost(order.length == 0 ? -1 : order[order.length - 1], index);
+      final edge = edgeCost(order.length == 0 ? -1 : order[order.length - 1], index);
       if (edge == null) continue;
-      var pending = remaining.copy();
+      final pending = remaining.copy();
       pending.remove(index);
-      var extended = order.copy();
+      final extended = order.copy();
       extended.push(index);
       visit(pending, extended, cost + edge);
     }

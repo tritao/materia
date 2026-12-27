@@ -5,27 +5,29 @@ class ContinuousControllerTests {
   }
   public static function main():Void run(false);
   public static function run(missingSecond:Bool):Void {
-    var began = std.time.Clock.unixTime();
-    var scene = CabinetScrewdrivingCell.scene(false, true, null, false, true);
-    var prepared = std.time.Clock.unixTime();
-    var assets = CabinetToolExchange.prepare(scene);
-    var exported = std.time.Clock.unixTime();
-    var exchange = new CabinetToolExchange(assets);
+    final began = std.time.Clock.unixTime();
+    final scene = CabinetScrewdrivingCell.scene(false, true, null, false, true);
+    final prepared = std.time.Clock.unixTime();
+    final assets = CabinetToolExchange.prepare(scene);
+    final exported = std.time.Clock.unixTime();
+    final exchange = CabinetToolExchange(assets);
     println('Cabinet setup: scene=${prepared-began}s, tools=${exported-prepared}s, owner=${std.time.Clock.unixTime()-exported}s.');
     var sequence:Null<CabinetControllerSequence> = null;
     try {
-      var controller = exchange.cell.pose("work/controller");
+      final controller = exchange.cell.pose("work/controller");
       exchange.run();
       exchange.approachFastening();
       println("Actual dock exchange and presenter approach completed.");
-      var time = exchange.cell.timeSeconds, q = exchange.planner.coordinates();
-      var driver = exchange.cell.pose("arm/tool/tool/half"), gripper = exchange.cell.pose("gripper/half");
-      var missions = assets.scene.missions;
+      final time = exchange.cell.timeSeconds;
+      final q = exchange.planner.coordinates();
+      final driver = exchange.cell.pose("arm/tool/tool/half");
+      final gripper = exchange.cell.pose("gripper/half");
+      final missions = assets.scene.missions;
       if (missions == null || missions.length == 0) throw "Missing controller mission";
-      var first = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
-      var second = materia.project.SceneScrewInvocation.job(missions[0].steps[1].screw, missions[0].steps);
+      final first = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
+      final second = materia.project.SceneScrewInvocation.job(missions[0].steps[1].screw, missions[0].steps);
       if (first == null || second == null) throw "Missing actual screw jobs";
-      sequence = new CabinetControllerSequence(exchange, missingSecond ? second.screw : null);
+      sequence = CabinetControllerSequence(exchange, missingSecond ? second.screw : null);
       check(sequence.planner == exchange.planner && sequence.planner.timeSeconds == time,
         "Continuation must reuse the accepted planner and clock");
       for (i in 0...6) {
@@ -47,14 +49,14 @@ class ContinuousControllerTests {
       check(sequence.results.length == (missingSecond ? 1 : 2) && sequence.modeledSeconds > 0,
         "Both actual screws must complete the shared runner/process");
       for (step in missions[0].steps.slice(0, missingSecond ? 1 : 2)) {
-        var job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+        final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
         if (job == null) throw "Missing declared screw job";
         check(exchange.cell.parent(job.screw) == job.frame && sequence.attached(job),
           "Accepted screws must retain their canonical support");
-        var pose = exchange.cell.pose(job.screw);
+        final pose = exchange.cell.pose(job.screw);
 
-        var seat = exchange.cell.pose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
-        var socket = pose.compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
+        final seat = exchange.cell.pose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
+        final socket = pose.compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
         check(socket.translation().sub(seat.translation()).norm() < 0.0005,
           "Accepted screws must occupy the declared CAD seats");
       }

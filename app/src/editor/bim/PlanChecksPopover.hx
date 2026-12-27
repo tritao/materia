@@ -52,29 +52,29 @@ class PlanChecksPopover {
   public static function build(state:ArchitectureSession, warnings:Array<BuildingWarning>, tokens:ThemeTokens):View {
     final small = TextStyleOverride.text(Length.px(12.0));
     final wrapped = TextStyleOverride.combine(small, TextStyleOverride.paragraph(TextWrap.Word));
-    final grow = new LayoutStyle();
+    final grow = LayoutStyle();
     grow.width = LayoutAxis.grow();
     final rows:Array<Keyed> = [];
-    final named = new Map<String, Bool>();
+    final named = Map<String, Bool>();
     var level = "";
     for (warning in warnings) {
       if (warning.levelId != level) {
         level = warning.levelId;
-        rows.push(new Keyed("level-" + level, new Text(warning.levelLabel, grow, tokens.textSecondary, small)));
+        rows.push(Keyed("level-" + level, Text(warning.levelLabel, grow, tokens.textSecondary, small)));
       }
       final name = uniqueName(warning, named);
       named.set(name, true);
-      rows.push(new Keyed("warning-" + level + "-" + warning.elementId, row(state, warning, name, wrapped, tokens)));
+      rows.push(Keyed("warning-" + level + "-" + warning.elementId, row(state, warning, name, wrapped, tokens)));
     }
-    final list = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8.0};
-    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit(0.0, MAX_LIST_HEIGHT)};
+    final list = LayoutStyle {width = LayoutAxis.grow(), childGap = 8.0};
+    final viewport = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit(0.0, MAX_LIST_HEIGHT)};
     final heading = TextStyleOverride.text(Length.px(11.0), Length.px(0.8));
     // Unlike the display options, this text is read closely, so the drawing must not show through it.
     final card = ViewportOverlayCard.card([
-      new Keyed("title", new Text("BUILDING CHECKS", null, tokens.textSecondary, heading)),
-      new Keyed("list", new ScrollView(new Column(rows, list), viewport, label: "Building warnings",
+      Keyed("title", Text("BUILDING CHECKS", null, tokens.textSecondary, heading)),
+      Keyed("list", ScrollView(Column(rows, list), viewport, label: "Building warnings",
         containScroll: true))
-    ], tokens, LayoutAxis.grow(0.0, WIDTH, 1.0, 0.0), new Insets(10.0, 8.0, 10.0, 10.0), 8.0, 1.0);
+    ], tokens, LayoutAxis.grow(0.0, WIDTH, 1.0, 0.0), Insets(10.0, 8.0, 10.0, 10.0), 8.0, 1.0);
     return ViewportOverlayCard.cornerLayer("plan-checks-popover", card, LayoutAlignmentX.End,
       LayoutDistribution.Start);
   }
@@ -92,30 +92,30 @@ class PlanChecksPopover {
 
   static function row(state:ArchitectureSession, warning:BuildingWarning, name:String, wrapped:Null<TextStyleOverride>,
       tokens:ThemeTokens):View {
-    final button = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(6.0, 4.0, 6.0, 4.0)};
-    final reason = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(6.0, 0.0, 6.0, 0.0)};
+    final button = LayoutStyle {width = LayoutAxis.grow(), padding = Insets(6.0, 4.0, 6.0, 4.0)};
+    final reason = LayoutStyle {width = LayoutAxis.grow(), padding = Insets(6.0, 0.0, 6.0, 0.0)};
     // From a zero basis, a long name is shortened instead of pushing the fix out of the card.
-    final text = new LayoutStyle {width = LayoutAxis.grow(0.0, 0.0, 1.0, 0.0), childGap = 2.0};
-    final cells = [new Keyed("about", new Column([
-      new Keyed("go", new Button(warning.elementLabel, button, () -> state.showWarning(warning), null,
+    final text = LayoutStyle {width = LayoutAxis.grow(0.0, 0.0, 1.0, 0.0), childGap = 2.0};
+    final cells = [Keyed("about", Column([
+      Keyed("go", Button(warning.elementLabel, button, () -> state.showWarning(warning), null,
         ButtonVariant.Navigation, ellipsizeLabel: true,
         accessibilityLabel: "Go to " + name + ": " + warning.reason)),
-      new Keyed("reason", new Text(warning.reason, reason, tokens.textSecondary, wrapped))
+      Keyed("reason", Text(warning.reason, reason, tokens.textSecondary, wrapped))
     ], text))];
     if (needsDoor(warning.reason)) {
-      cells.push(new Keyed("door", new Button("Add door", null,
+      cells.push(Keyed("door", Button("Add door", null,
         () -> state.addDoorFor(warning), null, ButtonVariant.Secondary, accessibilityLabel: "Add door to " + name)));
     }
     else if (needsFlip(warning.reason)) {
-      cells.push(new Keyed("flip", new Button("Flip swing", null,
+      cells.push(Keyed("flip", Button("Flip swing", null,
         () -> flipSwing(state, warning), null, ButtonVariant.Secondary, accessibilityLabel: "Flip swing of " + name)));
     }
-    final style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,
       childAlignY = LayoutAlignmentY.Center,
       childGap = 6.0
     };
-    return new Row(cells, style);
+    return Row(cells, style);
   }
 }

@@ -18,8 +18,10 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
   for (extra in [0, 20]) {
     final plan = FramingPipeline.load(source.replace('layer "Floor insulation" #aa3 {\n      thickness = 80mm',
       'layer "Floor insulation" #aa3 {\n      thickness = ' + (80 + extra) + 'mm')).unwrap();
-    final building = plan.building, level = building.storeys[0], frame = new ResolvedFraming(building);
-    final raft = building.raft ?? throw new Exception("Missing raft");
+    final building = plan.building;
+    final level = building.storeys[0];
+    final frame = ResolvedFraming(building);
+    final raft = building.raft ?? throw Exception("Missing raft");
     nearGround(raft.top, level.elevation);
     nearGround(raft.bottom, -480);
     Expect.that(frame.anchors.length > 0);
@@ -30,7 +32,7 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
     final height = 150 + extra;
     nearGround(level.decks[0].top, height - 6);
     for (room in level.spaces) {
-      final finish = building.floorFinishes.get(room.id) ?? throw new Exception("Missing floor");
+      final finish = building.floorFinishes.get(room.id) ?? throw Exception("Missing floor");
       for (part in finish) {
         nearGround(part.bottom, raft.top);
         nearGround(part.height, height);
@@ -46,7 +48,7 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
         }
       }
       final layers = WallLayer.ordered(wall);
-      final core = layers.find(p -> p.layer.face == "") ?? throw new Exception("Missing core");
+      final core = layers.find(p -> p.layer.face == "") ?? throw Exception("Missing core");
       nearGround(core.low(wall) + core.layer.thickness / 2, wall.vertical ? wall.x : wall.y);
       if (wall.neighbor == "") {
         final outside = layers[wall.exteriorPositive ? layers.length - 1 : 0];
@@ -69,12 +71,14 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
 
 @:test function roomCoursesReconcileWithArchitecturalSchedules():Void {
   final plan = HouseFiles.load("housing-t2.hxon");
-  final b = plan.building, totals = new QuantitySchedule(b);
-  final floor = totals.summarize(new QuantityQuery(category: Finishes, assembly: "aa1"));
+  final b = plan.building;
+  final totals = QuantitySchedule(b);
+  final floor = totals.summarize(QuantityQuery(category: Finishes, assembly: "aa1"));
   Expect.equal(floor.rows.length, 5);
   for (row in floor.rows) nearGround(row.netLayerM2, plan.usableAreaM2());
   final csv = WallSheathing.takeoff(b);
-  var length = 0.0, volume = 0.0;
+  var length = 0.0;
+  var volume = 0.0;
   for (item in RoomCourse.resolve(b)) {
     Expect.that(csv.contains('"' + item.id() + '",'));
     if (item.role == "floor-finish") volume += item.course.volume;
@@ -84,18 +88,18 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
     }
   }
   nearGround(volume / 1e9, floor.total.volumeM3);
-  nearGround(length / 1000, totals.summarize(new QuantityQuery(category: Skirting)).total.lengthM);
+  nearGround(length / 1000, totals.summarize(QuantityQuery(category: Skirting)).total.lengthM);
   Expect.that(csv.contains("Concrete,Raft gross,1,"));
 }
 
 @:test function raftDetailUsesHighWindowOnlyAboveTheClippedView():Void {
   final base = HouseFiles.source("housing-t2.hxon");
-  final split = base.splitOnceLast("}") ?? throw new Exception("Expected closing brace");
+  final split = base.splitOnceLast("}") ?? throw Exception("Expected closing brace");
   final source = split.before
     + '  wall "Bath north" #w_bath_n { owner = #a4 face = "north" steelRoofHead = false }\n}\n';
   function cut(text:String):String {
     final building = FramingPipeline.load(text).unwrap().building;
-    return RaftDetail.svg(new ResolvedFraming(building), "w_bath_n");
+    return RaftDetail.svg(ResolvedFraming(building), "w_bath_n");
   }
   final svg = cut(source);
   Expect.that(svg.contains("Below window") && svg.contains("w_bath_n/base/bottom-track-end/2"));

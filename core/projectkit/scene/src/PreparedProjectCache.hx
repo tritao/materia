@@ -18,7 +18,7 @@ class PreparedProjectCache {
   public function read(parts:Array<materia.project.SceneArtifact.SceneArtifactPart>):Null<Array<PreparedProjectPart>> {
     if (context == null) return null;
     try {
-      var bytes = context.store.read(key);
+      final bytes = context.store.read(key);
       if (bytes == null) return null;
       return PreparedSceneCodec.decode(bytes, parts);
     } catch (error:Exception) {
@@ -39,9 +39,9 @@ class PreparedProjectCache {
 
   public static function hex(bytes:Bytes):String {
     final digits = "0123456789abcdef".utf8Bytes();
-    var result = new StringBuilder();
+    final result = StringBuilder();
     for (i in 0...bytes.length) {
-      var value = bytes.get(i);
+      final value = bytes.get(i);
       result.appendChar(digits.get(value >>> 4));
       result.appendChar(digits.get(value & 15));
     }

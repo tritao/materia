@@ -81,11 +81,12 @@ class EditorWorkspaceLayout {
   }
 
   public static function defaultLayout():DockNode {
-    var upper = DockNode.Split(DockSplitAxis.Horizontal,
+    final upper = DockNode.Split(DockSplitAxis.Horizontal,
       0.725,
       DockNode.Panel("perspective"),
       DockNode.Tabs(["inspector", "machine-control"], "inspector"));
-    var main = DockNode.Split(DockSplitAxis.Vertical, 0.76, upper, DockNode.Tabs(["console", "telemetry"], "console"));
+    final main = DockNode.Split(DockSplitAxis.Vertical, 0.76, upper,
+      DockNode.Tabs(["console", "telemetry"], "console"));
     return DockNode.Split(DockSplitAxis.Horizontal,
       0.20,
       DockNode.Tabs(["hierarchy", "bim", "sensors"], "hierarchy"),
@@ -94,7 +95,7 @@ class EditorWorkspaceLayout {
 
   /** Simulation focus: a wide viewport with telemetry below and runtime controls (sensors, CNC) beside it. */
   public static function simulateLayout(hasMission:Bool = false, hasMachine:Bool = false):DockNode {
-    var main = DockNode.Split(DockSplitAxis.Vertical,
+    final main = DockNode.Split(DockSplitAxis.Vertical,
       0.68,
       DockNode.Panel("perspective"),
       DockNode.Tabs(["console", "telemetry"], "console"));

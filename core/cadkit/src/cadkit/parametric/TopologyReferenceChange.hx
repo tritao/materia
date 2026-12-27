@@ -5,20 +5,11 @@ package cadkit.parametric;
   broken reference means. The new identity is pending until the next recompute finds it, by its name first.
  */
 class TopologyReferenceChange implements DocumentChange {
-  final reference:TopologyReference;
-  final beforeFingerprint:TopologyFingerprint;
-  final beforeState:ReferenceState;
-  final afterFingerprint:TopologyFingerprint;
 
-  public function new(reference:TopologyReference,
-      beforeFingerprint:TopologyFingerprint,
-      beforeState:ReferenceState,
-      afterFingerprint:TopologyFingerprint) {
-    this.reference = reference;
-    this.beforeFingerprint = beforeFingerprint;
-    this.beforeState = beforeState;
-    this.afterFingerprint = afterFingerprint;
-  }
+  public function new(final reference:TopologyReference,
+      final beforeFingerprint:TopologyFingerprint,
+      final beforeState:ReferenceState,
+      final afterFingerprint:TopologyFingerprint) {}
 
   public function undo():Void apply(reference, beforeFingerprint, beforeState);
 
@@ -33,8 +24,8 @@ class TopologyReferenceChange implements DocumentChange {
     var topology:Null<cadkit.Shape> = null;
     var target = state;
     if (state == ReferenceState.Resolved || state == ReferenceState.Remapped) {
-      var shape = reference.remapTargetFeature().currentShape();
-      var resolution = shape == null ? null : TopologyResolver.resolve(shape, fingerprint, reference.kind);
+      final shape = reference.remapTargetFeature().currentShape();
+      final resolution = shape == null ? null : TopologyResolver.resolve(shape, fingerprint, reference.kind);
       if (shape != null && resolution != null && resolution.state == ReferenceState.Resolved)
         topology = shape.subshape(reference.kind, resolution.index);
       else target = ReferenceState.Unresolved;

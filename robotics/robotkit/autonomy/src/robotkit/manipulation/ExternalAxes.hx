@@ -14,7 +14,7 @@ class ExternalAxes {
       if (frame.id == tool) target = frame;
     }
     if (target == null) throw 'Cannot derive external axes: missing tool frame "$tool"';
-    var path = KinematicGroup.walk(robot, root, target.link.id);
+    final path = KinematicGroup.walk(robot, root, target.link.id);
     var link = target.link.id;
     var owner:Null<String> = null;
     var index = path.length;
@@ -30,9 +30,9 @@ class ExternalAxes {
       link = path[index].parent.id;
     }
     if (owner == null) return [];
-    var result:Array<JointId> = [];
+    final result:Array<JointId> = [];
     for (joint in path) {
-      var scope = joint.includePath;
+      final scope = joint.includePath;
       if (scope == null) throw 'Assembly joint "${joint.id}" has no include ownership';
       if (owner != "" && scope != owner && !scope.startsWith(owner + "/")) result.push(joint.id);
     }

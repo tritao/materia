@@ -24,35 +24,28 @@ private typedef DragSolver = {
  * edit. A drag the assembly changed under (an edit, undo, refresh or load) is dropped: it records nothing.
  */
 class ProjectAssemblyDrag implements SceneAssemblyDrag {
-  final session:ProjectDocumentSession;
-  final solver:DragSolver;
-  final before:AssemblyStateRecord;
   final unchanged:() -> Bool;
-  final metresPerUnit:Float;
   var currentTarget:Array<Float>;
   var lastMessage = "Following";
   var onTarget = true;
   var moved = false;
   var finished = false;
 
-  function new(session:ProjectDocumentSession, solver:DragSolver, before:AssemblyStateRecord, metresPerUnit:Float) {
-    this.session = session;
-    this.solver = solver;
-    this.before = before;
-    this.metresPerUnit = metresPerUnit;
+  function new(final session:ProjectDocumentSession, final solver:DragSolver, final before:AssemblyStateRecord,
+      final metresPerUnit:Float) {
     unchanged = session.assemblyRevisionCheck();
     currentTarget = grabbedPoint();
   }
 
   /** Moves the joints above the grabbed occurrence. */
   public static function joints(session:ProjectDocumentSession, drag:AssemblyDrag, before:AssemblyStateRecord,
-      metresPerUnit:Float):ProjectAssemblyDrag return new ProjectAssemblyDrag(session, {occurrence: drag.occurrence,
+      metresPerUnit:Float):ProjectAssemblyDrag return ProjectAssemblyDrag(session, {occurrence: drag.occurrence,
     follow: (x, y, z) -> {
-      var result = drag.drag(new AssemblyFrame(x, y, z, 0.0, 0.0, 0.0, 1.0));
+      final result = drag.drag(AssemblyFrame(x, y, z, 0.0, 0.0, 0.0, 1.0));
       return {following: result.status == Following, message: result.message};
     },
       grabbed: () -> {
-    var pose = drag.grabbedPose();
+    final pose = drag.grabbedPose();
     return [pose.x, pose.y, pose.z];
   },
     poseOf: drag.previewPose,
@@ -61,13 +54,13 @@ class ProjectAssemblyDrag implements SceneAssemblyDrag {
 
   /** Moves a part as its mates allow. */
   public static function mates(session:ProjectDocumentSession, drag:AssemblyMateDrag, before:AssemblyStateRecord,
-      metresPerUnit:Float):ProjectAssemblyDrag return new ProjectAssemblyDrag(session, {occurrence: drag.occurrence,
+      metresPerUnit:Float):ProjectAssemblyDrag return ProjectAssemblyDrag(session, {occurrence: drag.occurrence,
     follow: (x, y, z) -> {
-      var result = drag.drag(new Vec3(x, y, z));
+      final result = drag.drag(Vec3(x, y, z));
       return {following: result.following, message: result.message};
     },
       grabbed: () -> {
-    var point = drag.grabbedPoint();
+    final point = drag.grabbedPoint();
     return [point.x, point.y, point.z];
   },
     poseOf: drag.previewPose,
@@ -89,7 +82,7 @@ class ProjectAssemblyDrag implements SceneAssemblyDrag {
   public function update(x:Float, y:Float, z:Float):Void {
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z) || !live()) return;
     currentTarget = [x, y, z];
-    var result = solver.follow(x / metresPerUnit, y / metresPerUnit, z / metresPerUnit);
+    final result = solver.follow(x / metresPerUnit, y / metresPerUnit, z / metresPerUnit);
     onTarget = result.following;
     lastMessage = result.message;
     moved = true;

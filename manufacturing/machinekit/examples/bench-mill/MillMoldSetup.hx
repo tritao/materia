@@ -17,13 +17,13 @@ class MillMoldSetup {
   public static function input(frame:BenchMillFrame,
       casting:MillMoldCasting = MillMoldCasting.Base):CastingToolingInput {
     if (casting == MillMoldCasting.Column) {
-      var context = machinekit.tooling.FoundationAssemblyContext.snapshot(frame,
+      final context = machinekit.tooling.FoundationAssemblyContext.snapshot(frame,
         "column/casting", [for (insert in frame.column.insertLocations()) {
           id: insert.id, member: "column/" + insert.id
         }]);
       return FoundationToolingAdapter.snapshot(frame.column, "bench-mill-column", 1, context);
     }
-    var context = machinekit.tooling.FoundationAssemblyContext.snapshot(frame,
+    final context = machinekit.tooling.FoundationAssemblyContext.snapshot(frame,
       "base/casting", [for (insert in frame.base.insertLocations()) {
         id: insert.id, member: "base/" + insert.id
       }]);
@@ -34,10 +34,10 @@ class MillMoldSetup {
       thickness:Float = CastingShopRecipe.BOARD_THICKNESS_MM,
       casting:MillMoldCasting = MillMoldCasting.Base):ToolingDocument {
     if (casting == MillMoldCasting.Column) {
-      var baseDocument = document(frame, thickness, MillMoldCasting.Base),
-        source = input(frame, MillMoldCasting.Column);
-      var depth = frame.layout.columnDepth;
-      var baseRecipe = baseDocument.recipe;
+      final baseDocument = document(frame, thickness, MillMoldCasting.Base);
+      final source = input(frame, MillMoldCasting.Column);
+      final depth = frame.layout.columnDepth;
+      final baseRecipe = baseDocument.recipe;
       return {
         input: source,
         setup: {
@@ -83,8 +83,9 @@ class MillMoldSetup {
         }
       };
     }
-    var input = input(frame), height = frame.layout.railPlane;
-    var recipe = CastingShopRecipe.tooling("mill-base-panel-eps-review", thickness);
+    final input = input(frame);
+    final height = frame.layout.railPlane;
+    final recipe = CastingShopRecipe.tooling("mill-base-panel-eps-review", thickness);
     return {
       input: input,
       setup: {
@@ -101,7 +102,7 @@ class MillMoldSetup {
 
   public static function options(frame:BenchMillFrame,
       casting:MillMoldCasting = MillMoldCasting.Base):CastingMoldOptions {
-    var input = input(frame, casting);
+    final input = input(frame, casting);
     return {
       replicationJigs: [],
       foundationJointProcesses: [],

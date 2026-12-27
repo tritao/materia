@@ -32,8 +32,11 @@ internal class SurveyLines {
   }
 
   function side(a:Int, b:Int, c:Int):Int {
-    final p = v[a], q = v[b], r = v[c];
-    final dx = q.x - p.x, dy = q.y - p.y;
+    final p = v[a];
+    final q = v[b];
+    final r = v[c];
+    final dx = q.x - p.x;
+    final dy = q.y - p.y;
     final cross = dx * (r.y - p.y) - dy * (r.x - p.x);
     final tolerance = (Math.abs(dx) + Math.abs(dy)) * 1e-6;
     return cross > tolerance ? 1 : cross < -tolerance ? -1 : 0;
@@ -55,7 +58,8 @@ internal class SurveyLines {
     if (supplied) return Err("The path must follow supplied mesh edges. Clear faces in Code to retriangulate.");
     var pending:Array<Int> = [];
     for (k in directed.keys()) {
-      final i = (k / n).toInt(), j = k % n;
+      final i = (k / n).toInt();
+      final j = k % n;
       if (i >= j || !crosses(a, b, i, j)) continue;
       if (locked.exists(k)) return Err("Paths cross. Add a shared survey point at the intersection.");
       pending.push(k);
@@ -66,18 +70,21 @@ internal class SurveyLines {
       final next:Array<Int> = [];
       var changed = false;
       for (k in pending) {
-        final i = (k / n).toInt(), j = k % n;
-        final left = directed.get(k), right = directed.get(j * n + i);
+        final i = (k / n).toInt();
+        final j = k % n;
+        final left = directed.get(k);
+        final right = directed.get(j * n + i);
         if (left == null || right == null) return Err("Path leaves the triangulated survey");
-        final c = opposite(faces[left], i, j), d = opposite(faces[right], j, i);
+        final c = opposite(faces[left], i, j);
+        final d = opposite(faces[right], j, i);
         if (!crosses(i, j, c, d)) {
           next.push(k);
           continue;
         }
         directed.remove(k);
         directed.remove(j * n + i);
-        faces[left] = new Triangle(c, d, j);
-        faces[right] = new Triangle(d, c, i);
+        faces[left] = Triangle(c, d, j);
+        faces[right] = Triangle(d, c, i);
         register(left);
         register(right);
         changed = true;
@@ -108,9 +115,12 @@ internal class SurveyLines {
     final out:Array<Int> = [];
     final count = closed ? ids.length : ids.length - 1;
     for (i in 0...count) {
-      final a = ids[i], b = ids[(i + 1) % ids.length];
+      final a = ids[i];
+      final b = ids[(i + 1) % ids.length];
       if (a == b) return Err("Choose distinct consecutive survey points");
-      final p = v[a], dx = v[b].x - p.x, dy = v[b].y - p.y;
+      final p = v[a];
+      final dx = v[b].x - p.x;
+      final dy = v[b].y - p.y;
       function along(j:Int):Float return dx * (v[j].x - p.x) + dy * (v[j].y - p.y);
       final middle =
         [for (j in 0...n) if (j != a && j != b && side(a, b, j) == 0 && along(j) > 0 && along(j) < along(b)) j];
@@ -126,7 +136,8 @@ internal class SurveyLines {
       seen.set(i, true);
     }
     for (i in 0...(closed ? out.length : out.length - 1)) {
-      final a = out[i], b = out[(i + 1) % out.length];
+      final a = out[i];
+      final b = out[(i + 1) % out.length];
       final k = key(a, b);
       if (locked.exists(k)) return Err("The survey paths share an edge");
       _ = try recover(a, b);
@@ -151,9 +162,12 @@ internal class SurveyLines {
     final kept:Array<Triangle> = [];
     final edges:Map<Int, Bool> = [];
     for (f in faces) {
-      final a = v[f.a], b = v[f.b], c = v[f.c];
+      final a = v[f.a];
+      final b = v[f.b];
+      final c = v[f.c];
       // All ring edges have been recovered, so no triangle straddles a ring.
-      final x = (a.x + b.x + c.x) / 3, y = (a.y + b.y + c.y) / 3;
+      final x = (a.x + b.x + c.x) / 3;
+      final y = (a.y + b.y + c.y) / 3;
       if ((ring.length > 0 && !inside(ring, x, y)) || holes.exists(h -> inside(h, x, y))) continue;
       kept.push(f);
       edges.set(key(f.a, f.b), true);

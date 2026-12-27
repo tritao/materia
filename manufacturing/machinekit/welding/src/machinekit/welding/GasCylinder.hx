@@ -28,7 +28,7 @@ class GasCylinder extends MachineComponent {
       "painted steel",
       true);
     this.mixture = mixture;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("mixture", mixture),
       machinekit.component.Procurement.ProcurementCodec.requirement("cylinderCapacity", "l", null, null, 50),
       machinekit.component.Procurement.ProcurementCodec.choice("regulator", "included")
@@ -36,11 +36,11 @@ class GasCylinder extends MachineComponent {
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "gas", kind: Gas, role: Supply, iface: WeldingInterfaces.gas(), required: false});
-    declareMass(75, new Vector(0, 0, 0.4 * HEIGHT));
+    declareMass(75, Vector(0, 0, 0.4 * HEIGHT));
   }
 
   override function get_bom():machinekit.component.BomItem {
-    var item = super.get_bom();
+    final item = super.get_bom();
     return {
       partNumber: 'GAS-CYLINDER-50L-${mixture.toUpperCase().split(" ").join("-").split("/").join("-")}',
       description: item.description,

@@ -23,16 +23,11 @@ enum MassSource {
 
 /** Mass in kg, centre in mm, and centroidal inertia in kg mm² in the component frame. */
 class MassProperties {
-  public final mass:Float;
-  public final centreOfMass:Vector;
-  public final source:MassSource;
   /** Null when a declared mass has no declared inertia tensor. */
   public final inertia:Null<InertiaTensor>;
 
-  public function new(mass:Float, centreOfMass:Vector, source:MassSource, ?inertia:InertiaTensor) {
-    this.mass = mass;
-    this.centreOfMass = centreOfMass;
-    this.source = source;
+  public function new(public final mass:Float, public final centreOfMass:Vector, public final source:MassSource,
+      ?inertia:InertiaTensor) {
     this.inertia = inertia;
   }
 }

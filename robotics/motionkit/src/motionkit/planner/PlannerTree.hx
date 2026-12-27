@@ -7,11 +7,9 @@ package motionkit.planner;
  * k-d tree is rebuilt whenever the tree doubles past `kdThreshold` nodes.
  */
 class PlannerTree {
-  public final dimension:Int;
   public final coordinates:Array<Float> = [];
   public final parents:Array<Int> = [];
   public private(set) var count:Int = 0;
-  final kdThreshold:Int;
   /** k-d tree over nodes [0, built): node index per tree slot, split axis per slot, children by slot. */
   var built = 0;
   var kdNode:Array<Int> = [];
@@ -20,10 +18,7 @@ class PlannerTree {
   var kdRight:Array<Int> = [];
   var kdRoot = -1;
 
-  public function new(dimension:Int, kdThreshold:Int = 64) {
-    this.dimension = dimension;
-    this.kdThreshold = kdThreshold;
-  }
+  public function new(public final dimension:Int, final kdThreshold:Int = 64) {}
 
   public function add(q:Array<Float>, parent:Int):Int {
     for (value in q) coordinates.push(value);
@@ -37,7 +32,7 @@ class PlannerTree {
 
   /** The path from the root to `index`, root first. */
   public function pathTo(index:Int):Array<Array<Float>> {
-    var path:Array<Array<Float>> = [];
+    final path:Array<Array<Float>> = [];
     var current = index;
     while (current >= 0) {
       path.push(node(current));
@@ -48,14 +43,15 @@ class PlannerTree {
   }
 
   public function nearest(q:Array<Float>):Int {
-    var best = -1, bestDistance = Math.POSITIVE_INFINITY;
+    var best = -1;
+    var bestDistance = Math.POSITIVE_INFINITY;
     if (kdRoot >= 0) {
-      var found = searchKd(kdRoot, q, -1, Math.POSITIVE_INFINITY);
+      final found = searchKd(kdRoot, q, -1, Math.POSITIVE_INFINITY);
       best = found.index;
       bestDistance = found.distance;
     }
     for (index in built...count) {
-      var d = squared(index, q);
+      final d = squared(index, q);
       if (d < bestDistance) {
         bestDistance = d;
         best = index;
@@ -65,9 +61,10 @@ class PlannerTree {
   }
 
   function squared(index:Int, q:Array<Float>):Float {
-    var sum = 0.0, o = index * dimension;
+    var sum = 0.0;
+    final o = index * dimension;
     for (k in 0...dimension) {
-      var d = coordinates[o + k] - q[k];
+      final d = coordinates[o + k] - q[k];
       sum += d * d;
     }
     return sum;
@@ -79,21 +76,21 @@ class PlannerTree {
     kdAxis = [];
     kdLeft = [];
     kdRight = [];
-    var indices = [for (i in 0...built) i];
+    final indices = [for (i in 0...built) i];
     kdRoot = buildKd(indices, 0, indices.length, 0);
   }
 
   function buildKd(indices:Array<Int>, from:Int, to:Int, depth:Int):Int {
     if (from >= to) return -1;
-    var axis = depth % dimension;
-    var slice = indices.slice(from, to);
+    final axis = depth % dimension;
+    final slice = indices.slice(from, to);
     slice.sort((a, b) -> {
-      var x = coordinates[a * dimension + axis], y = coordinates[b * dimension + axis];
+      final x = coordinates[a * dimension + axis], y = coordinates[b * dimension + axis];
       return x < y ? -1 : x > y ? 1 : a - b;
     });
     for (i in 0...slice.length) indices[from + i] = slice[i];
-    var middle = (from + to) >> 1;
-    var slot = kdNode.length;
+    final middle = (from + to) >> 1;
+    final slot = kdNode.length;
     kdNode.push(indices[middle]);
     kdAxis.push(axis);
     kdLeft.push(-1);
@@ -105,15 +102,15 @@ class PlannerTree {
 
   function searchKd(slot:Int, q:Array<Float>, best:Int, bestDistance:Float):{index:Int, distance:Float} {
     if (slot < 0) return {index: best, distance: bestDistance};
-    var index = kdNode[slot];
-    var d = squared(index, q);
+    final index = kdNode[slot];
+    final d = squared(index, q);
     if (d < bestDistance) {
       best = index;
       bestDistance = d;
     }
-    var axis = kdAxis[slot];
-    var delta = q[axis] - coordinates[index * dimension + axis];
-    var near = delta < 0 ? kdLeft[slot] : kdRight[slot], far = delta < 0 ? kdRight[slot] : kdLeft[slot];
+    final axis = kdAxis[slot];
+    final delta = q[axis] - coordinates[index * dimension + axis];
+    final near = delta < 0 ? kdLeft[slot] : kdRight[slot], far = delta < 0 ? kdRight[slot] : kdLeft[slot];
     var found = searchKd(near, q, best, bestDistance);
     best = found.index;
     bestDistance = found.distance;

@@ -20,7 +20,7 @@ struct BoltHole2D {
   public static function fromValue(value:Value):Result<BoltHole2D, String> {
     return switch value {
       case Record(fields):
-        Ok(new BoltHole2D(try FacetCodec.requireLength(fields, "x"), try FacetCodec.requireLength(fields, "y")));
+        Ok(BoltHole2D(try FacetCodec.requireLength(fields, "x"), try FacetCodec.requireLength(fields, "y")));
       default:
         Err("Expected BoltHole2D record");
     };
@@ -40,7 +40,7 @@ struct BoltRecessSpec {
   }
 
   public static function fromValue(fields:Map<String, Value>):Result<BoltRecessSpec, String> {
-    return Ok(new BoltRecessSpec(try FacetCodec.requireLength(fields, "diameter"),
+    return Ok(BoltRecessSpec(try FacetCodec.requireLength(fields, "diameter"),
       try FacetCodec.requireLength(fields, "depth")));
   }
 }
@@ -62,7 +62,7 @@ struct BoltSlotSpec {
   public static function fromValue(fields:Map<String, Value>):Result<BoltSlotSpec, String> {
     final axis = try FacetCodec.requireText(fields, "axis");
     if (axis != "x" && axis != "y") return Err('Invalid BoltSlotSpec axis "$axis"');
-    return Ok(new BoltSlotSpec(try FacetCodec.requireLength(fields, "width"),
+    return Ok(BoltSlotSpec(try FacetCodec.requireLength(fields, "width"),
       try FacetCodec.requireLength(fields, "halfTravel"), axis));
   }
 }
@@ -122,7 +122,7 @@ struct BoltedFaceFacet {
     final step = Angle.rev(1.0) / count;
     return [for (i in 0...count) {
       final theta = start + step * i;
-      new BoltHole2D(radius * theta.cos(), radius * theta.sin());
+      BoltHole2D(radius * theta.cos(), radius * theta.sin());
     }];
   }
 
@@ -131,43 +131,43 @@ struct BoltedFaceFacet {
     final hx = spacingX / 2.0;
     final hy = spacingY / 2.0;
     return [
-      new BoltHole2D(-hx, -hy),
-      new BoltHole2D(hx, -hy),
-      new BoltHole2D(hx, hy),
-      new BoltHole2D(-hx, hy)
+      BoltHole2D(-hx, -hy),
+      BoltHole2D(hx, -hy),
+      BoltHole2D(hx, hy),
+      BoltHole2D(-hx, hy)
     ];
   }
 
   public static function clamped(id:String, pose:BlueprintPose, holes:Array<BoltHole2D>, clearance:Length, grip:Length,
       ?size:String, ?recess:BoltRecessSpec, drawn:Bool = true, washer:Bool = false, ?alternative:String,
       ?portName:String):BoltedFaceFacet {
-    return new BoltedFaceFacet(id, pose, Clamped(size, clearance, grip, recess), holes, Length.zero(), Length.zero(),
+    return BoltedFaceFacet(id, pose, Clamped(size, clearance, grip, recess), holes, Length.zero(), Length.zero(),
       drawn, washer, alternative, false, false, null, portName);
   }
 
   public static function clampedToSuit(id:String, pose:BlueprintPose, width:Length, height:Length, clearance:Length,
       grip:Length, ?size:String, ?recess:BoltRecessSpec, washer:Bool = false, ?portName:String):BoltedFaceFacet {
-    return new BoltedFaceFacet(id, pose, Clamped(size, clearance, grip, recess), null, width, height, false, washer,
+    return BoltedFaceFacet(id, pose, Clamped(size, clearance, grip, recess), null, width, height, false, washer,
       null, false, false, null, portName);
   }
 
   public static function tapped(id:String, pose:BlueprintPose, holes:Array<BoltHole2D>, size:String, depth:Length,
       thickness:Length, through:Bool = false, ?material:ThreadMaterialKind, rated:Bool = false,
       ?portName:String):BoltedFaceFacet {
-    return new BoltedFaceFacet(id, pose, Receiving(size, depth, thickness, through, material ?? Steel), holes,
+    return BoltedFaceFacet(id, pose, Receiving(size, depth, thickness, through, material ?? Steel), holes,
       Length.zero(), Length.zero(), true, false, null, rated, false, null, portName);
   }
 
   public static function drilledToSuit(id:String, pose:BlueprintPose, width:Length, height:Length, depth:Length,
       thickness:Length, ?material:ThreadMaterialKind, ?size:String, through:Bool = false,
       ?portName:String):BoltedFaceFacet {
-    return new BoltedFaceFacet(id, pose, Receiving(size, depth, thickness, through, material ?? Steel), null, width,
+    return BoltedFaceFacet(id, pose, Receiving(size, depth, thickness, through, material ?? Steel), null, width,
       height, true, false, null, false, false, null, portName);
   }
 
   public static function through(id:String, pose:BlueprintPose, holes:Array<BoltHole2D>, clearance:Length,
       thickness:Length, ?size:String, drawn:Bool = true, ?portName:String):BoltedFaceFacet {
-    return new BoltedFaceFacet(id, pose, Through(size, clearance, thickness), holes, Length.zero(), Length.zero(),
+    return BoltedFaceFacet(id, pose, Through(size, clearance, thickness), holes, Length.zero(), Length.zero(),
       drawn, false, null, false, false, null, portName);
   }
 
@@ -255,7 +255,7 @@ struct BoltedFaceFacet {
         fields.set("clearance", FacetCodec.lengthValue(clearance));
         fields.set("thickness", FacetCodec.lengthValue(thickness));
     }
-    return new BlueprintFacet(KIND, fields);
+    return BlueprintFacet(KIND, fields);
   }
 
   public static function fromFacet(facet:BlueprintFacet):Result<BoltedFaceFacet, String> {
@@ -306,7 +306,7 @@ struct BoltedFaceFacet {
     final slot = slotMap == null ? null : try BoltSlotSpec.fromValue(slotMap);
     final portName = try FacetCodec.optionalText(f, "portName");
 
-    final result = new BoltedFaceFacet(id, pose, role, holes, width, height, drawn, washer, alternative, rated,
+    final result = BoltedFaceFacet(id, pose, role, holes, width, height, drawn, washer, alternative, rated,
       lowHead, slot, portName);
     _ = try result.validate();
     return Ok(result);

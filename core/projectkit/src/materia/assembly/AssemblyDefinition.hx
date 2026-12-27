@@ -66,7 +66,7 @@ enum abstract AssemblyMateKind(String) from String to String {
   }
 
   /** The vector with the components of any structural point, such as `AssemblyFrames.transformPoint` returns. */
-  public static function of(point:{x:Float, y:Float, z:Float}):AssemblyVector return new AssemblyVector(point.x,
+  public static function of(point:{x:Float, y:Float, z:Float}):AssemblyVector return AssemblyVector(point.x,
     point.y,
     point.z);
 }

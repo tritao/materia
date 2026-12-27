@@ -109,7 +109,7 @@ class OpeningAlignment {
       to the proposal. Raw loads compare the exact positions without writing. */
   internal static function resolve(input:BuildingInput, hosts:Map<String, Array<Wall>>,
       solver:Null<OpeningConstraints>):Result<Void, String> {
-    final locations = new Map<String, Location>();
+    final locations = Map<String, Location>();
     for (level => walls in hosts) {
       for (wall in walls) {
         for (i in 0...wall.openings.length)
@@ -120,7 +120,8 @@ class OpeningAlignment {
     for (level in input.level) {
       for (link in level.openingAlign) {
         final id = try Plan.identity(link.header);
-        final source = locations.get(link.driver), target = locations.get(link.target);
+        final source = locations.get(link.driver);
+        final target = locations.get(link.target);
         if (source == null || target == null || target.level != level.header.id)
           return Err('Check opening alignment #${link.target} to #${link.driver}. Unlink before deleting either opening');
         if (target.wall.vertical != source.wall.vertical) return Err("Choose parallel walls");
@@ -135,14 +136,16 @@ class OpeningAlignment {
         final features = ["start", "centre", "end"];
         final side = link.header.labels[0];
         if (!features.contains(side) || !features.contains(driverSide(link))) return Err("Choose start, centre or end");
-        links.push(new DrivingDimension(id, new DimensionReference(link.driver, driverSide(link), link.driver),
-          new DimensionReference(link.target, side, link.target), link.offset.amount));
+        links.push(DrivingDimension(id, DimensionReference(link.driver, driverSide(link), link.driver),
+          DimensionReference(link.target, side, link.target), link.offset.amount));
       }
     }
     for (step in try DrivingDimension.ordered(links)) {
-      final source = locations.get(step.driver.objectId), target = locations.get(step.target.objectId);
+      final source = locations.get(step.driver.objectId);
+      final target = locations.get(step.target.objectId);
       if (source == null || target == null) return Err("Missing aligned opening");
-      final driver = source.wall.openings[source.index], follower = target.wall.openings[target.index];
+      final driver = source.wall.openings[source.index];
+      final follower = target.wall.openings[target.index];
       final station = origin(source.wall) + driver.along + inset(step.driver.feature, driver.width);
       final desired = step.desired(station) - origin(target.wall) - inset(step.target.feature, follower.width);
       if (!Math.isFinite(desired) || desired != Math.fround(desired))

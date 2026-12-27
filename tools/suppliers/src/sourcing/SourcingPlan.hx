@@ -33,7 +33,7 @@ class SourcingPlan {
       throw "Incomplete supplier offer";
     }
     if (offer.partNumber != item.partNumber) throw "Supplier offer does not match BOM part";
-    var identity = key(item);
+    final identity = key(item);
     if (offers.exists(offer.id)) throw 'Duplicate supplier offer "${offer.id}"';
     offers.set(offer.id, copy(offer));
     offerKeys.set(offer.id, identity);
@@ -42,7 +42,7 @@ class SourcingPlan {
 
   /** Explicit preference, including a provisional candidate; export still reports review_required. */
   public function select(item:Item, offerId:String):Void {
-    var offer = offers.get(offerId);
+    final offer = offers.get(offerId);
     if (offer == null || offer.partNumber != item.partNumber
       || offerKeys.get(offerId) != key(item)) {
       throw "Supplier offer does not match BOM part";
@@ -53,24 +53,25 @@ class SourcingPlan {
   public function clearSelection(item:Item):Void selections.remove(key(item));
 
   public function lines(requirements:Array<Line>):Array<SourcedBomLine> {
-    var seen:Map<String, Bool> = [], result:Array<SourcedBomLine> = [];
+    final seen:Map<String, Bool> = [];
+    final result:Array<SourcedBomLine> = [];
     for (line in requirements) {
-      var item = line.item;
-      var identity = key(item);
+      final item = line.item;
+      final identity = key(item);
       if (seen.exists(identity)) throw "Duplicate sourcing requirement identity";
       seen.set(identity, true);
-      var available:Array<SupplierOffer> = [];
+      final available:Array<SupplierOffer> = [];
       for (id in order) {
-        var offer = requireOffer(id);
+        final offer = requireOffer(id);
         if (offerKeys.get(id) == identity) available.push(copy(offer));
       }
-      var selectedId = selections.get(identity);
-      var selected:Null<SupplierOffer> = selectedId != null ? copy(requireOffer(selectedId)) : null;
-      var status = selected == null ? "unselected" : !selected.compatibilityVerified ? "review_required"
+      final selectedId = selections.get(identity);
+      final selected:Null<SupplierOffer> = selectedId != null ? copy(requireOffer(selectedId)) : null;
+      final status = selected == null ? "unselected" : !selected.compatibilityVerified ? "review_required"
         : !selected.inStock ? "unavailable" : selected.unitPriceMinor == null ? "price_missing" : "selected";
       var cost:Null<Int> = null;
       if (selected != null && selected.unitPriceMinor != null) {
-        var estimate:Float = 1.0 * item.quantity.value * selected.unitPriceMinor;
+        final estimate:Float = 1.0 * item.quantity.value * selected.unitPriceMinor;
         if (estimate > 2147483647 || estimate < 0) throw "Sourcing estimate exceeds integer range";
         cost = estimate.toInt();
       }
@@ -110,7 +111,7 @@ class SourcingPlan {
   }
   static function text(value:Null<String>):Bool return value != null && value.trim() != "";
   function requireOffer(id:String):SupplierOffer {
-    var offer = offers.get(id);
+    final offer = offers.get(id);
     if (offer == null) throw 'Unknown supplier offer "$id"';
     return offer;
   }

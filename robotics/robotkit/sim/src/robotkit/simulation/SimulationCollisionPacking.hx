@@ -14,18 +14,18 @@ class SimulationCollisionPacking {
         shapeMap:Array<Int>
       } {
     if (maxShapes < 0 || maxHulls < 0) throw "Collision capacities must be non-negative";
-    var referenced = new Map<Int, Bool>();
+    final referenced = Map<Int, Bool>();
     for (pair in pairs) {
       for (index in [pair.shapeA, pair.shapeB]) {
         if (index < 0 || index >= shapes.length) throw "Contact pair references an unknown shape";
         referenced.set(index, true);
       }
     }
-    var overflow = Math.max(0, shapes.length - maxShapes).toInt(), hulls:Array<Int> = [], kept:Array<Int> = [];
+    final overflow = Math.max(0, shapes.length - maxShapes).toInt(), hulls:Array<Int> = [], kept:Array<Int> = [];
     if (overflow > maxHulls) throw "Simulation collision geometry exceeds primitive and hull capacities";
     // Explicit pair IDs address primitive slots. Keep those shapes in that buffer.
     for (index in 0...shapes.length) {
-      var convex = switch shapes[index].shape.geometry {
+      final convex = switch shapes[index].shape.geometry {
         case Convex(points):
           points != null && points.length <= 192;
         case _:
@@ -35,7 +35,7 @@ class SimulationCollisionPacking {
       else kept.push(index);
     }
     if (kept.length > maxShapes) throw "Simulation has too many primitive or explicitly paired collision shapes";
-    var map = [for (_ in shapes) -1];
+    final map = [for (_ in shapes) -1];
     for (index in 0...kept.length) map[kept[index]] = index;
     return {shapes: kept, hulls: hulls, shapeMap: map};
   }
@@ -48,7 +48,7 @@ class SimulationCollisionPacking {
         hulls:Array<Int>,
         shapeMap:Array<Int>
       } {
-    var overflow = Math.max(0, shapes.length - maxShapes).toInt();
+    final overflow = Math.max(0, shapes.length - maxShapes).toInt();
     return pack(shapes, pairs, maxShapes, overflow);
   }
 }

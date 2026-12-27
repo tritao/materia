@@ -14,20 +14,21 @@ class OnnxPolicyTests {
   static function near(a:Float, b:Float, tolerance:Float):Bool return Math.abs(a - b) <= tolerance;
 
   static function affineModelCarriesItsState():Void {
-    var policy = OnnxPolicy.load(Files.robotkit("policy/tests/fixtures/affine_state.onnx"));
+    final policy = OnnxPolicy.load(Files.robotkit("policy/tests/fixtures/affine_state.onnx"));
     if (policy.inputs.length != 2 || policy.input("s").offset != 3
       || policy.output("s_out").elements != 2) {
       throw "affine model tensors were not described";
     }
     var state = [0.0, 0.0];
     for (step in 1...4) {
-      var a = [1.0, 2.0 * step, -1.0];
-      var result = policy.run(["a" => a, "s" => state]);
-      var y0 = a[0] * 1.0 + a[1] * 0.5 - a[2] * 2.0 + 0.1, y1 = a[0] * 2.0 - a[1] + a[2] * 0.25 - 0.2;
-      var y = result.get("y");
+      final a = [1.0, 2.0 * step, -1.0];
+      final result = policy.run(["a" => a, "s" => state]);
+      final y0 = a[0] * 1.0 + a[1] * 0.5 - a[2] * 2.0 + 0.1;
+      final y1 = a[0] * 2.0 - a[1] + a[2] * 0.25 - 0.2;
+      final y = result.get("y");
       if (y == null || !near(y[0], y0, 1e-6) || !near(y[1], y1, 1e-6)) throw 'affine y wrong at step $step: $y';
       state = [state[0] + y0, state[1] + y1];
-      var fedBack = result.get("s_out");
+      final fedBack = result.get("s_out");
       if (fedBack == null || !near(fedBack[0], state[0], 1e-5) || !near(fedBack[1], state[1], 1e-5))
         throw "affine state wrong";
       state = fedBack;
@@ -36,7 +37,7 @@ class OnnxPolicyTests {
   }
 
   static function rejectsBadInputs():Void {
-    var policy = OnnxPolicy.load(Files.robotkit("policy/tests/fixtures/affine_state.onnx"));
+    final policy = OnnxPolicy.load(Files.robotkit("policy/tests/fixtures/affine_state.onnx"));
     expectThrow(() -> policy.run(["a" => [1.0, 2.0, 3.0]]), "missing input");
     expectThrow(() -> policy.run(["a" => [1.0, 2.0], "s" => [0.0, 0.0]]), "wrong size");
     policy.dispose();
@@ -52,8 +53,8 @@ class OnnxPolicyTests {
 
   /** Golden values from onnxruntime in Python (policy/models/make_test_fixtures.py). */
   static function unitreeG1MatchesPython():Void {
-    var policy = OnnxPolicy.load(Files.robotkit("policy/models/unitree-g1/policy.onnx"));
-    var first = [
+    final policy = OnnxPolicy.load(Files.robotkit("policy/models/unitree-g1/policy.onnx"));
+    final first = [
       2.70954037,
       -0.696337819,
       0.151529938,
@@ -67,7 +68,7 @@ class OnnxPolicyTests {
       0.95063132,
       1.15230751
     ];
-    var last = [
+    final last = [
       3.22580767,
       1.93022501,
       -0.342123568,
@@ -81,19 +82,20 @@ class OnnxPolicyTests {
       0.570321441,
       1.00086355
     ];
-    var h = [for (_ in 0...64) 0.0], c = [for (_ in 0...64) 0.0];
+    var h = [for (_ in 0...64) 0.0];
+    var c = [for (_ in 0...64) 0.0];
     var action:Array<Float> = [];
     for (step in 0...100) {
-      var obs = [for (i in 0...47) 0.5 * Math.sin(0.1 * (step * 47 + i))];
-      var result = policy.run(["obs" => obs, "h_in" => h, "c_in" => c]);
-      var nextAction = result.get("action");
-      var nextH = result.get("h_out");
-      var nextC = result.get("c_out");
+      final obs = [for (i in 0...47) 0.5 * Math.sin(0.1 * (step * 47 + i))];
+      final result = policy.run(["obs" => obs, "h_in" => h, "c_in" => c]);
+      final nextAction = result.get("action");
+      final nextH = result.get("h_out");
+      final nextC = result.get("c_out");
       if (nextAction == null || nextH == null || nextC == null) throw 'G1 policy output missing at step $step';
       action = nextAction;
       h = nextH;
       c = nextC;
-      var expected = step == 0 ? first : step == 99 ? last : null;
+      final expected = step == 0 ? first : step == 99 ? last : null;
       if (expected != null) {
         for (i in 0...12) {
           if (!near(action[i],

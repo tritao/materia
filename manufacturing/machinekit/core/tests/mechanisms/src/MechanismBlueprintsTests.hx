@@ -52,7 +52,7 @@ function featureAabb(feat:BlueprintFeature):Null<Aabb> {
     final ox = readNum(f, "ox");
     final oy = readNum(f, "oy");
     final oz = readNum(f, "oz");
-    return new Aabb(feat.id, ox - sx * 0.5, ox + sx * 0.5, oy - sy * 0.5, oy + sy * 0.5, oz, oz + sz);
+    return Aabb(feat.id, ox - sx * 0.5, ox + sx * 0.5, oy - sy * 0.5, oy + sy * 0.5, oz, oz + sz);
   }
   if (feat.kind == "cylinder") {
     final r = readNum(f, "diameter") * 0.5;
@@ -76,17 +76,17 @@ function featureAabb(feat:BlueprintFeature):Null<Aabb> {
     if (Math.abs(Math.abs(az) - 1.0) < eps) {
       final z0 = oz + az * from;
       final z1 = oz + az * (from + len);
-      return new Aabb(feat.id, ox - r, ox + r, oy - r, oy + r, Math.min(z0, z1), Math.max(z0, z1));
+      return Aabb(feat.id, ox - r, ox + r, oy - r, oy + r, Math.min(z0, z1), Math.max(z0, z1));
     }
     if (Math.abs(Math.abs(ay) - 1.0) < eps) {
       final y0 = oy + ay * from;
       final y1 = oy + ay * (from + len);
-      return new Aabb(feat.id, ox - r, ox + r, Math.min(y0, y1), Math.max(y0, y1), oz - r, oz + r);
+      return Aabb(feat.id, ox - r, ox + r, Math.min(y0, y1), Math.max(y0, y1), oz - r, oz + r);
     }
     if (Math.abs(Math.abs(ax) - 1.0) < eps) {
       final x0 = ox + ax * from;
       final x1 = ox + ax * (from + len);
-      return new Aabb(feat.id, Math.min(x0, x1), Math.max(x0, x1), oy - r, oy + r, oz - r, oz + r);
+      return Aabb(feat.id, Math.min(x0, x1), Math.max(x0, x1), oy - r, oy + r, oz - r, oz + r);
     }
   }
   return null;
@@ -159,7 +159,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
 }
 
 @:test function registerAllAndDeterministicHashes():Void {
-  final registry = new ComponentRegistry();
+  final registry = ComponentRegistry();
   Expect.that(MechanismBlueprints.registerAll(registry).isOk());
   Expect.equal(registry.list().length, 9);
   // Duplicate registration is rejected cleanly
@@ -180,8 +180,8 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
     final desc = registry.resolve(id, "1").unwrap();
     Expect.equal(desc.id, id);
     Expect.equal(desc.version, "1");
-    final bp1 = desc.build(new Map()).unwrap();
-    final bp2 = desc.build(new Map()).unwrap();
+    final bp1 = desc.build(Map()).unwrap();
+    final bp2 = desc.build(Map()).unwrap();
     Expect.that(!bp1.hasErrors());
     Expect.equal(bp1.hash().byteLength(), 64);
     Expect.equal(bp1.hash(), bp2.hash());
@@ -202,7 +202,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
   Expect.that(desc.build(["armClass" => Text("serial"), "payloadKg" => Number(40.0, "mass")]).isOk());
 
   // Nominal upright build
-  final nominal = desc.build(new Map()).unwrap();
+  final nominal = desc.build(Map()).unwrap();
   assertAllPortsValid(nominal, ["base_mount", "flange", "tool_io", "power_in"]);
   assertPurchasingAndBom(nominal);
 
@@ -258,7 +258,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
   final wheelCtrl = compactState.controls.get("wheelDiameterMm");
   Expect.that(wheelCtrl != null && wheelCtrl.hints.maximum != null && wheelCtrl.hints.maximum < 160.0);
 
-  final bp = desc.build(new Map()).unwrap();
+  final bp = desc.build(Map()).unwrap();
   assertNonOverlappingAxisAlignedFeatures(bp);
   assertAllPortsValid(bp, ["floor_contact", "top_deck", "front_bumper", "rear_panel", "charge_port"]);
   assertPurchasingAndBom(bp);
@@ -285,13 +285,13 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
   Expect.that(seriesCtrl != null && seriesCtrl.hints.choices.length == 1 && seriesCtrl.hints.choices[0] == "4040");
   Expect.that(desc.build(["widthMm" => Number(2800.0, "length"), "series" => Text("3030")]).isErr());
 
-  final bp = desc.build(new Map()).unwrap();
+  final bp = desc.build(Map()).unwrap();
   assertNonOverlappingAxisAlignedFeatures(bp);
   assertAllPortsValid(bp, ["floor_mount", "interior_floor", "exhaust_port", "interlock_io", "power_in"]);
   assertPurchasingAndBom(bp);
 
   // Verify interior volume is completely open (no feature overlaps an enclosed machine inside)
-  final interiorProbe = new Aabb("enclosed_machine", -600.0, 600.0, -500.0, 500.0, 100.0, 1700.0);
+  final interiorProbe = Aabb("enclosed_machine", -600.0, 600.0, -500.0, 500.0, 100.0, 1700.0);
   switch bp.body {
     case FeatureGraph(features):
       for (feat in features) {
@@ -332,7 +332,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
   Expect.that(rackCtrl != null && rackCtrl.visible && rackCtrl.enabled);
 
   // Slotted table
-  final slotted = desc.build(new Map()).unwrap();
+  final slotted = desc.build(Map()).unwrap();
   assertNonOverlappingAxisAlignedFeatures(slotted);
   assertAllPortsValid(slotted, ["floor_mount", "top_surface", "fixture_datum"]);
   Expect.that(slotted.port("work_return") == null);
@@ -424,7 +424,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
   Expect.that(m3Ctrl != null && m3Ctrl.hints.maximum == 2.5);
   Expect.that(desc.build(["screwSize" => Text("M3"), "maxTorqueNm" => Number(4.0, "torque")]).isErr());
 
-  final withVac = desc.build(new Map()).unwrap();
+  final withVac = desc.build(Map()).unwrap();
   assertNonOverlappingAxisAlignedFeatures(withVac);
   assertAllPortsValid(withVac, ["mount", "bit_tip", "air_in", "power_in", "feeder_in"]);
   assertPurchasingAndBom(withVac);
@@ -455,7 +455,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
   final hotState = desc.describe(["wireSpanMm" => Number(400.0, "length"), "wirePowerW" => Number(300.0, "power")]);
   Expect.that(hotState.findings.length == 1 && hotState.findings[0].code == "hotwire.power.burnout-risk");
 
-  final bp = desc.build(new Map()).unwrap();
+  final bp = desc.build(Map()).unwrap();
   assertNonOverlappingAxisAlignedFeatures(bp);
   assertAllPortsValid(bp, ["mount_left", "mount_right", "wire_mid", "power_in"]);
   assertPurchasingAndBom(bp);
@@ -483,7 +483,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
   Expect.that(isoCtrl != null && isoCtrl.hints.maximum == 3000.0);
   Expect.that(desc.build(["taper" => Text("ISO20"), "powerW" => Number(5000.0, "power")]).isErr());
 
-  final bt30 = desc.build(new Map()).unwrap();
+  final bt30 = desc.build(Map()).unwrap();
   assertNonOverlappingAxisAlignedFeatures(bt30);
   assertAllPortsValid(bt30, ["mount", "spindle_nose", "power_in", "air_blast"]);
   assertPurchasingAndBom(bt30);
@@ -519,7 +519,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
   Expect.that(desc.build(["strokeMm" => Number(100.0, "length"), "ramPosMm" => Number(120.0, "length")]).isErr());
 
   // Top dead center (ramPosMm == 0) vs bottom dead center (ramPosMm == strokeMm)
-  final tdc = desc.build(new Map()).unwrap();
+  final tdc = desc.build(Map()).unwrap();
   assertNonOverlappingAxisAlignedFeatures(tdc);
   assertAllPortsValid(tdc, ["floor_mount", "die_datum", "backgauge_mount", "hydraulic_in", "power_in"]);
   assertPurchasingAndBom(tdc);
@@ -559,15 +559,15 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
 
 function main():Int {
   return TestRun.run([
-    new TestCase("registerAllAndDeterministicHashes", registerAllAndDeterministicHashes),
-    new TestCase("robotArmForwardKinematicsInversionAndFacets", robotArmForwardKinematicsInversionAndFacets),
-    new TestCase("mobileChassisGeometryPortsAndFacets", mobileChassisGeometryPortsAndFacets),
-    new TestCase("enclosureOpenInteriorAndGuardPanels", enclosureOpenInteriorAndGuardPanels),
-    new TestCase("worktableVariantsShelvesAndWeldingReturn", worktableVariantsShelvesAndWeldingReturn),
-    new TestCase("gripperDynamicClampJawMotionAndActuationFacets", gripperDynamicClampJawMotionAndActuationFacets),
-    new TestCase("screwdriverHeadBoundsVacuumNoseAndFacets", screwdriverHeadBoundsVacuumNoseAndFacets),
-    new TestCase("hotwireBowSpanElectricalUnitsAndMounts", hotwireBowSpanElectricalUnitsAndMounts),
-    new TestCase("millHeadTaperTorqueUnitsAndDrawbar", millHeadTaperTorqueUnitsAndDrawbar),
-    new TestCase("pressRamDaylightClampAndBendingForce", pressRamDaylightClampAndBendingForce)
+    TestCase("registerAllAndDeterministicHashes", registerAllAndDeterministicHashes),
+    TestCase("robotArmForwardKinematicsInversionAndFacets", robotArmForwardKinematicsInversionAndFacets),
+    TestCase("mobileChassisGeometryPortsAndFacets", mobileChassisGeometryPortsAndFacets),
+    TestCase("enclosureOpenInteriorAndGuardPanels", enclosureOpenInteriorAndGuardPanels),
+    TestCase("worktableVariantsShelvesAndWeldingReturn", worktableVariantsShelvesAndWeldingReturn),
+    TestCase("gripperDynamicClampJawMotionAndActuationFacets", gripperDynamicClampJawMotionAndActuationFacets),
+    TestCase("screwdriverHeadBoundsVacuumNoseAndFacets", screwdriverHeadBoundsVacuumNoseAndFacets),
+    TestCase("hotwireBowSpanElectricalUnitsAndMounts", hotwireBowSpanElectricalUnitsAndMounts),
+    TestCase("millHeadTaperTorqueUnitsAndDrawbar", millHeadTaperTorqueUnitsAndDrawbar),
+    TestCase("pressRamDaylightClampAndBendingForce", pressRamDaylightClampAndBendingForce)
   ]);
 }

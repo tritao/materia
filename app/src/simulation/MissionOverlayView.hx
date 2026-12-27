@@ -34,7 +34,7 @@ class MissionOverlayView {
   /** What to draw from now on; null draws nothing. */
   public function set(next:Null<MissionOverlay>):Void {
     overlay = next;
-    var map = next?.costmap;
+    final map = next?.costmap;
     if (map == null) {
       edge = [];
       edgeMap = null;
@@ -47,17 +47,17 @@ class MissionOverlayView {
   }
 
   public function paint(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float):Void {
-    var drawn = overlay;
+    final drawn = overlay;
     if (drawn == null) return;
     appended = 0;
-    var blocked = switch drawn.guard {
+    final blocked = switch drawn.guard {
       case Blocked(_):
         true;
       case _:
         false;
     };
 
-    var wall = new PathBuilder();
+    final wall = PathBuilder();
     var index = 0;
     while (index < edge.length) {
       segment(wall, camera, width, height, edge[index], edge[index + 1], edge[index + 2], edge[index + 3]);
@@ -65,11 +65,11 @@ class MissionOverlayView {
     }
     stroke(canvas, wall, Color.rgba(0.95, 0.35, 0.3, 0.55), 1.0);
 
-    var sensed = new PathBuilder();
+    final sensed = PathBuilder();
     for (obstacle in drawn.obstacles) capsule(sensed, camera, width, height, obstacle);
     stroke(canvas, sensed, Color.rgba(1.0, 0.3, 0.85, 0.9), 2.0);
 
-    var route = new PathBuilder();
+    final route = PathBuilder();
     for (point in 1...drawn.route.length) {
       segment(route,
         camera,
@@ -82,13 +82,13 @@ class MissionOverlayView {
     }
     stroke(canvas, route, blocked ? Color.rgba(1.0, 0.2, 0.2, 0.95) : Color.rgba(1.0, 0.8, 0.2, 0.95), 2.0);
 
-    var ghost = new PathBuilder();
-    var corners = drawn.outline;
+    final ghost = PathBuilder();
+    final corners = drawn.outline;
     for (corner in 0...corners.length) {
-      var next = corners[(corner + 1) % corners.length];
+      final next = corners[(corner + 1) % corners.length];
       segment(ghost, camera, width, height, corners[corner].x, corners[corner].y, next.x, next.y);
     }
-    var at = drawn.odometry;
+    final at = drawn.odometry;
     if (at != null) {
       segment(ghost,
         camera,
@@ -104,16 +104,20 @@ class MissionOverlayView {
 
   /** An obstacle's outline: two sides along its segment and a half circle round each end. */
   function capsule(path:PathBuilder, camera:PerspectiveCamera, width:Float, height:Float, obstacle:Obstacle):Void {
-    var ends = obstacle.ends(), r = obstacle.radiusMeters, yaw = obstacle.detection.pose.yaw;
-    var nx = -Math.sin(yaw) * r, ny = Math.cos(yaw) * r;
+    final ends = obstacle.ends();
+    final r = obstacle.radiusMeters;
+    final yaw = obstacle.detection.pose.yaw;
+    final nx = -Math.sin(yaw) * r;
+    final ny = Math.cos(yaw) * r;
     segment(path, camera, width, height, ends[0].x + nx, ends[0].y + ny, ends[1].x + nx, ends[1].y + ny);
     segment(path, camera, width, height, ends[0].x - nx, ends[0].y - ny, ends[1].x - nx, ends[1].y - ny);
     for (end in 0...2) {
       // The cap runs from one side, round the outer end, to the other.
-      var centre = ends[end], start = yaw + (end == 1 ? -Math.PI / 2 : Math.PI / 2);
+      final centre = ends[end];
+      final start = yaw + (end == 1 ? -Math.PI / 2 : Math.PI / 2);
       for (step in 0...CIRCLE_SEGMENTS) {
-        var from = start + Math.PI * step / CIRCLE_SEGMENTS;
-        var to = start + Math.PI * (step + 1) / CIRCLE_SEGMENTS;
+        final from = start + Math.PI * step / CIRCLE_SEGMENTS;
+        final to = start + Math.PI * (step + 1) / CIRCLE_SEGMENTS;
         segment(path,
           camera,
           width,
@@ -140,7 +144,8 @@ class MissionOverlayView {
       y0:Float,
       x1:Float,
       y1:Float):Void {
-    var from = camera.project(x0, y0, LIFT, width, height), to = camera.project(x1, y1, LIFT, width, height);
+    final from = camera.project(x0, y0, LIFT, width, height);
+    final to = camera.project(x1, y1, LIFT, width, height);
     if (from != null && to != null) {
       path.moveTo(from.x, from.y).lineTo(to.x, to.y);
       appended++;
@@ -152,15 +157,17 @@ class MissionOverlayView {
    * cell meet (the grid's border counts as free), merged into runs along each row and column.
    */
   public static function blockedEdge(map:Costmap2):Array<Float> {
-    var grid = map.grid;
-    var res = grid.resolutionMeters, ox = grid.origin.x, oy = grid.origin.y;
+    final grid = map.grid;
+    final res = grid.resolutionMeters;
+    final ox = grid.origin.x;
+    final oy = grid.origin.y;
     function blocked(x:Int, y:Int):Bool return grid.contains(x, y) && !map.isTraversable(x, y);
-    var result:Array<Float> = [];
+    final result:Array<Float> = [];
     // Horizontal runs on the line between rows y - 1 and y.
     for (y in 0...grid.height + 1) {
       var start = -1;
       for (x in 0...grid.width + 1) {
-        var edgeHere = x < grid.width && blocked(x, y - 1) != blocked(x, y);
+        final edgeHere = x < grid.width && blocked(x, y - 1) != blocked(x, y);
         if (edgeHere && start < 0) start = x;
         if (!edgeHere && start >= 0) {
           result.push(ox + start * res);
@@ -175,7 +182,7 @@ class MissionOverlayView {
     for (x in 0...grid.width + 1) {
       var start = -1;
       for (y in 0...grid.height + 1) {
-        var edgeHere = y < grid.height && blocked(x - 1, y) != blocked(x, y);
+        final edgeHere = y < grid.height && blocked(x - 1, y) != blocked(x, y);
         if (edgeHere && start < 0) start = y;
         if (!edgeHere && start >= 0) {
           result.push(ox + x * res);

@@ -35,13 +35,13 @@ class DampedLeastSquares {
       > 0.0)) {
       throw "Damped least squares settings must be finite and non-negative, with a positive step cap";
     }
-    var work = workspace ?? new SolverWorkspace();
+    final work = workspace ?? SolverWorkspace();
     work.prepare(problem);
-    var rows = problem.rowCount();
-    var layout = problem.layout();
-    var width = layout.width;
-    var snapshot = work.preparedSnapshot();
-    var state = seed.copy();
+    final rows = problem.rowCount();
+    final layout = problem.layout();
+    final width = layout.width;
+    final snapshot = work.preparedSnapshot();
+    final state = seed.copy();
     problem.clamp(state.q);
     for (iteration in 0...maxIterations) {
       problem.evaluate(state, snapshot, work.residual, work.jacobian);
@@ -58,7 +58,7 @@ class DampedLeastSquares {
       for (i in 0...width) {
         // Regularize physical motion: one translationScale of linear travel has
         // the same damping as one radian, independent of the model's length unit.
-        var columnDamping = damping / columnScale(problem, i, translationScale);
+        final columnDamping = damping / columnScale(problem, i, translationScale);
         work.normal[i * width + i] += columnDamping * columnDamping;
       }
       if (!LinearAlgebra.solveInPlace(work.normal, work.rhs, width, work.delta, 1e-15)) {
@@ -85,18 +85,18 @@ class DampedLeastSquares {
     }
     // The last step may have landed inside the tolerances.
     problem.evaluate(state, snapshot, work.residual, work.jacobian);
-    var status = problem.satisfied() ? KinematicStatus.Converged : KinematicStatus.IterationLimit;
+    final status = problem.satisfied() ? KinematicStatus.Converged : KinematicStatus.IterationLimit;
     return SolverSupport.finish(problem, state, work, status, maxIterations, rankTolerance, false);
   }
 
   /** 1 for an angular column, `translationScale` for a translational one (prismatic DOF, root v). */
   public static function columnScale(problem:KinematicProblem, column:Int, translationScale:Float):Float {
-    var layout = problem.layout();
+    final layout = problem.layout();
     if (column < layout.dofs.length) return problem.model.dofIsAngular(layout.dofs[column]) ? 1.0 : translationScale;
     var block = layout.rootColumns.length - 1;
     while (block > 0 && layout.rootColumns[block] > column) block--;
-    var offset = column - layout.rootColumns[block];
-    var linear = layout.rootModes[block] == RootMotion.Planar ? offset < 2 : offset < 3;
+    final offset = column - layout.rootColumns[block];
+    final linear = layout.rootModes[block] == RootMotion.Planar ? offset < 2 : offset < 3;
     return linear ? translationScale : 1.0;
   }
 }

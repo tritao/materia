@@ -5,22 +5,14 @@ import NativeKitSim;
 /** Contact response for an environment shape. Lengths are seconds and friction is dimensionless. */
 class SimContactSurface {
   public final friction:Array<Float>;
-  public final frictionDimensions:Int;
-  public final contactTimeConstant:Float;
-  public final contactDampingRatio:Float;
-  public final contactFilter:SimContactFilter;
 
   public function new(?friction:Array<Float>,
-      frictionDimensions:Int = 0,
-      contactTimeConstant:Float = 0.0,
-      contactDampingRatio:Float = 0.0,
-      contactFilter:SimContactFilter = SimContactFilter.Layers) {
+      public final frictionDimensions:Int = 0,
+      public final contactTimeConstant:Float = 0.0,
+      public final contactDampingRatio:Float = 0.0,
+      public final contactFilter:SimContactFilter = SimContactFilter.Layers) {
     this.friction = friction?.copy() ?? [0.0, 0.0, 0.0];
-    this.frictionDimensions = frictionDimensions;
-    this.contactTimeConstant = contactTimeConstant;
-    this.contactDampingRatio = contactDampingRatio;
-    this.contactFilter = contactFilter;
-    var error = validate();
+    final error = validate();
     if (error != null) throw error;
   }
 

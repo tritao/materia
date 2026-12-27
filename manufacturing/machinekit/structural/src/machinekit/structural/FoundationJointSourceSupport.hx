@@ -15,15 +15,16 @@ class FoundationJointSourceSupport {
       members:Map<String, MachineComponent>,
       state:AssemblyState,
       worldToFoundation:AssemblyFrame):FoundationJointSources {
-    var result = FoundationJointSourceCodec.empty(), seen:Map<String, Bool> = [];
+    final result = FoundationJointSourceCodec.empty();
+    final seen:Map<String, Bool> = [];
     function pose(member:String):AssemblyFrame return F.compose(worldToFoundation, state.worldPose(member));
     function body(member:String):Void {
       if (seen.exists(member)) return;
-      var part = members.get(member);
-      var casting = part as? MineralCasting ?? throw "Foundation joint body is not a source casting: " + member,
-        parent = member.splitOnceLast("/")?.before,
-        prefix = parent == null ? "" : parent + "/";
-      var owners:Array<String> = [];
+      final part = members.get(member);
+      final casting = part as? MineralCasting ?? throw "Foundation joint body is not a source casting: " + member;
+      final parent = member.splitOnceLast("/")?.before;
+      final prefix = parent == null ? "" : parent + "/";
+      final owners:Array<String> = [];
       for (feature in casting.castingFeatures()) {
         if (feature.kind
           == materia.casting.CastingFeature.CastingFeatureKind.InsertRecess
@@ -41,8 +42,8 @@ class FoundationJointSourceSupport {
     }
     function insert(member:String):Void {
       if (seen.exists(member)) return;
-      var part = members.get(member);
-      var casting = part as? CastInsert ?? throw "Foundation joint hole/seat requires a source insert: " + member;
+      final part = members.get(member);
+      final casting = part as? CastInsert ?? throw "Foundation joint hole/seat requires a source insert: " + member;
       if (casting.buildStage() != materia.casting.InsertStages.InsertStage.Service) {
         throw "Foundation joint design requires a service-stage source insert: " + member;
       }
@@ -51,7 +52,7 @@ class FoundationJointSourceSupport {
     }
     function screw(member:String):Void {
       if (seen.exists(member)) return;
-      var part = members.get(member);
+      final part = members.get(member);
       switch part {
         case fastener is SocketHeadCapScrew:
           if (fastener.componentType() == null || fastener.propertyClass != machinekit.standard.PropertyClass.Steel88) {
@@ -101,7 +102,7 @@ class FoundationJointSourceSupport {
         for (hole in anchor.through) insert(hole.member);
       }
     }
-    var snapshot = FoundationJointSourceCodec.copy(result);
+    final snapshot = FoundationJointSourceCodec.copy(result);
     FoundationJointAnalysis.validate(snapshot, instances);
     return snapshot;
   }

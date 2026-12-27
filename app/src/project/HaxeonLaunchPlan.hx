@@ -15,20 +15,10 @@ import std.process.Environment;
  * is the digest of what runs (module, executable and libraries), so what the program made can be kept under it.
  */
 class HaxeonLaunchPlan {
-  public final command:String;
-  public final arguments:Array<String>;
-  public final directory:Path;
-  public final environment:Map<String, String>;
-  public final identity:String;
 
-  function new(command:String, arguments:Array<String>, directory:Path, environment:Map<String, String>,
-      identity:String) {
-    this.command = command;
-    this.arguments = arguments;
-    this.directory = directory;
-    this.environment = environment;
-    this.identity = identity;
-  }
+  function new(public final command:String, public final arguments:Array<String>, public final directory:Path,
+      public final environment:Map<String, String>,
+      public final identity:String) {}
 
   /**
    * Builds `project` (a directory or a manifest file) with the haxeon command of the checkout's SDK and reads how to run it.
@@ -36,8 +26,8 @@ class HaxeonLaunchPlan {
    * `scripts/haxeon` would first check that haxeon's own CLI is built, which is for working on haxeon.
    */
   public static function build(project:Path, description:String, ?control:ProjectLoadControl):HaxeonLaunchPlan {
-    var haxeon = MateriaProjectRunner.haxeonCommand();
-    var file = Environment.temporaryDirectory().join("materia-launch-plan-" + Environment.id() + "-"
+    final haxeon = MateriaProjectRunner.haxeonCommand();
+    final file = Environment.temporaryDirectory().join("materia-launch-plan-" + Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000) + ".json");
     try {
       MateriaProjectRunner.runCommand(haxeon, [
@@ -49,7 +39,7 @@ class HaxeonLaunchPlan {
         "--quiet"
       ],
         description, control);
-      var plan = switch Files.readText(file) {
+      final plan = switch Files.readText(file) {
         case Ok(text): parse(text);
         case Err(error): throw '$description: haxeon wrote no launch plan ($error)';
       };
@@ -65,19 +55,20 @@ class HaxeonLaunchPlan {
   }
 
   static function parse(json:String):HaxeonLaunchPlan {
-    var parsed = JsonText.parse(json, "the Haxeon launch plan").asObject();
+    final parsed = JsonText.parse(json, "the Haxeon launch plan").asObject();
     if (parsed == null) throw "Haxeon launch plan must be a JSON object";
     final value = parsed;
     function text(name:String):String {
-      var field = value.string(name);
+      final field = value.string(name);
       if (field == null) throw 'Haxeon launch plan has no "$name"';
       return field;
     }
-    var arguments = value.array("arguments"), variables = value.object("environment");
+    final arguments = value.array("arguments");
+    final variables = value.object("environment");
     if (arguments == null || variables == null) throw "Haxeon launch plan has no arguments or environment";
-    var environment:Map<String, String> = [];
+    final environment:Map<String, String> = [];
     for (entry in variables) environment.set(entry.name, scalarText(entry.value));
-    return new HaxeonLaunchPlan(text("command"),
+    return HaxeonLaunchPlan(text("command"),
       [for (argument in arguments) scalarText(argument)],
       Path.of(text("cwd")), environment, text("identity"));
   }

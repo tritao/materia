@@ -37,32 +37,33 @@ class SheetCornerSmoke {
     throw "Expected " + code;
   }
   static function source():Sheet {
-    var basePart = new SheetBuilder(SheetDemoParts.materialA()), base = basePart.sheet;
-    var wall = basePart.wall(WallOutline.rectangle(80, 100));
-    var first = SheetFlange.add(base, wall.id, new WallEdge(1), basePart.nextWall(), basePart.nextBend(), 25,
+    final basePart = SheetBuilder(SheetDemoParts.materialA());
+    final base = basePart.sheet;
+    final wall = basePart.wall(WallOutline.rectangle(80, 100));
+    final first = SheetFlange.add(base, wall.id, WallEdge(1), basePart.nextWall(), basePart.nextBend(), 25,
       Math.PI / 2, 1);
-    return SheetFlange.add(first, wall.id, new WallEdge(2), basePart.nextWall(), basePart.nextBend(), 25,
+    return SheetFlange.add(first, wall.id, WallEdge(2), basePart.nextWall(), basePart.nextBend(), 25,
       Math.PI / 2, 1);
   }
   public static function run():Int {
     checks = 0;
-    var graph = source();
-    var first = new SheetEdgeReference(2, "flange:end");
-    var second = new SheetEdgeReference(3, "flange:start");
+    final graph = source();
+    final first = SheetEdgeReference(2, "flange:end");
+    final second = SheetEdgeReference(3, "flange:start");
     for (join in [CornerJoin.Gap, CornerJoin.OverlapFirst, CornerJoin.OverlapSecond]) {
       for (relief in [CornerRelief.Round, CornerRelief.Square]) {
-        var closed = SheetCorner.apply(graph,
+        final closed = SheetCorner.apply(graph,
           first, second, join, 0.5, join == Gap ? 0 : 2, relief, 8, "closed-corner");
-        var folded = closed.evaluate(closed.folded());
-        var a = first.resolve(closed);
-        var b = second.resolve(closed);
-        var firstPoint = closed.wall(2).outline.segment(a.loop, a.segment).point(0.5);
-        var secondPoint = closed.wall(3).outline.segment(b.loop, b.segment).point(0.5);
+        final folded = closed.evaluate(closed.folded());
+        final a = first.resolve(closed);
+        final b = second.resolve(closed);
+        final firstPoint = closed.wall(2).outline.segment(a.loop, a.segment).point(0.5);
+        final secondPoint = closed.wall(3).outline.segment(b.loop, b.segment).point(0.5);
         // R=1, T=1.5: mate near face is base edge +1; far face is base edge +2.5.
-        near(folded.wall(2).plane.toWorld(new Vector(firstPoint.x, firstPoint.y)).y,
+        near(folded.wall(2).plane.toWorld(Vector(firstPoint.x, firstPoint.y)).y,
           join == OverlapFirst ? 104.5 : 100.5,
           "first end clears or overlaps the real mate slab");
-        near(folded.wall(3).plane.toWorld(new Vector(secondPoint.x, secondPoint.y)).x,
+        near(folded.wall(3).plane.toWorld(Vector(secondPoint.x, secondPoint.y)).x,
           join == OverlapSecond ? 84.5 : 80.5,
           "second end clears or overlaps the real mate slab");
         for (bend in closed.bends()) {
@@ -73,28 +74,28 @@ class SheetCornerSmoke {
             graph.bend(bend.id).edgeB.span.length(),
             "closure preserves nominal child seam");
         }
-        var flat = FlatPattern.of(closed);
+        final flat = FlatPattern.of(closed);
         var area = 0.0;
         for (domain in flat.domains()) area += domain.outline.area();
         near(flat.area(), area, "closed corner develops without overlapping material");
         check(flat.regions().length == 1, "closed corner remains one blank");
-        var partial = closed.folded();
+        final partial = closed.folded();
         partial.set(1, Math.PI / 4);
         for (state in [closed.folded(), closed.flat(), partial]) {
-          var solid = SheetSolid.build(closed, state);
+          final solid = SheetSolid.build(closed, state);
           defer solid.close();
           check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "closed corner has valid native geometry");
         }
       }
     }
     // A larger stand-off trims both ends; the matching larger relief repairs their seams atomically.
-    var trimmed = SheetCorner.apply(graph, first, second, Gap, 4, 0, Round, 20, "trimmed-corner");
+    final trimmed = SheetCorner.apply(graph, first, second, Gap, 4, 0, Round, 20, "trimmed-corner");
     check(trimmed.wall(2).outline.area() < graph.wall(2).outline.area(), "large gap trims the first flange");
     check(trimmed.wall(3).outline.area() < graph.wall(3).outline.area(), "large gap trims the second flange");
     trimmed.evaluate(trimmed.folded());
     diagnosis("sheet.edge-selection", () -> {
       SheetCorner.apply(graph,
-        new SheetEdgeReference(2, "removed"),
+        SheetEdgeReference(2, "removed"),
         second,
         Gap,
         0.5,
@@ -111,7 +112,7 @@ class SheetCornerSmoke {
     });
     diagnosis("sheet.duplicate-contour-edit", () -> {
       SheetCutGeometry.applyEdits(graph,
-        [new SheetContourEdit(2, graph.wall(2).outline), new SheetContourEdit(2, graph.wall(2).outline)],
+        [SheetContourEdit(2, graph.wall(2).outline), SheetContourEdit(2, graph.wall(2).outline)],
         []);
     });
     near(graph.wall(1).outline.area(), 8000, "closure and rejected edits leave source root unchanged");

@@ -42,23 +42,17 @@ struct ParameterState {
 
 /** One family in an HXON schema. The host owns the binding and transaction. */
 class ComponentContract {
-  public final family:TypeFamily;
-  public final schema:Schema;
   public final parameters:ReadonlyArray<ParameterSpec>;
-  final byKey = new Map<String, ParameterSpec>();
-  final unit:(String) -> Null<String>;
+  final byKey = Map<String, ParameterSpec>();
 
-  public function new(family:TypeFamily, schema:Schema, unit:(String) -> Null<String>,
+  public function new(public final family:TypeFamily, public final schema:Schema, final unit:(String) -> Null<String>,
       hints:(String) -> ParameterHints) {
-    this.family = family;
-    this.schema = schema;
-    this.unit = unit;
     final rule = schema.rule(family.definition);
-    if (rule == null) throw new Exception("Missing definition " + family.definition);
+    if (rule == null) throw Exception("Missing definition " + family.definition);
     final specs:Array<ParameterSpec> = [];
     for (key in family.properties(schema)) {
       final field = rule.fields.get(key);
-      if (field != null) specs.push(new ParameterSpec(key, field.type, field.fallback, hints(key)));
+      if (field != null) specs.push(ParameterSpec(key, field.type, field.fallback, hints(key)));
     }
     parameters = specs;
     for (spec in specs) byKey.set(spec.key, spec);
@@ -82,7 +76,7 @@ class ComponentContract {
     final source:ParameterSource = inherited ? Inherited(parent) : local == null ? SchemaDefault : Authored;
     final formula = field != null && !TypeFamily.literal(field.expression);
     final resettable = parent != "" || (block.kind == family.definition && spec.fallback != null);
-    return Ok(new ParameterState(spec, try model.resolve(path(block) + "." + key), source, formula,
+    return Ok(ParameterState(spec, try model.resolve(path(block) + "." + key), source, formula,
       local != null && !formula && resettable));
   }
 

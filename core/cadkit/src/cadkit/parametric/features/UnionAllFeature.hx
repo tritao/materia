@@ -20,7 +20,7 @@ class UnionAllFeature extends Feature {
 
   public function new(parts:Array<Feature>, refine:Bool = false) {
     super();
-    if (parts.length < 2) throw new ParametricError("union needs at least two solids");
+    if (parts.length < 2) throw ParametricError("union needs at least two solids");
     this.parts = parts.copy();
     this.refine = refine;
   }
@@ -40,11 +40,12 @@ class UnionAllFeature extends Feature {
 
   function fuseRange(context:EvaluationContext, from:Int, to:Int):Shape {
     if (to - from == 1) return context.shape(parts[from]).cloneShape();
-    var middle = from + ((to - from) >> 1);
-    var left = fuseRange(context, from, middle), right:Null<Shape> = null;
+    final middle = from + ((to - from) >> 1);
+    final left = fuseRange(context, from, middle);
+    var right:Null<Shape> = null;
     try {
       right = fuseRange(context, middle, to);
-      var result = left.fuse(right);
+      final result = left.fuse(right);
       left.close();
       right.close();
       return result;

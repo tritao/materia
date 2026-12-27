@@ -11,11 +11,9 @@ import std.collections.ReadonlyArray;
 
 /** Select the sole wire of a profile; holes/multiple regions are intentionally ambiguous. */
 class WireFeature extends Feature {
-  public final source:Feature;
 
-  public function new(source:Feature) {
+  public function new(public final source:Feature) {
     super();
-    this.source = source;
   }
 
   override public function serializationType():String {
@@ -33,7 +31,7 @@ class WireFeature extends Feature {
   /** Return an owned wire, rejecting ambiguous sections rather than discarding holes. */
   public static function singleWire(shape:Shape):Shape {
     if (shape.subshapeCount(CadKit.ShapeKind.Wire) != 1)
-      throw new ParametricError("Choose a profile with one boundary and no holes");
+      throw ParametricError("Choose a profile with one boundary and no holes");
     return shape.subshape(CadKit.ShapeKind.Wire, 0);
   }
 

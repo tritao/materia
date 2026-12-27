@@ -13,12 +13,12 @@ import materia.casting.InsertSpec.InsertRole;
  */
 class MillPedestal extends MineralFoundation {
   public function new(width:Float, depth:Float, height:Float, ?details:MillPedestalDetails) {
-    var d = details ?? new MillPedestalDetails();
+    final d = details ?? MillPedestalDetails();
     if (!Math.isFinite(width + depth + height) || width < d.minimumDimension || depth < d.minimumDimension || height
       < d.minimumDimension) {
       throw "Mill pedestal needs finite dimensions of at least " + d.minimumDimension + " mm";
     }
-    var features = CastingPatterns.grid(width,
+    final features = CastingPatterns.grid(width,
       depth,
       height,
       d.wall,
@@ -45,11 +45,11 @@ class MillPedestal extends MineralFoundation {
       0,
       0,
       d.serviceFloor));
-    var v = new ComponentValues().setNumber("width",
+    final v = ComponentValues().setNumber("width",
       width).setNumber("depth", depth).setNumber("height", height).setNumber("cornerChamfer",
       d.cornerChamfer).setToken("features",
       CastingPatterns.encode(features));
-    var cap = new CastInsert(CastInsert.boxValues(width, depth, d.capThickness).setToken("role",
+    final cap = CastInsert(CastInsert.boxValues(width, depth, d.capThickness).setToken("role",
       InsertRole.GenericMount).setToken("label",
       "mill support cap"));
     super(v,

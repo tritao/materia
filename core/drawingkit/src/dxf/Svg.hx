@@ -14,7 +14,7 @@ class Svg {
         + segment.start.x + '" y1="' + -segment.start.y + '" x2="' + segment.end.x + '" y2="' + -segment.end.y + '"/>';
     }
     if (Math.abs(Math.abs(segment.sweep) - 2 * Math.PI) < 1e-10) {
-      var center = segment.arcCenter();
+      final center = segment.arcCenter();
       return '<circle cx="' + center.x + '" cy="' + -center.y + '" r="' + segment.radius + '"/>';
     }
     return '<path d="M ' + segment.start.x + ' '
@@ -22,16 +22,16 @@ class Svg {
       ? '1' : '0') + ' ' + (segment.sweep > 0 ? '0' : '1') + ' ' + segment.end.x + ' ' + -segment.end.y + '"/>';
   }
   public static function write(drawing:Drawing2D):String {
-    var bounds = drawing.bounds();
+    final bounds = drawing.bounds();
     if (!Math.isFinite(bounds.minX)) throw "Cannot export an empty SVG drawing";
-    var margin = 2.5;
-    var width = bounds.maxX - bounds.minX + 2 * margin;
-    var height = bounds.maxY - bounds.minY + 2 * margin;
-    var output = new StringBuilder();
+    final margin = 2.5;
+    final width = bounds.maxX - bounds.minX + 2 * margin;
+    final height = bounds.maxY - bounds.minY + 2 * margin;
+    final output = StringBuilder();
     output.append('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + 'mm" height="' + height
       + 'mm" viewBox="' + (bounds.minX - margin) + ' ' + (-bounds.maxY - margin) + ' ' + width + ' ' + height + '">\n');
     for (layer in drawing.usedLayers()) {
-      var color = switch (layer) {
+      final color = switch (layer) {
         case BendUp:
           "#2455ba";
         case BendDown:

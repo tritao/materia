@@ -13,15 +13,19 @@ class PressBendSection {
   /** Null means the axis needs the general prism query; an empty array means no material in this interval. */
   public static function of(record:Bend,
       zone:BendZone, placement:Location, first:Float, last:Float):Null<Array<WallOutline>> {
-    var frame = placement.compose(zone.frame), axis = frame.direction(new Vector(0, 1, 0));
+    final frame = placement.compose(zone.frame);
+    final axis = frame.direction(Vector(0, 1, 0));
     if (Math.abs(axis.y) > 1e-12 || Math.abs(axis.z) > 1e-12) return null;
-    var start = placement.plane.toWorld(zone.point(0, 0));
-    var a = (first - start.x) / axis.x, b = (last - start.x) / axis.x;
-    var low = Math.max(0, Math.min(a, b)), high = Math.min(zone.width, Math.max(a, b));
+    final start = placement.plane.toWorld(zone.point(0, 0));
+    final a = (first - start.x) / axis.x;
+    final b = (last - start.x) / axis.x;
+    final low = Math.max(0, Math.min(a, b));
+    final high = Math.min(zone.width, Math.max(a, b));
     if (high - low <= 1e-8) return [];
-    var result:Array<WallOutline> = [], query = new PressSectionQuery();
+    final result:Array<WallOutline> = [];
+    final query = PressSectionQuery();
     for (region in record.materialRegions(zone.allowance)) {
-      var intervals = record.hasCuts() ? query.projection(region, low, high) : [0.0, zone.allowance];
+      final intervals = record.hasCuts() ? query.projection(region, low, high) : [0.0, zone.allowance];
       for (i in 0...(intervals.length / 2).toInt()) {
         result.push(cap(zone,
           placement,
@@ -32,21 +36,25 @@ class PressBendSection {
     return result;
   }
   static function cap(zone:BendZone, placement:Location, first:Float, last:Float):WallOutline {
-    var inner = zone.angle >= 0 ? 0.0 : zone.thickness, outer = zone.thickness - inner;
+    final inner = zone.angle >= 0 ? 0.0 : zone.thickness;
+    final outer = zone.thickness - inner;
     var edges:Array<Segment> = [];
-    var a = point(zone, placement, first, inner), b = point(zone, placement, last, inner);
-    var c = point(zone, placement, last, outer), d = point(zone, placement, first, outer);
+    final a = point(zone, placement, first, inner);
+    final b = point(zone, placement, last, inner);
+    final c = point(zone, placement, last, outer);
+    final d = point(zone, placement, first, outer);
     if (zone.angle == 0) {
       edges = [Segment.line(a, b), Segment.line(b, c), Segment.line(c, d), Segment.line(d, a)];
     }
     else {
-      var center3 = placement.plane.toWorld(zone.axis()), center = new Vec2(center3.y, center3.z);
-      var frame = placement.compose(zone.frame),
-        x = frame.direction(new Vector(1, 0, 0)),
-        z = frame.direction(new Vector(0,
-          0,
-          1));
-      var sweep = zone.angle * (x.y * z.z - x.z * z.y) * (last - first);
+      final center3 = placement.plane.toWorld(zone.axis());
+      final center = Vec2(center3.y, center3.z);
+      final frame = placement.compose(zone.frame);
+      final x = frame.direction(Vector(1, 0, 0));
+      final z = frame.direction(Vector(0,
+        0,
+        1));
+      final sweep = zone.angle * (x.y * z.z - x.z * z.y) * (last - first);
       if (zone.curvedInnerRadius() > 0) {
         edges.push(Segment.arc(center,
           zone.curvedInnerRadius(),
@@ -63,9 +71,9 @@ class PressBendSection {
     var area = 0.0;
     for (edge in edges) area += edge.area();
     if (area < 0) {
-      var reversed:Array<Segment> = [];
+      final reversed:Array<Segment> = [];
       for (i in 0...edges.length) {
-        var edge = edges[edges.length - 1 - i];
+        final edge = edges[edges.length - 1 - i];
         reversed.push(edge.isLine() ? Segment.line(edge.end, edge.start) : Segment.arc(edge.arcCenter(),
           edge.radius,
           edge.startAngle + edge.sweep,
@@ -73,10 +81,10 @@ class PressBendSection {
       }
       edges = reversed;
     }
-    return new WallOutline(edges);
+    return WallOutline(edges);
   }
   static function point(zone:BendZone, placement:Location, fraction:Float, depth:Float):Vec2 {
-    var p = placement.plane.toWorld(zone.point(fraction, 0, depth));
-    return new Vec2(p.y, p.z);
+    final p = placement.plane.toWorld(zone.point(fraction, 0, depth));
+    return Vec2(p.y, p.z);
   }
 }

@@ -48,22 +48,15 @@ typedef AssemblyViewOccurrence = {
  * or simulate the linked roots as if they were unconstrained.
  */
 class AssemblyView {
-  public final relations:AssemblyRelations;
-  final structure:AssemblyDefinition;
-  final configuration:AssemblyStateRecord;
-  final entries:Array<AssemblyViewOccurrence>;
   final quantities:Map<String, Int> = [];
   final byPath:Map<String, AssemblyViewOccurrence>;
   /** Engagement rules between generated components. Null without any. */
   final allowances:Null<(String, String) -> Null<Float>>;
 
-  function new(structure:AssemblyDefinition, configuration:AssemblyStateRecord, entries:Array<AssemblyViewOccurrence>,
-      allowances:Null<(String, String) -> Null<Float>>, relations:AssemblyRelations) {
-    this.relations = relations;
+  function new(final structure:AssemblyDefinition, final configuration:AssemblyStateRecord,
+      final entries:Array<AssemblyViewOccurrence>,
+      allowances:Null<(String, String) -> Null<Float>>, public final relations:AssemblyRelations) {
     this.allowances = allowances;
-    this.structure = structure;
-    this.configuration = configuration;
-    this.entries = entries;
     byPath = [for (entry in entries) entry.path => entry];
     for (entry in entries) {
       final part = entry.part;
@@ -93,7 +86,7 @@ class AssemblyView {
     b);
 
   public function occurrence(path:String):AssemblyViewOccurrence {
-    return copy(byPath.get(path) ?? throw new Exception("Unknown occurrence path " + path));
+    return copy(byPath.get(path) ?? throw Exception("Unknown occurrence path " + path));
   }
 
   static function copy(entry:AssemblyViewOccurrence):AssemblyViewOccurrence return {
@@ -130,12 +123,12 @@ class AssemblyView {
   /** Direct attachments and seed-space copies use the same fixed tree joint. */
   static function attach(definition:AssemblyDefinition, links:Array<RigidPlacement>,
       parts:Map<String, String>):Map<String, Bool> {
-    final attached = new Map<String, Bool>();
+    final attached = Map<String, Bool>();
     final components = [for (item in definition.definitions) item.id => item];
     for (link in links) {
       final parent = components.get("linked:" + parts.get(link.parent));
       final child = components.get("linked:" + parts.get(link.child));
-      if (parent == null || child == null) throw new Exception("Missing component for " + link.id);
+      if (parent == null || child == null) throw Exception("Missing component for " + link.id);
       final origin = "pattern-origin";
       if (!child.connectors.exists(item -> item.name == origin))
         child.connectors.push({name: origin, frame: AssemblyFrames.identity()});
@@ -144,7 +137,7 @@ class AssemblyView {
       definition.joints.push({
         id: anchor, type: AssemblyJointType.Fixed, role: AssemblyJointRole.Tree,
         parent: link.parent, parentConnector: anchor, child: link.child, childConnector: origin,
-        axis: new AssemblyVector(0, 0, 1),
+        axis: AssemblyVector(0, 0, 1),
         limits: {lower: null, upper: null, velocity: null, effort: null}, defaultValue: 0
       });
       attached.set(link.child, true);
@@ -163,7 +156,7 @@ class AssemblyView {
       occurrences: [],
       joints: []
     };
-    final parts = new Map<String, String>();
+    final parts = Map<String, String>();
     final known = [for (entry in definition.definitions) entry.id => true];
     for (part in assembly.linked) {
       final componentId = "linked:" + part.key;
@@ -175,18 +168,18 @@ class AssemblyView {
       parts.set(part.id, part.key);
     }
 
-    final instances = new Map<String, InstanceElement>();
+    final instances = Map<String, InstanceElement>();
     for (element in cad.allElements()) {
       if (element is InstanceElement) {
         final property = element.property(RecipeDocument.occurrenceProperty)
-          ?? throw new Exception("Missing occurrence");
+          ?? throw Exception("Missing occurrence");
         instances.set(property.value.asString(), element);
       }
     }
     function instance(id:String):InstanceElement return instances.get(id)
-      ?? throw new Exception("Missing instance for #" + id);
+      ?? throw Exception("Missing instance for #" + id);
     final attached = attach(definition, assembly.attachments, parts);
-    var state = new AssemblyState(definition);
+    var state = AssemblyState(definition);
     for (part in assembly.linked) {
       if (!attached.exists(part.id)) {
         state.setRootPose(part.id,
@@ -222,7 +215,7 @@ class AssemblyView {
           // Undo the turn about the mate's line, which need not pass through the part or world origin.
           final point = mate.linePoint(parent);
           final back = AssemblyFrames.axisMotion(motion.type,
-            new AssemblyVector(direction.x, direction.y, direction.z), -motion.value);
+            AssemblyVector(direction.x, direction.y, direction.z), -motion.value);
           zero = AssemblyFrames.compose(AssemblyFrames.translation(point.x, point.y, point.z),
             AssemblyFrames.compose(back,
             AssemblyFrames.compose(AssemblyFrames.translation(-point.x, -point.y, -point.z), posed)));
@@ -233,9 +226,10 @@ class AssemblyView {
       for (motion in motions) {
         final mate = motion.mate;
         final parent = instance(mate.parent).shape();
-        final point = mate.linePoint(parent), direction = mate.travelDirection(parent);
+        final point = mate.linePoint(parent);
+        final direction = mate.travelDirection(parent);
         final conversion = AssemblyMateJoints.convert(definition, rest,
-          new AssemblyMateJoint(motion.type, "", mate.parent, mate.child, [mate.id],
+          AssemblyMateJoint(motion.type, "", mate.parent, mate.child, [mate.id],
           [point.x, point.y, point.z], [direction.x, direction.y, direction.z]), motion.id);
         for (component in definition.definitions) {
           if (component.id == conversion.parentComponent) component.connectors.push(conversion.parentConnector);
@@ -260,7 +254,7 @@ class AssemblyView {
           }
         }
       }
-      state = new AssemblyState(definition);
+      state = AssemblyState(definition);
       for (part in assembly.linked) {
         if (!attached.exists(part.id)
           && !motions.exists(motion -> motion.mate.child == part.id)) {
@@ -271,12 +265,12 @@ class AssemblyView {
     }
 
     final entries:Array<AssemblyViewOccurrence> = [];
-    final relations = new Map<String, Array<DirectedPlacement>>();
+    final relations = Map<String, Array<DirectedPlacement>>();
     for (occurrence in definition.occurrences) {
       final id = occurrence.id;
       // A generated path such as `f2/1` belongs to the authored block named by its first segment.
       final owner = id.split("/")[0];
-      final block = source.document.byId(owner) ?? throw new Exception("Missing source for occurrence #" + id);
+      final block = source.document.byId(owner) ?? throw Exception("Missing source for occurrence #" + id);
       final directed:Array<DirectedPlacement> = [];
       relations.set(id, directed);
       entries.push({
@@ -288,7 +282,7 @@ class AssemblyView {
       });
     }
     function rules(id:String):Array<DirectedPlacement> return relations.get(id)
-      ?? throw new Exception("Missing driven occurrence #" + id);
+      ?? throw Exception("Missing driven occurrence #" + id);
     for (mate in assembly.mates) {
       rules(mate.child).push({
         relation: mate.id,
@@ -305,7 +299,7 @@ class AssemblyView {
         orientation: true
       });
     }
-    return new AssemblyView(definition, state.record(), entries,
-      allowances, new AssemblyRelations(assembly, entries));
+    return AssemblyView(definition, state.record(), entries,
+      allowances, AssemblyRelations(assembly, entries));
   }
 }

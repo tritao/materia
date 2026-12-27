@@ -7,7 +7,7 @@ import std.bytes.Bytes;
 
 /** The playable four-part machine-tending project. */
 class TendingCell {
-  public static function preview():Bytes return project(new TendingControllers());
+  public static function preview():Bytes return project(TendingControllers());
 
   /**
    * The same cell with its trays set down off the certified layout, within what a fitter's placement leaves:
@@ -15,15 +15,15 @@ class TendingCell {
    */
   public static function offsetTraysPreview():Bytes {
     function installed(x:Float, y:Float, degrees:Float):AssemblyFrame {
-      var half = degrees * Math.PI / 360;
-      return new AssemblyFrame(x, y, 0, 0, 0, Math.sin(half), Math.cos(half));
+      final half = degrees * Math.PI / 360;
+      return AssemblyFrame(x, y, 0, 0, 0, Math.sin(half), Math.cos(half));
     }
-    return project(new TendingControllers(null, {infeed: installed(8, -6, 4), outfeed: installed(-7, 5, -3)}));
+    return project(TendingControllers(null, {infeed: installed(8, -6, 4), outfeed: installed(-7, 5, -3)}));
   }
 
   static function project(cell:TendingControllers):Bytes {
     var scene = SceneArtifact.decode(cell.previewArtifact());
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Tending cell lost its assembly";
     scene = {
       sheets: scene.sheets,
@@ -54,7 +54,7 @@ class TendingCell {
   public static function presentation(definition:materia.assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
     var presentation = projectkit.presentation.Presentations.assembled(definition, -1.1, 0.35, "machine-tending");
     function view(id:String, label:String, occurrence:String, yaw:Float):Void {
-      presentation.views.push(new materia.presentation.AssemblyPresentation.PresentationView(id,
+      presentation.views.push(materia.presentation.AssemblyPresentation.PresentationView(id,
         label,
         Frame([{occurrence: occurrence, subtree: true}], yaw, 0.35, 1.3),
         [],
@@ -113,26 +113,26 @@ class TendingCell {
 class TendingMissionChecks {
   public static function run():Void {
     TendingCyclePlan.TendingCyclePlanChecks.run();
-    var scene = SceneArtifact.decode(TendingCell.preview());
-    var missions = scene.missions;
+    final scene = SceneArtifact.decode(TendingCell.preview());
+    final missions = scene.missions;
     if (missions == null || missions.length == 0) throw "Tending cell preview has no mission";
     check(missions[0]);
-    var unsafeMissions = SceneArtifact.decode(SceneArtifact.encode(scene)).missions;
+    final unsafeMissions = SceneArtifact.decode(SceneArtifact.encode(scene)).missions;
     if (unsafeMissions == null || unsafeMissions.length == 0) throw "Tending cell preview lost its mission";
-    var unsafe:SceneArtifact.SceneArtifactMission = unsafeMissions[0];
+    final unsafe:SceneArtifact.SceneArtifactMission = unsafeMissions[0];
     check(unsafe);
     var changed = false;
     for (index in 0...unsafe.steps.length) {
-      var condition = unsafe.steps[index].waitFor;
+      final condition = unsafe.steps[index].waitFor;
       if (unsafe.steps[index].kind != "waitFor" || condition == null
         || condition.name != RobotInterfaceChannels.DOOR_CLOSED) {
         continue;
       }
       for (before in 0...index - 1) {
-        var request = unsafe.steps[before].signal;
+        final request = unsafe.steps[before].signal;
         if (unsafe.steps[before].kind == "signal" && request != null
           && request.name == RobotInterfaceChannels.REQUEST_DOOR_CLOSE && request.value) {
-          var s = unsafe.steps[index];
+          final s = unsafe.steps[index];
           unsafe.steps[index] = {
             kind: s.kind,
             configuration: s.configuration,
@@ -180,19 +180,19 @@ class TendingMissionChecks {
   public static function check(mission:Null<SceneArtifact.SceneArtifactMission>):Void {
     if (mission == null || mission.controllerId != TendingMission.ROBOT_CONTROLLER || mission.loop == true)
       throw "Tending cell needs its finite robot-controlled mission";
-    var picks = [for (step in mission.steps) if (step.kind == "pick") step];
-    var places = [for (step in mission.steps) if (step.kind == "place") step];
-    var cuts:Array<materia.project.SceneArtifact.SceneArtifactMissionStep> = [];
+    final picks = [for (step in mission.steps) if (step.kind == "pick") step];
+    final places = [for (step in mission.steps) if (step.kind == "place") step];
+    final cuts:Array<materia.project.SceneArtifact.SceneArtifactMissionStep> = [];
     for (step in mission.steps) {
-      var waitFor = step.waitFor;
+      final waitFor = step.waitFor;
       if (step.kind == "waitFor" && waitFor != null && waitFor.name == "cnc.cycle_complete") cuts.push(step);
     }
-    var via = [for (step in mission.steps) if (step.kind == "moveVia") step];
-    var requests = [for (step in mission.steps) if (step.kind == "signal") step];
+    final via = [for (step in mission.steps) if (step.kind == "moveVia") step];
+    final requests = [for (step in mission.steps) if (step.kind == "signal") step];
     function signalCount(name:String, value:Bool):Int {
       var count = 0;
       for (step in requests) {
-        var signal = step.signal;
+        final signal = step.signal;
         if (signal != null && signal.name == name && signal.value == value) count++;
       }
       return count;
@@ -201,7 +201,7 @@ class TendingMissionChecks {
       throw 'Tending mission must unroll four pick/place/cut cycles; got ${picks.length}/${places.length}/${cuts.length}/${via.length}';
     // Calibration comes first and can reach a view with one target. The first collection still owns
     // both its tray-clearance and approach targets immediately before the initial pick.
-    var firstPickIndex = mission.steps.indexOf(picks[0]);
+    final firstPickIndex = mission.steps.indexOf(picks[0]);
     var firstCollection:Null<materia.project.SceneArtifact.SceneArtifactMissionStep> = null;
     for (step in mission.steps.slice(0, firstPickIndex)) {
       if (step.kind == "moveVia") firstCollection = step;
@@ -216,7 +216,7 @@ class TendingMissionChecks {
       throw "Each tending cycle needs door, clamp, unclamp and CNC start outputs";
     }
     for (step in mission.steps) {
-      var waitFor = step.waitFor;
+      final waitFor = step.waitFor;
       if (step.kind == "waitFor" && waitFor != null && waitFor.name.startsWith("cnc.")
         && waitFor.name != RobotInterfaceChannels.CYCLE_COMPLETE
         && waitFor.timeout <= RobotInterface.DEFAULT_REQUEST_TIMEOUT_SECONDS) {
@@ -224,24 +224,26 @@ class TendingMissionChecks {
       }
     }
     // Closing overlaps the exit, but retrying its confirmation must not replay that exit.
-    var previousClose = -1, closeConfirmations = 0;
+    var previousClose = -1;
+    var closeConfirmations = 0;
     for (index in 0...mission.steps.length) {
-      var condition = mission.steps[index].waitFor;
+      final condition = mission.steps[index].waitFor;
       if (mission.steps[index].kind != "waitFor" || condition == null
         || condition.name != RobotInterfaceChannels.DOOR_CLOSED) {
         continue;
       }
-      var retry = condition.retryStep;
+      final retry = condition.retryStep;
       if (retry == null || retry != index - 1)
         throw "Door-close confirmation must retry its adjacent request after the robot exit";
-      var anchor = mission.steps[retry].signal;
+      final anchor = mission.steps[retry].signal;
       if (mission.steps[retry].kind != "signal" || anchor == null
         || anchor.name != RobotInterfaceChannels.REQUEST_DOOR_CLOSE || !anchor.value) {
         throw "Door-close retry lost its close request";
       }
-      var earlyRequest = -1, lastMotion = -1;
+      var earlyRequest = -1;
+      var lastMotion = -1;
       for (before in previousClose + 1...retry) {
-        var earlier = mission.steps[before];
+        final earlier = mission.steps[before];
         if (earlier.kind == "signal" && earlier.signal != null
           && earlier.signal.name == RobotInterfaceChannels.REQUEST_DOOR_CLOSE && earlier.signal.value) {
           earlyRequest = before;
@@ -254,48 +256,53 @@ class TendingMissionChecks {
       closeConfirmations++;
     }
     if (closeConfirmations != 5) throw "Production needs five independently retryable door closures";
-    var selectedSlots = ["0-0", "0-1", "0-2", "1-0"];
-    var outfeedSeats = ["seat-r0-c0-x-1-y-1", "seat-r0-c1-x-1-y-1", "seat-r0-c2-x-1-y-1", "seat-r1-c0-x-1-y-1"];
-    var production = TendingCyclePlan.bearingBlocks();
-    var plannedPicks = new Map<String, Array<String>>();
+    final selectedSlots = ["0-0", "0-1", "0-2", "1-0"];
+    final outfeedSeats = ["seat-r0-c0-x-1-y-1", "seat-r0-c1-x-1-y-1", "seat-r0-c2-x-1-y-1", "seat-r1-c0-x-1-y-1"];
+    final production = TendingCyclePlan.bearingBlocks();
+    final plannedPicks = Map<String, Array<String>>();
     for (operation in production.operations()) {
       switch operation {
         case Collect(slot, tool, _, _) | Unload(slot, tool):
-          var part = 'infeed/blank-${production.rowOf(slot)}-${production.columnOf(slot)}';
+          final part = 'infeed/blank-${production.rowOf(slot)}-${production.columnOf(slot)}';
           var assignments = plannedPicks.get(part);
           if (assignments == null) plannedPicks.set(part, assignments = []);
           assignments.push(tool);
         case _: {}
       }
     }
-    var inventory = new Map<String, String>(), handled = new Map<String, Int>();
-    var sourcePicks = new Map<String, Int>(), outfeeds = new Map<String, Int>();
+    final inventory = Map<String, String>();
+    final handled = Map<String, Int>();
+    final sourcePicks = Map<String, Int>();
+    final outfeeds = Map<String, Int>();
     var maximumHeld = 0;
     for (index in 0...mission.steps.length) {
-      var step = mission.steps[index], at = step.at, tool = step.tool;
+      final step = mission.steps[index];
+      final at = step.at;
+      final tool = step.tool;
       if (step.kind != "pick" && step.kind != "place") continue;
       if (at == null || tool == null || step.yaw != null || step.toolYaw == null || !Math.isFinite(step.toolYaw))
         throw 'Handling step $index needs its own physical TCP and checked roll';
       if (step.kind == "pick") {
-        var cycle = selectedSlots.indexOf(at.occurrence.removePrefix("infeed/blank-"));
-        var assignments = plannedPicks.get(at.occurrence), handledBefore = handled.get(at.occurrence);
-        var pickNumber = handledBefore ?? 0;
+        final cycle = selectedSlots.indexOf(at.occurrence.removePrefix("infeed/blank-"));
+        final assignments = plannedPicks.get(at.occurrence);
+        final handledBefore = handled.get(at.occurrence);
+        final pickNumber = handledBefore ?? 0;
         if (!at.occurrence.startsWith("infeed/blank-") || cycle < 0 || at.connector != "grasp"
           || inventory.exists(tool) || assignments == null || pickNumber >= assignments.length
           || tool != assignments[pickNumber]) {
           throw 'Pick $index has the wrong part, occupied gripper or TCP';
         }
-        var count = handled.get(at.occurrence);
+        final count = handled.get(at.occurrence);
         if (count == null) sourcePicks.set(at.occurrence, index);
         handled.set(at.occurrence, count == null ? 1 : count + 1);
         inventory.set(tool, at.occurrence);
-        var held = [for (part in inventory) part].length;
+        final held = [for (part in inventory) part].length;
         maximumHeld = Math.max(maximumHeld, held).toInt();
       } else {
-        var part = inventory.get(tool);
+        final part = inventory.get(tool);
         if (part == null) throw 'Place $index has no part in its selected gripper';
-        var cycle = selectedSlots.indexOf(part.removePrefix("infeed/blank-"));
-        var load = at.occurrence == "mill/mill/vise/body" && at.connector == "load";
+        final cycle = selectedSlots.indexOf(part.removePrefix("infeed/blank-"));
+        final load = at.occurrence == "mill/mill/vise/body" && at.connector == "load";
         if (!load && (at.occurrence != "outfeedTray/" + outfeedSeats[cycle] || at.connector != "seat"))
           throw 'Place $index has the wrong destination for $part';
         if (!load) outfeeds.set(part, index);
@@ -310,9 +317,11 @@ class TendingMissionChecks {
         throw 'Blank $slot must be loaded, unloaded and delivered to outfeed';
       }
     }
-    var viaA = 0, viaB = 0;
+    var viaA = 0;
+    var viaB = 0;
     for (step in via) {
-      var at = step.at, poses = step.poses;
+      final at = step.at;
+      final poses = step.poses;
       if (at == null || poses == null || poses.length == 0)
         throw "Every tending travel must use checked via-points at the mounted TCP";
       if (at.occurrence == "arm/" + DualArmGripperTool.GRIPPER_A_BODY) viaA++;
@@ -332,12 +341,12 @@ class TendingMissionChecks {
       }
     }
     for (index in 0...mission.steps.length) {
-      var step = mission.steps[index];
+      final step = mission.steps[index];
       if (step.kind != "waitFor" || step.waitFor == null) continue;
-      var retry = step.waitFor.retryStep;
+      final retry = step.waitFor.retryStep;
       if (retry != null) {
-        var retryIndex = retry;
-        var retryCommand = retryIndex >= 0 && retryIndex < mission.steps.length ? mission.steps[retryIndex] : null;
+        final retryIndex = retry;
+        final retryCommand = retryIndex >= 0 && retryIndex < mission.steps.length ? mission.steps[retryIndex] : null;
         if (retryIndex < 0 || retryIndex >= index || retryCommand == null || retryCommand.kind != "signal"
           || retryCommand.signal == null || retryCommand.signal.value != true) {
           throw 'Tending wait at step $index does not retry a prior asserted output';
@@ -346,17 +355,21 @@ class TendingMissionChecks {
     }
     // The camera calibrates before production, then measures each blank's pocket before reaching for it and each
     // outfeed pocket before setting a finish down.
-    var calibrationViews = [
+    final calibrationViews = [
       for (step in mission.steps) if (step.kind == "look" && step.look != null && step.look.purpose == "calibrate") step
     ];
-    var solves = [for (index in 0...mission.steps.length) if (mission.steps[index].kind == "solveCamera") index];
+    final solves = [for (index in 0...mission.steps.length) if (mission.steps[index].kind == "solveCamera") index];
     if (calibrationViews.length != TendingPoses.CALIBRATION_VIEWS + 1 || solves.length != 1)
       throw "The tending camera needs its calibration views and one solve before production";
     for (cycle in 0...4) {
-      var row = (cycle / 3).toInt(), column = cycle % 3, blank = 'infeed/blank-$row-$column';
-      var lookIndex = -1, pickIndex = -1;
+      final row = (cycle / 3).toInt();
+      final column = cycle % 3;
+      final blank = 'infeed/blank-$row-$column';
+      var lookIndex = -1;
+      var pickIndex = -1;
       for (index in 0...mission.steps.length) {
-        var step = mission.steps[index], view = step.look;
+        final step = mission.steps[index];
+        final view = step.look;
         if (step.kind == "look" && view != null && view.sites != null && lookIndex < 0
           && [for (site in view.sites) if (site.part == blank) site].length == 1) {
           lookIndex = index;
@@ -367,15 +380,18 @@ class TendingMissionChecks {
         throw 'Tending cycle $cycle must measure its blank after calibrating and before reaching for it';
     }
     for (index in 0...mission.steps.length) {
-      var step = mission.steps[index], destination = step.at;
+      final step = mission.steps[index];
+      final destination = step.at;
       if (step.kind != "place" || destination == null
         || !destination.occurrence.startsWith("outfeedTray/")) {
         continue;
       }
-      var pocket = destination.occurrence, checked = -1;
+      final pocket = destination.occurrence;
+      var checked = -1;
       for (before in 0...index) {
-        var observed = mission.steps[before], view = observed.look;
-        var sites = view?.sites;
+        final observed = mission.steps[before];
+        final view = observed.look;
+        final sites = view?.sites;
         if (observed.kind == "look" && view != null && view.purpose == "measure" && sites != null) {
           for (site in sites) {
             if (site.part == null && site.at.occurrence == pocket
@@ -395,18 +411,19 @@ class TendingMissionChecks {
     }
     // Every wait names the operator alarm its timeout raises.
     for (index in 0...mission.steps.length) {
-      var condition = mission.steps[index].waitFor;
+      final condition = mission.steps[index].waitFor;
       if (mission.steps[index].kind == "waitFor" && (condition == null || condition.alarm == null))
         throw 'Tending wait at step $index names no operator alarm';
     }
-    var completedCycles = [for (index in 0...mission.steps.length) {
-      var step = mission.steps[index], waitFor = step.waitFor;
+    final completedCycles = [for (index in 0...mission.steps.length) {
+      final step = mission.steps[index];
+      final waitFor = step.waitFor;
       step.kind == "waitFor" && waitFor != null && waitFor.name == "cnc.cycle_complete" ? index : -1;
     }].filter(index -> index >= 0);
     if (completedCycles.length != 4) throw "The tending mission needs four CNC-complete handshakes";
-    var cycleStarts:Array<Int> = [];
+    final cycleStarts:Array<Int> = [];
     for (index in 0...mission.steps.length) {
-      var signal = mission.steps[index].signal;
+      final signal = mission.steps[index].signal;
       if (mission.steps[index].kind == "signal" && signal != null && signal.name == RobotInterfaceChannels.CYCLE_START
         && signal.value) {
         cycleStarts.push(index);
@@ -414,34 +431,39 @@ class TendingMissionChecks {
     }
     if (cycleStarts.length != 4) throw "Every unattended cut needs one CNC start edge";
     for (cycle in 0...3) {
-      var nextPick = sourcePicks.get("infeed/blank-" + selectedSlots[cycle + 1]);
-      var finishedOutfeed = outfeeds.get("infeed/blank-" + selectedSlots[cycle]);
+      final nextPick = sourcePicks.get("infeed/blank-" + selectedSlots[cycle + 1]);
+      final finishedOutfeed = outfeeds.get("infeed/blank-" + selectedSlots[cycle]);
       if (nextPick == null || nextPick <= cycleStarts[cycle] || nextPick >= completedCycles[cycle]
         || finishedOutfeed == null || finishedOutfeed <= cycleStarts[cycle + 1]) {
         throw 'Cycle $cycle must pre-stage during cutting and deliver its finish after starting the next cut';
       }
     }
     for (cycle in 0...completedCycles.length) {
-      var complete = completedCycles[cycle];
+      final complete = completedCycles[cycle];
       var staging = -1;
       for (index in cycleStarts[cycle]...complete) {
         if (mission.steps[index].kind == "moveVia") staging = index;
       }
-      var assignments = plannedPicks.get("infeed/blank-" + selectedSlots[cycle]);
+      final assignments = plannedPicks.get("infeed/blank-" + selectedSlots[cycle]);
       if (assignments == null || assignments.length != 2)
         throw "Each cycle needs a source pick and an unload assignment";
-      var unloadingBody = assignments[1] == DualArmGripperTool.TOOL_CHANNEL_A ? DualArmGripperTool.GRIPPER_A_BODY
+      final unloadingBody = assignments[1] == DualArmGripperTool.TOOL_CHANNEL_A ? DualArmGripperTool.GRIPPER_A_BODY
         : assignments[1] == DualArmGripperTool.TOOL_CHANNEL_B ? DualArmGripperTool.GRIPPER_B_BODY
         : throw "Unknown unloading gripper";
-      var stagingAt = staging < 0 ? null : mission.steps[staging].at;
+      final stagingAt = staging < 0 ? null : mission.steps[staging].at;
       if (stagingAt == null || stagingAt.occurrence != "arm/" + unloadingBody)
         throw 'Cycle $cycle must stage its unloading gripper before CNC completion';
-      var end = cycle + 1 < completedCycles.length ? completedCycles[cycle + 1] : mission.steps.length;
-      var start = complete + 1;
-      var ready = -1, door = -1, unclamp = -1, unclamped = -1, pick = -1;
+      final end = cycle + 1 < completedCycles.length ? completedCycles[cycle + 1] : mission.steps.length;
+      final start = complete + 1;
+      var ready = -1;
+      var door = -1;
+      var unclamp = -1;
+      var unclamped = -1;
+      var pick = -1;
       for (stepIndex in start...end) {
-        var step = mission.steps[stepIndex];
-        var waitFor = step.waitFor, signal = step.signal;
+        final step = mission.steps[stepIndex];
+        final waitFor = step.waitFor;
+        final signal = step.signal;
         if (ready < 0 && step.kind == "waitFor" && waitFor != null && waitFor.name == "cnc.ready") ready = stepIndex;
         if (door < 0 && step.kind == "waitFor" && waitFor != null && waitFor.name == "cnc.door_open") door = stepIndex;
         if (unclamp < 0 && step.kind == "signal" && signal != null && signal.name == "robot.request_unclamp"

@@ -14,42 +14,42 @@ abstract Millimetres(Float) {
     inline get return this;
   }
 
-  public static inline function of(value:Float):Millimetres return new Millimetres(value);
+  public static inline function of(value:Float):Millimetres return Millimetres(value);
 
-  public static inline function zero():Millimetres return new Millimetres(0.0);
+  public static inline function zero():Millimetres return Millimetres(0.0);
 
   public static function checked(value:Float, what:String = "Millimetres"):Millimetres {
-    if (!Math.isFinite(value)) throw new Exception('$what must be finite');
-    return new Millimetres(value);
+    if (!Math.isFinite(value)) throw Exception('$what must be finite');
+    return Millimetres(value);
   }
 
   public inline function isFinite():Bool return Math.isFinite(this);
 
-  public inline function abs():Millimetres return new Millimetres(Math.abs(this));
+  public inline function abs():Millimetres return Millimetres(Math.abs(this));
 
   public inline function toMetres():Metres return Metres.of(this * LengthUnit.METRES_PER_MM);
 
   @:op(A + B)
-  public static inline function add(a:Millimetres, b:Millimetres):Millimetres return new Millimetres(a.value
+  public static inline function add(a:Millimetres, b:Millimetres):Millimetres return Millimetres(a.value
     + b.value);
 
   @:op(A - B)
-  public static inline function sub(a:Millimetres, b:Millimetres):Millimetres return new Millimetres(a.value
+  public static inline function sub(a:Millimetres, b:Millimetres):Millimetres return Millimetres(a.value
     - b.value);
 
   @:op(-A)
-  public static inline function negate(a:Millimetres):Millimetres return new Millimetres(-a.value);
+  public static inline function negate(a:Millimetres):Millimetres return Millimetres(-a.value);
 
   @:op(A * B)
-  public static inline function scaleRight(a:Millimetres, factor:Float):Millimetres return new Millimetres(a.value
+  public static inline function scaleRight(a:Millimetres, factor:Float):Millimetres return Millimetres(a.value
     * factor);
 
   @:op(A * B)
-  public static inline function scaleLeft(factor:Float, a:Millimetres):Millimetres return new Millimetres(factor
+  public static inline function scaleLeft(factor:Float, a:Millimetres):Millimetres return Millimetres(factor
     * a.value);
 
   @:op(A / B)
-  public static inline function divScalar(a:Millimetres, divisor:Float):Millimetres return new Millimetres(a.value
+  public static inline function divScalar(a:Millimetres, divisor:Float):Millimetres return Millimetres(a.value
     / divisor);
 
   @:op(A / B)

@@ -53,32 +53,32 @@ class MotionRequestCapture {
     if (targets == null) throw "Axis motion targets are required";
     return [for (target in targets) {
       if (target == null) throw "Axis motion target cannot be null";
-      new AxisTarget(target.axis, target.position);
+      AxisTarget(target.axis, target.position);
     }];
   }
 
   static function copyPoint(point:PathPoint):PathPoint {
     if (point == null) throw "Linear motion target is required";
-    return new PathPoint(point.x, point.y, point.z);
+    return PathPoint(point.x, point.y, point.z);
   }
 
   static function copyFeed(feed:Feed):Feed {
     if (feed == null) throw "Motion feed is required";
-    return new Feed(feed.value);
+    return Feed(feed.value);
   }
 
   static function copyOptions(options:Null<MotionOptions>):Null<MotionOptions> return options == null
-    ? null : new MotionOptions(options.maxVelocity,
+    ? null : MotionOptions(options.maxVelocity,
     options.maxAcceleration,
     options.maxJerk);
 
   static function copyPathOptions(options:Null<PathPlanningOptions>):Null<PathPlanningOptions> return options
-    == null ? null : new PathPlanningOptions(options.exactStop,
+    == null ? null : PathPlanningOptions(options.exactStop,
     options.blendTolerance,
     options.maxBlendTurnAngleRadians);
 
   static function copyPath(path:GeometricPath):GeometricPath {
     if (path == null) throw "Geometric path is required";
-    return new GeometricPath(path.primitives);
+    return GeometricPath(path.primitives);
   }
 }

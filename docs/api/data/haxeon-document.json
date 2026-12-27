@@ -266,6 +266,104 @@
      ]
     },
     {
+     "name": "DocumentVariant",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/DocumentVariant.hx",
+     "doc": "A small file that starts from another HXON document and changes identified blocks, together with the files it builds on.\nIt knows nothing about the kind of document. The owning kit validates the composed text exactly as it validates a document\nwritten by hand.\n\n`base` names a complete document or another variant. `overlays` lists more variants of the same document, applied in that order.\nA file overrides the files it builds on. Files that do not build on each other must not contradict each other.",
+     "fields": [
+      {
+       "name": "layers",
+       "kind": "var",
+       "signature": ":Array<VariantLayer>",
+       "final": true,
+       "doc": "From the complete document to the variant itself."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The composed document."
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": "(get, never):VariantLayer",
+       "doc": "The file that takes the edits."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(path:String, ?read:(String) -> Result<String, String>):Result<String, String>",
+       "static": true,
+       "doc": "Read a document, composing variants and expanding `import` statements into a single self-contained document."
+      },
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "(path:String, ?read:(String) -> Result<String, String>):Result<Null<DocumentVariant>, String>",
+       "static": true,
+       "doc": "The variant in a file with everything it builds on, or null for an ordinary document."
+      },
+      {
+       "name": "sourcesOf",
+       "kind": "method",
+       "signature": "(source:String):Result<Null<Array<String>>, String>",
+       "static": true,
+       "doc": "The files a variant names, its base first, or null for an ordinary document."
+      },
+      {
+       "name": "compose",
+       "kind": "method",
+       "signature": "(variant:String, base:String):Result<String, String>",
+       "static": true,
+       "doc": "Apply one variant to the text of its complete base, without files."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What the document is made of, from the complete document up."
+      },
+      {
+       "name": "dependencies",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Every file path this variant depends on, including files imported by any layer, in load order."
+      },
+      {
+       "name": "sourceFiles",
+       "kind": "method",
+       "signature": "():Array<{path:String, text:String}>",
+       "doc": "Every source file snapshot (layers and their imports) used to compose this variant, for change detection."
+      },
+      {
+       "name": "explain",
+       "kind": "method",
+       "signature": "(problem:String):String",
+       "doc": "Name the file behind a problem that was found in the composed text, by its position or by the first block it names."
+      },
+      {
+       "name": "fieldSource",
+       "kind": "method",
+       "signature": "(owners:Array<Block>, field:Field):VariantLayer",
+       "doc": "The file that gives a field of the composed document its value. `owners` are the blocks around the field, from the\nroot to the one that holds it. A value that was edited since belongs to the active file, where saving puts it."
+      },
+      {
+       "name": "revise",
+       "kind": "method",
+       "signature": "(edited:String):Result<DocumentVariant, String>",
+       "doc": "The variant after an edit of its composed text. Only the active file changes, and what the edit leaves alone keeps its\ncomments and layout there. The files below stay as they are. An edit that a variant cannot state is refused."
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(path:String):Result<DocumentVariant, String>",
+       "doc": "The same variant, to be written beside the files it builds on."
+      }
+     ]
+    },
+    {
      "name": "Field",
      "kind": "class",
      "file": "haxeon/packages/document/src/Field.hx",
@@ -554,6 +652,192 @@
        "kind": "case",
        "signature": "(block:Block, id:String)",
        "doc": "Give a block an ID, or replace the one it has together with every `#id` reference to it."
+      }
+     ]
+    },
+    {
+     "name": "VariantBlock",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/DocumentVariant.hx",
+     "doc": "One block of the composed document. Expressions keep their source text.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "labels",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "fields",
+       "kind": "var",
+       "signature": ":Array<VariantField>",
+       "final": true
+      },
+      {
+       "name": "children",
+       "kind": "var",
+       "signature": ":Array<VariantBlock>",
+       "final": true
+      },
+      {
+       "name": "defaults",
+       "kind": "var",
+       "signature": ":Array<VariantBlock>",
+       "final": true,
+       "doc": "The `defaults KIND` blocks directly inside."
+      },
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":VariantLayer",
+       "final": true,
+       "doc": "The file that wrote the block as a whole."
+      },
+      {
+       "name": "edits",
+       "kind": "var",
+       "signature": ":Array<VariantLayer>",
+       "final": true,
+       "doc": "The files that added or removed blocks directly inside."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(layer:VariantLayer, block:Block)"
+      },
+      {
+       "name": "field",
+       "kind": "method",
+       "signature": "(name:String):Null<VariantField>"
+      },
+      {
+       "name": "assign",
+       "kind": "method",
+       "signature": "(field:VariantField):Void"
+      },
+      {
+       "name": "locate",
+       "kind": "method",
+       "signature": "(target:String):Null<{at:Int, owner:VariantBlock}>",
+       "doc": "The list that holds the identified block, and its position there."
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(target:String):Null<VariantBlock>",
+       "doc": "The identified block, which can be this one."
+      },
+      {
+       "name": "ids",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "The IDs of the block and of every block inside."
+      },
+      {
+       "name": "stranger",
+       "kind": "method",
+       "signature": "(reader:VariantLayer):Null<VariantLayer>",
+       "doc": "A file that wrote something here and that `reader` does not build on."
+      },
+      {
+       "name": "matches",
+       "kind": "method",
+       "signature": "(other:VariantBlock):Bool",
+       "doc": "Whether both blocks say the same. Only blocks of one kind have an order among them."
+      }
+     ]
+    },
+    {
+     "name": "VariantField",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/DocumentVariant.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":VariantLayer",
+       "final": true,
+       "doc": "The file the value is from."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, text:String, layer:VariantLayer)"
+      }
+     ]
+    },
+    {
+     "name": "VariantLayer",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/DocumentVariant.hx",
+     "doc": "One file of a variant's stack: the complete document at the bottom, or a variant that changes the layers below it.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document",
+       "final": true
+      },
+      {
+       "name": "below",
+       "kind": "var",
+       "signature": ":Array<VariantLayer>",
+       "final": true,
+       "doc": "What the file changes, the complete document first. Empty for that document itself."
+      },
+      {
+       "name": "imports",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Paths of files imported by this layer, in load order."
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The title in the file."
+      },
+      {
+       "name": "fileName",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "buildsOn",
+       "kind": "method",
+       "signature": "(other:VariantLayer):Bool",
+       "doc": "Whether the file was written knowing `other`, so that its changes take precedence over the ones there."
       }
      ]
     }

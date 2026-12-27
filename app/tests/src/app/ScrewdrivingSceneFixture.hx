@@ -23,15 +23,15 @@ class ScrewdrivingSceneFixture {
   ];
 
   static function withPortableProject(bytes:Bytes, dynamicParts:Array<String>):Bytes {
-    var scene = SceneArtifact.decode(bytes);
+    final scene = SceneArtifact.decode(bytes);
     scene.project = {dynamicParts: dynamicParts, motions: []};
     return SceneArtifact.encode(scene);
   }
 
   public static function loadWithDynamicParts(bytes:Bytes, dynamicParts:Array<String>):GeneratedAssemblyScene {
-    var generated = new ProjectArtifactLoader(PreparedSceneCaches.current()).load(bytes);
+    final generated = ProjectArtifactLoader(PreparedSceneCaches.current()).load(bytes);
     for (part in dynamicParts) {
-      var expected = "project:" + part;
+      final expected = "project:" + part;
       var found = false;
       for (record in generated.objects) {
         if (record.id == expected) {
@@ -45,7 +45,7 @@ class ScrewdrivingSceneFixture {
   }
 
   public static function loadEquipment():GeneratedAssemblyScene
-    return new ProjectArtifactLoader(PreparedSceneCaches.current()).load(ScrewdrivingPreviewFixture.cell());
+    return ProjectArtifactLoader(PreparedSceneCaches.current()).load(ScrewdrivingPreviewFixture.cell());
 
   public static function loadOne():GeneratedAssemblyScene
     return loadWithDynamicParts(ScrewdrivingOnePreviewFixture.one(), ["work/flange/screw1"]);

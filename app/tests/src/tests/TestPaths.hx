@@ -12,9 +12,9 @@ class TestPaths {
 
   /** A collection holding `font()`, made once and kept for the run, for tests that only need a host to have fonts. */
   public static function hostFonts():haxeon.ui.FontCollection {
-    var fonts = sharedFonts;
+    final fonts = sharedFonts;
     if (fonts != null) return fonts;
-    var made = haxeon.ui.FontCollection.create();
+    final made = haxeon.ui.FontCollection.create();
     made.add(font());
     app.cad.HxonCodePanel.loadFont(made);
     sharedFonts = made;
@@ -26,7 +26,7 @@ class TestPaths {
 
   /** Runs `body` from the repository root and restores the working directory afterwards, also when `body` throws. */
   public static function fromRepository(body:() -> Void):Void {
-    var started = std.fs.Files.workingDirectory().toString();
+    final started = std.fs.Files.workingDirectory().toString();
     std.fs.Files.setWorkingDirectory(repository()).unwrap();
     try {
       body();
@@ -38,7 +38,7 @@ class TestPaths {
   }
 
   public static function repository():String {
-    var root = projectkit.scene.RepositoryFiles.root();
+    final root = projectkit.scene.RepositoryFiles.root();
     if (root == null)
       throw "The app tests run inside the repository (no materia.workspace.toml above the test program)";
     return root;

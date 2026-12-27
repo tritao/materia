@@ -11,12 +11,8 @@ import robotkit.spatial.Wrench3;
  * limits and ServoSession deadlines.
  */
 class CartesianAdmittance {
-  public final target:Wrench3;
   final virtualMass:Array<Float>;
   final damping:Array<Float>;
-  public final maxLinearSpeed:Float;
-  public final maxAngularSpeed:Float;
-  public final maxStepSeconds:Float;
   var velocity:Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
 
   /**
@@ -24,12 +20,12 @@ class CartesianAdmittance {
    * `damping` is N*s/m and N*m*s/rad respectively. Every value is
    * commissioned input; no force-control gains or motion limits are guessed.
    */
-  public function new(target:Wrench3,
+  public function new(public final target:Wrench3,
       virtualMass:Array<Float>,
       damping:Array<Float>,
-      maxLinearSpeed:Float,
-      maxAngularSpeed:Float,
-      maxStepSeconds:Float) {
+      public final maxLinearSpeed:Float,
+      public final maxAngularSpeed:Float,
+      public final maxStepSeconds:Float) {
     if (target == null || virtualMass == null || virtualMass.length != 6
       || damping == null || damping.length != 6 || !Math.isFinite(maxLinearSpeed) || !(maxLinearSpeed > 0)
       || !Math.isFinite(maxAngularSpeed) || !(maxAngularSpeed > 0) || !Math.isFinite(maxStepSeconds) || !(maxStepSeconds
@@ -43,12 +39,8 @@ class CartesianAdmittance {
         throw 'Cartesian admittance axis $index needs positive finite virtual mass and damping';
       }
     }
-    this.target = target;
     this.virtualMass = virtualMass.copy();
     this.damping = damping.copy();
-    this.maxLinearSpeed = maxLinearSpeed;
-    this.maxAngularSpeed = maxAngularSpeed;
-    this.maxStepSeconds = maxStepSeconds;
   }
 
   /** Integrate M*a + D*v = measured - target, with a commissioned stable sample bound. */
@@ -60,12 +52,14 @@ class CartesianAdmittance {
       > 2e-9) {
       throw 'Cartesian admittance timestep $dt s is outside its commissioned bound of $maxStepSeconds s';
     }
-    var stepSeconds = Math.min(dt, maxStepSeconds);
-    var desired = components(target), observed = components(measured), next = velocity.copy();
+    final stepSeconds = Math.min(dt, maxStepSeconds);
+    final desired = components(target);
+    final observed = components(measured);
+    final next = velocity.copy();
     for (index in 0...6) {
-      var decay = stepSeconds * damping[index] / virtualMass[index];
+      final decay = stepSeconds * damping[index] / virtualMass[index];
       if (!Math.isFinite(decay) || decay > 1.0) throw 'Cartesian admittance timestep is unstable on axis $index';
-      var acceleration = (observed[index] - desired[index] - damping[index] * velocity[index]) / virtualMass[index];
+      final acceleration = (observed[index] - desired[index] - damping[index] * velocity[index]) / virtualMass[index];
       next[index] += acceleration * stepSeconds;
     }
     clampNorm(next, 0, maxLinearSpeed);
@@ -74,7 +68,7 @@ class CartesianAdmittance {
       if (!Math.isFinite(value)) throw "Cartesian admittance produced a non-finite correction";
     }
     velocity = next;
-    return new Twist6(next[0], next[1], next[2], next[3], next[4], next[5]);
+    return Twist6(next[0], next[1], next[2], next[3], next[4], next[5]);
   }
 
   public function stop():Void velocity = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
@@ -86,10 +80,10 @@ class CartesianAdmittance {
   }
 
   function clampNorm(values:Array<Float>, start:Int, maximum:Float):Void {
-    var norm = Math.sqrt(values[start]
+    final norm = Math.sqrt(values[start]
       * values[start] + values[start + 1] * values[start + 1] + values[start + 2] * values[start + 2]);
     if (norm > maximum) {
-      var scale = maximum / norm;
+      final scale = maximum / norm;
       for (index in start...(start + 3)) values[index] *= scale;
     }
   }

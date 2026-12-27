@@ -37,16 +37,16 @@ internal class Topology {
       ?reuse:SpaceProjection):Result<Array<Boundary>, String> {
     final parts:Array<FootprintPart> = [];
     final modified:Array<FootprintPart> = [];
-    final south = new Map<Int, Array<FootprintPart>>();
-    final north = new Map<Int, Array<FootprintPart>>();
-    final west = new Map<Int, Array<FootprintPart>>();
-    final east = new Map<Int, Array<FootprintPart>>();
+    final south = Map<Int, Array<FootprintPart>>();
+    final north = Map<Int, Array<FootprintPart>>();
+    final west = Map<Int, Array<FootprintPart>>();
+    final east = Map<Int, Array<FootprintPart>>();
     function index(lines:Map<Int, Array<FootprintPart>>, at:Int, part:FootprintPart):Void {
       final line = lines.get(at);
       if (line == null) lines.set(at, [part]);
       else line.push(part);
     }
-    final owners = new Map<String, String>();
+    final owners = Map<String, String>();
     for (room in spaces) {
       for (part in room.parts) {
         // Two reused spaces already passed overlap validation together.
@@ -118,7 +118,7 @@ internal class Topology {
               }
               runIndex++;
             }
-            result.push(new Boundary(levelId, owner, face, neighbor, horizontal ? lo : line, horizontal ? line : lo,
+            result.push(Boundary(levelId, owner, face, neighbor, horizontal ? lo : line, horizontal ? line : lo,
               horizontal ? hi : line, horizontal ? line : hi));
           }
           var cursor = from;

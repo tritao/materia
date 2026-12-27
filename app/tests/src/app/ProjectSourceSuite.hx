@@ -5,22 +5,16 @@ import nativekit.sim.SimulationRequirement;
 
 /** One named project-source check, or a named group of other cases. */
 class ProjectSourceCase {
-  public final name:String;
-  public final run:Null<(String) -> Void>;
-  public final members:Array<String>;
   /** Part of the default suite, which runs these in registry order. */
   public final full:Bool;
   /** Explicit Model or simulation evidence contract; no unclassified default. */
   public final requirement:SimulationRequirement;
 
-  function new(name:String,
-      run:Null<(String) -> Void>,
-      members:Array<String>,
+  function new(public final name:String,
+      public final run:Null<(String) -> Void>,
+      public final members:Array<String>,
       full:Bool,
       requirement:SimulationRequirement) {
-    this.name = name;
-    this.run = run;
-    this.members = members;
     this.full = full;
     this.requirement = requirement;
   }
@@ -28,7 +22,7 @@ class ProjectSourceCase {
   /** A check of the default suite. */
   public static function suite(name:String,
       requirement:SimulationRequirement,
-      run:(String) -> Void):ProjectSourceCase return new ProjectSourceCase(name,
+      run:(String) -> Void):ProjectSourceCase return ProjectSourceCase(name,
     run,
     [],
     true,
@@ -37,14 +31,14 @@ class ProjectSourceCase {
   /** A check run only when named: a variant, a slower long form or a fixture for iterating. */
   public static function focused(name:String,
       requirement:SimulationRequirement,
-      run:(String) -> Void):ProjectSourceCase return new ProjectSourceCase(name,
+      run:(String) -> Void):ProjectSourceCase return ProjectSourceCase(name,
     run,
     [],
     false,
     requirement);
 
   /** A name for several cases, run in the order given. */
-  public static function group(name:String, members:Array<String>):ProjectSourceCase return new ProjectSourceCase(name,
+  public static function group(name:String, members:Array<String>):ProjectSourceCase return ProjectSourceCase(name,
     null,
     members,
     false,
@@ -63,7 +57,7 @@ class ProjectSourceCase {
  */
 class ProjectSourceSuite {
   public static function run(root:String, cases:Array<ProjectSourceCase>):Int {
-    final byName = new Map<String, ProjectSourceCase>();
+    final byName = Map<String, ProjectSourceCase>();
     for (entry in cases) {
       if (byName.exists(entry.name)) throw 'Project-source case "${entry.name}" is registered twice';
       byName.set(entry.name, entry);
@@ -81,8 +75,8 @@ class ProjectSourceSuite {
       for (entry in defaults) println(entry.name);
       return 0;
     }
-    final only = std.process.Environment.variable("PROJECT_SOURCE_ONLY"),
-      from = std.process.Environment.variable("PROJECT_SOURCE_FROM");
+    final only = std.process.Environment.variable("PROJECT_SOURCE_ONLY");
+    final from = std.process.Environment.variable("PROJECT_SOURCE_FROM");
     if (nonEmpty(only) && nonEmpty(from)) throw "PROJECT_SOURCE_ONLY and PROJECT_SOURCE_FROM are exclusive";
     var selected:Array<ProjectSourceCase> = [];
     if (only != null && nonEmpty(only)) {

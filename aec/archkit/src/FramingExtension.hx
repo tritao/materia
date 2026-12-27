@@ -64,8 +64,8 @@ class FramingDefaults {
   public static function floorProfile(name:String, ?framing:FramingExtension):Null<FloorProfileSpec> {
     if (framing != null) return framing.floorProfile(name);
     return switch name {
-      case "C90S41", "C90S41-0.838": new FloorProfileSpec(90, 41);
-      case "C150S41": new FloorProfileSpec(150, 41);
+      case "C90S41", "C90S41-0.838": FloorProfileSpec(90, 41);
+      case "C150S41": FloorProfileSpec(150, 41);
       default: null;
     };
   }

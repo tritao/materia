@@ -17,19 +17,20 @@ import tests.HeadlessEditorProfile.Target;
 @:access(app.Main.ReferenceEditorApp)
 @:access(tests.HeadlessEditorProfile) class MachineControlRetention {
   static function install(editor:ReferenceEditorApp):Void {
-    var model = new AssemblyModel("mm"), centers:Map<String, Array<Float>> = [];
-    var ids = ["base", "slide", "rotor"];
+    final model = AssemblyModel("mm");
+    final centers:Map<String, Array<Float>> = [];
+    final ids = ["base", "slide", "rotor"];
     for (id in ids) {
       model.add(id);
       model.connector(id, "axis", AssemblyFrames.identity());
       centers.set(id, [0, 0, 0]);
     }
-    model.mateOnAxis("x", "prismatic", "base", "axis", "slide", "axis", new AssemblyVector(1, 0, 0), 0,
+    model.mateOnAxis("x", "prismatic", "base", "axis", "slide", "axis", AssemblyVector(1, 0, 0), 0,
       {lower: -100, upper: 100, velocity: null, effort: null});
-    model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", new AssemblyVector(0, 0, 1),
+    model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", AssemblyVector(0, 0, 1),
       0,
       {lower: null, upper: null, velocity: null, effort: null, detents: [0, Math.PI / 2, Math.PI]});
-    var data:Array<projectkit.scene.SceneObjectData> = [for (id in ids) new projectkit.scene.SceneObjectData {
+    final data:Array<projectkit.scene.SceneObjectData> = [for (id in ids) projectkit.scene.SceneObjectData {
       id = "project:" + id, label = id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0, width = 0.01, height = 0.01,
       depth = 0.01, collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.5, green = 0.5, blue = 0.5,
       visible = true
@@ -39,17 +40,17 @@ import tests.HeadlessEditorProfile.Target;
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    var editor = new ReferenceEditorApp(fonts, output + "/machine-workspace.json", null, null, null, null, null, null,
+    final editor = ReferenceEditorApp(fonts, output + "/machine-workspace.json", null, null, null, null, null, null,
       true);
-    var frame = new LayoutFrame(900, 1100);
+    final frame = LayoutFrame(900, 1100);
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();
       try HeadlessEditorProfile.submit(editor, frame, frames, action, cycle)
       catch (error:Exception) throw "Machine retention " + action + "/" + cycle + ": " + '$error';
     }
     function target(control:Target):RenderNode {
-      var root = editor.ui.root;
-      var found = root == null ? null : control.find(root);
+      final root = editor.ui.root;
+      final found = root == null ? null : control.find(root);
       if (found == null) throw "Missing machine target: " + control.name;
       return found;
     }
@@ -66,7 +67,8 @@ import tests.HeadlessEditorProfile.Target;
     function savePose():RenderNode
       return target(Target.button(["Save current pose as initial"]));
     function angle():RenderNode {
-      var found:Null<RenderNode> = null, root = editor.ui.root;
+      var found:Null<RenderNode> = null;
+      final root = editor.ui.root;
       if (root != null) {
         root.walk(node -> {
           if (node.semantics != null && node.semantics.label == "Spindle rotation scrubber") found = node;
@@ -88,12 +90,12 @@ import tests.HeadlessEditorProfile.Target;
       }
     }
     function fieldValue():Float {
-      var value = positionField().accessibleValue();
+      final value = positionField().accessibleValue();
       if (value == null) throw "Missing machine position field value";
       return Float.parse(value.trim()).unwrapOr(Math.NaN);
     }
     function enter(value:String, cycle:Int):Void {
-      var field = positionField();
+      final field = positionField();
       if (!editor.ui.accessibilityAction(field.id.value,
         haxeon.ui.semantics.AccessibilityRequest.AccessibilityRequestAction.SetValue, value, 0, 0, 0)) {
         throw "Machine field rejected SetValue";
@@ -109,7 +111,7 @@ import tests.HeadlessEditorProfile.Target;
     editor.workspace.setRoot(DockNode.Panel("machine-control"));
     step("machine-initial", 0);
     for (cycle in 0...cycles) {
-      var before = savePose();
+      final before = savePose();
       step("machine-unchanged", cycle);
       if (editor.ui.verifyRetentionEvery == 0 && savePose() != before)
         throw "Unchanged machine controls rebuilt";
@@ -121,16 +123,20 @@ import tests.HeadlessEditorProfile.Target;
       near(fieldValue(), 10 + cycle, "Machine numeric field is stale");
       if (HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position"))
         throw "Machine error did not clear";
-      var history = editor.session.document.history.undoCount, start = position("x");
-      var external = editor.session.beginAssemblyJointEdit("x");
+      final history = editor.session.document.history.undoCount;
+      final start = position("x");
+      final external = editor.session.beginAssemblyJointEdit("x");
       external.update(25);
       step("machine-external-preview", cycle);
       near(fieldValue(), 25, "External joint preview did not reach retained controls");
       external.cancel();
       step("machine-external-cancel", cycle);
       near(fieldValue(), start, "External preview cancellation is stale");
-      var slider = positionSlider(), bounds = slider.globalBounds();
-      var x = bounds.x + 10, y = bounds.y + bounds.height / 2, width = bounds.width - 20;
+      var slider = positionSlider();
+      var bounds = slider.globalBounds();
+      var x = bounds.x + 10;
+      var y = bounds.y + bounds.height / 2;
+      final width = bounds.width - 20;
       editor.ui.pointerDown(x + width * 0.65, y, 0);
       step("machine-slider-down", cycle);
       editor.ui.pointerMove(x + width * 0.75, y);
@@ -149,8 +155,11 @@ import tests.HeadlessEditorProfile.Target;
       near(fieldValue(), 50, "Machine redo field is stale");
       HeadlessEditorProfile.click(editor, Target.labelled("Turn freely", AccessibilityRole.Checkbox));
       step("machine-free", cycle);
-      var rotary = angle(), r = rotary.globalBounds(), initialAngle = position("spindle/rotor-turn");
-      var rx = r.x + r.width / 3, ry = r.y + r.height / 2;
+      final rotary = angle();
+      final r = rotary.globalBounds();
+      final initialAngle = position("spindle/rotor-turn");
+      final rx = r.x + r.width / 3;
+      final ry = r.y + r.height / 2;
       editor.ui.pointerDown(rx, ry, 0);
       step("machine-angle-down", cycle);
       editor.ui.pointerMove(rx + 20, ry);
@@ -175,7 +184,7 @@ import tests.HeadlessEditorProfile.Target;
       y = bounds.y + bounds.height / 2;
       editor.ui.pointerDown(x, y, 0);
       step("machine-gesture-before-lock", cycle);
-      var busy = editor.documents.busy;
+      final busy = editor.documents.busy;
       editor.documents.busy = () -> true;
       step("machine-locked", cycle);
       if (editor.machineControlPanel.dragging() || positionSlider().enabled)

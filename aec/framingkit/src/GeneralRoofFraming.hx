@@ -52,7 +52,7 @@ enum abstract EndCutKind(String) to String {
 
 /** Fabricated end-cut geometry in degrees. */
 struct EndCut implements Equatable {
-  public static final SQUARE = new EndCut(Square, 0, 0);
+  public static final SQUARE = EndCut(Square, 0, 0);
 
   public final kind:EndCutKind;
   public final plumbDeg:Float = 0;
@@ -136,52 +136,32 @@ struct DormerFrame {
 
 /** One straight structural steel member placed in 3D building coordinates for a general roof. */
 class RoofFrameMember {
-  public final id:String;
-  public final role:RoofMemberRole;
-  public final label:String;
   public final profile:String;
-  public final preset:SteelPreset;
-  public final faceIndex:Int;
-  public final edgeIndex:Null<Int>;
-  public final openingId:String;
-  public final start:Vec3;
-  public final end:Vec3;
   public final length:Float;
   public final pose:MemberPose;
-  public final startCut:EndCut;
-  public final endCut:EndCut;
   public final operations:Array<MachiningOperation> = [];
 
-  public function new(id:String, role:RoofMemberRole, label:String, preset:SteelPreset, faceIndex:Int,
-      edgeIndex:Null<Int>, openingId:String, start:Vec3, end:Vec3, normalHint:Vec3, startCut:EndCut, endCut:EndCut) {
-    this.id = id;
-    this.role = role;
-    this.label = label;
-    this.preset = preset;
+  public function new(public final id:String, public final role:RoofMemberRole, public final label:String,
+      public final preset:SteelPreset, public final faceIndex:Int,
+      public final edgeIndex:Null<Int>, public final openingId:String, public final start:Vec3, public final end:Vec3,
+      normalHint:Vec3, public final startCut:EndCut, public final endCut:EndCut) {
     this.profile = preset.profile;
-    this.faceIndex = faceIndex;
-    this.edgeIndex = edgeIndex;
-    this.openingId = openingId;
-    this.start = start;
-    this.end = end;
     length = end.subtract(start).length();
-    if (!length.isFinite() || length < 1e-3) throw new Exception('Degenerate roof framing member $id');
+    if (!length.isFinite() || length < 1e-3) throw Exception('Degenerate roof framing member $id');
     pose = MemberPose.fromSegment(start, end, normalHint);
-    this.startCut = startCut;
-    this.endCut = endCut;
   }
 
   public function kg():Float return preset.stockKg(length);
 
   public function pieceId(storey:String, host:String):String return PieceIdentity.steelMember(storey, host, id);
 
-  public function stationPoint(station:Float):Vec3 return pose.toWorld(new Vec3(0, station, 0));
+  public function stationPoint(station:Float):Vec3 return pose.toWorld(Vec3(0, station, 0));
 
   public function toMemberSchedule():MemberSchedule {
-    final section = new WallSection(preset.thickness, preset.lip, true, false);
-    final component = new WallComponent(id, label, 0, 0, length, preset.flange, preset.web, section, 0);
-    final cut = new CutMember(component, profile, length, role, 0, false, 'face/$faceIndex', openingId);
-    return new MemberSchedule(cut, operations);
+    final section = WallSection(preset.thickness, preset.lip, true, false);
+    final component = WallComponent(id, label, 0, 0, length, preset.flange, preset.web, section, 0);
+    final cut = CutMember(component, profile, length, role, 0, false, 'face/$faceIndex', openingId);
+    return MemberSchedule(cut, operations);
   }
 }
 
@@ -221,11 +201,7 @@ class GeneralRoofFraming {
   static inline final COORD_TOL = 1e-3;
   static inline final VERTEX_TOL = 1.0;
 
-  public final roof:Roof;
   public final id:String;
-  public final topology:RoofTopology;
-  public final options:GeneralRoofOptions;
-  public final preset:SteelPreset;
   public final members:Array<RoofFrameMember> = [];
   public final connections:Array<RoofConnection> = [];
   public final penetrations:Array<PenetrationFrame> = [];
@@ -252,13 +228,13 @@ class GeneralRoofFraming {
   public static function resolve(roof:Roof, ?options:GeneralRoofOptions):GeneralRoofFraming {
     return switch resolveResult(roof, options) {
       case Ok(frame): frame;
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
     };
   }
 
   public static function resolveResult(roof:Roof, ?options:GeneralRoofOptions):Result<GeneralRoofFraming, String> {
     final opts = options
-      ?? new GeneralRoofOptions(rafterSpacing: roof.spec.cassetteSpacing > 0 ? roof.spec.cassetteSpacing * 1.0 : 600.0);
+      ?? GeneralRoofOptions(rafterSpacing: roof.spec.cassetteSpacing > 0 ? roof.spec.cassetteSpacing * 1.0 : 600.0);
     if (!opts.rafterSpacing.isFinite() || opts.rafterSpacing < 150)
       return Err('Rafter spacing must be at least 150 mm on roof #${roof.spec.id}');
     if (!opts.dormerStudSpacing.isFinite() || opts.dormerStudSpacing < 150)
@@ -270,7 +246,7 @@ class GeneralRoofFraming {
     final preset = resolvePreset(opts.profile);
     if (preset == null) return Err('Unknown framing profile "${opts.profile}" on roof #${roof.spec.id}');
     final graph = RoofTopology.from(roof);
-    final frame = new GeneralRoofFraming(roof, graph, opts, preset);
+    final frame = GeneralRoofFraming(roof, graph, opts, preset);
     return switch frame.build() {
       case Ok(_): Ok(frame);
       case Err(reason): Err(reason);
@@ -282,12 +258,9 @@ class GeneralRoofFraming {
     return SteelPreset.catalog().find(p -> p.profile == profile);
   }
 
-  function new(roof:Roof, topology:RoofTopology, options:GeneralRoofOptions, preset:SteelPreset) {
-    this.roof = roof;
+  function new(public final roof:Roof, public final topology:RoofTopology, public final options:GeneralRoofOptions,
+      public final preset:SteelPreset) {
     this.id = '${roof.spec.id}/frame';
-    this.topology = topology;
-    this.options = options;
-    this.preset = preset;
   }
 
   public function membersByRole(role:RoofMemberRole):Array<RoofFrameMember>
@@ -317,7 +290,7 @@ class GeneralRoofFraming {
   }
 
   public function report():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("roof,member,piece_id,role,profile,face,edge,opening,length_mm,kg,start_cut,end_cut,holes\n");
     final storey = roof.spec.level;
     for (m in members) {
@@ -333,7 +306,7 @@ class GeneralRoofFraming {
   }
 
   function addMember(member:RoofFrameMember):RoofFrameMember {
-    if (memberById.exists(member.id)) throw new Exception('Duplicate roof frame member ID ${member.id}');
+    if (memberById.exists(member.id)) throw Exception('Duplicate roof frame member ID ${member.id}');
     memberById.set(member.id, member);
     members.push(member);
     return member;
@@ -342,7 +315,8 @@ class GeneralRoofFraming {
   function addConnection(kind:RoofConnectionKind, first:RoofFrameMember, second:RoofFrameMember, point:Vec3,
       axisHint:Vec3):Void {
     if (first.id == second.id) return;
-    final dirA = first.pose.yDirection, dirB = second.pose.yDirection;
+    final dirA = first.pose.yDirection;
+    final dirB = second.pose.yDirection;
     var sA = point.subtract(first.start).dot(dirA);
     var sB = point.subtract(second.start).dot(dirB);
     if (sA < -VERTEX_TOL || sA > first.length + VERTEX_TOL || sB < -VERTEX_TOL || sB > second.length + VERTEX_TOL)
@@ -371,12 +345,12 @@ class GeneralRoofFraming {
       final lx = axis.dot(member.pose.xDirection);
       final ly = axis.dot(member.pose.yDirection);
       final lz = axis.dot(member.pose.normal);
-      final bore = new Bore(connId, 0, 0, ly, lz, x: 0, dx: lx);
-      member.operations.push(new MachiningOperation(ConnectionHole, station, diameter:, bore:));
+      final bore = Bore(connId, 0, 0, ly, lz, x: 0, dx: lx);
+      member.operations.push(MachiningOperation(ConnectionHole, station, diameter:, bore:));
     }
     addHole(first, sA);
     addHole(second, sB);
-    connections.push(new RoofConnection(connId, kind, first.id, second.id, mid, axis, sA, sB, diameter, grip));
+    connections.push(RoofConnection(connId, kind, first.id, second.id, mid, axis, sA, sB, diameter, grip));
   }
 
   function build():Result<Void, String> {
@@ -415,7 +389,8 @@ class GeneralRoofFraming {
         default: "Seam rafter";
       };
       final ordered = canonicalOrder(edge.start, edge.end, edge.role == Ridge);
-      final start = ordered.start, end = ordered.end;
+      final start = ordered.start;
+      final end = ordered.end;
       final dir = end.subtract(start).normalized();
       final faceA = topology.face(edge.ownerFace);
       final secIndex = edge.secondaryFace;
@@ -425,16 +400,16 @@ class GeneralRoofFraming {
       final plumbDeg = Math.atan2(Math.abs(dir.z), Math.sqrt(dir.x * dir.x + dir.y * dir.y)) * 180 / Math.PI;
       final halfDihedral = edge.dihedralDeg / 2;
       final startCut = switch edge.role {
-        case Hip | Valley: new EndCut(CompoundBevel, plumbDeg, halfDihedral);
+        case Hip | Valley: EndCut(CompoundBevel, plumbDeg, halfDihedral);
         case Ridge: EndCut.SQUARE;
         default: EndCut.SQUARE;
       };
       final endCut = switch edge.role {
-        case Hip | Valley: new EndCut(CompoundBevel, plumbDeg, halfDihedral);
+        case Hip | Valley: EndCut(CompoundBevel, plumbDeg, halfDihedral);
         case Ridge: EndCut.SQUARE;
         default: EndCut.SQUARE;
       };
-      final member = addMember(new RoofFrameMember('joint/edge/${edge.index + 1}/$slug', role, label, preset,
+      final member = addMember(RoofFrameMember('joint/edge/${edge.index + 1}/$slug', role, label, preset,
         edge.ownerFace, edge.index, "", start, end, bisector, startCut, endCut));
       jointByEdge.set(edge.index, member);
     }
@@ -489,7 +464,9 @@ class GeneralRoofFraming {
 
   function buildPerimeterRimTracks():Void {
     for (face in topology.faces) {
-      var eaveSeq = 0, rakeSeq = 0, highSeq = 0;
+      var eaveSeq = 0;
+      var rakeSeq = 0;
+      var highSeq = 0;
       for (i in 0...face.edges.length) {
         final ref = face.edges[i];
         if (ref.role != Eave && ref.role != Rake && ref.role != HighEave) continue;
@@ -514,7 +491,7 @@ class GeneralRoofFraming {
         final nextRef = face.edges[(i + 1) % face.edges.length];
         final startCut = perimeterEndCut(face, ref, prevRef);
         final endCut = perimeterEndCut(face, ref, nextRef);
-        final member = addMember(new RoofFrameMember('face/${face.index}/rim/$slug', role, label, preset, face.index,
+        final member = addMember(RoofFrameMember('face/${face.index}/rim/$slug', role, label, preset, face.index,
           ref.edgeIndex, "", start, end, face.normal, startCut, endCut));
         rimByEdge.set(ref.edgeIndex, member);
       }
@@ -551,15 +528,18 @@ class GeneralRoofFraming {
   }
 
   static function perimeterEndCut(face:RoofFaceNode, current:RoofFaceEdgeRef, adjacent:RoofFaceEdgeRef):EndCut {
-    final du1 = current.end.u - current.start.u, dv1 = current.end.v - current.start.v;
-    final du2 = adjacent.end.u - adjacent.start.u, dv2 = adjacent.end.v - adjacent.start.v;
-    final l1 = Math.sqrt(du1 * du1 + dv1 * dv1), l2 = Math.sqrt(du2 * du2 + dv2 * dv2);
+    final du1 = current.end.u - current.start.u;
+    final dv1 = current.end.v - current.start.v;
+    final du2 = adjacent.end.u - adjacent.start.u;
+    final dv2 = adjacent.end.v - adjacent.start.v;
+    final l1 = Math.sqrt(du1 * du1 + dv1 * dv1);
+    final l2 = Math.sqrt(du2 * du2 + dv2 * dv2);
     if (l1 < 1e-6 || l2 < 1e-6) return EndCut.SQUARE;
     final cosA = Math.max(-1.0, Math.min(1.0, Math.abs((du1 * du2 + dv1 * dv2) / (l1 * l2))));
     final offSquare = Math.abs(90.0 - Math.acos(cosA) * 180 / Math.PI);
     if (offSquare < 0.5) return EndCut.SQUARE;
-    if (adjacent.role == Hip || adjacent.role == Valley) return new EndCut(CompoundBevel, face.pitchDeg, offSquare);
-    return new EndCut(Mitre, 0, offSquare);
+    if (adjacent.role == Hip || adjacent.role == Valley) return EndCut(CompoundBevel, face.pitchDeg, offSquare);
+    return EndCut(Mitre, 0, offSquare);
   }
 
   function edgeMember(edgeIndex:Int):Null<RoofFrameMember>
@@ -569,11 +549,12 @@ class GeneralRoofFraming {
   static function scanFaceAtU(face:RoofFaceNode, u:Float):Array<ScanHit> {
     final hits:Array<ScanHit> = [];
     for (ref in face.edges) {
-      final u1 = ref.start.u, u2 = ref.end.u;
+      final u1 = ref.start.u;
+      final u2 = ref.end.u;
       if ((u1 <= u && u2 > u) || (u2 <= u && u1 > u)) {
         final t = (u - u1) / (u2 - u1);
         final v = ref.start.v + t * (ref.end.v - ref.start.v);
-        hits.push(new ScanHit(v, ref));
+        hits.push(ScanHit(v, ref));
       }
     }
     hits.sort((a, b) -> std.Comparison.compare(a.v, b.v));
@@ -585,12 +566,15 @@ class GeneralRoofFraming {
     final poly = face.localPolygon;
     var best = Math.POSITIVE_INFINITY;
     for (i in 0...poly.length) {
-      final a = poly[i], b = poly[(i + 1) % poly.length];
-      final du = b.u - a.u, dv = b.v - a.v;
+      final a = poly[i];
+      final b = poly[(i + 1) % poly.length];
+      final du = b.u - a.u;
+      final dv = b.v - a.v;
       final lenSq = du * du + dv * dv;
       if (lenSq < 1e-12) continue;
       final t = (((u - a.u) * du + (v - a.v) * dv) / lenSq).clamp(0.0, 1.0);
-      final cu = a.u + t * du, cv = a.v + t * dv;
+      final cu = a.u + t * du;
+      final cv = a.v + t * dv;
       best = Math.min(best, Math.sqrt((u - cu) * (u - cu) + (v - cv) * (v - cv)));
     }
     return best;
@@ -601,12 +585,15 @@ class GeneralRoofFraming {
     final poly = face.localPolygon;
     // Check edge proximity first so boundary points count as inside.
     for (i in 0...poly.length) {
-      final a = poly[i], b = poly[(i + 1) % poly.length];
-      final du = b.u - a.u, dv = b.v - a.v;
+      final a = poly[i];
+      final b = poly[(i + 1) % poly.length];
+      final du = b.u - a.u;
+      final dv = b.v - a.v;
       final lenSq = du * du + dv * dv;
       if (lenSq < 1e-12) continue;
       final t = (((u - a.u) * du + (v - a.v) * dv) / lenSq).clamp(0.0, 1.0);
-      final cu = a.u + t * du, cv = a.v + t * dv;
+      final cu = a.u + t * du;
+      final cv = a.v + t * dv;
       if (Math.sqrt((u - cu) * (u - cu) + (v - cv) * (v - cv)) <= tol) return true;
     }
     var inside = false;
@@ -625,9 +612,9 @@ class GeneralRoofFraming {
         final du = edgeRef.end.u - edgeRef.start.u;
         final dv = edgeRef.end.v - edgeRef.start.v;
         final cheekDeg = Math.atan2(Math.abs(dv), Math.abs(du)) * 180 / Math.PI;
-        new EndCut(CompoundBevel, face.pitchDeg, cheekDeg);
+        EndCut(CompoundBevel, face.pitchDeg, cheekDeg);
       case Ridge | Eave | HighEave:
-        new EndCut(Plumb, face.pitchDeg, 0);
+        EndCut(Plumb, face.pitchDeg, 0);
       case Rake | Seam:
         EndCut.SQUARE;
     };
@@ -657,8 +644,12 @@ class GeneralRoofFraming {
         if (face.isFlat() || dormerSlope >= face.slope - 1e-6)
           return Err('Shed dormer #${op.id} pitch must be less than host face slope');
       }
-      var clearMinU = 0.0, clearMaxU = 0.0, clearMinV = 0.0, clearMaxV = 0.0;
-      var diameter = 0.0, clearance = OPENING_CLEARANCE;
+      var clearMinU = 0.0;
+      var clearMaxU = 0.0;
+      var clearMinV = 0.0;
+      var clearMaxV = 0.0;
+      var diameter = 0.0;
+      var clearance = OPENING_CLEARANCE;
       if (op.kind == Penetration && op.round) {
         clearance = options.penetrationClearance;
         if (!clearance.isFinite() || clearance < MIN_PENETRATION_CLEARANCE)
@@ -671,8 +662,10 @@ class GeneralRoofFraming {
         clearMinV = op.centerV - halfV;
         clearMaxV = op.centerV + halfV;
       } else {
-        var pMinU = Math.POSITIVE_INFINITY, pMaxU = Math.NEGATIVE_INFINITY;
-        var pMinV = Math.POSITIVE_INFINITY, pMaxV = Math.NEGATIVE_INFINITY;
+        var pMinU = Math.POSITIVE_INFINITY;
+        var pMaxU = Math.NEGATIVE_INFINITY;
+        var pMinV = Math.POSITIVE_INFINITY;
+        var pMaxV = Math.NEGATIVE_INFINITY;
         for (pt in op.polygon) {
           pMinU = Math.min(pMinU, pt.u);
           pMaxU = Math.max(pMaxU, pt.u);
@@ -691,10 +684,10 @@ class GeneralRoofFraming {
       final outerMinV = clearMinV - flange;
       final outerMaxV = clearMaxV + flange;
       final corners = [
-        new RoofLocalPoint(outerMinU, outerMinV),
-        new RoofLocalPoint(outerMaxU, outerMinV),
-        new RoofLocalPoint(outerMaxU, outerMaxV),
-        new RoofLocalPoint(outerMinU, outerMaxV)
+        RoofLocalPoint(outerMinU, outerMinV),
+        RoofLocalPoint(outerMaxU, outerMinV),
+        RoofLocalPoint(outerMaxU, outerMaxV),
+        RoofLocalPoint(outerMinU, outerMaxV)
       ];
       for (c in corners) {
         if (!pointInLocalPolygon(face, c.u, c.v) || minEdgeDistance(face, c.u, c.v) < flange - 1e-4)
@@ -713,12 +706,13 @@ class GeneralRoofFraming {
         if (span == null)
           return Err('Opening #${op.id} trimmers do not clear roof face ${face.index} perimeter edges');
       }
-      boxes.push(new FramedOpeningBox(op, clearMinU, clearMaxU, clearMinV, clearMaxV, outerMinU, outerMaxU, outerMinV,
+      boxes.push(FramedOpeningBox(op, clearMinU, clearMaxU, clearMinV, clearMaxV, outerMinU, outerMaxU, outerMinV,
         outerMaxV, leftInnerU, leftOuterU, rightInnerU, rightOuterU, lowHeaderV, highHeaderV, diameter, clearance));
     }
     for (i in 0...boxes.length) {
       for (j in (i + 1)...boxes.length) {
-        final a = boxes[i], b = boxes[j];
+        final a = boxes[i];
+        final b = boxes[j];
         if (a.outerMinU < b.outerMaxU && a.outerMaxU > b.outerMinU && a.outerMinV < b.outerMaxV
           && a.outerMaxV > b.outerMinV) {
           return Err('Framed openings #${a.opening.id} and #${b.opening.id} overlap on roof face ${face.index}');
@@ -761,10 +755,10 @@ class GeneralRoofFraming {
       // Stitch doubled trimmer pairs together via shared end/mid-span framing connections to the headers/tracks.
       // Note: doubled trimmers already connect at both ends to the same boundary tracks/hips/ridges,
       // and we also add web-to-web headers spanning between outer trimmers where needed.
-      final lowHeader = addMember(new RoofFrameMember('opening/$oid/header/low', OpeningHeader,
+      final lowHeader = addMember(RoofFrameMember('opening/$oid/header/low', OpeningHeader,
         'Opening #$oid lower header', preset, face.index, null, oid, face.point(box.leftOuterU, box.lowHeaderV, 0),
         face.point(box.rightOuterU, box.lowHeaderV, 0), face.normal, EndCut.SQUARE, EndCut.SQUARE));
-      final highHeader = addMember(new RoofFrameMember('opening/$oid/header/high', OpeningHeader,
+      final highHeader = addMember(RoofFrameMember('opening/$oid/header/high', OpeningHeader,
         'Opening #$oid upper header', preset, face.index, null, oid, face.point(box.leftOuterU, box.highHeaderV, 0),
         face.point(box.rightOuterU, box.highHeaderV, 0), face.normal, EndCut.SQUARE, EndCut.SQUARE));
       lowHeaderByOpening.set(oid, lowHeader);
@@ -785,7 +779,7 @@ class GeneralRoofFraming {
           return Err(reason);
         }
       } else {
-        penetrations.push(new PenetrationFrame(oid, face.index, box.opening.round, box.diameter, box.clearance,
+        penetrations.push(PenetrationFrame(oid, face.index, box.opening.round, box.diameter, box.clearance,
           box.clearMinU, box.clearMaxU, box.clearMinV, box.clearMaxV, [for (t in trimmers) t.id],
           [lowHeader.id, highHeader.id]));
       }
@@ -793,7 +787,8 @@ class GeneralRoofFraming {
 
     // Generate regular common rafters and clipped hip/valley/opening jack rafters across the face.
     final stations = rafterStations(face);
-    var commonSeq = 0, jackSeq = 0;
+    var commonSeq = 0;
+    var jackSeq = 0;
     for (u in stations) {
       // Skip stations overlapping an opening's doubled trimmer band.
       if (openingBoxes.exists(b -> (u >= b.outerMinU - 10 && u <= b.clearMinU + 10)
@@ -804,7 +799,8 @@ class GeneralRoofFraming {
       final hits = scanFaceAtU(face, u);
       var k = 0;
       while (k + 1 < hits.length) {
-        final loHit = hits[k], hiHit = hits[k + 1];
+        final loHit = hits[k];
+        final hiHit = hits[k + 1];
         k += 2;
         final clipped = clipSpanAroundOpenings(u, loHit, hiHit, openingBoxes, lowHeaderByOpening, highHeaderByOpening);
         for (seg in clipped) {
@@ -820,7 +816,7 @@ class GeneralRoofFraming {
           final endCut = seg.hiHeader != null ? EndCut.SQUARE : rafterEndCut(face, seg.hiRef);
           final startPt = face.point(u, seg.vStart, 0);
           final endPt = face.point(u, seg.vEnd, 0);
-          final rafter = addMember(new RoofFrameMember(memberId, role, label, preset, face.index, null, "", startPt,
+          final rafter = addMember(RoofFrameMember(memberId, role, label, preset, face.index, null, "", startPt,
             endPt, face.normal, startCut, endCut));
 
           final loTarget = seg.loHeader ?? edgeMember(seg.loRef.edgeIndex);
@@ -846,7 +842,7 @@ class GeneralRoofFraming {
     if (span == null) return null;
     final startPt = face.point(u, span.lo.v, 0);
     final endPt = face.point(u, span.hi.v, 0);
-    final trimmer = addMember(new RoofFrameMember('opening/$openingId/trimmer/$slot', TrimmerRafter,
+    final trimmer = addMember(RoofFrameMember('opening/$openingId/trimmer/$slot', TrimmerRafter,
       'Opening #$openingId trimmer', preset, face.index, null, openingId, startPt, endPt, face.normal,
       rafterEndCut(face, span.lo.edgeRef), rafterEndCut(face, span.hi.edgeRef)));
     final loTarget = edgeMember(span.lo.edgeRef.edgeIndex);
@@ -901,8 +897,8 @@ class GeneralRoofFraming {
       hiHeader:Null<RoofFrameMember>
     }> = [];
     var curV = loHit.v;
-    var curRef = loHit.edgeRef;
-    var curRole = loHit.edgeRef.role;
+    final curRef = loHit.edgeRef;
+    final curRole = loHit.edgeRef.role;
     var curHeader:Null<RoofFrameMember> = null;
     for (box in affecting) {
       final lowH = lowHeaders.get(box.opening.id);
@@ -974,16 +970,16 @@ class GeneralRoofFraming {
     final rearZ = Math.max(pRearLeftBot.z, rawRearZ);
     final rearDrop = rearZ - pRearLeftBot.z;
 
-    final pFrontLeftTop = new Vec3(pFrontLeftBot.x, pFrontLeftBot.y, eaveZ);
-    final pFrontRightTop = new Vec3(pFrontRightBot.x, pFrontRightBot.y, eaveZ);
-    final pRearLeftTop = new Vec3(pRearLeftBot.x, pRearLeftBot.y, rearDrop < 50 ? pRearLeftBot.z : rearZ);
-    final pRearRightTop = new Vec3(pRearRightBot.x, pRearRightBot.y, rearDrop < 50 ? pRearRightBot.z : rearZ);
+    final pFrontLeftTop = Vec3(pFrontLeftBot.x, pFrontLeftBot.y, eaveZ);
+    final pFrontRightTop = Vec3(pFrontRightBot.x, pFrontRightBot.y, eaveZ);
+    final pRearLeftTop = Vec3(pRearLeftBot.x, pRearLeftBot.y, rearDrop < 50 ? pRearLeftBot.z : rearZ);
+    final pRearRightTop = Vec3(pRearRightBot.x, pRearRightBot.y, rearDrop < 50 ? pRearRightBot.z : rearZ);
 
-    final uphillPlan = new Vec3(face.y.x, face.y.y, 0).normalized();
+    final uphillPlan = Vec3(face.y.x, face.y.y, 0).normalized();
     final dormerNormal = face.x.cross(pRearLeftTop.subtract(pFrontLeftTop)).normalized();
     final dormerPlumbDeg = Math.atan(dormerSlope) * 180 / Math.PI;
-    final cheekTopCut = new EndCut(Plumb, dormerPlumbDeg, 0);
-    final cheekBotCut = new EndCut(Plumb, face.pitchDeg, 0);
+    final cheekTopCut = EndCut(Plumb, dormerPlumbDeg, 0);
+    final cheekBotCut = EndCut(Plumb, face.pitchDeg, 0);
 
     // 1. Left and right cheek walls: raking bottom track on host trimmer, sloping top track, vertical stud pack.
     final cheekFrontStuds:Array<RoofFrameMember> = [];
@@ -1010,14 +1006,14 @@ class GeneralRoofFraming {
     ];
 
     for (side in cheekSides) {
-      final botTrack = addMember(new RoofFrameMember('dormer/$oid/cheek/${side.name}/bottom-track', DormerCheekTrack,
+      final botTrack = addMember(RoofFrameMember('dormer/$oid/cheek/${side.name}/bottom-track', DormerCheekTrack,
         'Dormer #$oid ${side.name} cheek bottom track', preset, face.index, null, oid, side.frontBot, side.rearBot,
         face.normal, cheekBotCut, cheekBotCut));
       cheekMembers.push(botTrack.id);
       addConnection(DormerToMainRoof, botTrack, side.trimmer, side.frontBot, face.normal);
       addConnection(DormerToMainRoof, botTrack, side.trimmer, side.rearBot, face.normal);
 
-      final topTrack = addMember(new RoofFrameMember('dormer/$oid/cheek/${side.name}/top-track', DormerCheekTrack,
+      final topTrack = addMember(RoofFrameMember('dormer/$oid/cheek/${side.name}/top-track', DormerCheekTrack,
         'Dormer #$oid ${side.name} cheek top track', preset, face.index, null, oid, side.frontTop, side.rearTop,
         dormerNormal, cheekTopCut, cheekTopCut));
       cheekMembers.push(topTrack.id);
@@ -1036,7 +1032,7 @@ class GeneralRoofFraming {
           continue;
         }
         if (h < 50) continue;
-        final stud = addMember(new RoofFrameMember('dormer/$oid/cheek/${side.name}/stud/${i + 1}', DormerCheekStud,
+        final stud = addMember(RoofFrameMember('dormer/$oid/cheek/${side.name}/stud/${i + 1}', DormerCheekStud,
           'Dormer #$oid ${side.name} cheek stud', preset, face.index, null, oid, bot, top, side.outward, cheekBotCut,
           cheekTopCut));
         cheekMembers.push(stud.id);
@@ -1049,10 +1045,10 @@ class GeneralRoofFraming {
     // 2. Front wall: bottom track on main lower header, top track at dormer eave, corner studs,
     //    window jambs, window header, window sill, and cripples.
     final frontOutward = uphillPlan.scale(-1);
-    final frontBotTrack = addMember(new RoofFrameMember('dormer/$oid/front/bottom-track', DormerFrontTrack,
+    final frontBotTrack = addMember(RoofFrameMember('dormer/$oid/front/bottom-track', DormerFrontTrack,
       'Dormer #$oid front bottom track', preset, face.index, null, oid, pFrontLeftBot, pFrontRightBot, Vec3.Z,
       EndCut.SQUARE, EndCut.SQUARE));
-    final frontTopTrack = addMember(new RoofFrameMember('dormer/$oid/front/top-track', DormerFrontTrack,
+    final frontTopTrack = addMember(RoofFrameMember('dormer/$oid/front/top-track', DormerFrontTrack,
       'Dormer #$oid front top track', preset, face.index, null, oid, pFrontLeftTop, pFrontRightTop, Vec3.Z,
       EndCut.SQUARE, EndCut.SQUARE));
     frontMembers.push(frontBotTrack.id);
@@ -1061,10 +1057,10 @@ class GeneralRoofFraming {
     addConnection(DormerToMainRoof, frontBotTrack, lowHeader, pFrontLeftBot, face.normal);
     addConnection(DormerToMainRoof, frontBotTrack, lowHeader, pFrontRightBot, face.normal);
 
-    final frontLeftKing = addMember(new RoofFrameMember('dormer/$oid/front/stud/left', DormerFrontStud,
+    final frontLeftKing = addMember(RoofFrameMember('dormer/$oid/front/stud/left', DormerFrontStud,
       'Dormer #$oid front left king stud', preset, face.index, null, oid, pFrontLeftBot, pFrontLeftTop, frontOutward,
       EndCut.SQUARE, cheekTopCut));
-    final frontRightKing = addMember(new RoofFrameMember('dormer/$oid/front/stud/right', DormerFrontStud,
+    final frontRightKing = addMember(RoofFrameMember('dormer/$oid/front/stud/right', DormerFrontStud,
       'Dormer #$oid front right king stud', preset, face.index, null, oid, pFrontRightBot, pFrontRightTop, frontOutward,
       EndCut.SQUARE, cheekTopCut));
     frontMembers.push(frontLeftKing.id);
@@ -1090,13 +1086,13 @@ class GeneralRoofFraming {
       final midBot = pFrontLeftBot.add(pFrontRightBot).scale(0.5);
       final leftJambBot = midBot.add(face.x.scale(-winHalf));
       final rightJambBot = midBot.add(face.x.scale(winHalf));
-      final leftJambTop = new Vec3(leftJambBot.x, leftJambBot.y, eaveZ);
-      final rightJambTop = new Vec3(rightJambBot.x, rightJambBot.y, eaveZ);
+      final leftJambTop = Vec3(leftJambBot.x, leftJambBot.y, eaveZ);
+      final rightJambTop = Vec3(rightJambBot.x, rightJambBot.y, eaveZ);
 
-      final leftJamb = addMember(new RoofFrameMember('dormer/$oid/front/jamb/left', DormerFrontJamb,
+      final leftJamb = addMember(RoofFrameMember('dormer/$oid/front/jamb/left', DormerFrontJamb,
         'Dormer #$oid front left jamb', preset, face.index, null, oid, leftJambBot, leftJambTop, frontOutward,
         EndCut.SQUARE, cheekTopCut));
-      final rightJamb = addMember(new RoofFrameMember('dormer/$oid/front/jamb/right', DormerFrontJamb,
+      final rightJamb = addMember(RoofFrameMember('dormer/$oid/front/jamb/right', DormerFrontJamb,
         'Dormer #$oid front right jamb', preset, face.index, null, oid, rightJambBot, rightJambTop, frontOutward,
         EndCut.SQUARE, cheekTopCut));
       frontMembers.push(leftJamb.id);
@@ -1107,18 +1103,18 @@ class GeneralRoofFraming {
       addConnection(DormerWallJoint, rightJamb, frontBotTrack, rightJambBot, frontOutward);
       addConnection(DormerWallJoint, rightJamb, frontTopTrack, rightJambTop, frontOutward);
 
-      final pHeadL = new Vec3(leftJambBot.x, leftJambBot.y, headZ);
-      final pHeadR = new Vec3(rightJambBot.x, rightJambBot.y, headZ);
-      final frontHeader = addMember(new RoofFrameMember('dormer/$oid/front/header', DormerFrontHeader,
+      final pHeadL = Vec3(leftJambBot.x, leftJambBot.y, headZ);
+      final pHeadR = Vec3(rightJambBot.x, rightJambBot.y, headZ);
+      final frontHeader = addMember(RoofFrameMember('dormer/$oid/front/header', DormerFrontHeader,
         'Dormer #$oid front opening header', preset, face.index, null, oid, pHeadL, pHeadR, Vec3.Z, EndCut.SQUARE,
         EndCut.SQUARE));
       frontMembers.push(frontHeader.id);
       addConnection(DormerWallJoint, frontHeader, leftJamb, pHeadL, frontOutward);
       addConnection(DormerWallJoint, frontHeader, rightJamb, pHeadR, frontOutward);
 
-      final pSillL = new Vec3(leftJambBot.x, leftJambBot.y, sillZ);
-      final pSillR = new Vec3(rightJambBot.x, rightJambBot.y, sillZ);
-      final frontSill = addMember(new RoofFrameMember('dormer/$oid/front/sill', DormerFrontSill,
+      final pSillL = Vec3(leftJambBot.x, leftJambBot.y, sillZ);
+      final pSillR = Vec3(rightJambBot.x, rightJambBot.y, sillZ);
+      final frontSill = addMember(RoofFrameMember('dormer/$oid/front/sill', DormerFrontSill,
         'Dormer #$oid front opening sill', preset, face.index, null, oid, pSillL, pSillR, Vec3.Z, EndCut.SQUARE,
         EndCut.SQUARE));
       frontMembers.push(frontSill.id);
@@ -1132,8 +1128,8 @@ class GeneralRoofFraming {
         final f = i / crippleBays;
         final cx = leftJambBot.add(rightJambBot.subtract(leftJambBot).scale(f));
         if (sillZ - cx.z >= 80) {
-          final topPt = new Vec3(cx.x, cx.y, sillZ);
-          final cripple = addMember(new RoofFrameMember('dormer/$oid/front/cripple/below/$i', DormerFrontStud,
+          final topPt = Vec3(cx.x, cx.y, sillZ);
+          final cripple = addMember(RoofFrameMember('dormer/$oid/front/cripple/below/$i', DormerFrontStud,
             'Dormer #$oid front sill cripple', preset, face.index, null, oid, cx, topPt, frontOutward, EndCut.SQUARE,
             EndCut.SQUARE));
           frontMembers.push(cripple.id);
@@ -1141,9 +1137,9 @@ class GeneralRoofFraming {
           addConnection(DormerWallJoint, cripple, frontSill, topPt, frontOutward);
         }
         if (eaveZ - headZ >= 80) {
-          final botPt = new Vec3(cx.x, cx.y, headZ);
-          final topPt = new Vec3(cx.x, cx.y, eaveZ);
-          final cripple = addMember(new RoofFrameMember('dormer/$oid/front/cripple/above/$i', DormerFrontStud,
+          final botPt = Vec3(cx.x, cx.y, headZ);
+          final topPt = Vec3(cx.x, cx.y, eaveZ);
+          final cripple = addMember(RoofFrameMember('dormer/$oid/front/cripple/above/$i', DormerFrontStud,
             'Dormer #$oid front header cripple', preset, face.index, null, oid, botPt, topPt, frontOutward,
             EndCut.SQUARE, cheekTopCut));
           frontMembers.push(cripple.id);
@@ -1154,10 +1150,10 @@ class GeneralRoofFraming {
     }
 
     // 3. Dormer roof: front eave track, rear ledger track, and sloped dormer rafters.
-    final roofFrontTrack = addMember(new RoofFrameMember('dormer/$oid/roof/track/front', DormerRoofTrack,
+    final roofFrontTrack = addMember(RoofFrameMember('dormer/$oid/roof/track/front', DormerRoofTrack,
       'Dormer #$oid roof front track', preset, face.index, null, oid, pFrontLeftTop, pFrontRightTop, dormerNormal,
       EndCut.SQUARE, EndCut.SQUARE));
-    final roofRearTrack = addMember(new RoofFrameMember('dormer/$oid/roof/track/rear', DormerRoofTrack,
+    final roofRearTrack = addMember(RoofFrameMember('dormer/$oid/roof/track/rear', DormerRoofTrack,
       'Dormer #$oid roof rear ledger', preset, face.index, null, oid, pRearLeftTop, pRearRightTop, dormerNormal,
       EndCut.SQUARE, EndCut.SQUARE));
     roofMembers.push(roofFrontTrack.id);
@@ -1181,7 +1177,7 @@ class GeneralRoofFraming {
       final f = i / rafterBays;
       final rStart = pFrontLeftTop.add(pFrontRightTop.subtract(pFrontLeftTop).scale(f));
       final rEnd = pRearLeftTop.add(pRearRightTop.subtract(pRearLeftTop).scale(f));
-      final rafter = addMember(new RoofFrameMember('dormer/$oid/roof/rafter/${i + 1}', DormerRafter,
+      final rafter = addMember(RoofFrameMember('dormer/$oid/roof/rafter/${i + 1}', DormerRafter,
         'Dormer #$oid roof rafter', preset, face.index, null, oid, rStart, rEnd, dormerNormal, cheekTopCut,
         cheekTopCut));
       roofMembers.push(rafter.id);
@@ -1189,7 +1185,7 @@ class GeneralRoofFraming {
       addConnection(DormerRoofJoint, rafter, roofRearTrack, rEnd, dormerNormal);
     }
 
-    dormers.push(new DormerFrame(oid, face.index, trimmerIds, headerIds, cheekMembers, frontMembers, roofMembers));
+    dormers.push(DormerFrame(oid, face.index, trimmerIds, headerIds, cheekMembers, frontMembers, roofMembers));
     return Ok();
   }
 }

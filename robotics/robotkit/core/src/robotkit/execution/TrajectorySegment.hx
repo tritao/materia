@@ -3,13 +3,12 @@ package robotkit.execution;
 import std.Int64;
 /** One joint-space polynomial segment, in seconds from its start knot. */
 class TrajectorySegment {
-  public final timeFromStartNs:Int64;
-  public final durationNs:Int64;
   public final degree:Int;
   public final jointCount:Int;
   public final coefficients:Array<Array<Float>>;
 
-  public function new(timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>) {
+  public function new(public final timeFromStartNs:Int64, public final durationNs:Int64,
+      coefficients:Array<Array<Float>>) {
     if (timeFromStartNs == null || Int64.compare(timeFromStartNs,
       Int64.ofInt(0)) < 0 || durationNs == null || Int64.compare(durationNs,
       Int64.ofInt(0)) <= 0) {
@@ -19,8 +18,6 @@ class TrajectorySegment {
       || coefficients[0].length < 1 || coefficients[0].length > 6) {
       throw "Trajectory segment coefficients are invalid";
     }
-    this.timeFromStartNs = timeFromStartNs;
-    this.durationNs = durationNs;
     degree = coefficients[0].length - 1;
     jointCount = coefficients.length;
     this.coefficients = [];
@@ -33,5 +30,5 @@ class TrajectorySegment {
     }
   }
 
-  public function copy():TrajectorySegment return new TrajectorySegment(timeFromStartNs, durationNs, coefficients);
+  public function copy():TrajectorySegment return TrajectorySegment(timeFromStartNs, durationNs, coefficients);
 }

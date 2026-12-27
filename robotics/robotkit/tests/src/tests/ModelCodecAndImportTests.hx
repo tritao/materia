@@ -57,17 +57,17 @@ class ModelCodecAndImportTests {
   }
 
   static function testModelDrivenConfiguration():Void {
-    var profile = new robotkit.profile.RobotProfile();
-    var model = new RobotModel("authored-forklift");
-    var base = model.addLink(new Link("base", "link/base"));
-    var left = model.addLink(new Link("left wheel", "link/left-wheel"));
-    var right = model.addLink(new Link("right wheel", "link/right-wheel"));
-    var mast = model.addLink(new Link("mast", "link/mast"));
-    var tilt = model.addLink(new Link("fork carriage", "link/carriage"));
-    var spread = model.addLink(new Link("forks", "link/forks"));
+    final profile = robotkit.profile.RobotProfile();
+    final model = RobotModel("authored-forklift");
+    final base = model.addLink(Link("base", "link/base"));
+    final left = model.addLink(Link("left wheel", "link/left-wheel"));
+    final right = model.addLink(Link("right wheel", "link/right-wheel"));
+    final mast = model.addLink(Link("mast", "link/mast"));
+    final tilt = model.addLink(Link("fork carriage", "link/carriage"));
+    final spread = model.addLink(Link("forks", "link/forks"));
     function addJoint(id:String, name:String, type:JointType, child:Link, lower:Float, upper:Float):Joint {
-      var joint = new Joint(name, type, base, child, id);
-      joint.limits = new JointLimits(lower, upper, 20.0, 100.0);
+      final joint = Joint(name, type, base, child, id);
+      joint.limits = JointLimits(lower, upper, 20.0, 100.0);
       return model.addJoint(joint);
     }
     addJoint("joint/left-wheel", "left wheel joint", JointType.Continuous, left, -100.0, 100.0).axis = [0.0, 1.0, 0.0];
@@ -79,7 +79,7 @@ class ModelCodecAndImportTests {
     addJoint("joint/lift", "mast lift", JointType.Prismatic, mast, 0.0, 2.0);
     addJoint("joint/tilt", "fork tilt", JointType.Revolute, tilt, -0.5, 0.7);
     addJoint("joint/spread", "fork spread", JointType.Prismatic, spread, 0.0, 0.8);
-    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+    profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
       "joint/right-wheel", 0.1, 0.5),
       1.2,
       1.5,
@@ -87,18 +87,18 @@ class ModelCodecAndImportTests {
       1.0,
       2.2,
       1.1);
-    profile.forkMechanism = new RobotForkConfiguration("joint/lift", 1000.0, 600.0, 1.8, "joint/tilt", "joint/spread");
+    profile.forkMechanism = RobotForkConfiguration("joint/lift", 1000.0, 600.0, 1.8, "joint/tilt", "joint/spread");
 
-    var blueprint = RobotRuntimeCompiler.compile(model, profile);
-    var runtimeConfiguration:Null<RobotRuntimeConfiguration> = blueprint.configuration;
+    final blueprint = RobotRuntimeCompiler.compile(model, profile);
+    final runtimeConfiguration:Null<RobotRuntimeConfiguration> = blueprint.configuration;
     check(runtimeConfiguration != null, "runtime compilation preserves authored mobile and fork roles");
-    var resolvedConfiguration:RobotRuntimeConfiguration = runtimeConfiguration
-      ?? throw new Exception("Missing resolved configuration");
-    var mobileRuntime:Null<RobotRuntimeMobileConfiguration> = resolvedConfiguration.mobileBase;
-    var forkRuntime:Null<RobotRuntimeForkConfiguration> = resolvedConfiguration.forks;
+    final resolvedConfiguration:RobotRuntimeConfiguration = runtimeConfiguration
+      ?? throw Exception("Missing resolved configuration");
+    final mobileRuntime:Null<RobotRuntimeMobileConfiguration> = resolvedConfiguration.mobileBase;
+    final forkRuntime:Null<RobotRuntimeForkConfiguration> = resolvedConfiguration.forks;
     check(mobileRuntime != null && forkRuntime != null, "runtime compilation includes both mobile and fork views");
-    var mobileConfig:RobotRuntimeMobileConfiguration = mobileRuntime ?? throw new Exception("Missing mobile config");
-    var forkConfig:RobotRuntimeForkConfiguration = forkRuntime ?? throw new Exception("Missing fork config");
+    final mobileConfig:RobotRuntimeMobileConfiguration = mobileRuntime ?? throw Exception("Missing mobile config");
+    final forkConfig:RobotRuntimeForkConfiguration = forkRuntime ?? throw Exception("Missing fork config");
     check(switch mobileConfig.drive {
       case robotkit.runtime.RobotRuntimeDriveConfiguration.Differential(leftIndex,
         leftName,
@@ -114,23 +114,23 @@ class ModelCodecAndImportTests {
         false;
     }, "runtime compilation resolves stable drive joint IDs to command indices");
     equal(forkConfig.lift.jointIndex, 2, "runtime compilation resolves the authored fork lift role");
-    var tiltRuntime:RobotRuntimeForkAxisConfiguration = forkConfig.tilt ?? throw new Exception("Missing tilt runtime");
-    var spreadRuntime:RobotRuntimeForkAxisConfiguration = forkConfig.spread
-      ?? throw new Exception("Missing spread runtime");
+    final tiltRuntime:RobotRuntimeForkAxisConfiguration = forkConfig.tilt ?? throw Exception("Missing tilt runtime");
+    final spreadRuntime:RobotRuntimeForkAxisConfiguration = forkConfig.spread
+      ?? throw Exception("Missing spread runtime");
     check(tiltRuntime.jointIndex == 3 && spreadRuntime.jointIndex == 4,
       "runtime compilation resolves optional fork axes");
 
-    var robot = new FakeRobot("authored-forklift") {
+    final robot = FakeRobot("authored-forklift") {
       jointNames = [for (joint in model.joints) joint.name],
       positions = [0.0, 0.0, 0.25, 0.1, 0.3],
       velocities = [0.0, 0.0, 0.0, -0.02, 0.0],
       efforts = [0.0, 0.0, 2.0, 0.5, 0.25]
     };
-    var mobile = MobileBase.fromRobot(robot, model, profile);
-    var footprint:Footprint = mobile.footprint ?? throw new Exception("Missing footprint");
+    final mobile = MobileBase.fromRobot(robot, model, profile);
+    final footprint:Footprint = mobile.footprint ?? throw Exception("Missing footprint");
     check(mobile.footprint != null && Math.abs(footprint.radius - 1.23) < 0.01,
       "MobileBase factory applies the model-authored footprint");
-    mobile.command(new Twist2(0.4, 0.0));
+    mobile.command(Twist2(0.4, 0.0));
     check(switch robot.lastCommand {
       case JointTargets(targets, _):
         targets.length == 2 && targets[0].joint == 0 && targets[1].joint == 1
@@ -139,24 +139,24 @@ class ModelCodecAndImportTests {
         false;
     }, "MobileBase factory commands the joints selected by authored roles");
     check(mobile.velocityEnvelope != null, "wheel rates supply a coupled velocity envelope");
-    var previousTwist = mobile.currentCommand();
-    var turning = mobile.command(new Twist2(1.0, 2.0), 0.01);
+    final previousTwist = mobile.currentCommand();
+    final turning = mobile.command(Twist2(1.0, 2.0), 0.01);
     check(Math.abs(turning.linear - previousTwist.linear) <= mobile.motionLimits.maxLinearAcceleration * 0.01 + 1e-9
       && Math.abs(turning.angular - previousTwist.angular) <= mobile.motionLimits.maxAngularAcceleration * 0.01 + 1e-9,
       "coupled wheel-speed limiting must not jump past the acceleration limit in one tick");
-    var wheelEnvelope = mobile.velocityEnvelope;
+    final wheelEnvelope = mobile.velocityEnvelope;
     if (wheelEnvelope == null) throw "Mobile base lost its wheel envelope";
     check(Math.abs(turning.linear) + Math.abs(turning.angular) * wheelEnvelope.trackWidth / 2
       <= wheelEnvelope.groundSpeed + 1e-9,
       "the acceleration-limited command remains inside the wheel-speed envelope");
 
-    var forks = Forks.fromRobot(robot, model, profile);
-    var blueprintForks = Forks.fromBlueprint(robot, blueprint);
+    final forks = Forks.fromRobot(robot, model, profile);
+    final blueprintForks = Forks.fromBlueprint(robot, blueprint);
     check(forks.config.lift.jointName == blueprintForks.config.lift.jointName,
       "Forks can be constructed from either the model or its compiled blueprint");
-    var forkState = forks.state();
-    var tiltState:ForkAxisState = forkState.tilt ?? throw new Exception("Missing tilt state");
-    var spreadState:ForkAxisState = forkState.spread ?? throw new Exception("Missing spread state");
+    final forkState = forks.state();
+    final tiltState:ForkAxisState = forkState.tilt ?? throw Exception("Missing tilt state");
+    final spreadState:ForkAxisState = forkState.spread ?? throw Exception("Missing spread state");
     check(forkState.lift.position == 0.25 && tiltState.position == 0.1 && spreadState.position == 0.3,
       "Forks factory maps model roles and limits into live fork state");
     forks.raise(1.0);
@@ -167,15 +167,15 @@ class ModelCodecAndImportTests {
         false;
     }, "Forks factory commands the authored lift joint without manual names or indices");
 
-    var savedForkConfig = profile.forkMechanism;
+    final savedForkConfig = profile.forkMechanism;
     profile.forkMechanism = null;
-    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Ackermann("joint/tilt",
+    profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Ackermann("joint/tilt",
       "joint/left-wheel", 1.2, 0.1, 0.5),
       1.2,
       1.5);
-    var ackermannBlueprint = RobotRuntimeCompiler.compile(model, profile);
-    var ackermann = MobileBase.fromBlueprint(robot, ackermannBlueprint);
-    ackermann.command(new Twist2(0.5, 0.2));
+    final ackermannBlueprint = RobotRuntimeCompiler.compile(model, profile);
+    final ackermann = MobileBase.fromBlueprint(robot, ackermannBlueprint);
+    ackermann.command(Twist2(0.5, 0.2));
     check(switch robot.lastCommand {
       case JointTargets(targets, _):
         targets.length == 2 && targets[0].joint == 3 && targets[0].mode == robotkit.core.JointTargetMode.Position
@@ -185,41 +185,41 @@ class ModelCodecAndImportTests {
     }, "model-driven Ackermann roles preserve the steering and wheel target modes");
     profile.forkMechanism = savedForkConfig;
 
-    var mismatched = new FakeRobot("wrong-joint-order");
+    final mismatched = FakeRobot("wrong-joint-order");
     mismatched.jointNames = ["right wheel joint", "left wheel joint", "mast lift", "fork tilt", "fork spread"];
     throws(() -> MobileBase.fromBlueprint(mismatched, blueprint),
       "model-driven factory detects a runtime robot with a different joint order");
-    var ambiguous = new FakeRobot("ambiguous-joint-description");
+    final ambiguous = FakeRobot("ambiguous-joint-description");
     ambiguous.jointNames = ["mast lift", "right wheel joint", "mast lift", "fork tilt", "fork spread"];
     throws(() -> Forks.fromBlueprint(ambiguous, blueprint),
       "model-driven fork factory rejects ambiguous duplicate joint names");
 
-    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("missing-left",
+    profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Differential("missing-left",
       "joint/right-wheel", 0.1, 0.5),
       1.2,
       1.5);
-    var missingDiagnostics = RobotRuntimeCompiler.validate(model, profile);
+    final missingDiagnostics = RobotRuntimeCompiler.validate(model, profile);
     var hasMissingRole = false;
     for (value in missingDiagnostics) {
       if (value.code == "RK_ROLE_JOINT") hasMissingRole = true;
     }
     check(missingDiagnostics.length > 0 && hasMissingRole,
       "robot model validation rejects mechanism roles that reference missing joints");
-    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/lift",
+    profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/lift",
       "joint/right-wheel", 0.1, 0.5),
       1.2,
       1.5);
-    var typeDiagnostics = RobotRuntimeCompiler.validate(model, profile);
+    final typeDiagnostics = RobotRuntimeCompiler.validate(model, profile);
     var hasTypeError = false;
     for (value in typeDiagnostics) {
       if (value.code == "RK_ROLE_TYPE") hasTypeError = true;
     }
     check(hasTypeError, "robot model validation rejects joint types that cannot fill a mechanism role");
-    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+    profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
       "joint/left-wheel", 0.1, 0.5),
       1.2,
       1.5);
-    var duplicateDiagnostics = RobotRuntimeCompiler.validate(model, profile);
+    final duplicateDiagnostics = RobotRuntimeCompiler.validate(model, profile);
     var hasDuplicateRole = false;
     for (value in duplicateDiagnostics) {
       if (value.code == "RK_ROLE_DUPLICATE") hasDuplicateRole = true;
@@ -228,16 +228,16 @@ class ModelCodecAndImportTests {
 
     // Each wheel's direction comes from its joint axis in the base frame: a right wheel
     // turning about its outward motor shaft (-Y) rolls back on a positive rate.
-    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+    profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
       "joint/right-wheel", 0.1, 0.5),
       1.2,
       1.5);
-    var rightWheel = model.joints[1];
+    final rightWheel = model.joints[1];
     function directions():Array<Int> {
-      var configuration:RobotRuntimeConfiguration = RobotRuntimeCompiler.compile(model,
-        profile).configuration ?? throw new Exception("Missing configuration");
-      var runtimeMobile:RobotRuntimeMobileConfiguration = configuration.mobileBase
-        ?? throw new Exception("Missing runtime mobile");
+      final configuration:RobotRuntimeConfiguration = RobotRuntimeCompiler.compile(model,
+        profile).configuration ?? throw Exception("Missing configuration");
+      final runtimeMobile:RobotRuntimeMobileConfiguration = configuration.mobileBase
+        ?? throw Exception("Missing runtime mobile");
       return switch runtimeMobile.drive {
         case robotkit.runtime.RobotRuntimeDriveConfiguration.Differential(_, _, _, _, _, _, leftWheel, rightWheelDir):
           [leftWheel, rightWheelDir];
@@ -252,7 +252,7 @@ class ModelCodecAndImportTests {
     equal(directions().join(","), "1,1", "wheel directions follow the joint frame into the base frame");
     rightWheel.parentFrameRotation = [0.0, 0.0, 0.0, 1.0];
     rightWheel.axis = [0.0, 0.0, 1.0];
-    var axisDiagnostics = RobotRuntimeCompiler.validate(model, profile);
+    final axisDiagnostics = RobotRuntimeCompiler.validate(model, profile);
     var hasAxisError = false;
     for (value in axisDiagnostics) {
       if (value.code == "RK_ROLE_WHEEL_AXIS"
@@ -265,24 +265,24 @@ class ModelCodecAndImportTests {
   }
 
   static function testRobotModelCodec():Void {
-    var sourceDefinition = configuredForkliftModel();
-    var source = sourceDefinition.model;
-    var sourceProfile = sourceDefinition.profile;
+    final sourceDefinition = configuredForkliftModel();
+    final source = sourceDefinition.model;
+    final sourceProfile = sourceDefinition.profile;
     source.collisionApproximation = robotkit.model.CollisionApproximation.None;
     source.links[0].mass = 42.5;
     source.links[0].centerOfMass = [0.1, -0.2, 0.3];
     source.links[0].inertiaTensor = [2.0, 0.1, 0.0, 0.1, 3.0, 0.2, 0.0, 0.2, 4.0];
     source.links[0].visualGeometry = "meshes/base.glb";
     source.links[0].collisionGeometry = "colliders/base.obj";
-    source.addActuator(new Actuator("left-wheel-drive",
+    source.addActuator(Actuator("left-wheel-drive",
       90.0,
       12.0,
       Transmission.SimpleTransmission(source.joints[0].id, 2.0, 0.1)));
-    source.addActuator(new Actuator("left-wheel-assist",
+    source.addActuator(Actuator("left-wheel-assist",
       45.0,
       8.0,
       Transmission.SimpleTransmission(source.joints[0].id, -3.0, 0.1)));
-    source.addCoupling(new robotkit.model.JointCoupling("paired-wheels",
+    source.addCoupling(robotkit.model.JointCoupling("paired-wheels",
       source.joints[0].id,
       source.joints[1].id,
       -2.0,
@@ -293,13 +293,13 @@ class ModelCodecAndImportTests {
     source.frames[0].rotation = [0.0, 0.0, 0.38268343236509, 0.923879532511287];
     source.sensors[0].startAngleRadians = -0.4;
     source.sensors[0].fieldOfViewRadians = 2.4;
-    source.links[0].collisionShapes.push(new CollisionShape(CollisionGeometry.Sphere(0.05), [0.1, 0.0, -0.2]));
-    source.links[0].collisionShapes.push(new CollisionShape(CollisionGeometry.Capsule(0.03, 0.12),
+    source.links[0].collisionShapes.push(CollisionShape(CollisionGeometry.Sphere(0.05), [0.1, 0.0, -0.2]));
+    source.links[0].collisionShapes.push(CollisionShape(CollisionGeometry.Capsule(0.03, 0.12),
       [0.0, 0.0, 0.0],
       [0.70710678118654757, 0.0, 0.0, 0.70710678118654757]));
-    source.links[1].collisionShapes.push(new CollisionShape(CollisionGeometry.Cylinder(0.04, 0.1)));
-    source.links[1].collisionShapes.push(new CollisionShape(CollisionGeometry.Box(0.1, 0.2, 0.3), [0.0, 0.5, 0.0]));
-    source.links[1].collisionShapes[1].surface = new ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9);
+    source.links[1].collisionShapes.push(CollisionShape(CollisionGeometry.Cylinder(0.04, 0.1)));
+    source.links[1].collisionShapes.push(CollisionShape(CollisionGeometry.Box(0.1, 0.2, 0.3), [0.0, 0.5, 0.0]));
+    source.links[1].collisionShapes[1].surface = ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9);
     source.joints[2].armature = 0.02;
     source.joints[2].damping = 1.5;
     source.joints[2].frictionLoss = 0.3;
@@ -318,17 +318,17 @@ class ModelCodecAndImportTests {
     source.actuators[0].servoDamping = 2.0;
     source.actuators[0].transmissionStiffness = 67000.0;
     // A bare stepper writes only its steps, as models did before drive kinds; one with ratings writes its drive.
-    var bare = RobotModelCodec.decode(RobotModelCodec.encode(source));
-    var bareDrive = bare.actuators[0].drive;
+    final bare = RobotModelCodec.decode(RobotModelCodec.encode(source));
+    final bareDrive = bare.actuators[0].drive;
     check(bareDrive != null && bare.actuators[0].fullStepsPerRevolution == 200.0
       && !cast(bareDrive, robotkit.model.ActuatorDrive.StepperDrive).hasTorqueData(),
       "a stepper known by its steps alone round-trips as such");
-    source.actuators[0].drive = new robotkit.model.ActuatorDrive.StepperDrive(200.0,
+    source.actuators[0].drive = robotkit.model.ActuatorDrive.StepperDrive(200.0,
       3e-5,
       1.26,
-      new robotkit.model.TorqueSpeedCurve([0.0, 100.0, 400.0], [1.26, 1.26, 0.315]));
+      robotkit.model.TorqueSpeedCurve([0.0, 100.0, 400.0], [1.26, 1.26, 0.315]));
     if (source.actuators.length > 1) {
-      source.actuators[1].drive = new ServoDrive(0.64,
+      source.actuators[1].drive = ServoDrive(0.64,
         1.9,
         314.0,
         500.0,
@@ -345,9 +345,9 @@ class ModelCodecAndImportTests {
     ];
     source.actuators[0].assumed = ["rotor inertia"];
     source.actuators[0].assumptions = [{quantity: "inertia", label: "rotor inertia"}];
-    var encoded = RobotModelCodec.encode(source);
-    var restored = RobotModelCodec.decode(encoded);
-    var restoredProfile =
+    final encoded = RobotModelCodec.encode(source);
+    final restored = RobotModelCodec.decode(encoded);
+    final restoredProfile =
       robotkit.profile.RobotProfileCodec.decode(robotkit.profile.RobotProfileCodec.encode(sourceProfile));
     equal(restored.schemaVersion, RobotModel.CURRENT_VERSION, "decoded RobotModel uses the current semantic schema");
     equal(RobotModelCodec.encode(restored).toString(),
@@ -380,15 +380,15 @@ class ModelCodecAndImportTests {
     equal(restored.sensors[0].startAngleRadians, -0.4, "RobotModel codec preserves LiDAR angular origin");
     check(restoredProfile.mobileBase != null && restoredProfile.forkMechanism != null,
       "RobotProfile codec preserves mobile and fork configurations");
-    var encodedText = encoded.toString();
+    final encodedText = encoded.toString();
     check(!encodedText.contains('"mobileBase"') && !encodedText.contains('"forkMechanism"'),
       "the canonical mechanical model has no interpretation fields");
-    var parsedProfileJson = robotkit.profile.RobotProfileCodec.toJson(restoredProfile).asObject();
+    final parsedProfileJson = robotkit.profile.RobotProfileCodec.toJson(restoredProfile).asObject();
     if (parsedProfileJson == null) throw "Expected profile JSON object";
-    var profileJson = parsedProfileJson;
+    final profileJson = parsedProfileJson;
     function withSchemaVersion(version:Int):std.json.JsonValue return std.json.JsonValue.Object(std.json.JsonObject.of([
       for (entry in profileJson)
-        new std.json.JsonField(entry.name,
+        std.json.JsonField(entry.name,
         entry.name == "schemaVersion" ? std.json.JsonValue.Integer(Int64.ofInt(version)) : entry.value)
     ]));
     var oldProfileError = "";
@@ -400,18 +400,18 @@ class ModelCodecAndImportTests {
       '$error';
     check(oldProfileError == "Unsupported RobotProfile schema version" && futureProfileError == oldProfileError,
       "all unsupported profile versions have one rejection message");
-    var holonomicProfile =
-      new robotkit.profile.RobotProfile(new RobotMobileConfiguration(RobotDriveConfiguration.Holonomic([
+    final holonomicProfile =
+      robotkit.profile.RobotProfile(RobotMobileConfiguration(RobotDriveConfiguration.Holonomic([
         "wheel/left",
         "wheel/right",
         "wheel/back"
       ], 0.1, 0.3),
       0.5,
       1.0));
-    var restoredHolonomic =
+    final restoredHolonomic =
       robotkit.profile.RobotProfileCodec.decode(robotkit.profile.RobotProfileCodec.encode(holonomicProfile));
-    var holonomicConfiguration:RobotMobileConfiguration = restoredHolonomic.mobileBase
-      ?? throw new Exception("Missing holonomic configuration");
+    final holonomicConfiguration:RobotMobileConfiguration = restoredHolonomic.mobileBase
+      ?? throw Exception("Missing holonomic configuration");
     check(switch holonomicConfiguration.drive {
       case Holonomic(ids, radius, baseRadius):
         ids.join(",") == "wheel/left,wheel/right,wheel/back" && radius == 0.1 && baseRadius == 0.3;
@@ -422,8 +422,8 @@ class ModelCodecAndImportTests {
       .ofString(encodedText.replace('"1:schemaVersion",' + RobotModel.CURRENT_VERSION,
       '"1:schemaVersion","bad"'))),
       "a current mechanical model rejects non-integer schemaVersion");
-    var binary = RobotModelCodec.encodeBinary(source);
-    var binaryRestored = RobotModelCodec.decodeBinary(binary);
+    final binary = RobotModelCodec.encodeBinary(source);
+    final binaryRestored = RobotModelCodec.decodeBinary(binary);
     equal(RobotModelCodec.encode(binaryRestored).toString(), encodedText,
       "MessagePack RobotModel round-trips identically to JsonWire");
     switch RobotModelCodec.tryDecode(encoded) {
@@ -449,18 +449,18 @@ class ModelCodecAndImportTests {
     equal(RobotRuntimeCompiler.compile(restored, restoredProfile).jointCount,
       source.joints.length,
       "decoded canonical model compiles through the normal runtime path");
-    var ackermannSourceDefinition = configuredForkliftModel();
-    var ackermannSource = ackermannSourceDefinition.model;
-    var ackermannSourceProfile = ackermannSourceDefinition.profile;
-    ackermannSourceProfile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Ackermann("joint/tilt",
+    final ackermannSourceDefinition = configuredForkliftModel();
+    final ackermannSource = ackermannSourceDefinition.model;
+    final ackermannSourceProfile = ackermannSourceDefinition.profile;
+    ackermannSourceProfile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Ackermann("joint/tilt",
       "joint/left-wheel", 1.2, 0.1, 0.5),
       1.2,
       1.5);
     RobotModelCodec.decode(RobotModelCodec.encode(ackermannSource));
-    var ackermannProfile =
+    final ackermannProfile =
       robotkit.profile.RobotProfileCodec.decode(robotkit.profile.RobotProfileCodec.encode(ackermannSourceProfile));
-    var ackermannMobile:RobotMobileConfiguration = ackermannProfile.mobileBase
-      ?? throw new Exception("Missing Ackermann configuration");
+    final ackermannMobile:RobotMobileConfiguration = ackermannProfile.mobileBase
+      ?? throw Exception("Missing Ackermann configuration");
     check(switch ackermannMobile.drive {
       case Ackermann(steering, drive, wheelBase, radius, maxAngle):
         steering == "joint/tilt" && drive == "joint/left-wheel" && wheelBase == 1.2 && radius == 0.1 && maxAngle == 0.5;
@@ -479,7 +479,7 @@ class ModelCodecAndImportTests {
       "RobotModel codec preserves a coupling's stiffness, backlash and drag");
     equal(restored.couplings[0].dampingRatio, 0.1, "RobotModel codec preserves a coupling's damping ratio");
     equal(restored.actuators[0].fullStepsPerRevolution, 200.0, "RobotModel codec preserves a stepper's full steps");
-    var restoredStepper = restored.actuators[0].drive;
+    final restoredStepper = restored.actuators[0].drive;
     check(restoredStepper != null && restoredStepper.kind() == "stepper" && restoredStepper.rotorInertia == 3e-5
       && cast(restoredStepper,
       robotkit.model.ActuatorDrive.StepperDrive).holdingTorque == 1.26
@@ -487,70 +487,70 @@ class ModelCodecAndImportTests {
       && restoredStepper.curve.torqueAt(500.0) == 0.0,
       "RobotModel codec preserves a stepper's torque-speed curve");
     if (restored.actuators.length > 1) {
-      var restoredServo = restored.actuators[1].drive;
+      final restoredServo = restored.actuators[1].drive;
       check(restoredServo != null && restoredServo.kind() == "servo" && restoredServo.peakTorque() == 1.9
         && cast(restoredServo,
         ServoDrive).encoderCounts == 4096.0
         && restored.actuators[1].requireEffort() == 1.9,
         "RobotModel codec preserves a servo's drive");
     }
-    var restoredSurface = restored.links[1].collisionShapes[1].surface;
+    final restoredSurface = restored.links[1].collisionShapes[1].surface;
     check(restoredSurface != null && restoredSurface.frictionDimensions == 4
       && restoredSurface.friction[0] == 0.7 && restoredSurface.contactTimeConstant == 0.01,
       "RobotModel codec preserves a collision shape's contact surface");
     equal(restored.links[1].collisionShapes[0].surface,
       null,
       "a shape without a surface keeps the simulator's defaults");
-    var nativeDynamics = RobotRuntimeCompiler.compile(restored, restoredProfile).nativeValue().get_joint_dynamics(2);
+    final nativeDynamics = RobotRuntimeCompiler.compile(restored, restoredProfile).nativeValue().get_joint_dynamics(2);
     check(nativeDynamics.get_armature() == 0.02 && nativeDynamics.get_damping() == 1.5
       && nativeDynamics.get_friction_loss()
       == 0.3 && nativeDynamics.get_limit_time_constant() == 0.008 && nativeDynamics.get_limit_impedance(2) == 0.01,
       "joint dynamics reach the native blueprint");
-    var negativeDamping = RobotModelCodec.decode(encoded);
+    final negativeDamping = RobotModelCodec.decode(encoded);
     negativeDamping.joints[0].damping = -1.0;
-    check(hasDiagnostic(RobotRuntimeCompiler.validate(negativeDamping, new robotkit.profile.RobotProfile()),
+    check(hasDiagnostic(RobotRuntimeCompiler.validate(negativeDamping, robotkit.profile.RobotProfile()),
       "RK_JOINT_DYNAMICS"),
       "compiler rejects negative joint damping");
-    var badSurface = RobotModelCodec.decode(encoded);
-    var badSurfaceValue:ContactSurface = badSurface.links[1].collisionShapes[1].surface
-      ?? throw new Exception("Missing bad surface");
+    final badSurface = RobotModelCodec.decode(encoded);
+    final badSurfaceValue:ContactSurface = badSurface.links[1].collisionShapes[1].surface
+      ?? throw Exception("Missing bad surface");
     badSurfaceValue.frictionDimensions = 2;
-    check(hasDiagnostic(RobotRuntimeCompiler.validate(badSurface, new robotkit.profile.RobotProfile()),
+    check(hasDiagnostic(RobotRuntimeCompiler.validate(badSurface, robotkit.profile.RobotProfile()),
       "RK_COLLISION_SHAPE"),
       "compiler rejects an invalid contact surface");
 
-    var paired = RobotModelCodec.decode(encoded);
+    final paired = RobotModelCodec.decode(encoded);
     paired.links[0].collisionShapes[0].contact = ShapeContact.PairsAndEnvironment;
-    paired.contactPairs.push(new robotkit.model.ContactPair(paired.links[0].id,
+    paired.contactPairs.push(robotkit.model.ContactPair(paired.links[0].id,
       1,
       paired.links[1].id,
       0,
-      new ContactSurface([0.5, 0.0, 0.0], 3, 0.0, 0.0)));
-    var pairedRestored = RobotModelCodec.decode(RobotModelCodec.encode(paired));
+      ContactSurface([0.5, 0.0, 0.0], 3, 0.0, 0.0)));
+    final pairedRestored = RobotModelCodec.decode(RobotModelCodec.encode(paired));
     check(pairedRestored.links[0].collisionShapes[0].contact == ShapeContact.PairsAndEnvironment
       && pairedRestored.contactPairs.length == 1
       && pairedRestored.contactPairs[0].shapeA == 1 && pairedRestored.contactPairs[0].surface.friction[0] == 0.5,
       "RobotModel codec preserves shape contact modes and contact pairs");
     paired.contactPairs[0].shapeB = 5;
-    check(hasDiagnostic(RobotRuntimeCompiler.validate(paired, new robotkit.profile.RobotProfile()), "RK_CONTACT_PAIR"),
+    check(hasDiagnostic(RobotRuntimeCompiler.validate(paired, robotkit.profile.RobotProfile()), "RK_CONTACT_PAIR"),
       "compiler rejects a contact pair naming a missing shape");
     throws(() -> RobotModelCodec.encode(paired), "codec rejects a contact pair naming a missing shape");
 
-    var servo = robotkit.core.JointTarget.servo(1, 0.3, 0.1, 100.0, 5.0, -2.0);
-    var servoCopy = servo.copy();
+    final servo = robotkit.core.JointTarget.servo(1, 0.3, 0.1, 100.0, 5.0, -2.0);
+    final servoCopy = servo.copy();
     check(servoCopy.mode == robotkit.core.JointTargetMode.Servo
       && servoCopy.stiffness == 100.0 && servoCopy.servoVelocity == 0.1 && servoCopy.feedforward == -2.0,
       "servo targets copy their terms");
     throws(() -> robotkit.core.JointTarget.servo(0, 0.0, 0.0, -1.0, 0.0, 0.0),
       "servo targets reject negative stiffness");
-    var servoHarness = new SimulationHarness(0.02);
-    var servoRuntime = servoHarness.simulation.addRobot(RobotRuntimeCompiler.compile(restored, restoredProfile));
+    final servoHarness = SimulationHarness(0.02);
+    final servoRuntime = servoHarness.simulation.addRobot(RobotRuntimeCompiler.compile(restored, restoredProfile));
     servoRuntime.submitTargets([robotkit.core.JointTarget.servo(2, 0.4, 0.0, 100.0, 5.0, 0.0)], 1);
     servoHarness.step(Int64.ofInt(0));
     check(Math.abs(servoRuntime.snapshot().q.get(2) - 0.4) < 1e-9,
       "a servo target reaches the deterministic backend's joint");
     servoHarness.dispose();
-    var servoRecording = new RobotRecording();
+    final servoRecording = RobotRecording();
     servoRecording.recordCommand(RobotCommand.JointTargets([servo], null));
     switch roundTripRecording(servoRecording.entries[0]).event {
       case Command(JointTargets(targets, _)):
@@ -568,20 +568,20 @@ class ModelCodecAndImportTests {
         false;
     }, "RobotModel codec preserves capsule radius and half-length");
     equal(restored.links[0].collisionShapes[0].position[2], -0.2, "RobotModel codec preserves collision shape poses");
-    var shapeBlueprint = RobotRuntimeCompiler.compile(restored, restoredProfile);
+    final shapeBlueprint = RobotRuntimeCompiler.compile(restored, restoredProfile);
     equal(shapeBlueprint.linkCollisionShapes.length, 4, "every link collision shape compiles");
     equal(shapeBlueprint.linkCollisionShapes[3].link, 1, "compiled collision shapes keep their runtime link index");
-    var shapeHarness = new SimulationHarness(0.02);
+    final shapeHarness = SimulationHarness(0.02);
     shapeHarness.simulation.addRobot(shapeBlueprint);
     shapeHarness.step(Int64.ofInt(0));
     shapeHarness.dispose();
-    var badShape = RobotModelCodec.decode(encoded);
-    badShape.links[1].collisionShapes.push(new CollisionShape(CollisionGeometry.Sphere(0.0)));
-    check(hasDiagnostic(RobotRuntimeCompiler.validate(badShape, new robotkit.profile.RobotProfile()),
+    final badShape = RobotModelCodec.decode(encoded);
+    badShape.links[1].collisionShapes.push(CollisionShape(CollisionGeometry.Sphere(0.0)));
+    check(hasDiagnostic(RobotRuntimeCompiler.validate(badShape, robotkit.profile.RobotProfile()),
       "RK_COLLISION_SHAPE"),
       "compiler rejects a non-positive collision shape size");
     throws(() -> RobotModelCodec.encode(badShape), "codec rejects an invalid collision shape");
-    var unknownKindText = encodedText.contains('"1:Box"')
+    final unknownKindText = encodedText.contains('"1:Box"')
       ? encodedText.replace('"1:Box"', '"99:Cone"')
       : encodedText.contains('"2:Sphere"')
       ? encodedText.replace('"2:Sphere"', '"99:Cone"')
@@ -589,27 +589,27 @@ class ModelCodecAndImportTests {
     check(unknownKindText != encodedText, "fixture has a collision shape to mutate");
     throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(unknownKindText)),
       "codec rejects unknown collision shape kinds");
-    var floatingDefinition = configuredForkliftModel();
-    var floating = floatingDefinition.model;
-    var floatingProfile = floatingDefinition.profile;
+    final floatingDefinition = configuredForkliftModel();
+    final floating = floatingDefinition.model;
+    final floatingProfile = floatingDefinition.profile;
     floatingProfile.mobileBase = null;
     floatingProfile.forkMechanism = null;
     floating.floatingBase = true;
-    var floatingRestored = RobotModelCodec.decode(RobotModelCodec.encode(floating));
+    final floatingRestored = RobotModelCodec.decode(RobotModelCodec.encode(floating));
     equal(floatingRestored.floatingBase, true, "v6 RobotModel preserves a floating base");
-    var floatingBlueprint = RobotRuntimeCompiler.compile(floatingRestored, floatingProfile);
+    final floatingBlueprint = RobotRuntimeCompiler.compile(floatingRestored, floatingProfile);
     equal(floatingBlueprint.floatingBase, true, "a floating base compiles into the blueprint");
     equal(floatingBlueprint.nativeValue().get_floating_base(), 1, "a floating base reaches the native blueprint");
     equal(RobotRuntimeCompiler.compile(restored, restoredProfile).nativeValue().get_floating_base(),
       0,
       "a fixed base stays kinematic in the native blueprint");
-    var wheeledFloatingDefinition = configuredForkliftModel();
-    var wheeledFloating = wheeledFloatingDefinition.model;
-    var wheeledFloatingProfile = wheeledFloatingDefinition.profile;
+    final wheeledFloatingDefinition = configuredForkliftModel();
+    final wheeledFloating = wheeledFloatingDefinition.model;
+    final wheeledFloatingProfile = wheeledFloatingDefinition.profile;
     wheeledFloating.floatingBase = true;
     check(hasDiagnostic(RobotRuntimeCompiler.validate(wheeledFloating, wheeledFloatingProfile), "RK_FLOATING_MOBILE"),
       "a floating base cannot also be a wheeled mobile base");
-    var badFloatingText = encodedText.replace('["4:floatingBase",false]', '["4:floatingBase",null]');
+    final badFloatingText = encodedText.replace('["4:floatingBase",false]', '["4:floatingBase",null]');
     check(badFloatingText != encodedText, "fixture has floatingBase field to mutate");
     throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(badFloatingText)),
       "v17 RobotModel rejects null floatingBase field");
@@ -630,21 +630,21 @@ class ModelCodecAndImportTests {
   }
 
   static function testUnifiedCollisionShapes():Void {
-    var model = new RobotModel("convex-codec");
-    var link = model.addLink(new Link("base"));
-    var points = [for (i in 0...8) for (axis in 0...3)((i >> axis) & 1) == 0 ? -0.1 : 0.1];
-    var shape = new CollisionShape(CollisionGeometry.Convex(points),
+    final model = RobotModel("convex-codec");
+    final link = model.addLink(Link("base"));
+    final points = [for (i in 0...8) for (axis in 0...3)((i >> axis) & 1) == 0 ? -0.1 : 0.1];
+    final shape = CollisionShape(CollisionGeometry.Convex(points),
       [0.2, 0.3, 0.4],
       [0.0, 0.0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)]) {
         name = "part",
         inflation = 0.005,
-        surface = new ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9),
+        surface = ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9),
         contact = ShapeContact.PairsAndEnvironment
       };
     link.collisionShapes.push(shape);
-    var encoded = RobotModelCodec.encode(model);
-    var restored = RobotModelCodec.decode(encoded).links[0].collisionShapes[0];
-    var surface:ContactSurface = restored.surface ?? throw new Exception("Missing surface");
+    final encoded = RobotModelCodec.encode(model);
+    final restored = RobotModelCodec.decode(encoded).links[0].collisionShapes[0];
+    final surface:ContactSurface = restored.surface ?? throw Exception("Missing surface");
     check(restored.name == "part" && restored.inflation == 0.005
       && restored.contact == ShapeContact.PairsAndEnvironment && surface.frictionDimensions == 4,
       "convex link shapes retain inflation, identity and contact response");
@@ -654,7 +654,7 @@ class ModelCodecAndImportTests {
       case _:
         false;
     }, "convex link geometry roundtrips without changing its points");
-    var posed = restored.convexVertices();
+    final posed = restored.convexVertices();
     check(Math.abs(posed[0] - 0.3) < 1e-12 && Math.abs(posed[1] - 0.2) < 1e-12 && Math.abs(posed[2] - 0.3) < 1e-12,
       "convex points include their shape's rotated and translated pose");
     throws(() -> RobotModelCodec.decode(std.bytes.Bytes
@@ -665,7 +665,7 @@ class ModelCodecAndImportTests {
       CollisionGeometry.HalfSpace(0, 0, 1, 0),
       CollisionGeometry.HeightField(1, 1, [0.0, 0, 0, 0], 2, -1)
     ]) {
-      check(new CollisionShape(geometry).validate() != null,
+      check(CollisionShape(geometry).validate() != null,
         "scene geometry is rejected on links");
     }
     shape.inflation = -0.001;
@@ -673,29 +673,29 @@ class ModelCodecAndImportTests {
   }
 
   static function testBrakeModel():Void {
-    var model = new RobotModel("braked-servo");
-    var root = model.addLink(new Link("base", "base"));
-    var rotor = model.addLink(new Link("rotor", "rotor"));
+    final model = RobotModel("braked-servo");
+    final root = model.addLink(Link("base", "base"));
+    final rotor = model.addLink(Link("rotor", "rotor"));
     rotor.mass = 1;
     rotor.inertiaTensor = [0.01, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0, 0.0, 0.01];
-    var joint = model.addJoint(new Joint("shaft", JointType.Continuous, root, rotor, "shaft"));
-    joint.limits = new JointLimits(-100, 100, 20, 5);
-    var motor = model.addActuator(new Actuator("motor", 5, 20, Transmission.SimpleTransmission(joint.id, 1, 0)));
-    motor.drive = new ServoDrive(2, 5, 10, 20, 0.001, 1000);
+    final joint = model.addJoint(Joint("shaft", JointType.Continuous, root, rotor, "shaft"));
+    joint.limits = JointLimits(-100, 100, 20, 5);
+    final motor = model.addActuator(Actuator("motor", 5, 20, Transmission.SimpleTransmission(joint.id, 1, 0)));
+    motor.drive = ServoDrive(2, 5, 10, 20, 0.001, 1000);
     motor.servoStiffness = 1000;
     motor.servoDamping = 10;
     motor.positionLoopRate = 2000;
-    var contact = model.addSensor(new Sensor("released", "brake_released", 0, "released"));
+    final contact = model.addSensor(Sensor("released", "brake_released", 0, "released"));
     contact.joint = joint.id;
-    model.brakes.push(new robotkit.model.Brake("brake", joint.id, "brake.release", contact.id, 4, 0.05, 0.03, 250, 30));
-    var profile = new robotkit.profile.RobotProfile();
-    var blueprint = RobotRuntimeCompiler.compile(model, profile);
+    model.brakes.push(robotkit.model.Brake("brake", joint.id, "brake.release", contact.id, 4, 0.05, 0.03, 250, 30));
+    final profile = robotkit.profile.RobotProfile();
+    final blueprint = RobotRuntimeCompiler.compile(model, profile);
     check(blueprint.brakes.length == 1 && blueprint.brakePhysics.length == 1
       && blueprint.brakes[0].joint == 0 && blueprint.brakePhysics[0].holdingEffort == 4
       && blueprint.channels.length == 1 && blueprint.channels[0].keepOnStop,
       "authored brake compiles to separate controller policy and physical device settings");
-    var encoded = RobotModelCodec.encode(model);
-    var restored = RobotModelCodec.decode(encoded);
+    final encoded = RobotModelCodec.encode(model);
+    final restored = RobotModelCodec.decode(encoded);
     check(restored.brakes.length == 1 && restored.brakes[0].applicationDelay == 0.03
       && restored.brakes[0].releaseTimeoutMs
       == 250 && RobotModelCodec.encode(restored).toString() == encoded.toString(),
@@ -708,7 +708,7 @@ class ModelCodecAndImportTests {
       "a contact on another joint cannot admit the braked servo");
     throws(() -> RobotModelCodec.encode(model), "saved brake data rejects a contact on another joint");
     contact.joint = joint.id;
-    model.brakes.push(new robotkit.model.Brake("second",
+    model.brakes.push(robotkit.model.Brake("second",
       joint.id, "second.release", contact.id, 4, 0.05, 0.03, 250, 30));
     check(RobotRuntimeCompiler.validate(model, profile).length > 0,
       "duplicate physical joint and contact ownership are rejected");
@@ -717,23 +717,23 @@ class ModelCodecAndImportTests {
 
   /** Encoders are sensors on joints that read quantised counts, saved with the model and found through the motors that name them. */
   static function testEncoders():Void {
-    var model = new RobotModel("encoded");
-    var base = model.addLink(new Link("base"));
-    var arm = model.addLink(new Link("arm"));
-    var turn = model.addJoint(new Joint("turn", JointType.Continuous, base, arm));
-    turn.limits = new JointLimits(-1e9, 1e9);
-    var servo = new Actuator("servo", null, null, Transmission.SimpleTransmission("turn", 1.0, 0.0));
-    servo.drive = new ServoDrive(0.3, 1.2, 100.0, 200.0, 1e-5, 2048.0);
+    final model = RobotModel("encoded");
+    final base = model.addLink(Link("base"));
+    final arm = model.addLink(Link("arm"));
+    final turn = model.addJoint(Joint("turn", JointType.Continuous, base, arm));
+    turn.limits = JointLimits(-1e9, 1e9);
+    final servo = Actuator("servo", null, null, Transmission.SimpleTransmission("turn", 1.0, 0.0));
+    servo.drive = ServoDrive(0.3, 1.2, 100.0, 200.0, 1e-5, 2048.0);
     model.addActuator(servo);
-    var plain = RobotModelCodec.encode(model).toString();
+    final plain = RobotModelCodec.encode(model).toString();
     check(plain.contains('"13:encoders",null'), "a model without encoders writes null");
     check(model.encoderFor(servo) == null, "feedback requires a wired encoder sensor");
-    var shaft = model.addEncoder(robotkit.model.Encoder.perRevolution("shaft",
+    final shaft = model.addEncoder(robotkit.model.Encoder.perRevolution("shaft",
       "turn",
       robotkit.model.EncoderKind.Incremental,
       4096.0,
       true));
-    var absolute = model.addEncoder(robotkit.model.Encoder.perRevolution("pulley",
+    final absolute = model.addEncoder(robotkit.model.Encoder.perRevolution("pulley",
       "turn",
       robotkit.model.EncoderKind.Absolute,
       1024.0));
@@ -741,7 +741,7 @@ class ModelCodecAndImportTests {
     servo.efficiency = 0.85;
     check(model.encoderFor(servo) == shaft, "a motor that names an encoder reads that one");
     check(RobotModelCodec.encode(model).toString() != plain, "encoders are saved");
-    var restored = RobotModelCodec.decode(RobotModelCodec.encode(model));
+    final restored = RobotModelCodec.decode(RobotModelCodec.encode(model));
     check(restored.encoders.length == 2 && restored.encoders[0].index
       && !restored.encoders[1].index && restored.encoders[1].kind == robotkit.model.EncoderKind.Absolute
       && restored.actuators[0].encoder == "shaft" && restored.actuators[0].efficiency == 0.85
@@ -756,8 +756,8 @@ class ModelCodecAndImportTests {
     model.encoders.pop();
 
     // Counts are whole counts from power-up (incremental) or from zero (absolute); an index pulse marks each turn.
-    var power = 0.3;
-    var counted = new robotkit.model.EncoderReading(shaft, power);
+    final power = 0.3;
+    final counted = robotkit.model.EncoderReading(shaft, power);
     counted.sample(power + 2.0 * Math.PI * 2.5);
     equal(counted.count, 4096.0 * 2.5, "an incremental encoder counts from where it powered up");
     check(counted.indexPulses == 2, "and passes an index pulse each turn");
@@ -765,14 +765,14 @@ class ModelCodecAndImportTests {
     equal(counted.count, 0.0, "a tenth of a count reads as none");
     counted.sample(power + 0.6 * shaft.resolution());
     equal(counted.count, 1.0, "and 0.6 of one as one");
-    var counts = new robotkit.model.EncoderReading(absolute, power);
+    final counts = robotkit.model.EncoderReading(absolute, power);
     counts.sample(1.0);
     equal(counts.count,
       Math.fround(1.0 * 1024.0 / (2.0 * Math.PI)), "an absolute encoder counts from the joint's zero");
     check(Math.abs(counts.position() - 1.0) <= 0.5 * absolute.resolution(),
       "its position is within half a count of the joint's");
     var invalid = false;
-    try new robotkit.model.Encoder("bad",
+    try robotkit.model.Encoder("bad",
       "turn", robotkit.model.EncoderKind.Incremental, 0.0) catch (_:Exception) invalid = true;
     check(invalid, "an encoder needs a resolution");
   }
@@ -788,7 +788,7 @@ class ModelCodecAndImportTests {
       path = std.fs.Files.workingDirectory().toString()
         + "/fixtures/mjcf/walker.robot.json";
     }
-    var model = RobotModelCodec.decode(std.fs.Files.read(path).unwrap());
+    final model = RobotModelCodec.decode(std.fs.Files.read(path).unwrap());
     equal(model.floatingBase, true, "an MJCF free joint imports as a floating base");
     equal(model.links.length, 4, "every MJCF body imports as a link");
     var mass = 0.0;
@@ -796,7 +796,9 @@ class ModelCodecAndImportTests {
     equal(mass, 15.5, "imported link masses match the MJCF inertials");
     equal(model.links[0].inertiaTensor[4], 0.2, "diagonal inertia keeps its axes");
     equal(model.links[0].centerOfMass[2], 0.05, "centre of mass stays in the link frame");
-    var hip = model.joints[0], knee = model.joints[1], foot = model.joints[2];
+    final hip = model.joints[0];
+    final knee = model.joints[1];
+    final foot = model.joints[2];
     equal(hip.type, JointType.Revolute, "a limited hinge imports as revolute");
     equal(hip.limits.lower, -Math.PI / 2, "degree ranges convert to radians");
     equal(hip.limits.effort, 40.0, "actuatorfrcrange from a default class becomes the joint effort");
@@ -808,18 +810,18 @@ class ModelCodecAndImportTests {
     check(model.links[0].collisionShapes[0].contact == ShapeContact.Layers,
       "a geom with contact bits collides by layers");
     equal(model.contactPairs.length, 2, "pairs between robot geoms become contact pairs");
-    var toePair = model.contactPairs[0];
+    final toePair = model.contactPairs[0];
     check(toePair.linkA == "link/torso"
       && toePair.linkB == "link/left_foot" && toePair.shapeB == 0 && toePair.surface.friction[0] == 0.8
       && toePair.surface.frictionDimensions == 4 && toePair.surface.contactTimeConstant == 0.01,
       "a contact pair keeps its own surface");
-    equal(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).contactPairs[0].shapeB,
+    equal(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()).contactPairs[0].shapeB,
       3,
       "compiled contact pairs index the robot's shapes in link order");
     equal(knee.parentFramePosition[2], -0.38, "the joint frame sits at the joint anchor in the parent");
     equal(knee.childFramePosition[2], 0.02, "the joint frame sits at the joint anchor in the child");
     equal(foot.type, JointType.Fixed, "a jointless body attaches through a fixed joint");
-    var thigh = model.links[1].collisionShapes[0];
+    final thigh = model.links[1].collisionShapes[0];
     check(switch thigh.geometry {
       case CollisionGeometry.Capsule(radius, half):
         radius == 0.05 && half == 0.2;
@@ -840,7 +842,7 @@ class ModelCodecAndImportTests {
     equal(model.sensors.length, 1, "one IMU per sensor site");
     check(model.sensors[0].frame == model.frames[0], "the IMU mounts on its site frame");
     equal(model.frames[0].position[0], 0.02, "the IMU frame keeps the site position");
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     equal(blueprint.floatingBase, true, "the imported walker compiles with a floating base");
     equal(blueprint.linkCollisionShapes.length, 5, "every imported collision shape compiles");
   }
@@ -852,8 +854,8 @@ class ModelCodecAndImportTests {
       path = std.fs.Files.workingDirectory().toString()
         + "/fixtures/urdf/walker.urdf";
     }
-    var loaded = robotkit.model.urdf.UrdfLoader.load(std.fs.Files.readText(path).unwrap());
-    var model = loaded.model;
+    final loaded = robotkit.model.urdf.UrdfLoader.load(std.fs.Files.readText(path).unwrap());
+    final model = loaded.model;
     equal(model.name, "walker-urdf", "URDF robot name");
     equal(model.floatingBase, true, "a floating joint from world sets a floating base");
     equal(model.links.length, 4, "the world link is dropped");
@@ -882,7 +884,9 @@ class ModelCodecAndImportTests {
     equal(model.links[3].mass,
       robotkit.model.urdf.UrdfLoader.PLACEHOLDER_MASS,
       "a link without inertial gets a placeholder mass");
-    var hip = model.joints[0], knee = model.joints[1], toe = model.joints[2];
+    final hip = model.joints[0];
+    final knee = model.joints[1];
+    final toe = model.joints[2];
     equal(hip.axis[1], 1.0, "joint axes are normalised");
     equal(hip.limits.effort, 40.0, "limit effort is kept");
     equal(hip.parentFramePosition[1], 0.1, "the joint origin places the child frame in the parent");
@@ -900,17 +904,17 @@ class ModelCodecAndImportTests {
         jointId == hip.id && ratio == 2.0;
     }, "mechanical reduction becomes the transmission ratio");
     equal(model.actuators[0].maxEffort, 20.0, "actuator effort is the joint effort over the reduction");
-    var warned = loaded.warnings.join("\n");
+    final warned = loaded.warnings.join("\n");
     equal(hip.damping, 0.5, "URDF dynamics damping becomes joint damping");
     check(warned.contains("placeholder") && warned.contains("foot.stl"),
       "skipped and approximated elements are reported");
     equal(RobotModelCodec.decode(RobotModelCodec.encode(model)).links.length,
       4,
       "a loaded URDF round-trips through the RobotModel codec");
-    equal(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()).linkCollisionShapes.length,
+    equal(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()).linkCollisionShapes.length,
       3,
       "a loaded URDF compiles");
-    var zeroEffort = robotkit.model.urdf.UrdfLoader
+    final zeroEffort = robotkit.model.urdf.UrdfLoader
       .load("<robot name='zero'><link name='a'/><link name='b'/><joint name='j' type='revolute'><parent link='a'/><child link='b'/><limit lower='-1' upper='1' effort='0' velocity='1'/></joint></robot>")
       .model;
     check(zeroEffort.joints[0].limits.effort == null,

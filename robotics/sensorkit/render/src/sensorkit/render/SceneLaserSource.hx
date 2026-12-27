@@ -9,28 +9,21 @@ import sensorkit.LaserDeliveryQueue.LaserDeliverySample;
 
 /** One rendered sensor epoch, paced and delivered on the host's source clock. */
 class SceneLaserSource<T> {
-  public final sensor:SceneLaserProfiler;
-  public final frame:String;
-  public final clock:String;
   public final periodSeconds:Float;
-  public final latencySeconds:Float;
   final queue:LaserDeliveryQueue<T>;
   var sequence:Int = 0;
   var nextCapture:Float = 0;
   var lastNow:Float = -1;
 
-  public function new(sensor:SceneLaserProfiler, frame:String, clock:String, rateHz:Float, latencySeconds:Float,
+  public function new(public final sensor:SceneLaserProfiler, public final frame:String, public final clock:String,
+      rateHz:Float, public final latencySeconds:Float,
       capacity:Int = 32) {
     if (frame == "" || !Math.isFinite(rateHz) || rateHz <= 0 || !Math.isFinite(latencySeconds)
       || latencySeconds < 0) {
       throw "Invalid rendered laser source configuration";
     }
-    this.sensor = sensor;
-    this.frame = frame;
-    this.clock = clock;
     periodSeconds = 1 / rateHz;
-    this.latencySeconds = latencySeconds;
-    queue = new LaserDeliveryQueue<T>(clock, capacity);
+    queue = LaserDeliveryQueue<T>(clock, capacity);
   }
 
   /** A missed sample is not synthesized from a later plant pose. */
@@ -44,7 +37,7 @@ class SceneLaserSource<T> {
       captureView:SceneView, context:T):Bool {
     if (!captureDue(now)) return false;
     if (context == null) throw "Rendered laser source needs capture-time plant view and context";
-    var profile = sensor.capture(renderer, snapshot, cameraWorld, frame, sequence + 1, now, now + latencySeconds,
+    final profile = sensor.capture(renderer, snapshot, cameraWorld, frame, sequence + 1, now, now + latencySeconds,
       clock, captureView);
     queue.enqueue(profile, context);
     sequence++;

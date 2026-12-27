@@ -14,9 +14,9 @@ import std.test.Expect;
   ];
   for (i in 0...models.length) {
     final plan = FramingPipeline.load(models[i]).unwrap();
-    final fit = new HousingFitout(plan.building);
+    final fit = HousingFitout(plan.building);
     final m = HousingMeasures.read(plan).unwrap();
-    final c = new HousingCost(m, prices);
+    final c = HousingCost(m, prices);
     Expect.equal(c.get("kitchen_bath_package"), 13040.0);
     Expect.equal(c.get("self_house"), [125544.59, 125173.86, 125169.11][i]);
     Expect.equal(m.get("members"), 817.0);
@@ -46,5 +46,5 @@ import std.test.Expect;
   final source = Embed.text("../../examples/housing-t2-k2.hxon");
   final plan = FramingPipeline.load(source.replace("x = 2489mm\n        y = 3541mm",
     "x = 2529mm\n        y = 3541mm")).unwrap();
-  Expect.that(new HousingFitout(plan.building).csv().isErr());
+  Expect.that(HousingFitout(plan.building).csv().isErr());
 }

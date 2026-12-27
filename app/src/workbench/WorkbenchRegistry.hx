@@ -28,8 +28,8 @@ class WorkbenchRegistry {
   /** Throws for an empty id or one already registered, leaving the registry unchanged. */
   public function register(workbench:Workbench):Void {
     final id = workbench.descriptor().id;
-    if (id == "") throw new Exception("A workbench needs an id");
-    if (byId(id) != null) throw new Exception('Workbench "$id" is already registered');
+    if (id == "") throw Exception("A workbench needs an id");
+    if (byId(id) != null) throw Exception('Workbench "$id" is already registered');
     workbenches.push(workbench);
   }
 
@@ -128,7 +128,7 @@ class WorkbenchRegistry {
     for (w in workbenches) {
       if (!w.active()) continue;
       final view = w.viewportHeader(host, availableWidth);
-      if (view != null) out.push(new Keyed('wb-header:${w.descriptor().id}', view));
+      if (view != null) out.push(Keyed('wb-header:${w.descriptor().id}', view));
     }
     return out;
   }
@@ -139,7 +139,7 @@ class WorkbenchRegistry {
     for (w in workbenches) {
       if (!w.active()) continue;
       final view = w.viewportFooter(host);
-      if (view != null) out.push(new Keyed('wb-footer:${w.descriptor().id}', view));
+      if (view != null) out.push(Keyed('wb-footer:${w.descriptor().id}', view));
     }
     return out;
   }

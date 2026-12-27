@@ -8,11 +8,12 @@ import std.bytes.Bytes;
 /** Physical stock loading probe; registration and automatic handling are separate mission work. */
 class BendingStockPreview {
   public static function preview():Bytes {
-    var part = new BendingPartPlan(1), cell = new BendingControllers(part, Reach1300, 450, 550);
-    cell.addComponent("stockTable", new MillPanel(300, 300, 800), AssemblyFrames.translation(-950, -950, 0));
-    cell.addComponent("blank", new BendingBlank(part.sheet),
+    final part = BendingPartPlan(1);
+    final cell = BendingControllers(part, Reach1300, 450, 550);
+    cell.addComponent("stockTable", MillPanel(300, 300, 800), AssemblyFrames.translation(-950, -950, 0));
+    cell.addComponent("blank", BendingBlank(part.sheet),
       AssemblyFrames.translation(-1000, -1000, 800 + part.sheet.thickness()));
-    var program = switch part.plan() {
+    final program = switch part.plan() {
       case Planned(value): value;
       case _: throw "Stock preview needs its press setup";
     };

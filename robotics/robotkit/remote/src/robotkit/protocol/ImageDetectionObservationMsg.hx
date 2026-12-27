@@ -61,7 +61,7 @@ import std.Int64;
   }
 
   public static function fromObservation(robotId:Int64, ordinal:Int64,
-      value:ImageDetectionObservation):ImageDetectionObservationMsg return new ImageDetectionObservationMsg(robotId,
+      value:ImageDetectionObservation):ImageDetectionObservationMsg return ImageDetectionObservationMsg(robotId,
     ordinal,
     value.producerId,
     value.pipelineId,
@@ -79,7 +79,7 @@ import std.Int64;
     [for (detection in value.detections) ImageDetectionMsg.fromDetection(detection)],
     value.droppedFrames);
 
-  public function toObservation():ImageDetectionObservation return new ImageDetectionObservation(producerId,
+  public function toObservation():ImageDetectionObservation return ImageDetectionObservation(producerId,
     pipelineId,
     sensorId,
     modelId,

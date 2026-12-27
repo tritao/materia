@@ -60,13 +60,13 @@ class ScrewdriverHeadBlueprint {
   static final MAX_SPEED:AngularVelocity = AngularVelocity.rpm(1200.0);
 
   static final SCREW_SPECS:Array<ScrewSizeSpec> = [
-    new ScrewSizeSpec("M3", Length.mm(3.0), Length.mm(5.5), Torque.nm(0.2), Torque.nm(1.1), Torque.nm(2.5),
+    ScrewSizeSpec("M3", Length.mm(3.0), Length.mm(5.5), Torque.nm(0.2), Torque.nm(1.1), Torque.nm(2.5),
       Torque.nm(1.8)),
-    new ScrewSizeSpec("M4", Length.mm(4.0), Length.mm(7.0), Torque.nm(0.8), Torque.nm(3.5), Torque.nm(5.5),
+    ScrewSizeSpec("M4", Length.mm(4.0), Length.mm(7.0), Torque.nm(0.8), Torque.nm(3.5), Torque.nm(5.5),
       Torque.nm(4.2)),
-    new ScrewSizeSpec("M5", Length.mm(5.0), Length.mm(8.5), Torque.nm(2.0), Torque.nm(6.0), Torque.nm(11.0),
+    ScrewSizeSpec("M5", Length.mm(5.0), Length.mm(8.5), Torque.nm(2.0), Torque.nm(6.0), Torque.nm(11.0),
       Torque.nm(8.5)),
-    new ScrewSizeSpec("M6", Length.mm(6.0), Length.mm(10.0), Torque.nm(4.0), Torque.nm(11.0), Torque.nm(25.0),
+    ScrewSizeSpec("M6", Length.mm(6.0), Length.mm(10.0), Torque.nm(4.0), Torque.nm(11.0), Torque.nm(25.0),
       Torque.nm(15.0))
   ];
 
@@ -97,9 +97,9 @@ class ScrewdriverHeadBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<ScrewdriverHeadParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid ScrewdriverHeadParams: $error');
+      case Err(error): throw Exception('Invalid ScrewdriverHeadParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -109,26 +109,26 @@ class ScrewdriverHeadBlueprint {
     final spec = screwSpec(size);
 
     if (spec == null) {
-      return new InterfaceState([
-        "screwSize" => new FieldControl(new ParameterHints(screwSizes(), null, null, false), true, true, Text("M4"))
+      return InterfaceState([
+        "screwSize" => FieldControl(ParameterHints(screwSizes(), null, null, false), true, true, Text("M4"))
       ], [
-        new ComponentDiagnostic("screwdriver.screw-size.unknown", "screwSize", 'Unknown screw size "$size"', Error)
+        ComponentDiagnostic("screwdriver.screw-size.unknown", "screwSize", 'Unknown screw size "$size"', Error)
       ]);
     }
 
     final controls:Map<String, FieldControl> = [
-      "screwSize" => new FieldControl(new ParameterHints(screwSizes(), null, null, false), true, true, Text("M4")),
-      "maxTorqueNm" => new FieldControl(new ParameterHints([], spec.minTorque.toNm(), spec.maxTorque.toNm(), false),
+      "screwSize" => FieldControl(ParameterHints(screwSizes(), null, null, false), true, true, Text("M4")),
+      "maxTorqueNm" => FieldControl(ParameterHints([], spec.minTorque.toNm(), spec.maxTorque.toNm(), false),
         true, true, Number(spec.defaultTorque.toNm(), Torque.DIMENSION))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (Torque.nm(maxTorqueNm) > spec.yieldWarningTorque) {
-      findings.push(new ComponentDiagnostic("screwdriver.torque.high-for-screw", "maxTorqueNm",
+      findings.push(ComponentDiagnostic("screwdriver.torque.high-for-screw", "maxTorqueNm",
         'Torque ${maxTorqueNm} Nm exceeds typical ISO 8.8 yield threshold (${spec.yieldWarningTorque.toNm()} Nm) for $size',
         Warning));
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -206,7 +206,7 @@ class ScrewdriverHeadBlueprint {
     final mountBoltFace = BoltedFaceFacet.clamped("mount", mountPose,
       BoltedFaceFacet.boltCircleHoles(Length.mm(50.0), 4, Angle.deg(45.0)), Length.mm(6.6), Length.mm(12.0), "M6",
       null, true, false, null, "mount");
-    final motorFacet = new MotorDriveFacet('ec-driver-${params.screwSize}', power, ratedTorque, peakTorque,
+    final motorFacet = MotorDriveFacet('ec-driver-${params.screwSize}', power, ratedTorque, peakTorque,
       RATED_SPEED, MAX_SPEED, false, "IP40", BUS_VOLTAGE, current, "bit_tip", "mount");
 
     final noseCode = params.hasVacuumNose ? "VAC" : "BLW";
@@ -227,14 +227,14 @@ class ScrewdriverHeadBlueprint {
       final suctionArea = vacuumNoseArea(spec);
       facets.push(PneumaticFacet.suction(suctionArea, Torque.nm(0.25), "air_in", "bit_tip").toFacet());
     }
-    facets.push(new BlueprintFacet("machinekit.screwdriver-spec", [
+    facets.push(BlueprintFacet("machinekit.screwdriver-spec", [
       "screwSize" => Text(params.screwSize),
       "maxTorqueNm" => Number(maxTorqueNmVal, Torque.DIMENSION),
       "strokeMm" => Number(strokeMmVal, Length.DIMENSION),
       "hasVacuumNose" => Boolean(params.hasVacuumNose),
       "bitTipZMm" => Number(MechanismHelpers.round3(bitTipZ), Length.DIMENSION)
     ]));
-    facets.push(new BlueprintFacet("materialkit.material", [
+    facets.push(BlueprintFacet("materialkit.material", [
       "id" => Text("aluminum-6061"),
       "bit" => Text("tool-steel-s2")
     ]));
@@ -245,6 +245,6 @@ class ScrewdriverHeadBlueprint {
     }
 
     final findings = describe(inputs, _host).findings;
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 }

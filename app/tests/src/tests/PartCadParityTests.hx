@@ -89,16 +89,18 @@ class PartCadParityTests {
   }
 
   static function viewCubeTrack():Void {
-    final cube = new ViewportOrientationCube();
+    final cube = ViewportOrientationCube();
     defer cube.dispose();
-    final camera = new PerspectiveCamera();
+    final camera = PerspectiveCamera();
     camera.setAngle(ViewportOrientationCube.ISO.yaw, ViewportOrientationCube.ISO.pitch);
     camera.setTarget(0.0, 0.0, 0.0, 0.5);
-    final w = 1000.0, h = 700.0;
+    final w = 1000.0;
+    final h = 700.0;
 
     // Scan top-right cube box to verify TOP, FRONT, RIGHT faces and ISO pill are all hittable from isometric view.
-    final seen = new Map<String, Bool>();
-    var topHitX = -1.0, topHitY = -1.0;
+    final seen = Map<String, Bool>();
+    var topHitX = -1.0;
+    var topHitY = -1.0;
     var y = 6.0;
     while (y < 140.0) {
       var x = w - 130.0;
@@ -131,10 +133,10 @@ class PartCadParityTests {
     // Verify SceneAddMenu creates HXON parts (`editor.new-part`) instead of legacy JSON `cad-part`.
     var invokedNewPart = false;
     var invokedLegacyPart = false;
-    final commands = new CommandRegistry();
-    commands.register(new Command("editor.new-part", "New part", () -> invokedNewPart = true));
-    commands.register(new Command("scene.create-part", "Add empty CAD part", () -> invokedLegacyPart = true));
-    final items = SceneAddMenu.items(commands, new CommandContext(new EditorDocument("test")), () -> {});
+    final commands = CommandRegistry();
+    commands.register(Command("editor.new-part", "New part", () -> invokedNewPart = true));
+    commands.register(Command("scene.create-part", "Add empty CAD part", () -> invokedLegacyPart = true));
+    final items = SceneAddMenu.items(commands, CommandContext(EditorDocument("test")), () -> {});
     final newPartItem = items.find(item -> item.label == "New part");
     check(newPartItem != null, "SceneAddMenu offers New part for modern .part.hxon authoring");
     check(items.find(item -> item.label == "Empty part") == null,
@@ -144,17 +146,18 @@ class PartCadParityTests {
   }
 
   static function partHandlesTrack():Void {
-    final owner = new EditorDocument("test");
+    final owner = EditorDocument("test");
     final source = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n');
     final part = HxonPartProject.open(source, owner);
     defer part.close();
-    final handles = new PartHandles(part, part.scene);
+    final handles = PartHandles(part, part.scene);
     defer handles.dispose();
 
-    final camera = new PerspectiveCamera();
+    final camera = PerspectiveCamera();
     camera.setAngle(-Math.PI / 4, 0.6);
     camera.setTarget(0.0, 0.0, 0.0, 0.25);
-    final w = 900.0, h = 650.0;
+    final w = 900.0;
+    final h = 650.0;
 
     check(handles.activeHandles().length == 0, "No handles when no feature draft is open");
 
@@ -186,7 +189,7 @@ class PartCadParityTests {
   }
 
   static function datumGeometryTrack():Void {
-    final owner = new EditorDocument("test");
+    final owner = EditorDocument("test");
     final source = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n');
     final part = HxonPartProject.open(source, owner);
     defer part.close();
@@ -228,7 +231,7 @@ class PartCadParityTests {
   }
 
   static function sheetMetalTrack():Void {
-    final owner = new EditorDocument("test");
+    final owner = EditorDocument("test");
     final part = HxonPartProject.open(rectSketchSource(), owner);
     defer part.close();
 
@@ -253,7 +256,7 @@ class PartCadParityTests {
     }
     check(sideFaceIdx >= 0, "Found +X wall-side face on sheetBase");
     part.scene.select(part.objectId);
-    part.scene.selection.pickedFace = new PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
+    part.scene.selection.pickedFace = PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
     check(part.canAddSheetFlange(), "Picked wall-side face enables addSheetFlange");
     switch part.addSheetFlange(25.0, 90.0, 2.0) {
       case Ok(true):
@@ -276,7 +279,7 @@ class PartCadParityTests {
   }
 
   static function sketcherUnlocksTrack():Void {
-    final owner = new EditorDocument("test");
+    final owner = EditorDocument("test");
     final source = 'part "MultiBody" #mb1 {\n'
       + '  length_unit = "mm"\n'
       + '  block "Left Block" #b1 { x = 20mm y = 20mm z = 10mm }\n'
@@ -336,17 +339,18 @@ class PartCadParityTests {
   }
 
   static function manifoldLiveDragTrack():Void {
-    final owner = new EditorDocument("test");
+    final owner = EditorDocument("test");
     final source = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n');
     final part = HxonPartProject.open(source, owner);
     defer part.close();
-    final handles = new PartHandles(part, part.scene);
+    final handles = PartHandles(part, part.scene);
     defer handles.dispose();
 
-    final camera = new PerspectiveCamera();
+    final camera = PerspectiveCamera();
     camera.setAngle(-Math.PI / 4, 0.6);
     camera.setTarget(0.0, 0.0, 0.0, 0.25);
-    final w = 900.0, h = 650.0;
+    final w = 900.0;
+    final h = 650.0;
 
     final padIdx = part.timeline.map(s -> s.id).indexOf("b1");
     check(padIdx >= 0 && part.beginFeature(padIdx), "Opens Pad draft for Manifold live-drag");
@@ -382,7 +386,7 @@ class PartCadParityTests {
     // 3. B-Rep-only fillet feature gracefully falls back to exact OCCT preview without error.
     final filletSource = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'
       + '  fillet "Top Fillet" #b2 { source = "b1" radius = 1mm edge_position = "max" edge_axis = [0, 0, 1] expected_count = 4 }\n');
-    final filletPart = HxonPartProject.open(filletSource, new EditorDocument("test-fillet"));
+    final filletPart = HxonPartProject.open(filletSource, EditorDocument("test-fillet"));
     defer filletPart.close();
     final filletIdx = filletPart.timeline.map(s -> s.id).indexOf("b2");
     check(filletIdx >= 0 && filletPart.beginFeature(filletIdx), "Opens Fillet draft");
@@ -407,7 +411,7 @@ class PartCadParityTests {
     check(ViewportHandleGizmo.parseNumericKey(UiKey.Minus) == "-", "parseNumericKey parses minus");
     check(ViewportHandleGizmo.parseNumericKey(UiKey.A) == null, "parseNumericKey ignores letters");
 
-    final cam = new PerspectiveCamera();
+    final cam = PerspectiveCamera();
     cam.setAngle(-Math.PI / 4, 0.6);
     cam.setTarget(0.0, 0.0, 0.0, 0.25);
     final arrow = ViewportHandleGizmo.projectScreenArrow([0.0, 0.0, 0.0], [0.0, 0.0, 1.0], 58.0, cam, 900.0, 650.0);
@@ -418,7 +422,7 @@ class PartCadParityTests {
     // 2. Generalized ViewportClipPlane & SectionClipState.
     final kept = ViewportClipPlane.keepingBehindCamera(0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0);
     check(kept != null && kept.nz < -0.99, "keepingBehindCamera faces away from +Z camera");
-    final sec = new SectionClipState();
+    final sec = SectionClipState();
     check(!sec.active && sec.clipPlane(0.0, 0.0, 0.0) == null, "SectionClipState starts inactive");
     sec.enable(2, 0.05, false);
     final rev1 = sec.revision;
@@ -433,8 +437,8 @@ class PartCadParityTests {
     check(!sec.active && sec.clipPlane(0.0, 0.0, 0.0) == null, "disable clears active section plane");
 
     // 3. Composable ViewportOverlayStack key aggregation and lifecycle.
-    final stack = new ViewportOverlayStack();
-    final stub = new StubOverlayLayer();
+    final stack = ViewportOverlayStack();
+    final stub = StubOverlayLayer();
     check(stack.count() == 0 && stack.key() == "0", "Empty overlay stack key is 0");
     stack.add(stub);
     stack.add(stub); // deduplicated
@@ -444,10 +448,10 @@ class PartCadParityTests {
     check(stack.remove(stub) && stack.count() == 0, "Overlay stack removes layer cleanly");
 
     // 4. Unified SceneCadFeatures sheet-metal routing on `.part.hxon` (retiring legacy cad-part path).
-    final part = HxonPartProject.open(rectSketchSource(), new EditorDocument("test-unified-sheet"));
+    final part = HxonPartProject.open(rectSketchSource(), EditorDocument("test-unified-sheet"));
     defer part.close();
     check(SceneCadFeatures.canCreateSheetBase(part.scene), "SceneCadFeatures.canCreateSheetBase works on .part.hxon");
-    final stock = new SheetMaterial("steel.mild", 2.0);
+    final stock = SheetMaterial("steel.mild", 2.0);
     check(SceneCadFeatures.createSheetBase(part.scene, stock),
       "SceneCadFeatures.createSheetBase creates .part.hxon sheetBase");
     check(part.isSheetPart, "Part becomes sheet-metal via unified SceneCadFeatures");
@@ -468,7 +472,7 @@ class PartCadParityTests {
       }
     }
     part.scene.select(part.objectId);
-    part.scene.selection.pickedFace = new PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
+    part.scene.selection.pickedFace = PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
     check(SceneCadFeatures.canCreateSheetFlange(part.scene),
       "SceneCadFeatures.canCreateSheetFlange works on .part.hxon");
     check(SceneCadFeatures.createSheetFlange(part.scene, Millimetres.of(20.0), Radians.of(Math.PI * 0.5),
@@ -479,10 +483,12 @@ class PartCadParityTests {
   static function asyncAndPrefixPreviewTrack():Void {
     // 1. Zero-reparse template mutation & material color preservation across repeated fast drag ticks.
     final padPart = HxonPartProject.open(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'),
-      new EditorDocument("test-template"));
+      EditorDocument("test-template"));
     defer padPart.close();
     final initialObj = padPart.scene.object(padPart.objectId) ?? throw "Missing initial part object";
-    final origR = initialObj.red, origG = initialObj.green, origB = initialObj.blue;
+    final origR = initialObj.red;
+    final origG = initialObj.green;
+    final origB = initialObj.blue;
 
     final padIdx = padPart.timeline.map(s -> s.id).indexOf("b1");
     check(padIdx >= 0 && padPart.beginFeature(padIdx), "Opens pad draft for zero-reparse template test");
@@ -523,7 +529,7 @@ class PartCadParityTests {
       + '  }\n'
       + '  extrude "Pocket" #e2 { source = #s2 operation = "pocket" amount = 4mm }\n'
       + '}\n';
-    final prefixPart = HxonPartProject.open(filletedPocketSource, new EditorDocument("test-prefix-fillet"));
+    final prefixPart = HxonPartProject.open(filletedPocketSource, EditorDocument("test-prefix-fillet"));
     defer prefixPart.close();
     final pocketIdx = prefixPart.timeline.map(s -> s.id).indexOf("e2");
     check(pocketIdx >= 0 && prefixPart.beginFeature(pocketIdx), "Opens pocket draft downstream of fillet");
@@ -540,8 +546,8 @@ class PartCadParityTests {
     }
 
     // 3. LatestWinsAsyncWorker off-thread coalescing + async Manifold & serialized OCCT reconciliation.
-    final scheduler = new TestAsyncScheduler();
-    final worker = new LatestWinsAsyncWorker<Int>();
+    final scheduler = TestAsyncScheduler();
+    final worker = LatestWinsAsyncWorker<Int>();
     final delivered:Array<Int> = [];
     for (i in 1...6) {
       final val = i;
@@ -558,7 +564,7 @@ class PartCadParityTests {
 
     // Wire real off-thread scheduler onto HxonPartProject for async fast preview -> async exact OCCT settle.
     final asyncPart = HxonPartProject.open(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'),
-      new EditorDocument("test-async-part"));
+      EditorDocument("test-async-part"));
     defer asyncPart.close();
     asyncPart.previewScheduler = scheduler;
     final asyncIdx = asyncPart.timeline.map(s -> s.id).indexOf("b1");
@@ -587,10 +593,10 @@ class PartCadParityTests {
       + '  block "Flange" #b1 { x = 80mm y = 50mm z = 12mm }\n'
       + '  hole "Center Bore" #h1 { target = #b1 style = "plain" mode = "through-all" x = 0mm y = 0mm diameter = 16mm }\n'
       + '}\n';
-    final part = HxonPartProject.open(source, new EditorDocument("test-2d-drawing"));
+    final part = HxonPartProject.open(source, EditorDocument("test-2d-drawing"));
     defer part.close();
 
-    final drawing = new MechanicalDrawingSession();
+    final drawing = MechanicalDrawingSession();
     drawing.setFormat("A3");
     drawing.toggleView("section");
     drawing.toggleOption("balloons");
@@ -645,7 +651,8 @@ class PartCadParityTests {
     final topVerts = [for (s in snaps) if (s.kind == "vertex" && s.viewId == "Top") s];
     check(topVerts.length >= 4, 'Extracted projected vertex snaps on Top view (${topVerts.length})');
     if (topVerts.length >= 2) {
-      final v0 = topVerts[0], v1 = topVerts[1];
+      final v0 = topVerts[0];
+      final v1 = topVerts[1];
       _ = drawing.addSnappedLinearDimension(v0.paperX + 0.5, v0.paperY - 0.5, v1.paperX - 0.5, v1.paperY + 0.5, 6.0);
     }
     check(drawing.assocDimensions.length == 1,
@@ -699,7 +706,7 @@ class PartCadParityTests {
       && savedHxon.contains('assoc_dim "Top"') && savedHxon.contains('diameter_dim "Top"')
       && savedHxon.contains('detail "B"'),
       "Saved .drawing.hxon captures title block, offsets, balloons, GD&T, assoc dims, Ø dims, and Detail B");
-    final reloaded = new MechanicalDrawingSession();
+    final reloaded = MechanicalDrawingSession();
     reloaded.loadHxonFile(hxonDrawingPath).unwrap();
     check(reloaded.includeSection && reloaded.balloons.length == 1 && reloaded.gdtFrames.length == 1
       && reloaded.dimensions.length == 1 && reloaded.assocDimensions.length == 1
@@ -708,7 +715,7 @@ class PartCadParityTests {
       "Reloaded .drawing.hxon restored views, offsets, balloons, GD&T, assoc dims, Ø dims, and Detail B");
 
     // 6. Async off-thread projection via composeOrSchedule on TestAsyncScheduler.
-    final asyncSched = new TestAsyncScheduler();
+    final asyncSched = TestAsyncScheduler();
     var asyncReady = false;
     final initialAsync = reloaded.composeOrSchedule(part.scene, null, asyncSched, () -> asyncReady = true);
     check(initialAsync.isErr() && reloaded.projecting, "Initial async projection scheduled off-thread");
@@ -752,7 +759,7 @@ class PartCadParityTests {
     Files.writeText('${asmDir.path}/cap.part.hxon',
       'part "Top Cap" #cp0 {\n  length_unit = "mm"\n  block "Cap" #b1 { x = 40mm y = 30mm z = 8mm }\n}\n').unwrap();
     final reg = BlueprintAssemblySession.discoverRegistry(null, asmDir.path.toString()).unwrap();
-    final bp = new BlueprintAssemblySession();
+    final bp = BlueprintAssemblySession();
     defer bp.dispose();
     _ = bp.open('assembly "Two-Part Stack" {\n  length_unit = "mm"\n}\n', reg).unwrap();
     final baseDesc = bp.availableComponents().find(d -> d.id.contains("base"))
@@ -760,9 +767,9 @@ class PartCadParityTests {
     final capDesc = bp.availableComponents().find(d -> d.id.contains("cap"))
       ?? throw "Missing discovered cap.part.hxon";
     _ = bp.insertComponent(baseDesc.id, "Base",
-      new InsertComponentOptions("o1", "base", null, null, null, 0.0, 0.0, 0.0)).unwrap();
+      InsertComponentOptions("o1", "base", null, null, null, 0.0, 0.0, 0.0)).unwrap();
     final capOccId = bp.insertComponent(capDesc.id, "Cap",
-      new InsertComponentOptions("o2", "cap", null, null, null, 0.0, 0.0, 20.0)).unwrap();
+      InsertComponentOptions("o2", "cap", null, null, null, 0.0, 0.0, 20.0)).unwrap();
     final evalAsm = bp.evaluated() ?? throw "Missing evaluated 2-part assembly";
     check(evalAsm.resolved.length == 2, 'Opened 2-part blueprint assembly (${evalAsm.resolved.length})');
 
@@ -778,8 +785,8 @@ class PartCadParityTests {
     check(ctxExp != null && ctxExp.explodePercent == 50, "BlueprintContextBar reflects 50% explode");
 
     // Multi-sheet assembly pack produces 1 assembly sheet + 2 individual component detail sheets = 3 sheets!
-    final asmDrawing = new MechanicalDrawingSession();
-    final emptyScene = new app.ui.EditorScene();
+    final asmDrawing = MechanicalDrawingSession();
+    final emptyScene = app.ui.EditorScene();
     defer emptyScene.dispose();
     final packSheets = asmDrawing.composePack(emptyScene, bp).unwrap();
     check(packSheets.length == 3,
@@ -790,7 +797,7 @@ class PartCadParityTests {
   static function directModelingAndSketchUxTrack():Void {
     // 1. Contextual 3D face & edge popover descriptors and execution.
     final part = HxonPartProject.open(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 12mm }\n'),
-      new EditorDocument("test-direct-ux"));
+      EditorDocument("test-direct-ux"));
     defer part.close();
     final scene = part.scene;
 
@@ -807,7 +814,7 @@ class PartCadParityTests {
     }
     check(topFaceIdx >= 0, "Found planar top face for context popover test");
     scene.select(part.objectId);
-    scene.selection.pickedFace = new PickedFace(topFaceIdx, [0.0, 0.0, 12.0], "b1.top");
+    scene.selection.pickedFace = PickedFace(topFaceIdx, [0.0, 0.0, 12.0], "b1.top");
     final faceCtx = PartContextPopover.describe(scene);
     check(faceCtx != null && faceCtx.actions.exists(a -> a.id == "sketch-on-face")
       && faceCtx.actions.exists(a -> a.id == "hole") && faceCtx.actions.exists(a -> a.id == "offset-plane"),
@@ -826,7 +833,7 @@ class PartCadParityTests {
     // 2. Click-to-type inline dimension pill editing on 3D PartHandles (no mouse drag required!).
     final padIdx = part.timeline.map(s -> s.id).indexOf("b1");
     check(padIdx >= 0 && part.beginFeature(padIdx), "Opens Pad 1 feature draft for inline handle test");
-    final handles = new PartHandles(part, scene);
+    final handles = PartHandles(part, scene);
     defer handles.dispose();
     check(handles.beginInlineEdit() && handles.isEditingInline(), "Clicking handle pill activates inline edit mode");
     // Clear initial "12", type "24", commit with Enter -> updates Pad 1 depth to 24 mm!
@@ -855,9 +862,9 @@ class PartCadParityTests {
       && SketchAnnotationPainter.displayGlyph("S") == "⇄",
       "SketchAnnotationPainter maps CAD constraint tokens to crisp engineering symbols");
 
-    final sk = new ConstrainedSketch();
-    sk.addPoint(new SketchPoint("p0", 0.0, 0.0));
-    sk.addPoint(new SketchPoint("p1", 30.0, 0.0));
+    final sk = ConstrainedSketch();
+    sk.addPoint(SketchPoint("p0", 0.0, 0.0));
+    sk.addPoint(SketchPoint("p1", 30.0, 0.0));
     sk.addEntity(SketchEntity.line("l0", "p0", "p1"));
     final freeSol = sk.solve();
     final freeDof = ViewportSketchOverlay.computeDofSummary(sk, freeSol, false);
@@ -890,7 +897,7 @@ class PartCadParityTests {
 }
 
 private class TestAsyncScheduler implements Scheduler {
-  final mutex = new Mutex();
+  final mutex = Mutex();
   final queue:Array<() -> Void> = [];
 
   public function new() {}

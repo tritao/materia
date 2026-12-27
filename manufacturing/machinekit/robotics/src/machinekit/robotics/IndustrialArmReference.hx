@@ -18,7 +18,10 @@ typedef IndustrialArmReferenceRow = {
 
 class IndustrialArmReference {
   public static function of(cls:IndustrialArmClass):IndustrialArmReferenceRow {
-    var name:String, reach:Float, lengths:Array<Float>, travel:Array<Float>;
+    var name:String;
+    var reach:Float;
+    var lengths:Array<Float>;
+    var travel:Array<Float>;
     switch cls {
       case Reach700:
         name = "IndustrialReach700";

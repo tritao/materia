@@ -27,17 +27,20 @@ typedef SheetServiceReport = {
 /** Conservative native-B-rep checks of service routes, removal spaces and top access. */
 class SheetRouterServiceChecks {
   public static function routes(machine:SheetRouter):Array<SheetServiceRoute> {
-    var result:Array<SheetServiceRoute> = [],
-      table = machine.zeroPose("vacuumTable"),
-      left = machine.zeroPose("frameLeft").x,
-      right = machine.zeroPose("frameRight").x,
-      back = machine.zeroPose("frameBack").y;
+    final result:Array<SheetServiceRoute> = [];
+    final table = machine.zeroPose("vacuumTable");
+    final left = machine.zeroPose("frameLeft").x;
+    final right = machine.zeroPose("frameRight").x;
+    final back = machine.zeroPose("frameBack").y;
     for (i in 0...6) {
-      var row = (i / 2).toInt(), side = i % 2 == 0 ? -1 : 1, port = F.compose(table, machine.table.zoneFrame(i));
-      var y = port.y + SheetRouterServiceTable.portOffsetY,
-        valve = machine.zeroPose('zoneValve${i+1}'),
-        crossZ = row == 1 ? 400.0 : 300.0;
-      var inner = side < 0 ? left + 125 : right - 125, outside = valve.x + side * 150;
+      final row = (i / 2).toInt();
+      final side = i % 2 == 0 ? -1 : 1;
+      final port = F.compose(table, machine.table.zoneFrame(i));
+      final y = port.y + SheetRouterServiceTable.portOffsetY;
+      final valve = machine.zeroPose('zoneValve${i+1}');
+      final crossZ = row == 1 ? 400.0 : 300.0;
+      final inner = side < 0 ? left + 125 : right - 125;
+      final outside = valve.x + side * 150;
       result.push({
         id: 'zone${i+1}',
         diameterMm: 60,
@@ -52,8 +55,9 @@ class SheetRouterServiceChecks {
           [valve.x, valve.y, valve.z + 120]
         ]
       });
-      var header = i % 2 == 0 ? "leftVacuumHeader" : "vacuumHeader", out = i % 2 == 0 ? row + 1 : 4 - row;
-      var h = F.compose(machine.zeroPose(header), machine.component(header).connector('out$out').frame);
+      final header = i % 2 == 0 ? "leftVacuumHeader" : "vacuumHeader";
+      final out = i % 2 == 0 ? row + 1 : 4 - row;
+      final h = F.compose(machine.zeroPose(header), machine.component(header).connector('out$out').frame);
       result.push({
         id: 'feed${i+1}',
         diameterMm: 60,
@@ -66,8 +70,8 @@ class SheetRouterServiceChecks {
         ]
       });
     }
-    var h = F.compose(machine.zeroPose("vacuumHeader"), machine.component("vacuumHeader").connector("out1").frame);
-    var l = F.compose(machine.zeroPose("leftVacuumHeader"),
+    final h = F.compose(machine.zeroPose("vacuumHeader"), machine.component("vacuumHeader").connector("out1").frame);
+    final l = F.compose(machine.zeroPose("leftVacuumHeader"),
       machine.component("leftVacuumHeader").connector("input").frame);
     result.push({
       id: "leftTrunk",
@@ -84,8 +88,10 @@ class SheetRouterServiceChecks {
         [l.x, l.y, l.z]
       ]
     });
-    var pump = F.compose(machine.zeroPose("vacuumBlower"), machine.component("vacuumBlower").connector("vacuum").frame);
-    var inlet = F.compose(machine.zeroPose("vacuumHeader"), machine.component("vacuumHeader").connector("input").frame);
+    final pump = F.compose(machine.zeroPose("vacuumBlower"),
+      machine.component("vacuumBlower").connector("vacuum").frame);
+    final inlet = F.compose(machine.zeroPose("vacuumHeader"),
+      machine.component("vacuumHeader").connector("input").frame);
     result.push({
       id: "pumpFeed",
       diameterMm: 90,
@@ -101,9 +107,9 @@ class SheetRouterServiceChecks {
     return result;
   }
   static function rounded(input:Array<Array<Float>>, radius:Float, id:String):Array<Array<Float>> {
-    var p:Array<Vector> = [];
+    final p:Array<Vector> = [];
     for (q in input) {
-      var v = new Vector(q[0], q[1], q[2]);
+      final v = Vector(q[0], q[1], q[2]);
       if (p.length == 0 || v.subtract(p[p.length - 1]).length() > 0.01) p.push(v);
     }
     var i = 1;
@@ -111,7 +117,7 @@ class SheetRouterServiceChecks {
       if (p[i].subtract(p[i - 1]).normalized().dot(p[i + 1].subtract(p[i]).normalized()) > 0.9999) p.splice(i, 1);
       else i++;
     }
-    var out = [input[0]];
+    final out = [input[0]];
     for (j in 2...p.length - 1) {
       if (p[j].subtract(p[j - 1]).length()
         < 2 * radius - 0.01) {
@@ -119,26 +125,28 @@ class SheetRouterServiceChecks {
       }
     }
     for (j in 1...p.length - 1) {
-      var before = p[j].subtract(p[j - 1]), after = p[j + 1].subtract(p[j]);
+      final before = p[j].subtract(p[j - 1]);
+      final after = p[j + 1].subtract(p[j]);
       if (before.length() < radius || after.length() < radius) {
         throw "Service route "
           + id + " cannot fit bend R" + radius + " at " + j + ": " + before.length() + " / " + after.length();
       }
-      var a = before.normalized(), b = after.normalized();
+      final a = before.normalized();
+      final b = after.normalized();
       if (Math.abs(a.dot(b)) > 0.001) throw "Expected orthogonal service route";
-      var centre = p[j].subtract(a.scale(radius)).add(b.scale(radius));
+      final centre = p[j].subtract(a.scale(radius)).add(b.scale(radius));
       for (k in 0...10) {
-        var theta = Math.PI * k / 18,
-          v = centre.subtract(b.scale(radius * Math.cos(theta))).add(a.scale(radius * Math.sin(theta)));
+        final theta = Math.PI * k / 18;
+        final v = centre.subtract(b.scale(radius * Math.cos(theta))).add(a.scale(radius * Math.sin(theta)));
         out.push([v.x, v.y, v.z]);
       }
     }
-    var last = p[p.length - 1];
+    final last = p[p.length - 1];
     out.push([last.x, last.y, last.z]);
     return out;
   }
   static function bounds(p:Part):{lo:Array<Float>, hi:Array<Float>} {
-    var box = p.shape.bounds(), a = box.get_min(), b = box.get_max();
+    final box = p.shape.bounds(), a = box.get_min(), b = box.get_max();
     return {lo: [a.get_x(), a.get_y(), a.get_z()], hi: [b.get_x(), b.get_y(), b.get_z()]};
   }
   static function overlaps(a:SheetServiceProbe, b:{lo:Array<Float>, hi:Array<Float>}):Bool {
@@ -148,25 +156,31 @@ class SheetRouterServiceChecks {
     return true;
   }
   public static function check(machine:SheetRouter, prep:SheetRouterFramePreparation):SheetServiceReport {
-    var paths = routes(machine), probes:Array<SheetServiceProbe> = [], assertions = 0, errors:Array<String> = [];
+    final paths = routes(machine);
+    final probes:Array<SheetServiceProbe> = [];
+    var assertions = 0;
+    final errors:Array<String> = [];
     for (path in paths) {
-      var points = rounded(path.points, path.diameterMm == 60 ? 75 : 100, path.id), r = path.diameterMm / 2 + 5;
+      final points = rounded(path.points, path.diameterMm == 60 ? 75 : 100, path.id);
+      final r = path.diameterMm / 2 + 5;
       for (i in 1...points.length) {
-        var a = points[i - 1],
-          b = points[i],
-          lo = [for (k in 0...3) Math.min(a[k], b[k]) - r],
-          hi = [for (k in 0...3) Math.max(a[k],
-            b[k]) + r];
-        var part = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(lo[0], hi[0], lo[1], hi[1], lo[2],
+        final a = points[i - 1];
+        final b = points[i];
+        final lo = [for (k in 0...3) Math.min(a[k], b[k]) - r];
+        final hi = [for (k in 0...3) Math.max(a[k],
+          b[k]) + r];
+        final part = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(lo[0], hi[0], lo[1], hi[1],
+          lo[2],
           hi[2]));
         probes.push({id: path.id + "/" + i, part: part, lo: lo, hi: hi});
       }
     }
     function clear(id:String, part:Part, checks:Array<SheetServiceProbe>):Void {
-      var box = bounds(part);
+      final box = bounds(part);
       for (probe in checks) {
         if (overlaps(probe, box)) {
-          var common = probe.part.shape.common(part.shape), volume = common.volume();
+          final common = probe.part.shape.common(part.shape);
+          final volume = common.volume();
           common.close();
           assertions++;
           if (volume > 0.1) errors.push(probe.id + " versus " + id + ": " + volume + " mm3");
@@ -174,26 +188,26 @@ class SheetRouterServiceChecks {
       }
     }
     for (stock in prep.stocks) clear(stock.id, stock.raw, probes);
-    var removal:Array<SheetServiceProbe> = [];
+    final removal:Array<SheetServiceProbe> = [];
     for (i in 0...6) {
-      var p = machine.zeroPose('zoneValve${i+1}'),
-        side = i % 2 == 0 ? -1 : 1,
-        lo = [
-          side < 0 ? p.x - 450 : p.x - 55,
-          p.y - 60,
-          p.z - 10
-        ],
-        hi = [
-          side < 0 ? p.x + 55 : p.x + 450,
-          p.y + 60,
-          p.z + 135
-        ];
-      var part = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(lo[0], hi[0],
+      final p = machine.zeroPose('zoneValve${i+1}');
+      final side = i % 2 == 0 ? -1 : 1;
+      final lo = [
+        side < 0 ? p.x - 450 : p.x - 55,
+        p.y - 60,
+        p.z - 10
+      ];
+      final hi = [
+        side < 0 ? p.x + 55 : p.x + 450,
+        p.y + 60,
+        p.z + 135
+      ];
+      final part = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(lo[0], hi[0],
         p.y - (hi[1] - lo[1]) / 2, p.y + (hi[1] - lo[1]) / 2, lo[2], hi[2]));
       removal.push({id: 'valveWithdrawal${i+1}', part: part, lo: lo, hi: hi});
     }
     for (stock in prep.stocks) clear(stock.id, stock.raw, removal);
-    var cache = new PosedParts();
+    final cache = PosedParts();
     defer cache.close();
     for (id in [
       "vacuumServiceStandLeft",
@@ -206,16 +220,16 @@ class SheetRouterServiceChecks {
       "cabinet",
       "rackSupport"
     ]) {
-      var placed = cache.posed(machine.component(id), machine.zeroPose(id));
+      final placed = cache.posed(machine.component(id), machine.zeroPose(id));
       // Hoses intentionally enter their own pump/header ports; test other routes.
-      var selected = [for (p in probes) if (!(id == "vacuumBlower" && p.id.startsWith("pumpFeed/")) && !(id
+      final selected = [for (p in probes) if (!(id == "vacuumBlower" && p.id.startsWith("pumpFeed/")) && !(id
         == "vacuumHeader" && (p.id.startsWith("feed") || p.id.startsWith("leftTrunk/") || p.id.startsWith("pumpFeed/")))
         && !(id == "leftVacuumHeader" && (p.id.startsWith("feed") || p.id.startsWith("leftTrunk/")))) p];
       clear(id, placed, selected);
       clear(id, placed, removal);
       placed.close();
     }
-    var state = new AssemblyState(machine.definition());
+    final state = AssemblyState(machine.definition());
     for (y in [0.0, machine.routerSpec.workY / 2, machine.spec.travelY]) {
       for (x in [0.0, 800.0, 1600.0]) {
         for (z in [
@@ -236,14 +250,14 @@ class SheetRouterServiceChecks {
             "spindle",
             "shoe"
           ]) {
-            var placed = cache.posed(machine.component(id), state.worldPose(id));
+            final placed = cache.posed(machine.component(id), state.worldPose(id));
             clear(id + " at " + x + "/" + y + "/" + z, placed, probes);
             placed.close();
           }
           for (axis in ["x", "y"]) {
-            var position = axis == "x" ? x : y;
-            var binding = machine.cableChainBindings[axis == "x" ? 1 : 0];
-            var placed = machinekit.component.PartRecordings
+            final position = axis == "x" ? x : y;
+            final binding = machine.cableChainBindings[axis == "x" ? 1 : 0];
+            final placed = machinekit.component.PartRecordings
               .evaluate(doc -> doc.placeFrame(binding.chain.recordAt(doc, position + binding.positionOffset, Preview),
               state.worldPose(binding.member)));
             clear("chain " + axis, placed, probes);
@@ -252,15 +266,16 @@ class SheetRouterServiceChecks {
         }
       }
     }
-    var placedTable = cache.posed(machine.table, machine.zeroPose("vacuumTable"));
+    final placedTable = cache.posed(machine.table, machine.zeroPose("vacuumTable"));
     for (i in 0...6) {
-      var f = F.compose(machine.zeroPose("vacuumTable"),
-        machine.table.zoneFrame(i)),
-        bottom = machine.zeroPose("vacuumTable").z + 16;
-      var lance = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(20, bottom, machine.boardTop + 200,
-        f.x, f.y)),
-        common = lance.shape.common(placedTable.shape),
-        volume = common.volume();
+      final f = F.compose(machine.zeroPose("vacuumTable"),
+        machine.table.zoneFrame(i));
+      final bottom = machine.zeroPose("vacuumTable").z + 16;
+      final lance = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderZ(20, bottom,
+        machine.boardTop + 200,
+        f.x, f.y));
+      final common = lance.shape.common(placedTable.shape);
+      final volume = common.volume();
       common.close();
       lance.close();
       assertions++;

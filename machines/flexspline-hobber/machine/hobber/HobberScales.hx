@@ -85,7 +85,7 @@ class HobberScales {
   public static inline final HEAD_CARRIER_MARGIN = 6.0;
 
   /** Each axis' scale, derived once per skeleton and axis and shared: no caller changes it. */
-  static final cache = new machinekit.cache.Memo<HobberScaleAxis>("hobber-scales", 8);
+  static final cache = machinekit.cache.Memo<HobberScaleAxis>("hobber-scales", 8);
 
   static function overtravel(skeleton:HobberSkeleton):Float return skeleton.overtravel;
 
@@ -99,12 +99,12 @@ class HobberScales {
 
   public static function x(skeleton:HobberSkeleton):HobberScaleAxis return axis(skeleton, "X");
   public static function y(skeleton:HobberSkeleton):HobberScaleAxis return cache.get(skeleton.key() + "/Y", () -> {
-    var s = skeleton.moduleSpec(), mount = skeleton.modulePose();
-    var hp = F.compose(mount, s.scalePose()), tp = F.compose(mount, s.scalePose(true));
-    var normal = F.transformVector(hp, 0, 1, 0),
+    final s = skeleton.moduleSpec(), mount = skeleton.modulePose();
+    final hp = F.compose(mount, s.scalePose()), tp = F.compose(mount, s.scalePose(true));
+    final normal = F.transformVector(hp, 0, 1, 0),
       along = F.transformVector(hp, 0, 0, 1),
       across = F.transformVector(hp, -1, 0, 0);
-    var body = new machinekit.motion.ScrewLinearModulePart(s.values().setToken("role", "wallLeft")).geometry(),
+    final body = machinekit.motion.ScrewLinearModulePart(s.values().setToken("role", "wallLeft")).geometry(),
       b = machinekit.assembly.PosedParts.boxOf(body);
     body.close();
     return {
@@ -142,7 +142,7 @@ class HobberScales {
     return switch id {
       case "X":
         // The head centre is at x 262 at joint zero; the housing starts so the head's travel sits in the window.
-        var at = skeleton.xScaleHeadStation - startFor;
+        final at = skeleton.xScaleHeadStation - startFor;
         {
           toSeat: [0.0, 0, -1], along: [1.0, 0, 0], start: [
             at,
@@ -151,7 +151,7 @@ class HobberScales {
           ], side: 1.0, plate: false, headCentre: startFor, air: "end", bend: "none"
         };
       case "Z":
-        var at = skeleton.nativeHobCentreZ + skeleton.zScaleHeadOffset - startFor, w = zWallSign(skeleton);
+        final at = skeleton.nativeHobCentreZ + skeleton.zScaleHeadOffset - startFor, w = zWallSign(skeleton);
         {
           toSeat: [0.0, w, 0], along: [0.0, 0, 1], start: [
             skeleton.nativeZScaleHoleX,
@@ -174,28 +174,37 @@ class HobberScales {
   ];
 
   static function derive(skeleton:HobberSkeleton, id:String):HobberScaleAxis {
-    var s = stroke(skeleton, id), accuracy = id == "X" ? "3" : "5";
-    var span = s.upper - s.lower + 2 * overtravel(skeleton);
-    var probe = SealedScalePart.pair("JFT-40", span, accuracy);
-    var h0 = probe.housing, len = h0.overallLength(), ml = h0.measuringLength;
+    final s = stroke(skeleton, id);
+    final accuracy = id == "X" ? "3" : "5";
+    final span = s.upper - s.lower + 2 * overtravel(skeleton);
+    final probe = SealedScalePart.pair("JFT-40", span, accuracy);
+    final h0 = probe.housing;
+    final len = h0.overallLength();
+    final ml = h0.measuringLength;
     // The head's centre at the lowest reachable joint value sits `margin` inside the window's start; the same margin is left at the far end.
-    var margin = (ml - span) / 2;
+    final margin = (ml - span) / 2;
     // The head centre's distance from the housing start at joint zero: window start + margin - (lower - overtravel).
-    var headFromStart = h0.startOffset() + margin - (s.lower - overtravel(skeleton));
-    var place = layout(skeleton, id, headFromStart, len);
-    var values = new machinekit.component.ComponentValues().setToken("headSide",
+    final headFromStart = h0.startOffset() + margin - (s.lower - overtravel(skeleton));
+    final place = layout(skeleton, id, headFromStart, len);
+    final values = machinekit.component.ComponentValues().setToken("headSide",
       place.side > 0 ? "+x" : "-x").setToken("airPort", place.air).setToken("cableBend", place.bend);
-    var pair = SealedScalePart.pair("JFT-40", span, accuracy, "5", false, values);
-    var h = pair.housing, t = h.series.housingThickness, up = place.toSeat, along = place.along, p = place.start;
-    var housingOrigin = [p[0] - up[0] * t, p[1] - up[1] * t, p[2] - up[2] * t];
-    var housingPose = AxisBuilder.orient(housingOrigin[0], housingOrigin[1], housingOrigin[2], up, along);
-    var headOrigin = [for (i in 0...3) housingOrigin[i] + along[i] * place.headCentre];
-    var headPose = AxisBuilder.orient(headOrigin[0], headOrigin[1], headOrigin[2], up, along);
-    var x = cross(up, along), across = [for (v in x) place.side * v];
+    final pair = SealedScalePart.pair("JFT-40", span, accuracy, "5", false, values);
+    final h = pair.housing;
+    final t = h.series.housingThickness;
+    final up = place.toSeat;
+    final along = place.along;
+    final p = place.start;
+    final housingOrigin = [p[0] - up[0] * t, p[1] - up[1] * t, p[2] - up[2] * t];
+    final housingPose = AxisBuilder.orient(housingOrigin[0], housingOrigin[1], housingOrigin[2], up, along);
+    final headOrigin = [for (i in 0...3) housingOrigin[i] + along[i] * place.headCentre];
+    final headPose = AxisBuilder.orient(headOrigin[0], headOrigin[1], headOrigin[2], up, along);
+    final x = cross(up, along);
+    final across = [for (v in x) place.side * v];
     // The bar under the housing (the plate needs none: the housing sits on its front face).
-    var bb = h.bodyBox(), bar:Null<Array<Float>> = null;
+    final bb = h.bodyBox();
+    var bar:Null<Array<Float>> = null;
     // The bar's edge toward the head stops short of it; its thickness runs beyond the seat plane.
-    var edge = h.gap() - RUNNING_CLEARANCE;
+    final edge = h.gap() - RUNNING_CLEARANCE;
     if (!place.plate) {
       bar = worldBox(housingPose, place.side > 0 ? [
         bb[1] + edge - SEAT_BAR_WIDTH,
@@ -207,7 +216,7 @@ class HobberScales {
       ]
         : [bb[0] - edge, bb[0] - edge + SEAT_BAR_WIDTH, t, t + SEAT_BAR, 0, len]);
     }
-    var result:HobberScaleAxis = {
+    final result:HobberScaleAxis = {
       id: id,
       housing: pair.housing,
       head: pair.head,
@@ -223,16 +232,17 @@ class HobberScales {
 
   /** A box of a part frame ({x0, x1, y0, y1, z0, z1}) as the box of the work frame that holds it, grown by `grow`. */
   public static function worldBox(pose:AssemblyFrame, box:Array<Float>, grow:Float = 0):Array<Float> {
-    var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-      hi = [
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY
-      ];
+    final lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final hi = [
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY
+    ];
     for (xl in [box[0], box[1]]) {
       for (yl in [box[2], box[3]]) {
         for (zl in [box[4], box[5]]) {
-          var p = F.transformPoint(pose, xl, yl, zl), v = [p.x, p.y, p.z];
+          final p = F.transformPoint(pose, xl, yl, zl);
+          final v = [p.x, p.y, p.z];
           for (k in 0...3) {
             lo[k] = Math.min(lo[k], v[k]);
             hi[k] = Math.max(hi[k], v[k]);
@@ -248,7 +258,10 @@ class HobberScales {
    * beyond the housing's reading face (the carrier moves, the housing is fixed, and the head stands only 1 mm from it).
    */
   public static function carrierBox(a:HobberScaleAxis, grow:Float):Array<Float> {
-    var hb = a.head.bodyBox(), bb = a.housing.bodyBox(), x0 = hb[0] - grow, x1 = hb[1] + grow;
+    final hb = a.head.bodyBox();
+    final bb = a.housing.bodyBox();
+    var x0 = hb[0] - grow;
+    var x1 = hb[1] + grow;
     if (a.housing.side > 0) {
       x0 = Math.max(x0, bb[1] + RUNNING_CLEARANCE);
     } else {
@@ -263,23 +276,28 @@ class HobberScales {
 
   /** The point on the head's carrier face (the plane the head's mounting face rests on), at the head's centre, work frame. */
   public static function headFace(a:HobberScaleAxis):Array<Float> {
-    var f = a.head.connector("mount").frame, p = F.transformPoint(a.headPose, f.x, f.y, f.z);
+    final f = a.head.connector("mount").frame;
+    final p = F.transformPoint(a.headPose, f.x, f.y, f.z);
     return [p.x, p.y, p.z];
   }
 
   /** The point on the seat face under the housing (its mounting face, at its middle), work frame. */
   public static function housingFace(a:HobberScaleAxis):Array<Float> {
-    var f = a.housing.connector("mount").frame, p = F.transformPoint(a.housingPose, f.x, f.y, f.z);
+    final f = a.housing.connector("mount").frame;
+    final p = F.transformPoint(a.housingPose, f.x, f.y, f.z);
     return [p.x, p.y, p.z];
   }
 
   /** The housing's two end fixing holes in the seat: tapped M8, mouth on the seat face, into the seat `depth` mm. */
   public static function seatHoles(a:HobberScaleAxis, depth:Float):Array<RouteHole> {
-    var thread = "M8", tap = SocketHeadCapScrew.catalog().get(thread).tapDrill, n = 0;
-    var out:Array<RouteHole> = [];
-    var into = F.transformVector(a.housingPose, 0, 1, 0);
+    final thread = "M8";
+    final tap = SocketHeadCapScrew.catalog().get(thread).tapDrill;
+    var n = 0;
+    final out:Array<RouteHole> = [];
+    final into = F.transformVector(a.housingPose, 0, 1, 0);
     for (name in ["end1", "end2"]) {
-      var f = a.housing.connector(name).frame, p = F.transformPoint(a.housingPose, f.x, f.y, f.z);
+      final f = a.housing.connector(name).frame;
+      final p = F.transformPoint(a.housingPose, f.x, f.y, f.z);
       out.push({
         id: "S" + (++n),
         kind: "tapped",
@@ -300,8 +318,10 @@ class HobberScales {
    * in the seat part's frame (`origin` is that frame's origin in the work frame). The holes are the seat's own (`seatHoles`); the housing's face is its own.
    */
   public static function seatFace(a:HobberScaleAxis, origin:Array<Float>, thickness:Float):BoltedFace {
-    var mid = housingFace(a), up = a.toSeat, along = a.along;
-    var frame = BoltedFace.frameOf({x: mid[0] - origin[0], y: mid[1] - origin[1], z: mid[2] - origin[2]}, {
+    final mid = housingFace(a);
+    final up = a.toSeat;
+    final along = a.along;
+    final frame = BoltedFace.frameOf({x: mid[0] - origin[0], y: mid[1] - origin[1], z: mid[2] - origin[2]}, {
       x: up[0],
       y: up[1],
       z: up[2]
@@ -310,10 +330,11 @@ class HobberScales {
       y: along[1],
       z: along[2]
     });
-    var inverse = F.inverse(frame);
-    var holes = [for (name in ["end1", "end2"]) {
-      var f = a.housing.connector(name).frame, p = F.transformPoint(a.housingPose, f.x, f.y, f.z);
-      var q = F.transformPoint(inverse, p.x - origin[0], p.y - origin[1], p.z - origin[2]);
+    final inverse = F.inverse(frame);
+    final holes = [for (name in ["end1", "end2"]) {
+      final f = a.housing.connector(name).frame;
+      final p = F.transformPoint(a.housingPose, f.x, f.y, f.z);
+      final q = F.transformPoint(inverse, p.x - origin[0], p.y - origin[1], p.z - origin[2]);
       ({x: q.x, y: q.y}:BoltedFace.BoltHole);
     }];
     return BoltedFace.tapped("scale-housing", frame, holes, "M8", thickness, thickness, true);
@@ -326,14 +347,16 @@ class HobberScales {
    */
   public static function carrierFace(a:HobberScaleAxis, origin:Array<Float>, depth:Float,
       thickness:Float):BoltedFace {
-    var into = F.transformVector(a.headPose, 0, -1, 0),
-      along = a.along,
-      screw = SocketHeadCapScrew.catalog().get(a.head.series.headThread);
-    var f1 = a.head.connector("hole1").frame, f2 = a.head.connector("hole2").frame;
-    var p1 = F.transformPoint(a.headPose, f1.x, f1.y, f1.z), p2 = F.transformPoint(a.headPose, f2.x, f2.y, f2.z);
-    var mid = {x: (p1.x + p2.x) / 2 - origin[0], y: (p1.y + p2.y) / 2 - origin[1],
+    final into = F.transformVector(a.headPose, 0, -1, 0);
+    final along = a.along;
+    final screw = SocketHeadCapScrew.catalog().get(a.head.series.headThread);
+    final f1 = a.head.connector("hole1").frame;
+    final f2 = a.head.connector("hole2").frame;
+    final p1 = F.transformPoint(a.headPose, f1.x, f1.y, f1.z);
+    final p2 = F.transformPoint(a.headPose, f2.x, f2.y, f2.z);
+    final mid = {x: (p1.x + p2.x) / 2 - origin[0], y: (p1.y + p2.y) / 2 - origin[1],
       z: (p1.z + p2.z) / 2 - origin[2]};
-    var frame = BoltedFace.frameOf(mid, {x: into.x, y: into.y, z: into.z}, {x: along[0], y: along[1], z: along[2]});
+    final frame = BoltedFace.frameOf(mid, {x: into.x, y: into.y, z: into.z}, {x: along[0], y: along[1], z: along[2]});
     return BoltedFace.drilledToSuit("scale-head", frame, a.head.series.headHolePitch + 4 * screw.diameter,
       4 * screw.diameter, depth, thickness, BoltedFace.ThreadMaterial.Steel);
   }

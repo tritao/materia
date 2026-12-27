@@ -45,13 +45,13 @@ class LineTool implements SketchHudTool {
       finish();
       return;
     }
-    var exclude:Array<String> = startId == null ? [] : [startId];
+    final exclude:Array<String> = startId == null ? [] : [startId];
     var snap = editor.snap(event.x, event.y, event.pixel, exclude, event.ctrl);
     cursorX = event.x;
     cursorY = event.y;
     pixelSize = event.pixel;
     if (drawing && hasLock())
-      snap = new SketchSnap("free", effectiveX(), effectiveY());
+      snap = SketchSnap("free", effectiveX(), effectiveY());
     if (!drawing) {
       startX = snap.x;
       startY = snap.y;
@@ -70,28 +70,28 @@ class LineTool implements SketchHudTool {
       currentSnap = snap;
       return;
     }
-    var length = Math.sqrt((snap.x - startX) * (snap.x - startX) + (snap.y - startY) * (snap.y - startY));
+    final length = Math.sqrt((snap.x - startX) * (snap.x - startX) + (snap.y - startY) * (snap.y - startY));
     if (length < event.pixel)
       return;
     create(editor, snap, event.pixel);
   }
 
   public function pointerMove(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var exclude:Array<String> = startId == null ? [] : [startId];
+    final exclude:Array<String> = startId == null ? [] : [startId];
     currentSnap = editor.snap(event.x, event.y, event.pixel, exclude, event.ctrl);
     cursorX = event.x;
     cursorY = event.y;
     pixelSize = event.pixel;
     if (drawing && hasLock())
-      currentSnap = new SketchSnap("free", effectiveX(), effectiveY());
+      currentSnap = SketchSnap("free", effectiveX(), effectiveY());
     if (drawing) {
-      var picker = editor.picker();
-      var pick = picker?.pick(event.x, event.y, event.pixel);
+      final picker = editor.picker();
+      final pick = picker?.pick(event.x, event.y, event.pixel);
       if (pick != null && pick.kind == "entity" && pick.id != lastEntity && isLineIn(editor, pick.id))
         awake = pick.id;
       final snapNow = currentSnap;
       if (snapNow != null) {
-        var shown = snapNow.pointId == null ? relation(editor, snapNow.x, snapNow.y) : [];
+        final shown = snapNow.pointId == null ? relation(editor, snapNow.x, snapNow.y) : [];
         previewRelation = shown.length == 0 ? null : shown[0];
       }
     }
@@ -99,16 +99,17 @@ class LineTool implements SketchHudTool {
 
   /** The relation a segment from the start to (x, y) would be given: level, upright, or parallel or perpendicular to a line it follows. */
   private function relation(editor:SketchEditor, x:Float, y:Float):Array<String> {
-    var dx = x - startX, dy = y - startY;
-    var length = Math.sqrt(dx * dx + dy * dy);
+    final dx = x - startX;
+    final dy = y - startY;
+    final length = Math.sqrt(dx * dx + dy * dy);
     if (length < 1e-12)
       return [];
-    var tolerance = Math.tan(ANGLE_TOLERANCE_DEGREES * Math.PI / 180);
+    final tolerance = Math.tan(ANGLE_TOLERANCE_DEGREES * Math.PI / 180);
     if (Math.abs(dy) <= tolerance * Math.abs(dx))
       return ["horizontal"];
     if (Math.abs(dx) <= tolerance * Math.abs(dy))
       return ["vertical"];
-    var references:Array<String> = [];
+    final references:Array<String> = [];
     final previous = lastEntity;
     if (previous != null) {
       if (isLineIn(editor, previous))
@@ -120,12 +121,12 @@ class LineTool implements SketchHudTool {
         references.push(woken);
     }
     for (reference in references) {
-      var direction = lineDirection(editor, reference);
+      final direction = lineDirection(editor, reference);
       if (direction == null)
         continue;
-      var before = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1]);
-      var cosine = (dx * direction[0] + dy * direction[1]) / (length * before);
-      var sine = (dx * direction[1] - dy * direction[0]) / (length * before);
+      final before = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1]);
+      final cosine = (dx * direction[0] + dy * direction[1]) / (length * before);
+      final sine = (dx * direction[1] - dy * direction[0]) / (length * before);
       if (Math.abs(sine) <= tolerance)
         return ["parallel", reference];
       if (Math.abs(cosine) <= tolerance)
@@ -143,12 +144,13 @@ class LineTool implements SketchHudTool {
   }
 
   private static function lineDirection(editor:SketchEditor, id:String):Null<Array<Float>> {
-    var solved = editor.solution();
+    final solved = editor.solution();
     if (solved == null)
       return null;
     for (entity in editor.peek().viewEntities()) {
       if (entity.id == id && entity.kind == "line" && entity.second != null) {
-        var a = solved.point(entity.first), b = solved.point(entity.second);
+        final a = solved.point(entity.first);
+        final b = solved.point(entity.second);
         return [b[0] - a[0], b[1] - a[1]];
       }
     }
@@ -196,8 +198,8 @@ class LineTool implements SketchHudTool {
     if (!drawing)
       return [];
     return [
-      new HudField("length", "Length", ParameterKind.Length, effectiveLength(), lockedLength != null),
-      new HudField("angle", "Angle", ParameterKind.Angle, effectiveAngle() * 180 / Math.PI, lockedAngle != null),
+      HudField("length", "Length", ParameterKind.Length, effectiveLength(), lockedLength != null),
+      HudField("angle", "Angle", ParameterKind.Angle, effectiveAngle() * 180 / Math.PI, lockedAngle != null),
     ];
   }
 
@@ -218,7 +220,7 @@ class LineTool implements SketchHudTool {
   public function commitFromHud(editor:SketchEditor):Bool {
     if (!drawing)
       return false;
-    var end = new SketchSnap("free", effectiveX(), effectiveY());
+    final end = SketchSnap("free", effectiveX(), effectiveY());
     if (Math.sqrt((end.x - startX) * (end.x - startX) + (end.y - startY) * (end.y - startY)) < 1e-9)
       return false;
     create(editor, end, pixelSize);
@@ -230,7 +232,7 @@ class LineTool implements SketchHudTool {
   public function key(editor:SketchEditor, key:String):Bool {
     switch key {
       case "Enter":
-        var was = drawing;
+        final was = drawing;
         finish();
         return was;
       case "a", "A":
@@ -271,7 +273,7 @@ class LineTool implements SketchHudTool {
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     final snap = currentSnap;
     if (!drawing || snap == null)
       return result;
@@ -288,48 +290,50 @@ class LineTool implements SketchHudTool {
   }
 
   private function create(editor:SketchEditor, end:SketchSnap, _pixel:Float):Void {
-    var solved = editor.solution();
-    var previousDirection = (lastEntity == null || startId == null
+    final solved = editor.solution();
+    final previousDirection = (lastEntity == null || startId == null
       || solved == null) ? null : tangentAt(editor, lastEntity, startId);
-    var asArc = arcMode && previousDirection != null && lastEntity != null;
-    var dx = end.x - startX, dy = end.y - startY;
-    var made:Array<String> = [];
-    var ends:Array<String> = [];
-    var newEnd = end.pointId == null && !hasLock();
-    var inferred = newEnd ? relation(editor, end.x, end.y) : [];
-    var lengthLock = lockedLength, angleLock = lockedAngle;
+    final asArc = arcMode && previousDirection != null && lastEntity != null;
+    final dx = end.x - startX;
+    final dy = end.y - startY;
+    final made:Array<String> = [];
+    final ends:Array<String> = [];
+    final newEnd = end.pointId == null && !hasLock();
+    final inferred = newEnd ? relation(editor, end.x, end.y) : [];
+    final lengthLock = lockedLength;
+    final angleLock = lockedAngle;
     lockedLength = null;
     lockedAngle = null;
     editor.hud.reset();
-    var tangentTo = lastEntity;
-    var snap = startSnap;
-    var existingStart = startId;
+    final tangentTo = lastEntity;
+    final snap = startSnap;
+    final existingStart = startId;
     editor.edit(asArc ? "Arc" : "Line", function(draft:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(draft);
-      var startPointId = existingStart;
-      var a = if (startPointId != null) startPointId else {
-        var initialSnap = snap;
+      final w = SketchDraftWriter(draft);
+      final startPointId = existingStart;
+      final a = if (startPointId != null) startPointId else {
+        final initialSnap = snap;
         if (initialSnap == null) throw "line tool missing start snap";
         w.snapped(initialSnap);
       };
-      var b = w.snapped(end);
+      final b = w.snapped(end);
       ends.push(b);
-      var prevDir = previousDirection;
-      var prevEntity = tangentTo;
+      final prevDir = previousDirection;
+      final prevEntity = tangentTo;
       if (asArc && prevDir != null && prevEntity != null) {
         // An arc from the last point, leaving along the last segment's direction, to the new point.
-        var nx = -prevDir[1], ny = prevDir[0];
-        var denominator = 2 * (dx * nx + dy * ny);
+        final nx = -prevDir[1], ny = prevDir[0];
+        final denominator = 2 * (dx * nx + dy * ny);
         if (Math.abs(denominator) > 1e-12) {
-          var radius = (dx * dx + dy * dy) / denominator;
-          var center = w.point(startX + nx * radius, startY + ny * radius);
-          var arc = w.arc(center, a, b, radius < 0);
+          final radius = (dx * dx + dy * dy) / denominator;
+          final center = w.point(startX + nx * radius, startY + ny * radius);
+          final arc = w.arc(center, a, b, radius < 0);
           w.tangent(prevEntity, arc);
           made.push(arc);
           return;
         }
       }
-      var line = w.line(a, b);
+      final line = w.line(a, b);
       made.push(line);
       // Numbers the user locked become dimensions: the length, and the angle from a construction horizontal.
       final lockedLen = lengthLock;
@@ -337,8 +341,8 @@ class LineTool implements SketchHudTool {
         w.distance(a, b, lockedLen);
       final lockedAng = angleLock;
       if (lockedAng != null) {
-        var axisEnd = w.point(startX + Math.max(1e-6, Math.sqrt(dx * dx + dy * dy)), startY);
-        var axis = w.line(a, axisEnd, true);
+        final axisEnd = w.point(startX + Math.max(1e-6, Math.sqrt(dx * dx + dy * dy)), startY);
+        final axis = w.line(a, axisEnd, true);
         w.horizontal(axis);
         w.add(SketchConstraint.angle(w.fresh("angle"), axis, line, lockedAng));
       }
@@ -382,27 +386,32 @@ class LineTool implements SketchHudTool {
 
   /** The direction a path travelling along `entityId` leaves through `pointId` (an end of it), or null when it has none. */
   public static function tangentAt(editor:SketchEditor, entityId:String, pointId:String):Null<Array<Float>> {
-    var solved = editor.solution();
+    final solved = editor.solution();
     if (solved == null)
       return null;
     for (entity in editor.peek().viewEntities()) {
       if (entity.id != entityId)
         continue;
       if (entity.kind == "line" && entity.second != null) {
-        var from = entity.first == pointId ? solved.point(entity.second) : solved.point(entity.first);
-        var to = solved.point(pointId);
-        var tx = to[0] - from[0], ty = to[1] - from[1], length = Math.sqrt(tx * tx + ty * ty);
+        final from = entity.first == pointId ? solved.point(entity.second) : solved.point(entity.first);
+        final to = solved.point(pointId);
+        final tx = to[0] - from[0];
+        final ty = to[1] - from[1];
+        final length = Math.sqrt(tx * tx + ty * ty);
         return length < 1e-12 ? null : [tx / length, ty / length];
       }
       if (entity.kind == "arc" && entity.second != null && entity.third != null) {
-        var center = solved.point(entity.first), at = solved.point(pointId);
-        var ux = at[0] - center[0], uy = at[1] - center[1], length = Math.sqrt(ux * ux + uy * uy);
+        final center = solved.point(entity.first);
+        final at = solved.point(pointId);
+        final ux = at[0] - center[0];
+        final uy = at[1] - center[1];
+        final length = Math.sqrt(ux * ux + uy * uy);
         if (length < 1e-12)
           return null;
         // Leaving through the end point travels the arc's own way; through the start, the opposite.
-        var forward = entity.third == pointId;
-        var counter = entity.clockwise ? -1.0 : 1.0;
-        var sign = forward ? counter : -counter;
+        final forward = entity.third == pointId;
+        final counter = entity.clockwise ? -1.0 : 1.0;
+        final sign = forward ? counter : -counter;
         return [-uy / length * sign, ux / length * sign];
       }
     }

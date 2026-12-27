@@ -7,7 +7,7 @@ import materia.casting.CastingFeature.CastingGeometry;
 /** Exact bounds of axis-permuted box features. General profiles are not approximated. */
 class CastingBounds {
   public static function axis(direction:{x:Float, y:Float, z:Float}):Null<Int> {
-    var values = [direction.x, direction.y, direction.z];
+    final values = [direction.x, direction.y, direction.z];
     for (index in 0...3) {
       if (Math.abs(Math.abs(values[index]) - 1) > 1e-8) continue;
       var aligned = true;
@@ -25,21 +25,24 @@ class CastingBounds {
   }
 
   public static function box(g:CastingGeometry):Box3 {
-    var dimensions = CastingFeature.CastingGeometrySolids.box(g.solid, "casting geometry");
-    var low = [g.pose.x, g.pose.y, g.pose.z], high = low.copy();
-    var localLow = [-dimensions.width / 2, -dimensions.depth / 2, 0.0];
-    var localHigh = [dimensions.width / 2, dimensions.depth / 2, dimensions.height];
-    var directions = [
+    final dimensions = CastingFeature.CastingGeometrySolids.box(g.solid, "casting geometry");
+    final low = [g.pose.x, g.pose.y, g.pose.z];
+    final high = low.copy();
+    final localLow = [-dimensions.width / 2, -dimensions.depth / 2, 0.0];
+    final localHigh = [dimensions.width / 2, dimensions.depth / 2, dimensions.height];
+    final directions = [
       F.transformVector(g.pose, 1, 0, 0),
       F.transformVector(g.pose, 0, 1, 0),
       F.transformVector(g.pose, 0, 0, 1)
     ];
-    var used = new Map<Int, Bool>();
+    final used = Map<Int, Bool>();
     for (local in 0...3) {
-      var direction = directions[local], world = axis(direction);
+      final direction = directions[local];
+      final world = axis(direction);
       if (world == null || used.exists(world)) throw "Non-axis-aligned casting box";
       used.set(world, true);
-      var components = [direction.x, direction.y, direction.z], positive = components[world] > 0;
+      final components = [direction.x, direction.y, direction.z];
+      final positive = components[world] > 0;
       // Axis-permuted geometry uses exact signed extents. Transforming all eight
       // corners adds quaternion roundoff and can invent weak section slivers.
       low[world] += positive ? localLow[local] : -localHigh[local];

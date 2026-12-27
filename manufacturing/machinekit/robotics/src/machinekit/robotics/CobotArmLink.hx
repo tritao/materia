@@ -30,14 +30,14 @@ class CobotArmLink extends MachineComponent {
   public final input:CobotJoint;
   public final output:CobotJoint;
   /** Collision hulls by the link's drawing numbers; shared, never changed. */
-  static final collisionCache = new machinekit.cache.Memo<Array<Array<Float>>>("cobot-link-hulls", 64);
+  static final collisionCache = machinekit.cache.Memo<Array<Array<Float>>>("cobot-link-hulls", 64);
   final inputPad:Float;
   final outputPad:Float;
   final end:Vector;
   final span:Float;
 
   public function new(drawing:String, a:Float, d:Float, previous:CobotJoint, next:CobotJoint) {
-    var nextRadius = next.diameter / 2;
+    final nextRadius = next.diameter / 2;
     if (!Math.isFinite(a) || !Math.isFinite(d) || a >= 0
       || nextRadius <= 0) {
       throw "Arm bridge needs finite parallel-axis dimensions and a positive next housing radius";
@@ -57,22 +57,22 @@ class CobotArmLink extends MachineComponent {
     inputPad = CobotWristMount.hubRadius(previous);
     outputPad = CobotWristMount.hubRadius(next);
     seat = AssemblyFrames.translation(a, 0, d - previous.length);
-    end = new Vector(a, 0, seat.z - CAP - outputRadius);
-    bridgeStart = new Vector(-previous.diameter / 2 - inputRadius, 0, CAP + inputRadius);
-    bridgeEnd = new Vector(a + nextRadius + outputRadius, 0, end.z);
-    var delta = bridgeEnd.subtract(bridgeStart);
+    end = Vector(a, 0, seat.z - CAP - outputRadius);
+    bridgeStart = Vector(-previous.diameter / 2 - inputRadius, 0, CAP + inputRadius);
+    bridgeEnd = Vector(a + nextRadius + outputRadius, 0, end.z);
+    final delta = bridgeEnd.subtract(bridgeStart);
     bridgeLength = delta.length();
     bridgeAxis = delta.normalized();
     if (bridgeEnd.x >= bridgeStart.x || bridgeLength < 60 || Math.min(inputRadius,
       outputRadius) < 18) {
       throw "Arm bridge has insufficient room for its shell, duct and service cover";
     }
-    var minimum = Math.min(inputRadius, outputRadius);
+    final minimum = Math.min(inputRadius, outputRadius);
     faceY = minimum * 0.72;
     serviceLength = Math.max(52, bridgeLength * 0.45);
     serviceWidth = Math.max(31.5, minimum * 1.10);
-    var origin = bridgeStart.add(delta.scale(0.5)).add(new Vector(0, faceY, 0));
-    var plane = new Plane(origin, bridgeAxis, Vector.Y());
+    final origin = bridgeStart.add(delta.scale(0.5)).add(Vector(0, faceY, 0));
+    final plane = Plane(origin, bridgeAxis, Vector.Y());
     serviceFrame = AssemblyFrames.fromRotationMatrix(origin.x,
       origin.y,
       origin.z,
@@ -88,7 +88,7 @@ class CobotArmLink extends MachineComponent {
         plane.normal.z
       ]);
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining"), [
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining"), [
       machinekit.component.Procurement.ProcurementCodec.requirement("axisOffsetA", "mm", null, null, a),
       machinekit.component.Procurement.ProcurementCodec.requirement("axisOffsetD", "mm", null, null, d),
       machinekit.component.Procurement.ProcurementCodec.requirement("inputModuleSize", "1", null, null, previous.size),
@@ -110,13 +110,13 @@ class CobotArmLink extends MachineComponent {
         AssemblyFrames.compose(seat, AssemblyFrames.alongY(p.x, p.y, -CAP, 0, 0, -1)));
     }
     for (i in 0...2) {
-      var t = i == 0 ? 0.15 : 0.85;
+      final t = i == 0 ? 0.15 : 0.85;
       var p = bridgeStart.add(delta.scale(t));
-      p = p.add(new Vector(0, -radiusAt(t), 0));
+      p = p.add(Vector(0, -radiusAt(t), 0));
       addConnector(i == 0 ? "cableIn" : "cableOut", Mount, AssemblyFrames.alongY(p.x, p.y, p.z, 0, -1, 0));
     }
     // Preserve the routed exterior rather than filling the bridge's empty elbow.
-    var key = materia.project.CanonicalJson.write([
+    final key = materia.project.CanonicalJson.write([
       a,
       d,
       previous.diameter,
@@ -126,32 +126,34 @@ class CobotArmLink extends MachineComponent {
       next.length,
       next.pocketDiameter
     ]);
-    var hulls = collisionCache.get(key, () -> collisionPieces());
-    addFacet(new machinekit.component.CollisionHullFacet(hulls));
+    final hulls = collisionCache.get(key, () -> collisionPieces());
+    addFacet(machinekit.component.CollisionHullFacet(hulls));
   }
 
   public function radiusAt(t:Float):Float return inputRadius - 0.5 + (outputRadius - inputRadius) * t;
 
   /** The convex hulls of the pieces the link is built from, every added feature included, before holes are cut. */
   function collisionPieces():Array<Array<Float>> {
-    var hulls:Array<Array<Float>> = [], pieces:Array<cadkit.parametric.Feature> = [];
-    var document = cadkit.parametric.recording.DocumentBuilder.build(b -> {
+    final hulls:Array<Array<Float>> = [];
+    var pieces:Array<cadkit.parametric.Feature> = [];
+    final document = cadkit.parametric.recording.DocumentBuilder.build(b -> {
       pieces = recordOuterPieces(b).concat(recordCoverBosses(b));
       b.output(b.unionAll(pieces));
     });
     {
       defer document.close();
       for (index in 0...pieces.length) {
-        var shape = pieces[index].currentShape();
+        final shape = pieces[index].currentShape();
         if (shape == null) throw "Arm link collision piece was not evaluated";
-        var mesh = shape.tessellate(0.03), vertices = mesh.vertices;
+        final mesh = shape.tessellate(0.03);
+        var vertices = mesh.vertices;
         // A world-axis DOP around a long oblique taper can fill tens of mm
         // outside the shell. Construct that piece in its longitudinal frame.
         if (index == 8) {
           vertices = std.bytes.Bytes.alloc(mesh.vertexCount * 24);
-          var inverse = AssemblyFrames.inverse(serviceFrame);
+          final inverse = AssemblyFrames.inverse(serviceFrame);
           for (i in 0...mesh.vertexCount) {
-            var v = AssemblyFrames.transformPoint(inverse,
+            final v = AssemblyFrames.transformPoint(inverse,
               mesh.vertices.getDouble(i * 24),
               mesh.vertices.getDouble(i * 24 + 8),
               mesh.vertices.getDouble(i * 24 + 16));
@@ -160,10 +162,10 @@ class CobotArmLink extends MachineComponent {
             vertices.setDouble(i * 24 + 16, v.z);
           }
         }
-        var hull = spatialkit.ConvexHullVertices.enclosingFromMesh(vertices, mesh.vertexCount, 0.001, 0.05).vertices;
+        final hull = spatialkit.ConvexHullVertices.enclosingFromMesh(vertices, mesh.vertexCount, 0.001, 0.05).vertices;
         if (index == 8) {
           for (i in 0...(hull.length / 3).toInt()) {
-            var v = AssemblyFrames.transformPoint(serviceFrame, hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2]);
+            final v = AssemblyFrames.transformPoint(serviceFrame, hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2]);
             hull[i * 3] = v.x;
             hull[i * 3 + 1] = v.y;
             hull[i * 3 + 2] = v.z;
@@ -176,7 +178,8 @@ class CobotArmLink extends MachineComponent {
   }
 
   override public function revisionFingerprint():Null<String> {
-    var inputRevision = input.bom.fingerprint, outputRevision = output.bom.fingerprint;
+    final inputRevision = input.bom.fingerprint;
+    final outputRevision = output.bom.fingerprint;
     if (inputRevision == null || outputRevision == null) return null;
     return machinekit.component.BomRevision.fingerprint([
       drawingNumber,
@@ -193,11 +196,11 @@ class CobotArmLink extends MachineComponent {
     if (detail == Envelope) return body;
     // Fuse overlapping duct tools first: a compound of tangent taper/cylinder
     // tools can leave ambiguous internal faces in OCCT's multi-tool subtraction.
-    var ends = recordEndPieces(b, WALL);
+    final ends = recordEndPieces(b, WALL);
     ends.push(recordBridge(b, WALL));
     body = b.label(b.cutAll(body, [recordJoined(b, ends)], ["Duct"]), "Hollow body");
     body = recordJoined(b, [body].concat(recordCoverBosses(b)));
-    var cuts:Array<cadkit.parametric.Feature> = [b.placeFrame(recordRoundedPlate(b, serviceLength - 16,
+    final cuts:Array<cadkit.parametric.Feature> = [b.placeFrame(recordRoundedPlate(b, serviceLength - 16,
       serviceWidth - 16, WALL + 0.2, 3, -WALL - 0.1), serviceFrame)];
     var labels = ["Service opening"];
     for (k => p in CobotWristMount.points(input)) {
@@ -215,8 +218,8 @@ class CobotArmLink extends MachineComponent {
       labels.push('Cover thread ${k + 1}');
     }
     for (k => t in [0.15, 0.85]) {
-      var p = bridgeStart.add(bridgeEnd.subtract(bridgeStart).scale(t));
-      cuts.push(b.cylinderAlong(p.add(new Vector(0, -inputRadius - 1, 0)), Vector.Y(), PORT_RADIUS, 0,
+      final p = bridgeStart.add(bridgeEnd.subtract(bridgeStart).scale(t));
+      cuts.push(b.cylinderAlong(p.add(Vector(0, -inputRadius - 1, 0)), Vector.Y(), PORT_RADIUS, 0,
         inputRadius + 1));
       labels.push('Port ${k + 1}');
     }
@@ -230,7 +233,7 @@ class CobotArmLink extends MachineComponent {
 
   /** Convex construction pieces, covering every added feature before holes are cut. */
   function recordOuterPieces(b:cadkit.parametric.recording.DocumentBuilder):Array<cadkit.parametric.Feature> {
-    var pieces = recordEndPieces(b, 0);
+    final pieces = recordEndPieces(b, 0);
     pieces.push(recordBridge(b, 0));
     pieces.push(b.label(b.cylinderZ(inputPad, 0, CAP), "Input pad"));
     pieces.push(b.label(b.cylinderZ(outputPad, seat.z - CAP, seat.z, seat.x), "Output pad"));
@@ -242,8 +245,10 @@ class CobotArmLink extends MachineComponent {
   /** The legs along both joint axes, the turns into the bridge and the balls that round each turn, `inset` in from the outside. */
   function recordEndPieces(b:cadkit.parametric.recording.DocumentBuilder,
       inset:Float):Array<cadkit.parametric.Feature> {
-    var r0 = inputRadius - inset, r1 = outputRadius - inset, inputTurn = new Vector(0, 0, CAP + inputRadius);
-    var parts:Array<cadkit.parametric.Feature> = [
+    final r0 = inputRadius - inset;
+    final r1 = outputRadius - inset;
+    final inputTurn = Vector(0, 0, CAP + inputRadius);
+    final parts:Array<cadkit.parametric.Feature> = [
       b.cylinderZ(r0, inset == 0 ? 0 : CAP, CAP + inputRadius),
       b.cylinderZ(r1, end.z, inset == 0 ? seat.z : seat.z - CAP, end.x),
       b.cylinderAlong(inputTurn, Vector.X().scale(-1), r0, 0, -bridgeStart.x),
@@ -263,11 +268,14 @@ class CobotArmLink extends MachineComponent {
    * axially, because ending exactly at their equators leaves coincident circular edges that make fragile booleans.
    */
   function recordBridge(b:cadkit.parametric.recording.DocumentBuilder, inset:Float):cadkit.parametric.Feature {
-    var overlap = 1.0, slope = (outputRadius - inputRadius) / bridgeLength, top = bridgeLength + 2 * overlap;
-    var taper = new cadkit.parametric.recording.Outline(0, 0).line(inputRadius - 0.5 - inset - slope * overlap, 0)
+    final overlap = 1.0;
+    final slope = (outputRadius - inputRadius) / bridgeLength;
+    final top = bridgeLength + 2 * overlap;
+    final taper = cadkit.parametric.recording.Outline(0, 0).line(inputRadius - 0.5 - inset - slope * overlap, 0)
       .to("taper", outputRadius - 0.5 - inset + slope * overlap, top).line(0, top).close().turned(b);
-    var placed = b.placeIn(taper, new Plane(bridgeStart.subtract(bridgeAxis.scale(overlap)), Vector.Y(), bridgeAxis));
-    var y = faceY - inset, size = 2 * span;
+    final placed = b.placeIn(taper, Plane(bridgeStart.subtract(bridgeAxis.scale(overlap)), Vector.Y(), bridgeAxis));
+    final y = faceY - inset;
+    final size = 2 * span;
     return b.cutAll(placed, [b.boxBetween(-size, size, y, y + 2 * size, -size, size)], ["Service flat"]);
   }
 
@@ -285,7 +293,7 @@ class CobotArmLink extends MachineComponent {
   /** A plate with rounded corners, centred on the Z axis, its underside at `z`. */
   public static function recordRoundedPlate(b:cadkit.parametric.recording.DocumentBuilder, length:Float, width:Float,
       height:Float, radius:Float, z:Float):cadkit.parametric.Feature {
-    var parts:Array<cadkit.parametric.Feature> = [
+    final parts:Array<cadkit.parametric.Feature> = [
       b.boxBetween(-length / 2 + radius, length / 2 - radius, -width / 2, width / 2, z, z + height),
       b.boxBetween(-length / 2, length / 2, -width / 2 + radius, width / 2 - radius, z, z + height)
     ];

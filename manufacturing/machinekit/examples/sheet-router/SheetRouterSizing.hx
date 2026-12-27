@@ -109,7 +109,7 @@ class SheetRouterSizing {
         cursor = parents.get(cursor);
       }
       if (cursor != root) continue;
-      var mass = member.component.massProperties().mass;
+      final mass = member.component.massProperties().mass;
       total += mass;
       members.push({id: member.id, kg: mass});
     }
@@ -123,7 +123,7 @@ class SheetRouterSizing {
         if (member.id == binding.member) counted = true;
       }
       if (cursor == root && !counted) {
-        var kg = machine.component(binding.member).massProperties().mass;
+        final kg = machine.component(binding.member).massProperties().mass;
         total += kg;
         members.push({id: binding.member + " (whole chain upper bound)", kg: kg});
       }
@@ -138,7 +138,8 @@ class SheetRouterSizing {
   public static function rotary(machine:SheetRouter, ids:Array<String>):Float {
     var result = 0.0;
     for (id in ids) {
-      var mass = machine.component(id).massProperties(), tensor = mass.inertia;
+      final mass = machine.component(id).massProperties();
+      final tensor = mass.inertia;
       if (tensor == null) throw "Missing rotary inertia for " + id;
       result += (tensor.zz
         + mass.mass * (mass.centreOfMass.x * mass.centreOfMass.x + mass.centreOfMass.y * mass.centreOfMass.y)) * 1e-6;
@@ -146,26 +147,29 @@ class SheetRouterSizing {
     return result;
   }
   public static function report(machine:SheetRouter, axis:String):RouterAxisSizing {
-    var mass = moving(machine, axis), vertical = axis == "z", suffix = axis == "y" ? "YLeft" : axis.toUpperCase();
-    var motorPart = machine.component("motor" + suffix), rating:machinekit.motion.ServoMotor.ServoRating;
+    final mass = moving(machine, axis);
+    final vertical = axis == "z";
+    final suffix = axis == "y" ? "YLeft" : axis.toUpperCase();
+    final motorPart = machine.component("motor" + suffix);
+    var rating:machinekit.motion.ServoMotor.ServoRating;
     // Read the actual wrapped motor rather than duplicating its catalogue selection.
     if ((motorPart is ServoMotor)) rating = cast(motorPart, ServoMotor).rating;
     else if ((motorPart is BrakeServo)) rating = cast(motorPart, BrakeServo).motor.rating;
     else throw "Sizing requires a selected servo motor: " + motorPart.designation;
-    var reducer:Null<PlanetaryReducer> = vertical
+    final reducer:Null<PlanetaryReducer> = vertical
       ? null : cast(machine.component("pinion" + suffix + "Reducer"), PlanetaryReducer);
-    var pinion:Null<HelicalPinion> = vertical ? null : cast(machine.component("pinion" + suffix), HelicalPinion);
-    var rack:Null<HelicalRack> = vertical
+    final pinion:Null<HelicalPinion> = vertical ? null : cast(machine.component("pinion" + suffix), HelicalPinion);
+    final rack:Null<HelicalRack> = vertical
       ? null : machinekit.transmission.RackGeometry.nominalHelical(machine.component("rack" + suffix));
-    var preload:Null<PreloadedPinionMount> = vertical
+    final preload:Null<PreloadedPinionMount> = vertical
       ? null : cast(machine.component("pinion" + suffix + "Preload"), PreloadedPinionMount);
-    var inputInertia = reducer?.n("inputInertia") ?? 0.0;
-    var ratio = reducer?.n("ratio") ?? 1.0;
-    var radius = pinion == null ? cast(machine.component("screwZ"),
+    final inputInertia = reducer?.n("inputInertia") ?? 0.0;
+    final ratio = reducer?.n("ratio") ?? 1.0;
+    final radius = pinion == null ? cast(machine.component("screwZ"),
       LeadScrew).thread.lead / 1000 / (2 * Math.PI) : pinion.pitchDiameter() / 2000;
-    var rotating = rotary(machine,
+    final rotating = rotary(machine,
       vertical ? ["screwZ", "screwZCoupling"] : ["pinion" + suffix, "pinion" + suffix + "OutputShaft"]);
-    var input:LinearDriveInput = {
+    final input:LinearDriveInput = {
       massKg: mass.kg,
       motors: axis == "y" ? 2 : 1,
       metresPerRadian: radius / ratio,
@@ -180,27 +184,28 @@ class SheetRouterSizing {
       rotaryDragNm: vertical ? cast(machine.component("screwZNut"), LeadScrewNut).drag() : 0,
       reserve: RESERVE
     };
-    var demand = LinearDriveSizing.demand(input, rating), failures = demand.failures.copy();
-    var catalogueRack:Null<RouterRackRating> = null,
-      toothReport:Null<RackToothStrength> = null,
-      compliance:Null<RackCompliance> = null,
-      reducerLoads:Null<RouterReducerLoads> = null,
-      belt:Null<RouterBeltAlternative> = null,
-      screwReport:Null<RouterScrewReport> = null,
-      accuracy:Null<RouterDriveAccuracy> = null;
+    final demand = LinearDriveSizing.demand(input, rating);
+    final failures = demand.failures.copy();
+    var catalogueRack:Null<RouterRackRating> = null;
+    var toothReport:Null<RackToothStrength> = null;
+    var compliance:Null<RackCompliance> = null;
+    var reducerLoads:Null<RouterReducerLoads> = null;
+    var belt:Null<RouterBeltAlternative> = null;
+    var screwReport:Null<RouterScrewReport> = null;
+    var accuracy:Null<RouterDriveAccuracy> = null;
     if (!vertical) {
       if (reducer == null || pinion == null || rack == null || preload == null)
         throw 'Horizontal axis $axis requires reducer, pinion, rack and preload components';
-      var tooth = RackDriveSizing.strength(pinion, demand.peakForcePerMotorN * RESERVE, 1.5, preload.preload());
+      final tooth = RackDriveSizing.strength(pinion, demand.peakForcePerMotorN * RESERVE, 1.5, preload.preload());
       toothReport = tooth;
-      var rackRating = SheetRouterRackRating.check(pinion,
+      final rackRating = SheetRouterRackRating.check(pinion,
         rack, demand.peakForcePerMotorN * RESERVE, tooth.flankNormalN);
       catalogueRack = rackRating;
       if (!rackRating.passes)
         failures.push("rack: manufacturer feed-force rating including preload and mounting derating");
-      var outputTorque = demand.peakForcePerMotorN * radius / rack.n("efficiency") + rotating * ACCELERATION / radius;
-      var continuousOutput = (CUTTING_N + DRAG_N) / input.motors * radius / rack.n("efficiency");
-      var bearingRadial = tooth.radialBearingN + preload.preload() * RESERVE;
+      final outputTorque = demand.peakForcePerMotorN * radius / rack.n("efficiency") + rotating * ACCELERATION / radius;
+      final continuousOutput = (CUTTING_N + DRAG_N) / input.motors * radius / rack.n("efficiency");
+      final bearingRadial = tooth.radialBearingN + preload.preload() * RESERVE;
       reducerLoads = {
         peakOutputNm: outputTorque,
         ratedOutputNm: continuousOutput,
@@ -214,11 +219,11 @@ class SheetRouterSizing {
       if (tooth.axialN > reducer.n("axialLoad")) failures.push("reducer: axial bearing load");
       if (bearingRadial > reducer.n("radialLoad")) failures.push("reducer: radial bearing load including preload");
       if (!preload.resists(tooth.separatingN)) failures.push("preload: separating force at reserved peak acceleration");
-      var rackCompliance = RackDriveSizing.compliance(pinion, rack, reducer, preload);
+      final rackCompliance = RackDriveSizing.compliance(pinion, rack, reducer, preload);
       compliance = rackCompliance;
-      var axisStiffness = rackCompliance.stiffnessNPerM * input.motors;
-      var cuttingError = (CUTTING_N + DRAG_N) / axisStiffness + rackCompliance.backlashM;
-      var acceleratingError = demand.peakForcePerMotorN
+      final axisStiffness = rackCompliance.stiffnessNPerM * input.motors;
+      final cuttingError = (CUTTING_N + DRAG_N) / axisStiffness + rackCompliance.backlashM;
+      final acceleratingError = demand.peakForcePerMotorN
         * RESERVE / rackCompliance.stiffnessNPerM + rackCompliance.backlashM;
       accuracy = {
         axisStiffnessNPerM: axisStiffness,
@@ -236,10 +241,10 @@ class SheetRouterSizing {
       if (acceleratingError > 0.0002) failures.push("rack drive: 0.2 mm reserved acceleration/reversal budget");
       // HTD proposal: 20 T input, ratio-matched output, 5 mm pitch, 300 mm spans.
       // Assumed EA=100 kN; no supplier belt power/tooth or packaging qualification.
-      var beltSpring = RackDriveSizing.beltCompliance(radius, 20 * ratio * 0.005 / (2 * Math.PI), 0.3, 100000);
-      var baseBeltCompliance = RackDriveSizing.compliance(pinion, rack, null, preload, beltSpring);
-      var drivenRadius = 20 * ratio * 0.005 / (2 * Math.PI);
-      var beltCompliance = baseBeltCompliance with {
+      final beltSpring = RackDriveSizing.beltCompliance(radius, 20 * ratio * 0.005 / (2 * Math.PI), 0.3, 100000);
+      final baseBeltCompliance = RackDriveSizing.compliance(pinion, rack, null, preload, beltSpring);
+      final drivenRadius = 20 * ratio * 0.005 / (2 * Math.PI);
+      final beltCompliance = baseBeltCompliance with {
         backlashM: baseBeltCompliance.backlashM + radius * TimingBelt.toothClearance(HTD5M) / 1000 / drivenRadius
       };
       belt = {
@@ -254,12 +259,13 @@ class SheetRouterSizing {
       };
     }
     if (vertical) {
-      var screw = cast(machine.component("screwZ"), LeadScrew),
-        nut = cast(machine.component("screwZNut"), LeadScrewNut);
-      var critical = screw.criticalSpeed(Fixed, Free) * 60 / (2 * Math.PI);
-      var root = screw.thread.rootDiameter() / 1000, length = screw.totalLength / 1000;
-      var buckling = Math.PI * Math.PI * 210e9 * Math.PI * Math.pow(root, 4) / 64 / (4 * length * length);
-      var brake = motorPart.motorBrakeSpec();
+      final screw = cast(machine.component("screwZ"), LeadScrew);
+      final nut = cast(machine.component("screwZNut"), LeadScrewNut);
+      final critical = screw.criticalSpeed(Fixed, Free) * 60 / (2 * Math.PI);
+      final root = screw.thread.rootDiameter() / 1000;
+      final length = screw.totalLength / 1000;
+      final buckling = Math.PI * Math.PI * 210e9 * Math.PI * Math.pow(root, 4) / 64 / (4 * length * length);
+      final brake = motorPart.motorBrakeSpec();
       if (critical < demand.motorRpm) failures.push("Z screw: fixed/free critical speed");
       if (buckling < demand.peakForcePerMotorN * RESERVE) failures.push("Z screw: fixed/free Euler buckling");
       if (brake == null || brake.holdingTorque()
@@ -282,7 +288,7 @@ class SheetRouterSizing {
         requiredBrakeNm: input.gravityForceN * radius * RESERVE
       };
     }
-    var alternatives:Array<RouterDriveAlternative> = [];
+    final alternatives:Array<RouterDriveAlternative> = [];
     if (axis == "y") {
       alternatives.push({
         selection: "dual 400 W Y, unchanged mechanical load",
@@ -291,7 +297,7 @@ class SheetRouterSizing {
       });
     }
     if (axis == "x") {
-      var original = input with {
+      final original = input with {
         metresPerRadian: radius / 5,
         rotaryInertiaKgM2: rotating / 25 + inputInertia
       };
@@ -336,21 +342,21 @@ class SheetRouterSizing {
    * structural error policy is optimised separately.
    */
   public static function assumedDriveJerk(machine:SheetRouter, axis:String):{motorJerk:Float, source:String} {
-    var row = report(machine, axis);
-    var input = row.input;
-    var rated = row.motorRatings.ratedNm, peak = row.motorRatings.peakNm, rpm = row.motorRatings.ratedRpm;
+    final row = report(machine, axis);
+    final input = row.input;
+    final rated = row.motorRatings.ratedNm, peak = row.motorRatings.peakNm, rpm = row.motorRatings.ratedRpm;
     if (Math.abs(rated * rpm * 2 * Math.PI / 60 - 750)
       > 1e-6) {
       throw "Router jerk assumptions require the stated 750 W servo class";
     }
-    var rotor = Math.max(row.motorRatings.rotorInertiaKgM2, 1.5e-4), q = input.metresPerRadian;
-    var reflected = input.massKg / input.motors * q * q;
-    var effective = rotor + (reflected + input.rotaryInertiaKgM2) / input.efficiency;
-    var sustained = (input.cuttingForceN
+    final rotor = Math.max(row.motorRatings.rotorInertiaKgM2, 1.5e-4), q = input.metresPerRadian;
+    final reflected = input.massKg / input.motors * q * q;
+    final effective = rotor + (reflected + input.rotaryInertiaKgM2) / input.efficiency;
+    final sustained = (input.cuttingForceN
       + input.dragForceN + input.gravityForceN) / input.motors * q / input.efficiency + input.rotaryDragNm;
-    var headroom = peak - sustained - effective * input.acceleration / q;
+    final headroom = peak - sustained - effective * input.acceleration / q;
     if (!(headroom > 0)) throw "Router drive has no peak torque headroom at the SR4 load";
-    var slew = 2 * Math.PI * 1000 * Math.min(0.1 * rated, headroom);
+    final slew = 2 * Math.PI * 1000 * Math.min(0.1 * rated, headroom);
     return {
       motorJerk: slew / effective,
       source: 'OM-R1 assumed 400 V-class, 750 W, 80 frame low-inertia AC drive: current loop 1 kHz (1-3 kHz sweep), '
@@ -363,13 +369,14 @@ class SheetRouterSizing {
   }
 
   public static function applyDriveJerkAssumptions(machine:SheetRouter):Void {
-    var caps = [for (axis in ["x", "y", "z"]) assumedDriveJerk(machine, axis)];
-    var model = new cadkit.modeling.AssemblyModel();
+    final caps = [for (axis in ["x", "y", "z"]) assumedDriveJerk(machine, axis)];
+    final model = cadkit.modeling.AssemblyModel();
     machine.addTo(model, "");
-    var definition = model.definition("sheet-router-drive-jerk"), count = 0;
+    final definition = model.definition("sheet-router-drive-jerk");
+    var count = 0;
     if (definition.actuators == null) throw "Router position drives are missing";
     for (drive in definition.actuators) {
-      var axis = switch drive.id {
+      final axis = switch drive.id {
         case "motorX":
           0;
         case "motorYLeft", "motorYRight":
@@ -380,7 +387,7 @@ class SheetRouterSizing {
           -1;
       };
       if (axis < 0) continue;
-      var ratio = drive.gearRatio == null ? 1.0 : Math.abs(drive.gearRatio);
+      final ratio = drive.gearRatio == null ? 1.0 : Math.abs(drive.gearRatio);
       if (!Math.isFinite(ratio) || ratio <= 0) throw "Router jerk needs a finite nonzero drive ratio";
       machine.setJointJerkLimit(drive.joint,
         caps[axis].motorJerk / ratio,
@@ -391,12 +398,12 @@ class SheetRouterSizing {
   }
 
   public static function main():Void {
-    var reports:Array<{workY:Float, axes:Array<RouterAxisSizing>}> = [];
+    final reports:Array<{workY:Float, axes:Array<RouterAxisSizing>}> = [];
     for (length in [2600.0, 3150.0]) {
-      var machine = new SheetRouter(new SheetRouterSpec(length));
-      var axes:Array<RouterAxisSizing> = [];
+      final machine = SheetRouter(SheetRouterSpec(length));
+      final axes:Array<RouterAxisSizing> = [];
       for (axis in ["z", "x", "y"]) {
-        var row = report(machine, axis);
+        final row = report(machine, axis);
         axes.push(row);
         println("SR4 Y=" + length + " " + axis + " mass=" + row.movingMassKg + " kg peak="
           + row.demand.peakNm + " Nm RMS=" + row.demand.rmsNm + " Nm failures="

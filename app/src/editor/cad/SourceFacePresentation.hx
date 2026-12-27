@@ -11,14 +11,14 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
 class SourceFacePresentation {
   public final entries:Map<String, SourceFaceEntry> = [];
   function entry(key:String):SourceFaceEntry {
-    var found = entries.get(key);
+    final found = entries.get(key);
     if (found == null) throw "Missing source highlight resource";
     return found;
   }
   public var active:Array<String> = [];
   public function new() {}
   public function prepare(owner:EditorScene):Void {
-    var selected = owner.sourceSelection;
+    final selected = owner.sourceSelection;
     final project = owner.part;
     final targets:Array<{id:String, label:String, faces:Array<Int>}> = [];
     if (project != null) {
@@ -34,13 +34,13 @@ class SourceFacePresentation {
       }
     }
     active = [];
-    var stale:Array<String> = [];
+    final stale:Array<String> = [];
     for (key => entry in entries) {
-      var item = owner.object(entry.id);
+      final item = owner.object(entry.id);
       if (item == null || item.meshSnapshot != entry.snapshot) stale.push(key);
     }
     if (stale.length > 0) {
-      var edit = owner.scene.beginTransaction();
+      final edit = owner.scene.beginTransaction();
       defer edit.dispose();
       for (key in stale) edit.destroyNode(entry(key).node);
       edit.commit();
@@ -52,23 +52,24 @@ class SourceFacePresentation {
     }
     var changed = false;
     for (target in targets) {
-      var id = target.id, item = owner.object(id);
+      final id = target.id;
+      final item = owner.object(id);
       if (item == null || item.kind != "cad-preview") continue;
-      var meshSnapshot = item.meshSnapshot;
+      final meshSnapshot = item.meshSnapshot;
       if (meshSnapshot == null) continue;
       for (face in target.faces) {
-        var key = id + ":" + face;
+        final key = id + ":" + face;
         if (active.contains(key)) continue;
         active.push(key);
         if (entries.exists(key)) continue;
-        var data = face < 0 ? null : owner.previewGeometry(meshSnapshot).subelementGeometry(face);
+        final data = face < 0 ? null : owner.previewGeometry(meshSnapshot).subelementGeometry(face);
         if (face >= 0 && data == null) continue;
-        var geometry = face < 0 ? owner.runtimeFor(id).geometry : owner.scene.createGeometry();
+        final geometry = face < 0 ? owner.runtimeFor(id).geometry : owner.scene.createGeometry();
         try {
           if (data != null) owner.scene.setGeometryData(geometry, data);
-          var edit = owner.scene.beginTransaction();
+          final edit = owner.scene.beginTransaction();
           try {
-            var node = edit.createNode();
+            final node = edit.createNode();
             edit.setName(node, "Source surface " + target.label);
             edit.setVisibility(node, false);
             edit.setGeometry(node, geometry);
@@ -107,12 +108,12 @@ class SourceFacePresentation {
    * tinting that overlay, because a plain selection face drawn over it would hide the pattern.
    */
   public function texturedNodes(owner:EditorScene, cosmetic:Bool):Array<NodeId> {
-    var result:Array<NodeId> = [];
+    final result:Array<NodeId> = [];
     if (!cosmetic) return result;
     for (key in active) {
-      var entry = entries.get(key);
+      final entry = entries.get(key);
       if (entry == null || entry.face < 0 || !owner.isVisible(entry.id)) continue;
-      var node = owner.presentation.threads.faceNode(entry.id, entry.face);
+      final node = owner.presentation.threads.faceNode(entry.id, entry.face);
       if (node != null) result.push(node);
     }
     return result;
@@ -120,7 +121,7 @@ class SourceFacePresentation {
 
   public function apply(owner:EditorScene, view:SceneView, cosmetic:Bool = false):Void {
     for (key in active) {
-      var entry = entries.get(key);
+      final entry = entries.get(key);
       if (entry == null) continue;
       if (cosmetic && entry.face >= 0 && owner.presentation.threads.faceNode(entry.id, entry.face) != null) continue;
       // The overlay is forced visible in this view, so a hidden owner must keep it from showing: it would float where the part was.
@@ -132,7 +133,7 @@ class SourceFacePresentation {
   }
   public function dispose(owner:EditorScene):Void {
     if (!entries.keys().hasNext()) return;
-    var edit = owner.scene.beginTransaction();
+    final edit = owner.scene.beginTransaction();
     defer edit.dispose();
     for (entry in entries) edit.destroyNode(entry.node);
     edit.commit();

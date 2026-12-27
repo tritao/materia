@@ -5,8 +5,6 @@ package machinekit.authoring;
  * part and defines the axis; `position` is the travel from the placement the source gives it.
  */
 class PrismaticJoint {
-  public final id:String;
-  public final mate:CoaxialMate;
 
   /** Millimetres along the mate's line, positive toward its positive travel coordinate. */
   public final position:Float;
@@ -15,11 +13,10 @@ class PrismaticJoint {
   public final lower:Null<Float>;
   public final upper:Null<Float>;
 
-  internal function new(id:String, mate:CoaxialMate, position:Float, ?lower:Float, ?upper:Float) {
+  internal function new(public final id:String, public final mate:CoaxialMate, position:Float, ?lower:Float,
+      ?upper:Float) {
     this.lower = lower;
     this.upper = upper;
-    this.id = id;
-    this.mate = mate;
     this.position = position;
   }
 

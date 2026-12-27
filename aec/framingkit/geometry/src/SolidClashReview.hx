@@ -41,19 +41,22 @@ struct WorldBounds implements Equatable {
   public function maxExtent():Float return Math.max(sizeX(), Math.max(sizeY(), sizeZ()));
 
   public static function fromCadBounds(bounds:CadKit.Bounds):WorldBounds {
-    final lo = bounds.get_min(), hi = bounds.get_max();
-    return new WorldBounds(lo.get_x(), lo.get_y(), lo.get_z(), hi.get_x(), hi.get_y(), hi.get_z());
+    final lo = bounds.get_min();
+    final hi = bounds.get_max();
+    return WorldBounds(lo.get_x(), lo.get_y(), lo.get_z(), hi.get_x(), hi.get_y(), hi.get_z());
   }
 
   /** Exact world AABB of a local box transformed by `pose`. */
   public static function fromPoseBox(pose:MemberPose, lx0:Float, lx1:Float, ly0:Float, ly1:Float, lz0:Float,
       lz1:Float):WorldBounds {
-    final center = pose.toWorld(new Vec3((lx0 + lx1) / 2, (ly0 + ly1) / 2, (lz0 + lz1) / 2));
-    final hx = Math.abs(lx1 - lx0) / 2, hy = Math.abs(ly1 - ly0) / 2, hz = Math.abs(lz1 - lz0) / 2;
+    final center = pose.toWorld(Vec3((lx0 + lx1) / 2, (ly0 + ly1) / 2, (lz0 + lz1) / 2));
+    final hx = Math.abs(lx1 - lx0) / 2;
+    final hy = Math.abs(ly1 - ly0) / 2;
+    final hz = Math.abs(lz1 - lz0) / 2;
     final rx = Math.abs(pose.xDirection.x) * hx + Math.abs(pose.yDirection.x) * hy + Math.abs(pose.normal.x) * hz;
     final ry = Math.abs(pose.xDirection.y) * hx + Math.abs(pose.yDirection.y) * hy + Math.abs(pose.normal.y) * hz;
     final rz = Math.abs(pose.xDirection.z) * hx + Math.abs(pose.yDirection.z) * hy + Math.abs(pose.normal.z) * hz;
-    return new WorldBounds(center.x - rx, center.y - ry, center.z - rz, center.x + rx, center.y + ry, center.z + rz);
+    return WorldBounds(center.x - rx, center.y - ry, center.z - rz, center.x + rx, center.y + ry, center.z + rz);
   }
 }
 
@@ -80,23 +83,23 @@ struct ServiceVolume {
 
   public static function pipe(id:String, start:Vec3, end:Vec3, diameter:Float, segment:Int = 1, system:String = "",
       label:String = "", level:String = ""):ServiceVolume
-    return new ServiceVolume(id, segment, system, label, Pipe(start, end, diameter), level);
+    return ServiceVolume(id, segment, system, label, Pipe(start, end, diameter), level);
 
   public static function box(id:String, origin:Vec3, size:Vec3, segment:Int = 0, system:String = "",
       label:String = "", level:String = ""):ServiceVolume
-    return new ServiceVolume(id, segment, system, label, Box(origin, size), level);
+    return ServiceVolume(id, segment, system, label, Box(origin, size), level);
 
   public static function duct(id:String, start:Vec3, end:Vec3, width:Float, height:Float, segment:Int = 1,
       system:String = "", label:String = "", level:String = "", ?up:Vec3):ServiceVolume
-    return new ServiceVolume(id, segment, system, label, Duct(start, end, width, height, up), level);
+    return ServiceVolume(id, segment, system, label, Duct(start, end, width, height, up), level);
 
   public static function orientedBox(id:String, pose:MemberPose, size:Vec3, segment:Int = 0, system:String = "",
       label:String = "", level:String = ""):ServiceVolume
-    return new ServiceVolume(id, segment, system, label, OrientedBox(pose, size), level);
+    return ServiceVolume(id, segment, system, label, OrientedBox(pose, size), level);
 
   public static function fromServiceBox(box:ServiceBox):ServiceVolume
-    return new ServiceVolume(box.id, 0, box.spaces > 0 ? "electrical" : "telecom", box.label,
-      Box(new Vec3(box.x, box.y, box.z), new Vec3(box.width, box.depth, box.height)), box.level);
+    return ServiceVolume(box.id, 0, box.spaces > 0 ? "electrical" : "telecom", box.label,
+      Box(Vec3(box.x, box.y, box.z), Vec3(box.width, box.depth, box.height)), box.level);
 }
 
 /** Source specification for a framing member solid in world coordinates. */
@@ -188,7 +191,7 @@ struct SolidClashReport {
       + '$serviceCount services; built $builtMemberSolids member solids and $builtServiceSolids service solids)';
 
   public function clashesCsv():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("service_id,segment,system,piece_id,storey_id,host_id,member_id,role,volume_mm3,penetration_mm,"
       + "min_x_mm,min_y_mm,min_z_mm,max_x_mm,max_y_mm,max_z_mm\r\n");
     for (c in clashes) {
@@ -215,7 +218,7 @@ struct SolidClashReport {
   }
 
   public function csv():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("status,service_id,segment,system,piece_id,storey_id,host_id,member_id,role,volume_mm3,penetration_mm,"
       + "cleared_volume_mm3,operations,min_x_mm,min_y_mm,min_z_mm,max_x_mm,max_y_mm,max_z_mm\r\n");
     for (c in clashes) {
@@ -273,17 +276,11 @@ private struct MachiningProfileMetrics {
 }
 
 private class CachedMember {
-  public final spec:FramingSolidSpec;
-  public final bounds:WorldBounds;
-  public final metrics:Null<MachiningProfileMetrics>;
   var machined:Null<Part>;
   var unmachined:Null<Part>;
 
-  public function new(spec:FramingSolidSpec, bounds:WorldBounds, metrics:Null<MachiningProfileMetrics>) {
-    this.spec = spec;
-    this.bounds = bounds;
-    this.metrics = metrics;
-  }
+  public function new(public final spec:FramingSolidSpec, public final bounds:WorldBounds,
+      public final metrics:Null<MachiningProfileMetrics>) {}
 
   public function hasBuiltMachined():Bool return machined != null;
 
@@ -313,7 +310,7 @@ private class CachedMember {
   function build(plain:Bool):Part {
     switch spec.kind {
       case Schedule(entry, pose):
-        return placeUnnamed(MachinedProfile.forMember(plain ? new MemberSchedule(entry.member, []) : entry), pose);
+        return placeUnnamed(MachinedProfile.forMember(plain ? MemberSchedule(entry.member, []) : entry), pose);
       case Profile(web, flange, lip, thickness, length, operations, pose):
         return placeUnnamed(MachinedProfile.build(web, flange, lip, thickness, length, plain ? [] : operations), pose);
       case RoofSteel(part):
@@ -323,7 +320,7 @@ private class CachedMember {
       case GeneralRoofMember(member):
         final raw = switch GeneralRoofGeometry.solid(member) {
           case Ok(part): part;
-          case Err(reason): throw new Exception(reason);
+          case Err(reason): throw Exception(reason);
         };
         defer raw.close();
         return raw.withoutNames();
@@ -345,16 +342,9 @@ private class CachedMember {
 }
 
 private class CachedService {
-  public final volume:ServiceVolume;
-  public final bounds:WorldBounds;
-  final buildFn:() -> Part;
   var solid:Null<Part>;
 
-  public function new(volume:ServiceVolume, bounds:WorldBounds, buildFn:() -> Part) {
-    this.volume = volume;
-    this.bounds = bounds;
-    this.buildFn = buildFn;
-  }
+  public function new(public final volume:ServiceVolume, public final bounds:WorldBounds, final buildFn:() -> Part) {}
 
   public function hasBuiltSolid():Bool return solid != null;
 
@@ -385,11 +375,11 @@ class SolidClashReview {
   public static function profileTarget(pieceId:String, storeyId:String, hostId:String, memberId:String, role:String,
       web:Float, flange:Float, lip:Float, thickness:Float, length:Float, operations:Array<MachiningOperation>,
       pose:MemberPose):FramingSolidSpec
-    return new FramingSolidSpec(pieceId, storeyId, hostId, memberId, role,
+    return FramingSolidSpec(pieceId, storeyId, hostId, memberId, role,
       Profile(web, flange, lip, thickness, length, operations, pose));
 
   public static function wallTargets(run:ResolvedWallFraming):Array<FramingSolidSpec>
-    return [for (entry in run.schedule) new FramingSolidSpec(entry.member.pieceId(run.storey.id, run.wall.id),
+    return [for (entry in run.schedule) FramingSolidSpec(entry.member.pieceId(run.storey.id, run.wall.id),
       run.storey.id,
       run.wall.id,
       entry.member.component.id,
@@ -397,7 +387,7 @@ class SolidClashReview {
       Schedule(entry, MemberPose.forWallMember(run.wall, run.storey, entry.member)))];
 
   public static function generalRoofTargets(roof:GeneralRoofFraming):Array<FramingSolidSpec>
-    return [for (member in roof.members) new FramingSolidSpec(member.pieceId(roof.roof.spec.level, roof.id),
+    return [for (member in roof.members) FramingSolidSpec(member.pieceId(roof.roof.spec.level, roof.id),
       roof.roof.spec.level,
       roof.id,
       member.id,
@@ -405,7 +395,7 @@ class SolidClashReview {
       GeneralRoofMember(member))];
 
   public static function frameTargets(frame:ResolvedFraming, ?options:SolidClashOptions):Array<FramingSolidSpec> {
-    final cfg = options ?? new SolidClashOptions();
+    final cfg = options ?? SolidClashOptions();
     final targets:Array<FramingSolidSpec> = [];
     if (cfg.includeWalls) {
       for (run in frame.walls) {
@@ -415,7 +405,7 @@ class SolidClashReview {
     if (cfg.includeFloors) {
       for (floor in frame.floors) {
         for (entry in floor.schedule) {
-          targets.push(new FramingSolidSpec(entry.member.pieceId(floor.storey.id, floor.panel.id),
+          targets.push(FramingSolidSpec(entry.member.pieceId(floor.storey.id, floor.panel.id),
             floor.storey.id,
             floor.panel.id,
             entry.member.component.id,
@@ -427,7 +417,7 @@ class SolidClashReview {
     if (cfg.includeCassettes) {
       for (unit in frame.cassettes) {
         for (entry in unit.schedule) {
-          targets.push(new FramingSolidSpec(entry.member.pieceId(unit.roof.spec.level, unit.id),
+          targets.push(FramingSolidSpec(entry.member.pieceId(unit.roof.spec.level, unit.id),
             unit.roof.spec.level,
             unit.id,
             entry.member.component.id,
@@ -444,7 +434,7 @@ class SolidClashReview {
     if (cfg.includePurlins) {
       for (roof in frame.purlins) {
         for (part in roof.parts) {
-          targets.push(new FramingSolidSpec(part.pieceId(roof.roof.spec.level, roof.roof.spec.id),
+          targets.push(FramingSolidSpec(part.pieceId(roof.roof.spec.level, roof.roof.spec.id),
             roof.roof.spec.level,
             roof.roof.spec.id,
             part.id,
@@ -456,7 +446,7 @@ class SolidClashReview {
     if (cfg.includeServiceFrames) {
       for (made in frame.serviceFrames) {
         for (part in made.parts) {
-          targets.push(new FramingSolidSpec(PieceIdentity.serviceSteel(made.spec.level, made.spec.id, part.id),
+          targets.push(FramingSolidSpec(PieceIdentity.serviceSteel(made.spec.level, made.spec.id, part.id),
             made.spec.level,
             made.spec.id,
             part.id,
@@ -479,7 +469,7 @@ class SolidClashReview {
   /** Run broadphase AABB screening followed by exact OCCT solid intersection on overlapping pairs. */
   public static function check(targets:Array<FramingSolidSpec>, services:Array<ServiceVolume>,
       ?options:SolidClashOptions):Result<SolidClashReport, String> {
-    final cfg = options ?? new SolidClashOptions();
+    final cfg = options ?? SolidClashOptions();
     if (!cfg.volumeTolerance.isFinite() || cfg.volumeTolerance < 0)
       return Err("Invalid volume tolerance");
     if (!cfg.broadphaseMargin.isFinite() || cfg.broadphaseMargin < 0)
@@ -512,11 +502,11 @@ class SolidClashReview {
         defer common.close();
         final volume = common.isEmpty() ? 0.0 : Math.abs(common.volume());
         if (!volume.isFinite())
-          throw new Exception('Non-finite intersection volume for ${service.volume.id} vs ${member.spec.pieceId}');
+          throw Exception('Non-finite intersection volume for ${service.volume.id} vs ${member.spec.pieceId}');
         if (volume > cfg.volumeTolerance) {
           final commonBounds = WorldBounds.fromCadBounds(common.shape.bounds());
           final penetration = penetrationDepth(service.bounds, commonBounds);
-          clashes.push(new SolidClash(service.volume.id,
+          clashes.push(SolidClash(service.volume.id,
             service.volume.segment,
             service.volume.system,
             member.spec.pieceId,
@@ -540,13 +530,13 @@ class SolidClashReview {
           defer rawCommon.close();
           clearedVolume = rawCommon.isEmpty() ? 0.0 : Math.abs(rawCommon.volume());
           if (!clearedVolume.isFinite())
-            throw new Exception('Non-finite unmachined volume for ${service.volume.id} vs ${member.spec.pieceId}');
+            throw Exception('Non-finite unmachined volume for ${service.volume.id} vs ${member.spec.pieceId}');
           if (clearedVolume <= cfg.volumeTolerance) {
             broadphaseOnly++;
             continue;
           }
         }
-        clearedByMachining.push(new MachiningClearance(service.volume.id,
+        clearedByMachining.push(MachiningClearance(service.volume.id,
           service.volume.segment,
           service.volume.system,
           member.spec.pieceId,
@@ -566,7 +556,7 @@ class SolidClashReview {
     for (s in services) {
       if (s.hasBuiltSolid()) builtServices++;
     }
-    return new SolidClashReport(clashes, clearedByMachining, members.length, services.length, broadphasePairs,
+    return SolidClashReport(clashes, clearedByMachining, members.length, services.length, broadphasePairs,
       broadphaseOnly, builtMembers, builtServices);
   }
 
@@ -581,35 +571,37 @@ class SolidClashReview {
         if (piece != null) {
           final bounds = WorldBounds.fromPoseBox(pose, -member.length / 2, member.length / 2, -piece.width / 2,
             piece.width / 2, -piece.height / 2, piece.height / 2);
-          return Ok(new CachedMember(spec, bounds, null));
+          return Ok(CachedMember(spec, bounds, null));
         }
         if (member.role == "opening-header") {
           final bounds = WorldBounds.fromPoseBox(pose, 0, item.width, 0, member.length, 0, item.height);
           final metrics = entry.operations.length == 0 ? null
-            : new MachiningProfileMetrics(pose, item.width, item.height, section.lip, section.thickness,
+            : MachiningProfileMetrics(pose, item.width, item.height, section.lip, section.thickness,
             entry.operations);
-          return Ok(new CachedMember(spec, bounds, metrics));
+          return Ok(CachedMember(spec, bounds, metrics));
         }
         final flange = section.horizontal ? item.height : item.width;
         final start = Math.min(0, -member.trackSlope * flange);
         final end = start + member.length + Math.abs(member.trackSlope) * flange;
         final bounds = WorldBounds.fromPoseBox(pose, 0, item.depth, start, end, 0, flange);
         final metrics = entry.operations.length == 0 ? null
-          : new MachiningProfileMetrics(pose, item.depth, flange, section.lip, section.thickness, entry.operations);
-        return Ok(new CachedMember(spec, bounds, metrics));
+          : MachiningProfileMetrics(pose, item.depth, flange, section.lip, section.thickness, entry.operations);
+        return Ok(CachedMember(spec, bounds, metrics));
       case Profile(web, flange, lip, thickness, length, operations, pose):
         if (!positive(web) || !positive(flange) || !nonNegative(lip) || !positive(thickness) || !positive(length))
           return Err('Invalid profile dimensions for ${spec.pieceId}');
         final bounds = WorldBounds.fromPoseBox(pose, 0, web, 0, length, 0, flange);
         final metrics = operations.length == 0 ? null
-          : new MachiningProfileMetrics(pose, web, flange, lip, thickness, operations);
-        return Ok(new CachedMember(spec, bounds, metrics));
+          : MachiningProfileMetrics(pose, web, flange, lip, thickness, operations);
+        return Ok(CachedMember(spec, bounds, metrics));
       case RoofSteel(part):
         if (!positive(part.length) || part.section.outline.length < 3)
           return Err('Invalid roof steel section for ${spec.pieceId}');
         final pose = MemberPose.forPurlin(part);
-        var minY = Math.POSITIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
-        var minZ = Math.POSITIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
+        var minY = Math.POSITIVE_INFINITY;
+        var maxY = Math.NEGATIVE_INFINITY;
+        var minZ = Math.POSITIVE_INFINITY;
+        var maxZ = Math.NEGATIVE_INFINITY;
         for (p in part.section.outline) {
           minY = Math.min(minY, p.y);
           maxY = Math.max(maxY, p.y);
@@ -617,10 +609,10 @@ class SolidClashReview {
           maxZ = Math.max(maxZ, p.z);
         }
         final bounds = WorldBounds.fromPoseBox(pose, minY, maxY, minZ, maxZ, 0, part.length);
-        return Ok(new CachedMember(spec, bounds, null));
+        return Ok(CachedMember(spec, bounds, null));
       case GeneralRoofMember(member):
         final bounds = try GeneralRoofGeometry.worldBounds(member);
-        return Ok(new CachedMember(spec, bounds, null));
+        return Ok(CachedMember(spec, bounds, null));
     }
   }
 
@@ -636,26 +628,28 @@ class SolidClashReview {
         if (!len.isFinite() || len <= 1e-6)
           return Err('Zero-length pipe on service #${service.id} segment ${service.segment}');
         final r = diameter / 2;
-        final ux = delta.x / len, uy = delta.y / len, uz = delta.z / len;
+        final ux = delta.x / len;
+        final uy = delta.y / len;
+        final uz = delta.z / len;
         final ex = r * Math.sqrt(Math.max(0, 1 - ux * ux));
         final ey = r * Math.sqrt(Math.max(0, 1 - uy * uy));
         final ez = r * Math.sqrt(Math.max(0, 1 - uz * uz));
-        final bounds = new WorldBounds(Math.min(start.x, end.x) - ex,
+        final bounds = WorldBounds(Math.min(start.x, end.x) - ex,
           Math.min(start.y, end.y) - ey,
           Math.min(start.z, end.z) - ez,
           Math.max(start.x, end.x) + ex,
           Math.max(start.y, end.y) + ey,
           Math.max(start.z, end.z) + ez);
-        return Ok(new CachedService(service, bounds, () -> Part.cylinderAlong(r, MachinedProfile.toVector(start),
+        return Ok(CachedService(service, bounds, () -> Part.cylinderAlong(r, MachinedProfile.toVector(start),
           MachinedProfile.toVector(delta), len)));
       case Box(origin, size):
         if (!finiteVec(origin) || !finiteVec(size))
           return Err('Non-finite box coordinates on service #${service.id}');
         if (!positive(size.x) || !positive(size.y) || !positive(size.z))
           return Err('Non-positive box size on service #${service.id}');
-        final bounds = new WorldBounds(origin.x, origin.y, origin.z, origin.x + size.x, origin.y + size.y,
+        final bounds = WorldBounds(origin.x, origin.y, origin.z, origin.x + size.x, origin.y + size.y,
           origin.z + size.z);
-        return Ok(new CachedService(service, bounds, () -> {
+        return Ok(CachedService(service, bounds, () -> {
           final blank = Part.box(size.x, size.y, size.z, Min, Min, Min);
           defer blank.close();
           return blank.translated(MachinedProfile.toVector(origin));
@@ -679,9 +673,9 @@ class SolidClashReview {
           return Err('Duct up vector is parallel to axis on service #${service.id} segment ${service.segment}');
         final zDir = proj.scale(1 / projLen);
         final xDir = axis.cross(zDir).normalized();
-        final pose = new MemberPose(start, xDir, zDir);
+        final pose = MemberPose(start, xDir, zDir);
         final bounds = WorldBounds.fromPoseBox(pose, -width / 2, width / 2, 0, len, -height / 2, height / 2);
-        return Ok(new CachedService(service, bounds, () -> {
+        return Ok(CachedService(service, bounds, () -> {
           final blank = Part.box(width, len, height, Center, Min, Center);
           defer blank.close();
           return blank.placed(MachinedProfile.toPlane(pose).location());
@@ -691,7 +685,7 @@ class SolidClashReview {
           return Err('Non-positive oriented box size on service #${service.id}');
         final bounds = WorldBounds.fromPoseBox(pose, -size.x / 2, size.x / 2, -size.y / 2, size.y / 2,
           -size.z / 2, size.z / 2);
-        return Ok(new CachedService(service, bounds, () -> {
+        return Ok(CachedService(service, bounds, () -> {
           final blank = Part.box(size.x, size.y, size.z, Center, Center, Center);
           defer blank.close();
           return blank.placed(MachinedProfile.toPlane(pose).location());
@@ -705,7 +699,10 @@ class SolidClashReview {
     if (metrics == null || metrics.operations.length == 0) return [];
     final local = worldBoundsToLocal(metrics.pose, serviceWorld);
     final found:Array<OperationKind> = [];
-    final web = metrics.web, flange = metrics.flange, lip = metrics.lip, t = metrics.thickness;
+    final web = metrics.web;
+    final flange = metrics.flange;
+    final lip = metrics.lip;
+    final t = metrics.thickness;
     function record(kind:OperationKind):Void if (!found.contains(kind)) found.push(kind);
     for (op in metrics.operations) {
       final y = op.station;
@@ -728,7 +725,8 @@ class SolidClashReview {
           if (size > 0 && overlapsBox(local, 0, web, y, y + size, 0, flange))
             record(Chamfer);
         case Swage:
-          final step = op.step ?? 0.0, lead = op.lead ?? 0.0;
+          final step = op.step ?? 0.0;
+          final lead = op.lead ?? 0.0;
           if (size > 0 && step > 0 && (overlapsBox(local, 0, step, y - lead, y + size + lead, 0, flange)
             || overlapsBox(local, web - step, web, y - lead, y + size + lead, 0, flange))) {
             record(Swage);
@@ -750,12 +748,14 @@ class SolidClashReview {
   }
 
   static function worldBoundsToLocal(pose:MemberPose, b:WorldBounds):WorldBounds {
-    final center = pose.toLocal(new Vec3((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2));
-    final hx = b.sizeX() / 2, hy = b.sizeY() / 2, hz = b.sizeZ() / 2;
+    final center = pose.toLocal(Vec3((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2));
+    final hx = b.sizeX() / 2;
+    final hy = b.sizeY() / 2;
+    final hz = b.sizeZ() / 2;
     final rx = Math.abs(pose.xDirection.x) * hx + Math.abs(pose.xDirection.y) * hy + Math.abs(pose.xDirection.z) * hz;
     final ry = Math.abs(pose.yDirection.x) * hx + Math.abs(pose.yDirection.y) * hy + Math.abs(pose.yDirection.z) * hz;
     final rz = Math.abs(pose.normal.x) * hx + Math.abs(pose.normal.y) * hy + Math.abs(pose.normal.z) * hz;
-    return new WorldBounds(center.x - rx, center.y - ry, center.z - rz, center.x + rx, center.y + ry, center.z + rz);
+    return WorldBounds(center.x - rx, center.y - ry, center.z - rz, center.x + rx, center.y + ry, center.z + rz);
   }
 
   static function overlapsBox(b:WorldBounds, x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Bool

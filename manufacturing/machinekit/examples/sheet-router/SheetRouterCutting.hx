@@ -6,7 +6,7 @@ import toolpathkit.router.RouterCutResult;
 
 /** Qualified-input seam for SR4/SR8; all numeric cutting inputs remain assumptions. */
 class SheetRouterCutting {
-  public static function bit():RouterBit return new RouterBit(1,
+  public static function bit():RouterBit return RouterBit(1,
     0.006,
     0.025,
     0.060,

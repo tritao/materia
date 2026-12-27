@@ -39,7 +39,7 @@ class Sprocket extends MachineComponent {
 
   /** Resolve the coupling from these parts. */
   public static function relation(sprocket:Sprocket, alignment:Float):TransmissionRelation {
-    var result = new TransmissionRelation(alignment * 2 / sprocket.pitchDiameter,
+    final result = TransmissionRelation(alignment * 2 / sprocket.pitchDiameter,
       DEFAULT_EFFICIENCY,
       null,
       null,
@@ -50,11 +50,11 @@ class Sprocket extends MachineComponent {
     return result;
   }
 
-  static final chainTable = new machinekit.cache.Once<Catalog<RollerChainSpec>>();
+  static final chainTable = machinekit.cache.Once<Catalog<RollerChainSpec>>();
   public final chain:Null<String>;
 
   public static function chainCatalog():Catalog<RollerChainSpec> {
-    return chainTable.get(() -> new Catalog("roller chain",
+    return chainTable.get(() -> Catalog("roller chain",
       spec -> spec.designation,
       [
         {designation: "ANSI25", pitch: 6.35, rollerDiameter: 3.30},
@@ -72,23 +72,20 @@ class Sprocket extends MachineComponent {
   }
 
   public static function forChain(chain:String, teeth:Int, boreDiameter:Float, thickness:Float):Sprocket {
-    var spec = chainCatalog().get(chain);
-    return new Sprocket(spec.pitch, teeth, boreDiameter, thickness, spec.rollerDiameter, chain);
+    final spec = chainCatalog().get(chain);
+    return Sprocket(spec.pitch, teeth, boreDiameter, thickness, spec.rollerDiameter, chain);
   }
 
-  public final pitch:Float;
   public final rollerDiameter:Float;
-  public final teeth:Int;
-  public final boreDiameter:Float;
-  public final thickness:Float;
   public final pitchDiameter:Float;
   public final outsideDiameter:Float;
   public final rootDiameter:Float;
 
-  public function new(pitch:Float,
-      teeth:Int, boreDiameter:Float, thickness:Float, ?rollerDiameter:Float, ?chain:String) {
+  public function new(public final pitch:Float,
+      public final teeth:Int, public final boreDiameter:Float, public final thickness:Float, ?rollerDiameter:Float,
+      ?chain:String) {
     if (chain != null) {
-      var spec = chainCatalog().get(chain);
+      final spec = chainCatalog().get(chain);
       if (pitch != spec.pitch || rollerDiameter
         != spec.rollerDiameter) {
         throw "Sprocket chain pitch and roller diameter must match its catalog entry";
@@ -98,27 +95,23 @@ class Sprocket extends MachineComponent {
     if (teeth < 8) throw "Sprocket needs at least 8 teeth";
     if (!(boreDiameter > 0)) throw "Sprocket needs a positive bore diameter";
     if (!(thickness > 0)) throw "Sprocket needs a positive thickness";
-    var roller = rollerDiameter ?? 0.625 * pitch;
+    final roller = rollerDiameter ?? 0.625 * pitch;
     if (!(roller > 0) || !(roller < pitch)) throw "Sprocket roller diameter must be positive and less than the pitch";
-    var pitchDia = pitch / Math.sin(Math.PI / teeth);
-    var outsideDia = pitch * (0.6 + Math.cos(Math.PI / teeth) / Math.sin(Math.PI / teeth));
-    var rootDia = pitchDia - roller;
-    var rootRadius = rootDia / 2;
-    var maxBore = 2 * rootRadius * Math.cos(0.325 * 2 * Math.PI / teeth);
+    final pitchDia = pitch / Math.sin(Math.PI / teeth);
+    final outsideDia = pitch * (0.6 + Math.cos(Math.PI / teeth) / Math.sin(Math.PI / teeth));
+    final rootDia = pitchDia - roller;
+    final rootRadius = rootDia / 2;
+    final maxBore = 2 * rootRadius * Math.cos(0.325 * 2 * Math.PI / teeth);
     if (!(maxBore
       > boreDiameter)) {
       throw "Sprocket bore must clear the tooth-root land; use more teeth or a smaller bore";
     }
-    var pitchText = Dimension.format(pitch);
+    final pitchText = Dimension.format(pitch);
     super(chain == null ? 'GENERIC-SPROCKET-P$pitchText-${teeth}T' : 'SPROCKET-${chain}-${teeth}T',
       chain == null ? 'Generic sprocket, $pitchText mm pitch, ${teeth} teeth' : '$chain sprocket, ${teeth} teeth',
       "steel");
     this.chain = chain;
-    this.pitch = pitch;
     this.rollerDiameter = roller;
-    this.teeth = teeth;
-    this.boreDiameter = boreDiameter;
-    this.thickness = thickness;
     pitchDiameter = pitchDia;
     outsideDiameter = outsideDia;
     rootDiameter = rootDia;
@@ -130,7 +123,7 @@ class Sprocket extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var body = b.label(b.extrude(b.profile(outline(), null, [
+    final body = b.label(b.extrude(b.profile(outline(), null, [
       {name: "pitchDiameter", value: pitchDiameter},
       {name: "outsideDiameter", value: outsideDiameter},
       {name: "rootDiameter", value: rootDiameter}
@@ -143,27 +136,31 @@ class Sprocket extends MachineComponent {
    * it `t<k>.root` an arc on the root circle. Tooth `k` counts from 1, the first centred on +X.
    */
   function outline():Array<ProfileEdge> {
-    var rf = rootDiameter / 2, ra = outsideDiameter / 2;
-    var angleStep = 2 * Math.PI / teeth;
-    var halfRoot = 0.35 * angleStep / 2, halfTip = 0.2 * angleStep / 2;
-    inline function polar(r:Float, angle:Float):Vector return new Vector(r * Math.cos(angle), r * Math.sin(angle));
-    var result:Array<ProfileEdge> = [], axis = new Vector(0, 0, 0);
+    final rf = rootDiameter / 2;
+    final ra = outsideDiameter / 2;
+    final angleStep = 2 * Math.PI / teeth;
+    final halfRoot = 0.35 * angleStep / 2;
+    final halfTip = 0.2 * angleStep / 2;
+    inline function polar(r:Float, angle:Float):Vector return Vector(r * Math.cos(angle), r * Math.sin(angle));
+    final result:Array<ProfileEdge> = [];
+    final axis = Vector(0, 0, 0);
     for (i in 0...teeth) {
-      var center = i * angleStep, tooth = 't${i + 1}';
+      final center = i * angleStep;
+      final tooth = 't${i + 1}';
       result.push(Named('$tooth.rise', Straight(polar(rf, center - halfRoot), polar(ra, center - halfTip))));
       result.push(Named('$tooth.tip', Arc(axis, ra, center - halfTip, center + halfTip, false)));
       result.push(Named('$tooth.fall', Straight(polar(ra, center + halfTip), polar(rf, center + halfRoot))));
       // The last gap closes on the first tooth's own angle, not on one a full turn away.
-      var next = i == teeth - 1 ? -halfRoot : center + angleStep - halfRoot;
+      final next = i == teeth - 1 ? -halfRoot : center + angleStep - halfRoot;
       result.push(Named('$tooth.root', Arc(axis, rf, center + halfRoot, next, false)));
     }
     return result;
   }
 
-  private static final chainRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final chainRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function chainRecipeType():ComponentType {
-    return chainRecipeTypeCache.get(() -> new ComponentType("machinekit.transmission.sprocket",
+    return chainRecipeTypeCache.get(() -> ComponentType("machinekit.transmission.sprocket",
       [
         ComponentRecipeSupport.count("teeth", 20),
         ComponentRecipeSupport.length("boreDiameter", 8),
@@ -175,10 +172,10 @@ class Sprocket extends MachineComponent {
       .procured(_ -> Buy(null, null, "ANSI B29.1")));
   }
 
-  private static final genericRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final genericRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function genericRecipeType():ComponentType {
-    return genericRecipeTypeCache.get(() -> new ComponentType("machinekit.transmission.generic-sprocket",
+    return genericRecipeTypeCache.get(() -> ComponentType("machinekit.transmission.generic-sprocket",
       [
         ComponentRecipeSupport.length("pitch", 6.35),
         ComponentRecipeSupport.count("teeth", 20),
@@ -186,7 +183,7 @@ class Sprocket extends MachineComponent {
         ComponentRecipeSupport.length("thickness", 5),
         ComponentRecipeSupport.length("rollerDiameter", 3.96875)
       ],
-      v -> new Sprocket(v.number("pitch"),
+      v -> Sprocket(v.number("pitch"),
       v.integer("teeth"),
       v.number("boreDiameter"),
       v.number("thickness"),
@@ -201,14 +198,14 @@ class Sprocket extends MachineComponent {
 
   override public function values():ComponentValues {
     if (chain == null) {
-      return new ComponentValues().setNumber("pitch",
+      return ComponentValues().setNumber("pitch",
         this.pitch).setInteger("teeth", this.teeth).setNumber("boreDiameter",
         this.boreDiameter).setNumber("thickness",
         this.thickness).setNumber("rollerDiameter",
         this.rollerDiameter).setToken("material",
         materialSpec());
     }
-    return new ComponentValues().setInteger("teeth", this.teeth).setNumber("boreDiameter",
+    return ComponentValues().setInteger("teeth", this.teeth).setNumber("boreDiameter",
       this.boreDiameter).setNumber("thickness",
       this.thickness).setToken("chain",
       this.chain).setToken("material",

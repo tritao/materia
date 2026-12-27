@@ -29,15 +29,15 @@ class SheetBaseSmoke {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-5, message + ": " + actual + " != " + expected);
   }
   static function rectangle(plane:Plane, units:String = "mm", hole:Bool = false):ConstrainedSketch {
-    var sketch = new ConstrainedSketch(plane, units);
-    var points = [[0.0, 0.0], [10.0, 0.0], [10.0, 6.0], [0.0, 6.0]];
+    final sketch = ConstrainedSketch(plane, units);
+    final points = [[0.0, 0.0], [10.0, 0.0], [10.0, 6.0], [0.0, 6.0]];
     for (i in 0...4) {
-      sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      sketch.addPoint(SketchPoint("p" + i, points[i][0], points[i][1]));
       sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
       sketch.addEntity(SketchEntity.line("e" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     if (hole) {
-      sketch.addPoint(new SketchPoint("center", 3, 3));
+      sketch.addPoint(SketchPoint("center", 3, 3));
       sketch.addConstraint(SketchConstraint.fixed("fixed-center", "center"));
       sketch.addEntity(SketchEntity.circle("hole", "center", 1));
       sketch.addConstraint(SketchConstraint.radius("hole-radius", "hole", 1));
@@ -45,32 +45,32 @@ class SheetBaseSmoke {
     return sketch;
   }
   public static function run():Int {
-    var plane = new Plane(new Vector(7, 8, 9), Vector.Y(), Vector.X());
+    final plane = Plane(Vector(7, 8, 9), Vector.Y(), Vector.X());
     for (side in [SheetSide.A, SheetSide.B]) {
-      var document = new Document();
-      var source = document.add(new ConstrainedSketchFeature(rectangle(plane, "cm", true)));
-      var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA(), side));
+      final document = Document();
+      final source = document.add(ConstrainedSketchFeature(rectangle(plane, "cm", true)));
+      final base = document.add(SheetBaseFeature(source, SheetDemoParts.materialA(), side));
       document.recompute();
-      var graph = base.sheet();
+      final graph = base.sheet();
       near(graph.wall(1).outline.area(), 6000 - 100 * Math.PI, "canonical mm region with a hole");
       near(SheetMetalSmoke.shapeOf(base).volume(), (6000 - 100 * Math.PI) * 1.5, "sheet base volume");
-      var origin = graph.evaluate(graph.folded()).wall(1).plane.origin;
+      final origin = graph.evaluate(graph.folded()).wall(1).plane.origin;
       near(origin.x, side == SheetSide.A ? 7 : 8.5, "profile surface fixes root placement");
       near(origin.y, 8, "root y");
       near(origin.z, 9, "root z");
-      var bounds = SheetMetalSmoke.shapeOf(base).bounds();
+      final bounds = SheetMetalSmoke.shapeOf(base).bounds();
       near(bounds.get_min().get_x(), side == SheetSide.A ? 5.5 : 7, "solid begins on the correct side of the profile");
       near(bounds.get_max().get_x(), side == SheetSide.A ? 7 : 8.5, "solid ends on the correct side of the profile");
-      var encoded = DocumentCodec.encode(document);
-      var loaded = DocumentCodec.decode(encoded);
-      var decoded = loaded.featureById(base.id.toInt()) as? SheetBaseFeature;
+      final encoded = DocumentCodec.encode(document);
+      final loaded = DocumentCodec.decode(encoded);
+      final decoded = loaded.featureById(base.id.toInt()) as? SheetBaseFeature;
       if (decoded == null) throw "unexpected loaded feature type";
       check(decoded.side == side && decoded.stock().id == "mild-steel", "base side and material identity round trip");
       check(SheetMetalSmoke.shapeOf(decoded).elementNames(CadKit.ShapeKind.Face).join("\n")
         == SheetMetalSmoke.shapeOf(base).elementNames(CadKit.ShapeKind.Face).join("\n"),
         "base names round trip");
       near(decoded.sheet().wall(1).outline.area(), graph.wall(1).outline.area(), "exact outline round trip");
-      var mechanics = decoded.stock().mechanical;
+      final mechanics = decoded.stock().mechanical;
       if (mechanics == null) throw "missing test mechanical data";
       near(mechanics.youngs, 205000, "material MPa round trip");
       base.thickness.set(2);
@@ -88,13 +88,13 @@ class SheetBaseSmoke {
       loaded.close();
       document.close();
     }
-    var builder = new DocumentBuilder();
-    var thickness = builder.length("plate.thickness", 2);
-    var source = builder.constrainedSketch(rectangle(Plane.XY()), new Map());
-    var base = builder.sheetBase(source,
-      new SheetMaterial("unspecified-strength",
+    final builder = DocumentBuilder();
+    final thickness = builder.length("plate.thickness", 2);
+    final source = builder.constrainedSketch(rectangle(Plane.XY()), Map());
+    final base = builder.sheetBase(source,
+      SheetMaterial("unspecified-strength",
       1,
-      new KFactorTable([0], [0.4]),
+      KFactorTable([0], [0.4]),
       null,
       null,
       null,
@@ -102,50 +102,50 @@ class SheetBaseSmoke {
       Math.PI / 3),
       thickness);
     builder.output(base);
-    var document = builder.finish();
+    final document = builder.finish();
     near(base.sheet().thickness(), 2, "builder binds named thickness");
-    var grain = base.stock().grainAngle;
+    final grain = base.stock().grainAngle;
     if (grain == null) throw "builder lost grain";
     near(grain, Math.PI / 3, "named thickness preserves authored grain");
-    var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
+    final loaded = DocumentCodec.decode(DocumentCodec.encode(document));
     loaded.parameter("plate.thickness").set(3);
     loaded.recompute();
-    var restored = loaded.featureById(base.id.toInt()) as? SheetBaseFeature;
+    final restored = loaded.featureById(base.id.toInt()) as? SheetBaseFeature;
     if (restored == null) throw "unexpected loaded feature type";
     near(restored.sheet().thickness(), 3, "loaded named thickness binding");
     check(restored.stock().mechanical == null, "optional mechanical data stays absent");
     loaded.close();
     document.close();
-    var curved = new ConstrainedSketch();
-    curved.addPoint(new SketchPoint("center", 0, 0));
-    curved.addPoint(new SketchPoint("left", -10, 0));
-    curved.addPoint(new SketchPoint("right", 10, 0));
+    final curved = ConstrainedSketch();
+    curved.addPoint(SketchPoint("center", 0, 0));
+    curved.addPoint(SketchPoint("left", -10, 0));
+    curved.addPoint(SketchPoint("right", 10, 0));
     curved.addEntity(SketchEntity.arc("arc", "center", "right", "left"));
     curved.addEntity(SketchEntity.line("diameter", "left", "right"));
-    var curvedDocument = new Document();
-    var curvedSource = curvedDocument.add(new ConstrainedSketchFeature(curved));
-    var curvedBase = curvedDocument.add(new SheetBaseFeature(curvedSource, SheetDemoParts.materialA()));
+    final curvedDocument = Document();
+    final curvedSource = curvedDocument.add(ConstrainedSketchFeature(curved));
+    final curvedBase = curvedDocument.add(SheetBaseFeature(curvedSource, SheetDemoParts.materialA()));
     curvedDocument.recompute();
     near(curvedBase.sheet().wall(1).outline.area(), 50 * Math.PI, "partial arc base region");
     near(SheetMetalSmoke.shapeOf(curvedBase).volume(), 75 * Math.PI, "partial arc base solid");
     curvedDocument.close();
-    var multiple = new ConstrainedSketch();
-    multiple.addPoint(new SketchPoint("c1", 0, 0));
-    multiple.addPoint(new SketchPoint("c2", 20, 0));
+    final multiple = ConstrainedSketch();
+    multiple.addPoint(SketchPoint("c1", 0, 0));
+    multiple.addPoint(SketchPoint("c2", 20, 0));
     multiple.addEntity(SketchEntity.circle("circle1", "c1", 2));
     multiple.addEntity(SketchEntity.circle("circle2", "c2", 2));
-    var bad = new Document();
-    var badSource = bad.add(new ConstrainedSketchFeature(multiple));
-    bad.add(new SheetBaseFeature(badSource, SheetDemoParts.materialA()));
+    final bad = Document();
+    final badSource = bad.add(ConstrainedSketchFeature(multiple));
+    bad.add(SheetBaseFeature(badSource, SheetDemoParts.materialA()));
     var diagnosed = false;
     try {
       bad.recompute();
     } catch (error:Exception) {
       if ((error is RecomputeError)) {
-        var failure = error as? RecomputeError;
+        final failure = error as? RecomputeError;
         if (failure == null) throw "unexpected error type";
         if ((failure.cause is SheetDiagnosis)) {
-          var diagnosis = failure.cause as? SheetDiagnosis;
+          final diagnosis = failure.cause as? SheetDiagnosis;
           if (diagnosis == null) throw "unexpected error type";
           diagnosed = diagnosis.code == "sheet.base-region-count";
         }

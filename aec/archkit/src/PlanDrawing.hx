@@ -40,11 +40,11 @@ class PlanDrawing {
     final far = near + CABINET_DEPTH;
     // The positive side is to the left of the baseline: north of a horizontal wall, west of a vertical one.
     if (w.vertical) {
-      return run.positiveSide ? new CabinetFootprint(w.x - far, start, w.x - near, end)
-        : new CabinetFootprint(w.x + near, start, w.x + far, end);
+      return run.positiveSide ? CabinetFootprint(w.x - far, start, w.x - near, end)
+        : CabinetFootprint(w.x + near, start, w.x + far, end);
     }
-    return run.positiveSide ? new CabinetFootprint(start, w.y + near, end, w.y + far)
-      : new CabinetFootprint(start, w.y - far, end, w.y - near);
+    return run.positiveSide ? CabinetFootprint(start, w.y + near, end, w.y + far)
+      : CabinetFootprint(start, w.y - far, end, w.y - near);
   }
 
   public static function polygonSnap(level:Storey, x:Float, y:Float, radius:Float):Null<{x:Int, y:Int}> {
@@ -131,8 +131,8 @@ class PlanDrawing {
     final direction = door != null && door.hinge == "end" ? -1 : 1;
     final inward = w.face == "east" || w.face == "north" ? -1 : 1;
     final sign = door != null && door.swing == "out" ? -inward : inward;
-    return w.vertical ? new OpeningSymbol(w.x, w.y * 1.0 + o.along, direction, sign)
-      : new OpeningSymbol(w.x * 1.0 + o.along, w.y, direction, -sign);
+    return w.vertical ? OpeningSymbol(w.x, w.y * 1.0 + o.along, direction, sign)
+      : OpeningSymbol(w.x * 1.0 + o.along, w.y, direction, -sign);
   }
 
   /** Nearest perpendicular walls bracketing the drag origin in a named enclosure. */
@@ -159,7 +159,8 @@ class PlanDrawing {
           final along = opening.along + opening.width / 2;
           final x = wall.x + (wall.vertical ? 0 : along);
           final y = wall.y + (wall.vertical ? along : 0);
-          final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
+          final dx = wall.vertical ? 0.5 : 0.0;
+          final dy = wall.vertical ? 0.0 : 0.5;
           if (room.parts.exists(part -> part.contains(x - dx, y - dy))
             != room.parts.exists(part -> part.contains(x + dx, y + dy))) {
             return true;

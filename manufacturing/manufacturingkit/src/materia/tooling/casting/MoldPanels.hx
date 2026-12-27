@@ -35,20 +35,21 @@ class MoldPanels {
    */
   public static function formerBox(id:String,
       width:Float, depth:Float, height:Float, r:ToolingRecipe):PanelAssemblyRecord {
-    var t = r.panel.measuredThickness, c = r.jointClearance;
+    final t = r.panel.measuredThickness;
+    final c = r.jointClearance;
     if (width <= 2 * (t + c) + r.minimumLigament || depth <= 2 * (t + c) + r.minimumLigament
       || height <= 2 * t) {
       throw "Former panel box has insufficient internal room: " + id;
     }
-    var result:PanelAssemblyRecord = {id: id, members: [], joints: []};
+    final result:PanelAssemblyRecord = {id: id, members: [], joints: []};
     function add(name:String, w:Float, h:Float, pose:AssemblyFrame):Void {
-      var base = PanelJoints.blank(materia.tooling.ToolingIds.derive("", id, "-" + name),
+      final base = PanelJoints.blank(materia.tooling.ToolingIds.derive("", id, "-" + name),
         w,
         h,
         r.panel,
         r.routerDiameter,
         r.minimumLigament);
-      var panel:materia.tooling.panel.PanelPlan = {
+      final panel:materia.tooling.panel.PanelPlan = {
         id: base.id,
         revision: base.revision,
         stock: base.stock,
@@ -69,8 +70,9 @@ class MoldPanels {
     add("north", height - t, width - t, F.fromRotationMatrix(t / 2, depth - t, 0, [0, 1, 0, 0, 0, 1, 1, 0, 0]));
     function seat(fixed:Int,
         moving:Int, name:String, x:Float, length:Float, memberLength:Float, side:MachiningSide):Void {
-      var a = result.members[fixed], b = result.members[moving];
-      var operation = PanelJoints.operation(name,
+      final a = result.members[fixed];
+      final b = result.members[moving];
+      final operation = PanelJoints.operation(name,
         Rebate,
         PanelContours.rectangle(x, 0, t + c, length),
         t / 2,
@@ -112,7 +114,7 @@ class MoldPanels {
     seat(2, 4, "east-north", 0, height - t / 2, height - t, MachiningSide.PositiveZ);
     seat(2, 3, "east-south", depth - t - c, height - t / 2, height - t, MachiningSide.PositiveZ);
     for (i in 0...result.members.length) {
-      var member = result.members[i];
+      final member = result.members[i];
       result.members[i] = {panel: PanelCodec.copy(member.panel), pose: member.pose, withdrawal: member.withdrawal};
     }
     materia.tooling.panel.PanelAssemblyPlan.validate(result);
@@ -120,16 +122,20 @@ class MoldPanels {
   }
 
   public static function box(b:MoldBox, r:ToolingRecipe, raised:RaisedWalls = RaisedWalls.NorthSouth):PanelBoxKit {
-    var t = r.panel.measuredThickness, c = r.jointClearance, seat = t / 2;
+    final t = r.panel.measuredThickness;
+    final c = r.jointClearance;
+    final seat = t / 2;
     if (seat < r.minimumLigament) throw "Bed sockets leave insufficient stock";
-    var margin = 2 * t + 2 * r.minimumLigament + r.routerDiameter, ox = b.x - margin, oy = b.y - margin;
-    var baseBed = PanelJoints.blank("bed",
+    final margin = 2 * t + 2 * r.minimumLigament + r.routerDiameter;
+    final ox = b.x - margin;
+    final oy = b.y - margin;
+    final baseBed = PanelJoints.blank("bed",
       b.width + 2 * margin,
       b.depth + 2 * margin,
       r.panel,
       r.routerDiameter,
       r.minimumLigament);
-    var bed:materia.tooling.panel.PanelPlan = {
+    final bed:materia.tooling.panel.PanelPlan = {
       id: baseBed.id,
       revision: baseBed.revision,
       stock: baseBed.stock,
@@ -141,21 +147,21 @@ class MoldPanels {
       labelX: baseBed.labelX,
       labelY: baseBed.labelY
     };
-    var assembly:PanelAssemblyRecord = {
+    final assembly:PanelAssemblyRecord = {
       id: "box-panels",
       members: [{panel: bed, pose: F.translation(ox, oy, b.z - t), withdrawal: {x: 0, y: 0, z: -1}}],
       joints: []
     };
-    var penetrations:Array<PenetrationPlan> = [];
+    final penetrations:Array<PenetrationPlan> = [];
     function wall(id:String, width:Float, pose:AssemblyFrame, sx:Float, sy:Float, sw:Float, sh:Float):Void {
-      var basePanel = PanelJoints.blank(id,
+      final basePanel = PanelJoints.blank(id,
         width,
         b.height + (((raised == RaisedWalls.NorthSouth && (id == "south"
         || id == "north")) || (raised == RaisedWalls.EastWest && (id == "east" || id == "west"))) ? 2 * seat : seat),
         r.panel,
         r.routerDiameter,
         r.minimumLigament);
-      var panel:materia.tooling.panel.PanelPlan = {
+      final panel:materia.tooling.panel.PanelPlan = {
         id: basePanel.id,
         revision: basePanel.revision,
         stock: basePanel.stock,
@@ -185,7 +191,7 @@ class MoldPanels {
         sealingFace: null,
         plug: null
       });
-      var op = PanelJoints.operation(materia.tooling.ToolingIds.derive("", id, "-socket"),
+      final op = PanelJoints.operation(materia.tooling.ToolingIds.derive("", id, "-socket"),
         Pocket,
         PanelContours.relievedRectangle(sx - ox + sw / 2, sy - oy + sh / 2, sw, sh, r.routerDiameter / 2),
         seat,

@@ -11,18 +11,18 @@ class SpatialOps {
    * If `frame` is `a_T_b`, a twist known in `b` becomes the equivalent twist in `a`.
    */
   public static function transformTwist(frame:Transform3, twist:Twist3):Twist3 {
-    var rotation = frame.rotation();
-    var angular = rotation.rotate(twist.angular);
-    var linear = rotation.rotate(twist.linear).add(frame.translation().cross(angular));
-    return new Twist3(linear, angular);
+    final rotation = frame.rotation();
+    final angular = rotation.rotate(twist.angular);
+    final linear = rotation.rotate(twist.linear).add(frame.translation().cross(angular));
+    return Twist3(linear, angular);
   }
 
   /** Adjoint action for wrenches; same block structure as `transformTwist`. */
   public static function transformWrench(frame:Transform3, wrench:Wrench3):Wrench3 {
-    var rotation = frame.rotation();
-    var force = rotation.rotate(wrench.force);
-    var torque = rotation.rotate(wrench.torque).add(frame.translation().cross(force));
-    return new Wrench3(force, torque);
+    final rotation = frame.rotation();
+    final force = rotation.rotate(wrench.force);
+    final torque = rotation.rotate(wrench.torque).add(frame.translation().cross(force));
+    return Wrench3(force, torque);
   }
 
   /**
@@ -32,8 +32,8 @@ class SpatialOps {
    */
   public static function integrate(frame:Transform3, twist:Twist3, dt:Float):Transform3 {
     if (!Math.isFinite(dt) || dt < 0.0) throw "Transform3 integration requires a finite non-negative duration";
-    var angle = twist.angular.norm() * dt;
-    var deltaRotation = angle <= 1e-12 ? Quat.identity() : Quat.fromAxisAngle(twist.angular.normalized(), angle);
+    final angle = twist.angular.norm() * dt;
+    final deltaRotation = angle <= 1e-12 ? Quat.identity() : Quat.fromAxisAngle(twist.angular.normalized(), angle);
     return frame.compose(Transform3.from(twist.linear.scale(dt), deltaRotation));
   }
 

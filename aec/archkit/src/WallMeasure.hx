@@ -21,8 +21,9 @@ struct WallMeasure {
   public static function find(level:Storey, wall:Wall, finish:Null<Bool>, at:Int):Array<WallMeasure> {
     final start = wall.vertical ? wall.y : wall.x;
     final line = wall.vertical ? wall.x : wall.y;
-    if (finish != null) return [new WallMeasure(finish ? start : start + wall.length, finish ? 1 : -1, line)];
-    var lower:Null<WallMeasure> = null, upper:Null<WallMeasure> = null;
+    if (finish != null) return [WallMeasure(finish ? start : start + wall.length, finish ? 1 : -1, line)];
+    var lower:Null<WallMeasure> = null;
+    var upper:Null<WallMeasure> = null;
     for (other in level.walls) {
       if (other.id == wall.id || other.vertical != wall.vertical) continue;
       final ref = wall.vertical ? other.x : other.y;
@@ -32,9 +33,9 @@ struct WallMeasure {
       if (high <= low) continue;
       final cross = (low + high) / 2;
       if (ref < at && (lower == null || ref > lower.reference))
-        lower = new WallMeasure(ref, 1, cross);
+        lower = WallMeasure(ref, 1, cross);
       if (ref > at && (upper == null || ref < upper.reference))
-        upper = new WallMeasure(ref, -1, cross);
+        upper = WallMeasure(ref, -1, cross);
     }
     final result:Array<WallMeasure> = [];
     if (lower != null) result.push(lower);

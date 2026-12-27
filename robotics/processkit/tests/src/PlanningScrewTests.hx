@@ -24,7 +24,7 @@ class PlanningScrewTests {
     check(refused, message);
   }
 
-  static function pose(x:Float, z:Float):Transform3 return Transform3.from(new Vec3(x, 0, z), Quat.identity());
+  static function pose(x:Float, z:Float):Transform3 return Transform3.from(Vec3(x, 0, z), Quat.identity());
 
   public static function run():Void {
     for (mode in ["nominal", "missing-presence", "damaged", "angle", "stripped", "unseated", "invalid-sample"])
@@ -33,14 +33,14 @@ class PlanningScrewTests {
   }
 
   static function trial(mode:String):Void {
-    var cell = new KinematicCell(new NativeCollisionWorld(), 0.001);
+    final cell = KinematicCell(NativeCollisionWorld(), 0.001);
     defer cell.dispose();
-    var pickup = pose(0, 0.1);
-    var entry = pose(0.2, 0.12);
+    final pickup = pose(0, 0.1);
+    final entry = pose(0.2, 0.12);
     cell.add("driver", pose(0, 0.2));
     cell.add("screw", pickup);
     cell.add("support", pose(0.2, 0.1));
-    var program = new TighteningProgram({
+    final program = TighteningProgram({
       runDownSpeed: 10,
       finalSpeed: 1,
       targetTorque: 0.1,
@@ -52,12 +52,12 @@ class PlanningScrewTests {
       minimumStroke: 1,
       maximumStroke: 3
     });
-    var device = new PlanningScrewdriver({strokeMm: 14, maxSpeed: 20, maxTorque: 1, springRate: 1});
+    final device = PlanningScrewdriver({strokeMm: 14, maxSpeed: 20, maxTorque: 1, springRate: 1});
     var pickups = 0;
     var prepared = 0;
     var engaged = 0;
     var retained = 0;
-    var binding:PlanningScrewdriverSetup = {slot: 1,
+    final binding:PlanningScrewdriverSetup = {slot: 1,
       program: program,
       joint: {
         leadMm: 1,
@@ -81,7 +81,7 @@ class PlanningScrewTests {
         "Geometry must follow the retained pickup and prepared entry");
       check(cell.pose("driver").translation().sub(entry.translation()).norm() < 1e-9,
         "Planning entry must not add physical preload penetration");
-      return new TighteningInput(screwPresent: true,
+      return TighteningInput(screwPresent: true,
         vacuum: true,
         start: false,
         angle: 0,
@@ -100,7 +100,7 @@ class PlanningScrewTests {
       cell.wait(dt);
     },
       retain: () -> {
-      var active = device.process;
+      final active = device.process;
       check(active != null && active.reading().result == ScrewdriverContract.OK,
         "Only an accepted process may retain its screw");
       cell.attach("screw", "support", Transform3.identity(),
@@ -108,25 +108,25 @@ class PlanningScrewTests {
       retained++;
     }
     };
-    var invalid = new PlanningScrewdriver({strokeMm: 14, maxSpeed: 5, maxTorque: 1, springRate: 1});
+    final invalid = PlanningScrewdriver({strokeMm: 14, maxSpeed: 5, maxTorque: 1, springRate: 1});
     rejects(() -> invalid.configure(binding), "A program above the actual rated speed must be refused");
     check(cell.timeSeconds == 0 && cell.parent("screw") == null,
       "Capacity refusal must not touch the scene or clock");
     device.configure(binding);
-    var motion = new KinematicScrewdrivingMotion(() -> cell.pose("driver"), (at, dt) -> {
+    final motion = KinematicScrewdrivingMotion(() -> cell.pose("driver"), (at, dt) -> {
       cell.observe("driver", at);
       cell.wait(dt);
     }, 1, 0.5);
-    var runner = new ScrewdrivingRunner(motion, device, binding.present, null, null, plan -> {
+    final runner = ScrewdrivingRunner(motion, device, binding.present, null, null, plan -> {
       check(cell.pose("driver").translation().sub(ScrewPlan.along(plan.entry, -plan.approach).translation()).norm()
         < 1e-9,
         "Entry qualification must occur after the actual work approach");
       prepared++;
     });
-    runner.run(new ScrewPlan("joint", 1, program, pickup, entry, 1, 2, 0.01));
+    runner.run(ScrewPlan("joint", 1, program, pickup, entry, 1, 2, 0.01));
     for (_ in 0...10000) {
       if (!runner.running()) break;
-      var before = cell.timeSeconds;
+      final before = cell.timeSeconds;
       runner.update(0.01, device.reading());
       if (cell.timeSeconds == before) {
         device.update(0.01);
@@ -134,15 +134,15 @@ class PlanningScrewTests {
       }
     }
     if (mode == "nominal") {
-      var result = runner.tighteningResult;
+      final result = runner.tighteningResult;
       check(runner.completed() && result != null && result.outcome == ScrewdriverContract.OK,
         'Nominal planning runner must finish: ${runner.failure()}');
       check(pickups == 1 && prepared == 1 && engaged == 1 && retained == 1 && cell.parent("screw") == "support",
         "Exactly one accepted screw must leave the driver for its identified support");
-      var expected = ScrewPlan.along(entry, 0.002);
+      final expected = ScrewPlan.along(entry, 0.002);
       check(cell.pose("screw").translation().sub(expected.translation()).norm() < 1e-9,
         "Canonical feed must follow modeled advancement to the seat");
-      var relative = cell.pose("support").inverse().compose(cell.pose("screw"));
+      final relative = cell.pose("support").inverse().compose(cell.pose("screw"));
       cell.observe("support", pose(0.25, 0.15));
       check(cell.pose("screw").translation().sub(cell.pose("support").compose(relative).translation()).norm() < 1e-9,
         "The accepted attachment must follow the support after driver withdrawal");

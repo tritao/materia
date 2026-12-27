@@ -24,12 +24,12 @@ typedef HeaterCartridgeSpec = {
 
 /** A resistive cartridge heater. Its resistance follows from its rating: R = V^2 / P. */
 class HeaterCartridge extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<HeaterCartridgeSpec>>();
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final table = machinekit.cache.Once<Catalog<HeaterCartridgeSpec>>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:HeaterCartridgeSpec;
 
   public static function catalog():Catalog<HeaterCartridgeSpec> {
-    return table.get(() -> new Catalog("heater cartridge",
+    return table.get(() -> Catalog("heater cartridge",
       s -> s.designation,
       [{
         designation: "CARTRIDGE-6x20-24V-40W",
@@ -50,7 +50,7 @@ class HeaterCartridge extends MachineComponent {
   }
 
   public function new(designation:String = "CARTRIDGE-6x20-24V-40W") {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(designation,
       'Heater cartridge, ${Math.round(row.volts)} V, ${Math.round(row.watts)} W',
       "steel");
@@ -70,11 +70,11 @@ class HeaterCartridge extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.printing.heater-cartridge",
+    return recipe.get(() -> ComponentType("machinekit.printing.heater-cartridge",
       [ComponentRecipeSupport.catalog("designation", catalog(), "CARTRIDGE-6x20-24V-40W")],
-      v -> new HeaterCartridge(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null,
+      v -> HeaterCartridge(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null,
       null, null)).requiring(v -> {
-        var row = catalog().get(v.token("designation"));
+        final row = catalog().get(v.token("designation"));
         return [
           machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null, row.diameter),
           machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, row.length),
@@ -85,7 +85,7 @@ class HeaterCartridge extends MachineComponent {
       }));
   }
   override public function componentType():Null<ComponentType> return isExactly(HeaterCartridge) ? recipeType() : null;
-  override public function values():ComponentValues return new ComponentValues().setToken("designation",
+  override public function values():ComponentValues return ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;

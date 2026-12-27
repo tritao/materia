@@ -72,14 +72,14 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
   ];
 
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     variant = v.token("variant");
-    var parsedRatio = (switch Int.parse(v.token("ratio").trim()) {
+    final parsedRatio = (switch Int.parse(v.token("ratio").trim()) {
       case Ok(parsed): parsed;
       case Err(_): null;
     });
     if (parsedRatio == null) throw 'Invalid eRob ratio "${v.token("ratio")}"';
-    var parsedEncoderBits = (switch Int.parse(v.token("encoderBits").trim()) {
+    final parsedEncoderBits = (switch Int.parse(v.token("encoderBits").trim()) {
       case Ok(parsed): parsed;
       case Err(_): null;
     });
@@ -89,9 +89,9 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
     brake = v.boolean("brake");
     bus = v.token("bus");
     row = D.row(ratio);
-    var grade = D.encoderGrade(encoderBits);
+    final grade = D.encoderGrade(encoderBits);
     inputs = v.copy();
-    var tag = 'EROB110I-V6D-${ratio}-E${encoderBits}${brake ? "B" : ""}-${bus == "EtherCAT" ? "EC" : "CO"}';
+    final tag = 'EROB110I-V6D-${ratio}-E${encoderBits}${brake ? "B" : ""}-${bus == "EtherCAT" ? "EC" : "CO"}';
     super(variant == HOUSING ? tag : tag + "-OUTPUT",
       variant == HOUSING
       ? 'Integrated strain-wave actuator eRob 110 (V6 rev D), $ratio:1, $encoderBits-bit output encoder, $bus, 48 V'
@@ -99,43 +99,50 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       variant == HOUSING ? "aluminium 6061" : "steel",
       false,
       v);
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("ratingsBasis", "Catalog")
+    addFacet(EngineeringMetadata(ComponentValues().setToken("ratingsBasis", "Catalog")
       .setToken("errorsBasis", "Catalog").setToken("source", D.SOURCE)));
-    addFacet(new PrecisionErrors([
-      new PrecisionError("outputRepeatability", grade.repeatability, "arcsec", Catalog),
-      new PrecisionError("outputAbsoluteAccuracy", grade.absolute, "arcsec", Catalog)
+    addFacet(PrecisionErrors([
+      PrecisionError("outputRepeatability", grade.repeatability, "arcsec", Catalog),
+      PrecisionError("outputAbsoluteAccuracy", grade.absolute, "arcsec", Catalog)
     ]));
     for (input in ["momentRating", "bearingStiffness", "brakeHoldingTorque"]) {
-      var value = v.optionalNumber(input);
+      final value = v.optionalNumber(input);
       if (value != null && !(value > 0)) throw 'eRob input $input must be positive';
     }
     if (brake == false
       && v.optionalNumber("brakeHoldingTorque") != null) {
       throw "eRob without brake has no holding torque";
     }
-    var total = brake ? D.MASS_BRAKED : D.MASS, rotating = total * OUTPUT_MASS_FRACTION;
+    final total = brake ? D.MASS_BRAKED : D.MASS;
+    final rotating = total * OUTPUT_MASS_FRACTION;
     if (variant == HOUSING) {
-      var mass = total - rotating, r = D.BODY_DIAMETER / 2, b = D.BORE_DIAMETER / 2;
-      var length = D.BODY_LENGTH - D.REAR_SPIGOT_HEIGHT + SEAT_Z;
-      var iz = mass * (r * r + b * b) / 2, ix = mass * (3 * (r * r + b * b) + length * length) / 12;
-      declareMass(mass, new Vector(0, 0, SEAT_Z - length / 2), new InertiaTensor(ix, 0, 0, ix, 0, iz));
+      final mass = total - rotating;
+      final r = D.BODY_DIAMETER / 2;
+      final b = D.BORE_DIAMETER / 2;
+      final length = D.BODY_LENGTH - D.REAR_SPIGOT_HEIGHT + SEAT_Z;
+      final iz = mass * (r * r + b * b) / 2;
+      final ix = mass * (3 * (r * r + b * b) + length * length) / 12;
+      declareMass(mass, Vector(0, 0, SEAT_Z - length / 2), InertiaTensor(ix, 0, 0, ix, 0, iz));
       addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
       addConnector("seat", Mount, AssemblyFrames.axial(0, 0, SEAT_Z));
       for (i in 0...D.FIXED_BOLT_COUNT) {
-        var point = fixedBolt(i);
+        final point = fixedBolt(i);
         addConnector('fixedBolt${i + 1}', Mount, AssemblyFrames.axial(point.x, point.y, SEAT_Z));
       }
       addPort({name: "power", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: true});
       addPort({name: "bus", kind: Signal, role: Consumer, iface: Unspecified, required: true});
     } else {
-      var r = D.OUTPUT_PILOT_DIAMETER / 2, b = D.BORE_DIAMETER / 2, h = D.PILOT_HEIGHT;
-      var iz = rotating * (r * r + b * b) / 2, ix = rotating * (3 * (r * r + b * b) + h * h) / 12;
-      declareMass(rotating, new Vector(0, 0, -h / 2), new InertiaTensor(ix, 0, 0, ix, 0, iz));
+      final r = D.OUTPUT_PILOT_DIAMETER / 2;
+      final b = D.BORE_DIAMETER / 2;
+      final h = D.PILOT_HEIGHT;
+      final iz = rotating * (r * r + b * b) / 2;
+      final ix = rotating * (3 * (r * r + b * b) + h * h) / 12;
+      declareMass(rotating, Vector(0, 0, -h / 2), InertiaTensor(ix, 0, 0, ix, 0, iz));
       includedInPurchase(housingDesignation());
       addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
       addConnector("face", Face, AssemblyFrames.axial(0, 0, 0));
       for (i in 0...D.OUTPUT_BOLT_COUNT) {
-        var point = outputBolt(i);
+        final point = outputBolt(i);
         addConnector('outputBolt${i + 1}', Mount, AssemblyFrames.axial(point.x, point.y, 0));
       }
     }
@@ -147,13 +154,13 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   /** Bolt `index` (0-based) of the housing's front-face M4 pattern. */
   public static function fixedBolt(index:Int):{x:Float, y:Float} {
-    var a = 2 * Math.PI * index / D.FIXED_BOLT_COUNT, r = D.FIXED_PITCH_CIRCLE / 2;
+    final a = 2 * Math.PI * index / D.FIXED_BOLT_COUNT, r = D.FIXED_PITCH_CIRCLE / 2;
     return {x: r * Math.cos(a), y: r * Math.sin(a)};
   }
 
   /** Bolt `index` (0-based) of the output flange's M4 pattern. */
   public static function outputBolt(index:Int):{x:Float, y:Float} {
-    var a = 2 * Math.PI * index / D.OUTPUT_BOLT_COUNT, r = D.OUTPUT_PITCH_CIRCLE / 2;
+    final a = 2 * Math.PI * index / D.OUTPUT_BOLT_COUNT, r = D.OUTPUT_PITCH_CIRCLE / 2;
     return {x: r * Math.cos(a), y: r * Math.sin(a)};
   }
 
@@ -203,16 +210,16 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
   override public function motorDriver():Null<MotorDriver> {
     if (variant != HOUSING) return null;
     if (amplifier == null) {
-      amplifier = new MotorDriver(D.INTEGRATED_AMPLIFIER,
-        new machinekit.power.PhaseRmsCurrent(D.MOTOR_MAX_CURRENT));
+      amplifier = MotorDriver(D.INTEGRATED_AMPLIFIER,
+        machinekit.power.PhaseRmsCurrent(D.MOTOR_MAX_CURRENT));
     }
     return amplifier;
   }
 
   /** The brake once its holding torque is entered as an assumption (`brakeHoldingTorque`); the drawing gives neither it nor the delays. */
   override public function motorBrakeSpec():Null<MotorBrakeSpec> {
-    var torque = brakeHoldingTorque();
-    return torque == null ? null : new ErobBrake(torque);
+    final torque = brakeHoldingTorque();
+    return torque == null ? null : ErobBrake(torque);
   }
 
   public function actuator(id:String, joint:String, volts:Float, margin:Float, ?current:Float):AssemblyActuator {
@@ -221,7 +228,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       || volts > D.BUS_VOLTS * (1 + D.BUS_TOLERANCE) + 1e-9) {
       throw 'eRob 110 runs on ${D.BUS_VOLTS} V +-10 %, not $volts V';
     }
-    var speed = ratedSpeed();
+    final speed = ratedSpeed();
     return {
       id: id,
       joint: joint,
@@ -262,7 +269,8 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   /** Raises when `supply` cannot feed this actuator: voltage outside its band, or less than its rated power. */
   public function checkSupply(supply:ElectricalSupplyRating):Void {
-    var need = busRequirement("power"), volts = supply.voltage.volts();
+    final need = busRequirement("power");
+    final volts = supply.voltage.volts();
     if (volts < need.minimumVolts - 1e-9 || volts > need.maximumVolts + 1e-9)
       throw 'eRob needs ${need.minimumVolts}-${need.maximumVolts} V DC, the supply gives $volts V';
     if (volts * supply.current.amps() + 1e-9 < need.ratedPower)
@@ -281,7 +289,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       return [machinekit.component.BoltedFace.tapped("front",
         machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: SEAT_Z}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
         [for (i in 0...D.FIXED_BOLT_COUNT) {
-          var p = fixedBolt(i);
+          final p = fixedBolt(i);
           {
             x: p.x, y: -p.y
           };
@@ -296,7 +304,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
     return [machinekit.component.BoltedFace.tapped("output",
       machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
       [for (i in 0...D.OUTPUT_BOLT_COUNT) {
-        var p = outputBolt(i);
+        final p = outputBolt(i);
         {
           x: p.x, y: -p.y
         };
@@ -316,27 +324,28 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var bore = D.BORE_DIAMETER / 2, face = variant == HOUSING ? SEAT_Z : 0.0;
-    var section = variant == HOUSING ? new cadkit.parametric.recording.Outline(bore,
+    final bore = D.BORE_DIAMETER / 2;
+    final face = variant == HOUSING ? SEAT_Z : 0.0;
+    final section = variant == HOUSING ? cadkit.parametric.recording.Outline(bore,
       -D.BODY_LENGTH).line(D.REAR_SPIGOT_DIAMETER / 2, -D.BODY_LENGTH)
       .line(D.REAR_SPIGOT_DIAMETER / 2, D.REAR_SPIGOT_HEIGHT - D.BODY_LENGTH).line(D.BODY_DIAMETER / 2,
       D.REAR_SPIGOT_HEIGHT - D.BODY_LENGTH)
       .to("outside", D.BODY_DIAMETER / 2, SEAT_Z).line(bore,
-      SEAT_Z).close("bore") : new cadkit.parametric.recording.Outline(bore, SEAT_Z)
+      SEAT_Z).close("bore") : cadkit.parametric.recording.Outline(bore, SEAT_Z)
       .line(D.OUTPUT_PILOT_DIAMETER / 2, SEAT_Z).to("outside", D.OUTPUT_PILOT_DIAMETER / 2, 0).line(bore,
       0).close("bore");
-    var body = b.label(section.turned(b), variant == HOUSING ? "Housing" : "Output flange");
+    final body = b.label(section.turned(b), variant == HOUSING ? "Housing" : "Output flange");
     if (detail == Envelope) return body;
     // The face frame: on the face, +Z into the actuator (down the axis), so its y runs against the CAD y.
-    var at = AssemblyFrames.fromRotationMatrix(0, 0, face, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
-    var holes = variant == HOUSING ? MountingHoles.tapped([for (i in 0...D.FIXED_BOLT_COUNT) {
-      var p = fixedBolt(i);
+    final at = AssemblyFrames.fromRotationMatrix(0, 0, face, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
+    final holes = variant == HOUSING ? MountingHoles.tapped([for (i in 0...D.FIXED_BOLT_COUNT) {
+      final p = fixedBolt(i);
       {
         x: p.x, y: -p.y
       };
     }], "M4",
       D.FIXED_THREAD_DEPTH, false, "fixedBolt") : MountingHoles.tapped([for (i in 0...D.OUTPUT_BOLT_COUNT) {
-      var p = outputBolt(i);
+      final p = outputBolt(i);
       {
         x: p.x, y: -p.y
       };
@@ -373,10 +382,10 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       || !(pilotClearance >= 0)) {
       throw "eRob mounting cutout needs a pocket of at least 8 mm and non-negative gaps";
     }
-    var out = [];
+    final out = [];
     if (variant == HOUSING) {
-      var floor = SEAT_Z, bottom = floor - pocketDepth, top = -runningGap;
-      var screw = SocketHeadCapScrew.metric("M4", 10);
+      final floor = SEAT_Z, bottom = floor - pocketDepth, top = -runningGap;
+      final screw = SocketHeadCapScrew.metric("M4", 10);
       out.push({
         name: "pocket",
         radius: (D.BODY_DIAMETER + 2 * D.BODY_DIAMETER_TOLERANCE + pilotClearance) / 2,
@@ -394,7 +403,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
         y: 0.0
       });
       for (i in 0...D.FIXED_BOLT_COUNT) {
-        var p = fixedBolt(i);
+        final p = fixedBolt(i);
         out.push({
           name: 'fixedBolt${i + 1}',
           radius: screw.clearanceDiameter(Medium) / 2,
@@ -405,9 +414,9 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
         });
       }
     } else {
-      var thickness = depth > 0 ? depth : 10;
+      final thickness = depth > 0 ? depth : 10;
       for (i in 0...D.OUTPUT_BOLT_COUNT) {
-        var p = outputBolt(i);
+        final p = outputBolt(i);
         out.push({
           name: 'outputBolt${i + 1}',
           radius: D.OUTPUT_CLEARANCE_HOLE / 2,
@@ -438,11 +447,11 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
   public function recordMountingCutout(b:cadkit.parametric.recording.DocumentBuilder, pose:AssemblyFrame,
       pocketDepth:Float = 8, runningGap:Float = 1,
       pilotClearance:Float = 0.4, depth:Float = 0, ?outputClearance:Float):Array<cadkit.parametric.Feature> {
-    var axis = AssemblyFrames.transformVector(pose, 0, 0, 1);
+    final axis = AssemblyFrames.transformVector(pose, 0, 0, 1);
     return [for (c in cutoutCylinders(pocketDepth, runningGap, pilotClearance, depth, outputClearance)) {
-      var o = AssemblyFrames.transformPoint(pose, c.x, c.y, 0);
-      b.label(b.cylinderAlong(new Vector(o.x, o.y, o.z),
-        new Vector(axis.x, axis.y, axis.z), c.radius, c.z0, c.z1), c.name);
+      final o = AssemblyFrames.transformPoint(pose, c.x, c.y, 0);
+      b.label(b.cylinderAlong(Vector(o.x, o.y, o.z),
+        Vector(axis.x, axis.y, axis.z), c.radius, c.z0, c.z1), c.name);
     }];
   }
 
@@ -456,19 +465,19 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
    */
   override public function mountingFace():Null<MountingFace> {
     if (variant == HOUSING) {
-      return new MountingFace(D.BODY_DIAMETER, D.BODY_DIAMETER, depth -> {
-        var screw = SocketHeadCapScrew.metric("M4", 10);
+      return MountingFace(D.BODY_DIAMETER, D.BODY_DIAMETER, depth -> {
+        final screw = SocketHeadCapScrew.metric("M4", 10);
         [MountingHoles.bore("outputBore", D.OUTPUT_PILOT_DIAMETER + PILOT_BORE_CLEARANCE,
           depth)].concat(MountingHoles.clearance([for (i in 0...D.FIXED_BOLT_COUNT)
           fixedBolt(i)], screw.clearanceDiameter(Medium), depth, "fixedBolt"));
       }, AssemblyFrames.translation(0, 0, SEAT_Z));
     }
-    return new MountingFace(D.OUTPUT_PITCH_CIRCLE, D.OUTPUT_PITCH_CIRCLE,
+    return MountingFace(D.OUTPUT_PITCH_CIRCLE, D.OUTPUT_PITCH_CIRCLE,
       depth -> MountingHoles.clearance([for (i in 0...D.OUTPUT_BOLT_COUNT) outputBolt(i)],
       D.OUTPUT_CLEARANCE_HOLE, depth, "outputBolt").concat([MountingHoles.bore("bore", D.BORE_DIAMETER + 0.4, depth)]));
   }
 
-  override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("mountingCutout", variant == HOUSING ? [
+  override public function toolSpecs():Array<ToolSpec> return [ToolSpec("mountingCutout", variant == HOUSING ? [
     P.length("pocketDepth", D.POCKET_DEPTH_MIN),
     P.length("runningGap", 1),
     P.length("pilotClearance", 0.4)
@@ -489,20 +498,20 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   // Recipe -------------------------------------------------------------------------------------------------
 
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.erob-actuator-part", parameters(),
-      v -> new ErobActuatorPart(v), true)
+    return recipe.get(() -> ComponentType("machinekit.motion.erob-actuator-part", parameters(),
+      v -> ErobActuatorPart(v), true)
       .procured(_ -> Buy("ZeroErr", null, null)).requiring(v -> {
-        var parsedRatio = (switch Int.parse(v.token("ratio").trim()) {
+        final parsedRatio = (switch Int.parse(v.token("ratio").trim()) {
           case Ok(parsed): parsed;
           case Err(_): null;
         });
         if (parsedRatio == null) throw 'Invalid eRob ratio "${v.token("ratio")}"';
-        var row = D.row(parsedRatio);
-        var req = machinekit.component.Procurement.ProcurementCodec.requirement;
-        var choice = machinekit.component.Procurement.ProcurementCodec.choice;
+        final row = D.row(parsedRatio);
+        final req = machinekit.component.Procurement.ProcurementCodec.requirement;
+        final choice = machinekit.component.Procurement.ProcurementCodec.choice;
         return [
           req("ratio", "1", null, null, row.ratio),
           req("peakTorque", "N m", row.peakTorque),

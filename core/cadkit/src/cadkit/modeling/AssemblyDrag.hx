@@ -33,7 +33,6 @@ enum abstract AssemblyDragStatus(String) to String {
 
 /** One drag update: the preview coordinates and, when the frame is not on target, why. */
 class AssemblyDragResult {
-  public final status:AssemblyDragStatus;
   /** A sentence for the user, e.g. `Joint "j3" is at its limit`. */
   public final message:String;
   /** Preview coordinate of every movable joint (the same order as `AssemblyDrag.movableJoints`). */
@@ -42,23 +41,18 @@ class AssemblyDragResult {
   public final positionError:Float;
   /** Angle between the grabbed frame and the target, in radians (0 when orientation is free). */
   public final orientationError:Float;
-  public final limitedJoints:Array<String>;
-  public final brokenClosures:Array<String>;
 
-  public function new(status:AssemblyDragStatus,
+  public function new(public final status:AssemblyDragStatus,
       message:String,
       coordinates:Array<Float>,
       positionError:Float,
       orientationError:Float,
-      limitedJoints:Array<String>,
-      brokenClosures:Array<String>) {
-    this.status = status;
+      public final limitedJoints:Array<String>,
+      public final brokenClosures:Array<String>) {
     this.message = message;
     this.coordinates = coordinates;
     this.positionError = positionError;
     this.orientationError = orientationError;
-    this.limitedJoints = limitedJoints;
-    this.brokenClosures = brokenClosures;
   }
 }
 
@@ -80,12 +74,9 @@ class AssemblyDragResult {
  * apply as one undoable edit.
  */
 class AssemblyDrag {
-  public final state:AssemblyState;
-  public final occurrence:String;
   public final connector:Null<String>;
   /** Joint IDs whose coordinates the drag may change, in the order of `AssemblyDragResult.coordinates`. */
   public final movableJoints:Array<String>;
-  public final keepOrientation:Bool;
   /** Place joints that have detents at their nearest detent (a switch clicks); false lets them turn freely. */
   public var snapToDetents:Bool = true;
 
@@ -95,7 +86,7 @@ class AssemblyDrag {
   final dofs:Array<Int>;
   final preview:KinematicState;
   final snapshot:KinematicSnapshot;
-  final workspace = new SolverWorkspace();
+  final workspace = SolverWorkspace();
   final positionTolerance:Float;
   /** One metre in the assembly's length unit (caps prismatic steps like a tenth of a radian caps revolute ones). */
   final metre:Float;
@@ -107,50 +98,47 @@ class AssemblyDrag {
    * assembly's length unit) is the point that follows the target, e.g. where
    * the user pressed; the occurrence's origin by default.
    */
-  public function new(state:AssemblyState,
-      occurrence:String,
+  public function new(public final state:AssemblyState,
+      public final occurrence:String,
       ?connector:String,
       ?dependent:Array<String>,
-      keepOrientation:Bool = true,
+      public final keepOrientation:Bool = true,
       ?grabPoint:Vec3) {
     if (connector != null && grabPoint != null) throw "Assembly drag grabs a connector or a point, not both";
     if (state == null) throw "Assembly drag needs a state";
-    this.state = state;
-    this.occurrence = occurrence;
     this.connector = connector;
-    this.keepOrientation = keepOrientation;
     kinematics = state.kinematicModel();
-    var model = kinematics.model;
-    var body = kinematics.body(occurrence);
+    final model = kinematics.model;
+    final body = kinematics.body(occurrence);
 
     dofs = [];
     for (joint in model.bodyChain[body]) addDof(dofs, model.jointDof[joint]);
     // Without an explicit list, the closures' derived dependents follow so every loop stays closed.
     if (dependent == null) dependent = state.dependentJoints();
     for (id in dependent) {
-      var dof = model.dofIndex(id);
+      final dof = model.dofIndex(id);
       if (dof < 0) throw 'Dependent assembly joint "$id" is not a driving tree joint';
       addDof(dofs, dof);
     }
     if (dofs.length == 0) throw 'Nothing moves "$occurrence": no driving joint lies between it and its root';
     movableJoints = [for (dof in dofs) model.dofId(dof)];
 
-    var metresPerUnit = LengthUnit.metresPerUnit(state.definition.lengthUnit ?? "mm");
+    final metresPerUnit = LengthUnit.metresPerUnit(state.definition.lengthUnit ?? "mm");
     // A micrometre and a hundredth of a degree: far below what a viewport shows.
     positionTolerance = 1e-6 / metresPerUnit;
     metre = 1.0 / metresPerUnit;
-    var orientationTolerance = 1.7e-4;
+    final orientationTolerance = 1.7e-4;
     preview = state.kinematicSeed();
-    snapshot = new KinematicSnapshot(model);
+    snapshot = KinematicSnapshot(model);
     snapshot.evaluate(preview);
-    var offset:Null<Transform3> = grabPoint == null ? null : Transform3.fromTranslation(grabPoint.x,
+    final offset:Null<Transform3> = grabPoint == null ? null : Transform3.fromTranslation(grabPoint.x,
       grabPoint.y,
       grabPoint.z);
-    var start = connector == null ? (offset == null ? snapshot.bodyPose(body)
+    final start = connector == null ? (offset == null ? snapshot.bodyPose(body)
       : snapshot.bodyPose(body).compose(offset)) : snapshot.framePose(kinematics.connectorFrame(occurrence,
       connector));
-    var orientation = keepOrientation ? FrameOrientation.Full : FrameOrientation.Free;
-    task = connector == null ? new FrameTask(model,
+    final orientation = keepOrientation ? FrameOrientation.Full : FrameOrientation.Free;
+    task = connector == null ? FrameTask(model,
       body,
       offset,
       start,
@@ -169,9 +157,9 @@ class AssemblyDrag {
     // Weigh position in metres whatever the drawing unit, so the damping means the same for a
     // millimetre assembly as for a robot in metres (otherwise a far target gets undamped steps).
     task.positionWeight = metresPerUnit;
-    problem = new KinematicProblem(model).setActiveDofs(dofs).add(task);
+    problem = KinematicProblem(model).setActiveDofs(dofs).add(task);
     for (closure in 0...model.closureCount()) {
-      problem.add(new ClosureTask(model,
+      problem.add(ClosureTask(model,
         closure,
         positionTolerance,
         orientationTolerance));
@@ -188,21 +176,22 @@ class AssemblyDrag {
   public function drag(target:AssemblyFrame, maxIterations:Int = 60):AssemblyDragResult {
     task.setTarget(AssemblyFrames.toTransform(target));
     // Capped steps: a target far outside the reach would otherwise swing joints by radians per iteration.
-    var solution = DampedLeastSquares.solve(problem, preview, maxIterations, 0.02, 1e-8, workspace, 0.1, metre);
+    final solution = DampedLeastSquares.solve(problem, preview, maxIterations, 0.02, 1e-8, workspace, 0.1, metre);
     for (dof in dofs) preview.q[dof] = solution.state.q[dof];
     if (snapToDetents) {
       for (dof in dofs) {
-        var limits = detentLimits(kinematics.model.dofId(dof));
+        final limits = detentLimits(kinematics.model.dofId(dof));
         if (limits != null) preview.q[dof] = JointDetents.snap(limits, preview.q[dof]);
       }
     }
     snapshot.evaluate(preview);
-    var model = kinematics.model;
-    var grabbed = solution.tasks[0];
-    var broken = [for (i in 1...solution.tasks.length) if (!solution.tasks[i].satisfied) solution.tasks[i].label];
-    var limited = [for (dof in solution.limitHits) model.dofId(dof)];
-    var coordinates = [for (dof in dofs) preview.q[dof]];
-    var status:AssemblyDragStatus, message:String;
+    final model = kinematics.model;
+    final grabbed = solution.tasks[0];
+    final broken = [for (i in 1...solution.tasks.length) if (!solution.tasks[i].satisfied) solution.tasks[i].label];
+    final limited = [for (dof in solution.limitHits) model.dofId(dof)];
+    final coordinates = [for (dof in dofs) preview.q[dof]];
+    var status:AssemblyDragStatus;
+    var message:String;
     if (solution.status == KinematicStatus.Converged) {
       status = Following;
       message = "Following";
@@ -218,7 +207,7 @@ class AssemblyDrag {
       status = OutOfReach;
       message = 'Out of reach: ${formatDistance(grabbed.positionError)} from the target';
     }
-    return new AssemblyDragResult(status,
+    return AssemblyDragResult(status,
       message,
       coordinates,
       grabbed.positionError,
@@ -234,8 +223,8 @@ class AssemblyDrag {
   public function commit():AssemblyStateRecord {
     // A drag changes coordinates, never topology. Keep each returned record independent
     // while sharing the immutable model already owned by the source state.
-    var result = AssemblyState.fromModel(state.model, state.record());
-    var model = kinematics.model;
+    final result = AssemblyState.fromModel(state.model, state.record());
+    final model = kinematics.model;
     for (dof in dofs) result.setJoint(model.dofId(dof), preview.q[dof]);
     return result.record();
   }
@@ -256,7 +245,7 @@ class AssemblyDrag {
   }
 
   function formatDistance(value:Float):String {
-    var unit = state.definition.lengthUnit ?? "mm";
+    final unit = state.definition.lengthUnit ?? "mm";
     return '${value.roundTo(1)} $unit';
   }
 }

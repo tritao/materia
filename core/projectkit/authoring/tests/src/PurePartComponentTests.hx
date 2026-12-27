@@ -61,7 +61,7 @@ import std.test.Expect;
   Expect.that(desc.build(["reach" => Units.lengthMm(5.0)]).isErr());
   Expect.that(desc.build(["finish" => Text("chrome")]).isErr());
 
-  final bpDefault = desc.build(new Map()).unwrap();
+  final bpDefault = desc.build(Map()).unwrap();
   Expect.equal(bpDefault.ports.length, 2);
   Expect.equal(bpDefault.facets.length, 2);
   final basePort = bpDefault.port("base");
@@ -110,7 +110,7 @@ import std.test.Expect;
 
   final desc = PurePartComponent.describe("supplier/bearing-608", bearingSource, "1.0.0").unwrap();
   Expect.equal(desc.sourceKind, ComponentSourceKind.PinnedAsset);
-  final bp = desc.build(new Map()).unwrap();
+  final bp = desc.build(Map()).unwrap();
   switch bp.body {
     case PinnedAsset(path, digest, fmt):
       Expect.equal(path, "supplier/608.step");
@@ -187,13 +187,13 @@ part "Mount Plate" #p0 {
   component "Mount" #c1 { of = "plate" }
 }';
 
-  final regOriginal = new ComponentRegistry();
+  final regOriginal = ComponentRegistry();
   regOriginal.register(PurePartComponent.describe("parts/plate", partOriginal, "1.0.0").unwrap()).unwrap();
   final evalOriginal = ComponentAssembly.open(assemblySource, regOriginal).unwrap();
   final lockfile = ComponentLockfile.capture(evalOriginal).unwrap();
 
   // Reformatting / whitespace / blank-line / comment changes preserve the exact blueprintSha256!
-  final regReformatted = new ComponentRegistry();
+  final regReformatted = ComponentRegistry();
   regReformatted.register(PurePartComponent.describe("parts/plate", partReformatted, "1.0.0").unwrap()).unwrap();
   final evalReformatted = ComponentAssembly.open(assemblySource, regReformatted).unwrap();
   Expect.equal(evalReformatted.hash("c1") ?? "", evalOriginal.hash("c1") ?? "");
@@ -208,7 +208,7 @@ part "Mount Plate" #p0 {
     partOriginal.replace("PLT-12", "PLT-15")
   ];
   for (variant in semanticVariants) {
-    final regDrifted = new ComponentRegistry();
+    final regDrifted = ComponentRegistry();
     regDrifted.register(PurePartComponent.describe("parts/plate", variant, "1.0.0").unwrap()).unwrap();
     final evalDrifted = ComponentAssembly.open(assemblySource, regDrifted).unwrap();
     Expect.that((evalDrifted.hash("c1") ?? "") != (evalOriginal.hash("c1") ?? ""));
@@ -258,31 +258,31 @@ part "Mount Plate" #p0 {
   Expect.equal(desc.sourceKind, ComponentSourceKind.HxonPart);
   Expect.equal(desc.inputs.length, 4);
 
-  final lengthSpec = desc.input("length") ?? throw new Exception("Missing length spec");
+  final lengthSpec = desc.input("length") ?? throw Exception("Missing length spec");
   Expect.equal(lengthSpec.type, "quantity:length");
   Expect.equal(lengthSpec.unit ?? "", "mm");
   switch lengthSpec.defaultValue {
     case Number(v, "length"): Expect.that(Math.abs(v - 100.0) < 1e-6);
-    default: throw new Exception("Expected 10cm == 100mm");
+    default: throw Exception("Expected 10cm == 100mm");
   }
 
-  final countSpec = desc.input("count") ?? throw new Exception("Missing count spec");
+  final countSpec = desc.input("count") ?? throw Exception("Missing count spec");
   Expect.equal(countSpec.type, "Float");
   switch countSpec.defaultValue {
     case Number(v, ""): Expect.that(Math.abs(v - 4.0) < 1e-6);
-    default: throw new Exception("Expected count == 4");
+    default: throw Exception("Expected count == 4");
   }
 
-  final chamferSpec = desc.input("chamfered") ?? throw new Exception("Missing chamfered spec");
+  final chamferSpec = desc.input("chamfered") ?? throw Exception("Missing chamfered spec");
   Expect.equal(chamferSpec.type, "Bool");
   Expect.that(chamferSpec.defaultValue.match(Boolean(true)));
 
-  final tagSpec = desc.input("tag") ?? throw new Exception("Missing tag spec");
+  final tagSpec = desc.input("tag") ?? throw Exception("Missing tag spec");
   Expect.that(tagSpec.required);
-  Expect.that(desc.build(new Map()).isErr());
+  Expect.that(desc.build(Map()).isErr());
 
   final bp1 = desc.build(["tag" => Text("A")]).unwrap();
-  final inlet = bp1.port("inlet") ?? throw new Exception("Missing inlet port");
+  final inlet = bp1.port("inlet") ?? throw Exception("Missing inlet port");
   Expect.equal(inlet.kind, "cadkit.axis");
   switch inlet.anchor {
     case DatumFrame(pose):
@@ -290,9 +290,9 @@ part "Mount Plate" #p0 {
       Expect.that(Math.abs(pose.oy - 25.4) < 1e-6);
       Expect.that(Math.abs(pose.xy - 1.0) < 1e-6);
     default:
-      throw new Exception("Expected datum inlet");
+      throw Exception("Expected datum inlet");
   }
-  final boltAxis = bp1.port("bolt_axis") ?? throw new Exception("Missing bolt_axis port");
+  final boltAxis = bp1.port("bolt_axis") ?? throw Exception("Missing bolt_axis port");
   Expect.equal(boltAxis.kind, "cadkit.axis");
   Expect.that(boltAxis.anchor.match(TopologyAnchor(_)));
   Expect.that(bp1.facet("materialkit.material")?.fields?.get("value").match(Text("steel-304")) == true);

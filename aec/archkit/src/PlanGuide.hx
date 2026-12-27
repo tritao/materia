@@ -13,7 +13,7 @@ struct PlanGuide {
     if (parsed == null) return null;
     final at = Math.fround(base) + parsed;
     if (!Math.isFinite(at) || at < -2147483648.0 || at > 2147483647.0) return null;
-    return new PlanGuide(vertical, Math.round(at));
+    return PlanGuide(vertical, Math.round(at));
   }
 
   public static function nearest(lines:Array<PlanGuide>, x:Float, y:Float, radius:Float,

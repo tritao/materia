@@ -15,7 +15,7 @@ import materia.assembly.AssemblyFrames;
 /** Physical study layer. It cannot supply steel threads, a product selection,
  * thickness/creep qualification or machining accuracy evidence. */
 class LinearMountReplication extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final width:Float;
   public final length:Float;
   public final thickness:Float;
@@ -28,9 +28,9 @@ class LinearMountReplication extends MachineComponent {
     P.text("reference", "Engineering sensitivity: E=4 GPa, density=1800 kg/m3; product/creep unqualified")
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.structural.linear-mount-replication",
+    return recipe.get(() -> ComponentType("machinekit.structural.linear-mount-replication",
       inputs(),
-      v -> new LinearMountReplication(v),
+      v -> LinearMountReplication(v),
       false,
       false,
       null,
@@ -38,9 +38,9 @@ class LinearMountReplication extends MachineComponent {
       .requiringInputs(["width", "length", "thickness"], [], []));
   }
   static function purchaseKey(v:ComponentValues):String {
-    var rawHoles = InsertHoles.records(v.token("holes"));
-    var holes:Array<materia.casting.InsertHole> = [for (i in 0...rawHoles.length) {
-      var h = rawHoles[i];
+    final rawHoles = InsertHoles.records(v.token("holes"));
+    final holes:Array<materia.casting.InsertHole> = [for (i in 0...rawHoles.length) {
+      final h = rawHoles[i];
       {
         id: '$i',
         frame: h.frame,
@@ -66,7 +66,7 @@ class LinearMountReplication extends MachineComponent {
   }
   static function numberFor(v:ComponentValues):String return PartNumbers.geometry("LM", "REPLICATION", purchaseKey(v));
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(inputs(), overrides, false);
+    final v = P.resolve(inputs(), overrides, false);
     width = v.number("width");
     length = v.number("length");
     thickness = v.number("thickness");
@@ -80,9 +80,9 @@ class LinearMountReplication extends MachineComponent {
       // This layer supplies neither steel threads nor steel insert ligament.
       // Its inherited clearance must remain inside the footprint, with the
       // declared one-mm compound edge wall (engineering assumption).
-      var mouth = AssemblyFrames.transformPoint(hole.frame, 0, 0, 0);
-      var axis = AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
-      var wall = hole.diameter / 2 + 1.0;
+      final mouth = AssemblyFrames.transformPoint(hole.frame, 0, 0, 0);
+      final axis = AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
+      final wall = hole.diameter / 2 + 1.0;
       if (Math.abs(axis.x) > 1e-9 || Math.abs(axis.y) > 1e-9 || Math.abs(axis.z) < 0.999999
         || Math.abs(mouth.x) + wall > width / 2 + 1e-9
         || Math.abs(mouth.y) + wall > length / 2 + 1e-9
@@ -95,7 +95,7 @@ class LinearMountReplication extends MachineComponent {
       "Unqualified replication study layer", "replication compound (assumed)", false, v);
     addFacet(EngineeringMetadata.assumed(""));
     lockManufacturingMaterial("replication compound (assumed)");
-    addFacet(new InterfaceLayer(thickness));
+    addFacet(InterfaceLayer(thickness));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, thickness));
   }
@@ -103,7 +103,7 @@ class LinearMountReplication extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var layer = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, thickness), "Layer");
+    final layer = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, thickness), "Layer");
     return InsertHoles.recordDrilled(b, layer, holes, width, length, thickness);
   }
 }

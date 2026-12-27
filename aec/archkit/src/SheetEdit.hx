@@ -41,7 +41,7 @@ class SheetEdit {
         "status"
       ]);
       if (settings != "") source += " " + settings + "\n";
-      final idMap = new Map<String, String>();
+      final idMap = Map<String, String>();
       for (v in original.viewport) {
         final oldId = v.header.id ?? "";
         final newId = allocate();
@@ -316,7 +316,7 @@ class SheetEdit {
   static function nextCalloutLetter(existing:Array<String>, ?explicit:String):String {
     final trimmed = explicit?.trim() ?? "";
     if (trimmed != "") return trimmed;
-    final used = new Map<String, Bool>();
+    final used = Map<String, Bool>();
     for (item in existing) used.set(item.trim().toUpperCase(), true);
     for (i in 0...26) {
       final candidate = String.fromCharCode("A".code + i);

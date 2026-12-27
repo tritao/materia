@@ -30,7 +30,7 @@ class QuantityExport {
         case "surface": "Roof surface (m2)";
         case "volume": "Volume (m3)";
         case "mass": "Mass (kg)";
-        default: throw new Exception('Unknown schedule column "$key"');
+        default: throw Exception('Unknown schedule column "$key"');
       });
     }
     header.push("Status");
@@ -49,7 +49,7 @@ class QuantityExport {
           case "surface": '${row.roofSurfaceM2}';
           case "volume": '${row.volumeM3}';
           case "mass": row.complete ? '${row.knownKg}' : "";
-          default: throw new Exception('Unknown schedule column "$key"');
+          default: throw Exception('Unknown schedule column "$key"');
         });
       }
       values.push(row.material == "" ? "Unlinked" : row.complete ? "OK" : "Unknown density");

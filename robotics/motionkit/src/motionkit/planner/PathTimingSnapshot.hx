@@ -5,15 +5,8 @@ import std.Int64;
 
 /** One independently owned law and its epoch in the streamed source clock. */
 class RetainedPathLaw {
-  public final law:PathTimeLaw;
-  public final beginNs:Int64;
-  public final endNs:Int64;
 
-  public function new(law:PathTimeLaw, beginNs:Int64, endNs:Int64) {
-    this.law = law;
-    this.beginNs = beginNs;
-    this.endNs = endNs;
-  }
+  public function new(public final law:PathTimeLaw, public final beginNs:Int64, public final endNs:Int64) {}
 }
 
 /** Bounded, independently disposable source timing captured before publication
@@ -22,13 +15,11 @@ class RetainedPathLaw {
  * retain its scalar envelopes and delayed shaping/filter source context.
  */
 @:allow(motionkit.planner.TimedPathSeries) class PathTimingSnapshot implements std.Disposable {
-  final windows:Array<RetainedPathLaw>;
   var disposed = false;
   public final beginNs:Int64;
   public final endNs:Int64;
 
-  function new(windows:Array<RetainedPathLaw>) {
-    this.windows = windows;
+  function new(final windows:Array<RetainedPathLaw>) {
     beginNs = windows[0].beginNs;
     endNs = windows[windows.length - 1].endNs;
   }
@@ -39,7 +30,7 @@ class RetainedPathLaw {
       Int64.ofInt(0)) <= 0) {
       throw "A timing snapshot needs a positive law interval";
     }
-    return new PathTimingSnapshot([new RetainedPathLaw(law, Int64.ofInt(0), durationNs)]);
+    return PathTimingSnapshot([RetainedPathLaw(law, Int64.ofInt(0), durationNs)]);
   }
 
   public function retainGeometry():Null<motionkit.path.NativeJointPath> {
@@ -57,17 +48,17 @@ class RetainedPathLaw {
       endNs) > 0 || Int64.compare(fromNs, toNs) >= 0) {
       throw "Distance snapshot needs a positive covered clock interval";
     }
-    var parts:Array<motionkit.trajectory.Trajectory> = [];
+    final parts:Array<motionkit.trajectory.Trajectory> = [];
     var cursor = fromNs;
     defer {
       for (part in parts) part.dispose();
     }
     for (window in windows) {
-      var low = Int64.compare(fromNs, window.beginNs) > 0 ? fromNs : window.beginNs;
-      var high = Int64.compare(toNs, window.endNs) < 0 ? toNs : window.endNs;
+      final low = Int64.compare(fromNs, window.beginNs) > 0 ? fromNs : window.beginNs;
+      final high = Int64.compare(toNs, window.endNs) < 0 ? toNs : window.endNs;
       if (Int64.compare(low, high) >= 0) continue;
       if (Int64.compare(low, cursor) != 0) throw "Distance snapshot has a clock gap";
-      var source = window.law.copyTrajectory();
+      final source = window.law.copyTrajectory();
       {
         defer source.dispose();
         parts.push(source.sliceTicks(Int64.sub(low, window.beginNs), Int64.sub(high, window.beginNs)));
@@ -75,16 +66,16 @@ class RetainedPathLaw {
       cursor = high;
     }
     if (Int64.compare(cursor, toNs) != 0) throw "Distance snapshot lost its final clock interval";
-    var result = motionkit.trajectory.Trajectory.concatenate(parts);
+    final result = motionkit.trajectory.Trajectory.concatenate(parts);
     return result;
   }
 
   public function retain():PathTimingSnapshot {
     live();
-    var owned:Array<RetainedPathLaw> = [];
+    final owned:Array<RetainedPathLaw> = [];
     try {
-      for (window in windows) owned.push(new RetainedPathLaw(window.law.retain(), window.beginNs, window.endNs));
-      return new PathTimingSnapshot(owned);
+      for (window in windows) owned.push(RetainedPathLaw(window.law.retain(), window.beginNs, window.endNs));
+      return PathTimingSnapshot(owned);
     } catch (error:Exception) {
       for (window in owned) window.law.dispose();
       throw error;
@@ -104,23 +95,23 @@ class RetainedPathLaw {
       Int64.ofInt(0)) <= 0) {
       throw "Replacement timing needs covered clock bounds and a positive window budget";
     }
-    var replacementEnd = Int64.add(anchorNs, durationNs);
+    final replacementEnd = Int64.add(anchorNs, durationNs);
     if (Int64.compare(replacementEnd, anchorNs) <= 0) throw "Replacement timing overflows the clock";
-    var prefix:Array<RetainedPathLaw> = [];
+    final prefix:Array<RetainedPathLaw> = [];
     for (window in windows) {
       if (Int64.compare(window.beginNs, anchorNs) >= 0) break;
       if (prefix.length + 1 >= maxWindows) throw "Replacement timing exceeds its retained window budget";
       prefix.push(window);
     }
-    var owned:Array<RetainedPathLaw> = [];
+    final owned:Array<RetainedPathLaw> = [];
     try {
       for (window in prefix) {
-        owned.push(new RetainedPathLaw(window.law.retain(),
+        owned.push(RetainedPathLaw(window.law.retain(),
           window.beginNs,
           Int64.compare(window.endNs, anchorNs) < 0 ? window.endNs : anchorNs));
       }
-      owned.push(new RetainedPathLaw(replacement.retain(), anchorNs, replacementEnd));
-      return new PathTimingSnapshot(owned);
+      owned.push(RetainedPathLaw(replacement.retain(), anchorNs, replacementEnd));
+      return PathTimingSnapshot(owned);
     } catch (error:Exception) {
       for (window in owned) window.law.dispose();
       throw error;
@@ -133,17 +124,18 @@ class RetainedPathLaw {
   public function withEpochOffset(offsetNs:Int64):PathTimingSnapshot {
     live();
     if (Int64.compare(offsetNs, Int64.ofInt(0)) < 0) throw "Timing epoch offset must be nonnegative";
-    var owned:Array<RetainedPathLaw> = [];
+    final owned:Array<RetainedPathLaw> = [];
     try {
       for (window in windows) {
-        var begin = Int64.add(window.beginNs, offsetNs), end = Int64.add(window.endNs, offsetNs);
+        final begin = Int64.add(window.beginNs, offsetNs);
+        final end = Int64.add(window.endNs, offsetNs);
         if (Int64.compare(begin,
           window.beginNs) < 0 || Int64.compare(end, begin) <= 0) {
           throw "Timing epoch offset overflows the clock";
         }
-        owned.push(new RetainedPathLaw(window.law.retain(), begin, end));
+        owned.push(RetainedPathLaw(window.law.retain(), begin, end));
       }
-      return new PathTimingSnapshot(owned);
+      return PathTimingSnapshot(owned);
     } catch (error:Exception) {
       for (window in owned) window.law.dispose();
       throw error;
@@ -162,21 +154,21 @@ class RetainedPathLaw {
       anchorNs) != 0) {
       throw "Timing splice needs covered matching clock epochs and a positive window budget";
     }
-    var prefix:Array<RetainedPathLaw> = [];
+    final prefix:Array<RetainedPathLaw> = [];
     for (window in windows) {
       if (Int64.compare(window.beginNs, anchorNs) >= 0) break;
       prefix.push(window);
     }
     if (prefix.length + suffix.windows.length > maxWindows) throw "Timing splice exceeds its retained window budget";
-    var owned:Array<RetainedPathLaw> = [];
+    final owned:Array<RetainedPathLaw> = [];
     try {
       for (window in prefix) {
-        owned.push(new RetainedPathLaw(window.law.retain(),
+        owned.push(RetainedPathLaw(window.law.retain(),
           window.beginNs,
           Int64.compare(window.endNs, anchorNs) < 0 ? window.endNs : anchorNs));
       }
-      for (window in suffix.windows) owned.push(new RetainedPathLaw(window.law.retain(), window.beginNs, window.endNs));
-      return new PathTimingSnapshot(owned);
+      for (window in suffix.windows) owned.push(RetainedPathLaw(window.law.retain(), window.beginNs, window.endNs));
+      return PathTimingSnapshot(owned);
     } catch (error:Exception) {
       for (window in owned) window.law.dispose();
       throw error;
@@ -188,24 +180,24 @@ class RetainedPathLaw {
    */
   public function retainAt(clockNs:Int64):{law:PathTimeLaw, localNs:Int64} {
     live();
-    var window = windows[windowIndex(clockNs)];
+    final window = windows[windowIndex(clockNs)];
     return {law: window.law.retain(), localNs: Int64.sub(clockNs, window.beginNs)};
   }
 
   /** One inverse call per window, preserving caller order and exact epochs. */
   public function distancesAt(clocks:Array<Int64>):Array<Float> {
     live();
-    var groups:Array<Array<Float>> = [for (_ in windows) []];
-    var indices:Array<Array<Int>> = [for (_ in windows) []];
+    final groups:Array<Array<Float>> = [for (_ in windows) []];
+    final indices:Array<Array<Int>> = [for (_ in windows) []];
     for (i in 0...clocks.length) {
-      var index = windowIndex(clocks[i]);
+      final index = windowIndex(clocks[i]);
       groups[index].push(Int64.toFloat(Int64.sub(clocks[i], windows[index].beginNs)) * 1e-9);
       indices[index].push(i);
     }
-    var result = [for (_ in clocks) 0.0];
+    final result = [for (_ in clocks) 0.0];
     for (index in 0...windows.length) {
       if (groups[index].length > 0) {
-        var values = windows[index].law.timesToDistances(groups[index]);
+        final values = windows[index].law.timesToDistances(groups[index]);
         for (i in 0...values.length) result[indices[index][i]] = values[i];
       }
     }
@@ -217,9 +209,10 @@ class RetainedPathLaw {
       beginNs) < 0 || Int64.compare(clockNs, endNs) > 0) {
       throw "Requested clock lies outside retained path timing";
     }
-    var low = 0, high = windows.length;
+    var low = 0;
+    var high = windows.length;
     while (low < high) {
-      var middle = (low + high) >> 1;
+      final middle = (low + high) >> 1;
       if (Int64.compare(windows[middle].beginNs, clockNs) <= 0) low = middle + 1;
       else high = middle;
     }

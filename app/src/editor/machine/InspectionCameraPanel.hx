@@ -70,11 +70,11 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
       dispose();
       generation = app.session.generation;
     }
-    var presentation = app.session.presentation;
+    final presentation = app.session.presentation;
     if (presentation == null || app.hostContext == null) return;
     var viewport = this.viewport;
     if (viewport == null) {
-      viewport = new EditorPerspectiveViewport("inspection-camera-view", app.scene, app.hostContext,
+      viewport = EditorPerspectiveViewport("inspection-camera-view", app.scene, app.hostContext,
         accessibleName: "Inspection camera GPU view");
       viewport.setPlacementOptions(false, 0, false);
       viewport.setSimulationOverlays(false);
@@ -93,10 +93,11 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
       true);
     viewport.solvePresentationJoints = app.session.presentationJointPoses;
     viewport.presentationGeometryFingerprint = app.session.presentationGeometryFingerprint;
-    var frame = app.currentFramePresentation();
+    final frame = app.currentFramePresentation();
     // A geometry preview poses the parts as a simulation does, here as in the main viewport.
-    var preview = app.kinematicPreview;
-    var active = app.simulation.isActive() || preview != null, revision = frame?.revision ?? 0;
+    final preview = app.kinematicPreview;
+    final active = app.simulation.isActive() || preview != null;
+    final revision = frame?.revision ?? 0;
     if (simulationRevision != revision || simulationActive != active || shownPreview != preview) {
       viewport.setSimulationState(active, frame?.environment ?? [], revision);
       simulationRevision = revision;
@@ -118,10 +119,10 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
 
   /** A zoom button at its limit is disabled and would drop the focus, and Escape with it, so the other one takes it. */
   function keepZoomFocus(app:ReferenceEditorApp):Void {
-    var focused = app.ui.focus.focusedId;
-    var ending = zoom <= NEAREST ? zoomInId : zoom >= FARTHEST ? zoomOutId : null;
+    final focused = app.ui.focus.focusedId;
+    final ending = zoom <= NEAREST ? zoomInId : zoom >= FARTHEST ? zoomOutId : null;
     if (focused == null || ending == null || !focused.equals(ending)) return;
-    var other = zoom <= NEAREST ? zoomOutId : zoomInId;
+    final other = zoom <= NEAREST ? zoomOutId : zoomInId;
     if (other != null) _ = app.ui.focusWidget(other);
   }
 
@@ -133,12 +134,12 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
 
   /** Picks the assembly view, or null without a presentation. */
   static function viewSelect(viewport:EditorPerspectiveViewport, changed:() -> Void, minimum:Float = 0.0):Null<View> {
-    var controller = viewport.presentation;
+    final controller = viewport.presentation;
     if (controller == null) return null;
-    var frame = viewport.presentationFrame();
-    var style = new LayoutStyle();
+    final frame = viewport.presentationFrame();
+    final style = LayoutStyle();
     style.width = LayoutAxis.grow(minimum);
-    return new Select<String>([for (view in controller.record.views) new SelectOption<String>(view.id, view.label,
+    return Select<String>([for (view in controller.record.views) SelectOption<String>(view.id, view.label,
       view.id)], frame?.view ?? controller.cursor.view, id -> {
         viewport.selectPresentationView(id);
         changed();
@@ -147,25 +148,25 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
 
   /** View choice while a simulation or geometry preview is active. */
   static function liveViews(viewport:EditorPerspectiveViewport, changed:() -> Void):View {
-    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4};
-    var rows:Array<Keyed> = [];
-    var select = viewSelect(viewport, changed);
-    if (select != null) rows.push(new Keyed("view", select));
-    rows.push(new Keyed("reset", resetButton(viewport, changed, "Reset view")));
-    rows.push(new Keyed("locked",
+    final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 4};
+    final rows:Array<Keyed> = [];
+    final select = viewSelect(viewport, changed);
+    if (select != null) rows.push(Keyed("view", select));
+    rows.push(Keyed("reset", resetButton(viewport, changed, "Reset view")));
+    rows.push(Keyed("locked",
       paragraph("Stop the simulation or preview to explode the assembly or step through procedures.")));
-    return new Column(rows, style);
+    return Column(rows, style);
   }
 
   /** Returns to the default view and zoom. Its accessible name tells it from the scene card's. */
   static function resetButton(viewport:EditorPerspectiveViewport, changed:() -> Void, label:String):Button
-    return new Button(label, null, () -> {
+    return Button(label, null, () -> {
       viewport.resetPresentation();
       changed();
     }, accessibilityLabel: label + " of inspection camera");
 
   static function paragraph(text:String):Text
-    return new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter));
+    return Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter));
 
   /** Leaves picture in picture without opening the dock tab. */
   function closeOverlay(app:ReferenceEditorApp):Void {
@@ -174,7 +175,7 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
   }
 
   static function toolRowStyle():LayoutStyle {
-    var style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       childGap = 4,
       rowGap = 4,
@@ -189,93 +190,93 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
    * procedures need more room, and stay in the docked panel. Escape closes it while the focus is inside.
    */
   function buildOverlay(app:ReferenceEditorApp, viewport:EditorPerspectiveViewport):View {
-    var tokens:ThemeTokens = app.appearance.theme.tokens;
-    var style = new LayoutStyle {
+    final tokens:ThemeTokens = app.appearance.theme.tokens;
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.grow(),
       childGap = 4,
-      padding = new Insets(6, 6, 6, 6),
+      padding = Insets(6, 6, 6, 6),
       background = tokens.surface
     };
-    var tools:Array<Keyed> = [];
-    var select = viewSelect(viewport, () -> viewChanged(app, viewport), 96);
-    if (select != null) tools.push(new Keyed("view", select));
+    final tools:Array<Keyed> = [];
+    final select = viewSelect(viewport, () -> viewChanged(app, viewport), 96);
+    if (select != null) tools.push(Keyed("view", select));
     for (tool in zoomTools(app, viewport)) tools.push(tool);
-    tools.push(new Keyed("reset", resetButton(viewport, () -> viewChanged(app, viewport), "Reset")));
-    tools.push(new Keyed("presentation", new Button("Dock", null, () -> {
+    tools.push(Keyed("reset", resetButton(viewport, () -> viewChanged(app, viewport), "Reset")));
+    tools.push(Keyed("presentation", Button("Dock", null, () -> {
       setOverlay(false);
       app.openInspectionCamera();
     })));
-    tools.push(new Keyed("close", new Button("", null, () -> closeOverlay(app), leadingIcon: IconName.Close,
+    tools.push(Keyed("close", Button("", null, () -> closeOverlay(app), leadingIcon: IconName.Close,
       accessibilityLabel: "Close inspection camera")));
-    var keys = new RootModifier();
+    final keys = RootModifier();
     keys.on(UiEventKind.KeyDown, event -> {
       if (event.key != UiKey.Escape || event.defaultPrevented) return;
       closeOverlay(app);
       event.preventDefault();
       event.stopPropagation();
     });
-    return keys.modify(new Column([
-      new Keyed("tools", new Row(tools, toolRowStyle())),
-      new Keyed("camera", new SizedBox(viewport.view(), LayoutAxis.grow(), LayoutAxis.grow()))
+    return keys.modify(Column([
+      Keyed("tools", Row(tools, toolRowStyle())),
+      Keyed("camera", SizedBox(viewport.view(), LayoutAxis.grow(), LayoutAxis.grow()))
     ], style));
   }
 
   /** Zoom buttons, off at their limits, around the zoom they have reached. */
   function zoomTools(app:ReferenceEditorApp, viewport:EditorPerspectiveViewport):Array<Keyed> {
     // The viewport reports a wheel zoom through `zoom`, which this read follows.
-    var _ = zoom;
-    var scale = viewport.presentationZoom();
-    var closer = new Button("Zoom +", null, () -> zoomTo(app, viewport, viewport.presentationZoom() / ZOOM_STEP),
+    final _ = zoom;
+    final scale = viewport.presentationZoom();
+    final closer = Button("Zoom +", null, () -> zoomTo(app, viewport, viewport.presentationZoom() / ZOOM_STEP),
       scale > NEAREST);
-    var farther = new Button("Zoom -", null, () -> zoomTo(app, viewport, viewport.presentationZoom() * ZOOM_STEP),
+    final farther = Button("Zoom -", null, () -> zoomTo(app, viewport, viewport.presentationZoom() * ZOOM_STEP),
       scale < FARTHEST);
     return [
-      new Keyed("zoom-in", new RootModifier().onRoot(root -> zoomInId = root.id).modify(closer)),
-      new Keyed("zoom-level", new Text('${Math.round(100 / scale)}%')),
-      new Keyed("zoom-out", new RootModifier().onRoot(root -> zoomOutId = root.id).modify(farther))
+      Keyed("zoom-in", RootModifier().onRoot(root -> zoomInId = root.id).modify(closer)),
+      Keyed("zoom-level", Text('${Math.round(100 / scale)}%')),
+      Keyed("zoom-out", RootModifier().onRoot(root -> zoomOutId = root.id).modify(farther))
     ];
   }
 
   public function build(app:ReferenceEditorApp, inOverlay:Bool = false):View {
-    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 4};
-    var rows:Array<Keyed> = [];
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 4};
+    final rows:Array<Keyed> = [];
     if (overlay && !inOverlay) {
-      var dock = new Button("Dock camera here", null, () -> {
+      final dock = Button("Dock camera here", null, () -> {
         setOverlay(false);
         app.invalidateView();
       });
-      return new Column([
-        new Keyed("notice", paragraph("Camera is shown in the main viewport.")),
-        new Keyed("dock", dock)
+      return Column([
+        Keyed("notice", paragraph("Camera is shown in the main viewport.")),
+        Keyed("dock", dock)
       ],
         style);
     }
     if (app.session.presentation == null) return paragraph("Open an assembly to inspect its views.");
     if (app.hostContext == null) return paragraph("Inspection rendering requires the desktop GPU host.");
-    var currentViewport = viewport;
+    final currentViewport = viewport;
     if (currentViewport == null) return paragraph("Inspection camera is not ready.");
     final activeViewport = currentViewport;
     if (inOverlay) return buildOverlay(app, activeViewport);
     // The picture and the way out to picture in picture come first, so a short dock shows both without scrolling.
-    var tools = zoomTools(app, activeViewport);
-    tools.push(new Keyed("presentation", new Button("Picture in picture", null, () -> {
+    final tools = zoomTools(app, activeViewport);
+    tools.push(Keyed("presentation", Button("Picture in picture", null, () -> {
       setOverlay(true);
       app.workspace.close("inspection-camera");
       app.workspace.activate("perspective");
       app.invalidateView();
     })));
-    rows.push(new Keyed("tools", new Row(tools, toolRowStyle())));
-    rows.push(new Keyed("camera",
-      new SizedBox(activeViewport.view(), LayoutAxis.grow(), LayoutAxis.grow(PICTURE_MINIMUM))));
+    rows.push(Keyed("tools", Row(tools, toolRowStyle())));
+    rows.push(Keyed("camera",
+      SizedBox(activeViewport.view(), LayoutAxis.grow(), LayoutAxis.grow(PICTURE_MINIMUM))));
     // The shared controls lock while a simulation or preview is active, as explode and procedures move parts; a view
     // only looks.
-    rows.push(new Keyed("views",
+    rows.push(Keyed("views",
       activeViewport.presentationControlsEnabled() ? PresentationControls.build(activeViewport,
       () -> viewChanged(app, activeViewport)) : liveViews(activeViewport, () -> viewChanged(app, activeViewport))));
-    rows.push(new Keyed("caption", paragraph("Orbit / pan / wheel zoom · independent view")));
+    rows.push(Keyed("caption", paragraph("Orbit / pan / wheel zoom · independent view")));
     // The picture takes the room a tall dock has left, and a short dock scrolls to the rest.
-    return new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle(), label: "Inspection camera controls",
+    return ScrollView(Column(rows, style), ReferenceEditorApp.fillStyle(), label: "Inspection camera controls",
       fillViewport: true);
   }
 }

@@ -40,9 +40,9 @@ class Paint implements Skill {
       ?obstacles:CollisionDescription,
       ?toolPlanning:ToolPlanningContext) {
     if (sprayer == null) throw "Paint requires a sprayer";
-    var adapter = new ChannelToolAdapter();
+    final adapter = ChannelToolAdapter();
     adapter.bind("surface.process", event -> {
-      var on = switch event.value {
+      final on = switch event.value {
         case Digital(value):
           value;
         case Analog(value):
@@ -53,7 +53,7 @@ class Paint implements Skill {
       sprayer.setFlow(on ? litersPerMinute : 0.0, event.scheduledTimeNs);
       sprayer.setPressure(on ? pressureBar : 0.0, event.scheduledTimeNs);
     });
-    finish = new FinishSurface(navigator,
+    finish = FinishSurface(navigator,
       manipulator,
       robot,
       map_T_surface,

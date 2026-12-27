@@ -39,7 +39,7 @@ class RobotModelCodec {
 
   public static function tryDecode(bytes:Bytes):Result<RobotModel, RobotModelCodecError> {
     if (bytes == null) return Err(ValidationFailed("RobotModel artifact is null"));
-    var wire:RobotModelWire = switch JsonWire.decode<RobotModelWire>(bytes.toString()) {
+    final wire:RobotModelWire = switch JsonWire.decode<RobotModelWire>(bytes.toString()) {
       case Ok(value): value;
       case Err(error): return Err(CorruptWire(error));
     };
@@ -48,7 +48,7 @@ class RobotModelCodec {
 
   public static function tryDecodeBinary(bytes:Bytes):Result<RobotModel, RobotModelCodecError> {
     if (bytes == null) return Err(ValidationFailed("RobotModel artifact is null"));
-    var wire:RobotModelWire = switch MessagePack.decode<RobotModelWire>(bytes) {
+    final wire:RobotModelWire = switch MessagePack.decode<RobotModelWire>(bytes) {
       case Ok(value): value;
       case Err(error): return Err(CorruptWire(error));
     };
@@ -119,39 +119,40 @@ class RobotModelCodec {
 
   static function fromWire(wire:RobotModelWire):RobotModel {
     requireText(wire.name, "name");
-    var model = new RobotModel(wire.name) {
+    final model = RobotModel(wire.name) {
       collisionApproximation = readCollision(wire.collisionApproximation),
       floatingBase = wire.floatingBase
     };
 
-    var links = new Map<String, Link>();
+    final links = Map<String, Link>();
     for (rec in wire.links) {
       requireText(rec.id, "link id");
       requireText(rec.name, "link name");
       if (links.exists(rec.id)) throw 'Duplicate robot link ${rec.id}';
-      var link = model.addLink(new Link(rec.name, rec.id));
+      final link = model.addLink(Link(rec.name, rec.id));
       link.mass = finite(rec.mass, "link mass");
       link.centerOfMass = copyVector(rec.centerOfMass, 3, "link centerOfMass");
       link.inertiaTensor = copyVector(rec.inertiaTensor, 9, "link inertiaTensor");
       link.visualGeometry = rec.visualGeometry;
       link.collisionGeometry = rec.collisionGeometry;
       for (shapeWire in rec.collisionShapes) {
-        var shape = shapeFromWire(shapeWire);
-        var error = shape.validate();
+        final shape = shapeFromWire(shapeWire);
+        final error = shape.validate();
         if (error != null) throw 'Link ${rec.id}: $error';
         link.collisionShapes.push(shape);
       }
       links.set(rec.id, link);
     }
 
-    var joints = new Map<String, Bool>();
+    final joints = Map<String, Bool>();
     for (rec in wire.joints) {
       requireText(rec.id, "joint id");
       requireText(rec.name, "joint name");
       if (joints.exists(rec.id)) throw 'Duplicate robot joint ${rec.id}';
-      var parent = links.get(rec.parentLink), child = links.get(rec.childLink);
+      final parent = links.get(rec.parentLink);
+      final child = links.get(rec.childLink);
       if (parent == null || child == null) throw 'Joint ${rec.id} references an unknown link';
-      var joint = model.addJoint(new Joint(rec.name, readJointType(rec.type), parent, child, rec.id));
+      final joint = model.addJoint(Joint(rec.name, readJointType(rec.type), parent, child, rec.id));
       joint.limits = JointLimits.fromSpec(rec.limits);
       if (rec.mechanicalLimits != null) joint.mechanicalLimits = JointLimits.fromSpec(rec.mechanicalLimits);
       joint.parentFramePosition = copyVector(rec.parentFramePosition, 3, "joint parentFramePosition");
@@ -161,7 +162,7 @@ class RobotModelCodec {
       joint.axis = copyVector(rec.axis, 3, "joint axis");
       joint.includePath = validateIncludeScope(rec.includePath);
       joint.passive = rec.passive == true;
-      var dyn = rec.dynamics;
+      final dyn = rec.dynamics;
       joint.armature = nonNegative(dyn.armature, "joint armature");
       joint.damping = nonNegative(dyn.damping, "joint damping");
       joint.frictionLoss = nonNegative(dyn.frictionLoss, "joint frictionLoss");
@@ -173,7 +174,7 @@ class RobotModelCodec {
     }
 
     for (rec in wire.couplings) {
-      var coupling = new JointCoupling(rec.id,
+      final coupling = JointCoupling(rec.id,
         rec.leader,
         rec.follower,
         finite(rec.ratio, "coupling ratio"),
@@ -183,7 +184,7 @@ class RobotModelCodec {
       if (rec.dampingRatio != null) coupling.dampingRatio = nonNegative(rec.dampingRatio, "coupling damping ratio");
       if (rec.backlash != null) coupling.backlash = nonNegative(rec.backlash, "coupling backlash");
       if (rec.drag != null) coupling.drag = nonNegative(rec.drag, "coupling drag");
-      if (rec.stiffnessLaw != null) coupling.setStiffnessLaw(new PositionStiffness(rec.stiffnessLaw), model.joints);
+      if (rec.stiffnessLaw != null) coupling.setStiffnessLaw(PositionStiffness(rec.stiffnessLaw), model.joints);
       if (rec.calibration != null) {
         BeltCalibration.BeltCalibrations.validate(rec.calibration);
         coupling.calibration = rec.calibration;
@@ -195,7 +196,7 @@ class RobotModelCodec {
 
     if (wire.elasticNetworks != null) {
       for (spec in wire.elasticNetworks) {
-        var network = ElasticNetwork.fromSpec(spec);
+        final network = ElasticNetwork.fromSpec(spec);
         model.elasticNetworks.push(network);
       }
     }
@@ -208,13 +209,13 @@ class RobotModelCodec {
       for (spec in wire.brakes) model.brakes.push(Brake.fromJointSpec(spec));
     }
 
-    var frames = new Map<String, Frame>();
+    final frames = Map<String, Frame>();
     for (rec in wire.frames) {
       requireText(rec.id, "frame id");
       if (frames.exists(rec.id)) throw 'Duplicate robot frame ${rec.id}';
-      var link = links.get(rec.link);
+      final link = links.get(rec.link);
       if (link == null) throw 'Frame ${rec.id} references an unknown link';
-      var frame = model.addFrame(new Frame(requireText(rec.name, "frame name"), link, rec.id));
+      final frame = model.addFrame(Frame(requireText(rec.name, "frame name"), link, rec.id));
       frame.position = copyVector(rec.position, 3, "frame position");
       frame.rotation = copyVector(rec.rotation, 4, "frame rotation");
       frame.flangeIncludePath = validateIncludeScope(rec.flangeIncludePath);
@@ -226,9 +227,9 @@ class RobotModelCodec {
     }
 
     for (rec in wire.sensors) {
-      var sensor = model.addSensor(new Sensor(rec.name, rec.kind, finite(rec.updateRate, "sensor updateRate"), rec.id));
+      final sensor = model.addSensor(Sensor(rec.name, rec.kind, finite(rec.updateRate, "sensor updateRate"), rec.id));
       if (rec.frame != null) {
-        var frame = frames.get(rec.frame);
+        final frame = frames.get(rec.frame);
         if (frame == null) throw 'Sensor ${rec.id} references an unknown frame';
         sensor.frame = frame;
       }
@@ -245,18 +246,18 @@ class RobotModelCodec {
       sensor.hysteresis = rec.hysteresis == null ? 0.0 : finite(rec.hysteresis, "sensor hysteresis");
       sensor.role = rec.role;
       if (rec.zoneBoxes != null) sensor.zoneBoxes = rec.zoneBoxes.copy();
-      var cam = rec.camera;
+      final cam = rec.camera;
       if (cam != null) {
-        sensor.camera = new Sensor.CameraIntrinsics(cam.width, cam.height, cam.fx, cam.fy, cam.cx,
+        sensor.camera = Sensor.CameraIntrinsics(cam.width, cam.height, cam.fx, cam.fy, cam.cx,
           cam.cy);
       }
     }
 
     for (rec in wire.contactPairs) {
-      var surface = ContactSurface.fromSpec(rec.surface);
-      var error = surface.validate();
+      final surface = ContactSurface.fromSpec(rec.surface);
+      final error = surface.validate();
       if (error != null) throw error;
-      model.contactPairs.push(new ContactPair(rec.linkA, rec.shapeA, rec.linkB, rec.shapeB, surface));
+      model.contactPairs.push(ContactPair(rec.linkA, rec.shapeA, rec.linkB, rec.shapeB, surface));
     }
 
     validate(model);
@@ -267,8 +268,8 @@ class RobotModelCodec {
     if (model == null) throw "RobotModel is required";
     requireText(model.name, "name");
     collisionName(model.collisionApproximation);
-    var links = new Map<String, Bool>();
-    var linkShapes = new Map<String, Int>();
+    final links = Map<String, Bool>();
+    final linkShapes = Map<String, Int>();
     for (link in model.links) {
       requireText(link.id, "link id");
       requireText(link.name, "link name");
@@ -279,12 +280,12 @@ class RobotModelCodec {
       finite(link.mass, "link mass");
       if (link.collisionShapes == null) throw 'Link ${link.id} has no collision shape list';
       for (shape in link.collisionShapes) {
-        var error = shape == null ? "collision shape is null" : shape.validate();
+        final error = shape == null ? "collision shape is null" : shape.validate();
         if (error != null) throw 'Link ${link.id}: $error';
       }
       linkShapes.set(link.id, link.collisionShapes.length);
     }
-    var frames = new Map<String, Bool>();
+    final frames = Map<String, Bool>();
     for (frame in model.frames) {
       requireText(frame.id, "frame id");
       if (!links.exists(frame.link.id)) throw 'Frame ${frame.id} references an unknown link';
@@ -302,10 +303,10 @@ class RobotModelCodec {
         || pair.shapeB < 0 || pair.shapeB >= linkShapes.get(pair.linkB)) {
         throw 'Contact pair ${pair.linkA}/${pair.shapeA} - ${pair.linkB}/${pair.shapeB} references no shape on two links';
       }
-      var error = pair.surface == null ? "contact pair surface is null" : pair.surface.validate();
+      final error = pair.surface == null ? "contact pair surface is null" : pair.surface.validate();
       if (error != null) throw error;
     }
-    var joints = new Map<String, Bool>();
+    final joints = Map<String, Bool>();
     for (joint in model.joints) {
       requireText(joint.id, "joint id");
       requireText(joint.name, "joint name");
@@ -328,9 +329,9 @@ class RobotModelCodec {
       nonNegative(joint.limitTimeConstant, "joint limitTimeConstant");
       nonNegative(joint.limitDampingRatio, "joint limitDampingRatio");
       vector(joint.limitImpedance, 5, "joint limitImpedance");
-      var mechanical = joint.mechanicalLimits;
+      final mechanical = joint.mechanicalLimits;
       if (mechanical != null) {
-        var error = mechanical.validate();
+        final error = mechanical.validate();
         if (error != null) throw 'joint mechanical limits: $error';
       }
       finite(joint.limits.lower, "joint limits.lower");
@@ -345,7 +346,7 @@ class RobotModelCodec {
       nonNegative(joint.limits.overtravel, "joint limits.overtravel");
       jointTypeName(joint.type);
     }
-    var actuators = new Map<String, Bool>();
+    final actuators = Map<String, Bool>();
     for (actuator in model.actuators) {
       validateActuator(actuator, joints);
       switch actuator.transmission {
@@ -358,7 +359,7 @@ class RobotModelCodec {
       if (actuators.exists(actuator.id)) throw 'Duplicate robot actuator ${actuator.id}';
       actuators.set(actuator.id, true);
     }
-    var encoderIds = new Map<String, Bool>();
+    final encoderIds = Map<String, Bool>();
     for (encoder in model.encoders) {
       if (encoder == null) throw "Robot encoder is null";
       requireText(encoder.id, "encoder ID");
@@ -371,21 +372,22 @@ class RobotModelCodec {
       if (actuator.encoder != "" && !encoderIds.exists(actuator.encoder))
         throw 'Actuator ${actuator.id} references unknown encoder ${actuator.encoder}';
     }
-    var couplingIds = new Map<String, Bool>();
-    var pairs = new Map<String, Bool>();
+    final couplingIds = Map<String, Bool>();
+    final pairs = Map<String, Bool>();
     for (coupling in model.couplings) {
       if (coupling == null) throw "Robot joint coupling is null";
       if (couplingIds.exists(coupling.id)) throw 'Duplicate robot coupling ${coupling.id}';
       if (!joints.exists(coupling.leader) || !joints.exists(coupling.follower))
         throw 'Coupling ${coupling.id} references an unknown joint';
-      var pair = coupling.follower + "\n" + coupling.leader;
+      final pair = coupling.follower + "\n" + coupling.leader;
       if (pairs.exists(pair)) throw 'Joint ${coupling.follower} is coupled to ${coupling.leader} more than once';
       if (!(coupling.efficiency > 0 && coupling.efficiency <= 1))
         throw 'Coupling ${coupling.id} has an invalid efficiency';
       couplingIds.set(coupling.id, true);
       pairs.set(pair, true);
     }
-    var networkIds:Array<String> = [], networkOwners:Array<String> = [];
+    final networkIds:Array<String> = [];
+    final networkOwners:Array<String> = [];
     for (network in model.elasticNetworks) {
       network.validate(model.joints, model.couplings);
       if (networkIds.contains(network.id)) throw "Duplicate elastic network";
@@ -395,9 +397,9 @@ class RobotModelCodec {
         networkOwners.push(owner);
       }
     }
-    var cycle = JointCoupling.cycleThrough(model.couplings);
+    final cycle = JointCoupling.cycleThrough(model.couplings);
     if (cycle != null) throw 'Joint $cycle depends on itself through its couplings';
-    var switchIds = new Map<String, Bool>();
+    final switchIds = Map<String, Bool>();
     for (contact in model.switches) {
       if (contact == null) throw "Robot switch is null";
       if (switchIds.exists(contact.id)) throw 'Duplicate robot switch ${contact.id}';
@@ -407,7 +409,7 @@ class RobotModelCodec {
         throw 'Switch ${contact.id} references an unknown joint or frame';
       }
     }
-    var sensors = new Map<String, Bool>();
+    final sensors = Map<String, Bool>();
     for (sensor in model.sensors) {
       requireText(sensor.id, "sensor id");
       if (sensors.exists(sensor.id)) throw 'Duplicate robot sensor ${sensor.id}';
@@ -422,7 +424,7 @@ class RobotModelCodec {
       finite(sensor.fieldOfViewRadians, "sensor fieldOfViewRadians");
       finite(sensor.noiseStddev, "sensor noiseStddev");
       if (sensor.kind == "joint_switch" || sensor.kind == "at_speed" || sensor.kind == "brake_released") {
-        var sensorJoint = sensor.joint;
+        final sensorJoint = sensor.joint;
         if (sensorJoint == null) throw 'sensor ${sensor.id} joint is required';
         requireText(sensorJoint, 'sensor ${sensor.id} joint');
         if (!joints.exists(sensorJoint)) throw 'Sensor ${sensor.id} references unknown joint $sensorJoint';
@@ -451,8 +453,10 @@ class RobotModelCodec {
   }
 
   static function validateBrakes(model:RobotModel):Void {
-    var ids = new Map<String, Bool>(), joints = new Map<String, Bool>();
-    var outputs = new Map<String, Bool>(), contacts = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
+    final joints = Map<String, Bool>();
+    final outputs = Map<String, Bool>();
+    final contacts = Map<String, Bool>();
     for (brake in model.brakes) {
       if (brake == null) throw "Robot brake is null";
       if (ids.exists(brake.id) || joints.exists(brake.joint) || outputs.exists(brake.releaseChannel)
@@ -503,7 +507,7 @@ class RobotModelCodec {
       throw "Actuator microsteps must be an integer from 1 to 1024";
     if (value.maxStepRate != null && (!(value.maxStepRate > 0) || !Math.isFinite(value.maxStepRate)))
       throw "Actuator maxStepRate must be finite and positive";
-    var drive = value.drive;
+    final drive = value.drive;
     if (drive != null && drive.stepper() == null && drive.servo() == null && drive.cylinder() == null)
       throw 'Actuator ${value.id} has an unsupported drive';
     requireText(value.id, "actuator ID");
@@ -520,7 +524,7 @@ class RobotModelCodec {
   }
 
   static function shapeToWire(shape:CollisionShape):CollisionShapeWire {
-    var geometry:CollisionGeometryWire = switch shape.geometry {
+    final geometry:CollisionGeometryWire = switch shape.geometry {
       case Box(x, y, z): Box(x, y, z);
       case Sphere(radius): Sphere(radius);
       case Capsule(radius, half): Capsule(radius, half);
@@ -540,14 +544,14 @@ class RobotModelCodec {
   }
 
   static function shapeFromWire(wire:CollisionShapeWire):CollisionShape {
-    var geometry:CollisionGeometry = switch wire.geometry {
+    final geometry:CollisionGeometry = switch wire.geometry {
       case Box(x, y, z): Box(x, y, z);
       case Sphere(radius): Sphere(radius);
       case Capsule(radius, half): Capsule(radius, half);
       case Cylinder(radius, half): Cylinder(radius, half);
       case Convex(points): Convex(points.copy());
     };
-    var shape = new CollisionShape(geometry,
+    final shape = CollisionShape(geometry,
       copyVector(wire.position, 3, "shape position"),
       copyVector(wire.rotation, 4, "shape rotation")) {
         inflation = finite(wire.inflation, "shape inflation"),
@@ -559,7 +563,7 @@ class RobotModelCodec {
   }
 
   static function jointToWire(joint:Joint):JointWire {
-    var dynamics:JointDynamicsWire = {
+    final dynamics:JointDynamicsWire = {
       armature: joint.armature,
       damping: joint.damping,
       frictionLoss: joint.frictionLoss,
@@ -588,10 +592,10 @@ class RobotModelCodec {
   }
 
   static function actuatorToWire(value:Actuator):ActuatorWire {
-    var transmission:TransmissionWire = switch value.transmission {
+    final transmission:TransmissionWire = switch value.transmission {
       case SimpleTransmission(jointId, ratio, offset): Simple(jointId, ratio, offset);
     };
-    var hasBandwidth = value.servoBandwidthHz != 0.0 || value.servoDampingRatio != 0.0;
+    final hasBandwidth = value.servoBandwidthHz != 0.0 || value.servoDampingRatio != 0.0;
     return {
       id: value.id,
       maxEffort: value.maxEffort,
@@ -617,10 +621,10 @@ class RobotModelCodec {
   }
 
   static function actuatorFromWire(rec:ActuatorWire):Actuator {
-    var transmission:Transmission = switch rec.transmission {
+    final transmission:Transmission = switch rec.transmission {
       case Simple(jointId, ratio, offset): SimpleTransmission(jointId, ratio, offset);
     };
-    var actuator = new Actuator(rec.id, rec.maxEffort, rec.maxRate, transmission) {
+    final actuator = Actuator(rec.id, rec.maxEffort, rec.maxRate, transmission) {
       positionLoopRate = rec.positionLoopRate == null
         ? 0.0
         : nonNegative(rec.positionLoopRate, "actuator positionLoopRate"),
@@ -667,9 +671,9 @@ class RobotModelCodec {
   };
 
   static function sensorToWire(sensor:Sensor):SensorWire {
-    var hasWindow = sensor.kind == "joint_switch" || sensor.kind == "at_speed" || sensor.kind == "brake_released";
-    var isPressure = sensor.kind == "pressure_input";
-    var camera = sensor.camera;
+    final hasWindow = sensor.kind == "joint_switch" || sensor.kind == "at_speed" || sensor.kind == "brake_released";
+    final isPressure = sensor.kind == "pressure_input";
+    final camera = sensor.camera;
     return {
       id: sensor.id,
       name: sensor.name,
@@ -696,7 +700,7 @@ class RobotModelCodec {
   }
 
   static function normalizeAssumptions(rows:Array<QuantityAssumption>):Array<QuantityAssumption> {
-    var result:Array<QuantityAssumption> = [];
+    final result:Array<QuantityAssumption> = [];
     for (row in rows) {
       if (row.quantity == null || row.quantity.trim() == "" || row.label == null || row.label.trim() == "")
         throw "Engineering assumptions need a quantity and a label";

@@ -15,7 +15,6 @@ class SimSession implements std.Disposable {
   public final fidelity:SimulationFidelity;
   public final modelLayers:SimulationModelLayers;
   final owner:Ownednksim_session;
-  final world:nksim_world;
   final statusScratch:nksim_session_status = new nksim_session_status();
   final clockScratch:nksim_clock = new nksim_clock();
   final stepObservers:Array<{id:Int, callback:() -> Void}> = [];
@@ -24,23 +23,22 @@ class SimSession implements std.Disposable {
   var topologyOpen:Bool = false;
   var disposed:Bool = false;
 
-  public function new(scene:Scene, world:nksim_world) {
-    this.world = world;
-    var desc = new nksim_session_desc();
+  public function new(scene:Scene, final world:nksim_world) {
+    final desc = new nksim_session_desc();
     desc.set_struct_size(nksim_session_desc.byteSize());
     desc.set_scene(scene.nativeHandle());
     desc.set_world(world);
-    var result = NativeKitSim.nksim_session_create(desc);
+    final result = NativeKitSim.nksim_session_create(desc);
     SimWorld.check(result.status, "session.create");
     owner = result.out_session;
-    var profile = statusScratch;
+    final profile = statusScratch;
     profile.set_struct_size(nksim_session_status.byteSize());
-    var statusResult = NativeKitSim.nksim_session_get_status(owner.borrow(), profile);
+    final statusResult = NativeKitSim.nksim_session_get_status(owner.borrow(), profile);
     if (statusResult.status != NativeKitSimConstants.NKSIM_OK) {
       owner.close();
       SimWorld.check(statusResult.status, "session.status");
     }
-    var level = profile.get_fidelity();
+    final level = profile.get_fidelity();
     fidelity = switch level {
       case NativeKitSimConstants.NKSIM_FIDELITY_PHYSICAL:
         SimulationFidelity.Physical;
@@ -54,7 +52,7 @@ class SimSession implements std.Disposable {
         owner.close();
         throw "Simulation world did not declare a concrete fidelity level";
     };
-    modelLayers = new SimulationModelLayers(profile.get_model_layers());
+    modelLayers = SimulationModelLayers(profile.get_model_layers());
     try SimulationAcceptance.observe(fidelity) catch (error:Exception) {
       owner.close();
       throw error;
@@ -64,7 +62,7 @@ class SimSession implements std.Disposable {
   /** Declare the minimum semantics before evaluating an acceptance property. */
   public function acceptance(name:String, minimum:SimulationFidelity):SimulationCheck {
     SimulationAcceptance.observe(fidelity);
-    return new SimulationCheck(name, minimum, fidelity);
+    return SimulationCheck(name, minimum, fidelity);
   }
 
   public function nativeHandle():nksim_session {
@@ -75,13 +73,13 @@ class SimSession implements std.Disposable {
   /** Advances exactly one fixed tick and returns the new simulation time. */
   public function step(?ownerTimeNs:Int64):Float {
     ensureLive();
-    var clock = clockScratch;
+    final clock = clockScratch;
     clock.set_struct_size(nksim_clock.byteSize());
-    var result = NativeKitSim.nksim_session_step(owner.borrow(),
+    final result = NativeKitSim.nksim_session_step(owner.borrow(),
       ownerTimeNs ?? std.Int64.ofInt(0),
       clock);
     SimWorld.check(result.status, "session.step");
-    var time = clock.get_time();
+    final time = clock.get_time();
     notifyStepObservers();
     return time;
   }
@@ -105,7 +103,7 @@ class SimSession implements std.Disposable {
    */
   public function dueTicks(elapsedNs:Int64, maxTicks:Int):Int {
     ensureLive();
-    var result = NativeKitSim.nksim_session_due_ticks(owner.borrow(), elapsedNs, maxTicks);
+    final result = NativeKitSim.nksim_session_due_ticks(owner.borrow(), elapsedNs, maxTicks);
     SimWorld.check(result.status, "session.dueTicks");
     return result.out_ticks;
   }
@@ -113,11 +111,11 @@ class SimSession implements std.Disposable {
   /** Like `step`, but participants see a realtime tick on the native monotonic clock. */
   public function stepPaced():Float {
     ensureLive();
-    var clock = clockScratch;
+    final clock = clockScratch;
     clock.set_struct_size(nksim_clock.byteSize());
-    var result = NativeKitSim.nksim_session_step_paced(owner.borrow(), clock);
+    final result = NativeKitSim.nksim_session_step_paced(owner.borrow(), clock);
     SimWorld.check(result.status, "session.stepPaced");
-    var time = clock.get_time();
+    final time = clock.get_time();
     notifyStepObservers();
     return time;
   }
@@ -126,7 +124,7 @@ class SimSession implements std.Disposable {
   public function addStepObserver(callback:() -> Void):Int {
     ensureLive();
     if (callback == null) throw "Simulation session step observer is required";
-    var id = nextStepObserverId++;
+    final id = nextStepObserverId++;
     stepObservers.push({id: id, callback: callback});
     return id;
   }
@@ -167,7 +165,7 @@ class SimSession implements std.Disposable {
   public function addResetObserver(callback:() -> Void):Int {
     ensureLive();
     if (callback == null) throw "Simulation session reset observer is required";
-    var id = nextStepObserverId++;
+    final id = nextStepObserverId++;
     resetObservers.push({id: id, callback: callback});
     return id;
   }
@@ -217,32 +215,32 @@ class SimSession implements std.Disposable {
       ?surface:SimContactSurface,
       ?inertial:SimInertialProperties):SimObject {
     ensureLive();
-    var configuration = new SimObjectConfiguration(motion, shape, mass, restContactGroup, surface, inertial);
-    var desc = objectDescription(motion, shape, pose, mass, restContactGroup, surface, inertial);
+    final configuration = SimObjectConfiguration(motion, shape, mass, restContactGroup, surface, inertial);
+    final desc = objectDescription(motion, shape, pose, mass, restContactGroup, surface, inertial);
     var handle:nksim_object;
     if (shape.type == ShapeType.Compound) {
-      var result = NativeKitSim.nksim_session_create_compound_convex_object(owner.borrow(),
+      final result = NativeKitSim.nksim_session_create_compound_convex_object(owner.borrow(),
         desc,
         shape.vertices,
         shape.pieceCounts);
       SimWorld.check(result.status, "session.createCompoundConvexObject");
       handle = result.out_object;
     } else if (shape.type == ShapeType.Convex) {
-      var result = NativeKitSim.nksim_session_create_convex_object(owner.borrow(), desc, shape.vertices);
+      final result = NativeKitSim.nksim_session_create_convex_object(owner.borrow(), desc, shape.vertices);
       SimWorld.check(result.status, "session.createConvexObject");
       handle = result.out_object;
     } else {
-      var result = NativeKitSim.nksim_session_create_object(owner.borrow(), desc);
+      final result = NativeKitSim.nksim_session_create_object(owner.borrow(), desc);
       SimWorld.check(result.status, "session.createObject");
       handle = result.out_object;
     }
-    return new SimObject(this, handle, configuration);
+    return SimObject(this, handle, configuration);
   }
 
   static function objectDescription(motion:MotionType, shape:SimShape, pose:Transform3, mass:Float,
       restContactGroup:Null<Int64>, surface:Null<SimContactSurface>,
       inertial:Null<SimInertialProperties>):nksim_object_desc {
-    var desc = new nksim_object_desc();
+    final desc = new nksim_object_desc();
     desc.set_struct_size(nksim_object_desc.byteSize());
     desc.set_motion_type(motion);
     desc.set_shape(shape.toNative());
@@ -250,7 +248,7 @@ class SimSession implements std.Disposable {
     desc.set_mass(mass);
     inertial?.writeNative(desc);
     if (restContactGroup != null) desc.set_rest_contact_group(restContactGroup);
-    var nativeSurface = new nksim_surface();
+    final nativeSurface = new nksim_surface();
     nativeSurface.set_struct_size(nksim_surface.byteSize());
     nativeSurface.set_contact_filter(NativeKitSimConstants.NKSIM_CONTACT_LAYERS);
     surface?.writeNative(nativeSurface);
@@ -264,8 +262,8 @@ class SimSession implements std.Disposable {
       ?restContactGroup:Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):Void {
     ensureLive();
     if (object == null || object.session != this) throw "Reconfiguration needs this session's object";
-    var desc = objectDescription(motion, shape, Transform3.identity(), mass, restContactGroup, surface, inertial);
-    var result = NativeKitSim.nksim_session_reconfigure_object(owner.borrow(), object.handle, desc,
+    final desc = objectDescription(motion, shape, Transform3.identity(), mass, restContactGroup, surface, inertial);
+    final result = NativeKitSim.nksim_session_reconfigure_object(owner.borrow(), object.handle, desc,
       shape.vertices, shape.pieceCounts);
     SimWorld.check(result, "session.reconfigureObject");
     object.reconfigured(motion, shape);
@@ -278,9 +276,9 @@ class SimSession implements std.Disposable {
       || child.session != this) {
       throw "A fixed connection needs two objects from this session";
     }
-    var result = NativeKitSim.nksim_session_create_fixed_joint(owner.borrow(), parent.handle, child.handle);
+    final result = NativeKitSim.nksim_session_create_fixed_joint(owner.borrow(), parent.handle, child.handle);
     SimWorld.check(result.status, "session.createFixedJoint");
-    return new SimFixedJoint(this, result.out_joint);
+    return SimFixedJoint(this, result.out_joint);
   }
 
   /** Fasten at the current measured pose while stopped, retaining physical mass and motion.
@@ -291,9 +289,9 @@ class SimSession implements std.Disposable {
       || child.session != this) {
       throw "A measured fixed connection needs two objects from this session";
     }
-    var result = NativeKitSim.nksim_session_create_measured_fixed_joint(owner.borrow(), parent.handle, child.handle);
+    final result = NativeKitSim.nksim_session_create_measured_fixed_joint(owner.borrow(), parent.handle, child.handle);
     SimWorld.check(result.status, "session.createMeasuredFixedJoint");
-    return new SimFixedJoint(this, result.out_joint);
+    return SimFixedJoint(this, result.out_joint);
   }
 
   /** Tests one free dynamic object against an oriented query box. */
@@ -304,7 +302,7 @@ class SimSession implements std.Disposable {
       || halfExtents.length != 3) {
       throw "Object volume query needs this session's object and three half extents";
     }
-    var result = NativeKitSim.nksim_session_object_overlaps_volume(owner.borrow(),
+    final result = NativeKitSim.nksim_session_object_overlaps_volume(owner.borrow(),
       object.handle,
       SimPoseNative.toNative(pose),
       halfExtents[0],
@@ -322,7 +320,7 @@ class SimSession implements std.Disposable {
       || halfExtents.length != 3) {
       throw "Object volume query needs this session's object and three half extents";
     }
-    var result = NativeKitSim.nksim_session_object_overlaps_volume_any(owner.borrow(),
+    final result = NativeKitSim.nksim_session_object_overlaps_volume_any(owner.borrow(),
       object.handle,
       SimPoseNative.toNative(pose),
       halfExtents[0],
@@ -354,7 +352,7 @@ class SimSession implements std.Disposable {
   public function excludeObjectContactPair(body:nksim_body, object:SimObject):Void {
     ensureLive();
     if (object == null || object.session != this) throw "Contact exclusion needs this session's object";
-    var found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
+    final found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
     SimWorld.check(found.status, "session.objectBodyForContactExclusion");
     excludeContactPair(body, found.out_body);
   }
@@ -362,7 +360,7 @@ class SimSession implements std.Disposable {
   /** Drive a dynamic object from a carrier body's frame on every tick. */
   public function holdObject(object:SimObject, carrier:nksim_body, ?offset:Transform3):Void {
     ensureLive();
-    var local = offset ?? Transform3.identity();
+    final local = offset ?? Transform3.identity();
     SimWorld.check(NativeKitSim.nksim_session_hold_object(owner.borrow(),
       object.handle,
       carrier,
@@ -379,7 +377,7 @@ class SimSession implements std.Disposable {
   public function objectPose(object:SimObject):Transform3 {
     ensureLive();
     if (object == null || object.session != this) throw "Pose observation needs this session's object";
-    var found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
+    final found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
     SimWorld.check(found.status, "session.objectPoseBody");
     return bodyPose(found.out_body);
   }
@@ -387,7 +385,7 @@ class SimSession implements std.Disposable {
   /** Read a carrier's measured world pose from this shared world. */
   public function bodyPose(body:nksim_body):Transform3 {
     ensureLive();
-    var pose = new nksim_pose();
+    final pose = new nksim_pose();
     pose.set_struct_size(nksim_pose.byteSize());
     SimWorld.check(NativeKitSim.nksim_session_get_body_pose(owner.borrow(), body, pose).status, "session.bodyPose");
     return SimPoseNative.fromNative(pose);
@@ -400,7 +398,7 @@ class SimSession implements std.Disposable {
       || object.session != this || carrier.session != this) {
       throw "Object hold needs two objects from this session";
     }
-    var found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), carrier.handle);
+    final found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), carrier.handle);
     SimWorld.check(found.status, "session.objectCarrierBody");
     holdObject(object, found.out_body, offset);
   }
@@ -419,7 +417,7 @@ class SimSession implements std.Disposable {
   public function objectBody(object:SimObject):nksim_body {
     ensureLive();
     if (object == null || object.session != this) throw "Object body needs this session's object";
-    var found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
+    final found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
     SimWorld.check(found.status, "session.objectBody");
     return found.out_body;
   }
@@ -438,9 +436,9 @@ class SimSession implements std.Disposable {
     }
     var state = new nksim_body_state();
     state.set_struct_size(nksim_body_state.byteSize());
-    var body = objectBody(object);
-    var frame = capture();
-    var read = NativeKitSim.nksim_frame_get_body_state(frame.nativeHandle(), body, state);
+    final body = objectBody(object);
+    final frame = capture();
+    final read = NativeKitSim.nksim_frame_get_body_state(frame.nativeHandle(), body, state);
     frame.dispose();
     SimWorld.check(read.status, "session.velocityState");
     state = read.out_state;
@@ -464,14 +462,14 @@ class SimSession implements std.Disposable {
     }
     // Releasing a free object reports INVALID_STATE; a held object stages its release before
     // the body-state write, so both commands take effect in order on the next physics tick.
-    var releaseStatus = NativeKitSim.nksim_session_release_object(owner.borrow(), object.handle);
+    final releaseStatus = NativeKitSim.nksim_session_release_object(owner.borrow(), object.handle);
     if (releaseStatus != NativeKitSimConstants.NKSIM_ERROR_INVALID_STATE) {
       SimWorld.check(releaseStatus,
         "session.releaseObjectForPlacement");
     }
-    var found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
+    final found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
     SimWorld.check(found.status, "session.objectBody");
-    var state = new nksim_body_state();
+    final state = new nksim_body_state();
     state.set_struct_size(nksim_body_state.byteSize());
     state.set_body(found.out_body);
     state.set_position(0, pose.x);
@@ -500,9 +498,9 @@ class SimSession implements std.Disposable {
       || torque.length != 3) {
       throw "An object push needs a force and a torque of three components";
     }
-    var found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
+    final found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
     SimWorld.check(found.status, "session.objectBodyForPush");
-    var push = new nksim_body_force();
+    final push = new nksim_body_force();
     push.set_struct_size(nksim_body_force.byteSize());
     push.set_body(found.out_body);
     for (axis in 0...3) {
@@ -515,7 +513,7 @@ class SimSession implements std.Disposable {
   /** Zero means the object is free. */
   public function objectCarrier(object:SimObject):nksim_body {
     ensureLive();
-    var result = NativeKitSim.nksim_session_get_object_carrier(owner.borrow(), object.handle);
+    final result = NativeKitSim.nksim_session_get_object_carrier(owner.borrow(), object.handle);
     SimWorld.check(result.status, "session.objectCarrier");
     return result.out_carrier;
   }
@@ -524,23 +522,23 @@ class SimSession implements std.Disposable {
   public function createActor(shapes:Array<SimShape>, poses:Array<Transform3>):SimActor {
     ensureLive();
     if (shapes.length != poses.length) throw "Simulation actor needs one pose per shape";
-    var parts:Array<nksim_actor_part> = [];
+    final parts:Array<nksim_actor_part> = [];
     for (index in 0...shapes.length) {
-      var part = new nksim_actor_part();
+      final part = new nksim_actor_part();
       part.set_struct_size(nksim_actor_part.byteSize());
       part.set_shape(shapes[index].toNative());
       part.set_pose(SimPoseNative.toNative(poses[index]));
       parts.push(part);
     }
-    var result = NativeKitSim.nksim_session_create_actor(owner.borrow(), parts);
+    final result = NativeKitSim.nksim_session_create_actor(owner.borrow(), parts);
     SimWorld.check(result.status, "session.createActor");
-    return new SimActor(this, result.out_actor, shapes.length);
+    return SimActor(this, result.out_actor, shapes.length);
   }
 
   /** Distance along a unit direction to the nearest object or actor, up to maxDistance. */
   public function raycast(origin:Transform3, dirX:Float, dirY:Float, dirZ:Float, maxDistance:Float):Float {
     ensureLive();
-    var ray = new nksim_ray();
+    final ray = new nksim_ray();
     ray.set_struct_size(nksim_ray.byteSize());
     ray.set_origin(0, origin.x);
     ray.set_origin(1, origin.y);
@@ -549,7 +547,7 @@ class SimSession implements std.Disposable {
     ray.set_direction(1, dirY);
     ray.set_direction(2, dirZ);
     ray.set_max_distance(maxDistance);
-    var result = NativeKitSim.nksim_session_raycast(owner.borrow(), ray);
+    final result = NativeKitSim.nksim_session_raycast(owner.borrow(), ray);
     SimWorld.check(result.status, "session.raycast");
     return result.out_distance;
   }
@@ -557,26 +555,26 @@ class SimSession implements std.Disposable {
   /** Captures a consistent view of every body after the latest tick. */
   public function capture():SimFrame {
     ensureLive();
-    var result = NativeKitSim.nksim_session_capture(owner.borrow());
+    final result = NativeKitSim.nksim_session_capture(owner.borrow());
     SimWorld.check(result.status, "session.capture");
-    return new SimFrame(result.out_frame);
+    return SimFrame(result.out_frame);
   }
 
   /** Capture all world contacts, including workpiece/fixture pairs outside a robot's links. */
   public function contacts():Array<SimContact> {
     ensureLive();
-    var frame = capture();
+    final frame = capture();
     defer frame.dispose();
-    var count = NativeKitSim.nksim_frame_get_contact_count(frame.nativeHandle());
+    final count = NativeKitSim.nksim_frame_get_contact_count(frame.nativeHandle());
     SimWorld.check(count.status, "session.contactCount");
-    var result:Array<SimContact> = [];
+    final result:Array<SimContact> = [];
     for (i in 0...std.Int64.toInt(count.out_count)) {
       var value = new nksim_contact();
       value.set_struct_size(nksim_contact.byteSize());
-      var fetched = NativeKitSim.nksim_frame_get_contact(frame.nativeHandle(), std.Int64.ofInt(i), value);
+      final fetched = NativeKitSim.nksim_frame_get_contact(frame.nativeHandle(), std.Int64.ofInt(i), value);
       SimWorld.check(fetched.status, "session.contact");
       value = fetched.out_contact;
-      result.push(new SimContact(bodyA: value.get_body_a().rawValue,
+      result.push(SimContact(bodyA: value.get_body_a().rawValue,
         bodyB: value.get_body_b().rawValue,
         distance: value.get_distance(),
         active: value.get_active() != 0,
@@ -598,7 +596,7 @@ class SimSession implements std.Disposable {
 
   function status():nksim_session_status {
     ensureLive();
-    var value = statusScratch;
+    final value = statusScratch;
     value.set_struct_size(nksim_session_status.byteSize());
     SimWorld.check(NativeKitSim.nksim_session_get_status(owner.borrow(), value).status, "session.status");
     return value;

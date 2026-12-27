@@ -76,7 +76,7 @@ class FeatureGraphBoundsEstimator {
             final iy1 = Math.min(tb.maxY, sb.maxY);
             final iz1 = Math.min(tb.maxZ, sb.maxZ);
             b = (ix1 > ix0 && iy1 > iy0 && iz1 > iz0)
-              ? new FeatureGraphBounds(ix0, iy0, iz0, ix1, iy1, iz1)
+              ? FeatureGraphBounds(ix0, iy0, iz0, ix1, iy1, iz1)
               : tb;
           } else {
             b = tb ?? sb;
@@ -454,21 +454,21 @@ class FeatureGraphBoundsEstimator {
       || !Math.isFinite(x1) || !Math.isFinite(y1) || !Math.isFinite(z1)) {
       return null;
     }
-    return new FeatureGraphBounds(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1),
+    return FeatureGraphBounds(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1),
       Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1));
   }
 
   static function unionBounds(a:Null<FeatureGraphBounds>, b:Null<FeatureGraphBounds>):Null<FeatureGraphBounds> {
     if (a == null) return b;
     if (b == null) return a;
-    return new FeatureGraphBounds(Math.min(a.minX, b.minX), Math.min(a.minY, b.minY), Math.min(a.minZ, b.minZ),
+    return FeatureGraphBounds(Math.min(a.minX, b.minX), Math.min(a.minY, b.minY), Math.min(a.minZ, b.minZ),
       Math.max(a.maxX, b.maxX), Math.max(a.maxY, b.maxY), Math.max(a.maxZ, b.maxZ));
   }
 
   static function expandPoint(acc:Null<FeatureGraphBounds>, x:Float, y:Float, z:Float):Null<FeatureGraphBounds> {
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return acc;
-    if (acc == null) return new FeatureGraphBounds(x, y, z, x, y, z);
-    return new FeatureGraphBounds(Math.min(acc.minX, x), Math.min(acc.minY, y), Math.min(acc.minZ, z),
+    if (acc == null) return FeatureGraphBounds(x, y, z, x, y, z);
+    return FeatureGraphBounds(Math.min(acc.minX, x), Math.min(acc.minY, y), Math.min(acc.minZ, z),
       Math.max(acc.maxX, x), Math.max(acc.maxY, y), Math.max(acc.maxZ, z));
   }
 

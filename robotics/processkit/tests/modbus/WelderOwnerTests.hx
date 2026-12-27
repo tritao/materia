@@ -14,50 +14,50 @@ import processkit.WelderDeviceOwner;
 class WelderOwnerTests {
   static function clock():Float return std.Int64.toFloat(NativeKit.nk_time_now_ns()) * 1e-9;
   static function await(test:() -> Bool, message:String):Void {
-    var deadline = clock() + 3.0;
+    final deadline = clock() + 3.0;
     while (!test() && clock() < deadline) std.time.Clock.sleep(0.002);
     if (!test()) throw message;
   }
   public static function run():Void {
-    var native = Runtime.start();
-    var listener = TransportInterop.listen(36279);
-    var accepted:Array<TransportHandle> = [];
-    var subscription = native.events.listen((event:PlatformEvent) -> {
+    final native = Runtime.start();
+    final listener = TransportInterop.listen(36279);
+    final accepted:Array<TransportHandle> = [];
+    final subscription = native.events.listen((event:PlatformEvent) -> {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue
             == listener.borrow().rawValue) {
-            accepted.push(new TransportHandle(data.getInt32(4)));
+            accepted.push(TransportHandle(data.getInt32(4)));
           }
         case _:
           return;
       }
     });
-    var client = new ModbusTcpClient("127.0.0.1", 36279, 1, 0.3);
-    var deadline = clock() + 3.0;
+    final client = ModbusTcpClient("127.0.0.1", 36279, 1, 0.3);
+    final deadline = clock() + 3.0;
     while (accepted.length == 0 && clock() < deadline) {
       native.events.poll();
       native.events.wait(0.001);
     }
     if (accepted.length == 0) throw "Welder owner accept timed out";
-    var map = new ModbusWelderMap(1,
+    final map = ModbusWelderMap(1,
       100,
       1,
-      new ModbusRegister(101, 0.01),
-      new ModbusRegister(102, 0.01),
+      ModbusRegister(101, 0.01),
+      ModbusRegister(102, 0.01),
       200,
       1,
       2,
       4,
-      new ModbusRegister(201, 0.1),
-      new ModbusRegister(202, 0.01),
-      new ModbusRegister(203),
+      ModbusRegister(201, 0.1),
+      ModbusRegister(202, 0.01),
+      ModbusRegister(203),
       103,
       1000);
-    var server = new FakeModbusServer(map, accepted[0]);
+    final server = FakeModbusServer(map, accepted[0]);
     server.modelEnabled = true;
-    var hardware = new FakeModbusOwner(server, clock);
-    var owner = new WelderDeviceOwner(new ModbusWelder(client, map), clock);
+    final hardware = FakeModbusOwner(server, clock);
+    final owner = WelderDeviceOwner(ModbusWelder(client, map), clock);
     var failure:Null<String> = null;
     try {
       await(owner.ready, "Owner did not initialize");
@@ -75,9 +75,9 @@ class WelderOwnerTests {
         || owner.faultDetail() != null) {
         throw "Planner stall starved device polling or watchdog renewal";
       }
-      var snapshot = owner.reading();
+      final snapshot = owner.reading();
       if (!snapshot.arc) throw "Feedback snapshot did not report arc";
-      var mutated = snapshot with {arc: false};
+      final mutated = snapshot with {arc: false};
       if (mutated.arc || !owner.reading().arc) throw "Feedback snapshot aliases owner state";
       owner.safe();
       owner.setWireSpeed(8);

@@ -30,10 +30,6 @@ import robotkit.model.Transmission;
  * effort) has no hold: the simulation keeps its generic position law for that joint.
  */
 class MotorHold {
-  public final kind:String;
-  public final stiffness:Float;
-  public final damping:Float;
-  public final inertia:Float;
   /** Full reflected inertia used by an explicit bandwidth policy; null for authored gains and steppers. */
   public final tuningInertia:Null<Float>;
   /** Fraction of static joint load compensated at the equivalent spring: motor feedback leaves reducer sag. */
@@ -41,17 +37,13 @@ class MotorHold {
   /** Whether the shaft drives its load through a spring (a belt, a screw's stretch): then it carries only itself and its rotor. */
   public final compliantLoad:Bool;
 
-  function new(kind:String,
-      stiffness:Float,
-      damping:Float,
-      inertia:Float,
+  function new(public final kind:String,
+      public final stiffness:Float,
+      public final damping:Float,
+      public final inertia:Float,
       compliantLoad:Bool,
       gravityCompensation:Float = 0.0,
       ?tuningInertia:Float) {
-    this.kind = kind;
-    this.stiffness = stiffness;
-    this.damping = damping;
-    this.inertia = inertia;
     this.tuningInertia = tuningInertia;
     this.gravityCompensation = gravityCompensation;
     this.compliantLoad = compliantLoad;
@@ -64,8 +56,8 @@ class MotorHold {
 
   /** The hold of `actuator` on its shaft, or null for a motor without a model. */
   public static function of(robot:RobotModel, actuator:Actuator):Null<MotorHold> {
-    var drive = actuator.drive;
-    var derived = actuator.servoBandwidthHz != 0.0 || actuator.servoDampingRatio != 0.0;
+    final drive = actuator.drive;
+    final derived = actuator.servoBandwidthHz != 0.0 || actuator.servoDampingRatio != 0.0;
     if (derived && (drive == null || drive.servo() == null || actuator.processVelocity != null
       || !(actuator.servoBandwidthHz > 0.0) || !Math.isFinite(actuator.servoBandwidthHz)
       || !(actuator.servoDampingRatio > 0.0) || !Math.isFinite(actuator.servoDampingRatio)
@@ -73,45 +65,47 @@ class MotorHold {
       throw "Servo bandwidth tuning needs a positive finite bandwidth and damping ratio, without authored gains";
     }
     if (actuator.processVelocity != null || drive == null) return null;
-    var shaft:String, ratio:Float;
+    var shaft:String;
+    var ratio:Float;
     switch actuator.transmission {
       case SimpleTransmission(joint, value, _):
         shaft = joint;
         ratio = value;
     }
-    var joint = [for (candidate in robot.joints) if (candidate.id == shaft) candidate];
+    final joint = [for (candidate in robot.joints) if (candidate.id == shaft) candidate];
     if (joint.length != 1) throw 'Actuator "${actuator.id}" turns missing joint "$shaft"';
-    var stepper = drive.stepper(), servo = drive.servo();
+    final stepper = drive.stepper();
+    final servo = drive.servo();
     if (stepper != null && !stepper.hasTorqueData()) return null;
     if (stepper == null && servo == null) return null;
     if (servo != null && !derived && (!(actuator.servoStiffness > 0.0)
       || !(actuator.servoDamping > 0.0))) {
       return null;
     }
-    var compliant = robot.followsSpring(shaft);
-    var inertia = carried(robot, actuator, drive.rotorInertia, joint[0], ratio, compliant);
-    var tuningInertia = derived ? carried(robot, actuator, drive.rotorInertia, joint[0], ratio, false) : inertia;
+    final compliant = robot.followsSpring(shaft);
+    final inertia = carried(robot, actuator, drive.rotorInertia, joint[0], ratio, compliant);
+    final tuningInertia = derived ? carried(robot, actuator, drive.rotorInertia, joint[0], ratio, false) : inertia;
     if (derived && (!(inertia > 0.0) || !Math.isFinite(inertia) || !(tuningInertia > 0.0)
       || !Math.isFinite(tuningInertia))) {
       throw "Servo bandwidth tuning requires positive finite shaft and reflected load inertia";
     }
     if (stepper != null) {
-      var stiffness = series(stepper.holdingTorque * stepper.fullStepsPerRevolution * 0.25 * ratio * ratio,
+      final stiffness = series(stepper.holdingTorque * stepper.fullStepsPerRevolution * 0.25 * ratio * ratio,
         actuator.transmissionStiffness);
-      return new MotorHold("stepper", stiffness, 2.0 * Math.sqrt(stiffness * inertia), inertia, compliant);
+      return MotorHold("stepper", stiffness, 2.0 * Math.sqrt(stiffness * inertia), inertia, compliant);
     }
-    var omega = 2.0 * Math.PI * actuator.servoBandwidthHz;
-    var motorStiffness = derived ? tuningInertia * omega * omega : actuator.servoStiffness * ratio * ratio;
-    var motorDamping = derived ? 2.0 * actuator.servoDampingRatio * tuningInertia * omega
+    final omega = 2.0 * Math.PI * actuator.servoBandwidthHz;
+    final motorStiffness = derived ? tuningInertia * omega * omega : actuator.servoStiffness * ratio * ratio;
+    final motorDamping = derived ? 2.0 * actuator.servoDampingRatio * tuningInertia * omega
       : actuator.servoDamping * ratio * ratio;
-    var stiffness = series(motorStiffness, actuator.transmissionStiffness);
+    final stiffness = series(motorStiffness, actuator.transmissionStiffness);
     // Low-frequency Kelvin-Voigt motor + elastic reducer: C_eff = C_motor (K_eff / K_motor)^2.
-    var attenuation = stiffness / motorStiffness;
-    var damping = motorDamping * attenuation * attenuation;
+    final attenuation = stiffness / motorStiffness;
+    final damping = motorDamping * attenuation * attenuation;
     if (actuator.servoEncoderPlacement != "motor" && actuator.servoEncoderPlacement != "output")
       throw "Servo encoder placement must be motor or output";
-    var compensation = actuator.servoEncoderPlacement == "output" ? 1.0 : stiffness / motorStiffness;
-    return new MotorHold("servo", stiffness, damping, inertia, compliant, compensation, derived ? tuningInertia : null);
+    final compensation = actuator.servoEncoderPlacement == "output" ? 1.0 : stiffness / motorStiffness;
+    return MotorHold("servo", stiffness, damping, inertia, compliant, compensation, derived ? tuningInertia : null);
   }
 
   static function series(motor:Float, transmission:Float):Float {
@@ -127,7 +121,7 @@ class MotorHold {
    */
   static function carried(robot:RobotModel,
       actuator:Actuator, rotor:Float, shaft:Joint, ratio:Float, compliant:Bool):Float {
-    var own = Math.max(robot.turningInertia(shaft), rotor * ratio * ratio);
+    final own = Math.max(robot.turningInertia(shaft), rotor * ratio * ratio);
     if (compliant) return own;
     for (load in DriveLoads.of(robot)) {
       for (motor in load.motors) {

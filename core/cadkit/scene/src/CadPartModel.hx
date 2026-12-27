@@ -8,25 +8,23 @@ import nativekit.scene.GeometryData;
 
 /** Generic authored CAD document adapter, including a valid featureless starting state. */
 class CadPartModel implements CadSessionModel {
-  public final document:Document;
   /** A project part's recorded history shows about the part's own centre and in the project's units; see `decodeHistory`. */
   var historyOrigin:Null<Array<Float>> = null;
   var historyScale:Float = CadSceneGeometry.METRES_PER_MILLIMETRE;
   var lastTessellationSeconds:Float = 0;
   var lastGeometryConversionSeconds:Float = 0;
 
-  function new(document:Document) {
+  function new(public final document:Document) {
     if (document == null) throw "generic CAD parts require a document";
-    this.document = document;
   }
 
-  public static function createEmpty():CadPartModel return new CadPartModel(new Document());
+  public static function createEmpty():CadPartModel return CadPartModel(Document());
 
-  public static function decode(graph:String):CadPartModel return new CadPartModel(CadGraphSnapshot.decode(graph));
+  public static function decode(graph:String):CadPartModel return CadPartModel(CadGraphSnapshot.decode(graph));
 
   /** The recorded steps of a project part, shown in the frame of that part's static geometry: `origin` and `scale`. */
   public static function decodeHistory(graph:String, origin:Array<Float>, scale:Float):CadPartModel {
-    var model = decode(graph);
+    final model = decode(graph);
     model.historyOrigin = origin;
     model.historyScale = scale;
     return model;
@@ -39,7 +37,7 @@ class CadPartModel implements CadSessionModel {
   public function close():Void document.close();
 
   public function geometryFor(source:Shape, ?preview:Bool):GeometryData {
-    var started = std.time.Clock.unixTime();
+    final started = std.time.Clock.unixTime();
     var mesh:cadkit.Mesh;
     try {
       mesh = source.tessellate(preview == true ? 0.5 : 0.1, preview == true ? 0.75 : 0.35);
@@ -48,9 +46,9 @@ class CadPartModel implements CadSessionModel {
       lastTessellationSeconds = std.time.Clock.unixTime() - started;
       throw error;
     }
-    var conversionStarted = std.time.Clock.unixTime();
+    final conversionStarted = std.time.Clock.unixTime();
     try {
-      var result = CadSceneGeometry.fromMesh(mesh, source, historyOrigin, historyScale);
+      final result = CadSceneGeometry.fromMesh(mesh, source, historyOrigin, historyScale);
       lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       return result;
     } catch (error:Exception) {
@@ -67,13 +65,13 @@ class CadPartModel implements CadSessionModel {
   public function geometryConversionSeconds():Float return lastGeometryConversionSeconds;
 
   public function sceneDimensions():CadModelDimensions {
-    var shown = document.displayedFeature();
+    final shown = document.displayedFeature();
     if (shown == null || shown.currentShape() == null) return {width: 0.05, height: 0.05, depth: 0.01};
     return CadSceneGeometry.dimensionsOf(document.displayedShape());
   }
 
   public function setSceneDimensions(width:Float, height:Float,
-      depth:Float):Void throw new ParametricError("Generic CAD dimensions are edited through their authored features");
+      depth:Float):Void throw ParametricError("Generic CAD dimensions are edited through their authored features");
 
   public function featureNames():Array<String> return [for (index in 0
     ...document.featureCount()) if (document.featureAt(index).active) document.featureAt(index).serializationType()];

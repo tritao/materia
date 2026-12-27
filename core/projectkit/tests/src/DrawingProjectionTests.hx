@@ -44,7 +44,8 @@ class DrawingProjectionTests {
       [1.0, 1.0, 1.0],
       [0.0, 1.0, 1.0]
     ];
-    final vertices = Bytes.alloc(points.length * 24), normals = Bytes.alloc(points.length * 24);
+    final vertices = Bytes.alloc(points.length * 24);
+    final normals = Bytes.alloc(points.length * 24);
     for (index in 0...points.length) {
       for (axis in 0...3) vertices.setDouble(index * 24 + axis * 8, points[index][axis]);
     }
@@ -128,7 +129,8 @@ class DrawingProjectionTests {
 
   static function narrowOccluder():SceneArtifactPart {
     final points = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.514, -0.1, 1.0], [0.526, -0.1, 1.0], [0.52, 0.1, 1.0]];
-    final vertices = Bytes.alloc(points.length * 24), normals = Bytes.alloc(points.length * 24);
+    final vertices = Bytes.alloc(points.length * 24);
+    final normals = Bytes.alloc(points.length * 24);
     for (index in 0...points.length) {
       for (axis in 0...3) vertices.setDouble(index * 24 + axis * 8, points[index][axis]);
     }
@@ -238,7 +240,7 @@ class DrawingProjectionTests {
       direction: [1, 0, 0],
       up: [0, 0, 1],
       showHiddenLines: true,
-      section: new DrawingSectionSpec(origin: [0.5, 0, 0], normal: [1, 0, 0], keepPositive: true)
+      section: DrawingSectionSpec(origin: [0.5, 0, 0], normal: [1, 0, 0], keepPositive: true)
     };
     final section = DrawingProjection.project(part, 0.001, sectionView);
     check([for (line in section.lines) if (line.style == "section") line].length >= 4,
@@ -447,10 +449,10 @@ class DrawingProjectionTests {
       bounds: hidden.bounds
     };
     final bomRows = [
-      new DrawingBomRow("1", "cube", "Tapped test block", "1", "6061-T6"),
-      new DrawingBomRow("2", "m6-screw", "ISO 4762 M6 x 8", "2", "A2-70")
+      DrawingBomRow("1", "cube", "Tapped test block", "1", "6061-T6"),
+      DrawingBomRow("2", "m6-screw", "ISO 4762 M6 x 8", "2", "A2-70")
     ];
-    final sheetOptions = new MechanicalSheetOptions(sheetId: "M101",
+    final sheetOptions = MechanicalSheetOptions(sheetId: "M101",
       project: "Materia Mechanical",
       title: "Tapped Block — Multi-View",
       number: "M101",
@@ -491,9 +493,9 @@ class DrawingProjectionTests {
       "multi-view SheetSvg preserves visible, hidden dashed, centreline, section, thread, dimension, title block and BOM marks");
 
     final revisedSheet = DrawingSvgExporter.toSheet([threaded],
-      new MechanicalSheetOptions(format: "A4",
-      details: new SheetDetails(drawnBy: "J. Matos", checkedBy: "QA", status: "ISSUED"),
-      revision: new DrawingRevision("A", "2026-12-26", "Initial mechanical release"))).unwrap();
+      MechanicalSheetOptions(format: "A4",
+      details: SheetDetails(drawnBy: "J. Matos", checkedBy: "QA", status: "ISSUED"),
+      revision: DrawingRevision("A", "2026-12-26", "Initial mechanical release"))).unwrap();
     check(revisedSheet.problem() == "", "mechanical sheet with details and revision block validates cleanly");
     final revisedSvg = SheetSvg.render(revisedSheet).unwrap();
     check(revisedSvg.contains("DRAWN BY") && revisedSvg.contains("J. Matos") && revisedSvg.contains("REV A"),
@@ -532,7 +534,7 @@ class DrawingProjectionTests {
 
     check(DrawingSvgExporter.toSheet([]).isErr(), "toSheet rejects an empty view list");
     check(DrawingSvgExporter.toViewport(threaded, 10, 10, 0).isErr(), "toViewport rejects a non-positive scale");
-    check(DrawingSvgExporter.toSheet([threaded], new MechanicalSheetOptions(format: "B99")).isErr(),
+    check(DrawingSvgExporter.toSheet([threaded], MechanicalSheetOptions(format: "B99")).isErr(),
       "toSheet rejects an unknown paper format");
 
     // Regression: mm-scale parts with coordinates > 2.147 units must not overflow 32-bit pointKey quantization.
@@ -546,7 +548,8 @@ class DrawingProjectionTests {
       [40.0, 25.0, 12.0],
       [-40.0, 25.0, 12.0]
     ];
-    final largeVerts = Bytes.alloc(largePts.length * 24), largeNorms = Bytes.alloc(largePts.length * 24);
+    final largeVerts = Bytes.alloc(largePts.length * 24);
+    final largeNorms = Bytes.alloc(largePts.length * 24);
     for (i in 0...largePts.length) {
       for (a in 0...3) largeVerts.setDouble(i * 24 + a * 8, largePts[i][a]);
     }
@@ -627,7 +630,7 @@ class DrawingProjectionTests {
       id: "Section A-A",
       direction: [0.0, -1.0, 0.0],
       up: [0.0, 0.0, 1.0],
-      section: new DrawingSectionSpec(origin: [0.0, 0.0, 6.0], normal: [0.0, -1.0, 0.0], keepPositive: false)
+      section: DrawingSectionSpec(origin: [0.0, 0.0, 6.0], normal: [0.0, -1.0, 0.0], keepPositive: false)
     });
     check([for (line in largeSection.lines) if (line.style == "section") line].length >= 4
       && [for (line in largeSection.lines) if (line.style == "section-hatch") line].length >= 10,
@@ -639,7 +642,7 @@ class DrawingProjectionTests {
       && stdSpecs[4].id == "Section A-A" && stdSpecs[4].section != null,
       "standardViewSpecs produces Front/Top/Right/Isometric + Section A-A");
     final stdViews = [for (spec in stdSpecs) DrawingProjection.project(largePart, 0.001, spec)];
-    final stdSheet = DrawingSvgExporter.toSheet(stdViews, new MechanicalSheetOptions(format: "A3")).unwrap();
+    final stdSheet = DrawingSvgExporter.toSheet(stdViews, MechanicalSheetOptions(format: "A3")).unwrap();
     scoped var outDir = TempDir.create("drawing-write-file").unwrap();
     final svgPath = Path.of(outDir.path).join("sheet.svg").toString();
     final dxfPath = Path.of(outDir.path).join("sheet.dxf").toString();
@@ -652,7 +655,7 @@ class DrawingProjectionTests {
       "DrawingSvgExporter.writeFile rejects unsupported extensions");
 
     // Declarative `.drawing.hxon` round-trip and shared `MechanicalDrawingDocument.composeSheet`.
-    var drawingSrc = 'drawing "M202" {\n'
+    final drawingSrc = 'drawing "M202" {\n'
       + '  source = "large-block.part.hxon"\n'
       + '  format = "A3"\n'
       + '  section = true\n'
@@ -757,7 +760,7 @@ class DrawingProjectionTests {
       'isometric elliptical projection is not falsely merged into a circular DrawingArc');
 
     // Native Mark.Circle in DrawingSvgExporter.toViewport, SVG <circle>, DXF CIRCLE, and exact SheetSnap circle.
-    final boreSheet = DrawingSvgExporter.toSheet([boreTop], new MechanicalSheetOptions(format: "A4")).unwrap();
+    final boreSheet = DrawingSvgExporter.toSheet([boreTop], MechanicalSheetOptions(format: "A4")).unwrap();
     final boreVp = boreSheet.viewportById("Top");
     check(boreVp != null && boreVp.marks.exists(m -> m.match(Circle(_, _, _, _, _))),
       "DrawingSvgExporter.toViewport emits native Mark.Circle for consolidated DrawingArc");
@@ -846,7 +849,7 @@ class DrawingProjectionTests {
         0.0,
         6.0
       ], "Plate",
-      [new DrawingBomRow("1", "plate-1", "Plate", "1", "Steel")]).unwrap();
+      [DrawingBomRow("1", "plate-1", "Plate", "1", "Steel")]).unwrap();
     check(fallbackComposed.sheet.views.length >= 4 && fallbackComposed.sheet.problem() == "",
       "MechanicalDrawingDocument.composeSheetWithFallback composes valid sheet");
 

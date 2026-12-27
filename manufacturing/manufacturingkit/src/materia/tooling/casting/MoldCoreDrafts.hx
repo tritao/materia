@@ -19,22 +19,23 @@ class MoldCoreDrafts {
   static inline final EPS = 1e-7;
 
   public static function hasDraft(region:CastingRegion, id:String):Bool {
-    var found:Array<CoreDraftSection> = [];
+    final found:Array<CoreDraftSection> = [];
     collect(region, id, found);
     return found.any(candidate -> candidate.degrees > 0);
   }
 
   public static function section(region:CastingRegion, id:String, toleranceMm3:Float):Null<CoreDraftSection> {
-    var found:Array<CoreDraftSection> = [];
+    final found:Array<CoreDraftSection> = [];
     collect(region, id, found);
     if (found.length != 1) return null;
-    var candidate = found[0], normal = F.transformVector(candidate.pose, 0, 0, 1);
+    final candidate = found[0];
+    final normal = F.transformVector(candidate.pose, 0, 0, 1);
     if (Math.abs(normal.x) > EPS || Math.abs(normal.y) > EPS
       || normal.z < 1 - EPS || candidate.degrees <= 0 || !tangentArcs(candidate.opening)) {
       return null;
     }
-    var missing = MoldRegions.volume(CastingRegion.Difference(region, [candidate.region]), id);
-    var excess = MoldRegions.volume(CastingRegion.Difference(candidate.region, [region]), id);
+    final missing = MoldRegions.volume(CastingRegion.Difference(region, [candidate.region]), id);
+    final excess = MoldRegions.volume(CastingRegion.Difference(candidate.region, [region]), id);
     return missing + excess <= toleranceMm3 ? candidate : null;
   }
 
@@ -66,9 +67,11 @@ class MoldCoreDrafts {
    */
   static function tangentArcs(profile:Array<CastingSegment>):Bool {
     for (index in 0...profile.length) {
-      var a = profile[index], b = profile[(index + 1) % profile.length];
+      final a = profile[index];
+      final b = profile[(index + 1) % profile.length];
       if (a.center == null && b.center == null) continue;
-      var u = tangent(a, true), v = tangent(b, false);
+      final u = tangent(a, true);
+      final v = tangent(b, false);
       if (Math.abs(u.x * v.y - u.y * v.x) > EPS || u.x * v.x + u.y * v.y < 1 - EPS) return false;
     }
     return true;
@@ -80,20 +83,20 @@ class MoldCoreDrafts {
       dx = segment.end.x - segment.start.x;
       dy = segment.end.y - segment.start.y;
     } else {
-      var point = end ? segment.end : segment.start, sign = segment.sweep > 0 ? 1.0 : -1.0;
+      final point = end ? segment.end : segment.start, sign = segment.sweep > 0 ? 1.0 : -1.0;
       dx = -(point.y - center.y) * sign;
       dy = (point.x - center.x) * sign;
     }
-    var length = Math.sqrt(dx * dx + dy * dy);
+    final length = Math.sqrt(dx * dx + dy * dy);
     return {x: dx / length, y: dy / length};
   }
 
   public static function foam(section:CoreDraftSection, cover:Float, glue:Float):CastingRegion {
-    var depth = section.depth - cover - glue;
+    final depth = section.depth - cover - glue;
     if (depth <= 0) throw "Covering and adhesive consume drafted foam height";
-    var radians = section.degrees * Math.PI / 180;
-    var inset = cover / Math.cos(radians) + glue * Math.tan(radians);
-    var opening = materia.casting.CastingProfileOffsets.inward(section.opening, inset);
+    final radians = section.degrees * Math.PI / 180;
+    final inset = cover / Math.cos(radians) + glue * Math.tan(radians);
+    final opening = materia.casting.CastingProfileOffsets.inward(section.opening, inset);
     return CastingRegion.Drafted(section.featureId,
       opening,
       F.compose(section.pose, F.translation(0, 0, cover)),

@@ -22,7 +22,7 @@ class SupplierCadComponent extends MachineComponent implements std.Disposable {
     super(partNumber, description, material, true);
     sha256 = expectedSha256;
     source = imported(path, expectedSha256);
-    addFacet(new ProcurementIntent(Buy(null, null, null)));
+    addFacet(ProcurementIntent(Buy(null, null, null)));
   }
 
   /**
@@ -36,10 +36,12 @@ class SupplierCadComponent extends MachineComponent implements std.Disposable {
     () -> importChecked(path, expectedSha256));
 
   static function importChecked(path:String, expectedSha256:String):Shape {
-    var bytes = FileAccess.read(path), digest = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+    final bytes = FileAccess.read(path);
+    final digest = std.crypto.Sha256.digest(bytes);
+    final hex = StringBuilder();
     for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     if (hex.toString() != expectedSha256) throw "Supplier STEP hash differs from pinned asset";
-    var shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
+    final shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0) {
       shape.close();
       throw "Supplier CAD requires valid solids";
@@ -56,9 +58,9 @@ class SupplierCadComponent extends MachineComponent implements std.Disposable {
       // Purchased units may contain disconnected bearings and hardware.
       // Keep their complete imported geometry for Preview and a single
       // conservative solid for callers requesting a collision envelope.
-      return Solids.envelope(new Part(source.cloneShape()));
+      return Solids.envelope(Part(source.cloneShape()));
     }
-    return new Part(source.cloneShape());
+    return Part(source.cloneShape());
   }
 
   public function close():Void {

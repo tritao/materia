@@ -16,7 +16,7 @@ class VallderSupportSeats {
     default: throw "No seating audit for " + model;
   };
   public static function datums(model:String, hash:String):Array<{name:String, z:Float}> {
-    var rows:Array<{name:String, z:Float}> = switch model {
+    final rows:Array<{name:String, z:Float}> = switch model {
       case "BK15": [
         {name: "raceShoulder", z: -14.0},
         {name: "retainingNutSeat", z: 20.0},

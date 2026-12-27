@@ -42,9 +42,9 @@ class CoreXyPrinterKlipperFixture {
       cartesianSpeed:Float,
       cartesianAcceleration:Float):KlipperPrinter {
     function homing(limit:PrinterAxisLimit):Float return Math.min(HOMING_CAP, HOMING_FRACTION * limit.speed * 1000.0);
-    var belt = 2.0 * Math.PI * source.pulleyRadius;
-    var screw = CoreXyPrinterFixture.zThread().lead;
-    var current = CoreXyPrinterFixture.DRIVER_CURRENT;
+    final belt = 2.0 * Math.PI * source.pulleyRadius;
+    final screw = CoreXyPrinterFixture.zThread().lead;
+    final current = CoreXyPrinterFixture.DRIVER_CURRENT;
     function stepper(name:String,
         distance:Float, limit:PrinterAxisLimit, max:Float, positive:Bool, leads:Bool = true):KlipperStepper return {
           name: name,
@@ -80,8 +80,8 @@ class CoreXyPrinterKlipperFixture {
         kd: item.kd
       };
     }
-    var travel = [for (spec in source.specs) spec.upper];
-    var steppers = [stepper("x", belt, x, travel[0], false), stepper("y", belt, y, travel[1], false)];
+    final travel = [for (spec in source.specs) spec.upper];
+    final steppers = [stepper("x", belt, x, travel[0], false), stepper("y", belt, y, travel[1], false)];
     // One screw to each corner of the bed's carrier: three motors that turn together, the first with the switch.
     for (name in ["z", "z1", "z2"]) steppers.push(stepper(name, screw, z, travel[2], true, name == "z"));
     return {
@@ -108,7 +108,7 @@ class CoreXyPrinterKlipperFixture {
       probe: {
         xOffset: CoreXyPrinterFixture.PROBE_X,
         yOffset: CoreXyPrinterFixture.PROBE_Y,
-        zOffset: new ProximitySwitch().spec.sensingDistance - CoreXyPrinterFixture.PROBE_FACE_ABOVE_TIP
+        zOffset: ProximitySwitch().spec.sensingDistance - CoreXyPrinterFixture.PROBE_FACE_ABOVE_TIP
       }
     };
   }

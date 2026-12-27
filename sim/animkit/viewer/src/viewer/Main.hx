@@ -17,16 +17,16 @@ class Main {
       std.process.Environment.exit(2);
       return;
     }
-    var options = new UiHostOptions();
+    final options = UiHostOptions();
     options.title = "Animation viewer";
     var app:Null<ViewerApp> = null;
     options.continuousFrames = () -> {
-      var active = app;
+      final active = app;
       return active != null && active.playing;
     };
-    var file:String = path;
+    final file:String = path;
     UiHost.run(context -> {
-      var created = new ViewerApp(context, file, clip);
+      final created = ViewerApp(context, file, clip);
       app = created;
       return created;
     }, options);

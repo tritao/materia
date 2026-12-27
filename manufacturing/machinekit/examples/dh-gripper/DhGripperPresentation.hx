@@ -6,21 +6,21 @@ import projectkit.presentation.Presentations;
 /** Finger service is ordinary presentation data; supplier screw release remains illustrative. */
 class DhGripperPresentation {
   public static function build(definition:AssemblyDefinition, guide:AssemblyVector):AssemblyPresentation {
-    var result = Presentations.assembled(definition, -1.1, 0.35, "dh-gripper");
-    var focus:Array<PartSelector> = [for (part in definition.occurrences) if (part.id != "blank-60") {
+    final result = Presentations.assembled(definition, -1.1, 0.35, "dh-gripper");
+    final focus:Array<PartSelector> = [for (part in definition.occurrences) if (part.id != "blank-60") {
       occurrence: part.id, subtree: false
     }];
     result.views[0].camera = Frame(focus, -1.1, 0.35, 1.15);
-    var detail:Array<PartSelector> = [
+    final detail:Array<PartSelector> = [
       {occurrence: "jaw-left", subtree: false},
       {occurrence: "finger-left", subtree: false}
     ];
     // Frame service hardware, rather than the workpiece or the routed cable.
-    var jawFocus = detail.concat([
+    final jawFocus = detail.concat([
       {occurrence: "finger-left-screw-0", subtree: false},
       {occurrence: "finger-left-screw-1", subtree: false}
     ]);
-    var detailVisibility = [for (part in definition.occurrences) if (part.id == "blank-60"
+    final detailVisibility = [for (part in definition.occurrences) if (part.id == "blank-60"
       || part.id == "electrical-cable" || part.id == "cable-end-connector"
       || part.id == "jaw-right" || part.id == "finger-right" || part.id.startsWith("finger-right-screw-")) {
         select: {
@@ -28,14 +28,14 @@ class DhGripperPresentation {
           subtree: false
         }, mode: Hidden
       }];
-    result.views.push(new materia.presentation.AssemblyPresentation.PresentationView("jaw-detail",
+    result.views.push(materia.presentation.AssemblyPresentation.PresentationView("jaw-detail",
       "Jaw detail",
       Frame(jawFocus, 2.0, 0.65, 1.5),
       detailVisibility,
-      [{occurrence: null, point: guide, normal: new AssemblyVector(0, 0, -1)}],
+      [{occurrence: null, point: guide, normal: AssemblyVector(0, 0, -1)}],
       0,
       Generated("dh-gripper")));
-    result.views.push(new materia.presentation.AssemblyPresentation.PresentationView("finger-service",
+    result.views.push(materia.presentation.AssemblyPresentation.PresentationView("finger-service",
       "Finger service",
       Frame(detail, 2.0, 0.45, 1.8),
       [],
@@ -46,7 +46,7 @@ class DhGripperPresentation {
       for (index in 0...2) {
         result.explode.push({
           select: {occurrence: 'finger-$side-screw-$index', subtree: false},
-          direction: new AssemblyVector(0, 1, 0),
+          direction: AssemblyVector(0, 1, 0),
           distance: 35,
           stage: 1,
           source: Generated("dh-gripper")
@@ -54,13 +54,13 @@ class DhGripperPresentation {
       }
       result.explode.push({
         select: {occurrence: 'finger-$side', subtree: false},
-        direction: new AssemblyVector(0, 1, 0),
+        direction: AssemblyVector(0, 1, 0),
         distance: 80,
         stage: 2,
         source: Generated("dh-gripper")
       });
     }
-    var steps:Array<ProcedureStep> = [{
+    final steps:Array<ProcedureStep> = [{
       id: "open-jaws",
       title: "Open the jaws",
       instruction: "Open the jaws fully before changing the left finger.",
@@ -69,9 +69,9 @@ class DhGripperPresentation {
       action: SetJoints([{joint: DhGripperJaws.MASTER, value: 25}])
     }];
     function move(id:String, title:String, instruction:String, distance:Float, install:Bool):Void {
-      var select:PartSelector = {occurrence: id, subtree: false};
-      var motion:PresentationMotion = {
-        path: [new AssemblyVector(0, 0, 0), new AssemblyVector(0, distance, 0)],
+      final select:PartSelector = {occurrence: id, subtree: false};
+      final motion:PresentationMotion = {
+        path: [AssemblyVector(0, 0, 0), AssemblyVector(0, distance, 0)],
         evidence: Illustrative
       };
       steps.push({

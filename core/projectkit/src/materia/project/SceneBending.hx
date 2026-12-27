@@ -17,7 +17,7 @@ class SceneBending {
     if (binding.carrier == null || !existsOccurrence(binding.carrier)) throw "Scene bending press carrier is missing";
     if (binding.stations == null || binding.stations.length == 0 || binding.stations.length > 64)
       throw "Scene bending needs between one and 64 installed stations";
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (station in binding.stations) {
       if (station == null || station.id == null || station.id == "" || seen.exists(station.id))
         throw "Scene bending station identity is missing or repeated";
@@ -27,7 +27,7 @@ class SceneBending {
       }
       if (station.openTipHeightMm <= station.dieTopHeightMm)
         throw 'Scene bending station "${station.id}" has no positive open tool gap';
-      var error = ProcessToolingRecords.invalid(station.tooling);
+      final error = ProcessToolingRecords.invalid(station.tooling);
       if (error != null) throw 'Scene bending station "${station.id}": $error';
     }
   }
@@ -37,7 +37,7 @@ class SceneBending {
     validateStock(bend.stock, stock);
     if (bend.programStep < 0 || bend.programStep >= programSteps)
       throw "Scene bending step names no configured press program step";
-    var found = [for (item in stock.graph.bends) if (item.id == bend.bend) item];
+    final found = [for (item in stock.graph.bends) if (item.id == bend.bend) item];
     if (bend.bend <= 0 || found.length != 1) throw "Scene bending step names no unique stock bend";
     if (stock.graph.rips.contains(bend.bend)) throw "Scene bending step names a ripped bend";
     if (bend.orientation == null || !Math.isFinite(bend.orientation.bedCenterMm))
@@ -78,7 +78,7 @@ class SceneBending {
       norm += value * value;
     }
     if (Math.abs(norm - 1) > 1e-8) throw "Bend registration direction is not unit length";
-    var bounds = [
+    final bounds = [
       {name: "registration creep speed", value: control.creepSpeedMetresPerSecond},
       {name: "registration travel bound", value: control.maximumCreepMetres},
       {name: "phase timeout", value: control.phaseTimeoutSeconds},

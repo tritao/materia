@@ -29,10 +29,10 @@ class SketchHudSmoke {
   }
 
   static function fresh():SketchToolHarness
-    return new SketchToolHarness(new SketchEditor(new ConstrainedSketch()));
+    return SketchToolHarness(SketchEditor(ConstrainedSketch()));
 
   static function solved(editor:SketchEditor):SolvedSketch {
-    var result = editor.solution();
+    final result = editor.solution();
     if (result == null)
       throw "SketchHudSmoke: the draft has no solution";
     return result;
@@ -50,11 +50,13 @@ class SketchHudSmoke {
     return [for (constraint in editor.sketch().constraints()) if (constraint.kind == kind) constraint].length;
 
   static function lines():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new LineTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(LineTool());
     expect(editor.hud.fields().length == 0, "no fields before a line is started");
     h.click(0, 0).move(7, 3);
-    var length = field(editor, "length"), angle = field(editor, "angle");
+    final length = field(editor, "length");
+    final angle = field(editor, "angle");
     near(length.value, Math.sqrt(58), "the live length");
     near(angle.value, Math.atan2(3, 7) * 180 / Math.PI, "the live angle, in degrees");
     expect(!length.locked && !angle.locked && editor.hud.focus() == 0, "nothing locked, focus on the length");
@@ -74,13 +76,14 @@ class SketchHudSmoke {
     // Lock the angle and finish with Enter.
     editor.hud.type("30");
     expect(editor.keyDown("Enter"), "Enter finishes the line");
-    var sketch = editor.sketch();
+    final sketch = editor.sketch();
     expect(sketch.entities().length == 2 && sketch.entities().count(e -> e.construction) == 1,
       "the line and the construction horizontal it is measured from");
     expect(count(editor, "distance") == 1 && count(editor, "angle") == 1 && count(editor, "horizontal") == 1,
       "the locked numbers are dimensions");
-    var s = solved(editor);
-    var dx = s.x("p1") - s.x("p0"), dy = s.y("p1") - s.y("p0");
+    final s = solved(editor);
+    final dx = s.x("p1") - s.x("p0");
+    final dy = s.y("p1") - s.y("p0");
     near(Math.sqrt(dx * dx + dy * dy), 10, "the line is 10 long");
     near(Math.atan2(dy, dx) * 180 / Math.PI, 30, "at 30 degrees");
     expect(editor.hud.fields().length == 2 && !editor.hud.fields()[0].locked && !editor.hud.fields()[1].locked,
@@ -88,36 +91,37 @@ class SketchHudSmoke {
     editor.cancel();
 
     // Only a length typed: no construction line.
-    var only = fresh();
-    only.editor.setTool(new LineTool());
+    final only = fresh();
+    only.editor.setTool(LineTool());
     only.click(0, 0).move(4, 4);
     only.editor.hud.type("6.5");
     only.editor.keyDown("Enter");
     expect(only.editor.sketch().entities().length == 1 && count(only.editor, "distance") == 1
       && count(only.editor, "angle") == 0, "a length alone: one dimension");
-    var t = solved(only.editor);
+    final t = solved(only.editor);
     near(Math.sqrt((t.x("p1") - t.x("p0")) * (t.x("p1") - t.x("p0")) + (t.y("p1") - t.y("p0"))
       * (t.y("p1") - t.y("p0"))), 6.5, "6.5 long");
     // Typed in other units, by name of unit.
-    var inches = fresh();
-    inches.editor.setTool(new LineTool());
+    final inches = fresh();
+    inches.editor.setTool(LineTool());
     inches.click(0, 0).move(5, 0);
     inches.editor.hud.type("1 in");
     inches.editor.keyDown("Enter");
-    var u = solved(inches.editor);
+    final u = solved(inches.editor);
     near(u.x("p1") - u.x("p0"), 25.4, "1 in is 25.4 mm");
 
     // Without anything typed Enter still ends a chain, as before.
-    var chain = fresh();
-    chain.editor.setTool(new LineTool());
+    final chain = fresh();
+    chain.editor.setTool(LineTool());
     chain.click(0, 0).click(8, 3);
     expect(chain.editor.keyDown("Enter") && chain.editor.hud.fields().length == 0,
       "Enter with nothing typed ends the chain");
   }
 
   static function rectangles():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new RectangleTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(RectangleTool());
     h.click(0, 0).move(12, 7);
     near(field(editor, "width").value, 12, "live width");
     near(field(editor, "height").value, 7, "live height");
@@ -129,13 +133,13 @@ class SketchHudSmoke {
     editor.hud.type("10");
     expect(editor.keyDown("Enter"), "Enter draws it");
     expect(count(editor, "distance") == 2, "two dimensions: " + count(editor, "distance"));
-    var s = solved(editor);
+    final s = solved(editor);
     near(Math.abs(s.x("p1") - s.x("p0")), 20, "20 wide");
     near(Math.abs(s.y("p2") - s.y("p1")), 10, "10 tall");
     expect(s.x("p1") > s.x("p0") && s.y("p2") < s.y("p1"), "drawn to the right and downwards, where the cursor went");
     // Unlocking gives the cursor back.
-    var u = fresh();
-    u.editor.setTool(new RectangleTool());
+    final u = fresh();
+    u.editor.setTool(RectangleTool());
     u.click(0, 0).move(3, 3);
     u.editor.hud.type("9");
     u.editor.hud.tab();
@@ -145,23 +149,25 @@ class SketchHudSmoke {
   }
 
   static function circles():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new CircleTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(CircleTool());
     h.click(2, 2).move(5, 2);
     near(field(editor, "radius").value, 3, "live radius");
     editor.hud.type("4.5");
     expect(editor.keyDown("Enter"), "Enter draws the circle");
     expect(count(editor, "radius") == 1, "and its radius is a dimension");
     near(solved(editor).radius("circle0"), 4.5, "radius 4.5");
-    var through = fresh();
-    through.editor.setTool(new CircleTool("threePoint"));
+    final through = fresh();
+    through.editor.setTool(CircleTool("threePoint"));
     through.click(0, 0);
     expect(through.editor.hud.fields().length == 0, "three-point circles have no radius field");
   }
 
   static function arcs():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new ArcTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(ArcTool());
     h.click(0, 0).move(3, 4);
     near(field(editor, "radius").value, 5, "the radius, once the centre is down");
     editor.hud.type("6");
@@ -171,28 +177,29 @@ class SketchHudSmoke {
     h.move(2, 6).move(-3, 5).move(-6, 1);
     editor.hud.type("90");
     expect(editor.hud.enter().ok, "Enter draws the arc");
-    var arc = [for (entity in editor.sketch().entities()) if (entity.kind == "arc") entity][0];
+    final arc = [for (entity in editor.sketch().entities()) if (entity.kind == "arc") entity][0];
     expect(!arc.clockwise, "counterclockwise, as the pointer went");
-    var s = solved(editor);
+    final s = solved(editor);
     near(s.radius(arc.id), 6, "radius 6");
-    var from = Math.atan2(s.y(arc.second ?? throw new Exception("Missing second point")) - s.y(arc.first),
-      s.x(arc.second ?? throw new Exception("Missing second point")) - s.x(arc.first));
-    var to = Math.atan2(s.y(arc.third ?? throw new Exception("Missing third point")) - s.y(arc.first),
-      s.x(arc.third ?? throw new Exception("Missing third point")) - s.x(arc.first));
+    final from = Math.atan2(s.y(arc.second ?? throw Exception("Missing second point")) - s.y(arc.first),
+      s.x(arc.second ?? throw Exception("Missing second point")) - s.x(arc.first));
+    final to = Math.atan2(s.y(arc.third ?? throw Exception("Missing third point")) - s.y(arc.first),
+      s.x(arc.third ?? throw Exception("Missing third point")) - s.x(arc.first));
     var sweep = to - from;
     while (sweep < 0) sweep += 2 * Math.PI;
     near(sweep, Math.PI / 2, "a quarter turn");
     expect(count(editor, "radius") == 1 && count(editor, "angle") == 1, "both numbers are dimensions");
     // Three-point arcs have no fields.
-    var three = fresh();
-    three.editor.setTool(new ArcTool("threePoint"));
+    final three = fresh();
+    three.editor.setTool(ArcTool("threePoint"));
     three.click(5, 0);
     expect(three.editor.hud.fields().length == 0, "three-point arcs have no fields");
   }
 
   static function slots():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new SlotTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(SlotTool());
     h.click(0, 0).move(8, 0);
     near(field(editor, "length").value, 8, "the distance between the centres");
     editor.hud.type("10");
@@ -202,43 +209,44 @@ class SketchHudSmoke {
     editor.hud.type("4");
     expect(editor.hud.enter().ok, "Enter draws the slot");
     expect(count(editor, "distance") == 1 && count(editor, "diameter") == 1, "length and width are dimensions");
-    var face = SketchProfile.build(editor.sketch(), solved(editor));
+    final face = SketchProfile.build(editor.sketch(), solved(editor));
     near(face.shape.area(), 10 * 4 + Math.PI * 4, "a 10-long, 4-wide slot", 1e-3);
     face.close();
   }
 
   static function polygons():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new PolygonTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(PolygonTool());
     h.click(0, 0).move(5, 0);
-    var fields = editor.hud.fields();
+    final fields = editor.hud.fields();
     expect(fields.length == 2 && fields[0].name == "radius" && fields[1].name == "sides" && fields[1].value == 6,
       "radius and sides");
     editor.hud.type("7");
     expect(editor.hud.tab().ok && editor.hud.focus() == 1, "the radius locks");
     editor.hud.type("5");
     expect(editor.keyDown("Enter"), "Enter draws it");
-    var sketch = editor.sketch();
+    final sketch = editor.sketch();
     expect([for (e in sketch.entities()) if (e.kind == "line") e].length == 5, "five sides");
     expect(count(editor, "radius") == 1, "the radius is a dimension");
-    var face = SketchProfile.build(sketch, solved(editor));
+    final face = SketchProfile.build(sketch, solved(editor));
     near(face.shape.area(), 2.5 * 49 * Math.sin(2 * Math.PI / 5), "a pentagon of circumradius 7", 1e-3);
     face.close();
     // Circumscribed: the number is the distance to a side.
-    var outer = fresh();
-    outer.editor.setTool(new PolygonTool(6, "circumscribed"));
+    final outer = fresh();
+    outer.editor.setTool(PolygonTool(6, "circumscribed"));
     outer.click(0, 0).move(0, 4);
     expect(field(outer.editor, "radius").label == "Apothem", "the field says apothem");
     outer.editor.hud.type("5");
     expect(outer.editor.hud.enter().ok, "drawn");
     expect(count(outer.editor, "lineDistance") == 1, "the distance to a side is a dimension");
-    var big = SketchProfile.build(outer.editor.sketch(), solved(outer.editor));
+    final big = SketchProfile.build(outer.editor.sketch(), solved(outer.editor));
     near(big.shape.area(), 2 * Math.sqrt(3) * 25, "a hexagon with sides 5 from the centre", 1e-3);
     big.close();
   }
 
   static function counts():Void {
-    var kind = cadkit.parametric.ParameterKind.Count;
+    final kind = cadkit.parametric.ParameterKind.Count;
     near(cadkit.sketch.edit.DimensionInput.parse("6", kind, "mm").canonical, 6, "a whole number");
     near(cadkit.sketch.edit.DimensionInput.parse("2 * 3", kind, "mm").canonical, 6, "an expression");
     for (bad in ["6.5", "0", "-3", "2 mm", "abc"])
@@ -246,11 +254,12 @@ class SketchHudSmoke {
   }
 
   static function mistakes():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new LineTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(LineTool());
     h.click(0, 0).move(5, 5);
     editor.hud.type("abc");
-    var result = editor.hud.tab();
+    final result = editor.hud.tab();
     expect(!result.ok && result.message.contains("unknown parameter abc"), "an unknown name: " + result.message);
     expect(editor.hud.focus() == 0 && field(editor, "length").error != "" && !field(editor, "length").locked,
       "focus stays, the error is shown, nothing locked");
@@ -259,11 +268,11 @@ class SketchHudSmoke {
       "a negative length is accepted as text but not locked");
     editor.hud.focusField(0);
     editor.hud.type("5 deg");
-    var wrongKind = editor.hud.tab();
+    final wrongKind = editor.hud.tab();
     expect(!wrongKind.ok && wrongKind.message.contains("expected a length"),
       "an angle typed into a length: " + wrongKind.message);
     // A named parameter, when the editor knows one.
-    editor.hud.resolve = (name:String) -> name == "reach" ? new cadkit.parametric.ExpressionValue(30,
+    editor.hud.resolve = (name:String) -> name == "reach" ? cadkit.parametric.ExpressionValue(30,
       cadkit.parametric.ParameterKind.Length) : null;
     editor.hud.type("reach / 3");
     expect(editor.hud.tab().ok && field(editor, "length").locked, "a named parameter");

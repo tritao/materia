@@ -11,7 +11,10 @@ class PlaceWithdrawTests {
   public static function run():Void {
     final scenario = RackScenario.build();
     final pose = scenario.worker.body.character.pose;
-    var closest = Math.POSITIVE_INFINITY, highest = Math.NEGATIVE_INFINITY, ticks = 0, reached = 0;
+    var closest = Math.POSITIVE_INFINITY;
+    var highest = Math.NEGATIVE_INFINITY;
+    var ticks = 0;
+    var reached = 0;
     while (!scenario.worker.currentJobDone() && ticks++ < 900) {
       scenario.tick();
       // Only in the place step, and only while the hand is held fully out by a reach: as it is
@@ -21,8 +24,10 @@ class PlaceWithdrawTests {
         continue;
       }
       reached++;
-      final chest = pose.bonePosition(HumanBone.Chest), hand = pose.bonePosition(HumanBone.HandR);
-      final shoulder = pose.bonePosition(HumanBone.UpperArmR), elbow = pose.bonePosition(HumanBone.ForearmR);
+      final chest = pose.bonePosition(HumanBone.Chest);
+      final hand = pose.bonePosition(HumanBone.HandR);
+      final shoulder = pose.bonePosition(HumanBone.UpperArmR);
+      final elbow = pose.bonePosition(HumanBone.ForearmR);
       if (chest == null || hand == null || shoulder == null || elbow == null) throw "Missing withdrawal bone position";
       closest = Math.min(closest, hand[0] - chest[0]);
       highest = Math.max(highest, elbow[2] - shoulder[2]);

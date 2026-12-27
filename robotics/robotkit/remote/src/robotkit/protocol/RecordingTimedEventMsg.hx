@@ -10,7 +10,7 @@ package robotkit.protocol;
   public function new() {
     timeNs = std.Int64.ofInt(0);
     channel = "";
-    value = new RecordingProcessValueMsg();
+    value = RecordingProcessValueMsg();
     holdPolicy = 0;
   }
 }

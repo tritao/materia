@@ -15,32 +15,37 @@ class RadialPinionTests {
   }
   public static function main():Void {
     for (bed in [2600.0, 3150.0]) {
-      var machine = new SheetRouter(new SheetRouterSpec(bed));
+      final machine = SheetRouter(SheetRouterSpec(bed));
       machine.check().throwIfErrors();
-      var definition = machine.definition(), state = new AssemblyState(definition);
+      final definition = machine.definition();
+      final state = AssemblyState(definition);
       for (suffix in ["YLeft", "YRight", "X"]) {
-        var id = "pinion" + suffix, carrierId = id + "Preload", anchorId = id + "Anchor", motorId = "motor" + suffix;
-        var carrier = cast(machine.component(carrierId), RadialPinionCarrier);
+        final id = "pinion" + suffix;
+        final carrierId = id + "Preload";
+        final anchorId = id + "Anchor";
+        final motorId = "motor" + suffix;
+        final carrier = cast(machine.component(carrierId), RadialPinionCarrier);
         check((carrier is RadialPinionCarrier), "physical lever owns the preload allowance");
         check(carrier.motor == machine.component(motorId), "lever carries the actual selected motor");
-        var motorJoint = [for (j in definition.joints) if (j.child == motorId) j];
-        var pivotJoint = [for (j in definition.joints) if (j.id == id + "-preload-pivot") j];
+        final motorJoint = [for (j in definition.joints) if (j.child == motorId) j];
+        final pivotJoint = [for (j in definition.joints) if (j.id == id + "-preload-pivot") j];
         check(pivotJoint.length == 1 && pivotJoint[0].passive == true, "preload pivot is passive, not position-held");
         check(motorJoint.length == 1 && motorJoint[0].parent == carrierId, "motor has one support path through lever");
         check(RackMountInterfaces.boundedMotionFit(machine, id + "Reducer", id + "OutputShaft") != null,
           "flush reducer output journal has a checked coaxial seating fit");
-        var datum = F.compose(machine.zeroPose(carrierId), carrier.connector("pinion").frame);
-        var actual = F.compose(machine.zeroPose(id),
+        final datum = F.compose(machine.zeroPose(carrierId), carrier.connector("pinion").frame);
+        final actual = F.compose(machine.zeroPose(id),
           F.translation(0, 0, RackGeometry.pinion(machine.component(id)).width / 2));
         check(Math.abs(datum.x - actual.x) + Math.abs(datum.y - actual.y) + Math.abs(datum.z - actual.z) < 1e-6,
           "pinion datum is at axial centre");
-        var rackPose = machine.zeroPose("rack" + suffix), teethUp = F.transformVector(rackPose, 0, 1, 0);
+        final rackPose = machine.zeroPose("rack" + suffix);
+        final teethUp = F.transformVector(rackPose, 0, 1, 0);
         check(Math.abs(teethUp.x) + Math.abs(teethUp.y) + Math.abs(teethUp.z - 1) < 1e-6,
           "rack teeth face up on both mirrored drives");
         check(Math.abs(actual.z - rackPose.z - RackGeometry.pinion(machine.component(id)).diameter / 2) < 1e-6,
           "rack pitch line stays below the pinion");
-        var maximum = RadialPinionAssembly.upperAngle();
-        var guideOffset = 56 * (1 - Math.cos(maximum)) + 13 * Math.sin(maximum) + 3 * Math.tan(maximum);
+        final maximum = RadialPinionAssembly.upperAngle();
+        final guideOffset = 56 * (1 - Math.cos(maximum)) + 13 * Math.sin(maximum) + 3 * Math.tan(maximum);
         check(guideOffset < 0.25 - 0.05, "whole-stroke cup guide bound retains 0.05 mm fit allowance");
         PosedParts.scope(cache -> {
           for (member in machine.components()) {
@@ -59,9 +64,9 @@ class RadialPinionTests {
           for (angle in [RadialPinionAssembly.lowerAngle(), 0.0, RadialPinionAssembly.upperAngle()]) {
             state.setJoint(id + "-preload-pivot", angle);
             state.forwardKinematics();
-            var dz = state.worldPose(id).z - machine.zeroPose(id).z;
+            final dz = state.worldPose(id).z - machine.zeroPose(id).z;
             check(Math.abs(dz - 80 * Math.sin(angle)) < 1e-6, "pivot moves pinion radially " + suffix);
-            var motorDz = state.worldPose(motorId).z - machine.zeroPose(motorId).z;
+            final motorDz = state.worldPose(motorId).z - machine.zeroPose(motorId).z;
             check(Math.abs(motorDz - dz) < 1e-6, "motor follows pinion on the same lever");
             check(cache.volume(machine, state, "pivot", carrierId, anchorId) < 0.001,
               "lever clears fixed anchor through stroke");
@@ -85,8 +90,8 @@ class RadialPinionTests {
               "adjuster guide clears the tilted spring cup");
             check(cache.volume(machine, state, "pivot", id + "PivotBush", id + "PivotPin") < 0.001,
               "journal does not penetrate its retained pin");
-            var delta = -56 * Math.sin(angle) + 13 * (1 - Math.cos(angle));
-            var edge = 12 * Math.abs(Math.sin(angle));
+            final delta = -56 * Math.sin(angle) + 13 * (1 - Math.cos(angle));
+            final edge = 12 * Math.abs(Math.sin(angle));
             check(12 + delta - edge >= 11.5 && 12 + delta + edge <= 12.1375,
               "disc pack remains preloaded inside its assumed range including cup tilt");
           }

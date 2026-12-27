@@ -8,13 +8,11 @@ import std.document.Block;
 class TypeEntry {
   public final id:String;
   public final name:String;
-  public final kind:String;
   public final users:ReadonlyArray<Block>;
 
-  internal function new(block:Block, kind:String, users:Array<Block>) {
+  internal function new(block:Block, public final kind:String, users:Array<Block>) {
     id = block.id ?? "";
     name = block.labels[0];
-    this.kind = kind;
     this.users = users;
   }
 }
@@ -23,16 +21,16 @@ class TypeEntry {
     supplies the families and owns validation of each specification's fields. */
 class TypeIndex {
   public final entries:Array<TypeEntry>;
-  final index = new Map<String, TypeEntry>();
+  final index = Map<String, TypeEntry>();
 
   public function new(root:Block, families:Array<TypeFamily>) {
     final items:Array<TypeEntry> = [];
-    final users = new Map<String, Array<Block>>();
+    final users = Map<String, Array<Block>>();
     for (spec in root.children) {
       for (family in families) {
         if (spec.kind == family.definition) {
           final assigned:Array<Block> = [];
-          final entry = new TypeEntry(spec, family.instance, assigned);
+          final entry = TypeEntry(spec, family.instance, assigned);
           items.push(entry);
           index.set(entry.id, entry);
           users.set(entry.id, assigned);

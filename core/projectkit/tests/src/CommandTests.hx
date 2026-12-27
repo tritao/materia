@@ -25,7 +25,7 @@ class CommandTests {
 
   static function check(condition:Bool, message:String):Void {
     assertions++;
-    if (!condition) throw new Exception("CommandTests failed: " + message);
+    if (!condition) throw Exception("CommandTests failed: " + message);
   }
 
   static function same(actual:String, expected:String, message:String):Void
@@ -39,17 +39,17 @@ class CommandTests {
   static function source():String return Embed.text("../../examples/bracket-assembly.assembly.hxon");
 
   static function opened():ProjectCommandHandler
-    return new ProjectCommandHandler(ProjectDocument.ofAssembly(AssemblyHxon.parse(source()).unwrap()).unwrap());
+    return ProjectCommandHandler(ProjectDocument.ofAssembly(AssemblyHxon.parse(source()).unwrap()).unwrap());
 
   static function server(handler:ProjectCommandHandler):McpProtocol {
-    final registry = new CommandRegistry();
+    final registry = CommandRegistry();
     registry.register(projectCommands(handler));
-    return new McpProtocol(registry, "1.2.3", "materia");
+    return McpProtocol(registry, "1.2.3", "materia");
   }
 
   static function ask(server:McpProtocol, message:String):JsonValue {
     final response = server.handle(message);
-    if (response == null) throw new Exception('No response to $message');
+    if (response == null) throw Exception('No response to $message');
     return Json.parse(response).unwrap();
   }
 
@@ -85,7 +85,7 @@ class CommandTests {
   }
 
   static function registry():Void {
-    final commands = new CommandRegistry();
+    final commands = CommandRegistry();
     final methods = projectCommands(opened());
     commands.register(methods);
     check(commands.list().length == methods.length, "every method is a command");
@@ -177,7 +177,7 @@ class CommandTests {
   }
 
   static function hxonCommands():Void {
-    final handler = new ProjectCommandHandler();
+    final handler = ProjectCommandHandler();
     refused(handler.summarizeScene(), "no_document");
     refused(handler.undo(), "no_document");
     check(handler.validateAssemblyHxon(AssemblySourceRequest(source())).summary?.occurrences == 4, "a valid source");
@@ -218,11 +218,12 @@ class CommandTests {
   /** A changed definition is written into the source it came from, where only what differs changes. */
   static function definitionEdits():Void {
     final document = ProjectDocument.ofAssembly(AssemblyHxon.parse(source()).unwrap()).unwrap();
-    final before = document.definition, still = new AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
+    final before = document.definition;
+    final still = AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
     same(document.withDefinition(before).unwrap().hxon().unwrap(), source(),
       "no difference leaves the source as it was");
 
-    final turned = new AssemblyFrame(1.5, -2, 0, 0, 0, 1, 0);
+    final turned = AssemblyFrame(1.5, -2, 0, 0, 0, 1, 0);
     // The second component's ID has the slug of the first one's label, so its block needs another label.
     final next = document.withDefinition(before with {
       definitions: [for (item in before.definitions) item.id == "carriage"
@@ -235,10 +236,11 @@ class CommandTests {
       joints: [for (item in before.joints) item.id == "slide_x" ? item with {defaultValue: 30} : item],
       mates: [{
         id: "tilt", kind: AssemblyMateKind.Angle, first: "base", firstConnector: "aux_mount", second: "spare",
-        secondConnector: "face", axis: new AssemblyVector(0, 0, 1), value: 0.5
+        secondConnector: "face", axis: AssemblyVector(0, 0, 1), value: 0.5
       }]
     }).unwrap();
-    final text = next.hxon().unwrap(), read = AssemblyHxon.parse(text).unwrap().definition;
+    final text = next.hxon().unwrap();
+    final read = AssemblyHxon.parse(text).unwrap().definition;
     check(AssemblyDefinitionCodec.same(read, next.definition), "the source compiles to the document's definition");
     same(read.occurrences.map(item -> item.id).join(","), "spare,base,aux_sensor,carriage,arm", "occurrences");
     final arm = read.occurrences.find(item -> item.id == "arm");
@@ -260,8 +262,9 @@ class CommandTests {
   static function saving():Void {
     final directory = TempDir.create().unwrap();
     defer directory.dispose();
-    final handler = opened(), path = '${directory.path}/arm.assembly.hxon';
-    refused(new ProjectCommandHandler().save(SaveProjectRequest(path)), "no_document");
+    final handler = opened();
+    final path = '${directory.path}/arm.assembly.hxon';
+    refused(ProjectCommandHandler().save(SaveProjectRequest(path)), "no_document");
     _ = handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("arm", false)).unwrap();
     check(handler.save(SaveProjectRequest(path)).unwrap().leftOut == null, "everything is saved");
     same(Files.readText(path).unwrap(), handler.readAssemblyHxon().unwrap().source, "the file is the edited source");
@@ -276,7 +279,7 @@ class CommandTests {
     // It has joints, which are not written to new HXON source.
     refused(ProjectDocument.ofDefinition(definition).unwrap().hxon(), "not_hxon");
 
-    final view = new PresentationView("tip", "Arm tip", Frame([{occurrence: "arm", subtree: false}], 0, 0.5, 1.2), [],
+    final view = PresentationView("tip", "Arm tip", Frame([{occurrence: "arm", subtree: false}], 0, 0.5, 1.2), [],
       [], 0.5);
     _ = handler.applyPresentationEdit(ApplyPresentationEditRequest(SaveView(view))).unwrap();
     check(handler.save(SaveProjectRequest(path, overwrite: true)).unwrap().leftOut != null,
@@ -287,7 +290,7 @@ class CommandTests {
     final handler = opened();
     function apply(edit:PresentationEdit):Result<PresentationList, CommandError>
       return handler.applyPresentationEdit(ApplyPresentationEditRequest(edit));
-    final view = new PresentationView("tip", "Arm tip", Frame([{occurrence: "arm", subtree: false}], 0, 0.5, 1.2), [],
+    final view = PresentationView("tip", "Arm tip", Frame([{occurrence: "arm", subtree: false}], 0, 0.5, 1.2), [],
       [], 0.5);
     final listed = apply(SaveView(view)).unwrap();
     same(listed.views.map(item -> '${item.id}:${item.authored}').join(","), "assembled:false,tip:true",
@@ -301,7 +304,7 @@ class CommandTests {
     refused(apply(SaveView(view)), "invalid_presentation");
     final select = {occurrence: "arm", subtree: false};
     apply(SetExplode({
-      select: select, direction: new AssemblyVector(0, 0, 1), distance: 40, stage: 1
+      select: select, direction: AssemblyVector(0, 0, 1), distance: 40, stage: 1
     })).unwrap();
     check(handler.document?.presentation?.explode?.length == 1, "an offset is added");
     apply(ClearExplode(select)).unwrap();
@@ -318,7 +321,7 @@ class CommandTests {
       assemblyDefinition: definition,
       parts: [scene.parts[0] with {id: "swivel_arm", materialId: "steel-c45"}]
     };
-    final handler = new ProjectCommandHandler(ProjectDocument.ofScene(placed).unwrap());
+    final handler = ProjectCommandHandler(ProjectDocument.ofScene(placed).unwrap());
     final part = handler.inspectOccurrence(InspectOccurrenceRequest("arm")).unwrap().part;
     check(part != null && part.triangles == 4 && part.massKg == 2.4 && part.material == "steel-c45", "the arm's part");
     refused(handler.readAssemblyHxon(), "not_hxon");
@@ -331,10 +334,10 @@ class CommandTests {
     check(definition.occurrences.count(item -> item.visible == false) == 0, "the scene given is left alone");
     refused(handler.document?.withDefinition(definition with {
       definitions: definition.definitions.concat([{id: "new", connectors: []}])
-    }) ?? throw new Exception("No scene is open"), "no_geometry");
+    }) ?? throw Exception("No scene is open"), "no_geometry");
 
     // A scene that is whole is written and read back with its change, its saved state included.
-    final frame = new AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
+    final frame = AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
     final whole = ProjectDocument.ofScene(scene with {
       presentation: null,
       assemblyDefinition: {
@@ -347,7 +350,7 @@ class CommandTests {
         rootPoses: [{occurrence: "one", pose: frame}]
       }
     }).unwrap();
-    final up = new AssemblyFrame(0, 0, 7, 0, 0, 0, 1);
+    final up = AssemblyFrame(0, 0, 7, 0, 0, 0, 1);
     final moved = whole.withDefinition(whole.definition with {
       occurrences: [whole.definition.occurrences[0] with {initialPose: up}]
     }).unwrap();

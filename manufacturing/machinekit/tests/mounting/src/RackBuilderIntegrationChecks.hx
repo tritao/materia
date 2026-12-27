@@ -18,14 +18,14 @@ class RackBuilderIntegrationChecks {
   static function mountSolids(gantry:Gantry):Void {
     // The legacy travel sweep skips same-motion pairs. Check new brackets
     // against those bodies too, including the flange and their real hosts.
-    var conflicts:Array<String> = [];
+    final conflicts:Array<String> = [];
     PosedParts.scope(cache -> {
       for (id in [for (m in gantry.components()) if (m.id.startsWith("rackSupport") || m.id.startsWith("switchY")
         || m.id.startsWith("switchTriggerY") || m.id == "motorZSupport") m.id]) {
-        var part = gantry.component(id);
+        final part = gantry.component(id);
         for (member in gantry.components()) {
           if (member.id != id) {
-            var volume = cache.overlap(part, gantry.zeroPose(id), member.component, gantry.zeroPose(member.id));
+            final volume = cache.overlap(part, gantry.zeroPose(id), member.component, gantry.zeroPose(member.id));
             assertions++;
             if (!Math.isFinite(volume) || volume > 0.001) conflicts.push('$id / ${member.id}: $volume mm3');
           }
@@ -35,12 +35,13 @@ class RackBuilderIntegrationChecks {
     check(conflicts.length == 0, "new mount/switch static intersections:\n" + conflicts.join("\n"));
   }
   public static function main():Void {
-    var rack:GantryDrive = Rack(1, 20, 8);
+    final rack:GantryDrive = Rack(1, 20, 8);
     for (dual in [true, false]) {
-      var gantry = new Gantry(new GantrySpec(200, 150, 100, rack, rack, rack, dual));
+      final gantry = Gantry(GantrySpec(200, 150, 100, rack, rack, rack, dual));
       gantry.check().throwIfErrors();
       mountSolids(gantry);
-      var definition = gantry.definition(), couplings = definition.couplings;
+      final definition = gantry.definition();
+      final couplings = definition.couplings;
       check(couplings != null && couplings.length == (dual ? 4 : 3),
         "all X/Y/Z rack drives retain their physical rolling couplings");
       if (couplings == null) throw "Missing rack couplings";
@@ -48,20 +49,23 @@ class RackBuilderIntegrationChecks {
         check(Math.isFinite(coupling.ratio) && coupling.ratio != 0,
           "rack ratio remains finite and nonzero");
       }
-      var state = new AssemblyState(definition), rackX = state.worldPose("rackX"), flange = state.worldPose("flange");
+      final state = AssemblyState(definition);
+      final rackX = state.worldPose("rackX");
+      final flange = state.worldPose("flange");
       state.setJoint("x", 50);
       state.forwardKinematics();
       near(state.worldPose("flange").x - flange.x, 50, "tool follows X travel");
       near(state.worldPose("rackX").x, rackX.x, "X rack stays on its supporting beam");
       println("Required-mount gantry X/Y/Z integration passes; dual Y=" + dual);
     }
-    var track = new LinearTrack(3000, 300);
+    final track = LinearTrack(3000, 300);
     track.check().throwIfErrors();
-    var definition = track.definition(), couplings = definition.couplings;
+    final definition = track.definition();
+    final couplings = definition.couplings;
     check(couplings != null && couplings.length == 1, "track retains one rack coupling");
     if (couplings == null) throw "Missing track coupling";
     near(couplings[0].ratio, 0.05, "module-2 20-tooth track ratio");
-    var state = new AssemblyState(definition);
+    final state = AssemblyState(definition);
     for (q in [0.0, 300.0, 3000.0]) {
       state.setJoint("track", q);
       state.forwardKinematics();

@@ -18,13 +18,14 @@ class OpposedSlidingDoor extends MachineAssembly {
     }
     super();
     stroke = width / 2 + gap;
-    var railPose = F.identity(), half = width / 2 + stroke + 20;
+    final railPose = F.identity();
+    final half = width / 2 + stroke + 20;
     // Scene groups: the track (rail, its frame standoffs, end stops, splash hood), the lower guide shoes, and one group per
     // leaf with its two roller hangers.
     group("Track");
     // Downward-facing 8 mm slot; twin roller treads run on the two lower lips.
     addComponent("rail",
-      new BlockBracket("door captured roller track",
+      BlockBracket("door captured roller track",
       [
         {min: [-half, -22, height + 10], max: [half, -20, height + 44]},
         {min: [-half, 20, height + 10], max: [half, 22, height + 44]},
@@ -40,16 +41,16 @@ class OpposedSlidingDoor extends MachineAssembly {
       addMate(id + "-mount", "fixed", parent, id, id, "doorMount");
     }
     for (side in [-1, 1]) {
-      var mount = side * (half - 10);
+      final mount = side * (half - 10);
       fixed('trackMount$side',
-        new BlockBracket("door track frame standoff",
+        BlockBracket("door track frame standoff",
         [{min: [mount - 10, 22, height + 16], max: [mount + 10, 40, height + 36]}],
         "steel"),
         "rail",
         F.identity());
-      var end = side * (width / 2 - width / 8 + stroke + 11);
+      final end = side * (width / 2 - width / 8 + stroke + 11);
       fixed('stop$side',
-        new BlockBracket("door end stop",
+        BlockBracket("door end stop",
         [{min: [side < 0 ? end - 10 : end, -18, height + 14], max: [side < 0 ? end : end + 10, 18, height + 40]}],
         "steel"),
         "rail",
@@ -58,7 +59,7 @@ class OpposedSlidingDoor extends MachineAssembly {
       group("Lower guides");
       for (x in [side * (width / 2 - 30), side * (stroke + 30)]) {
         fixed('guide$side-$x',
-          new BlockBracket("door lower guide shoe",
+          BlockBracket("door lower guide shoe",
           [
             {min: [x - 8, -5, -24], max: [x + 8, 40, -20]},
             {min: [x - 3, -3, -20], max: [x + 3, 3, -5]},
@@ -71,7 +72,7 @@ class OpposedSlidingDoor extends MachineAssembly {
       group("Track");
     }
     fixed("headerCover",
-      new BlockBracket("door removable splash hood",
+      BlockBracket("door removable splash hood",
       [
         {min: [-half - 5, -26, height - 5], max: [half + 5, -24, height + 52]},
         {min: [-half - 5, -24, height + 50], max: [half + 5, 24, height + 52]}
@@ -80,12 +81,13 @@ class OpposedSlidingDoor extends MachineAssembly {
       "rail",
       F.identity());
     for (left in [false, true]) {
-      var id = left ? "leftLeaf" : "leaf",
-        joint = left ? "leftSlide" : "slide",
-        pose = F.translation((left ? -1 : 1) * width / 4,
-          0,
-          0);
-      var leaf = new EnclosurePanel(width / 2, height, constructionId), leafGroup = left ? "Left leaf" : "Right leaf";
+      final id = left ? "leftLeaf" : "leaf";
+      final joint = left ? "leftSlide" : "slide";
+      final pose = F.translation((left ? -1 : 1) * width / 4,
+        0,
+        0);
+      final leaf = EnclosurePanel(width / 2, height, constructionId);
+      final leafGroup = left ? "Left leaf" : "Right leaf";
       group(leafGroup);
       addComponent(id, leaf, pose);
       addMemberConnector("rail", joint, F.compose(F.inverse(railPose), F.compose(pose, leaf.connector("mount").frame)));
@@ -95,7 +97,7 @@ class OpposedSlidingDoor extends MachineAssembly {
         joint,
         id,
         "mount",
-        new AssemblyVector(1, 0, 0),
+        AssemblyVector(1, 0, 0),
         0,
         {
           lower: left ? -stroke : 0,
@@ -105,9 +107,9 @@ class OpposedSlidingDoor extends MachineAssembly {
           effort: null,
           overtravel: SlidingDoor.SWITCH_TOLERANCE_MM
         });
-      var prefix = left ? "left" : "right";
+      final prefix = left ? "left" : "right";
       fixed(prefix + "LowerChannel",
-        new BlockBracket("door lower anti sway channel",
+        BlockBracket("door lower anti sway channel",
         [
           {min: [-width / 4, -8, -12], max: [width / 4, -5, 0]},
           {min: [-width / 4, 5, -12], max: [width / 4, 8, 0]},
@@ -117,10 +119,11 @@ class OpposedSlidingDoor extends MachineAssembly {
         id,
         F.identity());
       for (hangerIndex in 0...2) {
-        var x = (hangerIndex == 0 ? -1 : 1) * width / 8, name = prefix + "Hanger" + (hangerIndex + 1);
+        final x = (hangerIndex == 0 ? -1 : 1) * width / 8;
+        final name = prefix + "Hanger" + (hangerIndex + 1);
         group(leafGroup + "/Hanger " + (hangerIndex + 1));
         fixed(name,
-          new BlockBracket("door roller hanger",
+          BlockBracket("door roller hanger",
           [
             {min: [x - 12, 3, height - 30], max: [x + 12, 7, height + 4]},
             {min: [x - 4, -3, height], max: [x + 4, 3, height + 29]},
@@ -130,29 +133,29 @@ class OpposedSlidingDoor extends MachineAssembly {
           id,
           F.identity());
         fixed(name + "Axle",
-          new machinekit.motion.SteppedShaft([{diameter: 12, length: 2}, {diameter: 8, length: 30.2}],
+          machinekit.motion.SteppedShaft([{diameter: 12, length: 2}, {diameter: 8, length: 30.2}],
           null,
           null,
           null,
           {outputThread: {diameter: 6, pitch: 1, length: 7}}),
           id,
           F.fromRotationMatrix(x, -13.6, height + 25, [1, 0, 0, 0, 0, 1, 0, -1, 0]));
-        var spacerPositions = [-4.6, 3.0];
+        final spacerPositions = [-4.6, 3.0];
         for (index in 0...spacerPositions.length) {
           fixed(name + "Spacer" + (index + 1),
             machinekit.standard.FlatWasher.metric("M8"),
             id,
             F.fromRotationMatrix(x, spacerPositions[index], height + 25, [1, 0, 0, 0, 0, 1, 0, -1, 0]));
         }
-        var washer = machinekit.standard.FlatWasher.metric("M6");
+        final washer = machinekit.standard.FlatWasher.metric("M6");
         fixed(name + "Washer", washer, id, F.fromRotationMatrix(x, 11.6, height + 25, [1, 0, 0, 0, 0, 1, 0, -1, 0]));
         fixed(name + "Nut",
           machinekit.standard.HexNut.metric("M6"),
           id,
           F.fromRotationMatrix(x, 11.6 + washer.spec.thickness, height + 25, [1, 0, 0, 0, 0, 1, 0, -1, 0]));
-        var rollerPositions = [-11.6, 4.6];
+        final rollerPositions = [-11.6, 4.6];
         for (index in 0...rollerPositions.length) {
-          var wheel = DeepGrooveBearing.metric("608");
+          final wheel = DeepGrooveBearing.metric("608");
           fixed(name + "Roller" + (index + 1), wheel, id,
             F.fromRotationMatrix(x, rollerPositions[index], height + 25, [1, 0, 0, 0, 0, 1, 0, -1, 0]));
         }

@@ -20,7 +20,7 @@ import std.expression.Value;
 import std.test.Expect;
 
 function propText(prop:Null<TypedProperty>):String {
-  if (prop == null) throw new Exception("Missing expected property");
+  if (prop == null) throw Exception("Missing expected property");
   return cast(prop.value, String);
 }
 
@@ -62,8 +62,8 @@ function propText(prop:Null<TypedProperty>):String {
   Expect.that(Math.abs(winBounds.get_max().get_z() - 1200.0) < 0.01);
 
   // Resolved 3D ports (DatumFrame + TopologyAnchor).
-  final winOpenPort = compiledWin.port("opening") ?? throw new Exception("Missing opening port");
-  final winExtPort = compiledWin.port("exterior_face") ?? throw new Exception("Missing exterior_face port");
+  final winOpenPort = compiledWin.port("opening") ?? throw Exception("Missing opening port");
+  final winExtPort = compiledWin.port("exterior_face") ?? throw Exception("Missing exterior_face port");
   Expect.that(winOpenPort.pose.isValid() && winExtPort.pose.isValid());
   Expect.that(Math.abs(winOpenPort.frame.x - 600.0) < 0.05);
   Expect.that(Math.abs(winOpenPort.frame.y - 125.0) < 0.05);
@@ -101,18 +101,18 @@ function propText(prop:Null<TypedProperty>):String {
   Expect.that(Math.abs(doorBounds.get_min().get_z() - 0.0) < 0.01);
   Expect.that(Math.abs(doorBounds.get_max().get_z() - 2100.0) < 0.01);
 
-  final doorExtPort = compiledDoor.port("exterior_face") ?? throw new Exception("Missing door exterior_face port");
+  final doorExtPort = compiledDoor.port("exterior_face") ?? throw Exception("Missing door exterior_face port");
   Expect.that(doorExtPort.pose.isValid());
   Expect.that(Math.abs(doorExtPort.frame.y - 55.0) < 0.05);
 }
 
 @:test function hostBlueprintOpeningsInWallVerifyBooleanCutsGuidsAndIfc():Void {
   // 6000 mm long x 200 mm thick x 3000 mm high wall projected via LiveModel.
-  final assembly = new Assembly("ext", "Exterior", 200, [new Layer("core", "Masonry", 200)]);
-  final wallSpec = new Wall("w1", "South Wall", "", "", "", assembly, 0, 0, false, 6000, [], 0, 0);
-  final storeySpec = new Storey("g0", "Ground", 0, 3000, 3000, [], [], [], [wallSpec]);
+  final assembly = Assembly("ext", "Exterior", 200, [Layer("core", "Masonry", 200)]);
+  final wallSpec = Wall("w1", "South Wall", "", "", "", assembly, 0, 0, false, 6000, [], 0, 0);
+  final storeySpec = Storey("g0", "Ground", 0, 3000, 3000, [], [], [], [wallSpec]);
   final buildingSpec = Building.create("studio-1", "Studio", [storeySpec]).unwrap();
-  final live = new LiveModel(buildingSpec);
+  final live = LiveModel(buildingSpec);
   defer live.close();
 
   final storey = live.element("g0");
@@ -120,10 +120,10 @@ function propText(prop:Null<TypedProperty>):String {
   final uncutWallVol = 6000.0 * 200.0 * 3000.0;
   Expect.that(Math.abs(wall.shape().volume() - uncutWallVol) < 0.1);
 
-  final types = new Map<String, Definition>();
+  final types = Map<String, Definition>();
 
   // Host a WindowBlueprint (1200x1200, sill 900, sillThickness 40, lintelHeight 120) via OpeningBlueprint bridge.
-  final winSpec = new Opening("win-1", "South Window", "window", 800, 1200, 1200, 900, 55, 1, 0, "fixed",
+  final winSpec = Opening("win-1", "South Window", "window", 800, 1200, 1200, 900, 55, 1, 0, "fixed",
     frameFinish: "aluminium", frameDepth: 90, lintelHeight: 120, sillThickness: 40, sillProjection: 50);
   final winInstance = Materialize.hostedOpeningBlueprint(live.cad, "studio-1", storey, wall, 200.0, 800.0, winSpec,
     types, "south").unwrap();

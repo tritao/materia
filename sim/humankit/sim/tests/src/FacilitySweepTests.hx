@@ -16,7 +16,7 @@ class FacilitySweepTests {
     rest:Float
   } {
     final scenario = FacilityScenario.build(layout, describe);
-    final gate = new JobGate(scenario.worker, scenario.session, [scenario.limb()], scenario.surfaces);
+    final gate = JobGate(scenario.worker, scenario.session, [scenario.limb()], scenario.surfaces);
     var ticks = 0;
     while (!scenario.worker.currentJobDone() && ticks++ < 2400) {
       scenario.tick();
@@ -35,13 +35,15 @@ class FacilitySweepTests {
       {name: "corner", station: [2.2, 1.2], via: [[0.9, 1.2]]},
       {name: "u-turn", station: [-1.6, -0.2], via: [[0.9, 1.0], [-0.9, 1.0]]}
     ];
-    var failures:Array<String> = [], report:Array<String> = [], runs = 0;
+    final failures:Array<String> = [];
+    final report:Array<String> = [];
+    var runs = 0;
     for (layout in layouts) {
       for (surface in surfaces) {
         final label = 'lane=${layout.name} surface=$surface';
         final scenario = FacilityScenario.build({station: layout.station, via: layout.via, surface: surface});
         final worker = scenario.worker;
-        final gate = new JobGate(worker, scenario.session, [scenario.limb()], scenario.surfaces);
+        final gate = JobGate(worker, scenario.session, [scenario.limb()], scenario.surfaces);
         var ticks = 0;
         while (!worker.currentJobDone() && ticks++ < 2400) {
           scenario.tick();
@@ -72,7 +74,8 @@ class FacilitySweepTests {
     if (failures.length > 0) throw "Facility sweep failures:\n" + failures.join("\n") + "\n" + report.join("\n");
     // What the facility describes must give the same job as handing the same boxes to the job.
     final layout = {station: [2.2, 1.2], via: [[0.9, 1.2]], surface: 1.06};
-    final described = measure(layout, Modelled), handed = measure(layout, Explicit);
+    final described = measure(layout, Modelled);
+    final handed = measure(layout, Explicit);
     if (Math.abs(described.clearance - handed.clearance) > 1e-6
       || Math.abs(described.lean - handed.lean) > 1e-6 || Math.abs(described.rest - handed.rest)
       > 1e-6) {

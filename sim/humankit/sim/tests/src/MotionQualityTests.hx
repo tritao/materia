@@ -16,7 +16,7 @@ class MotionQualityTests {
   public static function run():Void {
     final scenario = RackScenario.build();
     final pose = scenario.worker.body.character.pose;
-    final quality = new MotionQuality();
+    final quality = MotionQuality();
     var ticks = 0;
     while (!scenario.worker.currentJobDone() && ticks++ < 900) {
       scenario.tick();

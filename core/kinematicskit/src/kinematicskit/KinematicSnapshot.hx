@@ -12,7 +12,6 @@ import std.units.Length;
  * evaluations reuse the result when DOF values and immutable root poses match.
  */
 class KinematicSnapshot {
-  public final model:KinematicModel;
   /** Joint values after couplings, per joint. */
   final values:Array<Float>;
   /** World pose per body, seven floats each. */
@@ -26,9 +25,8 @@ class KinematicSnapshot {
   /** Flat cache of previous root poses (seven floats per root) to avoid allocations. */
   final previousRoots:Array<Float>;
 
-  public function new(model:KinematicModel) {
+  public function new(public final model:KinematicModel) {
     if (model == null) throw "Kinematic snapshot requires a model";
-    this.model = model;
     roots = [for (body in model.bodyOrder) if (model.bodyParentJoint[body] < 0) body];
     previousRoots = [for (_ in 0...roots.length * 7) 0.0];
     values = [for (_ in 0...model.jointCount()) 0.0];
@@ -39,7 +37,7 @@ class KinematicSnapshot {
 
   /** Convenience: a new snapshot evaluated at `state`. */
   public static function of(state:KinematicState):KinematicSnapshot {
-    var snapshot = new KinematicSnapshot(state.model);
+    final snapshot = KinematicSnapshot(state.model);
     snapshot.evaluate(state);
     return snapshot;
   }
@@ -63,8 +61,8 @@ class KinematicSnapshot {
     }
     if (same) {
       for (i in 0...roots.length) {
-        var root = state.rootPose(roots[i]);
-        var o = i * 7;
+        final root = state.rootPose(roots[i]);
+        final o = i * 7;
         if (root.x != previousRoots[o] || root.y != previousRoots[o + 1] || root.z != previousRoots[o + 2]
           || root.qx != previousRoots[o + 3] || root.qy != previousRoots[o + 4] || root.qz != previousRoots[o + 5]
           || root.qw != previousRoots[o + 6]) {
@@ -77,8 +75,8 @@ class KinematicSnapshot {
     evaluated = false;
     evaluateValues(state.q);
     for (body in roots) {
-      var root = state.rootPose(body);
-      var o = body * 7;
+      final root = state.rootPose(body);
+      final o = body * 7;
       poses[o] = root.x;
       poses[o + 1] = root.y;
       poses[o + 2] = root.z;
@@ -87,28 +85,30 @@ class KinematicSnapshot {
       poses[o + 5] = root.qz;
       poses[o + 6] = root.qw;
     }
-    var parentTJoint = model.jointParentTJoint;
-    var jointTChild = model.jointJointTChild;
-    var jointAxis = model.jointAxis;
+    final parentTJoint = model.jointParentTJoint;
+    final jointTChild = model.jointJointTChild;
+    final jointAxis = model.jointAxis;
     for (joint in model.jointOrder) {
-      var parentOffset = model.jointParent[joint] * 7;
-      var childOffset = model.jointChild[joint] * 7;
+      final parentOffset = model.jointParent[joint] * 7;
+      final childOffset = model.jointChild[joint] * 7;
       // scratch[0..6]: world joint frame; scratch[7..13]: motion; scratch[14..20]: frame after motion.
       FlatTransform.compose(poses, parentOffset, parentTJoint, joint * 7, scratch, 0);
-      var kind = model.jointKind[joint];
+      final kind = model.jointKind[joint];
       if (kind == JointKind.Fixed) {
         FlatTransform.compose(scratch, 0, jointTChild, joint * 7, poses, childOffset);
         continue;
       }
-      var a = joint * 3;
-      var ax = jointAxis[a], ay = jointAxis[a + 1], az = jointAxis[a + 2];
+      final a = joint * 3;
+      final ax = jointAxis[a];
+      final ay = jointAxis[a + 1];
+      final az = jointAxis[a + 2];
       origins[a] = scratch[0];
       origins[a + 1] = scratch[1];
       origins[a + 2] = scratch[2];
       FlatTransform.rotate(scratch, 0, ax, ay, az, axes, a);
-      var value = values[joint];
+      final value = values[joint];
       if (kind == JointKind.Revolute) {
-        var s = Math.sin(value * 0.5);
+        final s = Math.sin(value * 0.5);
         scratch[7] = 0.0;
         scratch[8] = 0.0;
         scratch[9] = 0.0;
@@ -138,7 +138,7 @@ class KinematicSnapshot {
       throw 'Kinematic snapshot requires ${model.dofCount()} DOF values, got ${q.length}';
     }
     for (joint in model.jointValueOrder) {
-      var source = model.jointSource[joint];
+      final source = model.jointSource[joint];
       if (source >= 0) values[joint] = values[source] * model.jointRatio[joint] + model.jointOffset[joint];
       else if (source == KinematicModel.COMBINED) {
         var sum = model.jointConstant[joint];
@@ -148,7 +148,7 @@ class KinematicSnapshot {
         }
         values[joint] = sum;
       } else {
-        var dof = model.jointDof[joint];
+        final dof = model.jointDof[joint];
         values[joint] = dof < 0 ? 0.0 : q[dof];
       }
     }
@@ -202,7 +202,7 @@ class KinematicSnapshot {
   /** Writes a body's world pose (seven floats) into `out` at `offset`. */
   public function bodyPoseInto(body:Int, out:Array<Float>, offset:Int):Void {
     requireEvaluated();
-    var o = body * 7;
+    final o = body * 7;
     for (i in 0...7) out[offset + i] = poses[o + i];
   }
 
@@ -216,15 +216,15 @@ class KinematicSnapshot {
   /** World origin of a movable joint's frame (its position before its own motion). */
   public function jointOrigin(joint:Int):Vec3 {
     requireEvaluated();
-    var a = joint * 3;
-    return new Vec3(origins[a], origins[a + 1], origins[a + 2]);
+    final a = joint * 3;
+    return Vec3(origins[a], origins[a + 1], origins[a + 2]);
   }
 
   /** World direction of a movable joint's axis. */
   public function jointWorldAxis(joint:Int):Vec3 {
     requireEvaluated();
-    var a = joint * 3;
-    return new Vec3(axes[a], axes[a + 1], axes[a + 2]);
+    final a = joint * 3;
+    return Vec3(axes[a], axes[a + 1], axes[a + 2]);
   }
 
   /**
@@ -241,26 +241,30 @@ class KinematicSnapshot {
   /** As `frameJacobian`, at a body's own origin. */
   public function bodyJacobian(body:Int, ?out:Array<Float>):Array<Float> {
     requireEvaluated();
-    var o = body * 7;
+    final o = body * 7;
     return pointJacobian(body, poses[o], poses[o + 1], poses[o + 2], out);
   }
 
   /** As `frameJacobian`, for a world point `(px, py, pz)` moving rigidly with `body`. */
   public function pointJacobian(body:Int, px:Float, py:Float, pz:Float, ?out:Array<Float>):Array<Float> {
     requireEvaluated();
-    var n = model.dofCount();
-    var result = out ?? [];
-    var size = 6 * n;
+    final n = model.dofCount();
+    final result = out ?? [];
+    final size = 6 * n;
     if (result.length != size) result.resize(size);
     for (i in 0...size) result[i] = 0.0;
     for (joint in model.bodyChain[body]) {
-      var a = joint * 3;
-      var ax = axes[a], ay = axes[a + 1], az = axes[a + 2];
-      var prismatic = model.jointKind[joint] == JointKind.Prismatic;
-      var rx = px - origins[a], ry = py - origins[a + 1], rz = pz - origins[a + 2];
+      final a = joint * 3;
+      final ax = axes[a];
+      final ay = axes[a + 1];
+      final az = axes[a + 2];
+      final prismatic = model.jointKind[joint] == JointKind.Prismatic;
+      final rx = px - origins[a];
+      final ry = py - origins[a + 1];
+      final rz = pz - origins[a + 2];
       for (term in model.jointTermStart[joint]...model.jointTermStart[joint + 1]) {
-        var dof = model.jointTermDof[term];
-        var scale = model.jointTermScale[term];
+        final dof = model.jointTermDof[term];
+        final scale = model.jointTermScale[term];
         if (prismatic) {
           result[dof] += scale * ax;
           result[n + dof] += scale * ay;
@@ -286,17 +290,21 @@ class KinematicSnapshot {
   public function pointJacobianColumns(body:Int,
       px:Float, py:Float, pz:Float, layout:JacobianLayout, out:Array<Float>):Void {
     requireEvaluated();
-    var w = layout.width;
+    final w = layout.width;
     for (i in 0...6 * w) out[i] = 0.0;
     for (joint in model.bodyChain[body]) {
-      var a = joint * 3;
-      var ax = axes[a], ay = axes[a + 1], az = axes[a + 2];
-      var prismatic = model.jointKind[joint] == JointKind.Prismatic;
-      var rx = px - origins[a], ry = py - origins[a + 1], rz = pz - origins[a + 2];
+      final a = joint * 3;
+      final ax = axes[a];
+      final ay = axes[a + 1];
+      final az = axes[a + 2];
+      final prismatic = model.jointKind[joint] == JointKind.Prismatic;
+      final rx = px - origins[a];
+      final ry = py - origins[a + 1];
+      final rz = pz - origins[a + 2];
       for (term in model.jointTermStart[joint]...model.jointTermStart[joint + 1]) {
-        var column = layout.columnOfDof[model.jointTermDof[term]];
+        final column = layout.columnOfDof[model.jointTermDof[term]];
         if (column < 0) continue;
-        var scale = model.jointTermScale[term];
+        final scale = model.jointTermScale[term];
         if (prismatic) {
           out[column] += scale * ax;
           out[w + column] += scale * ay;
@@ -312,12 +320,14 @@ class KinematicSnapshot {
       }
     }
     // A moving root: the world twist about the root's origin moves the point by v + ω × (p − o).
-    var root = model.bodyRoot[body];
-    var block = layout.blockOfRoot[root];
+    final root = model.bodyRoot[body];
+    final block = layout.blockOfRoot[root];
     if (block < 0) return;
-    var c = layout.rootColumns[block];
-    var o = root * 7;
-    var rx = px - poses[o], ry = py - poses[o + 1], rz = pz - poses[o + 2];
+    final c = layout.rootColumns[block];
+    final o = root * 7;
+    final rx = px - poses[o];
+    final ry = py - poses[o + 1];
+    final rz = pz - poses[o + 2];
     if (layout.rootModes[block] == RootMotion.Planar) {
       out[c] = 1.0;
       out[w + c + 1] = 1.0;

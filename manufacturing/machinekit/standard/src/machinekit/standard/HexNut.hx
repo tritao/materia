@@ -28,9 +28,8 @@ import machinekit.component.MachineComponent;
 class HexNut extends MachineComponent {
   override public function fastensByForm():Bool return true;
 
-  static final table = new machinekit.cache.Once<Catalog<HexNutSpec>>();
+  static final table = machinekit.cache.Once<Catalog<HexNutSpec>>();
 
-  public final spec:HexNutSpec;
   public final thread:ThreadSpec;
   public var acrossFlats:Float {
     get return spec.acrossFlats;
@@ -50,7 +49,7 @@ class HexNut extends MachineComponent {
   ];
 
   public static function catalog():Catalog<HexNutSpec> {
-    return table.get(() -> new Catalog("hex nut size",
+    return table.get(() -> Catalog("hex nut size",
       spec -> spec.size,
       rows(),
       _ -> ({
@@ -64,16 +63,16 @@ class HexNut extends MachineComponent {
       })));
   }
 
-  public static function metric(size:String):HexNut return new HexNut(catalog().get(size));
+  public static function metric(size:String):HexNut return HexNut(catalog().get(size));
 
-  public static function custom(spec:HexNutSpec, thread:ThreadSpec):HexNut return new HexNut(spec, true, thread);
+  public static function custom(spec:HexNutSpec, thread:ThreadSpec):HexNut return HexNut(spec, true, thread);
 
-  private function new(spec:HexNutSpec, codeOnly:Bool = false, thread:Null<ThreadSpec> = null) {
+  private function new(public final spec:HexNutSpec, codeOnly:Bool = false, thread:Null<ThreadSpec> = null) {
     if (!(spec.diameter > 0) || !(spec.acrossFlats > spec.diameter)
       || !(spec.height > 0)) {
       throw 'Hex nut ${spec.size} has inconsistent dimensions';
     }
-    var designation = 'ISO4032-${spec.size}';
+    final designation = 'ISO4032-${spec.size}';
     super(codeOnly ? MachineComponent.customDesignation("HEX-NUT-" + spec.size, {
       spec: spec,
       thread: thread == null ? null : {
@@ -85,10 +84,9 @@ class HexNut extends MachineComponent {
         tolerance: thread.toleranceClass
       }
     }) : designation, 'Hex nut ${spec.size}', "steel 8", codeOnly);
-    this.spec = spec;
     this.thread = thread ?? FastenerThreads.coarse(spec.diameter).mating();
-    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    if (codeOnly) addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 4032")));
     if (!this.thread.internal || Math.abs(this.thread.majorDiameter - spec.diameter)
@@ -106,9 +104,9 @@ class HexNut extends MachineComponent {
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var body = b.label(b.extrude(b.polygon(Polygon.regular(6, spec.acrossFlats)), spec.height), "Body");
+    final body = b.label(b.extrude(b.polygon(Polygon.regular(6, spec.acrossFlats)), spec.height), "Body");
     if (detail == Envelope) return body;
-    var bore = b.label(b.cylinderZ(spec.diameter / 2, -0.1, spec.height + 0.1), "Bore");
+    final bore = b.label(b.cylinderZ(spec.diameter / 2, -0.1, spec.height + 0.1), "Bore");
     return b.label(b.cutAll(body, [b.thread(bore, "cyl.side", thread, AxisMinimum)]), "Tapped nut");
   }
 
@@ -121,7 +119,7 @@ class HexNut extends MachineComponent {
       spec.acrossFlats + 0.5)), depth));
   }
 
-  override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("pocket",
+  override public function toolSpecs():Array<ToolSpec> return [ToolSpec("pocket",
     [ComponentRecipeSupport.toolDepth(spec.height)])];
 
   override function buildTool(name:String, values:ComponentValues):Part {
@@ -129,10 +127,10 @@ class HexNut extends MachineComponent {
     return super.buildTool(name, values);
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.hex-nut",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.standard.hex-nut",
       [ComponentRecipeSupport.catalog("size", HexNut.catalog(), "M5")],
       v -> HexNut.metric(v.token("size")),
       true).procured(_ -> Buy(null, null, "ISO 4032")));
@@ -141,7 +139,7 @@ class HexNut extends MachineComponent {
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("size", Token(this.spec.size)).setToken("material", materialSpec());
+    return ComponentValues().set("size", Token(this.spec.size)).setToken("material", materialSpec());
   }
 
 }

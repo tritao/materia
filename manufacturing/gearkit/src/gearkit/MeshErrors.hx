@@ -6,16 +6,13 @@ package gearkit;
       drive direction (the direction the flexspline turns under the drive torque);
     - `offsets`: translations of the whole tooth ring (see `FlexOffset`). */
 class MeshErrors {
-  public final camAmplitude:Float;
-  public final toothRotation:Float;
   public final offsets:Array<FlexOffset>;
 
-  public function new(camAmplitude:Float = 0, toothRotation:Float = 0, ?offsets:Array<FlexOffset>) {
+  public function new(public final camAmplitude:Float = 0, public final toothRotation:Float = 0,
+      ?offsets:Array<FlexOffset>) {
     if (!Math.isFinite(camAmplitude) || !Math.isFinite(toothRotation)) throw "mesh errors must be finite";
-    this.camAmplitude = camAmplitude;
-    this.toothRotation = toothRotation;
     this.offsets = offsets ?? [];
   }
 
-  public static function none():MeshErrors return new MeshErrors();
+  public static function none():MeshErrors return MeshErrors();
 }

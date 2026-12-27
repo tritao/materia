@@ -17,8 +17,6 @@ class LevelBoxFeature extends Feature {
   public var depth:Parameter {
     get return parameter("level-box.depth");
   }
-  public final base:ElementReference;
-  public final top:ElementReference;
   public var baseOffset:Parameter {
     get return parameter("level-box.baseOffset");
   }
@@ -28,23 +26,21 @@ class LevelBoxFeature extends Feature {
 
   public function new(width:Float,
       depth:Float,
-      base:ElementReference,
-      top:ElementReference,
+      public final base:ElementReference,
+      public final top:ElementReference,
       baseOffset:Float = 0,
       topOffset:Float = 0) {
     super();
-    this.base = base;
-    this.top = top;
-    new Parameter(this, "level-box.width", width, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "level-box.depth", depth, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this,
+    Parameter(this, "level-box.width", width, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "level-box.depth", depth, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this,
       "level-box.baseOffset",
       baseOffset,
       Math.NEGATIVE_INFINITY,
       false,
       Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    new Parameter(this, "level-box.topOffset", topOffset, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    Parameter(this, "level-box.topOffset", topOffset, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
   }
 
@@ -58,8 +54,8 @@ class LevelBoxFeature extends Feature {
     + baseOffset.value;
 
   public function height(document:cadkit.parametric.Document):Float {
-    var value = document.levelElevation(top) + topOffset.value - baseElevation(document);
-    if (value <= 0) throw new ParametricError("top level must be above base level");
+    final value = document.levelElevation(top) + topOffset.value - baseElevation(document);
+    if (value <= 0) throw ParametricError("top level must be above base level");
     return value;
   }
 

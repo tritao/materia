@@ -27,18 +27,11 @@ class PowerCable {
   /** Copper's resistivity at 20 °C, ohm mm² / m. */
   public static inline final COPPER_RESISTIVITY:Float = 0.0172;
 
-  public final crossSection:Float;
-  public final cores:Int;
-  public final length:Float;
-
-  public function new(crossSection:Float, cores:Int, length:Float) {
+  public function new(public final crossSection:Float, public final cores:Int, public final length:Float) {
     if ([for (rating in RATINGS) if (rating.area == crossSection) rating].length != 1)
       throw 'A power cable is made in ${[for (rating in RATINGS) rating.area]} mm², not $crossSection';
     if (cores < 1 || !(length > 0) || !Math.isFinite(length))
       throw "A power cable needs a core and a positive length";
-    this.crossSection = crossSection;
-    this.cores = cores;
-    this.length = length;
   }
 
   /** The current each conductor may carry, A. */
@@ -53,7 +46,7 @@ class PowerCable {
   public function loopResistance():Float return 2 * COPPER_RESISTIVITY * length / 1000 / crossSection;
 
   public function bomItem():BomItem {
-    var size = '${cores}x${Dimension.format(crossSection)}';
+    final size = '${cores}x${Dimension.format(crossSection)}';
     return {
       partNumber: 'CABLE-FLEX-$size-L${Dimension.format(length)}',
       description: 'Flexible power cable $size mm², ${Dimension.format(length / 1000)} m',

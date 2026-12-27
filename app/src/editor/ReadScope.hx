@@ -13,15 +13,15 @@ import haxeon.ui.style.StyleType;
  */
 struct ReadScope implements View {
   /** The kind of every read scope; each is placed at its own key's slot. */
-  public static final Kind = new StyleType("read-scope");
+  public static final Kind = StyleType("read-scope");
 
   final key:Key;
   final scope:ReadScopeBody;
 
   public function new(key:String, make:(BuildContext) -> View) {
     if (key == null || key == "" || make == null) throw "A read scope needs a key and builder";
-    this.key = new Key(key);
-    scope = new ReadScopeBody(make);
+    this.key = Key(key);
+    scope = ReadScopeBody(make);
   }
 
   public function build(context:BuildContext):ViewRoot
@@ -43,7 +43,7 @@ private struct ReadScopeBody implements Component implements Equatable {
     return true;
 
   public function body(context:BuildContext):ViewRoot {
-    var view = make(context);
+    final view = make(context);
     if (view == null) throw "A read scope builder returned no view";
     return view.build(context);
   }

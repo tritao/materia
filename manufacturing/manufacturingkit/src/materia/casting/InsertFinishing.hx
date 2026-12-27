@@ -36,10 +36,10 @@ class InsertFinishing {
 
   public static function assess(body:InsertBody, authored:Array<InterfaceRequirement>):InsertFinishResult {
     InsertSpec.InsertBodyCodec.validate(body);
-    var requirements = InterfaceRequirements.copy(authored),
-      invalid:Array<InsertFinishIssue> = [],
-      unsupported:Array<InsertFinishIssue> = [];
-    var raw:Null<Box3> = switch body {
+    final requirements = InterfaceRequirements.copy(authored);
+    final invalid:Array<InsertFinishIssue> = [];
+    final unsupported:Array<InsertFinishIssue> = [];
+    final raw:Null<Box3> = switch body {
       case Primitive(solid):
         switch solid {
           case Box(w, d, h):
@@ -50,9 +50,9 @@ class InsertFinishing {
       case CrimpedSocket(_, _):
         null;
     };
-    var low = raw == null ? [0.0, 0, 0] : [raw.x, raw.y, raw.z];
-    var high = raw == null ? [0.0, 0, 0] : [raw.x + raw.width, raw.y + raw.depth, raw.z + raw.height];
-    var removedIds:Array<String> = [];
+    final low = raw == null ? [0.0, 0, 0] : [raw.x, raw.y, raw.z];
+    final high = raw == null ? [0.0, 0, 0] : [raw.x + raw.width, raw.y + raw.depth, raw.z + raw.height];
+    final removedIds:Array<String> = [];
     for (requirement in requirements) {
       if (requirement.route == InterfaceRoute.Replicated) continue;
       switch InterfaceStocks.assess(body, requirement) {
@@ -64,14 +64,15 @@ class InsertFinishing {
         case Replicate(_):
           throw "Replication must follow steel finishing";
         case Remove(_):
-          var frame = InterfaceRequirements.geometryFrame(requirement.geometry),
-            normal = F.transformVector(frame,
-              0,
-              0,
-              1),
-            axis = CastingBounds.axis(normal);
+          final frame = InterfaceRequirements.geometryFrame(requirement.geometry);
+          final normal = F.transformVector(frame,
+            0,
+            0,
+            1);
+          final axis = CastingBounds.axis(normal);
           if (axis == null) throw "Supported stock layer has no axis";
-          var position = [frame.x, frame.y, frame.z], direction = [normal.x, normal.y, normal.z];
+          final position = [frame.x, frame.y, frame.z];
+          final direction = [normal.x, normal.y, normal.z];
           if (direction[axis] > 0) high[axis] = Math.min(high[axis], position[axis]);
           else low[axis] = Math.max(low[axis], position[axis]);
           removedIds.push(requirement.id);
@@ -92,7 +93,7 @@ class InsertFinishing {
           }]);
         }
       }
-      var service:Box3 = {
+      final service:Box3 = {
         x: low[0],
         y: low[1],
         z: low[2],
@@ -107,10 +108,12 @@ class InsertFinishing {
         if (requirement.route
           != InterfaceRoute.Replicated) {
           if (requirement.geometry is Plane(frame)) {
-            var normal = F.transformVector(frame, 0, 0, 1), axis = CastingBounds.axis(normal);
+            final normal = F.transformVector(frame, 0, 0, 1);
+            final axis = CastingBounds.axis(normal);
             if (axis == null) continue;
-            var direction = [normal.x, normal.y, normal.z], position = [frame.x, frame.y, frame.z];
-            var boundary = direction[axis] > 0 ? high[axis] : low[axis];
+            final direction = [normal.x, normal.y, normal.z];
+            final position = [frame.x, frame.y, frame.z];
+            final boundary = direction[axis] > 0 ? high[axis] : low[axis];
             if (Math.abs(position[axis] - boundary) > EPS_MM) {
               invalid.push({
                 interfaceIds: [requirement.id].concat(removedIds),
@@ -121,7 +124,7 @@ class InsertFinishing {
         }
       }
     }
-    var result:InsertFinishedSteel = {
+    final result:InsertFinishedSteel = {
       body: finishedBody,
       pose: finishedPose,
       removedSteel: removedSteel,
@@ -130,8 +133,8 @@ class InsertFinishing {
     if (invalid.length > 0) return Invalid(invalid);
     for (requirement in requirements) {
       if (requirement.route == InterfaceRoute.Replicated) {
-        var original = InterfaceRequirements.copy([requirement])[0];
-        var local:InterfaceRequirement = {id: original.id,
+        final original = InterfaceRequirements.copy([requirement])[0];
+        final local:InterfaceRequirement = {id: original.id,
           geometry: switch original.geometry {
             case Plane(frame):
               Plane(F.compose(F.inverse(result.pose), frame));

@@ -31,11 +31,11 @@ typedef BayonetChangerToolRow = {
 /** The tool-side half of a manual bayonet tool changer, from a maker's catalogue, with its pneumatic passages.
  * Cylindrical envelope and mass centre are estimates from published bounds. */
 class BayonetChangerTool extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<BayonetChangerToolRow>>();
+  static final table = machinekit.cache.Once<Catalog<BayonetChangerToolRow>>();
   public final spec:BayonetChangerToolRow;
 
   public static function catalog():Catalog<BayonetChangerToolRow> {
-    return table.get(() -> new Catalog("tool-side bayonet changer",
+    return table.get(() -> Catalog("tool-side bayonet changer",
       row -> row.designation,
       [{
         maker: "Schmalz",
@@ -66,10 +66,10 @@ class BayonetChangerTool extends MachineComponent {
   }
 
   public function new(designation:String) {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(row.designation, '${row.maker} ${row.label} tool-side bayonet', "aluminium 6061");
     this.spec = row;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(row.maker, row.designation, null)));
+    addFacet(machinekit.component.ProcurementIntent(Buy(row.maker, row.designation, null)));
     addConnector("master", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("payload", Mount, AssemblyFrames.axial(0, 0, row.lengthMm));
     for (i in 1...row.channels + 1) {
@@ -83,19 +83,21 @@ class BayonetChangerTool extends MachineComponent {
       addPort({name: 'airOut$i', kind: Pneumatic, role: Supply, iface: Thread(row.outsideThread), required: false});
       addBridge('airIn$i', 'airOut$i');
     }
-    addFacet(new machinekit.component.CouplingFacet('schmalz:sxt:${spec.nominalPipeDiameterMm}:${spec.channels}',
+    addFacet(machinekit.component.CouplingFacet('schmalz:sxt:${spec.nominalPipeDiameterMm}:${spec.channels}',
       "master"));
-    var r = row.envelopeDiameterMm / 2, z = row.lengthMm, m = row.massKg;
-    var transverse = m * (3 * r * r + z * z) / 12;
-    declareMass(m, new Vector(0, 0, z / 2), new InertiaTensor(transverse, 0, 0, transverse, 0, m * r * r / 2));
+    final r = row.envelopeDiameterMm / 2;
+    final z = row.lengthMm;
+    final m = row.massKg;
+    final transverse = m * (3 * r * r + z * z) / 12;
+    declareMass(m, Vector(0, 0, z / 2), InertiaTensor(transverse, 0, 0, transverse, 0, m * r * r / 2));
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.robotics.bayonet-changer-tool",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.bayonet-changer-tool",
       [ComponentRecipeSupport.catalog("designation", BayonetChangerTool.catalog(), "10.07.13.00018")],
-      v -> new BayonetChangerTool(v.token("designation")),
+      v -> BayonetChangerTool(v.token("designation")),
       true));
   }
 
@@ -103,7 +105,7 @@ class BayonetChangerTool extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(BayonetChangerTool)
     ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setToken("designation",
     spec.designation).setToken("material",
     materialSpec());

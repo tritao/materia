@@ -23,14 +23,14 @@ class GeneratedAssemblyScene {
   /** Source part numbers keyed by scene object id; independent of editable role labels. */
   public var partNumbers:Null<Map<String, String>> = null;
   public var objects:Array<SceneObjectData> = [];
-  public var geometryBySnapshot:Map<String, GeometryData> = new Map();
+  public var geometryBySnapshot:Map<String, GeometryData> = Map();
   /** Textures of the parts that carry printed patterns, by their geometry keys. */
   public var patternTexturesBySnapshot:Null<Map<String, PatternTexture>> = null;
   public var assemblyDefinition:Null<AssemblyDefinition> = null;
   public var assemblyState:Null<AssemblyStateRecord> = null;
   /** Immutable topology and compiled kinematics reused when installing or reconfiguring the scene. */
   public var assemblyModel:Null<cadkit.modeling.CompiledAssembly> = null;
-  public var localCentersByDefinition:Map<String, Array<Float>> = new Map();
+  public var localCentersByDefinition:Map<String, Array<Float>> = Map();
   /** What each definition's faces offer a mate (`GeometricConnectors.describeFaces`), when the project wrote it. */
   public var faceDescriptorsByDefinition:Null<Map<String, String>> = null;
   public var metresPerUnit:Float = 1.0;

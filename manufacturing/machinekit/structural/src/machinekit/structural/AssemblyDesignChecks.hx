@@ -26,7 +26,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  */
 class AssemblyDesignChecks {
   public static function check(assembly:MachineAssembly):Diagnostics {
-    var out = new Diagnostics(), cache = new PosedParts();
+    final out = Diagnostics();
+    final cache = PosedParts();
     {
       defer cache.close();
       run(assembly, out, cache);
@@ -34,23 +35,24 @@ class AssemblyDesignChecks {
     return out;
   }
   static function run(a:MachineAssembly, out:Diagnostics, cache:PosedParts):Void {
-    var members:Map<String, MachineComponent> = [];
+    final members:Map<String, MachineComponent> = [];
     for (m in a.components()) {
       members.set(m.id, m.component);
-      var interfaces = DesignInterfaces.of(m.component);
+      final interfaces = DesignInterfaces.of(m.component);
       if (interfaces == null) continue;
       interfaces.check(m.component);
-      var host = cache.local(m.component);
+      final host = cache.local(m.component);
       for (e in interfaces.material) material(out, m.id + "/" + e.id, e, host);
       for (h in interfaces.holes) hole(out, m.id, h, host);
     }
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     a.addTo(model, "");
-    var definition = model.definition("assembly-design"), initial = new AssemblyState(definition);
+    final definition = model.definition("assembly-design");
+    final initial = AssemblyState(definition);
     initial.forwardKinematics();
-    var requirements = a.designRequirements();
+    final requirements = a.designRequirements();
     for (member in a.components()) {
-      var interfaces = DesignInterfaces.of(member.component);
+      final interfaces = DesignInterfaces.of(member.component);
       if (interfaces == null) continue;
       for (source in interfaces.precisionRequirements()) {
         for (definitionId in source.relationshipIds) {
@@ -75,7 +77,7 @@ class AssemblyDesignChecks {
       }
     }
     for (r in requirements) {
-      var id = DesignRequirements.id(r);
+      final id = DesignRequirements.id(r);
       try switch (r) {
         case InterfaceAlignment(_, relationship):
           interfaceAlignment(out, id, relationship, members, definition);
@@ -89,24 +91,24 @@ class AssemblyDesignChecks {
         case FastenerJoint(_, screw, target, through):
           fastener(out, id, screw, target, through, members, initial, cache);
         case AccessPath(_, anchor, envelopes, pose, selection):
-          var state = new AssemblyState(definition);
+          final state = AssemblyState(definition);
           for (j in pose) state.setJoint(j.joint, j.value);
           state.forwardKinematics();
           if (envelopes.length == 0) throw "Access requirement has no envelopes";
-          var origin = featurePose(anchor, members, state);
-          var ids = switch (selection) {
+          final origin = featurePose(anchor, members, state);
+          final ids = switch (selection) {
             case WholeAssembly:
               [for (m in a.components()) m.id];
             case InstalledMembers(parts):
               if (parts.length == 0) throw "Assembly phase has no installed members";
               parts;
           };
-          var obstacles:Array<{id:String, part:Part}> = [];
+          final obstacles:Array<{id:String, part:Part}> = [];
           defer {
             for (p in obstacles) p.part.close();
           }
           for (partId in ids) {
-            var component = members.get(partId);
+            final component = members.get(partId);
             if (component == null) throw 'Unknown installed member "$partId"';
             try obstacles.push({id: partId,
               part: cache.posed(component, state.worldPose(partId))}) catch (_:machinekit.component.NoGeometry) {
@@ -115,7 +117,7 @@ class AssemblyDesignChecks {
           }
           if (obstacles.length == 0) throw "Access requirement has no physical obstacles to assess";
           for (e in envelopes) {
-            var shape = DesignGeometry.envelope({id: e.id, frame: F.compose(origin, e.frame), volume: e.volume});
+            final shape = DesignGeometry.envelope({id: e.id, frame: F.compose(origin, e.frame), volume: e.volume});
             defer shape.close();
             DesignChecks.access(out, id + "/" + e.id, shape, obstacles);
           }
@@ -128,7 +130,7 @@ class AssemblyDesignChecks {
       authored:materia.casting.InterfaceRelationship,
       members:Map<String, MachineComponent>,
       definition:materia.assembly.AssemblyDefinition):Void {
-    var relationship = materia.casting.InterfaceRelationship.InterfaceRelationships.copy([authored])[0];
+    final relationship = materia.casting.InterfaceRelationship.InterfaceRelationships.copy([authored])[0];
     for (member in relationship.members) {
       switch member {
         case ComponentInterface(partId, interfaceId):
@@ -137,7 +139,7 @@ class AssemblyDesignChecks {
           InterfaceSourceSupport.axis(definition, axisId);
       }
     }
-    var margin = materia.casting.InterfaceRelationship.InterfaceRelationships.uncertaintyMargin(relationship);
+    final margin = materia.casting.InterfaceRelationship.InterfaceRelationships.uncertaintyMargin(relationship);
     if (margin == null || margin < 0 || !materia.casting.CastingInput.CastingInputs
       .textIsKnown(relationship.metrology.instrumentReference)) {
       out.warning("design.interface.metrology",
@@ -149,12 +151,19 @@ class AssemblyDesignChecks {
       "Relationship references resolve; geometry, replication jig and measured alignment remain unqualified.");
   }
   static function nominalCoaxial(out:Diagnostics, id:String, a:AssemblyFrame, b:AssemblyFrame, tolerance:Float):Void {
-    var u = F.transformVector(a, 0, 0, 1), v = F.transformVector(b, 0, 0, 1);
-    var dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
-    var x = dy * u.z - dz * u.y, y = dz * u.x - dx * u.z, z = dx * u.y - dy * u.x;
-    var offset = Math.sqrt(x * x + y * y + z * z);
-    var ax = u.y * v.z - u.z * v.y, ay = u.z * v.x - u.x * v.z, az = u.x * v.y - u.y * v.x;
-    var angular = Math.sqrt(ax * ax + ay * ay + az * az);
+    final u = F.transformVector(a, 0, 0, 1);
+    final v = F.transformVector(b, 0, 0, 1);
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
+    final dz = b.z - a.z;
+    final x = dy * u.z - dz * u.y;
+    final y = dz * u.x - dx * u.z;
+    final z = dx * u.y - dy * u.x;
+    final offset = Math.sqrt(x * x + y * y + z * z);
+    final ax = u.y * v.z - u.z * v.y;
+    final ay = u.z * v.x - u.x * v.z;
+    final az = u.x * v.y - u.y * v.x;
+    final angular = Math.sqrt(ax * ax + ay * ay + az * az);
     // Numerical coincidence of nominal axes, not a physical metrology claim.
     if (offset > tolerance || angular > 1e-9) {
       out.error("design.fastener-axis",
@@ -165,9 +174,9 @@ class AssemblyDesignChecks {
 
   static function axisPose(ref:DesignReference,
       members:Map<String, MachineComponent>, state:AssemblyState):AssemblyFrame {
-    var member = members.get(ref.member);
+    final member = members.get(ref.member);
     if (member == null) throw "Unknown coaxial member: " + ref.member;
-    var interfaces = DesignInterfaces.of(member);
+    final interfaces = DesignInterfaces.of(member);
     if (interfaces != null) {
       for (hole in interfaces.holes) {
         if (hole.id == ref.feature) {
@@ -179,7 +188,7 @@ class AssemblyDesignChecks {
     for (connector in member.connectors()) {
       if (connector.name == ref.feature) {
         // Component connector +Y is the axis; design-hole +Z enters steel.
-        var axis = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
+        final axis = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
         return F.compose(state.worldPose(ref.member), F.compose(connector.frame, axis));
       }
     }
@@ -187,9 +196,9 @@ class AssemblyDesignChecks {
   }
 
   static function facet(ref:DesignReference, members:Map<String, MachineComponent>):DesignInterfaces {
-    var member = members.get(ref.member);
+    final member = members.get(ref.member);
     if (member == null) throw 'Unknown design member "${ref.member}"';
-    var result = DesignInterfaces.of(member);
+    final result = DesignInterfaces.of(member);
     if (result == null) throw 'No design interfaces on "${ref.member}"';
     return result;
   }
@@ -198,21 +207,21 @@ class AssemblyDesignChecks {
       state:AssemblyState):AssemblyFrame return F.compose(state.worldPose(ref.member),
     facet(ref, members).frame(ref.feature));
   static function material(out:Diagnostics, id:String, e:DesignEnvelope, host:Part):Void {
-    var shape = DesignGeometry.envelope(e);
+    final shape = DesignGeometry.envelope(e);
     defer shape.close();
     DesignChecks.material(out, id, shape, host);
   }
   static function clear(out:Diagnostics, id:String, e:DesignEnvelope, host:Part):Void {
-    var shape = DesignGeometry.envelope(e);
+    final shape = DesignGeometry.envelope(e);
     defer shape.close();
     DesignChecks.access(out, id, shape, [{id: "host", part: host}]);
   }
   static function hole(out:Diagnostics, member:String, h:HoleInterface, host:Part):Void {
-    var id = member + "/" + h.id;
+    final id = member + "/" + h.id;
     clear(out, id + " drilling", {id: id, frame: h.frame, volume: CylinderVolume(h.radius, 0, h.depth)}, host);
     var start = 0.0;
     if (h.counterbore != null) {
-      var c = h.counterbore;
+      final c = h.counterbore;
       clear(out, id + " counterbore", {id: id, frame: h.frame, volume: CylinderVolume(c.radius, 0, c.depth)}, host);
       material(out,
         id + " counterbore minimum wall " + h.minWall,
@@ -229,7 +238,8 @@ class AssemblyDesignChecks {
       },
       host);
     if (h.relief != null) {
-      var r = h.relief, radius = r.diameter / 2;
+      final r = h.relief;
+      final radius = r.diameter / 2;
       clear(out,
         id + " thread relief",
         {id: id, frame: h.frame, volume: CylinderVolume(radius, r.start, h.depth)},
@@ -240,7 +250,7 @@ class AssemblyDesignChecks {
         host);
     }
     if (h.thread != null) {
-      var t = h.thread;
+      final t = h.thread;
       if (Math.abs(t.tapDrill / 2 - h.radius) > 1e-6) {
         out.error("design.tap-size",
           id,
@@ -274,28 +284,31 @@ class AssemblyDesignChecks {
       members:Map<String, MachineComponent>,
       state:AssemblyState,
       cache:PosedParts):Void {
-    var component = members.get(screwId);
-    var screw = component as? ScrewFastener ?? throw 'Unsupported screw "$screwId"',
-      h = facet(target, members).hole(target.feature),
-      t = h.thread;
+    final component = members.get(screwId);
+    final screw = component as? ScrewFastener ?? throw 'Unsupported screw "$screwId"';
+    final h = facet(target, members).hole(target.feature);
+    final t = h.thread;
     if (t == null) throw "Fastener target is not a tapped hole";
     if (!screw.threadSpec().matches(t.spec) || screw.threadSpec().internal) {
       out.error("design.fastener-size",
         id,
         "Screw and tapped hole thread specifications do not match");
     }
-    var head = F.compose(state.worldPose(screwId), screw.bearingFrame()), tap = featurePose(target, members, state);
+    final head = F.compose(state.worldPose(screwId), screw.bearingFrame());
+    final tap = featurePose(target, members, state);
     DesignChecks.coaxial(out, id, head, tap);
-    var shaft = F.transformVector(head, 0, 0, 1), into = F.transformVector(tap, 0, 0, 1);
+    final shaft = F.transformVector(head, 0, 0, 1);
+    final into = F.transformVector(tap, 0, 0, 1);
     if (shaft.x * into.x + shaft.y * into.y + shaft.z * into.z < 0.999999) {
       out.error("design.fastener-direction",
         id,
         "Screw points away from tapped hole");
     }
-    var grip = (tap.x - head.x) * shaft.x + (tap.y - head.y) * shaft.y + (tap.z - head.z) * shaft.z;
+    final grip = (tap.x - head.x) * shaft.x + (tap.y - head.y) * shaft.y + (tap.z - head.z) * shaft.z;
     if (grip <= 0) throw "Fastener has no positive grip stack";
-    var threadStart = h.counterbore?.depth ?? 0.0;
-    var threadedGrip = grip + threadStart, usable = t.usableDepth - threadStart;
+    final threadStart = h.counterbore?.depth ?? 0.0;
+    final threadedGrip = grip + threadStart;
+    final usable = t.usableDepth - threadStart;
     if (h.through == true) {
       DesignChecks.minimum(out,
         id + " thread engagement",
@@ -321,13 +334,15 @@ class AssemblyDesignChecks {
         id,
         "Unthreaded shank enters tapped hole");
     }
-    var intervals:Array<{start:Float, end:Float}> = [];
+    final intervals:Array<{start:Float, end:Float}> = [];
     for (ref in through) {
-      var clearance = facet(ref, members).hole(ref.feature), face = featurePose(ref, members, state);
+      final clearance = facet(ref, members).hole(ref.feature);
+      final face = featurePose(ref, members, state);
       DesignChecks.coaxial(out, id + "/" + ref.member, head, face);
-      var axis = F.transformVector(face, 0, 0, 1), sign = axis.x * shaft.x + axis.y * shaft.y + axis.z * shaft.z;
-      var faceDistance = (face.x - head.x) * shaft.x + (face.y - head.y) * shaft.y + (face.z - head.z) * shaft.z;
-      var end = faceDistance + sign * clearance.depth;
+      final axis = F.transformVector(face, 0, 0, 1);
+      final sign = axis.x * shaft.x + axis.y * shaft.y + axis.z * shaft.z;
+      final faceDistance = (face.x - head.x) * shaft.x + (face.y - head.y) * shaft.y + (face.z - head.z) * shaft.z;
+      final end = faceDistance + sign * clearance.depth;
       intervals.push({
         start: Math.min(faceDistance, end) + (clearance.counterbore?.depth ?? 0),
         end: Math.max(faceDistance, end)
@@ -337,20 +352,20 @@ class AssemblyDesignChecks {
         2 * clearance.radius - screw.threadSpec().majorDiameter,
         clearance.minClearance);
       if (clearance.counterbore != null) {
-        var c = clearance.counterbore;
+        final c = clearance.counterbore;
         DesignChecks.minimum(out, id + " head clearance", 2 * c.radius - 2 * screw.headClearanceRadius(), 0.5);
-        var headLocal = F.compose(F.inverse(face), head);
+        final headLocal = F.compose(F.inverse(face), head);
         if (Math.abs(headLocal.z - c.depth) > 1e-6) {
           out.error("design.head-seat",
             id,
             "Screw bearing face is not at counterbore seat");
         }
-        var e:DesignEnvelope = {
+        final e:DesignEnvelope = {
           id: id,
           frame: clearance.frame,
           volume: RingVolume(screw.headBearingRadius(), clearance.radius, c.depth, c.depth + c.bearingDepth)
         };
-        var refMember = members.get(ref.member);
+        final refMember = members.get(ref.member);
         if (refMember == null) throw 'Unknown assembly member "${ref.member}"';
         material(out, id + " head bearing", e, cache.local(refMember));
       }

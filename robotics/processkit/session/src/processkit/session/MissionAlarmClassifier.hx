@@ -20,9 +20,9 @@ class MissionAlarmClassifier {
       return look != null && look.missingPart ? EmptyInfeed : look != null && look.unexpectedPart ? OutfeedOccupied
         : VisionFailure;
     }
-    var condition = step.waitFor;
+    final condition = step.waitFor;
     if (step.kind == "waitFor" && condition != null) {
-      var alarm = condition.alarm;
+      final alarm = condition.alarm;
       return alarm ?? WaitTimeout;
     }
     if (missedGrasp) return MissedGrasp;

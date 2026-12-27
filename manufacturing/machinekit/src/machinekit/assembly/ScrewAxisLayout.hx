@@ -5,12 +5,9 @@ package machinekit.assembly;
  * Lengths and spacing vary; cross sections remain an explicitly checked interface family.
  */
 class ScrewAxisLayout {
-  public final travel:Float;
-  public final screwLength:Float;
-  public final railLength:Float;
-  public final railSpacing:Float;
   public final railHoles:Array<Float>;
-  public function new(travel:Float = 200, screwLength:Float = 400, railLength:Float = 300, railSpacing:Float = 134) {
+  public function new(public final travel:Float = 200, public final screwLength:Float = 400,
+      public final railLength:Float = 300, public final railSpacing:Float = 134) {
     for (v in [travel, screwLength,
       railLength, railSpacing]) {
       if (!Math.isFinite(v) || v <= 0) throw "Axis layout needs finite positive dimensions";
@@ -22,10 +19,6 @@ class ScrewAxisLayout {
     if (100 + railLength > screwLength + 23.5) throw "Axis rails would overlap the floating support hardware";
     // Nut origin is 140; race starts at 94.5 and ends at screwLength+29.5.
     if (140 + travel + 46 > screwLength + 29.5) throw "Axis travel puts the nut beyond the screw race";
-    this.travel = travel;
-    this.screwLength = screwLength;
-    this.railLength = railLength;
-    this.railSpacing = railSpacing;
     railHoles = [];
     var z = 20.0;
     while (z <= railLength - 20 + 1e-9) {

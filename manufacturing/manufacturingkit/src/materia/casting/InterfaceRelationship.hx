@@ -73,27 +73,27 @@ class InterfaceRelationships {
   public static function validateReferences(relationships:Array<InterfaceRelationship>,
       interfaces:Array<ScopedInterfaceRequirement>,
       axisIds:Array<String>):Void {
-    var sources:Map<String, InterfaceRequirement> = [];
+    final sources:Map<String, InterfaceRequirement> = [];
     for (source in interfaces) {
-      var requirement = InterfaceRequirement.InterfaceRequirements.copy([source.requirement])[0];
-      var interfaceId = switch source.member {
+      final requirement = InterfaceRequirement.InterfaceRequirements.copy([source.requirement])[0];
+      final interfaceId = switch source.member {
         case ComponentInterface(_, id):
           id;
         case MachineAxis(_):
           throw "Machine axis cannot own an interface requirement";
       };
       if (interfaceId != requirement.id) throw "Scoped interface ID differs from requirement: " + requirement.id;
-      var key = memberKey(source.member);
+      final key = memberKey(source.member);
       if (sources.exists(key)) throw "Duplicate scoped interface: " + key;
       sources.set(key, requirement);
     }
-    var axes:Map<String, Bool> = [];
+    final axes:Map<String, Bool> = [];
     for (axis in axisIds) {
       CastingRecordCodec.referencePath(axis);
       if (axes.exists(axis)) throw "Duplicate machine axis: " + axis;
       axes.set(axis, true);
     }
-    var resolved:Map<String, InterfaceRelationship> = [];
+    final resolved:Map<String, InterfaceRelationship> = [];
     for (relationship in copy(relationships)) {
       resolved.set(relationship.id, relationship);
       for (member in relationship.members) {
@@ -101,8 +101,8 @@ class InterfaceRelationships {
           case MachineAxis(axis):
             if (!axes.exists(axis)) throw "Unknown relationship machine axis: " + relationship.id + ": " + axis;
           default:
-            var key = memberKey(member);
-            var source = sources.get(key);
+            final key = memberKey(member);
+            final source = sources.get(key);
             if (source == null) throw "Unknown relationship interface: " + relationship.id + ": " + key;
             if (!source.relationshipIds.contains(relationship.id))
               throw "Interface omits participating relationship: " + relationship.id + ": " + key;
@@ -110,9 +110,9 @@ class InterfaceRelationships {
       }
     }
     for (key => value in sources) {
-      var source = value;
+      final source = value;
       for (id in source.relationshipIds) {
-        var relationship = resolved.get(id);
+        final relationship = resolved.get(id);
         if (relationship == null) throw "Unknown interface relationship: " + key + ": " + id;
         var found = false;
         for (member in relationship.members) {
@@ -124,32 +124,32 @@ class InterfaceRelationships {
   }
 
   public static function snapshot(raw:std.json.JsonValue):Array<InterfaceRelationship> {
-    var rows = raw.asList();
+    final rows = raw.asList();
     if (rows == null) throw "Invalid interface relationship list";
     if (rows.length > 512) throw "Too many interface relationships";
-    var result:Array<InterfaceRelationship> = [];
-    var seen:Map<String, Bool> = [];
+    final result:Array<InterfaceRelationship> = [];
+    final seen:Map<String, Bool> = [];
     for (rowValue in rows) {
-      var row = CastingRecordCodec.requireObject(rowValue, "interface relationship");
+      final row = CastingRecordCodec.requireObject(rowValue, "interface relationship");
       CastingRecordCodec.jsonFields(row, ["id", "kind", "members", "tolerance", "metrology"]);
-      var id = CastingRecordCodec.jsonString(row, "id");
+      final id = CastingRecordCodec.jsonString(row, "id");
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate interface relationship: " + id;
       seen.set(id, true);
-      var kindRaw = CastingRecordCodec.jsonField(row, "kind");
-      var kind = readKind(kindRaw ?? std.json.JsonValue.Null);
-      var members:Array<InterfaceMember> = [];
-      var keys:Array<String> = [];
-      var rawMembers = CastingRecordCodec.jsonArray(row, "members");
+      final kindRaw = CastingRecordCodec.jsonField(row, "kind");
+      final kind = readKind(kindRaw ?? std.json.JsonValue.Null);
+      final members:Array<InterfaceMember> = [];
+      final keys:Array<String> = [];
+      final rawMembers = CastingRecordCodec.jsonArray(row, "members");
       if (rawMembers.length > 128) throw "Too many relationship members: " + id;
       for (value in rawMembers) {
-        var member = readMember(value);
-        var key = memberKey(member);
+        final member = readMember(value);
+        final key = memberKey(member);
         if (keys.contains(key)) throw "Duplicate relationship member: " + id;
         keys.push(key);
         members.push(member);
       }
-      var validCount = switch kind {
+      final validCount = switch kind {
         case Straightness:
           members.length == 1;
         case Distance(_), Perpendicular, InPlaneSquareness:
@@ -159,27 +159,27 @@ class InterfaceRelationships {
       };
       if (!validCount) throw "Invalid relationship member count: " + id;
       members.sort((a, b) -> std.Comparison.compare(memberKey(a), memberKey(b)));
-      var tolRaw = CastingRecordCodec.jsonField(row, "tolerance");
-      var tolerance = readTolerance(tolRaw ?? std.json.JsonValue.Null);
-      var angular = switch kind {
+      final tolRaw = CastingRecordCodec.jsonField(row, "tolerance");
+      final tolerance = readTolerance(tolRaw ?? std.json.JsonValue.Null);
+      final angular = switch kind {
         case Parallel, Perpendicular, InPlaneParallelism, InPlaneSquareness:
           true;
         default:
           false;
       };
-      var perLength = switch tolerance {
+      final perLength = switch tolerance {
         case PerLength(_, _):
           true;
         case Linear(_):
           false;
       };
       if (angular != perLength) throw "Relationship tolerance needs the correct linear/angular basis: " + id;
-      var m = CastingRecordCodec.requireFieldObject(row, "metrology", "relationship metrology");
+      final m = CastingRecordCodec.requireFieldObject(row, "metrology", "relationship metrology");
       CastingRecordCodec.jsonFields(m, ["method", "instrumentReference", "uncertaintyMm"]);
-      var instrumentRaw = CastingRecordCodec.jsonField(m, "instrumentReference");
-      var uncertaintyRaw = CastingRecordCodec.jsonField(m, "uncertaintyMm");
-      var instrument = CastingInput.CastingInputs.text(instrumentRaw ?? std.json.JsonValue.Null);
-      var uncertainty = CastingInput.CastingInputs.number(uncertaintyRaw ?? std.json.JsonValue.Null);
+      final instrumentRaw = CastingRecordCodec.jsonField(m, "instrumentReference");
+      final uncertaintyRaw = CastingRecordCodec.jsonField(m, "uncertaintyMm");
+      final instrument = CastingInput.CastingInputs.text(instrumentRaw ?? std.json.JsonValue.Null);
+      final uncertainty = CastingInput.CastingInputs.number(uncertaintyRaw ?? std.json.JsonValue.Null);
       if (uncertainty is Known(value)) {
         if (value <= 0) throw "Measurement uncertainty must be positive: " + id;
       }
@@ -200,11 +200,11 @@ class InterfaceRelationships {
   }
 
   public static function records(relationships:Array<InterfaceRelationship>):Array<std.json.JsonValue> {
-    var result:Array<std.json.JsonValue> = [];
-    var ordered = relationships.copy();
+    final result:Array<std.json.JsonValue> = [];
+    final ordered = relationships.copy();
     ordered.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (r in ordered) {
-      var members = r.members.copy();
+      final members = r.members.copy();
       members.sort((a, b) -> std.Comparison.compare(memberKey(a), memberKey(b)));
       result.push(materia.project.CanonicalJson.toJsonValue({
         id: r.id,
@@ -227,8 +227,8 @@ class InterfaceRelationships {
   /** Definition ID remains stable in source requirements; only physical member paths move. */
   public static function remapMembers(relationship:InterfaceRelationship,
       map:(String) -> String):InterfaceRelationship {
-    var source = copy([relationship])[0];
-    var result:InterfaceRelationship = {id: source.id,
+    final source = copy([relationship])[0];
+    final result:InterfaceRelationship = {id: source.id,
       kind: source.kind,
       members: [for (member in source.members) switch member {
         case ComponentInterface(part, face):
@@ -248,7 +248,7 @@ class InterfaceRelationships {
 
   /** Null is missing physical evidence; a negative value cannot qualify the relationship. */
   public static function uncertaintyMargin(r:InterfaceRelationship):Null<Float> {
-    var uncertainty = r.metrology.uncertaintyMm;
+    final uncertainty = r.metrology.uncertaintyMm;
     return switch uncertainty {
       case Known(value):
         maxDeviation(r.tolerance) - value;
@@ -261,9 +261,9 @@ class InterfaceRelationships {
     return materia.project.CanonicalJson.encode(memberRecord(member));
 
   public static function readMember(raw:std.json.JsonValue):InterfaceMember {
-    var obj = CastingRecordCodec.requireObject(raw, "interface relationship member");
-    var kind = CastingRecordCodec.jsonString(obj, "kind");
-    var result = switch kind {
+    final obj = CastingRecordCodec.requireObject(raw, "interface relationship member");
+    final kind = CastingRecordCodec.jsonString(obj, "kind");
+    final result = switch kind {
       case "component-interface":
         CastingRecordCodec.jsonFields(obj, ["kind", "memberId", "interfaceId"]);
         ComponentInterface(CastingRecordCodec.jsonString(obj, "memberId"),
@@ -296,11 +296,11 @@ class InterfaceRelationships {
   };
 
   static function readKind(raw:std.json.JsonValue):InterfaceRelationshipKind {
-    var obj = CastingRecordCodec.requireObject(raw, "interface relationship kind");
-    var kind = CastingRecordCodec.jsonString(obj, "kind");
+    final obj = CastingRecordCodec.requireObject(raw, "interface relationship kind");
+    final kind = CastingRecordCodec.jsonString(obj, "kind");
     if (kind == "distance") {
       CastingRecordCodec.jsonFields(obj, ["kind", "separationMm"]);
-      var distance = CastingRecordCodec.jsonNumber(obj, "separationMm");
+      final distance = CastingRecordCodec.jsonNumber(obj, "separationMm");
       if (distance < 0) throw "Relationship separation cannot be negative";
       return Distance(distance);
     }
@@ -341,9 +341,9 @@ class InterfaceRelationships {
   };
 
   static function readTolerance(raw:std.json.JsonValue):RelationshipTolerance {
-    var obj = CastingRecordCodec.requireObject(raw, "relationship tolerance");
-    var kind = CastingRecordCodec.jsonString(obj, "kind");
-    var mm = CastingRecordCodec.jsonNumber(obj, "maxDeviationMm");
+    final obj = CastingRecordCodec.requireObject(raw, "relationship tolerance");
+    final kind = CastingRecordCodec.jsonString(obj, "kind");
+    final mm = CastingRecordCodec.jsonNumber(obj, "maxDeviationMm");
     if (mm <= 0) throw "Relationship tolerance must be positive";
     return switch kind {
       case "linear":
@@ -351,7 +351,7 @@ class InterfaceRelationships {
         Linear(mm);
       case "per-length":
         CastingRecordCodec.jsonFields(obj, ["kind", "maxDeviationMm", "spanMm"]);
-        var span = CastingRecordCodec.jsonNumber(obj, "spanMm");
+        final span = CastingRecordCodec.jsonNumber(obj, "spanMm");
         if (span <= 0) throw "Relationship evaluation span must be positive";
         PerLength(mm, span);
       default:

@@ -29,18 +29,18 @@ class VallderCatalogAxisChecks {
     if (!ok) throw label;
   }
   static function bom(axis:MachineAssembly):String {
-    var lines = axis.billOfMaterials().lines();
+    final lines = axis.billOfMaterials().lines();
     lines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     return materia.project.CanonicalJson.write(lines);
   }
   public static function main():Void {
-    var root = std.process.Environment.variable("MATERIA_ROOT"),
-      directory = root + "/build/suppliers/vallder/",
-      registry = MachineKitComponents.standard();
-    var text = std.fs.Files.readText(directory + "recipes.json").unwrap(),
-      bindings = new SupplierRecipeLibrary(text,
-        registry),
-      rows = SupplierJson.rows(cadkit.parametric.DocumentCodec.parseJsonObject(text), "recipes");
+    final root = std.process.Environment.variable("MATERIA_ROOT");
+    final directory = root + "/build/suppliers/vallder/";
+    final registry = MachineKitComponents.standard();
+    final text = std.fs.Files.readText(directory + "recipes.json").unwrap();
+    final bindings = SupplierRecipeLibrary(text,
+      registry);
+    final rows = SupplierJson.rows(cadkit.parametric.DocumentCodec.parseJsonObject(text), "recipes");
     var bound = 0;
     for (row in rows) {
       if ((switch SupplierJson.text(row, "type_id") {
@@ -49,51 +49,55 @@ class VallderCatalogAxisChecks {
           | "machinekit.motion.sfu-drawing-screw": true;
         default: false;
       })) {
-        var requested = new ComponentValues(),
-          required = SupplierJson.texts(row, "required_inputs"),
-          sku = SupplierJson.text(row, "sku");
+        final requested = ComponentValues();
+        final required = SupplierJson.texts(row, "required_inputs");
+        final sku = SupplierJson.text(row, "sku");
         for (name in required) requested.setNumber(name, name == "length" ? 400 : name == "raceRootDiameter" ? 13 : 10);
-        var component = bindings.create("vallder", sku, requested);
-        var type = component.componentType();
+        final component = bindings.create("vallder", sku, requested);
+        final type = component.componentType();
         check(type != null && type.id == row.string("type_id"), "Registered supplier binding " + sku);
         bound++;
       }
     }
     // All 20 support sizes bind to the one screw-support recipe; SFU1605 lengths and nut to the SFU family recipes.
     check(bound == 65, "Expected 65 supplier bindings");
-    var layout = new ScrewAxisLayout(250, 500, 400, 160);
-    var selected = new ScrewAxisComponents(MotorMount.of("RBK12-57", null, "vallder"),
+    final layout = ScrewAxisLayout(250, 500, 400, 160);
+    final selected = ScrewAxisComponents(MotorMount.of("RBK12-57", null, "vallder"),
       NemaStepper.model("23HS22-2804S"),
-      new SfuDrawingScrew("SFU1605", 500, BallScrew.RACE_ROOT_DIAMETER),
-      new SfuNut("SFU1605", 13),
+      SfuDrawingScrew("SFU1605", 500, BallScrew.RACE_ROOT_DIAMETER),
+      SfuNut("SFU1605", 13),
       ScrewSupportUnit.model("BF12", "vallder"),
       LinearRail.metric("HGH15CA", 400, LinearRail.MEASURED),
       LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER),
       false);
-    var axis = new TwinRailScrewAxis(layout, selected);
+    final axis = TwinRailScrewAxis(layout, selected);
     check(SourcingDocuments.procurement(axis).length > 0, "Axis exports a version-one procurement view");
     axis.validate();
-    var saved = axis.encode(), loaded = MachineAssembly.decode(saved, registry), before = bom(axis);
+    final saved = axis.encode();
+    final loaded = MachineAssembly.decode(saved, registry);
+    final before = bom(axis);
     check(before == bom(loaded), "Catalog axis BOM survives persistence");
-    var state = new AssemblyState(loaded.definition());
+    final state = AssemblyState(loaded.definition());
     for (travel in [0.0, 125, 250]) {
       axis.setTravel(state, travel);
-      var poses = loaded.solvedPoses(state), plate = poses.get("bracket");
+      final poses = loaded.solvedPoses(state);
+      final plate = poses.get("bracket");
       if (plate == null) throw "Missing travel bracket";
       check(Math.abs(plate.z - 140 - travel) < 1e-6, "Catalog axis travel");
       check(Math.abs(state.joint("screwTurn") + travel * 2 * Math.PI / 5) < 1e-6, "Catalog axis screw lead");
     }
-    var clearances = axis.installationClearances();
+    final clearances = axis.installationClearances();
     check(clearances.length == 168, "Complete required-clearance sweep");
     for (row in clearances) check(row.intersectionMm3 < 0.001, "Catalog axis clash " + row.a + "/" + row.b);
-    var plan = new SourcingPlan();
+    final plan = SourcingPlan();
     for (component in ([selected.rail, selected.block]:Array<MachineComponent>)) {
-      var sku = component == selected.rail ? "1058001" : "1055001", source:Null<JsonObject> = null;
+      final sku = component == selected.rail ? "1058001" : "1055001";
+      var source:Null<JsonObject> = null;
       for (row in rows) {
         if (row.string("sku") == sku) source = row;
       }
       if (source == null) throw "Missing supplier binding";
-      var offer:SupplierOffer = {
+      final offer:SupplierOffer = {
         id: "vallder:" + sku,
         partNumber: component.bom.partNumber,
         supplierId: "vallder",
@@ -110,7 +114,7 @@ class VallderCatalogAxisChecks {
       plan.add(offer, SourcingPlan.find(SourcingDocuments.procurement(axis), offer.partNumber));
       plan.select(SourcingPlan.find(SourcingDocuments.procurement(axis), offer.partNumber), offer.id);
     }
-    var sourcing = plan.lines(SourcingDocuments.procurement(axis));
+    final sourcing = plan.lines(SourcingDocuments.procurement(axis));
     check(before == bom(axis), "Optional supplier selection preserves engineering BOM");
     var count = 0;
     for (line in sourcing) {
@@ -120,7 +124,7 @@ class VallderCatalogAxisChecks {
       }
     }
     check(count == 2, "Vallder offers selected for shared rail/block recipes");
-    var output = root + "/build/suppliers/configurable-axis/";
+    final output = root + "/build/suppliers/configurable-axis/";
     std.fs.Files.writeText(output + "vallder-catalog.assembly.json", saved).unwrap();
     std.fs.Files.writeText(output + "vallder-catalog.bom.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()), "  ")).unwrap();
@@ -132,10 +136,11 @@ class VallderCatalogAxisChecks {
         boundRecipes: bound,
         clearances: clearances
       }), "  ")).unwrap();
-    var scene = AssemblyPreview.scene(loaded, "vallder-catalog-axis"), definition = scene.assemblyDefinition;
+    var scene = AssemblyPreview.scene(loaded, "vallder-catalog-axis");
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing axis definition";
     for (j in 0...definition.joints.length) {
-      var joint = definition.joints[j];
+      final joint = definition.joints[j];
       if (joint.id == "travel") {
         definition.joints[j] = {
           id: joint.id,

@@ -11,16 +11,17 @@ import std.text.StringBuilder;
 /** Metre-scale comparison of prepared arms with an identical synthetic tool. */
 class ComparisonProject {
   public static final ROOT = ReferenceAssetLocation.DIRECTORY;
-  static function scaled(frame:AssemblyFrame, factor:Float):AssemblyFrame return new AssemblyFrame(frame.x * factor,
+  static function scaled(frame:AssemblyFrame, factor:Float):AssemblyFrame return AssemblyFrame(frame.x * factor,
     frame.y * factor, frame.z * factor, frame.qx, frame.qy, frame.qz, frame.qw);
   static function streamScaled(bytes:Bytes, factor:Float):Bytes {
-    var output = Bytes.alloc(bytes.length);
+    final output = Bytes.alloc(bytes.length);
     for (i in 0...(bytes.length / 8).toInt()) output.setDouble(i * 8, bytes.getDouble(i * 8) * factor);
     return output;
   }
   public static function source(id:String):SceneArtifactData {
     if (id == "zeroerr-unrestricted") {
-      var scene = source("zeroerr"), definition:AssemblyDefinition = SceneDefinitions.of(scene);
+      final scene = source("zeroerr");
+      final definition:AssemblyDefinition = SceneDefinitions.of(scene);
       for (j in definition.joints) {
         if (j.type == "revolute") {
           j.limits.lower = null;
@@ -30,10 +31,12 @@ class ComparisonProject {
       return scene;
     }
     if (id == "zeroerr-original") {
-      var directory = ROOT + "/../../zeroerr-arm", stem = directory + "/build/zeroerr5";
-      var bytes = std.fs.Files.read(stem + ".mtrg").unwrap();
-      var record = StudyInput.read(stem + ".provenance.json");
-      var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+      final directory = ROOT + "/../../zeroerr-arm";
+      final stem = directory + "/build/zeroerr5";
+      final bytes = std.fs.Files.read(stem + ".mtrg").unwrap();
+      final record = StudyInput.read(stem + ".provenance.json");
+      final hash = std.crypto.Sha256.digest(bytes);
+      final hex = StringBuilder();
       for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
       if (record.string("artifactSha256") != hex.toString() || record.string("layoutSha256")
         != std.crypto.Sha256
@@ -47,13 +50,14 @@ class ComparisonProject {
       return SceneArtifact.decode(bytes);
     }
     if (id == "zeroerr") {
-      var directory = ROOT + "/../../zeroerr-arm";
-      var stem = directory + "/build/straight/zeroerr5-straight80";
-      var bytes = std.fs.Files.read(stem + ".mtrg").unwrap();
-      var record = StudyInput.read(stem + ".provenance.json");
-      var current = StudyInput.read(directory + "/build/straight/current.json");
-      var prepared = StudyInput.object(StudyInput.read(StudyInput.text(current, "preparationPath")), "inputs");
-      var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+      final directory = ROOT + "/../../zeroerr-arm";
+      final stem = directory + "/build/straight/zeroerr5-straight80";
+      final bytes = std.fs.Files.read(stem + ".mtrg").unwrap();
+      final record = StudyInput.read(stem + ".provenance.json");
+      final current = StudyInput.read(directory + "/build/straight/current.json");
+      final prepared = StudyInput.object(StudyInput.read(StudyInput.text(current, "preparationPath")), "inputs");
+      final hash = std.crypto.Sha256.digest(bytes);
+      final hex = StringBuilder();
       for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
       if (record.string("artifactSha256") != hex.toString() || record.string("layoutSha256")
         != std.crypto.Sha256
@@ -78,10 +82,10 @@ class ComparisonProject {
       }
       return SceneArtifact.decode(bytes);
     }
-    return new ReferenceRobot(ROOT + "/" + id).scene;
+    return ReferenceRobot(ROOT + "/" + id).scene;
   }
   public static function taskSamples(id:String):Array<Array<Float>> {
-    var rows = StudyInput.table(StudyInput.read(ROOT + "/comparison/" + id + "-task.json"), "samples");
+    final rows = StudyInput.table(StudyInput.read(ROOT + "/comparison/" + id + "-task.json"), "samples");
     if (rows.length != 21) throw "Comparison task requires 21 samples";
     for (row in rows) {
       if (row.length != 6) throw "Comparison task requires six coordinates";
@@ -93,7 +97,7 @@ class ComparisonProject {
   }
   /** The tool body is a 40 x 40 x 150 mm envelope, not a released mounting adapter. */
   static function tool(id:String):SceneArtifactPart {
-    var values = [
+    final values = [
       -0.02,
       -0.02,
       0.0,
@@ -119,7 +123,7 @@ class ComparisonProject {
       0.02,
       0.15
     ];
-    var faces = [
+    final faces = [
       0,
       2,
       1,
@@ -157,18 +161,22 @@ class ComparisonProject {
       4,
       7
     ];
-    var vertices = Bytes.alloc(24 * 8), normals = Bytes.alloc(24 * 8), indices = Bytes.alloc(36 * 4);
+    final vertices = Bytes.alloc(24 * 8);
+    final normals = Bytes.alloc(24 * 8);
+    final indices = Bytes.alloc(36 * 4);
     for (i in 0...24) vertices.setDouble(i * 8, values[i]);
     for (i in 0...8) {
-      var x = values[i * 3], y = values[i * 3 + 1], z = values[i * 3 + 2] - 0.075;
-      var length = Math.sqrt(x * x + y * y + z * z);
+      final x = values[i * 3];
+      final y = values[i * 3 + 1];
+      final z = values[i * 3 + 2] - 0.075;
+      final length = Math.sqrt(x * x + y * y + z * z);
       normals.setDouble(i * 24, x / length);
       normals.setDouble(i * 24 + 8, y / length);
       normals.setDouble(i * 24 + 16, z / length);
     }
     for (i in 0...36) indices.setInt32(i * 4, faces[i]);
-    var volume = 0.04 * 0.04 * 0.15;
-    var inertia = [
+    final volume = 0.04 * 0.04 * 0.15;
+    final inertia = [
       (0.04 * 0.04 + 0.15 * 0.15) / 12,
       0.0,
       0.0,
@@ -203,21 +211,21 @@ class ComparisonProject {
     };
   }
   public static function withTool(scene:SceneArtifactData):SceneArtifactData {
-    var definition:AssemblyDefinition = SceneDefinitions.of(scene);
-    var terminal = [for (occurrence in definition.occurrences) for (component in definition.definitions)
+    final definition:AssemblyDefinition = SceneDefinitions.of(scene);
+    final terminal = [for (occurrence in definition.occurrences) for (component in definition.definitions)
       if (component.id == occurrence.definition && component.robotFlangeConnector != null) occurrence];
     if (terminal.length != 1) throw "Comparison source needs exactly one flange";
-    var flange = terminal[0];
-    var component = [for (d in definition.definitions) if (d.id == flange.definition) d][0];
-    var flangeConnector = component.robotFlangeConnector;
+    final flange = terminal[0];
+    final component = [for (d in definition.definitions) if (d.id == flange.definition) d][0];
+    final flangeConnector = component.robotFlangeConnector;
     if (flangeConnector == null) throw "Comparison source flange has no connector";
-    var connector = [for (c in component.connectors) if (c.name == flangeConnector) c][0];
-    var factor = 1 / scene.metresPerUnit;
-    var part = tool("comparison-tool");
+    final connector = [for (c in component.connectors) if (c.name == flangeConnector) c][0];
+    final factor = 1 / scene.metresPerUnit;
+    final part = tool("comparison-tool");
     part.vertices = streamScaled(part.vertices, factor);
     part.volume = (part.volume ?? throw "Comparison tool needs a geometric volume") * Math.pow(factor, 3);
     part.centerOfMass = [0.0, 0.0, 0.075 * factor];
-    var inertia = part.inertia;
+    final inertia = part.inertia;
     if (inertia == null) throw "Comparison tool needs a geometric inertia";
     part.inertia = [for (v in inertia) v * Math.pow(factor, 5)];
     // The physical mass/inertia fields are already SI and remain unchanged.
@@ -226,7 +234,7 @@ class ComparisonProject {
       id: part.id,
       connectors: [
         {name: "origin", frame: AssemblyFrames.identity()},
-        {name: "tcp", frame: scaled(new AssemblyFrame(0, 0, 0.15, 0, 0, 0, 1), factor)}
+        {name: "tcp", frame: scaled(AssemblyFrame(0, 0, 0.15, 0, 0, 0, 1), factor)}
       ]
     });
     definition.occurrences.push({
@@ -242,7 +250,7 @@ class ComparisonProject {
       parentConnector: flangeConnector,
       child: part.id,
       childConnector: "origin",
-      axis: new AssemblyVector(0, 0, 1),
+      axis: AssemblyVector(0, 0, 1),
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0
     });
@@ -250,9 +258,9 @@ class ComparisonProject {
   }
   public static function append(target:SceneArtifactData,
       source:SceneArtifactData, prefix:String, mount:AssemblyFrame):Void {
-    var definition:AssemblyDefinition = SceneDefinitions.of(source);
-    var out:AssemblyDefinition = SceneDefinitions.of(target);
-    var factor = source.metresPerUnit;
+    final definition:AssemblyDefinition = SceneDefinitions.of(source);
+    final out:AssemblyDefinition = SceneDefinitions.of(target);
+    final factor = source.metresPerUnit;
     if ((definition.assemblies != null
       && definition.assemblies.length > 0) || (definition.couplings != null && definition.couplings.length > 0)
       || (definition.actuators != null && definition.actuators.length > 0) || (definition.mates != null
@@ -262,7 +270,7 @@ class ComparisonProject {
     for (part in source.parts) {
       part.id = prefix + part.id;
       part.vertices = streamScaled(part.vertices, factor);
-      var edgeSegments = part.edgeSegments;
+      final edgeSegments = part.edgeSegments;
       if (edgeSegments != null) part.edgeSegments = streamScaled(edgeSegments, factor);
       if (part.volume != null) part.volume = part.volume * Math.pow(factor, 3);
       if (part.centerOfMass != null) part.centerOfMass = [for (v in part.centerOfMass) v * factor];
@@ -297,17 +305,17 @@ class ComparisonProject {
     }
   }
   public static function scene(mounting:String = "floor"):SceneArtifactData {
-    var rotation = switch mounting {
+    final rotation = switch mounting {
       case "floor":
         AssemblyFrames.identity();
       case "wall":
-        new AssemblyFrame(0.0, 0.0, 1.1, Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5));
+        AssemblyFrame(0.0, 0.0, 1.1, Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5));
       case "ceiling":
-        new AssemblyFrame(0.0, 0.0, 1.5, 1.0, 0.0, 0.0, 0.0);
+        AssemblyFrame(0.0, 0.0, 1.5, 1.0, 0.0, 0.0, 0.0);
       default:
         throw "Unknown comparison mounting";
     };
-    var target:SceneArtifactData = {
+    final target:SceneArtifactData = {
       lengthUnit: "m",
       metresPerUnit: 1,
       parts: [],
@@ -324,25 +332,25 @@ class ComparisonProject {
         "Identical 40 x 40 x 150 mm / 1 kg tool envelope; mounting adapter and drive dynamics unqualified."
       ]
     };
-    var ids = ["zeroerr", "ur5e", "fairino5_v6"];
+    final ids = ["zeroerr", "ur5e", "fairino5_v6"];
     for (i in 0...ids.length) {
-      var raw = source(ids[i]);
-      var report = StudyInput.read(ROOT + "/comparison/" + ids[i] + "-task.json");
+      final raw = source(ids[i]);
+      final report = StudyInput.read(ROOT + "/comparison/" + ids[i] + "-task.json");
       if (report.string("sourceFingerprint")
         != ComparisonReview.fingerprint(raw)) {
         throw "Stale comparison task; rerun --comparison";
       }
-      var source = withTool(raw);
-      var placement = new AssemblyFrame(rotation.x + (i - 1) * 1.2, rotation.y, rotation.z, rotation.qx, rotation.qy,
+      final source = withTool(raw);
+      final placement = AssemblyFrame(rotation.x + (i - 1) * 1.2, rotation.y, rotation.z, rotation.qx, rotation.qy,
         rotation.qz, rotation.qw);
       append(target, source, ids[i] + "/", placement);
     }
     AssemblyDefinitionCodec.validate(SceneDefinitions.of(target));
-    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(target));
+    final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(target));
     for (id in ids) {
-      var q = taskSamples(id)[0];
-      var merged:AssemblyDefinition = SceneDefinitions.of(target);
-      var moving = [for (j in merged.joints) if (j.id.startsWith(id + "/") && j.type != "fixed") j];
+      final q = taskSamples(id)[0];
+      final merged:AssemblyDefinition = SceneDefinitions.of(target);
+      final moving = [for (j in merged.joints) if (j.id.startsWith(id + "/") && j.type != "fixed") j];
       for (i in 0...moving.length) state.setJoint(moving[i].id, q[i]);
     }
     target.assemblyState = state.record();

@@ -38,20 +38,15 @@ private typedef SolvedInsertion = {
 
 /** Unpublished occurrence. Only detached geometry measurements survive preview generation. */
 class PartInsertion implements std.Observable {
-  final view:RecipeProjection;
-  final parts:Map<String, String>;
   final previewSource:RecipeDocument;
   final supports:Map<Int, Null<Float>> = [];
   /** Roll, pitch and yaw at which `supports` were measured. */
   var supportAngles:Array<Float> = [0.0, 0.0, 0.0];
   public private(set) var mates:Array<Null<PendingFace>> = [null, null, null];
-  final box:Array<Array<Float>>;
   /** Detached display mesh of the new part, in scene metres about its authored origin. */
   public final geometry:GeometryData;
   /** Detached exact solid in millimetres about its authored origin, or why there is none. */
   final solid:std.Result<Bytes, String>;
-  public final label:String;
-  public final id:String;
   /** World x, y, z in millimetres and yaw in degrees. */
   public private(set) var pose:Array<Float> = [0.0, 0.0, 0.0, 0.0];
   public private(set) var roll:Float = 0.0;
@@ -72,17 +67,13 @@ class PartInsertion implements std.Observable {
     }
   }
 
-  function new(view:RecipeProjection, id:String, label:String, parts:Map<String, String>,
-      box:Array<Array<Float>>, geometry:GeometryData, source:RecipeDocument, found:Array<FoundCylinder>,
+  function new(final view:RecipeProjection, public final id:String, public final label:String,
+      final parts:Map<String, String>,
+      final box:Array<Array<Float>>, geometry:GeometryData, source:RecipeDocument, found:Array<FoundCylinder>,
       solid:std.Result<Bytes, String>) {
     this.solid = solid;
     this.geometry = geometry;
     previewSource = source;
-    this.view = view;
-    this.id = id;
-    this.label = label;
-    this.parts = parts;
-    this.box = box;
     cylinders = found;
   }
 
@@ -98,14 +89,15 @@ class PartInsertion implements std.Observable {
       defer preview.dispose();
       final shape = preview.occurrenceInstance(proposal.id).shape();
       final bounds = shape.bounds();
-      final low = bounds.get_min(), high = bounds.get_max();
+      final low = bounds.get_min();
+      final high = bounds.get_max();
       final box = [for (i in 0...8) [
         (i & 1) == 0 ? low.get_x() : high.get_x(),
         (i & 2) == 0 ? low.get_y() : high.get_y(),
         (i & 4) == 0 ? low.get_z() : high.get_z()
       ]];
       final geometry = CadSceneGeometry.fromMesh(shape.tessellate(0.08, 0.4), shape, [0.0, 0.0, 0.0]);
-      return Ok(new PartInsertion(view, proposal.id, link.label, item.parts, box, geometry, source,
+      return Ok(PartInsertion(view, proposal.id, link.label, item.parts, box, geometry, source,
         findCylinders(preview, proposal.id), detach(shape)));
     } catch (error:Exception) return Err(error.message);
   }
@@ -169,7 +161,7 @@ class PartInsertion implements std.Observable {
       for (i => name in ["roll", "pitch", "yaw"]) {
         source = switch source.setPlacement(id, name, angles[i]) {
           case Ok(value): value;
-          case Err(reason): throw new Exception(reason);
+          case Err(reason): throw Exception(reason);
         };
       }
       final preview = RecipeProjection.prepare(source, null);
@@ -256,8 +248,9 @@ class PartInsertion implements std.Observable {
       final angles = RecipeDocument.orientationAngles(after.placementPose(id).location.plane);
       final next = [for (i in 0...3) settle(origin[i], pose[i])];
       next.push(settleAngle(angles[2], pose[3]));
-      final nextRoll = settleAngle(angles[0], roll), nextPitch = settleAngle(angles[1], pitch);
-      final line = after.travelVector(id) ?? throw new Exception("Missing cylinder travel");
+      final nextRoll = settleAngle(angles[0], roll);
+      final nextPitch = settleAngle(angles[1], pitch);
+      final line = after.travelVector(id) ?? throw Exception("Missing cylinder travel");
       solved = {source: mated, mate: mate, travel: line, authoredAngles: original};
       pose = next;
       roll = nextRoll;
@@ -267,11 +260,11 @@ class PartInsertion implements std.Observable {
   }
 
   function mateOf(source:RecipeDocument):CoaxialMate
-    return source.coaxialMates().find(mate -> mate.child == id) ?? throw new Exception("Missing concentric mate");
+    return source.coaxialMates().find(mate -> mate.child == id) ?? throw Exception("Missing concentric mate");
 
   /** Only the origin matters: freeing an offset authors the current travel coordinate from it. */
   function posePlacement():Placement
-    return new Placement(new Plane(new Vector(pose[0], pose[1], pose[2]), Vector.X(), Vector.Z()));
+    return Placement(Plane(Vector(pose[0], pose[1], pose[2]), Vector.X(), Vector.Z()));
 
   /** The part stays where the mate put it, tilt included, as a free placement. */
   public function releaseCylinder():Void {
@@ -329,7 +322,7 @@ class PartInsertion implements std.Observable {
   public function corners():Array<Array<Float>> {
     final rotation = rotation();
     return [for (p in box) {
-      final point = rotation.rotate(new Vec3(p[0], p[1], p[2]));
+      final point = rotation.rotate(Vec3(p[0], p[1], p[2]));
       [pose[0] + point.x, pose[1] + point.y, pose[2] + point.z];
     }];
   }
@@ -338,30 +331,32 @@ class PartInsertion implements std.Observable {
 
   /** World millimetre box around the solid at the current pose. Throws without a solid, so a check cannot be clear. */
   internal function solidBox():PartBox {
-    if (solid is Err(reason)) throw new Exception(reason);
+    if (solid is Err(reason)) throw Exception(reason);
     final points = corners();
-    final low = points[0].copy(), high = points[0].copy();
+    final low = points[0].copy();
+    final high = points[0].copy();
     for (point in points) {
       for (axis in 0...3) {
         low[axis] = Math.min(low[axis], point[axis]);
         high[axis] = Math.max(high[axis], point[axis]);
       }
     }
-    return new PartBox(low[0], low[1], low[2], high[0], high[1], high[2]);
+    return PartBox(low[0], low[1], low[2], high[0], high[1], high[2]);
   }
 
   /** The exact solid at the current pose, in world millimetres. The caller closes it. */
   internal function placedSolid():cadkit.Shape {
     final bytes = switch solid {
       case Ok(value): value;
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
     };
     final local = cadkit.Shape.fromBytes(bytes);
     defer local.close();
     final turn = rotation();
-    final x = turn.rotate(new Vec3(1, 0, 0)), z = turn.rotate(new Vec3(0, 0, 1));
-    return new Location(new Plane(new Vector(pose[0], pose[1], pose[2]), new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z))).apply(local);
+    final x = turn.rotate(Vec3(1, 0, 0));
+    final z = turn.rotate(Vec3(0, 0, 1));
+    return Location(Plane(Vector(pose[0], pose[1], pose[2]), Vector(x.x, x.y, x.z),
+      Vector(z.x, z.y, z.z))).apply(local);
   }
 
   /** Build a free placement or start a new cylinder pair. Face mates claim their axes first. */

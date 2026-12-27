@@ -34,7 +34,7 @@ class MachineAssemblyMechanical {
 
   public static function addDesignRequirement(assembly:MachineAssembly,
       requirement:machinekit.design.DesignRequirement):Void {
-    var id = machinekit.design.DesignRequirements.id(requirement);
+    final id = machinekit.design.DesignRequirements.id(requirement);
     if (id == null || id == "") throw "Design requirement needs an id";
     InstancePath.segment(id);
     for (r in assembly.designRequirementList) {
@@ -52,7 +52,7 @@ class MachineAssemblyMechanical {
     for (i in 0...assembly.designRequirementList.length) {
       switch assembly.designRequirementList[i] {
         case ServiceRemoval(name, _, _, _, _) if (name == id):
-          var taken = assembly.designRequirementList.splice(i, 1)[0];
+          final taken = assembly.designRequirementList.splice(i, 1)[0];
           assembly.changed();
           return machinekit.design.DesignRequirements.copy(taken, same);
         case _:
@@ -67,7 +67,7 @@ class MachineAssemblyMechanical {
     for (i in 0...assembly.designRequirementList.length) {
       switch assembly.designRequirementList[i] {
         case ServiceRemoval(name, movers, legs, prerequisites, at) if (name == id):
-          var combined = prerequisites.copy();
+          final combined = prerequisites.copy();
           for (member in off) {
             if (!combined.contains(member)) combined.push(member);
           }
@@ -88,12 +88,12 @@ class MachineAssemblyMechanical {
   public static function replaceComponent(assembly:MachineAssembly,
       id:String,
       component:MachineComponent):Void {
-    var entry = assembly.mechanical.member(id);
+    final entry = assembly.mechanical.member(id);
     if (entry == null || component == null) throw 'Cannot replace unknown local member "$id"';
     // Preserve the interface used by this assembly before mutating the member.
     for (connector in entry.component.connectors()) component.connector(connector.name);
     for (port in entry.component.ports()) {
-      var replacement = component.port(port.name);
+      final replacement = component.port(port.name);
       if (replacement.kind != port.kind
         || replacement.role != port.role || !machinekit.component.PortInterfaces.compatible(replacement.iface,
         port.iface)) {
@@ -150,11 +150,11 @@ class MachineAssemblyMechanical {
       }
       InstancePath.segment(id);
       checkedGroup(path);
-      var exposedPorts = assembly.services.exposures.length;
+      final exposedPorts = assembly.services.exposures.length;
       child.copyInto(assembly);
       assembly.services.exposures.truncate(exposedPorts);
       for (memberId in child.mechanical.order) {
-        var local = child.memberGroups.get(memberId);
+        final local = child.memberGroups.get(memberId);
         assignGroup(assembly, memberId, local == null || local == "Ungrouped" ? path : path + "/" + local);
       }
       assembly.changed();
@@ -208,11 +208,11 @@ class MachineAssemblyMechanical {
       throw "A stated joint jerk ceiling needs a finite nonnegative value and nonempty source";
     }
     for (i in 0...assembly.mechanical.joints.length) {
-      var joint = assembly.mechanical.joints[i];
+      final joint = assembly.mechanical.joints[i];
       if (joint.id == jointId) {
         if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type))
           throw 'Assembly joint "$jointId" needs a scalar tree coordinate for its jerk ceiling';
-        var limits = joint.limits;
+        final limits = joint.limits;
         assembly.mechanical.joints[i] = {
           id: joint.id,
           type: joint.type,
@@ -252,7 +252,7 @@ class MachineAssemblyMechanical {
 
   public static function setPassive(assembly:MachineAssembly, jointId:String, passive:Bool = true):Void {
     for (i in 0...assembly.mechanical.joints.length) {
-      var joint = assembly.mechanical.joints[i];
+      final joint = assembly.mechanical.joints[i];
       if (joint.id == jointId) {
         if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
           || (passive && joint.driven == true)) {
@@ -304,7 +304,7 @@ class MachineAssemblyMechanical {
       stop:materia.assembly.AssemblyJointStop):Void {
     AssemblyDefinitionCodec.validateStop(stop, jointId);
     for (i in 0...assembly.mechanical.joints.length) {
-      var joint = assembly.mechanical.joints[i];
+      final joint = assembly.mechanical.joints[i];
       if (joint.id == jointId) {
         if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
           || joint.limits.lower == null || joint.limits.upper == null || joint.limits.lower
@@ -360,7 +360,7 @@ class MachineAssemblyMechanical {
       || target == null || target == "") {
       throw 'Assembly coupling "$id" needs source and target';
     }
-    var coupling:materia.assembly.AssemblyDefinition.AssemblyJointCoupling = {
+    final coupling:materia.assembly.AssemblyDefinition.AssemblyJointCoupling = {
       id: id,
       source: source,
       target: target,
@@ -414,7 +414,7 @@ class MachineAssemblyMechanical {
   }
 
   public static function connectorNames(assembly:MachineAssembly):Array<String> {
-    var result = [for (entry in assembly.mechanical.connectorExposures) entry.name];
+    final result = [for (entry in assembly.mechanical.connectorExposures) entry.name];
     for (entry in assembly.mechanical.subassemblies) {
       for (name in connectorNames(entry.assembly)) {
         result.push(entry.id
@@ -435,9 +435,9 @@ class MachineAssemblyMechanical {
         };
       }
     }
-    var split = name.splitOnce("/");
+    final split = name.splitOnce("/");
     if (split != null && split.before != "") {
-      var entry = assembly.mechanical.subassembly(split.before);
+      final entry = assembly.mechanical.subassembly(split.before);
       if (entry != null) return connector(entry.assembly, split.after, MachineAssembly.join(prefix, entry.id));
     }
     throw 'Missing assembly connector "$name"';
@@ -451,10 +451,12 @@ class MachineAssemblyMechanical {
       toPort:String,
       ?line:BomItem,
       lineMass:AssemblyBomMass = Unknown):Void {
-    var from = assembly.resolvePort(fromInstance, fromPort), to = assembly.resolvePort(toInstance, toPort);
-    var first = assembly.requirePort(from), second = assembly.requirePort(to);
+    var from = assembly.resolvePort(fromInstance, fromPort);
+    var to = assembly.resolvePort(toInstance, toPort);
+    final first = assembly.requirePort(from);
+    final second = assembly.requirePort(to);
     if ((first.role == Consumer && second.role != Consumer) || (first.role == Passive && second.role == Supply)) {
-      var old = from;
+      final old = from;
       from = to;
       to = old;
     }

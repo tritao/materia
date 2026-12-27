@@ -14,12 +14,15 @@ class EllipseCam extends ShapedCam {
   }
 
   override function rho(phi:Float):Float {
-    var c = Math.cos(phi), s = Math.sin(phi);
+    final c = Math.cos(phi);
+    final s = Math.sin(phi);
     return a * b / Math.sqrt(b * b * c * c + a * a * s * s);
   }
 
   override function drho(phi:Float):Float {
-    var c = Math.cos(phi), s = Math.sin(phi), q = b * b * c * c + a * a * s * s;
+    final c = Math.cos(phi);
+    final s = Math.sin(phi);
+    final q = b * b * c * c + a * a * s * s;
     return -a * b * (a * a - b * b) * Math.sin(2 * phi) / (2 * q * Math.sqrt(q));
   }
 }

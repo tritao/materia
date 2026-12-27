@@ -68,7 +68,7 @@ class MatesAndPressBrakeProjectTests {
     final descriptors = generated.faceDescriptorsByDefinition;
     check(descriptors != null && descriptors.exists("plate") && descriptors.exists("pin"),
       "the project describes its faces");
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -81,10 +81,10 @@ class MatesAndPressBrakeProjectTests {
       generated.robotMotions,
       descriptors);
     check(session.assemblyMateStatus() == null, "a project without mates shows no mate status");
-    final top = describedFace(Present.of(descriptors), "plate", "plane", 1),
-      bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
-    final base = describedFace(Present.of(descriptors), "pin", "plane", -1),
-      side = describedFace(Present.of(descriptors), "pin", "axis", 0);
+    final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
+    final bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
+    final base = describedFace(Present.of(descriptors), "pin", "plane", -1);
+    final side = describedFace(Present.of(descriptors), "pin", "axis", 0);
 
     final seat = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
     final seated = session.assemblyMateResult;
@@ -106,7 +106,7 @@ class MatesAndPressBrakeProjectTests {
 
     final output = "/tmp/materia-pin-plate-mates-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     reopened.open(output);
     check(reopened.assemblyMates.mates.length == 2, "the mates survive a save and reopen");
     check(reopened.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
@@ -135,11 +135,11 @@ class MatesAndPressBrakeProjectTests {
    */
   static function checkFaceRenumbering(manifest:String, generated:app.blueprint.GeneratedAssemblyScene):Void {
     final descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    final top = describedFace(descriptors, "plate", "plane", 1),
-      bottom = describedFace(descriptors, "plate", "plane", -1);
+    final top = describedFace(descriptors, "plate", "plane", 1);
+    final bottom = describedFace(descriptors, "plate", "plane", -1);
     final base = describedFace(descriptors, "pin", "plane", -1);
     final name = "face" + top;
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -179,7 +179,7 @@ class MatesAndPressBrakeProjectTests {
     check(refused, "a taken name does not stand in for missing descriptors");
 
     // The edit itself, against the renumbered faces.
-    session.assemblyFaceDescriptors = new Map();
+    session.assemblyFaceDescriptors = Map();
     final before = session.assemblyMates;
     refused = false;
     try session.addAssemblyFaceMate(AssemblyMateKind.Parallel, "project:plate", top, "project:pin", base)
@@ -197,7 +197,7 @@ class MatesAndPressBrakeProjectTests {
     expectFaces(session.assemblyMates, "added");
     final output = "/tmp/materia-pin-plate-faces-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     reopened.open(output);
     std.fs.Files.delete(output).unwrap();
     // Reopening rebuilds the project, which numbers the faces as it first did.
@@ -216,7 +216,7 @@ class MatesAndPressBrakeProjectTests {
       final record = Present.of(entry.asObject());
       final index = record.int("index");
       std.json.JsonValue.Object(std.json.JsonObject.of([for (field in record) field.name == "index"
-        ? new std.json.JsonField("index",
+        ? std.json.JsonField("index",
         std.json.JsonValue.Integer(std.Int64.ofInt(index == a ? b : index == b ? a : Present.of(index)))) : field]));
     }]));
   }
@@ -235,7 +235,7 @@ class MatesAndPressBrakeProjectTests {
    */
   static function checkDragLifecycle(manifest:String, generated:app.blueprint.GeneratedAssemblyScene):Void {
     final descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -244,13 +244,14 @@ class MatesAndPressBrakeProjectTests {
       generated.localCentersByDefinition,
       generated.metresPerUnit,
       generated.physical,
-      cadkit.parametric.DocumentCodec.encode(new cadkit.parametric.Document()),
+      cadkit.parametric.DocumentCodec.encode(cadkit.parametric.Document()),
       generated.robotMotions,
       descriptors);
     final unit = generated.metresPerUnit;
-    final top = describedFace(Present.of(descriptors), "plate", "plane", 1),
-      bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
-    final base = describedFace(descriptors, "pin", "plane", -1), side = describedFace(descriptors, "pin", "axis", 0);
+    final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
+    final bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
+    final base = describedFace(descriptors, "pin", "plane", -1);
+    final side = describedFace(descriptors, "pin", "axis", 0);
     session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
     session.addAssemblyFaceMate(AssemblyMateKind.Coaxial, "project:plate", bore, "project:pin", side);
 
@@ -264,7 +265,8 @@ class MatesAndPressBrakeProjectTests {
       [35 * unit, 20 * unit, 20 * unit]));
     function pull(drag:app.project.SceneAssemblyDrag):Void drag.update(30 * unit, 25 * unit, 20 * unit);
     function exercise(kind:String):Void {
-      final state = recorded(), revision = session.document.revision;
+      final state = recorded();
+      final revision = session.document.revision;
       final drag = start();
       pull(drag);
       check(live() != state && recorded() == state, kind + " drag did not preview");
@@ -277,7 +279,8 @@ class MatesAndPressBrakeProjectTests {
       // A generator refresh keeps the overlay and drops the drag that started before it.
       final stale = start();
       pull(stale);
-      final mates = session.assemblyMates.mates.length, joints = session.assemblyMates.joints.length;
+      final mates = session.assemblyMates.mates.length;
+      final joints = session.assemblyMates.joints.length;
       ProjectPersistence.refreshRecipeScene(session);
       check(session.assemblyMates.mates.length == mates && session.assemblyMates.joints.length == joints,
         kind + " overlay was lost on refresh");
@@ -332,7 +335,7 @@ class MatesAndPressBrakeProjectTests {
    */
   static function checkMateJoint(manifest:String, generated:app.blueprint.GeneratedAssemblyScene):Void {
     final descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -344,9 +347,10 @@ class MatesAndPressBrakeProjectTests {
       generated.recipeDocument,
       generated.robotMotions,
       descriptors);
-    final top = describedFace(Present.of(descriptors), "plate", "plane", 1),
-      bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
-    final base = describedFace(descriptors, "pin", "plane", -1), side = describedFace(descriptors, "pin", "axis", 0);
+    final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
+    final bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
+    final base = describedFace(descriptors, "pin", "plane", -1);
+    final side = describedFace(descriptors, "pin", "axis", 0);
     session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
     final single = session.assemblyMateJoint("project:pin");
     check(single != null && single.type == null, "one planar mate is not a joint");
@@ -369,10 +373,11 @@ class MatesAndPressBrakeProjectTests {
 
     final output = "/tmp/materia-pin-plate-joint-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     reopened.open(output);
     std.fs.Files.delete(output).unwrap();
-    final reopenedDefinition = reopened.projectAssemblyDefinition, reopenedState = reopened.projectAssemblyState;
+    final reopenedDefinition = reopened.projectAssemblyDefinition;
+    final reopenedState = reopened.projectAssemblyState;
     if (reopenedDefinition == null || reopenedState == null) throw "the reopened project has no assembly";
     check([for (joint in reopenedDefinition.joints) if (joint.id == jointId) joint].length == 1,
       "the joint survives a save and reopen");
@@ -439,10 +444,10 @@ class MatesAndPressBrakeProjectTests {
         defaultValue: joint.defaultValue
       });
     }
-    final authored = new ProjectAssemblyMates(overlay.connectors, overlay.mates, joints).encode();
+    final authored = ProjectAssemblyMates(overlay.connectors, overlay.mates, joints).encode();
     function reopen(text:String):ProjectDocumentSession {
       std.fs.Files.writeText(output, text).unwrap();
-      final next = new ProjectDocumentSession(false);
+      final next = ProjectDocumentSession(false);
       try next.open(output) catch (error:Exception) {
         next.dispose();
         throw error;
@@ -463,20 +468,22 @@ class MatesAndPressBrakeProjectTests {
     }
 
     final healthy = reopen(withProjectFields(converted, [
-      new std.json.JsonField("assemblyMates", std.json.JsonValue.Text(authored)),
-      new std.json.JsonField("assemblyDependentJoints", std.json.JsonValue.List([std.json.JsonValue.Text(jointId)]))
+      std.json.JsonField("assemblyMates", std.json.JsonValue.Text(authored)),
+      std.json.JsonField("assemblyDependentJoints", std.json.JsonValue.List([std.json.JsonValue.Text(jointId)]))
     ]));
     expectJoint(healthy, "before the component is lost");
     healthy.save(output);
     healthy.dispose();
-    final valid = std.fs.Files.readText(output).unwrap(), before = savedProject(valid);
-    final state = Present.of(before.assemblyState), dependents = Present.of(before.assemblyDependentJoints);
+    final valid = std.fs.Files.readText(output).unwrap();
+    final before = savedProject(valid);
+    final state = Present.of(before.assemblyState);
+    final dependents = Present.of(before.assemblyDependentJoints);
     check(dependents.length == 1 && dependents[0] == jointId, 'the dependent choice is saved: $dependents');
 
     // Only the pin's connectors lose their component; the generator, state and dependent choice are untouched.
     final lost = missingComponent(ProjectAssemblyMates.decode(authored)).encode();
     final degraded = reopen(withProjectFields(valid,
-      [new std.json.JsonField("assemblyMates", std.json.JsonValue.Text(lost))]));
+      [std.json.JsonField("assemblyMates", std.json.JsonValue.Text(lost))]));
     final problem = degraded.assemblyMateProblem;
     check(problem != null && problem.contains("lost-pin"), 'the lost component is reported: $problem');
     check(Present.of(degraded.projectAssemblyDefinition).joints.length == 0, "the unresolved joint is not installed");
@@ -487,10 +494,11 @@ class MatesAndPressBrakeProjectTests {
       "the unresolved overlay is kept in the session");
     degraded.save(output);
     degraded.dispose();
-    final resaved = std.fs.Files.readText(output).unwrap(), after = savedProject(resaved);
-    final keptMates = after.assemblyMates,
-      keptState = after.assemblyState,
-      keptDependents = after.assemblyDependentJoints;
+    final resaved = std.fs.Files.readText(output).unwrap();
+    final after = savedProject(resaved);
+    final keptMates = after.assemblyMates;
+    final keptState = after.assemblyState;
+    final keptDependents = after.assemblyDependentJoints;
     check(keptMates != null && CanonicalJson.encodeText(keptMates) == CanonicalJson.encodeText(lost),
       'a save keeps the unresolved overlay: $keptMates');
     check(keptState != null && CanonicalJson.encodeText(keptState) == CanonicalJson.encodeText(state),
@@ -500,7 +508,7 @@ class MatesAndPressBrakeProjectTests {
 
     // Repair the file the degraded session wrote, not the original.
     final repaired = reopen(withProjectFields(resaved,
-      [new std.json.JsonField("assemblyMates", std.json.JsonValue.Text(authored))]));
+      [std.json.JsonField("assemblyMates", std.json.JsonValue.Text(authored))]));
     expectJoint(repaired, "once the component is back");
     repaired.dispose();
 
@@ -509,17 +517,17 @@ class MatesAndPressBrakeProjectTests {
     check(corrupt != state, "the state names the joint");
     var refused = false;
     try reopen(withProjectFields(valid,
-      [new std.json.JsonField("assemblyState", std.json.JsonValue.Text(corrupt))])).dispose() catch (_:Exception)
+      [std.json.JsonField("assemblyState", std.json.JsonValue.Text(corrupt))])).dispose() catch (_:Exception)
       refused = true;
     check(refused, "a state with an unknown joint is refused when the overlay fits");
     refused = false;
-    try reopen(withProjectFields(resaved, [new std.json.JsonField("assemblyState",
+    try reopen(withProjectFields(resaved, [std.json.JsonField("assemblyState",
       std.json.JsonValue.Text(corrupt))])).dispose() catch (_:Exception) refused = true;
     check(refused, "A stale overlay masked unrelated corrupt state");
   }
 
   static function missingComponent(overlay:ProjectAssemblyMates):ProjectAssemblyMates
-    return new ProjectAssemblyMates([for (added in overlay.connectors) {
+    return ProjectAssemblyMates([for (added in overlay.connectors) {
       component: added.component == "pin" ? "lost-pin" : added.component,
       connector: added.connector
     }], overlay.mates, overlay.joints);
@@ -538,7 +546,7 @@ class MatesAndPressBrakeProjectTests {
     final fields = [for (field in project) if (![for (change in changes) change.name].contains(field.name)) field];
     for (change in changes) fields.push(change);
     return std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([for (field in root) field.name
-      == "project" ? new std.json.JsonField("project",
+      == "project" ? std.json.JsonField("project",
       std.json.JsonValue.Object(std.json.JsonObject.of(fields))) : field])));
   }
 
@@ -549,7 +557,7 @@ class MatesAndPressBrakeProjectTests {
    */
   static function checkMatePick(manifest:String, generated:app.blueprint.GeneratedAssemblyScene):Void {
     final descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -562,15 +570,15 @@ class MatesAndPressBrakeProjectTests {
       generated.robotMotions,
       descriptors);
     check(session.canMateFaces(), "a project with described faces can be mated");
-    final top = describedFace(Present.of(descriptors), "plate", "plane", 1),
-      side = describedFace(Present.of(descriptors), "pin", "axis", 0);
+    final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
+    final side = describedFace(Present.of(descriptors), "pin", "axis", 0);
     final base = describedFace(Present.of(descriptors),
-      "pin", "plane", -1),
-      bottom = describedFace(descriptors, "plate", "plane", -1);
-    final stale = new MatePickTool(session, AssemblyMateKind.Planar);
+      "pin", "plane", -1);
+    final bottom = describedFace(descriptors, "plate", "plane", -1);
+    final stale = MatePickTool(session, AssemblyMateKind.Planar);
     stale.pick("project:plate", top);
     session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
-    final beforeUndo = new MatePickTool(session, AssemblyMateKind.Planar);
+    final beforeUndo = MatePickTool(session, AssemblyMateKind.Planar);
     beforeUndo.pick("project:plate", top);
     check(session.document.undo(), "Could not undo the intervening mate");
     for (pending in [stale, beforeUndo]) {
@@ -578,7 +586,7 @@ class MatesAndPressBrakeProjectTests {
       check(!pending.finished && pending.message.contains("Restart") && session.assemblyMates.mates.length == 0,
         "An old face pick survived a mate change and undo");
     }
-    final tool = new MatePickTool(session, AssemblyMateKind.Planar);
+    final tool = MatePickTool(session, AssemblyMateKind.Planar);
     tool.pick("project:pin", side);
     check(tool.message.contains("cannot use"), 'a cylinder is refused for a planar mate: ${tool.message}');
     tool.pick(null, -1);
@@ -596,7 +604,7 @@ class MatesAndPressBrakeProjectTests {
     session.scene.select("project:pin");
     final row = [for (property in session.scene.properties()) if (property.id == "assembly-mate:" + mateId) property];
     check(row.length == 1, "the pin's inspector lists its mate");
-    final result = new PropertyBinding(row[0], session.scene.context()).apply(PropertyValue.Bool(false));
+    final result = PropertyBinding(row[0], session.scene.context()).apply(PropertyValue.Bool(false));
     check(session.assemblyMates.mates.length == 0, 'clearing the mate removes it ($result)');
     check(session.document.undo() && session.assemblyMates.mates.length == 1, "and undo brings it back");
   }
@@ -607,16 +615,19 @@ class MatesAndPressBrakeProjectTests {
    * cannot be dragged.
    */
   static function checkMateDrag(session:ProjectDocumentSession, metresPerUnit:Float, pinBase:Int):Void {
-    final pending = new MatePickTool(session, AssemblyMateKind.Planar);
+    final pending = MatePickTool(session, AssemblyMateKind.Planar);
     pending.pick("project:pin", pinBase);
-    final definition = session.projectAssemblyDefinition, record = session.projectAssemblyState;
+    final definition = session.projectAssemblyDefinition;
+    final record = session.projectAssemblyState;
     check(definition != null && record != null, "the mated assembly has a state");
-    final pose = new AssemblyState(Present.of(definition), record).worldPose("pin");
+    final pose = AssemblyState(Present.of(definition), record).worldPose("pin");
     final grab = AssemblyFrames.transformPoint(pose, 5, 0, 15);
     final drag = session.beginAssemblyDrag("project:pin",
       [grab.x * metresPerUnit, grab.y * metresPerUnit, grab.z * metresPerUnit]);
     check(drag != null, "a mated pin can be dragged");
-    final dx = grab.x - 30, dy = grab.y - 20, turn = 0.8;
+    final dx = grab.x - 30;
+    final dy = grab.y - 20;
+    final turn = 0.8;
     final target = [
       30 + dx * Math.cos(turn) - dy * Math.sin(turn),
       20 + dx * Math.sin(turn) + dy * Math.cos(turn),
@@ -634,12 +645,12 @@ class MatesAndPressBrakeProjectTests {
     pending.pick("project:pin", pinBase);
     check(pending.message == "Pick a face of another part", "Moving the pin invalidated a valid first pick");
     expectPin(session, 30, 20, 10, "the dragged pin stays in the bore");
-    final turned = new AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
+    final turned = AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
     final moved = AssemblyFrames.transformPoint(turned, 5, 0, 15);
     check(Math.abs(moved.x - target[0]) < 0.5 && Math.abs(moved.y - target[1]) < 0.5,
       'the grabbed point went round to the cursor: ${moved.x}, ${moved.y} for ${target[0]}, ${target[1]}');
     check(session.document.undo(), "the drag undoes");
-    final back = new AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
+    final back = AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
     check(Math.abs(back.qz - pose.qz) < 1e-9 && Math.abs(back.qw - pose.qw) < 1e-9, "undo turns the pin back");
     check(session.document.redo(), "and redoes");
     check(session.beginAssemblyDrag("project:plate", [0.03, 0.02, 0.01]) == null, "the grounded plate is not dragged");
@@ -664,9 +675,10 @@ class MatesAndPressBrakeProjectTests {
   }
 
   static function expectPin(session:ProjectDocumentSession, x:Float, y:Float, z:Float, label:String):Void {
-    final definition = session.projectAssemblyDefinition, record = session.projectAssemblyState;
+    final definition = session.projectAssemblyDefinition;
+    final record = session.projectAssemblyState;
     check(definition != null && record != null, label + ": the assembly has a state");
-    final pose = new AssemblyState(Present.of(definition), record).worldPose("pin");
+    final pose = AssemblyState(Present.of(definition), record).worldPose("pin");
     check(Math.abs(pose.x - x) < 1e-3 && Math.abs(pose.y - y) < 1e-3 && Math.abs(pose.z - z) < 1e-3,
       '$label: pin at ${pose.x}, ${pose.y}, ${pose.z}');
   }
@@ -684,7 +696,7 @@ class MatesAndPressBrakeProjectTests {
     if (definition == null) throw "Press preview lost its assembly definition";
     check(generated.objects.length == definition.occurrences.length, "press preview includes every physical member");
     for (part in generated.objects) check(part.mass > 0, 'press part ${part.id} has material-derived mass');
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     {
       defer session.dispose();
       session.openGeneratedScene(generated.objects,
@@ -696,13 +708,13 @@ class MatesAndPressBrakeProjectTests {
         generated.metresPerUnit,
         generated.physical,
         generated.recipeDocument);
-      final initial = new AssemblyState(definition, session.projectAssemblyState);
+      final initial = AssemblyState(definition, session.projectAssemblyState);
       final ramZ = initial.worldConnector("ram", "tool-mount").z;
       check(session.setAssemblyJointCoordinate("Y1", 25), "press ram can move through the editor");
       check(session.setAssemblyJointCoordinate("X", 125), "press X backgauge can move through the editor");
       check(session.setAssemblyJointCoordinate("R", 20), "press R backgauge can move through the editor");
       check(session.setAssemblyJointCoordinate("depth", 30), "press depth stop can move independently");
-      final moved = new AssemblyState(definition, session.projectAssemblyState);
+      final moved = AssemblyState(definition, session.projectAssemblyState);
       check(Math.abs(moved.worldConnector("ram", "tool-mount").z - (ramZ - 25)) < 1e-6,
         "editor ram coordinate moves its installed tool stack");
       check(Math.abs(moved.worldPose("guideLeft").z - moved.worldPose("guideRight").z) < 1e-6,
@@ -717,13 +729,15 @@ class MatesAndPressBrakeProjectTests {
 
   /** The generated CAD hulls, hydraulic circuit and passive contacts run at the normal app tick. */
   static function checkPressBrakePhysics(generated:app.blueprint.GeneratedAssemblyScene, manifest:String):Void {
-    final definition = generated.assemblyDefinition, physical = generated.physical;
+    final definition = generated.assemblyDefinition;
+    final physical = generated.physical;
     if (definition == null || physical == null) throw "Press simulation lost its assembly or physical data";
-    final initial = new AssemblyState(definition, generated.assemblyState);
+    final initial = AssemblyState(definition, generated.assemblyState);
     final nominalContact = initial.worldConnector("fingerLeft", "contact");
     final stockHeight = nominalContact.z * generated.metresPerUnit;
     final gaugeFace = nominalContact.y * generated.metresPerUnit;
-    var punchTip = Math.POSITIVE_INFINITY, dieTop = Math.NEGATIVE_INFINITY;
+    var punchTip = Math.POSITIVE_INFINITY;
+    var dieTop = Math.NEGATIVE_INFINITY;
     for (occurrence in definition.occurrences) {
       if (occurrence.id.contains("-punch-")
         && !occurrence.id.endsWith("-clamp")) {
@@ -738,17 +752,20 @@ class MatesAndPressBrakeProjectTests {
     final toolGap = (punchTip - dieTop) * generated.metresPerUnit;
     check(Math.isFinite(toolGap) && toolGap > 0, "press test has installed tool contact datums");
     final model = AssemblySimulationBridge.toRobotModel(definition, physical, generated.assemblyState).model;
-    final indices = new Map<String, Int>();
+    final indices = Map<String, Int>();
     for (i in 0...model.joints.length) indices.set(model.joints[i].id, i);
-    final ram = indices.get("Y1"), follower = indices.get("Y2");
-    final left = indices.get("fingerLeft-hinge"), right = indices.get("fingerRight-hinge");
-    final gaugeX = indices.get("X"), gaugeR = indices.get("R");
+    final ram = indices.get("Y1");
+    final follower = indices.get("Y2");
+    final left = indices.get("fingerLeft-hinge");
+    final right = indices.get("fingerRight-hinge");
+    final gaugeX = indices.get("X");
+    final gaugeR = indices.get("R");
     if (ram == null
       || follower == null || left == null || right == null) {
       throw "Press simulation lost a ram or contact hinge";
     }
     if (gaugeX == null || gaugeR == null) throw "Press simulation lost a backgauge axis";
-    final sheet = new SceneObjectData {
+    final sheet = SceneObjectData {
       id = "contact-sheet",
       label = "Contact test stock",
       type = "rectangle",
@@ -767,9 +784,9 @@ class MatesAndPressBrakeProjectTests {
       visible = true
     };
     generated.objects.push(sheet);
-    final session = new ProjectDocumentSession(false);
-    final world = new RobotWorld();
-    final simulation = new ApplicationSimulation(world);
+    final session = ProjectDocumentSession(false);
+    final world = RobotWorld();
+    final simulation = ApplicationSimulation(world);
     defer {
       simulation.dispose();
       session.dispose();
@@ -788,7 +805,7 @@ class MatesAndPressBrakeProjectTests {
       events: [{timeSec: 0, channel: "absent", value: false}]
     };
     rejectDigital(() -> {
-      new MachineDigitalProgramPlayer(unknown, robot);
+      MachineDigitalProgramPlayer(unknown, robot);
     }, "unknown output channel");
     final unsafe:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
       durationSec: 1,
@@ -796,9 +813,9 @@ class MatesAndPressBrakeProjectTests {
       events: [{timeSec: 0, channel: "ramValve/coilA", value: true}]
     };
     rejectDigital(() -> {
-      new MachineDigitalProgramPlayer(unsafe, robot);
+      MachineDigitalProgramPlayer(unsafe, robot);
     }, "unsafe terminal coil output");
-    robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-analog",
+    robot.blueprint.channels.push(robotkit.execution.ProcessChannelDeclaration("test-analog",
       ProcessEventValue.Analog(0)));
     final analog:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
       durationSec: 1,
@@ -806,10 +823,10 @@ class MatesAndPressBrakeProjectTests {
       events: [{timeSec: 0, channel: "test-analog", value: false}]
     };
     rejectDigital(() -> {
-      new MachineDigitalProgramPlayer(analog, robot);
+      MachineDigitalProgramPlayer(analog, robot);
     }, "non-digital output channel");
     robot.blueprint.channels.pop();
-    robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-held",
+    robot.blueprint.channels.push(robotkit.execution.ProcessChannelDeclaration("test-held",
       ProcessEventValue.Digital(false),
       true));
     final held:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
@@ -818,12 +835,13 @@ class MatesAndPressBrakeProjectTests {
       events: [{timeSec: 0, channel: "test-held", value: false}]
     };
     rejectDigital(() -> {
-      new MachineDigitalProgramPlayer(held, robot);
+      MachineDigitalProgramPlayer(held, robot);
     }, "output retained on stop");
     robot.blueprint.channels.pop();
     final stock = simulation.environmentObject("contact-sheet");
     if (stock == null) throw "Press simulation lost its test stock";
-    var peak = 0.0, changed = false;
+    var peak = 0.0;
+    var changed = false;
     for (_ in 0...100) {
       simulation.step();
       final observed = world.snapshot().robots()[0];
@@ -840,7 +858,7 @@ class MatesAndPressBrakeProjectTests {
       // Place stock against the measured carrier; the passive finger's angle is never prescribed.
       final tip = gaugeFace + measured.positions.get(gaugeX) - 0.002 + 0.002 * (advance + 1) / 20;
       simulation.stop();
-      stock.teleport(new Transform3(0,
+      stock.teleport(Transform3(0,
         tip - 0.050, stockHeight + measured.positions.get(gaugeR) + 0.00075));
       for (_ in 0...2) {
         simulation.step();
@@ -852,22 +870,22 @@ class MatesAndPressBrakeProjectTests {
     for (_ in 0...100) {
       final measured = world.snapshot().robots()[0];
       simulation.stop();
-      stock.teleport(new Transform3(0,
+      stock.teleport(Transform3(0,
         gaugeFace + measured.positions.get(gaugeX) - 0.050,
         stockHeight + measured.positions.get(gaugeR) + 0.00075));
       simulation.step();
     }
     check(player.failure == null, 'press program remains healthy while stock settles: ${player.failure}');
     final touching = world.snapshot().robots()[0];
-    final leftContact = pressSignal(touching, "fingerLeft-contact"),
-      rightContact = pressSignal(touching,
-        "fingerRight-contact");
+    final leftContact = pressSignal(touching, "fingerLeft-contact");
+    final rightContact = pressSignal(touching,
+      "fingerRight-contact");
     final contactDatum = initial.worldConnector("fingerLeft", "contact");
     check(touching.positions.get(left) > -0.001
       && touching.positions.get(right) > -0.001 && leftContact == 1 && rightContact == 1,
       'stock contact closes both measured CAD finger switches: q=${touching.positions.get(left)}, ${touching.positions.get(right)}; signals=$leftContact, $rightContact; X=${touching.positions.get(gaugeX)} R=${touching.positions.get(gaugeR)}; initial contact=${contactDatum.x}, ${contactDatum.y}, ${contactDatum.z}');
     simulation.stop();
-    stock.teleport(new Transform3(0, -1, stockHeight + 0.00075));
+    stock.teleport(Transform3(0, -1, stockHeight + 0.00075));
     for (_ in 0...100) simulation.step();
     final released = world.snapshot().robots()[0];
     check(released.positions.get(left) < -0.006 && released.positions.get(right) < -0.006 && pressSignal(released,
@@ -934,7 +952,8 @@ class MatesAndPressBrakeProjectTests {
     final generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.sheets != null && generated.sheets.length == 1,
       "The source project retains one authored sheet graph");
-    final project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
+    final project = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld());
     defer {
       simulation.dispose();
       project.dispose();
@@ -946,8 +965,10 @@ class MatesAndPressBrakeProjectTests {
     final stock = SheetStockSessionProvider.stock(simulation, "project:blank");
     if (stock == null) throw "The generated stock lost its physical sheet adapter";
     final graph = cadkit.sheetmetal.SheetDefinitionCodec.restore(project.sheets[0].graph);
-    final bend = graph.bends()[0], rootObject = stock.sheet.root;
-    final originalWalls = stock.sheet.wallBodies(), start = stock.sheet.wallFrame(bend.wallA);
+    final bend = graph.bends()[0];
+    final rootObject = stock.sheet.root;
+    final originalWalls = stock.sheet.wallBodies();
+    final start = stock.sheet.wallFrame(bend.wallA);
     check(originalWalls.length == graph.walls().length && stock.sheet.physicalParts().length > originalWalls.length,
       "Actual sheet walls and bend patches replace the generic one-hull stock body");
     // Developed on material A's K = 0.38 neutral axis at the tooling radius (SM13R R1).
@@ -959,11 +980,12 @@ class MatesAndPressBrakeProjectTests {
     final active = simulation.simulation;
     final space = simulation.space;
     if (active == null || space == null) throw "Physical stock lost its shared native world";
-    final carriers = new Map<String, processkit.session.SimulationAssemblyParts.SimulationPartCarrier>();
-    carriers.set(stock.id, new SheetStockCarrier(active, stock));
-    final resolver = new SimulationAssemblyParts(active, [], [{id: stock.id, object: rootObject}],
-      new ProjectSessionBuildContext(project), carriers);
-    final part = resolver.get(stock.id), initialPieces = part.pieces;
+    final carriers = Map<String, processkit.session.SimulationAssemblyParts.SimulationPartCarrier>();
+    carriers.set(stock.id, SheetStockCarrier(active, stock));
+    final resolver = SimulationAssemblyParts(active, [], [{id: stock.id, object: rootObject}],
+      ProjectSessionBuildContext(project), carriers);
+    final part = resolver.get(stock.id);
+    final initialPieces = part.pieces;
     for (_ in 0...300) simulation.step();
     final rest = stock.sheet.wallFrame(bend.wallA);
     check(Math.abs(rest.translation().z - start.translation().z) < 0.0001,
@@ -972,14 +994,15 @@ class MatesAndPressBrakeProjectTests {
     final visual = visuals.get(stock.id);
     check(visual != null && visual.count == stock.sheet.physicalParts().length,
       "The stock scene renders every actual physical patch");
-    final geometry = machinekit.pressbrake.planning.PressGeometry.of(new BendingPartPlan(1).press);
-    final station = geometry.station("V12"), tooling = geometry.installedTools.stations()[0].processTooling();
-    final orientation = new machinekit.pressbrake.planning.BendOrientation(true, false, 0);
-    final frame = Transform3.from(new Vec3(-3, -3, 2), Quat.identity());
+    final geometry = machinekit.pressbrake.planning.PressGeometry.of(BendingPartPlan(1).press);
+    final station = geometry.station("V12");
+    final tooling = geometry.installedTools.stations()[0].processTooling();
+    final orientation = machinekit.pressbrake.planning.BendOrientation(true, false, 0);
+    final frame = Transform3.from(Vec3(-3, -3, 2), Quat.identity());
     space.session.stop();
     final carrier = space.session.createObject(nativekit.sim.MotionType.Static,
-      nativekit.sim.SimShape.box(0.01, 0.01, 0.01), new Transform3(-3, -3, 0));
-    final process = new cadkit.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle,
+      nativekit.sim.SimShape.box(0.01, 0.01, 0.01), Transform3(-3, -3, 0));
+    final process = cadkit.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle,
       bend.edgeA.span.length());
     stock.sheet.beginStroke(bend.id, tooling, station, orientation, frame,
       PressCarrier.ofObject(space.session, carrier));
@@ -995,7 +1018,8 @@ class MatesAndPressBrakeProjectTests {
     stock.present();
     check(Math.abs(stock.sheet.measuredAngle(bend.id) - released) < Math.PI / 1800,
       "Source stock carries the measured manufactured angle after rebuilding its physical children");
-    var pieces = part.pieces, difference = 0.0;
+    final pieces = part.pieces;
+    var difference = 0.0;
     final commonPieces = pieces.length < initialPieces.length ? pieces.length : initialPieces.length;
     for (i in 0...commonPieces) {
       final commonCoords = pieces[i].length < initialPieces[i].length ? pieces[i].length : initialPieces[i].length;
@@ -1031,8 +1055,9 @@ class MatesAndPressBrakeProjectTests {
   public static function checkBendingControllers(root:String):Void {
     final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxon";
     final generated = MateriaProjectRunner.loadProject(manifest);
-    final session = new ProjectDocumentSession(false), world = new RobotWorld();
-    final simulation = new ApplicationSimulation(world);
+    final session = ProjectDocumentSession(false);
+    final world = RobotWorld();
+    final simulation = ApplicationSimulation(world);
     defer {
       simulation.dispose();
       session.dispose();
@@ -1045,7 +1070,8 @@ class MatesAndPressBrakeProjectTests {
       "The press and robot run independently with the measured press controller");
     final tools = SimulatedToolsSessionProvider.tools(simulation);
     if (tools == null || tools.tools.length != 1) throw "The robot lost its grouped suction tool";
-    final vacuum = tools.tools[0], channel = vacuum.channel;
+    final vacuum = tools.tools[0];
+    final channel = vacuum.channel;
     if (channel == null) throw "The vacuum tool lost its wired output";
     for (_ in 0...20) simulation.step();
     check(switch vacuum.runtime.channelValue(processkit.pressbrake.PressBrakeChannels.SAFETY_READY) {
@@ -1065,7 +1091,8 @@ class MatesAndPressBrakeProjectTests {
     }
     check(suction.sealedVacuumKpa == 60.0 && suction.pickupPressDepthMetres == 0.0011,
       "The mounted bending tool uses its explicit installed-source ideal vacuum and grasp clearance");
-    var pressure:Null<Float> = null, measured = vacuum.runtime.snapshot();
+    var pressure:Null<Float> = null;
+    final measured = vacuum.runtime.snapshot();
     for (index in 0...measured.sensors.length) {
       final frame = measured.sensors.get(index);
       if (frame.sensorId == sensor && frame.values.length == 1) pressure = frame.values.get(0);

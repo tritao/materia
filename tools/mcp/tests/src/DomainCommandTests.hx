@@ -28,9 +28,9 @@ private class Client {
   final protocol:McpProtocol;
 
   public function new(commands:Array<ServiceMethodInfo>) {
-    final registry = new CommandRegistry();
+    final registry = CommandRegistry();
     registry.register(commands);
-    protocol = new McpProtocol(registry, "test", "materia");
+    protocol = McpProtocol(registry, "test", "materia");
   }
 
   function call(name:String, args:String):JsonValue {
@@ -75,7 +75,7 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
 }
 
 @:test function cadTypedCalls():Void {
-  final cad = new CadCommandHandler();
+  final cad = CadCommandHandler();
   defer cad.dispose();
   Expect.equal(cadCode(cad.inspectHxon()), "no_document");
   Expect.equal(cadCode(cad.measureBounds(CadShapeRequest())), "no_document");
@@ -122,7 +122,7 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
 }
 
 @:test function cadExportsStep():Void {
-  final cad = new CadCommandHandler();
+  final cad = CadCommandHandler();
   defer cad.dispose();
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
@@ -136,9 +136,9 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
 }
 
 @:test function cadOverMcp():Void {
-  final cad = new CadCommandHandler();
+  final cad = CadCommandHandler();
   defer cad.dispose();
-  final client = new Client(cadCommands(cad));
+  final client = Client(cadCommands(cad));
   client.refuses("no_document", "cad.inspect_hxon");
   final src = 'part "Box" #p0 { block "Box" #b1 { x = 20mm y = 30mm z = 10mm } }\n';
   Expect.that(client.answer("cad.open_hxon", '{"source":${Json.print(Text(src))}}').contains('"partLabel":"Box"'));
@@ -155,35 +155,35 @@ function simulationCode<T>(result:Result<T, SimulationCommandError>):String retu
 }
 
 @:test function unknownArgumentsNeverReachTheCommand():Void {
-  final cad = new CadCommandHandler();
+  final cad = CadCommandHandler();
   defer cad.dispose();
-  final client = new Client(cadCommands(cad));
+  final client = Client(cadCommands(cad));
   client.invalid("cad.inspect_hxon", '{"unit":"mm"}');
   Expect.equal(cadCode(cad.inspectHxon()), "no_document");
   final mistyped = client.invalid("cad.open_hxon", '{"sorce":"part \\"B\\" #b {}"}');
   Expect.that(mistyped.contains('Unknown argument "sorce"'));
   Expect.equal(cadCode(cad.inspectHxon()), "no_document");
 
-  final assembly = new AssemblyCommandHandler();
+  final assembly = AssemblyCommandHandler();
   _ = assembly.newAssembly(NewAssemblyRequest("stack")).unwrap();
-  final nested = new Client(assemblyCommands(assembly));
+  final nested = Client(assemblyCommands(assembly));
   _ = nested.invalid("assembly.set_occurrence",
     '{"occurrence":"plate","component":"plate","pose":{"x":0,"y":0,"z":0,"yaw":1}}');
   Expect.equal(assembly.listOccurrences().unwrap().occurrences.length, 0);
 }
 
 @:test function schemasGiveLiteralDefaults():Void {
-  final cad = new CadCommandHandler();
+  final cad = CadCommandHandler();
   defer cad.dispose();
   final stl = cadCommands(cad).find(command -> command.name == "cad.export_stl");
-  if (stl == null) throw new Exception("There is no cad.export_stl");
+  if (stl == null) throw Exception("There is no cad.export_stl");
   Expect.near(stl.inputSchema.field("properties")?.field("deflection")?.field("default")?.asNumber() ?? 0.0,
     0.08, 1e-6);
 }
 
 /** A grounded plate and a block, each with a connector `face`, the block's 5 below its origin. */
 function plateAndBlock():AssemblyCommandHandler {
-  final assembly = new AssemblyCommandHandler();
+  final assembly = AssemblyCommandHandler();
   _ = assembly.newAssembly(NewAssemblyRequest("stack")).unwrap();
   _ = assembly.setOccurrence(SetAssemblyOccurrenceRequest("plate", "plate", grounded: true)).unwrap();
   _ = assembly.setOccurrence(SetAssemblyOccurrenceRequest("block", "block", AssemblyPose(40, 0, 70))).unwrap();
@@ -193,7 +193,7 @@ function plateAndBlock():AssemblyCommandHandler {
 }
 
 @:test function assemblyTypedCalls():Void {
-  final empty = new AssemblyCommandHandler();
+  final empty = AssemblyCommandHandler();
   Expect.equal(cadCode(empty.listOccurrences()), "no_assembly");
   _ = empty.newAssembly(NewAssemblyRequest("empty")).unwrap();
   Expect.equal(cadCode(empty.checkMates()), "empty_assembly");
@@ -242,7 +242,7 @@ function plateAndBlock():AssemblyCommandHandler {
   Expect.that(grounded.grounded);
 
   final saved = assembly.readDefinition().unwrap();
-  final reopened = new AssemblyCommandHandler();
+  final reopened = AssemblyCommandHandler();
   Expect.equal(cadCode(reopened.openDefinition(AssemblyDefinitionSource("{}"))), "invalid_assembly");
   Expect.equal(reopened.openDefinition(saved).unwrap().occurrences.length, 2);
   Expect.equal(reopened.readDefinition().unwrap().source, saved.source);
@@ -270,8 +270,8 @@ function plateAndBlock():AssemblyCommandHandler {
 }
 
 @:test function assemblyOverMcp():Void {
-  final assembly = new AssemblyCommandHandler();
-  final client = new Client(assemblyCommands(assembly));
+  final assembly = AssemblyCommandHandler();
+  final client = Client(assemblyCommands(assembly));
   client.refuses("no_assembly", "assembly.list_occurrences");
   _ = client.answer("assembly.new_assembly", '{"id":"stack"}');
   _ = client.answer("assembly.set_occurrence", '{"occurrence":"plate","component":"plate","grounded":true}');
@@ -295,7 +295,7 @@ function plateAndBlock():AssemblyCommandHandler {
 }
 
 @:test function simulationTypedCalls():Void {
-  final simulation = new SimulationCommandHandler();
+  final simulation = SimulationCommandHandler();
   defer simulation.dispose();
   Expect.equal(simulationCode(simulation.inspect()), "no_simulation");
   final started = simulation.create(CreateSimulationRequest(timestep: 0.01, gravity: -10)).unwrap();
@@ -332,9 +332,9 @@ function plateAndBlock():AssemblyCommandHandler {
 }
 
 @:test function simulationOverMcp():Void {
-  final simulation = new SimulationCommandHandler();
+  final simulation = SimulationCommandHandler();
   defer simulation.dispose();
-  final client = new Client(simulationCommands(simulation));
+  final client = Client(simulationCommands(simulation));
   client.refuses("no_simulation", "simulation.step");
   _ = client.answer("simulation.create");
   final shape = Json.encode(BodyShape.Box(BoxShape(1, 1, 1)));
@@ -378,7 +378,7 @@ function slot(floor:Float, move:String = "G1 X30 F600"):String return [
 function endMill(length:Float = 0):CncTool return CncTool(1, Flat(PlainCutter(10, 20)), length);
 
 @:test function cncTypedCalls():Void {
-  final cnc = new CncCommandHandler();
+  final cnc = CncCommandHandler();
   Expect.equal(cncCode(cnc.inspectProgram()), "no_program");
   Expect.equal(cncCode(cnc.readGcode()), "no_program");
   Expect.equal(cnc.inspectMachine().workOffsets.length, 6);
@@ -430,7 +430,7 @@ function endMill(length:Float = 0):CncTool return CncTool(1, Flat(PlainCutter(10
 }
 
 @:test function cncWritesWhatItReads():Void {
-  final cnc = new CncCommandHandler();
+  final cnc = CncCommandHandler();
   _ = cnc.setTool(endMill()).unwrap();
   final before = cnc.openGcode(GcodeSource(slot(6))).unwrap();
   final written = cnc.readGcode().unwrap();
@@ -447,8 +447,8 @@ function endMill(length:Float = 0):CncTool return CncTool(1, Flat(PlainCutter(10
 }
 
 @:test function cncOverMcp():Void {
-  final cnc = new CncCommandHandler();
-  final client = new Client(cncCommands(cnc));
+  final cnc = CncCommandHandler();
+  final client = Client(cncCommands(cnc));
   client.refuses("no_program", "cnc.inspect_program");
   final tool = '{"number":1,"shape":${Json.encode(CutterShape.Flat(PlainCutter(10, 20)))}}';
   _ = client.answer("cnc.set_tool", tool);
@@ -486,8 +486,8 @@ function block():CreateStockRequest
   return CreateStockRequest(Block(StockBounds(StockPoint(-20, -15, 0), StockPoint(20, 15, 10))), 0.5);
 
 @:test function stockTypedCalls():Void {
-  final cnc = new CncCommandHandler();
-  final stock = new StockCommandHandler(new ProgramOnly(cnc));
+  final cnc = CncCommandHandler();
+  final stock = StockCommandHandler(ProgramOnly(cnc));
   defer stock.dispose();
   Expect.equal(stockCode(stock.inspect()), "no_stock");
   Expect.equal(stockCode(stock.create(CreateStockRequest(AroundPart(StockMargins())))), "no_part");
@@ -532,10 +532,10 @@ function block():CreateStockRequest
 }
 
 @:test function stockOverMcp():Void {
-  final cnc = new CncCommandHandler();
-  final stock = new StockCommandHandler(new ProgramOnly(cnc));
+  final cnc = CncCommandHandler();
+  final stock = StockCommandHandler(ProgramOnly(cnc));
   defer stock.dispose();
-  final client = new Client(stockCommands(stock));
+  final client = Client(stockCommands(stock));
   client.refuses("no_stock", "stock.inspect");
   final request = Json.encode(block());
   Expect.equal(client.answer("stock.create", request), Json.encode(stock.inspect().unwrap()));
@@ -573,22 +573,23 @@ private class Progress {
 }
 
 @:test function simulationReportsItsTicks():Void {
-  final simulation = new SimulationCommandHandler();
+  final simulation = SimulationCommandHandler();
   defer simulation.dispose();
-  final refused = new Progress();
+  final refused = Progress();
   Expect.equal(simulationCode(simulation.step(StepSimulationRequest(5), refused.reporter())), "no_simulation");
   Expect.equal(refused.events.length, 0);
   _ = simulation.create(CreateSimulationRequest()).unwrap();
   for (ticks => reports in [1 => 1, 7 => 7, 250 => 84, 1000 => 100]) {
-    final progress = new Progress(), before = simulation.inspect().unwrap().ticks;
+    final progress = Progress();
+    final before = simulation.inspect().unwrap().ticks;
     Expect.equal(simulation.step(StepSimulationRequest(ticks), progress.reporter()).unwrap().ticks, before + ticks);
     progress.reaches(ticks, reports);
   }
 }
 
 @:test function stockReportsItsMovesAndCutsTheSame():Void {
-  final cnc = new CncCommandHandler();
-  final stock = new StockCommandHandler(new ProgramOnly(cnc));
+  final cnc = CncCommandHandler();
+  final stock = StockCommandHandler(ProgramOnly(cnc));
   defer stock.dispose();
   _ = cnc.setTool(endMill()).unwrap();
   // Passes that overlap, more of them than there are reports, and a rapid move through what is left.
@@ -598,7 +599,7 @@ private class Progress {
   final whole = stock.cutProgram().unwrap();
   Expect.that(whole.contacts > 0 && whole.moves > 150);
   _ = stock.reset().unwrap();
-  final progress = new Progress();
+  final progress = Progress();
   Expect.equal(Json.encode(stock.cutProgram(progress.reporter()).unwrap()), Json.encode(whole));
   progress.reaches(whole.moves, Math.ceil(whole.moves / 2));
   Expect.that((progress.events[0].message ?? "").startsWith("line "));

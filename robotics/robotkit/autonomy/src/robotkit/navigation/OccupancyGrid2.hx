@@ -7,19 +7,15 @@ import spatialkit.Pose2;
  * corner in `frameId`; cell coordinates address areas of `resolution` metres.
  */
 class OccupancyGrid2 {
-  public final resolutionMeters:Float;
   public final origin:Pose2;
-  public final width:Int;
-  public final height:Int;
-  public final frameId:String;
 
   final values:Array<OccupancyCell>;
 
-  public function new(resolutionMeters:Float,
+  public function new(public final resolutionMeters:Float,
       origin:Pose2,
-      width:Int,
-      height:Int,
-      frameId:String = "map",
+      public final width:Int,
+      public final height:Int,
+      public final frameId:String = "map",
       initialValue:OccupancyCell = OccupancyCell.Unknown) {
     if (!Math.isFinite(resolutionMeters) || resolutionMeters <= 0.0 || origin == null
       || width <= 0 || height <= 0 || width > (0x3fffffff / height).toInt() || frameId == null || frameId
@@ -30,11 +26,7 @@ class OccupancyGrid2 {
       && initialValue != OccupancyCell.Occupied) {
       throw "OccupancyGrid2 initial value is invalid";
     }
-    this.resolutionMeters = resolutionMeters;
-    this.origin = new Pose2(origin.x, origin.y, origin.yaw);
-    this.width = width;
-    this.height = height;
-    this.frameId = frameId;
+    this.origin = Pose2(origin.x, origin.y, origin.yaw);
     values = [];
     for (_ in 0...(width * height)) values.push(initialValue);
   }
@@ -58,26 +50,26 @@ class OccupancyGrid2 {
   /** Converts a frame pose to a cell, returning null when outside the grid. */
   public function worldToCell(pose:Pose2):Null<GridCell2> {
     if (pose == null) throw "OccupancyGrid2 pose cannot be null";
-    var local = pose.relativeTo(origin);
-    var x = Math.floor(local.x / resolutionMeters);
-    var y = Math.floor(local.y / resolutionMeters);
-    return contains(x, y) ? new GridCell2(x, y) : null;
+    final local = pose.relativeTo(origin);
+    final x = Math.floor(local.x / resolutionMeters);
+    final y = Math.floor(local.y / resolutionMeters);
+    return contains(x, y) ? GridCell2(x, y) : null;
   }
 
   /** True when an occupied cell lies within `radiusMeters` of the point (cell centres, so a cell's own extent counts). */
   public function occupiedWithin(x:Float, y:Float, radiusMeters:Float):Bool {
-    var local = new Pose2(x, y).relativeTo(origin);
-    var reach = radiusMeters + resolutionMeters * 0.5;
-    var minX = Math.floor((local.x - reach) / resolutionMeters);
-    var maxX = Math.floor((local.x + reach) / resolutionMeters);
-    var minY = Math.floor((local.y - reach) / resolutionMeters);
-    var maxY = Math.floor((local.y + reach) / resolutionMeters);
+    final local = Pose2(x, y).relativeTo(origin);
+    final reach = radiusMeters + resolutionMeters * 0.5;
+    final minX = Math.floor((local.x - reach) / resolutionMeters);
+    final maxX = Math.floor((local.x + reach) / resolutionMeters);
+    final minY = Math.floor((local.y - reach) / resolutionMeters);
+    final maxY = Math.floor((local.y + reach) / resolutionMeters);
     for (cy in (minY < 0 ? 0 : minY)...(maxY
       >= height ? height : maxY + 1)) {
       for (cx in (minX < 0 ? 0 : minX)...(maxX >= width ? width : maxX + 1)) {
         if (values[cy * width + cx] != OccupancyCell.Occupied) continue;
-        var dx = (cx + 0.5) * resolutionMeters - local.x;
-        var dy = (cy + 0.5) * resolutionMeters - local.y;
+        final dx = (cx + 0.5) * resolutionMeters - local.x;
+        final dy = (cy + 0.5) * resolutionMeters - local.y;
         if (dx * dx + dy * dy <= reach * reach) return true;
       }
     }
@@ -87,7 +79,7 @@ class OccupancyGrid2 {
   /** Returns the center pose of a grid cell in `frameId`. */
   public function cellCenter(x:Int, y:Int):Pose2 {
     requireCell(x, y);
-    return origin.compose(new Pose2((x + 0.5) * resolutionMeters, (y + 0.5) * resolutionMeters));
+    return origin.compose(Pose2((x + 0.5) * resolutionMeters, (y + 0.5) * resolutionMeters));
   }
 
   function requireCell(x:Int, y:Int):Void {

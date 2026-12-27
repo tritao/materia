@@ -11,15 +11,15 @@ import std.bytes.Bytes;
 class ScrewdrivingPreviewFixture {
   public static function state(cell:ScrewdrivingCellFixture,
       assemblyId:String = "screwdriving-cell"):AssemblyState {
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     cell.addTo(model, "");
-    var state = new AssemblyState(model.definition(assemblyId));
+    final state = AssemblyState(model.definition(assemblyId));
     cell.initializeState(state);
     return state;
   }
 
   public static function cell():Bytes {
-    var cell = new ScrewdrivingCellFixture();
+    final cell = ScrewdrivingCellFixture();
     ScrewdrivingChecksFixture.check(cell);
     var scene = AssemblyPreview.scene(cell, "screwdriving-cell");
     scene = {
@@ -48,7 +48,7 @@ class ScrewdrivingPreviewFixture {
   }
 
   public static function check():Void {
-    var scene = SceneArtifact.decode(ScrewdrivingPreviewFixture.cell());
+    final scene = SceneArtifact.decode(ScrewdrivingPreviewFixture.cell());
     if (scene.robotTools == null) throw "Screwdriving cell lost its tool";
     println("Screwdriving equipment cell passed");
   }

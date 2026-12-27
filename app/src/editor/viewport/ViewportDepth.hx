@@ -7,34 +7,21 @@ import std.bytes.Bytes;
  * (0 near .. 1 far; 1 is background), rows from the top down.
  */
 class ViewportDepth {
-  public final width:Int;
-  public final height:Int;
-  public final near:Float;
-  public final far:Float;
-  public final fovY:Float;
   /** View depth the near plane was sized for (surface under the view centre, else the orbit distance). */
   public final focusDepth:Float;
-  public final depthBits:Int;
-  final window:Bytes;
   /** Winning object and face per pixel of the same pass (uint32 each), when captured. */
   final objects:Null<Bytes>;
   final faces:Null<Bytes>;
 
-  public function new(width:Int, height:Int, window:Bytes, near:Float, far:Float, fovY:Float, focusDepth:Float,
-      depthBits:Int, ?objects:Bytes, ?faces:Bytes) {
+  public function new(public final width:Int, public final height:Int, final window:Bytes, public final near:Float,
+      public final far:Float, public final fovY:Float, focusDepth:Float,
+      public final depthBits:Int, ?objects:Bytes, ?faces:Bytes) {
     if (window.length != width * height * 4) throw "Depth capture size does not match its image";
     if ((objects != null && objects.length != window.length) || (faces != null && faces.length != window.length))
       throw "Surface ids do not match the depth image";
     this.objects = objects;
     this.faces = faces;
-    this.width = width;
-    this.height = height;
-    this.window = window;
-    this.near = near;
-    this.far = far;
-    this.fovY = fovY;
     this.focusDepth = focusDepth;
-    this.depthBits = depthBits;
   }
 
   /** The raw window depths, float32 per pixel, rows from the top down. */
@@ -44,14 +31,14 @@ class ViewportDepth {
 
   /** The drawn object that won this pixel; 0 is background. */
   public function objectAt(x:Int, y:Int):Int {
-    var ids = objects;
+    final ids = objects;
     if (ids == null) throw "This capture has no surface ids";
     return ids.getInt32((y * width + x) * 4);
   }
 
   /** The face of that object that won this pixel. */
   public function faceAt(x:Int, y:Int):Int {
-    var ids = faces;
+    final ids = faces;
     if (ids == null) throw "This capture has no surface ids";
     return ids.getInt32((y * width + x) * 4);
   }
@@ -62,7 +49,7 @@ class ViewportDepth {
 
   /** Distance along the view axis; inverts the GL projection (NDC z = 2 * window - 1). */
   public function viewDepth(x:Int, y:Int):Float {
-    var ndc = windowDepth(x, y) * 2.0 - 1.0;
+    final ndc = windowDepth(x, y) * 2.0 - 1.0;
     return 2.0 * far * near / ((far + near) - ndc * (far - near));
   }
 
@@ -76,17 +63,21 @@ class ViewportDepth {
 
   /** Depth-buffer step at this pixel's surface, in that pixel's own footprints. */
   public function stepPixels(x:Int, y:Int):Float {
-    var depth = viewDepth(x, y);
+    final depth = viewDepth(x, y);
     return depthStepAt(depth) / pixelSizeAt(depth);
   }
 
   /** Coverage and step-size statistics over pixels showing geometry. */
   public function summary(limitPixels:Float):ViewportDepthSummary {
-    var steps:Array<Float> = [], nearest = Math.POSITIVE_INFINITY, farthest = 0.0, over = 0;
+    final steps:Array<Float> = [];
+    var nearest = Math.POSITIVE_INFINITY;
+    var farthest = 0.0;
+    var over = 0;
     for (y in 0...height) {
       for (x in 0...width) {
         if (covered(x, y)) {
-          var depth = viewDepth(x, y), step = stepPixels(x, y);
+          final depth = viewDepth(x, y);
+          final step = stepPixels(x, y);
           nearest = Math.min(nearest, depth);
           farthest = Math.max(farthest, depth);
           steps.push(step);
@@ -97,8 +88,9 @@ class ViewportDepth {
     steps.sort((a, b) -> std.Comparison.compare(a, b));
     function percentile(p:Float):Float return steps.length == 0
       ? 0.0 : steps[Math.min(steps.length - 1, p * steps.length).toInt()];
-    var focus = focusDepth > 0.0 ? depthStepAt(focusDepth) / pixelSizeAt(focusDepth) : 0.0;
-    var cx = (width / 2).toInt(), cy = (height / 2).toInt();
+    final focus = focusDepth > 0.0 ? depthStepAt(focusDepth) / pixelSizeAt(focusDepth) : 0.0;
+    final cx = (width / 2).toInt();
+    final cy = (height / 2).toInt();
     return {
       width: width,
       height: height,

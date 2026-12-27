@@ -14,20 +14,20 @@ class MarkerDetector implements std.Disposable {
   var disposed:Bool = false;
 
   public function new(dictionary:Int, minPerimeterRate:Float = 0.03, refineCorners:Bool = true) {
-    var params = new vk_marker_detector_params();
+    final params = new vk_marker_detector_params();
     params.set_struct_size(vk_marker_detector_params.byteSize());
     params.set_min_marker_perimeter_rate(minPerimeterRate);
     params.set_corner_refinement(refineCorners ? 1 : 0);
-    var created = VisionKitNative.vk_marker_detector_create(dictionary, params);
+    final created = VisionKitNative.vk_marker_detector_create(dictionary, params);
     if (created.status != VkResult.Ok) throw 'Marker detector creation failed with VisionKit error ${created.status}';
     owner = created.out_detector;
   }
 
   /** One marker of `dictionary` as a gray8 square image of `sidePixels`, its one-bit black border included. */
   public static function image(dictionary:Int, id:Int, sidePixels:Int):Bytes {
-    var result = VisionKitNative.vk_marker_image(dictionary, id, sidePixels, sidePixels * sidePixels);
+    final result = VisionKitNative.vk_marker_image(dictionary, id, sidePixels, sidePixels * sidePixels);
     if (result.status != VkResult.Ok) throw 'Marker image failed with VisionKit error ${result.status}';
-    var bytes = Bytes.alloc(sidePixels * sidePixels);
+    final bytes = Bytes.alloc(sidePixels * sidePixels);
     for (i in 0...sidePixels * sidePixels) bytes.set(i, result.out_pixels[i]);
     return bytes;
   }
@@ -49,18 +49,18 @@ class MarkerDetector implements std.Disposable {
         result.out_count);
     }
     if (result.status != VkResult.Ok) throw 'Marker detection failed with VisionKit error ${result.status}';
-    var output:Array<MarkerObservation> = [];
+    final output:Array<MarkerObservation> = [];
     for (i in 0...result.out_count) {
-      var marker = result.out_markers[i];
-      var corners:Array<{x:Float, y:Float}> = [];
+      final marker = result.out_markers[i];
+      final corners:Array<{x:Float, y:Float}> = [];
       for (j in 0...4) {
-        var corner = marker.get_corners(j);
+        final corner = marker.get_corners(j);
         corners.push({x: corner.get_x(), y: corner.get_y()});
       }
-      var p = marker.get_camera_T_marker();
-      output.push(new MarkerObservation(marker.get_id(),
+      final p = marker.get_camera_T_marker();
+      output.push(MarkerObservation(marker.get_id(),
         corners,
-        new Transform3(p.get_x(), p.get_y(), p.get_z(), p.get_qx(), p.get_qy(), p.get_qz(), p.get_qw()),
+        Transform3(p.get_x(), p.get_y(), p.get_z(), p.get_qx(), p.get_qy(), p.get_qz(), p.get_qw()),
         marker.get_rms_reprojection_error(),
         marker.get_confidence()));
     }

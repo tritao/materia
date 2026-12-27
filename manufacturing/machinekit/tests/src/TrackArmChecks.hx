@@ -17,15 +17,15 @@ class TrackArmFixture extends LinearTrack {
 
   public function new() {
     super(3000);
-    arm = new RobotArmFixture(false);
+    arm = RobotArmFixture(false);
     tableTop = RobotArmFixture.TABLE_TOP + mountZero.z;
     group("Robot");
     includeArm("arm", arm);
     group("Workholding");
     addComponent("table",
-      new ArmTable(3500, 500, tableTop),
+      ArmTable(3500, 500, tableTop),
       AssemblyFrames.translation(1500, RobotArmFixture.TABLE_CENTRE_Y, 0));
-    var pad = new ArmBlock(RobotArmFixture.WORKPIECE_WIDTH + 20,
+    final pad = ArmBlock(RobotArmFixture.WORKPIECE_WIDTH + 20,
       RobotArmFixture.WORKPIECE_WIDTH + 20,
       RobotArmFixture.PAD_HEIGHT,
       "rubber",
@@ -36,7 +36,7 @@ class TrackArmFixture extends LinearTrack {
         AssemblyFrames.translation(station * axis.upper + RobotArmFixture.PICK_X, RobotArmFixture.WORK_Y, tableTop));
     }
     addComponent("workpiece",
-      new ArmBlock(RobotArmFixture.WORKPIECE_WIDTH,
+      ArmBlock(RobotArmFixture.WORKPIECE_WIDTH,
       RobotArmFixture.WORKPIECE_WIDTH,
       RobotArmFixture.WORKPIECE_HEIGHT,
       "birch plywood",
@@ -46,10 +46,10 @@ class TrackArmFixture extends LinearTrack {
   }
 
   public static function cell():Bytes {
-    var cell = new TrackArmFixture();
+    final cell = TrackArmFixture();
     var scene = AssemblyPreview.scene(cell, "track-arm");
     function ready(coordinate:Float):SceneArtifactMissionStep {
-      var targets:Array<SceneArtifactJointTarget> = [{joint: "track", position: coordinate / 1000}];
+      final targets:Array<SceneArtifactJointTarget> = [{joint: "track", position: coordinate / 1000}];
       for (joint in cell.arm.specs) targets.push({joint: "arm/" + joint.id, position: joint.initial});
       return {kind: "moveJoints", at: {occurrence: "arm/tool/cup", connector: "contact"}, joints: targets};
     }
@@ -92,17 +92,17 @@ class TrackArmFixture extends LinearTrack {
 /** Smoke verification of the 7-axis track-arm assembly and mission scene. */
 class TrackArmChecks {
   public static function run():Void {
-    var scene = SceneArtifact.decode(TrackArmFixture.cell());
+    final scene = SceneArtifact.decode(TrackArmFixture.cell());
     if (scene.missions == null || scene.missions[0].steps.length != 6 || scene.robotTools == null
       || scene.robotTools.length != 1) {
       throw "Track arm needs a sensed suction tool and six positioning steps";
     }
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null || definition.actuators == null
       || definition.actuators.length != 7) {
       throw "Track arm must retain six arm drives and the rack drive";
     }
-    var arm = [for (occurrence in definition.occurrences) if (occurrence.id == "arm/toolFlange") occurrence];
+    final arm = [for (occurrence in definition.occurrences) if (occurrence.id == "arm/toolFlange") occurrence];
     if (arm.length != 1 || arm[0].includePath != "arm") throw "The arm must own its tool flange";
     println("Track arm: 3 m rack axis, whole six-axis arm, two table stations");
   }

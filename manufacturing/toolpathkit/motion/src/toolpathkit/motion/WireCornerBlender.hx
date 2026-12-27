@@ -47,11 +47,14 @@ class WireCornerBlender {
       maxTurn:Float):RoundedWirePath {
     if (moves.length == 0 || tolerances.length != moves.length - 1)
       throw "Wire rounding needs a tolerance for every corner";
-    var stops:Array<Int> = [];
-    var corners = [for (i in 0...tolerances.length) corner(moves, i, tolerances[i], maxTurn, stops)];
-    var primitives:Array<RuledPathPrimitive> = [], move = 0, from = 0.0;
+    final stops:Array<Int> = [];
+    final corners = [for (i in 0...tolerances.length) corner(moves, i, tolerances[i], maxTurn, stops)];
+    final primitives:Array<RuledPathPrimitive> = [];
+    var move = 0;
+    var from = 0.0;
     while (move < moves.length) {
-      var last = move, fitted:Null<FittedBlend> = null;
+      var last = move;
+      var fitted:Null<FittedBlend> = null;
       if (move < corners.length && corners[move] != null) {
         last = groupEnd(moves, corners, move);
         if (turns(corners, move, last)) fitted = fit(moves, corners, move, last);
@@ -61,7 +64,8 @@ class WireCornerBlender {
         }
         if (fitted == null && turns(corners, move, last)) stops.push(move);
       }
-      var length = moves[move].length(), to = fitted == null ? length : length - fitted.reach;
+      final length = moves[move].length();
+      final to = fitted == null ? length : length - fitted.reach;
       // Two corners can use up the whole of the move between them.
       if (to - from > 1e-9) primitives.push(moves[move].slice(from, to));
       if (fitted == null) {
@@ -74,30 +78,32 @@ class WireCornerBlender {
       }
     }
     stops.sort((a, b) -> std.Comparison.compare(a, b));
-    return new RoundedWirePath(primitives:, stops:);
+    return RoundedWirePath(primitives:, stops:);
   }
 
   static function corner(moves:Array<RuledWirePrimitive>, index:Int, tolerance:Float, maxTurn:Float,
       stops:Array<Int>):Null<WireCorner> {
     if (!Math.isFinite(tolerance) || tolerance < 0) throw "Wire rounding needs a nonnegative finite tolerance";
-    var before = moves[index], after = moves[index + 1];
-    var incoming = before.stationRatesAt(before.length()), outgoing = after.stationRatesAt(0);
-    var change = faster([for (axis in 0...6) outgoing[axis] - incoming[axis]]);
+    final before = moves[index];
+    final after = moves[index + 1];
+    final incoming = before.stationRatesAt(before.length());
+    final outgoing = after.stationRatesAt(0);
+    final change = faster([for (axis in 0...6) outgoing[axis] - incoming[axis]]);
     if (tolerance == 0) return null;
     // Halfway round, each station has the mean of its two rates, which a reversal would bring to rest.
-    var middle = faster([for (axis in 0...6)(outgoing[axis] + incoming[axis]) / 2]);
+    final middle = faster([for (axis in 0...6)(outgoing[axis] + incoming[axis]) / 2]);
     if (!before.stationsLinear() || !after.stationsLinear() || middle < Math.cos(maxTurn / 2)) {
       if (change > STRAIGHT) stops.push(index);
       return null;
     }
-    var allowed = tolerance * CornerBlender.GEOMETRY_SHARE;
-    return new WireCorner(allowed:,
+    final allowed = tolerance * CornerBlender.GEOMETRY_SHARE;
+    return WireCorner(allowed:,
       reach: change <= STRAIGHT ? Math.POSITIVE_INFINITY : allowed / (CORNER_DEVIATION * change));
   }
 
   static function turns(corners:Array<Null<WireCorner>>, first:Int, last:Int):Bool {
     for (i in first...last + 1) {
-      var corner = corners[i];
+      final corner = corners[i];
       if (corner != null && corner.reach < Math.POSITIVE_INFINITY) return true;
     }
     return false;
@@ -109,9 +115,12 @@ class WireCornerBlender {
    * side have to dwarf the group too.
    */
   static function groupEnd(moves:Array<RuledWirePrimitive>, corners:Array<Null<WireCorner>>, first:Int):Int {
-    var end = first, joined = 0.0;
+    var end = first;
+    var joined = 0.0;
     for (i in first + 1...corners.length) {
-      var here = corners[i - 1], next = corners[i], length = moves[i].length();
+      final here = corners[i - 1];
+      final next = corners[i];
+      final length = moves[i].length();
       if (here == null || next == null || length > JOIN_SHARE * Math.min(here.reach, next.reach)) break;
       joined += length;
       if (joined > JOIN_SHARE * moves[first].length()) break;
@@ -123,21 +132,23 @@ class WireCornerBlender {
 
   static function fit(moves:Array<RuledWirePrimitive>, corners:Array<Null<WireCorner>>, first:Int,
       last:Int):Null<FittedBlend> {
-    var before = moves[first], after = moves[last + 1], allowed = Math.POSITIVE_INFINITY;
+    final before = moves[first];
+    final after = moves[last + 1];
+    var allowed = Math.POSITIVE_INFINITY;
     // Half of each neighbour is left for the corner at its other end.
     var reach = Math.min(before.length(), after.length()) / 2;
     for (i in first...last + 1) {
-      var corner = corners[i];
+      final corner = corners[i];
       if (corner == null) return null;
       allowed = Math.min(allowed, corner.allowed);
       reach = Math.min(reach, corner.reach);
     }
     for (_ in 0...MAX_SHRINKS) {
-      var path = [before.slice(before.length() - reach, before.length())];
+      final path = [before.slice(before.length() - reach, before.length())];
       for (i in first + 1...last + 1) path.push(moves[i]);
       path.push(after.slice(0, reach));
-      var blend = new RuledWireBlend(path);
-      if (blend.deviation <= allowed) return new FittedBlend(reach:, blend:);
+      final blend = RuledWireBlend(path);
+      if (blend.deviation <= allowed) return FittedBlend(reach:, blend:);
       reach *= 0.7;
     }
     return null;
@@ -166,7 +177,10 @@ class RuledWireBlend implements RuledPathPrimitive {
 
   public function new(path:Array<RuledWirePrimitive>) {
     if (path.length < 2) throw "A wire blend replaces at least two moves";
-    var first = path[0], last = path[path.length - 1], length = 0.0, seconds = 0.0;
+    final first = path[0];
+    final last = path[path.length - 1];
+    var length = 0.0;
+    var seconds = 0.0;
     for (move in path) {
       if (!move.stationsLinear()) throw "A wire blend replaces straight station moves";
       length += move.length();
@@ -176,15 +190,17 @@ class RuledWireBlend implements RuledPathPrimitive {
     feed = length / seconds;
     positionTolerance = first.positionTolerance;
     orientationTolerance = first.orientationTolerance;
-    var rest = [for (_ in 0...6) 0.0];
+    final rest = [for (_ in 0...6) 0.0];
     power = QuinticPolynomial.hermite(first.stationCoordinatesAt(0), last.stationCoordinatesAt(last.length()),
       first.stationRatesAt(0), last.stationRatesAt(last.length()), rest, rest, length);
     // Points at equal distance can only overstate how far apart the curves are. Along one move their difference is
     // itself a quintic, inside the hull of its control points.
     control = QuinticPolynomial.bernstein(power);
-    var worst = 0.0, from = 0.0;
+    var worst = 0.0;
+    var from = 0.0;
     for (index in 0...path.length) {
-      var move = path[index], to = index == path.length - 1 ? 1.0 : from + move.length() / length;
+      final move = path[index];
+      final to = index == path.length - 1 ? 1.0 : from + move.length() / length;
       worst = Math.max(worst, move.stationErrorBound(QuinticPolynomial.slice(control, from, to), 0, move.length()));
       from = to;
     }
@@ -214,11 +230,13 @@ class RuledWireBlend implements RuledPathPrimitive {
   function derivative(distance:Float, order:Int):Array<Float> {
     if (!Math.isFinite(distance) || distance < 0 || distance > spanLength)
       throw "Wire blend distance is outside its span";
-    var fraction = distance / spanLength, scale = Math.pow(spanLength, order);
+    final fraction = distance / spanLength;
+    final scale = Math.pow(spanLength, order);
     return [for (row in power) {
       var value = 0.0;
       for (k in 0...row.length - order) {
-        var degree = row.length - 1 - k, factor = 1.0;
+        final degree = row.length - 1 - k;
+        var factor = 1.0;
         for (i in 0...order) factor *= degree - i;
         value = value * fraction + row[degree] * factor;
       }

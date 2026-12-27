@@ -134,7 +134,7 @@ class HxonSketchLowerer {
       prefixOf:Map<Block, String>, plane:LoweredPlane3D):Null<LoweredProfile2D> {
     if (HxonLowererValues.resolveBool(eval, '$prefix.open_path', false) || node.field("support") != null) return null;
 
-    final ptsById = new Map<String, LoweredPoint2D>();
+    final ptsById = Map<String, LoweredPoint2D>();
     final lineBlocks:Array<Block> = [];
     for (ch in node.children) {
       if (ch.kind == "point") {
@@ -153,7 +153,7 @@ class HxonSketchLowerer {
       }
     }
 
-    final adjacency = new Map<String, Array<String>>();
+    final adjacency = Map<String, Array<String>>();
     var edgeCount = 0;
     for (l in lineBlocks) {
       final lp = prefixOf.get(l) ?? HxonPath.blockPath(l);
@@ -175,7 +175,7 @@ class HxonSketchLowerer {
       if (neighbors.length != 2) return null;
     }
 
-    final visited = new Map<String, Bool>();
+    final visited = Map<String, Bool>();
     final loops:Array<Array<LoweredPoint2D>> = [];
     for (startId in adjacency.keys()) {
       if (visited.exists(startId)) continue;
@@ -255,7 +255,7 @@ class HxonSketchLowerer {
       prefixOf:Map<Block, String>, plane:LoweredPlane3D):Null<HxonLoweredPath3D> {
     if (node.field("support") != null) return null;
 
-    final ptsById = new Map<String, LoweredPoint2D>();
+    final ptsById = Map<String, LoweredPoint2D>();
     final segs:Array<{
       startId:String,
       endId:String,
@@ -295,7 +295,7 @@ class HxonSketchLowerer {
     }
     if (segs.length == 0) return null;
 
-    final adj = new Map<String, Array<{segIdx:Int, otherId:String, reversed:Bool}>>();
+    final adj = Map<String, Array<{segIdx:Int, otherId:String, reversed:Bool}>>();
     for (idx in 0...segs.length) {
       final s = segs[idx];
       if (!ptsById.exists(s.startId) || !ptsById.exists(s.endId)) return null;
@@ -331,7 +331,7 @@ class HxonSketchLowerer {
         FeatureGraphCurveOps.scale3(pyDir, pt.y));
     }
 
-    final used = new Map<Int, Bool>();
+    final used = Map<Int, Bool>();
     var usedCount = 0;
     final outPts2d:Array<LoweredPoint2D> = [];
     final outPts:Array<Vec3> = [];

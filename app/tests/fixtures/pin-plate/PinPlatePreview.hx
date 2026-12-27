@@ -16,16 +16,18 @@ import std.bytes.Bytes;
  */
 class PinPlatePreview {
   public static function preview(?_document:String):Bytes {
-    var block = Shape.box(60, 40, 10), tool = Shape.cylinder(5, 12);
-    var placed = tool.translate(Geometry.vec3(30, 20, -1));
-    var plate = block.cut(placed), pin = Shape.cylinder(5, 30);
+    final block = Shape.box(60, 40, 10);
+    final tool = Shape.cylinder(5, 12);
+    final placed = tool.translate(Geometry.vec3(30, 20, -1));
+    final plate = block.cut(placed);
+    final pin = Shape.cylinder(5, 30);
     for (shape in [block, tool, placed]) shape.close();
     defer {
       plate.close();
       pin.close();
     }
-    var parts = [part("plate", "Plate", plate), part("pin", "Pin", pin)];
-    var result = SceneArtifact.encode({
+    final parts = [part("plate", "Plate", plate), part("pin", "Pin", pin)];
+    final result = SceneArtifact.encode({
       lengthUnit: "mm",
       metresPerUnit: LengthUnit.metresPerUnit("mm"),
       parts: parts,
@@ -45,7 +47,7 @@ class PinPlatePreview {
   }
 
   static function part(id:String, name:String, shape:Shape):SceneArtifactPart {
-    var mesh = shape.tessellateRelative();
+    final mesh = shape.tessellateRelative();
     return {
       id: id,
       name: name,

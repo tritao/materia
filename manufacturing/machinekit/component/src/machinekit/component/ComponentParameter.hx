@@ -18,23 +18,17 @@ import machinekit.component.ComponentValue.Unset;
 
 /** Description and validation of one editable generator input. */
 class ComponentParameter {
-  public final name:String;
-  public final type:ComponentParameterType;
-  public final defaultValue:ComponentValue;
   public final unit:Null<String>;
   public final minimum:Null<Float>;
   public final maximum:Null<Float>;
 
-  public function new(name:String,
-      type:ComponentParameterType,
-      defaultValue:ComponentValue,
+  public function new(public final name:String,
+      public final type:ComponentParameterType,
+      public final defaultValue:ComponentValue,
       ?unit:String,
       ?minimum:Float,
       ?maximum:Float) {
     if (name == null || name == "") throw "Component parameter needs a name";
-    this.name = name;
-    this.type = type;
-    this.defaultValue = defaultValue;
     this.unit = unit;
     this.minimum = minimum;
     this.maximum = maximum;
@@ -64,7 +58,7 @@ class ComponentParameter {
           case Unset: true;
           default: false;
         })) {
-          new ComponentParameter(name, inner, value, unit, minimum, maximum);
+          ComponentParameter(name, inner, value, unit, minimum, maximum);
         }
       case Scalar | Length | Angle:
         switch value {

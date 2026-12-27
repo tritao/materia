@@ -6,7 +6,7 @@ import std.Int64;
 /** Endpoint-owned clock identity. A restarted time line is a new epoch, never an implicit mapping. */
 class SourceClock {
   @:processWide("ordinals unique in the process, allocated atomically")
-  static final nextInstance = new std.thread.AtomicInt(0);
+  static final nextInstance = std.thread.AtomicInt(0);
   final name:String;
   var epoch:Int = 0;
   var cachedId:String;
@@ -20,8 +20,8 @@ class SourceClock {
     // Clock IDs cross robotd/recording boundaries. Haxeon's default random generator uses an unseeded
     // process PRNG, so it cannot supply an owner token. Include owner time, PID and
     // a local ordinal; nanoseconds distinguish creations even at coarse wall-clock resolution.
-    var ordinal = nextInstance.fetchAdd(1) + 1;
-    var owner = std.time.Clock.unixTime() + "|" + (#if wasm 0 #else std.process.Environment.id() #end) + "|"
+    final ordinal = nextInstance.fetchAdd(1) + 1;
+    final owner = std.time.Clock.unixTime() + "|" + (#if wasm 0 #else std.process.Environment.id() #end) + "|"
       + Int64.toStr(NativeKit.nk_time_now_ns()) + "|" + ordinal;
     name = domain + "." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(owner)).toHex();
     cachedId = name + "." + epoch;

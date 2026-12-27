@@ -17,7 +17,7 @@ import materia.project.SceneContactSurface;
  * assumptions, not material ratings.
  */
 class GaugeFinger extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static inline final WIDTH_MM = 20.0;
   public static inline final DEPTH_MM = 60.0;
   public static inline final HEIGHT_MM = 21.0;
@@ -51,12 +51,12 @@ class GaugeFinger extends MachineComponent {
   /** Raised nose clears the die shoulder at X=0, including the gravity-drop angle. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body = b.unionAll([
+    final body = b.unionAll([
       b.label(b.boxBetween(-WIDTH_MM / 2, WIDTH_MM / 2, 31, DEPTH_MM, -DATUM_HEIGHT_MM, HEIGHT_MM - DATUM_HEIGHT_MM),
         "Rear body"),
       b.label(b.boxBetween(-WIDTH_MM / 2, WIDTH_MM / 2, 0, 31, 0.6, 1.0), "Contact nose")
     ]);
-    var bore = b.label(b.cylinderAlong(new Vector(0, PIVOT_DEPTH_MM, -DATUM_HEIGHT_MM),
+    final bore = b.label(b.cylinderAlong(Vector(0, PIVOT_DEPTH_MM, -DATUM_HEIGHT_MM),
       Vector.X(),
       3,
       -WIDTH_MM / 2 - 1,
@@ -75,18 +75,19 @@ class GaugeFinger extends MachineComponent {
 
   /** Assumed elastic contact absorbs the complete gravity-drop energy within the declared compression. */
   public static function stopResponse():materia.assembly.AssemblyJointStop {
-    var properties = new GaugeFinger().massProperties(), inertia = properties.inertia;
+    final properties = GaugeFinger().massProperties();
+    final inertia = properties.inertia;
     if (inertia == null || properties.mass <= 0) throw "Gauge finger needs geometric mass and inertia";
-    var y = (properties.centreOfMass.y - PIVOT_DEPTH_MM) * 0.001;
-    var z = (properties.centreOfMass.z + DATUM_HEIGHT_MM) * 0.001;
-    var inertiaPerMass = inertia.xx * 1e-6 / properties.mass + y * y + z * z;
-    var energyPerMass = 9.80665 * (z - (y * Math.sin(DROP_ANGLE) + z * Math.cos(DROP_ANGLE)));
-    var stiffnessPerMass = 2 * energyPerMass / (OVERTRAVEL * OVERTRAVEL);
+    final y = (properties.centreOfMass.y - PIVOT_DEPTH_MM) * 0.001;
+    final z = (properties.centreOfMass.z + DATUM_HEIGHT_MM) * 0.001;
+    final inertiaPerMass = inertia.xx * 1e-6 / properties.mass + y * y + z * z;
+    final energyPerMass = 9.80665 * (z - (y * Math.sin(DROP_ANGLE) + z * Math.cos(DROP_ANGLE)));
+    final stiffnessPerMass = 2 * energyPerMass / (OVERTRAVEL * OVERTRAVEL);
     return {timeConstantSec: Math.sqrt(inertiaPerMass / stiffnessPerMass), dampingRatio: 1};
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.pressbrake.gauge-finger", [], _ -> new GaugeFinger())
+    return recipe.get(() -> ComponentType("machinekit.pressbrake.gauge-finger", [], _ -> GaugeFinger())
       .numbered(_ -> "PRESS-GAUGE-FINGER-ASSUMED").procured(_ -> Make("CNC machining")).requiring(_ -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, WIDTH_MM),
         machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, null, DEPTH_MM),
@@ -95,5 +96,5 @@ class GaugeFinger extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("material", materialSpec());
+  override public function values():ComponentValues return ComponentValues().setToken("material", materialSpec());
 }

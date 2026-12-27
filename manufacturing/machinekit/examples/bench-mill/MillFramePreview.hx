@@ -18,24 +18,25 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  */
 class MillFramePreview {
   public static function layout(reference:BenchMill, ?yTravel:machinekit.milling.MillYTravel):MillFrameLayout {
-    var state:Map<String, AssemblyFrame> = reference.solvedPoses();
-    var z = state.get("railZLeft");
-    var column = state.get("column");
+    final state:Map<String, AssemblyFrame> = reference.solvedPoses();
+    final z = state.get("railZLeft");
+    final column = state.get("column");
     if (z == null || column == null) throw "Missing reference pose for railZLeft or column";
-    var zRail = cast(reference.components().filter(row -> row.id == "railZLeft")[0].component, LinearRail);
-    var rise = stageRise(reference);
-    if (yTravel == null) yTravel = new machinekit.milling.MillYTravel();
-    var guide = machinekit.motion.LinearRailBlock.metric(BenchMill.RAIL);
-    var spindle = state.get("spindle");
+    final zRail = cast(reference.components().filter(row -> row.id == "railZLeft")[0].component, LinearRail);
+    final rise = stageRise(reference);
+    if (yTravel == null) yTravel = machinekit.milling.MillYTravel();
+    final guide = machinekit.motion.LinearRailBlock.metric(BenchMill.RAIL);
+    final spindle = state.get("spindle");
     if (spindle == null) throw "Missing reference pose for spindle";
-    var centreY = spindle.y;
+    final centreY = spindle.y;
     if (centreY + yTravel.halfTravel + yTravel.tableDepth / 2 + yTravel.clearance
       > column.y - reference.column.depth / 2 - guide.spec
       .railHeight) {
       throw "Y travel/table depth exceeds spindle reach: increase column-to-spindle clearance before increasing Y stroke";
     }
-    var railStart = yTravel.railStart(centreY, guide), railEnd = yTravel.railEnd(centreY, guide);
-    return new MillFrameLayout({
+    final railStart = yTravel.railStart(centreY, guide);
+    final railEnd = yTravel.railEnd(centreY, guide);
+    return MillFrameLayout({
       yRailSpacing: 220,
       yRailStart: railStart,
       yRailLength: railEnd - railStart,
@@ -56,8 +57,9 @@ class MillFramePreview {
   }
 
   public static function spindleStackRise(reference:BenchMill):Float {
-    var poses:Map<String, AssemblyFrame> = reference.solvedPoses();
-    var head = poses.get("head"), tool = poses.get("tool");
+    final poses:Map<String, AssemblyFrame> = reference.solvedPoses();
+    final head = poses.get("head");
+    final tool = poses.get("tool");
     if (head == null || tool == null) throw "Missing reference pose for head or tool";
     return machinekit.milling.Bt30Cartridge.SEAT + 35 + reference.tool.stickout - (head.z - tool.z);
   }
@@ -68,10 +70,11 @@ class MillFramePreview {
   public static function zLayout(reference:BenchMill,
       layout:MillFrameLayout,
       guideBlock:Null<machinekit.motion.LinearRailBlock> = null):MillZAxisLayout {
-    var poses:Map<String, AssemblyFrame> = reference.solvedPoses();
-    var head = poses.get("head"), spindle = poses.get("spindle");
+    final poses:Map<String, AssemblyFrame> = reference.solvedPoses();
+    final head = poses.get("head");
+    final spindle = poses.get("spindle");
     if (head == null || spindle == null) throw "Missing reference pose for head or spindle";
-    return new MillZAxisLayout(layout,
+    return MillZAxisLayout(layout,
       head.z + layout.railPlane - reference.base.height + stageRise(reference) + spindleStackRise(reference),
       reference.head.height,
       spindle.y,
@@ -84,21 +87,22 @@ class MillFramePreview {
   /** Both the axis-only study and full concept use this same mechanical assembly. */
   public static function structure(frame:BenchMillFrame):MachineAssembly {
     if (frame.zAxis == null) throw "Z study needs a frame with drive interfaces";
-    var axis = new MillZAxis(frame.zAxis), result = new MachineAssembly();
+    final axis = MillZAxis(frame.zAxis);
+    final result = MachineAssembly();
     result.group("Bed and column");
     result.include("frame", frame);
     result.group("Z axis");
     result.include("zAxis", axis);
-    var framePoses:Map<String, AssemblyFrame> = frame.solvedPoses();
-    var plate = axis.zeroPose("fixedMount");
-    var railPose = framePoses.get("column/railZLeft");
+    final framePoses:Map<String, AssemblyFrame> = frame.solvedPoses();
+    final plate = axis.zeroPose("fixedMount");
+    final railPose = framePoses.get("column/railZLeft");
     if (railPose == null) throw "Missing pose for column/railZLeft";
     result.addMemberConnector("frame/column/railZLeft",
       "axisSeat",
       F.compose(F.inverse(railPose), plate));
     result.addMemberConnector("zAxis/fixedMount", "frameSeat", F.identity());
     result.addMate("z-on-column", "fixed", "frame/column/railZLeft", "axisSeat", "zAxis/fixedMount", "frameSeat");
-    var railGroup = result.functionalGroups().get("zAxis/railLeft");
+    final railGroup = result.functionalGroups().get("zAxis/railLeft");
     if (railGroup == null) throw "Missing functional group for zAxis/railLeft";
     result.group(railGroup);
     machinekit.milling.MillRailFasteners.install(result,
@@ -113,7 +117,7 @@ class MillFramePreview {
       frame:BenchMillFrame,
       ?spindle:machinekit.milling.MillSpindlePackage):MachineAssembly {
     if (frame.xyAxis == null) throw "Full mill concept needs XY steel drive seats";
-    return assemble(reference, frame, new MillXYStage(frame.xyAxis), spindle);
+    return assemble(reference, frame, MillXYStage(frame.xyAxis), spindle);
   }
 
   /** Both sizes use the same frame/Z/spindle and guided cross-slide assembly path. */
@@ -121,15 +125,15 @@ class MillFramePreview {
       frame:BenchMillFrame,
       xy:MillGuidedXYStage,
       ?spindle:machinekit.milling.MillSpindlePackage):MachineAssembly {
-    var zAxis = frame.zAxis;
+    final zAxis = frame.zAxis;
     if (zAxis == null) throw "Full mill concept needs a Z axis layout";
-    var result = structure(frame);
+    final result = structure(frame);
     attachSpindle(reference, result, zAxis, spindle);
-    var driven = xy as? MillXYStage;
+    final driven = xy as? MillXYStage;
     result.group("XY stage");
     result.include("xyStage", driven == null ? xy : MillFrameCovers.stage(driven));
-    var poses:Map<String, AssemblyFrame> = frame.solvedPoses();
-    var basePose = poses.get("base/casting");
+    final poses:Map<String, AssemblyFrame> = frame.solvedPoses();
+    final basePose = poses.get("base/casting");
     if (basePose == null) throw "Missing pose for base/casting";
     result.addMemberConnector("frame/base/casting",
       "stageSeat",
@@ -137,7 +141,7 @@ class MillFramePreview {
     result.addMemberConnector("xyStage/railYLeft", "frameSeat", F.identity());
     result.addMate("xy-on-base", "fixed", "frame/base/casting", "stageSeat", "xyStage/railYLeft", "frameSeat");
     // The frame's rail bolts belong to the same function as the stage's fixed rails.
-    var railYGroup = result.functionalGroups().get("xyStage/railYLeft");
+    final railYGroup = result.functionalGroups().get("xyStage/railYLeft");
     if (railYGroup == null) throw "Missing functional group for xyStage/railYLeft";
     result.group(railYGroup);
     machinekit.milling.MillRailFasteners.install(result,
@@ -155,12 +159,12 @@ class MillFramePreview {
    * draw-bar and belt pulley down out of the head until the pulley is below the head's underside (at the upper Z stop the table is 266 mm below).
    */
   static function declareSpindleServices(parts:MachineAssembly):Void {
-    var ids = [for (m in parts.components()) m.id];
+    final ids = [for (m in parts.components()) m.id];
     function named(prefix:String):Array<String> return [for (id in ids) if (id.startsWith(prefix)) id];
     // The motor's shaft and body length; a spindle drive that is not a servo motor (a study part) is taken out the same 220 mm.
-    var motor = parts.components().filter(m -> m.id == "motor")[0].component as? machinekit.motion.ServoMotor;
-    var lift = motor == null ? 220.0 : motor.rating.shaftLength + motor.rating.bodyLength;
-    var drive = ["belt", "beltGuard",
+    final motor = parts.components().filter(m -> m.id == "motor")[0].component as? machinekit.motion.ServoMotor;
+    final lift = motor == null ? 220.0 : motor.rating.shaftLength + motor.rating.bodyLength;
+    final drive = ["belt", "beltGuard",
       "motorPulley"].concat(named("guardBolt")).concat(named("motorBolt")).concat(named("motorNut"));
     parts.addDesignRequirement(ServiceRemoval("motorWithdrawal", ["motor", "motorShaft"],
       [{direction: [0.0, 0.0, 1.0], distance: lift}], drive, []));
@@ -190,10 +194,10 @@ class MillFramePreview {
       result:MachineAssembly,
       spindleLayout:MillZAxisLayout,
       ?selected:machinekit.milling.MillSpindlePackage):Void {
-    var spindle:machinekit.milling.MillSpindlePackage = selected ?? spindleLayout.spindle;
-    var spindleParts = spindle.assembly(spindleLayout);
-    var spindleOrigin = F.translation(0, spindleLayout.spindleY, spindleLayout.headBottom - spindle.seat());
-    var tool = new machinekit.milling.FlatEndMill(new machinekit.component.ComponentValues().setNumber("diameter",
+    final spindle:machinekit.milling.MillSpindlePackage = selected ?? spindleLayout.spindle;
+    final spindleParts = spindle.assembly(spindleLayout);
+    final spindleOrigin = F.translation(0, spindleLayout.spindleY, spindleLayout.headBottom - spindle.seat());
+    final tool = machinekit.milling.FlatEndMill(machinekit.component.ComponentValues().setNumber("diameter",
       reference.tool.diameter).setNumber("fluteLength",
       reference.tool.fluteLength).setNumber("stickout",
       reference.tool.stickout));
@@ -206,7 +210,7 @@ class MillFramePreview {
     declareSpindleServices(spindleParts);
     result.group("Spindle");
     result.include("spindle", spindleParts);
-    var axis = new MillZAxis(spindleLayout);
+    final axis = MillZAxis(spindleLayout);
     result.addMemberConnector("zAxis/head",
       "spindlePayload",
       F.compose(F.inverse(axis.zeroPose("head")), spindleOrigin));
@@ -217,15 +221,16 @@ class MillFramePreview {
   static function writeServiceStudy(assembly:MachineAssembly, layout:MillZAxisLayout, directory:String):Void {
 
     machinekit.milling.MillSpindleIntegrity.checkPayload(assembly, layout).throwIfErrors();
-    var poses:Map<String, AssemblyFrame> = assembly.solvedPoses(), cache = new machinekit.assembly.PosedParts();
-    var parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
+    final poses:Map<String, AssemblyFrame> = assembly.solvedPoses();
+    final cache = machinekit.assembly.PosedParts();
+    final parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
     {
       defer cache.close();
       for (member in assembly.components()) {
         if (member.id == "zAxis/head"
           || member.id == "zAxis/carriage" || member.id == "frame/column/casting"
           || member.id.startsWith("spindle/")) {
-          var memberPose = poses.get(member.id);
+          final memberPose = poses.get(member.id);
           if (memberPose == null) throw 'Missing pose for ${member.id}';
           parts.push(AssemblyPreview.part(member.id,
             member.component.description,
@@ -235,10 +240,10 @@ class MillFramePreview {
       }
     }
     // This static inspection scene carries no physics. CAD clearance is checked above and by the axis audits.
-    var model = new cadkit.modeling.AssemblyModel("mm");
+    final model = cadkit.modeling.AssemblyModel("mm");
     for (part in parts) model.add(part.id);
-    var baseDefinition = model.definition("spindle-service-review");
-    var definition:materia.assembly.AssemblyDefinition = {
+    final baseDefinition = model.definition("spindle-service-review");
+    final definition:materia.assembly.AssemblyDefinition = {
       schemaVersion: baseDefinition.schemaVersion,
       id: baseDefinition.id,
       lengthUnit: baseDefinition.lengthUnit,
@@ -276,11 +281,11 @@ class MillFramePreview {
       directory:String,
       clearancesVerified:Bool,
       ?extraPose:{x:Float, y:Float, z:Float}):Void {
-    var l = frame.layout;
-    var z = frame.zAxis;
-    var xy = frame.xyAxis;
+    final l = frame.layout;
+    final z = frame.zAxis;
+    final xy = frame.xyAxis;
     if (z == null || xy == null) throw "Concept report requires XY and Z axis layouts";
-    var report = {
+    final report = {
       status: "mechanical XYZ concept; not qualified for manufacture",
       units: "mm",
       analysisReference: MillFemReference.capture(assembly, frame, extraPose),
@@ -332,26 +337,27 @@ class MillFramePreview {
   }
 
   public static function main():Void {
-    var reference = new BenchMill(false, false), l = layout(reference);
-    var z = zLayout(reference,
-      l),
-      xy = new MillXYStageLayout(l, z.spindleY, BenchMill.RAIL),
-      frame = BenchMillFrame.create(l,
-        z,
-        xy);
-    MillZAxisIntegrity.check(new MillZAxis(z), frame).throwIfErrors();
-    MillXYStageIntegrity.check(new MillXYStage(xy), frame).throwIfErrors();
-    var root = std.fs.Files.workingDirectory().toString(),
-      directory = std.fs.Files.metadata(root + "/manufacturing/machinekit").isOk()
-        ? root + "/manufacturing/machinekit/examples/bench-mill/build" : root + "/build";
+    final reference = BenchMill(false, false);
+    final l = layout(reference);
+    final z = zLayout(reference,
+      l);
+    final xy = MillXYStageLayout(l, z.spindleY, BenchMill.RAIL);
+    final frame = BenchMillFrame.create(l,
+      z,
+      xy);
+    MillZAxisIntegrity.check(MillZAxis(z), frame).throwIfErrors();
+    MillXYStageIntegrity.check(MillXYStage(xy), frame).throwIfErrors();
+    final root = std.fs.Files.workingDirectory().toString();
+    final directory = std.fs.Files.metadata(root + "/manufacturing/machinekit").isOk()
+      ? root + "/manufacturing/machinekit/examples/bench-mill/build" : root + "/build";
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     for (entry in [
       {name: "mill-frame", assembly: cast(frame, MachineAssembly)},
       {name: "mill-z-axis", assembly: structure(frame)},
-      {name: "mill-xy-stage", assembly: cast(new MillXYStage(xy), MachineAssembly)},
+      {name: "mill-xy-stage", assembly: cast(MillXYStage(xy), MachineAssembly)},
       {name: "mill-frame-concept", assembly: concept(reference, frame)}
     ]) {
-      var path = directory + "/" + entry.name + ".mtrg";
+      final path = directory + "/" + entry.name + ".mtrg";
       std.fs.Files.write(path,
         materia.project.SceneArtifact.encode(AssemblyPreview.scene(entry.assembly, entry.name))).unwrap();
       println('Mill frame preview: $path');

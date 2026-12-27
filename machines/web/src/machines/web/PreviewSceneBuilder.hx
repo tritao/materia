@@ -48,7 +48,7 @@ class PreviewSceneBuilder {
     final primitives:Array<JsonValue> = [];
     final occurrences:Array<JsonValue> = [];
     final parts:Array<JsonValue> = [];
-    final bounds = new BoundsAccum();
+    final bounds = BoundsAccum();
 
     for (occ in assembly.resolved) {
       occurrences.push(occurrenceJson(occ.id, occ.label, occ.componentId, occ.pose, null));
@@ -68,13 +68,13 @@ class PreviewSceneBuilder {
     }
 
     return Object(JsonObject.of([
-      new JsonField("bounds", Object(JsonObject.of([
-        new JsonField("min", List([num(bounds.minX), num(bounds.minY), num(bounds.minZ)])),
-        new JsonField("max", List([num(bounds.maxX), num(bounds.maxY), num(bounds.maxZ)]))
+      JsonField("bounds", Object(JsonObject.of([
+        JsonField("min", List([num(bounds.minX), num(bounds.minY), num(bounds.minZ)])),
+        JsonField("max", List([num(bounds.maxX), num(bounds.maxY), num(bounds.maxZ)]))
       ]))),
-      new JsonField("occurrences", List(occurrences)),
-      new JsonField("primitives", List(primitives)),
-      new JsonField("parts", List(parts))
+      JsonField("occurrences", List(occurrences)),
+      JsonField("primitives", List(primitives)),
+      JsonField("parts", List(parts))
     ]));
   }
 
@@ -244,7 +244,7 @@ class PreviewSceneBuilder {
       case FeatureGraphOpCode.MIRROR:
         final n = norm3(op.bx, op.by, op.bz);
         final d = op.ax * n.x + op.ay * n.y + op.az * n.z;
-        final mirrorXf = new BlueprintPose(2.0 * d * n.x, 2.0 * d * n.y, 2.0 * d * n.z,
+        final mirrorXf = BlueprintPose(2.0 * d * n.x, 2.0 * d * n.y, 2.0 * d * n.z,
           1.0 - 2.0 * n.x * n.x, -2.0 * n.y * n.x, -2.0 * n.z * n.x,
           -2.0 * n.x * n.y, 1.0 - 2.0 * n.y * n.y, -2.0 * n.z * n.y,
           -2.0 * n.x * n.z, -2.0 * n.y * n.z, 1.0 - 2.0 * n.z * n.z);
@@ -321,7 +321,7 @@ class PreviewSceneBuilder {
             ? rot.transformVector(unitRadial.x * op.p3, unitRadial.y * op.p3, unitRadial.z * op.p3)
             : {x: 0.0, y: 0.0, z: 0.0};
           final instXf = orient
-            ? new BlueprintPose(rot.ox + orb.x, rot.oy + orb.y, rot.oz + orb.z, rot.xx, rot.xy, rot.xz, rot.yx,
+            ? BlueprintPose(rot.ox + orb.x, rot.oy + orb.y, rot.oz + orb.z, rot.xx, rot.xy, rot.xz, rot.yx,
             rot.yy, rot.yz, rot.zx, rot.zy, rot.zz)
             : BlueprintPose.translate(orb.x, orb.y, orb.z);
           count += emitProgramOp(occPath, program, loopOffsets, op.target, pose.compose(instXf), color, opacity,
@@ -571,12 +571,12 @@ class PreviewSceneBuilder {
   static function partProgramJson(occId:String, partName:String, componentId:String, worldPose:BlueprintPose,
       color:String, opacity:Float, program:FeatureGraphProgramData):JsonValue {
     final fields:Array<JsonField> = [
-      new JsonField("occurrenceId", Text(occId)),
-      new JsonField("partName", Text(partName)),
-      new JsonField("componentId", Text(componentId)),
-      new JsonField("color", Text(color)),
-      new JsonField("opacity", num(opacity)),
-      new JsonField("pose", poseJson(worldPose))
+      JsonField("occurrenceId", Text(occId)),
+      JsonField("partName", Text(partName)),
+      JsonField("componentId", Text(componentId)),
+      JsonField("color", Text(color)),
+      JsonField("opacity", num(opacity)),
+      JsonField("pose", poseJson(worldPose))
     ];
     for (f in FeatureGraphProgramEncoder.programJsonFields(program)) fields.push(f);
     return Object(JsonObject.of(fields));
@@ -586,12 +586,12 @@ class PreviewSceneBuilder {
       localCz:Float, worldPose:BlueprintPose, color:String, opacity:Float, primitives:Array<JsonValue>):Void {
     final center = worldPose.transformPoint(localCx, localCy, localCz);
     primitives.push(Object(JsonObject.of([
-      new JsonField("kind", Text("box")),
-      new JsonField("occurrenceId", Text(occPath)),
-      new JsonField("featureId", Text(featureId)),
-      new JsonField("center", List([num(center.x), num(center.y), num(center.z)])),
-      new JsonField("size", List([num(sx), num(sy), num(sz)])),
-      new JsonField("basis", List([
+      JsonField("kind", Text("box")),
+      JsonField("occurrenceId", Text(occPath)),
+      JsonField("featureId", Text(featureId)),
+      JsonField("center", List([num(center.x), num(center.y), num(center.z)])),
+      JsonField("size", List([num(sx), num(sy), num(sz)])),
+      JsonField("basis", List([
         num(worldPose.xx),
         num(worldPose.xy),
         num(worldPose.xz),
@@ -602,8 +602,8 @@ class PreviewSceneBuilder {
         num(worldPose.zy),
         num(worldPose.zz)
       ])),
-      new JsonField("color", Text(color)),
-      new JsonField("opacity", num(opacity))
+      JsonField("color", Text(color)),
+      JsonField("opacity", num(opacity))
     ])));
   }
 
@@ -616,44 +616,44 @@ class PreviewSceneBuilder {
     final dir = worldPose.transformVector(localAx, localAy, localAz);
 
     primitives.push(Object(JsonObject.of([
-      new JsonField("kind", Text("cylinder")),
-      new JsonField("occurrenceId", Text(occPath)),
-      new JsonField("featureId", Text(featureId)),
-      new JsonField("start", List([num(p0.x), num(p0.y), num(p0.z)])),
-      new JsonField("end", List([num(p1.x), num(p1.y), num(p1.z)])),
-      new JsonField("axis", List([num(dir.x), num(dir.y), num(dir.z)])),
-      new JsonField("radius", num(radius)),
-      new JsonField("length", num(length)),
-      new JsonField("color", Text(color)),
-      new JsonField("opacity", num(opacity))
+      JsonField("kind", Text("cylinder")),
+      JsonField("occurrenceId", Text(occPath)),
+      JsonField("featureId", Text(featureId)),
+      JsonField("start", List([num(p0.x), num(p0.y), num(p0.z)])),
+      JsonField("end", List([num(p1.x), num(p1.y), num(p1.z)])),
+      JsonField("axis", List([num(dir.x), num(dir.y), num(dir.z)])),
+      JsonField("radius", num(radius)),
+      JsonField("length", num(length)),
+      JsonField("color", Text(color)),
+      JsonField("opacity", num(opacity))
     ])));
   }
 
   static function occurrenceJson(id:String, label:String, componentId:String, pose:BlueprintPose,
       parentId:Null<String>):JsonValue {
     return Object(JsonObject.of([
-      new JsonField("id", Text(id)),
-      new JsonField("label", Text(label)),
-      new JsonField("componentId", Text(componentId)),
-      new JsonField("parentId", parentId == null ? Null : Text(parentId)),
-      new JsonField("pose", poseJson(pose))
+      JsonField("id", Text(id)),
+      JsonField("label", Text(label)),
+      JsonField("componentId", Text(componentId)),
+      JsonField("parentId", parentId == null ? Null : Text(parentId)),
+      JsonField("pose", poseJson(pose))
     ]));
   }
 
   public static function poseJson(pose:BlueprintPose):JsonValue {
     return Object(JsonObject.of([
-      new JsonField("ox", num(pose.ox)),
-      new JsonField("oy", num(pose.oy)),
-      new JsonField("oz", num(pose.oz)),
-      new JsonField("xx", num(pose.xx)),
-      new JsonField("xy", num(pose.xy)),
-      new JsonField("xz", num(pose.xz)),
-      new JsonField("yx", num(pose.yx)),
-      new JsonField("yy", num(pose.yy)),
-      new JsonField("yz", num(pose.yz)),
-      new JsonField("zx", num(pose.zx)),
-      new JsonField("zy", num(pose.zy)),
-      new JsonField("zz", num(pose.zz))
+      JsonField("ox", num(pose.ox)),
+      JsonField("oy", num(pose.oy)),
+      JsonField("oz", num(pose.oz)),
+      JsonField("xx", num(pose.xx)),
+      JsonField("xy", num(pose.xy)),
+      JsonField("xz", num(pose.xz)),
+      JsonField("yx", num(pose.yx)),
+      JsonField("yy", num(pose.yy)),
+      JsonField("yz", num(pose.yz)),
+      JsonField("zx", num(pose.zx)),
+      JsonField("zy", num(pose.zy)),
+      JsonField("zz", num(pose.zz))
     ]));
   }
 
@@ -665,7 +665,7 @@ class PreviewSceneBuilder {
       : canonicalPerp(dz);
     final dy = norm3(dz.y * rawX.z - dz.z * rawX.y, dz.z * rawX.x - dz.x * rawX.z, dz.x * rawX.y - dz.y * rawX.x);
     final dx = norm3(dy.y * dz.z - dy.z * dz.y, dy.z * dz.x - dy.x * dz.z, dy.x * dz.y - dy.y * dz.x);
-    return new BlueprintPose(ox, oy, oz, dx.x, dx.y, dx.z, dy.x, dy.y, dy.z, dz.x, dz.y, dz.z);
+    return BlueprintPose(ox, oy, oz, dx.x, dx.y, dx.z, dy.x, dy.y, dy.z, dz.x, dz.y, dz.z);
   }
 
   static function resolvePatternRadial(unitAxis:Vec3, rx:Float, ry:Float, rz:Float):Vec3 {

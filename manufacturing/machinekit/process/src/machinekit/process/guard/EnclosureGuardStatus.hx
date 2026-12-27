@@ -31,7 +31,6 @@ typedef EnclosureGuardObservation = {
 class EnclosureGuardStatus {
   final observation:EnclosureGuardObservation;
   public final state:EnclosureRuntimeState;
-  public final running:Bool;
   public final phase:String;
   public final message:String;
   public final doorMessage:String;
@@ -56,7 +55,7 @@ class EnclosureGuardStatus {
   public final canResume:Bool;
   public final canResetSimulation:Bool;
 
-  public function new(o:EnclosureGuardObservation, running:Bool) {
+  public function new(o:EnclosureGuardObservation, public final running:Bool) {
     observation = {
       phase: o.phase,
       message: o.message,
@@ -74,7 +73,6 @@ class EnclosureGuardStatus {
       initialized: o.initialized,
       doorMoving: o.doorMoving
     };
-    this.running = running;
     phase = o.phase;
     position = o.position;
     closed = o.closed;
@@ -104,5 +102,5 @@ class EnclosureGuardStatus {
   }
 
   /** Publish a transport transition without reading worker-owned mutable controller inputs. */
-  public function withRunning(value:Bool):EnclosureGuardStatus return new EnclosureGuardStatus(observation, value);
+  public function withRunning(value:Bool):EnclosureGuardStatus return EnclosureGuardStatus(observation, value);
 }

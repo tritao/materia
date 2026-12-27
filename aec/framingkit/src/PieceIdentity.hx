@@ -6,7 +6,7 @@ package framingkit;
 class PieceIdentity {
   /** Format a physical millimetre coordinate to micrometre (0.001 mm) precision without arithmetic noise. */
   public static function coord(value:Float):String {
-    if (!value.isFinite()) throw new Exception("Non-finite coordinate in piece identity");
+    if (!value.isFinite()) throw Exception("Non-finite coordinate in piece identity");
     final scaled = Math.fround(value * 1000);
     final normalized = scaled == 0 ? 0.0 : scaled;
     final abs = Math.abs(normalized);

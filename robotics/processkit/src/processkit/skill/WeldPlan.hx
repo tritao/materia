@@ -30,18 +30,14 @@ typedef WeldParameters = {
  * side (the bisector of the two faces' outward normals), along which the torch can also come in and leave.
  */
 class WeldSegment {
-  public final start:Transform3;
-  public final stop:Transform3;
   public final name:String;
   public final open:Null<Vec3>;
   public final joint:Null<processkit.WeldJointGeometry>;
 
-  public function new(start:Transform3, stop:Transform3, ?name:String, ?open:Vec3,
+  public function new(public final start:Transform3, public final stop:Transform3, ?name:String, ?open:Vec3,
       ?joint:processkit.WeldJointGeometry) {
     if (start == null || stop == null) throw "A weld segment needs a start and a stop";
     if (!(stop.translation().sub(start.translation()).norm() > 1e-6)) throw "A weld segment needs a length";
-    this.start = start;
-    this.stop = stop;
     this.name = name ?? "";
     this.open = open;
     this.joint = joint;
@@ -67,12 +63,11 @@ class WeldPlan {
   public static inline final MIN_BURNBACK:Float = 0.05;
 
   public final segments:Array<WeldSegment>;
-  public final parameters:WeldParameters;
   /** Spatial weave coordinates in the complete derived pass, across run cuts. */
   public final weaveStart:Float;
   public final weaveTotal:Float;
 
-  public function new(segments:Array<WeldSegment>, parameters:WeldParameters, weaveStart:Float = 0.0,
+  public function new(segments:Array<WeldSegment>, public final parameters:WeldParameters, weaveStart:Float = 0.0,
       ?weaveTotal:Float) {
     if (segments == null
       || segments.length == 0 || parameters == null) {
@@ -91,7 +86,6 @@ class WeldPlan {
       throw 'A weld plan needs positive wire speed, voltage, travel speed and approach, dwells of zero or more, and a burnback of at least $MIN_BURNBACK s';
     }
     this.segments = segments.copy();
-    this.parameters = parameters;
     this.weaveStart = weaveStart;
     this.weaveTotal = weaveTotal ?? length();
     if (!Math.isFinite(weaveStart) || weaveStart < 0 || !Math.isFinite(this.weaveTotal)
@@ -102,7 +96,7 @@ class WeldPlan {
 
   /** A plan for one straight seam from `start` to `stop`. */
   public static function straight(start:Transform3,
-      stop:Transform3, parameters:WeldParameters):WeldPlan return new WeldPlan([new WeldSegment(start, stop)],
+      stop:Transform3, parameters:WeldParameters):WeldPlan return WeldPlan([WeldSegment(start, stop)],
     parameters);
 
   /** Where the path starts and ends. */
@@ -122,43 +116,43 @@ class WeldPlan {
     if (from < 0 || to <= from || to > segments.length) throw "Weld portion lies outside its authored pass";
     var before = weaveStart;
     for (index in 0...from) before += segments[index].length();
-    return new WeldPlan(segments.slice(from, to), parameters, before, weaveTotal);
+    return WeldPlan(segments.slice(from, to), parameters, before, weaveTotal);
   }
 
   /** Reverse travel and its push angle while keeping the wire's component in the faces' cross-section. */
   public function reversed():WeldPlan {
-    var reversedSegments:Array<WeldSegment> = [];
+    final reversedSegments:Array<WeldSegment> = [];
     for (index in 0...this.segments.length) {
-      var segment = this.segments[this.segments.length - index - 1];
-      var travel = segment.stop.translation().sub(segment.start.translation()).normalized();
+      final segment = this.segments[this.segments.length - index - 1];
+      final travel = segment.stop.translation().sub(segment.start.translation()).normalized();
       function reversed(rotation:Quat):Quat {
-        var wire = rotation.rotate(new Vec3(0.0, 0.0, 1.0));
-        var crossSection = wire.sub(travel.scale(wire.dot(travel))).normalized();
+        final wire = rotation.rotate(Vec3(0.0, 0.0, 1.0));
+        final crossSection = wire.sub(travel.scale(wire.dot(travel))).normalized();
         return Quat.fromAxisAngle(crossSection, Math.PI).multiply(rotation);
       }
-      reversedSegments.push(new WeldSegment(Transform3.from(segment.stop.translation(),
+      reversedSegments.push(WeldSegment(Transform3.from(segment.stop.translation(),
         reversed(segment.stop.rotation())),
         Transform3.from(segment.start.translation(), reversed(segment.start.rotation())),
         segment.name,
         segment.open,
         segment.joint?.reversed()));
     }
-    return new WeldPlan(reversedSegments, parameters, Math.max(0.0, weaveTotal - weaveStart - length()), weaveTotal);
+    return WeldPlan(reversedSegments, parameters, Math.max(0.0, weaveTotal - weaveStart - length()), weaveTotal);
   }
 
   /** Change the torch's viewing side without moving the authored joint or wire axis. */
   public function rolled(angle:Float):WeldPlan {
     if (!Math.isFinite(angle)) throw "Weld roll must be finite";
-    var spin = Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), angle);
-    return new WeldPlan([for (segment in segments) new WeldSegment(Transform3.from(segment.start.translation(),
+    final spin = Quat.fromAxisAngle(Vec3(0.0, 0.0, 1.0), angle);
+    return WeldPlan([for (segment in segments) WeldSegment(Transform3.from(segment.start.translation(),
       segment.start.rotation().multiply(spin)),
       Transform3.from(segment.stop.translation(), segment.stop.rotation().multiply(spin)), segment.name, segment.open,
       segment.joint)], parameters, weaveStart, weaveTotal);
   }
 
   /** The plan in the frame `frame_T_this` leads to: its poses become `frame_T_this * pose`. */
-  public function transformed(frame_T_this:Transform3):WeldPlan return new WeldPlan([for (segment in segments)
-    new WeldSegment(frame_T_this.compose(segment.start),
+  public function transformed(frame_T_this:Transform3):WeldPlan return WeldPlan([for (segment in segments)
+    WeldSegment(frame_T_this.compose(segment.start),
     frame_T_this.compose(segment.stop),
     segment.name,
     segment.open == null ? null : frame_T_this.transformVectorVec(segment.open),

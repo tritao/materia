@@ -42,7 +42,7 @@ class HxonFileWatcher implements std.Disposable {
   var closed:Bool = false;
 
   #if !wasm
-  final state = new Guarded(new HxonWatcherState());
+  final state = Guarded(HxonWatcherState());
   #end
 
   public function new(?onWake:() -> Void) {

@@ -2,18 +2,13 @@ package robotkit.material;
 
 /** Application-level payload and lift envelope. Native runtime limits remain authoritative. */
 class LoadLimits {
-  public final maxMassKg:Float;
-  public final maxLoadMomentKgMeters:Float;
-  public final maxLiftHeightMeters:Float;
 
-  public function new(maxMassKg:Float, maxLoadMomentKgMeters:Float, maxLiftHeightMeters:Float) {
+  public function new(public final maxMassKg:Float, public final maxLoadMomentKgMeters:Float,
+      public final maxLiftHeightMeters:Float) {
     for (value in [maxMassKg, maxLoadMomentKgMeters,
       maxLiftHeightMeters]) {
       if (!Math.isFinite(value) || value <= 0.0) throw "Load limits must be finite and positive";
     }
-    this.maxMassKg = maxMassKg;
-    this.maxLoadMomentKgMeters = maxLoadMomentKgMeters;
-    this.maxLiftHeightMeters = maxLiftHeightMeters;
   }
 
   /** Returns a description when a requested lift state exceeds the configured envelope. */

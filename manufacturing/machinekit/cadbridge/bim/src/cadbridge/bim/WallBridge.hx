@@ -25,7 +25,7 @@ class WallBridge {
       frameId:String,
       ?sideNormal:Vec3):WorkSurface {
     if (live == null || wallId == null || wallId == "") throw "Wall bridge requires a live model and a wall id";
-    final target = sideNormal?.normalized() ?? new Vec3(0.0, 1.0, 0.0);
+    final target = sideNormal?.normalized() ?? Vec3(0.0, 1.0, 0.0);
     final shape = live.element(wallId).shape();
     final faces = shape.faces();
     var chosen:Null<Face> = null;
@@ -34,7 +34,7 @@ class WallBridge {
       final candidate = faces.at(i);
       if (candidate.surfaceKind() == CadKit.SurfaceKind.Plane) {
         final normalValue = candidate.normal();
-        final normal = new Vec3(normalValue.get_x(), normalValue.get_y(), normalValue.get_z()).normalized();
+        final normal = Vec3(normalValue.get_x(), normalValue.get_y(), normalValue.get_z()).normalized();
         final dot = normal.dot(target);
         if (dot > bestDot) {
           chosen?.close();
@@ -51,7 +51,7 @@ class WallBridge {
       chosen?.close();
       throw "Wall bridge could not find a side face matching the requested normal";
     }
-    final provenance = new Provenance(wallId, SourceKind.Design);
+    final provenance = Provenance(wallId, SourceKind.Design);
     final surface = FaceBridge.toWorkSurface(chosen, id, frameId, provenance, null, 0.001);
     chosen.close();
     return surface;

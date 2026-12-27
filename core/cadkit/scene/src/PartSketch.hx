@@ -9,13 +9,9 @@ import cadkit.sketch.edit.SketchSpace;
 
 /** Accepted projection used for picking and annotations outside an edit session. */
 class PartSketch {
-  public final id:String;
   public final space:SketchSpace;
-  public final sketch:ConstrainedSketch;
-  public final revision:Int;
   final solved:Null<SolvedSketch>;
   public final onOutput:Bool;
-  public final openPath:Bool;
   var cachedDeflection:Float = -1;
   var profile:Array<Array<Float>> = [];
 
@@ -24,19 +20,16 @@ class PartSketch {
     final sketch = feature.sketch().withPlane(feature.workplane());
     final output = feature.document?.outputFeatureOrNull();
     final onOutput = output != null && feature.support == output;
-    return new PartSketch(id, sketch, units, revision, onOutput,
-      feature.solvedSketch() ?? throw new Exception("Unsolved sketch"), feature.openPath);
+    return PartSketch(id, sketch, units, revision, onOutput,
+      feature.solvedSketch() ?? throw Exception("Unsolved sketch"), feature.openPath);
   }
 
-  public function new(id:String, sketch:ConstrainedSketch, units:String, revision:Int, onOutput:Bool,
-      ?solved:SolvedSketch, openPath:Bool = false) {
-    this.id = id;
-    this.revision = revision;
-    this.sketch = sketch;
+  public function new(public final id:String, public final sketch:ConstrainedSketch, units:String,
+      public final revision:Int, onOutput:Bool,
+      ?solved:SolvedSketch, public final openPath:Bool = false) {
     this.solved = solved;
     this.onOutput = onOutput && !openPath;
-    this.openPath = openPath;
-    space = new SketchSpace(cadkit.parametric.HxonSketch.worldPlaneMm(sketch.plane, units), units);
+    space = SketchSpace(cadkit.parametric.HxonSketch.worldPlaneMm(sketch.plane, units), units);
   }
 
   /** A standalone face profile has no solid edges to show it after Apply. */

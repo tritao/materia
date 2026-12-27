@@ -49,48 +49,50 @@ class ViewportStates {
 
   /** Readable JSON with named fields, so a copied state can be read and tweaked by hand. */
   public static function encode(state:ViewportState):String {
-    var fields:Array<JsonField> = [
-      new JsonField("format", JsonValue.Text(state.format)),
-      new JsonField("target", JsonValue.List([for (v in state.target) JsonValue.Number(v)])),
-      new JsonField("yaw", JsonValue.Number(state.yaw)),
-      new JsonField("pitch", JsonValue.Number(state.pitch)),
-      new JsonField("distance", JsonValue.Number(state.distance)),
-      new JsonField("width", JsonValue.Number(state.width)),
-      new JsonField("height", JsonValue.Number(state.height)),
-      new JsonField("inspectionZoom", JsonValue.Number(state.inspectionZoom))
+    final fields:Array<JsonField> = [
+      JsonField("format", JsonValue.Text(state.format)),
+      JsonField("target", JsonValue.List([for (v in state.target) JsonValue.Number(v)])),
+      JsonField("yaw", JsonValue.Number(state.yaw)),
+      JsonField("pitch", JsonValue.Number(state.pitch)),
+      JsonField("distance", JsonValue.Number(state.distance)),
+      JsonField("width", JsonValue.Number(state.width)),
+      JsonField("height", JsonValue.Number(state.height)),
+      JsonField("inspectionZoom", JsonValue.Number(state.inspectionZoom))
     ];
-    if (state.project != null) fields.push(new JsonField("project", JsonValue.Text(state.project)));
-    if (state.variant != null) fields.push(new JsonField("variant", JsonValue.Text(state.variant)));
-    if (state.document != null) fields.push(new JsonField("document", JsonValue.Text(state.document)));
-    var p = state.presentation;
+    if (state.project != null) fields.push(JsonField("project", JsonValue.Text(state.project)));
+    if (state.variant != null) fields.push(JsonField("variant", JsonValue.Text(state.variant)));
+    if (state.document != null) fields.push(JsonField("document", JsonValue.Text(state.document)));
+    final p = state.presentation;
     if (p != null) {
-      var cursor:Array<JsonField> = [
-        new JsonField("view", JsonValue.Text(p.view)),
-        new JsonField("explode", JsonValue.Number(p.explode)),
-        new JsonField("step", JsonValue.Integer(Int64.ofInt(p.step))),
-        new JsonField("progress", JsonValue.Number(p.progress))
+      final cursor:Array<JsonField> = [
+        JsonField("view", JsonValue.Text(p.view)),
+        JsonField("explode", JsonValue.Number(p.explode)),
+        JsonField("step", JsonValue.Integer(Int64.ofInt(p.step))),
+        JsonField("progress", JsonValue.Number(p.progress))
       ];
-      if (p.procedure != null) cursor.push(new JsonField("procedure", JsonValue.Text(p.procedure)));
-      fields.push(new JsonField("presentation", JsonValue.Object(JsonObject.of(cursor))));
+      if (p.procedure != null) cursor.push(JsonField("procedure", JsonValue.Text(p.procedure)));
+      fields.push(JsonField("presentation", JsonValue.Object(JsonObject.of(cursor))));
     }
     return Json.print(JsonValue.Object(JsonObject.of(fields)), "  ");
   }
 
   public static function decode(source:String):ViewportState {
-    var data = JsonText.parse(source, "the viewport state").asObject();
+    final data = JsonText.parse(source, "the viewport state").asObject();
     if (data == null || data.string("format") != FORMAT) throw 'Viewport state format must be $FORMAT';
-    var target = data.array("target");
+    final target = data.array("target");
     if (target == null || target.length != 3) throw "Viewport state target needs three coordinates";
-    var distance = number(data.field("distance"), "distance");
-    var width = number(data.field("width"), "width");
-    var height = number(data.field("height"), "height");
+    final distance = number(data.field("distance"), "distance");
+    final width = number(data.field("width"), "width");
+    final height = number(data.field("height"), "height");
     if (!(distance > 0.0) || !(width >= 1.0) || !(height >= 1.0))
       throw "Viewport state needs a positive distance and size";
-    var project = string(data, "project"), variant = string(data, "variant"), document = string(data, "document");
-    var cursor = data.object("presentation");
+    final project = string(data, "project");
+    final variant = string(data, "variant");
+    final document = string(data, "document");
+    final cursor = data.object("presentation");
     var recorded:Null<ViewportPresentationState> = null;
     if (cursor != null) {
-      var view = string(cursor, "view");
+      final view = string(cursor, "view");
       if (view == null) throw "Viewport state presentation needs a view";
       recorded = {
         view: view,
@@ -133,16 +135,16 @@ class ViewportStates {
       };
 
   static function number(value:Null<JsonValue>, name:String):Float {
-    var result = value?.asNumber();
+    final result = value?.asNumber();
     if (result == null) throw 'Viewport state $name must be a number';
     if (!Math.isFinite(result)) throw 'Viewport state $name must be finite';
     return result;
   }
 
   static function string(data:JsonObject, name:String):Null<String> {
-    var value = data.field(name);
+    final value = data.field(name);
     if (value == null || value.match(Null)) return null;
-    var text = value.asText();
+    final text = value.asText();
     if (text == null) throw 'Viewport state $name must be a string';
     return text;
   }

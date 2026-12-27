@@ -16,9 +16,10 @@ class ReferenceKinematics extends ManipulatorKinematics {
 
   public function new(group:KinematicGroup) {
     super(group);
-    var solver:Null<EaikKinematics> = null, diagnostic:Null<String> = null;
-    try solver = new EaikKinematics(group) catch (error:Exception) {
-      var message = '$error';
+    var solver:Null<EaikKinematics> = null;
+    var diagnostic:Null<String> = null;
+    try solver = EaikKinematics(group) catch (error:Exception) {
+      final message = '$error';
       if (!message.startsWith("EAIK has no supported decomposition")) throw error;
       diagnostic = message;
     }
@@ -26,12 +27,12 @@ class ReferenceKinematics extends ManipulatorKinematics {
     unsupportedDiagnostic = diagnostic;
   }
 
-  override public function fork():KinematicsSolver return new ReferenceKinematics(manipulator);
+  override public function fork():KinematicsSolver return ReferenceKinematics(manipulator);
 
   override public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     if (exact != null) {
-      var solution = exact.solvePose(target, seed, tolerance, freedom);
+      final solution = exact.solvePose(target, seed, tolerance, freedom);
       if (solution != null) return solution;
     }
     numericFallbacks++;
@@ -43,7 +44,7 @@ class ReferenceKinematics extends ManipulatorKinematics {
       tolerance:IkTolerance,
       ?freedom:OrientationPolicy):Array<Array<Float>> {
     if (exact != null) {
-      var candidates = exact.sampleCandidates(target, maxCount, tolerance, freedom);
+      final candidates = exact.sampleCandidates(target, maxCount, tolerance, freedom);
       if (candidates.length > 0) return candidates;
     }
     numericFallbacks++;

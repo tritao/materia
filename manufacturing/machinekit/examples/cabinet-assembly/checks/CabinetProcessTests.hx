@@ -9,15 +9,17 @@ class CabinetProcessTests {
     check(failed, "Malformed process input must refuse");
   }
   public static function main():Void {
-    var product = new CabinetProduct(), program = new CabinetProcessProgram(product, "reference-policy-unit");
+    final product = CabinetProduct();
+    final program = CabinetProcessProgram(product, "reference-policy-unit");
     for (op in ["inspect-backplate", "test-backplate", "release-fixture", "inspect-cabinet", "accept-product"]) {
-      var nominal = program.reference(op, 40, 2), result = program.evaluate(op, nominal, 40, 2);
+      final nominal = program.reference(op, 40, 2);
+      var result = program.evaluate(op, nominal, 40, 2);
       check(result.failed.length == 0 && result.seconds == program.seconds(op),
         "Every process stage needs a nominal clocked result");
       for (limit in program.limits(op)) {
         for (boundary in [limit.minimum, limit.maximum]) {
-          var base = program.reference(op, 40, 2);
-          var input:CabinetProcessProgram.CabinetProcessSample = {
+          final base = program.reference(op, 40, 2);
+          final input:CabinetProcessProgram.CabinetProcessSample = {
             unit: base.unit,
             source: base.source,
             clock: base.clock,
@@ -30,7 +32,7 @@ class CabinetProcessTests {
           check(program.evaluate(op, input, 40, 2).failed.length == 0,
             "Inclusive reference limit must pass: " + limit.id);
         }
-        var base = program.reference(op, 40, 2);
+        final base = program.reference(op, 40, 2);
         var input:CabinetProcessProgram.CabinetProcessSample = {
           unit: base.unit,
           source: base.source,
@@ -81,15 +83,15 @@ class CabinetProcessTests {
         "duplicate",
         "unknown"
       ]) {
-        var base = program.reference(op, 40, 2);
-        var values = base.values.copy();
-        var unit = base.unit,
-          source = base.source,
-          clock = base.clock,
-          operation = base.operation,
-          generation = base.generation,
-          startedAt = base.startedAt,
-          seconds = base.seconds;
+        final base = program.reference(op, 40, 2);
+        final values = base.values.copy();
+        var unit = base.unit;
+        var source = base.source;
+        var clock = base.clock;
+        var operation = base.operation;
+        var generation = base.generation;
+        var startedAt = base.startedAt;
+        var seconds = base.seconds;
         switch fault {
           case "unit": unit = "other-unit";
           case "source": source = "unbound-source";
@@ -106,7 +108,7 @@ class CabinetProcessTests {
           case "unknown": values[0] = {id: "unbound-channel", value: values[0].value};
           case _: throw "Unknown test fault";
         }
-        var input:CabinetProcessProgram.CabinetProcessSample = {
+        final input:CabinetProcessProgram.CabinetProcessSample = {
           unit: unit,
           source: source,
           clock: clock,
@@ -119,7 +121,7 @@ class CabinetProcessTests {
         refuses(() -> program.evaluate(op, input, 40, 2));
       }
     }
-    var channels = program.limits("test-backplate");
+    final channels = program.limits("test-backplate");
     check(channels.length == 14 && channels.count(c -> (c.id).startsWith("continuity/")) == 8,
       "Electrical recipe must test all eight connections, isolation, bus voltage and four responses");
     refuses(() -> program.limits("unknown-operation"));

@@ -28,8 +28,8 @@ class SelectTool implements SketchTool {
     startY = event.y;
     currentY = event.y;
     moved = false;
-    var picker = editor.picker();
-    var pick = picker?.pick(event.x, event.y, event.pixel);
+    final picker = editor.picker();
+    final pick = picker?.pick(event.x, event.y, event.pixel);
     if (pick == null) {
       pressed = "empty";
       pressedId = null;
@@ -58,12 +58,12 @@ class SelectTool implements SketchTool {
       return;
     }
     moved = true;
-    var id = pressedId;
+    final id = pressedId;
     if (editor.dragOnSelect && pressed == "point" && id != null && !isExternalPoint(editor, id)) {
       // Dragging a point selects it, so it is clear what is moving.
       if (!editor.selection.hasPoint(id))
         editor.selection.selectPoint(id, event.shift);
-      var targets = new Map<String, Array<Float>>();
+      final targets = Map<String, Array<Float>>();
       targets.set(id, [event.x, event.y]);
       editor.dragTo(targets);
     }
@@ -77,7 +77,8 @@ class SelectTool implements SketchTool {
   }
 
   public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var kind = pressed, id = pressedId;
+    final kind = pressed;
+    final id = pressedId;
     pressed = null;
     pressedId = null;
     if (kind == null)
@@ -87,10 +88,10 @@ class SelectTool implements SketchTool {
       return;
     }
     if (kind == "empty" && moved) {
-      var picker = editor.picker();
+      final picker = editor.picker();
       if (picker != null) {
-        var crossing = event.x < startX;
-        var found = picker.box(startX, startY, event.x, event.y, crossing, event.pixel);
+        final crossing = event.x < startX;
+        final found = picker.box(startX, startY, event.x, event.y, crossing, event.pixel);
         if (!event.shift)
           editor.selection.clear();
         for (point in found.points)
@@ -128,7 +129,7 @@ class SelectTool implements SketchTool {
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     if (pressed == "empty" && moved) {
       result.box = [
         Math.min(startX, currentX),

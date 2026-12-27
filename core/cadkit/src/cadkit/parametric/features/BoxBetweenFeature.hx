@@ -42,19 +42,21 @@ class BoxBetweenFeature extends Feature {
     extent("box.z1", z1);
   }
 
-  function extent(name:String, value:Float):Parameter return new Parameter(this, name, value, Math.NEGATIVE_INFINITY,
+  function extent(name:String, value:Float):Parameter return Parameter(this, name, value, Math.NEGATIVE_INFINITY,
     false, Math.POSITIVE_INFINITY,
     ParameterKind.Length);
 
   override public function serializationType():String return "box-between";
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var dx = x1.value - x0.value, dy = y1.value - y0.value, dz = z1.value - z0.value;
+    final dx = x1.value - x0.value;
+    final dy = y1.value - y0.value;
+    final dz = z1.value - z0.value;
     if (!(dx > 0 && dy > 0 && dz > 0))
-      throw new ParametricError('box needs each upper bound above its lower: $dx x $dy x $dz');
-    var box = Shape.box(dx, dy, dz);
+      throw ParametricError('box needs each upper bound above its lower: $dx x $dy x $dz');
+    final box = Shape.box(dx, dy, dz);
     defer box.close();
-    var placed = new Location(new Plane(new Vector(x0.value, y0.value, z0.value), Vector.X(), Vector.Z())).apply(box);
+    final placed = Location(Plane(Vector(x0.value, y0.value, z0.value), Vector.X(), Vector.Z())).apply(box);
     return EvaluationResult.fromShape(placed);
   }
 }

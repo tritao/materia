@@ -18,20 +18,20 @@ class WorldHost implements std.Disposable {
   public final world:RobotWorld;
   public final simulation:SimulationHarness;
   var closed:Bool = false;
-  final perceptionHosts:Map<String, PerceptionHost> = new Map<String, PerceptionHost>();
-  final remoteRobots:Map<String, RemoteRobot> = new Map<String, RemoteRobot>();
-  final perceptionSequences:Map<String, Int64> = new Map<String, Int64>();
+  final perceptionHosts:Map<String, PerceptionHost> = Map<String, PerceptionHost>();
+  final remoteRobots:Map<String, RemoteRobot> = Map<String, RemoteRobot>();
+  final perceptionSequences:Map<String, Int64> = Map<String, Int64>();
 
   public function new(fixedTimestep:Float = 0.01, physicsSubsteps:Int = 1) {
-    world = new RobotWorld();
-    simulation = new SimulationHarness(fixedTimestep, physicsSubsteps);
+    world = RobotWorld();
+    simulation = SimulationHarness(fixedTimestep, physicsSubsteps);
   }
 
   public function addSimulatedRobot(id:String, model:RobotModel):SimulatedRobot {
     ensureOpen();
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    var runtime = simulation.simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot(id,
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final runtime = simulation.simulation.addRobot(blueprint);
+    final robot = SimulatedRobot(id,
       runtime,
       model.name,
       [for (link in model.links) link.name],
@@ -45,7 +45,7 @@ class WorldHost implements std.Disposable {
       ?deployment:SerialDeployment,
       ?credentials:robotkit.auth.ClientCredentials):RemoteRobot {
     ensureOpen();
-    var robot = new RemoteRobot(id, credentials);
+    final robot = RemoteRobot(id, credentials);
     if (camera) robot.enableCamera();
     world.attach(robot);
     remoteRobots.set(id, robot);
@@ -58,16 +58,16 @@ class WorldHost implements std.Disposable {
     ensureOpen();
     if (remoteRobots.get(robot.id()) != robot) throw "WorldHost does not own this remote robot";
     robotkit.inference.ObjectDetectorPipeline.install();
-    var pipelines:Array<robotkit.perception.PerceptionPipeline> = [];
+    final pipelines:Array<robotkit.perception.PerceptionPipeline> = [];
     for (config in configs) {
       if (config.host == "worldd") {
         robot.enableCamera();
         pipelines.push(PerceptionPipelineRegistry.create(config, "worldd/" + config.id));
       }
     }
-    var previous = perceptionHosts.get(robot.id());
+    final previous = perceptionHosts.get(robot.id());
     previous?.dispose();
-    if (pipelines.length > 0) perceptionHosts.set(robot.id(), new PerceptionHost(pipelines));
+    if (pipelines.length > 0) perceptionHosts.set(robot.id(), PerceptionHost(pipelines));
     else perceptionHosts.remove(robot.id());
   }
 
@@ -77,20 +77,20 @@ class WorldHost implements std.Disposable {
     simulation.step(timestampNs);
     final stalePerception = [for (id in perceptionHosts.keys()) if (world.robot(id) != remoteRobots.get(id)) id];
     for (id in stalePerception) {
-      var host = perceptionHosts.get(id);
+      final host = perceptionHosts.get(id);
       host?.dispose();
       perceptionHosts.remove(id);
       remoteRobots.remove(id);
     }
     for (id in world.robotIds()) {
-      var host = perceptionHosts.get(id);
+      final host = perceptionHosts.get(id);
       if (host == null) continue;
-      var robot = remoteRobots.get(id);
+      final robot = remoteRobots.get(id);
       if (robot == null) continue;
       for (sensor in robot.streams().latestFrames()) {
         if (sensor.image != null) {
-          var key = id + ":" + sensor.sensorId;
-          var last = perceptionSequences.get(key);
+          final key = id + ":" + sensor.sensorId;
+          final last = perceptionSequences.get(key);
           // A remote camera may restart its sequence after the device reconnects.
           if (last == null || Int64.compare(sensor.sequence, last) != 0) {
             perceptionSequences.set(key, sensor.sequence);

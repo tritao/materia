@@ -25,7 +25,7 @@ class FoundationRequirementTests {
     try fn() catch (e:Exception) error = '$e';
     check(error.contains(expected), 'Expected "$expected", got "$error"');
   }
-  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return new AssemblyFrame(frame.x, frame.y, z,
+  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return AssemblyFrame(frame.x, frame.y, z,
     frame.qx, frame.qy, frame.qz, frame.qw);
   static function withRequirement(r:InterfaceRequirement,
       ?geometry:PrecisionGeometry,
@@ -87,22 +87,22 @@ class FoundationRequirementTests {
     var r = requirement();
     check(InterfaceRequirements.fixtureBudgetMm(r) == null, "undeclared finishing allocation has no invented budget");
     r = withRequirement(r, null, null, null, CastingInput.Known(0.003));
-    var firstBudget = InterfaceRequirements.fixtureBudgetMm(r);
+    final firstBudget = InterfaceRequirements.fixtureBudgetMm(r);
     check(firstBudget != null && Math.abs(firstBudget - 0.007) < 1e-12, "error share subtracts from tolerance");
-    var frameBefore = InterfaceRequirements.geometryFrame(r.geometry);
+    final frameBefore = InterfaceRequirements.geometryFrame(r.geometry);
     r = withRequirement(r, null, null, null, CastingInput.Known(0.004));
     check(InterfaceRequirements.geometryFrame(r.geometry).z == frameBefore.z && r.allowanceMm == 1,
       "error share changes neither source geometry nor finishing stock");
     r = withRequirement(r, null, null, 2);
-    var secondBudget = InterfaceRequirements.fixtureBudgetMm(r);
+    final secondBudget = InterfaceRequirements.fixtureBudgetMm(r);
     check(secondBudget != null && Math.abs(secondBudget - 0.006) < 1e-12,
       "geometric layer never consumes error budget");
     r = withRequirement(r, null, null, null, CastingInput.Known(0.01));
     r = withRequirement(r, null, null, null, CastingInput.Known(-1));
     rejects(() -> InterfaceRequirements.copy([r]), "Invalid finishing process error allocation");
     r = requirement();
-    var record = InterfaceRequirements.records([r]);
-    var encoded = materia.project.CanonicalJson.write(record);
+    final record = InterfaceRequirements.records([r]);
+    final encoded = materia.project.CanonicalJson.write(record);
     check(materia.project.CanonicalJson
       .write(InterfaceRequirements.records(InterfaceRequirements.snapshot(materia.casting.CastingRecordCodec
       .parseJsonValue(encoded))))
@@ -135,12 +135,14 @@ class FoundationRequirementTests {
     rejects(() -> InterfaceRequirements.copy([r]), "assembly adjustment route");
     r = withRequirement(r, null, AdjustedAtAssembly, 0, null, [PushScrews, TaperedGib, ReplicatedEdge]);
     check(InterfaceRequirements.copy([r]).length == 1, "in-plane adjustment has an explicit permitted finish list");
-    var badList = materia.casting.CastingRecordCodec.asList(materia.casting.CastingRecordCodec.parseJsonValue(encoded));
+    final badList =
+      materia.casting.CastingRecordCodec.asList(materia.casting.CastingRecordCodec.parseJsonValue(encoded));
     if (badList == null) throw "Expected requirement list";
-    var bad = std.json.JsonValue.List([materia.casting.CastingRecordCodec.withField(badList[0], "compat", true)]);
+    final bad = std.json.JsonValue.List([materia.casting.CastingRecordCodec.withField(badList[0], "compat", true)]);
     rejects(() -> InterfaceRequirements.snapshot(bad), "Unexpected casting record fields");
 
-    var rel = relationship(), first = materia.project.CanonicalJson.write(InterfaceRelationships.records([rel]));
+    var rel = relationship();
+    final first = materia.project.CanonicalJson.write(InterfaceRelationships.records([rel]));
     rel.members.reverse();
     check(materia.project.CanonicalJson.write(InterfaceRelationships.records([rel])) == first,
       "member order is canonical");
@@ -149,12 +151,12 @@ class FoundationRequirementTests {
       .parseJsonValue(first))))
       == first,
       "relationship round trip");
-    var margin = InterfaceRelationships.uncertaintyMargin(rel);
+    final margin = InterfaceRelationships.uncertaintyMargin(rel);
     if (margin == null) throw "Expected a declared uncertainty margin";
-    var numericMargin:Float = margin;
+    final numericMargin:Float = margin;
     check(Math.abs(numericMargin - 0.003) < 1e-12, "measurement budget margin");
     rel = withRelationship(rel, null, null, null, CastingInput.Known(0.006));
-    var excessMargin = InterfaceRelationships.uncertaintyMargin(rel);
+    final excessMargin = InterfaceRelationships.uncertaintyMargin(rel);
     check(excessMargin != null && excessMargin < 0, "excess measurement uncertainty has negative budget margin");
     rel = withRelationship(rel, null, null, null, CastingInput.Unresolved("Measurement uncertainty"));
     check(InterfaceRelationships.uncertaintyMargin(rel) == null, "missing evidence has no invented margin");
@@ -164,17 +166,17 @@ class FoundationRequirementTests {
       Parallel,
       [MachineAxis("C"), ComponentInterface("column/railLeft", "rail-plane")],
       PerLength(0.005, 300));
-    var axisRecords = InterfaceRelationships.records([rel]);
+    final axisRecords = InterfaceRelationships.records([rel]);
     check(InterfaceRelationships.snapshot(std.json.JsonValue.List(axisRecords)).length == 1,
       "machine axis participates without a fabricated insert reference");
-    var scoped = InterfaceRelationships.remapMembers(rel, id -> "frame/" + id);
+    final scoped = InterfaceRelationships.remapMembers(rel, id -> "frame/" + id);
     check(scoped.id == rel.id && scoped.members.count(member -> switch member {
       case MachineAxis(id):
         id == "frame/C";
       default:
         false;
     }) == 1, "nesting remaps physical axis paths while preserving the source relationship definition");
-    var badPath = relationship();
+    final badPath = relationship();
     badPath.members[0] = ComponentInterface("../left", "rail-plane");
     rejects(() -> InterfaceRelationships.copy([badPath]), "Invalid casting reference path");
     rel = withRelationship(rel, null, null, Linear(0.005));
@@ -193,7 +195,7 @@ class FoundationRequirementTests {
     rel = withRelationship(relationship(), Distance(5));
     check(InterfaceRelationships.copy([rel]).length == 1, "distance carries an explicit target");
     rel = relationship();
-    var sources:Array<ScopedInterfaceRequirement> = [
+    final sources:Array<ScopedInterfaceRequirement> = [
       {member: rel.members[0], requirement: requirement()},
       {member: rel.members[1], requirement: requirement()}
     ];

@@ -58,7 +58,7 @@ class WallEdit {
           final network = level.wallNetwork();
           final nodes = network.along(id);
           final queue:Array<WallJunction> = finish == null ? nodes.copy() : [nodes[finish ? nodes.length - 1 : 0]];
-          final affected = new Map<String, Wall>();
+          final affected = Map<String, Wall>();
           var cursor = 0;
           while (cursor < queue.length) {
             final node = queue[cursor++];
@@ -203,7 +203,7 @@ class WallEdit {
           var text = Authoring.wallText(key, w.label + " (split)", w.vertical ? w.x : at, w.vertical ? at : w.y,
             w.endX(), w.endY(), w.assembly.id);
           // Both segments inherit the same steel specification, including authored expressions.
-          final source = edited.document.byId(w.id) ?? throw new Exception("Missing split source");
+          final source = edited.document.byId(w.id) ?? throw Exception("Missing split source");
           final bytes = std.bytes.Bytes.ofString(edited.document.source);
           for (name in ["steelBase", "studSpacing", "steelPreset", "steelTrack", "steelExterior",
             "steelRoofHead"].concat(Authoring.fasteningFields).concat(Authoring.bracingFields)) {

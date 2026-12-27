@@ -20,8 +20,8 @@ class MachineAssemblySensors {
       ?driveJoint:String,
       limitOnceReferenced:Bool = false):Void {
     if (trigger == null) throw "Switch registration requires a trigger connector";
-    var member = assembly.requireMember(part);
-    var source = member as? machinekit.motion.SwitchPart ?? throw 'Part "$part" is not a switch';
+    final member = assembly.requireMember(part);
+    final source = member as? machinekit.motion.SwitchPart ?? throw 'Part "$part" is not a switch';
     assembly.requireConnector(trigger.instanceId, trigger.connectorName);
     assembly.requireMember(part).connector(source.tripConnector());
     var contact:materia.assembly.AssemblyDefinition.AssemblySwitch = {
@@ -49,7 +49,7 @@ class MachineAssemblySensors {
           throw 'Duplicate assembly switch "$id"';
       }
     }
-    contact = DriveSystem.resolveSwitch(assembly.flat(), contact, new AssemblyState(assembly.flat().definition));
+    contact = DriveSystem.resolveSwitch(assembly.flat(), contact, AssemblyState(assembly.flat().definition));
     assembly.drives.switches.push(contact);
     assembly.changed();
   }
@@ -57,8 +57,9 @@ class MachineAssemblySensors {
   /** Declare clearance prerequisites after all physical home switches have been registered. */
   public static function homeAfter(assembly:MachineAssembly, joint:String, prerequisites:Array<String>):Void {
     if (prerequisites == null) throw "Home prerequisites cannot be null";
-    var homes = [for (contact in assembly.drives.switches) if (contact.role == "home") contact];
-    var found = false, seen = new Map<String, Bool>();
+    final homes = [for (contact in assembly.drives.switches) if (contact.role == "home") contact];
+    var found = false;
+    final seen = Map<String, Bool>();
     for (id in prerequisites) {
       if (id == joint || seen.exists(id) || [for (contact in homes) if (contact.joint
         == id) contact].length == 0) {
@@ -67,7 +68,7 @@ class MachineAssemblySensors {
       seen.set(id, true);
     }
     for (i in 0...assembly.drives.switches.length) {
-      var contact = assembly.drives.switches[i];
+      final contact = assembly.drives.switches[i];
       if (contact.role == "home" && contact.joint == joint) {
         assembly.drives.switches[i] = {
           id: contact.id,
@@ -118,7 +119,7 @@ class MachineAssemblySensors {
       sensor:String,
       instanceId:String,
       portName:String):Void {
-    var record:machinekit.assembly.MachineAssemblyDescription.SwitchSourceRecord = {
+    final record:machinekit.assembly.MachineAssemblyDescription.SwitchSourceRecord = {
       sensor: sensor,
       instanceId: instanceId,
       portName: portName
@@ -143,7 +144,7 @@ class MachineAssemblySensors {
 
   /** A volume presence sensor facing out from an assembly connector. */
   public static function addPresence(assembly:MachineAssembly, id:String, connector:String, range:Float):Void {
-    var target = presenceConnector(assembly, connector);
+    final target = presenceConnector(assembly, connector);
     addSensorRecord(assembly, {
       id: id,
       kind: "presence",
@@ -179,8 +180,8 @@ class MachineAssemblySensors {
       id:String,
       connector:String,
       boxes:Array<RobotZoneBox>):Void {
-    var target = presenceConnector(assembly, connector);
-    var flat:Array<Float> = [];
+    final target = presenceConnector(assembly, connector);
+    final flat:Array<Float> = [];
     for (box in boxes) {
       for (value in [box.x, box.y, box.z, box.halfX, box.halfY, box.halfZ]) flat.push(value);
     }
@@ -196,7 +197,7 @@ class MachineAssemblySensors {
   public static function presenceConnector(assembly:MachineAssembly, name:String):MachineAssemblyConnector {
     if (name == null) throw "Presence sensor needs an exposed or member connector";
     if (assembly.connectorNames().contains(name)) return assembly.connector(name);
-    var split = name.splitOnceLast("/");
+    final split = name.splitOnceLast("/");
     if (split == null || split.before == "" || split.after == "")
       throw 'Presence sensor connector "$name" must name occurrence/connector';
     assembly.requireConnector(split.before, split.after);
@@ -207,7 +208,7 @@ class MachineAssemblySensors {
   public static function setSensorRole(assembly:MachineAssembly, id:String, role:String):Void {
     if (role == null || role.trim() == "") throw 'Sensor "$id" needs a non-empty role';
     for (i in 0...assembly.drives.sensors.length) {
-      var sensor = assembly.drives.sensors[i];
+      final sensor = assembly.drives.sensors[i];
       if (sensor.id == id) {
         assembly.drives.sensors[i] = {
           id: sensor.id,

@@ -7,13 +7,11 @@ package processkit.path;
  * a segment produced by `segmentByProcess`.
  */
 class Toolpath {
-  public final frameId:String;
   public final points:Array<ToolpathPoint>;
 
-  public function new(frameId:String, points:Array<ToolpathPoint>) {
+  public function new(public final frameId:String, points:Array<ToolpathPoint>) {
     if (frameId == null || frameId == "") throw "Toolpath requires a non-empty frame id";
     if (points == null) throw "Toolpath requires a points array";
-    this.frameId = frameId;
     this.points = points.copy();
   }
 
@@ -50,7 +48,8 @@ class Toolpath {
    * true, `approach` holds every point and `process`/`retract` are empty.
    */
   public function segmentByProcess():ToolpathSegments {
-    var firstOn = -1, lastOn = -1;
+    var firstOn = -1;
+    var lastOn = -1;
     for (i in 0...points.length) {
       if (points[i].processOn) {
         if (firstOn < 0) firstOn = i;
@@ -58,25 +57,18 @@ class Toolpath {
       }
     }
     if (firstOn < 0) {
-      return new ToolpathSegments(new Toolpath(frameId, points),
-        new Toolpath(frameId, []),
-        new Toolpath(frameId, []));
+      return ToolpathSegments(Toolpath(frameId, points),
+        Toolpath(frameId, []),
+        Toolpath(frameId, []));
     }
-    return new ToolpathSegments(new Toolpath(frameId, points.slice(0, firstOn)),
-      new Toolpath(frameId, points.slice(firstOn, lastOn + 1)),
-      new Toolpath(frameId, points.slice(lastOn + 1, points.length)));
+    return ToolpathSegments(Toolpath(frameId, points.slice(0, firstOn)),
+      Toolpath(frameId, points.slice(firstOn, lastOn + 1)),
+      Toolpath(frameId, points.slice(lastOn + 1, points.length)));
   }
 }
 
 /** Result of `Toolpath.segmentByProcess`; each part shares the source toolpath's frame. */
 class ToolpathSegments {
-  public final approach:Toolpath;
-  public final process:Toolpath;
-  public final retract:Toolpath;
 
-  public function new(approach:Toolpath, process:Toolpath, retract:Toolpath) {
-    this.approach = approach;
-    this.process = process;
-    this.retract = retract;
-  }
+  public function new(public final approach:Toolpath, public final process:Toolpath, public final retract:Toolpath) {}
 }

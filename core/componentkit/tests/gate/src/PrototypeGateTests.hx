@@ -87,7 +87,7 @@ class PrototypeGateTests {
 }';
 
     // 4. Register ALL FOUR real descriptors in ONE scoped ComponentRegistry
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     final lugDesc = PartComponent.describe("project.lug", lugSource, "1.0.0").unwrap();
     final bearingDesc = PartComponent.describe("supplier.bearing6204", bearingSource, "1.0.0").unwrap();
     final servoDesc = ServoBlueprint.descriptor("1.0.0");
@@ -101,20 +101,20 @@ class PrototypeGateTests {
     // 5. Build ONE fixed-grammar HXON assembly placing ALL FOUR components through ONE insertion path
     var source = 'assembly "ADR-006 Gate" #a0 {\n  param "lug_reach" #pm1 { value = 72mm }\n}\n';
     source = ComponentAssembly.insertComponent(source, registry, "project.lug", "Mount Lug",
-      new InsertComponentOptions(id: "c1", alias: "lug", version: "1.0.0",
+      InsertComponentOptions(id: "c1", alias: "lug", version: "1.0.0",
       inputs: ["length" => Number(72.0, "length")])).unwrap().source;
     source = ComponentAssembly.insertComponent(source, registry, "supplier.bearing6204", "Support Bearing",
-      new InsertComponentOptions(id: "c2", alias: "bearing", version: "1.0.0", x: 100.0)).unwrap().source;
+      InsertComponentOptions(id: "c2", alias: "bearing", version: "1.0.0", x: 100.0)).unwrap().source;
     source = ComponentAssembly.insertComponent(source, registry, ServoBlueprint.ID, "Drive Servo",
-      new InsertComponentOptions(id: "c3", alias: "servo", version: "1.0.0", x: 200.0, inputs: [
+      InsertComponentOptions(id: "c3", alias: "servo", version: "1.0.0", x: 200.0, inputs: [
         "series" => Text("60mm"),
         "power" => Number(400.0, "power")
       ])).unwrap().source;
     source = ComponentAssembly.insertComponent(source, registry, WindowBlueprint.ID, "West Window",
-      new InsertComponentOptions(id: "c4", alias: "window", version: WindowBlueprint.VERSION, y: 500.0,
+      InsertComponentOptions(id: "c4", alias: "window", version: WindowBlueprint.VERSION, y: 500.0,
       inputs: ["width" => Number(1200.0, "length")], host: ["wallDepth" => Number(150.0, "length")])).unwrap().source;
     source = ComponentAssembly.insertComponent(source, registry, WindowBlueprint.ID, "North Window",
-      new InsertComponentOptions(id: "c5", alias: "window", version: WindowBlueprint.VERSION, x: 2000.0, y: 500.0,
+      InsertComponentOptions(id: "c5", alias: "window", version: WindowBlueprint.VERSION, x: 2000.0, y: 500.0,
       inputs: ["width" => Number(1200.0, "length")], host: ["wallDepth" => Number(400.0, "length")])).unwrap().source;
 
     // 6. Open & evaluate all 5 occurrences through ONE unified ComponentAssembly.open()
@@ -217,7 +217,7 @@ class PrototypeGateTests {
     Expect.equal(undoneEval.occurrence("c3")?.hash ?? "", beforeServoHash);
 
     // 10. Missing-package resilience: open with empty registry -> preserves authored inputs, recovers when supplied
-    final missingEval = ComponentAssembly.open(reopenedSource, new ComponentRegistry()).unwrap();
+    final missingEval = ComponentAssembly.open(reopenedSource, ComponentRegistry()).unwrap();
     Expect.equal(missingEval.resolved.length, 0);
     Expect.equal(missingEval.unresolved.length, 5);
     final editedWhileMissing = ComponentAssembly.setInput(reopenedSource, "c1", "width", Number(44.0, "length"))
@@ -229,7 +229,7 @@ class PrototypeGateTests {
     Expect.that(recoveredW != null && recoveredW.match(Number(44.0, "length")));
 
     // 11. Automatic generator drift detection via Blueprint.hash() with UNCHANGED version "1.0.0"
-    final driftedRegistry = new ComponentRegistry();
+    final driftedRegistry = ComponentRegistry();
     driftedRegistry.register(lugDesc).unwrap();
     driftedRegistry.register(bearingDesc).unwrap();
     driftedRegistry.register(ServoBlueprint.descriptor("1.0.0", 5.0)).unwrap(); // same version, +5 mm body
@@ -253,7 +253,7 @@ class PrototypeGateTests {
     final beforeCounts = CadKit.resourceCountsGetChecked();
 
     // 1. Real XyzStageBlueprint (3 posed ServoBlueprint drives) compiled via BlueprintCompiler.compileWithRegistry
-    final stageRegistry = new ComponentRegistry();
+    final stageRegistry = ComponentRegistry();
     stageRegistry.register(ServoBlueprint.descriptor("1.0.0")).unwrap();
     stageRegistry.register(XyzStageBlueprint.descriptor("1.0.0")).unwrap();
 
@@ -347,14 +347,14 @@ class PrototypeGateTests {
     }
 
     // 2. Real GantryWelderBlueprint compiled via BlueprintCompiler.compileWithRegistry
-    final welderRegistry = new ComponentRegistry();
+    final welderRegistry = ComponentRegistry();
     welderRegistry.register(GantryWelderBlueprint.descriptor("1.0.0")).unwrap();
-    welderRegistry.register(new ComponentDescriptor("machinekit.gantry.frame", "Gantry Frame", "1.0.0", Code, [], [],
+    welderRegistry.register(ComponentDescriptor("machinekit.gantry.frame", "Gantry Frame", "1.0.0", Code, [], [],
       (inputs, _h) -> {
         final fx = readFloat(inputs, "footprintX", 1440.0);
         final fy = readFloat(inputs, "footprintY", 1240.0);
-        Ok(new Blueprint("machinekit.gantry.frame", "1.0.0", FeatureGraph([
-          new BlueprintFeature("base", "box", [
+        Ok(Blueprint("machinekit.gantry.frame", "1.0.0", FeatureGraph([
+          BlueprintFeature("base", "box", [
             "x" => Number(fx, "length"),
             "y" => Number(fy, "length"),
             "z" => Number(40.0, "length")
@@ -363,12 +363,12 @@ class PrototypeGateTests {
           BlueprintPort.datum("mount", "machinekit.mount", BlueprintPose.identity())
         ], [], []));
       })).unwrap();
-    welderRegistry.register(new ComponentDescriptor("machinekit.gantry.ball-screw-axis", "Ball Screw Axis", "1.0.0",
+    welderRegistry.register(ComponentDescriptor("machinekit.gantry.ball-screw-axis", "Ball Screw Axis", "1.0.0",
       Code, [], [], (inputs, _h) -> {
         final travel = readFloat(inputs, "travel", 1000.0);
         final dia = readFloat(inputs, "screwDiameter", 16.0);
-        Ok(new Blueprint("machinekit.gantry.ball-screw-axis", "1.0.0", FeatureGraph([
-          new BlueprintFeature("screw", "cylinder", [
+        Ok(Blueprint("machinekit.gantry.ball-screw-axis", "1.0.0", FeatureGraph([
+          BlueprintFeature("screw", "cylinder", [
             "diameter" => Number(dia, "length"),
             "length" => Number(travel, "length")
           ])
@@ -376,10 +376,10 @@ class PrototypeGateTests {
           BlueprintPort.datum("drive_end", "machinekit.shaft", BlueprintPose.identity())
         ], [], []));
       })).unwrap();
-    welderRegistry.register(new ComponentDescriptor("machinekit.welding.ca-torch-head", "CA Torch Head", "1.0.0",
+    welderRegistry.register(ComponentDescriptor("machinekit.welding.ca-torch-head", "CA Torch Head", "1.0.0",
       Code, [], [], (_inputs, _h) -> {
-        Ok(new Blueprint("machinekit.welding.ca-torch-head", "1.0.0", FeatureGraph([
-          new BlueprintFeature("nozzle", "cylinder", [
+        Ok(Blueprint("machinekit.welding.ca-torch-head", "1.0.0", FeatureGraph([
+          BlueprintFeature("nozzle", "cylinder", [
             "diameter" => Number(20.0, "length"),
             "length" => Number(120.0, "length")
           ])
@@ -387,10 +387,10 @@ class PrototypeGateTests {
           BlueprintPort.datum("tcp", "welding.tcp", BlueprintPose.translate(0.0, 0.0, 120.0))
         ], [], []));
       })).unwrap();
-    welderRegistry.register(new ComponentDescriptor("machinekit.welding.wire-feeder", "Wire Feeder", "1.0.0", Code,
+    welderRegistry.register(ComponentDescriptor("machinekit.welding.wire-feeder", "Wire Feeder", "1.0.0", Code,
       [], [], (_inputs, _h) -> {
-        Ok(new Blueprint("machinekit.welding.wire-feeder", "1.0.0", FeatureGraph([
-          new BlueprintFeature("housing", "box", [
+        Ok(Blueprint("machinekit.welding.wire-feeder", "1.0.0", FeatureGraph([
+          BlueprintFeature("housing", "box", [
             "x" => Number(160.0, "length"),
             "y" => Number(120.0, "length"),
             "z" => Number(140.0, "length")
@@ -401,7 +401,7 @@ class PrototypeGateTests {
       })).unwrap();
 
     final welderDesc = GantryWelderBlueprint.descriptor("1.0.0");
-    final welderBpDefault = welderDesc.build(new Map()).unwrap();
+    final welderBpDefault = welderDesc.build(Map()).unwrap();
     var defaultTorchTcpX = 0.0;
     {
       final compiledWelder = BlueprintCompiler.compileWithRegistry(welderBpDefault, welderRegistry).unwrap();

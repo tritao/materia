@@ -40,8 +40,7 @@ class TelemetryPanel implements Observable {
   /** The plot keeps this height, and the panel scrolls what does not fit under it. */
   static inline final PLOT_HEIGHT = 160.0;
   final model:PlotModel;
-  final demo:Bool;
-  final frameTime = new PlotSeries("frame-time", "Editor frame time", Color.rgba(0.28, 0.75, 0.98, 1.0), 2.0);
+  final frameTime = PlotSeries("frame-time", "Editor frame time", Color.rgba(0.28, 0.75, 0.98, 1.0), 2.0);
   @:unobservable var samples:Array<PlotPoint> = [];
   /** Seconds sampled so far, the live plot's x axis. */
   @:unobservable var sampledSeconds = 0.0;
@@ -51,15 +50,14 @@ class TelemetryPanel implements Observable {
   var meanMilliseconds = 0.0;
   var peakMilliseconds = 0.0;
 
-  public function new(demo:Bool = false) {
-    this.demo = demo;
-    model = new PlotModel();
+  public function new(final demo:Bool = false) {
+    model = PlotModel();
     model.addSeries(frameTime);
     if (demo) {
-      final gpuTime = new PlotSeries("gpu-time", "GPU submission", Color.rgba(0.78, 0.45, 0.98, 1.0), 2.0);
+      final gpuTime = PlotSeries("gpu-time", "GPU submission", Color.rgba(0.78, 0.45, 0.98, 1.0), 2.0);
       for (index in 0...64) {
-        frameTime.add(new PlotPoint(index, 10.0 + Math.sin(index * 0.24) * 2.2));
-        gpuTime.add(new PlotPoint(index, 4.0 + Math.cos(index * 0.19) * 1.2));
+        frameTime.add(PlotPoint(index, 10.0 + Math.sin(index * 0.24) * 2.2));
+        gpuTime.add(PlotPoint(index, 4.0 + Math.cos(index * 0.19) * 1.2));
       }
       model.addSeries(gpuTime);
       plotted = true;
@@ -72,9 +70,10 @@ class TelemetryPanel implements Observable {
   function recordFrame(seconds:Float):Void {
     if (seconds <= 0.0) return;
     sampledSeconds += seconds;
-    samples.push(new PlotPoint(sampledSeconds, seconds * 1000.0));
+    samples.push(PlotPoint(sampledSeconds, seconds * 1000.0));
     if (samples.length > FRAME_WINDOW) samples.shift();
-    var total = 0.0, peak = 0.0;
+    var total = 0.0;
+    var peak = 0.0;
     for (sample in samples) {
       total += sample.y;
       peak = Math.max(peak, sample.y);
@@ -100,27 +99,27 @@ class TelemetryPanel implements Observable {
       textSecondary:Color,
       ?simulation:ApplicationSimulation):View {
     final style = fillStyle();
-    style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
+    style.padding = Insets(12.0, 12.0, 12.0, 12.0);
     style.background = surface;
     final plotStyle = fillStyle();
     plotStyle.height = LayoutAxis.fixed(PLOT_HEIGHT);
-    final plot = new TrackedScope("frame-plot", () -> plotted ? new PlotView(model, plotStyle, "Frame telemetry")
-      : new Column([]));
-    final header = new Keyed("heading",
-      new Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(Length.px(11.0), Length.px(0.8))));
-    final caption = new Keyed("caption",
-      demo ? new Text("Demo frame time · GPU submission") : new TrackedScope("frame-caption", () -> {
+    final plot = TrackedScope("frame-plot", () -> plotted ? PlotView(model, plotStyle, "Frame telemetry")
+      : Column([]));
+    final header = Keyed("heading",
+      Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(Length.px(11.0), Length.px(0.8))));
+    final caption = Keyed("caption",
+      demo ? Text("Demo frame time · GPU submission") : TrackedScope("frame-caption", () -> {
         final running = simulation?.isRunning() ?? false;
-        return new FrameTimeProbe(running, recordFrame, () -> frameCaption(running));
+        return FrameTimeProbe(running, recordFrame, () -> frameCaption(running));
       }));
-    final physics = new Keyed("physics-revision", new LiveText("physics", () -> {
+    final physics = Keyed("physics-revision", LiveText("physics", () -> {
       final snapshot = frame();
       return snapshot == null ? "Physics snapshot unavailable"
         : nativekit.sim.SimulationCheck.label(snapshot.fidelity)
         + (snapshot.fidelity == nativekit.sim.SimulationFidelity.Kinematic ? " geometry sample " : " step ")
         + snapshot.revision + " · time " + hundredths(snapshot.simulationTime) + " s";
     }));
-    final workers = new Keyed("workers", new TrackedScope("worker-structure", () -> {
+    final workers = Keyed("workers", TrackedScope("worker-structure", () -> {
       final groups:Array<Keyed> = [];
       if (simulation != null) {
         final activeSimulation = simulation;
@@ -138,7 +137,7 @@ class TelemetryPanel implements Observable {
             }
             return cachedSignals;
           }
-          groups.push(new Keyed("worker-" + id, new TrackedScope("worker-lines", () -> {
+          groups.push(Keyed("worker-" + id, TrackedScope("worker-lines", () -> {
             final signals = workerSignals();
             final robots:Array<String> = [];
             if (signals != null) {
@@ -147,38 +146,38 @@ class TelemetryPanel implements Observable {
               }
             }
             final key = [for (robot in robots) robot.byteLength() + ":" + robot].join("");
-            return new EqualInputs<TelemetryStructure>("rows", new TelemetryStructure(key), _ -> {
-              final rows:Array<Keyed> = [new Keyed("step", new LiveText("step", () -> {
+            return EqualInputs<TelemetryStructure>("rows", TelemetryStructure(key), _ -> {
+              final rows:Array<Keyed> = [Keyed("step", LiveText("step", () -> {
                 frame();
                 return workerLine(activeSimulation, id);
-              })), new Keyed("problems", new TrackedScope("problems", () -> {
+              })), Keyed("problems", TrackedScope("problems", () -> {
                 frame();
-                return new WorkerProblems(workerProblems(activeSimulation, id));
+                return WorkerProblems(workerProblems(activeSimulation, id));
               })),
-                new Keyed("zones", new LiveText("zones", () -> {
+                Keyed("zones", LiveText("zones", () -> {
                 final value = workerSignals();
                 return "Zones: " + (value == null || value.zones.length == 0 ? "—" : value.zones.join(", "));
               }))];
               for (robotId in robots) {
                 final robot = robotId;
-                rows.push(new Keyed("robot-" + robot, new LiveText("separation", () -> {
+                rows.push(Keyed("robot-" + robot, LiveText("separation", () -> {
                   final current = workerSignals();
                   final distance = current?.separation?.get(robot);
                   return robot + " separation: " + (distance == null ? "—" : hundredths(distance) + " m");
                 })));
               }
-              final groupStyle = new LayoutStyle();
+              final groupStyle = LayoutStyle();
               groupStyle.childGap = 8.0;
-              return new Column(rows, groupStyle);
+              return Column(rows, groupStyle);
             });
           })));
         }
       }
-      return new Column(groups);
+      return Column(groups);
     }));
-    final contentStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit(), childGap = 6.0};
+    final contentStyle = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit(), childGap = 6.0};
     // The caption says what the plot is, so it stays above it, in view in a short dock too.
-    return new ScrollView(new Column([header, caption, new Keyed("plot", plot), physics, workers], contentStyle), style,
+    return ScrollView(Column([header, caption, Keyed("plot", plot), physics, workers], contentStyle), style,
       label: "Telemetry");
   }
 
@@ -197,46 +196,33 @@ class TelemetryPanel implements Observable {
   }
 
   static function fillStyle():LayoutStyle {
-    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }
 }
 
 /** The live caption, which also samples the interface's frame clock while it is mounted and `running`. */
 private struct FrameTimeProbe implements Stateful<FrameTimeSampler> {
-  public static final Kind = new StyleType("frame-time-probe");
+  public static final Kind = StyleType("frame-time-probe");
 
-  final running:Bool;
-  final record:(Float) -> Void;
-  final caption:() -> String;
-
-  public function new(running:Bool, record:(Float) -> Void, caption:() -> String) {
-    this.running = running;
-    this.record = record;
-    this.caption = caption;
-  }
+  public function new(final running:Bool, final record:(Float) -> Void, final caption:() -> String) {}
 
   public function kind():StyleType return Kind;
 
   public function createState(context:BuildContext):FrameTimeSampler
-    return new FrameTimeSampler(context.animations, record);
+    return FrameTimeSampler(context.animations, record);
 
   public function body(context:BuildContext, sampler:FrameTimeSampler):ViewRoot {
     sampler.sample(running);
-    return new LiveText("frame-time", () -> caption()).build(context);
+    return LiveText("frame-time", () -> caption()).build(context);
   }
 }
 
 /** Receives the time of every drawn frame while sampling. */
 private class FrameTimeSampler implements Animation implements Disposable {
-  final scheduler:AnimationScheduler;
-  final record:(Float) -> Void;
   var handle:Null<AnimationHandle> = null;
 
-  public function new(scheduler:AnimationScheduler, record:(Float) -> Void) {
-    this.scheduler = scheduler;
-    this.record = record;
-  }
+  public function new(final scheduler:AnimationScheduler, final record:(Float) -> Void) {}
 
   public function sample(on:Bool):Void {
     final current = handle;
@@ -257,7 +243,7 @@ private class FrameTimeSampler implements Animation implements Disposable {
 
 /** A worker's failure and warnings in the theme's danger colour; nothing when there are none. */
 private struct WorkerProblems implements Component implements Equatable {
-  public static final Kind = new StyleType("telemetry-worker-problems");
+  public static final Kind = StyleType("telemetry-worker-problems");
 
   final text:String;
 
@@ -266,8 +252,8 @@ private struct WorkerProblems implements Component implements Equatable {
   public function kind():StyleType return Kind;
 
   public function body(context:BuildContext):ViewRoot {
-    if (text == "") return new Column([]).build(context);
-    return new Text(text, null, context.theme.tokens.danger,
+    if (text == "") return Column([]).build(context);
+    return Text(text, null, context.theme.tokens.danger,
       TextStyleOverride.paragraph(TextWrap.WordCharacter)).build(context);
   }
 }

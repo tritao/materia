@@ -23,18 +23,18 @@ class ViewportAnnotationsTests {
   }
 
   static function commands(viewport:EditorPerspectiveViewport, collision:Bool = false):Int {
-    var canvas = new Canvas();
+    final canvas = Canvas();
     if (collision) viewport.paintCollisions(canvas, 800, 600);
     else viewport.paintSensors(canvas, 800, 600);
-    var list = DisplayList.create();
+    final list = DisplayList.create();
     canvas.update(list);
-    var count = list.info().commandCount;
+    final count = list.info().commandCount;
     list.dispose();
     return count;
   }
 
   public static function main():Int {
-    var runtime = haxeon.platform.app.Runtime.start();
+    final runtime = haxeon.platform.app.Runtime.start();
     var result:Int;
     {
       defer runtime.dispose();
@@ -44,8 +44,8 @@ class ViewportAnnotationsTests {
   }
 
   static function run(events:EventPump):Int {
-    var scene = new EditorScene([
-      new projectkit.scene.SceneObjectData {
+    final scene = EditorScene([
+      projectkit.scene.SceneObjectData {
         id = "occluder",
         label = "Enclosure",
         type = "rectangle",
@@ -64,21 +64,21 @@ class ViewportAnnotationsTests {
         visible = true
       }
     ]);
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.addDefaultFonts();
-    var host = UiHostContext.detached(fonts, events);
-    var viewport = new EditorPerspectiveViewport("annotations-test", scene, host) {
+    final host = UiHostContext.detached(fonts, events);
+    final viewport = EditorPerspectiveViewport("annotations-test", scene, host) {
       viewportWidth = 800,
       viewportHeight = 600
     };
     viewport.camera.frame(0, 0, 0, 3, 3, 3, 800 / 600);
-    var frame = new SensorFrame("probe", "lidar", "probe-frame", Int64.ofInt(1), Int64.ofInt(0), [0.25], null, "base", [
+    final frame = SensorFrame("probe", "lidar", "probe-frame", Int64.ofInt(1), Int64.ofInt(0), [0.25], null, "base", [
       0.0,
       0.0,
       0.0
     ],
       [0.0, 0.0, 0.0, 1.0]);
-    var robots:Array<app.simulation.ApplicationSimulation.SimulationRobotVisual> = [
+    final robots:Array<app.simulation.ApplicationSimulation.SimulationRobotVisual> = [
       {
         id: "robot",
         position: [0.0, 0.0, 0.0],
@@ -94,46 +94,46 @@ class ViewportAnnotationsTests {
     }
     viewport.setSimulationState(true, [], 1, robots);
     check(commands(viewport) == 0, "Play alone must not reveal sensor or link markers");
-    viewport.setAnnotations(new ViewportAnnotations(true, true));
+    viewport.setAnnotations(ViewportAnnotations(true, true));
     check(commands(viewport) == 0, "enclosed sensor mounts respect occlusion");
-    viewport.setAnnotations(new ViewportAnnotations(true, true, false, false, true));
+    viewport.setAnnotations(ViewportAnnotations(true, true, false, false, true));
     check(commands(viewport) > 0, "explicit show-through reveals enclosed mounts and axes");
-    viewport.setAnnotations(new ViewportAnnotations(true, false, false, false, true, "other", "probe"));
+    viewport.setAnnotations(ViewportAnnotations(true, false, false, false, true, "other", "probe"));
     check(commands(viewport) == 0, "sensor identity includes its owning robot");
-    viewport.setAnnotations(new ViewportAnnotations(true, false, false, false, true, "robot", "probe"));
+    viewport.setAnnotations(ViewportAnnotations(true, false, false, false, true, "robot", "probe"));
     check(commands(viewport) > 0, "inspection reveals only the selected sensor without a global toggle");
-    var key = viewport.paintKey();
-    viewport.setAnnotations(new ViewportAnnotations());
+    final key = viewport.paintKey();
+    viewport.setAnnotations(ViewportAnnotations());
     check(viewport.paintKey() != key, "selection changes invalidate retained annotation paint");
     check(commands(viewport) == 0, "leaving inspection restores a clean viewport");
-    viewport.setAnnotations(new ViewportAnnotations(true, true, true, true, true));
+    viewport.setAnnotations(ViewportAnnotations(true, true, true, true, true));
     viewport.setSimulationOverlays(false);
     check(commands(viewport) == 0, "the overlay master switch hides mounts, frames and readings");
     viewport.setSimulationOverlays(true);
-    viewport.setAnnotations(new ViewportAnnotations(false, true, true, true, true));
+    viewport.setAnnotations(ViewportAnnotations(false, true, true, true, true));
     check(commands(viewport) == 0, "disabled policy suppresses all annotation categories");
-    viewport.setAnnotations(new ViewportAnnotations(true, false, false, true, true));
+    viewport.setAnnotations(ViewportAnnotations(true, false, false, true, true));
     check(commands(viewport) > 0, "link frames can be enabled independently");
-    viewport.setAnnotations(new ViewportAnnotations(true, false, true, false, true));
+    viewport.setAnnotations(ViewportAnnotations(true, false, true, false, true));
     check(commands(viewport) > 0, "readings can be enabled without mount markers");
 
-    var sensors = new SensorConfiguration();
-    var authored = ViewportRobotAnnotations.authored(sensors);
+    final sensors = SensorConfiguration();
+    final authored = ViewportRobotAnnotations.authored(sensors);
     check(authored.length == 1 && authored[0].sensors.length == 1, "authored mounts exist before Play");
     check(authored[0].sensors[0].reading == null, "authored inspection never fabricates observations");
     viewport.setSimulationState(false, [], 2);
     viewport.setAnnotationRobots(authored, "authored:1");
-    viewport.setAnnotations(new ViewportAnnotations(true, false, true, false, true));
+    viewport.setAnnotations(ViewportAnnotations(true, false, true, false, true));
     check(commands(viewport) == 0, "no readings are drawn before measurements exist");
-    viewport.setAnnotations(new ViewportAnnotations(true, true, false, false, true));
+    viewport.setAnnotations(ViewportAnnotations(true, true, false, false, true));
     check(commands(viewport) > 0, "authored mounts and orientation work independently of Play");
-    var beforeMountEdit = viewport.paintKey();
+    final beforeMountEdit = viewport.paintKey();
     viewport.setAnnotationRobots(authored, "authored:2");
     check(viewport.paintKey() != beforeMountEdit,
       "authored mount edits invalidate retained paint without camera movement");
     sensors.dispose();
-    var configured = authored[0].sensors[0];
-    var beforeReading = ViewportRobotAnnotations.measured([
+    final configured = authored[0].sensors[0];
+    final beforeReading = ViewportRobotAnnotations.measured([
       {
         id: authored[0].id,
         position: authored[0].position,
@@ -150,20 +150,20 @@ class ViewportAnnotationsTests {
     check(ViewportAnnotations.panelVisible(haxeon.ui.docking.DockNode.Tabs(["sensors", "machine"], "sensors"),
       "sensors"),
       "a visible Sensors tab enables contextual inspection");
-    var measured = ViewportRobotAnnotations.measured(robots);
+    final measured = ViewportRobotAnnotations.measured(robots);
     check(measured[0].sensors[0].reading == frame, "measured annotation keeps the immutable observation");
-    viewport.setCollisions([new app.project.SceneCollision.SceneCollisionPair("occluder", "other", 0.001,
+    viewport.setCollisions([app.project.SceneCollision.SceneCollisionPair("occluder", "other", 0.001,
       [0.0, 0.0, 0.0], [0.1, 0.0, 0.0], false)]);
-    viewport.setAnnotations(new ViewportAnnotations());
+    viewport.setAnnotations(ViewportAnnotations());
     scene.select("scene");
     check(commands(viewport, true) == 0, "ordinary viewing hides amber proximity markers");
     scene.select("occluder");
     check(commands(viewport, true) == 0, "selected proximity markers respect geometry occlusion");
-    viewport.setAnnotations(new ViewportAnnotations(true, false, false, false, true));
+    viewport.setAnnotations(ViewportAnnotations(true, false, false, false, true));
     check(commands(viewport, true) > 0, "selection reveals the related closest points with explicit show-through");
     scene.select("scene");
     check(commands(viewport, true) == 0, "deselection clears collision inspection aids");
-    viewport.setAnnotations(new ViewportAnnotations(true, false, false, false, true, null, null, true));
+    viewport.setAnnotations(ViewportAnnotations(true, false, false, false, true, null, null, true));
     check(commands(viewport, true) > 0, "Collision details explicitly reveals every pair");
     viewport.setSimulationOverlays(false);
     check(commands(viewport, true) == 0, "the master overlay switch also hides collision markers");

@@ -19,16 +19,17 @@ class HobberRecording {
    */
   public static function box(b:DocumentBuilder, toOwn:AssemblyFrame, x0:Float, x1:Float, y0:Float, y1:Float, z0:Float,
       z1:Float):Feature {
-    var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-      hi = [
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY
-      ];
+    final lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final hi = [
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY
+    ];
     for (x in [x0, x1]) {
       for (y in [y0, y1]) {
         for (z in [z0, z1]) {
-          var p = F.transformPoint(toOwn, x, y, z), v = [p.x, p.y, p.z];
+          final p = F.transformPoint(toOwn, x, y, z);
+          final v = [p.x, p.y, p.z];
           for (i in 0...3) {
             lo[i] = Math.min(lo[i], v[i]);
             hi[i] = Math.max(hi[i], v[i]);
@@ -41,9 +42,9 @@ class HobberRecording {
 
   /** `frame` (in the part's frame) recorded as the datum `name`: its +Z is the plane's normal, its +X the plane's x direction. */
   public static function datum(b:DocumentBuilder, name:String, frame:AssemblyFrame):Void {
-    var o = F.transformPoint(frame, 0, 0, 0),
-      x = F.transformVector(frame, 1, 0, 0),
-      z = F.transformVector(frame, 0, 0, 1);
-    b.datum(name, new Plane(new Vector(o.x, o.y, o.z), new Vector(x.x, x.y, x.z), new Vector(z.x, z.y, z.z)));
+    final o = F.transformPoint(frame, 0, 0, 0);
+    final x = F.transformVector(frame, 1, 0, 0);
+    final z = F.transformVector(frame, 0, 0, 1);
+    b.datum(name, Plane(Vector(o.x, o.y, o.z), Vector(x.x, x.y, x.z), Vector(z.x, z.y, z.z)));
   }
 }

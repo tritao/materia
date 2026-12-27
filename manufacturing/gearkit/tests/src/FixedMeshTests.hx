@@ -37,7 +37,7 @@ class FixedMeshTests {
   }
 
   static function d1(kappa:Float = 1.0,
-      cam:String = "cosine"):StrainWavePair return new StrainWavePair(new StrainWaveInput("D1", "involute", M, 200, 202,
+      cam:String = "cosine"):StrainWavePair return StrainWavePair(StrainWaveInput("D1", "involute", M, 200, 202,
     kappa, cam, ALPHA));
 
   public static function run():Void {
@@ -60,11 +60,12 @@ class FixedMeshTests {
       distance R_c cos a from the axis). Only the teeth near the mesh zone are used: every full-depth involute pair with a
       tooth difference of two interferes elsewhere, which is why the real gear deforms. */
   static function rigidLimit():Void {
-    final rc = M * 202 / 2, sf = new GearSpec(M, 200, 8, new Involute(ALPHA)).pitchToothThickness();
+    final rc = M * 202 / 2;
+    final sf = GearSpec(M, 200, 8, Involute(ALPHA)).pitchToothThickness();
     for (shift in [0.0, 0.1, 0.25]) {
       final cs = CircularSpline.involute("involute 202 shift " + shift, M, 202, ALPHA, shift);
-      final pair = new StrainWavePair(new StrainWaveInput("rigid", "involute", M, 200, 202, 1e-7, "cosine", ALPHA));
-      final r = FixedMesh.run(cs, pair, new MeshErrors(0, 0, [new FlexOffset(Carrier, M, 0)]), 6, 0.0, -1.0, 64, 0.001,
+      final pair = StrainWavePair(StrainWaveInput("rigid", "involute", M, 200, 202, 1e-7, "cosine", ALPHA));
+      final r = FixedMesh.run(cs, pair, MeshErrors(0, 0, [FlexOffset(Carrier, M, 0)]), 6, 0.0, -1.0, 64, 0.001,
         0.0, 0.3);
       final sc = cs.profile.gearSpec().pitchToothThickness();
       final analytic = (Math.PI * M - sc - sf) / rc;
@@ -88,7 +89,8 @@ class FixedMeshTests {
     final pair = d1();
     final cs = CircularSpline.derived("D1 cosine kappa 1", pair);
     final r = FixedMesh.run(cs, pair, MeshErrors.none(), 6);
-    final lever = 0.1 * 30.3, allowed = cs.deviationBound / lever;
+    final lever = 0.1 * 30.3;
+    final allowed = cs.deviationBound / lever;
     check(r.unresolved == 0, "self-consistency: every angle resolved");
     check(r.tePeakToPeak <= allowed,
       'self-consistency: TE ${r.tePeakToPeakArcsec()}" within the sweep bound ${allowed * ARC}"');
@@ -99,7 +101,9 @@ class FixedMeshTests {
     check(Math.abs(r.backlashMean) <= 2 * allowed,
       'self-consistency: backlash ${r.backlashMeanArcsec()}" within the sweep bound');
     // Independent of the solver: no flexspline point at rest (rotation 0) is inside the spline by more than the bound.
-    var kin = pair.kinematics, pts = pair.boundary(64), worst = 0.0;
+    final kin = pair.kinematics;
+    final pts = pair.boundary(64);
+    var worst = 0.0;
     for (s in 0...6) {
       for (j in 0...200) {
         final pose = kin.pose(j, Math.PI / 101 * s / 6);
@@ -122,9 +126,9 @@ class FixedMeshTests {
   static function knownRotation():Void {
     final pair = d1(1.05);
     final cs = CircularSpline.derived("D1 cosine kappa 1", d1());
-    final base = FixedMesh.run(cs, pair, new MeshErrors(0.001), 4);
+    final base = FixedMesh.run(cs, pair, MeshErrors(0.001), 4);
     for (d0 in [3e-4, -2e-4]) {
-      final turned = FixedMesh.run(cs, pair, new MeshErrors(0.001, d0), 4);
+      final turned = FixedMesh.run(cs, pair, MeshErrors(0.001, d0), 4);
       check(base.unresolved == 0 && turned.unresolved == 0, "rotation: every angle resolved");
       for (k in 0...base.drive.length) {
         near(turned.drive[k], base.drive[k] - d0, 1e-8, 'rotation $d0: drive contact angle shifts by -d0');
@@ -139,7 +143,8 @@ class FixedMeshTests {
       and at theta + pitch agree, and so do angles spread over a whole output pitch (theta in [0, pi]) with their
       representative in the first circular pitch. */
   static function periodicity():Void {
-    final pair = d1(1.05), cs = CircularSpline.derived("D1 cosine kappa 1", d1());
+    final pair = d1(1.05);
+    final cs = CircularSpline.derived("D1 cosine kappa 1", d1());
     final pitch = 2 * Math.PI / 202;
     final base = FixedMesh.run(cs, pair, MeshErrors.none(), 3, 0.0003);
     final later = FixedMesh.run(cs, pair, MeshErrors.none(), 3, 0.0003 + pitch);
@@ -153,8 +158,8 @@ class FixedMeshTests {
   }
 
   static function planet(offsets:Array<FlexOffset>, samples:Int, span:Float, cs:CircularSpline):FixedMeshReport {
-    final pair = new StrainWavePair(new StrainWaveInput("rigid", "involute", M, 200, 202, 1e-7, "cosine", ALPHA));
-    return FixedMesh.run(cs, pair, new MeshErrors(0, 0, [new FlexOffset(Carrier, M, 0)].concat(offsets)), samples, 0.0,
+    final pair = StrainWavePair(StrainWaveInput("rigid", "involute", M, 200, 202, 1e-7, "cosine", ALPHA));
+    return FixedMesh.run(cs, pair, MeshErrors(0, 0, [FlexOffset(Carrier, M, 0)].concat(offsets)), samples, 0.0,
       span, 64, 0.001, 0.0, 0.3);
   }
 
@@ -164,15 +169,17 @@ class FixedMeshTests {
       sinusoidal transmission error of amplitude e / r_b, peak to peak 2 e / r_b. The radial component alone, e sin a, is
       the centre-distance case below. */
   static function runout():Void {
-    final cs = CircularSpline.involute("involute 202", M, 202, ALPHA, 0.05),
-      e = 0.005,
-      rb = M * 202 / 2 * Math.cos(ALPHA);
-    final samples = 24, r = planet([new FlexOffset(Flexspline, e, 0.7)], samples, 2 * Math.PI * 200 / 202, cs);
+    final cs = CircularSpline.involute("involute 202", M, 202, ALPHA, 0.05);
+    final e = 0.005;
+    final rb = M * 202 / 2 * Math.cos(ALPHA);
+    final samples = 24;
+    final r = planet([FlexOffset(Flexspline, e, 0.7)], samples, 2 * Math.PI * 200 / 202, cs);
     check(r.unresolved == 0, "runout: every angle resolved");
     runoutRatio = r.tePeakToPeak * rb / (2 * e);
     near(runoutRatio, 1, 0.02, "runout: TE peak to peak is 2 e / r_b");
     // One cycle over the span: the first harmonic carries the signal.
-    var a = 0.0, b = 0.0;
+    var a = 0.0;
+    var b = 0.0;
     for (k in 0...samples) {
       a += r.transmissionError[k] * Math.cos(2 * Math.PI * k / samples) * 2 / samples;
       b += r.transmissionError[k] * Math.sin(2 * Math.PI * k / samples) * 2 / samples;
@@ -194,10 +201,14 @@ class FixedMeshTests {
       the mean centre distance (cos a' = (r_bc - r_bf) / a), and the reverse contact the opposite way. The first-order
       e sin(20 deg) / r_b is 6 % low at e = 5 um because the base circles are close and the pressure angle moves quickly. */
   static function centreDistance():Void {
-    final cs = CircularSpline.involute("involute 202", M, 202, ALPHA, 0.05), e = 0.002;
-    final rbc = M * 202 / 2 * Math.cos(ALPHA), rbf = M * 200 / 2 * Math.cos(ALPHA);
-    final base = planet([], 3, -1.0, cs), out = planet([new FlexOffset(Carrier, e, 0)], 3, -1.0, cs);
-    final aMid = M + e / 2, alpha = Math.acos((rbc - rbf) / aMid);
+    final cs = CircularSpline.involute("involute 202", M, 202, ALPHA, 0.05);
+    final e = 0.002;
+    final rbc = M * 202 / 2 * Math.cos(ALPHA);
+    final rbf = M * 200 / 2 * Math.cos(ALPHA);
+    final base = planet([], 3, -1.0, cs);
+    final out = planet([FlexOffset(Carrier, e, 0)], 3, -1.0, cs);
+    final aMid = M + e / 2;
+    final alpha = Math.acos((rbc - rbf) / aMid);
     final expected = e * Math.sin(alpha) / rbc;
     radialRatio = (base.meanDrive - out.meanDrive) / expected;
     near(radialRatio, 1, 0.015, "centre distance: drive contact moves by e sin(a') / r_b");

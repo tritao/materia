@@ -17,7 +17,7 @@ class MillCrossSaddle extends MachineComponent {
   public static inline final BLOCK_SEAT:Float = 12;
   public static inline final BLOCK_SCREW_LENGTH:Float = 16;
   public static inline final WRENCH_HEIGHT:Float = 34;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [
     P.length("width", 450),
@@ -41,13 +41,13 @@ class MillCrossSaddle extends MachineComponent {
   ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.cross-saddle",
+    return recipe.get(() -> ComponentType("machinekit.milling.cross-saddle",
       parameters(),
-      v -> new MillCrossSaddle(v)).numbered(_ -> "MILL-CROSS-SADDLE"));
+      v -> MillCrossSaddle(v)).numbered(_ -> "MILL-CROSS-SADDLE"));
   }
 
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     if (v.number("bore") + 20 > v.number("height")
       || v.number("bore") >= v.number("width")) {
       throw "Saddle tunnel leaves insufficient material";
@@ -82,9 +82,9 @@ class MillCrossSaddle extends MachineComponent {
   }
 
   function makeInterfaces():machinekit.design.DesignInterfaces {
-    var holes:Array<machinekit.design.DesignInterfaces.HoleInterface> = [],
-      d = parameterNumber("depth"),
-      h = parameterNumber("height");
+    final holes:Array<machinekit.design.DesignInterfaces.HoleInterface> = [];
+    final d = parameterNumber("depth");
+    final h = parameterNumber("height");
     for (p in MillYNutMount.anchors()) {
       holes.push({
         id: 'anchor${p.x}-${p.y}',
@@ -108,7 +108,7 @@ class MillCrossSaddle extends MachineComponent {
         }
       });
     }
-    var material:Array<machinekit.design.DesignRequirement.DesignEnvelope> = [];
+    final material:Array<machinekit.design.DesignRequirement.DesignEnvelope> = [];
     for (x in [-16.0, 16.0]) {
       material.push({
         id: 'notch-cheek$x',
@@ -123,15 +123,15 @@ class MillCrossSaddle extends MachineComponent {
         volume: BoxVolume(parameterNumber("crossRailLength"), parameterNumber("crossRailWidth"), 3)
       });
     }
-    return new machinekit.design.DesignInterfaces(holes, [], material);
+    return machinekit.design.DesignInterfaces(holes, [], material);
   }
   override public function componentType():Null<ComponentType> return recipeType();
 
   /** Independent cover datums on the retained end webs and the front sole/deck. */
   override public function fasteningFaces():Array<BoltedFace> {
-    var faces:Array<BoltedFace> = [],
-      w = parameterNumber("width"),
-      h = parameterNumber("height");
+    final faces:Array<BoltedFace> = [];
+    final w = parameterNumber("width");
+    final h = parameterNumber("height");
     for (side in [-1, 1]) {
       for (y in [-62.0, 62.0]) {
         faces.push(BoltedFace.drilledToSuit('coverEnd$side-$y',
@@ -149,15 +149,19 @@ class MillCrossSaddle extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var guide = parameterNumber("guideSpacing") / 2;
-    var w = parameterNumber("width"), d = parameterNumber("depth"), h = parameterNumber("height");
-    var pitchB = parameterNumber("blockHolePitchB"), pitchC = parameterNumber("blockHolePitchC");
-    var padHalf = Math.max(20, (pitchC + parameterNumber("blockClearance") + 8) / 2);
-    var ribbed = values().boolean("ribbed"),
-      access = values().boolean("blockAccess"),
-      boss = values().boolean("nutBoss");
-    var service = values().boolean("nutServiceAccess");
-    var tools:Array<Feature> = [], labels:Array<String> = [];
+    final guide = parameterNumber("guideSpacing") / 2;
+    final w = parameterNumber("width");
+    final d = parameterNumber("depth");
+    final h = parameterNumber("height");
+    final pitchB = parameterNumber("blockHolePitchB");
+    final pitchC = parameterNumber("blockHolePitchC");
+    final padHalf = Math.max(20, (pitchC + parameterNumber("blockClearance") + 8) / 2);
+    final ribbed = values().boolean("ribbed");
+    final access = values().boolean("blockAccess");
+    final boss = values().boolean("nutBoss");
+    final service = values().boolean("nutServiceAccess");
+    var tools:Array<Feature> = [];
+    var labels:Array<String> = [];
     function cut(tool:Feature, label:String):Void {
       tools.push(tool);
       labels.push(label);
@@ -165,11 +169,11 @@ class MillCrossSaddle extends MachineComponent {
     /** A box `sx` x `sy` x `sz` centred on (x, y), rising from z. */
     function block(sx:Float, sy:Float, sz:Float, x:Float, y:Float, z:Float):Feature
       return b.boxBetween(x - sx / 2, x + sx / 2, y - sy / 2, y + sy / 2, z, z + sz);
-    function alongY(r:Float, y0:Float, y1:Float, x:Float, z:Float):Feature return b.cylinderAlong(new Vector(x, 0, z),
+    function alongY(r:Float, y0:Float, y1:Float, x:Float, z:Float):Feature return b.cylinderAlong(Vector(x, 0, z),
       Vector.Y(), r, y0, y1);
-    function alongX(r:Float, x0:Float, x1:Float, y:Float, z:Float):Feature return b.cylinderAlong(new Vector(0, y, z),
+    function alongX(r:Float, x0:Float, x1:Float, y:Float, z:Float):Feature return b.cylinderAlong(Vector(0, y, z),
       Vector.X(), r, x0, x1);
-    function up(r:Float, z0:Float, z1:Float, x:Float, y:Float):Feature return b.cylinderAlong(new Vector(x, y, 0),
+    function up(r:Float, z0:Float, z1:Float, x:Float, y:Float):Feature return b.cylinderAlong(Vector(x, y, 0),
       Vector.Z(), r, z0, z1);
     function sided(v:Float):String return v < 0 ? "left" : "right";
     function ended(v:Float):String return v < 0 ? "front" : "rear";
@@ -203,7 +207,8 @@ class MillCrossSaddle extends MachineComponent {
     if (ribbed) {
       var cells:Array<Array<Float>>;
       if (access) {
-        var pocketWidth = pitchC + 20, inner = parameterNumber("blockSpan") - pitchB / 2 - 10;
+        final pocketWidth = pitchC + 20;
+        final inner = parameterNumber("blockSpan") - pitchB / 2 - 10;
         // Side-entry service pockets are centered on the real block pattern.
         for (sx in [-1, 1]) {
           for (sy in [-1, 1]) {
@@ -250,8 +255,9 @@ class MillCrossSaddle extends MachineComponent {
           for (dx in [-pitchC / 2, pitchC / 2]) {
             for (dy in [-pitchB / 2,
               pitchB / 2]) {
-              var x = sx * guide + dx, y = sy * parameterNumber("blockSpan") + dy;
-              var at = '${sided(sx)} ${ended(sy)} ${dx < 0 ? "inner" : "outer"} ${dy < 0 ? "front" : "rear"}';
+              final x = sx * guide + dx;
+              final y = sy * parameterNumber("blockSpan") + dy;
+              final at = '${sided(sx)} ${ended(sy)} ${dx < 0 ? "inner" : "outer"} ${dy < 0 ? "front" : "rear"}';
               cut(up(parameterNumber("blockClearance") / 2, -1, access ? BLOCK_SEAT + 1 : h + 1, x, y),
                 'block screw $at');
               if (!access) cut(up(5, 12, h + 1, x, y), 'block screw counterbore $at');
@@ -260,36 +266,36 @@ class MillCrossSaddle extends MachineComponent {
         }
       }
     }
-    var body:Feature = b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Stock · Saddle");
+    final body:Feature = b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Stock · Saddle");
     if (!boss) return b.label(b.cutAll(body, tools, labels), "Tunnel, pockets and screw holes");
     // Add the load-transfer ribs after lightening cuts, then retain all interfaces.
-    var parts:Array<Feature> = [
+    final parts:Array<Feature> = [
       b.label(b.cutAll(body, tools, labels), "Tunnel, pockets and screw holes"),
       b.label(block(MillYNutMount.BOSS_WIDTH, MillYNutMount.BOSS_DEPTH, h, 0, -d / 2 + MillYNutMount.BOSS_DEPTH / 2, 0),
         "Nut boss")
     ];
-    var ribX = guide - (pitchC + 20) / 2;
+    final ribX = guide - (pitchC + 20) / 2;
     for (sx in [-1, 1]) {
       for (sy in [-1, 1]) {
-        var profile = [
-          new Vector(sx * 46, sy * d / 2, 0),
-          new Vector(sx * 58, sy * d / 2, 0),
-          new Vector(sx * ribX, sy * 40, 0),
-          new Vector(sx * (ribX - 12), sy * 40, 0)
+        final profile = [
+          Vector(sx * 46, sy * d / 2, 0),
+          Vector(sx * 58, sy * d / 2, 0),
+          Vector(sx * ribX, sy * 40, 0),
+          Vector(sx * (ribX - 12), sy * 40, 0)
         ];
-        parts.push(b.label(b.extrude(b.polygon(profile, new cadkit.modeling.Plane(new Vector(0, 0, BLOCK_SEAT),
+        parts.push(b.label(b.extrude(b.polygon(profile, cadkit.modeling.Plane(Vector(0, 0, BLOCK_SEAT),
           Vector.X(), Vector.Z())), h - 14 - BLOCK_SEAT), 'Load rib ${sided(sx)} ${ended(sy)}'));
       }
     }
-    var ribbedBody = b.label(b.unionAll(parts), "Saddle with nut boss");
+    final ribbedBody = b.label(b.unionAll(parts), "Saddle with nut boss");
     tools = [];
     labels = [];
     cut(alongY(parameterNumber("bore") / 2, -d / 2 - 1, d / 2 + 1, 0, parameterNumber("boreZ")),
       "nut tunnel through boss");
     if (service) {
-      var interfaces = machinekit.design.DesignInterfaces.of(this);
+      final interfaces = machinekit.design.DesignInterfaces.of(this);
       if (interfaces == null) throw "Missing design interfaces on MillCrossSaddle";
-      var drilling = interfaces.recordDrilling(b);
+      final drilling = interfaces.recordDrilling(b);
       for (i in 0...drilling.tools.length) cut(drilling.tools[i], drilling.labels[i]);
     } else {
       for (p in MillYNutMount.anchors()) {
@@ -319,14 +325,16 @@ class MillCrossSaddle extends MachineComponent {
   }
   /** Rounded XZ profile extruded from the side face to the inner bolt row. */
   static function accessPocket(b:DocumentBuilder, x:Float, width:Float, y0:Float, y1:Float, height:Float):Feature {
-    var floor = BLOCK_SEAT, top = height - 14, radius = 4.0;
-    var parts:Array<Feature> = [
+    final floor = BLOCK_SEAT;
+    final top = height - 14;
+    final radius = 4.0;
+    final parts:Array<Feature> = [
       b.boxBetween(x - width / 2 + radius, x + width / 2 - radius, y0, y1, floor, top),
       b.boxBetween(x - width / 2, x + width / 2, y0, y1, floor + radius, top - radius)
     ];
     for (sx in [-1, 1]) {
       for (z in [floor + radius, top - radius])
-        parts.push(b.cylinderAlong(new Vector(x + sx * (width / 2 - radius), 0, z), Vector.Y(), radius, y0, y1));
+        parts.push(b.cylinderAlong(Vector(x + sx * (width / 2 - radius), 0, z), Vector.Y(), radius, y0, y1));
     }
     return b.unionAll(parts);
   }

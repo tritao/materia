@@ -36,11 +36,6 @@ class BendFollow implements std.Disposable {
   public private(set) var deviationMetres:Float = 0;
   public private(set) var angularDeviationRadians:Float = 0;
   public private(set) var observation:Null<BendFollowObservation> = null;
-  final target:BendFollowTarget;
-  final period:Float;
-  final gain:Float;
-  final maximumLinearSpeed:Float;
-  final maximumAngularSpeed:Float;
   var previous:Null<Transform3> = null;
   var previousTime:Null<Int64> = null;
   var sequence:Int = 0;
@@ -48,38 +43,34 @@ class BendFollow implements std.Disposable {
   /** Targets and measured TCP poses share the manipulator base frame; speeds are m/s and rad/s. */
   public function new(robot:Robot,
       arm:Manipulator,
-      target:BendFollowTarget,
+      final target:BendFollowTarget,
       plans:ServoPlanOptions,
-      period:Float,
-      gain:Float,
-      maximumLinearSpeed:Float,
-      maximumAngularSpeed:Float) {
+      final period:Float,
+      final gain:Float,
+      final maximumLinearSpeed:Float,
+      final maximumAngularSpeed:Float) {
     if (target == null || plans == null) throw "Bend follow requires a target and execution-plan streaming options";
     for (value in [period, gain, maximumLinearSpeed, maximumAngularSpeed]) {
       if (!Math.isFinite(value) || value <= 0) throw "Bend follow control settings must be finite and positive";
     }
-    this.target = target;
-    this.period = period;
-    this.gain = gain;
-    this.maximumLinearSpeed = maximumLinearSpeed;
-    this.maximumAngularSpeed = maximumAngularSpeed;
     // Normalize linear and angular tracking by their declared speed caps.
     // Equal fractional errors then have equal cost instead of mixing metres and radians.
-    session = new ServoSession(robot, arm, period, 1e-3, 1e-4, plans, maximumLinearSpeed / maximumAngularSpeed);
+    session = ServoSession(robot, arm, period, 1e-3, 1e-4, plans, maximumLinearSpeed / maximumAngularSpeed);
   }
 
   /** The robot clock only differentiates measured targets; elapsed time never selects a bend pose. */
   public function update(ramPositionMm:Float):Void {
-    var snapshot = session.robot.snapshot(), now = snapshot.sourceTimestampNs;
+    final snapshot = session.robot.snapshot();
+    final now = snapshot.sourceTimestampNs;
     if (previousTime != null && now <= previousTime) return;
-    var desired = target.atRamPosition(ramPositionMm);
-    var q = [for (index in session.manipulator.jointIndices()) snapshot.positions.get(index)];
-    var measured = session.manipulator.tcpPose(q);
-    var error = desired.translation().sub(measured.translation());
-    var rotationError = angularDifference(desired, measured);
+    final desired = target.atRamPosition(ramPositionMm);
+    final q = [for (index in session.manipulator.jointIndices()) snapshot.positions.get(index)];
+    final measured = session.manipulator.tcpPose(q);
+    final error = desired.translation().sub(measured.translation());
+    final rotationError = angularDifference(desired, measured);
     deviationMetres = error.norm();
     angularDeviationRadians = rotationError.norm();
-    var sampled:BendFollowObservation = {
+    final sampled:BendFollowObservation = {
       snapshot: snapshot,
       target: desired,
       measured: measured,
@@ -94,10 +85,12 @@ class BendFollow implements std.Disposable {
       maximumQpIterations: maximumQpIterations
     };
     observation = sampled;
-    var targetLinear = Vec3.zero(), targetAngular = Vec3.zero();
-    var last = previous, lastTime = previousTime;
+    var targetLinear = Vec3.zero();
+    var targetAngular = Vec3.zero();
+    final last = previous;
+    final lastTime = previousTime;
     if (last != null && lastTime != null) {
-      var dt = Int64.toFloat(now - lastTime) * 1e-9;
+      final dt = Int64.toFloat(now - lastTime) * 1e-9;
       targetLinear = desired.translation().sub(last.translation()).scale(1 / dt);
       targetAngular = angularDifference(desired, last).scale(1 / dt);
     }
@@ -106,14 +99,14 @@ class BendFollow implements std.Disposable {
     var angular = targetAngular.add(angularDifference(desired, measured).scale(gain));
     linear = bounded(linear, maximumLinearSpeed);
     angular = bounded(angular, maximumAngularSpeed);
-    var rejected = session.command(new Twist6(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z),
+    final rejected = session.command(Twist6(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z),
       ++sequence,
       now + Int64.fromFloat(2 * period * 1e9));
     if (rejected != null) throw 'Bend follow command rejected: $rejected';
     previous = desired;
     previousTime = now;
-    var tick = session.update();
-    var step = tick.step;
+    final tick = session.update();
+    final step = tick.step;
     if (step != null) {
       if (step.fallback) qpFailures++;
       if (step.iterations > maximumQpIterations) maximumQpIterations = step.iterations;
@@ -142,7 +135,7 @@ class BendFollow implements std.Disposable {
   }
 
   public function brake():Bool {
-    var tick = session.update();
+    final tick = session.update();
     return tick.atRest;
   }
 
@@ -157,7 +150,7 @@ class BendFollow implements std.Disposable {
 
   /** The controller must acknowledge the abort and the actual joints must settle. */
   public function halted():Bool {
-    var snapshot = session.robot.snapshot();
+    final snapshot = session.robot.snapshot();
     return snapshot.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE && !snapshot.trajectoryActive
       && session.isMeasuredAtRest();
   }
@@ -166,15 +159,16 @@ class BendFollow implements std.Disposable {
   public function dispose():Void session.dispose();
 
   static function bounded(value:Vec3, maximum:Float):Vec3 {
-    var length = value.norm();
+    final length = value.norm();
     return length > maximum ? value.scale(maximum / length) : value;
   }
 
   /** Shortest rotation vector in the shared base frame, including the 180 degree limit. */
   static function angularDifference(target:Transform3, source:Transform3):Vec3 {
-    var delta = target.rotation().multiply(source.rotation().conjugate());
-    var sign = delta.w < 0 ? -1.0 : 1.0;
-    var vector = new Vec3(sign * delta.x, sign * delta.y, sign * delta.z), sine = vector.norm();
+    final delta = target.rotation().multiply(source.rotation().conjugate());
+    final sign = delta.w < 0 ? -1.0 : 1.0;
+    final vector = Vec3(sign * delta.x, sign * delta.y, sign * delta.z);
+    final sine = vector.norm();
     return sine <= 1e-12 ? vector.scale(2) : vector.scale(2 * Math.atan2(sine, sign * delta.w) / sine);
   }
 }

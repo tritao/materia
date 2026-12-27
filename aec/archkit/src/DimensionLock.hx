@@ -117,7 +117,7 @@ class DimensionLock {
 
   internal static function validate(plan:Plan):Result<Plan, String> {
     for (level in plan.binding.value.level) {
-      final seen = new Map<String, Bool>();
+      final seen = Map<String, Bool>();
       for (lock in level.lock) {
         final key = try Plan.identity(lock.header);
         final name = lock.header.labels[0];

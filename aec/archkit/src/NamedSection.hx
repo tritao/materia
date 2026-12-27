@@ -10,7 +10,7 @@ struct NamedSection {
   public final offset:Int;
 
   internal static function validate(plan:Plan):Result<Plan, String> {
-    final names = new Map<String, Bool>();
+    final names = Map<String, Bool>();
     for (s in plan.binding.value.section) {
       final id = try Plan.identity(s.header);
       final name = s.header.labels[0].trim();
@@ -23,7 +23,7 @@ struct NamedSection {
 
   public static function list(plan:Plan):Array<NamedSection> {
     return [for (s in plan.binding.value.section)
-      new NamedSection(s.header.id ?? "", s.header.labels[0], s.plane == "xz", Math.round(s.offset.amount))];
+      NamedSection(s.header.id ?? "", s.header.labels[0], s.plane == "xz", Math.round(s.offset.amount))];
   }
 
   public static function find(plan:Plan, id:String):Null<NamedSection>

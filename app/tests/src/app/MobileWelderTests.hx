@@ -25,9 +25,9 @@ import std.collections.ReadonlyArray;
   public static function runWireClearance(root:String):Void {
     final generated = RobotWelderSceneFixture.loadMobileMission();
     final authored:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
     defer {
       simulation.clear();
@@ -45,7 +45,7 @@ import std.collections.ReadonlyArray;
     final base = physics.linkPose(mission.robotIndex, 0);
     final before = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(base.position),
       spatialkit.Quat.fromArray(base.rotation));
-    final shifted = before.compose(spatialkit.Transform3.from(new spatialkit.Vec3(0.012, -0.009, 0),
+    final shifted = before.compose(spatialkit.Transform3.from(spatialkit.Vec3(0.012, -0.009, 0),
       spatialkit.Quat.fromRollPitchYaw(0, 0, 0.025)));
     physics.placeRobotBase(mission.robotIndex, shifted.translation().toArray(), shifted.rotation().toArray());
     mission.robot.robot.stop(robotkit.core.StopMode.Normal);
@@ -53,7 +53,7 @@ import std.collections.ReadonlyArray;
     final factory = torch(mission).makeRegistration;
     final registration = factory(job);
     final planner = registration.probe.planner;
-    final analytic = new motionkit.robot.EaikKinematics(planner.arm);
+    final analytic = motionkit.robot.EaikKinematics(planner.arm);
     final seed = [
       0.6676030989851316,
       -0.21797454761040297,
@@ -64,10 +64,11 @@ import std.collections.ReadonlyArray;
     ];
     final seedPose = planner.arm.tcpPose(seed);
     final nominal = job.nominal;
-    final workPose = spatialkit.Transform3.from(new spatialkit.Vec3(nominal.x, nominal.y, nominal.z),
-      new spatialkit.Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw));
+    final workPose = spatialkit.Transform3.from(spatialkit.Vec3(nominal.x, nominal.y, nominal.z),
+      spatialkit.Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw));
     final rootInverse = shifted.inverse();
-    var selected:Null<Array<Float>> = null, nearest = Math.POSITIVE_INFINITY;
+    var selected:Null<Array<Float>> = null;
+    var nearest = Math.POSITIVE_INFINITY;
     var selectedMember:Null<String> = null;
     // Select by the authored face and reach alone, independently of the verdict under test.
     // The old posture is only an IK seed; the contact point follows current CAD and the moved base.
@@ -81,7 +82,7 @@ import std.collections.ReadonlyArray;
         final rotation = processkit.ProbePosePlanner.orientations(normal, seedPose.rotation(), 1)[0];
         final candidate = analytic.solvePose(spatialkit.Transform3.fromArrays(point.toArray(), rotation.toArray()),
           seed,
-          new motionkit.kinematics.IkTolerance(job.measurementError / 2, 1e-5));
+          motionkit.kinematics.IkTolerance(job.measurementError / 2, 1e-5));
         final distance = point.sub(seedPose.translation()).norm();
         if (candidate != null && distance < nearest) {
           selected = candidate;
@@ -159,9 +160,9 @@ import std.collections.ReadonlyArray;
       ApplicationSimulation.MUJOCO
     ] : [onlyBackend];
     for (backend in backends) {
-      final session = new ProjectDocumentSession(false);
+      final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = new ApplicationSimulation(new RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld());
       simulation.setBackend(backend);
       try {
         if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
@@ -171,8 +172,10 @@ import std.collections.ReadonlyArray;
         final torchChannel = torches[0].channel;
         final physics:robotkit.simulation.Simulation = Present.of(simulation.simulation);
         var injected = false;
-        var cutoffInjected = false, cutoffAt = 0.0;
-        var touchEpisodes = 0, touching = false;
+        var cutoffInjected = false;
+        var cutoffAt = 0.0;
+        var touchEpisodes = 0;
+        var touching = false;
         var probeProgress = "";
         var worstTipError = 0.0;
         final welder:processkit.simulation.SimulatedWelder =
@@ -182,11 +185,11 @@ import std.collections.ReadonlyArray;
           && (!cutoffInjected || Present.of(simulation.activeSession()).simulationTime() < cutoffAt + 60)) {
           if (mission.stepIndex == 1 && !injected) {
             final base = physics.linkPose(mission.robotIndex, 0);
-            final old = spatialkit.Transform3.from(new spatialkit.Vec3(base.position[0], base.position[1],
+            final old = spatialkit.Transform3.from(spatialkit.Vec3(base.position[0], base.position[1],
               base.position[2]),
               spatialkit.Quat.fromArray(base.rotation));
             final error =
-              spatialkit.Transform3.from(new spatialkit.Vec3(boundary ? 0.020 : voltageCutoff ? 0.006 : 0.012,
+              spatialkit.Transform3.from(spatialkit.Vec3(boundary ? 0.020 : voltageCutoff ? 0.006 : 0.012,
               boundary ? -0.020 : voltageCutoff ? -0.007 : -0.009,
               0),
               spatialkit.Quat.fromRollPitchYaw(0,
@@ -230,7 +233,8 @@ import std.collections.ReadonlyArray;
             for (segment in weld.path) {
               final a = work.transformPointVec(spatialkit.Vec3.fromArray(segment.start.position));
               final b = work.transformPointVec(spatialkit.Vec3.fromArray(segment.stop.position));
-              final edge = b.sub(a), relative = tip.sub(a);
+              final edge = b.sub(a);
+              final relative = tip.sub(a);
               final square = edge.dot(edge);
               final along = square <= 1e-18 ? 0.0 : Math.max(0.0, Math.min(1.0, relative.dot(edge) / square));
               nearest = Math.min(nearest, tip.sub(a.add(edge.scale(along))).norm());
@@ -390,7 +394,7 @@ import std.collections.ReadonlyArray;
     };
     generated.missions = [{steps: [first]}];
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
-      final session = new ProjectDocumentSession(false);
+      final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
       final physical = session.projectPhysical;
       if (physical == null) throw "Mobile weld scene lost its physical component properties";
@@ -405,7 +409,7 @@ import std.collections.ReadonlyArray;
       }
       if (!declaredPack)
         throw "The mobile scene did not carry the pack's declared mass and CAD inertia into runtime physics";
-      final simulation = new ApplicationSimulation(new RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -420,7 +424,7 @@ import std.collections.ReadonlyArray;
       final measured = mission.robot.robot.snapshot().positions;
       if (Math.abs(measured.get(indices[0]) - 0.2) > 0.005) throw "First joint owner missed its target";
       final planning = processkit.WeldingPlanRunner.planning(arm, MissionPlayer.ARM_ACCELERATION);
-      final independent = new motionkit.robot.ManipulatorMotion(mission.robot.robot,
+      final independent = motionkit.robot.ManipulatorMotion(mission.robot.robot,
         planning.compiler,
         (_) -> null,
         () -> mission.robot.runtime.pollEvents(),
@@ -429,9 +433,9 @@ import std.collections.ReadonlyArray;
       target[0] = 0.4;
       execute(simulation,
         mission,
-        new motionkit.robot.MotionProgramSkill(independent,
-        new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(target),
-        new motionkit.MotionOptions(),
+        motionkit.robot.MotionProgramSkill(independent,
+        motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(target),
+        motionkit.MotionOptions(),
         motionkit.program.Blend.ExactStop)])));
       if (Math.abs(mission.robot.robot.snapshot().positions.get(indices[0]) - 0.4)
         > 0.005) {
@@ -459,7 +463,7 @@ import std.collections.ReadonlyArray;
       energy.initialChargeFraction = 0.25;
     }
     final authored:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
-    final expected = new Map<String, Bool>();
+    final expected = Map<String, Bool>();
     var stations = 0;
     for (step in authored.steps) {
       if (step.kind == "goTo") stations++;
@@ -479,18 +483,18 @@ import std.collections.ReadonlyArray;
       ApplicationSimulation.MUJOCO
     ] : [onlyBackend];
     for (backend in backends) {
-      final session = new ProjectDocumentSession(false);
+      final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = new ApplicationSimulation(new RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
         session.dispose();
       }
       if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
-      final mission = processkit.session.MissionSessionProvider.player(simulation),
-        beads = processkit.session.MissionSessionProvider.beads(simulation),
-        welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
+      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final beads = processkit.session.MissionSessionProvider.beads(simulation);
+      final welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
       if (mission == null || beads == null || welder == null) throw "Mobile welding mission is incomplete";
       final trips = mission.energy;
       if (trips == null) throw "Mobile welding mission has no battery model";
@@ -501,19 +505,27 @@ import std.collections.ReadonlyArray;
       if (initialBattery == null) throw "Mobile pack did not report its initial state";
       final initialEnergy = initialBattery.remainingEnergyWattHours;
       if (initialEnergy == null) throw "Mobile pack did not report stored energy";
-      var busEnergy = 0.0, resistiveEnergy = 0.0, weldEnergy = 0.0;
-      var armEnergy = 0.0, driveEnergy = 0.0;
+      var busEnergy = 0.0;
+      var resistiveEnergy = 0.0;
+      var weldEnergy = 0.0;
+      var armEnergy = 0.0;
+      var driveEnergy = 0.0;
       // Preserve the original mission allowance and the validated per-registration test allowance.
       // Authored stations each execute contact registration. Charging excursions get
       // their own bounded travel/charge allowance below and retain the clamped work frame.
       final registrations = [for (step in authored.steps) if (step.kind == "findWork") step].length;
       var limit = Present.of(simulation.activeSession()).simulationTime() + 1200 * (1 + registrations);
-      var tick = 0, stowing = -1, reportedStep = -1, reportedDockTrips = 0;
-      var stepStartedAt = Present.of(simulation.activeSession()).simulationTime(), stepDockTrips = 0;
+      var tick = 0;
+      var stowing = -1;
+      var reportedStep = -1;
+      var reportedDockTrips = 0;
+      var stepStartedAt = Present.of(simulation.activeSession()).simulationTime();
+      var stepDockTrips = 0;
       var reportedProbe = "";
       var registrationDebug = "";
       var lastFinding:Null<processkit.skill.FindContactWork> = null;
-      var reportedEnergyPhase = "", reportedChargeMinute = -1;
+      var reportedEnergyPhase = "";
+      var reportedChargeMinute = -1;
       var reportedEnergyProgressAt = stepStartedAt;
       var worst = 0.0;
       final arm = mission.toolArm(session.robotTools[0]);
@@ -639,7 +651,8 @@ import std.collections.ReadonlyArray;
             && failedStep.kind == "findWork" && lastFinding != null && lastFinding.runner != null) {
             final sequence = lastFinding.runner.sequence;
             final delta = sequence.envelope.nominalWork.inverse().compose(sequence.envelope.estimate());
-            final shift = delta.translation(), rotation = delta.rotation();
+            final shift = delta.translation();
+            final rotation = delta.rotation();
             final joints = [for (joint in armJoints) mission.robot.robot.snapshot().positions.get(joint)];
             final tcp = arm.tcpPose(joints).translation();
             registrationDebug =
@@ -705,7 +718,7 @@ import std.collections.ReadonlyArray;
             stowClearance = mission.collisionScene(mission.toolArm(tool),
               [for (step in authored.steps) if (step.kind == "weld") cast(Present.of(step.weld),
               materia.project.SceneArtifact.SceneArtifactWeld).metal])
-              .clearance(() -> new collisionkit.native.NativeCollisionWorld());
+              .clearance(() -> collisionkit.native.NativeCollisionWorld());
           }
           if (tick % 5 == 0) {
             final clear:robotkit.collision.CollisionClearance = Present.of(stowClearance);
@@ -755,9 +768,11 @@ import std.collections.ReadonlyArray;
       }
       println('mobile power ($backend): $busEnergy Wh bus, $resistiveEnergy Wh resistance, '
         + '$weldEnergy Wh welding AC, $armEnergy Wh arm and $driveEnergy Wh drive mechanical; $finalEnergy Wh remaining');
-      final lengths:Array<String> = [], legs:Array<String> = [];
+      final lengths:Array<String> = [];
+      final legs:Array<String> = [];
       for (entry in beads.beads) {
-        final bead = entry.bead, leg = bead.meanLeg(0.3, 0.7);
+        final bead = entry.bead;
+        final leg = bead.meanLeg(0.3, 0.7);
         if (Math.abs(leg - entry.weld.legSize) > 0.0005
           || Math.abs(bead.extent() - bead.length) > 0.002 || bead.gaps()
           > 0) {
@@ -782,9 +797,9 @@ import std.collections.ReadonlyArray;
   public static function run(_root:String):Void {
     final generated = RobotWelderSceneFixture.loadMobile();
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
-      final session = new ProjectDocumentSession(false);
+      final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = new ApplicationSimulation(new RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -798,7 +813,7 @@ import std.collections.ReadonlyArray;
       final source = position(simulation, "project:robot/source");
       final pack = position(simulation, "project:robot/battery");
       final t0 = Present.of(simulation.activeSession()).simulationTime();
-      base.command(new Twist2(0.2, 0));
+      base.command(Twist2(0.2, 0));
       final until = t0 + 2 - 1e-9;
       while (Present.of(simulation.activeSession()).simulationTime() < until) simulation.step();
       final travel = Present.of(simulation.activeSession()).simulationTime() - t0;
@@ -823,9 +838,9 @@ import std.collections.ReadonlyArray;
     final seam = RobotWelderSceneFixture.loadSeam();
     generated.missions = seam.missions;
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
-      final session = new ProjectDocumentSession(false);
+      final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = new ApplicationSimulation(new RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -844,7 +859,7 @@ import std.collections.ReadonlyArray;
         throw "External weld lost CAD physical geometry";
       }
       final before = frame.pose();
-      final designed = new cadkit.modeling.AssemblyState(Present.of(generated.assemblyDefinition),
+      final designed = cadkit.modeling.AssemblyState(Present.of(generated.assemblyDefinition),
         generated.assemblyState).worldPose(Present.of(step.frame));
       for (axis in 0...3) {
         if (Math.abs(before.position[axis] - [designed.x,
@@ -855,7 +870,7 @@ import std.collections.ReadonlyArray;
       final object = [for (entry in simulation.simulatedObjects) if (entry.id == frame.id) entry.object][0];
       final physics:robotkit.simulation.Simulation = Present.of(simulation.simulation);
       final body = physics.objectPose(object);
-      object.teleport(new spatialkit.Transform3(body.x + 0.012,
+      object.teleport(spatialkit.Transform3(body.x + 0.012,
         body.y - 0.008,
         body.z,
         body.qx,
@@ -881,16 +896,16 @@ import std.collections.ReadonlyArray;
       final positions = mission.robot.robot.snapshot().positions;
       final q = [for (target in arm.toJointTargets([for (_ in 0...arm.dofCount()) 0.0])) positions.get(target.joint)];
       final clear = mission.collisionScene(arm, [step.metal])
-        .clearance(() -> new collisionkit.native.NativeCollisionWorld());
+        .clearance(() -> collisionkit.native.NativeCollisionWorld());
       final prior = clear.violation(q);
       if (prior != null) throw 'Mobile carrier ready pose is not clear: ${prior.a}/${prior.b}';
       final nozzlePart = mission.assemblyParts.get("project:robot/arm/tool/nozzle");
       final nozzlePose = nozzlePart.pose();
       final rotatedCenter = AssemblyRobot.rotate(nozzlePose.rotation, nozzlePart.center);
       final nozzle = [for (axis in 0...3) nozzlePose.position[axis] + rotatedCenter[axis]];
-      object.teleport(new spatialkit.Transform3(nozzle[0], nozzle[1], nozzle[2], body.qx, body.qy, body.qz, body.qw));
+      object.teleport(spatialkit.Transform3(nozzle[0], nozzle[1], nozzle[2], body.qx, body.qy, body.qz, body.qw));
       final blocked = mission.collisionScene(arm, [step.metal])
-        .clearance(() -> new collisionkit.native.NativeCollisionWorld()).violation(q);
+        .clearance(() -> collisionkit.native.NativeCollisionWorld()).violation(q);
       final workpiece = step.frame;
       if (blocked == null || (blocked.a != workpiece && blocked.b != workpiece))
         throw "External workpiece collision is missing from the weld planner";

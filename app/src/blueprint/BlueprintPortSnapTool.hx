@@ -58,8 +58,6 @@ class BlueprintPortSnapTool {
   public static inline final DEFAULT_PICK_RADIUS_M:Float = 0.05;
   static final ROLL_STEPS:Array<Float> = [0.0, 90.0, 180.0, -90.0];
 
-  final session:BlueprintAssemblySession;
-
   public private(set) var active:Bool = false;
   public private(set) var sourceRef:Null<String> = null;
   public private(set) var hoveredRef:Null<String> = null;
@@ -69,9 +67,7 @@ class BlueprintPortSnapTool {
   public private(set) var statusMessage:String = "";
   public private(set) var revision:Int = 0;
 
-  public function new(session:BlueprintAssemblySession) {
-    this.session = session;
-  }
+  public function new(final session:BlueprintAssemblySession) {}
 
   /** Enter interactive 3D port-snap mode, clearing any prior draft pick. */
   public function activate():Void {
@@ -391,7 +387,7 @@ class BlueprintPortSnapTool {
     final bp = occ.blueprint;
     if (bp == null) return;
     final compiled = session.compiled(occ.id);
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
 
     for (port in bp.ports) {
       final localPose = session.resolvePortLocalPose(occ, port.name);

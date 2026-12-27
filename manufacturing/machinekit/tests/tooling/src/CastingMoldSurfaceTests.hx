@@ -13,13 +13,13 @@ import materia.tooling.panel.PanelContours;
     if (!value) throw message;
   }
   public static function main():Void {
-    var base = materia.tooling.casting.CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
-    var neck:CastingRegion = Placed({
+    final base = materia.tooling.casting.CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
+    final neck:CastingRegion = Placed({
       solid: Prism(PanelContours.relievedRectangle(50, 50, 40, 40, 3), 10),
       pose: F.translation(0, 0, 30)
     });
-    var core0 = base.cores[0];
-    var cores = base.cores.copy();
+    final core0 = base.cores[0];
+    final cores = base.cores.copy();
     cores[0] = {
       id: core0.id,
       featureId: core0.featureId,
@@ -29,8 +29,9 @@ import materia.tooling.panel.PanelContours;
       coveringThickness: core0.coveringThickness,
       support: core0.support
     };
-    var doc = base.document, inp = doc.input;
-    var plan:materia.tooling.casting.CastingMoldPlan = {
+    final doc = base.document;
+    final inp = doc.input;
+    final plan:materia.tooling.casting.CastingMoldPlan = {
       construction: SharedBridges,
       id: base.id,
       document: {
@@ -69,22 +70,23 @@ import materia.tooling.panel.PanelContours;
       validation: base.validation,
       fabrication: base.fabrication
     };
-    var scope = new cadkit.modeling.Scope();
+    final scope = cadkit.modeling.Scope();
     {
       defer scope.close();
-      var raw = scope.own(CastingMoldCad.unrefinedReconstruction(plan));
-      var finished = scope.own(CastingMoldCad.reconstructed(plan));
+      final raw = scope.own(CastingMoldCad.unrefinedReconstruction(plan));
+      final finished = scope.own(CastingMoldCad.reconstructed(plan));
       check(raw.shape.subshapeCount(CadKit.ShapeKind.Face) > finished.shape.subshapeCount(CadKit.ShapeKind.Face),
         "Tangent corner reliefs really create coplanar patches, and reconstruction merges them");
       check(finished.valid() && finished.solidCount() == 1, "Refined resin remains one valid solid");
-      var lost = scope.own(raw.subtract(finished)), added = scope.own(finished.subtract(raw));
+      final lost = scope.own(raw.subtract(finished));
+      final added = scope.own(finished.subtract(raw));
       check(lost.volume() + added.volume() < 1e-6, "Refinement has zero symmetric difference");
       check(Math.abs(raw.volume() - finished.volume()) < 1e-6, "Refinement preserves volume");
       check(Math.abs(raw.shape.area() - finished.shape.area()) < 1e-6, "Refinement preserves surface area");
       var topFaces = 0;
       for (i in 0...finished.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-        var face = scope.own(new Model(finished.shape.subshape(CadKit.ShapeKind.Face, i)));
-        var bounds = face.shape.bounds();
+        final face = scope.own(Model(finished.shape.subshape(CadKit.ShapeKind.Face, i)));
+        final bounds = face.shape.bounds();
         if (Math.abs(bounds.get_min().get_z() - 30) < 1e-6
           && Math.abs(bounds.get_max().get_z() - 30) < 1e-6) {
           topFaces++;

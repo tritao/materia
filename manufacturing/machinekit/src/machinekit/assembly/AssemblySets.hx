@@ -12,9 +12,9 @@ typedef AssemblySet = {
 /** Cross-cutting selections. IDs and order are deterministic; no hand-maintained member lists. */
 class AssemblySets {
   public static function derive(definition:AssemblyDefinition):Array<AssemblySet> {
-    var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
-    var result:Array<AssemblySet> = [];
-    var categories:Map<String, Array<String>> = [];
+    final flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
+    final result:Array<AssemblySet> = [];
+    final categories:Map<String, Array<String>> = [];
     for (occurrence in flat.occurrences) {
       if (occurrence.selectionKinds != null) {
         for (kind in occurrence.selectionKinds) {
@@ -27,25 +27,26 @@ class AssemblySets {
         }
       }
     }
-    var names = [for (kind in categories.keys()) kind];
+    final names = [for (kind in categories.keys()) kind];
     std.Comparison.sort(names);
     for (kind in names) result.push({id: "kind:" + kind, label: kind, members: categories.get(kind)});
-    var parents:Map<String, String> = [];
+    final parents:Map<String, String> = [];
     for (joint in flat.joints) {
       if (joint.role == "tree") parents.set(joint.child, joint.parent);
     }
     for (joint in flat.joints) {
       if (joint.role == "tree" && joint.type != "fixed") {
-        var members:Array<String> = [];
+        final members:Array<String> = [];
         for (occurrence in flat.occurrences) {
-          var cursor = occurrence.id, visited:Map<String, Bool> = [];
+          var cursor = occurrence.id;
+          final visited:Map<String, Bool> = [];
           while (!visited.exists(cursor)) {
             if (cursor == joint.child) {
               members.push(occurrence.id);
               break;
             }
             visited.set(cursor, true);
-            var next = parents.get(cursor);
+            final next = parents.get(cursor);
             if (next == null) break;
             cursor = next;
           }
@@ -60,8 +61,9 @@ class AssemblySets {
 
   /** Category rules use BOM recipe identity, procurement and typed electrical ports, never instance names. */
   public static function kinds(component:MachineComponent):Array<String> {
-    var bom = component.bom, result:Array<String> = [];
-    var identity =
+    final bom = component.bom;
+    final result:Array<String> = [];
+    final identity =
       ((bom.typeId ?? "") + "." + (bom.familyId ?? "")).toLowerCase();
     function has(tokens:Array<String>):Bool {
       for (token in tokens) {
@@ -69,7 +71,7 @@ class AssemblySets {
       }
       return false;
     }
-    var standardFastener = identity.startsWith("machinekit.standard.") && has([
+    final standardFastener = identity.startsWith("machinekit.standard.") && has([
       "screw",
       "nut",
       "washer",

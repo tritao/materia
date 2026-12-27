@@ -7,12 +7,14 @@ class Solids {
   /** Return a single conservative bounding solid and close the supplied part. */
   public static function envelope(part:Part):Part {
     defer part.close();
-    var bounds = part.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
-    var result = Part.prism([
-      new cadkit.modeling.Vector(lo.get_x(), lo.get_y()),
-      new cadkit.modeling.Vector(hi.get_x(), lo.get_y()),
-      new cadkit.modeling.Vector(hi.get_x(), hi.get_y()),
-      new cadkit.modeling.Vector(lo.get_x(), hi.get_y())
+    final bounds = part.shape.bounds();
+    final lo = bounds.get_min();
+    final hi = bounds.get_max();
+    final result = Part.prism([
+      cadkit.modeling.Vector(lo.get_x(), lo.get_y()),
+      cadkit.modeling.Vector(hi.get_x(), lo.get_y()),
+      cadkit.modeling.Vector(hi.get_x(), hi.get_y()),
+      cadkit.modeling.Vector(lo.get_x(), hi.get_y())
     ], lo.get_z(), hi.get_z());
     return result;
   }
@@ -46,7 +48,7 @@ class Solids {
    **/
   public static function named(part:Part, tag:String):Part {
     defer part.close();
-    var result = part.named(tag);
+    final result = part.named(tag);
     return result;
   }
 
@@ -54,7 +56,7 @@ class Solids {
   public static function union(parts:Array<Part>):Part {
     var result:Null<Part> = null;
     try {
-      var fused = Part.fuseAll(parts);
+      final fused = Part.fuseAll(parts);
       result = fused;
       for (part in parts) part.close();
       return fused;
@@ -72,7 +74,7 @@ class Solids {
     if (tools.length == 0) return base;
     var result:Null<Part> = null;
     try {
-      var cutPart = base.subtractAll(tools);
+      final cutPart = base.subtractAll(tools);
       result = cutPart;
       base.close();
       for (tool in tools) tool.close();

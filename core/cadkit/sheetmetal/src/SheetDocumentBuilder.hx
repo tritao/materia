@@ -15,8 +15,8 @@ class SheetDocumentBuilder {
       stock:SheetMaterial,
       ?thickness:Dimension,
       side:SheetSide = A):SheetBaseFeature {
-    var selectedStock = thickness == null ? stock : stock.withThickness(thickness.number());
-    var feature = builder.addFeature(new SheetBaseFeature(source, selectedStock, side));
+    final selectedStock = thickness == null ? stock : stock.withThickness(thickness.number());
+    final feature = builder.addFeature(SheetBaseFeature(source, selectedStock, side));
     if (thickness != null) builder.bindFeatureParameter(thickness, feature, "sheet.thickness");
     return feature;
   }
@@ -25,18 +25,18 @@ class SheetDocumentBuilder {
   public static function sheetCut(builder:DocumentBuilder,
       source:SheetFeature,
       profile:ConstrainedSketchFeature, wall:Int, side:SheetSide = A):SheetCutFeature {
-    return builder.addFeature(new SheetCutFeature(source, profile, wall, side));
+    return builder.addFeature(SheetCutFeature(source, profile, wall, side));
   }
 
   /** Holes cut in the developed blank, on whichever walls each passes through square (see `SheetHolesFeature`). */
   public static function sheetHoles(builder:DocumentBuilder,
       source:SheetFeature, holes:ReadonlyArray<HoleSpec>):SheetHolesFeature {
-    return builder.addFeature(new SheetHolesFeature(source, holes));
+    return builder.addFeature(SheetHolesFeature(source, holes));
   }
 
   /** Cut the child-side seam of one permanent bend without deleting its allowance strip. */
   public static function sheetRip(builder:DocumentBuilder, source:SheetFeature, bend:Int):SheetRipFeature {
-    return builder.addFeature(new SheetRipFeature(source, bend));
+    return builder.addFeature(SheetRipFeature(source, bend));
   }
 
   /** Close two graph-owned flange ends, with shared gap, relief and optional overlap dimensions. */
@@ -49,7 +49,7 @@ class SheetDocumentBuilder {
       reliefSize:Dimension,
       join:CornerJoin = Gap,
       ?overlap:Dimension):SheetCornerFeature {
-    var feature = builder.addFeature(new SheetCornerFeature(source,
+    final feature = builder.addFeature(SheetCornerFeature(source,
       first,
       second,
       join,
@@ -70,7 +70,7 @@ class SheetDocumentBuilder {
       spec:HemSpec,
       length:Dimension,
       side:SheetSide = A):SheetHemFeature {
-    var feature = builder.addFeature(new SheetHemFeature(source, edges, spec, length.number(), side));
+    final feature = builder.addFeature(SheetHemFeature(source, edges, spec, length.number(), side));
     builder.bindFeatureParameter(length, feature, "sheet.hem.length");
     return feature;
   }
@@ -93,7 +93,7 @@ class SheetDocumentBuilder {
       reliefSizing:ReliefSizing = Absolute,
       reliefWidth:Float = 0,
       reliefDepth:Float = 0):SheetEdgeFlangeFeature {
-    var feature = builder.addFeature(new SheetEdgeFlangeFeature(source,
+    final feature = builder.addFeature(SheetEdgeFlangeFeature(source,
       edges,
       length.number(),
       angle.number(),
@@ -135,7 +135,7 @@ class SheetDocumentBuilder {
       reliefSizing:ReliefSizing = Absolute,
       reliefWidth:Float = 0,
       reliefDepth:Float = 0):SheetEdgeFlangeFeature return sheetEdgeFlange(builder, source,
-    [for (edge in edges) new SheetEdgeReference(edge.wall, edge.identity)], length, angle, radius,
+    [for (edge in edges) SheetEdgeReference(edge.wall, edge.identity)], length, angle, radius,
     lengthSpec, position, offset, gap1, gap2, extend1,
     extend2, reliefType, reliefSizing, reliefWidth, reliefDepth);
 }

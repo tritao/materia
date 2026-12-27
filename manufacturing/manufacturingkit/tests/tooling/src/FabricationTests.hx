@@ -61,8 +61,8 @@ class FabricationTests {
 
   static function replaceFirstRigidVolume(plan:CastingMoldPlan, pieces:Array<MoldBox>):Void {
     if (plan.formers.length > 0) {
-      var former:MoldFormer = plan.formers[0];
-      var volume:MoldVolume = {
+      final former:MoldFormer = plan.formers[0];
+      final volume:MoldVolume = {
         id: former.volume.id,
         material: former.volume.material,
         pieces: pieces,
@@ -79,9 +79,9 @@ class FabricationTests {
       return;
     }
     for (i in 0...plan.fixtures.length) {
-      var fixture:MoldInsertFixture = plan.fixtures[i];
+      final fixture:MoldInsertFixture = plan.fixtures[i];
       if (fixture.support is OnDatum(volume, withdrawal, lateralLocation)) {
-        var updated:MoldVolume = {
+        final updated:MoldVolume = {
           id: volume.id,
           material: volume.material,
           pieces: pieces,
@@ -106,10 +106,12 @@ class FabricationTests {
   }
 
   public static function run(p:CastingMoldPlan):Void {
-    var s = SpecFixtures.fabrication(), f = ToolingFabrication.plan(p, s);
+    var s = SpecFixtures.fabrication();
+    final f = ToolingFabrication.plan(p, s);
     check(!f.fabrication.ready, "missing process/fixture evidence blocks readiness");
-    var requirement = f.panelRequirements[0], stock = f.sheetStock;
-    var blankPlan:materia.sheet.SheetCutPlan = {
+    final requirement = f.panelRequirements[0];
+    final stock = f.sheetStock;
+    final blankPlan:materia.sheet.SheetCutPlan = {
       schemaVersion: 1,
       id: "blank-bridge-test",
       revision: 1,
@@ -150,7 +152,7 @@ class FabricationTests {
       ],
       retainedRegionIds: ["right", "top"]
     };
-    var blankReview = materia.sheet.SheetPlanValidator.validate(blankPlan, stock, [requirement]);
+    final blankReview = materia.sheet.SheetPlanValidator.validate(blankPlan, stock, [requirement]);
     check(blankReview.valid,
       "blank requirements are accepted by the existing sheet planner: " + blankReview.messages.join("; "));
     check(f.panelRequirements.length == p.panels.members.length + p.supportPanels.length + 4,
@@ -163,7 +165,7 @@ class FabricationTests {
     check(ToolingCodec.canonical(f) == ToolingCodec.canonical(ToolingFabrication.plan(p, s)),
       "fabrication generation is deterministic");
     var strengths = withSpec(FabricationSpecs.copy(s), null, 80, 6);
-    var strengthCopy = FabricationSpecs.copy(strengths);
+    final strengthCopy = FabricationSpecs.copy(strengths);
     check(strengthCopy.mixBearingStressMPa == 80
       && strengthCopy.mixTensileStrengthMPa == 6 && s.mixBearingStressMPa == null && s.mixTensileStrengthMPa == null,
       "resolved mix strengths do not mutate unresolved source inputs");
@@ -177,8 +179,9 @@ class FabricationTests {
       "styrene plus EPS fails outright");
     check(f.validation.count(c -> c.rule == "process.compound.datasheet" && c.status == "pending") == 1,
       "fabrication cannot qualify undeclared compound and lift limits");
-    var core = p.cores[0], load = f.loads.estimates.filter(v -> v.id == core.id)[0];
-    var expected = materia.tooling.casting.MoldRegions.volume(core.cavity,
+    final core = p.cores[0];
+    final load = f.loads.estimates.filter(v -> v.id == core.id)[0];
+    final expected = materia.tooling.casting.MoldRegions.volume(core.cavity,
       core.id) * 1e-9 * p.document.recipe.mixDensityKgM3 * s.gravityMps2 * s.loadFactor;
     check(Math.abs(load.forceN - expected) < 1e-7,
       "core gross buoyancy uses actual displaced volume and recipe density");
@@ -202,7 +205,7 @@ class FabricationTests {
     check(ToolingFabrication.plan(p,
       s).validation.count(c -> c.rule == "fabrication.fastener.test-fasteners" && c.status == "fail") == 1,
       "fastener reaction exceeds capacity");
-    var rigid = [for (v in p.formers) v.volume].concat(MoldFixtures.allVolumes(p));
+    final rigid = [for (v in p.formers) v.volume].concat(MoldFixtures.allVolumes(p));
     check(rigid.length > 0, "fixture includes rigid tooling");
     for (member in rigid) {
       check(f.loads.estimates.count(v -> v.id == member.id) == 1,
@@ -210,8 +213,8 @@ class FabricationTests {
       check(f.loads.estimates.count(v -> v.id == member.id + "-lateral-x") == 1,
         "every rigid former and datum has a lateral estimate");
     }
-    var wetPlan = CastingMoldPlanner.plan(p.document, p.options);
-    var envelope = wetPlan.envelope;
+    final wetPlan = CastingMoldPlanner.plan(p.document, p.options);
+    final envelope = wetPlan.envelope;
     replaceFirstRigidVolume(wetPlan, [{x: envelope.x, y: envelope.y, z: envelope.z, width: 10, depth: 20, height: 10}]);
     s = withSpec(SpecFixtures.fabrication(), null, null, null, null, null, [{
       memberId: rigid[0].id,
@@ -220,8 +223,8 @@ class FabricationTests {
       lateralYCapacityN: 1e12,
       evidence: ["test restraint"]
     }]);
-    var rigidLoads = ToolingLoads.report(wetPlan, s);
-    var lateral = rigidLoads.estimates.filter(v -> v.id == rigid[0].id + "-lateral-x")[0];
+    final rigidLoads = ToolingLoads.report(wetPlan, s);
+    final lateral = rigidLoads.estimates.filter(v -> v.id == rigid[0].id + "-lateral-x")[0];
     check(lateral.forceN > 1e-12, "rigid fixture is immersed and exercises lateral loading");
     check(rigidLoads.validation.count(v -> v.rule == "fabrication.rigid-restraint." + rigid[0].id
       && v.status == "fail") == 1,
@@ -243,14 +246,15 @@ class FabricationTests {
           "each machined panel declares its structural model gap");
       }
     }
-    var plate = ToolingLoads.plate(1000, 1, 1, 0.02, 3e9, 0.3), d = 3e9 * Math.pow(0.02, 3) / (12 * (1 - 0.3 * 0.3));
+    final plate = ToolingLoads.plate(1000, 1, 1, 0.02, 3e9, 0.3);
+    final d = 3e9 * Math.pow(0.02, 3) / (12 * (1 - 0.3 * 0.3));
     check(Math.abs(plate.deflectionMm * 0.001 * d / 1000 - 0.00406235) < 1e-7,
       "Navier simply-supported square uniform-load coefficient");
-    var half = ToolingLoads.plate(1000, 1, 1, 0.02, 6e9, 0.3);
+    final half = ToolingLoads.plate(1000, 1, 1, 0.02, 6e9, 0.3);
     check(Math.abs(plate.deflectionMm / 2 - half.deflectionMm) < 1e-10, "plate stiffness scaling");
-    var beam = ToolingLoads.beam(1000, 1, 0.2, 0.05, 0.1, 10e9);
+    final beam = ToolingLoads.beam(1000, 1, 0.2, 0.05, 0.1, 10e9);
     check(Math.abs(beam.stressPa - 3e5) < 1e-6, "uniform simply-supported brace bending stress");
-    var reversed = f.panelRequirements.copy();
+    final reversed = f.panelRequirements.copy();
     reversed.reverse();
     check(ToolingCodec.canonical(ToolingFabrication.layout(reversed,
       p.document.recipe.panel.width,

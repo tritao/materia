@@ -13,47 +13,48 @@ class RobotAuthorization {
   final deployments:Map<String, String> = [];
   public function new(path:String) {
     if (path == null || path == "") throw "robotd requires --auth=FILE";
-    var source = switch std.fs.Files.readText(path) {
+    final source = switch std.fs.Files.readText(path) {
       case Ok(content): content;
-      case Err(error): throw new Exception('robotd: could not read authorization file $path: ${error.describe()}');
+      case Err(error): throw Exception('robotd: could not read authorization file $path: ${error.describe()}');
     };
-    var root = switch Json.parse(source) {
+    final root = switch Json.parse(source) {
       case Ok(value): value.asObject();
-      case Err(error): throw new Exception('robotd: authorization file $path is not valid JSON: $error');
+      case Err(error): throw Exception('robotd: authorization file $path is not valid JSON: $error');
     };
     if (root == null || root.int("schemaVersion") != 1) throw "Unsupported robot authorization schema version";
     keys(root, ["schemaVersion", "identities", "deployments"]);
-    var identities = root.array("identities");
+    final identities = root.array("identities");
     if (identities == null || identities.length == 0) throw "Authorization configuration requires identities";
     for (rawValue in identities) {
-      var value = rawValue.asObject();
+      final value = rawValue.asObject();
       if (value == null) throw "Authorization record is required";
       keys(value, ["id", "tokenSha256", "permissions"]);
-      var id = text(value, "id"), digest = text(value, "tokenSha256");
+      final id = text(value, "id");
+      final digest = text(value, "tokenSha256");
       if (principals.exists(id)
         || !HexDigits.isLower(digest, 64)) {
         throw "Invalid or duplicate authorization identity";
       }
-      var raw = value.array("permissions");
+      final raw = value.array("permissions");
       if (raw == null) throw "Authorization permissions must be an array";
-      var permissions:Array<String> = [];
+      final permissions:Array<String> = [];
       for (rawPermission in raw) {
-        var permission = rawPermission.asText();
+        final permission = rawPermission.asText();
         if (permission == null || (permission != "observe" && permission != "command" && permission != "deployment")
           || permissions.contains(permission)) {
           throw "Unknown or duplicate authorization permission";
         }
         permissions.push(permission);
       }
-      principals.set(id, new AuthPrincipal(id, permissions));
+      principals.set(id, AuthPrincipal(id, permissions));
       hashes.set(id, digest);
     }
-    var configured = root.object("deployments");
+    final configured = root.object("deployments");
     if (configured != null) {
       for (entry in configured) {
-        var relative = text(configured, entry.name);
+        final relative = text(configured, entry.name);
         deployments.set(entry.name,
-          std.fs.Path.of(relative).isAbsolute() ? relative : std.fs.Path.of(({var _p = std.fs.Path.of(path).parent();
+          std.fs.Path.of(relative).isAbsolute() ? relative : std.fs.Path.of(({final _p = std.fs.Path.of(path).parent();
         _p?.toString() ?? "";
         })).join(relative).toString());
       }
@@ -64,32 +65,32 @@ class RobotAuthorization {
       || token.byteLength() > 4096) {
       throw "Authentication failed";
     }
-    var expected = hashes.get(identity);
-    var actual = tokenDigest(token);
+    final expected = hashes.get(identity);
+    final actual = tokenDigest(token);
     var different = 0;
     // Compare all digest bytes even for an unknown identity.
-    var reference = expected ?? "".padStart(64, "0");
-    var referenceBytes = reference.utf8Bytes();
-    var actualBytes = actual.utf8Bytes();
+    final reference = expected ?? "".padStart(64, "0");
+    final referenceBytes = reference.utf8Bytes();
+    final actualBytes = actual.utf8Bytes();
     for (index in 0...64) different |= referenceBytes.get(index) ^ actualBytes.get(index);
-    var principal = principals.get(identity);
+    final principal = principals.get(identity);
     if (expected == null || different != 0 || principal == null) throw "Authentication failed";
     return principal;
   }
   public function deploymentPath(principal:AuthPrincipal, name:String):String {
     if (principal == null || !principal.mayDeploy) throw "Deployment permission denied";
-    var path = deployments.get(name);
+    final path = deployments.get(name);
     if (path == null) throw "Deployment is not configured";
     return path;
   }
   public static function tokenDigest(token:String):String {
-    var digest = Sha256.digest(std.bytes.Bytes.ofString(token));
-    var result = new StringBuilder();
+    final digest = Sha256.digest(std.bytes.Bytes.ofString(token));
+    final result = StringBuilder();
     for (i in 0...digest.length) result.append(std.text.Format.hex(digest.get(i), 2));
     return result.toString();
   }
   static function text(value:JsonObject, key:String):String {
-    var result = value.string(key);
+    final result = value.string(key);
     if (result == null || result.trim() == "") throw "Authorization text field is required";
     return result;
   }

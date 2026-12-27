@@ -6,20 +6,22 @@ class BackplateSceneTests {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var scene = CabinetBackplateCell.scene(), layout = new CabinetBackplateLayout();
-    var def = scene.assemblyDefinition;
+    final scene = CabinetBackplateCell.scene();
+    final layout = CabinetBackplateLayout();
+    final def = scene.assemblyDefinition;
     if (def == null) throw "Missing backplate definition";
-    var missions = scene.missions;
+    final missions = scene.missions;
     if (missions == null || missions.length == 0) throw "Missing backplate mission";
-    var state = new AssemblyState(def, scene.assemblyState), flat = AssemblyDefinitionFlattener.flatten(def);
+    final state = AssemblyState(def, scene.assemblyState);
+    final flat = AssemblyDefinitionFlattener.flatten(def);
     check(missions[0].steps.length == 12, "Every module fastener must have its own real screw job");
-    var engagement = missions[0].screwEngagement;
+    final engagement = missions[0].screwEngagement;
     if (engagement == null) throw "Prepared backplate needs an explicit process fidelity";
     check(engagement.mode == materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel,
       "Backplate fastening must remain at shared process fidelity");
-    var seen:Map<String, Bool> = [];
+    final seen:Map<String, Bool> = [];
     for (step in missions[0].steps) {
-      var job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
       if (job == null) throw "Prepared backplate lost a named screw job";
       check(!seen.exists(job.screw), "Fastener jobs must retain unique actual part identities");
       seen.set(job.screw, true);
@@ -28,14 +30,14 @@ class BackplateSceneTests {
         "Every fastening must reference actual screw, presenter, support and clamped module CAD");
     }
     for (id in layout.product.modules) {
-      var actual = state.worldPose("work/" + id),
-        expected = id == "controller" ? layout.target(id) : layout.presentation(id);
+      final actual = state.worldPose("work/" + id);
+      final expected = id == "controller" ? layout.target(id) : layout.presentation(id);
       check(Math.abs(actual.x - expected.x) + Math.abs(actual.y - expected.y) + Math.abs(actual.z - expected.z) < 1e-8,
         "Only the declared controller boundary may start seated; remaining modules must stay in their kit");
       if (id != "controller") {
         check(!flat.joints.any(j -> j.child == "work/" + id),
           "Kitted modules must have independent roots rather than final design mates");
-        var seat = state.worldConnector('kit/$id/seat-r0-c0-x-1-y-1', "seat-" + id);
+        final seat = state.worldConnector('kit/$id/seat-r0-c0-x-1-y-1', "seat-" + id);
         check(Math.abs(actual.x - seat.x) + Math.abs(actual.y - seat.y)
           + Math.abs(actual.z - seat.z - CabinetBackplateLayout.CONTACT_GAP_MM) < 1e-8,
           "Every loose module must use its actual CAD tray datum and declared planning gap");

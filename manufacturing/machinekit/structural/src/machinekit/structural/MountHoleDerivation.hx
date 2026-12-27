@@ -43,22 +43,22 @@ class MountHoleDerivation {
     }
     if (stock.width <= 0 || stock.depth <= 0 || stock.height <= 0) throw "Receiver steel must have positive dimensions";
     machinekit.design.DesignGeometry.validateFrame(placement);
-    var result:DerivedMountHoles = {holes: [], requirements: [], routes: []};
-    var seen:Map<String, Bool> = [];
-    var choice = InsertHoles.metricThread(thread);
-    var drill = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
+    final result:DerivedMountHoles = {holes: [], requirements: [], routes: []};
+    final seen:Map<String, Bool> = [];
+    final choice = InsertHoles.metricThread(thread);
+    final drill = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
     for (name in connectors) {
       if (seen.exists(name)) throw "Duplicate element mounting connector: " + path + "/" + name;
       seen.set(name, true);
-      var connector = F.compose(placement, component.connector(name).frame);
-      var axis = F.transformVector(connector, 0, 1, 0);
+      final connector = F.compose(placement, component.connector(name).frame);
+      final axis = F.transformVector(connector, 0, 1, 0);
       if (Math.abs(axis.x) > 1e-9 || Math.abs(axis.y) > 1e-9 || Math.abs(axis.z - 1)
         > 1e-9) {
         throw "Mounting connector is not outward normal to receiver steel: " + path + "/" + name;
       }
-      var baseHole = InsertHoles.records(InsertHoles.tappedBlind(choice, stock.height, material))[0];
-      var holeFrame = F.compose(connector, drill);
-      var hole:InsertHole = {
+      final baseHole = InsertHoles.records(InsertHoles.tappedBlind(choice, stock.height, material))[0];
+      final holeFrame = F.compose(connector, drill);
+      final hole:InsertHole = {
         id: "mount-" + name,
         frame: F.withTranslation(holeFrame, holeFrame.x, holeFrame.y, stock.z + stock.height),
         diameter: baseHole.diameter,
@@ -73,7 +73,7 @@ class MountHoleDerivation {
         limits: baseHole.limits
       };
       materia.casting.InsertStages.validateServiceHole(hole, stock);
-      var budget:HoleClearanceBudget = {
+      final budget:HoleClearanceBudget = {
         boltDiameterMm: thread.majorDiameter,
         clearanceDiameterMm: clearance == null ? materia.casting.CastingInput.Unresolved("Bought-part bolt clearance")
           : materia.casting.CastingInput.Known(clearance),

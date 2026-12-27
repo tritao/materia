@@ -12,10 +12,10 @@ import std.test.Expect;
   final source = Embed.text("../window-hosts.hxon");
   final doc = Document.parse(source).unwrap();
   Expect.that(Schema.parse(Embed.text("../building.schema.hxon")).isOk());
-  final inherited = doc.byId("d1") ?? throw new Exception("Missing window");
-  final pinned = doc.byId("d2") ?? throw new Exception("Missing pinned window");
+  final inherited = doc.byId("d1") ?? throw Exception("Missing window");
+  final pinned = doc.byId("d2") ?? throw Exception("Missing pinned window");
   Expect.that(inherited.field("width") == null && pinned.field("width") != null);
-  final studio = doc.byId("e3") ?? throw new Exception("Missing type");
+  final studio = doc.byId("e3") ?? throw Exception("Missing type");
   final edited = doc.setField(studio, "width", "1700mm").unwrap();
   Expect.that(edited.source != source);
   Expect.equal(edited.source, source.replace("width = 1600mm height", "width = 1700mm height"));
@@ -24,7 +24,7 @@ import std.test.Expect;
 @:test function motorFormula():Void {
   final source = Embed.text("../motor-mount.hxon");
   final doc = Document.parse(source).unwrap();
-  final plate = doc.byId("a2") ?? throw new Exception("Missing plate type");
+  final plate = doc.byId("a2") ?? throw Exception("Missing plate type");
   Expect.that(source.contains("thickness = 6mm") && source.contains("plate.id_c2.thickness + 4mm"));
   Expect.equal(doc.setField(plate, "thickness", "8mm").unwrap().source,
     source.replace("thickness = 6mm", "thickness = 8mm"));
@@ -34,9 +34,9 @@ import std.test.Expect;
 @:test function proceduralBoxes():Void {
   final source = Embed.text("../boxes.bt");
   final doc = Document.parse(source).unwrap();
-  final left = doc.byId("a002") ?? throw new Exception("Missing left box");
-  final params = left.children.find(b -> b.kind == "parameters") ?? throw new Exception("Missing parameters");
-  final width = params.field("x") ?? throw new Exception("Missing width");
+  final left = doc.byId("a002") ?? throw Exception("Missing left box");
+  final params = left.children.find(b -> b.kind == "parameters") ?? throw Exception("Missing parameters");
+  final width = params.field("x") ?? throw Exception("Missing width");
   final edited = doc.edit([{field: width, text: "4"}]).unwrap();
   Expect.that(edited.source != source);
   Expect.equal(edited.source, source.replace("x = 1 //", "x = 4 //"));
@@ -59,7 +59,7 @@ struct BuildingFixture {
 }
 
 @:test function sessionAndComponentOrigins():Void {
-  final family = new TypeFamily("windowType", "window");
+  final family = TypeFamily("windowType", "window");
   final schema =
     Schema.parse('schema "Building" {
     block "Building" { children = ["windowType","window"] }
@@ -71,8 +71,8 @@ struct BuildingFixture {
     kind,
     "id_" + id
   ]));
-  final contract = new ComponentContract(family, bound, _ -> "mm",
-    _ -> new componentkit.ComponentContract.ParameterHints());
+  final contract = ComponentContract(family, bound, _ -> "mm",
+    _ -> componentkit.ComponentContract.ParameterHints());
   final source = 'Building #1 { windowType "Studio" #e3 { width = 1600mm } window "Light" #d1 { type = "e3" } }';
   final session = HxonSession.open<BuildingFixture>(source, bound, Units.metricMm(), ComponentContract.path).unwrap();
   defer session.dispose();
@@ -81,7 +81,7 @@ struct BuildingFixture {
     return contract.inspect(binding.document, binding.model, "d1", "width").unwrap();
   }
   Expect.that(width().source.match(Inherited("e3")));
-  final row = session.inspectorRow("d1", "width") ?? throw new Exception("Missing width row");
+  final row = session.inspectorRow("d1", "width") ?? throw Exception("Missing width row");
   Expect.that(!row.isSet && !row.isEditableLiteral);
   Expect.that(session.setFieldExpression("d1", "width", "1600mm").isOk());
   Expect.that(width().source.match(Authored) && width().canReset);

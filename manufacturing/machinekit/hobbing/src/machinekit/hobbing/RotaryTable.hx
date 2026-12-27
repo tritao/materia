@@ -19,11 +19,11 @@ class RotaryTable extends MachineAssembly implements machinekit.assembly.Precisi
   public function new(?motor:TorqueMotor,
       ?bearing:CrossedRollerBearing, ?encoder:RotaryEncoderRing, ?clamp:RotaryClamp) {
     super();
-    this.motor = motor ?? new TorqueMotor();
-    this.bearing = bearing ?? new CrossedRollerBearing();
-    this.encoder = encoder ?? new RotaryEncoderRing();
-    this.clamp = clamp ?? new RotaryClamp();
-    var large = this.bearing.parameterNumber("outside") == 220;
+    this.motor = motor ?? TorqueMotor();
+    this.bearing = bearing ?? CrossedRollerBearing();
+    this.encoder = encoder ?? RotaryEncoderRing();
+    this.clamp = clamp ?? RotaryClamp();
+    final large = this.bearing.parameterNumber("outside") == 220;
     if (this.motor.parameterNumber("outside") > 150 || this.motor.parameterNumber("height") > 45 || (!large
       && this.bearing.parameterNumber("outside") != 120) || this.bearing.parameterNumber("height") != (large ? 20 : 16)
       || this.encoder.parameterNumber("outside") > 130 || this.encoder.parameterNumber("height") > 8
@@ -31,7 +31,7 @@ class RotaryTable extends MachineAssembly implements machinekit.assembly.Precisi
       throw "rotary table reference seats do not fit installed parts";
     }
     addComponent("housing",
-      new TableHousing(large ? new ComponentValues().setNumber("outside", 270).setNumber("bearingSeat",
+      TableHousing(large ? ComponentValues().setNumber("outside", 270).setNumber("bearingSeat",
       220).setNumber("bearingWidth",
       20) : null));
     attach("motor", this.motor, 0);
@@ -39,12 +39,12 @@ class RotaryTable extends MachineAssembly implements machinekit.assembly.Precisi
     attach("clamp", this.clamp, 80);
     attach("encoder", this.encoder, 90);
     addComponent("platen",
-      new TablePlaten(large ? new ComponentValues().setNumber("outside", 240).setNumber("bore",
+      TablePlaten(large ? ComponentValues().setNumber("outside", 240).setNumber("bore",
       40).setNumber("faceBoltPcd",
       160).setNumber("stemDiameter",
       200).setNumber("stemBore",
       160).setNumber("stemHeight",
-      33) : new ComponentValues().setNumber("bore",
+      33) : ComponentValues().setNumber("bore",
       40).setNumber("faceBoltPcd",
       120)));
     addMemberConnector("housing", "platenSeat", AssemblyFrames.axial(0, 0, 98));
@@ -54,7 +54,7 @@ class RotaryTable extends MachineAssembly implements machinekit.assembly.Precisi
       "platenSeat",
       "platen",
       "axis",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       0,
       {
         lower: null,
@@ -81,7 +81,7 @@ class RotaryTable extends MachineAssembly implements machinekit.assembly.Precisi
   }
   public function assembly():MachineAssembly return this;
   public function specification():machinekit.motion.RotaryAxisSpec {
-    var v = machinekit.component.ComponentRecipeSupport.resolve(machinekit.motion.RotaryAxisSpec.parameters());
+    final v = machinekit.component.ComponentRecipeSupport.resolve(machinekit.motion.RotaryAxisSpec.parameters());
     // The existing built assembly retains its own assumed engineering values.
     for (row in machinekit.motion.RotaryAxisSpec.defaults()) {
       v.setToken(row.name + "Basis",
@@ -120,7 +120,7 @@ class RotaryTable extends MachineAssembly implements machinekit.assembly.Precisi
       .setToken("rotatingMassBasis",
       "Derived").setToken("rotatingMassReason",
       "Built platen CAD mass, not purchased internals.");
-    return new machinekit.motion.RotaryAxisSpec(v, "motor", "encoder", "bearing");
+    return machinekit.motion.RotaryAxisSpec(v, "motor", "encoder", "bearing");
   }
   public function jointTorque(motorTorque:Float):Float return motor.jointTorque(motorTorque);
 }

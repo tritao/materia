@@ -30,7 +30,7 @@ class KinematicCellTests {
   }
 
   public static function run():Void {
-    var cell = new KinematicCell(new NativeCollisionWorld(), 0.001);
+    final cell = KinematicCell(NativeCollisionWorld(), 0.001);
     {
       defer cell.dispose();
       cell.add("master", pose(0, 0, 0.3));
@@ -41,14 +41,14 @@ class KinematicCellTests {
       cell.add("controller", pose(0, 0, 0.1), box(0.046, 0.035, 0.014), true);
       cell.attach("gripper", "master", Transform3.identity(), Transform3.identity(), 0.0001, 0.001);
       cell.attach("driver", "driver-dock", Transform3.identity(), Transform3.identity(), 0.0001, 0.001);
-      var lock = new SimulatedChangerLock("gripper", "planning-cell");
-      var gripper = new ToolRuntime(new Tool("gripper", "Gripper", Transform3.identity()), null, null, null, null, null,
+      final lock = SimulatedChangerLock("gripper", "planning-cell");
+      final gripper = ToolRuntime(Tool("gripper", "Gripper", Transform3.identity()), null, null, null, null, null,
         lock, "gripper");
-      var driver = new ToolRuntime(new Tool("driver", "Driver", Transform3.identity()), null, null, null, null, null,
+      final driver = ToolRuntime(Tool("driver", "Driver", Transform3.identity()), null, null, null, null, null,
         lock, "driver");
-      var selected = new ToolRuntimeSelection();
+      final selected = ToolRuntimeSelection();
       selected.select(gripper, Int64.ofInt(0), "planning-cell");
-      var transaction = new ToolChangeTransaction(selected, [gripper, driver], Int64.ofInt(100000000));
+      final transaction = ToolChangeTransaction(selected, [gripper, driver], Int64.ofInt(100000000));
       function now():Int64 return Int64.fromFloat(cell.timeSeconds * 1e9);
       // Carry the outgoing tool to its dock continuously, then use the existing
       // lock/identity transaction around pose-preserving ownership transfers.
@@ -56,7 +56,8 @@ class KinematicCellTests {
       lock.lock(now());
       transaction.begin("driver", now(), "planning-cell");
       transaction.confirmUnlocked(now());
-      var before = cell.pose("gripper"), clock = cell.timeSeconds;
+      final before = cell.pose("gripper");
+      final clock = cell.timeSeconds;
       cell.attach("gripper", "gripper-dock", Transform3.identity(), Transform3.identity(), 0.0001, 0.001);
       check(cell.pose("gripper").translation().sub(before.translation()).norm() < 1e-12 && cell.timeSeconds == clock,
         "Docking must preserve pose and shared clock");
@@ -75,9 +76,9 @@ class KinematicCellTests {
       cell.translate("master", pose(0.4, 0, 0.3), 1, 0.01);
       check(Math.abs(cell.pose("driver").x - 0.4) < 1e-9 && Math.abs(cell.pose("gripper").x - 0.1) < 1e-9,
         "Selected tool follows; outgoing tool stays parked");
-      var time = cell.timeSeconds;
+      final time = cell.timeSeconds;
       cell.observe("master",
-        Transform3.from(new Vec3(0.5, 0, 0.3), Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI / 2)));
+        Transform3.from(Vec3(0.5, 0, 0.3), Quat.fromAxisAngle(Vec3(0, 0, 1), Math.PI / 2)));
       check(Math.abs(cell.pose("driver").x - 0.5) < 1e-9 && cell.timeSeconds == time,
         "An external FK observation must update attached bodies without inventing elapsed time");
       rejects(() -> cell.observeAll([{id: "master", pose: pose(0.6, 0, 0.3)}, {id: "driver", pose: pose(0.6, 0, 0.3)}]),
@@ -88,7 +89,7 @@ class KinematicCellTests {
         "Attachment cycles must be refused");
       cell.check();
     }
-    var blocked = new KinematicCell(new NativeCollisionWorld(), 0);
+    final blocked = KinematicCell(NativeCollisionWorld(), 0);
     {
       defer blocked.dispose();
       blocked.add("moving", pose(-1, 0, 0), box(0.01, 0.01, 0.01));
@@ -97,10 +98,10 @@ class KinematicCellTests {
         "A thin obstacle between endpoint samples must block motion");
       check(blocked.timeSeconds == 0 && blocked.pose("moving").x == -1,
         "A refused first edge must not advance the scene");
-      rejects(() -> blocked.translate("moving", Transform3.from(new Vec3(1, 0, 0), new Quat(0, 0, 1, 0)), 1, 0.1),
+      rejects(() -> blocked.translate("moving", Transform3.from(Vec3(1, 0, 0), Quat(0, 0, 1, 0)), 1, 0.1),
         "Uncertified attitude changes must be refused");
     }
-    var observed = new KinematicCell(new NativeCollisionWorld(), 0);
+    final observed = KinematicCell(NativeCollisionWorld(), 0);
     {
       defer observed.dispose();
       observed.add("master", pose(-1, 0, 0));
@@ -122,7 +123,7 @@ class KinematicCellTests {
       check(observed.pose("held").x == 1 && observed.timeSeconds == 0,
         "A refused sweep after observation must preserve accepted pose and clock");
     }
-    var cable = new KinematicCell(new NativeCollisionWorld(), 0);
+    final cable = KinematicCell(NativeCollisionWorld(), 0);
     {
       defer cable.dispose();
       rejects(() -> cable.add("route", pose(0, 0, 0), null, false,

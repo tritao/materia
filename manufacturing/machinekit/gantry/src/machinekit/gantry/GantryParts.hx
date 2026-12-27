@@ -15,31 +15,27 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Cut extrusion, centred in its cross-section and extending along local +Z. */
 class GantryExtrusion extends MachineComponent {
-  public final profile:TSlotExtrusion;
-  public final length:Float;
-  public function new(profile:TSlotExtrusion, length:Float) {
+  public function new(public final profile:TSlotExtrusion, public final length:Float) {
     if (!Math.isFinite(length) || length <= 0) throw "Gantry extrusion length must be positive";
     super(profile.designation + "-L" + Dimension.format(length),
       profile.description + ", cut length " + Dimension.format(length),
       "aluminium 6061",
       true);
-    var terms = [
+    final terms = [
       machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, profile.size),
       machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, profile.height),
       machinekit.component.Procurement.ProcurementCodec.requirement("slotWidth", "mm", null, null, profile.slotWidth),
       machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, length)
     ];
-    this.profile = profile;
-    this.length = length;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), terms));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), terms));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", profile.family == null ? "Assumed" : "Stated")
       .setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> {
     if (profile.sectionVariantId != null) return null;
-    var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = [
+    final number = machinekit.component.ComponentNumberKey.encode;
+    final inputs = [
       profile.designation,
       materialSpec(),
       number(length),
@@ -66,7 +62,8 @@ class GantryExtrusion extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     if (detail != Envelope) return profile.record(b, length);
-    var x = profile.size / 2, y = profile.height / 2;
+    final x = profile.size / 2;
+    final y = profile.height / 2;
     return b.label(b.boxBetween(-x, x, -y, y, 0, length), "Envelope");
   }
 }
@@ -77,11 +74,9 @@ typedef GantryPlate = MachinedPlate;
 /** Built-up Z plate with two closed side stiffeners; rail mounting face stays flat.
  * Weld/heat-treatment and final machining remain fabrication qualification inputs. */
 class GantryStiffenedPlate extends MachinedPlate {
-  public final ribDepth:Float;
-  public final ribWidth:Float;
-  public final ribWall:Float;
-  public function new(drawing:String, width:Float, depth:Float, height:Float, ribDepth:Float, ribWidth:Float,
-      ribWall:Float) {
+  public function new(drawing:String, width:Float, depth:Float, height:Float, public final ribDepth:Float,
+      public final ribWidth:Float,
+      public final ribWall:Float) {
     super(drawing,
       "Z carriage side boxes "
       + Dimension.format(ribWidth) + "x" + Dimension.format(ribDepth) + "x" + Dimension.format(ribWall),
@@ -92,15 +87,12 @@ class GantryStiffenedPlate extends MachinedPlate {
       if (!Math.isFinite(v) || v <= 0) throw "Invalid Z stiffener dimensions";
     }
     if (2 * ribWall >= Math.min(ribDepth, ribWidth) || 2 * ribWidth >= width) throw "Z stiffener walls consume section";
-    this.ribDepth = ribDepth;
-    this.ribWidth = ribWidth;
-    this.ribWall = ribWall;
-    addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("welding and machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> {
-    var parent = super.revisionFingerprint();
+    final parent = super.revisionFingerprint();
     if (parent == null) return null;
     return machinekit.component.BomRevision.fingerprint([
       parent,
@@ -110,11 +102,12 @@ class GantryStiffenedPlate extends MachinedPlate {
     ].join("|"), 1);
   }
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var parts:Array<Feature> =
-      [b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate")],
-      hollows:Array<Feature> = [];
+    final parts:Array<Feature> =
+      [b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate")];
+    final hollows:Array<Feature> = [];
     for (sign in [-1, 1]) {
-      var x = sign * (width - ribWidth) / 2, side = sign < 0 ? "Left" : "Right";
+      final x = sign * (width - ribWidth) / 2;
+      final side = sign < 0 ? "Left" : "Right";
       parts.push(b.label(b.boxBetween(x - ribWidth / 2, x + ribWidth / 2, -depth / 2, depth / 2, height,
         height + ribDepth), '$side rib'));
       hollows.push(b.boxBetween(x - ribWidth / 2 + ribWall, x + ribWidth / 2 - ribWall, -depth / 2 - 1, depth / 2 + 1,
@@ -130,9 +123,7 @@ class GantryStiffenedPlate extends MachinedPlate {
 
 /** Stationary journal supporting a belt idler's bore. */
 class GantryIdlerPin extends MachineComponent {
-  public final diameter:Float;
-  public final length:Float;
-  public function new(drawing:String, diameter:Float, length:Float) {
+  public function new(drawing:String, public final diameter:Float, public final length:Float) {
     if (!Math.isFinite(diameter)
       || !Math.isFinite(length) || diameter <= 0 || length <= 0) {
       throw "Idler pin dimensions must be positive";
@@ -141,11 +132,9 @@ class GantryIdlerPin extends MachineComponent {
       "Gantry idler pin",
       "steel",
       true);
-    this.diameter = diameter;
-    this.length = length;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("turning")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("turning")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> {
@@ -164,9 +153,7 @@ class GantryIdlerPin extends MachineComponent {
 
 /** Belt jaw with a through slot around the belt's actual width and band thickness. */
 class GantryBeltClamp extends MachineComponent {
-  public final beltWidth:Float;
-  public final bandThickness:Float;
-  public function new(drawing:String, beltWidth:Float, bandThickness:Float) {
+  public function new(drawing:String, public final beltWidth:Float, public final bandThickness:Float) {
     for (value in [beltWidth,
       bandThickness]) {
       if (!Math.isFinite(value) || value <= 0) throw "Belt clamp dimensions must be positive";
@@ -175,11 +162,9 @@ class GantryBeltClamp extends MachineComponent {
       "Gantry belt clamp",
       "aluminium 6061",
       true);
-    this.beltWidth = beltWidth;
-    this.bandThickness = bandThickness;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     // The path is defined on the belt's lower face; the jaw is centred on its width.
     addConnector("belt", machinekit.component.ConnectorRole.Mount, AssemblyFrames.translation(0, 0, -beltWidth / 2));
@@ -195,8 +180,10 @@ class GantryBeltClamp extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var h = (beltWidth + 4) / 2, slot = (bandThickness + 0.4) / 2, slotHeight = (beltWidth + 0.4) / 2;
-    var body = b.label(b.boxBetween(-10, 10, -6, 6, -h, h), "Jaw");
+    final h = (beltWidth + 4) / 2;
+    final slot = (bandThickness + 0.4) / 2;
+    final slotHeight = (beltWidth + 0.4) / 2;
+    final body = b.label(b.boxBetween(-10, 10, -6, 6, -h, h), "Jaw");
     return b.label(b.cutAll(body, [b.boxBetween(-11, 11, -slot, slot, -slotHeight, slotHeight)], ["Belt slot"]),
       "Slotted jaw");
   }
@@ -204,16 +191,14 @@ class GantryBeltClamp extends MachineComponent {
 
 /** Mounting plate seated against the nut flange; bore and bolt holes come from the nut. */
 class GantryNutMount extends MachineComponent {
-  public final nut:LeadScrewNut;
   public final size:Float;
   public static inline final THICKNESS:Float = 6;
-  public function new(drawing:String, nut:LeadScrewNut) {
+  public function new(drawing:String, public final nut:LeadScrewNut) {
     super(drawing, "Gantry screw nut mounting plate", "aluminium 6061", true);
-    this.nut = nut;
     size = nut.flangeDiameter + 8;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> {
@@ -228,9 +213,9 @@ class GantryNutMount extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var plate = b.label(b.boxBetween(-size / 2, size / 2, -size / 2, size / 2, 0, THICKNESS), "Plate");
-    var clearance = nut.mountScrewPart(10).clearanceDiameter(ClearanceFit.Medium);
-    var holes = [machinekit.component.MountingHoles.bore("screw", nut.screwDiameter + 1, THICKNESS)]
+    final plate = b.label(b.boxBetween(-size / 2, size / 2, -size / 2, size / 2, 0, THICKNESS), "Plate");
+    final clearance = nut.mountScrewPart(10).clearanceDiameter(ClearanceFit.Medium);
+    final holes = [machinekit.component.MountingHoles.bore("screw", nut.screwDiameter + 1, THICKNESS)]
       .concat(machinekit.component.MountingHoles.clearance([for (point in nut.boltPattern()) {x: point.x, y: point.y}],
       clearance, THICKNESS));
     return b.label(b.holes(plate, holes), "Screw and bolt holes");
@@ -239,26 +224,22 @@ class GantryNutMount extends MachineComponent {
 
 /** Connected bracket sections with a bored mounting interface. */
 class GantryBoredBracket extends MachinedPlate {
-  public final boreFace:AssemblyFrame;
-  public final clearanceDiameter:Float;
   public final sections:Array<Array<Float>>;
   public function new(drawing:Null<String>,
       name:String,
       width:Float,
       depth:Float,
       height:Float,
-      boreFace:AssemblyFrame,
-      clearanceDiameter:Float,
+      public final boreFace:AssemblyFrame,
+      public final clearanceDiameter:Float,
       ?sections:Array<Array<Float>>) {
     if (!Math.isFinite(clearanceDiameter) || clearanceDiameter <= 0) throw "Bracket needs a positive bore diameter";
     super(drawing, name + "-BORE" + Dimension.format(clearanceDiameter), width, depth, height);
-    this.boreFace = boreFace;
-    this.clearanceDiameter = clearanceDiameter;
     this.sections = sections == null ? [[-width / 2,
       -depth / 2, 0.0, width / 2, depth / 2, height]] : [for (section in sections) section.copy()];
     if (isExactly(GantryBoredBracket)) {
-      addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+      addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     }
     if (this.sections.length == 0) throw "Bracket needs a solid section";
@@ -274,21 +255,22 @@ class GantryBoredBracket extends MachinedPlate {
     }
   }
   override public function revisionFingerprint():Null<String> {
-    var parent = super.revisionFingerprint();
+    final parent = super.revisionFingerprint();
     if (parent == null) return null;
-    var inputs = [parent, GantryPlate.frameKey(boreFace), GantryPlate.number(clearanceDiameter)];
+    final inputs = [parent, GantryPlate.frameKey(boreFace), GantryPlate.number(clearanceDiameter)];
     for (section in sections) {
       for (value in section) inputs.push(GantryPlate.number(value));
     }
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var blocks:Array<Feature> = [for (k => section in sections) b.label(b.boxBetween(section[0],
+    final blocks:Array<Feature> = [for (k => section in sections) b.label(b.boxBetween(section[0],
       section[3], section[1], section[4], section[2], section[5]),
       'Section ${k + 1}')];
-    var body = blocks.length == 1 ? blocks[0] : b.label(b.unionAll(blocks), "Sections");
-    var extent = width + depth + height, axis = AssemblyFrames.transformVector(boreFace, 0, 0, 1);
-    var bore = b.cylinderAlong(new Vector(boreFace.x, boreFace.y, boreFace.z), new Vector(axis.x, axis.y, axis.z),
+    final body = blocks.length == 1 ? blocks[0] : b.label(b.unionAll(blocks), "Sections");
+    final extent = width + depth + height;
+    final axis = AssemblyFrames.transformVector(boreFace, 0, 0, 1);
+    final bore = b.cylinderAlong(Vector(boreFace.x, boreFace.y, boreFace.z), Vector(axis.x, axis.y, axis.z),
       clearanceDiameter / 2, -extent,
       extent);
     return b.label(b.cutAll(body, [bore], ["Bore"]), "Bored bracket");
@@ -298,61 +280,45 @@ class GantryBoredBracket extends MachinedPlate {
 /** Frame/carriage bridge with clearance for the actual motor shaft or pinion. */
 class GantryMotorSupport extends GantryBoredBracket {
   public final mountedMotor:MachineComponent;
-  public final shaftFace:AssemblyFrame;
   public function new(drawing:Null<String>,
       name:String,
       width:Float,
       depth:Float,
       height:Float,
       motor:MachineComponent,
-      shaftFace:AssemblyFrame,
+      public final shaftFace:AssemblyFrame,
       ?sections:Array<Array<Float>>,
       ?clearanceDiameter:Float) {
-    var bore = clearanceDiameter ?? machinekit.motion.AxisMotor.of(motor).shaftDiameter + 0.5;
+    final bore = clearanceDiameter ?? machinekit.motion.AxisMotor.of(motor).shaftDiameter + 0.5;
     if (!Math.isFinite(bore) || bore
       < machinekit.motion.AxisMotor.of(motor).shaftDiameter + 0.5) {
       throw "Motor support clearance must cover its shaft";
     }
     super(drawing, name, width, depth, height, shaftFace, bore, sections);
     mountedMotor = motor;
-    this.shaftFace = shaftFace;
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 }
 
 /** Side tab and front bridge around a column wider than its Z carriage. */
 class GantrySwitchTrigger extends MachineComponent {
-  final width:Float;
-  final depth:Float;
-  final height:Float;
-  final bridgeWidth:Float;
-  final bridgeDepth:Float;
-  final bridgeX:Float;
-  final bridgeY:Float;
   public function new(drawing:String,
-      width:Float,
-      depth:Float,
-      height:Float,
-      bridgeWidth:Float,
-      bridgeDepth:Float,
-      bridgeX:Float,
-      bridgeY:Float) {
+      final width:Float,
+      final depth:Float,
+      final height:Float,
+      final bridgeWidth:Float,
+      final bridgeDepth:Float,
+      final bridgeX:Float,
+      final bridgeY:Float) {
     super(drawing,
       "Gantry stepped Z switch trigger",
       "steel",
       true);
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    this.bridgeWidth = bridgeWidth;
-    this.bridgeDepth = bridgeDepth;
-    this.bridgeX = bridgeX;
-    this.bridgeY = bridgeY;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     for (value in [width, depth, height,
       bridgeWidth, bridgeDepth]) {
@@ -361,15 +327,15 @@ class GantrySwitchTrigger extends MachineComponent {
   }
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null) return null;
-    var inputs = [drawingNumber, materialSpec()];
+    final inputs = [drawingNumber, materialSpec()];
     for (value in [width, depth, height, bridgeWidth, bridgeDepth, bridgeX, bridgeY])
       inputs.push(GantryPlate.number(value));
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var tab = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Tab");
-    var bridge = b.label(b.boxBetween(bridgeX - bridgeWidth / 2, bridgeX + bridgeWidth / 2, bridgeY - bridgeDepth / 2,
+    final tab = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Tab");
+    final bridge = b.label(b.boxBetween(bridgeX - bridgeWidth / 2, bridgeX + bridgeWidth / 2, bridgeY - bridgeDepth / 2,
       bridgeY + bridgeDepth / 2,
       0, height), "Bridge");
     return b.label(b.unionAll([tab, bridge]), "Trigger");

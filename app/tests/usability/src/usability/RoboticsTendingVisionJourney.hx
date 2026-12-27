@@ -34,23 +34,17 @@ class RoboticsTendingVisionJourney {
   static inline final CAMERA_PICTURE = "Inspection camera GPU view";
   static inline final FOLLOW = "Follow current step";
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
-
-  function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-  }
+  function new(final suite:UsabilitySuite, final editor:UiDriver) {}
 
   public static function run(suite:UsabilitySuite):Void {
-    final sensors = new RoboticsTendingVisionJourney(suite,
+    final sensors = RoboticsTendingVisionJourney(suite,
       suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
     sensors.openSensorExample();
     sensors.changeSensorRate();
     sensors.readSensors();
     suite.closeEditor();
 
-    final cell = new RoboticsTendingVisionJourney(suite, openCell(suite, true));
+    final cell = RoboticsTendingVisionJourney(suite, openCell(suite, true));
     cell.readTendedMachine();
     cell.readMission();
     cell.followWaitingMission();
@@ -60,7 +54,7 @@ class RoboticsTendingVisionJourney {
 
   /** The mission's steps finish one after another, the last one fails, and both ways on are taken. */
   public static function runMission(suite:UsabilitySuite):Void {
-    final cell = new RoboticsTendingVisionJourney(suite, openCell(suite, false));
+    final cell = RoboticsTendingVisionJourney(suite, openCell(suite, false));
     cell.editor.click("Show steps", AccessibilityRole.Button);
     cell.followMission();
     cell.recoverMission();
@@ -121,7 +115,8 @@ class RoboticsTendingVisionJourney {
   // Mission
 
   static function openCell(suite:UsabilitySuite, waitsFirst:Bool):UiDriver {
-    final folder = suite.newFolder(), path = folder + "/cell.mtrg";
+    final folder = suite.newFolder();
+    final path = folder + "/cell.mtrg";
     CobotCellFixture.write(path, waitsFirst);
     final editor = suite.launchDocument(folder, path);
     editor.waitFor("the cell to open", _ -> editor.visible("Show steps", AccessibilityRole.Button));
@@ -130,7 +125,8 @@ class RoboticsTendingVisionJourney {
 
   /** With a machining job beside the robot's mission, the scene card says once that both are ready. */
   function readTendedMachine():Void {
-    final session = editor.app.session, ready = "Ready · Play to start";
+    final session = editor.app.session;
+    final ready = "Ready · Play to start";
     session.cncJob = {
       mission: {id: "block", label: "Machine block"},
       source: "",
@@ -323,7 +319,8 @@ class RoboticsTendingVisionJourney {
   }
 
   function stepRow(index:Int):RenderNode {
-    var found:Null<RenderNode> = null, start = 'Step ${index + 1}: ';
+    var found:Null<RenderNode> = null;
+    final start = 'Step ${index + 1}: ';
     editor.tree().walk(node -> {
       final semantics = node.semantics;
       if (semantics == null || semantics.role != AccessibilityRole.CollectionItem) return;
@@ -336,7 +333,8 @@ class RoboticsTendingVisionJourney {
 
   /** What the row of step `index` says, which ends in how far the step got. */
   function stepLabel(index:Int):String {
-    var row = stepRow(index), said = "";
+    final row = stepRow(index);
+    var said = "";
     row.walk(node -> {
       final label = node.semantics?.label;
       if (node != row && label != null) said += label;
@@ -394,7 +392,8 @@ class RoboticsTendingVisionJourney {
   }
 
   static function contrastOf(text:Color, behind:Color):Float {
-    final a = luminance(text), b = luminance(behind);
+    final a = luminance(text);
+    final b = luminance(behind);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   }
 
@@ -421,9 +420,9 @@ private class CobotCellFixture {
   static inline final PART_PRESENT = "partPresent";
 
   public static function write(path:String, waitsFirst:Bool):Void {
-    final arm = new CobotArm(CobotClass.Reach500);
+    final arm = CobotArm(CobotClass.Reach500);
     final ready = arm.ready();
-    final machine = new MachineAssembly();
+    final machine = MachineAssembly();
     machine.group("Robot");
     machine.include("arm", arm);
     final scene = AssemblyPreview.scene(machine, "usability-cobot-cell");

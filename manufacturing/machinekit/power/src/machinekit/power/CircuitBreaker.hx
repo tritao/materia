@@ -12,7 +12,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Assumed catalogue-class three-pole circuit breaker. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class CircuitBreaker extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.quantity("ratedCurrent", 32, "A"),
     P.quantity("ratedVoltage", 400, "V"),
@@ -38,9 +38,9 @@ class CircuitBreaker extends AssumedCatalogComponent {
     }
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.power.circuit-breaker",
+    return recipe.get(() -> ComponentType("machinekit.power.circuit-breaker",
       inputs(),
-      v -> new CircuitBreaker(v)).numbered(v -> 'BREAKER-ASSUMED-${Dimension.format(v.number("ratedCurrent"))}A-'
+      v -> CircuitBreaker(v)).numbered(v -> 'BREAKER-ASSUMED-${Dimension.format(v.number("ratedCurrent"))}A-'
       + '${Dimension.format(v.number("ratedVoltage"))}V-${Dimension.format(v.number("breakingCapacity"))}A-'
       + '${v.integer("poles")}P').procured(_ -> Buy(null, null, null)).requiringInputs([
         "ratedVoltage",
@@ -58,7 +58,7 @@ class CircuitBreaker extends AssumedCatalogComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var width = n("poleWidth") * parameterCount("poles");
+    final width = n("poleWidth") * parameterCount("poles");
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, n("depth"),
       n("height")) : machinekit.power.DinRailDevice.record(b, width, n("depth"), n("height"));
   }

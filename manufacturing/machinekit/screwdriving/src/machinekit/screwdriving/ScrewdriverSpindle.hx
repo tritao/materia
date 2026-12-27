@@ -7,22 +7,20 @@ import materia.assembly.AssemblyFrames;
 
 /** Assumed 20 Nm, 600 rpm tool on a 20 mm compliant feed. Rates are design inputs, not catalog claims. */
 class ScrewdriverSpindle extends MachineAssembly {
-  public final bit:ScrewdriverBit;
   public final capability:ScrewdriverFacet;
 
-  public function new(bit:ScrewdriverBit,
+  public function new(public final bit:ScrewdriverBit,
       maxTorque:Float = 20,
       maxSpeed:Float = 62.83185307179586,
       strokeMm:Float = 20,
       springRate:Float = 2) {
     super();
-    this.bit = bit;
-    var carrier = new ScrewdriverCarrier(bit, maxTorque, maxSpeed, strokeMm, springRate);
-    var facet = ScrewdriverFacet.of(carrier);
+    final carrier = ScrewdriverCarrier(bit, maxTorque, maxSpeed, strokeMm, springRate);
+    final facet = ScrewdriverFacet.of(carrier);
     if (facet == null) throw "ScrewdriverCarrier is missing its ScrewdriverFacet";
     capability = facet;
-    var body =
-      new ScrewdriverHousing('Screwdriver motor gearbox ${machinekit.component.Dimension.format(maxTorque)}Nm-${machinekit.component.Dimension.format(maxSpeed)}radps-${machinekit.component.Dimension.format(strokeMm)}mm-${machinekit.component.Dimension.format(springRate)}Npermm',
+    final body =
+      ScrewdriverHousing('Screwdriver motor gearbox ${machinekit.component.Dimension.format(maxTorque)}Nm-${machinekit.component.Dimension.format(maxSpeed)}radps-${machinekit.component.Dimension.format(strokeMm)}mm-${machinekit.component.Dimension.format(springRate)}Npermm',
       120,
       25,
       true,
@@ -33,7 +31,7 @@ class ScrewdriverSpindle extends MachineAssembly {
       'SDRV-${machinekit.component.Dimension.format(maxTorque)}NM-${machinekit.component.Dimension.format(maxSpeed)}RPS-S${machinekit.component.Dimension.format(strokeMm)}-K${machinekit.component.Dimension.format(springRate)}');
     addComponent("body", body);
     // At full feed extension keep 1 mm beyond the arm planner's 5 mm tool clearance.
-    var slide = new ScrewdriverHousing("Screwdriver feed slide", strokeMm + 6, 12);
+    final slide = ScrewdriverHousing("Screwdriver feed slide", strokeMm + 6, 12);
     slide.includedInPurchase(body.bom.partNumber);
     carrier.includedInPurchase(body.bom.partNumber);
     addComponent("slide", slide);
@@ -45,7 +43,7 @@ class ScrewdriverSpindle extends MachineAssembly {
       "end",
       "slide",
       "mount",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       0,
       {lower: -strokeMm, upper: 0, velocity: 100, effort: springRate * strokeMm, overtravel: 1.1});
     // The extended stop is steel. A critically damped stop overshoots by about v * tau / e; a light slide released
@@ -57,11 +55,11 @@ class ScrewdriverSpindle extends MachineAssembly {
       "end",
       "carrier",
       "mount",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       0,
       {lower: null, upper: null, velocity: maxSpeed, effort: maxTorque});
     addMate("bit-mount", "fixed", "carrier", "bit", "bit", "mount");
-    addComponent("scale", new LinearScale(strokeMm, 100, true), AssemblyFrames.translation(28, 0, 100));
+    addComponent("scale", LinearScale(strokeMm, 100, true), AssemblyFrames.translation(28, 0, 100));
     addMemberConnector("body", "scaleMount", AssemblyFrames.axial(28, 0, 100));
     addMate("scale-mount", "fixed", "body", "scaleMount", "scale", "mount");
     addEncoder("stroke", "feed", "scale");

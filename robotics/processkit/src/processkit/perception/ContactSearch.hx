@@ -10,12 +10,8 @@ import std.Int64;
 
 /** Bounded contact probing policy. Motion and joint FK remain with the caller. */
 class ContactSearch {
-  public final origin:Vec3;
   public final direction:Vec3;
-  public final distance:Float;
-  public final speed:Float;
   public final maxAgeNs:Int64;
-  public final lateralTolerance:Float;
   /** Calibrated distance from the sensing threshold to the material, along the search direction. */
   public final contactOffset:Float;
   /** Maximum measured contact travel past the nominal endpoint while fresh feedback is stopping the servo. */
@@ -23,9 +19,6 @@ class ContactSearch {
   public private(set) var contact:Null<Vec3> = null;
   public private(set) var measurement:Null<ContactMeasurement> = null;
   public private(set) var failure:Null<String> = null;
-  final sensorKind:String;
-  final coordinateFrame:String;
-  final calibratedError:Float;
   var began:Null<Int64> = null;
   var previous:Null<Int64> = null;
   var sequence:Null<Int64> = null;
@@ -36,16 +29,16 @@ class ContactSearch {
   var jointClock:Null<String> = null;
   var sensorClock:Null<String> = null;
 
-  public function new(origin:Vec3,
+  public function new(public final origin:Vec3,
       direction:Vec3,
-      distance:Float,
-      speed:Float,
+      public final distance:Float,
+      public final speed:Float,
       maxAgeSeconds:Float = 0.02,
-      lateralTolerance:Float = 0.002,
+      public final lateralTolerance:Float = 0.002,
       contactOffset:Float = 0.0,
-      sensorKind:String = WeldSensor.KIND,
-      coordinateFrame:String = "root",
-      calibratedError:Float = 0.0,
+      final sensorKind:String = WeldSensor.KIND,
+      final coordinateFrame:String = "root",
+      final calibratedError:Float = 0.0,
       maximumOvershoot:Float = 0.0) {
     if (origin == null || direction == null || !Math.isFinite(direction.norm())
       || direction.norm() < 1e-12 || !Math.isFinite(distance) || !(distance > 0) || !Math.isFinite(speed)
@@ -57,22 +50,15 @@ class ContactSearch {
       * maxAgeSeconds) {
       throw "Contact search needs finite geometry, positive bounds and a calibrated contact offset";
     }
-    this.origin = origin;
     this.direction = direction.normalized();
-    this.distance = distance;
-    this.speed = speed;
     this.maxAgeNs = Int64.fromFloat(maxAgeSeconds * 1e9);
-    this.lateralTolerance = lateralTolerance;
     this.contactOffset = contactOffset;
     this.maximumOvershoot = maximumOvershoot;
-    this.sensorKind = sensorKind;
-    this.coordinateFrame = coordinateFrame;
-    this.calibratedError = calibratedError;
   }
 
   public function running():Bool return contact == null && failure == null;
   public function velocity():Vec3 return (running()
-    && armed && !awaitingEndpointContact) ? direction.scale(speed) : new Vec3();
+    && armed && !awaitingEndpointContact) ? direction.scale(speed) : Vec3();
   public function cancel():Void if (running()) failure = "contact search cancelled";
   function fail(reason:String):Void {
     failure = reason;
@@ -99,7 +85,7 @@ class ContactSearch {
       fail("contact search needs fresh feedback on its declared sensor and joint clocks");
       return;
     }
-    var mapped:Null<MappedTimestamp> = frame.sourceClockId == clock ? new MappedTimestamp(frame.sourceTimestampNs,
+    final mapped:Null<MappedTimestamp> = frame.sourceClockId == clock ? MappedTimestamp(frame.sourceTimestampNs,
       Int64.ofInt(0)) : mappings?.map(frame.sourceTimestampNs,
       frame.sourceClockId,
       clock);
@@ -107,9 +93,9 @@ class ContactSearch {
       fail("contact search needs a valid sensor-to-joint clock mapping");
       return;
     }
-    var earliest = ClockMapping.checkedSubtract(mapped.valueNs, mapped.errorBoundNs);
-    var latest = ClockMapping.checkedAdd(mapped.valueNs, mapped.errorBoundNs);
-    var age = earliest == null ? null : ClockMapping.checkedSubtract(now, earliest);
+    final earliest = ClockMapping.checkedSubtract(mapped.valueNs, mapped.errorBoundNs);
+    final latest = ClockMapping.checkedAdd(mapped.valueNs, mapped.errorBoundNs);
+    final age = earliest == null ? null : ClockMapping.checkedSubtract(now, earliest);
     // The whole timestamp interval must precede FK and lie within the age budget.
     // Thus mapping uncertainty counts toward the same speed*age contact-position bound.
     if (earliest == null || latest == null || age == null) {
@@ -117,20 +103,20 @@ class ContactSearch {
       return;
     }
     if (latest > now || age > maxAgeNs) {
-      var reason = latest > now ? "extends beyond joint FK time" : "exceeds the maximum age";
+      final reason = latest > now ? "extends beyond joint FK time" : "exceeds the maximum age";
       fail('contact search sensor interval [${Int64.toStr(earliest)}, ${Int64.toStr(latest)}] ns $reason '
         + '(joint FK ${Int64.toStr(now)} ns, maximum age ${Int64.toStr(maxAgeNs)} ns)');
       return;
     }
     sensorClock = frame.sourceClockId;
-    var values = [for (i in 0...frame.values.length) frame.values.get(i)];
+    final values = [for (i in 0...frame.values.length) frame.values.get(i)];
     var touching = false;
     if (sensorKind == WeldSensor.KIND) {
       if (!WeldSensor.valid(values)) {
         fail("contact search received invalid welding feedback");
         return;
       }
-      var reading = WeldSensor.reading(values);
+      final reading = WeldSensor.reading(values);
       if (reading.arc || reading.fault != 0 || reading.currentA > 0) {
         fail("contact search requires the arc off and the welder free of faults");
         return;
@@ -147,26 +133,26 @@ class ContactSearch {
       fail("contact search needs measured joint FK");
       return;
     }
-    var delta = point.sub(origin);
-    var depth = delta.dot(direction);
-    var lateral = delta.sub(direction.scale(depth)).norm();
+    final delta = point.sub(origin);
+    final depth = delta.dot(direction);
+    final lateral = delta.sub(direction.scale(depth)).norm();
     if (lateral > lateralTolerance || depth < -lateralTolerance || depth > distance + maximumOvershoot) {
       fail('contact search left its bounded probe corridor (lateral $lateral m / $lateralTolerance m, axial $depth m / ${distance + maximumOvershoot} m)');
       return;
     }
-    var previousSeq = sequence;
-    var previousTime = sampleTime;
+    final previousSeq = sequence;
+    final previousTime = sampleTime;
     if (previousSeq != null && (frame.sequence < previousSeq
       || (previousTime != null && mapped.valueNs < previousTime))) {
       fail("contact search feedback moved backwards");
       return;
     }
-    var startedAt = began;
+    final startedAt = began;
     if (startedAt != null && now - startedAt > Int64.fromFloat((distance / speed + 2.0) * 1e9)) {
       fail("contact search exhausted its time bound without touch");
       return;
     }
-    var fresh = previousSeq == null || frame.sequence > previousSeq;
+    final fresh = previousSeq == null || frame.sequence > previousSeq;
     if (fresh) {
       if (previousTime != null && mapped.valueNs <= previousTime) {
         fail("contact search feedback timestamp did not advance");
@@ -179,11 +165,11 @@ class ContactSearch {
         return;
       }
       if (touching) {
-        var hit = point.add(direction.scale(contactOffset));
+        final hit = point.add(direction.scale(contactOffset));
         contact = hit;
-        var lagNs = now - mapped.valueNs;
-        var uncertainty = calibratedError + speed * Int64.toFloat(Int64.add(lagNs, mapped.errorBoundNs)) * 1e-9;
-        measurement = new ContactMeasurement(frame.sensorId,
+        final lagNs = now - mapped.valueNs;
+        final uncertainty = calibratedError + speed * Int64.toFloat(Int64.add(lagNs, mapped.errorBoundNs)) * 1e-9;
+        measurement = ContactMeasurement(frame.sensorId,
           frame.frameId,
           frame.kind,
           coordinateFrame,

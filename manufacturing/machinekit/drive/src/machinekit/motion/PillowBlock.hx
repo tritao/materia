@@ -24,9 +24,8 @@ import materia.assembly.AssemblyFrames;
  * `axis` at the shaft centre, `input`/`output` at the housing ends, `base` on the mounting face,
  * and `bolt1`/`bolt2` at the two mounting-hole centres. */
 class PillowBlock extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<PillowBlockSpec>>();
+  static final table = machinekit.cache.Once<Catalog<PillowBlockSpec>>();
 
-  public final spec:PillowBlockSpec;
   public final bearing:DeepGrooveBearing;
   public final boreDiameter:Float;
   public final baseWidth:Float;
@@ -183,7 +182,7 @@ class PillowBlock extends MachineComponent {
 
   /** Koyo/JTEKT UCP204–UCP213 product dimensions, with the generated solids treated as nominal envelopes. */
   public static function catalog():Catalog<PillowBlockSpec> {
-    return table.get(() -> new Catalog("pillow block unit",
+    return table.get(() -> Catalog("pillow block unit",
       spec -> spec.designation,
       rows(),
       spec -> ({
@@ -206,11 +205,11 @@ class PillowBlock extends MachineComponent {
       })));
   }
 
-  public static function metric(designation:String):PillowBlock return new PillowBlock(catalog().get(designation));
+  public static function metric(designation:String):PillowBlock return PillowBlock(catalog().get(designation));
 
-  public static function custom(spec:PillowBlockSpec):PillowBlock return new PillowBlock(spec, true);
+  public static function custom(spec:PillowBlockSpec):PillowBlock return PillowBlock(spec, true);
 
-  private function new(spec:PillowBlockSpec, codeOnly:Bool = false) {
+  private function new(public final spec:PillowBlockSpec, codeOnly:Bool = false) {
     if (!(spec.boreDiameter > 0) || !(spec.baseWidth > 0)
       || !(spec.length > 0) || !(spec.shaftHeight > spec.baseHeight) || !(spec.overallHeight > spec.shaftHeight)
       || !(spec.boltSpacing > 0) || spec.boltSpacing >= spec.length || !(spec.mountHoleDiameter > 0)
@@ -226,7 +225,6 @@ class PillowBlock extends MachineComponent {
       '${spec.family} base-mounted pillow block unit',
       "cast iron",
       codeOnly);
-    this.spec = spec;
     boreDiameter = spec.boreDiameter;
     baseWidth = spec.baseWidth;
     length = spec.length;
@@ -249,12 +247,12 @@ class PillowBlock extends MachineComponent {
   /** The base and the barrel round the shaft axis, bored for the bearing; the preview drills the two base bolts. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var w = baseWidth / 2;
-    var body = b.label(b.unionAll([
+    final w = baseWidth / 2;
+    final body = b.label(b.unionAll([
       b.boxBetween(-length / 2, length / 2, 0, baseHeight, -w, w),
       b.cylinderZ(overallHeight - shaftHeight, -w, w, 0, shaftHeight)
     ]), "Base and barrel");
-    var holes:Array<cadkit.parametric.HoleSpec> = [{
+    final holes:Array<cadkit.parametric.HoleSpec> = [{
       frame: AssemblyFrames.translation(0, shaftHeight, -w),
       x: 0,
       y: 0,
@@ -288,16 +286,16 @@ class PillowBlock extends MachineComponent {
 
   /** Returns this unit's BOM, optionally including its two mounting screws. */
   public function billOfMaterials(includeMountingScrews:Bool = false, screwLength:Float = 40):Bom {
-    var result = new Bom();
+    final result = Bom();
     result.addComponent(this);
     if (includeMountingScrews) result.addComponent(mountScrewPart(screwLength), 2);
     return result;
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.pillow-block",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.motion.pillow-block",
       [ComponentRecipeSupport.catalog("designation", PillowBlock.catalog(), "UCP204")],
       v -> PillowBlock.metric(v.token("designation")),
       true));
@@ -306,7 +304,7 @@ class PillowBlock extends MachineComponent {
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().setToken("designation", this.spec.designation).setToken("material", materialSpec());
+    return ComponentValues().setToken("designation", this.spec.designation).setToken("material", materialSpec());
   }
 
 }

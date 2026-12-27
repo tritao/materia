@@ -11,8 +11,6 @@ import spatialkit.Transform3;
  * native lowering. Bernstein subdivision bounds every configuration between
  * samples; it never treats a sampled chord sweep as a continuous proof. */
 class JointCurveClearance implements JointPathClearanceProof {
-  public final world:ClearanceWorld;
-  public final contact:Bool;
   public final policy:Null<(Transform3) -> Bool>;
   final guard:Null<(Transform3, Float) -> Bool>;
   final tolerance:Array<Float>;
@@ -24,10 +22,10 @@ class JointCurveClearance implements JointPathClearanceProof {
   public private(set) var maximumDelta:Float = 0.0;
   public private(set) var failedSpan:Int = -1;
   public private(set) var failure:Null<ClearanceViolation> = null;
-  public function new(world:ClearanceWorld,
+  public function new(public final world:ClearanceWorld,
       path:JointPathSamples,
       tolerance:Array<Float>,
-      contact:Bool,
+      public final contact:Bool,
       ?policy:(Transform3) -> Bool,
       ?guard:(Transform3, Float) -> Bool) {
     if (world == null || path == null
@@ -36,15 +34,14 @@ class JointCurveClearance implements JointPathClearanceProof {
       throw "Curve clearance requires a world and finite positive lowering tolerance";
     }
     if (policy != null && guard == null) throw "Contact permission requires a conservative neighborhood guard";
-    this.world = world;
     this.tolerance = tolerance.copy();
-    this.contact = contact;
     this.policy = policy;
     this.guard = guard;
-    snapshot = new JointPathSamples(path.s, path.q, path.qPrime, path.qDoublePrime, path.qDoublePrimeBefore);
-    var lower = path.q[0].copy(), upper = lower.copy();
+    snapshot = JointPathSamples(path.s, path.q, path.qPrime, path.qDoublePrime, path.qDoublePrimeBefore);
+    final lower = path.q[0].copy();
+    final upper = lower.copy();
     for (span in 0...snapshot.s.length - 1) {
-      var controls = JointPathPolynomial.bernstein(JointPathPolynomial.coefficients(snapshot, span));
+      final controls = JointPathPolynomial.bernstein(JointPathPolynomial.coefficients(snapshot, span));
       for (j in 0...lower.length) {
         for (v in controls[j]) {
           lower[j] = Math.min(lower[j], v);
@@ -84,7 +81,8 @@ class JointCurveClearance implements JointPathClearanceProof {
         || !Math.isFinite(path.s[span + 1]) || path.s[span + 1] <= path.s[span]) {
         return false;
       }
-      var a = JointPathPolynomial.coefficients(snapshot, span), b = JointPathPolynomial.coefficients(path, span);
+      final a = JointPathPolynomial.coefficients(snapshot, span);
+      final b = JointPathPolynomial.coefficients(path, span);
       for (j in 0...a.length) {
         var error = 0.0;
         for (k in 0...6) error += Math.abs(a[j][k] - b[j][k]);
@@ -95,7 +93,7 @@ class JointCurveClearance implements JointPathClearanceProof {
   }
   public function check():Bool {
     for (span in 0...snapshot.s.length - 1) {
-      var control = JointPathPolynomial.bernstein(JointPathPolynomial.coefficients(snapshot, span));
+      final control = JointPathPolynomial.bernstein(JointPathPolynomial.coefficients(snapshot, span));
       if (!piece(control, 0)) {
         failedSpan = span;
         return false;
@@ -113,19 +111,22 @@ class JointCurveClearance implements JointPathClearanceProof {
       || distances.length < 2) {
       throw "Lowering audit requires the certified curve and exact time-law distances";
     }
-    var span = 0, worstError = 0.0, worstRatio = 0.0, samples = 0;
+    var span = 0;
+    var worstError = 0.0;
+    var worstRatio = 0.0;
+    var samples = 0;
     // The compiler's map is at controller resolution; use a bounded 100 ms
     // audit cadence plus both ends. The continuous proof remains analytical.
-    var stride = Math.max(1, Math.floor(0.1 * (distances.length - 1) / trajectory.durationSeconds())).toInt();
-    var indices = [for (i in 0...distances.length) if (i % stride == 0 || i == distances.length - 1) i];
+    final stride = Math.max(1, Math.floor(0.1 * (distances.length - 1) / trajectory.durationSeconds())).toInt();
+    final indices = [for (i in 0...distances.length) if (i % stride == 0 || i == distances.length - 1) i];
     for (i in indices) {
-      var distance = distances[i];
+      final distance = distances[i];
       while (span < path.s.length - 2 && distance > path.s[span + 1]) span++;
-      var q = JointPathPolynomial.at(JointPathPolynomial.coefficients(path, span),
+      final q = JointPathPolynomial.at(JointPathPolynomial.coefficients(path, span),
         (distance - path.s[span]) / (path.s[span + 1] - path.s[span]));
-      var actual = trajectory.evaluate(trajectory.durationSeconds() * i / (distances.length - 1)).positions;
+      final actual = trajectory.evaluate(trajectory.durationSeconds() * i / (distances.length - 1)).positions;
       for (j in 0...q.length) {
-        var error = Math.abs(q[j] - actual[j]);
+        final error = Math.abs(q[j] - actual[j]);
         worstError = Math.max(worstError, error);
         if (error > 1.01
           * tolerance[j] + 1e-10) {
@@ -138,28 +139,29 @@ class JointCurveClearance implements JointPathClearanceProof {
     }
     println("PROCESS_PATH_CLEARANCE_AUDIT "
       + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(samples))),
-        new std.json.JsonField("maximumJointError", std.json.JsonValue.Number(worstError)),
-        new std.json.JsonField("maximumHullBoundRatio", std.json.JsonValue.Number(worstRatio)),
-        new std.json.JsonField("loweringTolerance",
+        std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(samples))),
+        std.json.JsonField("maximumJointError", std.json.JsonValue.Number(worstError)),
+        std.json.JsonField("maximumHullBoundRatio", std.json.JsonValue.Number(worstRatio)),
+        std.json.JsonField("loweringTolerance",
           std.json.JsonValue.List([for (t in tolerance) std.json.JsonValue.Number(t)]))
       ]))));
   }
   function piece(control:Array<Array<Float>>, depth:Int):Bool {
-    var halves = JointPathPolynomial.split(control), q = [for (row in halves[0]) row[5]];
-    var errors = [for (j in 0...q.length) {
+    final halves = JointPathPolynomial.split(control);
+    final q = [for (row in halves[0]) row[5]];
+    final errors = [for (j in 0...q.length) {
       var e = 0.0;
       for (v in control[j]) e = Math.max(e, Math.abs(v - q[j]));
       e + 1.01 * tolerance[j];
     }];
-    var delta = envelope.bounds(errors);
+    final delta = envelope.bounds(errors);
     var contactHere = contact;
-    var predicate = guard;
+    final predicate = guard;
     if (policy != null && predicate != null) {
       contactHere = predicate(world.group().tcpPose(q), envelope.tcp(errors));
     }
     queries++;
-    var found = world.violation(q, contactHere, null, delta);
+    final found = world.violation(q, contactHere, null, delta);
     if (found == null) {
       for (v in loweringDelta) maximumDelta = Math.max(maximumDelta, v);
       return true;

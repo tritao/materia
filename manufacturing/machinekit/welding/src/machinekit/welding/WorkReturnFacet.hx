@@ -5,13 +5,8 @@ import machinekit.component.MachineComponent;
 
 /** A work clamp, the return of the weld circuit: `leadPort` is the inlet the work lead from the power source plugs into, and `contactConnector` is where the clamp meets the work (mate it to the workpiece). */
 class WorkReturnFacet implements ComponentFacet {
-  public final leadPort:String;
-  public final contactConnector:String;
 
-  public function new(leadPort:String, contactConnector:String) {
-    this.leadPort = leadPort;
-    this.contactConnector = contactConnector;
-  }
+  public function new(public final leadPort:String, public final contactConnector:String) {}
 
   public function check(component:MachineComponent):Void {
     component.port(leadPort);

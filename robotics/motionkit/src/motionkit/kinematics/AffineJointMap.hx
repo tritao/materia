@@ -33,7 +33,7 @@ class AffineJointMap {
       ?forwardOrigin:Array<Float>,
       ?forwardRows:Array<Array<Float>>,
       coordinates:AffineCoordinates = ToolPoint) {
-    var count = switch coordinates {
+    final count = switch coordinates {
       case ToolPoint: 3;
       case RuledStations: 6;
     };
@@ -41,8 +41,8 @@ class AffineJointMap {
       || columns.length != count) {
       throw 'An affine joint map needs offsets and $count coordinate columns';
     }
-    var origin = forwardOrigin ?? [];
-    var rows = forwardRows ?? [];
+    final origin = forwardOrigin ?? [];
+    final rows = forwardRows ?? [];
     if (coordinates == ToolPoint && (origin.length != 3
       || rows.length != 3)) {
       throw "An affine joint map needs inverse and forward offsets and three coordinate rows";

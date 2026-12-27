@@ -45,8 +45,6 @@ class NutBlock extends MachineComponent {
   /** Distance from the block's side to the base holes' centres, mm, unless a machine asks for another (`baseEdge`). */
   public static inline final BASE_EDGE:Float = 10;
 
-  public final nut:LeadScrewNut;
-  public final centreHeight:Float;
   public final width:Float;
   public final thickness:Float;
   public final length:Float;
@@ -62,31 +60,30 @@ class NutBlock extends MachineComponent {
   public final stock:GroundStockRow;
   final seat:AssemblyFrame;
 
-  public function new(drawing:String, nut:LeadScrewNut, centreHeight:Float, ?width:Float, ?thickness:Float,
+  public function new(drawing:String, public final nut:LeadScrewNut, public final centreHeight:Float, ?width:Float,
+      ?thickness:Float,
       baseEdge:Float = BASE_EDGE, baseDepth:Float = BASE_DEPTH, pinned:Bool = false) {
-    var face = nut.mountingFace();
+    final face = nut.mountingFace();
     if (!nut.flanged || face == null) throw "A nut block carries a flanged nut";
     if (!Math.isFinite(centreHeight) || centreHeight <= 0) throw "A nut block needs a positive screw centre height";
-    var wide = width ?? findWidth(nut.flangeDiameter + 2 * EDGE);
-    var thick = thickness ?? GroundStock.atLeast("flat bar", MIN_THICKNESS);
-    var base = SocketHeadCapScrew.catalog().get(BASE_THREAD);
+    final wide = width ?? findWidth(nut.flangeDiameter + 2 * EDGE);
+    final thick = thickness ?? GroundStock.atLeast("flat bar", MIN_THICKNESS);
+    final base = SocketHeadCapScrew.catalog().get(BASE_THREAD);
     if (base == null) throw 'No ${BASE_THREAD} screw row';
     if (centreHeight < nut.flangeDiameter / 2 + 1)
       throw "Nut block: the screw centre height leaves the flange rim no clearance from the carriage";
-    var long = centreHeight + nut.flangeDiameter / 2 + EDGE;
+    final long = centreHeight + nut.flangeDiameter / 2 + EDGE;
     if (baseEdge < 1.5 * base.diameter - 1e-9 || (width != null && wide - 2 * baseEdge < 2.5 * base.diameter - 1e-9)
       || wide - 2 * baseEdge < 0) {
       throw "Nut block: the base holes need 1.5 diameters to the side and 2.5 between them";
     }
-    var row = GroundStock.bar(wide, thick);
+    final row = GroundStock.bar(wide, thick);
     if (wide < nut.flangeDiameter + 2 * EDGE - 1e-9) throw "Nut block is too narrow for the nut flange";
     if (thick < MIN_THICKNESS - 1e-9) throw "Nut block is too thin for the nut pilot and the base holes";
     super('NUT-BLOCK-${Dimension.format(wide)}x${Dimension.format(thick)}x${Dimension.format(long)}-C${Dimension.format(centreHeight)}-F${Dimension.format(nut.flangeDiameter)}x${Dimension.format(nut.flangeThickness)}${baseEdge == BASE_EDGE ? "" : "-E" + Dimension.format(baseEdge)}${baseDepth == BASE_DEPTH ? "" : "-D" + Dimension.format(baseDepth)}${pinned ? "-P" : ""}',
       'Nut block for ${nut.description}, screw ${Dimension.format(centreHeight)} mm above the base',
       "steel",
       true);
-    this.nut = nut;
-    this.centreHeight = centreHeight;
     this.width = wide;
     this.thickness = thick;
     this.baseEdge = baseEdge;
@@ -96,7 +93,7 @@ class NutBlock extends MachineComponent {
     this.stock = row;
     seat = face.pose;
     declareDrawingNumber(drawing);
-    var route = ManufacturingRoute.groundStock(row, [
+    final route = ManufacturingRoute.groundStock(row, [
       {
         name: pinned
           ? "base end; dowels match-drilled and reamed only after both-end screw indication, never pre-drilled"
@@ -108,21 +105,21 @@ class NutBlock extends MachineComponent {
     ]);
     addFacet(route);
     addFacet(route.intent());
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     // The flange holes must leave room for the base holes.
-    var tap = nut.mountingTapDrill() / 2;
+    final tap = nut.mountingTapDrill() / 2;
     for (hole in nut.mountingHoles()) {
       for (x in baseHoleXs()) {
-        var rect = {
+        final rect = {
           x0: x - base.tapDrill / 2,
           x1: x + base.tapDrill / 2,
           y0: -centreHeight,
           y1: -centreHeight + baseDepth
         };
-        var nearestX = Math.max(rect.x0, Math.min(hole.x, rect.x1)),
-          nearestY = Math.max(rect.y0, Math.min(hole.y, rect.y1));
-        var gap = Math.sqrt((hole.x - nearestX) * (hole.x - nearestX) + (hole.y - nearestY) * (hole.y - nearestY));
+        final nearestX = Math.max(rect.x0, Math.min(hole.x, rect.x1));
+        final nearestY = Math.max(rect.y0, Math.min(hole.y, rect.y1));
+        final gap = Math.sqrt((hole.x - nearestX) * (hole.x - nearestX) + (hole.y - nearestY) * (hole.y - nearestY));
         if (gap < tap + WEB)
           throw "Nut block: the screw centre height leaves no room between the flange bolts and the base holes";
       }
@@ -134,21 +131,22 @@ class NutBlock extends MachineComponent {
           if (Math.abs(sx - x) < PIN_DIAMETER / 2 + base.diameter / 2 + 2 * WEB)
             throw "Nut block: the base dowels need room between the base screws";
         }
-        var rect = {
+        final rect = {
           x0: x - PIN_DIAMETER / 2,
           x1: x + PIN_DIAMETER / 2,
           y0: -centreHeight,
           y1: -centreHeight + PIN_DEPTH
         };
         for (hole in nut.mountingHoles()) {
-          var nearestX = Math.max(rect.x0, Math.min(hole.x, rect.x1)),
-            nearestY = Math.max(rect.y0, Math.min(hole.y, rect.y1));
+          final nearestX = Math.max(rect.x0, Math.min(hole.x, rect.x1));
+          final nearestY = Math.max(rect.y0, Math.min(hole.y, rect.y1));
           if (Math.sqrt((hole.x - nearestX) * (hole.x - nearestX) + (hole.y - nearestY) * (hole.y - nearestY))
             < tap + WEB) {
             throw "Nut block: the screw centre height leaves no room between the flange bolts and the base dowels";
           }
         }
-        var nx = Math.max(rect.x0, Math.min(0.0, rect.x1)), ny = Math.max(rect.y0, Math.min(0.0, rect.y1));
+        final nx = Math.max(rect.x0, Math.min(0.0, rect.x1));
+        final ny = Math.max(rect.y0, Math.min(0.0, rect.y1));
         if (Math.sqrt(nx * nx + ny * ny) < nut.bodyDiameter / 2 + 0.2 + WEB)
           throw "Nut block: the screw centre height leaves no room between the barrel's bore and the base dowels";
       }
@@ -176,9 +174,10 @@ class NutBlock extends MachineComponent {
 
   /** The holes of the finished block in its own frame: the barrel bore, the flange's tapped holes (through) and the two base holes. */
   public function holes():Array<ManufacturingRoute.RouteHole> {
-    var flange = SocketHeadCapScrew.catalog().get(nut.mountScrew), base = SocketHeadCapScrew.catalog().get(BASE_THREAD);
+    final flange = SocketHeadCapScrew.catalog().get(nut.mountScrew);
+    final base = SocketHeadCapScrew.catalog().get(BASE_THREAD);
     if (flange == null || base == null) throw "Nut block lost a screw row";
-    var out:Array<ManufacturingRoute.RouteHole> = [{
+    final out:Array<ManufacturingRoute.RouteHole> = [{
       id: "N1", kind: "bore", thread: null, diameter: nut.bodyDiameter + 0.4, nominal: nut.bodyDiameter, fit: null,
       depth: thickness,
       position: [0, 0, 0], direction: [0, 0, 1]
@@ -202,11 +201,11 @@ class NutBlock extends MachineComponent {
     return out.concat(derivedRouteHoles());
   }
 
-  static final recipeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeCache = machinekit.cache.Once<ComponentType>();
 
   /** The recipe for a block on a ball nut (SFU1605 flange); a block on another nut is code-only. */
   public static function recipeType():ComponentType {
-    return recipeCache.get(() -> new ComponentType("machinekit.motion.nut-block",
+    return recipeCache.get(() -> ComponentType("machinekit.motion.nut-block",
       [
         ComponentRecipeSupport.text("drawing", "NUT-BLOCK"),
         ComponentRecipeSupport.flag("preloaded", true),
@@ -217,7 +216,7 @@ class NutBlock extends MachineComponent {
         ComponentRecipeSupport.length("baseDepth", BASE_DEPTH),
         ComponentRecipeSupport.flag("pinned", false)
       ],
-      v -> new NutBlock(v.token("drawing"), new BallNut(v.boolean("preloaded")), v.number("centreHeight"),
+      v -> NutBlock(v.token("drawing"), BallNut(v.boolean("preloaded")), v.number("centreHeight"),
       v.number("width"), v.number("thickness"), v.number("baseEdge"), v.number("baseDepth"), v.boolean("pinned")),
       true).numbered(v -> v.token("drawing"))
       .procured(_ -> Make("ground steel flat bar, cut and drilled"))
@@ -229,7 +228,7 @@ class NutBlock extends MachineComponent {
   override public function values():ComponentValues {
     final ballNut = nut as? BallNut;
     if (ballNut == null) return super.values();
-    var values = new ComponentValues()
+    final values = ComponentValues()
       .setToken("drawing", drawingNumber ?? "NUT-BLOCK")
       .setBoolean("preloaded", ballNut.preloaded)
       .setNumber("centreHeight", centreHeight)
@@ -243,7 +242,7 @@ class NutBlock extends MachineComponent {
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
+    final number = machinekit.component.ComponentNumberKey.encode;
     return machinekit.component.BomRevision.fingerprint([
       drawingNumber,
       materialSpec(),
@@ -292,7 +291,7 @@ class NutBlock extends MachineComponent {
   /** The base end's two locating dowels, where the block is pinned (the carriage declares the same holes). */
   override public function pinnedFaces():Array<machinekit.component.BoltedFace.PinnedFace> {
     if (!pinned) return [];
-    return [new machinekit.component.BoltedFace.PinnedFace("base-pins",
+    return [machinekit.component.BoltedFace.PinnedFace("base-pins",
       machinekit.component.BoltedFace.frameOf({x: 0, y: -centreHeight, z: thickness / 2}, {x: 0, y: 1, z: 0}, {
         x: 1,
         y: 0,
@@ -311,14 +310,14 @@ class NutBlock extends MachineComponent {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body = b.label(b.boxBetween(-width / 2, width / 2, -centreHeight, length - centreHeight, 0, thickness),
+    final body = b.label(b.boxBetween(-width / 2, width / 2, -centreHeight, length - centreHeight, 0, thickness),
       "Block");
     if (detail == Envelope) return body;
-    var base = SocketHeadCapScrew.catalog().get(BASE_THREAD);
+    final base = SocketHeadCapScrew.catalog().get(BASE_THREAD);
     if (base == null) throw 'No ${BASE_THREAD} screw row';
     // Mouths on the base end, in the middle of the thickness, drilled along +Y.
-    var end = AssemblyFrames.fromRotationMatrix(0, -centreHeight, thickness / 2, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
-    var taps:Array<cadkit.parametric.HoleSpec> = [for (k => x in baseHoleXs()) {
+    final end = AssemblyFrames.fromRotationMatrix(0, -centreHeight, thickness / 2, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
+    final taps:Array<cadkit.parametric.HoleSpec> = [for (k => x in baseHoleXs()) {
       frame: end,
       x: x,
       y: 0,

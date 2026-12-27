@@ -39,30 +39,30 @@ class PartTimeline {
         changed();
       }
     }
-    final caption = new LayoutStyle();
-    caption.padding = new Insets(8, 10, 0, 10);
-    final strip = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(38)};
-    final children = [new Keyed("steps",
-      new ScrollView(new FeatureStrip(part, enabled, changed), strip, ScrollAxis.Horizontal))];
+    final caption = LayoutStyle();
+    caption.padding = Insets(8, 10, 0, 10);
+    final strip = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(38)};
+    final children = [Keyed("steps",
+      ScrollView(FeatureStrip(part, enabled, changed), strip, ScrollAxis.Horizontal))];
     if (last > 0 && !part.editingFeature) {
-      final marker = new LayoutStyle();
+      final marker = LayoutStyle();
       marker.width = LayoutAxis.grow();
-      final navigation = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 4};
+      final navigation = LayoutStyle {width = LayoutAxis.stretch(), childGap = 4};
       final controls = [
-        new Keyed("first", new Button("First", null, () -> move(0), enabled && at > 0)),
-        new Keyed("previous", new Button("", null, () -> move(at - 1), enabled && at > 0,
+        Keyed("first", Button("First", null, () -> move(0), enabled && at > 0)),
+        Keyed("previous", Button("", null, () -> move(at - 1), enabled && at > 0,
           leadingIcon: IconName.ArrowLeft, accessibilityLabel: "Previous feature")),
-        new Keyed("position", new Text((at + 1) + " / " + steps.length, caption)),
-        new Keyed("marker", new Slider("History position", at, 0, last, 1,
+        Keyed("position", Text((at + 1) + " / " + steps.length, caption)),
+        Keyed("marker", Slider("History position", at, 0, last, 1,
           value -> move(Math.round(value)), marker, enabled)),
-        new Keyed("next", new Button("", null, () -> move(at + 1), enabled && at < last,
+        Keyed("next", Button("", null, () -> move(at + 1), enabled && at < last,
           leadingIcon: IconName.ArrowRight, accessibilityLabel: "Next feature")),
-        new Keyed("end", new Button("End", null, () -> move(last), enabled && at < last))
+        Keyed("end", Button("End", null, () -> move(last), enabled && at < last))
       ];
-      children.push(new Keyed("navigation", new Row(controls, navigation)));
+      children.push(Keyed("navigation", Row(controls, navigation)));
     }
-    final style = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(3, 10, 5, 10)};
-    return new Column(children, style);
+    final style = LayoutStyle {width = LayoutAxis.stretch(), padding = Insets(3, 10, 5, 10)};
+    return Column(children, style);
   }
 }
 
@@ -90,19 +90,12 @@ private class StripDrag implements Observable {
 
 /** Measure actual button bounds so dragging also works in a scrolled strip. */
 private struct FeatureStrip implements Stateful<StripDrag> {
-  public static final Kind = new StyleType("part-feature-strip");
-  final part:HxonPartProject;
-  final enabled:Bool;
-  final changed:() -> Void;
+  public static final Kind = StyleType("part-feature-strip");
 
-  public function new(part:HxonPartProject, enabled:Bool, changed:() -> Void) {
-    this.part = part;
-    this.enabled = enabled;
-    this.changed = changed;
-  }
+  public function new(final part:HxonPartProject, final enabled:Bool, final changed:() -> Void) {}
 
   public function kind():StyleType return Kind;
-  public function createState(context:BuildContext):StripDrag return new StripDrag();
+  public function createState(context:BuildContext):StripDrag return StripDrag();
 
   public function updateState(state:StripDrag):Void {
     if (state.pointer >= 0 && (!enabled || part.rolledBack || state.project != part || state.revision != part.revision))
@@ -121,9 +114,9 @@ private struct FeatureStrip implements Stateful<StripDrag> {
 
   public function body(context:BuildContext, state:StripDrag):ViewRoot {
     final steps = part.timeline;
-    final row = new LayoutStyle();
+    final row = LayoutStyle();
     row.childGap = 4;
-    final bounds = new Map<Int, ResolvedLayoutItem>();
+    final bounds = Map<Int, ResolvedLayoutItem>();
     function hit(event:UiEvent):Int {
       for (index => box in bounds) {
         if (box.hitTest(event.globalX, event.globalY)) return index;
@@ -156,7 +149,7 @@ private struct FeatureStrip implements Stateful<StripDrag> {
       final name = (index + 1) + ". " + step.label + " (" + step.kind + ")" + (step.active ? "" : " • Suppressed");
       var glyph = step.active ? icon(step.kind) : IconName.Pause;
       if (dragging && index != state.from) glyph = state.targets[index] == null ? IconName.Check : IconName.ErrorCircle;
-      final style = new LayoutStyle();
+      final style = LayoutStyle();
       var status = "";
       if (failure != null) {
         status = "Failed: " + failure;
@@ -166,16 +159,16 @@ private struct FeatureStrip implements Stateful<StripDrag> {
         status = "Depends on the failed feature";
         glyph = IconName.AlertTriangle;
       }
-      final button = new Button("" + (index + 1), style, () -> select(index),
+      final button = Button("" + (index + 1), style, () -> select(index),
         enabled && index <= part.shownIndex, selected ? ButtonVariant.Primary : ButtonVariant.Navigation,
         selected, null, glyph,
         accessibilityLabel: status == "" ? name : name + " • " + status);
-      final measure = new RootModifier().onResolved(box -> bounds.set(index, box));
-      buttons.push(new Keyed("feature-" + step.id, measure.modify(new Tooltip(button,
-        new Text(status == "" ? name : name + "\n" + status), placement: TooltipPlacement.Above, delaySeconds: 0.0))));
+      final measure = RootModifier().onResolved(box -> bounds.set(index, box));
+      buttons.push(Keyed("feature-" + step.id, measure.modify(Tooltip(button,
+        Text(status == "" ? name : name + "\n" + status), placement: TooltipPlacement.Above, delaySeconds: 0.0))));
     }
-    final caption = new LayoutStyle();
-    caption.padding = new Insets(8, 10, 0, 10);
+    final caption = LayoutStyle();
+    caption.padding = Insets(8, 10, 0, 10);
     final current = part.focusedStep ?? steps[part.shownIndex];
     var message = current.label + (current.active ? "" : " • Suppressed");
     if (part.rolledBack) message = "Viewing " + message + " • read only";
@@ -186,8 +179,8 @@ private struct FeatureStrip implements Stateful<StripDrag> {
       message = to < 0 || to == state.from ? "Release to cancel" : state.targets[to]
         ?? ("Move " + steps[state.from].label + (to < state.from ? " before " : " after ") + steps[to].label);
     }
-    buttons.push(new Keyed("timeline-caption", new Text(message, caption)));
-    final events = new RootModifier();
+    buttons.push(Keyed("timeline-caption", Text(message, caption)));
+    final events = RootModifier();
     if (enabled && !part.rolledBack && steps.length > 1) {
       events.on(UiEventKind.PointerDown, event -> {
         if (event.button != 0 || state.pointer >= 0) return;
@@ -232,6 +225,6 @@ private struct FeatureStrip implements Stateful<StripDrag> {
         changed();
       });
     }
-    return events.modify(new Row(buttons, row)).build(context);
+    return events.modify(Row(buttons, row)).build(context);
   }
 }

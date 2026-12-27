@@ -9,21 +9,21 @@ import haxeon.ui.core.UiKey;
 /** Commands on any scene object, whichever workbench its kind belongs to. */
 class SceneObjectCommands {
   public static function install(app:ReferenceEditorApp):Void {
-    app.commands.register(new Command("scene.create", "Add rectangle", () -> {
+    app.commands.register(Command("scene.create", "Add rectangle", () -> {
       app.scene.createRectangle();
     }, null, () -> app.canEditObjects() && app.scene.canCreate()));
-    app.commands.register(new Command("scene.duplicate", "Duplicate", () -> {
+    app.commands.register(Command("scene.duplicate", "Duplicate", () -> {
       app.runSceneEdit("Could not duplicate object", () -> app.scene.duplicateSelected());
-    }, new Shortcut(UiKey.D, UiModifier.Control), () -> app.canEditObjects()
+    }, Shortcut(UiKey.D, UiModifier.Control), () -> app.canEditObjects()
       && app.scene.canCreate() && app.scene.object(app.scene.selectedId) != null));
     // Off while a sketch is edited: Delete with nothing selected in the sketch would otherwise reach the whole object.
-    app.commands.register(new Command("scene.delete", "Delete", () -> {
+    app.commands.register(Command("scene.delete", "Delete", () -> {
       app.runSceneEdit("Could not delete object", () -> {
         final domain = app.activeDomain();
         return domain != null && domain.canDeleteSelection(app)
           ? domain.deleteSelection(app) : app.scene.deleteSelected();
       });
-    }, new Shortcut(UiKey.Delete), () -> app.activeDomain()?.canDeleteSelection(app) == true || (app.canEditObjects()
+    }, Shortcut(UiKey.Delete), () -> app.activeDomain()?.canDeleteSelection(app) == true || (app.canEditObjects()
       && !app.scene.hasActiveSketchEdit() && app.scene.object(app.scene.selectedId) != null)));
   }
 }

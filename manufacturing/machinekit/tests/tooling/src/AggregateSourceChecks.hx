@@ -22,17 +22,19 @@ class AggregateSourceChecks {
   }
   /** The numbers in the field `name`, or null when there is no such list. */
   static function numbers(record:std.json.JsonValue, name:String):Null<Array<Float>> {
-    var items = record.asObject()?.array(name);
+    final items = record.asObject()?.array(name);
     return items == null
       ? null : [for (item in items) item.asNumber() ?? throw "Reference holds a non-number in " + name];
   }
   public static function main():Void {
-    var reference = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files
+    final reference = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files
       .readText(RepositoryRoot.path("manufacturing/machinekit/tests/tooling/fixtures/foundation-design/aggregate-interface-reference.json"))
       .unwrap());
     check(reference.int("version") == 1, "Functional reference version");
-    var frame = MillProject.smallFrame(), poses = frame.solvedPoses();
-    var basePose = poses.get("base/casting"), columnPose = poses.get("column/casting");
+    final frame = MillProject.smallFrame();
+    final poses = frame.solvedPoses();
+    final basePose = poses.get("base/casting");
+    final columnPose = poses.get("column/casting");
     if (basePose == null || columnPose == null) throw "Missing casting poses";
     vector(F.transformPoint(basePose, 0, 0, 0), [0, frame.layout.baseCentreY, 0], "Base source frame");
     vector(F.transformPoint(columnPose, 0, 0, 0),
@@ -40,35 +42,39 @@ class AggregateSourceChecks {
       "Column source frame");
     for (id in ["base/casting", "column/casting"]) {
       for (axis in [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]]) {
-        var pose = poses.get(id);
+        final pose = poses.get(id);
         if (pose == null) throw 'Missing pose for $id';
         vector(F.transformVector(pose, axis[0], axis[1], axis[2]),
           axis,
           id + " orientation");
       }
     }
-    var castings = reference.array("castings");
+    final castings = reference.array("castings");
     if (castings == null) throw "Reference missing castings";
     for (casting in castings) {
-      var foundation = C.string(casting, "id") == "base" ? frame.base : frame.column;
-      var rows = foundation.insertLocations(), expectedRows = casting.asObject()?.array("inserts");
+      final foundation = C.string(casting, "id") == "base" ? frame.base : frame.column;
+      final rows = foundation.insertLocations();
+      final expectedRows = casting.asObject()?.array("inserts");
       if (expectedRows == null) throw "Reference casting missing inserts";
       for (expected in expectedRows) {
-        var expectedId = C.string(expected, "id");
-        var found = rows.filter(row -> row.id == expectedId);
+        final expectedId = C.string(expected, "id");
+        final found = rows.filter(row -> row.id == expectedId);
         check(found.length == 1, "Service insert retained: " + expectedId);
-        var row = found[0], spec = row.part.insertSpec();
-        var occupied = InsertAnchorageCodec.occupiedHoleIds(spec.anchorage);
-        var service = spec.holes.filter(hole -> !occupied.contains(hole.id));
-        var expectedHoles = expected.asObject()?.array("holes");
+        final row = found[0];
+        final spec = row.part.insertSpec();
+        final occupied = InsertAnchorageCodec.occupiedHoleIds(spec.anchorage);
+        final service = spec.holes.filter(hole -> !occupied.contains(hole.id));
+        final expectedHoles = expected.asObject()?.array("holes");
         if (expectedHoles == null) throw "Reference insert missing holes: " + row.id;
         check(service.length == expectedHoles.length, "Service-hole set retained: " + row.id);
         for (expectedHole in expectedHoles) {
-          var holeId = C.string(expectedHole, "id");
-          var holes = service.filter(hole -> hole.id == holeId);
+          final holeId = C.string(expectedHole, "id");
+          final holes = service.filter(hole -> hole.id == holeId);
           check(holes.length == 1, "Source service hole retained: " + row.id + "/" + holeId);
-          var hole = holes[0], world = F.compose(row.pose, hole.frame);
-          var entry = numbers(expectedHole, "entry"), axis = numbers(expectedHole, "axis");
+          final hole = holes[0];
+          final world = F.compose(row.pose, hole.frame);
+          final entry = numbers(expectedHole, "entry");
+          final axis = numbers(expectedHole, "axis");
           if (entry == null || axis == null) throw "Reference hole missing entry or axis: " + row.id + "/" + hole.id;
           vector(F.transformPoint(world, 0, 0, 0), entry, row.id + "/" + hole.id + " entry");
           vector(F.transformVector(world, 0, 0, 1), axis, row.id + "/" + hole.id + " axis");
@@ -77,25 +83,27 @@ class AggregateSourceChecks {
           check(ToolingCodec.canonical(hole.thread) == ToolingCodec.canonical(C.rawField(expectedHole, "thread")),
             row.id + "/" + hole.id + " thread unchanged");
         }
-        var expectedInterfaces = expected.asObject()?.array("interfaces");
+        final expectedInterfaces = expected.asObject()?.array("interfaces");
         if (expectedInterfaces == null) throw "Reference insert missing interfaces: " + row.id;
         check(spec.interfaces.length == expectedInterfaces.length, "Precision interface set retained: " + row.id);
         for (expectedInterface in expectedInterfaces) {
-          var interfaceId = C.string(expectedInterface, "id");
-          var interfaces = spec.interfaces.filter(iface -> iface.id == interfaceId);
+          final interfaceId = C.string(expectedInterface, "id");
+          final interfaces = spec.interfaces.filter(iface -> iface.id == interfaceId);
           check(interfaces.length == 1, "Precision interface retained: " + row.id + "/" + interfaceId);
-          var iface = interfaces[0], local = switch iface.geometry {
+          final iface = interfaces[0];
+          final local = switch iface.geometry {
             case Plane(at):
               at;
             case Line(_):
               throw "The frozen mill interface reference contains planes";
           };
-          var world = F.compose(row.pose, local), normal = F.transformVector(world, 0, 0, 1);
-          var expectedNormal = numbers(expectedInterface, "normal");
+          final world = F.compose(row.pose, local);
+          final normal = F.transformVector(world, 0, 0, 1);
+          final expectedNormal = numbers(expectedInterface, "normal");
           if (expectedNormal == null) throw "Reference interface missing normal: " + row.id + "/" + iface.id;
           vector(normal, expectedNormal, row.id + "/" + iface.id + " normal");
-          var expectedOrigin = numbers(expectedInterface, "origin");
-          var expectedTangent = numbers(expectedInterface, "tangent");
+          final expectedOrigin = numbers(expectedInterface, "origin");
+          final expectedTangent = numbers(expectedInterface, "tangent");
           if (expectedOrigin == null || expectedTangent == null)
             throw "Reference interface missing origin or tangent: " + row.id + "/" + iface.id;
           vector(F.transformPoint(world, 0, 0, 0), expectedOrigin, row.id + "/" + iface.id + " datum origin");
@@ -114,11 +122,11 @@ class AggregateSourceChecks {
     println("Aggregate service interfaces: " + assertions + " assertions passed");
     if (std.process.Environment.arguments().contains("--interfaces-only")) return;
     for (kind in [MillMoldSetup.MillMoldCasting.Base, MillMoldSetup.MillMoldCasting.Column]) {
-      var document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, kind);
-      var plan = CastingMoldCad.plan(document, MillMoldSetup.options(frame, kind));
-      var limits = CastingShopRecipe.process(document.recipe, "source-aggregate-check").castability;
-      var report = CastingWallReview.fromPlan(plan, limits);
-      var dir = RepositoryRoot.path("manufacturing/machinekit/tests/tooling/build/aggregate-source-checks/"
+      final document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, kind);
+      final plan = CastingMoldCad.plan(document, MillMoldSetup.options(frame, kind));
+      final limits = CastingShopRecipe.process(document.recipe, "source-aggregate-check").castability;
+      final report = CastingWallReview.fromPlan(plan, limits);
+      final dir = RepositoryRoot.path("manufacturing/machinekit/tests/tooling/build/aggregate-source-checks/"
         + document.input.id);
       machinekit.tooling.ToolingFiles.directory(dir);
       machinekit.tooling.ToolingProcessExport.writeAggregate(plan, report, dir);

@@ -26,25 +26,21 @@ class Stock implements std.Disposable {
   /** Source of surfaces no move has touched. */
   public static inline final ORIGINAL = -1;
 
-  public final lattice:StockLattice;
   /** The Z grid. */
   public final grid:StockGrid;
   public final history:Array<CutMove> = [];
-  final owner:Ownedsk_stock_handle;
   final tools:Array<NativeTool> = [];
   var disposed = false;
 
-  function new(lattice:StockLattice, owner:Ownedsk_stock_handle) {
-    this.lattice = lattice;
+  function new(public final lattice:StockLattice, final owner:Ownedsk_stock_handle) {
     this.grid = lattice.grid(Z);
-    this.owner = owner;
   }
 
   /** Stock with no material, to build up with `add`. */
   public static function empty(lattice:StockLattice):Stock {
-    var created = StockKitNative.sk_stock_create_empty(nativeLattice(lattice));
+    final created = StockKitNative.sk_stock_create_empty(nativeLattice(lattice));
     check(created.status, "stock.empty");
-    return new Stock(lattice, created.out_stock);
+    return Stock(lattice, created.out_stock);
   }
 
   /** A solid box; rays on its sides count as inside. */
@@ -55,7 +51,7 @@ class Stock implements std.Disposable {
       maxX:Float,
       maxY:Float,
       maxZ:Float):Stock {
-    var box = new sk_box();
+    final box = new sk_box();
     box.set_struct_size(sk_box.byteSize());
     box.set_min(0, minX);
     box.set_min(1, minY);
@@ -63,9 +59,9 @@ class Stock implements std.Disposable {
     box.set_max(0, maxX);
     box.set_max(1, maxY);
     box.set_max(2, maxZ);
-    var created = StockKitNative.sk_stock_create_box(nativeLattice(lattice), box);
+    final created = StockKitNative.sk_stock_create_box(nativeLattice(lattice), box);
     check(created.status, "stock.box");
-    return new Stock(lattice, created.out_stock);
+    return Stock(lattice, created.out_stock);
   }
 
   /**
@@ -74,9 +70,9 @@ class Stock implements std.Disposable {
     a shared edge or vertex is counted exactly once.
    **/
   public static function fromTriangles(lattice:StockLattice, positions:Array<Float>, indices:Array<Int>):Stock {
-    var created = StockKitNative.sk_stock_create_mesh(nativeLattice(lattice), positions, indices);
+    final created = StockKitNative.sk_stock_create_mesh(nativeLattice(lattice), positions, indices);
     check(created.status, "stock.fromTriangles");
-    return new Stock(lattice, created.out_stock);
+    return Stock(lattice, created.out_stock);
   }
 
   /**
@@ -96,22 +92,22 @@ class Stock implements std.Disposable {
    **/
   public function cut(moves:Array<CutMove>):CutReport {
     alive();
-    var outcomes:Array<MoveOutcome> = [];
+    final outcomes:Array<MoveOutcome> = [];
     var changedRays = std.Int64.ofInt(0);
     var start = 0;
     while (start < moves.length) {
       // One native call per run of moves with the same tool.
       var end = start + 1;
       while (end < moves.length && moves[end].tool == moves[start].tool) end++;
-      var first = history.length;
-      var native = [for (index in start...end) nativeMove(moves[index], first + index - start)];
-      var result = StockKitNative.sk_stock_cut(owner.borrow(), toolFor(moves[start].tool).borrow(), native);
+      final first = history.length;
+      final native = [for (index in start...end) nativeMove(moves[index], first + index - start)];
+      final result = StockKitNative.sk_stock_cut(owner.borrow(), toolFor(moves[start].tool).borrow(), native);
       check(result.status, "stock.cut");
       changedRays = std.Int64.add(changedRays, result.out_summary.get_rays_changed());
       for (index in start...end) {
-        var outcome = result.out_results[index - start];
+        final outcome = result.out_results[index - start];
         history.push(moves[index]);
-        outcomes.push(new MoveOutcome(first + index - start,
+        outcomes.push(MoveOutcome(first + index - start,
           moves[index],
           outcome.get_removed(),
           outcome.get_contact(StockKitNativeConstants.SK_ZONE_SHANK),
@@ -119,7 +115,7 @@ class Stock implements std.Disposable {
       }
       start = end;
     }
-    return new CutReport(outcomes, changedRays);
+    return CutReport(outcomes, changedRays);
   }
 
   /**
@@ -130,14 +126,14 @@ class Stock implements std.Disposable {
    **/
   public function add(moves:Array<CutMove>):Array<Float> {
     alive();
-    var volumes:Array<Float> = [];
+    final volumes:Array<Float> = [];
     var start = 0;
     while (start < moves.length) {
       var end = start + 1;
       while (end < moves.length && moves[end].tool == moves[start].tool) end++;
-      var first = history.length;
-      var native = [for (index in start...end) nativeMove(moves[index], first + index - start)];
-      var result = StockKitNative.sk_stock_add(owner.borrow(), toolFor(moves[start].tool).borrow(), native);
+      final first = history.length;
+      final native = [for (index in start...end) nativeMove(moves[index], first + index - start)];
+      final result = StockKitNative.sk_stock_add(owner.borrow(), toolFor(moves[start].tool).borrow(), native);
       check(result.status, "stock.add");
       for (index in start...end) {
         history.push(moves[index]);
@@ -157,12 +153,12 @@ class Stock implements std.Disposable {
     alive();
     if (!Math.isFinite(axialExpansion) || axialExpansion < 0 || maxBoxes < 1 || maxWork < 1)
       throw "Stock material boxes need finite nonnegative expansion and positive limits";
-    var read = StockKitNative.sk_stock_material_boxes(owner.borrow(), axialExpansion, maxBoxes, maxWork);
+    final read = StockKitNative.sk_stock_material_boxes(owner.borrow(), axialExpansion, maxBoxes, maxWork);
     check(read.status, "stock.materialBoxes");
     return {
-      boxes: [for (box in read.out_boxes) new StockMaterialBox(min: new Vec3(box.get_min(0), box.get_min(1),
+      boxes: [for (box in read.out_boxes) StockMaterialBox(min: Vec3(box.get_min(0), box.get_min(1),
         box.get_min(2)),
-        max: new Vec3(box.get_max(0), box.get_max(1), box.get_max(2)))],
+        max: Vec3(box.get_max(0), box.get_max(1), box.get_max(2)))],
       axialMargin: read.out_axial_margin,
       gridMargin: read.out_grid_margin,
       work: read.out_work
@@ -179,7 +175,7 @@ class Stock implements std.Disposable {
     alive();
     if (!Math.isFinite(axialExpansion) || axialExpansion < 0 || maxPrisms < 1 || maxWork < 1)
       throw "Stock material prisms need finite nonnegative expansion and positive limits";
-    var read = StockKitNative.sk_stock_material_prisms(owner.borrow(), axialExpansion, maxPrisms, maxWork);
+    final read = StockKitNative.sk_stock_material_prisms(owner.borrow(), axialExpansion, maxPrisms, maxWork);
     check(read.status, "stock.materialPrisms");
     return {
       prisms: [for (prism in read.out_prisms) {
@@ -203,12 +199,12 @@ class Stock implements std.Disposable {
   public function massProperties(density:Float):StockMassProperties {
     alive();
     if (!Math.isFinite(density) || density <= 0) throw "Stock mass needs positive finite density";
-    var read = StockKitNative.sk_stock_mass_properties(owner.borrow(), density);
+    final read = StockKitNative.sk_stock_mass_properties(owner.borrow(), density);
     check(read.status, "stock.massProperties");
-    var value = read.out_properties;
-    return new StockMassProperties(volume: value.get_volume(),
+    final value = read.out_properties;
+    return StockMassProperties(volume: value.get_volume(),
       mass: value.get_mass(),
-      center: new Vec3(value.get_center(0), value.get_center(1), value.get_center(2)),
+      center: Vec3(value.get_center(0), value.get_center(1), value.get_center(2)),
       inertia: [for (i in 0...9) value.get_inertia(i)]);
   }
 
@@ -218,12 +214,12 @@ class Stock implements std.Disposable {
    **/
   public function components():Array<StockPiece> {
     alive();
-    var result = StockKitNative.sk_stock_components(owner.borrow());
+    final result = StockKitNative.sk_stock_components(owner.borrow());
     check(result.status, "stock.components");
-    return [for (piece in result.out_components) new StockPiece(piece.get_id(),
+    return [for (piece in result.out_components) StockPiece(piece.get_id(),
       piece.get_volume(),
-      new Vec3(piece.get_min(0), piece.get_min(1), piece.get_min(2)),
-      new Vec3(piece.get_max(0), piece.get_max(1), piece.get_max(2)))];
+      Vec3(piece.get_min(0), piece.get_min(1), piece.get_min(2)),
+      Vec3(piece.get_max(0), piece.get_max(1), piece.get_max(2)))];
   }
 
   /**
@@ -237,12 +233,12 @@ class Stock implements std.Disposable {
   public function componentGroups(maxWork:Int = 10000000):Array<Array<Int>> {
     alive();
     if (maxWork < 0) throw "stock grouping needs a nonnegative work budget";
-    var result = StockKitNative.sk_stock_component_groups(owner.borrow(), maxWork);
+    final result = StockKitNative.sk_stock_component_groups(owner.borrow(), maxWork);
     check(result.status, "stock.componentGroups");
-    var groups:Array<Array<Int>> = [];
-    var byRoot:Map<Int, Array<Int>> = new Map();
+    final groups:Array<Array<Int>> = [];
+    final byRoot:Map<Int, Array<Int>> = Map();
     for (id in 0...result.out_groups.length) {
-      var root = result.out_groups[id];
+      final root = result.out_groups[id];
       var group = byRoot.get(root);
       if (group == null) {
         group = [];
@@ -263,7 +259,7 @@ class Stock implements std.Disposable {
       point:Vec3, end:Float, maxWork:Int = 10000000):Bool {
     alive();
     if (maxWork < 0) throw "stock segment needs a point and a nonnegative budget";
-    var result = StockKitNative.sk_stock_material_segment(owner.borrow(),
+    final result = StockKitNative.sk_stock_material_segment(owner.borrow(),
       nativeAxis(axis),
       point.x,
       point.y,
@@ -281,7 +277,7 @@ class Stock implements std.Disposable {
    **/
   public function retainPoint(point:Vec3):Float {
     alive();
-    var result = StockKitNative.sk_stock_retain_point(owner.borrow(), point.x, point.y, point.z);
+    final result = StockKitNative.sk_stock_retain_point(owner.borrow(), point.x, point.y, point.z);
     check(result.status, "stock.retainPoint");
     return result.out_removed;
   }
@@ -292,7 +288,7 @@ class Stock implements std.Disposable {
    **/
   public function retainComponent(id:Int):Float {
     alive();
-    var result = StockKitNative.sk_stock_retain_component(owner.borrow(), id);
+    final result = StockKitNative.sk_stock_retain_component(owner.borrow(), id);
     check(result.status, "stock.retainComponent");
     return result.out_removed;
   }
@@ -308,7 +304,7 @@ class Stock implements std.Disposable {
     for (id in ids) {
       if (id < 0) throw "stock component IDs must be nonnegative";
     }
-    var result = StockKitNative.sk_stock_retain_components(owner.borrow(), ids);
+    final result = StockKitNative.sk_stock_retain_components(owner.borrow(), ids);
     check(result.status, "stock.retainComponents");
     return result.out_removed;
   }
@@ -321,20 +317,20 @@ class Stock implements std.Disposable {
   public function compare(target:Stock, ?axis:StockAxis):StockComparison {
     alive();
     target.alive();
-    var along = gridAlong(axis);
-    var leftover:Array<Float> = [];
-    var gouge:Array<Float> = [];
-    var largestLeftover:Array<Float> = [];
-    var largestGouge:Array<Float> = [];
-    var gougeSource:Array<Int> = [];
-    var native = nativeAxis(along.axis);
+    final along = gridAlong(axis);
+    final leftover:Array<Float> = [];
+    final gouge:Array<Float> = [];
+    final largestLeftover:Array<Float> = [];
+    final largestGouge:Array<Float> = [];
+    final gougeSource:Array<Int> = [];
+    final native = nativeAxis(along.axis);
     var rows = along.countU > 0 ? Math.floor(65536 / along.countU) : along.countV;
     if (rows < 1) rows = 1;
     var j0 = 0;
     while (j0 < along.countV) {
       var nj = along.countV - j0;
       if (nj > rows) nj = rows;
-      var result = StockKitNative.sk_stock_compare_packed(owner.borrow(),
+      final result = StockKitNative.sk_stock_compare_packed(owner.borrow(),
         target.owner.borrow(),
         native,
         0,
@@ -342,21 +338,21 @@ class Stock implements std.Disposable {
         along.countU,
         nj);
       check(result.status, "stock.compare");
-      var bytes = result.output;
-      var count = along.countU * nj;
+      final bytes = result.output;
+      final count = along.countU * nj;
       for (index in 0...count) {
-        var offset = index * 36;
+        final offset = index * 36;
         leftover.push(bytes.getDouble(offset));
         gouge.push(bytes.getDouble(offset + 8));
         largestLeftover.push(bytes.getDouble(offset + 16));
         largestGouge.push(bytes.getDouble(offset + 24));
-        var source = bytes.getInt32(offset + 32);
+        final source = bytes.getInt32(offset + 32);
         gougeSource.push((source == StockKitNativeConstants.SK_SOURCE_NONE
           || source == StockKitNativeConstants.SK_SOURCE_STOCK) ? -1 : source);
       }
       j0 += nj;
     }
-    return new StockComparison(along, leftover, gouge, largestLeftover, largestGouge, gougeSource);
+    return StockComparison(along, leftover, gouge, largestLeftover, largestGouge, gougeSource);
   }
 
   /**
@@ -378,9 +374,9 @@ class Stock implements std.Disposable {
    **/
   public function snapshot(?withHistory:Bool = true):StockSnapshot {
     alive();
-    var created = StockKitNative.sk_stock_snapshot(owner.borrow());
+    final created = StockKitNative.sk_stock_snapshot(owner.borrow());
     check(created.status, "stock.snapshot");
-    return new StockSnapshot(lattice, withHistory ? history.copy() : [], created.out_snapshot);
+    return StockSnapshot(lattice, withHistory ? history.copy() : [], created.out_snapshot);
   }
 
   /** Returns the stock and its history to `snapshot`, which must share its lattice. */
@@ -399,8 +395,8 @@ class Stock implements std.Disposable {
   /** Each Z-grid tile's revision, row by row; it changes whenever the tile's rays change. */
   public function tileRevisions():Array<Int64> {
     alive();
-    var count = tilesX() * tilesY();
-    var result = StockKitNative.sk_stock_read_revisions(owner.borrow(), StockKitNativeConstants.SK_AXIS_Z, count);
+    final count = tilesX() * tilesY();
+    final result = StockKitNative.sk_stock_read_revisions(owner.borrow(), StockKitNativeConstants.SK_AXIS_Z, count);
     check(result.status, "stock.revisions");
     return result.out_revisions;
   }
@@ -422,7 +418,7 @@ class Stock implements std.Disposable {
       ?palette:Array<Int>,
       original:Int = -1,
       ?rayColors:Array<Int>):StockMesh {
-    var flags = (merge
+    final flags = (merge
       ? StockKitNativeConstants.SK_MESH_MERGE : 0) | (bottoms ? StockKitNativeConstants.SK_MESH_BOTTOMS : 0);
     return meshWith(flags, tileX, tileY, tilesWide, tilesHigh, palette, original, rayColors);
   }
@@ -471,14 +467,14 @@ class Stock implements std.Disposable {
    **/
   public function contourComponents(?coloring:StockColoring):Array<{piece:StockPiece, mesh:StockMesh}> {
     alive();
-    var pieces = components();
-    var saved = snapshot();
-    var copy = Stock.empty(lattice);
+    final pieces = components();
+    final saved = snapshot();
+    final copy = Stock.empty(lattice);
     defer {
       copy.dispose();
       saved.dispose();
     }
-    var result:Array<{piece:StockPiece, mesh:StockMesh}> = [];
+    final result:Array<{piece:StockPiece, mesh:StockMesh}> = [];
     for (piece in pieces) {
       copy.restore(saved);
       copy.retainComponent(piece.id);
@@ -497,11 +493,11 @@ class Stock implements std.Disposable {
       rayColors:Null<Array<Int>>,
       ?deviation:StockColoring):StockMesh {
     alive();
-    var created = StockKitNative.sk_stock_mesh(owner.borrow(), tileX, tileY, tilesWide, tilesHigh, flags);
+    final created = StockKitNative.sk_stock_mesh(owner.borrow(), tileX, tileY, tilesWide, tilesHigh, flags);
     check(created.status, "stock.mesh");
-    var native = created.out_mesh;
+    final native = created.out_mesh;
     defer native.close();
-    var handle = native.borrow();
+    final handle = native.borrow();
     if (deviation is ByDeviation(target, tolerance, onTarget, leftover, gouge)) {
       check(StockKitNative.sk_mesh_color_by_deviation(handle,
         target.owner.borrow(),
@@ -520,18 +516,18 @@ class Stock implements std.Disposable {
       check(StockKitNative.sk_mesh_color_by_source(handle, palette, original, original),
         "mesh.colorBySource");
     }
-    var info = StockKitNative.sk_mesh_get_info(handle);
+    final info = StockKitNative.sk_mesh_get_info(handle);
     check(info.status, "mesh.info");
-    var positions = StockKitNative.sk_mesh_copy_positions(handle);
-    var normals = StockKitNative.sk_mesh_copy_normals(handle);
-    var indices = StockKitNative.sk_mesh_copy_indices(handle);
-    var colors = StockKitNative.sk_mesh_copy_colors(handle);
-    var sources = StockKitNative.sk_mesh_copy_triangle_sources(handle);
+    final positions = StockKitNative.sk_mesh_copy_positions(handle);
+    final normals = StockKitNative.sk_mesh_copy_normals(handle);
+    final indices = StockKitNative.sk_mesh_copy_indices(handle);
+    final colors = StockKitNative.sk_mesh_copy_colors(handle);
+    final sources = StockKitNative.sk_mesh_copy_triangle_sources(handle);
     for (status in [positions.status, normals.status, indices.status, colors.status, sources.status]) {
       check(status,
         "mesh.copy");
     }
-    var result = new StockMesh(info.out_info.get_vertex_count(),
+    final result = StockMesh(info.out_info.get_vertex_count(),
       info.out_info.get_triangle_count(),
       positions.output,
       normals.output,
@@ -555,11 +551,11 @@ class Stock implements std.Disposable {
     for (value in [a.x, a.y, a.z, b.x, b.y, b.z]) {
       if (!Math.isFinite(value)) throw "Stock exposure endpoints must be finite";
     }
-    var length = a.distanceTo(b);
+    final length = a.distanceTo(b);
     if (!Math.isFinite(length) || length <= 0) throw "Stock exposure needs a finite nonzero segment";
-    var moves:Array<sk_move> = [];
+    final moves:Array<sk_move> = [];
     if (pending != null) {
-      if (pending.length > maxWork) throw new StockExposureLimit();
+      if (pending.length > maxWork) throw StockExposureLimit();
       for (move in pending) {
         switch move.motion {
           case Wire(_):
@@ -569,7 +565,7 @@ class Stock implements std.Disposable {
         }
       }
     }
-    var read = StockKitNative.sk_stock_segment_exposure_after_wire(owner.borrow(),
+    final read = StockKitNative.sk_stock_segment_exposure_after_wire(owner.borrow(),
       moves,
       a.x,
       a.y,
@@ -579,9 +575,9 @@ class Stock implements std.Disposable {
       b.z,
       radius,
       maxWork);
-    if (read.status == StockKitNativeConstants.SK_ERROR_LIMIT) throw new StockExposureLimit();
+    if (read.status == StockKitNativeConstants.SK_ERROR_LIMIT) throw StockExposureLimit();
     check(read.status, "stock.segmentExposure");
-    var axis = switch read.out_axis {
+    final axis = switch read.out_axis {
       case 0:
         StockAxis.X;
       case 1:
@@ -591,7 +587,7 @@ class Stock implements std.Disposable {
       case _:
         throw "Invalid stock exposure axis";
     };
-    var intervals:Array<StockExposureInterval> = [for (span in read.out_intervals) {
+    final intervals:Array<StockExposureInterval> = [for (span in read.out_intervals) {
       from: span.get___hxi_field_from(),
       to: span.get___hxi_field_to()
     }];
@@ -612,14 +608,14 @@ class Stock implements std.Disposable {
   /** Intervals of every ray in a block of the grid along `axis` (Z by default), i fastest. */
   public function rays(i0:Int, j0:Int, ni:Int, nj:Int, ?axis:StockAxis):Array<Array<StockInterval>> {
     alive();
-    var along = gridAlong(axis);
+    final along = gridAlong(axis);
     if (i0 < 0 || j0 < 0 || ni < 0
       || nj < 0 || i0 + ni > along.countU || j0 + nj > along.countV) {
       throw "stock ray block is outside the grid";
     }
-    var read = StockKitNative.sk_stock_read_rays(owner.borrow(), nativeAxis(along.axis), i0, j0, ni, nj, ni * nj);
+    final read = StockKitNative.sk_stock_read_rays(owner.borrow(), nativeAxis(along.axis), i0, j0, ni, nj, ni * nj);
     check(read.status, "stock.readRays");
-    var result:Array<Array<StockInterval>> = [];
+    final result:Array<Array<StockInterval>> = [];
     var at = 0;
     for (count in read.out_counts) {
       result.push([for (k in 0...count) interval(read.out_intervals[at + k])]);
@@ -634,7 +630,7 @@ class Stock implements std.Disposable {
   /** Intervals over every grid. */
   public function intervalCount():Float {
     var total = 0.0;
-    var stockInfo = info();
+    final stockInfo = info();
     for (axis in 0...3) total += std.Int64.toFloat(stockInfo.get_grids(axis).get_interval_count());
     return total;
   }
@@ -665,12 +661,12 @@ class Stock implements std.Disposable {
   /** Ray query for any cut motion, including a thickened wire piece. */
   public static function sweepMotion(tool:Tool,
       motion:CutMotion, axis:StockAxis, u:Float, v:Float):Array<StockInterval> {
-    var cutting = new NativeTool(tool);
+    final cutting = NativeTool(tool);
     defer cutting.dispose();
-    var move = nativeMove(new CutMove(tool, motion, Cut, 0, new toolpathkit.path.Provenance(1, 1, 0)), 0);
-    var read = StockKitNative.sk_sweep_ray(cutting.borrow(), move, nativeAxis(axis), u, v);
+    final move = nativeMove(CutMove(tool, motion, Cut, 0, toolpathkit.path.Provenance(1, 1, 0)), 0);
+    final read = StockKitNative.sk_sweep_ray(cutting.borrow(), move, nativeAxis(axis), u, v);
     check(read.status, "sweep");
-    var result = [for (native in read.out_intervals) interval(native)];
+    final result = [for (native in read.out_intervals) interval(native)];
     return result;
   }
 
@@ -678,14 +674,14 @@ class Stock implements std.Disposable {
     for (known in tools) {
       if (known.tool == tool) return known;
     }
-    var created = new NativeTool(tool);
+    final created = NativeTool(tool);
     tools.push(created);
     return created;
   }
 
   function info():sk_stock_info {
     alive();
-    var result = StockKitNative.sk_stock_get_info(owner.borrow());
+    final result = StockKitNative.sk_stock_get_info(owner.borrow());
     check(result.status, "stock.info");
     return result.out_info;
   }
@@ -709,7 +705,7 @@ class Stock implements std.Disposable {
   };
 
   static function nativeLattice(lattice:StockLattice):sk_lattice {
-    var native = new sk_lattice();
+    final native = new sk_lattice();
     native.set_struct_size(sk_lattice.byteSize());
     native.set_axes(lattice.triDexel ? StockKitNativeConstants.SK_AXES_ALL : StockKitNativeConstants.SK_AXES_Z);
     native.set_origin(0, lattice.originX);
@@ -724,17 +720,17 @@ class Stock implements std.Disposable {
   }
 
   static function nativeMove(move:CutMove, source:Int):sk_move {
-    var native = new sk_move();
+    final native = new sk_move();
     native.set_struct_size(sk_move.byteSize());
     native.set_source(source);
     native.set_flags(move.rapid ? StockKitNativeConstants.SK_MOVE_RAPID : 0);
-    var geometry = switch move.motion {
+    final geometry = switch move.motion {
       case Wire(wire):
         native.set_kind(StockKitNativeConstants.SK_MOVE_WIRE);
-        var a = [wire.startA.x, wire.startA.y, wire.startA.z];
-        var b = [wire.startB.x, wire.startB.y, wire.startB.z];
-        var c = [wire.endA.x, wire.endA.y, wire.endA.z];
-        var d = [wire.endB.x, wire.endB.y, wire.endB.z];
+        final a = [wire.startA.x, wire.startA.y, wire.startA.z];
+        final b = [wire.startB.x, wire.startB.y, wire.startB.z];
+        final c = [wire.endA.x, wire.endA.y, wire.endA.z];
+        final d = [wire.endB.x, wire.endB.y, wire.endB.z];
         for (k in 0...3) {
           native.set_start(k, a[k]);
           native.set_start_b(k, b[k]);
@@ -748,7 +744,7 @@ class Stock implements std.Disposable {
         g;
       case Framed(g, frame):
         native.set_flags(native.get_flags() | StockKitNativeConstants.SK_MOVE_FRAMED);
-        var rotation = frame.rotation();
+        final rotation = frame.rotation();
         for (k in 0...9) native.set_rotation(k, rotation[k]);
         native.set_translation(0, frame.origin.x);
         native.set_translation(1, frame.origin.y);
@@ -793,7 +789,7 @@ class Stock implements std.Disposable {
   }
 
   static function interval(native:sk_interval):StockInterval {
-    return new StockInterval(native.get_lo(),
+    return StockInterval(native.get_lo(),
       native.get_hi(),
       source(native.get_lo_source()),
       source(native.get_hi_source()),

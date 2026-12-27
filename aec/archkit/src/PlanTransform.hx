@@ -12,16 +12,9 @@ typedef PlanPoint = {x:Float, y:Float}
 /** One storey edit. Each selected object stays rigid through reflection,
     quarter turns, alignment in plan axes and the final translation. */
 class PlanTransform {
-  public final level:Storey;
   public final ids:Array<String>;
   public final paths:Array<Array<PlanPoint>> = [];
-  public final dx:Int;
-  public final dy:Int;
-  public final mirror:String;
-  public final copy:Bool;
   public final turns:Int;
-  public final alignment:String;
-  public final total:Int;
   public static final MAX_TOTAL = 100;
   var column:Null<bimkit.core.Column>;
   var host:Null<Wall>;
@@ -38,23 +31,18 @@ class PlanTransform {
   /** The names of the copied rooms, by the ID of the original. */
   final names:Map<String, String> = [];
 
-  public function new(level:Storey, ids:Array<String>, dx:Int, dy:Int, copy:Bool, mirror:String, turns:Int = 0,
-      alignment:String = "", total:Int = 0, ?plan:Plan) {
-    this.level = level;
+  public function new(public final level:Storey, ids:Array<String>, public final dx:Int, public final dy:Int,
+      public final copy:Bool, public final mirror:String, turns:Int = 0,
+      public final alignment:String = "", public final total:Int = 0, ?plan:Plan) {
     this.ids = ids.copy();
-    this.dx = dx;
-    this.dy = dy;
-    this.copy = copy;
-    this.mirror = mirror;
     this.turns = ((turns % 4) + 4) % 4;
-    this.alignment = alignment;
-    this.total = total;
     if (total != 0 && plan != null && ids.length == 1) {
       final id = ids[0];
       final c = plan.building.columns.find(c -> c.id == id && c.crosses(level));
       if (c != null) {
         column = c;
-        final x = c.left(), y = c.south();
+        final x = c.left();
+        final y = c.south();
         paths.push([{x: x, y: y}, {x: x + c.width, y: y}, {x: x + c.width, y: y + c.depth}, {x: x, y: y + c.depth}]);
         owners.push(id);
       }
@@ -63,7 +51,8 @@ class PlanTransform {
           if (o.id == id) {
             host = w;
             opening = o;
-            final x = w.x + (w.vertical ? 0 : o.along), y = w.y + (w.vertical ? o.along : 0);
+            final x = w.x + (w.vertical ? 0 : o.along);
+            final y = w.y + (w.vertical ? o.along : 0);
             paths.push([{x: x, y: y}, {x: x + (w.vertical ? 0 : o.width), y: y + (w.vertical ? o.width : 0)}]);
             owners.push(id);
           }
@@ -92,7 +81,8 @@ class PlanTransform {
       default: false;
     });
     final ranges:Map<String, {low:Float, high:Float}> = [];
-    var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
+    var low = Math.POSITIVE_INFINITY;
+    var high = Math.NEGATIVE_INFINITY;
     for (i in 0...paths.length) {
       final id = owners[i];
       for (p in paths[i]) {
@@ -177,7 +167,8 @@ class PlanTransform {
     final dy = this.dy + (shift?.y ?? 0);
     final u = mirror == "x" ? left + right - x : x;
     final v = mirror == "y" ? bottom + top - y : y;
-    final cx = (left + right) / 2, cy = (bottom + top) / 2;
+    final cx = (left + right) / 2;
+    final cy = (bottom + top) / 2;
     return switch turns {
       case 1: {x: Math.fround(cx + cy) - v + dx, y: Math.fround(cy - cx) + u + dy};
       case 2: {x: left + right - u + dx, y: bottom + top - v + dy};
@@ -187,7 +178,8 @@ class PlanTransform {
   }
 
   function origin(p:bimkit.core.FootprintPart, owner:String = ""):PlanPoint {
-    final a = point(p.x, p.y, owner), b = point(p.east(), p.north(), owner);
+    final a = point(p.x, p.y, owner);
+    final b = point(p.east(), p.north(), owner);
     return {x: Math.min(a.x, b.x), y: Math.min(a.y, b.y)};
   }
 
@@ -344,11 +336,12 @@ class PlanTransform {
     if (total != 0 && dx == 0 && dy == 0) return Err("Enter a nonzero step for the array");
     final count = total == 0 ? 2 : total;
     final bytes = Bytes.ofString(plan.binding.document.source);
-    final rooms = new RoomNames(level), taken = takenNames(rooms);
+    final rooms = RoomNames(level);
+    final taken = takenNames(rooms);
     for (i in 1...count) {
       if (Math.abs(dx * 1.0 * i) > 2147483647 || Math.abs(dy * 1.0 * i) > 2147483647)
         return Err("Array exceeds the coordinate range");
-      final edit = i == 1 ? this : new PlanTransform(level, ids, dx * i, dy * i, true, mirror, turns, alignment, total,
+      final edit = i == 1 ? this : PlanTransform(level, ids, dx * i, dy * i, true, mirror, turns, alignment, total,
         plan);
       edit.nameCopies(rooms, taken);
       try edit.write(plan, fresh, inserts, bytes);
@@ -385,7 +378,9 @@ class PlanTransform {
     if (dx == 0 && dy == 0 && !orient && !shifts.keys().hasNext())
       return Err(alignment == "" ? "Drag the selection or enter an offset" : "Selection already aligned");
     final roots:Array<Block> = [];
-    final c = column, hosting = host, cut = opening;
+    final c = column;
+    final hosting = host;
+    final cut = opening;
     if (c != null || cut != null) {
       if (orient) return Err("Column and opening arrays use translation only");
       final block = doc.byId(ids[0]);
@@ -441,7 +436,8 @@ class PlanTransform {
         if (orient) {
           for (item in s.furniture) {
             final b = item.bounds;
-            final base = origin(primary), at = origin(b);
+            final base = origin(primary);
+            final at = origin(b);
             position(b.id, at.x - base.x, at.y - base.y);
             if (exchange) {
               put(b.id, "width", b.depth + "mm");
@@ -474,7 +470,8 @@ class PlanTransform {
         for (p in spec.partition) {
           final id = try Plan.identity(p.header);
           if (!ids.contains(id)) continue;
-          final a = point(p.startX.amount, p.startY.amount, id), b = point(p.endX.amount, p.endY.amount, id);
+          final a = point(p.startX.amount, p.startY.amount, id);
+          final b = point(p.endX.amount, p.endY.amount, id);
           put(id, "startX", a.x + "mm");
           put(id, "endX", b.x + "mm");
           put(id, "startY", a.y + "mm");
@@ -501,7 +498,8 @@ class PlanTransform {
       // Shared walls are authored by the room on the west or south.
       final swap = neighbor != "" && (side == "west" || side == "south");
       if (copy || swap) {
-        final owner = swap ? neighbor : w.owner, other = swap ? w.owner : neighbor;
+        final owner = swap ? neighbor : w.owner;
+        final other = swap ? w.owner : neighbor;
         put(id, "owner", quote(copies.get(owner) ?? owner));
         if (other != "") put(id, "neighbor", quote(copies.get(other) ?? other));
       }
@@ -531,7 +529,8 @@ class PlanTransform {
     final literals:Array<{field:std.document.Field, text:String}> = [];
     final missing:Array<{id:String, key:String, text:String}> = [];
     for (id => entry in changes) {
-      final edits = entry, block = doc.byId(id);
+      final edits = entry;
+      final block = doc.byId(id);
       if (block == null || edits == null) return Err('Missing #$id');
       for (key => value in edits) {
         final field = block.field(key);

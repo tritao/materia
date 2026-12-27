@@ -29,7 +29,7 @@ class HumanWorkerKind implements ObjectKindProvider {
   /** The bundled worker re-skinned onto the library skeleton (animkit/tools/ual/reskin_worker.py): it crouches, kneels and holds its feet. */
   public static inline final DEFAULT_ASSET = "sim/animkit/assets/quaternius/worker-ual.glb";
   @:processWide("the step picked in each worker's inspector, on the editor's thread")
-  static final selectedStep:Map<String, Int> = new Map();
+  static final selectedStep:Map<String, Int> = Map();
 
   public function new() {}
   public function id():String return KIND;
@@ -44,11 +44,11 @@ class HumanWorkerKind implements ObjectKindProvider {
   public function isPrimitive():Bool return false;
 
   public static function boundsFor(path:String):Array<Float> {
-    var asset = AnimationAsset.load(RepositoryFiles.resolve(path));
+    final asset = AnimationAsset.load(RepositoryFiles.resolve(path));
     var instance:Null<AnimationInstance> = null;
     var bounds:Array<Float>;
     try {
-      instance = new AnimationInstance(asset);
+      instance = AnimationInstance(asset);
       bounds = instance.bounds();
     } catch (error:Exception) {
       instance?.dispose();
@@ -61,8 +61,8 @@ class HumanWorkerKind implements ObjectKindProvider {
   }
 
   public function createDefaultRecord(id:String):SceneObjectData {
-    var bounds = boundsFor(DEFAULT_ASSET);
-    return new SceneObjectData {
+    final bounds = boundsFor(DEFAULT_ASSET);
+    return SceneObjectData {
       id,
       label = "Worker",
       type = KIND,
@@ -90,16 +90,16 @@ class HumanWorkerKind implements ObjectKindProvider {
     return [for (action in commandActions(scene, id)) action.commandId];
 
   public function commandActions(_scene:EditorScene, _id:String):Array<ObjectKindAction> return [
-    new ObjectKindAction("worker-add-step", "scene.worker-add-step", "Add step", IconName.Plus, "worker-steps"),
-    new ObjectKindAction("worker-remove-step", "scene.worker-remove-step", "Remove step", IconName.Close,
+    ObjectKindAction("worker-add-step", "scene.worker-add-step", "Add step", IconName.Plus, "worker-steps"),
+    ObjectKindAction("worker-remove-step", "scene.worker-remove-step", "Remove step", IconName.Close,
       "worker-steps"),
-    new ObjectKindAction("worker-step-up", "scene.worker-step-up", "Move step up", IconName.ArrowUp, "worker-steps"),
-    new ObjectKindAction("worker-step-down", "scene.worker-step-down", "Move step down", IconName.ArrowDown,
+    ObjectKindAction("worker-step-up", "scene.worker-step-up", "Move step up", IconName.ArrowUp, "worker-steps"),
+    ObjectKindAction("worker-step-down", "scene.worker-step-down", "Move step down", IconName.ArrowDown,
       "worker-steps")
   ];
 
   static function current(scene:EditorScene, id:String):WorkerObjectData {
-    var item = scene.object(id);
+    final item = scene.object(id);
     if (item == null || item.kind != KIND || item.worker == null) throw 'Unknown worker "$id"';
     return item.worker;
   }
@@ -114,17 +114,17 @@ class HumanWorkerKind implements ObjectKindProvider {
   static function parsed(scene:EditorScene, id:String):HumanJobSpec return HumanJobSpec.parse(current(scene, id).job);
 
   static function withField(obj:JsonObject, name:String, value:JsonValue):JsonObject {
-    var fields:Array<JsonField> = [];
+    final fields:Array<JsonField> = [];
     var replaced = false;
     for (entry in obj) {
       if (entry.name == name) {
-        fields.push(new JsonField(name, value));
+        fields.push(JsonField(name, value));
         replaced = true;
       } else {
         fields.push(entry);
       }
     }
-    if (!replaced) fields.push(new JsonField(name, value));
+    if (!replaced) fields.push(JsonField(name, value));
     return JsonObject.of(fields);
   }
 
@@ -132,22 +132,22 @@ class HumanWorkerKind implements ObjectKindProvider {
     return JsonValue.List([for (v in points) JsonValue.Number(v)]);
 
   static function editStep(scene:EditorScene, id:String, index:Int, field:String, value:JsonValue):Void {
-    var data = current(scene, id);
-    var raw = JsonText.parse(data.job, "the worker's job").asObject();
+    final data = current(scene, id);
+    final raw = JsonText.parse(data.job, "the worker's job").asObject();
     if (raw == null) throw "Worker job must be a JSON object";
-    var rawSteps = raw.array("steps");
+    final rawSteps = raw.array("steps");
     if (rawSteps == null || index < 0 || index >= rawSteps.length) throw "Worker step no longer exists";
-    var steps = rawSteps.copy();
+    final steps = rawSteps.copy();
     if (field == "action") {
-      var nextAction = value.asText();
+      final nextAction = value.asText();
       if (nextAction == null) throw "Worker action must be text";
       var hand = "right";
       if (nextAction == "place") {
-        var held:Array<String> = [];
+        final held:Array<String> = [];
         for (i in 0...index) {
-          var prior = steps[i].asObject();
-          var action = prior?.string("action");
-          var priorHand = prior?.string("hand");
+          final prior = steps[i].asObject();
+          final action = prior?.string("action");
+          final priorHand = prior?.string("hand");
           if (action == "pick" && priorHand != null) held.push(priorHand);
           if (action == "place" && priorHand != null) held.remove(priorHand);
         }
@@ -155,16 +155,16 @@ class HumanWorkerKind implements ObjectKindProvider {
       }
       steps[index] = defaultStep(nextAction, hand);
     } else {
-      var currentStep = steps[index].asObject();
+      final currentStep = steps[index].asObject();
       if (currentStep == null) throw "Worker step must be a JSON object";
       if (field == "hand") {
-        var action = currentStep.string("action");
+        final action = currentStep.string("action");
         if (action == "pick" || action == "place") {
           var mate = -1;
-          var oldHand = currentStep.string("hand");
+          final oldHand = currentStep.string("hand");
           if (action == "pick") {
             for (i in index + 1...steps.length) {
-              var other = steps[i].asObject();
+              final other = steps[i].asObject();
               if (other != null && other.string("action") == "place" && other.string("hand") == oldHand) {
                 mate = i;
                 break;
@@ -173,7 +173,7 @@ class HumanWorkerKind implements ObjectKindProvider {
           } else {
             var i = index - 1;
             while (i >= 0) {
-              var other = steps[i].asObject();
+              final other = steps[i].asObject();
               if (other != null && other.string("action") == "pick" && other.string("hand") == oldHand) {
                 mate = i;
                 break;
@@ -182,41 +182,41 @@ class HumanWorkerKind implements ObjectKindProvider {
             }
           }
           if (mate >= 0) {
-            var mateObj = steps[mate].asObject();
+            final mateObj = steps[mate].asObject();
             if (mateObj != null) steps[mate] = JsonValue.Object(withField(mateObj, "hand", value));
           }
         }
       }
       steps[index] = JsonValue.Object(withField(currentStep, field, value));
     }
-    var updated = withField(raw, "steps", JsonValue.List(steps));
-    var next = HumanJobSpec.parse(Json.print(JsonValue.Object(updated)));
+    final updated = withField(raw, "steps", JsonValue.List(steps));
+    final next = HumanJobSpec.parse(Json.print(JsonValue.Object(updated)));
     scene.setWorkerData(id, copy(data, next.toJson()));
   }
 
   static function editTarget(scene:EditorScene, id:String, index:Int, field:String, value:JsonValue):Void {
-    var data = current(scene, id);
-    var raw = JsonText.parse(data.job, "the worker's job").asObject();
+    final data = current(scene, id);
+    final raw = JsonText.parse(data.job, "the worker's job").asObject();
     if (raw == null) throw "Worker job must be a JSON object";
-    var rawSteps = raw.array("steps");
+    final rawSteps = raw.array("steps");
     if (rawSteps == null || index < 0 || index >= rawSteps.length) throw "Worker step no longer exists";
-    var steps = rawSteps.copy();
-    var step = steps[index].asObject();
-    var target = step?.object("target");
+    final steps = rawSteps.copy();
+    final step = steps[index].asObject();
+    final target = step?.object("target");
     if (step == null || target == null) throw "Worker step has no target";
     steps[index] = JsonValue.Object(withField(step, "target", JsonValue.Object(withField(target, field, value))));
-    var updated = withField(raw, "steps", JsonValue.List(steps));
+    final updated = withField(raw, "steps", JsonValue.List(steps));
     scene.setWorkerData(id, copy(data, HumanJobSpec.parse(Json.print(JsonValue.Object(updated))).toJson()));
   }
 
   static function objectOptions(scene:EditorScene, category:String, current:String):PropertyDescriptorOptions {
-    var options = settings(category);
-    options.options = [for (record in scene.records()) new PropertyOption(record.id, record.label)];
+    final options = settings(category);
+    options.options = [for (record in scene.records()) PropertyOption(record.id, record.label)];
     var seen = false;
     for (option in options.options) {
       if (option.key == current) seen = true;
     }
-    if (!seen) options.options.push(new PropertyOption(current, current + " (missing)"));
+    if (!seen) options.options.push(PropertyOption(current, current + " (missing)"));
     return options;
   }
 
@@ -226,15 +226,15 @@ class HumanWorkerKind implements ObjectKindProvider {
       prefix:String,
       index:Int,
       category:String):Void {
-    var options = settings(category);
+    final options = settings(category);
     options.options = [
-      new PropertyOption("right", "Right"),
-      new PropertyOption("left", "Left"),
-      new PropertyOption("both", "Both")
+      PropertyOption("right", "Right"),
+      PropertyOption("left", "Left"),
+      PropertyOption("both", "Both")
     ];
-    result.push(new PropertyDescriptor(prefix + 'worker-step-$index-hand',
+    result.push(PropertyDescriptor(prefix + 'worker-step-$index-hand',
       "Hand", PropertyType.Enum, () -> {
-        var hand = parsed(scene, id).steps[index].hand;
+        final hand = parsed(scene, id).steps[index].hand;
         return PropertyValue.Enum(hand ?? "right");
       }, (_,
         value) -> switch value {
@@ -246,7 +246,7 @@ class HumanWorkerKind implements ObjectKindProvider {
   }
 
   static function stepPoint(step:HumanJobStep, field:String):Array<Float> {
-    var point:Null<Array<Float>> = field == "target" ? (step.target?.point) : step.offset;
+    final point:Null<Array<Float>> = field == "target" ? (step.target?.point) : step.offset;
     if (point != null) return point;
     return field == "target" && step.action == "press" ? [0.0, 0.0, 1.0] : [0.0, 0.0];
   }
@@ -259,15 +259,15 @@ class HumanWorkerKind implements ObjectKindProvider {
       category:String,
       field:String,
       axis:Int):Void {
-    var options = settings(category);
+    final options = settings(category);
     options.step = 0.1;
     options.unit = "m";
-    result.push(new PropertyDescriptor(prefix + 'worker-step-$index-$field-$axis',
+    result.push(PropertyDescriptor(prefix + 'worker-step-$index-$field-$axis',
       axis == 0 ? "Point X" : axis == 1 ? "Point Y" : "Point Z", PropertyType.Float, () -> {
-        var point = stepPoint(parsed(scene, id).steps[index], field);
+        final point = stepPoint(parsed(scene, id).steps[index], field);
         return PropertyValue.Float(point[axis]);
       }, (_, value) -> {
-      var number:Float = switch value {
+      final number:Float = switch value {
         case PropertyValue.Float(next):
           next;
         case PropertyValue.Int(next):
@@ -275,7 +275,7 @@ class HumanWorkerKind implements ObjectKindProvider {
         default:
           throw "Point coordinate requires a number";
       };
-      var changed = stepPoint(parsed(scene, id).steps[index], field).copy();
+      final changed = stepPoint(parsed(scene, id).steps[index], field).copy();
       changed[axis] = number;
       if (field == "target") editTarget(scene, id, index, "point", jsonPoints(changed));
       else editStep(scene, id, index, field, jsonPoints(changed));
@@ -285,42 +285,42 @@ class HumanWorkerKind implements ObjectKindProvider {
   static function defaultStep(action:String, hand:String = "right"):JsonValue return switch action {
     case "walkTo":
       JsonValue.Object(JsonObject.of([
-        new JsonField("action", JsonValue.Text("walkTo")),
-        new JsonField("target", JsonValue.Object(JsonObject.of([
-          new JsonField("point", jsonPoints([0.0, 0.0]))
+        JsonField("action", JsonValue.Text("walkTo")),
+        JsonField("target", JsonValue.Object(JsonObject.of([
+          JsonField("point", jsonPoints([0.0, 0.0]))
         ])))
       ]));
     case "pick":
       JsonValue.Object(JsonObject.of([
-        new JsonField("action", JsonValue.Text("pick")),
-        new JsonField("object", JsonValue.Text("part")),
-        new JsonField("hand", JsonValue.Text("right"))
+        JsonField("action", JsonValue.Text("pick")),
+        JsonField("object", JsonValue.Text("part")),
+        JsonField("hand", JsonValue.Text("right"))
       ]));
     case "place":
       JsonValue.Object(JsonObject.of([
-        new JsonField("action", JsonValue.Text("place")),
-        new JsonField("onto", JsonValue.Text("table")),
-        new JsonField("hand", JsonValue.Text(hand))
+        JsonField("action", JsonValue.Text("place")),
+        JsonField("onto", JsonValue.Text("table")),
+        JsonField("hand", JsonValue.Text(hand))
       ]));
     case "press":
       JsonValue.Object(JsonObject.of([
-        new JsonField("action", JsonValue.Text("press")),
-        new JsonField("target", JsonValue.Object(JsonObject.of([
-          new JsonField("object", JsonValue.Text("button")),
-          new JsonField("anchor", JsonValue.Text("top"))
+        JsonField("action", JsonValue.Text("press")),
+        JsonField("target", JsonValue.Object(JsonObject.of([
+          JsonField("object", JsonValue.Text("button")),
+          JsonField("anchor", JsonValue.Text("top"))
         ]))),
-        new JsonField("hand", JsonValue.Text("right"))
+        JsonField("hand", JsonValue.Text("right"))
       ]));
     case "wait":
       JsonValue.Object(JsonObject.of([
-        new JsonField("action", JsonValue.Text("wait")),
-        new JsonField("seconds", JsonValue.Number(1.0))
+        JsonField("action", JsonValue.Text("wait")),
+        JsonField("seconds", JsonValue.Number(1.0))
       ]));
     case "playClip":
       JsonValue.Object(JsonObject.of([
-        new JsonField("action", JsonValue.Text("playClip")),
-        new JsonField("clip", JsonValue.Text("Wave")),
-        new JsonField("seconds", JsonValue.Number(1.0))
+        JsonField("action", JsonValue.Text("playClip")),
+        JsonField("clip", JsonValue.Text("Wave")),
+        JsonField("seconds", JsonValue.Number(1.0))
       ]));
     default:
       throw 'Unknown worker action "$action"';
@@ -329,18 +329,18 @@ class HumanWorkerKind implements ObjectKindProvider {
   public static function selectStep(id:String, index:Int):Void selectedStep.set(id, index);
 
   public static function command(scene:EditorScene, command:String):Bool {
-    var id = scene.selectedId;
+    final id = scene.selectedId;
     var data:WorkerObjectData;
     try data = current(scene, id) catch (_:Exception) return false;
-    var raw = switch Json.parse(data.job) {
+    final raw = switch Json.parse(data.job) {
       case Ok(Object(job)): job;
       case _: return false;
     };
-    var rawSteps = raw.array("steps");
+    final rawSteps = raw.array("steps");
     if (rawSteps == null) return false;
-    var steps = rawSteps.copy();
-    var stored = selectedStep.get(id);
-    var index:Int = stored ?? steps.length - 1;
+    final steps = rawSteps.copy();
+    final stored = selectedStep.get(id);
+    final index:Int = stored ?? steps.length - 1;
     switch command {
       case "scene.worker-add-step":
         steps.push(defaultStep("wait"));
@@ -351,51 +351,51 @@ class HumanWorkerKind implements ObjectKindProvider {
         selectedStep.set(id, Math.min(index, steps.length - 1).toInt());
       case "scene.worker-step-up":
         if (index <= 0 || index >= steps.length) return false;
-        var step = steps[index];
+        final step = steps[index];
         steps[index] = steps[index - 1];
         steps[index - 1] = step;
         selectedStep.set(id, index - 1);
       case "scene.worker-step-down":
         if (index < 0 || index >= steps.length - 1) return false;
-        var step = steps[index];
+        final step = steps[index];
         steps[index] = steps[index + 1];
         steps[index + 1] = step;
         selectedStep.set(id, index + 1);
       default:
         return false;
     }
-    var updated = withField(raw, "steps", JsonValue.List(steps));
+    final updated = withField(raw, "steps", JsonValue.List(steps));
     scene.setWorkerData(id, copy(data, HumanJobSpec.parse(Json.print(JsonValue.Object(updated))).toJson()));
     return true;
   }
 
   static function settings(category:String):PropertyDescriptorOptions {
-    var result = new PropertyDescriptorOptions {category, recordHistory = false};
+    final result = PropertyDescriptorOptions {category, recordHistory = false};
     return result;
   }
 
   static function readOnly(key:String, label:String, text:() -> String):PropertyDescriptor {
-    var options = settings("Job");
+    final options = settings("Job");
     options.readOnly = true;
-    return new PropertyDescriptor(key,
+    return PropertyDescriptor(key,
       label, PropertyType.Text, () -> PropertyValue.Text(text()), (_,
       _) -> {}, options);
   }
 
   public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> {
-    var result:Array<PropertyDescriptor> = [];
-    var yawOptions = settings("Transform");
+    final result:Array<PropertyDescriptor> = [];
+    final yawOptions = settings("Transform");
     yawOptions.unit = "°";
     yawOptions.step = 15.0;
-    result.push(new PropertyDescriptor(prefix + "worker-yaw", "Yaw", PropertyType.Float, () -> {
-      var item = scene.object(id);
+    result.push(PropertyDescriptor(prefix + "worker-yaw", "Yaw", PropertyType.Float, () -> {
+      final item = scene.object(id);
       if (item == null) throw "Worker no longer exists";
-      var q = item.rotation;
+      final q = item.rotation;
       if (q == null) return PropertyValue.Float(0.0);
       return PropertyValue.Float(Math.atan2(2 * (q[3] * q[2] + q[0] * q[1]),
         1 - 2 * (q[1] * q[1] + q[2] * q[2])) * 180.0 / Math.PI);
     }, (_, value) -> {
-      var degrees:Float = switch value {
+      final degrees:Float = switch value {
         case PropertyValue.Float(next):
           next;
         case PropertyValue.Int(next):
@@ -405,8 +405,8 @@ class HumanWorkerKind implements ObjectKindProvider {
       };
       scene.setWorkerYaw(id, degrees * Math.PI / 180.0);
     }, yawOptions));
-    var asset = settings("Worker");
-    result.push(new PropertyDescriptor(prefix + "worker-asset",
+    final asset = settings("Worker");
+    result.push(PropertyDescriptor(prefix + "worker-asset",
       "Character asset", PropertyType.Text, () -> PropertyValue.Text(current(scene,
       id).asset), (_,
       value) -> switch value {
@@ -417,13 +417,13 @@ class HumanWorkerKind implements ObjectKindProvider {
       }, asset));
     for (record in scene.records()) {
       if (record.id != id) {
-        var zoneId = record.id;
-        result.push(new PropertyDescriptor(prefix + "worker-zone-" + zoneId,
+        final zoneId = record.id;
+        result.push(PropertyDescriptor(prefix + "worker-zone-" + zoneId,
           "Zone: " + record.label, PropertyType.Bool, () -> PropertyValue.Bool(current(scene,
           id).zones.contains(zoneId)), (_,
           value) -> switch value {
             case PropertyValue.Bool(enabled):
-              var zones = current(scene, id).zones.copy();
+              final zones = current(scene, id).zones.copy();
               if (enabled && !zones.contains(zoneId)) zones.push(zoneId);
               if (!enabled) zones.remove(zoneId);
               scene.setWorkerData(id, copy(current(scene, id), null, null, zones));
@@ -434,12 +434,12 @@ class HumanWorkerKind implements ObjectKindProvider {
     }
     for (zoneId in current(scene, id).zones) {
       if (scene.object(zoneId) == null) {
-        var missingId = zoneId;
-        result.push(new PropertyDescriptor(prefix + "worker-missing-zone-" + missingId,
+        final missingId = zoneId;
+        result.push(PropertyDescriptor(prefix + "worker-missing-zone-" + missingId,
           "Missing zone: " + missingId, PropertyType.Bool, () -> PropertyValue.Bool(true), (_,
           value) -> switch value {
             case PropertyValue.Bool(false):
-              var zones = current(scene, id).zones.copy();
+              final zones = current(scene, id).zones.copy();
               zones.remove(missingId);
               scene.setWorkerData(id, copy(current(scene, id), null, null, zones));
             case PropertyValue.Bool(true):
@@ -458,11 +458,11 @@ class HumanWorkerKind implements ObjectKindProvider {
       }
     }
     if (spec != null && error == null) {
-      var visual = scene.workerVisuals.get(id);
+      final visual = scene.workerVisuals.get(id);
       if (visual != null) {
-        var warnings = HumanJobSpec.check(spec,
-          new WorkerSceneTargets(scene.records(), scene),
-          new HumanBody(visual.character));
+        final warnings = HumanJobSpec.check(spec,
+          WorkerSceneTargets(scene.records(), scene),
+          HumanBody(visual.character));
         if (warnings.length > 0) error = warnings.join("; ");
       }
     }
@@ -471,7 +471,7 @@ class HumanWorkerKind implements ObjectKindProvider {
       result.push(readOnly(prefix + "worker-error", "Job error", () -> jobError));
     }
     if (spec == null) {
-      result.push(new PropertyDescriptor(prefix + "worker-json",
+      result.push(PropertyDescriptor(prefix + "worker-json",
         "Job JSON", PropertyType.Text, () -> PropertyValue.Text(current(scene,
         id).job), (_,
         value) -> switch value {
@@ -482,15 +482,15 @@ class HumanWorkerKind implements ObjectKindProvider {
         }, settings("Job")));
       return workerProperties(scene, id, prefix, result);
     }
-    var loop = settings("Job");
-    result.push(new PropertyDescriptor(prefix + "worker-loop",
+    final loop = settings("Job");
+    result.push(PropertyDescriptor(prefix + "worker-loop",
       "Loop", PropertyType.Bool, () -> PropertyValue.Bool(parsed(scene,
       id).loop), (_,
       value) -> switch value {
         case PropertyValue.Bool(next):
-          var raw = JsonText.parse(current(scene, id).job, "the worker's job").asObject();
+          final raw = JsonText.parse(current(scene, id).job, "the worker's job").asObject();
           if (raw == null) throw "Worker job must be a JSON object";
-          var updated = withField(raw, "loop", JsonValue.Bool(next));
+          final updated = withField(raw, "loop", JsonValue.Bool(next));
           scene.setWorkerData(id,
             copy(current(scene, id), HumanJobSpec.parse(Json.print(JsonValue.Object(updated))).toJson()));
         default:
@@ -498,11 +498,11 @@ class HumanWorkerKind implements ObjectKindProvider {
       }, loop));
     // Choosing among steps needs at least two; a slider over one value has no range.
     if (spec.steps.length > 1) {
-      var stepSelect = settings("Job");
+      final stepSelect = settings("Job");
       stepSelect.minimum = 0;
       stepSelect.maximum = spec.steps.length - 1;
-      result.push(new PropertyDescriptor(prefix + "worker-step-index", "Selected step", PropertyType.Int, () -> {
-        var stored = selectedStep.get(id);
+      result.push(PropertyDescriptor(prefix + "worker-step-index", "Selected step", PropertyType.Int, () -> {
+        final stored = selectedStep.get(id);
         return PropertyValue.Int(stored ?? 0);
       }, (_, value) -> switch value {
         case PropertyValue.Int(index):
@@ -517,7 +517,7 @@ class HumanWorkerKind implements ObjectKindProvider {
 
   static function workerProperties(scene:EditorScene,
       id:String, prefix:String, fields:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
-    var all = ScenePropertyProvider.common(scene, id, prefix, fields);
+    final all = ScenePropertyProvider.common(scene, id, prefix, fields);
     return [for (field in all) if (field.id == prefix + "position-x" || field.id == prefix + "position-y"
       || field.id == prefix + "visible" || field.id == prefix + "name" || fields.contains(field)) field];
   }
@@ -528,13 +528,13 @@ class HumanWorkerKind implements ObjectKindProvider {
       prefix:String,
       index:Int,
       step:HumanJobStep):Void {
-    var category = 'Step ${index + 1}';
-    var action = step.action;
-    var actionOptions = settings(category);
+    final category = 'Step ${index + 1}';
+    final action = step.action;
+    final actionOptions = settings(category);
     actionOptions.options =
-      [for (name in ["walkTo", "pick", "place", "press", "wait", "playClip"]) new PropertyOption(name,
+      [for (name in ["walkTo", "pick", "place", "press", "wait", "playClip"]) PropertyOption(name,
       name)];
-    result.push(new PropertyDescriptor(prefix + 'worker-step-$index-action',
+    result.push(PropertyDescriptor(prefix + 'worker-step-$index-action',
       "Action", PropertyType.Enum, () -> PropertyValue.Enum(parsed(scene, id).steps[index].action), (_,
       value) -> switch value {
         case PropertyValue.Enum(next):
@@ -543,35 +543,35 @@ class HumanWorkerKind implements ObjectKindProvider {
           throw "Action requires a choice";
       }, actionOptions));
     if (action == "walkTo" || action == "press") {
-      var target = step.target;
-      var objectId = target?.object;
-      var mode = settings(category);
-      mode.options = [new PropertyOption("object", "Object"), new PropertyOption("point", "Point")];
-      result.push(new PropertyDescriptor(prefix + 'worker-step-$index-target-mode',
+      final target = step.target;
+      final objectId = target?.object;
+      final mode = settings(category);
+      mode.options = [PropertyOption("object", "Object"), PropertyOption("point", "Point")];
+      result.push(PropertyDescriptor(prefix + 'worker-step-$index-target-mode',
         "Target type", PropertyType.Enum,
         () -> {
-          var currentTarget = parsed(scene, id).steps[index].target;
+          final currentTarget = parsed(scene, id).steps[index].target;
           return PropertyValue.Enum(currentTarget != null && currentTarget.object != null ? "object" : "point");
         }, (_,
           value) -> switch value {
         case PropertyValue.Enum("object"):
-          var records = scene.records();
+          final records = scene.records();
           editStep(scene, id, index, "target", JsonValue.Object(JsonObject.of([
-            new JsonField("object", JsonValue.Text(records.length == 0 ? "object" : records[0].id))
+            JsonField("object", JsonValue.Text(records.length == 0 ? "object" : records[0].id))
           ])));
         case PropertyValue.Enum("point"):
           editStep(scene, id, index, "target", JsonValue.Object(JsonObject.of([
-            new JsonField("point", jsonPoints(action == "press" ? [0.0, 0.0, 1.0] : [0.0, 0.0]))
+            JsonField("point", jsonPoints(action == "press" ? [0.0, 0.0, 1.0] : [0.0, 0.0]))
           ])));
         default:
           throw "Target type requires object or point";
       }, mode));
       if (objectId != null) {
-        result.push(new PropertyDescriptor(prefix + 'worker-step-$index-target-object',
+        result.push(PropertyDescriptor(prefix + 'worker-step-$index-target-object',
           "Target object", PropertyType.Enum,
           () -> {
-            var currentTarget = parsed(scene, id).steps[index].target;
-            var obj = currentTarget?.object;
+            final currentTarget = parsed(scene, id).steps[index].target;
+            final obj = currentTarget?.object;
             return PropertyValue.Enum(obj ?? "");
           }, (_,
             value) -> switch value {
@@ -581,16 +581,16 @@ class HumanWorkerKind implements ObjectKindProvider {
             throw "Target object requires a choice";
         }, objectOptions(scene, category, objectId)));
         if (action == "press") {
-          var anchor = settings(category);
+          final anchor = settings(category);
           anchor.options = [
-            new PropertyOption("top", "Top"),
-            new PropertyOption("front", "Front"),
-            new PropertyOption("center", "Center")
+            PropertyOption("top", "Top"),
+            PropertyOption("front", "Front"),
+            PropertyOption("center", "Center")
           ];
-          result.push(new PropertyDescriptor(prefix + 'worker-step-$index-anchor',
+          result.push(PropertyDescriptor(prefix + 'worker-step-$index-anchor',
             "Anchor", PropertyType.Enum, () -> {
-              var currentTarget = parsed(scene, id).steps[index].target;
-              var value = currentTarget?.anchor;
+              final currentTarget = parsed(scene, id).steps[index].target;
+              final value = currentTarget?.anchor;
               return PropertyValue.Enum(value ?? "center");
             }, (_, value) -> switch value {
             case PropertyValue.Enum(next):
@@ -612,9 +612,9 @@ class HumanWorkerKind implements ObjectKindProvider {
         }
       }
       if (action == "walkTo") {
-        result.push(new PropertyDescriptor(prefix + 'worker-step-$index-via',
+        result.push(PropertyDescriptor(prefix + 'worker-step-$index-via',
           "Via points JSON", PropertyType.Text, () -> {
-            var via = parsed(scene, id).steps[index].via;
+            final via = parsed(scene, id).steps[index].via;
             return PropertyValue.Text(via == null ? "[]"
               : Json.print(JsonValue.List([for (pt in via) jsonPoints(pt)])));
           }, (_, value) -> switch value {
@@ -628,13 +628,13 @@ class HumanWorkerKind implements ObjectKindProvider {
       }
     }
     if (action == "pick" || action == "place") {
-      var field = action == "pick" ? "object" : "onto";
-      var chosen = action == "pick" ? step.object : step.onto;
-      result.push(new PropertyDescriptor(prefix + 'worker-step-$index-$field',
+      final field = action == "pick" ? "object" : "onto";
+      final chosen = action == "pick" ? step.object : step.onto;
+      result.push(PropertyDescriptor(prefix + 'worker-step-$index-$field',
         action == "pick" ? "Pick object" : "Place onto",
         PropertyType.Enum, () -> {
-          var cur = parsed(scene, id).steps[index];
-          var val = action == "pick" ? cur.object : cur.onto;
+          final cur = parsed(scene, id).steps[index];
+          final val = action == "pick" ? cur.object : cur.onto;
           return PropertyValue.Enum(val ?? "");
         }, (_,
           value) -> switch value {
@@ -658,13 +658,13 @@ class HumanWorkerKind implements ObjectKindProvider {
       }
     }
     if (action == "wait" || action == "playClip") {
-      var duration = settings(category);
+      final duration = settings(category);
       duration.minimum = 0;
       duration.step = 0.1;
-      result.push(new PropertyDescriptor(prefix + 'worker-step-$index-seconds',
+      result.push(PropertyDescriptor(prefix + 'worker-step-$index-seconds',
         "Seconds", PropertyType.Float,
         () -> {
-          var sec = parsed(scene, id).steps[index].seconds;
+          final sec = parsed(scene, id).steps[index].seconds;
           return PropertyValue.Float(sec ?? 0.0);
         }, (_,
           value) -> switch value {
@@ -677,9 +677,9 @@ class HumanWorkerKind implements ObjectKindProvider {
       }, duration));
     }
     if (action == "playClip") {
-      result.push(new PropertyDescriptor(prefix + 'worker-step-$index-clip',
+      result.push(PropertyDescriptor(prefix + 'worker-step-$index-clip',
         "Clip", PropertyType.Text, () -> {
-          var clip = parsed(scene, id).steps[index].clip;
+          final clip = parsed(scene, id).steps[index].clip;
           return PropertyValue.Text(clip ?? "");
         }, (_,
           value) -> switch value {

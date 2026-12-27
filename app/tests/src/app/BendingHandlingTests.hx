@@ -17,7 +17,7 @@ class BendingHandlingTests {
     var root = Files.workingDirectory().toString();
     while (!Files.metadata(root
       + "/manufacturing/machinekit/examples/press-brake/materia.handling.project.hxon").isOk()) {
-      var parent = ({var _p = Path.of(root).parent();
+      final parent = ({final _p = Path.of(root).parent();
       _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Could not locate Materia repository";
@@ -32,9 +32,10 @@ class BendingHandlingTests {
 
   /** No access overrides: every observation comes from a public application or runtime surface. */
   public static function run(root:String, check:(Bool, String) -> Void):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.handling.project.hxon";
-    var generated = MateriaProjectRunner.loadProject(manifest);
-    var project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
+    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.handling.project.hxon";
+    final generated = MateriaProjectRunner.loadProject(manifest);
+    final project = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld());
     defer {
       simulation.dispose();
       project.dispose();
@@ -43,21 +44,30 @@ class BendingHandlingTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(project.sensors, project.scene, project),
       'Bending handling builds: ${simulation.error}');
-    var mission = MissionSessionProvider.player(simulation),
-      stock = SheetStockSessionProvider.stock(simulation, "project:blank");
+    final mission = MissionSessionProvider.player(simulation);
+    final stock = SheetStockSessionProvider.stock(simulation, "project:blank");
     if (mission == null || stock == null) throw "Bending handling lost its mission or physical source stock";
-    var active = simulation.activeSession();
+    final active = simulation.activeSession();
     if (active == null) throw "Bending handling lost its shared native session";
-    var rootObject = stock.sheet.root, start = active.objectPose(rootObject);
+    final rootObject = stock.sheet.root;
+    final start = active.objectPose(rootObject);
     check(simulation.environmentObject(stock.id) == rootObject, "The stock retains its authored physical root");
     if (project.robotTools.length != 1) throw "Bending handling needs one grouped suction tool";
-    var record = project.robotTools[0], robot = mission.assemblyRobot();
-    var frame = robot.toolFrames.get(record.contact.occurrence);
+    final record = project.robotTools[0];
+    final robot = mission.assemblyRobot();
+    final frame = robot.toolFrames.get(record.contact.occurrence);
     if (frame == null) throw "Bending handling lost its mounted contact frame";
-    var arm = new robotkit.manipulation.Manipulator(robot.model, robot.model.links[0].id, frame.id);
-    var carrier = robot.part("project:" + record.contact.occurrence), indices = arm.jointIndices();
-    var minimumMargin = 1.0, intendedContacts = 0, collisions = 0, verifiedPickup = false;
-    var minimumJoint = "", minimumTime = 0.0, minimumPosition = 0.0, firstCollision = "";
+    final arm = robotkit.manipulation.Manipulator(robot.model, robot.model.links[0].id, frame.id);
+    final carrier = robot.part("project:" + record.contact.occurrence);
+    final indices = arm.jointIndices();
+    var minimumMargin = 1.0;
+    var intendedContacts = 0;
+    var collisions = 0;
+    var verifiedPickup = false;
+    var minimumJoint = "";
+    var minimumTime = 0.0;
+    var minimumPosition = 0.0;
+    var firstCollision = "";
     var pickupLift = 0.0;
     while (mission.completed < 4 && active.simulationTime() < 90.0) {
       simulation.step();
@@ -70,12 +80,13 @@ class BendingHandlingTests {
           "The grouped tool carries the authored sheet root after pickup");
         check(pickupLift > 0.075, "The sheet lifts from the source stock table");
       }
-      var measured = robot.runtime.snapshot();
+      final measured = robot.runtime.snapshot();
       if (measured.faultCode != 0 || measured.safety != RobotKitRuntimeConstants.RK_SAFETY_READY)
         throw 'Bending handling runtime fault ${measured.faultCode}, safety ${measured.safety}';
       for (index in 0...indices.length) {
-        var limit = arm.group.limitsOf(index), position = measured.q.get(indices[index]);
-        var margin = Math.min(position - limit.lower, limit.upper - position) / (limit.upper - limit.lower);
+        final limit = arm.group.limitsOf(index);
+        final position = measured.q.get(indices[index]);
+        final margin = Math.min(position - limit.lower, limit.upper - position) / (limit.upper - limit.lower);
         if (margin < minimumMargin) {
           minimumMargin = margin;
           minimumJoint = arm.group.jointIds[index];
@@ -108,12 +119,12 @@ class BendingHandlingTests {
         else {
           collisions++;
           if (firstCollision == "") {
-            var body = robot.model.links[contact.linkIndex].id;
+            final body = robot.model.links[contact.linkIndex].id;
             var other = contact.otherKind == robotkit.runtime.RobotContactOtherKind.RobotLink
               ? 'robot ${contact.otherRobot}, link ${contact.otherLink}' : 'object ${contact.otherObject}';
             if (contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) {
               for (visual in simulation.environmentVisualState()) {
-                var object = simulation.environmentObject(visual.id);
+                final object = simulation.environmentObject(visual.id);
                 if (object != null && object.handle.rawValue == contact.otherObject) other = visual.id;
               }
             }
@@ -130,18 +141,19 @@ class BendingHandlingTests {
     check(!SimulatedToolsSessionProvider.heldIds(simulation).contains(stock.id)
       && active.objectCarrier(rootObject).rawValue == 0,
       "The grouped tool releases the same authored sheet root onto the outfeed");
-    var model:Null<materia.project.SceneArtifactSuction> = record.suction;
+    final model:Null<materia.project.SceneArtifactSuction> = record.suction;
     if (record.sensor == null || model == null) throw "Bending handling lost its pressure model";
-    var pressure:Null<Float> = null, measured = robot.runtime.snapshot();
+    var pressure:Null<Float> = null;
+    final measured = robot.runtime.snapshot();
     for (index in 0...measured.sensors.length) {
-      var reading = measured.sensors.get(index);
+      final reading = measured.sensors.get(index);
       if (reading.sensorId == record.sensor && reading.values.length == 1) pressure = reading.values.get(0);
     }
     if (pressure == null) throw 'Bending handling lost its vacuum frame "${record.sensor}"';
     check(pressure < model.graspThresholdKpa,
       "The physical vacuum sensor confirms release below the authored grasp threshold");
     for (_ in 0...100) simulation.step();
-    var landed = stock.sheet.wallFrame(project.sheets[0].graph.walls[0].id);
+    final landed = stock.sheet.wallFrame(project.sheets[0].graph.walls[0].id);
     check(Math.abs(landed.translation().x - 0.950) < 0.0002
       && Math.abs(landed.translation().y + 0.500) < 0.0002
       && Math.abs(landed.translation().z - 0.800) < 0.0002,

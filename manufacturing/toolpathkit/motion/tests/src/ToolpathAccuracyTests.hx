@@ -10,23 +10,23 @@ import std.text.StringBuilder;
  **/
 class ToolpathAccuracyTests {
   public static function run():Int {
-    var blueprint =
-      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200,
+    final blueprint =
+      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 200,
       200)),
       0.05,
       0.5);
-    var cnc = new MotionCncRig("work", "x", "y", "z", 0.05, [0.02, 0.02, 0.0], 0.00001);
-    var binding = ToolpathTestSupport.cncBinding(cnc, blueprint);
+    final cnc = MotionCncRig("work", "x", "y", "z", 0.05, [0.02, 0.02, 0.0], 0.00001);
+    final binding = ToolpathTestSupport.cncBinding(cnc, blueprint);
     // The joints where the interpreter's start position is.
-    var start = binding.solver.solvePose(new spatialkit.Transform3(0.02, 0.02, 0.0),
+    final start = binding.solver.solvePose(spatialkit.Transform3(0.02, 0.02, 0.0),
       [for (_ in blueprint.model.joints) 0.0],
-      new motionkit.kinematics.IkTolerance(),
+      motionkit.kinematics.IkTolerance(),
       null);
     if (start == null) throw "the gantry reaches its start";
     var assertions = 0;
 
     // A full 1 mm radius circle about (20, 20) mm.
-    var circle = ToolpathTestSupport.compileCnc(binding,
+    final circle = ToolpathTestSupport.compileCnc(binding,
       cnc,
       "G21 G90 G17\nG1 F300 X21 Y20\nG2 X21 Y20 I-1 J0\nM2\n",
       start,
@@ -35,9 +35,9 @@ class ToolpathAccuracyTests {
     for (block in circle.blocks) {
       for (plan in block.plans) {
         for (step in 0...401) {
-          var pose = binding.solver.forward(plan.evaluate(plan.durationSeconds * step / 400).positions);
-          var radius = Math.sqrt(Math.pow(pose.x - 0.02, 2) + Math.pow(pose.y - 0.02, 2));
-          var onApproach = Math.abs(pose.y - 0.02) < 1e-9 && pose.x < 0.021 - 1e-9;
+          final pose = binding.solver.forward(plan.evaluate(plan.durationSeconds * step / 400).positions);
+          final radius = Math.sqrt(Math.pow(pose.x - 0.02, 2) + Math.pow(pose.y - 0.02, 2));
+          final onApproach = Math.abs(pose.y - 0.02) < 1e-9 && pose.x < 0.021 - 1e-9;
           if (!onApproach) worst = Math.max(worst, Math.abs(radius - 0.001));
         }
       }
@@ -47,14 +47,14 @@ class ToolpathAccuracyTests {
     assertions++;
 
     // A 96-gon of 2 mm radius blended at 10 um: 96 short sides and fillets, one path.
-    var gcode = new StringBuilder();
+    final gcode = StringBuilder();
     gcode.append("G21 G90 G17\nG1 F300 X22 Y20\nG64 P0.01\n");
     for (side in 1...97) {
-      var angle = 2 * Math.PI * side / 96;
+      final angle = 2 * Math.PI * side / 96;
       gcode.append('G1 X${20 + 2 * Math.cos(angle)} Y${20 + 2 * Math.sin(angle)}\n');
     }
     gcode.append("G61\nG1 X22.5 Y20\nM2\n");
-    var polygon = ToolpathTestSupport.compileCnc(binding, cnc, gcode.toString(), start, Int64.ofInt(20));
+    final polygon = ToolpathTestSupport.compileCnc(binding, cnc, gcode.toString(), start, Int64.ofInt(20));
     var plans = 0;
     for (block in polygon.blocks) plans += block.plans.length;
     polygon.dispose();

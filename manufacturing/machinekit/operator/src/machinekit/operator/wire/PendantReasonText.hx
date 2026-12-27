@@ -29,7 +29,7 @@ class PendantReasonText {
 
   public function encode():Bytes {
     check();
-    var out = Bytes.alloc(SIZE);
+    final out = Bytes.alloc(SIZE);
     var offset = 0;
     out.set(offset + 0, (index >> 0) & 0xFF);
     offset += 1;
@@ -46,7 +46,7 @@ class PendantReasonText {
 
   public static function decode(input:Bytes):PendantReasonText {
     if (input == null || input.length != SIZE) throw "PendantReasonText must be 24 bytes";
-    var value = new PendantReasonText();
+    final value = PendantReasonText();
     var offset = 0;
     var indexRaw = 0;
     indexRaw |= input.get(offset + 0) << 0;

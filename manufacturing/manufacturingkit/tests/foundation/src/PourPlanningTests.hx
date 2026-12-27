@@ -97,13 +97,16 @@ class PourPlanningTests {
     null,
     extra);
   static function schedule(report:PourAssessment):PourSchedule {
-    var result = report.schedule;
+    final result = report.schedule;
     if (result == null) throw "Expected a computed pour schedule";
     return result;
   }
   public static function run():Void {
-    var fill = cube(100000), recipe = composition(), equipment = mixer();
-    var result = PourPlanning.analyze("cast", fill, recipe, equipment), plan = schedule(result);
+    final fill = cube(100000);
+    final recipe = composition();
+    var equipment = mixer();
+    final result = PourPlanning.analyze("cast", fill, recipe, equipment);
+    final plan = schedule(result);
     near(result.totalMixMassKg, 2, "total mass comes from the existing corrected fill curve");
     check(plan.batches.length == 3, "capacity selects three batches");
     near(plan.batches[0].massKg, 0.7, "first batch usable capacity");
@@ -124,13 +127,14 @@ class PourPlanningTests {
     near(result.quantities.filter(q -> q.ingredientId == "resin")[0].massKg, 0.2, "resin quantity");
     near(result.quantities.filter(q -> q.ingredientId == "hardener")[0].massKg, 0.1, "hardener quantity");
     near(result.quantities.filter(q -> q.ingredientId == "aggregate")[0].massKg, 1.7, "aggregate quantity");
-    var dense = schedule(PourPlanning.analyze("cast", cube(100000, [for (i in 0...1001) i / 10.0]), recipe, equipment));
+    final dense = schedule(PourPlanning.analyze("cast", cube(100000, [for (i in 0...1001) i / 10.0]), recipe,
+      equipment));
     for (i in 0...plan.batches.length) {
       near(dense.batches[i].lowerHeightMm, plan.batches[i].lowerHeightMm, "dense level curve preserves batch start");
       near(dense.batches[i].upperHeightMm, plan.batches[i].upperHeightMm, "dense level curve preserves batch end");
     }
     equipment = withMixer(equipment, 10, null, null, 5);
-    var limited = schedule(PourPlanning.analyze("cast", fill, recipe, equipment));
+    final limited = schedule(PourPlanning.analyze("cast", fill, recipe, equipment));
     check(limited.batches.length == 8, "working time and following-batch arrival constrain capacity");
     near(limited.totalElapsedSeconds, 26, "working-time-constrained sequential timeline");
     check(limited.minimumWorkingTimeMarginSeconds >= 0,
@@ -143,7 +147,7 @@ class PourPlanningTests {
     check(schedule(PourPlanning.analyze("cast", fill, recipe, equipment)).batches.length == 1,
       "one batch does not reserve an unnecessary following-batch mixing cycle");
     equipment = withMixer(equipment, null, null, null, 3);
-    var impossible = PourPlanning.analyze("cast", fill, recipe, equipment);
+    final impossible = PourPlanning.analyze("cast", fill, recipe, equipment);
     check(impossible.schedule == null
       && impossible.validation.count(v -> v.status == ToolingCheckStatus.Fail) == 1,
       "impossible sequential handover fails explicitly");
@@ -157,12 +161,12 @@ class PourPlanningTests {
     check(missing.schedule == null
       && missing.validation.count(v -> v.status == ToolingCheckStatus.Pending) == 1,
       "unknown pour rate stays pending");
-    var unknown = withFillModel(cube(100000), FillModel.Brep);
-    var unsupported = PourPlanning.analyze("cast", unknown, recipe, mixer());
+    final unknown = withFillModel(cube(100000), FillModel.Brep);
+    final unsupported = PourPlanning.analyze("cast", unknown, recipe, mixer());
     check(unsupported.schedule == null
       && unsupported.validation.count(v -> v.status == ToolingCheckStatus.Unsupported) == 1,
       "non-box level inversion is never approximated by a line");
-    var stepped = FillAnalysis.analyze("cast",
+    final stepped = FillAnalysis.analyze("cast",
       "source",
       "fill-spec",
       [
@@ -176,11 +180,11 @@ class PourPlanningTests {
       9.80665,
       1000,
       null);
-    var small = mixer(0.0012, 0.01, 0.01);
-    var stepPlan = schedule(PourPlanning.analyze("cast", stepped, recipe, small));
+    final small = mixer(0.0012, 0.01, 0.01);
+    final stepPlan = schedule(PourPlanning.analyze("cast", stepped, recipe, small));
     near(stepPlan.batches[0].upperHeightMm, 5.5, "batch level inversion spans a real section-area event");
     near(stepPlan.batches[1].upperHeightMm, 8.5, "subsequent batch follows the larger area");
-    var trapped = FillAnalysis.analyze("cast",
+    final trapped = FillAnalysis.analyze("cast",
       "source",
       "fill-spec",
       [
@@ -195,8 +199,8 @@ class PourPlanningTests {
       9.80665,
       2,
       null);
-    var trapMixer = mixer(0.00004, 0.1, 0.1);
-    var trapPlan = PourPlanning.analyze("cast", trapped, recipe, trapMixer);
+    final trapMixer = mixer(0.00004, 0.1, 0.1);
+    final trapPlan = PourPlanning.analyze("cast", trapped, recipe, trapMixer);
     near(trapPlan.totalMixMassKg, 64 * 2400 / 1e9, "weighed quantities exclude the sealed air volume");
     near(schedule(trapPlan).batches[1].upperHeightMm,
       7.0 / 3,
@@ -204,8 +208,8 @@ class PourPlanningTests {
     check(!materia.tooling.ToolingValidation.ToolingReadiness.evaluate(trapped.validation.concat(trapPlan.validation))
       .ready,
       "a calculable batch proposal does not qualify a trapped casting");
-    var tooSmall = mixer(1e-12);
-    var bounded = PourPlanning.analyze("cast", fill, recipe, tooSmall);
+    final tooSmall = mixer(1e-12);
+    final bounded = PourPlanning.analyze("cast", fill, recipe, tooSmall);
     check(bounded.schedule == null
       && bounded.validation.count(v -> v.status == ToolingCheckStatus.Unsupported) == 1,
       "huge batch counts are bounded before integer conversion or allocation");
@@ -226,10 +230,10 @@ class PourPlanningTests {
     equipment = mixer(0);
     rejects(() -> PourPlanning.copyMixer(materia.project.CanonicalJson.toJsonValue(equipment)),
       "Invalid mixer capacity");
-    var times = cube(100000, [50]);
+    final times = cube(100000, [50]);
     times.levels[1] = withLevelTime(times.levels[1], 4);
     rejects(() -> PourPlanning.analyze("cast", times, recipe, mixer()), "Fill times disagree");
-    var raw = materia.casting.CastingRecordCodec.withField(mixer(), "capacityLitres", 1);
+    final raw = materia.casting.CastingRecordCodec.withField(mixer(), "capacityLitres", 1);
     rejects(() -> PourPlanning.copyMixer(raw), "Unexpected casting record fields");
     println('PourPlanningTests: $assertions assertions passed');
   }

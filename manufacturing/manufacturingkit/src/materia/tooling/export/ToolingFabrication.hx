@@ -81,7 +81,8 @@ class ToolingFabrication {
   public static function requirement(p:PanelPlan, marginMm:Float, materialId:String):SheetPartRequirement {
     p = PanelCodec.copy(p);
     if (!Math.isFinite(marginMm) || marginMm < 0) throw "Invalid panel blank margin";
-    var b = CastingProfileGeometry.bounds(PanelContours.outside(p)), s = p.stock;
+    final b = CastingProfileGeometry.bounds(PanelContours.outside(p));
+    final s = p.stock;
     return {
       id: p.id,
       revision: p.revision,
@@ -110,21 +111,26 @@ class ToolingFabrication {
     ToolingLoads.positive(width);
     ToolingLoads.positive(height);
     if (!Math.isFinite(kerf) || kerf < 0) throw "Invalid blank kerf";
-    var sorted = parts.copy();
+    final sorted = parts.copy();
     sorted.sort((a, b) -> {
-      var h = std.Comparison.compare(b.blankHeight, a.blankHeight);
+      final h = std.Comparison.compare(b.blankHeight, a.blankHeight);
       return h == 0 ? std.Comparison.compare(a.id, b.id) : h;
     });
-    var sheet = 1, x = 0.0, y = 0.0, row = 0.0, result:Array<BlankPlacement> = [];
+    var sheet = 1;
+    var x = 0.0;
+    var y = 0.0;
+    var row = 0.0;
+    final result:Array<BlankPlacement> = [];
     for (p in sorted) {
       var rotation = p.allowedRotations.contains(0) ? 0 : 90;
-      var w = rotation == 0 ? p.blankWidth : p.blankHeight, h = rotation == 0 ? p.blankHeight : p.blankWidth;
+      var w = rotation == 0 ? p.blankWidth : p.blankHeight;
+      var h = rotation == 0 ? p.blankHeight : p.blankWidth;
       if (w > width || h > height) {
         if (!p.allowedRotations.contains(90 - rotation)
           || h > width || w > height) {
           throw 'Panel blank exceeds sheet: ${p.id}';
         }
-        var temp = w;
+        final temp = w;
         w = h;
         h = temp;
         rotation = 90 - rotation;
@@ -152,8 +158,9 @@ class ToolingFabrication {
       authored:FabricationSpec,
       ?process:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport):FabricationPlan {
     CastingMoldPlanner.validate(p);
-    var s = FabricationSpecs.copy(authored), checks = p.validation.copy();
-    var eps = p.cores.length > 0;
+    final s = FabricationSpecs.copy(authored);
+    var checks = p.validation.copy();
+    final eps = p.cores.length > 0;
     checks.push(ToolingLoads.check("fabrication.materials.compatibility",
       [p.document.recipe.id],
       (eps || s.adhesiveContainsEPS != false) && s.solvent == StyreneBearing ? Fail : (s.solvent == Unknown
@@ -170,7 +177,7 @@ class ToolingFabrication {
     }
     checks.push(process?.compound
       ?? materia.tooling.process.CastingProcessAnalysis.compoundPending(p.document.input.id));
-    var loads = ToolingLoads.report(p, s);
+    final loads = ToolingLoads.report(p, s);
     checks = checks.concat(loads.validation);
     for (c in p.changeRequests) {
       checks.push(ToolingLoads.check("fabrication.change." + c.id,
@@ -193,9 +200,9 @@ class ToolingFabrication {
         "Datum support machining and bore-mask release require qualified shop setups.",
         []));
     }
-    var coupon = PanelCoupon.make(p.document.recipe.panel, s.couponClearancesMm, p.document.recipe.routerDiameter);
-    var hardware = p.document.recipe.hardware;
-    var locator = PanelJoints.pinBolt("locator-coupon",
+    final coupon = PanelCoupon.make(p.document.recipe.panel, s.couponClearancesMm, p.document.recipe.routerDiameter);
+    final hardware = p.document.recipe.hardware;
+    final locator = PanelJoints.pinBolt("locator-coupon",
       p.document.recipe.panel,
       hardware.fixturePinDiameter,
       p.document.recipe.jointClearance,
@@ -203,13 +210,13 @@ class ToolingFabrication {
       hardware.supportClearanceDiameter,
       hardware.fixtureSlotToolDiameter,
       p.document.recipe.minimumLigament);
-    var panels = [for (m in p.panels.members.concat(p.supportPanels)) m.panel].concat([
+    final panels = [for (m in p.panels.members.concat(p.supportPanels)) m.panel].concat([
       coupon.receiver,
       coupon.plug,
       locator.fixed,
       locator.moving
     ]);
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (panel in panels) {
       if (ids.exists(panel.id)) throw "Duplicate fabrication panel ID";
       ids.set(panel.id, true);
@@ -218,11 +225,12 @@ class ToolingFabrication {
         throw "Mixed panel stocks need separate blank layouts";
       }
     }
-    var requirements = [for (panel in panels) requirement(panel, s.blankMarginMm, s.sheetMaterialId)];
+    final requirements = [for (panel in panels) requirement(panel, s.blankMarginMm, s.sheetMaterialId)];
     requirements.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var placements = layout(requirements, p.document.recipe.panel.width, p.document.recipe.panel.height, s.blankKerfMm);
+    final placements = layout(requirements, p.document.recipe.panel.width, p.document.recipe.panel.height,
+      s.blankKerfMm);
     checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
-    var source = CastingMoldPlanner.fingerprint(p);
+    final source = CastingMoldPlanner.fingerprint(p);
     return {
       lengthUnit: "mm",
       sourceFingerprint: source,
@@ -275,11 +283,14 @@ class ToolingFabrication {
   }
 
   static function effortFrom(p:CastingMoldPlan, f:FabricationPlan):MoldEffortMetrics {
-    var panels = p.panels.members.concat(p.supportPanels), unique:Array<String> = [];
-    var blanks = 0.0, sheets = 0, eps = 0.0;
+    final panels = p.panels.members.concat(p.supportPanels);
+    final unique:Array<String> = [];
+    var blanks = 0.0;
+    var sheets = 0;
+    var eps = 0.0;
     for (m in panels) {
-      var panel = m.panel;
-      var key = ToolingCodec.canonical({
+      final panel = m.panel;
+      final key = ToolingCodec.canonical({
         stock: panel.stock,
         outline: PanelContours.outside(panel),
         operations: [for (op in panel.operations) {
@@ -290,20 +301,20 @@ class ToolingFabrication {
       if (!unique.contains(key)) unique.push(key);
     }
     // Exclude trial coupons from production effort, retain their layouts separately.
-    var production = f.panelRequirements.filter(r -> panels.any(m -> m.panel.id == r.partId));
+    final production = f.panelRequirements.filter(r -> panels.any(m -> m.panel.id == r.partId));
     for (r in production) blanks += r.blankWidth * r.blankHeight;
-    var layout = ToolingFabrication.layout(production,
+    final layout = ToolingFabrication.layout(production,
       p.document.recipe.panel.width,
       p.document.recipe.panel.height,
       f.spec.blankKerfMm);
     for (placement in layout) sheets = Math.max(sheets, placement.sheet).toInt();
     for (c in p.cores) {
       for (job in materia.tooling.casting.MoldCores.cuttingJobs(c)) {
-        var blank = job.cutting.block;
+        final blank = job.cutting.block;
         eps += blank.width * blank.depth * blank.height;
       }
     }
-    var mixVolume = CastHandling.resinVolume(p.document);
+    final mixVolume = CastHandling.resinVolume(p.document);
     return {
       panels: panels.length,
       uniquePanels: unique.length,

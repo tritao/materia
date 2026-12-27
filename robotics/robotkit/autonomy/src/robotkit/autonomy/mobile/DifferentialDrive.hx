@@ -10,19 +10,13 @@ import robotkit.mobile.Twist2;
  * the compiler derives both from the wheel joints' axes.
  */
 class DifferentialDrive implements DriveModel {
-  public final leftWheelJoint:Int;
-  public final rightWheelJoint:Int;
-  public final wheelRadius:Float;
-  public final trackWidth:Float;
-  public final leftDirection:Int;
-  public final rightDirection:Int;
 
-  public function new(leftWheelJoint:Int,
-      rightWheelJoint:Int,
-      wheelRadius:Float,
-      trackWidth:Float,
-      leftDirection:Int = 1,
-      rightDirection:Int = 1) {
+  public function new(public final leftWheelJoint:Int,
+      public final rightWheelJoint:Int,
+      public final wheelRadius:Float,
+      public final trackWidth:Float,
+      public final leftDirection:Int = 1,
+      public final rightDirection:Int = 1) {
     if (leftWheelJoint < 0 || rightWheelJoint < 0 || leftWheelJoint
       == rightWheelJoint) {
       throw "Differential drive requires two distinct non-negative wheel joint indices";
@@ -35,12 +29,6 @@ class DifferentialDrive implements DriveModel {
       || Math.abs(rightDirection) != 1) {
       throw "Differential drive wheel directions must be 1 or -1";
     }
-    this.leftDirection = leftDirection;
-    this.rightDirection = rightDirection;
-    this.leftWheelJoint = leftWheelJoint;
-    this.rightWheelJoint = rightWheelJoint;
-    this.wheelRadius = wheelRadius;
-    this.trackWidth = trackWidth;
   }
 
   public function constrain(twist:Twist2):Twist2 {
@@ -50,7 +38,7 @@ class DifferentialDrive implements DriveModel {
 
   public function maxCurvature():Float return 1.0e300;
 
-  public function createOdometry():Null<DifferentialOdometry> return new DifferentialOdometry(leftWheelJoint,
+  public function createOdometry():Null<DifferentialOdometry> return DifferentialOdometry(leftWheelJoint,
     rightWheelJoint,
     wheelRadius,
     trackWidth,
@@ -63,7 +51,7 @@ class DifferentialDrive implements DriveModel {
   public function targets(twist:Twist2):Array<JointTarget> {
     if (twist == null) throw "Differential drive requires a twist";
     rejectLateral(twist);
-    var halfTurnSpeed = twist.angular * trackWidth * 0.5;
+    final halfTurnSpeed = twist.angular * trackWidth * 0.5;
     return [
       JointTarget.velocity(leftWheelJoint, leftDirection * (twist.linear - halfTurnSpeed) / wheelRadius),
       JointTarget.velocity(rightWheelJoint, rightDirection * (twist.linear + halfTurnSpeed) / wheelRadius)

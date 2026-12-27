@@ -35,10 +35,10 @@ typedef VacuumGeneratorRow = {
  */
 class VacuumGenerator extends MachineComponent {
   public static inline final CUSTOM = "custom";
-  static final table = new machinekit.cache.Once<Catalog<VacuumGeneratorRow>>();
+  static final table = machinekit.cache.Once<Catalog<VacuumGeneratorRow>>();
 
   public static function catalog():Catalog<VacuumGeneratorRow> {
-    return table.get(() -> new Catalog("vacuum generator",
+    return table.get(() -> Catalog("vacuum generator",
       row -> row.designation,
       [{
         maker: "Schmalz",
@@ -74,8 +74,8 @@ class VacuumGenerator extends MachineComponent {
 
   /** The catalogue generator `designation`. */
   public static function model(designation:String):VacuumGenerator {
-    var row = catalog().get(designation);
-    return new VacuumGenerator(row.degreeOfEvacuationPercent, PushIn(4), PushIn(4), row);
+    final row = catalog().get(designation);
+    return VacuumGenerator(row.degreeOfEvacuationPercent, PushIn(4), PushIn(4), row);
   }
 
   /** The catalogue row it is, or null for a custom generator. */
@@ -91,13 +91,13 @@ class VacuumGenerator extends MachineComponent {
       || ratedVacuumKpa > 101.325)) {
       throw "Vacuum generator rating must be between 0 and 101.325 kPa";
     }
-    var ratingId = ratedVacuumKpa == null ? "" : '-V${Dimension.format(ratedVacuumKpa)}';
+    final ratingId = ratedVacuumKpa == null ? "" : '-V${Dimension.format(ratedVacuumKpa)}';
     super(row?.designation ?? 'VACUUM-GENERATOR$ratingId',
       row == null ? "Generic pneumatic vacuum generator" : '${row.maker} ${row.label} ejector',
       "aluminium 6061",
       row == null);
     if (isExactly(VacuumGenerator)) {
-      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
         .setToken("ratingsBasis", row == null ? "Assumed" : "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", row == null ? "" : catalog().metadata(row.designation).source)));
     }
@@ -119,24 +119,27 @@ class VacuumGenerator extends MachineComponent {
       required: false
     });
     addConversion("air", "vacuum");
-    addFacet(new VacuumActuatorFacet("air"));
-    addFacet(new VacuumSourceFacet(ratedVacuumKpa, "vacuum"));
+    addFacet(VacuumActuatorFacet("air"));
+    addFacet(VacuumSourceFacet(ratedVacuumKpa, "vacuum"));
     if (row != null) {
       setMaterial("plastic");
-      var x = row.widthMm, y = row.heightMm, z = row.envelopeLengthMm, m = row.massKg;
+      final x = row.widthMm;
+      final y = row.heightMm;
+      final z = row.envelopeLengthMm;
+      final m = row.massKg;
       declareMass(m,
-        new Vector(0, 0, z / 2),
-        new InertiaTensor(m * (y * y + z * z) / 12, 0, 0, m * (x * x + z * z) / 12, 0, m * (x * x + y * y) / 12));
+        Vector(0, 0, z / 2),
+        InertiaTensor(m * (y * y + z * z) / 12, 0, 0, m * (x * x + z * z) / 12, 0, m * (x * x + y * y) / 12));
     }
   }
 
   /** Its envelope box: width, depth and length along z from the mount. */
   function box():Array<Float> return row == null ? [18.0, 14, 30] : [row.widthMm, row.heightMm, row.envelopeLengthMm];
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
+    return recipeTypeCache.get(() -> ComponentType(
       "machinekit.pneumatic.vacuum-generator",
       [
         ComponentRecipeSupport.choice("model", [CUSTOM].concat(catalog().designations().copy()), CUSTOM),
@@ -145,14 +148,14 @@ class VacuumGenerator extends MachineComponent {
         .concat(ComponentRecipeSupport.interfaceParameters("vacuumInterface")),
       // A catalogue model's row sets every other input.
       v -> v.token("model") != CUSTOM
-        ? model(v.token("model")) : new VacuumGenerator(v.optionalNumber("ratedVacuumKpa"),
+        ? model(v.token("model")) : VacuumGenerator(v.optionalNumber("ratedVacuumKpa"),
         ComponentRecipeSupport.interfaceFrom(v, "airInterface"),
         ComponentRecipeSupport.interfaceFrom(v, "vacuumInterface")),
       true
     ).procured(v -> {
-      var model = v.token("model");
+      final model = v.token("model");
       if (model == CUSTOM) return Buy(null, null, null);
-      var row = catalog().get(model);
+      final row = catalog().get(model);
       return Buy(row.maker, row.designation, null);
     }).requiring(v -> {
       if (v.token("model") != CUSTOM) return [];
@@ -160,7 +163,7 @@ class VacuumGenerator extends MachineComponent {
         ComponentRecipeSupport.interfaceFrom(v, "airInterface"));
       terms = terms.concat(machinekit.component.Procurement.ProcurementCodec.port("vacuum",
         ComponentRecipeSupport.interfaceFrom(v, "vacuumInterface")));
-      var rating = v.optionalNumber("ratedVacuumKpa");
+      final rating = v.optionalNumber("ratedVacuumKpa");
       if (rating != null) {
         terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("ratedVacuum", "kPa",
           rating));
@@ -173,7 +176,7 @@ class VacuumGenerator extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(VacuumGenerator) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues {
-    var values = new machinekit.component.ComponentValues().set("ratedVacuumKpa",
+    final values = machinekit.component.ComponentValues().set("ratedVacuumKpa",
       ratedVacuumKpa
       == null ? machinekit.component.ComponentValue.Unset
       : machinekit.component.ComponentValue.Number(ratedVacuumKpa)).setToken("model",
@@ -188,7 +191,7 @@ class VacuumGenerator extends MachineComponent {
   /** Venturi body with its ports and the silencer on top (`PneumaticBodies.vacuumGenerator`). The envelope box is also the mass model. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var size = box();
+    final size = box();
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, size[0], size[1],
       size[2]) : machinekit.pneumatic.PneumaticBodies.vacuumGenerator(b, size[0], size[1], size[2]);
   }

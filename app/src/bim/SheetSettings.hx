@@ -57,7 +57,7 @@ class BackgroundExport implements Observable {
   /** Runs `work` on a worker thread and delivers `done` on the thread that polls `events`. */
   public function run(events:EventPump, label:String, escaping work:() -> Result<Void, String>,
       escaping done:(Result<Void, String>) -> Void):Void
-    runOn(new EventPumpScheduler(events), label, work, done);
+    runOn(EventPumpScheduler(events), label, work, done);
 
   /** Reports a written file. `changed` says that its source was edited after the export started. */
   public static function saved(path:String, changed:Bool):String
@@ -90,7 +90,7 @@ class SheetSettings implements Observable {
   public var steelFraming = false;
 
   /** The export of this building that is running. There is one at a time, whichever panel started it. */
-  public final exports = new BackgroundExport();
+  public final exports = BackgroundExport();
 
   /** What to show while a file of this building is exported, and "" otherwise. */
   public var exportLabel:String {
@@ -200,7 +200,8 @@ class SheetSettings implements Observable {
   public function reconcile(old:Plan, next:Plan):Void {
     exported = "";
     pendingDimStart = null;
-    final before = current(old), after = current(next);
+    final before = current(old);
+    final after = current(next);
     if (after == null || before == null) {
       load(next, active);
       return;
@@ -237,7 +238,7 @@ class SheetSettings implements Observable {
   }
 
   public function apply(editor:ArchitectureSession):Bool {
-    final details = new SheetDetails(drawnBy, checkedBy, status);
+    final details = SheetDetails(drawnBy, checkedBy, status);
     if (!editor.create(SheetEdit.update(editor.plan, active, number, title, paper, portrait, details))) return false;
     load(editor.plan, active);
     editor.sheetCamera.fit();

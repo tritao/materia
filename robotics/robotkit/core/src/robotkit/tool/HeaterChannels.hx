@@ -15,7 +15,6 @@ class HeaterChannels implements ToolChannels {
   public static inline final TARGET_KEEPS_ON_STOP:Bool = true;
   public static inline final FAN_KEEPS_ON_STOP:Bool = true;
 
-  public final target:String;
   public final fan:Null<String>;
   /**
    * Null is a temperature controller; otherwise command/fullScale is duty.
@@ -23,21 +22,20 @@ class HeaterChannels implements ToolChannels {
    */
   public final openLoopFullScale:Null<Float>;
 
-  public function new(target:String, ?fan:String, ?openLoopFullScale:Float) {
+  public function new(public final target:String, ?fan:String, ?openLoopFullScale:Float) {
     if (openLoopFullScale != null && (!(openLoopFullScale > 0) || !Math.isFinite(openLoopFullScale)))
       throw "An open-loop heater needs a positive finite full scale";
     if (fan != null && fan == target) throw "A heater's target and fan channels must be distinct";
-    this.target = target;
     this.fan = fan;
     this.openLoopFullScale = openLoopFullScale;
   }
 
   public function declarations():Array<ProcessChannelDeclaration> {
-    var result = [
-      new ProcessChannelDeclaration(target, ProcessEventValue.Analog(0.0),
+    final result = [
+      ProcessChannelDeclaration(target, ProcessEventValue.Analog(0.0),
         openLoopFullScale == null && TARGET_KEEPS_ON_STOP)
     ];
-    if (fan != null) result.push(new ProcessChannelDeclaration(fan, ProcessEventValue.Analog(0.0), FAN_KEEPS_ON_STOP));
+    if (fan != null) result.push(ProcessChannelDeclaration(fan, ProcessEventValue.Analog(0.0), FAN_KEEPS_ON_STOP));
     return result;
   }
 }

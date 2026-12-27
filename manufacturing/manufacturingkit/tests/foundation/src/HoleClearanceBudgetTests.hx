@@ -58,7 +58,7 @@ class HoleClearanceBudgetTests {
     limits: h.limits
   };
   static function withFrameXY(f:AssemblyFrame, x:Float,
-      y:Float):AssemblyFrame return new AssemblyFrame(x, y, f.z, f.qx, f.qy, f.qz,
+      y:Float):AssemblyFrame return AssemblyFrame(x, y, f.z, f.qx, f.qy, f.qz,
     f.qw);
   static function withManufacturing(m:materia.casting.InsertManufacturing,
       ?holeRoutes:Array<{holeId:String, route:InsertHoleRoute}>,
@@ -98,7 +98,7 @@ class HoleClearanceBudgetTests {
       };
 
   public static function run():Void {
-    var both = [InsertHoleRoute.BeforeCasting, InsertHoleRoute.TransferAfterCasting];
+    final both = [InsertHoleRoute.BeforeCasting, InsertHoleRoute.TransferAfterCasting];
     var source = budget();
     check(switch HoleClearanceBudgets.choose(source, both) {
       case UsePreCast(margin):
@@ -160,7 +160,7 @@ class HoleClearanceBudgetTests {
     try HoleClearanceBudgets.choose(budget(),
       [InsertHoleRoute.BeforeCasting, InsertHoleRoute.BeforeCasting]) catch (e:Exception) error = '$e';
     check(error.contains("Duplicate"), "route permissions are unique");
-    var requirement:materia.casting.InsertMountHoleRequirement = {
+    final requirement:materia.casting.InsertMountHoleRequirement = {
       holeId: "rail-mount-1",
       componentPath: "xyStage/railYLeft",
       componentFingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("test rail recipe")).toHex(),
@@ -170,10 +170,10 @@ class HoleClearanceBudgetTests {
       permittedRoutes: both,
       budget: budget()
     };
-    var copied = InsertMountHoleRequirements.copy([requirement]);
+    final copied = InsertMountHoleRequirements.copy([requirement]);
     check(copied[0].componentPath == requirement.componentPath && copied[0].connectorFrame.z == 35,
       "placed component and connector lineage survive the strict codec");
-    var hole:InsertHole = {
+    final hole:InsertHole = {
       id: "rail-mount-1",
       frame: F.fromRotationMatrix(0, 200, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
       diameter: 3.3,
@@ -222,14 +222,14 @@ class HoleClearanceBudgetTests {
       requirement
     ]))) catch (e:Exception) error = '$e';
     check(error.contains("Duplicate mounting-hole"), "one requirement per source hole");
-    var changed = materia.casting.CastingRecordCodec.withField(InsertMountHoleRequirements.records([requirement])[0],
+    final changed = materia.casting.CastingRecordCodec.withField(InsertMountHoleRequirements.records([requirement])[0],
       "future", true);
     error = "";
     try InsertMountHoleRequirements.snapshot(std.json.JsonValue.List([changed])) catch (e:Exception) error = '$e';
     check(error != "", "unknown mounting requirement fields are rejected");
     holes = materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue([hole]));
-    var material =
+    final material =
       materia.casting.InsertMaterial.InsertMaterials.specification(materia.casting.InsertMaterial.C45Bright);
     var manufacturing = withManufacturing(materia.casting.InsertManufacturing.InsertManufacturingCodec.draft(material),
       [{holeId: hole.id, route: InsertHoleRoute.BeforeCasting}],
@@ -253,7 +253,7 @@ class HoleClearanceBudgetTests {
     check(job.holeBudgets.length == 1
       && job.holeBudgets[0].status == "pass" && job.holeBudgets[0].route == InsertHoleRoute.BeforeCasting,
       "source budget drives the manufacturing report");
-    var pendingReq = withRequirementBudget(manufacturing.mountingRequirements[0],
+    final pendingReq = withRequirementBudget(manufacturing.mountingRequirements[0],
       withBudget(manufacturing.mountingRequirements[0].budget,
       Unresolved("machiningErrorMm"),
       Unresolved("requiredMarginMm")));
@@ -268,12 +268,12 @@ class HoleClearanceBudgetTests {
     job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
     check(job.holeBudgets[0].status == "pending" && job.holeBudgets[0].missingInputs.contains("machiningErrorMm"),
       "post-cast proposal retains unresolved guide accuracy");
-    var transfer = job.operations.filter(operation -> operation.kind
+    final transfer = job.operations.filter(operation -> operation.kind
       == materia.tooling.casting.InsertManufacturingPlan.InsertOperationKind.TransferDrill);
     check(transfer.length == 1
       && materia.tooling.casting.InsertManufacturingPlan.instructions(transfer[0]).join(" ").contains("guide bushing"),
       "transfer operation names the bushing and swarf protection");
-    var before = materia.casting.InsertStages.holes({
+    final before = materia.casting.InsertStages.holes({
       body: insert.body,
       holes: holes,
       origin: insert.origin,
@@ -282,7 +282,7 @@ class HoleClearanceBudgetTests {
     },
       materia.casting.InsertStages.InsertStage.BeforeCasting);
     check(before.length == 0, "proposed transfer holes never enter pre-cast geometry");
-    var raw = materia.casting.CastingRecordCodec
+    final raw = materia.casting.CastingRecordCodec
       .withoutField(materia.casting.InsertManufacturing.InsertManufacturingCodec.record(manufacturing),
       "mountingRequirements");
     error = "";

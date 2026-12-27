@@ -9,14 +9,14 @@ import machinekit.standard.SocketHeadCapScrew;
 
 class MotorMountValidation {
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception(message);
+    if (!ok) throw Exception(message);
   }
 
   static function direct(screw:SocketHeadCapScrew, reverse:Bool):MachineAssembly {
     final motor = NemaStepper.model("17HS19-1684S1");
-    final assembly = new MachineAssembly();
+    final assembly = MachineAssembly();
     assembly.addComponent("c1", motor);
-    assembly.addComponent("c2", new MotorPlate(motor, 6));
+    assembly.addComponent("c2", MotorPlate(motor, 6));
     assembly.addComponent("c3", screw);
     if (reverse) {
       assembly.addMate("d2", "fixed", "c3", "head", "c2", "bolt1");
@@ -31,7 +31,7 @@ class MotorMountValidation {
   public static function run(binding:RecipeContract, source:String):Void {
     for (model in ["17HS19-1684S1", "23HS22-2804S"]) {
       final motor = NemaStepper.model(model);
-      final plate = new MotorPlate(motor, 6);
+      final plate = MotorPlate(motor, 6);
       check(plate.boltBoreDiameter() == motor.mountScrew(10).clearanceDiameter(Medium),
         "Plate clearance disagrees with motor hardware for " + model);
     }

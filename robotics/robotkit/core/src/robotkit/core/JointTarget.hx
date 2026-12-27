@@ -5,33 +5,27 @@ class JointTarget {
   /** Maximum targets accepted by the fixed-size RobotRuntime ABI. */
   public static inline final MAX_BATCH_SIZE:Int = 64;
 
-  public final joint:Int;
-  public final mode:JointTargetMode;
-  public final target:Float;
   /** Servo terms, used only in Servo mode, in the joint's SI units. */
   public private(set) var servoVelocity:Float = 0.0;
   public private(set) var stiffness:Float = 0.0;
   public private(set) var damping:Float = 0.0;
   public private(set) var feedforward:Float = 0.0;
 
-  public function new(joint:Int, mode:JointTargetMode, target:Float) {
+  public function new(public final joint:Int, public final mode:JointTargetMode, public final target:Float) {
     if (joint < 0 || joint >= MAX_BATCH_SIZE) throw 'Invalid joint target index $joint';
     if (mode == null) throw "Joint target mode is required";
     if (!Math.isFinite(target)) throw "Joint target must be finite";
-    this.joint = joint;
-    this.mode = mode;
-    this.target = target;
   }
 
-  public static function position(joint:Int, target:Float):JointTarget return new JointTarget(joint,
+  public static function position(joint:Int, target:Float):JointTarget return JointTarget(joint,
     JointTargetMode.Position,
     target);
 
-  public static function velocity(joint:Int, target:Float):JointTarget return new JointTarget(joint,
+  public static function velocity(joint:Int, target:Float):JointTarget return JointTarget(joint,
     JointTargetMode.Velocity,
     target);
 
-  public static function effort(joint:Int, target:Float):JointTarget return new JointTarget(joint,
+  public static function effort(joint:Int, target:Float):JointTarget return JointTarget(joint,
     JointTargetMode.Effort,
     target);
 
@@ -50,7 +44,7 @@ class JointTarget {
       || stiffness < 0.0 || damping < 0.0) {
       throw "Servo terms must be finite, with non-negative stiffness and damping";
     }
-    var result = new JointTarget(joint, JointTargetMode.Servo, position) {
+    final result = JointTarget(joint, JointTargetMode.Servo, position) {
       servoVelocity = velocity,
       stiffness,
       damping,
@@ -64,7 +58,7 @@ class JointTarget {
     servoVelocity,
     stiffness,
     damping,
-    feedforward) : new JointTarget(joint,
+    feedforward) : JointTarget(joint,
     mode,
     target);
 
@@ -74,8 +68,8 @@ class JointTarget {
       || values.length > MAX_BATCH_SIZE) {
       throw 'Joint target batch must contain 1..$MAX_BATCH_SIZE targets';
     }
-    var seen = new Map<Int, Bool>();
-    var result:Array<JointTarget> = [];
+    final seen = Map<Int, Bool>();
+    final result:Array<JointTarget> = [];
     for (value in values) {
       if (value == null) throw "Joint target batch cannot contain null values";
       if (seen.exists(value.joint)) throw 'Joint target batch contains joint ${value.joint} more than once';

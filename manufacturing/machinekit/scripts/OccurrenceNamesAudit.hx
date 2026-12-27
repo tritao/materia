@@ -11,13 +11,13 @@ class OccurrenceNamesAudit {
   static function check(name:String, machine:MachineAssembly, failures:Array<String>):Void {
     checked++;
     try {
-      var definition = machine.definition();
+      final definition = machine.definition();
       occurrences += definition.occurrences.length;
       OccurrenceNames.requireReadable([for (entry in definition.occurrences) entry.id]);
     } catch (error:Exception) failures.push(name + ": " + '$error');
   }
   public static function main():Void {
-    var failures:Array<String> = [];
+    final failures:Array<String> = [];
     var hobber:Null<FlexsplineHobber> = null;
     for (name in BomExport.names()) {
       var machine:MachineAssembly;
@@ -28,11 +28,11 @@ class OccurrenceNamesAudit {
       check(name, machine, failures);
       if (name == "flexspline-hobber" && machine is FlexsplineHobber) hobber = machine;
     }
-    check("rke92-vise", new machinekit.milling.Rke92Vise(), failures);
-    check("zpp96-workholding", new machinekit.milling.ZppWorkholding(), failures);
-    check("zpp52-workholding", new machinekit.milling.ZppWorkholding(60, 60, false), failures);
-    check("cnc-router-belt", new CncRouterFixture(true), failures);
-    check("cnc-router-folded-z", new CncRouterFixture(false, true), failures);
+    check("rke92-vise", machinekit.milling.Rke92Vise(), failures);
+    check("zpp96-workholding", machinekit.milling.ZppWorkholding(), failures);
+    check("zpp52-workholding", machinekit.milling.ZppWorkholding(60, 60, false), failures);
+    check("cnc-router-belt", CncRouterFixture(true), failures);
+    check("cnc-router-folded-z", CncRouterFixture(false, true), failures);
     if (hobber == null) {
       failures.push("Enclosure naming audit has no hobber source");
     }

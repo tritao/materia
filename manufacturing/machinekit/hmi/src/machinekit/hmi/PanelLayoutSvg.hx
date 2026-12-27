@@ -27,8 +27,9 @@ class PanelLayoutSvg {
       px:(Float) -> String,
       py:(Float) -> String,
       len:(Float) -> String):String {
-    var r = FootprintGeometry.resolve(f);
-    var cx = x + r.dx, cy = y + r.dy;
+    final r = FootprintGeometry.resolve(f);
+    final cx = x + r.dx;
+    final cy = y + r.dy;
     return switch r.shape {
       case Circle(d):
         '<circle cx="${px(cx)}" cy="${py(cy)}" r="${len(d / 2)}" $style/>';
@@ -40,18 +41,19 @@ class PanelLayoutSvg {
   }
 
   public static function render(layout:PanelLayout, scale:Float = 4.0, ?marks:Array<SvgMark>):String {
-    var w = layout.width * scale, h = layout.height * scale;
+    final w = layout.width * scale;
+    final h = layout.height * scale;
     function px(x:Float):String return '${((x + layout.width / 2) * scale).roundTo(1)}';
     function py(y:Float):String return '${((layout.height / 2 - y) * scale).roundTo(1)}';
     function len(v:Float):String return '${(v * scale).roundTo(1)}';
-    var out = [
+    final out = [
       '<svg xmlns="http://www.w3.org/2000/svg" width="$w" height="$h" viewBox="0 0 $w $h" font-family="sans-serif" font-size="10">',
       '<rect width="$w" height="$h" fill="#f4f4f4" stroke="#222"/>',
       '<rect x="${px(-layout.usableHalfWidth())}" y="${py(layout.usableHalfHeight())}" width="${len(layout.usableHalfWidth() * 2)}" height="${len(layout.usableHalfHeight() * 2)}" fill="none" stroke="#888" stroke-dasharray="2 2"/>'
     ];
     for (c in layout.controls) out.push(shape(c.body(), c.x, c.y, 'fill="#e2e2e2" stroke="#bbb"', px, py, len));
     for (c in layout.controls) {
-      var colour = c.source() == "assumed" ? "#c60" : "#06a";
+      final colour = c.source() == "assumed" ? "#c60" : "#06a";
       out.push(shape(c.keepOut(), c.x, c.y, 'fill="none" stroke="$colour" stroke-dasharray="4 3"', px, py, len));
       out.push(shape(c.cutout(), c.x, c.y, 'fill="#fff" stroke="$colour"', px, py, len));
       for (hole in c.holes())
@@ -60,7 +62,7 @@ class PanelLayoutSvg {
     }
     if (marks != null) {
       for (m in marks) {
-        var fill = m.filled ? "#090" : "#fff";
+        final fill = m.filled ? "#090" : "#fff";
         if (m.height > 0)
           out.push('<rect x="${px(m.x - m.size / 2)}" y="${py(m.y + m.height / 2)}" width="${len(m.size)}" height="${len(m.height)}" fill="$fill" stroke="#090"/>');
         else out.push('<circle cx="${px(m.x)}" cy="${py(m.y)}" r="${len(m.size / 2)}" fill="$fill" stroke="#090"/>');

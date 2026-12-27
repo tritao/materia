@@ -10,7 +10,8 @@ class StairDrawing {
     final first = s.strips[0];
     final firstVisible = upper && first.start == first.run ? last : 0;
     for (i in 0...s.strips.length) {
-      final f = s.strips[i], p = f.part;
+      final f = s.strips[i];
+      final p = f.part;
       final start = upper ? f.start : 0;
       if (start >= f.run) continue;
       final cross = f.vertical ? p.x : p.y;
@@ -39,7 +40,8 @@ class StairDrawing {
           if (piece.role == "winder") {
             final path = piece.path;
             for (j in [0, path.length - 1]) {
-              final a = path[j], b = path[(j + 1) % path.length];
+              final a = path[j];
+              final b = path[(j + 1) % path.length];
               if (a.u != b.u && a.z != b.z) draw(a.u, a.z, b.u, b.z, false);
             }
           }
@@ -77,7 +79,8 @@ class StairDrawing {
       if (p.role == "rail") {
         if (p.strip < 0) {
           if (upper) {
-            final a = p.path[0].u, b = p.path[1].u;
+            final a = p.path[0].u;
+            final b = p.path[1].u;
             for (cross in [p.low, p.high]) {
               if (p.vertical) draw(cross, a, cross, b, true);
               else draw(a, cross, b, cross, true);
@@ -88,7 +91,8 @@ class StairDrawing {
         final f = s.strips[p.strip];
         if (upper && f.start == f.run) continue;
         final a = upper && p.strip != 1 ? f.at(f.start) : p.path[0].u;
-        final b = p.path[1].u, cross = (p.low + p.high) / 2;
+        final b = p.path[1].u;
+        final cross = (p.low + p.high) / 2;
         if (p.vertical) draw(cross, a, cross, b, true);
         else draw(a, cross, b, cross, true);
       }

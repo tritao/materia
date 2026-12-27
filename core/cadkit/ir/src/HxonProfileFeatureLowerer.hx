@@ -78,7 +78,7 @@ class HxonProfileFeatureLowerer {
       final ymax = planeOrigin.y + hy + Math.max(startVec.y, endVec.y);
       final zmin = planeOrigin.z - hz + Math.min(startVec.z, endVec.z);
       final zmax = planeOrigin.z + hz + Math.max(startVec.z, endVec.z);
-      state.loweredFeatures.push(new BlueprintFeature(toolId, "box", [
+      state.loweredFeatures.push(BlueprintFeature(toolId, "box", [
         "x" => Number(xmax - xmin, "length"),
         "y" => Number(ymax - ymin, "length"),
         "z" => Number(zmax - zmin, "length"),
@@ -94,13 +94,13 @@ class HxonProfileFeatureLowerer {
         ymax: ymax,
         zmin: zmin,
         zmax: zmax,
-        faceHoles: new Map()
+        faceHoles: Map()
       });
     } else if (prof.isCircle && !isPad && !isPocket && !hasDraft) {
       final radius = prof.width;
       final fromVal = symmetric ? -amount * 0.5 : 0.0;
       final toVal = symmetric ? amount * 0.5 : amount;
-      state.loweredFeatures.push(new BlueprintFeature(toolId, "cylinder", [
+      state.loweredFeatures.push(BlueprintFeature(toolId, "cylinder", [
         "radius" => Number(radius, "length"),
         "from" => Number(fromVal, "length"),
         "to" => Number(toVal, "length"),
@@ -136,7 +136,7 @@ class HxonProfileFeatureLowerer {
         featFields.set("length", Number(prof.width, "length"));
         featFields.set("width", Number(prof.height, "length"));
       }
-      state.loweredFeatures.push(new BlueprintFeature(toolId, "extrude", featFields));
+      state.loweredFeatures.push(BlueprintFeature(toolId, "extrude", featFields));
     } else {
       final signedNormalDir = FeatureGraphCurveOps.dot3(extrudeDir, planeNormal) >= 0.0 ? 1.0 : -1.0;
       final nudge = isPocket ? 0.02 : (isPad ? 0.01 : 0.0);
@@ -160,11 +160,11 @@ class HxonProfileFeatureLowerer {
       if (prof.holes.length > 0) {
         featFields.set("holes", List([for (holeLoop in prof.holes) HxonLowererValues.encodePoint2DList(holeLoop)]));
       }
-      state.loweredFeatures.push(new BlueprintFeature(toolId, "extrude", featFields));
+      state.loweredFeatures.push(BlueprintFeature(toolId, "extrude", featFields));
     }
 
     if ((isPad || isPocket) && supportSolidId != null) {
-      state.loweredFeatures.push(new BlueprintFeature(featId, isPad ? "fuse" : "cut", [
+      state.loweredFeatures.push(BlueprintFeature(featId, isPad ? "fuse" : "cut", [
         "first" => Text(supportSolidId),
         "second" => Text(toolId)
       ]));
@@ -270,7 +270,7 @@ class HxonProfileFeatureLowerer {
     if (rzHoles.length > 0) {
       revFields.set("holes", List([for (holeLoop in rzHoles) HxonLowererValues.encodePoint2DList(holeLoop)]));
     }
-    state.loweredFeatures.push(new BlueprintFeature(featId, "revolve", revFields));
+    state.loweredFeatures.push(BlueprintFeature(featId, "revolve", revFields));
     return true;
   }
 
@@ -278,7 +278,7 @@ class HxonProfileFeatureLowerer {
     final secRefs = HxonLowererValues.fieldRefList(node, "sections");
     if (secRefs == null || secRefs.length < 2 || secRefs.length > FeatureGraphOpCode.MAX_LOFT_SECTIONS) return false;
 
-    final seenSec = new Map<String, Bool>();
+    final seenSec = Map<String, Bool>();
     final profiles:Array<LoweredProfile2D> = [];
     for (key in secRefs) {
       if (seenSec.exists(key)) return false;
@@ -334,7 +334,7 @@ class HxonProfileFeatureLowerer {
     if (!inc && !dec) return false;
 
     final ruled = HxonLowererValues.resolveBool(state.eval, '$prefix.ruled', false);
-    state.loweredFeatures.push(new BlueprintFeature(featId, "loft", [
+    state.loweredFeatures.push(BlueprintFeature(featId, "loft", [
       "sections" => List(sectionValues),
       "ruled" => Boolean(ruled),
       "x" => Number(baseOrigin.x, "length"),
@@ -424,7 +424,7 @@ class HxonProfileFeatureLowerer {
         for (h in prof.holes) HxonLowererValues.encodePoint2DList(projectToSweepFrame(h))
       ]));
     }
-    state.loweredFeatures.push(new BlueprintFeature(featId, "sweep", sweepFields));
+    state.loweredFeatures.push(BlueprintFeature(featId, "sweep", sweepFields));
     return true;
   }
 
@@ -526,7 +526,7 @@ class HxonProfileFeatureLowerer {
       helixFields.set("boolean", Text(PartFeatureSemantics.booleanOpToken(boolOp)));
       state.consumed.set(targetId, true);
     }
-    state.loweredFeatures.push(new BlueprintFeature(featId, "helix", helixFields));
+    state.loweredFeatures.push(BlueprintFeature(featId, "helix", helixFields));
     return true;
   }
 
@@ -611,7 +611,7 @@ class HxonProfileFeatureLowerer {
       ribFields.set("axis", List([Number(pl.nx, ""), Number(pl.ny, ""), Number(pl.nz, "")]));
     }
 
-    state.loweredFeatures.push(new BlueprintFeature(featId, "rib", ribFields));
+    state.loweredFeatures.push(BlueprintFeature(featId, "rib", ribFields));
     return true;
   }
 }

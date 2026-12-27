@@ -11,8 +11,8 @@ class PurchasedRotaryTable extends MachineAssembly implements PrecisionRotaryAxi
   public final rotor:PurchasedRotaryPart;
   public function new(?values:ComponentValues) {
     super();
-    body = new PurchasedRotaryPart(values);
-    rotor = new PurchasedRotaryPart(body.values().copy().setToken("variant", "rotor"));
+    body = PurchasedRotaryPart(values);
+    rotor = PurchasedRotaryPart(body.values().copy().setToken("variant", "rotor"));
     addComponent("housing", body);
     addComponent("platen", rotor);
     addMemberConnector("housing",
@@ -24,7 +24,7 @@ class PurchasedRotaryTable extends MachineAssembly implements PrecisionRotaryAxi
       "rotation",
       "platen",
       "axis",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       0,
       {
         lower: null,

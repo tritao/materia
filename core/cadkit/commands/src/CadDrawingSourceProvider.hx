@@ -14,13 +14,8 @@ import projectkit.commands.ProjectCommandHandler;
  * `projectkit.commands.DrawingCommandHandler` (`cad.export_drawing`).
  */
 class CadDrawingSourceProvider implements DrawingSourceProvider {
-  final cad:CadCommandHandler;
-  final project:ProjectCommandHandler;
 
-  public function new(cad:CadCommandHandler, project:ProjectCommandHandler) {
-    this.cad = cad;
-    this.project = project;
-  }
+  public function new(final cad:CadCommandHandler, final project:ProjectCommandHandler) {}
 
   public function resolvePart():Null<DrawingPartInput> {
     final doc = cad.document;
@@ -60,7 +55,7 @@ class CadDrawingSourceProvider implements DrawingSourceProvider {
     if (projDoc == null) return null;
     return switch projDoc.origin {
       case Scene(sceneData):
-        final partById = new Map<String, SceneArtifactPart>();
+        final partById = Map<String, SceneArtifactPart>();
         for (p in sceneData.parts) partById.set(p.id, p);
         final items:Array<{
           part:SceneArtifactPart,

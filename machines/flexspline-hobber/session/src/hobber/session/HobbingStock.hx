@@ -34,7 +34,6 @@ class HobbingStock implements std.Disposable {
   public private(set) var collisions:Int = 0;
   public private(set) var report:String = "Cutting";
   final centerMetres:Array<Float>;
-  final config:SceneArtifactHobbing;
   final initialBand:GeometryData;
   final cupBody:Null<GeometryData>;
   var displayedBand:GeometryData;
@@ -51,35 +50,36 @@ class HobbingStock implements std.Disposable {
   var streamStarted = false;
   var streamStopped = false;
   /** RingStock coordinates are mm; the centred scene-geometry offset is explicitly metres. */
-  public function new(config:SceneArtifactHobbing, centerMetres:Array<Float>) {
-    this.config = config;
+  public function new(final config:SceneArtifactHobbing, centerMetres:Array<Float>) {
     this.centerMetres = centerMetres.copy();
-    spec = new GearSpec(config.module, config.teeth, config.width, new Involute(config.pressureAngle));
-    hob = new HobDesign(ConjugateRack.of(spec.profile()), config.starts, config.outside, config.gashes);
+    spec = GearSpec(config.module, config.teeth, config.width, Involute(config.pressureAngle));
+    hob = HobDesign(ConjugateRack.of(spec.profile()), config.starts, config.outside, config.gashes);
     stock = RingStock.fromGearBlank(spec, config.wall, config.radialStep, config.axialStep);
     stock.setThreads(1);
-    var span = Math.ceil(config.length / (2 * hob.axialPitch)) + 2;
-    sweep = new HobbingSweep(hob, -span, span, config.tolerance);
-    var distance = spec.pitchRadius() + hob.pitchDiameter / 2;
-    var half = Math.acos(Math.max(-1,
+    final span = Math.ceil(config.length / (2 * hob.axialPitch)) + 2;
+    sweep = HobbingSweep(hob, -span, span, config.tolerance);
+    final distance = spec.pitchRadius() + hob.pitchDiameter / 2;
+    final half = Math.acos(Math.max(-1,
       Math.min(1, (distance - stock.grid.radiusMax) / (config.outside / 2)))) + Math.abs(hob.rake) + 0.01;
-    stream = new HobbingStream(stock, sweep, Math.min(Math.PI / 2 - 1e-6, half));
+    stream = HobbingStream(stock, sweep, Math.min(Math.PI / 2 - 1e-6, half));
     // HB10 assumed effective edge width; changing it requires force calibration.
-    forces = new HobbingForces(stock, spec.pitchRadius(), spec.form.pressureAngle(), 1);
+    forces = HobbingForces(stock, spec.pitchRadius(), spec.form.pressureAngle(), 1);
     stream.onPass = (pass, start, end) -> {
       forces.afterPass(pass, start, end, config.outside / 2);
     };
-    preview = new RingPreviewWorker(stock);
+    preview = RingPreviewWorker(stock);
     maxBytes = stock.bytes() + forces.retainedBytes();
     initialBand = buildRingGeometry(stock.contour(), stock, centerMetres);
     displayedBand = initialBand;
-    var height = config.cupLength, thickness = config.cupEndThickness;
+    final height = config.cupLength;
+    final thickness = config.cupEndThickness;
     if (height == null) {
       cupBody = null;
     }
     else {
       if (height == null) throw "Invalid cup body dimensions";
-      var cupHeight:Float = height, end:Float = thickness ?? 2;
+      final cupHeight:Float = height;
+      final end:Float = thickness ?? 2;
       if (!Math.isFinite(cupHeight) || end <= 0 || cupHeight <= config.width + end) throw "Invalid cup body dimensions";
       cupBody = HobbingCupDisplay.body(stock.grid.radiusMin,
         spec.rootRadius(),
@@ -100,7 +100,7 @@ class HobbingStock implements std.Disposable {
     // spindle readiness, then retain every sample through the cut, even if speed later drops out of the ready band.
     streamStarted = streamStarted || spindleReady;
     if (streamStarted && !streamStopped) {
-      var previous = lastMaster;
+      final previous = lastMaster;
       if (previous != null && axes.b < previous - 1e-8 && axes.x > stock.grid.radiusMax + config.outside / 2) {
         stream.finish();
         streamStopped = true;
@@ -112,7 +112,7 @@ class HobbingStock implements std.Disposable {
     maxBytes = Math.max(maxBytes, stock.bytes() + forces.retainedBytes());
     // Independent circular fixture separating planes, evaluated at measured coordinates.
     if (axes.x - config.outside / 2 < spec.rootRadius() - config.wall - 0.025) collisions++;
-    var lowest = axes.z - Math.abs(axes.y * Math.sin(axes.a))
+    final lowest = axes.z - Math.abs(axes.y * Math.sin(axes.a))
       - config.length / 2 * Math.abs(Math.sin(axes.a)) - config.outside / 2 * Math.abs(Math.cos(axes.a));
     if (lowest < -55) collisions++;
   }
@@ -123,8 +123,8 @@ class HobbingStock implements std.Disposable {
     try {
       // The coarse preview grid cannot resolve the generating root transition.
       // This is an explicitly limited diagnostic profile, never a full active-profile acceptance.
-      var diagnostic = config.tolerance >= 0.001;
-      var inspection:Null<GearInspection> = diagnostic ? new GearInspection(spec, spec.pitchRadius()) : null;
+      final diagnostic = config.tolerance >= 0.001;
+      final inspection:Null<GearInspection> = diagnostic ? GearInspection(spec, spec.pitchRadius()) : null;
       measurement = GearMeasurement.fromRings(stock, spec, inspection);
       if (diagnostic) {
         measurement.warnings
@@ -133,7 +133,7 @@ class HobbingStock implements std.Disposable {
     } catch (e:Exception) {
       measurementFailure = '$e';
     }
-    var m = measurement;
+    final m = measurement;
     report =
       'Cycle ${seconds.roundTo(3)} s · sync ${(sync*648000/Math.PI).roundTo(3)} arcsec · fixture contacts $collisions\n'
       + '${stream.passes} gash windows · ${stream.poses} poses · peak ${stream.peakFrames} buffered samples · ${Math.round(maxBytes/1024)} KiB stock';
@@ -160,8 +160,8 @@ class HobbingStock implements std.Disposable {
     }
   }
   static function traceText(trace:GearTrace):String {
-    var values:Array<String> = [];
-    var stride = Math.max(1, Math.floor(trace.filtered.length / 16)).toInt();
+    final values:Array<String> = [];
+    final stride = Math.max(1, Math.floor(trace.filtered.length / 16)).toInt();
     var i = 0;
     while (i < trace.filtered.length) {
       values.push('${trace.filtered[i].roundTo(3)}');
@@ -177,7 +177,7 @@ class HobbingStock implements std.Disposable {
       lastPreviewTime = stream.lastTime;
       finalPreview = false;
     }
-    var mesh = preview.take();
+    final mesh = preview.take();
     if (mesh != null) {
       displayedBand = ringGeometry(mesh);
       cutGeometry = null;
@@ -201,14 +201,14 @@ class HobbingStock implements std.Disposable {
   static function buildRingGeometry(mesh:stockkit.StockMesh,
       stock:RingStock,
       centerMetres:Array<Float>):GeometryData {
-    var positions = Bytes.alloc(mesh.vertexCount * 12);
+    final positions = Bytes.alloc(mesh.vertexCount * 12);
     for (i in 0...mesh.vertexCount) {
       for (axis in 0...3) {
         positions.setFloat(i * 12 + axis * 4,
           LengthUnit.mmToMetres(mesh.positions.getFloat(i * 12 + axis * 4)) - centerMetres[axis]);
       }
     }
-    var g = new GeometryData();
+    final g = GeometryData();
     g.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, mesh.vertexCount, 12);
     g.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, mesh.normals, mesh.vertexCount, 12);
     g.addStream(NksceneVertexSemantic.Color0, NksceneVertexFormat.Unorm8x4, mesh.colors, mesh.vertexCount, 4);

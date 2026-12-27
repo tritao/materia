@@ -30,7 +30,7 @@ class MoveTool implements SketchTool {
     }
     x = event.x;
     y = event.y;
-    try move = new SketchMove(sketch, solved, ids, x, y, event.shift)
+    try move = SketchMove(sketch, solved, ids, x, y, event.shift)
     catch (failure:Exception) message = failure.message;
   }
 
@@ -57,5 +57,5 @@ class MoveTool implements SketchTool {
     return pending;
   }
   public function key(editor:SketchEditor, key:String):Bool return false;
-  public function preview():SketchPreview return new SketchPreview();
+  public function preview():SketchPreview return SketchPreview();
 }

@@ -9,10 +9,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 
 /** Compiled RobotKit model plus the semantic logical-axis view. */
 class MotionSystemBlueprint {
-  public final model:RobotModel;
-  public final runtime:RobotRuntimeBlueprint;
   public final axes:Array<MotionAxisBlueprint>;
-  public final fixedTimestepSeconds:Float;
   /** Smooth replacement lead in owner periods; defaults to two. */
   public var replacementMarginOwnerPeriods:Int = 2;
   /** Optional measured upper bound for homing command/observation response, in seconds. */
@@ -23,26 +20,23 @@ class MotionSystemBlueprint {
   /** Owner period used for replacement lead; defaults to fixedTimestepSeconds. */
   public var replacementOwnerPeriodSeconds:Float;
 
-  public function new(model:RobotModel,
-      runtime:RobotRuntimeBlueprint,
+  public function new(public final model:RobotModel,
+      public final runtime:RobotRuntimeBlueprint,
       axes:Array<MotionAxisBlueprint>,
-      fixedTimestepSeconds:Float = 0.01) {
+      public final fixedTimestepSeconds:Float = 0.01) {
     if (model == null || runtime == null) throw "Motion system needs a robot model and runtime blueprint";
     if (axes == null || axes.length == 0) throw "Motion system needs at least one logical axis";
     if (!Math.isFinite(fixedTimestepSeconds)
       || fixedTimestepSeconds <= 0.0) {
       throw "Motion system timestep must be finite and positive";
     }
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (axis in axes) {
       if (axis == null) throw "Motion system cannot contain a null axis";
       if (ids.exists(axis.id)) throw 'Motion system contains duplicate axis "${axis.id}"';
       ids.set(axis.id, true);
     }
-    this.model = model;
-    this.runtime = runtime;
     this.axes = axes.copy();
-    this.fixedTimestepSeconds = fixedTimestepSeconds;
     this.replacementOwnerPeriodSeconds = fixedTimestepSeconds;
   }
 
@@ -55,15 +49,15 @@ class MotionSystemBlueprint {
       revision:Int = 1,
       fixedTimestepSeconds:Float = 0.01):MotionSystemBlueprint {
     if (model == null || axes == null) throw "Motion system needs a model and axes";
-    var mapped:Array<MotionAxisBlueprint> = [];
+    final mapped:Array<MotionAxisBlueprint> = [];
     for (axis in axes) {
       if (axis == null || axis.hasExplicitMapping) {
         mapped.push(axis);
         continue;
       }
-      var ratios:Array<Float> = [];
-      var offsets:Array<Float> = [];
-      var transmitted:Array<Bool> = [];
+      final ratios:Array<Float> = [];
+      final offsets:Array<Float> = [];
+      final transmitted:Array<Bool> = [];
       var found = 0;
       for (jointId in axis.jointIds) {
         var selected:Null<robotkit.model.Actuator> = null;
@@ -94,11 +88,12 @@ class MotionSystemBlueprint {
           }
         }
       }
-      var scales = [for (_ in axis.jointIds) 1.0];
-      var jointOffsets = [for (_ in axis.jointIds) 0.0];
-      var resolved = [for (index in 0...axis.jointIds.length) index == 0];
+      final scales = [for (_ in axis.jointIds) 1.0];
+      final jointOffsets = [for (_ in axis.jointIds) 0.0];
+      final resolved = [for (index in 0...axis.jointIds.length) index == 0];
       if (found > 0 && transmitted[0]) {
-        var referenceRatio = ratios[0], referenceOffset = offsets[0];
+        final referenceRatio = ratios[0];
+        final referenceOffset = offsets[0];
         // Equating actuator coordinates gives q_i = o_i + (r_0/r_i)*(q_0-o_0).
         for (index in 0...ratios.length) {
           if (transmitted[index]) {
@@ -111,8 +106,8 @@ class MotionSystemBlueprint {
       var coupled = false;
       for (_ in 0...axis.jointIds.length) {
         for (coupling in model.couplings) {
-          var leader = axis.jointIds.indexOf(coupling.leader);
-          var follower = axis.jointIds.indexOf(coupling.follower);
+          final leader = axis.jointIds.indexOf(coupling.leader);
+          final follower = axis.jointIds.indexOf(coupling.follower);
           if (leader < 0 || follower < 0) continue;
           // A joint that sums several leaders (a CoreXY motor) moves with no one axis: it maps to none.
           var terms = 0;
@@ -140,7 +135,7 @@ class MotionSystemBlueprint {
         .length) {
         if (!resolved[index]) throw 'Motion axis "${axis.id}" has an unmapped joint "${axis.jointIds[index]}"';
       }
-      mapped.push(new MotionAxisBlueprint(axis.id,
+      mapped.push(MotionAxisBlueprint(axis.id,
         axis.jointIds,
         axis.lowerLimit,
         axis.upperLimit,
@@ -150,8 +145,8 @@ class MotionSystemBlueprint {
         scales,
         jointOffsets));
     }
-    return new MotionSystemBlueprint(model,
-      RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile(), revision),
+    return MotionSystemBlueprint(model,
+      RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile(), revision),
       mapped,
       fixedTimestepSeconds);
   }

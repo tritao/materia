@@ -39,12 +39,12 @@ class SketchExternalsSmoke {
   // ---- Helpers --------------------------------------------------------------------------------------------
 
   static function heron(a:Float, b:Float, c:Float):Float {
-    var s = (a + b + c) / 2;
+    final s = (a + b + c) / 2;
     return Math.sqrt(s * (s - a) * (s - b) * (s - c));
   }
 
   static function solvedOf(feature:ConstrainedSketchFeature):SolvedSketch {
-    var result = feature.solvedSketch();
+    final result = feature.solvedSketch();
     if (result == null)
       throw "SketchExternalsSmoke: expected solved sketch";
     return result;
@@ -53,9 +53,11 @@ class SketchExternalsSmoke {
   /** The edge of `shape` between two points (either way round), or null. The caller closes it. */
   static function edgeBetween(shape:Shape, a:Array<Float>, b:Array<Float>):Null<Shape> {
     for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-      var edge = shape.subshape(CadKit.ShapeKind.Edge, index);
-      var p = edge.positionAt(0), q = edge.positionAt(1);
-      var forward = close(p, a) && close(q, b), backward = close(p, b) && close(q, a);
+      final edge = shape.subshape(CadKit.ShapeKind.Edge, index);
+      final p = edge.positionAt(0);
+      final q = edge.positionAt(1);
+      final forward = close(p, a) && close(q, b);
+      final backward = close(p, b) && close(q, a);
       if (forward || backward)
         return edge;
       edge.close();
@@ -79,20 +81,20 @@ class SketchExternalsSmoke {
     sketch:ConstrainedSketchFeature,
     width:cadkit.parametric.NamedParameter
   } {
-    var document = new Document();
-    var box = document.add(BlockFeature.corner(6, 6, 4));
-    var width = document.defineParameter("w", 6);
+    final document = Document();
+    final box = document.add(BlockFeature.corner(6, 6, 4));
+    final width = document.defineParameter("w", 6);
     width.bind(box.x);
     document.setOutput(box);
     document.recompute();
-    var feature = document.add(new ConstrainedSketchFeature(new ConstrainedSketch()));
-    var shape = box.currentShape();
-    var edge = need(edgeBetween(shape ?? throw new Exception("Missing shape"), [0, 0, 0], [6, 0, 0]),
+    final feature = document.add(ConstrainedSketchFeature(ConstrainedSketch()));
+    final shape = box.currentShape();
+    final edge = need(edgeBetween(shape ?? throw Exception("Missing shape"), [0, 0, 0], [6, 0, 0]),
       "front bottom edge");
-    var id = feature.addExternalEdge(box, edge, "reference");
+    final id = feature.addExternalEdge(box, edge, "reference");
     edge.close();
     expect(id == "x0", "the first external is x0: " + id);
-    feature.addPoint(new SketchPoint("q", 3, 4.5));
+    feature.addPoint(SketchPoint("q", 3, 4.5));
     feature.addEntity(SketchEntity.line("base", "x0.a", "x0.b"));
     feature.addEntity(SketchEntity.line("right", "x0.b", "q"));
     feature.addEntity(SketchEntity.line("left", "q", "x0.a"));
@@ -105,41 +107,41 @@ class SketchExternalsSmoke {
   // ---- Projection of curves --------------------------------------------------------------------------------
 
   static function projection():Void {
-    var plane = Plane.XY();
+    final plane = Plane.XY();
     // A line, in millimetres and in inches (the sketch's unit).
-    var line = Curve.line(new Vector(2, 3, 0), new Vector(12, 3, 0));
-    var projected = ExternalProjection.edge(line.shape, plane, 1);
+    final line = Curve.line(Vector(2, 3, 0), Vector(12, 3, 0));
+    final projected = ExternalProjection.edge(line.shape, plane, 1);
     expect(projected.shape == "line" && projected.x0 == 2 && projected.y1 == 3 && projected.x1 == 12,
       "a line projects to a line");
     near(ExternalProjection.edge(line.shape, plane, 25.4).x1, 12 / 25.4, "in inches");
     // Off the plane, the projection drops straight down onto it.
-    var raised = ExternalProjection.edge(Curve.line(new Vector(2, 3, 7), new Vector(12, 4, 9)).shape, plane, 1);
+    final raised = ExternalProjection.edge(Curve.line(Vector(2, 3, 7), Vector(12, 4, 9)).shape, plane, 1);
     expect(raised.x0 == 2 && raised.y0 == 3 && raised.x1 == 12 && raised.y1 == 4,
       "a raised line projects onto the plane");
     // An edge along the plane's normal is a point.
     var refused = false;
-    try ExternalProjection.edge(Curve.line(new Vector(1, 1, 0), new Vector(1, 1, 5)).shape, plane,
+    try ExternalProjection.edge(Curve.line(Vector(1, 1, 0), Vector(1, 1, 5)).shape, plane,
       1) catch (error:Exception) refused = '$error'.contains("projects to a point");
     expect(refused, "an edge perpendicular to the plane is refused, with a reason");
     // Arcs: centre, radius and direction.
-    var counter = ExternalProjection.edge(Curve.arc(new Vector(5, 0, 0), new Vector(0, 5, 0),
-      new Vector(-5, 0, 0)).shape, plane, 1);
+    final counter = ExternalProjection.edge(Curve.arc(Vector(5, 0, 0), Vector(0, 5, 0),
+      Vector(-5, 0, 0)).shape, plane, 1);
     expect(counter.shape == "arc" && !counter.clockwise && Math.abs(counter.radius - 5) < 1e-9
       && Math.abs(counter.cx) < 1e-9 && Math.abs(counter.cy) < 1e-9, "a counterclockwise arc");
-    var clockwise = ExternalProjection.edge(Curve.arc(new Vector(5, 0, 0), new Vector(0, -5, 0),
-      new Vector(-5, 0, 0)).shape, plane, 1);
+    final clockwise = ExternalProjection.edge(Curve.arc(Vector(5, 0, 0), Vector(0, -5, 0),
+      Vector(-5, 0, 0)).shape, plane, 1);
     expect(clockwise.clockwise, "and a clockwise one");
     // Seen from below, the same arc turns the other way.
-    var below = ExternalProjection.edge(Curve.arc(new Vector(5, 0, 0), new Vector(0, 5, 0), new Vector(-5, 0, 0)).shape,
-      new Plane(new Vector(0, 0, 0), Vector.X(), new Vector(0, 0, -1)), 1);
+    final below = ExternalProjection.edge(Curve.arc(Vector(5, 0, 0), Vector(0, 5, 0), Vector(-5, 0, 0)).shape,
+      Plane(Vector(0, 0, 0), Vector.X(), Vector(0, 0, -1)), 1);
     expect(below.clockwise, "an arc seen from the other side of the plane reverses");
     // A circle tilted to the plane is an ellipse: not supported, and said so.
     var tilted = false;
-    try ExternalProjection.edge(Curve.circle(2, new Plane(new Vector(), Vector.X(), Vector.Y())).shape, plane,
+    try ExternalProjection.edge(Curve.circle(2, Plane(Vector(), Vector.X(), Vector.Y())).shape, plane,
       1) catch (error:Exception) tilted = '$error'.contains("ellipse");
     expect(tilted, "a tilted circle is refused as an ellipse");
     var spline = false;
-    try ExternalProjection.edge(Curve.spline([new Vector(0, 0, 0), new Vector(1, 2, 0), new Vector(3, 1, 0)]).shape,
+    try ExternalProjection.edge(Curve.spline([Vector(0, 0, 0), Vector(1, 2, 0), Vector(3, 1, 0)]).shape,
       plane, 1) catch (error:Exception) spline = '$error'.contains("only lines, circles and arcs");
     expect(spline, "a spline is refused");
   }
@@ -147,12 +149,14 @@ class SketchExternalsSmoke {
   // ---- Following the model ---------------------------------------------------------------------------------
 
   static function following():Void {
-    var setup = triangle(), document = setup.document, feature = setup.sketch;
+    final setup = triangle();
+    final document = setup.document;
+    final feature = setup.sketch;
     document.recompute();
     near(document.result().area(), heron(6, 5, 6), "the triangle on the box's edge");
     expect(feature.lastDiagnostic != null && feature.lastDiagnostic.status != "redundant",
       "the hidden constraints are never reported");
-    var external = ext(feature, "x0");
+    final external = ext(feature, "x0");
     expect(external.state == "linked" && external.mode == "reference", "the external is linked");
     // The sketch's own geometry uses the external's points, so resizing the box moves the triangle.
     setup.width.set(8);
@@ -160,7 +164,7 @@ class SketchExternalsSmoke {
     near(document.result().area(), heron(8, 5, 6), "after the box is widened", 1e-6);
     near(solvedOf(feature).x("x0.b"), 8, "the projected end follows the model");
     // The projected line is construction: only the user's line bounds the profile.
-    var entities = feature.sketch().entities();
+    final entities = feature.sketch().entities();
     expect([for (entity in entities) if (entity.id == "x0" && entity.construction) entity].length == 1,
       "a reference external is construction geometry");
     setup.width.set(6);
@@ -172,23 +176,23 @@ class SketchExternalsSmoke {
   }
 
   static function circles():Void {
-    var document = new Document();
-    var cylinder = document.add(CylinderAlongFeature.upZ(3, 5));
-    var radius = document.defineParameter("r", 3);
+    final document = Document();
+    final cylinder = document.add(CylinderAlongFeature.upZ(3, 5));
+    final radius = document.defineParameter("r", 3);
     radius.bind(cylinder.radius);
     document.setOutput(cylinder);
     document.recompute();
-    var feature = document.add(new ConstrainedSketchFeature(new ConstrainedSketch()));
+    final feature = document.add(ConstrainedSketchFeature(ConstrainedSketch()));
     var rim:Null<Shape> = null;
-    var shape:Shape = cylinder.currentShape() ?? throw new Exception("Missing shape");
+    final shape:Shape = cylinder.currentShape() ?? throw Exception("Missing shape");
     for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-      var edge = shape.subshape(CadKit.ShapeKind.Edge, index);
+      final edge = shape.subshape(CadKit.ShapeKind.Edge, index);
       if (edge.curveKind() == CadKit.CurveKind.Circle && Math.abs(edge.positionAt(0).get_z()) < 1e-9 && rim == null)
         rim = edge;
       else
         edge.close();
     }
-    var found = need(rim, "bottom circle");
+    final found = need(rim, "bottom circle");
     feature.addExternalEdge(cylinder, found, "reference");
     found.close();
     // A user circle about the projected centre.
@@ -197,7 +201,7 @@ class SketchExternalsSmoke {
     document.setOutput(feature);
     document.recompute();
     near(document.result().area(), Math.PI * 4, "the inner circle, about the projected centre");
-    var solved = solvedOf(feature);
+    final solved = solvedOf(feature);
     near(solved.radius("x0"), 3, "the projected circle has the cylinder's radius");
     expect(feature.lastDiagnostic != null && feature.lastDiagnostic.status == "fully-constrained",
       "and holds still: " + (feature.lastDiagnostic?.status ?? ""));
@@ -206,11 +210,11 @@ class SketchExternalsSmoke {
     near(solvedOf(feature).radius("x0"), 4.5, "it follows a change of radius");
     near(document.result().area(), Math.PI * 4, "the user's circle is unaffected");
     // A sketch seen edge-on cannot show the circle: it is an ellipse, and the error says so.
-    var side = document.add(new ConstrainedSketchFeature(new ConstrainedSketch(Plane.XZ())));
-    var again:Shape = cylinder.currentShape() ?? throw new Exception("Missing recomputed shape");
+    final side = document.add(ConstrainedSketchFeature(ConstrainedSketch(Plane.XZ())));
+    final again:Shape = cylinder.currentShape() ?? throw Exception("Missing recomputed shape");
     var circle:Null<Shape> = null;
     for (index in 0...again.subshapeCount(CadKit.ShapeKind.Edge)) {
-      var edge = again.subshape(CadKit.ShapeKind.Edge, index);
+      final edge = again.subshape(CadKit.ShapeKind.Edge, index);
       if (edge.curveKind() == CadKit.CurveKind.Circle && circle == null)
         circle = edge;
       else
@@ -225,7 +229,9 @@ class SketchExternalsSmoke {
   }
 
   static function undoAndSave():Void {
-    var setup = triangle(), document = setup.document, feature = setup.sketch;
+    final setup = triangle();
+    final document = setup.document;
+    final feature = setup.sketch;
     document.recompute();
     // The whole construction is undoable: the last step is the constraint, the external's creation is the first of the sketch's own edits.
     var steps = 0;
@@ -245,16 +251,16 @@ class SketchExternalsSmoke {
     near(document.result().area(), heron(8, 5, 6), "and it is linked to the model again", 1e-6);
 
     // Saved and loaded: the link is rebuilt from the saved topology, and still follows the box.
-    var text = DocumentCodec.encode(document);
-    var reloaded = DocumentCodec.decode(text);
-    var loaded = cast(reloaded.featureAt(1), ConstrainedSketchFeature);
+    final text = DocumentCodec.encode(document);
+    final reloaded = DocumentCodec.decode(text);
+    final loaded = cast(reloaded.featureAt(1), ConstrainedSketchFeature);
     expect(loaded.externals().length == 1 && ext(loaded, "x0").mode == "reference", "the external survives a save");
     near(reloaded.result().area(), heron(8, 5, 6), "and the loaded document has the same triangle", 1e-6);
     reloaded.parameter("w").set(6);
     reloaded.recompute();
     near(reloaded.result().area(), heron(6, 5, 6), "which still follows the box", 1e-6);
-    var again = DocumentCodec.decode(text);
-    var second = DocumentCodec.encode(again);
+    final again = DocumentCodec.decode(text);
+    final second = DocumentCodec.encode(again);
     again.close();
     var diff = "";
     if (second != text) {
@@ -289,18 +295,18 @@ class SketchExternalsSmoke {
     reloaded.close();
     document.close();
     // A sketch without externals saves no externals field.
-    var plain = new Document();
-    plain.add(new ConstrainedSketchFeature(new ConstrainedSketch()));
+    final plain = Document();
+    plain.add(ConstrainedSketchFeature(ConstrainedSketch()));
     expect(!DocumentCodec.encode(plain).contains('"externals"'), "no externals, no field");
     plain.close();
   }
 
   /** Another sketch's profile is a source too: its edges are named like any model edge. */
   static function otherSketches():Void {
-    var document = new Document();
-    var base = new ConstrainedSketch();
-    base.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 10, 0)).addPoint(new SketchPoint("c", 10,
-      5)).addPoint(new SketchPoint("d", 0, 5));
+    final document = Document();
+    final base = ConstrainedSketch();
+    base.addPoint(SketchPoint("a", 0, 0)).addPoint(SketchPoint("b", 10, 0)).addPoint(SketchPoint("c", 10,
+      5)).addPoint(SketchPoint("d", 0, 5));
     base.addEntity(SketchEntity.line("bottom", "a", "b")).addEntity(SketchEntity.line("right", "b", "c"))
       .addEntity(SketchEntity.line("top", "c", "d")).addEntity(SketchEntity.line("left", "d", "a"));
     base.addConstraint(SketchConstraint.fixed("fix-a", "a")).addConstraint(SketchConstraint.horizontal("h1", "bottom"))
@@ -308,18 +314,18 @@ class SketchExternalsSmoke {
       .addConstraint(SketchConstraint.vertical("v2", "left")).addConstraint(SketchConstraint.distance("width", "a", "b",
       10))
       .addConstraint(SketchConstraint.distance("height", "b", "c", 5));
-    var first = document.add(new ConstrainedSketchFeature(base));
-    var width = document.defineParameter("width", 10);
+    final first = document.add(ConstrainedSketchFeature(base));
+    final width = document.defineParameter("width", 10);
     width.bind(first.dimension("width"));
     document.setOutput(first);
     document.recompute();
     // A second sketch, 3 mm above, with the first one's bottom edge projected into it and a triangle built on that.
-    var second = document.add(new ConstrainedSketchFeature(new ConstrainedSketch(Plane.XY().offset(3))));
-    var edge = need(edgeBetween(first.currentShape() ?? throw new Exception("Missing first box"), [0, 0, 0],
+    final second = document.add(ConstrainedSketchFeature(ConstrainedSketch(Plane.XY().offset(3))));
+    final edge = need(edgeBetween(first.currentShape() ?? throw Exception("Missing first box"), [0, 0, 0],
       [10, 0, 0]), "the first sketch's bottom edge");
     second.addExternalEdge(first, edge, "reference");
     edge.close();
-    second.addPoint(new SketchPoint("tip", 5, 8));
+    second.addPoint(SketchPoint("tip", 5, 8));
     second.addEntity(SketchEntity.line("one", "x0.a", "x0.b"));
     second.addEntity(SketchEntity.line("two", "x0.b", "tip"));
     second.addEntity(SketchEntity.line("three", "tip", "x0.a"));
@@ -337,34 +343,34 @@ class SketchExternalsSmoke {
 
   /** Workplanes from three points, and perpendicular to an edge. */
   static function placements():Void {
-    var plane = Plane.through(new Vector(0, 0, 0), new Vector(4, 0, 0), new Vector(0, 3, 0));
+    final plane = Plane.through(Vector(0, 0, 0), Vector(4, 0, 0), Vector(0, 3, 0));
     expect(Math.abs(plane.normal.z - 1) < 1e-12 && Math.abs(plane.xDirection.x - 1) < 1e-12
       && Math.abs(plane.yDirection.y - 1) < 1e-12, "three points in the XY plane make the XY plane");
-    var slanted = Plane.through(new Vector(1, 1, 1), new Vector(2, 1, 1), new Vector(1, 2, 3));
-    expect(Math.abs(slanted.normal.dot(new Vector(1, 0, 0))) < 1e-12 && Math.abs(slanted.normal.length() - 1) < 1e-12,
+    final slanted = Plane.through(Vector(1, 1, 1), Vector(2, 1, 1), Vector(1, 2, 3));
+    expect(Math.abs(slanted.normal.dot(Vector(1, 0, 0))) < 1e-12 && Math.abs(slanted.normal.length() - 1) < 1e-12,
       "a slanted plane is perpendicular to both directions");
-    near(slanted.toLocal(new Vector(1, 2, 3)).z, 0, "its third point lies in it", 1e-12);
+    near(slanted.toLocal(Vector(1, 2, 3)).z, 0, "its third point lies in it", 1e-12);
     var refused = false;
-    try Plane.through(new Vector(0, 0, 0), new Vector(1, 1, 1), new Vector(2, 2, 2)) catch (_:Exception) refused = true;
+    try Plane.through(Vector(0, 0, 0), Vector(1, 1, 1), Vector(2, 2, 2)) catch (_:Exception) refused = true;
     expect(refused, "points in a line make no plane");
-    var across = Plane.normalTo(new Vector(5, 0, 0), new Vector(1, 0, 0));
+    final across = Plane.normalTo(Vector(5, 0, 0), Vector(1, 0, 0));
     expect(Math.abs(across.normal.x - 1) < 1e-12 && across.origin.x == 5, "perpendicular to an edge along x");
     expect(Math.abs(across.xDirection.dot(across.normal)) < 1e-12, "with its axes perpendicular");
-    var steered = Plane.normalTo(new Vector(0, 0, 0), new Vector(0, 0, 2), new Vector(1, 1, 0));
+    final steered = Plane.normalTo(Vector(0, 0, 0), Vector(0, 0, 2), Vector(1, 1, 0));
     expect(Math.abs(steered.xDirection.x - Math.sqrt(0.5)) < 1e-12
       && Math.abs(steered.xDirection.y - Math.sqrt(0.5)) < 1e-12, "with a reference direction chosen");
     var bad = false;
-    try Plane.normalTo(new Vector(), new Vector(0, 0, 1), new Vector(0, 0, 5)) catch (_:Exception) bad = true;
+    try Plane.normalTo(Vector(), Vector(0, 0, 1), Vector(0, 0, 5)) catch (_:Exception) bad = true;
     expect(bad, "a reference along the normal is refused");
     // A sketch on such a plane projects the model onto it like any other.
-    var document = new Document();
-    var box = document.add(BlockFeature.corner(6, 6, 4));
+    final document = Document();
+    final box = document.add(BlockFeature.corner(6, 6, 4));
     document.setOutput(box);
     document.recompute();
-    var boxShape:Shape = box.currentShape() ?? throw new Exception("Missing box shape");
-    var edge = need(edgeBetween(boxShape, [0, 0, 0], [6, 0, 0]), "front bottom edge");
-    var section = document.add(new ConstrainedSketchFeature(new ConstrainedSketch(Plane.normalTo(new Vector(3, 0, 0),
-      new Vector(1, 0, 0), new Vector(0, 1, 0)))));
+    final boxShape:Shape = box.currentShape() ?? throw Exception("Missing box shape");
+    final edge = need(edgeBetween(boxShape, [0, 0, 0], [6, 0, 0]), "front bottom edge");
+    final section = document.add(ConstrainedSketchFeature(ConstrainedSketch(Plane.normalTo(Vector(3, 0, 0),
+      Vector(1, 0, 0), Vector(0, 1, 0)))));
     var refusedPoint = false;
     try section.addExternalEdge(box, edge,
       "reference") catch (error:Exception) refusedPoint = '$error'.contains("projects to a point");
@@ -374,7 +380,9 @@ class SketchExternalsSmoke {
   }
 
   static function breaking():Void {
-    var setup = triangle(), document = setup.document, feature = setup.sketch;
+    final setup = triangle();
+    final document = setup.document;
+    final feature = setup.sketch;
     document.recompute();
     // Defining geometry is ordinary geometry (part of profiles); reference geometry is construction.
     feature.setExternalMode("x0", "defining");
@@ -391,7 +399,7 @@ class SketchExternalsSmoke {
     // Break the link: the geometry stays, the constraints that held it become visible ones, and the model no longer moves it.
     feature.breakExternalLink("x0");
     expect(feature.externals().length == 0, "no external left");
-    var kept = [for (constraint in feature.sketch().constraints()) constraint.id];
+    final kept = [for (constraint in feature.sketch().constraints()) constraint.id];
     expect(kept.contains("x0.a.fixed") && kept.contains("x0.b.fixed") && !kept.contains("ext.x0.a.fixed"),
       "its constraints are now visible: " + kept.join(","));
     document.recompute();
@@ -404,7 +412,7 @@ class SketchExternalsSmoke {
     expect(feature.externals().length == 1 || feature.externals().length == 0, "undo is safe");
     document.close();
     // Removing an external is refused while a user constraint names it.
-    var other = triangle();
+    final other = triangle();
     var refused = false;
     try other.sketch.removeExternal("x0") catch (_:Exception) refused = true;
     expect(refused && other.sketch.externals().length == 1, "an external in use cannot be removed");
@@ -412,12 +420,12 @@ class SketchExternalsSmoke {
   }
 
   static function originAndAxes():Void {
-    var document = new Document();
-    var feature = document.add(new ConstrainedSketchFeature(new ConstrainedSketch(Plane.XY().offset(2))));
+    final document = Document();
+    final feature = document.add(ConstrainedSketchFeature(ConstrainedSketch(Plane.XY().offset(2))));
     expect(feature.addModelOrigin() == "x0" && feature.addModelAxis(0) == "x1" && feature.addModelAxis(1) == "x2",
       "the origin and two axes");
-    var sketch = feature.sketch();
-    var solved = sketch.solve();
+    final sketch = feature.sketch();
+    final solved = sketch.solve();
     near(solved.x("x0.p"), 0, "the origin is at (0, 0)");
     near(solved.y("x1.b") - solved.y("x1.a"), 0, "the x axis runs along x");
     near(solved.x("x1.b") - solved.x("x1.a"), 200, "a hundred millimetres each way");
@@ -430,22 +438,24 @@ class SketchExternalsSmoke {
   }
 
   static function dangling():Void {
-    var setup = triangle(), document = setup.document, feature = setup.sketch;
+    final setup = triangle();
+    final document = setup.document;
+    final feature = setup.sketch;
     document.recompute();
     near(document.result().area(), heron(6, 5, 6), "linked");
     expect(document.brokenReferences().length == 0, "nothing needs repair");
     // The model element cannot be found (here: the link is pointed at one that does not exist, as a model edit could leave it).
-    var reference = ext(feature, "x0").reference;
+    final reference = ext(feature, "x0").reference;
     if (reference == null)
       throw "SketchExternalsSmoke: the external has no link";
-    var good = reference.fingerprintData();
-    var nowhere = cadkit.parametric.TopologyFingerprint.fromData(CadKit.ShapeKind.Edge, CadKit.SurfaceKind.Unknown,
+    final good = reference.fingerprintData();
+    final nowhere = cadkit.parametric.TopologyFingerprint.fromData(CadKit.ShapeKind.Edge, CadKit.SurfaceKind.Unknown,
       CadKit.CurveKind.Line, 500, 500, 500, 1, 0, 0, 3, true, "E(f9:nowhere)");
     feature.retargetExternal("x0", nowhere);
     var failed = false;
     try document.recompute() catch (_:Exception) failed = true;
     expect(!failed, "a dangling external does not fail the recompute");
-    var lost = ext(feature, "x0");
+    final lost = ext(feature, "x0");
     expect(lost.state == "dangling" && lost.message != "",
       "it is marked dangling, with a reason: " + lost.state + " " + lost.message);
     near(solvedOf(feature).x("x0.b"), 6, "and the geometry stays where it was");
@@ -470,7 +480,7 @@ class SketchExternalsSmoke {
       "breaking the link of a dangling external leaves nothing to repair");
     document.close();
     // Suppressing the source feature fails the recompute, as it does for any feature built on it.
-    var suppressed = triangle();
+    final suppressed = triangle();
     suppressed.document.recompute();
     setActive(suppressed.document, suppressed.box, false);
     var suppressedFailed = false;
@@ -480,13 +490,13 @@ class SketchExternalsSmoke {
   }
 
   static function setActive(document:Document, feature:cadkit.parametric.Feature, value:Bool):Void {
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     document.setFeatureActive(feature, value);
     transaction.commit();
   }
 
   static function ext(feature:ConstrainedSketchFeature, id:String):ExternalGeometry {
-    var found = feature.external(id);
+    final found = feature.external(id);
     if (found == null)
       throw "SketchExternalsSmoke: no external " + id;
     return found;
@@ -503,24 +513,24 @@ class SketchExternalsSmoke {
   // ---- A face outline as one item ---------------------------------------------------------------------------
 
   static function outlines():Void {
-    var document = new Document();
-    var box = document.add(BlockFeature.corner(6, 6, 4));
-    var width = document.defineParameter("w", 6);
+    final document = Document();
+    final box = document.add(BlockFeature.corner(6, 6, 4));
+    final width = document.defineParameter("w", 6);
     width.bind(box.x);
     document.setOutput(box);
     document.recompute();
-    var feature = document.add(new ConstrainedSketchFeature(new ConstrainedSketch()));
-    var shape:Shape = box.currentShape() ?? throw new Exception("Missing shape");
+    final feature = document.add(ConstrainedSketchFeature(ConstrainedSketch()));
+    final shape:Shape = box.currentShape() ?? throw Exception("Missing shape");
     // The face on top of the box (z = 4); its four edges project onto the sketch plane.
     var top:Null<Shape> = null;
     for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = shape.subshape(CadKit.ShapeKind.Face, index);
+      final face = shape.subshape(CadKit.ShapeKind.Face, index);
       if (top == null && Math.abs(face.faceNormal().get_z() - 1) < 1e-9 && Math.abs(face.center().get_z() - 4) < 1e-9)
         top = face;
       else
         face.close();
     }
-    var outline = feature.addExternalFaceOutline(box, need(top, "top face"), "defining");
+    final outline = feature.addExternalFaceOutline(box, need(top, "top face"), "defining");
     expect(outline == "g0", "the group has its own id: " + outline);
     expect(feature.externals().length == 4 && feature.externals()[0].group == "g0", "four edges in the group");
     document.setOutput(feature);
@@ -540,15 +550,15 @@ class SketchExternalsSmoke {
     // The outline follows the model.
     width.set(9);
     document.recompute();
-    var solvedOutline = solvedOf(feature);
+    final solvedOutline = solvedOf(feature);
     var farthest = 0.0;
     for (point in feature.sketch().points())
       farthest = Math.max(farthest, solvedOutline.x(point.id));
     near(farthest, 9, "the outline follows the box");
 
     // It survives a save, and goes in one step.
-    var reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var again = cast(reloaded.featureAt(1), ConstrainedSketchFeature);
+    final reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
+    final again = cast(reloaded.featureAt(1), ConstrainedSketchFeature);
     expect(again.externals().length == 4 && again.externals()[2].group == "g0", "the group survives a save");
     reloaded.close();
     feature.removeExternal(outline);
@@ -563,38 +573,38 @@ class SketchExternalsSmoke {
   // ---- Placement that follows the model ---------------------------------------------------------------------
 
   static function reorienting():Void {
-    var document = new Document();
-    var box = document.add(BlockFeature.corner(6, 6, 4));
-    var height = document.defineParameter("h", 4);
+    final document = Document();
+    final box = document.add(BlockFeature.corner(6, 6, 4));
+    final height = document.defineParameter("h", 4);
     height.bind(box.z);
     document.setOutput(box);
     document.recompute();
     // A detached square, 2 x 2, on the XY plane.
-    var plain = new ConstrainedSketch();
-    plain.addPoint(new SketchPoint("a", 1, 1)).addPoint(new SketchPoint("b", 3, 1)).addPoint(new SketchPoint("c", 3,
-      3)).addPoint(new SketchPoint("d", 1, 3));
+    final plain = ConstrainedSketch();
+    plain.addPoint(SketchPoint("a", 1, 1)).addPoint(SketchPoint("b", 3, 1)).addPoint(SketchPoint("c", 3,
+      3)).addPoint(SketchPoint("d", 1, 3));
     plain.addEntity(SketchEntity.line("ab", "a", "b")).addEntity(SketchEntity.line("bc", "b",
       "c")).addEntity(SketchEntity.line("cd", "c", "d")).addEntity(SketchEntity.line("da", "d", "a"));
-    var feature = document.add(new ConstrainedSketchFeature(plain));
+    final feature = document.add(ConstrainedSketchFeature(plain));
     document.setOutput(feature);
     document.recompute();
     near(feature.workplane().origin.z, 0, "detached on the XY plane");
 
-    var shape:Shape = box.currentShape() ?? throw new Exception("Missing shape");
+    final shape:Shape = box.currentShape() ?? throw Exception("Missing shape");
     var top:Null<Shape> = null;
     for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = shape.subshape(CadKit.ShapeKind.Face, index);
+      final face = shape.subshape(CadKit.ShapeKind.Face, index);
       if (top == null && Math.abs(face.faceNormal().get_z() - 1) < 1e-9 && Math.abs(face.center().get_z() - 4) < 1e-9)
         top = face;
       else
         face.close();
     }
-    var face = need(top, "top face");
+    final face = need(top, "top face");
     feature.reorient(box, face);
     face.close();
     near(feature.workplane().origin.z, 4, "reoriented onto the top face");
     document.recompute();
-    var solvedReoriented = solvedOf(feature);
+    final solvedReoriented = solvedOf(feature);
     near(solvedReoriented.x("c") - solvedReoriented.x("a"), 2, "the geometry is kept");
 
     // The sketch now follows the face.
@@ -603,8 +613,8 @@ class SketchExternalsSmoke {
     near(feature.workplane().origin.z, 7, "the placement follows the model");
 
     // A save keeps the placement; undo puts the old one back.
-    var reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var loaded = cast(reloaded.featureAt(1), ConstrainedSketchFeature);
+    final reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
+    final loaded = cast(reloaded.featureAt(1), ConstrainedSketchFeature);
     reloaded.recompute();
     near(loaded.workplane().origin.z, 7, "the placement survives a save");
     reloaded.close();
@@ -624,10 +634,10 @@ class SketchExternalsSmoke {
     near(feature.workplane().origin.z, 4, "and no longer follows");
 
     // A face of a later feature cannot be the support.
-    var later = document.add(BlockFeature.corner(1, 1, 1));
+    final later = document.add(BlockFeature.corner(1, 1, 1));
     document.recompute();
-    var lateShape:Shape = later.currentShape() ?? throw new Exception("Missing late shape");
-    var lateFace = lateShape.subshape(CadKit.ShapeKind.Face, 0);
+    final lateShape:Shape = later.currentShape() ?? throw Exception("Missing late shape");
+    final lateFace = lateShape.subshape(CadKit.ShapeKind.Face, 0);
     var refused = false;
     try feature.reorient(feature, lateFace) catch (_:Exception) refused = true;
     expect(refused, "a sketch cannot be placed on itself");

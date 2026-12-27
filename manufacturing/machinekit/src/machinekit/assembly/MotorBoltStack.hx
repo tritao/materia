@@ -51,11 +51,11 @@ class MotorBoltStack {
     }
 
     // Both faces meet on the motor mounting plane, z = 0: the plate lies ahead of it and the flange behind it.
-    final assembly = new MachineAssembly();
-    assembly.addComponent("plate", new BoltSide(BoltedFace.clamped("seat", AssemblyFrames.identity(),
+    final assembly = MachineAssembly();
+    assembly.addComponent("plate", BoltSide(BoltedFace.clamped("seat", AssemblyFrames.identity(),
       [for (hole in flange.holes) {x: hole.x, y: hole.y}], plate.boltBoreDiameter(), plate.thickness, size, null, true,
       true)));
-    assembly.addComponent("flange", new BoltSide(BoltedFace.through("flange",
+    assembly.addComponent("flange", BoltSide(BoltedFace.through("flange",
       BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
       [for (hole in flange.holes) {x: hole.x, y: -hole.y}], flange.holeDiameter, flange.flangeThickness, size)));
     assembly.addMate("mount", "fixed", "plate", "datum", "flange", "datum");
@@ -72,11 +72,9 @@ class MotorBoltStack {
 
 /** One side of the joint as `JointFasteners` sees it. It is never published or purchased. */
 private class BoltSide extends MachineComponent {
-  final face:BoltedFace;
 
-  public function new(face:BoltedFace) {
+  public function new(final face:BoltedFace) {
     super("BOLT-SIDE", "Through bolt side", "steel");
-    this.face = face;
     addConnector("datum", Mount, AssemblyFrames.identity());
   }
 

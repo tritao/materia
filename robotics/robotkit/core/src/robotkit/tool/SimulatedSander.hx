@@ -25,18 +25,11 @@ class SimulatedSander implements Sander {
 
   public function contactForce():Float return contactForceState;
 
-  function record(timestampNs:Int64):Void history.push(new SanderEvent(speedState, contactForceState, timestampNs));
+  function record(timestampNs:Int64):Void history.push(SanderEvent(speedState, contactForceState, timestampNs));
 }
 
 /** One recorded `SimulatedSander` state change. */
 class SanderEvent {
-  public final speed:Float;
-  public final contactForce:Float;
-  public final timestampNs:Int64;
 
-  public function new(speed:Float, contactForce:Float, timestampNs:Int64) {
-    this.speed = speed;
-    this.contactForce = contactForce;
-    this.timestampNs = timestampNs;
-  }
+  public function new(public final speed:Float, public final contactForce:Float, public final timestampNs:Int64) {}
 }

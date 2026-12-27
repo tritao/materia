@@ -15,21 +15,21 @@ class CabinetPlanningChecksRunner {
         z:Float,
         radius:Float,
         shift:Float):Void {
-      var world = new NativeCollisionWorld();
+      final world = NativeCollisionWorld();
       defer world.dispose();
       for (hull in pieces) world.add(-1, Transform3.identity(), Convex([for (value in hull) value * 0.001]));
-      var body = world.addBody(0);
+      final body = world.addBody(0);
       world.add(body, Transform3.identity(), Sphere(radius * 0.001));
       world.setBodyPose(body, Transform3.fromTranslation(x * 0.001, y * 0.001, z * 0.001));
       if (world.colliding(0).length != 0) throw "Gauge must pass through the authored cabinet bore/cavity";
       world.setBodyPose(body, Transform3.fromTranslation((x + shift) * 0.001, y * 0.001, z * 0.001));
       if (world.colliding(0).length == 0) throw "Gauge moved into cabinet material must collide";
     }
-    var product = new CabinetProduct();
-    var module = CollisionHullFacet.of(product.member("controller").component);
-    var plate = CollisionHullFacet.of(product.plate);
-    var spacer = CollisionHullFacet.of(product.member("controller-support1").component);
-    var shell = CollisionHullFacet.of(product.enclosure);
+    final product = CabinetProduct();
+    final module = CollisionHullFacet.of(product.member("controller").component);
+    final plate = CollisionHullFacet.of(product.plate);
+    final spacer = CollisionHullFacet.of(product.member("controller-support1").component);
+    final shell = CollisionHullFacet.of(product.enclosure);
     if (module == null || plate == null || spacer == null || shell == null)
       throw "Cabinet parts need authored solid collisions";
     probe(module.hulls, -40, 0, 1.5, 1.5, 2.0);
@@ -40,7 +40,7 @@ class CabinetPlanningChecksRunner {
   }
 
   public static function main():Void {
-    var everything = Shards.run([
+    final everything = Shards.run([
       {name: "CabinetChecks", run: CabinetChecks.run, weight: 0.5},
       {name: "CabinetProductCollisionChecks", run: productCollisionChecks, weight: 0.2},
       {name: "CabinetScrewToolChecks", run: CabinetScrewToolChecks.run, weight: 0.5},

@@ -9,20 +9,14 @@ import spatialkit.Vec2;
  * from the radius and included angle. A gooseneck's concavity belongs to this section.
  */
 class PunchProfile {
-  public final id:String;
-  public final kind:PunchKind;
-  public final tipRadius:Float;
-  public final includedAngle:Float;
-  public final height:Float;
-  public final upperSection:ToolProfilePolygon;
   final contactEdge:Int;
 
-  public function new(id:String,
-      kind:PunchKind,
-      tipRadius:Float,
-      includedAngle:Float,
-      height:Float,
-      upperSection:ToolProfilePolygon) {
+  public function new(public final id:String,
+      public final kind:PunchKind,
+      public final tipRadius:Float,
+      public final includedAngle:Float,
+      public final height:Float,
+      public final upperSection:ToolProfilePolygon) {
     if (id == null || id == "") throw "Punch profile needs an identity";
     if (kind == null || upperSection == null) throw 'Punch profile "$id" needs a kind and an upper section';
     if (!Math.isFinite(tipRadius) || !(tipRadius > 0)) throw 'Punch profile "$id" needs a positive tip radius';
@@ -31,14 +25,8 @@ class PunchProfile {
       throw 'Punch profile "$id" needs an included angle between zero and pi';
     }
     if (!Math.isFinite(height) || !(height > tipRadius)) throw 'Punch profile "$id" needs a height above its tip';
-    this.id = id;
-    this.kind = kind;
-    this.tipRadius = tipRadius;
-    this.includedAngle = includedAngle;
-    this.height = height;
-    this.upperSection = upperSection;
-    var th = tipRadius * (1 - Math.sin(includedAngle / 2));
-    var tw = tipRadius * Math.cos(includedAngle / 2);
+    final th = tipRadius * (1 - Math.sin(includedAngle / 2));
+    final tw = tipRadius * Math.cos(includedAngle / 2);
     var maximum = 0.0;
     var minimum = height;
     for (point in upperSection.points()) {
@@ -53,10 +41,11 @@ class PunchProfile {
       > 1e-9) {
       throw 'Punch profile "$id" upper section must reach the tangent and mounting datums';
     }
-    var points = upperSection.points();
+    final points = upperSection.points();
     var edge = -1;
     for (i in 0...points.length) {
-      var a = points[i], b = points[(i + 1) % points.length];
+      final a = points[i];
+      final b = points[(i + 1) % points.length];
       if (Math.abs(a.z - th) <= 1e-9 && Math.abs(b.z - th) <= 1e-9
         && Math.abs(a.y + tw) <= 1e-9 && Math.abs(b.y - tw) <= 1e-9) {
         edge = i;
@@ -64,9 +53,9 @@ class PunchProfile {
     }
     if (edge < 0) throw 'Punch profile "$id" needs a chord between its two contact tangents';
     contactEdge = edge;
-    var before = points[(edge + points.length - 1) % points.length];
-    var after = points[(edge + 2) % points.length];
-    var slope = Math.tan(includedAngle / 2);
+    final before = points[(edge + points.length - 1) % points.length];
+    final after = points[(edge + 2) % points.length];
+    final slope = Math.tan(includedAngle / 2);
     if (!(before.z > th) || !(after.z > th) || Math.abs(before.y + tw + slope
       * (before.z - th)) > 1e-8 || Math.abs(after.y - tw - slope * (after.z - th))
       > 1e-8) {
@@ -80,28 +69,29 @@ class PunchProfile {
       || !(maximumError > 0)) {
       throw 'Punch profile "$id" needs a positive collision section error';
     }
-    var arc = contactArc();
-    var result:Array<ToolProfilePoint> = [];
-    var points = upperSection.points();
+    final arc = contactArc();
+    final result:Array<ToolProfilePoint> = [];
+    final points = upperSection.points();
     for (i in 0...points.length) {
       result.push(points[i]);
       if (i == contactEdge) {
         for (point in arc.tangentVertices(maximumError)) result.push(point);
       }
     }
-    return new ToolProfilePolygon(result);
+    return ToolProfilePolygon(result);
   }
   /** Exact contact section for refining prism overlap at the rounded nose. */
   public function contactSection():WallOutline {
-    var points = upperSection.points(), edges:Array<Segment> = [];
+    final points = upperSection.points();
+    final edges:Array<Segment> = [];
     for (i in 0...points.length) {
-      var next = points[(i + 1) % points.length];
-      edges.push(i == contactEdge ? contactArc().segment() : Segment.line(new Vec2(points[i].y, points[i].z),
-        new Vec2(next.y, next.z)));
+      final next = points[(i + 1) % points.length];
+      edges.push(i == contactEdge ? contactArc().segment() : Segment.line(Vec2(points[i].y, points[i].z),
+        Vec2(next.y, next.z)));
     }
-    return new WallOutline(edges);
+    return WallOutline(edges);
   }
-  function contactArc():ToolProfileArc return new ToolProfileArc(new ToolProfilePoint(0, tipRadius),
+  function contactArc():ToolProfileArc return ToolProfileArc(ToolProfilePoint(0, tipRadius),
     tipRadius,
     -Math.PI + includedAngle / 2,
     Math.PI - includedAngle);

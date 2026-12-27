@@ -16,18 +16,19 @@ import materia.project.SceneArtifact;
     return 0;
   }
   public static function run():Void {
-    var assembly = new machinekit.assembly.MachineAssembly();
-    var block = machinekit.tooling.ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: 10, depth: 10, height: 10}, "steel");
+    final assembly = machinekit.assembly.MachineAssembly();
+    final block = machinekit.tooling.ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: 10, depth: 10, height: 10},
+      "steel");
     assembly.addComponent("casting", block, F.identity());
     assembly.addComponent("former", block, F.translation(30, 0, 0));
-    var artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "mold-links");
-    var definition = artifact.assemblyDefinition;
+    final artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "mold-links");
+    final definition = artifact.assemblyDefinition;
     if (definition == null) throw "Missing assembly";
     for (occurrence in definition.occurrences) {
       occurrence.includePath = occurrence.id
         == "casting" ? "Casting" : "Formers/seat";
     }
-    var face = artifact.parts.filter(part -> part.id == "casting")[0].faceRanges[0].faceIndex;
+    final face = artifact.parts.filter(part -> part.id == "casting")[0].faceRanges[0].faceIndex;
     artifact.project = {
       dynamicParts: [],
       motions: [],
@@ -40,10 +41,13 @@ import materia.project.SceneArtifact;
       },
       navigation: [{occurrence: "casting", label: "Back to Machine", variant: "machine", target: "frame/casting"}]
     };
-    var bytes = SceneArtifact.encode(artifact), session = new app.project.ProjectDocumentSession(false);
-    session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(bytes), "/tmp/mold-source-links.mtrg");
-    var scene = session.scene, tree = new EditorSceneTree(scene, session.projectAssemblyDefinition);
-    var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;
+    final bytes = SceneArtifact.encode(artifact);
+    final session = app.project.ProjectDocumentSession(false);
+    session.openGeneratedProject(app.project.ProjectArtifactLoader().load(bytes), "/tmp/mold-source-links.mtrg");
+    final scene = session.scene;
+    final tree = EditorSceneTree(scene, session.projectAssemblyDefinition);
+    final before = materia.project.CanonicalJson.write(scene.records());
+    final history = scene.document.history.undoCount;
     {
       defer session.dispose();
       check(tree.childCount("project:casting") == 2, "Source row is under its reference casting");
@@ -56,7 +60,7 @@ import materia.project.SceneArtifact;
       tree.selectKey("source:seat");
       check(tree.selectionKey() == "source:seat", "Feature selection survives the physical reference selection");
       check(tree.selectedObjects().join(",") == "project:former", "Source selection highlights its forming tooling");
-      var path = tree.selectionPath();
+      final path = tree.selectionPath();
       check(path[path.length - 2] == "project:casting" && path[path.length - 1] == "source:seat",
         "Feature path includes casting ownership");
       scene.prepareFrame();
@@ -64,7 +68,7 @@ import materia.project.SceneArtifact;
       check(materia.project.CanonicalJson.write(scene.records()) == before
         && scene.document.history.undoCount == history,
         "Cross-highlighting leaves engineering and history unchanged");
-      var navigation = session.navigation;
+      final navigation = session.navigation;
       check(navigation != null && navigation[0].target == "frame/casting",
         "Generated navigation survives session installation");
       tree.selectKey("project:casting");
@@ -75,21 +79,21 @@ import materia.project.SceneArtifact;
         if (entry.face == face) faceNode = entry.node;
       }
       if (faceNode == null) throw "Missing source-face overlay";
-      var raw = new NativeKitSceneRender.nkscene_render_pick_result();
+      final raw = new NativeKitSceneRender.nkscene_render_pick_result();
       raw.set_node(@:privateAccess faceNode.nativeValue());
       raw.set_subelement(12345);
-      var hit = @:privateAccess new nativekit.scene.PickResult(raw);
+      final hit = @:privateAccess nativekit.scene.PickResult(raw);
       check(scene.selectHit(hit) == "project:casting" && scene.selectedCadFaceIndex == face,
         "Overlay picks retain the source occurrence and original CAD face");
-      var map = scene.sourceMap;
+      final map = scene.sourceMap;
       scene.sourceMap = null;
       scene.selectHit(hit);
       check(scene.selectedCadFaceIndex < 0, "Generated previews without source links keep whole-part selection");
       scene.sourceMap = map;
       tree.selectKey("source:whole-casting");
       // A paint that runs before the next frame step prepares the new highlight may not publish it.
-      new std.reactive.Effect(() -> {
-        scene.configureRenderView(new nativekit.scene.SceneView(), nativekit.scene.Transform.identity());
+      std.reactive.Effect(() -> {
+        scene.configureRenderView(nativekit.scene.SceneView(), nativekit.scene.Transform.identity());
         scene.renderSnapshot();
       }).dispose();
       scene.prepareFrame();

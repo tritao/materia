@@ -20,8 +20,8 @@ class RobotKinematics {
   /** The whole model: every link, joint, joint coupling and frame. */
   public static function compile(robot:RobotModel):KinematicModel {
     if (robot == null) throw "Robot kinematics requires a robot model";
-    var builder = new KinematicModelBuilder();
-    var bodies = new Map<String, Int>();
+    final builder = KinematicModelBuilder();
+    final bodies = Map<String, Int>();
     for (link in robot.links) {
       if (link != null) bodies.set(link.id, builder.addBody(link.id));
     }
@@ -47,25 +47,25 @@ class RobotKinematics {
     for (position in positions) {
       if (!Math.isFinite(position)) throw "Robot joint observations must be finite";
     }
-    var model = compile(robot);
-    return new kinematicskit.KinematicState(model, [for (dof in 0...model.dofCount()) positions[model.dofJoint[dof]]]);
+    final model = compile(robot);
+    return kinematicskit.KinematicState(model, [for (dof in 0...model.dofCount()) positions[model.dofJoint[dof]]]);
   }
 
   static function addJoint(builder:KinematicModelBuilder, joint:Joint, bodies:Map<String, Int>):Void {
-    var parent = joint.parent == null ? null : bodies.get(joint.parent.id);
-    var child = joint.child == null ? null : bodies.get(joint.child.id);
+    final parent = joint.parent == null ? null : bodies.get(joint.parent.id);
+    final child = joint.child == null ? null : bodies.get(joint.child.id);
     if (parent == null || child == null) throw 'Joint "${joint.id}" connects links that are not part of the model';
-    var parentTJoint = transform(joint.parentFramePosition, joint.parentFrameRotation);
-    var jointTChild = transform(joint.childFramePosition, joint.childFrameRotation).inverse();
+    final parentTJoint = transform(joint.parentFramePosition, joint.parentFrameRotation);
+    final jointTChild = transform(joint.childFramePosition, joint.childFrameRotation).inverse();
     switch joint.type {
       case JointType.Fixed:
         builder.addJoint(joint.id, JointKind.Fixed, parent, child, parentTJoint, jointTChild);
       case JointType.Revolute, JointType.Continuous, JointType.Prismatic:
-        var axis = unitAxis(joint);
-        var kind = joint.type == JointType.Prismatic ? JointKind.Prismatic : JointKind.Revolute;
-        var continuous = joint.type == JointType.Continuous;
+        final axis = unitAxis(joint);
+        final kind = joint.type == JointType.Prismatic ? JointKind.Prismatic : JointKind.Revolute;
+        final continuous = joint.type == JointType.Continuous;
         // `lower >= upper` is the model's convention for an unbounded joint (see JointGroup).
-        var limited = !continuous && joint.limits != null && joint.limits.lower < joint.limits.upper;
+        final limited = !continuous && joint.limits != null && joint.limits.lower < joint.limits.upper;
         builder.addJoint(joint.id,
           kind,
           parent,
@@ -85,7 +85,7 @@ class RobotKinematics {
   static function addFrames(builder:KinematicModelBuilder, robot:RobotModel, bodies:Map<String, Int>):Void {
     for (frame in robot.frames) {
       if (frame != null && frame.link != null) {
-        var body = bodies.get(frame.link.id);
+        final body = bodies.get(frame.link.id);
         if (body != null) builder.addFrame(frame.id, body, transform(frame.position, frame.rotation));
       }
     }
@@ -98,12 +98,14 @@ class RobotKinematics {
 
   static function unitAxis(joint:Joint):Vec3 {
     if (joint.axis == null || joint.axis.length != 3) throw 'Joint "${joint.id}" has an invalid motion axis';
-    var x = joint.axis[0], y = joint.axis[1], z = joint.axis[2];
-    var norm = Math.sqrt(x * x + y * y + z * z);
+    final x = joint.axis[0];
+    final y = joint.axis[1];
+    final z = joint.axis[2];
+    final norm = Math.sqrt(x * x + y * y + z * z);
     if (!Math.isFinite(norm)
       || Math.abs(norm - 1.0) > 1e-6) {
       throw 'Joint "${joint.id}" motion axis must be unit length';
     }
-    return new Vec3(x, y, z);
+    return Vec3(x, y, z);
   }
 }

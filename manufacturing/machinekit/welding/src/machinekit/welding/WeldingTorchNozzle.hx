@@ -16,20 +16,18 @@ import materia.assembly.AssemblyFrames;
  * CAD frame: the nozzle's base at the origin, the tip pointing along +Z. Connector `base`.
  */
 class WeldingTorchNozzle extends MachineComponent {
-  final bendDegrees:Float;
-  public function new(bendDegrees:Float = 45) {
+  public function new(final bendDegrees:Float = 45) {
     super('WELD-TORCH-NOZZLE-${Dimension.format(bendDegrees)}DEG',
       'Robot MIG torch gas nozzle and contact tip',
       "brass",
       true);
-    this.bendDegrees = bendDegrees;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("neckBend", "deg", null, null, bendDegrees)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
-    declareMass(WeldingTorch.NOZZLE_MASS, new Vector(0, 0, 0.5 * WeldingTorch.NOZZLE_LENGTH));
+    declareMass(WeldingTorch.NOZZLE_MASS, Vector(0, 0, 0.5 * WeldingTorch.NOZZLE_LENGTH));
   }
 
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
@@ -41,7 +39,7 @@ class WeldingTorchNozzle extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var nozzle = WeldingTorch.NOZZLE_LENGTH;
+    final nozzle = WeldingTorch.NOZZLE_LENGTH;
     return b.label(b.unionAll([
       b.label(b.cylinderZ(WeldingTorch.NOZZLE_R, 0, nozzle), "Nozzle"),
       b.label(b.cylinderZ(WeldingTorch.TIP_R, nozzle, nozzle + WeldingTorch.TIP_PROTRUSION), "Tip")

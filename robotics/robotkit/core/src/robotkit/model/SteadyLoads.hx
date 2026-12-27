@@ -21,7 +21,7 @@ class SteadyLoads {
     if (!(this.railDrag >= 0.0) || !(this.gravity >= 0.0)) throw "Steady loads must be non-negative";
   }
 
-  public function copy():SteadyLoads return new SteadyLoads(railDrag, gravity);
+  public function copy():SteadyLoads return SteadyLoads(railDrag, gravity);
 
   /** The friction a sliding joint's rails add, in N: its own dry friction, or the assumed rail drag. */
   public function friction(joint:Joint):Float return joint.frictionLoss

@@ -63,15 +63,15 @@ class ArchKitPanel {
   }
 
   static function growStyle():LayoutStyle {
-    return new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    return LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
   }
 
   static function flexSpacer():Keyed {
-    return new Keyed("spacer", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0)));
+    return Keyed("spacer", Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0)));
   }
 
   static function displayRowStyle():LayoutStyle {
-    return new LayoutStyle {
+    return LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,
       childAlignY = LayoutAlignmentY.Center,
@@ -81,11 +81,11 @@ class ArchKitPanel {
 
   static function displayRow(key:String, label:String, controlKey:String, control:View,
       tokens:ThemeTokens):Keyed {
-    return new Keyed(key + "-row", new Row([
-      new Keyed(key + "-label",
-        new Text(label, null, tokens.textSecondary, TextStyleOverride.text(haxeon.ui.Length.px(12.0)))),
-      new Keyed(key + "-space", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
-      new Keyed(controlKey, control)
+    return Keyed(key + "-row", Row([
+      Keyed(key + "-label",
+        Text(label, null, tokens.textSecondary, TextStyleOverride.text(haxeon.ui.Length.px(12.0)))),
+      Keyed(key + "-space", Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
+      Keyed(controlKey, control)
     ], displayRowStyle()));
   }
 
@@ -105,7 +105,7 @@ class ArchKitPanel {
       event.preventDefault();
       event.stopPropagation();
     }
-    return new RootModifier()
+    return RootModifier()
       .on(UiEventKind.PointerDown, _ -> state.closePopovers(), UiEventPhase.Capture)
       .on(UiEventKind.PointerDown, settle, UiEventPhase.Capture)
       .on(UiEventKind.Blur, settle, UiEventPhase.Capture)
@@ -126,7 +126,7 @@ class ArchKitPanel {
         event.stopPropagation();
       }
     }
-    return new RootModifier()
+    return RootModifier()
       .on(UiEventKind.KeyDown, route, UiEventPhase.Capture)
       .on(UiEventKind.KeyRepeat, route, UiEventPhase.Capture);
   }
@@ -135,27 +135,27 @@ class ArchKitPanel {
     final rows:Array<Keyed> = [];
     final externalNotice = session.externalChangeNotice;
     if (externalNotice != null) {
-      rows.push(new Keyed("external-change", new Row([new Keyed("notice", new Text(externalNotice, null, tokens.warning,
+      rows.push(Keyed("external-change", Row([Keyed("notice", Text(externalNotice, null, tokens.warning,
         TextStyleOverride.text(haxeon.ui.Length.px(11.0)))),
-        new Keyed("reload", new Button("Reload from disk", null, () -> {
+        Keyed("reload", Button("Reload from disk", null, () -> {
           _ = session.reloadFromDisk();
         }, true, ButtonVariant.Secondary)),
-          new Keyed("dismiss", new Button("Dismiss", null, () -> {
+          Keyed("dismiss", Button("Dismiss", null, () -> {
         session.dismissExternalChangeNotice();
       }, true, ButtonVariant.Secondary))], PlanToolbars.contextBarStyle(tokens))));
     }
     if (state.draftError != "" && session.path != null) {
-      rows.push(new Keyed("save-valid", new Row([new Keyed("save", new Button("Save last valid version", null,
+      rows.push(Keyed("save-valid", Row([Keyed("save", Button("Save last valid version", null,
         () -> state.saveLastValid()))], PlanToolbars.contextBarStyle(tokens))));
     }
-    rows.push(new Keyed("code", new HxonCodePanel(session, state)));
-    return codeKeys(session, state).modify(new Column(rows, growStyle()));
+    rows.push(Keyed("code", HxonCodePanel(session, state)));
+    return codeKeys(session, state).modify(Column(rows, growStyle()));
   }
 
   static function viewSwitcher(state:ArchitectureSession):Keyed {
-    var current = isDocumentView(state.tool) ? state.tool : "Plan";
-    return new Keyed("view-mode", new Select<String>([for (v in DOCUMENT_VIEWS)
-      new SelectOption<String>(v.id, v.label, v.id)], current, choice -> {
+    final current = isDocumentView(state.tool) ? state.tool : "Plan";
+    return Keyed("view-mode", Select<String>([for (v in DOCUMENT_VIEWS)
+      SelectOption<String>(v.id, v.label, v.id)], current, choice -> {
         state.closePopovers();
         state.setTool(choice == "Plan" ? "Select" : choice);
       }, PlanToolbars.selectStyle(108.0), accessibilityLabel: "Document view"));
@@ -178,7 +178,7 @@ class ArchKitPanel {
       event.preventDefault();
       event.stopPropagation();
     }
-    return new RootModifier()
+    return RootModifier()
       .on(UiEventKind.KeyDown, closeFirst, UiEventPhase.Capture)
       .on(UiEventKind.KeyDown, leave);
   }
@@ -192,23 +192,23 @@ class ArchKitPanel {
   }
 
   static function noBuilding():View {
-    final actions = new LayoutStyle {
+    final actions = LayoutStyle {
       width = LayoutAxis.grow(),
       wrapMode = LayoutWrapMode.Wrap,
       childGap = 6.0,
       rowGap = 6.0
     };
-    final style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       childGap = 8.0,
-      padding = new Insets(12.0, 12.0, 12.0, 12.0)
+      padding = Insets(12.0, 12.0, 12.0, 12.0)
     };
-    return new Column([
-      new Keyed("help", new Text("No building is open. Choose Empty, House or Apartment on the Start page, "
+    return Column([
+      Keyed("help", Text("No building is open. Choose Empty, House or Apartment on the Start page, "
         + "or open an .hxon building.", null, null, TextStyleOverride.paragraph(TextWrap.Word))),
-      new Keyed("actions", new Row([
-        new Keyed("new", new CommandButton("start.show", displayLabel: "Go to Start page")),
-        new Keyed("open", new CommandButton("editor.open", displayLabel: "Open building"))
+      Keyed("actions", Row([
+        Keyed("new", CommandButton("start.show", displayLabel: "Go to Start page")),
+        Keyed("open", CommandButton("editor.open", displayLabel: "Open building"))
       ], actions))
     ], style);
   }
@@ -216,7 +216,7 @@ class ArchKitPanel {
   static function displayToggle(key:String, label:String, buttonKey:String, shown:Bool, onToggle:() -> Void,
       tokens:ThemeTokens):Keyed {
     final value = shown ? "Shown" : "Hidden";
-    return displayRow(key, label, buttonKey, new Button(value, null, onToggle, null, ButtonVariant.Secondary,
+    return displayRow(key, label, buttonKey, Button(value, null, onToggle, null, ButtonVariant.Secondary,
       accessibilityLabel: label + ": " + value), tokens);
   }
 
@@ -228,19 +228,19 @@ class ArchKitPanel {
     final headingStyle = TextStyleOverride.text(haxeon.ui.Length.px(11.0), haxeon.ui.Length.px(0.8));
     final rows:Array<Keyed> = [
       displayRow("measure", "Dimensions", "measure-btn",
-        new Button(state.clearFaces ? "Clear faces" : "Centrelines", null,
+        Button(state.clearFaces ? "Clear faces" : "Centrelines", null,
         () -> state.clearFaces = !state.clearFaces, null, ButtonVariant.Secondary), tokens)
     ];
 
     final selectedId = ArchitectureGeometry.sourceId(session.scene.selectedId);
     final tagOptions = [
-      new SelectOption<String>("on", "Tags on", "on"),
-      new SelectOption<String>("off", "Tags off", "off"),
-      new SelectOption<String>("number", "Renumber floor", "number")
+      SelectOption<String>("on", "Tags on", "on"),
+      SelectOption<String>("off", "Tags off", "off"),
+      SelectOption<String>("number", "Renumber floor", "number")
     ];
     if (level.walls.exists(w -> w.openings.exists(o -> o.id == selectedId)) && state.plan.marks.moved(selectedId))
-      tagOptions.push(new SelectOption<String>("reset", "Reset tag", "reset"));
-    rows.push(displayRow("tags", "Opening tags", "tags-select", new Select<String>(tagOptions,
+      tagOptions.push(SelectOption<String>("reset", "Reset tag", "reset"));
+    rows.push(displayRow("tags", "Opening tags", "tags-select", Select<String>(tagOptions,
       state.showTags ? "on" : "off", choice -> {
         switch choice {
           case "number": state.create(archkit.OpeningMarks.renumber(state.plan, level.id));
@@ -252,10 +252,10 @@ class ArchKitPanel {
     rows.push(displayToggle("constraints", "Constraints", "constraints-btn", state.showConstraints,
       () -> state.showConstraints = !state.showConstraints, tokens));
 
-    rows.push(displayRow("dim-unit", "Dimension unit", "dim-unit-select", new Select<String>([
-      new SelectOption<String>("mm", "mm", "mm"),
-      new SelectOption<String>("cm", "cm", "cm"),
-      new SelectOption<String>("m", "m", "m")
+    rows.push(displayRow("dim-unit", "Dimension unit", "dim-unit-select", Select<String>([
+      SelectOption<String>("mm", "mm", "mm"),
+      SelectOption<String>("cm", "cm", "cm"),
+      SelectOption<String>("m", "m", "m")
     ], state.plan.dimensions.unit, unit -> {
       _ = state.create(archkit.DimensionFormat.setUnit(state.plan, unit));
     }, PlanToolbars.selectStyle(118.0), accessibilityLabel: "Dimension unit"), tokens));
@@ -276,13 +276,13 @@ class ArchKitPanel {
       () -> state.showPlanNotes = !state.showPlanNotes, tokens));
 
     if (state.plan.levels.length > 1) {
-      final references = [new SelectOption<String>("off", "Off", "")];
+      final references = [SelectOption<String>("off", "Off", "")];
       for (l in state.plan.levels) {
         if (l.id != level.id)
-          references.push(new SelectOption<String>("ref-" + l.id, l.label, l.id));
+          references.push(SelectOption<String>("ref-" + l.id, l.label, l.id));
       }
       rows.push(displayRow("underlay", "Underlay", "underlay-select",
-        new Select<String>(references, state.referenceId, id -> state.setReference(id),
+        Select<String>(references, state.referenceId, id -> state.setReference(id),
         PlanToolbars.selectStyle(118.0), accessibilityLabel: "Reference level"), tokens));
     }
 
@@ -291,13 +291,13 @@ class ArchKitPanel {
         () -> state.stairInset = !state.stairInset, tokens));
     }
 
-    final listStyle = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8.0};
-    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit(0.0, 300.0)};
+    final listStyle = LayoutStyle {width = LayoutAxis.grow(), childGap = 8.0};
+    final viewport = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit(0.0, 300.0)};
     final card = ViewportOverlayCard.card([
-      new Keyed("title", new Text("PLAN DISPLAY", null, tokens.textSecondary, headingStyle)),
-      new Keyed("list", new ScrollView(new Column(rows, listStyle), viewport, label: "Plan display options",
+      Keyed("title", Text("PLAN DISPLAY", null, tokens.textSecondary, headingStyle)),
+      Keyed("list", ScrollView(Column(rows, listStyle), viewport, label: "Plan display options",
         containScroll: true))
-    ], tokens, LayoutAxis.grow(0.0, 236.0, 1.0, 0.0), new Insets(10.0, 8.0, 10.0, 10.0), 8.0);
+    ], tokens, LayoutAxis.grow(0.0, 236.0, 1.0, 0.0), Insets(10.0, 8.0, 10.0, 10.0), 8.0);
     return ViewportOverlayCard.cornerLayer("plan-display-popover", card, LayoutAlignmentX.End,
       LayoutDistribution.Start);
   }
@@ -307,31 +307,31 @@ class ArchKitPanel {
     final current = sheets.current(state.plan);
     final topControls:Array<Keyed> = [
       viewSwitcher(state),
-      new Keyed("div-1", PlanToolbars.dividerV(tokens)),
-      new Keyed("newSheet",
+      Keyed("div-1", PlanToolbars.dividerV(tokens)),
+      Keyed("newSheet",
         PlanToolbars.toolbarButton("New", IconName.Plus, "New drawing sheet", () -> sheets.add(state, false)))
     ];
     if (current == null) {
-      return new Column([
-        new Keyed("toolbar", new Row(topControls, PlanToolbars.drawingBarStyle(tokens))),
-        new Keyed("divider", PlanToolbars.dividerH(tokens)),
-        new Keyed("help", new Text("Choose New to create a sheet."))
+      return Column([
+        Keyed("toolbar", Row(topControls, PlanToolbars.drawingBarStyle(tokens))),
+        Keyed("divider", PlanToolbars.dividerH(tokens)),
+        Keyed("help", Text("Choose New to create a sheet."))
       ], growStyle());
     }
     final id = current.header.id ?? "";
     final list = [for (s in state.plan.binding.value.sheet)
-      new SelectOption<String>(s.header.id ?? "", s.number, s.header.id ?? "")];
+      SelectOption<String>(s.header.id ?? "", s.number, s.header.id ?? "")];
     // A select keeps the user's choice, so a refused change mounts a new one that names the sheet still shown.
-    topControls.push(new Keyed("sheets-" + sheets.refusals, new Select<String>(list, id, key -> {
+    topControls.push(Keyed("sheets-" + sheets.refusals, Select<String>(list, id, key -> {
       _ = sheets.show(state, key);
     }, picker, accessibilityLabel: "Drawing sheet")));
     topControls.push(flexSpacer());
-    topControls.push(new Keyed("fitSheet", PlanToolbars.toolbarButton("Fit", IconName.Inspect, "Fit sheet to view",
+    topControls.push(Keyed("fitSheet", PlanToolbars.toolbarButton("Fit", IconName.Inspect, "Fit sheet to view",
       () -> state.sheetCamera.fit())));
-    return new Column([
-      new Keyed("toolbar", new Row(topControls, PlanToolbars.drawingBarStyle(tokens))),
-      new Keyed("divider", PlanToolbars.dividerH(tokens)),
-      new Keyed("sheet-" + id, new SheetView(state, id))
+    return Column([
+      Keyed("toolbar", Row(topControls, PlanToolbars.drawingBarStyle(tokens))),
+      Keyed("divider", PlanToolbars.dividerH(tokens)),
+      Keyed("sheet-" + id, SheetView(state, id))
     ], growStyle());
   }
 
@@ -341,40 +341,40 @@ class ArchKitPanel {
     final sides:Array<bimkit.core.Boundary.Face> = [South, East, North, West];
     final topControls:Array<Keyed> = [
       viewSwitcher(state),
-      new Keyed("div-1", PlanToolbars.dividerV(tokens)),
-      new Keyed("side", new Select<bimkit.core.Boundary.Face>([for (side in sides)
-        new SelectOption<bimkit.core.Boundary.Face>(archkit.NamedElevation.title(side),
+      Keyed("div-1", PlanToolbars.dividerV(tokens)),
+      Keyed("side", Select<bimkit.core.Boundary.Face>([for (side in sides)
+        SelectOption<bimkit.core.Boundary.Face>(archkit.NamedElevation.title(side),
         archkit.NamedElevation.title(side), side)], view.side, side -> view.orient(side),
         PlanToolbars.selectStyle(96.0), accessibilityLabel: "View from")),
       flexSpacer(),
-      new Keyed("fitElevation",
+      Keyed("fitElevation",
         PlanToolbars.toolbarButton("Fit", IconName.Inspect, "Fit elevation", () -> view.camera.fit())),
-      new Keyed("viewGrid",
+      Keyed("viewGrid",
         PlanToolbars.toolbarButton("", IconName.Grid, view.camera.grid ? "Hide grid" : "Show grid",
         () -> view.camera.grid = !view.camera.grid, view.camera.grid))
     ];
-    final choices = [new SelectOption<String>("new", "New elevation", "")];
+    final choices = [SelectOption<String>("new", "New elevation", "")];
     for (v in archkit.NamedElevation.list(state.plan))
-      choices.push(new SelectOption<String>("view-" + v.id, v.name, v.id));
+      choices.push(SelectOption<String>("view-" + v.id, v.name, v.id));
     final library:Array<Keyed> = [
-      new Keyed("elevations", new Select<String>(choices, view.active ?? "",
+      Keyed("elevations", Select<String>(choices, view.active ?? "",
         id -> view.open(archkit.NamedElevation.find(state.plan, id)), floors,
         accessibilityLabel: "Saved elevations")),
-      new Keyed("elevationName", new TextField(view.name, value -> view.name = value,
+      Keyed("elevationName", TextField(view.name, value -> view.name = value,
         floors, "Elevation name", placeholder: "Elevation name")),
-      new Keyed("saveElevation", new Button(view.active == null ? "Save" : "Update", null, () -> view.save(state),
+      Keyed("saveElevation", Button(view.active == null ? "Save" : "Update", null, () -> view.save(state),
         accessibilityLabel: view.active == null ? "Save elevation" : "Update elevation"))
     ];
     if (view.active != null) {
-      library.push(new Keyed("removeElevation", new Button("Delete", null, () -> view.remove(state),
+      library.push(Keyed("removeElevation", Button("Delete", null, () -> view.remove(state),
         accessibilityLabel: "Delete elevation")));
     }
-    return new Column([
-      new Keyed("toolbar", new Row(topControls, PlanToolbars.drawingBarStyle(tokens))),
-      new Keyed("divider", PlanToolbars.dividerH(tokens)),
-      new Keyed("library", new Row(library, contextBar)),
-      new Keyed("divider-2", PlanToolbars.dividerH(tokens)),
-      new Keyed("elevationView", new OrthographicView(state, session.scene))
+    return Column([
+      Keyed("toolbar", Row(topControls, PlanToolbars.drawingBarStyle(tokens))),
+      Keyed("divider", PlanToolbars.dividerH(tokens)),
+      Keyed("library", Row(library, contextBar)),
+      Keyed("divider-2", PlanToolbars.dividerH(tokens)),
+      Keyed("elevationView", OrthographicView(state, session.scene))
     ], growStyle());
   }
 
@@ -383,13 +383,13 @@ class ArchKitPanel {
     final cut = state.section;
     final topControls = sectionTopControls(state, cut, tokens);
     final library = sectionLibraryControls(state, cut, tokens, picker, floors);
-    return new Column([
-      new Keyed("toolbar", new Row(topControls, PlanToolbars.drawingBarStyle(tokens))),
-      new Keyed("divider", PlanToolbars.dividerH(tokens)),
-      new Keyed("library", new Row(library, contextBar)),
-      new Keyed("divider-2", PlanToolbars.dividerH(tokens)),
-      cut.picking ? new Keyed("drawing", new FloorPlanView(state, session.scene))
-        : new Keyed("sectionView", new OrthographicView(state, session.scene))
+    return Column([
+      Keyed("toolbar", Row(topControls, PlanToolbars.drawingBarStyle(tokens))),
+      Keyed("divider", PlanToolbars.dividerH(tokens)),
+      Keyed("library", Row(library, contextBar)),
+      Keyed("divider-2", PlanToolbars.dividerH(tokens)),
+      cut.picking ? Keyed("drawing", FloorPlanView(state, session.scene))
+        : Keyed("sectionView", OrthographicView(state, session.scene))
     ], growStyle());
   }
 
@@ -397,28 +397,28 @@ class ArchKitPanel {
       tokens:ThemeTokens):Array<Keyed> {
     final topControls:Array<Keyed> = [
       viewSwitcher(state),
-      new Keyed("div-1", PlanToolbars.dividerV(tokens)),
-      new Keyed("axis",
+      Keyed("div-1", PlanToolbars.dividerV(tokens)),
+      Keyed("axis",
         PlanToolbars.toolbarButton(cut.alongX ? "X–Z" : "Y–Z", null, "Switch section axis", () -> cut.turn())),
-      new Keyed("offset", new TextField(cut.input, text -> cut.input = text, PlanToolbars.selectStyle(82.0),
+      Keyed("offset", TextField(cut.input, text -> cut.input = text, PlanToolbars.selectStyle(82.0),
         cut.alongX ? "Y offset in mm" : "X offset in mm", placeholder: "Offset")),
-      new Keyed("show", PlanToolbars.toolbarButton("Show", null, "Apply section offset", () -> cut.apply())),
-      new Keyed("pick",
+      Keyed("show", PlanToolbars.toolbarButton("Show", null, "Apply section offset", () -> cut.apply())),
+      Keyed("pick",
         PlanToolbars.toolbarButton("Pick", IconName.Inspect, "Pick section cut on plan", () -> cut.picking = true,
         cut.picking)),
       flexSpacer()
     ];
     if (!cut.picking) {
-      topControls.push(new Keyed("previous", PlanToolbars.toolbarButton("−100", null, "Step section −100 mm",
+      topControls.push(Keyed("previous", PlanToolbars.toolbarButton("−100", null, "Step section −100 mm",
         () -> cut.show(cut.offset - 100))));
-      topControls.push(new Keyed("next", PlanToolbars.toolbarButton("+100", null, "Step section +100 mm",
+      topControls.push(Keyed("next", PlanToolbars.toolbarButton("+100", null, "Step section +100 mm",
         () -> cut.show(cut.offset + 100))));
-      topControls.push(new Keyed("fitCut", PlanToolbars.toolbarButton("Fit", IconName.Inspect, "Fit section",
+      topControls.push(Keyed("fitCut", PlanToolbars.toolbarButton("Fit", IconName.Inspect, "Fit section",
         () -> cut.camera.fit())));
-      topControls.push(new Keyed("cutGrid", PlanToolbars.toolbarButton("", IconName.Grid,
+      topControls.push(Keyed("cutGrid", PlanToolbars.toolbarButton("", IconName.Grid,
         cut.camera.grid ? "Hide grid" : "Show grid", () -> cut.camera.grid = !cut.camera.grid, cut.camera.grid)));
     } else {
-      topControls.push(new Keyed("fit",
+      topControls.push(Keyed("fit",
         PlanToolbars.toolbarButton("Fit", IconName.Inspect, "Fit plan", () -> state.fit())));
     }
     return topControls;
@@ -426,21 +426,21 @@ class ArchKitPanel {
 
   static function sectionLibraryControls(state:ArchitectureSession, cut:SectionSettings, tokens:ThemeTokens,
       picker:LayoutStyle, floors:LayoutStyle):Array<Keyed> {
-    final choices = [new SelectOption<String>("new", "New section", "")];
+    final choices = [SelectOption<String>("new", "New section", "")];
     for (s in archkit.NamedSection.list(state.plan))
-      choices.push(new SelectOption<String>("cut-" + s.id, s.name, s.id));
-    final library:Array<Keyed> = [new Keyed("sections", new Select<String>(choices, cut.active ?? "", id -> {
+      choices.push(SelectOption<String>("cut-" + s.id, s.name, s.id));
+    final library:Array<Keyed> = [Keyed("sections", Select<String>(choices, cut.active ?? "", id -> {
       final saved = archkit.NamedSection.find(state.plan, id);
       if (saved == null) cut.detach();
       else cut.open(saved);
     }, picker, accessibilityLabel: "Saved sections"))];
     if (!cut.picking) {
-      library.push(new Keyed("sectionName", new TextField(cut.name, value -> cut.name = value,
+      library.push(Keyed("sectionName", TextField(cut.name, value -> cut.name = value,
         floors, "Section name", placeholder: "Section name")));
-      library.push(new Keyed("saveSection", new Button(cut.active == null ? "Save" : "Update", null,
+      library.push(Keyed("saveSection", Button(cut.active == null ? "Save" : "Update", null,
         () -> cut.save(state), accessibilityLabel: cut.active == null ? "Save section" : "Update section")));
       if (cut.active != null) {
-        library.push(new Keyed("removeSection", new Button("Delete", null, () -> cut.remove(state),
+        library.push(Keyed("removeSection", Button("Delete", null, () -> cut.remove(state),
           accessibilityLabel: "Delete section")));
       }
       PlanToolbars.terrainKey(state, library, tokens, true);
@@ -452,31 +452,31 @@ class ArchKitPanel {
       warnings:Array<BuildingWarning>, tokens:ThemeTokens, floors:LayoutStyle):Array<Keyed> {
     final camera = state.camera;
     final choicesByLevel = [for (l in state.plan.levels)
-      new SelectOption<String>(l.id, l.label + " · " + (l.elevation / 1000) + " m", l.id)];
+      SelectOption<String>(l.id, l.label + " · " + (l.elevation / 1000) + " m", l.id)];
     final topControls:Array<Keyed> = [
       viewSwitcher(state),
-      new Keyed("div-1", PlanToolbars.dividerV(tokens)),
-      new Keyed("level", new Select<String>(choicesByLevel, level.id, id -> state.selectFloor(id), floors,
+      Keyed("div-1", PlanToolbars.dividerV(tokens)),
+      Keyed("level", Select<String>(choicesByLevel, level.id, id -> state.selectFloor(id), floors,
         accessibilityLabel: "Active level")),
-      new Keyed("add-level", PlanToolbars.toolbarButton(state.widePlan ? "Add level" : "", IconName.Plus, "Add level",
+      Keyed("add-level", PlanToolbars.toolbarButton(state.widePlan ? "Add level" : "", IconName.Plus, "Add level",
         () -> state.addStorey(false))),
-      new Keyed("dup-level",
+      Keyed("dup-level",
         PlanToolbars.toolbarButton(state.widePlan ? "Duplicate" : "", IconName.Copy, "Duplicate level",
         () -> state.addStorey(true))),
       flexSpacer(),
-      new Keyed("fit", PlanToolbars.toolbarButton("Fit", IconName.Inspect, "Fit plan to view", () -> state.fit())),
-      new Keyed("grid", PlanToolbars.toolbarButton("", IconName.Grid, camera.grid ? "Hide grid" : "Show grid",
+      Keyed("fit", PlanToolbars.toolbarButton("Fit", IconName.Inspect, "Fit plan to view", () -> state.fit())),
+      Keyed("grid", PlanToolbars.toolbarButton("", IconName.Grid, camera.grid ? "Hide grid" : "Show grid",
         () -> camera.grid = !camera.grid, camera.grid)),
-      new Keyed("snap", PlanToolbars.toolbarButton("", IconName.Magnet, camera.snap
+      Keyed("snap", PlanToolbars.toolbarButton("", IconName.Magnet, camera.snap
         ? "Turn off all snapping: 100 mm grid, points, walls and guides"
         : "Turn on snapping: 100 mm grid, points, walls and guides",
         () -> camera.snap = !camera.snap, camera.snap)),
-      new Keyed("display", PlanToolbars.toolbarButton("Display", IconName.Sliders, "Plan display options",
+      Keyed("display", PlanToolbars.toolbarButton("Display", IconName.Sliders, "Plan display options",
         () -> state.toggleDisplayMenu(), state.displayMenuOpen, IconName.ChevronDown))
     ];
     if (warnings.length > 0) {
       final count = PlanChecksPopover.count(warnings.length);
-      topControls.push(new Keyed("checks",
+      topControls.push(Keyed("checks",
         PlanToolbars.toolbarButton(count, IconName.AlertTriangle, "Building checks: " + count,
         () -> state.toggleChecks(), state.checksOpen)));
     }
@@ -494,53 +494,53 @@ class ArchKitPanel {
       : null;
 
     // The bar fills the pane, so its width does not depend on the labels. The next frame builds the change.
-    final measure = new RootModifier().onResolved(bounds -> {
+    final measure = RootModifier().onResolved(bounds -> {
       final wide = bounds.width >= WIDE_PLAN;
       if (wide != state.widePlan) state.widePlan = wide;
     });
     final rows:Array<Keyed> = [
-      new Keyed("toolbar", measure.modify(new Row(topControls, PlanToolbars.drawingBarStyle(tokens)))),
-      new Keyed("divider", PlanToolbars.dividerH(tokens))
+      Keyed("toolbar", measure.modify(Row(topControls, PlanToolbars.drawingBarStyle(tokens)))),
+      Keyed("divider", PlanToolbars.dividerH(tokens))
     ];
     final planRibbonTabs = PlanToolbars.planRibbon(state);
     if (!state.simpleMode) {
       for (tab in state.workbenches.collectRibbonTabs(state.workbenchContext(files)))
         planRibbonTabs.push(tab);
     }
-    rows.push(new Keyed("plan-ribbon-tabs", PlanToolbars.planRibbonHeader(state, planRibbonTabs, tokens)));
+    rows.push(Keyed("plan-ribbon-tabs", PlanToolbars.planRibbonHeader(state, planRibbonTabs, tokens)));
     if (!state.ribbon.collapsed) {
-      rows.push(new Keyed("plan-ribbon-div", PlanToolbars.dividerH(tokens)));
-      rows.push(new Keyed("plan-ribbon-tools",
+      rows.push(Keyed("plan-ribbon-div", PlanToolbars.dividerH(tokens)));
+      rows.push(Keyed("plan-ribbon-tools",
         app.editor.chrome.RibbonBar.toolStrip(state.ribbon, planRibbonTabs, tokens,
         () -> {})));
     }
-    rows.push(new Keyed("plan-ribbon-end", PlanToolbars.dividerH(tokens)));
+    rows.push(Keyed("plan-ribbon-end", PlanToolbars.dividerH(tokens)));
     if (state.tool == "Terrain") PlanToolbars.terrainKey(state, contextControls, tokens, false);
     final reason = PlanToolbars.missing(state, state.tool);
     if (reason != null) {
-      rows.push(new Keyed("tool-note", PlanToolbars.toolNote(state, reason, tokens)));
-      rows.push(new Keyed("tool-note-divider", PlanToolbars.dividerH(tokens)));
+      rows.push(Keyed("tool-note", PlanToolbars.toolNote(state, reason, tokens)));
+      rows.push(Keyed("tool-note-divider", PlanToolbars.dividerH(tokens)));
     }
     if (contextControls.length > 0) {
-      rows.push(new Keyed("actions", new Row(contextControls, contextBar)));
-      rows.push(new Keyed("actions-divider", PlanToolbars.dividerH(tokens)));
+      rows.push(Keyed("actions", Row(contextControls, contextBar)));
+      rows.push(Keyed("actions-divider", PlanToolbars.dividerH(tokens)));
     }
     PlanToolbars.railingControls(rows, state, selectedStair, picker, contextBar, tokens);
 
     final layers:Array<StackChild> = [
-      new StackChild("drawing", planKeys(state).modify(new SizedBox(new FloorPlanView(state, session.scene),
+      StackChild("drawing", planKeys(state).modify(SizedBox(FloorPlanView(state, session.scene),
         LayoutAxis.grow(), LayoutAxis.grow())), 0.0, 0.0, 0, LayoutAxis.grow(), LayoutAxis.grow())
     ];
     if (state.displayMenuOpen) {
-      layers.push(new StackChild("display-popover", displayPopover(state, session, level, selectedStair, tokens),
+      layers.push(StackChild("display-popover", displayPopover(state, session, level, selectedStair, tokens),
         0.0, 0.0, 2, LayoutAxis.grow(), LayoutAxis.grow(), false));
     }
     if (state.checksOpen && warnings.length > 0) {
-      layers.push(new StackChild("checks-popover", PlanChecksPopover.build(state, warnings, tokens),
+      layers.push(StackChild("checks-popover", PlanChecksPopover.build(state, warnings, tokens),
         0.0, 0.0, 2, LayoutAxis.grow(), LayoutAxis.grow(), false));
     }
-    rows.push(new Keyed("canvas", new SizedBox(new Stack(layers), LayoutAxis.grow(), LayoutAxis.grow())));
-    return escapeKeys(state).modify(new Column(rows, growStyle()));
+    rows.push(Keyed("canvas", SizedBox(Stack(layers), LayoutAxis.grow(), LayoutAxis.grow())));
+    return escapeKeys(state).modify(Column(rows, growStyle()));
   }
 
   public static function plan(session:ProjectDocumentSession, ?files:SceneFileDialogs, ?themeTokens:ThemeTokens):View {
@@ -549,18 +549,18 @@ class ArchKitPanel {
     final state:ArchitectureSession = maybeState;
     final tokens = themeTokens ?? Theme.light().tokens;
     if (state.tool == "Quantities") {
-      return new Column([
-        new Keyed("toolbar", new Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
-        new Keyed("divider", PlanToolbars.dividerH(tokens)),
-        new Keyed("quantities", new SizedBox(state.quantities.build(state, session.scene, files), LayoutAxis.grow(),
+      return Column([
+        Keyed("toolbar", Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
+        Keyed("divider", PlanToolbars.dividerH(tokens)),
+        Keyed("quantities", SizedBox(state.quantities.build(state, session.scene, files), LayoutAxis.grow(),
           LayoutAxis.grow()))
       ], growStyle());
     }
     if (state.tool == "Delivery") {
-      return new Column([
-        new Keyed("toolbar", new Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
-        new Keyed("divider", PlanToolbars.dividerH(tokens)),
-        new Keyed("delivery", new SizedBox(app.editor.bim.AecDeliveryPanel.build(state.delivery, state, tokens,
+      return Column([
+        Keyed("toolbar", Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
+        Keyed("divider", PlanToolbars.dividerH(tokens)),
+        Keyed("delivery", SizedBox(app.editor.bim.AecDeliveryPanel.build(state.delivery, state, tokens,
           session.path), LayoutAxis.grow(), LayoutAxis.grow()))
       ], growStyle());
     }
@@ -578,34 +578,34 @@ class ArchKitPanel {
 
   /** A small raised card that shows one measurement under its label. */
   public static function metricCard(label:String, value:String, tokens:ThemeTokens):View {
-    final box = new LayoutStyle {
+    final box = LayoutStyle {
     // Wide enough for a word of the label, so that a wrapping row moves the card down before the word would break.
     width = LayoutAxis.grow(76.0),
       direction = LayoutDirection.TopToBottom,
       childGap = 2.0,
-      padding = new Insets(8.0, 6.0, 8.0, 6.0),
+      padding = Insets(8.0, 6.0, 8.0, 6.0),
       background = tokens.surfaceRaised,
       radius = haxeon.ui.CornerRadii.all(6.0)};
-    return new Column([
-      new Keyed("label",
-        new Text(label, null, tokens.textSecondary, TextStyleOverride.text(haxeon.ui.Length.px(11.0)))),
-      new Keyed("value", new Text(value, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(13.0))))
+    return Column([
+      Keyed("label",
+        Text(label, null, tokens.textSecondary, TextStyleOverride.text(haxeon.ui.Length.px(11.0)))),
+      Keyed("value", Text(value, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(13.0))))
     ], box);
   }
 
   static function inspectorHeader(state:ArchitectureSession, scene:EditorScene, title:String,
       workbenches:Array<app.workbench.Workbench>, openCode:Null<() -> Void>, tokens:ThemeTokens):Keyed {
     final headerItems:Array<Keyed> = [
-      new Keyed("title", new SizedBox(new haxeon.ui.widgets.text.MiddleEllipsisText(title, false,
+      Keyed("title", SizedBox(haxeon.ui.widgets.text.MiddleEllipsisText(title, false,
         TextStyleOverride.combine(TextStyleOverride.text(haxeon.ui.Length.px(12.0)),
         TextStyleOverride.foreground(tokens.textPrimary))), LayoutAxis.grow(48.0, 0.0, 1.0, 0.0), LayoutAxis.fit())),
-      new Keyed("assemblies", PlanToolbars.toolbarButton("", IconName.Hierarchy, "Assemblies",
+      Keyed("assemblies", PlanToolbars.toolbarButton("", IconName.Hierarchy, "Assemblies",
         () -> state.assemblies.show(state.plan, scene.selectedId))),
-      new Keyed("types", PlanToolbars.toolbarButton("", IconName.FolderOpen, "Opening types",
+      Keyed("types", PlanToolbars.toolbarButton("", IconName.FolderOpen, "Opening types",
         () -> state.openingLibrary.show(state.plan, scene.selectedId)))
     ];
     if (scene.selectedId.startsWith("hxon:") || state.code.localRoom != "") {
-      headerItems.push(new Keyed("delete",
+      headerItems.push(Keyed("delete",
         PlanToolbars.toolbarButton("", IconName.Trash, "Delete selected element", () -> {
           if (state.tool != "Select") state.setTool("Select");
           state.deleteSelected();
@@ -613,14 +613,14 @@ class ArchKitPanel {
     }
     for (bench in workbenches) {
       final about = bench.descriptor();
-      headerItems.push(new Keyed("workbench-" + about.id, PlanToolbars.toolbarButton(about.title, null,
+      headerItems.push(Keyed("workbench-" + about.id, PlanToolbars.toolbarButton(about.title, null,
         about.title + " workbench", () -> bench.setActive(!bench.active()), bench.active())));
     }
     if (openCode != null && !state.simpleMode) {
-      headerItems.push(new Keyed("code",
+      headerItems.push(Keyed("code",
         PlanToolbars.toolbarButton("", IconName.Terminal, "Open HXON code", openCode)));
     }
-    return new Keyed("header", new Row(headerItems, PlanToolbars.drawingBarStyle(tokens)));
+    return Keyed("header", Row(headerItems, PlanToolbars.drawingBarStyle(tokens)));
   }
 
   static function buildingKpiRow(state:ArchitectureSession, level:bimkit.core.Storey, tokens:ThemeTokens):Keyed {
@@ -628,17 +628,17 @@ class ArchKitPanel {
     for (polygon in level.polygons) levelUsable += polygon.usableM2;
     for (room in level.spaces) levelUsable += state.plan.roomMeasure(level, room).areaM2;
     function fmtArea(v:Float):String return (v.roundTo(1)) + " m²";
-    final kpiStyle = new LayoutStyle {
+    final kpiStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,
       wrapMode = LayoutWrapMode.Wrap,
       childGap = 6.0,
       rowGap = 6.0
     };
-    return new Keyed("kpi", new Row([
-      new Keyed("usable", metricCard(level.label + " usable", fmtArea(levelUsable), tokens)),
-      new Keyed("gross", metricCard("Gross", fmtArea(level.areaM2()), tokens)),
-      new Keyed("total", metricCard("Building", fmtArea(state.plan.usableAreaM2()), tokens))
+    return Keyed("kpi", Row([
+      Keyed("usable", metricCard(level.label + " usable", fmtArea(levelUsable), tokens)),
+      Keyed("gross", metricCard("Gross", fmtArea(level.areaM2()), tokens)),
+      Keyed("total", metricCard("Building", fmtArea(state.plan.usableAreaM2()), tokens))
     ], kpiStyle));
   }
 
@@ -659,7 +659,7 @@ class ArchKitPanel {
 
     final rows:Array<Keyed> = [
       inspectorHeader(state, scene, title, workbenches, openCode, tokens),
-      new Keyed("divider", PlanToolbars.dividerH(tokens))
+      Keyed("divider", PlanToolbars.dividerH(tokens))
     ];
 
     final context = state.workbenchContext(files);
@@ -667,27 +667,27 @@ class ArchKitPanel {
       final bars = bench.ribbonControls(context);
       for (i in 0...bars.length) {
         final key = bench.descriptor().id + "-actions-" + i;
-        rows.push(new Keyed(key, new Row(bars[i], PlanToolbars.contextBarStyle(tokens))));
-        rows.push(new Keyed(key + "-divider", PlanToolbars.dividerH(tokens)));
+        rows.push(Keyed(key, Row(bars[i], PlanToolbars.contextBarStyle(tokens))));
+        rows.push(Keyed(key + "-divider", PlanToolbars.dividerH(tokens)));
       }
     }
 
-    final bodyWrap = new LayoutStyle {
+    final bodyWrap = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.grow(),
-      padding = new Insets(10.0, 8.0, 10.0, 10.0),
+      padding = Insets(10.0, 8.0, 10.0, 10.0),
       childGap = 8.0
     };
     final bodyRows:Array<Keyed> = [];
 
     if (state.message != "" || state.pending) {
       final report = state.message != "" ? state.message : "Checking changes…";
-      bodyRows.push(new Keyed("status", new Text(report, null,
+      bodyRows.push(Keyed("status", Text(report, null,
         state.message != "" ? tokens.danger : tokens.textSecondary,
         TextStyleOverride.paragraph(TextWrap.Word))));
     }
     if (state.draftError != "" && state.status != "") {
-      bodyRows.push(new Keyed("action-status", new Text(state.status, null, tokens.textSecondary,
+      bodyRows.push(Keyed("action-status", Text(state.status, null, tokens.textSecondary,
         TextStyleOverride.paragraph(TextWrap.Word))));
     }
 
@@ -696,12 +696,12 @@ class ArchKitPanel {
       bodyRows.push(buildingKpiRow(state, level, tokens));
 
     final sourceLink = ArchitectureInspector.sourceLinkView(state, scene.selectedId, tokens, openCode);
-    if (sourceLink != null) bodyRows.push(new Keyed("source-link", sourceLink));
+    if (sourceLink != null) bodyRows.push(Keyed("source-link", sourceLink));
 
-    bodyRows.push(new Keyed("inspector",
+    bodyRows.push(Keyed("inspector",
       HxonSchemaInspector.render(sections: ArchitectureInspector.sections(state, scene.selectedId),
       label: "HXON properties", labelWidth: 112.0)));
-    rows.push(new Keyed("body", new Column(bodyRows, bodyWrap)));
-    return new Column(rows, growStyle());
+    rows.push(Keyed("body", Column(bodyRows, bodyWrap)));
+    return Column(rows, growStyle());
   }
 }

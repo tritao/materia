@@ -21,29 +21,25 @@ import std.expression.Value;
  * evaluated natively in OCCT through the shared FeatureGraph `RIB` executor.
  */
 class RibFeature extends Feature {
-  public final section:Feature;
   public final openWeb:Bool;
   public final thickness:Float;
   public final depth:Null<Float>;
   public final draftDeg:Float;
   public final side:String;
-  public final reversed:Bool;
 
-  public function new(section:Feature, openWeb:Bool, thickness:Float, depth:Null<Float>,
-      draftDeg:Float = 0.0, side:String = "midplane", reversed:Bool = false) {
+  public function new(public final section:Feature, openWeb:Bool, thickness:Float, depth:Null<Float>,
+      draftDeg:Float = 0.0, side:String = "midplane", public final reversed:Bool = false) {
     super();
     final spec = switch PartFeatureSemantics.resolveRibSpec(openWeb, thickness, depth, draftDeg, side, reversed,
       false) {
         case Ok(s): s;
-        case Err(reason): throw new ParametricError(reason);
+        case Err(reason): throw ParametricError(reason);
       };
-    this.section = section;
     this.openWeb = spec.openWeb;
     this.thickness = spec.thickness;
     this.depth = spec.openWeb ? spec.signedDepth : null;
     this.draftDeg = spec.draftDeg;
     this.side = PartFeatureSemantics.ribSideToken(spec.side);
-    this.reversed = reversed;
   }
 
   override public function serializationType():String return "rib";
@@ -63,10 +59,10 @@ class RibFeature extends Feature {
     var plane:Plane;
     if (openWeb) {
       final sketchFeat = section as? ConstrainedSketchFeature
-        ?? throw new ParametricError("open-path rib requires an open constrained sketch");
+        ?? throw ParametricError("open-path rib requires an open constrained sketch");
       final extracted = extractOpenPath2D(sketchFeat, context);
       plane = extracted.plane;
-      final signedDepth = depth ?? throw new ParametricError("open-path rib requires depth");
+      final signedDepth = depth ?? throw ParametricError("open-path rib requires depth");
       fields.set("path", encodePoint2DList(extracted.points));
       fields.set("depth", Number(signedDepth, "length"));
     } else {
@@ -94,10 +90,10 @@ class RibFeature extends Feature {
       Number(plane.normal.z, "")
     ]));
 
-    final program = switch FeatureGraphProgram.fromFeatures([new BlueprintFeature("rib", "rib", fields)], 0, "",
+    final program = switch FeatureGraphProgram.fromFeatures([BlueprintFeature("rib", "rib", fields)], 0, "",
       "rib", "RibFeature") {
         case Ok(p): p;
-        case Err(e): throw new ParametricError(e);
+        case Err(e): throw ParametricError(e);
       };
     return EvaluationResult.fromShape(BlueprintCompiler.executeSingleProgramShape(program));
   }
@@ -126,7 +122,7 @@ class RibFeature extends Feature {
         case "slot":
           [for (pt in FeatureGraphProgram.tessellateSlot(sf.width.value, sf.height.value)) {x: pt.x, y: pt.y}];
         case other:
-          throw new ParametricError('unsupported sketch profile "$other"');
+          throw ParametricError('unsupported sketch profile "$other"');
       };
       return {plane: sf.plane, outer: outer, holes: []};
     }
@@ -135,7 +131,7 @@ class RibFeature extends Feature {
       final pf:ProfileFeature = feature;
       final geom = pf.geometry();
       final regions = geom.regions();
-      if (regions.length != 1) throw new ParametricError("profile must enclose exactly one region");
+      if (regions.length != 1) throw ParametricError("profile must enclose exactly one region");
       final outer = sampleProfileLoop(regions[0].outer(), 64);
       final holes = [for (h in regions[0].holes()) sampleProfileLoop(h, 64)];
       return {plane: pf.plane, outer: outer, holes: holes};
@@ -143,16 +139,16 @@ class RibFeature extends Feature {
 
     if (feature is ConstrainedSketchFeature) {
       final csf:ConstrainedSketchFeature = feature;
-      if (csf.openPath) throw new ParametricError("operation requires a closed sketch profile");
+      if (csf.openPath) throw ParametricError("operation requires a closed sketch profile");
       final geom = csf.profileForEvaluation(context);
       final regions = geom.regions();
-      if (regions.length != 1) throw new ParametricError("sketch must enclose exactly one region");
+      if (regions.length != 1) throw ParametricError("sketch must enclose exactly one region");
       final outer = sampleProfileLoop(regions[0].outer(), 64);
       final holes = [for (h in regions[0].holes()) sampleProfileLoop(h, 64)];
       return {plane: geom.plane, outer: outer, holes: holes};
     }
 
-    throw new ParametricError("expected a sketch or profile feature");
+    throw ParametricError("expected a sketch or profile feature");
   }
 
   @:allow(cadkit.parametric.features.HelixFeature)
@@ -185,7 +181,7 @@ class RibFeature extends Feature {
     plane:Plane,
     points:Array<LoweredPoint2D>
   } {
-    if (!feature.openPath) throw new ParametricError("expected an open_path constrained sketch");
+    if (!feature.openPath) throw ParametricError("expected an open_path constrained sketch");
     final solved = feature.solvedForEvaluation(context);
     final plane = feature.workplaneForEvaluation(context);
     final authored = feature.sketch();
@@ -206,7 +202,7 @@ class RibFeature extends Feature {
     for (entity in authored.viewEntities()) {
       if (entity.construction) continue;
       if (entity.kind == "line") {
-        final second = entity.second ?? throw new ParametricError('line "${entity.id}" missing endpoint');
+        final second = entity.second ?? throw ParametricError('line "${entity.id}" missing endpoint');
         final a = solved.point(entity.first);
         final b = solved.point(second);
         segs.push({
@@ -221,8 +217,8 @@ class RibFeature extends Feature {
           clockwise: false
         });
       } else if (entity.kind == "arc") {
-        final second = entity.second ?? throw new ParametricError('arc "${entity.id}" missing start');
-        final third = entity.third ?? throw new ParametricError('arc "${entity.id}" missing end');
+        final second = entity.second ?? throw ParametricError('arc "${entity.id}" missing start');
+        final third = entity.third ?? throw ParametricError('arc "${entity.id}" missing end');
         final c = solved.point(entity.first);
         final a = solved.point(second);
         final b = solved.point(third);
@@ -238,10 +234,10 @@ class RibFeature extends Feature {
           clockwise: entity.clockwise
         });
       } else {
-        throw new ParametricError('open-path rib supports line and arc segments (got "${entity.kind}")');
+        throw ParametricError('open-path rib supports line and arc segments (got "${entity.kind}")');
       }
     }
-    if (segs.length == 0) throw new ParametricError("open-path sketch has no segments");
+    if (segs.length == 0) throw ParametricError("open-path sketch has no segments");
 
     final tol = 1e-5;
     function nearPt(ax:Float, ay:Float, bx:Float, by:Float):Bool {
@@ -264,10 +260,10 @@ class RibFeature extends Feature {
     var endCount = 0;
     for (i in 0...segs.length) {
       final s = segs[i];
-      if (nearPt(s.sx, s.sy, s.ex, s.ey)) throw new ParametricError("open-path contains a zero-length segment");
+      if (nearPt(s.sx, s.sy, s.ex, s.ey)) throw ParametricError("open-path contains a zero-length segment");
       final ds = endpointDegree(s.sx, s.sy);
       final de = endpointDegree(s.ex, s.ey);
-      if (ds > 2 || de > 2) throw new ParametricError("open-path cannot branch");
+      if (ds > 2 || de > 2) throw ParametricError("open-path cannot branch");
       if (ds == 1) {
         if (startSeg < 0) {
           startSeg = i;
@@ -283,7 +279,7 @@ class RibFeature extends Feature {
         endCount++;
       }
     }
-    if (endCount != 2 || startSeg < 0) throw new ParametricError("open-path must form one connected open chain");
+    if (endCount != 2 || startSeg < 0) throw ParametricError("open-path must form one connected open chain");
 
     final used = [for (_ in segs) false];
     final outPts:Array<LoweredPoint2D> = [];
@@ -343,7 +339,7 @@ class RibFeature extends Feature {
     }
 
     if (usedCount != segs.length || outPts.length < 2) {
-      throw new ParametricError("open-path has disconnected segments");
+      throw ParametricError("open-path has disconnected segments");
     }
     return {plane: plane, points: outPts};
   }

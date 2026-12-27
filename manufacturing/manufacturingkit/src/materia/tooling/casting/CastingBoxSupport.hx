@@ -8,7 +8,7 @@ import materia.tooling.process.FillAnalysis;
 class CastingBoxSupport {
   public static function check(input:CastingToolingInput,
       rule:String, includeEmbeddedHardware:Bool = true):Array<ToolingValidation> {
-    var checks:Array<ToolingValidation> = [];
+    final checks:Array<ToolingValidation> = [];
     if (includeEmbeddedHardware) {
       for (insert in input.inserts) {
         if (insert.anchorage is Bolted(_, _)) {

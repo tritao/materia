@@ -93,7 +93,6 @@ class WeldArcModel {
   static inline final BURN_BETA:Float = 7.0e-5;
   static inline final REFERENCE_AREA_MM2:Float = 1.1309733552923256;
 
-  public final config:WeldArcConfig;
   /** The latest reading. */
   public private(set) var reading:WeldReading = WeldSensor.idle();
 
@@ -102,25 +101,24 @@ class WeldArcModel {
   var ignition = 0.0;
   var waiting = 0.0;
 
-  public function new(config:WeldArcConfig) {
+  public function new(public final config:WeldArcConfig) {
     if (config == null || !(config.maxCurrentA > 0)
       || !(config.efficiency > 0 && config.efficiency <= 1) || !(config.wireDiameterMm > 0) || !(config.stickoutMm
       > 0)) {
       throw "A weld arc model needs a positive rating, wire and stickout and an efficiency in (0, 1]";
     }
-    this.config = config;
   }
 
   /** Current for a wire speed in metres per minute, in amperes: the burn-off law, capped at the supply's rating. */
   public function currentFor(wireSpeed:Float):Float {
     if (!(wireSpeed > 0)) return 0.0;
-    var area = Math.PI * config.wireDiameterMm * config.wireDiameterMm / 4.0;
-    var rate = wireSpeed * 1000.0 / 60.0;
+    final area = Math.PI * config.wireDiameterMm * config.wireDiameterMm / 4.0;
+    final rate = wireSpeed * 1000.0 / 60.0;
     // MR = (α·A0/A)·I + (β·l·A0²/A²)·I²: the positive root.
-    var scale = REFERENCE_AREA_MM2 / area;
-    var linear = BURN_ALPHA * scale;
-    var quadratic = BURN_BETA * config.stickoutMm * scale * scale;
-    var current = (-linear + Math.sqrt(linear * linear + 4.0 * quadratic * rate)) / (2.0 * quadratic);
+    final scale = REFERENCE_AREA_MM2 / area;
+    final linear = BURN_ALPHA * scale;
+    final quadratic = BURN_BETA * config.stickoutMm * scale * scale;
+    final current = (-linear + Math.sqrt(linear * linear + 4.0 * quadratic * rate)) / (2.0 * quadratic);
     return Math.min(current, config.maxCurrentA);
   }
 
@@ -140,9 +138,9 @@ class WeldArcModel {
   /** Advances the circuit by `dt` seconds under `input` and returns the new reading. */
   public function step(dt:Float, input:WeldArcInput):WeldReading {
     if (!(dt >= 0)) throw "A weld step needs a non-negative time step";
-    var touching = input.tipDistance <= TOUCH_TOLERANCE;
-    var feeding = input.wireSpeed >= MIN_WIRE_SPEED;
-    var arcLength = Math.max(0.0, input.tipDistance) + NOMINAL_ARC_LENGTH;
+    final touching = input.tipDistance <= TOUCH_TOLERANCE;
+    final feeding = input.wireSpeed >= MIN_WIRE_SPEED;
+    final arcLength = Math.max(0.0, input.tipDistance) + NOMINAL_ARC_LENGTH;
     if (!input.arcCommanded) {
       if (arc && touching && feeding) fault = WeldFault.WireStuck;
       arc = false;
@@ -162,7 +160,7 @@ class WeldArcModel {
         }
       } else {
         waiting += dt;
-        var reach = touching || input.wireDistance <= STRIKE_REACH;
+        final reach = touching || input.wireDistance <= STRIKE_REACH;
         if (input.supplyReady && feeding && reach) ignition += dt;
         else ignition = 0.0;
         if (ignition >= IGNITION_DELAY) {
@@ -172,9 +170,10 @@ class WeldArcModel {
       }
     }
     if (fault != WeldFault.None) arc = false;
-    var current = arc ? currentFor(input.wireSpeed) : 0.0;
-    var voltage = arc ? arcVoltage(input.voltageSet, arcLength) : input.supplyReady && !touching ? SENSE_VOLTAGE : 0.0;
-    reading = new WeldReading(arc:,
+    final current = arc ? currentFor(input.wireSpeed) : 0.0;
+    final voltage = arc ? arcVoltage(input.voltageSet, arcLength) : input.supplyReady && !touching
+      ? SENSE_VOLTAGE : 0.0;
+    reading = WeldReading(arc:,
       currentA: current,
       voltageV: voltage,
       touch: touching && !arc && input.supplyReady,

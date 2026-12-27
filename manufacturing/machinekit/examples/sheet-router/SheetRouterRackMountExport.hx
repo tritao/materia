@@ -21,12 +21,8 @@ import std.json.JsonValue;
 /** The frozen structural model excludes independently floor-supported services.
  * Keep their declared masses in a separate ledger; do not invent their inertia. */
 private class RouterFrameMassView extends MachineAssembly {
-  final source:SheetRouter;
-  final excluded:Array<String>;
-  public function new(source:SheetRouter, excluded:Array<String>) {
+  public function new(final source:SheetRouter, final excluded:Array<String>) {
     super();
-    this.source = source;
-    this.excluded = excluded;
   }
   override public function components():Array<MachineAssemblyComponent> return [for (row in source.components())
     if (!excluded.contains(row.id)) row];
@@ -46,11 +42,11 @@ class SheetRouterRackMountExport {
     }
   }
   static function parameters(values:ComponentValues):JsonValue {
-    var fields:Array<std.json.JsonField> = [];
+    final fields:Array<std.json.JsonField> = [];
     for (name in values.names()) {
-      var entry = values.get(name);
+      final entry = values.get(name);
       if (entry == null) throw "Missing component parameter: " + name;
-      fields.push(new std.json.JsonField(name,
+      fields.push(std.json.JsonField(name,
         switch entry {
           case Token(text) if (name == "holes" || name == "mountingRequirements"):
             std.json.Json.parse(text).unwrap();
@@ -70,12 +66,12 @@ class SheetRouterRackMountExport {
   }
   public static function write(machine:SheetRouter, folder:String):Void {
     if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
-    var state = new AssemblyState(machine.definition());
+    final state = AssemblyState(machine.definition());
     state.setJoint("x", 0);
     state.setJoint("y", machine.routerSpec.workY / 2);
     state.setJoint("z", machine.routerSpec.travelZ);
     state.forwardKinematics();
-    var floorSeeds = [
+    final floorSeeds = [
       "vacuumBlower",
       "cabinet",
       "vfd",
@@ -84,13 +80,15 @@ class SheetRouterRackMountExport {
       "mainContactor",
       "safetyRelay",
       "emergencyStop"
-    ],
-      parents = machine.mateParents(),
-      floorIds:Array<String> = [],
-      floorParts:Array<JsonValue> = [],
-      floorMass = 0.0;
+    ];
+    final parents = machine.mateParents();
+    final floorIds:Array<String> = [];
+    final floorParts:Array<JsonValue> = [];
+    var floorMass = 0.0;
     for (member in machine.components()) {
-      var cursor:Null<String> = member.id, seen:Map<String, Bool> = [], independent = false;
+      var cursor:Null<String> = member.id;
+      final seen:Map<String, Bool> = [];
+      var independent = false;
       while (cursor != null && !seen.exists(cursor)) {
         seen.set(cursor, true);
         if (floorSeeds.contains(cursor)) {
@@ -100,13 +98,13 @@ class SheetRouterRackMountExport {
         cursor = parents.get(cursor);
       }
       if (!independent) continue;
-      var mass = member.component.massProperties(),
-        pose = state.worldPose(member.id),
-        c = mass.centreOfMass,
-        centre = F.transformPoint(pose,
-          c.x,
-          c.y,
-          c.z);
+      final mass = member.component.massProperties();
+      final pose = state.worldPose(member.id);
+      final c = mass.centreOfMass;
+      final centre = F.transformPoint(pose,
+        c.x,
+        c.y,
+        c.z);
       floorIds.push(member.id);
       floorMass += mass.mass;
       floorParts.push(cadkit.parametric.DocumentCodec.toJsonValue({
@@ -125,17 +123,18 @@ class SheetRouterRackMountExport {
         massSource: '${mass.source}'
       }));
     }
-    var bodies = AssemblyFemExport.bodies(new RouterFrameMassView(machine,
-      floorIds), state, folder, _ -> false),
-      inputs:Array<JsonValue> = [];
+    final bodies = AssemblyFemExport.bodies(RouterFrameMassView(machine,
+      floorIds), state, folder, _ -> false);
+    final inputs:Array<JsonValue> = [];
     for (binding in machine.cableChainBindings) {
-      var rows = [for (row in bodies.parts) if (row.id == binding.member) row];
+      final rows = [for (row in bodies.parts) if (row.id == binding.member) row];
       if (rows.length != 1) throw "Missing chain mass owner";
-      var posed = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(binding.chain.recordAt(b,
+      final posed = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(binding.chain.recordAt(b,
         state.joint(binding.axis) + binding.positionOffset, Preview),
         state.worldPose(binding.member)));
-      var physical = posed.massProperties(), row = rows[0];
-      var idx = bodies.parts.indexOf(row);
+      final physical = posed.massProperties();
+      final row = rows[0];
+      final idx = bodies.parts.indexOf(row);
       bodies.parts[idx] = {
         id: row.id,
         parentId: row.parentId,
@@ -155,22 +154,22 @@ class SheetRouterRackMountExport {
       posed.close();
     }
     for (member in machine.components()) {
-      var part = member.component;
+      final part = member.component;
       if (!member.id.startsWith("rackMount") && !member.id.startsWith("pinion") && !(part is RectTubeMember)
         && !(part is MountDrilledPlate) && !(part is GearRackRun)) {
         continue;
       }
-      var fields:Array<std.json.JsonField> = [
-        new std.json.JsonField("id", materia.project.CanonicalJson.toJsonValue(member.id)),
-        new std.json.JsonField("designation", materia.project.CanonicalJson.toJsonValue(part.designation)),
-        new std.json.JsonField("material", materia.project.CanonicalJson.toJsonValue(part.materialSpec())),
-        new std.json.JsonField("geometryKey", materia.project.CanonicalJson.toJsonValue(part.geometryKey(Preview))),
-        new std.json.JsonField("parameters", materia.project.CanonicalJson.toJsonValue(inputParameters(part))),
-        new std.json.JsonField("pose", materia.project.CanonicalJson.toJsonValue(state.worldPose(member.id)))
+      final fields:Array<std.json.JsonField> = [
+        std.json.JsonField("id", materia.project.CanonicalJson.toJsonValue(member.id)),
+        std.json.JsonField("designation", materia.project.CanonicalJson.toJsonValue(part.designation)),
+        std.json.JsonField("material", materia.project.CanonicalJson.toJsonValue(part.materialSpec())),
+        std.json.JsonField("geometryKey", materia.project.CanonicalJson.toJsonValue(part.geometryKey(Preview))),
+        std.json.JsonField("parameters", materia.project.CanonicalJson.toJsonValue(inputParameters(part))),
+        std.json.JsonField("pose", materia.project.CanonicalJson.toJsonValue(state.worldPose(member.id)))
       ];
       if ((part is PinionPivotAnchor)) {
-        var anchor = cast(part, PinionPivotAnchor);
-        fields.push(new std.json.JsonField("pivotAnchor",
+        final anchor = cast(part, PinionPivotAnchor);
+        fields.push(std.json.JsonField("pivotAnchor",
           materia.project.CanonicalJson.toJsonValue({
             hostZMm: anchor.hostZ,
             topMount: anchor.topMount,
@@ -179,8 +178,8 @@ class SheetRouterRackMountExport {
           })));
       }
       if ((part is LinearMountCleat)) {
-        var cleat = cast(part, LinearMountCleat);
-        fields.push(new std.json.JsonField("cleat",
+        final cleat = cast(part, LinearMountCleat);
+        fields.push(std.json.JsonField("cleat",
           materia.project.CanonicalJson.toJsonValue({
             stockBoxBounds: cleat.stockRegions(),
             cutBores: cleat.cutBores(),
@@ -189,10 +188,10 @@ class SheetRouterRackMountExport {
           })));
       }
       if ((part is RadialPinionCarrier)) {
-        var carrier = cast(part, RadialPinionCarrier);
-        fields.push(new std.json.JsonField("carrierMotorFlange",
+        final carrier = cast(part, RadialPinionCarrier);
+        fields.push(std.json.JsonField("carrierMotorFlange",
           materia.project.CanonicalJson.toJsonValue(machinekit.motion.AxisMotor.of(carrier.motor).flange)));
-        fields.push(new std.json.JsonField("carrierStock",
+        fields.push(std.json.JsonField("carrierStock",
           materia.project.CanonicalJson.toJsonValue({
             stockBoxBounds: carrier.stockRegions(),
             bossRadiusMm: 14,
@@ -202,7 +201,7 @@ class SheetRouterRackMountExport {
       }
       inputs.push(std.json.JsonValue.Object(std.json.JsonObject.of(fields)));
     }
-    var result = {
+    final result = {
       status: "local-model input; no SR5/SR6 acceptance",
       bedMm: machine.routerSpec.workY,
       poseMm: {
@@ -249,10 +248,10 @@ class SheetRouterRackMountExport {
     _ = std.io.Stdio.stdout().flush();
   }
   public static function main():Void {
-    var bed = std.process.Environment.arguments().length > 0
+    final bed = std.process.Environment.arguments().length > 0
       ? Float.parse((std.process.Environment.arguments()[0]).trim()).unwrapOr(Float.NaN) : 2600.0;
     if (bed != 2600 && bed != 3150) throw "Choose bed 2600 or 3150";
-    var machine = new SheetRouter(new SheetRouterSpec(bed));
+    final machine = SheetRouter(SheetRouterSpec(bed));
     machine.check().throwIfErrors();
     write(machine, 'build/router-mount-implementation/model-' + bed.toInt());
   }

@@ -20,17 +20,17 @@ class ScrewLinearModule extends AxisBuilder {
   public final travel:AxisSpec;
   public function new(?spec:ScrewLinearModuleSpec, ?hostBase:MachineComponent, ?hostCarriage:MachineComponent) {
     super();
-    this.spec = spec ?? new ScrewLinearModuleSpec();
-    var s = this.spec;
+    this.spec = spec ?? ScrewLinearModuleSpec();
+    final s = this.spec;
     travel = {id: "travel", lower: -s.stroke / 2, upper: s.stroke / 2, initial: 0.0};
     group("Ground base and guides");
     place("base", hostBase ?? made("base"), F.identity());
     for (side in [-1, 1]) {
-      var label = side < 0 ? "Left" : "Right";
+      final label = side < 0 ? "Left" : "Right";
       attach("wall" + label, made("wall" + label), F.identity(), "base");
       attach("rail" + label, LinearRail.metric(s.profile, s.railLength), s.railPose(side), "wall" + label);
     }
-    var blockPoses = [for (side in [-1, 1]) for (row in [-1, 1]) blockPose(side, row)];
+    final blockPoses = [for (side in [-1, 1]) for (row in [-1, 1]) blockPose(side, row)];
     slide(travel, "railLeft", "blockLeftFront", LinearRailBlock.metric(s.profile, LinearRailBlock.SUPPLIER),
       blockPoses[0], {
         x: 1.0,
@@ -50,13 +50,14 @@ class ScrewLinearModule extends AxisBuilder {
     attach("nutCarrier", made("nutCarrier"), F.identity(), "carriage");
     group("Screw drive");
     for (role in ["fixedPad", "floatingPad"]) attach(role, made(role), F.identity(), "base");
-    var screw = new HzMotionDrawingScrew(s.screwLength, s.drive.endProfile);
+    final screw = HzMotionDrawingScrew(s.screwLength, s.drive.endProfile);
     s.drive.place(this, s.axis(), {fixedHost: "fixedPad", floatingHost: "floatingPad", nutHost: "nutCarrier"}, screw);
-    attach("nut", new BallNut(), s.nutPose(), "nutCarrier");
+    attach("nut", BallNut(), s.nutPose(), "nutCarrier");
     addTransmission("lead", "travel", "screw-turn", Transmission.LeadScrew("screw", "nut"), Sense.Opposite);
     supportScrew("lead", ScrewSupport.Fixed, s.drive.floating.support);
     group("Sealed scale");
-    var scaleFace = s.scaleHousing.fasteningFaces()[0], scaleHoles = scaleFace.holes;
+    final scaleFace = s.scaleHousing.fasteningFaces()[0];
+    final scaleHoles = scaleFace.holes;
     if (scaleHoles == null) throw "Missing scale housing mounting holes";
     for (i in 0...2) {
       attach(i == 0 ? "scaleSpacerFront" : "scaleSpacerRear", made("scaleSpacer"),
@@ -81,13 +82,13 @@ class ScrewLinearModule extends AxisBuilder {
     // Deliberately no controller/drive choice in the mechanical library component.
     for (requirement in serviceRemovals()) addDesignRequirement(requirement);
   }
-  function made(role:String):ScrewLinearModulePart return new ScrewLinearModulePart(spec.values().setToken("role",
+  function made(role:String):ScrewLinearModulePart return ScrewLinearModulePart(spec.values().setToken("role",
     role));
   function blockPose(side:Int, row:Int):AssemblyFrame return AxisBuilder.orient(spec.carriageCentre + row
     * spec.blockSpacing / 2, spec.railY(side),
     spec.baseThickness + spec.wallHeight + spec.guide.railHeight, [0.0, 0, 1], [1.0, 0, 0]);
   public function fittingOrder():Array<FastenerFitOrder> {
-    var out:Array<FastenerFitOrder>= [
+    final out:Array<FastenerFitOrder>= [
       {member: "railLeft", fastened: ["wallLeft"], faces: ["stock-base"]}, {
         member: "railRight",
         fastened: ["wallRight"],
@@ -102,11 +103,13 @@ class ScrewLinearModule extends AxisBuilder {
   /** Every derived joint has one alignment instruction; unknown additions fail
    * rather than inheriting a precision assumption from their member name. */
   public function alignment():Map<String, String> {
-    var derived = derivedFasteners();
+    final derived = derivedFasteners();
     if (derived == null) throw "Derive module joints before alignment";
-    var methods = new Map<String, String>();
+    final methods = Map<String, String>();
     for (joint in derived.joints) {
-      var member = joint.clampedMember, face = joint.clampedFace, method:String;
+      final member = joint.clampedMember;
+      final face = joint.clampedFace;
+      var method:String;
       if (member == "railLeft" || member == "railRight" || member == "motor") method = "reference edge";
       else if (member == "motorMount" || member == "floatingBearing"
         || member == "nut") {
@@ -191,10 +194,11 @@ class ScrewLinearModule extends AxisBuilder {
   /** Rated thrust / peak motor torque, plus the containing machine's declared
    * payload shear. Half thrust per guide is 2x equal sharing over four blocks. */
   public function loads(payload:machinekit.assembly.JointSlip.LoadCase):Array<machinekit.assembly.JointSlip.JointLoad> {
-    var nut = new BallNut(), motor = spec.drive.motor.rating;
-    var rated = motor.ratedTorque * 2 * Math.PI / (nut.lead / 1000),
-      peak = motor.peakTorque * 2 * Math.PI / (nut.lead / 1000);
-    var out:Array<machinekit.assembly.JointSlip.JointLoad>= [
+    final nut = BallNut();
+    final motor = spec.drive.motor.rating;
+    final rated = motor.ratedTorque * 2 * Math.PI / (nut.lead / 1000);
+    final peak = motor.peakTorque * 2 * Math.PI / (nut.lead / 1000);
+    final out:Array<machinekit.assembly.JointSlip.JointLoad>= [
       {label: "Fixed screw support", between: ["motorMount", "base"], shear: {peak: rated, momentary: peak}},
       {label: "Nut carrier", between: ["carriage", "nutCarrier"], shear: {peak: rated, momentary: peak}},
       {
@@ -240,8 +244,8 @@ class ScrewLinearModule extends AxisBuilder {
    * Fit the separate carrier's head face to the measured stack; leave 0.5 mm
    * stock each way. Native slots/clearance set gap and parallelism at the head. */
   public function scaleAdjustment():{normalStack:Float, normalFit:Float, gapStack:Float, gapAdjustment:Float} {
-    var screw = machinekit.standard.SocketHeadCapScrew.catalog().get("M4");
-    var headHole = spec.scaleHead.series.headHoleDiameter;
+    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get("M4");
+    final headHole = spec.scaleHead.series.headHoleDiameter;
     if (headHole == null) throw "Scale head needs its catalogue mounting holes";
     // ASSUMED: base flatness, wall height, block height, scale housing and carrier finish; matched packing contributes another 0.02 mm.
     return {
@@ -252,10 +256,10 @@ class ScrewLinearModule extends AxisBuilder {
     };
   }
   public function stockAcceptance():String {
-    var plate = machinekit.component.GroundStock.plate(machinekit.component.GroundStock.STEEL, spec.baseThickness);
-    var bar = machinekit.component.GroundStock.bar(Math.max(spec.wallWidth, spec.wallHeight),
+    final plate = machinekit.component.GroundStock.plate(machinekit.component.GroundStock.STEEL, spec.baseThickness);
+    final bar = machinekit.component.GroundStock.bar(Math.max(spec.wallWidth, spec.wallHeight),
       Math.min(spec.wallWidth, spec.wallHeight));
-    var worst = plate.flatness * Math.max(spec.baseMax - spec.baseMin,
+    final worst = plate.flatness * Math.max(spec.baseMax - spec.baseMin,
       spec.baseWidth) / 100 + bar.flatness * spec.railLength / 100 + 0.02;
     return 'ASSUMED conservative stock/block bound $worst mm (plate/bar figures per100 mm, block height variation0.02 ASSUMED) versus0.01 mm required block-pad coplanarity. Inspect bought ground stock, select accepted stock or supplier-finish failing small faces; replication is reserved for large casting surfaces; process qualification remains open.';
   }

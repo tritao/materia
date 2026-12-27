@@ -9,11 +9,11 @@ import std.bytes.Bytes;
 /** The press alone, running an empty hydraulic stroke with installed-tool clearance. */
 class PressBrakePreview {
   public static function pressBrake():Bytes {
-    var press = new PressBrake();
+    final press = PressBrake();
     var scene = sceneWithDriveJerk(press);
-    var motion = scene.machineMotion;
+    final motion = scene.machineMotion;
     if (motion == null) throw "Press preview lost its machine metadata";
-    var updatedMotion:SceneArtifact.SceneArtifactMachineMotion = {
+    final updatedMotion:SceneArtifact.SceneArtifactMachineMotion = {
       belts: motion.belts,
       program: motion.program,
       virtualDevice: motion.virtualDevice,
@@ -52,18 +52,18 @@ class PressBrakePreview {
 
   /** The depth/backgauge servo limits follow their actual assembled motor/screw loads. */
   public static function sceneWithDriveJerk(press:PressBrake):SceneArtifactData {
-    var scene = AssemblyPreview.scene(press, "press-brake");
+    final scene = AssemblyPreview.scene(press, "press-brake");
     applyDriveJerk(scene, press, "");
     return scene;
   }
 
   /** Applies explicit commissioning drive jerk ceilings to press depth/X/R axes under `prefix`. */
   public static function applyDriveJerk(scene:SceneArtifactData, press:PressBrake, prefix:String):Void {
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Press drive jerk requires an assembly definition";
-    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
-    var drivers = new Map<String, machinekit.motion.MotorDriver>();
+    final physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
+    final model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
+    final drivers = Map<String, machinekit.motion.MotorDriver>();
     for (entry in press.components()) {
       if ((entry.component is machinekit.motion.MotorDriver)) {
         for (id in ["depth", "gaugeX", "gaugeR"]) {
@@ -72,7 +72,7 @@ class PressBrakePreview {
         }
       }
     }
-    var axes = [prefix + "depth", prefix + "X"];
+    final axes = [prefix + "depth", prefix + "X"];
     for (joint in model.joints) {
       if (joint.id == prefix + "R") axes.push(prefix + "R");
     }
@@ -83,16 +83,16 @@ class PressBrakePreview {
   public static function presentation(press:PressBrake,
       definition:Null<materia.assembly.AssemblyDefinition>):AssemblyPresentation {
     if (definition == null) throw "Press presentation requires its assembly";
-    var result = projectkit.presentation.Presentations.assembled(definition, -1.1, 0.35, "press-brake"),
-      datums = press.pressGeometryDatums();
-    var tools:Array<materia.presentation.AssemblyPresentation.PartSelector> = [];
+    var result = projectkit.presentation.Presentations.assembled(definition, -1.1, 0.35, "press-brake");
+    final datums = press.pressGeometryDatums();
+    final tools:Array<materia.presentation.AssemblyPresentation.PartSelector> = [];
     for (station in datums.tools) {
       tools.push({occurrence: station.punch, subtree: false});
       tools.push({occurrence: station.die, subtree: false});
     }
-    result.views.push(new PresentationView("tooling", "Installed tooling", Frame(tools, -1.4, 0.2, 1.5), [], [], 0,
+    result.views.push(PresentationView("tooling", "Installed tooling", Frame(tools, -1.4, 0.2, 1.5), [], [], 0,
       Generated("press-brake")));
-    result.views.push(new PresentationView("backgauge", "Backgauge registration", Frame([for (id in datums.fingers) {
+    result.views.push(PresentationView("backgauge", "Backgauge registration", Frame([for (id in datums.fingers) {
       occurrence: id, subtree: false
     }], 1.1, 0.35, 1.5), [], [], 0, Generated("press-brake")));
     result = {
@@ -141,15 +141,15 @@ class PressBrakePreview {
 
   /** Ideal timing leaves 10 mm tool clearance; a full-travel return seats home before the neutral dwell. */
   public static function emptyStroke(press:PressBrake):SceneArtifactDigitalProgram {
-    var geometry = PressGeometry.of(press);
+    final geometry = PressGeometry.of(press);
     var gap = Math.POSITIVE_INFINITY;
     for (station in geometry.stations()) gap = Math.min(gap, station.openTipHeight - station.dieTopHeight);
-    var travel = Math.min(press.stroke, gap - 10);
+    final travel = Math.min(press.stroke, gap - 10);
     if (!Math.isFinite(travel) || travel <= 0) throw "Installed press tooling leaves no empty stroke clearance";
-    var start = 0.2;
-    var extended = start + press.phaseSpeeds.extensionTime(0, travel);
-    var retract = extended + 0.2;
-    var returned = retract + press.phaseSpeeds.returnTime(press.stroke, 0);
+    final start = 0.2;
+    final extended = start + press.phaseSpeeds.extensionTime(0, travel);
+    final retract = extended + 0.2;
+    final returned = retract + press.phaseSpeeds.returnTime(press.stroke, 0);
     return {
       durationSec: returned + 0.3,
       loop: true,

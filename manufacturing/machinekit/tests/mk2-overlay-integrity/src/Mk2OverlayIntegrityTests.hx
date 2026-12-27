@@ -30,19 +30,10 @@ import std.test.Expect;
 
 /** Recorded plate fixture with declared bolted faces for verifying pure `MachiningOverlay`. */
 class OverlayPlate extends MachineComponent {
-  final width:Float;
-  final depth:Float;
-  final thickness:Float;
-  final low:Float;
-  final faces:Array<BoltedFace>;
 
-  public function new(name:String, width:Float, depth:Float, thickness:Float, low:Float, faces:Array<BoltedFace>) {
+  public function new(name:String, final width:Float, final depth:Float, final thickness:Float, final low:Float,
+      final faces:Array<BoltedFace>) {
     super("TEST-MK2-PLATE-" + name, "MK2 overlay plate " + name, "steel", true);
-    this.width = width;
-    this.depth = depth;
-    this.thickness = thickness;
-    this.low = low;
-    this.faces = faces;
   }
 
   override public function fasteningFaces():Array<BoltedFace> return faces;
@@ -90,9 +81,9 @@ class Mk2OverlayIntegrityTests {
     final coverFace = BoltedFace.clamped("bottom", BoltedFace.frameOf({x: 0.0, y: 0.0, z: 0.0}, up, across), holes,
       clearance, 8.0, size, null, false, false);
 
-    final host = new OverlayPlate("HOST", 100.0, 100.0, 20.0, 0.0, [hostFace]);
-    final cover = new OverlayPlate("COVER", 80.0, 80.0, 8.0, 0.0, [coverFace]);
-    final assembly = new AxisBuilder();
+    final host = OverlayPlate("HOST", 100.0, 100.0, 20.0, 0.0, [hostFace]);
+    final cover = OverlayPlate("COVER", 80.0, 80.0, 8.0, 0.0, [coverFace]);
+    final assembly = AxisBuilder();
     assembly.place("host", host, AssemblyFrames.identity());
     assembly.attach("cover", cover, AssemblyFrames.translation(0.0, 0.0, 20.0), "host");
     return {assembly: assembly, host: host, cover: cover};
@@ -202,7 +193,7 @@ class Mk2OverlayIntegrityTests {
   port "top_face" #pt2 { kind = "cadkit.mount" anchor = "face" feature = "b1" selector = "top" }
 }';
 
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     registry.register(PartComponent.describe("project.mount-lug", lugSource, "1.0.0").unwrap()).unwrap();
     registry.register(ServoBlueprint.descriptor("1.0.0")).unwrap();
     registry.register(XyzStageBlueprint.descriptor("1.0.0")).unwrap();
@@ -276,7 +267,7 @@ class Mk2OverlayIntegrityTests {
 
     // 1b. Pre-compiled checkCompiled path yields the exact same clean result and leaves caller handles valid.
     {
-      final precompiled = new Map<String, CompiledBlueprint>();
+      final precompiled = Map<String, CompiledBlueprint>();
       defer {
         for (c in precompiled) c.close();
       }
@@ -455,9 +446,9 @@ class Mk2OverlayIntegrityTests {
   }
 
   static function boxDescriptor(id:String, sx:Float, sy:Float, sz:Float, ox:Float = 0.0):ComponentDescriptor {
-    return new ComponentDescriptor(id, id, "1.0.0", Code, [], [], (_, _) -> {
-      Ok(new Blueprint(id, "1.0.0", FeatureGraph([
-        new BlueprintFeature("body", "box", [
+    return ComponentDescriptor(id, id, "1.0.0", Code, [], [], (_, _) -> {
+      Ok(Blueprint(id, "1.0.0", FeatureGraph([
+        BlueprintFeature("body", "box", [
           "x" => Number(sx, "length"),
           "y" => Number(sy, "length"),
           "z" => Number(sz, "length"),
@@ -472,7 +463,7 @@ class Mk2OverlayIntegrityTests {
 
   static function testKinematicSweepClearance():Void {
     final beforeCounts = CadKit.resourceCountsGetChecked();
-    final reg = new ComponentRegistry();
+    final reg = ComponentRegistry();
     // Rail spans x=[-20, 220], y=[-20, 20], z=[0, 20] (centered at ox=100, width=240).
     reg.register(boxDescriptor("sweep.rail", 240.0, 40.0, 20.0, 100.0)).unwrap();
     // Carriage spans x=[-20, 20], y=[-20, 20], z=[0, 20] (placed at z=20 so bottom touches rail top).
@@ -589,17 +580,17 @@ class Mk2OverlayIntegrityTests {
    */
   static function testRigidMateParametricIntegrity():Void {
     final beforeCounts = CadKit.resourceCountsGetChecked();
-    final reg = new ComponentRegistry();
+    final reg = ComponentRegistry();
 
-    final pedestalDesc = new ComponentDescriptor("rigid.occt.pedestal", "Parametric Pedestal", "1.0.0", Code, [
-      new InputSpec("height", "quantity:length", Number(120.0, "length"), "mm")
+    final pedestalDesc = ComponentDescriptor("rigid.occt.pedestal", "Parametric Pedestal", "1.0.0", Code, [
+      InputSpec("height", "quantity:length", Number(120.0, "length"), "mm")
     ], [], (inputs, _) -> {
       final h = switch inputs.get("height") {
         case Number(n, _): n;
         default: 120.0;
       };
-      Ok(new Blueprint("rigid.occt.pedestal", "1.0.0", FeatureGraph([
-        new BlueprintFeature("body", "box", [
+      Ok(Blueprint("rigid.occt.pedestal", "1.0.0", FeatureGraph([
+        BlueprintFeature("body", "box", [
           "x" => Number(100.0, "length"),
           "y" => Number(100.0, "length"),
           "z" => Number(h, "length")

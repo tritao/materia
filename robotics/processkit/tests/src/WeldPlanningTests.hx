@@ -27,7 +27,7 @@ import spatialkit.Vec3;
  */
 class WeldPlanningTests {
   static var assertions = 0;
-  static final WRIST = new WristLimits(3.0, 2.0);
+  static final WRIST = WristLimits(3.0, 2.0);
   static final PARAMETERS:WeldParameters = {
     wireSpeed: 8.0,
     voltage: 24.0,
@@ -61,24 +61,24 @@ class WeldPlanningTests {
   }
 
   static function testOfflineOrientation():Void {
-    var camera = Transform3.from(new Vec3(0.0, 0.04, -0.08), Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), Math.PI / 2));
-    var views = processkit.WeldLaserView.rolls(camera, new Vec3(0.0, 0.0, 1.0), 0.0);
+    final camera = Transform3.from(Vec3(0.0, 0.04, -0.08), Quat.fromAxisAngle(Vec3(0.0, 1.0, 0.0), Math.PI / 2));
+    final views = processkit.WeldLaserView.rolls(camera, Vec3(0.0, 0.0, 1.0), 0.0);
     check(views.length == 2 && views[0] == 0.0 && views[1] == Math.PI,
       "CAD transverse sheet through the wire permits both physical viewing sides");
-    check(processkit.WeldLaserView.rolls(camera, new Vec3(0.0, 0.0, 1.0), 0.001).length == 1,
+    check(processkit.WeldLaserView.rolls(camera, Vec3(0.0, 0.0, 1.0), 0.001).length == 1,
       "an offset laser sheet cannot claim a coincident half-turn view");
-    check(processkit.WeldLaserView.rolls(Transform3.identity(), new Vec3(0.0, 0.0, 1.0), 0.0).length == 1,
+    check(processkit.WeldLaserView.rolls(Transform3.identity(), Vec3(0.0, 0.0, 1.0), 0.0).length == 1,
       "a sheet normal along the wire has no transverse half-turn view");
-    var original = seam();
-    var rolled = original.rolled(Math.PI);
+    final original = seam();
+    final rolled = original.rolled(Math.PI);
     near(rolled.start().translation().sub(original.start().translation()).norm(), 0.0, 0.0,
       "viewing side preserves seam position");
-    near(rolled.start().rotation().rotate(new Vec3(0.0, 0.0, 1.0))
-      .sub(original.start().rotation().rotate(new Vec3(0.0, 0.0, 1.0)))
+    near(rolled.start().rotation().rotate(Vec3(0.0, 0.0, 1.0))
+      .sub(original.start().rotation().rotate(Vec3(0.0, 0.0, 1.0)))
       .norm(), 0.0, 1e-12, "viewing side preserves physical wire direction");
-    var fixture = cell(null);
-    var planning = processkit.WeldingPlanRunner.planning(fixture.clearance.arm, 2.0, fixture.clearance);
-    var selected = planning.checked(seam(), fixture.start, processkit.TrackedWeldingRunner.ORIENTATION_POLICY,
+    final fixture = cell(null);
+    final planning = processkit.WeldingPlanRunner.planning(fixture.clearance.arm, 2.0, fixture.clearance);
+    final selected = planning.checked(seam(), fixture.start, processkit.TrackedWeldingRunner.ORIENTATION_POLICY,
       [Math.PI]);
     check(selected.problem.plan.start().rotation().angularDistance(rolled.start().rotation()) < 1e-7,
       "offline verification retains its permitted physical viewing side");
@@ -89,10 +89,10 @@ class WeldPlanningTests {
       }
     }
     for (index in 0...selected.curves.length) {
-      var curve = selected.curves[index];
+      final curve = selected.curves[index];
       for (sample in 0...curve.q.length) {
-        var actual = planning.compiler.solver.forward(curve.q[sample]);
-        var wanted = selected.problem.sections[index].poseAt(curve.s[sample]);
+        final actual = planning.compiler.solver.forward(curve.q[sample]);
+        final wanted = selected.problem.sections[index].poseAt(curve.s[sample]);
         near(motionkit.path.PoseMath.angle(actual, wanted), 0.0, 1e-4,
           "retained offline joint curve reaches the complete authored torch orientation");
       }
@@ -101,13 +101,13 @@ class WeldPlanningTests {
   }
 
   static function testJoinedPathProblem():Void {
-    var requested = seam();
-    var problem = new processkit.WeldPathProblem(requested, WRIST, [WeldCorner.AROUND], "weld-task");
-    var trackedPlan = new WeldPlan([
-      new processkit.skill.WeldPlan.WeldSegment(requested.start(), requested.stop(), "observable seam",
-        new Vec3(0, 0, 1))
+    final requested = seam();
+    final problem = processkit.WeldPathProblem(requested, WRIST, [WeldCorner.AROUND], "weld-task");
+    final trackedPlan = WeldPlan([
+      processkit.skill.WeldPlan.WeldSegment(requested.start(), requested.stop(), "observable seam",
+        Vec3(0, 0, 1))
     ], requested.parameters);
-    var tracked = new processkit.WeldPathProblem(trackedPlan, WRIST, [WeldCorner.AROUND], "weld-task", 0.05, 0.0, 0.0,
+    final tracked = processkit.WeldPathProblem(trackedPlan, WRIST, [WeldCorner.AROUND], "weld-task", 0.05, 0.0, 0.0,
       motionkit.path.OrientationPolicy.Interpolated);
     for (alternative in [tracked, tracked.reversed(), tracked.recovery(0.02), tracked.withAirClearance(0.01)]) {
       for (section in alternative.sections) {
@@ -141,10 +141,10 @@ class WeldPlanningTests {
     check(!problem.contact(problem.approach) && !problem.contact(problem.retreat),
       "air endpoints keep the air clearance margin");
     check(problem.contact(problem.seam.poseAt(0.05)), "seam positions permit the contact margin");
-    check(problem.contact(new Transform3(0.4, 0.2, 0.155)),
+    check(problem.contact(Transform3(0.4, 0.2, 0.155)),
       "burnback lift remains inside the geometric contact zone");
     for (approach in [WeldPathPlanner.LIFT, WeldPathPlanner.LIFT / 2]) {
-      var parameters:WeldParameters = {
+      final parameters:WeldParameters = {
         wireSpeed: PARAMETERS.wireSpeed,
         voltage: PARAMETERS.voltage,
         travelSpeed: PARAMETERS.travelSpeed,
@@ -153,7 +153,7 @@ class WeldPlanningTests {
         craterDwell: PARAMETERS.craterDwell,
         burnback: PARAMETERS.burnback
       };
-      var shortProblem = new processkit.WeldPathProblem(new WeldPlan(requested.segments, parameters),
+      final shortProblem = processkit.WeldPathProblem(WeldPlan(requested.segments, parameters),
         WRIST,
         [WeldCorner.AROUND],
         "weld-task");
@@ -164,36 +164,39 @@ class WeldPlanningTests {
         1e-12,
         "short retreat preserves actual execution travel");
     }
-    var restart = problem.recovery(0.037);
+    final restart = problem.recovery(0.037);
     near(restart.startDistance, 0.037, 0, "recovery retains original seam coordinates");
     near(restart.fullSeamLength, problem.seamLength, 0, "recovery retains complete authored extent");
     near(restart.seamLength, problem.seamLength - 0.037, 1e-12, "recovery selects only remaining geometry");
     for (distance in [0.0, 0.01, restart.seamLength]) {
-      var expected = problem.seam.poseAt(distance + restart.startDistance), actual = restart.seam.poseAt(distance);
+      final expected = problem.seam.poseAt(distance + restart.startDistance);
+      final actual = restart.seam.poseAt(distance);
       near(motionkit.path.PoseMath.distance(expected, actual), 0, 1e-12, "restart preserves authored TCP geometry");
       near(motionkit.path.PoseMath.angle(expected, actual), 0, 1e-7, "restart preserves authored orientation");
     }
     var rejected = false;
     try problem.recovery(problem.seamLength) catch (_:Exception) rejected = true;
     check(rejected, "restart at the completed seam is refused");
-    var fixture = arm(), solver = new ManipulatorKinematics(fixture.arm), before = fixture.arm.numericSolveCount();
-    var backend = motionkit.robot.BranchIk.of(fixture.arm);
+    final fixture = arm();
+    final solver = ManipulatorKinematics(fixture.arm);
+    final before = fixture.arm.numericSolveCount();
+    final backend = motionkit.robot.BranchIk.of(fixture.arm);
     check(backend.family() == "EAIK", "authored weld fixture has a model-derived analytic family");
-    var goals = backend.branches(problem.approach, [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0]);
+    final goals = backend.branches(problem.approach, [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0]);
     check(goals.length > 0, "joined wire approach has an analytic start");
-    var start = goals[0].q;
-    var request = problem.request(start, new IkTolerance(1e-6, 1e-6), [for (_ in start) 0.2], [for (_ in start) 3.0]);
-    var drivenRequest = problem.request(start,
-      new IkTolerance(1e-6, 1e-6),
+    final start = goals[0].q;
+    final request = problem.request(start, IkTolerance(1e-6, 1e-6), [for (_ in start) 0.2], [for (_ in start) 3.0]);
+    final drivenRequest = problem.request(start,
+      IkTolerance(1e-6, 1e-6),
       [for (_ in start) 0.2],
       [for (_ in start) 3.0],
       WeldPathPlanner.STEP,
       [for (_ in start) 2.0]);
-    var drivenLimits:motionkit.kinematics.PathDriveLimits = drivenRequest.drives
-      ?? throw new Exception("Missing driven limits");
+    final drivenLimits:motionkit.kinematics.PathDriveLimits = drivenRequest.drives
+      ?? throw Exception("Missing driven limits");
     check(!drivenLimits.fixedFeed[0], "approach speed is an air cap rather than a prescribed process feed");
     for (i in 0...drivenRequest.distances.length) {
-      var s = drivenRequest.distances[i];
+      final s = drivenRequest.distances[i];
       if (Math.abs(s - problem.seamOffset) < 1e-12) {
         check(drivenLimits.fixedFeed[i],
           "outgoing weld span requires its prescribed process feed");
@@ -203,15 +206,15 @@ class WeldPlanningTests {
           "outgoing burnback owns the weld-end feed mask");
       }
     }
-    var variableFeedRequest = problem.request(start,
-      new IkTolerance(1e-6, 1e-6),
+    final variableFeedRequest = problem.request(start,
+      IkTolerance(1e-6, 1e-6),
       [for (_ in start) 0.2],
       [for (_ in start) 3.0],
       WeldPathPlanner.STEP,
       [for (_ in start) 2.0],
       false);
-    var variableFeedLimits:motionkit.kinematics.PathDriveLimits = variableFeedRequest.drives
-      ?? throw new Exception("Missing variable feed limits");
+    final variableFeedLimits:motionkit.kinematics.PathDriveLimits = variableFeedRequest.drives
+      ?? throw Exception("Missing variable feed limits");
     for (fixed in variableFeedLimits.fixedFeed) {
       check(!fixed,
         "Cartesian corner policy leaves every feed as a drive-limited cap");
@@ -223,9 +226,9 @@ class WeldPlanningTests {
       }
       check(retained, "global selection grid retains each engagement stop");
     }
-    var world = cell(null).clearance.withGroup(fixture.arm);
-    var planner = new motionkit.robot.StructuredJointPathPlanner(fixture.arm,
-      new motionkit.robot.CandidateProblem.CandidateSamplingOptions(8, 2, 4),
+    final world = cell(null).clearance.withGroup(fixture.arm);
+    final planner = motionkit.robot.StructuredJointPathPlanner(fixture.arm,
+      motionkit.robot.CandidateProblem.CandidateSamplingOptions(8, 2, 4),
       null,
       world,
       8,
@@ -236,13 +239,13 @@ class WeldPlanningTests {
       0,
       null,
       problem.contact);
-    var curves = planner.planSections(problem.sections, request);
+    final curves = planner.planSections(problem.sections, request);
     check(curves.length == 4, "one joined weld problem refines all four process timing sections");
     var offset = 0.0;
     for (section in 0...curves.length) {
-      var curve = curves[section];
+      final curve = curves[section];
       for (i in 0...curve.q.length) {
-        var target = problem.sections[section].poseAt(curve.s[i]);
+        final target = problem.sections[section].poseAt(curve.s[i]);
         near(motionkit.path.PoseMath.distance(solver.forward(curve.q[i]), target),
           0,
           1e-6,
@@ -262,10 +265,11 @@ class WeldPlanningTests {
     }
     near(request.distances[request.distances.length - 1], offset, 0, "joined request covers the full global route");
     check(fixture.arm.numericSolveCount() == before, "joined weld builder and selection need no numeric pose IK");
-    var measured = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0], entryChecks = 0;
+    final measured = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
+    var entryChecks = 0;
     var acceptedEntry:Null<motionkit.trajectory.Trajectory> = null;
-    var freeRequest = problem.request(measured,
-      new IkTolerance(1e-6, 1e-6),
+    final freeRequest = problem.request(measured,
+      IkTolerance(1e-6, 1e-6),
       [for (_ in measured) 0.2],
       [for (_ in measured) 3.0]);
     var freeCurves:Array<motionkit.planner.JointPathSamples>;
@@ -275,12 +279,12 @@ class WeldPlanningTests {
       }
       freeCurves = problem.select(fixture.arm, freeRequest, null, world, (from, to) -> {
         entryChecks++;
-        var previousEntry = acceptedEntry;
+        final previousEntry = acceptedEntry;
         if (previousEntry != null) {
           previousEntry.dispose();
           acceptedEntry = null;
         }
-        var generated = motionkit.trajectory.Trajectory.generateStateToState(from,
+        final generated = motionkit.trajectory.Trajectory.generateStateToState(from,
           [for (_ in from) 0.0],
           [for (_ in from) 0.0],
           to,
@@ -294,10 +298,10 @@ class WeldPlanningTests {
           0.01,
           q -> problem.contact(solver.forward(q)));
       });
-      var finalEntry = acceptedEntry;
+      final finalEntry = acceptedEntry;
       check(entryChecks > 0 && finalEntry != null, "free weld start checks its actual generated entry motion");
       if (finalEntry == null) throw "expected accepted free-entry trajectory";
-      var entered = finalEntry.evaluate(finalEntry.durationSeconds()).positions;
+      final entered = finalEntry.evaluate(finalEntry.durationSeconds()).positions;
       for (j in 0...measured.length) {
         near(entered[j],
           freeCurves[0].q[0][j],
@@ -307,16 +311,16 @@ class WeldPlanningTests {
       check(freeCurves.length == 4, "free entry choice covers the complete approach, weld, burnback and retreat");
       check(fixture.arm.numericSolveCount() == before, "free-start weld selection needs no numeric pose IK");
     }
-    var offline = processkit.WeldingPlanRunner.planning(fixture.arm, 2.0, world);
-    var offlineSelection = offline.checked(requested, measured);
+    final offline = processkit.WeldingPlanRunner.planning(fixture.arm, 2.0, world);
+    final offlineSelection = offline.checked(requested, measured);
     check(offlineSelection.curves.length == offlineSelection.problem.sections.length,
       "offline station verification returns execution's complete selected route");
     check(fixture.arm.numericSolveCount() == before, "offline station verification performs no numeric pose IK");
-    var offlineLast = offlineSelection.curves[offlineSelection.curves.length - 1];
+    final offlineLast = offlineSelection.curves[offlineSelection.curves.length - 1];
     check(world.violation(offlineLast.q[offlineLast.q.length - 1], false) == null,
       "offline verified departure satisfies the air margin");
-    var compiler = new motionkit.robot.ProgramCompiler(solver,
-      new motionkit.trajectory.ValidationLimits(6, std.Int64.ofInt(1), std.Int64.ofInt(0)),
+    final compiler = motionkit.robot.ProgramCompiler(solver,
+      motionkit.trajectory.ValidationLimits(6, std.Int64.ofInt(1), std.Int64.ofInt(0)),
       "weld-task",
       [for (_ in measured) 3.0],
       [for (_ in measured) 2.0],
@@ -328,27 +332,27 @@ class WeldPlanningTests {
       0.2,
       0.001,
       0.02,
-      new IkTolerance(1e-6, 1e-6));
-    var forwardSelection = problem.selectWithCost(fixture.arm, freeRequest, null, world);
-    var reverseProblem = problem.reversed();
-    var reverseSelection = reverseProblem.selectWithCost(fixture.arm,
+      IkTolerance(1e-6, 1e-6));
+    final forwardSelection = problem.selectWithCost(fixture.arm, freeRequest, null, world);
+    final reverseProblem = problem.reversed();
+    final reverseSelection = reverseProblem.selectWithCost(fixture.arm,
       reverseProblem.request(measured, compiler.ikTolerance, compiler.perJointMaxJump, compiler.maxVelocity),
       null,
       world);
     check(Math.isFinite(forwardSelection.cost) && Math.isFinite(reverseSelection.cost),
       "both travel directions expose the shared ladder objective without timing");
-    var recoveryProblem = problem.recovery(0.037);
-    var recoveryRequest = recoveryProblem.request(measured,
+    final recoveryProblem = problem.recovery(0.037);
+    final recoveryRequest = recoveryProblem.request(measured,
       compiler.ikTolerance,
       compiler.perJointMaxJump,
       compiler.maxVelocity);
     var recoveryEntries = 0;
-    var recoveryCurves = recoveryProblem.select(fixture.arm,
+    final recoveryCurves = recoveryProblem.select(fixture.arm,
       recoveryRequest, null, world, (from, to) -> {
         recoveryEntries++;
-        var entry = compiler.generateEntry(from, to);
+        final entry = compiler.generateEntry(from, to);
         defer entry.dispose();
-        var violation = motionkit.robot.TrajectoryClearance.violation(world,
+        final violation = motionkit.robot.TrajectoryClearance.violation(world,
           entry,
           false,
           0.01,
@@ -359,23 +363,25 @@ class WeldPlanningTests {
           : violation;
       });
     check(recoveryEntries > 1, "recovery ladder retries after rejecting a generated entry motion");
-    var recoveryProgram = new processkit.WeldPathProgram(recoveryProblem,
+    final recoveryProgram = processkit.WeldPathProgram(recoveryProblem,
       recoveryCurves,
       {arc: "arc", wireSpeed: "wire", voltage: "voltage"},
       0.039);
-    var recoveryCompiled = recoveryProgram.compile(compiler, fixture.arm, measured, std.Int64.ofInt(701), world);
+    final recoveryCompiled = recoveryProgram.compile(compiler, fixture.arm, measured, std.Int64.ofInt(701), world);
     {
       defer recoveryCompiled.dispose();
-      var dwells = 0, maintenance = false, restored = false;
+      var dwells = 0;
+      var maintenance = false;
+      var restored = false;
       for (block in recoveryCompiled.blocks) {
         if (block.barrier is Dwell(_)) {
           dwells++;
         }
         for (i in 0...block.plans.length) {
-          var section = recoveryProgram.sectionOps.indexOf(block.opIndices[i]);
+          final section = recoveryProgram.sectionOps.indexOf(block.opIndices[i]);
           if (section >= 0 && recoveryProblem.phases[section] == processkit.WeldPathProblem.WeldPathPhase.Weld) {
-            var status = recoveryProgram.progress(recoveryCompiled,
-              new motionkit.robot.ManipulatorProgress(recoveryCompiled.blocks.indexOf(block), block.opIndices[i],
+            final status = recoveryProgram.progress(recoveryCompiled,
+              motionkit.robot.ManipulatorProgress(recoveryCompiled.blocks.indexOf(block), block.opIndices[i],
               0.001));
             near(status.seamDistance, 0.038, 1e-12, "recovery progress stays in original seam coordinates");
             for (event in block.plans[i].events) {
@@ -394,33 +400,37 @@ class WeldPlanningTests {
       }
       check(dwells == 1, "restrike omits pooling while preserving crater dwell");
       check(maintenance && restored, "recovery maintains arc across overlap then restores deposition");
-      var done = recoveryProgram.progress(recoveryCompiled, new motionkit.robot.ManipulatorProgress(0, -1, 0), true);
+      final done = recoveryProgram.progress(recoveryCompiled, motionkit.robot.ManipulatorProgress(0, -1, 0), true);
       near(done.seamDistance, problem.seamLength, 0, "recovery completion reaches original seam extent");
     }
     check(fixture.arm.numericSolveCount() == before,
       "sliced recovery selection and retained compilation use analytic kinematics");
-    var selectedProgram = new processkit.WeldPathProgram(problem,
+    final selectedProgram = processkit.WeldPathProgram(problem,
       freeCurves,
       {arc: "arc", wireSpeed: "wire", voltage: "voltage"});
-    var compiled = selectedProgram.compile(compiler, fixture.arm, measured, std.Int64.ofInt(801), world);
+    final compiled = selectedProgram.compile(compiler, fixture.arm, measured, std.Int64.ofInt(801), world);
     {
       defer compiled.dispose();
-      var sectionsFound = 0, waits = 0, dwells = 0, quantity = 0.0, arcEnds = 0;
+      var sectionsFound = 0;
+      var waits = 0;
+      var dwells = 0;
+      var quantity = 0.0;
+      var arcEnds = 0;
       for (block in compiled.blocks) {
         switch block.barrier {
           case WaitInput(channel, _, _):
             check(channel == processkit.WeldingPlanRunner.ARC_ESTABLISHED,
               "selected execution waits for established arc");
-            var blockIndex = compiled.blocks.indexOf(block);
-            var cursor = new motionkit.robot.ManipulatorProgress(blockIndex, -1, 0, null, block.barrier);
-            var status = selectedProgram.progress(compiled, cursor);
+            final blockIndex = compiled.blocks.indexOf(block);
+            final cursor = motionkit.robot.ManipulatorProgress(blockIndex, -1, 0, null, block.barrier);
+            final status = selectedProgram.progress(compiled, cursor);
             check(status.phase == processkit.WeldPathProgram.WeldExecutionPhase.WaitingForArc
               && status.seamDistance == 0,
               "selected progress distinguishes ignition before deposition");
             waits++;
           case Dwell(_):
-            var status = selectedProgram.progress(compiled,
-              new motionkit.robot.ManipulatorProgress(compiled.blocks.indexOf(block), -1, 0, null, block.barrier));
+            final status = selectedProgram.progress(compiled,
+              motionkit.robot.ManipulatorProgress(compiled.blocks.indexOf(block), -1, 0, null, block.barrier));
             check(status.phase == (dwells == 0 ? processkit.WeldPathProgram.WeldExecutionPhase.Pooling
               : processkit.WeldPathProgram.WeldExecutionPhase.FillingCrater),
               "selected progress distinguishes start and crater dwells");
@@ -432,25 +442,27 @@ class WeldPlanningTests {
           case null:
         }
         for (index in 0...block.plans.length) {
-          var section = selectedProgram.sectionOps.indexOf(block.opIndices[index]);
+          final section = selectedProgram.sectionOps.indexOf(block.opIndices[index]);
           if (section < 0) continue;
           sectionsFound++;
-          var timed = block.plans[index], curve = freeCurves[section];
-          var halfway = problem.sections[section].length() / 2;
-          var status = selectedProgram.progress(compiled,
-            new motionkit.robot.ManipulatorProgress(compiled.blocks.indexOf(block), block.opIndices[index], halfway));
+          final timed = block.plans[index];
+          final curve = freeCurves[section];
+          final halfway = problem.sections[section].length() / 2;
+          final status = selectedProgram.progress(compiled,
+            motionkit.robot.ManipulatorProgress(compiled.blocks.indexOf(block), block.opIndices[index], halfway));
           near(status.seamDistance,
             section == 0 ? 0 : section == 1 ? halfway : problem.seamLength,
             1e-12,
             "selected progress counts deposition while excluding approach, burnback and retreat travel");
-          var begin = timed.evaluate(0), end = timed.evaluate(timed.durationSeconds);
+          final begin = timed.evaluate(0);
+          final end = timed.evaluate(timed.durationSeconds);
           for (j in 0...6) {
             near(begin.positions[j], curve.q[0][j], 1e-7, "timed weld reuses selected section entry");
             near(end.positions[j], curve.q[curve.q.length - 1][j], 1e-7, "timed weld reuses selected section exit");
             near(begin.velocities[j], 0, 1e-7, "engagement section starts stopped");
             near(end.velocities[j], 0, 1e-7, "engagement section ends stopped");
           }
-          var rates = [for (event in timed.events) if (event.channel == "wire") event];
+          final rates = [for (event in timed.events) if (event.channel == "wire") event];
           if (problem.phases[section] == processkit.WeldPathProblem.WeldPathPhase.Weld) {
             check(rates.length > 1, "deposition rates use the actual compiled clock");
             for (i in 0...rates.length - 1) {
@@ -487,26 +499,26 @@ class WeldPlanningTests {
         1e-6,
         "selected execution deposits the authored quantity over the final clock");
       check(fixture.arm.numericSolveCount() == before, "selected weld compilation performs no numeric pose IK");
-      var stopped = selectedProgram.progress(compiled, new motionkit.robot.ManipulatorProgress(0, -1, 0));
+      final stopped = selectedProgram.progress(compiled, motionkit.robot.ManipulatorProgress(0, -1, 0));
       check(stopped.phase == processkit.WeldPathProgram.WeldExecutionPhase.Approaching && stopped.seamDistance == 0,
         "an inactive cursor does not falsely report a completed weld");
-      var finished = selectedProgram.progress(compiled, new motionkit.robot.ManipulatorProgress(0, -1, 0), true);
+      final finished = selectedProgram.progress(compiled, motionkit.robot.ManipulatorProgress(0, -1, 0), true);
       check(finished.phase == processkit.WeldPathProgram.WeldExecutionPhase.Complete
         && finished.seamDistance == problem.seamLength,
         "only confirmed execution completion closes the deposited seam");
     }
-    var harness = new robotkit.simulation.SimulationHarness(0.01);
-    var blueprint = robotkit.runtime.RobotRuntimeCompiler.compile(fixture.arm.robot,
-      new robotkit.profile.RobotProfile());
-    var channels = {arc: "selected.arc", wireSpeed: "selected.wire", voltage: "selected.voltage"};
-    blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration(channels.arc,
+    final harness = robotkit.simulation.SimulationHarness(0.01);
+    final blueprint = robotkit.runtime.RobotRuntimeCompiler.compile(fixture.arm.robot,
+      robotkit.profile.RobotProfile());
+    final channels = {arc: "selected.arc", wireSpeed: "selected.wire", voltage: "selected.voltage"};
+    blueprint.channels.push(robotkit.execution.ProcessChannelDeclaration(channels.arc,
       robotkit.execution.ProcessEventValue.Digital(false)));
-    blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration(channels.wireSpeed,
+    blueprint.channels.push(robotkit.execution.ProcessChannelDeclaration(channels.wireSpeed,
       robotkit.execution.ProcessEventValue.Analog(0)));
-    blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration(channels.voltage,
+    blueprint.channels.push(robotkit.execution.ProcessChannelDeclaration(channels.voltage,
       robotkit.execution.ProcessEventValue.Analog(0)));
-    var runtime = harness.simulation.addRobot(blueprint);
-    var robot = new robotkit.simulation.SimulatedRobot("selected-weld",
+    final runtime = harness.simulation.addRobot(blueprint);
+    final robot = robotkit.simulation.SimulatedRobot("selected-weld",
       runtime,
       fixture.arm.robot.name,
       [for (link in fixture.arm.robot.links) link.name],
@@ -517,8 +529,8 @@ class WeldPlanningTests {
     var tick = 0;
     for (_ in 0...400) harness.step(std.Int64.ofInt(++tick));
     var arc = false;
-    var runner = processkit.WeldingPlanRunner.create(robot, fixture.arm, () -> {
-      var batch = runtime.pollEvents();
+    final runner = processkit.WeldingPlanRunner.create(robot, fixture.arm, () -> {
+      final batch = runtime.pollEvents();
       for (event in batch.events) {
         if (event.channel == channels.arc) {
           if (event.value is robotkit.execution.ProcessEventValue.Digital(value)) {
@@ -527,8 +539,8 @@ class WeldPlanningTests {
         }
       }
       return batch;
-    }, channels, motionkit.robot.PlanningLimits.ofGroup(fixture.arm, new robotkit.model.SteadyLoads(), 2.0), 1, world);
-    var executionProblem = new processkit.WeldPathProblem(requested,
+    }, channels, motionkit.robot.PlanningLimits.ofGroup(fixture.arm, robotkit.model.SteadyLoads(), 2.0), 1, world);
+    final executionProblem = processkit.WeldPathProblem(requested,
       WRIST,
       [WeldCorner.AROUND],
       processkit.WeldingPlanRunner.FRAME);
@@ -536,7 +548,7 @@ class WeldPlanningTests {
       runner.run(requested);
       for (_ in 0...4000) {
         runner.update(0.01,
-          new WeldReading(arc:,
+          WeldReading(arc:,
           currentA: arc ? 200.0 : 0.0,
           voltageV: 24.0,
           touch: false,
@@ -545,24 +557,24 @@ class WeldPlanningTests {
         harness.step(std.Int64.ofInt(++tick));
         if (runner.completed() || runner.failure() != null) break;
       }
-      var selectedPlan = runner.lastPlan();
+      final selectedPlan = runner.lastPlan();
       check(selectedPlan != null && selectedPlan.selected, "default runner uses global joint selection");
       check(runner.completed() && runner.failure() == null,
         'selected runner executes its retained compilation: ${runner.failure()}');
       check(runner.motion.planningMetrics().seconds == 0 && runner.motion.planningMetrics().numericIkSolves == 0,
         "selected runner launch performs no additional compilation");
       check(runner.restarts() == 0 && !arc, "selected runner completes burnback without a recovery or active arc");
-      var completedRun = runner.current;
+      final completedRun = runner.current;
       check(completedRun != null && completedRun.state == processkit.ProcessRunState.Completion,
         "selected runner completes through the process lifecycle");
       runner.runSelected(executionProblem, freeCurves);
       var interrupted = false;
       for (_ in 0...5000) {
-        var cursor = runner.motion.progress();
-        var inject = !interrupted && arc && cursor.pathDistance > 0.04;
+        final cursor = runner.motion.progress();
+        final inject = !interrupted && arc && cursor.pathDistance > 0.04;
         if (inject) interrupted = true;
         runner.update(0.01,
-          new WeldReading(arc: arc && !inject,
+          WeldReading(arc: arc && !inject,
           currentA: arc ? 200.0 : 0.0,
           voltageV: 24.0,
           touch: false,
@@ -572,7 +584,7 @@ class WeldPlanningTests {
         if (runner.completed() || runner.failure() != null) break;
       }
       check(interrupted && runner.restarts() == 1, "selected runner handles one injected arc loss");
-      var recoveredRun = runner.current;
+      final recoveredRun = runner.current;
       if (recoveredRun == null) throw "expected active run after selected recovery";
       near(recoveredRun.interruptedAt - recoveredRun.lastProgramStart,
         processkit.WeldingPlanRunner.BACKOFF,
@@ -594,37 +606,37 @@ class WeldPlanningTests {
   }
 
   static function testProblemTravelAlternatives():Void {
-    var lean = Quat.fromAxisAngle(new Vec3(1, 0, 0), 0.75 * Math.PI);
-    var points = [
-      new Vec3(0.35, 0.2, 0.15),
-      new Vec3(0.45, 0.2, 0.15),
-      new Vec3(0.45, 0.3, 0.15),
-      new Vec3(0.35, 0.3, 0.15)
+    final lean = Quat.fromAxisAngle(Vec3(1, 0, 0), 0.75 * Math.PI);
+    final points = [
+      Vec3(0.35, 0.2, 0.15),
+      Vec3(0.45, 0.2, 0.15),
+      Vec3(0.45, 0.3, 0.15),
+      Vec3(0.35, 0.3, 0.15)
     ];
-    var segments:Array<processkit.skill.WeldPlan.WeldSegment> = [];
+    final segments:Array<processkit.skill.WeldPlan.WeldSegment> = [];
     for (i in 0...3) {
-      var rotation = Quat.fromAxisAngle(new Vec3(0, 0, 1), i * Math.PI / 2).multiply(lean);
-      segments.push(new processkit.skill.WeldPlan.WeldSegment(Transform3.from(points[i], rotation),
+      final rotation = Quat.fromAxisAngle(Vec3(0, 0, 1), i * Math.PI / 2).multiply(lean);
+      segments.push(processkit.skill.WeldPlan.WeldSegment(Transform3.from(points[i], rotation),
         Transform3.from(points[i + 1], rotation),
         'side$i',
-        new Vec3(0, 0, 1)));
+        Vec3(0, 0, 1)));
     }
-    var authored = new WeldPlan(segments,
-      PARAMETERS),
-      styles = [WeldCorner.AROUND, WeldCorner.ARC, WeldCorner.ROTATION];
-    var original = new processkit.WeldPathProblem(authored, WRIST, styles, "weld-task");
+    final authored = WeldPlan(segments,
+      PARAMETERS);
+    final styles = [WeldCorner.AROUND, WeldCorner.ARC, WeldCorner.ROTATION];
+    final original = processkit.WeldPathProblem(authored, WRIST, styles, "weld-task");
     styles[1] = WeldCorner.AROUND; // Caller mutation must not change the saved alternative.
-    var reversed = original.reversed();
+    final reversed = original.reversed();
     check([for (s in reversed.plan.segments) s.name].join(",") == "side2,side1,side0",
       "reversed problem visits each seam once in opposite order");
     near(reversed.plan.length(), authored.length(), 1e-12, "reversed problem preserves deposited length");
     check(authored.segments[0].name == "side0", "travel alternative leaves authored seam order intact");
-    var expected = new processkit.WeldPathProblem(authored.reversed(),
+    final expected = processkit.WeldPathProblem(authored.reversed(),
       WRIST,
       [WeldCorner.AROUND, WeldCorner.ROTATION, WeldCorner.ARC],
       "weld-task");
     for (i in 0...21) {
-      var distance = expected.seam.length() * i / 20;
+      final distance = expected.seam.length() * i / 20;
       near(motionkit.path.PoseMath.distance(reversed.seam.poseAt(distance), expected.seam.poseAt(distance)),
         0,
         1e-9,
@@ -634,7 +646,7 @@ class WeldPlanningTests {
         1e-7,
         "reversed problem maps each saved corner style to its physical join");
     }
-    var restored = authored.reversed().reversed();
+    final restored = authored.reversed().reversed();
     for (i in 0...segments.length) {
       near(restored.segments[i].start.rotation().angularDistance(segments[i].start.rotation()),
         0,
@@ -642,10 +654,10 @@ class WeldPlanningTests {
         "reversing twice restores authored orientation");
       check(restored.segments[i].open == segments[i].open, "reversed travel preserves the material open-side frame");
     }
-    var alternative = original.withCornerStyles([WeldCorner.AROUND, WeldCorner.AROUND, WeldCorner.AROUND]);
+    final alternative = original.withCornerStyles([WeldCorner.AROUND, WeldCorner.AROUND, WeldCorner.AROUND]);
     var changed = false;
     for (i in 0...101) {
-      var distance = original.seam.length() * i / 100;
+      final distance = original.seam.length() * i / 100;
       if (motionkit.path.PoseMath.angle(original.seam.poseAt(distance),
         alternative.seam.poseAt(distance)) > 1e-4) {
         changed = true;
@@ -656,17 +668,20 @@ class WeldPlanningTests {
   }
 
   static function testRetainedWeaveGrid():Void {
-    var model = new RobotModel("woven-retained-grid"), base = model.addLink(new Link("base")), parent = base;
+    final model = RobotModel("woven-retained-grid");
+    final base = model.addLink(Link("base"));
+    var parent = base;
     for (j in 0...3) {
-      var child = model.addLink(new Link('weave-link-$j'));
-      var joint = model.addJoint(new Joint('weave-joint-$j', JointType.Prismatic, parent, child));
+      final child = model.addLink(Link('weave-link-$j'));
+      final joint = model.addJoint(Joint('weave-joint-$j', JointType.Prismatic, parent, child));
       joint.axis = [for (k in 0...3) k == j ? 1.0 : 0.0];
       joint.limits.lower = -1;
       joint.limits.upper = 1;
       parent = child;
     }
-    var tip = model.addFrame(new Frame("tip", parent)), group = new Manipulator(model, base.id, tip.id);
-    var parameters:WeldParameters = {
+    final tip = model.addFrame(Frame("tip", parent));
+    final group = Manipulator(model, base.id, tip.id);
+    final parameters:WeldParameters = {
       wireSpeed: 8.0,
       voltage: 24.0,
       travelSpeed: 0.01,
@@ -674,18 +689,19 @@ class WeldPlanningTests {
       startDwell: 0.15,
       craterDwell: 0.15,
       burnback: 0.1,
-      weave: new motionkit.path.WeaveProfile(motionkit.path.WeavePattern.Sine, 0.002, 50.0, 0.01)
+      weave: motionkit.path.WeaveProfile(motionkit.path.WeavePattern.Sine, 0.002, 50.0, 0.01)
     };
-    var requested =
-      new WeldPlan([new processkit.skill.WeldPlan.WeldSegment(Transform3.from(new Vec3(0.1, 0.2, 0.3), Quat.identity()),
-      Transform3.from(new Vec3(0.28, 0.2, 0.3), Quat.identity()),
+    final requested =
+      WeldPlan([processkit.skill.WeldPlan.WeldSegment(Transform3.from(Vec3(0.1, 0.2, 0.3), Quat.identity()),
+      Transform3.from(Vec3(0.28, 0.2, 0.3), Quat.identity()),
       "weave",
-      new Vec3(0, 0, 1))],
+      Vec3(0, 0, 1))],
       parameters);
-    var problem = new processkit.WeldPathProblem(requested, WRIST, [WeldCorner.AROUND], "weld-task");
-    var solver = new ManipulatorKinematics(group), start = [problem.approach.x, problem.approach.y, problem.approach.z];
-    var compiler = new motionkit.robot.ProgramCompiler(solver,
-      new motionkit.trajectory.ValidationLimits(3, std.Int64.ofInt(1), std.Int64.ofInt(0)),
+    final problem = processkit.WeldPathProblem(requested, WRIST, [WeldCorner.AROUND], "weld-task");
+    final solver = ManipulatorKinematics(group);
+    final start = [problem.approach.x, problem.approach.y, problem.approach.z];
+    final compiler = motionkit.robot.ProgramCompiler(solver,
+      motionkit.trajectory.ValidationLimits(3, std.Int64.ofInt(1), std.Int64.ofInt(0)),
       "weld-task",
       [1.0, 1, 1],
       [2.0, 2, 2],
@@ -697,14 +713,14 @@ class WeldPlanningTests {
       0.2,
       0.001,
       0.02,
-      new IkTolerance(1e-6, 1e-6));
-    var request = problem.request(start, compiler.ikTolerance, compiler.perJointMaxJump, compiler.maxVelocity);
+      IkTolerance(1e-6, 1e-6));
+    final request = problem.request(start, compiler.ikTolerance, compiler.perJointMaxJump, compiler.maxVelocity);
     check(request.distances.length > 150, "woven selection samples curvature beyond the spatial step");
-    var curves = problem.select(group,
+    final curves = problem.select(group,
       request,
-      new motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true));
-    var program = new processkit.WeldPathProgram(problem, curves, {arc: "arc", wireSpeed: "wire", voltage: "voltage"});
-    var compiled = program.compile(compiler, group, start, std.Int64.ofInt(990));
+      motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true));
+    final program = processkit.WeldPathProgram(problem, curves, {arc: "arc", wireSpeed: "wire", voltage: "voltage"});
+    final compiled = program.compile(compiler, group, start, std.Int64.ofInt(990));
     for (section in 0...program.sectionOps.length) {
       var found = false;
       for (block in compiled.blocks) {
@@ -726,12 +742,13 @@ class WeldPlanningTests {
   }
 
   static function testAirEntryGeometry():Void {
-    var base = seam(), segment = base.segments[0];
-    var requested = new WeldPlan([new processkit.skill.WeldPlan.WeldSegment(segment.start, segment.stop, "air seam",
-      new Vec3(0, 0, 1))],
+    final base = seam();
+    final segment = base.segments[0];
+    final requested = WeldPlan([processkit.skill.WeldPlan.WeldSegment(segment.start, segment.stop, "air seam",
+      Vec3(0, 0, 1))],
       PARAMETERS);
-    var direct = new processkit.WeldPathProblem(requested, WRIST, [WeldCorner.AROUND], "weld-task");
-    var air = direct.withAirClearance(0.12);
+    final direct = processkit.WeldPathProblem(requested, WRIST, [WeldCorner.AROUND], "weld-task");
+    final air = direct.withAirClearance(0.12);
     near(air.approach.z - direct.approach.z, 0.12, 1e-12, "air entry uses declared open side");
     near(air.retreat.z - direct.retreat.z, 0.12, 1e-12, "air retreat clears the same work");
     near(air.seam.length(), direct.seam.length(), 1e-12, "air alternative preserves deposited seam");
@@ -740,47 +757,48 @@ class WeldPlanningTests {
     near(air.recovery(0.05).approach.z, air.approach.z, 1e-12, "recovery retains air clearance");
     check(!air.contact(air.approach) && !air.contact(air.retreat), "air route retains air collision margin");
     var rejected = false;
-    try new processkit.WeldPathProblem(base, WRIST, [WeldCorner.AROUND],
+    try processkit.WeldPathProblem(base, WRIST, [WeldCorner.AROUND],
       "weld-task").withAirClearance(0.12) catch (error:Exception) rejected = '$error'.contains("open side");
     check(rejected, "air entry cannot invent a missing material open side");
   }
 
   static function testRotaryWristSelection():Void {
-    var model = new RobotModel("XYZ-CA");
-    var base = model.addLink(new Link("base")), parent = base;
+    final model = RobotModel("XYZ-CA");
+    final base = model.addLink(Link("base"));
+    var parent = base;
     for (id in ["x", "y", "z", "c", "a"]) {
-      var child = model.addLink(new Link(id + "-link"));
-      var rotary = id == "c" || id == "a";
-      var joint = model.addJoint(new Joint(id, rotary ? JointType.Revolute : JointType.Prismatic, parent, child));
+      final child = model.addLink(Link(id + "-link"));
+      final rotary = id == "c" || id == "a";
+      final joint = model.addJoint(Joint(id, rotary ? JointType.Revolute : JointType.Prismatic, parent, child));
       joint.axis = id == "x" || id == "a" ? [1.0, 0, 0] : id == "y" ? [0.0, 1, 0] : [0.0, 0, 1];
       joint.limits.lower = -3.0;
       joint.limits.upper = 3.0;
       joint.limits.velocity = rotary ? 2.0 : 0.1;
       parent = child;
     }
-    var flange = model.addFrame(new Frame("flange", parent));
-    var group = new Manipulator(model, base.id, flange.id);
+    final flange = model.addFrame(Frame("flange", parent));
+    final group = Manipulator(model, base.id, flange.id);
     var ids = [for (id in group.jointIds()) '$id'];
     var selected = [for (index in processkit.WeldingPlanRunner.wristJointIndices(group)) ids[index]];
     check(selected.join(",") == "a,c", "a CA wrist uses both rotary joints and no linear velocity as an angular cap");
-    var z = [for (link in model.links) if (link.id == "z-link") link][0];
-    var fixedFrame = model.addFrame(new Frame("fixed-torch", z));
-    var xyz = new Manipulator(model, base.id, fixedFrame.id);
+    final z = [for (link in model.links) if (link.id == "z-link") link][0];
+    final fixedFrame = model.addFrame(Frame("fixed-torch", z));
+    final xyz = Manipulator(model, base.id, fixedFrame.id);
     check(processkit.WeldingPlanRunner.wristJointIndices(xyz).length == 0,
       "a fixed XYZ torch has no rotary wrist limits");
-    var fixture = arm();
+    final fixture = arm();
     ids = [for (id in fixture.arm.jointIds()) '$id'];
     selected = [for (index in processkit.WeldingPlanRunner.wristJointIndices(fixture.arm)) ids[index]];
     check(selected.join(",") == "j5,j4,j3", "a six-axis arm retains its nearest three rotary wrist joints");
   }
 
   static function testCornerTurn():Void {
-    var travel = 0.0115;
+    final travel = 0.0115;
     check(WeldCorner.turnLength(0.0, travel, WRIST) == 0.0, "a straight join has no turn");
     check(WeldCorner.turnLength(1e-9, travel, WRIST) == 0.0, "an orientation change of nothing has no turn");
-    var shallow = WeldCorner.turnLength(0.3, travel, WRIST);
-    var quarter = WeldCorner.turnLength(Math.PI / 2, travel, WRIST);
-    var half = WeldCorner.turnLength(Math.PI, travel, WRIST);
+    final shallow = WeldCorner.turnLength(0.3, travel, WRIST);
+    final quarter = WeldCorner.turnLength(Math.PI / 2, travel, WRIST);
+    final half = WeldCorner.turnLength(Math.PI, travel, WRIST);
     check(shallow >= WeldCorner.MIN_TURN && shallow < quarter,
       'a shallower corner turns over less than a quarter turn ($shallow m, $quarter m)');
     check(quarter < half || half == WeldCorner.MAX_TURN,
@@ -796,35 +814,36 @@ class WeldPlanningTests {
       1e-9,
       "the tip travels at its speed while the torch turns, half on each side");
     // A stronger wrist turns faster, so the stretch is shorter; a faster weld needs more of it.
-    var strong = WeldCorner.turnLength(Math.PI / 2, travel, new WristLimits(6.0, 8.0));
+    final strong = WeldCorner.turnLength(Math.PI / 2, travel, WristLimits(6.0, 8.0));
     check(strong < quarter, "a stronger wrist needs less path to turn");
     check(WeldCorner.turnLength(Math.PI / 2, travel * 1.5, WRIST) > quarter, "a faster weld needs more path to turn");
     // A turn at speed w' over a long way reaches the speed limit: a - w'^2 / alpha' > 0.
-    var long = WeldCorner.turnTime(2 * Math.PI, WRIST);
+    final long = WeldCorner.turnTime(2 * Math.PI, WRIST);
     near(long, 2 * Math.PI / 1.5 + 1.5 / 1.0, 1e-9, "a long turn reaches the speed limit");
     // The turn keeps the wire on the shortest arc between its two directions. Two sides of a post: wires 75 degrees apart, the
     // second rolled a quarter turn. Half way, the wire is the bisector of the two, steeper than the rotations' own interpolation.
-    var first = Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), 0.0).multiply(Quat.fromAxisAngle(new Vec3(1.0, 0.0, 0.0),
+    final first = Quat.fromAxisAngle(Vec3(0.0, 0.0, 1.0), 0.0).multiply(Quat.fromAxisAngle(Vec3(1.0, 0.0, 0.0),
       Math.PI * 0.75));
-    var second = Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), Math.PI / 2).multiply(first);
-    var w1 = first.rotate(new Vec3(0.0, 0.0, 1.0)), w2 = second.rotate(new Vec3(0.0, 0.0, 1.0));
-    var wire = WeldCorner.orientationAt(first, second, 0.5).rotate(new Vec3(0.0, 0.0, 1.0));
-    var bisector = w1.add(w2).normalized();
+    final second = Quat.fromAxisAngle(Vec3(0.0, 0.0, 1.0), Math.PI / 2).multiply(first);
+    final w1 = first.rotate(Vec3(0.0, 0.0, 1.0));
+    final w2 = second.rotate(Vec3(0.0, 0.0, 1.0));
+    final wire = WeldCorner.orientationAt(first, second, 0.5).rotate(Vec3(0.0, 0.0, 1.0));
+    final bisector = w1.add(w2).normalized();
     near(wire.dot(bisector), 1.0, 1e-9, "half way through a turn the wire is the bisector of the two");
     // Round a corner whose edge is vertical (travel along +Y, then along -X), the wire keeps its elevation: the nozzle keeps its
     // distance from the edge. The great arc between the wires would steepen it half way.
-    var yaw = Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), Math.PI / 2);
-    var leaning = Quat.fromAxisAngle(new Vec3(1.0, 0.0, 0.0), Math.PI * 0.75);
-    var away = yaw.multiply(leaning);
-    var around = WeldCorner.orientationAt(leaning,
-      away, 0.5, new Vec3(0.0, 1.0, 0.0), new Vec3(-1.0, 0.0, 0.0)).rotate(new Vec3(0.0,
+    final yaw = Quat.fromAxisAngle(Vec3(0.0, 0.0, 1.0), Math.PI / 2);
+    final leaning = Quat.fromAxisAngle(Vec3(1.0, 0.0, 0.0), Math.PI * 0.75);
+    final away = yaw.multiply(leaning);
+    final around = WeldCorner.orientationAt(leaning,
+      away, 0.5, Vec3(0.0, 1.0, 0.0), Vec3(-1.0, 0.0, 0.0)).rotate(Vec3(0.0,
       0.0,
       1.0));
     near(around.z,
-      leaning.rotate(new Vec3(0.0, 0.0, 1.0)).z,
+      leaning.rotate(Vec3(0.0, 0.0, 1.0)).z,
       1e-9,
       "round a vertical corner the wire keeps its elevation");
-    var shortcut = WeldCorner.orientationAt(leaning, away, 0.5).rotate(new Vec3(0.0, 0.0, 1.0));
+    final shortcut = WeldCorner.orientationAt(leaning, away, 0.5).rotate(Vec3(0.0, 0.0, 1.0));
     check(shortcut.z < around.z - 0.05, "where the shortest arc between the wires would have steepened it");
     near(WeldCorner.orientationAt(first, second, 0.0).angularDistance(first),
       0.0,
@@ -832,12 +851,12 @@ class WeldPlanningTests {
       "a turn starts at its first orientation");
     near(WeldCorner.orientationAt(first, second, 1.0).angularDistance(second), 0.0, 1e-9, "and ends at its second");
     // The roll turns evenly: a quarter turn in all, an eighth at half way, while the wire stays put when the wires are equal.
-    var rolled = WeldCorner.orientationAt(first, Quat.fromAxisAngle(w1, Math.PI / 2).multiply(first), 0.5);
-    near(rolled.rotate(new Vec3(0.0, 0.0, 1.0)).dot(w1), 1.0, 1e-9, "a turn of the roll alone leaves the wire");
+    final rolled = WeldCorner.orientationAt(first, Quat.fromAxisAngle(w1, Math.PI / 2).multiply(first), 0.5);
+    near(rolled.rotate(Vec3(0.0, 0.0, 1.0)).dot(w1), 1.0, 1e-9, "a turn of the roll alone leaves the wire");
     near(first.angularDistance(rolled), Math.PI / 4, 1e-9, "and turns it evenly");
-    var continued = WeldCorner.continuationRoll(first, second);
-    var held = second.multiply(Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), continued));
-    near(held.rotate(new Vec3(0.0, 0.0, 1.0)).dot(w2),
+    final continued = WeldCorner.continuationRoll(first, second);
+    final held = second.multiply(Quat.fromAxisAngle(Vec3(0.0, 0.0, 1.0), continued));
+    near(held.rotate(Vec3(0.0, 0.0, 1.0)).dot(w2),
       1.0,
       1e-9,
       "continuation roll preserves the next seam's wire direction");
@@ -860,19 +879,19 @@ class WeldPlanningTests {
     clearance:CollisionClearance,
     start:Array<Float>
   } {
-    var made = arm();
-    var d6 = 0.0823;
-    var start = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
-    var fixture = new CollisionFixture(made.arm, start);
+    final made = arm();
+    final d6 = 0.0823;
+    final start = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
+    final fixture = CollisionFixture(made.arm, start);
     fixture.mechanism("torch", "wrist_3_link", box(-0.012, 0.012, d6 - 0.012, d6 + 0.012, -0.14, -0.03), true);
     fixture.mechanism("neck", "wrist_3_link", box(0.0, 0.10, d6 - 0.012, d6 + 0.012, -0.14, -0.10), true);
     fixture.fixture("table", box(-0.8, 0.8, -0.8, 0.8, -0.1, 0.0), true);
     if (wallX != null) fixture.fixture("wall", box(wallX, wallX + 0.05, 0.05, 0.35, 0.0, 0.5), false);
-    var clearance = fixture.clearance();
-    var solver = new ManipulatorKinematics(made.arm, 1e-8);
+    final clearance = fixture.clearance();
+    final solver = ManipulatorKinematics(made.arm, 1e-8);
     solver.preferTargetOrientation = true;
-    var planner = new WeldPathPlanner(solver,
-      new IkTolerance(2e-4, 1e-3, 300, 0.03),
+    final planner = WeldPathPlanner(solver,
+      IkTolerance(2e-4, 1e-3, 300, 0.03),
       [for (_ in 0...6) 3.0],
       WRIST,
       clearance);
@@ -881,21 +900,21 @@ class WeldPlanningTests {
 
   /** A straight seam along +X at height 0.15, the wire pointing down. */
   static function seam():WeldPlan {
-    var down = Quat.fromAxisAngle(new Vec3(1.0, 0.0, 0.0), Math.PI);
-    return WeldPlan.straight(Transform3.from(new Vec3(0.35, 0.2, 0.15), down),
-      Transform3.from(new Vec3(0.45, 0.2, 0.15), down),
+    final down = Quat.fromAxisAngle(Vec3(1.0, 0.0, 0.0), Math.PI);
+    return WeldPlan.straight(Transform3.from(Vec3(0.35, 0.2, 0.15), down),
+      Transform3.from(Vec3(0.45, 0.2, 0.15), down),
       PARAMETERS);
   }
 
   static function testRollAvoidsTheWall():Void {
-    var free = cell(null);
-    var open = free.planner.plan(seam(), free.start);
+    final free = cell(null);
+    final open = free.planner.plan(seam(), free.start);
     near(open.rolls[0], 0.0, 1e-9, "with nothing beside it the torch keeps the seam frame's own roll");
     check(open.entry.name == "along the wire", 'it comes in along the wire (${open.entry.name})');
     check(open.checked > 20, 'every pose along the way was checked (${open.checked})');
     // A wall 30 mm past the seam's end, on the side the neck points to at roll 0: the neck would hit it, the other side is clear.
-    var walled = cell(0.48);
-    var turned = walled.planner.plan(seam(), walled.start);
+    final walled = cell(0.48);
+    final turned = walled.planner.plan(seam(), walled.start);
     check(Math.abs(turned.rolls[0]) > 0.5,
       'beside a wall the torch is rolled so that its neck points away (${turned.rolls[0]} rad)');
     println('weld planning: open seam roll ${open.rolls[0]} via "${open.entry.name}", ${open.checked} poses; beside a wall roll ${turned.rolls[0]}, ${turned.checked} poses');
@@ -904,8 +923,8 @@ class WeldPlanningTests {
   }
 
   static function testEntryBranchReachesTheWholeWeld():Void {
-    var planner = new WeldPathPlanner(new EntryBranchFixture(), new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
-    var planned = planner.plan(seam(), [0.0]);
+    final planner = WeldPathPlanner(EntryBranchFixture(), IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
+    final planned = planner.plan(seam(), [0.0]);
     check(planned.entry.joints[0] == 1.0,
       "entries that only reach the start are replaced by a later IK branch that reaches the whole seam");
     near(planned.rolls[0], 0.0, 1e-9, "choosing the other entry branch keeps the requested weld orientation");
@@ -913,11 +932,11 @@ class WeldPlanningTests {
 
   static function testCollidingWeldIsRefused():Void {
     // A wall right at the seam's end: no roll takes the neck and the torch clear of it, nor any way in or out.
-    var tight = cell(0.452);
+    final tight = cell(0.452);
     var message:Null<String> = null;
     try tight.planner.plan(seam(), tight.start) catch (error:Exception) message = '$error';
     check(message != null, "a weld that cannot be done clear of the wall is refused");
-    var text = message ?? "";
+    final text = message ?? "";
     check(text.contains("wall") && (text.contains("torch") || text.contains("neck")),
       'the reason names the parts: $text');
     check(text.contains("mm") && text.contains("tip "), 'and the pose of the tip: $text');
@@ -925,19 +944,19 @@ class WeldPlanningTests {
   }
 
   static function testClosedRunChoosesAReachableCorner():Void {
-    var rotation = seam().start().rotation();
-    var points = [
-      new Vec3(0.35, 0.2, 0.15),
-      new Vec3(0.45, 0.2, 0.15),
-      new Vec3(0.45, 0.3, 0.15),
-      new Vec3(0.35, 0.3, 0.15)
+    final rotation = seam().start().rotation();
+    final points = [
+      Vec3(0.35, 0.2, 0.15),
+      Vec3(0.45, 0.2, 0.15),
+      Vec3(0.45, 0.3, 0.15),
+      Vec3(0.35, 0.3, 0.15)
     ];
-    var segments = [for (i in 0...4) new processkit.skill.WeldPlan.WeldSegment(Transform3.from(points[i], rotation),
+    final segments = [for (i in 0...4) processkit.skill.WeldPlan.WeldSegment(Transform3.from(points[i], rotation),
       Transform3.from(points[(i + 1) % 4], rotation),
       'side$i')];
-    var requested = new WeldPlan(segments, PARAMETERS);
-    var planner = new WeldPathPlanner(new EntryCornerFixture(), new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
-    var planned = planner.plan(requested, [0.0]);
+    final requested = WeldPlan(segments, PARAMETERS);
+    final planner = WeldPathPlanner(EntryCornerFixture(), IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
+    final planned = planner.plan(requested, [0.0]);
     check(planned.plan.segments[0].name == "side1", "a closed run may start at the next reachable corner");
     check([for (segment in planned.plan.segments) segment.name].join(",") == "side1,side2,side3,side0",
       "every seam keeps its direction and is welded exactly once");
@@ -946,7 +965,7 @@ class WeldPlanningTests {
   }
 
   static function testBranchJumpIsRefused():Void {
-    var planner = new WeldPathPlanner(new BranchJumpFixture(), new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
+    final planner = WeldPathPlanner(BranchJumpFixture(), IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
     var message = "";
     try planner.plan(seam(), [0.0]) catch (error:Exception) message = '$error';
     check(message.contains("IK branch discontinuity"),
@@ -955,22 +974,22 @@ class WeldPlanningTests {
 
   static function testCompiledMotionRejectsAnEntry():Void {
     var calls = 0;
-    var planner = new WeldPathPlanner(new ContinuousBranchFixture(),
-      new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST, null, null, (planned,
+    final planner = WeldPathPlanner(ContinuousBranchFixture(),
+      IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST, null, null, (planned,
       start) -> {
         calls++;
         if (planned.entry.joints[0] < 1.0) throw "The compiler rejects this entry branch";
-        return new motionkit.robot.CompiledProgram([], []);
+        return motionkit.robot.CompiledProgram([], []);
       });
-    var planned = planner.plan(seam(), [0.0]);
+    final planned = planner.plan(seam(), [0.0]);
     check(calls == 3, "each complete candidate is compiled before it can be accepted");
     check(planned.entry.joints[0] == 1.0, "a compiler rejection tries a different entry before starting the weld");
   }
 
   static function testEntryUsesTheCurrentConfiguration():Void {
-    var solver = new CurrentEntryFixture();
-    var planner = new WeldPathPlanner(solver, new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
-    var planned = planner.plan(seam(), [0.3]);
+    final solver = CurrentEntryFixture();
+    final planner = WeldPathPlanner(solver, IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
+    final planned = planner.plan(seam(), [0.3]);
     near(planned.entry.joints[0],
       0.3,
       1e-9,
@@ -983,32 +1002,32 @@ class WeldPlanningTests {
   }
 
   static function testBlockedEntryOperation(op:Int):Void {
-    var made = arm();
-    var clearance = new EntryTrajectoryClearance(made.arm);
+    final made = arm();
+    final clearance = EntryTrajectoryClearance(made.arm);
     var calls = 0;
-    var straight = seam();
-    var middle = Transform3.from(new Vec3(0.4, 0.2, 0.15), straight.start().rotation());
-    var requested = new WeldPlan([
-      new processkit.skill.WeldPlan.WeldSegment(straight.start(), middle, "first"),
-      new processkit.skill.WeldPlan.WeldSegment(middle, straight.stop(), "second")
+    final straight = seam();
+    final middle = Transform3.from(Vec3(0.4, 0.2, 0.15), straight.start().rotation());
+    final requested = WeldPlan([
+      processkit.skill.WeldPlan.WeldSegment(straight.start(), middle, "first"),
+      processkit.skill.WeldPlan.WeldSegment(middle, straight.stop(), "second")
     ],
       PARAMETERS);
-    var planner = new WeldPathPlanner(new EntryTrajectorySolver(),
-      new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST, clearance, null, (planned,
+    final planner = WeldPathPlanner(EntryTrajectorySolver(),
+      IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST, clearance, null, (planned,
       start) -> {
         calls++;
         // The sampled entry sweep clears, but the compiler's actual entry
         // passes through the obstacle on the first two entry branches.
-        var q = planned.entry.joints[0] < 1.0 ? 3.0 : 1.0;
-        var trajectory = motionkit.trajectory.Trajectory.generateStateToState([q],
+        final q = planned.entry.joints[0] < 1.0 ? 3.0 : 1.0;
+        final trajectory = motionkit.trajectory.Trajectory.generateStateToState([q],
           [0.0],
           [0.0],
           [q + 0.001],
           [3.0],
           [2.0],
           [100.0]);
-        var limits = new motionkit.trajectory.ValidationLimits(1, std.Int64.ofInt(1), std.Int64.ofInt(1));
-        var plan = motionkit.trajectory.ExecutionPlan.create(trajectory,
+        final limits = motionkit.trajectory.ValidationLimits(1, std.Int64.ofInt(1), std.Int64.ofInt(1));
+        final plan = motionkit.trajectory.ExecutionPlan.create(trajectory,
           limits,
           std.Int64.ofInt(1),
           [q],
@@ -1018,22 +1037,22 @@ class WeldPlanningTests {
           [0.01],
           [0.01]);
         trajectory.dispose();
-        return new motionkit.robot.CompiledProgram([new motionkit.robot.ProgramBlock([plan], [op], null)], []);
+        return motionkit.robot.CompiledProgram([motionkit.robot.ProgramBlock([plan], [op], null)], []);
       });
-    var planned = planner.plan(requested, [0.0]);
+    final planned = planner.plan(requested, [0.0]);
     check(calls == 3, 'blocked entry operation $op is checked once, regardless of downstream seam rolls');
     check(planned.entry.joints[0] == 1.0, "a blocked compiled entry advances to a clear entry branch");
     check(planned.plan.segments.length == 2, "entry pruning preserves every seam in the accepted run");
   }
 
   static function testReverseTravelPreservesThePushAngle():Void {
-    var down = seam().start().rotation();
-    var tilted = Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), -0.17453292519943295).multiply(down);
-    var requested = WeldPlan.straight(Transform3.from(seam().start().translation(), tilted),
+    final down = seam().start().rotation();
+    final tilted = Quat.fromAxisAngle(Vec3(0.0, 1.0, 0.0), -0.17453292519943295).multiply(down);
+    final requested = WeldPlan.straight(Transform3.from(seam().start().translation(), tilted),
       Transform3.from(seam().stop().translation(), tilted),
       PARAMETERS);
-    var planner = new WeldPathPlanner(new EntryCornerFixture(), new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
-    var planned = planner.plan(requested, [0.0]);
+    final planner = WeldPathPlanner(EntryCornerFixture(), IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
+    final planned = planner.plan(requested, [0.0]);
     near(planned.plan.start().translation().x,
       requested.stop().translation().x,
       1e-9,
@@ -1042,8 +1061,8 @@ class WeldPlanningTests {
       requested.start().translation().x,
       1e-9,
       "reversed travel deposits the whole seam");
-    var before = tilted.rotate(new Vec3(0.0, 0.0, 1.0));
-    var after = planned.plan.start().rotation().rotate(new Vec3(0.0, 0.0, 1.0));
+    final before = tilted.rotate(Vec3(0.0, 0.0, 1.0));
+    final after = planned.plan.start().rotation().rotate(Vec3(0.0, 0.0, 1.0));
     near(after.x, -before.x, 1e-9, "reversing travel reverses the push component of the wire");
     near(after.z, before.z, 1e-9, "and preserves the wire's work angle in the face cross-section");
   }
@@ -1129,7 +1148,7 @@ private class CurrentEntryFixture extends ContinuousBranchFixture {
 
 private class EntryTrajectorySolver extends ContinuousBranchFixture {
   public function new() super();
-  override public function forward(q:Array<Float>):Transform3 return new Transform3(0.35,
+  override public function forward(q:Array<Float>):Transform3 return Transform3(0.35,
     0.2,
     0.19,
     0,
@@ -1163,13 +1182,15 @@ private class EntryTrajectoryClearance implements robotkit.manipulation.Clearanc
       ?wanted:Float,
       ?contactAt:(Array<Float>) -> Bool,
       ?endpointsChecked:Bool):Null<robotkit.manipulation.ClearanceViolation> {
-    var step:Float = maxJointStep ?? 0.02, steps = 1, inner = endpointsChecked == true;
+    final step:Float = maxJointStep ?? 0.02;
+    var steps = 1;
+    final inner = endpointsChecked == true;
     for (joint in 0...from.length) {
       steps = Math.max(steps,
         Math.ceil(Math.abs(to[joint] - from[joint]) / step)).toInt();
     }
     for (k in (inner ? 1 : 0)...(inner ? steps : steps + 1)) {
-      var found = violation([for (joint in 0...from.length) from[joint] + (to[joint] - from[joint]) * k / steps]);
+      final found = violation([for (joint in 0...from.length) from[joint] + (to[joint] - from[joint]) * k / steps]);
       if (found != null) return found;
     }
     return null;
@@ -1188,7 +1209,7 @@ private class EntryTrajectoryClearance implements robotkit.manipulation.Clearanc
       perturbed:Array<Float>,
       errors:Array<Float>,
       ?envelope:kinematicskit.ClearanceMotionEnvelope):Float return unused("auditDisplacement");
-  public function withGroup(group:robotkit.manipulation.KinematicGroup):robotkit.manipulation.ClearanceWorld return new EntryTrajectoryClearance(group);
+  public function withGroup(group:robotkit.manipulation.KinematicGroup):robotkit.manipulation.ClearanceWorld return EntryTrajectoryClearance(group);
   public function pairCount():Int return 1;
   public function bodyCount():Int return 2;
   public function movingNames():Array<String> return ["torch"];

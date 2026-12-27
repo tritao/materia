@@ -13,48 +13,14 @@ import std.json.JsonValue;
 
 /** Evaluated ADR-006 component snapshot hosted inside a Building, level, or space. */
 class PlacedComponent {
-  public final id:String;
-  public final label:String;
-  public final useId:String;
-  public final componentId:String;
-  public final version:String;
-  public final containerId:String;
-  public final levelId:Null<String>;
-  public final spaceId:Null<String>;
-  public final wallId:Null<String>;
-  public final face:String;
-  public final x:Float;
-  public final y:Float;
-  public final z:Float;
-  public final yaw:Float;
-  public final inputs:Map<String, Value>;
-  public final hostInputs:Map<String, Value>;
-  public final blueprint:Blueprint;
-  public final diagnostics:Array<ComponentDiagnostic>;
 
-  public function new(id:String, label:String, useId:String, componentId:String, version:String,
-      containerId:String, levelId:Null<String>, spaceId:Null<String>, wallId:Null<String>, face:String,
-      x:Float, y:Float, z:Float, yaw:Float, inputs:Map<String, Value>, hostInputs:Map<String, Value>,
-      blueprint:Blueprint, diagnostics:Array<ComponentDiagnostic>) {
-    this.id = id;
-    this.label = label;
-    this.useId = useId;
-    this.componentId = componentId;
-    this.version = version;
-    this.containerId = containerId;
-    this.levelId = levelId;
-    this.spaceId = spaceId;
-    this.wallId = wallId;
-    this.face = face;
-    this.x = x;
-    this.y = y;
-    this.z = z;
-    this.yaw = yaw;
-    this.inputs = inputs;
-    this.hostInputs = hostInputs;
-    this.blueprint = blueprint;
-    this.diagnostics = diagnostics;
-  }
+  public function new(public final id:String, public final label:String, public final useId:String,
+      public final componentId:String, public final version:String,
+      public final containerId:String, public final levelId:Null<String>, public final spaceId:Null<String>,
+      public final wallId:Null<String>, public final face:String,
+      public final x:Float, public final y:Float, public final z:Float, public final yaw:Float,
+      public final inputs:Map<String, Value>, public final hostInputs:Map<String, Value>,
+      public final blueprint:Blueprint, public final diagnostics:Array<ComponentDiagnostic>) {}
 }
 
 /** Resolves ADR-006 `use` and `component` blocks inside a Building against `AecComponentRegistry`. */
@@ -95,7 +61,9 @@ class ComponentHost {
       }
 
       final hostInputs:Map<String, Value> = [];
-      var wx = 0.0, wy = 0.0, wz = 0.0;
+      var wx = 0.0;
+      var wy = 0.0;
+      var wz = 0.0;
       var yaw = c.yaw.amount;
       var wallId:Null<String> = null;
 
@@ -161,7 +129,7 @@ class ComponentHost {
         if (diag.severity == Error) return Err('Component #$id (${use.component}): ${diag.message}');
       }
 
-      placed.push(new PlacedComponent(id, c.header.labels[0], c.of, blueprint.componentId, blueprint.version,
+      placed.push(PlacedComponent(id, c.header.labels[0], c.of, blueprint.componentId, blueprint.version,
         containerId, levelId, spaceId, wallId, c.face, wx, wy, wz, yaw, inputs, hostInputs, blueprint, diagnostics));
       return Ok();
     }

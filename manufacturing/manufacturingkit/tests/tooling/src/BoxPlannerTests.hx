@@ -32,7 +32,7 @@ class BoxPlannerTests {
   public static function main():Void run(ToolingTests.fixture());
 
   static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float,
-      ?z:Float):AssemblyFrame return new AssemblyFrame(x ?? f.x,
+      ?z:Float):AssemblyFrame return AssemblyFrame(x ?? f.x,
     y ?? f.y, z ?? f.z, f.qx, f.qy, f.qz, f.qw);
   static function withDoc(d:ToolingDocument, ?input:materia.tooling.casting.CastingToolingInput,
       ?setup:materia.tooling.casting.CastingSetup,
@@ -318,7 +318,7 @@ class BoxPlannerTests {
       };
   static function withOpeningSealMargin(o:materia.tooling.casting.CastingMoldPlan.MoldOpening,
       sealMargin:Float):materia.tooling.casting.CastingMoldPlan.MoldOpening {
-    var prot = o.protection;
+    final prot = o.protection;
     if (prot == null) return o;
     return {
       panelId: o.panelId,
@@ -368,8 +368,8 @@ class BoxPlannerTests {
   public static function run(d:ToolingDocument):Void {
     d = ToolingCodec.copy(d);
     d = withDoc(d, null, null, withRecipe(d.recipe, null, null, null, null, null, 2));
-    var insertSize = InsertBodies.box(d.input.inserts[0].body, "seat");
-    var newBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(insertSize.width,
+    final insertSize = InsertBodies.box(d.input.inserts[0].body, "seat");
+    final newBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(insertSize.width,
       insertSize.depth,
       15));
     var hole = TestInsertHoles.through(5, InsertBodies.height(newBody))[0];
@@ -398,8 +398,8 @@ class BoxPlannerTests {
       });
     d.input.inserts[0] = withInsert(d.input.inserts[0], newBody, [hole], null, null,
       withFrame(d.input.inserts[0].pose, null, null, 85));
-    var recessIdx = withFeatureIdx(d.input.features, f -> f.kind == "insert-recess");
-    var recess = d.input.features[recessIdx];
+    final recessIdx = withFeatureIdx(d.input.features, f -> f.kind == "insert-recess");
+    final recess = d.input.features[recessIdx];
     d.input.features[recessIdx] = withFeature(recess, {
       solid: materia.casting.CastingFeature.CastingGeometrySolid.Insert(d.input.inserts[0].body),
       pose: withFrame(recess.geometry.pose, null, null, 85)
@@ -427,13 +427,15 @@ class BoxPlannerTests {
     }, true));
     withDatums = withDoc(withDatums, null,
       withSetup(withDatums.setup, ToolingCodec.inputFingerprint(withDatums.input)));
-    var datumPlan = CastingMoldPlanner.planSinglePocket(withDatums);
+    final datumPlan = CastingMoldPlanner.planSinglePocket(withDatums);
     check(datumPlan.validation.count(v -> v.rule == "tooling.datum.contacts." + d.input.id
       && v.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) == 1,
       "box planner preserves datum contact qualification gate");
-    var carrierPlan = CastingMoldPlanner.planSinglePocket(d), carrierBody = carrierPlan.cavity;
-    var sourceBefore = ToolingCodec.encode(carrierPlan.document), carrierFace = F.translation(0, 70, 102);
-    var carrier = CoreSupports.insertCarrier(carrierPlan,
+    final carrierPlan = CastingMoldPlanner.planSinglePocket(d);
+    final carrierBody = carrierPlan.cavity;
+    final sourceBefore = ToolingCodec.encode(carrierPlan.document);
+    final carrierFace = F.translation(0, 70, 102);
+    final carrier = CoreSupports.insertCarrier(carrierPlan,
       "dry-fixture",
       carrierFace,
       {x: -20, y: 60, z: 90, width: 40, depth: 20, height: 12});
@@ -441,12 +443,12 @@ class BoxPlannerTests {
       "Upward source face contacts the dry carrier underside");
     check(materia.tooling.casting.DatumFixtures.panelOnFace([carrier], carrierFace) == carrier,
       "Dry carrier uses the same source-plane receiver selection");
-    var pads = carrierPlan.formers.filter(former -> former.volume.id.startsWith("fixture-carrier-dry-fixture-"));
+    final pads = carrierPlan.formers.filter(former -> former.volume.id.startsWith("fixture-carrier-dry-fixture-"));
     check(pads.length == 2, "Dry carrier has one physical support pad per side wall");
     for (pad in pads) {
       check(pad.volume.pieces.length == 1 && pad.volume.pieces[0].height == 2,
         "Pad height comes from the source contact plane and actual wall top");
-      var piece = pad.volume.pieces[0];
+      final piece = pad.volume.pieces[0];
       check(piece.x + piece.width <= carrierBody.x + 1e-7 || piece.x >= carrierBody.x + carrierBody.width - 1e-7,
         "Dry pads rest on wall tops outside the resin footprint");
     }
@@ -467,7 +469,7 @@ class BoxPlannerTests {
       '$error';
     check(blockedContact.contains("crosses the source insert contact plane"),
       "An existing core support cannot be cut through the insert contact face");
-    var crossing = materia.tooling.panel.PanelJoints.blank("cross-beam",
+    final crossing = materia.tooling.panel.PanelJoints.blank("cross-beam",
       80,
       40,
       d.recipe.panel,
@@ -477,11 +479,11 @@ class BoxPlannerTests {
       pose: F.translation(-40, 50, 118), withdrawal: {x: 0, y: 0, z: 1}});
     carrierPlan.cores[0] = withCore(carrierPlan.cores[0],
       withSupport(carrierPlan.cores[0].support, Bridge, null, false, [crossing.id]));
-    var cross = CoreSupports.insertCarrier(carrierPlan,
+    final cross = CoreSupports.insertCarrier(carrierPlan,
       "dry-cross",
       carrierFace,
       {x: -20, y: 60, z: 90, width: 40, depth: 20, height: 12});
-    var clearances = cross.panel.operations.filter(operation -> operation.id == "clear-cross-beam");
+    final clearances = cross.panel.operations.filter(operation -> operation.id == "clear-cross-beam");
     check(clearances.length == 1 && clearances[0].kind == materia.tooling.panel.PanelPlan.PanelOperationKind.Rebate,
       "Crossed dry carrier receives an explicit open rebate for the core bridge");
     check(Math.abs(clearances[0].depth - (d.recipe.panel.measuredThickness - 16 + d.recipe.jointClearance)) < 1e-7,
@@ -497,30 +499,30 @@ class BoxPlannerTests {
       {x: -20, y: 60, z: 90, width: 40, depth: 20, height: 12}) catch (error:Exception) nonRectangle = '$error';
     check(nonRectangle.contains("exact non-rectangular support intersection"),
       "A curved support is never cleared with its bounding rectangle");
-    var sidePlan = CastingMoldPlanner.planSinglePocket(d);
-    var arm = CoreSupports.insertCarrier(sidePlan,
+    final sidePlan = CastingMoldPlanner.planSinglePocket(d);
+    final arm = CoreSupports.insertCarrier(sidePlan,
       "right-arm",
       F.translation(60, 70, 102),
       {x: 40, y: 60, z: 90, width: 40, depth: 20, height: 12});
     check(arm.pose.x == 40 - d.recipe.minimumLigament,
       "A source footprint wholly on one side gets a carrier arm to its adjacent wall");
-    var armPads = sidePlan.formers.filter(former -> former.volume.id.startsWith("fixture-carrier-right-arm-"));
+    final armPads = sidePlan.formers.filter(former -> former.volume.id.startsWith("fixture-carrier-right-arm-"));
     check(armPads.length == 1 && armPads[0].volume.pieces[0].x == sidePlan.cavity.x + sidePlan.cavity.width,
       "A carrier arm has one real wall-top pad, with no floating opposite support");
     var pattern = ToolingCodec.copy(d);
-    var firstHole = pattern.input.inserts[0].holes[0];
+    final firstHole = pattern.input.inserts[0].holes[0];
     pattern.input.inserts[0].holes[0] = withHole(firstHole, null, withFrame(firstHole.frame, -8));
-    var second = withHole(materia.casting.InsertHole.InsertHoleCodec
+    final second = withHole(materia.casting.InsertHole.InsertHoleCodec
       .snapshot(CanonicalJson.toJsonValue([hole]))[0],
       "second", withFrame(hole.frame, 8));
     pattern.input.inserts[0].holes.push(second);
     TestInsertHoles.beforeCasting(pattern.input.inserts[0]);
     pattern = withDoc(pattern, null, withSetup(pattern.setup, ToolingCodec.inputFingerprint(pattern.input)));
-    var patterned = CastingMoldPlanner.planSinglePocket(pattern);
+    final patterned = CastingMoldPlanner.planSinglePocket(pattern);
     check(patterned.fixtures[0].fixings.length == 2, "both source threads produce independent fixings");
-    var shallowBase = materia.casting.InsertHole.InsertHoleCodec
+    final shallowBase = materia.casting.InsertHole.InsertHoleCodec
       .snapshot(CanonicalJson.toJsonValue([hole]))[0];
-    var shallow = withHole(shallowBase, null, null,
+    final shallow = withHole(shallowBase, null, null,
       materia.casting.InsertHole.InsertHoleCodec.threadLimits(shallowBase).minEngagement
       + materia.casting.InsertHole.InsertHoleCodec.threadLimits(shallowBase).minTipGap
       + pattern.recipe.hardware.plugDepth - 0.1);
@@ -538,27 +540,27 @@ class BoxPlannerTests {
       null, null, null, null, false, null, false, null, false, null, {diameter: 9, depth: 2}, true);
     counterbored = withDoc(counterbored, null,
       withSetup(counterbored.setup, ToolingCodec.inputFingerprint(counterbored.input)));
-    var counterboredPlan = CastingMoldPlanner.planSinglePocket(counterbored);
-    var selected = materia.tooling.casting.InsertFixturePlanner.select(counterbored.input.inserts[0].holes[0],
+    final counterboredPlan = CastingMoldPlanner.planSinglePocket(counterbored);
+    final selected = materia.tooling.casting.InsertFixturePlanner.select(counterbored.input.inserts[0].holes[0],
       F.compose(counterbored.setup.sourceToMold, counterbored.input.inserts[0].pose),
       counterboredPlan.fixtures[0].mountingFace,
       counterbored.recipe.hardware);
     check(selected != null && selected.engagement == 6 && selected.insertion == 8,
       "source fixing selection separates full-thread engagement from insertion through a counterbore");
     var noThread = ToolingCodec.copy(d);
-    var noThreadHole = noThread.input.inserts[0].holes[0];
+    final noThreadHole = noThread.input.inserts[0].holes[0];
     noThread.input.inserts[0].holes[0] = withHole(noThreadHole,
       null, null, null, null, true, null, true, null, true, null, null, false,
       withLimits(noThreadHole.limits, null));
     noThread = withDoc(noThread, null, withSetup(noThread.setup, ToolingCodec.inputFingerprint(noThread.input)));
-    var blocked = CastingMoldPlanner.planSinglePocket(noThread);
+    final blocked = CastingMoldPlanner.planSinglePocket(noThread);
     check(blocked.fixtures[0].fixings.length == 0
       && blocked.changeRequests.count(r -> r.kind == "insert-fixture-hole") == 1 && !blocked.fabrication.ready,
       "plain bore never becomes an invented thread");
     var late = ToolingCodec.copy(d);
     switch late.input.inserts[0].origin {
       case Fabricated(manufacturing):
-        var routes = manufacturing.holeRoutes.copy();
+        final routes = manufacturing.holeRoutes.copy();
         routes[0] = {
           holeId: routes[0].holeId,
           route: materia.casting.InsertManufacturing.InsertHoleRoute.TransferAfterCasting
@@ -569,17 +571,17 @@ class BoxPlannerTests {
         throw "Fabricated fixture expected";
     }
     late = withDoc(late, null, withSetup(late.setup, ToolingCodec.inputFingerprint(late.input)));
-    var latePlan = CastingMoldPlanner.planSinglePocket(late);
+    final latePlan = CastingMoldPlanner.planSinglePocket(late);
     check(latePlan.fixtures[0].fixings.length == 0 && latePlan.fixtures[0].boreMasks.length == 0,
       "post-cast thread supplies neither a pour-time fixing nor a fictitious bore mask");
     check(latePlan.changeRequests.count(r -> r.kind == "insert-fixture-hole") == 1,
       "a fixture needs a usable pre-cast source hole when its only service thread is late");
-    var forgedSeal = CastingMoldPlanner.planSinglePocket(d);
-    var sourcePenetration = MoldOpenings.records(forgedSeal).filter(pen -> pen.sourceHoleId
+    final forgedSeal = CastingMoldPlanner.planSinglePocket(d);
+    final sourcePenetration = MoldOpenings.records(forgedSeal).filter(pen -> pen.sourceHoleId
       == d.input.inserts[0].holes[0].id)[0];
     switch forgedSeal.document.input.inserts[0].origin {
       case Fabricated(manufacturing):
-        var routes = manufacturing.holeRoutes.copy();
+        final routes = manufacturing.holeRoutes.copy();
         routes[0] = {
           holeId: routes[0].holeId,
           route: materia.casting.InsertManufacturing.InsertHoleRoute.TransferAfterCasting
@@ -603,16 +605,17 @@ class BoxPlannerTests {
         throw "Fabricated fixture expected";
     }
     undecided = withDoc(undecided, null, withSetup(undecided.setup, ToolingCodec.inputFingerprint(undecided.input)));
-    var undecidedPlan = CastingMoldPlanner.planSinglePocket(undecided);
+    final undecidedPlan = CastingMoldPlanner.planSinglePocket(undecided);
     check(undecidedPlan.fixtures[0].fixings.length == 0 && undecidedPlan.fixtures[0].boreMasks.length == 0
       && undecidedPlan.validation.count(v -> v.rule == "tooling.fixture.hole-stage." + d.input.inserts[0].id
       && v.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) == 1,
       "undecided manufacturing stage cannot become an existing fixture thread");
     check(!undecidedPlan.changeRequests.any(r -> r.kind == "insert-fixture-hole"),
       "an undecided source hole route requests manufacturing planning rather than a casting change");
-    var p = CastingMoldPlanner.planSinglePocket(d), initialFingerprint = CastingMoldPlanner.fingerprint(p);
-    var staleManufacturing = CastingMoldPlanner.planSinglePocket(d);
-    var staleRule = "fabrication.insert.inspection." + d.input.inserts[0].id;
+    var p = CastingMoldPlanner.planSinglePocket(d);
+    final initialFingerprint = CastingMoldPlanner.fingerprint(p);
+    final staleManufacturing = CastingMoldPlanner.planSinglePocket(d);
+    final staleRule = "fabrication.insert.inspection." + d.input.inserts[0].id;
     for (i in 0...staleManufacturing.validation.length) {
       if (staleManufacturing.validation[i].rule == staleRule) {
         staleManufacturing.validation[i] = withValidationStatus(staleManufacturing.validation[i],
@@ -623,13 +626,13 @@ class BoxPlannerTests {
     try CastingMoldPlanner.validate(staleManufacturing) catch (error:Exception) manufacturingError = '$error';
     check(manufacturingError.contains("Insert manufacturing validation differs from source"),
       "a planned inspection cannot be forged into physical inspection evidence");
-    var stockRule = "tooling.precision.allowance." + d.input.inserts[0].id;
+    final stockRule = "tooling.precision.allowance." + d.input.inserts[0].id;
     check(p.validation.count(v -> v.rule == stockRule
       && v.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) == 1
       && p.changeRequests.count(r -> r.id == "allowance-" + d.input.inserts[0].id) == 1,
       "single-pocket mold keeps an undeclared source finishing layer pending");
     var stocked = ToolingCodec.copy(d);
-    var stockedHole = stocked.input.inserts[0].holes[0];
+    final stockedHole = stocked.input.inserts[0].holes[0];
     stocked.input.inserts[0] = withInsert(stocked.input.inserts[0], null,
       [withHole(stockedHole, null, withFrame(stockedHole.frame, null, null, 14), 14,
       null, false, null, false, 14, true)],
@@ -646,16 +649,16 @@ class BoxPlannerTests {
         relationshipIds: []
       }]);
     stocked = withDoc(stocked, null, withSetup(stocked.setup, ToolingCodec.inputFingerprint(stocked.input)));
-    var reserved = CastingMoldPlanner.planSinglePocket(stocked);
+    final reserved = CastingMoldPlanner.planSinglePocket(stocked);
     check(reserved.validation.count(v -> v.rule == stockRule
       && v.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1
       && !reserved.changeRequests.any(r -> r.id == "allowance-" + stocked.input.inserts[0].id),
       "single-pocket mold uses the same source finishing-geometry decision");
-    var fixing = p.fixtures[0].fixings[0];
-    var screws = p.hardware.filter(item -> item.id == fixing.hardwareId);
+    final fixing = p.fixtures[0].fixings[0];
+    final screws = p.hardware.filter(item -> item.id == fixing.hardwareId);
     check(screws.length == 1 && screws[0].kind == materia.tooling.casting.CoreSupport.SupportHardwareKind.FixtureScrew,
       "The shared receiver emits exactly one physical source-thread screw");
-    var badLength = CastingMoldPlanner.planSinglePocket(d);
+    final badLength = CastingMoldPlanner.planSinglePocket(d);
     for (i in 0...badLength.hardware.length) {
       if (badLength.hardware[i].id == fixing.hardwareId)
         badLength.hardware[i] = withHardwareLength(badLength.hardware[i], badLength.hardware[i].length + 1);
@@ -669,14 +672,16 @@ class BoxPlannerTests {
     check(p.validation.count(check -> check.rule == "tooling.fixture.location." + p.fixtures[0].insertId
       && check.status == "pending" && check.message.contains("translation-x")) == 1,
       "box fixture names its unconstrained lateral direction");
-    var forged = CastingMoldPlanner.planSinglePocket(d), locationError = "";
+    final forged = CastingMoldPlanner.planSinglePocket(d);
+    var locationError = "";
     forged.fixtures[0] = withFixtureRank(forged.fixtures[0], 6);
     try CastingMoldPlanner.validate(forged) catch (error:Exception) locationError = '$error';
     check(locationError.contains("Panel fixture location differs from source geometry"),
       "a forged fully constrained box fixture is rejected");
     check(p.panels.members.length == 5 && p.openings.length == 9, "all sockets/lands and fixing hole classified");
     check(p.sourceFingerprint == ToolingCodec.documentFingerprint(d), "mold provenance");
-    var forgedSolid = CastingMoldPlanner.planSinglePocket(d), solidError = "";
+    final forgedSolid = CastingMoldPlanner.planSinglePocket(d);
+    var solidError = "";
     forgedSolid.cores[0].layers[0] = withCutting(forgedSolid.cores[0].layers[0],
       materia.tooling.casting.MoldRegions.box({
         x: 0,
@@ -689,7 +694,7 @@ class BoxPlannerTests {
     try CastingMoldPlanner.validate(forgedSolid) catch (error:Exception) solidError = '$error';
     check(solidError.contains("Invalid ruled core cutting definition"),
       "finished cutting solid cannot change behind its source foam geometry");
-    var missingSolid = CastingMoldPlanner.planSinglePocket(d);
+    final missingSolid = CastingMoldPlanner.planSinglePocket(d);
     runtime.DynamicAccess.setField(missingSolid.cores[0].layers[0], "solid", null);
     rejects(() -> CastingMoldPlanner.validate(missingSolid), "Invalid ruled core cutting definition");
     p.cores[0].layers[0] = withCutting(p.cores[0].layers[0], null, {x: 1, y: 1, z: 0});
@@ -697,51 +702,53 @@ class BoxPlannerTests {
     p = CastingMoldPlanner.planSinglePocket(d);
     p.openings.pop();
     rejects(() -> CastingMoldPlanner.validate(p), "missing penetration classification");
-    var panelEncoded = PanelCodec.encode(p.panels.members[0].panel);
+    final panelEncoded = PanelCodec.encode(p.panels.members[0].panel);
     var panel = CastingRecordCodec.withField(CastingRecordCodec.parseJsonValue(panelEncoded), "version", 1);
     rejects(() -> PanelCodec.decode(CanonicalJson.write(panel)), "old panel encoding rejected");
-    var panelRoot = CastingRecordCodec.parseJsonValue(panelEncoded);
-    var panelInner = CastingRecordCodec.withField(CastingRecordCodec.field(panelRoot, "panel"), "contactOpenings",
+    final panelRoot = CastingRecordCodec.parseJsonValue(panelEncoded);
+    final panelInner = CastingRecordCodec.withField(CastingRecordCodec.field(panelRoot, "panel"), "contactOpenings",
       null);
     panel = CastingRecordCodec.withField(panelRoot, "panel", panelInner);
     rejects(() -> PanelCodec.decode(CanonicalJson.write(panel)), "null opening list rejected");
     d = withDoc(d, null, null, withRecipe(d.recipe, withPanelStock(d.recipe.panel, 18.2)));
     check(CastingMoldPlanner.fingerprint(CastingMoldPlanner.planSinglePocket(d)) != initialFingerprint,
       "stock changes invalidate package");
-    var bridge = CastingMoldPlanner.planSinglePocket(d);
+    final bridge = CastingMoldPlanner.planSinglePocket(d);
     check(bridge.cores[0].support.kind == CoreSupportKind.Bridge && bridge.supportPanels.length == 4,
       "suspended core receives carrier and pinned bridge");
-    var wrongBed = CastingMoldPlanner.planSinglePocket(d);
+    final wrongBed = CastingMoldPlanner.planSinglePocket(d);
     wrongBed.cores[0] = withCore(wrongBed.cores[0],
       withSupport(wrongBed.cores[0].support, CoreSupportKind.RoutedSocket));
     rejects(() -> CastingMoldPlanner.validate(wrongBed), "bed socket cannot alter a solid casting floor");
     var bedDoc = ToolingCodec.copy(d);
-    var bedFeatIdx = withFeatureIdx(bedDoc.input.features, f -> f.kind != "insert-recess");
-    var bedFeat = bedDoc.input.features[bedFeatIdx];
+    final bedFeatIdx = withFeatureIdx(bedDoc.input.features, f -> f.kind != "insert-recess");
+    final bedFeat = bedDoc.input.features[bedFeatIdx];
     bedDoc.input.features[bedFeatIdx] = withFeature(bedFeat,
       {solid: bedFeat.geometry.solid, pose: withFrame(bedFeat.geometry.pose, null, null, 40)},
       [materia.casting.CastingPatterns.face("body.z-max")]);
     bedDoc = withDoc(bedDoc, null, withSetup(bedDoc.setup, ToolingCodec.inputFingerprint(bedDoc.input)));
-    var bed = CastingMoldPlanner.planSinglePocket(bedDoc), core = bed.cores[0];
+    final bed = CastingMoldPlanner.planSinglePocket(bedDoc);
+    final core = bed.cores[0];
     check(core.support.kind == CoreSupportKind.RoutedSocket && bed.supportPanels.length == 0,
       "bed opening selects routed socket");
     check(bed.openings.length == 10 && core.support.foot != null, "bed socket classified and separate foot defined");
-    var foot = core.support.foot;
+    final foot = core.support.foot;
     if (foot == null) throw "Missing foot";
     check(Math.abs(MoldCores.singleBox(core.foamEnvelope, core.id).z - bed.cavity.z) < 1e-7
       && foot.foam.z < bed.cavity.z,
       "main core height preserved and foot buried");
-    var effort = materia.tooling.export.ToolingFabrication.effort(bed, SpecFixtures.fabrication());
-    var mainBlank = core.layers[0].block, footBlank = foot.cutting.block;
+    final effort = materia.tooling.export.ToolingFabrication.effort(bed, SpecFixtures.fabrication());
+    final mainBlank = core.layers[0].block;
+    final footBlank = foot.cutting.block;
     check(Math.abs(effort.sacrificialEPSVolumeMm3 - mainBlank.width
       * mainBlank.depth * mainBlank.height - footBlank.width * footBlank.depth * footBlank.height) < 1e-7,
       "EPS stock effort includes the separately cut locating foot");
-    var wrongBridge = CastingMoldPlanner.planSinglePocket(bedDoc);
+    final wrongBridge = CastingMoldPlanner.planSinglePocket(bedDoc);
     wrongBridge.cores[0] = withCore(wrongBridge.cores[0],
       withSupport(wrongBridge.cores[0].support, CoreSupportKind.Bridge));
     rejects(() -> CastingMoldPlanner.validate(wrongBridge), "bridge cannot pass a closed top");
-    var escaped = CastingMoldPlanner.planSinglePocket(bedDoc);
-    var wide = withRecipe(ToolingCodec.copy(bedDoc).recipe, null, 30);
+    final escaped = CastingMoldPlanner.planSinglePocket(bedDoc);
+    final wide = withRecipe(ToolingCodec.copy(bedDoc).recipe, null, 30);
     rejects(() -> CoreSupports.build(escaped.cores[0], escaped.cavity, wide, escaped.panels.members[0], [], []),
       "socket clearance cannot escape core sealing land");
     var noAdhesive = ToolingCodec.copy(bedDoc);
@@ -753,7 +760,7 @@ class BoxPlannerTests {
     var constrained = ToolingCodec.copy(d);
     constrained = withDoc(constrained, null, null, withRecipe(constrained.recipe, null, 0.1));
     rejects(() -> ToolingCodec.copy(constrained), "clearance must include stock variation and allowances");
-    var sealPlan = CastingMoldPlanner.planSinglePocket(d);
+    final sealPlan = CastingMoldPlanner.planSinglePocket(d);
     for (i in 0...sealPlan.openings.length) {
       if (sealPlan.openings[i].operationId == "insert-fixing-fixing" && sealPlan.openings[i].protection != null)
         sealPlan.openings[i] = withOpeningSealMargin(sealPlan.openings[i], 100);
@@ -766,13 +773,13 @@ class BoxPlannerTests {
     ]) {
       var direction = ToolingCodec.copy(d);
       direction = withDoc(direction, null, null, withRecipe(direction.recipe, null, null, null, axis));
-      var cut = CastingMoldPlanner.planSinglePocket(direction).cores[0].layers[0];
+      final cut = CastingMoldPlanner.planSinglePocket(direction).cores[0].layers[0];
       check(cut.wireDirection.x * cut.wireDirection.x
         + cut.wireDirection.y * cut.wireDirection.y + cut.wireDirection.z * cut.wireDirection.z == 1,
         "declared wire axis and faces");
     }
-    var circular = materia.casting.CastingProfiles.circle(7, -3, 8);
-    var prism = CoreSupports.prismCutting(circular,
+    final circular = materia.casting.CastingProfiles.circle(7, -3, 8);
+    final prism = CoreSupports.prismCutting(circular,
       20,
       F.translation(3, 4, 5),
       materia.tooling.ToolingRecipe.CoreWireAxis.X);
@@ -780,7 +787,7 @@ class BoxPlannerTests {
       "a curved prism aligns its extrusion with the declared stock wire axis");
     check(materia.tooling.casting.MoldRegions.boxes(prism.solid) == null,
       "the rectangular blank never substitutes for curved foam material");
-    var before = ToolingCodec.canonical(prism);
+    final before = ToolingCodec.canonical(prism);
     circular[0] = {
       kind: circular[0].kind,
       start: {x: circular[0].start.x + 1, y: circular[0].start.y},
@@ -800,19 +807,19 @@ class BoxPlannerTests {
       "inverted box handling requires lifting points");
     var longId = "";
     for (_ in 0...128) longId += "a";
-    var derived = materia.tooling.ToolingIds.derive("core-", longId, "-socket");
+    final derived = materia.tooling.ToolingIds.derive("core-", longId, "-socket");
     PanelCodec.identifier(derived);
     check(derived.byteLength() <= 128, "derived source IDs always satisfy shared vocabulary");
     var oversized = ToolingCodec.copy(d);
     oversized = withDoc(oversized, null, null,
       withRecipe(oversized.recipe, null, null, withHardware(oversized.recipe.hardware, 4)));
     rejects(() -> CastingMoldPlanner.planSinglePocket(oversized), "support obround must fit the selected router");
-    var padPlan = CastingMoldPlanner.planSinglePocket(d);
+    final padPlan = CastingMoldPlanner.planSinglePocket(d);
     var padIdx = -1;
     for (i in 0...padPlan.supportPanels.length) {
       if (padPlan.supportPanels[i].panel.id.endsWith("-north-pad")) padIdx = i;
     }
-    var pad = padPlan.supportPanels[padIdx];
+    final pad = padPlan.supportPanels[padIdx];
     padPlan.supportPanels[padIdx] = withPlacementPose(pad, withFrame(pad.pose, null,
       MoldCores.singleBox(padPlan.cores[0].foamEnvelope, padPlan.cores[0].id).y));
     rejects(() -> CastingMoldPlanner.validate(padPlan), "carrier pad overlap rejected by neutral planner");

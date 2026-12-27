@@ -13,12 +13,12 @@ class CastingInputTests {
     check(error != "", "Only explicit known/unresolved input records decode");
   }
   public static function run():Void {
-    var supplied:CastingInput = Known(0.02);
-    var zero:CastingInput = Known(0.0);
-    var instrument:CastingInput.CastingTextInput = CastingTextInput.Known("instrument-1");
+    final supplied:CastingInput = Known(0.02);
+    final zero:CastingInput = Known(0.0);
+    final instrument:CastingInput.CastingTextInput = CastingTextInput.Known("instrument-1");
     check(I.require(I.number(I.record(supplied))) == 0.02, "Known values survive the raw boundary");
-    var unresolved:CastingInput = Unresolved("RM0 placement allocation");
-    var missing = I.number(I.record(unresolved));
+    final unresolved:CastingInput = Unresolved("RM0 placement allocation");
+    final missing = I.number(I.record(unresolved));
     check(I.missing([zero, missing, missing]).join(",") == "RM0 placement allocation",
       "Missing-input lists retain reasons and deduplicate the same input");
     check(!I.isKnown(missing) && I.isKnown(zero), "An explicit zero is supplied");

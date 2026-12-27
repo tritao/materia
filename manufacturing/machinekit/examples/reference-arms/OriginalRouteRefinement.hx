@@ -26,16 +26,19 @@ class OriginalRouteRefinement {
   }
   function edge(door:String,
       worlds:Array<robotkit.collision.CollisionClearance>, a:Array<Float>, b:Array<Float>):Bool {
-    var ak = key(a), bk = key(b), k = door + "/" + (ak < bk ? ak + "/" + bk : bk + "/" + ak);
-    var known = cache.get(k);
+    final ak = key(a);
+    final bk = key(b);
+    final k = door + "/" + (ak < bk ? ak + "/" + bk : bk + "/" + ak);
+    final known = cache.get(k);
     if (known != null) {
       cacheHits++;
       return known;
     }
     if (edgeChecks >= maxEdgeChecks) return false;
     for (q in [a, b]) {
-      var nk = door + "/" + key(q);
-      var reviewed = nodes.get(nk), clear = reviewed ?? true;
+      final nk = door + "/" + key(q);
+      final reviewed = nodes.get(nk);
+      var clear = reviewed ?? true;
       if (reviewed == null) {
         for (world in worlds) {
           nodeChecks++;
@@ -52,7 +55,7 @@ class OriginalRouteRefinement {
       }
     }
     edgeChecks++;
-    var clear = CellRegistration.curveReview(worlds, [a, b]).clear;
+    final clear = CellRegistration.curveReview(worlds, [a, b]).clear;
     cache.set(k, clear);
     return clear;
   }
@@ -61,10 +64,12 @@ class OriginalRouteRefinement {
       start:Array<Float>,
       end:Array<Float>,
       pool:Array<Array<Float>>):RefinedRoute {
-    var before = edgeChecks, hitsBefore = cacheHits, seen:Map<String, Bool> = [];
+    final before = edgeChecks;
+    final hitsBefore = cacheHits;
+    final seen:Map<String, Bool> = [];
     seen.set(key(start), true);
     seen.set(key(end), true);
-    var nodes:Array<Array<Float>> = [];
+    final nodes:Array<Array<Float>> = [];
     for (q in pool) {
       if (!seen.exists(key(q))) {
         seen.set(key(q), true);
@@ -72,12 +77,14 @@ class OriginalRouteRefinement {
       }
     }
     nodes.sort((a, b) -> {
-      var delta = distance(start, a) + distance(a, end) - distance(start, b) - distance(b, end);
+      final delta = distance(start, a) + distance(a, end) - distance(start, b) - distance(b, end);
       return delta < 0 ? -1 : delta > 0 ? 1 : 0;
     });
-    var fromStart:Array<Array<Float>> = [], toEnd:Array<Array<Float>> = [];
+    final fromStart:Array<Array<Float>> = [];
+    final toEnd:Array<Array<Float>> = [];
     for (q in nodes) {
-      var a = edge(door, worlds, start, q), b = edge(door, worlds, q, end);
+      final a = edge(door, worlds, start, q);
+      final b = edge(door, worlds, q, end);
       if (a) fromStart.push(q);
       if (b) toEnd.push(q);
       if (a && b) {
@@ -90,7 +97,7 @@ class OriginalRouteRefinement {
       if (edgeChecks >= maxEdgeChecks) break;
     }
     // Bridge two observed poses when neither alone connects the endpoints.
-    var bridges:Array<{a:Array<Float>, b:Array<Float>, cost:Float}> = [];
+    final bridges:Array<{a:Array<Float>, b:Array<Float>, cost:Float}> = [];
     for (a in fromStart) {
       for (b in toEnd) {
         bridges.push({
@@ -131,7 +138,7 @@ class OriginalRouteRefinement {
       hitsBefore:Int,
       method:String):RefinedRoute {
     // Recheck the complete concatenated quintic in all four physical states.
-    var proof = CellRegistration.curveReview(worlds, path);
+    final proof = CellRegistration.curveReview(worlds, path);
     return {
       path: proof.clear ? path : null,
       continuous: proof,

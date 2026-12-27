@@ -13,7 +13,7 @@ import materia.assembly.AssemblyFrames;
  * P is the regulated feed, T the tank return, and A/B the cylinder work outlets.
  */
 class HydraulicValve extends MachineComponent implements ValveSpec {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public function new() {
     super("HYDRAULIC-VALVE-CLOSED-CENTRE", "Assumed closed-centre hydraulic valve block", "steel", true);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
@@ -50,9 +50,9 @@ class HydraulicValve extends MachineComponent implements ValveSpec {
 
   override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.pressbrake.hydraulic-valve",
+    return recipe.get(() -> ComponentType("machinekit.pressbrake.hydraulic-valve",
       [],
-      _ -> new HydraulicValve()).numbered(_ -> "HYD-VALVE-ASSUMED-4/3-CLOSED").procured(_ -> Buy(null, null,
+      _ -> HydraulicValve()).numbered(_ -> "HYD-VALVE-ASSUMED-4/3-CLOSED").procured(_ -> Buy(null, null,
       null)).requiring(_ -> [
         machinekit.component.Procurement.ProcurementCodec.choice("configuration", "4/3 closed centre"),
         machinekit.component.Procurement.ProcurementCodec.choice("portThread", "G1/2"),
@@ -60,5 +60,5 @@ class HydraulicValve extends MachineComponent implements ValveSpec {
       ]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("material", materialSpec());
+  override public function values():ComponentValues return ComponentValues().setToken("material", materialSpec());
 }

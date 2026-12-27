@@ -11,9 +11,9 @@ import toolpathkit.motion.MachiningStock;
 @:access(toolpathkit.motion.CncStockController)
 class StockCutEvidence {
   public static function physicalDepth(cnc:CncProgramPlayer, cut:MachiningStock):GougeMeasurement {
-    var target = cnc.job.target;
+    final target = cnc.job.target;
     if (target == null || cut.target == null) throw "Gouge depth needs the CAD target";
-    var centre = @:privateAccess cut.center;
+    final centre = @:privateAccess cut.center;
     return GougeDepthEvidence.measure(cut.stock,
       cut.target,
       [for (i in 0...target.positions.length) target.positions[i] - centre[i % 3]],
@@ -27,11 +27,12 @@ class StockCutEvidence {
   }
 
   public static function finished(cnc:CncProgramPlayer, index:Int):Void {
-    var folder = std.process.Environment.variable("MATERIA_TEST_STOCK_TRACE");
+    final folder = std.process.Environment.variable("MATERIA_TEST_STOCK_TRACE");
     if (folder == null) return;
     if (index < 0 || index >= cnc.completedStocks.length || index >= cnc.stocks.allStocks.length)
       throw "Finished-cut evidence lost its matching machining stock";
-    var cut = cnc.stocks.allStocks[index], captured = cut.stock.snapshot();
+    final cut = cnc.stocks.allStocks[index];
+    final captured = cut.stock.snapshot();
     defer captured.dispose();
     write(cnc,
       cut,
@@ -47,13 +48,16 @@ class StockCutEvidence {
       history:Array<stockkit.CutMove>,
       phases:Array<JsonValue>,
       path:String):Void {
-    var job = cnc.job;
-    var sources = [for (source in job.stockSources) if (source.occurrence == occurrence) source];
+    final job = cnc.job;
+    final sources = [for (source in job.stockSources) if (source.occurrence == occurrence) source];
     if (sources.length != 1 || job.target == null) throw "Cut evidence needs its own raw stock and CAD target";
-    var raw = sources[0], centre = raw.center, target = job.target;
-    var moves:Array<{tool:Int, kind:String, op:Int, from:Array<Float>, to:Array<Float>}> = [];
+    final raw = sources[0];
+    final centre = raw.center;
+    final target = job.target;
+    final moves:Array<{tool:Int, kind:String, op:Int, from:Array<Float>, to:Array<Float>}> = [];
     for (move in history) {
-      var from:Array<Float>, to:Array<Float>;
+      var from:Array<Float>;
+      var to:Array<Float>;
       switch move.motion {
         case Path(Line(a, b)):
           from = [a.x, a.y, a.z];
@@ -63,7 +67,7 @@ class StockCutEvidence {
       }
       moves.push({tool: move.tool.number, kind: '${move.kind}', op: move.opIndex, from: from, to: to});
     }
-    var lattice = cut.stock.lattice;
+    final lattice = cut.stock.lattice;
     std.fs.Files.writeText(path, std.json.Json.print(CanonicalJson.toJsonValue({
       occurrence: occurrence,
       phases: phases,

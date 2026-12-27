@@ -30,18 +30,14 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
   static inline final STARTERS = "Add interior and exterior systems";
   static final VIEWS = ["Architecture", "Steel", "Combined", "Isolate"];
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
   final bim:BimPlanDriver;
 
-  function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-    bim = new BimPlanDriver(suite, editor);
+  function new(final suite:UsabilitySuite, final editor:UiDriver) {
+    bim = BimPlanDriver(suite, editor);
   }
 
   public static function run(suite:UsabilitySuite):Void {
-    final framed = new BimLgsJourney(suite, BimPlanDriver.openExample(suite, EXAMPLES + FRAMED));
+    final framed = BimLgsJourney(suite, BimPlanDriver.openExample(suite, EXAMPLES + FRAMED));
     framed.turnOn();
     framed.inspectWall();
     framed.switchViews();
@@ -50,7 +46,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     framed.readSchedules();
     framed.turnOff();
     suite.closeEditor();
-    final unframed = new BimLgsJourney(suite, BimPlanDriver.openExample(suite, EXAMPLES + UNFRAMED));
+    final unframed = BimLgsJourney(suite, BimPlanDriver.openExample(suite, EXAMPLES + UNFRAMED));
     unframed.turnOn();
     unframed.frameBuilding();
   }

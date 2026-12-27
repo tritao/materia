@@ -15,7 +15,7 @@ import std.test.Expect;
     slab
   ]) {
     final plan = FramingPipeline.load(input).unwrap();
-    final frame = new ResolvedFraming(plan.building);
+    final frame = ResolvedFraming(plan.building);
     Expect.equal(frame.anchors.length, input == slab ? 4 : 8);
     final csv = SteelFraming.machiningSchedule(plan.building);
     Expect.equal(csv, SteelFraming.machiningSchedule(plan.building, frame));
@@ -32,7 +32,7 @@ import std.test.Expect;
   ]) {
     Expect.equal(FramingPipeline.load(bad).isErr(), true);
   }
-  Expect.equal(new ResolvedFraming(FramingPipeline.load(slab.replace('= "foundation"', '= "none"')).unwrap().building)
+  Expect.equal(ResolvedFraming(FramingPipeline.load(slab.replace('= "foundation"', '= "none"')).unwrap().building)
     .anchors
     .length, 0);
 }

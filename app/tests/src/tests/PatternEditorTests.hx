@@ -18,13 +18,13 @@ import machinekit.authoring.RecipeDocument;
 /** The pattern inspector and the source edits behind it. */
 @:access(tests.RevoluteJointTests)
 class PatternEditorTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function load(source:String, lug:String):RecipeDocument
     return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap(), ["b1" => lug]).unwrap();
 
   static function slots(view:RecipeProjection, id:String):String return [for (entry in (view.assembly
-    ?? throw new Exception("Missing view")).occurrences()) if (entry.occurrenceId.startsWith(id + "/"))
+    ?? throw Exception("Missing view")).occurrences()) if (entry.occurrenceId.startsWith(id + "/"))
     entry.occurrenceId].join(",");
 
   /** Formulas and comments survive, unchanged edits write nothing and suppression follows the slots. */
@@ -85,7 +85,7 @@ class PatternEditorTests {
 
   static function jointed(lug:String):Void {
     final pair = Embed.text("../../../examples/lug-pair.assembly.hxon");
-    final project = new RecipeProject("jointed", RevoluteJointTests.mated(pair, lug, "c2"));
+    final project = RecipeProject("jointed", RevoluteJointTests.mated(pair, lug, "c2"));
     defer project.close();
     final seated = RevoluteJointTests.seated(project.current.source);
     final made = seated.makeRevolute(seated.coaxialMates()[0]).unwrap();
@@ -124,12 +124,12 @@ class PatternEditorTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
-    final frame = new LayoutFrame(1320, 2000);
+    final frame = LayoutFrame(1320, 2000);
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final project = session.mechanical ?? throw new Exception("Assembly did not open");
+    final project = session.mechanical ?? throw Exception("Assembly did not open");
     final original = project.current.source;
 
     function click(label:String):Void {
@@ -169,8 +169,8 @@ class PatternEditorTests {
     click("Add linear pattern");
     type("Step Y (mm)", "-80");
     type("Step X (mm)", "0");
-    var draft = session.patternDraft ?? throw new Exception("Lost the draft");
-    var outlines = PatternGhosts.corners(draft);
+    var draft = session.patternDraft ?? throw Exception("Lost the draft");
+    final outlines = PatternGhosts.corners(draft);
     check(outlines.length == 2 && project.current.source == original && !session.isDirty()
       && session.scene.records().length == 8, "Preview changed the document");
     final previewed = outlines[1][0];
@@ -213,12 +213,12 @@ class PatternEditorTests {
     // A draft does not outlive its selection or revision.
     select("recipe:c2");
     click("Edit pattern Ring #f2");
-    final stale = session.patternDraft ?? throw new Exception("No draft");
+    final stale = session.patternDraft ?? throw Exception("No draft");
     select("recipe:c1");
     check(!offered("Apply pattern") && !stale.live(session), "Draft followed the selection");
     select("recipe:c2");
     click("Edit pattern Ring #f2");
-    draft = session.patternDraft ?? throw new Exception("No draft");
+    draft = session.patternDraft ?? throw Exception("No draft");
     final before = project.current.source;
     check(project.apply(before, before.setPlacement("c2", "z", 9)).unwrap(), "Seed edit");
     final current = project.current.source;
@@ -230,10 +230,10 @@ class PatternEditorTests {
       "Undo revived a cancelled draft");
 
     session.save();
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
-    final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
+    final again = reopened.mechanical ?? throw Exception("Missing reopened assembly");
     check(slots(again.current, "f1") == "f1/4" && slots(again.current, "f3") == "f3/1,f3/2"
       && again.current.source.document.source == current.document.source, "Reopen lost the edits");
 
@@ -247,7 +247,8 @@ class PatternEditorTests {
     final ghost = PatternGhosts.corners(local)[1];
     check(local.apply(reopened), "Apply in seed space");
     final corner = again.current.occurrenceInstance("f4/2").shape().bounds().get_min();
-    var x = ghost[0][0], y = ghost[0][1];
+    var x = ghost[0][0];
+    var y = ghost[0][1];
     for (point in ghost) {
       x = Math.min(x, point[0]);
       y = Math.min(y, point[1]);
@@ -290,21 +291,24 @@ class PatternEditorTests {
       draft.toggle(2);
       final pattern = switch draft.preview {
         case Ok(value): value;
-        case Err(reason): throw new Exception(reason);
+        case Err(reason): throw Exception(reason);
       };
       final boxes = PatternGhosts.corners(draft);
       check(pattern.slots.join(",") == "1,3" && boxes.length == 2, "Wrong previewed slots");
 
       // The seed's vertices as fractions of its box; each ghost box is that box after the slot's rigid motion.
       final bounds = project.current.occurrenceInstance("c1").shape().bounds();
-      final min = bounds.get_min(), max = bounds.get_max();
-      final low = [min.get_x(), min.get_y(), min.get_z()], high = [max.get_x(), max.get_y(), max.get_z()];
+      final min = bounds.get_min();
+      final max = bounds.get_max();
+      final low = [min.get_x(), min.get_y(), min.get_z()];
+      final high = [max.get_x(), max.get_y(), max.get_z()];
       final fractions = [for (p in vertices(project, "c1"))
         [for (axis in 0...3)(p[axis] - low[axis]) / (high[axis] - low[axis])]];
       check(fractions.length > 0 && draft.apply(session), "Apply a tilted ring in " + entry.space + " space");
 
       for (index => slot in pattern.slots) {
-        final box = boxes[index], made = vertices(project, pattern.path(slot));
+        final box = boxes[index];
+        final made = vertices(project, pattern.path(slot));
         check(made.length == fractions.length, "Copy has different CAD topology");
         for (u in fractions) {
           final expected = [for (axis in 0...3) box[0][axis] + u[0] * (box[1][axis] - box[0][axis])

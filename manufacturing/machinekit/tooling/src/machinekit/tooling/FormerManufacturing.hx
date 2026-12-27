@@ -23,11 +23,11 @@ class FormerManufacturing {
       stock:materia.tooling.panel.PanelStockSpec,
       draftDegrees:Float,
       recipe:ToolingRecipe):FormerMachiningPlan {
-    var kernel = new NativeCastingMoldKernel();
-    var bounds = kernel.bounds(MoldRegions.moved(region, F.inverse(pose)), id);
+    final kernel = NativeCastingMoldKernel();
+    final bounds = kernel.bounds(MoldRegions.moved(region, F.inverse(pose)), id);
     pose = F.compose(pose, F.translation(bounds.x, bounds.y, bounds.z));
-    var cutter = FormerConstruction.cutter(recipe.former, draftDegrees, id);
-    var rough = FormerConstruction.cutter(recipe.former, 0, id);
+    final cutter = FormerConstruction.cutter(recipe.former, draftDegrees, id);
+    final rough = FormerConstruction.cutter(recipe.former, 0, id);
     if (cutter == null
       || rough == null) {
       throw "No declared former cutter for " + id + " / " + draftDegrees + " degrees";
@@ -38,7 +38,7 @@ class FormerManufacturing {
       bands = [{topMm: bounds.height, bottomMm: 0, contours: kernel.section(work, F.identity(), id)}];
     } else {
       try bands = machiningBands(work, bounds.width, bounds.depth, bounds.height, id) catch (first:Exception) {
-        var flip = F.fromRotationMatrix(bounds.width, 0, bounds.height, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
+        final flip = F.fromRotationMatrix(bounds.width, 0, bounds.height, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
         pose = F.compose(pose, flip);
         work = MoldRegions.moved(region, F.inverse(pose));
         try bands = machiningBands(work,
@@ -64,10 +64,11 @@ class FormerManufacturing {
 
   static function machiningBands(region:CastingRegion,
       width:Float, depth:Float, height:Float, id:String):Array<CastingSectionBand> {
-    var kernel = new NativeCastingMoldKernel(), bands = kernel.prismaticBands(region, width, depth, height, id);
+    final kernel = NativeCastingMoldKernel();
+    final bands = kernel.prismaticBands(region, width, depth, height, id);
     var previous:Null<CastingRegion> = null;
     for (band in bands) {
-      var footprint = MoldRegions.section(band.contours, F.identity(), 1);
+      final footprint = MoldRegions.section(band.contours, F.identity(), 1);
       if (previous != null && kernel.moments(Difference(previous,
         [footprint])).volumeMm3 > 1e-6) {
         throw "Upper material blocks the cutter shaft at " + band.topMm + " mm";
@@ -85,17 +86,17 @@ class FormerManufacturing {
 
   public static function plan(former:MoldFormer,
       recipe:ToolingRecipe, ?resin:Part, ?castingEnvelope:CastingRegion):FormerConstructionPlan {
-    var direction = former.withdrawal;
+    final direction = former.withdrawal;
     // The closed end is machined from above; the open withdrawal end is Z0.
     var frame = CastingSectionContours.normalFrame({x: -direction.x, y: -direction.y, z: -direction.z},
       former.volume.id);
-    var region = MoldRegions.tooling(former.volume);
-    var bounds = MoldRegions.exactBounds(MoldRegions.moved(region, F.inverse(frame)), former.volume.id);
+    final region = MoldRegions.tooling(former.volume);
+    final bounds = MoldRegions.exactBounds(MoldRegions.moved(region, F.inverse(frame)), former.volume.id);
     frame = F.compose(frame, F.translation(bounds.x, bounds.y, bounds.z));
-    var stock = FormerConstruction.solidStock(recipe.former.stocks, bounds.height, bounds.width, bounds.depth);
+    final stock = FormerConstruction.solidStock(recipe.former.stocks, bounds.height, bounds.width, bounds.depth);
     if (stock != null) {
-      var cutter = FormerConstruction.cutter(recipe.former, former.draftDegrees, former.volume.id);
-      var build = cutter == null ? Unsupported("No declared cutter matches source draft "
+      final cutter = FormerConstruction.cutter(recipe.former, former.draftDegrees, former.volume.id);
+      final build = cutter == null ? Unsupported("No declared cutter matches source draft "
         + former.draftDegrees + " degrees") : cutter.fluteLengthMm + 1e-7
         < bounds.height ? Unsupported("Declared cutter cannot reach the former height") : Solid(stock,
         Math.max(0, stock.measuredThickness - bounds.height),
@@ -137,24 +138,24 @@ class FormerManufacturing {
         build: Unsupported("Drafted built-up former requires leaning wall panels; that construction is not implemented")
       };
     }
-    var bodyRegion = castingEnvelope != null && former.volume.profiles.length > 0 ? Intersection([
+    final bodyRegion = castingEnvelope != null && former.volume.profiles.length > 0 ? Intersection([
       region,
       castingEnvelope
     ]) : region;
-    var bodyBounds = MoldRegions.exactBounds(MoldRegions.moved(bodyRegion, F.inverse(frame)), former.volume.id);
-    var body:FormerBoxExtent = {
+    final bodyBounds = MoldRegions.exactBounds(MoldRegions.moved(bodyRegion, F.inverse(frame)), former.volume.id);
+    final body:FormerBoxExtent = {
       pose: F.compose(frame, F.translation(bodyBounds.x, bodyBounds.y, bodyBounds.z)),
       widthMm: bodyBounds.width,
       depthMm: bodyBounds.depth,
       heightMm: bodyBounds.height
     };
-    var stocks = recipe.former.stocks.copy();
+    final stocks = recipe.former.stocks.copy();
     stocks.sort((a, b) -> std.Comparison.compare(a.measuredThickness, b.measuredThickness));
-    var reasons:Array<String> = [];
+    final reasons:Array<String> = [];
     for (sheet in stocks) {
       try {
-        var copied = materia.tooling.ToolingCodec.copyRecipe(recipe);
-        var selected:ToolingRecipe = {
+        final copied = materia.tooling.ToolingCodec.copyRecipe(recipe);
+        final selected:ToolingRecipe = {
           former: copied.former,
           featureRules: copied.featureRules,
           designReview: copied.designReview,
@@ -179,20 +180,20 @@ class FormerManufacturing {
           adhesiveSpec: copied.adhesiveSpec,
           processEvidence: copied.processEvidence
         };
-        var panels = materia.tooling.casting.MoldPanels.formerBox(former.volume.id,
+        final panels = materia.tooling.casting.MoldPanels.formerBox(former.volume.id,
           body.widthMm,
           body.depthMm,
           body.heightMm,
           selected);
         for (mi in 0...panels.members.length) {
-          var member = panels.members[mi];
+          final member = panels.members[mi];
           panels.members[mi] = {
             panel: member.panel,
             pose: F.compose(body.pose, member.pose),
             withdrawal: direction
           };
         }
-        var result:FormerConstructionPlan = {
+        final result:FormerConstructionPlan = {
           stockToMold: frame,
           widthMm: bounds.width,
           depthMm: bounds.depth,
@@ -231,24 +232,25 @@ class FormerManufacturing {
       bodyRegion:CastingRegion,
       body:materia.casting.Box3,
       recipe:ToolingRecipe):Void {
-    var source = MoldRegions.tooling(former.volume), frame = construction.stockToMold;
-    var sheet = switch construction.build {
+    final source = MoldRegions.tooling(former.volume);
+    final frame = construction.stockToMold;
+    final sheet = switch construction.build {
       case PanelBox(stock, _, _):
         stock;
       default:
         throw "Expected panel former";
     };
-    var t = sheet.measuredThickness;
-    var inner = materia.tooling.panel.PanelContours.roundedRectangle(body.x + t,
+    final t = sheet.measuredThickness;
+    final inner = materia.tooling.panel.PanelContours.roundedRectangle(body.x + t,
       body.y + t,
       body.width - 2 * t,
       body.depth - 2 * t,
       recipe.routerDiameter / 2);
-    var air:CastingRegion = Placed({solid: Prism(inner, body.z), pose: frame});
+    final air:CastingRegion = Placed({solid: Prism(inner, body.z), pose: frame});
     construction.airRegions.push(air);
     function add(id:String, region:CastingRegion):Void {
-      var bounds = MoldRegions.exactBounds(MoldRegions.moved(region, F.inverse(frame)), id);
-      var stock = FormerConstruction.solidStock(recipe.former.stocks, bounds.height, bounds.width, bounds.depth);
+      final bounds = MoldRegions.exactBounds(MoldRegions.moved(region, F.inverse(frame)), id);
+      final stock = FormerConstruction.solidStock(recipe.former.stocks, bounds.height, bounds.width, bounds.depth);
       if (stock == null) throw "No declared sheet fits former attachment " + id;
       construction.attachments.push({
         id: id,
@@ -257,18 +259,18 @@ class FormerManufacturing {
         pose: F.compose(frame, F.translation(bounds.x, bounds.y, bounds.z))
       });
     }
-    var profiles:Array<CastingRegion> = [];
+    final profiles:Array<CastingRegion> = [];
     for (index in 0...former.volume.profiles.length) {
-      var profile = former.volume.profiles[index];
-      var normal = F.transformVector(F.compose(F.inverse(frame), profile.pose), 0, 0, 1);
+      final profile = former.volume.profiles[index];
+      final normal = F.transformVector(F.compose(F.inverse(frame), profile.pose), 0, 0, 1);
       if (Math.abs(Math.abs(normal.z) - 1)
         > 1e-7) {
         throw "Former sheet attachment is transverse to withdrawal: " + former.volume.id;
       }
-      var region:CastingRegion = Intersection([source, MoldRegions.profile(profile)]);
+      final region:CastingRegion = Intersection([source, MoldRegions.profile(profile)]);
       profiles.push(region);
-      var bounds = MoldRegions.exactBounds(MoldRegions.moved(region, F.inverse(frame)), former.volume.id);
-      var neckBox = MoldRegions.moved(MoldRegions.box({
+      final bounds = MoldRegions.exactBounds(MoldRegions.moved(region, F.inverse(frame)), former.volume.id);
+      final neckBox = MoldRegions.moved(MoldRegions.box({
         x: body.x,
         y: body.y,
         z: bounds.z,
@@ -277,22 +279,22 @@ class FormerManufacturing {
         height: bounds.height
       }),
         frame);
-      var board:CastingRegion = Difference(Intersection([region, neckBox]), [air]);
+      final board:CastingRegion = Difference(Intersection([region, neckBox]), [air]);
       add(materia.tooling.ToolingIds.derive("", former.volume.id, "-neck-" + index), board);
       construction.sealingRegions.push(Difference(region, [board, air]));
     }
-    var flange:CastingRegion = Difference(source, [bodyRegion, Union(profiles), air]);
+    final flange:CastingRegion = Difference(source, [bodyRegion, Union(profiles), air]);
     add(materia.tooling.ToolingIds.derive("", former.volume.id, "-flange"), flange);
   }
 
   static function panelRegion(member:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement):CastingRegion {
-    var t = member.panel.stock.measuredThickness;
-    var outer = materia.tooling.panel.PanelContours.outside(member.panel);
-    var body:CastingRegion = Placed({solid: Prism(outer, t), pose: member.pose});
-    var cuts:Array<CastingRegion> = [];
+    final t = member.panel.stock.measuredThickness;
+    final outer = materia.tooling.panel.PanelContours.outside(member.panel);
+    final body:CastingRegion = Placed({solid: Prism(outer, t), pose: member.pose});
+    final cuts:Array<CastingRegion> = [];
     for (operation in member.panel.operations) {
       if (operation.kind != OutsideProfile) {
-        var z = (operation.through
+        final z = (operation.through
           || operation.side == materia.tooling.ToolingEnums.MachiningSide.NegativeZ) ? 0 : t - operation.depth;
         cuts.push(Placed({
           solid: Prism(operation.contour, operation.depth),
@@ -315,14 +317,14 @@ class FormerManufacturing {
         interior:CastingRegion,
         seals:CastingRegion
       } {
-    var selected = switch construction.build {
+    final selected = switch construction.build {
       case PanelBox(stock, panels, body):
         {stock: stock, panels: panels, body: body};
       default:
         throw "Former is not a panel box";
     };
-    var t = selected.stock.measuredThickness, frame = selected.body.pose;
-    var envelope = MoldRegions.tooling(former.volume);
+    final t = selected.stock.measuredThickness, frame = selected.body.pose;
+    final envelope = MoldRegions.tooling(former.volume);
     var airBox = MoldRegions.moved(MoldRegions.box({
       x: t,
       y: t,
@@ -333,16 +335,16 @@ class FormerManufacturing {
     }),
       frame);
     airBox = Union([airBox].concat(construction.airRegions));
-    var interior:CastingRegion = Intersection([envelope, airBox]);
-    var boardUnion:CastingRegion = Union([for (member in selected.panels.members) panelRegion(member)]
+    final interior:CastingRegion = Intersection([envelope, airBox]);
+    final boardUnion:CastingRegion = Union([for (member in selected.panels.members) panelRegion(member)]
       .concat([for (attachment in construction.attachments) attachment.region]));
-    var boards:CastingRegion = Intersection([envelope, boardUnion]);
-    var rebateCuts:Array<CastingRegion> = [];
+    final boards:CastingRegion = Intersection([envelope, boardUnion]);
+    final rebateCuts:Array<CastingRegion> = [];
     for (member in selected.panels.members) {
       for (operation in member.panel.operations) {
         if (operation.kind
           == materia.tooling.panel.PanelPlan.PanelOperationKind.Rebate) {
-          var z = operation.side == materia.tooling.ToolingEnums.MachiningSide.NegativeZ
+          final z = operation.side == materia.tooling.ToolingEnums.MachiningSide.NegativeZ
             ? 0 : member.panel.stock.measuredThickness - operation.depth;
           rebateCuts.push(Placed({
             solid: Prism(operation.contour, operation.depth),
@@ -351,23 +353,23 @@ class FormerManufacturing {
         }
       }
     }
-    var seals:CastingRegion = Intersection([
+    final seals:CastingRegion = Intersection([
       envelope,
       Difference(Union(rebateCuts.concat(construction.sealingRegions)), [boardUnion, interior])
     ]);
-    var scope = new Scope();
+    final scope = Scope();
     defer scope.close();
-    var original = scope.own(ToolingVolume.geometryOf(former.volume));
-    var air = scope.own(machinekit.structural.CastingRegionCad.part(airBox));
-    var escaped = scope.own(air.subtract(original));
+    final original = scope.own(ToolingVolume.geometryOf(former.volume));
+    final air = scope.own(machinekit.structural.CastingRegionCad.part(airBox));
+    final escaped = scope.own(air.subtract(original));
     if (resin == null && escaped.volume() > 1e-6) throw "Former interior breaks through its authored envelope";
-    var local = scope.own(machinekit.assembly.PosedParts.moved(original, F.inverse(construction.stockToMold)));
-    var localAir = scope.own(machinekit.assembly.PosedParts.moved(air, F.inverse(construction.stockToMold)));
+    final local = scope.own(machinekit.assembly.PosedParts.moved(original, F.inverse(construction.stockToMold)));
+    final localAir = scope.own(machinekit.assembly.PosedParts.moved(air, F.inverse(construction.stockToMold)));
     var minimum = resin == null ? Math.POSITIVE_INFINITY : air.shape.distance(resin.shape);
     for (index in 0...(resin == null ? local.shape.subshapeCount(CadKit.ShapeKind.Face) : 0)) {
-      var face = scope.own(new cadkit.modeling.Model(local.shape.subshape(CadKit.ShapeKind.Face, index)));
-      var bounds = face.shape.bounds();
-      var opening = face.shape.surfaceKind() == CadKit.SurfaceKind.Plane && Math.abs(face.shape.faceNormal().get_z())
+      final face = scope.own(cadkit.modeling.Model(local.shape.subshape(CadKit.ShapeKind.Face, index)));
+      final bounds = face.shape.bounds();
+      final opening = face.shape.surfaceKind() == CadKit.SurfaceKind.Plane && Math.abs(face.shape.faceNormal().get_z())
         > 1 - 1e-7 && Math.abs(bounds.get_min().get_z()) < 1e-6 && Math.abs(bounds.get_max().get_z()) < 1e-6;
       if (!opening) minimum = Math.min(minimum, face.shape.distance(localAir.shape));
     }
@@ -375,9 +377,9 @@ class FormerManufacturing {
       throw "Former interior leaves only "
         + minimum + " mm to a closed face; requires " + minimumWall + " mm";
     }
-    var rebuilt = scope.own(machinekit.structural.CastingRegionCad.part(Union([boards, interior, seals])));
-    var missing = scope.own(original.subtract(rebuilt)), excess = scope.own(rebuilt.subtract(original));
-    var difference = missing.volume() + excess.volume();
+    final rebuilt = scope.own(machinekit.structural.CastingRegionCad.part(Union([boards, interior, seals])));
+    final missing = scope.own(original.subtract(rebuilt)), excess = scope.own(rebuilt.subtract(original));
+    final difference = missing.volume() + excess.volume();
     if (difference > 1e-6) throw "Former panel reconstruction differs by " + difference + " mm3";
     return {differenceMm3: difference, minimumWallMm: minimum, interior: interior, seals: seals};
   }
@@ -391,22 +393,22 @@ class FormerManufacturing {
     pose:materia.assembly.AssemblyRecord.AssemblyFrame,
     part:Part
   }> {
-    var panels = switch construction.build {
+    final panels = switch construction.build {
       case PanelBox(_, panels, _):
         panels;
       default:
         throw "Former is not a panel box";
     };
-    var result:Array<{id:String, pose:materia.assembly.AssemblyRecord.AssemblyFrame, part:Part}> = [];
-    var scope = new Scope();
+    final result:Array<{id:String, pose:materia.assembly.AssemblyRecord.AssemblyFrame, part:Part}> = [];
+    final scope = Scope();
     try {
-      var envelope = scope.own(ToolingVolume.geometryOf(former.volume));
+      final envelope = scope.own(ToolingVolume.geometryOf(former.volume));
       for (member in panels.members) {
-        var local = scope.own(ToolingPanel.fromPlan(member.panel).geometry());
-        var placed = scope.own(machinekit.assembly.PosedParts.moved(local, member.pose));
-        var clipped = scope.own(placed.intersect(envelope));
+        final local = scope.own(ToolingPanel.fromPlan(member.panel).geometry());
+        final placed = scope.own(machinekit.assembly.PosedParts.moved(local, member.pose));
+        final clipped = scope.own(placed.intersect(envelope));
         if (clipped.volume() <= 1e-7) throw "Empty former board: " + member.panel.id;
-        var target = machinekit.assembly.PosedParts.moved(clipped, F.inverse(member.pose));
+        final target = machinekit.assembly.PosedParts.moved(clipped, F.inverse(member.pose));
         result.push({id: member.panel.id, pose: member.pose, part: target});
       }
       scope.close();

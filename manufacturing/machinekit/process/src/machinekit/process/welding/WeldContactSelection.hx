@@ -26,15 +26,13 @@ class WeldContactSelection {
   /** Small reserve above the standard 3 mm air-clearance minimum. */
   static inline final PROBE_AIR_STANDOFF = 0.0032;
   static inline final PROBE_PATCH_CLEARANCE_MM = 3.0;
-  final job:SceneContactWork;
   final geometry:WeldProbeGeometry;
   final prepare:ProbePosePlanner;
-  final positions:() -> Array<Float>;
   final precision:ContactRegistrationPrecision;
   final contactToolPrefix:Null<String>;
-  public function new(job:SceneContactWork,
+  public function new(final job:SceneContactWork,
       planner:ProbeMotionPlanner,
-      positions:() -> Array<Float>,
+      final positions:() -> Array<Float>,
       ?contactToolOccurrence:String,
       ?contactToolMember:String) {
     if (job == null
@@ -44,29 +42,27 @@ class WeldContactSelection {
     var toolPrefix:Null<String> = contactToolMember;
     if (toolPrefix != null && toolPrefix == "") throw "Contact selection needs a non-empty exact CAD tool member";
     if (toolPrefix == null && contactToolOccurrence != null) {
-      var split = contactToolOccurrence.splitOnceLast("/");
+      final split = contactToolOccurrence.splitOnceLast("/");
       if (split == null || split.before == "" || split.after == "")
         throw "Contact selection needs a tool connector occurrence below its collision body";
       toolPrefix = split.before;
     }
-    this.job = job;
-    this.positions = positions;
     contactToolPrefix = toolPrefix;
     geometry = WeldProbeGeometry.fromContactFaces(job.faces, 0.001);
-    precision = new ContactRegistrationPrecision([for (face in geometry.faces) if (face.target)
+    precision = ContactRegistrationPrecision([for (face in geometry.faces) if (face.target)
       for (edge in face.chords) for (point in edge) metres(point)]);
-    prepare = new ProbePosePlanner(planner);
+    prepare = ProbePosePlanner(planner);
   }
-  static function metres(point:Vector):Vec3 return new Vec3(point.x * 0.001, point.y * 0.001, point.z * 0.001);
-  static function direction(point:Vector):Vec3 return new Vec3(point.x, point.y, point.z);
+  static function metres(point:Vector):Vec3 return Vec3(point.x * 0.001, point.y * 0.001, point.z * 0.001);
+  static function direction(point:Vector):Vec3 return Vec3(point.x, point.y, point.z);
 
   public function sequence(nominalRootWork:Transform3):ContactRegistrationSequence {
-    var envelope = new ContactPoseEnvelope(nominalRootWork,
+    final envelope = ContactPoseEnvelope(nominalRootWork,
       Vec3.fromArray(job.translation),
       Vec3.fromArray(job.rotation),
       job.measurementError);
-    var savedStart = positions().copy();
-    return new ContactRegistrationSequence(envelope,
+    final savedStart = positions().copy();
+    return ContactRegistrationSequence(envelope,
       (count, normals, current) -> selectFromEntries(count, normals, current, savedStart));
   }
 
@@ -76,7 +72,7 @@ class WeldContactSelection {
       // Screen nearby points with one inexpensive free-roll branch. Full
       // branch search and its motion/corridor proof belong to selected probes.
       return (face, point, bounds) -> {
-        var lift = prepare.checkedApproachLift(estimate.transformPointVec(metres(point)),
+        final lift = prepare.checkedApproachLift(estimate.transformPointVec(metres(point)),
           estimate.rotation().rotate(direction(face.normal)),
           bounds.normalTravel * 0.001,
           start,
@@ -88,7 +84,7 @@ class WeldContactSelection {
       };
     }
     return (face, point, bounds) -> {
-      var lift = prepare.observedApproachLift(estimate.transformPointVec(metres(point)),
+      final lift = prepare.observedApproachLift(estimate.transformPointVec(metres(point)),
         estimate.rotation().rotate(direction(face.normal)),
         bounds.normalTravel * 0.001,
         start,
@@ -101,17 +97,17 @@ class WeldContactSelection {
   }
 
   function bounds(envelope:ContactPoseEnvelope, estimate:Transform3):WeldProbeUncertainty {
-    var regions = new Map<String, WeldProbeRegionBounds>();
-    return new WeldProbeObservedBounds((face, point) -> {
-      var key = pointKey(geometry.faces.indexOf(face), point);
-      var cached = regions.get(key);
+    final regions = Map<String, WeldProbeRegionBounds>();
+    return WeldProbeObservedBounds((face, point) -> {
+      final key = pointKey(geometry.faces.indexOf(face), point);
+      final cached = regions.get(key);
       if (cached != null) return cached;
-      var observed = envelope.region(metres(point),
+      final observed = envelope.region(metres(point),
         direction(face.normal),
         direction(face.u),
         direction(face.v),
         estimate);
-      var result = new WeldProbeRegionBounds(observed.halfU * 1000,
+      final result = WeldProbeRegionBounds(observed.halfU * 1000,
         observed.halfV * 1000,
         observed.normalTravel * 1000,
         observed.tiltU,
@@ -124,15 +120,15 @@ class WeldContactSelection {
   /** Plan from the measured terminal posture first, then a checked return to the saved start. */
   function selectFromEntries(count:Int,
       normals:Array<Vec3>, envelope:ContactPoseEnvelope, savedStart:Array<Float>):ContactRegistrationStage {
-    var observed = positions();
-    var entries = [observed];
+    final observed = positions();
+    final entries = [observed];
     if (!sameJoints(observed, savedStart)) entries.push(savedStart.copy());
-    var reasons:Array<String> = [];
+    final reasons:Array<String> = [];
     for (entry in entries) {
       try {
         if (!sameJoints(entry, observed)) prepare.motion.approachJoints(entry, observed);
-        var stage = select(count, normals, envelope, entry);
-        return new ContactRegistrationStage(stage.normal, stage.offset, stage.probes, entry);
+        final stage = select(count, normals, envelope, entry);
+        return ContactRegistrationStage(stage.normal, stage.offset, stage.probes, entry);
       } catch (error:Exception) reasons.push('$error');
     }
     throw 'No checked $count-contact stage from the measured posture or saved start: ${reasons.join("; ")}';
@@ -148,22 +144,22 @@ class WeldContactSelection {
 
   function select(count:Int,
       normals:Array<Vec3>, envelope:ContactPoseEnvelope, start:Array<Float>):ContactRegistrationStage {
-    var estimate = envelope.estimate();
-    var toolRadiusMm = contactToolPrefix
+    final estimate = envelope.estimate();
+    final toolRadiusMm = contactToolPrefix
       == null ? 0.0 : processkit.tool.ToolContactProfile.FRONT_RADIUS_METERS * 1000.0;
     // The envelope cannot change during this synchronous selection. Reuse exact
     // face/point bounds across ranking, reach screens and lattice refinement.
-    var provider = bounds(envelope, estimate);
-    var reasons:Array<String> = [];
-    var reported = new Map<String, Bool>();
+    final provider = bounds(envelope, estimate);
+    final reasons:Array<String> = [];
+    final reported = Map<String, Bool>();
     // At each resolution, try observed continuation before global discovery.
     // Geometric ranking is cheap; exact preparation proves each selected probe.
     for (divisions in [9, 17, 33]) {
       for (discover in [false, true]) {
-        var previous = [for (normal in normals) new Vector(normal.x, normal.y, normal.z)];
-        var screenedLifts = new Map<String, Float>();
-        var possible = count == 2 ? screen(estimate, start, discover, screenedLifts) : null;
-        var geometric = WeldProbePatterns.stages(geometry,
+        final previous = [for (normal in normals) Vector(normal.x, normal.y, normal.z)];
+        final screenedLifts = Map<String, Float>();
+        final possible = count == 2 ? screen(estimate, start, discover, screenedLifts) : null;
+        final geometric = WeldProbePatterns.stages(geometry,
           count,
           previous,
           provider,
@@ -179,7 +175,7 @@ class WeldContactSelection {
             // A geometrically broad triangle can include unreachable corners.
             // Rank a reachable triangle on this face first; the complete motion
             // proof still decides, and retains the geometric pattern as a fallback.
-            var screened = WeldProbePatterns.stages(geometry,
+            final screened = WeldProbePatterns.stages(geometry,
               count,
               previous,
               provider,
@@ -188,18 +184,18 @@ class WeldContactSelection {
               screen(estimate, start, discover, screenedLifts),
               candidate.face,
               toolRadiusMm);
-            var patterns = [for (pattern in screened) if (!samePattern(pattern, candidate)) pattern];
+            final patterns = [for (pattern in screened) if (!samePattern(pattern, candidate)) pattern];
             patterns.push(candidate);
             stages = [];
             // The same observable triangle can leave the arm in very different
             // terminal postures depending on contact order. Try alternate orders
             // before moving on to another CAD face.
-            var orders:Array<Array<Int>> = [[0, 2, 1], [1, 2, 0], [2, 1, 0]];
+            final orders:Array<Array<Int>> = [[0, 2, 1], [1, 2, 0], [2, 1, 0]];
             for (pattern in patterns) {
               stages.push(pattern);
-              var points = pattern.points;
+              final points = pattern.points;
               for (order in orders) {
-                stages.push(new WeldProbeStage(pattern.face,
+                stages.push(WeldProbeStage(pattern.face,
                   [points[order[0]], points[order[1]], points[order[2]]],
                   pattern.approach,
                   pattern.score));
@@ -209,7 +205,7 @@ class WeldContactSelection {
           if (count == 1) {
             // Prove a bounded number of screen-positive points first. A failed screen is
             // only a ranking signal, so retain the geometric centre as a full-proof fallback.
-            var screened = WeldProbePatterns.stages(geometry,
+            final screened = WeldProbePatterns.stages(geometry,
               count,
               previous,
               provider,
@@ -231,20 +227,20 @@ class WeldContactSelection {
           }
           for (stage in stages) {
             try {
-              var probes:Array<ContactProbeRequest> = [];
-              var normal = direction(stage.face.normal);
-              var error = precision.contactError([for (point in stage.points) metres(point)],
+              final probes:Array<ContactProbeRequest> = [];
+              final normal = direction(stage.face.normal);
+              final error = precision.contactError([for (point in stage.points) metres(point)],
                 normal,
                 normals,
                 job.measurementError);
               var from = start;
               for (point in stage.points) {
-                var bounds = provider.region(stage.face, point);
-                var rootPoint = estimate.transformPointVec(metres(point));
-                var rootNormal = estimate.rotation().rotate(normal);
-                var screenedLift = screenedLifts.get(pointKey(geometry.faces.indexOf(stage.face), point));
-                var initialLift = screenedLift ?? 0.0;
-                var checked = discover ? prepare.prepare(rootPoint,
+                final bounds = provider.region(stage.face, point);
+                final rootPoint = estimate.transformPointVec(metres(point));
+                final rootNormal = estimate.rotation().rotate(normal);
+                final screenedLift = screenedLifts.get(pointKey(geometry.faces.indexOf(stage.face), point));
+                final initialLift = screenedLift ?? 0.0;
+                final checked = discover ? prepare.prepare(rootPoint,
                   rootNormal,
                   bounds.normalTravel * 0.001,
                   from,
@@ -259,9 +255,9 @@ class WeldContactSelection {
                   PROBE_AIR_STANDOFF,
                   16,
                   initialLift);
-                var denominator = rootNormal.dot(checked.direction);
+                final denominator = rootNormal.dot(checked.direction);
                 if (Math.abs(denominator) < 1e-8) throw "Prepared sensing ray is tangent to its selected CAD plane";
-                var planeTravel = rootNormal.dot(rootPoint.sub(checked.approach.translation())) / denominator;
+                final planeTravel = rootNormal.dot(rootPoint.sub(checked.approach.translation())) / denominator;
                 if (!Math.isFinite(planeTravel) || planeTravel <= 0 || planeTravel
                   > checked.distance + 1e-8) {
                   throw "Selected CAD contact plane lies outside its checked sensing corridor";
@@ -271,15 +267,15 @@ class WeldContactSelection {
                 // measured sensing and its checked braking path own the remaining
                 // interval. Stop the static sweep outside the tool's contact margin;
                 // the runtime opens the named target window when that margin is reached.
-                var checkedTravel = checked.precontactDistance(planeTravel,
+                final checkedTravel = checked.precontactDistance(planeTravel,
                   bounds.normalTravel * 0.001) - robotkit.collision.CollisionClearance.CONTACT_MARGIN;
                 if (!(checkedTravel
                   > 0)) {
                   throw "Probe approach has no static clearance interval before its named contact window";
                 }
-                var approachJoints = checked.approachJoints;
+                final approachJoints = checked.approachJoints;
                 if (approachJoints == null) throw "Probe approach is missing joint configuration";
-                var blocked = prepare.motion.sensingCorridorViolation(approachJoints,
+                final blocked = prepare.motion.sensingCorridorViolation(approachJoints,
                   checked.direction,
                   checkedTravel);
                 if (blocked != null) {
@@ -293,9 +289,9 @@ class WeldContactSelection {
                 // Retreat restores this proved configuration before the next search begins.
                 from = approachJoints;
               }
-              return new ContactRegistrationStage(normal, stage.face.offset() * 0.001, probes);
+              return ContactRegistrationStage(normal, stage.face.offset() * 0.001, probes);
             } catch (error:Exception) {
-              var key = stage.face.name() + (discover ? ":global" : ":observed");
+              final key = stage.face.name() + (discover ? ":global" : ":observed");
               if (!reported.exists(key)) {
                 reported.set(key, true);
                 reasons.push('${stage.face.name()}: ${error}');
@@ -319,11 +315,11 @@ class WeldContactSelection {
   }
 
   static function pointKey(face:Int, point:Vector):String {
-    var output = new BytesBuffer();
+    final output = BytesBuffer();
     output.addDouble(point.x);
     output.addDouble(point.y);
     output.addDouble(point.z);
-    var bytes = output.getBytes();
+    final bytes = output.getBytes();
     var result = face + ":";
     for (i in 0...24) result += bytes.get(i) + ":";
     return result;

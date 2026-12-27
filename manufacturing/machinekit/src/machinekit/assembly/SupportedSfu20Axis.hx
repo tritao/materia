@@ -33,37 +33,37 @@ class SupportedSfu20Axis extends MachineAssembly {
   public final threadedPairs:Array<String> = [];
   public function new(?layout:Sfu20AxisLayout) {
     super();
-    if (layout == null) layout = new Sfu20AxisLayout();
+    if (layout == null) layout = Sfu20AxisLayout();
     this.layout = layout;
-    var l = layout;
-    screw = new SfuDrawingScrew("SFU2005", l.screwLength, 16);
-    nut = new SfuNut("SFU2005", 16);
-    housing = new DsgNutHousing("DSG20H", 12, 10);
+    final l = layout;
+    screw = SfuDrawingScrew("SFU2005", l.screwLength, 16);
+    nut = SfuNut("SFU2005", 16);
+    housing = DsgNutHousing("DSG20H", 12, 10);
     fixed = ScrewSupportUnit.model("BK15", "vallder");
     floating = ScrewSupportUnit.model("BF15", "vallder");
     rail = LinearRail.metric("HGH20CA", l.railLength, LinearRail.MEASURED);
     block = LinearRailBlock.metric("HGH20CA", LinearRailBlock.SUPPLIER);
-    addComponent("base", new Sfu20AxisPart("base", l));
-    attach("fixed", fixed, "base", new AssemblyFrame(0, 28, l.fixedCentreZ(), 0, 1, 0, 0));
+    addComponent("base", Sfu20AxisPart("base", l));
+    attach("fixed", fixed, "base", AssemblyFrame(0, 28, l.fixedCentreZ(), 0, 1, 0, 0));
     attach("floating", floating, "base", F.translation(0, 28, l.floatingCentreZ()));
-    attach("motorBracket", new Sfu20AxisPart("motorBracket", l), "base", F.identity());
+    attach("motorBracket", Sfu20AxisPart("motorBracket", l), "base", F.identity());
     attach("motor", NemaStepper.model("23HS22-2804S"), "base", F.translation(0, 28, 0));
     addComponent("screw", screw);
     addMemberConnector("base", "screwSeat", F.axial(0, 28, 40));
     addMemberConnector("screw", "installation", F.axial(0, 0, 0));
     addMate("screwTurn", "continuous", "base", "screwSeat", "screw", "installation");
     attach("coupling",
-      new ShaftCoupling(6.35, 12, 25, 40, [{z: 6.0, angle: Math.PI / 2}, {z: 34.0, angle: Math.PI / 2}]),
+      ShaftCoupling(6.35, 12, 25, 40, [{z: 6.0, angle: Math.PI / 2}, {z: 34.0, angle: Math.PI / 2}]),
       "screw",
       F.translation(0, 0, -31));
-    attach("retainingNut", new FinePitchNut(), "screw", F.translation(0, 0, 20));
+    attach("retainingNut", FinePitchNut(), "screw", F.translation(0, 0, 20));
     attach("outputRing", RetainingRing.forShaft(15), "screw", F.translation(0, 0, screw.grooveStart + 0.075));
     for (side in ["Left", "Right"]) {
-      var x = side == "Left" ? -l.railSpacing / 2 : l.railSpacing / 2;
-      attach("riser" + side, new Sfu20AxisPart("riser" + side, l), "base", F.translation(x, 0, 140));
+      final x = side == "Left" ? -l.railSpacing / 2 : l.railSpacing / 2;
+      attach("riser" + side, Sfu20AxisPart("riser" + side, l), "base", F.translation(x, 0, 140));
       attach("rail" + side, rail, "base", F.translation(x, 37.5, 140));
     }
-    addComponent("carriage", new Sfu20AxisPart("carriage", l));
+    addComponent("carriage", Sfu20AxisPart("carriage", l));
     addMemberConnector("base", "travelSeat", F.axial(0, 50, 200));
     addMemberConnector("carriage", "slide", F.axial(0, 0, 0));
     addMateOnAxis("travel",
@@ -72,13 +72,13 @@ class SupportedSfu20Axis extends MachineAssembly {
       "travelSeat",
       "carriage",
       "slide",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: l.travel, velocity: null, effort: null});
-    attach("housing", housing, "carriage", new AssemblyFrame(0, 0, -20, 0, 0, 1, 0));
-    attach("nut", nut, "carriage", new AssemblyFrame(0, -22, -40, 0, 0, -Math.sqrt(0.5), Math.sqrt(0.5)));
+    attach("housing", housing, "carriage", AssemblyFrame(0, 0, -20, 0, 0, 1, 0));
+    attach("nut", nut, "carriage", AssemblyFrame(0, -22, -40, 0, 0, -Math.sqrt(0.5), Math.sqrt(0.5)));
     for (side in ["Left", "Right"]) {
-      var x = side == "Left" ? -l.railSpacing / 2 : l.railSpacing / 2;
+      final x = side == "Left" ? -l.railSpacing / 2 : l.railSpacing / 2;
       attach("block" + side, block, "carriage", F.translation(x, -12.5, 0));
       addConstraint("guide" + side, "prismatic", "rail" + side, "axis", "block" + side, "rail");
     }
@@ -119,7 +119,7 @@ class SupportedSfu20Axis extends MachineAssembly {
       }
     }
     for (side in ["Left", "Right"]) {
-      var x = side == "Left" ? -l.railSpacing / 2 : l.railSpacing / 2;
+      final x = side == "Left" ? -l.railSpacing / 2 : l.railSpacing / 2;
       for (z in rail.holePositions) {
         bolt('rail-$side-$z',
           "M5",
@@ -203,7 +203,8 @@ class SupportedSfu20Axis extends MachineAssembly {
       host:String,
       grip:Float,
       depth:Float):Void {
-    var p = SocketHeadCapScrew.metric(size, length), engagement = length - grip;
+    final p = SocketHeadCapScrew.metric(size, length);
+    final engagement = length - grip;
     if (engagement < p.diameter || engagement > depth + 1e-9) throw "Invalid SFU20 hardware engagement: " + id;
     attach(id, p, parent, fastenerPose(seat));
     hardware.push({id: id, host: host, grip: grip, engagement: engagement, depth: depth});
@@ -217,9 +218,9 @@ class SupportedSfu20Axis extends MachineAssembly {
    * Samples include eight shaft phases to expose rotating clamp-head clearance.
    */
   public function installationClearances():Array<{travel:Float, a:String, b:String, intersectionMm3:Float}> {
-    var parts = components(),
-      state = new AssemblyState(definition()),
-      cache = new PosedParts(),
+    final parts = components(),
+      state = AssemblyState(definition()),
+      cache = PosedParts(),
       memo:Map<String, Float> = [],
       rows:Array<{
         travel:Float,
@@ -227,7 +228,7 @@ class SupportedSfu20Axis extends MachineAssembly {
         b:String,
         intersectionMm3:Float
       }> = [];
-    var stops = [
+    final stops = [
       0.0,
       0.625,
       1.25,
@@ -244,12 +245,12 @@ class SupportedSfu20Axis extends MachineAssembly {
     for (travel in stops) {
       if (travel >= 0 && travel <= layout.travel) {
         setTravel(state, travel);
-        var poses = solvedPoses(state);
+        final poses = solvedPoses(state);
         for (i in 0...parts.length) {
           for (j in i + 1...parts.length) {
-            var a = parts[i], b = parts[j];
+            final a = parts[i], b = parts[j];
             if (threadedPairs.contains(pair(a.id, b.id))) continue;
-            var pa = poses.get(a.id), pb = poses.get(b.id);
+            final pa = poses.get(a.id), pb = poses.get(b.id);
             if (pa == null || pb == null) throw "Missing SFU20 pose";
             var relative = F.compose(F.inverse(pa),
               pb),

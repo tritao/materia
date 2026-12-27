@@ -43,15 +43,15 @@ class SerialRobot implements Robot implements std.Disposable {
     if (id == null || id == "") throw "SerialRobot requires a non-empty logical ID";
     if (model == null) throw "SerialRobot requires a robot model";
     if (layout == null) throw "SerialRobot requires a device layout";
-    var binding = DeviceBinding.bind(model, layout, stepTickHz);
+    final binding = DeviceBinding.bind(model, layout, stepTickHz);
     // The runtime plans on the binding's model, whose actuator rates are what the step tick can drive.
-    var blueprint:RobotRuntimeBlueprint = RobotRuntimeCompiler.compile(binding.model, profile);
+    final blueprint:RobotRuntimeBlueprint = RobotRuntimeCompiler.compile(binding.model, profile);
     if (channels != null) {
       for (channel in channels) blueprint.channels.push(channel);
     }
     if (ownerPeriodNs != null) blueprint.ownerPeriodNs = ownerPeriodNs;
     if (processingAllowanceNs != null) blueprint.serialProcessingAllowanceNs = processingAllowanceNs;
-    var runtime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
+    final runtime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
       devicePath,
       controllerHex,
       binding,
@@ -59,7 +59,7 @@ class SerialRobot implements Robot implements std.Disposable {
       baud,
       linkLossTimeoutNs,
       clockSyncBoundNs);
-    adapter = new RuntimeRobotAdapter(id,
+    adapter = RuntimeRobotAdapter(id,
       runtime,
       model.name,
       [for (link in model.links) link.id],

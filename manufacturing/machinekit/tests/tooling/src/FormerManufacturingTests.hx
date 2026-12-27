@@ -24,61 +24,62 @@ class FormerManufacturingTests {
   };
 
   static function removal(former:MoldFormer, recipe:materia.tooling.ToolingRecipe, pitch:Float = 0.0002):Void {
-    var construction = FormerManufacturing.plan(former, recipe);
-    var stock = switch construction.build {
+    final construction = FormerManufacturing.plan(former, recipe);
+    final stock = switch construction.build {
       case Solid(stock, _, _):
         stock;
       default:
         throw "Expected solid former";
     };
-    var record = FormerManufacturing.machining(former.volume.id,
+    final record = FormerManufacturing.machining(former.volume.id,
       materia.tooling.casting.MoldRegions.tooling(former.volume),
       construction.stockToMold,
       stock,
       former.draftDegrees,
       recipe);
-    var settings = MillFabricationSetup.cam([materia.tooling.panel.PanelJoints.blank("board",
+    final settings = MillFabricationSetup.cam([materia.tooling.panel.PanelJoints.blank("board",
       40,
       30,
       recipe.panel,
       6,
       2)]);
-    var programs = camkit.CamToolingFormers.build(record, settings);
+    final programs = camkit.CamToolingFormers.build(record, settings);
     check(programs.length == (former.draftDegrees == 0 ? 1 : 2),
       "separate tool touch-offs share the existing contour CAM");
-    var cache = new machinekit.assembly.PosedParts();
-    var local = cache.posed(machinekit.tooling.ToolingVolume.fromVolume(former.volume), F.inverse(record.stockToMold));
+    final cache = machinekit.assembly.PosedParts();
+    final local = cache.posed(machinekit.tooling.ToolingVolume.fromVolume(former.volume),
+      F.inverse(record.stockToMold));
     cache.close();
     var meshTolerance = recipe.former.toleranceMm / 20;
     if (former.draftDegrees > 0) meshTolerance *= Math.tan(former.draftDegrees * Math.PI / 180);
-    var mesh = local.shape.tessellate(meshTolerance, 0.1);
+    final mesh = local.shape.tessellate(meshTolerance, 0.1);
     local.close();
-    var base:Float = settings.spoilboardPlane ?? throw new Exception("Missing spoilboard plane");
-    var positions = [for (i in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(i * 8) * 0.001 + (i % 3
+    final base:Float = settings.spoilboardPlane ?? throw Exception("Missing spoilboard plane");
+    final positions = [for (i in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(i * 8) * 0.001 + (i % 3
       == 2 ? base : settings.blankMargin)];
-    var indices = [for (i in 0...mesh.indexCount) mesh.indices.getInt32(4 * i)];
-    var width = record.widthMm * 0.001 + 2 * settings.blankMargin;
-    var depth = record.depthMm * 0.001 + 2 * settings.blankMargin;
-    var height = stock.measuredThickness * 0.001;
-    var lattice = new stockkit.StockLattice(pitch * 0.137,
+    final indices = [for (i in 0...mesh.indexCount) mesh.indices.getInt32(4 * i)];
+    final width = record.widthMm * 0.001 + 2 * settings.blankMargin;
+    final depth = record.depthMm * 0.001 + 2 * settings.blankMargin;
+    final height = stock.measuredThickness * 0.001;
+    final lattice = stockkit.StockLattice(pitch * 0.137,
       pitch * 0.293,
       base + pitch * 0.419,
       pitch,
       Math.ceil(width / pitch),
       Math.ceil(depth / pitch),
       Math.ceil(height / pitch));
-    var target = stockkit.Stock.fromTriangles(lattice, positions, indices);
-    var actual = stockkit.Stock.box(lattice, 0, 0, base, width, depth, base + height);
+    final target = stockkit.Stock.fromTriangles(lattice, positions, indices);
+    final actual = stockkit.Stock.box(lattice, 0, 0, base, width, depth, base + height);
     actual.setThreads(1);
     defer {
       target.dispose();
       actual.dispose();
     }
     for (program in programs) {
-      var code = cnckit.CncWriter.write(program.program,
-        new cnckit.CncController(cnckit.CncDialect.LinuxCnc, program.program.tools));
+      final code = cnckit.CncWriter.write(program.program,
+        cnckit.CncController(cnckit.CncDialect.LinuxCnc, program.program.tools));
       check(code.contains("G54"), "former programs export with the declared controller work offset");
-      var report = actual.cut(stockkit.CutMoves.fromProgram(program.program));
+      final report = actual.cut(stockkit.CutMoves.fromProgram(program.program));
       check(report.rapidContacts().length == 0, "former CAM never rapids through uncut material");
       check(report.collisions().length == 0, "former CAM keeps non-cutting tool zones clear");
     }
@@ -91,36 +92,36 @@ class FormerManufacturingTests {
   }
 
   public static function main():Void {
-    materia.tooling.casting.CastingMoldPlanner.setGeometry(new machinekit.tooling.NativeCastingMoldKernel());
-    var recipe = SinglePocketSetup.document().recipe;
-    var small = FormerManufacturing.plan(box("shallow", 40, 30, 8), recipe);
+    materia.tooling.casting.CastingMoldPlanner.setGeometry(machinekit.tooling.NativeCastingMoldKernel());
+    final recipe = SinglePocketSetup.document().recipe;
+    final small = FormerManufacturing.plan(box("shallow", 40, 30, 8), recipe);
     check(switch small.build {
       case Solid(stock, depth, _):
         stock.measuredThickness == 18 && depth == 10;
       default:
         false;
     }, "shallow former is faced from one declared sheet");
-    var stem = FormerManufacturing.plan(box("stem", 20, 20, 20), recipe);
+    final stem = FormerManufacturing.plan(box("stem", 20, 20, 20), recipe);
     check(switch stem.build {
       case Solid(stock, depth, _):
         stock.measuredThickness == 25 && depth == 5;
       default:
         false;
     }, "stem uses the next declared thickness without laminations");
-    var tall = box("tall", 111, 110, 120);
-    var construction = FormerManufacturing.plan(tall, recipe);
+    final tall = box("tall", 111, 110, 120);
+    final construction = FormerManufacturing.plan(tall, recipe);
     check(switch construction.build {
       case PanelBox(_, panels, _):
         panels.members.length == 5;
       default:
         false;
     }, "tall former is an open five-panel shell");
-    var evidence = FormerManufacturing.boxEvidence(tall, construction, recipe.minimumLigament);
+    final evidence = FormerManufacturing.boxEvidence(tall, construction, recipe.minimumLigament);
     check(evidence.differenceMm3 < 1e-6,
       "boards plus declared air and rabbet seals exactly reconstruct the former envelope");
     check(evidence.minimumWallMm >= recipe.minimumLigament - 1e-7,
       "hollow interior stays away from closed cavity faces");
-    var targets = FormerManufacturing.panelTargets(tall, construction);
+    final targets = FormerManufacturing.panelTargets(tall, construction);
     for (target in targets) {
       check(target.part.valid() && target.part.solidCount() == 1,
         "each former board is one manufacturable connected part");
@@ -128,8 +129,9 @@ class FormerManufacturingTests {
     }
     var longId = "";
     for (_ in 0...128) longId += "a";
-    var baseNeck = box(longId, 90, 100, 90), nv = baseNeck.volume;
-    var neck:MoldFormer = {
+    final baseNeck = box(longId, 90, 100, 90);
+    final nv = baseNeck.volume;
+    final neck:MoldFormer = {
       volume: {
         id: nv.id,
         material: nv.material,
@@ -152,7 +154,7 @@ class FormerManufacturingTests {
       withdrawal: baseNeck.withdrawal,
       draftDegrees: baseNeck.draftDegrees
     };
-    var castingEnvelope = materia.tooling.casting.MoldRegions.box({
+    final castingEnvelope = materia.tooling.casting.MoldRegions.box({
       x: -10,
       y: -10,
       z: 30,
@@ -160,7 +162,7 @@ class FormerManufacturingTests {
       depth: 140,
       height: 100
     });
-    var neckConstruction = FormerManufacturing.plan(neck, recipe, null, castingEnvelope);
+    final neckConstruction = FormerManufacturing.plan(neck, recipe, null, castingEnvelope);
     check(switch neckConstruction.build {
       case PanelBox(_, panels, body):
         panels.members.length == 5 && body.heightMm == 90;
@@ -174,11 +176,12 @@ class FormerManufacturingTests {
       materia.tooling.ToolingIds.validate(attachment.id);
       check(attachment.id.length <= 128, "derived sheet IDs reserve suffix space for maximum-length source IDs");
     }
-    var neckEvidence = FormerManufacturing.boxEvidence(neck, neckConstruction, recipe.minimumLigament);
+    final neckEvidence = FormerManufacturing.boxEvidence(neck, neckConstruction, recipe.minimumLigament);
     check(neckEvidence.differenceMm3 < 1e-6, "necked panel former exactly reconstructs with its separate sheet parts");
     removal(box("solid-cam", 40, 30, 8), recipe);
-    var baseTapered = box("tapered-cam", 40, 30, 8), tv = baseTapered.volume;
-    var tapered:MoldFormer = {
+    final baseTapered = box("tapered-cam", 40, 30, 8);
+    final tv = baseTapered.volume;
+    final tapered:MoldFormer = {
       volume: {
         id: tv.id,
         material: tv.material,
@@ -197,8 +200,9 @@ class FormerManufacturingTests {
     };
     removal(tapered, recipe);
     removal(tapered, recipe, 0.0001);
-    var baseRounded = box("rounded-taper-cam", 40, 30, 8), rv = baseRounded.volume;
-    var rounded:MoldFormer = {
+    final baseRounded = box("rounded-taper-cam", 40, 30, 8);
+    final rv = baseRounded.volume;
+    final rounded:MoldFormer = {
       volume: {
         id: rv.id,
         material: rv.material,
@@ -216,8 +220,11 @@ class FormerManufacturingTests {
       draftDegrees: 3
     };
     removal(rounded, recipe, 0.0001);
-    var baseDoc = SinglePocketSetup.document(), bi = baseDoc.input, bs = baseDoc.setup, br = baseDoc.recipe;
-    var docInput:materia.tooling.casting.CastingToolingInput = {
+    final baseDoc = SinglePocketSetup.document();
+    final bi = baseDoc.input;
+    final bs = baseDoc.setup;
+    final br = baseDoc.recipe;
+    final docInput:materia.tooling.casting.CastingToolingInput = {
       id: bi.id,
       revision: bi.revision,
       lengthUnit: bi.lengthUnit,
@@ -231,7 +238,7 @@ class FormerManufacturingTests {
       inserts: [],
       liftingPoints: bi.liftingPoints
     };
-    var document:materia.tooling.ToolingDocument = {
+    final document:materia.tooling.ToolingDocument = {
       input: docInput,
       setup: {
         id: bs.id,
@@ -275,7 +282,7 @@ class FormerManufacturingTests {
         processEvidence: br.processEvidence
       }
     };
-    var options:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions = {
+    final options:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions = {
       foundationJointProcesses: [],
       replicationJigs: [],
       precision: [],
@@ -291,8 +298,8 @@ class FormerManufacturingTests {
       overlapRule: materia.tooling.casting.CastingMoldPlan.OverlapRule.ReservedThenPriority,
       liftingEvidence: []
     };
-    var mold = materia.tooling.casting.CastingMoldPlanner.plan(document, options);
-    var report = machinekit.tooling.FormerShopExport.build(mold);
+    final mold = materia.tooling.casting.CastingMoldPlanner.plan(document, options);
+    final report = machinekit.tooling.FormerShopExport.build(mold);
     check(report.formers.length == 1 && report.formers[0].boards.length == 5,
       "shop report includes the complete panel former stock");
     var fabrication = materia.tooling.export.ToolingFabrication.plan(mold, MillFabricationSetup.spec());
@@ -309,22 +316,22 @@ class FormerManufacturingTests {
         "each panel has an accessible neutral machining record: " + board.reasons.join("; "));
       check(board.sealingFaces.length > 0, "every routed panel lists its sealing faces");
     }
-    var directory = std.fs.Files.workingDirectory().toString() + "/build/former-manufacturing-review";
+    final directory = std.fs.Files.workingDirectory().toString() + "/build/former-manufacturing-review";
     machinekit.tooling.ToolingFiles.directory(directory);
     machinekit.tooling.FormerShopExport.write(report, directory);
-    var encoded = std.fs.Files.readText(directory + "/" + report.formers[0].id + ".assembly.json").unwrap();
-    var restored = machinekit.assembly.MachineAssembly.decode(encoded,
+    final encoded = std.fs.Files.readText(directory + "/" + report.formers[0].id + ".assembly.json").unwrap();
+    final restored = machinekit.assembly.MachineAssembly.decode(encoded,
       machinekit.tooling.ToolingComponents.registry());
     check(restored.components().length == 5, "finished clipped boards restore as a repairable assembly");
 
-    var baseDrafted = box("drafted-tall", 111, 110, 120);
-    var drafted:MoldFormer = {
+    final baseDrafted = box("drafted-tall", 111, 110, 120);
+    final drafted:MoldFormer = {
       volume: baseDrafted.volume,
       featureIds: baseDrafted.featureIds,
       withdrawal: baseDrafted.withdrawal,
       draftDegrees: 3
     };
-    var unsupported = FormerManufacturing.plan(drafted, recipe);
+    final unsupported = FormerManufacturing.plan(drafted, recipe);
     check(switch unsupported.build {
       case Unsupported(reason):
         reason.contains("leaning wall panels");
@@ -332,18 +339,18 @@ class FormerManufacturingTests {
         false;
     }, "drafted tall former reports the missing leaning-panel construction explicitly");
     if (std.process.Environment.arguments().contains("--mill")) {
-      var started = std.time.Clock.unixTime();
-      var frame = MillProject.smallFrame();
+      final started = std.time.Clock.unixTime();
+      final frame = MillProject.smallFrame();
       println("FORMER production frame seconds " + (std.time.Clock.unixTime() - started));
-      var plan = materia.tooling.casting.CastingMoldPlanner.plan(MillMoldSetup.document(frame),
+      final plan = materia.tooling.casting.CastingMoldPlanner.plan(MillMoldSetup.document(frame),
         MillMoldSetup.options(frame));
       println("FORMER production plan seconds " + (std.time.Clock.unixTime() - started));
-      var sourceCache = new machinekit.assembly.PosedParts();
-      var resin = sourceCache.posed(machinekit.tooling.ToolingSourceCasting.fromInput(plan.document.input),
+      final sourceCache = machinekit.assembly.PosedParts();
+      final resin = sourceCache.posed(machinekit.tooling.ToolingSourceCasting.fromInput(plan.document.input),
         plan.document.setup.sourceToMold);
       sourceCache.close();
       for (former in plan.formers) {
-        var build = FormerManufacturing.plan(former,
+        final build = FormerManufacturing.plan(former,
           plan.document.recipe,
           resin,
           materia.tooling.casting.MoldRegions.envelope(plan.document));
@@ -363,33 +370,33 @@ class FormerManufacturingTests {
         }, "production former construction: " + former.volume.id);
       }
       if (std.process.Environment.arguments().contains("--shop")) {
-        var shopReport = machinekit.tooling.FormerShopExport.build(plan);
+        final shopReport = machinekit.tooling.FormerShopExport.build(plan);
         for (item in shopReport.formers) {
           for (board in item.boards) {
-            var machining = board.machining;
+            final machining = board.machining;
             if (machining == null) {
               println("FORMER-SHOP " + board.id + " unsupported " + board.reasons.join("; "));
             }
             else {
-              var settings = MillFabricationSetup.cam([materia.tooling.panel.PanelJoints.blank("board",
+              final settings = MillFabricationSetup.cam([materia.tooling.panel.PanelJoints.blank("board",
                 40,
                 30,
                 recipe.panel,
                 6,
                 2)]);
-              var programs = camkit.CamToolingFormers.build(machining, settings);
-              var accepted = programs.length > 0;
+              final programs = camkit.CamToolingFormers.build(machining, settings);
+              final accepted = programs.length > 0;
               check(accepted,
                 "Every production board passes cutter-fit without changing its source contact: " + board.id);
               println("FORMER-SHOP " + board.id + " programs " + programs.length);
-              var solid = switch item.construction.build {
+              final solid = switch item.construction.build {
                 case Solid(_, _, _):
                   true;
                 default:
                   false;
               };
               if (accepted && solid) {
-                var former = plan.formers.filter(former -> former.volume.id == item.id)[0];
+                final former = plan.formers.filter(former -> former.volume.id == item.id)[0];
                 removal(former, plan.document.recipe);
                 println("FORMER-STOCKKIT " + board.id + " passed");
               }

@@ -11,17 +11,12 @@ typedef CabinetProcessEvaluation = {seconds:Float, failed:Array<String>};
  * simulation. A producer supplies identified numerical test outcomes.
  */
 class CabinetProcessProgram {
-  final product:CabinetProduct;
-  public final source:String;
-  public final unit:String;
-  public function new(product:CabinetProduct, unit:String, source:String = "cabinet-reference-process") {
+  public function new(final product:CabinetProduct, public final unit:String,
+      public final source:String = "cabinet-reference-process") {
     if (product == null || unit == null || (unit).trim() == "" || source == null
       || source == "") {
       throw "Process program needs a product and identified result source";
     }
-    this.product = product;
-    this.unit = unit;
-    this.source = source;
   }
   public function seconds(operation:String):Float return switch operation {
     case "inspect-backplate", "inspect-cabinet": 2;
@@ -34,7 +29,7 @@ class CabinetProcessProgram {
     if (operation == "release-fixture") return [{id: "clamps-clear", minimum: 1, maximum: 1, nominal: 1}];
     if (operation == "inspect-backplate" || operation == "inspect-cabinet")
       return [{id: "visual-check", minimum: 1, maximum: 1, nominal: 1}];
-    var result:Array<CabinetProcessLimit> = [
+    final result:Array<CabinetProcessLimit> = [
       {id: "bus-voltage", minimum: 22.8, maximum: 25.2, nominal: 24},
       {id: "isolation-ohm", minimum: 1000000, maximum: 1000000000000.0, nominal: 10000000}
     ];
@@ -59,7 +54,7 @@ class CabinetProcessProgram {
    */
   public function evaluate(operation:String, sample:CabinetProcessSample, now:Float,
       generation:Int):CabinetProcessEvaluation {
-    var policy = limits(operation);
+    final policy = limits(operation);
     if (generation < 0 || sample == null || sample.unit != unit || sample.source != source
       || sample.clock != "cabinet-planning" || sample.operation != operation || sample.generation != generation
       || !Math.isFinite(now) || now < 0 || !Math.isFinite(sample.startedAt) || Math.abs(sample.startedAt - now) > 1e-9
@@ -67,7 +62,8 @@ class CabinetProcessProgram {
       || sample.values == null || sample.values.length != policy.length) {
       throw "Process result has wrong identity, generation, clock, start or duration/check count";
     }
-    var values:Map<String, Float> = [], failed:Array<String> = [];
+    final values:Map<String, Float> = [];
+    final failed:Array<String> = [];
     for (value in sample.values) {
       if (value == null || values.exists(value.id)
         || [for (limit in policy) if (limit.id == value.id) limit].length != 1) {
@@ -76,7 +72,7 @@ class CabinetProcessProgram {
       values.set(value.id, value.value);
     }
     for (limit in policy) {
-      var value = values.get(limit.id);
+      final value = values.get(limit.id);
       if (value == null || !Math.isFinite(value) || value < limit.minimum
         || value > limit.maximum) {
         failed.push(limit.id);

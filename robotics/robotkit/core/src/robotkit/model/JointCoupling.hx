@@ -13,13 +13,8 @@ import robotkit.model.EngineeringAssumptions.QuantityAssumption;
  */
 class JointCoupling {
   public var assumptions:Array<QuantityAssumption> = [];
-  public final id:String;
   /** Assumed engineering inputs carried from the model's source. */
   public var assumed:Array<String> = [];
-  public final leader:JointId;
-  public final follower:JointId;
-  public final ratio:Float;
-  public final offset:Float;
   /** Share of power passed from leader to follower or back, such as a lead screw's 0.4; 1 is lossless. */
   public var efficiency:Float = 1.0;
   /**
@@ -38,7 +33,7 @@ class JointCoupling {
   public var dampingRatio:Float = 0.0;
 
   public function setStiffnessLaw(law:PositionStiffness, joints:Array<Joint>):Void {
-    var envelope = stiffnessRange(law, joints);
+    final envelope = stiffnessRange(law, joints);
     stiffnessLaw = law;
     stiffness = envelope.minimum;
   }
@@ -46,7 +41,7 @@ class JointCoupling {
   /** Re-evaluate after joint-limit edits; a cached planning stiffness must remain conservative. */
   public function validateStiffnessLaw(joints:Array<Joint>):Void {
     if (stiffnessLaw == null) return;
-    var envelope = stiffnessRange(stiffnessLaw, joints);
+    final envelope = stiffnessRange(stiffnessLaw, joints);
     if (!(stiffness > 0.0) || stiffness > envelope.minimum)
       throw 'Coupling "$id" stiffness exceeds its travel envelope; reattach its stiffness law after editing joint limits';
   }
@@ -75,18 +70,14 @@ class JointCoupling {
    */
   public var drag:Float = 0.0;
 
-  public function new(id:String, leader:JointId, follower:JointId, ratio:Float, offset:Float) {
+  public function new(public final id:String, public final leader:JointId, public final follower:JointId,
+      public final ratio:Float, public final offset:Float) {
     if (id == null
       || id.trim() == "" || leader == null || leader.trim() == "" || follower == null
       || follower.trim() == "" || leader == follower || !Math.isFinite(ratio) || ratio == 0.0
       || !Math.isFinite(offset)) {
       throw "Joint coupling needs distinct joints, nonzero finite ratio and finite offset";
     }
-    this.id = id;
-    this.leader = leader;
-    this.follower = follower;
-    this.ratio = ratio;
-    this.offset = offset;
   }
 
   /**
@@ -94,16 +85,17 @@ class JointCoupling {
    * when there is none.
    */
   public static function cycleThrough(couplings:Array<JointCoupling>):Null<JointId> {
-    var state = new Map<JointId, Int>();
+    final state = Map<JointId, Int>();
     for (start in couplings) {
       if (state.get(start.follower) == 2) continue;
       // Iterative depth first from the follower back through its leaders; 1 is on the path, 2 is done.
-      var stack = [start.follower], cursor = [0];
+      final stack = [start.follower];
+      final cursor = [0];
       state.set(start.follower, 1);
       while (stack.length > 0) {
-        var joint = stack[stack.length - 1];
-        var leaders = [for (coupling in couplings) if (coupling.follower == joint) coupling.leader];
-        var at = cursor[cursor.length - 1];
+        final joint = stack[stack.length - 1];
+        final leaders = [for (coupling in couplings) if (coupling.follower == joint) coupling.leader];
+        final at = cursor[cursor.length - 1];
         if (at >= leaders.length) {
           state.set(joint, 2);
           stack.pop();
@@ -111,7 +103,8 @@ class JointCoupling {
           continue;
         }
         cursor[cursor.length - 1] = at + 1;
-        var leader = leaders[at], mark = state.get(leader);
+        final leader = leaders[at];
+        final mark = state.get(leader);
         if (mark == 1) return leader;
         if (mark == 2) continue;
         state.set(leader, 1);

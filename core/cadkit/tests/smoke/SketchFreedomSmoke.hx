@@ -10,42 +10,42 @@ import cadkit.sketch.SketchPoint;
  */
 class SketchFreedomSmoke {
   public static function run():Void {
-    var sketch = new ConstrainedSketch();
+    final sketch = ConstrainedSketch();
     rectangle(sketch);
-    var fixed = sketch.solve();
+    final fixed = sketch.solve();
     check(fixed.freePoints.length == 0 && fixed.freeEntities.length == 0,
       'a fully constrained rectangle has nothing free: ${fixed.freePoints} ${fixed.freeEntities}');
 
     // Without its height the rectangle stretches upwards: its top corners and the edges they touch move.
     sketch.removeConstraint("height");
-    var stretchy = sketch.solve();
+    final stretchy = sketch.solve();
     check(sorted(stretchy.freePoints) == "p2,p3", 'only the top corners are free: ${stretchy.freePoints}');
     check(sorted(stretchy.freeEntities) == "left,right,top", 'and the edges they touch: ${stretchy.freeEntities}');
 
     // A circle whose center is fixed but radius is not, and a point no constraint touches.
-    sketch.addPoint(new SketchPoint("c",
+    sketch.addPoint(SketchPoint("c",
       40, 0)).addEntity(SketchEntity.circle("ring", "c", 3)).addConstraint(SketchConstraint.fixed("pin-c",
-      "c")).addPoint(new SketchPoint("loose",
+      "c")).addPoint(SketchPoint("loose",
       60,
       5));
-    var mixed = sketch.solve();
+    final mixed = sketch.solve();
     check(!mixed.freePoints.contains("c") && mixed.freeEntities.contains("ring"),
       "a fixed center with a free radius: the circle is free, its center is not");
     check(mixed.freePoints.contains("loose"), "an unconstrained point is free");
 
     // A drag (no diagnosis) keeps the last answer; the solve on release finds it again.
-    var dragged = sketch.solve(mixed, null, false);
+    final dragged = sketch.solve(mixed, null, false);
     check(sorted(dragged.freePoints) == sorted(mixed.freePoints), 'a drag keeps what is free: ${dragged.freePoints}');
     sketch.addConstraint(SketchConstraint.radius("ring-r", "ring", 3));
-    var settled = sketch.solve(dragged);
+    final settled = sketch.solve(dragged);
     check(!settled.freeEntities.contains("ring"), "a radius fixes the circle");
   }
 
   static function rectangle(sketch:ConstrainedSketch):Void {
-    sketch.addPoint(new SketchPoint("p0", 0, 0)).addPoint(new SketchPoint("p1", 10.3,
-      0.2)).addPoint(new SketchPoint("p2",
+    sketch.addPoint(SketchPoint("p0", 0, 0)).addPoint(SketchPoint("p1", 10.3,
+      0.2)).addPoint(SketchPoint("p2",
       9.8,
-      5.1)).addPoint(new SketchPoint("p3",
+      5.1)).addPoint(SketchPoint("p3",
       0.1,
       4.8));
     sketch.addEntity(SketchEntity.line("bottom",
@@ -68,7 +68,7 @@ class SketchFreedomSmoke {
   }
 
   static function sorted(values:Array<String>):String {
-    var copy = values.copy();
+    final copy = values.copy();
     std.Comparison.sort(copy);
     return copy.join(",");
   }

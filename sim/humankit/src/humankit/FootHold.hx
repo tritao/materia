@@ -10,13 +10,11 @@ import haxeon.animation.rig.HumanBone;
  * legs are IK chains can hold its feet.
  */
 class FootHold {
-  final body:HumanBody;
   final enabled:Bool;
   final anchors:Array<Null<Array<Float>>> = [null, null];
   var lock:Float = 0.0;
 
-  public function new(body:HumanBody) {
-    this.body = body;
+  public function new(final body:HumanBody) {
     enabled = body.character.legsAreChains();
   }
 
@@ -32,15 +30,16 @@ class FootHold {
 
   /** Eases the hold toward what the pose asks for and reaches each held foot to its anchor. `kneeling` turns it off. */
   public function advance(seconds:Float, kneeling:Bool):Void {
-    var posture = body.posture;
+    final posture = body.posture;
     if (!enabled || !posture.lockFeet) return;
     // A kneel puts a foot behind the body and a knee on the floor, which a foot held where it stood would fight.
-    var share = kneeling ? 0.0 : body.walker.stanceShare();
+    final share = kneeling ? 0.0 : body.walker.stanceShare();
     var wanted = Math.max(0.0, Math.min(1.0, (share - posture.lockFrom) / posture.lockSpan));
     wanted = wanted * wanted * (3.0 - 2.0 * wanted);
-    var step = seconds / posture.lockSeconds;
+    final step = seconds / posture.lockSeconds;
     lock = Math.abs(wanted - lock) <= step ? wanted : lock + (wanted > lock ? step : -step);
-    var feet = [HumanBone.FootL, HumanBone.FootR], legs = [HumanLimb.LegL, HumanLimb.LegR];
+    final feet = [HumanBone.FootL, HumanBone.FootR];
+    final legs = [HumanLimb.LegL, HumanLimb.LegR];
     if (lock <= 1e-4) {
       for (side in 0...2) {
         if (anchors[side] != null) {
@@ -51,9 +50,9 @@ class FootHold {
       return;
     }
     for (side in 0...2) {
-      var foot = body.character.pose.bonePosition(feet[side]);
+      final foot = body.character.pose.bonePosition(feet[side]);
       if (foot == null) continue;
-      var here = body.toWorld(foot);
+      final here = body.toWorld(foot);
       var anchor = anchors[side];
       // Taken where the foot is now, as the hold begins; let go and taken again if the body has left it too far behind.
       if (anchor == null || distance(anchor, here) > posture.lockReach + 0.5 * (1.0 - lock)) {

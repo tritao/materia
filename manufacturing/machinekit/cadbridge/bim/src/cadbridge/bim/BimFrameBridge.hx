@@ -20,11 +20,11 @@ class BimFrameBridge {
 
   public static function registerHierarchy(building:Building, tree:FrameTree3):Void {
     if (building == null || tree == null) throw "BIM frame bridge requires a building and a frame tree";
-    tree.add(new FrameTransform3(frameName(":project"), frameName(":site"), Transform3.identity()));
-    tree.add(new FrameTransform3(frameName(":site"), frameName(building.id), Transform3.identity()));
+    tree.add(FrameTransform3(frameName(":project"), frameName(":site"), Transform3.identity()));
+    tree.add(FrameTransform3(frameName(":site"), frameName(building.id), Transform3.identity()));
     for (storey in building.storeys) {
-      final offset = Transform3.from(new Vec3(0.0, 0.0, LengthUnit.mmToMetres(storey.elevation)), Quat.identity());
-      tree.add(new FrameTransform3(frameName(building.id), frameName(storey.id), offset));
+      final offset = Transform3.from(Vec3(0.0, 0.0, LengthUnit.mmToMetres(storey.elevation)), Quat.identity());
+      tree.add(FrameTransform3(frameName(building.id), frameName(storey.id), offset));
     }
   }
 }

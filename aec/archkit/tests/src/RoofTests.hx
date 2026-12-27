@@ -12,14 +12,14 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   Expect.equal(roof.west, -500.0);
   Expect.equal(roof.east, 8500.0);
   Expect.equal(roof.peak(), 4240.0);
-  final cut = new Orthographic(model, Cut(false, 4000));
+  final cut = Orthographic(model, Cut(false, 4000));
   Expect.equal(cut.pick(2500, 4100) ?? "", "c1");
   Expect.that(cut.pick(2500, 3500) == null);
   Expect.equal(cut.pick(-300, 2950) ?? "", "c1");
-  Expect.equal(new Orthographic(model, Cut(true, 2500)).pick(3000, 4100) ?? "", "c1");
-  Expect.that(new Orthographic(model, Cut(true, 500)).pick(3000, 4100) == null);
-  Expect.equal(new Orthographic(model, Exterior(West)).pick(-2500, 4100) ?? "", "c1");
-  Expect.equal(new Orthographic(model, Exterior(East)).pick(2500, 4100) ?? "", "c1");
+  Expect.equal(Orthographic(model, Cut(true, 2500)).pick(3000, 4100) ?? "", "c1");
+  Expect.that(Orthographic(model, Cut(true, 500)).pick(3000, 4100) == null);
+  Expect.equal(Orthographic(model, Exterior(West)).pick(-2500, 4100) ?? "", "c1");
+  Expect.equal(Orthographic(model, Exterior(East)).pick(2500, 4100) ?? "", "c1");
   final page = archkit.Sheets.compose(plan, "f1").unwrap();
   Expect.that(drawingkit.SheetSvg.render(page).unwrap().contains("<polygon"));
 }
@@ -76,13 +76,13 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   Expect.equal(long[2].u, 5500.0);
   final short = surface.section(false, 4000);
   Expect.equal(short.length, 3);
-  final offset = new Orthographic(plan.building, Cut(false, 500));
+  final offset = Orthographic(plan.building, Cut(false, 500));
   Expect.equal(offset.pick(2500, 3300) ?? "", "c1");
   Expect.that(offset.pick(2500, 4100) == null);
-  final front = new Orthographic(plan.building, Exterior(South));
+  final front = Orthographic(plan.building, Exterior(South));
   Expect.equal(front.pick(4000, 3500) ?? "", "c1");
   Expect.that(front.pick(0, 3900) == null);
-  Expect.equal(new Orthographic(plan.building, Exterior(North)).pick(-4000, 4100) ?? "", "c1");
+  Expect.equal(Orthographic(plan.building, Exterior(North)).pick(-4000, 4100) ?? "", "c1");
   Expect.that(RoofEdit.save(plan, "10", "hip", "x", 0, 200, 400).isErr());
   Expect.that(RoofEdit.save(plan, "10", "hip", "x", -30, 200, 400).isErr());
 }
@@ -107,15 +107,15 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   final roof = plan.building.roofs[0];
   Expect.equal(roof.perimeters[0].signedArea, 40000000.0);
   final east = level.walls.find(w -> w.face == "east");
-  if (east == null) throw new Exception("Missing east wall");
-  final side = new Orthographic(plan.building, Exterior(East));
+  if (east == null) throw Exception("Missing east wall");
+  final side = Orthographic(plan.building, Exterior(East));
   Expect.equal(side.faces.count(f -> f.id == east.id), 1);
   Expect.equal(side.pick(2500, 3500) ?? "", east.id);
   Expect.equal(side.pick(2500, 4100) ?? "", "c1");
-  final end = new Orthographic(plan.building, Cut(false, 8000));
+  final end = Orthographic(plan.building, Cut(false, 8000));
   Expect.equal(end.pick(2500, 4039) ?? "", east.id);
   Expect.equal(end.pick(2500, 4041) ?? "", "c1");
-  final transverse = new Orthographic(plan.building, Cut(true, 2500));
+  final transverse = Orthographic(plan.building, Cut(true, 2500));
   Expect.equal(transverse.pick(8050, 3700) ?? "", east.id);
   Expect.that(transverse.pick(7800, 3700) == null);
   final flat = RoofEdit.save(plan, "10", "flat", "x", 0, 200, 400).unwrap();
@@ -138,10 +138,10 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
 @:test function valleyCuts():Void {
   final plan = Plan.load(Embed.text("../../examples/valley.hxon")).unwrap();
   final roof = plan.building.roofs[0];
-  final east = new Orthographic(plan.building, Cut(false, 6000));
+  final east = Orthographic(plan.building, Cut(false, 6000));
   Expect.equal(east.pick(2000, 3900) ?? "", "c1");
   Expect.that(east.pick(6000, 3900) == null);
-  final fold = new Orthographic(plan.building, Cut(false, 3000));
+  final fold = Orthographic(plan.building, Cut(false, 3000));
   Expect.equal(fold.pick(3000, 3500) ?? "", "c1");
   Expect.that(fold.pick(3000, 3900) == null);
   final changed = Plan.load(plan.binding.document.source.replace("y = 4m\n      width = 4m",
@@ -174,7 +174,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
       Expect.equal(ring.trim[0].volume(), (9000.0 * 9000 - 8700.0 * 8700 + 3300.0 * 3300 - 3000.0 * 3000) * 600);
     }
     Expect.equal(roof.surface.sections(true, 4000).length, 2);
-    final cut = new Orthographic(built, Cut(true, 4000));
+    final cut = Orthographic(built, Cut(true, 4000));
     Expect.equal(cut.faces.count(f -> f.id == roof.spec.id), 2);
     Expect.that(!cut.faces.exists(f -> f.id == roof.spec.id && f.contains(4000, 3300)));
     if (form == "hip") {
@@ -199,7 +199,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   final built = RoofEdit.save(plan, "2", "hip", "x", 40, 200, 0).unwrap().building;
   final roof = built.roofs[0];
   Expect.equal(roof.volume(), 22000000.0 * 200);
-  final cut = new Orthographic(built, Cut(true, 1500));
+  final cut = Orthographic(built, Cut(true, 1500));
   Expect.equal(cut.faces.count(f -> f.id == roof.spec.id), 2);
   Expect.that(cut.pick(1500, 3300) == null);
   Expect.equal(cut.pick(4000, 3500) ?? "", roof.spec.id);
@@ -211,18 +211,18 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   final roof = plan.building.roofs[0];
   Expect.equal(roof.ends.length, 4);
   final east = roof.ends.find(e -> e.face == "east");
-  if (east == null) throw new Exception("Missing east end");
+  if (east == null) throw Exception("Missing east end");
   final mixed = RoofEdit.toggleEnd(plan, "c1", east).unwrap();
   final shaped = mixed.building.roofs[0];
   Expect.that(shaped.ends.exists(e -> e.face == "east" && e.gableId != null));
   Expect.that(RoofEdit.toggleEnd(mixed, "c1", east).isErr());
-  Expect.equal(new Orthographic(mixed.building, Cut(false, 8000)).pick(2500, 4100) ?? "", "c1");
-  Expect.that(new Orthographic(mixed.building, Cut(false, 0)).pick(2500, 4100) == null);
-  Expect.that(new Orthographic(mixed.building, Exterior(East)).pick(2500, 3500) != "c1");
-  Expect.equal(new Orthographic(mixed.building, Exterior(West)).pick(-2500, 3500) ?? "", "c1");
+  Expect.equal(Orthographic(mixed.building, Cut(false, 8000)).pick(2500, 4100) ?? "", "c1");
+  Expect.that(Orthographic(mixed.building, Cut(false, 0)).pick(2500, 4100) == null);
+  Expect.that(Orthographic(mixed.building, Exterior(East)).pick(2500, 3500) != "c1");
+  Expect.equal(Orthographic(mixed.building, Exterior(West)).pick(-2500, 3500) ?? "", "c1");
   final reopened = Plan.load(mixed.binding.document.source.replace("width = 8m", "width = 9m")).unwrap();
   final moved = reopened.building.roofs[0].ends.find(e -> e.face == "east");
-  if (moved == null) throw new Exception("Lost end");
+  if (moved == null) throw Exception("Lost end");
   Expect.equal(moved.at, 9500.0);
   final restored = RoofEdit.toggleEnd(reopened, "c1", moved).unwrap();
   Expect.that(!restored.building.roofs[0].ends.exists(e -> e.gableId != null));
@@ -252,7 +252,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   final roof = mixed.building.roofs[0];
   Expect.equal(roof.volume(), 65000000.0 * 200);
   Expect.that(roof.surface.edges.exists(edge -> edge.kind == Valley));
-  Expect.equal(new Orthographic(mixed.building, Cut(true, 8000)).pick(2000, 3900) ?? "", "c1");
+  Expect.equal(Orthographic(mixed.building, Cut(true, 8000)).pick(2000, 3900) ?? "", "c1");
   Expect.that(Plan.load(mixed.binding.document.source.replace('face = "north"', 'face = "unknown"')).isErr());
 }
 
@@ -260,7 +260,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   final plan = RoofEdit.save(studio(), "10", "hip", "x", 40, 200, 400).unwrap();
   function south(p:Plan):bimkit.core.RoofEnd {
     final end = p.building.roofs[0].ends.find(e -> e.face == "south");
-    if (end == null) throw new Exception("Missing south edge");
+    if (end == null) throw Exception("Missing south edge");
     return end;
   }
   Expect.that(RoofEdit.setPitch(plan, "c1", south(plan), 0).isErr());
@@ -269,7 +269,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   // 6000 mm at 80% and 40% splits into runs of 2000 and 4000.
   Expect.equal(roof.peak(), 4640.0);
   Expect.that(roof.surface.vertices.exists(v -> v.y == 1500 && v.z == 4440));
-  Expect.equal(new Orthographic(mixed.building, Cut(false, 4000)).pick(1500, 4500) ?? "", "c1");
+  Expect.equal(Orthographic(mixed.building, Cut(false, 4000)).pick(1500, 4500) ?? "", "c1");
   Expect.that(RoofEdit.setPitch(mixed, "c1", south(plan), 60).isErr());
   final resized = Plan.load(mixed.binding.document.source.replace("depth = 5m", "depth = 6m")).unwrap();
   Expect.equal(south(resized).slope?.pitch ?? 0, 80);
@@ -290,7 +290,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
 @:test function asymmetricWings():Void {
   final plan = Plan.load(Embed.text("../../examples/valley.hxon")).unwrap();
   final north = plan.building.roofs[0].ends.find(e -> e.face == "north");
-  if (north == null) throw new Exception("Missing north end");
+  if (north == null) throw Exception("Missing north end");
   final mixed = RoofEdit.setPitch(plan, "c1", north, 53).unwrap();
   final roof = mixed.building.roofs[0];
   Expect.that(Math.abs(roof.volume() - plan.building.roofs[0].volume()) < 0.01);
@@ -310,7 +310,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
 
 function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   final edge = p.building.roofs[0].ends.find(e -> e.face == face);
-  if (edge == null) throw new Exception("Missing edge " + face);
+  if (edge == null) throw Exception("Missing edge " + face);
   return edge;
 }
 
@@ -385,13 +385,13 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   Expect.equal(roof.layers.length, 3);
   Expect.equal(roof.layers[1].offset, 50.0);
   Expect.equal(roof.layers[1].volume, 9000.0 * 6000 * 140);
-  final cut = new Orthographic(p.building, Cut(false, 5000));
+  final cut = Orthographic(p.building, Cut(false, 5000));
   final faces = cut.faces.filter(f -> f.id == "c1");
   Expect.equal(faces.length, 3);
   Expect.equal(faces[1].layer?.material ?? "", "Insulation");
   Expect.that(faces[0].contains(2500, 4050) && faces[1].contains(2500, 4100) && faces[2].contains(2500, 4235));
   Expect.equal(cut.pick(2500, 4100) ?? "", "c1");
-  Expect.equal(new Orthographic(p.building, Exterior(East)).faces.count(f -> f.id == "c1"), 1);
+  Expect.equal(Orthographic(p.building, Exterior(East)).faces.count(f -> f.id == "c1"), 1);
   Expect.that(archkit.Sheets.compose(p, "f1").isOk());
   final changed = p.setLength("e4", "thickness", 180).unwrap();
   Expect.equal(changed.building.roofs[0].peak(), roof.peak() + 40);
@@ -409,18 +409,19 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   final plan = Plan.load(Embed.text("../../examples/roof-trim.hxon")).unwrap();
   final roof = plan.building.roofs[0];
   Expect.equal(roof.trim.length, 2);
-  final fascia = roof.trim[0], soffit = roof.trim[1];
+  final fascia = roof.trim[0];
+  final soffit = roof.trim[1];
   Expect.that(Math.abs(fascia.volume() - (9040.0 * 6040 - 9000.0 * 6000) * 240) < 0.1);
   Expect.that(Math.abs(soffit.volume() - (9000.0 * 6000 - 8200.0 * 5200 + 4 * 400 * 160 / 2) * 16) < 0.1);
-  final cut = new Orthographic(plan.building, Cut(false, 4000));
+  final cut = Orthographic(plan.building, Cut(false, 4000));
   Expect.equal(soffit.prisms.length, 4);
-  Expect.equal(new Orthographic(plan.building, Cut(false, -95)).pick(-200, 2900) ?? "", "c1");
+  Expect.equal(Orthographic(plan.building, Cut(false, -95)).pick(-200, 2900) ?? "", "c1");
   Expect.equal(cut.pick(-510, 2810) ?? "", "c1");
   Expect.equal(cut.pick(-300, 2830) ?? "", "c1");
   final sloped = Plan.load(plan.binding.document.source.replace('"horizontal"', '"sloped"')).unwrap();
-  final rake = new Orthographic(sloped.building, Cut(false, 4000));
+  final rake = Orthographic(sloped.building, Cut(false, 4000));
   Expect.that(rake.pick(-300, 2830) == null && rake.pick(-300, 2910) == "c1");
-  final q = new bimkit.core.QuantitySchedule(plan.building).summarize(new bimkit.core.QuantityQuery(category: Roofs));
+  final q = bimkit.core.QuantitySchedule(plan.building).summarize(bimkit.core.QuantityQuery(category: Roofs));
   Expect.that(Math.abs(q.total.roofProjectedM2 - 54) < 0.0001);
   Expect.that(Math.abs(q.total.knownKg - (fascia.volume() * 390 + soffit.volume() * 520) / 1e9) < 0.0001);
   Expect.that(archkit.Sheets.compose(plan, "f1").isOk());
@@ -446,18 +447,19 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   final plan = Plan.load(source).unwrap();
   final roof = plan.building.roofs[0];
   Expect.equal(roof.trim.length, 4);
-  final gutter = roof.trim[2], pipe = roof.trim[3];
+  final gutter = roof.trim[2];
+  final pipe = roof.trim[3];
   Expect.equal(gutter.runs.length, 2);
   Expect.equal(pipe.prisms.length, 8);
   final south = gutter.runs.find(r -> r.centre < 0);
   Expect.equal(south?.outlet ?? -1.0, 150.0);
-  final cut = new Orthographic(plan.building, Cut(false, 5000));
+  final cut = Orthographic(plan.building, Cut(false, 5000));
   Expect.equal(cut.pick(-590, 2936) ?? "", "c1");
   Expect.that(cut.pick(-590, 2960) == null);
-  final outlet = new Orthographic(plan.building, Cut(false, 150));
+  final outlet = Orthographic(plan.building, Cut(false, 150));
   Expect.that(outlet.pick(-590, 2936) == null && outlet.pick(-165, 400) == null);
   Expect.equal(outlet.pick(-126, 400) ?? "", "c1");
-  final q = new bimkit.core.QuantitySchedule(plan.building).summarize(new bimkit.core.QuantityQuery(category: Roofs));
+  final q = bimkit.core.QuantitySchedule(plan.building).summarize(bimkit.core.QuantityQuery(category: Roofs));
   final kg = (roof.trim[0].volume() * 390 + roof.trim[1].volume() * 520 + (gutter.volume() + pipe.volume()) * 2700)
     / 1e9;
   Expect.that(Math.abs(q.total.knownKg - kg) < 0.0001);
@@ -485,15 +487,15 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   final roof = p.building.roofs[0];
   Expect.equal(roof.netArea, 52320000.0);
   for (part in roof.layers) Expect.equal(part.volume, 52320000.0 * part.layer.thickness);
-  final cut = new Orthographic(p.building, Cut(false, 5000));
+  final cut = Orthographic(p.building, Cut(false, 5000));
   Expect.that(cut.pick(1200, 3600) == null);
   Expect.equal(cut.pick(1200, 3750) ?? "", "c2");
   Expect.equal(cut.pick(530, 3410) ?? "", "c2");
-  final cross = new Orthographic(p.building, Cut(true, 1200));
+  final cross = Orthographic(p.building, Cut(true, 1200));
   Expect.that(cross.pick(5000, 3600) == null);
   Expect.equal(cross.pick(5000, 3750) ?? "", "c2");
   Expect.equal(cross.pick(4000, 3600) ?? "", "c1");
-  final q = new bimkit.core.QuantitySchedule(p.building).summarize(new bimkit.core.QuantityQuery(category: Roofs));
+  final q = bimkit.core.QuantitySchedule(p.building).summarize(bimkit.core.QuantityQuery(category: Roofs));
   Expect.that(Math.abs(q.total.roofSurfaceM2 - 3 * 52.32 * Math.sqrt(1.16)) < 0.00001);
   Expect.that(Math.abs(q.total.knownKg - (roof.trim[0].volume() * 2700 + roof.trim[1].volume() * 2500) / 1e9)
     < 0.00001);
@@ -505,7 +507,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   Expect.that(RoofEdit.addSkylight(p, "c1", -10000, 1100).isErr());
   final moved = p.setLength("c2", "x", 4000).unwrap();
   final steep = RoofEdit.save(moved, "10", "gable", "x", 60, 200, 400).unwrap();
-  Expect.equal(new Orthographic(steep.building, Cut(false, 4000)).pick(1200, 4015) ?? "", "c2");
+  Expect.equal(Orthographic(steep.building, Cut(false, 4000)).pick(1200, 4015) ?? "", "c2");
   final hip = RoofEdit.save(moved, "10", "hip", "x", 40, 200, 400).unwrap();
   Expect.that(RoofEdit.addSkylight(hip, "c1", 1200, 1200).isErr());
   final added = RoofEdit.addSkylight(p, "c1", 2000, 1200).unwrap();
@@ -525,16 +527,16 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   Expect.equal(roof.netArea, 81000000.0);
   for (part in roof.layers) Expect.equal(part.volume, 81000000.0 * part.layer.thickness);
   Expect.equal(roof.trim.length, 4);
-  final cut = new Orthographic(p.building, Cut(false, 5000));
+  final cut = Orthographic(p.building, Cut(false, 5000));
   Expect.that(cut.pick(1200, 3880) == null);
   Expect.equal(cut.pick(360, 4200) ?? "", "c2");
   Expect.equal(cut.pick(1200, 5300) ?? "", "c2");
   Expect.equal(cut.pick(2050, 4650) ?? "", "c2");
-  final cross = new Orthographic(p.building, Cut(true, 1200));
+  final cross = Orthographic(p.building, Cut(true, 1200));
   Expect.equal(cross.pick(4050, 4450) ?? "", "c2");
   Expect.that(cross.pick(5000, 3880) == null);
   Expect.equal(cross.pick(3900, 3880) ?? "", "c1");
-  final q = new bimkit.core.QuantitySchedule(p.building).summarize(new bimkit.core.QuantityQuery(category: Roofs));
+  final q = bimkit.core.QuantitySchedule(p.building).summarize(bimkit.core.QuantityQuery(category: Roofs));
   Expect.that(Math.abs(q.total.roofSurfaceM2 - (3 * 81.0 * Math.sqrt(1.36) + 3.6 * Math.sqrt(1.1225))) < 0.00001);
   final densities = [390, 500, 2700, 2500];
   var kg = 0.0;
@@ -552,12 +554,12 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   final hip = RoofEdit.save(moved, "10", "hip", "x", 40, 200, 400).unwrap();
   Expect.equal(hip.building.roofs[0].openings[0].left(), 3000.0);
   final north = p.setLength("c2", "y", 7200).unwrap();
-  Expect.equal(new Orthographic(north.building, Cut(false, 5000)).pick(8040, 4200) ?? "", "c2");
+  Expect.equal(Orthographic(north.building, Cut(false, 5000)).pick(8040, 4200) ?? "", "c2");
   for (form in ["shed", "flat"]) {
     final changed = Plan.load(source.replace('form = "gable"\n      pitch = 35',
       'form = "' + form + '"\n      pitch = 35')).unwrap();
     final z = form == "flat" ? 4950 : 5265;
-    Expect.equal(new Orthographic(changed.building, Cut(false, 5000)).pick(1200, z) ?? "", "c2");
+    Expect.equal(Orthographic(changed.building, Cut(false, 5000)).pick(1200, z) ?? "", "c2");
   }
   final bare = RoofEdit.removeDormer(p, "c2").unwrap();
   Expect.equal(bare.building.roofs[0].netArea, 84600000.0);
@@ -570,25 +572,26 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 @:test function dormerValleys():Void {
   final source = Embed.text("../../examples/dormers.hxon");
   final plan = Plan.load(source).unwrap();
-  final roof = plan.building.roofs[0], cut = roof.openings[0];
+  final roof = plan.building.roofs[0];
+  final cut = roof.openings[0];
   final apex = 300 + 1570 / 0.6;
   Expect.equal(cut.outline.length, 5);
   Expect.that(Math.abs(cut.north() - apex) < 0.00001);
   Expect.that(cut.contains(5000, 2800) && !cut.contains(4050, 2800));
   Expect.that(Math.abs(roof.netArea - (84600000 - 2000 * 1470 / 0.6)) < 0.001);
   for (part in roof.layers) Expect.that(Math.abs(part.volume - roof.netArea * part.layer.thickness) < 0.001);
-  final long = new Orthographic(plan.building, Cut(false, 5000));
+  final long = Orthographic(plan.building, Cut(false, 5000));
   // No rear wall at the nominal end. The inner roof remains open to the valley.
   Expect.that(long.pick(2050, 4650) == null && long.pick(2800, 4780) == null);
   Expect.equal(long.pick(2800, 4950) ?? "", "c2");
   Expect.equal(long.pick(3200, 5080) ?? "", "c1");
-  final cross = new Orthographic(plan.building, Cut(true, 2800));
+  final cross = Orthographic(plan.building, Cut(true, 2800));
   Expect.equal(cross.pick(4050, 4800) ?? "", "c1");
   Expect.that(cross.pick(5000, 4800) == null);
   Expect.equal(cross.pick(5000, 4950) ?? "", "c2");
   Expect.that(roof.trim.exists(t -> t.id == "c2:derived:fascia" && t.volume() > 0));
   Expect.that(roof.trim.exists(t -> t.id == "c2:derived:flashing" && t.volume() > 0));
-  final q = new bimkit.core.QuantitySchedule(plan.building).summarize(new bimkit.core.QuantityQuery(category: Roofs));
+  final q = bimkit.core.QuantitySchedule(plan.building).summarize(bimkit.core.QuantityQuery(category: Roofs));
   final projected = 2300 * (150 + (1570 - 115) / 0.6) / 1e6;
   Expect.that(Math.abs(q.total.roofProjectedM2 - 3 * roof.netArea / 1e6 - projected) < 0.00001);
   Expect.that(Math.abs(q.total.roofSurfaceM2 - 3 * roof.netArea / 1e6 * Math.sqrt(1.36) - projected * Math.sqrt(1.04))
@@ -622,7 +625,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   final net = 54000000.0 - 600 * 450 - Math.PI * (125 * 125 + 55 * 55);
   Expect.that(Math.abs(roof.netArea - net) < 0.00001);
   for (part in roof.layers) Expect.that(Math.abs(part.volume - net * part.layer.thickness) < 0.001);
-  final cut = new Orthographic(p.building, Cut(true, 1600));
+  final cut = Orthographic(p.building, Cut(true, 1600));
   Expect.that(cut.pick(5000, 3800) == null && cut.pick(5000, 5200) == null);
   Expect.equal(cut.pick(4750, 3800) ?? "", "c2");
   Expect.equal(cut.pick(4675, 5200) ?? "", "c2");
@@ -632,11 +635,11 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   Expect.equal(cut.pick(2450, 4491) ?? "", "c3");
   Expect.that(cut.pick(3400, 3800) == null && cut.pick(3400, 4500) == null);
   Expect.equal(cut.pick(3454, 4400) ?? "", "c4");
-  final chord = new Orthographic(p.building, Cut(false, 3433));
+  final chord = Orthographic(p.building, Cut(false, 3433));
   Expect.equal(chord.pick(1645, 3810) ?? "", "c1");
   Expect.equal(chord.pick(1643, 3810) ?? "", "c4");
   Expect.that(chord.pick(1630, 3810) == null);
-  final q = new bimkit.core.QuantitySchedule(p.building).summarize(new bimkit.core.QuantityQuery(category: Roofs));
+  final q = bimkit.core.QuantitySchedule(p.building).summarize(bimkit.core.QuantityQuery(category: Roofs));
   Expect.that(Math.abs(q.total.roofSurfaceM2 - 3 * net * Math.sqrt(1.16) / 1e6) < 0.00001);
   var mass = 0.0;
   for (part in roof.trim) {
@@ -671,19 +674,20 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 @:test function flatRoofParapets():Void {
   final source = Embed.text("../../examples/parapet.hxon");
   final plan = Plan.load(source).unwrap();
-  final roof = plan.building.roofs[0], wall = roof.trim[0];
+  final roof = plan.building.roofs[0];
+  final wall = roof.trim[0];
   Expect.equal(wall.panels.faces.length, 4);
   Expect.equal(wall.panels.peak, 3200.0);
   Expect.equal(wall.volume(), (8200.0 * 5200 - 7900.0 * 4900) * 600);
-  Expect.equal(new Orthographic(plan.building, Cut(false, 4000)).pick(0, 3500) ?? "", "c1");
-  final q = new bimkit.core.QuantitySchedule(plan.building).summarize(new bimkit.core.QuantityQuery(category: Roofs));
+  Expect.equal(Orthographic(plan.building, Cut(false, 4000)).pick(0, 3500) ?? "", "c1");
+  final q = bimkit.core.QuantitySchedule(plan.building).summarize(bimkit.core.QuantityQuery(category: Roofs));
   Expect.that(Math.abs(q.total.knownKg - wall.volume() * 2200 / 1e9) < 0.001);
   Expect.that(Math.abs(q.total.roofProjectedM2 - 42.64) < 0.001);
   Expect.equal(archkit.MaterialLibrary.users(plan, "f6"), 1);
   Expect.that(archkit.Sheets.compose(plan, "f1").isOk());
   final open = archkit.Authoring.roofTrim(plan, "c1", "parapetOpen", Text("south")).unwrap();
   Expect.equal(open.building.roofs[0].trim[0].volume(), wall.volume() - 7900.0 * 150 * 600);
-  Expect.that(new Orthographic(open.building, Cut(false, 4000)).pick(0, 3500) == null);
+  Expect.that(Orthographic(open.building, Cut(false, 4000)).pick(0, 3500) == null);
   final moved = RoofEdit.setOverhang(open, "c1", roofEdge(open, "north"), 300).unwrap();
   Expect.equal(moved.building.roofs[0].trim[0].volume(),
     open.building.roofs[0].trim[0].volume() + 2.0 * 300 * 150 * 600);
@@ -702,22 +706,25 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
 
 @:test function parapetScuppers():Void {
   final source = Embed.text("../../examples/scuppers.hxon");
-  final plan = Plan.load(source).unwrap(), roof = plan.building.roofs[0];
-  final box = roof.trim[0], pipe = roof.trim[1], wall = roof.trim[2];
+  final plan = Plan.load(source).unwrap();
+  final roof = plan.building.roofs[0];
+  final box = roof.trim[0];
+  final pipe = roof.trim[1];
+  final wall = roof.trim[2];
   Expect.equal(box.runs.length, 1);
   final run = box.runs[0];
   Expect.equal(run.edge, "south");
-  final at = run.outlet ?? throw new Exception("Missing outlet");
+  final at = run.outlet ?? throw Exception("Missing outlet");
   Expect.equal(at, (run.start + run.end) / 2);
   Expect.equal(pipe.prisms.length, 4);
   Expect.equal(wall.prisms.length, 1);
   Expect.equal(wall.panels.faces.length, 3);
-  final section = new Orthographic(plan.building, Cut(false, (at).toInt()));
+  final section = Orthographic(plan.building, Cut(false, (at).toInt()));
   Expect.that(section.pick(-25, 3240) == null);
   Expect.equal(section.pick(-25, 3300) ?? "", "c1");
   final solid = Plan.load(Embed.text("../../examples/parapet.hxon")).unwrap().building.roofs[0].trim[0];
   Expect.equal(solid.volume() - wall.volume(), 140.0 * 90 * 150);
-  final q = new bimkit.core.QuantitySchedule(plan.building).summarize(new bimkit.core.QuantityQuery(category: Roofs));
+  final q = bimkit.core.QuantitySchedule(plan.building).summarize(bimkit.core.QuantityQuery(category: Roofs));
   Expect.that(Math.abs(q.total.knownKg - wall.volume() * 2200 / 1e9) < 0.001);
   Expect.that(Math.abs(q.total.roofProjectedM2 - 42.64) < 0.001);
   final every = archkit.Authoring.roofTrim(plan, "c1", "scupperEdge", Text("all")).unwrap();

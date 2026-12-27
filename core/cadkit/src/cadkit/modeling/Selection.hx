@@ -12,16 +12,14 @@ import std.collections.ReadonlyArray;
  * Terminal values are independent owners. Close selections even after unique()/all().
  */
 class Selection implements std.Disposable {
-  private var values:Array<Shape>;
   private var closed:Bool;
 
-  public function new(values:Array<Shape>) {
-    this.values = values;
+  public function new(private var values:Array<Shape>) {
     closed = false;
   }
 
   public static function from(shape:Shape, kind:CadKit.ShapeKind):Selection {
-    var result = new Selection([]);
+    final result = Selection([]);
     try {
       for (i in 0...shape.subshapeCount(kind)) result.appendOwned(shape.subshape(kind, i));
       return result;
@@ -33,11 +31,11 @@ class Selection implements std.Disposable {
 
   public static function history(operation:Null<Operation>,
       kind:CadKit.ShapeKind, relation:CadKit.HistoryRelation):Selection {
-    var result = new Selection([]);
+    final result = Selection([]);
     if (operation == null) return result;
     try {
       for (i in 0...operation.historyCount(relation)) {
-        var target = operation.historyTargetAt(relation, i);
+        final target = operation.historyTargetAt(relation, i);
         defer target.close();
         if (target.kind() == kind) result.appendOwned(target.cloneShape());
         else for (j in 0...target.subshapeCount(kind)) result.appendOwned(target.subshape(kind, j));
@@ -86,7 +84,7 @@ class Selection implements std.Disposable {
 
   public function all():Array<Shape> {
     check();
-    var result:Array<Shape> = [];
+    final result:Array<Shape> = [];
     try {
       for (value in values) result.push(value.cloneShape());
       return result;
@@ -98,9 +96,9 @@ class Selection implements std.Disposable {
 
   public function unique():Shape {
     check();
-    if (values.length == 0) throw new SelectionError(SelectionErrorKind.Empty, "selection matched no topology");
+    if (values.length == 0) throw SelectionError(SelectionErrorKind.Empty, "selection matched no topology");
     if (values.length != 1) {
-      throw new SelectionError(SelectionErrorKind.Ambiguous,
+      throw SelectionError(SelectionErrorKind.Ambiguous,
         "selection matched multiple topology elements");
     }
     return values[0].cloneShape();
@@ -114,8 +112,8 @@ class Selection implements std.Disposable {
 
   public function filter(predicate:(Shape) -> Bool):Selection {
     check();
-    var keep:Array<Shape> = [];
-    var reject:Array<Shape> = [];
+    final keep:Array<Shape> = [];
+    final reject:Array<Shape> = [];
     // Evaluate before releasing anything: a throwing predicate leaves selection intact.
     for (value in values) {
       if (predicate(value)) keep.push(value);
@@ -162,7 +160,7 @@ class Selection implements std.Disposable {
   public static function center(shape:Shape):Vector {
     if (shape.kind() == CadKit.ShapeKind.Face) return Vector.fromNative(shape.center());
     if (shape.kind() == CadKit.ShapeKind.Vertex) return Vector.fromNative(shape.position());
-    var bounds = shape.bounds();
+    final bounds = shape.bounds();
     return Vector.fromNative(bounds.get_min()).add(Vector.fromNative(bounds.get_max())).scale(0.5);
   }
 
@@ -175,9 +173,9 @@ class Selection implements std.Disposable {
 
   public function sortBy(key:(Shape) -> Float):Selection {
     check();
-    var records:Array<{shape:Shape, key:Float, index:Int}> = [];
+    final records:Array<{shape:Shape, key:Float, index:Int}> = [];
     for (i in 0...values.length) {
-      var k = key(values[i]);
+      final k = key(values[i]);
       if (!Math.isFinite(k)) throw "selection sort key must be finite";
       records.push({shape: values[i], key: k, index: i});
     }
@@ -204,7 +202,7 @@ class Selection implements std.Disposable {
     if (!Math.isFinite(tolerance) || tolerance < 0) throw "invalid selection tolerance";
     sortByAxis(axis);
     if (values.length == 0) return this;
-    var target = center(values[maximum ? values.length - 1 : 0]).subtract(axis.origin).dot(axis.direction);
+    final target = center(values[maximum ? values.length - 1 : 0]).subtract(axis.origin).dot(axis.direction);
     return filter(s -> {
       return Math.abs(center(s).subtract(axis.origin).dot(axis.direction) - target) <= tolerance;
     });
@@ -213,13 +211,13 @@ class Selection implements std.Disposable {
   public function groupBy(key:(Shape) -> Float, tolerance:Float = 0.000001):Array<Selection> {
     if (!Math.isFinite(tolerance) || tolerance < 0) throw "invalid grouping tolerance";
     sortBy(key);
-    var groups:Array<Selection> = [];
+    final groups:Array<Selection> = [];
     var anchor = 0.0;
     try {
       for (value in values) {
-        var k = key(value);
+        final k = key(value);
         if (groups.length == 0 || Math.abs(k - anchor) > tolerance) {
-          groups.push(new Selection([]));
+          groups.push(Selection([]));
           anchor = k;
         }
         groups[groups.length - 1].appendOwned(value.cloneShape());
@@ -233,7 +231,7 @@ class Selection implements std.Disposable {
 
   public function children(kind:CadKit.ShapeKind):Selection {
     check();
-    var result = new Selection([]);
+    final result = Selection([]);
     try {
       for (value in values) {
         for (i in 0...value.subshapeCount(kind)) result.appendOwned(value.subshape(kind, i));
@@ -247,11 +245,11 @@ class Selection implements std.Disposable {
 
   public function edgeValues():Array<Edge> {
     check();
-    var result:Array<Edge> = [];
+    final result:Array<Edge> = [];
     try {
       for (value in values) {
         if (value.kind() != CadKit.ShapeKind.Edge) throw "finishing selection must contain edges";
-        result.push(new Edge(value.cloneShape()));
+        result.push(Edge(value.cloneShape()));
       }
       return result;
     } catch (error:Exception) {

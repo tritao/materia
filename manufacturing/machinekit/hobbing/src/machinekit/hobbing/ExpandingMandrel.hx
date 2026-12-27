@@ -74,11 +74,11 @@ class ExpandingMandrel extends MachineComponent {
     // Roundness of the clamped sleeve OD; the cup copies it at about 0.95 um/um (fem/README case 2).
     P.quantity("clampedRoundness", 0.0015, "mm")
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.expanding-mandrel",
+    return recipe.get(() -> ComponentType("machinekit.hobbing.expanding-mandrel",
       parameters(),
-      v -> new ExpandingMandrel(v))
+      v -> ExpandingMandrel(v))
       .numbered(v -> 'MANDREL-ASSUMED-D${Dimension.format(v.number("outside"))}-E${Dimension.format(v.number("expansion"))}')
       .procured(_ -> NotSupplied).requiringInputs(["outside", "bore", "height", "workSeat", "expansion"], [
         "oilPressure",
@@ -90,14 +90,14 @@ class ExpandingMandrel extends MachineComponent {
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("HYDRAULIC-MANDREL-59", "Hydraulic expanding mandrel (reference envelope)", "steel", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v,
       [
         {name: "eccentricity", unit: "mm"},
@@ -131,10 +131,10 @@ class ExpandingMandrel extends MachineComponent {
     // Separate axial envelopes preserve real external shoulders. A single hull
     // bridges the large base to the sleeve cap and invents material at the cut.
     // Internal bores/oil cavities remain conservatively filled in collision only.
-    var hulls:Array<Array<Float>> = [],
-      r = parameterNumber("outside") / 2,
-      baseHeight = parameterNumber("baseHeight"),
-      height = parameterNumber("height");
+    final hulls:Array<Array<Float>> = [];
+    final r = parameterNumber("outside") / 2;
+    final baseHeight = parameterNumber("baseHeight");
+    final height = parameterNumber("height");
     function section(radius:Float, lo:Float, hi:Float):Void {
       if (hi > lo) hulls.push(CollisionHullFacet.cylinder(radius, lo, hi));
     }
@@ -142,11 +142,11 @@ class ExpandingMandrel extends MachineComponent {
       if (parameterNumber("baseBoltPcd") > 0) {
         section(parameterNumber("baseDiameter") / 2 - 25, 0, baseHeight);
         for (i in 0...6) {
-          var a = (i + 0.5) * Math.PI / 3,
-            d = parameterNumber("baseBoltPcd") / 2,
-            h = CollisionHullFacet.cylinder(15,
-              0,
-              baseHeight);
+          final a = (i + 0.5) * Math.PI / 3;
+          final d = parameterNumber("baseBoltPcd") / 2;
+          final h = CollisionHullFacet.cylinder(15,
+            0,
+            baseHeight);
           for (j in 0...(h.length / 3).toInt()) {
             h[j * 3] += d * Math.cos(a);
             h[j * 3 + 1] += d * Math.sin(a);
@@ -158,7 +158,8 @@ class ExpandingMandrel extends MachineComponent {
       }
     }
     if (v.boolean("separateSleeve")) {
-      var start = parameterNumber("sleeveStart"), end = start + parameterNumber("sleeveLength");
+      final start = parameterNumber("sleeveStart");
+      final end = start + parameterNumber("sleeveLength");
       section(r, baseHeight, start);
       section(r - parameterNumber("sleeveWall") - parameterNumber("oilCavity"), Math.max(baseHeight, start), end);
       section(r, Math.max(baseHeight, end), height);
@@ -170,7 +171,7 @@ class ExpandingMandrel extends MachineComponent {
         parameterNumber("workSeat") - 2,
         parameterNumber("workSeat"));
     }
-    addFacet(new CollisionHullFacet(hulls));
+    addFacet(CollisionHullFacet(hulls));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /** Oil pressure inside the sleeve, Pa. */
@@ -182,17 +183,18 @@ class ExpandingMandrel extends MachineComponent {
   }
   /** Pressure must start at or below the cup's open edge `rimStart` (work height) and cover the band plus `pressedMargin`. */
   public function pressesBand(rimStart:Float, band:Float):Bool {
-    var start = parameterNumber("sleeveStart");
+    final start = parameterNumber("sleeveStart");
     return start <= rimStart + 1e-9
       && start + parameterNumber("sleeveLength") >= rimStart + band + parameterNumber("pressedMargin") - 1e-9;
   }
 
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var bore = parameterNumber("bore") / 2,
-      outside = parameterNumber("outside") / 2,
-      seat = parameterNumber("workSeat");
-    var baseHeight = parameterNumber("baseHeight"), pilotDepth = parameterNumber("basePilotDepth");
+    final bore = parameterNumber("bore") / 2;
+    final outside = parameterNumber("outside") / 2;
+    final seat = parameterNumber("workSeat");
+    final baseHeight = parameterNumber("baseHeight");
+    final pilotDepth = parameterNumber("basePilotDepth");
     var stem = ComponentEnvelopes.recordAnnular(b, values());
     if (parameterNumber("stopDiameter") > 0) {
       var stop:Feature = b.label(b.cylinderZ(parameterNumber("stopDiameter") / 2, seat - 2, seat), "Stop flange");
@@ -203,23 +205,25 @@ class ExpandingMandrel extends MachineComponent {
       stem = b.label(b.unionAll([stem, stop]), "Stem and stop");
     }
     if (values().boolean("separateSleeve")) {
-      var start = parameterNumber("sleeveStart"), end = start + parameterNumber("sleeveLength");
-      var core = outside - parameterNumber("sleeveWall") - parameterNumber("oilCavity");
-      var pocket = b.cutAll(b.cylinderZ(outside + 0.1, start, end), [b.cylinderZ(core, start - 0.1, end + 0.1)],
+      final start = parameterNumber("sleeveStart");
+      final end = start + parameterNumber("sleeveLength");
+      final core = outside - parameterNumber("sleeveWall") - parameterNumber("oilCavity");
+      final pocket = b.cutAll(b.cylinderZ(outside + 0.1, start, end), [b.cylinderZ(core, start - 0.1, end + 0.1)],
         ["Sleeve core"]);
       stem = b.label(b.cutAll(stem, [pocket], ["Sleeve pocket"]), "Sleeve seat");
     }
     if (baseHeight == 0) return stem;
-    var baseRadius = parameterNumber("baseDiameter") / 2, boltRadius = parameterNumber("baseBoltPcd") / 2;
+    final baseRadius = parameterNumber("baseDiameter") / 2;
+    final boltRadius = parameterNumber("baseBoltPcd") / 2;
     if (baseRadius < outside || baseHeight >= seat) throw "invalid integral mandrel base";
-    var bolts:Array<{x:Float, y:Float}> = [];
+    final bolts:Array<{x:Float, y:Float}> = [];
     if (boltRadius > 0) {
       for (i in 0...6) {
-        var a = (i + 0.5) * Math.PI / 3;
+        final a = (i + 0.5) * Math.PI / 3;
         bolts.push({x: boltRadius * Math.cos(a), y: boltRadius * Math.sin(a)});
       }
     }
-    var pieces:Array<Feature> = [
+    final pieces:Array<Feature> = [
       b.label(b.cylinderZ(bolts.length > 0 ? baseRadius - 25 : baseRadius, 0, baseHeight), "Base")
     ];
     for (k => p in bolts) pieces.push(b.label(b.cylinderZ(15, 0, baseHeight, p.x, p.y), 'Bolt ear ${k + 1}'));
@@ -228,22 +232,23 @@ class ExpandingMandrel extends MachineComponent {
       base = b.label(b.cutAll(base, [b.cylinderZ(bore, -0.1, baseHeight + 0.1)], ["Base bore"]),
         "Bored base");
     }
-    var solids = [stem, base];
+    final solids = [stem, base];
     if (parameterNumber("basePilotDiameter") > 0) {
-      var pilotRadius = parameterNumber("basePilotDiameter") / 2;
+      final pilotRadius = parameterNumber("basePilotDiameter") / 2;
       if (pilotDepth <= 0 || pilotRadius >= baseRadius) throw "invalid provisional fixture pilot";
       var pilot:Feature = b.label(b.cylinderZ(pilotRadius, -pilotDepth, 0.1), "Pilot");
-      var opening = Math.max(parameterNumber("baseBore") / 2, bore);
+      final opening = Math.max(parameterNumber("baseBore") / 2, bore);
       if (opening > 0) {
         pilot = b.label(b.cutAll(pilot, [b.cylinderZ(opening, -pilotDepth - 1, 1)], ["Pilot bore"]),
           "Bored pilot");
       }
       solids.push(pilot);
     }
-    var complete = b.label(b.unionAll(solids), "Mandrel body");
-    var cuts:Array<Feature> = [];
+    final complete = b.label(b.unionAll(solids), "Mandrel body");
+    final cuts:Array<Feature> = [];
     if (parameterNumber("baseBore") > 0) {
-      var recess = parameterNumber("baseBore") / 2, depth = parameterNumber("baseBoreDepth");
+      final recess = parameterNumber("baseBore") / 2;
+      final depth = parameterNumber("baseBoreDepth");
       if (depth <= 0 || depth >= baseHeight || recess >= baseRadius) throw "invalid rotary union recess";
       cuts.push(b.label(b.cylinderZ(recess, -pilotDepth - 1, depth), "Rotary union recess"));
     }

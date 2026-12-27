@@ -20,7 +20,7 @@ class HousingFitout {
     for (level in building.storeys) {
       for (room in level.spaces) {
         for (item in room.furniture) {
-          if (item.role != "") fixtures.push(new HousingFixture(room.id, item.label, item.bounds, item.role));
+          if (item.role != "") fixtures.push(HousingFixture(room.id, item.label, item.bounds, item.role));
         }
       }
     }
@@ -28,7 +28,8 @@ class HousingFitout {
     if (corner == null) return;
     final c = corner.bounds;
     // The west blank owns the corner. Only merge touching, aligned footprints.
-    final west = [c], north:Array<FootprintPart> = [];
+    final west = [c];
+    final north:Array<FootprintPart> = [];
     for (f in fixtures) {
       if ((switch f.role {
         case "storage" | "sink" | "hob" | "dishwasher": true;
@@ -51,8 +52,8 @@ class HousingFitout {
     for (i in 1...north.length) {
       if (north[i - 1].east() != north[i].x) return;
     }
-    tops.push(new FootprintPart("west", c.x, west[0].y, c.width, c.north() - west[0].y));
-    tops.push(new FootprintPart("north", north[0].x, north[0].y, north[north.length - 1].east() - north[0].x,
+    tops.push(FootprintPart("west", c.x, west[0].y, c.width, c.north() - west[0].y));
+    tops.push(FootprintPart("north", north[0].x, north[0].y, north[north.length - 1].east() - north[0].x,
       north[0].depth));
   }
 

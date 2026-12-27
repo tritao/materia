@@ -136,7 +136,7 @@ class BlueprintLockfileController {
     var nextVersion = "";
 
     if (status != null) {
-      final upgradedComponents = new Map<String, Bool>();
+      final upgradedComponents = Map<String, Bool>();
       for (finding in status.findingsOf(VersionMismatch)) {
         final cid = finding.componentId;
         if (cid == null || cid.trim() == "" || upgradedComponents.exists(cid)) continue;
@@ -213,7 +213,7 @@ class BlueprintLockfileController {
     if (componentId != null && componentId.trim() != "") {
       targetComponents.push(componentId.trim());
     } else {
-      final seen = new Map<String, Bool>();
+      final seen = Map<String, Bool>();
       for (u in current.uses) {
         final cid = u.descriptor?.id ?? u.componentId;
         final locked = parsedBase.packageForUse(u.alias, cid);

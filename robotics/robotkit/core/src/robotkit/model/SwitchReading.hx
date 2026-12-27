@@ -2,7 +2,6 @@ package robotkit.model;
 
 /** Deterministic mechanical switch state with a distinct release threshold. */
 class SwitchReading {
-  public final source:JointSwitch;
   public private(set) var active:Bool = false;
   public private(set) var changed:Bool = false;
   /** Exact mechanical edge coordinate; null until an edge is observed. */
@@ -14,9 +13,8 @@ class SwitchReading {
   var variation:Float;
   var rearm:Bool = false;
 
-  public function new(source:JointSwitch) {
+  public function new(public final source:JointSwitch) {
     if (source == null) throw "Switch reading requires a physical switch";
-    this.source = source;
     state = source.seed;
     variation = nextVariation();
   }
@@ -25,7 +23,7 @@ class SwitchReading {
   public function sample(position:Float):Bool {
     if (!Math.isFinite(position)) throw "Switch position must be finite";
     changed = false;
-    var distance = source.side * (position - source.trip);
+    final distance = source.side * (position - source.trip);
     // Choose the next repeatability error only after fully leaving the uncertainty
     // band, so repeated stationary samples cannot produce random chatter.
     if (rearm && distance < -source.hysteresis - source.repeatability) {

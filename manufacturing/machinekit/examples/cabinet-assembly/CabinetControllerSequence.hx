@@ -18,27 +18,27 @@ typedef CabinetCompletedFastening = {
 private class CabinetControllerMotion implements ScrewdrivingMotion {
   final air:processkit.screwdriving.simulation.JointScrewdrivingMotion;
   final contact:ScrewdrivingMotion;
-  final cell:CabinetControllerSequence;
   var active:ScrewdrivingMotion;
   var sample:(Transform3, Float) -> Void;
-  public function new(cell:CabinetControllerSequence) {
-    this.cell = cell;
+  public function new(final cell:CabinetControllerSequence) {
     air = cell.planner.motion([for (_ in 0...6) 1.0], () -> cell.job.screw, [for (_ in 0...6) 0.5], false,
       cell.flangeTtcp);
-    var robot = new CabinetPlanningRobot(cell.scene);
+    final robot = CabinetPlanningRobot(cell.scene);
     sample = (pose, dt) -> {
       robot.setCoordinates(cell.planner.coordinates());
-      var target = pose.compose(cell.flangeTtcp.inverse()), p = target.translation(), q = target.rotation();
-      if (!robot.solveFlange(new AssemblyFrame(p.x * 1000, p.y * 1000, p.z * 1000, q.x, q.y, q.z, q.w)))
+      final target = pose.compose(cell.flangeTtcp.inverse());
+      final p = target.translation();
+      final q = target.rotation();
+      if (!robot.solveFlange(AssemblyFrame(p.x * 1000, p.y * 1000, p.z * 1000, q.x, q.y, q.z, q.w)))
         throw "Controller contact pose is outside actual arm reach";
-      var actual = CabinetToolExchange.metric(robot.flange()).compose(cell.flangeTtcp);
+      final actual = CabinetToolExchange.metric(robot.flange()).compose(cell.flangeTtcp);
       if (actual.translation().sub(pose.translation()).norm() > 0.000005
         || actual.rotation().angularDistance(pose.rotation()) > 0.00005) {
         throw "Independent CAD FK disagrees with the planning process target";
       }
       cell.planner.processCoordinates(robot.coordinates(), dt, cell.job.screw);
     };
-    contact = new KinematicScrewdrivingMotion(() -> cell.tcp(), sample, 0.05, 0.02, null, 0.00005);
+    contact = KinematicScrewdrivingMotion(() -> cell.tcp(), sample, 0.05, 0.02, null, 0.00005);
     active = air;
   }
   public function move(pose:Transform3, isContact:Bool):Void {
@@ -80,7 +80,6 @@ class CabinetControllerSequence implements std.Disposable {
   public private(set) var modeledSeconds = 0.0;
   public final scene:SceneArtifact.SceneArtifactData;
   public final flangeTtcp:Transform3;
-  final exchange:CabinetToolExchange;
   final absentScrew:Null<String>;
   var motion:Null<CabinetControllerMotion>;
   var plan:ScrewPlan;
@@ -92,28 +91,27 @@ class CabinetControllerSequence implements std.Disposable {
   final initialJobs:Array<String>;
   final accepted:Map<String, Bool> = [];
   var failed = false;
-  public function new(exchange:CabinetToolExchange, ?absentScrew:String,
+  public function new(final exchange:CabinetToolExchange, ?absentScrew:String,
       ?onCompleted:(CabinetCompletedFastening) -> Void,
       ?initialJobs:Array<String>) {
-    this.exchange = exchange;
     this.scene = exchange.assets.scene;
     this.onCompleted = onCompleted;
     this.absentScrew = absentScrew;
-    var missions = scene.missions;
+    final missions = scene.missions;
     if (missions == null || missions.length == 0) throw "Cabinet fastening needs its authored mission";
-    var all:Array<String> = [];
+    final all:Array<String> = [];
     for (step in missions[0].steps) {
-      var selected = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final selected = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
       if (selected == null || jobs.exists(selected.screw)) throw "Cabinet fastening needs distinct actual screw jobs";
       jobs.set(selected.screw, selected);
       all.push(selected.screw);
     }
     this.initialJobs = initialJobs?.copy() ?? all;
-    var initialSelected:Array<SceneScrew> = [];
-    var seenInit:Map<String, Bool> = [];
+    final initialSelected:Array<SceneScrew> = [];
+    final seenInit:Map<String, Bool> = [];
     if (this.initialJobs.length == 0) throw "Fastening phase needs explicit nonempty screw identities";
     for (id in this.initialJobs) {
-      var bound = jobs.get(id);
+      final bound = jobs.get(id);
       if (bound == null || bound.screw != id
         || seenInit.exists(id)) {
         throw "Unknown, repeated or already accepted phase screw: " + id;
@@ -125,25 +123,25 @@ class CabinetControllerSequence implements std.Disposable {
     if (exchange.active != "driver") throw "Controller continuation needs its picked driver";
     if (absentScrew != null && !jobs.exists(absentScrew)) throw "Missing screw must name a supplied occurrence";
     planner = exchange.planner;
-    var flange = metric(planner.state.worldConnector("arm/toolFlange", "face"));
+    final flange = metric(planner.state.worldConnector("arm/toolFlange", "face"));
     flangeTtcp = flange.inverse().compose(exchange.toolFrame());
-    var tools = scene.robotTools;
+    final tools = scene.robotTools;
     if (tools == null || tools.length == 0) throw "Cabinet fastening needs its robot tool";
-    var screwdriver = tools[0].screwdriver;
+    final screwdriver = tools[0].screwdriver;
     if (screwdriver == null) throw "Cabinet fastening needs its screwdriver capacity";
     rated = screwdriver;
     job = initialSelected[0];
-    var presenter = job.presenter;
+    final presenter = job.presenter;
     if (presenter == null) throw "Cabinet fastening job needs its named presenter";
     plan = ScrewScenePlan.plan(job, exchange.worldPose(presenter), exchange.worldPose(job.frame));
-    process = new PlanningScrewdriver({
+    process = PlanningScrewdriver({
       strokeMm: rated.strokeMm,
       maxSpeed: rated.maxSpeed,
       maxTorque: rated.maxTorque,
       springRate: rated.springRate
     });
-    motion = new CabinetControllerMotion(this);
-    runner = new ScrewdrivingRunner(motion, process, () -> present(job.screw), null, null,
+    motion = CabinetControllerMotion(this);
+    runner = ScrewdrivingRunner(motion, process, () -> present(job.screw), null, null,
       _ -> exchange.engageScrew(job));
   }
   public function leavePickup():Void {
@@ -155,10 +153,10 @@ class CabinetControllerSequence implements std.Disposable {
     && exchange.cell.parent(job.screw) == job.frame;
   function resolve(ids:Array<String>):Array<SceneScrew> {
     if (ids == null || ids.length == 0) throw "Fastening phase needs explicit nonempty screw identities";
-    var seen:Map<String, Bool> = [];
-    var selected:Array<SceneScrew> = [];
+    final seen:Map<String, Bool> = [];
+    final selected:Array<SceneScrew> = [];
     for (id in ids) {
-      var bound = jobs.get(id);
+      final bound = jobs.get(id);
       if (bound == null || bound.screw != id || seen.exists(id)
         || accepted.exists(id)) {
         throw "Unknown, repeated or already accepted phase screw: " + id;
@@ -181,7 +179,7 @@ class CabinetControllerSequence implements std.Disposable {
       ?completed:(CabinetCompletedFastening) -> Void):Void {
     if (failed) throw "Failed fastening sequence needs explicit recovery before reuse";
     if (exchange != null && exchange.active != "driver") throw "Fastening phase requires the picked driver";
-    var selectedJobs = resolve(ids);
+    final selectedJobs = resolve(ids);
     requireSeated(selectedJobs, scene, exchange);
     if (validate != null) {
       for (selected in selectedJobs) validate(selected);
@@ -192,21 +190,23 @@ class CabinetControllerSequence implements std.Disposable {
     }
   }
   function execute(selectedJobs:Array<SceneScrew>, completed:Null<(CabinetCompletedFastening) -> Void>):Void {
-    var m = motion, r = runner;
+    final m = motion;
+    final r = runner;
     if (m == null || r == null) throw "Fastening sequence was not initialized";
-    final activeMotion = m, activeRunner = r;
+    final activeMotion = m;
+    final activeRunner = r;
     for (selected in selectedJobs) {
       job = selected;
-      var startedAt = planner.timeSeconds;
-      var presenter = job.presenter;
+      final startedAt = planner.timeSeconds;
+      final presenter = job.presenter;
       if (presenter == null) throw "Cabinet fastening job needs its named presenter";
       plan = ScrewScenePlan.plan(job, exchange.worldPose(presenter), exchange.worldPose(job.frame));
       process.configure({slot: job.slot, program: plan.program, joint: ScrewScenePlan.joint(job, rated.springRate),
         present: () -> present(job.screw), pickup: () -> exchange.pickupScrew(job),
         geometry: () -> {
-          var actual = exchange.worldPose(job.screw).compose(ScrewScenePlan.frame(job.socket));
-          var error = plan.entry.inverse().compose(actual);
-          return new TighteningInput(screwPresent: exchange.cell.parent(job.screw) == rated.bitMember,
+          final actual = exchange.worldPose(job.screw).compose(ScrewScenePlan.frame(job.socket));
+          final error = plan.entry.inverse().compose(actual);
+          return TighteningInput(screwPresent: exchange.cell.parent(job.screw) == rated.bitMember,
             vacuum: true,
             start: false,
             angle: 0,
@@ -230,7 +230,7 @@ class CabinetControllerSequence implements std.Disposable {
         activeRunner.run(plan);
         for (_ in 0...30000) {
           if (!activeRunner.running()) break;
-          var clock = planner.timeSeconds;
+          final clock = planner.timeSeconds;
           activeRunner.update(DT, process.reading());
           if (planner.timeSeconds == clock) {
             if (process.process != null && process.reading().vacuum) modeledSeconds += DT;
@@ -250,7 +250,7 @@ class CabinetControllerSequence implements std.Disposable {
       if (completed != null) {
         completed({
           job: job,
-          result: activeRunner.tighteningResult ?? throw new Exception("Missing tightening result"),
+          result: activeRunner.tighteningResult ?? throw Exception("Missing tightening result"),
           startedAt: startedAt,
           finishedAt: planner.timeSeconds,
           socketReleased: !process.reading().vacuum

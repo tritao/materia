@@ -63,10 +63,11 @@ class CabinetPathPlanner {
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "Cabinet path planning needs its actual CAD definition";
     scale = scene.metresPerUnit;
-    state = new cadkit.modeling.AssemblyState(definition, scene.assemblyState);
+    state = cadkit.modeling.AssemblyState(definition, scene.assemblyState);
     final tools = scene.robotTools;
     if (tools == null || tools.length == 0) throw "Cabinet planning lost the robot tool";
-    final tool = tools[0], capacity = tool.screwdriver;
+    final tool = tools[0];
+    final capacity = tool.screwdriver;
     if (capacity == null) throw "Cabinet planning lost the fitted screwdriver";
     bit = capacity.bitMember;
     jobs = [];
@@ -90,14 +91,14 @@ class CabinetPathPlanner {
     final component = [for (d in flat.definitions) if (d.id == occurrence.definition) d][0];
     final face = [for (c in component.connectors) if (c.name == "face") c][0];
     final frame = AssemblyFrames.compose(part.offset,
-      new AssemblyFrame(face.frame.x * scene.metresPerUnit, face.frame.y * scene.metresPerUnit,
+      AssemblyFrame(face.frame.x * scene.metresPerUnit, face.frame.y * scene.metresPerUnit,
       face.frame.z * scene.metresPerUnit, face.frame.qx, face.frame.qy, face.frame.qz, face.frame.qw));
-    final flange = new Frame("cabinet planning flange", converted.model.links[part.link], "cabinet-planning-flange") {
+    final flange = Frame("cabinet planning flange", converted.model.links[part.link], "cabinet-planning-flange") {
       position = [frame.x, frame.y, frame.z],
       rotation = [frame.qx, frame.qy, frame.qz, frame.qw]
     };
     converted.model.addFrame(flange);
-    arm = new Manipulator(converted.model, converted.model.links[0].id, flange.id);
+    arm = Manipulator(converted.model, converted.model.links[0].id, flange.id);
     if (arm.dofCount() != 6) throw "Cabinet planning must select exactly the six arm joints";
     for (i in 0...6) {
       if (arm.group.jointIds[i] != 'arm/j${i+1}') throw "Cabinet planner arm DOF order differs from CAD";
@@ -129,8 +130,8 @@ class CabinetPathPlanner {
     final part = converted.partLinks.get(member);
     if (part == null) throw "Unknown planning mechanism member";
     final pose = arm.linkPoses([for (i in 0...6) q[i] - initial[i]], [converted.model.links[part.link].id])[0];
-    return pose.compose(Transform3.from(new Vec3(part.offset.x, part.offset.y, part.offset.z),
-      new Quat(part.offset.qx, part.offset.qy, part.offset.qz, part.offset.qw)));
+    return pose.compose(Transform3.from(Vec3(part.offset.x, part.offset.y, part.offset.z),
+      Quat(part.offset.qx, part.offset.qy, part.offset.qz, part.offset.qw)));
   }
   public function carrierPose(member:String, q:Array<Float>):Transform3 {
     if (!bounded(q)) throw "Invalid observed mechanism coordinates";
@@ -181,10 +182,12 @@ class CabinetPathPlanner {
   public function motion(speeds:Array<Float>, activeScrew:() -> Null<String>, ?accelerations:Array<Float>,
       flangeTarget:Bool = false, ?flangeTtcp:Transform3):processkit.screwdriving.simulation.JointScrewdrivingMotion {
     if (activeScrew == null) throw "Cabinet motion needs its current payload identity owner";
-    final robot = ikRobot(), declared = metricFrame(robot.toolMountTtcp);
+    final robot = ikRobot();
+    final declared = metricFrame(robot.toolMountTtcp);
     final tcpToFlange = flangeTtcp != null ? flangeTtcp.inverse() : flangeTarget
       ? Transform3.identity() : declared.inverse();
-    var prepared:Null<Array<Array<Float>>> = null, preparedRevision = revision;
+    var prepared:Null<Array<Array<Float>>> = null;
+    var preparedRevision = revision;
     return playback(speeds, activeScrew, target -> {
       final flange = target.compose(tcpToFlange);
       final path = flangeRoute(flange, activeScrew());
@@ -211,13 +214,13 @@ class CabinetPathPlanner {
   function ikRobot():CabinetPlanningRobot {
     var robot = ik;
     if (robot == null) {
-      robot = new CabinetPlanningRobot(source);
+      robot = CabinetPlanningRobot(source);
       ik = robot;
     }
     return robot;
   }
   function metricFrame(p:AssemblyFrame):Transform3
-    return Transform3.from(new Vec3(p.x * scale, p.y * scale, p.z * scale), new Quat(p.qx, p.qy, p.qz, p.qw));
+    return Transform3.from(Vec3(p.x * scale, p.y * scale, p.z * scale), Quat(p.qx, p.qy, p.qz, p.qw));
 
   /** Distinct collision-free solutions from the configured IK seeds, without
    * changing the executed pose. Endpoint validity does not imply a connecting path exists.
@@ -226,7 +229,9 @@ class CabinetPathPlanner {
       ?accept:(Array<Float>) -> Bool):Array<Array<Float>> {
     final from = coordinates();
     if (!certify(from, from, activeScrew)) throw 'Cabinet start blocked: $failure';
-    final robot = ikRobot(), yaw = Math.atan2(target.translation().y, target.translation().x), half = Math.PI / 2;
+    final robot = ikRobot();
+    final yaw = Math.atan2(target.translation().y, target.translation().x);
+    final half = Math.PI / 2;
     final seeds = [
       from,
       initial,
@@ -235,11 +240,13 @@ class CabinetPathPlanner {
       [yaw, -half, half, -half, half, 0.0],
       [yaw + Math.PI, -half, -half, half, -half, 0.0]
     ];
-    var obstruction = "No full-frame IK solution", candidates:Array<Array<Float>> = [];
+    var obstruction = "No full-frame IK solution";
+    final candidates:Array<Array<Float>> = [];
     for (seed in seeds) {
       robot.setCoordinates(seed);
       if (!robot.solveFlange(sourcePose(target))) continue;
-      final candidate = robot.coordinates().copy(), actual = metricFrame(robot.flange());
+      final candidate = robot.coordinates().copy();
+      final actual = metricFrame(robot.flange());
       if (actual.translation().sub(target.translation()).norm() > 0.000005
         || actual.rotation().angularDistance(target.rotation()) > 0.00005) {
         throw "Cabinet IK endpoint failed independent CAD flange acceptance";
@@ -294,7 +301,8 @@ class CabinetPathPlanner {
   public function edgeMotion(to:Array<Float>, speeds:Array<Float>, activeScrew:() -> Null<String>,
       ?accelerations:Array<Float>):processkit.screwdriving.simulation.JointScrewdrivingMotion {
     if (!bounded(to)) throw "Joint edge needs a finite in-bounds endpoint";
-    final goal = to.copy(), motion = playback(speeds, activeScrew, _ -> goal.copy(), accelerations);
+    final goal = to.copy();
+    final motion = playback(speeds, activeScrew, _ -> goal.copy(), accelerations);
     motion.move(Transform3.identity(), false);
     return motion;
   }
@@ -304,7 +312,7 @@ class CabinetPathPlanner {
     Bool) -> Array<Array<Float>>):processkit.screwdriving.simulation.JointScrewdrivingMotion {
     if (activeScrew == null) throw "Cabinet motion needs its current payload identity owner";
     var qualifiedRevision = revision;
-    return new processkit.screwdriving.simulation.JointScrewdrivingMotion(coordinates, (q, dt) -> {
+    return processkit.screwdriving.simulation.JointScrewdrivingMotion(coordinates, (q, dt) -> {
       if (revision != qualifiedRevision) throw "Cabinet scene changed after joint-path certification";
       if (!bounded(q)) throw "Cabinet playback exceeded its arm limits";
       acceptCoordinates(q, dt);
@@ -320,7 +328,8 @@ class CabinetPathPlanner {
 
   function acceptCoordinates(q:ReadonlyArray<Float>, dt:Float):Void {
     for (i in 0...6) state.setJoint('arm/j${i+1}', q[i]);
-    final local = carriedLocal, id = carriedId;
+    final local = carriedLocal;
+    final id = carriedId;
     if (local != null && id != null) {
       final world = arm.linkPoses([for (i in 0...6) q[i] - initial[i]], [carrier])[0].compose(local);
       state.setRootPose(id, sourcePose(world));
@@ -332,8 +341,9 @@ class CabinetPathPlanner {
   }
 
   function sourcePose(world:Transform3):AssemblyFrame {
-    final p = world.translation(), q = world.rotation();
-    return new AssemblyFrame(p.x / scale, p.y / scale, p.z / scale, q.x, q.y, q.z, q.w);
+    final p = world.translation();
+    final q = world.rotation();
+    return AssemblyFrame(p.x / scale, p.y / scale, p.z / scale, q.x, q.y, q.z, q.w);
   }
 
   /** World-space planning obstacle, e.g. a newly observed fixture. */
@@ -370,7 +380,7 @@ class CabinetPathPlanner {
         robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning", carrier), pieces[i], local,
         false, screw));
     }
-    final next = new CellCollisionSnapshot("cabinet-planning", Transform3.identity(), [], observations);
+    final next = CellCollisionSnapshot("cabinet-planning", Transform3.identity(), [], observations);
     for (part in snapshot.parts) {
       if (part.member != screw) next.part(part);
     }
@@ -387,7 +397,7 @@ class CabinetPathPlanner {
   public function observeScrew(screw:String, world:Transform3):Void {
     if (!screwSolids.exists(screw) || carriedId != screw || world == null)
       throw "Screw observation must identify the currently carried CAD body";
-    final next = new CellCollisionSnapshot("cabinet-planning", Transform3.identity(), [], snapshot.hulls);
+    final next = CellCollisionSnapshot("cabinet-planning", Transform3.identity(), [], snapshot.hulls);
     var found = false;
     for (part in snapshot.parts) {
       if (part.member != screw) {
@@ -395,10 +405,12 @@ class CabinetPathPlanner {
       }
       else {
         found = true;
-        final t = world.translation(), r = world.rotation(), s = part.metresPerUnit;
+        final t = world.translation();
+        final r = world.rotation();
+        final s = part.metresPerUnit;
         next.part({
           member: screw,
-          frame: new AssemblyFrame(t.x / s, t.y / s, t.z / s, r.x, r.y, r.z, r.w),
+          frame: AssemblyFrame(t.x / s, t.y / s, t.z / s, r.x, r.y, r.z, r.w),
           metresPerUnit: s,
           collision: part.collision,
           owner: part.owner
@@ -440,7 +452,8 @@ class CabinetPathPlanner {
     }
     final current = collisionSpace(from, activeScrew);
     try {
-      final first = [for (i in 0...6) from[i] - initial[i]], last = [for (i in 0...6) to[i] - initial[i]];
+      final first = [for (i in 0...6) from[i] - initial[i]];
+      final last = [for (i in 0...6) to[i] - initial[i]];
       var invalid = current.space.invalid(first);
       final valid = invalid == null && current.space.edgesClear(first.concat(last), 1)[0];
       var violation = current.collision.lastViolation;
@@ -496,7 +509,7 @@ class CabinetPathPlanner {
     if (!bounded(from) || !bounded(to)) throw "Cabinet route needs finite in-bounds endpoints";
     return withCollisionChecks(() -> {
       final current = collisionSpace(from, activeScrew);
-      final search = new motionkit.planner.RrtConnect(current.space, 7) {
+      final search = motionkit.planner.RrtConnect(current.space, 7) {
         maxIterations = 1000,
         step = 0.4,
         shortcutRounds = 16,
@@ -576,12 +589,13 @@ class CabinetPathPlanner {
       activeScrew == null ? null : bit, 0.001);
     final applyPolicy = contactPolicy;
     if (applyPolicy != null) applyPolicy(scene);
-    final world = new NativeCollisionWorld();
+    final world = NativeCollisionWorld();
     try {
       scene.bodies.declare();
       final query = motionkit.robot.RigidCollisionQuery.project(scene.description, scene.bodies);
-      final mapped = scene.bodies.copyForDescription(query), build = query.build(world);
-      final collisionSpace = new CollisionPlannerSpace(query, build, mapped, scene.margins());
+      final mapped = scene.bodies.copyForDescription(query);
+      final build = query.build(world);
+      final collisionSpace = CollisionPlannerSpace(query, build, mapped, scene.margins());
       if (activeScrew != null || contactPolicy != null) collisionSpace.depthLimit = 16;
       final byName:Map<String, String> = [];
       for (hull in source.hulls) byName.set(hull.id, hull.member);
@@ -596,7 +610,7 @@ class CabinetPathPlanner {
         world: world,
         collision: collisionSpace,
         names: names,
-        space: new ManipulatorPlannerSpace(collisionSpace, arm, reference, mapped.reference.q)
+        space: ManipulatorPlannerSpace(collisionSpace, arm, reference, mapped.reference.q)
       };
       querySpace = current;
       return current;
@@ -616,7 +630,8 @@ class CabinetPathPlanner {
   function bounded(q:ReadonlyArray<Float>):Bool {
     if (q == null || q.length != 6) return false;
     for (i in 0...6) {
-      final value = q[i] - initial[i], limit = arm.group.limitsOf(i);
+      final value = q[i] - initial[i];
+      final limit = arm.group.limitsOf(i);
       if (!Math.isFinite(value) || value < limit.lower || value > limit.upper) return false;
     }
     return true;
@@ -642,9 +657,9 @@ class CabinetPathPlanner {
           errorRatio: 0.0
         };
       {
-        id: part.id, materialId: material, volume: part.volume ?? throw new Exception("Missing volume"),
-        centerOfMass: part.centerOfMass ?? throw new Exception("Missing center of mass"),
-        inertia: part.inertia ?? throw new Exception("Missing inertia"),
+        id: part.id, materialId: material, volume: part.volume ?? throw Exception("Missing volume"),
+        centerOfMass: part.centerOfMass ?? throw Exception("Missing center of mass"),
+        inertia: part.inertia ?? throw Exception("Missing inertia"),
         density: part.materialDensity ?? materialkit.MaterialLibrary.require(material).physical.density,
         physicalMassKg: part.physicalMassKg, physicalInertiaKgM2: part.physicalInertiaKgM2,
         physicalMassDeclared: part.physicalMassDeclared,

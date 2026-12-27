@@ -6,12 +6,12 @@ import framingkit.authoring.FramingPipeline;
 import std.test.Expect;
 
 function closeTo(a:Float, b:Float):Void {
-  if (Math.abs(a - b) > 0.00001) throw new Exception('Expected $b, got $a');
+  if (Math.abs(a - b) > 0.00001) throw Exception('Expected $b, got $a');
 }
 
 @:test function catalogPreservesCavityAndOpeningDimensions():Void {
   final frame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-catalog.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-catalog.hxon")).unwrap().building);
   Expect.equal(SteelAssembly.names().length, 7);
   final widths = [186.7, 114.5, 114.7, 115.0, 140.0];
   for (i in 0...5) {
@@ -21,7 +21,8 @@ function closeTo(a:Float, b:Float):Void {
     final wool = i >= 1 && i <= 3;
     final membrane = i == 0 || i == 2;
     Expect.equal(assembly.cavity != null, wool);
-    var barrierArea = 0.0, woolArea = 0.0;
+    var barrierArea = 0.0;
+    var woolArea = 0.0;
     final ids:Map<String, Bool> = [];
     for (p in run.sheathing) {
       final c = p.component;
@@ -41,7 +42,7 @@ function closeTo(a:Float, b:Float):Void {
         final m = e.member.component;
         if (Math.min(m.along + m.width, c.along + c.width) > Math.max(m.along, c.along) + 0.00001
           && Math.min(m.base + m.height, c.base + c.height) > Math.max(m.base, c.base) + 0.00001) {
-          throw new Exception('Infill overlaps ${m.id}');
+          throw Exception('Infill overlaps ${m.id}');
         }
       }
     }
@@ -60,10 +61,11 @@ function closeTo(a:Float, b:Float):Void {
 
 @:test function gableCutsAtRidgeAndPreservesNetFaceArea():Void {
   final frame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/gable-wool.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/gable-wool.hxon")).unwrap().building);
   final run = frame.walls[0];
-  final head = SteelRoofHead.resolve(frame.building, run.wall, run.storey) ?? throw new Exception("Missing roof head");
-  final span = run.wall.span(), ridge = head.ridge ?? throw new Exception("Missing ridge");
+  final head = SteelRoofHead.resolve(frame.building, run.wall, run.storey) ?? throw Exception("Missing roof head");
+  final span = run.wall.span();
+  final ridge = head.ridge ?? throw Exception("Missing ridge");
   final gross = (head.start + head.ridgeHeight) * ridge / 2 + (head.at(span) + head.ridgeHeight) * (span - ridge) / 2;
   var area = 0.0;
   for (p in run.sheathing) {
@@ -84,7 +86,7 @@ function closeTo(a:Float, b:Float):Void {
     .replace('wallContribution = "lgs-90"', 'steelAssembly = "InteriorGypsumBothSidesWithRockWool80"')
     .replace('layer "Steel core" #e11 { thickness = 90mm }', '')
     .replace('steelBrace = "rising"', '');
-  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   for (run in frame.walls) {
     final wool = run.sheathing.filter(p -> p.face == "cavity");
     Expect.equal(wool.length > 0, true);
@@ -92,10 +94,11 @@ function closeTo(a:Float, b:Float):Void {
     Expect.equal(blocks.length > 0, true);
     for (p in wool) {
       for (e in blocks) {
-        final c = p.component, m = e.member.component;
+        final c = p.component;
+        final m = e.member.component;
         if (Math.min(m.along + m.width, c.along + c.width) > Math.max(m.along, c.along) + 0.00001
           && Math.min(m.base + m.height, c.base + c.height) > Math.max(m.base, c.base) + 0.00001) {
-          throw new Exception('Wool overlaps ${m.id}');
+          throw Exception('Wool overlaps ${m.id}');
         }
       }
     }

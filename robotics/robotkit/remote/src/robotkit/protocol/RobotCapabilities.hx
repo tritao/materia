@@ -10,8 +10,8 @@ package robotkit.protocol;
     robotId = std.Int64.ofInt(0);
     jointCount = 0;
     controlModes = [];
-    execution = new ExecutionCapabilitiesMsg();
-    timing = new TimingCapabilitiesMsg();
+    execution = ExecutionCapabilitiesMsg();
+    timing = TimingCapabilitiesMsg();
     streams = [];
   }
 }

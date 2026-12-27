@@ -18,14 +18,11 @@ import materia.assembly.AssemblyFrames;
  * rail. Connectors: `axis` and `mount` at the start of the strip.
  */
 class LinearScale extends MachineComponent implements EncoderPart {
-  public final countsPerMillimetre:Float;
-  public final length:Float;
-  public final absolute:Bool;
-  public final hasIndex:Bool;
   static inline final WIDTH = 10.0;
   static inline final THICKNESS = 2.0;
 
-  public function new(length:Float, countsPerMillimetre:Float, absolute:Bool = false, hasIndex:Bool = true) {
+  public function new(public final length:Float, public final countsPerMillimetre:Float,
+      public final absolute:Bool = false, public final hasIndex:Bool = true) {
     if (!(length > 0) || !Math.isFinite(length)) throw "Linear scale needs a positive length";
     if (!(countsPerMillimetre > 0)
       || !Math.isFinite(countsPerMillimetre)) {
@@ -35,27 +32,23 @@ class LinearScale extends MachineComponent implements EncoderPart {
       'Linear scale, ${Dimension.format(countsPerMillimetre)} counts per mm, ${Dimension.format(length)} mm, ${absolute ? "absolute" : "incremental"}'
       + (hasIndex ? " with reference mark" : ""),
       "aluminium 6061");
-    this.length = length;
-    this.countsPerMillimetre = countsPerMillimetre;
-    this.absolute = absolute;
-    this.hasIndex = hasIndex;
     if (isExactly(LinearScale))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.linear-scale",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.motion.linear-scale",
       [
         ComponentRecipeSupport.length("length", 300),
         ComponentRecipeSupport.scalar("countsPerMillimetre", 200),
         ComponentRecipeSupport.flag("absolute", false),
         ComponentRecipeSupport.flag("index", true)
       ],
-      v -> new LinearScale(v.number("length"),
+      v -> LinearScale(v.number("length"),
       v.number("countsPerMillimetre"),
       v.boolean("absolute"),
       v.boolean("index")),
@@ -70,7 +63,7 @@ class LinearScale extends MachineComponent implements EncoderPart {
 
   override public function componentType():Null<ComponentType> return isExactly(LinearScale) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setNumber("length",
     length).setNumber("countsPerMillimetre",
     countsPerMillimetre).setBoolean("absolute",
@@ -79,7 +72,7 @@ class LinearScale extends MachineComponent implements EncoderPart {
     materialSpec());
 
   public function encoder(id:String, joint:String):AssemblyEncoder {
-    var kind = absolute ? "absolute" : "incremental";
+    final kind = absolute ? "absolute" : "incremental";
     return hasIndex ? {
       id: id,
       joint: joint,
@@ -103,8 +96,12 @@ class LinearScale extends MachineComponent implements EncoderPart {
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     if (detail == Envelope) return strip(b);
-    var half = WIDTH / 2, thick = THICKNESS / 2, c = 0.4, track = 2.0, depth = 0.1;
-    return b.label(new cadkit.parametric.recording.Outline(-half, -thick).line(half, -thick).line(half,
+    final half = WIDTH / 2;
+    final thick = THICKNESS / 2;
+    final c = 0.4;
+    final track = 2.0;
+    final depth = 0.1;
+    return b.label(cadkit.parametric.recording.Outline(-half, -thick).line(half, -thick).line(half,
       thick - c).line(half - c, thick)
       .line(track, thick).line(track, thick - depth).to("track", -track, thick - depth).line(-track,
       thick).line(-half + c, thick).line(-half, thick - c)
@@ -113,7 +110,8 @@ class LinearScale extends MachineComponent implements EncoderPart {
   override public function massGeometry():Null<Part> return machinekit.component.PartRecordings.evaluate(strip);
 
   function strip(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
-    var half = WIDTH / 2, thick = THICKNESS / 2;
+    final half = WIDTH / 2;
+    final thick = THICKNESS / 2;
     return b.label(b.boxBetween(-half, half, -thick, thick, 0, length), "Strip");
   }
 }

@@ -34,12 +34,8 @@ typedef AssemblyPart = {
 class AssemblyRobot {
   public static function missionFrameName(at:SceneArtifactPlace):String return "mission:"
     + at.occurrence + "/" + at.connector;
-  public final robot:SimulatedRobot;
-  public final runtime:RobotRuntime;
-  public final model:RobotModel;
   /** The runtime blueprint the robot was compiled to, for motion planners that need its limits. */
   public final blueprint:RobotRuntimeBlueprint;
-  public final parts:Array<AssemblyPart>;
   /** The collision hull of each part that has one, in the frame of the link that carries it (metres), by occurrence id. */
   public final shapes:Array<RobotRuntimeLinkShape>;
   /** Parts whose collision shape could not be made exact, each tagged with its part. */
@@ -62,11 +58,11 @@ class AssemblyRobot {
   /** The heaters of a printer's virtual device, or null when the assembly has none. */
   public final heaters:Null<robotkit.simulation.VirtualHeaters>;
 
-  public function new(robot:SimulatedRobot,
-      runtime:RobotRuntime,
-      model:RobotModel,
+  public function new(public final robot:SimulatedRobot,
+      public final runtime:RobotRuntime,
+      public final model:RobotModel,
       blueprint:RobotRuntimeBlueprint,
-      parts:Array<AssemblyPart>,
+      public final parts:Array<AssemblyPart>,
       shapes:Array<RobotRuntimeLinkShape>,
       warnings:Array<String>,
       mobile:Null<MobileBase>,
@@ -76,20 +72,16 @@ class AssemblyRobot {
       ?sensorFrames:Map<String, robotkit.model.Frame>,
       ?jointPlacements:Map<String, Float>) {
     this.heaters = heaters;
-    this.robot = robot;
-    this.runtime = runtime;
-    this.model = model;
     this.blueprint = blueprint;
-    this.parts = parts;
     this.shapes = shapes;
     this.warnings = warnings;
-    this.jointPlacements = jointPlacements ?? new Map<String, Float>();
+    this.jointPlacements = jointPlacements ?? Map<String, Float>();
     this.mobile = mobile;
     this.toolFrames = toolFrames;
-    this.sensorFrames = sensorFrames ?? new Map<String, robotkit.model.Frame>();
+    this.sensorFrames = sensorFrames ?? Map<String, robotkit.model.Frame>();
     this.missionFrames = missionFrames;
-    var children = [for (joint in model.joints) joint.child];
-    var roots = [for (link in model.links) if (!children.contains(link)) link];
+    final children = [for (joint in model.joints) joint.child];
+    final roots = [for (link in model.links) if (!children.contains(link)) link];
     if (roots.length != 1) throw "The assembly robot needs exactly one root link";
     rootLink = roots[0].id;
   }
@@ -125,11 +117,11 @@ class AssemblyRobot {
         position:Array<Float>,
         rotation:Array<Float>
       } {
-    var q = rotation;
-    var x = q[0], y = q[1], z = q[2], w = q[3];
-    var tx = 2 * (y * offset.z - z * offset.y);
-    var ty = 2 * (z * offset.x - x * offset.z);
-    var tz = 2 * (x * offset.y - y * offset.x);
+    final q = rotation;
+    final x = q[0], y = q[1], z = q[2], w = q[3];
+    final tx = 2 * (y * offset.z - z * offset.y);
+    final ty = 2 * (z * offset.x - x * offset.z);
+    final tz = 2 * (x * offset.y - y * offset.x);
     return {
       position: [
         position[0] + (offset.x + w * tx + y * tz - z * ty),
@@ -148,7 +140,7 @@ class AssemblyRobot {
   /** The frame of a part `offset` from its link, for a link pose given as position and xyzw rotation. */
   public static function composeFrame(position:Array<Float>, rotation:Array<Float>,
       offset:AssemblyFrame):AssemblyFrame {
-    return AssemblyFrames.compose(new AssemblyFrame(position[0],
+    return AssemblyFrames.compose(AssemblyFrame(position[0],
       position[1],
       position[2],
       rotation[0],
@@ -160,8 +152,13 @@ class AssemblyRobot {
 
   /** `v` turned by the xyzw quaternion `q`. */
   public static function rotate(q:Array<Float>, v:Array<Float>):Array<Float> {
-    var x = q[0], y = q[1], z = q[2], w = q[3];
-    var tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+    final x = q[0];
+    final y = q[1];
+    final z = q[2];
+    final w = q[3];
+    final tx = 2 * (y * v[2] - z * v[1]);
+    final ty = 2 * (z * v[0] - x * v[2]);
+    final tz = 2 * (x * v[1] - y * v[0]);
     return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
   }
 
@@ -170,7 +167,7 @@ class AssemblyRobot {
    * units, whichever occurrence of a shared definition it is.
    */
   public static function connectorFrame(assembly:AssemblyDefinition, at:SceneArtifactPlace):AssemblyFrame {
-    var flat = AssemblyDefinitionFlattener.flattenView(assembly);
+    final flat = AssemblyDefinitionFlattener.flattenView(assembly);
     var definitionId:Null<String> = null;
     for (item in flat.occurrences) {
       if (item.id == at.occurrence) definitionId = item.definition;

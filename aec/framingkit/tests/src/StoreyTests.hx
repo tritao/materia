@@ -7,7 +7,7 @@ import std.test.Expect;
 function source():String return Embed.text("../../examples/automatic-storeys.hxon");
 function layout(text:String):SteelLayout {
   final plan = FramingPipeline.load(text).unwrap();
-  return SteelLayout.preview(plan, new SteelRules("c2", "c1", "c3", "", true, true)).unwrap();
+  return SteelLayout.preview(plan, SteelRules("c2", "c1", "c3", "", true, true)).unwrap();
 }
 
 @:test function continuousStoreys():Void {
@@ -29,13 +29,13 @@ function layout(text:String):SteelLayout {
   Expect.equal(path.exists(id -> id.startsWith("slab-d2/joist/")), true);
   Expect.equal(path.exists(id -> id.startsWith("slab-d2/rim/")), true);
   Expect.equal(path.exists(id -> id.endsWith("/top-track")), true);
-  Expect.equal(path[path.length - 1], p.frame.foundationSupport?.id ?? throw new Exception("Missing raft"));
-  Expect.equal(new ResolvedFraming(p.base.building).bearings.length, 0);
+  Expect.equal(path[path.length - 1], p.frame.foundationSupport?.id ?? throw Exception("Missing raft"));
+  Expect.equal(ResolvedFraming(p.base.building).bearings.length, 0);
   Expect.equal(p.bearings.length, 18);
   Expect.equal(p.audit.errors, 0);
   Expect.equal(p.audit.findings.exists(f -> f.code == "NO_FOUNDATION_PATH" || f.code == "FLOOR_SUPPORT"), false);
   final restored =
-    new ResolvedFraming(FramingPipeline.load(p.accept(p.base,
+    ResolvedFraming(FramingPipeline.load(p.accept(p.base,
     p.rules).unwrap().binding.document.source).unwrap().building);
   Expect.equal(restored.bearings.length, 18);
 }
@@ -47,11 +47,11 @@ function layout(text:String):SteelLayout {
   Expect.equal(p.supports.reviews.exists(r -> r.reason.contains("end rim")), true);
   Expect.equal(p.audit.route("a3/bottom-track-end").length, 0);
   final scoped = SteelLayout.preview(FramingPipeline.load(source()).unwrap(),
-    new SteelRules("c2", "c1", "c3", "20", true, true)).unwrap();
+    SteelRules("c2", "c1", "c3", "20", true, true)).unwrap();
   Expect.equal(scoped.bearings.length, 0);
   Expect.equal(scoped.audit.findings.exists(f -> f.code == "FLOOR_SUPPORT"), true);
   final off = SteelLayout.preview(FramingPipeline.load(source()).unwrap(),
-    new SteelRules("c2", "c1", "c3", "", true, false)).unwrap();
+    SteelRules("c2", "c1", "c3", "", true, false)).unwrap();
   Expect.equal(off.frame.bearings.length, 0);
 }
 
@@ -96,26 +96,26 @@ function layout(text:String):SteelLayout {
   final p = layout(source());
   Expect.equal(p.audit.reviews, 0);
   Expect.equal(p.audit.findings.count(f -> f.code == "JUNCTION_SPACER" && f.severity == "info"), 8);
-  final run = p.frame.walls.find(r -> r.wall.id == "b1") ?? throw new Exception("Missing entry");
-  final header = run.schedule.find(e -> e.member.component.id == "d1/header") ?? throw new Exception("Missing header");
+  final run = p.frame.walls.find(r -> r.wall.id == "b1") ?? throw Exception("Missing entry");
+  final header = run.schedule.find(e -> e.member.component.id == "d1/header") ?? throw Exception("Missing header");
   final shifted = header.operations.filter(o -> o.flangeLift() > 0);
   Expect.equal(shifted.length, 2);
   for (op in shifted) {
     Expect.equal(op.flangeLift(), 2.0);
-    final post = run.schedule.find(e -> e.member.component.id == op.mate) ?? throw new Exception("Missing cripple");
-    final mate = post.operations.find(o -> o.bore?.id == op.bore?.id) ?? throw new Exception("Missing stud hole");
+    final post = run.schedule.find(e -> e.member.component.id == op.mate) ?? throw Exception("Missing cripple");
+    final mate = post.operations.find(o -> o.bore?.id == op.bore?.id) ?? throw Exception("Missing stud hole");
     Expect.equal(mate.station >= 8, true);
     Expect.equal(Math.abs(header.member.centerZ() + op.flangeLift() - post.member.component.base - mate.station)
       < 0.001, true);
   }
   final branch = p.frame.walls.find(r -> r.rivets.exists(pin -> pin.junctionShim > 0))
-    ?? throw new Exception("Missing return");
-  final pin = branch.rivets.find(r -> r.junctionShim > 0) ?? throw new Exception("Missing shim");
+    ?? throw Exception("Missing return");
+  final pin = branch.rivets.find(r -> r.junctionShim > 0) ?? throw Exception("Missing shim");
   var index = 0;
   while (branch.rivets[index].id != pin.id) index++;
   for (invalid in [pin.with(junctionShim: 0), pin.with(junctionShim: 2)]) {
     branch.rivets[index] = invalid;
-    final audit = new framingkit.ConnectionAudit(p.frame);
+    final audit = framingkit.ConnectionAudit(p.frame);
     Expect.equal(audit.findings.exists(f -> f.code == "JUNCTION_FIT" && f.connection == pin.id), true);
     Expect.equal(audit.findings.count(f -> f.code == "JUNCTION_SPACER"), 7);
   }
@@ -128,9 +128,9 @@ function layout(text:String):SteelLayout {
 
 @:test function absentJointKeepsItsInspectionPoint():Void {
   final frame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/junction-foundation.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/junction-foundation.hxon")).unwrap().building);
   final id = "a4/fastener/tee/a2/1";
-  final expected = new framingkit.ConnectionAudit(frame).borePoint(id) ?? throw new Exception("Missing tee hole");
+  final expected = framingkit.ConnectionAudit(frame).borePoint(id) ?? throw Exception("Missing tee hole");
   for (run in frame.walls) {
     final index = run.rivets.map(pin -> pin.id).indexOf(id);
     if (index >= 0) run.rivets.splice(index, 1);
@@ -139,17 +139,17 @@ function layout(text:String):SteelLayout {
       if (i >= 0) entry.operations.splice(i, 1);
     }
   }
-  final broken = new framingkit.ConnectionAudit(frame);
+  final broken = framingkit.ConnectionAudit(frame);
   Expect.equal(broken.borePoint(id) == null, true);
-  final at = broken.fixingPoint(id) ?? throw new Exception("Missing expected tee station");
+  final at = broken.fixingPoint(id) ?? throw Exception("Missing expected tee station");
   Expect.equal(Math.abs(at.x - expected.x) + Math.abs(at.y - expected.y) + Math.abs(at.z - expected.z) < 0.001, true);
   Expect.equal(broken.findings.exists(f -> f.code == "MISSING_FASTENER" && f.connection == id && f.member != ""), true);
 }
 
 @:test function inspectConcreteRoute():Void {
   final frame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/beam-to-pad.hxon")).unwrap().building);
-  final audit = new framingkit.ConnectionAudit(frame);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/beam-to-pad.hxon")).unwrap().building);
+  final audit = framingkit.ConnectionAudit(frame);
   final steps = audit.steps("slab-a2/rim/start");
   Expect.equal(steps.length, 3);
   for (step in steps) {

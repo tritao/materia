@@ -17,7 +17,7 @@ class ArmGripperTool implements ArmTool {
       supportStep:Bool = false,
       fingerPadContactTimeConstantSec:Float = ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC,
       fingerPadContactDampingRatio:Float = 1.0) {
-    this.spec = new ParallelGripperSpec(size,
+    this.spec = ParallelGripperSpec(size,
       expectedPartWidth,
       fingerLength,
       openingTravel,
@@ -34,18 +34,18 @@ class ArmGripperTool implements ArmTool {
   }
 
   public function build(flange:RobotFlange):EndEffector {
-    var gripper = new ParallelGripper(spec);
+    final gripper = ParallelGripper(spec);
     // Port A is cylinder extension (jaw closure). A double valve rests at B,
     // leaving the tool open until its controller requests a grasp.
-    var valve = new SolenoidValve(true, false);
-    var result = new EndEffector();
-    result.withGroup("Mounting", () -> result.addComponent("plate", new EndEffectorPlate(flange)));
+    final valve = SolenoidValve(true, false);
+    final result = EndEffector();
+    result.withGroup("Mounting", () -> result.addComponent("plate", EndEffectorPlate(flange)));
     result.mount("plate", "robot");
     result.includeAsGroup("Gripper", "gripper", gripper);
     result.withGroup("Pneumatics", () -> result.addComponent("valve", valve));
     result.addMate("gripper-mount", "fixed", "plate", "tool", "gripper/body", "mount");
     result.addMate("valve-mount", "fixed", "gripper/body", "valveSeat", "valve", "mount");
-    var poses = result.solvedPoses();
+    final poses = result.solvedPoses();
     result.withGroup("Pneumatics", () -> {
       for (outlet in ["A", "B"]) {
         GripperAirRouting.add(result, poses, "gripper", "valve", spec, outlet,

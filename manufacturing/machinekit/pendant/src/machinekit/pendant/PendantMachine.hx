@@ -22,7 +22,6 @@ class PendantMachine {
   /** The most axes the pendant's selector switch can name. */
   static inline final POSITIONS:Int = OperatorProfile.PENDANT_POSITIONS;
 
-  public final operator:OperatorProfile;
   /** The operator profile as the scene carries it (see `OperatorProfileCodec`). */
   public final profile:String;
   /** Which assembly joint a jog of each axis moves, as display bindings named by `PendantDisplaySignals.jog`. */
@@ -30,15 +29,14 @@ class PendantMachine {
   /** What the pendant's own joints and occurrences are prefixed with in the scene: empty when it is the whole assembly, else `pendant/`. */
   public final prefix:String;
 
-  public function new(operator:OperatorProfile, jogs:Array<DisplayBinding>, prefix:String = "") {
-    this.operator = operator;
+  public function new(public final operator:OperatorProfile, jogs:Array<DisplayBinding>, prefix:String = "") {
     profile = OperatorProfileCodec.encode(operator).toString();
     this.jogs = jogs;
     this.prefix = prefix;
   }
 
   /** The reference pendant on its own: the hobber's profile and no machine joints to move. */
-  public static function reference():PendantMachine return new PendantMachine(ReferenceOperatorProfiles.hobber(), []);
+  public static function reference():PendantMachine return PendantMachine(ReferenceOperatorProfiles.hobber(), []);
 
   /**
    * The pendant of `machine`, included in it (so its own ids are prefixed). Each axis of `operator` jogs the joint `axisJoints` binds it
@@ -48,19 +46,19 @@ class PendantMachine {
   public static function attachedTo(machine:MachineAssembly,
       ?operator:OperatorProfile,
       ?axisJoints:Map<String, String>):PendantMachine {
-    var axes = operableJoints(machine);
-    var profile = operator ?? deriveProfile(axes);
-    var jogs:Array<DisplayBinding> = [];
+    final axes = operableJoints(machine);
+    final profile = operator ?? deriveProfile(axes);
+    final jogs:Array<DisplayBinding> = [];
     for (axis in profile.axes) {
-      var bound = axisJoints?.get(axis.id);
-      var found = bound != null ? [bound] : [for (a in axes) if (a.axis == axis.id) a.joint];
+      final bound = axisJoints?.get(axis.id);
+      final found = bound != null ? [bound] : [for (a in axes) if (a.axis == axis.id) a.joint];
       if (bound != null && !axes.any(a -> a.joint == bound))
         throw 'The machine has no jog-able joint "$bound" for the axis "${axis.id}"';
       if (found.length == 0)
         throw 'The machine has no joint for the axis "${axis.id}" of the "${profile.name}" profile';
-      jogs.push(new DisplayBinding(PendantDisplaySignals.jog(axis.id), found[0]));
+      jogs.push(DisplayBinding(PendantDisplaySignals.jog(axis.id), found[0]));
     }
-    return new PendantMachine(profile, jogs, ACCESSORY + "/");
+    return PendantMachine(profile, jogs, ACCESSORY + "/");
   }
 
   /**
@@ -68,21 +66,21 @@ class PendantMachine {
    * second motor), in the machine's order. An axis is named by its joint's id, with `/` written `.`.
    */
   static function operableJoints(machine:MachineAssembly):Array<{axis:String, joint:String, label:String}> {
-    var definition = machine.definition();
-    var followers:Map<String, Bool> = [];
+    final definition = machine.definition();
+    final followers:Map<String, Bool> = [];
     if (definition.couplings != null) {
       for (coupling in definition.couplings) followers.set(coupling.target, true);
     }
-    var result = [];
+    final result = [];
     for (joint in definition.joints) {
       if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
         || joint.passive == true
         || followers.exists(joint.id)) {
         continue;
       }
-      var parts = joint.id.split("/");
-      var label = parts[parts.length - 1].toUpperCase();
-      var labelBytes = label.utf8Bytes();
+      final parts = joint.id.split("/");
+      final label = parts[parts.length - 1].toUpperCase();
+      final labelBytes = label.utf8Bytes();
       result.push({
         axis: joint.id.replace("/", "."),
         joint: joint.id,
@@ -92,9 +90,9 @@ class PendantMachine {
       });
     }
     // The axes an operator expects first, in their usual order; any others after them, in the machine's order.
-    var usual = ["x", "y", "z", "a", "b", "c"];
-    var rank = (axis:String) -> usual.contains(axis) ? usual.indexOf(axis) : usual.length;
-    var order = [for (i in 0...result.length) i];
+    final usual = ["x", "y", "z", "a", "b", "c"];
+    final rank = (axis:String) -> usual.contains(axis) ? usual.indexOf(axis) : usual.length;
+    final order = [for (i in 0...result.length) i];
     order.sort((a, b) -> rank(result[a].axis) != rank(result[b].axis)
       ? rank(result[a].axis) - rank(result[b].axis) : a - b);
     return [for (i in order) result[i]];
@@ -104,11 +102,11 @@ class PendantMachine {
   static function deriveProfile(axes:Array<{axis:String, joint:String, label:String}>):OperatorProfile {
     if (axes.length == 0) throw "The machine has no joint an operator can jog";
     if (axes.length > POSITIONS) throw 'The machine has ${axes.length} axes; the pendant\'s selector names $POSITIONS';
-    var positions:Array<Null<String>> = [for (i in 0...POSITIONS) i < axes.length ? axes[i].axis : null];
-    return new OperatorProfile("machine",
-      [for (a in axes) new OperatorAxis(a.axis, a.label)],
+    final positions:Array<Null<String>> = [for (i in 0...POSITIONS) i < axes.length ? axes[i].axis : null];
+    return OperatorProfile("machine",
+      [for (a in axes) OperatorAxis(a.axis, a.label)],
       positions,
-      [new OperatorKey(Unused, ""), new OperatorKey(Unused, ""), new OperatorKey(Unused, "")],
+      [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
       [Jog],
       false,
       false,

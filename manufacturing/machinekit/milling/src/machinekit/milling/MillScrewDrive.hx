@@ -15,17 +15,15 @@ import materia.assembly.AssemblyFrames as F;
 
 /** A `SupportedScrewDrive` installed on a mill's Z column (`MillZDrive`). */
 class MillScrewDrive implements MillZDrive {
-  public final drive:SupportedScrewDrive;
 
-  public function new(drive:SupportedScrewDrive) {
+  public function new(public final drive:SupportedScrewDrive) {
     if (drive == null) throw "Mill Z screw drive needs a SupportedScrewDrive";
-    this.drive = drive;
   }
 
-  public static function of(drive:SupportedScrewDrive):MillScrewDrive return new MillScrewDrive(drive);
+  public static function of(drive:SupportedScrewDrive):MillScrewDrive return MillScrewDrive(drive);
 
   /** Mill Z: M80E-BK15-C / BF15, braked ELM2H-0750 servo, 48 mm coupling. */
-  public static function m80eBk15():MillScrewDrive return new MillScrewDrive(SupportedScrewDrive.m80eBk15());
+  public static function m80eBk15():MillScrewDrive return MillScrewDrive(SupportedScrewDrive.m80eBk15());
 
   public function servo():LeadshineServo return drive.motor;
 
@@ -38,14 +36,14 @@ class MillScrewDrive implements MillZDrive {
   public function fixedBearingDrop():Float return drive.bearingDrop;
 
   public function screwTopDrop():Float {
-    var shoulder = drive.fixed.spec.shoulderZ;
+    final shoulder = drive.fixed.spec.shoulderZ;
     if (shoulder == null) throw "HZMotion Z mount needs a screw shoulder datum";
     return shoulder - drive.fixedEnd;
   }
 
   public function floatingBearingRise():Float return drive.floatingEnd;
 
-  public function screw(length:Float):LeadScrew return new HzMotionDrawingScrew(length, drive.endProfile);
+  public function screw(length:Float):LeadScrew return HzMotionDrawingScrew(length, drive.endProfile);
 
   public function raceStart():Float return HzMotionDrawingScrew.fixedEndFor(drive.endProfile);
 
@@ -57,7 +55,7 @@ class MillScrewDrive implements MillZDrive {
 
   public function floatingBoltSeatY():Float return drive.floatingBoltSeat;
 
-  public function defaultNut():LeadScrewNut return new SfuNut("SFU2005", 16);
+  public function defaultNut():LeadScrewNut return SfuNut("SFU2005", 16);
 
   public function stationary():Array<String> return [
     "fixedMount",
@@ -74,15 +72,17 @@ class MillScrewDrive implements MillZDrive {
   /** The flat T adapter carrying the integrated motor mount, the lower bearing plate, both supports, the motor, the
    * screw and the coupling. */
   public function install(axis:MillZAxis):Void {
-    var l = axis.layout, f = l.frame, width = f.zRailSpacing + f.seatWidth;
-    var upper = new MillZDriveAdapter(new ComponentValues().setNumber("motorOffset",
+    final l = axis.layout;
+    final f = l.frame;
+    final width = f.zRailSpacing + f.seatWidth;
+    final upper = MillZDriveAdapter(ComponentValues().setNumber("motorOffset",
       l.motorFace - l.upperBottom).setNumber("stemHeight",
       Math.max(60, 114 - (l.motorFace - l.upperBottom))).setNumber("width",
       width).setNumber("spacing",
       f.zRailSpacing).setNumber("thickness",
       l.mountThickness));
     axis.place("fixedMount", upper, F.translation(0, f.columnFront - l.mountThickness / 2, l.upperBottom));
-    var lower = new MillZBearingPlate(new ComponentValues().setNumber("bearingPitch",
+    final lower = MillZBearingPlate(ComponentValues().setNumber("bearingPitch",
       2 * drive.floatingBoltX).setNumber("bearingHole",
       5).setNumber("bearingTapDepth",
       15).setNumber("width",
@@ -102,7 +102,7 @@ class MillScrewDrive implements MillZDrive {
       "fixedMount");
     axis.attach("motorMount", drive.fixed, MillZAxis.down(0, f.columnFront, l.motorFace), "fixedMount");
     // Its foot sits where the drawing's foot frame would; the ring holds the bearing on the journal.
-    var floatingPose = F.compose(MillZAxis.down(0, f.columnFront, l.floatingZ + drive.floatingBoltZ),
+    final floatingPose = F.compose(MillZAxis.down(0, f.columnFront, l.floatingZ + drive.floatingBoltZ),
       drive.floating.supportInFootFrame());
     axis.attach("floatingBearing", drive.floating, floatingPose, "floatingMount");
     axis.attach("floatingRing",
@@ -118,7 +118,7 @@ class MillScrewDrive implements MillZDrive {
         [1, 0, 0, 0, 0, 1, 0, -1, 0]),
         "floatingMount");
     }
-    var mounting = drive.motor.mounting();
+    final mounting = drive.motor.mounting();
     if (mounting == null) throw "Z motor needs catalog mounting data";
     axis.attach("motor", drive.motor, MillZAxis.down(0, l.screwY, l.motorFace), "motorMount");
     for (i => p in mounting.holes) {
@@ -128,7 +128,7 @@ class MillScrewDrive implements MillZDrive {
         "motorMount");
     }
     for (i in 0...drive.fixed.spec.baseHoles.length) {
-      var h = drive.fixed.spec.baseHoles[i];
+      final h = drive.fixed.spec.baseHoles[i];
       axis.attach('mountBolt$i',
         SocketHeadCapScrew.metric("M6", 45),
         F.fromRotationMatrix(
@@ -146,7 +146,7 @@ class MillScrewDrive implements MillZDrive {
       "to-screw",
       "screw",
       "attach-screw",
-      new AssemblyVector(0, 0, -1));
+      AssemblyVector(0, 0, -1));
     axis.attach("motorShaft", drive.motor.shaft(), MillZAxis.down(0, l.screwY, l.motorFace), "screw");
     axis.attach("coupling", drive.coupling, MillZAxis.down(0, l.screwY, l.motorFace - drive.couplingSeat), "screw");
   }

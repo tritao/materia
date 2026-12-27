@@ -12,7 +12,7 @@ class ContactSearchTests {
   }
   static function frame(seq:Int, time:Int,
       touch:Bool = false, arc:Bool = false, fault:Int = 0,
-      clock:String = "robot"):SensorFrame return new SensorFrame("torch",
+      clock:String = "robot"):SensorFrame return SensorFrame("torch",
     WeldSensor.KIND,
     "tcp",
     Int64.ofInt(seq),
@@ -24,7 +24,7 @@ class ContactSearchTests {
     null,
     clock);
   static function contactFrame(seq:Int,
-      time:Int, touch:Bool, clock:String = "robot"):SensorFrame return new SensorFrame("screwdriver/tip-contact",
+      time:Int, touch:Bool, clock:String = "robot"):SensorFrame return SensorFrame("screwdriver/tip-contact",
     "tool_contact",
     "arm/tool/tcp",
     Int64.ofInt(seq),
@@ -35,8 +35,8 @@ class ContactSearchTests {
     null,
     null,
     clock);
-  static function search():ContactSearch return new ContactSearch(new Vec3(),
-    new Vec3(0, 0, -1),
+  static function search():ContactSearch return ContactSearch(Vec3(),
+    Vec3(0, 0, -1),
     0.1,
     0.01,
     0.02,
@@ -45,69 +45,69 @@ class ContactSearchTests {
   public static function run():Int {
     var s = search();
     check(s.velocity().norm() == 0, "No motion before fresh feedback");
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1));
     check(s.running() && s.velocity().z == -0.01, "Fresh arc-off feedback permits inward search");
-    s.observe(Int64.ofInt(10000001), "robot", new Vec3(0, 0, -0.001), frame(1, 1));
+    s.observe(Int64.ofInt(10000001), "robot", Vec3(0, 0, -0.001), frame(1, 1));
     check(s.contact == null && s.running(), "A repeated fresh noncontact observation does not invent contact");
-    s.observe(Int64.ofInt(20000001), "robot", new Vec3(0, 0, -0.002), frame(2, 20000001, true));
-    var point = s.contact;
+    s.observe(Int64.ofInt(20000001), "robot", Vec3(0, 0, -0.002), frame(2, 20000001, true));
+    final point = s.contact;
     check(point != null && Math.abs(point.z + 0.0025) < 1e-12,
       "Measured contact applies explicit calibrated threshold offset");
-    var measurement = s.measurement;
+    final measurement = s.measurement;
     check(measurement != null
       && measurement.sensorId == "torch" && measurement.sensorKind == WeldSensor.KIND && measurement.unit == "m"
       && measurement.coordinateFrame == "root" && measurement.sequence == Int64.ofInt(2),
       "Touch registration retains sensor identity, units, coordinate frame and acquisition sequence");
     check(!s.running() && s.velocity().norm() == 0, "Contact stops the commanded search");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1, true));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1, true));
     check(s.failure != null && s.contact == null, "Existing touch cannot be mistaken for a new surface");
     s = search();
-    s.observe(Int64.ofInt(30000000), "robot", new Vec3(), frame(1, 1, true));
+    s.observe(Int64.ofInt(30000000), "robot", Vec3(), frame(1, 1, true));
     check(s.failure != null, "Stale touch cannot authorize registration");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), null);
+    s.observe(Int64.ofInt(1), "robot", Vec3(), null);
     check(s.failure != null, "Missing feedback stops probing");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1, false, true));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1, false, true));
     check(s.failure != null, "Established arc stops probing");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1, false, false, 2));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1, false, false, 2));
     check(s.failure != null, "Welder faults stop probing");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1, false, false, 0, "other"));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1, false, false, 0, "other"));
     check(s.failure != null, "Unmapped sensor clocks are rejected");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 2));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 2));
     check(s.failure != null, "Future feedback is rejected");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1));
-    s.observe(Int64.ofInt(10000001), "robot", new Vec3(0, 0, -0.1), frame(2, 10000001));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1));
+    s.observe(Int64.ofInt(10000001), "robot", Vec3(0, 0, -0.1), frame(2, 10000001));
     check(s.failure != null && s.velocity().norm() == 0, "No touch at the distance limit stops motion");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1));
-    s.observe(Int64.ofInt(10000001), "robot", new Vec3(0.003, 0, -0.001), frame(2, 10000001, true));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1));
+    s.observe(Int64.ofInt(10000001), "robot", Vec3(0.003, 0, -0.001), frame(2, 10000001, true));
     check(s.failure != null && s.contact == null, "Off-corridor contact is rejected");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(2, 1));
-    s.observe(Int64.ofInt(10000001), "robot", new Vec3(), frame(1, 10000001, true));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(2, 1));
+    s.observe(Int64.ofInt(10000001), "robot", Vec3(), frame(1, 10000001, true));
     check(s.failure != null, "Regressing sequence cannot create a contact");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1));
-    s.observe(Int64.ofInt(10000001), "robot", new Vec3(), frame(2, 1, true));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1));
+    s.observe(Int64.ofInt(10000001), "robot", Vec3(), frame(2, 1, true));
     check(s.failure != null, "Sequence advance needs timestamp advance");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1));
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(2, 1, true));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(2, 1, true));
     check(s.failure != null, "Repeated joint-clock ticks cannot generate observations");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1));
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1));
     s.cancel();
     check(s.failure != null && s.velocity().norm() == 0, "Cancellation removes the search command");
     s = search();
-    s.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1));
-    var late = Int64.fromFloat(13e9);
-    var lateFrame = new SensorFrame("torch",
+    s.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1));
+    final late = Int64.fromFloat(13e9);
+    final lateFrame = SensorFrame("torch",
       WeldSensor.KIND,
       "tcp",
       Int64.ofInt(2),
@@ -118,10 +118,10 @@ class ContactSearchTests {
       null,
       null,
       "robot");
-    s.observe(late, "robot", new Vec3(0, 0, -0.01), lateFrame);
+    s.observe(late, "robot", Vec3(0, 0, -0.01), lateFrame);
     check(s.failure != null && s.contact == null, "Touch after the bounded search timeout is rejected");
-    var digital = new ContactSearch(new Vec3(),
-      new Vec3(0, 0, -1),
+    var digital = ContactSearch(Vec3(),
+      Vec3(0, 0, -1),
       0.1,
       0.01,
       0.02,
@@ -130,15 +130,15 @@ class ContactSearchTests {
       "tool_contact",
       "arm/base",
       0.0001);
-    digital.observe(Int64.ofInt(1), "robot", new Vec3(), contactFrame(1, 0, false));
-    digital.observe(Int64.ofInt(10000001), "robot", new Vec3(0, 0, -0.001), contactFrame(2, 10000001, true));
-    var digitalMeasurement = digital.measurement;
+    digital.observe(Int64.ofInt(1), "robot", Vec3(), contactFrame(1, 0, false));
+    digital.observe(Int64.ofInt(10000001), "robot", Vec3(0, 0, -0.001), contactFrame(2, 10000001, true));
+    final digitalMeasurement = digital.measurement;
     check(digital.failure == null && digital.contact != null && digitalMeasurement != null
       && digitalMeasurement.sensorId == "screwdriver/tip-contact" && digitalMeasurement.sensorFrame == "arm/tool/tcp"
       && digitalMeasurement.coordinateFrame == "arm/base" && digitalMeasurement.uncertaintyMeters >= 0.0001,
       "Digital tool contact yields a typed metric observation with source time and calibrated uncertainty");
-    digital = new ContactSearch(new Vec3(),
-      new Vec3(0, 0, -1),
+    digital = ContactSearch(Vec3(),
+      Vec3(0, 0, -1),
       0.1,
       0.01,
       0.02,
@@ -147,13 +147,13 @@ class ContactSearchTests {
       "tool_contact",
       "arm/base",
       0.00005);
-    digital.observe(Int64.ofInt(1), "robot", new Vec3(), contactFrame(1, 0, false));
-    digital.observe(Int64.ofInt(10000001), "robot", new Vec3(0, 0, -0.001), contactFrame(2, 1, true));
-    var laggedMeasurement = digital.measurement;
+    digital.observe(Int64.ofInt(1), "robot", Vec3(), contactFrame(1, 0, false));
+    digital.observe(Int64.ofInt(10000001), "robot", Vec3(0, 0, -0.001), contactFrame(2, 1, true));
+    final laggedMeasurement = digital.measurement;
     check(laggedMeasurement != null && Math.abs(laggedMeasurement.uncertaintyMeters - 0.00015) < 1e-12,
       "Contact uncertainty combines calibration and speed-scaled sensor-to-joint acquisition lag");
-    var overshoot = new ContactSearch(new Vec3(),
-      new Vec3(0, 0, -1),
+    var overshoot = ContactSearch(Vec3(),
+      Vec3(0, 0, -1),
       0.1,
       0.01,
       0.02,
@@ -163,15 +163,15 @@ class ContactSearchTests {
       "arm/base",
       0.0,
       0.0002);
-    overshoot.observe(Int64.ofInt(1), "robot", new Vec3(), contactFrame(1, 0, false));
-    overshoot.observe(Int64.ofInt(10000001), "robot", new Vec3(0, 0, -0.1), contactFrame(2, 10000001, false));
+    overshoot.observe(Int64.ofInt(1), "robot", Vec3(), contactFrame(1, 0, false));
+    overshoot.observe(Int64.ofInt(10000001), "robot", Vec3(0, 0, -0.1), contactFrame(2, 10000001, false));
     check(overshoot.running() && overshoot.velocity().norm() == 0,
       "Nominal endpoint stops commanded motion while allowing one bounded feedback update");
-    overshoot.observe(Int64.ofInt(20000001), "robot", new Vec3(0, 0, -0.10015), contactFrame(3, 20000001, true));
+    overshoot.observe(Int64.ofInt(20000001), "robot", Vec3(0, 0, -0.10015), contactFrame(3, 20000001, true));
     check(overshoot.failure == null && overshoot.contact != null,
       "Fresh contact is accepted within the separately bounded sensor-age stopping travel");
-    overshoot = new ContactSearch(new Vec3(),
-      new Vec3(0, 0, -1),
+    overshoot = ContactSearch(Vec3(),
+      Vec3(0, 0, -1),
       0.1,
       0.01,
       0.02,
@@ -181,13 +181,13 @@ class ContactSearchTests {
       "arm/base",
       0.0,
       0.0002);
-    overshoot.observe(Int64.ofInt(1), "robot", new Vec3(), contactFrame(1, 0, false));
-    overshoot.observe(Int64.ofInt(10000001), "robot", new Vec3(0, 0, -0.1), contactFrame(2, 10000001, false));
-    overshoot.observe(Int64.ofInt(30000001), "robot", new Vec3(0, 0, -0.10015), contactFrame(3, 30000001, false));
+    overshoot.observe(Int64.ofInt(1), "robot", Vec3(), contactFrame(1, 0, false));
+    overshoot.observe(Int64.ofInt(10000001), "robot", Vec3(0, 0, -0.1), contactFrame(2, 10000001, false));
+    overshoot.observe(Int64.ofInt(30000001), "robot", Vec3(0, 0, -0.10015), contactFrame(3, 30000001, false));
     check(overshoot.failure != null && overshoot.contact == null,
       "No-contact feedback fails after the bounded endpoint wait");
-    overshoot = new ContactSearch(new Vec3(),
-      new Vec3(0, 0, -1),
+    overshoot = ContactSearch(Vec3(),
+      Vec3(0, 0, -1),
       0.1,
       0.01,
       0.02,
@@ -197,13 +197,13 @@ class ContactSearchTests {
       "arm/base",
       0.0,
       0.0002);
-    overshoot.observe(Int64.ofInt(1), "robot", new Vec3(), contactFrame(1, 0, false));
-    overshoot.observe(Int64.ofInt(10000001), "robot", new Vec3(0, 0, -0.10021), contactFrame(2, 10000001, true));
+    overshoot.observe(Int64.ofInt(1), "robot", Vec3(), contactFrame(1, 0, false));
+    overshoot.observe(Int64.ofInt(10000001), "robot", Vec3(0, 0, -0.10021), contactFrame(2, 10000001, true));
     check(overshoot.failure != null && overshoot.contact == null,
       "Contact beyond the sensor-age stopping allowance is rejected");
     var excessiveOvershoot = false;
-    try new ContactSearch(new Vec3(),
-      new Vec3(0, 0, -1),
+    try ContactSearch(Vec3(),
+      Vec3(0, 0, -1),
       0.1,
       0.01,
       0.02,
@@ -214,8 +214,8 @@ class ContactSearchTests {
       0.0,
       0.0002001) catch (_:Exception) excessiveOvershoot = true;
     check(excessiveOvershoot, "Stopping travel cannot exceed the configured sensor-age bound");
-    digital = new ContactSearch(new Vec3(), new Vec3(0, 0, -1), 0.1, 0.01, 0.02, 0.002, 0, "tool_contact", "arm/base");
-    digital.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1));
+    digital = ContactSearch(Vec3(), Vec3(0, 0, -1), 0.1, 0.01, 0.02, 0.002, 0, "tool_contact", "arm/base");
+    digital.observe(Int64.ofInt(1), "robot", Vec3(), frame(1, 1));
     check(digital.failure != null && digital.contact == null, "A different sensor kind cannot authorize tool contact");
     println('Contact search: $checks assertions passed');
     return checks;

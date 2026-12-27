@@ -49,8 +49,9 @@ class SketchSelection {
 
   /** Drops ids the sketch no longer has (after an undo, say). */
   public function keepOnly(sketch:ConstrainedSketch):Void {
-    var points = [for (point in sketch.points()) point.id], entities = [for (entity in sketch.entities()) entity.id];
-    var constraints = [for (constraint in sketch.constraints()) constraint.id];
+    final points = [for (point in sketch.points()) point.id];
+    final entities = [for (entity in sketch.entities()) entity.id];
+    final constraints = [for (constraint in sketch.constraints()) constraint.id];
     pointList = [for (id in pointList) if (points.contains(id)) id];
     entityList = [for (id in entityList) if (entities.contains(id)) id];
     constraintList = [for (id in constraintList) if (constraints.contains(id)) id];
@@ -61,7 +62,7 @@ class SketchSelection {
       + constraintList.join(",");
 
   private static function toggleIn(list:Array<String>, id:String, toggle:Bool):Void {
-    var at = list.indexOf(id);
+    final at = list.indexOf(id);
     if (at < 0)
       list.push(id);
     else if (toggle)

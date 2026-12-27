@@ -16,25 +16,28 @@ typedef HobberDriveMargin = {
 class FlexsplineHobberLayoutReport {
   static function requirePose(poses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>,
       id:String):materia.assembly.AssemblyRecord.AssemblyFrame {
-    var pose = poses.get(id);
+    final pose = poses.get(id);
     if (pose == null) throw "Missing pose for " + id;
     return pose;
   }
   public static function sceneBounds(path:String) {
-    var data = materia.project.SceneArtifact.decode(FileAccess.read(path));
-    var definition = data.assemblyDefinition;
+    final data = materia.project.SceneArtifact.decode(FileAccess.read(path));
+    final definition = data.assemblyDefinition;
     if (definition == null) throw "scene definition required";
-    var state = cadkit.modeling.AssemblyState.fromModel(cadkit.modeling.CompiledAssembly.takeOwnership(definition),
+    final state = cadkit.modeling.AssemblyState.fromModel(cadkit.modeling.CompiledAssembly.takeOwnership(definition),
       data.assemblyState);
     state.forwardKinematics();
-    var loX = Math.POSITIVE_INFINITY, hiX = Math.NEGATIVE_INFINITY;
-    var loY = Math.POSITIVE_INFINITY, hiY = Math.NEGATIVE_INFINITY;
+    var loX = Math.POSITIVE_INFINITY;
+    var hiX = Math.NEGATIVE_INFINITY;
+    var loY = Math.POSITIVE_INFINITY;
+    var hiY = Math.NEGATIVE_INFINITY;
     for (occurrence in definition.occurrences) {
-      var matches = data.parts.filter(p -> p.id == occurrence.definition);
+      final matches = data.parts.filter(p -> p.id == occurrence.definition);
       if (matches.length == 0) continue;
-      var mesh = matches[0], pose = state.worldPose(occurrence.id);
+      final mesh = matches[0];
+      final pose = state.worldPose(occurrence.id);
       for (i in 0...mesh.vertexCount) {
-        var p = F.transformPoint(pose,
+        final p = F.transformPoint(pose,
           mesh.vertices.getDouble(i * 24),
           mesh.vertices.getDouble(i * 24 + 8),
           mesh.vertices.getDouble(i * 24 + 16));
@@ -52,10 +55,11 @@ class FlexsplineHobberLayoutReport {
   }
   /** Radial side view from actual posed solid envelopes; Y-offset parts are projected. */
   public static function writeSection(machine:FlexsplineHobber, path:String):Void {
-    var poses = machine.solvedPoses(), cache = new machinekit.assembly.PosedParts();
-    var work = F.inverse(hobber.HobberSkeleton.reference().workFrame());
-    var hob = F.compose(work, F.compose(requirePose(poses, "hob"), machine.hob.connector("centre").frame));
-    var lines = [
+    final poses = machine.solvedPoses();
+    final cache = machinekit.assembly.PosedParts();
+    final work = F.inverse(hobber.HobberSkeleton.reference().workFrame());
+    final hob = F.compose(work, F.compose(requirePose(poses, "hob"), machine.hob.connector("centre").frame));
+    final lines = [
       '<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="900" viewBox="0 0 1120 900">',
       '<rect width="1120" height="900" fill="white"/><g font-family="sans-serif" font-size="14" stroke-width="1.2">',
       '<text x="30" y="28">GE hobber — dimensioned radial section (schematic), mm</text>',
@@ -63,7 +67,7 @@ class FlexsplineHobberLayoutReport {
     ];
     function px(x:Float):Float return 220 + 1.2 * x;
     function py(z:Float):Float return 580 - 1.05 * z;
-    var ids = [
+    final ids = [
       "column/casting",
       "column/driveSeat",
       "Zplate",
@@ -88,10 +92,14 @@ class FlexsplineHobberLayoutReport {
     {
       defer cache.close();
       for (id in ids) {
-        var member = machine.components().filter(m -> m.id == id)[0];
-        var pose = F.compose(work, requirePose(poses, id)), b = cache.box(member.component, pose);
-        var x0 = b.minX - hob.x, x1 = b.maxX - hob.x, z0 = b.minZ - hob.z, z1 = b.maxZ - hob.z;
-        var fill = id == "hob" ? "#e4a33a" : id.contains("swivel") ? "#85b9de" : "#c5ccd0";
+        final member = machine.components().filter(m -> m.id == id)[0];
+        final pose = F.compose(work, requirePose(poses, id));
+        final b = cache.box(member.component, pose);
+        var x0 = b.minX - hob.x;
+        var x1 = b.maxX - hob.x;
+        var z0 = b.minZ - hob.z;
+        var z1 = b.maxZ - hob.z;
+        final fill = id == "hob" ? "#e4a33a" : id.contains("swivel") ? "#85b9de" : "#c5ccd0";
         // Show the central load path, rather than an off-axis nut carrier's enclosing box.
         if (id == "Zplate") {
           x0 = 135;
@@ -106,7 +114,7 @@ class FlexsplineHobberLayoutReport {
           * 1.2) + '" height="' + ((e - d) * 1.05) + '" fill="' + fill
           + '" fill-opacity="0.55" stroke="#334455"/>');
         if (id == "spindle/housing" || id == "hob") {
-          var r = (x1 - x0) / 2;
+          final r = (x1 - x0) / 2;
           lines.push('<ellipse cx="' + px((x0 + x1) / 2) + '" cy="' + py((z0 + z1) / 2)
             + '" rx="' + (r * 1.2) + '" ry="' + (r * 1.05)
             + '" fill="none" stroke="#334455" stroke-dasharray="5 3"/>');
@@ -124,7 +132,7 @@ class FlexsplineHobberLayoutReport {
       + '" fill="none" stroke="#667788" stroke-dasharray="6 4"/><text x="740" y="565">Dashed column cheek: Y-offset projection</text>');
     lines.push('<path d="M ' + px(0) + ' 80 V 680" stroke="#aa4433" stroke-dasharray="6 4"/><text x="'
       + (px(0) - 100) + '" y="670">hob centre radial = 0</text>');
-    var dimensions = [
+    final dimensions = [
       {x: 70.0, label: "Y guide axis plane: 70 mm"},
       {
         x: hobber.HobberSkeleton.reference().swivelNativeX,
@@ -134,7 +142,8 @@ class FlexsplineHobberLayoutReport {
       {x: 161.0, label: "Z guide axis plane: 161 mm"}
     ];
     for (i in 0...dimensions.length) {
-      var d = dimensions[i], y = 730 + i * 36;
+      final d = dimensions[i];
+      final y = 730 + i * 36;
       lines.push('<path d="M ' + px(0)
         + ' ' + y + ' H ' + px(d.x) + ' M ' + px(0) + ' ' + (y - 5) + ' V ' + (y + 5) + ' M ' + px(d.x) + ' '
         + (y - 5)
@@ -145,38 +154,40 @@ class FlexsplineHobberLayoutReport {
     FileAccess.writeText(path, lines.join("\n"));
   }
   public static function measure(machine:FlexsplineHobber) {
-    var poses = machine.solvedPoses(),
-      members = machine.components(),
-      def = machine.definition(),
-      masses:Map<String, Float> = [],
-      total = 0.0;
+    final poses = machine.solvedPoses();
+    final members = machine.components();
+    final def = machine.definition();
+    final masses:Map<String, Float> = [];
+    var total = 0.0;
     for (m in members) {
-      var mass = m.component.massProperties().mass;
+      final mass = m.component.massProperties().mass;
       masses.set(m.id, mass);
       total += mass;
     }
-    var tool:materia.assembly.AssemblyRecord.AssemblyFrame = F.compose(requirePose(poses, "hob"),
-      machine.hob.connector("centre").frame),
-      offsets:Map<String, Float> = [];
+    final tool:materia.assembly.AssemblyRecord.AssemblyFrame = F.compose(requirePose(poses, "hob"),
+      machine.hob.connector("centre").frame);
+    final offsets:Map<String, Float> = [];
     for (axis in ["X", "Y", "Z"]) {
-      var rail = members.filter(m -> (m.component is machinekit.motion.LinearRail)
+      final rail = members.filter(m -> (m.component is machinekit.motion.LinearRail)
         && m.id == HobberDrives.railMember(axis, "Left"))[0];
-      var frame:materia.assembly.AssemblyRecord.AssemblyFrame = requirePose(poses, rail.id);
-      var normal = F.transformVector(frame, 0, 1, 0);
+      final frame:materia.assembly.AssemblyRecord.AssemblyFrame = requirePose(poses, rail.id);
+      final normal = F.transformVector(frame, 0, 1, 0);
       offsets.set(axis,
         Math.abs((tool.x - frame.x) * normal.x + (tool.y - frame.y) * normal.y + (tool.z - frame.z)
         * normal.z));
     }
-    var collisionPieces:Array<{part:String, hulls:Int}> = [], collisionTotal = 0;
+    final collisionPieces:Array<{part:String, hulls:Int}> = [];
+    var collisionTotal = 0;
     for (m in members) {
-      var facet = machinekit.component.CollisionHullFacet.of(m.component),
-        count = facet == null ? 1 : facet.hulls.length;
+      final facet = machinekit.component.CollisionHullFacet.of(m.component);
+      final count = facet == null ? 1 : facet.hulls.length;
       collisionTotal += count;
       collisionPieces.push({part: m.id, hulls: count});
     }
-    var moving:Map<String, Float> = [];
+    final moving:Map<String, Float> = [];
     for (axis in ["X", "Y", "Z"]) {
-      var root = def.joints.filter(j -> j.id == HobberDrives.jointId(axis))[0].child, ids:Map<String, Bool> = [];
+      final root = def.joints.filter(j -> j.id == HobberDrives.jointId(axis))[0].child;
+      final ids:Map<String, Bool> = [];
       ids.set(root, true);
       var changed = true;
       while (changed) {
@@ -194,17 +205,18 @@ class FlexsplineHobberLayoutReport {
       }
       moving.set(axis, mass);
     }
-    var drives:Array<HobberDriveMargin> = [];
+    final drives:Array<HobberDriveMargin> = [];
     for (axis in ["X", "Y", "Z"]) {
-      var motor = members.filter(m -> m.id == HobberDrives.member(axis,
+      final motor = members.filter(m -> m.id == HobberDrives.member(axis,
         "motor"))[0].component as? machinekit.motion.ServoMotor
-        ?? throw new Exception('Expected ServoMotor component for $axis motor');
-      var nut = members.filter(m -> m.id == HobberDrives.member(axis, "nut"))[0].component as? machinekit.motion.BallNut
-        ?? throw new Exception('Expected BallNut component for $axis nut');
-      var available = 2 * Math.PI * motor.rating.ratedTorque * nut.efficiency() / 0.005 * 0.8;
-      var mass = moving.get(axis);
+        ?? throw Exception('Expected ServoMotor component for $axis motor');
+      final nut = members.filter(m -> m.id == HobberDrives.member(axis,
+        "nut"))[0].component as? machinekit.motion.BallNut
+        ?? throw Exception('Expected BallNut component for $axis nut');
+      final available = 2 * Math.PI * motor.rating.ratedTorque * nut.efficiency() / 0.005 * 0.8;
+      final mass = moving.get(axis);
       if (mass == null) throw "Missing moving mass for axis " + axis;
-      var demand = mass * (0.5 + (axis == "Z" ? 9.80665 : axis == "Y" ? 9.80665 * Math.sin(Math.PI / 12) : 0))
+      final demand = mass * (0.5 + (axis == "Z" ? 9.80665 : axis == "Y" ? 9.80665 * Math.sin(Math.PI / 12) : 0))
         + 200;
       if (available <= demand) throw "continuous thrust requirement failed for " + axis;
       drives.push({
@@ -217,14 +229,16 @@ class FlexsplineHobberLayoutReport {
         basis: "assumed 0.5 m/s2 acceleration, 100 N process force plus 100 N friction; Z includes full gravity and Y includes gravity at A +/-15 degrees; 5 mm lead and declared nut efficiency"
       });
     }
-    var cache = new machinekit.assembly.PosedParts();
-    var loX = Math.POSITIVE_INFINITY, hiX = Math.NEGATIVE_INFINITY;
-    var loY = Math.POSITIVE_INFINITY, hiY = Math.NEGATIVE_INFINITY;
-    var canonical = F.inverse(hobber.HobberSkeleton.reference().workFrame());
+    final cache = machinekit.assembly.PosedParts();
+    var loX = Math.POSITIVE_INFINITY;
+    var hiX = Math.NEGATIVE_INFINITY;
+    var loY = Math.POSITIVE_INFINITY;
+    var hiY = Math.NEGATIVE_INFINITY;
+    final canonical = F.inverse(hobber.HobberSkeleton.reference().workFrame());
     {
       defer cache.close();
       for (m in members) {
-        var b = cache.box(m.component, F.compose(canonical, requirePose(poses, m.id)));
+        final b = cache.box(m.component, F.compose(canonical, requirePose(poses, m.id)));
         loX = Math.min(loX, b.minX);
         hiX = Math.max(hiX, b.maxX);
         loY = Math.min(loY, b.minY);

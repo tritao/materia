@@ -18,16 +18,9 @@ internal class MissionHoming {
   public private(set) var started:Bool = false;
   /** Every home axis is referenced, or the robot has none. */
   public private(set) var complete:Bool = false;
-  final robot:AssemblyRobot;
-  final simulation:Simulation;
-  final robotIndex:Int;
-  final timestep:Float;
 
-  public function new(robot:AssemblyRobot, simulation:Simulation, robotIndex:Int, timestep:Float) {
-    this.robot = robot;
-    this.simulation = simulation;
-    this.robotIndex = robotIndex;
-    this.timestep = timestep;
+  public function new(final robot:AssemblyRobot, final simulation:Simulation, final robotIndex:Int,
+      final timestep:Float) {
     configure();
   }
 
@@ -36,8 +29,9 @@ internal class MissionHoming {
 
   /** Prepares the homing sequence of a robot whose axes are not referenced yet, at the start and after a reset. */
   public function configure():Void {
-    var axes:Array<MotionAxisBlueprint> = [], axisJoints = new Map<String, Int>();
-    var names = robot.robot.description().joints;
+    final axes:Array<MotionAxisBlueprint> = [];
+    final axisJoints = Map<String, Int>();
+    final names = robot.robot.description().joints;
     for (joint in 0...robot.blueprint.jointCount) {
       var required = false;
       for (contact in robot.blueprint.switches) {
@@ -47,12 +41,12 @@ internal class MissionHoming {
         }
       }
       if (!required) continue;
-      var physical = robot.blueprint.joints[joint];
+      final physical = robot.blueprint.joints[joint];
       if (physical.maxRate == null
         || physical.maxAcceleration == null) {
         throw "Mission home axis requires physical drive limits";
       }
-      axes.push(new MotionAxisBlueprint(names[joint],
+      axes.push(MotionAxisBlueprint(names[joint],
         [names[joint]],
         physical.lowerLimit,
         physical.upperLimit,
@@ -69,11 +63,11 @@ internal class MissionHoming {
       complete = true;
       return;
     }
-    var encoders = new EncoderMonitor(robot.model, robot.runtime.snapshot().q.toArray());
-    var slip = new StepperSlip(robot.robot.description().couplings,
+    final encoders = EncoderMonitor(robot.model, robot.runtime.snapshot().q.toArray());
+    final slip = StepperSlip(robot.robot.description().couplings,
       axisJoints,
       (joint, offset) -> simulation.setJointSlip(robotIndex, joint, offset));
-    var view = new MotionSystem(robot.robot, new MotionSystemBlueprint(robot.model, robot.blueprint, axes, timestep));
+    final view = MotionSystem(robot.robot, MotionSystemBlueprint(robot.model, robot.blueprint, axes, timestep));
     view.configureRuntimeHoming(robot.runtime, () -> {
       slip.rebaseAfterHoming();
       encoders.reset(robot.runtime.snapshot().q.toArray());
@@ -84,10 +78,10 @@ internal class MissionHoming {
 
   /** Commands homing once every home switch reports, then follows it for one tick; true once every axis is referenced. */
   public function advance():Bool {
-    var active = system;
+    final active = system;
     if (complete || active == null) return true;
     if (!started) {
-      var available = new Map<String, Bool>();
+      final available = Map<String, Bool>();
       for (frame in robot.robot.snapshot().sensors.toArray()) available.set(frame.sensorId, true);
       for (contact in robot.blueprint.switches) {
         if (contact.role == "home"
@@ -107,7 +101,7 @@ internal class MissionHoming {
 
   /** Stops an axis that is homing now. */
   public function abort():Void {
-    var active = system;
+    final active = system;
     if (active != null && active.isMoving()) active.abort();
   }
 
@@ -120,14 +114,14 @@ internal class MissionHoming {
 
   /** User-facing progress of the startup, or null once homing is complete. */
   public function label(detailed:Bool):Null<String> {
-    var active = system;
+    final active = system;
     if (complete || active == null) return null;
     if (!started) return "Waiting for home switches";
-    var homed = active.homingAxis();
-    var tail = homed?.split("/")?.pop();
-    var name = "Homing" + (tail == null ? "" : " " + tail.toUpperCase());
+    final homed = active.homingAxis();
+    final tail = homed?.split("/")?.pop();
+    final name = "Homing" + (tail == null ? "" : " " + tail.toUpperCase());
     if (!detailed) return name;
-    var doing = switch active.homingStatus() {
+    final doing = switch active.homingStatus() {
       case "Seek":
         "finding switch";
       case "Backoff":

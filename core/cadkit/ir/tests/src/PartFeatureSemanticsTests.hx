@@ -4,7 +4,7 @@ import std.test.Expect;
 function unwrapOk<T>(res:Result<T, String>):T {
   return switch res {
     case Ok(v): v;
-    case Err(e): throw new Exception('Expected Ok, got Err($e)');
+    case Err(e): throw Exception('Expected Ok, got Err($e)');
   };
 }
 

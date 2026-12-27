@@ -42,7 +42,7 @@ struct LocatingKeyFacet {
   }
 
   public function toFacet():BlueprintFacet {
-    return new BlueprintFacet(KIND, [
+    return BlueprintFacet(KIND, [
       "face" => Text(face),
       "height" => FacetCodec.lengthValue(height),
       "length" => FacetCodec.lengthValue(length),
@@ -53,7 +53,7 @@ struct LocatingKeyFacet {
   public static function fromFacet(facet:BlueprintFacet):Result<LocatingKeyFacet, String> {
     _ = try FacetCodec.requireKind(facet, KIND);
     final f = facet.fields;
-    final decoded = new LocatingKeyFacet(try FacetCodec.requireText(f, "face"),
+    final decoded = LocatingKeyFacet(try FacetCodec.requireText(f, "face"),
       try FacetCodec.requireLength(f, "height"), try FacetCodec.requireLength(f, "length"),
       try FacetCodec.requireLength(f, "thickness"));
     _ = try decoded.validate();

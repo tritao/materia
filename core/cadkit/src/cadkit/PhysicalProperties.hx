@@ -6,16 +6,11 @@ import std.bytes.BytesBuffer;
 
 /** Volume-weighted physical properties for a positive-volume CAD shape. */
 class PhysicalProperties {
-  public final volume:Float;
-  public final surfaceArea:Float;
-  public final centerOfMass:Vector;
   /** Centroidal inertia for unit density, in length^5 units. */
   public final inertia:InertiaTensor;
 
-  public function new(volume:Float, surfaceArea:Float, centerOfMass:Vector, inertia:InertiaTensor) {
-    this.volume = volume;
-    this.surfaceArea = surfaceArea;
-    this.centerOfMass = centerOfMass;
+  public function new(public final volume:Float, public final surfaceArea:Float, public final centerOfMass:Vector,
+      inertia:InertiaTensor) {
     this.inertia = inertia;
   }
 
@@ -33,7 +28,7 @@ class PhysicalProperties {
 
   /** The exact bits of every number, for a cache on disk. */
   public function toBytes():Bytes {
-    var out = new BytesBuffer();
+    final out = BytesBuffer();
     for (value in [
       volume,
       surfaceArea,
@@ -55,10 +50,10 @@ class PhysicalProperties {
   /** From `toBytes`; wrong-sized bytes throw. */
   public static function fromBytes(bytes:Bytes):PhysicalProperties {
     if (bytes.length != 11 * 8) throw "Damaged physical properties";
-    var values = [for (i in 0...11) bytes.getDouble(i * 8)];
-    return new PhysicalProperties(values[0],
+    final values = [for (i in 0...11) bytes.getDouble(i * 8)];
+    return PhysicalProperties(values[0],
       values[1],
-      new Vector(values[2], values[3], values[4]),
-      new InertiaTensor(values[5], values[6], values[7], values[8], values[9], values[10]));
+      Vector(values[2], values[3], values[4]),
+      InertiaTensor(values[5], values[6], values[7], values[8], values[9], values[10]));
   }
 }

@@ -5,17 +5,15 @@ import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Physical material checks retain approximation uncertainty instead of guessing contact. */
 class PressMaterialQuery {
-  final prisms:SheetCollisionQuery;
   final bends:PressBendPrismQuery;
   final walls:PressWallPrismQuery;
-  public function new(prisms:SheetCollisionQuery) {
+  public function new(final prisms:SheetCollisionQuery) {
     if (prisms == null) {
-      throw new SheetDiagnosis("press.material-query",
+      throw SheetDiagnosis("press.material-query",
         "Material collision checks need a prism query");
     }
-    this.prisms = prisms;
-    bends = new PressBendPrismQuery();
-    walls = new PressWallPrismQuery();
+    bends = PressBendPrismQuery();
+    walls = PressWallPrismQuery();
   }
   /** False proves clearance, true proves material overlap, null requests geometric refinement. */
   public function overlap(sheet:Sheet,
@@ -36,14 +34,15 @@ class PressMaterialQuery {
       case SheetBend(id):
         if (obstacle.error == 0 && !sheet.bend(id).hasCuts()) {
           for (piece in obstacle.pieces()) {
-            var record = sheet.bend(id), zone = pose.evaluation.bend(id);
-            var overlap = bends.overlap(record,
+            final record = sheet.bend(id);
+            final zone = pose.evaluation.bend(id);
+            final overlap = bends.overlap(record,
               zone,
               pose.placement,
               piece,
               pose.canonicalBendSections(record, PressBendPrismQuery.canonicalFrame(zone)));
             if (overlap == null) {
-              throw new SheetDiagnosis("press.material-query",
+              throw SheetDiagnosis("press.material-query",
                 "Uncut exact bend query unexpectedly requested refinement",
                 ["bend:" + id]);
             }
@@ -52,18 +51,19 @@ class PressMaterialQuery {
           return false;
         }
       case _:
-        throw new SheetDiagnosis("press.material-query", "Material query requires an evaluated sheet wall or bend");
+        throw SheetDiagnosis("press.material-query", "Material query requires an evaluated sheet wall or bend");
     }
     // Distance is 1-Lipschitz: moving either approximated surface by its error can
     // close at most the sum of those errors between the two convex pieces.
-    var uncertainty = material.error + obstacle.error;
+    final uncertainty = material.error + obstacle.error;
     var unresolved = false;
     for (a in material.pieces()) {
       for (b in obstacle.pieces()) {
         if (prisms.separation(a, b) > uncertainty + 1e-8) continue;
         // The boundary-deformation contract keeps each face-inset piece inside physical
         // material. Artificial decomposition faces only make this certificate smaller.
-        var innerA = a.inset(material.error), innerB = b.inset(obstacle.error);
+        final innerA = a.inset(material.error);
+        final innerB = b.inset(obstacle.error);
         if (innerA != null && innerB != null && prisms.overlap(innerA, innerB)) return true;
         unresolved = true;
       }

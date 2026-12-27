@@ -29,12 +29,12 @@ class MillToolTurret extends MachineAssembly {
 
   public function new(?values:ComponentValues) {
     super();
-    disc = new MillTurretPart(values?.copy()?.setToken("role", "disc"));
+    disc = MillTurretPart(values?.copy()?.setToken("role", "disc"));
     this.values = disc.values().copy();
     pockets = this.values.integer("pockets");
     pitchRadius = this.values.number("pitchRadius");
     swingAngle = this.values.number("swingAngle");
-    var g = MillTurretPart.geometryOf(this.values);
+    final g = MillTurretPart.geometryOf(this.values);
     centreX = g.centreX;
     centreY = g.centreY;
     base = g.base;
@@ -43,13 +43,13 @@ class MillToolTurret extends MachineAssembly {
     addMemberConnector("bracket", "pivot", F.identity());
     // The carrier's own pivot frame carries the parked offset, so joint 0 is parked and `swingAngle` is swung in.
     addMemberConnector("carrier", "pivot", turn(-swingAngle));
-    addMateOnAxis("swing", Revolute, "bracket", "pivot", "carrier", "pivot", new AssemblyVector(0, 0, -1), 0,
+    addMateOnAxis("swing", Revolute, "bracket", "pivot", "carrier", "pivot", AssemblyVector(0, 0, -1), 0,
       {lower: 0, upper: swingAngle, velocity: null, effort: null});
-    var centre = F.compose(F.translation(centreX, centreY, 0), turn(base));
+    final centre = F.compose(F.translation(centreX, centreY, 0), turn(base));
     addComponent("disc", disc, F.compose(turn(swingAngle), centre));
     addMemberConnector("carrier", "discAxis", centre);
     addMemberConnector("disc", "axis", F.identity());
-    addMateOnAxis("index", Continuous, "carrier", "discAxis", "disc", "axis", new AssemblyVector(0, 0, 1), 0,
+    addMateOnAxis("index", Continuous, "carrier", "discAxis", "disc", "axis", AssemblyVector(0, 0, 1), 0,
       {
         lower: null,
         upper: null,
@@ -61,16 +61,17 @@ class MillToolTurret extends MachineAssembly {
     exposeConnector("mount", "bracket", "mount");
   }
 
-  function part(role:String):MillTurretPart return new MillTurretPart(values.copy().setToken("role", role));
+  function part(role:String):MillTurretPart return MillTurretPart(values.copy().setToken("role", role));
 
   static function turn(a:Float):AssemblyFrame {
-    var c = Math.cos(a), s = Math.sin(a);
+    final c = Math.cos(a);
+    final s = Math.sin(a);
     return F.fromRotationMatrix(0, 0, 0, [c, -s, 0, s, c, 0, 0, 0, 1]);
   }
 
   /** Pocket k's centre on the pocket plane, in the disc frame. */
   public function pocketInDisc(k:Int):AssemblyFrame {
-    var a = k * 2 * Math.PI / pockets;
+    final a = k * 2 * Math.PI / pockets;
     return F.compose(turn(a), F.translation(pitchRadius, 0, 0));
   }
 

@@ -48,7 +48,7 @@ struct RoutedPoint {
   public final fixture:String = "";
 
   public function toServicePoint():ServicePoint
-    return new ServicePoint(device, circuit, label, id, level, fixture, x, y, z, joint);
+    return ServicePoint(device, circuit, label, id, level, fixture, x, y, z, joint);
 }
 
 /** Automatic clearance detour inserted around a girder, beam, post or overhead obstacle. */
@@ -99,7 +99,7 @@ struct RoutedRun {
     final result:Array<ServiceSegment> = [];
     final dia = Math.round(diameterMm);
     for (i in 1...points.length) {
-      result.push(new ServiceSegment(id, label, system, dia, i, points[i - 1].toServicePoint(),
+      result.push(ServiceSegment(id, label, system, dia, i, points[i - 1].toServicePoint(),
         points[i].toServicePoint()));
     }
     return result;
@@ -159,14 +159,14 @@ struct RoutedMep {
         }
       }
     }
-    return new ServiceRoutes(pts, toServiceSegments());
+    return ServiceRoutes(pts, toServiceSegments());
   }
 
-  public function toServiceReview():ServiceReview return new ServiceReview(toServiceSegments());
+  public function toServiceReview():ServiceReview return ServiceReview(toServiceSegments());
 
   /** Emit valid HXON `servicePoint` and `serviceRun` blocks compatible with `Plan.load` and `ServiceLayout`. */
   public function toHxon(?plan:Plan):String {
-    final sb = new StringBuilder();
+    final sb = StringBuilder();
     final elevByLevel:Map<String, Int> = [];
     if (plan != null) {
       for (l in plan.levels) elevByLevel.set(l.id, l.elevation);
@@ -271,9 +271,6 @@ class MepRouter {
   internal static inline final DEFAULT_GIRDER_CLEARANCE = 30.0;
   internal static inline final ROOM_EXIT_OFFSET = 140.0;
 
-  internal final plan:Plan;
-  internal final framing:ResolvedFraming;
-  internal final obstacles:Array<RoutingObstacle>;
   internal final loftObstacles:Array<RoutingObstacle>;
   internal final girderObstacles:Array<RoutingObstacle>;
   internal final endpointsById:Map<String, ResolvedEndpoint> = [];
@@ -293,10 +290,8 @@ class MepRouter {
   internal var highestLoftTopZ = 0.0;
   var nextNodeIndex = 1;
 
-  function new(plan:Plan, framing:ResolvedFraming, obstacles:Array<RoutingObstacle>) {
-    this.plan = plan;
-    this.framing = framing;
-    this.obstacles = obstacles;
+  function new(internal final plan:Plan, internal final framing:ResolvedFraming,
+      internal final obstacles:Array<RoutingObstacle>) {
     loftObstacles = obstacles.filter(o -> o.role == "girder" || o.role == "beam" || o.role == "post"
       || o.role == "carrier" || o.role == "purlin" || o.role == "roof" || o.role == "hatch" || o.role == "column");
     girderObstacles = obstacles.filter(o -> o.role == "girder" || o.role == "beam");
@@ -306,8 +301,9 @@ class MepRouter {
   public static function extractObstacles(plan:Plan, framing:ResolvedFraming):Result<Array<RoutingObstacle>, String> {
     final result:Array<RoutingObstacle> = [];
     function pushBox(box:Box, role:String):Void {
-      final r = box.reach(), c = box.centre;
-      result.push(new RoutingObstacle(box.id, role, c.x - r.x, c.x + r.x, c.y - r.y, c.y + r.y, c.z - r.z, c.z + r.z,
+      final r = box.reach();
+      final c = box.centre;
+      result.push(RoutingObstacle(box.id, role, c.x - r.x, c.x + r.x, c.y - r.y, c.y + r.y, c.z - r.z, c.z + r.z,
         box));
     }
     for (box in Box.openings(plan.building)) pushBox(box, "opening");
@@ -351,11 +347,11 @@ class MepRouter {
       resolvedFraming = framing;
     } else {
       try {
-        resolvedFraming = new ResolvedFraming(plan.building);
+        resolvedFraming = ResolvedFraming(plan.building);
       } catch (error:Exception) return Err('Failed to resolve building framing: ${error.message}');
     }
     final extracted = try extractObstacles(plan, resolvedFraming);
-    final router = new MepRouter(plan, resolvedFraming, extracted);
+    final router = MepRouter(plan, resolvedFraming, extracted);
     return router.execute(intent);
   }
 
@@ -404,7 +400,7 @@ class MepRouter {
     final clashes = MepRoutingGeometry.auditClashes(this);
     final slopeViolations = MepRoutingGeometry.auditSlopes(this);
     final girderClearances = MepRoutingGeometry.auditGirderClearances(this);
-    return Ok(new RoutedMep(runs, resolvedEndpoints, clashes, slopeViolations, girderClearances));
+    return Ok(RoutedMep(runs, resolvedEndpoints, clashes, slopeViolations, girderClearances));
   }
 
   // ---------------------------------------------------------------------------
@@ -421,10 +417,12 @@ class MepRouter {
       case AtPoint(levelId, xMm, yMm, zMm):
         final storey = plan.levels.find(l -> l.id == levelId);
         if (storey == null) return Err('Unknown level #$levelId for endpoint #${ep.id}');
-        final x = xMm, y = yMm, z = storey.elevation + zMm;
+        final x = xMm;
+        final y = yMm;
+        final z = storey.elevation + zMm;
         final room = MepRoutingGeometry.roomAt(storey, x, y);
-        final pt = new RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
-        return Ok(new ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room));
+        final pt = RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
+        return Ok(ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room));
       case ExistingPoint(servicePointId):
         final found = existing?.get(servicePointId);
         if (found == null) return Err('Unknown existing service point #$servicePointId for endpoint #${ep.id}');
@@ -434,9 +432,9 @@ class MepRouter {
         final circuit = ep.circuit != "" ? ep.circuit : found.circuit;
         final joint = ep.joint != "" ? ep.joint : found.joint;
         final fixture = ep.fixture != "" ? ep.fixture : found.fixture;
-        final pt = new RoutedPoint(ep.id, label, storey.id, found.x, found.y, found.z, device, circuit, joint, fixture);
+        final pt = RoutedPoint(ep.id, label, storey.id, found.x, found.y, found.z, device, circuit, joint, fixture);
         final room = MepRoutingGeometry.roomAt(storey, found.x, found.y);
-        return Ok(new ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room));
+        return Ok(ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room));
     }
   }
 
@@ -463,8 +461,8 @@ class MepRouter {
         final detectedRoom = spaceId != null && spaceId != "" ? spaceId
           : MepRoutingGeometry.roomAt(storey, front.x, front.y);
         final z = storey.elevation + heightMm;
-        final pt = new RoutedPoint(ep.id, label, storey.id, q.x, q.y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
-        return Ok(new ResolvedEndpoint(ep, pt, storey, w, chosenSide, alongMm, offsetMm, detectedRoom));
+        final pt = RoutedPoint(ep.id, label, storey.id, q.x, q.y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
+        return Ok(ResolvedEndpoint(ep, pt, storey, w, chosenSide, alongMm, offsetMm, detectedRoom));
       }
     }
     return Err('Unknown wall #$wallId for endpoint #${ep.id}');
@@ -475,22 +473,24 @@ class MepRouter {
     for (storey in plan.levels) {
       for (room in storey.spaces) {
         if (room.id == spaceId) {
-          final x = room.parts[0].x + xMm, y = room.parts[0].y + yMm;
+          final x = room.parts[0].x + xMm;
+          final y = room.parts[0].y + yMm;
           final z = fromCeiling ? MepRoutingGeometry.ceilingAt(this, storey, x, y) - zMm : storey.elevation + zMm;
-          final pt = new RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
-          return Ok(new ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room.id));
+          final pt = RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
+          return Ok(ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room.id));
         }
       }
       for (room in storey.polygons) {
         if (room.id == spaceId) {
           final west = room.corners.fold(Math.POSITIVE_INFINITY, (low, c) -> Math.min(low, c.x));
           final south = room.corners.fold(Math.POSITIVE_INFINITY, (low, c) -> Math.min(low, c.y));
-          final x = west + xMm, y = south + yMm;
+          final x = west + xMm;
+          final y = south + yMm;
           if (!PolygonRoom.contains(room.outer, x, y))
             return Err('Endpoint #${ep.id} is outside polygon space #$spaceId');
           final z = fromCeiling ? MepRoutingGeometry.ceilingAt(this, storey, x, y) - zMm : storey.elevation + zMm;
-          final pt = new RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
-          return Ok(new ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room.id));
+          final pt = RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
+          return Ok(ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room.id));
         }
       }
     }
@@ -511,11 +511,11 @@ class MepRouter {
       final epId = i == 0 ? manual.startEndpointId : (i == manual.points.length - 1 ? manual.endEndpointId : "");
       final ep = epId != "" ? endpointsById.get(epId) : null;
       if (ep != null) {
-        pts.push(new Pt3(w.x, w.y, w.z, ep.point.id, true, ep.point.device, ep.point.circuit, ep.point.joint,
+        pts.push(Pt3(w.x, w.y, w.z, ep.point.id, true, ep.point.device, ep.point.circuit, ep.point.joint,
           ep.point.fixture, ep.point.label));
       } else {
         final pid = w.id != "" ? w.id : '${manual.id}_m${i + 1}';
-        pts.push(new Pt3(w.x, w.y, w.z, pid, true));
+        pts.push(Pt3(w.x, w.y, w.z, pid, true));
       }
     }
     final built = finalizeRun(manual.id, manual.label == "" ? manual.id : manual.label, manual.system,
@@ -534,21 +534,30 @@ class MepRouter {
       final p = clean[i];
       final pid = p.id != "" ? p.id : '${id}_p${nextNodeIndex++}';
       final plabel = p.label != "" ? p.label : (p.device != "" ? p.device : "Junction");
-      points.push(new RoutedPoint(pid, plabel, level, MepRoutingGeometry.roundCoord(p.x),
+      points.push(RoutedPoint(pid, plabel, level, MepRoutingGeometry.roundCoord(p.x),
         MepRoutingGeometry.roundCoord(p.y), MepRoutingGeometry.roundCoord(p.z), p.device, p.circuit, p.joint,
         p.fixture));
     }
     var lengthMm = 0.0;
     for (i in 1...points.length) {
-      final a = points[i - 1], b = points[i];
-      final dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+      final a = points[i - 1];
+      final b = points[i];
+      final dx = b.x - a.x;
+      final dy = b.y - a.y;
+      final dz = b.z - a.z;
       lengthMm += Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
     var bends = 0;
     for (i in 1...points.length - 1) {
-      final a = points[i - 1], b = points[i], c = points[i + 1];
-      final u1x = b.x - a.x, u1y = b.y - a.y, u1z = b.z - a.z;
-      final u2x = c.x - b.x, u2y = c.y - b.y, u2z = c.z - b.z;
+      final a = points[i - 1];
+      final b = points[i];
+      final c = points[i + 1];
+      final u1x = b.x - a.x;
+      final u1y = b.y - a.y;
+      final u1z = b.z - a.z;
+      final u2x = c.x - b.x;
+      final u2y = c.y - b.y;
+      final u2z = c.z - b.z;
       final l1 = Math.sqrt(u1x * u1x + u1y * u1y + u1z * u1z);
       final l2 = Math.sqrt(u2x * u2x + u2y * u2y + u2z * u2z);
       if (l1 > 1e-4 && l2 > 1e-4) {
@@ -556,7 +565,7 @@ class MepRouter {
         if (cosAngle < 0.999) bends++;
       }
     }
-    return new RoutedRun(id, label, system, diameterMm, level, corridor, points, Math.fround(lengthMm) / 1000.0, bends,
+    return RoutedRun(id, label, system, diameterMm, level, corridor, points, Math.fround(lengthMm) / 1000.0, bends,
       hops, manual);
   }
 }

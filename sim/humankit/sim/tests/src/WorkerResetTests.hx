@@ -7,8 +7,8 @@
 class WorkerResetTests {
   /** Runs the job to its end and lets the part settle. */
   static function runToEnd(scenario:RackScenario):{poses:Array<Array<Float>>, pickedAt:Int, rest:Array<Float>} {
-    var free = scenario.session.objectCarrier(scenario.part);
-    var poses:Array<Array<Float>> = [];
+    final free = scenario.session.objectCarrier(scenario.part);
+    final poses:Array<Array<Float>> = [];
     var pickedAt = -1;
     while (poses.length < 900 && !scenario.worker.currentJobDone()) {
       poses.push(scenario.tick());
@@ -30,22 +30,22 @@ class WorkerResetTests {
   /** Runs `resetAt` ticks, resets, and checks the rerun against a fresh run. */
   static function checkResetAt(resetAt:Int,
       fresh:{poses:Array<Array<Float>>, pickedAt:Int, rest:Array<Float>}):Void {
-    var scenario = RackScenario.build();
-    var free = scenario.session.objectCarrier(scenario.part);
+    final scenario = RackScenario.build();
+    final free = scenario.session.objectCarrier(scenario.part);
     for (_ in 0...resetAt) scenario.tick();
-    var moved = scenario.worker.body.rootTransform();
-    var carried = scenario.session.objectCarrier(scenario.part) != free;
+    final moved = scenario.worker.body.rootTransform();
+    final carried = scenario.session.objectCarrier(scenario.part) != free;
 
     scenario.session.reset();
     scenario.worker.reset();
 
-    var label = 'reset at tick $resetAt' + (carried ? " while carrying" : "");
+    final label = 'reset at tick $resetAt' + (carried ? " while carrying" : "");
     if (scenario.session.objectCarrier(scenario.part) != free) throw '$label: the part is still held';
-    var captured = scenario.session.capture();
-    var pose = captured.objectPose(scenario.part);
+    final captured = scenario.session.capture();
+    final pose = captured.objectPose(scenario.part);
     captured.dispose();
     if (gap([pose.x, pose.y, pose.z], scenario.partStart) > 1e-6) throw '$label: the part did not return to the rack';
-    var root = scenario.worker.body.rootTransform();
+    final root = scenario.worker.body.rootTransform();
     if (Math.abs(root[12]) > 1e-9
       || Math.abs(root[13]) > 1e-9) {
       throw '$label: the worker did not return to its start: ${root[12]}, ${root[13]}';
@@ -57,7 +57,7 @@ class WorkerResetTests {
     if (scenario.worker.currentJobDone()) throw '$label: the job should start again';
     if (scenario.worker.currentStep() != 0) throw '$label: the job should be back at its first step';
 
-    var again = runToEnd(scenario);
+    final again = runToEnd(scenario);
     if (again.pickedAt
       != fresh.pickedAt) {
       throw '$label: picked at tick ${again.pickedAt}, a fresh run at ${fresh.pickedAt}';
@@ -81,9 +81,9 @@ class WorkerResetTests {
   }
 
   public static function run():Void {
-    var fresh = runToEnd(RackScenario.build());
+    final fresh = runToEnd(RackScenario.build());
     // At the start, while walking to the rack, while carrying, and while placing.
-    var points = [0, 60, fresh.pickedAt + 30, fresh.poses.length - 30];
+    final points = [0, 60, fresh.pickedAt + 30, fresh.poses.length - 30];
     for (point in points) checkResetAt(point, fresh);
     println('worker reset: resets at ticks ${points.join(", ")} each reran the job along the fresh path (${fresh.poses.length} ticks)');
   }

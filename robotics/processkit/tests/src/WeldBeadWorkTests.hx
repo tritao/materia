@@ -14,13 +14,13 @@ class WeldBeadWorkTests {
     '$message: expected $expected, got $actual');
 
   public static function run():Void {
-    var bead = new WeldBead([0.0, 0.0, 0.0], [0.01, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], 1.2, 0.95);
+    final bead = WeldBead([0.0, 0.0, 0.0], [0.01, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], 1.2, 0.95);
     var frame = Transform3.identity();
-    var work = new WeldBeadWork(bead, () -> frame);
-    var grounded = new GroundedWork().addWork(work);
+    final work = WeldBeadWork(bead, () -> frame);
+    final grounded = GroundedWork().addWork(work);
     check(work.distance(0.005, 0.0025, 0.0025) == Math.POSITIVE_INFINITY, "bare seam adds no grounded metal");
-    var area = 0.005 * 0.005 / 2;
-    var rate = 8.0 / 60 * bead.wireArea * bead.depositionEfficiency;
+    final area = 0.005 * 0.005 / 2;
+    final rate = 8.0 / 60 * bead.wireArea * bead.depositionEfficiency;
     for (station in 0...bead.count) {
       bead.step(area * bead.binLength(station) / rate,
         true,
@@ -34,27 +34,27 @@ class WeldBeadWorkTests {
       0.003 / Math.sqrt(2),
       "wire first meets the bead face");
     check(grounded.distance(0.0055, 0.001, 0.001) < 0, "inside deposited metal is signed");
-    var model = new WeldArcModel(new WeldArcConfig(maxCurrentA: 250.0, efficiency: 0.85, wireDiameterMm: 1.2,
+    final model = WeldArcModel(WeldArcConfig(maxCurrentA: 250.0, efficiency: 0.85, wireDiameterMm: 1.2,
       stickoutMm: 15.0));
-    var tip = grounded.distance(0.0055, 0.0025, 0.0025);
-    var wire = grounded.ray(0.0055, 0.0025, 0.0025, 0, -Math.sqrt(0.5), -Math.sqrt(0.5), 0.005);
-    var input:processkit.tool.WeldArcModel.WeldArcInput = new WeldArcInput(arcCommanded: false,
+    final tip = grounded.distance(0.0055, 0.0025, 0.0025);
+    final wire = grounded.ray(0.0055, 0.0025, 0.0025, 0, -Math.sqrt(0.5), -Math.sqrt(0.5), 0.005);
+    final input:processkit.tool.WeldArcModel.WeldArcInput = WeldArcInput(arcCommanded: false,
       wireSpeed: 8.0,
       voltageSet: 24.0,
       supplyReady: true,
       tipDistance: tip,
       wireDistance: wire);
     check(model.step(0.0, input).touch, "touch senses the root with the arc off");
-    var struck:processkit.tool.WeldArcModel.WeldArcInput = new WeldArcInput(arcCommanded: true,
+    final struck:processkit.tool.WeldArcModel.WeldArcInput = WeldArcInput(arcCommanded: true,
       wireSpeed: 8.0,
       voltageSet: 24.0,
       supplyReady: true,
       tipDistance: tip,
       wireDistance: wire);
-    var reading = model.step(0.1, struck);
+    final reading = model.step(0.1, struck);
     check(reading.arc && !reading.touch,
       'later pass strikes on the root without any base hull: arc=${reading.arc}, touch=${reading.touch}, fault=${reading.fault}');
-    frame = new Transform3(0.012, -0.02, 0.03, 0.0, 0.0, Math.sqrt(0.5), Math.sqrt(0.5));
+    frame = Transform3(0.012, -0.02, 0.03, 0.0, 0.0, Math.sqrt(0.5), Math.sqrt(0.5));
     near(work.distance(0.0095, -0.0145, 0.0325), 0, "bead follows translated and rotated workpiece");
     near(work.ray(0.008, -0.0145, 0.034, Math.sqrt(0.5), 0, -Math.sqrt(0.5), 0.01),
       0.003 / Math.sqrt(2),

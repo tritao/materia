@@ -9,15 +9,15 @@ import robotkit.model.JointSwitch;
  * joint is referenced, so the homing cycle can seek it.
  */
 class LimitInputs {
-  final joints = new Map<String, Int>();
-  final shared = new Map<String, Bool>();
-  final releasing = new Map<String, Bool>();
+  final joints = Map<String, Int>();
+  final shared = Map<String, Bool>();
+  final releasing = Map<String, Bool>();
 
   /** `jointIndex` gives a switch's joint's index, or -1 when the robot has no such joint. */
   public function new(switches:Array<JointSwitch>, jointIndex:(String) -> Int) {
     for (contact in switches) {
       if (contact.role == "limit" || contact.limitOnceReferenced) {
-        var index = jointIndex(contact.joint);
+        final index = jointIndex(contact.joint);
         if (index < 0) throw 'Limit switch "${contact.id}" monitors an unknown joint';
         joints.set(contact.id, index);
         if (contact.limitOnceReferenced) shared.set(contact.id, true);
@@ -41,8 +41,8 @@ class LimitInputs {
   public function active(joint:Int, tripped:(String) -> Bool, referenced:(Int) -> Bool):Bool {
     for (id => value in joints) {
       if (value == joint) {
-        var isActive = tripped(id);
-        var ready = referenced(joint);
+        final isActive = tripped(id);
+        final ready = referenced(joint);
         if (releasing.exists(id)) {
           if (!ready || !isActive) releasing.remove(id);
           else continue;
@@ -57,8 +57,8 @@ class LimitInputs {
   public function activeForFrames(joint:Int, frames:Map<String, SensorFrame>, ready:Bool):Bool {
     for (id => value in joints) {
       if (value == joint) {
-        var signal = frames.get(id);
-        var isActive = signal != null && signal.values.get(0) == 1.0;
+        final signal = frames.get(id);
+        final isActive = signal != null && signal.values.get(0) == 1.0;
         if (releasing.exists(id)) {
           if (!ready || !isActive) releasing.remove(id);
           else continue;

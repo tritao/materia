@@ -38,7 +38,7 @@ class NestedAssembly {
   public static inline final MAX_OCCURRENCES = 1000;
 
   final source:RecipeDocument;
-  final documents = new Map<String, Array<NestedMember>>();
+  final documents = Map<String, Array<NestedMember>>();
   var count = 0;
 
   public function new(source:RecipeDocument) this.source = source;
@@ -48,7 +48,7 @@ class NestedAssembly {
     visit(id, label, target, pose, [], into);
 
   static function fail(path:String, message:String):RecipeFailure
-    return new RecipeFailure("assembly.nesting", path, 'Nested assembly #$path: $message');
+    return RecipeFailure("assembly.nesting", path, 'Nested assembly #$path: $message');
 
   function visit(path:String, label:String, target:String, pose:AssemblyFrame, chain:Array<String>,
       into:Array<LinkedLeaf>):Void {

@@ -21,7 +21,7 @@ class RailReferenceChecks {
   }
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 0.02, message + ': $a != $b');
   static function bounds(p:Part):{min:Array<Float>, max:Array<Float>, volume:Float, solids:Int} {
-    var b = p.shape.bounds();
+    final b = p.shape.bounds();
     return {
       min: [b.get_min().get_x(), b.get_min().get_y(), b.get_min().get_z()],
       max: [b.get_max().get_x(), b.get_max().get_y(), b.get_max().get_z()],
@@ -32,21 +32,21 @@ class RailReferenceChecks {
   public static function main():Void {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/linear-rail-reference").isOk()) {
-      var parent = ({var _p = std.fs.Path.of(root).parent();
+      final parent = ({final _p = std.fs.Path.of(root).parent();
       _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Repository not found";
       root = parent;
     }
-    var output = root + "/manufacturing/machinekit/examples/linear-rail-reference/build/";
+    final output = root + "/manufacturing/machinekit/examples/linear-rail-reference/build/";
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
-    var cache = machinekit.catalog.SupplierLibraries.hg();
+    final cache = machinekit.catalog.SupplierLibraries.hg();
     // Recipes and part identities need no supplier files; only a supplier drawing reads them.
-    var configured = std.process.Environment.variable("MATERIA_HG_REFERENCE");
+    final configured = std.process.Environment.variable("MATERIA_HG_REFERENCE");
     std.process.Environment.setVariable("MATERIA_HG_REFERENCE", output + "deliberately-unavailable");
-    var registry = machinekit.component.MachineKitComponents.standard();
-    var unprepared =
-      registry.byId("machinekit.motion.linear-rail-block").create(new ComponentValues().setToken("profile",
+    final registry = machinekit.component.MachineKitComponents.standard();
+    final unprepared =
+      registry.byId("machinekit.motion.linear-rail-block").create(ComponentValues().setToken("profile",
       "HGH25CA").setToken("geometry",
       "supplier"));
     check(unprepared != null && unprepared.designation == LinearRailBlock.metric("HGH25CA").designation,
@@ -57,9 +57,10 @@ class RailReferenceChecks {
     } catch (_:Exception) missing = true;
     check(missing, "Supplier drawing reports missing CAD");
     // A file whose digest differs from its review is rejected.
-    var tampered = output + "tampered",
-      file = machinekit.catalog.SupplierLibraries.asset(tampered, machinekit.motion.HgReferenceData.hash("HGH15CA"));
-    for (dir in [tampered, tampered + "/cad", ({var _p = std.fs.Path.of(file).parent();
+    final tampered = output + "tampered";
+    final file = machinekit.catalog.SupplierLibraries.asset(tampered,
+      machinekit.motion.HgReferenceData.hash("HGH15CA"));
+    for (dir in [tampered, tampered + "/cad", ({final _p = std.fs.Path.of(file).parent();
     _p?.toString() ?? "";
     })]) {
       if (!std.fs.Files.metadata(dir).isOk())
@@ -72,7 +73,7 @@ class RailReferenceChecks {
       LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER).geometry();
     } catch (_:Exception) rejected = true;
     std.fs.Files.delete(file).unwrap();
-    for (dir in [({var _p = std.fs.Path.of(file).parent();
+    for (dir in [({final _p = std.fs.Path.of(file).parent();
     _p?.toString() ?? "";
     }), tampered + "/cad", tampered]) {
       std.fs.Files.delete(dir).unwrap();
@@ -80,71 +81,76 @@ class RailReferenceChecks {
     check(rejected, "Reject unreviewed supplier bytes");
     std.process.Environment.setVariable("MATERIA_HG_REFERENCE",
       configured == null || configured == "" ? cache : configured);
-    var report:Array<std.json.JsonValue> = [];
+    final report:Array<std.json.JsonValue> = [];
     for (size in [{profile: "HGH15CA", rail: "HGR15R", tap: 1.4}, {profile: "HGH25CA", rail: "HGR25R", tap: 2.5}]) {
-      var block = LinearRailBlock.metric(size.profile,
-        LinearRailBlock.SUPPLIER),
-        nominalBlock = LinearRailBlock.metric(size.profile);
+      final block = LinearRailBlock.metric(size.profile,
+        LinearRailBlock.SUPPLIER);
+      final nominalBlock = LinearRailBlock.metric(size.profile);
       check(block.designation == nominalBlock.designation, "Drawing leaves the carriage part number " + size.profile);
       near(block.massProperties().mass,
         nominalBlock.massProperties().mass,
         "Drawing leaves the datasheet mass " + size.profile);
-      var blockType = block.componentType();
+      final blockType = block.componentType();
       if (blockType == null) throw "Supplier carriage has no recipe type " + size.profile;
-      var recreated = blockType.create(block.values()),
-        preview = block.geometry(),
-        restored = recreated.geometry(),
-        envelope = block.geometry(Envelope);
+      final recreated = blockType.create(block.values());
+      final preview = block.geometry();
+      final restored = recreated.geometry();
+      final envelope = block.geometry(Envelope);
       near(preview.volume(), restored.volume(), "Supplier carriage recipe round-trip " + size.profile);
       restored.close();
-      var inside = envelope.intersect(preview);
+      final inside = envelope.intersect(preview);
       near(inside.volume(), preview.volume(), "Envelope contains the supplier exterior " + size.profile);
       inside.close();
       // The measured section, drilled at the 150 mm reference's 15/75/135 holes, reproduces the supplier rail.
-      var raw = new Part(Shape.importStep(machinekit.catalog.SupplierLibraries.asset(cache,
-        machinekit.motion.HgReferenceData.hash(size.rail)))),
-        supplierRail = raw.translated(new Vector(0,
-          0,
-          75));
+      final raw = Part(Shape.importStep(machinekit.catalog.SupplierLibraries.asset(cache,
+        machinekit.motion.HgReferenceData.hash(size.rail))));
+      final supplierRail = raw.translated(Vector(0,
+        0,
+        75));
       raw.close();
-      var spec = nominalBlock.spec, bore = spec.railBore;
-      var baseRail = LinearRail.measuredSection(size.rail, 150);
-      var cutters:Array<Part> = [for (z in [15.0, 75, 135]) for (tool in [
-        machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(0, 0, z), Vector.Y(),
+      final spec = nominalBlock.spec;
+      final bore = spec.railBore;
+      final baseRail = LinearRail.measuredSection(size.rail, 150);
+      final cutters:Array<Part> = [for (z in [15.0, 75, 135]) for (tool in [
+        machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(Vector(0, 0, z), Vector.Y(),
           bore.through / 2, -spec.railHeight - 1, 1)),
-        machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(0, 0, z), Vector.Y(),
+        machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(Vector(0, 0, z), Vector.Y(),
           bore.counterbore / 2, -bore.depth, 1))
       ]) tool];
-      var matched = baseRail.subtractAll(cutters);
+      final matched = baseRail.subtractAll(cutters);
       baseRail.close();
       for (tool in cutters) tool.close();
-      var lost = supplierRail.subtract(matched),
-        added = matched.subtract(supplierRail),
-        difference = lost.volume() + added.volume();
+      final lost = supplierRail.subtract(matched);
+      final added = matched.subtract(supplierRail);
+      final difference = lost.volume() + added.volume();
       check(difference < 0.04,
         "Measured section and table bores reproduce the pinned " + size.rail + ": " + difference);
       lost.close();
       added.close();
       matched.close();
       for (length in [150.0, 237.0, 440.0, 600.0]) {
-        var rail = LinearRail.metric(size.profile, length), part = rail.geometry(), box = rail.geometry(Envelope);
+        final rail = LinearRail.metric(size.profile, length);
+        final part = rail.geometry();
+        final box = rail.geometry(Envelope);
         check(rail.drawing == LinearRail.MEASURED, "HG rails default to their measured section");
-        var outside = part.subtract(box);
+        final outside = part.subtract(box);
         check(outside.volume() < 0.001, "Rail drawing inside envelope");
         outside.close();
         box.close();
         for (z in [spec.blockLength / 2 + 1, length / 2, length - spec.blockLength / 2 - 1]) {
-          var carriage = preview.translated(new Vector(0, 0, z)), common = part.intersect(carriage);
+          final carriage = preview.translated(Vector(0, 0, z));
+          final common = part.intersect(carriage);
           check(common.volume() < 0.001, "Measured rail clears the supplier carriage across travel " + size.profile);
           common.close();
           carriage.close();
         }
         for (z in rail.holePositions) {
-          var through = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(0, 0, z),
-            Vector.Y(), bore.through / 2 - 0.3, -spec.railHeight - 1, 1)),
-            counter = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(0, 0, z),
-              Vector.Y(), bore.counterbore / 2 - 0.3, -bore.depth + 0.01, 1));
-          var a = part.intersect(through), b = part.intersect(counter);
+          final through = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(Vector(0, 0, z),
+            Vector.Y(), bore.through / 2 - 0.3, -spec.railHeight - 1, 1));
+          final counter = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(Vector(0, 0, z),
+            Vector.Y(), bore.counterbore / 2 - 0.3, -bore.depth + 0.01, 1));
+          final a = part.intersect(through);
+          final b = part.intersect(counter);
           check(a.volume() < 0.001 && b.volume() < 0.001, "Rail bores follow its mount connectors");
           a.close();
           b.close();
@@ -156,27 +162,28 @@ class RailReferenceChecks {
       // All four tapped holes, independently of the connector coordinates.
       for (c in block.connectors()) {
         if (c.name.startsWith("mount")) {
-          var hole = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0,
+          final hole = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(Vector(c.frame.x, 0,
             c.frame.z), Vector.Y(), size.tap, c.frame.y - 5, c.frame.y + 1));
-          var common = preview.intersect(hole);
+          final common = preview.intersect(hole);
           check(common.volume() < 0.001, "Mount connector aligns with supplier tapped hole " + size.profile);
           common.close();
           hole.close();
         }
       }
-      var nominalRail = LinearRail.metric(size.profile, 150,
-        LinearRail.NOMINAL),
-        nominalEnvelope = nominalRail.geometry(Envelope),
-        mounted = preview.translated(new Vector(0,
-          0,
-          75));
-      var seated = supplierRail.intersect(mounted);
+      final nominalRail = LinearRail.metric(size.profile, 150,
+        LinearRail.NOMINAL);
+      final nominalEnvelope = nominalRail.geometry(Envelope);
+      final mounted = preview.translated(Vector(0,
+        0,
+        75));
+      final seated = supplierRail.intersect(mounted);
       near(seated.volume(), 0, "Supplier carriage seats on supplier rail " + size.profile);
       seated.close();
-      var mismatch = nominalEnvelope.intersect(mounted), overlap = mismatch.volume();
+      final mismatch = nominalEnvelope.intersect(mounted);
+      final overlap = mismatch.volume();
       mismatch.close();
       check(overlap > 1, "Comparison detects the rectangular rail envelope inside the supplier carriage");
-      var nominalPreview = nominalBlock.geometry();
+      final nominalPreview = nominalBlock.geometry();
       report.push(materia.project.CanonicalJson.toJsonValue({
         profile: size.profile,
         rail: size.rail,
@@ -187,16 +194,16 @@ class RailReferenceChecks {
         rectangularRailWithSupplierBlockOverlapMm3: overlap
       }));
       if (size.profile == "HGH15CA") {
-        var nominal = new MachineAssembly();
+        final nominal = MachineAssembly();
         nominal.addComponent("rail", nominalRail);
         nominal.addComponent("carriage", nominalBlock, AssemblyFrames.translation(0, 0, 75));
-        var supplier = new MachineAssembly();
-        supplier.addComponent("rail", new BorrowedRail(supplierRail));
+        final supplier = MachineAssembly();
+        supplier.addComponent("rail", BorrowedRail(supplierRail));
         supplier.addComponent("carriage", block, AssemblyFrames.translation(0, 0, 75));
-        var measured = new MachineAssembly();
+        final measured = MachineAssembly();
         measured.addComponent("rail", LinearRail.metric(size.profile, 150));
         measured.addComponent("carriage", block, AssemblyFrames.translation(0, 0, 75));
-        var comparison = new MachineAssembly();
+        final comparison = MachineAssembly();
         comparison.include("nominal", nominal, AssemblyFrames.translation(-55, 0, 0));
         comparison.include("measured", measured);
         comparison.include("supplier", supplier, AssemblyFrames.translation(55, 0, 0));
@@ -225,11 +232,9 @@ class RailReferenceChecks {
   }
 }
 private class BorrowedRail extends MachineComponent {
-  final part:Part;
-  public function new(part:Part) {
+  public function new(final part:Part) {
     super("HIWIN-HGR15R-STEP-150", "Pinned HIWIN HGR15R 150 mm reference", "steel", true);
-    this.part = part;
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return new Part(part.shape.cloneShape());
+  override public function geometry(detail:ComponentDetail = Preview):Part return Part(part.shape.cloneShape());
 }

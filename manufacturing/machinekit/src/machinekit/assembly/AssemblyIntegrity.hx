@@ -97,12 +97,10 @@ typedef IntegrityOptions = {
 
 /** What one `AssemblyIntegrity.check` found, and how much it looked at. */
 class IntegrityReport {
-  public final diagnostics:Diagnostics;
   /** Joint states the sweep posed, the rest state included. */
   public final statesChecked:Int;
 
-  public function new(diagnostics:Diagnostics, statesChecked:Int) {
-    this.diagnostics = diagnostics;
+  public function new(public final diagnostics:Diagnostics, statesChecked:Int) {
     this.statesChecked = statesChecked;
   }
 
@@ -152,12 +150,12 @@ class AssemblyIntegrity {
   static inline final DRIVE_SLIP:Float = 0.01;
 
   public static function check(assembly:MachineAssembly, ?options:IntegrityOptions):IntegrityReport {
-    final checker = new AssemblyIntegrity(assembly, options ?? ({}:IntegrityOptions));
+    final checker = AssemblyIntegrity(assembly, options ?? ({}:IntegrityOptions));
     var states = 0;
     PosedParts.scope(posed -> {
       states = checker.run(posed);
     });
-    return new IntegrityReport(checker.diagnostics, states);
+    return IntegrityReport(checker.diagnostics, states);
   }
 
   /**
@@ -165,9 +163,9 @@ class AssemblyIntegrity {
    * for a machine whose other integrity checks are not run.
    */
   public static function fasteners(assembly:MachineAssembly, ?options:IntegrityOptions):IntegrityReport {
-    final checker = new AssemblyIntegrity(assembly, options ?? ({}:IntegrityOptions));
+    final checker = AssemblyIntegrity(assembly, options ?? ({}:IntegrityOptions));
     PosedParts.scope(posed -> checker.runFasteners(posed));
-    return new IntegrityReport(checker.diagnostics, 1);
+    return IntegrityReport(checker.diagnostics, 1);
   }
 
   /**
@@ -175,9 +173,9 @@ class AssemblyIntegrity {
    * for a machine whose other integrity checks are not run. Every finding is `integrity.service.<id>` or `integrity.drain.<id>`.
    */
   public static function service(assembly:MachineAssembly, ?options:IntegrityOptions):IntegrityReport {
-    final checker = new AssemblyIntegrity(assembly, options ?? ({}:IntegrityOptions));
+    final checker = AssemblyIntegrity(assembly, options ?? ({}:IntegrityOptions));
     PosedParts.scope(posed -> checker.runService(posed));
-    return new IntegrityReport(checker.diagnostics, 1);
+    return IntegrityReport(checker.diagnostics, 1);
   }
 
   /**
@@ -190,7 +188,7 @@ class AssemblyIntegrity {
     final states:Array<Map<String, Float>> = [];
     if (leaders.length <= 6) {
       for (corner in 0...1 << leaders.length) {
-        final state = new Map<String, Float>();
+        final state = Map<String, Float>();
         for (index in 0...leaders.length) {
           state.set(leaders[index].id,
             ((corner >> index) & 1) == 0 ? leaders[index].lower : leaders[index].upper);
@@ -200,7 +198,7 @@ class AssemblyIntegrity {
     }
     for (joint in leaders) {
       for (share in [0.25, 0.5, 0.75]) {
-        final state = new Map<String, Float>();
+        final state = Map<String, Float>();
         state.set(joint.id, joint.lower + share * (joint.upper - joint.lower));
         states.push(state);
       }
@@ -210,7 +208,7 @@ class AssemblyIntegrity {
 
   /** The leader joints and their travel. */
   static function leaderJoints(definition:AssemblyDefinition):Array<{id:String, lower:Float, upper:Float}> {
-    final driven = new Map<String, Bool>();
+    final driven = Map<String, Bool>();
     if (definition.couplings != null) {
       for (coupling in definition.couplings) driven.set(coupling.target, true);
     }
@@ -227,7 +225,6 @@ class AssemblyIntegrity {
     return result;
   }
 
-  final assembly:MachineAssembly;
   final flat:FlatAssembly;
   final definition:AssemblyDefinition;
   final contactTolerance:Float;
@@ -241,22 +238,21 @@ class AssemblyIntegrity {
   final minContactArea:Null<Float>;
   final flangeCutouts:Bool;
   final fastenerFit:Bool;
-  final removable = new Map<String, Bool>();
+  final removable = Map<String, Bool>();
   var fittedBefore:Array<FastenerFitOrder> = [];
   final apart:Array<{live:String, ground:String}>;
   /** Pairs joined by a moving mate, keyed "a|b" both ways: they run in contact by design. */
-  final movingPairs = new Map<String, Bool>();
-  final gapReported = new Map<String, Bool>();
-  final diagnostics = new Diagnostics();
+  final movingPairs = Map<String, Bool>();
+  final gapReported = Map<String, Bool>();
+  final diagnostics = Diagnostics();
   /** Pairs the model says mesh, with the volume each may share. */
   final interfaces:PairAllowances;
   final ids:Array<String> = [];
-  final bodyOf = new Map<String, String>();
+  final bodyOf = Map<String, String>();
   /** Bodies a revolute or continuous joint turns relative to their parent, to the parent's body. */
-  final turning = new Map<String, Map<String, Bool>>();
+  final turning = Map<String, Map<String, Bool>>();
 
-  function new(assembly:MachineAssembly, options:IntegrityOptions) {
-    this.assembly = assembly;
+  function new(final assembly:MachineAssembly, options:IntegrityOptions) {
     flat = assembly.derived();
     definition = flat.definition;
     for (occurrence in definition.occurrences) {
@@ -295,11 +291,12 @@ class AssemblyIntegrity {
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Tree
         && (joint.type == AssemblyJointType.Continuous || joint.type == AssemblyJointType.Revolute)) {
-        final body = bodyOf.get(joint.child), parent = bodyOf.get(joint.parent);
+        final body = bodyOf.get(joint.child);
+        final parent = bodyOf.get(joint.parent);
         if (body == null || parent == null) continue;
         var map = turning.get(body);
         if (map == null) {
-          map = new Map();
+          map = Map();
           turning.set(body, map);
         }
         map.set(parent, true);
@@ -313,19 +310,19 @@ class AssemblyIntegrity {
   }
 
   function run(posed:PosedParts):Int {
-    final model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    final state = new AssemblyState(model.definition("integrity"));
+    final state = AssemblyState(model.definition("integrity"));
     if (initialState != null) {
       for (id => value in initialState) state.setJoint(id, value);
     }
     state.forwardKinematics();
     // The driving joints at rest: movable tree joints no coupling drives (the state solves the others from them).
-    final coupled = new Map<String, Bool>();
+    final coupled = Map<String, Bool>();
     if (definition.couplings != null) {
       for (coupling in definition.couplings) coupled.set(coupling.target, true);
     }
-    final rest = new Map<String, Float>();
+    final rest = Map<String, Float>();
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Tree
         && joint.type != AssemblyJointType.Fixed && joint.passive != true && !coupled.exists(joint.id)) {
@@ -333,7 +330,7 @@ class AssemblyIntegrity {
           state.joint(joint.id));
       }
     }
-    final restPoses = new Map<String, AssemblyFrame>();
+    final restPoses = Map<String, AssemblyFrame>();
     for (id in ids) restPoses.set(id, state.worldPose(id));
 
     final parts = poseAll(posed, state);
@@ -354,7 +351,7 @@ class AssemblyIntegrity {
     closeAll(parts.parts);
 
     final states = requestedStates ?? sweepStates(definition);
-    final reported = new Map<String, Bool>();
+    final reported = Map<String, Bool>();
     for (sample in states) {
       for (id => value in rest) state.setJoint(id, value);
       for (id => value in sample) state.setJoint(id, value);
@@ -377,26 +374,26 @@ class AssemblyIntegrity {
   }
 
   function runService(posed:PosedParts):Void {
-    final model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    final state = new AssemblyState(model.definition("integrity"));
+    final state = AssemblyState(model.definition("integrity"));
     if (initialState != null) {
       for (id => value in initialState) state.setJoint(id, value);
     }
     state.forwardKinematics();
-    ServiceChecks.run(assembly, flat, state, posed, diagnostics, overlapLimit, runningGap, new Map<String, Float>(),
+    ServiceChecks.run(assembly, flat, state, posed, diagnostics, overlapLimit, runningGap, Map<String, Float>(),
       allowed, serviceProcedures);
   }
 
   function runFasteners(posed:PosedParts):Void {
-    final model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    final state = new AssemblyState(model.definition("integrity"));
+    final state = AssemblyState(model.definition("integrity"));
     if (initialState != null) {
       for (id => value in initialState) state.setJoint(id, value);
     }
     state.forwardKinematics();
-    final restPoses = new Map<String, AssemblyFrame>();
+    final restPoses = Map<String, AssemblyFrame>();
     for (id in ids) restPoses.set(id, state.worldPose(id));
     final parts = poseAll(posed, state);
     try {
@@ -410,7 +407,7 @@ class AssemblyIntegrity {
   }
 
   function poseAll(posed:PosedParts, state:AssemblyState):{parts:Map<String, Part>, boxes:Map<String, PartBox>} {
-    final parts = new Map<String, Part>(), boxes = new Map<String, PartBox>();
+    final parts = Map<String, Part>(), boxes = Map<String, PartBox>();
     try {
       for (member in flat.members) {
         final part = posed.posed(member.component, state.worldPose(member.id));
@@ -435,11 +432,12 @@ class AssemblyIntegrity {
 
   /** Each body's world pose against its rest pose: the bodies that moved. */
   function movedBodies(state:AssemblyState, restPoses:Map<String, AssemblyFrame>):Map<String, AssemblyFrame> {
-    final moved = new Map<String, AssemblyFrame>();
+    final moved = Map<String, AssemblyFrame>();
     for (id in ids) {
       final body = need(bodyOf, id);
       if (body != id) continue;
-      final now = state.worldPose(id), before = need(restPoses, id);
+      final now = state.worldPose(id);
+      final before = need(restPoses, id);
       moved.set(id, AssemblyFrames.compose(now, AssemblyFrames.inverse(before)));
     }
     return moved;
@@ -451,7 +449,7 @@ class AssemblyIntegrity {
 
   // ---- support ---------------------------------------------------------------------------------------------------
 
-  final restGapCache = new Map<String, Float>();
+  final restGapCache = Map<String, Float>();
 
   static function pairKey(a:String, b:String):String return a < b ? a + "|" + b : b + "|" + a;
 
@@ -465,11 +463,11 @@ class AssemblyIntegrity {
   }
 
   function batchRestGaps(parts:Map<String, Part>, boxes:Map<String, PartBox>, pairs:Array<{a:String, b:String}>):Void {
-    final shapeIdx = new Map<String, Int>();
+    final shapeIdx = Map<String, Int>();
     final shapes:Array<cadkit.Shape> = [];
     final indices:Array<Int> = [];
     final keys:Array<String> = [];
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (p in pairs) {
       final k = pairKey(p.a, p.b);
       if (restGapCache.exists(k) || seen.exists(k)) continue;
@@ -502,7 +500,7 @@ class AssemblyIntegrity {
   function checkSupport(parts:Map<String, Part>, boxes:Map<String, PartBox>):Void {
     restGapCache.clear();
     final prePairs:Array<{a:String, b:String}> = [];
-    final belts = new Map<String, Bool>();
+    final belts = Map<String, Bool>();
     for (path in flat.beltPaths) {
       belts.set(path.belt, true);
       for (wrap in path.wraps) prePairs.push({a: path.belt, b: wrap.instanceId});
@@ -516,7 +514,7 @@ class AssemblyIntegrity {
     }
     batchRestGaps(parts, boxes, prePairs);
 
-    final parent = new Map<String, String>();
+    final parent = Map<String, String>();
     function find(id:String):String {
       var current = id;
       while (true) {
@@ -538,7 +536,7 @@ class AssemblyIntegrity {
           'Belt ${path.belt} does not touch its declared support $support');
       }
     }
-    final carried = new Map<String, Bool>();
+    final carried = Map<String, Bool>();
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Tree) {
         carried.set(joint.child, true);
@@ -559,7 +557,7 @@ class AssemblyIntegrity {
         }
       }
     }
-    final grounded = new Map<String, Bool>();
+    final grounded = Map<String, Bool>();
     final floor = floorZ;
     for (id in ids) {
       final bottom = need(boxes, id).minZ;
@@ -573,7 +571,7 @@ class AssemblyIntegrity {
       }
       if (ground) grounded.set(find(id), true);
     }
-    final loose = new Map<String, Array<String>>();
+    final loose = Map<String, Array<String>>();
     for (id in ids) {
       final root = find(id);
       if (grounded.exists(root)) continue;
@@ -600,11 +598,12 @@ class AssemblyIntegrity {
       }
     }
     final conductors = [for (id in ids) if (flat.member(id).conducts()) id];
-    final touches = new Map<String, Array<String>>();
+    final touches = Map<String, Array<String>>();
     for (id in conductors) touches.set(id, []);
     for (i in 0...conductors.length) {
       for (j in i + 1...conductors.length) {
-        final a = conductors[i], b = conductors[j];
+        final a = conductors[i];
+        final b = conductors[j];
         if (touching(parts, boxes, a, b) <= contactTolerance) {
           need(touches, a).push(b);
           need(touches, b).push(a);
@@ -614,9 +613,10 @@ class AssemblyIntegrity {
     for (pair in apart) {
       if (!touches.exists(pair.live) || !touches.exists(pair.ground)) continue;
       // Breadth first from the live member, so the path reported is a shortest one.
-      final from = new Map<String, String>();
+      final from = Map<String, String>();
       from.set(pair.live, pair.live);
-      var queue = [pair.live], head = 0;
+      final queue = [pair.live];
+      var head = 0;
       while (head < queue.length && !from.exists(pair.ground)) {
         final at = queue[head++];
         for (next in need(touches, at)) {
@@ -645,11 +645,13 @@ class AssemblyIntegrity {
     final pairMeta:Array<{a:String, b:String}> = [];
     final gapOnly:Array<{a:String, b:String}> = [];
     for (i in 0...ids.length) {
-      final a = ids[i], boxA = need(boxes, a);
+      final a = ids[i];
+      final boxA = need(boxes, a);
       for (j in i + 1...ids.length) {
         final b = ids[j];
         if (sweep != null) {
-          final bodyA = need(bodyOf, a), bodyB = need(bodyOf, b);
+          final bodyA = need(bodyOf, a);
+          final bodyB = need(bodyOf, b);
           if (bodyA == bodyB || sameMotion(need(sweep.moved, bodyA), need(sweep.moved, bodyB))) continue;
           if (sweep.reported.exists(a + "|" + b)) continue;
         }
@@ -665,7 +667,8 @@ class AssemblyIntegrity {
     }
     final volumes = cadkit.Shape.commonVolumeBatch(shapes, pairIndices);
     for (idx => pair in pairMeta) {
-      final a = pair.a, b = pair.b;
+      final a = pair.a;
+      final b = pair.b;
       final shared = volumes[idx];
       final limit = allowed(a, b);
       if (shared <= limit) {
@@ -718,7 +721,8 @@ class AssemblyIntegrity {
    * reading head in its housing's slot (they keep the datasheet's running gap and never touch).
    */
   function guided(a:String, b:String):Bool {
-    final first = flat.member(a), second = flat.member(b);
+    final first = flat.member(a);
+    final second = flat.member(b);
     if ((first is machinekit.motion.SealedScalePart)
       && (second is machinekit.motion.SealedScalePart)) {
       return first.variant != second.variant;
@@ -734,7 +738,8 @@ class AssemblyIntegrity {
    */
   function journalAgainst(bearing:String, other:String):Bool {
     if (!flat.member(bearing).carriesJournal()) return false;
-    final body = bodyOf.get(other), host = bodyOf.get(bearing);
+    final body = bodyOf.get(other);
+    final host = bodyOf.get(bearing);
     final parents = body == null ? null : turning.get(body);
     return parents != null && host != null && parents.exists(host);
   }
@@ -759,14 +764,14 @@ class AssemblyIntegrity {
   function checkContactAreas(parts:Map<String, Part>, boxes:Map<String, PartBox>):Void {
     final least = minContactArea;
     if (least == null) return;
-    final carries = new Map<String, Bool>();
+    final carries = Map<String, Bool>();
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Tree) carries.set(joint.parent, true);
     }
 
     final batchShapes:Array<cadkit.Shape> = [];
-    final hostSlot = new Map<String, Int>();
-    final unnamedCache = new Map<String, cadkit.Shape>();
+    final hostSlot = Map<String, Int>();
+    final unnamedCache = Map<String, cadkit.Shape>();
     final shiftedShapes:Array<cadkit.Shape> = [];
     final pairIndices:Array<Int> = [];
     final pushScale:Array<Float> = [];
@@ -783,11 +788,15 @@ class AssemblyIntegrity {
 
     function queueContact(child:String, parent:String, gap:Float):{start:Int, end:Int} {
       final start = pushScale.length;
-      final childPart = need(parts, child), childBox = need(boxes, child), parentBox = need(boxes, parent);
+      final childPart = need(parts, child);
+      final childBox = need(boxes, child);
+      final parentBox = need(boxes, parent);
       final denom = Math.max(CONTACT_PROBE - gap, 1e-6);
       final pIdx = hostIdx(parent);
       for (push in PUSHES) {
-        final dx = push[0] * CONTACT_PROBE, dy = push[1] * CONTACT_PROBE, dz = push[2] * CONTACT_PROBE;
+        final dx = push[0] * CONTACT_PROBE;
+        final dy = push[1] * CONTACT_PROBE;
+        final dz = push[2] * CONTACT_PROBE;
         final ox = Math.min(childBox.maxX + dx, parentBox.maxX) - Math.max(childBox.minX + dx, parentBox.minX);
         final oy = Math.min(childBox.maxY + dy, parentBox.maxY) - Math.max(childBox.minY + dy, parentBox.minY);
         final oz = Math.min(childBox.maxZ + dz, parentBox.maxZ) - Math.max(childBox.minZ + dz, parentBox.minZ);
@@ -801,7 +810,7 @@ class AssemblyIntegrity {
           base.key = null;
           unnamedCache.set(child, base);
         }
-        final shifted = base.translate(new Vector(dx, dy, dz).native());
+        final shifted = base.translate(Vector(dx, dy, dz).native());
         shifted.key = null;
         shiftedShapes.push(shifted);
         final sIdx = batchShapes.length;
@@ -917,13 +926,15 @@ class AssemblyIntegrity {
       owned.push(localTool);
       final tool = PosedParts.moved(localTool, pose);
       owned.push(tool);
-      final faceWidth = face.width, faceHeight = face.height;
+      final faceWidth = face.width;
+      final faceHeight = face.height;
       final slab = machinekit.component.PartRecordings.evaluate(b -> b.block(faceWidth, faceHeight, FLANGE_PROBE));
       owned.push(slab);
       final seat = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.block(faceWidth, faceHeight,
         FLANGE_PROBE), pose));
       owned.push(seat);
-      final hostPart = need(parts, host), hostBox = need(boxes, host);
+      final hostPart = need(parts, host);
+      final hostBox = need(boxes, host);
       final cut = PosedParts.commonVolume(hostPart, hostBox, tool, PosedParts.boxOf(tool));
       final under = PosedParts.commonVolume(hostPart, hostBox, seat, PosedParts.boxOf(seat));
       // The tools start ahead of the flange face; only their part inside the probed layer takes host material away.
@@ -984,7 +995,7 @@ class AssemblyIntegrity {
         }
       }
     }
-    final faces = new Map<String, machinekit.component.BoltedFace>();
+    final faces = Map<String, machinekit.component.BoltedFace>();
     final edgeEntries:Array<{
       joint:JointFasteners.FastenedJoint,
       receivingFace:machinekit.component.BoltedFace,
@@ -993,7 +1004,7 @@ class AssemblyIntegrity {
       receivingPart:machinekit.component.MachineComponent
     }> = [];
     final batchShapes:Array<cadkit.Shape> = [];
-    final partSlot = new Map<String, Int>();
+    final partSlot = Map<String, Int>();
     final toolsOwned:Array<Part> = [];
     final pairIndices:Array<Int> = [];
     final checks:Array<{
@@ -1022,7 +1033,8 @@ class AssemblyIntegrity {
       });
       for (volume in joint.volumes) {
         final radius = volume.diameter / 2;
-        final lo = Math.min(volume.from, volume.to), hi = Math.max(volume.from, volume.to);
+        final lo = Math.min(volume.from, volume.to);
+        final hi = Math.max(volume.from, volume.to);
         final height = hi - lo;
         final rawCyl = cadkit.Shape.cylinder(radius, height);
         final baseCyl = rawCyl.withoutNames();
@@ -1030,7 +1042,7 @@ class AssemblyIntegrity {
         baseCyl.key = null;
         defer baseCyl.close();
         for (point in joint.hostHoles) {
-          final box = PosedParts.carried(new PartBox(point.x - radius, point.y - radius, lo,
+          final box = PosedParts.carried(PartBox(point.x - radius, point.y - radius, lo,
             point.x + radius, point.y + radius, hi), frame);
           var toolIdx = -1;
           for (id => part in parts) {
@@ -1041,9 +1053,9 @@ class AssemblyIntegrity {
             final otherBox = need(boxes, id);
             if (PosedParts.apart(otherBox, box)) continue;
             if (toolIdx < 0) {
-              final localShape = baseCyl.translate(new Vector(point.x, point.y, lo).native());
+              final localShape = baseCyl.translate(Vector(point.x, point.y, lo).native());
               localShape.key = null;
-              final localPart = new Part(localShape);
+              final localPart = Part(localShape);
               final tool = PosedParts.moved(localPart, frame);
               localPart.close();
               toolsOwned.push(tool);
@@ -1065,7 +1077,7 @@ class AssemblyIntegrity {
     }
     JointFasteners.checkAllEdgeSupport(edgeEntries, parts, diagnostics);
     final volumes = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
-    final reported = new Map<String, Bool>();
+    final reported = Map<String, Bool>();
     for (idx => c in checks) {
       final rKey = c.joint.id + "|" + c.volume.name + "|" + c.id;
       if (reported.exists(rKey)) continue;
@@ -1113,14 +1125,15 @@ class AssemblyIntegrity {
       final frame = AssemblyFrames.compose(need(poses, joint.memberB), face.frame);
       for (volume in joint.volumes) {
         final radius = volume.diameter / 2;
-        final lo = Math.min(volume.from, volume.to), hi = Math.max(volume.from, volume.to);
+        final lo = Math.min(volume.from, volume.to);
+        final hi = Math.max(volume.from, volume.to);
         final rawCyl = cadkit.Shape.cylinder(radius, hi - lo);
         final baseCyl = rawCyl.withoutNames();
         rawCyl.close();
         baseCyl.key = null;
         defer baseCyl.close();
         for (point in joint.hostHoles) {
-          final box = PosedParts.carried(new PartBox(point.x - radius, point.y - radius, lo,
+          final box = PosedParts.carried(PartBox(point.x - radius, point.y - radius, lo,
             point.x + radius, point.y + radius, hi), frame);
           var tool:Null<Part> = null;
           defer tool?.close();
@@ -1130,9 +1143,9 @@ class AssemblyIntegrity {
             final otherBox = need(boxes, id);
             if (PosedParts.apart(otherBox, box)) continue;
             if (tool == null) {
-              final localShape = baseCyl.translate(new Vector(point.x, point.y, lo).native());
+              final localShape = baseCyl.translate(Vector(point.x, point.y, lo).native());
               localShape.key = null;
-              final localPart = new Part(localShape);
+              final localPart = Part(localShape);
               tool = PosedParts.moved(localPart, frame);
               localPart.close();
             }
@@ -1153,11 +1166,11 @@ class AssemblyIntegrity {
 
   function checkDrives(state:AssemblyState, rest:Map<String, Float>):Void {
     if (definition.couplings == null) return;
-    final bySource = new Map<String, AssemblyJointCoupling>();
+    final bySource = Map<String, AssemblyJointCoupling>();
     for (coupling in definition.couplings) bySource.set(coupling.id, coupling);
-    final drivenBy = new Map<String, String>();
+    final drivenBy = Map<String, String>();
     for (coupling in definition.couplings) drivenBy.set(coupling.target, coupling.source);
-    final limitsOf = new Map<String, AssemblyJointLimits>();
+    final limitsOf = Map<String, AssemblyJointLimits>();
     for (joint in definition.joints) limitsOf.set(joint.id, joint.limits);
     for (record in flat.transmissions) {
       final coupling = bySource.get(record.coupling);
@@ -1238,7 +1251,8 @@ class AssemblyIntegrity {
       coupling:String,
       pinion:String,
       rack:String):Void {
-    final wheel = flat.member(pinion), bar = flat.member(rack);
+    final wheel = flat.member(pinion);
+    final bar = flat.member(rack);
     if ((!(wheel is SpurGear) && !(wheel is machinekit.transmission.HelicalPinion))
       || (!(bar is Rack) && !(bar is machinekit.transmission.HelicalRack) && !(bar is machinekit.transmission.GearRack)
       && !(bar is machinekit.transmission.GearRackRun))) {
@@ -1246,14 +1260,15 @@ class AssemblyIntegrity {
     }
     final radius = machinekit.transmission.RackGeometry.pinion(wheel).diameter / 2;
     final poses = stepped(state, rest, leader, [pinion, rack]);
-    final wheelPose = poses.before[0], rackPose = poses.before[1];
+    final wheelPose = poses.before[0];
+    final rackPose = poses.before[1];
     final centre = AssemblyFrames.transformPoint(wheelPose, 0, 0, 0);
     final axis = AssemblyFrames.transformVector(wheelPose, 0, 0, 1);
-    final up = AssemblyFrames.transformVector(rackPose, 0, 1, 0),
-      across = AssemblyFrames.transformVector(rackPose,
-        1,
-        0,
-        0);
+    final up = AssemblyFrames.transformVector(rackPose, 0, 1, 0);
+    final across = AssemblyFrames.transformVector(rackPose,
+      1,
+      0,
+      0);
     // The pitch line is the rack's local y = 0; its teeth point along local +Y, its face runs along local +X.
     final height = (centre.x - rackPose.x) * up.x + (centre.y - rackPose.y) * up.y + (centre.z - rackPose.z) * up.z;
     if (Math.abs(height - radius) > contactTolerance
@@ -1273,16 +1288,19 @@ class AssemblyIntegrity {
       coupling:String,
       driver:String,
       driven:String):Void {
-    final a = gear(driver), b = gear(driven);
+    final a = gear(driver);
+    final b = gear(driven);
     if (a == null || b == null) return;
     final poses = stepped(state, rest, leader, [driver, driven]);
-    final ca = AssemblyFrames.transformPoint(poses.before[0], 0, 0, 0),
-      cb = AssemblyFrames.transformPoint(poses.before[1],
-        0,
-        0,
-        0);
+    final ca = AssemblyFrames.transformPoint(poses.before[0], 0, 0, 0);
+    final cb = AssemblyFrames.transformPoint(poses.before[1],
+      0,
+      0,
+      0);
     final axis = AssemblyFrames.transformVector(poses.before[0], 0, 0, 1);
-    var dx = cb.x - ca.x, dy = cb.y - ca.y, dz = cb.z - ca.z;
+    var dx = cb.x - ca.x;
+    var dy = cb.y - ca.y;
+    var dz = cb.z - ca.z;
     final along = dx * axis.x + dy * axis.y + dz * axis.z;
     dx -= along * axis.x;
     dy -= along * axis.y;

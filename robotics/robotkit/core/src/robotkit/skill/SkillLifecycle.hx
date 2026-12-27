@@ -28,6 +28,6 @@ class SkillLifecycle {
 
   function finish(value:SkillStatus, message:String):Void {
     currentStatus = value;
-    currentResult = new SkillResult(value, message);
+    currentResult = SkillResult(value, message);
   }
 }

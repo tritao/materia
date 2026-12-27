@@ -53,7 +53,8 @@ class PlanningFasteningEvidence {
       || receipt.generation != generation || receipt.attachedTo != policy.member || receipt.socketReleased != true) {
       throw "Planning fastening result, program, generation or released attachment does not match its recipe";
     }
-    var result = receipt.result, p = policy.program;
+    final result = receipt.result;
+    final p = policy.program;
     for (v in [result.torqueNm, result.angle, receipt.startedAt, receipt.finishedAt]) {
       if (!Math.isFinite(v)) throw "Planning fastening result and times must be finite";
     }
@@ -70,7 +71,7 @@ class PlanningFasteningEvidence {
   }
 
   public static function copy(receipt:PlanningFasteningReceipt):PlanningFasteningReceipt {
-    var r = receipt.result;
+    final r = receipt.result;
     return {
       fastener: receipt.fastener,
       programSha256: receipt.programSha256,

@@ -37,13 +37,13 @@ function sheetLabels(sheet:Sheet):Array<String> {
 
 function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch value.field(name) {
   case List(items): items;
-  default: throw new Exception('Missing array field "$name"');
+  default: throw Exception('Missing array field "$name"');
 }
 
 @:test function unifiedHostsCoverWallsFloorsAndGeneralRoofOnTwoStoreyHipHouse():Void {
   HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
 
   // Unified host view preserves existing fields and covers walls, floors, and general roofs.
   final hosts = framing.hosts();
@@ -60,13 +60,13 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
   Expect.that(ResolvedFraming.connected(plan.building));
 
   final rf = framing.generalRoofs[0];
-  final roofHost = framing.hostById(rf.id, rf.roof.spec.level) ?? throw new Exception("Missing roof host");
+  final roofHost = framing.hostById(rf.id, rf.roof.spec.level) ?? throw Exception("Missing roof host");
   Expect.equal(roofHost.kind(), "General roof");
   Expect.equal(roofHost.schedule.length, rf.members.length);
   Expect.equal(roofHost.fastenerCount(), rf.connections.length);
 
   final floor0 = framing.floors[0];
-  final floorHost = framing.hostById(floor0.panel.id, floor0.storey.id) ?? throw new Exception("Missing floor host");
+  final floorHost = framing.hostById(floor0.panel.id, floor0.storey.id) ?? throw Exception("Missing floor host");
   Expect.equal(floorHost.kind(), "Floor");
   Expect.equal(floorHost.schedule.length, floor0.schedule.length);
 
@@ -81,7 +81,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 @:test function fabricationSheetsCoverFloorsAndGeneralRoofOnTwoStoreyHipHouse():Void {
   HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
   final rf = framing.generalRoofs[0];
   final sheets = FabricationSheets.pages(plan.building, framing);
 
@@ -92,7 +92,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
   // Floor framing plans exist for every LGS floor panel with joists and rim tracks.
   for (floor in framing.floors) {
     final floorSheet = sheets.find(s -> s.id == floor.panel.id)
-      ?? throw new Exception('Missing floor sheet ${floor.panel.id}');
+      ?? throw Exception('Missing floor sheet ${floor.panel.id}');
     final labels = sheetLabels(floorSheet);
     Expect.that(labels.exists(t -> t.contains("LGS floor framing plan")));
     Expect.that(labels.exists(t -> t == "JSTART"));
@@ -102,7 +102,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 
   // General roof plan, per-face developed sheets, dormer detail, and cut schedule sheets exist.
   final planSheet = sheets.find(s -> s.id == rf.id + "-plan")
-    ?? throw new Exception("Missing general roof plan sheet");
+    ?? throw Exception("Missing general roof plan sheet");
   final planText = sheetLabels(planSheet).join("\n");
   Expect.that(planText.contains("General roof framing plan"));
   Expect.that(planText.contains("ridge"));
@@ -112,13 +112,13 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 
   for (face in rf.topology.faces) {
     final faceSheet = sheets.find(s -> s.id == rf.id + "-face-" + face.index)
-      ?? throw new Exception('Missing roof face sheet ${face.index}');
+      ?? throw Exception('Missing roof face sheet ${face.index}');
     Expect.that(sheetLabels(faceSheet).exists(t -> t.contains('Face ${face.index}')));
   }
 
   final dormer = rf.dormers[0];
   final dormerSheet = sheets.find(s -> s.id == rf.id + "-dormer-" + dormer.id)
-    ?? throw new Exception("Missing dormer sheet");
+    ?? throw Exception("Missing dormer sheet");
   final dormerText = sheetLabels(dormerSheet).join("\n");
   Expect.that(dormerText.contains('Dormer #${dormer.id}'));
   Expect.that(dormerText.contains("dormer-"));
@@ -139,10 +139,10 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 @:test function houseManualAndWallGuideIncludeFloorsAndGeneralRoofOnTwoStoreyHipHouse():Void {
   HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
   final rf = framing.generalRoofs[0];
-  final assembly = new AssemblyPlan(framing, new KitLimits(revision: "SERRA-01"), new ProductionLimits());
-  final manual = new HouseManual(assembly);
+  final assembly = AssemblyPlan(framing, KitLimits(revision: "SERRA-01"), ProductionLimits());
+  final manual = HouseManual(assembly);
 
   Expect.equal(manual.unlinked, 0);
   Expect.equal(manual.walls.length, framing.walls.length);
@@ -195,10 +195,10 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
   Expect.that(manual.csv().contains(rf.id));
 
   // WallGuide resolves hardware cleanly on both ground and upper storey walls.
-  final groundWall = framing.walls.find(w -> w.storey.id == "10") ?? throw new Exception("Missing ground wall");
-  final upperWall = framing.walls.find(w -> w.storey.id == "20") ?? throw new Exception("Missing upper wall");
+  final groundWall = framing.walls.find(w -> w.storey.id == "10") ?? throw Exception("Missing ground wall");
+  final upperWall = framing.walls.find(w -> w.storey.id == "20") ?? throw Exception("Missing upper wall");
   for (w in [groundWall, upperWall]) {
-    final guide = new WallGuide(assembly, w.wall.id, w.storey.id);
+    final guide = WallGuide(assembly, w.wall.id, w.storey.id);
     Expect.equal(guide.unlinked, 0);
     Expect.equal(guide.fixings.count(f -> f.hardware == "Review"), 0);
   }
@@ -207,7 +207,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 @:test function orientedBoxCutListMachiningTakeoffAndReportCoverFloorsAndGeneralRoof():Void {
   HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
   final rf = framing.generalRoofs[0];
 
   // OrientedBox.steel covers walls, floors, AND every general roof member with exact endpoint containment.
@@ -220,7 +220,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
   Expect.equal(floorBoxes.length, expectedFloorMembers);
   for (m in rf.members) {
     final box = roofBoxes.find(b -> b.id == rf.id + "/" + m.id)
-      ?? throw new Exception('Missing OrientedBox for ${m.id}');
+      ?? throw Exception('Missing OrientedBox for ${m.id}');
     Expect.that(box.square(m.start.x, m.start.y, m.start.z) < 1e-4);
     Expect.that(box.square(m.end.x, m.end.y, m.end.z) < 1e-4);
     final mid = m.stationPoint(m.length / 2);
@@ -276,7 +276,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
   }')
     .unwrap();
   Expect.that(ResolvedFraming.connected(plan.building));
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
   final rf = framing.generalRoofs[0];
   Expect.equal(framing.hosts().length, 1);
   Expect.equal(framing.roofs().length, 1);

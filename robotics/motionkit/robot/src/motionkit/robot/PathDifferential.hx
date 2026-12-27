@@ -26,7 +26,8 @@ class PathDifferential {
     for (value in q) {
       if (!Math.isFinite(value)) throw "Differential configuration must be finite";
     }
-    var n = q.length, request = new mk_differential_request();
+    final n = q.length;
+    final request = new mk_differential_request();
     request.set_struct_size(mk_differential_request.byteSize());
     request.set_joint_count(n);
     request.set_rank_tolerance(1e-10);
@@ -41,8 +42,8 @@ class PathDifferential {
       request.set_task_velocity(row, velocity[row]);
       request.set_task_acceleration(row, 0);
     }
-    var originalJacobian = group.tcpJacobian(q);
-    var pose = new spatialkit.Transform3();
+    final originalJacobian = group.tcpJacobian(q);
+    var pose = spatialkit.Transform3();
     var rows:Array<Array<Float>> = [];
     if (freeToolAxis) {
       pose = group.tcpPose(q);
@@ -51,7 +52,7 @@ class PathDifferential {
     }
     function projectVector(vector:Array<Float>):Array<Float> {
       if (!freeToolAxis) return vector;
-      var result = [for (_ in 0...6) 0.0];
+      final result = [for (_ in 0...6) 0.0];
       for (row in 0...6) {
         for (axis in 0...6) result[row] += rows[row][axis] * vector[axis];
       }
@@ -59,7 +60,7 @@ class PathDifferential {
     }
     function projectMatrix(matrix:Array<Float>):Array<Float> {
       if (!freeToolAxis) return matrix;
-      var result = [for (_ in 0...6 * n) 0.0];
+      final result = [for (_ in 0...6 * n) 0.0];
       for (row in 0...6) {
         for (j in 0...n) {
           for (axis in 0...6) {
@@ -70,42 +71,47 @@ class PathDifferential {
       }
       return result;
     }
-    var jacobian = projectMatrix(originalJacobian), projectedVelocity = projectVector(velocity);
+    final jacobian = projectMatrix(originalJacobian);
+    final projectedVelocity = projectVector(velocity);
     for (row in 0...6) request.set_task_velocity(row, projectedVelocity[row]);
-    var first = MotionKitNative.mk_path_differential(request, jacobian, [for (_ in jacobian) 0.0], n);
+    final first = MotionKitNative.mk_path_differential(request, jacobian, [for (_ in jacobian) 0.0], n);
     if (first.status != TrajectoryCoreConstants.MK_OK)
       throw 'Differential velocity failed: ${first.status}, rank ${first.out_report.get_rank()}, joints $q, task velocity $projectedVelocity';
     var scale = 1.0;
     for (value in first.out_first) scale = Math.max(scale, Math.abs(value));
-    var step = differenceStep / scale;
-    var before = [for (j in 0...n) q[j] - step * first.out_first[j]],
-      after = [for (j in 0...n) q[j] + step * first.out_first[j]];
-    var minus = group.tcpJacobian(before), plus = group.tcpJacobian(after);
-    var change = projectMatrix([for (i in 0...originalJacobian.length)(plus[i] - minus[i]) / (2 * step)]);
-    var taskAcceleration = freeToolAxis ? acceleration.copy() : acceleration;
+    final step = differenceStep / scale;
+    final before = [for (j in 0...n) q[j] - step * first.out_first[j]];
+    final after = [for (j in 0...n) q[j] + step * first.out_first[j]];
+    final minus = group.tcpJacobian(before);
+    final plus = group.tcpJacobian(after);
+    final change = projectMatrix([for (i in 0...originalJacobian.length)(plus[i] - minus[i]) / (2 * step)]);
+    final taskAcceleration = freeToolAxis ? acceleration.copy() : acceleration;
     if (freeToolAxis) {
       // z'' = alpha × z + omega × (omega × z). The physical head's
       // uncommanded spin changes the second term, even though z' agrees.
-      var axis = ToolFreedom.toolAxis(pose), actualOmega = [0.0, 0, 0], desiredSpin = 0.0, actualSpin = 0.0;
+      final axis = ToolFreedom.toolAxis(pose);
+      final actualOmega = [0.0, 0, 0];
+      var desiredSpin = 0.0;
+      var actualSpin = 0.0;
       for (i in 0...3) {
         for (j in 0...n) actualOmega[i] += originalJacobian[(i + 3) * n + j] * first.out_first[j];
         desiredSpin += axis[i] * velocity[i + 3];
         actualSpin += axis[i] * actualOmega[i];
       }
-      var cross = [
+      final cross = [
         axis[1] * actualOmega[2] - axis[2] * actualOmega[1],
         axis[2] * actualOmega[0] - axis[0] * actualOmega[2],
         axis[0] * actualOmega[1] - axis[1] * actualOmega[0]
       ];
       for (i in 0...3) taskAcceleration[i + 3] += (desiredSpin - actualSpin) * cross[i];
     }
-    var projectedAcceleration = projectVector(taskAcceleration);
+    final projectedAcceleration = projectVector(taskAcceleration);
     for (j in 0...n) request.set_known_second(j, knownSecond[j]);
     for (row in 0...6) request.set_task_acceleration(row, projectedAcceleration[row]);
-    var result = MotionKitNative.mk_path_differential(request, jacobian, change, n);
+    final result = MotionKitNative.mk_path_differential(request, jacobian, change, n);
     if (result.status != TrajectoryCoreConstants.MK_OK)
       throw 'Differential acceleration failed: ${result.status}, rank ${result.out_report.get_rank()}';
-    return new JointDerivatives(result.out_first, result.out_second);
+    return JointDerivatives(result.out_first, result.out_second);
   }
 }
 class JointDerivatives {

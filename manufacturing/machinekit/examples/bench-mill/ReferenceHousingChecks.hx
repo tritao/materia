@@ -40,12 +40,12 @@ class ReferenceHousingChecks {
   }
 
   public static function main():Void {
-    var housing = new ReferenceHousing();
-    var part = housing.geometry();
+    final housing = ReferenceHousing();
+    final part = housing.geometry();
     check(part.valid() && part.solidCount() == 1, "finished housing is one valid solid");
 
     // Supplier exterior, eRob70H××T.STEP solid 8: X ±36.5, Y -48.5..36.5, Z -45..40.
-    var box = PosedParts.boxOf(part);
+    final box = PosedParts.boxOf(part);
     for (pair in [
       [box.minX, -36.5],
       [box.maxX, 36.5],
@@ -62,28 +62,28 @@ class ReferenceHousingChecks {
     near(ReferenceHousing.FRONT - ReferenceHousing.REAR, 85, 1e-9, "drum length between output and rear cover faces");
     near(-ReferenceHousing.SOCKET_FLOOR, 39, 1e-9, "socket floor 39 ± 0.05 from the drum axis (drawing)");
     near(2 * ReferenceHousing.SOCKET_RADIUS, 58, 1e-9, "link socket Ø58 G7 (drawing)");
-    var cbores = [for (f in housing.features) if (f.id.startsWith("link-cbore")) f];
-    var csks = [for (f in housing.features) if (f.id.startsWith("link-csk")) f];
+    final cbores = [for (f in housing.features) if (f.id.startsWith("link-cbore")) f];
+    final csks = [for (f in housing.features) if (f.id.startsWith("link-csk")) f];
     check(cbores.length == 11 && csks.length == 3, "ZeroErr link pattern: 11 counterbored + 3 countersunk M3");
 
-    var volume = part.volume();
+    final volume = part.volume();
     println('Housing: ${fmt(volume / 1000)} cm³, ${fmt(volume * ReferenceHousing.DENSITY)} g in 6061');
 
     // Every feature is reachable by indexing its setup's rotary axis, with nothing of the part above it.
-    var angles:Array<Float> = [];
+    final angles:Array<Float> = [];
     for (feature in housing.features) {
-      var setup = housing.setup(feature.setup);
-      var index = setup.index(feature.approach);
+      final setup = housing.setup(feature.setup);
+      final index = setup.index(feature.approach);
       check(index != null, '${feature.id}: approach lies in the ${setup.id} rotary plane');
-      var angle:Float = index ?? -1;
+      final angle:Float = index ?? -1;
       angles.push(angle);
       if (feature.section.length > 0) {
-        var path = PartRecordings.evaluate(b -> b.cylinderAlong(feature.entry.add(feature.approach.scale(0.01)),
+        final path = PartRecordings.evaluate(b -> b.cylinderAlong(feature.entry.add(feature.approach.scale(0.01)),
           feature.approach,
           feature.diameter() / 2 * 0.999,
           0,
           150));
-        var hit = path.intersect(part);
+        final hit = path.intersect(part);
         check(hit.volume() < 1e-3,
           '${feature.id}: the tool path from the spindle side is clear of the part (${hit.volume()} mm³)');
         hit.close();
@@ -92,17 +92,18 @@ class ReferenceHousingChecks {
     }
 
     // Walls to the exterior: the supplier envelope is the outside, cuts may not come closer than their minimum.
-    var air = PartRecordings.evaluate(b -> b.subtract(b.boxBetween(-150, 150, -150, 150, -150, 150),
+    final air = PartRecordings.evaluate(b -> b.subtract(b.boxBetween(-150, 150, -150, 150, -150, 150),
       ReferenceHousing.recordEnvelope(b)));
-    var exempt = ["output-recess", "link-socket"];
-    var thinnest = Math.POSITIVE_INFINITY, thinnestId = "";
+    final exempt = ["output-recess", "link-socket"];
+    var thinnest = Math.POSITIVE_INFINITY;
+    var thinnestId = "";
     for (feature in housing.features) {
-      var limit = minimumWall(feature);
+      final limit = minimumWall(feature);
       if (limit <= 0 || exempt.contains(feature.id)) continue;
       // A cut no deeper than its wall limit has no lateral wall beyond the entry; its neighbours' checks cover it.
       if (feature.depth() <= limit + 1e-9) continue;
-      var inner = clipped(feature, limit);
-      var wall = inner.distance(air);
+      final inner = clipped(feature, limit);
+      final wall = inner.distance(air);
       inner.close();
       check(wall >= limit - 1e-6, '${feature.id}: wall to the exterior ${fmt(wall)} mm below ${limit} mm');
       // The clipped cut reads at most `limit` (its entry plane); only a thinner lateral wall would show here.
@@ -113,7 +114,7 @@ class ReferenceHousingChecks {
     }
     air.close();
     // Walls between cuts that must stay separate.
-    var pairs:Array<Array<String>> = [
+    final pairs:Array<Array<String>> = [
       ["stem-pocket", "stator-bore"],
       ["cable-hole", "stator-bore"],
       ["cable-hole", "stem-pocket"],
@@ -123,10 +124,12 @@ class ReferenceHousingChecks {
     for (i in 0...12) pairs.push(['gear-screw-$i', "stator-bore"]);
     for (i in 0...6) pairs.push(['cover-screw-$i', "rear-cavity"]);
     for (pair in pairs) {
-      var a = housing.feature(pair[0]), b = housing.feature(pair[1]);
-      var limit = Math.min(minimumWall(a), minimumWall(b));
-      var ca = a.cutter(), cb = b.cutter();
-      var wall = ca.distance(cb);
+      final a = housing.feature(pair[0]);
+      final b = housing.feature(pair[1]);
+      final limit = Math.min(minimumWall(a), minimumWall(b));
+      final ca = a.cutter();
+      final cb = b.cutter();
+      final wall = ca.distance(cb);
       ca.close();
       cb.close();
       check(wall >= limit - 1e-6, '${pair[0]} / ${pair[1]}: wall ${fmt(wall)} mm below ${limit} mm');
@@ -138,16 +141,18 @@ class ReferenceHousingChecks {
     println('Thinnest checked wall: ${fmt(thinnest)} mm at $thinnestId');
 
     // Stock, removal and tool reach from the setup's outer stock surface.
-    var stock = ReferenceHousing.stock(), tabs = ReferenceHousing.tabs();
-    var stockVolume = stock.volume(), tabVolume = tabs.volume();
+    final stock = ReferenceHousing.stock();
+    final tabs = ReferenceHousing.tabs();
+    final stockVolume = stock.volume();
+    final tabVolume = tabs.volume();
     println('Stock: ${ReferenceHousing.BAR} mm square bar × ${ReferenceHousing.BAR_LENGTH} mm, ${fmt(stockVolume / 1000)} cm³; '
       + 'removed ${fmt((stockVolume - volume) / 1000)} cm³ (${fmt(100 * (1 - volume / stockVolume))} %), tabs ${fmt(tabVolume / 1000)} cm³');
     stock.close();
     tabs.close();
-    var indexCounts:Array<Int> = [];
+    final indexCounts:Array<Int> = [];
     for (setup in housing.setups) {
       println('\n${setup.label}');
-      var keys:Array<Float> = [];
+      final keys:Array<Float> = [];
       for (i in 0...housing.features.length) {
         if (housing.features[i].setup == setup.id
           && !keys.contains(angles[i])) {
@@ -159,12 +164,13 @@ class ReferenceHousingChecks {
       for (key in keys) {
         println('  A ${fmt(key)}°:');
         for (i in 0...housing.features.length) {
-          var feature = housing.features[i], id = feature.id;
+          final feature = housing.features[i];
+          final id = feature.id;
           if (feature.setup != setup.id || angles[i] != key) continue;
-          var outer = setup.id
+          final outer = setup.id
             == "op1" ? ReferenceHousing.BAR / 2 + setup.centre.dot(feature.approach) : ReferenceHousing.RADIUS;
-          var reach = outer - feature.entry.dot(feature.approach) + feature.depth();
-          var size = feature.section.length > 0 ? 'Ø${fmt(feature.diameter())} × ${fmt(feature.depth())}, ' : "";
+          final reach = outer - feature.entry.dot(feature.approach) + feature.depth();
+          final size = feature.section.length > 0 ? 'Ø${fmt(feature.diameter())} × ${fmt(feature.depth())}, ' : "";
           println('    ${id}: ${feature.kind}, ${size}reach ${fmt(reach)} mm, ${feature.tolerance} [${feature.source}]');
         }
       }

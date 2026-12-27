@@ -42,31 +42,31 @@ class AuthoringScale {
 
   static function verify(cad:Document, count:Int, thickness:Int, local:Bool):Void {
     final mounts = (count / 6).toInt();
-    final ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     var instances = 0;
     for (element in cad.allElements()) {
       if (element.kind == "instance") {
         final instance = cast(element, InstanceElement);
-        final tag = instance.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing occurrence");
+        final tag = instance.property(RecipeDocument.occurrenceProperty) ?? throw Exception("Missing occurrence");
         final id = cast(tag.value, String);
-        if (ids.exists(id)) throw new Exception("Duplicate occurrence " + id);
+        if (ids.exists(id)) throw Exception("Duplicate occurrence " + id);
         ids.set(id, true);
         instances++;
         if (id.startsWith("c") && id.endsWith("1")) {
           final expected = local && id == "c01" ? "17HS08-1004S" : "17HS19-1684S1";
-          if (instance.resolvedToken("model") != expected) throw new Exception("Stale motor " + id);
+          if (instance.resolvedToken("model") != expected) throw Exception("Stale motor " + id);
         }
-        if (id.endsWith("2") && instance.resolved("thickness") != thickness) throw new Exception("Stale plate " + id);
+        if (id.endsWith("2") && instance.resolved("thickness") != thickness) throw Exception("Stale plate " + id);
         if (!id.startsWith("c") || (!id.endsWith("1") && !id.endsWith("2"))) {
-          if (instance.resolved("length") != thickness + 4) throw new Exception("Stale screw " + id);
+          if (instance.resolved("length") != thickness + 4) throw Exception("Stale screw " + id);
           if (id.startsWith("c") && Math.abs(instance.connector("tip").location.plane.origin.z + 4) > 1e-6)
-            throw new Exception("Screw lost engagement " + id);
+            throw Exception("Screw lost engagement " + id);
         }
       }
     }
     if (instances != count
       || cad.allRelationships().length != mounts * 5) {
-      throw new Exception("Incorrect assembly counts");
+      throw Exception("Incorrect assembly counts");
     }
     final lines = MachineKitDocuments.bom(cad).lines();
     final quantities = [for (line in lines) line.quantity];
@@ -76,7 +76,7 @@ class AuthoringScale {
       mounts,
       count - 2 * mounts
     ];
-    if (quantities.join(",") != expected.join(",")) throw new Exception("Incorrect BOM");
+    if (quantities.join(",") != expected.join(",")) throw Exception("Incorrect BOM");
     println('verified members=$instances mates=${mounts*5} definitions=${cad.allDefinitions().length} evaluations=${cad.definitionEvaluationCount} bom=${quantities.join(",")}');
   }
 
@@ -88,14 +88,14 @@ class AuthoringScale {
     elapsed(label, start);
     return switch result {
       case Ok(value): value;
-      case Err(reason): throw new Exception(label + " failed: " + reason);
+      case Err(reason): throw Exception(label + " failed: " + reason);
     };
   }
 
   public static function main():Void {
     final args = std.process.Environment.arguments();
     final count = args.length == 0 ? 100 : Int.parse(args[0]).unwrap();
-    if (count < 6) throw new Exception("Provide an occurrence count of at least six");
+    if (count < 6) throw Exception("Provide an occurrence count of at least six");
     final local = args.contains("--local");
     println("occurrences=" + count + " expected_mates=" + (count / 6).toInt() * 5 + " edit="
       + (local ? "local" : "shared"));

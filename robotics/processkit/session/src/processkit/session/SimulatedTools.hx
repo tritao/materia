@@ -38,13 +38,8 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
   public final blowFeeds:Array<SimulatedBlowFeed> = [];
   final contactProbes:Array<SimulatedToolContact> = [];
   final forceTorqueProbes:Array<SimulatedToolForceTorque> = [];
-  final objects:Array<GripObject>;
-  final simulation:Simulation;
 
-  public function new(objects:Array<GripObject>, simulation:Simulation) {
-    this.objects = objects;
-    this.simulation = simulation;
-  }
+  public function new(final objects:Array<GripObject>, final simulation:Simulation) {}
 
   public function add(tool:SimulatedSuctionTool):SimulatedSuctionTool {
     tools.push(tool);
@@ -55,12 +50,13 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
   public static function suctionContactFrames(robot:AssemblyRobot,
       tool:SceneArtifactRobotTool,
       project:SessionBuildContext):Null<Array<robotkit.simulation.SimulatedSuctionTool.SuctionContactFrame>> {
-    var references = tool.suctionContacts;
+    final references = tool.suctionContacts;
     if (references == null) return null;
-    var definition = project.assemblyDefinition(), physical = project.physical();
+    final definition = project.assemblyDefinition();
+    final physical = project.physical();
     if (definition == null || physical == null) throw "Suction contacts need the project's assembly";
-    var flat = AssemblyDefinitionFlattener.flattenView(definition);
-    var result:Array<robotkit.simulation.SimulatedSuctionTool.SuctionContactFrame> = [];
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final result:Array<robotkit.simulation.SimulatedSuctionTool.SuctionContactFrame> = [];
     for (reference in references) {
       var connector:Null<AssemblyFrame> = null;
       for (item in flat.occurrences) {
@@ -80,12 +76,13 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
         }
       }
       if (connector == null) throw 'Suction contact "${reference.occurrence}/${reference.connector}" is missing';
-      var part = robot.part("project:" + reference.occurrence), scale = physical.metresPerUnit;
-      var pose = AssemblyFrames.compose(part.offset, new AssemblyFrame(connector.x * scale, connector.y * scale,
+      final part = robot.part("project:" + reference.occurrence);
+      final scale = physical.metresPerUnit;
+      final pose = AssemblyFrames.compose(part.offset, AssemblyFrame(connector.x * scale, connector.y * scale,
         connector.z * scale, connector.qx, connector.qy, connector.qz, connector.qw));
-      result.push(new SuctionContactFrame(linkIndex: part.linkIndex,
-        linkFromContact: Transform3.from(new Vec3(pose.x, pose.y, pose.z),
-        new Quat(pose.qx, pose.qy, pose.qz, pose.qw))));
+      result.push(SuctionContactFrame(linkIndex: part.linkIndex,
+        linkFromContact: Transform3.from(Vec3(pose.x, pose.y, pose.z),
+        Quat(pose.qx, pose.qy, pose.qz, pose.qw))));
     }
     if (result.length == 0) throw "Suction tool has no declared contact faces";
     return result;
@@ -111,14 +108,14 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       robotIndex:Int,
       tool:SceneArtifactRobotTool,
       project:SessionBuildContext):SimulatedWelder {
-    var welding = tool.torch;
-    var sensor = tool.sensor;
+    final welding = tool.torch;
+    final sensor = tool.sensor;
     if (welding == null || sensor == null) throw 'Robot tool "${tool.channel}" is not a torch with a weld sensor';
-    var physical = project.physical();
-    var metres = physical?.metresPerUnit ?? 1.0;
-    var definition = project.assemblyDefinition();
+    final physical = project.physical();
+    final metres = physical?.metresPerUnit ?? 1.0;
+    final definition = project.assemblyDefinition();
     if (definition == null) throw "A torch needs the project's assembly";
-    var flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
     var contact:Null<AssemblyFrame> = null;
     for (item in flat.occurrences) {
       if (item.id
@@ -137,24 +134,24 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       }
     }
     if (contact == null) throw 'Torch connector "${tool.contact.occurrence}/${tool.contact.connector}" does not exist';
-    var part = robot.part("project:" + tool.contact.occurrence);
-    var tip = AssemblyFrames.compose(part.offset,
-      new AssemblyFrame(contact.x * metres, contact.y * metres, contact.z * metres, contact.qx, contact.qy, contact.qz,
+    final part = robot.part("project:" + tool.contact.occurrence);
+    final tip = AssemblyFrames.compose(part.offset,
+      AssemblyFrame(contact.x * metres, contact.y * metres, contact.z * metres, contact.qx, contact.qy, contact.qz,
       contact.qw));
-    var wire = AssemblyRobot.rotate([tip.qx, tip.qy, tip.qz, tip.qw], [0.0, 0.0, 1.0]);
-    var work = new GroundedWork();
-    var parts = new SimulationAssemblyParts(simulation, [robot], objects, project);
+    final wire = AssemblyRobot.rotate([tip.qx, tip.qy, tip.qz, tip.qw], [0.0, 0.0, 1.0]);
+    final work = GroundedWork();
+    final parts = SimulationAssemblyParts(simulation, [robot], objects, project);
     for (id in welding.groundedWork) {
-      var body = parts.get("project:" + id);
+      final body = parts.get("project:" + id);
       if (body.pieces.length == 0) throw 'Grounded work "$id" has no CAD collision hull';
       for (piece in body.pieces) {
-        work.add(new ConvexSolid(piece), () -> {
-          var live = body.pose();
+        work.add(ConvexSolid(piece), () -> {
+          final live = body.pose();
           return Transform3.fromArrays(live.position, live.rotation);
         });
       }
     }
-    return new SimulatedWelder(simulation,
+    return SimulatedWelder(simulation,
       robot.runtime,
       robotIndex,
       part.linkIndex,
@@ -165,7 +162,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       welding.wireSpeedChannel,
       welding.voltageChannel,
       sensor,
-      new WeldArcConfig(maxCurrentA: welding.maxCurrentA,
+      WeldArcConfig(maxCurrentA: welding.maxCurrentA,
       efficiency: welding.efficiency,
       wireDiameterMm: welding.wireDiameterMm,
       stickoutMm: welding.stickoutMm));
@@ -183,14 +180,16 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       robotIndex:Int,
       tool:SceneArtifactRobotTool,
       project:SessionBuildContext):processkit.screwdriving.simulation.SimulatedScrewdriver {
-    var driver = tool.screwdriver, sensor = tool.sensor, definition = project.assemblyDefinition();
+    final driver = tool.screwdriver;
+    final sensor = tool.sensor;
+    final definition = project.assemblyDefinition();
     if (driver == null
       || sensor == null || definition == null) {
       throw "A screwdriver needs its capability, sensor and assembly";
     }
-    var flat = AssemblyDefinitionFlattener.flattenView(definition);
-    var physical = project.physical();
-    var metres = physical?.metresPerUnit ?? 1.0;
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final physical = project.physical();
+    final metres = physical?.metresPerUnit ?? 1.0;
     var contact:Null<AssemblyFrame> = null;
     for (occurrence in flat.occurrences) {
       if (occurrence.id
@@ -212,37 +211,38 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       == null) {
       throw 'Screwdriver connector "${tool.contact.occurrence}/${tool.contact.connector}" does not exist';
     }
-    var part = robot.part("project:" + tool.contact.occurrence);
-    var tip = AssemblyFrames.compose(part.offset,
-      new AssemblyFrame(contact.x * metres, contact.y * metres, contact.z * metres, contact.qx, contact.qy, contact.qz,
+    final part = robot.part("project:" + tool.contact.occurrence);
+    final tip = AssemblyFrames.compose(part.offset,
+      AssemblyFrame(contact.x * metres, contact.y * metres, contact.z * metres, contact.qx, contact.qy, contact.qz,
       contact.qw));
-    var feed = -1, spindle = -1;
+    var feed = -1;
+    var spindle = -1;
     for (i in 0...robot.model.joints.length) {
       if (robot.model.joints[i].id == driver.feedJoint) feed = i;
       if (robot.model.joints[i].id == driver.spindleJoint) spindle = i;
     }
     if (feed < 0 || spindle < 0) throw "Screwdriver's declared tool joints are absent from its robot";
-    var spindleDefinition = robot.model.joints[spindle];
-    var spindleParent = robot.model.links.indexOf(spindleDefinition.parent);
+    final spindleDefinition = robot.model.joints[spindle];
+    final spindleParent = robot.model.links.indexOf(spindleDefinition.parent);
     if (spindleParent < 0) throw "Screwdriver's spindle joint has no parent link in its robot";
-    var parentPose = simulation.linkPose(robotIndex, spindleParent);
-    var parentRotation = new Quat(parentPose.rotation[0],
+    final parentPose = simulation.linkPose(robotIndex, spindleParent);
+    final parentRotation = Quat(parentPose.rotation[0],
       parentPose.rotation[1],
       parentPose.rotation[2],
       parentPose.rotation[3]);
-    var spindleFrameRotation = Quat.fromArray(spindleDefinition.parentFrameRotation);
-    var spindleAxisWorld = parentRotation.rotate(spindleFrameRotation.rotate(Vec3.fromArray(spindleDefinition.axis)));
-    var toolPose = simulation.linkPose(robotIndex, part.linkIndex);
-    var toolRotation = new Quat(toolPose.rotation[0], toolPose.rotation[1], toolPose.rotation[2], toolPose.rotation[3]);
-    var toolAxisLocal = AssemblyRobot.rotate([tip.qx, tip.qy, tip.qz, tip.qw], [0.0, 0.0, 1.0]);
-    var toolAxisWorld = toolRotation.rotate(Vec3.fromArray(toolAxisLocal));
-    var spindleAxisAlignment = spindleAxisWorld.dot(toolAxisWorld);
-    var tcpFrame = Transform3.from(new Vec3(tip.x, tip.y, tip.z), new Quat(tip.qx, tip.qy, tip.qz, tip.qw));
-    var contactSensors = [for (candidate in project.robotSensors()) if (candidate.kind == "tool_contact"
+    final spindleFrameRotation = Quat.fromArray(spindleDefinition.parentFrameRotation);
+    final spindleAxisWorld = parentRotation.rotate(spindleFrameRotation.rotate(Vec3.fromArray(spindleDefinition.axis)));
+    final toolPose = simulation.linkPose(robotIndex, part.linkIndex);
+    final toolRotation = Quat(toolPose.rotation[0], toolPose.rotation[1], toolPose.rotation[2], toolPose.rotation[3]);
+    final toolAxisLocal = AssemblyRobot.rotate([tip.qx, tip.qy, tip.qz, tip.qw], [0.0, 0.0, 1.0]);
+    final toolAxisWorld = toolRotation.rotate(Vec3.fromArray(toolAxisLocal));
+    final spindleAxisAlignment = spindleAxisWorld.dot(toolAxisWorld);
+    final tcpFrame = Transform3.from(Vec3(tip.x, tip.y, tip.z), Quat(tip.qx, tip.qy, tip.qz, tip.qw));
+    final contactSensors = [for (candidate in project.robotSensors()) if (candidate.kind == "tool_contact"
       && candidate.mount.occurrence == tool.contact.occurrence
       && candidate.mount.connector == tool.contact.connector) candidate];
     for (candidate in contactSensors) {
-      var probe = new SimulatedToolContact(simulation,
+      final probe = SimulatedToolContact(simulation,
         robot.runtime,
         robotIndex,
         part.linkIndex,
@@ -254,7 +254,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
     if (simulation.supportsContactWrenches()) {
       for (candidate in project.robotSensors()) {
         if (candidate.kind != "force_torque") continue;
-        var sensorOccurrence = [for (occurrence in flat.occurrences) if (occurrence.id
+        final sensorOccurrence = [for (occurrence in flat.occurrences) if (occurrence.id
           == candidate.mount.occurrence) occurrence];
         if (sensorOccurrence.length != 1) continue;
         var sensorPart:Null<AssemblyPart> = null;
@@ -262,7 +262,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
           // Occurrence is absent from this robot's assembly; skip optional force/torque probe.
         }
         if (sensorPart == null) continue;
-        var contactLinks = downstreamContactLinks(robot.model, sensorPart.linkIndex, part.linkIndex);
+        final contactLinks = downstreamContactLinks(robot.model, sensorPart.linkIndex, part.linkIndex);
         if (contactLinks == null) continue;
         var sensorConnector:Null<AssemblyFrame> = null;
         for (component in flat.definitions) {
@@ -280,22 +280,22 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
           == null) {
           throw 'Force/torque sensor "${candidate.id}" has no connector "${candidate.mount.connector}"';
         }
-        var sensorFrame = AssemblyFrames.compose(sensorPart.offset,
-          new AssemblyFrame(sensorConnector.x * metres, sensorConnector.y * metres, sensorConnector.z * metres,
+        final sensorFrame = AssemblyFrames.compose(sensorPart.offset,
+          AssemblyFrame(sensorConnector.x * metres, sensorConnector.y * metres, sensorConnector.z * metres,
           sensorConnector.qx, sensorConnector.qy, sensorConnector.qz, sensorConnector.qw));
-        var probe = new SimulatedToolForceTorque(simulation,
+        final probe = SimulatedToolForceTorque(simulation,
           robot.runtime,
           robotIndex,
           sensorPart.linkIndex,
           contactLinks,
           candidate.id,
-          Transform3.from(new Vec3(sensorFrame.x, sensorFrame.y, sensorFrame.z),
-          new Quat(sensorFrame.qx, sensorFrame.qy, sensorFrame.qz, sensorFrame.qw)));
+          Transform3.from(Vec3(sensorFrame.x, sensorFrame.y, sensorFrame.z),
+          Quat(sensorFrame.qx, sensorFrame.qy, sensorFrame.qz, sensorFrame.qw)));
         forceTorqueProbes.push(probe);
         simulation.addStepObserver(probe);
       }
     }
-    return new processkit.screwdriving.simulation.SimulatedScrewdriver(simulation,
+    return processkit.screwdriving.simulation.SimulatedScrewdriver(simulation,
       robot.runtime,
       robotIndex,
       part.linkIndex,
@@ -327,12 +327,15 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       return null;
     }
     if (sensorLink == toolLink) return [toolLink];
-    var current = toolLink, result:Array<Int> = [], visited = new Map<Int, Bool>();
+    var current = toolLink;
+    final result:Array<Int> = [];
+    final visited = Map<Int, Bool>();
     while (current != sensorLink) {
       if (current < 0 || current >= model.links.length || visited.exists(current)) return null;
       visited.set(current, true);
       result.push(current);
-      var child = model.links[current], parents = [for (joint in model.joints) if (joint.child == child) joint.parent];
+      final child = model.links[current];
+      final parents = [for (joint in model.joints) if (joint.child == child) joint.parent];
       if (parents.length != 1) return null;
       current = model.links.indexOf(parents[0]);
     }
@@ -341,9 +344,9 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
 
   /** Scene ids of the objects the tools hold right now. */
   public function heldIds():Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (driver in screwdrivers) {
-      var held = driver.carried();
+      final held = driver.carried();
       if (held != null) {
         for (entry in objects) {
           if (entry.object == held) result.push(entry.id);
@@ -351,15 +354,15 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       }
     }
     for (tool in tools) {
-      var held = tool.carriedObject();
+      final held = tool.carriedObject();
       if (held != null) {
         for (entry in objects) {
           if (entry.object == held) result.push(entry.id);
         }
       }
     }
-    var runtimes:Array<robotkit.runtime.RobotRuntime> = [];
-    var images:Array<Array<robotkit.runtime.RobotContact>> = [];
+    final runtimes:Array<robotkit.runtime.RobotRuntime> = [];
+    final images:Array<Array<robotkit.runtime.RobotContact>> = [];
     for (gripper in grippers) {
       var image = runtimes.indexOf(gripper.runtime);
       if (image < 0) {

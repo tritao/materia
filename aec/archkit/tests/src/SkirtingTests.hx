@@ -8,23 +8,24 @@ import bimkit.core.QuantitySchedule;
 import std.test.Expect;
 
 function boardLength(plan:Plan, id:String):Float {
-  final boards = plan.building.skirtings.get(id) ?? throw new Exception('Missing skirting in #$id');
+  final boards = plan.building.skirtings.get(id) ?? throw Exception('Missing skirting in #$id');
   var length = 0.0;
   for (p in boards) length += p.length();
   return length / 1000;
 }
 
 function checkBoard(value:Float, expected:Float):Void {
-  if (!value.isFinite() || Math.abs(value - expected) > 1e-7) throw new Exception('Expected $expected, got $value');
+  if (!value.isFinite() || Math.abs(value - expected) > 1e-7) throw Exception('Expected $expected, got $value');
 }
 
 @:test function roomSkirting():Void {
   final source = Embed.text("../../examples/room-finishes.hxon");
   final plan = Plan.load(source).unwrap();
-  final studio = 2 * (4.82 + 3.76) - 1 - 0.9, kitchen = 2 * (2.82 + 3.76) - 0.9;
+  final studio = 2 * (4.82 + 3.76) - 1 - 0.9;
+  final kitchen = 2 * (2.82 + 3.76) - 0.9;
   checkBoard(boardLength(plan, "a1"), studio);
   checkBoard(boardLength(plan, "a2"), kitchen);
-  final totals = new QuantitySchedule(plan.building).summarize(new QuantityQuery(category: Skirting));
+  final totals = QuantitySchedule(plan.building).summarize(QuantityQuery(category: Skirting));
   Expect.equal(totals.rows.length, 1);
   Expect.equal(totals.total.elements.length, 2);
   checkBoard(totals.total.lengthM, studio + kitchen);
@@ -34,7 +35,7 @@ function checkBoard(value:Float, expected:Float):Void {
   checkBoard(totals.total.knownKg, volume * 700);
   Expect.that(QuantityExport.csv(totals).contains("Skirting (m)"));
   final updated = AssemblyEdit.roomHeight(plan, "a2", 85, true).unwrap();
-  final parts = updated.building.skirtings.get("a2") ?? throw new Exception("Missing boards");
+  final parts = updated.building.skirtings.get("a2") ?? throw Exception("Missing boards");
   checkBoard(parts[0].bottom, 90);
   checkBoard(parts[0].height, 85);
   Expect.that(AssemblyEdit.roomAssembly(plan, "a2", "e1", "skirtingAssembly").isErr());
@@ -59,7 +60,8 @@ function checkBoard(value:Float, expected:Float):Void {
   for (room in plan.levels[0].polygons) {
     var perimeter = 0.0;
     for (i in 0...room.inner.length) {
-      final a = room.inner[i], b = room.inner[(i + 1) % room.inner.length];
+      final a = room.inner[i];
+      final b = room.inner[(i + 1) % room.inner.length];
       perimeter += Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
     }
     checkBoard(boardLength(plan, room.id), perimeter / 1000 - (room.id == "a1" ? 1.8 : 0.9));
@@ -82,7 +84,7 @@ function checkBoard(value:Float, expected:Float):Void {
 /** The oak is both the skirting board and the outer raft edge layer, so one material row holds both lengths. */
 @:test function skirtingExcludesRaftEdgeLayers():Void {
   final source = Embed.text("../../examples/room-finishes.hxon");
-  final skirting = new QuantitySchedule(Plan.load(source).unwrap().building).summarize().total.skirtingM;
+  final skirting = QuantitySchedule(Plan.load(source).unwrap().building).summarize().total.skirtingM;
   final plan = Plan.load(source.replace('level "Ground"',
     'assembly "Plinth" #e5 { layer "Insulation" #e51 { thickness = 60mm material = "fa4" }'
     + ' layer "Board" #e52 { thickness = 16mm material = "fa1" } } level "Ground"')
@@ -95,16 +97,16 @@ function checkBoard(value:Float, expected:Float):Void {
   final perimeter = 2 * (8.4 + 4.4);
   checkBoard(edge, 2 * perimeter + 8 * 0.06);
 
-  final schedule = new QuantitySchedule(plan.building);
+  final schedule = QuantitySchedule(plan.building);
   final all = schedule.summarize();
   checkBoard(all.total.skirtingM, skirting);
-  checkBoard(all.total.skirtingM, schedule.summarize(new QuantityQuery(category: Skirting)).total.lengthM);
+  checkBoard(all.total.skirtingM, schedule.summarize(QuantityQuery(category: Skirting)).total.lengthM);
   checkBoard(all.total.raftEdgeM, edge);
   checkBoard(all.total.lengthM, skirting + edge);
-  final foundation = schedule.summarize(new QuantityQuery(category: Foundations));
+  final foundation = schedule.summarize(QuantityQuery(category: Foundations));
   checkBoard(foundation.total.skirtingM, 0);
   checkBoard(foundation.total.lengthM, edge);
-  final oak = all.rows.find(r -> r.material == "fa1") ?? throw new Exception("Missing oak");
+  final oak = all.rows.find(r -> r.material == "fa1") ?? throw Exception("Missing oak");
   checkBoard(oak.skirtingM, skirting);
   checkBoard(oak.raftEdgeM, perimeter + 8 * 0.06);
 
@@ -112,7 +114,7 @@ function checkBoard(value:Float, expected:Float):Void {
   Expect.that(csv.startsWith("Key,Material ID,Name,Elements,Skirting (m),Raft edge layers (m),Net layer area (m2)"));
   Expect.that(csv.contains(',${oak.skirtingM},${oak.raftEdgeM},'));
   Expect.that(!QuantityExport.csv(foundation).contains("Skirting"));
-  final runs = Schedules.find(plan, "f3") ?? throw new Exception("Missing schedule");
+  final runs = Schedules.find(plan, "f3") ?? throw Exception("Missing schedule");
   Expect.that(QuantityExport.csv(all, Schedules.columns(runs))
     .startsWith("Key,Material ID,Name,Length (m),Skirting (m),Raft edge layers (m),Status"));
   final page = ScheduleTable.layout(runs, all).unwrap();

@@ -8,13 +8,9 @@ import std.collections.ReadonlyArray;
 
 /** A rip names a permanent bend identity and cuts its child-side seam without removing strip material. */
 class SheetRipFeature extends SheetFeature implements SheetGraphEvaluator {
-  public final source:SheetFeature;
-  public final bend:Int;
-  public function new(source:SheetFeature, bend:Int) {
+  public function new(public final source:SheetFeature, public final bend:Int) {
     super(source.identityLedger());
-    if (bend <= 0) throw new SheetDiagnosis("sheet.missing-bend", "A rip requires a positive bend identity");
-    this.source = source;
-    this.bend = bend;
+    if (bend <= 0) throw SheetDiagnosis("sheet.missing-bend", "A rip requires a positive bend identity");
     setEvaluator(this);
   }
   override public function dependencies():Array<FeatureId> {
@@ -27,7 +23,7 @@ class SheetRipFeature extends SheetFeature implements SheetGraphEvaluator {
     return "sheet-rip";
   }
   public function buildSheet(context:EvaluationContext):Sheet {
-    var graph = source.sheetForEvaluation(context);
+    final graph = source.sheetForEvaluation(context);
     graph.rip(bend);
     return graph;
   }

@@ -27,26 +27,31 @@ class WireVisualsTests {
 
   public static function run(_root:String):Void {
     checks = 0;
-    var editor = new EditorScene([]), scene = editor.runtimeContentScene(), revision = editor.revision;
-    var initial = scene.snapshot(), initialCount = initial.nodeCount();
+    final editor = EditorScene([]);
+    final scene = editor.runtimeContentScene();
+    final revision = editor.revision;
+    final initial = scene.snapshot();
+    final initialCount = initial.nodeCount();
     initial.dispose();
-    var view = new WireVisuals(editor, ["first", "second"], [0.0004, 0.0005], 20, 100);
-    var plant = new WireSupplyPlant([
-      new WireThermalSpec("first", 10, 0, 1, 0.1),
-      new WireThermalSpec("second", 10, 0, 1, 0.1)
+    final view = WireVisuals(editor, ["first", "second"], [0.0004, 0.0005], 20, 100);
+    final plant = WireSupplyPlant([
+      WireThermalSpec("first", 10, 0, 1, 0.1),
+      WireThermalSpec("second", 10, 0, 1, 0.1)
     ], 20, 10);
-    var guides = [[1.0, -1, 0.5, 1, 1, 0.5], [1.0, -1, 0.6, 1, 1, 0.6]];
+    final guides = [[1.0, -1, 0.5, 1, 1, 0.5], [1.0, -1, 0.6, 1, 1, 0.6]];
     try {
       view.present(guides, plant);
-      var nodes = view.nodeIds(), snapshot = scene.snapshot();
+      final nodes = view.nodeIds();
+      var snapshot = scene.snapshot();
       check(nodes.length == 2 && snapshot.nodeCount() == initialCount + 2, "each installed wire has one runtime node");
       for (node in nodes) {
-        var record = snapshot.findNode(node);
+        final record = snapshot.findNode(node);
         check(record != null && record.visible(), "intact cold wires remain visible");
       }
       var first = snapshot.findNode(nodes[0]);
       if (first == null) throw "wire node disappeared";
-      var bounds = first.bounds(), clock = snapshot.revision();
+      final bounds = first.bounds();
+      final clock = snapshot.revision();
       check(bounds.valid && Math.abs((bounds.minX + bounds.maxX) / 2 - 1) < 1e-7
         && bounds.minY <= -1 && bounds.maxY >= 1 && Math.abs((bounds.minZ + bounds.maxZ) / 2 - 0.5) < 1e-7,
         "native wire bounds agree with both physical guide seats and actual diameter");
@@ -75,8 +80,8 @@ class WireVisualsTests {
       check(Math.abs(first.worldTransform().element(12) - 1.125) < 1e-12,
         "the view follows the new actual guides without planner coordinates");
       snapshot.dispose();
-      var cold = WireVisuals.temperatureColor(20, 20, 100);
-      var hot = WireVisuals.temperatureColor(plant.temperature(0), 20, 100);
+      final cold = WireVisuals.temperatureColor(20, 20, 100);
+      final hot = WireVisuals.temperatureColor(plant.temperature(0), 20, 100);
       check(cold[2] > cold[0] && hot[0] > hot[2], "colour follows the thermal state, including heat with zero duty");
       plant.setConnected(1, true);
       view.present(guides, plant);
@@ -110,8 +115,11 @@ class WireVisualsTests {
   }
 
   static function materialPieces():Void {
-    var editor = new EditorScene([]), scene = editor.runtimeContentScene(), revision = editor.revision;
-    var initial = scene.snapshot(), count = initial.nodeCount();
+    final editor = EditorScene([]);
+    final scene = editor.runtimeContentScene();
+    final revision = editor.revision;
+    final initial = scene.snapshot();
+    final count = initial.nodeCount();
     initial.dispose();
     var positions:Array<Float> = [];
     for (z in [0.03, 0.04]) {
@@ -119,7 +127,7 @@ class WireVisualsTests {
         for (x in [0.01, 0.02]) positions = positions.concat([x, y, z]);
       }
     }
-    var source:StockSource = {
+    final source:StockSource = {
       occurrence: "material-view-test",
       minimum: [0.01, 0.02, 0.03],
       maximum: [0.02, 0.04, 0.04],
@@ -167,9 +175,9 @@ class WireVisualsTests {
         ]
       }
     };
-    var piece = new WireStock(source, {position: [0.3, 0.2, 0.5], rotation: [0, 0, 0, 1]}, 0.001);
-    var other = new WireStock(source, {position: [0.6, 0.2, 0.5], rotation: [0, 0, 0, 1]}, 0.001);
-    var view = new WireStockVisuals(editor);
+    final piece = WireStock(source, {position: [0.3, 0.2, 0.5], rotation: [0, 0, 0, 1]}, 0.001);
+    final other = WireStock(source, {position: [0.6, 0.2, 0.5], rotation: [0, 0, 0, 1]}, 0.001);
+    final view = WireStockVisuals(editor);
     var pieceDisposed = false;
     try {
       piece.requestPreview();
@@ -177,32 +185,35 @@ class WireVisualsTests {
       @:privateAccess piece.meshes.preview.wait();
       @:privateAccess other.meshes.preview.wait();
       view.prepare([piece, other]);
-      var nodes = view.nodeIds(), graph = scene.snapshot();
+      final nodes = view.nodeIds();
+      final graph = scene.snapshot();
       check(nodes.length > 0 && graph.nodeCount() == count + nodes.length, "material pieces own native chunk nodes");
-      var firstX = 0.0, secondX = 0.0;
+      var firstX = 0.0;
+      var secondX = 0.0;
       for (node in nodes) {
-        var record = graph.findNode(node);
+        final record = graph.findNode(node);
         if (record == null) throw "material node disappeared";
         check(record.bounds().valid && record.visible(), "completed material chunks have visible native geometry");
-        var x = record.worldTransform().element(12);
+        final x = record.worldTransform().element(12);
         if (Math.abs(x - 0.315) < 1e-7) firstX = x;
         if (Math.abs(x - 0.615) < 1e-7) secondX = x;
       }
       check(firstX != 0 && secondX != 0, "two pieces from one occurrence retain independent centred CAD frames");
-      var oldRevision = graph.revision();
+      final oldRevision = graph.revision();
       view.prepare([piece, other]);
-      var unchanged = scene.snapshot();
+      final unchanged = scene.snapshot();
       check(Int64.compare(unchanged.revision(), oldRevision) == 0,
         "unchanged material frames do not upload meshes or publish a scene revision");
       unchanged.dispose();
       piece.setBodyPose([0.4, 0.2, 0.6], [0, 0, Math.sqrt(0.5), Math.sqrt(0.5)]);
       view.prepare([piece, other]);
-      var moved = scene.snapshot();
-      var rotated = false, stationary = false;
+      final moved = scene.snapshot();
+      var rotated = false;
+      var stationary = false;
       for (node in nodes) {
-        var record = moved.findNode(node);
+        final record = moved.findNode(node);
         if (record == null) throw "material node disappeared";
-        var t = record.worldTransform();
+        final t = record.worldTransform();
         if (Math.abs(t.element(12) - 0.4) < 1e-7) {
           check(Math.abs(t.element(0)) < 1e-7 && Math.abs(t.element(1) - 1) < 1e-7
             && Math.abs(t.element(4) + 1) < 1e-7 && Math.abs(t.element(14) - 0.6) < 1e-7,
@@ -218,15 +229,15 @@ class WireVisualsTests {
       piece.dispose();
       pieceDisposed = true;
       view.prepare([other]);
-      var retired = scene.snapshot();
+      final retired = scene.snapshot();
       check(view.nodeIds().length < nodes.length && retired.nodeCount() == count + view.nodeIds().length,
         "retired material chunks are removed after the source worker is gone");
       retired.dispose();
       check(graph.findNode(nodes[0]) != null, "captured scene frames remain valid across material retirement");
       graph.dispose();
-      var kept = view.nodeIds();
+      final kept = view.nodeIds();
       view.reset();
-      var cleared = scene.snapshot();
+      final cleared = scene.snapshot();
       check(cleared.nodeCount() == count && cleared.findNode(kept[0]) == null,
         "reset releases all material chunk nodes");
       cleared.dispose();
@@ -252,7 +263,7 @@ class WireVisualsTests {
         for (x in [0.01, 0.14]) positions = positions.concat([x, y, z]);
       }
     }
-    var indices = [
+    final indices = [
       0,
       2,
       3,
@@ -290,7 +301,7 @@ class WireVisualsTests {
       7,
       5
     ];
-    var source:StockSource = {
+    final source:StockSource = {
       occurrence: "deviation-view",
       minimum: [0.01, 0.029, 0.032],
       maximum: [0.14, 0.031, 0.038],
@@ -298,17 +309,17 @@ class WireVisualsTests {
       density: 20,
       mesh: {positions: positions, indices: indices}
     };
-    var target = {
+    final target = {
       positions: [for (i in 0...positions.length) i % 3 == 0 ? (positions[i] < 0.075 ? 0.012 : 0.138) : positions[i]],
       indices: indices.copy()
     };
-    var piece = new WireStock(source, {position: [0.3, 0.2, 0.5], rotation: [0, 0, 0, 1]}, 0.001, target);
+    final piece = WireStock(source, {position: [0.3, 0.2, 0.5], rotation: [0, 0, 0, 1]}, 0.001, target);
     function colours(geometry:GeometryData):Array<Int> {
-      var stream = geometry.stream(NksceneVertexSemantic.Color0);
+      final stream = geometry.stream(NksceneVertexSemantic.Color0);
       if (stream == null) throw "Remaining-stock display lost its deviation colour stream";
-      var counts = [0, 0, 0];
+      final counts = [0, 0, 0];
       for (i in 0...stream.count) {
-        var rgba = (stream.bytes.get(i * 4) << 24) | (stream.bytes.get(i * 4 + 1) << 16)
+        final rgba = (stream.bytes.get(i * 4) << 24) | (stream.bytes.get(i * 4 + 1) << 16)
           | (stream.bytes.get(i * 4 + 2) << 8) | stream.bytes.get(i * 4 + 3);
         switch rgba {
           case 0x6FB66FFF: counts[0]++;
@@ -320,38 +331,41 @@ class WireVisualsTests {
       return counts;
     }
     defer piece.dispose();
-    var before = colours(piece.geometry());
+    final before = colours(piece.geometry());
     check(before[0] > 0 && before[1] > 0 && before[2] == 0,
       "target stock starts with on-target and excess-material surfaces");
-    var sweep = new WireSweep(new Vec3(-0.08, -0.004, 0), new Vec3(-0.08, 0.004, 0),
-      new Vec3(0.02, -0.004, 0), new Vec3(0.02, 0.004, 0), 0.0006, 0.000001);
-    piece.enqueue([new CutMove(new Tool(0, 0, 0.0001), Wire(sweep), Cut, 0, new Provenance(0, 0, 0))], 1);
-    var after = colours(piece.geometry()), reference = piece.target;
+    final sweep = WireSweep(Vec3(-0.08, -0.004, 0), Vec3(-0.08, 0.004, 0),
+      Vec3(0.02, -0.004, 0), Vec3(0.02, 0.004, 0), 0.0006, 0.000001);
+    piece.enqueue([CutMove(Tool(0, 0, 0.0001), Wire(sweep), Cut, 0, Provenance(0, 0, 0))], 1);
+    final after = colours(piece.geometry());
+    final reference = piece.target;
     check(after[0] > 0 && after[1] > 0 && after[2] > 0,
       'cut stock delivers native on-target, leftover and gouge colours after worker refresh (counts=$after)');
     if (reference == null) throw "Deviation view lost its CAD reference";
-    var comparison = piece.stock.compare(reference, StockAxis.Z);
+    final comparison = piece.stock.compare(reference, StockAxis.Z);
     check(comparison.leftoverVolume() > 0 && comparison.gougeVolume() > 0,
       "display colours accompany independent native target comparison");
-    var map = @:privateAccess WireCamPlayerTests.deviationMap(comparison);
+    final map = @:privateAccess WireCamPlayerTests.deviationMap(comparison);
     check(map.strideU > 1 && map.countU <= 128 && map.countV <= 128,
       "acceptance map exercises spatial pooling on native error samples without losing worst errors");
   }
 
   static function tube():Void {
-    var geometry = WireVisuals.tube([1000000.0, 0, 0, 1000000.000001, 0, 2], 0.0004);
-    var positions = geometry.stream(NksceneVertexSemantic.Position);
-    var normals = geometry.stream(NksceneVertexSemantic.Normal);
+    final geometry = WireVisuals.tube([1000000.0, 0, 0, 1000000.000001, 0, 2], 0.0004);
+    final positions = geometry.stream(NksceneVertexSemantic.Position);
+    final normals = geometry.stream(NksceneVertexSemantic.Normal);
     if (positions == null || normals == null) throw "wire tube lost its streams";
     check(geometry.triangleCount() == 32 && geometry.vertexCount() == 34, "wire display is a small capped tube");
     var maxX = 0.0;
     for (i in 0...positions.count) maxX = Math.max(maxX, Math.abs(positions.bytes.getFloat(i * 12)));
     check(maxX < 0.001, "float vertices retain small guide deflection in a centred frame at a large world origin");
     for (i in 0...geometry.triangleCount()) {
-      var ids = [for (j in 0...3) geometry.indexAt(i * 3 + j)];
-      var p = [for (id in ids) [for (axis in 0...3) positions.bytes.getFloat(id * 12 + axis * 4)]];
-      var a = [for (axis in 0...3) p[1][axis] - p[0][axis]], b = [for (axis in 0...3) p[2][axis] - p[0][axis]];
-      var n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], facing = 0.0;
+      final ids = [for (j in 0...3) geometry.indexAt(i * 3 + j)];
+      final p = [for (id in ids) [for (axis in 0...3) positions.bytes.getFloat(id * 12 + axis * 4)]];
+      final a = [for (axis in 0...3) p[1][axis] - p[0][axis]];
+      final b = [for (axis in 0...3) p[2][axis] - p[0][axis]];
+      final n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      var facing = 0.0;
       for (axis in 0...3) facing += n[axis] * normals.bytes.getFloat(ids[0] * 12 + axis * 4);
       check(facing > 0, "side and cap winding faces outward under native back-face culling");
     }

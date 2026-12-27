@@ -41,15 +41,15 @@ class FlexsplineCupBlank extends MachineComponent {
     P.quantity("boreCylindricity", 0.003, "mm"),
     P.quantity("wallVariation", 0.010, "mm")
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.flexspline-cup-blank",
+    return recipe.get(() -> ComponentType("machinekit.hobbing.flexspline-cup-blank",
       parameters(),
-      v -> new FlexsplineCupBlank(v)).numbered(_ -> "FLEXSPLINE-CUP-BLANK").procured(_ -> NotSupplied)
+      v -> FlexsplineCupBlank(v)).numbered(_ -> "FLEXSPLINE-CUP-BLANK").procured(_ -> NotSupplied)
       .requiringInputs(["outside", "bore", "bodyOutside", "bandWidth", "height", "endThickness"]));
   }
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("FLEXSPLINE-CUP-BLANK", "One-piece flexspline cup blank (assumed)", "steel", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     if (parameterNumber("bore") <= 0 || parameterNumber("bodyOutside") <= parameterNumber("bore")
@@ -63,19 +63,19 @@ class FlexsplineCupBlank extends MachineComponent {
       throw "invalid flexspline cup dimensions";
     }
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(machinekit.motion.PrecisionErrors.fromValues(v, []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var tip = parameterNumber("outside") / 2,
-      body = parameterNumber("bodyOutside") / 2,
-      inner = parameterNumber("bore") / 2,
-      band = parameterNumber("bandWidth"),
-      height = parameterNumber("height"),
-      end = parameterNumber("endThickness");
-    return b.label(new Outline(inner, 0).line(tip, 0).to("tooth-band", tip, band).line(body, band)
+    final tip = parameterNumber("outside") / 2;
+    final body = parameterNumber("bodyOutside") / 2;
+    final inner = parameterNumber("bore") / 2;
+    final band = parameterNumber("bandWidth");
+    final height = parameterNumber("height");
+    final end = parameterNumber("endThickness");
+    return b.label(Outline(inner, 0).line(tip, 0).to("tooth-band", tip, band).line(body, band)
       .to("body", body, height).line(0, height).line(0, height - end).line(inner, height - end).close("bore")
       .turned(b), "Cup blank");
   }

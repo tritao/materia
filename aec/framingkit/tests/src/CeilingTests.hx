@@ -11,31 +11,35 @@ function studio():String return Embed.text("../../examples/ceiling.hxon");
 
 @:test function ceilingMatchesTranslatedFreeCadJoists():Void {
   final fixtures = Json.parse(Embed.text("../fixtures/freecad-joists.json")).unwrap().asList()
-    ?? throw new Exception("Expected array");
+    ?? throw Exception("Expected array");
   for (i in 2...4) {
-    final fixture = fixtures[i].asObject() ?? throw new Exception("Expected object");
-    final spacing = fixture.int("spacing") ?? throw new Exception("Missing spacing");
+    final fixture = fixtures[i].asObject() ?? throw Exception("Expected object");
+    final spacing = fixture.int("spacing") ?? throw Exception("Missing spacing");
     final plan = FramingPipeline.load(studio().replace("600mm", spacing + "mm")).unwrap();
-    final frame = new ResolvedFraming(plan.building);
-    final run = frame.floors[0], panel = run.panel;
+    final frame = ResolvedFraming(plan.building);
+    final run = frame.floors[0];
+    final panel = run.panel;
     Expect.equal(run.storey.slabs.length, 0);
-    final expected = fixture.array("members") ?? throw new Exception("Missing members");
+    final expected = fixture.array("members") ?? throw Exception("Missing members");
     Expect.equal(run.schedule.length, expected.length);
     for (j in 0...expected.length) {
-      final item = expected[j].asObject() ?? throw new Exception("Expected member object");
-      final m = run.schedule[j].member, c = m.component;
-      final x = panel.part.x + c.along, y = panel.part.y + c.base, z = panel.base(run.storey.elevation);
+      final item = expected[j].asObject() ?? throw Exception("Expected member object");
+      final m = run.schedule[j].member;
+      final c = m.component;
+      final x = panel.part.x + c.along;
+      final y = panel.part.y + c.base;
+      final z = panel.base(run.storey.elevation);
       final box = [x, y, 1.0 * z, x + c.width, y + c.height, z + c.depth];
-      final bounds = item.array("bounds") ?? throw new Exception("Missing bounds");
+      final bounds = item.array("bounds") ?? throw Exception("Missing bounds");
       for (k in 0...6) {
-        Expect.equal(Math.abs((bounds[k].asNumber() ?? throw new Exception("Expected number")) - box[k]) < 0.00001,
+        Expect.equal(Math.abs((bounds[k].asNumber() ?? throw Exception("Expected number")) - box[k]) < 0.00001,
           true);
       }
-      Expect.equal(m.flipped, item.bool("flipped") ?? throw new Exception("Missing flipped"));
-      Expect.equal(m.length, item.number("length") ?? throw new Exception("Missing length"));
+      Expect.equal(m.flipped, item.bool("flipped") ?? throw Exception("Missing flipped"));
+      Expect.equal(m.length, item.number("length") ?? throw Exception("Missing length"));
     }
     Expect.equal(run.rivets.length, 2 * (expected.length - 2));
-    Expect.equal(new ConnectionAudit(frame).errors, 0);
+    Expect.equal(ConnectionAudit(frame).errors, 0);
     Expect.equal(FabricationSheets.pages(plan.building)[0].problem(), "");
     Expect.equal(SteelFraming.machiningSchedule(plan.building).contains("FLANGE_DIMPLE"), true);
     final csv = WallSheathing.takeoff(plan.building);
@@ -46,11 +50,12 @@ function studio():String return Embed.text("../../examples/ceiling.hxon");
 
 @:test function ceilingZonesRespectSupportsOpeningsAndIndependentHeight():Void {
   final source = Embed.text("../../examples/ceiling-zones.hxon");
-  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   Expect.equal(frame.floors.length, 8);
   var area = 0.0;
   for (run in frame.floors) {
-    final p = run.panel, part = p.part;
+    final p = run.panel;
+    final part = p.part;
     if (p.id == "c2") {
       Expect.equal(p.base(0), 2400);
       Expect.equal(p.thickness, 150);
@@ -68,7 +73,7 @@ function studio():String return Embed.text("../../examples/ceiling.hxon");
     }
   }
   Expect.equal(area, 3000.0 * 3600 - 600 * 600);
-  Expect.equal(new ConnectionAudit(frame).errors, 0);
+  Expect.equal(ConnectionAudit(frame).errors, 0);
   Expect.equal(FramingPipeline.load(source.replace("slab-a1", "unknown")).isErr(), true);
   Expect.equal(FramingPipeline.load(source.replace("3200mm\n      y", "0mm\n      y")
     .replace("2400mm\n      spacing", "2750mm\n      spacing")).isErr(), true);

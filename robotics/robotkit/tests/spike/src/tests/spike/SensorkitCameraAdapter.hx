@@ -29,7 +29,8 @@ class SensorkitCameraAdapter {
       }
     }
     if (sensorId == null || sensor == null) throw "Sensorkit camera sensor ID is absent from robot model";
-    final width = checkedDimension(packed.width), height = checkedDimension(packed.height);
+    final width = checkedDimension(packed.width);
+    final height = checkedDimension(packed.height);
     CameraImage.validateBytes(width, height, "rgb8", width * height * 3);
     if (Int64.compare(packed.stride, Int64.ofInt(width * 4)) != 0
       || packed.data.length != width * height * 4) {
@@ -43,7 +44,7 @@ class SensorkitCameraAdapter {
     }
     final frameId = sensor.frame == null ? "" : sensor.frame.id;
     final linkId = sensor.frame == null ? "" : sensor.frame.link.id;
-    return new SensorFrame(sensorId,
+    return SensorFrame(sensorId,
       "camera",
       frameId,
       packed.sequence,
@@ -55,7 +56,7 @@ class SensorkitCameraAdapter {
       sensor.frame?.rotation,
       "sensorkit.sim",
       "sensorkit.sim",
-      new CameraImage(width, height, "rgb8", rgb));
+      CameraImage(width, height, "rgb8", rgb));
   }
 
   static function checkedDimension(value:Int64):Int {

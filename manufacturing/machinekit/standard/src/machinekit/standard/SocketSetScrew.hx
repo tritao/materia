@@ -23,7 +23,7 @@ import materia.assembly.AssemblyFrames as F;
  * https://cdn.mscdirect.com/global/images/ProductDataSheet/pds_sku_254996_productbrochure_manual%20data%20sheet.pdf
  */
 class SocketSetScrew extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static final NOMINAL_LENGTHS:Array<Float> = [
     2.0, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80
   ];
@@ -39,9 +39,9 @@ class SocketSetScrew extends MachineComponent {
   ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.standard.socket-set-screw",
+    return recipe.get(() -> ComponentType("machinekit.standard.socket-set-screw",
       parameters(),
-      v -> new SocketSetScrew(v),
+      v -> SocketSetScrew(v),
       false,
       false,
       null,
@@ -55,13 +55,14 @@ class SocketSetScrew extends MachineComponent {
       || spec.starts != 1) {
       throw "ISO 4026 protection needs an external right-hand metric thread";
     }
-    return new SocketSetScrew(new ComponentValues().setNumber("diameter", spec.majorDiameter).setNumber("pitch",
+    return SocketSetScrew(ComponentValues().setNumber("diameter", spec.majorDiameter).setNumber("pitch",
       spec.pitch).setNumber("length",
       length));
   }
 
   public function new(?input:ComponentValues) {
-    var values = P.resolve(parameters(), input), diameter = values.number("diameter");
+    final values = P.resolve(parameters(), input);
+    final diameter = values.number("diameter");
     thread = FastenerThreads.metric(diameter, values.number("pitch"));
     if (FastenerThreads.coarse(diameter).pitch
       != thread.pitch) {
@@ -103,7 +104,7 @@ class SocketSetScrew extends MachineComponent {
       "steel",
       false,
       values);
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed").setToken("source", "ISO 4026")));
     addConnector("drive", Face, F.axial(0, 0, 0));
     addConnector("tip", Face, F.axial(0, 0, -length));
@@ -126,10 +127,10 @@ class SocketSetScrew extends MachineComponent {
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // Envelope is the free thread root after unscrewing; it is used only by
     // removal checks after the explicit fastener-release step.
-    var radius = (detail == Envelope ? thread.externalMinorDiameter() : thread.majorDiameter) / 2;
-    var shaft = b.label(b.thread(b.cylinderZ(radius, -length, 0), "cyl.side", thread, AxisMinimum, length), "Shaft");
+    final radius = (detail == Envelope ? thread.externalMinorDiameter() : thread.majorDiameter) / 2;
+    final shaft = b.label(b.thread(b.cylinderZ(radius, -length, 0), "cyl.side", thread, AxisMinimum, length), "Shaft");
     if (detail == Envelope) return shaft;
-    var socket = b.extrude(b.polygon(Polygon.regular(6, socketSize), Plane.XY().offset(-socketDepth)),
+    final socket = b.extrude(b.polygon(Polygon.regular(6, socketSize), Plane.XY().offset(-socketDepth)),
       thread.pitch + socketDepth);
     return b.label(b.cutAll(shaft, [socket], ["Socket"]), "Set screw");
   }

@@ -24,22 +24,21 @@ class LinearRailBlock extends MachineComponent {
   public static inline final NOMINAL = "nominal";
   public static inline final SUPPLIER = "supplier";
 
-  public final spec:LinearRailProfileSpec;
   /** `NOMINAL` or `SUPPLIER`. */
   public final drawing:String;
 
   public static function metric(profile:String,
-      drawing:String = NOMINAL):LinearRailBlock return new LinearRailBlock(LinearRailSystem.catalog().get(profile),
+      drawing:String = NOMINAL):LinearRailBlock return LinearRailBlock(LinearRailSystem.catalog().get(profile),
     drawing);
 
-  public static function custom(spec:LinearRailProfileSpec):LinearRailBlock return new LinearRailBlock(spec,
+  public static function custom(spec:LinearRailProfileSpec):LinearRailBlock return LinearRailBlock(spec,
     NOMINAL,
     true);
 
   public static function hasSupplierCad(spec:LinearRailProfileSpec):Bool return HgReferenceData.blocks()
     .contains(spec.designation);
 
-  function new(spec:LinearRailProfileSpec, drawing:String, codeOnly:Bool = false) {
+  function new(public final spec:LinearRailProfileSpec, drawing:String, codeOnly:Bool = false) {
     if (spec.ratings.length == 0) throw 'Linear rail profile "${spec.designation}" needs a published load rating';
     for (rating in spec.ratings) {
       if (!(rating.staticLoad > 0)
@@ -60,18 +59,17 @@ class LinearRailBlock extends MachineComponent {
       '${spec.family} ${spec.designation} carriage block',
       "steel",
       codeOnly);
-    this.spec = spec;
     this.drawing = drawing;
-    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    if (codeOnly) addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
     if (spec.ratings[0].source != null && spec.ratings[0].source.trim() != "") {
-      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", spec.ratings[0].source)));
     }
     addConnector("rail", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     // The face a carriage bolts to: +Y (a connector's axis) up out of the block, +Z along the rail.
-    var top = spec.blockHeight - spec.railHeight;
+    final top = spec.blockHeight - spec.railHeight;
     addConnector("top", Mount, AssemblyFrames.translation(0, top, 0));
     var index = 1;
     for (x in [-spec.blockHoleSpacingAcross / 2, spec.blockHoleSpacingAcross / 2]) {
@@ -85,10 +83,12 @@ class LinearRailBlock extends MachineComponent {
       }
     }
     // Datasheet mass, centred on the outline above the rail top.
-    var kg = spec.blockMassKg, w = spec.blockWidth, l = spec.blockLength;
+    final kg = spec.blockMassKg;
+    final w = spec.blockWidth;
+    final l = spec.blockLength;
     declareMass(kg,
-      new Vector(0, top / 2, 0),
-      new InertiaTensor(kg * (top * top + l * l) / 12,
+      Vector(0, top / 2, 0),
+      InertiaTensor(kg * (top * top + l * l) / 12,
       0,
       0,
       kg * (w * w + l * l) / 12,
@@ -108,9 +108,9 @@ class LinearRailBlock extends MachineComponent {
    * deep (none where the table gives only the thread).
    */
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
-    var depth = spec.blockMountThreadDepth;
+    final depth = spec.blockMountThreadDepth;
     if (depth == null) return [];
-    var top = spec.blockHeight - spec.railHeight;
+    final top = spec.blockHeight - spec.railHeight;
     // Into the block (-Y of the block's frame), across along X; the face's y axis is the rail's +Z.
     return [machinekit.component.BoltedFace.tapped("top",
       machinekit.component.BoltedFace.frameOf({x: 0, y: top, z: 0}, {x: 0, y: -1, z: 0}, {x: 1, y: 0, z: 0}),
@@ -136,7 +136,8 @@ class LinearRailBlock extends MachineComponent {
         spec.blockHeight - spec.railHeight,
         -spec.blockLength / 2, spec.blockLength / 2, "base", "top") : ProfileRailShapes.block(b, spec);
     }
-    var lo = HgReferenceData.low(spec.designation), hi = HgReferenceData.high(spec.designation);
+    final lo = HgReferenceData.low(spec.designation);
+    final hi = HgReferenceData.high(spec.designation);
     if (detail == Envelope) return b.label(b.boxBetween(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]), "Envelope");
     return b.label(b.pinnedAsset("hg", HgReferenceData.hash(spec.designation)), "HIWIN " + spec.designation);
   }
@@ -144,11 +145,12 @@ class LinearRailBlock extends MachineComponent {
   /** Pinned HG model `model` (carriage or rail), checked against its review digest and frame. The caller owns it. */
   public static function supplierCad(model:String):Shape {
     machinekit.catalog.SupplierLibraries.installResolver();
-    var shape = cadkit.parametric.PinnedAssets.shape("hg", HgReferenceData.hash(model)),
-      bounds = shape.bounds(),
-      lo = HgReferenceData.low(model),
-      hi = HgReferenceData.high(model);
-    var min = bounds.get_min(), max = bounds.get_max();
+    final shape = cadkit.parametric.PinnedAssets.shape("hg", HgReferenceData.hash(model));
+    final bounds = shape.bounds();
+    final lo = HgReferenceData.low(model);
+    final hi = HgReferenceData.high(model);
+    final min = bounds.get_min();
+    final max = bounds.get_max();
     for (pair in [
       [min.get_x(), lo[0]],
       [min.get_y(), lo[1]],
@@ -165,15 +167,15 @@ class LinearRailBlock extends MachineComponent {
     return shape;
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.linear-rail-block",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.motion.linear-rail-block",
       [
         ComponentRecipeSupport.catalog("profile", LinearRailSystem.catalog(), "MGN12C"),
         ComponentRecipeSupport.choice("geometry", [NOMINAL, SUPPLIER], NOMINAL)
       ],
-      v -> new LinearRailBlock(LinearRailSystem.catalog().get(v.token("profile")), v.token("geometry")),
+      v -> LinearRailBlock(LinearRailSystem.catalog().get(v.token("profile")), v.token("geometry")),
       true,
       false,
       ["geometry"]).numbered(v -> v.token("profile")).procured(_ -> Buy(null, null, null)));
@@ -182,7 +184,7 @@ class LinearRailBlock extends MachineComponent {
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().setToken("profile", this.spec.designation).setToken("geometry",
+    return ComponentValues().setToken("profile", this.spec.designation).setToken("geometry",
       drawing).setToken("material",
       materialSpec());
   }

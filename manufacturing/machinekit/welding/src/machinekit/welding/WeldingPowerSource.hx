@@ -21,17 +21,13 @@ class WeldingPowerSource extends MachineComponent {
   /** The port the work lead leaves by, which the work clamp's lead plugs into. */
   public static inline final WORK_LEAD:String = "weldNegative";
 
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
-  public final maxCurrentA:Float;
   /** Arc power delivered per watt drawn from the mains: about 0.88 for an inverter source. */
   public final efficiency:Float;
 
-  public function new(maxCurrentA:Float = 350,
-      width:Float = 600,
-      depth:Float = 300,
-      height:Float = 450,
+  public function new(public final maxCurrentA:Float = 350,
+      public final width:Float = 600,
+      public final depth:Float = 300,
+      public final height:Float = 450,
       efficiency:Float = 0.88) {
     if (!(efficiency > 0 && efficiency <= 1)) throw "Welding power source needs an efficiency in (0, 1]";
     if (!(maxCurrentA > 0) || !(width > 0)
@@ -42,12 +38,8 @@ class WeldingPowerSource extends MachineComponent {
       'MIG/MAG power source, ${Dimension.format(maxCurrentA)} A, 230 V single-phase',
       "painted steel",
       true);
-    this.maxCurrentA = maxCurrentA;
     this.efficiency = efficiency;
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG/MAG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("weldingCurrent", "A", maxCurrentA),
       machinekit.component.Procurement.ProcurementCodec.requirement("inputVoltage", "V", null, null, 230),
@@ -76,13 +68,13 @@ class WeldingPowerSource extends MachineComponent {
     addPort({name: "feederControl", kind: Signal, role: Supply, iface: WeldingInterfaces.control(), required: false});
     addBridge("gas", "gasOut");
     addBridge("control", "feederControl");
-    addFacet(new WeldingSupplyFacet([Mig, Mag], maxCurrentA, AnalogIo, efficiency));
-    declareMass(55, new Vector(0, 0, 0.4 * height));
+    addFacet(WeldingSupplyFacet([Mig, Mag], maxCurrentA, AnalogIo, efficiency));
+    declareMass(55, Vector(0, 0, 0.4 * height));
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = [
+    final number = machinekit.component.ComponentNumberKey.encode;
+    final inputs = [
       "WeldingPowerSource",
       materialSpec(),
       number(width),

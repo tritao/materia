@@ -14,7 +14,7 @@ import std.test.Expect;
 @:test function typedOpeningArray():Void {
   final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final wall = base.levels[0].walls.find(w -> w.owner == "a2" && w.face == "north");
-  if (wall == null) throw new Exception("Missing north wall");
+  if (wall == null) throw Exception("Missing north wall");
   final window = OpeningSpec.resolve(base, false, "e5").unwrap();
   Expect.that(Authoring.openingArray(base, "c3", window, 3).isErr());
   Expect.that(Authoring.openingArray(base, wall.id, window, 5).isErr());
@@ -23,20 +23,20 @@ import std.test.Expect;
   final ids = opened.binding.value.level[0].openingArray[0].members;
   Expect.equal(ids.length, 3);
   for (id in ids) {
-    final block = opened.binding.document.byId(id) ?? throw new Exception("Missing member");
+    final block = opened.binding.document.byId(id) ?? throw Exception("Missing member");
     Expect.equal(archkit.OpeningTypes.typeId(block), "e5");
     Expect.that(block.field("width") == null);
   }
   final wider = opened.setLength("a2", "width", 7000).unwrap();
   final resized = wider.setLength("e5", "width", 1400).unwrap();
   final host = resized.levels[0].walls.find(w -> w.openings.exists(o -> o.id == ids[0]));
-  if (host == null) throw new Exception("Lost array");
+  if (host == null) throw Exception("Lost array");
   Expect.equal([for (cut in host.openings) cut.along].join(","), "700,2800,4900");
   Expect.that(resized.setLength(ids[0], "along", 710).isErr());
   Expect.that(Authoring.remove(resized, ids[0]).isErr());
   Expect.that(Plan.load(resized.binding.document.source.replace("along = 700mm", "along = 710mm")).isErr());
   final mixed = archkit.OpeningTypes.overrideDimension(resized, ids[1], "width", 1000).unwrap();
-  final mixedHost = mixed.levels[0].walls.find(w -> w.id == host.id) ?? throw new Exception("Lost array host");
+  final mixedHost = mixed.levels[0].walls.find(w -> w.id == host.id) ?? throw Exception("Lost array host");
   Expect.equal([for (cut in mixedHost.openings) cut.along].join(","), "800,3000,4800");
   Expect.that(archkit.DimensionLock.pin(resized, 0, ids[0], "offset", true).isErr());
   Expect.that(resized.setLength("a2", "width", 4100).isErr());

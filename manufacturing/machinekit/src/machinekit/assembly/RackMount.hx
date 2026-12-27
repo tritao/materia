@@ -13,24 +13,21 @@ typedef RackContactLink = {
  * back towards teeth, +Z along travel. Contact links name actual load-path
  * members; "$rack" denotes the element being placed. */
 class RackMount {
-  public final host:String;
   public var datum:AssemblyFrame {
     get return F.compose(F.identity(), datumSnapshot);
   }
   final datumSnapshot:AssemblyFrame;
-  public final attachment:String;
-  public final phaseOffsetMm:Float;
   public var contacts:Array<RackContactLink> {
     get return [for (c in contactSnapshot) {
       first: c.first, second: c.second
     }];
   }
   final contactSnapshot:Array<RackContactLink>;
-  public function new(host:String,
+  public function new(public final host:String,
       datum:AssemblyFrame,
-      attachment:String,
+      public final attachment:String,
       contacts:Array<RackContactLink>,
-      phaseOffsetMm:Float = 0) {
+      public final phaseOffsetMm:Float = 0) {
     if (host == null || host.trim() == ""
       || host == "$rack" || attachment == null || attachment.trim() == "" || attachment == "$rack"
       || contacts == null || contacts.length == 0) {
@@ -38,14 +35,12 @@ class RackMount {
     }
     machinekit.design.DesignGeometry.validateFrame(datum);
     if (!Math.isFinite(phaseOffsetMm)) throw "Rack phase offset must be finite";
-    this.phaseOffsetMm = phaseOffsetMm;
-    this.host = host;
-    this.attachment = attachment;
     this.datumSnapshot = F.compose(F.identity(), datum);
     this.contactSnapshot = [for (c in contacts) {
       first: c.first, second: c.second
     }];
-    var reached:Map<String, Bool> = ["$rack" => true], changed = true;
+    final reached:Map<String, Bool> = ["$rack" => true];
+    var changed = true;
     while (changed) {
       changed = false;
       for (c in contacts) {
@@ -72,16 +67,16 @@ class RackMount {
   public function validate(builder:AxisBuilder, rack:MachineComponent, pose:AssemblyFrame):Void {
     PosedParts.scope(cache -> {
       for (link in contactSnapshot) {
-        var a = link.first == "$rack" ? rack : builder.component(link.first);
-        var b = link.second == "$rack" ? rack : builder.component(link.second);
-        var pa = link.first == "$rack" ? pose : builder.zeroPose(link.first);
-        var pb = link.second == "$rack" ? pose : builder.zeroPose(link.second);
-        var first = cache.posed(a, pa), second = cache.posed(b, pb);
+        final a = link.first == "$rack" ? rack : builder.component(link.first);
+        final b = link.second == "$rack" ? rack : builder.component(link.second);
+        final pa = link.first == "$rack" ? pose : builder.zeroPose(link.first);
+        final pb = link.second == "$rack" ? pose : builder.zeroPose(link.second);
+        final first = cache.posed(a, pa), second = cache.posed(b, pb);
         defer {
           first.close();
           second.close();
         }
-        var gap = first.distance(second);
+        final gap = first.distance(second);
         if (!Math.isFinite(gap) || gap < 0 || gap > AssemblyIntegrity.CONTACT_TOLERANCE)
           throw 'Missing rack support contact ${link.first} -> ${link.second}: $gap mm';
       }

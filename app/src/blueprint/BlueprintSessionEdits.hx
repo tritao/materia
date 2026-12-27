@@ -31,7 +31,7 @@ class BlueprintSessionEdits {
           ? Value.Number(200.0, spec.type.removePrefix("quantity:")) : null;
       };
       if (value != null) {
-        if (host == null) host = new Map();
+        if (host == null) host = Map();
         host.set(spec.name, value);
       }
     }
@@ -181,7 +181,7 @@ class BlueprintSessionEdits {
   /** Collect all resolved local port poses for `occ` (compiled `TopologyAnchor` overlaid with `DatumFrame`). */
   public static function resolvePortPosesForOccurrence(occ:ResolvedOccurrence,
       compiled:Null<CompiledBlueprint>):Map<String, BlueprintPose> {
-    final out = new Map<String, BlueprintPose>();
+    final out = Map<String, BlueprintPose>();
     if (compiled != null) {
       for (portName => resolvedPort in compiled.ports) {
         out.set(portName, resolvedPort.pose);

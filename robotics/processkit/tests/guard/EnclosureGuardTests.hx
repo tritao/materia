@@ -11,7 +11,7 @@ class EnclosureGuardTests {
     if (!ok) throw why;
   }
   static function ready():GuardInput {
-    var i = new GuardInput {
+    final i = GuardInput {
       safetyReady = true,
       boundaryClear = true,
       closed = true,
@@ -22,7 +22,9 @@ class EnclosureGuardTests {
     return i;
   }
   public static function main():Void {
-    var g = new EnclosureGuard(0.025, 1), i = ready(), o = g.update(i, 0.01);
+    var g = EnclosureGuard(0.025, 1);
+    var i = ready();
+    var o = g.update(i, 0.01);
     require(!o.allowCut && o.stop, "Startup does not start a cut");
     i.cutRequest = true;
     o = g.update(i, 0.01);
@@ -76,7 +78,7 @@ class EnclosureGuardTests {
     o = g.update(i, 0.01);
     require(o.stop && !o.allowSetupMotion, "Confirmed setup stop remains idle");
 
-    g = new EnclosureGuard(0.025, 1);
+    g = EnclosureGuard(0.025, 1);
     i = ready();
     g.update(i, 0.01);
     i.openRequest = true;
@@ -123,7 +125,7 @@ class EnclosureGuardTests {
     require(o.fault != None, "Reset with held cut request is refused");
 
     for (kind in 0...5) {
-      g = new EnclosureGuard(0.025, 0.1);
+      g = EnclosureGuard(0.025, 0.1);
       i = ready();
       g.update(i, 0.01);
       switch kind {
@@ -146,7 +148,7 @@ class EnclosureGuardTests {
         'Fault case $kind holds the door and removes motion permission');
     }
     // A cut request issued while open must not become a delayed automatic start.
-    g = new EnclosureGuard(0.025, 1);
+    g = EnclosureGuard(0.025, 1);
     i = ready();
     i.closed = false;
     i.open = true;
@@ -162,7 +164,7 @@ class EnclosureGuardTests {
     i.locked = true;
     require(!g.update(i, 0.01).allowCut, "A held request cannot restart after closing");
     // Holding start across a mode change must not restart an automatic cut.
-    g = new EnclosureGuard(0.025, 1);
+    g = EnclosureGuard(0.025, 1);
     i = ready();
     g.update(i, 0.01);
     i.cutRequest = true;
@@ -172,7 +174,7 @@ class EnclosureGuardTests {
     i.setupMode = false;
     require(!g.update(i, 0.01).allowCut, "Leaving setup does not resume a held cut request");
     // A released enable must stop the axes; a missing stop confirmation latches a fault.
-    g = new EnclosureGuard(0.025, 0.1);
+    g = EnclosureGuard(0.025, 0.1);
     i = ready();
     i.closed = false;
     i.open = true;
@@ -189,7 +191,7 @@ class EnclosureGuardTests {
     require(o.fault == Timeout && o.stop, "Missing setup standstill confirmation faults");
     // Opening must stop if standstill feedback is lost, and missing lock feedback must time out.
     for (axis in [false, true]) {
-      g = new EnclosureGuard(0.025, 1);
+      g = EnclosureGuard(0.025, 1);
       i = ready();
       g.update(i, 0.01);
       i.openRequest = true;
@@ -205,7 +207,7 @@ class EnclosureGuardTests {
       o = g.update(i, 0.01);
       require(o.fault != None, "Reset while moving is refused");
     }
-    g = new EnclosureGuard(0.025, 0.1);
+    g = EnclosureGuard(0.025, 0.1);
     i = ready();
     g.update(i, 0.01);
     i.openRequest = true;
@@ -214,7 +216,7 @@ class EnclosureGuardTests {
     o = g.update(i, 0.11);
     require(o.fault == Timeout && o.lock && o.door == Hold,
       "Missing unlock confirmation times out without moving the leaf");
-    g = new EnclosureGuard(0.025, 0.1);
+    g = EnclosureGuard(0.025, 0.1);
     i = ready();
     g.update(i, 0.01);
     for (step in 0...12) {
@@ -222,12 +224,12 @@ class EnclosureGuardTests {
       o = g.update(i, 0.01);
     }
     require(o.fault == Timeout, "Repeated open pulses cannot postpone missing-lock-feedback timeout");
-    g = new EnclosureGuard(0.025, 0.1);
+    g = EnclosureGuard(0.025, 0.1);
     i = ready();
     i.locked = false;
     o = g.update(i, 0.11);
     require(o.fault == Timeout && !o.allowCut, "Missing initial lock feedback is supervised");
-    g = new EnclosureGuard(0.025, 1);
+    g = EnclosureGuard(0.025, 1);
     i = ready();
     i.closed = false;
     i.open = true;
@@ -249,7 +251,7 @@ class EnclosureGuardTests {
     i.axesStandstill = false;
     o = g.update(i, 0.01);
     require(o.fault == StandstillLost, "Actual loss of standstill after initial access still faults");
-    g = new EnclosureGuard(0.025, 0.1);
+    g = EnclosureGuard(0.025, 0.1);
     i = ready();
     i.closed = false;
     i.open = true;

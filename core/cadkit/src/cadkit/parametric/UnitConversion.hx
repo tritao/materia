@@ -22,12 +22,12 @@ class UnitConversion {
   }
 
   public static function toCanonical(value:Float, kind:String, unit:String):Float {
-    if (!Math.isFinite(value)) throw new ParametricError("parameter value must be finite");
-    var factor = factorFor(kind, unit);
-    var result = value * factor;
+    if (!Math.isFinite(value)) throw ParametricError("parameter value must be finite");
+    final factor = factorFor(kind, unit);
+    final result = value * factor;
     if (kind == QuantityKind.Count
       && result != result.toInt()) {
-      throw new ParametricError("count parameter must be an integer");
+      throw ParametricError("count parameter must be an integer");
     }
     return result;
   }
@@ -49,7 +49,7 @@ class UnitConversion {
       case QuantityKind.Count:
         if (unit == "count" || unit == "1") 1 else invalid(kind, unit);
       case QuantityKind.Length:
-        var factor = LengthUnit.tryMillimetresPerUnit(unit);
+        final factor = LengthUnit.tryMillimetresPerUnit(unit);
         factor ?? invalid(kind, unit);
       case QuantityKind.Angle:
         switch unit {
@@ -96,6 +96,6 @@ class UnitConversion {
   }
 
   private static function invalid(kind:String, unit:String):Float {
-    throw new ParametricError("unit " + unit + " is not valid for " + kind);
+    throw ParametricError("unit " + unit + " is not valid for " + kind);
   }
 }

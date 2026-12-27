@@ -27,7 +27,8 @@ class RainwaterReview {
 
   /** Design capacity in l/s of a level channel, `length` from its outlet to the farther stop end. */
   public static function gutterCapacity(width:Float, depth:Float, length:Float):Float {
-    final area = width * depth, ratio = length / depth;
+    final area = width * depth;
+    final ratio = length / depth;
     final shape = Math.pow(depth / width, 0.25);
     final run = ratio <= 50 ? 1.0
       : ratio <= 200 ? 1 - 0.2 * (ratio - 50) / 150
@@ -44,7 +45,9 @@ class RainwaterReview {
   }
 
   static function toSegment(x:Float, y:Float, s:ServiceSegment):Float {
-    final dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, square = dx * dx + dy * dy;
+    final dx = s.b.x - s.a.x;
+    final dy = s.b.y - s.a.y;
+    final square = dx * dx + dy * dy;
     final t = square == 0 ? 0.0 : Math.max(0, Math.min(1, ((x - s.a.x) * dx + (y - s.a.y) * dy) / square));
     return Math.sqrt(Math.pow(x - s.a.x - t * dx, 2) + Math.pow(y - s.a.y - t * dy, 2));
   }
@@ -56,7 +59,8 @@ class RainwaterReview {
     var gap = Math.POSITIVE_INFINITY;
     for (box in raft.parts) {
       // Clip the axis to the rectangle first. Two apart shapes are nearest at a corner or an end.
-      var from = 0.0, to = 1.0;
+      var from = 0.0;
+      var to = 1.0;
       for (side in [
         {at: s.a.x, step: s.b.x - s.a.x, low: box.west * 1.0, high: box.east * 1.0},
         {at: s.a.y, step: s.b.y - s.a.y, low: box.south * 1.0, high: box.north * 1.0}
@@ -65,7 +69,8 @@ class RainwaterReview {
           if (side.at < side.low || side.at > side.high) to = -1;
           continue;
         }
-        final p = (side.low - side.at) / side.step, q = (side.high - side.at) / side.step;
+        final p = (side.low - side.at) / side.step;
+        final q = (side.high - side.at) / side.step;
         from = Math.max(from, Math.min(p, q));
         to = Math.min(to, Math.max(p, q));
       }
@@ -92,7 +97,9 @@ class RainwaterReview {
     final steps = Math.ceil(s.length() / 50);
     var margin = Math.POSITIVE_INFINITY;
     for (i in 0...steps + 1) {
-      final t = i / steps, x = s.a.x + (s.b.x - s.a.x) * t, y = s.a.y + (s.b.y - s.a.y) * t;
+      final t = i / steps;
+      final x = s.a.x + (s.b.x - s.a.x) * t;
+      final y = s.a.y + (s.b.y - s.a.y) * t;
       final below = raft.bottom - (s.a.z + (s.b.z - s.a.z) * t) + s.diameter / 2;
       for (box in raft.parts) margin = Math.min(margin, toBox(x, y, box) - s.diameter / 2 - Math.max(0, below));
     }
@@ -112,7 +119,7 @@ class RainwaterReview {
   static function show(n:Null<Float>):String return n == null ? "" : '${n.roundTo(3)}';
 
   public static function csv(plan:Plan, rain:RainwaterBasis):Result<String, String> {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append(HEADER);
     function row(type:String, id:String, area:Null<Float>, flow:Float, capacity:Float, length:Float,
         fall:Null<Float>, x:Float, y:Float, z:Float, gap:Null<Float>, cover:Null<Float>, margin:Null<Float>,
@@ -137,13 +144,16 @@ class RainwaterReview {
       final bore = drainage.size - 2 * drainage.pipe.thickness;
       for (part in roof.trim) {
         for (i in 0...part.runs.length) {
-          final run = part.runs[i], id = '${roof.spec.id}/${i + 1}';
-          final foot = run.discharge?.foot, outlet = run.outlet;
+          final run = part.runs[i];
+          final id = '${roof.spec.id}/${i + 1}';
+          final foot = run.discharge?.foot;
+          final outlet = run.outlet;
           if (foot == null || outlet == null) return Err('Gutter $id has no downpipe');
           var area = 0.0;
           for (face in roof.surface.faces) {
             final ring = [for (v in face) roof.surface.vertices[v]];
-            var low = ring[0], sum = 0.0;
+            var low = ring[0];
+            var sum = 0.0;
             for (p in ring) {
               if (p.z < low.z) low = p;
             }
@@ -185,7 +195,8 @@ class RainwaterReview {
       if (order.count(o -> o.a.id == s.a.id) > 1) return Err('Rain run #${s.id} splits at #${s.a.id}');
       final flow = arriving.get(s.a.id) ?? 0.0;
       arriving.set(s.b.id, (arriving.get(s.b.id) ?? 0) + flow);
-      final bore = s.diameter - 2 * rain.pipeWall, gap = raftGap(plan, s, edging);
+      final bore = s.diameter - 2 * rain.pipeWall;
+      final gap = raftGap(plan, s, edging);
       final reach = Math.sqrt(Math.pow(s.b.x - s.a.x, 2) + Math.pow(s.b.y - s.a.y, 2));
       final fall = s.vertical() ? null : 1000 * (s.a.z - s.b.z) / reach;
       // Without a survey the finished ground is level at the raft exposure.

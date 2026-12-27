@@ -14,7 +14,6 @@ class Pick extends HumanActionBase {
 
   public final target:Array<Float>;
   public final hands:Array<HumanLimb>;
-  public final ramp:Float;
   /** The box of the object being picked up, so the fingers close to its size; null for the plain grip. */
   public final object:Null<HumanTargetBox>;
   /** Becomes true for one full-weight tick at the grasp point. */
@@ -26,11 +25,11 @@ class Pick extends HumanActionBase {
   var from:Array<Array<Float>> = [];
   var guesses:Array<Array<Float>> = [];
 
-  public function new(target:Array<Float>, hands:Array<HumanLimb>, ramp:Float = 0.35, ?object:HumanTargetBox) {
+  public function new(target:Array<Float>, hands:Array<HumanLimb>, public final ramp:Float = 0.35,
+      ?object:HumanTargetBox) {
     super();
     this.target = target.copy();
     this.hands = hands.copy();
-    this.ramp = ramp;
     this.object = object;
   }
 
@@ -50,7 +49,7 @@ class Pick extends HumanActionBase {
     from = [];
     guesses = [];
     for (index in 0...hands.length) {
-      var wrist = worker.character.pose.bonePosition(hands[index] == ArmL ? HandL : HandR);
+      final wrist = worker.character.pose.bonePosition(hands[index] == ArmL ? HandL : HandR);
       if (wrist == null) {
         fail("Pick needs a hand bone");
         return;
@@ -61,7 +60,7 @@ class Pick extends HumanActionBase {
   }
 
   override public function advance(seconds:Float):Void {
-    var worker = requireWorker();
+    final worker = requireWorker();
     if (fullTick) {
       worker.setCarry(hands);
       // The grasp is made; stand up straight to carry.
@@ -74,12 +73,12 @@ class Pick extends HumanActionBase {
       return;
     }
     elapsed += seconds;
-    var weight = ramp == 0.0 ? 1.0 : Math.min(1.0, elapsed / ramp);
-    var goals:Array<Array<Float>> = [];
+    final weight = ramp == 0.0 ? 1.0 : Math.min(1.0, elapsed / ramp);
+    final goals:Array<Array<Float>> = [];
     var worst = 0.0;
     for (index in 0...hands.length) {
-      var hand = hands[index];
-      var solution = worker.solveReach(hand, graspPoint(index), () -> worker.gripPoint(hand), guesses[index], 0.3);
+      final hand = hands[index];
+      final solution = worker.solveReach(hand, graspPoint(index), () -> worker.gripPoint(hand), guesses[index], 0.3);
       if (solution.failure != null) {
         fail('Pick target ${solution.failure}');
         return;
@@ -90,7 +89,8 @@ class Pick extends HumanActionBase {
     }
     // Approach from where the wrists were, on the solved goals.
     for (index in 0...hands.length) {
-      var start = from[index], goal = goals[index];
+      final start = from[index];
+      final goal = goals[index];
       worker.setReachWorld(hands[index], [for (axis in 0...3) start[axis] + (goal[axis] - start[axis]) * weight], 1.0);
     }
     if (weight >= 1.0) {
@@ -102,7 +102,7 @@ class Pick extends HumanActionBase {
       grip = true;
       worker.setGrip(true);
       // Close the fingers to the object's size, measured across the palm as it lies now.
-      var held = object;
+      final held = object;
       if (held != null) {
         for (hand in hands) worker.setGrasp(hand, worker.graspDepth(hand, held));
       }
@@ -112,10 +112,10 @@ class Pick extends HumanActionBase {
 
   /** One hand's grasp point: the target, spread across the object for two hands. */
   function graspPoint(index:Int):Array<Float> {
-    var worker = requireWorker();
-    var root = worker.rootTransform();
-    var side = hands[index] == ArmL ? 1.0 : -1.0;
-    var spread = hands.length == 2 ? worker.posture.handSpread : 0.0;
+    final worker = requireWorker();
+    final root = worker.rootTransform();
+    final side = hands[index] == ArmL ? 1.0 : -1.0;
+    final spread = hands.length == 2 ? worker.posture.handSpread : 0.0;
     return [target[0] + root[4] * side * spread, target[1] + root[5] * side * spread, target[2]];
   }
 }

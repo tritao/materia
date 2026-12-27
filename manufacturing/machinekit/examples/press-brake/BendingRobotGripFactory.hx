@@ -13,37 +13,30 @@ import std.collections.ReadonlyArray;
 
 /** Bind the actual mounted tool and robot placement to each authored press setup. */
 class BendingRobotGripFactory implements BendingGripCheckFactory {
-  final mounted:EndEffector;
-  final arm:Manipulator;
   final ready:Array<Float>;
-  final baseFromPress:Transform3;
-  final gripFromTcp:Transform3;
   final fixtures:Null<collisionkit.CollisionDescription>;
   final initialFaceAUp:Null<Bool>;
   final checks:Array<BendingRobotGripCheck> = [];
   final approaches:Array<{setup:BendSetupResult, previous:SheetGrip, next:SheetGrip, q:Null<Array<Float>>}> = [];
   final clamps:Array<{setup:BendSetupResult, grip:SheetGrip, q:Null<ReadonlyArray<Float>>}> = [];
 
-  public function new(mounted:EndEffector, arm:Manipulator, ready:Array<Float>, baseFromPress:Transform3,
-      gripFromTcp:Transform3, ?fixtures:collisionkit.CollisionDescription, ?initialFaceAUp:Bool) {
-    this.mounted = mounted;
-    this.arm = arm;
+  public function new(final mounted:EndEffector, final arm:Manipulator, ready:Array<Float>,
+      final baseFromPress:Transform3,
+      final gripFromTcp:Transform3, ?fixtures:collisionkit.CollisionDescription, ?initialFaceAUp:Bool) {
     this.ready = ready.copy();
-    this.baseFromPress = baseFromPress;
-    this.gripFromTcp = gripFromTcp;
     this.fixtures = fixtures;
     this.initialFaceAUp = initialFaceAUp;
   }
 
   public function create(press:PressGeometry, patch:GeometricGripCheck):GripCheck {
-    var check = new BendingRobotGripCheck(new BendingToolGripCheck(press, patch, mounted), press, arm, ready,
+    final check = BendingRobotGripCheck(BendingToolGripCheck(press, patch, mounted), press, arm, ready,
       baseFromPress, gripFromTcp, fixtures, initialFaceAUp);
     checks.push(check);
     return check;
   }
 
   public function reachFailures():Array<BendSequenceFailure> {
-    var result:Array<BendSequenceFailure> = [];
+    final result:Array<BendSequenceFailure> = [];
     for (check in checks) {
       for (failure in check.reachFailures()) result.push(failure);
     }
@@ -80,7 +73,7 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
     for (check in checks) {
       for (result in check.checkClampCandidates(sheet, step.setup, [grip], step.gauge)) {
         if (result is GripAccepted(_)) {
-          var q = check.clampFor(step.setup, grip, step.gauge);
+          final q = check.clampFor(step.setup, grip, step.gauge);
           clamps.push({setup: step.setup, grip: grip, q: q});
           return q;
         }
@@ -106,10 +99,10 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
   /** Transfer feasibility participates in grip selection, before a program is accepted. */
   public function supportRejection(placement:BendingSupportPlacement, cell:BendingCell, sheet:cadkit.sheetmetal.Sheet,
       previous:SheetGrip, next:BendProgramStep):Null<String> {
-    var evaluation = next.setup.stroke()[0].evaluation;
-    var reason = placement.rejection(evaluation, previous, next.grip);
+    final evaluation = next.setup.stroke()[0].evaluation;
+    final reason = placement.rejection(evaluation, previous, next.grip);
     if (reason != null) return reason;
-    var allFixtures = BendingHandlingReach.fixtures(cell, baseFromPress.compose(cell.cellFromPress.inverse()));
+    final allFixtures = BendingHandlingReach.fixtures(cell, baseFromPress.compose(cell.cellFromPress.inverse()));
     try placement.place(evaluation, previous, next.grip, cell.regripSupports(), "transition-check", arm, ready,
       allFixtures, false)
     catch (failure:Exception) return '$failure';
@@ -119,7 +112,7 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
   /** A selected program must retain its actual sampled branch, not a later fresh IK result. */
   public function strokeFor(step:BendProgramStep):BendingReachStroke {
     for (check in checks) {
-      var stroke = check.strokeFor(step.setup, step.grip, step.gauge);
+      final stroke = check.strokeFor(step.setup, step.grip, step.gauge);
       if (stroke != null) return stroke;
     }
     throw "The selected bending program lost its checked robot stroke";

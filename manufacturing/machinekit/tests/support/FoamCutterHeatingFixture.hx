@@ -21,18 +21,18 @@ class FoamCutterHeatingFixture {
   public static inline final CORNER_TOLERANCE:Float = 0.00005;
 
   public static function plant(cutter:FoamCutterFixture):WireSupplyPlant {
-    var specs = [for (i in 0...cutter.wires.length) {
-      var wire = cutter.wires[i];
-      new WireThermalSpec('wire-slot-${cutter.wireSlots[i]}', wire.resistance(20),
+    final specs = [for (i in 0...cutter.wires.length) {
+      final wire = cutter.wires[i];
+      WireThermalSpec('wire-slot-${cutter.wireSlots[i]}', wire.resistance(20),
         wire.spec.resistanceCoefficient, wire.mass() * wire.spec.specificHeat, LOSS_PER_METRE * wire.length / 1000);
     }];
-    var supplySpec = cutter.wireSupply().spec;
-    return new WireSupplyPlant(specs, supplySpec.maxVolts, supplySpec.ratedCurrent);
+    final supplySpec = cutter.wireSupply().spec;
+    return WireSupplyPlant(specs, supplySpec.maxVolts, supplySpec.ratedCurrent);
   }
 
   public static function binding(cutter:FoamCutterFixture):HeaterBinding {
-    var supplySpec = cutter.wireSupply().spec;
-    return new HeaterBinding(cutter.wires[0].resistance(FoamCutterFixture.WORKING_CELSIUS),
+    final supplySpec = cutter.wireSupply().spec;
+    return HeaterBinding(cutter.wires[0].resistance(FoamCutterFixture.WORKING_CELSIUS),
       supplySpec.maxVolts, supplySpec.ratedCurrent, cutter.wires.length);
   }
 
@@ -41,7 +41,8 @@ class FoamCutterHeatingFixture {
   public static function preheatSeconds(cutter:FoamCutterFixture,
       watts:Float,
       targetCelsius:Float = FoamCutterFixture.WORKING_CELSIUS):Float {
-    var wirePlant = plant(cutter), volts = binding(cutter).command(HeatSetpoint.Power(watts));
+    final wirePlant = plant(cutter);
+    final volts = binding(cutter).command(HeatSetpoint.Power(watts));
     return wirePlant.coldPreheatSeconds(volts / wirePlant.maxVolts, targetCelsius);
   }
 
@@ -57,10 +58,13 @@ class FoamCutterHeatingFixture {
       tolerance:Float = 0.00005):materia.project.SceneWireCutting {
     if (heatTransfer == null) throw "A wire scene needs explicit foam heat-transfer coefficients";
     if (material == null) material = HotWireMaterial.eps();
-    var thermal = plant(cutter), electrical = binding(cutter), resistance = electrical.resistance;
+    final thermal = plant(cutter);
+    final electrical = binding(cutter);
+    final resistance = electrical.resistance;
     if (resistance == null) throw "A foam cutter needs its wire resistance";
-    var left = cutter.notchAt(-1, 0, 0, 0), right = cutter.notchAt(1, 0, 0, 0);
-    var installed = cutter.wireSetKinematics(FoamCutterFixture.WORKING_CELSIUS, left.y, right.y);
+    final left = cutter.notchAt(-1, 0, 0, 0);
+    final right = cutter.notchAt(1, 0, 0, 0);
+    final installed = cutter.wireSetKinematics(FoamCutterFixture.WORKING_CELSIUS, left.y, right.y);
     var bound = material.maxKerf;
     for (wire in cutter.wires) bound = Math.max(bound, wire.spec.diameter / 1000);
     return {program: {
@@ -76,7 +80,8 @@ class FoamCutterHeatingFixture {
       tolerance: tolerance,
       maxKerf: bound,
       wires: [for (i in 0...installed.wires.length) {
-        var geometry = installed.wires[i], spec = thermal.wires[i];
+        final geometry = installed.wires[i];
+        final spec = thermal.wires[i];
         {
           id: spec.name,
           spring: geometry.springId,
@@ -146,12 +151,14 @@ class FoamCutterHeatingFixture {
   }
 
   public static function channels(cutter:FoamCutterFixture, channels:ToolpathChannels):HeaterChannels
-    return new HeaterChannels(channels.heaterTarget("wire"), null, cutter.wireSupply().spec.maxVolts);
+    return HeaterChannels(channels.heaterTarget("wire"), null, cutter.wireSupply().spec.maxVolts);
 
   /** The virtual output report, not a physical temperature sensor. */
   public static function setup(cutter:FoamCutterFixture, channels:ToolpathChannels, slot:Int = 0):HeaterSetup {
-    var wirePlant = plant(cutter), first = wirePlant.wires[0], maxVolts = cutter.wireSupply().spec.maxVolts;
-    var tuning:HeaterTuning = {
+    final wirePlant = plant(cutter);
+    final first = wirePlant.wires[0];
+    final maxVolts = cutter.wireSupply().spec.maxVolts;
+    final tuning:HeaterTuning = {
       r0Ohm: 100000.0,
       t0Celsius: 25.0,
       beta: 3950.0,
@@ -174,7 +181,7 @@ class FoamCutterHeatingFixture {
       fanLoss: 0.0,
       ambient: wirePlant.ambient
     };
-    var setup = new HeaterSetup("wire", "wire-supply-output", slot, channels.heaterTarget("wire"), tuning);
+    final setup = HeaterSetup("wire", "wire-supply-output", slot, channels.heaterTarget("wire"), tuning);
     setup.openLoopFullScale = maxVolts;
     return setup;
   }

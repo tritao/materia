@@ -4,15 +4,13 @@ import cadkit.Shape;
 
 /** Reads committed shapes and staged results during recompute. */
 class EvaluationContext {
-  private final document:Document;
   private final staged:Map<Int, Shape>;
   public private(set) var sketchSolveSeconds:Float = 0;
   public private(set) var sketchSolveCount:Int = 0;
   public private(set) var sketchProfileSeconds:Float = 0;
 
-  public function new(document:Document) {
-    this.document = document;
-    this.staged = new Map<Int, Shape>();
+  public function new(private final document:Document) {
+    this.staged = Map<Int, Shape>();
   }
 
   public function stage(feature:Feature, result:EvaluationResult):Void {
@@ -20,11 +18,11 @@ class EvaluationContext {
   }
 
   @:borrowed public function shape(feature:Feature):Shape {
-    var stagedShape = staged.get(feature.id.toInt());
+    final stagedShape = staged.get(feature.id.toInt());
     if (stagedShape != null) return stagedShape;
 
-    var committed = feature.currentShape();
-    if (committed == null) throw new ParametricError("feature " + feature.id.toInt() + " has not been evaluated");
+    final committed = feature.currentShape();
+    if (committed == null) throw ParametricError("feature " + feature.id.toInt() + " has not been evaluated");
     return committed;
   }
   public function owner():Document return document;
@@ -32,7 +30,7 @@ class EvaluationContext {
   public function isCancelled():Bool return document.isEvaluationCancelled();
 
   public function checkCancelled():Void {
-    if (isCancelled()) throw new EvaluationCancelled();
+    if (isCancelled()) throw EvaluationCancelled();
   }
 
   public function recordSketchSolve(seconds:Float):Void {

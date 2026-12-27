@@ -16,23 +16,21 @@ import cadkit.parametric.ParametricError;
  * Z), which booleans against cylinders and planes meeting it tangentially handle far better than a revolved arc.
  */
 class SphereFeature extends Feature {
-  public final centre:Vector;
   public final radius:Parameter;
 
-  public function new(centre:Vector, radius:Float) {
+  public function new(public final centre:Vector, radius:Float) {
     super();
-    this.centre = centre;
-    this.radius = new Parameter(this, "sphere.radius", radius, 0.0, false, Math.POSITIVE_INFINITY,
+    this.radius = Parameter(this, "sphere.radius", radius, 0.0, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
   }
 
   override public function serializationType():String return "sphere";
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    if (!(radius.value > 0)) throw new ParametricError('a sphere needs a positive radius: ${radius.value}');
-    var sphere = Shape.sphere(radius.value);
+    if (!(radius.value > 0)) throw ParametricError('a sphere needs a positive radius: ${radius.value}');
+    final sphere = Shape.sphere(radius.value);
     defer sphere.close();
-    var placed = new Location(new Plane(centre, Vector.X(), Vector.Z())).apply(sphere);
+    final placed = Location(Plane(centre, Vector.X(), Vector.Z())).apply(sphere);
     return EvaluationResult.fromShape(placed);
   }
 }

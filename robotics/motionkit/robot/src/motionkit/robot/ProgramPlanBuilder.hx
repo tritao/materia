@@ -18,7 +18,7 @@ class ProgramPlanBuilder {
       trajectory:Trajectory,
       share:Float,
       budget:MergeErrorBudget):Trajectory {
-    var count = compiler.maxVelocity.length;
+    final count = compiler.maxVelocity.length;
     return trajectory.mergePositionBudget([for (joint in 0...count) share * budget.position[joint]],
       compiler.maxVelocity.slice(0, count),
       compiler.maxAcceleration.slice(0, count),
@@ -67,7 +67,7 @@ class ProgramPlanBuilder {
         throw "Published restart source must match the compiler revisions and jerk claims";
       }
     }
-    var owned = sources[0].retainContext();
+    final owned = sources[0].retainContext();
     var sourceCheck:Null<PlanCheck> = null;
     try {
       if (owned == null || !(owned is PathExecutionContext)) throw "Published restart lost its check history";
@@ -84,19 +84,19 @@ class ProgramPlanBuilder {
     // Uniform joint-unit accuracy request. The source's per-joint reserve
     // tightens it before lowering; Cartesian sampling resolution is not a
     // joint-angle allowance.
-    var tolerance = 1e-10;
-    var pending = PublishedPathRestart.prepare(sources, sourceNs, settings, tolerance);
+    final tolerance = 1e-10;
+    final pending = PublishedPathRestart.prepare(sources, sourceNs, settings, tolerance);
     if (pending == null) return null;
     var result:Null<ExecutionPlan> = null;
     try {
       result = finish(compiler, pending, id, sourceCheck);
-      var accepted = pending.accept;
+      final accepted = pending.accept;
       if (accepted != null) accepted(result);
       return result;
     } catch (error:Exception) {
       result?.dispose();
       pending.trajectory.dispose();
-      var abandoned = pending.abandon;
+      final abandoned = pending.abandon;
       if (abandoned != null) abandoned();
       throw error;
     }
@@ -107,19 +107,19 @@ class ProgramPlanBuilder {
       id:Int64,
       ?sourceCheck:PlanCheck):ExecutionPlan {
     pending.events.sort((a, b) -> Int64.compare(a.timeNs, b.timeNs));
-    var profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+    final profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
       == "1";
     var profileBegan = std.time.Clock.unixTime();
     var profileCpu = profiling ? std.time.Clock.processCpuTime() : 0.0;
-    var profileRows:Array<std.json.JsonValue> = [];
-    var mark = (stage:String) -> {
-      var now = std.time.Clock.unixTime();
+    final profileRows:Array<std.json.JsonValue> = [];
+    final mark = (stage:String) -> {
+      final now = std.time.Clock.unixTime();
       if (profiling) {
-        var cpu = std.time.Clock.processCpuTime();
+        final cpu = std.time.Clock.processCpuTime();
         profileRows.push(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("stage", std.json.JsonValue.Text(stage)),
-          new std.json.JsonField("seconds", std.json.JsonValue.Number(now - profileBegan)),
-          new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(cpu - profileCpu))
+          std.json.JsonField("stage", std.json.JsonValue.Text(stage)),
+          std.json.JsonField("seconds", std.json.JsonValue.Number(now - profileBegan)),
+          std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(cpu - profileCpu))
         ])));
         profileCpu = cpu;
       }
@@ -128,7 +128,7 @@ class ProgramPlanBuilder {
     var plan:Null<ExecutionPlan> = null;
     var motion:Null<TimedMotion> = null;
     try {
-      var motors = compiler.motorSpace;
+      final motors = compiler.motorSpace;
       motors?.validate(pending.trajectory);
       mark("motorValidation");
       var budget:Null<MergeErrorBudget> = null;
@@ -149,16 +149,16 @@ class ProgramPlanBuilder {
         if (budget == null) compiler.mergeBudgetRefusals++;
       }
       mark("mergeBudgetProof");
-      var filters = compiler.filterSettings(pending.filtered ? null : pending.geometryCurve);
+      final filters = compiler.filterSettings(pending.filtered ? null : pending.geometryCurve);
       var filterTail = 0.0;
       if (filters.shaping != null) {
         for (joint in filters.shaping) filterTail = Math.max(filterTail, joint.tail());
       }
       final activeBudget = budget;
-      var transforms = TimedMotionTransforms.apply({filters: filters,
+      final transforms = TimedMotionTransforms.apply({filters: filters,
         mergeSeconds: activeBudget?.seconds ?? 0.0,
         mergeRuns: (trajectory, share) -> {
-          var currentBudget = activeBudget;
+          final currentBudget = activeBudget;
           if (currentBudget == null) throw "Segment merge requires a merge budget";
           return mergeRuns(compiler, trajectory, share, currentBudget);
         }
@@ -167,7 +167,7 @@ class ProgramPlanBuilder {
         pending,
         mark);
       motion = transforms;
-      var certification = new PlanCertification({solver: compiler.solver, limits: compiler.limits,
+      final certification = PlanCertification({solver: compiler.solver, limits: compiler.limits,
         timing: compiler.timing, projection: compiler.projection, motorSpace: compiler.motorSpace,
         jointPathPlanner: compiler.jointPathPlanner, configurationConstraint: compiler.configurationConstraint,
         controllerPeriodSeconds: compiler.controllerPeriodSeconds, startTolerances: compiler.startTolerances,
@@ -180,13 +180,13 @@ class ProgramPlanBuilder {
           compiler.lastMergeRefusal = reason;
         }
       });
-      var completedPlan = certification.certify(pending, transforms, id, mark, profiling);
+      final completedPlan = certification.certify(pending, transforms, id, mark, profiling);
       plan = completedPlan;
       if (profiling) {
         println("PROCESS_PATH_COMPILE_CHECKS "
           + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-            new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
-            new std.json.JsonField("stages", std.json.JsonValue.List(profileRows))
+            std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
+            std.json.JsonField("stages", std.json.JsonValue.List(profileRows))
           ]))));
       }
       pending.trajectory.dispose();

@@ -23,16 +23,17 @@ struct FloorAnchor {
   public static function resolve(building:Building, floor:ResolvedFloorFraming):Void {
     final p = floor.panel;
     if (building.storeys.exists(s -> s.elevation < floor.storey.elevation))
-      throw new Exception('Floor foundation requires the lowest storey on #${p.id}');
+      throw Exception('Floor foundation requires the lowest storey on #${p.id}');
     if (p.floorFoundation < BaseAnchor.drillDepth + 20 || p.pockets.length > 0)
-      throw new Exception('Invalid foundation depth or threshold pocket on #${p.id}');
+      throw Exception('Invalid foundation depth or threshold pocket on #${p.id}');
     for (entry in floor.schedule) {
-      final m = entry.member, item = m.component;
+      final m = entry.member;
+      final item = m.component;
       final joist = m.role == "joist";
       if (!joist && m.role != "bottom-track") continue;
       // The outer solid-web joists bear directly but cannot meet the drill margin.
       if (joist && (m.centerX() < 60 || m.centerX() > p.across() - 60)) continue;
-      final section = item.section ?? throw new Exception("Missing floor steel section");
+      final section = item.section ?? throw Exception("Missing floor steel section");
       final count = (Math.max(2, Math.ceil(m.length / 600))).toInt();
       final span = m.length / count;
       final yRow = Math.max(60, Math.min(p.span() - 60, item.offset));
@@ -54,17 +55,17 @@ struct FloorAnchor {
           if (entry.operations.exists(op -> op.bore != null && Math.abs(op.station - station) < 35)) continue;
           if (floor.foundations.exists(a -> Math.abs(a.x - p.planX(x, y)) < 35 && Math.abs(a.y - p.planY(x, y)) < 35))
             continue;
-          final bore = new Bore(id, joist ? 0 : y - item.offset, -(joist ? item.depth : item.height) / 2, 0, 1);
-          entry.operations.push(new MachiningOperation(ConnectionHole, station, diameter: BaseAnchor.bit, bore:));
-          floor.foundations.push(new FloorAnchor(id, item.id, p.planX(x, y), p.planY(x, y), section.thickness,
+          final bore = Bore(id, joist ? 0 : y - item.offset, -(joist ? item.depth : item.height) / 2, 0, 1);
+          entry.operations.push(MachiningOperation(ConnectionHole, station, diameter: BaseAnchor.bit, bore:));
+          floor.foundations.push(FloorAnchor(id, item.id, p.planX(x, y), p.planY(x, y), section.thickness,
             joist ? 0 : clearance));
           found = true;
           break;
         }
-        if (!found) throw new Exception('No clear floor foundation fixing for $id');
+        if (!found) throw Exception('No clear floor foundation fixing for $id');
       }
     }
     if (floor.foundations.length == 0)
-      throw new Exception('No interior floor fixing on #${p.id}. Check joist spacing and edge distances.');
+      throw Exception('No interior floor fixing on #${p.id}. Check joist spacing and edge distances.');
   }
 }

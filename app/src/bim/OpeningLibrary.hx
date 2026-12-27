@@ -56,10 +56,10 @@ class OpeningLibrary implements std.Observable {
           return;
         case Ok(seed):
           for (entry in OpeningTypes.library(seed).entries) {
-            if (plan.binding.document.byId(entry.id) == null) draft = new OpeningDraft(seed, entry.id);
+            if (plan.binding.document.byId(entry.id) == null) draft = OpeningDraft(seed, entry.id);
           }
       }
-    } else if (mode == "edit" && item != null) draft = new OpeningDraft(plan, item.id);
+    } else if (mode == "edit" && item != null) draft = OpeningDraft(plan, item.id);
     base = plan;
   }
 
@@ -80,7 +80,7 @@ class OpeningLibrary implements std.Observable {
 
   /** A field up to `width` wide, and narrower in a narrow panel: a fixed one would widen every row past its edge. */
   static function field(width:Int):LayoutStyle {
-    final style = new LayoutStyle {width = LayoutAxis.grow(0, width), height = LayoutAxis.fixed(30)};
+    final style = LayoutStyle {width = LayoutAxis.grow(0, width), height = LayoutAxis.fixed(30)};
     return style;
   }
 
@@ -94,18 +94,18 @@ class OpeningLibrary implements std.Observable {
     final item = selected ?? (items.length == 0 ? null : items[0]);
     final pending = editor.draft != editor.accepted;
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle {padding = new Insets(10, 10, 10, 10), childGap = 8, width = LayoutAxis.grow()};
-    final bar = new LayoutStyle {childGap = 6, rowGap = 6, width = LayoutAxis.grow(), wrapMode = LayoutWrapMode.Wrap};
-    function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
+    final stack = LayoutStyle {padding = Insets(10, 10, 10, 10), childGap = 8, width = LayoutAxis.grow()};
+    final bar = LayoutStyle {childGap = 6, rowGap = 6, width = LayoutAxis.grow(), wrapMode = LayoutWrapMode.Wrap};
+    function row(key:String, children:Array<Keyed>):Void rows.push(Keyed(key, Row(children, bar)));
     function text(key:String, label:String):Void
-      rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
+      rows.push(Keyed(key, Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
     function button(key:String, label:String, click:() -> Void, enabled:Bool = true, ?name:String):Keyed
-      return new Keyed(key, new Button(label, null, click, enabled, accessibilityLabel: name));
+      return Keyed(key, Button(label, null, click, enabled, accessibilityLabel: name));
     row("back", [button("properties", "Properties", () -> {
       open = false;
       base = null;
     }, true, "Back to properties"),
-      new Keyed("title", new Text("Opening types")), button("view", axon ? "2D" : "3D", () -> axon = !axon, true,
+      Keyed("title", Text("Opening types")), button("view", axon ? "2D" : "3D", () -> axon = !axon, true,
       axon ? "Preview type in 2D" : "Preview type in 3D")]);
     if (pending) text("pending", "Apply or revert the HXON draft first.");
     else if (base == plan && action == "delete" && item != null) {
@@ -120,16 +120,16 @@ class OpeningLibrary implements std.Observable {
       final form:OpeningDraft = currentDraft;
       final create = action == "new";
       text("heading", create ? "New " + form.kind + " type" : "Edit shared " + form.kind + " type #" + form.id);
-      rows.push(new Keyed("preview", new OpeningPreview(form.preview, axon)));
-      rows.push(new Keyed("name", new TextField(form.name, v -> {
+      rows.push(Keyed("preview", OpeningPreview(form.preview, axon)));
+      rows.push(Keyed("name", TextField(form.name, v -> {
         form.name = v;
         form.refresh();
         revision = version + 1;
       }, field(255), "Type name", placeholder: "Type name")));
       final groups = [for (g in ["Size", "Operation", "Frame", "Casing", "Threshold", "Lintel and sill", "Materials"])
-        if (form.keys.exists(k -> OpeningFields.group(k) == g)) new SelectOption<String>(g, g, g)];
-      rows.push(new Keyed("group",
-        new Select<String>(groups, group, g -> group = g, field(255), accessibilityLabel: "Property group")));
+        if (form.keys.exists(k -> OpeningFields.group(k) == g)) SelectOption<String>(g, g, g)];
+      rows.push(Keyed("group",
+        Select<String>(groups, group, g -> group = g, field(255), accessibilityLabel: "Property group")));
       for (key in form.keys) {
         if (OpeningFields.group(key) != group) continue;
         final label = OpeningFields.label(key);
@@ -138,16 +138,16 @@ class OpeningLibrary implements std.Observable {
           text(key, label + "  " + current + " (expression)");
           continue;
         }
-        final choices = [for (s in OpeningFields.choices(form.kind, key)) new SelectOption<String>(s,
+        final choices = [for (s in OpeningFields.choices(form.kind, key)) SelectOption<String>(s,
           OpeningFields.label(s), s)];
         if (key.endsWith("Material")) {
-          choices.push(new SelectOption<String>("none", "Default", ""));
+          choices.push(SelectOption<String>("none", "Default", ""));
           for (m in plan.binding.value.material) {
-            choices.push(new SelectOption<String>("project:" + m.header.id, m.header.labels[0],
+            choices.push(SelectOption<String>("project:" + m.header.id, m.header.labels[0],
               "project:" + m.header.id));
           }
           for (m in materialkit.MaterialLibrary.all())
-            choices.push(new SelectOption<String>("catalog:" + m.id, m.name + " · Catalog", "catalog:" + m.id));
+            choices.push(SelectOption<String>("catalog:" + m.id, m.name + " · Catalog", "catalog:" + m.id));
         }
         function change(v:String):Void {
           form.write(key, v);
@@ -157,14 +157,14 @@ class OpeningLibrary implements std.Observable {
           final value = (key.endsWith("Material")
             && current != "") ? archkit.MaterialLibrary.reference(plan, current).key() : current;
           row(key, [
-            new Keyed("select", new Select<String>(choices, value, change, field(145), accessibilityLabel: label)),
-            new Keyed("label", new Text(label))
+            Keyed("select", Select<String>(choices, value, change, field(145), accessibilityLabel: label)),
+            Keyed("label", Text(label))
           ]);
         } else {
           final unit = key == "mullions" || key == "transoms" ? "" : " (mm)";
           row(key, [
-            new Keyed("input", new TextField(current, change, field(85), label + unit)),
-            new Keyed("label", new Text(label + unit))
+            Keyed("input", TextField(current, change, field(85), label + unit)),
+            Keyed("label", Text(label + unit))
           ]);
         }
       }
@@ -196,22 +196,24 @@ class OpeningLibrary implements std.Observable {
         text("empty", "Create a shared specification here or from a selected opening.");
       }
       else {
-        final choices = [for (entry in items) new SelectOption<String>(entry.id,
+        final choices = [for (entry in items) SelectOption<String>(entry.id,
           (entry.kind == "door" ? "Door" : "Window") + " · " + entry.name + " #" + entry.id + " (" + entry.users.length
           + ")", entry.id)];
-        rows.push(new Keyed("types", new Select<String>(choices, item.id, id -> {
+        rows.push(Keyed("types", Select<String>(choices, item.id, id -> {
           active = id;
           error = "";
         },
           field(280), accessibilityLabel: "Opening type")));
         final model = switch OpeningTypes.prototype(plan, item.id) {
           case Ok(opening): opening;
-          case Err(reason): throw new Exception('Could not build opening type #${item.id}: $reason');
+          case Err(reason): throw Exception('Could not build opening type #${item.id}: $reason');
         };
-        rows.push(new Keyed("preview", new OpeningPreview(model, axon)));
+        rows.push(Keyed("preview", OpeningPreview(model, axon)));
         text("size", model.width + " × " + model.height + " mm · " + model.operation
           + (item.kind == "window" ? " · Sill " + model.sill + " mm" : ""));
-        final family = item.kind, target = item.id, title = item.name + " #" + item.id;
+        final family = item.kind;
+        final target = item.id;
+        final title = item.name + " #" + item.id;
         row("manage", [
           button("edit", "Edit", () -> start(plan, "edit", family, item), true, "Edit " + title),
           button("duplicate", "Duplicate", () -> commit(editor, plan, library.duplicate(target), true), true,
@@ -239,7 +241,7 @@ class OpeningLibrary implements std.Observable {
       }
     }
     if (error != "") text("error", error);
-    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    return new ScrollView(new Column(rows, stack), viewport);
+    final viewport = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    return ScrollView(Column(rows, stack), viewport);
   }
 }

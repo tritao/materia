@@ -21,18 +21,23 @@ class LinearMountAssemblyTests {
     if (!ok) throw text;
   }
   public static function main():Void {
-    var rack = machinekit.transmission.GearRack.catalogue("29-15-055"), source = MountedElement.of(rack);
-    var washer = machinekit.standard.FlatWasher.metric("M6");
-    var height = 22.0, thickness = 20.0, length = 540.0;
-    var radius = 50 / Math.PI, back = 58 - radius - rack.spec.pitchHeightMm;
-    var centre = back + rack.spec.holeHeightMm, foot = centre - height / 2 - 12;
-    var rackPose = F.fromRotationMatrix(rack.spec.pitchHeightMm - rack.spec.holeHeightMm,
+    final rack = machinekit.transmission.GearRack.catalogue("29-15-055");
+    final source = MountedElement.of(rack);
+    final washer = machinekit.standard.FlatWasher.metric("M6");
+    final height = 22.0;
+    final thickness = 20.0;
+    final length = 540.0;
+    final radius = 50 / Math.PI;
+    final back = 58 - radius - rack.spec.pitchHeightMm;
+    final centre = back + rack.spec.holeHeightMm;
+    final foot = centre - height / 2 - 12;
+    final rackPose = F.fromRotationMatrix(rack.spec.pitchHeightMm - rack.spec.holeHeightMm,
       250,
       thickness + washer.thickness + rack.spec.faceWidthMm,
       [0, 1, 0, 0, 0, -1, -1, 0, 0]);
-    var stock = {x: -height / 2, y: -length / 2, z: 0.0, width: height, depth: length, height: thickness};
-    var u = materia.casting.CastingInput.Unresolved("Study placement/transfer accuracy not measured");
-    var allocation:machinekit.structural.InsertMountPattern.MountHoleErrorAllocation = {
+    final stock = {x: -height / 2, y: -length / 2, z: 0.0, width: height, depth: length, height: thickness};
+    final u = materia.casting.CastingInput.Unresolved("Study placement/transfer accuracy not measured");
+    final allocation:machinekit.structural.InsertMountPattern.MountHoleErrorAllocation = {
       placementOffsetMm: u,
       placementAngleRad: u,
       assemblyAdjustmentMm: u,
@@ -41,7 +46,7 @@ class LinearMountAssemblyTests {
       pitchAccumulationMm: u,
       requiredMarginMm: u
     };
-    var derived = MountHoleDerivation.derive(stock,
+    final derived = MountHoleDerivation.derive(stock,
       C45Bright,
       rack,
       "rack",
@@ -53,12 +58,13 @@ class LinearMountAssemblyTests {
       source.bore.reference,
       [TransferAfterCasting],
       allocation);
-    var stations = derived.holes.map(h -> h.frame.y), anchors:Array<Float> = [];
+    final stations = derived.holes.map(h -> h.frame.y);
+    final anchors:Array<Float> = [];
     std.Comparison.sort(stations);
     for (i in 0...stations.length - 1) anchors.push((stations[i] + stations[i + 1]) / 2);
-    var holes = derived.holes.copy();
+    final holes = derived.holes.copy();
     for (i in 0...anchors.length) {
-      var baseH = InsertHoles.records(InsertHoles.through(7, foot))[0];
+      final baseH = InsertHoles.records(InsertHoles.through(7, foot))[0];
       holes.push({
         id: 'anchor${i+1}',
         frame: F.fromRotationMatrix(-height / 2, anchors[i], 31.1, [0, 0, -1, 0, 1, 0, 1, 0, 0]),
@@ -74,9 +80,9 @@ class LinearMountAssemblyTests {
         limits: baseH.limits
       });
     }
-    var thread4 = machinekit.standard.FastenerThreads.coarse(4).mating();
+    final thread4 = machinekit.standard.FastenerThreads.coarse(4).mating();
     for (i in 0...stations.length) {
-      var baseH = InsertHoles.records(InsertHoles.tappedThrough(InsertHoles.metricThread(thread4), foot))[0];
+      final baseH = InsertHoles.records(InsertHoles.tappedThrough(InsertHoles.metricThread(thread4), foot))[0];
       holes.push({
         id: 'push${i+1}',
         frame: F.fromRotationMatrix(-height / 2 - foot, stations[i], 31.1, [0, 0, 1, 0, 1, 0, -1, 0, 0]),
@@ -92,38 +98,39 @@ class LinearMountAssemblyTests {
         limits: baseH.limits
       });
     }
-    var member = new LinearMountSteel(LinearMountSteel.receiver(height, length, thickness,
+    final member = LinearMountSteel(LinearMountSteel.receiver(height, length, thickness,
       derived).values().setNumber("flangeWidth",
       44.9).setNumber("flangeThickness",
       foot).setToken("holes",
       InsertHoles.fromNeutral(holes)));
-    var assembly = new machinekit.assembly.MachineAssembly();
+    final assembly = machinekit.assembly.MachineAssembly();
     assembly.addComponent("receiver", member);
     assembly.addComponent("rack", rack, rackPose);
     // One 140 mm replicated datum covers the rail and outward rack support.
-    var rail = machinekit.motion.LinearRail.metric("HGH25CA", 400, machinekit.motion.LinearRail.NOMINAL);
+    final rail = machinekit.motion.LinearRail.metric("HGH25CA", 400, machinekit.motion.LinearRail.NOMINAL);
     // The source pinion pose is its axial face start, not its centre.
-    var pinion = new machinekit.transmission.HelicalPinion(new ComponentValues().setToken("hand", "left"));
-    var pinionWidth = pinion.n("faceWidth");
-    var pinionFaceStart = thickness + washer.thickness + (rack.spec.faceWidthMm - pinionWidth) / 2;
-    var pinionAxialCentre = pinionFaceStart + pinionWidth / 2;
-    var railWidthCoordinate = pinionAxialCentre - 60;
-    var padWidthCoordinate = railWidthCoordinate + 20;
-    var anchorPadX = pinionAxialCentre - padWidthCoordinate;
+    final pinion = machinekit.transmission.HelicalPinion(ComponentValues().setToken("hand", "left"));
+    final pinionWidth = pinion.n("faceWidth");
+    final pinionFaceStart = thickness + washer.thickness + (rack.spec.faceWidthMm - pinionWidth) / 2;
+    final pinionAxialCentre = pinionFaceStart + pinionWidth / 2;
+    final railWidthCoordinate = pinionAxialCentre - 60;
+    final padWidthCoordinate = railWidthCoordinate + 20;
+    final anchorPadX = pinionAxialCentre - padWidthCoordinate;
     check(Math.abs(railWidthCoordinate + 28.9) < 1e-9, "rail datum is anchored to the pinion axial centre");
-    var railPose = machinekit.assembly.AxisBuilder.orient(
+    final railPose = machinekit.assembly.AxisBuilder.orient(
       -centre + 12 + rail.spec.railHeight,
       -200,
       railWidthCoordinate,
       [1.0, 0, 0],
       [0.0, 1, 0]);
-    var padHoles:Array<materia.casting.InsertHole> = [], layerHoles:Array<materia.casting.InsertHole> = [];
+    final padHoles:Array<materia.casting.InsertHole> = [];
+    final layerHoles:Array<materia.casting.InsertHole> = [];
     function clearance(id:String, x:Float, y:Float, d:Float):Void {
       for (pair in [{depth: 8.0, rows: padHoles}, {depth: 4.0, rows: layerHoles}]) {
-        var baseH = InsertHoles.records(InsertHoles.through(d, pair.depth))[0];
+        final baseH = InsertHoles.records(InsertHoles.through(d, pair.depth))[0];
         pair.rows.push({
           id: id,
-          frame: new AssemblyFrame(x, y, baseH.frame.z, baseH.frame.qx, baseH.frame.qy, baseH.frame.qz, baseH.frame.qw),
+          frame: AssemblyFrame(x, y, baseH.frame.z, baseH.frame.qx, baseH.frame.qy, baseH.frame.qz, baseH.frame.qw),
           diameter: baseH.diameter,
           depth: baseH.depth,
           extent: baseH.extent,
@@ -140,25 +147,26 @@ class LinearMountAssemblyTests {
     for (i in 0...anchors.length) clearance('anchor${i+1}', anchorPadX, -anchors[i], 7);
     for (i in 0...stations.length) clearance('push-access${i+1}', anchorPadX, -stations[i], 3.5);
     for (c in rail.mountingConnectors()) {
-      var p = F.compose(railPose, c.frame);
+      final p = F.compose(railPose, c.frame);
       clearance('rail-' + c.name, -20, -p.y, 7);
     }
-    var padPose = F.fromRotationMatrix(-centre, 0, padWidthCoordinate, [0, 0, 1, 0, -1, 0, 1, 0, 0]);
-    var layerPose = F.compose(padPose, F.translation(0, 0, 8));
-    var pad = new LinearMountSteel(new ComponentValues().setNumber("width", 140).setNumber("length",
+    final padPose = F.fromRotationMatrix(-centre, 0, padWidthCoordinate, [0, 0, 1, 0, -1, 0, 1, 0, 0]);
+    final layerPose = F.compose(padPose, F.translation(0, 0, 8));
+    final pad = LinearMountSteel(ComponentValues().setNumber("width", 140).setNumber("length",
       length).setNumber("thickness",
       8).setToken("stock",
       "weldable-mild-steel").setToken("role",
       "host-pad").setToken("holes",
       InsertHoles.fromNeutral(padHoles)));
-    var layer = new LinearMountReplication(new ComponentValues().setNumber("width",
+    final layer = LinearMountReplication(ComponentValues().setNumber("width",
       140).setNumber("length", length).setNumber("thickness",
       4).setToken("holes",
       InsertHoles.fromNeutral(layerHoles)));
     assembly.addComponent("pad", pad, padPose);
     assembly.addComponent("replication", layer, layerPose);
     assembly.addComponent("rail", rail, railPose);
-    var parts:Array<Part> = [], cache = new machinekit.assembly.PosedParts();
+    final parts:Array<Part> = [];
+    final cache = machinekit.assembly.PosedParts();
     function own(p:Part):Part {
       parts.push(p);
       return p;
@@ -166,45 +174,46 @@ class LinearMountAssemblyTests {
     function placed(c:MachineComponent,
         p:AssemblyFrame):Part return own(cache.posed(c, p));
     function clear(a:Part, b:Part, text:String):Void {
-      var common = own(a.intersect(b));
+      final common = own(a.intersect(b));
       check(common.volume() < 1e-7, text);
     }
-    var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
+    final output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
-    var selected:Array<std.json.JsonValue> = [];
+    final selected:Array<std.json.JsonValue> = [];
     {
       defer {
         for (p in parts) p.close();
         cache.close();
       }
-      var receiverBody = placed(member,
-        F.identity()),
-        rackBody = placed(rack, rackPose),
-        padBody = placed(pad, padPose),
-        layerBody = placed(layer,
-          layerPose);
-      var railBody = placed(rail, railPose);
+      final receiverBody = placed(member,
+        F.identity());
+      final rackBody = placed(rack, rackPose);
+      final padBody = placed(pad, padPose);
+      final layerBody = placed(layer,
+        layerPose);
+      final railBody = placed(rail, railPose);
       check(receiverBody.valid() && receiverBody.solidCount() == 1,
         "receiver, integral adjustment bar and foot form one solid");
       check(receiverBody.distance(layerBody) < 1e-6 && layerBody.distance(padBody) < 1e-6,
         "rack support bears on the actual shared replicated datum");
       check(railBody.distance(layerBody) < 1e-6, "master rail uses the same datum");
       clear(receiverBody, rackBody, "receiver clears the rack apart from stand-off washers");
-      var sourceFacet = InsertHoles.facet(holes, height, length, thickness);
+      final sourceFacet = InsertHoles.facet(holes, height, length, thickness);
       for (i in 0...derived.holes.length) {
-        var h = derived.holes[i],
-          seat = F.compose(rackPose,
-            F.compose(source.connectors[i].frame, F.translation(0, -source.bore.counterboreDepth, 0)));
-        var bolt = MountServiceScrews.select(h.id, source, seat, sourceFacet.holes[i], h.frame, [20, 25, 30]);
-        var boltPose = F.compose(seat, F.inverse(bolt.connector("head").frame));
-        var spacerPose = F.translation(h.frame.x, h.frame.y, thickness), spacerBody = placed(washer, spacerPose);
+        final h = derived.holes[i];
+        final seat = F.compose(rackPose,
+          F.compose(source.connectors[i].frame, F.translation(0, -source.bore.counterboreDepth, 0)));
+        final bolt = MountServiceScrews.select(h.id, source, seat, sourceFacet.holes[i], h.frame, [20, 25, 30]);
+        final boltPose = F.compose(seat, F.inverse(bolt.connector("head").frame));
+        final spacerPose = F.translation(h.frame.x, h.frame.y, thickness);
+        final spacerBody = placed(washer, spacerPose);
         check(spacerBody.distance(receiverBody) < 1e-6 && spacerBody.distance(rackBody) < 1e-6,
           "rack stand-off washer closes both physical contacts");
         assembly.addComponent('rack-bolt${i+1}', bolt, boltPose);
         assembly.addComponent('rack-spacer${i+1}', washer, spacerPose);
       }
-      var ids = [for (i in 0...anchors.length) 'hole-anchor${i+1}'];
-      var footElement = new MountedElement(member,
+      final ids = [for (i in 0...anchors.length) 'hole-anchor${i+1}'];
+      final footElement = MountedElement(member,
         ids.map(id -> member.connector(id)),
         {
           diameter: 7,
@@ -214,17 +223,18 @@ class LinearMountAssemblyTests {
         },
         source.thread);
       for (i in 0...anchors.length) {
-        var connector = member.connector(ids[i]), seat = F.compose(connector.frame, F.translation(0, -6, 0));
-        var bolt = MountThroughBolts.select(ids[i],
+        final connector = member.connector(ids[i]);
+        final seat = F.compose(connector.frame, F.translation(0, -6, 0));
+        final bolt = MountThroughBolts.select(ids[i],
           footElement,
           seat,
           F.alongY(-centre, anchors[i], 31.1, 1, 0, 0),
           [20, 25, 30]);
-        var boltBody = placed(bolt.screw,
-          bolt.screwPose),
-          nutBody = placed(bolt.nut, bolt.nutPose),
-          washerBody = placed(bolt.washer,
-            bolt.washerPose);
+        final boltBody = placed(bolt.screw,
+          bolt.screwPose);
+        final nutBody = placed(bolt.nut, bolt.nutPose);
+        final washerBody = placed(bolt.washer,
+          bolt.washerPose);
         clear(boltBody, padBody, "foot bolt clears the welded-pad drilling");
         clear(boltBody, receiverBody, "foot bolt seats in its real counterbore");
         check(nutBody.distance(washerBody) < 1e-6 && washerBody.distance(padBody) < 1e-6,
@@ -240,41 +250,42 @@ class LinearMountAssemblyTests {
         }));
       }
       for (i in 0...stations.length) {
-        var screw = machinekit.standard.SocketSetScrew.forThread(thread4.mating(), 12);
-        var pose = F.fromRotationMatrix(-20, stations[i], 31.1, [0, 0, -1, 0, 1, 0, 1, 0, 0]);
-        var tip = F.compose(pose, screw.connector("tip").frame), body = placed(screw, pose);
+        final screw = machinekit.standard.SocketSetScrew.forThread(thread4.mating(), 12);
+        final pose = F.fromRotationMatrix(-20, stations[i], 31.1, [0, 0, -1, 0, 1, 0, 1, 0, 0]);
+        final tip = F.compose(pose, screw.connector("tip").frame);
+        final body = placed(screw, pose);
         check(Math.abs(tip.x + 8) < 1e-8, "adjuster tip sets the actual rack back rather than a fixed lip");
         check(body.distance(rackBody) < 1e-6, "real adjuster reaches the rack back");
         assembly.addComponent('adjuster${i+1}', screw, pose);
-        var keyPose = F.fromRotationMatrix(-20, stations[i], 31.1, [0, 0, -1, 0, 1, 0, 1, 0, 0]);
-        var keyBody =
+        final keyPose = F.fromRotationMatrix(-20, stations[i], 31.1, [0, 0, -1, 0, 1, 0, 1, 0, 0]);
+        final keyBody =
           own(PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6,
           1.9)), 80), keyPose)));
         clear(keyBody, padBody, "adjuster key passes the real outboard pad opening");
         clear(keyBody, layerBody, "adjuster key passes the replicated datum opening");
       }
       for (i in 0...9) {
-        var gear = own(cache.posed(pinion,
+        final gear = own(cache.posed(pinion,
           F.translation(rack.spec.pitchHeightMm - rack.spec.holeHeightMm + radius, -225 + i * 56.25, pinionFaceStart),
           Envelope));
         check(gear.distance(receiverBody) >= 1.0, "pinion envelope clears complete receiver/foot");
       }
-      var block = machinekit.motion.LinearRailBlock.metric("HGH25CA", machinekit.motion.LinearRailBlock.NOMINAL);
+      final block = machinekit.motion.LinearRailBlock.metric("HGH25CA", machinekit.motion.LinearRailBlock.NOMINAL);
       for (i in 0...9) {
-        var pose = machinekit.assembly.AxisBuilder.orient(
+        final pose = machinekit.assembly.AxisBuilder.orient(
           -centre + 12 + rail.spec.railHeight,
           -200 + i * 50,
           railWidthCoordinate,
           [1.0, 0, 0],
           [0.0, 1, 0]);
-        var body = placed(block, pose);
+        final body = placed(block, pose);
         check(body.distance(receiverBody) > 1, "guide block sweep clears outboard foot");
       }
-      var reload = machinekit.assembly.MachineAssembly.decode(assembly.encode());
+      final reload = machinekit.assembly.MachineAssembly.decode(assembly.encode());
       check(reload.encode() == assembly.encode(),
         "physical support and all catalogue hardware survive saved assembly reload");
-      var fem = machinekit.structural.fem.AssemblyFemExport.bodies(reload,
-        new cadkit.modeling.AssemblyState(reload.definition()),
+      final fem = machinekit.structural.fem.AssemblyFemExport.bodies(reload,
+        cadkit.modeling.AssemblyState(reload.definition()),
         ".",
         _ -> false);
       var mass = 0.0;

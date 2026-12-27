@@ -18,15 +18,15 @@ class ToolCollectionFeature extends Feature {
     super();
     if (tools.length == 0 || tools.length
       != labels.length) {
-      throw new ParametricError("tool collection requires matching nonempty tools and labels");
+      throw ParametricError("tool collection requires matching nonempty tools and labels");
     }
     this.tools = tools.copy();
     this.labels = labels.copy();
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (label in labels) {
       if (label == null || label.trim() == ""
         || seen.exists(label)) {
-        throw new ParametricError("tool collection labels must be unique and nonempty");
+        throw ParametricError("tool collection labels must be unique and nonempty");
       }
       seen.set(label, true);
     }
@@ -39,12 +39,12 @@ class ToolCollectionFeature extends Feature {
   override public function dependencyFeatures():ReadonlyArray<Feature> return tools;
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var copies:Array<Shape> = [];
+    final copies:Array<Shape> = [];
     defer {
       for (copy in copies) copy.close();
     }
     for (tool in tools) copies.push(context.shape(tool).cloneShape());
-    var result = EvaluationResult.fromShape(Shape.compound(copies));
+    final result = EvaluationResult.fromShape(Shape.compound(copies));
     return result;
   }
 }

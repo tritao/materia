@@ -29,13 +29,7 @@ class HobberAndSketchJourney {
   static inline final REACH = "distance Reach";
   static inline final CREATE_FLANGE = "Create edge flange";
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
-
-  function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-  }
+  function new(final suite:UsabilitySuite, final editor:UiDriver) {}
 
   public static function run(suite:UsabilitySuite):Void {
     chooseScenario(suite);
@@ -48,18 +42,19 @@ class HobberAndSketchJourney {
   }
 
   static function chooseScenario(suite:UsabilitySuite):Void {
-    final folder = suite.newFolder(), path = folder + "/hobber.mtrg";
+    final folder = suite.newFolder();
+    final path = folder + "/hobber.mtrg";
     writeHobber(path);
     final editor = suite.launchDocument(folder, path);
     editor.waitFor("the hobber to open", _ -> editor.find("Scenario", AccessibilityRole.Text) != null);
-    final journey = new HobberAndSketchJourney(suite, editor);
+    final journey = HobberAndSketchJourney(suite, editor);
     journey.chooseByPointer();
     journey.chooseFromList();
     journey.lockScenario();
   }
 
   static function constrainSketch(suite:UsabilitySuite):Void {
-    final journey = new HobberAndSketchJourney(suite, suite.launchPart(UsabilitySuite.PARTS + "lug.part.hxon"));
+    final journey = HobberAndSketchJourney(suite, suite.launchPart(UsabilitySuite.PARTS + "lug.part.hxon"));
     journey.editor.openSketch();
     journey.refuseConstraints();
     journey.editDimension();
@@ -67,13 +62,13 @@ class HobberAndSketchJourney {
   }
 
   static function repairReference(suite:UsabilitySuite):Void {
-    final journey = new HobberAndSketchJourney(suite, suite.launchPart(UsabilitySuite.PARTS + "tube-elbow.part.hxon",
+    final journey = HobberAndSketchJourney(suite, suite.launchPart(UsabilitySuite.PARTS + "tube-elbow.part.hxon",
       source -> source.replace("hxon-b1:side", "hxon-dead:side")));
     journey.startRepair();
   }
 
   static function turnToSheet(suite:UsabilitySuite):Void {
-    final journey = new HobberAndSketchJourney(suite,
+    final journey = HobberAndSketchJourney(suite,
       suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
     journey.createSheet();
     journey.bendVisibleSide();
@@ -140,17 +135,20 @@ class HobberAndSketchJourney {
 
   /** Six cutting axes and a door of plain blocks, with what the scenarios need: a guard, a blank and its handling. */
   static function writeHobber(path:String):Void {
-    final machine = new MachineAssembly();
+    final machine = MachineAssembly();
     function block(id:String, width:Float, depth:Float, height:Float):Void
       machine.addComponent(id, ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: width, depth: depth, height: height},
         "steel"));
     block("base", 300, 300, 20);
-    final axes = ["x", "y", "z", "a", "b", "c"], parents = ["base", "x-part", "y-part", "z-part", "a-part", "base"];
+    final axes = ["x", "y", "z", "a", "b", "c"];
+    final parents = ["base", "x-part", "y-part", "z-part", "a-part", "base"];
     machine.addMemberConnector("base", "column", AssemblyFrames.translation(150, 0, 20));
     machine.addMemberConnector("base", "table", AssemblyFrames.translation(40, 150, 20));
     machine.addMemberConnector("base", "door", AssemblyFrames.translation(0, 280, 20));
     for (index => id in axes) {
-      final part = id + "-part", parent = parents[index], turns = index >= 3;
+      final part = id + "-part";
+      final parent = parents[index];
+      final turns = index >= 3;
       block(part, 30, 30, 20);
       if (index < 4) machine.addMemberConnector(part, "next", AssemblyFrames.translation(0, 0, 20));
       if (index == 4 || index == 3) machine.addMemberConnector(part, "spin", AssemblyFrames.translation(0, 0, 20));
@@ -164,7 +162,7 @@ class HobberAndSketchJourney {
       }
         : {lower: -100, upper: 100, velocity: 100, effort: 500, acceleration: 1000};
       machine.addMateOnAxis(id, turns ? "revolute" : "prismatic", parent, from, part, "mount",
-        new AssemblyVector(index == 0 ? 1 : 0, index == 1 || index == 4 ? 1 : 0,
+        AssemblyVector(index == 0 ? 1 : 0, index == 1 || index == 4 ? 1 : 0,
         index == 2 || index == 3 || index == 5 ? 1 : 0), 0, limits);
       machine.setJointJerkLimit(id, 20000, "test fixture");
     }
@@ -174,7 +172,7 @@ class HobberAndSketchJourney {
       machine.addMate(id + "-seat", "fixed", "c-part", id, id, "mount");
     }
     block("door", 100, 5, 100);
-    machine.addMateOnAxis("door-slide", "prismatic", "base", "door", "door", "mount", new AssemblyVector(1, 0, 0), 0,
+    machine.addMateOnAxis("door-slide", "prismatic", "base", "door", "door", "mount", AssemblyVector(1, 0, 0), 0,
       {lower: 0, upper: 100, velocity: 100, effort: 500, acceleration: 1000});
     machine.setJointJerkLimit("door-slide", 20000, "test fixture");
     machine.addSwitch("door-closed", "door-slide", {lower: 0, upper: 1, velocity: null, effort: null});
@@ -350,7 +348,8 @@ class HobberAndSketchJourney {
   function clickSheetSide():Void {
     final camera = view().camera;
     final feature = app.model.SceneCadFeatures.selectedSheetFeature(editor.app.scene) ?? throw "No sheet is selected";
-    final graph = feature.sheet(), box = graph.evaluate(graph.folded()).bounds();
+    final graph = feature.sheet();
+    final box = graph.evaluate(graph.folded()).bounds();
     final shown = editor.require(UiDriver.MODEL_VIEW, AccessibilityRole.Image).viewportBounds();
     final towards = camera.viewDirection();
     final acrossX = Math.abs(towards[0]) > Math.abs(towards[1]);

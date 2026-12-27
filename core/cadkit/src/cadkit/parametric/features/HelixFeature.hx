@@ -19,38 +19,34 @@ import std.expression.Value;
  * natively in OCCT through the shared FeatureGraph `SWEEP` executor.
  */
 class HelixFeature extends Feature {
-  public final profile:Null<Feature>;
   public final radius:Float;
   public final endRadius:Float;
   public final pitch:Null<Float>;
   public final height:Null<Float>;
   public final turns:Null<Float>;
   public final wireRadius:Null<Float>;
-  public final origin:Vector;
   public final axis:Vector;
   public final xAxis:Null<Vector>;
-  public final startAngleDeg:Float;
-  public final leftHanded:Bool;
   public final segmentsPerTurn:Int;
 
   public function new(radius:Float, endRadius:Float, pitch:Null<Float>, height:Null<Float>, turns:Null<Float>,
-      wireRadius:Null<Float>, profile:Null<Feature>, origin:Vector, axis:Vector, xAxis:Null<Vector>,
-      startAngleDeg:Float = 0.0, leftHanded:Bool = false, segmentsPerTurn:Int = 24) {
+      wireRadius:Null<Float>, public final profile:Null<Feature>, public final origin:Vector, axis:Vector,
+      xAxis:Null<Vector>,
+      public final startAngleDeg:Float = 0.0, public final leftHanded:Bool = false, segmentsPerTurn:Int = 24) {
     super();
     final dims = switch PartFeatureSemantics.resolveHelixDims(radius, endRadius, pitch, height, turns) {
       case Ok(d): d;
-      case Err(reason): throw new ParametricError(reason);
+      case Err(reason): throw ParametricError(reason);
     };
     final section = switch PartFeatureSemantics.resolveHelixCrossSection(profile != null, wireRadius, null) {
       case Ok(s): s;
-      case Err(reason): throw new ParametricError(reason);
+      case Err(reason): throw ParametricError(reason);
     };
     final segs = switch PartFeatureSemantics.resolveHelixSegmentsPerTurn(segmentsPerTurn) {
       case Ok(s): s;
-      case Err(reason): throw new ParametricError(reason);
+      case Err(reason): throw ParametricError(reason);
     };
-    if (!Math.isFinite(startAngleDeg)) throw new ParametricError("helix start_angle must be finite");
-    this.profile = profile;
+    if (!Math.isFinite(startAngleDeg)) throw ParametricError("helix start_angle must be finite");
     this.radius = dims.radius;
     this.endRadius = dims.endRadius;
     this.pitch = dims.pitch;
@@ -60,11 +56,8 @@ class HelixFeature extends Feature {
       case ProfileSection: null;
       case WireSection(r): r;
     };
-    this.origin = origin;
     this.axis = axis.normalized();
     this.xAxis = xAxis?.normalized();
-    this.startAngleDeg = startAngleDeg;
-    this.leftHanded = leftHanded;
     this.segmentsPerTurn = segs;
   }
 
@@ -112,10 +105,10 @@ class HelixFeature extends Feature {
       fields.set("wireRadius", Number(wireRadius, "length"));
     }
 
-    final program = switch FeatureGraphProgram.fromFeatures([new BlueprintFeature("helix", "helix", fields)], 0, "",
+    final program = switch FeatureGraphProgram.fromFeatures([BlueprintFeature("helix", "helix", fields)], 0, "",
       "helix", "HelixFeature") {
         case Ok(p): p;
-        case Err(e): throw new ParametricError(e);
+        case Err(e): throw ParametricError(e);
       };
     return EvaluationResult.fromShape(BlueprintCompiler.executeSingleProgramShape(program));
   }

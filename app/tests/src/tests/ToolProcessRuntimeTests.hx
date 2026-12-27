@@ -29,8 +29,8 @@ class ToolProcessRuntimeTests {
   }
 
   static function scene(mounted:String):GeneratedAssemblyScene {
-    var cad = new AssemblyModel("m");
-    var ids = ["arm", "gripper", "gripper/left", "gripper/right", "driver", "driver/feed", "driver/bit"];
+    final cad = AssemblyModel("m");
+    final ids = ["arm", "gripper", "gripper/left", "gripper/right", "driver", "driver/feed", "driver/bit"];
     for (id in ids) {
       cad.add(id);
       cad.connector(id, "mount", AssemblyFrames.identity());
@@ -48,7 +48,7 @@ class ToolProcessRuntimeTests {
       "mount",
       "gripper/left",
       "mount",
-      new AssemblyVector(1, 0, 0),
+      AssemblyVector(1, 0, 0),
       0,
       {lower: 0, upper: 0.02, velocity: 0.1, effort: 400, overtravel: 0.001});
     cad.mateOnAxis("right",
@@ -57,7 +57,7 @@ class ToolProcessRuntimeTests {
       "mount",
       "gripper/right",
       "mount",
-      new AssemblyVector(1, 0, 0),
+      AssemblyVector(1, 0, 0),
       0,
       {lower: -0.02, upper: 0, velocity: 0.1, effort: 400, overtravel: 0.001});
     cad.couple("mirrored-jaws", "left", "right", -1);
@@ -101,7 +101,7 @@ class ToolProcessRuntimeTests {
       "mount",
       "driver/feed",
       "mount",
-      new AssemblyVector(0, 0, 1),
+      AssemblyVector(0, 0, 1),
       0,
       {lower: -0.02, upper: 0, velocity: 0.1, effort: 40, overtravel: 0.0011});
     cad.mateOnAxis("spindle",
@@ -110,15 +110,15 @@ class ToolProcessRuntimeTests {
       "mount",
       "driver/bit",
       "mount",
-      new AssemblyVector(0, 0, 1),
+      AssemblyVector(0, 0, 1),
       0,
       {lower: -1000, upper: 1000, velocity: 60, effort: 20});
     cad.addEncoder({id: "stroke", joint: "feed", kind: "absolute", counts: 1000});
-    var definition = cad.definition("mounted-tool-processes");
-    var centers = new Map<String, Array<Float>>();
+    final definition = cad.definition("mounted-tool-processes");
+    final centers = Map<String, Array<Float>>();
     for (id in ids) centers.set(id, [0.0, 0.0, 0.0]);
-    return new GeneratedAssemblyScene {
-      objects = [for (id in ids) new projectkit.scene.SceneObjectData {
+    return GeneratedAssemblyScene {
+      objects = [for (id in ids) projectkit.scene.SceneObjectData {
         id = "project:" + id,
         label = id,
         type = "rectangle",
@@ -136,9 +136,9 @@ class ToolProcessRuntimeTests {
         blue = 0.5,
         visible = true
       }],
-      geometryBySnapshot = new Map(),
+      geometryBySnapshot = Map(),
       assemblyDefinition = definition,
-      assemblyState = new cadkit.modeling.AssemblyState(definition).record(),
+      assemblyState = cadkit.modeling.AssemblyState(definition).record(),
       localCentersByDefinition = centers,
       metresPerUnit = 1.0,
       recipeDocument = null,
@@ -226,8 +226,8 @@ class ToolProcessRuntimeTests {
   }
 
   static function mountedProcess(backend:Int, mounted:String):Void {
-    var document = new ProjectDocumentSession(false);
-    var application = new ApplicationSimulation(new RobotWorld(), backend);
+    final document = ProjectDocumentSession(false);
+    final application = ApplicationSimulation(RobotWorld(), backend);
     defer {
       application.dispose();
       document.dispose();
@@ -235,22 +235,25 @@ class ToolProcessRuntimeTests {
     document.openGeneratedProject(scene(mounted), "");
     check(application.rebuild(document.sensors, document.scene, document),
       'Mounted $mounted startup on backend $backend: ${application.error}');
-    var physical = application.simulation,
-      space = application.space,
-      tools = SimulatedToolsSessionProvider.tools(application);
+    final physical = application.simulation;
+    final space = application.space;
+    final tools = SimulatedToolsSessionProvider.tools(application);
     if (physical == null || space == null || tools == null) throw "Missing tool process simulation";
-    var gripper = tools.grippers[0], driver = tools.screwdrivers[0];
+    final gripper = tools.grippers[0];
+    final driver = tools.screwdrivers[0];
     check(gripper.runtime != driver.runtime && physical.robots[0] != gripper.runtime
       && physical.robots[0] != driver.runtime, "arm, gripper and screwdriver have distinct physical runtimes");
     for (runtime in [gripper.runtime, driver.runtime]) {
-      var index = physical.robots.indexOf(runtime), measured = physical.observeRobotMount(index);
+      final index = physical.robots.indexOf(runtime);
+      final measured = physical.observeRobotMount(index);
       check(measured.mounted && measured.parentRobotIndex == 0 && measured.stepIndex == Int64.ofInt(0),
         "startup mounts are visible in the actual physics snapshot");
     }
     if (mounted == "gripper") {
       gripper.runtime.writeDigitalOutput("close", true);
       for (_ in 0...200) space.session.step();
-      var left = gripper.runtime.snapshot().q.get(0), right = gripper.runtime.snapshot().q.get(1);
+      final left = gripper.runtime.snapshot().q.get(0);
+      final right = gripper.runtime.snapshot().q.get(1);
       check(left > 0.019 && right < -0.019 && Math.abs(left + right) < 0.0001,
         'Mounted gripper closes its physically coupled jaws ($backend: $left, $right)');
       check(switch gripper.runtime.channelValue("extend") {
@@ -263,17 +266,18 @@ class ToolProcessRuntimeTests {
         "mounted gripper reopens through its own cylinder and valve runtime");
     } else {
       // Nest support and screw are beyond the tool bodies, as in the process regression.
-      var support = space.session.createObject(nativekit.sim.MotionType.Static,
+      final support = space.session.createObject(nativekit.sim.MotionType.Static,
         nativekit.sim.SimShape.box(0.005, 0.005, 0.005),
-        new Transform3(0.5, 0, 0.0959),
+        Transform3(0.5, 0, 0.0959),
         0);
-      var screw = space.session.createObject(nativekit.sim.MotionType.Dynamic,
+      final screw = space.session.createObject(nativekit.sim.MotionType.Dynamic,
         nativekit.sim.SimShape.box(0.0001, 0.0001, 0.0001),
-        new Transform3(0.5, 0, 0.101),
+        Transform3(0.5, 0, 0.101),
         0.01);
-      var head = new Transform3(0.5, 0, 0.1), body = new Transform3(0.5, 0, 0.101);
+      final head = Transform3(0.5, 0, 0.1);
+      final body = Transform3(0.5, 0, 0.101);
       driver.configure(1, {
-        program: new TighteningProgram({
+        program: TighteningProgram({
           runDownSpeed: 20,
           finalSpeed: 2,
           targetTorque: 9.9,
@@ -297,14 +301,14 @@ class ToolProcessRuntimeTests {
         },
         screw: screw,
         hand: 1,
-        work: () -> (new ScrewdriverWorkState(head:,
+        work: () -> (ScrewdriverWorkState(head:,
           screwPose: body,
           engagementPoint: [0.5, 0.0, 0.1],
           hole: [0.5, 0.0, 0.1],
           direction: [0.0, 0.0, 1.0],
           damagedLeadIn: false))
       });
-      var outputs = new ChannelScrewdriverOutputs(driver.runtime,
+      final outputs = ChannelScrewdriverOutputs(driver.runtime,
         {start: "start", direction: "reverse", program: "program", vacuum: "vacuum"});
       outputs.selectProgram(1);
       for (_ in 0...100) space.session.step();

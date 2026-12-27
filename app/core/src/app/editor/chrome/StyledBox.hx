@@ -13,7 +13,6 @@ import haxeon.ui.core.ViewRoot;
 /** An empty box drawn with its own style: a divider, a status dot, a highlight. */
 struct StyledBox implements View {
   final style:LayoutStyle;
-  final hitTest:Bool;
 
   /**
    * A `width` by `height` box filled with `background`, its corners rounded by `radius`. With `x` and `y` it is placed
@@ -21,8 +20,8 @@ struct StyledBox implements View {
    * it a slot (`Keyed`).
    */
   public function new(width:LayoutAxis, height:LayoutAxis, background:Color, radius:Float = 0.0, ?x:Float,
-      ?y:Float, zIndex:Int = 0, hitTest:Bool = true) {
-    style = new LayoutStyle();
+      ?y:Float, zIndex:Int = 0, final hitTest:Bool = true) {
+    style = LayoutStyle();
     style.width = width;
     style.height = height;
     style.background = background;
@@ -33,11 +32,10 @@ struct StyledBox implements View {
       style.positionY = y;
     }
     if (zIndex != 0) style.zIndex = zIndex;
-    this.hitTest = hitTest;
   }
 
   public function build(context:BuildContext):ViewRoot {
-    var node = context.createNode(context.rootId("box"), LayoutVisualKind.Box, style);
+    final node = context.createNode(context.rootId("box"), LayoutVisualKind.Box, style);
     node.hitTestSelf = hitTest;
     return node;
   }

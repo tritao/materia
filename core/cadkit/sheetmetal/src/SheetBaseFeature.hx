@@ -11,15 +11,13 @@ import std.collections.ReadonlyArray;
 
 /** Base sheet from one validated constrained-sketch region; the sketch can describe either sheet surface. */
 class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
-  public final source:ConstrainedSketchFeature;
   public var thickness:Parameter {
     get {
-      var value = _thickness;
+      final value = _thickness;
       if (value == null) throw "uninitialized parameter: sheet.thickness";
       return value;
     }
   }
-  public final side:SheetSide;
   /** Authored stock; its thickness is the `sheet.thickness` parameter below. */
   final authoredStock:SheetMaterial;
   var rootWall:Int;
@@ -27,22 +25,20 @@ class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
   private var _thickness:Null<Parameter> = null;
 
   /** A new chain starts its own ledger; a decoded one passes its saved ledger and root wall identity. */
-  public function new(source:ConstrainedSketchFeature,
+  public function new(public final source:ConstrainedSketchFeature,
       stock:SheetMaterial,
-      side:SheetSide = A,
+      public final side:SheetSide = A,
       ?identities:SheetIdentityLedger,
       ?savedWall:Int) {
-    super(identities ?? new SheetIdentityLedger());
+    super(identities ?? SheetIdentityLedger());
     if ((identities == null) != (savedWall == null)) {
-      throw new SheetDiagnosis("sheet.invalid-identity-ledger",
+      throw SheetDiagnosis("sheet.invalid-identity-ledger",
         "A saved sheet ledger and its root wall identity restore together");
     }
     restoreWall = savedWall != null;
     rootWall = savedWall ?? 0;
-    this.source = source;
-    this.side = side;
     authoredStock = stock;
-    _thickness = new Parameter(this, "sheet.thickness", stock.thickness, 0, false, Math.POSITIVE_INFINITY,
+    _thickness = Parameter(this, "sheet.thickness", stock.thickness, 0, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
     setEvaluator(this);
   }
@@ -52,7 +48,7 @@ class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
   }
 
   override public function onAttached():Void {
-    var owner = "feature:" + id.toInt();
+    final owner = "feature:" + id.toInt();
     if (restoreWall) identityLedger().claimWalls(owner, [rootWall]);
     else rootWall = identityLedger().reserveWalls(owner, 1)[0];
   }
@@ -74,15 +70,15 @@ class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
   }
 
   public function buildSheet(context:EvaluationContext):Sheet {
-    var geometry = source.profileForEvaluation(context);
-    var regions = geometry.regions();
+    final geometry = source.profileForEvaluation(context);
+    final regions = geometry.regions();
     if (regions.length != 1) {
-      throw new SheetDiagnosis("sheet.base-region-count",
+      throw SheetDiagnosis("sheet.base-region-count",
         "A sheet base requires one connected region, got " + regions.length,
         ["feature:" + source.id.toInt()]);
     }
-    var plane = side == SheetSide.A ? geometry.plane : geometry.plane.offset(thickness.value);
-    var graph = new Sheet(stock(), plane.location());
+    final plane = side == SheetSide.A ? geometry.plane : geometry.plane.offset(thickness.value);
+    final graph = Sheet(stock(), plane.location());
     graph.addWall(rootWall, SheetProfile.region(regions[0], geometry.plane, geometry.plane));
     return graph;
   }

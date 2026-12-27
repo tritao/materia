@@ -35,8 +35,8 @@ class Details {
           }
         }
     }
-    var index = Threads.namedIndex(shape, name);
-    var face = shape.subshape(CadKit.ShapeKind.Face, index);
+    final index = Threads.namedIndex(shape, name);
+    final face = shape.subshape(CadKit.ShapeKind.Face, index);
     var minimum = 0.0;
     {
       defer face.close();
@@ -47,37 +47,38 @@ class Details {
           minimum = Threads.extent(face).minimum;
       }
     }
-    var attributes = shape.faceAttributes().copy();
+    final attributes = shape.faceAttributes().copy();
     attributes.push(ThreadedFace.decoration(name, detail, minimum, 1, null));
-    var copy = shape.cloneShape();
+    final copy = shape.cloneShape();
     copy.setThreadedFaces(attributes);
     return copy;
   }
 
   /** Portable display data for every detail on the shape, derived on each mesh rebuild alongside its face ranges. */
   public static function renderData(shape:Shape):Array<SurfaceDetailRenderData> {
-    var result:Array<SurfaceDetailRenderData> = [];
+    final result:Array<SurfaceDetailRenderData> = [];
     for (attribute in shape.surfaceDetails()) {
-      var detail = attribute.detail;
+      final detail = attribute.detail;
       if (detail == null) continue;
-      var index = Threads.namedIndex(shape, attribute.faceName);
-      var face = shape.subshape(CadKit.ShapeKind.Face, index);
+      final index = Threads.namedIndex(shape, attribute.faceName);
+      final face = shape.subshape(CadKit.ShapeKind.Face, index);
       try {
         if (detail is Display(spec)) {
           result.push(displayData(face, attribute.faceName, index, spec));
           face.close();
           continue;
         }
-        var span = Threads.extent(face), axis = face.faceAxis();
-        var direction = Vector.fromNative(axis.get_direction());
-        var origin = Vector.fromNative(axis.get_origin()).add(direction.scale(span.minimum));
-        var reference = Vector.fromNative(axis.get_reference());
-        var kind:Int,
-          count:Int,
-          depth = 0.0,
-          every = 0,
-          surface = span.maximum - span.minimum,
-          radiusEnd = axis.get_radius();
+        final span = Threads.extent(face);
+        final axis = face.faceAxis();
+        final direction = Vector.fromNative(axis.get_direction());
+        final origin = Vector.fromNative(axis.get_origin()).add(direction.scale(span.minimum));
+        final reference = Vector.fromNative(axis.get_reference());
+        var kind:Int;
+        var count:Int;
+        var depth = 0.0;
+        var every = 0;
+        var surface = span.maximum - span.minimum;
+        var radiusEnd = axis.get_radius();
         switch detail {
           case Knurl(teeth, d):
             kind = SurfaceDetailKinds.KNURL;
@@ -125,15 +126,15 @@ class Details {
 
   /** A display's frame: x along the face's reference direction, z out of the face, the picture centred at its offset. */
   static function displayData(face:Shape, name:String, index:Int, spec:DisplaySpec):SurfaceDetailRenderData {
-    var normal = Vector.fromNative(face.faceNormal());
-    var reference = Vector.fromNative(face.faceAxis().get_reference());
-    var z = normal.scale(1.0 / normal.length());
+    final normal = Vector.fromNative(face.faceNormal());
+    final reference = Vector.fromNative(face.faceAxis().get_reference());
+    final z = normal.scale(1.0 / normal.length());
     // The reference direction is in the face's plane; take it orthogonal to the normal to be sure.
     var x = reference.subtract(z.scale(reference.dot(z)));
     x = x.scale(1.0 / x.length());
-    var y = z.cross(x);
-    var c = Vector.fromNative(face.center());
-    var origin = c.add(x.scale(spec.offsetX)).add(y.scale(spec.offsetY));
+    final y = z.cross(x);
+    final c = Vector.fromNative(face.center());
+    final origin = c.add(x.scale(spec.offsetX)).add(y.scale(spec.offsetY));
     return {
       faceName: name,
       faceIndex: index,

@@ -35,13 +35,13 @@ class RuledPathTests {
     check(message.contains(fragment), 'expected "$fragment" in "$message"');
   }
 
-  static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
+  static function p(x:Float, y:Float, z:Float):Vec3 return Vec3(x, y, z);
 
-  static function frame():WireFrame return new WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 1, 0), 0, 1);
+  static function frame():WireFrame return WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 1, 0), 0, 1);
 
-  static function program(ops:Array<ToolpathOp>, ?setup:Setup):ToolpathProgram return new ToolpathProgram(ops,
-    new ToolLibrary(),
-    [setup ?? new Setup("wire", p(0, 0, 0), null, frame())]);
+  static function program(ops:Array<ToolpathOp>, ?setup:Setup):ToolpathProgram return ToolpathProgram(ops,
+    ToolLibrary(),
+    [setup ?? Setup("wire", p(0, 0, 0), null, frame())]);
 
   static function move(g:PathGeometry, feed:Float = 0.01, tolerance:Float = 0):ToolpathOp return Move(Cut,
     g,
@@ -51,7 +51,7 @@ class RuledPathTests {
 
   public static function run():Int {
     assertions = 0;
-    var g = Ruled(Line(p(0, 0, 0), p(1, 0, 0)), Line(p(0, 0, 1), p(0.5, 0, 1)));
+    final g = Ruled(Line(p(0, 0, 0), p(1, 0, 0)), Line(p(0, 0, 1), p(0.5, 0, 1)));
     near(GeometryTools.length(g), 1);
     var q = RuledGeometry.pointsAt(g, 0.5);
     point(q.a, 0.5, 0, 0);
@@ -62,14 +62,14 @@ class RuledPathTests {
     var second = RuledGeometry.curvatureAt(g, 0.5);
     point(second.a, 0, 0, 0);
     point(second.b, 0, 0, 0);
-    var normal = RuledGeometry.normalSpeeds(g, 0.5, 2);
+    final normal = RuledGeometry.normalSpeeds(g, 0.5, 2);
     near(normal.a, 2 / Math.sqrt(1.0625));
     near(normal.b, 1 / Math.sqrt(1.0625));
-    var parallel = Ruled(Line(p(0, 0, 0), p(1, 0, 0)), Line(p(0, 0, 1), p(1, 0, 1)));
+    final parallel = Ruled(Line(p(0, 0, 0), p(1, 0, 0)), Line(p(0, 0, 1), p(1, 0, 1)));
     near(RuledGeometry.normalSpeeds(parallel, 0.5, 2).a, 2);
 
     for (sign in [-1, 1]) {
-      var arc = Ruled(Arc(p(0, 0, 0), 1, 0, sign * Math.PI), Arc(p(0, 0, 1), 0.5, 0, sign * Math.PI));
+      final arc = Ruled(Arc(p(0, 0, 0), 1, 0, sign * Math.PI), Arc(p(0, 0, 1), 0.5, 0, sign * Math.PI));
       q = RuledGeometry.pointsAt(arc, Math.PI / 2);
       point(q.a, 0, sign, 0);
       point(q.b, 0, sign * 0.5, 1);
@@ -82,18 +82,18 @@ class RuledPathTests {
       near(RuledGeometry.normalSpeeds(arc, Math.PI / 2, 2).a, 2);
     }
 
-    var basis = new WireFrame(p(1, 2, 3), p(0, 1, 0), p(0, 0, 1), 0, 1);
+    final basis = WireFrame(p(1, 2, 3), p(0, 1, 0), p(0, 0, 1), 0, 1);
     point(basis.point(p(4, 5, 6)), 7, 6, 8);
     point(basis.local(p(7, 6, 8)), 4, 5, 6);
-    var placed = program([move(g)], new Setup("wire", p(10, 20, 30), null, basis));
-    var state = ToolpathFrame.of(placed);
+    final placed = program([move(g)], Setup("wire", p(10, 20, 30), null, basis));
+    final state = ToolpathFrame.of(placed);
     q = state.wirePoints(g, 0.5);
     point(q.a, 11, 22.5, 33);
     point(q.b, 12, 22.25, 33);
     q = state.wirePoints(g, 0.5, true);
     point(q.a, 1, 2.5, 3);
     point(q.b, 2, 2.25, 3);
-    var shifted = GeometryOffset.translate(g, [2.0, 3.0, 4.0]);
+    final shifted = GeometryOffset.translate(g, [2.0, 3.0, 4.0]);
     q = RuledGeometry.pointsAt(shifted, 0.5);
     point(q.a, 2.5, 3, 4);
     point(q.b, 2.25, 3, 5);
@@ -104,11 +104,11 @@ class RuledPathTests {
       GeometryTools.tangentAt(g, 0);
     }, "ratesAt");
     rejects(() -> {
-      new TravelEnvelope(p(-10, -10, -10), p(10, 10, 10)).check(placed);
+      TravelEnvelope(p(-10, -10, -10), p(10, 10, 10)).check(placed);
     }, "both towers");
 
-    var pivot = Ruled(Line(p(0, 0, 0), p(0, 0, 0)), Line(p(0, 0, 1), p(1, 0, 1)));
-    var findings = program([move(pivot)]).wireFindings;
+    final pivot = Ruled(Line(p(0, 0, 0), p(0, 0, 0)), Line(p(0, 0, 1), p(1, 0, 1)));
+    final findings = program([move(pivot)]).wireFindings;
     check(findings.length == 1 && findings[0].code == "WIRE_PIVOT" && findings[0].opIndex == 0
       && findings[0].provenance.operationId == "cam:7",
       "pivot has source provenance");
@@ -120,7 +120,7 @@ class RuledPathTests {
     },
       "at least one station");
     rejects(() -> {
-      program([move(g)], new Setup("plain", p(0, 0, 0)));
+      program([move(g)], Setup("plain", p(0, 0, 0)));
     }, "wire frame");
     rejects(() -> {
       program([move(Ruled(Line(p(0, 0, 0), p(1, 0, 0)), Line(p(0, 0, 2), p(1, 0, 2))))]);
@@ -173,33 +173,33 @@ class RuledPathTests {
       program([move(Ruled(Arc(p(0, 0, 0), Math.NaN, 0, 1), Line(p(0, 0, 1), p(1, 0, 1))))]);
     },
       "positive radius");
-    var mixed = Ruled(Arc(p(0, 0, 0), 1, 0, Math.PI / 2), Line(p(1, 0, 1), p(0, 1, 1)));
+    final mixed = Ruled(Arc(p(0, 0, 0), 1, 0, Math.PI / 2), Line(p(1, 0, 1), p(0, 1, 1)));
     q = RuledGeometry.pointsAt(mixed, Math.PI / 4);
     point(q.a, Math.sqrt(0.5), Math.sqrt(0.5), 0);
     point(q.b, 0.5, 0.5, 1);
     rejects(() -> {
-      new WireFrame(p(0, 0, 0), p(2, 0, 0), p(0, 1, 0), 0, 1);
+      WireFrame(p(0, 0, 0), p(2, 0, 0), p(0, 1, 0), 0, 1);
     }, "orthonormal");
     rejects(() -> {
-      new WireFrame(p(0, 0, 0), p(1, 0, 0), p(1, 0, 0), 0, 1);
+      WireFrame(p(0, 0, 0), p(1, 0, 0), p(1, 0, 0), 0, 1);
     }, "orthonormal");
     rejects(() -> {
-      new WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 1, 0), 1, 0);
+      WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 1, 0), 1, 0);
     }, "A < B");
     rejects(() -> {
-      new WireFrame(p(Math.NaN, 0, 0), p(1, 0, 0), p(0, 1, 0), 0, 1);
+      WireFrame(p(Math.NaN, 0, 0), p(1, 0, 0), p(0, 1, 0), 0, 1);
     }, "finite");
     // Work -> machine transitions join in physical coordinates, not in their local charts.
-    var next = Ruled(Line(p(3, 0, 0), p(4, 0, 0)), Line(p(2.5, 0, 1), p(3, 0, 1)));
-    var machine = MachineMove(Cut, next, 0.01, 0, Provenance.cam(8));
-    check(program([move(g), machine], new Setup("wire", p(2, 0, 0), null, frame())).wireFindings.length == 0,
+    final next = Ruled(Line(p(3, 0, 0), p(4, 0, 0)), Line(p(2.5, 0, 1), p(3, 0, 1)));
+    final machine = MachineMove(Cut, next, 0.01, 0, Provenance.cam(8));
+    check(program([move(g), machine], Setup("wire", p(2, 0, 0), null, frame())).wireFindings.length == 0,
       "work/machine coordinate continuity");
     rejects(() -> {
       program([move(g), machine]);
     }, "join at both");
-    check(new ToolpathProgram([move(Line(p(0, 0, 0), p(1, 0, 0)))],
-      new ToolLibrary(),
-      [new Setup("plain", p(0, 0, 0))]).wireFindings.length == 0,
+    check(ToolpathProgram([move(Line(p(0, 0, 0), p(1, 0, 0)))],
+      ToolLibrary(),
+      [Setup("plain", p(0, 0, 0))]).wireFindings.length == 0,
       "point programs unchanged");
     return assertions;
   }

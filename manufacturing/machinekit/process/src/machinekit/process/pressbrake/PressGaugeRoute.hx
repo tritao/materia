@@ -11,7 +11,7 @@ class PressGaugeRoute {
         x:Float,
         r:Float
       }> {
-    var result:Array<{x:Float, r:Float}> = [];
+    final result:Array<{x:Float, r:Float}> = [];
     var currentX = x, currentR = r;
     function point(nextX:Float, nextR:Float):Void {
       if (Math.abs(nextX - currentX) + Math.abs(nextR - currentR) > 1e-8) result.push({x: nextX, r: nextR});
@@ -19,10 +19,10 @@ class PressGaugeRoute {
       currentR = nextR;
     }
     if (r < clearanceR || step.gaugeRmm < clearanceR) {
-      var raised = Math.max(clearanceR, Math.max(r, step.gaugeRmm));
+      final raised = Math.max(clearanceR, Math.max(r, step.gaugeRmm));
       point(x, raised);
       if (step.gaugeRmm < clearanceR) {
-        var withdrawn = Math.max(x, step.gaugeXmm + step.withdrawalMm);
+        final withdrawn = Math.max(x, step.gaugeXmm + step.withdrawalMm);
         point(withdrawn, raised);
         point(withdrawn, step.gaugeRmm);
       }

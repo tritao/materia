@@ -37,7 +37,7 @@ class MotionQuality {
   /** A bend plane is only defined while the elbow is bent: straighter than this has none. */
   static inline final STRAIGHT_DEGREES = 165.0;
 
-  final arms:Array<ArmQualityState> = [for (_ in 0...2) new ArmQualityState()];
+  final arms:Array<ArmQualityState> = [for (_ in 0...2) ArmQualityState()];
   final normals:Array<Null<Array<Float>>> = [null, null];
   final hands:Array<Null<Array<Float>>> = [null, null];
   final velocities:Array<Null<Array<Float>>> = [null, null];
@@ -53,15 +53,16 @@ class MotionQuality {
     var chest = pose.bonePosition(Chest);
     if (chest == null) chest = pose.bonePosition(Pelvis);
     for (side in 0...2) {
-      var left = side == LEFT;
-      var shoulder = pose.bonePosition(left ? UpperArmL : UpperArmR);
-      var elbow = pose.bonePosition(left ? ForearmL : ForearmR);
-      var hand = pose.bonePosition(left ? HandL : HandR);
+      final left = side == LEFT;
+      final shoulder = pose.bonePosition(left ? UpperArmL : UpperArmR);
+      final elbow = pose.bonePosition(left ? ForearmL : ForearmR);
+      final hand = pose.bonePosition(left ? HandL : HandR);
       if (shoulder == null || elbow == null || hand == null) continue;
-      var result = arms[side];
-      var upper = Mat4.subtract(shoulder, elbow), lower = Mat4.subtract(hand, elbow);
-      var cosine = Mat4.dot(upper, lower) / Math.max(1e-9, length(upper) * length(lower));
-      var angle = Math.acos(Math.max(-1.0, Math.min(1.0, cosine))) * 180.0 / Math.PI;
+      final result = arms[side];
+      final upper = Mat4.subtract(shoulder, elbow);
+      final lower = Mat4.subtract(hand, elbow);
+      final cosine = Mat4.dot(upper, lower) / Math.max(1e-9, length(upper) * length(lower));
+      final angle = Math.acos(Math.max(-1.0, Math.min(1.0, cosine))) * 180.0 / Math.PI;
       if (angle < result.minElbowAngle) {
         result.minElbowAngle = angle;
         result.minElbowAt = samples;
@@ -71,12 +72,12 @@ class MotionQuality {
 
       var normal:Null<Array<Float>> = null;
       if (angle < STRAIGHT_DEGREES) {
-        var across = Mat4.cross(Mat4.subtract(elbow, shoulder), lower);
+        final across = Mat4.cross(Mat4.subtract(elbow, shoulder), lower);
         if (length(across) > 1e-9) normal = Mat4.normalize(across);
       }
-      var before = normals[side];
+      final before = normals[side];
       if (normal != null && before != null && seconds > 0.0) {
-        var turn = Math.acos(Math.max(-1.0, Math.min(1.0, Mat4.dot(normal, before))));
+        final turn = Math.acos(Math.max(-1.0, Math.min(1.0, Mat4.dot(normal, before))));
         if (turn / seconds > result.planeTurnRate) {
           result.planeTurnRate = turn / seconds;
           result.planeTurnAt = samples;
@@ -84,16 +85,16 @@ class MotionQuality {
       }
       normals[side] = normal;
 
-      var last = hands[side];
+      final last = hands[side];
       if (last != null && seconds > 0.0) {
-        var velocity = [for (axis in 0...3)(hand[axis] - last[axis]) / seconds];
+        final velocity = [for (axis in 0...3)(hand[axis] - last[axis]) / seconds];
         if (length(velocity) > result.maxHandSpeed) {
           result.maxHandSpeed = length(velocity);
           result.handSpeedAt = samples;
         }
-        var previous = velocities[side];
+        final previous = velocities[side];
         if (previous != null) {
-          var acceleration = length([for (axis in 0...3)(velocity[axis] - previous[axis]) / seconds]);
+          final acceleration = length([for (axis in 0...3)(velocity[axis] - previous[axis]) / seconds]);
           if (acceleration > result.maxHandAcceleration) {
             result.maxHandAcceleration = acceleration;
             result.handAccelerationAt = samples;
@@ -134,7 +135,7 @@ private class ArmQualityState {
     handAheadOfChest = Math.POSITIVE_INFINITY;
   }
 
-  public function toQuality():ArmQuality return new ArmQuality(planeTurnRate:,
+  public function toQuality():ArmQuality return ArmQuality(planeTurnRate:,
     elbowAboveShoulder:,
     minElbowAngle:,
     maxHandSpeed:,

@@ -29,19 +29,19 @@ struct PneumaticFacet {
 
   public static function suction(effectiveArea:Null<Area>, ratedMoment:Null<Torque>, vacuumPort:String,
       contactConnector:String):PneumaticFacet
-    return new PneumaticFacet(Suction(effectiveArea, ratedMoment, vacuumPort, contactConnector));
+    return PneumaticFacet(Suction(effectiveArea, ratedMoment, vacuumPort, contactConnector));
 
   public static function vacuumSource(ratedVacuum:Null<Pressure>, outputPort:String):PneumaticFacet
-    return new PneumaticFacet(VacuumSource(ratedVacuum, outputPort));
+    return PneumaticFacet(VacuumSource(ratedVacuum, outputPort));
 
   public static function vacuumActuator(inletPort:String):PneumaticFacet
-    return new PneumaticFacet(VacuumActuator(inletPort));
+    return PneumaticFacet(VacuumActuator(inletPort));
 
   public static function vacuumValve(controlPort:String):PneumaticFacet
-    return new PneumaticFacet(VacuumValve(controlPort));
+    return PneumaticFacet(VacuumValve(controlPort));
 
   public static function vacuumPressureSensor(vacuumPort:String, signalPort:String):PneumaticFacet
-    return new PneumaticFacet(VacuumPressureSensor(vacuumPort, signalPort));
+    return PneumaticFacet(VacuumPressureSensor(vacuumPort, signalPort));
 
   /** Theoretical axial holding force `vacuum * effectiveArea` for a `Suction` facet with known area. */
   public function holdingForceAt(vacuum:Pressure):Null<Force> {
@@ -82,7 +82,7 @@ struct PneumaticFacet {
   }
 
   public function toFacet():BlueprintFacet {
-    final fields = new Map<String, Value>();
+    final fields = Map<String, Value>();
     switch role {
       case Suction(effectiveArea, ratedMoment, vacuumPort, contactConnector):
         fields.set("role", Text("suction"));
@@ -105,7 +105,7 @@ struct PneumaticFacet {
         fields.set("vacuumPort", Text(vacuumPort));
         fields.set("signalPort", Text(signalPort));
     }
-    return new BlueprintFacet(KIND, fields);
+    return BlueprintFacet(KIND, fields);
   }
 
   public static function fromFacet(facet:BlueprintFacet):Result<PneumaticFacet, String> {

@@ -21,7 +21,7 @@ class ConstrainedSlottedBracket {
   public private(set) var finish:FilletFeature;
 
   public function new() {
-    var built = build();
+    final built = build();
     document = built.document;
     profile = built.profile;
     extrusion = built.extrusion;
@@ -34,21 +34,21 @@ class ConstrainedSlottedBracket {
     extrusion:ExtrudeFeature,
     finish:FilletFeature
   } {
-    var builder = new DocumentBuilder();
+    final builder = DocumentBuilder();
     try {
-      var width = builder.dimension("bracket.width", 80);
-      var height = builder.dimension("bracket.height", 50);
-      var holeRadius = builder.dimension("holes.radius", 3);
-      var thickness = builder.dimension("bracket.thickness", 6);
-      var filletRadius = builder.dimension("fillet.radius", 2);
-      var dimensions:Map<String, NamedParameter> = new Map();
+      final width = builder.dimension("bracket.width", 80);
+      final height = builder.dimension("bracket.height", 50);
+      final holeRadius = builder.dimension("holes.radius", 3);
+      final thickness = builder.dimension("bracket.thickness", 6);
+      final filletRadius = builder.dimension("fillet.radius", 2);
+      final dimensions:Map<String, NamedParameter> = Map();
       dimensions.set("body.width", width);
       dimensions.set("body.height", height);
       dimensions.set("hole.radius", holeRadius);
-      var profile = builder.constrainedSketch(makeSketch(width.value, height.value, holeRadius.value), dimensions);
-      var extrusion = builder.extrude(profile, thickness);
-      var finish = builder.fillet(extrusion, filletRadius,
-        new SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4));
+      final profile = builder.constrainedSketch(makeSketch(width.value, height.value, holeRadius.value), dimensions);
+      final extrusion = builder.extrude(profile, thickness);
+      final finish = builder.fillet(extrusion, filletRadius,
+        SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4));
       builder.output(finish);
       return {
         document: builder.finish(),
@@ -63,18 +63,18 @@ class ConstrainedSlottedBracket {
   }
 
   private static function makeSketch(width:Float, height:Float, holeRadius:Float):ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var halfWidth = width / 2;
-    var halfHeight = height / 2;
+    final sketch = ConstrainedSketch();
+    final halfWidth = width / 2;
+    final halfHeight = height / 2;
     for (point in [
-      new SketchPoint("body.bl", -halfWidth, -halfHeight), new SketchPoint("body.br", halfWidth, -halfHeight),
-      new SketchPoint("body.tr", halfWidth, halfHeight), new SketchPoint("body.tl", -halfWidth, halfHeight),
-      new SketchPoint("axis.x0", -1, 0), new SketchPoint("axis.x1", 1, 0),
-      new SketchPoint("axis.y0", 0, -1), new SketchPoint("axis.y1", 0, 1),
-      new SketchPoint("slot.left", -10, 0), new SketchPoint("slot.right", 10, 0),
-      new SketchPoint("slot.bl", -10, -5), new SketchPoint("slot.br", 10, -5),
-      new SketchPoint("slot.tl", -10, 5), new SketchPoint("slot.tr", 10, 5),
-      new SketchPoint("hole.left", -28, 0), new SketchPoint("hole.right", 28, 0)
+      SketchPoint("body.bl", -halfWidth, -halfHeight), SketchPoint("body.br", halfWidth, -halfHeight),
+      SketchPoint("body.tr", halfWidth, halfHeight), SketchPoint("body.tl", -halfWidth, halfHeight),
+      SketchPoint("axis.x0", -1, 0), SketchPoint("axis.x1", 1, 0),
+      SketchPoint("axis.y0", 0, -1), SketchPoint("axis.y1", 0, 1),
+      SketchPoint("slot.left", -10, 0), SketchPoint("slot.right", 10, 0),
+      SketchPoint("slot.bl", -10, -5), SketchPoint("slot.br", 10, -5),
+      SketchPoint("slot.tl", -10, 5), SketchPoint("slot.tr", 10, 5),
+      SketchPoint("hole.left", -28, 0), SketchPoint("hole.right", 28, 0)
     ]) {
       sketch.addPoint(point);
     }
@@ -128,8 +128,8 @@ class ConstrainedSlottedBracket {
 
   public function resize(width:Float, height:Float, holeRadius:Float, thickness:Float, filletRadius:Float):Void {
     if (width <= 65 || height <= 25 || holeRadius <= 0 || holeRadius >= 8 || thickness <= 0 || filletRadius <= 0)
-      throw new ParametricError("bracket dimensions must keep the slot and holes inside the body");
-    var transaction = document.beginTransaction();
+      throw ParametricError("bracket dimensions must keep the slot and holes inside the body");
+    final transaction = document.beginTransaction();
     try {
       document.parameter("bracket.width").set(width);
       document.parameter("bracket.height").set(height);

@@ -12,11 +12,11 @@ class Procedures {
   /** Initial coordinates are required for every SetJoints key so reversal never guesses engineering state. */
   public static function reverse(procedure:Procedure,
       id:String, label:String, initial:Array<AssemblyJointCoordinate>):Procedure {
-    var coordinates = new Map<String, Float>();
+    final coordinates = Map<String, Float>();
     for (coordinate in initial) coordinates.set(coordinate.joint, coordinate.value);
-    var reversed:Array<ProcedureStep> = [];
+    final reversed:Array<ProcedureStep> = [];
     for (step in procedure.steps) {
-      var action:StepAction = switch step.action {
+      final action:StepAction = switch step.action {
         case Remove(select, motion):
           Install(select, motion);
         case Install(select, motion):
@@ -28,16 +28,17 @@ class Procedures {
         case Note:
           Note;
         case SetJoints(keys):
-          var previous:Array<AssemblyJointCoordinate> = [];
+          final previous:Array<AssemblyJointCoordinate> = [];
           for (key in keys) {
-            var value = coordinates.get(key.joint);
+            final value = coordinates.get(key.joint);
             if (value == null) throw 'Reversing procedure needs initial coordinate "${key.joint}"';
             previous.push({joint: key.joint, value: value});
             coordinates.set(key.joint, key.value);
           }
           SetJoints(previous);
       }
-      var title = step.title, instruction = step.instruction;
+      var title = step.title;
+      var instruction = step.instruction;
       switch action {
         case Install(select, _):
           title = "Install " + select.occurrence;
@@ -66,7 +67,7 @@ class Procedures {
       });
     }
     // Clone through the wire boundary to prevent edits to the derived procedure altering the original.
-    var result:Procedure = {id: id, label: label, kind: switch procedure.kind {
+    final result:Procedure = {id: id, label: label, kind: switch procedure.kind {
       case Assembly:
         Disassembly;
       case Disassembly:
@@ -76,7 +77,7 @@ class Procedures {
     }, start: procedure.start == Assembled ? Disassembled : Assembled, steps: reversed, source: procedure.source};
     return switch std.wire.JsonWire.decode<Procedure>(std.wire.JsonWire.encode(result)) {
       case Ok(copied): copied;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 }

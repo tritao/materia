@@ -7,13 +7,13 @@ import framingkit.authoring.FramingPipeline;
 import std.test.Expect;
 
 function model():ResolvedFraming {
-  return new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
+  return ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
 }
 
 @:test function kitRegisterReconcilesAndKeepsSubassemblies():Void {
   final frame = model();
-  final limits = new KitLimits(revision: "M2-A01");
-  final plan = new AssemblyPlan(frame, limits, new ProductionLimits());
+  final limits = KitLimits(revision: "M2-A01");
+  final plan = AssemblyPlan(frame, limits, ProductionLimits());
   Expect.equal(plan.kits.length, 100);
   Expect.equal(plan.special, 30);
   Expect.equal(plan.hosts.length, 20);
@@ -22,7 +22,8 @@ function model():ResolvedFraming {
   Expect.equal(plan.hosts[18].stage, "Roof");
   Expect.that(plan.hosts[18].supports.contains("b1"));
   Expect.equal(plan.hosts[19].supports.length, 4);
-  final keys:Map<String, Bool> = [], tags:Map<String, Bool> = [];
+  final keys:Map<String, Bool> = [];
+  final tags:Map<String, Bool> = [];
   var kg = 0.0;
   for (h in plan.hosts) {
     for (k in h.kits) {
@@ -43,13 +44,13 @@ function model():ResolvedFraming {
   }
   Expect.equal([for (id in keys.keys()) id].length, 817);
   Expect.that(Math.abs(kg - plan.production.audit.kg) < 1e-6);
-  Expect.equal(plan.register(), new AssemblyPlan(frame, limits, new ProductionLimits()).register());
+  Expect.equal(plan.register(), AssemblyPlan(frame, limits, ProductionLimits()).register());
   Expect.equal(AssemblyReport.labels(plan).split("<article ").length, 918);
 }
 
 @:test function kitHoldsAndPackingThresholdsRemainIndependent():Void {
-  final plan = new AssemblyPlan(model(), new KitLimits(20, 5, 4000),
-    new ProductionLimits(deck: 6000, payload: 1000, longBar: 6000));
+  final plan = AssemblyPlan(model(), KitLimits(20, 5, 4000),
+    ProductionLimits(deck: 6000, payload: 1000, longBar: 6000));
   Expect.equal(plan.kits.count(k -> k.stockHold), 26);
   Expect.equal(plan.kits.count(k -> k.dispatch == "HOLD_LENGTH"), 30);
   Expect.that(plan.kits.exists(k -> k.handling == "LONG_HEAVY"));
@@ -64,11 +65,11 @@ function model():ResolvedFraming {
 
 @:test function assemblyRejectsBadLimitsAndRevision():Void {
   for (bad in [
-    new KitLimits(mass: Math.NaN),
-    new KitLimits(count: 0),
-    new KitLimits(span: -1),
-    new KitLimits(revision: "<draft>"),
-    new KitLimits(revision: "")
+    KitLimits(mass: Math.NaN),
+    KitLimits(count: 0),
+    KitLimits(span: -1),
+    KitLimits(revision: "<draft>"),
+    KitLimits(revision: "")
   ]) {
     var failed = false;
     try bad.validate() catch (_:Exception) failed = true;

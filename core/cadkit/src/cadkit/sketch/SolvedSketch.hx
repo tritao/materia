@@ -1,9 +1,6 @@
 package cadkit.sketch;
 
 class SolvedSketch {
-  private final coordinates:Map<String, Array<Float>>;
-  private final radii:Map<String, Float>;
-  public final diagnostic:SolveDiagnostic;
   /** Solved parts by structure, for incremental solves seeded from this one (see `CachedPart`). */
   public final partCache:Map<String, CachedPart>;
   /** Part structures (orderings, last diagnosis) by structure, reused by solves of the same structure (see `PartStructure`). */
@@ -21,25 +18,23 @@ class SolvedSketch {
   public final failedPoints:Array<String>;
   public final failedEntities:Array<String>;
 
-  public function new(coordinates:Map<String, Array<Float>>, radii:Map<String, Float>, diagnostic:SolveDiagnostic,
+  public function new(private final coordinates:Map<String, Array<Float>>, private final radii:Map<String, Float>,
+      public final diagnostic:SolveDiagnostic,
       ?partCache:Map<String, CachedPart>, ?structures:Map<String, PartStructure>, ?freePoints:Array<String>,
       ?freeEntities:Array<String>, ?referenceValues:Map<String, Float>, ?failedPoints:Array<String>,
       ?failedEntities:Array<String>) {
     this.failedPoints = failedPoints ?? [];
     this.failedEntities = failedEntities ?? [];
-    this.coordinates = coordinates;
-    this.radii = radii;
-    this.diagnostic = diagnostic;
-    this.partCache = partCache ?? new Map();
-    this.structures = structures ?? new Map();
+    this.partCache = partCache ?? Map();
+    this.structures = structures ?? Map();
     this.freePoints = freePoints ?? [];
     this.freeEntities = freeEntities ?? [];
-    this.referenceValues = referenceValues ?? new Map();
+    this.referenceValues = referenceValues ?? Map();
   }
 
   /** A reference dimension's measured value: the distance or radius in the sketch's unit, or the angle in radians. */
   public function measured(id:String):Float {
-    var value = referenceValues.get(id);
+    final value = referenceValues.get(id);
     if (value == null) throw "not a reference dimension: " + id;
     return value;
   }
@@ -48,7 +43,7 @@ class SolvedSketch {
   public function y(id:String):Float return viewPoint(id)[1];
   /** A point's coordinates without copying them, for loops that run on every pointer move: read, do not change. */
   public function viewPoint(id:String):Array<Float> {
-    var value = coordinates.get(id);
+    final value = coordinates.get(id);
     if (value == null) throw "unknown solved point: " + id;
     return value;
   }
@@ -56,18 +51,18 @@ class SolvedSketch {
   public function tryViewPoint(id:String):Null<Array<Float>> return coordinates.get(id);
 
   public function point(id:String):Array<Float> {
-    var value = tryPoint(id);
+    final value = tryPoint(id);
     if (value == null) throw "unknown solved point: " + id;
     return value;
   }
 
   public function tryPoint(id:String):Null<Array<Float>> {
-    var value = coordinates.get(id);
+    final value = coordinates.get(id);
     return value?.copy();
   }
 
   public function radius(id:String):Float {
-    var value = tryRadius(id);
+    final value = tryRadius(id);
     if (value == null) throw "entity has no solved radius: " + id;
     return value;
   }

@@ -14,7 +14,7 @@ import materia.assembly.AssemblyFrames;
  * Motor receiving pattern follows the 60 mm Leadshine catalog interface.
  */
 class MillServoMount extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [
     P.length("width", 100),
@@ -23,13 +23,13 @@ class MillServoMount extends MachineComponent {
   ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.servo-mount",
+    return recipe.get(() -> ComponentType("machinekit.milling.servo-mount",
       parameters(),
-      v -> new MillServoMount(v)).numbered(_ -> "MILL-SERVO-MOUNT"));
+      v -> MillServoMount(v)).numbered(_ -> "MILL-SERVO-MOUNT"));
   }
 
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     if (v.number("width") < 84
       || v.number("shaftHeight") < 40 || v.number("pedestalHeight") < 15) {
       throw "Motor mount cannot fit drive";
@@ -44,31 +44,31 @@ class MillServoMount extends MachineComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var w = parameterNumber("width"),
-      s = parameterNumber("shaftHeight"),
-      d = s + 33,
-      cy = (33 - s) / 2,
-      up = Vector.Z();
+    final w = parameterNumber("width");
+    final s = parameterNumber("shaftHeight");
+    final d = s + 33;
+    final cy = (33 - s) / 2;
+    final up = Vector.Z();
     function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
-      return b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1);
+      return b.cylinderAlong(Vector(x, y, 0), up, r, z0, z1);
     function slab(x0:Float, x1:Float, z0:Float, z1:Float):cadkit.parametric.Feature return b.boxBetween(x0, x1,
       cy - d / 2, cy + d / 2, z0, z1);
-    var pieces:Array<cadkit.parametric.Feature> = [
+    final pieces:Array<cadkit.parametric.Feature> = [
       b.label(slab(-w / 2, w / 2, 0, 8), "Lower plate"),
       b.label(slab(-w / 2, w / 2, 47, 55), "Motor plate")
     ];
     for (k => side in [-1, 1]) {
-      var x = side * (w / 2 - 6);
+      final x = side * (w / 2 - 6);
       pieces.push(b.label(slab(x - 6, x + 6, 8, 47), 'Leg ${k + 1}'));
     }
-    var mounting = machinekit.motion.LeadshineServo.model("ELM2H-0400LA60F").mounting();
+    final mounting = machinekit.motion.LeadshineServo.model("ELM2H-0400LA60F").mounting();
     if (mounting == null) throw "Servo cage needs catalog mounting data";
-    var tools = [
+    final tools = [
       post(14.1, -1, 9),
       post(8.5, 46, 56),
       post((mounting.pilotDiameter + 0.2) / 2, 55 - mounting.pilotHeight - 0.2, 56)
     ];
-    var labels = ["lower bore", "shaft clearance", "pilot"];
+    final labels = ["lower bore", "shaft clearance", "pilot"];
     for (k => p in mounting.holes) {
       tools.push(post(mounting.holeDiameter / 2, 46, 56, p.x, p.y));
       labels.push('motor bolt ${k + 1}');

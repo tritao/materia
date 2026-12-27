@@ -14,19 +14,19 @@ class FlangeDepth {
       return curve.start.x
         + (y - curve.start.y) * (curve.end.x - curve.start.x) / (curve.end.y - curve.start.y);
     }
-    var center = curve.arcCenter();
-    var delta = y - center.y;
+    final center = curve.arcCenter();
+    final delta = y - center.y;
     return center.x + branch * Math.sqrt(Math.max(0, curve.radius * curve.radius - delta * delta));
   }
   public static function minimum(outline:WallOutline, attachment:BendAttachment):Float {
-    var span = attachment.span;
-    var width = span.length();
-    var normal = new Vector(-(span.end.y - span.start.y) / width, (span.end.x - span.start.x) / width);
-    var mapped = SheetProfile.transform(outline,
+    final span = attachment.span;
+    final width = span.length();
+    final normal = Vector(-(span.end.y - span.start.y) / width, (span.end.x - span.start.x) / width);
+    final mapped = SheetProfile.transform(outline,
       Plane.XY(),
-      new Plane(new Vector(span.start.x, span.start.y), normal, Vector.Z()));
-    var curves = mapped.loops()[0];
-    var events:Array<Float> = [];
+      Plane(Vector(span.start.x, span.start.y), normal, Vector.Z()));
+    final curves = mapped.loops()[0];
+    final events:Array<Float> = [];
     var maximum = 0.0;
     for (curve in curves) {
       for (point in curve.extrema()) {
@@ -36,9 +36,9 @@ class FlangeDepth {
     }
     var result = Math.POSITIVE_INFINITY;
     for (interval in BendSeam.intervals(outline, span, true)) {
-      var first = -interval.last * width;
-      var last = -interval.first * width;
-      var values = [first, last];
+      final first = -interval.last * width;
+      final last = -interval.first * width;
+      final values = [first, last];
       for (event in events) {
         if (event > first + 1e-8 && event < last - 1e-8) values.push(event);
       }
@@ -47,8 +47,8 @@ class FlangeDepth {
       });
       for (i in 0...(values.length - 1)) {
         if (values[i + 1] - values[i] <= 1e-8) continue;
-        var y = (values[i] + values[i + 1]) / 2;
-        var ray = Segment.line(new Vec2(0, y), new Vec2(maximum + 1, y));
+        final y = (values[i] + values[i + 1]) / 2;
+        final ray = Segment.line(Vec2(0, y), Vec2(maximum + 1, y));
         var selected:Null<Segment> = null;
         var nearest = Math.POSITIVE_INFINITY;
         var branch = 1.0;
@@ -63,7 +63,7 @@ class FlangeDepth {
           }
         }
         if (selected == null) {
-          throw new SheetDiagnosis("sheet.flange-depth",
+          throw SheetDiagnosis("sheet.flange-depth",
             "No outer boundary intersects material from the bend attachment",
             [attachment.identity]);
         }
@@ -73,7 +73,7 @@ class FlangeDepth {
       }
     }
     if (!Math.isFinite(result)) {
-      throw new SheetDiagnosis("sheet.flange-depth",
+      throw SheetDiagnosis("sheet.flange-depth",
         "No measurable material-bearing interval at the bend attachment",
         [attachment.identity]);
     }

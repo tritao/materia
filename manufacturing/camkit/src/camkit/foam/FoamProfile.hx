@@ -28,7 +28,7 @@ class FoamProfile {
     var area = 0.0;
     var z = 0.0;
     for (i in 0...segments.length) {
-      var geometry = segments[i];
+      final geometry = segments[i];
       switch geometry {
         case Line(a, b):
           area += (a.x * b.y - b.x * a.y) / 2;
@@ -37,15 +37,15 @@ class FoamProfile {
             || Math.abs(sweep) > 2 * Math.PI + 1e-12) {
             throw "Invalid foam profile arc";
           }
-          var end = start + sweep;
+          final end = start + sweep;
           area += (radius * radius * sweep
             + radius * (center.x * (Math.sin(end) - Math.sin(start)) - center.y * (Math.cos(end) - Math.cos(start))))
             / 2;
         case _: throw "Foam profile needs local XY lines or arcs";
       }
-      var size = GeometryTools.length(geometry);
-      var a = GeometryTools.pointAt(geometry, 0);
-      var b = GeometryTools.pointAt(geometry, size);
+      final size = GeometryTools.length(geometry);
+      final a = GeometryTools.pointAt(geometry, 0);
+      final b = GeometryTools.pointAt(geometry, size);
       if (i == 0) z = a.z;
       for (point in [a, b]) {
         if (!Math.isFinite(point.x) || !Math.isFinite(point.y) || !Math.isFinite(point.z)
@@ -54,7 +54,7 @@ class FoamProfile {
         }
       }
       if (!Math.isFinite(size) || size <= 0) throw "Foam profile segments must have positive length";
-      var next = GeometryTools.pointAt(segments[(i + 1) % segments.length], 0);
+      final next = GeometryTools.pointAt(segments[(i + 1) % segments.length], 0);
       if (b.distanceTo(next) > 1e-9) throw "Foam profile boundary is not closed and continuous";
       total += size;
     }
@@ -71,9 +71,9 @@ class FoamProfile {
     if (!Math.isFinite(station) || !Math.isFinite(chordTolerance) || chordTolerance <= 0 || maxSegments < 1) {
       throw "Foam section needs finite geometry and positive tolerance/budget";
     }
-    var region = PlanarRegion.section(local, station * 1000);
+    final region = PlanarRegion.section(local, station * 1000);
     defer region.close();
-    var result = fromRegion(region, station, chordTolerance, maxSegments);
+    final result = fromRegion(region, station, chordTolerance, maxSegments);
     return result;
   }
 
@@ -84,15 +84,15 @@ class FoamProfile {
     if (!Math.isFinite(station) || !Math.isFinite(chordTolerance) || chordTolerance <= 0 || maxSegments < 1) {
       throw "Foam region needs finite station and positive tolerance/budget";
     }
-    var loops = region.loops(chordTolerance * 1000);
+    final loops = region.loops(chordTolerance * 1000);
     if (loops.length != 1 || !loops[0].outer) {
       throw 'Foam profile at station ${station * 1000} mm needs one outer boundary; got ${loops.length} boundaries';
     }
     if (loops[0].segments.length > maxSegments) throw "Foam section segment budget exhausted";
-    var segments:Array<PathGeometry> = [
-      for (segment in loops[0].segments) segment.arc ? Arc(new Vec3(segment.cx / 1000, segment.cy / 1000, station),
-        segment.radius / 1000, segment.startAngle, segment.sweep) : Line(new Vec3(segment.x0 / 1000, segment.y0 / 1000,
-        station), new Vec3(segment.x1 / 1000, segment.y1 / 1000, station))
+    final segments:Array<PathGeometry> = [
+      for (segment in loops[0].segments) segment.arc ? Arc(Vec3(segment.cx / 1000, segment.cy / 1000, station),
+        segment.radius / 1000, segment.startAngle, segment.sweep) : Line(Vec3(segment.x0 / 1000, segment.y0 / 1000,
+        station), Vec3(segment.x1 / 1000, segment.y1 / 1000, station))
     ];
     // A full circle's seam carries no feature. Use the same radial origin at
     // both stations instead of inheriting arbitrary B-rep seam parameters.
@@ -103,10 +103,10 @@ class FoamProfile {
         }
       }
     }
-    return new FoamProfile(segments);
+    return FoamProfile(segments);
   }
 
-  public function reversed():FoamProfile return new FoamProfile([for (i in 0...segments.length)
+  public function reversed():FoamProfile return FoamProfile([for (i in 0...segments.length)
     switch segments[segments.length - 1 - i] {
       case Line(a, b): Line(b, a);
       case Arc(c, r, start, sweep): Arc(c, r, start + sweep, -sweep);
@@ -115,14 +115,14 @@ class FoamProfile {
 
   public function startingAt(index:Int):FoamProfile {
     if (index < 0 || index >= segments.length) throw "Profile start segment is out of range";
-    return new FoamProfile(segments.slice(index).concat(segments.slice(0, index)));
+    return FoamProfile(segments.slice(index).concat(segments.slice(0, index)));
   }
 
   public function pointAt(fraction:Float):Vec3 {
     if (!Math.isFinite(fraction) || fraction < 0 || fraction > 1) throw "Profile fraction must be in [0,1]";
     var distance = fraction * length;
     for (i in 0...segments.length) {
-      var size = GeometryTools.length(segments[i]);
+      final size = GeometryTools.length(segments[i]);
       if (distance <= size || i == segments.length - 1) {
         return GeometryTools.pointAt(segments[i], Math.min(size, Math.max(0.0, distance)));
       }
@@ -139,21 +139,21 @@ class FoamProfile {
     if (!Math.isFinite(chordTolerance) || chordTolerance <= 0 || maxPoints < 1) {
       throw "Profile sampling needs positive tolerance and point budget";
     }
-    var points:Array<Vec3> = [];
-    var knots:Array<Int> = [];
+    final points:Array<Vec3> = [];
+    final knots:Array<Int> = [];
     for (geometry in segments) {
-      var pieces = switch geometry {
+      final pieces = switch geometry {
         case Arc(_, radius, _, sweep):
-          var step = 4 * Math.asin(Math.sqrt(Math.min(1.0, chordTolerance / (2 * radius))));
+          final step = 4 * Math.asin(Math.sqrt(Math.min(1.0, chordTolerance / (2 * radius))));
           Math.max(1, Math.ceil(Math.abs(sweep) / Math.min(Math.PI / 2, step)));
         case _: 1.0;
       };
       if (!Math.isFinite(pieces) || pieces > maxPoints - points.length) throw "Foam profile point budget exhausted";
       knots.push(points.length);
-      var count = pieces.toInt();
-      var size = GeometryTools.length(geometry);
+      final count = pieces.toInt();
+      final size = GeometryTools.length(geometry);
       for (i in 0...count) points.push(GeometryTools.pointAt(geometry, size * i / count));
     }
-    return new SampledFoamProfile(contour: new CamContour(points), knots:);
+    return SampledFoamProfile(contour: CamContour(points), knots:);
   }
 }

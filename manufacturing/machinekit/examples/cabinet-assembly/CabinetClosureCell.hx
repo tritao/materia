@@ -9,19 +9,21 @@ import materia.project.SceneArtifact;
  */
 class CabinetClosureCell {
   public static function scene():SceneArtifact.SceneArtifactData {
-    var scene = CabinetScrewdrivingCell.scene(false, true, null, true, true), layout = new CabinetBackplateLayout();
-    var product = layout.product, free = ["work/backplate", "work/cover"];
+    var scene = CabinetScrewdrivingCell.scene(false, true, null, true, true);
+    final layout = CabinetBackplateLayout();
+    final product = layout.product;
+    final free = ["work/backplate", "work/cover"];
     for (id in product.modules) {
       if (id != "controller") free.push("work/" + id);
     }
     scene = AssemblyStaging.freeAtCurrentPose(scene, free, true);
-    var def = scene.assemblyDefinition;
+    final def = scene.assemblyDefinition;
     if (def == null) throw "Closure cell lost its CAD assembly";
-    var state = new AssemblyState(def, scene.assemblyState);
+    final state = AssemblyState(def, scene.assemblyState);
     // The purchased shell keeps its supports/bosses. The populated plate is
     // assembled separately on the original fixture, then must be carried in.
     state.setRootPose("work/enclosure", AssemblyFrames.translation(-350, -150, CabinetPlacementCell.TABLE_Z - 12));
-    var plate = AssemblyFrames.translated(AssemblyFrames.compose(layout.origin(), product.member("backplate").target),
+    final plate = AssemblyFrames.translated(AssemblyFrames.compose(layout.origin(), product.member("backplate").target),
       0,
       0,
       CabinetBackplateLayout.CONTACT_GAP_MM);
@@ -30,9 +32,9 @@ class CabinetClosureCell {
       if (id != "controller") state.setRootPose("work/" + id, layout.presentation(id));
     }
     state.setRootPose("work/cover", AssemblyFrames.translation(450, 350, CabinetPlacementCell.TABLE_Z));
-    var harnesses = new CabinetHarnessPlan(product);
+    final harnesses = CabinetHarnessPlan(product);
     for (i in 0...product.connections.length) {
-      var c = product.connections[i];
+      final c = product.connections[i];
       state.setRootPose("work/" + c.harness, harnesses.kitFrame(i));
     }
     return {

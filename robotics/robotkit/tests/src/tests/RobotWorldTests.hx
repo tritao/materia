@@ -16,7 +16,7 @@ class RobotWorldTests {
   /** Rewrite authored current models/layouts through their codecs; unsupported versions stay rejection fixtures. */
   static function regenerateFixtures(directory:String):Void {
     for (name in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) {
-      var path = directory + "/" + name;
+      final path = directory + "/" + name;
       if ((switch std.fs.Files.metadata(path) {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
@@ -24,20 +24,20 @@ class RobotWorldTests {
         regenerateFixtures(path);
       }
       else if (name.endsWith(".json")) {
-        var value = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
+        final value = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
         if (value == null) continue;
         if (value.has("version") && value.has("value")
           && std.fs.Files.readText(path).unwrap().contains('"1:schemaVersion",' + RobotModel.CURRENT_VERSION)) {
-          var model = RobotModelCodec.decode(std.fs.Files.read(path).unwrap());
+          final model = RobotModelCodec.decode(std.fs.Files.read(path).unwrap());
           std.fs.Files.write(path, RobotModelCodec.encode(model)).unwrap();
         } else if (value.int("schemaVersion") == 6 && value.has("device")) {
-          var profile = robotkit.profile.RobotProfileCodec.fromJson(value.field("profile"));
+          final profile = robotkit.profile.RobotProfileCodec.fromJson(value.field("profile"));
           std.fs.Files.writeText(path,
             std.json.Json.print(jsonSet(value, "profile", robotkit.profile.RobotProfileCodec.toJson(profile))))
             .unwrap();
         } else if (value.int("schemaVersion") == DeviceLayout.VERSION && value.has("channels")
           && !value.has("device") && !value.has("model")) {
-          var layout = DeviceLayout.decode(std.fs.Files.read(path).unwrap());
+          final layout = DeviceLayout.decode(std.fs.Files.read(path).unwrap());
           std.fs.Files.write(path, DeviceLayout.encode(layout)).unwrap();
         }
       }
@@ -62,7 +62,7 @@ class RobotWorldTests {
       return;
     }
     if (std.process.Environment.variable("ROBOTKIT_ONLY") == "peripherals") {
-      var count = HeaterDeviceTests.run() + WeldChannelTests.run();
+      final count = HeaterDeviceTests.run() + WeldChannelTests.run();
       println('Device peripherals passed ($count assertions)');
       return;
     }
@@ -83,7 +83,7 @@ class RobotWorldTests {
       println('RobotKit construction skills passed (${ConstructionSkillTests.run()} assertions)');
       return;
     }
-    var everything = Shards.run([{name: "RobotWorldCore", run: runCore, weight: 4.0},
+    final everything = Shards.run([{name: "RobotWorldCore", run: runCore, weight: 4.0},
       {name: "ExcavatorTests", run: () -> assertions += ExcavatorTests.run(), weight: 2.0},
       {name: "FloorMapTests", run: FloorMapTests.main, weight: 0.5},
       {name: "JointRouteTests", run: JointRouteTests.main, weight: 0.5},
@@ -101,14 +101,14 @@ class RobotWorldTests {
   }
 
   static function testSimulationFidelity():Void {
-    var space = robotkit.simulation.SimulationSpace.create(robotkit.simulation.SimulationSpace.DETERMINISTIC, 0.01);
+    final space = robotkit.simulation.SimulationSpace.create(robotkit.simulation.SimulationSpace.DETERMINISTIC, 0.01);
     if (space.session.fidelity != nativekit.sim.SimulationFidelity.Test || !space.session.modelLayers.testDynamics) {
       space.dispose();
       throw "deterministic backend declares diagnostic Test fidelity";
     }
     space.dispose();
     assertions++;
-    var explicit = robotkit.simulation.SimulationSpace.create(robotkit.simulation.SimulationSpace.DETERMINISTIC,
+    final explicit = robotkit.simulation.SimulationSpace.create(robotkit.simulation.SimulationSpace.DETERMINISTIC,
       0.01,
       1,
       {fidelity: nativekit.sim.SimulationFidelity.Test});
@@ -125,7 +125,8 @@ class RobotWorldTests {
     ]) {
       var rejected = false;
       try {
-        var unsupported = robotkit.simulation.SimulationSpace.create(robotkit.simulation.SimulationSpace.DETERMINISTIC,
+        final unsupported =
+          robotkit.simulation.SimulationSpace.create(robotkit.simulation.SimulationSpace.DETERMINISTIC,
           0.01,
           1,
           {fidelity: level});
@@ -138,7 +139,7 @@ class RobotWorldTests {
     }
     var unknownRejected = false;
     try {
-      var unsupported = robotkit.simulation.SimulationSpace.create(99, 0.01);
+      final unsupported = robotkit.simulation.SimulationSpace.create(99, 0.01);
       unsupported.dispose();
     } catch (_:Exception) {
       unknownRejected = true;

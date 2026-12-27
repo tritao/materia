@@ -8,37 +8,16 @@ import std.text.StringBuilder;
 typedef InferenceTensor = {name:String, elementType:Int, shape:Array<Int64>, byteOffset:Int64, byteCount:Int64};
 
 class InferenceResult {
-  public final status:Int;
-  public final sequence:Int64;
-  public final dropped:Int64;
-  public final completedTimestampNs:Int64;
-  public final output:Bytes;
-  public final sourceWidth:Int;
-  public final sourceHeight:Int;
-  public final imageScale:Float;
-  public final padX:Float;
-  public final padY:Float;
-  public function new(status:Int,
-      sequence:Int64,
-      dropped:Int64,
-      completedTimestampNs:Int64,
-      output:Bytes,
-      sourceWidth:Int,
-      sourceHeight:Int,
-      imageScale:Float,
-      padX:Float,
-      padY:Float) {
-    this.status = status;
-    this.sequence = sequence;
-    this.dropped = dropped;
-    this.completedTimestampNs = completedTimestampNs;
-    this.output = output;
-    this.sourceWidth = sourceWidth;
-    this.sourceHeight = sourceHeight;
-    this.imageScale = imageScale;
-    this.padX = padX;
-    this.padY = padY;
-  }
+  public function new(public final status:Int,
+      public final sequence:Int64,
+      public final dropped:Int64,
+      public final completedTimestampNs:Int64,
+      public final output:Bytes,
+      public final sourceWidth:Int,
+      public final sourceHeight:Int,
+      public final imageScale:Float,
+      public final padX:Float,
+      public final padY:Float) {}
 }
 
 /** Caller-owned model session; its worker performs image conversion and inference. */
@@ -55,17 +34,17 @@ class InferenceSession implements std.Disposable {
       dynamicWidth:Int = 0,
       dynamicHeight:Int = 0,
       ?expectedDigest:String) {
-    var options = new rk_inference_options();
+    final options = new rk_inference_options();
     options.set_struct_size(rk_inference_options.byteSize());
     options.set_intra_op_threads(threads);
     options.set_dynamic_width(dynamicWidth);
     options.set_dynamic_height(dynamicHeight);
     if (expectedDigest == null) {
-      var opened = RobotKitInference.rk_inference_create(path, options);
+      final opened = RobotKitInference.rk_inference_create(path, options);
       check(opened.status, 'inference.open($path)');
       owner = opened.out_session;
     } else {
-      var opened = RobotKitInference.rk_inference_create_checked(path, expectedDigest.toLowerCase(), options);
+      final opened = RobotKitInference.rk_inference_create_checked(path, expectedDigest.toLowerCase(), options);
       if (opened.status
         == RobotKitRuntimeConstants.RK_ERROR_MODEL_MISMATCH) {
         throw 'Inference model SHA-256 mismatch for $path';
@@ -73,7 +52,7 @@ class InferenceSession implements std.Disposable {
       check(opened.status, 'inference.open($path)');
       owner = opened.out_session;
     }
-    var info = new rk_inference_info();
+    final info = new rk_inference_info();
     info.set_struct_size(rk_inference_info.byteSize());
     check(RobotKitInference.rk_inference_get_info(owner.borrow(), info).status, "inference.info");
     inputBytes = Int64.toInt(info.get_input_bytes());
@@ -86,13 +65,13 @@ class InferenceSession implements std.Disposable {
   }
 
   function tensor(direction:Int, index:Int):InferenceTensor {
-    var value = new rk_inference_tensor();
+    final value = new rk_inference_tensor();
     value.set_struct_size(rk_inference_tensor.byteSize());
     check(RobotKitInference.rk_inference_get_tensor(owner.borrow(),
       direction, index, value).status, "inference.tensor");
-    var name = new StringBuilder();
+    final name = StringBuilder();
     for (i in 0...128) {
-      var code = value.get_name(i);
+      final code = value.get_name(i);
       if (code == 0) break;
       name.appendChar(code);
     }
@@ -106,14 +85,14 @@ class InferenceSession implements std.Disposable {
   }
 
   public static function modelDigest(path:String):String {
-    var result = RobotKitInference.rk_inference_model_sha256(path);
+    final result = RobotKitInference.rk_inference_model_sha256(path);
     check(result.status, 'inference.digest($path)');
     return result.digest.getString(0, 64);
   }
 
   public function run(input:Bytes):Bytes {
     ensureOpen();
-    var result = RobotKitInference.rk_inference_run(owner.borrow(), input);
+    final result = RobotKitInference.rk_inference_run(owner.borrow(), input);
     check(result.status, "inference.run");
     return result.output;
   }
@@ -136,15 +115,15 @@ class InferenceSession implements std.Disposable {
       ?std:Array<Float>,
       stride:Int = 0):Void {
     ensureOpen();
-    var options = new rk_inference_image_options();
+    final options = new rk_inference_image_options();
     options.set_struct_size(rk_inference_image_options.byteSize());
     options.set_target_width(targetWidth);
     options.set_target_height(targetHeight);
     options.set_layout(layout);
     options.set_padding_value(padding);
     options.set_scale(scale);
-    var m = mean ?? [0.0, 0.0, 0.0];
-    var s = std ?? [1.0, 1.0, 1.0];
+    final m = mean ?? [0.0, 0.0, 0.0];
+    final s = std ?? [1.0, 1.0, 1.0];
     if (m.length != 3 || s.length != 3) throw "Inference mean/std need three channels";
     for (i in 0...3) {
       options.set_mean(i, m[i]);
@@ -162,12 +141,12 @@ class InferenceSession implements std.Disposable {
 
   public function poll():Null<InferenceResult> {
     ensureOpen();
-    var meta = new rk_inference_result();
+    final meta = new rk_inference_result();
     meta.set_struct_size(rk_inference_result.byteSize());
-    var found = RobotKitInference.rk_inference_poll_result(owner.borrow(), meta);
+    final found = RobotKitInference.rk_inference_poll_result(owner.borrow(), meta);
     if (found.status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) return null;
     check(found.status, "inference.poll");
-    return new InferenceResult(meta.get_status(),
+    return InferenceResult(meta.get_status(),
       meta.get_sequence(),
       meta.get_dropped(),
       meta.get_completed_timestamp_ns(),

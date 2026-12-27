@@ -8,9 +8,9 @@ import std.wire.WireFailure;
 class DesignRequirements {
   public static function copy(requirement:DesignRequirement, map:(String) -> String,
       ?frame:materia.assembly.AssemblyRecord.AssemblyFrame):DesignRequirement {
-    var r:DesignRequirement = switch JsonWire.decode<DesignRequirement>(JsonWire.encode(requirement)) {
+    final r:DesignRequirement = switch JsonWire.decode<DesignRequirement>(JsonWire.encode(requirement)) {
       case Ok(copied): copied;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     return switch (r) {
       case FastenerJoint(id, screw, target, through):
@@ -19,7 +19,7 @@ class DesignRequirements {
           {member: map(target.member), feature: target.feature},
           [for (ref in through) {member: map(ref.member), feature: ref.feature}]);
       case AccessPath(id, anchor, envelopes, pose, obstacles):
-        var selection = switch (obstacles) {
+        final selection = switch (obstacles) {
           case WholeAssembly:
             WholeAssembly;
           case InstalledMembers(m):
@@ -41,8 +41,8 @@ class DesignRequirements {
       case FoundationConnection(id, joint):
         FoundationConnection(map(id), materia.casting.FoundationJoint.FoundationJoints.remap(joint, map));
       case ServiceRemoval(id, members, steps, prerequisites, pose):
-        var mappedSteps = frame == null ? steps : [for (step in steps) {
-          var v = materia.assembly.AssemblyFrames.transformVector(frame, step.direction[0], step.direction[1],
+        final mappedSteps = frame == null ? steps : [for (step in steps) {
+          final v = materia.assembly.AssemblyFrames.transformVector(frame, step.direction[0], step.direction[1],
             step.direction[2]);
           {
             direction: [v.x, v.y, v.z], distance: step.distance

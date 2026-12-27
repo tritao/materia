@@ -15,22 +15,15 @@ interface HomingDriver {
 
 /** One fresh digital home signal with an optional captured closing-edge counter coordinate. */
 class HomingSwitchObservation {
-  public final id:String;
-  public final active:Bool;
-  public final edgePosition:Null<Float>;
-  public final sequence:Int64;
-  public final timestampNs:Int64;
-  public final clockId:String;
-  public final closingEdges:Null<Int>;
   /** True only when the source promises hardware/endpoint crossing capture. */
   public final capturesEdges:Bool;
-  public function new(id:String,
-      active:Bool,
-      sequence:Int64,
-      timestampNs:Int64,
-      clockId:String,
-      edgePosition:Null<Float> = null,
-      closingEdges:Null<Int> = null,
+  public function new(public final id:String,
+      public final active:Bool,
+      public final sequence:Int64,
+      public final timestampNs:Int64,
+      public final clockId:String,
+      public final edgePosition:Null<Float> = null,
+      public final closingEdges:Null<Int> = null,
       capturesEdges:Bool = false) {
     if (id == null || id == "" || (edgePosition != null
       && !Math.isFinite(edgePosition))) {
@@ -48,13 +41,6 @@ class HomingSwitchObservation {
       throw "Switch capture payload disagrees with its capability";
     }
     this.capturesEdges = capturesEdges;
-    this.id = id;
-    this.active = active;
-    this.edgePosition = edgePosition;
-    this.sequence = sequence;
-    this.timestampNs = timestampNs;
-    this.clockId = clockId;
-    this.closingEdges = closingEdges;
   }
 }
 
@@ -62,21 +48,17 @@ class HomingSwitchObservation {
 class HomingObservation {
   /** The whole endpoint has drained its stop and is stationary for calibration. */
   public final calibrationReady:Bool;
-  public final position:Float;
   /**
    * Coordinate held by the endpoint after its motion drains. Mechanical
    * following error remains in position; it must not change the reference.
    */
   public final setpointPosition:Float;
-  public final velocity:Float;
   public final switches:Array<HomingSwitchObservation>;
-  public final timestampNs:Int64;
-  public final clockId:String;
-  public function new(position:Float,
-      velocity:Float,
+  public function new(public final position:Float,
+      public final velocity:Float,
       switches:Array<HomingSwitchObservation>,
-      timestampNs:Int64,
-      clockId:String,
+      public final timestampNs:Int64,
+      public final clockId:String,
       calibrationReady:Bool = true,
       ?setpointPosition:Float) {
     if (!Math.isFinite(position) || !Math.isFinite(velocity) || switches == null
@@ -87,17 +69,13 @@ class HomingObservation {
       Int64.ofInt(0)) < 0 || clockId == null || clockId == "") {
       throw "Homing position requires a source clock";
     }
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (signal in switches) {
       if (signal == null || ids.exists(signal.id)) throw "Homing switch observations must be distinct";
       ids.set(signal.id, true);
     }
-    this.position = position;
     this.setpointPosition = setpointPosition ?? position;
-    this.velocity = velocity;
     this.switches = switches.copy();
-    this.timestampNs = timestampNs;
-    this.clockId = clockId;
     this.calibrationReady = calibrationReady;
   }
 }

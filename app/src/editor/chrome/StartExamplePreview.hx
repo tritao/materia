@@ -48,7 +48,7 @@ class StartExamplePreview {
 
   /** Screenshots by example or family id; null records one that is missing or failed to load, so it is tried once. */
   @:processWide("shipped pictures, which do not change during a run, on the editor's thread")
-  static final screenshots:Map<String, Null<Image>> = new Map();
+  static final screenshots:Map<String, Null<Image>> = Map();
   @:processWide("where the program ships its pictures, which cannot change, on the editor's thread")
   static var searched:Null<Array<String>> = null;
   @:processWide("one constant style sheet, made on the editor's thread")
@@ -81,30 +81,30 @@ class StartExamplePreview {
 
   /** `image` cropped to fill a rounded, bordered frame, as tall with its margin as a drawing. */
   public static function framed(image:Image, border:Color, cardWidth:Float):View {
-    var imageStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final imageStyle = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     // The card's button already names the example, so the image has no accessible name of its own.
-    var picture = new ScopedStyleSheet(imageRounding(), new ImageView(image, null, imageStyle, ImageFit.Cover));
+    final picture = ScopedStyleSheet(imageRounding(), ImageView(image, null, imageStyle, ImageFit.Cover));
     // An image paints over its own box's border, so the border is the frame showing around it.
-    var frameStyle = new LayoutStyle {
+    final frameStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.grow(),
-      padding = new Insets(FRAME_BORDER, FRAME_BORDER, FRAME_BORDER, FRAME_BORDER),
+      padding = Insets(FRAME_BORDER, FRAME_BORDER, FRAME_BORDER, FRAME_BORDER),
       background = border,
       radius = CornerRadii.all(FRAME_RADIUS)
     };
-    var style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.fixed(cardWidth),
       height = LayoutAxis.fixed(DRAWING_HEIGHT),
-      padding = new Insets(FRAME_MARGIN, FRAME_MARGIN, FRAME_MARGIN, 0.0)
+      padding = Insets(FRAME_MARGIN, FRAME_MARGIN, FRAME_MARGIN, 0.0)
     };
-    return new Column([new Keyed("frame", new Column([new Keyed("image", picture)], frameStyle))], style);
+    return Column([Keyed("frame", Column([Keyed("image", picture)], frameStyle))], style);
   }
 
   /** Rounds an image's corners to the inside of the frame; layout clips are rectangular. */
   static function imageRounding():StyleSheet {
-    var existing = roundedImages;
+    final existing = roundedImages;
     if (existing != null) return existing;
-    var sheet = new StyleSheet("start-example-preview");
+    final sheet = StyleSheet("start-example-preview");
     sheet.rule(StyleSelector.widget(ImageView.Kind),
       [StyleValue.mask(Mask.roundedRect(FRAME_RADIUS - FRAME_BORDER))]);
     roundedImages = sheet;
@@ -114,7 +114,7 @@ class StartExamplePreview {
   /** The screenshot named `id`, loaded the first time it is asked for. */
   static function screenshot(id:String):Null<Image> {
     if (screenshots.exists(id)) return screenshots.get(id);
-    var image = load(id);
+    final image = load(id);
     screenshots.set(id, image);
     return image;
   }
@@ -123,7 +123,7 @@ class StartExamplePreview {
   static function load(id:String):Null<Image> {
     for (extension in ["png", "jpg"]) {
       for (directory in directories()) {
-        var path = std.fs.Path.of(directory).join(id + "." + extension).toString();
+        final path = std.fs.Path.of(directory).join(id + "." + extension).toString();
         if (!std.fs.Files.metadata(path).isOk()) continue;
         try {
           return Image.loadFile(path, ImageFilter.Linear);
@@ -137,12 +137,12 @@ class StartExamplePreview {
 
   /** The directories screenshots may be in: the checkout's, the one beside the program, then the working directory's. */
   static function directories():Array<String> {
-    var known = searched;
+    final known = searched;
     if (known != null) return known;
-    var found = [RepositoryFiles.resolve(REPOSITORY_DIRECTORY)];
+    final found = [RepositoryFiles.resolve(REPOSITORY_DIRECTORY)];
     #if !wasm
     if (std.fs.Files.canonical(std.process.Environment.programPath().toString()) is Ok(program)) {
-      var beside = program.parent();
+      final beside = program.parent();
       if (beside != null) found.push(beside.join(INSTALLED_DIRECTORY).toString());
     }
     #end
@@ -152,12 +152,12 @@ class StartExamplePreview {
   }
 
   static function drawing(id:String, ink:Color, width:Float):View {
-    var style = new LayoutStyle {width = LayoutAxis.fixed(width), height = LayoutAxis.fixed(DRAWING_HEIGHT)};
-    return new CanvasView((canvas, geometry) -> {
-      var left = (width - DRAWING_WIDTH) * 0.5;
+    final style = LayoutStyle {width = LayoutAxis.fixed(width), height = LayoutAxis.fixed(DRAWING_HEIGHT)};
+    return CanvasView((canvas, geometry) -> {
+      final left = (width - DRAWING_WIDTH) * 0.5;
       // Outlines carry the silhouette; details are thinner so small features stay legible.
-      var outline = new PreviewPen(left);
-      var detail = new PreviewPen(left);
+      final outline = PreviewPen(left);
+      final detail = PreviewPen(left);
       draw(id, outline, detail);
       detail.stroke(canvas, ink, 1.25);
       outline.stroke(canvas, ink, 2.25);
@@ -254,8 +254,8 @@ class StartExamplePreview {
     o.line([38, 70, 128, 70]);
     for (row in 0...2) {
       for (column in 0...3) {
-        var x = 43.0 + column * 28.0;
-        var y = 22.0 + row * 30.0;
+        final x = 43.0 + column * 28.0;
+        final y = 22.0 + row * 30.0;
         d.line([x, y, x + 3, y + 15, x + 21, y + 15, x + 24, y], true);
         d.circle(x + 12, y - 6, 2);
       }
@@ -358,8 +358,8 @@ class StartExamplePreview {
     o.rect(103, 28, 20, 14);
     d.line([103, 34, 123, 34]);
     for (i in 0...3) {
-      var reach = 12.0 + i * 12.0;
-      var spread = 7.0 + i * 5.0;
+      final reach = 12.0 + i * 12.0;
+      final spread = 7.0 + i * 5.0;
       d.curve(123 + reach, 34 - spread, 128 + reach, 34, 123 + reach, 34 + spread * 0.5);
       d.curve(103 - reach, 34 - spread, 98 - reach, 34, 103 - reach, 34 + spread * 0.5);
     }
@@ -662,8 +662,8 @@ class StartExamplePreview {
   /** Two single-joint robots facing each other, their lidars sweeping the obstacle between them. */
   static function twoRobots(o:PreviewPen, d:PreviewPen):Void {
     for (side in [-1.0, 1.0]) {
-      var base = 113.0 + side * 78.0;
-      var head = 113.0 + side * 50.0;
+      final base = 113.0 + side * 78.0;
+      final head = 113.0 + side * 50.0;
       o.rect(base - 14, 62, 28, 18);
       o.arm([base, 54, head, 34], 6.0);
       for (y in [16.0, 28.0, 40.0, 52.0]) d.line([head - side * 9, 34, 113 + side * 17, y]);
@@ -738,10 +738,10 @@ class StartExamplePreview {
   /** Short rays around a welding arc. */
   static function spark(pen:PreviewPen, x:Float, y:Float):Void {
     for (i in 0...8) {
-      var angle = i * Math.PI / 4.0 + 0.3;
-      var reach = i % 2 == 0 ? 9.0 : 6.0;
-      var dx = Math.cos(angle);
-      var dy = Math.sin(angle);
+      final angle = i * Math.PI / 4.0 + 0.3;
+      final reach = i % 2 == 0 ? 9.0 : 6.0;
+      final dx = Math.cos(angle);
+      final dy = Math.sin(angle);
       pen.line([x + dx * 3, y + dy * 3, x + dx * reach, y + dy * reach]);
     }
   }
@@ -749,12 +749,9 @@ class StartExamplePreview {
 
 /** Collects the strokes of one line weight, shifted right by `left`. */
 private class PreviewPen {
-  final path:PathBuilder = new PathBuilder();
-  final left:Float;
+  final path:PathBuilder = PathBuilder();
 
-  public function new(left:Float) {
-    this.left = left;
-  }
+  public function new(final left:Float) {}
 
   /** Joins `points`, given as alternating x and y. */
   public function line(points:Array<Float>, closed:Bool = false):Void {
@@ -782,12 +779,12 @@ private class PreviewPen {
 
   /** A toothed wheel whose flanks run between the `root` and `tip` radii. */
   public function gear(x:Float, y:Float, root:Float, tip:Float, teeth:Int):Void {
-    var points:Array<Float> = [];
-    var pitch = 2.0 * Math.PI / teeth;
+    final points:Array<Float> = [];
+    final pitch = 2.0 * Math.PI / teeth;
     for (tooth in 0...teeth) {
       for (corner in 0...4) {
-        var angle = (tooth + corner * 0.25) * pitch;
-        var radius = corner == 0 || corner == 3 ? root : tip;
+        final angle = (tooth + corner * 0.25) * pitch;
+        final radius = corner == 0 || corner == 3 ? root : tip;
         points.push(x + Math.cos(angle) * radius);
         points.push(y + Math.sin(angle) * radius);
       }
@@ -801,14 +798,14 @@ private class PreviewPen {
     while (i < joints.length) {
       circle(joints[i], joints[i + 1], radius);
       if (i + 3 < joints.length) {
-        var dx = joints[i + 2] - joints[i];
-        var dy = joints[i + 3] - joints[i + 1];
-        var length = Math.sqrt(dx * dx + dy * dy);
+        final dx = joints[i + 2] - joints[i];
+        final dy = joints[i + 3] - joints[i + 1];
+        final length = Math.sqrt(dx * dx + dy * dy);
         // The edges meet each housing where it is `half` wide, so they never cross into it.
-        var half = radius * 0.65;
-        var inset = Math.sqrt(radius * radius - half * half);
-        var ux = dx / length;
-        var uy = dy / length;
+        final half = radius * 0.65;
+        final inset = Math.sqrt(radius * radius - half * half);
+        final ux = dx / length;
+        final uy = dy / length;
         for (side in [-half, half]) {
           line([
             joints[i] + ux * inset - uy * side,

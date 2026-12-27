@@ -24,13 +24,11 @@ class BlueprintBomOptions {
   public final supplyLines:Null<Map<String, String>>;
   public final includedOwners:Null<Map<String, String>>;
   public final excluded:Null<Array<String>>;
-  public final revision:String;
-  public final option:String;
-  public final maxDepth:Int;
 
   public function new(?registry:ComponentRegistry, ?host:Map<String, Value>, ?catalog:SupplyCatalog,
       ?supplyPlan:SupplyPlan, ?supplyLines:Map<String, String>, ?includedOwners:Map<String, String>,
-      ?excluded:Array<String>, revision:String = "", option:String = "default", maxDepth:Int = 16) {
+      ?excluded:Array<String>, public final revision:String = "", public final option:String = "default",
+      public final maxDepth:Int = 16) {
     this.registry = registry;
     this.host = host;
     this.catalog = catalog;
@@ -38,9 +36,6 @@ class BlueprintBomOptions {
     this.supplyLines = supplyLines;
     this.includedOwners = includedOwners;
     this.excluded = excluded;
-    this.revision = revision;
-    this.option = option;
-    this.maxDepth = maxDepth;
   }
 }
 
@@ -59,8 +54,8 @@ class BlueprintBomBridge {
   /** Reconciles a single evaluated `Blueprint` (recursing into `SubAssembly` children) into a `QuantityAccount`. */
   public static function fromBlueprint(bp:Blueprint, ?options:BlueprintBomOptions,
       rootPath:String = ""):Result<QuantityAccount, String> {
-    final opts = options ?? new BlueprintBomOptions();
-    final account = new QuantityAccount(opts.revision, opts.option);
+    final opts = options ?? BlueprintBomOptions();
+    final account = QuantityAccount(opts.revision, opts.option);
     final root = rootPath.trim() == "" ? bp.componentId : rootPath.trim();
     try ingestBlueprint(account, bp, root, opts);
     try account.verify();
@@ -70,8 +65,8 @@ class BlueprintBomBridge {
   /** Reconciles a batch of named `Blueprint` entries into one `QuantityAccount`, rejecting duplicate paths. */
   public static function fromBlueprints(entries:Array<BlueprintEntry>,
       ?options:BlueprintBomOptions):Result<QuantityAccount, String> {
-    final opts = options ?? new BlueprintBomOptions();
-    final account = new QuantityAccount(opts.revision, opts.option);
+    final opts = options ?? BlueprintBomOptions();
+    final account = QuantityAccount(opts.revision, opts.option);
     for (entry in entries) {
       try ingestBlueprint(account, entry.blueprint, entry.path, opts);
     }
@@ -86,12 +81,12 @@ class BlueprintBomBridge {
    * children) and reconciles them into a `QuantityAccount`.
    */
   public static function fromPlan(plan:Plan, ?options:BlueprintBomOptions):Result<QuantityAccount, String> {
-    final base = options ?? new BlueprintBomOptions();
+    final base = options ?? BlueprintBomOptions();
     final reg = base.registry ?? KitLockfile.defaultRegistry();
-    final opts = base.registry != null ? base : new BlueprintBomOptions(reg, base.host, base.catalog, base.supplyPlan,
+    final opts = base.registry != null ? base : BlueprintBomOptions(reg, base.host, base.catalog, base.supplyPlan,
       base.supplyLines, base.includedOwners, base.excluded, base.revision, base.option, base.maxDepth);
     final pins = try KitLockfile.pinsFromPlan(plan, base.registry);
-    final entries = [for (pin in pins) new BlueprintEntry(pin.id, pin.blueprint)];
+    final entries = [for (pin in pins) BlueprintEntry(pin.id, pin.blueprint)];
     return fromBlueprints(entries, opts);
   }
 
@@ -101,8 +96,8 @@ class BlueprintBomBridge {
    */
   public static function fromAssembly(assembly:EvaluatedAssembly,
       ?options:BlueprintBomOptions):Result<QuantityAccount, String> {
-    final opts = options ?? new BlueprintBomOptions();
-    final account = new QuantityAccount(opts.revision, opts.option);
+    final opts = options ?? BlueprintBomOptions();
+    final account = QuantityAccount(opts.revision, opts.option);
     final root = sanitizeSegment(assembly.name);
 
     final sortedResolved = [for (occ in assembly.resolved) occ];
@@ -111,11 +106,11 @@ class BlueprintBomBridge {
       final occPath = root + "/" + occ.id;
       final bp = occ.blueprint;
       if (bp == null) {
-        try account.add(new AccountedItem(occPath, '${occ.componentId}@${occ.version}',
-          new MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
+        try account.add(AccountedItem(occPath, '${occ.componentId}@${occ.version}',
+          MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
         continue;
       }
-      final childOpts = occ.resolvedHost.keys().hasNext() ? new BlueprintBomOptions(opts.registry, occ.resolvedHost,
+      final childOpts = occ.resolvedHost.keys().hasNext() ? BlueprintBomOptions(opts.registry, occ.resolvedHost,
         opts.catalog, opts.supplyPlan, opts.supplyLines, opts.includedOwners, opts.excluded, opts.revision, opts.option,
         opts.maxDepth) : opts;
       try ingestBlueprint(account, bp, occPath, childOpts);
@@ -126,7 +121,7 @@ class BlueprintBomBridge {
     for (u in sortedUnresolved) {
       final occPath = root + "/" + u.id;
       final label = u.componentId ?? u.label;
-      try account.add(new AccountedItem(occPath, label, new MeasuredQuantity(1, "unit", QuantityBasis.Net),
+      try account.add(AccountedItem(occPath, label, MeasuredQuantity(1, "unit", QuantityBasis.Net),
         SupplyStatus.Unresolved));
     }
 
@@ -140,7 +135,7 @@ class BlueprintBomBridge {
       ?options:BlueprintBomOptions):Result<Void, String> {
     final cleanPath = path.trim();
     if (cleanPath == "") return Err("Blueprint physical path must not be empty");
-    final opts = options ?? new BlueprintBomOptions();
+    final opts = options ?? BlueprintBomOptions();
     if (opts.maxDepth < 1) return Err("BlueprintBomOptions.maxDepth must be positive");
     final stack = [bp.componentId + "@" + bp.version];
     return ingestBlueprintRec(account, bp, cleanPath, opts, 0, stack);
@@ -149,9 +144,9 @@ class BlueprintBomBridge {
   /** Ingests ADR-006 `AssemblyBomItem` entries into an existing `QuantityAccount`. */
   public static function ingestBomItems(account:QuantityAccount, items:ReadonlyArray<AssemblyBomItem>,
       ?options:BlueprintBomOptions, prefix:String = "bom"):Result<Void, String> {
-    final opts = options ?? new BlueprintBomOptions();
+    final opts = options ?? BlueprintBomOptions();
     final cleanPrefix = prefix.trim() == "" ? "bom" : prefix.trim();
-    final anonCounts = new Map<String, Int>();
+    final anonCounts = Map<String, Int>();
     for (item in items) {
       final ownerSeg = (item.forOccurrence != null && item.forOccurrence.trim() != "")
         ? cleanPrefix + "/" + item.forOccurrence.trim() + "/bom"
@@ -169,7 +164,7 @@ class BlueprintBomBridge {
       final label = item.description.trim() != "" ? item.description.trim() : item.partNumber;
       final basis = item.category.trim().toLowerCase() == "lot" ? QuantityBasis.Lot : QuantityBasis.Net;
       final status = resolveStatus(path, item.partNumber, item.category, opts);
-      try account.add(new AccountedItem(path, label, new MeasuredQuantity(item.quantity, unit, basis), status));
+      try account.add(AccountedItem(path, label, MeasuredQuantity(item.quantity, unit, basis), status));
     }
     return Ok();
   }
@@ -201,15 +196,15 @@ class BlueprintBomBridge {
         try addOpeningScheduleItem(account, bp, openingFacet, nodePath, opts);
       } else {
         final status = resolveStatus(nodePath, null, bp.componentId, opts);
-        try account.add(new AccountedItem(nodePath, bp.componentId,
-          new MeasuredQuantity(1, "unit", QuantityBasis.Net), status));
+        try account.add(AccountedItem(nodePath, bp.componentId,
+          MeasuredQuantity(1, "unit", QuantityBasis.Net), status));
       }
     }
 
     if (bp.body is SubAssembly(children)) {
       if (depth >= opts.maxDepth)
         return Err('SubAssembly nesting exceeds maxDepth (${opts.maxDepth}) at "$nodePath"');
-      final seenIds = new Map<String, Bool>();
+      final seenIds = Map<String, Bool>();
       final ordered = [for (child in children) child];
       ordered.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       for (child in ordered) {
@@ -223,26 +218,26 @@ class BlueprintBomBridge {
           return Err('Cyclic SubAssembly reference "$childKey" at "$childPath"');
         final reg = opts.registry;
         if (reg == null) {
-          try account.add(new AccountedItem(childPath, childKey,
-            new MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
+          try account.add(AccountedItem(childPath, childKey,
+            MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
           continue;
         }
         final versionPin = child.version.trim() != "" ? child.version : null;
         switch reg.resolve(child.componentId, versionPin) {
           case Ok(desc):
-            final hostMap = opts.host ?? new Map<String, Value>();
+            final hostMap = opts.host ?? Map<String, Value>();
             switch desc.build(child.inputs, hostMap) {
               case Ok(childBp):
                 final nextStack = stack.copy();
                 nextStack.push(childKey);
                 try ingestBlueprintRec(account, childBp, childPath, opts, depth + 1, nextStack);
               case Err(_):
-                try account.add(new AccountedItem(childPath, childKey,
-                  new MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
+                try account.add(AccountedItem(childPath, childKey,
+                  MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
             }
           case Err(_):
-            try account.add(new AccountedItem(childPath, childKey,
-              new MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
+            try account.add(AccountedItem(childPath, childKey,
+              MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
         }
       }
     }
@@ -270,7 +265,7 @@ class BlueprintBomBridge {
     final lossAllowance = facetBool(facet, "lossAllowance") ?? false;
     final appliesTo = facetText(facet, "appliesTo") ?? "";
     final status = try facetStatus(facet, path, partNumber, bp.componentId, opts);
-    return account.add(new AccountedItem(path, label, new MeasuredQuantity(quantity, unit, basis), status,
+    return account.add(AccountedItem(path, label, MeasuredQuantity(quantity, unit, basis), status,
       lossAllowance, appliesTo));
   }
 
@@ -285,7 +280,7 @@ class BlueprintBomBridge {
     final openingKey = '${kind}_${opKey}_${width}x${height}';
     final label = finish != "" ? '${kind} ${width}x${height} ($opRaw, $finish)' : '${kind} ${width}x${height} ($opRaw)';
     final status = resolveStatus(path, openingKey, bp.componentId, opts);
-    return account.add(new AccountedItem(path, label, new MeasuredQuantity(1, "unit", QuantityBasis.Net), status));
+    return account.add(AccountedItem(path, label, MeasuredQuantity(1, "unit", QuantityBasis.Net), status));
   }
 
   static function facetStatus(facet:BlueprintFacet, path:String, partNumber:Null<String>, componentId:String,
@@ -431,7 +426,7 @@ class BlueprintBomBridge {
   static function sanitizeSegment(text:String):String {
     final trimmed = text.trim();
     if (trimmed == "") return "assembly";
-    final out = new std.text.StringBuilder();
+    final out = std.text.StringBuilder();
     for (c in trimmed.codePoints()) {
       final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)
         || (c >= "A".code && c <= "Z".code) || c == "_".code || c == "-".code || c == ".".code;

@@ -2,12 +2,11 @@ package materia.automation.facility;
 
 /** Identified slot with a pose relative to its rack, and optionally the size of what it holds. */
 class RackSlot {
-  public final id:String;
   public final pose:RackSlotPose;
   /** Half the extents (x, y, z) of the item kept here, or null when the facility does not say. */
   public final itemHalfExtents:Null<Array<Float>>;
 
-  public function new(id:String, pose:RackSlotPose, ?itemHalfExtents:Array<Float>) {
+  public function new(public final id:String, pose:RackSlotPose, ?itemHalfExtents:Array<Float>) {
     if (id == null || id == "" || pose == null) throw "Rack slot requires an ID and relative pose";
     if (itemHalfExtents != null) {
       if (itemHalfExtents.length != 3) throw "Rack slot item extents need x, y, and z";
@@ -18,8 +17,7 @@ class RackSlot {
         }
       }
     }
-    this.id = id;
-    this.pose = new RackSlotPose(pose.x, pose.y, pose.z, pose.yaw);
+    this.pose = RackSlotPose(pose.x, pose.y, pose.z, pose.yaw);
     this.itemHalfExtents = itemHalfExtents?.copy();
   }
 }

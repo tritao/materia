@@ -81,8 +81,8 @@ class FloorPlanState implements Observable implements Disposable {
   public var drag:Null<FloorPlanEdit>;
   public var dimension:Null<DimensionEdit>;
   public var cutAt:Null<Int>;
-  public final pending = new PlanPreview();
-  public final surface = new DrawingSurface();
+  public final pending = PlanPreview();
+  public final surface = DrawingSurface();
   @:unobservable public var panButton:Int = -1;
   @:unobservable public var panX:Float = 0;
   @:unobservable public var panY:Float = 0;
@@ -94,17 +94,12 @@ class FloorPlanState implements Observable implements Disposable {
 }
 
 struct FloorPlanView implements Stateful<FloorPlanState> {
-  public static final Kind = new StyleType("architecture-floor-plan");
-  final editor:ArchitectureSession;
-  final scene:EditorScene;
+  public static final Kind = StyleType("architecture-floor-plan");
 
-  public function new(editor:ArchitectureSession, scene:EditorScene) {
-    this.editor = editor;
-    this.scene = scene;
-  }
+  public function new(final editor:ArchitectureSession, final scene:EditorScene) {}
 
   public function kind():StyleType return Kind;
-  public function createState(context:BuildContext):FloorPlanState return new FloorPlanState();
+  public function createState(context:BuildContext):FloorPlanState return FloorPlanState();
 
   function planSelection():String {
     final id = scene.selectedId;
@@ -131,9 +126,10 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
 
   function pickHandle(frame:PlanFrame, room:Null<Space>, x:Float, y:Float):Null<PlanHandleHit> {
     for (p in PlanHandles.polygonCorners(frame.level, planSelection())) {
-      final sx = frame.x(p.x), sy = frame.y(p.y);
+      final sx = frame.x(p.x);
+      final sy = frame.y(p.y);
       if (Math.abs(x - sx) <= 9 && Math.abs(y - sy) <= 9)
-        return {rect: new Rect(sx - 7, sy - 7, 14, 14), feature: PolygonCorner(p)};
+        return {rect: Rect(sx - 7, sy - 7, 14, 14), feature: PolygonCorner(p)};
     }
     for (wall in frame.level.walls) {
       if (wall.independent() && scene.selectedId == "hxon:" + wall.id) {
@@ -141,7 +137,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
           final sx = frame.x(finish ? wall.endX() : wall.x);
           final sy = frame.y(finish ? wall.endY() : wall.y);
           if (Math.abs(x - sx) <= 9 && Math.abs(y - sy) <= 9)
-            return {rect: new Rect(sx - 7, sy - 7, 14, 14), feature: WallBaseline(wall, finish)};
+            return {rect: Rect(sx - 7, sy - 7, 14, 14), feature: WallBaseline(wall, finish)};
         }
       }
       for (cut in wall.openings) {
@@ -154,7 +150,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
             final px = frame.x(wall.x + (wall.vertical ? 0 : along)) + (wall.vertical ? 0 : shift);
             final py = frame.y(wall.y + (wall.vertical ? along : 0)) - (wall.vertical ? shift : 0);
             if (Math.abs(px - x) <= 8 && Math.abs(py - y) <= 8)
-              return {rect: new Rect(px - 6, py - 6, 12, 12), feature: Aperture(wall, cut, finish)};
+              return {rect: Rect(px - 6, py - 6, 12, 12), feature: Aperture(wall, cut, finish)};
           }
         }
       }
@@ -207,7 +203,8 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
 
   function hoverSelection(state:FloorPlanState, frame:PlanFrame, x:Float, y:Float):Void {
     final level = frame.level;
-    final wx = frame.view.worldX(x), wy = frame.view.worldY(y);
+    final wx = frame.view.worldX(x);
+    final wy = frame.view.worldY(y);
     final grip = editor.draft == editor.accepted ? StairGrip.pick(editor.plan, frame, scene.selectedId, x, y) : null;
     if (grip != null) {
       state.clearHover();
@@ -271,10 +268,10 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
   }
 
   public function body(context:BuildContext, state:FloorPlanState):ViewRoot {
-    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     final node = context.createNode(context.rootId("plan"), LayoutVisualKind.Custom, style);
     node.focusable = true;
-    node.semantics = new Semantics(AccessibilityRole.Image, "2D floor plan");
+    node.semantics = Semantics(AccessibilityRole.Image, "2D floor plan");
     final gesture = state.drag;
     node.cursor = gesture == null ? (editor.tool == "Select" ? state.cursor : null) : switch gesture.feature {
       case PolygonCorner(_): CursorShape.Move;
@@ -324,7 +321,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       final p = bounds.viewportToLayout(event.x, event.y);
       final x = p.x - bounds.x, y = p.y - bounds.y;
       final level = editor.plan.levels[editor.floorIndex];
-      final frame = new PlanFrame(level, bounds.width, bounds.height - 30, camera, editor.basis,
+      final frame = PlanFrame(level, bounds.width, bounds.height - 30, camera, editor.basis,
         editor.referenceFloor(), editor.plan.building.columns,
         editor.tool == "Terrain" || editor.tool == "Place" ? editor.plan.building.terrain : null,
         editor.tool == "Place", editor.guides.onFloor(level.id));
@@ -378,8 +375,8 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         if (!remove) group.toggle(id);
         editor.reportPreviewError("");
         group.resetDistance();
-        state.groupDrag = new FloorGroupDrag(new archkit.DraftVector(),
-          new archkit.TransformSnap(level, group.ids, group.copy, group.mirror, group.turns, group.alignment,
+        state.groupDrag = FloorGroupDrag(archkit.DraftVector(),
+          archkit.TransformSnap(level, group.ids, group.copy, group.mirror, group.turns, group.alignment,
           group.array ? editor.plan : null),
           group,
           id,
@@ -466,7 +463,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
             editor.reportPreviewError("Choose a different corner");
           }
           else {
-            editor.ringDraft = pts.concat([new terrainkit.Terrain.Vertex(u, v, 0)]);
+            editor.ringDraft = pts.concat([terrainkit.Terrain.Vertex(u, v, 0)]);
             editor.reportPreviewError("");
           }
           return;
@@ -598,7 +595,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         } else if (editor.tool == "Room" || editor.tool == "Extend" || editor.tool == "Stair"
           || editor.tool == "Partition" || editor.tool == "Wall") {
           final stroke = wallPreview != null && wallPreview.matchesWall(editor, frame)
-            ? wallPreview : new PlanCreation(editor, frame, x, y);
+            ? wallPreview : PlanCreation(editor, frame, x, y);
           if (stroke.tool == "Wall") stroke.move(x, y, event.modifiers.contains(UiModifier.Shift));
           state.creation = stroke;
           event.capturePointer();
@@ -722,13 +719,14 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
           return;
         }
         final p = bounds.viewportToLayout(event.x, event.y);
-        final x = p.x - bounds.x, y = p.y - bounds.y;
+        final x = p.x - bounds.x;
+        final y = p.y - bounds.y;
         if (Math.abs(x - box.x) < 3 && Math.abs(y - box.y) < 3) {
           state.box = null;
           return;
         }
         final view = box.frame.view;
-        final window = new archkit.TransformBox(view.worldX(box.x), view.worldY(box.y), view.worldX(x), view.worldY(y));
+        final window = archkit.TransformBox(view.worldX(box.x), view.worldY(box.y), view.worldX(x), view.worldY(y));
         final selectionLevel = box.frame.level;
         final hits = window.select(editor.plan, selectionLevel);
         final ids = box.selection.ids;
@@ -744,7 +742,8 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
           state.clearTransformGesture();
           return;
         }
-        final dx = event.x - group.x, dy = group.y - event.y;
+        final dx = event.x - group.x;
+        final dy = group.y - event.y;
         if (!group.moved && dx * dx + dy * dy < 9) return;
         group.moved = true;
         final v = group.vector;
@@ -775,7 +774,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       }
       if (editor.tool == "Section") {
         final pos = bounds.viewportToLayout(event.x, event.y);
-        final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
+        final frame = PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
           camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns,
           editor.tool == "Terrain" ? editor.plan.building.terrain : null);
         state.cutAt = editor.section.coordinate(frame.view.worldX(pos.x - bounds.x),
@@ -791,7 +790,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       if (edit == null) {
         if (editor.tool == "Walls") {
           final pos = bounds.viewportToLayout(event.x, event.y);
-          final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
+          final frame = PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
             camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns);
           editor.wallTools.point(editor, frame, pos.x - bounds.x, pos.y - bounds.y, false);
           return;
@@ -807,7 +806,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         }
         if ((editor.tool == "Door" || editor.tool == "Window") && editor.draft == editor.accepted) {
           final point = bounds.viewportToLayout(event.x, event.y);
-          final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
+          final frame = PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
             camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns,
             null, false, editor.guides.onFloor(editor.plan.levels[editor.floorIndex].id));
           final entry = state.dimension;
@@ -828,7 +827,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         }
         if (editor.tool == "Select" && state.dimension == null) {
           final point = bounds.viewportToLayout(event.x, event.y);
-          final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
+          final frame = PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
             camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns,
             editor.tool == "Terrain" ? editor.plan.building.terrain : null);
           if (point.y - bounds.y < bounds.height - 30) {
@@ -843,12 +842,12 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
         }
         if (editor.tool == "Wall" && editor.wallStart != null) {
           final point = bounds.viewportToLayout(event.x, event.y);
-          final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
+          final frame = PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
             camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns,
             null, false, editor.guides.onFloor(editor.plan.levels[editor.floorIndex].id));
           final hover = state.hover;
           final stroke = hover != null && hover.matchesWall(editor, frame)
-            ? hover : new PlanCreation(editor, frame, point.x - bounds.x, point.y - bounds.y);
+            ? hover : PlanCreation(editor, frame, point.x - bounds.x, point.y - bounds.y);
           stroke.move(point.x - bounds.x, point.y - bounds.y, event.modifiers.contains(UiModifier.Shift));
           state.hover = stroke;
         }
@@ -1092,7 +1091,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       ? pending : null;
     final plan = entry != null ? entry.preview : drag?.preview ?? editor.plan;
     final level = plan.levels[editor.floorIndex];
-    final frame = drag?.frame ?? new PlanFrame(level, width, height - 30, editor.camera, editor.basis,
+    final frame = drag?.frame ?? PlanFrame(level, width, height - 30, editor.camera, editor.basis,
       editor.referenceFloor(), editor.plan.building.columns,
       editor.tool == "Terrain" || editor.tool == "Place" ? editor.plan.building.terrain : null,
       editor.tool == "Place", editor.guides.onFloor(level.id));
@@ -1110,7 +1109,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       frame.view.scale) : null;
     final movingTag = state.tagDrag;
     final box = editor.tool == "Transform" && state.groupBox?.selection == editor.groupEdit ? state.box : null;
-    final renderer = new FloorPlanRenderer(surface, canvas, fonts, t, {
+    final renderer = FloorPlanRenderer(surface, canvas, fonts, t, {
       plan: plan, level: level, frame: frame, active: active, drag: drag, entry: entry,
       wallTools: editor.wallTools,
       guideTarget: (editor.tool == "Guides"
@@ -1119,7 +1118,7 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
       selectionBox: box,
       transformSnap: editor.groupEdit.typedPreview()
         ?? (state.groupDrag?.selection == editor.groupEdit ? state.groupSnap : null),
-      transform: box != null ? new archkit.PlanTransform(level, state.boxIds, 0, 0, false, "")
+      transform: box != null ? archkit.PlanTransform(level, state.boxIds, 0, 0, false, "")
         : editor.tool == "Transform" ? editor.groupEdit.preview(level, editor.plan) : null,
       opening: editor.tool == "Select" ? PlanOpening.selected(level, planSelection(), drag)
         : entry == null ? state.currentPlacement(editor) : null,
@@ -1149,12 +1148,12 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
     if (editor.tool == "Section") {
       final cut = editor.section;
       final at = state.cutAt ?? cut.offset;
-      final mark = new projectkit.drawing.DrawingSnap.SnapTarget(at, cut.alongX ? frame.west : frame.south, Alignment);
+      final mark = projectkit.drawing.DrawingSnap.SnapTarget(at, cut.alongX ? frame.west : frame.south, Alignment);
       canvas.save();
-      canvas.clip(new Rect(0, 0, width, height - 30));
+      canvas.clip(Rect(0, 0, width, height - 30));
       surface.guide(canvas, frame.view, mark, !cut.alongX, width, height - 30, t.accent);
       canvas.restore();
-      canvas.fillRect(new Rect(0, height - 30, width, 30), t.surfaceSunken);
+      canvas.fillRect(Rect(0, height - 30, width, 30), t.surfaceSunken);
       surface.label(canvas, fonts, cut.error == "" ? cut.plane(at) + "   ·   Click to cut" : cut.error,
         width / 2, height - 14, width - 8, cut.error == "" ? t.accent : t.danger);
     }
@@ -1162,25 +1161,10 @@ struct FloorPlanView implements Stateful<FloorPlanState> {
 }
 
 private class FloorGroupDrag {
-  public final vector:archkit.DraftVector;
-  public final targets:archkit.TransformSnap;
-  public final selection:TransformSelection;
-  public final id:String;
-  public final x:Float;
-  public final y:Float;
-  public final scale:Float;
-  public final remove:Bool;
   public var moved:Bool = false;
 
-  public function new(vector:archkit.DraftVector, targets:archkit.TransformSnap, selection:TransformSelection,
-      id:String, x:Float, y:Float, scale:Float, remove:Bool) {
-    this.vector = vector;
-    this.targets = targets;
-    this.selection = selection;
-    this.id = id;
-    this.x = x;
-    this.y = y;
-    this.scale = scale;
-    this.remove = remove;
-  }
+  public function new(public final vector:archkit.DraftVector, public final targets:archkit.TransformSnap,
+      public final selection:TransformSelection,
+      public final id:String, public final x:Float, public final y:Float, public final scale:Float,
+      public final remove:Bool) {}
 }

@@ -33,9 +33,9 @@ class SheetSnap {
       final tr:ViewportTransform = trMaybe;
       if (includeViewport != null && !includeViewport(vp)) continue;
 
-      final seenVerts = new Map<String, Bool>();
-      final seenMids = new Map<String, Bool>();
-      final seenCircles = new Map<String, Bool>();
+      final seenVerts = Map<String, Bool>();
+      final seenMids = Map<String, Bool>();
+      final seenCircles = Map<String, Bool>();
       final visibleModelSegs:Array<{x1:Float, y1:Float, x2:Float, y2:Float}> = [];
       final scaleFactor = tr.scaleFactor > 1e-9 ? tr.scaleFactor : 1.0;
 
@@ -45,20 +45,23 @@ class SheetSnap {
         final k = '${Math.fround(mx * 100.0)},${Math.fround(my * 100.0)}';
         if (seenVerts.exists(k)) return;
         seenVerts.set(k, true);
-        targets.push(new SheetSnapTarget(vp.id, "vertex", mx, my, vp.x + lx, vp.y + ly));
+        targets.push(SheetSnapTarget(vp.id, "vertex", mx, my, vp.x + lx, vp.y + ly));
       }
 
       function addMidpoint(lx1:Float, ly1:Float, lx2:Float, ly2:Float):Void {
-        final mx1 = tr.modelX(lx1), my1 = tr.modelY(ly1);
-        final mx2 = tr.modelX(lx2), my2 = tr.modelY(ly2);
-        final dx = mx2 - mx1, dy = my2 - my1;
+        final mx1 = tr.modelX(lx1);
+        final my1 = tr.modelY(ly1);
+        final mx2 = tr.modelX(lx2);
+        final my2 = tr.modelY(ly2);
+        final dx = mx2 - mx1;
+        final dy = my2 - my1;
         if (dx * dx + dy * dy < 16.0) return;
         final mx = (mx1 + mx2) * 0.5;
         final my = (my1 + my2) * 0.5;
         final k = '${Math.fround(mx * 100.0)},${Math.fround(my * 100.0)}';
         if (seenMids.exists(k)) return;
         seenMids.set(k, true);
-        targets.push(new SheetSnapTarget(vp.id, "midpoint", mx, my, vp.x + (lx1 + lx2) * 0.5,
+        targets.push(SheetSnapTarget(vp.id, "midpoint", mx, my, vp.x + (lx1 + lx2) * 0.5,
           vp.y + (ly1 + ly2) * 0.5));
       }
 
@@ -69,7 +72,7 @@ class SheetSnap {
         seenCircles.set(k, true);
         final px = vp.x + tr.localX(mcx);
         final py = vp.y + tr.localY(mcy);
-        targets.push(new SheetSnapTarget(vp.id, "circle", mcx, mcy, px, py, rModel, rModel * scaleFactor));
+        targets.push(SheetSnapTarget(vp.id, "circle", mcx, mcy, px, py, rModel, rModel * scaleFactor));
       }
 
       for (index in 0...vp.marks.length) {
@@ -77,15 +80,20 @@ class SheetSnap {
         switch vp.marks[index] {
           case Line(x1, y1, x2, y2, _, _):
             if (isCaptionRule(vp, x1, y1, x2, y2)) continue;
-            final mx1 = tr.modelX(x1), my1 = tr.modelY(y1);
-            final mx2 = tr.modelX(x2), my2 = tr.modelY(y2);
+            final mx1 = tr.modelX(x1);
+            final my1 = tr.modelY(y1);
+            final mx2 = tr.modelX(x2);
+            final my2 = tr.modelY(y2);
             visibleModelSegs.push({x1: mx1, y1: my1, x2: mx2, y2: my2});
             addVertex(x1, y1);
             addVertex(x2, y2);
             addMidpoint(x1, y1, x2, y2);
           case Box(bx, by, bw, bh, _, _):
             if (bw <= 1e-5 || bh <= 1e-5) continue;
-            final x1 = bx, y1 = by, x2 = bx + bw, y2 = by + bh;
+            final x1 = bx;
+            final y1 = by;
+            final x2 = bx + bw;
+            final y2 = by + bh;
             addVertex(x1, y1);
             addVertex(x2, y1);
             addVertex(x2, y2);
@@ -136,7 +144,8 @@ class SheetSnap {
     var bestDist = maxPaperRadiusMm;
     for (t in targets) {
       if (viewId != null && t.viewId != viewId) continue;
-      final dx = t.paperX - paperX, dy = t.paperY - paperY;
+      final dx = t.paperX - paperX;
+      final dy = t.paperY - paperY;
       final d = Math.sqrt(dx * dx + dy * dy);
       if (d <= maxPaperRadiusMm && (best == null || d < bestDist)) {
         bestDist = d;
@@ -153,7 +162,8 @@ class SheetSnap {
     var bestDist = maxPaperRadiusMm;
     for (t in targets) {
       if (t.kind != "circle") continue;
-      final dx = t.paperX - paperX, dy = t.paperY - paperY;
+      final dx = t.paperX - paperX;
+      final dy = t.paperY - paperY;
       final centerDist = Math.sqrt(dx * dx + dy * dy);
       final d = t.radiusPaper > 0.0 ? Math.min(centerDist, Math.abs(centerDist - t.radiusPaper)) : centerDist;
       if (d <= maxPaperRadiusMm
@@ -172,7 +182,7 @@ class SheetSnap {
     cy:Float,
     r:Float
   }> {
-    final adj = new Map<String, Array<{x:Float, y:Float, ox:Float, oy:Float}>>();
+    final adj = Map<String, Array<{x:Float, y:Float, ox:Float, oy:Float}>>();
     function key(x:Float, y:Float):String return '${Math.fround(x * 1000.0)},${Math.fround(y * 1000.0)}';
     function addEdge(ax:Float, ay:Float, bx:Float, by:Float):Void {
       final k = key(ax, ay);
@@ -191,7 +201,7 @@ class SheetSnap {
       addEdge(s.x2, s.y2, s.x1, s.y1);
     }
 
-    final candidates = new Map<String, {cx:Float, cy:Float, r:Float, votes:Int}>();
+    final candidates = Map<String, {cx:Float, cy:Float, r:Float, votes:Int}>();
     for (neighbors in adj) {
       if (neighbors.length != 2) continue;
       final p1 = neighbors[0];

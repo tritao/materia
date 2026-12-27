@@ -14,11 +14,13 @@ class SheetMachiningTests {
     if (!ok) throw label;
   }
   static function part(id:String):materia.project.SceneArtifact.SceneArtifactPart {
-    var p = Bytes.alloc(96), n = Bytes.alloc(96), ix = Bytes.alloc(48);
+    final p = Bytes.alloc(96);
+    final n = Bytes.alloc(96);
+    final ix = Bytes.alloc(48);
     p.setDouble(24, 1);
     p.setDouble(56, 1);
     p.setDouble(88, 1);
-    var indices = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+    final indices = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
     for (i in 0...indices.length) ix.setInt32(i * 4, indices[i]);
     return {
       id: id,
@@ -35,9 +37,9 @@ class SheetMachiningTests {
     };
   }
   public static function main():Void {
-    var f = AssemblyFrames.identity();
-    var source = Bytes.ofString("G55\nG0 X10\nM2\n");
-    var job:materia.project.SceneArtifact.SceneArtifactMachining = {
+    final f = AssemblyFrames.identity();
+    final source = Bytes.ofString("G55\nG0 X10\nM2\n");
+    final job:materia.project.SceneArtifact.SceneArtifactMachining = {
       programFile: "programs/doors.nc",
       programSha256: SceneArtifactProgram.digest(source),
       axes: ["x", "y", "z"],
@@ -54,7 +56,7 @@ class SheetMachiningTests {
       stocks: ["blank"],
       targets: [{id: "door", part: "finished", stock: "blank", position: [0.1, 0.2, 0.3], angle: Math.PI / 2}]
     };
-    var artifact:materia.project.SceneArtifact.SceneArtifactData = {
+    final artifact:materia.project.SceneArtifact.SceneArtifactData = {
       lengthUnit: "mm",
       metresPerUnit: 0.001,
       parts: [part("raw"), part("finished")],
@@ -69,7 +71,7 @@ class SheetMachiningTests {
       }
     };
     var requested = "";
-    var loaded = @:privateAccess ProjectArtifactLoader.machiningJob(artifact, [], 0.001, p -> {
+    final loaded = @:privateAccess ProjectArtifactLoader.machiningJob(artifact, [], 0.001, p -> {
       requested = p;
       return source;
     });
@@ -79,7 +81,7 @@ class SheetMachiningTests {
     check(Present.of(loaded.workOffsets)[0].number == 55 && Present.of(loaded.workOffsets)[0].offset[1] == 0.2
       && loaded.stockSpacing == 0.001,
       "work offsets and stock pitch reach the CNC job");
-    var target = Present.of(loaded.targets)[0];
+    final target = Present.of(loaded.targets)[0];
     check(target.id == "door" && target.stock == "blank", "per-part identity and stock association survive loading");
     var found = false;
     for (i in 0...(target.positions.length / 3).toInt()) {

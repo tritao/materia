@@ -20,9 +20,9 @@ class CastingSourceRegions {
   static inline final RULE = "casting.source.box-geometry";
 
   public static function derive(document:ToolingDocument):CastingBoxRegions {
-    var d = materia.tooling.ToolingCodec.copy(document);
-    var checks = CastingBoxSupport.check(d.input, RULE);
-    var fingerprint = materia.tooling.ToolingCodec.documentFingerprint(d);
+    final d = materia.tooling.ToolingCodec.copy(document);
+    final checks = CastingBoxSupport.check(d.input, RULE);
+    final fingerprint = materia.tooling.ToolingCodec.documentFingerprint(d);
     if (checks.any(check -> check.status
       == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported)) {
       return {
@@ -57,12 +57,12 @@ class CastingSourceRegions {
         box.height,
         F.compose(d.setup.sourceToMold, F.translation(box.x + box.width / 2, box.y + box.depth / 2, box.z)));
     }
-    var envelope:CastingCavities.FinishedCastingCavity = {
+    final envelope:CastingCavities.FinishedCastingCavity = {
       featureId: d.input.id,
       geometry: CastingCavities.FinishedCavityGeometry.Prisms(d.input.envelope)
     };
-    var body:Array<MoldBox> = [];
-    var boundaries:Array<FillBoundary> = [];
+    final body:Array<MoldBox> = [];
+    final boundaries:Array<FillBoundary> = [];
     for (box in CastingCavities.boxes(envelope)) body.push(placed(box));
     for (cavity in CastingCavities.derive(d.input.envelope,
       d.input.features)) {

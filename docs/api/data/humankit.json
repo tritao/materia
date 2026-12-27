@@ -7,7 +7,7 @@
     {
      "name": "CapsulePlacement",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/CapsulePlacement.hx",
+     "file": "sim/humankit/src/humankit/CapsulePlacement.hx",
      "doc": "Where one proxy capsule is: its centre and a rotation taking +Z to its axis (x, y, z, w).",
      "fields": [
       {
@@ -32,7 +32,7 @@
     {
      "name": "FootHold",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/FootHold.hx",
+     "file": "sim/humankit/src/humankit/FootHold.hx",
      "doc": "While the idle pose shows (standing, and the fade into and out of a walk), the feet are held where they stand:\nthe idle pose keeps its feet still relative to the body, so a body that starts to move drags them, and one that\nlowers or rises slides them. Each foot is reached for at the spot it had when the hold began, with a hold that\ncomes in and goes out smoothly; in a steady walk the gait already keeps a planted foot still. Only a character whose\nlegs are IK chains can hold its feet.",
      "fields": [
       {
@@ -63,15 +63,9 @@
     {
      "name": "HumanAttachment",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanCharacter.hx",
+     "file": "sim/humankit/src/humankit/HumanCharacter.hx",
      "doc": "A rigid object carried by a bone, such as a tool in a hand.",
      "fields": [
-      {
-       "name": "bone",
-       "kind": "var",
-       "signature": ":HumanBone",
-       "final": true
-      },
       {
        "name": "node",
        "kind": "var",
@@ -84,6 +78,12 @@
        "kind": "var",
        "signature": ":Array<Float>",
        "doc": "Transform of the prop in the bone's frame."
+      },
+      {
+       "name": "bone",
+       "kind": "var",
+       "signature": ":HumanBone",
+       "final": true
       },
       {
        "name": "instance",
@@ -107,15 +107,9 @@
     {
      "name": "HumanBody",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanBody.hx",
+     "file": "sim/humankit/src/humankit/HumanBody.hx",
      "doc": "Animation and locomotion state shared by every action in a worker's job.\n\nThe body is what actions talk to: where it stands, which limbs reach or carry, how the hands\ngrip, how far the upper body leans. Each limb keeps its own small state machine\n(`LimbControl`); the body steps them, solves wrist goals against the animated pose, and turns\nthe tuning in `HumanPosture` into the pose. See BODY.md for how the layers fit together.",
      "fields": [
-      {
-       "name": "character",
-       "kind": "var",
-       "signature": ":HumanCharacter",
-       "final": true
-      },
       {
        "name": "walker",
        "kind": "var",
@@ -146,6 +140,12 @@
        "kind": "var",
        "signature": "(default, null):Bool",
        "doc": "True between a completed pick and its matching place."
+      },
+      {
+       "name": "character",
+       "kind": "var",
+       "signature": ":HumanCharacter",
+       "final": true
       },
       {
        "name": "new",
@@ -485,19 +485,19 @@
     {
      "name": "HumanBodyProxy",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanBodyProxy.hx",
+     "file": "sim/humankit/src/humankit/HumanBodyProxy.hx",
      "doc": "A person's collision stand-in: fifteen capsules between standard bones\n(head, abdomen, chest, and three segments per limb), sized from a\nHumanDescription and placed from a HumanPose every frame. Simulations use it\nwhere the skinned mesh would be too costly to collide with.",
      "fields": [
-      {
-       "name": "capsules",
-       "kind": "var",
-       "signature": ":Array<HumanCapsule>",
-       "final": true
-      },
       {
        "name": "description",
        "kind": "var",
        "signature": ":HumanDescription",
+       "final": true
+      },
+      {
+       "name": "capsules",
+       "kind": "var",
+       "signature": ":Array<HumanCapsule>",
        "final": true
       },
       {
@@ -525,7 +525,7 @@
     {
      "name": "HumanBodyView",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanBodyView.hx",
+     "file": "sim/humankit/src/humankit/HumanBodyView.hx",
      "doc": "Draws a human's collision capsules or skeleton beneath its root node, for\nchecking a body proxy against the mesh. Bones are rigid, so every part keeps\none geometry and only its node moves; update() places them from a pose in\nthe character's model space.",
      "fields": [
       {
@@ -556,9 +556,16 @@
     {
      "name": "HumanCapsule",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanCapsule.hx",
+     "file": "sim/humankit/src/humankit/HumanCapsule.hx",
      "doc": "One capsule of a body proxy. It runs from its `from` bone towards its `to`\nbone, continued past `to` by `extension` times that span (a head beyond its\njoint, fingers beyond the knuckles) or stopped `trim` metres short of it (a\nshin that leaves the ankle to the foot). The capsule's hemisphere centres sit\nat the two ends, so it covers `radius` beyond each.",
      "fields": [
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Distance between the hemisphere centres, fixed at the rest pose."
+      },
       {
        "name": "name",
        "kind": "var",
@@ -596,13 +603,6 @@
        "final": true
       },
       {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Distance between the hemisphere centres, fixed at the rest pose."
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(name:String, from:HumanBone, to:HumanBone, extension:Float, trim:Float, radius:Float, length:Float)"
@@ -612,7 +612,7 @@
     {
      "name": "HumanCarryPosture",
      "kind": "abstract",
-     "file": "sim/humankit/haxe/humankit/HumanCarryPosture.hx",
+     "file": "sim/humankit/src/humankit/HumanCarryPosture.hx",
      "underlying": "Int",
      "doc": "Hands held near the chest while the legs keep their walking gait.",
      "fields": [
@@ -649,18 +649,12 @@
     {
      "name": "HumanCharacter",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanCharacter.hx",
+     "file": "sim/humankit/src/humankit/HumanCharacter.hx",
      "implements": [
       "Disposable"
      ],
      "doc": "An animated humanoid in a SceneKit scene: the skinned mesh, its standard\nskeleton pose, and rigid attachments that follow bones. Place it by\ntransforming root; advance() plays the current clip and moves everything.",
      "fields": [
-      {
-       "name": "asset",
-       "kind": "var",
-       "signature": ":AnimationAsset",
-       "final": true
-      },
       {
        "name": "instance",
        "kind": "var",
@@ -701,6 +695,12 @@
        "name": "root",
        "kind": "var",
        "signature": "(get, never):NodeId"
+      },
+      {
+       "name": "asset",
+       "kind": "var",
+       "signature": ":AnimationAsset",
+       "final": true
       },
       {
        "name": "new",
@@ -865,7 +865,7 @@
     {
      "name": "HumanCrouch",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanCrouch.hx",
+     "file": "sim/humankit/src/humankit/HumanCrouch.hx",
      "doc": "A one-way clip of going down into a crouch, measured so that any depth between standing and crouched can be posed\nfrom it: how far the pelvis has dropped at each moment of the clip, as a fraction of its whole drop. Holding the\nclip at the time where the drop is a given fraction gives an authored pose at that depth, in place of a blend of\nstanding and crouching poses.",
      "fields": [
       {
@@ -892,7 +892,7 @@
     {
      "name": "HumanDescription",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanDescription.hx",
+     "file": "sim/humankit/src/humankit/HumanDescription.hx",
      "doc": "A person's body measurements in metres. Measured from a rig's rest pose by\ndefault; scaledTo() describes the same body at another stature, and\n`scale` is then the uniform scale to apply to the character's visual root.\nSide-dependent lengths are the mean of both sides.",
      "fields": [
       {
@@ -924,6 +924,13 @@
        "doc": "Pelvis joint to neck joint."
       },
       {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Uniform scale from the measured rig to this description."
+      },
+      {
        "name": "upperArm",
        "kind": "var",
        "signature": ":Float",
@@ -948,13 +955,6 @@
        "final": true
       },
       {
-       "name": "scale",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Uniform scale from the measured rig to this description."
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(stature:Float, shoulderWidth:Float, hipWidth:Float, torso:Float, upperArm:Float, forearm:Float, thigh:Float, shin:Float, scale:Float = 1.0)"
@@ -977,7 +977,7 @@
     {
      "name": "HumanDisplay",
      "kind": "abstract",
-     "file": "sim/humankit/haxe/humankit/HumanDisplay.hx",
+     "file": "sim/humankit/src/humankit/HumanDisplay.hx",
      "underlying": "Int",
      "doc": "How a human is drawn: the skinned mesh, the collision capsules, or the skeleton.",
      "fields": [
@@ -1007,7 +1007,7 @@
     {
      "name": "HumanDisplays",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanDisplays.hx",
+     "file": "sim/humankit/src/humankit/HumanDisplays.hx",
      "fields": [
       {
        "name": "parse",
@@ -1021,15 +1021,9 @@
     {
      "name": "HumanGait",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanGait.hx",
+     "file": "sim/humankit/src/humankit/HumanGait.hx",
      "doc": "The natural ground speed of a looping locomotion clip. While a foot is\nplanted it slides backwards past the pelvis at exactly the speed the body\ntravels, so playing the clip at `speed / naturalSpeed` keeps planted feet\nstill on the floor. Clips are expected in place, facing +X.",
      "fields": [
-      {
-       "name": "clip",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
       {
        "name": "naturalSpeed",
        "kind": "var",
@@ -1045,6 +1039,12 @@
        "doc": "Seconds into the clip where a walk from standing should begin: the moment in the cycle when the feet are nearest\nwhere they stand at idle, one foot planted under the body and the other passing it. Starting there, the fade from idle\ndrags the feet a few centimetres; starting at the top of the cycle drags them across a stride."
       },
       {
+       "name": "clip",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "measure",
        "kind": "method",
        "signature": "(asset:AnimationAsset, rig:HumanoidRig, clip:Int, backward:Bool = false, idleClip:Int = -1, holdsFeet:Bool = false):HumanGait",
@@ -1056,7 +1056,7 @@
     {
      "name": "HumanGrip",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanGrip.hx",
+     "file": "sim/humankit/src/humankit/HumanGrip.hx",
      "doc": "Prop offsets for HumanCharacter.attach, expressed in the standard hand frame (see HumanPose).",
      "fields": [
       {
@@ -1071,7 +1071,7 @@
     {
      "name": "HumanHand",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanHand.hx",
+     "file": "sim/humankit/src/humankit/HumanHand.hx",
      "doc": "One hand's fingers, each curled between open (0) and a fist (1). A finger is each child of the\nwrist and the single-child chain below it, found from the skeleton so any humanoid rig works. Every\njoint of a finger turns about one of its own local axes: negative X on the Quaternius and Mixamo\nrigs, which brings the fingertip toward the palm on both hands, and for any other rig the axis that\ndoes, found by turning the knuckle each way in the rest pose and keeping the turn that closes the\nfinger most. The turns ride on the animation, so fingers keep whatever their clip did and only add\nthe curl.",
      "fields": [
       {
@@ -1165,7 +1165,7 @@
     {
      "name": "HumanLimb",
      "kind": "abstract",
-     "file": "sim/humankit/haxe/humankit/HumanLimb.hx",
+     "file": "sim/humankit/src/humankit/HumanLimb.hx",
      "underlying": "Int",
      "doc": "A limb inverse kinematics can pose: each arm ends at its wrist, each leg at its ankle.",
      "fields": [
@@ -1202,7 +1202,7 @@
     {
      "name": "HumanPosture",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanPosture.hx",
+     "file": "sim/humankit/src/humankit/HumanPosture.hx",
      "doc": "Every tuning number behind how a worker holds and moves its body, in one place. The values are in\nmetres and radians, tuned on the bundled worker rig (`REFERENCE_STATURE` tall); a body built without a\nposture scales the lengths to its own stature (`forStature`), and one built with a modified copy carries\nitself as that copy says. Nothing here is a fact about a rig's bones, which HumanKit reads from\nthe skeleton or measures instead.",
      "fields": [
       {
@@ -1489,7 +1489,7 @@
     {
      "name": "HumanTargetBox",
      "kind": "typedef",
-     "file": "sim/humankit/haxe/humankit/HumanTargetBox.hx",
+     "file": "sim/humankit/src/humankit/HumanTargetBox.hx",
      "fields": [
       {
        "name": "center",
@@ -1512,15 +1512,9 @@
     {
      "name": "HumanTurn",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanTurn.hx",
+     "file": "sim/humankit/src/humankit/HumanTurn.hx",
      "doc": "A turn-in-place clip, measured: how far the body has turned by the end of the clip and how long that takes.\nSuch a clip turns the body in its own space and does not move the root, so it ends in the pose of the idle\nclip turned by that angle. Playing it and then turning the root by the same angle while switching to idle is\nseamless, and the feet step through the turn instead of sliding. The turn is read from the line between the\nshoulders, which a clip that turns the body turns with it.",
      "fields": [
-      {
-       "name": "clip",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
       {
        "name": "angle",
        "kind": "var",
@@ -1536,6 +1530,12 @@
        "doc": "Seconds of the clip until the turn is done; the rest of it only holds the pose."
       },
       {
+       "name": "clip",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "measure",
        "kind": "method",
        "signature": "(asset:AnimationAsset, rig:HumanoidRig, clip:Int):Null<HumanTurn>",
@@ -1547,15 +1547,9 @@
     {
      "name": "HumanWalker",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/HumanWalker.hx",
+     "file": "sim/humankit/src/humankit/HumanWalker.hx",
      "doc": "Walks a HumanCharacter along a route of floor points. The walk clip plays at\nthe rate that matches the body's speed to the clip's gait, so planted feet\nstay on the floor. The body speeds up over the crossfade from idle, slows\ndown to stop at the end of the route, and turns towards the route at a\nbounded rate. rootTransform() is where\nto place the character; it faces +X like every AnimKit character.",
      "fields": [
-      {
-       "name": "character",
-       "kind": "var",
-       "signature": ":HumanCharacter",
-       "final": true
-      },
       {
        "name": "gait",
        "kind": "var",
@@ -1594,6 +1588,12 @@
        "kind": "var",
        "signature": ":Float",
        "doc": "Fastest turn, in radians per second."
+      },
+      {
+       "name": "character",
+       "kind": "var",
+       "signature": ":HumanCharacter",
+       "final": true
       },
       {
        "name": "new",
@@ -1700,15 +1700,9 @@
     {
      "name": "LimbControl",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/LimbControl.hx",
+     "file": "sim/humankit/src/humankit/LimbControl.hx",
      "doc": "One limb of a body: what it was asked to do, and what its IK holds now. The owner sets the asked\nmode (reach, carry, or release); `apply` then reconciles the character with it, releasing IK only\nwhen the character still holds something the limb no longer wants. `applied` is the single record of\nwhat the character holds, so there is no flag that can go stale.",
      "fields": [
-      {
-       "name": "limb",
-       "kind": "var",
-       "signature": ":HumanLimb",
-       "final": true
-      },
       {
        "name": "mode",
        "kind": "var",
@@ -1741,6 +1735,12 @@
        "signature": ":Array<Float>",
        "final": true,
        "doc": "The curl of each of this hand's fingers now (HumanHand.THUMB to PINKY); they move toward what the limb's state asks for."
+      },
+      {
+       "name": "limb",
+       "kind": "var",
+       "signature": ":HumanLimb",
+       "final": true
       },
       {
        "name": "new",
@@ -1791,7 +1791,7 @@
     {
      "name": "LimbMode",
      "kind": "abstract",
-     "file": "sim/humankit/haxe/humankit/LimbMode.hx",
+     "file": "sim/humankit/src/humankit/LimbMode.hx",
      "underlying": "Int",
      "doc": "What a limb is being asked to do; Hang is never asked for, it is what a free arm does while the body leans.",
      "fields": [
@@ -1832,7 +1832,7 @@
     {
      "name": "Mat4",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/Mat4.hx",
+     "file": "sim/humankit/src/humankit/Mat4.hx",
      "doc": "Column-major 4x4 matrix helpers over Array<Float>, using column vectors (as the animation package keeps for its own rig).",
      "fields": [
       {
@@ -1909,7 +1909,7 @@
     {
      "name": "PostureState",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/PostureState.hx",
+     "file": "sim/humankit/src/humankit/PostureState.hx",
      "doc": "How far a body is leaned, bent at the hips, crouched and kneeling, and what it has been asked for. Each is a goal\nthe body eases toward at the rate `HumanPosture` sets, written to the character as it goes. A body that cannot\ncrouch or kneel (its asset has no clip for it) ignores the ask.",
      "fields": [
       {
@@ -2022,7 +2022,7 @@
     {
      "name": "ReachSpace",
      "kind": "abstract",
-     "file": "sim/humankit/haxe/humankit/ReachSpace.hx",
+     "file": "sim/humankit/src/humankit/ReachSpace.hx",
      "underlying": "Int",
      "doc": "The frame a limb's reach target is given in.",
      "fields": [
@@ -2060,7 +2060,7 @@
     {
      "name": "ApproachFor",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/ApproachFor.hx",
+     "file": "sim/humankit/src/humankit/action/ApproachFor.hx",
      "extends": [
       "HumanActionBase"
      ],
@@ -2070,24 +2070,6 @@
        "name": "target",
        "kind": "var",
        "signature": "(default, null):Array<Float>"
-      },
-      {
-       "name": "limb",
-       "kind": "var",
-       "signature": ":HumanLimb",
-       "final": true
-      },
-      {
-       "name": "speed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "bothHands",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
       },
       {
        "name": "shortfall",
@@ -2120,6 +2102,24 @@
        "doc": "How far it bends at the hips on top of that, for a surface too deep to reach across by leaning alone."
       },
       {
+       "name": "limb",
+       "kind": "var",
+       "signature": ":HumanLimb",
+       "final": true
+      },
+      {
+       "name": "speed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bothHands",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "avoiding",
        "kind": "method",
        "signature": "(boxes:Array<HumanTargetBox>):ApproachFor",
@@ -2150,7 +2150,7 @@
     {
      "name": "Carry",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/Carry.hx",
+     "file": "sim/humankit/src/humankit/action/Carry.hx",
      "extends": [
       "HumanActionBase"
      ],
@@ -2177,7 +2177,7 @@
     {
      "name": "HumanAction",
      "kind": "interface",
-     "file": "sim/humankit/haxe/humankit/action/HumanAction.hx",
+     "file": "sim/humankit/src/humankit/action/HumanAction.hx",
      "doc": "One step of a worker job. Targets supplied by actions are world-space.",
      "fields": [
       {
@@ -2205,7 +2205,7 @@
     {
      "name": "HumanActionBase",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/HumanActionBase.hx",
+     "file": "sim/humankit/src/humankit/action/HumanActionBase.hx",
      "implements": [
       "HumanAction"
      ],
@@ -2246,7 +2246,7 @@
     {
      "name": "HumanReachPhase",
      "kind": "abstract",
-     "file": "sim/humankit/haxe/humankit/action/HumanReachTask.hx",
+     "file": "sim/humankit/src/humankit/action/HumanReachTask.hx",
      "underlying": "Int",
      "doc": "Phase of a HumanReachTask's walk-then-reach sequence.",
      "fields": [
@@ -2290,9 +2290,20 @@
     {
      "name": "HumanReachTask",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/HumanReachTask.hx",
+     "file": "sim/humankit/src/humankit/action/HumanReachTask.hx",
      "doc": "Legacy walk, reach, wait, and release convenience task.",
      "fields": [
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": "(default, null):HumanReachPhase"
+      },
       {
        "name": "walker",
        "kind": "var",
@@ -2306,12 +2317,6 @@
        "final": true
       },
       {
-       "name": "target",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
        "name": "rampSeconds",
        "kind": "var",
        "signature": ":Float",
@@ -2322,11 +2327,6 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
-      },
-      {
-       "name": "phase",
-       "kind": "var",
-       "signature": "(default, null):HumanReachPhase"
       },
       {
        "name": "new",
@@ -2349,7 +2349,7 @@
     {
      "name": "Pick",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/Pick.hx",
+     "file": "sim/humankit/src/humankit/action/Pick.hx",
      "extends": [
       "HumanActionBase"
      ],
@@ -2365,12 +2365,6 @@
        "name": "hands",
        "kind": "var",
        "signature": ":Array<HumanLimb>",
-       "final": true
-      },
-      {
-       "name": "ramp",
-       "kind": "var",
-       "signature": ":Float",
        "final": true
       },
       {
@@ -2393,6 +2387,12 @@
        "doc": "Largest palm distance from its grasp point when the hands closed, in metres."
       },
       {
+       "name": "ramp",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(target:Array<Float>, hands:Array<HumanLimb>, ramp:Float = 0.35, ?object:HumanTargetBox)"
@@ -2412,7 +2412,7 @@
     {
      "name": "Place",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/Place.hx",
+     "file": "sim/humankit/src/humankit/action/Place.hx",
      "extends": [
       "HumanActionBase"
      ],
@@ -2428,12 +2428,6 @@
        "name": "hands",
        "kind": "var",
        "signature": ":Array<HumanLimb>",
-       "final": true
-      },
-      {
-       "name": "ramp",
-       "kind": "var",
-       "signature": ":Float",
        "final": true
       },
       {
@@ -2455,6 +2449,12 @@
        "doc": "Distance from the placed point to target when the hands opened, in metres."
       },
       {
+       "name": "ramp",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(target:Array<Float>, hands:Array<HumanLimb>, ramp:Float = 0.35)"
@@ -2474,7 +2474,7 @@
     {
      "name": "PlayClip",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/PlayClip.hx",
+     "file": "sim/humankit/src/humankit/action/PlayClip.hx",
      "extends": [
       "HumanActionBase"
      ],
@@ -2518,7 +2518,7 @@
     {
      "name": "Press",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/Press.hx",
+     "file": "sim/humankit/src/humankit/action/Press.hx",
      "extends": [
       "HumanActionBase"
      ],
@@ -2567,22 +2567,22 @@
     {
      "name": "Reach",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/Reach.hx",
+     "file": "sim/humankit/src/humankit/action/Reach.hx",
      "extends": [
       "HumanActionBase"
      ],
      "doc": "Ramps one limb's IK toward a world point.",
      "fields": [
       {
-       "name": "limb",
-       "kind": "var",
-       "signature": ":HumanLimb",
-       "final": true
-      },
-      {
        "name": "target",
        "kind": "var",
        "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "limb",
+       "kind": "var",
+       "signature": ":HumanLimb",
        "final": true
       },
       {
@@ -2618,24 +2618,24 @@
     {
      "name": "ReleaseLimb",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/ReleaseLimb.hx",
+     "file": "sim/humankit/src/humankit/action/ReleaseLimb.hx",
      "extends": [
       "HumanActionBase"
      ],
      "doc": "Ramps an active IK limb back onto its animation.",
      "fields": [
       {
-       "name": "limb",
-       "kind": "var",
-       "signature": ":HumanLimb",
-       "final": true
-      },
-      {
        "name": "ramp",
        "kind": "var",
        "signature": ":Float",
        "final": true,
        "doc": "The shortest the release takes; it lasts longer when the hand has far to go, to keep its speed down."
+      },
+      {
+       "name": "limb",
+       "kind": "var",
+       "signature": ":HumanLimb",
+       "final": true
       },
       {
        "name": "new",
@@ -2657,7 +2657,7 @@
     {
      "name": "RouteAround",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/RouteAround.hx",
+     "file": "sim/humankit/src/humankit/action/RouteAround.hx",
      "doc": "Bends a walking route around the platforms in its way. A platform is a box seen from above, grown by the body's half-width\n(`padding`); a route is the shortest path that keeps out of every grown footprint, found on the visibility graph of the\nroute's ends and the footprints' corners. Boxes that do not reach the body's height (a floor slab, a part on the floor) are not\nin the way. Where a route begins or ends beside a platform, as at a stance, the platform is only grown as far as that end\nstands from it, so a worker standing at an edge can walk away from it without the edge ruling out the start. A route no path\nsatisfies is returned as it was.",
      "fields": [
       {
@@ -2715,7 +2715,7 @@
     {
      "name": "Stance",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/Stance.hx",
+     "file": "sim/humankit/src/humankit/action/Stance.hx",
      "doc": "Where a worker stands and how it holds its body to reach a point: what StancePlanner weighs between.",
      "fields": [
       {
@@ -2810,7 +2810,7 @@
     {
      "name": "StancePlanner",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/StancePlanner.hx",
+     "file": "sim/humankit/src/humankit/action/StancePlanner.hx",
      "doc": "Chooses where a worker stands, how it faces and how it holds its body (crouched or kneeling, leaned, bent at the hips) to\nreach a point with one arm or two, optionally over a surface it has to keep its belly and knees clear of.\n\nStanding is tried first. A worker crouches only for a point lower than the arm comfortably reaches below the shoulder:\ncrouching brings the shoulder down, not forward over a surface, so it does nothing for a point at table height. For a\nlower one, ever deeper crouches are tried and the first that is easy is taken; failing that, the least hard of those\ntried. A point lower than a crouch reaches is taken from a knee instead, if that is clearly the easier stance. How hard\na stance is has one measure (`discomfort`), so every comparison below uses the same one.",
      "fields": [
       {
@@ -2829,7 +2829,7 @@
     {
      "name": "Wait",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/Wait.hx",
+     "file": "sim/humankit/src/humankit/action/Wait.hx",
      "extends": [
       "HumanActionBase"
      ],
@@ -2861,7 +2861,7 @@
     {
      "name": "WalkTo",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/action/WalkTo.hx",
+     "file": "sim/humankit/src/humankit/action/WalkTo.hx",
      "extends": [
       "HumanActionBase"
      ],
@@ -2922,7 +2922,7 @@
     {
      "name": "FacilityFetchJob",
      "kind": "class",
-     "file": "sim/humankit/facility/haxe/humankit/facility/FacilityFetchJob.hx",
+     "file": "sim/humankit/facility/src/humankit/facility/FacilityFetchJob.hx",
      "doc": "A fetch plan resolved into one HumanJob when its delivery is named.",
      "fields": [
       {
@@ -2959,7 +2959,7 @@
     {
      "name": "FacilityJobs",
      "kind": "class",
-     "file": "sim/humankit/facility/haxe/humankit/facility/FacilityJobs.hx",
+     "file": "sim/humankit/facility/src/humankit/facility/FacilityJobs.hx",
      "doc": "Creates lane-following worker jobs from named facility targets.",
      "fields": [
       {
@@ -2973,7 +2973,7 @@
     {
      "name": "FacilityTargets",
      "kind": "class",
-     "file": "sim/humankit/facility/haxe/humankit/facility/FacilityTargets.hx",
+     "file": "sim/humankit/facility/src/humankit/facility/FacilityTargets.hx",
      "doc": "Resolves facility IDs into positions in their shared facility frame.",
      "fields": [
       {
@@ -3019,7 +3019,7 @@
     {
      "name": "FacilityWalk",
      "kind": "class",
-     "file": "sim/humankit/facility/haxe/humankit/facility/FacilityWalk.hx",
+     "file": "sim/humankit/facility/src/humankit/facility/FacilityWalk.hx",
      "doc": "Bridges AutomationKit's facility routing to HumanWalker. HumanKit itself\ndoes not depend on RobotKit or AutomationKit; this small package is the\none place that knows about both, so a person can walk a FacilityRoute (or\nany robotkit Path) planned above it.",
      "fields": [
       {
@@ -3046,7 +3046,7 @@
     {
      "name": "HumanJob",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/job/HumanJob.hx",
+     "file": "sim/humankit/src/humankit/job/HumanJob.hx",
      "doc": "Ordered actions for one body. A failed action stops the job.",
      "fields": [
       {
@@ -3112,7 +3112,7 @@
     {
      "name": "HumanJobBuildResult",
      "kind": "typedef",
-     "file": "sim/humankit/haxe/humankit/job/HumanJobBuildResult.hx",
+     "file": "sim/humankit/src/humankit/job/HumanJobBuildResult.hx",
      "fields": [
       {
        "name": "actionSteps",
@@ -3134,7 +3134,7 @@
     {
      "name": "HumanJobBuilder",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/job/HumanJobBuilder.hx",
+     "file": "sim/humankit/src/humankit/job/HumanJobBuilder.hx",
      "doc": "Resolves a portable job spec into world-space HumanKit actions.",
      "fields": [
       {
@@ -3148,7 +3148,7 @@
     {
      "name": "HumanJobHold",
      "kind": "typedef",
-     "file": "sim/humankit/haxe/humankit/job/HumanJobHold.hx",
+     "file": "sim/humankit/src/humankit/job/HumanJobHold.hx",
      "fields": [
       {
        "name": "action",
@@ -3175,7 +3175,7 @@
     {
      "name": "HumanJobSpec",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/job/HumanJobSpec.hx",
+     "file": "sim/humankit/src/humankit/job/HumanJobSpec.hx",
      "doc": "Strict, versioned description of an editor-authored human job.",
      "fields": [
       {
@@ -3218,7 +3218,7 @@
     {
      "name": "HumanJobStep",
      "kind": "typedef",
-     "file": "sim/humankit/haxe/humankit/job/HumanJobSpec.hx",
+     "file": "sim/humankit/src/humankit/job/HumanJobSpec.hx",
      "fields": [
       {
        "name": "action",
@@ -3291,7 +3291,7 @@
     {
      "name": "HumanJobTarget",
      "kind": "typedef",
-     "file": "sim/humankit/haxe/humankit/job/HumanJobSpec.hx",
+     "file": "sim/humankit/src/humankit/job/HumanJobSpec.hx",
      "fields": [
       {
        "name": "anchor",
@@ -3317,7 +3317,7 @@
     {
      "name": "HumanJobTargets",
      "kind": "interface",
-     "file": "sim/humankit/haxe/humankit/job/HumanJobTargets.hx",
+     "file": "sim/humankit/src/humankit/job/HumanJobTargets.hx",
      "fields": [
       {
        "name": "box",
@@ -3340,7 +3340,7 @@
     {
      "name": "ArmQuality",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/quality/MotionQuality.hx",
+     "file": "sim/humankit/src/humankit/quality/MotionQuality.hx",
      "doc": "What a run of poses did to one arm, in model space (+Z up, +X forward).",
      "fields": [
       {
@@ -3422,7 +3422,7 @@
     {
      "name": "MotionQuality",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/quality/MotionQuality.hx",
+     "file": "sim/humankit/src/humankit/quality/MotionQuality.hx",
      "doc": "Measures how natural a motion is from its poses, one sample per tick: arms that flip, fold up to\nthe shoulder, bend too sharply, whip, or are dragged behind the torso. A motion's tests can\nhold these to limits, and a regression then shows up as a number.",
      "fields": [
       {
@@ -3471,7 +3471,7 @@
     {
      "name": "Naturalness",
      "kind": "class",
-     "file": "sim/humankit/haxe/humankit/quality/Naturalness.hx",
+     "file": "sim/humankit/src/humankit/quality/Naturalness.hx",
      "doc": "What a run of poses looks like from the floor up, sampled once per tick: whether planted feet slide, whether the\ncentre of mass stays over the feet while both are down, and how jerky the pelvis and wrists are.\n`MotionQuality` judges the arms; this judges the body. Neither says a motion is natural, only that a regression\nshowed up as a number.\n\nA foot is planted from when it is low (within `PLANTED_HEIGHT` of where it first stood) and slow (under\n`PLANTED_SPEED`) for `PLANTED_SAMPLES` samples running, until it lifts or speeds up (a swing foot skimming the\nfloor is fast, so is not taken for planted). Its slide is how far it moves from where it was planted while it stays\nso. The centre of mass is a weighted mean of a few bones, and the support polygon is the hull of both feet from\nheel to toe; the margin is how far inside it the mass projects (negative outside), kept only while both feet are planted.",
      "fields": [
       {
@@ -3597,7 +3597,7 @@
     {
      "name": "HumanActor",
      "kind": "class",
-     "file": "sim/humankit/sim/haxe/humankit/sim/HumanActor.hx",
+     "file": "sim/humankit/sim/src/humankit/sim/HumanActor.hx",
      "implements": [
       "Disposable"
      ],
@@ -3638,18 +3638,12 @@
     {
      "name": "HumanWorker",
      "kind": "class",
-     "file": "sim/humankit/sim/haxe/humankit/sim/HumanWorker.hx",
+     "file": "sim/humankit/sim/src/humankit/sim/HumanWorker.hx",
      "implements": [
       "Disposable"
      ],
      "doc": "A job-driven animated worker and its physical capsule actor.",
      "fields": [
-      {
-       "name": "session",
-       "kind": "var",
-       "signature": ":SimSession",
-       "final": true
-      },
       {
        "name": "body",
        "kind": "var",
@@ -3678,6 +3672,12 @@
        "kind": "var",
        "signature": ":Float",
        "doc": "Farthest an object's origin may be from the hand's grip point when a hold starts, in metres."
+      },
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": ":SimSession",
+       "final": true
       },
       {
        "name": "new",
@@ -3807,7 +3807,7 @@
     {
      "name": "HumanWorkerSignals",
      "kind": "class",
-     "file": "sim/humankit/sim/haxe/humankit/sim/HumanWorkerSignals.hx",
+     "file": "sim/humankit/sim/src/humankit/sim/HumanWorkerSignals.hx",
      "doc": "Safety sample from one completed simulation tick. Distances are metres.",
      "fields": [
       {
@@ -3838,7 +3838,7 @@
     {
      "name": "HumanWorkforce",
      "kind": "class",
-     "file": "sim/humankit/sim/haxe/humankit/sim/HumanWorkforce.hx",
+     "file": "sim/humankit/sim/src/humankit/sim/HumanWorkforce.hx",
      "implements": [
       "SessionMember",
       "SessionOwnerThread"
@@ -3846,17 +3846,17 @@
      "doc": "Every authored worker of one simulation session: built from the document's\nworker objects together with the session, fed before each tick, presented to\nthe scene once per frame, and reset with the session.",
      "fields": [
       {
-       "name": "scene",
-       "kind": "var",
-       "signature": ":WorkforceScene",
-       "final": true
-      },
-      {
        "name": "warnings",
        "kind": "var",
        "signature": ":Array<String>",
        "final": true,
        "doc": "One line per problem, tagged with its worker, for the simulation's warning list."
+      },
+      {
+       "name": "scene",
+       "kind": "var",
+       "signature": ":WorkforceScene",
+       "final": true
       },
       {
        "name": "needsOwnerThread",
@@ -3927,19 +3927,19 @@
     {
      "name": "HumanZone",
      "kind": "class",
-     "file": "sim/humankit/sim/haxe/humankit/sim/HumanZone.hx",
+     "file": "sim/humankit/sim/src/humankit/sim/HumanZone.hx",
      "doc": "A floor polygon in session world metres.",
      "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
       {
        "name": "polygon",
        "kind": "var",
        "signature": ":Array<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
        "final": true
       },
       {
@@ -3957,7 +3957,7 @@
     {
      "name": "RobotLinkBounds",
      "kind": "class",
-     "file": "sim/humankit/sim/haxe/humankit/sim/RobotLinkBounds.hx",
+     "file": "sim/humankit/sim/src/humankit/sim/RobotLinkBounds.hx",
      "doc": "Bounding spheres for a robot model's authored link collision shapes.",
      "fields": [
       {
@@ -3984,19 +3984,19 @@
     {
      "name": "WorkforceEntry",
      "kind": "class",
-     "file": "sim/humankit/sim/haxe/humankit/sim/HumanWorkforce.hx",
+     "file": "sim/humankit/sim/src/humankit/sim/HumanWorkforce.hx",
      "doc": "One worker with the character and asset it animates; the worker is set once it is built.",
      "fields": [
+      {
+       "name": "worker",
+       "kind": "var",
+       "signature": ":Null<HumanWorker>"
+      },
       {
        "name": "id",
        "kind": "var",
        "signature": ":String",
        "final": true
-      },
-      {
-       "name": "worker",
-       "kind": "var",
-       "signature": ":Null<HumanWorker>"
       },
       {
        "name": "character",
@@ -4020,7 +4020,7 @@
     {
      "name": "WorkforceScene",
      "kind": "interface",
-     "file": "sim/humankit/sim/haxe/humankit/sim/WorkforceScene.hx",
+     "file": "sim/humankit/sim/src/humankit/sim/WorkforceScene.hx",
      "doc": "The scene a workforce draws its workers' characters into.",
      "fields": [
       {
@@ -4040,7 +4040,7 @@
     {
      "name": "WorkforceWorker",
      "kind": "typedef",
-     "file": "sim/humankit/sim/haxe/humankit/sim/WorkforceScene.hx",
+     "file": "sim/humankit/sim/src/humankit/sim/WorkforceScene.hx",
      "fields": [
       {
        "name": "assetPath",

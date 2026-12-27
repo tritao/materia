@@ -10,10 +10,10 @@ import machinekit.motion.HgReferenceData;
  */
 class SupplierCadAvailability {
   public static function hasHzMotion(models:Array<String>, testLabel:String):Bool {
-    var root = SupplierLibraries.hzmotion();
+    final root = SupplierLibraries.hzmotion();
     for (model in models) {
-      var sha = HzMotionCatalog.cadAsset(model).sha256;
-      var path = SupplierLibraries.asset(root, sha);
+      final sha = HzMotionCatalog.cadAsset(model).sha256;
+      final path = SupplierLibraries.asset(root, sha);
       if (!std.fs.Files.metadata(path).isOk()) {
         println('$testLabel: skipped, HZMotion $model STEP is missing at $path (python3 tools/suppliers/hzmotion_cad.py, or set MATERIA_HZMOTION_ROOT)');
         return false;
@@ -23,10 +23,10 @@ class SupplierCadAvailability {
   }
 
   public static function hasHg(models:Array<String>, testLabel:String):Bool {
-    var root = SupplierLibraries.hg();
+    final root = SupplierLibraries.hg();
     for (model in models) {
-      var sha = HgReferenceData.hash(model);
-      var path = SupplierLibraries.asset(root, sha);
+      final sha = HgReferenceData.hash(model);
+      final path = SupplierLibraries.asset(root, sha);
       if (!std.fs.Files.metadata(path).isOk()) {
         println('$testLabel: skipped, HG reference $model STEP is missing at $path (python3 tools/suppliers/hg.py --prepare, or set MATERIA_HG_REFERENCE)');
         return false;
@@ -37,7 +37,7 @@ class SupplierCadAvailability {
 
   public static function hasZpp(models:Array<String>, testLabel:String):Bool {
     for (model in models) {
-      var path = ZppComponent.directory() + "/" + model + ".stp";
+      final path = ZppComponent.directory() + "/" + model + ".stp";
       if (!std.fs.Files.metadata(path).isOk()) {
         println('$testLabel: skipped, ZPP $model STEP is missing at $path (python3 tools/suppliers/zppcnc.py --prepare, or set MATERIA_ZPP_ROOT)');
         return false;

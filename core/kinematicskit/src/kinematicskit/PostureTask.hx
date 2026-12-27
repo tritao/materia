@@ -7,13 +7,12 @@ package kinematicskit;
  */
 class PostureTask implements KinematicTask {
   public final targets:Array<Float>;
-  public var weight:Float;
   /** Per-DOF multipliers of `weight` (all 1 by default; 0 leaves a DOF free). */
   public final dofWeights:Array<Float>;
   final dofCount:Int;
   var lastError = 0.0;
 
-  public function new(model:KinematicModel, targets:Array<Float>, weight:Float, ?dofWeights:Array<Float>) {
+  public function new(model:KinematicModel, targets:Array<Float>, public var weight:Float, ?dofWeights:Array<Float>) {
     if (model == null || targets == null || targets.length
       != model.dofCount()) {
       throw 'Posture task requires ${model?.dofCount() ?? 0} target values';
@@ -29,7 +28,6 @@ class PostureTask implements KinematicTask {
       }
     }
     this.targets = targets.copy();
-    this.weight = weight;
     this.dofWeights = dofWeights?.copy() ?? [for (_ in 0...targets.length) 1.0];
     dofCount = model.dofCount();
   }
@@ -49,12 +47,12 @@ class PostureTask implements KinematicTask {
       residual:Array<Float>,
       jacobian:Array<Float>,
       row:Int):Void {
-    var w = layout.width;
+    final w = layout.width;
     var squared = 0.0;
     for (i in 0...dofCount) {
-      var column = layout.columnOfDof[i];
-      var scale = weight * dofWeights[i];
-      var e = column < 0 || scale == 0.0 ? 0.0 : targets[i] - state.q[i];
+      final column = layout.columnOfDof[i];
+      final scale = weight * dofWeights[i];
+      final e = column < 0 || scale == 0.0 ? 0.0 : targets[i] - state.q[i];
       squared += e * e;
       residual[row + i] = scale * e;
       for (c in 0...w) jacobian[(row + i) * w + c] = c == column ? scale : 0.0;

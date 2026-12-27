@@ -21,14 +21,18 @@ class SketchContinuation {
    */
   public static function solve(sketch:ConstrainedSketch, seed:SolvedSketch, cancellationCheck:Null<() -> Bool>,
       diagnose:Bool):Null<SolvedSketch> {
-    var plan = start(sketch, seed);
+    final plan = start(sketch, seed);
     if (plan == null)
       return null;
-    var walked = plan.walked, starts = plan.starts;
-    var current = seed, at = 0.0, step = 0.25, solves = 0;
+    final walked = plan.walked;
+    final starts = plan.starts;
+    var current = seed;
+    var at = 0.0;
+    var step = 0.25;
+    var solves = 0;
     while (at < 1 && solves < MAX_SOLVES) {
-      var next = Math.min(1.0, at + step);
-      var target = next >= 1 ? sketch : stepped(sketch, walked, starts, next);
+      final next = Math.min(1.0, at + step);
+      final target = next >= 1 ? sketch : stepped(sketch, walked, starts, next);
       solves++;
       try {
         current = SketchSolver.solve(target, current, cancellationCheck, diagnose && next >= 1);
@@ -45,43 +49,43 @@ class SketchContinuation {
 
   /** The driving dimensions that differ from the seed's, and the values they have on it; null when none do (or the seed lacks geometry). */
   private static function start(sketch:ConstrainedSketch, seed:SolvedSketch):Null<ContinuationStart> {
-    var rawPoints = sketch.viewPoints();
-    var rawEntities = sketch.viewEntities();
-    var coordinates = new Map<String, Array<Float>>();
+    final rawPoints = sketch.viewPoints();
+    final rawEntities = sketch.viewEntities();
+    final coordinates = Map<String, Array<Float>>();
     for (point in rawPoints) {
-      var at = seed.tryViewPoint(point.id);
+      final at = seed.tryViewPoint(point.id);
       if (at == null)
         return null;
       coordinates.set(point.id, at);
     }
-    var radii = new Map<String, Float>();
-    var entities = new Map<String, SketchEntity>();
+    final radii = Map<String, Float>();
+    final entities = Map<String, SketchEntity>();
     for (entity in rawEntities) {
       entities.set(entity.id, entity);
       if (SketchEntity.hasRadius(entity.kind)) {
-        var radius = seed.tryRadius(entity.id);
+        final radius = seed.tryRadius(entity.id);
         if (radius == null)
           return null;
         radii.set(entity.id, radius);
       }
     }
-    var walked:Array<SketchConstraint> = [];
-    var starts:Array<Float> = [];
+    final walked:Array<SketchConstraint> = [];
+    final starts:Array<Float> = [];
     for (constraint in sketch.viewConstraints()) {
       if (constraint.reference || constraint.inactive || !SketchConstraint.isDimension(constraint.kind))
         continue;
-      var value = SketchMeasure.value(constraint, entities, coordinates, radii);
+      final value = SketchMeasure.value(constraint, entities, coordinates, radii);
       if (value == null || Math.abs(value - constraint.value) <= 1e-9 * Math.max(1, Math.abs(constraint.value)))
         continue;
       walked.push(constraint);
       starts.push(value);
     }
-    return walked.length == 0 ? null : new ContinuationStart(walked, starts);
+    return walked.length == 0 ? null : ContinuationStart(walked, starts);
   }
 
   private static function stepped(sketch:ConstrainedSketch, walked:Array<SketchConstraint>, starts:Array<Float>,
       t:Float):ConstrainedSketch {
-    var result = sketch.copy();
+    final result = sketch.copy();
     for (index in 0...walked.length)
       result.replaceConstraint(walked[index].withValue(starts[index] + (walked[index].value - starts[index]) * t));
     return result;
@@ -90,11 +94,6 @@ class SketchContinuation {
 
 /** The dimensions a walk moves and where they start. */
 class ContinuationStart {
-  public final walked:Array<SketchConstraint>;
-  public final starts:Array<Float>;
 
-  public function new(walked:Array<SketchConstraint>, starts:Array<Float>) {
-    this.walked = walked;
-    this.starts = starts;
-  }
+  public function new(public final walked:Array<SketchConstraint>, public final starts:Array<Float>) {}
 }

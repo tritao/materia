@@ -17,26 +17,27 @@ class PanelKit {
   public static function presentation(plan:PanelAssemblyRecord,
       definition:materia.assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
     PanelAssemblyPlan.validate(plan);
-    var low = new Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
-      high = new Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
+    var low = Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY);
+    var high = Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
     for (m in plan.members) {
-      var b = CastingProfileGeometry.bounds(PanelContours.outside(m.panel));
+      final b = CastingProfileGeometry.bounds(PanelContours.outside(m.panel));
       for (x in [b.x,
         b.x + b.width]) {
         for (y in [b.y, b.y + b.height]) {
           for (z in [0.0, m.panel.stock.measuredThickness]) {
-            var p = F.transformPoint(m.pose, x, y, z);
-            low = new Vector(Math.min(low.x, p.x), Math.min(low.y, p.y), Math.min(low.z, p.z));
-            high = new Vector(Math.max(high.x, p.x), Math.max(high.y, p.y), Math.max(high.z, p.z));
+            final p = F.transformPoint(m.pose, x, y, z);
+            low = Vector(Math.min(low.x, p.x), Math.min(low.y, p.y), Math.min(low.z, p.z));
+            high = Vector(Math.max(high.x, p.x), Math.max(high.y, p.y), Math.max(high.z, p.z));
           }
         }
       }
     }
-    var separation = high.subtract(low).length() + 1;
-    var offsets = new Map<String, AssemblyVector>();
+    final separation = high.subtract(low).length() + 1;
+    final offsets = Map<String, AssemblyVector>();
     for (i in 0...plan.members.length) {
-      var m = plan.members[i], d = (i + 1) * separation;
-      offsets.set(m.panel.id, new AssemblyVector(m.withdrawal.x * d, m.withdrawal.y * d, m.withdrawal.z * d));
+      final m = plan.members[i];
+      final d = (i + 1) * separation;
+      offsets.set(m.panel.id, AssemblyVector(m.withdrawal.x * d, m.withdrawal.y * d, m.withdrawal.z * d));
     }
     return ToolingExplode.presentation(definition, "panel-tooling", offsets);
   }
@@ -45,7 +46,7 @@ class PanelKit {
       material:String = "birch plywood",
       ?finishedComponents:Map<String, machinekit.component.MachineComponent>):MachineAssembly {
     PanelAssemblyPlan.validate(plan);
-    var assembly = new MachineAssembly();
+    final assembly = MachineAssembly();
     assembly.group("Panels");
     if (finishedComponents != null) {
       for (id in finishedComponents.keys()) {
@@ -61,7 +62,7 @@ class PanelKit {
         component = ToolingPanel.fromPlan(m.panel, material);
       }
       else {
-        var found = finishedComponents.get(m.panel.id);
+        final found = finishedComponents.get(m.panel.id);
         if (found == null) throw "Missing finished panel component: " + m.panel.id;
         component = found;
       }
@@ -69,8 +70,8 @@ class PanelKit {
     }
     // The portable assembly is a placement tree; all physical contact joints
     // remain in the validated neutral panel plan and shop records.
-    var parented = new Map<String, Bool>();
-    var joints = plan.joints.copy();
+    final parented = Map<String, Bool>();
+    final joints = plan.joints.copy();
     joints.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (j in joints) {
       if (parented.exists(j.movingId)) continue;
@@ -89,27 +90,28 @@ class PanelKit {
 
   static function placedPanel(panel:materia.tooling.panel.PanelPlan,
       pose:materia.assembly.AssemblyRecord.AssemblyFrame):Part {
-    var cache = new PosedParts();
+    final cache = PosedParts();
     defer cache.close();
     return cache.posed(ToolingPanel.fromPlan(panel), pose);
   }
 
   public static function check(plan:PanelAssemblyRecord):RemovalReport {
     PanelAssemblyPlan.validate(plan);
-    var parts:Array<Part> = [], members:Array<RemovalMember> = [];
+    final parts:Array<Part> = [];
+    final members:Array<RemovalMember> = [];
     defer {
       for (p in parts) p.close();
     }
     for (m in plan.members) {
-      var world = placedPanel(m.panel, m.pose);
+      final world = placedPanel(m.panel, m.pose);
       parts.push(world);
       members.push({
         id: m.panel.id,
         part: world,
-        direction: new Vector(m.withdrawal.x, m.withdrawal.y, m.withdrawal.z)
+        direction: Vector(m.withdrawal.x, m.withdrawal.y, m.withdrawal.z)
       });
     }
-    var report = SweptRemoval.analyze(members);
+    final report = SweptRemoval.analyze(members);
     return report;
   }
 
@@ -123,10 +125,10 @@ class PanelKit {
       throw "Invalid tool access records";
     }
     for (m in plan.members) {
-      var world = placedPanel(m.panel, m.pose);
+      final world = placedPanel(m.panel, m.pose);
       defer world.close();
       for (access in accesses) {
-        var volume = SweptRemoval.intersectionVolume(world, access.clearance);
+        final volume = SweptRemoval.intersectionVolume(world, access.clearance);
         if (volume > contactVolumeToleranceMm3) throw 'Blocked tool access ${access.id}/${m.panel.id}';
       }
     }

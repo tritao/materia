@@ -18,26 +18,35 @@ private typedef StepAudit = {
 class HzMotionCadAudit {
   static function machinePlacement(p:cadkit.modeling.Part,
       x:Float, y:Float, z:Float, r:Array<Float>):cadkit.modeling.Part {
-    return p.placed(new cadkit.modeling.Location(new cadkit.modeling.Plane(new cadkit.modeling.Vector(x, y, z),
-      new cadkit.modeling.Vector(r[0], r[3], r[6]),
-      new cadkit.modeling.Vector(r[2], r[5], r[8]))));
+    return p.placed(cadkit.modeling.Location(cadkit.modeling.Plane(cadkit.modeling.Vector(x, y, z),
+      cadkit.modeling.Vector(r[0], r[3], r[6]),
+      cadkit.modeling.Vector(r[2], r[5], r[8]))));
   }
   public static function main() {
-    var root = std.process.Environment.variable("MATERIA_ROOT");
+    final root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to repository root";
-    var records = SupplierJson.rows(SupplierJson.read(root + "/tools/suppliers/hzmotion-cad.json"), "assets");
-    var out:Array<StepAudit> = [];
+    final records = SupplierJson.rows(SupplierJson.read(root + "/tools/suppliers/hzmotion-cad.json"), "assets");
+    final out:Array<StepAudit> = [];
     for (r in records) {
-      var model = SupplierJson.text(r, "model"), sha256 = SupplierJson.text(r, "sha256");
-      var path = root + "/build/suppliers/hzmotion/cad/assets/" + sha256 + ".step";
-      var digest = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), hex = new StringBuilder();
+      final model = SupplierJson.text(r, "model");
+      final sha256 = SupplierJson.text(r, "sha256");
+      final path = root + "/build/suppliers/hzmotion/cad/assets/" + sha256 + ".step";
+      final digest = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap());
+      final hex = StringBuilder();
       for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
       if (hex.toString() != sha256) throw "Pinned STEP hash mismatch";
-      var s = Shape.importStep(path);
-      var b = s.bounds(), lo = b.get_min(), hi = b.get_max();
-      var circles:Array<StepCylinder> = [], planes:Array<StepPlane> = [], solids:Array<StepSolid> = [];
+      final s = Shape.importStep(path);
+      final b = s.bounds();
+      final lo = b.get_min();
+      final hi = b.get_max();
+      final circles:Array<StepCylinder> = [];
+      final planes:Array<StepPlane> = [];
+      final solids:Array<StepSolid> = [];
       for (i in 0...s.subshapeCount(CadKit.ShapeKind.Solid)) {
-        var solid = s.subshape(CadKit.ShapeKind.Solid, i), sb = solid.bounds(), slo = sb.get_min(), shi = sb.get_max();
+        final solid = s.subshape(CadKit.ShapeKind.Solid, i);
+        final sb = solid.bounds();
+        final slo = sb.get_min();
+        final shi = sb.get_max();
         solids.push({
           index: i,
           volume: solid.volume(),
@@ -47,14 +56,14 @@ class HzMotionCadAudit {
         solid.close();
       }
       for (i in 0...s.subshapeCount(CadKit.ShapeKind.Face)) {
-        var f = s.subshape(CadKit.ShapeKind.Face, i);
+        final f = s.subshape(CadKit.ShapeKind.Face, i);
         if (f.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
-          var a = f.faceAxis(),
-            o = a.get_origin(),
-            d = a.get_direction(),
-            bb = f.bounds(),
-            mn = bb.get_min(),
-            mx = bb.get_max();
+          final a = f.faceAxis();
+          final o = a.get_origin();
+          final d = a.get_direction();
+          final bb = f.bounds();
+          final mn = bb.get_min();
+          final mx = bb.get_max();
           circles.push({
             r: a.get_radius(),
             o: [o.get_x(), o.get_y(), o.get_z()],
@@ -64,7 +73,8 @@ class HzMotionCadAudit {
           });
         }
         if (f.surfaceKind() == CadKit.SurfaceKind.Plane && f.faceArea() > 20) {
-          var c = f.center(), n = f.faceNormal();
+          final c = f.center();
+          final n = f.faceNormal();
           planes.push({
             area: f.faceArea(),
             center: [c.get_x(), c.get_y(), c.get_z()],
@@ -84,16 +94,18 @@ class HzMotionCadAudit {
         max: [hi.get_x(), hi.get_y(), hi.get_z()]
       });
       if (model == "M60D-BK12-C") {
-        var motor = false, base = false, pilot = false;
+        var motor = false;
+        var base = false;
+        var pilot = false;
         for (p in planes) {
-          var n = p.normal,
-            c = p.center;
+          final n = p.normal;
+          final c = p.center;
           if (Math.abs(n[2] - 1) < 0.001 && Math.abs(c[2] - 84.5) < 0.001 && p.area > 1000) motor = true;
           if (Math.abs(n[1] + 1) < 0.001 && Math.abs(c[1] + 25) < 0.001 && p.area > 2000) base = true;
         }
         for (c in circles) {
-          var mn = c.min,
-            mx = c.max;
+          final mn = c.min;
+          final mx = c.max;
           if (Math.abs(c.r - 25) < 0.001
             && Math.abs(mn[2] - 78.5) < 0.001 && Math.abs(mx[2] - 84) < 0.001) {
             pilot = true;
@@ -107,7 +119,8 @@ class HzMotionCadAudit {
           ]) {
             var found = false;
             for (c in circles) {
-              var o = c.o, d = c.d;
+              final o = c.o;
+              final d = c.d;
               if (Math.abs(c.r - hole.r) < 0.001 && Math.abs(o[0] - side * hole.x) < 0.001
                 && Math.abs(o[2] - hole.z) < 0.001 && Math.abs(d[1]) > 0.999) {
                 found = true;
@@ -118,16 +131,19 @@ class HzMotionCadAudit {
         }
       }
       if (model == "M80E-BK15-C") {
-        var motor = false, base = false, pilot = false, bearing = false;
+        var motor = false;
+        var base = false;
+        var pilot = false;
+        var bearing = false;
         for (p in planes) {
-          var n = p.normal,
-            c = p.center;
+          final n = p.normal;
+          final c = p.center;
           if (Math.abs(n[2] - 1) < 0.001 && Math.abs(c[2] - 109) < 0.001 && p.area > 3000) motor = true;
           if (Math.abs(n[1] + 1) < 0.001 && Math.abs(c[1] + 28) < 0.001 && p.area > 2000) base = true;
         }
         for (c in circles) {
-          var mn = c.min,
-            mx = c.max;
+          final mn = c.min;
+          final mx = c.max;
           if (Math.abs(c.r - 35) < 0.001
             && Math.abs(mn[2] - 103) < 0.001 && Math.abs(mx[2] - 108.5) < 0.001) {
             pilot = true;
@@ -140,10 +156,10 @@ class HzMotionCadAudit {
         if (!motor || !base || !pilot || !bearing) throw "BK15 datums or bearing bore changed";
         // Regression: copying trimmed geometry during two rigid placements used to
         // pass local import validation, then fail at the installed machine datum.
-        var source = new cadkit.modeling.Part(s);
-        var normalized = machinePlacement(source, 0, 28, 109, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
+        final source = cadkit.modeling.Part(s);
+        final normalized = machinePlacement(source, 0, 28, 109, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
         for (height in [1040.0, 1440.0]) {
-          var installed = machinePlacement(normalized, 0, 300, height, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
+          final installed = machinePlacement(normalized, 0, 300, height, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
           if (!installed.valid() || installed.solidCount() != solids.length || Math.abs(installed.volume() - s.volume())
             > 1e-4) {
             throw "Rigid STEP placement changed topology or volume";
@@ -159,7 +175,8 @@ class HzMotionCadAudit {
           ]) {
             var found = false;
             for (c in circles) {
-              var o = c.o, d = c.d;
+              final o = c.o;
+              final d = c.d;
               if (Math.abs(c.r - 2.5) < 0.001
                 && Math.abs(o[0] - x) < 0.001 && Math.abs(o[1] - y) < 0.001 && Math.abs(d[2]) > 0.999) {
                 found = true;
@@ -172,7 +189,8 @@ class HzMotionCadAudit {
           for (side in [-1, 1]) {
             var found = false;
             for (c in circles) {
-              var o = c.o, d = c.d;
+              final o = c.o;
+              final d = c.d;
               if (Math.abs(c.r - 3.3) < 0.001 && Math.abs(o[0] - side * hole.x) < 0.001
                 && Math.abs(o[2] - hole.z) < 0.001 && Math.abs(d[1]) > 0.999) {
                 found = true;
@@ -183,11 +201,14 @@ class HzMotionCadAudit {
         }
       }
       if (model == "BF12" || model == "BF15") {
-        var h = model == "BF12" ? 25.0 : 28.0, z = model == "BF12" ? -10.0 : 10.0;
-        var x = model == "BF12" ? 23.0 : 27.0, bore = model == "BF12" ? 5.0 : 7.5;
+        final h = model == "BF12" ? 25.0 : 28.0;
+        final z = model == "BF12" ? -10.0 : 10.0;
+        final x = model == "BF12" ? 23.0 : 27.0;
+        final bore = model == "BF12" ? 5.0 : 7.5;
         function has(radius:Float, px:Float, pz:Float, vertical:Bool):Bool {
           for (c in circles) {
-            var o = c.o, d = c.d;
+            final o = c.o;
+            final d = c.d;
             if (Math.abs(c.r - radius) < 0.001 && (vertical ? Math.abs(d[1]) > 0.999
               && Math.abs(o[0] - px) < 0.001 && Math.abs(o[2] - pz) < 0.001 : Math.abs(d[2]) > 0.999
               && Math.abs(o[0]) < 0.001 && Math.abs(o[1]) < 0.001)) {

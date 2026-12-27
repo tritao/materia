@@ -12,15 +12,9 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 
 private class Call {
-  public final id:Int;
-  public final complete:(Null<JsonValue>) -> Void;
-  public final refused:Null<(String) -> Void>;
   public var deadline = 0.0;
-  public function new(id:Int, complete:(Null<JsonValue>) -> Void, refused:Null<(String) -> Void>) {
-    this.id = id;
-    this.complete = complete;
-    this.refused = refused;
-  }
+  public function new(public final id:Int, public final complete:(Null<JsonValue>) -> Void,
+      public final refused:Null<(String) -> Void>) {}
 }
 
 /**
@@ -38,9 +32,6 @@ class MoonrakerSocket implements std.Disposable {
   final transport:OwnedTransportHandle;
   final subscription:EventSubscription;
   var transportError:Null<String> = null;
-  public final host:String;
-  public final port:Int;
-  public final timeout:Float;
   public private(set) var fault:Null<String> = null;
   /** Called with the machine's state each time the subscription answers or pushes an update. */
   public var onUpdate:Null<(MoonrakerStatus) -> Void> = null;
@@ -52,8 +43,8 @@ class MoonrakerSocket implements std.Disposable {
   public private(set) var updates = 0;
   public private(set) var updatedAt = Math.NEGATIVE_INFINITY;
   final waiting:Array<{method:String, params:JsonValue, call:Call}> = [];
-  final calls = new Map<Int, Call>();
-  final merged = new Map<String, Map<String, JsonValue>>();
+  final calls = Map<Int, Call>();
+  final merged = Map<String, Map<String, JsonValue>>();
   var nextId = 1;
   var outstanding = 0;
   var open = false;
@@ -62,11 +53,9 @@ class MoonrakerSocket implements std.Disposable {
   var started = false;
   var subscribed = false;
 
-  public function new(host:String, port:Int, events:EventPump, timeout:Float = 2.0, secure:Bool = false) {
+  public function new(public final host:String, public final port:Int, events:EventPump,
+      public final timeout:Float = 2.0, secure:Bool = false) {
     if (!Math.isFinite(timeout) || timeout <= 0.0) throw "Invalid Moonraker timeout";
-    this.host = host;
-    this.port = port;
-    this.timeout = timeout;
     if (events == null || events.isDisposed()) throw "Moonraker requires the owner's NativeKit event pump";
     transport = TransportInterop.websocket(host, port, "/websocket", timeout, secure);
     subscription = events.listen(event -> switch event {
@@ -95,8 +84,8 @@ class MoonrakerSocket implements std.Disposable {
 
   function requestStatus():Void {
     call("printer.objects.subscribe",
-      Object(JsonObject.of([new JsonField("objects", Object(MoonrakerStatus.subscription()))])), result -> {
-        var obj = result?.asObject();
+      Object(JsonObject.of([JsonField("objects", Object(MoonrakerStatus.subscription()))])), result -> {
+        final obj = result?.asObject();
         merged.clear();
         merge(obj?.field("status"));
         klippyProblem = null;
@@ -112,7 +101,7 @@ class MoonrakerSocket implements std.Disposable {
       ?refused:(String) -> Void):Void {
     if (closed || fault != null) throw "Moonraker socket is disconnected";
     if (waiting.length + outstanding >= 64) throw "Moonraker call queue exceeded";
-    waiting.push({method: method, params: params, call: new Call(nextId++, complete, refused)});
+    waiting.push({method: method, params: params, call: Call(nextId++, complete, refused)});
   }
 
   public function close():Void {
@@ -132,14 +121,14 @@ class MoonrakerSocket implements std.Disposable {
 
   /** The changes in `update` (objects of fields) laid over the state: a field is replaced whole, an object keeps the fields not mentioned. */
   function merge(update:Null<JsonValue>):Void {
-    var obj = update?.asObject();
+    final obj = update?.asObject();
     if (obj == null) throw "Moonraker status update is not an object";
     for (entry in obj) {
-      var fields = entry.value.asObject();
+      final fields = entry.value.asObject();
       if (fields == null) throw 'Moonraker status for "${entry.name}" is not an object';
       var own = merged.get(entry.name);
       if (own == null) {
-        own = new Map();
+        own = Map();
         merged.set(entry.name, own);
       }
       for (field in fields) own.set(field.name, field.value);
@@ -147,11 +136,11 @@ class MoonrakerSocket implements std.Disposable {
   }
 
   function mergedObject():JsonObject {
-    var sections:Array<JsonField> = [];
+    final sections:Array<JsonField> = [];
     for (name => value in merged) {
-      var own = value;
-      var fields = [for (field in own.keys()) new JsonField(field, own.get(field))];
-      sections.push(new JsonField(name, Object(JsonObject.of(fields))));
+      final own = value;
+      final fields = [for (field in own.keys()) JsonField(field, own.get(field))];
+      sections.push(JsonField(name, Object(JsonObject.of(fields))));
     }
     return JsonObject.of(sections);
   }
@@ -159,31 +148,32 @@ class MoonrakerSocket implements std.Disposable {
   function announce():Void {
     status = MoonrakerStatus.fromObjects(mergedObject(), status);
     updates++;
-    var listener = onUpdate;
+    final listener = onUpdate;
     if (listener != null) listener(status);
   }
 
   function sendFrame(bytes:Bytes):Void {
-    var code = TransportInterop.sendStatus(transport.borrow(), bytes);
+    final code = TransportInterop.sendStatus(transport.borrow(), bytes);
     if (code != Result.Ok) throw 'Moonraker transport send failed: $code';
   }
 
   function handle(message:Bytes, now:Float):Void {
-    var parsed = switch Json.parse(message.toString()) {
+    final parsed = switch Json.parse(message.toString()) {
       case Ok(v): v;
       case Err(error): throw 'Invalid Moonraker WebSocket JSON: $error';
     };
-    var body = parsed.asObject();
+    final body = parsed.asObject();
     if (body == null) throw "Moonraker WebSocket message is not an object";
-    var id = body.int("id");
+    final id = body.int("id");
     if (id != null) {
-      var pending = calls.get(id);
+      final pending = calls.get(id);
       if (pending == null) throw "Unexpected Moonraker reply";
       calls.remove(id);
       outstanding--;
-      var problem = body.object("error");
+      final problem = body.object("error");
       if (problem != null) {
-        var why = problem.string("message"), refused = pending.refused;
+        final why = problem.string("message");
+        final refused = pending.refused;
         if (refused != null) refused(why ?? "no reason given");
       } else {
         pending.complete(body.field("result"));
@@ -191,7 +181,7 @@ class MoonrakerSocket implements std.Disposable {
     } else {
       switch body.string("method") {
         case "notify_status_update":
-          var params = body.array("params");
+          final params = body.array("params");
           if (params == null || params.length < 1) throw "Moonraker status notification has no parameters";
           merge(params[0]);
           updatedAt = now;
@@ -220,22 +210,22 @@ class MoonrakerSocket implements std.Disposable {
       if (!open && now >= deadline) throw "Moonraker WebSocket handshake timed out";
       if (open) {
         while (true) {
-          var message = TransportInterop.receiveMessage(transport.borrow());
+          final message = TransportInterop.receiveMessage(transport.borrow());
           if (message == null) break;
           handle(message, now);
           if (closed) return;
         }
         while (waiting.length > 0) {
-          var next = waiting.shift();
+          final next = waiting.shift();
           if (next == null) break;
           next.call.deadline = now + timeout;
           calls.set(next.call.id, next.call);
           outstanding++;
           sendFrame(Bytes.ofString(Json.print(Object(JsonObject.of([
-            new JsonField("jsonrpc", Text("2.0")),
-            new JsonField("method", Text(next.method)),
-            new JsonField("params", next.params),
-            new JsonField("id", Integer(Int64.ofInt(next.call.id)))
+            JsonField("jsonrpc", Text("2.0")),
+            JsonField("method", Text(next.method)),
+            JsonField("params", next.params),
+            JsonField("id", Integer(Int64.ofInt(next.call.id)))
           ])))));
         }
         for (pending in calls) {

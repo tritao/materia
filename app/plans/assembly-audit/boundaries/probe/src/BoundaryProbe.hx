@@ -28,10 +28,10 @@ class House {
       case Ok(text): text;
       case Err(_): switch Files.readText("aec/framingkit/examples/housing-t2-m3.hxon") {
           case Ok(text): text;
-          case Err(error): throw new Exception("Missing house fixture: " + error);
+          case Err(error): throw Exception("Missing house fixture: " + error);
         }
     };
-    final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
+    final frame = ResolvedFraming(Plan.load(source).unwrap().building);
     for (run in frame.walls) add(run.wall.id, run.schedule);
     for (floor in frame.floors) add(floor.panel.id, floor.schedule);
     for (unit in frame.cassettes) add(unit.id, unit.schedule);
@@ -48,7 +48,7 @@ class House {
 
   function add(host:String, schedule:Array<MemberSchedule>):Void for (entry in schedule) {
     final id = host + "/" + entry.member.component.id;
-    if (known.exists(id)) throw new Exception("Duplicate member " + id);
+    if (known.exists(id)) throw Exception("Duplicate member " + id);
     known.set(id, true);
     members.push(id);
   }
@@ -56,7 +56,8 @@ class House {
   function join(host:String, pin:Rivet):Void {
     pins++;
     if (pin.secondHost != "") crossHost++;
-    final a = host + "/" + pin.first, b = (pin.secondHost == "" ? host : pin.secondHost) + "/" + pin.second;
+    final a = host + "/" + pin.first;
+    final b = (pin.secondHost == "" ? host : pin.secondHost) + "/" + pin.second;
     // Some cassette and blocking pins name their endpoints by rule, not by member.
     if (!known.exists(a) || !known.exists(b) || a == b) {
       unresolved++;
@@ -81,7 +82,8 @@ class House {
     }
     var closed = 0;
     for (pair in pairs) {
-      final a = find(pair.first), b = find(pair.second);
+      final a = find(pair.first);
+      final b = find(pair.second);
       if (a == b) closed++;
       else root.set(a, b);
     }
@@ -109,7 +111,7 @@ function refusal(value:AssemblyDefinition):String return switch AssemblyDefiniti
 };
 
 @:test function membersFitAsPlacedOccurrences():Void {
-  final house = new House();
+  final house = House();
   println('PROBE members=${house.members.length} pins=${house.pins} cross_host=${house.crossHost} '
     + 'member_pairs=${house.pairs.length} loops=${house.loops()} unresolved_pins=${house.unresolved}');
   Expect.that(house.members.length > 0);
@@ -117,7 +119,7 @@ function refusal(value:AssemblyDefinition):String return switch AssemblyDefiniti
 }
 
 @:test function rivetedConnectionsAreNotAJointTree():Void {
-  final house = new House();
+  final house = House();
   Expect.that(house.loops() > 0);
   final joints:Array<KinematicJoint> = [for (i => pair in house.pairs) {
     id: "pair-" + i,
@@ -127,7 +129,7 @@ function refusal(value:AssemblyDefinition):String return switch AssemblyDefiniti
     parentConnector: "origin",
     child: pair.second,
     childConnector: "origin",
-    axis: new AssemblyVector(0, 0, 1),
+    axis: AssemblyVector(0, 0, 1),
     limits: {lower: null, upper: null, velocity: null, effort: null},
     defaultValue: 0
   }];
@@ -137,7 +139,7 @@ function refusal(value:AssemblyDefinition):String return switch AssemblyDefiniti
 }
 
 @:test function pinsAsOccurrencesReachTheDefinitionBound():Void {
-  final house = new House();
+  final house = House();
   final all = house.occurrences();
   for (i in 0...house.pins) all.push({id: "pin-" + i, definition: "member", initialPose: AssemblyFrames.identity()});
   final reason = refusal(definition(all, []));
@@ -146,10 +148,10 @@ function refusal(value:AssemblyDefinition):String return switch AssemblyDefiniti
 }
 
 @:test function memberIdsCannotBeLocalIdsOfANestedAssembly():Void {
-  final house = new House();
+  final house = House();
   final host = house.members[0].split("/")[0];
   final local = [for (id in house.members) if (id.startsWith(host + "/")) id.substr(host.length + 1)];
-  final slashed = local.find(id -> id.contains("/")) ?? throw new Exception("Expected a derived member path");
+  final slashed = local.find(id -> id.contains("/")) ?? throw Exception("Expected a derived member path");
   final nested:AssemblyDefinition = {
     schemaVersion: AssemblyDefinitionCodec.VERSION,
     id: "house",

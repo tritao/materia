@@ -16,20 +16,18 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * motors and bearing housings stay on their carrying structure, rotors follow the screws.
  */
 class MillXYStage extends MillGuidedXYStage {
-  public final layout:MillXYStageLayout;
 
-  public function new(layout:MillXYStageLayout) {
+  public function new(public final layout:MillXYStageLayout) {
     super(requireGuides(layout));
-    this.layout = layout;
     group("Y axis/Drive");
-    var l = layout;
-    var y = machinekit.assembly.AxisBuilder.orient(0, l.yScrewStart, l.yScrewZ, [0, 0, 1], [0, -1, 0]);
+    final l = layout;
+    final y = machinekit.assembly.AxisBuilder.orient(0, l.yScrewStart, l.yScrewZ, [0, 0, 1], [0, -1, 0]);
     if (l.supplierY) supplierYDrive(y);
     else drive("Y", y, l.yScrew, l.yScrewStart - l.yFixedY, l.yScrewStart - l.yFloatingY, 100, 40, "railYLeft");
-    var yFace = l.centreY - l.saddleDepth / 2;
-    var nutMountPose = F.compose(y, F.translation(0, 0, l.yScrewStart - yFace));
+    final yFace = l.centreY - l.saddleDepth / 2;
+    final nutMountPose = F.compose(y, F.translation(0, 0, l.yScrewStart - yFace));
     attach("nutBracketY",
-      new MillYNutMount(new ComponentValues().setBoolean("reinforced", true).setBoolean("serviceAccess", true)),
+      MillYNutMount(ComponentValues().setBoolean("reinforced", true).setBoolean("serviceAccess", true)),
       nutMountPose,
       "saddle");
     for (p in MillYNutMount.anchors()) {
@@ -50,11 +48,12 @@ class MillXYStage extends MillGuidedXYStage {
       F.compose(y, F.translation(0, 0, l.yScrewStart - yFace - l.nut.bodyLength - l.nut.flangeThickness)),
       "nutBracketY");
     group("X axis/Drive");
-    var x = machinekit.assembly.AxisBuilder.orient(l.xScrewStart, l.centreY, l.xScrewZ, [0, 0, 1], [1, 0, 0]);
+    final x = machinekit.assembly.AxisBuilder.orient(l.xScrewStart, l.centreY, l.xScrewZ, [0, 0, 1], [1, 0, 0]);
     foldedXDrive(x);
     movingNut("X", x, -l.xScrewStart, "table", true);
     for (a in ["X", "Y"]) {
-      var id = a.toLowerCase(), along = a == "X" ? [1.0, 0.0, 0.0] : [0.0, -1.0, 0.0];
+      final id = a.toLowerCase();
+      final along = a == "X" ? [1.0, 0.0, 0.0] : [0.0, -1.0, 0.0];
       if (a == "Y" && l.supplierY) {
         // HZMotion publishes load capacity but no axial rigidity. Keep CAD kinematics
         // explicit rather than borrowing the generic BK12 stiffness for this unit.
@@ -74,8 +73,8 @@ class MillXYStage extends MillGuidedXYStage {
         for (end in ["fixed", "floating"]) {
           for (side in [-1, 1]) {
             group(a + " axis/Drive");
-            var bearing = zeroPose('${end}Bearing$a');
-            var centre = F.transformPoint(bearing, side * 23, 18, 0);
+            final bearing = zeroPose('${end}Bearing$a');
+            final centre = F.transformPoint(bearing, side * 23, 18, 0);
             attach('bearingBolt$a$end$side',
               SocketHeadCapScrew.metric("M5", 55),
               F.translation(centre.x, centre.y, centre.z),
@@ -96,7 +95,7 @@ class MillXYStage extends MillGuidedXYStage {
     }
     group("Y axis/Protection");
     attach("motorCoverY",
-      new MillDriveHatch(new ComponentValues().setNumber("lowerZ", l.yHatchLowerZ).setNumber("upperZ", l.yHatchUpperZ)),
+      MillDriveHatch(ComponentValues().setNumber("lowerZ", l.yHatchLowerZ).setNumber("upperZ", l.yHatchUpperZ)),
       F.translation(0, l.yServiceRear + 2, 0),
       "fixedPedestalY");
     for (side in [-1, 1]) {
@@ -109,7 +108,7 @@ class MillXYStage extends MillGuidedXYStage {
     }
     group("X axis/Protection");
     attach("motorCoverX",
-      new MillMotorCover(new ComponentValues().setNumber("width", 90).setNumber("depth", 38).setNumber("height", 142)),
+      MillMotorCover(ComponentValues().setNumber("width", 90).setNumber("depth", 38).setNumber("height", 142)),
       F.fromRotationMatrix(MillXYStageLayout.X_BELT_PLANE - 1, l.centreY, l.saddleBottom, [0, 1, 0, -1, 0, 0, 0, 0, 1]),
       "motorMountX");
     exposeConnector("mount", "fixedPedestalY", "mount");
@@ -129,18 +128,19 @@ class MillXYStage extends MillGuidedXYStage {
    *   bore in the Z axis' lower plate, `MillServiceChecks`).
    */
   function declareServices():Void {
-    var l = layout, ids = [for (m in components()) m.id];
+    final l = layout;
+    final ids = [for (m in components()) m.id];
     function named(prefix:String):Array<String> return [for (id in ids) if (id.startsWith(prefix)) id];
     // Y motor: out of the back.
-    var shaft = (l.supplierY ? l.yMotor.rating : l.motor.rating).shaftLength;
-    var withdrawal = l.yServiceRear - l.yMotorFace + shaft + l.clearance;
-    var movers = ["motorY"];
+    final shaft = (l.supplierY ? l.yMotor.rating : l.motor.rating).shaftLength;
+    final withdrawal = l.yServiceRear - l.yMotorFace + shaft + l.clearance;
+    final movers = ["motorY"];
     if (ids.contains("motorShaftY")) movers.push("motorShaftY");
     addDesignRequirement(ServiceRemoval("yMotorWithdrawal", movers,
       [{direction: [0.0, 1.0, 0.0], distance: withdrawal}],
       ["motorCoverY"].concat(named("motorYBolt")), []));
     // X motor: the hood, the belt and the nuts behind the flange off; the plate screws, with the plate, come away with the motor.
-    var bodyEnd = MillXYStageLayout.X_MOTOR_FACE + l.motor.rating.bodyLength;
+    final bodyEnd = MillXYStageLayout.X_MOTOR_FACE + l.motor.rating.bodyLength;
     addDesignRequirement(ServiceRemoval("xMotorWithdrawal", ["motorMountX", "motorX", "motorShaftX", "motorPulleyX"],
       [{direction: [-1.0, 0.0, 0.0], distance: bodyEnd + l.guided().saddleWidth / 2 + l.clearance}],
       ["motorCoverX", "beltX"].concat(named("motorNutX")), []));
@@ -173,15 +173,17 @@ class MillXYStage extends MillGuidedXYStage {
 
   /** HZMotion-supported Y drive; the X return drive retains its own layout. */
   function supplierYDrive(shaft:AssemblyFrame):Void {
-    var l = layout, d = l.yDrive;
+    final l = layout;
+    final d = l.yDrive;
     if (d == null) throw "Supplier Y assembly needs a Y screw drive";
-    var mount = d.fixed, support = d.floating;
-    attach("fixedPedestalY", new MillYDriveSeat(false), F.translation(0, l.yFixedY, l.yMountPlane), "railYLeft");
+    final mount = d.fixed;
+    final support = d.floating;
+    attach("fixedPedestalY", MillYDriveSeat(false), F.translation(0, l.yFixedY, l.yMountPlane), "railYLeft");
     attach("floatingPedestalY",
-      new MillYDriveSeat(true),
+      MillYDriveSeat(true),
       F.translation(0, l.yFloatingY, l.yMountPlane),
       "fixedPedestalY");
-    var mountPose = machinekit.assembly.AxisBuilder.orient(0, l.yMotorFace, l.yScrewZ - mount.spec.shaftHeight, [
+    final mountPose = machinekit.assembly.AxisBuilder.orient(0, l.yMotorFace, l.yScrewZ - mount.spec.shaftHeight, [
       0,
       0,
       1
@@ -191,7 +193,7 @@ class MillXYStage extends MillGuidedXYStage {
       0
     ]);
     attach("motorMountY", mount, mountPose, "fixedPedestalY");
-    var motorPose = machinekit.assembly.AxisBuilder.orient(0, l.yMotorFace, l.yScrewZ, [0, 0, 1], [0, -1, 0]);
+    final motorPose = machinekit.assembly.AxisBuilder.orient(0, l.yMotorFace, l.yScrewZ, [0, 0, 1], [0, -1, 0]);
     attach("motorY", l.yMotor, motorPose, "motorMountY");
     hang("screwY", l.yDriveScrew, shaft, "motorMountY");
     addMateOnAxis("screwY-turn",
@@ -200,10 +202,10 @@ class MillXYStage extends MillGuidedXYStage {
       "to-screwY",
       "screwY",
       "attach-screwY",
-      new AssemblyVector(0, -1, 0));
+      AssemblyVector(0, -1, 0));
     attach("motorShaftY", l.yMotor.shaft(), motorPose, "screwY");
     attach("couplingY", d.coupling, F.compose(motorPose, F.translation(0, 0, d.couplingSeat)), "screwY");
-    var floatingPose = F.compose(machinekit.assembly.AxisBuilder.orient(0, l.yFloatingY + d.floatingBoltZ,
+    final floatingPose = F.compose(machinekit.assembly.AxisBuilder.orient(0, l.yFloatingY + d.floatingBoltZ,
       l.yScrewZ - support.spec.shaftHeight, [
         0,
         0,
@@ -238,7 +240,7 @@ class MillXYStage extends MillGuidedXYStage {
         "floatingBearingY");
     }
     i = 0;
-    var mounting = l.yMotor.mounting();
+    final mounting = l.yMotor.mounting();
     if (mounting == null) throw "Y motor has no mounting flange";
     for (hole in mounting.holes) {
       attach('motorYBolt${++i}',
@@ -251,11 +253,13 @@ class MillXYStage extends MillGuidedXYStage {
 
   /** Return the X motor into the saddle instead of widening the entire base for a direct-drive motor. */
   function foldedXDrive(shaft:AssemblyFrame):Void {
-    var l = layout;
+    final l = layout;
     for (end in ["fixed", "floating"]) {
-      var fixed = end == "fixed", bearing = fixed ? l.fixed : l.floating, x = fixed ? l.xFixedX : l.xFloatingX;
+      final fixed = end == "fixed";
+      final bearing = fixed ? l.fixed : l.floating;
+      final x = fixed ? l.xFixedX : l.xFloatingX;
       attach('${end}PedestalX',
-        new MillScrewPedestal(new ComponentValues().setNumber("width", 84).setNumber("depth",
+        MillScrewPedestal(ComponentValues().setNumber("width", 84).setNumber("depth",
         bearing.length).setNumber("height",
         15).setBoolean("motorAnchors",
         false)),
@@ -268,17 +272,21 @@ class MillXYStage extends MillGuidedXYStage {
       ]), '${end}PedestalX');
     }
     attach("motorMountX",
-      new MillBeltMotorPlate(l.motor.rating.designation),
+      MillBeltMotorPlate(l.motor.rating.designation),
       F.fromRotationMatrix(MillXYStageLayout.X_MOTOR_FACE - 6, l.centreY, l.saddleBottom, [0, -1, 0, 1, 0, 0, 0, 0, 1]),
       "saddle");
-    var motor = machinekit.assembly.AxisBuilder.orient(MillXYStageLayout.X_MOTOR_FACE, l.centreY, l.xMotorZ, [0, -1, 0],
+    final motor = machinekit.assembly.AxisBuilder.orient(MillXYStageLayout.X_MOTOR_FACE, l.centreY, l.xMotorZ, [
+      0,
+      -1,
+      0
+    ],
       [
         -1,
         0,
         0
       ]);
     attach("motorX", l.motor, motor, "motorMountX");
-    var mounting = l.motor.mounting();
+    final mounting = l.motor.mounting();
     if (mounting == null) throw "X motor needs mounting data";
     for (i => p in mounting.holes) {
       attach('motorBoltX${i + 1}',
@@ -313,8 +321,9 @@ class MillXYStage extends MillGuidedXYStage {
       "to-screwX",
       "screwX",
       "attach-screwX",
-      new AssemblyVector(1, 0, 0));
-    var screwPulley = new TimingPulley(HTD5M, 20, 12, 15), motorPulley = new TimingPulley(HTD5M, 20, 14, 15);
+      AssemblyVector(1, 0, 0));
+    final screwPulley = TimingPulley(HTD5M, 20, 12, 15);
+    final motorPulley = TimingPulley(HTD5M, 20, 14, 15);
     attach("screwPulleyX",
       screwPulley,
       machinekit.assembly.AxisBuilder.orient(MillXYStageLayout.X_BELT_PLANE, l.centreY, l.xScrewZ, [0, 0, 1],
@@ -331,9 +340,9 @@ class MillXYStage extends MillGuidedXYStage {
       "to-motorPulleyX",
       "motorPulleyX",
       "attach-motorPulleyX",
-      new AssemblyVector(-1, 0, 0));
+      AssemblyVector(-1, 0, 0));
     attach("motorShaftX", l.motor.shaft(), motor, "motorPulleyX");
-    var belt = TimingBelt.twoPulley(HTD5M, 20, 20, l.xScrewZ - l.xMotorZ, 15, 5000);
+    final belt = TimingBelt.twoPulley(HTD5M, 20, 20, l.xScrewZ - l.xMotorZ, 15, 5000);
     attach("beltX",
       belt,
       F.fromRotationMatrix(MillXYStageLayout.X_BELT_PLANE, l.centreY, l.xMotorZ, [0, 0, 1, 0, -1, 0, 1, 0, 0]),
@@ -354,7 +363,7 @@ class MillXYStage extends MillGuidedXYStage {
 
   function movingNut(a:String, axis:AssemblyFrame, face:Float, parent:String, foot:Bool):Void {
     attach('nutBracket$a',
-      new MillBallNutBracket(new ComponentValues().setBoolean("tableFoot", foot)),
+      MillBallNutBracket(ComponentValues().setBoolean("tableFoot", foot)),
       F.compose(axis, F.translation(0, 0, face)),
       parent);
     attach('nut$a',
@@ -371,29 +380,32 @@ class MillXYStage extends MillGuidedXYStage {
       width:Float,
       shaftHeight:Float,
       parent:Null<String>):Void {
-    var l = layout, h = shaftHeight - 25;
-    var pedestalRotation = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
+    final l = layout;
+    final h = shaftHeight - 25;
+    final pedestalRotation = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
     for (end in ["fixed", "floating"]) {
-      var fixed = end == "fixed", station = fixed ? fixedAt : floatingAt, bearing = fixed ? l.fixed : l.floating;
-      var part = new MillScrewPedestal(new ComponentValues().setNumber("width", width).setNumber("depth",
+      final fixed = end == "fixed";
+      final station = fixed ? fixedAt : floatingAt;
+      final bearing = fixed ? l.fixed : l.floating;
+      final part = MillScrewPedestal(ComponentValues().setNumber("width", width).setNumber("depth",
         bearing.length).setNumber("height",
         h).setBoolean("motorAnchors",
         fixed));
-      var pose = F.compose(axis, F.compose(F.translation(0, -shaftHeight, station), pedestalRotation));
+      final pose = F.compose(axis, F.compose(F.translation(0, -shaftHeight, station), pedestalRotation));
       if (parent == null && fixed) place('fixedPedestal$a', part, pose);
       else attach('${end}Pedestal$a', part, pose, parent ?? 'fixedPedestal$a');
       attach('${end}Bearing$a', bearing, F.compose(axis, F.translation(0, 0, station)), '${end}Pedestal$a');
     }
-    var mountRotation = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
+    final mountRotation = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
     attach('motorMount$a',
-      new MillServoMount(new ComponentValues().setNumber("width",
+      MillServoMount(ComponentValues().setNumber("width",
       width).setNumber("shaftHeight", shaftHeight).setNumber("pedestalHeight",
       h)),
       F.compose(axis, F.compose(F.translation(0, 0, fixedAt - l.fixed.length / 2), mountRotation)),
       'fixedPedestal$a');
     attach('motor$a', l.motor, F.compose(axis, F.translation(0, 0, -l.motor.rating.shaftLength)), 'motorMount$a');
     hang('screw$a', screw, axis, 'fixedBearing$a');
-    var along = F.transformVector(axis, 0, 0, 1);
+    final along = F.transformVector(axis, 0, 0, 1);
     addMateOnAxis('screw$a-turn', "continuous", 'fixedBearing$a', 'to-screw$a', 'screw$a', 'attach-screw$a',
       AssemblyVector.of(along));
     attach('motorShaft$a',

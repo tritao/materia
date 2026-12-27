@@ -32,7 +32,7 @@ class RackGeometry {
         hand: part.handSign()
       };
     }
-    throw new TransmissionDesignError('Rack drive needs a straight or helical pinion');
+    throw TransmissionDesignError('Rack drive needs a straight or helical pinion');
   }
   public static function rack(part:MachineComponent):{length:Float,
     width:Float, teeth:Int, helix:Float, hand:Int} {
@@ -66,14 +66,14 @@ class RackGeometry {
         hand: part.parameterToken('hand') == 'right' ? 1 : -1
       };
     }
-    throw new TransmissionDesignError('Rack drive needs a straight or helical rack');
+    throw TransmissionDesignError('Rack drive needs a straight or helical rack');
   }
   /** Engineering mesh properties stay explicit assumptions, distinct from sourced stock/ratings. */
   public static function nominalHelical(part:MachineComponent):HelicalRack {
     if (part is GearRackRun) return part.nominalRack();
     if (part is GearRack) return part.nominalRack();
     if (part is HelicalRack) return part;
-    throw new TransmissionDesignError("Rack has no helical mesh model");
+    throw TransmissionDesignError("Rack has no helical mesh model");
   }
   public static function relation(pinion:MachineComponent,
       rack:Null<MachineComponent>, alignment:Float):TransmissionRelation {
@@ -82,11 +82,11 @@ class RackGeometry {
     if (pinion is SpurGear) {
       var straightRack:Null<Rack> = null;
       if (rack != null) {
-        straightRack = rack as? Rack ?? throw new TransmissionDesignError('Straight pinion needs a straight rack');
+        straightRack = rack as? Rack ?? throw TransmissionDesignError('Straight pinion needs a straight rack');
       }
       return Rack.relation(pinion, straightRack, alignment);
     }
     if ((pinion is HelicalPinion) && (rack is HelicalRack)) return rack.relation(pinion, alignment);
-    throw new TransmissionDesignError('Helical drive needs both matching physical rack and pinion');
+    throw TransmissionDesignError('Helical drive needs both matching physical rack and pinion');
   }
 }

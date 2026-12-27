@@ -19,7 +19,7 @@ class SceneNode {
 
   @:allow(nativekit.scene.SceneSnapshot) private function new(value:nkscene_snapshot_node) {
     nodeValue = NodeId.fromNative(value.get_node());
-    var parent = value.get_parent();
+    final parent = value.get_parent();
     parentValue = std.Int64.toInt(parent.get_value()) == 0 ? null : NodeId.fromNative(parent);
     sourceId = value.get_source().get_value();
     geometryId = value.get_geometry().get_value();

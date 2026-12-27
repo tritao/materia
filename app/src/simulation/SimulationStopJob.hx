@@ -23,7 +23,7 @@ class SimulationStopJob implements Observable {
   /** Woken when a worker phase ends, so an idle host polls at once; null without a host. */
   final events:Null<EventPump>;
   // Shared with the worker under `state`, so views track only `detached`.
-  @:unobservable final state = new Guarded(new SimulationStopState());
+  @:unobservable final state = Guarded(SimulationStopState());
   // Only the scene/RobotWorld owner uses these two.
   @:unobservable var releasing = false;
   var detached = false;
@@ -73,7 +73,7 @@ class SimulationStopJob implements Observable {
     final problem = snapshot.problem;
     if (problem != null) throw problem;
     if (releasing) return true;
-    var releases:Array<() -> Void> = [];
+    final releases:Array<() -> Void> = [];
     var detachFailure:Null<String> = null;
     try simulation.clearWithReleases(releases) catch (error:Exception) detachFailure = '$error';
     releasing = true;

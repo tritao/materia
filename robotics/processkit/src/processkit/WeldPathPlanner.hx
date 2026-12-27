@@ -14,28 +14,19 @@ import std.collections.ReadonlyArray;
 
 /** How the torch comes in to the start of a weld: a joint move to `joints`, then straight moves through `moves` (the last is the approach pose). */
 class WeldEntry {
-  public final name:String;
-  public final joints:Array<Float>;
-  public final moves:Array<Transform3>;
 
-  public function new(name:String, joints:Array<Float>, moves:Array<Transform3>) {
-    this.name = name;
-    this.joints = joints;
-    this.moves = moves;
-  }
+  public function new(public final name:String, public final joints:Array<Float>,
+      public final moves:Array<Transform3>) {}
 }
 
 /** A weld planned for an arm: the plan with the torch's rolls chosen, and how it comes in and leaves. */
 class PlannedWeld {
-  public final plan:WeldPlan;
   /** Continuous joint selection has no single constant roll per segment. */
   public final selected:Bool;
   /** The roll of the torch about its wire chosen for each segment, in radians. */
   public final rolls:Array<Float>;
-  public final entry:WeldEntry;
   /** Where the torch ends up after the weld, and how it gets there. */
   public final retreat:Transform3;
-  public final exitName:String;
   /** How the torch turns into each segment (`WeldCorner.AROUND` and the like); the first segment has no turn. */
   public final styles:ReadonlyArray<Int>;
   /** How many poses of the motion were checked for reach, and for clearance. */
@@ -43,22 +34,19 @@ class PlannedWeld {
   /** Verified joint configuration after retreat, for planning the next motion on the same branch. */
   public final endJoints:Array<Float>;
 
-  public function new(plan:WeldPlan,
+  public function new(public final plan:WeldPlan,
       rolls:Array<Float>,
       styles:ReadonlyArray<Int>,
-      entry:WeldEntry,
+      public final entry:WeldEntry,
       retreat:Transform3,
-      exitName:String,
+      public final exitName:String,
       checked:Int,
       endJoints:Array<Float>,
       selected:Bool = false) {
     this.selected = selected;
     this.styles = styles;
-    this.plan = plan;
     this.rolls = rolls;
-    this.entry = entry;
     this.retreat = retreat;
-    this.exitName = exitName;
     this.checked = checked;
     this.endJoints = endJoints.copy();
   }
@@ -142,7 +130,7 @@ class WeldPathPlanner {
 
   /** `LIMIT_CLEARANCE` on each revolute arm joint of `group` (`q` order); prismatic and external axes have none. */
   public static function limitClearance(group:robotkit.manipulation.KinematicGroup):Array<Float> {
-    var ids = group.group.jointIds;
+    final ids = group.group.jointIds;
     return [for (joint in 0...group.group.count()) {
       var revolute = false;
       for (record in group.pathJoints()) {
@@ -158,10 +146,6 @@ class WeldPathPlanner {
     }];
   }
 
-  final solver:KinematicsSolver;
-  final tolerance:IkTolerance;
-  final velocity:Array<Float>;
-  final wrist:WristLimits;
   final clearance:Null<ClearanceWorld>;
   final maxJointJump:Array<Float>;
   final compileMotion:Null<(PlannedWeld, Array<Float>) -> CompiledProgram>;
@@ -180,10 +164,10 @@ class WeldPathPlanner {
    * where it stands); `wrist` limits the corner turns (`WeldCorner`); `clearance` is null for a cell without hulls.
    * `maxJointJump` is the compiler's continuity bound; `compileMotion` returns validated plans without robot submission.
    */
-  public function new(solver:KinematicsSolver,
-      tolerance:IkTolerance,
-      velocity:Array<Float>,
-      wrist:WristLimits,
+  public function new(final solver:KinematicsSolver,
+      final tolerance:IkTolerance,
+      final velocity:Array<Float>,
+      final wrist:WristLimits,
       ?clearance:ClearanceWorld,
       ?maxJointJump:Array<Float>,
       ?compileMotion:(PlannedWeld, Array<Float>) -> CompiledProgram) {
@@ -191,10 +175,6 @@ class WeldPathPlanner {
       || wrist == null) {
       throw "A weld planner needs a solver, tolerances, joint speeds and the wrist's limits";
     }
-    this.solver = solver;
-    this.tolerance = tolerance;
-    this.velocity = velocity;
-    this.wrist = wrist;
     this.clearance = clearance;
     this.compileMotion = compileMotion;
     this.maxJointJump = maxJointJump == null ? [for (_ in 0...solver.jointCount()) 0.2] : maxJointJump.copy();
@@ -224,21 +204,21 @@ class WeldPathPlanner {
     if (found == null && requested.segments.length > 1
       && requested.stop().translation().sub(requested.start().translation()).norm() <= WeldPlan.JOIN) {
       for (corner in 1...requested.segments.length) {
-        var segments = requested.segments.slice(corner).concat(requested.segments.slice(0, corner));
-        var rotated = new WeldPlan(segments, requested.parameters);
+        final segments = requested.segments.slice(corner).concat(requested.segments.slice(0, corner));
+        final rotated = WeldPlan(segments, requested.parameters);
         budget = BUDGET;
         found = search(rotated, start, 0, [], [], [], null, 0.0, null);
         if (found != null) break;
       }
     }
     if (found == null) {
-      var reversed = requested.reversed();
+      final reversed = requested.reversed();
       budget = BUDGET;
       found = search(reversed, start, 0, [], [], [], null, 0.0, null);
       if (found == null && reversed.segments.length > 1
         && reversed.stop().translation().sub(reversed.start().translation()).norm() <= WeldPlan.JOIN) {
         for (corner in 1...reversed.segments.length) {
-          var rotated = new WeldPlan(reversed.segments.slice(corner).concat(reversed.segments.slice(0, corner)),
+          final rotated = WeldPlan(reversed.segments.slice(corner).concat(reversed.segments.slice(0, corner)),
             reversed.parameters);
           budget = BUDGET;
           found = search(rotated, start, 0, [], [], [], null, 0.0, null);
@@ -247,25 +227,25 @@ class WeldPathPlanner {
       }
     }
     if (found == null) {
-      var names:Array<String> = [];
+      final names:Array<String> = [];
       for (segment in requested.segments) {
         if (segment.name != ""
           && !names.contains(segment.name)) {
           names.push(segment.name);
         }
       }
-      var label = names.length == 0 ? "the weld" : 'the weld of ${names.join(", ")}';
+      final label = names.length == 0 ? "the weld" : 'the weld of ${names.join(", ")}';
       // Keep both kinds of failure visible; a large number of collisions must not hide the reach failures.
-      var all:Array<String> = [];
+      final all:Array<String> = [];
       for (index in 0...Math.max(collisions.length, unreachable.length).toInt()) {
         if (index < collisions.length) all.push(collisions[index]);
         if (index < unreachable.length) all.push(unreachable[index]);
       }
-      var reasons:Array<String> = [];
+      final reasons:Array<String> = [];
       for (reason in all) {
         if (!reasons.contains(reason)) reasons.push(reason);
       }
-      var shown = reasons.slice(0, 80);
+      final shown = reasons.slice(0, 80);
       throw 'Cannot plan $label: no roll of the torch is both reachable and clear of the work ($attempts tries); '
         + shown.join("; ") + (reasons.length > shown.length ? '; and ${reasons.length - shown.length} more' : "");
     }
@@ -282,12 +262,12 @@ class WeldPathPlanner {
       carry:Null<Array<Float>>,
       previous:Float,
       entry:Null<WeldEntry>):Null<PlannedWeld> {
-    var segments = requested.segments;
-    var segment = segments[index];
+    final segments = requested.segments;
+    final segment = segments[index];
     var candidates = ROLLS.copy();
     candidates.sort((x, y) -> std.Comparison.compare(Math.abs(x - previous), Math.abs(y - previous)));
     if (index > 0) {
-      var continued = WeldCorner.continuationRoll(rolled[index - 1].stop.rotation(), segment.start.rotation());
+      final continued = WeldCorner.continuationRoll(rolled[index - 1].stop.rotation(), segment.start.rotation());
       candidates = [continued].concat([for (roll in candidates) if (Math.abs(roll - continued) > 1e-6) roll]);
     }
     for (roll in candidates) {
@@ -295,17 +275,17 @@ class WeldPathPlanner {
       if (index > 0 && budget <= 0) return null;
       if (index > 0) budget--;
       attempts++;
-      var spin = Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), roll);
-      var turned = new WeldSegment(Transform3.from(segment.start.translation(),
+      final spin = Quat.fromAxisAngle(Vec3(0.0, 0.0, 1.0), roll);
+      final turned = WeldSegment(Transform3.from(segment.start.translation(),
         segment.start.rotation().multiply(spin)),
         Transform3.from(segment.stop.translation(), segment.stop.rotation().multiply(spin)),
         segment.name,
         segment.open,
         segment.joint);
-      var label =
+      final label =
         '${segment.name == "" ? 'segment $index' : segment.name} at roll ${Math.round(roll * 180 / Math.PI)} degrees';
       if (index == 0) {
-        var found = enter(requested, turned, start, label, (chosen, q) -> {
+        final found = enter(requested, turned, start, label, (chosen, q) -> {
           // A reachable approach can lead into an IK branch that cannot finish the chain. Try each entry against
           // the whole weld; no earlier entry consumes the budget of the configurations that follow it.
           budget = BUDGET;
@@ -314,10 +294,10 @@ class WeldPathPlanner {
         });
         if (found != null) return found;
       } else {
-        var activeCarry = carry;
-        var activeEntry = entry;
+        final activeCarry = carry;
+        final activeEntry = entry;
         if (activeCarry == null || activeEntry == null) return null;
-        var found = follow(requested,
+        final found = follow(requested,
           start,
           index,
           turned,
@@ -353,15 +333,16 @@ class WeldPathPlanner {
         budget--;
         attempts++;
       }
-      var steps = weldSteps(requested, index, turned, rolled, style);
-      var done = chain(steps, [q], label + (index == 0 ? "" : ", turning " + styleName(style)));
+      final steps = weldSteps(requested, index, turned, rolled, style);
+      final done = chain(steps, [q], label + (index == 0 ? "" : ", turning " + styleName(style)));
       if (done.q == null) continue;
-      var finished = rolled.concat([turned]);
-      var rollsNow = rolls.concat([roll]), stylesNow = styles.concat([style]);
+      final finished = rolled.concat([turned]);
+      final rollsNow = rolls.concat([roll]);
+      final stylesNow = styles.concat([style]);
       if (index == requested.segments.length - 1) {
-        var out = leave(requested, turned, done.q, label);
+        final out = leave(requested, turned, done.q, label);
         if (out == null) continue;
-        var candidate = new PlannedWeld(new WeldPlan(finished, requested.parameters),
+        final candidate = PlannedWeld(WeldPlan(finished, requested.parameters),
           rollsNow,
           stylesNow,
           entry,
@@ -369,11 +350,11 @@ class WeldPathPlanner {
           out.name,
           checked,
           out.q);
-        var end = verify(candidate, start, label);
+        final end = verify(candidate, start, label);
         if (end == null) continue;
-        return new PlannedWeld(candidate.plan, rollsNow, stylesNow, entry, out.retreat, out.name, checked, end);
+        return PlannedWeld(candidate.plan, rollsNow, stylesNow, entry, out.retreat, out.name, checked, end);
       }
-      var rest = search(requested, start, index + 1, finished, rollsNow, stylesNow, done.q, roll, entry);
+      final rest = search(requested, start, index + 1, finished, rollsNow, stylesNow, done.q, roll, entry);
       if (rest != null) return rest;
     }
     return null;
@@ -381,24 +362,24 @@ class WeldPathPlanner {
 
   /** Check the compiler's actual trajectories before accepting a sampled path, without sending anything to the robot. */
   function verify(candidate:PlannedWeld, start:Array<Float>, label:String):Null<Array<Float>> {
-    var compile = compileMotion;
+    final compile = compileMotion;
     if (compile == null) return candidate.endJoints.copy();
     var compiled:Null<CompiledProgram> = null;
     try {
       compiled = compile(candidate, start);
       var speed = 0.0;
       for (limit in velocity) speed = Math.max(speed, limit);
-      var interval = AIR_STEP / speed;
+      final interval = AIR_STEP / speed;
       if (clearance != null) {
         for (block in compiled.blocks) {
           for (index in 0...block.plans.length) {
-            var trajectory = block.plans[index];
-            var samples = Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)).toInt();
+            final trajectory = block.plans[index];
+            final samples = Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)).toInt();
             for (sample in 0...samples + 1) {
-              var q = trajectory.evaluate(trajectory.durationSeconds * sample / samples).positions;
-              var tip = solver.forward(q);
-              var contact = block.opIndices[index] != 0 && near(new Vec3(tip.x, tip.y, tip.z));
-              var hit = clearance.violation(q, contact);
+              final q = trajectory.evaluate(trajectory.durationSeconds * sample / samples).positions;
+              final tip = solver.forward(q);
+              final contact = block.opIndices[index] != 0 && near(Vec3(tip.x, tip.y, tip.z));
+              final hit = clearance.violation(q, contact);
               checked++;
               if (hit != null) {
                 // Later seam rolls cannot change the same entry or approach. Try
@@ -437,19 +418,19 @@ class WeldPathPlanner {
       start:Array<Float>,
       label:String,
       accept:(WeldEntry, Array<Float>) -> Null<PlannedWeld>):Null<PlannedWeld> {
-    var wireIn = segment.start.rotation().rotate(new Vec3(0.0, 0.0, 1.0));
-    var distance = requested.parameters.approach;
+    final wireIn = segment.start.rotation().rotate(Vec3(0.0, 0.0, 1.0));
+    final distance = requested.parameters.approach;
     for (way in ways()) {
-      var out = way.open ? segment.open : wireIn.negate();
+      final out = way.open ? segment.open : wireIn.negate();
       if (out == null) continue;
-      var approach = segment.start.translation().add(out.scale(distance * way.scale));
-      var upright = new Vec3(0.0, 0.0, VIA_HEIGHT);
-      var waypoints = way.high ? [approach.add(upright), approach] : [approach];
-      var poses = [for (point in waypoints) Transform3.from(point, segment.start.rotation())];
-      var continued = solver.solvePose(poses[0], start, tolerance, motionkit.path.OrientationPolicy.FreeAboutTool);
+      final approach = segment.start.translation().add(out.scale(distance * way.scale));
+      final upright = Vec3(0.0, 0.0, VIA_HEIGHT);
+      final waypoints = way.high ? [approach.add(upright), approach] : [approach];
+      final poses = [for (point in waypoints) Transform3.from(point, segment.start.rotation())];
+      final continued = solver.solvePose(poses[0], start, tolerance, motionkit.path.OrientationPolicy.FreeAboutTool);
       // Prove the current branch before paying for global discovery. Failed continuations retain every other sampled goal.
       for (discovery in [false, true]) {
-        var goals:Array<Array<Float>> = [];
+        final goals:Array<Array<Float>> = [];
         if (!discovery) {
           if (continued != null) goals.push(continued);
         } else {
@@ -475,24 +456,24 @@ class WeldPathPlanner {
         }
         goals.sort((a, b) -> std.Comparison.compare(cost(a, start), cost(b, start)));
         for (goal in goals) {
-          var air = clearance?.sweep(start, goal, false, AIR_STEP);
+          final air = clearance?.sweep(start, goal, false, AIR_STEP);
           if (air != null) {
             collisions.push('$label, ${way.name}: the joint move to the entry (tip bound for '
               + where(poses[0]) + ') ' + describeHit(air));
             continue;
           }
-          var steps:Array<Step> = [new Step(pose: poses[0], contact: false)];
+          final steps:Array<Step> = [Step(pose: poses[0], contact: false)];
           var from = waypoints[0];
           for (index in 1...waypoints.length) {
             line(from, segment.start.rotation(), waypoints[index], segment.start.rotation(), steps, true);
             from = waypoints[index];
           }
           line(from, segment.start.rotation(), segment.start.translation(), segment.start.rotation(), steps, true);
-          var done = chain(steps, [goal], '$label, ${way.name}');
-          var doneQ = done.q;
+          final done = chain(steps, [goal], '$label, ${way.name}');
+          final doneQ = done.q;
           if (doneQ != null) {
             entryMotionBlocked = false;
-            var accepted = accept(new WeldEntry(way.name, goal, poses.slice(1)), doneQ);
+            final accepted = accept(WeldEntry(way.name, goal, poses.slice(1)), doneQ);
             if (accepted != null) return accepted;
           }
         }
@@ -504,12 +485,12 @@ class WeldPathPlanner {
   /** The ways the torch comes in or leaves, in the order they are tried. */
   function ways():Array<Way> {
     return [
-      new Way(name: "along the wire", open: false, scale: 1.0, high: false),
-      new Way(name: "along the open side", open: true, scale: 1.0, high: false),
-      new Way(name: "along the wire from twice as far", open: false, scale: 2.0, high: false),
-      new Way(name: "along the open side from twice as far", open: true, scale: 2.0, high: false),
-      new Way(name: "over the work, then along the wire", open: false, scale: 1.0, high: true),
-      new Way(name: "over the work, then along the open side", open: true, scale: 1.0, high: true)
+      Way(name: "along the wire", open: false, scale: 1.0, high: false),
+      Way(name: "along the open side", open: true, scale: 1.0, high: false),
+      Way(name: "along the wire from twice as far", open: false, scale: 2.0, high: false),
+      Way(name: "along the open side from twice as far", open: true, scale: 2.0, high: false),
+      Way(name: "over the work, then along the wire", open: false, scale: 1.0, high: true),
+      Way(name: "over the work, then along the open side", open: true, scale: 1.0, high: true)
     ];
   }
 
@@ -519,20 +500,20 @@ class WeldPathPlanner {
     name:String,
     q:Array<Float>
   }> {
-    var wireOut = segment.stop.rotation().rotate(new Vec3(0.0, 0.0, 1.0));
-    var distance = requested.parameters.approach;
-    var end = segment.stop.translation();
+    final wireOut = segment.stop.rotation().rotate(Vec3(0.0, 0.0, 1.0));
+    final distance = requested.parameters.approach;
+    final end = segment.stop.translation();
     for (way in ways()) {
       if (way.high) continue;
-      var out = way.open ? segment.open : wireOut.negate();
+      final out = way.open ? segment.open : wireOut.negate();
       if (out == null) continue;
-      var away = end.add(out.scale(distance * way.scale));
-      var steps:Array<Step> = [];
-      var lift = end.sub(wireOut.scale(LIFT));
+      final away = end.add(out.scale(distance * way.scale));
+      final steps:Array<Step> = [];
+      final lift = end.sub(wireOut.scale(LIFT));
       line(end, segment.stop.rotation(), lift, segment.stop.rotation(), steps, false);
       line(lift, segment.stop.rotation(), away, segment.stop.rotation(), steps, true);
-      var done = chain(steps, [from], '$label, leaving ${way.name}');
-      var doneQ = done.q;
+      final done = chain(steps, [from], '$label, leaving ${way.name}');
+      final doneQ = done.q;
       if (doneQ != null) return {retreat: Transform3.from(away, segment.stop.rotation()), name: way.name, q: doneQ};
     }
     return null;
@@ -545,25 +526,26 @@ class WeldPathPlanner {
    */
   function weldSteps(requested:WeldPlan,
       index:Int, segment:WeldSegment, rolled:Array<WeldSegment>, style:Int):Array<Step> {
-    var steps:Array<Step> = [];
-    var a = segment.start.translation(), b = segment.stop.translation();
-    var length = segment.length();
-    var forward = b.sub(a).scale(1.0 / length);
-    var last = index == requested.segments.length - 1;
-    var travel = requested.parameters.travelSpeed;
+    final steps:Array<Step> = [];
+    final a = segment.start.translation();
+    final b = segment.stop.translation();
+    final length = segment.length();
+    final forward = b.sub(a).scale(1.0 / length);
+    final last = index == requested.segments.length - 1;
+    final travel = requested.parameters.travelSpeed;
     var from = a;
-    var rotation = segment.start.rotation();
+    final rotation = segment.start.rotation();
     if (index > 0) {
-      var before = rolled[index - 1];
-      var beforeLength = before.length();
-      var back = before.stop.translation().sub(before.start.translation()).scale(1.0 / beforeLength);
-      var angle = before.stop.rotation().angularDistance(segment.start.rotation());
-      var turnLength = WeldCorner.turnLength(angle, travel, wrist);
-      var outer = WeldCorner.given(turnLength, beforeLength);
-      var inner = WeldCorner.given(turnLength, length);
+      final before = rolled[index - 1];
+      final beforeLength = before.length();
+      final back = before.stop.translation().sub(before.start.translation()).scale(1.0 / beforeLength);
+      final angle = before.stop.rotation().angularDistance(segment.start.rotation());
+      final turnLength = WeldCorner.turnLength(angle, travel, wrist);
+      final outer = WeldCorner.given(turnLength, beforeLength);
+      final inner = WeldCorner.given(turnLength, length);
       // The part of the segment before that the corner covers, and what of it is turning.
-      var covered = Math.min(WeldCorner.MAX_TURN, WeldCorner.SHARE * beforeLength);
-      var corner = before.stop.translation();
+      final covered = Math.min(WeldCorner.MAX_TURN, WeldCorner.SHARE * beforeLength);
+      final corner = before.stop.translation();
       line(corner.sub(back.scale(covered)),
         before.stop.rotation(),
         corner.sub(back.scale(outer)),
@@ -599,7 +581,7 @@ class WeldPathPlanner {
         from = a.add(forward.scale(inner));
       }
     }
-    var until = last ? b : b.sub(forward.scale(Math.min(WeldCorner.MAX_TURN, WeldCorner.SHARE * length)));
+    final until = last ? b : b.sub(forward.scale(Math.min(WeldCorner.MAX_TURN, WeldCorner.SHARE * length)));
     if (until.sub(from).norm() > 1e-6) line(from, rotation, until, segment.stop.rotation(), steps, steps.length > 0);
     return steps;
   }
@@ -616,11 +598,11 @@ class WeldPathPlanner {
       style:Int,
       into:Array<Step>,
       skipFirst:Bool):Void {
-    var steps = Math.max(1.0, Math.ceil(to.sub(from).norm() / STEP)).toInt();
+    final steps = Math.max(1.0, Math.ceil(to.sub(from).norm() / STEP)).toInt();
     for (step in (skipFirst ? 1 : 0)...steps + 1) {
-      var fraction = step / steps;
-      var at = from.add(to.sub(from).scale(fraction));
-      into.push(new Step(pose: Transform3.from(at,
+      final fraction = step / steps;
+      final at = from.add(to.sub(from).scale(fraction));
+      into.push(Step(pose: Transform3.from(at,
         WeldCorner.orientationAt(r1, r2, s0 + (s1 - s0) * fraction, travelA, travelB, style)),
         contact: near(at)));
     }
@@ -628,11 +610,11 @@ class WeldPathPlanner {
 
   /** The poses along a straight stretch, the orientation turning from one end's to the other's. */
   function line(from:Vec3, fromRotation:Quat, to:Vec3, toRotation:Quat, into:Array<Step>, skipFirst:Bool):Void {
-    var steps = Math.max(1.0, Math.ceil(to.sub(from).norm() / STEP)).toInt();
+    final steps = Math.max(1.0, Math.ceil(to.sub(from).norm() / STEP)).toInt();
     for (step in (skipFirst ? 1 : 0)...steps + 1) {
-      var fraction = step / steps;
-      var at = from.add(to.sub(from).scale(fraction));
-      into.push(new Step(pose: Transform3.from(at, fromRotation.slerp(toRotation, fraction)), contact: near(at)));
+      final fraction = step / steps;
+      final at = from.add(to.sub(from).scale(fraction));
+      into.push(Step(pose: Transform3.from(at, fromRotation.slerp(toRotation, fraction)), contact: near(at)));
     }
   }
 
@@ -648,10 +630,10 @@ class WeldPathPlanner {
       var failure:Null<String> = null;
       var blocked = false;
       for (index in 0...steps.length) {
-        var step = steps[index];
-        var currentQ = q;
+        final step = steps[index];
+        final currentQ = q;
         if (currentQ == null) break;
-        var previous = currentQ.copy();
+        final previous = currentQ.copy();
         q = solver.solvePose(step.pose, currentQ, tolerance, motionkit.path.OrientationPolicy.FreeAboutTool);
         if (q == null) {
           failure = 'unreachable at ' + where(step.pose);
@@ -666,7 +648,7 @@ class WeldPathPlanner {
           q = null;
           break;
         }
-        var hit = clearance?.violation(q, step.contact);
+        final hit = clearance?.violation(q, step.contact);
         checked++;
         if (hit != null) {
           failure = describe(hit, step.pose);
@@ -675,14 +657,14 @@ class WeldPathPlanner {
           break;
         }
       }
-      if (failure == null) return new Chained(q:, reason: null, collision: false);
+      if (failure == null) return Chained(q:, reason: null, collision: false);
       if (reason == null || blocked) {
         reason = failure;
         collided = blocked;
       }
     }
     if (reason != null)(collided ? collisions : unreachable).push('$label: $reason');
-    return new Chained(q: null, reason:, collision: collided);
+    return Chained(q: null, reason:, collision: collided);
   }
 
   static function styleName(style:Int):String return style
@@ -698,7 +680,7 @@ class WeldPathPlanner {
   function cost(q:Array<Float>, from:Array<Float>):Float {
     var sum = 0.0;
     for (joint in 0...from.length) {
-      var d = (q[joint] - from[joint]) / velocity[joint];
+      final d = (q[joint] - from[joint]) / velocity[joint];
       sum += d * d;
     }
     return sum;
@@ -707,9 +689,9 @@ class WeldPathPlanner {
   /** Whether `point` is within the contact zone of the weld path. */
   function near(point:Vec3):Bool {
     for (segment in path) {
-      var along = segment.to.sub(segment.from);
-      var length2 = along.dot(along);
-      var t = length2 > 0.0 ? Math.max(0.0, Math.min(1.0, point.sub(segment.from).dot(along) / length2)) : 0.0;
+      final along = segment.to.sub(segment.from);
+      final length2 = along.dot(along);
+      final t = length2 > 0.0 ? Math.max(0.0, Math.min(1.0, point.sub(segment.from).dot(along) / length2)) : 0.0;
       if (point.sub(segment.from.add(along.scale(t))).norm() <= CONTACT_ZONE) return true;
     }
     return false;

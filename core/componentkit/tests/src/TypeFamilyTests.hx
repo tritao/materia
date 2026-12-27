@@ -14,7 +14,7 @@ import std.test.Expect;
       field "enabled" { type = "Bool" }
     }
   }';
-  final family = new TypeFamily("preset", "switch", "presetId");
+  final family = TypeFamily("preset", "switch", "presetId");
   final schema = Schema.parse(contract).unwrap();
   Expect.that(family.check(schema).isOk());
   Expect.that(family.check(Schema.parse(contract.replace('block "preset" { field "enabled" { type = "Bool"',
@@ -32,17 +32,17 @@ import std.test.Expect;
     "id_" + id
   ]));
   function evaluated(candidate:Document):Bool {
-    final model = contextual.validate(candidate, new std.expression.Context(),
+    final model = contextual.validate(candidate, std.expression.Context(),
       block -> block.kind + ".id_" + block.id).unwrap();
     return switch model.resolve("switch.id_a3.enabled").unwrap() {
       case Boolean(value): value;
-      default: throw new Exception("Expected a switch state");
+      default: throw Exception("Expected a switch state");
     };
   }
   Expect.that(!evaluated(linked));
   final local = family.set(schema, linked, "a3", "enabled", Boolean(true), _ -> null).unwrap();
   Expect.that(evaluated(local));
-  final index = new TypeIndex(local.roots[0], [family]);
+  final index = TypeIndex(local.roots[0], [family]);
   Expect.equal(index.entries[0].users.length, 1);
   final reset = family.set(schema, local, "a3", "enabled", null, _ -> null).unwrap();
   Expect.that(!evaluated(reset));
@@ -53,7 +53,7 @@ import std.test.Expect;
 }
 
 @:test function optionalNullIsAnOverride():Void {
-  final family = new TypeFamily("preset", "part");
+  final family = TypeFamily("preset", "part");
   final schema =
     Schema.parse('schema "parts" {
     block "parts" { children = ["preset","part"] }
@@ -61,14 +61,14 @@ import std.test.Expect;
     block "part" { field "type" { type = "String" } field "offset" { type = "Null<quantity:length>" } }
   }')
     .unwrap();
-  final contract = new componentkit.ComponentContract(family,
+  final contract = componentkit.ComponentContract(family,
     schema.withDefaults((block, key) -> family.inherited(schema, block, key, (kind, id) -> [
       kind,
       "id_" + id
     ])), _ -> "mm",
-    _ -> new componentkit.ComponentContract.ParameterHints());
+    _ -> componentkit.ComponentContract.ParameterHints());
   final original = Document.parse('parts { preset #a { offset = 4mm } part #b { type = "a" } }').unwrap();
-  final ctx = new std.expression.Context();
+  final ctx = std.expression.Context();
   ctx.units.set("mm", {factor: 1.0, dimension: "length"});
   function state(doc:Document) {
     final model = contract.schema.validate(doc, ctx, componentkit.ComponentContract.path).unwrap();
@@ -84,7 +84,7 @@ import std.test.Expect;
 }
 
 @:test function uniqueTypePreservesFormulaAndPin():Void {
-  final family = new TypeFamily("preset", "part");
+  final family = TypeFamily("preset", "part");
   final schema =
     Schema.parse('schema "parts" {
     block "parts" { children = ["preset","part"] }
@@ -92,11 +92,11 @@ import std.test.Expect;
     block "part" { field "type" { type = "String" } field "size" { type = "Int" } }
   }')
     .unwrap();
-  final contract = new componentkit.ComponentContract(family, schema, _ -> null,
-    _ -> new componentkit.ComponentContract.ParameterHints());
+  final contract = componentkit.ComponentContract(family, schema, _ -> null,
+    _ -> componentkit.ComponentContract.ParameterHints());
   final original = Document.parse('parts { preset "É" #a { size = 2 + 3 } part #b { type = "a" size = 5 } }').unwrap();
   final unique = contract.makeUnique(original, "b", "c", "Copy").unwrap();
-  final model = schema.validate(unique, new std.expression.Context(), componentkit.ComponentContract.path).unwrap();
+  final model = schema.validate(unique, std.expression.Context(), componentkit.ComponentContract.path).unwrap();
   Expect.that(contract.inspect(unique, model, "c", "size").unwrap().formula);
   Expect.that(contract.inspect(unique, model, "b", "size").unwrap().source.match(Authored));
   Expect.that(unique.byId("b")?.field("type")?.expression.match(Text("c")) == true);

@@ -6,16 +6,12 @@ import std.collections.ReadonlyArray;
  * The recipe must carry the variant in its normal values/BOM key. Geometry-level
  * compliance with interfaceId is established by the family's own checks. */
 class ComponentFamily {
-  public final id:String;
-  public final interfaceId:String;
-  public final recipe:ComponentType;
-  public final variantParameter:String;
   final alternatives:Array<ManufacturingVariant>;
-  public function new(id:String,
-      interfaceId:String,
-      recipe:ComponentType,
+  public function new(public final id:String,
+      public final interfaceId:String,
+      public final recipe:ComponentType,
       variants:Array<ManufacturingVariant>,
-      variantParameter:String = "variant") {
+      public final variantParameter:String = "variant") {
     if (id == null || id == "" || interfaceId == null
       || interfaceId == "" || recipe == null || variants == null || variants.length == 0
       || recipe.materialEditable) {
@@ -49,10 +45,6 @@ class ComponentFamily {
       if (keys.contains(key)) throw "Manufacturing variants must have distinct BOM keys";
       keys.push(key);
     }
-    this.id = id;
-    this.interfaceId = interfaceId;
-    this.recipe = recipe;
-    this.variantParameter = variantParameter;
     alternatives = variants.copy();
     recipe.attachFamily(this);
   }
@@ -65,7 +57,7 @@ class ComponentFamily {
   }
   public function create(variantId:String, ?values:ComponentValues):MachineComponent {
     variant(variantId);
-    final inputs = values == null ? new ComponentValues() : values.copy();
+    final inputs = values == null ? ComponentValues() : values.copy();
     inputs.setToken(variantParameter, variantId);
     return recipe.create(inputs);
   }

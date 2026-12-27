@@ -17,7 +17,9 @@ import robotkit.model.RobotModel;
 class ScrewdriverArmKinematics {
   public static function create(model:RobotModel,
       root:LinkId, tcp:FrameId, feedId:JointId, spindleId:JointId):Manipulator {
-    var feed:Null<Joint> = null, spindle:Null<Joint> = null, tip:Null<Frame> = null;
+    var feed:Null<Joint> = null;
+    var spindle:Null<Joint> = null;
+    var tip:Null<Frame> = null;
     for (joint in model.joints) {
       if (joint.id == feedId) feed = joint;
       if (joint.id == spindleId) spindle = joint;
@@ -33,41 +35,42 @@ class ScrewdriverArmKinematics {
       || spindle.type != JointType.Continuous) {
       throw "Screwdriver arm needs a prismatic feed and continuous spindle";
     }
-    var path = KinematicGroup.walk(model, feed.parent.id, tip.link.id);
-    var movable = [for (joint in path) if (joint.type != JointType.Fixed) joint];
+    final path = KinematicGroup.walk(model, feed.parent.id, tip.link.id);
+    final movable = [for (joint in path) if (joint.type != JointType.Fixed) joint];
     if (movable.length != 2 || movable[0] != feed
       || movable[1] != spindle) {
       throw "Screwdriver TCP chain must contain only its declared feed then spindle";
     }
-    var id:FrameId = '$tcp' + ":uncompressed";
+    final id:FrameId = '$tcp' + ":uncompressed";
     for (frame in model.frames) {
       if (frame.id == id) throw 'Screwdriver planning frame "$id" already exists';
     }
-    var compiled = RobotKinematics.compile(model);
-    var zero = KinematicSnapshot.of(new KinematicState(compiled));
-    var parent = zero.bodyPose(compiled.bodyIndex(feed.parent.id));
-    var tipPose = zero.framePose(compiled.frameIndex(tcp));
-    var mount = parent.inverse().compose(tipPose);
-    var fixedTip = new Frame('$id', feed.parent, id) {
+    final compiled = RobotKinematics.compile(model);
+    final zero = KinematicSnapshot.of(KinematicState(compiled));
+    final parent = zero.bodyPose(compiled.bodyIndex(feed.parent.id));
+    final tipPose = zero.framePose(compiled.frameIndex(tcp));
+    final mount = parent.inverse().compose(tipPose);
+    final fixedTip = Frame('$id', feed.parent, id) {
       position = mount.translation().toArray(),
       rotation = [mount.rotation().x, mount.rotation().y, mount.rotation().z, mount.rotation().w]
     };
     model.addFrame(fixedTip);
-    return new Manipulator(model, root, fixedTip.id);
+    return Manipulator(model, root, fixedTip.id);
   }
   /**
    * The unit direction, in the uncompressed planning frame, in which the bit tip moves per positive metre of feed: the
    * measured tip is that frame plus this axis times the measured feed position.
    */
   public static function feedAxisAtTip(model:RobotModel, tcp:FrameId, feedId:JointId):spatialkit.Vec3 {
-    var compiled = RobotKinematics.compile(model);
+    final compiled = RobotKinematics.compile(model);
     function tip(feed:Float):spatialkit.Transform3 {
-      var state = new KinematicState(compiled);
+      final state = KinematicState(compiled);
       state.q[compiled.dofIndex('$feedId')] = feed;
       return KinematicSnapshot.of(state).framePose(compiled.frameIndex(tcp));
     }
-    var rest = tip(0.0), moved = tip(-0.001);
-    var axis = rest.rotation().conjugate().rotate(rest.translation().sub(moved.translation()));
+    final rest = tip(0.0);
+    final moved = tip(-0.001);
+    final axis = rest.rotation().conjugate().rotate(rest.translation().sub(moved.translation()));
     if (!(axis.norm() > 1e-6)) throw "Screwdriver feed does not move its bit tip";
     return axis.normalized();
   }
@@ -80,19 +83,21 @@ class ScrewdriverArmKinematics {
       spindleId:JointId,
       shaft:Float):Manipulator {
     if (!Math.isFinite(shaft)) throw "Screwdriver planning needs a finite measured spindle position";
-    var feeds = [for (joint in model.joints) if (joint.id == feedId) joint];
-    var frames = [for (frame in model.frames) if (frame.id == '$tcp' + ":uncompressed") frame];
+    final feeds = [for (joint in model.joints) if (joint.id == feedId) joint];
+    final frames = [for (frame in model.frames) if (frame.id == '$tcp' + ":uncompressed") frame];
     if (feeds.length != 1 || frames.length != 1) throw "Screwdriver planning lost its declared feed or planning frame";
-    var compiled = RobotKinematics.compile(model), state = new KinematicState(compiled);
+    final compiled = RobotKinematics.compile(model);
+    final state = KinematicState(compiled);
     state.q[compiled.dofIndex('$feedId')] = 0;
     state.q[compiled.dofIndex('$spindleId')] = shaft;
-    var snapshot = KinematicSnapshot.of(state);
-    var parent = snapshot.bodyPose(compiled.bodyIndex(feeds[0].parent.id));
-    var tip = snapshot.framePose(compiled.frameIndex(tcp));
-    var mount = parent.inverse().compose(tip), fixedTip = frames[0];
+    final snapshot = KinematicSnapshot.of(state);
+    final parent = snapshot.bodyPose(compiled.bodyIndex(feeds[0].parent.id));
+    final tip = snapshot.framePose(compiled.frameIndex(tcp));
+    final mount = parent.inverse().compose(tip);
+    final fixedTip = frames[0];
     fixedTip.position = mount.translation().toArray();
     fixedTip.rotation = [mount.rotation().x, mount.rotation().y, mount.rotation().z, mount.rotation().w];
-    return new Manipulator(model, root, fixedTip.id);
+    return Manipulator(model, root, fixedTip.id);
   }
 
 }

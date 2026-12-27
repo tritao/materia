@@ -6,15 +6,15 @@ import std.test.Expect;
 
 @:test function openingSchedules():Void {
   final plan = Plan.load(Embed.text("../../examples/opening-schedules.hxon")).unwrap();
-  final doors = new OpeningSchedule(plan, new OpeningQuery("doors"));
+  final doors = OpeningSchedule(plan, OpeningQuery("doors"));
   Expect.equal(doors.count, 2);
   Expect.equal(doors.lines.length, 3);
   Expect.equal(doors.lines[0].swing, "out");
   Expect.equal(doors.lines[1].hinge, "end");
   Expect.equal(doors.lines[1].wall, "c2");
   Expect.that(Math.abs(doors.total.area - 3.99) < 1e-8);
-  final sizes = new OpeningQuery("windows", groupBy: "size");
-  final windows = new OpeningSchedule(plan, sizes);
+  final sizes = OpeningQuery("windows", groupBy: "size");
+  final windows = OpeningSchedule(plan, sizes);
   Expect.equal(windows.count, 4);
   Expect.equal(windows.lines[3].name, "1500 x 1200 (3)");
   Expect.that(Math.abs(windows.total.area - 10.8) < 1e-8);
@@ -22,7 +22,7 @@ import std.test.Expect;
   Expect.that(csv.contains('"d5","West",900,1.8') && csv.contains('"Total (4)",,10.8'));
   final sheet = archkit.Sheets.compose(plan, "f3").unwrap();
   Expect.that(drawingkit.SheetSvg.render(sheet).unwrap().contains("1500 x 1200 (3)"));
-  final upper = new OpeningSchedule(plan, new OpeningQuery("windows", "20", "none"));
+  final upper = OpeningSchedule(plan, OpeningQuery("windows", "20", "none"));
   Expect.equal(upper.lines[0].tag, "W03");
   Expect.equal(upper.lines[1].tag, "W04");
   Expect.that(upper.csv(["tag", "name"]).contains('"d5","W03","West"'));
@@ -41,24 +41,24 @@ import std.test.Expect;
   }
   Expect.equal(archkit.OpeningTag.layout(plan, plan.levels[0], 0, 500, 0.001).length, 0);
   final resized = plan.setLength("d2", "width", 1600).unwrap();
-  final updated = new OpeningSchedule(resized, sizes);
+  final updated = OpeningSchedule(resized, sizes);
   Expect.equal(updated.lines[3].name, "1600 x 1200 (3)");
   Expect.that(Schedules.remove(plan, "f1").isErr());
 }
 
 @:test function savedOpeningSchedules():Void {
   final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
-  final windows = new OpeningSchedule(plan, new OpeningQuery("windows", "10", "none"));
+  final windows = OpeningSchedule(plan, OpeningQuery("windows", "10", "none"));
   Expect.equal(windows.count, 2);
   Expect.equal(windows.lines.length, 2);
-  final saved = Schedules.saveOpenings(plan, "", "Glazing", new OpeningQuery("windows")).unwrap();
+  final saved = Schedules.saveOpenings(plan, "", "Glazing", OpeningQuery("windows")).unwrap();
   final id = saved.binding.value.schedule[0].header.id ?? "";
-  final next = Schedules.saveOpenings(saved, id, "Pane sizes", new OpeningQuery("windows", "10", "size")).unwrap();
+  final next = Schedules.saveOpenings(saved, id, "Pane sizes", OpeningQuery("windows", "10", "size")).unwrap();
   final item = Plan.load(next.binding.document.source).unwrap().binding.value.schedule[0];
   Expect.equal(item.level ?? "", "10");
   Expect.equal(item.groupBy, "size");
-  Expect.that(Schedules.saveOpenings(next, id, "Doors", new OpeningQuery("doors")).isErr());
-  Expect.that(Schedules.saveOpenings(plan, "", "Bad", new OpeningQuery("doors", groupBy: "use")).isErr());
+  Expect.that(Schedules.saveOpenings(next, id, "Doors", OpeningQuery("doors")).isErr());
+  Expect.that(Schedules.saveOpenings(plan, "", "Bad", OpeningQuery("doors", groupBy: "use")).isErr());
 }
 
 @:test function persistentOpeningMarks():Void {
@@ -70,7 +70,7 @@ import std.test.Expect;
   Expect.equal(base.binding.document.source, source);
   final inserted = archkit.Authoring.opening(kept, "c1", "door", 500, 1000, 2100).unwrap();
   Expect.equal(inserted.openingTag("d3"), "D02");
-  Expect.equal(new OpeningSchedule(inserted, new OpeningQuery("doors")).lines[0].tag, "D01");
+  Expect.equal(OpeningSchedule(inserted, OpeningQuery("doors")).lines[0].tag, "D01");
   final marked = archkit.Authoring.openingOption(kept, "d5", "mark", Text("W-101")).unwrap();
   Expect.that(archkit.Authoring.openingOption(marked, "d3", "mark", Text("w-101")).isErr());
   Expect.that(Plan.load(source.replace("along = 2m", "mark = \"X\" along = 2m")).isErr());
@@ -91,8 +91,8 @@ import std.test.Expect;
 @:test function openingTotals():Void {
   final source = Embed.text("../../examples/opening-types.hxon");
   final plan = Plan.load(source).unwrap();
-  final q = new OpeningQuery("windows", groupBy: "summary");
-  final totals = new OpeningSchedule(plan, q);
+  final q = OpeningQuery("windows", groupBy: "summary");
+  final totals = OpeningSchedule(plan, q);
   Expect.equal(totals.lines.length, 2);
   final common = totals.lines[0];
   Expect.equal(common.quantity, 3);
@@ -107,10 +107,10 @@ import std.test.Expect;
   Expect.equal(OpeningSchedule.displayColumns(q, ["name", "tag"]).join(","), "quantity,name,tag");
   final hinged = source.replace('windowType "Studio" #e5 {', 'windowType "Studio" #e5 { operation = "casement"')
     .replace('along = 6m type = "e5"', 'along = 6m type = "e5" hinge = "end"');
-  final casements = new OpeningSchedule(Plan.load(hinged).unwrap(), q);
+  final casements = OpeningSchedule(Plan.load(hinged).unwrap(), q);
   Expect.equal(casements.lines.length, 3);
   Expect.equal(casements.lines[0].operation, "casement");
-  final floor = new OpeningSchedule(plan, new OpeningQuery("windows", "20", "summary"));
+  final floor = OpeningSchedule(plan, OpeningQuery("windows", "20", "summary"));
   Expect.equal(floor.lines.length, 1);
   Expect.equal(floor.lines[0].quantity, 2);
   final saved = Schedules.saveOpenings(plan, "f2", "Window totals", q).unwrap();
@@ -118,15 +118,15 @@ import std.test.Expect;
   final svg = drawingkit.SheetSvg.render(archkit.Sheets.compose(reopened, "f3").unwrap()).unwrap();
   Expect.that(svg.contains(">Qty<") && svg.contains(">W01, W03, W04<"));
   final resized = archkit.OpeningTypes.overrideDimension(reopened, "d2", "width", 1300).unwrap();
-  Expect.equal(new OpeningSchedule(resized, q).lines.length, 3);
+  Expect.equal(OpeningSchedule(resized, q).lines.length, 3);
   for (field in ['sill = 800mm', 'operation = "sliding"']) {
     final changed = Plan.load(source.replace('along = 6m type = "e5"', 'along = 6m type = "e5" ' + field)).unwrap();
-    Expect.equal(new OpeningSchedule(changed, q).lines.length, 3);
+    Expect.equal(OpeningSchedule(changed, q).lines.length, 3);
   }
-  final doors = new OpeningQuery("doors", groupBy: "summary");
+  final doors = OpeningQuery("doors", groupBy: "summary");
   final same = source.replace('width = 1m\n      swing = "out"', 'hinge = "end"');
-  Expect.equal(new OpeningSchedule(Plan.load(same).unwrap(), doors).lines[0].quantity, 2);
+  Expect.equal(OpeningSchedule(Plan.load(same).unwrap(), doors).lines[0].quantity, 2);
   final handed = same.replace('along = 500mm\n      type = "e4"\n      hinge = "end"',
     'along = 500mm\n      type = "e4"\n      hinge = "start"');
-  Expect.equal(new OpeningSchedule(Plan.load(handed).unwrap(), doors).lines.length, 2);
+  Expect.equal(OpeningSchedule(Plan.load(handed).unwrap(), doors).lines.length, 2);
 }

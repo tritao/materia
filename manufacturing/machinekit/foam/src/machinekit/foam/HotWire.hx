@@ -34,14 +34,14 @@ typedef HotWireSpec = {
  * wire's line comes from the guides' poses.
  */
 class HotWire {
-  static final table = new machinekit.cache.Once<Catalog<HotWireSpec>>();
+  static final table = machinekit.cache.Once<Catalog<HotWireSpec>>();
   public final spec:HotWireSpec;
   /** Length between the guides with the axes at zero, millimetres. */
   public final length:Float;
 
   /** NiCr 80/20 resistance wire. The physical values are typical handbook figures for the alloy, not a vendor's sheet. */
   public static function catalog():Catalog<HotWireSpec> {
-    return table.get(() -> new Catalog("hot wire", s -> s.designation, [
+    return table.get(() -> Catalog("hot wire", s -> s.designation, [
       for (diameter in [0.3, 0.4, 0.5, 0.6, 0.8])({
         designation: "NICR80-" + Dimension.format(diameter),
         alloy: "NiCr 80/20",

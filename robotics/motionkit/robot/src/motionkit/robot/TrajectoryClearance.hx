@@ -15,14 +15,14 @@ class TrajectoryClearance {
       || stepSeconds <= 0.0) {
       throw "Trajectory clearance requires a world, motion and positive sample step";
     }
-    var duration = trajectory.durationSeconds();
+    final duration = trajectory.durationSeconds();
     var steps = Math.ceil(duration / stepSeconds);
     if (steps < 1) steps = 1;
     var previous = trajectory.evaluate(0.0).positions;
     var failure = world.violation(previous, contactAt == null ? contact : contactAt(previous));
     if (failure != null) return failure;
     for (i in 1...(steps + 1)) {
-      var q = trajectory.evaluate(duration * i / steps).positions;
+      final q = trajectory.evaluate(duration * i / steps).positions;
       failure = world.sweep(previous, q, contact, 0.02, null, contactAt);
       if (failure != null) return failure;
       previous = q;

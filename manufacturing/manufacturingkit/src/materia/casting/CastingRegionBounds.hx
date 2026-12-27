@@ -12,7 +12,9 @@ import materia.casting.CastingRegion;
 class CastingRegionBounds {
   public static function box(region:CastingRegion):Null<Box3> return switch region {
     case Placed(geometry):
-      var width = 0.0, depth = 0.0, height = CastingGeometrySolids.height(geometry.solid);
+      var width = 0.0;
+      var depth = 0.0;
+      final height = CastingGeometrySolids.height(geometry.solid);
       var local:{x:Float, y:Float, width:Float, height:Float};
       switch geometry.solid {
         case Prism(profile, _):
@@ -34,9 +36,11 @@ class CastingRegionBounds {
       }
       placed(local, height, geometry.pose);
     case Drafted(id, opening, pose, depth, degrees):
-      var sections = CastingDraftSections.sections(id, opening, pose, depth, degrees);
-      var a = CastingProfileGeometry.bounds(sections.opening), b = CastingProfileGeometry.bounds(sections.inner);
-      var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+      final sections = CastingDraftSections.sections(id, opening, pose, depth, degrees);
+      final a = CastingProfileGeometry.bounds(sections.opening);
+      final b = CastingProfileGeometry.bounds(sections.inner);
+      final x = Math.min(a.x, b.x);
+      final y = Math.min(a.y, b.y);
       placed({
         x: x,
         y: y,
@@ -48,13 +52,15 @@ class CastingRegionBounds {
     case Union(regions):
       var result:Null<Box3> = null;
       for (member in regions) {
-        var next = box(member);
+        final next = box(member);
         if (next == null) continue;
         if (result == null) {
           result = next;
         }
         else {
-          var x = Math.min(result.x, next.x), y = Math.min(result.y, next.y), z = Math.min(result.z, next.z);
+          final x = Math.min(result.x, next.x);
+          final y = Math.min(result.y, next.y);
+          final z = Math.min(result.z, next.z);
           result = {
             x: x,
             y: y,
@@ -69,7 +75,7 @@ class CastingRegionBounds {
     case Intersection(regions):
       var result = box(regions[0]);
       for (index in 1...regions.length) {
-        var next = box(regions[index]);
+        final next = box(regions[index]);
         if (result == null || next == null) {
           result = null;
           break;
@@ -82,12 +88,12 @@ class CastingRegionBounds {
   };
   static function placed(local:{x:Float,
     y:Float, width:Float, height:Float}, height:Float, pose:AssemblyFrame):Box3 {
-    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (x in [local.x, local.x + local.width]) {
       for (y in [local.y, local.y + local.height]) {
         for (z in [0.0, height]) {
-          var point = F.transformPoint(pose, x, y, z), coordinates = [point.x, point.y, point.z];
+          final point = F.transformPoint(pose, x, y, z), coordinates = [point.x, point.y, point.z];
           for (axis in 0...3) {
             low[axis] = Math.min(low[axis], coordinates[axis]);
             high[axis] = Math.max(high[axis], coordinates[axis]);

@@ -20,7 +20,8 @@ class RidgeJoint {
   public function new(pitch:Int, depth:Float, system:SteelPreset) {
     final p = pitch / 100;
     final sec = Math.sqrt(1 + p * p);
-    final c = 1 / sec, s = p * c;
+    final c = 1 / sec;
+    final s = p * c;
     final t = system.thickness;
     gauge = t;
     leg = system.flange;
@@ -31,25 +32,25 @@ class RidgeJoint {
     epsTrim = Math.max(10, clearance * sec);
     // The plumb centre plane is y = p*z. Its parallel bearing face is one gauge downhill.
     final seat = -t * sec;
-    track = new SheetPiece([
-      new SectionPoint(-setback, -leg), new SectionPoint(-setback + t, -leg), new SectionPoint(-setback + t, -t),
-      new SectionPoint(2 * seat - p * t, -t),
-      new SectionPoint(-leg * s - 2 * t * c, -leg * c + 2 * t * s),
-      new SectionPoint(-leg * s - t * c, -leg * c + t * s),
-      new SectionPoint(seat, 0.0), new SectionPoint(-setback, 0.0)
+    track = SheetPiece([
+      SectionPoint(-setback, -leg), SectionPoint(-setback + t, -leg), SectionPoint(-setback + t, -t),
+      SectionPoint(2 * seat - p * t, -t),
+      SectionPoint(-leg * s - 2 * t * c, -leg * c + 2 * t * s),
+      SectionPoint(-leg * s - t * c, -leg * c + t * s),
+      SectionPoint(seat, 0.0), SectionPoint(-setback, 0.0)
     ], 0, 0, 90 - angle, t);
-    plate = new SheetPiece([
-      new SectionPoint(-leg * s - t * c, -leg * c + t * s), new SectionPoint(-leg * s, -leg * c),
-      new SectionPoint(0.0, 0.0), new SectionPoint(seat, 0.0)
+    plate = SheetPiece([
+      SectionPoint(-leg * s - t * c, -leg * c + t * s), SectionPoint(-leg * s, -leg * c),
+      SectionPoint(0.0, 0.0), SectionPoint(seat, 0.0)
     ], angle, leg);
   }
 
   public function append(schedule:Array<MemberSchedule>, length:Float, width:Float, depth:Float):Void {
     function add(piece:SheetPiece, role:String, label:String, profile:String):Void {
       final base = depth + piece.centerZ - piece.height / 2;
-      final item = new WallComponent(role, label, 0, base, length, piece.height, piece.width,
-        new WallSection(gauge, 0, true, false), width + piece.centerY);
-      schedule.push(new MemberSchedule(new CutMember(item, profile, length, role, base, false, "ridge",
+      final item = WallComponent(role, label, 0, base, length, piece.height, piece.width,
+        WallSection(gauge, 0, true, false), width + piece.centerY);
+      schedule.push(MemberSchedule(CutMember(item, profile, length, role, base, false, "ridge",
         lattice: true, sheetPiece: piece), []));
     }
     add(track, "ridge-track", "Folded ridge track", "Ridge channel");

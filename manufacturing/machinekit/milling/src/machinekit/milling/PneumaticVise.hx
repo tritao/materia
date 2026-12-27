@@ -27,9 +27,6 @@ class PneumaticVise extends MachineAssembly {
   ];
   public final jawWidth:Float = 100;
   public final stroke:Float = 6;
-  public final blankWidth:Float;
-  public final blankLength:Float;
-  public final clearance:Float;
   public final body:MillPanel;
   public final fixedJaw:FixtureBlock;
   public final movingJaw:FixtureBlock;
@@ -47,29 +44,27 @@ class PneumaticVise extends MachineAssembly {
     get return openGap - blankWidth;
   }
 
-  public function new(blankWidth:Float = 40, blankLength:Float = 60, clearance:Float = 1.5) {
+  public function new(public final blankWidth:Float = 40, public final blankLength:Float = 60,
+      public final clearance:Float = 1.5) {
     super();
     if (!(blankWidth > stroke) || !(blankLength > 2 * clearance && blankLength < jawWidth)
       || !(clearance > 0 && 2 * clearance < stroke)) {
       throw "Vise preset needs room for the blank and air stroke";
     }
-    this.blankWidth = blankWidth;
-    this.blankLength = blankLength;
-    this.clearance = clearance;
     openGap = blankWidth + 2 * clearance;
-    cylinder = new PneumaticCylinder("ISO15552", 32, stroke, 30);
-    body = new MillPanel(jawWidth, Math.max(100, openGap + 45), 25);
-    fixedJaw = new FixtureBlock(jawWidth, 15, 30);
-    movingJaw = new FixtureBlock(jawWidth, 15, 30);
+    cylinder = PneumaticCylinder("ISO15552", 32, stroke, 30);
+    body = MillPanel(jawWidth, Math.max(100, openGap + 45), 25);
+    fixedJaw = FixtureBlock(jawWidth, 15, 30);
+    movingJaw = FixtureBlock(jawWidth, 15, 30);
     // Leave the same preset clearance at both end faces for closing fingers.
-    parallels = new FixtureBlock(blankLength - 2 * clearance, 5, 10);
+    parallels = FixtureBlock(blankLength - 2 * clearance, 5, 10);
     // A corner locator leaves the centre of the end face accessible to
     // replaceable gripper fingers. Its 6 mm square contact is assumed.
-    var stopWidth = 6.0;
-    endStop = new FixtureBlock(stopWidth, stopWidth, 15);
-    var fixedPose = AssemblyFrames.translation(0, -blankWidth / 2 - fixedJaw.depth / 2, body.height);
-    var parallelPose = AssemblyFrames.translation(0, -(blankWidth / 2 - 1.5 * parallels.depth), body.height);
-    var stopPose = AssemblyFrames.translation(
+    final stopWidth = 6.0;
+    endStop = FixtureBlock(stopWidth, stopWidth, 15);
+    final fixedPose = AssemblyFrames.translation(0, -blankWidth / 2 - fixedJaw.depth / 2, body.height);
+    final parallelPose = AssemblyFrames.translation(0, -(blankWidth / 2 - 1.5 * parallels.depth), body.height);
+    final stopPose = AssemblyFrames.translation(
       -blankLength / 2 - endStop.width / 2,
       -(blankWidth - endStop.depth) / 2,
       body.height);
@@ -80,27 +75,27 @@ class PneumaticVise extends MachineAssembly {
     load = seat;
     addComponent("body", body);
     fixed(FIXED_JAW, fixedJaw, fixedPose);
-    var jawPose = AssemblyFrames.translation(0, -blankWidth / 2 + openGap + movingJaw.depth / 2, body.height);
+    final jawPose = AssemblyFrames.translation(0, -blankWidth / 2 + openGap + movingJaw.depth / 2, body.height);
     addComponent(MOVING_JAW, movingJaw, jawPose);
     addMemberConnector("body", "jawGuide", jawPose);
     addMemberConnector(MOVING_JAW, "guide", AssemblyFrames.identity());
-    var jawDefault = grippedPosition;
+    final jawDefault = grippedPosition;
     addMateOnAxis("jaw",
       "prismatic",
       "body",
       "jawGuide",
       MOVING_JAW,
       "guide",
-      new AssemblyVector(0, -1, 0),
+      AssemblyVector(0, -1, 0),
       jawDefault,
       {lower: 0, upper: stroke, velocity: null, effort: null, overtravel: cylinder.endStopCompliance});
     // The piston rod is fixed to the moving jaw and reaches back into the cylinder body.
-    var rodFrame:AssemblyFrame = new AssemblyFrame(0, 0, 0, Math.sin(Math.PI / 4), 0, 0, Math.cos(Math.PI / 4));
+    final rodFrame:AssemblyFrame = AssemblyFrame(0, 0, 0, Math.sin(Math.PI / 4), 0, 0, Math.cos(Math.PI / 4));
     addComponent("clampRod", cylinder.movingRod(), AssemblyFrames.compose(jawPose, rodFrame));
     addMemberConnector(MOVING_JAW, "clampRodMount", rodFrame);
     addMate("clamp-rod-mount", "fixed", MOVING_JAW, "clampRodMount", "clampRod", "mount");
     // The cylinder body is part of the vise; only its air ports cross this assembly boundary.
-    var cylinderPose:AssemblyFrame = new AssemblyFrame(0, jawPose.y + cylinder.bodyLength + cylinder.stemLength
+    final cylinderPose:AssemblyFrame = AssemblyFrame(0, jawPose.y + cylinder.bodyLength + cylinder.stemLength
       - jawDefault, jawPose.z, rodFrame.qx, rodFrame.qy, rodFrame.qz, rodFrame.qw);
     fixed("cylinder", cylinder, cylinderPose);
     exposePort("airA", "cylinder", "A");

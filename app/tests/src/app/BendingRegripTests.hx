@@ -16,21 +16,22 @@ import std.fs.Files;
 /** A supported release and a shifted material grip must carry the same native stock root. */
 class BendingRegripTests {
   public static function main():Void {
-    var cwd = Files.workingDirectory().toString();
+    final cwd = Files.workingDirectory().toString();
     run(cwd);
     run(cwd, {occurrence: "centringTable/top", connector: "seat"});
   }
 
   public static function run(root:String, ?support:SceneArtifactPlace):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon";
-    var generated = MateriaProjectRunner.loadProject(manifest),
-      original = generated.missions == null ? null : generated.missions[0];
+    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon";
+    final generated = MateriaProjectRunner.loadProject(manifest);
+    final original = generated.missions == null ? null : generated.missions[0];
     if (original == null || original.steps.length != 5) throw "Regrip test needs the current generated cell mission";
-    var bend = original.steps[2].bend, frame = original.steps[2].at;
+    final bend = original.steps[2].bend;
+    final frame = original.steps[2].at;
     if (bend == null || frame == null) throw "Regrip test lost the stock grip and mounted material datum";
-    var pickup = original.steps[0];
-    var target = support ?? {occurrence: "regripTable/top", connector: "seat"};
-    var regrip:SceneArtifactMissionStep = {
+    final pickup = original.steps[0];
+    final target = support ?? {occurrence: "regripTable/top", connector: "seat"};
+    final regrip:SceneArtifactMissionStep = {
       kind: "regrip",
       tool: pickup.tool,
       at: target,
@@ -51,7 +52,8 @@ class BendingRegripTests {
       }
     };
     generated.missions = [{controllerId: original.controllerId, steps: [pickup, regrip]}];
-    var project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
+    final project = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld());
     defer {
       simulation.dispose();
       project.dispose();
@@ -59,37 +61,44 @@ class BendingRegripTests {
     project.openGeneratedProject(generated, manifest);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     if (!simulation.rebuild(project.sensors, project.scene, project)) throw 'Regrip cell builds: ${simulation.error}';
-    var mission = MissionSessionProvider.player(simulation),
-      stock = SheetStockSessionProvider.stock(simulation, "project:" + bend.stock),
-      active = simulation.activeSession();
+    final mission = MissionSessionProvider.player(simulation);
+    final stock = SheetStockSessionProvider.stock(simulation, "project:" + bend.stock);
+    final active = simulation.activeSession();
     if (mission == null || stock == null || active == null || project.robotTools.length != 1)
       throw "Regrip test lost its physical stock or mounted tool";
-    var robot = mission.assemblyRobot(), tool = project.robotTools[0], rootObject = stock.sheet.root;
-    var carrier = robot.part("project:" + tool.contact.occurrence);
-    var mounted = robot.toolFrames.get(tool.contact.occurrence);
+    final robot = mission.assemblyRobot();
+    final tool = project.robotTools[0];
+    final rootObject = stock.sheet.root;
+    final carrier = robot.part("project:" + tool.contact.occurrence);
+    final mounted = robot.toolFrames.get(tool.contact.occurrence);
     if (mounted == null) throw "Regrip lost its mounted contact frame";
-    var arm = new robotkit.manipulation.Manipulator(robot.model, robot.model.links[0].id, mounted.id);
-    var indices = arm.jointIndices(), minimumMargin = 1.0;
-    var firstOffset:Null<Vec3> = null, released = false, pressureDropped = false, collisions = 0;
+    final arm = robotkit.manipulation.Manipulator(robot.model, robot.model.links[0].id, mounted.id);
+    final indices = arm.jointIndices();
+    var minimumMargin = 1.0;
+    var firstOffset:Null<Vec3> = null;
+    var released = false;
+    var pressureDropped = false;
+    var collisions = 0;
     while (!mission.finished && active.simulationTime() < 180) {
       simulation.step();
       if (mission.failure != null) throw 'Physical regrip step ${mission.stepIndex}: ${mission.failure}';
       if (stock.sheet.root != rootObject) throw "Regrip replaced the authored physical root";
-      var measured = robot.runtime.snapshot();
+      final measured = robot.runtime.snapshot();
       if (measured.faultCode != 0 || measured.safety != RobotKitRuntimeConstants.RK_SAFETY_READY)
         throw "Physical regrip robot fault or safety stop";
       for (index in 0...indices.length) {
-        var limit = arm.group.limitsOf(index), position = measured.q.get(indices[index]);
+        final limit = arm.group.limitsOf(index);
+        final position = measured.q.get(indices[index]);
         minimumMargin = Math.min(minimumMargin,
           Math.min(position - limit.lower, limit.upper - position) / (limit.upper - limit.lower));
       }
       if (mission.completed >= 1) {
-        var body = active.objectCarrier(rootObject);
+        final body = active.objectCarrier(rootObject);
         if (body.rawValue == 0) released = true;
         else if (firstOffset == null)
           firstOffset = active.bodyPose(body).inverse().compose(active.objectPose(rootObject)).translation();
         for (index in 0...measured.sensors.length) {
-          var sensor = measured.sensors.get(index);
+          final sensor = measured.sensors.get(index);
           if (sensor.sensorId == tool.sensor && sensor.values.length == 1 && sensor.values.get(0) < 1)
             pressureDropped = true;
         }
@@ -114,13 +123,14 @@ class BendingRegripTests {
         if (!intended) collisions++;
       }
     }
-    var before = firstOffset, body = active.objectCarrier(rootObject);
+    final before = firstOffset;
+    final body = active.objectCarrier(rootObject);
     if (!mission.finished || mission.completed != 2 || before == null || body.rawValue == 0
       || !released || !pressureDropped || !SimulatedToolsSessionProvider.heldIds(simulation).contains(stock.id)) {
       throw "Regrip did not confirm a real release and fresh hold of the same stock";
     }
-    var after = active.bodyPose(body).inverse().compose(active.objectPose(rootObject)).translation();
-    var shift = after.sub(before).norm();
+    final after = active.bodyPose(body).inverse().compose(active.objectPose(rootObject)).translation();
+    final shift = after.sub(before).norm();
     if (Math.abs(shift - 0.003) > 0.0005)
       throw 'Regrip changed its measured carrier offset by $shift m, expected 3 mm';
     if (collisions != 0) throw 'Physical regrip had $collisions unintended robot contacts';

@@ -18,7 +18,7 @@ import nativekit.scene.Transform;
   .viewport.ScenePresentation) @:access(app.Main.ReferenceEditorApp) @:access(app.ui.EditorPerspectiveViewport) class SceneCollisionTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
-  static function box(id:String, x:Float):projectkit.scene.SceneObjectData return new projectkit.scene.SceneObjectData {
+  static function box(id:String, x:Float):projectkit.scene.SceneObjectData return projectkit.scene.SceneObjectData {
     id,
     label = id,
     type = "rectangle",
@@ -56,8 +56,8 @@ import nativekit.scene.Transform;
 
   static function world():Void {
     // Two 100 mm cubes, the second 80 mm along X: they overlap by 20 mm.
-    var scene = new EditorScene([box("a", 0.0), box("b", 0.08)]);
-    var collision = new SceneCollision(() -> new NativeCollisionWorld());
+    final scene = EditorScene([box("a", 0.0), box("b", 0.08)]);
+    final collision = SceneCollision(() -> NativeCollisionWorld());
     var pairs = collision.query(scene, null, 0.01);
     check(pairs.length == 1 && pairs[0].a == "a" && pairs[0].b == "b" && pairs[0].colliding(),
       'overlapping boxes collide (${pairs.length} pairs)');
@@ -101,14 +101,14 @@ import nativekit.scene.Transform;
   }
 
   static function shownWithEvents(events:EventPump):Void {
-    var scene = new EditorScene([box("a", 0.0), box("b", 0.08), box("c", 0.3), box("d", 0.405)]);
-    var collision = new SceneCollision(() -> new NativeCollisionWorld());
-    var pairs = collision.query(scene, null, 0.01);
+    final scene = EditorScene([box("a", 0.0), box("b", 0.08), box("c", 0.3), box("d", 0.405)]);
+    final collision = SceneCollision(() -> NativeCollisionWorld());
+    final pairs = collision.query(scene, null, 0.01);
     check(pairs.length == 2 && pairs[0].colliding() && !pairs[1].colliding(), "one colliding pair and one near pair");
     check(SceneCollision.summary(pairs, id -> id.toUpperCase()) == "1 collision, 1 near · A / B 20 mm deep",
       'the toolbar line names the closest pair (${SceneCollision.summary(pairs, id -> id)})');
     check(SceneCollision.summary([], id -> id) == null, "nothing to report, no line");
-    function tinted(?with:Array<SceneCollisionPair>):Int return scene.configureRenderView(new SceneView(),
+    function tinted(?with:Array<SceneCollisionPair>):Int return scene.configureRenderView(SceneView(),
       Transform.identity(),
       null,
       null,
@@ -116,8 +116,8 @@ import nativekit.scene.Transform;
       with).diagnosticTintValues().length;
     scene.select("scene");
     check(tinted(pairs) == 4, 'all four objects are tinted (${tinted(pairs)})');
-    var original = scene.runtimeFor("a").material.id().get_value();
-    var view = scene.configureRenderView(new SceneView(), Transform.identity(), null, null, -1, pairs);
+    final original = scene.runtimeFor("a").material.id().get_value();
+    final view = scene.configureRenderView(SceneView(), Transform.identity(), null, null, -1, pairs);
     check(view.materialOverrideValues().length == 0, "Diagnostics tint instead of replacing source materials");
     check(scene.runtimeFor("a").material.id().get_value() == original,
       "Diagnostic colours retain source material identity");
@@ -130,15 +130,15 @@ import nativekit.scene.Transform;
     check(tinted(pairs) == 4, "Diagnostic tints stay below the independent selection layer");
     check(tinted() == 0, "without pairs nothing is tinted");
 
-    var host = UiHostContext.detached(TestPaths.hostFonts(), events);
-    var viewport = new EditorPerspectiveViewport("collision-test", scene, host);
-    var before = viewport.presentationKey();
+    final host = UiHostContext.detached(TestPaths.hostFonts(), events);
+    final viewport = EditorPerspectiveViewport("collision-test", scene, host);
+    final before = viewport.presentationKey();
     viewport.setCollisions(pairs);
-    var shownKey = viewport.presentationKey();
+    final shownKey = viewport.presentationKey();
     check(shownKey != before && viewport.collisionPairCount() == 2, "new pairs change the viewport's key");
     viewport.setCollisions(pairs);
     check(viewport.presentationKey() == shownKey, "the same query result keeps the rendered image");
-    var equivalent = [for (pair in pairs) new SceneCollisionPair(pair.a,
+    final equivalent = [for (pair in pairs) SceneCollisionPair(pair.a,
       pair.b,
       pair.distance,
       pair.pointA.copy(),
@@ -147,7 +147,7 @@ import nativekit.scene.Transform;
     viewport.setCollisions(equivalent);
     check(viewport.presentationKey() == shownKey, "equivalent query results keep the rendered image");
     viewport.setCollisions([]);
-    var emptyKey = viewport.presentationKey();
+    final emptyKey = viewport.presentationKey();
     viewport.setCollisions([]);
     check(viewport.presentationKey() == emptyKey, "repeated empty queries keep the rendered image");
     collision.dispose();
@@ -155,24 +155,24 @@ import nativekit.scene.Transform;
 
   /** CL8b in the editor: the setting turns it on and off, and a simulation hides it. */
   static function editor():Void {
-    var directory = "build/collision-ui-test-" + '${std.time.Clock.unixTime()}';
+    final directory = "build/collision-ui-test-" + '${std.time.Clock.unixTime()}';
     std.fs.Files.createDirectory(directory).unwrap();
-    var app = new ReferenceEditorApp(null, directory + "/workspace.json");
-    var ids:Array<String> = [];
+    final app = ReferenceEditorApp(null, directory + "/workspace.json");
+    final ids:Array<String> = [];
     for (x in [0.0, 0.08]) {
       check(app.scene.createRectangle(), "the editor creates a box");
-      var id = app.scene.selectedId;
+      final id = app.scene.selectedId;
       app.scene.setDimensions(id, 0.1, 0.1, 0.1);
       app.scene.setPosition(id, 0, x);
       app.scene.setPosition(id, 1, 0.0);
       ids.push(id);
     }
     app.scene.select("scene");
-    var pairs = app.editingCollisions();
+    final pairs = app.editingCollisions();
     check(pairs.length == 1 && app.collisionSummary != null && app.collisionSummary.startsWith("1 collision"),
       'the editor finds the overlap (${app.collisionSummary})');
-    var summaries:Array<Null<String>> = [];
-    var summaryReader = new std.reactive.Effect(() -> {
+    final summaries:Array<Null<String>> = [];
+    final summaryReader = std.reactive.Effect(() -> {
       summaries.push(app.collisionSummary);
     });
     app.editingCollisions();

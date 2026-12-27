@@ -20,20 +20,25 @@ class HeaterPolicyTests {
   };
   public static function main():Void run();
   public static function run():Void {
-    var authored = choices(), policy = new HeaterControlPolicy(authored);
+    final authored = choices();
+    final policy = HeaterControlPolicy(authored);
     // The fields are final, so only a write past the type system can show whether the policy kept this object.
     runtime.DynamicAccess.setField(authored, "bandCelsius", 9.0);
     check(policy.settings(10, 40, 0.05).bandCelsius == 3, "Policy retained a mutable input alias");
     for (capacity in [10.0, 100.0]) {
       for (power in [40.0, 250.0]) {
         for (loss in [0.05, 0.7]) {
-          var control = policy.settings(capacity, power, loss), tau = capacity / loss;
-          var dt = tau / 10000, temperature = 26.0, target = 27.0, ambient = 22.0;
+          final control = policy.settings(capacity, power, loss);
+          final tau = capacity / loss;
+          final dt = tau / 10000;
+          var temperature = 26.0;
+          final target = 27.0;
+          final ambient = 22.0;
           var integral = loss * (target - ambient) / power;
           for (_ in 0...20000) {
-            var error = target - temperature;
+            final error = target - temperature;
             integral += control.ki * error * dt;
-            var duty = Math.max(0, Math.min(control.maxDuty, control.kp * error + integral));
+            final duty = Math.max(0, Math.min(control.maxDuty, control.kp * error + integral));
             temperature += (power * duty - loss * (temperature - ambient)) * dt / capacity;
             check(Math.isFinite(temperature) && temperature > ambient && temperature < target + 1,
               "PI response escaped the first-order plant's neighbourhood");
@@ -45,17 +50,17 @@ class HeaterPolicyTests {
       }
     }
     for (bad in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
-      var input = choices(bad);
+      final input = choices(bad);
       var rejected = false;
-      try new HeaterControlPolicy(input) catch (_:Exception) rejected = true;
+      try HeaterControlPolicy(input) catch (_:Exception) rejected = true;
       check(rejected, "Invalid temperature policy accepted");
       rejected = false;
       try policy.settings(bad, 40, 0.05) catch (_:Exception) rejected = true;
       check(rejected, "Invalid thermal plant accepted");
     }
-    var invalid = choices(3.0, 1.1);
+    final invalid = choices(3.0, 1.1);
     var rejected = false;
-    try new HeaterControlPolicy(invalid) catch (_:Exception) rejected = true;
+    try HeaterControlPolicy(invalid) catch (_:Exception) rejected = true;
     check(rejected, "Duty outside the physical range accepted");
     println("Heater control policy response checks passed");
   }

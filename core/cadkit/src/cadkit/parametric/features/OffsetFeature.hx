@@ -12,13 +12,11 @@ import std.collections.ReadonlyArray;
 
 /** Signed planar-wire offset. Zero is rejected during staged evaluation. */
 class OffsetFeature extends Feature {
-  public final source:Feature;
   public final distance:Parameter;
 
-  public function new(source:Feature, distance:Float) {
+  public function new(public final source:Feature, distance:Float) {
     super();
-    this.source = source;
-    this.distance = new Parameter(this, "offset.distance", distance, Math.NEGATIVE_INFINITY, false,
+    this.distance = Parameter(this, "offset.distance", distance, Math.NEGATIVE_INFINITY, false,
       Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
 
@@ -35,7 +33,7 @@ class OffsetFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    return EvaluationResult.fromOperation(new Operation(CadKit.wireOffsetOperationChecked(context.shape(source)
+    return EvaluationResult.fromOperation(Operation(CadKit.wireOffsetOperationChecked(context.shape(source)
       .borrowHandle(), distance.value),
       [context.shape(source)]));
   }

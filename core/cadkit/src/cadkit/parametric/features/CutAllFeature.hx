@@ -14,13 +14,11 @@ import std.collections.ReadonlyArray;
  * compound of tools. In the history the tools are this step's sub-steps.
  */
 class CutAllFeature extends Feature {
-  public final target:Feature;
   public final tools:Array<Feature>;
 
-  public function new(target:Feature, tools:Array<Feature>) {
+  public function new(public final target:Feature, tools:Array<Feature>) {
     super();
-    if (tools.length == 0) throw new ParametricError("a cut needs at least one tool");
-    this.target = target;
+    if (tools.length == 0) throw ParametricError("a cut needs at least one tool");
     this.tools = tools.copy();
   }
 
@@ -31,14 +29,14 @@ class CutAllFeature extends Feature {
   override public function dependencyFeatures():ReadonlyArray<Feature> return [target].concat(tools);
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var body = new Part(context.shape(target).cloneShape());
-    var cutters:Array<Part> = [];
+    final body = Part(context.shape(target).cloneShape());
+    final cutters:Array<Part> = [];
     defer {
       body.close();
       for (c in cutters) c.close();
     }
-    for (tool in tools) cutters.push(new Part(context.shape(tool).cloneShape()));
-    var cut = body.subtractAll(cutters);
+    for (tool in tools) cutters.push(Part(context.shape(tool).cloneShape()));
+    final cut = body.subtractAll(cutters);
     defer cut.close();
     return EvaluationResult.fromShape(cut.shape.cloneShape());
   }

@@ -8,21 +8,12 @@ class HttpRequest {
   public static function authority(host:String,
       port:Int):String return (host.contains(":") ? "[" + host + "]" : host) + ":" + port;
 
-  public final method:String;
-  public final target:String;
-  public final headers:Map<String, String>;
-  public final body:Bytes;
-
-  public function new(method:String, target:String, headers:Map<String, String>, body:Bytes) {
-    this.method = method;
-    this.target = target;
-    this.headers = headers;
-    this.body = body;
-  }
+  public function new(public final method:String, public final target:String, public final headers:Map<String, String>,
+      public final body:Bytes) {}
 
   /** Header names are case-insensitive: `header("content-type")`. */
   public function header(name:String):Null<String> {
-    var wanted = name.toLowerCase();
+    final wanted = name.toLowerCase();
     for (key => value in headers) {
       if (key.toLowerCase() == wanted) return value;
     }
@@ -30,7 +21,7 @@ class HttpRequest {
   }
 
   public function encode(host:String):Bytes {
-    var out = new BytesBuffer();
+    final out = BytesBuffer();
     out.addString('$method $target HTTP/1.1\r\nHost: $host\r\n');
     for (key => value in headers) {
       if (key.toLowerCase() != "content-length"
@@ -47,20 +38,12 @@ class HttpRequest {
 
 /** A response: status, headers and body. */
 class FakeHttpResponse {
-  public final status:Int;
-  public final reason:String;
-  public final headers:Map<String, String>;
-  public final body:Bytes;
 
-  public function new(status:Int, reason:String, headers:Map<String, String>, body:Bytes) {
-    this.status = status;
-    this.reason = reason;
-    this.headers = headers;
-    this.body = body;
-  }
+  public function new(public final status:Int, public final reason:String, public final headers:Map<String, String>,
+      public final body:Bytes) {}
 
   public function header(name:String):Null<String> {
-    var wanted = name.toLowerCase();
+    final wanted = name.toLowerCase();
     for (key => value in headers) {
       if (key.toLowerCase() == wanted) return value;
     }
@@ -70,7 +53,7 @@ class FakeHttpResponse {
   public function text():String return body.toString();
 
   public static function encode(status:Int, reason:String, contentType:String, body:Bytes):Bytes {
-    var out = new BytesBuffer();
+    final out = BytesBuffer();
     out.addString('HTTP/1.1 $status $reason\r\nContent-Type: $contentType\r\nContent-Length: ${body.length}\r\n\r\n');
     out.add(body);
     return out.getBytes();
@@ -92,7 +75,7 @@ class HttpFrameStream {
 
   public function feed(bytes:Bytes):Void {
     if (bytes.length == 0) return;
-    var joined = Bytes.alloc(buffer.length + bytes.length);
+    final joined = Bytes.alloc(buffer.length + bytes.length);
     joined.blit(0, buffer, 0, buffer.length);
     joined.blit(buffer.length, bytes, 0, bytes.length);
     buffer = joined;
@@ -103,14 +86,14 @@ class HttpFrameStream {
 
   /** Takes what is buffered: after an upgrade to WebSocket, the bytes that followed the handshake belong to the new protocol. */
   public function takeRest():Bytes {
-    var rest = buffer;
+    final rest = buffer;
     buffer = Bytes.alloc(0);
     return rest;
   }
 
   /** The header block's end (the index after the blank line), or -1 while it is incomplete. */
   function headerEnd():Int {
-    var limit = Math.min(buffer.length, MAX_HEADERS + 4).toInt();
+    final limit = Math.min(buffer.length, MAX_HEADERS + 4).toInt();
     for (i in 3...limit) {
       if (buffer.get(i - 3) == 13
         && buffer.get(i - 2) == 10 && buffer.get(i - 1) == 13 && buffer.get(i) == 10) {
@@ -122,11 +105,11 @@ class HttpFrameStream {
   }
 
   function parseHeaders(lines:Array<String>):Map<String, String> {
-    var headers = new Map<String, String>();
+    final headers = Map<String, String>();
     for (index in 1...lines.length) {
-      var line = lines[index];
+      final line = lines[index];
       if (line == "") continue;
-      var header = line.splitOnce(":");
+      final header = line.splitOnce(":");
       if (header == null || header.before == "") throw 'HTTP header line "$line" has no name';
       headers.set(header.before.trim(), header.after.trim());
     }
@@ -137,15 +120,15 @@ class HttpFrameStream {
   function bodyLength(headers:Map<String, String>):Int {
     var length = 0;
     for (key => entry in headers) {
-      var name = key.toLowerCase();
-      var value = entry;
+      final name = key.toLowerCase();
+      final value = entry;
       if (value == null) continue;
       if (name == "transfer-encoding"
         && value.toLowerCase().contains("chunked")) {
         throw "HTTP chunked transfer coding is not supported";
       }
       if (name == "content-length") {
-        var parsed = (switch Int.parse(value.trim()) {
+        final parsed = (switch Int.parse(value.trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -161,15 +144,15 @@ class HttpFrameStream {
 
   /** The next whole message as `{start, headers, body}`, or null while there is none. */
   function next():Null<{start:String, headers:Map<String, String>, body:Bytes}> {
-    var end = headerEnd();
+    final end = headerEnd();
     if (end < 0) return null;
-    var lines = buffer.getString(0, end - 4).split("\r\n");
-    var headers = parseHeaders(lines);
-    var length = bodyLength(headers);
+    final lines = buffer.getString(0, end - 4).split("\r\n");
+    final headers = parseHeaders(lines);
+    final length = bodyLength(headers);
     if (buffer.length < end + length) return null;
-    var body = Bytes.alloc(length);
+    final body = Bytes.alloc(length);
     body.blit(0, buffer, end, length);
-    var rest = Bytes.alloc(buffer.length - end - length);
+    final rest = Bytes.alloc(buffer.length - end - length);
     rest.blit(0, buffer, end + length, rest.length);
     buffer = rest;
     return {start: lines[0], headers: headers, body: body};
@@ -177,24 +160,24 @@ class HttpFrameStream {
 
   /** The next whole response, or null. */
   public function nextResponse():Null<FakeHttpResponse> {
-    var message = next();
+    final message = next();
     if (message == null) return null;
-    var parts = message.start.split(" ");
+    final parts = message.start.split(" ");
     if (parts.length < 2 || !parts[0].startsWith("HTTP/")) throw 'HTTP status line "${message.start}" is malformed';
-    var status = (switch Int.parse(parts[1].trim()) {
+    final status = (switch Int.parse(parts[1].trim()) {
       case Ok(v): v;
       case Err(_): null;
     });
     if (status == null) throw 'HTTP status "${parts[1]}" is not a number';
-    return new FakeHttpResponse(status, parts.slice(2).join(" "), message.headers, message.body);
+    return FakeHttpResponse(status, parts.slice(2).join(" "), message.headers, message.body);
   }
 
   /** The next whole request, or null. */
   public function nextRequest():Null<HttpRequest> {
-    var message = next();
+    final message = next();
     if (message == null) return null;
-    var parts = message.start.split(" ");
+    final parts = message.start.split(" ");
     if (parts.length != 3 || !parts[2].startsWith("HTTP/")) throw 'HTTP request line "${message.start}" is malformed';
-    return new HttpRequest(parts[0], parts[1], message.headers, message.body);
+    return HttpRequest(parts[0], parts[1], message.headers, message.body);
   }
 }

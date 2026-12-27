@@ -37,7 +37,7 @@ internal class PdfZip {
 
   /** Produce a portable, case-insensitively unique `.pdf` archive entry name from `label`. */
   public static function uniqueName(label:String, used:Map<String, Bool>):String {
-    final sanitized = new StringBuilder();
+    final sanitized = StringBuilder();
     var lastWasSpace = true;
     for (cp in label.codePoints()) {
       final isSpace = cp == " ".code || cp == "\t".code || cp == "\r".code || cp == "\n".code;
@@ -73,7 +73,7 @@ internal class PdfZip {
   /** Build a standard PKZIP archive containing `entries` with the UTC timestamp `now`. */
   public static function build(entries:Array<ZipEntry>, now:DateTime):Bytes {
     final dos = toDosTimestamp(now);
-    final out = new BytesBuffer(4096);
+    final out = BytesBuffer(4096);
     final records:Array<ZipCentralRecord> = [];
 
     for (entry in entries) {
@@ -100,7 +100,7 @@ internal class PdfZip {
       out.add(nameBytes);
       out.add(payload);
 
-      records.push(new ZipCentralRecord(nameBytes, method, dos.time, dos.date, crc, payload.length, data.length,
+      records.push(ZipCentralRecord(nameBytes, method, dos.time, dos.date, crc, payload.length, data.length,
         localOffset));
     }
 
@@ -167,7 +167,7 @@ internal class PdfZip {
     var start = 0;
     while (start < cps.length && (cps[start] == " ".code || cps[start] == ".".code)) start++;
     if (start == 0) return trimmed;
-    final out = new StringBuilder();
+    final out = StringBuilder();
     for (i in start...cps.length) out.appendChar(cps[i]);
     return out.toString();
   }
@@ -177,14 +177,14 @@ internal class PdfZip {
     var end = cps.length;
     while (end > 0 && (cps[end - 1] == " ".code || cps[end - 1] == ".".code)) end--;
     if (end == cps.length) return text;
-    final out = new StringBuilder();
+    final out = StringBuilder();
     for (i in 0...end) out.appendChar(cps[i]);
     return out.toString();
   }
 
   static function truncateUtf8(text:String, maxBytes:Int):String {
     if (text.byteLength() <= maxBytes) return text;
-    final out = new StringBuilder();
+    final out = StringBuilder();
     var byteCount = 0;
     for (cp in text.codePoints()) {
       final cpBytes = cp <= 0x7F ? 1 : cp <= 0x7FF ? 2 : cp <= 0xFFFF ? 3 : 4;

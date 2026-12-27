@@ -18,7 +18,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed catalogue-class tool length setter. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class ToolLengthSetter extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("diameter", 40),
     P.length("height", 60),
@@ -33,9 +33,9 @@ class ToolLengthSetter extends AssumedCatalogComponent {
     addConnector("trigger", Axis, triggerFrame());
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.routing.tool-length-setter",
+    return recipe.get(() -> ComponentType("machinekit.routing.tool-length-setter",
       inputs(),
-      v -> new ToolLengthSetter(v))
+      v -> ToolLengthSetter(v))
       .numbered(v -> 'TOOL-SETTER-ASSUMED-${Dimension.format(v.number("diameter"))}x${Dimension.format(v.number("height"))}-'
       + 'S${Dimension.format(v.number("stroke"))}-R${Dimension.format(v.number("repeatability"))}')
       .procured(_ -> Buy(null, null, null)).requiringInputs([
@@ -47,8 +47,9 @@ class ToolLengthSetter extends AssumedCatalogComponent {
   /** A base, a body and the sprung plunger on top. Envelope detail is its cylinder, which also sets the mass. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     if (detail == Envelope) return envelope(b);
-    var r = n("diameter") / 2, h = n("height");
-    return b.label(new Outline(0, 0).line(r, 0).line(r, 0.5 * h).line(0.85 * r, 0.55 * h).line(0.75 * r, 0.55 * h)
+    final r = n("diameter") / 2;
+    final h = n("height");
+    return b.label(Outline(0, 0).line(r, 0).line(r, 0.5 * h).line(0.85 * r, 0.55 * h).line(0.75 * r, 0.55 * h)
       .line(0.75 * r, 0.9 * h).line(0.45 * r, 0.9 * h).line(0.45 * r, h).line(0, h).close().turned(b), "Setter");
   }
 

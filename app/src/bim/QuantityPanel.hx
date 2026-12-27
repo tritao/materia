@@ -38,8 +38,8 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 
 class QuantityPanel {
-  final state = new QuantityState();
-  final costs = new HousingCostState();
+  final state = QuantityState();
+  final costs = HousingCostState();
   /** The mode of the cabinet list. It cannot be saved as a schedule, so it has no filters or name. */
   static inline final CABINETS = "cabinets";
   /** Starts the key of a layer that has no library material. */
@@ -197,7 +197,8 @@ class QuantityPanel {
     final sizes:Array<PanelCount> = [];
     final boards:Array<BoardArea> = [];
     final runs:Array<Keyed> = [];
-    var cabinets = 0, panels = 0;
+    var cabinets = 0;
+    var panels = 0;
     for (storey in editor.plan.building.storeys) {
       for (wall in storey.walls) {
         final run = wall.cabinetRun;
@@ -206,7 +207,7 @@ class QuantityPanel {
         cabinets += run.count;
         panels += parts.length;
         final name = run.label == "" ? "Base run" : run.label;
-        runs.push(new Keyed("run:" + run.id, rowButton(name + "  #" + run.id + "  ·  " + storey.label + "  ·  "
+        runs.push(Keyed("run:" + run.id, rowButton(name + "  #" + run.id + "  ·  " + storey.label + "  ·  "
           + counted(run.count, "cabinet") + "  ·  " + counted(parts.length, "panel"), () -> {
             editor.setTool("Select");
             editor.selectFloor(storey.id);
@@ -217,13 +218,13 @@ class QuantityPanel {
           final label = names[names.length - 1] + "   ·   " + number(part.length) + " × " + number(part.width) + " × "
             + number(part.thickness) + " mm";
           final size = sizes.find(s -> s.label == label);
-          if (size == null) sizes.push(new PanelCount(label, 1));
+          if (size == null) sizes.push(PanelCount(label, 1));
           else size.count++;
           final stock = (part.material == "back" ? "Back board" : "Carcass board") + "   ·   " + number(part.thickness)
             + " mm";
           final area = part.length * part.width / 1e6;
           final board = boards.find(b -> b.label == stock);
-          if (board == null) boards.push(new BoardArea(stock, area));
+          if (board == null) boards.push(BoardArea(stock, area));
           else board.m2 += area;
         }
       }
@@ -246,9 +247,9 @@ class QuantityPanel {
 
   /** A button that picks a row. In a narrow pane its text takes more lines instead of running past the edge. */
   static function rowButton(label:String, pick:() -> Void):Button {
-    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
-    return new Button(label, style, pick,
-      labelView: new Text(label, new LayoutStyle {width = LayoutAxis.grow()}, null,
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
+    return Button(label, style, pick,
+      labelView: Text(label, LayoutStyle {width = LayoutAxis.grow()}, null,
       TextStyleOverride.paragraph(TextWrap.WordCharacter)));
   }
 
@@ -277,43 +278,43 @@ class QuantityPanel {
   }
 
   static function stackStyle():LayoutStyle {
-    return new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 7};
+    return LayoutStyle {width = LayoutAxis.stretch(), padding = Insets(10, 10, 10, 10), childGap = 7};
   }
 
   static function barStyle():LayoutStyle {
-    return new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
+    return LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
   }
 
   static function boxStyle():LayoutStyle {
-    return new LayoutStyle {width = LayoutAxis.grow(150, 220, 1, 0), height = LayoutAxis.fixed(30)};
+    return LayoutStyle {width = LayoutAxis.grow(150, 220, 1, 0), height = LayoutAxis.fixed(30)};
   }
 
   static function viewportStyle():LayoutStyle {
-    return new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    return LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
   }
 
   static function pushLine(rows:Array<Keyed>, id:String, children:Array<Keyed>):Void {
-    rows.push(new Keyed(id, new Row(children, barStyle())));
+    rows.push(Keyed(id, Row(children, barStyle())));
   }
 
   static function pushText(rows:Array<Keyed>, id:String, label:String):Void {
-    rows.push(new Keyed(id, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
+    rows.push(Keyed(id, Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
   }
 
   function filterSelect(scene:EditorScene, label:String, options:Array<QuantityOption>, active:String,
       choose:(String) -> Void):Keyed {
-    final style = new LayoutStyle {width = LayoutAxis.grow(100, 195, 1, 0), height = LayoutAxis.fixed(30)};
-    final choices = [new SelectOption<String>("all", "All " + label, "")];
+    final style = LayoutStyle {width = LayoutAxis.grow(100, 195, 1, 0), height = LayoutAxis.fixed(30)};
+    final choices = [SelectOption<String>("all", "All " + label, "")];
     var found = active == "";
     for (o in options) {
       if (o.id == active) found = true;
-      choices.push(new SelectOption<String>("id:" + o.id, o.label, o.id));
+      choices.push(SelectOption<String>("id:" + o.id, o.label, o.id));
     }
     if (!found) {
-      choices.push(new SelectOption<String>("missing",
+      choices.push(SelectOption<String>("missing",
         active.startsWith(LAYER) ? "Missing layer" : "Missing · " + active, active));
     }
-    return new Keyed(label, new Select<String>(choices, active, id -> {
+    return Keyed(label, Select<String>(choices, active, id -> {
       choose(id);
       highlight(scene);
     }, style, accessibilityLabel: label));
@@ -356,7 +357,8 @@ class QuantityPanel {
   }
 
   function exportCosts(editor:ArchitectureSession, files:Null<SceneFileDialogs>, panels:Bool = false):Void {
-    final snapshot = costs.current, base = costs.baseline;
+    final snapshot = costs.current;
+    final base = costs.baseline;
     if (files == null || snapshot == null || base == null || editor.sheets.exporting) return;
     if (panels && snapshot.measures.panels == null) return;
     final dialogs = files;
@@ -384,17 +386,18 @@ class QuantityPanel {
   function buildCostsView(editor:ArchitectureSession, files:Null<SceneFileDialogs>, pending:Bool,
       exporting:Bool):View {
     final rows:Array<Keyed> = [];
-    final current = costs.current, baseline = costs.baseline;
+    final current = costs.current;
+    final baseline = costs.baseline;
     pushLine(rows, "costTools", [
-      new Keyed("back", new Button("Schedules", null, () -> costs.active = false)),
-      new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select"))),
-      new Keyed("rates",
-        new Button("Load rates", null, () -> loadCostFile(editor, files, false), files != null && !pending))
+      Keyed("back", Button("Schedules", null, () -> costs.active = false)),
+      Keyed("plan", Button("Back to plan", null, () -> editor.setTool("Select"))),
+      Keyed("rates",
+        Button("Load rates", null, () -> loadCostFile(editor, files, false), files != null && !pending))
     ]);
     pushLine(rows, "costFiles", [
-      new Keyed("openBase",
-        new Button("Load baseline", null, () -> loadCostFile(editor, files, true), files != null && !pending)),
-      new Keyed("template", new Button("Save rate template", null, () -> saveCostTemplate(files), files != null))
+      Keyed("openBase",
+        Button("Load baseline", null, () -> loadCostFile(editor, files, true), files != null && !pending)),
+      Keyed("template", Button("Save rate template", null, () -> saveCostTemplate(files), files != null))
     ]);
     pushText(rows, "priceName", costs.priceName + " · EUR gross");
     pushText(rows, "scope", "Casa Pátio study only. Fixed allowances stay constant. Both designs use the same rates.");
@@ -402,19 +405,19 @@ class QuantityPanel {
     if (exporting) pushText(rows, "exporting", editor.sheets.exportLabel);
     if (costs.message != "") pushText(rows, "costStatus", costs.message);
     if (current != null && baseline != null) {
-      final before = new deliverykit.HousingCost(baseline, current.prices);
+      final before = deliverykit.HousingCost(baseline, current.prices);
       pushLine(rows, "compareTools", [
-        new Keyed("pin", new Button("Replace baseline", null,
+        Keyed("pin", Button("Replace baseline", null,
           () -> costs.pinCurrentAsBaseline(), !pending && baseline != current.measures)),
-        new Keyed("export",
-          new Button("Export costs", null, () -> exportCosts(editor, files),
+        Keyed("export",
+          Button("Export costs", null, () -> exportCosts(editor, files),
           files != null && !pending && !exporting))
       ]);
       final layout = current.measures.panels;
       if (layout != null) {
         pushText(rows, "product", layout.product.material + " · " + layout.pieces.length + " panels · "
           + number(layout.ordered) + " m² ordered");
-        pushLine(rows, "panelTools", [new Keyed("cuts", new Button("Export roof panel cuts", null,
+        pushLine(rows, "panelTools", [Keyed("cuts", Button("Export roof panel cuts", null,
           () -> exportCosts(editor, files, true), files != null && !pending && !exporting))]);
       }
       pushText(rows, "comparison", costs.baselineName + " → current · change");
@@ -438,16 +441,16 @@ class QuantityPanel {
           item.amount(baseline), item.amount(current.measures));
       }
     }
-    return new ScrollView(new Column(rows, stackStyle()), viewportStyle());
+    return ScrollView(Column(rows, stackStyle()), viewportStyle());
   }
 
   function appendScheduleManagement(editor:ArchitectureSession, scene:EditorScene, rows:Array<Keyed>, picker:Keyed,
       activeId:String, named:Null<archkit.BuildingInput.ScheduleInput>, cuts:Null<OpeningSchedule>, pending:Bool):Void {
-    pushLine(rows, "schedule", [picker, new Keyed("title-" + state.mode + activeId, new TextField(state.title, v -> {
+    pushLine(rows, "schedule", [picker, Keyed("title-" + state.mode + activeId, TextField(state.title, v -> {
       state.title = v;
       state.confirming = false;
     }, boxStyle(), "Schedule name", placeholder: "Schedule name"))]);
-    final controls = [new Keyed("save", new Button(named == null ? "Create" : "Update", null, () -> {
+    final controls = [Keyed("save", Button(named == null ? "Create" : "Update", null, () -> {
       final change = cuts != null ? Schedules.saveOpenings(editor.plan, activeId, state.title, cuts.query)
         : state.roomMode ? Schedules.saveRooms(editor.plan, activeId, state.title, state.roomQuery, state.roomFinishes)
         : activeId == "" ? Schedules.create(editor.plan, state.title, state.query)
@@ -455,10 +458,10 @@ class QuantityPanel {
       commit(editor, scene, change, activeId == "");
     }, !pending && state.title.trim() != "" && (named == null || state.modified())))];
     if (named != null) {
-      controls.push(new Keyed("copy", new Button("Duplicate", null,
+      controls.push(Keyed("copy", Button("Duplicate", null,
         () -> commit(editor, scene, Schedules.duplicate(editor.plan, activeId), true), !pending && !state.modified(),
         accessibilityLabel: "Duplicate schedule")));
-      controls.push(new Keyed("delete", new Button(state.confirming ? "Confirm delete" : "Delete", null, () -> {
+      controls.push(Keyed("delete", Button(state.confirming ? "Confirm delete" : "Delete", null, () -> {
         if (!state.confirming) {
           state.confirming = true;
           return;
@@ -472,11 +475,11 @@ class QuantityPanel {
         }
       }, !pending, accessibilityLabel: state.confirming ? "Confirm delete schedule" : "Delete schedule")));
       if (state.confirming) {
-        controls.push(new Keyed("keep", new Button("Cancel", null, () -> state.confirming = false,
+        controls.push(Keyed("keep", Button("Cancel", null, () -> state.confirming = false,
           accessibilityLabel: "Cancel deleting schedule")));
       }
       else if (state.modified()) {
-        controls.push(new Keyed("cancel", new Button("Revert", null, () -> {
+        controls.push(Keyed("cancel", Button("Revert", null, () -> {
           state.choose(editor.plan, activeId);
           highlight(scene);
         })));
@@ -532,19 +535,19 @@ class QuantityPanel {
   function appendOpeningsSection(editor:ArchitectureSession, scene:EditorScene, plan:Plan, cuts:OpeningSchedule,
       columns:Null<Array<String>>, rows:Array<Keyed>):Void {
     final query = cuts.query;
-    final levels = [for (l in plan.levels) new QuantityOption(l.id, l.label)];
+    final levels = [for (l in plan.levels) QuantityOption(l.id, l.label)];
     final grouping = [
-      new SelectOption<String>("storey", "By storey", "storey"),
-      new SelectOption<String>("type", "By type", "type"),
-      new SelectOption<String>("size", "By size", "size"),
-      new SelectOption<String>("summary", "Summary", "summary"),
-      new SelectOption<String>("none", "Ungrouped", "none")
+      SelectOption<String>("storey", "By storey", "storey"),
+      SelectOption<String>("type", "By type", "type"),
+      SelectOption<String>("size", "By size", "size"),
+      SelectOption<String>("summary", "Summary", "summary"),
+      SelectOption<String>("none", "Ungrouped", "none")
     ];
     pushLine(rows, "openingFilters", [
       filterSelect(scene, "storeys", levels, query.level,
-        v -> state.applyOpenings(new OpeningQuery(query.type, v, query.groupBy))),
-      new Keyed("grouping", new Select<String>(grouping, query.groupBy,
-        v -> state.applyOpenings(new OpeningQuery(query.type, query.level, v)), boxStyle(),
+        v -> state.applyOpenings(OpeningQuery(query.type, v, query.groupBy))),
+      Keyed("grouping", Select<String>(grouping, query.groupBy,
+        v -> state.applyOpenings(OpeningQuery(query.type, query.level, v)), boxStyle(),
         accessibilityLabel: "Grouping"))
     ]);
     final keys = OpeningSchedule.displayColumns(query, columns);
@@ -584,7 +587,7 @@ class QuantityPanel {
       final active = state.openingId == row.id;
       final label = (keys.contains("tag") ? row.tag + "  ·  " : "") + row.name + "  #" + row.id
         + (keys.contains("storey") ? "  ·  " + row.storey : "");
-      rows.push(new Keyed("opening:" + row.id, rowButton((active ? "Clear  ·  " : "") + label, () -> {
+      rows.push(Keyed("opening:" + row.id, rowButton((active ? "Clear  ·  " : "") + label, () -> {
         state.openingId = state.openingId == row.id ? "" : row.id;
         highlight(scene);
       })));
@@ -604,7 +607,7 @@ class QuantityPanel {
       }
       if (values.length > 0) pushText(rows, "openingValues:" + row.id, values.join(" · "));
       if (active) {
-        rows.push(new Keyed("locate:" + row.id, new Button("Show in plan", null, () -> {
+        rows.push(Keyed("locate:" + row.id, Button("Show in plan", null, () -> {
           editor.setTool("Select");
           editor.selectFloor(row.level);
           _ = scene.select("hxon:" + row.id);
@@ -616,31 +619,31 @@ class QuantityPanel {
   function appendRoomsSection(editor:ArchitectureSession, scene:EditorScene, plan:Plan, rooms:RoomSchedule,
       checks:archkit.RoomNumbering, columns:Null<Array<String>>, pending:Bool, rows:Array<Keyed>):Void {
     final query = state.roomQuery;
-    final levels = [for (l in plan.levels) new QuantityOption(l.id, l.label)];
-    final uses = [for (use in rooms.uses) new QuantityOption(use, use)];
+    final levels = [for (l in plan.levels) QuantityOption(l.id, l.label)];
+    final uses = [for (use in rooms.uses) QuantityOption(use, use)];
     pushLine(rows, "roomFilters", [
       filterSelect(scene, "storeys", levels, query.level,
-        v -> state.applyRooms(new RoomQuery(v, query.use, query.groupBy))),
+        v -> state.applyRooms(RoomQuery(v, query.use, query.groupBy))),
       filterSelect(scene, "uses", uses, query.use,
-        v -> state.applyRooms(new RoomQuery(query.level, v, query.groupBy)))
+        v -> state.applyRooms(RoomQuery(query.level, v, query.groupBy)))
     ]);
     final grouping = [
-      new SelectOption<String>("storey", "By storey", "storey"),
-      new SelectOption<String>("use", "By use", "use"),
-      new SelectOption<String>("none", "Ungrouped", "none")
+      SelectOption<String>("storey", "By storey", "storey"),
+      SelectOption<String>("use", "By use", "use"),
+      SelectOption<String>("none", "Ungrouped", "none")
     ];
     final review = state.reviewing;
     final box = boxStyle();
-    final groupControls:Array<Keyed> = [new Keyed("grouping", new Select<String>(grouping, query.groupBy,
-      v -> state.applyRooms(new RoomQuery(query.level, query.use, v)), box, accessibilityLabel: "Grouping")),
-      new Keyed("review", new Button(review ? "Back to rooms" : "Check rooms (" + checks.count + ")", null, () -> {
+    final groupControls:Array<Keyed> = [Keyed("grouping", Select<String>(grouping, query.groupBy,
+      v -> state.applyRooms(RoomQuery(query.level, query.use, v)), box, accessibilityLabel: "Grouping")),
+      Keyed("review", Button(review ? "Back to rooms" : "Check rooms (" + checks.count + ")", null, () -> {
         state.selectRoom("");
         state.reviewing = !review;
         highlight(scene);
       }, !state.editingRoom && checks.count > 0))];
     if (columns == null) {
-      groupControls.push(new Keyed("finishesMode",
-        new Button(state.roomFinishes ? "Area columns" : "Finish schedule", null,
+      groupControls.push(Keyed("finishesMode",
+        Button(state.roomFinishes ? "Area columns" : "Finish schedule", null,
         () -> state.roomFinishes = !state.roomFinishes)));
     }
     pushLine(rows, "group", groupControls);
@@ -677,7 +680,7 @@ class QuantityPanel {
         "Select a flagged room to locate or edit it. Existing numbers and expressions stay in place.");
       if (checks.proposed > 0) {
         pushText(rows, "preview", "Preview for the current filters · " + checks.proposed + " missing");
-        rows.push(new Keyed("assign", new Button("Apply proposed numbers", null, () -> {
+        rows.push(Keyed("assign", Button("Apply proposed numbers", null, () -> {
           if (state.checks != checks || !state.reviewing) return;
           if (!editor.create(checks.apply(editor.plan))) state.status = editor.message;
           else state.status = "Assigned " + checks.proposed + " room numbers.";
@@ -700,7 +703,7 @@ class QuantityPanel {
         case "number" | "name" | "storey" | "use": true;
         default: false;
       })) RoomSchedule.cell(row, k)];
-      rows.push(new Keyed("room:" + row.id,
+      rows.push(Keyed("room:" + row.id,
         rowButton((active ? "Clear  ·  " : "") + labels.join(" · "), () -> {
           state.selectRoom(state.roomId == row.id ? "" : row.id);
           highlight(scene);
@@ -716,29 +719,29 @@ class QuantityPanel {
       if (!state.editingRoom) {
         for (level in plan.levels) {
           if (level.id == row.level)
-            rows.push(new Keyed("locator:" + row.id, new RoomLocator(level, row.id)));
+            rows.push(Keyed("locator:" + row.id, RoomLocator(level, row.id)));
         }
-        rows.push(new Keyed("edit:" + row.id, new Button("Edit room", null, () -> state.editRoom(row), !pending)));
+        rows.push(Keyed("edit:" + row.id, Button("Edit room", null, () -> state.editRoom(row), !pending)));
         continue;
       }
       pushText(rows, "fields", "Room number and name");
       pushLine(rows, "identity:" + row.id, [
-        new Keyed("number", new TextField(state.roomNumber, v -> state.roomNumber = v, box, "Room number",
+        Keyed("number", TextField(state.roomNumber, v -> state.roomNumber = v, box, "Room number",
           placeholder: "#" + row.id)),
-        new Keyed("name",
-          new TextField(state.roomName, v -> state.roomName = v, box, "Room name", placeholder: "Name"))
+        Keyed("name",
+          TextField(state.roomName, v -> state.roomName = v, box, "Room name", placeholder: "Name"))
       ]);
       pushText(rows, "useLabel", "Room use");
       pushLine(rows, "details:" + row.id,
-        [new Keyed("use", new TextField(state.roomUse, v -> state.roomUse = v, box, "Room use", placeholder: "Use")),
-        new Keyed("apply", new Button("Apply", null, () -> {
+        [Keyed("use", TextField(state.roomUse, v -> state.roomUse = v, box, "Room use", placeholder: "Use")),
+        Keyed("apply", Button("Apply", null, () -> {
           if (!editor.create(archkit.RoomDetails.edit(plan, row.id, state.roomName, state.roomNumber, state.roomUse)))
             state.status = editor.message;
           else state.selectRoom(state.roomId);
         }, !pending && state.roomName.trim() != "" && state.roomUse.trim() != ""
           && (state.roomName.trim() != row.name || state.roomNumber.trim() != plan.roomNumber(row.id)
           || state.roomUse.trim() != row.use))),
-          new Keyed("cancel", new Button("Cancel", null, () -> state.selectRoom(row.id)))]);
+          Keyed("cancel", Button("Cancel", null, () -> state.selectRoom(row.id)))]);
     }
   }
 
@@ -746,14 +749,14 @@ class QuantityPanel {
       result:QuantitySummary, columns:Null<Array<String>>, fitted:Bool, rows:Array<Keyed>):Void {
     final q = state.query;
     final categories = data.categories.copy();
-    final types = [for (category in categories) new QuantityOption('${category}', '${category}')];
+    final types = [for (category in categories) QuantityOption('${category}', '${category}')];
     pushLine(rows, "location", [filterSelect(scene, "storeys", data.levels.copy(), q.level, state.setLevel),
       filterSelect(scene, "types", types, q.category == null ? "" : '${q.category}', v -> {
         final category = categories.find(c -> '${c}' == v);
         state.setCategory(category);
       })]);
     final names = materialNames(plan, data.materials);
-    final materials = [for (item in data.materials) new QuantityOption(item.id, names.get(item.id) ?? item.label)];
+    final materials = [for (item in data.materials) QuantityOption(item.id, names.get(item.id) ?? item.label)];
     pushLine(rows, "construction", [
       filterSelect(scene, "assemblies", data.assemblies.copy(), q.assembly, state.setAssembly),
       filterSelect(scene, "materials", materials, q.material, state.setMaterial)
@@ -779,7 +782,7 @@ class QuantityPanel {
       final active = state.selected?.key == row.key;
       final label = (active ? "Clear  ·  " : "") + (names.get(row.key) ?? row.name)
         + (columns == null || columns.contains("elements") ? " (" + row.elements.length + ")" : "");
-      rows.push(new Keyed(row.key, rowButton(label, () -> {
+      rows.push(Keyed(row.key, rowButton(label, () -> {
         state.toggle(row);
         highlight(scene);
       })));
@@ -793,7 +796,7 @@ class QuantityPanel {
     final result = state.summary;
     final cuts = state.openings;
     final rooms = state.rooms;
-    if (cuts == null && rooms == null && (data == null || result == null)) return new Text("No quantities");
+    if (cuts == null && rooms == null && (data == null || result == null)) return Text("No quantities");
     final pending = editor.draft != editor.accepted;
     final exporting = editor.sheets.exporting;
     if (costs.active) return buildCostsView(editor, files, pending, exporting);
@@ -801,7 +804,7 @@ class QuantityPanel {
     final rows:Array<Keyed> = [];
     final plan = editor.plan;
     if (isCostStudy(plan)) {
-      pushLine(rows, "pricing", [new Keyed("costs", new Button("Compare costs · Pataias", null,
+      pushLine(rows, "pricing", [Keyed("costs", Button("Compare costs · Pataias", null,
         () -> {
           costs.active = true;
           costs.refresh(editor.plan);
@@ -809,14 +812,14 @@ class QuantityPanel {
     }
     final cabinets = state.mode == CABINETS;
     final fitted = hasCabinets(plan);
-    final actions = [new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select")))];
+    final actions = [Keyed("plan", Button("Back to plan", null, () -> editor.setTool("Select")))];
     if (!cabinets) {
-      actions.push(new Keyed("reset", new Button("Reset", null, () -> {
+      actions.push(Keyed("reset", Button("Reset", null, () -> {
         state.reset();
         highlight(scene);
       }, accessibilityLabel: "Reset schedule filters")));
     }
-    actions.push(new Keyed("csv", new Button("Export CSV", null, () -> exportCsv(editor, files),
+    actions.push(Keyed("csv", Button("Export CSV", null, () -> exportCsv(editor, files),
       files != null && !pending && !exporting
       && (cabinets ? fitted : cuts != null ? cuts.count > 0 : rooms != null ? rooms.count > 0
       : result != null && result.rows.length > 0))));
@@ -825,21 +828,21 @@ class QuantityPanel {
     final named = Schedules.find(plan, activeId);
     final columns = named == null ? null : Schedules.columns(named);
     final entries = [
-      new SelectOption<String>("custom", "Custom materials", ""),
-      new SelectOption<String>("rooms", "Custom rooms", ":rooms"),
-      new SelectOption<String>("room-finishes", "Custom room finishes", ":room-finishes"),
-      new SelectOption<String>("doors", "Custom doors", ":doors"),
-      new SelectOption<String>("windows", "Custom windows", ":windows")
+      SelectOption<String>("custom", "Custom materials", ""),
+      SelectOption<String>("rooms", "Custom rooms", ":rooms"),
+      SelectOption<String>("room-finishes", "Custom room finishes", ":room-finishes"),
+      SelectOption<String>("doors", "Custom doors", ":doors"),
+      SelectOption<String>("windows", "Custom windows", ":windows")
     ];
     // The list stays open when an undo takes the last run away.
-    if (fitted || cabinets) entries.push(new SelectOption<String>(CABINETS, "Custom cabinets", ":" + CABINETS));
+    if (fitted || cabinets) entries.push(SelectOption<String>(CABINETS, "Custom cabinets", ":" + CABINETS));
     for (item in plan.binding.value.schedule) {
       final id = item.header.id ?? "";
-      entries.push(new SelectOption<String>(id, item.header.labels[0], id));
+      entries.push(SelectOption<String>(id, item.header.labels[0], id));
     }
     final customValue = state.mode == "rooms" && state.roomFinishes ? ":room-finishes" : ":" + state.mode;
-    final picker = new Keyed("picker",
-      new Select<String>(entries, activeId == "" && state.mode != "materials" ? customValue : activeId, id -> {
+    final picker = Keyed("picker",
+      Select<String>(entries, activeId == "" && state.mode != "materials" ? customValue : activeId, id -> {
         state.choose(editor.plan, id);
         highlight(scene);
       }, boxStyle(), accessibilityLabel: "Schedule"));
@@ -847,8 +850,8 @@ class QuantityPanel {
     function report():Void {
       if (exporting) pushText(rows, "exporting", editor.sheets.exportLabel);
       if (state.status != "") {
-        rows.push(new Keyed("status",
-          new Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+        rows.push(Keyed("status",
+          Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       }
     }
     if (cabinets) {
@@ -856,7 +859,7 @@ class QuantityPanel {
       if (pending) pushText(rows, "pending", "Showing the last accepted building. Apply edits to export.");
       report();
       cabinetRows(editor, scene, rows, (id, label) -> pushText(rows, id, label));
-      return new ScrollView(new Column(rows, stackStyle()), viewportStyle());
+      return ScrollView(Column(rows, stackStyle()), viewportStyle());
     }
     appendScheduleManagement(editor, scene, rows, picker, activeId, named, cuts, pending);
     if (cuts == null && rooms == null) appendEarthworksSummary(plan, rows);
@@ -868,26 +871,16 @@ class QuantityPanel {
       appendRoomsSection(editor, scene, plan, rooms, checks, columns, pending, rows);
     else if (data != null && result != null)
       appendMaterialsSection(scene, plan, data, result, columns, fitted, rows);
-    return new ScrollView(new Column(rows, stackStyle()), viewportStyle());
+    return ScrollView(Column(rows, stackStyle()), viewportStyle());
   }
 }
 
 private class PanelCount {
-  public final label:String;
-  public var count:Int;
 
-  public function new(label:String, count:Int) {
-    this.label = label;
-    this.count = count;
-  }
+  public function new(public final label:String, public var count:Int) {}
 }
 
 private class BoardArea {
-  public final label:String;
-  public var m2:Float;
 
-  public function new(label:String, m2:Float) {
-    this.label = label;
-    this.m2 = m2;
-  }
+  public function new(public final label:String, public var m2:Float) {}
 }

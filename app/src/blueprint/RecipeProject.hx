@@ -23,8 +23,8 @@ class RecipeProject {
 
   public function new(id:String, initial:RecipeDocument, ?validate:(RecipeProjection) -> Result<Void, String>,
       maxHistoryBytes:Int = 0) {
-    document = new EditorDocument(id, new EditHistory(0, maxHistoryBytes));
-    edits = new ProjectEditCoordinator(document);
+    document = EditorDocument(id, EditHistory(0, maxHistoryBytes));
+    edits = ProjectEditCoordinator(document);
     this.validate = validate;
     current = RecipeProjection.prepare(initial, validate);
   }
@@ -68,7 +68,7 @@ class RecipeProject {
   // Throw before the coordinator moves the history cursor if regeneration fails.
   function install(expected:RecipeDocument, next:RecipeDocument, files:Null<Array<String>>):Void {
     if (installing || current.isClosed() || current.source != expected)
-      throw new Exception("Invalid recipe history state");
+      throw Exception("Invalid recipe history state");
     installing = true;
     defer installing = false;
     final previous = current;
@@ -78,7 +78,7 @@ class RecipeProject {
   }
 
   public function close():Void {
-    if (installing) throw new Exception("Cannot close while regenerating a recipe");
+    if (installing) throw Exception("Cannot close while regenerating a recipe");
     if (current.isClosed()) return;
     document.clearHistory();
     current.dispose();
@@ -88,30 +88,26 @@ class RecipeProject {
 /** Borrowed read-only view, valid until the next successful edit or close. */
 @:allow(app.blueprint.RecipeProject, app.blueprint.PartInsertion, app.blueprint.PlacementInterference)
 class RecipeProjection {
-  public final source:RecipeDocument;
   /** ProjectKit view of this revision. Null for a components-only document. */
   public final assembly:Null<AssemblyView>;
-  final cad:Document;
   final instances:Map<String, InstanceElement> = [];
   final bom:Bom;
 
   // Only the active projection owns the seat queries. Undo retains source documents.
   var mounts:Null<MotorMountEdit>;
   internal function motorMounts():MotorMountEdit {
-    if (mounts == null) mounts = new MotorMountEdit(source);
+    if (mounts == null) mounts = MotorMountEdit(source);
     return mounts;
   }
 
-  function new(source:RecipeDocument, cad:Document, assembly:Null<AssemblyView>) {
-    this.source = source;
+  function new(public final source:RecipeDocument, final cad:Document, assembly:Null<AssemblyView>) {
     this.assembly = assembly;
-    this.cad = cad;
     for (instance in cad.allElements()) {
       if (instance is InstanceElement) {
         final property = instance.property(RecipeDocument.occurrenceProperty)
-          ?? throw new Exception("Missing occurrence");
+          ?? throw Exception("Missing occurrence");
         final id = property.value.asString();
-        if (instances.exists(id)) throw new Exception("Duplicate occurrence " + id);
+        if (instances.exists(id)) throw Exception("Duplicate occurrence " + id);
         instances.set(id, instance);
       }
     }
@@ -123,13 +119,13 @@ class RecipeProjection {
       validate:Null<(RecipeProjection) -> Result<Void, String>>):RecipeProjection {
     final built = switch source.projectAssembly() {
       case Ok(value): value;
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
     };
     final cad = built.cad;
     try {
-      final view = new RecipeProjection(source, cad, built.assembly);
+      final view = RecipeProjection(source, cad, built.assembly);
       if (validate != null) {
-        if (validate(view) is Err(reason)) throw new Exception(reason);
+        if (validate(view) is Err(reason)) throw Exception(reason);
       }
       return view;
     } catch (error:Exception) {
@@ -139,13 +135,13 @@ class RecipeProjection {
   }
 
   function instance(id:String):InstanceElement {
-    if (isClosed()) throw new Exception("Recipe projection closed");
-    return instances.get(id) ?? throw new Exception("Unknown occurrence " + id);
+    if (isClosed()) throw Exception("Recipe projection closed");
+    return instances.get(id) ?? throw Exception("Unknown occurrence " + id);
   }
 
   /** The borrowed CAD instance of an occurrence in `assembly`, valid as long as this revision. Do not edit it. */
   public function occurrenceInstance(path:String):InstanceElement {
-    final published = assembly ?? throw new Exception("No assembly view");
+    final published = assembly ?? throw Exception("No assembly view");
     return instance(published.occurrence(path).occurrenceId);
   }
 
@@ -163,8 +159,8 @@ class RecipeProjection {
   @:allow(app.blueprint.RecipeScene, app.blueprint.FaceAlignment,
     app.blueprint.MatePickTool) function shape(id:String):cadkit.Shape return instance(id).shape();
   public function cylinder(sceneId:String, index:Int):machinekit.authoring.CoaxialMate.CylinderPick {
-    final id = memberOf(sceneId) ?? throw new Exception("Pick an assembly occurrence");
-    if (id.contains("/")) throw new Exception("Pattern copies and nested parts cannot be mated");
+    final id = memberOf(sceneId) ?? throw Exception("Pick an assembly occurrence");
+    if (id.contains("/")) throw Exception("Pattern copies and nested parts cannot be mated");
     return machinekit.authoring.CoaxialMate.capture(id, shape(id), index);
   }
 

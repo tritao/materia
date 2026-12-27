@@ -46,7 +46,7 @@ class ProjectUiExtension implements std.Disposable {
   public static function open(projectPath:String, ?initialAction:String):Null<ProjectUiExtension> {
     // Published artifacts contain geometry and runtime settings, not executable UI declarations.
     if (ProjectSourceLoader.isPrebuilt(projectPath)) return null;
-    var absolute = switch Files.canonical(projectPath) {
+    final absolute = switch Files.canonical(projectPath) {
       case Ok(path): path;
       case Err(error): throw 'Project $projectPath: $error';
     };
@@ -56,8 +56,8 @@ class ProjectUiExtension implements std.Disposable {
       || declaration.protocol != "materia.project-ui.v1") {
       throw "Unsupported project UI extension";
     }
-    var projectRoot = absolute.parent();
-    var manifest = requiredPath(projectRoot ?? std.fs.Path.of("/"),
+    final projectRoot = absolute.parent();
+    final manifest = requiredPath(projectRoot ?? std.fs.Path.of("/"),
       declaration.manifest);
     var command = declaration.command;
     #if wasm
@@ -66,8 +66,8 @@ class ProjectUiExtension implements std.Disposable {
       throw "Project UI extensions are built by a child process, which the browser build cannot start";
     return null;
     #else
-    var program = HaxeonLaunchPlan.build(manifest, "Could not build project UI extension");
-    var result = new ProjectUiExtension(absolute.toString(), program, command);
+    final program = HaxeonLaunchPlan.build(manifest, "Could not build project UI extension");
+    final result = ProjectUiExtension(absolute.toString(), program, command);
     try {
       if (initialAction != null && initialAction != "") result.actions.push({kind: "action", id: initialAction});
       result.evaluate();
@@ -110,7 +110,7 @@ class ProjectUiExtension implements std.Disposable {
       return;
     }
     if (sceneId == lastSelection) return;
-    var previousSelection = lastSelection;
+    final previousSelection = lastSelection;
     lastSelection = sceneId;
     actions.push({kind: "select", id: sceneId});
     try evaluate() catch (error:Exception) {
@@ -122,61 +122,63 @@ class ProjectUiExtension implements std.Disposable {
 
   /** The project's panel; `heading` makes its title in the style of the editor's own sections. */
   public function panel(onAction:(String) -> Void, heading:(String) -> View):View {
-    var currentResponse = response;
-    var panel = currentResponse?.object("panel");
-    var title = panel?.string("title");
-    var rows:Array<Keyed> = [new Keyed("heading", heading(title ?? ""))];
-    var buttons:Array<Keyed> = [];
-    var declarations = panel?.array("actions");
+    final currentResponse = response;
+    final panel = currentResponse?.object("panel");
+    final title = panel?.string("title");
+    final rows:Array<Keyed> = [Keyed("heading", heading(title ?? ""))];
+    final buttons:Array<Keyed> = [];
+    final declarations = panel?.array("actions");
     if (declarations != null) {
       for (item in declarations) {
-        var entry = item.asObject();
+        final entry = item.asObject();
         if (entry == null) continue;
-        var id = entry.string("id");
+        final id = entry.string("id");
         if (id == null) continue;
-        var label = entry.string("label");
-        var button = new Button(label ?? "", null, () -> onAction(id), entry.bool("enabled") == true);
-        buttons.push(new Keyed(id, button));
+        final label = entry.string("label");
+        final button = Button(label ?? "", null, () -> onAction(id), entry.bool("enabled") == true);
+        buttons.push(Keyed(id, button));
       }
     }
-    var lines = panel?.array("rows");
-    var actionAfter:Null<Int> = panel?.int("actionAfter");
+    final lines = panel?.array("rows");
+    final actionAfter:Null<Int> = panel?.int("actionAfter");
     if (lines != null) {
       for (index in 0...lines.length) {
         if (buttons.length > 0 && actionAfter == index) {
-          rows.push(new Keyed("actions",
-            new Row(buttons, ReferenceEditorApp.actionRowStyle())));
+          rows.push(Keyed("actions",
+            Row(buttons, ReferenceEditorApp.actionRowStyle())));
         }
-        var line = lines[index].asObject();
-        var text = line?.string("text");
-        rows.push(new Keyed("line-" + index, new Text(text ?? "")));
+        final line = lines[index].asObject();
+        final text = line?.string("text");
+        rows.push(Keyed("line-" + index, Text(text ?? "")));
       }
     }
     if (buttons.length > 0 && (lines == null
       || actionAfter == null || actionAfter < 0 || actionAfter >= lines.length)) {
-      rows.push(new Keyed("actions",
-        new Row(buttons, ReferenceEditorApp.actionRowStyle())));
+      rows.push(Keyed("actions",
+        Row(buttons, ReferenceEditorApp.actionRowStyle())));
     }
-    return new Column(rows);
+    return Column(rows);
   }
 
   public function colours():Array<ProjectUiColour> {
-    var currentResponse = response;
-    var list = currentResponse?.array("colours");
+    final currentResponse = response;
+    final list = currentResponse?.array("colours");
     if (list == null) return [];
-    var result:Array<ProjectUiColour> = [];
+    final result:Array<ProjectUiColour> = [];
     for (item in list) {
-      var entry = item.asObject();
+      final entry = item.asObject();
       if (entry == null) continue;
-      var id = entry.string("id");
-      var r = entry.number("r"), g = entry.number("g"), b = entry.number("b");
+      final id = entry.string("id");
+      final r = entry.number("r");
+      final g = entry.number("g");
+      final b = entry.number("b");
       if (id != null && r != null && g != null && b != null) result.push({id: id, r: r, g: g, b: b});
     }
     return result;
   }
 
   public function requestedSelection():Null<String> {
-    var currentResponse = response;
+    final currentResponse = response;
     return currentResponse?.string("selectScene");
   }
 
@@ -192,7 +194,8 @@ class ProjectUiExtension implements std.Disposable {
     #if wasm
     throw "Project UI extensions run as a child process, which the browser build cannot start";
     #else
-    var input = temporaryDirectory.join("request.json"), output = temporaryDirectory.join("response.json");
+    final input = temporaryDirectory.join("request.json");
+    final output = temporaryDirectory.join("response.json");
     if (Files.writeText(input,
       Json.print(CanonicalJson.toJsonValue({protocol: "materia.project-ui.v1", actions: actions}))) is Err(error)) {
       throw 'Could not write $input: $error';
@@ -201,7 +204,7 @@ class ProjectUiExtension implements std.Disposable {
       throw 'Could not remove $output: $error';
     }
     program.run([command, input.toString(), output.toString()], "Could not run project UI extension");
-    var value = switch Files.readText(output) {
+    final value = switch Files.readText(output) {
       case Ok(text): JsonText.parse(text, "the project UI extension's response").asObject();
       case Err(_): throw "Project UI extension did not write a response";
     };
@@ -221,7 +224,7 @@ class ProjectUiExtension implements std.Disposable {
 
   static function requiredPath(root:std.fs.Path, value:Null<String>):std.fs.Path {
     if (value == null || value.trim() == "") throw "Project UI extension needs a file path";
-    var path = std.fs.Path.of(value);
+    final path = std.fs.Path.of(value);
     return path.isAbsolute() ? path : root.join(path);
   }
 }

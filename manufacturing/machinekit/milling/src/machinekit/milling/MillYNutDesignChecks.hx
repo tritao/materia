@@ -9,16 +9,17 @@ import materia.assembly.AssemblyFrames as F;
 /** Mill-specific assembly intent only. All evaluation is shared with other machines. */
 class MillYNutDesignChecks {
   public static function check(axis:MillXYStage, frame:MillFrame):Diagnostics {
-    var machine = new MachineAssembly();
+    final machine = MachineAssembly();
     machine.include("stage", axis);
     machine.include("frame", frame);
-    if (frame.zAxis != null) machine.include("head", new MillZAxis(frame.zAxis));
+    if (frame.zAxis != null) machine.include("head", MillZAxis(frame.zAxis));
     return AssemblyDesignChecks.check(machine);
   }
   public static function declare(axis:MillXYStage):Void {
-    var l = axis.layout, i = 0;
+    final l = axis.layout;
+    var i = 0;
     for (_ in l.nut.boltPattern()) {
-      var feature = 'flange$i';
+      final feature = 'flange$i';
       axis.addDesignRequirement(FastenerJoint('nut-flange$i',
         'nutYBolt$i',
         {member: "nutBracketY", feature: feature},
@@ -31,7 +32,7 @@ class MillYNutDesignChecks {
       i++;
     }
     for (p in MillYNutMount.anchors()) {
-      var name = 'anchor${p.x}-${p.y}';
+      final name = 'anchor${p.x}-${p.y}';
       axis.addDesignRequirement(FastenerJoint('saddle-$name',
         'nutBracketYBolt${p.x}-${p.y}',
         {member: "saddle", feature: name},
@@ -61,7 +62,7 @@ class MillYNutDesignChecks {
     // Assumed 8 mm extension, 10 mm elbow, 40 mm handling room, 20 mm
     // hose centreline bend radius. Envelopes add the documented clearance.
     // Port-local +Z is the connection direction, not a world axis.
-    var envelopes:Array<DesignEnvelope> = [
+    final envelopes:Array<DesignEnvelope> = [
       {id: "grease extension front approach", frame: F.translation(0, -30, 6.5), volume: BoxVolume(10, 65, 69.5)},
       {
         id: "grease connection and 5 mm disconnect stroke",

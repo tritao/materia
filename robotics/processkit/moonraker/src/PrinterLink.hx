@@ -6,17 +6,12 @@ import processkit.moonraker.MoonrakerError.MoonrakerErrors;
 
 /** Something the printer is about to be told to do, waiting for the user to agree. */
 class PrinterConfirmation {
-  public final title:String;
-  public final detail:String;
   /** The label of the button that agrees. */
   public final confirmLabel:String;
-  internal final action:() -> Void;
 
-  internal function new(title:String, detail:String, confirmLabel:String, action:() -> Void) {
-    this.title = title;
-    this.detail = detail;
+  internal function new(public final title:String, public final detail:String, confirmLabel:String,
+      internal final action:() -> Void) {
     this.confirmLabel = confirmLabel;
-    this.action = action;
   }
 }
 
@@ -35,14 +30,7 @@ enum PrinterPhase {
 }
 
 private class Sending {
-  public final name:String;
-  public final print:Bool;
-  public final request:MoonrakerRequest;
-  public function new(name:String, print:Bool, request:MoonrakerRequest) {
-    this.name = name;
-    this.print = print;
-    this.request = request;
-  }
+  public function new(public final name:String, public final print:Bool, public final request:MoonrakerRequest) {}
 }
 
 /**
@@ -112,24 +100,25 @@ class PrinterLink {
    * (`[fe80::1]:7125`), or bare when it has no port (`::1`); the host comes back without its brackets.
    */
   public static function parse(endpoint:String):{host:String, port:Int} {
-    var text = endpoint.trim();
+    final text = endpoint.trim();
     if (text == "") throw "The printer's address is empty";
     if (text.startsWith("[")) {
-      var pair = text.removePrefix("[").splitOnce("]");
+      final pair = text.removePrefix("[").splitOnce("]");
       if (pair == null || pair.before == ""
         || (pair.after != "" && !pair.after.startsWith(":"))) {
         throw 'The printer address "$text" is not [ipv6] or [ipv6]:port';
       }
-      var number:Null<Int> = pair.after == "" ? DEFAULT_PORT : (switch Int.parse(pair.after.removePrefix(":").trim()) {
-        case Ok(v): v;
-        case Err(_): null;
-      });
+      final number:Null<Int> = pair.after == ""
+        ? DEFAULT_PORT : (switch Int.parse(pair.after.removePrefix(":").trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
       if (number == null || number <= 0 || number > 65535) throw 'The printer address "$text" has no valid port';
       return {host: pair.before, port: number};
     }
     final pair = text.splitOnce(":");
     if (pair == null || pair.after.contains(":")) return {host: text, port: DEFAULT_PORT};
-    var port = (switch Int.parse(pair.after.trim()) {
+    final port = (switch Int.parse(pair.after.trim()) {
       case Ok(v): (v:Null<Int>);
       case Err(_): null;
     });
@@ -142,7 +131,7 @@ class PrinterLink {
 
   /** The link is open and the printer has answered on it. */
   public function connected():Bool {
-    var push = socket;
+    final push = socket;
     return target != null && established && !lost && push != null && push.fault == null;
   }
 
@@ -157,7 +146,7 @@ class PrinterLink {
     if (lost) return PrinterPhase.Reconnecting;
     if (!established) return PrinterPhase.Connecting;
     if (klipperProblem() != null) return PrinterPhase.Failed;
-    var seen = status;
+    final seen = status;
     return switch (seen?.state ?? "") {
       case "printing": PrinterPhase.Printing;
       case "paused": PrinterPhase.Paused;
@@ -178,22 +167,23 @@ class PrinterLink {
    * counts, since a pause is still sent then; so do `resumeBlocked` and `cancelBlocked`.
    */
   public function pauseBlocked():Null<String> {
-    var blocked = orderBlocked(), state = status?.state;
+    final blocked = orderBlocked();
+    final state = status?.state;
     return blocked ?? (state == "printing" ? null : state == "paused" ? "The print is already paused."
       : "The printer is not printing.");
   }
 
   /** Why the print cannot be resumed, or null when it can. */
   public function resumeBlocked():Null<String> {
-    var blocked = orderBlocked();
+    final blocked = orderBlocked();
     return blocked ?? (status?.state == "paused" ? null : "No print is paused.");
   }
 
   /** Why there is nothing to cancel, or null when a print runs, is paused, or is being uploaded to start. */
   public function cancelBlocked():Null<String> {
-    var current = sending;
+    final current = sending;
     if (current != null && current.print) return null;
-    var blocked = orderBlocked();
+    final blocked = orderBlocked();
     return blocked ?? (printing() ? null : "The printer has no print to cancel.");
   }
 
@@ -203,7 +193,7 @@ class PrinterLink {
   /** Opens the connections to `endpoint` (closing any other) and subscribes to the machine's state. */
   public function connect(endpoint:String):Void {
     if (events == null) throw "Printer connection requires a NativeKit event pump";
-    var where = parse(endpoint);
+    final where = parse(endpoint);
     disconnect();
     this.endpoint = endpoint;
     target = where;
@@ -238,7 +228,8 @@ class PrinterLink {
   }
 
   function end():Void {
-    var web = client, push = socket;
+    final web = client;
+    final push = socket;
     target = null;
     client = null;
     socket = null;
@@ -256,24 +247,26 @@ class PrinterLink {
 
   /** The client that requests go through, also while the socket is down: each request makes its own connection. */
   @:borrowed function requests():MoonrakerClient {
-    var where = target, pump = events;
+    final where = target;
+    final pump = events;
     if (where == null || pump == null) throw "Not connected to a printer";
-    var current = client;
+    final current = client;
     if (current != null && current.fault == null) return current;
-    var made = new MoonrakerClient(where.host, where.port, pump, ANSWER_SECONDS);
+    final made = MoonrakerClient(where.host, where.port, pump, ANSWER_SECONDS);
     client = made;
     return made;
   }
 
   function openSocket():Void {
-    var where = target, pump = events;
+    final where = target;
+    final pump = events;
     if (where == null || pump == null) throw "Not connected to a printer";
-    var opened = new MoonrakerSocket(where.host, where.port, pump, ANSWER_SECONDS);
+    final opened = MoonrakerSocket(where.host, where.port, pump, ANSWER_SECONDS);
     socket = opened;
     opened.onUpdate = reply -> {
       status = reply;
       statusAt = clock;
-      var listener = onStatus;
+      final listener = onStatus;
       if (listener != null) listener(reply);
     };
     opened.subscribe();
@@ -295,7 +288,7 @@ class PrinterLink {
       actionNote = text;
       notedAt = clock;
     }
-    var listener = onEvent;
+    final listener = onEvent;
     if (listener != null) listener(text, failed);
   }
 
@@ -314,7 +307,7 @@ class PrinterLink {
 
   /** Whether the machine last reported a print under way. */
   public function printing():Bool {
-    var seen = status;
+    final seen = status;
     return seen != null && klipperProblem() == null && seen.busy();
   }
 
@@ -323,17 +316,17 @@ class PrinterLink {
 
   /** The part of the program being sent that has gone out, 0 to 1; null when none is being sent. */
   public function sendProgress():Null<Float> {
-    var current = sending;
+    final current = sending;
     return current?.request?.progress();
   }
 
   /** Uploads `program` as `name` and, with `print`, starts it. */
   public function send(name:String, program:String, print:Bool):Void {
-    var current = sending;
+    final current = sending;
     if (current != null) throw 'Still sending ${current.name}';
     if (installer != null) throw "Wait for the configuration install before sending a program";
     if (print && printing()) throw "The printer is already printing";
-    var request = requests().upload(name, program, print, stored -> {
+    final request = requests().upload(name, program, print, stored -> {
       sending = null;
       if (print && !stored.printStarted) report('Sent ${stored.path}, but the printer did not start it', true);
       else report(print ? 'Printing ${stored.path}' : 'Sent ${stored.path}');
@@ -341,7 +334,7 @@ class PrinterLink {
       sending = null;
       refused('Sending $name')(error);
     });
-    sending = new Sending(name, print, request);
+    sending = Sending(name, print, request);
     begin('Sending $name (${request.bodyBytes} bytes)');
   }
 
@@ -355,7 +348,7 @@ class PrinterLink {
     if (installer != null) throw "A config install is already running";
     if (sending != null) throw "Wait until the program has been sent";
     if (printing()) throw "The printer is printing; install the config when it has finished";
-    var made = new ConfigInstaller(requests(), name, text, expected);
+    final made = ConfigInstaller(requests(), name, text, expected);
     made.start(clock);
     configMismatches = null;
     installer = made;
@@ -364,9 +357,11 @@ class PrinterLink {
 
   function installed(made:ConfigInstaller):Void {
     installer = null;
-    var mismatches = made.mismatches, failure = made.failure, backup = made.backup;
+    final mismatches = made.mismatches;
+    final failure = made.failure;
+    final backup = made.backup;
     configMismatches = mismatches;
-    var kept = backup == null ? "" : '; the previous file is $backup';
+    final kept = backup == null ? "" : '; the previous file is $backup';
     if (failure != null) report('Config install failed: $failure$kept', true);
     else if (mismatches.length == 0) report('Klipper runs the config that was sent$kept');
     else report('Klipper differs from the config that was sent in ${mismatches.length} places: ${mismatches[0]}$kept',
@@ -399,7 +394,8 @@ class PrinterLink {
 
   /** Cancels the print, and drops a program still being sent that would start one. */
   public function cancel():Void {
-    var web = requests(), current = sending;
+    final web = requests();
+    final current = sending;
     if (current != null && current.print) {
       web.abort(current.request);
       sending = null;
@@ -410,12 +406,12 @@ class PrinterLink {
 
   /** Holds `action` until the user agrees to it (`confirm`) or not (`dismissConfirmation`); it replaces one still waiting. */
   public function ask(title:String, detail:String, confirmLabel:String, action:() -> Void):Void {
-    confirmation = new PrinterConfirmation(title, detail, confirmLabel, action);
+    confirmation = PrinterConfirmation(title, detail, confirmLabel, action);
   }
 
   /** Runs the action waiting for the user, once. */
   public function confirm():Void {
-    var asked = confirmation;
+    final asked = confirmation;
     confirmation = null;
     asked?.action();
   }
@@ -430,7 +426,8 @@ class PrinterLink {
 
   /** Why Klipper itself is not running, though the printer answers; null when it is. */
   function klipperProblem():Null<String> {
-    var seen = status, push = socket;
+    final seen = status;
+    final push = socket;
     if (seen != null && seen.halted()) {
       return 'Klipper stopped (${seen.klippyState})'
         + (seen.klippyMessage == "" ? "" : ": " + oneLine(seen.klippyMessage));
@@ -440,12 +437,14 @@ class PrinterLink {
 
   /** The state in a line, for the log and the panel. */
   public function summary():String {
-    var down = error;
+    final down = error;
     if (down != null) return lost ? 'Printer link lost: $down; reconnecting' : 'Printer link failed: $down';
     if (target == null) return "Not connected";
     if (lost) return 'Reconnecting to $endpoint';
-    var problem = klipperProblem(), seen = status, current = sending;
-    var parts:Array<String> = [];
+    final problem = klipperProblem();
+    final seen = status;
+    final current = sending;
+    final parts:Array<String> = [];
     if (problem != null) parts.push(problem);
     if (seen != null) {
       // Once Klipper has stopped, the state of the print is only the last it had.
@@ -463,9 +462,10 @@ class PrinterLink {
   /** What is wrong, for the panel to show as an error: the link, Klipper, the print or the latest action. Null when nothing is. */
   public function errorMessage():Null<String> {
     if (error != null) return summary();
-    var action = actionError;
+    final action = actionError;
     if (action != null) return action;
-    var problem = klipperProblem(), seen = status;
+    final problem = klipperProblem();
+    final seen = status;
     if (problem != null) return problem;
     if (seen == null || seen.state != "error") return null;
     return "The print failed" + (seen.message == "" ? "" : ": " + oneLine(seen.message));
@@ -484,7 +484,7 @@ class PrinterLink {
 
   /** The link is down: ends it if it never came up, and otherwise sets when to try again. */
   function drop(why:String):Void {
-    var push = socket;
+    final push = socket;
     socket = null;
     push?.close();
     if (!established) {
@@ -505,9 +505,9 @@ class PrinterLink {
   public function poll(now:Float):Void {
     clock = now;
     if (actionNote != null && now - notedAt >= NOTE_SECONDS) actionNote = null;
-    var web = client;
+    final web = client;
     web?.poll(now);
-    var install = installer;
+    final install = installer;
     if (install != null) {
       install.poll(now);
       if (install.done) installed(install);
@@ -522,7 +522,7 @@ class PrinterLink {
         return;
       }
     }
-    var push = socket;
+    final push = socket;
     if (push == null) {
       if (now >= retryAt) {
         try openSocket() catch (failure:Exception) drop(failure.message);

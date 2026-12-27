@@ -20,8 +20,8 @@ class PinionPreloadAdjuster extends MachineComponent {
   public function new(drawing:String) {
     super("PINION-SPRING-ADJUSTER-M10X1.5", "M10 pinion spring seat adjuster", "steel C45");
     declareDrawingNumber(drawing);
-    addFacet(new ProcurementIntent(Make("machining")));
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+    addFacet(ProcurementIntent(Make("machining")));
+    addFacet(EngineeringMetadata(ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
   }
   override public function revisionFingerprint():Null<String> return BomRevision.fingerprint([
@@ -32,12 +32,12 @@ class PinionPreloadAdjuster extends MachineComponent {
   /** The threaded stem below the head, the head with real 20 mm wrench flats (a plain round seat cannot set preload), the guide pilot. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var stem = new cadkit.parametric.recording.Outline(0, -30).line(5, -30).to("stem", 5, 0).line(0,
+    final stem = cadkit.parametric.recording.Outline(0, -30).line(5, -30).to("stem", 5, 0).line(0,
       0).close().turned(b);
-    var threaded = b.thread(stem, cadkit.parametric.recording.DocumentBuilder.sweptFace(stem, "stem"),
+    final threaded = b.thread(stem, cadkit.parametric.recording.DocumentBuilder.sweptFace(stem, "stem"),
       machinekit.standard.FastenerThreads.coarse(10),
       AxisMaximum, 30);
-    var head = b.extrude(b.polygonSketch(cadkit.modeling.Polygon.regular(6, WRENCH_AF)), HEAD_HEIGHT);
+    final head = b.extrude(b.polygonSketch(cadkit.modeling.Polygon.regular(6, WRENCH_AF)), HEAD_HEIGHT);
     return b.label(b.unionAll([
       b.label(threaded, "Threaded stem"),
       b.label(head, "Hex head"),
@@ -49,15 +49,13 @@ class PinionPreloadAdjuster extends MachineComponent {
 /** Assumed disc-spring pack envelope, OD22/ID10, loaded height12 mm.
  * Supplier curve, fatigue and solid-height confirmation remain open sourcing inputs. */
 class PinionDiscSpringPack extends MachineComponent {
-  public final loadedHeight:Float;
-  public function new(loadedHeight:Float = 12) {
+  public function new(public final loadedHeight:Float = 12) {
     if (!Math.isFinite(loadedHeight)
       || loadedHeight < 11.5 || loadedHeight > 12.1375) {
       throw "Disc pack outside assumed working range";
     }
     super("PINION-DISC-PACK-ASSUMED-" + loadedHeight, "Assumed preloaded disc-spring pack", "spring steel");
-    this.loadedHeight = loadedHeight;
-    addFacet(new ProcurementIntent(Buy(null, null, null), [
+    addFacet(ProcurementIntent(Buy(null, null, null), [
       ProcurementCodec.requirement("outerDiameter", "mm", null, null, 22),
       ProcurementCodec.requirement("innerDiameter", "mm", null, null, 10),
       ProcurementCodec.requirement("loadedHeight", "mm", null, null, loadedHeight)
@@ -65,7 +63,7 @@ class PinionDiscSpringPack extends MachineComponent {
     addFacet(EngineeringMetadata.assumed(""));
   }
   override function get_bom():BomItem {
-    var item = super.get_bom();
+    final item = super.get_bom();
     return {
       partNumber: "PINION-DISC-PACK-ASSUMED-" + Dimension.format(loadedHeight),
       description: item.description,
@@ -93,7 +91,7 @@ class PinionDiscSpringPack extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature>
-    return b.label(new cadkit.parametric.recording.Outline(5, 0).line(11, 0).to("outside", 11, loadedHeight).line(5,
+    return b.label(cadkit.parametric.recording.Outline(5, 0).line(11, 0).to("outside", 11, loadedHeight).line(5,
       loadedHeight).close("bore").turned(b),
       "Disc pack");
 }
@@ -104,8 +102,8 @@ class PinionSpringCup extends MachineComponent {
   public function new(drawing:String) {
     super("PINION-SPRING-CUP-24X3", "Machined pinion spring cup", "steel C45");
     declareDrawingNumber(drawing);
-    addFacet(new ProcurementIntent(Make("machining")));
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+    addFacet(ProcurementIntent(Make("machining")));
+    addFacet(EngineeringMetadata(ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
   }
   override public function revisionFingerprint():Null<String> return BomRevision.fingerprint([
@@ -115,6 +113,6 @@ class PinionSpringCup extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature>
-    return b.label(new cadkit.parametric.recording.Outline(4.25, 0).line(12, 0).to("outside", 12, 3).line(4.25,
+    return b.label(cadkit.parametric.recording.Outline(4.25, 0).line(12, 0).to("outside", 12, 3).line(4.25,
       3).close("bore").turned(b), "Spring cup");
 }

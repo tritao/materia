@@ -10,22 +10,22 @@ package kinematicskit;
 class KinematicBodyPairs {
   /** Every related pair of `model`'s bodies, once each, in body order; a pair takes its first reason of rigid, adjacent, closure. */
   public static function of(model:KinematicModel):Array<BodyPair> {
-    var group = rigidGroups(model);
-    var count = model.bodyCount();
-    var relation:Array<Null<BodyPairRelation>> = [for (_ in 0...count * count) null];
+    final group = rigidGroups(model);
+    final count = model.bodyCount();
+    final relation:Array<Null<BodyPairRelation>> = [for (_ in 0...count * count) null];
     function mark(a:Int, b:Int, kind:BodyPairRelation):Void {
       if (a == b) return;
-      var i = a < b ? a * count + b : b * count + a;
-      var known = relation[i];
+      final i = a < b ? a * count + b : b * count + a;
+      final known = relation[i];
       if (known == null || (known:Int) > (kind:Int)) relation[i] = kind;
     }
     // Groups joined by one movable joint, and groups meeting through a closure.
-    var groupAdjacent:Array<Array<Int>> = [];
+    final groupAdjacent:Array<Array<Int>> = [];
     for (joint in 0...model.jointCount()) {
       if (model.jointKind[joint] == JointKind.Fixed) continue;
       groupAdjacent.push([group[model.jointParent[joint]], group[model.jointChild[joint]]]);
     }
-    var groupClosure:Array<Array<Int>> = [];
+    final groupClosure:Array<Array<Int>> = [];
     for (closure in 0...model.closureCount()) {
       groupClosure.push([
         group[model.frameBody[model.closureFrameA[closure]]],
@@ -37,10 +37,12 @@ class KinematicBodyPairs {
     for (joint in 0...model.jointCount()) {
       if (model.jointKind[joint] == JointKind.Fixed) continue;
       if (model.jointSource[joint] == -1) continue;
-      var fP = group[model.jointParent[joint]], fC = group[model.jointChild[joint]];
+      final fP = group[model.jointParent[joint]];
+      final fC = group[model.jointChild[joint]];
       function coupleWith(leader:Int):Void {
         if (leader < 0 || leader == joint || model.jointKind[leader] == JointKind.Fixed) return;
-        var lP = group[model.jointParent[leader]], lC = group[model.jointChild[leader]];
+        final lP = group[model.jointParent[leader]];
+        final lC = group[model.jointChild[leader]];
         if (fP == lP && fC != lC) groupClosure.push([fC, lC]);
         else if (fP == lC && fC != lP) groupClosure.push([fC, lP]);
         else if (fC == lP && fP != lC) groupClosure.push([fP, lC]);
@@ -65,11 +67,11 @@ class KinematicBodyPairs {
         }
       }
     }
-    var pairs:Array<BodyPair> = [];
+    final pairs:Array<BodyPair> = [];
     for (a in 0...count) {
       for (b in a + 1...count) {
-        var kind = relation[a * count + b];
-        if (kind != null) pairs.push(new BodyPair(a, b, kind));
+        final kind = relation[a * count + b];
+        if (kind != null) pairs.push(BodyPair(a, b, kind));
       }
     }
     return pairs;
@@ -77,9 +79,9 @@ class KinematicBodyPairs {
 
   /** Per body: the top body of the group it is rigidly fixed to (through fixed joints). */
   public static function rigidGroups(model:KinematicModel):Array<Int> {
-    var group = [for (body in 0...model.bodyCount()) body];
+    final group = [for (body in 0...model.bodyCount()) body];
     for (body in model.bodyOrder) {
-      var joint = model.bodyParentJoint[body];
+      final joint = model.bodyParentJoint[body];
       if (joint >= 0 && model.jointKind[joint] == JointKind.Fixed) group[body] = group[model.jointParent[joint]];
     }
     return group;

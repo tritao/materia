@@ -4,12 +4,7 @@ import std.Int64;
 import std.collections.ReadonlyArray;
 /** Transport-independent immutable observation of one logical robot. */
 class RobotSnapshot {
-  public final id:RobotId;
-  public final sourceSequence:Int64;
-  public final sourceTimestampNs:Int64;
   public final receivedTimestampNs:Int64;
-  public final sourceClockId:String;
-  public final receivedClockId:String;
   public final positions:ImmutableFloatArray;
   public final velocities:ImmutableFloatArray;
   public final efforts:ImmutableFloatArray;
@@ -18,8 +13,6 @@ class RobotSnapshot {
   public var streamSequences:ReadonlyArray<robotkit.streams.StreamSequence> {
     get return sequences;
   }
-  public final mode:Int;
-  public final faultCode:Int;
   /** Current runtime safety state: ready, stopping, emergency-stop, or fault. */
   public final safety:Int;
   /** Number of timestamped trajectory points currently owned by the runtime. */
@@ -34,7 +27,6 @@ class RobotSnapshot {
   public final trajectoryTag:Int64;
   /** Time within trajectoryTag, in nanoseconds. */
   public final trajectoryTagTimeNs:Int64;
-  public final sessionState:Int;
   public final activePlanId:Int64;
   public final committedUntilNs:Int64;
   public final queueEndTimeNs:Int64;
@@ -46,18 +38,18 @@ class RobotSnapshot {
    */
   public final setpointPositions:ImmutableFloatArray;
 
-  public function new(id:RobotId,
-      sourceSequence:Int64,
-      sourceTimestampNs:Int64,
+  public function new(public final id:RobotId,
+      public final sourceSequence:Int64,
+      public final sourceTimestampNs:Int64,
       positions:Array<Float>,
       velocities:Array<Float>,
       efforts:Array<Float>,
-      mode:Int,
-      faultCode:Int,
+      public final mode:Int,
+      public final faultCode:Int,
       ?receivedTimestampNs:Int64,
       ?sensors:Array<SensorFrame>,
-      sourceClockId:String = "unspecified",
-      receivedClockId:String = "robotkit.monotonic",
+      public final sourceClockId:String = "unspecified",
+      public final receivedClockId:String = "robotkit.monotonic",
       safety:Int = 0,
       trajectoryQueueDepth:Int = 0,
       trajectoryActive:Bool = false,
@@ -65,7 +57,7 @@ class RobotSnapshot {
       ?trajectoryDurationNs:Int64,
       ?trajectoryTag:Int64,
       ?trajectoryTagTimeNs:Int64,
-      sessionState:Int = 0,
+      public final sessionState:Int = 0,
       ?activePlanId:Int64,
       ?committedUntilNs:Int64,
       ?queueEndTimeNs:Int64,
@@ -75,24 +67,17 @@ class RobotSnapshot {
       ?velocitiesOwned:ImmutableFloatArray,
       ?effortsOwned:ImmutableFloatArray,
       ?setpointOwned:ImmutableFloatArray) {
-    this.id = id;
-    this.sourceSequence = sourceSequence;
-    this.sourceTimestampNs = sourceTimestampNs;
     this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
-    this.sourceClockId = sourceClockId;
-    this.receivedClockId = receivedClockId;
-    this.positions = positionsOwned ?? new ImmutableFloatArray(positions);
-    this.velocities = velocitiesOwned ?? new ImmutableFloatArray(velocities);
-    this.efforts = effortsOwned ?? new ImmutableFloatArray(efforts);
-    var frames = sensors ?? [];
-    this.sensors = new ImmutableSensorArray([for (frame in frames)
+    this.positions = positionsOwned ?? ImmutableFloatArray(positions);
+    this.velocities = velocitiesOwned ?? ImmutableFloatArray(velocities);
+    this.efforts = effortsOwned ?? ImmutableFloatArray(efforts);
+    final frames = sensors ?? [];
+    this.sensors = ImmutableSensorArray([for (frame in frames)
       if (robotkit.streams.SensorStreamSample.smallControlFrame(frame)) frame]);
-    sequences = streamSequences?.copy() ?? [for (frame in frames) new robotkit.streams.StreamSequence(frame.sensorId,
+    sequences = streamSequences?.copy() ?? [for (frame in frames) robotkit.streams.StreamSequence(frame.sensorId,
       frame.kind,
       frame.sequence,
       frame.sourceClockId)];
-    this.mode = mode;
-    this.faultCode = faultCode;
     this.safety = safety;
     this.trajectoryQueueDepth = trajectoryQueueDepth ?? 0;
     this.trajectoryActive = trajectoryActive == true;
@@ -100,12 +85,11 @@ class RobotSnapshot {
     this.trajectoryDurationNs = trajectoryDurationNs ?? Int64.ofInt(0);
     this.trajectoryTag = trajectoryTag ?? Int64.ofInt(0);
     this.trajectoryTagTimeNs = trajectoryTagTimeNs ?? Int64.ofInt(0);
-    this.sessionState = sessionState;
     this.activePlanId = activePlanId ?? Int64.ofInt(0);
     this.committedUntilNs = committedUntilNs ?? Int64.ofInt(0);
     this.queueEndTimeNs = queueEndTimeNs ?? Int64.ofInt(0);
     this.setpointPositions = setpointOwned
-      ?? new ImmutableFloatArray(setpointPositions == null ? positions : setpointPositions);
+      ?? ImmutableFloatArray(setpointPositions == null ? positions : setpointPositions);
   }
 
 }

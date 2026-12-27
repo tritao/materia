@@ -24,7 +24,7 @@ class ProjectLoadingTests {
   }
 
   static function hasPhase(control:ProjectLoadControl, name:String):Bool {
-    var profile = Present.of(CanonicalJson.toJsonValue(control.profile()).asObject());
+    final profile = Present.of(CanonicalJson.toJsonValue(control.profile()).asObject());
     for (phase in Present.of(profile.array("phases"))) {
       if (Present.of(phase.asObject()).string("phase") == name)
         return true;
@@ -38,7 +38,7 @@ class ProjectLoadingTests {
 
   /** The store's entries are `<sha256>.memo` files: an 8-byte frame, then the payload. Which kind one is shows in its first bytes. */
   static function kindOf(path:String):String {
-    var bytes = std.fs.Files.read(path).unwrap();
+    final bytes = std.fs.Files.read(path).unwrap();
     if (bytes.length < 11) return "other";
     if (bytes.get(8) == "[".code) return "reads";
     try SceneArtifact.decodeView(bytes.sub(8, bytes.length - 8)) catch (_:Exception) return "kernel";
@@ -49,13 +49,14 @@ class ProjectLoadingTests {
       kind:String):Array<String> return [for (path in files(store, ".memo")) if (kindOf(path) == kind) path];
 
   static function payload(path:String):Bytes {
-    var bytes = std.fs.Files.read(path).unwrap();
+    final bytes = std.fs.Files.read(path).unwrap();
     return bytes.sub(8, bytes.length - 8);
   }
 
   /** `text` as a well-formed store entry, so the damage a test plants is in the payload and not in the frame. */
   static function framed(text:String):Bytes {
-    var body = Bytes.ofString(text), bytes = Bytes.alloc(8 + body.length);
+    final body = Bytes.ofString(text);
+    final bytes = Bytes.alloc(8 + body.length);
     bytes.setInt32(0, 0x4D454D31);
     bytes.setInt32(4, body.length);
     bytes.blit(8, body, 0, body.length);
@@ -73,20 +74,20 @@ class ProjectLoadingTests {
    * MATERIA_IDENTITY_OUT. Built as a program of its own, its entry runs the preview (nativeIdentityTracksBuild).
    */
   static function kernelFixture(root:String, installation:String):String {
-    var config = std.toml.TomlTable.of([
-      new std.toml.TomlField("version", std.toml.TomlValue.Integer(std.Int64.ofInt(1))),
-      new std.toml.TomlField("entry", std.toml.TomlValue.String("KernelPreview")),
-      new std.toml.TomlField("sourceRoots", std.toml.TomlValue.Array([std.toml.TomlValue.String(".")])),
-      new std.toml.TomlField("target", std.toml.TomlValue.String("host")),
-      new std.toml.TomlField("package", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-        new std.toml.TomlField("name", std.toml.TomlValue.String("kernel-cache-fixture"))
+    final config = std.toml.TomlTable.of([
+      std.toml.TomlField("version", std.toml.TomlValue.Integer(std.Int64.ofInt(1))),
+      std.toml.TomlField("entry", std.toml.TomlValue.String("KernelPreview")),
+      std.toml.TomlField("sourceRoots", std.toml.TomlValue.Array([std.toml.TomlValue.String(".")])),
+      std.toml.TomlField("target", std.toml.TomlValue.String("host")),
+      std.toml.TomlField("package", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+        std.toml.TomlField("name", std.toml.TomlValue.String("kernel-cache-fixture"))
       ]))),
-      new std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-        new std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
+      std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+        std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
         ]))),
-        new std.toml.TomlField("cadkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/cadkit"))
+        std.toml.TomlField("cadkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/cadkit"))
         ])))
       ])))
     ]);
@@ -107,7 +108,7 @@ class ProjectLoadingTests {
       + 'var part:materia.project.SceneArtifact.SceneArtifactPart = {id: "tetra", name: "Tetra", red: 0.5, green: 0.5, blue: 0.5, vertexCount: 4, indexCount: 12, '
       + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: []};\n'
       + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part]}); }}\n').unwrap();
-    var manifest = root + "/materia.project.hxon";
+    final manifest = root + "/materia.project.hxon";
     std.fs.Files.writeText(manifest,
       'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "KernelPreview" function = "preview" cache = true } }')
       .unwrap();
@@ -127,18 +128,19 @@ class ProjectLoadingTests {
     if (std.process.Environment.operatingSystem() != std.process.OperatingSystem.Linux) return;
     var temporary = std.process.Environment.variable("TMPDIR");
     if (temporary == null || temporary == "") temporary = "/tmp";
-    var root = temporary + "/materia-native-identity-test-" + std.process.Environment.id() + "-"
+    final root = temporary + "/materia-native-identity-test-" + std.process.Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
     try {
       std.fs.Files.createDirectory(root + "/fixture").unwrap();
       kernelFixture(root + "/fixture", installation);
-      var plan = app.project.HaxeonLaunchPlan.build(std.fs.Path.of(root + "/fixture"),
+      final plan = app.project.HaxeonLaunchPlan.build(std.fs.Path.of(root + "/fixture"),
         "Could not build the kernel fixture");
-      var planned = plan.environment.get("LD_LIBRARY_PATH");
+      final planned = plan.environment.get("LD_LIBRARY_PATH");
       check(planned != null, "the launch plan names a library path");
-      var libraryPath:String = Present.of(planned);
-      var cadkit:Null<String> = null, occt:Null<String> = null;
+      final libraryPath:String = Present.of(planned);
+      var cadkit:Null<String> = null;
+      var occt:Null<String> = null;
       for (directory in libraryPath.split(":")) {
         if (directory == "" || !std.fs.Files.metadata(directory).isOk() || !(switch std.fs.Files.metadata(directory) {
           case Ok(_m): _m.isDirectory();
@@ -152,13 +154,13 @@ class ProjectLoadingTests {
         }
         if (occt == null && std.fs.Files.metadata(directory + "/libTKernel.so").isOk()) occt = directory;
       }
-      var occtDirectory = std.process.Environment.variable("CADKIT_OCCT_DIR");
+      final occtDirectory = std.process.Environment.variable("CADKIT_OCCT_DIR");
       if (occt == null && occtDirectory != null) occt = occtDirectory + "/lib";
       check(cadkit != null && occt != null,
         "the plan's library path names the CadKit library and the OCCT libraries are found");
       /** Runs the fixture with `first` ahead of the plan's library path and returns the native identity it saw. */
       function identityWith(first:String, name:String):String {
-        var environment = plan.environment.copy();
+        final environment = plan.environment.copy();
         environment.set("LD_LIBRARY_PATH", first + ":" + libraryPath);
         environment.set("MATERIA_IDENTITY_OUT", root + "/" + name + ".txt");
         environment.set("MATERIA_CACHE_DIR", root + "/cache-" + name);
@@ -169,31 +171,32 @@ class ProjectLoadingTests {
       // The same bytes in two places.
       std.fs.Files.createDirectory(root + "/one").unwrap();
       std.fs.Files.createDirectory(root + "/two").unwrap();
-      var cadkitLibrary:String = Present.of(cadkit);
+      final cadkitLibrary:String = Present.of(cadkit);
       copyFile(cadkitLibrary, root + "/one/libcadkit-core.so");
       copyFile(cadkitLibrary, root + "/two/libcadkit-core.so");
-      var identity = identityWith(root + "/one", "a");
+      final identity = identityWith(root + "/one", "a");
       check(identityWith(root + "/two", "b") == identity,
         "an identical copy of the CadKit library keeps the native identity");
       // Same size, other content (the file's last byte, which nothing loads).
-      var bytes = std.fs.Files.read(cadkitLibrary).unwrap();
+      final bytes = std.fs.Files.read(cadkitLibrary).unwrap();
       bytes.set(bytes.length - 1, bytes.get(bytes.length - 1) ^ 1);
       std.fs.Files.createDirectory(root + "/three").unwrap();
       std.fs.Files.write(root + "/three/libcadkit-core.so", bytes).unwrap();
       check(identityWith(root + "/three", "c") != identity,
         "a CadKit library with other content changes the native identity");
       // Another OCCT stamp, and none, on a copy of the install (the shared one is in use by other processes).
-      var occtLibraries:String = Present.of(occt), prefix = ({var _p = std.fs.Path.of(occtLibraries).parent();
+      final occtLibraries:String = Present.of(occt);
+      final prefix = ({final _p = std.fs.Path.of(occtLibraries).parent();
       _p?.toString() ?? "";
       });
       check(std.fs.Files.metadata(prefix + "/occt.identity").isOk(),
         "the OCCT install has an identity stamp (" + prefix + "/occt.identity)");
       std.fs.Files.createDirectory(root + "/occt").unwrap();
-      check(new std.process.Command("cp").args(["-a", occtLibraries, root + "/occt/lib"]).status().unwrap().succeeded(),
+      check(std.process.Command("cp").args(["-a", occtLibraries, root + "/occt/lib"]).status().unwrap().succeeded(),
         "copied the OCCT libraries");
       std.fs.Files.writeText(root + "/occt/occt.identity",
         std.fs.Files.readText(prefix + "/occt.identity").unwrap()).unwrap();
-      var withOcct = root + "/one:" + root + "/occt/lib";
+      final withOcct = root + "/one:" + root + "/occt/lib";
       check(identityWith(withOcct, "d") == identity,
         "a copy of the OCCT install with the same stamp keeps the native identity");
       std.fs.Files.writeText(root + "/occt/occt.identity", "another build\n").unwrap();
@@ -214,20 +217,20 @@ class ProjectLoadingTests {
   static function kernelCacheInGeneration(installation:String):Void {
     var temporary = std.process.Environment.variable("TMPDIR");
     if (temporary == null || temporary == "") temporary = "/tmp";
-    var root = temporary + "/materia-kernel-cache-test-" + std.process.Environment.id() + "-"
+    final root = temporary + "/materia-kernel-cache-test-" + std.process.Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
-    var previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
+    final previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
     std.process.Environment.setVariable("XDG_CACHE_HOME", root + "/cache");
     try {
-      var manifest = kernelFixture(root, installation);
-      var store = root + "/cache/materia/memo";
-      DiskStore.useProcess(new DiskStore(store, 1e9));
+      final manifest = kernelFixture(root, installation);
+      final store = root + "/cache/materia/memo";
+      DiskStore.useProcess(DiskStore(store, 1e9));
       MateriaProjectRunner.loadProject(manifest);
       check(stored(store, "kernel").length > 0, "the generator's kernel operations are in the store after the open");
       check(stored(store, "output").length == 1, "and so is its output");
       // The generator created the store's directories while it ran; asking whether they existed must not make its output stale.
-      var again = new ProjectLoadControl();
+      final again = ProjectLoadControl();
       MateriaProjectRunner.loadProject(manifest, null, again);
       check(!hasPhase(again, "Running the project"),
         "a generator that used the kernel cache is not regenerated on the next open");
@@ -259,28 +262,30 @@ class ProjectLoadingTests {
   static function generatorInputs(installation:String):Void {
     var temporary = std.process.Environment.variable("TMPDIR");
     if (temporary == null || temporary == "") temporary = "/tmp";
-    var root = temporary + "/materia-reads-test-" + std.process.Environment.id() + "-"
+    final root = temporary + "/materia-reads-test-" + std.process.Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
     std.fs.Files.createDirectory(root + "/listed").unwrap();
-    var previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
+    final previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
     std.process.Environment.setVariable("XDG_CACHE_HOME", root + "/cache");
     try {
-      var config = std.toml.TomlTable.of([
-        new std.toml.TomlField("version", std.toml.TomlValue.Integer(std.Int64.ofInt(1))),
-        new std.toml.TomlField("sourceRoots", std.toml.TomlValue.Array([std.toml.TomlValue.String(".")])),
-        new std.toml.TomlField("target", std.toml.TomlValue.String("host")),
-        new std.toml.TomlField("package", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          new std.toml.TomlField("name", std.toml.TomlValue.String("reads-fixture"))
+      final config = std.toml.TomlTable.of([
+        std.toml.TomlField("version", std.toml.TomlValue.Integer(std.Int64.ofInt(1))),
+        std.toml.TomlField("sourceRoots", std.toml.TomlValue.Array([std.toml.TomlValue.String(".")])),
+        std.toml.TomlField("target", std.toml.TomlValue.String("host")),
+        std.toml.TomlField("package", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          std.toml.TomlField("name", std.toml.TomlValue.String("reads-fixture"))
         ]))),
-        new std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          new std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-            new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
+        std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+            std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
           ])))
         ])))
       ]);
       std.fs.Files.writeText(root + "/haxeon.toml", std.toml.Toml.stringify(config)).unwrap();
-      var counter = root + "/runs.txt", data = root + "/data.txt", optional = root + "/optional.txt";
+      final counter = root + "/runs.txt";
+      final data = root + "/data.txt";
+      final optional = root + "/optional.txt";
       std.fs.Files.writeText(counter, "").unwrap();
       std.fs.Files.writeText(data, "one").unwrap();
       std.fs.Files.writeText(root + "/listed/a.txt", "a").unwrap();
@@ -301,12 +306,12 @@ class ProjectLoadingTests {
         + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: [], '
         + 'physicalMassKg: 230.0, physicalMassDeclared: true, physicalInertiaKgM2: [3.0,0.1,0.2,0.1,4.0,0.3,0.2,0.3,5.0]};\n'
         + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part], recipeDocument: text}); }}\n').unwrap();
-      var manifest = root + "/materia.project.hxon";
+      final manifest = root + "/materia.project.hxon";
       std.fs.Files.writeText(manifest,
         'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "ReadsPreview" function = "preview" cache = true } }')
         .unwrap();
-      var store = root + "/cache/materia/memo";
-      DiskStore.useProcess(new DiskStore(store, 1e9));
+      final store = root + "/cache/materia/memo";
+      DiskStore.useProcess(DiskStore(store, 1e9));
       function open():String return Present.of(MateriaProjectRunner.loadProject(manifest).recipeDocument);
       function runs():Int return std.fs.Files.readText(counter).unwrap().byteLength();
       check(open() == "onea.txt" && runs() == 1, "first open generates");
@@ -351,8 +356,8 @@ class ProjectLoadingTests {
     }
 
   static function modelOwnership():Void {
-    var frame = materia.assembly.AssemblyFrames.identity();
-    var definition:materia.assembly.AssemblyDefinition = {
+    final frame = materia.assembly.AssemblyFrames.identity();
+    final definition:materia.assembly.AssemblyDefinition = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
       id: "shared-fixture",
       lengthUnit: "mm",
@@ -369,26 +374,26 @@ class ProjectLoadingTests {
         parentConnector: "pin",
         child: "arm",
         childConnector: "pin",
-        axis: new AssemblyVector(1.0, 0.0, 0.0),
+        axis: AssemblyVector(1.0, 0.0, 0.0),
         limits: {lower: -10.0, upper: 10.0, velocity: null, effort: null},
         defaultValue: 0.0
       }]
     };
-    var independent = new cadkit.modeling.AssemblyState(definition);
+    final independent = cadkit.modeling.AssemblyState(definition);
     definition.joints[0].defaultValue = 2.0;
     check(independent.joint("slide") == 0.0 && independent.definition.joints[0].defaultValue == 0.0,
       "editable definitions retain snapshot isolation");
-    var model = cadkit.modeling.CompiledAssembly.takeOwnership(definition);
+    final model = cadkit.modeling.CompiledAssembly.takeOwnership(definition);
     check(model.definition == definition, "owned flat topology is transferred without copying");
-    var root = materia.assembly.AssemblyFrames.translation(3.0, 0, 0);
-    var saved:materia.assembly.AssemblyDefinition.AssemblyStateRecord = {
+    final root = materia.assembly.AssemblyFrames.translation(3.0, 0, 0);
+    final saved:materia.assembly.AssemblyDefinition.AssemblyStateRecord = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
       definition: definition.id,
       jointCoordinates: [{joint: "slide", value: 2.0}],
       rootPoses: [{occurrence: "base", pose: root}]
     };
-    var first = cadkit.modeling.AssemblyState.fromModel(model, saved);
-    var second = cadkit.modeling.AssemblyState.fromModel(model, saved);
+    final first = cadkit.modeling.AssemblyState.fromModel(model, saved);
+    final second = cadkit.modeling.AssemblyState.fromModel(model, saved);
     check(first.model == second.model && first.model.kinematics == second.model.kinematics,
       "states share topology and compiled kinematics");
     first.setJoint("slide", 5.0);
@@ -396,11 +401,11 @@ class ProjectLoadingTests {
     check(first.worldPose("arm").x == 8.0 && second.worldPose("arm").x == 5.0,
       "joint values, root inputs and evaluated poses remain independent");
     first.setRootPose("base", materia.assembly.AssemblyFrames.translation(4.0, 0, 0));
-    var record = first.record();
+    final record = first.record();
     record.rootPoses[0].pose = materia.assembly.AssemblyFrames.translation(100.0, 0, 0);
     check(first.worldPose("arm").x == 9.0 && second.worldPose("arm").x == 5.0,
       "setters and exported records cannot alias mutable root poses");
-    var replacement = cadkit.modeling.CompiledAssembly.snapshot(definition);
+    final replacement = cadkit.modeling.CompiledAssembly.snapshot(definition);
     check(replacement != model && replacement.kinematics != model.kinematics,
       "topology snapshots compile a fresh model");
     println("Assembly model ownership tests passed");
@@ -409,26 +414,26 @@ class ProjectLoadingTests {
   public static function main():Int {
     modelOwnership();
     if (std.process.Environment.arguments().contains("--ownership")) return 0;
-    var installation = MateriaProjectRunner.installationRoot().toString();
+    final installation = MateriaProjectRunner.installationRoot().toString();
     if (std.process.Environment.arguments().contains("--gantry")) {
       for (relative in [
         "app/tests/fixtures/project-variants/materia.mission.project.hxon"
       ]) {
-        var manifest = installation + "/" + relative;
+        final manifest = installation + "/" + relative;
         var started = std.time.Clock.unixTime();
-        var first = MateriaProjectRunner.loadProject(manifest);
-        var cold = std.time.Clock.unixTime() - started;
-        var session = new app.project.ProjectDocumentSession(false);
+        final first = MateriaProjectRunner.loadProject(manifest);
+        final cold = std.time.Clock.unixTime() - started;
+        final session = app.project.ProjectDocumentSession(false);
         session.openGeneratedProject(first, manifest);
-        var installed:cadkit.modeling.AssemblyState = Present.of(@:privateAccess session.assemblyRuntime);
+        final installed:cadkit.modeling.AssemblyState = Present.of(@:privateAccess session.assemblyRuntime);
         check(first.assemblyModel != null && installed != null && installed.model == first.assemblyModel,
           "scene installation reuses the loader's compiled assembly model");
         started = std.time.Clock.unixTime();
-        var repeatControl = new ProjectLoadControl();
-        var second = MateriaProjectRunner.loadProject(manifest, null, repeatControl);
+        final repeatControl = ProjectLoadControl();
+        final second = MateriaProjectRunner.loadProject(manifest, null, repeatControl);
         check(!hasPhase(repeatControl, "Preparing geometry and physics"), "Gantry repeat skips preparation");
         check(CanonicalJson.write(first.physical) == CanonicalJson.write(second.physical), "cached Gantry physics");
-        var warm = std.time.Clock.unixTime() - started;
+        final warm = std.time.Clock.unixTime() - started;
         check(first.objects.length > 0 && second.objects.length == first.objects.length, "cached Gantry components");
         check(CanonicalJson.write(first.assemblyDefinition) == CanonicalJson.write(second.assemblyDefinition),
           "cached Gantry assembly");
@@ -440,30 +445,31 @@ class ProjectLoadingTests {
     }
     var temporary = std.process.Environment.variable("TMPDIR");
     if (temporary == null || temporary == "") temporary = "/tmp";
-    var root = temporary + "/materia-loading-test-" + std.process.Environment.id() + "-"
+    final root = temporary + "/materia-loading-test-" + std.process.Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
-    var previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
+    final previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
     std.process.Environment.setVariable("XDG_CACHE_HOME", root + "/cache");
     try {
-      var config = std.toml.TomlTable.of([
-        new std.toml.TomlField("version", std.toml.TomlValue.Integer(std.Int64.ofInt(1))),
-        new std.toml.TomlField("sourceRoots", std.toml.TomlValue.Array([std.toml.TomlValue.String(".")])),
-        new std.toml.TomlField("target", std.toml.TomlValue.String("host")),
-        new std.toml.TomlField("package", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          new std.toml.TomlField("name", std.toml.TomlValue.String("loading-fixture"))
+      final config = std.toml.TomlTable.of([
+        std.toml.TomlField("version", std.toml.TomlValue.Integer(std.Int64.ofInt(1))),
+        std.toml.TomlField("sourceRoots", std.toml.TomlValue.Array([std.toml.TomlValue.String(".")])),
+        std.toml.TomlField("target", std.toml.TomlValue.String("host")),
+        std.toml.TomlField("package", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          std.toml.TomlField("name", std.toml.TomlValue.String("loading-fixture"))
         ]))),
-        new std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          new std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-            new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
+        std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+            std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
           ])))
         ])))
       ]);
       std.fs.Files.writeText(root + "/haxeon.toml", std.toml.Toml.stringify(config)).unwrap();
-      var data = root + "/input.txt", counter = root + "/runs.txt";
+      final data = root + "/input.txt";
+      final counter = root + "/runs.txt";
       std.fs.Files.writeText(data, "first").unwrap();
       std.fs.Files.writeText(counter, "").unwrap();
-      var source = 'import std.bytes.Bytes;\nimport std.fs.Files;\nimport materia.project.SceneArtifact;\n'
+      final source = 'import std.bytes.Bytes;\nimport std.fs.Files;\nimport materia.project.SceneArtifact;\n'
         + 'class LoadingPreview { public static function alternate(?document:String):Bytes return preview("alternate");\n'
         + 'public static function preview(?document:String):Bytes {\n'
         + 'Files.writeText(' + CanonicalJson.write(counter) + ', Files.readText(' + CanonicalJson.write(counter)
@@ -481,30 +487,30 @@ class ProjectLoadingTests {
       function loadingManifest(cached:Bool):String {
         return 'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "LoadingPreview" function = "preview" documentInput = true cache = $cached } }';
       }
-      var manifest = root + "/materia.project.hxon";
+      final manifest = root + "/materia.project.hxon";
       std.fs.Files.writeText(manifest, loadingManifest(true)).unwrap();
-      var artifacts = root + "/cache/materia/memo";
-      DiskStore.useProcess(new DiskStore(artifacts, 1e9));
-      var coldControl = new ProjectLoadControl();
-      var coldScene = MateriaProjectRunner.loadProject(manifest, null, coldControl);
+      final artifacts = root + "/cache/materia/memo";
+      DiskStore.useProcess(DiskStore(artifacts, 1e9));
+      final coldControl = ProjectLoadControl();
+      final coldScene = MateriaProjectRunner.loadProject(manifest, null, coldControl);
       check(coldScene.recipeDocument == "first-v1", "cold output");
-      var authored = coldScene.physical.parts[0];
+      final authored = coldScene.physical.parts[0];
       check(authored.physicalMassKg == 230.0 && authored.physicalMassDeclared == true
         && CanonicalJson.write(authored.physicalInertiaKgM2) == "[3,0.1,0.2,0.1,4,0.3,0.2,0.3,5]",
         "cold preparation retains authored mass and the complete inertia tensor");
       check(hasPhase(coldControl, "Preparing geometry and physics"), "cold load prepares data");
-      var preparedDirectory = root + "/cache/materia/prepared-scenes";
+      final preparedDirectory = root + "/cache/materia/prepared-scenes";
       check(files(preparedDirectory, ".mtrp").length == 1, "cold load caches portable preparation");
       check(stored(artifacts, "output").length == 1, "declared deterministic output is cached");
       check(hasPhase(coldControl, "Building the project") && hasPhase(coldControl, "Running the project"),
         "cold load builds the generator and runs it");
-      var warmControl = new ProjectLoadControl();
-      var warmScene = MateriaProjectRunner.loadProject(manifest, null, warmControl);
+      final warmControl = ProjectLoadControl();
+      final warmScene = MateriaProjectRunner.loadProject(manifest, null, warmControl);
       check(warmScene.recipeDocument == "first-v1", "warm output");
       check(!hasPhase(warmControl, "Running the project"), "warm load reuses the output of the same program");
       // A module nothing imports does not change the program, so the output made by it stays.
       std.fs.Files.writeText(root + "/Unrelated.hx", "class Unrelated {}\n").unwrap();
-      var listingControl = new ProjectLoadControl();
+      final listingControl = ProjectLoadControl();
       check(MateriaProjectRunner.loadProject(manifest, null, listingControl).recipeDocument == "first-v1",
         "new module output");
       check(!hasPhase(listingControl, "Running the project"), "a new module nothing imports keeps the output");
@@ -518,26 +524,28 @@ class ProjectLoadingTests {
         == CanonicalJson.write(warmScene.localCentersByDefinition),
         "prepared centers match");
       for (key => value in coldScene.geometryBySnapshot) {
-        var fresh = value, cached = warmScene.geometryBySnapshot.get(key);
+        final fresh = value;
+        final cached = warmScene.geometryBySnapshot.get(key);
         check(cached != null && fresh != cached
           && fresh.vertexCount() == cached.vertexCount() && fresh.triangleCount() == cached.triangleCount(),
           "fresh native geometry ownership with matching mesh counts");
       }
-      var artifactBytes = payload(stored(artifacts, "output")[0]);
-      var digest = Sha256.digest(artifactBytes), artifactHash = new StringBuilder();
-      var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"];
+      final artifactBytes = payload(stored(artifacts, "output")[0]);
+      final digest = Sha256.digest(artifactBytes);
+      final artifactHash = StringBuilder();
+      final digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"];
       for (i in 0...digest.length) {
-        var value = digest.get(i);
+        final value = digest.get(i);
         artifactHash.append(digits[value >>> 4]);
         artifactHash.append(digits[value & 15]);
       }
-      var artifact = SceneArtifact.decode(artifactBytes);
-      var portable = new PreparedProjectCache(artifactHash.toString(),
+      final artifact = SceneArtifact.decode(artifactBytes);
+      final portable = PreparedProjectCache(artifactHash.toString(),
         projectkit.scene.PreparedSceneCaches.current()).read(artifact.parts);
       check(portable != null && portable.length == artifact.parts.length, "portable prepared data decodes");
       for (i in 0...artifact.parts.length) {
-        var item = Present.of(portable)[i];
-        var expected = CadPreviewGeometry.prepare(artifact.parts[i],
+        final item = Present.of(portable)[i];
+        final expected = CadPreviewGeometry.prepare(artifact.parts[i],
           item.geometry.minimum,
           item.geometry.maximum,
           artifact.metresPerUnit);
@@ -545,21 +553,21 @@ class ProjectLoadingTests {
           && sameBytes(expected.normals, item.geometry.normals),
           "cached packed streams match fresh conversion byte for byte");
       }
-      var preparedPath = files(preparedDirectory, ".mtrp")[0];
-      var memory = new MemoryPreparedStore();
-      var context:projectkit.scene.PreparedSceneCaches.PreparedSceneCacheContext = {
+      final preparedPath = files(preparedDirectory, ".mtrp")[0];
+      final memory = MemoryPreparedStore();
+      final context:projectkit.scene.PreparedSceneCaches.PreparedSceneCacheContext = {
         store: memory,
         buildIdentity: "fixture-build-a"
       };
-      var loader = new app.project.ProjectArtifactLoader(context);
+      final loader = app.project.ProjectArtifactLoader(context);
       check(loader.tryLoadCached(artifactBytes) == null && memory.writes == 0,
         "cache-only lookup never computes or publishes missing preparation");
       loader.load(artifactBytes);
-      var cachedControl = new ProjectLoadControl();
+      final cachedControl = ProjectLoadControl();
       loader.load(artifactBytes, cachedControl);
       check(memory.writes == 1 && !hasPhase(cachedControl, "Preparing geometry and physics"),
         "injected store reuses preparation");
-      var fast = loader.tryLoadCached(artifactBytes);
+      final fast = loader.tryLoadCached(artifactBytes);
       check(fast != null && fast.objects.length == coldScene.objects.length && memory.writes == 1,
         "cache-only lookup materializes a valid cached scene without rewriting it");
       context.buildIdentity = "fixture-build-b";
@@ -568,11 +576,11 @@ class ProjectLoadingTests {
       memory.unavailable = true;
       check(loader.load(artifactBytes).objects.length == coldScene.objects.length,
         "unavailable cache remains optional");
-      var workerStore = new MemoryPreparedStore();
-      var workerLoader = new app.project.ProjectArtifactLoader({store: workerStore, buildIdentity: "worker-fixture"});
-      var packed = projectkit.scene.PreparedSceneCodec.encode(Present.of(portable));
-      var workerControl = new ProjectLoadControl();
-      var workerScene = workerLoader.load(artifactBytes, workerControl, packed, true);
+      final workerStore = MemoryPreparedStore();
+      final workerLoader = app.project.ProjectArtifactLoader({store: workerStore, buildIdentity: "worker-fixture"});
+      final packed = projectkit.scene.PreparedSceneCodec.encode(Present.of(portable));
+      final workerControl = ProjectLoadControl();
+      final workerScene = workerLoader.load(artifactBytes, workerControl, packed, true);
       check(workerStore.writes == 1 && !hasPhase(workerControl,
         "Preparing geometry and physics") && CanonicalJson.write(workerScene.physical)
         == CanonicalJson.write(coldScene.physical),
@@ -581,7 +589,7 @@ class ProjectLoadingTests {
       var workerRejected = false;
       try workerLoader.load(artifactBytes, null, packed, true) catch (_:Exception) workerRejected = true;
       check(workerRejected && workerStore.writes == 1, "invalid worker data fails without cache publication");
-      var exported = root + "/Standalone.mtrg";
+      final exported = root + "/Standalone.mtrg";
       std.fs.Files.write(exported, artifactBytes).unwrap();
       check(app.project.ProjectSourceLoader.executionRequirement(exported).kind == "prebuilt-artifact",
         "artifact requires no source execution");
@@ -590,9 +598,9 @@ class ProjectLoadingTests {
       check(app.project.ProjectSourceLoader.load(exported).objects.length == coldScene.objects.length,
         "standalone artifact opens without generator");
       check(std.fs.Files.readText(counter).unwrap() == "x", "artifact opens never execute source");
-      var standalone = SceneArtifact.decode(artifactBytes);
+      final standalone = SceneArtifact.decode(artifactBytes);
       standalone.recipeDocument = null;
-      var exportedBytes = SceneArtifact.encode(standalone);
+      final exportedBytes = SceneArtifact.encode(standalone);
       std.fs.Files.write(exported, exportedBytes).unwrap();
       var hasNul = false;
       for (index in 0...exportedBytes.length) {
@@ -600,16 +608,16 @@ class ProjectLoadingTests {
       }
       // Reading this file as text throws "HashLink String cannot contain NUL"; a document open must read bytes.
       check(hasNul, "the .mtrg fixture is binary");
-      var session = new app.project.ProjectDocumentSession(false);
+      final session = app.project.ProjectDocumentSession(false);
       session.open(exported);
-      var example = new app.project.ProjectDocumentSession(false);
+      final example = app.project.ProjectDocumentSession(false);
       example.openExample(exported);
       check(example.path == null && example.projectReference == exported
         && example.scene.records().length == coldScene.objects.length,
         "a binary example retains its artifact source in an untitled document");
       example.dispose();
       session.save(root + "/Saved.materia");
-      var reopened = new app.project.ProjectDocumentSession(false);
+      final reopened = app.project.ProjectDocumentSession(false);
       reopened.open(root + "/Saved.materia");
       check(reopened.projectReference == exported && reopened.scene.records().length == coldScene.objects.length,
         "saved document retains artifact reference and reopens without source");
@@ -620,20 +628,21 @@ class ProjectLoadingTests {
         && reopened.projectReference == exported && reopened.scene.records().length == coldScene.objects.length,
         "failed artifact replacement preserves current document");
 
-      var bytes = std.fs.Files.read(preparedPath).unwrap();
+      final bytes = std.fs.Files.read(preparedPath).unwrap();
       bytes.set(bytes.length - 1, bytes.get(bytes.length - 1) ^ 1);
       std.fs.Files.write(preparedPath, bytes).unwrap();
-      var repairControl = new ProjectLoadControl();
-      var repaired = MateriaProjectRunner.loadProject(manifest, null, repairControl);
+      final repairControl = ProjectLoadControl();
+      final repaired = MateriaProjectRunner.loadProject(manifest, null, repairControl);
       check(hasPhase(repairControl, "Preparing geometry and physics"), "corrupt preparation is rebuilt");
       check(CanonicalJson.write(repaired.physical) == CanonicalJson.write(coldScene.physical),
         "repair preserves physics");
-      var repairedControl = new ProjectLoadControl();
+      final repairedControl = ProjectLoadControl();
       MateriaProjectRunner.loadProject(manifest, null, repairedControl);
       check(!hasPhase(repairedControl, "Preparing geometry and physics"), "repaired cache is reusable");
       check(std.fs.Files.readText(counter).unwrap() == "x", "warm open skips execution");
-      var preparedBeforeRecipe = files(preparedDirectory, ".mtrp").length;
-      var recipeA = '{"recipe":"a"}', recipeB = '{"recipe":"b"}';
+      final preparedBeforeRecipe = files(preparedDirectory, ".mtrp").length;
+      final recipeA = '{"recipe":"a"}';
+      final recipeB = '{"recipe":"b"}';
       check(MateriaProjectRunner.loadProject(manifest, recipeA).recipeDocument == recipeA + "-v1",
         "first editable input");
       check(files(preparedDirectory,
@@ -651,17 +660,17 @@ class ProjectLoadingTests {
       check(MateriaProjectRunner.loadProject(manifest).recipeDocument == "other-v1",
         "same-size declared input edit invalidates output");
       std.fs.Files.writeText(root + "/LoadingPreview.hx", source.replace("-v1", "-v2")).unwrap();
-      var editControl = new ProjectLoadControl();
+      final editControl = ProjectLoadControl();
       check(MateriaProjectRunner.loadProject(manifest, null, editControl).recipeDocument == "other-v2",
         "same-size source edit invalidates code and output");
       check(hasPhase(editControl, "Running the project"), "a source edit runs the rebuilt generator");
       std.fs.Files.writeText(manifest, loadingManifest(false)).unwrap();
-      var before = stored(artifacts, "output").length;
+      final before = stored(artifacts, "output").length;
       MateriaProjectRunner.loadProject(manifest);
       MateriaProjectRunner.loadProject(manifest);
       check(stored(artifacts, "output").length == before, "uncached generators never cache output");
       check(std.fs.Files.readText(counter).unwrap().byteLength() == 8, "uncached generator executes on each open");
-      var control = new ProjectLoadControl();
+      final control = ProjectLoadControl();
       control.cancel();
       var cancelled = false;
       try MateriaProjectRunner.loadProject(manifest,
@@ -676,7 +685,7 @@ class ProjectLoadingTests {
         + 'variant "main" { label = "Main" entrypoint = "preview" summary = "Main." } '
         + 'variant "other" { label = "Other" entrypoint = "alternate" kind = "study" summary = "Other." } }')
         .unwrap();
-      var runsBeforeVariants = std.fs.Files.readText(counter).unwrap().byteLength();
+      final runsBeforeVariants = std.fs.Files.readText(counter).unwrap().byteLength();
       check(MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument == "other-v2",
         "default variant output");
       check(MateriaProjectRunner.loadProject(manifest, null, null, "other").recipeDocument == "alternate-v2",
@@ -688,14 +697,14 @@ class ProjectLoadingTests {
       check(std.fs.Files.readText(counter).unwrap().byteLength() == runsBeforeVariants + 2,
         "each variant executes once, then reuses its output");
       // Artifacts are store entries like any other: a store over its cap evicts them, and the next open regenerates the same output.
-      var runsBeforeEviction = std.fs.Files.readText(counter).unwrap().byteLength();
-      var kept = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
+      final runsBeforeEviction = std.fs.Files.readText(counter).unwrap().byteLength();
+      final kept = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
       check(stored(artifacts, "output").length > 0 && stored(artifacts, "reads").length > 0,
         "the store holds an output and the files its run read");
-      var tiny = new DiskStore(artifacts, 1.0);
+      final tiny = DiskStore(artifacts, 1.0);
       tiny.evict();
       check(files(artifacts, ".memo").length == 0, "a store over its cap evicts outputs and their read lists");
-      var regenerated = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
+      final regenerated = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
       check(regenerated == kept, "after eviction the next open regenerates the same output");
       check(std.fs.Files.readText(counter).unwrap().byteLength() == runsBeforeEviction + 1,
         "the evicted output was generated again");
@@ -726,7 +735,7 @@ class ProjectLoadingTests {
 }
 
 private class MemoryPreparedStore implements projectkit.scene.PreparedSceneStore {
-  var entries:Map<String, Bytes> = new Map();
+  var entries:Map<String, Bytes> = Map();
   public var writes:Int = 0;
   public var unavailable:Bool = false;
   public function new() {}

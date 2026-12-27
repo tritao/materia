@@ -8,7 +8,7 @@ import projectkit.scene.PreparedSceneCaches;
 /** In-process 6-axis robot arm scene fixture for app/MuJoCo tests. */
 class RobotArmSceneFixture {
   public static function load():GeneratedAssemblyScene {
-    var generated = new ProjectArtifactLoader(PreparedSceneCaches.current()).load(RobotArmPreviewFixture.arm());
+    final generated = ProjectArtifactLoader(PreparedSceneCaches.current()).load(RobotArmPreviewFixture.arm());
     var found = false;
     for (record in generated.objects) {
       if (record.id == "project:workpiece") {

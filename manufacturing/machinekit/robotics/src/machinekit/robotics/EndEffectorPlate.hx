@@ -32,27 +32,24 @@ class EndEffectorPlate extends MachineComponent {
   static inline final MIN_WEB:Float = 1.0;
   static inline final MIN_FLOOR:Float = 2.0;
 
-  public final flange:RobotFlange;
   public final diameter:Float;
   public final thickness:Float;
   public final toolBoltCircleDiameter:Float;
-  public final toolBoltCount:Int;
-  public final toolMountScrew:String;
 
-  public function new(flange:RobotFlange,
+  public function new(public final flange:RobotFlange,
       ?thickness:Float,
       ?toolBoltCircleDiameter:Float,
-      toolBoltCount:Int = 4,
-      toolMountScrew:String = "M5") {
-    var actualThickness:Float = thickness ?? flange.thickness;
+      public final toolBoltCount:Int = 4,
+      public final toolMountScrew:String = "M5") {
+    final actualThickness:Float = thickness ?? flange.thickness;
     if (!(actualThickness > flange.pilotRecessDepth()
       + MIN_FLOOR)) {
       throw "End effector plate must be thicker than the flange's pilot boss recess plus a 2 mm floor";
     }
     if (toolBoltCount < 3) throw "End effector plate needs at least 3 tool bolts";
-    var toolScrew = SocketHeadCapScrew.metric(toolMountScrew, 10);
-    var flangeScrew = flange.mountScrewPart(10);
-    var actualBoltCircle:Float = toolBoltCircleDiameter ?? flange.boltCircleDiameter
+    final toolScrew = SocketHeadCapScrew.metric(toolMountScrew, 10);
+    final flangeScrew = flange.mountScrewPart(10);
+    final actualBoltCircle:Float = toolBoltCircleDiameter ?? flange.boltCircleDiameter
       + flangeScrew.spec.headDiameter + toolScrew.spec.headDiameter + 2 * MIN_WEB;
     if (!(actualBoltCircle > 0)) throw "End effector plate needs a positive tool bolt circle";
     checkToolPattern(flange,
@@ -60,17 +57,14 @@ class EndEffectorPlate extends MachineComponent {
       toolBoltCount,
       toolScrew.clearanceDiameter(Medium),
       flangeScrew.clearanceDiameter(Medium));
-    var boltCircleText = Dimension.format(actualBoltCircle);
+    final boltCircleText = Dimension.format(actualBoltCircle);
     super('EOAT-${Dimension.format(flange.boltCircleDiameter)}-${Dimension.format(actualThickness)}'
       + '-${toolBoltCount}x$toolMountScrew-PCD$boltCircleText',
       'End-effector adapter plate for ${flange.designation}, ${toolBoltCount}x$toolMountScrew tool bolts on '
       + '$boltCircleText PCD',
       "aluminium 6061");
-    this.flange = flange;
     this.thickness = actualThickness;
     this.toolBoltCircleDiameter = actualBoltCircle;
-    this.toolBoltCount = toolBoltCount;
-    this.toolMountScrew = toolMountScrew;
     diameter = Math.max(flange.flangeDiameter, actualBoltCircle + toolScrew.spec.headDiameter + 2 * MIN_WEB);
     if (isExactly(EndEffectorPlate))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
@@ -92,18 +86,18 @@ class EndEffectorPlate extends MachineComponent {
   /** The plate, cut for the robot flange on one face and drilled for the tool's bolts, as one holes step. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body = b.label(b.cylinderZ(diameter / 2, 0, thickness), "Plate");
+    final body = b.label(b.cylinderZ(diameter / 2, 0, thickness), "Plate");
     if (detail == Envelope) return body;
-    var toolScrew = SocketHeadCapScrew.metric(toolMountScrew, 10);
+    final toolScrew = SocketHeadCapScrew.metric(toolMountScrew, 10);
     return b.label(b.holes(body, flange.hostHoles(thickness)
       .concat(machinekit.component.MountingHoles.clearance(toolBoltPattern(), toolScrew.clearanceDiameter(Medium),
       thickness, "toolbolt"))), "Flange seat and tool bolts");
   }
 
   static function circle(diameter:Float, count:Int):Array<{x:Float, y:Float}> {
-    var r = diameter / 2;
+    final r = diameter / 2;
     return [for (i in 0...count) {
-      var angle = 2 * Math.PI * i / count;
+      final angle = 2 * Math.PI * i / count;
       {
         x: r * Math.cos(angle), y: r * Math.sin(angle)
       };
@@ -115,11 +109,11 @@ class EndEffectorPlate extends MachineComponent {
    */
   static function checkToolPattern(flange:RobotFlange,
       boltCircle:Float, count:Int, toolHole:Float, flangeHole:Float):Void {
-    var pilotClearance = 0.2;
-    var recessRadius = (flange.pilotDiameter + pilotClearance) / 2;
-    var pinHole = flange.pinDiameter + pilotClearance;
-    var pin = flange.pinPoint();
-    var toolPoints = circle(boltCircle, count);
+    final pilotClearance = 0.2;
+    final recessRadius = (flange.pilotDiameter + pilotClearance) / 2;
+    final pinHole = flange.pinDiameter + pilotClearance;
+    final pin = flange.pinPoint();
+    final toolPoints = circle(boltCircle, count);
     function distance(a:{x:Float,
       y:Float}, b:{x:Float, y:Float}):Float return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
     if (!(boltCircle / 2 - toolHole / 2
@@ -144,27 +138,27 @@ class EndEffectorPlate extends MachineComponent {
     }
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
-  private static final toolScrewCatalogCache = new machinekit.cache.Once<CatalogIndex>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
+  private static final toolScrewCatalogCache = machinekit.cache.Once<CatalogIndex>();
 
   static function toolScrewCatalog():CatalogIndex {
     return toolScrewCatalogCache.get(() -> {
-      var screws = SocketHeadCapScrew.catalog();
-      var compatible:Array<String> = [];
+      final screws = SocketHeadCapScrew.catalog();
+      final compatible:Array<String> = [];
       for (designation in screws.designations()) {
         try {
-          new EndEffectorPlate(new RobotFlange(40, 4), 12, 65, 4, designation);
+          EndEffectorPlate(RobotFlange(40, 4), 12, 65, 4, designation);
           compatible.push(designation);
         } catch (_:Exception) {
           // Screw size does not fit this flange/bolt-circle geometry; omit from catalog.
         }
       }
-      return new FilteredCatalogIndex(screws, compatible);
+      return FilteredCatalogIndex(screws, compatible);
     });
   }
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.robotics.end-effector-plate",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.end-effector-plate",
       [
         ComponentRecipeSupport.length("flangePitchCircle", 40),
         ComponentRecipeSupport.count("flangeBoltCount", 4),
@@ -173,7 +167,7 @@ class EndEffectorPlate extends MachineComponent {
         ComponentRecipeSupport.count("toolBoltCount", 4),
         ComponentRecipeSupport.catalog("toolMountScrew", toolScrewCatalog(), "M5")
       ],
-      v -> new EndEffectorPlate(new RobotFlange(v.number("flangePitchCircle"), v.integer("flangeBoltCount")),
+      v -> EndEffectorPlate(RobotFlange(v.number("flangePitchCircle"), v.integer("flangeBoltCount")),
       v.number("thickness"),
       v.number("toolBoltCircleDiameter"),
       v.integer("toolBoltCount"),
@@ -197,7 +191,7 @@ class EndEffectorPlate extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(EndEffectorPlate) ? recipeType() : null;
 
   override public function values():ComponentValues {
-    return new ComponentValues().setNumber("flangePitchCircle",
+    return ComponentValues().setNumber("flangePitchCircle",
       this.flange.spec.pitchCircle).setInteger("flangeBoltCount",
       this.flange.boltCount).setNumber("thickness",
       this.thickness).setNumber("toolBoltCircleDiameter",

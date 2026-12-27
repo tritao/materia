@@ -17,7 +17,7 @@ function groundSetting(plan:Plan, settings:String):Plan {
 @:test function mixedLevelSolids():Void {
   final outline = [{x: 6000, y: 0}, {x: 11000, y: 0}, {x: 11000, y: 3000}, {x: 9000, y: 5000}, {x: 6000, y: 5000}];
   final first = Authoring.room(Authoring.template("Empty").unwrap(), "10", 0, 0, 5000, 4000).unwrap();
-  final live = new LiveModel(first.building);
+  final live = LiveModel(first.building);
   final before = live.exportIfc();
   final both = Authoring.polygonRoom(first, "10", outline).unwrap();
   final plan = Authoring.wall(both, "10", 8000, 0, 8000, 5000, "e1").unwrap();
@@ -39,9 +39,11 @@ function groundSetting(plan:Plan, settings:String):Plan {
     "raftThickness = 250mm raftProjection = 200mm raftEdgeWidth = 600mm raftEdgeDrop = 300mm"
   ]) {
     final founded = groundSetting(both, settings);
-    final solid = new LiveModel(founded.building);
-    final strip = founded.building.foundation, raft = founded.building.raft;
-    final id = strip?.id ?? raft?.id ?? "", expected = strip?.volume() ?? raft?.volume() ?? 0;
+    final solid = LiveModel(founded.building);
+    final strip = founded.building.foundation;
+    final raft = founded.building.raft;
+    final id = strip?.id ?? raft?.id ?? "";
+    final expected = strip?.volume() ?? raft?.volume() ?? 0;
     final found = solid.element(id).shape().volume();
     Expect.that(expected > 0 && Math.abs(found - expected) < 1, '#$id is $found mm³ instead of $expected');
     solid.close();

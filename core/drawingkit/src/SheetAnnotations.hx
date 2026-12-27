@@ -94,17 +94,22 @@ struct SectionCutSpec {
 class SheetAnnotations {
   /** Emit a linear dimension on `sheet` in paper mm (auto-formatting text via `scaleFactor` if `label == ""`). */
   public static function appendLinearDim(sheet:Sheet, dim:LinearDimSpec, ?scaleFactor:Float):Void {
-    final dx = dim.x2 - dim.x1, dy = dim.y2 - dim.y1;
+    final dx = dim.x2 - dim.x1;
+    final dy = dim.y2 - dim.y1;
     final len = Math.sqrt(dx * dx + dy * dy);
     if (len < 1e-4 || !Math.isFinite(len)) return;
-    final ux = dx / len, uy = dy / len;
-    final nx = -uy, ny = ux;
-    final ax = dim.x1 + nx * dim.offsetMm, ay = dim.y1 + ny * dim.offsetMm;
-    final bx = dim.x2 + nx * dim.offsetMm, by = dim.y2 + ny * dim.offsetMm;
+    final ux = dx / len;
+    final uy = dy / len;
+    final nx = -uy;
+    final ny = ux;
+    final ax = dim.x1 + nx * dim.offsetMm;
+    final ay = dim.y1 + ny * dim.offsetMm;
+    final bx = dim.x2 + nx * dim.offsetMm;
+    final by = dim.y2 + ny * dim.offsetMm;
 
-    final dimStyle = new MarkStyle(styleName: "dimension");
-    final arrowStyle = new MarkStyle(styleName: "dimension-arrow");
-    final textStyle = new MarkStyle(styleName: "dimension-text");
+    final dimStyle = MarkStyle(styleName: "dimension");
+    final arrowStyle = MarkStyle(styleName: "dimension-arrow");
+    final textStyle = MarkStyle(styleName: "dimension-text");
 
     sheet.addMark(Line(dim.x1, dim.y1, ax, ay, Sheet.accent, 0.16), dimStyle);
     sheet.addMark(Line(dim.x2, dim.y2, bx, by, Sheet.accent, 0.16), dimStyle);
@@ -129,7 +134,8 @@ class SheetAnnotations {
     } else {
       formatNum(len) + " mm";
     };
-    final mx = (ax + bx) * 0.5, my = (ay + by) * 0.5 - 2.2;
+    final mx = (ax + bx) * 0.5;
+    final my = (ay + by) * 0.5 - 2.2;
     sheet.addMark(Label(mx, my, text, 2.5, Sheet.accent), textStyle);
   }
 
@@ -140,9 +146,10 @@ class SheetAnnotations {
     final p1 = vp.modelToPaper(dim.x1Model, dim.y1Model);
     final p2 = vp.modelToPaper(dim.x2Model, dim.y2Model);
     if (p1 == null || p2 == null) return false;
-    final mdx = dim.x2Model - dim.x1Model, mdy = dim.y2Model - dim.y1Model;
+    final mdx = dim.x2Model - dim.x1Model;
+    final mdy = dim.y2Model - dim.y1Model;
     final distMm = Math.sqrt(mdx * mdx + mdy * mdy);
-    appendLinearDim(sheet, new LinearDimSpec(dim.id, p1.x, p1.y, p2.x, p2.y, dim.offsetMm, formatNum(distMm) + " mm"));
+    appendLinearDim(sheet, LinearDimSpec(dim.id, p1.x, p1.y, p2.x, p2.y, dim.offsetMm, formatNum(distMm) + " mm"));
     return true;
   }
 
@@ -157,24 +164,27 @@ class SheetAnnotations {
 
     final paperR = dim.radiusModel * tr.scaleFactor;
     final ang = Math.atan2(dim.leaderDy, dim.leaderDx);
-    final cosA = Math.cos(ang), sinA = Math.sin(ang);
+    final cosA = Math.cos(ang);
+    final sinA = Math.sin(ang);
     final rimX = center.x + cosA * paperR;
     final rimY = center.y + sinA * paperR;
     final endX = rimX + dim.leaderDx;
     final endY = rimY + dim.leaderDy;
 
-    final centerStyle = new MarkStyle(styleName: "center");
-    final dimStyle = new MarkStyle(styleName: "dimension");
-    final arrowStyle = new MarkStyle(styleName: "dimension-arrow");
-    final textStyle = new MarkStyle(styleName: "dimension-text");
+    final centerStyle = MarkStyle(styleName: "center");
+    final dimStyle = MarkStyle(styleName: "dimension");
+    final arrowStyle = MarkStyle(styleName: "dimension-arrow");
+    final textStyle = MarkStyle(styleName: "dimension-text");
 
     sheet.addMark(Line(center.x - 2.0, center.y, center.x + 2.0, center.y, Sheet.accent, 0.16), centerStyle);
     sheet.addMark(Line(center.x, center.y - 2.0, center.x, center.y + 2.0, Sheet.accent, 0.16), centerStyle);
     sheet.addMark(Line(rimX, rimY, endX, endY, Sheet.accent, 0.2), dimStyle);
 
     // Arrowhead at circle rim pointing inward along leader.
-    final ax = cosA * 1.8, ay = sinA * 1.8;
-    final px = -sinA * 0.65, py = cosA * 0.65;
+    final ax = cosA * 1.8;
+    final ay = sinA * 1.8;
+    final px = -sinA * 0.65;
+    final py = cosA * 0.65;
     sheet.addMark(Line(rimX, rimY, rimX + ax + px, rimY + ay + py, Sheet.accent, 0.2), arrowStyle);
     sheet.addMark(Line(rimX, rimY, rimX + ax - px, rimY + ay - py, Sheet.accent, 0.2), arrowStyle);
 
@@ -190,14 +200,15 @@ class SheetAnnotations {
   /** Emit a circular numbered callout balloon using native `Mark.Circle` plus leader line and label. */
   public static function appendBalloon(sheet:Sheet, b:BalloonSpec):Void {
     final r = 3.6;
-    final dx = b.targetX - b.x, dy = b.targetY - b.y;
+    final dx = b.targetX - b.x;
+    final dy = b.targetY - b.y;
     final len = Math.sqrt(dx * dx + dy * dy);
     if (len > r + 0.5) {
       final sx = b.x + (dx / len) * r;
       final sy = b.y + (dy / len) * r;
-      sheet.addMark(Line(sx, sy, b.targetX, b.targetY, "#334155", 0.2), new MarkStyle(styleName: "callout-leader"));
+      sheet.addMark(Line(sx, sy, b.targetX, b.targetY, "#334155", 0.2), MarkStyle(styleName: "callout-leader"));
     }
-    final balloonStyle = new MarkStyle(styleName: "balloon");
+    final balloonStyle = MarkStyle(styleName: "balloon");
     sheet.addMark(Circle(b.x, b.y, r, Sheet.dark, 0.25), balloonStyle);
     sheet.addMark(Label(b.x, b.y, b.itemNumber, 2.5, Sheet.dark), balloonStyle);
   }
@@ -210,8 +221,8 @@ class SheetAnnotations {
     final h = 6.0;
     final widths = [for (c in cells) Math.max(6.0, c.codePointCount() * 2.1 + 3.0)];
     sheet.addMark(Line(g.x, g.y + h * 0.5, g.targetX, g.targetY, "#334155", 0.2),
-      new MarkStyle(styleName: "callout-leader"));
-    final gdtStyle = new MarkStyle(styleName: "gdt");
+      MarkStyle(styleName: "callout-leader"));
+    final gdtStyle = MarkStyle(styleName: "gdt");
     var cursor = g.x;
     for (i in 0...cells.length) {
       final cw = widths[i];
@@ -231,13 +242,17 @@ class SheetAnnotations {
     final tr = vp.transform;
     if (tr == null) return false;
 
-    final x0 = tr.localX(cut.startModelX), y0 = tr.localY(cut.startModelY);
-    final x1 = tr.localX(cut.endModelX), y1 = tr.localY(cut.endModelY);
-    final dx = x1 - x0, dy = y1 - y0;
+    final x0 = tr.localX(cut.startModelX);
+    final y0 = tr.localY(cut.startModelY);
+    final x1 = tr.localX(cut.endModelX);
+    final y1 = tr.localY(cut.endModelY);
+    final dx = x1 - x0;
+    final dy = y1 - y0;
     final len = Math.sqrt(dx * dx + dy * dy);
     if (len < 1e-4 || !Math.isFinite(len)) return false;
 
-    final tx = dx / len, ty = dy / len;
+    final tx = dx / len;
+    final ty = dy / len;
     // Map model-space look direction (Y up) into viewport-local paper direction (Y down) and orthogonalize.
     var px = cut.lookDirX;
     var py = -cut.lookDirY;
@@ -254,13 +269,15 @@ class SheetAnnotations {
     }
 
     final ext = 3.0;
-    final sx = x0 - tx * ext, sy = y0 - ty * ext;
-    final ex = x1 + tx * ext, ey = y1 + ty * ext;
+    final sx = x0 - tx * ext;
+    final sy = y0 - ty * ext;
+    final ex = x1 + tx * ext;
+    final ey = y1 + ty * ext;
     final thickLen = Math.min(4.5, (len + ext * 2.0) * 0.25);
 
-    final cutLineStyle = new MarkStyle(dashArray: "6.0 1.5 1.2 1.5", styleName: "section-cut");
-    final cutSolidStyle = new MarkStyle(styleName: "section-cut");
-    final labelStyle = new MarkStyle(styleName: "callout-label");
+    final cutLineStyle = MarkStyle(dashArray: "6.0 1.5 1.2 1.5", styleName: "section-cut");
+    final cutSolidStyle = MarkStyle(styleName: "section-cut");
+    final labelStyle = MarkStyle(styleName: "callout-label");
 
     // Long-dash-dot cutting plane line and thick ISO 128-40 end segments.
     vp.addMark(Line(sx, sy, ex, ey, Sheet.accent, 0.32), cutLineStyle);
@@ -273,8 +290,10 @@ class SheetAnnotations {
       {x: ex - tx * 1.5, y: ey - ty * 1.5}
     ];
     for (o in arrowOrigins) {
-      final tipX = o.x + px * 5.5, tipY = o.y + py * 5.5;
-      final backX = tipX - px * 2.0, backY = tipY - py * 2.0;
+      final tipX = o.x + px * 5.5;
+      final tipY = o.y + py * 5.5;
+      final backX = tipX - px * 2.0;
+      final backY = tipY - py * 2.0;
       vp.addMark(Line(o.x, o.y, tipX, tipY, Sheet.dark, 0.32), cutSolidStyle);
       vp.addMark(Line(tipX, tipY, backX + tx * 1.2, backY + ty * 1.2, Sheet.dark, 0.3), cutSolidStyle);
       vp.addMark(Line(tipX, tipY, backX - tx * 1.2, backY - ty * 1.2, Sheet.dark, 0.3), cutSolidStyle);
@@ -332,14 +351,14 @@ class SheetAnnotations {
     final effScale = detailPaperR / spec.radiusModel;
     final centerPx = vpW * 0.5;
     final centerPy = pad + detailPaperR;
-    final detailTr = new ViewportTransform(effScale,
+    final detailTr = ViewportTransform(effScale,
       spec.cxModel - spec.radiusModel,
       spec.cyModel + spec.radiusModel,
       centerPx - detailPaperR,
       centerPy - detailPaperR);
 
     final marks:Array<Mark> = [];
-    final styles = new Map<Int, MarkStyle>();
+    final styles = Map<Int, MarkStyle>();
     function push(mark:Mark, ?style:MarkStyle):Void {
       final idx = marks.length;
       marks.push(mark);
@@ -386,7 +405,8 @@ class SheetAnnotations {
           final fillColor = style?.fill;
           final hasFill = fillColor != null && fillColor != "";
           if (!Math.isFinite(r) || r <= 1e-5 || (stroke <= 0 && !hasFill)) continue;
-          final mcx = parentTr.modelX(cx), mcy = parentTr.modelY(cy);
+          final mcx = parentTr.modelX(cx);
+          final mcy = parentTr.modelY(cy);
           final mr = r / parentScale;
           emitClippedCircleOrArc(push, detailTr, mcx, mcy, mr, 0.0, 360.0, true,
             spec.cxModel, spec.cyModel, spec.radiusModel, effScale, ink, stroke, style);
@@ -395,7 +415,8 @@ class SheetAnnotations {
             || stroke <= 0) {
             continue;
           }
-          final mcx = parentTr.modelX(cx), mcy = parentTr.modelY(cy);
+          final mcx = parentTr.modelX(cx);
+          final mcy = parentTr.modelY(cy);
           final mr = r / parentScale;
           final isFull = Math.abs(sweepDeg) >= 359.999;
           emitClippedCircleOrArc(push, detailTr, mcx, mcy, mr, startDeg, sweepDeg, isFull,
@@ -406,28 +427,28 @@ class SheetAnnotations {
 
     // Native circular detail border + caption bar.
     push(Circle(centerPx, centerPy, detailPaperR, Sheet.accent, 0.28),
-      new MarkStyle(dashArray: "3.0 1.5", styleName: "detail-ring"));
+      MarkStyle(dashArray: "3.0 1.5", styleName: "detail-ring"));
     final captionTop = vpH - captionH;
-    push(Line(0.0, captionTop, vpW, captionTop, Sheet.accent, 0.35), new MarkStyle(styleName: "caption-rule"));
+    push(Line(0.0, captionTop, vpW, captionTop, Sheet.accent, 0.35), MarkStyle(styleName: "caption-rule"));
     push(Label(vpW * 0.35, vpH - 5.0, 'Detail ${spec.label}', 3.0, Sheet.dark),
-      new MarkStyle(styleName: "view-title"));
+      MarkStyle(styleName: "view-title"));
     push(Label(vpW * 0.78, vpH - 5.0, 'Scale ${formatNum(spec.magnification)}x', 2.6, Sheet.accent),
-      new MarkStyle(styleName: "view-scale"));
+      MarkStyle(styleName: "view-scale"));
 
     // Draw dashed native Circle callout ring + leader + label on parent viewport.
     final calloutLocalX = parentTr.localX(spec.cxModel);
     final calloutLocalY = parentTr.localY(spec.cyModel);
     final calloutLocalR = Math.max(3.0, spec.radiusModel * parentTr.scaleFactor);
     parentVp.addMark(Circle(calloutLocalX, calloutLocalY, calloutLocalR, Sheet.accent, 0.25),
-      new MarkStyle(dashArray: "2.0 1.2", styleName: "detail-ring"));
+      MarkStyle(dashArray: "2.0 1.2", styleName: "detail-ring"));
     final lx0 = calloutLocalX + calloutLocalR * 0.819;
     final ly0 = calloutLocalY - calloutLocalR * 0.574;
     final lx1 = calloutLocalX + (calloutLocalR + 3.5) * 0.819;
     final ly1 = calloutLocalY - (calloutLocalR + 3.5) * 0.574;
-    parentVp.addMark(Line(lx0, ly0, lx1, ly1, Sheet.accent, 0.2), new MarkStyle(styleName: "detail-leader"));
-    parentVp.addMark(Label(lx1 + 2.2, ly1, spec.label, 3.0, Sheet.accent), new MarkStyle(styleName: "callout-label"));
+    parentVp.addMark(Line(lx0, ly0, lx1, ly1, Sheet.accent, 0.2), MarkStyle(styleName: "detail-leader"));
+    parentVp.addMark(Label(lx1 + 2.2, ly1, spec.label, 3.0, Sheet.accent), MarkStyle(styleName: "callout-label"));
 
-    return Viewport.paper(spec.id, vpX, vpY, new PaperContent(vpW, vpH, marks, styles), detailTr);
+    return Viewport.paper(spec.id, vpX, vpY, PaperContent(vpW, vpH, marks, styles), detailTr);
   }
 
   /** Exact line-segment to circle `(cx, cy, r)` clip returning the inside portion, or null if disjoint. */
@@ -462,9 +483,12 @@ class SheetAnnotations {
       mcx:Float, mcy:Float, mr:Float, startDeg:Float, sweepDeg:Float, isFullCircle:Bool,
       cropCx:Float, cropCy:Float, cropR:Float, effScale:Float, ink:String, stroke:Float,
       style:Null<MarkStyle>):Void {
-    final dx = cropCx - mcx, dy = cropCy - mcy;
+    final dx = cropCx - mcx;
+    final dy = cropCy - mcy;
     final d = Math.sqrt(dx * dx + dy * dy);
-    final dcx = detailTr.localX(mcx), dcy = detailTr.localY(mcy), dr = mr * effScale;
+    final dcx = detailTr.localX(mcx);
+    final dcy = detailTr.localY(mcy);
+    final dr = mr * effScale;
 
     // Entire circle/arc lies inside the crop circle.
     if (d + mr <= cropR + 1e-6) {
@@ -493,7 +517,7 @@ class SheetAnnotations {
     final aSpan = Math.abs(sweepDeg);
     a0 = ((a0 % 360.0) + 360.0) % 360.0;
     final a1 = a0 + aSpan;
-    var w0 = ((inStart % 360.0) + 360.0) % 360.0;
+    final w0 = ((inStart % 360.0) + 360.0) % 360.0;
     final w1 = w0 + (inEnd - inStart);
     for (shift in [-360.0, 0.0, 360.0]) {
       final lo = Math.max(a0, w0 + shift);

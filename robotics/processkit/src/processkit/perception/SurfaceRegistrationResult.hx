@@ -16,27 +16,15 @@ import spatialkit.Transform3;
  * (`null` when `accepted` is false).
  */
 class SurfaceRegistrationResult {
-  public final accepted:Bool;
-  public final correction:Transform3;
-  public final registered:Null<WorkSurface>;
-  public final planeEstimate:PlaneEstimate;
-  public final translationCorrection:Float;
-  public final rotationCorrectionRadians:Float;
   public final rejectionReason:Null<String>;
 
-  public function new(accepted:Bool,
-      correction:Transform3,
-      registered:Null<WorkSurface>,
-      planeEstimate:PlaneEstimate,
-      translationCorrection:Float,
-      rotationCorrectionRadians:Float,
+  public function new(public final accepted:Bool,
+      public final correction:Transform3,
+      public final registered:Null<WorkSurface>,
+      public final planeEstimate:PlaneEstimate,
+      public final translationCorrection:Float,
+      public final rotationCorrectionRadians:Float,
       ?rejectionReason:String) {
-    this.accepted = accepted;
-    this.correction = correction;
-    this.registered = registered;
-    this.planeEstimate = planeEstimate;
-    this.translationCorrection = translationCorrection;
-    this.rotationCorrectionRadians = rotationCorrectionRadians;
     this.rejectionReason = rejectionReason;
   }
 }

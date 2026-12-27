@@ -22,7 +22,7 @@ class Part extends Model {
 
   public static function fromOperation(operation:Operation):Part {
     try {
-      return new Part(operation.resultShape(), operation);
+      return Part(operation.resultShape(), operation);
     } catch (error:Exception) {
       operation.close();
       throw error;
@@ -35,41 +35,41 @@ class Part extends Model {
       alignX:Align = Center,
       alignY:Align = Center,
       alignZ:Align = Min):Part {
-    var shape = Shape.box(width, depth, height);
+    final shape = Shape.box(width, depth, height);
     defer shape.close();
-    var placed = shape.translate(new Vector(Model.alignment(width, alignX),
+    final placed = shape.translate(Vector(Model.alignment(width, alignX),
       Model.alignment(depth, alignY),
       Model.alignment(height, alignZ)).native());
-    return new Part(placed);
+    return Part(placed);
   }
 
   /** A cylinder from z=0 with the given height. */
-  public static function cylinder(radius:Float, height:Float):Part return new Part(Shape.cylinder(radius, height));
+  public static function cylinder(radius:Float, height:Float):Part return Part(Shape.cylinder(radius, height));
 
   /** A +Z cylinder spanning z0..z1. */
   public static function cylinderSpan(radius:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):Part {
     if (!(radius > 0) || !(z1 > z0)) throw "Cylinder needs a positive radius and length";
-    var base = new Part(Shape.cylinder(radius, z1 - z0));
+    final base = Part(Shape.cylinder(radius, z1 - z0));
     defer base.close();
-    var result = base.translated(new Vector(x, y, z0));
+    final result = base.translated(Vector(x, y, z0));
     return result;
   }
 
   /** Revolve a closed (radius, z) half-section about +Z. */
   public static function revolve(section:Array<{r:Float, z:Float}>, angle:Float = Math.PI * 2):Part {
-    var sketch = Sketch.polygon([for (point in section) new Vector(point.r, point.z)], Plane.XZ());
+    final sketch = Sketch.polygon([for (point in section) Vector(point.r, point.z)], Plane.XZ());
     defer sketch.close();
-    var result = sketch.revolve(Axis.Z(), angle);
+    final result = sketch.revolve(Axis.Z(), angle);
     return result;
   }
 
   /** Cylinder along +Y, spanning `y0..y1`. */
   public static function cylinderAlongY(radius:Float, y0:Float, y1:Float, x:Float = 0, z:Float = 0):Part {
     if (!(radius > 0) || !(y1 > y0)) throw "Cylinder needs a positive radius and length";
-    var base = Part.cylinder(radius, y1 - y0);
+    final base = Part.cylinder(radius, y1 - y0);
     defer base.close();
-    var placement = Location.translation(new Vector(x, y0, z)).compose(Location.rotation(Axis.X(), -Math.PI / 2));
-    var result = base.placed(placement);
+    final placement = Location.translation(Vector(x, y0, z)).compose(Location.rotation(Axis.X(), -Math.PI / 2));
+    final result = base.placed(placement);
     return result;
   }
 
@@ -79,20 +79,20 @@ class Part extends Model {
       || !(length > 0) || origin == null || direction == null) {
       throw "Cylinder needs a positive radius and length";
     }
-    var axis = direction.normalized();
-    var reference = Math.abs(axis.z) < 0.9 ? Vector.Z() : Vector.X();
-    var xDirection = reference.subtract(axis.scale(reference.dot(axis))).normalized();
-    var base = Part.cylinder(radius, length);
+    final axis = direction.normalized();
+    final reference = Math.abs(axis.z) < 0.9 ? Vector.Z() : Vector.X();
+    final xDirection = reference.subtract(axis.scale(reference.dot(axis))).normalized();
+    final base = Part.cylinder(radius, length);
     defer base.close();
-    var result = base.placed(new Location(new Plane(origin, xDirection, axis)));
+    final result = base.placed(Location(Plane(origin, xDirection, axis)));
     return result;
   }
 
   /** Extrude a borrowed local XY polygon from `z0` to `z1`. */
   public static function prism(points:Array<Vector>, z0:Float, z1:Float):Part {
-    var sketch = Sketch.polygon(points, Plane.XY().offset(z0));
+    final sketch = Sketch.polygon(points, Plane.XY().offset(z0));
     defer sketch.close();
-    var result = sketch.extrude(z1 - z0);
+    final result = sketch.extrude(z1 - z0);
     return result;
   }
 
@@ -116,19 +116,21 @@ class Part extends Model {
           fusable = false;
         }
       }
-      if (fusable) return new Part(parts[0].shape.fuseMany([for (index in 1...parts.length) parts[index].shape]));
+      if (fusable) return Part(parts[0].shape.fuseMany([for (index in 1...parts.length) parts[index].shape]));
     }
     return fuseRange(parts, 0, parts.length);
   }
 
   static function fuseRange(parts:Array<Part>, from:Int, to:Int):Part {
-    var count = to - from;
-    if (count == 1) return new Part(parts[from].shape.cloneShape());
+    final count = to - from;
+    if (count == 1) return Part(parts[from].shape.cloneShape());
     if (count == 2) return joined(parts[from], parts[from + 1], Add);
-    var middle = from + (count >> 1), left = fuseRange(parts, from, middle), right:Null<Part> = null;
+    final middle = from + (count >> 1);
+    final left = fuseRange(parts, from, middle);
+    var right:Null<Part> = null;
     try {
       right = fuseRange(parts, middle, to);
-      var result = joined(left, right, Add);
+      final result = joined(left, right, Add);
       left.close();
       right.close();
       return result;
@@ -146,7 +148,7 @@ class Part extends Model {
    */
   static function joined(a:Part, b:Part, mode:Mode):Part {
     if (a.shape.key != null && b.shape.key != null) {
-      return new Part(switch mode {
+      return Part(switch mode {
         case Add:
           a.shape.fuse(b.shape);
         case Subtract:
@@ -166,25 +168,25 @@ class Part extends Model {
   public function combineKept(other:Part, mode:Mode = Add):Part return joined(this, other, mode);
 
   /** A new part with this part's shape carrying no names (`Shape.withoutNames`); this part stays open. */
-  public function withoutNames():Part return new Part(shape.withoutNames());
+  public function withoutNames():Part return Part(shape.withoutNames());
 
   public static function sphere(radius:Float):Part {
-    return new Part(Shape.sphere(radius));
+    return Part(Shape.sphere(radius));
   }
 
   public static function loft(sections:Array<Curve>, ruled:Bool = false):Part {
-    var wires:Array<Curve> = [];
-    var shapes:Array<Shape> = [];
+    final wires:Array<Curve> = [];
+    final shapes:Array<Shape> = [];
     defer {
       for (wire in wires) wire.close();
     }
     for (section in sections) {
-      var wire = section.asWire();
+      final wire = section.asWire();
       wires.push(wire);
       shapes.push(wire.shape);
     }
     // A loft is a function of its ordered sections and its ruled flag: keyed when every section is.
-    var result = fromOperation(new Operation(CadKit.loftOperationChecked(Model.refs(shapes), 1, ruled ? 1 : 0),
+    final result = fromOperation(Operation(CadKit.loftOperationChecked(Model.refs(shapes), 1, ruled ? 1 : 0),
       shapes,
       ShapeKey.op("loft", ruled ? "ruled" : "smooth", shapes),
       "loft"));
@@ -197,11 +199,11 @@ class Part extends Model {
    * is named `loft-kept`, apart from `loft`'s, so one key never names two result forms.
    */
   public static function loftKept(sections:Array<Curve>, ruled:Bool = false):Part {
-    var wires:Array<Curve> = [];
-    var shapes:Array<Shape> = [];
+    final wires:Array<Curve> = [];
+    final shapes:Array<Shape> = [];
     try {
       for (section in sections) {
-        var wire = section.asWire();
+        final wire = section.asWire();
         wires.push(wire);
         shapes.push(wire.shape);
       }
@@ -210,8 +212,8 @@ class Part extends Model {
         return loft(sections, ruled);
       }
       // The plain native loft: collecting the operation's history costs time quadratic in the sections' edges, and this result keeps none.
-      var result = new Part(OpCache.construct("loft-kept", ruled ? "ruled" : "smooth", shapes,
-        () -> new Shape(CadKit.loftChecked(Model.refs(shapes), 1, ruled ? 1 : 0))));
+      final result = Part(OpCache.construct("loft-kept", ruled ? "ruled" : "smooth", shapes,
+        () -> Shape(CadKit.loftChecked(Model.refs(shapes), 1, ruled ? 1 : 0))));
       for (wire in wires) wire.close();
       return result;
     } catch (error:Exception) {
@@ -251,12 +253,12 @@ class Part extends Model {
     a part is built from (`plate`, `bore`) so their faces keep telling apart, and stay findable, as parameters change.
    **/
   public function named(tag:String):Part {
-    return new Part(shape.stamped(tag, []));
+    return Part(shape.stamped(tag, []));
   }
 
   /** Subtract borrowed tools, preserving this part and every tool. */
   public function subtractAll(tools:Array<Part>):Part {
-    if (tools.length == 0) return new Part(shape.cloneShape());
+    if (tools.length == 0) return Part(shape.cloneShape());
     // Several keyed tools go to one native cut (OCCT subtracts overlapping tools itself): no fuse of the tools first.
     if (tools.length > 1 && shape.key != null && shape.threadAttributes.length == 0) {
       var cuttable = true;
@@ -264,7 +266,7 @@ class Part extends Model {
         if (tool.shape.key == null || tool.shape.threadAttributes.length > 0) cuttable = false;
       }
       if (cuttable) {
-        var many = new Part(shape.cutMany([for (tool in tools) tool.shape]));
+        final many = Part(shape.cutMany([for (tool in tools) tool.shape]));
         if (cadkit.cache.DiskStore.verifying()) {
           try checkAgainstFusedTools(many, tools) catch (error:Exception) {
             many.close();
@@ -274,23 +276,24 @@ class Part extends Model {
         return many;
       }
     }
-    var tool = Part.fuseAll(tools);
+    final tool = Part.fuseAll(tools);
     defer tool.close();
-    var result = joined(this, tool, Subtract);
+    final result = joined(this, tool, Subtract);
     return result;
   }
 
   /** Verify mode: the one-cut result must be the solid that fusing the tools first gives (same volume, solids and faces). */
   function checkAgainstFusedTools(many:Part, tools:Array<Part>):Void {
-    var fused = Part.fuseAll(tools);
+    final fused = Part.fuseAll(tools);
     defer fused.close();
-    var reference = joined(this, fused, Subtract);
+    final reference = joined(this, fused, Subtract);
     defer reference.close();
-    var a = many.volume(), b = reference.volume();
-    var solids = many.shape.subshapeCount(CadKit.ShapeKind.Solid),
-      referenceSolids = reference.shape.subshapeCount(CadKit.ShapeKind.Solid);
-    var faces = many.shape.subshapeCount(CadKit.ShapeKind.Face),
-      referenceFaces = reference.shape.subshapeCount(CadKit.ShapeKind.Face);
+    final a = many.volume();
+    final b = reference.volume();
+    final solids = many.shape.subshapeCount(CadKit.ShapeKind.Solid);
+    final referenceSolids = reference.shape.subshapeCount(CadKit.ShapeKind.Solid);
+    final faces = many.shape.subshapeCount(CadKit.ShapeKind.Face);
+    final referenceFaces = reference.shape.subshapeCount(CadKit.ShapeKind.Face);
     if (Math.abs(a - b) > 1e-6 * Math.max(1.0, Math.abs(b)) || solids != referenceSolids || faces != referenceFaces)
       throw 'multi-tool cut differs from cutting the fused tools: volume $a vs $b, solids $solids vs $referenceSolids, faces $faces vs $referenceFaces';
   }
@@ -308,25 +311,25 @@ class Part extends Model {
   }
 
   public function fillet(selection:Selection, radius:Float):Part {
-    var edges = selection.edgeValues();
+    final edges = selection.edgeValues();
     defer {
       for (edge in edges) edge.close();
     }
-    var result = fromOperation(shape.filletEdgesOperation(edges, radius));
+    final result = fromOperation(shape.filletEdgesOperation(edges, radius));
     return result;
   }
 
   public function chamfer(selection:Selection, distance:Float):Part {
-    var edges = selection.edgeValues();
+    final edges = selection.edgeValues();
     defer {
       for (edge in edges) edge.close();
     }
-    var result = fromOperation(shape.chamferEdgesOperation(edges, distance));
+    final result = fromOperation(shape.chamferEdgesOperation(edges, distance));
     return result;
   }
 
   public function shell(faces:Selection, thickness:Float):Part {
-    return fromOperation(new Operation(CadKit.shellOperationChecked(shape.borrowHandle(),
+    return fromOperation(Operation(CadKit.shellOperationChecked(shape.borrowHandle(),
       Model.refs(faces.borrowShapes()), thickness),
       [shape],
       null,

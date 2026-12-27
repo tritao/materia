@@ -9,22 +9,16 @@ import robotkit.skill.SkillStatus;
 import std.Int64;
 /** Wait for actual receipt before the robot starts its unchanged pickup skill. */
 class WaitForScrewFeeder implements Skill {
-  final feeder:ScrewFeederDevice;
-  final timeout:Float;
-  final receiptLabel:String;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   var elapsed = 0.0;
   var silent = 0.0;
   var previous:Null<Int64> = null;
   var requested = false;
-  public function new(feeder:ScrewFeederDevice, timeout:Float, receiptLabel:String = "pickup nest") {
+  public function new(final feeder:ScrewFeederDevice, final timeout:Float, final receiptLabel:String = "pickup nest") {
     if (feeder == null
       || !Math.isFinite(timeout) || timeout <= 0) {
       throw "Feeder wait needs a device and explicit timeout";
     }
-    this.feeder = feeder;
-    this.timeout = timeout;
-    this.receiptLabel = receiptLabel;
   }
   public function start():Void {
     lifecycle.begin();
@@ -39,14 +33,14 @@ class WaitForScrewFeeder implements Skill {
     try {
       if (!Math.isFinite(durationSeconds) || durationSeconds <= 0) throw "Feeder wait needs positive time";
       elapsed += durationSeconds;
-      var fault = feeder.faultDetail();
+      final fault = feeder.faultDetail();
       if (fault != null) throw fault;
-      var value = feeder.reading();
+      final value = feeder.reading();
       if (value == null) {
         silent += durationSeconds;
       }
       else {
-        var prior = previous;
+        final prior = previous;
         if (prior != null && Int64.compare(value.sequence, prior) < 0) throw "Feeder source sequence regressed";
         if (prior == null || Int64.compare(value.sequence, prior) > 0) {
           silent = 0;

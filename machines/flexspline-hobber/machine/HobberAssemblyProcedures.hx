@@ -22,9 +22,9 @@ class HobberAssemblyProcedures {
   /** Fit the supports loose, run the carriage to both ends so the screw centres on the nut, tighten, ream and pin. */
   public static function alignScrewSupports(axis:String, travel:{lower:Float, upper:Float}):Procedure {
     // X/Z have one short ground bar per support; Y uses the module base.
-    var fixedPad = axis == "Y" ? "Ymodule/base" : HobberDrives.barMember(axis, "fixed");
-    var floatingPad = axis == "Y" ? "Ymodule/base" : HobberDrives.barMember(axis, "floating");
-    var members = [
+    final fixedPad = axis == "Y" ? "Ymodule/base" : HobberDrives.barMember(axis, "fixed");
+    final floatingPad = axis == "Y" ? "Ymodule/base" : HobberDrives.barMember(axis, "floating");
+    final members = [
       HobberDrives.member(axis, "mount"),
       HobberDrives.member(axis, "floating"),
       HobberDrives.member(axis, "screw"),
@@ -119,14 +119,15 @@ class HobberAssemblyProcedures {
    * `HobberFrameChecks.spindleDrive` prints them too.
    */
   public static function tensionBelt(machine:FlexsplineHobber):Procedure {
-    var drive = ["spindle/motor", "spindle/motorPulley", "spindle/spindlePulley", "spindle/belt"],
-      spindle = machine.spindle,
-      rating = spindle.motor.rating;
+    final drive = ["spindle/motor", "spindle/motorPulley", "spindle/spindlePulley", "spindle/belt"];
+    final spindle = machine.spindle;
+    final rating = spindle.motor.rating;
     function r(v:Float, d:Int = 1):Float return v.roundTo(d);
-    var t = HobSpindle.pretension(rating.peakTorque, spindle.motorPulley.pitchDiameter),
-      f = HobSpindle.spanFrequency(t),
-      span = HobSpindle.centres();
-    var travel = HobSpindle.tensioningTravel(t, spindle.belt.length), force = 4 * t * (span / 64) / span;
+    final t = HobSpindle.pretension(rating.peakTorque, spindle.motorPulley.pitchDiameter);
+    final f = HobSpindle.spanFrequency(t);
+    final span = HobSpindle.centres();
+    final travel = HobSpindle.tensioningTravel(t, spindle.belt.length);
+    final force = 4 * t * (span / 64) / span;
     return {
       id: "b-tension-belt",
       label: "B: fit the belt and set its tension",
@@ -194,7 +195,7 @@ class HobberAssemblyProcedures {
    */
   public static function compensateTilt(axis:String, travel:{lower:Float, upper:Float},
       rails:Array<String>):Procedure {
-    var scale = hobber.HobberScales.member(axis);
+    final scale = hobber.HobberScales.member(axis);
     return {
       id: axis.toLowerCase() + "-compensate-tilt",
       label: axis + ": measure pitch and yaw and load the correction table",
@@ -352,7 +353,8 @@ class HobberAssemblyProcedures {
   };
 
   public static function serviceAxes(machine:FlexsplineHobber):Array<Procedure> {
-    var module:Array<String> = [], xStroke = 0.0;
+    var module:Array<String> = [];
+    var xStroke = 0.0;
     for (r in machine.serviceRemovals()) {
       switch r {
         case ServiceRemoval("erobWithSaddle", members, _, _, _): module = members;
@@ -360,7 +362,7 @@ class HobberAssemblyProcedures {
         default:
       }
     }
-    var kg = HobberJointLoads.massOf(machine, module).roundTo(2);
+    final kg = HobberJointLoads.massOf(machine, module).roundTo(2);
     return [
       {
         id: "x-service-screw",
@@ -508,7 +510,7 @@ class HobberAssemblyProcedures {
     result = result.concat(serviceAxes(machine));
     result.push(setRails("Z", ["railZLeft", "railZRight"]));
     result.push(setRails("Y", ["Ymodule/railLeft", "Ymodule/railRight"]));
-    var rails = [
+    final rails = [
       "X" => ["railXLeft", "railXRight"],
       "Y" => ["Ymodule/railLeft", "Ymodule/railRight"],
       "Z" => ["railZLeft", "railZRight"]

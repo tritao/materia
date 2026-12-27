@@ -10,8 +10,6 @@ import std.collections.ReadonlyArray;
 
 /** Settings for servoing through streamed plan chunks (see `ServoSession`). */
 class ServoPlanOptions {
-  public final modelRevision:Int64;
-  public final calibrationRevision:Int64;
   /**
    * How much motion to keep queued ahead of execution. It must cover the
    * gap between updates plus the link (a device commits segments that far
@@ -27,8 +25,8 @@ class ServoPlanOptions {
   /** Optional planning velocity cap for each arm joint; clamped to each joint's model limit. */
   public final velocityLimits:Null<Array<Float>>;
 
-  public function new(modelRevision:Int64,
-      calibrationRevision:Int64,
+  public function new(public final modelRevision:Int64,
+      public final calibrationRevision:Int64,
       leadSeconds:Float = 0.04,
       ?accelerationLimits:Array<Float>,
       ?velocityLimits:Array<Float>) {
@@ -40,8 +38,6 @@ class ServoPlanOptions {
         }
       }
     }
-    this.modelRevision = modelRevision;
-    this.calibrationRevision = calibrationRevision;
     this.leadSeconds = leadSeconds;
     this.accelerationLimits = accelerationLimits?.copy();
     this.velocityLimits = velocityLimits?.copy();
@@ -61,10 +57,8 @@ class ServoPlanOptions {
  * moving, and the runtime or device brakes each joint at its limit.
  */
 class ServoPlan {
-  static final ids = new PlanTagCounter(Int64.ofInt(0x40000001));
+  static final ids = PlanTagCounter(Int64.ofInt(0x40000001));
 
-  public final options:ServoPlanOptions;
-  final jointCount:Int;
   final indices:ReadonlyArray<Int>;
   /** A hair under each arm joint's acceleration limit, so ramps cannot exceed it by rounding. */
   public final accelerationLimits:Array<Float>;
@@ -80,10 +74,8 @@ class ServoPlan {
   public final endVelocity:Array<Float>;
   public final endAcceleration:Array<Float>;
 
-  public function new(options:ServoPlanOptions, manipulator:Manipulator, jointCount:Int) {
+  public function new(public final options:ServoPlanOptions, manipulator:Manipulator, final jointCount:Int) {
     if (options == null) throw "Servo plans need options";
-    this.options = options;
-    this.jointCount = jointCount;
     indices = manipulator.jointIndices();
     if ((options.velocityLimits != null && options.velocityLimits.length != indices.length)
       || (options.accelerationLimits != null && options.accelerationLimits.length != indices.length)) {
@@ -92,7 +84,7 @@ class ServoPlan {
     accelerationLimits = [];
     velocityLimits = [];
     for (k in 0...indices.length) {
-      var bound = manipulator.group.limitsOf(k);
+      final bound = manipulator.group.limitsOf(k);
       var speed = bound.velocity ?? Math.POSITIVE_INFINITY;
       if (options.velocityLimits != null) speed = Math.min(speed, options.velocityLimits[k]);
       velocityLimits.push(speed);
@@ -133,25 +125,25 @@ class ServoPlan {
    */
   public function chunk(velocity:Array<Float>, durationNs:Int64, endsAtRest:Bool,
       ?events:Array<ProcessTimedEvent>):ExecutionPlanSubmission {
-    var target = [for (_ in 0...jointCount) 0.0];
+    final target = [for (_ in 0...jointCount) 0.0];
     for (k in 0...indices.length) target[indices[k]] = velocity[k];
-    var t = Int64.toFloat(durationNs) * 1e-9;
-    var coefficients = [for (j in 0...jointCount) [
+    final t = Int64.toFloat(durationNs) * 1e-9;
+    final coefficients = [for (j in 0...jointCount) [
       endPosition[j],
       endVelocity[j],
       0.5 * (target[j] - endVelocity[j]) / t
     ]];
-    var accelerationTolerance = [for (j in 0...jointCount) Math.abs(2.0
+    final accelerationTolerance = [for (j in 0...jointCount) Math.abs(2.0
       * coefficients[j][2] - endAcceleration[j]) + 1e-5];
-    var tight = [for (_ in 0...jointCount) 1e-6];
-    return new ExecutionPlanSubmission(ids.take(),
+    final tight = [for (_ in 0...jointCount) 1e-6];
+    return ExecutionPlanSubmission(ids.take(),
       options.modelRevision,
       options.calibrationRevision,
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
       endPosition.copy(),
       endVelocity.copy(),
       endAcceleration.copy(),
-      [new TrajectorySegment(Int64.ofInt(0), durationNs, coefficients)],
+      [TrajectorySegment(Int64.ofInt(0), durationNs, coefficients)],
       null,
       null,
       tight,
@@ -164,10 +156,10 @@ class ServoPlan {
 
   /** Records a chunk the robot accepted: the queue now ends where it does. */
   public function accept(plan:ExecutionPlanSubmission):Void {
-    var segment = plan.segments[0];
-    var t = Int64.toFloat(segment.durationNs) * 1e-9;
+    final segment = plan.segments[0];
+    final t = Int64.toFloat(segment.durationNs) * 1e-9;
     for (j in 0...jointCount) {
-      var c = segment.coefficients[j];
+      final c = segment.coefficients[j];
       endPosition[j] = c[0] + (c[1] + c[2] * t) * t;
       endVelocity[j] = c[1] + 2.0 * c[2] * t;
       endAcceleration[j] = 2.0 * c[2];

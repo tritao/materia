@@ -20,27 +20,27 @@ private struct TrackingStage {
  * exact stops. Live transverse correction never replaces this distance law. */
 class WeldTrackingSchedule implements std.Disposable {
   final stages:Array<TrackingStage> = [];
-  final arm:Manipulator;
   public final durationSeconds:Float;
   public final startDistance:Float;
   public final endDistance:Float;
   var disposed = false;
 
   public function new(problem:WeldPathProblem, curves:Array<JointPathSamples>, compiler:ProgramCompiler,
-      arm:Manipulator) {
-    this.arm = arm;
+      final arm:Manipulator) {
     startDistance = problem.startDistance;
     endDistance = problem.fullSeamLength;
-    var time = 0.0, distance = startDistance;
+    var time = 0.0;
+    var distance = startDistance;
     try {
       for (index in 0...problem.sections.length) {
         if (problem.phases[index] == WeldPathPhase.Weld) {
-          var curve = curves[index], section = problem.sections[index];
-          var caps:Array<Float> = [];
+          final curve = curves[index];
+          final section = problem.sections[index];
+          final caps:Array<Float> = [];
           for (span in 0...(curve.s.length - 1)) {
-            var midpoint = (curve.s[span] + curve.s[span + 1]) / 2,
-              offset = 0.0,
-              cap = problem.plan.parameters.travelSpeed;
+            final midpoint = (curve.s[span] + curve.s[span + 1]) / 2;
+            var offset = 0.0;
+            var cap = problem.plan.parameters.travelSpeed;
             for (primitive in section.primitives) {
               if (midpoint <= offset + primitive.length()) {
                 cap = Math.min(cap, primitive.speedLimit());
@@ -50,15 +50,15 @@ class WeldTrackingSchedule implements std.Disposable {
             }
             caps.push(cap);
           }
-          var limits = new PathTimingLimits(compiler.maxVelocity, compiler.maxAcceleration, caps, 0, 0, true);
-          var motors = compiler.motorSpace;
-          var timed = motors?.time(compiler.timing, curve, limits) ?? compiler.timing.time(curve, limits);
+          final limits = PathTimingLimits(compiler.maxVelocity, compiler.maxAcceleration, caps, 0, 0, true);
+          final motors = compiler.motorSpace;
+          final timed = motors?.time(compiler.timing, curve, limits) ?? compiler.timing.time(curve, limits);
           if (!timed.hasDirectInverse()) {
             timed.releaseDistanceMap();
             timed.trajectory.dispose();
             throw "Tracked welding requires an invertible checked distance law";
           }
-          stages.push(new TrackingStage(timed:, startTime: time, startDistance: distance, path: curve));
+          stages.push(TrackingStage(timed:, startTime: time, startDistance: distance, path: curve));
           time += timed.trajectory.durationSeconds();
           distance += section.length();
         }
@@ -85,25 +85,27 @@ class WeldTrackingSchedule implements std.Disposable {
   }
 
   public function distanceAt(seconds:Float):Float {
-    var stage = stageAt(seconds),
-      local = Math.max(0.0, Math.min(stage.timed.trajectory.durationSeconds(), seconds - stage.startTime));
+    final stage = stageAt(seconds);
+    final local = Math.max(0.0, Math.min(stage.timed.trajectory.durationSeconds(), seconds - stage.startTime));
     return stage.startDistance + stage.timed.timesToDistances([local])[0] - stage.path.start();
   }
 
   public function referenceAt(seconds:Float):WeldTrackingReference {
-    var stage = stageAt(seconds),
-      local = Math.max(0.0, Math.min(stage.timed.trajectory.durationSeconds(), seconds - stage.startTime));
-    var state = stage.timed.trajectory.evaluate(local), q = state.positions;
-    var jacobian = arm.tcpJacobian(q), twist = [for (_ in 0...6) 0.0];
+    final stage = stageAt(seconds);
+    final local = Math.max(0.0, Math.min(stage.timed.trajectory.durationSeconds(), seconds - stage.startTime));
+    final state = stage.timed.trajectory.evaluate(local);
+    final q = state.positions;
+    final jacobian = arm.tcpJacobian(q);
+    final twist = [for (_ in 0...6) 0.0];
     if (seconds > 0 && seconds < durationSeconds) {
       for (axis in 0...6) {
         for (joint in 0...q.length)
           twist[axis] += jacobian[axis * q.length + joint] * state.velocities[joint];
       }
     }
-    return new WeldTrackingReference(pose: arm.tcpPose(q),
-      linear: new Vec3(twist[0], twist[1], twist[2]),
-      angular: new Vec3(twist[3], twist[4], twist[5]));
+    return WeldTrackingReference(pose: arm.tcpPose(q),
+      linear: Vec3(twist[0], twist[1], twist[2]),
+      angular: Vec3(twist[3], twist[4], twist[5]));
   }
 
   public function dispose():Void {

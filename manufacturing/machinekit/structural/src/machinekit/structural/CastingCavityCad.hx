@@ -35,14 +35,14 @@ class CastingCavityCad {
 
   /** One prism, its faces named by the prism's id (an envelope's prisms share profiles, so their walls would otherwise repeat). */
   public static function prism(prism:CastingPrism):Part {
-    var placed = PartRecordings.evaluate(b -> recordPrism(b, prism));
+    final placed = PartRecordings.evaluate(b -> recordPrism(b, prism));
     defer placed.close();
-    var named = placed.named(prism.id);
+    final named = placed.named(prism.id);
     return named;
   }
 
   public static function recordPrism(b:DocumentBuilder, prism:CastingPrism):Feature {
-    var profile = b.polygon([for (point in prism.profile) new Vector(point.x, point.y)]);
+    final profile = b.polygon([for (point in prism.profile) Vector(point.x, point.y)]);
     return b.placeFrame(b.extrude(profile, prism.height), prism.pose);
   }
 
@@ -52,7 +52,7 @@ class CastingCavityCad {
 
   static function union(prisms:Array<CastingPrism>):Part {
     return Scope.run(scope -> {
-      var parts = [for (prism in prisms) scope.own(CastingCavityCad.prism(prism))];
+      final parts = [for (prism in prisms) scope.own(CastingCavityCad.prism(prism))];
       return scope.own(Part.fuseAll(parts));
     });
   }
@@ -75,7 +75,8 @@ class CastingCavityCad {
   };
 
   static function exactKey(body:Array<CastingPrism>, feature:CastingFeature, features:Array<CastingFeature>):String {
-    var targets = [for (opening in feature.openings) if (opening.kind != BodyFace) for (other in features) if (other.id
+    final targets =
+      [for (opening in feature.openings) if (opening.kind != BodyFace) for (other in features) if (other.id
       == opening.target) other];
     return materia.project.CanonicalJson.write(body) + "|"
       + materia.casting.CastingFeatureCodec.encode([feature].concat(targets));
@@ -94,10 +95,10 @@ class CastingCavityCad {
 
   static function intersection(body:Array<CastingPrism>, feature:CastingFeature, features:Array<CastingFeature>):Part {
     return Scope.run(scope -> {
-      var envelope = scope.own(union(body)), tool = scope.own(cut(feature, body));
-      var common = scope.own(new Model(envelope.shape.common(tool.shape)));
+      final envelope = scope.own(union(body)), tool = scope.own(cut(feature, body));
+      final common = scope.own(Model(envelope.shape.common(tool.shape)));
       if (common.shape.volume() <= CONTACT_VOLUME) throw "Casting feature does not reach body: " + feature.id;
-      var finished = scope.own(new Part(common.shape.cloneShape()));
+      final finished = scope.own(Part(common.shape.cloneShape()));
       validateOpenings(scope, body, feature, features, envelope, tool, finished);
       return finished;
     });
@@ -110,36 +111,37 @@ class CastingCavityCad {
       envelope:Part,
       tool:Part,
       finished:Part):Void {
-    var reached = new Map<String, Bool>(), declared = new Map<String, Bool>();
-    var throughFeatures:Array<Model> = [];
+    final reached = Map<String, Bool>();
+    final declared = Map<String, Bool>();
+    final throughFeatures:Array<Model> = [];
     for (opening in feature.openings) {
       if (opening.kind == BodyFace) {
         declared.set(opening.target, true);
         continue;
       }
-      var candidates = features.filter(other -> other.id == opening.target);
+      final candidates = features.filter(other -> other.id == opening.target);
       var meets = false;
       for (other in candidates) {
-        var otherCut = scope.own(cut(other, body));
-        var otherRegion = scope.own(new Model(envelope.shape.common(otherCut.shape)));
+        final otherCut = scope.own(cut(other, body));
+        final otherRegion = scope.own(Model(envelope.shape.common(otherCut.shape)));
         throughFeatures.push(otherRegion);
-        var common = scope.own(new Model(finished.shape.common(otherRegion.shape)));
+        final common = scope.own(Model(finished.shape.common(otherRegion.shape)));
         if (common.shape.area() > CONTACT_AREA) meets = true;
       }
       if (!meets) throw "Unreached declared feature opening: " + feature.id + " " + opening.target;
     }
     for (face in CastingCavities.boundary(body)) {
-      var points = [for (point in face.points) new Vector(point.x, point.y, point.z)];
-      var normal = CastingCavities.bodyFaceNormal(body, face.id);
-      var plane = new Plane(points[0], points[1].subtract(points[0]), new Vector(normal.x, normal.y, normal.z));
-      var wire = scope.own(Curve.polyline(points, true));
-      var surface = scope.own(Sketch.face(wire, [], plane));
-      var opening = scope.own(new Model(surface.shape.common(tool.shape)));
+      final points = [for (point in face.points) Vector(point.x, point.y, point.z)];
+      final normal = CastingCavities.bodyFaceNormal(body, face.id);
+      final plane = Plane(points[0], points[1].subtract(points[0]), Vector(normal.x, normal.y, normal.z));
+      final wire = scope.own(Curve.polyline(points, true));
+      final surface = scope.own(Sketch.face(wire, [], plane));
+      final opening = scope.own(Model(surface.shape.common(tool.shape)));
       if (opening.shape.area() <= CONTACT_AREA) continue;
       reached.set(face.id, true);
       if (declared.exists(face.id)) continue;
       var remaining:Model = opening;
-      for (other in throughFeatures) remaining = scope.own(new Model(remaining.shape.cut(other.shape)));
+      for (other in throughFeatures) remaining = scope.own(Model(remaining.shape.cut(other.shape)));
       if (remaining.shape.area() > CONTACT_AREA) throw "Undeclared casting breakout: " + feature.id + " " + face.id;
     }
     for (id in declared.keys()) {

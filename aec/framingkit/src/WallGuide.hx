@@ -29,7 +29,6 @@ struct GuideFixing {
 
 /** Wall-local review drawings. Fastener coordinates come from the connection audit. */
 class WallGuide {
-  public final plan:AssemblyPlan;
   public final host:AssemblyHost;
   public final wall:bimkit.core.Wall;
   public final members:Array<GuideMember> = [];
@@ -38,12 +37,11 @@ class WallGuide {
   public final elevation:Float;
   public private(set) var unlinked = 0;
 
-  public function new(plan:AssemblyPlan, id:String, ?level:String) {
-    this.plan = plan;
+  public function new(public final plan:AssemblyPlan, id:String, ?level:String) {
     final run = plan.frame.walls.find(r -> r.wall.id == id && (level == null || r.storey.id == level))
-      ?? throw new Exception('Unknown framed wall "$id"');
+      ?? throw Exception('Unknown framed wall "$id"');
     wall = run.wall;
-    host = plan.hosts.find(h -> h.id == id && h.level == run.storey.id) ?? throw new Exception("Missing kit host");
+    host = plan.hosts.find(h -> h.id == id && h.level == run.storey.id) ?? throw Exception("Missing kit host");
     datum = wall.vertical ? wall.bottom() : wall.left();
     elevation = run.storey.elevation;
     final participants:Map<String, Array<String>> = [];
@@ -55,7 +53,9 @@ class WallGuide {
     for (h in plan.hosts) {
       for (kit in h.kits) {
         for (i in 0...kit.pieces.length) {
-          final piece = kit.pieces[i], entry = piece.part.entry, m = entry.member;
+          final piece = kit.pieces[i];
+          final entry = piece.part.entry;
+          final m = entry.member;
           final tag = kit.tag(i);
           final step = h != host ? 5 : switch m.role {
             case "top-track", "bottom-track": 1;
@@ -63,7 +63,7 @@ class WallGuide {
             case "header", "sill": 3;
             default: 4;
           };
-          if (h == host) members.push(new GuideMember(tag, piece, step, kit.handling + " / " + kit.status()));
+          if (h == host) members.push(GuideMember(tag, piece, step, kit.handling + " / " + kit.status()));
           for (op in entry.operations) {
             final bore = op.bore;
             if (bore == null) {
@@ -79,13 +79,13 @@ class WallGuide {
         }
       }
     }
-    if (members.length == 0) throw new Exception("No scheduled members for " + id);
+    if (members.length == 0) throw Exception("No scheduled members for " + id);
     for (key => diameter in hole) {
-      final point = plan.checks.borePoint(key) ?? throw new Exception("Missing bore position " + key);
+      final point = plan.checks.borePoint(key) ?? throw Exception("Missing bore position " + key);
       final tags = participants.get(key) ?? [];
       final phase = phases.get(key) ?? 5;
       final group = anchors.exists(key) ? "Base" : phase == 5 ? "Interface" : "Frame";
-      fixings.push(new GuideFixing(key, group, anchors.get(key) ?? hardware.get(key) ?? "Review", tags,
+      fixings.push(GuideFixing(key, group, anchors.get(key) ?? hardware.get(key) ?? "Review", tags,
         group == "Frame" ? phase : 5, (wall.vertical ? point.y : point.x) - datum,
         wall.vertical ? wall.x - point.x : point.y - wall.y, point.z - elevation, diameter));
     }
@@ -102,7 +102,7 @@ class WallGuide {
   static function mm(value:Float):Float return value.roundTo(6);
 
   public function csv():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("revision,wall,ref,step,group,fastener,hardware,kit_tags,along_mm,across_mm,height_mm,bore_mm,checked\n");
     for (i in 0...fixings.length) {
       final f = fixings[i];
@@ -122,16 +122,20 @@ class WallGuide {
   }
 
   static function data(fields:Array<JsonField>):JsonValue return Object(JsonObject.of(fields));
-  static function text(name:String, value:String):JsonField return new JsonField(name, Text(value));
-  static function num(name:String, value:Float):JsonField return new JsonField(name, Number(mm(value)));
+  static function text(name:String, value:String):JsonField return JsonField(name, Text(value));
+  static function num(name:String, value:Float):JsonField return JsonField(name, Number(mm(value)));
 
   public function payload():JsonValue {
     final parts:Array<JsonValue> = [];
     for (item in members) {
-      final m = item.piece.part.entry.member, c = m.component, strap = m.strap;
+      final m = item.piece.part.entry.member;
+      final c = m.component;
+      final strap = m.strap;
       final outline:Array<JsonValue> = [];
       function point(x:Float, z:Float):Void outline.push(List([Number(mm(x)), Number(mm(z))]));
-      final a = c.along, b = a + c.width, top = c.base + c.height;
+      final a = c.along;
+      final b = a + c.width;
+      final top = c.base + c.height;
       if (strap != null) {
         for (u in [0.0, m.length]) {
           for (d in [-strap.width / 2, strap.width / 2]) {
@@ -162,14 +166,14 @@ class WallGuide {
         num("length", m.length),
         num("x", a),
         num("z", c.base),
-        new JsonField("path", List(outline))
+        JsonField("path", List(outline))
       ]));
     }
     final pins = [for (f in fixings) data([
       text("id", f.id),
       text("hardware", f.hardware),
       text("group", f.group),
-      new JsonField("tags", List([for (tag in f.tags) Text(tag)])),
+      JsonField("tags", List([for (tag in f.tags) Text(tag)])),
       num("x", f.along),
       num("y", f.across),
       num("z", f.height),
@@ -196,9 +200,9 @@ class WallGuide {
       num("errors", plan.checks.errors),
       num("reviews", plan.checks.reviews),
       num("unlinked", unlinked),
-      new JsonField("parts", List(parts)),
-      new JsonField("pins", List(pins)),
-      new JsonField("openings", List(openings))
+      JsonField("parts", List(parts)),
+      JsonField("pins", List(pins)),
+      JsonField("openings", List(openings))
     ]);
   }
 

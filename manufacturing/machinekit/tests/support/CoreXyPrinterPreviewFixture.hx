@@ -18,15 +18,15 @@ class CoreXyPrinterPreviewFixture {
 
   /** The printer printing the slicer's calibration cube (20 mm with a 6 mm hole through it) at its default infill: the slow dimensional check. */
   public static function cube():Bytes {
-    var printer = new CoreXyPrinterFixture();
-    var scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
+    final printer = CoreXyPrinterFixture();
+    final scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
     return withPrinting(scene, CoreXyPrinterJobFixture.calibrationCube(printer, 20.0, 0.15), printer);
   }
 
   /** The same block 4 mm tall and solid (20 layers): the regular dimensional check, a few minutes of printing. */
   public static function cubeShort():Bytes {
-    var printer = new CoreXyPrinterFixture();
-    var scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
+    final printer = CoreXyPrinterFixture();
+    final scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
     return withPrinting(scene, CoreXyPrinterJobFixture.calibrationCube(printer, 4.0, 1.0), printer);
   }
 
@@ -35,20 +35,20 @@ class CoreXyPrinterPreviewFixture {
    * prints: the slicer's small tab.
    */
   public static function printer():Bytes {
-    var printer = new CoreXyPrinterFixture();
-    var scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
+    final printer = CoreXyPrinterFixture();
+    final scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
     return withPrinting(scene, CoreXyPrinterJobFixture.smallTab(printer), printer);
   }
   /** Tune once from the complete physical travel range, then keep the kernel fixed through queued motion. */
   static function withPrinting(scene:materia.project.SceneArtifact.SceneArtifactData,
       job:materia.project.SceneArtifact.SceneArtifactPrinting,
       printer:CoreXyPrinterFixture):Bytes {
-    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var definition = scene.assemblyDefinition;
+    final physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "CoreXY printer preview has no assembly definition";
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition,
+    final model = cadbridge.AssemblySimulationBridge.toRobotModel(definition,
       physical, scene.assemblyState).model;
-    var motors = new Map<String, NemaStepper>();
+    final motors = Map<String, NemaStepper>();
     for (row in printer.components()) {
       if ((row.component is NemaStepper)) {
         motors.set(row.id,
@@ -63,17 +63,17 @@ class CoreXyPrinterPreviewFixture {
       0.1,
       physical.metresPerUnit,
       "printer commissioning; configuration-invariant Cartesian/extruder inertia");
-    var soft = robotkit.model.DriveLoads.of(model, null, ["x", "y"]);
-    var hard = robotkit.model.DriveLoads.stiffest(model, null, ["x", "y"]);
+    final soft = robotkit.model.DriveLoads.of(model, null, ["x", "y"]);
+    final hard = robotkit.model.DriveLoads.stiffest(model, null, ["x", "y"]);
     var damping = 1.0;
     for (coupling in model.couplings) {
       if (coupling.stiffness > 0.0) damping = Math.min(damping, coupling.dampingRatio);
     }
-    var shaping:Array<materia.project.SceneArtifact.SceneArtifactShaper> = [for (load in soft) {
-      var upper = [for (candidate in hard) if (candidate.axis == load.axis) candidate][0];
-      var lowerHz = Math.sqrt(load.stiffness / load.mass) / (2 * Math.PI),
-        upperHz = Math.sqrt(upper.stiffness / upper.mass) / (2 * Math.PI);
-      var shaper =
+    final shaping:Array<materia.project.SceneArtifact.SceneArtifactShaper> = [for (load in soft) {
+      final upper = [for (candidate in hard) if (candidate.axis == load.axis) candidate][0];
+      final lowerHz = Math.sqrt(load.stiffness / load.mass) / (2 * Math.PI);
+      final upperHz = Math.sqrt(upper.stiffness / upper.mass) / (2 * Math.PI);
+      final shaper =
         motionkit.trajectory.InputShaper.forFrequencyBand(motionkit.trajectory.InputShaper.InputShaperKind.EI,
         lowerHz,
         upperHz,
@@ -119,7 +119,7 @@ class CoreXyPrinterJobFixture {
    * demand 2 C gain over max(20 s, tau/4); once at target, fault after 10 s more than 15 C low.
    * Response and integral times are tau/20 and tau/8. Both heaters use this authored policy.
    */
-  public static final HEATER_POLICY = new machinekit.printing.HeaterControlPolicy({
+  public static final HEATER_POLICY = machinekit.printing.HeaterControlPolicy({
     responseTimeFraction: 1.0 / 20,
     integralTimeFraction: 1.0 / 8,
     maxDuty: 1.0,
@@ -133,31 +133,33 @@ class CoreXyPrinterJobFixture {
   });
 
   /** G-code E distances are lengths of the selected feedstock. */
-  static function gcodeController(printer:CoreXyPrinterFixture):CncController return new CncController(Printer,
+  static function gcodeController(printer:CoreXyPrinterFixture):CncController return CncController(Printer,
     null,
-    new cnckit.PrinterSettings(printer.printMaterial.filamentDiameter));
+    cnckit.PrinterSettings(printer.printMaterial.filamentDiameter));
 
   /** The slicer's `SmallTab` (10 x 10 x 1.2 mm, six layers) with its default settings. */
   public static function smallTab(printer:CoreXyPrinterFixture):SceneArtifactPrinting {
-    var sliced = Slicer.slice(TestParts.smallTab(), new SlicerSettings());
+    final sliced = Slicer.slice(TestParts.smallTab(), SlicerSettings());
     return job(printer, PrinterWriter.write(sliced.program, gcodeController(printer), Klipper));
   }
 
   /** The slicer's calibration block (20 mm square, `height` millimetres tall, with a 6 mm hole through it) at infill `density`. */
   public static function calibrationCube(printer:CoreXyPrinterFixture, height:Float,
       density:Float):SceneArtifactPrinting {
-    var settings = new SlicerSettings();
+    final settings = SlicerSettings();
     settings.infillDensity = density;
-    var sliced = Slicer.slice(TestParts.calibrationCube(height), settings);
+    final sliced = Slicer.slice(TestParts.calibrationCube(height), settings);
     return job(printer, PrinterWriter.write(sliced.program, gcodeController(printer), Klipper));
   }
 
   /** `source` (printer G-code in machine coordinates) as a job on this printer. */
   public static function job(printer:CoreXyPrinterFixture, source:String):SceneArtifactPrinting {
     // The heaters are the printer's own parts, not new ones: a part changed in the printer changes the job.
-    var hotend = printer.hotend.spec, cartridge = printer.cartridge, thermistor = printer.hotendThermistor;
-    var material = printer.printMaterial;
-    var hotendHeater = heater(printer.thermistorInput,
+    final hotend = printer.hotend.spec;
+    final cartridge = printer.cartridge;
+    final thermistor = printer.hotendThermistor;
+    final material = printer.printMaterial;
+    final hotendHeater = heater(printer.thermistorInput,
       "hotend",
       "thermistor",
       CoreXyPrinterFixture.HOTEND_THERMISTOR_CHANNEL,
@@ -169,8 +171,8 @@ class CoreXyPrinterJobFixture {
       hotend.lossCoefficient,
       hotend.fanLossCoefficient,
       Math.min(hotend.maxTemperature, Math.min(cartridge.spec.maxTemperature, thermistor.spec.maxTemperature)) - 10.0);
-    var bed = printer.bed.spec;
-    var bedHeater = heater(printer.thermistorInput,
+    final bed = printer.bed.spec;
+    final bedHeater = heater(printer.thermistorInput,
       "bed",
       "bedThermistor",
       CoreXyPrinterFixture.BED_THERMISTOR_CHANNEL,
@@ -216,7 +218,7 @@ class CoreXyPrinterJobFixture {
       fanLoss:Float,
       maxTemperature:Float):SceneArtifactHeater {
     frontEnd.inputName(slot); // Validate the job slot against the actual wired front end.
-    var control = HEATER_POLICY.settings(capacity, power, loss);
+    final control = HEATER_POLICY.settings(capacity, power, loss);
     return {
       name: name,
       sensor: name,

@@ -50,7 +50,7 @@ class SteelEdit {
         {name: "steelPreset", value: Json.print(Text(profile))},
         {name: "studSpacing", value: spacing + "mm"}
       ]) {
-        final target = doc.byId(key) ?? throw new Exception("Missing framing target");
+        final target = doc.byId(key) ?? throw Exception("Missing framing target");
         final field = target.field(item.name);
         if (field != null) {
           switch field.expression {
@@ -99,7 +99,7 @@ class SteelEdit {
       final moved = try plan.setLength(existing.id, "along", along);
       if (existing.spacing != null) return Ok(moved);
       // Placing the stud again confirms which one an older override means.
-      final placed = moved.binding.document.byId(existing.id) ?? throw new Exception("Missing adjustment");
+      final placed = moved.binding.document.byId(existing.id) ?? throw Exception("Missing adjustment");
       return switch moved.binding.document.setField(placed, "spacing", w.studSpacing + "mm") {
         case Ok(doc): FramingPipeline.load(doc.source);
         case Err(problem): Err(problem.message);
@@ -115,7 +115,7 @@ class SteelEdit {
     final w = try wall(plan, id);
     final change = w.studOverrides.find(o -> o.member == member && o.along != null);
     if (change == null) return Err("Stud already follows the layout");
-    final block = plan.binding.document.byId(change.id) ?? throw new Exception("Missing adjustment");
+    final block = plan.binding.document.byId(change.id) ?? throw Exception("Missing adjustment");
     return FramingPipeline.resolve(try plan.binding.restructure([Delete(block)]));
   }
 }

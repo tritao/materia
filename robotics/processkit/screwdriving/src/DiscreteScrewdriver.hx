@@ -7,7 +7,6 @@ import std.Int64;
 /** Discrete controller outputs with fresh measured feedback and explicit readiness.
     A latched link/acquisition fault requires a new device owner; it cannot restart itself. */
 class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFeedback implements ScrewdriverDeviceControl implements PolledScrewdriverDevice implements std.Disposable {
-  final io:ScrewdriverIo;
   final profile:ScrewdriverIoProfile;
   var latest:ScrewdriverReading = ScrewdriverSensor.idle();
   var sequence:Int64 = Int64.ofInt(0);
@@ -25,9 +24,8 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
   var fault:Null<String> = null;
   var lastInputs:Array<Bool> = [];
   var lastValues:Array<Float> = [];
-  public function new(io:ScrewdriverIo, profile:ScrewdriverIoProfile) {
+  public function new(final io:ScrewdriverIo, profile:ScrewdriverIoProfile) {
     if (io == null || profile == null) throw "Discrete screwdriver needs I/O and a commissioned profile";
-    this.io = io;
     this.profile = profile.copy();
     safe();
   }
@@ -64,7 +62,7 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
       || running || reversing) {
       throw "Discrete screwdriver selection requires stopped, healthy outputs";
     }
-    var code = profile.code(slot);
+    final code = profile.code(slot);
     for (i in 0...profile.programBits.length) io.write(profile.programBits[i], (code & (1 << i)) != 0);
     this.slot = slot;
     selectedAfter = sequence;
@@ -123,7 +121,7 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
       if (!Math.isFinite(now) || now < 0 || now < lastNow) throw "Discrete screwdriver owner clock moved backwards";
       lastNow = now;
       if (firstPoll < 0) firstPoll = now;
-      var sample = io.sample();
+      final sample = io.sample();
       if (sample != null) {
         if (sample.selectedProgramCode < 0
           || sample.selectedProgramCode >= (1 << profile.programBits.length) || sample.clockId != profile.clockId
@@ -147,8 +145,9 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
               throw 'Discrete screwdriver acquisition is missing input $pin';
             }
           }
-          var value = ScrewdriverSensor.reading(sample.values);
-          var ok = sample.inputs[profile.ok], nok = sample.inputs[profile.nok];
+          final value = ScrewdriverSensor.reading(sample.values);
+          final ok = sample.inputs[profile.ok];
+          final nok = sample.inputs[profile.nok];
           if ((ok && nok) || ok != (value.result == ScrewdriverContract.OK)
             || nok != (value.result > ScrewdriverContract.OK) || ((ok || nok) && value.phase
             != ScrewdriverContract.COMPLETE)) {

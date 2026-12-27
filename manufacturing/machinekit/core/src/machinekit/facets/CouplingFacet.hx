@@ -44,13 +44,13 @@ struct CouplingFacet {
     if (boreDiameter != null) fields.set("boreDiameter", FacetCodec.lengthValue(boreDiameter));
     if (maxTorque != null) fields.set("maxTorque", FacetCodec.torqueValue(maxTorque));
     if (maxSpeed != null) fields.set("maxSpeed", FacetCodec.rpmValue(maxSpeed));
-    return new BlueprintFacet(KIND, fields);
+    return BlueprintFacet(KIND, fields);
   }
 
   public static function fromFacet(facet:BlueprintFacet):Result<CouplingFacet, String> {
     _ = try FacetCodec.requireKind(facet, KIND);
     final f = facet.fields;
-    final decoded = new CouplingFacet(try FacetCodec.requireText(f, "key"),
+    final decoded = CouplingFacet(try FacetCodec.requireText(f, "key"),
       try FacetCodec.requireText(f, "connector"), try FacetCodec.optionalLength(f, "boreDiameter"),
       try FacetCodec.optionalTorque(f, "maxTorque"), try FacetCodec.optionalRpm(f, "maxSpeed"));
     _ = try decoded.validate();

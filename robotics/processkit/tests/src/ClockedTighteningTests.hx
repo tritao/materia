@@ -17,7 +17,7 @@ class ClockedTighteningTests {
   }
 
   static function sample(mode:String, start:Bool = false, radialErrorMm:Float = 0.0,
-      angle:Float = 0.0):TighteningInput return new TighteningInput(screwPresent: true,
+      angle:Float = 0.0):TighteningInput return TighteningInput(screwPresent: true,
     vacuum: true,
     start:,
     angle:,
@@ -29,7 +29,7 @@ class ClockedTighteningTests {
 
   public static function run():Void {
     for (mode in ["nominal", "damaged", "angle", "stripped", "unseated"]) {
-      var program = new TighteningProgram({
+      final program = TighteningProgram({
         runDownSpeed: 10,
         finalSpeed: 1,
         targetTorque: 0.1,
@@ -41,7 +41,7 @@ class ClockedTighteningTests {
         minimumStroke: 1,
         maximumStroke: 3
       });
-      var joint = {
+      final joint = {
         leadMm: 1.0,
         runDownMm: 2.0,
         leadInMm: 0.1,
@@ -51,9 +51,9 @@ class ClockedTighteningTests {
         stiffnessNmPerRad: 1.0,
         stripTorque: mode == "stripped" ? 0.03 : 1.0
       };
-      var model = new TighteningModel(program, joint);
+      final model = TighteningModel(program, joint);
       var attached = 0;
-      var process = new ClockedTighteningProcess(model, 1, sample(mode), () -> attached++);
+      final process = ClockedTighteningProcess(model, 1, sample(mode), () -> attached++);
       rejects(() -> process.selectProgram(2), "Clocked process cannot change its engaged joint program");
       process.selectProgram(1);
       rejects(() -> process.reverse(true), "Clocked process refuses direct backout");
@@ -63,7 +63,7 @@ class ClockedTighteningTests {
         process.update(0.01);
         if (process.reading().result != ScrewdriverContract.NONE) break;
       }
-      var expected = switch mode {
+      final expected = switch mode {
         case "nominal": ScrewdriverContract.OK;
         case "damaged": ScrewdriverContract.CROSS_THREAD;
         case "angle": ScrewdriverContract.ANGLE_OUT_OF_WINDOW;
@@ -91,7 +91,7 @@ class ClockedTighteningTests {
       }
     }
 
-    var program = new TighteningProgram({
+    final program = TighteningProgram({
       runDownSpeed: 10,
       finalSpeed: 1,
       targetTorque: 0.1,
@@ -103,7 +103,7 @@ class ClockedTighteningTests {
       minimumStroke: 1,
       maximumStroke: 3
     });
-    var joint = {
+    final joint = {
       leadMm: 1.0,
       runDownMm: 2.0,
       leadInMm: 0.1,
@@ -113,14 +113,14 @@ class ClockedTighteningTests {
       stiffnessNmPerRad: 1.0,
       stripTorque: 1.0
     };
-    var badSample = sample("nominal", start: true);
-    rejects(() -> new ClockedTighteningProcess(new TighteningModel(program, joint), 1, badSample, () -> {}),
+    final badSample = sample("nominal", start: true);
+    rejects(() -> ClockedTighteningProcess(TighteningModel(program, joint), 1, badSample, () -> {}),
       "Handoff requires a stopped engagement sample");
-    var nanSample = sample("nominal", radialErrorMm: Math.NaN);
-    rejects(() -> new ClockedTighteningProcess(new TighteningModel(program, joint), 1, nanSample, () -> {}),
+    final nanSample = sample("nominal", radialErrorMm: Math.NaN);
+    rejects(() -> ClockedTighteningProcess(TighteningModel(program, joint), 1, nanSample, () -> {}),
       "Handoff rejects nonfinite geometry");
-    var mismatchSample = sample("nominal", angle: 0.5);
-    rejects(() -> new ClockedTighteningProcess(new TighteningModel(program, joint), 1, mismatchSample, () -> {}),
+    final mismatchSample = sample("nominal", angle: 0.5);
+    rejects(() -> ClockedTighteningProcess(TighteningModel(program, joint), 1, mismatchSample, () -> {}),
       "Handoff rejects mismatched model angle");
 
     println("Clocked tightening process: nominal attachment, faults, guards and cancellation passed.");

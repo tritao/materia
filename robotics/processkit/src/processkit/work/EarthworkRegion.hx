@@ -9,17 +9,13 @@ import spatialkit.Vec2;
  * and the grade tolerance a vertex must be within to count as "at grade".
  */
 class EarthworkRegion {
-  public final id:String;
-  public final existing:HeightMap;
-  public final design:HeightMap;
   public final exclusions:Array<Polygon2>;
-  public final gradeTolerance:Float;
 
-  public function new(id:String,
-      existing:HeightMap,
-      design:HeightMap,
+  public function new(public final id:String,
+      public final existing:HeightMap,
+      public final design:HeightMap,
       ?exclusions:Array<Polygon2>,
-      gradeTolerance:Float = 0.02) {
+      public final gradeTolerance:Float = 0.02) {
     if (id == null || id == "") throw "Earthwork region requires a non-empty id";
     if (existing == null || design == null) throw "Earthwork region requires existing and design height maps";
     HeightMap.ensureSameGrid(existing, design);
@@ -27,11 +23,7 @@ class EarthworkRegion {
       || gradeTolerance < 0.0) {
       throw "Earthwork region grade tolerance must be finite and non-negative";
     }
-    this.id = id;
-    this.existing = existing;
-    this.design = design;
     this.exclusions = exclusions?.copy() ?? [];
-    this.gradeTolerance = gradeTolerance;
   }
 
   /** Signed cut (positive)/fill (negative) still required at a grid vertex to reach design grade. */
@@ -39,7 +31,7 @@ class EarthworkRegion {
 
   public function isExcludedAt(col:Int, row:Int):Bool {
     if (exclusions.length == 0) return false;
-    var point = new Vec2(existing.worldX(col), existing.worldY(row));
+    final point = Vec2(existing.worldX(col), existing.worldY(row));
     for (exclusion in exclusions) {
       if (exclusion.contains(point)) return true;
     }
@@ -54,7 +46,7 @@ class EarthworkRegion {
 
   /** Fraction of grid vertices (excluded ones count as at grade) currently at grade. */
   public function gradeFraction():Float {
-    var total = existing.columns * existing.rows;
+    final total = existing.columns * existing.rows;
     var atGrade = 0;
     for (row in 0...existing.rows) {
       for (col in 0...existing.columns) {
@@ -71,8 +63,8 @@ class EarthworkRegion {
     for (row in 0...existing.rows) {
       for (col in 0...existing.columns) {
         if (isExcludedAt(col, row)) continue;
-        var delta = deltaAt(col, row);
-        var magnitude = Math.abs(delta);
+        final delta = deltaAt(col, row);
+        final magnitude = Math.abs(delta);
         if (magnitude > gradeTolerance && magnitude > bestMagnitude) {
           bestMagnitude = magnitude;
           best = {col: col, row: row, delta: delta};

@@ -44,52 +44,52 @@ import std.bytes.Bytes;
 @:access(toolpathkit.motion.CncProgramPlayer)
 class CoreProjectSourceTests {
   static function checkCoupling(backend:Int):Void {
-    var model = new RobotModel("coupled assembly probe");
-    var base = model.addLink(new Link("base"));
-    var sourceLink = model.addLink(new Link("source"));
-    var targetLink = model.addLink(new Link("target"));
-    var source = model.addJoint(new Joint("source", JointType.Revolute, base, sourceLink));
-    var target = model.addJoint(new Joint("target", JointType.Revolute, base, targetLink));
-    source.limits = new JointLimits(-2, 2);
-    target.limits = new JointLimits(-2, 2);
-    model.addCoupling(new JointCoupling("gears", source.id, target.id, -2.0, 0.0));
-    var simulationHarness = new SimulationHarness(0.01, 1, backend);
+    final model = RobotModel("coupled assembly probe");
+    final base = model.addLink(Link("base"));
+    final sourceLink = model.addLink(Link("source"));
+    final targetLink = model.addLink(Link("target"));
+    final source = model.addJoint(Joint("source", JointType.Revolute, base, sourceLink));
+    final target = model.addJoint(Joint("target", JointType.Revolute, base, targetLink));
+    source.limits = JointLimits(-2, 2);
+    target.limits = JointLimits(-2, 2);
+    model.addCoupling(JointCoupling("gears", source.id, target.id, -2.0, 0.0));
+    final simulationHarness = SimulationHarness(0.01, 1, backend);
 
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()));
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()));
     runtime.submitPosition(0, 0.3, 1);
     for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
-    var q = runtime.snapshot().q;
+    final q = runtime.snapshot().q;
     check(Math.abs(q.get(0)) > 0.1 && Math.abs(q.get(1) + 2.0 * q.get(0)) < (backend == 0 ? 1e-9 : 0.02),
       'joint coupling tracks on backend $backend: ${q.get(0)}, ${q.get(1)}');
     simulationHarness.dispose();
   }
 
   static function checkLinkCollision(backend:Int, enabled:Bool):Void {
-    var model = new RobotModel("generated part collision probe");
-    model.addLink(new Link("part"));
+    final model = RobotModel("generated part collision probe");
+    model.addLink(Link("part"));
     model.collisionApproximation = robotkit.model.CollisionApproximation.None;
-    var simulationHarness = new SimulationHarness(0.01, 1, backend);
+    final simulationHarness = SimulationHarness(0.01, 1, backend);
 
-    var simulation = simulationHarness.simulation;
-    simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
+    final simulation = simulationHarness.simulation;
+    simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()),
       [0.0, 0.0, 0.0],
       [0.0, 0.0, 0.0, 1.0],
       null,
       [enabled ? [0.5, 0.5, 0.5] : null]);
-    var box = simulationHarness.spawnBox([0.0, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
+    final box = simulationHarness.spawnBox([0.0, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
     for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
-    var height = simulationHarness.objectPose(box).position[2];
+    final height = simulationHarness.objectPose(box).position[2];
     check(enabled ? height > 0.5 : (backend == 1 ? height < 0.25 : height < -1.0),
       'link collision ${enabled ? "on" : "off"} on backend $backend: $height');
     simulationHarness.dispose();
   }
 
   static function checkHullCollision(backend:Int, enabled:Bool):Void {
-    var model = new RobotModel("convex link collision probe");
-    model.addLink(new Link("part"));
+    final model = RobotModel("convex link collision probe");
+    model.addLink(Link("part"));
     model.collisionApproximation = robotkit.model.CollisionApproximation.None;
-    var vertices:Array<Float> = [];
+    final vertices:Array<Float> = [];
     for (index in 0...8) {
       vertices.push((index & 1) == 0 ? -0.5 : 0.5);
       vertices.push((index & 2) == 0 ? -0.5 : 0.5);
@@ -97,39 +97,39 @@ class CoreProjectSourceTests {
     }
     if (enabled) {
       model.links[0]
-        .collisionShapes.push(new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(vertices)));
+        .collisionShapes.push(robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(vertices)));
     }
-    var simulationHarness = new SimulationHarness(0.01, 1, backend);
+    final simulationHarness = SimulationHarness(0.01, 1, backend);
 
-    var simulation = simulationHarness.simulation;
-    simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
+    final simulation = simulationHarness.simulation;
+    simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()),
       [0.0, 0.0, 0.0],
       [0.0, 0.0, 0.0, 1.0]);
-    var box = simulationHarness.spawnBox([0.0, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
+    final box = simulationHarness.spawnBox([0.0, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
     for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
-    var height = simulationHarness.objectPose(box).position[2];
+    final height = simulationHarness.objectPose(box).position[2];
     check(enabled ? height > 0.5 : (backend == 1 ? height < 0.25 : height < -1.0),
       'hull link collision ${enabled ? "on" : "off"} on backend $backend: $height');
     simulationHarness.dispose();
   }
 
   static function checkWedgeContact():Void {
-    var model = new RobotModel("wedge hull probe");
-    model.addLink(new Link("wedge"));
+    final model = RobotModel("wedge hull probe");
+    model.addLink(Link("wedge"));
     model.collisionApproximation = robotkit.model.CollisionApproximation.None;
-    var wedge = [-0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5];
+    final wedge = [-0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5];
     model.links[0].collisionShapes
-      .push(new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(wedge)));
+      .push(robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(wedge)));
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
-      var simulationHarness = new SimulationHarness(0.01, 1, backend);
+      final simulationHarness = SimulationHarness(0.01, 1, backend);
 
-      var simulation = simulationHarness.simulation;
-      simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
+      final simulation = simulationHarness.simulation;
+      simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()),
         [0.0, 0.0, 0.0],
         [0.0, 0.0, 0.0, 1.0]);
-      var box = simulationHarness.spawnBox([0.35, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
+      final box = simulationHarness.spawnBox([0.35, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
       for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
-      var height = simulationHarness.objectPose(box).position[2];
+      final height = simulationHarness.objectPose(box).position[2];
       check(backend == ApplicationSimulation.DETERMINISTIC ? height > 0.5 : height < 0.5,
         'wedge contact differs from its bounding box on backend $backend: $height');
       simulationHarness.dispose();
@@ -139,8 +139,10 @@ class CoreProjectSourceTests {
   static function checkMachinePartHullCollision(vertices:Array<Float>, scale:Float):Void {
     check(vertices != null && vertices.length >= 12 && vertices.length % 3 == 0,
       "MachineKit part provides a collision hull");
-    var count = (vertices.length / 3).toInt();
-    var centerX = 0.0, centerY = 0.0, bottom = Math.POSITIVE_INFINITY;
+    final count = (vertices.length / 3).toInt();
+    var centerX = 0.0;
+    var centerY = 0.0;
+    var bottom = Math.POSITIVE_INFINITY;
     for (index in 0...count) {
       centerX += vertices[index * 3];
       centerY += vertices[index * 3 + 1];
@@ -148,32 +150,32 @@ class CoreProjectSourceTests {
     }
     centerX /= count;
     centerY /= count;
-    var hull:Array<Float> = [];
+    final hull:Array<Float> = [];
     var top = Math.NEGATIVE_INFINITY;
     for (index in 0...count) {
       hull.push((vertices[index * 3] - centerX) * scale);
       hull.push((vertices[index * 3 + 1] - centerY) * scale);
-      var z = 1.0 + (vertices[index * 3 + 2] - bottom) * scale;
+      final z = 1.0 + (vertices[index * 3 + 2] - bottom) * scale;
       hull.push(z);
       top = Math.max(top, z);
     }
-    var model = new RobotModel("MachineKit part hull probe");
-    model.addLink(new Link("part"));
+    final model = RobotModel("MachineKit part hull probe");
+    model.addLink(Link("part"));
     model.collisionApproximation = robotkit.model.CollisionApproximation.None;
     for (backend in [ApplicationSimulation.DETERMINISTIC,
       ApplicationSimulation.MUJOCO]) {
       for (enabled in [true, false]) {
         model.links[0].collisionShapes = enabled
-          ? [new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(hull))] : [];
-        var simulationHarness = new SimulationHarness(0.01, 1, backend);
+          ? [robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(hull))] : [];
+        final simulationHarness = SimulationHarness(0.01, 1, backend);
 
-        var simulation = simulationHarness.simulation;
-        simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
+        final simulation = simulationHarness.simulation;
+        simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()),
           [0.0, 0.0, 0.0],
           [0.0, 0.0, 0.0, 1.0]);
-        var box = simulationHarness.spawnBox([0.0, 0.0, top + 0.5], [0.05, 0.05, 0.05], true, 1.0);
+        final box = simulationHarness.spawnBox([0.0, 0.0, top + 0.5], [0.05, 0.05, 0.05], true, 1.0);
         for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
-        var height = simulationHarness.objectPose(box).position[2];
+        final height = simulationHarness.objectPose(box).position[2];
         check(enabled ? height > 0.8 : (backend == ApplicationSimulation.MUJOCO ? height < 0.25 : height < 0.0),
           'MachineKit part collision ${enabled ? "on" : "off"} on backend $backend: $height');
         simulationHarness.dispose();
@@ -182,21 +184,21 @@ class CoreProjectSourceTests {
   }
 
   public static function checkBackgroundLaunch(root:String):Void {
-    var manifest =
+    final manifest =
       std.fs.Files.canonical(root
       + "/app/tests/fixtures/project-variants/materia.mission.project.hxon").unwrap().toString();
     // Each editor keeps its layout in a file of its own: the user's saved workspace neither shapes the test nor is changed by it.
-    var workspace =
+    final workspace =
       std.process.Environment.temporaryDirectory().join("materia-background-launch-"
       + std.process.Environment.id()).toString();
-    var editor = new ReferenceEditorApp(null, workspace + "-1.json");
+    final editor = ReferenceEditorApp(null, workspace + "-1.json");
     check(!editor.openingProject() && editor.scene.items().length == 0, "an editor starts with an empty scene");
     editor.openProjectInBackground(manifest);
     check(editor.openingProject() && editor.scene.items().length == 0,
       "a launch project is queued and nothing is built before the first frame");
     // A launch with a project goes straight to the model; the Start page (transient) stays closed.
     check(!editor.workspace.isOpen("start"), "a launch project does not open the Start page");
-    var deadline = std.time.Clock.unixTime() + 600.0;
+    final deadline = std.time.Clock.unixTime() + 600.0;
     while (editor.openingProject() && std.time.Clock.unixTime() < deadline) {
       editor.tick();
       std.time.Clock.sleep(0.01);
@@ -206,10 +208,10 @@ class CoreProjectSourceTests {
       "tick() opens the launch project once its build ends");
     check(editor.session.missions != null, "the launch project brings its mission");
     editor.dispose();
-    var missing = new ReferenceEditorApp(null, workspace + "-2.json");
+    final missing = ReferenceEditorApp(null, workspace + "-2.json");
     missing.openProjectInBackground(std.fs.Files.canonical(root).unwrap().toString()
       + "/no-such-project/materia.project.hxon");
-    var failedBy = std.time.Clock.unixTime() + 60.0;
+    final failedBy = std.time.Clock.unixTime() + 60.0;
     while (missing.openingProject() && std.time.Clock.unixTime() < failedBy) {
       missing.tick();
       std.time.Clock.sleep(0.01);
@@ -223,30 +225,30 @@ class CoreProjectSourceTests {
   }
 
   static function checkJointMotionPolicy():Void {
-    var policy = new JointMotionPolicy(3.0, 12.0, 0.4, 1.5);
-    var mechanical = new JointLimits(-1.0, 1.0, 0.7, 10.0, 0.2);
-    var rotary = policy.rates(JointType.Revolute, mechanical);
-    var linear = policy.rates(JointType.Prismatic, mechanical);
+    final policy = JointMotionPolicy(3.0, 12.0, 0.4, 1.5);
+    final mechanical = JointLimits(-1.0, 1.0, 0.7, 10.0, 0.2);
+    final rotary = policy.rates(JointType.Revolute, mechanical);
+    final linear = policy.rates(JointType.Prismatic, mechanical);
     if (rotary.velocity != 0.7
       || rotary.acceleration != 0.2 || rotary.jerk != 12.0 || linear.acceleration != 0.2 || linear.jerk
       != 1.5) {
       throw "Joint-motion policy must respect hardware caps and distinguish angular from linear rates";
     }
-    var withoutAcceleration = new JointLimits(-1.0, 1.0, 0.7);
+    final withoutAcceleration = JointLimits(-1.0, 1.0, 0.7);
     if (policy.rates(JointType.Revolute, withoutAcceleration).acceleration != 3.0 || policy.rates(JointType.Prismatic,
       withoutAcceleration).acceleration != 0.4) {
       throw "Unrated acceleration must use the explicit requested motion policy";
     }
     var zeroRejected = false;
     try {
-      policy.rates(JointType.Revolute, new JointLimits(-1.0, 1.0, 0.7, 10.0, 0.0));
+      policy.rates(JointType.Revolute, JointLimits(-1.0, 1.0, 0.7, 10.0, 0.0));
     } catch (_:Exception) {
       zeroRejected = true;
     }
     if (!zeroRejected) throw "A zero hardware acceleration cap must forbid motion";
     var missingRejected = false;
     try {
-      policy.rates(JointType.Revolute, new JointLimits(-1.0, 1.0));
+      policy.rates(JointType.Revolute, JointLimits(-1.0, 1.0));
     } catch (_:Exception) {
       missingRejected = true;
     }
@@ -258,11 +260,11 @@ class CoreProjectSourceTests {
     checkJointMotionPolicy();
     // Four joints and two segments distinguish per-joint stopping limits from
     // per-segment storage, including the constructor's default path.
-    var stationary = [0.0, 0.0, 0.0, 0.0];
-    var shortPlan = [for (i in 0...2) new TrajectorySegment(Int64.ofInt(i * 100000000),
+    final stationary = [0.0, 0.0, 0.0, 0.0];
+    final shortPlan = [for (i in 0...2) TrajectorySegment(Int64.ofInt(i * 100000000),
       Int64.ofInt(100000000),
       [for (_ in stationary) [0.0]])];
-    var defaultStops = new ExecutionPlanSubmission(Int64.ofInt(1),
+    final defaultStops = ExecutionPlanSubmission(Int64.ofInt(1),
       Int64.ofInt(1),
       Int64.ofInt(0),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
@@ -272,7 +274,7 @@ class CoreProjectSourceTests {
       shortPlan);
     check(defaultStops.controlAcceleration.length == 4,
       "default stopping acceleration has one entry per joint, independent of segment count");
-    var explicitStops = new ExecutionPlanSubmission(Int64.ofInt(2),
+    final explicitStops = ExecutionPlanSubmission(Int64.ofInt(2),
       Int64.ofInt(1),
       Int64.ofInt(0),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
@@ -292,13 +294,13 @@ class CoreProjectSourceTests {
       [1.0, 2.0, 3.0, 4.0]);
     check(explicitStops.controlAcceleration.get(3) == 4.0,
       "explicit stopping acceleration accepts all four joints in a two-segment plan");
-    var flat = Bytes.alloc(4 * 24);
+    final flat = Bytes.alloc(4 * 24);
     for (index in 0...4) {
       flat.setDouble(index * 24, (index & 1) == 0 ? 0.0 : 2.0);
       flat.setDouble(index * 24 + 8, (index & 2) == 0 ? 0.0 : 1.0);
       flat.setDouble(index * 24 + 16, 0.0);
     }
-    var flatHull = spatialkit.ConvexHullVertices.safeFromMesh(flat, 4, 0.5);
+    final flatHull = spatialkit.ConvexHullVertices.safeFromMesh(flat, 4, 0.5);
     check(flatHull.warning != null
       && flatHull.vertices.length == 24 && flatHull.vertices[2] == -0.25 && flatHull.vertices[14] == 0.25,
       "flat collision part uses a 0.5-unit thickened box with a warning");
@@ -313,17 +315,18 @@ class CoreProjectSourceTests {
     checkHullCollision(1, true);
     checkHullCollision(1, false);
     checkWedgeContact();
-    var manifest =
+    final manifest =
       std.fs.Files.canonical(root + "/core/cadkit/examples/modeling/materia.project.hxon").unwrap().toString();
-    var machineManifest =
+    final machineManifest =
       std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/materia.project.hxon").unwrap().toString();
-    var requirement = MateriaProjectRunner.executionRequirement(machineManifest);
+    final requirement = MateriaProjectRunner.executionRequirement(machineManifest);
     check(requirement.kind == "requires-project-code"
       && requirement.projectPath == std.fs.Files.canonical(machineManifest).unwrap().toString()
       && requirement.module != "",
       "project inspection identifies executable generator code without running it");
-    var machineScene = MateriaProjectRunner.loadProject(machineManifest);
-    var hasAluminium = false, hasSteel = false;
+    final machineScene = MateriaProjectRunner.loadProject(machineManifest);
+    var hasAluminium = false;
+    var hasSteel = false;
     for (part in machineScene.objects) {
       check(part.mass > 0.000001 && Math.abs(part.mass - 1.0) > 0.000001,
         "generated part mass comes from volume and material density");
@@ -340,23 +343,24 @@ class CoreProjectSourceTests {
     }
     checkMachinePartHullCollision(Present.of(machineScene.physical.parts[0].collisionHull),
       machineScene.physical.metresPerUnit);
-    var machineDefinition:AssemblyDefinition = cast(Present.of(machineScene.assemblyDefinition), AssemblyDefinition);
+    final machineDefinition:AssemblyDefinition = cast(Present.of(machineScene.assemblyDefinition), AssemblyDefinition);
     if (machineDefinition != null) {
-      var translated = AssemblySimulationBridge.toRobotModel(machineDefinition, machineScene.physical);
+      final translated = AssemblySimulationBridge.toRobotModel(machineDefinition, machineScene.physical);
       // Parts share their rigid body's link, so the links carry every part's material-derived mass,
       // plus the root link's 1 g placeholder.
-      var parts = 0.0, links = 0.0;
+      var parts = 0.0;
+      var links = 0.0;
       for (occurrence in machineDefinition.occurrences) {
-        var record = [for (item in machineScene.objects) if (item.id == "project:" + occurrence.id) item][0];
+        final record = [for (item in machineScene.objects) if (item.id == "project:" + occurrence.id) item][0];
         parts += record.mass;
       }
       for (link in translated.model.links) links += link.mass;
       check(Math.abs(links - 0.001 - parts) < 1e-6,
         'assembly links keep the parts\' material-derived mass ($links, $parts)');
     }
-    var machineSession = new ProjectDocumentSession(false);
-    var machineWorld = new RobotWorld();
-    var machineSimulation = new ApplicationSimulation(machineWorld);
+    final machineSession = ProjectDocumentSession(false);
+    final machineWorld = RobotWorld();
+    final machineSimulation = ApplicationSimulation(machineWorld);
     machineSession.openGeneratedScene(machineScene.objects,
       machineManifest,
       machineScene.geometryBySnapshot,
@@ -370,7 +374,7 @@ class CoreProjectSourceTests {
       "generated assembly starts without an unrelated sensor robot");
     check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
       "generated assembly builds in the shared simulation: " + machineSimulation.error);
-    var machineAssemblyId = machineDefinition.id;
+    final machineAssemblyId = machineDefinition.id;
     check(machineSimulation.simulatedRobotIds().length == 1
       && machineSimulation.simulatedRobotIds()[0] == "assembly:" + machineAssemblyId,
       "assembly-only document attaches its simulated robot");
@@ -379,8 +383,8 @@ class CoreProjectSourceTests {
     check(!machineSimulation.pending(machineSession.sensors, machineSession.scene),
       "generated part name and visibility leave the physics configuration current");
     machineSession.scene.select(machineScene.objects[0].id);
-    var massProperty = [for (item in machineSession.scene.properties()) if (item.id.endsWith(":mass")) item][0];
-    var massEdit = new PropertyBinding(massProperty,
+    final massProperty = [for (item in machineSession.scene.properties()) if (item.id.endsWith(":mass")) item][0];
+    final massEdit = PropertyBinding(massProperty,
       machineSession.scene.context()).apply(PropertyValue.Float(machineScene.objects[0].mass * 1.1));
     check(massEdit.isApplied(), "generated part mass edit applies: " + massEdit);
     check(machineSimulation.pending(machineSession.sensors, machineSession.scene),
@@ -394,22 +398,22 @@ class CoreProjectSourceTests {
     check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
       "updated assembly placement rebuilds: " + machineSimulation.error);
     machineSimulation.step();
-    var runningFrame = machineSimulation.capturePresentationSnapshot();
+    final runningFrame = machineSimulation.capturePresentationSnapshot();
     check([for (pose in runningFrame.environment) if (pose.id == machineScene.objects[0].id) pose].length == 1,
       "stepped assembly publishes generated-part poses for the viewport");
     check(machineSimulation.reset(), "assembly simulation resets");
-    var resetFrame = machineSimulation.capturePresentationSnapshot();
+    final resetFrame = machineSimulation.capturePresentationSnapshot();
     check([for (pose in resetFrame.environment) if (pose.id == machineScene.objects[0].id) pose].length == 0,
       "reset returns generated parts to the saved editor pose");
     machineSimulation.start();
-    var applied = machineSimulation.appliedRevision;
+    final applied = machineSimulation.appliedRevision;
     machineScene.physical.parts[0].volume = -1;
     check(!machineSimulation.rebuild(machineSession.sensors, machineSession.scene,
       machineSession) && machineSimulation.appliedRevision == applied && machineSimulation.isRunning(),
       "failed assembly bridge preserves the running simulation");
     machineScene.physical.parts[0].volume = Math.abs(machineScene.physical.parts[0].volume);
     // A moving joint, so its copy is a real closure: a fixed one inside one rigid body is redundant and dropped.
-    var edge = machineDefinition.joints.filter(joint -> joint.type
+    final edge = machineDefinition.joints.filter(joint -> joint.type
       != materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed)[0];
     machineDefinition.joints.push({
       id: "test-closure",
@@ -423,7 +427,7 @@ class CoreProjectSourceTests {
       limits: edge.limits,
       defaultValue: edge.defaultValue
     });
-    var closureRebuilt = machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession);
+    final closureRebuilt = machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession);
     check(!closureRebuilt && machineSimulation.error != null && machineSimulation.error.contains("closures")
       && machineSimulation.isRunning(),
       'unsupported closure reports a simulation diagnostic (rebuilt $closureRebuilt, running ${machineSimulation.isRunning()}, '
@@ -434,11 +438,11 @@ class CoreProjectSourceTests {
     check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
       "MachineKit assembly rebuilds on MuJoCo: " + machineSimulation.error);
     machineSimulation.step();
-    var restBefore = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
+    final restBefore = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
       == machineScene.objects[0].id) pose][0];
     for (_ in 0...100) machineSimulation.step();
-    var restFrame = machineSimulation.capturePresentationSnapshot();
-    var restAfter = [for (pose in restFrame.environment) if (pose.id == machineScene.objects[0].id) pose][0];
+    final restFrame = machineSimulation.capturePresentationSnapshot();
+    final restAfter = [for (pose in restFrame.environment) if (pose.id == machineScene.objects[0].id) pose][0];
     var restShift = 0.0;
     for (axis in 0...3) restShift += Math.pow(restAfter.position[axis] - restBefore.position[axis], 2);
     check(Math.sqrt(restShift) < 0.01, 'MachineKit assembly stays stable at rest: ${Math.sqrt(restShift)} metres');
@@ -448,22 +452,25 @@ class CoreProjectSourceTests {
     machineSimulation.capturePresentationSnapshot();
     machineSimulation.stop();
     var target = machineScene.objects[0];
-    var dropX = 0.0, dropY = 0.0, dropTop = Math.NEGATIVE_INFINITY;
+    var dropX = 0.0;
+    var dropY = 0.0;
+    var dropTop = Math.NEGATIVE_INFINITY;
     // Parts ride their rigid body's link, each at its own offset there.
-    var partLinks = AssemblySimulationBridge.toRobotModel(machineDefinition, machineScene.physical).partLinks;
+    final partLinks = AssemblySimulationBridge.toRobotModel(machineDefinition, machineScene.physical).partLinks;
     for (occurrence in machineDefinition.occurrences) {
-      var physical = [for (part in machineScene.physical.parts) if (part.id == occurrence.definition) part][0];
-      var placed = partLinks.get(occurrence.id);
+      final physical = [for (part in machineScene.physical.parts) if (part.id == occurrence.definition) part][0];
+      final placed = partLinks.get(occurrence.id);
       if (placed == null) continue;
-      var body = restFrame.robots[0].links[placed.link];
-      var linkPose = AssemblyRobot.compose({position: body.position, rotation: body.rotation}, placed.offset);
-      var hull = physical.collisionHull;
+      final body = restFrame.robots[0].links[placed.link];
+      final linkPose = AssemblyRobot.compose({position: body.position, rotation: body.rotation}, placed.offset);
+      final hull = physical.collisionHull;
       if (hull == null) continue;
-      var centroidX = 0.0, centroidY = 0.0;
+      var centroidX = 0.0;
+      var centroidY = 0.0;
       var top = Math.NEGATIVE_INFINITY;
-      var count = (hull.length / 3).toInt();
+      final count = (hull.length / 3).toInt();
       for (index in 0...count) {
-        var point = rotateVector(hull[index * 3] * machineScene.physical.metresPerUnit,
+        final point = rotateVector(hull[index * 3] * machineScene.physical.metresPerUnit,
           hull[index * 3 + 1] * machineScene.physical.metresPerUnit,
           hull[index * 3 + 2] * machineScene.physical.metresPerUnit,
           linkPose.rotation);
@@ -479,8 +486,8 @@ class CoreProjectSourceTests {
       }
     }
     check(machineSession.scene.createRectangle(), "create a falling box above a MachineKit part");
-    var probeId = machineSession.scene.selectedId;
-    var probe = machineSession.scene.object(probeId);
+    final probeId = machineSession.scene.selectedId;
+    final probe = machineSession.scene.object(probeId);
     check(probe != null, "falling box was added to the generated scene");
     machineSession.scene.setDimensions(probeId, 0.05, 0.05, 0.05);
     machineSession.scene.setPositionXY(probeId, dropX, dropY);
@@ -489,36 +496,36 @@ class CoreProjectSourceTests {
     check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
       "MachineKit assembly rebuilds with a falling box: " + machineSimulation.error);
     for (_ in 0...200) machineSimulation.step();
-    var onPose = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
+    final onPose = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
       == probeId) pose][0];
-    var targetObject = machineSession.scene.object(target.id);
+    final targetObject = machineSession.scene.object(target.id);
     check(targetObject != null, "target MachineKit part remains in the scene");
     Present.of(targetObject).collisionEnabled = false;
     check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
       "MachineKit assembly rebuilds with one part collision disabled: " + machineSimulation.error);
     for (_ in 0...200) machineSimulation.step();
-    var offPose = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
+    final offPose = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
       == probeId) pose][0];
     check(onPose.position[2] > offPose.position[2] + 0.001,
       'falling box passes through disabled MachineKit part: on=${onPose.position[2]}, off=${offPose.position[2]}');
     for (part in machineScene.objects) {
       if (part.id != target.id) {
-        var unchanged = machineSession.scene.object(part.id);
+        final unchanged = machineSession.scene.object(part.id);
         check(unchanged != null && unchanged.collisionEnabled, 'disabling ${target.id} preserves ${part.id} collision');
       }
     }
     machineSimulation.dispose();
     machineWorld.close();
     machineSession.dispose();
-    var generatedScene = MateriaProjectRunner.loadProject(manifest);
-    var generated = generatedScene.objects;
+    final generatedScene = MateriaProjectRunner.loadProject(manifest);
+    final generated = generatedScene.objects;
     check(generated.length == 13, "project generates all excavator parts");
-    var base = generated[0];
+    final base = generated[0];
     check(generatedScene.geometryBySnapshot.exists(Present.of(base.meshSnapshot))
       && Present.of(base.meshSnapshot).startsWith("materia.artifact-part/1:"),
       "generated parts carry direct runtime geometry and a compact source identity");
-    var session = new ProjectDocumentSession();
-    var output = "/tmp/materia-project-source-" + std.process.Environment.id() + ".materia.json";
+    final session = ProjectDocumentSession();
+    final output = "/tmp/materia-project-source-" + std.process.Environment.id() + ".materia.json";
     var stage = "open generated scene";
     try {
       session.openGeneratedScene(generated,
@@ -536,11 +543,11 @@ class CoreProjectSourceTests {
       session.scene.setVisible(base.id, false);
       check(session.scene.createRectangle(), "authored object can join project");
       stage = "transfer unsaved scene";
-      var live = session.liveState();
+      final live = session.liveState();
       stage = "restore unsaved scene";
       check(!live.contains(Present.of(base.meshSnapshot)),
         "live state retains the project reference instead of embedding generated geometry");
-      var restored = new ProjectDocumentSession();
+      final restored = ProjectDocumentSession();
       {
         defer restored.dispose();
         restored.restoreLiveState(live);
@@ -549,15 +556,15 @@ class CoreProjectSourceTests {
           "reload keeps the generated project and assembly");
         check(restored.sensors.robotModels().length == 0,
           "reload keeps a generated assembly free of an implicit sensor robot");
-        var restoredBase = [for (item in restored.scene.records()) if (item.id == base.id) item][0];
+        final restoredBase = [for (item in restored.scene.records()) if (item.id == base.id) item][0];
         check(restored.scene.items().length == 14 && restoredBase.label == "Edited generated base"
           && !restoredBase.visible,
           "reload keeps generated field edits and authored objects");
-        var previousScene = restored.scene;
-        var invalid = std.json.Json.parse(live).unwrap().asObject();
+        final previousScene = restored.scene;
+        final invalid = std.json.Json.parse(live).unwrap().asObject();
         if (invalid == null) throw "expected live state object";
-        var invalidFields = [for (f in invalid) if (f.name != "content") f];
-        invalidFields.push(new std.json.JsonField("content", std.json.JsonValue.Text("invalid scene document")));
+        final invalidFields = [for (f in invalid) if (f.name != "content") f];
+        invalidFields.push(std.json.JsonField("content", std.json.JsonValue.Text("invalid scene document")));
         var failed = false;
         try restored.restoreLiveState(std.json.Json
           .print(std.json.JsonValue.Object(std.json.JsonObject.of(invalidFields))))
@@ -567,45 +574,45 @@ class CoreProjectSourceTests {
       }
       stage = "save scene";
       session.save(output);
-      var saved = std.fs.Files.readText(output).unwrap();
-      var document = std.json.Json.parse(saved).unwrap().asObject();
-      var project = document?.object("project");
+      final saved = std.fs.Files.readText(output).unwrap();
+      final document = std.json.Json.parse(saved).unwrap().asObject();
+      final project = document?.object("project");
       check(project != null && project.string("reference") != null, "saved scene keeps its project reference");
       check(!saved.contains(Present.of(base.meshSnapshot)), "saved project excludes generated mesh buffers");
-      var savedEdits = project?.array("overrides");
+      final savedEdits = project?.array("overrides");
       check(project != null && project.int("version") == 2 && savedEdits != null && savedEdits.length > 0,
         "project saves typed sparse edits");
       if (savedEdits != null) {
         for (editEntry in savedEdits) {
-          var edit = editEntry.asObject();
-          var prop = edit?.string("property");
+          final edit = editEntry.asObject();
+          final prop = edit?.string("property");
           check(prop != "width" && prop != "height" && prop != "depth",
             "generated bounds are never saved as overrides");
         }
       }
-      var authored = document?.array("objects");
+      final authored = document?.array("objects");
       check(authored != null && authored.length == 1, "saved scene keeps authored objects separately");
       stage = "reopen scene";
       session.open(output);
       stage = "check reopened scene";
       check(session.projectReference == manifest, "reopen restores the source manifest");
       check(session.scene.items().length == 14, "reopen restores generated and authored membership");
-      var reopenedBase = [for (item in session.scene.records()) if (item.id == base.id) item][0];
+      final reopenedBase = [for (item in session.scene.records()) if (item.id == base.id) item][0];
       check(reopenedBase.label == "Edited generated base" && !reopenedBase.visible,
         "reopen restores generated field edits");
       check(!session.isDirty(), "reopened project starts clean");
       session.save(output);
       check(std.fs.Files.readText(output).unwrap() == saved, "open-save-open-save is byte identical");
-      var stale = std.json.Json.parse(saved).unwrap().asObject();
-      var staleProject = stale?.object("project");
-      var staleRemoved = staleProject?.array("removed");
+      final stale = std.json.Json.parse(saved).unwrap().asObject();
+      final staleProject = stale?.object("project");
+      final staleRemoved = staleProject?.array("removed");
       if (stale == null || staleProject == null || staleRemoved == null) throw "expected saved project";
-      var nextRemoved = staleRemoved.copy();
+      final nextRemoved = staleRemoved.copy();
       nextRemoved.push(std.json.JsonValue.Text("project:removed-in-generator"));
-      var nextProjFields = [for (f in staleProject)
-        f.name == "removed" ? new std.json.JsonField("removed", std.json.JsonValue.List(nextRemoved)) : f];
-      var nextRootFields = [for (f in stale)
-        f.name == "project" ? new std.json.JsonField("project",
+      final nextProjFields = [for (f in staleProject)
+        f.name == "removed" ? std.json.JsonField("removed", std.json.JsonValue.List(nextRemoved)) : f];
+      final nextRootFields = [for (f in stale)
+        f.name == "project" ? std.json.JsonField("project",
         std.json.JsonValue.Object(std.json.JsonObject.of(nextProjFields))) : f];
       std.fs.Files.writeText(output,
         std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(nextRootFields)))).unwrap();

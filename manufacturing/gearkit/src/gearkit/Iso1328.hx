@@ -7,7 +7,7 @@ class Iso1328 {
   public static final parameters = ["fp", "Fp", "Fr", "Falpha", "ffalpha", "fHalpha", "Fbeta", "ffbeta", "fHbeta"];
 
   public static function outsideScope(s:GearSpec):Array<String> {
-    var out:Array<String> = [];
+    final out:Array<String> = [];
     if (s.teeth < 5 || s.teeth > 1000) out.push("teeth outside 5..1000");
     if (s.pitchDiameter() < 5 || s.pitchDiameter() > 15000) out.push("diameter outside 5..15000 mm");
     if (s.module < 0.5 || s.module > 70) out.push("module outside 0.5..70 mm");
@@ -16,12 +16,15 @@ class Iso1328 {
   }
   public static function tolerance(s:GearSpec, parameter:String, grade:Int, rounded:Bool = true):Float {
     if (grade < 1 || grade > 11) throw "ISO flank class must be 1..11";
-    var d = s.pitchDiameter(), m = s.module, b = s.faceWidth;
-    var ph = 0.4 * m + 0.001 * d + 4, pf = 0.55 * m + 5;
-    var bh = 0.05 * Math.sqrt(d) + 0.35 * Math.sqrt(b) + 4;
-    var bf = 0.07 * Math.sqrt(d) + 0.45 * Math.sqrt(b) + 4;
-    var cumulative = 0.002 * d + 0.55 * Math.sqrt(d) + 0.7 * m + 12;
-    var base = switch parameter {
+    final d = s.pitchDiameter();
+    final m = s.module;
+    final b = s.faceWidth;
+    final ph = 0.4 * m + 0.001 * d + 4;
+    final pf = 0.55 * m + 5;
+    final bh = 0.05 * Math.sqrt(d) + 0.35 * Math.sqrt(b) + 4;
+    final bf = 0.07 * Math.sqrt(d) + 0.45 * Math.sqrt(b) + 4;
+    final cumulative = 0.002 * d + 0.55 * Math.sqrt(d) + 0.7 * m + 12;
+    final base = switch parameter {
       case "fp":
         0.001 * d + 0.4 * m + 5;
       case "Fp":
@@ -43,9 +46,9 @@ class Iso1328 {
       default:
         throw 'unknown ISO parameter $parameter';
     };
-    var value = base * Math.pow(2, (grade - 5) / 2);
+    final value = base * Math.pow(2, (grade - 5) / 2);
     if (!rounded) return value;
-    var step = value > 10 ? 1.0 : value >= 5 ? 0.5 : 0.1;
+    final step = value > 10 ? 1.0 : value >= 5 ? 0.5 : 0.1;
     return Math.round(value / step) * step;
   }
   /** null means worse than class 11; never clamp a failing measurement. */

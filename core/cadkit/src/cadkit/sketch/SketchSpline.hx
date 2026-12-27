@@ -9,8 +9,8 @@ package cadkit.sketch;
 class SketchSpline {
   /** `n` control points of degree `p`: p + 1 zeros, the interior knots evenly spaced, p + 1 ones. */
   public static function knots(n:Int, p:Int):Array<Float> {
-    var result:Array<Float> = [];
-    var interior = n - p - 1;
+    final result:Array<Float> = [];
+    final interior = n - p - 1;
     for (_ in 0...p + 1)
       result.push(0.0);
     for (i in 1...interior + 1)
@@ -26,7 +26,8 @@ class SketchSpline {
       return n - 1;
     if (u <= knotList[p])
       return p;
-    var low = p, high = n;
+    var low = p;
+    var high = n;
     var mid = (low + high) >> 1;
     while (u < knotList[mid] || u >= knotList[mid + 1]) {
       if (u < knotList[mid])
@@ -40,16 +41,17 @@ class SketchSpline {
 
   /** The p + 1 basis functions that are not zero on span `k`, for control points k - p .. k, at u (Cox-de Boor). */
   public static function basis(u:Float, k:Int, p:Int, knotList:Array<Float>):Array<Float> {
-    var result = [for (_ in 0...p + 1) 0.0];
-    var left = [for (_ in 0...p + 1) 0.0], right = [for (_ in 0...p + 1) 0.0];
+    final result = [for (_ in 0...p + 1) 0.0];
+    final left = [for (_ in 0...p + 1) 0.0];
+    final right = [for (_ in 0...p + 1) 0.0];
     result[0] = 1;
     for (j in 1...p + 1) {
       left[j] = u - knotList[k + 1 - j];
       right[j] = knotList[k + j] - u;
       var saved = 0.0;
       for (r in 0...j) {
-        var denominator = right[r + 1] + left[j - r];
-        var temp = denominator == 0 ? 0.0 : result[r] / denominator;
+        final denominator = right[r + 1] + left[j - r];
+        final temp = denominator == 0 ? 0.0 : result[r] / denominator;
         result[r] = saved + right[r + 1] * temp;
         saved = left[j - r] * temp;
       }
@@ -60,20 +62,21 @@ class SketchSpline {
 
   /** The first derivatives of the same p + 1 basis functions at u. */
   public static function basisDerivative(u:Float, k:Int, p:Int, knotList:Array<Float>):Array<Float> {
-    var result = [for (_ in 0...p + 1) 0.0];
+    final result = [for (_ in 0...p + 1) 0.0];
     if (p < 1)
       return result;
     // N'_{i,p} = p (N_{i,p-1} / (U_{i+p} - U_i) - N_{i+1,p-1} / (U_{i+p+1} - U_{i+1})), the lower degree functions living on i = k-p+1 .. k.
-    var lower = basis(u, k, p - 1, knotList);
+    final lower = basis(u, k, p - 1, knotList);
     for (j in 0...p + 1) {
-      var i = k - p + j;
-      var a = 0.0, b = 0.0;
+      final i = k - p + j;
+      var a = 0.0;
+      var b = 0.0;
       if (j >= 1) {
-        var denominator = knotList[i + p] - knotList[i];
+        final denominator = knotList[i + p] - knotList[i];
         a = denominator == 0 ? 0.0 : lower[j - 1] / denominator;
       }
       if (j <= p - 1) {
-        var denominator = knotList[i + p + 1] - knotList[i + 1];
+        final denominator = knotList[i + p + 1] - knotList[i + 1];
         b = denominator == 0 ? 0.0 : lower[j] / denominator;
       }
       result[j] = p * (a - b);
@@ -83,20 +86,21 @@ class SketchSpline {
 
   /** The second derivatives of the same p + 1 basis functions at u. */
   public static function basisSecondDerivative(u:Float, k:Int, p:Int, knotList:Array<Float>):Array<Float> {
-    var result = [for (_ in 0...p + 1) 0.0];
+    final result = [for (_ in 0...p + 1) 0.0];
     if (p < 2)
       return result;
     // Differentiating N'_{i,p} = p (N_{i,p-1} / (U_{i+p} - U_i) - N_{i+1,p-1} / (U_{i+p+1} - U_{i+1})) once more, the lower degree functions on i = k-p+1 .. k.
-    var lower = basisDerivative(u, k, p - 1, knotList);
+    final lower = basisDerivative(u, k, p - 1, knotList);
     for (j in 0...p + 1) {
-      var i = k - p + j;
-      var a = 0.0, b = 0.0;
+      final i = k - p + j;
+      var a = 0.0;
+      var b = 0.0;
       if (j >= 1) {
-        var denominator = knotList[i + p] - knotList[i];
+        final denominator = knotList[i + p] - knotList[i];
         a = denominator == 0 ? 0.0 : lower[j - 1] / denominator;
       }
       if (j <= p - 1) {
-        var denominator = knotList[i + p + 1] - knotList[i + 1];
+        final denominator = knotList[i + p + 1] - knotList[i + 1];
         b = denominator == 0 ? 0.0 : lower[j] / denominator;
       }
       result[j] = p * (a - b);
@@ -110,16 +114,20 @@ class SketchSpline {
     which is what makes the end tangent and curvature easy to constrain.
    */
   public static function endCoefficients(n:Int, p:Int, atEnd:Bool):SplineEnd {
-    var knotList = knots(n, p);
-    var u = atEnd ? 1.0 : 0.0;
-    var k = span(u, n, p, knotList);
-    return new SplineEnd(k - p, basisDerivative(u, k, p, knotList), basisSecondDerivative(u, k, p, knotList));
+    final knotList = knots(n, p);
+    final u = atEnd ? 1.0 : 0.0;
+    final k = span(u, n, p, knotList);
+    return SplineEnd(k - p, basisDerivative(u, k, p, knotList), basisSecondDerivative(u, k, p, knotList));
   }
 
   /** The point of the curve at u. */
   public static function point(xs:Array<Float>, ys:Array<Float>, p:Int, u:Float):Array<Float> {
-    var n = xs.length, knotList = knots(n, p), k = span(u, n, p, knotList), values = basis(u, k, p, knotList);
-    var x = 0.0, y = 0.0;
+    final n = xs.length;
+    final knotList = knots(n, p);
+    final k = span(u, n, p, knotList);
+    final values = basis(u, k, p, knotList);
+    var x = 0.0;
+    var y = 0.0;
     for (j in 0...p + 1) {
       x += values[j] * xs[k - p + j];
       y += values[j] * ys[k - p + j];
@@ -129,8 +137,12 @@ class SketchSpline {
 
   /** The derivative of the curve with respect to u. */
   public static function tangent(xs:Array<Float>, ys:Array<Float>, p:Int, u:Float):Array<Float> {
-    var n = xs.length, knotList = knots(n, p), k = span(u, n, p, knotList), values = basisDerivative(u, k, p, knotList);
-    var x = 0.0, y = 0.0;
+    final n = xs.length;
+    final knotList = knots(n, p);
+    final k = span(u, n, p, knotList);
+    final values = basisDerivative(u, k, p, knotList);
+    var x = 0.0;
+    var y = 0.0;
     for (j in 0...p + 1) {
       x += values[j] * xs[k - p + j];
       y += values[j] * ys[k - p + j];
@@ -143,12 +155,13 @@ class SketchSpline {
     `hint` (when not negative) is tried too, so a point that sits on the curve keeps its place on it between solves.
    */
   public static function nearest(xs:Array<Float>, ys:Array<Float>, p:Int, px:Float, py:Float, hint:Float = -1):Float {
-    var n = xs.length;
-    var samples = Math.max(16, 8 * n).toInt();
-    var best = 0.0, bestDistance = Math.POSITIVE_INFINITY;
-    var consider = function(u:Float):Void {
-      var at = point(xs, ys, p, u);
-      var distance = (at[0] - px) * (at[0] - px) + (at[1] - py) * (at[1] - py);
+    final n = xs.length;
+    final samples = Math.max(16, 8 * n).toInt();
+    var best = 0.0;
+    var bestDistance = Math.POSITIVE_INFINITY;
+    final consider = function(u:Float):Void {
+      final at = point(xs, ys, p, u);
+      final distance = (at[0] - px) * (at[0] - px) + (at[1] - py) * (at[1] - py);
       if (distance < bestDistance) {
         bestDistance = distance;
         best = u;
@@ -158,22 +171,25 @@ class SketchSpline {
       consider(i / samples);
     if (hint >= 0 && hint <= 1)
       consider(hint);
-    var low = Math.max(0.0, best - 1.0 / samples), high = Math.min(1.0, best + 1.0 / samples);
+    var low = Math.max(0.0, best - 1.0 / samples);
+    var high = Math.min(1.0, best + 1.0 / samples);
     // The nearest point is where (S - P) . S' = 0; bisecting that is far better conditioned than comparing distances, which go flat at the minimum.
-    var slope = function(u:Float):Float {
-      var at = point(xs, ys, p, u), d = tangent(xs, ys, p, u);
+    final slope = function(u:Float):Float {
+      final at = point(xs, ys, p, u);
+      final d = tangent(xs, ys, p, u);
       return (at[0] - px) * d[0] + (at[1] - py) * d[1];
     };
-    var lowSlope = slope(low), highSlope = slope(high);
+    final lowSlope = slope(low);
+    final highSlope = slope(high);
     if (lowSlope < 0 && highSlope > 0) {
       for (_ in 0...60) {
-        var mid = (low + high) / 2;
+        final mid = (low + high) / 2;
         if (slope(mid) < 0)
           low = mid;
         else
           high = mid;
       }
-      var refined = (low + high) / 2;
+      final refined = (low + high) / 2;
       return squaredDistance(xs, ys, p, refined, px, py) <= bestDistance ? refined : best;
     }
     // No interior minimum in the bracket (an end of the curve, or several): the best sample.
@@ -181,7 +197,7 @@ class SketchSpline {
   }
 
   private static function squaredDistance(xs:Array<Float>, ys:Array<Float>, p:Int, u:Float, px:Float, py:Float):Float {
-    var at = point(xs, ys, p, u);
+    final at = point(xs, ys, p, u);
     return (at[0] - px) * (at[0] - px) + (at[1] - py) * (at[1] - py);
   }
 
@@ -192,23 +208,34 @@ class SketchSpline {
     is n for P and -N_i(u*) n for control point i.
    */
   public static function foot(xs:Array<Float>, ys:Array<Float>, p:Int, px:Float, py:Float, hint:Float = -1):SplineFoot {
-    var n = xs.length, knotList = knots(n, p);
-    var u = nearest(xs, ys, p, px, py, hint);
-    var k = span(u, n, p, knotList), weights = basis(u, k, p, knotList), slopes = basisDerivative(u, k, p, knotList);
-    var sx = 0.0, sy = 0.0, tx = 0.0, ty = 0.0;
+    final n = xs.length;
+    final knotList = knots(n, p);
+    final u = nearest(xs, ys, p, px, py, hint);
+    final k = span(u, n, p, knotList);
+    final weights = basis(u, k, p, knotList);
+    final slopes = basisDerivative(u, k, p, knotList);
+    var sx = 0.0;
+    var sy = 0.0;
+    var tx = 0.0;
+    var ty = 0.0;
     for (j in 0...p + 1) {
       sx += weights[j] * xs[k - p + j];
       sy += weights[j] * ys[k - p + j];
       tx += slopes[j] * xs[k - p + j];
       ty += slopes[j] * ys[k - p + j];
     }
-    var length = Math.sqrt(tx * tx + ty * ty);
-    var dx = px - sx, dy = py - sy, away = Math.sqrt(dx * dx + dy * dy);
+    final length = Math.sqrt(tx * tx + ty * ty);
+    final dx = px - sx;
+    final dy = py - sy;
+    final away = Math.sqrt(dx * dx + dy * dy);
     // The sign says which side of the curve the point is on, by the normal there; the distance is the true one, which is also correct when the nearest
     // point is an end of the curve (where the point is beyond it and the normal alone would not give a smooth distance).
-    var nx = length > 1e-14 ? -ty / length : 0.0, ny = length > 1e-14 ? tx / length : 0.0;
-    var side = dx * nx + dy * ny < 0 ? -1.0 : 1.0;
-    var ex = nx, ey = ny, signed = (px - sx) * nx + (py - sy) * ny;
+    var nx = length > 1e-14 ? -ty / length : 0.0;
+    var ny = length > 1e-14 ? tx / length : 0.0;
+    final side = dx * nx + dy * ny < 0 ? -1.0 : 1.0;
+    var ex = nx;
+    var ey = ny;
+    var signed = (px - sx) * nx + (py - sy) * ny;
     if (away > 1e-14) {
       ex = side * dx / away;
       ey = side * dy / away;
@@ -216,7 +243,7 @@ class SketchSpline {
     }
     nx = ex;
     ny = ey;
-    return new SplineFoot(signed, u, nx, ny, k - p, weights);
+    return SplineFoot(signed, u, nx, ny, k - p, weights);
   }
 
   /**
@@ -225,28 +252,36 @@ class SketchSpline {
    */
   public static function contact(xs:Array<Float>, ys:Array<Float>, p:Int, ax:Float, ay:Float, bx:Float,
       by:Float):SplineContact {
-    var n = xs.length, knotList = knots(n, p);
-    var tx = bx - ax, ty = by - ay, length = Math.sqrt(tx * tx + ty * ty);
-    var ux = tx / length, uy = ty / length;
-    var distance = function(u:Float):Float {
-      var at = point(xs, ys, p, u);
+    final n = xs.length;
+    final knotList = knots(n, p);
+    final tx = bx - ax;
+    final ty = by - ay;
+    final length = Math.sqrt(tx * tx + ty * ty);
+    final ux = tx / length;
+    final uy = ty / length;
+    final distance = function(u:Float):Float {
+      final at = point(xs, ys, p, u);
       return (at[0] - ax) * uy - (at[1] - ay) * ux;
     };
-    var slope = function(u:Float):Float {
-      var d = tangent(xs, ys, p, u);
+    final slope = function(u:Float):Float {
+      final d = tangent(xs, ys, p, u);
       return d[0] * uy - d[1] * ux;
     };
-    var samples = Math.max(32, 16 * n).toInt();
-    var best = 0.0, bestMiss = Math.POSITIVE_INFINITY;
+    final samples = Math.max(32, 16 * n).toInt();
+    var best = 0.0;
+    var bestMiss = Math.POSITIVE_INFINITY;
     var previous = slope(0);
     for (i in 0...samples + 1) {
-      var u = i / samples;
-      var current = slope(u);
+      final u = i / samples;
+      final current = slope(u);
       if (i > 0 && ((previous < 0 && current >= 0) || (previous > 0 && current <= 0))) {
         // A stationary point of the distance between these samples: bisect to it.
-        var low = (i - 1) / samples, high = u, lowSlope = previous;
+        var low = (i - 1) / samples;
+        var high = u;
+        var lowSlope = previous;
         for (_ in 0...50) {
-          var mid = (low + high) / 2, midSlope = slope(mid);
+          final mid = (low + high) / 2;
+          final midSlope = slope(mid);
           if ((lowSlope < 0) == (midSlope < 0) && midSlope != 0) {
             low = mid;
             lowSlope = midSlope;
@@ -254,7 +289,8 @@ class SketchSpline {
             high = mid;
           }
         }
-        var root = (low + high) / 2, rootMiss = Math.abs(distance(root));
+        final root = (low + high) / 2;
+        final rootMiss = Math.abs(distance(root));
         if (rootMiss < bestMiss) {
           bestMiss = rootMiss;
           best = root;
@@ -265,16 +301,17 @@ class SketchSpline {
     if (bestMiss == Math.POSITIVE_INFINITY) {
       // The curve never runs parallel to the line: its nearest approach is at a sample (or an end).
       for (i in 0...samples + 1) {
-        var miss = Math.abs(distance(i / samples));
+        final miss = Math.abs(distance(i / samples));
         if (miss < bestMiss) {
           bestMiss = miss;
           best = i / samples;
         }
       }
     }
-    var k = span(best, n, p, knotList), weights = basis(best, k, p, knotList);
-    var at = point(xs, ys, p, best);
-    return new SplineContact(best, k - p, weights, at[0], at[1]);
+    final k = span(best, n, p, knotList);
+    final weights = basis(best, k, p, knotList);
+    final at = point(xs, ys, p, best);
+    return SplineContact(best, k - p, weights, at[0], at[1]);
   }
 
   /**
@@ -282,10 +319,10 @@ class SketchSpline {
     the points do not determine one (fewer than degree + 1, or coincident ones). There are as many control points as points.
    */
   public static function interpolate(fx:Array<Float>, fy:Array<Float>, degree:Int):Null<Array<Array<Float>>> {
-    var n = fx.length;
+    final n = fx.length;
     if (n < degree + 1)
       return null;
-    var parameters = [0.0];
+    final parameters = [0.0];
     var total = 0.0;
     for (i in 1...n) {
       total += Math.sqrt((fx[i] - fx[i - 1]) * (fx[i] - fx[i - 1]) + (fy[i] - fy[i - 1]) * (fy[i] - fy[i - 1]));
@@ -295,12 +332,13 @@ class SketchSpline {
       return null;
     for (i in 0...n)
       parameters[i] /= total;
-    var knotList = knots(n, degree);
+    final knotList = knots(n, degree);
     // The system N c = f, one row per point.
-    var matrix:Array<Array<Float>> = [];
+    final matrix:Array<Array<Float>> = [];
     for (i in 0...n) {
-      var row = [for (_ in 0...n) 0.0];
-      var k = span(parameters[i], n, degree, knotList), values = basis(parameters[i], k, degree, knotList);
+      final row = [for (_ in 0...n) 0.0];
+      final k = span(parameters[i], n, degree, knotList);
+      final values = basis(parameters[i], k, degree, knotList);
       for (j in 0...degree + 1)
         row[k - degree + j] = values[j];
       row.push(fx[i]);
@@ -316,21 +354,23 @@ class SketchSpline {
       }
       if (Math.abs(matrix[pivot][column]) < 1e-12)
         return null;
-      var swap = matrix[column];
+      final swap = matrix[column];
       matrix[column] = matrix[pivot];
       matrix[pivot] = swap;
       for (row in column + 1...n) {
-        var factor = matrix[row][column] / matrix[column][column];
+        final factor = matrix[row][column] / matrix[column][column];
         if (factor == 0)
           continue;
         for (k in column...n + 2)
           matrix[row][k] -= factor * matrix[column][k];
       }
     }
-    var xs = [for (_ in 0...n) 0.0], ys = [for (_ in 0...n) 0.0];
+    final xs = [for (_ in 0...n) 0.0];
+    final ys = [for (_ in 0...n) 0.0];
     var row = n - 1;
     while (row >= 0) {
-      var sumX = matrix[row][n], sumY = matrix[row][n + 1];
+      var sumX = matrix[row][n];
+      var sumY = matrix[row][n + 1];
       for (k in row + 1...n) {
         sumX -= matrix[row][k] * xs[k];
         sumY -= matrix[row][k] * ys[k];
@@ -344,16 +384,22 @@ class SketchSpline {
 
   /** The signed curvature of the curve at u (positive when it turns counterclockwise), or 0 where it stalls. */
   public static function curvature(xs:Array<Float>, ys:Array<Float>, p:Int, u:Float):Float {
-    var n = xs.length, knotList = knots(n, p), k = span(u, n, p, knotList);
-    var d1 = basisDerivative(u, k, p, knotList), d2 = basisSecondDerivative(u, k, p, knotList);
-    var x1 = 0.0, y1 = 0.0, x2 = 0.0, y2 = 0.0;
+    final n = xs.length;
+    final knotList = knots(n, p);
+    final k = span(u, n, p, knotList);
+    final d1 = basisDerivative(u, k, p, knotList);
+    final d2 = basisSecondDerivative(u, k, p, knotList);
+    var x1 = 0.0;
+    var y1 = 0.0;
+    var x2 = 0.0;
+    var y2 = 0.0;
     for (j in 0...p + 1) {
       x1 += d1[j] * xs[k - p + j];
       y1 += d1[j] * ys[k - p + j];
       x2 += d2[j] * xs[k - p + j];
       y2 += d2[j] * ys[k - p + j];
     }
-    var speed = Math.sqrt(x1 * x1 + y1 * y1);
+    final speed = Math.sqrt(x1 * x1 + y1 * y1);
     return speed < 1e-14 ? 0.0 : (x1 * y2 - y1 * x2) / (speed * speed * speed);
   }
 }

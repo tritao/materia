@@ -8,27 +8,32 @@ import std.json.JsonObject;
 class WristGeometryInspection {
   static function vector(v:CadKit.Vec3):Array<Float> return [v.get_x(), v.get_y(), v.get_z()];
   public static function main():Void {
-    var root = ReferenceAssetLocation.DIRECTORY;
-    var file = root + "/cad/fairino-v6-step/FRCobots-V6.0 STEP Models/FR5-V6.0 Model.STEP";
-    var directory = root + "/wrist-geometry-inspection";
+    final root = ReferenceAssetLocation.DIRECTORY;
+    final file = root + "/cad/fairino-v6-step/FRCobots-V6.0 STEP Models/FR5-V6.0 Model.STEP";
+    final directory = root + "/wrist-geometry-inspection";
     std.fs.Files.createDirectory(directory).unwrap();
     if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
       != "d7a7e07f50a221dfba9ca807bc2a4241518fdfe162233b7c0d404341e78687be") {
       throw "FR5 source STEP changed; review subshape evidence before inspection";
     }
-    var source = Shape.importStep(file), model = new AssemblyModel("mm");
-    var parts:Array<SceneArtifactPart> = [], records:Array<JsonObject> = [];
-    var count = source.subshapeCount(CadKit.ShapeKind.Solid);
+    final source = Shape.importStep(file);
+    final model = AssemblyModel("mm");
+    final parts:Array<SceneArtifactPart> = [];
+    final records:Array<JsonObject> = [];
+    final count = source.subshapeCount(CadKit.ShapeKind.Solid);
     println('Inspecting $count FR5 STEP solids');
     _ = std.io.Stdio.stdout().flush();
     for (i in 0...count) {
-      var solid = source.subshape(CadKit.ShapeKind.Solid, i), bounds = solid.bounds();
-      var cylinders:Array<JsonObject> = [], planes:Array<JsonObject> = [], edges:Array<JsonObject> = [];
+      final solid = source.subshape(CadKit.ShapeKind.Solid, i);
+      final bounds = solid.bounds();
+      final cylinders:Array<JsonObject> = [];
+      final planes:Array<JsonObject> = [];
+      final edges:Array<JsonObject> = [];
       for (k in 0...solid.subshapeCount(CadKit.ShapeKind.Face)) {
-        var face = solid.subshape(CadKit.ShapeKind.Face, k);
+        final face = solid.subshape(CadKit.ShapeKind.Face, k);
         if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
-          var axis = face.faceAxis();
-          var fb = face.bounds();
+          final axis = face.faceAxis();
+          final fb = face.bounds();
           cylinders.push(StudyReport.row([
             "low" => vector(fb.get_min()),
             "high" => vector(fb.get_max()),
@@ -40,7 +45,7 @@ class WristGeometryInspection {
           ]));
         }
         if (i == 36 && face.surfaceKind() == CadKit.SurfaceKind.Plane) {
-          var fb = face.bounds();
+          final fb = face.bounds();
           planes.push(StudyReport.row([
             "face" => k,
             "centre" => vector(face.center()),
@@ -54,9 +59,10 @@ class WristGeometryInspection {
       }
       if (i == 36) {
         for (k in 0...solid.subshapeCount(CadKit.ShapeKind.Edge)) {
-          var edge = solid.subshape(CadKit.ShapeKind.Edge, k), eb = edge.bounds();
+          final edge = solid.subshape(CadKit.ShapeKind.Edge, k);
+          final eb = edge.bounds();
           if (edge.curveKind() == CadKit.CurveKind.Circle) {
-            var axis = edge.edgeAxis();
+            final axis = edge.edgeAxis();
             edges.push(StudyReport.row([
               "edge" => k,
               "kind" => "circle",
@@ -77,7 +83,8 @@ class WristGeometryInspection {
           edge.close();
         }
       }
-      var mesh = solid.tessellate(0.15), id = "step-solid-" + i;
+      final mesh = solid.tessellate(0.15);
+      final id = "step-solid-" + i;
       std.fs.Files.write(directory + "/" + id + ".vertices", mesh.vertices).unwrap();
       std.fs.Files.write(directory + "/" + id + ".indices", mesh.indices).unwrap();
       records.push(StudyReport.row([
@@ -91,7 +98,7 @@ class WristGeometryInspection {
         "vertexCount" => mesh.vertexCount,
         "indexCount" => mesh.indexCount
       ]));
-      var shade = 0.35 + 0.06 * (i % 7);
+      final shade = 0.35 + 0.06 * (i % 7);
       parts.push({
         id: id,
         name: 'Supplier FR5 solid $i',
@@ -115,10 +122,10 @@ class WristGeometryInspection {
       model.ground(id);
       if (i == 36) {
         solid.exportStep(directory + "/fr5-terminal-wrist.step");
-        var isolated = new AssemblyModel("mm");
+        final isolated = AssemblyModel("mm");
         isolated.add(id);
         isolated.ground(id);
-        var terminal = isolated.definition("fr5-source-terminal-wrist");
+        final terminal = isolated.definition("fr5-source-terminal-wrist");
         for (d in terminal.definitions) d.collisionHulls = [];
         std.fs.Files.write(directory + "/fr5-terminal-wrist.mtrg",
           SceneArtifact.encode({
@@ -132,7 +139,7 @@ class WristGeometryInspection {
       solid.close();
     }
     source.close();
-    var definition = model.definition("supplier-fr5-step-inspection");
+    final definition = model.definition("supplier-fr5-step-inspection");
     for (d in definition.definitions) d.collisionHulls = [];
     std.fs.Files.write(directory + "/fr5-step.mtrg",
       SceneArtifact.encode({

@@ -23,18 +23,18 @@ class SheetFeatureStagingSmoke {
     check(Math.abs(actual - expected) < 1e-8, message + ": " + actual + " != " + expected);
   }
   public static function run():Int {
-    var document = new Document();
-    var source = document.add(new SheetStagingSource());
-    var consumer = document.add(new SheetStagingConsumer(source));
+    final document = Document();
+    final source = document.add(SheetStagingSource());
+    final consumer = document.add(SheetStagingConsumer(source));
     document.recompute();
     near(source.sheet().wall(2).outline.area(), 3750, "initial source graph");
     near(consumer.sheet().wall(2).outline.area(), 3750, "initial downstream graph");
-    var external = source.sheet();
+    final external = source.sheet();
     external.updateWall(2, WallOutline.rectangle(99, 100));
     near(source.sheet().wall(2).outline.area(), 3750, "committed graph cannot be mutated by a caller");
     external.addWall(3, WallOutline.rectangle(1, 1));
     near(source.sheet().walls().length, 2, "a wall added to a copy does not alter the source graph");
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     source.length.set(42);
     document.recompute();
     document.commitTransaction(transaction);
@@ -45,8 +45,8 @@ class SheetFeatureStagingSmoke {
     check(document.redo(), "redo graph parameter edit");
     document.recompute();
     near(consumer.sheet().wall(2).outline.area(), 4200, "redo graph recompute");
-    var sourceVolume = SheetMetalSmoke.shapeOf(source).volume();
-    var consumerVolume = SheetMetalSmoke.shapeOf(consumer).volume();
+    final sourceVolume = SheetMetalSmoke.shapeOf(source).volume();
+    final consumerVolume = SheetMetalSmoke.shapeOf(consumer).volume();
     source.length.set(55);
     consumer.limit.set(5000);
     var failed = false;
@@ -73,24 +73,22 @@ class SheetFeatureStagingSmoke {
 private class SheetStagingSource extends SheetFeature implements SheetGraphEvaluator {
   public final length:Parameter;
   public function new() {
-    super(new SheetIdentityLedger(3, 2));
-    length = new Parameter(this, "test.length", 37.5, 0);
+    super(SheetIdentityLedger(3, 2));
+    length = Parameter(this, "test.length", 37.5, 0);
     setEvaluator(this);
   }
   public function buildSheet(context:EvaluationContext):Sheet {
-    var graph = SheetDemoParts.p1();
+    final graph = SheetDemoParts.p1();
     graph.updateWall(2, WallOutline.rectangle(length.value, 100));
     return graph;
   }
 }
 
 private class SheetStagingConsumer extends SheetFeature implements SheetGraphEvaluator {
-  final source:SheetFeature;
   public final limit:Parameter;
-  public function new(source:SheetFeature) {
+  public function new(final source:SheetFeature) {
     super(source.identityLedger());
-    this.source = source;
-    limit = new Parameter(this, "test.limit", 10000, 0);
+    limit = Parameter(this, "test.limit", 10000, 0);
     setEvaluator(this);
   }
   override public function dependencies():Array<FeatureId> {
@@ -100,9 +98,9 @@ private class SheetStagingConsumer extends SheetFeature implements SheetGraphEva
     return [source];
   }
   public function buildSheet(context:EvaluationContext):Sheet {
-    var graph = source.sheetForEvaluation(context);
+    final graph = source.sheetForEvaluation(context);
     if (graph.wall(2).outline.area() > limit.value) {
-      throw new SheetDiagnosis("sheet.test-limit",
+      throw SheetDiagnosis("sheet.test-limit",
         "Injected downstream failure");
     }
     return graph;

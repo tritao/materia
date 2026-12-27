@@ -15,7 +15,7 @@ class VirtualServoOptions {
       || tickHz <= 0 || baud <= 0 || model.actuators.length == 0) {
       throw "Virtual servos need a model and tick rate";
     }
-    var options = new VirtualDeviceOptions();
+    final options = VirtualDeviceOptions();
     options.stepTickHz = tickHz;
     // Full servo polynomials carry more coefficients than the stepper defaults;
     // the endpoint still qualifies every submitted plan against this link rate.
@@ -24,7 +24,7 @@ class VirtualServoOptions {
     for (actuator in model.actuators) {
       final servo = actuator.drive as? ServoDrive
         ?? throw 'Virtual servo "${actuator.id}" needs servo drive data';
-      var rate = actuator.planningRate();
+      final rate = actuator.planningRate();
       if (rate == null || rate <= 0.0) throw 'Virtual servo "${actuator.id}" needs a speed limit';
       // The simulated pulse board cannot represent more than one count per tick at rated peak speed.
       // Expose that coarser command grid explicitly; never change the CAD motor or its physical encoder.
@@ -48,12 +48,12 @@ class VirtualServoOptions {
           if (encoderCountsPerUnit <= 0.0) throw 'Virtual servo "${actuator.id}" needs its authored encoder';
           // At most one count per tick at peak speed: either the grid is coarsened to exactly that (one
           // tick), or the encoder is coarser and its counts at peak speed set the ticks.
-          var coarsened = tickHz / rate < encoderCountsPerUnit;
-          var countsPerUnit = coarsened ? tickHz / rate : encoderCountsPerUnit;
-          var ticks = coarsened ? 1 : StepTicks.forLimit(rate * encoderCountsPerUnit, tickHz);
+          final coarsened = tickHz / rate < encoderCountsPerUnit;
+          final countsPerUnit = coarsened ? tickHz / rate : encoderCountsPerUnit;
+          final ticks = coarsened ? 1 : StepTicks.forLimit(rate * encoderCountsPerUnit, tickHz);
           // The virtual board starts its counters at zero in the loaded CAD joint frame.
           // Physical encoder offsets remain in the model; applying them again would move the loaded pose.
-          options.actuators.push(new VirtualActuatorOptions(actuator.id, index, ratio, 0.0, countsPerUnit, ticks));
+          options.actuators.push(VirtualActuatorOptions(actuator.id, index, ratio, 0.0, countsPerUnit, ticks));
           options.targetError = Math.max(options.targetError, 1.0 / (countsPerUnit * Math.abs(ratio)));
       }
     }

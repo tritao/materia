@@ -50,8 +50,8 @@ class FasteningEvidence {
       fastenerId:String,
       torqueSource:FasteningTorqueSource,
       domain:String) {
-    monitor = new FasteningAcceptance(policy, fastenerId);
-    stream = new FasteningAcquisitionStream(policy.maximumSampleAgeSeconds, torqueSource, domain);
+    monitor = FasteningAcceptance(policy, fastenerId);
+    stream = FasteningAcquisitionStream(policy.maximumSampleAgeSeconds, torqueSource, domain);
   }
 
   public function refuse(reason:String):FasteningPhase return monitor.refuse(reason);
@@ -61,14 +61,14 @@ class FasteningEvidence {
     try sample = stream.observe(sample) catch (error:Exception) {
       return refuse('$error');
     }
-    var observation = sample.observation;
-    var nextPhase = monitor.observe(observation, sample.receivedAt);
+    final observation = sample.observation;
+    final nextPhase = monitor.observe(observation, sample.receivedAt);
     if (nextPhase != Failed) samples.push(sample);
     return nextPhase;
   }
 
   public static function copy(sample:FasteningAcquisition):FasteningAcquisition {
-    var s = sample.observation;
+    final s = sample.observation;
     return {
       domain: sample.domain,
       sequence: sample.sequence,
@@ -104,7 +104,7 @@ class FasteningEvidence {
       domain:String,
       samples:Array<FasteningAcquisition>):FasteningEvidence {
     if (samples == null || samples.length == 0) throw "Fastening needs acquired process evidence";
-    var evidence = new FasteningEvidence(policy, fastenerId, torqueSource, domain);
+    final evidence = FasteningEvidence(policy, fastenerId, torqueSource, domain);
     for (sample in samples) {
       if (evidence.phase == Complete) throw "Fastening evidence has trailing acquisitions";
       if (evidence.observe(sample) == Failed) throw 'Fastening evidence refused: ${evidence.failure}';

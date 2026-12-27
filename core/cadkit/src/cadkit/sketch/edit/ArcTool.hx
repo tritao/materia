@@ -32,17 +32,19 @@ class ArcTool implements SketchHudTool {
       return snap;
     final radius = lockedRadius;
     if (clicks.length == 1 && radius != null) {
-      var dx = snap.x - clicks[0].x, dy = snap.y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
-      return length < 1e-12 ? new SketchSnap("free", clicks[0].x + radius, clicks[0].y)
-        : new SketchSnap("free", clicks[0].x + dx / length * radius, clicks[0].y + dy / length * radius);
+      final dx = snap.x - clicks[0].x;
+      final dy = snap.y - clicks[0].y;
+      final length = Math.sqrt(dx * dx + dy * dy);
+      return length < 1e-12 ? SketchSnap("free", clicks[0].x + radius, clicks[0].y)
+        : SketchSnap("free", clicks[0].x + dx / length * radius, clicks[0].y + dy / length * radius);
     }
     final sweep = lockedSweep;
     if (clicks.length == 2 && sweep != null) {
-      var distance = Math.sqrt((clicks[1].x - clicks[0].x) * (clicks[1].x - clicks[0].x) + (clicks[1].y - clicks[0].y)
+      final distance = Math.sqrt((clicks[1].x - clicks[0].x) * (clicks[1].x - clicks[0].x) + (clicks[1].y - clicks[0].y)
         * (clicks[1].y - clicks[0].y));
-      var turn = travelled < 0 ? -sweep : sweep;
-      var from = Math.atan2(clicks[1].y - clicks[0].y, clicks[1].x - clicks[0].x);
-      return new SketchSnap("free", clicks[0].x + distance * Math.cos(from + turn),
+      final turn = travelled < 0 ? -sweep : sweep;
+      final from = Math.atan2(clicks[1].y - clicks[0].y, clicks[1].x - clicks[0].x);
+      return SketchSnap("free", clicks[0].x + distance * Math.cos(from + turn),
         clicks[0].y + distance * Math.sin(from + turn));
     }
     return snap;
@@ -52,19 +54,19 @@ class ArcTool implements SketchHudTool {
     final currentSnap = current;
     if (mode != "center" || currentSnap == null)
       return [];
-    var now = locked(currentSnap);
+    final now = locked(currentSnap);
     if (clicks.length == 1) {
-      var radius =
+      final radius =
         Math.sqrt((now.x - clicks[0].x) * (now.x - clicks[0].x) + (now.y - clicks[0].y) * (now.y - clicks[0].y));
-      return [new HudField("radius", "Radius", ParameterKind.Length, radius, lockedRadius != null)];
+      return [HudField("radius", "Radius", ParameterKind.Length, radius, lockedRadius != null)];
     }
     if (clicks.length == 2) {
-      var from = Math.atan2(clicks[1].y - clicks[0].y, clicks[1].x - clicks[0].x),
-        to = Math.atan2(now.y - clicks[0].y, now.x - clicks[0].x);
+      final from = Math.atan2(clicks[1].y - clicks[0].y, clicks[1].x - clicks[0].x);
+      final to = Math.atan2(now.y - clicks[0].y, now.x - clicks[0].x);
       var sweep = travelled < 0 ? from - to : to - from;
       while (sweep <= 0) sweep += 2 * Math.PI;
       while (sweep > 2 * Math.PI) sweep -= 2 * Math.PI;
-      return [new HudField("sweep", "Sweep", ParameterKind.Angle,
+      return [HudField("sweep", "Sweep", ParameterKind.Angle,
         (lockedSweep ?? sweep) * 180 / Math.PI, lockedSweep != null)];
     }
     return [];
@@ -89,13 +91,13 @@ class ArcTool implements SketchHudTool {
     final currentSnap = current;
     if (mode != "center" || currentSnap == null || clicks.length < 1)
       return false;
-    var snap = locked(currentSnap);
+    final snap = locked(currentSnap);
     advance(editor, snap);
     return true;
   }
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var snap = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
+    final snap = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
     advance(editor, snap);
   }
 
@@ -116,7 +118,7 @@ class ArcTool implements SketchHudTool {
   public function pointerMove(editor:SketchEditor, event:SketchPointerEvent):Void {
     current = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
     if (mode == "center" && clicks.length == 2) {
-      var angle = angleOf(clicks[0], event.x, event.y);
+      final angle = angleOf(clicks[0], event.x, event.y);
       if (lastAngle != null) {
         var delta = angle - lastAngle;
         while (delta > Math.PI) delta -= 2 * Math.PI;
@@ -160,25 +162,29 @@ class ArcTool implements SketchHudTool {
       return null;
     final extra = point;
     if (mode == "center") {
-      var cx = clicks[0].x, cy = clicks[0].y, sx = clicks[1].x, sy = clicks[1].y;
-      var radius = Math.sqrt((sx - cx) * (sx - cx) + (sy - cy) * (sy - cy));
-      var along = Math.sqrt((extra.x - cx) * (extra.x - cx) + (extra.y - cy) * (extra.y - cy));
+      final cx = clicks[0].x;
+      final cy = clicks[0].y;
+      final sx = clicks[1].x;
+      final sy = clicks[1].y;
+      final radius = Math.sqrt((sx - cx) * (sx - cx) + (sy - cy) * (sy - cy));
+      final along = Math.sqrt((extra.x - cx) * (extra.x - cx) + (extra.y - cy) * (extra.y - cy));
       if (radius <= 0 || along <= 0)
         return null;
-      var ex = cx + (extra.x - cx) / along * radius, ey = cy + (extra.y - cy) / along * radius;
+      final ex = cx + (extra.x - cx) / along * radius;
+      final ey = cy + (extra.y - cy) / along * radius;
       return [cx, cy, radius, sx, sy, ex, ey, travelled < 0 ? 1.0 : 0.0];
     }
-    var circle = CircleTool.circumcircle(clicks[0].x, clicks[0].y, clicks[1].x, clicks[1].y, extra.x, extra.y);
+    final circle = CircleTool.circumcircle(clicks[0].x, clicks[0].y, clicks[1].x, clicks[1].y, extra.x, extra.y);
     if (circle == null)
       return null;
     // Start, through-point, end counterclockwise means the arc runs counterclockwise.
-    var cross = (extra.x - clicks[0].x) * (clicks[1].y - clicks[0].y) - (extra.y - clicks[0].y)
+    final cross = (extra.x - clicks[0].x) * (clicks[1].y - clicks[0].y) - (extra.y - clicks[0].y)
       * (clicks[1].x - clicks[0].x);
     return [circle[0], circle[1], circle[2], clicks[0].x, clicks[0].y, clicks[1].x, clicks[1].y, cross > 0 ? 0.0 : 1.0];
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     result.snap = current;
     final now = current;
     if (now != null) {
@@ -190,7 +196,8 @@ class ArcTool implements SketchHudTool {
     }
     final arc = shape(current);
     if (arc != null) {
-      var start = Math.atan2(arc[4] - arc[1], arc[3] - arc[0]), end = Math.atan2(arc[6] - arc[1], arc[5] - arc[0]);
+      final start = Math.atan2(arc[4] - arc[1], arc[3] - arc[0]);
+      final end = Math.atan2(arc[6] - arc[1], arc[5] - arc[0]);
       var sweep = end - start;
       if (arc[7] > 0.5) {
         while (sweep >= 0) sweep -= 2 * Math.PI;
@@ -210,27 +217,28 @@ class ArcTool implements SketchHudTool {
     final arc = shape(clicks[2]);
     if (arc == null)
       return;
-    var held = clicks.copy();
-    var asCenter = mode == "center";
-    var clockwise = arc[7] > 0.5;
-    var radiusLock = lockedRadius, sweepLock = lockedSweep;
+    final held = clicks.copy();
+    final asCenter = mode == "center";
+    final clockwise = arc[7] > 0.5;
+    final radiusLock = lockedRadius;
+    final sweepLock = lockedSweep;
     lockedRadius = null;
     lockedSweep = null;
     editor.hud.reset();
     editor.edit("Arc", function(draft:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(draft);
-      var center = asCenter ? w.snapped(held[0]) : w.point(arc[0], arc[1]);
-      var start = asCenter ? w.snapped(held[1]) : w.snapped(held[0]);
+      final w = SketchDraftWriter(draft);
+      final center = asCenter ? w.snapped(held[0]) : w.point(arc[0], arc[1]);
+      final start = asCenter ? w.snapped(held[1]) : w.snapped(held[0]);
       // The end is exactly on the circle in centre mode; in three-point mode it is where it was clicked.
-      var end = asCenter ? w.point(arc[5], arc[6]) : w.snapped(held[1]);
-      var made = w.arc(center, start, end, clockwise);
-      var lockedRadiusValue = radiusLock;
+      final end = asCenter ? w.point(arc[5], arc[6]) : w.snapped(held[1]);
+      final made = w.arc(center, start, end, clockwise);
+      final lockedRadiusValue = radiusLock;
       if (lockedRadiusValue != null)
         w.radius(made, lockedRadiusValue);
-      var lockedSweepValue = sweepLock;
+      final lockedSweepValue = sweepLock;
       if (lockedSweepValue != null) {
         // The sweep is measured between two construction radii.
-        var first = w.line(center, start, true), second = w.line(center, end, true);
+        final first = w.line(center, start, true), second = w.line(center, end, true);
         w.add(SketchConstraint.angle(w.fresh("angle"), first, second,
           clockwise ? -lockedSweepValue : lockedSweepValue));
       }

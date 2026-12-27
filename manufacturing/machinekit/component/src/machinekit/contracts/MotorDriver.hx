@@ -61,15 +61,13 @@ class MotorDriver extends MachineComponent {
   static inline final EROB_BUS_TOLERANCE = 0.10;
   static inline final EROB_MOTOR_MAX_CURRENT = 56.7;
 
-  static final table = new machinekit.cache.Once<Catalog<MotorDriverRating>>();
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final table = machinekit.cache.Once<Catalog<MotorDriverRating>>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final rating:MotorDriverRating;
-  public final current:PhaseRmsCurrent;
-  public final microsteps:Int;
   public final statedVoltage:Null<DcVoltage>;
 
   public static function catalog():Catalog<MotorDriverRating> {
-    return table.get(() -> new Catalog("motor driver",
+    return table.get(() -> Catalog("motor driver",
       row -> row.designation,
       [
         {
@@ -230,10 +228,10 @@ class MotorDriver extends MachineComponent {
   }
 
   public function new(designation:String,
-      current:PhaseRmsCurrent,
-      microsteps:Int = 1,
+      public final current:PhaseRmsCurrent,
+      public final microsteps:Int = 1,
       ?statedVoltage:DcVoltage) {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     if (!(current.amps() > 0 && current.amps() <= row.maximumCurrent)
       || !Math.isFinite(current.amps())) {
       throw 'Driver "$designation" current must be positive and within its rating';
@@ -249,8 +247,6 @@ class MotorDriver extends MachineComponent {
       '$designation motor driver, ${Dimension.format(row.maximumCurrent)} A rms maximum',
       "aluminium 6061");
     this.rating = row;
-    this.current = current;
-    this.microsteps = microsteps;
     this.statedVoltage = statedVoltage;
     addFacet(EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -279,7 +275,7 @@ class MotorDriver extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.motor-driver",
+    return recipe.get(() -> ComponentType("machinekit.motion.motor-driver",
       [
         ComponentRecipeSupport.catalog("designation", catalog(), "GENERIC-TMC2209"),
         ComponentRecipeSupport.scalar("current", 1.68, 0.001),
@@ -287,21 +283,21 @@ class MotorDriver extends MachineComponent {
         ComponentRecipeSupport.flag("wiredSupply", true),
         ComponentRecipeSupport.scalar("voltage", 24, 0.001)
       ],
-      v -> new MotorDriver(v.token("designation"),
-      new PhaseRmsCurrent(v.number("current")),
+      v -> MotorDriver(v.token("designation"),
+      PhaseRmsCurrent(v.number("current")),
       v.integer("microsteps"),
-      v.boolean("wiredSupply") ? null : new DcVoltage(v.number("voltage"))),
+      v.boolean("wiredSupply") ? null : DcVoltage(v.number("voltage"))),
       false,
       false,
       ["current", "microsteps", "wiredSupply", "voltage"]).numbered(v -> {
-        var model = v.token("designation");
+        final model = v.token("designation");
         return model.startsWith("GENERIC-")
           ? "DRIVER-ASSUMED-" + model.removePrefix("GENERIC-") : model;
       }).procured(_ -> Buy(null, null, null)).requiring(v -> {
-      var row = catalog().get(v.token("designation"));
-      var req = Procurement.ProcurementCodec.requirement;
-      var choice = Procurement.ProcurementCodec.choice;
-      var terms = [
+      final row = catalog().get(v.token("designation"));
+      final req = Procurement.ProcurementCodec.requirement;
+      final choice = Procurement.ProcurementCodec.choice;
+      final terms = [
         choice("family", '${row.family}'),
         choice("control", '${row.control}'),
         req("minimumVoltage", "V", null, row.minimumVoltage),
@@ -314,7 +310,7 @@ class MotorDriver extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType> return isExactly(MotorDriver) ? recipeType() : null;
-  override public function values():ComponentValues return new ComponentValues().setToken("designation",
+  override public function values():ComponentValues return ComponentValues().setToken("designation",
     rating.designation).setNumber("current",
     current.amps()).setInteger("microsteps",
     microsteps).setBoolean("wiredSupply",

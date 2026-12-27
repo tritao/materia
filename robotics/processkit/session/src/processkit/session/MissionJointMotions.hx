@@ -30,12 +30,9 @@ private typedef JointMotionContext = {
 
 /** A reusable motion controller and the native collision world its last plan ran in. */
 internal class CachedJointMotion {
-  public final motion:ManipulatorMotion;
   public var space:Null<ManipulatorPlannerSpace> = null;
 
-  public function new(motion:ManipulatorMotion) {
-    this.motion = motion;
-  }
+  public function new(public final motion:ManipulatorMotion) {}
 }
 
 /**
@@ -43,30 +40,15 @@ internal class CachedJointMotion {
  * step's connector. Each chain keeps its motion controller between moves; the collision world is made anew for each.
  */
 internal class MissionJointMotions {
-  final robot:AssemblyRobot;
-  final signals:MissionCellSignals;
-  final collision:MissionCollision;
-  final jointMotionPolicy:JointMotionPolicy;
-  final assembly:Null<AssemblyDefinition>;
-  final placement:Null<SessionAssemblyPlacement>;
-  final metres:Float;
-  var jointMotions = new Map<String, CachedJointMotion>();
+  var jointMotions = Map<String, CachedJointMotion>();
 
-  public function new(robot:AssemblyRobot,
-      signals:MissionCellSignals,
-      collision:MissionCollision,
-      jointMotionPolicy:JointMotionPolicy,
-      assembly:Null<AssemblyDefinition>,
-      placement:Null<SessionAssemblyPlacement>,
-      metres:Float) {
-    this.robot = robot;
-    this.signals = signals;
-    this.collision = collision;
-    this.jointMotionPolicy = jointMotionPolicy;
-    this.assembly = assembly;
-    this.placement = placement;
-    this.metres = metres;
-  }
+  public function new(final robot:AssemblyRobot,
+      final signals:MissionCellSignals,
+      final collision:MissionCollision,
+      final jointMotionPolicy:JointMotionPolicy,
+      final assembly:Null<AssemblyDefinition>,
+      final placement:Null<SessionAssemblyPlacement>,
+      final metres:Float) {}
 
   /** Keeps another planner's motion under `name`, to be stopped and disposed with the rest by `clear`. */
   public function keep(name:String, motion:CachedJointMotion):Void jointMotions.set(name, motion);
@@ -74,7 +56,7 @@ internal class MissionJointMotions {
   /** Disposes the native collision worlds owned by cached joint-motion planners. */
   public function clear():Void {
     for (name => value in jointMotions) {
-      var cached = value;
+      final cached = value;
       if (cached == null) continue;
       if (cached.motion.shutdownPlanning()
         != 0) {
@@ -82,60 +64,60 @@ internal class MissionJointMotions {
       }
       cached.space?.dispose();
     }
-    jointMotions = new Map<String, CachedJointMotion>();
+    jointMotions = Map<String, CachedJointMotion>();
   }
 
   /** Plans absolute mechanical coordinates on the chain ending at the named connector. */
   public function jointMove(step:SceneArtifactMissionStep):Skill {
-    var at = step.at;
-    var targets = step.joints;
+    final at = step.at;
+    final targets = step.joints;
     if (at == null || targets == null) throw "Joint motion needs a mission frame and joint targets";
-    var context = jointMotionContext(at);
-    var q = startingJointPositions(context.motion, context.indices);
+    final context = jointMotionContext(at);
+    final q = startingJointPositions(context.motion, context.indices);
     setJointTargets(q, targets, context);
-    return new MotionProgramSkill(context.motion,
-      new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(q), new MotionOptions(0, 0, 0, true),
+    return MotionProgramSkill(context.motion,
+      MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(q), MotionOptions(0, 0, 0, true),
       Blend.ExactStop)]));
   }
 
   /** A sequence of exact-stop Cartesian or joint points certified as timed arm motion. */
   public function viaMove(step:SceneArtifactMissionStep):Skill {
-    var at = step.at;
-    var waypoints = step.poses;
+    final at = step.at;
+    final waypoints = step.poses;
     if (at == null || waypoints == null || waypoints.length == 0) throw "Via motion needs a frame and waypoints";
-    var context = jointMotionContext(at);
+    final context = jointMotionContext(at);
     var q = startingJointPositions(context.motion, context.indices);
-    var ops:Array<MotionOp> = [];
+    final ops:Array<MotionOp> = [];
     for (waypointIndex in 0...waypoints.length) {
-      var waypoint = waypoints[waypointIndex];
+      final waypoint = waypoints[waypointIndex];
       if (waypoint.joints != null) {
-        var goal = q.copy();
+        final goal = q.copy();
         setJointTargets(goal, waypoint.joints, context);
         // Pass intermediate joint waypoints without stopping where the compiler certifies the curve.
-        var next = waypointIndex + 1 < waypoints.length ? waypoints[waypointIndex + 1] : null;
-        var blend = next != null && next.joints != null ? Blend.FlyBy : Blend.ExactStop;
-        ops.push(MotionOp.MoveJ(MoveTarget.JointTarget(goal), new MotionOptions(0, 0, 0, true), blend));
+        final next = waypointIndex + 1 < waypoints.length ? waypoints[waypointIndex + 1] : null;
+        final blend = next != null && next.joints != null ? Blend.FlyBy : Blend.ExactStop;
+        ops.push(MotionOp.MoveJ(MoveTarget.JointTarget(goal), MotionOptions(0, 0, 0, true), blend));
         q = goal;
       } else {
-        var pose = waypoint.pose;
+        final pose = waypoint.pose;
         if (pose == null) throw "Via waypoint has no target";
         ops.push(MotionOp.MoveJ(MoveTarget.PoseTarget(Transform3.fromArrays(pose.position, pose.rotation),
           MissionPlayer.FRAME, null),
-          new MotionOptions(0, 0, 0, true),
+          MotionOptions(0, 0, 0, true),
           Blend.ExactStop));
       }
     }
-    return new MotionProgramSkill(context.motion, new MotionProgram(ops));
+    return MotionProgramSkill(context.motion, MotionProgram(ops));
   }
 
   function jointMotionContext(at:SceneArtifactPlace):JointMotionContext {
-    var name = AssemblyRobot.missionFrameName(at);
-    var frame = robot.missionFrames.get(name);
+    final name = AssemblyRobot.missionFrameName(at);
+    final frame = robot.missionFrames.get(name);
     if (frame == null) throw 'The robot has no mission frame "$name"';
-    var arm = new Manipulator(robot.model, robot.model.links[0].id, frame.id);
-    var count = arm.group.count();
-    var indices = [for (target in arm.toJointTargets([for (_ in 0...count) 0.0])) target.joint];
-    var revision = robot.runtime.snapshot();
+    final arm = Manipulator(robot.model, robot.model.links[0].id, frame.id);
+    final count = arm.group.count();
+    final indices = [for (target in arm.toJointTargets([for (_ in 0...count) 0.0])) target.joint];
+    final revision = robot.runtime.snapshot();
     var cached = jointMotions.get(name);
     if (cached != null && (Int64.compare(cached.motion.compiler.limits.modelRevision,
       revision.modelRevision) != 0 || Int64.compare(cached.motion.compiler.limits.calibrationRevision,
@@ -151,14 +133,14 @@ internal class MissionJointMotions {
     }
     var motion = cached?.motion;
     if (motion == null) {
-      var limits = new ValidationLimits(count, revision.modelRevision, revision.calibrationRevision);
-      var velocities:Array<Float> = [];
-      var accelerations:Array<Float> = [];
-      var jerks:Array<Float> = [];
+      final limits = ValidationLimits(count, revision.modelRevision, revision.calibrationRevision);
+      final velocities:Array<Float> = [];
+      final accelerations:Array<Float> = [];
+      final jerks:Array<Float> = [];
       for (i in 0...count) {
-        var bound = arm.group.limitsOf(i);
+        final bound = arm.group.limitsOf(i);
         if (bound.lower < bound.upper) limits.position(i, bound.lower, bound.upper);
-        var rates = jointMotionPolicy.rates(robot.model.joints[indices[i]].type, bound);
+        final rates = jointMotionPolicy.rates(robot.model.joints[indices[i]].type, bound);
         velocities.push(rates.velocity);
         accelerations.push(rates.acceleration);
         jerks.push(rates.jerk);
@@ -170,7 +152,7 @@ internal class MissionJointMotions {
       // planner certifies each joint-space edge and the timed rest-to-rest
       // trajectory follows those same edges; do not re-check it with the
       // process-clearance world, whose adjacent-link policy is different.
-      var compiler = new ProgramCompiler(new ManipulatorKinematics(arm, 1e-8),
+      final compiler = ProgramCompiler(ManipulatorKinematics(arm, 1e-8),
         limits,
         MissionPlayer.FRAME,
         velocities,
@@ -178,12 +160,12 @@ internal class MissionJointMotions {
         jerks,
         [for (_ in jerks) "MissionPlayer configured joint-motion policy jerk input"],
         StartTolerances.uniform(count, 0.005, 0.02, 0.2));
-      motion = new ManipulatorMotion(robot.robot,
+      motion = ManipulatorMotion(robot.robot,
         compiler,
         signals.wired,
         () -> robot.runtime.pollEvents(),
         indices);
-      cached = new CachedJointMotion(motion);
+      cached = CachedJointMotion(motion);
       jointMotions.set(name, cached);
     }
     if (cached == null) throw "Joint-motion cache was not created";
@@ -194,10 +176,10 @@ internal class MissionJointMotions {
     cached.space?.dispose();
     cached.space = null;
     motion.reset();
-    var reference = startingJointPositions(motion, indices);
+    final reference = startingJointPositions(motion, indices);
     // The controller and its limits are reusable; the door, loose inventory
     // and confirmed payload attachments belong to this move's live scene.
-    var planned = collision.planner(arm, reference, collision.snapshot([]));
+    final planned = collision.planner(arm, reference, collision.snapshot([]));
     cached.space = planned.space;
     motion.compiler.motionPlanner = planned.planner;
     motion.compiler.flyByCertificate = planned.space;
@@ -211,7 +193,7 @@ internal class MissionJointMotions {
       // MotionProgramSkill compiles its first move from commanded setpoints.
       // The clearance partition must use that same start state; measured
       // positions can lag by a small tracking error and describe a different path.
-      var positions = robot.robot.snapshot().setpointPositions;
+      final positions = robot.robot.snapshot().setpointPositions;
       q = [for (index in indices) positions.get(index)];
     }
     return q;
@@ -224,19 +206,19 @@ internal class MissionJointMotions {
     for (target in targets) {
       var found = false;
       for (i in 0...context.indices.length) {
-        var joint = robot.model.joints[context.indices[i]];
+        final joint = robot.model.joints[context.indices[i]];
         if (joint.name != target.joint) continue;
         if (placement == null || assembly == null) throw "Joint motion needs an assembly placement";
-        var authored = [for (item in assembly.joints) if (item.id == target.joint) item];
+        final authored = [for (item in assembly.joints) if (item.id == target.joint) item];
         if (authored.length != 1) throw 'No mechanical joint "${target.joint}"';
-        var scale = '${authored[0].type}' == "prismatic" ? metres : 1.0;
+        final scale = '${authored[0].type}' == "prismatic" ? metres : 1.0;
         var requested = target.position - placement.joint(target.joint) * scale;
-        var limits = context.arm.group.limitsOf(i);
+        final limits = context.arm.group.limitsOf(i);
         if (limits.lower < limits.upper) {
           // Converting an authored absolute coordinate through its assembly
           // offset can put an exact stop target one ULP outside the model range.
           // Snap only that floating-point residue; reject any real overtravel.
-          var tolerance = 1e-12 * Math.max(1.0, Math.max(Math.abs(limits.lower), Math.abs(limits.upper)));
+          final tolerance = 1e-12 * Math.max(1.0, Math.max(Math.abs(limits.lower), Math.abs(limits.upper)));
           if (requested < limits.lower) {
             if (limits.lower - requested
               > tolerance) {

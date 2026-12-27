@@ -49,7 +49,7 @@ class Alignment {
   }
 
   static function ordered(plan:Plan):Result<Array<Link>, String> {
-    final links = new Map<String, Link>();
+    final links = Map<String, Link>();
     final rules:Array<DrivingDimension> = [];
     for (level in plan.binding.value.level) {
       for (item in level.align) {
@@ -59,8 +59,8 @@ class Alignment {
         if (target.level.id != level.header.id || target.level.id == source.level.id)
           return Err('Alignment #$id must reference another storey from the follower storey');
         if (vertical(source.face) != vertical(target.face)) return Err('Alignment #$id needs parallel edges');
-        final rule = new DrivingDimension(id, new DimensionReference(item.driver, item.side, source.key),
-          new DimensionReference(item.room, item.header.labels[0], target.key), try Plan.mm(item.offset, id));
+        final rule = DrivingDimension(id, DimensionReference(item.driver, item.side, source.key),
+          DimensionReference(item.room, item.header.labels[0], target.key), try Plan.mm(item.offset, id));
         links.set(id, {source: source, target: target, rule: rule});
         rules.push(rule);
       }

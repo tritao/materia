@@ -28,8 +28,6 @@ class LinearRail extends MachineComponent {
   override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component.ComponentView
     .lengthAlongZ();
 
-  public final spec:LinearRailProfileSpec;
-  public final length:Float;
   public final holePositions:Array<Float>;
   /** `NOMINAL` or `MEASURED`. */
   public final drawing:String;
@@ -39,11 +37,11 @@ class LinearRail extends MachineComponent {
    * unless `drawing` says which.
    */
   public static function metric(profile:String, length:Float, ?drawing:String):LinearRail {
-    var spec = LinearRailSystem.catalog().get(profile);
-    return new LinearRail(spec, length, drawing ?? (hasMeasuredSection(spec) ? MEASURED : NOMINAL));
+    final spec = LinearRailSystem.catalog().get(profile);
+    return LinearRail(spec, length, drawing ?? (hasMeasuredSection(spec) ? MEASURED : NOMINAL));
   }
 
-  public static function custom(spec:LinearRailProfileSpec, length:Float):LinearRail return new LinearRail(spec,
+  public static function custom(spec:LinearRailProfileSpec, length:Float):LinearRail return LinearRail(spec,
     length,
     NOMINAL,
     true);
@@ -51,7 +49,8 @@ class LinearRail extends MachineComponent {
   public static function hasMeasuredSection(spec:LinearRailProfileSpec):Bool return HgReferenceData.rails()
     .contains(spec.rail);
 
-  function new(spec:LinearRailProfileSpec, length:Float, drawing:String, codeOnly:Bool = false) {
+  function new(public final spec:LinearRailProfileSpec, public final length:Float, drawing:String,
+      codeOnly:Bool = false) {
     if (!(length > 2 * spec.railEndMargin)) throw 'Linear rail length must exceed twice the end margin';
     if (!(spec.railWidth > 0) || !(spec.railHeight > 0) || !(spec.railHolePitch > 0)
       || !(spec.railEndMargin > 0)) {
@@ -59,20 +58,18 @@ class LinearRail extends MachineComponent {
     }
     if (drawing != NOMINAL && drawing != MEASURED) throw 'Unknown linear rail drawing "$drawing"';
     if (drawing == MEASURED && !hasMeasuredSection(spec)) throw 'No measured section for rail ${spec.rail}';
-    var lengthText = Dimension.format(length);
+    final lengthText = Dimension.format(length);
     super(codeOnly ? MachineComponent.customDesignation("LINEAR-RAIL",
       {spec: spec, length: length}) : '${spec.family}-${spec.rail}-L$lengthText',
       '${spec.family} ${spec.rail} profile rail, $lengthText mm long',
       "steel",
       codeOnly);
-    this.spec = spec;
-    this.length = length;
     this.drawing = drawing;
     holePositions = [];
-    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    if (codeOnly) addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
     if (spec.ratings.length > 0 && spec.ratings[0].source != null
       && spec.ratings[0].source.trim() != "") {
-      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", spec.ratings[0].source)));
     }
@@ -96,10 +93,12 @@ class LinearRail extends MachineComponent {
         AssemblyFrames.alongY(0, 0, holePositions[i], 0, 1, 0));
     }
     // Datasheet mass per metre, centred on the section's bounding box.
-    var kg = spec.railMassKgPerMetre * length / 1000, w = spec.railWidth, h = spec.railHeight;
+    final kg = spec.railMassKgPerMetre * length / 1000;
+    final w = spec.railWidth;
+    final h = spec.railHeight;
     declareMass(kg,
-      new Vector(0, -h / 2, length / 2),
-      new InertiaTensor(kg * (h * h + length * length) / 12,
+      Vector(0, -h / 2, length / 2),
+      InertiaTensor(kg * (h * h + length * length) / 12,
       0,
       0,
       kg * (w * w + length * length) / 12,
@@ -128,10 +127,10 @@ class LinearRail extends MachineComponent {
    * on the counterbore floor, so the grip is the rail's height less the counterbore depth.
    */
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
-    var mounting = spec.railMountScrew;
+    final mounting = spec.railMountScrew;
     if (mounting == null || mounting.size == null) throw "Invalid rail mounting screw";
-    var bore = spec.railBore;
-    var frame = machinekit.component.BoltedFace.frameOf({x: 0, y: -spec.railHeight, z: 0}, {x: 0, y: 1, z: 0}, {
+    final bore = spec.railBore;
+    final frame = machinekit.component.BoltedFace.frameOf({x: 0, y: -spec.railHeight, z: 0}, {x: 0, y: 1, z: 0}, {
       x: 1,
       y: 0,
       z: 0
@@ -147,12 +146,12 @@ class LinearRail extends MachineComponent {
   }
 
   public function mountingThread():cadkit.threads.ThreadSpec {
-    var mounting = spec.railMountScrew;
+    final mounting = spec.railMountScrew;
     if (mounting == null || mounting.size == null || !Math.isFinite(mounting.length)
       || mounting.length <= 0) {
       throw "Invalid rail mounting screw";
     }
-    var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(mounting.size);
+    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get(mounting.size);
     return machinekit.standard.FastenerThreads.metric(screw.diameter, screw.pitch).mating();
   }
 
@@ -178,12 +177,15 @@ class LinearRail extends MachineComponent {
   public static function measuredRail(b:cadkit.parametric.recording.DocumentBuilder, rail:String,
       length:Float):cadkit.parametric.Feature {
     if (!Math.isFinite(length) || !(length > 0)) throw 'Rail $rail needs a finite positive length';
-    var section = HgReferenceData.section(rail), first = new Vector(section[0][0], section[0][1]), current = first;
-    var edges:Array<cadkit.parametric.features.ProfileFeature.ProfileEdge> = [];
+    final section = HgReferenceData.section(rail);
+    final first = Vector(section[0][0], section[0][1]);
+    var current = first;
+    final edges:Array<cadkit.parametric.features.ProfileFeature.ProfileEdge> = [];
     for (i in 0...section.length) {
-      var s = section[i], end = i == section.length - 1 ? first : new Vector(s[2], s[3]);
+      final s = section[i];
+      final end = i == section.length - 1 ? first : Vector(s[2], s[3]);
       if (Math.abs(current.x - s[0]) > 1e-6 || Math.abs(current.y - s[1]) > 1e-6) throw 'Disconnected $rail section';
-      edges.push(s.length == 4 ? Straight(current, end) : arcThrough(current, new Vector(s[4], s[5]), end));
+      edges.push(s.length == 4 ? Straight(current, end) : arcThrough(current, Vector(s[4], s[5]), end));
       current = end;
     }
     return b.label(b.extrude(b.profile(edges, ProfileRailShapes.sectionAt(0)), length), "Measured section");
@@ -196,34 +198,41 @@ class LinearRail extends MachineComponent {
   /** The arc from `start` through `middle` to `end`, about the centre of the circle through all three. */
   static function arcThrough(start:Vector, middle:Vector,
       end:Vector):cadkit.parametric.features.ProfileFeature.ProfileEdge {
-    var ax = start.x, ay = start.y, bx = middle.x, by = middle.y, cx = end.x, cy = end.y;
-    var d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+    final ax = start.x;
+    final ay = start.y;
+    final bx = middle.x;
+    final by = middle.y;
+    final cx = end.x;
+    final cy = end.y;
+    final d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
     if (Math.abs(d) < 1e-12) return Straight(start, end);
-    var a2 = ax * ax + ay * ay, b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
-    var ox = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d,
-      oy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
+    final a2 = ax * ax + ay * ay;
+    final b2 = bx * bx + by * by;
+    final c2 = cx * cx + cy * cy;
+    final ox = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
+    final oy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
     // Counter-clockwise when the end lies to the left of the line from start through middle.
-    var clockwise = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) < 0;
-    return Arc(new Vector(ox, oy), Math.sqrt((ax - ox) * (ax - ox) + (ay - oy) * (ay - oy)),
+    final clockwise = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) < 0;
+    return Arc(Vector(ox, oy), Math.sqrt((ax - ox) * (ax - ox) + (ay - oy) * (ay - oy)),
       Math.atan2(ay - oy, ax - ox), Math.atan2(cy - oy,
       cx - ox), clockwise);
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.linear-rail",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.motion.linear-rail",
       [
         ComponentRecipeSupport.catalog("profile", LinearRailSystem.catalog(), "MGN12C"),
         ComponentRecipeSupport.length("length", 100),
         ComponentRecipeSupport.choice("geometry", [NOMINAL, MEASURED], NOMINAL)
       ],
-      v -> new LinearRail(LinearRailSystem.catalog().get(v.token("profile")), v.number("length"), v.token("geometry")),
+      v -> LinearRail(LinearRailSystem.catalog().get(v.token("profile")), v.number("length"), v.token("geometry")),
       false,
       false,
       ["geometry"]).numbered(v -> {
-        var profile = v.token("profile");
-        var rail = LinearRailSystem.catalog().get(profile).rail;
+        final profile = v.token("profile");
+        final rail = LinearRailSystem.catalog().get(profile).rail;
         return rail + "-" + Dimension.format(v.number("length")) + "-" + profile;
       }).procured(_ -> Buy(null, null, null)));
   }
@@ -231,7 +240,7 @@ class LinearRail extends MachineComponent {
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().setToken("profile", this.spec.designation).setNumber("length",
+    return ComponentValues().setToken("profile", this.spec.designation).setNumber("length",
       this.length).setToken("geometry",
       drawing).setToken("material",
       materialSpec());

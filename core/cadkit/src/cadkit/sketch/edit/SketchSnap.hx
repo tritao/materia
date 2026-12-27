@@ -8,8 +8,6 @@ package cadkit.sketch.edit;
 class SketchSnap {
   /** "point", "midpoint", "curve", "align", "grid" or "free". */
   public final kind:String;
-  public final x:Float;
-  public final y:Float;
   /** The existing point snapped to ("point"). */
   public final pointId:Null<String>;
   /** The entity snapped onto ("midpoint": a line; "curve": a line, circle or arc). */
@@ -17,10 +15,9 @@ class SketchSnap {
   /** Dashed guide lines to draw, as x0, y0, x1, y1 groups ("align"). */
   public final guides:Array<Float>;
 
-  public function new(kind:String, x:Float, y:Float, ?pointId:String, ?entityId:String, ?guides:Array<Float>) {
+  public function new(kind:String, public final x:Float, public final y:Float, ?pointId:String, ?entityId:String,
+      ?guides:Array<Float>) {
     this.kind = kind;
-    this.x = x;
-    this.y = y;
     this.pointId = pointId;
     this.entityId = entityId;
     this.guides = guides ?? [];

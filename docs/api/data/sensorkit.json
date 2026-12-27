@@ -7,7 +7,7 @@
     {
      "name": "RayCamera",
      "kind": "class",
-     "file": "robotics/sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
+     "file": "robotics/sensorkit/sensor_sim/bindings/src/nativekit/sensor/RayCamera.hx",
      "implements": [
       "Disposable"
      ],
@@ -41,7 +41,7 @@
     {
      "name": "RayCameraFrame",
      "kind": "typedef",
-     "file": "robotics/sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
+     "file": "robotics/sensorkit/sensor_sim/bindings/src/nativekit/sensor/RayCamera.hx",
      "fields": [
       {
        "name": "depth",
@@ -59,7 +59,7 @@
     {
      "name": "RayCameraSpec",
      "kind": "typedef",
-     "file": "robotics/sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
+     "file": "robotics/sensorkit/sensor_sim/bindings/src/nativekit/sensor/RayCamera.hx",
      "fields": [
       {
        "name": "cx",
@@ -142,7 +142,7 @@
     {
      "name": "DepthLaserProfiler",
      "kind": "class",
-     "file": "robotics/sensorkit/laser/haxe/sensorkit/DepthLaserProfiler.hx",
+     "file": "robotics/sensorkit/laser/src/sensorkit/DepthLaserProfiler.hx",
      "doc": "Intersects the calibrated laser sheet with the measured depth surface.",
      "fields": [
       {
@@ -183,9 +183,23 @@
     {
      "name": "LaserCalibration",
      "kind": "class",
-     "file": "robotics/sensorkit/laser/haxe/sensorkit/LaserCalibration.hx",
+     "file": "robotics/sensorkit/laser/src/sensorkit/LaserCalibration.hx",
      "doc": "Pinhole and laser-sheet calibration, with all distances in metres.",
      "fields": [
+      {
+       "name": "offsetMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Sheet equation normal dot point = offsetMeters in the camera frame."
+      },
+      {
+       "name": "maxSurfaceStepMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Reject interpolation across an occlusion boundary larger than this gap."
+      },
       {
        "name": "width",
        "kind": "var",
@@ -223,24 +237,10 @@
        "final": true
       },
       {
-       "name": "offsetMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Sheet equation normal dot point = offsetMeters in the camera frame."
-      },
-      {
        "name": "axis",
        "kind": "var",
        "signature": ":LaserPoint",
        "final": true
-      },
-      {
-       "name": "maxSurfaceStepMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Reject interpolation across an occlusion boundary larger than this gap."
       },
       {
        "name": "new",
@@ -261,9 +261,14 @@
      "params": [
       "T"
      ],
-     "file": "robotics/sensorkit/laser/haxe/sensorkit/LaserDeliveryQueue.hx",
+     "file": "robotics/sensorkit/laser/src/sensorkit/LaserDeliveryQueue.hx",
      "doc": "Bounded source-clock delivery queue. It never recomputes a pose at delivery.",
      "fields": [
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
       {
        "name": "clock",
        "kind": "var",
@@ -275,11 +280,6 @@
        "kind": "var",
        "signature": ":Int",
        "final": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": "(get, never):Int"
       },
       {
        "name": "new",
@@ -311,7 +311,7 @@
      "params": [
       "T"
      ],
-     "file": "robotics/sensorkit/laser/haxe/sensorkit/LaserDeliveryQueue.hx",
+     "file": "robotics/sensorkit/laser/src/sensorkit/LaserDeliveryQueue.hx",
      "doc": "Measurement and its capture context travel together through delayed delivery.",
      "fields": [
       {
@@ -336,7 +336,7 @@
     {
      "name": "LaserPoint",
      "kind": "class",
-     "file": "robotics/sensorkit/laser/haxe/sensorkit/LaserProfile.hx",
+     "file": "robotics/sensorkit/laser/src/sensorkit/LaserProfile.hx",
      "doc": "Metric point in the calibrated camera frame: +X forward, +Z up.",
      "fields": [
       {
@@ -367,9 +367,14 @@
     {
      "name": "LaserProfile",
      "kind": "class",
-     "file": "robotics/sensorkit/laser/haxe/sensorkit/LaserProfile.hx",
+     "file": "robotics/sensorkit/laser/src/sensorkit/LaserProfile.hx",
      "doc": "One laser-sheet observation. Empty points mean no observed surface, never a nominal seam.",
      "fields": [
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": "(get, never):ReadonlyArray<LaserPoint>"
+      },
       {
        "name": "frame",
        "kind": "var",
@@ -401,11 +406,6 @@
        "final": true
       },
       {
-       "name": "points",
-       "kind": "var",
-       "signature": "(get, never):ReadonlyArray<LaserPoint>"
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String, points:ReadonlyArray<LaserPoint>)"
@@ -420,7 +420,7 @@
     {
      "name": "SceneLaserProfiler",
      "kind": "class",
-     "file": "robotics/sensorkit/render/haxe/sensorkit/render/SceneLaserProfiler.hx",
+     "file": "robotics/sensorkit/render/src/sensorkit/render/SceneLaserProfiler.hx",
      "doc": "Calibrated laser capture from the actual rendered scene, independent of CAD seam data.",
      "fields": [
       {
@@ -460,9 +460,15 @@
      "params": [
       "T"
      ],
-     "file": "robotics/sensorkit/render/haxe/sensorkit/render/SceneLaserSource.hx",
+     "file": "robotics/sensorkit/render/src/sensorkit/render/SceneLaserSource.hx",
      "doc": "One rendered sensor epoch, paced and delivered on the host's source clock.",
      "fields": [
+      {
+       "name": "periodSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "sensor",
        "kind": "var",
@@ -479,12 +485,6 @@
        "name": "clock",
        "kind": "var",
        "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "periodSeconds",
-       "kind": "var",
-       "signature": ":Float",
        "final": true
       },
       {

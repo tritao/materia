@@ -19,8 +19,8 @@ class PathsVsTrajectories {
   static final MAX_JERK = [40.0, 40.0];
 
   public static function compute():JsonValue {
-    var path = new ToppraPathTiming().time(arc(), new PathTimingLimits(MAX_VELOCITY, MAX_ACCELERATION));
-    var free = Trajectory.generateStateToState([RADIUS, 0.0],
+    final path = ToppraPathTiming().time(arc(), PathTimingLimits(MAX_VELOCITY, MAX_ACCELERATION));
+    final free = Trajectory.generateStateToState([RADIUS, 0.0],
       [0.0, 0.0],
       [0.0, 0.0],
       [0.0, RADIUS],
@@ -28,24 +28,24 @@ class PathsVsTrajectories {
       MAX_ACCELERATION,
       MAX_JERK,
       true);
-    var result = JsonValue.Object(JsonObject.of([
-      new JsonField("figure", JsonValue.Text("paths-vs-trajectories")),
-      new JsonField("generator", JsonValue.Text("docs/figures/src/PathsVsTrajectories.hx")),
-      new JsonField("units", JsonValue.Object(JsonObject.of([
-        new JsonField("position", JsonValue.Text("m")),
-        new JsonField("velocity", JsonValue.Text("m/s")),
-        new JsonField("acceleration", JsonValue.Text("m/s²")),
-        new JsonField("jerk", JsonValue.Text("m/s³")),
-        new JsonField("time", JsonValue.Text("s"))
+    final result = JsonValue.Object(JsonObject.of([
+      JsonField("figure", JsonValue.Text("paths-vs-trajectories")),
+      JsonField("generator", JsonValue.Text("docs/figures/src/PathsVsTrajectories.hx")),
+      JsonField("units", JsonValue.Object(JsonObject.of([
+        JsonField("position", JsonValue.Text("m")),
+        JsonField("velocity", JsonValue.Text("m/s")),
+        JsonField("acceleration", JsonValue.Text("m/s²")),
+        JsonField("jerk", JsonValue.Text("m/s³")),
+        JsonField("time", JsonValue.Text("s"))
       ]))),
-      new JsonField("limits", JsonValue.Object(JsonObject.of([
-        new JsonField("velocity", numbers(MAX_VELOCITY)),
-        new JsonField("acceleration", numbers(MAX_ACCELERATION)),
-        new JsonField("jerk", numbers(MAX_JERK))
+      JsonField("limits", JsonValue.Object(JsonObject.of([
+        JsonField("velocity", numbers(MAX_VELOCITY)),
+        JsonField("acceleration", numbers(MAX_ACCELERATION)),
+        JsonField("jerk", numbers(MAX_JERK))
       ]))),
-      new JsonField("start", numbers([RADIUS, 0.0])),
-      new JsonField("end", numbers([0.0, RADIUS])),
-      new JsonField("methods", JsonValue.List([
+      JsonField("start", numbers([RADIUS, 0.0])),
+      JsonField("end", numbers([0.0, RADIUS])),
+      JsonField("methods", JsonValue.List([
         method("toppra",
           "Path timing (TOPP-RA)",
           "Follows the fixed arc; fastest timing within velocity and acceleration limits.",
@@ -64,37 +64,41 @@ class PathsVsTrajectories {
 
   /** Quarter circle about the origin from (r, 0) to (0, r), parameterised by arc length s = rθ. */
   static function arc():JointPathSamples {
-    var s = [], q = [], qPrime = [], qDoublePrime = [];
+    final s = [];
+    final q = [];
+    final qPrime = [];
+    final qDoublePrime = [];
     for (i in 0...PATH_SAMPLES) {
-      var theta = Math.PI / 2 * i / (PATH_SAMPLES - 1);
-      var cos = Math.cos(theta), sin = Math.sin(theta);
+      final theta = Math.PI / 2 * i / (PATH_SAMPLES - 1);
+      final cos = Math.cos(theta);
+      final sin = Math.sin(theta);
       s.push(RADIUS * theta);
       q.push([RADIUS * cos, RADIUS * sin]);
       qPrime.push([-sin, cos]);
       qDoublePrime.push([-cos / RADIUS, -sin / RADIUS]);
     }
-    return new JointPathSamples(s, q, qPrime, qDoublePrime);
+    return JointPathSamples(s, q, qPrime, qDoublePrime);
   }
 
   static function method(id:String, label:String, summary:String, trajectory:Trajectory):JsonValue {
-    var duration = trajectory.durationSeconds();
-    var samples:Array<JsonValue> = [];
-    var steps = Math.ceil(duration / SAMPLE_SECONDS);
+    final duration = trajectory.durationSeconds();
+    final samples:Array<JsonValue> = [];
+    final steps = Math.ceil(duration / SAMPLE_SECONDS);
     for (step in 0...steps + 1) {
-      var t = Math.min(step * SAMPLE_SECONDS, duration);
-      var state = trajectory.evaluate(t);
+      final t = Math.min(step * SAMPLE_SECONDS, duration);
+      final state = trajectory.evaluate(t);
       samples.push(numbers([for (value in [t].concat(state.positions)
         .concat(state.velocities).concat(state.accelerations).concat(state.jerks)) DocsFigures.round(value)]));
     }
     return JsonValue.Object(JsonObject.of([
-      new JsonField("id", JsonValue.Text(id)),
-      new JsonField("label", JsonValue.Text(label)),
-      new JsonField("summary", JsonValue.Text(summary)),
-      new JsonField("duration", DocsFigures.jsonNumber(DocsFigures.round(duration))),
-      new JsonField("columns", JsonValue.List([
+      JsonField("id", JsonValue.Text(id)),
+      JsonField("label", JsonValue.Text(label)),
+      JsonField("summary", JsonValue.Text(summary)),
+      JsonField("duration", DocsFigures.jsonNumber(DocsFigures.round(duration))),
+      JsonField("columns", JsonValue.List([
         for (c in ["t", "x", "y", "vx", "vy", "ax", "ay", "jx", "jy"]) JsonValue.Text(c)
       ])),
-      new JsonField("samples", JsonValue.List(samples))
+      JsonField("samples", JsonValue.List(samples))
     ]));
   }
 }

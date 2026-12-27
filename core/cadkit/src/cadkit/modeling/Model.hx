@@ -9,13 +9,8 @@ import std.collections.ReadonlyArray;
  * Returned models are independent owners and must be closed, or owned by a Scope.
  */
 class Model implements std.Disposable {
-  public final shape:Shape;
-  public final operation:Null<Operation>;
 
-  public function new(shape:Shape, operation:Null<Operation> = null) {
-    this.shape = shape;
-    this.operation = operation;
-  }
+  public function new(public final shape:Shape, public final operation:Null<Operation> = null) {}
 
   public function close():Void {
     shape.close();
@@ -67,9 +62,9 @@ class Model implements std.Disposable {
   }
 
   public static function refs(shapes:ReadonlyArray<Shape>):Array<CadKit.ShapeRef> {
-    var result:Array<CadKit.ShapeRef> = [];
+    final result:Array<CadKit.ShapeRef> = [];
     for (shape in shapes) {
-      var r = new CadKit.ShapeRef();
+      final r = CadKit.ShapeRef();
       r.set_shape(shape.borrowHandle());
       result.push(r);
     }

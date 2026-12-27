@@ -38,8 +38,6 @@ import haxeon.platform.interop.TransportInterop;
  * authoritative in robotd and is delivered as immutable message values.
  */
 class RobotClient implements std.Disposable {
-  public final clientName:String;
-  public final requestedRole:String;
   final credentials:Null<robotkit.auth.ClientCredentials>;
   public var subscribeSensors:Bool = true;
   public var welcome:Null<robotkit.protocol.Welcome> = null;
@@ -64,7 +62,7 @@ class RobotClient implements std.Disposable {
   var owned:Null<OwnedTransportHandle> = null;
   var transport:Null<TransportHandle> = null;
   var subscription:Null<EventSubscription> = null;
-  var stream = new RobotFrameStream();
+  var stream = RobotFrameStream();
   var sessionId:Int64 = Int64.ofInt(0);
   var commandSequence:Int64 = Int64.ofInt(0);
   var lastStateSequence:Int64 = Int64.ofInt(0);
@@ -75,12 +73,10 @@ class RobotClient implements std.Disposable {
   var failure:Null<String> = null;
   var closed:Bool = false;
 
-  public function new(clientName:String = "materia",
-      requestedRole:String = "controller",
+  public function new(public final clientName:String = "materia",
+      public final requestedRole:String = "controller",
       ?credentials:robotkit.auth.ClientCredentials) {
     this.credentials = credentials;
-    this.clientName = clientName;
-    this.requestedRole = requestedRole;
   }
 
   function requireCredentials():robotkit.auth.ClientCredentials {
@@ -96,7 +92,7 @@ class RobotClient implements std.Disposable {
     if (subscription != null || nativeRuntime != null || owned != null) throw "RobotKit client is already connected";
     closed = false;
     failure = null;
-    stream = new RobotFrameStream();
+    stream = RobotFrameStream();
     sessionId = Int64.ofInt(0);
     commandSequence = Int64.ofInt(0);
     lastStateSequence = Int64.ofInt(0);
@@ -107,10 +103,10 @@ class RobotClient implements std.Disposable {
     capabilities = null;
     latestState = null;
     lastFault = null;
-    var runtime = Runtime.start();
+    final runtime = Runtime.start();
     var connection:Null<OwnedTransportHandle> = null;
     try {
-      var connectedTransport = TransportInterop.connect(host, port);
+      final connectedTransport = TransportInterop.connect(host, port);
       connection = connectedTransport;
       nativeRuntime = runtime;
       eventPump = runtime.events;
@@ -141,7 +137,7 @@ class RobotClient implements std.Disposable {
     if (subscription != null || nativeRuntime != null || owned != null) throw "RobotKit client is already connected";
     closed = false;
     failure = null;
-    stream = new RobotFrameStream();
+    stream = RobotFrameStream();
     sessionId = Int64.ofInt(0);
     commandSequence = Int64.ofInt(0);
     lastStateSequence = Int64.ofInt(0);
@@ -154,7 +150,7 @@ class RobotClient implements std.Disposable {
     lastFault = null;
     var connection:Null<OwnedTransportHandle> = null;
     try {
-      var connectedTransport = TransportInterop.connect(host, port);
+      final connectedTransport = TransportInterop.connect(host, port);
       connection = connectedTransport;
       eventPump = events;
       owned = connectedTransport;
@@ -172,7 +168,7 @@ class RobotClient implements std.Disposable {
 
   /** Pumps all currently queued NativeKit events and reports whether any ran. */
   public function poll():Bool {
-    var events = eventPump;
+    final events = eventPump;
     if (events == null) throw "RobotKit client is not connected";
     var hadEvent = false;
     while (events.poll()) hadEvent = true;
@@ -183,12 +179,12 @@ class RobotClient implements std.Disposable {
 
   /** Waits for transport activity; call poll() afterwards to dispatch it. */
   public function wait(timeoutSeconds:Float):Void {
-    var events = eventPump;
+    final events = eventPump;
     if (events == null) throw "RobotKit client is not connected";
     renewControlLeaseIfDue();
     var effectiveTimeout = timeoutSeconds;
     if (Int64.compare(leaseRenewalIntervalNs, Int64.ofInt(0)) > 0) {
-      var remainingNs = Int64.sub(nextLeaseRenewalNs, NativeKit.nk_time_now_ns());
+      final remainingNs = Int64.sub(nextLeaseRenewalNs, NativeKit.nk_time_now_ns());
       var remainingSeconds = Int64.toFloat(remainingNs) / 1000000000.0;
       if (remainingSeconds < 0.0) remainingSeconds = 0.0;
       if (remainingSeconds < effectiveTimeout) effectiveTimeout = remainingSeconds;
@@ -207,15 +203,15 @@ class RobotClient implements std.Disposable {
   /** Requires the authenticated deployment grant; the host must have no active controller. */
   public function requestDeployment(name:String):Void {
     if (!isReady()) throw "RobotKit client is not ready";
-    var current = welcome;
+    final current = welcome;
     if (current == null
       || !current.permissions.contains("deployment")) {
       throw "RobotKit identity cannot change deployment";
     }
     if (name == null || name == "") throw "Deployment name is required";
     raiseFailure();
-    send(new RobotFrame(RobotMessageType.DeploymentChange,
-      MessagePack.encode(new robotkit.protocol.DeploymentChange(name)),
+    send(RobotFrame(RobotMessageType.DeploymentChange,
+      MessagePack.encode(robotkit.protocol.DeploymentChange(name)),
       0,
       null,
       sessionId,
@@ -223,7 +219,7 @@ class RobotClient implements std.Disposable {
   }
 
   public function sendJointTarget(joint:Int, mode:Int, target:Float, ?expiryNs:Int64):Int64 {
-    var targetMode = switch mode {
+    final targetMode = switch mode {
       case 1:
         robotkit.core.JointTargetMode.Position;
       case 2:
@@ -233,7 +229,7 @@ class RobotClient implements std.Disposable {
       case _:
         throw 'Unsupported joint target mode $mode';
     };
-    return sendJointTargets([new robotkit.core.JointTarget(joint, targetMode, target)], expiryNs);
+    return sendJointTargets([robotkit.core.JointTarget(joint, targetMode, target)], expiryNs);
   }
 
   /** Sends a complete position/velocity/effort batch as one protocol frame. */
@@ -244,17 +240,17 @@ class RobotClient implements std.Disposable {
       Int64.ofInt(0)) != 0) {
       throw "Remote absolute deadlines require clock synchronization";
     }
-    var batch = robotkit.core.JointTarget.copyBatch(targets);
+    final batch = robotkit.core.JointTarget.copyBatch(targets);
     for (target in batch) {
       if (target.mode
         == robotkit.core.JointTargetMode.Servo) {
         throw "Servo joint targets are not carried by the robotd protocol yet";
       }
     }
-    var sequence = nextCommandSequence();
-    var wireTargets:Array<JointTargetValue> = [];
+    final sequence = nextCommandSequence();
+    final wireTargets:Array<JointTargetValue> = [];
     for (target in batch) {
-      wireTargets.push(new JointTargetValue(target.joint, switch target.mode {
+      wireTargets.push(JointTargetValue(target.joint, switch target.mode {
         case robotkit.core.JointTargetMode.Position:
           1;
         case robotkit.core.JointTargetMode.Velocity:
@@ -265,7 +261,7 @@ class RobotClient implements std.Disposable {
           throw "unreachable";
       }, target.target));
     }
-    var value = new JointTargets(robotId(), wireTargets, sequence, expiryNs ?? Int64.ofInt(0));
+    final value = JointTargets(robotId(), wireTargets, sequence, expiryNs ?? Int64.ofInt(0));
     send(RobotProtocol.jointTargets(value, sessionId, sequence, NativeKit.nk_time_now_ns()));
     return sequence;
   }
@@ -278,15 +274,15 @@ class RobotClient implements std.Disposable {
     } else {
       ensureReady();
     }
-    var sequence = nextCommandSequence();
-    var value = new Stop(robotId(), reason, emergency);
+    final sequence = nextCommandSequence();
+    final value = Stop(robotId(), reason, emergency);
     send(RobotProtocol.stop(value, sessionId, sequence, NativeKit.nk_time_now_ns()));
     return sequence;
   }
 
   public function submitPlan(plan:robotkit.execution.ExecutionPlanSubmission):Int64 {
     ensureReady();
-    var sequence = nextCommandSequence();
+    final sequence = nextCommandSequence();
     send(RobotProtocol.planSubmission(PlanSubmission.fromWorld(robotId(), plan),
       sessionId,
       sequence,
@@ -305,8 +301,8 @@ class RobotClient implements std.Disposable {
 
   function sendPathControl(action:Int, scale:Float = 1):Int64 {
     ensureReady();
-    var sequence = nextCommandSequence();
-    send(RobotProtocol.pathControl(new PathControl(robotId(), action, scale),
+    final sequence = nextCommandSequence();
+    send(RobotProtocol.pathControl(PathControl(robotId(), action, scale),
       sessionId,
       sequence,
       NativeKit.nk_time_now_ns()));
@@ -316,8 +312,8 @@ class RobotClient implements std.Disposable {
   /** Acknowledges the current safety stop and asks robotd to reset it. */
   public function resetSafety(reason:String = "application acknowledged safety stop"):Int64 {
     ensureReady();
-    var sequence = nextCommandSequence();
-    send(RobotProtocol.safetyReset(new SafetyReset(robotId(),
+    final sequence = nextCommandSequence();
+    send(RobotProtocol.safetyReset(SafetyReset(robotId(),
       reason), sessionId, sequence, NativeKit.nk_time_now_ns()));
     return sequence;
   }
@@ -326,16 +322,16 @@ class RobotClient implements std.Disposable {
     if (closed) return;
     closed = true;
     connected = false;
-    var statusChanged = statusListener;
+    final statusChanged = statusListener;
     if (statusChanged != null) statusChanged();
-    var currentSubscription = subscription;
+    final currentSubscription = subscription;
     subscription = null;
     currentSubscription?.dispose();
-    var currentOwned = owned;
+    final currentOwned = owned;
     owned = null;
     transport = null;
     currentOwned?.close();
-    var runtime = nativeRuntime;
+    final runtime = nativeRuntime;
     nativeRuntime = null;
     eventPump = null;
     runtime?.dispose();
@@ -347,22 +343,22 @@ class RobotClient implements std.Disposable {
 
   function onEvent(value:PlatformEvent):Void {
     if (value is Raw(kind, source, _, _, _, _, _)) {
-      var currentTransport = transport;
+      final currentTransport = transport;
       if (currentTransport != null && source.rawValue == currentTransport.rawValue) {
         if (kind == EventKind.TransportConnected) {
           connected = true;
-          var statusChanged = statusListener;
+          final statusChanged = statusListener;
           if (statusChanged != null) statusChanged();
-          var requested = [new StreamSubscription("essential")];
-          if (subscribeSensors) requested.push(new StreamSubscription("sensor", sensorMaxRateHz));
+          final requested = [StreamSubscription("essential")];
+          if (subscribeSensors) requested.push(StreamSubscription("sensor", sensorMaxRateHz));
           if (subscribeCamera == true
             || (subscribeCamera == null && cameraListener != null)) {
-            requested.push(new StreamSubscription("camera",
+            requested.push(StreamSubscription("camera",
               cameraMaxRateHz));
           }
-          if (subscribeObservations) requested.push(new StreamSubscription("observation"));
-          var authenticated = requireCredentials();
-          send(RobotProtocol.hello(new Hello(RobotFrame.VERSION,
+          if (subscribeObservations) requested.push(StreamSubscription("observation"));
+          final authenticated = requireCredentials();
+          send(RobotProtocol.hello(Hello(RobotFrame.VERSION,
             clientName,
             "robotkit-v3",
             requestedRole,
@@ -375,7 +371,7 @@ class RobotClient implements std.Disposable {
           connected = false;
           failure = "robotd closed the TCP connection";
           resetLeaseRenewal();
-          var statusChanged = statusListener;
+          final statusChanged = statusListener;
           if (statusChanged != null) statusChanged();
         }
       }
@@ -391,16 +387,16 @@ class RobotClient implements std.Disposable {
   }
 
   function renewControlLeaseIfDue():Void {
-    var currentWelcome = welcome;
+    final currentWelcome = welcome;
     if (!connected || closed || currentWelcome == null || !currentWelcome.controlGranted
       || Int64.compare(leaseRenewalIntervalNs,
       Int64.ofInt(0)) <= 0 || Int64.compare(nextLeaseRenewalNs,
       Int64.ofInt(0)) <= 0) {
       return;
     }
-    var now = NativeKit.nk_time_now_ns();
+    final now = NativeKit.nk_time_now_ns();
     if (Int64.compare(now, nextLeaseRenewalNs) < 0) return;
-    send(RobotProtocol.controlHeartbeat(new ControlHeartbeat(currentWelcome.robotId, currentWelcome.leaseId),
+    send(RobotProtocol.controlHeartbeat(ControlHeartbeat(currentWelcome.robotId, currentWelcome.leaseId),
       sessionId,
       now));
     nextLeaseRenewalNs = Int64.add(now, leaseRenewalIntervalNs);
@@ -408,7 +404,7 @@ class RobotClient implements std.Disposable {
 
   function receive(currentTransport:TransportHandle):Void {
     while (true) {
-      var data = TransportInterop.receive(currentTransport);
+      final data = TransportInterop.receive(currentTransport);
       if (data.length == 0) return;
       for (frame in stream.push(data)) handleFrame(frame);
     }
@@ -416,7 +412,7 @@ class RobotClient implements std.Disposable {
 
   function handleFrame(frame:RobotFrame):Void switch frame.messageType {
     case RobotMessageType.Welcome:
-      var value = RobotProtocol.decodeWelcome(frame);
+      final value = RobotProtocol.decodeWelcome(frame);
       if (Int64.compare(frame.sessionId, value.sessionId) != 0) {
         failure = "RobotKit Welcome session mismatch";
         return;
@@ -441,35 +437,35 @@ class RobotClient implements std.Disposable {
       if (!validSession(frame)) return;
       capabilities = RobotProtocol.decodeCapabilities(frame);
     case RobotMessageType.RobotState:
-      var value = RobotProtocol.decodeState(frame);
+      final value = RobotProtocol.decodeState(frame);
       if (Int64.compare(frame.sessionId, sessionId) != 0) return;
       if (hasState && Int64.compare(value.sequence, lastStateSequence) <= 0) return;
       hasState = true;
       lastStateSequence = value.sequence;
       latestState = value;
-      var listener = stateListener;
+      final listener = stateListener;
       if (listener != null) listener(value);
     case RobotMessageType.Fault:
       if (welcome != null && !validSession(frame)) return;
-      var value = RobotProtocol.decodeFault(frame);
+      final value = RobotProtocol.decodeFault(frame);
       lastFault = value;
-      var listener = faultListener;
+      final listener = faultListener;
       if (listener != null) listener(value);
       if (value.fatal) failure = value.message;
     case RobotMessageType.SensorFrame:
       if (!validSession(frame)) return;
-      var sensor = RobotProtocol.decodeSensorFrame(frame);
-      var listener = sensorListener;
+      final sensor = RobotProtocol.decodeSensorFrame(frame);
+      final listener = sensorListener;
       if (listener != null) listener(sensor);
     case RobotMessageType.CameraFrame:
       if (!validSession(frame)) return;
-      var camera = RobotProtocol.decodeCameraFrame(frame);
-      var listener = cameraListener;
+      final camera = RobotProtocol.decodeCameraFrame(frame);
+      final listener = cameraListener;
       if (listener != null) listener(camera);
     case RobotMessageType.ImageDetectionObservation:
       if (!validSession(frame)) return;
-      var observation = RobotProtocol.decodeImageDetectionObservation(frame);
-      var listener = imageDetectionListener;
+      final observation = RobotProtocol.decodeImageDetectionObservation(frame);
+      final listener = imageDetectionListener;
       if (listener != null) listener(observation);
     case _:
   }
@@ -480,7 +476,7 @@ class RobotClient implements std.Disposable {
   }
 
   function robotId():Int64 {
-    var value = welcome;
+    final value = welcome;
     if (value == null) throw "RobotKit client has not received Welcome";
     return value.robotId;
   }
@@ -497,12 +493,12 @@ class RobotClient implements std.Disposable {
   }
 
   function raiseFailure():Void {
-    var value = failure;
+    final value = failure;
     if (value != null) throw value;
   }
 
   function send(frame:RobotFrame):Void {
-    var currentTransport = transport;
+    final currentTransport = transport;
     if (currentTransport == null) throw "RobotKit client is not connected";
     TransportInterop.send(currentTransport, frame.encode());
   }

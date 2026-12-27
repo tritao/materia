@@ -24,16 +24,14 @@ typedef HobberMount = {
 /** One machine-frame unit with named mating surfaces and service ports.
  * Each unit owns its parts; the containing machine joins only these interfaces. */
 class HobberUnit extends MachineAssembly {
-  public final key:String;
   public final layout:HobberSkeleton;
   public final heights:hobber.HobberSkeleton.HobberHeightStack;
   public final mounts:Array<HobberMount> = [];
   public final mountContacts:Array<{parent:String, child:String}> = [];
   final hosts:Map<String, {member:String, connector:Null<String>}> = [];
 
-  public function new(key:String, skeleton:HobberSkeleton) {
+  public function new(public final key:String, skeleton:HobberSkeleton) {
     super();
-    this.key = key;
     layout = skeleton;
     heights = layout.heights();
   }
@@ -42,15 +40,15 @@ class HobberUnit extends MachineAssembly {
     connector: connector
   });
   public function publish(name:String, member:String, frame:AssemblyFrame):Void {
-    var connector = "interface-" + name.split("/").join("-");
+    final connector = "interface-" + name.split("/").join("-");
     addMemberConnector(member, connector, F.compose(F.inverse(constructionPose(member)), frame));
     exposeConnector(name, member, connector);
   }
   /** Publish the receiving surface requested by another unit's interface. */
   public function offer(mount:HobberMount):String {
-    var destination = hosts.get(mount.role);
+    final destination = hosts.get(mount.role);
     if (destination == null) throw 'Unit "$key" has no interface role "${mount.role}"';
-    var name = key + "/" + mount.id;
+    final name = key + "/" + mount.id;
     if (mount.nativeParent && destination.connector != null)
       exposeConnector(name, destination.member, destination.connector);
     else publish(name, destination.member, mount.frame);
@@ -64,7 +62,7 @@ class HobberUnit extends MachineAssembly {
   }
   public function externalMate(id:String, member:String, owner:String, role:String, frame:AssemblyFrame,
       contact:Bool = true, precision:Bool = false):Void {
-    var name = key + "/" + id;
+    final name = key + "/" + id;
     publish(name, member, frame);
     mounts.push({
       id: id,
@@ -79,7 +77,7 @@ class HobberUnit extends MachineAssembly {
   }
   public function externalNativeMate(id:String, member:String, connector:String, owner:String, role:String,
       precision:Bool = false):Void {
-    var name = key + "/" + id;
+    final name = key + "/" + id;
     exposeConnector(name, member, connector);
     mounts.push({
       id: id,
@@ -104,9 +102,9 @@ class HobberUnit extends MachineAssembly {
     fixedMembers(id + "-mount", parent, id, seat);
   }
   public function fixedMembers(id:String, parent:String, child:String, ?seat:AssemblyFrame):Void {
-    var p = constructionPose(parent),
-      c = constructionPose(child),
-      frame = seat ?? F.alongY(c.x, c.y, c.z, 0, 0, 1);
+    final p = constructionPose(parent);
+    final c = constructionPose(child);
+    final frame = seat ?? F.alongY(c.x, c.y, c.z, 0, 0, 1);
     if (seat != null) mountContacts.push({parent: parent, child: child});
     addMemberConnector(parent, id + "Parent", F.compose(F.inverse(p), frame));
     addMemberConnector(child, id + "Child", F.compose(F.inverse(c), frame));
@@ -121,7 +119,7 @@ class HobberUnit extends MachineAssembly {
       initial:Float,
       lower:Float,
       upper:Float):Void {
-    var frame = F.alongY(origin.x, origin.y, origin.z, d[0], d[1], d[2]);
+    final frame = F.alongY(origin.x, origin.y, origin.z, d[0], d[1], d[2]);
     addMemberConnector(parent, id + "Parent", F.compose(F.inverse(constructionPose(parent)), frame));
     addMemberConnector(child, id + "Child", F.compose(F.inverse(constructionPose(child)), frame));
     addMateOnAxis(id,
@@ -130,7 +128,7 @@ class HobberUnit extends MachineAssembly {
       id + "Parent",
       child,
       id + "Child",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       initial,
       {lower: lower, upper: upper, velocity: null, effort: null, acceleration: 500, overtravel: 5});
   }
@@ -141,28 +139,34 @@ class HobberUnit extends MachineAssembly {
   public function drive(hd:HobberDriveAxis, fixedPad:String, floatingPad:String, blockHost:String,
       initial:Float):Void {
     group("Drive");
-    var id = hd.id, dr = hd.drive, d = hd.axis.direction, s = hd.axis.start;
-    var at = [for (name => pose in HobberDrives.poses(hd)) name => layout.inMachine(pose)];
+    final id = hd.id;
+    final dr = hd.drive;
+    final d = hd.axis.direction;
+    final s = hd.axis.start;
+    final at = [for (name => pose in HobberDrives.poses(hd)) name => layout.inMachine(pose)];
     function requireAt(name:String):AssemblyFrame {
-      var pose = at.get(name);
+      final pose = at.get(name);
       if (pose == null) throw "Missing drive pose " + name;
       return pose;
     }
-    var motor = dr.motor, screw = new HzMotionDrawingScrew(hd.length, dr.endProfile), nut = new BallNut();
+    final motor = dr.motor;
+    final screw = HzMotionDrawingScrew(hd.length, dr.endProfile);
+    final nut = BallNut();
     fixedPart(HobberDrives.member(id, "mount"), dr.fixed, requireAt("mount"), fixedPad);
     fixedPart(HobberDrives.member(id, "motor"), motor, requireAt("motor"), HobberDrives.member(id, "mount"));
     addComponent(HobberDrives.member(id, "screw"), screw, at.get("screw"));
-    var f = F.alongY(-s[1], s[0], layout.workDatumZ + s[2], -d[1], d[0], d[2]);
+    final f = F.alongY(-s[1], s[0], layout.workDatumZ + s[2], -d[1], d[0], d[2]);
     // The screw turns in the mount's bearings: the mount is the joint's parent (the motor is bolted to it).
     addMemberConnector(HobberDrives.member(id, "mount"), id + "turnParent",
       F.compose(F.inverse(constructionPose(HobberDrives.member(id, "mount"))), f));
     addMemberConnector(HobberDrives.member(id, "screw"), id + "turnChild",
       F.compose(F.inverse(constructionPose(HobberDrives.member(id, "screw"))), f));
-    var block = HobberDrives.nutBlock(hd, nut), blockPose = layout.inMachine(HobberDrives.nutBlockPose(hd, nut));
+    final block = HobberDrives.nutBlock(hd, nut);
+    final blockPose = layout.inMachine(HobberDrives.nutBlockPose(hd, nut));
     fixedPart(HobberDrives.member(id, "nutCarrier"), block, blockPose, blockHost,
       F.compose(blockPose, F.translation(0, -block.centreHeight, block.thickness / 2)));
     fixedPart(HobberDrives.member(id, "nut"), nut, requireAt("nut"), HobberDrives.member(id, "nutCarrier"), blockPose);
-    var ratio = addTransmission(HobberDrives.member(id, "lead"), id, HobberDrives.member(id, "screw-turn"),
+    final ratio = addTransmission(HobberDrives.member(id, "lead"), id, HobberDrives.member(id, "screw-turn"),
       Transmission.LeadScrew(HobberDrives.member(id, "screw"), HobberDrives.member(id, "nut")),
       id == "Z" ? Opposite : id == "X" ? Opposite : Same);
     addMate(HobberDrives.member(id, "screw-turn"), Continuous, HobberDrives.member(id, "mount"), id + "turnParent",
@@ -179,8 +183,10 @@ class HobberUnit extends MachineAssembly {
   }
   /** Where a scale's seat bar rests on its host: the far face of the bar from the housing, normal toward the host. */
   public function scaleBarContact(a:HobberScaleAxis):AssemblyFrame {
-    var face = HobberScales.housingFace(a), t = a.toSeat, bar = HobberScales.SEAT_BAR;
-    var b = a.seatBar;
+    final face = HobberScales.housingFace(a);
+    final t = a.toSeat;
+    final bar = HobberScales.SEAT_BAR;
+    final b = a.seatBar;
     if (b == null) throw "scale has no seat bar";
     // The bar's contact face is one bar thickness behind the housing's mounting face; the bar is 20 wide across the travel.
     return F.alongY(-(face[1] + t[1] * bar), face[0] + t[0] * bar, layout.workDatumZ + face[2] + t[2] * bar, -t[1],
@@ -189,7 +195,8 @@ class HobberUnit extends MachineAssembly {
   /** One axis's sealed scale: the housing on its seat, the head on its carrier, and the head as the axis's position encoder. */
   public function scale(a:HobberScaleAxis, seatHost:String, headHost:String):Void {
     group("Scale");
-    var housing = HobberScales.member(a.id), head = HobberScales.member(a.id, true);
+    final housing = HobberScales.member(a.id);
+    final head = HobberScales.member(a.id, true);
     fixedPart(housing, a.housing, layout.inMachine(a.housingPose), seatHost,
       F.compose(layout.inMachine(a.housingPose), a.housing.connector("mount").frame));
     fixedPart(head, a.head, layout.inMachine(a.headPose), headHost,

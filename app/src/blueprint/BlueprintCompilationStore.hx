@@ -39,24 +39,24 @@ typedef CompiledRevision = {
 class BlueprintCompilationStore {
   static inline final MAX_SUBASSEMBLY_DEPTH = ComponentProjectDiscovery.MAX_SUBASSEMBLY_DEPTH;
 
-  public private(set) var compiledById:Map<String, CompiledBlueprint> = new Map();
+  public private(set) var compiledById:Map<String, CompiledBlueprint> = Map();
   public private(set) var blueprintCache:CompiledBlueprintCache;
   public final ownsBlueprintCache:Bool;
   public private(set) var compileCount:Int = 0;
 
-  var sessionOwnedByHash:Map<String, CompiledBlueprint> = new Map();
-  var pinnedCacheHashes:Map<String, Bool> = new Map();
+  var sessionOwnedByHash:Map<String, CompiledBlueprint> = Map();
+  var pinnedCacheHashes:Map<String, Bool> = Map();
 
   public function new(?blueprintCache:CompiledBlueprintCache) {
     this.ownsBlueprintCache = blueprintCache == null;
-    this.blueprintCache = blueprintCache ?? new CompiledBlueprintCache();
+    this.blueprintCache = blueprintCache ?? CompiledBlueprintCache();
   }
 
   /** Reopen a session-owned cache if previously closed, or report an error for a closed shared cache. */
   public function ensureCacheOpen():Result<Void, String> {
     if (!blueprintCache.closed) return Ok();
     if (ownsBlueprintCache) {
-      blueprintCache = new CompiledBlueprintCache();
+      blueprintCache = CompiledBlueprintCache();
       return Ok();
     }
     return Err("CompiledBlueprintCache is closed");
@@ -72,11 +72,11 @@ class BlueprintCompilationStore {
       final errors = [for (d in evaluated.diagnostics) if (d.severity == Error) d.describe()];
       return Err(errors.join("; "));
     }
-    final nextById = new Map<String, CompiledBlueprint>();
-    final inRevisionByHash = new Map<String, CompiledBlueprint>();
-    final newlyCompiledByHash = new Map<String, CompiledBlueprint>();
-    final promotedFromPreview = new Map<String, CompiledBlueprint>();
-    final nonSelfContainedHashes = new Map<String, Bool>();
+    final nextById = Map<String, CompiledBlueprint>();
+    final inRevisionByHash = Map<String, CompiledBlueprint>();
+    final newlyCompiledByHash = Map<String, CompiledBlueprint>();
+    final promotedFromPreview = Map<String, CompiledBlueprint>();
+    final nonSelfContainedHashes = Map<String, Bool>();
     var newlyCompiledCount = 0;
     var cacheHits = 0;
     for (occ in evaluated.resolved) {
@@ -146,9 +146,9 @@ class BlueprintCompilationStore {
   /** Atomically swap compiled handles for a newly accepted revision and dispose obsolete ones. */
   public function installCompiled(built:CompiledRevision, registryChanged:Bool, resetCompileCount:Bool = false):Void {
     final oldSessionOwned = sessionOwnedByHash;
-    final nextSessionOwned = new Map<String, CompiledBlueprint>();
+    final nextSessionOwned = Map<String, CompiledBlueprint>();
     final nextById = built.compiledById;
-    final retainedHashes = new Map<String, Bool>();
+    final retainedHashes = Map<String, Bool>();
 
     // Track active hashes and retain any previously session-owned handles still referenced by this revision.
     for (compiled in nextById) {
@@ -218,7 +218,7 @@ class BlueprintCompilationStore {
 
   /** Sorted unique `Blueprint.hash()` content hashes referenced by materialized occurrences. */
   public function activeBlueprintHashes():Array<String> {
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     final out:Array<String> = [];
     for (compiled in compiledById) {
       final hash = compiled.blueprintHash;
@@ -262,15 +262,15 @@ class BlueprintCompilationStore {
   /** Release all session-owned handles, unpin shared cache entries, and close a private cache. */
   public function close():Void {
     final oldSessionOwned = sessionOwnedByHash;
-    compiledById = new Map();
-    sessionOwnedByHash = new Map();
+    compiledById = Map();
+    sessionOwnedByHash = Map();
     releaseAllCachePins();
     disposeUnique(oldSessionOwned);
     if (ownsBlueprintCache) blueprintCache.close();
   }
 
   function syncCachePins(activeHashes:Map<String, Bool>):Void {
-    final nextPinned = new Map<String, Bool>();
+    final nextPinned = Map<String, Bool>();
     for (hash in activeHashes.keys()) {
       if (sessionOwnedByHash.exists(hash) || !blueprintCache.contains(hash)) continue;
       nextPinned.set(hash, true);
@@ -286,7 +286,7 @@ class BlueprintCompilationStore {
     if (!ownsBlueprintCache && !blueprintCache.closed) {
       for (hash in pinnedCacheHashes.keys()) blueprintCache.unpin(hash);
     }
-    pinnedCacheHashes = new Map();
+    pinnedCacheHashes = Map();
   }
 
   public static function isSelfContainedBlueprint(bp:Blueprint):Bool {

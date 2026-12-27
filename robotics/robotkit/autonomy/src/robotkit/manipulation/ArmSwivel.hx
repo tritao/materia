@@ -14,32 +14,20 @@ import spatialkit.Vec3;
  * names the arm's configuration (see kinematicskit `SwivelTask`).
  */
 class ArmSwivel {
-  public final shoulderLink:LinkId;
-  public final shoulder:Vec3;
-  public final elbowLink:LinkId;
-  public final elbow:Vec3;
-  public final wristLink:LinkId;
-  public final wrist:Vec3;
   public final reference:Vec3;
 
-  public function new(shoulderLink:LinkId,
-      shoulder:Vec3,
-      elbowLink:LinkId,
-      elbow:Vec3,
-      wristLink:LinkId,
-      wrist:Vec3,
+  public function new(public final shoulderLink:LinkId,
+      public final shoulder:Vec3,
+      public final elbowLink:LinkId,
+      public final elbow:Vec3,
+      public final wristLink:LinkId,
+      public final wrist:Vec3,
       ?reference:Vec3) {
     if (shoulderLink == null || elbowLink == null || wristLink == null || shoulder == null
       || elbow == null || wrist == null) {
       throw "An arm swivel needs a shoulder, an elbow and a wrist point";
     }
-    this.shoulderLink = shoulderLink;
-    this.shoulder = shoulder;
-    this.elbowLink = elbowLink;
-    this.elbow = elbow;
-    this.wristLink = wristLink;
-    this.wrist = wrist;
-    this.reference = reference ?? new Vec3(0.0, 0.0, 1.0);
+    this.reference = reference ?? Vec3(0.0, 0.0, 1.0);
   }
 
   /**
@@ -47,10 +35,10 @@ class ArmSwivel {
    * child link): for a 7-axis arm, its 2nd, 4th and 6th joints.
    */
   public static function throughJoints(shoulder:Joint, elbow:Joint, wrist:Joint, ?reference:Vec3):ArmSwivel {
-    function pivot(joint:Joint):Vec3 return new Vec3(joint.childFramePosition[0],
+    function pivot(joint:Joint):Vec3 return Vec3(joint.childFramePosition[0],
       joint.childFramePosition[1],
       joint.childFramePosition[2]);
-    return new ArmSwivel(shoulder.child.id,
+    return ArmSwivel(shoulder.child.id,
       pivot(shoulder),
       elbow.child.id,
       pivot(elbow),

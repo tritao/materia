@@ -62,7 +62,7 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
    * to open first.
    */
   public static function storeAll(files:Array<OpenedFile>):Array<String> {
-    final set = new DocumentSet();
+    final set = DocumentSet();
     for (file in files) {
       if (ProjectSourceLoader.isPrebuilt(file.path)) {
         set.add(storeArtifact(std.fs.Path.of(file.path).name(), file.content), null);
@@ -107,7 +107,7 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
       MemoryFileSystem.saveBytes(name, content.data);
     }
     MateriaWebFiles.materia_files_restore_done();
-    MemoryFileSystem.observer = new BrowserFiles();
+    MemoryFileSystem.observer = BrowserFiles();
   }
 
   function new() {}
@@ -134,7 +134,7 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
     var uri = links.get(path);
     if (uri == null) return;
     if (uri.startsWith("nativekit-download://")) links.remove(path);
-    var resource = new Resource(uri, null, null, ResourceFlags.Writable).nativeValue();
+    var resource = Resource(uri, null, null, ResourceFlags.Writable).nativeValue();
     var opened = NativeKit.nk_resource_open(resource,
       ResourceOpenFlags.Write | ResourceOpenFlags.Create | ResourceOpenFlags.Truncate);
     if (opened.status != Result.Ok) {

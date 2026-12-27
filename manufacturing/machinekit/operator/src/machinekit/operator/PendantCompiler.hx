@@ -29,21 +29,21 @@ class PendantCompiler {
     if (p.axes.length >= UNUSED) throw "Too many axes for a pendant profile";
     if (p.jogRules.length > MAX_RULES) throw "Too many jog rules";
 
-    var record = new PendantProfile();
-    var indexOf = function(id:String):Int {
+    final record = PendantProfile();
+    final indexOf = function(id:String):Int {
       for (i in 0...p.axes.length) {
         if (p.axes[i].id == id) return i;
       }
       throw 'Unknown axis $id';
     };
     for (i in 0...OperatorProfile.PENDANT_POSITIONS) {
-      var id = p.pendantAxes[i];
+      final id = p.pendantAxes[i];
       record.axes[i] = id == null ? UNUSED : indexOf(id);
     }
-    var reasons:Array<String> = [];
+    final reasons:Array<String> = [];
     record.rule_count = p.jogRules.length;
     for (i in 0...p.jogRules.length) {
-      var rule = p.jogRules[i];
+      final rule = p.jogRules[i];
       var reason = reasons.indexOf(rule.reason);
       if (reason < 0) {
         reason = reasons.length;
@@ -63,25 +63,25 @@ class PendantCompiler {
     record.timeout_ms = timeoutMs;
     record.host_timeout_ms = hostTimeoutMs;
 
-    var texts:Array<Bytes> = [];
+    final texts:Array<Bytes> = [];
     for (i in 0...reasons.length) {
-      var text = new PendantReasonText();
+      final text = PendantReasonText();
       text.index = i;
       fill(text.text, reasons[i]);
       texts.push(text.encode());
     }
-    var labels:Array<Bytes> = [];
+    final labels:Array<Bytes> = [];
     for (position in 1...OperatorProfile.PENDANT_POSITIONS + 1) {
-      var entry = new PendantConfig {kind = ConfigKind.axis, index = position};
+      final entry = PendantConfig {kind = ConfigKind.axis, index = position};
       fill(entry.text, p.pendantLabel(position));
       labels.push(entry.encode());
     }
     for (i in 0...OperatorProfile.KEYS) {
-      var entry = new PendantConfig {kind = ConfigKind.key, index = i};
+      final entry = PendantConfig {kind = ConfigKind.key, index = i};
       fill(entry.text, p.keys[i].label);
       labels.push(entry.encode());
     }
-    return new CompiledPendant(record.encode(), texts, reasons, labels);
+    return CompiledPendant(record.encode(), texts, reasons, labels);
   }
 
   /** The bit in the controller's active-condition mask; matches OperatorCondition in operator.wire.idl. */
@@ -97,7 +97,7 @@ class PendantCompiler {
   };
 
   static function fill(target:Array<Int>, text:String):Void {
-    var bytes = text.utf8Bytes();
+    final bytes = text.utf8Bytes();
     for (i in 0...bytes.length) target[i] = bytes.get(i);
   }
 }

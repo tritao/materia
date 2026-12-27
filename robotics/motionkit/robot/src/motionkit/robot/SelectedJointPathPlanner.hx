@@ -13,28 +13,25 @@ import robotkit.manipulation.ClearanceViolation;
  * fallback selection: a different task, grid or start must be selected again.
  * The checking planner still validates actual generated/timed trajectories. */
 class SelectedJointPathPlanner implements JointPathPlanner {
-  final solver:KinematicsSolver;
-  final checking:JointPathPlanner;
   var records:Array<SelectedPath>;
-  public function new(solver:KinematicsSolver,
-      checking:JointPathPlanner,
+  public function new(final solver:KinematicsSolver,
+      final checking:JointPathPlanner,
       paths:Array<PosePath>,
       curves:Array<JointPathSamples>) {
     if (solver == null || checking == null || paths == null || curves == null || paths.length
       != curves.length) {
       throw "Selected path reuse requires kinematics, motion checking and aligned paths/curves";
     }
-    this.solver = solver;
-    this.checking = checking;
     records = [];
     for (i in 0...paths.length) {
-      var path = paths[i], curve = curves[i];
+      final path = paths[i];
+      final curve = curves[i];
       if (path == null || curve == null
         || curve.jointCount != solver.jointCount() || curve.start() != 0 || Math.abs(curve.end() - path.length())
         > 1e-12) {
         throw "Selected curve must cover its complete authored section";
       }
-      var provider = new PosePathRefinement(path);
+      final provider = PosePathRefinement(path);
       records.push({
         frame: path.frameId,
         geometry: geometryOf(path),
@@ -44,16 +41,16 @@ class SelectedJointPathPlanner implements JointPathPlanner {
     }
   }
   public function withConfiguration(configuration:motionkit.kinematics.SixAxisConfiguration):JointPathPlanner {
-    var guard = new ConfigurationConstraint(solver, configuration);
+    final guard = ConfigurationConstraint(solver, configuration);
     for (record in records) {
       for (q in record.curve.q) guard.require(q);
     }
-    var pinned = new SelectedJointPathPlanner(solver, checking.withConfiguration(configuration), [], []);
+    final pinned = SelectedJointPathPlanner(solver, checking.withConfiguration(configuration), [], []);
     pinned.records = records;
     return pinned;
   }
   public function withSolver(solver:KinematicsSolver):JointPathPlanner {
-    var worker = new SelectedJointPathPlanner(solver, checking.withSolver(solver), [], []);
+    final worker = SelectedJointPathPlanner(solver, checking.withSolver(solver), [], []);
     // Private snapshots are read-only; each returned curve is copied.
     worker.records = records;
     return worker;
@@ -88,10 +85,11 @@ class SelectedJointPathPlanner implements JointPathPlanner {
         throw "Selected curve execution requires finite start and positive limits";
       }
     }
-    var geometry = geometryOf(path), provider = new PosePathRefinement(path);
-    var mismatches:Array<String> = [];
+    final geometry = geometryOf(path);
+    final provider = PosePathRefinement(path);
+    final mismatches:Array<String> = [];
     for (record in records) {
-      var curve = record.curve;
+      final curve = record.curve;
       if (record.frame != path.frameId || record.geometry != geometry) continue;
       if (curve.s.length != request.distances.length
         || curve.jointCount != request.startQ.length || Math.abs(curve.end() - path.length()) > 1e-12) {
@@ -110,7 +108,8 @@ class SelectedJointPathPlanner implements JointPathPlanner {
           matches = false;
           break;
         }
-        var authored = provider.at(Math.min(path.length(), curve.s[i])), stored = record.tasks[i];
+        final authored = provider.at(Math.min(path.length(), curve.s[i]));
+        final stored = record.tasks[i];
         if (!StructuredJointPathPlanner.sameFreedom(authored.freedom,
           stored.freedom) || !StructuredJointPathPlanner.sameFreedom(authored.freedom,
           request.freedoms[i]) || PoseMath.distance(authored.pose,
@@ -135,7 +134,7 @@ class SelectedJointPathPlanner implements JointPathPlanner {
         continue;
       }
       for (i in 0...curve.q.length) {
-        var actual = solver.forward(curve.q[i]);
+        final actual = solver.forward(curve.q[i]);
         if (PoseMath.distance(actual, request.poses[i]) > request.tolerance.position
           || ToolFreedom.orientationError(actual,
           request.poses[i],
@@ -151,7 +150,7 @@ class SelectedJointPathPlanner implements JointPathPlanner {
           }
         }
       }
-      var result = new JointPathSamples(request.distances,
+      final result = JointPathSamples(request.distances,
         curve.q,
         curve.qPrime,
         curve.qDoublePrime,
@@ -165,8 +164,8 @@ class SelectedJointPathPlanner implements JointPathPlanner {
   }
   static function geometryOf(path:PosePath):String return std.json.Json
     .print(std.json.JsonValue.Object(std.json.JsonObject.of([
-      new std.json.JsonField("frame", std.json.JsonValue.Text(path.frameId)),
-      new std.json.JsonField("primitives",
+      std.json.JsonField("frame", std.json.JsonValue.Text(path.frameId)),
+      std.json.JsonField("primitives",
         std.json.JsonValue.List([for (primitive in path.primitives) geometryPrimitive(primitive)]))
     ])));
   static function poseJson(p:spatialkit.Transform3):std.json.JsonValue
@@ -181,62 +180,62 @@ class SelectedJointPathPlanner implements JointPathPlanner {
     ]);
   static function waypointJson(w:motionkit.path.PoseWaypoint):std.json.JsonValue
     return std.json.JsonValue.Object(std.json.JsonObject.of([
-      new std.json.JsonField("pose", poseJson(w.pose)),
-      new std.json.JsonField("positionTolerance", std.json.JsonValue.Number(w.positionTolerance)),
-      new std.json.JsonField("orientationTolerance", std.json.JsonValue.Number(w.orientationTolerance))
+      std.json.JsonField("pose", poseJson(w.pose)),
+      std.json.JsonField("positionTolerance", std.json.JsonValue.Number(w.positionTolerance)),
+      std.json.JsonField("orientationTolerance", std.json.JsonValue.Number(w.orientationTolerance))
     ]));
   static function geometryPrimitive(primitive:motionkit.path.PosePrimitive):std.json.JsonValue {
     switch primitive {
       case slice is motionkit.path.PoseSlice:
         return std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("type", std.json.JsonValue.Text("slice")),
-          new std.json.JsonField("from", std.json.JsonValue.Number(slice.from)),
-          new std.json.JsonField("to", std.json.JsonValue.Number(slice.to)),
-          new std.json.JsonField("source", geometryPrimitive(slice.source))
+          std.json.JsonField("type", std.json.JsonValue.Text("slice")),
+          std.json.JsonField("from", std.json.JsonValue.Number(slice.from)),
+          std.json.JsonField("to", std.json.JsonValue.Number(slice.to)),
+          std.json.JsonField("source", geometryPrimitive(slice.source))
         ]));
       case line is motionkit.path.PoseLine:
         return std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("type", std.json.JsonValue.Text("line")),
-          new std.json.JsonField("start", waypointJson(line.start)),
-          new std.json.JsonField("end", waypointJson(line.end)),
-          new std.json.JsonField("policy", std.json.JsonValue.Text('${line.policy}')),
-          new std.json.JsonField("rotationWeight", std.json.JsonValue.Number(line.rotationWeight)),
-          new std.json.JsonField("feed", std.json.JsonValue.Number(line.feed))
+          std.json.JsonField("type", std.json.JsonValue.Text("line")),
+          std.json.JsonField("start", waypointJson(line.start)),
+          std.json.JsonField("end", waypointJson(line.end)),
+          std.json.JsonField("policy", std.json.JsonValue.Text('${line.policy}')),
+          std.json.JsonField("rotationWeight", std.json.JsonValue.Number(line.rotationWeight)),
+          std.json.JsonField("feed", std.json.JsonValue.Number(line.feed))
         ]));
       case arc is motionkit.path.PoseArc:
         return std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("type", std.json.JsonValue.Text("arc")),
-          new std.json.JsonField("start", waypointJson(arc.start)),
-          new std.json.JsonField("via", waypointJson(arc.via)),
-          new std.json.JsonField("end", waypointJson(arc.end)),
-          new std.json.JsonField("policy", std.json.JsonValue.Text('${arc.policy}')),
-          new std.json.JsonField("feed", std.json.JsonValue.Number(arc.feed)),
-          new std.json.JsonField("radius", std.json.JsonValue.Number(arc.radius))
+          std.json.JsonField("type", std.json.JsonValue.Text("arc")),
+          std.json.JsonField("start", waypointJson(arc.start)),
+          std.json.JsonField("via", waypointJson(arc.via)),
+          std.json.JsonField("end", waypointJson(arc.end)),
+          std.json.JsonField("policy", std.json.JsonValue.Text('${arc.policy}')),
+          std.json.JsonField("feed", std.json.JsonValue.Number(arc.feed)),
+          std.json.JsonField("radius", std.json.JsonValue.Number(arc.radius))
         ]));
       case weave is motionkit.path.PoseWeave:
         return std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("type", std.json.JsonValue.Text("weave")),
-          new std.json.JsonField("base", geometryPrimitive(weave.base)),
-          new std.json.JsonField("from", std.json.JsonValue.Number(weave.from)),
-          new std.json.JsonField("to", std.json.JsonValue.Number(weave.to)),
-          new std.json.JsonField("offset", std.json.JsonValue.Number(weave.offset)),
-          new std.json.JsonField("pattern", std.json.JsonValue.Text('${weave.profile.pattern}')),
-          new std.json.JsonField("amplitude", std.json.JsonValue.Number(weave.profile.amplitude)),
-          new std.json.JsonField("period", std.json.JsonValue.Number(weave.profile.period)),
-          new std.json.JsonField("hold", std.json.JsonValue.Number(weave.profile.hold)),
-          new std.json.JsonField("total", std.json.JsonValue.Number(weave.total)),
-          new std.json.JsonField("taper", std.json.JsonValue.Number(weave.taper)),
-          new std.json.JsonField("phase", std.json.JsonValue.Number(weave.phase))
+          std.json.JsonField("type", std.json.JsonValue.Text("weave")),
+          std.json.JsonField("base", geometryPrimitive(weave.base)),
+          std.json.JsonField("from", std.json.JsonValue.Number(weave.from)),
+          std.json.JsonField("to", std.json.JsonValue.Number(weave.to)),
+          std.json.JsonField("offset", std.json.JsonValue.Number(weave.offset)),
+          std.json.JsonField("pattern", std.json.JsonValue.Text('${weave.profile.pattern}')),
+          std.json.JsonField("amplitude", std.json.JsonValue.Number(weave.profile.amplitude)),
+          std.json.JsonField("period", std.json.JsonValue.Number(weave.profile.period)),
+          std.json.JsonField("hold", std.json.JsonValue.Number(weave.profile.hold)),
+          std.json.JsonField("total", std.json.JsonValue.Number(weave.total)),
+          std.json.JsonField("taper", std.json.JsonValue.Number(weave.taper)),
+          std.json.JsonField("phase", std.json.JsonValue.Number(weave.phase))
         ]));
       case _:
     }
     throw "Selected curve reuse requires a known pose primitive";
   }
   static function snapshot(task:RefinementTarget):RefinementTarget {
-    return new RefinementTarget(task.pose, task.freedom, task.velocity, task.acceleration, task.accelerationBefore);
+    return RefinementTarget(task.pose, task.freedom, task.velocity, task.acceleration, task.accelerationBefore);
   }
   static function copy(curve:JointPathSamples):JointPathSamples {
-    var result = new JointPathSamples(curve.s,
+    final result = JointPathSamples(curve.s,
       curve.q,
       curve.qPrime,
       curve.qDoublePrime,

@@ -13,20 +13,12 @@ enum abstract SupplyRoute(String) to String {
 
 /** Members that share a supply route, stock section and use. Mass is net, before stock loss. */
 class SteelLine {
-  public final scope:String;
-  public final route:SupplyRoute;
-  public final profile:String;
-  public final role:String;
   public private(set) var pieces = 0;
   public private(set) var mm = 0.0;
   public private(set) var kg = 0.0;
 
-  public function new(scope:String, route:SupplyRoute, profile:String, role:String) {
-    this.scope = scope;
-    this.route = route;
-    this.profile = profile;
-    this.role = role;
-  }
+  public function new(public final scope:String, public final route:SupplyRoute, public final profile:String,
+      public final role:String) {}
 
   public function add(length:Float, mass:Float):Void {
     pieces++;
@@ -47,12 +39,12 @@ class SteelReconciliation {
     final groups:Map<String, SteelLine> = [];
     function count(key:String, stock:String, scope:String, route:SupplyRoute, profile:String, role:String,
         length:Float, kg:Float):Void {
-      if (seen.exists(key)) throw new Exception('Steel member $key is counted twice');
+      if (seen.exists(key)) throw Exception('Steel member $key is counted twice');
       seen.set(key, true);
       final group = '$scope/$route/$stock/$role';
       var line = groups.get(group);
       if (line == null) {
-        line = new SteelLine(scope, route, profile, role);
+        line = SteelLine(scope, route, profile, role);
         groups.set(group, line);
         lines.push(line);
       }
@@ -96,7 +88,7 @@ class SteelReconciliation {
 
   /** One row per line and no total rows, so a column can be summed. */
   public function csv():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("scope,route,profile,role,pieces,length_m,net_kg\n");
     for (l in lines) {
       out.append('${l.scope},${l.route},${SteelFraming.quote(l.profile)},${l.role},${l.pieces},'
@@ -107,9 +99,10 @@ class SteelReconciliation {
 
   /** Scope section for a shop report. Empty when the shop makes all the steel. */
   public static function section(audit:ManufacturingAudit):String {
-    final all = new SteelReconciliation(audit), roof = all.pieces(ROOF);
+    final all = SteelReconciliation(audit);
+    final roof = all.pieces(ROOF);
     if (roof == 0) return "";
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append('## Scope · shop-cut steel only\n\n');
     out.append('**This report leaves out $roof bought-in roof members weighing ${round(all.kg(ROOF), 100)} kg.** '
       + 'They have no machining schedule. The roof steel schedule lists each one. '

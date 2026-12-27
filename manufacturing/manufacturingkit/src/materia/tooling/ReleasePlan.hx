@@ -80,11 +80,13 @@ class ReleasePlans {
       system:ReleaseSystem,
       coveringThicknessMm:Float,
       faces:Array<ReleaseFace>):ReleasePlan {
-    var sorted = faces.copy();
+    final sorted = faces.copy();
     sorted.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var coated = [for (face in sorted) if (face.wettedAreaMm2 > 0 && !isBonding(face.substrate)) face.id];
-    var protected = [for (face in sorted) if (isBonding(face.substrate)) face.id];
-    var parts:Array<String> = [], steel:Array<String> = [], steps:Array<ReleaseStep> = [];
+    final coated = [for (face in sorted) if (face.wettedAreaMm2 > 0 && !isBonding(face.substrate)) face.id];
+    final protected = [for (face in sorted) if (isBonding(face.substrate)) face.id];
+    final parts:Array<String> = [];
+    final steel:Array<String> = [];
+    final steps:Array<ReleaseStep> = [];
     for (face in sorted) {
       ToolingIds.validate(face.id);
       ToolingIds.validate(face.partId);
@@ -106,15 +108,15 @@ class ReleasePlans {
     // Masking is prepared before any coating. Steel stays out of the mold
     // throughout preparation, including anchored insert assemblies.
     for (partId in steel) {
-      var mask = [for (face in sorted) if (face.partId == partId && face.adjacentCoatedFaceIds.length > 0) face.id];
+      final mask = [for (face in sorted) if (face.partId == partId && face.adjacentCoatedFaceIds.length > 0) face.id];
       if (mask.length > 0) add(partId, MaskBondingFaces, mask, 0, null);
     }
     for (partId in parts) {
-      var owned = sorted.filter(face -> face.partId == partId);
+      final owned = sorted.filter(face -> face.partId == partId);
       if (isBonding(owned[0].substrate)) continue;
-      var seal = [for (face in owned) if (face.needsSealing) face.id];
-      var wet = [for (face in owned) if (coated.contains(face.id)) face.id];
-      var eps = [for (face in owned) if (face.substrate == EPSCovering && face.wettedAreaMm2 > 0) face.id];
+      final seal = [for (face in owned) if (face.needsSealing) face.id];
+      final wet = [for (face in owned) if (coated.contains(face.id)) face.id];
+      final eps = [for (face in owned) if (face.substrate == EPSCovering && face.wettedAreaMm2 > 0) face.id];
       if (seal.length > 0) {
         for (coat in 1...system.sealer.coats + 1) {
           add(partId, Seal, seal, coat, null);
@@ -131,7 +133,7 @@ class ReleasePlans {
           if (coat < system.agent.coats) add(partId, WaitToRecoat, wet, coat, system.agent.recoatSeconds);
         }
         add(partId, CureAgent, wet, 0, system.agent.cureSeconds);
-        var pva = system.pva;
+        final pva = system.pva;
         if (pva != null) {
           for (coat in 1...pva.coats + 1) {
             add(partId, ApplyPVA, wet, coat, null);
@@ -154,11 +156,12 @@ class ReleasePlans {
   }
 
   public static function validate(plan:ReleasePlan):Array<ToolingValidation> {
-    var ids = [plan.sourceId],
-      expectedCoated:Array<String> = [],
-      expectedProtected:Array<String> = [],
-      eps:Array<String> = [];
-    var all:Array<String> = [], bad:Array<String> = [];
+    final ids = [plan.sourceId];
+    final expectedCoated:Array<String> = [];
+    final expectedProtected:Array<String> = [];
+    final eps:Array<String> = [];
+    final all:Array<String> = [];
+    final bad:Array<String> = [];
     for (face in plan.faces) {
       if (all.contains(face.id)
         || !Math.isFinite(face.areaMm2) || face.areaMm2 <= 0 || !Math.isFinite(face.wettedAreaMm2)
@@ -178,14 +181,15 @@ class ReleasePlans {
       return true;
     }
     function coatsMatch(action:ReleaseAction, count:Int):Bool {
-      var counts = new Map<String, Int>();
+      final counts = Map<String, Int>();
       for (step in plan.steps) {
         if (step.action == action) {
           if (step.coat < 1 || step.coat > count) return false;
           for (id in step.faceIds) {
-            var owned = plan.faces.filter(face -> face.id == id);
+            final owned = plan.faces.filter(face -> face.id == id);
             if (!expectedCoated.contains(id) || owned.length != 1 || owned[0].partId != step.partId) return false;
-            var key = id + "/" + step.coat, value = counts.get(key);
+            final key = id + "/" + step.coat;
+            var value = counts.get(key);
             if (value == null) value = 0;
             counts.set(key, value + 1);
           }
@@ -198,15 +202,15 @@ class ReleasePlans {
       }
       return true;
     }
-    var pvaCoats = plan.system.pva?.coats ?? 0;
-    var coverage = bad.length == 0 && agrees(plan.coatedFaceIds, expectedCoated) && coatsMatch(ApplyAgent,
+    final pvaCoats = plan.system.pva?.coats ?? 0;
+    final coverage = bad.length == 0 && agrees(plan.coatedFaceIds, expectedCoated) && coatsMatch(ApplyAgent,
       plan.system.agent.coats) && coatsMatch(ApplyPVA,
       pvaCoats);
-    var badCoating = [for (step in plan.steps) if (step.action == Seal || step.action == ApplyAgent
+    final badCoating = [for (step in plan.steps) if (step.action == Seal || step.action == ApplyAgent
       || step.action == ApplyPVA) for (id in step.faceIds) if (expectedProtected.contains(id)) id];
-    var bonding = agrees(plan.mustNotCoatFaceIds, expectedProtected)
+    final bonding = agrees(plan.mustNotCoatFaceIds, expectedProtected)
       && badCoating.length == 0 && !plan.coatedFaceIds.any(id -> expectedProtected.contains(id));
-    var steel:Array<String> = [];
+    final steel:Array<String> = [];
     for (face in plan.faces) {
       if (isBonding(face.substrate) && !steel.contains(face.partId)) steel.push(face.partId);
     }
@@ -230,7 +234,7 @@ class ReleasePlans {
         if (!masked) assembly = false;
       }
     }
-    var result = [
+    final result = [
       ToolingLoads.check("fabrication.release.coverage",
         bad.length > 0 ? bad : ids,
         coverage ? Pass : Fail,
@@ -248,7 +252,8 @@ class ReleasePlans {
         "Complete all release preparation before fitting any source insert or anchor assembly; mask adjacent bonding faces before coating.",
         [])
     ];
-    var safety:ToolingCheckStatus = Pass, message = "No release-agent exposure to EPS.";
+    var safety:ToolingCheckStatus = Pass;
+    var message = "No release-agent exposure to EPS.";
     if (eps.length > 0) {
       if (!Math.isFinite(plan.coveringThicknessMm) || plan.coveringThicknessMm <= 0) {
         safety = Fail;
@@ -271,7 +276,7 @@ class ReleasePlans {
       plan.faces.any(face -> face.needsSealing),
       eps.length > 0,
       expectedCoated.length > 0)) {
-      var reasonHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(input.reason)).toHex();
+      final reasonHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(input.reason)).toHex();
       result.push(ToolingLoads.check("fabrication.release.input."
         + reasonHash.slice(reasonHash.startIndex(), reasonHash.utf8Bytes().textIndex(16)),
         ids,

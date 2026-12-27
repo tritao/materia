@@ -6,18 +6,13 @@ package cadkit.sketch.edit;
   covers (so a 3 px drag threshold is `3 * pixel`).
  */
 class SketchToolHarness {
-  public final editor:SketchEditor;
-  public var pixel:Float;
   /** Whether Ctrl is held for the events that follow (it turns snapping off). */
   public var ctrl:Bool = false;
 
-  public function new(editor:SketchEditor, pixel:Float = 0.05) {
-    this.editor = editor;
-    this.pixel = pixel;
-  }
+  public function new(public final editor:SketchEditor, public var pixel:Float = 0.05) {}
 
   private function event(x:Float, y:Float, shift:Bool = false, clicks:Int = 1):SketchPointerEvent
-    return new SketchPointerEvent(x, y, pixel, shift, ctrl, clicks);
+    return SketchPointerEvent(x, y, pixel, shift, ctrl, clicks);
 
   public function click(x:Float, y:Float, shift:Bool = false):SketchToolHarness {
     editor.pointerDown(event(x, y, shift));

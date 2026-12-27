@@ -8,8 +8,10 @@ class FlexsplineHobberLoads {
   public static function fits(machine:FlexsplineHobber, job:HobbingJob, loads:HobbingForces,
       reserve:Float = 0.2):Bool {
     if (!Math.isFinite(reserve) || reserve < 0 || reserve >= 1) throw "invalid hobber load reserve";
-    var b = machine.spindle.motor.rating, c = machine.tableSpec;
-    var bSpeed = job.rpm * 2 * Math.PI / 60, cSpeed = job.tableRpm * 2 * Math.PI / 60;
+    final b = machine.spindle.motor.rating;
+    final c = machine.tableSpec;
+    final bSpeed = job.rpm * 2 * Math.PI / 60;
+    final cSpeed = job.tableRpm * 2 * Math.PI / 60;
     return bSpeed <= machine.spindle.maxSpeed() && cSpeed <= c.maxSpeed
       && loads.maxHobTorque <= machine.spindle.jointTorque(b.ratedTorque) * (1 - reserve)
       && loads.maxPower <= b.ratedTorque * b.ratedSpeed * (1 - reserve)
@@ -19,7 +21,7 @@ class FlexsplineHobberLoads {
   /** Conservative magnitudes for planned X/C. The process-owned B spindle is
       checked by fits(), because it is absent from the position polynomial. */
   public static function planOptions(loads:HobbingForces, ?base:PlanCheckOptions):PlanCheckOptions {
-    var options = base?.copy() ?? new PlanCheckOptions();
+    final options = base?.copy() ?? PlanCheckOptions();
     options.resistingEfforts.set("X", loads.maxRadial);
     options.resistingEfforts.set(FlexsplineHobber.C, loads.maxTableTorqueBound);
     return options;

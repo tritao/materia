@@ -30,11 +30,7 @@ typedef TendingRetentionFault = {
 
 /** Actual SimKit joint observations and contacts. The owning runner advances the shared world once per tick. */
 class TendingElectricSimDriver implements TendingElectricEdgeDriver implements std.Disposable {
-  final harness:SimulationHarness;
-  final runtime:RobotRuntime;
-  final scene:TendingElectricSimScene;
   final contactNames:Map<Int, String>;
-  final grips:Array<SimulatedElectricGripper>;
   var from:Array<Float> = [];
   var target:Array<Float> = [];
   var elapsed = 0.0;
@@ -43,7 +39,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
   public var minimumMotionSeconds = 0.0;
   var previous:Array<Float> = [];
   var travel = 0.0;
-  final planMemory = new NativeArena(4096);
+  final planMemory = NativeArena(4096);
   final payloads:Map<String, {
     object:nativekit.sim.SimObject,
     grip:SimulatedElectricGripper,
@@ -53,9 +49,9 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
   public function carrying(side:String):Bool return payloads.exists(side);
   public function carriedObjects():Array<nativekit.sim.SimObject> return [for (payload in payloads) payload.object];
   public function carriedGrasps():Array<{side:String, object:nativekit.sim.SimObject}> {
-    var result:Array<{side:String, object:nativekit.sim.SimObject}> = [];
+    final result:Array<{side:String, object:nativekit.sim.SimObject}> = [];
     for (side => value in payloads) {
-      var payload:{object:nativekit.sim.SimObject,
+      final payload:{object:nativekit.sim.SimObject,
         grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = value;
       result.push({side: side, object: payload.object});
     }
@@ -77,10 +73,10 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
   }
   public function releasedPayload(side:String):Void payloads.remove(side);
   public function checkRetention(?releasing:String):Void {
-    var contacts = harness.simulation.robotContacts(runtime);
+    final contacts = harness.simulation.robotContacts(runtime);
     for (side => value in payloads) {
       if (side != releasing) {
-        var payload:{object:nativekit.sim.SimObject,
+        final payload:{object:nativekit.sim.SimObject,
           grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = value;
         if (!payload.grip.grippedObjects(contacts).contains(payload.object.handle.rawValue)) {
           retentionFault = {
@@ -112,22 +108,18 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     observeTargetSupport = edge.kind == "guardedJointEdge" && !edge.separating;
   }
   public private(set) var stopped = false;
-  public function new(harness:SimulationHarness,
-      runtime:RobotRuntime,
-      scene:TendingElectricSimScene,
+  public function new(final harness:SimulationHarness,
+      final runtime:RobotRuntime,
+      final scene:TendingElectricSimScene,
       names:Map<Int, String>,
-      grips:Array<SimulatedElectricGripper>) {
-    this.harness = harness;
-    this.runtime = runtime;
-    this.scene = scene;
+      final grips:Array<SimulatedElectricGripper>) {
     contactNames = names;
-    this.grips = grips;
   }
   public function joints():Array<Float> return [for (j in scene.armJoints) harness.simulation.jointSample(0,
     j).get_position()];
   function tip():Array<Float> {
-    var p = harness.simulation.linkPose(0, scene.flangeLink);
-    var f = materia.assembly.AssemblyFrames.compose(new AssemblyFrame(p.position[0], p.position[1], p.position[2],
+    final p = harness.simulation.linkPose(0, scene.flangeLink);
+    final f = materia.assembly.AssemblyFrames.compose(AssemblyFrame(p.position[0], p.position[1], p.position[2],
       p.rotation[0], p.rotation[1], p.rotation[2], p.rotation[3]),
       scene.flangeOffset);
     return [f.x, f.y, f.z];
@@ -144,49 +136,52 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     previous = tip();
     // One C2 quintic scalar advances every arm axis along this exact validated joint edge.
     for (j in 0...6) {
-      var drive = scene.blueprint.joints[scene.armJoints[j]], delta = Math.abs(target[j] - from[j]);
-      var rate = Math.min(0.5, drive.requireRate());
-      var acceleration = drive.maxAcceleration == null ? 0.5 : Math.min(0.5, drive.maxAcceleration);
+      final drive = scene.blueprint.joints[scene.armJoints[j]];
+      final delta = Math.abs(target[j] - from[j]);
+      final rate = Math.min(0.5, drive.requireRate());
+      final acceleration = drive.maxAcceleration == null ? 0.5 : Math.min(0.5, drive.maxAcceleration);
       if (!(rate > 0) || !(acceleration > 0)) throw "Electric trajectory needs positive model limits";
       duration = Math.max(duration, Math.max(1.875 * delta / rate, Math.sqrt(5.773503 * delta / acceleration)));
     }
     duration = Math.max(Math.max(0.1, minimumMotionSeconds), duration);
-    var nanos = Int64.add(Int64.fromFloat(duration * 1e9), Int64.ofInt(1));
+    final nanos = Int64.add(Int64.fromFloat(duration * 1e9), Int64.ofInt(1));
     duration = Int64.toFloat(nanos) * 1e-9;
-    var measured = [for (j in 0...scene.blueprint.jointCount) harness.simulation.jointSample(0, j).get_position()];
+    final measured = [for (j in 0...scene.blueprint.jointCount) harness.simulation.jointSample(0, j).get_position()];
     // Arm-only source coordinates: process jaws retain independent ownership and their physical coupling.
-    var starts:RawPtr<Int64> = planMemory.alloc(1), durations:RawPtr<Int64> = planMemory.alloc(1);
-    var degrees:RawPtr<Int> = planMemory.alloc(1), coefficients:RawPtr<Float> = planMemory.alloc(36);
+    final starts:RawPtr<Int64> = planMemory.alloc(1);
+    final durations:RawPtr<Int64> = planMemory.alloc(1);
+    final degrees:RawPtr<Int> = planMemory.alloc(1);
+    final coefficients:RawPtr<Float> = planMemory.alloc(36);
     starts.store(Int64.ofInt(0));
     durations.store(nanos);
     degrees.store(5);
     for (j in 0...6) {
-      var delta = target[j] - from[j],
-        row = [
-          from[j],
-          0,
-          0,
-          10 * delta / Math.pow(duration, 3),
-          -15 * delta / Math.pow(duration, 4),
-          6 * delta / Math.pow(duration, 5)
-        ];
+      final delta = target[j] - from[j];
+      final row = [
+        from[j],
+        0,
+        0,
+        10 * delta / Math.pow(duration, 3),
+        -15 * delta / Math.pow(duration, 4),
+        6 * delta / Math.pow(duration, 5)
+      ];
       for (power in 0...6) coefficients.offset(j * 6 + power).store(row[power]);
     }
-    var couplings = [for (c in scene.blueprint.couplings) new robotkit.core.CoupledJoint(c.follower,
+    final couplings = [for (c in scene.blueprint.couplings) robotkit.core.CoupledJoint(c.follower,
       c.leader,
       c.ratio,
       c.offset)];
-    var arrays = new robotkit.execution.SegmentArrays(new NativeSpan<Int64>(starts, 1),
-      new NativeSpan<Int64>(durations, 1),
-      new NativeSpan<Int>(degrees, 1),
-      new NativeSpan<Float>(coefficients, 36),
+    final arrays = robotkit.execution.SegmentArrays(NativeSpan<Int64>(starts, 1),
+      NativeSpan<Int64>(durations, 1),
+      NativeSpan<Int>(degrees, 1),
+      NativeSpan<Float>(coefficients, 36),
       scene.armJoints,
       measured,
       couplings);
     // Metadata for independently controlled process axes must obey the ideal mechanical coupling.
     // This projects only the uncommanded reference metadata, never the measured physics state.
-    var planStart = [for (j in 0...measured.length) arrays.coefficient(0, j, 0)];
-    var zeros = [for (_ in measured) 0.0];
+    final planStart = [for (j in 0...measured.length) arrays.coefficient(0, j, 0)];
+    final zeros = [for (_ in measured) 0.0];
     runtime.submitPlan(robotkit.execution.ExecutionPlanSubmission.ofArrays(Int64.ofInt(sequence),
       Int64.ofInt(scene.blueprint.revision),
       Int64.ofInt(scene.blueprint.calibrationRevision),
@@ -207,24 +202,25 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
   public function advance(dt:Float):Void {
     if (stopped || !admitted) return;
     elapsed += dt;
-    var measured = [for (j in 0...scene.blueprint.jointCount) harness.simulation.jointSample(0, j).get_position()];
-    var loads:Array<{link:Int, point:Array<Float>, mass:Float}> = [];
+    final measured = [for (j in 0...scene.blueprint.jointCount) harness.simulation.jointSample(0, j).get_position()];
+    final loads:Array<{link:Int, point:Array<Float>, mass:Float}> = [];
     for (payload in payloads) {
-      var p = harness.simulation.objectPose(payload.object);
-      var c = payload.mass.centerOfMass;
-      var point = materia.assembly.AssemblyFrames.transformPoint(new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz,
+      final p = harness.simulation.objectPose(payload.object);
+      final c = payload.mass.centerOfMass;
+      final point = materia.assembly.AssemblyFrames.transformPoint(AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz,
         p.qw),
         c.x,
         c.y,
         c.z);
       loads.push({link: scene.flangeLink, point: [point.x, point.y, point.z], mass: payload.mass.massKg});
     }
-    var gravity = scene.gravity.torques(measured, loads);
+    final gravity = scene.gravity.torques(measured, loads);
     for (index in scene.armJoints) harness.simulation.setServoFeedforward(0, index, gravity[index]);
   }
   public function feedback():TendingElectricEdgeFeedback {
     checkRetention();
-    var q = joints(), arrived = target.length == 6 && elapsed >= duration;
+    final q = joints();
+    var arrived = target.length == 6 && elapsed >= duration;
     if (target.length == 6) {
       for (j in 0...6) {
         if (Math.abs(q[j] - target[j]) > 0.000005
@@ -237,18 +233,22 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     if (arrived) settledSamples++;
     else settledSamples = 0;
     arrived = settledSamples >= 5;
-    var at = tip(), squared = 0.0;
+    final at = tip();
+    var squared = 0.0;
     if (previous.length != 3) previous = at.copy();
     for (a in 0...3) squared += (at[a] - previous[a]) * (at[a] - previous[a]);
     travel += Math.sqrt(squared) * 1000;
     previous = at;
-    var raw = harness.simulation.robotContacts(runtime), held:Array<Int> = [];
+    final raw = harness.simulation.robotContacts(runtime);
+    final held:Array<Int> = [];
     for (grip in grips) {
       for (id in grip.grippedObjects(raw)) {
         if (!held.contains(id)) held.push(id);
       }
     }
-    var contacts:Array<String> = [], penetration = 0.0, force = 0.0;
+    final contacts:Array<String> = [];
+    var penetration = 0.0;
+    var force = 0.0;
     for (contact in raw) {
       if (contact.active) {
         var intendedGrip = false;
@@ -270,19 +270,19 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
       }
     }
     // A free stock/fixture contact is outside robotContacts; use the immutable session snapshot.
-    var monitored:Array<nativekit.sim.SimObject> = [];
+    final monitored:Array<nativekit.sim.SimObject> = [];
     if (activeStock != null) monitored.push(activeStock);
     for (payload in payloads) {
       if (!monitored.contains(payload.object)) monitored.push(payload.object);
     }
-    var worldContacts = harness.space.session.contacts();
+    final worldContacts = harness.space.session.contacts();
     for (object in monitored) {
-      var body = harness.simulation.objectBody(object).rawValue;
+      final body = harness.simulation.objectBody(object).rawValue;
       if (observeTargetSupport || held.contains(object.handle.rawValue)) {
         for (contact in worldContacts) {
           if (contact.active && (contact.bodyA == body || contact.bodyB == body)) {
-            var other = contact.bodyA == body ? contact.bodyB : contact.bodyA;
-            var name = bodyNames.get(other);
+            final other = contact.bodyA == body ? contact.bodyB : contact.bodyA;
+            final name = bodyNames.get(other);
             // Jaw/workpiece contacts establish the grasp; only named environment bodies constrain this phase.
             if (name == null) continue;
             if (!contacts.contains(name)) contacts.push(name);

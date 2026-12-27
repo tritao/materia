@@ -33,7 +33,7 @@ import std.fs.TempDir;
  */
 class AecSourceLinkTests {
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception("AecSourceLinkTests failed: " + message);
+    if (!ok) throw Exception("AecSourceLinkTests failed: " + message);
   }
 
   static function lineOf(source:String, needle:String):Int {
@@ -140,10 +140,10 @@ Building "Link House" #1 {
     final housePath = temp.path.join("link-house.hxon").toString();
     Files.writeText(housePath, SAMPLE_HOUSE).unwrap();
 
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);
-    final editor = session.architecture ?? throw new Exception("Expected ArchitectureSession for link-house");
+    final editor = session.architecture ?? throw Exception("Expected ArchitectureSession for link-house");
 
     final wallLine = lineOf(SAMPLE_HOUSE, 'wall "South Facade" #w_south');
     final doorLine = lineOf(SAMPLE_HOUSE, 'door "Entry" #d_entry');
@@ -158,7 +158,7 @@ Building "Link House" #1 {
 
     // 1a. Wall 3D record ID -> #w_south -> exact HxonCodeState line/span
     final southWall = editor.plan.levels[0].walls.find(w -> w.owner == "a1" && w.face == "south")
-      ?? throw new Exception("Missing south wall of #a1");
+      ?? throw Exception("Missing south wall of #a1");
     final wallRecordId = "hxon:" + southWall.id;
     check(editor.resolveSceneRecordId(wallRecordId) == "w_south",
       'wall record $wallRecordId should resolve to #w_south (got ${editor.resolveSceneRecordId(wallRecordId)})');
@@ -184,14 +184,14 @@ Building "Link House" #1 {
     // 1d. Room hierarchy key & floor slab 3D record -> #a1 -> exact line
     check(editor.resolveSceneRecordId("arch:space:10:a1") == "a1", "arch:space key resolves to #a1");
     final slab = editor.plan.levels[0].slabs.find(s -> s.space.id == "a1")
-      ?? throw new Exception("Missing slab for #a1");
+      ?? throw Exception("Missing slab for #a1");
     check(editor.focusSceneRecord("hxon:" + slab.id), "focusSceneRecord succeeded for room slab");
     check(editor.code.focusedBlockId == "a1" && editor.code.focusLine == spaceLine,
       'expected #a1 at line $spaceLine, got ${editor.code.focusedBlockId}@${editor.code.focusLine}');
 
     // 1e. Cabinet derived 3D panel record -> #cab1 (baseRun) -> exact line
     final cabRecord = session.scene.records().find(r -> r.id.contains(":derived:cab1/cabinet/"))
-      ?? throw new Exception("Missing derived cabinet panel record for #cab1");
+      ?? throw Exception("Missing derived cabinet panel record for #cab1");
     check(editor.resolveSceneRecordId(cabRecord.id) == "cab1",
       'cabinet panel ${cabRecord.id} resolves to #cab1 (got ${editor.resolveSceneRecordId(cabRecord.id)})');
     check(editor.focusSceneRecord(cabRecord.id), "focusSceneRecord succeeded for cabinet panel");
@@ -199,7 +199,7 @@ Building "Link House" #1 {
       'expected #cab1 at line $cabinetLine, got ${editor.code.focusedBlockId}@${editor.code.focusLine}');
 
     // 1f. Furniture block #f_sink & serviceRun #sr_clash
-    final sinkLoc = editor.sourceLocation("f_sink") ?? throw new Exception("Missing sourceLocation for #f_sink");
+    final sinkLoc = editor.sourceLocation("f_sink") ?? throw Exception("Missing sourceLocation for #f_sink");
     check(sinkLoc.blockId == "f_sink" && sinkLoc.line == furnitureLine && !sinkLoc.imported,
       'expected #f_sink at line $furnitureLine, got ${sinkLoc.describe()}');
     check(editor.focusBlock("f_sink"), "focusBlock succeeded for #f_sink");
@@ -216,8 +216,8 @@ Building "Link House" #1 {
     _ = session.scene.select("hxon:win_front");
     final props = ArchitectureInspector.properties(editor, "hxon:win_front");
     check(props.exists(p -> p.label == "Source location"), "ArchitectureInspector includes Source location row");
-    final ui = new UiContext(null, TestPaths.hostFonts());
-    final frame = new LayoutFrame(380, 900);
+    final ui = UiContext(null, TestPaths.hostFonts());
+    final frame = LayoutFrame(380, 900);
     var inspectorOpenedCode = false;
     final inspectorTree = ui.submit(ArchKitPanel.build(session, false, () -> inspectorOpenedCode = true, null,
       Theme.light().tokens), frame);
@@ -248,30 +248,30 @@ Building "Link House" #1 {
 
   static function testImportedKitSymbolResolution():Void {
     final housePath = RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon");
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);
-    final editor = session.architecture ?? throw new Exception("Expected ArchitectureSession for housing-t2.hxon");
+    final editor = session.architecture ?? throw Exception("Expected ArchitectureSession for housing-t2.hxon");
 
     // Main document symbol (#w_south)
-    final mainLoc = editor.sourceLocation("w_south") ?? throw new Exception("Missing #w_south in housing-t2.hxon");
+    final mainLoc = editor.sourceLocation("w_south") ?? throw Exception("Missing #w_south in housing-t2.hxon");
     check(!mainLoc.imported && mainLoc.fileName() == "housing-t2.hxon" && mainLoc.line > 1,
       'main symbol #w_south resolves in housing-t2.hxon (${mainLoc.describe()})');
 
     // Imported LGS kit symbol (#fe3 windowType & #c2 Exterior 153 assembly in casa-patio-lgs.hxon)
-    final fe3 = editor.sourceLocation("fe3") ?? throw new Exception("Missing imported #fe3 in housing-t2.hxon");
+    final fe3 = editor.sourceLocation("fe3") ?? throw Exception("Missing imported #fe3 in housing-t2.hxon");
     check(fe3.imported, "#fe3 is marked imported");
     check(fe3.kind == "windowType" && fe3.blockId == "fe3",
       'expected windowType #fe3, got ${fe3.kind} #${fe3.blockId}');
     check(fe3.fileName() == "casa-patio-lgs.hxon" && fe3.line > 100 && fe3.column >= 1,
       'expected casa-patio-lgs.hxon line > 100, got ${fe3.describe()}');
 
-    final c2 = editor.sourceLocation("c2") ?? throw new Exception("Missing imported #c2 in housing-t2.hxon");
+    final c2 = editor.sourceLocation("c2") ?? throw Exception("Missing imported #c2 in housing-t2.hxon");
     check(c2.imported && c2.kind == "assembly" && c2.fileName() == "casa-patio-lgs.hxon" && c2.line > 20,
       'expected imported assembly #c2 in casa-patio-lgs.hxon, got ${c2.describe()}');
 
     // Imported T2 plan fragment symbol (#a1 space & #d_entry door in casa-patio-t2-plan.hxon)
-    final a1 = editor.sourceLocation("a1") ?? throw new Exception("Missing imported #a1 in housing-t2.hxon");
+    final a1 = editor.sourceLocation("a1") ?? throw Exception("Missing imported #a1 in housing-t2.hxon");
     check(a1.imported && a1.kind == "space" && a1.fileName() == "casa-patio-t2-plan.hxon" && a1.line > 50,
       'expected imported space #a1 in casa-patio-t2-plan.hxon, got ${a1.describe()}');
 
@@ -287,9 +287,9 @@ Building "Link House" #1 {
       'imported focus notice reports file and line: "${editor.code.focusNotice}"');
 
     // Code panel renders the imported-file notice cleanly headlessly
-    final ui = new UiContext(null, TestPaths.hostFonts());
+    final ui = UiContext(null, TestPaths.hostFonts());
     final codeTree = ui.submit(ArchKitPanel.build(session, true, null, null, Theme.light().tokens),
-      new LayoutFrame(640, 480));
+      LayoutFrame(640, 480));
     check(UiQuery.find(codeTree, editor.code.focusNotice) != null,
       "HxonCodePanel displays imported kit location notice");
   }
@@ -299,10 +299,10 @@ Building "Link House" #1 {
     final housePath = temp.path.join("delivery-links.hxon").toString();
     Files.writeText(housePath, SAMPLE_HOUSE).unwrap();
 
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);
-    final editor = session.architecture ?? throw new Exception("Expected ArchitectureSession for delivery-links");
+    final editor = session.architecture ?? throw Exception("Expected ArchitectureSession for delivery-links");
 
     editor.delivery.refreshFromPlan(editor.plan, housePath);
 
@@ -316,7 +316,7 @@ Building "Link House" #1 {
     check(editor.delivery.serviceClashes.length > 0, "fixture produces a service clash on #sr_clash");
     check(AecDeliveryPanel.resolveClashBlockId(editor, editor.delivery.serviceClashes[0]) == "sr_clash",
       "service clash resolves to #sr_clash");
-    final syntheticSteel = new AuditFinding("error", "MISSING_FASTENER", "w_south", "stud/1", "f1", "Test steel error");
+    final syntheticSteel = AuditFinding("error", "MISSING_FASTENER", "w_south", "stud/1", "f1", "Test steel error");
     check(AecDeliveryPanel.resolveSteelBlockId(editor, syntheticSteel) == "w_south",
       "steel finding resolves host #w_south");
     final failedNarrowDoor = editor.delivery.ruleResults.find(r -> r.subject == "Utility"
@@ -340,8 +340,8 @@ Building "Link House" #1 {
     var revealedCount = 0;
     editor.openCodePanel = () -> revealedCount++;
 
-    final ui = new UiContext(null, TestPaths.hostFonts());
-    final frame = new LayoutFrame(720, 1800);
+    final ui = UiContext(null, TestPaths.hostFonts());
+    final frame = LayoutFrame(720, 1800);
     final tokens = Theme.light().tokens;
     final deliveryTree = ui.submit(AecDeliveryPanel.build(editor.delivery, editor, tokens, housePath), frame);
 
@@ -377,7 +377,7 @@ Building "Link House" #1 {
     check(revealedCount == 3, "kit lockfile jump revealed Code");
 
     // Verify HxonCodePanel renders with active focusRange while unsaved draft is intact
-    final codeTree = ui.submit(ArchKitPanel.build(session, true, null, null, tokens), new LayoutFrame(640, 480));
+    final codeTree = ui.submit(ArchKitPanel.build(session, true, null, null, tokens), LayoutFrame(640, 480));
     check(UiQuery.find(codeTree, "Not applied") != null,
       "HxonCodePanel keeps unsaved draft status after programmatic focus");
     check(HxonCodeState.lineAtOffset(unsavedDraft, editor.code.focusRange?.anchor ?? 0) == editor.code.focusLine,
@@ -483,20 +483,20 @@ assembly "Drive Cell" #asm_cell {
     final originBodyLine = lineOf(siteSource, "easting = 0m");
 
     final house2Loc = HxonSourceLinks.sourceLocation(siteDoc, "house-2", sitePath)
-      ?? throw new Exception("Missing sourceLocation for #house-2");
+      ?? throw Exception("Missing sourceLocation for #house-2");
     check(house2Loc.blockId == "house-2" && house2Loc.kind == "building" && house2Loc.line == house2Line
       && !house2Loc.imported && house2Loc.fileName() == "plot-two-houses-warehouse.hxon",
       'unexpected #house-2 location: ${house2Loc.describe()}');
 
     final warehouseLoc = HxonSourceLinks.sourceLocation(siteDoc, "#warehouse-1", sitePath)
-      ?? throw new Exception("Missing sourceLocation for #warehouse-1");
+      ?? throw Exception("Missing sourceLocation for #warehouse-1");
     check(warehouseLoc.blockId == "warehouse-1" && warehouseLoc.line == warehouseLine,
       'expected #warehouse-1 at line $warehouseLine, got ${warehouseLoc.describe()}');
 
     final padFromDoc = HxonSourceLinks.sourceLocation(siteDoc, "pad-wh", sitePath)
-      ?? throw new Exception("Missing sourceLocation for #pad-wh");
+      ?? throw Exception("Missing sourceLocation for #pad-wh");
     final padFromText = HxonSourceLinks.sourceLocationInText(siteSource, "pad-wh", sitePath)
-      ?? throw new Exception("Missing sourceLocationInText for #pad-wh");
+      ?? throw Exception("Missing sourceLocationInText for #pad-wh");
     check(padFromDoc == padFromText && padFromDoc.line == padWhLine,
       'sourceLocation and sourceLocationInText agree on #pad-wh at line $padWhLine');
 
@@ -513,14 +513,14 @@ assembly "Drive Cell" #asm_cell {
     // Tolerant fallback on incomplete/unparseable Site draft text
     final brokenDraft = siteSource + '\n  building "Draft Shed" #draft_shed {\n    x = 1m\n';
     final draftLoc = HxonSourceLinks.sourceLocationInText(brokenDraft, "draft_shed", sitePath)
-      ?? throw new Exception("Expected tolerant fallback for #draft_shed");
+      ?? throw Exception("Expected tolerant fallback for #draft_shed");
     check(draftLoc.blockId == "draft_shed" && draftLoc.line == lineOf(brokenDraft, "#draft_shed"),
       'tolerant sourceLocationInText found #draft_shed (${draftLoc.describe()})');
     check(HxonSourceLinks.blockIdAtLineInText(brokenDraft, draftLoc.line + 1) == "draft_shed",
       "tolerant blockIdAtLineInText resolves unclosed #draft_shed body line");
 
     // Focus a Site block inside HxonCodeState via shared HxonSourceLinks.focusLocation
-    final codeState = new HxonCodeState();
+    final codeState = HxonCodeState();
     check(HxonSourceLinks.focusLocation(codeState, siteSource, warehouseLoc),
       "focusLocation succeeded for Site #warehouse-1");
     check(codeState.focusedBlockId == "warehouse-1" && codeState.focusLine == warehouseLine
@@ -538,32 +538,32 @@ assembly "Drive Cell" #asm_cell {
     final extrudeLine = lineOf(SAMPLE_PART, 'extrude "Body" #ext_body');
     final portLine = lineOf(SAMPLE_PART, 'port "base" #pt_base');
 
-    final parsedDoc = session.parsedDocument ?? throw new Exception("Expected parsedDocument for .part.hxon");
+    final parsedDoc = session.parsedDocument ?? throw Exception("Expected parsedDocument for .part.hxon");
     final ids = HxonSourceLinks.allBlockIds(parsedDoc);
     for (expected in ["lug_root", "p_reach", "p_thick", "sk_main", "c_reach", "ext_body", "pt_base"]) {
       check(ids.contains(expected), '.part.hxon allBlockIds includes #$expected');
     }
 
     // Forward lookup by #id, 2-segment block path, and part:<id> scene key
-    final paramLoc = session.sourceLocation("#p_reach") ?? throw new Exception("Missing #p_reach");
+    final paramLoc = session.sourceLocation("#p_reach") ?? throw Exception("Missing #p_reach");
     check(paramLoc.blockId == "p_reach" && paramLoc.kind == "param" && paramLoc.line == reachLine
       && paramLoc.fileName() == "pivot-lug.part.hxon" && !paramLoc.imported,
       'unexpected #p_reach location: ${paramLoc.describe()}');
 
-    final paramByPath = session.sourceLocation("param.reach") ?? throw new Exception("Missing param.reach");
+    final paramByPath = session.sourceLocation("param.reach") ?? throw Exception("Missing param.reach");
     check(paramByPath == paramLoc, "2-segment path param.reach matches #p_reach location");
 
-    final rootBySceneKey = session.sourceLocation("part:lug_root") ?? throw new Exception("Missing part:lug_root");
+    final rootBySceneKey = session.sourceLocation("part:lug_root") ?? throw Exception("Missing part:lug_root");
     check(rootBySceneKey.blockId == "lug_root" && rootBySceneKey.kind == "part",
       'part:lug_root resolved to ${rootBySceneKey.describe()}');
 
-    final sketchLoc = session.sourceLocation("sk_main") ?? throw new Exception("Missing #sk_main");
+    final sketchLoc = session.sourceLocation("sk_main") ?? throw Exception("Missing #sk_main");
     check(sketchLoc.line == sketchLine && sketchLoc.kind == "constrained", "sketch #sk_main matches exact line");
 
-    final distLoc = session.sourceLocation("c_reach") ?? throw new Exception("Missing #c_reach");
+    final distLoc = session.sourceLocation("c_reach") ?? throw Exception("Missing #c_reach");
     check(distLoc.line == distLine && distLoc.kind == "distance", "constraint #c_reach matches exact line");
 
-    final extrudeLoc = session.sourceLocation("ext_body") ?? throw new Exception("Missing #ext_body");
+    final extrudeLoc = session.sourceLocation("ext_body") ?? throw Exception("Missing #ext_body");
     check(extrudeLoc.line == extrudeLine && extrudeLoc.kind == "extrude", "extrude #ext_body matches exact line");
 
     // Reverse line lookup
@@ -575,7 +575,7 @@ assembly "Drive Cell" #asm_cell {
     check(session.blockIdAtLine(portLine + 2) == "pt_base", "port body line maps back to #pt_base");
 
     // Programmatic focus in HxonCodeState
-    final codeState = new HxonCodeState();
+    final codeState = HxonCodeState();
     check(session.focusBlock("ext_body", codeState), "focusBlock succeeded for #ext_body");
     check(codeState.focusedBlockId == "ext_body" && codeState.focusLine == extrudeLine && codeState.focusRange != null
       && !codeState.focusImported,
@@ -592,7 +592,7 @@ assembly "Drive Cell" #asm_cell {
   static function testMechanicalAssemblySourceLinks():Void {
     final registry = BlueprintAssemblySession.discoverRegistry([ServoBlueprint.descriptor()], null,
       ["parts/pivot-lug" => SAMPLE_PART]).unwrap();
-    final session = new BlueprintAssemblySession();
+    final session = BlueprintAssemblySession();
     defer session.dispose();
 
     final opened = session.open(SAMPLE_ASSEMBLY, registry).unwrap();
@@ -610,27 +610,27 @@ assembly "Drive Cell" #asm_cell {
     }
 
     // Forward lookup by #id, BlueprintScene prefix, port ref, param name, and use alias
-    final c1Loc = session.sourceLocation("c1") ?? throw new Exception("Missing #c1");
+    final c1Loc = session.sourceLocation("c1") ?? throw Exception("Missing #c1");
     check(c1Loc.blockId == "c1" && c1Loc.kind == "component" && c1Loc.line == driveLine
       && c1Loc.fileName() == "cell.assembly.hxon" && !c1Loc.imported,
       'unexpected #c1 location: ${c1Loc.describe()}');
 
-    final c1ByScene = session.sourceLocation("blueprint:c1") ?? throw new Exception("Missing blueprint:c1");
+    final c1ByScene = session.sourceLocation("blueprint:c1") ?? throw Exception("Missing blueprint:c1");
     check(c1ByScene == c1Loc, "blueprint:c1 scene key matches #c1 location");
 
-    final c1ByPort = session.sourceLocation("c1.flange") ?? throw new Exception("Missing c1.flange");
+    final c1ByPort = session.sourceLocation("c1.flange") ?? throw Exception("Missing c1.flange");
     check(c1ByPort == c1Loc, "port ref c1.flange resolves to #c1 location");
 
-    final mateLoc = session.sourceLocation("#m1") ?? throw new Exception("Missing #m1");
+    final mateLoc = session.sourceLocation("#m1") ?? throw Exception("Missing #m1");
     check(mateLoc.blockId == "m1" && mateLoc.kind == "mate" && mateLoc.line == mateLine,
       'expected #m1 at line $mateLine, got ${mateLoc.describe()}');
 
-    final paramLoc = session.sourceLocation("p_span") ?? throw new Exception("Missing #p_span");
-    final paramByName = session.sourceLocation("rail_span") ?? throw new Exception("Missing param rail_span");
+    final paramLoc = session.sourceLocation("p_span") ?? throw Exception("Missing #p_span");
+    final paramByName = session.sourceLocation("rail_span") ?? throw Exception("Missing param rail_span");
     check(paramLoc.line == spanLine && paramByName == paramLoc,
       'param #p_span and name rail_span resolve to line $spanLine');
 
-    final useLoc = session.sourceLocation("servo") ?? throw new Exception("Missing use servo");
+    final useLoc = session.sourceLocation("servo") ?? throw Exception("Missing use servo");
     check(useLoc.kind == "use" && useLoc.line == useServoLine,
       'use alias "servo" resolves to line $useServoLine (got ${useLoc.describe()})');
 
@@ -643,7 +643,7 @@ assembly "Drive Cell" #asm_cell {
     check(session.blockIdAtLine(mateLine + 1) == "m1", "mate body line maps back to #m1");
 
     // Programmatic focus in HxonCodeState
-    final codeState = new HxonCodeState();
+    final codeState = HxonCodeState();
     check(session.focusBlock("m1", codeState), "focusBlock succeeded for mate #m1");
     check(codeState.focusedBlockId == "m1" && codeState.focusLine == mateLine && codeState.focusRange != null
       && codeState.focusFile == "cell.assembly.hxon" && !codeState.focusImported,

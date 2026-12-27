@@ -15,14 +15,14 @@ class EllipseTool implements SketchTool {
   public function name():String return "ellipse";
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
+    final snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
     current = snap;
     if (clicks.length == 1 && distance(clicks[0], snap) < 1e-9)
       return;
     clicks.push(snap);
     if (clicks.length < 3)
       return;
-    var minor = minorRadius(snap);
+    final minor = minorRadius(snap);
     if (minor == null) {
       clicks.pop();
       return;
@@ -32,13 +32,13 @@ class EllipseTool implements SketchTool {
       clicks.pop();
       return;
     }
-    var held = clicks.copy();
+    final held = clicks.copy();
     clicks = [];
     editor.hud.reset();
     editor.edit("Ellipse", function(draft:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(draft);
-      var centre = w.snapped(held[0]);
-      var major = w.snapped(held[1]);
+      final w = SketchDraftWriter(draft);
+      final centre = w.snapped(held[0]);
+      final major = w.snapped(held[1]);
       w.ellipse(centre, major, radius);
     });
   }
@@ -50,7 +50,9 @@ class EllipseTool implements SketchTool {
   private function minorRadius(at:SketchSnap):Null<Float> {
     if (clicks.length < 2)
       return null;
-    var dx = clicks[1].x - clicks[0].x, dy = clicks[1].y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
+    final dx = clicks[1].x - clicks[0].x;
+    final dy = clicks[1].y - clicks[0].y;
+    final length = Math.sqrt(dx * dx + dy * dy);
     if (length < 1e-12)
       return null;
     return Math.abs((at.x - clicks[0].x) * dy - (at.y - clicks[0].y) * dx) / length;
@@ -70,7 +72,7 @@ class EllipseTool implements SketchTool {
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     result.snap = current;
     final now = current;
     if (now == null)
@@ -82,7 +84,8 @@ class EllipseTool implements SketchTool {
       result.line(clicks[0].x, clicks[0].y, now.x, now.y);
     } else if (clicks.length == 2) {
       final minor = minorRadius(now);
-      var dx = clicks[1].x - clicks[0].x, dy = clicks[1].y - clicks[0].y;
+      final dx = clicks[1].x - clicks[0].x;
+      final dy = clicks[1].y - clicks[0].y;
       if (minor != null && minor > 1e-9) {
         result.ellipses.push(clicks[0].x);
         result.ellipses.push(clicks[0].y);

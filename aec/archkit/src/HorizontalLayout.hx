@@ -6,10 +6,12 @@ import bimkit.core.FootprintPart;
 class HorizontalLayout {
   public static function opening(hole:archkit.BuildingInput.CeilingVoidInput):Result<FootprintPart, String> {
     final key = try Plan.identity(hole.header);
-    final x = try Plan.mm(hole.x, key), y = try Plan.mm(hole.y, key);
-    final w = try Plan.mm(hole.width, key, true), d = try Plan.mm(hole.depth, key, true);
+    final x = try Plan.mm(hole.x, key);
+    final y = try Plan.mm(hole.y, key);
+    final w = try Plan.mm(hole.width, key, true);
+    final d = try Plan.mm(hole.depth, key, true);
     if (x > 2147483647 - w || y > 2147483647 - d) return Err('Void #$key exceeds coordinate range');
-    return Ok(new FootprintPart(key, x, y, w, d));
+    return Ok(FootprintPart(key, x, y, w, d));
   }
 
   public static function station(support:archkit.BuildingInput.CeilingSupportInput, turned:Bool):Result<Int, String> {
@@ -22,14 +24,14 @@ class HorizontalLayout {
     if (turned) {
       if (s <= p.x || s >= p.east()) return [p];
       return [
-        new FootprintPart(p.id, p.x, p.y, s - p.x, p.depth),
-        new FootprintPart(p.id, s, p.y, p.east() - s, p.depth)
+        FootprintPart(p.id, p.x, p.y, s - p.x, p.depth),
+        FootprintPart(p.id, s, p.y, p.east() - s, p.depth)
       ];
     }
     if (s <= p.y || s >= p.north()) return [p];
     return [
-      new FootprintPart(p.id, p.x, p.y, p.width, s - p.y),
-      new FootprintPart(p.id, p.x, s, p.width, p.north() - s)
+      FootprintPart(p.id, p.x, p.y, p.width, s - p.y),
+      FootprintPart(p.id, p.x, s, p.width, p.north() - s)
     ];
   }
 }

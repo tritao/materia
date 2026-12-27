@@ -136,7 +136,8 @@ function loadZRoofPlan():Plan return HouseFiles.load("housing-t2-z-roof.hxon");
 
 function assertOrthogonal(run:framingkit.authoring.MepRouter.RoutedRun):Void {
   for (i in 1...run.points.length) {
-    final a = run.points[i - 1], b = run.points[i];
+    final a = run.points[i - 1];
+    final b = run.points[i];
     final dx = Math.abs(b.x - a.x) > 0.1 ? 1 : 0;
     final dy = Math.abs(b.y - a.y) > 0.1 ? 1 : 0;
     final dz = Math.abs(b.z - a.z) > 0.1 ? 1 : 0;
@@ -149,9 +150,9 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
 @:test function electricalSkirtingAndLoftCircuitAcrossTwoRooms():Void {
   final plan = FramingPipeline.load(twoRoomHouse).unwrap();
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
 
-  final intent = new MepPlanIntent([
+  final intent = MepPlanIntent([
     // Distribution board on Living south wall, west of the entry door.
     MepEndpoint.onWall("db1", "electrical", "board", "w1", 900.0, 1550.0, 0, -49.0, "a1", "Distribution board"),
     // 3 sockets in Living (west wall below/beside window + north wall).
@@ -162,7 +163,7 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
     MepEndpoint.onWall("sk4", "electrical", "socket", "w5", 750.0, 450.0, 0, -49.0, "a2", "Bedroom south", "04"),
     MepEndpoint.onWall("sk5", "electrical", "socket", "w6", 2100.0, 450.0, 0, -49.0, "a2", "Bedroom east", "04")
   ], [
-    new CircuitIntent("c04", "electrical", "db1", ["sk1", "sk2", "sk3", "sk4", "sk5"], 20.0,
+    CircuitIntent("c04", "electrical", "db1", ["sk1", "sk2", "sk3", "sk4", "sk5"], 20.0,
       HollowSkirting(190.0, 10.0), "Power sockets", "04", 8)
   ]);
 
@@ -201,7 +202,7 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
 @:test function automaticIpe160GirderHopOnZRoof():Void {
   final plan = loadZRoofPlan();
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
 
   // Verify the Z-roof model actually has both IPE160 girders.
   final purlinSteel = PurlinRoof.resolve(plan.building)[0];
@@ -210,12 +211,12 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
   // Route a living-room loft trunk straight across both IPE160 girders (ff2 at x=3600 and ff3 at x=7200)
   // at drop = -230mm (z = 3030mm), which intersects the girders' z = [3000, 3160]mm band.
-  final intent = new MepPlanIntent([
+  final intent = MepPlanIntent([
     MepEndpoint.inSpace("trunk_west", "electrical", "board", "a1", 2500.0, 3050.0, -230.0, true, "Loft trunk west"),
     MepEndpoint.inSpace("trunk_east", "electrical", "appliance", "a1", 8500.0, 3050.0, -230.0, true, "Loft trunk east",
       "09")
   ], [
-    new CircuitIntent("z_trunk", "electrical", "trunk_west", ["trunk_east"], 20.0, LoftTrunk(-230.0, 30.0),
+    CircuitIntent("z_trunk", "electrical", "trunk_west", ["trunk_east"], 20.0, LoftTrunk(-230.0, 30.0),
       "Living room loft trunk", "09")
   ]);
 
@@ -223,7 +224,7 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   Expect.equal(clashSummary(routed), "");
   Expect.equal(routed.runs.length, 1);
 
-  final trunkRun = routed.run("z_trunk") ?? throw new Exception("Missing z_trunk run");
+  final trunkRun = routed.run("z_trunk") ?? throw Exception("Missing z_trunk run");
   assertOrthogonal(trunkRun);
 
   // Must automatically hop both IPE160 girders (ff2 and ff3) with zero manual waypoints.
@@ -246,32 +247,32 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
   // Also test a trunk closer to the south eave (y=900mm) where the sloped roof panel sits low,
   // verifying the router still achieves 0 clashes (automatically stepping under if over hits the roof).
-  final eaveIntent = new MepPlanIntent([
+  final eaveIntent = MepPlanIntent([
     MepEndpoint.inSpace("eave_w", "electrical", "board", "a1", 2500.0, 900.0, -230.0, true, "Eave trunk west"),
     MepEndpoint.inSpace("eave_e", "electrical", "appliance", "a1", 8500.0, 900.0, -230.0, true, "Eave trunk east",
       "10")
   ], [
-    new CircuitIntent("eave_trunk", "electrical", "eave_w", ["eave_e"], 20.0, LoftTrunk(-230.0, 30.0),
+    CircuitIntent("eave_trunk", "electrical", "eave_w", ["eave_e"], 20.0, LoftTrunk(-230.0, 30.0),
       "South eave trunk", "10")
   ]);
   final eaveRouted = MepRouter.route(plan, eaveIntent, framing).unwrap();
   Expect.equal(eaveRouted.clashes.length, 0);
-  final eaveRun = eaveRouted.run("eave_trunk") ?? throw new Exception("Missing eave_trunk run");
+  final eaveRun = eaveRouted.run("eave_trunk") ?? throw Exception("Missing eave_trunk run");
   Expect.equal(eaveRun.girderHops.length, 2);
   assertOrthogonal(eaveRun);
 }
 
 @:test function itedTelecomStarTopology():Void {
   final plan = FramingPipeline.load(twoRoomHouse).unwrap();
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
 
-  final intent = new MepPlanIntent([
+  final intent = MepPlanIntent([
     MepEndpoint.onWall("ati", "telecom", "cabinet", "w1", 900.0, 1200.0, 0, -49.0, "a1", "ATI cabinet"),
     MepEndpoint.onWall("zap", "telecom", "main-outlet", "w3", 2100.0, 450.0, 0, -49.0, "a1", "Living ZAP"),
     MepEndpoint.onWall("d_bed1", "telecom", "outlet", "w5", 750.0, 450.0, 0, -49.0, "a2", "Bedroom south data"),
     MepEndpoint.onWall("d_bed2", "telecom", "outlet", "w6", 2100.0, 450.0, 0, -49.0, "a2", "Bedroom east data")
   ], [
-    new CircuitIntent("ited", "telecom", "ati", ["zap", "d_bed1", "d_bed2"], 25.0, LoftTrunk(-230.0, 30.0),
+    CircuitIntent("ited", "telecom", "ati", ["zap", "d_bed1", "d_bed2"], 25.0, LoftTrunk(-230.0, 30.0),
       "ITED star network")
   ]);
 
@@ -295,9 +296,9 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
 @:test function plumbingAndHvacGravityCondensateSlope():Void {
   final plan = FramingPipeline.load(twoRoomHouse).unwrap();
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
 
-  final intent = new MepPlanIntent([
+  final intent = MepPlanIntent([
     // AC indoor unit -> outdoor condenser on Living north exterior wall w3 (between studs at along=2100mm).
     MepEndpoint.onWall("ac_in", "refrigerant", "", "w3", 2100.0, 2400.0, 0, 10.0, "a1", "AC indoor refrigerant"),
     MepEndpoint.onWall("ac_out", "refrigerant", "outdoor-unit", "w3", 2100.0, 350.0, 0, -450.0, "a1",
@@ -312,11 +313,11 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
     MepEndpoint.inSpace("waste_in", "waste", "", "a1", 3200.0, 3800.0, 450.0, false, "Basin trap"),
     MepEndpoint.inSpace("waste_out", "waste", "", "a1", 900.0, 3800.0, -400.0, false, "Main drain stack")
   ], [], [
-    new PipeIntent("p_ref", "refrigerant", "ac_in", "ac_out", 40.0, WallCavity, "AC refrigerant"),
-    new PipeIntent("p_cond", "condensate", "cond_in", "cond_out", 20.0, WallCavity, "AC condensate", 2.0),
-    new PipeIntent("p_cold", "cold", "cold_man", "cold_tap", 20.0, ServiceChase("w3"), "Cold supply"),
-    new PipeIntent("p_hot", "hot", "hot_man", "hot_tap", 20.0, ServiceChase("w3"), "Hot supply"),
-    new PipeIntent("p_waste", "waste", "waste_in", "waste_out", 50.0, UnderSlab(250.0), "Basin waste", 2.0)
+    PipeIntent("p_ref", "refrigerant", "ac_in", "ac_out", 40.0, WallCavity, "AC refrigerant"),
+    PipeIntent("p_cond", "condensate", "cond_in", "cond_out", 20.0, WallCavity, "AC condensate", 2.0),
+    PipeIntent("p_cold", "cold", "cold_man", "cold_tap", 20.0, ServiceChase("w3"), "Cold supply"),
+    PipeIntent("p_hot", "hot", "hot_man", "hot_tap", 20.0, ServiceChase("w3"), "Hot supply"),
+    PipeIntent("p_waste", "waste", "waste_in", "waste_out", 50.0, UnderSlab(250.0), "Basin waste", 2.0)
   ]);
 
   final routed = MepRouter.route(plan, intent, framing).unwrap();
@@ -326,10 +327,11 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
   // Verify every segment of condensate & waste descends strictly with >= 2% slope on horizontal runs.
   for (id in ["p_cond", "p_waste"]) {
-    final run = routed.run(id) ?? throw new Exception('Missing $id');
+    final run = routed.run(id) ?? throw Exception('Missing $id');
     Expect.that(run.points.length >= 2);
     for (i in 1...run.points.length) {
-      final a = run.points[i - 1], b = run.points[i];
+      final a = run.points[i - 1];
+      final b = run.points[i];
       Expect.that(b.z < a.z);
       final h = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
       if (h > 1.0) Expect.that((a.z - b.z) / h * 100.0 >= 1.99);
@@ -337,11 +339,11 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   }
 
   // Impossible uphill condensate drain must be rejected with typed Err.
-  final uphillIntent = new MepPlanIntent([
+  final uphillIntent = MepPlanIntent([
     MepEndpoint.onWall("c_low", "condensate", "", "w3", 2180.0, 500.0, 0, 10.0, "a1", "Low start"),
     MepEndpoint.onWall("c_high", "condensate", "", "w3", 2180.0, 900.0, 0, -450.0, "a1", "High end")
   ], [], [
-    new PipeIntent("p_bad_uphill", "condensate", "c_low", "c_high", 20.0, WallCavity, "Impossible uphill", 2.0)
+    PipeIntent("p_bad_uphill", "condensate", "c_low", "c_high", 20.0, WallCavity, "Impossible uphill", 2.0)
   ]);
   switch MepRouter.route(plan, uphillIntent, framing) {
     case Ok(_): Expect.that(false);
@@ -349,11 +351,11 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   }
 
   // Insufficient drop for required 2% slope over 3000mm (needs 60mm, only 20mm available) must also return Err.
-  final flatIntent = new MepPlanIntent([
+  final flatIntent = MepPlanIntent([
     MepEndpoint.inSpace("w_a", "waste", "", "a1", 500.0, 2000.0, 400.0, false, "Start"),
     MepEndpoint.inSpace("w_b", "waste", "", "a1", 3500.0, 2000.0, 380.0, false, "Too shallow")
   ], [], [
-    new PipeIntent("p_bad_slope", "waste", "w_a", "w_b", 50.0, UnderSlab(100.0), "Too shallow", 2.0)
+    PipeIntent("p_bad_slope", "waste", "w_a", "w_b", 50.0, UnderSlab(100.0), "Too shallow", 2.0)
   ]);
   switch MepRouter.route(plan, flatIntent, framing) {
     case Ok(_): Expect.that(false);
@@ -363,18 +365,18 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
 @:test function manualViaOverrideAndRoomRemovalStability():Void {
   final plan = FramingPipeline.load(twoRoomHouse).unwrap();
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
 
   final pinnedVia = MepWaypoint.at(2400.0, 2100.0, 3030.0, "pinned_hub");
-  final fullIntent = new MepPlanIntent([
+  final fullIntent = MepPlanIntent([
     MepEndpoint.onWall("db1", "electrical", "board", "w1", 900.0, 1550.0, 0, -49.0, "a1", "Board"),
     MepEndpoint.onWall("l_a1", "electrical", "socket", "w3", 2100.0, 450.0, 0, -49.0, "a1", "Living socket", "04"),
     MepEndpoint.onWall("l_a2", "electrical", "socket", "w6", 2100.0, 450.0, 0, -49.0, "a2", "Bedroom socket", "04")
   ], [
-    new CircuitIntent("c_via", "electrical", "db1", ["l_a1", "l_a2"], 20.0, LoftTrunk(-230.0, 30.0),
+    CircuitIntent("c_via", "electrical", "db1", ["l_a1", "l_a2"], 20.0, LoftTrunk(-230.0, 30.0),
       "Pinned loft circuit", "04", 4, [pinnedVia], CircuitTopology.TrunkAndBranch)
   ], [], [
-    new ManualRunIntent("m_spare", "Manual spare conduit", "cold", 20.0, "10", [
+    ManualRunIntent("m_spare", "Manual spare conduit", "cold", 20.0, "10", [
       MepWaypoint.at(1200.0, 1200.0, 3080.0, "ms1"),
       MepWaypoint.at(2600.0, 1200.0, 3080.0, "ms2")
     ])
@@ -384,7 +386,7 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   Expect.equal(clashSummary(fullRouted), "");
 
   // Explicit `via` waypoint must appear verbatim in the routed polyline.
-  final mainRun = fullRouted.run("c_via") ?? throw new Exception("Missing c_via run");
+  final mainRun = fullRouted.run("c_via") ?? throw Exception("Missing c_via run");
   final foundPin = mainRun.points.find(p -> p.id == "pinned_hub");
   Expect.that(foundPin != null);
   if (foundPin != null) {
@@ -394,7 +396,7 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   }
 
   // Manual override run passes through verbatim.
-  final manualRun = fullRouted.run("m_spare") ?? throw new Exception("Missing m_spare run");
+  final manualRun = fullRouted.run("m_spare") ?? throw Exception("Missing m_spare run");
   Expect.that(manualRun.manual);
   Expect.equal(manualRun.points.length, 2);
   Expect.equal(manualRun.points[0].id, "ms1");
@@ -413,14 +415,14 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   Expect.that(!reducedRouted.endpoints.exists(e -> e.id == "l_a2"));
   for (r in reducedRouted.runs) Expect.that(!r.points.exists(p -> p.id == "l_a2"));
   // Pinned via point is still preserved verbatim in the reduced circuit.
-  final reducedMain = reducedRouted.run("c_via") ?? throw new Exception("Missing reduced c_via");
+  final reducedMain = reducedRouted.run("c_via") ?? throw Exception("Missing reduced c_via");
   Expect.that(reducedMain.points.exists(p -> p.id == "pinned_hub" && p.x == 2400.0 && p.y == 2100.0 && p.z == 3030.0));
   // Shorter total electrical length after removing Bedroom socket.
   Expect.that(reducedRouted.totalLengthM() < fullRouted.totalLengthM());
 
   // Enforce maxPointsPerCircuit limit.
-  final overLimit = new MepPlanIntent(fullIntent.endpoints, [
-    new CircuitIntent("c_limit", "electrical", "db1", ["l_a1", "l_a2"], 20.0, LoftTrunk(-230.0, 30.0), "Over limit",
+  final overLimit = MepPlanIntent(fullIntent.endpoints, [
+    CircuitIntent("c_limit", "electrical", "db1", ["l_a1", "l_a2"], 20.0, LoftTrunk(-230.0, 30.0), "Over limit",
       "04", 1)
   ]);
   switch MepRouter.route(plan, overLimit, framing) {
@@ -431,12 +433,12 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
 @:test function existingServicePointsObstacleExtractionAndDeterminism():Void {
   final base = HouseFiles.source("housing-t2-z-roof.hxon");
-  final split = base.splitOnceLast("}") ?? throw new Exception("Expected closing brace");
+  final split = base.splitOnceLast("}") ?? throw Exception("Expected closing brace");
   final withPoints = split.before
     + '  servicePoint "Loft west" #lp_west { space = #a1 x = 2500mm y = 3050mm height = 3030mm }\n'
     + '  servicePoint "Loft east" #lp_east { space = #a1 x = 8500mm y = 3050mm height = 3030mm }\n}\n';
   final plan = FramingPipeline.load(withPoints).unwrap();
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
   final extracted = MepRouter.extractObstacles(plan, framing).unwrap();
   Expect.equal(extracted.count(o -> o.role == "girder"), 2);
   Expect.that(extracted.exists(o -> o.role == "purlin"));
@@ -444,11 +446,11 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   Expect.that(extracted.exists(o -> o.role == "steel"));
 
   // Existing ServicePoints from the real housing plan resolve cleanly and route deterministically.
-  final intent = new MepPlanIntent([
+  final intent = MepPlanIntent([
     MepEndpoint.existing("src_pt", "electrical", "board", "lp_west", "West trunk start"),
     MepEndpoint.existing("dst_pt", "electrical", "appliance", "lp_east", "East trunk end", "08")
   ], [
-    new CircuitIntent("det_trunk", "electrical", "src_pt", ["dst_pt"], 20.0, LoftTrunk(-230.0, 30.0),
+    CircuitIntent("det_trunk", "electrical", "src_pt", ["dst_pt"], 20.0, LoftTrunk(-230.0, 30.0),
       "Deterministic Z-roof trunk", "08")
   ]);
 

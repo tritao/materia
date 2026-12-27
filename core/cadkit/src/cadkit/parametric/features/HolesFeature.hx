@@ -28,26 +28,24 @@ typedef HoleCut = {name:Null<String>, diameter:Float, from:Float, to:Float, rece
 class HolesFeature extends Feature {
   public static inline final LEAD = 1.0;
 
-  public final source:Feature;
   public final holes:Array<HoleSpec>;
 
-  public function new(source:Feature, holes:ReadonlyArray<HoleSpec>) {
+  public function new(public final source:Feature, holes:ReadonlyArray<HoleSpec>) {
     super();
-    if (holes.length == 0) throw new ParametricError("a holes feature needs at least one hole");
+    if (holes.length == 0) throw ParametricError("a holes feature needs at least one hole");
     for (hole in holes) validate(hole);
-    this.source = source;
     this.holes = holes.copy();
   }
 
   public static function validate(hole:HoleSpec):Void {
     if (!(hole.diameter > 0)
       || !(hole.depth > 0)) {
-      throw new ParametricError('hole ${hole.name ?? "?"} needs a positive diameter and depth');
+      throw ParametricError('hole ${hole.name ?? "?"} needs a positive diameter and depth');
     }
-    var recess = hole.recess;
+    final recess = hole.recess;
     if (recess != null && (hole.through != true || !(recess.diameter > hole.diameter) || !(recess.depth > 0)
       || recess.depth >= hole.depth)) {
-      throw new ParametricError('hole ${hole.name ?? "?"}: a recess needs a through hole and a wider, shallower counterbore');
+      throw ParametricError('hole ${hole.name ?? "?"}: a recess needs a through hole and a wider, shallower counterbore');
     }
   }
 
@@ -60,9 +58,9 @@ class HolesFeature extends Feature {
   /** The cylinders a hole is cut with: the hole itself, then its recess. */
   public static function cuts(hole:HoleSpec):Array<HoleCut> {
     validate(hole);
-    var exit = hole.through == true ? hole.depth + LEAD : hole.depth;
-    var result:Array<HoleCut> = [{name: hole.name, diameter: hole.diameter, from: -LEAD, to: exit, recess: false}];
-    var recess = hole.recess;
+    final exit = hole.through == true ? hole.depth + LEAD : hole.depth;
+    final result:Array<HoleCut> = [{name: hole.name, diameter: hole.diameter, from: -LEAD, to: exit, recess: false}];
+    final recess = hole.recess;
     if (recess != null) {
       result.push({
         name: recess.name,
@@ -77,7 +75,9 @@ class HolesFeature extends Feature {
 
   /** Every tool for `holes`, placed in the part frame and named; an unnamed cut is numbered `cut1`, `cut2`, ... in order. */
   public static function tools(holes:Array<HoleSpec>):Array<Part> {
-    var result:Array<Part> = [], names = cutNames(holes), k = 0;
+    final result:Array<Part> = [];
+    final names = cutNames(holes);
+    var k = 0;
     try {
       for (hole in holes) {
         for (cut in cuts(hole)) result.push(tool(hole.frame, hole.x, hole.y, cut, names[k++]));
@@ -97,53 +97,56 @@ class HolesFeature extends Feature {
 
   /** The internal thread a tapped hole is marked with; null for any other kind. */
   public static function threadOf(hole:HoleSpec):Null<cadkit.threads.ThreadSpec> {
-    var thread = HoleKinds.thread(hole.kind);
+    final thread = HoleKinds.thread(hole.kind);
     if (thread == null) return null;
-    var spec = cadkit.threads.ThreadSpec.fromData(thread.spec);
-    if (!spec.internal) throw new ParametricError('tapped hole ${hole.name ?? "?"} needs an internal thread');
+    final spec = cadkit.threads.ThreadSpec.fromData(thread.spec);
+    if (!spec.internal) throw ParametricError('tapped hole ${hole.name ?? "?"} needs an internal thread');
     return spec;
   }
 
   static function tool(pose:materia.assembly.AssemblyRecord.AssemblyFrame, x:Float, y:Float, cut:HoleCut,
       name:String):Part {
-    var cylinder = Part.cylinderSpan(cut.diameter / 2, cut.from, cut.to, x, y);
+    final cylinder = Part.cylinderSpan(cut.diameter / 2, cut.from, cut.to, x, y);
     defer cylinder.close();
-    var named = cylinder.named(name);
+    final named = cylinder.named(name);
     defer named.close();
-    var px = AssemblyFrames.transformVector(pose, 1, 0, 0), pz = AssemblyFrames.transformVector(pose, 0, 0, 1);
-    return new Part(new Location(new Plane(new Vector(pose.x, pose.y, pose.z), new Vector(px.x, px.y, px.z),
-      new Vector(pz.x, pz.y, pz.z))).apply(named.shape));
+    final px = AssemblyFrames.transformVector(pose, 1, 0, 0);
+    final pz = AssemblyFrames.transformVector(pose, 0, 0, 1);
+    return Part(Location(Plane(Vector(pose.x, pose.y, pose.z), Vector(px.x, px.y, px.z),
+      Vector(pz.x, pz.y, pz.z))).apply(named.shape));
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var body = new Part(context.shape(source).cloneShape());
+    final body = Part(context.shape(source).cloneShape());
     var cutters:Array<Part> = [];
     defer {
       body.close();
       for (t in cutters) t.close();
     }
     cutters = tools(holes);
-    var cut = body.subtractAll(cutters);
+    final cut = body.subtractAll(cutters);
     defer cut.close();
     var shape = cut.shape.cloneShape();
     // Each tapped hole's bore, the face its own cut leaves, carries its thread from the mouth; what survives of it (a bore
     // that breaks into a cavity keeps less) must still hold the screw.
-    var names = cutNames(holes), k = 0;
+    final names = cutNames(holes);
+    var k = 0;
     try {
       for (hole in holes) {
-        var name = names[k];
+        final name = names[k];
         k += cuts(hole).length;
-        var spec = threadOf(hole), thread = HoleKinds.thread(hole.kind);
+        final spec = threadOf(hole);
+        final thread = HoleKinds.thread(hole.kind);
         if (spec == null || thread == null) continue;
-        var face = name + ":cyl.side";
-        var threaded = cadkit.threads.Threads.attach(shape, face, spec, AxisMinimum, thread.length);
+        final face = name + ":cyl.side";
+        final threaded = cadkit.threads.Threads.attach(shape, face, spec, AxisMinimum, thread.length);
         shape.close();
         shape = threaded;
-        var needed = thread.engagement;
+        final needed = thread.engagement;
         if (needed != null) {
-          var kept = cadkit.threads.Threads.boundLength(shape, face);
+          final kept = cadkit.threads.Threads.boundLength(shape, face);
           if (kept + 1e-6 < needed) {
-            throw new ParametricError('tapped hole $name keeps ${kept.roundTo(1)} mm of ${spec.designation} thread; its screw needs '
+            throw ParametricError('tapped hole $name keeps ${kept.roundTo(1)} mm of ${spec.designation} thread; its screw needs '
               + '${needed.roundTo(1)} mm');
           }
         }

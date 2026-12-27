@@ -69,7 +69,7 @@ class BimInspectorDescriptors {
       options.description = "Overrides the type's value, " + shown(typeValue, input.unit)
         + ". Reset it to follow the type.";
     }
-    return new PropertyDescriptor("instance:" + instance.id.value + ":input:" + input.name,
+    return PropertyDescriptor("instance:" + instance.id.value + ":input:" + input.name,
       fieldLabel(input.name), inputType(input), () -> switch input.kind {
         case TypedProperty.TypeBoolean:
           PropertyValue.Bool(instance.resolvedBoolean(input.name));
@@ -83,14 +83,14 @@ class BimInspectorDescriptors {
   }
 
   private static function inputOptions(input:DefinitionInput, category:String):PropertyDescriptorOptions {
-    final options = new PropertyDescriptorOptions {
+    final options = PropertyDescriptorOptions {
       category,
       unit = input.isNumeric() ? input.unit : null,
       recordHistory = false
     };
     if (input.allowedValues != null) {
       for (allowed in input.allowedValues) {
-        options.options.push(new PropertyOption(allowed,
+        options.options.push(PropertyOption(allowed,
           allowed));
       }
     }
@@ -111,7 +111,7 @@ class BimInspectorDescriptors {
   private static function inputDescriptor(definition:Definition,
       input:DefinitionInput, ?edit:BimProjectEdit):PropertyDescriptor {
     final options = inputOptions(input, "Type Inputs");
-    return new PropertyDescriptor("definition:" + definition.id.value + ":input:" + input.name,
+    return PropertyDescriptor("definition:" + definition.id.value + ":input:" + input.name,
       fieldLabel(input.name), inputType(input), () -> definitionValue(definition, input),
       (_, value) -> setDefinitionInput(edit, definition, input, value), options);
   }
@@ -227,8 +227,8 @@ class BimInspectorDescriptors {
   }
 
   private static function nameDescriptor(element:Element, ?edit:BimProjectEdit):PropertyDescriptor {
-    final options = new PropertyDescriptorOptions {category = "Identity", recordHistory = false};
-    return new PropertyDescriptor("element:" + element.id.value + ":name",
+    final options = PropertyDescriptorOptions {category = "Identity", recordHistory = false};
+    return PropertyDescriptor("element:" + element.id.value + ":name",
       "Name", PropertyType.Text, () -> PropertyValue.Text(element.name), (_,
       value) -> switch (value) {
         case PropertyValue.Text(next):
@@ -276,7 +276,7 @@ class BimInspectorDescriptors {
 
   private static function propertyDescriptor(prefix:String,
       schema:TypedProperty, write:(TypedProperty) -> Void):PropertyDescriptor {
-    final options = new PropertyDescriptorOptions {
+    final options = PropertyDescriptorOptions {
       category = schema.name.startsWith("bim.") ? "BIM" : "Properties",
       unit = schema.unit,
       recordHistory = false
@@ -286,11 +286,11 @@ class BimInspectorDescriptors {
     if (editorType == null || structural) {
       options.readOnly = true;
       if (structural) options.description = "Set when the object is created. The Spatial and Types trees depend on it.";
-      return new PropertyDescriptor(prefix + ":property:" + schema.name,
+      return PropertyDescriptor(prefix + ":property:" + schema.name,
         fieldLabel(schema.name), PropertyType.Text, () -> PropertyValue.Text(display(schema)), (_,
         _) -> {}, options);
     }
-    return new PropertyDescriptor(prefix + ":property:" + schema.name,
+    return PropertyDescriptor(prefix + ":property:" + schema.name,
       fieldLabel(schema.name),
       editorType,
       () -> editableValue(schema),
@@ -369,12 +369,12 @@ class BimInspectorDescriptors {
       default:
         throw "This persistent property type is read-only";
     }
-    return new TypedProperty(schema.name, schema.type, next, schema.unit, schema.tokenDomain, schema.metadata);
+    return TypedProperty(schema.name, schema.type, next, schema.unit, schema.tokenDomain, schema.metadata);
   }
 
   private static function readOnly(id:String, category:String, label:String, value:String):PropertyDescriptor {
-    final options = new PropertyDescriptorOptions {category, readOnly = true, recordHistory = false};
-    return new PropertyDescriptor(id, label, PropertyType.Text, () -> PropertyValue.Text(value), (_,
+    final options = PropertyDescriptorOptions {category, readOnly = true, recordHistory = false};
+    return PropertyDescriptor(id, label, PropertyType.Text, () -> PropertyValue.Text(value), (_,
       _) -> {}, options);
   }
 

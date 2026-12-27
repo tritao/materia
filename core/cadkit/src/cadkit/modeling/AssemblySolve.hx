@@ -24,47 +24,34 @@ typedef AssemblySolveOptions = {
 
 /** `AssemblySolveOptions` with every field resolved and checked. */
 class AssemblySolveSettings {
-  public final positionTolerance:Float;
-  public final angularTolerance:Float;
-  public final maxIterations:Int;
-  public final initialDamping:Float;
-  public final rankTolerance:Float;
 
-  public function new(positionTolerance:Float,
-      angularTolerance:Float,
-      maxIterations:Int,
-      initialDamping:Float,
-      rankTolerance:Float) {
+  public function new(public final positionTolerance:Float,
+      public final angularTolerance:Float,
+      public final maxIterations:Int,
+      public final initialDamping:Float,
+      public final rankTolerance:Float) {
     if (!(positionTolerance > 0)
       || !Math.isFinite(positionTolerance) || !(angularTolerance > 0) || !Math.isFinite(angularTolerance)
       || maxIterations <= 0 || !(initialDamping > 0) || !Math.isFinite(initialDamping) || !(rankTolerance > 0)
       || !Math.isFinite(rankTolerance)) {
       throw "Assembly solver settings must be finite and positive";
     }
-    this.positionTolerance = positionTolerance;
-    this.angularTolerance = angularTolerance;
-    this.maxIterations = maxIterations;
-    this.initialDamping = initialDamping;
-    this.rankTolerance = rankTolerance;
   }
 }
 
 /** A solve's outcome: the solution, its status name, and the diagnosis (at a generic nearby pose when `degenerate`). */
 class AssemblySolveOutcome {
-  public final solution:KinematicSolution;
   /** "converged", "limit-blocked", "conflicting" or "nonconvergent". */
   public final status:String;
-  public final report:DiagnosisReport;
   /**
     The rows' dependency belongs to the solved pose only (a linkage at a toggle, mates at a singular
     placement): at a nearby solved pose the rows are independent, and `report` is that pose's diagnosis.
    */
   public final degenerate:Bool;
 
-  public function new(solution:KinematicSolution, status:String, report:DiagnosisReport, degenerate:Bool) {
-    this.solution = solution;
+  public function new(public final solution:KinematicSolution, status:String, public final report:DiagnosisReport,
+      degenerate:Bool) {
     this.status = status;
-    this.report = report;
     this.degenerate = degenerate;
   }
 }
@@ -86,22 +73,25 @@ class AssemblySolve {
   public static inline final WITNESS_STEP:Float = 1e-3;
 
   public static function settings(lengthUnit:Null<String>, options:Null<AssemblySolveOptions>):AssemblySolveSettings {
-    var metresPerUnit = LengthUnit.metresPerUnit(lengthUnit ?? "mm");
-    var positionTolerance = DEFAULT_POSITION_TOLERANCE_METRES / metresPerUnit,
-      angularTolerance = DEFAULT_ANGULAR_TOLERANCE;
-    var maxIterations = DEFAULT_MAX_ITERATIONS,
-      initialDamping = DEFAULT_DAMPING,
-      rankTolerance = DEFAULT_RANK_TOLERANCE;
+    final metresPerUnit = LengthUnit.metresPerUnit(lengthUnit ?? "mm");
+    var positionTolerance = DEFAULT_POSITION_TOLERANCE_METRES / metresPerUnit;
+    var angularTolerance = DEFAULT_ANGULAR_TOLERANCE;
+    var maxIterations = DEFAULT_MAX_ITERATIONS;
+    var initialDamping = DEFAULT_DAMPING;
+    var rankTolerance = DEFAULT_RANK_TOLERANCE;
     if (options != null) {
-      var position = options.positionTolerance, angular = options.angularTolerance, iterations = options.maxIterations;
-      var damping = options.initialDamping, rank = options.rankTolerance;
+      final position = options.positionTolerance;
+      final angular = options.angularTolerance;
+      final iterations = options.maxIterations;
+      final damping = options.initialDamping;
+      final rank = options.rankTolerance;
       if (position != null) positionTolerance = position;
       if (angular != null) angularTolerance = angular;
       if (iterations != null) maxIterations = iterations;
       if (damping != null) initialDamping = damping;
       if (rank != null) rankTolerance = rank;
     }
-    return new AssemblySolveSettings(positionTolerance, angularTolerance, maxIterations, initialDamping, rankTolerance);
+    return AssemblySolveSettings(positionTolerance, angularTolerance, maxIterations, initialDamping, rankTolerance);
   }
 
   /**
@@ -110,11 +100,18 @@ class AssemblySolve {
     At least one unit.
    */
   public static function scale(definition:AssemblyDefinition):Float {
-    var components = new Map<String, AssemblyComponentDefinition>();
+    final components = Map<String, AssemblyComponentDefinition>();
     for (component in definition.definitions) components.set(component.id, component);
-    var minX = 0.0, minY = 0.0, minZ = 0.0, maxX = 0.0, maxY = 0.0, maxZ = 0.0, reach = 0.0, first = true;
+    var minX = 0.0;
+    var minY = 0.0;
+    var minZ = 0.0;
+    var maxX = 0.0;
+    var maxY = 0.0;
+    var maxZ = 0.0;
+    var reach = 0.0;
+    var first = true;
     for (occurrence in definition.occurrences) {
-      var pose = occurrence.initialPose;
+      final pose = occurrence.initialPose;
       if (first) {
         minX = pose.x;
         maxX = pose.x;
@@ -130,15 +127,15 @@ class AssemblySolve {
       maxX = Math.max(maxX, pose.x);
       maxY = Math.max(maxY, pose.y);
       maxZ = Math.max(maxZ, pose.z);
-      var component = components.get(occurrence.definition);
+      final component = components.get(occurrence.definition);
       if (component != null) {
         for (connector in component.connectors) {
-          var frame = connector.frame;
+          final frame = connector.frame;
           reach = Math.max(reach, Math.sqrt(frame.x * frame.x + frame.y * frame.y + frame.z * frame.z));
         }
       }
     }
-    var diagonal = Math.sqrt((maxX
+    final diagonal = Math.sqrt((maxX
       - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY) + (maxZ - minZ) * (maxZ - minZ));
     return Math.max(1, diagonal + 2 * reach);
   }
@@ -154,7 +151,7 @@ class AssemblySolve {
       scale:Float,
       levenberg:Bool,
       witness:(KinematicState, Float) -> Null<KinematicState>):AssemblySolveOutcome {
-    var solution = LevenbergMarquardt.solve(problem,
+    final solution = LevenbergMarquardt.solve(problem,
       seed,
       settings.maxIterations,
       settings.initialDamping,
@@ -162,12 +159,13 @@ class AssemblySolve {
       scale,
       null,
       levenberg);
-    var report = AssemblyClosureDiagnosis.diagnose(problem, solution.state, scale), degenerate = false;
+    var report = AssemblyClosureDiagnosis.diagnose(problem, solution.state, scale);
+    var degenerate = false;
     if (solution.converged() && report.rank < report.variables && report.dependencyGroups.length > 0) {
       for (sign in [1.0, -1.0]) {
-        var nearby = witness(solution.state, sign);
+        final nearby = witness(solution.state, sign);
         if (nearby == null) break;
-        var generic = LevenbergMarquardt.solve(problem,
+        final generic = LevenbergMarquardt.solve(problem,
           nearby,
           settings.maxIterations,
           settings.initialDamping,
@@ -176,7 +174,7 @@ class AssemblySolve {
           null,
           levenberg);
         if (!generic.converged()) continue;
-        var genericReport = AssemblyClosureDiagnosis.diagnose(problem, generic.state, scale);
+        final genericReport = AssemblyClosureDiagnosis.diagnose(problem, generic.state, scale);
         if (genericReport.rank > report.rank) {
           report = genericReport;
           degenerate = true;
@@ -184,7 +182,7 @@ class AssemblySolve {
         break;
       }
     }
-    return new AssemblySolveOutcome(solution, status(solution), report, degenerate);
+    return AssemblySolveOutcome(solution, status(solution), report, degenerate);
   }
 
   static function status(solution:KinematicSolution):String {

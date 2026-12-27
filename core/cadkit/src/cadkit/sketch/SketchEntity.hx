@@ -9,10 +9,6 @@ import std.collections.ReadonlyArray;
   point about the centre; the solver keeps the end point on that circle.
  */
 class SketchEntity {
-  public final id:String;
-  public final kind:String;
-  public final first:String;
-  public final second:Null<String>;
   /** Arcs: the end point. */
   public final third:Null<String>;
   /** Elliptic arcs: the end point (`third` is the start). */
@@ -23,33 +19,27 @@ class SketchEntity {
   public final degree:Int;
   /** Circles: the authored radius. An arc's radius is its start point's distance from the centre. */
   public final radius:Float;
-  public final clockwise:Bool;
-  public final construction:Bool;
 
-  private function new(id:String, kind:String, first:String, second:Null<String>, third:Null<String>, radius:Float,
-      clockwise:Bool, construction:Bool, ?fourth:String, ?controls:Array<String>, degree:Int = 0) {
-    this.id = id;
-    this.kind = kind;
-    this.first = first;
-    this.second = second;
+  private function new(public final id:String, public final kind:String, public final first:String,
+      public final second:Null<String>, third:Null<String>, radius:Float,
+      public final clockwise:Bool, public final construction:Bool, ?fourth:String, ?controls:Array<String>,
+      degree:Int = 0) {
     this.third = third;
     this.fourth = fourth;
     this.controls = controls ?? [];
     this.degree = degree;
     this.radius = radius;
-    this.clockwise = clockwise;
-    this.construction = construction;
   }
 
   public static function line(id:String, start:String, end:String, construction:Bool = false):SketchEntity
-    return new SketchEntity(id, "line", start, end, null, 0, false, construction);
+    return SketchEntity(id, "line", start, end, null, 0, false, construction);
 
   public static function circle(id:String, center:String, radius:Float, construction:Bool = false):SketchEntity
-    return new SketchEntity(id, "circle", center, null, null, radius, false, construction);
+    return SketchEntity(id, "circle", center, null, null, radius, false, construction);
 
   public static function arc(id:String, center:String, start:String, end:String, clockwise:Bool = false,
       construction:Bool = false):SketchEntity
-    return new SketchEntity(id, "arc", center, start, end, 0, clockwise, construction);
+    return SketchEntity(id, "arc", center, start, end, 0, clockwise, construction);
 
   /**
     An ellipse: centre, the end of its major semi-axis (a point, so the axis can be placed and constrained like any other), and the minor
@@ -58,23 +48,23 @@ class SketchEntity {
    */
   public static function ellipse(id:String, center:String, majorEnd:String, minorRadius:Float,
       construction:Bool = false):SketchEntity
-    return new SketchEntity(id, "ellipse", center, majorEnd, null, minorRadius, false, construction);
+    return SketchEntity(id, "ellipse", center, majorEnd, null, minorRadius, false, construction);
 
   /** An elliptic arc of that ellipse from `start` to `end` (points held on the ellipse by internal rows), counterclockwise unless `clockwise`. */
   public static function ellipseArc(id:String, center:String, majorEnd:String, minorRadius:Float, start:String,
       end:String, clockwise:Bool = false,
       construction:Bool = false):SketchEntity
-    return new SketchEntity(id, "ellipseArc", center, majorEnd, start, minorRadius, clockwise, construction, end);
+    return SketchEntity(id, "ellipseArc", center, majorEnd, start, minorRadius, clockwise, construction, end);
 
   /** The same entity under another id. */
   public function withId(next:String):SketchEntity
-    return new SketchEntity(next, kind, first, second, third, radius, clockwise, construction, fourth, controls,
+    return SketchEntity(next, kind, first, second, third, radius, clockwise, construction, fourth, controls,
       degree);
 
   /** The same circle, ellipse or elliptic arc with another (minor) radius; other entities are returned as they are. */
   public function withRadius(value:Float):SketchEntity
     return kind == "circle" || kind == "ellipse" || kind == "ellipseArc" || kind == "conic"
-      ? new SketchEntity(id, kind, first, second, third, value, clockwise, construction, fourth, controls,
+      ? SketchEntity(id, kind, first, second, third, value, clockwise, construction, fourth, controls,
       degree) : this;
 
   /**
@@ -86,7 +76,7 @@ class SketchEntity {
       construction:Bool = false):SketchEntity {
     if (controls.length < degree + 1 || degree < 1)
       throw "a spline of degree " + degree + " needs at least " + (degree + 1) + " control points";
-    return new SketchEntity(id, "spline", controls[0], controls[controls.length - 1], null, 0, false, construction,
+    return SketchEntity(id, "spline", controls[0], controls[controls.length - 1], null, 0, false, construction,
       null, controls.copy(), degree);
   }
 
@@ -96,7 +86,7 @@ class SketchEntity {
    */
   public static function conic(id:String, start:String, apex:String, end:String, rho:Float,
       construction:Bool = false):SketchEntity
-    return new SketchEntity(id, "conic", start, apex, end, rho, false, construction);
+    return SketchEntity(id, "conic", start, apex, end, rho, false, construction);
 
   /** Whether the kind has a radius variable: circles and arcs (the radius), ellipses and elliptic arcs (the minor radius), conics (rho). */
   public static function hasRadius(kind:String):Bool
@@ -108,7 +98,7 @@ class SketchEntity {
 
   /** This entity as construction geometry (drawn dashed, left out of profiles), or back as ordinary geometry. */
   public function asConstruction(construction:Bool = true):SketchEntity
-    return new SketchEntity(id, kind, first, second, third, radius, clockwise, construction, fourth, controls, degree);
+    return SketchEntity(id, kind, first, second, third, radius, clockwise, construction, fourth, controls, degree);
 
   /** Number of point ids referenced by this entity, without allocating. */
   public function pointCount():Int {
@@ -125,17 +115,17 @@ class SketchEntity {
     if (kind == "spline") return controls[index];
     if (index == 0) return first;
     var cur = 1;
-    var s = second;
+    final s = second;
     if (s != null) {
       if (cur == index) return s;
       cur++;
     }
-    var t = third;
+    final t = third;
     if (t != null) {
       if (cur == index) return t;
       cur++;
     }
-    var f = fourth;
+    final f = fourth;
     if (f != null && cur == index) return f;
     throw "entity point index out of range: " + index;
   }
@@ -150,7 +140,7 @@ class SketchEntity {
   public function pointIds():ReadonlyArray<String> {
     if (kind == "spline")
       return controls;
-    var result = [first];
+    final result = [first];
     if (second != null) result.push(second);
     if (third != null) result.push(third);
     if (fourth != null) result.push(fourth);

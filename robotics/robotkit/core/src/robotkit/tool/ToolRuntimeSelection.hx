@@ -25,10 +25,10 @@ class ToolRuntimeSelection {
   /** Reserve a safe selected tool for one process; its outputs remain leased until all are safe again. */
   public function beginProcess(owner:String):Void {
     if (owner == null || owner == "") throw "Tool process needs a non-empty owner";
-    var selected:Null<ToolRuntime> = current;
+    final selected:Null<ToolRuntime> = current;
     if (selected == null) throw 'Tool process "$owner" has no selected mounted tool';
     if (processOwner != null) throw 'Tool process "$owner" cannot take the tool from live process "$processOwner"';
-    var unsafe = selected.unsafeChannels();
+    final unsafe = selected.unsafeChannels();
     if (unsafe.length
       != 0) {
       throw 'Tool process "$owner" cannot start while tool outputs are unsafe: ${unsafe.join(", ")}';
@@ -42,12 +42,12 @@ class ToolRuntimeSelection {
   public function finishProcess(owner:String):Void {
     if (processOwner == null) throw 'Tool process "$owner" does not own a mounted tool';
     if (owner != processOwner) throw 'Tool process "$owner" cannot release owner "$processOwner"';
-    var selected:Null<ToolRuntime> = current;
+    final selected:Null<ToolRuntime> = current;
     if (selected == null
       || selected.tool.id != processRuntimeToolId) {
       throw 'Tool process "$owner" lost its mounted tool "$processToolId"';
     }
-    var unsafe = selected.unsafeChannels();
+    final unsafe = selected.unsafeChannels();
     if (unsafe.length
       != 0) {
       throw 'Tool process "$owner" cannot release its lease while outputs are unsafe: ${unsafe.join(", ")}';
@@ -65,14 +65,14 @@ class ToolRuntimeSelection {
   public function select(next:Null<ToolRuntime>, timestampNs:Int64, sourceClockId:String = "robotkit.monotonic"):Void {
     if (sourceClockId == null || sourceClockId == "") throw "Tool selection needs a source clock";
     if (next != null) {
-      var nextLock = next.changerLock;
-      var currentLock = current?.changerLock;
+      final nextLock = next.changerLock;
+      final currentLock = current?.changerLock;
       if (nextLock != null) {
         if (current != null && currentLock
           != nextLock) {
           throw "Tool configurations must share one changer lock before selection can change";
         }
-        var observed = nextLock.observation();
+        final observed = nextLock.observation();
         if (observed == null) throw "Changer returned no lock/tool observation";
         if (observed.sourceClockId == null
           || observed.sourceClockId == "") {
@@ -98,7 +98,7 @@ class ToolRuntimeSelection {
       != null) {
       throw 'Cannot change mounted tool while process "$processOwner" owns tool "$processToolId"';
     }
-    var previous = current;
+    final previous = current;
     previous?.applySafeValues(timestampNs);
     next?.applySafeValues(timestampNs);
     current = next;
@@ -108,7 +108,7 @@ class ToolRuntimeSelection {
 
   public function apply(event:FiredProcessEvent):Void {
     if (processOwner != null) throw 'Tool output needs owner "$processOwner" while that process is active';
-    var selected:Null<ToolRuntime> = current;
+    final selected:Null<ToolRuntime> = current;
     if (selected == null) throw "No mounted tool configuration is selected";
     selected.apply(event);
   }
@@ -117,7 +117,7 @@ class ToolRuntimeSelection {
   public function applyFor(owner:String, event:FiredProcessEvent):Void {
     if (processOwner == null) throw 'Tool output owner "$owner" has no active process lease';
     if (owner != processOwner) throw 'Tool output owner "$owner" does not own "$processOwner"';
-    var selected:Null<ToolRuntime> = current;
+    final selected:Null<ToolRuntime> = current;
     if (selected == null || selected.tool.id
       != processRuntimeToolId) {
       throw 'Tool process "$processOwner" lost its mounted tool "$processToolId"';

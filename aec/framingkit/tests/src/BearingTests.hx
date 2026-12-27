@@ -5,10 +5,10 @@ import std.test.Expect;
 
 @:test function ceilingToFoundation():Void {
   final source = Embed.text("../../examples/frame-bearings.hxon");
-  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   Expect.equal(frame.bearings.length, 14);
   Expect.equal(frame.bearings.count(a -> a.hanger() && a.drop == 320), 6);
-  final audit = new ConnectionAudit(frame);
+  final audit = ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
   final path = audit.route("c1/rim/start");
@@ -18,11 +18,11 @@ import std.test.Expect;
   for (page in framingkit.FabricationSheets.pages(frame.building, frame)) Expect.equal(page.problem(), "");
   Expect.equal(audit.findings.exists(f -> f.code == "ANCHORED_PATH" && f.host == "c1"), true);
   final loose =
-    new ResolvedFraming(FramingPipeline.load(source.replace('steelBase = "foundation"',
+    ResolvedFraming(FramingPipeline.load(source.replace('steelBase = "foundation"',
     'steelBase = "none"')).unwrap().building);
-  Expect.equal(new ConnectionAudit(loose).findings.exists(f -> f.host == "c1" && f.code == "NO_FOUNDATION_PATH"), true);
+  Expect.equal(ConnectionAudit(loose).findings.exists(f -> f.host == "c1" && f.code == "NO_FOUNDATION_PATH"), true);
   frame.bearings.splice(0, 1);
-  final broken = new ConnectionAudit(frame);
+  final broken = ConnectionAudit(frame);
   Expect.equal(broken.findings.exists(f -> f.code == "MISSING_BEARING"), true);
   Expect.equal(broken.findings.exists(f -> f.code == "CEILING_SUPPORT"), true);
   for (bad in [
@@ -37,9 +37,9 @@ import std.test.Expect;
 
 @:test function drilledBeamIsNotAFoundation():Void {
   final source = Embed.text("../../examples/beam-bearings.hxon");
-  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   Expect.equal(frame.bearings.length, 8);
-  final audit = new ConnectionAudit(frame);
+  final audit = ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.findings.count(f -> f.code == "BEAM_SUPPORT"), 2);
   Expect.equal(audit.findings.exists(f -> f.code == "ANCHORED_PATH"), false);
@@ -49,13 +49,13 @@ import std.test.Expect;
 
 @:test function verifyBothConcreteEnds():Void {
   final source = Embed.text("../../examples/beam-to-pad.hxon");
-  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   Expect.equal(frame.dowels.length, 32);
   final sheets = framingkit.FabricationSheets.pages(frame.building, frame);
   Expect.equal(sheets.length, 4);
   for (page in sheets) Expect.equal(page.problem(), "");
   Expect.equal(framingkit.WallSheathing.takeoff(frame.building, frame).contains("Concrete dowel 16 x 200 mm,8,"), true);
-  final audit = new ConnectionAudit(frame);
+  final audit = ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
   Expect.equal(audit.route("slab-a2/rim/start").join("/"), "b1/c1/c1:derived:pad");
@@ -63,12 +63,12 @@ import std.test.Expect;
   final i = frame.dowels.map(p -> p.id).indexOf("c2/dowel/pad/1");
   final pin = frame.dowels[i];
   frame.dowels[i] = pin.with(z: pin.z + 1);
-  final broken = new ConnectionAudit(frame);
+  final broken = ConnectionAudit(frame);
   Expect.equal(broken.errors, 1);
   Expect.equal(broken.findings.exists(f -> f.code == "BEAM_SUPPORT" && f.member == "rim/start"), true);
   frame.dowels[i] = pin;
   frame.dowels.splice(0, 1);
-  Expect.equal(new ConnectionAudit(frame).errors, 1);
+  Expect.equal(ConnectionAudit(frame).errors, 1);
   Expect.equal(FramingPipeline.load(source.replace("padFootings = true", "padFootings = false")).isErr(), true);
   Expect.equal(FramingPipeline.load(source.replace("padFootings = true", "padFootings = true slab = 100mm")).isErr(),
     true);
@@ -77,11 +77,11 @@ import std.test.Expect;
 @:test function pedestalDepthAndDuplicateHardware():Void {
   final source = Embed.text("../../examples/beam-to-pad.hxon").replace('base = "10"',
     'pedestalHeight = 250mm base = "10"');
-  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   Expect.equal(frame.building.pads[0].parts.length, 2);
-  Expect.equal(new ConnectionAudit(frame).reviews, 0);
+  Expect.equal(ConnectionAudit(frame).reviews, 0);
   frame.dowels.push(frame.dowels[0]);
-  final audit = new ConnectionAudit(frame);
+  final audit = ConnectionAudit(frame);
   Expect.equal(audit.findings.exists(f -> f.code == "DOWEL_PATTERN"), true);
   Expect.equal(audit.findings.exists(f -> f.code == "BEAM_SUPPORT"), true);
   Expect.equal(FramingPipeline.load(source.replace("250mm", "100mm")).isErr(), true);

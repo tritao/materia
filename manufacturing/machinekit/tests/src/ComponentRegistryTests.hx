@@ -17,16 +17,16 @@ class ComponentRegistryTests {
   static inline final PER_WRITER = 400;
 
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception(message);
+    if (!ok) throw Exception(message);
   }
 
-  static function type(id:String):ComponentType return new ComponentType(id,
-    [ComponentRecipeSupport.length("size", 10)], _ -> new RegistryTestPart());
+  static function type(id:String):ComponentType return ComponentType(id,
+    [ComponentRecipeSupport.length("size", 10)], _ -> RegistryTestPart());
 
   /** Every id `all` lists once and finds again, whatever other threads register meanwhile: how many there were. */
   static function consistent(registry:ComponentRegistry):Int {
-    var seen:Map<String, Bool> = [];
-    var listed = registry.all();
+    final seen:Map<String, Bool> = [];
+    final listed = registry.all();
     for (type in listed) {
       check(!seen.exists(type.id), 'listed twice: ${type.id}');
       seen.set(type.id, true);
@@ -37,11 +37,11 @@ class ComponentRegistryTests {
 
   /** Runs `write` on `WRITERS` threads while `READERS` threads read `registry`; a failure on any of them is thrown here. */
   static function contend(registry:() -> ComponentRegistry, write:(Int) -> Void):Void {
-    var writers = [for (index in 0...WRITERS) Thread.spawn("registry-write", () -> write(index))];
-    var readers = [for (_ in 0...READERS) Thread.spawn("registry-read", () -> {
+    final writers = [for (index in 0...WRITERS) Thread.spawn("registry-write", () -> write(index))];
+    final readers = [for (_ in 0...READERS) Thread.spawn("registry-read", () -> {
       var before = 0;
       for (_ in 0...60) {
-        var count = consistent(registry());
+        final count = consistent(registry());
         check(count >= before, 'entries lost: $before, then $count');
         before = count;
         registry().categoryNames();
@@ -52,8 +52,8 @@ class ComponentRegistryTests {
   }
 
   static function oneRegistry():Void {
-    var registry = new ComponentRegistry();
-    var types = [for (writer in 0...WRITERS) [for (index in 0...PER_WRITER) type('test.registry.$writer.$index')]];
+    final registry = ComponentRegistry();
+    final types = [for (writer in 0...WRITERS) [for (index in 0...PER_WRITER) type('test.registry.$writer.$index')]];
     contend(() -> registry, writer -> {
       for (type in types[writer]) {
         registry.register(type);
@@ -71,7 +71,7 @@ class ComponentRegistryTests {
     var refused = false;
     try registry.register(types[0][0]) catch (_:Exception) refused = true;
     check(refused, "a taken id is still refused");
-    var snapshot = registry.all();
+    final snapshot = registry.all();
     registry.register(type("test.registry.late"));
     check(snapshot.length == WRITERS * PER_WRITER, "a list already returned does not change");
   }
@@ -79,7 +79,7 @@ class ComponentRegistryTests {
   /** Multiple members can refer to one recipe. Only the exact same type may repeat. */
   static function sharedTypes():Void {
     final types = MachineKitComponents.standard().all();
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     contend(() -> registry, writer -> {
       for (index in 0...types.length) registry.include(types[(index + writer * 37) % types.length]);
     });

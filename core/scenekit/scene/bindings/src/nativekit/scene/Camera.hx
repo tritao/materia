@@ -4,13 +4,9 @@ import NativeKitScene;
 
 /** Owns one scene camera asset. */
 class Camera implements std.Disposable {
-  final scene:Scene;
-  final value:nkscene_camera_id;
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.Scene) private function new(scene:Scene, value:nkscene_camera_id) {
-    this.scene = scene;
-    this.value = value;
+  @:allow(nativekit.scene.Scene) private function new(final scene:Scene, final value:nkscene_camera_id) {
     scene.registerResource(dispose);
   }
 

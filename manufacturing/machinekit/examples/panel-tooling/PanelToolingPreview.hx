@@ -43,20 +43,21 @@ class PanelToolingPreview {
   static function writePanel(dir:String, p:PanelPlan, ?clearances:Array<Float>):Void {
     var drawing = PanelDrawing.drawing(p);
     if (clearances != null) {
-      var entities = drawing.entities().copy();
+      final entities = drawing.entities().copy();
       for (i in 0...clearances.length) {
-        var op = p.operations.filter(o -> o.id == 'fit-$i')[0], bounds = CastingProfileGeometry.bounds(op.contour);
+        final op = p.operations.filter(o -> o.id == 'fit-$i')[0];
+        final bounds = CastingProfileGeometry.bounds(op.contour);
         entities.push(Label(Text,
-          new Vec2(bounds.x + bounds.width / 2 - 12, bounds.y - 8),
+          Vec2(bounds.x + bounds.width / 2 - 12, bounds.y - 8),
           2.8,
           "C=" + clearances[i] + " mm"));
       }
-      drawing = new Drawing2D(entities);
+      drawing = Drawing2D(entities);
     }
     std.fs.Files.writeText(dir + "/" + p.id + ".svg", Svg.write(drawing)).unwrap();
     std.fs.Files.writeText(dir + "/" + p.id + ".dxf", Dxf.write(drawing)).unwrap();
     std.fs.Files.writeText(dir + "/" + p.id + ".panel.json", PanelCodec.encode(p)).unwrap();
-    var shape = ToolingPanel.fromPlan(p).geometry();
+    final shape = ToolingPanel.fromPlan(p).geometry();
     defer shape.close();
     shape.shape.exportStep(dir + "/" + p.id + ".step");
   }
@@ -72,13 +73,15 @@ class PanelToolingPreview {
     a.addMate(id + "-fixed", "fixed", root, id + "-seat", id, "tooling-seat");
   }
   static function addPinHardware(a:MachineAssembly, pair:PanelJointPair, base:AssemblyFrame):Void {
-    var t = pair.fixed.stock.measuredThickness, washer = FlatWasher.metric("M6"), nut = HexNut.metric("M6");
-    var boltLength = 5 * Math.ceil((2 * t + 2 * washer.thickness + nut.height + 1) / 5);
+    final t = pair.fixed.stock.measuredThickness;
+    final washer = FlatWasher.metric("M6");
+    final nut = HexNut.metric("M6");
+    final boltLength = 5 * Math.ceil((2 * t + 2 * washer.thickness + nut.height + 1) / 5);
     for (x in [40.0, 140.0]) {
       hardware(a,
         pair.fixed.id,
         x == 40 ? "primary-pin" : "secondary-pin",
-        new ToolingPin(new ComponentValues().setNumber("diameter", 6).setNumber("length", 2 * t + 4)),
+        ToolingPin(ComponentValues().setNumber("diameter", 6).setNumber("length", 2 * t + 4)),
         F.translation(x, 35, -2),
         base);
     }
@@ -101,11 +104,12 @@ class PanelToolingPreview {
           Float.parse(arg.substr(12).trim()).unwrapOr(Float.NaN);
       }
     }
-    var stock = PanelJoints.stock(t), cwd = std.fs.Files.workingDirectory().toString();
-    var dir = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
+    final stock = PanelJoints.stock(t);
+    final cwd = std.fs.Files.workingDirectory().toString();
+    final dir = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
       ? cwd + "/manufacturing/machinekit/examples/panel-tooling/build/review" : cwd + "/build/review";
     std.fs.Files.createDirectory(dir).unwrap();
-    var keyed = PanelJoints.tabSlot({
+    final keyed = PanelJoints.tabSlot({
       id: "keyed",
       fixedStock: stock,
       movingStock: stock,
@@ -121,38 +125,40 @@ class PanelToolingPreview {
       minimumLigament: 6
     },
       true);
-    var pairs = [keyed, PanelJoints.rebate("rebate", stock), PanelJoints.pinBolt("pins", stock)];
-    var assembled = new MachineAssembly();
-    var reports:Array<PanelPairReport> = [];
+    final pairs = [keyed, PanelJoints.rebate("rebate", stock), PanelJoints.pinBolt("pins", stock)];
+    final assembled = MachineAssembly();
+    final reports:Array<PanelPairReport> = [];
     assembled.group("Panel tooling");
-    var offsets = new Map<String, AssemblyVector>();
+    final offsets = Map<String, AssemblyVector>();
     for (i in 0...pairs.length) {
-      var pair = pairs[i],
-        base = F.translation(i * 450, 0, 0),
-        plan = PanelAssemblyPlan.pair(pair, base),
-        report = PanelKit.check(plan);
-      var kit = PanelKit.assembly(plan);
-      var local = AssemblyPreview.scene(kit, pair.joint.id);
-      var localDefinition = local.assemblyDefinition;
+      final pair = pairs[i];
+      final base = F.translation(i * 450, 0, 0);
+      final plan = PanelAssemblyPlan.pair(pair, base);
+      final report = PanelKit.check(plan);
+      final kit = PanelKit.assembly(plan);
+      final local = AssemblyPreview.scene(kit, pair.joint.id);
+      final localDefinition = local.assemblyDefinition;
       if (localDefinition == null) throw "Panel kit preview lost its assembly definition";
-      var record = PanelKit.presentation(plan, localDefinition);
-      var cursor = projectkit.presentation.PresentationEvaluator.reset(record).withExplode(1);
-      var poses = kit.solvedPoses();
-      var frame = projectkit.presentation.PresentationEvaluator.evaluate(localDefinition,
+      final record = PanelKit.presentation(plan, localDefinition);
+      final cursor = projectkit.presentation.PresentationEvaluator.reset(record).withExplode(1);
+      final poses = kit.solvedPoses();
+      final frame = projectkit.presentation.PresentationEvaluator.evaluate(localDefinition,
         poses,
         record,
         cursor,
         "");
       for (offset in record.explode) {
-        var id = offset.select.occurrence, a = poses.get(id), b = frame.poses.get(id);
+        final id = offset.select.occurrence;
+        final a = poses.get(id);
+        final b = frame.poses.get(id);
         if (a == null || b == null) throw "Missing panel display pose";
-        offsets.set(pair.joint.id + "/" + id, new AssemblyVector(b.x - a.x, b.y - a.y, b.z - a.z));
+        offsets.set(pair.joint.id + "/" + id, AssemblyVector(b.x - a.x, b.y - a.y, b.z - a.z));
       }
       if (pair.joint.id == "pins") {
         addPinHardware(kit, pair, base);
-        var worldDriver = PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(5, 2 * t + 10, 2 * t + 70, 90, 65),
+        final worldDriver = PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(5, 2 * t + 10, 2 * t + 70, 90, 65),
           base));
-        var worldWrench = PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(8, -80, -10, 90, 65), base));
+        final worldWrench = PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(8, -80, -10, 90, 65), base));
         defer {
           worldDriver.close();
           worldWrench.close();
@@ -174,11 +180,11 @@ class PanelToolingPreview {
         note: "Blocking report covers panels after loose closure hardware is removed; threads are semantic."
       });
     }
-    var coupon = PanelCoupon.make(stock, [0.1, 0.2, 0.3, 0.4]);
+    final coupon = PanelCoupon.make(stock, [0.1, 0.2, 0.3, 0.4]);
     writePanel(dir, coupon.receiver, coupon.clearances);
     writePanel(dir, coupon.plug);
     var scene = AssemblyPreview.scene(assembled, "panel-joinery");
-    var sceneDefinition = scene.assemblyDefinition;
+    final sceneDefinition = scene.assemblyDefinition;
     if (sceneDefinition == null) throw "Panel joinery preview lost its assembly definition";
     scene = {
       sheets: scene.sheets,
@@ -205,7 +211,7 @@ class PanelToolingPreview {
       wireCutting: scene.wireCutting
     };
     std.fs.Files.write(dir + "/panel-joinery.mtrg", SceneArtifact.encode(scene)).unwrap();
-    var saved = assembled.encode();
+    final saved = assembled.encode();
     MachineAssembly.decode(saved, machinekit.tooling.ToolingComponents.registry()).validate();
     std.fs.Files.writeText(dir + "/panel-joinery.assembly.json", saved).unwrap();
     std.fs.Files.writeText(dir + "/review.json",

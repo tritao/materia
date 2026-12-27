@@ -8,15 +8,13 @@ import std.json.Json;
 
 /** Ordered, distinct profile IDs. Unchanged sections retain authored labels and expressions. */
 class PartLoftSections implements std.Observable {
-  public final options:Array<SolidOption>;
   public final editable:Bool;
   public final values:Array<String> = [];
   final original:Array<String>;
 
-  public function new(doc:DocumentHxon, id:String, loft:Null<LoftFeature>, options:Array<SolidOption>,
+  public function new(doc:DocumentHxon, id:String, loft:Null<LoftFeature>, public final options:Array<SolidOption>,
       reference:(Feature) -> String) {
-    if (options.length < 2) throw new Exception("Choose at least two sections");
-    this.options = options;
+    if (options.length < 2) throw Exception("Choose at least two sections");
     final field = doc.blockById(id)?.field("sections");
     editable = field == null || switch field.expression {
       case Items(items): items.find(item -> !item.match(Text(_))) == null;

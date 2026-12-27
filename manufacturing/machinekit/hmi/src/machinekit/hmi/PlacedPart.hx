@@ -10,27 +10,20 @@ import machinekit.component.PanelMountFacet;
  * millimetres from the panel centre, x to the right, y up.
  */
 class PlacedPart {
-  public final id:String;
-  public final part:MachineComponent;
   public final mount:PanelMountFacet;
-  public final x:Float;
-  public final y:Float;
 
-  public function new(id:String, part:MachineComponent, x:Float, y:Float) {
+  public function new(public final id:String, public final part:MachineComponent, public final x:Float,
+      public final y:Float) {
     if (id == null || id == "") throw "A placed part needs an id";
     if (part == null) throw 'Placed part $id has no part';
-    var facet = PanelMountFacet.of(part);
+    final facet = PanelMountFacet.of(part);
     if (facet == null) throw 'Placed part $id (${part.designation}) does not state a panel mount';
     if (!Math.isFinite(x) || !Math.isFinite(y)) throw 'Placed part $id has a non-finite position';
-    this.id = id;
-    this.part = part;
     this.mount = facet;
-    this.x = x;
-    this.y = y;
   }
 
   /** The same part at another position. */
-  public function movedTo(newX:Float, newY:Float):PlacedPart return new PlacedPart(id, part, newX, newY);
+  public function movedTo(newX:Float, newY:Float):PlacedPart return PlacedPart(id, part, newX, newY);
 
   public function cutout():Footprint return mount.cutout;
   public function keepOut():Footprint return mount.keepOut;

@@ -7,17 +7,18 @@ class RbkSfuAxisPreview {
   public static function main():Void {
     var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) root = std.fs.Files.workingDirectory().toString();
-    var directory = root + "/build/suppliers/vallder/";
+    final directory = root + "/build/suppliers/vallder/";
     machinekit.catalog.SupplierLibraries.setVallderDirectory(directory);
-    var assembly = MachineAssembly.decode(std.fs.Files.readText(directory + "rbk-sfu1605-axis.assembly.json").unwrap(),
+    final assembly =
+      MachineAssembly.decode(std.fs.Files.readText(directory + "rbk-sfu1605-axis.assembly.json").unwrap(),
       RbkSfuAxis.registry());
     var scene = AssemblyPreview.scene(assembly, "vallder-rbk-sfu1605-axis");
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Axis preview lost its assembly definition";
     // Guide closures constrain the carriage but do not command its travel.
     // Keep the manual design coordinate independent; screwTurn follows its lead coupling.
     for (j in 0...definition.joints.length) {
-      var joint = definition.joints[j];
+      final joint = definition.joints[j];
       if (joint.id == "travel") {
         definition.joints[j] = {
           id: joint.id,
@@ -39,7 +40,7 @@ class RbkSfuAxisPreview {
         };
       }
     }
-    var state = new cadkit.modeling.AssemblyState(definition);
+    final state = cadkit.modeling.AssemblyState(definition);
     if (state.dependentJoints().contains("travel")) throw "Travel must remain an input";
     for (position in [0.0, 100, 200]) {
       state.setJoint("travel", position);
@@ -59,7 +60,7 @@ class RbkSfuAxisPreview {
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,
       assemblyDefinition: scene.assemblyDefinition,
-      assemblyState: new cadkit.modeling.AssemblyState(definition).record(),
+      assemblyState: cadkit.modeling.AssemblyState(definition).record(),
       presentation: projectkit.presentation.Presentations.assembled(definition,
         Math.PI - 0.9652516631899266,
         0.5639426413606289,
@@ -78,12 +79,12 @@ class RbkSfuAxisPreview {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    var output = directory + "rbk-sfu1605-axis.mtrg";
-    var bytes = SceneArtifact.encode(scene);
-    var restored = SceneArtifact.decode(bytes);
-    var project = restored.presentation;
+    final output = directory + "rbk-sfu1605-axis.mtrg";
+    final bytes = SceneArtifact.encode(scene);
+    final restored = SceneArtifact.decode(bytes);
+    final project = restored.presentation;
     if (project == null || project.views.length == 0) throw "Axis preview lost its preferred view";
-    var view = project.views[0];
+    final view = project.views[0];
     switch view.camera {
       case Frame(_, yaw, pitch, _):
         if (Math.abs(yaw - (Math.PI - 0.9652516631899266)) > 1e-10

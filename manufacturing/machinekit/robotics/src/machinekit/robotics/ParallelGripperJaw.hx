@@ -13,16 +13,12 @@ import materia.assembly.AssemblyFrames;
 /** One moving carriage. The second jaw uses the same part and the mirrored
  * prismatic coupling; its handed finger seat is derived from `side`. */
 class ParallelGripperJaw extends MachineComponent {
-  public final spec:ParallelGripperSpec;
-  public final side:Int;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(spec:ParallelGripperSpec, side:Int) {
+  public function new(public final spec:ParallelGripperSpec, public final side:Int) {
     if (spec == null || (side != -1 && side != 1)) throw "Gripper jaw needs a size row and side -1 or +1";
     super('GRIPPER-${spec.size}-JAW-${side}', "Reference gripper jaw carriage", "steel");
-    this.spec = spec;
-    this.side = side;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addConnector("start",
       Axis,
       AssemblyFrames.alongY(-spec.jawWidth / 2, 0, spec.cylinderAxisZ() - (spec.bodyLength - spec.jawHeight), 1, 0, 0));
@@ -32,7 +28,7 @@ class ParallelGripperJaw extends MachineComponent {
       AssemblyFrames.compose(AssemblyFrames.translation(-spec.jawWidth / 2, 0,
       spec.cylinderAxisZ() - (spec.bodyLength - spec.jawHeight)),
       AssemblyFrames.compose(AssemblyFrames.turnY(Math.PI / 2.0), AssemblyFrames.axial(0, 0, 0))));
-    var foot = footSpan();
+    final foot = footSpan();
     addFacet(CollisionHullFacet.fromBoxes([
       [-spec.jawWidth / 2, -spec.bodyDepth / 2, 0, spec.jawWidth / 2, spec.bodyDepth / 2, spec.jawHeight],
       [foot.min, -spec.bodyDepth / 2, -ParallelGripperSpec.GUIDE_TONGUE_HEIGHT, foot.max, spec.bodyDepth / 2, 0]
@@ -42,7 +38,7 @@ class ParallelGripperJaw extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.robotics.parallel-gripper-jaw",
+    return recipe.get(() -> ComponentType("machinekit.robotics.parallel-gripper-jaw",
       [
         ComponentRecipeSupport.count("size", 32),
         ComponentRecipeSupport.length("expectedPartWidth", 60),
@@ -50,7 +46,7 @@ class ParallelGripperJaw extends MachineComponent {
         ComponentRecipeSupport.choice("side", ["left", "right"], "left"),
         ComponentRecipeSupport.optionalLength("fingerWidth")
       ],
-      v -> new ParallelGripperJaw(new ParallelGripperSpec(v.integer("size"),
+      v -> ParallelGripperJaw(ParallelGripperSpec(v.integer("size"),
       v.number("expectedPartWidth"),
       60,
       v.number("openingTravel"),
@@ -64,7 +60,7 @@ class ParallelGripperJaw extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(ParallelGripperJaw)
     ? recipeType() : null;
 
-  override public function values():ComponentValues return new ComponentValues().setInteger("size",
+  override public function values():ComponentValues return ComponentValues().setInteger("size",
     spec.size).setNumber("expectedPartWidth",
     spec.expectedPartWidth).setNumber("openingTravel",
     spec.openingTravel).setToken("side",
@@ -77,13 +73,15 @@ class ParallelGripperJaw extends MachineComponent {
    * is one L-shaped piece running on the housing's relieved guide floor.
    */
   function footSpan():{min:Float, max:Float} {
-    var outer = side * spec.jawWidth / 2, tip = -side * (spec.jawWidth / 2 + spec.guideTongueReach());
+    final outer = side * spec.jawWidth / 2, tip = -side * (spec.jawWidth / 2 + spec.guideTongueReach());
     return {min: Math.min(outer, tip), max: Math.max(outer, tip)};
   }
 
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var foot = footSpan(), x = spec.jawWidth / 2, y = spec.bodyDepth / 2;
+    final foot = footSpan();
+    final x = spec.jawWidth / 2;
+    final y = spec.bodyDepth / 2;
     return b.label(b.unionAll([
       b.label(b.boxBetween(-x, x, -y, y, 0, spec.jawHeight), "Jaw"),
       b.label(b.boxBetween(foot.min, foot.max, -y, y, -ParallelGripperSpec.GUIDE_TONGUE_HEIGHT, 0), "Guide foot")

@@ -74,9 +74,9 @@ class GantryWelderBlueprint {
     final delta = Length.mm(frameMarginDeltaMm ?? 0.0);
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<GantryWelderParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid GantryWelderParams: $error');
+      case Err(error): throw Exception('Invalid GantryWelderParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Assembly, inputs, [], (resolved, host) -> build(ver, delta,
+    return ComponentDescriptor(ID, LABEL, ver, Assembly, inputs, [], (resolved, host) -> build(ver, delta,
       resolved, host), (resolved, host) -> describe(resolved, host));
   }
 
@@ -89,26 +89,26 @@ class GantryWelderBlueprint {
 
     final choices = wireFeedChoices();
     final controls:Map<String, FieldControl> = [
-      "spanX" => new FieldControl(new ParameterHints([], 600.0, 3000.0, false), true, true,
+      "spanX" => FieldControl(ParameterHints([], 600.0, 3000.0, false), true, true,
         Number(1200.0, Length.DIMENSION)),
-      "travelY" => new FieldControl(new ParameterHints([], 400.0, 2500.0, false), true, true,
+      "travelY" => FieldControl(ParameterHints([], 400.0, 2500.0, false), true, true,
         Number(1000.0, Length.DIMENSION)),
-      "zStroke" => new FieldControl(new ParameterHints([], 200.0, 1200.0, false), true, true,
+      "zStroke" => FieldControl(ParameterHints([], 200.0, 1200.0, false), true, true,
         Number(600.0, Length.DIMENSION)),
-      "torchAmpRating" => new FieldControl(new ParameterHints([], 150.0, 500.0, false), true, true,
+      "torchAmpRating" => FieldControl(ParameterHints([], 150.0, 500.0, false), true, true,
         Number(350.0, Current.DIMENSION)),
-      "wireFeed" => new FieldControl(new ParameterHints(choices, null, null, false), true, true,
+      "wireFeed" => FieldControl(ParameterHints(choices, null, null, false), true, true,
         Text("integrated"))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (!choices.contains(wireFeed)) {
-      findings.push(new ComponentDiagnostic("gantry-welder.wire-feed.unknown", "wireFeed",
+      findings.push(ComponentDiagnostic("gantry-welder.wire-feed.unknown", "wireFeed",
         'Unknown wireFeed configuration "$wireFeed"', Error));
     }
     final conduitWarn = longConduitFinding(spanX, wireFeed);
     if (conduitWarn != null) findings.push(conduitWarn);
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, frameMarginDelta:Length, inputs:Map<String, Value>,
@@ -140,28 +140,28 @@ class GantryWelderBlueprint {
     final torchTipX = round3((footprintXLen / 2.0).toMm());
     final torchTipY = round3((footprintYLen / 2.0 + TORCH_FORWARD_REACH).toMm());
     final torchTipZ = round3((WORK_PLANE_Z + zStroke / 2.0).toMm());
-    final torchTipPose = new BlueprintPose(torchTipX, torchTipY, torchTipZ, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0,
+    final torchTipPose = BlueprintPose(torchTipX, torchTipY, torchTipZ, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0,
       -1.0);
 
     final midY = round3((footprintYLen / 2.0).toMm());
     final children:Array<BlueprintChild> = [
-      new BlueprintChild("gantry_frame", "machinekit.gantry.frame", "1.0.0", [
+      BlueprintChild("gantry_frame", "machinekit.gantry.frame", "1.0.0", [
         "footprintX" => Number(footprintX, Length.DIMENSION),
         "footprintY" => Number(footprintY, Length.DIMENSION),
         "bridgeZ" => Number(gantryBridgeZ, Length.DIMENSION),
         "profile" => Text(frameProfile)
       ], BlueprintPose.identity()),
-      new BlueprintChild("x_bridge", "machinekit.gantry.ball-screw-axis", "1.0.0", [
+      BlueprintChild("x_bridge", "machinekit.gantry.ball-screw-axis", "1.0.0", [
         "travel" => Number(spanX.toMm(), Length.DIMENSION),
         "lead" => Number(10.0, Length.DIMENSION),
         "screwDiameter" => Number(16.0, Length.DIMENSION)
       ], BlueprintPose.translate(torchTipX, midY, gantryBridgeZ)),
-      new BlueprintChild("y_carriage", "machinekit.gantry.ball-screw-axis", "1.0.0", [
+      BlueprintChild("y_carriage", "machinekit.gantry.ball-screw-axis", "1.0.0", [
         "travel" => Number(travelY.toMm(), Length.DIMENSION),
         "lead" => Number(10.0, Length.DIMENSION),
         "screwDiameter" => Number(16.0, Length.DIMENSION)
       ], BlueprintPose.translate(torchTipX, midY, 40.0)),
-      new BlueprintChild("z_torch_head", "machinekit.welding.ca-torch-head", "1.0.0", [
+      BlueprintChild("z_torch_head", "machinekit.welding.ca-torch-head", "1.0.0", [
         "stroke" => Number(zStroke.toMm(), Length.DIMENSION),
         "ampRating" => Number(torchCurrent.toAmps(), Current.DIMENSION),
         "cooling" => Text(cooling)
@@ -169,7 +169,7 @@ class GantryWelderBlueprint {
     ];
 
     if (params.wireFeed != "external") {
-      children.push(new BlueprintChild("wire_feeder", "machinekit.welding.wire-feeder", "1.0.0", [
+      children.push(BlueprintChild("wire_feeder", "machinekit.welding.wire-feeder", "1.0.0", [
         "mode" => Text(params.wireFeed),
         "wireDiameter" => Number(WIRE_DIAMETER.toMm(), Length.DIMENSION)
       ], BlueprintPose.translate(round3(endMargin.toMm()), midY, gantryBridgeZ)));
@@ -214,7 +214,7 @@ class GantryWelderBlueprint {
     final arcTorchFacet = WeldingFacet.arcTorch("torch_tip", "power_in", NOMINAL_STICKOUT, torchCurrent, cooling);
 
     final facets:Array<BlueprintFacet> = [
-      new BlueprintFacet("machinekit.purchasing", [
+      BlueprintFacet("machinekit.purchasing", [
         "policy" => Text("make-assembly"),
         "category" => Text("machine"),
         "manufacturer" => Text("MachineKit Welding"),
@@ -225,7 +225,7 @@ class GantryWelderBlueprint {
         "quantity" => Number(1.0, ""),
         "unit" => Text("ea")
       ]),
-      new BlueprintFacet("machinekit.welder-spec", [
+      BlueprintFacet("machinekit.welder-spec", [
         "spanX" => Number(spanX.toMm(), Length.DIMENSION),
         "travelY" => Number(travelY.toMm(), Length.DIMENSION),
         "zStroke" => Number(zStroke.toMm(), Length.DIMENSION),
@@ -251,7 +251,7 @@ class GantryWelderBlueprint {
     final conduitWarn = longConduitFinding(spanX, params.wireFeed);
     if (conduitWarn != null) findings.push(conduitWarn);
 
-    return Ok(new Blueprint(ID, version, SubAssembly(children), ports, facets, findings));
+    return Ok(Blueprint(ID, version, SubAssembly(children), ports, facets, findings));
   }
 
   /** Return pure-data subcomponent descriptors referenced by `GantryWelderBlueprint`'s `SubAssembly`. */
@@ -260,12 +260,12 @@ class GantryWelderBlueprint {
       case Number(n, _): n;
       default: fallback;
     };
-    return [new ComponentDescriptor("machinekit.gantry.frame", "Gantry Frame", DEFAULT_VERSION, Code, [], [],
+    return [ComponentDescriptor("machinekit.gantry.frame", "Gantry Frame", DEFAULT_VERSION, Code, [], [],
       (inputs, _h) -> {
         final fx = readFloat(inputs, "footprintX", 1440.0);
         final fy = readFloat(inputs, "footprintY", 1240.0);
-        Ok(new Blueprint("machinekit.gantry.frame", DEFAULT_VERSION, FeatureGraph([
-          new BlueprintFeature("base", "box", [
+        Ok(Blueprint("machinekit.gantry.frame", DEFAULT_VERSION, FeatureGraph([
+          BlueprintFeature("base", "box", [
             "x" => Number(fx, Length.DIMENSION),
             "y" => Number(fy, Length.DIMENSION),
             "z" => Number(40.0, Length.DIMENSION)
@@ -274,12 +274,12 @@ class GantryWelderBlueprint {
           BlueprintPort.datum("mount", "machinekit.mount", BlueprintPose.identity())
         ], [], []));
       }),
-        new ComponentDescriptor("machinekit.gantry.ball-screw-axis", "Ball Screw Axis", DEFAULT_VERSION, Code, [], [],
+        ComponentDescriptor("machinekit.gantry.ball-screw-axis", "Ball Screw Axis", DEFAULT_VERSION, Code, [], [],
         (inputs, _h) -> {
       final travel = readFloat(inputs, "travel", 1000.0);
       final dia = readFloat(inputs, "screwDiameter", 16.0);
-      Ok(new Blueprint("machinekit.gantry.ball-screw-axis", DEFAULT_VERSION, FeatureGraph([
-        new BlueprintFeature("screw", "cylinder", [
+      Ok(Blueprint("machinekit.gantry.ball-screw-axis", DEFAULT_VERSION, FeatureGraph([
+        BlueprintFeature("screw", "cylinder", [
           "diameter" => Number(dia, Length.DIMENSION),
           "length" => Number(travel, Length.DIMENSION)
         ])
@@ -287,10 +287,10 @@ class GantryWelderBlueprint {
         BlueprintPort.datum("drive_end", "machinekit.shaft", BlueprintPose.identity())
       ], [], []));
     }),
-      new ComponentDescriptor("machinekit.welding.ca-torch-head", "CA Torch Head", DEFAULT_VERSION, Code, [], [],
+      ComponentDescriptor("machinekit.welding.ca-torch-head", "CA Torch Head", DEFAULT_VERSION, Code, [], [],
       (_inputs, _h) -> {
-      Ok(new Blueprint("machinekit.welding.ca-torch-head", DEFAULT_VERSION, FeatureGraph([
-        new BlueprintFeature("nozzle", "cylinder", [
+      Ok(Blueprint("machinekit.welding.ca-torch-head", DEFAULT_VERSION, FeatureGraph([
+        BlueprintFeature("nozzle", "cylinder", [
           "diameter" => Number(20.0, Length.DIMENSION),
           "length" => Number(120.0, Length.DIMENSION)
         ])
@@ -298,10 +298,10 @@ class GantryWelderBlueprint {
         BlueprintPort.datum("tcp", "welding.tcp", BlueprintPose.translate(0.0, 0.0, 120.0))
       ], [], []));
     }),
-      new ComponentDescriptor("machinekit.welding.wire-feeder", "Wire Feeder", DEFAULT_VERSION, Code, [], [],
+      ComponentDescriptor("machinekit.welding.wire-feeder", "Wire Feeder", DEFAULT_VERSION, Code, [], [],
       (_inputs, _h) -> {
-      Ok(new Blueprint("machinekit.welding.wire-feeder", DEFAULT_VERSION, FeatureGraph([
-        new BlueprintFeature("housing", "box", [
+      Ok(Blueprint("machinekit.welding.wire-feeder", DEFAULT_VERSION, FeatureGraph([
+        BlueprintFeature("housing", "box", [
           "x" => Number(160.0, Length.DIMENSION),
           "y" => Number(120.0, Length.DIMENSION),
           "z" => Number(140.0, Length.DIMENSION)
@@ -323,7 +323,7 @@ class GantryWelderBlueprint {
 
   static function longConduitFinding(spanX:Length, wireFeed:String):Null<ComponentDiagnostic> {
     if (spanX < HEAVY_SPAN_THRESHOLD || wireFeed != "external") return null;
-    return new ComponentDiagnostic("gantry-welder.wire-feed.long-conduit", "wireFeed",
+    return ComponentDiagnostic("gantry-welder.wire-feed.long-conduit", "wireFeed",
       'External wire feed over ${spanX.toMm()} mm span risks conduit drag; consider "integrated" or "push-pull"',
       Warning);
   }

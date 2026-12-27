@@ -71,8 +71,6 @@ class GuardOutput {
 
 /** Simulation/control contract, not a certified safety controller. Faults latch until an explicit safe reset. */
 class EnclosureGuard {
-  public final setupSpeedLimit:Float;
-  public final timeoutSeconds:Float;
   public private(set) var phase:DoorPhase = Idle;
   public private(set) var fault:GuardFault = None;
   var elapsed = 0.0;
@@ -85,25 +83,25 @@ class EnclosureGuard {
   var setupStopping = false;
   var setupStopElapsed = 0.0;
 
-  public function new(setupSpeedLimit:Float, timeoutSeconds:Float) {
+  public function new(public final setupSpeedLimit:Float, public final timeoutSeconds:Float) {
     if (!Math.isFinite(setupSpeedLimit) || setupSpeedLimit <= 0 || !Math.isFinite(timeoutSeconds)
       || timeoutSeconds <= 0) {
       throw "Guard needs a positive setup speed limit and feedback timeout";
     }
-    this.setupSpeedLimit = setupSpeedLimit;
-    this.timeoutSeconds = timeoutSeconds;
   }
 
   public function update(i:GuardInput, dt:Float):GuardOutput {
     if (i == null || !Math.isFinite(dt) || dt <= 0) throw "Guard needs an input image and positive controller time";
-    var opening = i.openRequest && !previousOpen, closing = i.closeRequest && !previousClose;
-    var reset = i.reset && !previousReset, cut = i.cutRequest && !previousCut;
+    var opening = i.openRequest && !previousOpen;
+    var closing = i.closeRequest && !previousClose;
+    final reset = i.reset && !previousReset;
+    final cut = i.cutRequest && !previousCut;
     previousOpen = i.openRequest;
     previousClose = i.closeRequest;
     previousReset = i.reset;
     previousCut = i.cutRequest;
-    var valid = Math.isFinite(i.axisSpeed) && i.axisSpeed >= 0 && !(i.open && i.closed) && (!i.locked || i.closed);
-    var stationary = i.axesStandstill && i.spindleStandstill;
+    final valid = Math.isFinite(i.axisSpeed) && i.axisSpeed >= 0 && !(i.open && i.closed) && (!i.locked || i.closed);
+    final stationary = i.axesStandstill && i.spindleStandstill;
     if (!valid) trip(InvalidFeedback);
     if (!i.safetyReady || !i.boundaryClear) trip(SafetyChain);
     if (i.openRequest && i.closeRequest) trip(ConflictingRequests);
@@ -125,7 +123,7 @@ class EnclosureGuard {
         }
       }
       if (phase == Secured && (!i.closed || !i.locked)) trip(GuardLost);
-      var busy = phase == Stopping || phase == Unlocking || phase == Opening || phase == Closing || phase == Locking;
+      final busy = phase == Stopping || phase == Unlocking || phase == Opening || phase == Closing || phase == Locking;
       if (busy && (opening || closing)) {
         if ((opening && !wantOpen) || (closing && wantOpen)) trip(ConflictingRequests);
         opening = false;
@@ -148,8 +146,8 @@ class EnclosureGuard {
       if (phase == Opening && i.open) enter(Open);
       if (phase == Closing && i.closed) enter(Locking);
       if (phase == Locking && i.closed && i.locked) enter(Secured);
-      var accessible = phase == Unlocking || phase == Opening || phase == Open || phase == Closing;
-      var setupAllowed = i.setupMode && i.holdToRun && phase == Open && i.spindleStandstill && !i.cutActive;
+      final accessible = phase == Unlocking || phase == Opening || phase == Open || phase == Closing;
+      final setupAllowed = i.setupMode && i.holdToRun && phase == Open && i.spindleStandstill && !i.cutActive;
       if (setupWasEnabled && !setupAllowed && !i.axesStandstill) {
         setupStopping = true;
         setupStopElapsed = 0;
@@ -175,14 +173,14 @@ class EnclosureGuard {
       if (!i.cutRequest || i.setupMode) cutting = false;
       if (cut && phase == Secured && !i.setupMode && !i.openRequest && !i.closeRequest && !i.holdToRun) cutting = true;
     }
-    var healthy = fault == None && i.safetyReady && i.boundaryClear;
-    var allowCut = healthy && cutting && i.cutRequest && phase == Secured && i.closed && i.locked && !i.setupMode;
-    var setup = healthy && i.setupMode && i.holdToRun
+    final healthy = fault == None && i.safetyReady && i.boundaryClear;
+    final allowCut = healthy && cutting && i.cutRequest && phase == Secured && i.closed && i.locked && !i.setupMode;
+    final setup = healthy && i.setupMode && i.holdToRun
       && phase == Open && i.spindleStandstill && !i.cutActive && i.axisSpeed <= setupSpeedLimit && !setupStopping;
     setupWasEnabled = setup;
-    var door:DoorCommand = !healthy ? Hold : phase == Opening ? OpenDoor : phase == Closing ? CloseDoor : Hold;
-    var lock = !(healthy && (phase == Unlocking || phase == Opening || phase == Open || phase == Closing));
-    return new GuardOutput(phase, fault, door, lock, allowCut, setup, setupSpeedLimit);
+    final door:DoorCommand = !healthy ? Hold : phase == Opening ? OpenDoor : phase == Closing ? CloseDoor : Hold;
+    final lock = !(healthy && (phase == Unlocking || phase == Opening || phase == Open || phase == Closing));
+    return GuardOutput(phase, fault, door, lock, allowCut, setup, setupSpeedLimit);
   }
   var wantOpen = true;
   function enter(next:DoorPhase):Void {

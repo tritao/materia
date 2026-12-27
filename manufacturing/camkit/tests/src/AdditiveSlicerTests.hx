@@ -73,7 +73,7 @@ class AdditiveSlicerTests {
 
   static function withPrime(length:Float):PrinterProfile {
     final p = PrinterProfile.bed220();
-    return new PrinterProfile(p.bedCenterX,
+    return PrinterProfile(p.bedCenterX,
       p.bedCenterY,
       p.purgeStart,
       p.purgeEnd,
@@ -101,12 +101,12 @@ class AdditiveSlicerTests {
   }
 
   static function gcode(program:ToolpathProgram):String return PrinterWriter.write(program,
-    new CncController(Printer),
+    CncController(Printer),
     Klipper);
 
   static function tab():Void {
     final part = TestParts.smallTab();
-    final settings = new SlicerSettings();
+    final settings = SlicerSettings();
     final result = Slicer.slice(part, settings);
     final program = result.program;
     near(startupPrime(program), 0.0015, "default startup prime stays 1.5 mm", 1e-12);
@@ -114,7 +114,7 @@ class AdditiveSlicerTests {
       final custom = Slicer.slice(part, settings, withPrime(prime)).program;
       near(startupPrime(custom), prime, "profile controls startup filament", 1e-12);
       near(custom.depositedVolume(), program.depositedVolume(), "prime does not alter path deposition", 1e-18);
-      final roundTrip = CncCompiler.compileDetailed(gcode(custom), new CncController(Printer));
+      final roundTrip = CncCompiler.compileDetailed(gcode(custom), CncController(Printer));
       near(startupPrime(roundTrip.program), prime, "startup prime survives G-code round trip", 1e-9);
     }
     for (bad in [-1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
@@ -134,8 +134,11 @@ class AdditiveSlicerTests {
     relative(objects[0].volume, 120e-9, "a solid tab deposits its CAD volume", 0.03);
     check(program.depositedVolume() > objects[0].volume, "the skirt and the purge line are outside the object");
     // Nothing is deposited outside the footprint plus half a bead, except the skirt and the purge line.
-    final centerX = 0.11, centerY = 0.11, half = 0.005 + 0.00045 / 2.0 + 1e-6;
-    var outside = 0, skirt = 0;
+    final centerX = 0.11;
+    final centerY = 0.11;
+    final half = 0.005 + 0.00045 / 2.0 + 1e-6;
+    var outside = 0;
+    var skirt = 0;
     for (point in beads(program)) {
       if (point.feature == "Skirt") {
         skirt++;
@@ -146,7 +149,7 @@ class AdditiveSlicerTests {
     check(outside == 0 && skirt > 0,
       'no bead outside the footprint plus half a width ($outside outside, $skirt skirt points)');
     // The first layer is the only one with a skirt and runs slower than the rest.
-    final speeds = new Map<String, Bool>();
+    final speeds = Map<String, Bool>();
     for (op in program.ops) {
       if (op is Move(Cut, _, speed, _, _)) {
         speeds.set('${Math.round(speed * 1e6)}', true);
@@ -163,11 +166,11 @@ class AdditiveSlicerTests {
     // Same input, same program.
     check(gcode(Slicer.slice(part, settings).program) == text, "slicing is deterministic");
     // The G-code reads back to the same volume.
-    final back = CncCompiler.compileDetailed(text, new CncController(Printer));
+    final back = CncCompiler.compileDetailed(text, CncController(Printer));
     relative(back.program.depositedVolume(), program.depositedVolume(), "G-code round trip", 0.001);
     check(back.program.layerVolumes().length == program.layerVolumes().length + 0, "and the layers");
     // A first layer of its own height has its own bead spacing: its infill starts where its own last perimeter ends.
-    final thick = new SlicerSettings();
+    final thick = SlicerSettings();
     thick.firstLayerHeight = 0.0003;
     final thickProgram = Slicer.slice(part, thick).program;
     final spacing = thick.beadSpacing(thick.firstLayerHeight);
@@ -186,7 +189,7 @@ class AdditiveSlicerTests {
 
   static function cube():Void {
     final part = TestParts.calibrationCube();
-    final settings = new SlicerSettings();
+    final settings = SlicerSettings();
     settings.infillDensity = 1.0;
     final result = Slicer.slice(part, settings);
     final program = result.program;
@@ -195,9 +198,11 @@ class AdditiveSlicerTests {
     check(result.report.layers == 100, "a 20 mm cube is 100 layers");
     relative(program.objectVolumes()[0].volume, cad, "a solid cube deposits its CAD volume (within 3 %)", 0.03);
     // The 6 mm hole stays open in every layer: no bead centre nearer its axis than its wall plus half a bead.
-    final holeX = 0.11 + 0.002, holeY = 0.11 - 0.001;
+    final holeX = 0.11 + 0.002;
+    final holeY = 0.11 - 0.001;
     var nearest = Math.POSITIVE_INFINITY;
-    var footprint = 0.01 + 0.00045 / 2.0 + 1e-6, outside = 0;
+    final footprint = 0.01 + 0.00045 / 2.0 + 1e-6;
+    var outside = 0;
     for (point in beads(program)) {
       if (point.feature == "Skirt") continue;
       nearest = Math.min(nearest,
@@ -209,7 +214,8 @@ class AdditiveSlicerTests {
     // Layers climb by one layer height, and every deposited point is at its layer's height.
     final heights = layerHeights(program);
     for (index in 1...heights.length) near(heights[index] - heights[index - 1], 0.0002, "monotonic layers", 1e-12);
-    var level = 0.0, mismatched = 0;
+    var level = 0.0;
+    var mismatched = 0;
     for (op in program.ops) {
       switch op {
         case Layer(_, z, _):
@@ -230,7 +236,7 @@ class AdditiveSlicerTests {
     }
     check(arcs >= 100, 'the hole walls are arcs in every layer ($arcs)');
     // At 15 % infill the cube deposits less than its volume and more than its walls and skins.
-    final sparse = new SlicerSettings();
+    final sparse = SlicerSettings();
     final sparseResult = Slicer.slice(part, sparse);
     final sparseVolume = sparseResult.program.objectVolumes()[0].volume;
     println('slicing: CalibrationCube at 15 % infill in ${sparseResult.report.seconds.roundTo(3)} s, ${Math.round(sparseVolume * 1e9)} mm^3 deposited');
@@ -241,7 +247,7 @@ class AdditiveSlicerTests {
 
   static function tower():Void {
     final part = TestParts.testTower();
-    final settings = new SlicerSettings();
+    final settings = SlicerSettings();
     settings.infillDensity = 1.0;
     final result = Slicer.slice(part, settings);
     final program = result.program;
@@ -249,7 +255,7 @@ class AdditiveSlicerTests {
     println('slicing: TestTower ${result.report.layers} layers in ${result.report.seconds.roundTo(3)} s, ${program.ops.length} operations, ${Math.round(program.depositedVolume() * 1e9)} of ${Math.round(cad * 1e9)} mm^3');
     check(result.report.layers == 60, "a 12 mm tower is 60 layers");
     relative(program.objectVolumes()[0].volume, cad, "a solid tower deposits its CAD volume (within 3 %)", 0.03);
-    final features = new Map<String, Int>();
+    final features = Map<String, Int>();
     for (op in program.ops) {
       if (op is Feature(kind, _)) {
         final name = '$kind';
@@ -269,9 +275,9 @@ class AdditiveSlicerTests {
     }
     check(violations == 0, "the counterbore stays open");
     // Sparse and the G-code round trip on the harder part.
-    final sparse = Slicer.slice(part, new SlicerSettings());
+    final sparse = Slicer.slice(part, SlicerSettings());
     final text = gcode(sparse.program);
-    final back = CncCompiler.compileDetailed(text, new CncController(Printer));
+    final back = CncCompiler.compileDetailed(text, CncController(Printer));
     final errors = [for (item in back.diagnostics) if (item.severity == Error) item];
     check(errors.length == 0, "the tower's G-code reads back: " + errors);
     relative(back.program.depositedVolume(), sparse.program.depositedVolume(), "tower G-code round trip", 0.001);

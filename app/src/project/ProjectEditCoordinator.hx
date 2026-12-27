@@ -5,15 +5,13 @@ import haxeon.ui.editing.EditorDocument;
 
 /** One project history boundary for edits that may span several domain models. */
 class ProjectEditCoordinator {
-  public final document:EditorDocument;
 
-  public function new(document:EditorDocument) {
+  public function new(public final document:EditorDocument) {
     if (document == null) throw "Project edits require an owning document";
-    this.document = document;
   }
 
   public function apply(label:String,
-      redo:() -> Void, undo:() -> Void, ?estimatedRetainedBytes:Int):Bool return document.apply(new EditOperation(label,
+      redo:() -> Void, undo:() -> Void, ?estimatedRetainedBytes:Int):Bool return document.apply(EditOperation(label,
     redo,
     undo,
     null,
@@ -24,7 +22,7 @@ class ProjectEditCoordinator {
   /** Runs a sequence as one history entry and compensates if any component fails. */
   public function applyCompound(label:String, steps:Array<EditOperation>):Bool {
     if (steps == null || steps.length == 0) throw "Compound project edits require at least one step";
-    var captured = steps.copy();
+    final captured = steps.copy();
     for (step in captured) {
       if (step == null) throw "Compound project edit steps cannot be null";
     }
@@ -55,7 +53,7 @@ class ProjectEditCoordinator {
   }
 
   function runBackward(steps:Array<EditOperation>):Void {
-    var undone:Array<Int> = [];
+    final undone:Array<Int> = [];
     var index = steps.length - 1;
     try {
       while (index >= 0) {

@@ -16,9 +16,9 @@ function panelExample():Plan return FramingPipeline.load(Embed.text("../../examp
   Expect.equal(edited.levels[0].walls[0].panelBreak?.along ?? -1, 4500);
   Expect.equal(edited.levels[0].walls[0].openings[0].along, 1500);
   for (plan in [original, edited]) {
-    final resolved = new ResolvedFraming(plan.building);
+    final resolved = ResolvedFraming(plan.building);
     final run = resolved.walls[0];
-    final seam = run.wall.panelBreak ?? throw new Exception("Missing panel break");
+    final seam = run.wall.panelBreak ?? throw Exception("Missing panel break");
     final tracks = run.schedule.filter(e -> e.member.role == "top-track" || e.member.role == "bottom-track");
     Expect.equal(tracks.length, 4);
     for (entry in tracks) {
@@ -54,7 +54,7 @@ function panelExample():Plan return FramingPipeline.load(Embed.text("../../examp
   final shortened = resized.levels[0].walls[0];
   Expect.equal(shortened.x + (shortened.panelBreak?.along ?? -1), 3900);
   final split = WallEdit.split(original, "a1", 3000).unwrap();
-  final right = split.levels[0].walls.find(wall -> wall.panelBreak != null) ?? throw new Exception("Lost break");
+  final right = split.levels[0].walls.find(wall -> wall.panelBreak != null) ?? throw Exception("Lost break");
   Expect.equal(right.x + (right.panelBreak?.along ?? -1), 3900);
   final rightPanel = SteelFraming.members(right,
     split.levels[0]).find(member -> member.component.id == "top-track/panel-right/c1");
@@ -69,11 +69,11 @@ function panelExample():Plan return FramingPipeline.load(Embed.text("../../examp
   final src = Embed.text("../../examples/panel-break.hxon");
   final vertical = FramingPipeline.load(src.replace("endX = 7200mm endY = 0mm", "endX = 0mm endY = 7200mm")).unwrap();
   for (plan in [original, edited, vertical]) {
-    final frame = new ResolvedFraming(plan.building);
+    final frame = ResolvedFraming(plan.building);
     final run = frame.walls[0];
     final pins = run.rivets.filter(pin -> pin.dx != 0);
     Expect.equal(pins.length, 6);
-    final audit = new framingkit.ConnectionAudit(frame);
+    final audit = framingkit.ConnectionAudit(frame);
     Expect.equal(audit.errors, 0);
     Expect.equal(audit.findings.exists(r -> r.code == "DISCONNECTED_GROUP"), false);
     for (i in 0...pins.length) {
@@ -88,9 +88,9 @@ function panelExample():Plan return FramingPipeline.load(Embed.text("../../examp
     }
     final row = run.rivets.length - pins.length;
     run.rivets[row] = pins[0].with(x: pins[0].x + 1);
-    Expect.equal(new framingkit.ConnectionAudit(frame).findings.exists(r -> r.code == "PANEL_MISMATCH"), true);
+    Expect.equal(framingkit.ConnectionAudit(frame).findings.exists(r -> r.code == "PANEL_MISMATCH"), true);
     run.rivets.splice(row, pins.length);
-    final missing = new framingkit.ConnectionAudit(frame);
+    final missing = framingkit.ConnectionAudit(frame);
     Expect.equal(missing.errors, 6);
     Expect.equal(missing.findings.exists(r -> r.code == "DISCONNECTED_GROUP"), true);
   }
@@ -99,17 +99,17 @@ function panelExample():Plan return FramingPipeline.load(Embed.text("../../examp
 @:test function blockedPanelWebStaysUnconnected():Void {
   final src = Embed.text("../../examples/panel-break.hxon").replace('      panelBreak',
     '      steelMachining "Services" #e2 { studServiceRun "Route" #e21 { from = 3700mm to = 4200mm elevation = 100mm } }\n      panelBreak');
-  final frame = new ResolvedFraming(FramingPipeline.load(src).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(src).unwrap().building);
   Expect.equal(frame.walls[0].rivets.exists(pin -> pin.dx != 0), false);
-  final audit = new framingkit.ConnectionAudit(frame);
+  final audit = framingkit.ConnectionAudit(frame);
   for (code in ["PANEL_JOINT", "DISCONNECTED_GROUP"])
     Expect.equal(audit.findings.exists(r -> r.code == code), true);
 }
 
 @:test function supportedPanelsStillNeedTheirWebFixings():Void {
   final frame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/roof-panels.hxon")).unwrap().building);
-  final audit = new framingkit.ConnectionAudit(frame);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/roof-panels.hxon")).unwrap().building);
+  final audit = framingkit.ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
   Expect.equal(audit.verifiedPins, 273);
@@ -127,7 +127,7 @@ function panelExample():Plan return FramingPipeline.load(Embed.text("../../examp
         }
       }
     }
-    Expect.equal(new framingkit.ConnectionAudit(frame).findings.exists(r -> r.code == "MISSING_FASTENER"
+    Expect.equal(framingkit.ConnectionAudit(frame).findings.exists(r -> r.code == "MISSING_FASTENER"
       && r.connection == id), true);
   }
 }

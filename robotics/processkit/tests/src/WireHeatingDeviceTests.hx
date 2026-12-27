@@ -63,50 +63,50 @@ class WireHeatingDeviceTests {
 
   public static function run():Void {
     for (emergency in [false, true]) {
-      var model = new RobotModel("wire-heat");
-      var base = model.addLink(new Link("base"));
-      var carriage = model.addLink(new Link("carriage"));
-      var joint = model.addJoint(new Joint("axis", Revolute, base, carriage));
-      joint.limits = new JointLimits(-100, 100, 50, 100, 100);
-      var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
-      var channel = "heater.wire.target";
-      blueprint.addTool(new HeaterChannels(channel, null, 20));
-      blueprint.sensors.push(new RobotRuntimeSensorBlueprint("supply", HeaterSensor.KIND, "tip", "carriage", 1,
+      final model = RobotModel("wire-heat");
+      final base = model.addLink(Link("base"));
+      final carriage = model.addLink(Link("carriage"));
+      final joint = model.addJoint(Joint("axis", Revolute, base, carriage));
+      joint.limits = JointLimits(-100, 100, 50, 100, 100);
+      final blueprint = RobotRuntimeCompiler.compile(model, RobotProfile());
+      final channel = "heater.wire.target";
+      blueprint.addTool(HeaterChannels(channel, null, 20));
+      blueprint.sensors.push(RobotRuntimeSensorBlueprint("supply", HeaterSensor.KIND, "tip", "carriage", 1,
         [0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]));
-      var setup = new HeaterSetup("wire", "supply", 0, channel, nominalTuning());
+      final setup = HeaterSetup("wire", "supply", 0, channel, nominalTuning());
       setup.openLoopFullScale = 20;
-      var options = new VirtualDeviceOptions();
+      final options = VirtualDeviceOptions();
       options.stepsPerUnit = [1000.0];
       VirtualHeaters.configure(options, blueprint, [setup]);
-      var harness = new SimulationHarness(0.01);
-      var runtime = harness.simulation.addRobot(blueprint, null, options);
-      var outputs = new VirtualHeaters(harness.simulation, runtime, 0, [setup]);
-      var plant = new WireSupplyPlant([for (i in 0...2) new WireThermalSpec('wire-$i', 10, 0, 1, 0.2)], 20, 100);
-      var heat = new WireHeating(plant, outputs);
-      var wrong = new HeaterSetup("wire", "supply", 0, channel, nominalTuning());
+      final harness = SimulationHarness(0.01);
+      final runtime = harness.simulation.addRobot(blueprint, null, options);
+      final outputs = VirtualHeaters(harness.simulation, runtime, 0, [setup]);
+      final plant = WireSupplyPlant([for (i in 0...2) WireThermalSpec('wire-$i', 10, 0, 1, 0.2)], 20, 100);
+      final heat = WireHeating(plant, outputs);
+      final wrong = HeaterSetup("wire", "supply", 0, channel, nominalTuning());
       var refused = false;
-      try new WireHeating(plant, new VirtualHeaters(harness.simulation, runtime, 0, [wrong])) catch (_:Exception)
+      try WireHeating(plant, VirtualHeaters(harness.simulation, runtime, 0, [wrong])) catch (_:Exception)
         refused = true;
       check(refused, "a wire plant refuses temperature-controlled output");
       wrong.openLoopFullScale = 40;
       refused = false;
-      try new WireHeating(plant, new VirtualHeaters(harness.simulation, runtime, 0, [wrong])) catch (_:Exception)
+      try WireHeating(plant, VirtualHeaters(harness.simulation, runtime, 0, [wrong])) catch (_:Exception)
         refused = true;
       check(refused, "a wire plant refuses mismatched voltage units");
       var tick = 0;
       for (_ in 0...20) harness.step(Int64.ofInt(++tick));
-      runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(900), Int64.ofInt(blueprint.revision),
+      runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(900), Int64.ofInt(blueprint.revision),
         Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
         | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS, [0.0], [0.0], [0.0],
-        [new TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(30e9), [[0.0, 0.05]])], null, null, null, null, null,
-        true, [new ProcessTimedEvent(Int64.ofInt(0), channel, Analog(10.0))]), 1);
+        [TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(30e9), [[0.0, 0.05]])], null, null, null, null, null,
+        true, [ProcessTimedEvent(Int64.ofInt(0), channel, Analog(10.0))]), 1);
       for (_ in 0...200) {
         harness.step(Int64.ofInt(++tick));
         heat.step(0.01);
       }
       check(plant.volts == 10 && plant.temperature(0) > 20, "board output drives wire heating");
       plant.setConnected(1, false);
-      var before = runtime.snapshot().q.get(0);
+      final before = runtime.snapshot().q.get(0);
       for (_ in 0...100) {
         harness.step(Int64.ofInt(++tick));
         heat.step(0.01);
@@ -114,18 +114,18 @@ class WireHeatingDeviceTests {
       check(runtime.snapshot().q.get(0) > before + 0.01 && runtime.snapshot().faultCode == 0,
         "broken wire does not interrupt motion");
       check(heat.report().brokenWires.join(",") == "wire-1", "run report names the broken wire");
-      var stock = Stock.box(StockLattice.covering(0, 0, 0, 0.01, 0.01, 0.01, 0.001), 0, 0, 0, 0.01, 0.01, 0.01);
-      var tool = Tool.shaped(1, 0, CutterProfile.flat(0.001, 0.01));
-      var sweep = new WireSweep(new Vec3(-0.001, -0.001, 0.005), new Vec3(0.011, -0.001, 0.005),
-        new Vec3(-0.001, 0.011, 0.005), new Vec3(0.011, 0.011, 0.005), 0.00025);
-      var move = new CutMove(tool, Wire(sweep), Cut, 0, new Provenance(1, 1, 0));
-      var volume = stock.volume();
+      final stock = Stock.box(StockLattice.covering(0, 0, 0, 0.01, 0.01, 0.01, 0.001), 0, 0, 0, 0.01, 0.01, 0.01);
+      final tool = Tool.shaped(1, 0, CutterProfile.flat(0.001, 0.01));
+      final sweep = WireSweep(Vec3(-0.001, -0.001, 0.005), Vec3(0.011, -0.001, 0.005),
+        Vec3(-0.001, 0.011, 0.005), Vec3(0.011, 0.011, 0.005), 0.00025);
+      final move = CutMove(tool, Wire(sweep), Cut, 0, Provenance(1, 1, 0));
+      final volume = stock.volume();
       heat.cut(stock, 1, [move]);
       check(stock.volume() == volume, "broken wire leaves its slab uncut");
-      var boundary = new WireFoamThermalModel(0.2, 30);
-      var coldPlant = new WireSupplyPlant([new WireThermalSpec("cold", 10, 0, 1, 0.2)], 20, 100);
+      final boundary = WireFoamThermalModel(0.2, 30);
+      final coldPlant = WireSupplyPlant([WireThermalSpec("cold", 10, 0, 1, 0.2)], 20, 100);
       coldPlant.setFoamContact(0, boundary, 1, 0.1);
-      var coldHeat = new WireHeating(coldPlant, outputs);
+      final coldHeat = WireHeating(coldPlant, outputs);
       coldHeat.step(0);
       check(coldPlant.power(0) > 0 && coldPlant.temperature(0) == 20, "native output powers the cold modeled wire");
       coldHeat.cut(stock, 0, [move]);
@@ -138,15 +138,15 @@ class WireHeatingDeviceTests {
         heat.step(0.01);
       }
       check(plant.volts == 0 && outputs.reading("wire").duty == 0, "every stop switches wire heat off");
-      var residual = Stock.box(stock.lattice, 0, 0, 0, 0.01, 0.01, 0.01);
+      final residual = Stock.box(stock.lattice, 0, 0, 0, 0.01, 0.01, 0.01);
       check(plant.temperature(0) > 30 && heat.cut(residual, 0, [move]).removedVolume() > 0,
         "stored wire heat still removes a native slab after normal/emergency supply-off");
       for (_ in 0...1000) {
         harness.step(Int64.ofInt(++tick));
         heat.step(0.01);
       }
-      var cooled = Stock.box(stock.lattice, 0, 0, 0, 0.01, 0.01, 0.01);
-      var remaining = cooled.volume();
+      final cooled = Stock.box(stock.lattice, 0, 0, 0, 0.01, 0.01, 0.01);
+      final remaining = cooled.volume();
       heat.cut(cooled, 0, [move]);
       check(plant.temperature(0) < 30 && cooled.volume() == remaining, "a cooled wire stops removing native stock");
       residual.dispose();

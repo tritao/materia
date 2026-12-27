@@ -34,7 +34,7 @@ class FidelityPreviewTests {
   }
 
   static function until(cursor:KinematicPreview, done:() -> Bool):Void {
-    var deadline = std.time.Clock.unixTime() + 30.0;
+    final deadline = std.time.Clock.unixTime() + 30.0;
     while (!done() && std.time.Clock.unixTime() < deadline) {
       cursor.pump();
       std.time.Clock.sleep(0.001);
@@ -49,31 +49,31 @@ class FidelityPreviewTests {
    * that joint instead of adding a second Haxe-side `GravityTorques` feedforward.
    */
   static function checkServoGravityFeedforwardGuard():Void {
-    var model = new RobotModel("servo-gravity-guard");
-    var base = model.addLink(new Link("base"));
-    var arm = model.addLink(new Link("arm"));
+    final model = RobotModel("servo-gravity-guard");
+    final base = model.addLink(Link("base"));
+    final arm = model.addLink(Link("arm"));
     arm.mass = 2.0;
-    var joint = model.addJoint(new Joint("lift", JointType.Prismatic, base, arm));
+    final joint = model.addJoint(Joint("lift", JointType.Prismatic, base, arm));
     joint.axis = [0.0, 0.0, 1.0];
-    joint.limits = new JointLimits(-0.5, 0.5, 1.0, 100.0, 10.0);
-    var actuator = new Actuator("servo-lift", 100.0, 1.0, SimpleTransmission("lift", 1.0, 0.0)) {
-      drive = new ServoDrive(10.0, 20.0, 100.0, 200.0, 1e-4, 16384),
+    joint.limits = JointLimits(-0.5, 0.5, 1.0, 100.0, 10.0);
+    final actuator = Actuator("servo-lift", 100.0, 1.0, SimpleTransmission("lift", 1.0, 0.0)) {
+      drive = ServoDrive(10.0, 20.0, 100.0, 200.0, 1e-4, 16384),
       positionLoopRate = 4000.0,
       servoBandwidthHz = 30.0,
       servoDampingRatio = 1.0
     };
     model.addActuator(actuator);
-    var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, RobotProfile());
     check(blueprint.joints[0].servoStiffness > 0.0, "servo joint compiles positive stiffness");
     check(blueprint.joints[0].servoGravityCompensation > 0.0,
       "modeled servo joint enables native substep gravity compensation");
-    var space = SimulationSpace.create(SimulationSpace.DETERMINISTIC, 0.01);
-    var simulation = Simulation.inSpace(space);
+    final space = SimulationSpace.create(SimulationSpace.DETERMINISTIC, 0.01);
+    final simulation = Simulation.inSpace(space);
     defer {
       simulation.dispose();
       space.dispose();
     }
-    var runtime = simulation.addRobot(blueprint);
+    final runtime = simulation.addRobot(blueprint);
     check(ServoGravityFeedforward.of(simulation, 0, runtime, model, blueprint) == null,
       "joints with native servoGravityCompensation > 0 must not receive duplicate Haxe feedforward");
     blueprint.joints[0].servoGravityCompensation = 0.0;
@@ -83,12 +83,12 @@ class FidelityPreviewTests {
 
   public static function run():Void {
     checkServoGravityFeedforwardGuard();
-    var limits = new ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(0));
+    final limits = ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(0));
     limits.position(0, -1, 1);
     limits.velocity(0, 1);
     limits.acceleration(0, 10);
     limits.jerk(0, 1000);
-    var compiler = new ProgramCompiler(new JointKinematics(1),
+    final compiler = ProgramCompiler(JointKinematics(1),
       limits,
       "preview",
       [1],
@@ -96,38 +96,38 @@ class FidelityPreviewTests {
       [1000],
       ["test"],
       StartTolerances.uniform(1, 1e-9, 1e-8, 1e-7));
-    var program = new MotionProgram([
-      MotionOp.MoveJ(MoveTarget.JointTarget([0.1]), new MotionOptions(), Blend.ExactStop),
+    final program = MotionProgram([
+      MotionOp.MoveJ(MoveTarget.JointTarget([0.1]), MotionOptions(), Blend.ExactStop),
       MotionOp.WaitInput("ready", Equals(motionkit.event.EventValue.Digital(true)), 10.0),
-      MotionOp.MoveJ(MoveTarget.JointTarget([0.2]), new MotionOptions(), Blend.ExactStop)
+      MotionOp.MoveJ(MoveTarget.JointTarget([0.2]), MotionOptions(), Blend.ExactStop)
     ]);
     var posed = [0.0];
-    var cursor = new KinematicPreview(compiler, program, [0], positions -> posed = positions);
+    final cursor = KinematicPreview(compiler, program, [0], positions -> posed = positions);
     {
       defer cursor.dispose();
       cursor.seek(0.05);
       until(cursor, () -> !cursor.playing);
       check(Math.abs(cursor.time - 0.05) < 1e-9, "seek lands at the requested plan clock");
-      var earlier = posed[0];
+      final earlier = posed[0];
       check(earlier > 0 && earlier < 0.1, "preview uses a polynomial interior sample");
       cursor.resume();
       until(cursor, () -> cursor.barrier != null);
       check(!cursor.completed && Math.abs(posed[0] - 0.1) < 1e-9, "input wait blocks at the stopped endpoint");
-      var waited = cursor.time;
+      final waited = cursor.time;
       cursor.resume();
       cursor.pump();
       check(cursor.time == waited, "resume cannot manufacture input evidence");
       cursor.assumeInput();
       until(cursor, () -> cursor.completed);
       check(Math.abs(posed[0] - 0.2) < 1e-9, "explicit geometry assumption releases the next motion");
-      var duration = cursor.time;
+      final duration = cursor.time;
       cursor.seek(0);
       check(cursor.time == 0 && posed[0] == 0, "backward scrub restores the authored reference");
       cursor.seek(0.05);
       until(cursor, () -> !cursor.playing);
       check(posed[0] == earlier, "backward replay preserves the exact polynomial sample");
       check(cursor.furthest == duration, "scrubbing retains only a scalar range, not plan history");
-      var destination = duration - 0.01;
+      final destination = duration - 0.01;
       cursor.seek(destination);
       until(cursor, () -> cursor.barrier != null);
       cursor.assumeInput();
@@ -140,7 +140,7 @@ class FidelityPreviewTests {
     }
     cursor.dispose();
     var samples:Array<String> = [];
-    var material = new KinematicPreview(compiler, program, [0], _ -> {}, sample -> samples.push(CanonicalJson.write({
+    final material = KinematicPreview(compiler, program, [0], _ -> {}, sample -> samples.push(CanonicalJson.write({
       time: Int64.toStr(sample.timeNs),
       elapsed: Int64.toStr(sample.elapsedNs),
       q: sample.state.positions
@@ -149,7 +149,7 @@ class FidelityPreviewTests {
       defer material.dispose();
       material.seek(0.053);
       until(material, () -> !material.playing);
-      var direct = samples.join(";");
+      final direct = samples.join(";");
       material.seek(0);
       for (time in [0.011, 0.037, 0.053]) {
         material.seek(time);
@@ -157,24 +157,24 @@ class FidelityPreviewTests {
       }
       check(samples.join(";") == direct, "material clocks and polynomial samples do not depend on forward scrub stops");
     }
-    var world = new robotkit.world.RobotWorld();
-    var simulation = new app.simulation.ApplicationSimulation(world, app.simulation.ApplicationSimulation.MUJOCO);
+    final world = robotkit.world.RobotWorld();
+    final simulation = app.simulation.ApplicationSimulation(world, app.simulation.ApplicationSimulation.MUJOCO);
     check(simulation.fidelityLabel() == "Physical", "default simulation remains physical");
     simulation.setFidelity(SimulationFidelity.Ideal);
-    var candidate = simulation.preparationTarget();
+    final candidate = simulation.preparationTarget();
     check(candidate.fidelity == SimulationFidelity.Ideal, "background preparation carries selected fidelity");
     candidate.dispose();
-    var configuration = new app.simulation.SensorConfiguration();
-    var scene = new app.ui.EditorScene([]);
+    final configuration = app.simulation.SensorConfiguration();
+    final scene = app.ui.EditorScene([]);
     check(simulation.rebuild(configuration, scene), "Ideal application build: " + simulation.error);
-    var ideal = simulation.activeSession();
+    final ideal = simulation.activeSession();
     if (ideal == null) throw "Ideal application build installed no session";
     check(ideal.fidelity == SimulationFidelity.Ideal, "application construction passes Ideal to the backend");
     simulation.setFidelity(SimulationFidelity.Physical);
     check(simulation.pending(configuration, scene) && simulation.fidelityLabel() == "Ideal",
       "pending Physical selection cannot relabel the active Ideal session");
     check(simulation.rebuild(configuration, scene), "Physical application rebuild: " + simulation.error);
-    var physical = simulation.activeSession();
+    final physical = simulation.activeSession();
     if (physical == null) throw "Physical rebuild installed no session";
     check(physical.fidelity == SimulationFidelity.Physical, "a fidelity change rebuilds the actual world");
     simulation.clear();

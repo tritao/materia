@@ -13,7 +13,7 @@ class StartTolerances {
   }
 
   public static function uniform(count:Int, position:Float, velocity:Float, acceleration:Float):StartTolerances {
-    return new StartTolerances([for (_ in 0...count) position],
+    return StartTolerances([for (_ in 0...count) position],
       [for (_ in 0...count) velocity],
       [for (_ in 0...count) acceleration]);
   }

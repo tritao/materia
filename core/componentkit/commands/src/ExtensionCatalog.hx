@@ -50,9 +50,9 @@ interface MateriaExtension {
  */
 class ExtensionCatalog {
   final extensions:Array<MateriaExtension> = [];
-  final byId = new Map<String, MateriaExtension>();
+  final byId = Map<String, MateriaExtension>();
 
-  static final sharedBuiltin:ExtensionCatalog = new ExtensionCatalog();
+  static final sharedBuiltin:ExtensionCatalog = ExtensionCatalog();
 
   public function new() {}
 

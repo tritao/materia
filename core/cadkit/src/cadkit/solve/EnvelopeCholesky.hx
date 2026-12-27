@@ -13,8 +13,8 @@ class EnvelopeCholesky {
     vertex's row (`position`) and each row's first nonzero column (`first`).
    */
   public static function order(neighbours:Array<Array<Int>>):{position:Array<Int>, first:Array<Int>} {
-    var k = neighbours.length;
-    var order:Array<Int> = [], visited = [for (_ in 0...k) false];
+    final k = neighbours.length;
+    final order:Array<Int> = [], visited = [for (_ in 0...k) false];
     while (order.length < k) {
       // Start each component from a vertex of least degree.
       var start = -1;
@@ -25,8 +25,8 @@ class EnvelopeCholesky {
       var head = order.length;
       order.push(start);
       while (head < order.length) {
-        var v = order[head++];
-        var next = [for (w in neighbours[v]) if (!visited[w]) w];
+        final v = order[head++];
+        final next = [for (w in neighbours[v]) if (!visited[w]) w];
         next.sort((a, b) -> neighbours[a].length - neighbours[b].length);
         for (w in next) {
           visited[w] = true;
@@ -35,12 +35,12 @@ class EnvelopeCholesky {
       }
     }
     order.reverse();
-    var position = [for (_ in 0...k) 0];
+    final position = [for (_ in 0...k) 0];
     for (row in 0...k) position[order[row]] = row;
-    var first = [for (row in 0...k) row];
+    final first = [for (row in 0...k) row];
     for (v in 0...k) {
       for (w in neighbours[v]) {
-        var row = position[v], column = position[w];
+        final row = position[v], column = position[w];
         if (column < first[row]) first[row] = column;
       }
     }
@@ -58,10 +58,10 @@ class EnvelopeCholesky {
    */
   public static function factor(envelope:Array<Array<Float>>, first:Array<Int>, ?pivots:Array<Float>):Bool {
     for (row in 0...envelope.length) {
-      var rowFirst = first[row];
+      final rowFirst = first[row];
       for (column in rowFirst...(row + 1)) {
         var sum = envelope[row][column - rowFirst];
-        var from = rowFirst > first[column] ? rowFirst : first[column];
+        final from = rowFirst > first[column] ? rowFirst : first[column];
         for (k in from...column) sum -= envelope[row][k - rowFirst] * envelope[column][k - first[column]];
         if (column == row) {
           if (!(sum > 0)) return false;
@@ -77,15 +77,17 @@ class EnvelopeCholesky {
 
   /** Solves L Lᵀ y = b for a factored envelope, in its own (RCM) order. */
   public static function solve(envelope:Array<Array<Float>>, first:Array<Int>, b:Array<Float>):Array<Float> {
-    var k = envelope.length, y = b.copy();
+    final k = envelope.length;
+    final y = b.copy();
     for (row in 0...k) {
-      var sum = y[row], rowFirst = first[row];
+      var sum = y[row];
+      final rowFirst = first[row];
       for (column in rowFirst...row) sum -= envelope[row][column - rowFirst] * y[column];
       y[row] = sum / envelope[row][row - rowFirst];
     }
     var row = k - 1;
     while (row >= 0) {
-      var rowFirst = first[row];
+      final rowFirst = first[row];
       y[row] /= envelope[row][row - rowFirst];
       for (column in rowFirst...row) y[column] -= envelope[row][column - rowFirst] * y[row];
       row--;

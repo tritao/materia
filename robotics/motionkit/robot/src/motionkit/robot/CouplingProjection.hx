@@ -26,9 +26,9 @@ class CouplingProjection {
    */
   public static function of(terms:Array<{leader:Int,
     follower:Int, ratio:Float, offset:Float}>, jointCount:Int):CouplingProjection {
-    var result = new CouplingProjection();
-    var pending = terms.copy();
-    var ordered:Array<{leader:Int, follower:Int, ratio:Float, offset:Float}> = [];
+    final result = CouplingProjection();
+    final pending = terms.copy();
+    final ordered:Array<{leader:Int, follower:Int, ratio:Float, offset:Float}> = [];
     while (pending.length > 0) {
       var next = -1;
       for (index in 0...pending.length) {
@@ -45,7 +45,7 @@ class CouplingProjection {
       ordered.push(pending.splice(next, 1)[0]);
     }
     // A follower is complete once its last term is placed, which is after every leader is.
-    var remaining = [for (_ in 0...jointCount) 0];
+    final remaining = [for (_ in 0...jointCount) 0];
     for (term in ordered) remaining[term.follower]++;
     for (term in ordered) {
       if (--remaining[term.follower] == 0) result.followers.push(term.follower);
@@ -76,15 +76,16 @@ class CouplingProjection {
     var ratio:Null<Float> = null;
     for (root in 0...jointCount) {
       if (followers.contains(root)) continue;
-      var rates = [for (_ in 0...jointCount) 0.0];
+      final rates = [for (_ in 0...jointCount) 0.0];
       rates[root] = 1.0;
       complete(rates, false);
-      var from = rates[source], to = rates[target];
+      final from = rates[source];
+      final to = rates[target];
       if (from == 0.0) {
         if (to != 0.0) return null;
         continue;
       }
-      var candidate = to / from;
+      final candidate = to / from;
       if (!Math.isFinite(candidate) || candidate == 0.0) return null;
       if (ratio == null) ratio = candidate;
       else if (Math.abs(candidate - ratio) > 1e-10 * Math.max(Math.abs(candidate), Math.abs(ratio))) return null;
@@ -94,7 +95,7 @@ class CouplingProjection {
 
   /** The terms of `follower` as (leader, ratio, offset), in the order they are summed. */
   public function termsOf(follower:Int):Array<{leader:Int, ratio:Float, offset:Float}> {
-    var result = [];
+    final result = [];
     for (at in 0...termFollowers.length) {
       if (termFollowers[at] == follower) {
         result.push({
@@ -111,7 +112,8 @@ class CouplingProjection {
   public function complete(q:Array<Float>, positions:Bool = true):Void {
     var at = 0;
     while (at < termFollowers.length) {
-      var follower = termFollowers[at], sum = 0.0;
+      final follower = termFollowers[at];
+      var sum = 0.0;
       while (at < termFollowers.length && termFollowers[at] == follower) {
         sum += termRatios[at] * q[termLeaders[at]] + (positions ? termOffsets[at] : 0.0);
         at++;
@@ -124,7 +126,8 @@ class CouplingProjection {
   public function addLimits(limits:Array<Float>):Void {
     var at = 0;
     while (at < termFollowers.length) {
-      var follower = termFollowers[at], sum = 0.0;
+      final follower = termFollowers[at];
+      var sum = 0.0;
       while (at < termFollowers.length && termFollowers[at] == follower) {
         sum += Math.abs(termRatios[at]) * limits[termLeaders[at]];
         at++;

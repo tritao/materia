@@ -19,40 +19,41 @@ class UIKitGizmoTests {
     check(failed, "Expected adapter rejection");
   }
   static function main():Void {
-    var fonts = FontCollection.create(), overlay = new TransformGizmoOverlay(fonts);
-    var camera = new GizmoCamera(new Vec3(10, 10, 10), new Vec3(0, 0, 0), new Vec3(0, 0, 1), 800, 600);
+    final fonts = FontCollection.create();
+    final overlay = TransformGizmoOverlay(fonts);
+    final camera = GizmoCamera(Vec3(10, 10, 10), Vec3(0, 0, 0), Vec3(0, 0, 1), 800, 600);
     for (tool in [Move, Rotate, Scale]) {
-      var key = '$tool';
-      overlay.layout(key, tool, camera, new Vec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
+      final key = '$tool';
+      overlay.layout(key, tool, camera, Vec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
       check(overlay.valid(key) && !overlay.valid("stale"), "Adapter admitted a stale generation");
-      var shapes = overlay.shapes();
+      final shapes = overlay.shapes();
       check(shapes.length > 0, "Missing adapter shapes");
       shapes.pop();
       check(overlay.shapes().length > shapes.length, "Adapter leaked shapes");
       overlay.hover = "X";
-      overlay.layout(key, tool, camera, new Vec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
+      overlay.layout(key, tool, camera, Vec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
       check(overlay.hover == "X", "Repaint discarded hover");
-      overlay.layout(key + "new", tool, camera, new Vec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
+      overlay.layout(key + "new", tool, camera, Vec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
       check(overlay.hover == null, "New generation retained stale hover");
       overlay.invalidateSize(800.25, 600.25);
       check(overlay.valid(key + "new"), "Subpixel layout noise invalidated adapter");
       overlay.invalidateSize(801, 600);
       check(!overlay.valid(key + "new") && overlay.shapes().length == 0, "Resize retained stale geometry");
     }
-    var capture = new GizmoPointerCapture(),
-      event = new UiEvent(UiEventKind.PointerDown,
-        new NodeId(1),
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        haxeon.ui.core.UiEvent.UiModifier.empty(),
-        null,
-        null,
-        0,
-        7);
+    final capture = GizmoPointerCapture();
+    final event = UiEvent(UiEventKind.PointerDown,
+      NodeId(1),
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      haxeon.ui.core.UiEvent.UiModifier.empty(),
+      null,
+      null,
+      0,
+      7);
     capture.begin(event, "selected/revision/camera", 800, 600);
     check(capture.pointer == 7 && event.pointerCaptureTarget != null && event.pointerNativeCaptureRequested,
       "Capture did not use UIKit event routing");

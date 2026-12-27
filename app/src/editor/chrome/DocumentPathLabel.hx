@@ -11,20 +11,18 @@ import haxeon.ui.widgets.text.Text;
 
 /** The document's path in the file bar's remaining width, shortened in the middle; a shortened one shows whole on hover. */
 struct DocumentPathLabel implements View {
-  final value:String;
   final label:MiddleEllipsisText;
 
-  public function new(value:String) {
-    this.value = value;
-    label = new MiddleEllipsisText(value, true, TextStyleOverride.text(Length.px(12)));
+  public function new(final value:String) {
+    label = MiddleEllipsisText(value, true, TextStyleOverride.text(Length.px(12)));
   }
 
   public static function documentPath(session:app.project.ProjectDocumentSession):String {
-    var path = session.path ?? session.projectReference;
+    final path = session.path ?? session.projectReference;
     return (path ?? "Untitled") + (session.isDirty() ? " *" : "");
   }
 
   public function build(context:BuildContext):ViewRoot
-    return new Tooltip(label, new Text(value), fillAnchor: true, onlyWhenTruncated: true)
+    return Tooltip(label, Text(value), fillAnchor: true, onlyWhenTruncated: true)
       .build(context);
 }

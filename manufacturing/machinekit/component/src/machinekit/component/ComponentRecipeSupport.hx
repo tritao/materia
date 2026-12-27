@@ -24,7 +24,8 @@ class ComponentRecipeSupport {
   public static function resolve(parameters:ReadonlyArray<ComponentParameter>,
       ?overrides:ComponentValues,
       allowMaterial:Bool = true):ComponentValues {
-    final result = new ComponentValues(), names:Map<String, Bool> = [];
+    final result = ComponentValues();
+    final names:Map<String, Bool> = [];
     for (parameter in parameters) {
       if (names.exists(parameter.name)) throw 'Duplicate component input "${parameter.name}"';
       names.set(parameter.name, true);
@@ -63,7 +64,7 @@ class ComponentRecipeSupport {
 
   /** A quantity whose engineering unit travels with its recipe schema. */
   public static function quantity(name:String,
-      value:Float, unit:String, minimum:Float = 0):ComponentParameter return new ComponentParameter(name,
+      value:Float, unit:String, minimum:Float = 0):ComponentParameter return ComponentParameter(name,
     Scalar,
     Number(value),
     unit,
@@ -74,70 +75,70 @@ class ComponentRecipeSupport {
    * of 0, as Haxe gives a default to a null argument.
    */
   public static function signedQuantity(name:String, value:Float, unit:String):ComponentParameter
-    return new ComponentParameter(name, Scalar, Number(value), unit, null);
+    return ComponentParameter(name, Scalar, Number(value), unit, null);
 
-  public static function length(name:String, value:Float):ComponentParameter return new ComponentParameter(name,
+  public static function length(name:String, value:Float):ComponentParameter return ComponentParameter(name,
     Length,
     Number(value),
     "mm",
     0);
 
   public static function scalar(name:String,
-      value:Float, ?minimum:Float, ?maximum:Float):ComponentParameter return new ComponentParameter(name,
+      value:Float, ?minimum:Float, ?maximum:Float):ComponentParameter return ComponentParameter(name,
     Scalar,
     Number(value),
     "1",
     minimum,
     maximum);
 
-  public static function flag(name:String, value:Bool):ComponentParameter return new ComponentParameter(name,
+  public static function flag(name:String, value:Bool):ComponentParameter return ComponentParameter(name,
     Bool,
     Boolean(value));
 
-  public static function toolDepth(value:Float):ComponentParameter return new ComponentParameter("depth",
+  public static function toolDepth(value:Float):ComponentParameter return ComponentParameter("depth",
     Length,
     Number(value),
     "mm",
     0.001);
 
-  public static function count(name:String, value:Int):ComponentParameter return new ComponentParameter(name,
+  public static function count(name:String, value:Int):ComponentParameter return ComponentParameter(name,
     Count,
     Integer(value),
     null,
     0);
 
-  public static function text(name:String, value:String):ComponentParameter return new ComponentParameter(name,
+  public static function text(name:String, value:String):ComponentParameter return ComponentParameter(name,
     Text,
     Token(value));
 
   /** A text input with no default: a recipe that has one is only made from given values. */
-  public static function requiredText(name:String):ComponentParameter return new ComponentParameter(name, Text, Unset);
+  public static function requiredText(name:String):ComponentParameter return ComponentParameter(name, Text, Unset);
 
   public static function requiredChoice(name:String,
-      options:Array<String>):ComponentParameter return new ComponentParameter(name,
+      options:Array<String>):ComponentParameter return ComponentParameter(name,
     Choice(options),
     Unset);
 
   public static function choice(name:String,
-      options:ReadonlyArray<String>, value:String):ComponentParameter return new ComponentParameter(name,
+      options:ReadonlyArray<String>, value:String):ComponentParameter return ComponentParameter(name,
     Choice(options),
     Token(value));
 
   public static function catalog(name:String,
-      index:CatalogIndex, value:String):ComponentParameter return new ComponentParameter(name,
+      index:CatalogIndex, value:String):ComponentParameter return ComponentParameter(name,
     CatalogDesignation(index),
     Token(value));
 
-  public static function optionalScalar(name:String):ComponentParameter return new ComponentParameter(name,
+  public static function optionalScalar(name:String):ComponentParameter return ComponentParameter(name,
     Optional(Scalar),
     Unset);
 
-  public static function optionalLength(name:String):ComponentParameter return new ComponentParameter(name,
+  public static function optionalLength(name:String):ComponentParameter return ComponentParameter(name,
     Optional(Length),
     Unset,
     "mm");
 
-  public static function optionalText(name:String):ComponentParameter return new ComponentParameter(name,
+  public static function optionalText(name:String):ComponentParameter return ComponentParameter(name,
     Optional(Text),
     Unset);
 
@@ -183,7 +184,7 @@ class ComponentRecipeSupport {
     return [for (p in points) {
       final obj = p.asObject();
       if (obj == null) throw "Route point must be an object";
-      new Vector(obj.number("x") ?? 0.0, obj.number("y") ?? 0.0, obj.number("z") ?? 0.0);
+      Vector(obj.number("x") ?? 0.0, obj.number("y") ?? 0.0, obj.number("z") ?? 0.0);
     }];
   }
 

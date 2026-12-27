@@ -42,12 +42,12 @@ class SceneCadFeatures {
       return scene.part?.rolledBack == false && scene.part?.editingFeature == false
         && scene.part?.flatFacePicked == true;
     }
-    var face = scene.selectedCadFace;
+    final face = scene.selectedCadFace;
     if (scene.activeSketchEdit != null || face == null || scene.selectedCadFaceIndex < 0) return false;
-    var item = scene.object(scene.selectedId);
+    final item = scene.object(scene.selectedId);
     if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
-    var output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
-    var shape = output?.currentShape();
+    final output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
+    final shape = output?.currentShape();
     return face.surfaceKind() == CadKit.SurfaceKind.Plane
       && shape != null && shape.subshapeCount(CadKit.ShapeKind.Solid) > 0;
   }
@@ -56,18 +56,18 @@ class SceneCadFeatures {
     if (!canCreateFaceSketch(scene)) return false;
     final project = scene.part;
     if (project != null) return project.beginFaceSketch(scene.pickedFace?.index ?? -1);
-    var face = scene.selectedCadFace;
+    final face = scene.selectedCadFace;
     if (face == null) return false;
-    var id = scene.selectedId;
-    var session = scene.requireCadSession(id);
-    var support = session.document.outputFeatureOrNull();
+    final id = scene.selectedId;
+    final session = scene.requireCadSession(id);
+    final support = session.document.outputFeatureOrNull();
     if (support == null) return false;
-    var supportShape = support.currentShape();
+    final supportShape = support.currentShape();
     if (supportShape == null) return false;
-    var normal = Vector.fromNative(face.faceNormal()).normalized();
-    var xDirection = cadkit.sketch.FaceWorkplane.xForNormal(normal);
-    var fallback = cadkit.sketch.FaceWorkplane.selectionForFace(supportShape, face, normal);
-    var feature = new ConstrainedSketchFeature(SketchEditController.starterSketch(6),
+    final normal = Vector.fromNative(face.faceNormal()).normalized();
+    final xDirection = cadkit.sketch.FaceWorkplane.xForNormal(normal);
+    final fallback = cadkit.sketch.FaceWorkplane.selectionForFace(supportShape, face, normal);
+    final feature = ConstrainedSketchFeature(SketchEditController.starterSketch(6),
       support,
       fallback,
       xDirection,
@@ -75,7 +75,7 @@ class SceneCadFeatures {
       false,
       face);
     if (!addCadFeature(scene, id, "Create face sketch", feature, false)) return false;
-    var featureIndex = selectCadFeature(scene, id, feature);
+    final featureIndex = selectCadFeature(scene, id, feature);
     scene.clearSelectedCadFace();
     scene.openCadSketch(id, session.beginSketchEdit(featureIndex), feature.workplane());
     scene.refreshSelectionRevision();
@@ -94,13 +94,13 @@ class SceneCadFeatures {
       final kFactor = stock.kFactors != null ? stock.kFactors.at(1.0) : 0.4;
       return switch part.addSheetBase(stock.thickness, stock.id, kFactor) {
         case Ok(ok): ok;
-        case Err(reason): throw new Exception(reason);
+        case Err(reason): throw Exception(reason);
       };
     }
     if (!canCreateExtrusion(scene)) return false;
-    var source = scene.selectedCadFeature(scene.selectedId) as? ConstrainedSketchFeature;
+    final source = scene.selectedCadFeature(scene.selectedId) as? ConstrainedSketchFeature;
     if (source == null) return false;
-    var feature = new SheetBaseFeature(source, stock);
+    final feature = SheetBaseFeature(source, stock);
     if (!addCadFeature(scene, scene.selectedId, CREATE_SHEET_BASE, feature)) return false;
     selectCadFeature(scene, scene.selectedId, feature);
     scene.refreshSelectionRevision();
@@ -119,7 +119,7 @@ class SceneCadFeatures {
     final item = scene.requiredObject(scene.selectedId);
     var rotation:Null<Array<Float>> = item.rotation;
     if (rotation != null && rotation.length != 4) rotation = null;
-    return new SketchSpace(base.source.workplane(), base.source.sketch().units, null, rotation).worldNormal();
+    return SketchSpace(base.source.workplane(), base.source.sketch().units, null, rotation).worldNormal();
   }
 
   public static function selectedSheetFeature(scene:EditorScene):Null<SheetFeature> {
@@ -132,7 +132,7 @@ class SceneCadFeatures {
       || !EditorScene.isCadKind(scene.requiredObject(scene.selectedId).kind)) {
       return null;
     }
-    var feature = scene.selectedCadFeature(scene.selectedId) as? SheetFeature;
+    final feature = scene.selectedCadFeature(scene.selectedId) as? SheetFeature;
     return feature != null && feature.active ? feature : null;
   }
 
@@ -178,14 +178,14 @@ class SceneCadFeatures {
     if (part != null) {
       return switch part.addSheetFlange(length.value, Radians.of(angle.value).toDegrees().value, radius.value) {
         case Ok(ok): ok;
-        case Err(reason): throw new Exception(reason);
+        case Err(reason): throw Exception(reason);
       };
     }
-    var source = selectedSheetFeature(scene);
-    var face = scene.selectedCadFace;
+    final source = selectedSheetFeature(scene);
+    final face = scene.selectedCadFace;
     if (source == null || face == null) return false;
-    var edge = cadkit.sheetmetal.SheetEdgeReference.fromFace(source.sheet(), face);
-    var feature = new SheetEdgeFlangeFeature(source, [edge], length.value, angle.value, radius.value);
+    final edge = cadkit.sheetmetal.SheetEdgeReference.fromFace(source.sheet(), face);
+    final feature = SheetEdgeFlangeFeature(source, [edge], length.value, angle.value, radius.value);
     if (!addCadFeature(scene, scene.selectedId, "Create sheet flange", feature)) return false;
     selectCadFeature(scene, scene.selectedId, feature);
     scene.clearSelectedCadFace();
@@ -196,7 +196,7 @@ class SceneCadFeatures {
   public static function selectedSheetFlatPattern(scene:EditorScene):FlatPattern {
     final part = scene.part;
     if (part != null) return part.sheetFlatPattern() ?? throw "Select a sheet feature";
-    var feature = selectedSheetFeature(scene);
+    final feature = selectedSheetFeature(scene);
     if (feature == null) throw "Select a sheet feature";
     return scene.requireCadSession(scene.selectedId).sheetFlatPattern(feature);
   }
@@ -221,7 +221,7 @@ class SceneCadFeatures {
   public static function exportSelectedSheet(scene:EditorScene, path:String, svg:Bool = false):Void
     switch saveDrawing(selectedSheetDrawing(scene), path, svg) {
       case Ok():
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
     }
 
   /** The selected sheet's flat drawing: plain lines, arcs and text of its own, which no edit of the part changes. */
@@ -237,18 +237,18 @@ class SceneCadFeatures {
 
   public static function canCreateExtrusion(scene:EditorScene):Bool {
     if (scene.activeSketchEdit != null) return false;
-    var item = scene.object(scene.selectedId);
+    final item = scene.object(scene.selectedId);
     if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
-    var feature = scene.selectedCadFeature(scene.selectedId);
+    final feature = scene.selectedCadFeature(scene.selectedId);
     return feature != null && feature.active && feature.currentShape() != null && (feature is ConstrainedSketchFeature);
   }
 
   public static function createExtrusion(scene:EditorScene):Bool {
     if (!canCreateExtrusion(scene)) return false;
-    var id = scene.selectedId;
-    var source = scene.selectedCadFeature(id);
+    final id = scene.selectedId;
+    final source = scene.selectedCadFeature(id);
     if (source == null) return false;
-    var feature = ExtrudeFeature.along(source, 10, Vector.Z());
+    final feature = ExtrudeFeature.along(source, 10, Vector.Z());
     if (!addCadFeature(scene, id, "Create extrusion", feature)) return false;
     selectCadFeature(scene, id, feature);
     scene.refreshSelectionRevision();
@@ -256,22 +256,22 @@ class SceneCadFeatures {
   }
 
   public static function setExtrusionDepth(scene:EditorScene, id:String, featureId:Int, depth:Float):Void {
-    var session = scene.requireCadSession(id);
-    var feature = session.document.featureById(featureId) as? ExtrudeFeature
-      ?? throw new Exception("selected extrusion is no longer available");
+    final session = scene.requireCadSession(id);
+    final feature = session.document.featureById(featureId) as? ExtrudeFeature
+      ?? throw Exception("selected extrusion is no longer available");
     if (feature.amount == null) throw "extrusion has no editable depth parameter";
-    var previous = feature.amount.value;
+    final previous = feature.amount.value;
     if (depth == previous) return;
     if (!Math.isFinite(depth) || depth <= 0) throw "Extrusion depth must be finite and positive";
     scene.applyCadEdit(id, "Edit extrusion depth", owner -> {
-      var current = owner.document.featureById(featureId) as? ExtrudeFeature
-        ?? throw new Exception("selected extrusion is no longer available");
+      final current = owner.document.featureById(featureId) as? ExtrudeFeature
+        ?? throw Exception("selected extrusion is no longer available");
       if (current.amount == null) throw "extrusion has no editable depth parameter";
       current.amount.set(depth);
       owner.document.recompute();
     }, owner -> {
-      var current = owner.document.featureById(featureId) as? ExtrudeFeature
-        ?? throw new Exception("selected extrusion is no longer available");
+      final current = owner.document.featureById(featureId) as? ExtrudeFeature
+        ?? throw Exception("selected extrusion is no longer available");
       if (current.amount == null) throw "extrusion has no editable depth parameter";
       current.amount.set(previous);
       owner.document.recompute();
@@ -280,21 +280,21 @@ class SceneCadFeatures {
 
   public static function canCreatePocket(scene:EditorScene):Bool {
     if (scene.activeSketchEdit != null) return false;
-    var item = scene.object(scene.selectedId);
+    final item = scene.object(scene.selectedId);
     if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
-    var feature = scene.selectedCadFeature(scene.selectedId);
+    final feature = scene.selectedCadFeature(scene.selectedId);
     return feature != null && feature.active && (feature is ConstrainedSketchFeature)
       && feature.supportFaceReference != null && feature.currentShape() != null;
   }
 
   public static function createPocket(scene:EditorScene):Bool {
     if (!canCreatePocket(scene)) return false;
-    var id = scene.selectedId;
-    var sketch = scene.selectedCadFeature(id) as? ConstrainedSketchFeature;
+    final id = scene.selectedId;
+    final sketch = scene.selectedCadFeature(id) as? ConstrainedSketchFeature;
     if (sketch == null) return false;
-    var support = sketch.support;
+    final support = sketch.support;
     if (support == null) return false;
-    var pocket = PocketFeature.throughAll(support, sketch);
+    final pocket = PocketFeature.throughAll(support, sketch);
     if (!addCadFeature(scene, id, "Create pocket", pocket)) return false;
     selectCadFeature(scene, id, pocket);
     scene.refreshSelectionRevision();
@@ -303,25 +303,25 @@ class SceneCadFeatures {
 
   public static function canCreateVerticalFillet(scene:EditorScene):Bool {
     if (scene.activeSketchEdit != null) return false;
-    var item = scene.object(scene.selectedId);
+    final item = scene.object(scene.selectedId);
     if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
-    var output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
-    var shape = output?.currentShape();
+    final output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
+    final shape = output?.currentShape();
     return shape != null && shape.subshapeCount(CadKit.ShapeKind.Solid) > 0 && verticalEdgeCount(shape) > 0;
   }
 
   public static function createVerticalFillet(scene:EditorScene, radius:Float = 0.5):Bool {
     if (!canCreateVerticalFillet(scene)) return false;
     if (!Math.isFinite(radius) || radius <= 0) throw "Fillet radius must be finite and positive";
-    var session = scene.requireCadSession(scene.selectedId);
-    var source = session.document.outputFeatureOrNull();
-    var sourceShape = source?.currentShape();
+    final session = scene.requireCadSession(scene.selectedId);
+    final source = session.document.outputFeatureOrNull();
+    final sourceShape = source?.currentShape();
     if (source == null || sourceShape == null) return false;
-    var count = verticalEdgeCount(sourceShape);
+    final count = verticalEdgeCount(sourceShape);
     if (count == 0) return false;
-    var query = new SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), count);
-    var feature = new FilletFeature(source, radius, null, null, query);
-    var id = scene.selectedId;
+    final query = SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), count);
+    final feature = FilletFeature(source, radius, null, null, query);
+    final id = scene.selectedId;
     if (!addCadFeature(scene, id, "Fillet vertical edges", feature)) return false;
     selectCadFeature(scene, id, feature);
     scene.refreshSelectionRevision();
@@ -329,20 +329,20 @@ class SceneCadFeatures {
   }
 
   public static function setFilletRadius(scene:EditorScene, id:String, featureId:Int, radius:Float):Void {
-    var session = scene.requireCadSession(id);
-    var feature = session.document.featureById(featureId) as? FilletFeature
-      ?? throw new Exception("selected fillet is no longer available");
-    var previous = feature.radius.value;
+    final session = scene.requireCadSession(id);
+    final feature = session.document.featureById(featureId) as? FilletFeature
+      ?? throw Exception("selected fillet is no longer available");
+    final previous = feature.radius.value;
     if (radius == previous) return;
     if (!Math.isFinite(radius) || radius <= 0) throw "Fillet radius must be finite and positive";
     scene.applyCadEdit(id, "Edit fillet radius", owner -> {
-      var current = owner.document.featureById(featureId) as? FilletFeature
-        ?? throw new Exception("selected fillet is no longer available");
+      final current = owner.document.featureById(featureId) as? FilletFeature
+        ?? throw Exception("selected fillet is no longer available");
       current.radius.set(radius);
       owner.document.recompute();
     }, owner -> {
-      var current = owner.document.featureById(featureId) as? FilletFeature
-        ?? throw new Exception("selected fillet is no longer available");
+      final current = owner.document.featureById(featureId) as? FilletFeature
+        ?? throw Exception("selected fillet is no longer available");
       current.radius.set(previous);
       owner.document.recompute();
     });
@@ -351,10 +351,10 @@ class SceneCadFeatures {
   static function verticalEdgeCount(shape:Shape):Int {
     var count = 0;
     for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-      var edge = shape.subshape(CadKit.ShapeKind.Edge, index);
+      final edge = shape.subshape(CadKit.ShapeKind.Edge, index);
       defer edge.close();
       if (edge.curveKind() == CadKit.CurveKind.Line) {
-        var direction = Vector.fromNative(edge.tangentAt()).normalized();
+        final direction = Vector.fromNative(edge.tangentAt()).normalized();
         if (1.0 - Math.abs(direction.dot(Vector.Z())) <= 0.000001) count++;
       }
     }
@@ -363,10 +363,10 @@ class SceneCadFeatures {
 
   public static function addCadFeature(scene:EditorScene, id:String, label:String, feature:Feature,
       publishAsOutput:Bool = true):Bool {
-    var session = scene.requireCadSession(id);
-    var previousOutput = session.document.outputFeatureOrNull();
+    final session = scene.requireCadSession(id);
+    final previousOutput = session.document.outputFeatureOrNull();
     return scene.applyCadEdit(id, label, owner -> {
-      var transaction = owner.document.beginTransaction();
+      final transaction = owner.document.beginTransaction();
       try {
         if (feature.document == null) {
           _ = owner.document.add(feature);
@@ -382,7 +382,7 @@ class SceneCadFeatures {
         throw error;
       }
     }, owner -> {
-      var transaction = owner.document.beginTransaction();
+      final transaction = owner.document.beginTransaction();
       try {
         owner.document.setFeatureActive(feature, false);
         owner.document.setOutputTracked(previousOutput);
@@ -396,7 +396,7 @@ class SceneCadFeatures {
   }
 
   public static function selectCadFeature(scene:EditorScene, id:String, feature:Feature):Int {
-    var session = scene.requireCadSession(id);
+    final session = scene.requireCadSession(id);
     for (index in 0...session.document.featureCount()) {
       if (session.document.featureAt(index) != feature) continue;
       scene.selection.selectedFeatureKey = id + ":feature:" + index;
@@ -407,19 +407,19 @@ class SceneCadFeatures {
 
   public static function setCadFeatureParameter(scene:EditorScene, id:String, featureId:Int, parameter:String,
       value:Float):Void {
-    var session = scene.requireCadSession(id);
-    var feature = session.document.featureById(featureId);
+    final session = scene.requireCadSession(id);
+    final feature = session.document.featureById(featureId);
     if (feature == null) throw "the feature is no longer available";
-    var previous = feature.parameter(parameter).value;
+    final previous = feature.parameter(parameter).value;
     if (value == previous) return;
     if (!Math.isFinite(value)) throw "Feature parameters must be finite";
     scene.applyCadEdit(id, "Edit " + parameter, owner -> {
-      var current = owner.document.featureById(featureId);
+      final current = owner.document.featureById(featureId);
       if (current == null) throw "the feature is no longer available";
       current.parameter(parameter).set(value);
       owner.document.recompute();
     }, owner -> {
-      var current = owner.document.featureById(featureId);
+      final current = owner.document.featureById(featureId);
       if (current == null) throw "the feature is no longer available";
       current.parameter(parameter).set(previous);
       owner.document.recompute();
@@ -432,59 +432,62 @@ class SceneCadFeatures {
    * shape also shares its faces with the shown part, and meshing that part writes to them.
    */
   public static function exportSelectedCad(scene:EditorScene, path:String):Void {
-    var item = scene.requiredObject(scene.selectedId);
+    final item = scene.requiredObject(scene.selectedId);
     if (!EditorScene.isCadKind(item.kind)) throw "Select a CAD part to export";
     scene.requireCadSession(item.id).model.exportStep(path);
   }
 
   public static function setBracketHoleRadius(scene:EditorScene, id:String, value:Float):Void {
     if (scene.requiredObject(id).kind != "cad-bracket") throw "Object is not a CAD bracket";
-    var model = scene.cadBracketModel(id), before = model.holeRadius();
+    final model = scene.cadBracketModel(id);
+    final before = model.holeRadius();
     if (before == value) return;
     scene.applyCadEdit(id, "Edit bracket hole radius", session -> {
-      var target = session.model as? CadBracketModel ?? throw new Exception("Expected CadBracketModel");
+      final target = session.model as? CadBracketModel ?? throw Exception("Expected CadBracketModel");
       target.setHoleRadius(value);
     }, session -> {
-      var target = session.model as? CadBracketModel ?? throw new Exception("Expected CadBracketModel");
+      final target = session.model as? CadBracketModel ?? throw Exception("Expected CadBracketModel");
       target.setHoleRadius(before);
     });
   }
 
   public static function setBracketWallThickness(scene:EditorScene, id:String, value:Float):Void {
     if (scene.requiredObject(id).kind != "cad-bracket") throw "Object is not a CAD bracket";
-    var model = scene.cadBracketModel(id), before = model.wallThickness(), beforeHoleRadius = model.holeRadius();
+    final model = scene.cadBracketModel(id);
+    final before = model.wallThickness();
+    final beforeHoleRadius = model.holeRadius();
     if (before == value) return;
     scene.applyCadEdit(id, "Edit bracket wall thickness", session -> {
-      var target = session.model as? CadBracketModel ?? throw new Exception("Expected CadBracketModel");
+      final target = session.model as? CadBracketModel ?? throw Exception("Expected CadBracketModel");
       target.setWallThickness(value);
     }, session -> {
-      var target = session.model as? CadBracketModel ?? throw new Exception("Expected CadBracketModel");
+      final target = session.model as? CadBracketModel ?? throw Exception("Expected CadBracketModel");
       target.setWallThickness(before);
       target.setHoleRadius(beforeHoleRadius);
     });
   }
 
   public static function canAddHoleOnSelectedFace(scene:EditorScene):Bool {
-    var item = scene.object(scene.selectedId);
+    final item = scene.object(scene.selectedId);
     return item != null && item.kind == "cad-plate" && scene.selectedCadFaceIndex >= 0;
   }
 
   public static function addHoleOnSelectedFace(scene:EditorScene, diameter:Float = 0.008):Bool {
     if (!canAddHoleOnSelectedFace(scene)) return false;
-    var id = scene.selectedId,
-      faceIndex = scene.selectedCadFaceIndex,
-      x = scene.selectedCadFaceX,
-      y = scene.selectedCadFaceY;
+    final id = scene.selectedId;
+    final faceIndex = scene.selectedCadFaceIndex;
+    final x = scene.selectedCadFaceX;
+    final y = scene.selectedCadFaceY;
     var edit:Null<CadPlateHoleEdit> = null;
     return scene.applyCadEdit(id, "Add through hole", session -> {
-      var model = session.model as? CadPlateModel ?? throw new Exception("Expected CadPlateModel");
-      var currentEdit = edit;
+      final model = session.model as? CadPlateModel ?? throw Exception("Expected CadPlateModel");
+      final currentEdit = edit;
       if (currentEdit == null) edit = model.addThroughHole(faceIndex, x, y, diameter);
       else model.setHoleEditActive(currentEdit, true);
     }, session -> {
-      var currentEdit = edit;
+      final currentEdit = edit;
       if (currentEdit == null) throw "CAD hole edit was not created";
-      var model = session.model as? CadPlateModel ?? throw new Exception("Expected CadPlateModel");
+      final model = session.model as? CadPlateModel ?? throw Exception("Expected CadPlateModel");
       model.setHoleEditActive(currentEdit, false);
     });
   }

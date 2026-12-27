@@ -32,12 +32,16 @@ internal class DeckLayout {
 
   static function create(level:Storey, w:Wall, d:DeckInput, finished:Float,
       assemblies:Map<String, Assembly>):Result<ExteriorDeck, String> {
-    final id = try Plan.identity(d.header), label = d.header.labels[0];
+    final id = try Plan.identity(d.header);
+    final label = d.header.labels[0];
     final framed = d.guard == "glass" || d.guard == "metal";
     final guarded = framed || d.guard == "solid" || (d.guard == "auto" && d.kind == "balcony");
-    final along = try Plan.mm(d.along, id), width = try Plan.mm(d.width, id, true);
-    final depth = try Plan.mm(d.depth, id, true), thick = try Plan.mm(d.thickness, id, true);
-    final drop = try Plan.mm(d.drop, id), t = framed ? 40.0 : try Plan.mm(d.guardThickness, id, true);
+    final along = try Plan.mm(d.along, id);
+    final width = try Plan.mm(d.width, id, true);
+    final depth = try Plan.mm(d.depth, id, true);
+    final thick = try Plan.mm(d.thickness, id, true);
+    final drop = try Plan.mm(d.drop, id);
+    final t = framed ? 40.0 : try Plan.mm(d.guardThickness, id, true);
     final h = try Plan.mm(d.guardHeight, id, true);
     if (along < 0 || along > w.length - width || drop < 0)
       return Err('Deck #$id must fit along its wall and have a nonnegative drop');
@@ -45,8 +49,10 @@ internal class DeckLayout {
     final surface = assemblies.get(d.surface ?? "");
     if (surface != null && surface.wallContribution != "")
       return Err('Choose a layered surface for deck #$id');
-    final top = finished - drop, base = top - (surface?.thickness ?? 0.0);
-    final v = w.vertical, positive = w.face == "east" || w.face == "north";
+    final top = finished - drop;
+    final base = top - (surface?.thickness ?? 0.0);
+    final v = w.vertical;
+    final positive = w.face == "east" || w.face == "north";
     final gap = try Plan.mm(d.wallGap, id);
     final fall = try Plan.mm(d.outwardFall, id);
     final joint = try Plan.mm(d.jointWidth, id);
@@ -70,23 +76,28 @@ internal class DeckLayout {
     final edge = v ? (positive ? w.right() : w.left()) : (positive ? w.top() : w.bottom());
     final origin = (v ? w.y : w.x) * 1.0 + along;
     function point(u:Float, r:Float):Corner {
-      final a = origin + u, b = edge + (positive ? gap + r : -gap - r);
-      return new Corner("", "", v ? b : a, v ? a : b);
+      final a = origin + u;
+      final b = edge + (positive ? gap + r : -gap - r);
+      return Corner("", "", v ? b : a, v ? a : b);
     }
     final parts:Array<PolygonPart> = [];
     function box(suffix:String, title:String, u:Float, r:Float, end:Float, far:Float, z:Float, height:Float,
         ?assembly:Assembly, ?role:String):Void {
-      final a = point(u, r), b = point(end, far);
-      final x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), right = Math.max(a.x, b.x), back = Math.max(a.y, b.y);
+      final a = point(u, r);
+      final b = point(end, far);
+      final x = Math.min(a.x, b.x);
+      final y = Math.min(a.y, b.y);
+      final right = Math.max(a.x, b.x);
+      final back = Math.max(a.y, b.y);
       final path = [
-        new Corner("", "", x, y),
-        new Corner("", "", right, y),
-        new Corner("", "", right, back),
-        new Corner("", "", x, back)
+        Corner("", "", x, y),
+        Corner("", "", right, y),
+        Corner("", "", right, back),
+        Corner("", "", x, back)
       ];
       final slope = positive ? -grade : grade;
       final bottom = z - grade * (positive ? r : far);
-      parts.push(new PolygonPart(id + suffix, label + title, true, path, bottom, height, path[0], path[1], 0,
+      parts.push(PolygonPart(id + suffix, label + title, true, path, bottom, height, path[0], path[1], 0,
         assembly:, slopeX: v ? slope : 0, slopeY: v ? 0 : slope, role: role ?? ""));
     }
     box("", "", 0, 0, width, depth, base - thick, thick);
@@ -127,7 +138,8 @@ internal class DeckLayout {
           function member(role:String, index:String, start:Float, end:Float, size:Float, z:Float, height:Float):Void {
             final key = ":derived:guard-" + role + "-" + side + "-" + index;
             final title = " / " + side + " " + role + " " + index;
-            final lo = cross + (t - size) / 2, hi = lo + size;
+            final lo = cross + (t - size) / 2;
+            final hi = lo + size;
             if (front) box(key, title, start, lo, end, hi, z, height);
             else box(key, title, lo, start, hi, end, z, height);
           }
@@ -135,7 +147,8 @@ internal class DeckLayout {
             final x = i * pitch;
             if (!front || (i > 0 && i < bays)) member("post", "" + i, x, x + t, t, top, h - t);
             if (i == bays) continue;
-            final left = x + t, right = (i + 1) * pitch;
+            final left = x + t;
+            final right = (i + 1) * pitch;
             if (glass) {
               member("glass", "" + i, left + 5, right - 5, 12, top + 60, h - t - 65);
             }
@@ -154,10 +167,11 @@ internal class DeckLayout {
         run("front", true, depth - t, width);
       }
     }
-    final a = parts[0].path[0], b = parts[0].path[2];
+    final a = parts[0].path[0];
+    final b = parts[0].path[2];
     if (a.x < -2147483647 || a.y < -2147483647 || b.x > 2147483647 || b.y > 2147483647)
       return Err('Deck #$id exceeds plan coordinate range');
-    final deck = new ExteriorDeck(id, label, d.kind, w.id, a.x, a.y, b.x, b.y, top,
+    final deck = ExteriorDeck(id, label, d.kind, w.id, a.x, a.y, b.x, b.y, top,
       guarded ? width + 2.0 * (depth - t) : 0, parts, fall, joint, gap);
     for (other in level.decks) {
       if (deck.overlaps(other.west, other.south, other.east, other.north))

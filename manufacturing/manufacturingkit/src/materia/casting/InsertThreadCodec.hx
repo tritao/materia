@@ -7,10 +7,10 @@ import materia.casting.InsertHole.InsertThreadProfile;
 /** Shared nominal thread encoding for source bores and real external screws. */
 class InsertThreadCodec {
   public static function snapshot(t:std.json.JsonValue):InsertThread {
-    var obj = CastingRecordCodec.requireObject(t, "insert thread");
+    final obj = CastingRecordCodec.requireObject(t, "insert thread");
     CastingRecordCodec.jsonFields(obj,
       ["designation", "majorDiameter", "pitch", "starts", "hand", "internal", "toleranceClass", "profile"]);
-    var hand = switch CastingRecordCodec.jsonString(obj, "hand") {
+    final hand = switch CastingRecordCodec.jsonString(obj, "hand") {
       case "right":
         Right;
       case "left":
@@ -18,7 +18,7 @@ class InsertThreadCodec {
       default:
         throw "Invalid thread hand";
     };
-    var profile = switch CastingRecordCodec.jsonString(obj, "profile") {
+    final profile = switch CastingRecordCodec.jsonString(obj, "profile") {
       case "metric":
         Metric;
       case "trapezoidal":
@@ -30,10 +30,10 @@ class InsertThreadCodec {
       default:
         throw "Invalid thread profile";
     };
-    var starts = CastingRecordCodec.jsonNumber(obj, "starts");
-    var internal = CastingRecordCodec.jsonOptionalBool(obj, "internal");
+    final starts = CastingRecordCodec.jsonNumber(obj, "starts");
+    final internal = CastingRecordCodec.jsonOptionalBool(obj, "internal");
     if (starts != Math.floor(starts) || internal == null) throw "Invalid thread specification";
-    var thread:InsertThread = {
+    final thread:InsertThread = {
       designation: CastingRecordCodec.jsonString(obj, "designation"),
       majorDiameter: CastingRecordCodec.jsonNumber(obj, "majorDiameter"),
       pitch: CastingRecordCodec.jsonNumber(obj, "pitch"),

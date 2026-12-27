@@ -42,19 +42,26 @@ class LevenbergMarquardt {
       || !Math.isFinite(translationScale)) {
       throw "Levenberg-Marquardt settings must be finite and positive";
     }
-    var work = workspace ?? new SolverWorkspace();
+    final work = workspace ?? SolverWorkspace();
     work.prepare(problem);
-    var rows = problem.rowCount();
-    var active = problem.layout().dofs;
-    var dofCount = active.length;
+    final rows = problem.rowCount();
+    final active = problem.layout().dofs;
+    final dofCount = active.length;
     // Columns: the active DOFs, then any moving roots' twist components.
-    var count = problem.layout().width;
-    var scales = work.scales, residual = work.residual, jacobian = work.jacobian, scaled = work.scaled;
-    var normal = work.normal, rhs = work.rhs, delta = work.delta, accepted = work.accepted, step = work.step;
+    final count = problem.layout().width;
+    final scales = work.scales;
+    final residual = work.residual;
+    final jacobian = work.jacobian;
+    final scaled = work.scaled;
+    final normal = work.normal;
+    final rhs = work.rhs;
+    final delta = work.delta;
+    final accepted = work.accepted;
+    final step = work.step;
     for (j in 0...count) scales[j] = DampedLeastSquares.columnScale(problem, j, translationScale);
-    var snapshot = work.preparedSnapshot();
+    final snapshot = work.preparedSnapshot();
 
-    var state = seed.copy();
+    final state = seed.copy();
     problem.evaluate(state, snapshot, residual, jacobian);
     var converged = problem.satisfied();
     var currentNorm = LinearAlgebra.norm(residual, rows);
@@ -93,14 +100,14 @@ class LevenbergMarquardt {
 
       var maxDelta = 0.0;
       for (j in 0...count) maxDelta = Math.max(maxDelta, Math.abs(delta[j]));
-      var stepFactor = maxDelta > 1 ? 1 / maxDelta : 1.0;
+      final stepFactor = maxDelta > 1 ? 1 / maxDelta : 1.0;
       var moved = false;
       var outwardAtLimit = false;
       for (j in 0...dofCount) {
-        var dof = active[j];
-        var current = state.q[dof];
-        var requested = current + delta[j] * stepFactor * scales[j];
-        var value = Math.min(Math.max(requested, problem.lower[dof]), problem.upper[dof]);
+        final dof = active[j];
+        final current = state.q[dof];
+        final requested = current + delta[j] * stepFactor * scales[j];
+        final value = Math.min(Math.max(requested, problem.lower[dof]), problem.upper[dof]);
         if (Math.abs(value - current) > 1e-14) moved = true;
         else if (Math.abs(requested - current) > 1e-14 && ((current <= problem.lower[dof]
           && requested < current) || (current >= problem.upper[dof] && requested > current))) {
@@ -127,8 +134,8 @@ class LevenbergMarquardt {
       }
 
       problem.evaluate(state, snapshot, residual, jacobian);
-      var trialNorm = LinearAlgebra.norm(residual, rows);
-      var trialConverged = problem.satisfied();
+      final trialNorm = LinearAlgebra.norm(residual, rows);
+      final trialConverged = problem.satisfied();
       if (trialConverged || trialNorm < currentNorm) {
         converged = trialConverged;
         currentNorm = trialNorm;
@@ -162,21 +169,21 @@ class LevenbergMarquardt {
       for (j in 0...count) scaled[k * count + j] = jacobian[k * count + j] * scales[j];
     }
     LinearAlgebra.normalEquationsDense(scaled, rows, count, residual, normal, rhs);
-    var gradientNorm = LinearAlgebra.norm(rhs, count);
-    var jacobianNorm = LinearAlgebra.norm(scaled, rows * count);
-    var residualNorm = LinearAlgebra.norm(residual, rows);
-    var threshold = 1e-10 * (1 + jacobianNorm * residualNorm);
-    var stationary = gradientNorm <= threshold + STATIONARY_RATIO * jacobianNorm * residualNorm;
+    final gradientNorm = LinearAlgebra.norm(rhs, count);
+    final jacobianNorm = LinearAlgebra.norm(scaled, rows * count);
+    final residualNorm = LinearAlgebra.norm(residual, rows);
+    final threshold = 1e-10 * (1 + jacobianNorm * residualNorm);
+    final stationary = gradientNorm <= threshold + STATIONARY_RATIO * jacobianNorm * residualNorm;
     // A DOF on a bound whose descent direction (Jᵀe) points outward is held by its limit.
     var blocked = false;
     for (j in 0...dofCount) {
-      var dof = active[j];
+      final dof = active[j];
       if ((state.q[dof] >= problem.upper[dof]
         && rhs[j] > threshold) || (state.q[dof] <= problem.lower[dof] && rhs[j] < -threshold)) {
         blocked = true;
       }
     }
-    var status = limitStalled || blocked ? KinematicStatus.LimitBlocked : (stationary
+    final status = limitStalled || blocked ? KinematicStatus.LimitBlocked : (stationary
       || exhausted) ? KinematicStatus.Conflicting : KinematicStatus.IterationLimit;
     return SolverSupport.finish(problem, state, work, status, iterations, rankTolerance, true);
   }

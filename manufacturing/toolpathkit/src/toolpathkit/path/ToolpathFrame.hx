@@ -24,17 +24,13 @@ class ToolpathFrame {
   public private(set) var toolNumber:Int = -1;
   /** The active G43 length; zero after G49 or before any G43. */
   public private(set) var toolLength:Float = 0.0;
-  final tools:ToolLibrary;
-  final setups:Array<Setup>;
 
-  public function new(tools:ToolLibrary, setups:Array<Setup>) {
+  public function new(final tools:ToolLibrary, final setups:Array<Setup>) {
     if (tools == null || setups == null || setups.length == 0) throw "toolpath frame needs tools and setups";
-    this.tools = tools;
-    this.setups = setups;
     setup = setups[0];
   }
 
-  public static function of(program:ToolpathProgram):ToolpathFrame return new ToolpathFrame(program.tools,
+  public static function of(program:ToolpathProgram):ToolpathFrame return ToolpathFrame(program.tools,
     program.setups);
 
   public function advance(op:ToolpathOp):Void {
@@ -56,7 +52,7 @@ class ToolpathFrame {
 
   /** Translation from a programmed point to the machine's controlled point. */
   public function toMachine():Array<Float> {
-    var origin = setup.workOrigin;
+    final origin = setup.workOrigin;
     return [origin.x, origin.y, origin.z + toolLength];
   }
 
@@ -66,11 +62,12 @@ class ToolpathFrame {
    **/
   public function wirePoints(geometry:PathGeometry, distance:Float,
       machineMove:Bool = false):RuledGeometry.StationPoints {
-    var wire = setup.wireFrame;
+    final wire = setup.wireFrame;
     if (wire == null) throw "Wire points need a wire setup";
     if (toolLength != 0) throw "Wire motion does not use a tool-length offset";
-    var pair = wire.pointsAt(geometry, distance), origin = setup.workOrigin;
-    function placed(point:Vec3):Vec3 return machineMove ? point : new Vec3(point.x + origin.x,
+    final pair = wire.pointsAt(geometry, distance);
+    final origin = setup.workOrigin;
+    function placed(point:Vec3):Vec3 return machineMove ? point : Vec3(point.x + origin.x,
       point.y + origin.y,
       point.z + origin.z);
     return {a: placed(pair.a), b: placed(pair.b)};
@@ -81,7 +78,7 @@ class ToolpathFrame {
 
   /** Z translation from a programmed point to the physical tool tip. */
   public function tipShift():Float {
-    var loaded = tool();
+    final loaded = tool();
     return toolLength - (loaded?.length ?? 0.0);
   }
 

@@ -16,8 +16,6 @@ typedef HxonPickTarget = {
 
 /** Repair is scoped to the original input solid. Only literal named picks are replaceable. */
 class HxonReferenceRepair {
-  public final target:HxonPickTarget;
-  public final support:DocumentHxon;
   public final edge:Bool;
 
   static function literal(block:Block, key:String):Null<String> {
@@ -68,11 +66,11 @@ class HxonReferenceRepair {
       case Err(_): return [];
     };
     final issues:Array<HxonPickTarget> = [];
-    final supports = new Map<String, DocumentHxon>();
+    final supports = Map<String, DocumentHxon>();
     defer {
       for (support in supports) support.close();
     }
-    final blocked = new Map<String, Bool>();
+    final blocked = Map<String, Bool>();
     function active(block:Block):Bool {
       return block.field("active") == null
         || !hxon.model.resolve(hxon.blockPath(block) + ".active").match(Ok(Boolean(false)));
@@ -103,7 +101,7 @@ class HxonReferenceRepair {
             final axis = switch hxon.model.resolve(hxon.blockPath(block) + ".face_axis") {
               case Ok(List(values)): [for (v in values) switch v {
                   case Number(n, _): n;
-                  default: throw new ParametricError("Invalid normal");
+                  default: throw ParametricError("Invalid normal");
                 }];
               default: [0.0, 0.0, 1.0];
             };
@@ -140,12 +138,10 @@ class HxonReferenceRepair {
     final target = targets(owner).find(t -> t.id == id);
     if (target == null) return Err("Select a named face or edge reference");
     final support = try DocumentHxon.repairSupport(hxon, target.producer, extensions);
-    return Ok(new HxonReferenceRepair(target, support));
+    return Ok(HxonReferenceRepair(target, support));
   }
 
-  function new(target:HxonPickTarget, support:DocumentHxon) {
-    this.target = target;
-    this.support = support;
+  function new(public final target:HxonPickTarget, public final support:DocumentHxon) {
     edge = target.field == "edge_name";
   }
 
@@ -167,7 +163,7 @@ class HxonReferenceRepair {
         return Err("Choose an edge of the original curve type");
       name = pick.name;
     } else {
-      final pick = new HxonFaceSupport(support, index, FaceWorkplane.xForNormal);
+      final pick = HxonFaceSupport(support, index, FaceWorkplane.xForNormal);
       name = pick.name;
       final axis = block.field("face_axis");
       if (axis != null) {

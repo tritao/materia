@@ -80,21 +80,21 @@ class CastingGeometrySolids {
   public static function copy(body:CastingGeometrySolid):CastingGeometrySolid return snapshot(record(body));
 
   public static function snapshot(raw:std.json.JsonValue):CastingGeometrySolid {
-    var obj = CastingRecordCodec.requireObject(raw, "casting geometry solid");
+    final obj = CastingRecordCodec.requireObject(raw, "casting geometry solid");
     return switch CastingRecordCodec.jsonString(obj, "kind") {
       case "cut":
         CastingRecordCodec.jsonFields(obj, ["kind", "solid"]);
-        var solid = CastingRecordCodec.jsonField(obj, "solid");
+        final solid = CastingRecordCodec.jsonField(obj, "solid");
         Cut(CastingSolid.CastingSolidCodec.snapshot(solid ?? std.json.JsonValue.Null));
       case "prism":
         CastingRecordCodec.jsonFields(obj, ["kind", "profile", "height"]);
-        var height = CastingRecordCodec.jsonNumber(obj, "height");
+        final height = CastingRecordCodec.jsonNumber(obj, "height");
         if (height <= 0) throw "Casting prism height must be positive";
-        var profile = CastingRecordCodec.jsonField(obj, "profile");
+        final profile = CastingRecordCodec.jsonField(obj, "profile");
         Prism(CastingProfile.CastingProfileCodec.snapshot(profile ?? std.json.JsonValue.Null), height);
       case "insert":
         CastingRecordCodec.jsonFields(obj, ["kind", "body"]);
-        var body = CastingRecordCodec.jsonField(obj, "body");
+        final body = CastingRecordCodec.jsonField(obj, "body");
         Insert(InsertSpec.InsertBodyCodec.snapshot(body ?? std.json.JsonValue.Null));
       default:
         throw "Unknown casting geometry kind";

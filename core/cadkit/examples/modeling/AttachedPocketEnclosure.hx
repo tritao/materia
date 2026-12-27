@@ -22,7 +22,7 @@ class AttachedPocketEnclosure {
   public private(set) var finish:PocketFeature;
 
   public function new() {
-    var built = build();
+    final built = build();
     document = built.document;
     enclosure = built.enclosure;
     topProfile = built.topProfile;
@@ -39,35 +39,35 @@ class AttachedPocketEnclosure {
     sideProfile:ConstrainedSketchFeature,
     finish:PocketFeature
   } {
-    var builder = new DocumentBuilder();
+    final builder = DocumentBuilder();
     try {
-      var width = builder.dimension("enclosure.width", 60);
-      var depth = builder.dimension("enclosure.depth", 40);
-      var height = builder.dimension("enclosure.height", 30);
-      var recessWidth = builder.dimension("recess.width", 30);
-      var recessDepth = builder.dimension("recess.depth", 20);
-      var recessHeight = builder.dimension("recess.height", 5);
-      var holeRadius = builder.dimension("side-holes.radius", 3);
+      final width = builder.dimension("enclosure.width", 60);
+      final depth = builder.dimension("enclosure.depth", 40);
+      final height = builder.dimension("enclosure.height", 30);
+      final recessWidth = builder.dimension("recess.width", 30);
+      final recessDepth = builder.dimension("recess.depth", 20);
+      final recessHeight = builder.dimension("recess.height", 5);
+      final holeRadius = builder.dimension("side-holes.radius", 3);
 
-      var enclosure = builder.box(width, depth, height);
-      var topDimensions:Map<String, NamedParameter> = new Map();
+      final enclosure = builder.box(width, depth, height);
+      final topDimensions:Map<String, NamedParameter> = Map();
       topDimensions.set("recess.width", recessWidth);
       topDimensions.set("recess.depth", recessDepth);
-      var topProfile = builder.attachedConstrainedSketch(topSketch(),
+      final topProfile = builder.attachedConstrainedSketch(topSketch(),
         enclosure,
-        new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
+        SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
         topDimensions);
-      var topPocket = builder.pocket(enclosure, topProfile, recessHeight);
+      final topPocket = builder.pocket(enclosure, topProfile, recessHeight);
 
-      var sideDimensions:Map<String, NamedParameter> = new Map();
+      final sideDimensions:Map<String, NamedParameter> = Map();
       sideDimensions.set("side-holes.radius", holeRadius);
-      var sideProfile = builder.attachedConstrainedSketch(sideSketch(),
+      final sideProfile = builder.attachedConstrainedSketch(sideSketch(),
         topPocket,
-        new SelectionRecipe("face", "plane", Vector.X(), "max", Vector.X(), 1),
+        SelectionRecipe("face", "plane", Vector.X(), "max", Vector.X(), 1),
         Vector.Y(),
         sideDimensions);
-      var finish = builder.pocketThroughAll(topPocket, sideProfile);
+      final finish = builder.pocketThroughAll(topPocket, sideProfile);
       builder.output(finish);
       return {
         document: builder.finish(),
@@ -84,12 +84,12 @@ class AttachedPocketEnclosure {
   }
 
   private static function topSketch():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
+    final sketch = ConstrainedSketch();
     for (point in [
-      new SketchPoint("recess.bl", -15, -10),
-      new SketchPoint("recess.br", 15, -10),
-      new SketchPoint("recess.tr", 15, 10),
-      new SketchPoint("recess.tl", -15, 10)
+      SketchPoint("recess.bl", -15, -10),
+      SketchPoint("recess.br", 15, -10),
+      SketchPoint("recess.tr", 15, 10),
+      SketchPoint("recess.tl", -15, 10)
     ]) {
       sketch.addPoint(point);
     }
@@ -117,9 +117,9 @@ class AttachedPocketEnclosure {
   }
 
   private static function sideSketch():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("side-hole.left",
-      -10, 0)).addPoint(new SketchPoint("side-hole.right", 10,
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("side-hole.left",
+      -10, 0)).addPoint(SketchPoint("side-hole.right", 10,
       0)).addEntity(SketchEntity.circle("side-hole.left.circle",
       "side-hole.left",
       3)).addEntity(SketchEntity.circle("side-hole.right.circle",
@@ -137,9 +137,9 @@ class AttachedPocketEnclosure {
   public function resize(width:Float, depth:Float, height:Float):Void {
     if (width <= 40 || depth <= 25
       || height <= 15) {
-      throw new ParametricError("enclosure dimensions must contain the recess and side holes");
+      throw ParametricError("enclosure dimensions must contain the recess and side holes");
     }
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     try {
       document.parameter("enclosure.width").set(width);
       document.parameter("enclosure.depth").set(depth);

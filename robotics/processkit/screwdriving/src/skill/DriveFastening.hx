@@ -21,26 +21,20 @@ typedef ScrewAttempt = {
 /** Try an identified screw, recover a NOK, then use one identified replacement before reporting and moving on. */
 class DriveFastening implements FasteningExecution implements ResumableSkill {
   public final report:FasteningRunReport;
-  final attempt:(Int) -> ScrewAttempt;
-  final recover:(ScrewdrivingRunner) -> Skill;
-  final attemptLimit:Int;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   var index = 0;
   var recovering = false;
   var active:Null<Skill> = null;
   var runner:Null<ScrewdrivingRunner> = null;
   var screw:String = "";
   public function new(fastening:String,
-      attempt:(Int) -> ScrewAttempt,
-      recover:(ScrewdrivingRunner) -> Skill,
-      attemptLimit:Int = 2,
+      final attempt:(Int) -> ScrewAttempt,
+      final recover:(ScrewdrivingRunner) -> Skill,
+      final attemptLimit:Int = 2,
       pass:FasteningPass = SinglePass) {
     if (attempt == null || recover == null) throw "Fastening execution needs identified attempts and a recovery skill";
     if (attemptLimit < 1 || attemptLimit > 2) throw "Fastening execution allows one or two identified attempts";
-    report = new FasteningRunReport(fastening, pass);
-    this.attempt = attempt;
-    this.recover = recover;
-    this.attemptLimit = attemptLimit;
+    report = FasteningRunReport(fastening, pass);
   }
   public function canResume():Bool return (switch lifecycle.status() {
     case Cancelled:
@@ -52,7 +46,7 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
     if (canResume()) {
       lifecycle.begin();
       report.resumeAfterStop();
-      var selected = active;
+      final selected = active;
       if (selected == null) {
         fail("Fastening resume lost its active skill");
         return;
@@ -70,7 +64,7 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
   }
   function beginAttempt():Void {
     try {
-      var selected = attempt(index);
+      final selected = attempt(index);
       if (selected == null || selected.skill == null || selected.runner == null
         || selected.screw == null || selected.screw == "") {
         throw "Fastening attempt has no skill or runner";
@@ -91,7 +85,8 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
     try {
-      var skill = active, drive = runner;
+      final skill = active;
+      final drive = runner;
       if (skill == null || drive == null) throw "Fastening execution lost its active attempt";
       switch skill.update(snapshot, durationSeconds) {
         case Succeeded:
@@ -106,7 +101,7 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
                 == 2 ? "fastening failed after one replacement" : "fastening failed with no replacement remaining");
             }
           } else {
-            var result = drive.tighteningResult;
+            final result = drive.tighteningResult;
             if (result == null
               || result.outcome != ScrewdriverContract.OK) {
               throw "Successful screw skill has no measured OK result";
@@ -120,7 +115,7 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
             fail('recovery: $message');
           }
           else {
-            var result = drive.tighteningResult;
+            final result = drive.tighteningResult;
             if (result == null) {
               fail(message);
             }
@@ -131,7 +126,7 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
                 return lifecycle.status();
               }
               recovering = true;
-              var recovery = recover(drive);
+              final recovery = recover(drive);
               if (recovery == null) throw "Fastening has no recovery skill";
               active = recovery;
               recovery.start();
@@ -148,7 +143,7 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
   }
   public function cancel():Void {
     if (!lifecycle.isRunning()) return;
-    var skill = active;
+    final skill = active;
     skill?.cancel();
     report.stop("cancelled");
     lifecycle.cancel();
@@ -157,7 +152,7 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
   public function result():Null<SkillResult> return lifecycle.result();
   public function runReport():FasteningRunReport return report;
   function fail(message:String):Void {
-    var skill = active;
+    final skill = active;
     if (skill != null) {
       try skill.cancel() catch (_:Exception) {}
     }

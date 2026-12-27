@@ -39,56 +39,56 @@ class HierarchyPanel {
   static inline final PART_TREE_MIN_HEIGHT:Float = 84.0;
 
   static function stretchWidthStyle():LayoutStyle {
-    return new LayoutStyle {width = LayoutAxis.stretch()};
+    return LayoutStyle {width = LayoutAxis.stretch()};
   }
 
   static function keyedButton(key:String, label:String, onClick:() -> Void, enabled:Bool = true,
       variant:ButtonVariant = ButtonVariant.Secondary, ?leadingIcon:IconName, ?accessibilityLabel:String):Keyed {
-    return new Keyed(key, new Button(label, null, onClick, enabled, variant, leadingIcon:, accessibilityLabel:));
+    return Keyed(key, Button(label, null, onClick, enabled, variant, leadingIcon:, accessibilityLabel:));
   }
 
   static function keyedText(key:String, text:String):Keyed {
-    return new Keyed(key, new Text(text));
+    return Keyed(key, Text(text));
   }
 
   /** The lock hint with the Stop it names beside it, for every panel a simulation locks. */
   public static function simulationLockHint(app:ReferenceEditorApp, context:BuildContext):View {
-    final rowStyle = new LayoutStyle {
+    final rowStyle = LayoutStyle {
       width = LayoutAxis.stretch(),
       childGap = 8.0,
       childAlignY = LayoutAlignmentY.Center
     };
-    final textStyle = new LayoutStyle {width = LayoutAxis.grow()};
+    final textStyle = LayoutStyle {width = LayoutAxis.grow()};
     // Its accessible name tells it from the toolbar's Stop, which is on screen at the same time.
-    final stop = new Button("Stop", null, () -> _ = app.commands.execute("sim.stop"),
+    final stop = Button("Stop", null, () -> _ = app.commands.execute("sim.stop"),
       (context.commandFlags(app.commands, "sim.stop") & 1) != 0, leadingIcon: IconName.Stop,
       accessibilityLabel: "Stop simulation");
-    return new Row([
-      new Keyed("hint", new Text(SIMULATION_LOCK_HINT, textStyle, app.appearance.theme.tokens.textSecondary,
+    return Row([
+      Keyed("hint", Text(SIMULATION_LOCK_HINT, textStyle, app.appearance.theme.tokens.textSecondary,
         TextStyleOverride.text(Length.px(12.0)))),
-      new Keyed("stop", stop)
+      Keyed("stop", stop)
     ], rowStyle);
   }
 
   /** An icon-only scene action, explained on hover and keyboard focus with the key that runs it now. */
   static function iconAction(app:ReferenceEditorApp, commandId:String, icon:IconName, explanation:String):View {
-    return new Tooltip(app.sceneAction(commandId, "", icon, [app.ui.EditorStyles.ToolbarButton]),
-      new Text(explanation + app.shortcutHint(commandId)), placement: TooltipPlacement.Below);
+    return Tooltip(app.sceneAction(commandId, "", icon, [app.ui.EditorStyles.ToolbarButton]),
+      Text(explanation + app.shortcutHint(commandId)), placement: TooltipPlacement.Below);
   }
 
   /** `button`, which says why on hover while `reason` keeps it off. */
   internal static function explained(button:Button, reason:Null<String>):View
-    return reason == null ? button : new Tooltip(button, new Text(reason), placement: TooltipPlacement.Below);
+    return reason == null ? button : Tooltip(button, Text(reason), placement: TooltipPlacement.Below);
 
   /** A text field where Enter runs `apply`, which keeps a refused text open with its reason, and Escape `cancel`. */
   static function submitField(text:String, label:String, editable:Bool, changed:(String) -> Void, apply:() -> Void,
       cancel:() -> Void):View {
-    return new RootModifier().on(UiEventKind.KeyDown, event -> {
+    return RootModifier().on(UiEventKind.KeyDown, event -> {
       if (event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
       event.preventDefault();
       event.stopPropagation();
       cancel();
-    }).modify(new TextField(text, changed, style: stretchWidthStyle(), label:, enabled: editable,
+    }).modify(TextField(text, changed, style: stretchWidthStyle(), label:, enabled: editable,
       onSubmit: _ -> apply()));
   }
 
@@ -121,11 +121,11 @@ class HierarchyPanel {
   }
 
   static function buildTreeView(app:ReferenceEditorApp, search:String):TreeView {
-    var treeViewport = ReferenceEditorApp.fillStyle();
+    final treeViewport = ReferenceEditorApp.fillStyle();
     if (app.scene.part != null) treeViewport.height = LayoutAxis.grow(PART_TREE_MIN_HEIGHT);
     // A search shows its own selection and expansion, as a tree of its own.
-    var treeController = search != "" ? app.treeModel.filteredTreeController : app.treeModel.treeController;
-    var tree = new TreeView(app.treeModel, treeViewport, app.treeModel.scrollController, 420.0, null, ["scene"], id -> {
+    final treeController = search != "" ? app.treeModel.filteredTreeController : app.treeModel.treeController;
+    final tree = TreeView(app.treeModel, treeViewport, app.treeModel.scrollController, 420.0, null, ["scene"], id -> {
       app.treeModel.selectKey(id);
       app.log("Selected " + id);
       app.invalidateView();
@@ -158,7 +158,7 @@ class HierarchyPanel {
       app.invalidateView();
     }
     rows.push(keyedText("edge-count", app.scene.partEdgeIndices.length + " selected • Ctrl+click to toggle"));
-    rows.push(new Keyed("edge-actions", new Row([
+    rows.push(Keyed("edge-actions", Row([
       keyedButton("fillet", "Fillet", () -> dress("fillet"), enabled),
       keyedButton("chamfer", "Chamfer", () -> dress("chamfer"), enabled)
     ])));
@@ -166,21 +166,21 @@ class HierarchyPanel {
 
   static function appendReferenceRepairs(app:ReferenceEditorApp, part:app.cad.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
-    if (part.recovering) rows.push(new Keyed("recovery", app.sectionHeading("RECOVERY • ORIGINAL PRESERVED")));
+    if (part.recovering) rows.push(Keyed("recovery", app.sectionHeading("RECOVERY • ORIGINAL PRESERVED")));
     if (part.brokenPicks.length > 0)
       rows.push(keyedText("broken", "Unresolved picks • " + part.brokenPicks.length));
     for (target in part.referenceTargets()) {
       final owner = part.timeline.find(step -> step.id == target.owner);
       final title = part.failedStep == null
         ? "Replace " + target.label : (owner?.label ?? target.owner) + " • " + target.label;
-      final repairStyle = new LayoutStyle {width = LayoutAxis.grow()};
+      final repairStyle = LayoutStyle {width = LayoutAxis.grow()};
       // A narrow panel shortens the title; the tooltip then gives it whole.
-      final repair = new Button(title, repairStyle, () -> {
+      final repair = Button(title, repairStyle, () -> {
         part.beginReferenceRepair(target.id);
         app.invalidateView();
       }, enabled, ellipsizeLabel: true);
-      rows.push(new Keyed("replace-" + target.id,
-        new Tooltip(repair, new Text(title), placement: TooltipPlacement.Below, fillAnchor: true,
+      rows.push(Keyed("replace-" + target.id,
+        Tooltip(repair, Text(title), placement: TooltipPlacement.Below, fillAnchor: true,
         onlyWhenTruncated: true)));
     }
     if (part.failedStep != null && !part.editingFeature) {
@@ -195,17 +195,17 @@ class HierarchyPanel {
       rows:Array<Keyed>):Void {
     rows.push(keyedText("section-hint",
       loft.editable ? "Pick a used section to swap" : "Sections driven by HXON"));
-    final options = [for (item in loft.options) new SelectOption<String>(item.value, item.label, item.value)];
-    final sectionStyle = new LayoutStyle {width = LayoutAxis.grow()};
-    final sectionRow = new LayoutStyle {
+    final options = [for (item in loft.options) SelectOption<String>(item.value, item.label, item.value)];
+    final sectionStyle = LayoutStyle {width = LayoutAxis.grow()};
+    final sectionRow = LayoutStyle {
       width = LayoutAxis.stretch(),
       childGap = 6.0,
       childAlignY = LayoutAlignmentY.Center
     };
     for (index => id in loft.values) {
       final label = "Section " + (index + 1);
-      rows.push(new Keyed("section-" + index, new Row([keyedText("order", "" + (index + 1)),
-        new Keyed("profile", new Select<String>(options, id, value -> {
+      rows.push(Keyed("section-" + index, Row([keyedText("order", "" + (index + 1)),
+        Keyed("profile", Select<String>(options, id, value -> {
           loft.choose(index, value);
           queue();
         }, sectionStyle, enabled && loft.editable, label)),
@@ -229,15 +229,15 @@ class HierarchyPanel {
     if (solid.kind == "sweep") rows.push(keyedText("alignment", "Place the section on the guide"));
     for (pick in solid.choices) {
       rows.push(keyedText("label-" + pick.key, pick.label));
-      final options = [for (item in pick.options) new SelectOption<String>(item.value, item.label, item.value)];
-      rows.push(new Keyed("choice-" + pick.key, new Select<String>(options, pick.value, value -> {
+      final options = [for (item in pick.options) SelectOption<String>(item.value, item.label, item.value)];
+      rows.push(Keyed("choice-" + pick.key, Select<String>(options, pick.value, value -> {
         pick.value = value;
         queue();
       }, style, enabled && pick.editable, pick.label)));
     }
     for (dimension in solid.dimensions) {
       rows.push(keyedText("label-" + dimension.key, dimension.label));
-      rows.push(new Keyed("field-" + dimension.key,
+      rows.push(Keyed("field-" + dimension.key,
         field(dimension.text, dimension.label, enabled && dimension.editable, text -> {
           dimension.text = text;
           queue();
@@ -248,17 +248,17 @@ class HierarchyPanel {
   static function appendHoleDraft(hole:app.cad.PartHoleDraft, unit:String, enabled:Bool, queue:() -> Void,
       field:(String, String, Bool, String -> Void) -> View, rows:Array<Keyed>):Void {
     final selectStyle = stretchWidthStyle();
-    rows.push(new Keyed("style", new Select<String>([
-      new SelectOption<String>("plain", "Plain", "plain"),
-      new SelectOption<String>("counterbore", "Counterbore", "counterbore"),
-      new SelectOption<String>("countersink", "Countersink", "countersink")
+    rows.push(Keyed("style", Select<String>([
+      SelectOption<String>("plain", "Plain", "plain"),
+      SelectOption<String>("counterbore", "Counterbore", "counterbore"),
+      SelectOption<String>("countersink", "Countersink", "countersink")
     ], hole.style, value -> {
       hole.style = value;
       queue();
     }, selectStyle, enabled && hole.styleEditable, "Hole style")));
-    rows.push(new Keyed("mode", new Select<String>([
-      new SelectOption<String>("through-all", "Through all", "through-all"),
-      new SelectOption<String>("blind", "Blind", "blind")
+    rows.push(Keyed("mode", Select<String>([
+      SelectOption<String>("through-all", "Through all", "through-all"),
+      SelectOption<String>("blind", "Blind", "blind")
     ], hole.mode, value -> {
       hole.mode = value;
       queue();
@@ -267,7 +267,7 @@ class HierarchyPanel {
       if (hole.visible(dimension.key)) {
         final label = dimension.label + " (" + (dimension.key == "included_angle" ? "deg" : unit) + ")";
         rows.push(keyedText(dimension.key + "-label", label));
-        rows.push(new Keyed(dimension.key, field(dimension.text, label, enabled && dimension.editable, text -> {
+        rows.push(Keyed(dimension.key, field(dimension.text, label, enabled && dimension.editable, text -> {
           dimension.text = text;
           queue();
         })));
@@ -280,7 +280,7 @@ class HierarchyPanel {
       focus:Null<cadkit.parametric.DocumentHxon.HxonTimelineStep>, enabled:Bool, rows:Array<Keyed>):Void {
     final trialDoc = part.current.partDocument;
     final unit = trialDoc == null ? "mm" : trialDoc.part.length_unit;
-    rows.push(new Keyed("edit-label", app.sectionHeading(focus == null ? "ADD • " + (state.solid == null
+    rows.push(Keyed("edit-label", app.sectionHeading(focus == null ? "ADD • " + (state.solid == null
       ? state.input.kind : PartSolidDraft.title(state.input.kind)) : "EDIT • " + focus.label)));
     function queue():Void {
       state.queue(haxeon.platform.app.PlatformClock.now());
@@ -336,7 +336,7 @@ class HierarchyPanel {
     if (size != null && !part.pickingEdges) {
       final label = size.label + " (" + unit + ")";
       rows.push(keyedText("trial-label", label));
-      rows.push(new Keyed("trial-depth", field(size.text, label, enabled, text -> {
+      rows.push(Keyed("trial-depth", field(size.text, label, enabled, text -> {
         size.setInput(text, size.reversed);
         queue();
       })));
@@ -352,7 +352,7 @@ class HierarchyPanel {
     if (solid != null) appendSolidDraft(solid, enabled, queue, field, rows);
     final hole = state.hole;
     if (hole != null) appendHoleDraft(hole, unit, enabled, queue, field, rows);
-    rows.push(new Keyed("finish", new Row([
+    rows.push(Keyed("finish", Row([
       keyedButton("apply", "Apply", apply, enabled && (state.pending || state.validSource != null),
         ButtonVariant.Primary),
       keyedButton("cancel", "Cancel", cancel)
@@ -371,7 +371,7 @@ class HierarchyPanel {
           app.invalidateView();
       }
     }
-    rows.push(new Keyed("feature", app.sectionHeading(step.label)));
+    rows.push(Keyed("feature", app.sectionHeading(step.label)));
     // A sketch is edited by the one button under ACTIVE SKETCH.
     if (step.kind != "constrained" && part.canEditFeature(step)) {
       rows.push(keyedButton("edit-feature", "Edit feature", () -> {
@@ -388,15 +388,15 @@ class HierarchyPanel {
         part.cancelRename();
         app.invalidateView();
       }
-      rows.push(new Keyed("rename-field", new FocusedOnce(submitField(part.renameText, "Feature name", enabled,
+      rows.push(Keyed("rename-field", FocusedOnce(submitField(part.renameText, "Feature name", enabled,
         text -> part.renameText = text, finish, cancel), part.takeRenameFocus)));
-      rows.push(new Keyed("rename-actions", new Row([
+      rows.push(Keyed("rename-actions", Row([
         keyedButton("apply", "Rename", finish, enabled, ButtonVariant.Primary),
         keyedButton("cancel", "Cancel", cancel, accessibilityLabel: "Cancel rename")
       ], ReferenceEditorApp.actionRowStyle())));
     } else {
-      rows.push(new Keyed("feature-actions",
-        new Row([keyedButton("activation", step.active ? "Suppress" : "Restore",
+      rows.push(Keyed("feature-actions",
+        Row([keyedButton("activation", step.active ? "Suppress" : "Restore",
         () -> perform(part.toggleStep(step.id, revision)), enabled),
         keyedButton("rename", "Rename", () -> {
           part.beginRename();
@@ -407,10 +407,10 @@ class HierarchyPanel {
     }
     final earlier = part.moveBlock(step.id, -1);
     final later = part.moveBlock(step.id, 1);
-    rows.push(new Keyed("order", new Row([
-      new Keyed("earlier", explained(new Button("Earlier", null,
+    rows.push(Keyed("order", Row([
+      Keyed("earlier", explained(Button("Earlier", null,
         () -> perform(part.moveStep(step.id, -1, revision)), enabled && earlier == null), earlier)),
-      new Keyed("later", explained(new Button("Later", null,
+      Keyed("later", explained(Button("Later", null,
         () -> perform(part.moveStep(step.id, 1, revision)), enabled && later == null), later))
     ], ReferenceEditorApp.actionRowStyle())));
   }
@@ -429,9 +429,9 @@ class HierarchyPanel {
         ? "Draw one open chain of lines and arcs" : selectedSketch?.onOutput == true
         ? "Draw a closed profile on the face" : "Draw a closed profile, then Apply and Pad"));
     } else if (selectedSketch != null) {
-      final options = [for (node in part.sketches()) new SelectOption<String>(node.id, node.label, node.id)];
-      rows.push(new Keyed("sketch-heading", app.sectionHeading("ACTIVE SKETCH")));
-      rows.push(new Keyed("sketch", new Select<String>(options, selectedSketch.id, value -> {
+      final options = [for (node in part.sketches()) SelectOption<String>(node.id, node.label, node.id)];
+      rows.push(Keyed("sketch-heading", app.sectionHeading("ACTIVE SKETCH")));
+      rows.push(Keyed("sketch", Select<String>(options, selectedSketch.id, value -> {
         part.selectSketch(value);
         app.invalidateView();
       }, stretchWidthStyle(), enabled && !part.editingSketch, "Active sketch")));
@@ -453,12 +453,12 @@ class HierarchyPanel {
       rows:Array<Keyed>):Void {
     function extrusion(operation:String, label:String):Keyed {
       final blocked = part.extrusionBlock(operation);
-      return new Keyed(operation, explained(new Button(label, null, () -> {
+      return Keyed(operation, explained(Button(label, null, () -> {
         part.beginExtrusion(operation);
         app.invalidateView();
       }, enabled && blocked == null, operation == "pad" ? ButtonVariant.Primary : ButtonVariant.Secondary), blocked));
     }
-    rows.push(new Keyed("extrude-actions", new Row([extrusion("pad", "Pad"), extrusion("pocket", "Pocket"),
+    rows.push(Keyed("extrude-actions", Row([extrusion("pad", "Pad"), extrusion("pocket", "Pocket"),
       keyedButton("open-2d-drawing", "2D Drawing", () -> {
         app.commands.execute("workspace.show.drawing");
         app.invalidateView();
@@ -473,9 +473,9 @@ class HierarchyPanel {
       }, enabled));
     }
     if (part.isSheetPart) {
-      rows.push(new Keyed("sheet-heading", app.sectionHeading("SHEET METAL")));
-      rows.push(new Keyed("sheet-view-actions",
-        new Row([keyedButton("sheet-flat-toggle", part.sheetFlatView ? "Folded view" : "Flat pattern", () -> {
+      rows.push(Keyed("sheet-heading", app.sectionHeading("SHEET METAL")));
+      rows.push(Keyed("sheet-view-actions",
+        Row([keyedButton("sheet-flat-toggle", part.sheetFlatView ? "Folded view" : "Flat pattern", () -> {
           part.setSheetFlatView(!part.sheetFlatView);
           app.invalidateView();
         }, enabled, part.sheetFlatView ? ButtonVariant.Primary : ButtonVariant.Secondary),
@@ -493,14 +493,14 @@ class HierarchyPanel {
         }
         app.invalidateView();
       }, enabled && part.canAddSheetFlange())], ReferenceEditorApp.actionRowStyle())));
-      rows.push(new Keyed("sheet-export-actions", new Row([
-        new Keyed("sheet-export-dxf", app.sceneAction("scene.export-sheet-dxf", "Export DXF", null)),
-        new Keyed("sheet-export-svg", app.sceneAction("scene.export-sheet-svg", "Export SVG", null))
+      rows.push(Keyed("sheet-export-actions", Row([
+        Keyed("sheet-export-dxf", app.sceneAction("scene.export-sheet-dxf", "Export DXF", null)),
+        Keyed("sheet-export-svg", app.sceneAction("scene.export-sheet-svg", "Export SVG", null))
       ], ReferenceEditorApp.actionRowStyle())));
     }
     final ready = app.scene.canCreateFaceSketch();
     function faceTools():Void {
-      rows.push(new Keyed("face-tools", new Row([keyedButton("sketch-on-face", "Sketch on face", () -> {
+      rows.push(Keyed("face-tools", Row([keyedButton("sketch-on-face", "Sketch on face", () -> {
         app.scene.createFaceSketch();
         app.invalidateView();
       }, enabled && ready),
@@ -530,19 +530,19 @@ class HierarchyPanel {
             }, enabled));
         }
       }
-      if (operations.length > 0) rows.push(new Keyed(key, new Row(operations, ReferenceEditorApp.actionRowStyle())));
+      if (operations.length > 0) rows.push(Keyed(key, Row(operations, ReferenceEditorApp.actionRowStyle())));
     }
     actions("solid-actions", ["revolve", "boolean", "mirror"]);
     actions("profile-actions", ["sweep", "loft"]);
     actions("patterns", ["linearPattern", "circularPattern"]);
     actions("face-actions", ["shell", "draft"]);
-    rows.push(new Keyed("sketch-planes",
-      new Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton(plane, "Sketch " + plane, () -> {
+    rows.push(Keyed("sketch-planes",
+      Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton(plane, "Sketch " + plane, () -> {
         part.beginProfile(plane);
         app.invalidateView();
       }, enabled)], ReferenceEditorApp.actionRowStyle())));
-    rows.push(new Keyed("datum-planes",
-      new Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton("datum-" + plane, "+ Plane " + plane, () -> {
+    rows.push(Keyed("datum-planes",
+      Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton("datum-" + plane, "+ Plane " + plane, () -> {
         switch part.addDatumPlane(plane, 10.0) {
           case Ok(_): part.report("");
           case Err(reason): part.report(reason);
@@ -551,14 +551,14 @@ class HierarchyPanel {
       }, enabled)], ReferenceEditorApp.actionRowStyle())));
     final datums = part.datumPlanes();
     if (datums.length > 0) {
-      rows.push(new Keyed("sketch-datum-planes",
-        new Row([for (datum in datums) keyedButton("sketch-datum-" + datum.id, "Sketch " + datum.label, () -> {
+      rows.push(Keyed("sketch-datum-planes",
+        Row([for (datum in datums) keyedButton("sketch-datum-" + datum.id, "Sketch " + datum.label, () -> {
           part.beginDatumPlaneSketch(datum.id);
           app.invalidateView();
         }, enabled)], ReferenceEditorApp.actionRowStyle())));
     }
-    rows.push(new Keyed("path-planes",
-      new Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton(plane, "Path " + plane, () -> {
+    rows.push(Keyed("path-planes",
+      Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton(plane, "Path " + plane, () -> {
         part.beginPath(plane);
         app.invalidateView();
       }, enabled)], ReferenceEditorApp.actionRowStyle())));
@@ -571,7 +571,7 @@ class HierarchyPanel {
 
   static function buildPartPanel(app:ReferenceEditorApp, context:BuildContext, part:app.cad.HxonPartProject,
       tree:TreeView, treeStyle:LayoutStyle):View {
-    final rows = [new Keyed("tools-heading", app.sectionHeading("PART TOOLS"))];
+    final rows = [Keyed("tools-heading", app.sectionHeading("PART TOOLS"))];
     final enabled = !app.documents.blocked() && !app.simulation.isActive();
     final focus = part.focusedStep;
     appendEdgeSelection(app, part, enabled, rows);
@@ -582,55 +582,55 @@ class HierarchyPanel {
     appendSketchSection(app, part, enabled, rows);
     if (!part.editingFeature && !part.rolledBack) appendPartActions(app, part, enabled, rows);
 
-    final panel = [new Keyed("heading", app.sectionHeading("PART")), new Keyed("tree", tree)];
+    final panel = [Keyed("heading", app.sectionHeading("PART")), Keyed("tree", tree)];
     // Outside the scrolled tools, so that a refused edit is never out of sight.
     if (part.sketchMessage != "") {
       final guidance = (part.recovering && trial == null)
         || (trial?.replacement?.picking == false && trial?.validSource == null);
-      panel.push(new Keyed("dimension-error", guidance ? new Text(part.sketchMessage)
-        : new Text(part.sketchMessage, null, context.theme.tokens.danger)));
+      panel.push(Keyed("dimension-error", guidance ? Text(part.sketchMessage)
+        : Text(part.sketchMessage, null, context.theme.tokens.danger)));
     }
-    final toolsStyle = new LayoutStyle {
+    final toolsStyle = LayoutStyle {
       width = LayoutAxis.stretch(),
       childGap = 6.0,
       // Keeps the controls clear of the scrollbar.
-      padding = new Insets(0.0, 0.0, 12.0, 0.0)
+      padding = Insets(0.0, 0.0, 12.0, 0.0)
     };
     // As tall as the tools, and scrolled only when the panel is too short for them and the tree.
-    final toolsViewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
+    final toolsViewport = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
     // The scrollbar shows without hovering: it is all that tells of the tools below the panel's edge.
-    panel.push(new Keyed("tools", new ScrollView(new Column(rows, toolsStyle), toolsViewport, label: "Part tools",
+    panel.push(Keyed("tools", ScrollView(Column(rows, toolsStyle), toolsViewport, label: "Part tools",
       scrollbarVisibility: ScrollbarVisibility.Always)));
-    return new Column(panel, treeStyle);
+    return Column(panel, treeStyle);
   }
 
   static function buildScenePanel(app:ReferenceEditorApp, context:BuildContext, search:String, tree:TreeView,
       treeStyle:LayoutStyle):View {
-    final addStyle = new LayoutStyle {padding = new Insets(6.0, 8.0, 6.0, 8.0), childGap = 5.0};
-    final addButton = new Button("Add", addStyle, () -> {
+    final addStyle = LayoutStyle {padding = Insets(6.0, 8.0, 6.0, 8.0), childGap = 5.0};
+    final addButton = Button("Add", addStyle, () -> {
       app.hierarchyAddVisible = true;
       app.invalidateView();
     }, null, ButtonVariant.Secondary, null, [app.ui.EditorStyles.ToolbarButton], IconName.Plus, IconName.ChevronDown,
       null, null, null, null, null, null, event -> {
-      var bounds = app.menuTriggerBounds(event);
+      final bounds = app.menuTriggerBounds(event);
       app.hierarchyAddX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));
       app.hierarchyAddY = bounds.y + bounds.height + 4.0;
       app.hierarchyAddVisible = true;
       app.invalidateView();
     });
-    final rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("SCENE"))];
-    if (app.simulation.isActive()) rows.push(new Keyed("simulation-hint", simulationLockHint(app, context)));
+    final rows:Array<Keyed> = [Keyed("heading", app.sectionHeading("SCENE"))];
+    if (app.simulation.isActive()) rows.push(Keyed("simulation-hint", simulationLockHint(app, context)));
     function setSearch(value:String):Void {
       app.hierarchySearch = value;
       app.treeModel.setFilter(value);
       app.invalidateView();
     }
-    rows.push(new Keyed("actions", new Row([
-      new Keyed("add", addButton),
-      new Keyed("duplicate", iconAction(app, "scene.duplicate", IconName.Copy, "Duplicate the selected object")),
-      new Keyed("delete", iconAction(app, "scene.delete", IconName.Trash, "Delete the selected object"))
+    rows.push(Keyed("actions", Row([
+      Keyed("add", addButton),
+      Keyed("duplicate", iconAction(app, "scene.duplicate", IconName.Copy, "Duplicate the selected object")),
+      Keyed("delete", iconAction(app, "scene.delete", IconName.Trash, "Delete the selected object"))
     ], ReferenceEditorApp.actionRowStyle())));
-    rows.push(new Keyed("search", new SearchField(search, setSearch, null, "Search objects...")));
+    rows.push(Keyed("search", SearchField(search, setSearch, null, "Search objects...")));
     final searchText = search.trim().toLowerCase();
     if (searchText != "") {
       final tokens = app.appearance.theme.tokens;
@@ -643,32 +643,32 @@ class HierarchyPanel {
       }
       // The tree would still list the selected row here, as if it had been found.
       if (!found) {
-        rows.push(new Keyed("no-matches", new Text("No matching objects", null, tokens.textSecondary)));
+        rows.push(Keyed("no-matches", Text("No matching objects", null, tokens.textSecondary)));
         // The field's own clear button is already named "Clear search".
         rows.push(keyedButton("clear-search", "Clear search", () -> setSearch(""),
           accessibilityLabel: "Clear search and show all objects"));
-        return new Column(rows, treeStyle);
+        return Column(rows, treeStyle);
       }
       final selected = app.treeModel.selectionKey();
       if (selected != "scene" && !matchesSearch(app, selected, searchText)) {
-        rows.push(new Keyed("selection-note",
-          new Text("The selected row is also listed, but does not match.", null, tokens.textSecondary,
+        rows.push(Keyed("selection-note",
+          Text("The selected row is also listed, but does not match.", null, tokens.textSecondary,
           TextStyleOverride.text(Length.px(12.0)))));
       }
     }
-    rows.push(new Keyed(search != "" ? "filtered-tree" : "tree", new HierarchyTreeView(tree, () -> {
+    rows.push(Keyed(search != "" ? "filtered-tree" : "tree", HierarchyTreeView(tree, () -> {
       // The scene's selection, which the tree follows: a click has already moved it before the tree builds again.
-      var selected = app.treeModel.selectionKey();
+      final selected = app.treeModel.selectionKey();
       if (selected != "scene" && !app.documents.blocked()) app.treeModel.toggleVisibility(selected);
     })));
-    return new Column(rows, treeStyle);
+    return Column(rows, treeStyle);
   }
 
   /** Retained by the observable scene and search fields; the tree tracks model fields for its own rows. */
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     final search = app.hierarchySearch;
     final treeStyle = ReferenceEditorApp.fillStyle();
-    treeStyle.padding = new Insets(10.0, 10.0, 10.0, 10.0);
+    treeStyle.padding = Insets(10.0, 10.0, 10.0, 10.0);
     treeStyle.background = app.appearance.theme.tokens.surface;
     treeStyle.childGap = 6.0;
     final tree = buildTreeView(app, search);
@@ -680,13 +680,8 @@ class HierarchyPanel {
 
 /** A field that takes the keyboard on the first build for which `wanted` holds. */
 private struct FocusedOnce implements View {
-  final field:View;
-  final wanted:() -> Bool;
 
-  public function new(field:View, wanted:() -> Bool) {
-    this.field = field;
-    this.wanted = wanted;
-  }
+  public function new(final field:View, final wanted:() -> Bool) {}
 
   public function build(context:BuildContext):ViewRoot {
     final root = field.build(context);

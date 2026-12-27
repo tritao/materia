@@ -4,16 +4,13 @@ import NativeKitScene;
 
 /** Stable identity for one positioned item in a scene hierarchy. */
 class NodeId {
-  final value:nkscene_node_id;
 
-  @:allow(nativekit.scene.Transaction) private function new(value:nkscene_node_id) {
-    this.value = value;
-  }
+  @:allow(nativekit.scene.Transaction) private function new(final value:nkscene_node_id) {}
 
   @:allow(nativekit.scene.PickResult, nativekit.scene.SceneNode,
     nativekit.scene.SpatialIndex,
     nativekit.scene.SceneSnapshot,
-    nativekit.scene.SceneInteraction) static function fromNative(value:nkscene_node_id):NodeId return new NodeId(value);
+    nativekit.scene.SceneInteraction) static function fromNative(value:nkscene_node_id):NodeId return NodeId(value);
 
   /** Returns the stable 64-bit node value for logging or maps. */
   public function stableValue():Int64 return value.get_value();

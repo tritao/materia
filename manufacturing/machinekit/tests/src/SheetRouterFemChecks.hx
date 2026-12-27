@@ -10,24 +10,24 @@ class SheetRouterFemChecks {
     if (!ok) throw "SR5: " + label;
   }
   static function checks():Void {
-    var frame = new FrameAssembly();
+    final frame = FrameAssembly();
     frame.point("a", 0, 0, 0);
     frame.point("b", 0, 0, 500);
-    frame.member("post", "a", "b", new RectTube(100, 80, 4));
-    var rows = frame.analysisMembers();
+    frame.member("post", "a", "b", RectTube(100, 80, 4));
+    final rows = frame.analysisMembers();
     check(rows.length == 1 && rows[0].end.z == frame.length("post"), "analysis length follows authored stock");
     check(rows[0].reference.y == 1, "vertical stock reference matches CAD orientation");
     rows[0] = {
       name: rows[0].name,
-      start: new Vector(9, 9, 9),
+      start: Vector(9, 9, 9),
       end: rows[0].end,
       reference: rows[0].reference,
       profile: rows[0].profile
     };
     rows.pop();
     check(frame.analysisMembers()[0].start.x == 0, "analysis data does not mutate frame coordinates");
-    var text = "FILE_NAME('2026-10-20T12:34:56');\nDATA;\nPRODUCT('Product 7','Product 7','');\n";
-    var normalized = AssemblyFemExport.stepText(text, "a'b/c");
+    final text = "FILE_NAME('2026-10-20T12:34:56');\nDATA;\nPRODUCT('Product 7','Product 7','');\n";
+    final normalized = AssemblyFemExport.stepText(text, "a'b/c");
     check(normalized.contains("1970-01-01T00:00:00"), "STEP timestamps normalize");
     check(normalized.contains("a''b/c"), "STEP product label quotes escape");
     check(AssemblyFemExport.stepText(normalized, "a'b/c") == normalized, "STEP normalization is idempotent");

@@ -15,23 +15,23 @@ import std.bytes.Bytes;
 /** Sectioned tap drills expose two independent thread depths beside a plain hole and a screw. */
 class ThreadPreviewFixture {
   public static function preview():Bytes {
-    var plate = PartRecordings.evaluate(b -> {
-      var tools:Array<Feature> = [];
+    final plate = PartRecordings.evaluate(b -> {
+      final tools:Array<Feature> = [];
       for (index in 0...3) {
         var hole:Feature = b.label(b.cylinderZ(2.5, -0.1, 30.1, (index - 1) * 15), "hole" + index);
         if (index < 2) {
-          var spec = new ThreadSpec("M6", 6, 1, 1, index == 1 ? LeftHand : RightHand, true);
+          final spec = ThreadSpec("M6", 6, 1, 1, index == 1 ? LeftHand : RightHand, true);
           hole = b.thread(hole, "cyl.side", spec, AxisMaximum, (index == 0 ? 20.0 : 12.0) + 0.1);
         }
         tools.push(hole);
       }
-      var body = b.label(b.boxBetween(-27.5, 27.5, -10, 10, 0, 30), "plate");
-      var drilled = b.cutAll(body, tools);
+      final body = b.label(b.boxBetween(-27.5, 27.5, -10, 10, 0, 30), "plate");
+      final drilled = b.cutAll(body, tools);
       b.subtract(drilled, b.boxBetween(-30, 30, -20, 0, -1, 31));
     });
-    var screw = SocketHeadCapScrew.metric("M6", 40, Steel88);
-    var shank = screw.geometry();
-    var placed = shank.translated(new Vector(43, 0, 40));
+    final screw = SocketHeadCapScrew.metric("M6", 40, Steel88);
+    final shank = screw.geometry();
+    final placed = shank.translated(Vector(43, 0, 40));
     shank.close();
     return SceneArtifact.encode({
       lengthUnit: "mm",
@@ -44,8 +44,9 @@ class ThreadPreviewFixture {
   }
 
   public static function check():Void {
-    var scene = SceneArtifact.decode(ThreadPreviewFixture.preview());
-    var plateThreads = scene.parts[0].threads, screwThreads = scene.parts[1].threads;
+    final scene = SceneArtifact.decode(ThreadPreviewFixture.preview());
+    final plateThreads = scene.parts[0].threads;
+    final screwThreads = scene.parts[1].threads;
     if (plateThreads == null || plateThreads.length != 2
       || screwThreads == null || screwThreads.length != 1) {
       throw "Thread preview lost a named thread";

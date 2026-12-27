@@ -32,20 +32,22 @@ class TendingTableChecks {
 
   static function placed(table:TSlotTable, id:String):Part {
     id = table.partPath(id);
-    var matches = table.components().filter(entry -> entry.id == id);
+    final matches = table.components().filter(entry -> entry.id == id);
     check(matches.length == 1, 'Unique assembly part $id');
-    var part = matches[0].component.geometry(Preview);
-    var f = new AssemblyState(table.definition()).worldPose(id);
-    var x = AssemblyFrames.transformVector(f, 1, 0, 0), z = AssemblyFrames.transformVector(f, 0, 0, 1);
-    var result = part.placed(new Location(new Plane(new Vector(f.x, f.y, f.z),
-      new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z))));
+    final part = matches[0].component.geometry(Preview);
+    final f = AssemblyState(table.definition()).worldPose(id);
+    final x = AssemblyFrames.transformVector(f, 1, 0, 0);
+    final z = AssemblyFrames.transformVector(f, 0, 0, 1);
+    final result = part.placed(Location(Plane(Vector(f.x, f.y, f.z),
+      Vector(x.x, x.y, x.z),
+      Vector(z.x, z.y, z.z))));
     part.close();
     return result;
   }
   static function noClash(table:TSlotTable, a:String, b:String, contact:Bool = false):Void {
-    var first = placed(table, a), second = placed(table, b);
-    var intersection = first.intersect(second);
+    final first = placed(table, a);
+    final second = placed(table, b);
+    final intersection = first.intersect(second);
     near(intersection.volume(), 0, 'Mating CAD has no penetration: $a / $b');
     if (contact) near(first.distance(second), 0, 'Mating CAD seats against its bearing face: $a / $b');
     intersection.close();
@@ -54,10 +56,11 @@ class TendingTableChecks {
   }
 
   static function verify(table:TSlotTable):Void {
-    var s = table.profile.size, h = table.hardware;
-    var baseCuts = table.memberCuts().filter(cut -> cut.name.startsWith("base-"));
-    var crossCuts = baseCuts.filter(cut -> cut.name.startsWith("base-cross-"));
-    var angleCount = 16 + (table.hasOutriggers ? 4 + 2 * crossCuts.length : 0);
+    final s = table.profile.size;
+    final h = table.hardware;
+    final baseCuts = table.memberCuts().filter(cut -> cut.name.startsWith("base-"));
+    final crossCuts = baseCuts.filter(cut -> cut.name.startsWith("base-cross-"));
+    final angleCount = 16 + (table.hasOutriggers ? 4 + 2 * crossCuts.length : 0);
     check(table.memberCuts().length == 12 + baseCuts.length, "Upper frame and independently sized base rails");
     near(table.cutList()[0].totalLength,
       4 * (table.height - table.topThickness - table.postBottom)
@@ -66,7 +69,11 @@ class TendingTableChecks {
       "Butt-joint cut stock");
     check(table.cutList().length == 1 && table.cutList()[0].quantity == 12 + baseCuts.length,
       "Profile stock aggregation");
-    var components = table.components(), bolts = 0, nuts = 0, feet = 0, angles = 0;
+    final components = table.components();
+    var bolts = 0;
+    var nuts = 0;
+    var feet = 0;
+    var angles = 0;
     check(table.subassemblies().length == (4 + (table.hasOutriggers ? 1 : 0) + (table.rearBrace ? 1 : 0)),
       "Semantic table subassemblies");
     for (entry in components) check(entry.id.indexOf("/") > 0, "Every table part has assembly ownership");
@@ -78,7 +85,7 @@ class TendingTableChecks {
       }
     }
     check(connectionParts == 5, "Connection owns its angle and four fastener parts");
-    var bom = table.billOfMaterials();
+    final bom = table.billOfMaterials();
     var total = 0;
     for (line in bom.lines()) total += line.quantity;
     check(total == components.length, "Every placed part is counted once in the BOM");
@@ -87,7 +94,7 @@ class TendingTableChecks {
       if (entry.id.endsWith("-nut")) nuts++;
       if ((entry.component is LevelingFoot)) {
         feet++;
-        var foot = cast(entry.component, LevelingFoot);
+        final foot = cast(entry.component, LevelingFoot);
         switch foot.specification() {
           case Foot(_, _, thread, _, _, mount, ThreadRoot, NoCollar):
             near(thread.majorDiameter, h.footSpec().diameter, "Source foot thread diameter");
@@ -102,12 +109,13 @@ class TendingTableChecks {
     check(bolts == 2 * angleCount + 4 + (table.rearBrace ? 2 : 0) + (table.hasOutriggers ? 8 : 0) && bolts == nuts,
       "Two fasteners per bracket, four top fasteners and optional brace pair");
     check(feet == 4 && angles == angleCount, "Four threaded feet and sixteen drilled angles");
-    var state = new AssemblyState(table.definition());
+    final state = AssemblyState(table.definition());
     for (entry in components) {
       if (entry.id.endsWith("-screw")) {
-        var nutId = entry.id.substr(0, entry.id.length - 6) + "-nut";
-        var head = state.worldPose(entry.id), nut = state.worldPose(nutId);
-        var local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(head), nut.x, nut.y, nut.z);
+        final nutId = entry.id.substr(0, entry.id.length - 6) + "-nut";
+        final head = state.worldPose(entry.id);
+        final nut = state.worldPose(nutId);
+        final local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(head), nut.x, nut.y, nut.z);
         near(local.x, 0, "Nut and screw share an axis");
         near(local.y, 0, "Nut and screw share an axis");
         check(local.z < 0, "Nut is behind the bearing face");
@@ -121,11 +129,11 @@ class TendingTableChecks {
     for (piece in table.collisionPieces()) {
       check(piece.vertices.length == 24, "Box hull vertices");
       for (i in 0...8) {
-        var p = AssemblyFrames.transformPoint(piece.frame,
+        final p = AssemblyFrames.transformPoint(piece.frame,
           piece.vertices[i * 3],
           piece.vertices[i * 3 + 1],
           piece.vertices[i * 3 + 2]);
-        var rearAllowance = table.rearBrace ? h.bracketThickness + h.screwSpec().headHeight : 0;
+        final rearAllowance = table.rearBrace ? h.bracketThickness + h.screwSpec().headHeight : 0;
         check(p.x >= Math.min(-table.width / 2, table.baseOffsetX - table.baseWidth / 2) - 0.001
           && p.x <= Math.max(table.width / 2,
           table.baseOffsetX + table.baseWidth / 2) + 0.001 && p.y >= Math.min(
@@ -136,14 +144,15 @@ class TendingTableChecks {
       }
     }
     // Exercise each unique manufactured definition, not every copy of the same bolt.
-    var seen:Map<String, Bool> = [];
+    final seen:Map<String, Bool> = [];
     for (entry in components) {
       if (!seen.exists(entry.component.designation)) {
         seen.set(entry.component.designation, true);
-        var part = entry.component.geometry(Preview), volume = part.volume();
+        final part = entry.component.geometry(Preview);
+        final volume = part.volume();
         check(volume > 0, 'Positive CAD volume: ${entry.id}');
         if ((entry.component is TableAngle)) {
-          var angle = cast(entry.component, TableAngle);
+          final angle = cast(entry.component, TableAngle);
           near(volume,
             (2 * s
             * angle.width * angle.thickness - angle.width * angle.thickness * angle.thickness) - 2 * Math.PI
@@ -167,10 +176,10 @@ class TendingTableChecks {
         part.close();
       }
     }
-    var adjustment = table.footAdjustment();
+    final adjustment = table.footAdjustment();
     check(adjustment.minimum < adjustment.nominal && adjustment.maximum > adjustment.nominal,
       "Foot adjustment retains tapped engagement");
-    var bracket = "lower-bracket--1--1-0";
+    final bracket = "lower-bracket--1--1-0";
     noClash(table, bracket + "-leg-screw", bracket, true);
     noClash(table, bracket + "-rail-screw", bracket, true);
     noClash(table, bracket + "-leg-nut", "leg--1--1", true);
@@ -190,14 +199,14 @@ class TendingTableChecks {
       noClash(table, "foot-plate--1--1-mount--1-nut", "base-side--1", true);
       for (cut in crossCuts) {
         for (ix in [-1, 1]) {
-          var joint = 'base-joint-${cut.name.substr("base-cross-".length)}-$ix';
+          final joint = 'base-joint-${cut.name.substr("base-cross-".length)}-$ix';
           noClash(table, joint + "-leg-nut", 'base-side-$ix', true);
           noClash(table, joint + "-rail-nut", cut.name, true);
         }
       }
       for (ix in [-1, 1]) {
         for (iy in [-1, 1]) {
-          var joint = 'post-base-$ix-$iy';
+          final joint = 'post-base-$ix-$iy';
           noClash(table, joint + "-leg-nut", 'leg-$ix-$iy', true);
           noClash(table, joint + "-rail-nut", iy < 0 ? "base-cross-support-front" : "base-cross-support-back", true);
         }
@@ -212,13 +221,13 @@ class TendingTableChecks {
       check(op.thread == h.footThread && op.depth > h.footEngagement,
         "Tapped support matches foot thread");
     }
-    var mounts = table.topMounts();
+    final mounts = table.topMounts();
     check(mounts.length == 4, "Top machining pattern");
     for (m in mounts) {
       check(m.depth >= h.screwSpec().headHeight && table.topThickness - m.depth >= 2,
         "Recess head while retaining plate thickness");
     }
-    var firstMount = mounts[0];
+    final firstMount = mounts[0];
     mounts[0] = {
       x: 1e9,
       y: firstMount.y,
@@ -232,12 +241,12 @@ class TendingTableChecks {
   public static function main():Void {
     near(TSlotExtrusion.forProfile("HFS5-2020").modeledSlotDepth(), 3.5, "2020 modeled corner web");
     near(TSlotExtrusion.forProfile("HFS5-4040").modeledSlotDepth(), 6, "4040 modeled slot");
-    var tables = [
-      new TSlotTable(320, 240, 650, "HFS5-2020", 10, 0, 25, 150),
-      new TSlotTable(540, 330, 1020, "HFS5-4040", 10, 100),
-      new TSlotTable(1200, 700, 900, "HFS5-4040", 18, 0, 40, 200, null, true),
-      new TSlotTable(600, 400, 750, "HFS5-2020", 12, 40, 35, 180, null, true),
-      new TSlotTable(540,
+    final tables = [
+      TSlotTable(320, 240, 650, "HFS5-2020", 10, 0, 25, 150),
+      TSlotTable(540, 330, 1020, "HFS5-4040", 10, 100),
+      TSlotTable(1200, 700, 900, "HFS5-4040", 18, 0, 40, 200, null, true),
+      TSlotTable(600, 400, 750, "HFS5-2020", 12, 40, 35, 180, null, true),
+      TSlotTable(540,
         330,
         1020,
         "HFS5-4040",
@@ -248,44 +257,44 @@ class TendingTableChecks {
         null,
         true,
         {width: 720, depth: 670, offsetX: 90, offsetY: -170}),
-      new TSlotTable(320, 240, 650, "HFS5-2020", 10, 0, 25, 150, null, true, {width: 500, depth: 450})
+      TSlotTable(320, 240, 650, "HFS5-2020", 10, 0, 25, 150, null, true, {width: 500, depth: 450})
     ];
     for (table in tables) verify(table);
     // A supplied hardware specification follows the same fitting rules as a preset.
-    var custom = new TSlotTableHardware("M3", 2.7, 9, 12, 1.6, "M5", 10);
-    verify(new TSlotTable(400, 300, 700, "HFS5-2020", 10, 0, 30, 150, custom));
+    final custom = TSlotTableHardware("M3", 2.7, 9, 12, 1.6, "M5", 10);
+    verify(TSlotTable(400, 300, 700, "HFS5-2020", 10, 0, 30, 150, custom));
     rejects(() -> {
-      new TSlotTable(100, 100, 200);
+      TSlotTable(100, 100, 200);
     }, "Reject undersized frame");
     rejects(() -> {
-      new TSlotTable(320, 240, 650, "HFS5-2020", 3);
+      TSlotTable(320, 240, 650, "HFS5-2020", 3);
     }, "Reject thin counterbored top");
     rejects(() -> {
-      new TSlotTable(320, 240, 650, "HFS5-2020", 10, 0, 10);
+      TSlotTable(320, 240, 650, "HFS5-2020", 10, 0, 10);
     }, "Reject foot without locknut access");
     rejects(() -> {
-      new TSlotTable(320, 240, 650, "HFS5-2040");
+      TSlotTable(320, 240, 650, "HFS5-2040");
     }, "Reject unsupported nonsquare profile");
     rejects(() -> {
-      new TSlotTableHardware("M8",
+      TSlotTableHardware("M8",
         6, 9, 12, 1.6, "M5", 10).validate(TSlotExtrusion.forProfile("HFS5-2020"));
     }, "Reject oversized bolt");
     rejects(() -> {
-      new TSlotTableHardware("M5",
+      TSlotTableHardware("M5",
         4, 5, 12, 1.6, "M5", 10).validate(TSlotExtrusion.forProfile("HFS5-2020"));
     }, "Reject nut that pulls through slot");
     rejects(() -> {
-      new TSlotTableHardware("M5", 4, 9, 12, 3, "M5", 10).validate(TSlotExtrusion.forProfile("HFS5-2020"));
+      TSlotTableHardware("M5", 4, 9, 12, 3, "M5", 10).validate(TSlotExtrusion.forProfile("HFS5-2020"));
     }, "Reject nut too thick for undercut");
     rejects(() -> {
-      new TSlotTableHardware("M5",
+      TSlotTableHardware("M5",
         7, 9, 12, 1.6, "M5", 10).validate(TSlotExtrusion.forProfile("HFS5-2020"));
     }, "Reject blocked angle driver access");
     rejects(() -> {
-      new TSlotTable(540, 330, 1020, "HFS5-4040", 10, 100, 30, 220, null, true, {width: 400, depth: 600});
+      TSlotTable(540, 330, 1020, "HFS5-4040", 10, 100, 30, 220, null, true, {width: 400, depth: 600});
     }, "Reject base narrower than supported upper frame");
     rejects(() -> {
-      new TSlotTable(540,
+      TSlotTable(540,
         330,
         1020,
         "HFS5-4040",
@@ -297,12 +306,13 @@ class TendingTableChecks {
         true,
         {width: 720, depth: 670, offsetX: 200});
     }, "Reject offset that leaves a post outside base");
-    var layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
-    var banks = new TendingCellTable(layout.tableWidth, layout.tableDepth, layout.tableTop, layout.tableOffset);
+    final layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
+    final banks = TendingCellTable(layout.tableWidth, layout.tableDepth, layout.tableTop, layout.tableOffset);
     check(banks.definition().occurrences.length == 378, "Both wide braced banks flatten into cell");
     check(banks.collisionPieces().length == 430, "Both base collision sets include all connections");
     for (i in 0...banks.tables.length) {
-      var table = banks.tables[i], sign = i == 0 ? -1 : 1;
+      final table = banks.tables[i];
+      final sign = i == 0 ? -1 : 1;
       near(table.baseOffsetY + table.baseDepth / 2, table.depth / 2, "Rear base edge remains flush with top");
       near(sign * table.baseOffsetX - table.baseWidth / 2, -table.width / 2, "Widening stays outside robot corridor");
       check(table.baseWidth >= 0.7 * table.height && table.baseDepth >= 0.65 * table.height,
@@ -310,7 +320,7 @@ class TendingTableChecks {
       check(table.rearBrace && table.hasOutriggers, "Both banks have bracing and wide bases");
       for (piece in table.collisionPieces()) {
         for (v in 0...8) {
-          var p = AssemblyFrames.transformPoint(piece.frame,
+          final p = AssemblyFrames.transformPoint(piece.frame,
             piece.vertices[3 * v],
             piece.vertices[3 * v + 1],
             piece.vertices[3 * v + 2]);
@@ -324,16 +334,16 @@ class TendingTableChecks {
     }
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/machine-tending").isOk()) {
-      var parent = ({var _p = std.fs.Path.of(root).parent();
+      final parent = ({final _p = std.fs.Path.of(root).parent();
       _p?.toString() ?? "";
       });
       if (parent == root || parent.length == 0) throw "Could not locate repository";
       root = parent;
     }
-    var output = root + "/manufacturing/machinekit/examples/machine-tending/build/";
+    final output = root + "/manufacturing/machinekit/examples/machine-tending/build/";
     std.fs.Files.write(output + "tslot-tables.mtrg",
       SceneArtifact.encode(AssemblyPreview.scene(banks, "tslot-tray-tables"))).unwrap();
-    var sizing = new MachineAssembly();
+    final sizing = MachineAssembly();
     for (i in 0...tables.length) sizing.include('size-$i', tables[i], AssemblyFrames.translation(i * 2000, 0, 0));
     std.fs.Files.write(output + "tslot-table-sizing.mtrg",
       SceneArtifact.encode(AssemblyPreview.scene(sizing, "tslot-table-sizing"))).unwrap();

@@ -7,7 +7,7 @@
     {
      "name": "HobbingCupDisplay",
      "kind": "class",
-     "file": "machines/flexspline-hobber/session/haxe/hobber/session/HobbingCupDisplay.hx",
+     "file": "machines/flexspline-hobber/session/src/hobber/session/HobbingCupDisplay.hx",
      "doc": "Analytical uncut cup wall/end, combined with the actual cut tooth-band mesh.\nInternal joining faces are omitted; handling offsets never mutate RingStock.",
      "fields": [
       {
@@ -27,7 +27,7 @@
     {
      "name": "HobbingHandling",
      "kind": "class",
-     "file": "machines/flexspline-hobber/session/haxe/hobber/session/HobbingHandling.hx",
+     "file": "machines/flexspline-hobber/session/src/hobber/session/HobbingHandling.hx",
      "implements": [
       "Observable"
      ],
@@ -75,6 +75,11 @@
        "signature": "(default, null):Float"
       },
       {
+       "name": "inspection",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
        "name": "frontApproachMm",
        "kind": "var",
        "signature": ":Float",
@@ -85,11 +90,6 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
-      },
-      {
-       "name": "inspection",
-       "kind": "var",
-       "signature": "(default, null):String"
       },
       {
        "name": "new",
@@ -141,7 +141,7 @@
     {
      "name": "HobbingProgramPlayer",
      "kind": "class",
-     "file": "machines/flexspline-hobber/session/haxe/hobber/session/HobbingProgramPlayer.hx",
+     "file": "machines/flexspline-hobber/session/src/hobber/session/HobbingProgramPlayer.hx",
      "implements": [
       "SessionMember",
       "SessionWallClock",
@@ -337,7 +337,7 @@
     {
      "name": "HobbingSessionProvider",
      "kind": "class",
-     "file": "machines/flexspline-hobber/session/haxe/hobber/session/HobbingSessionProvider.hx",
+     "file": "machines/flexspline-hobber/session/src/hobber/session/HobbingSessionProvider.hx",
      "implements": [
       "SessionProvider",
       "SessionTimestep"
@@ -404,7 +404,7 @@
     {
      "name": "HobbingStock",
      "kind": "class",
-     "file": "machines/flexspline-hobber/session/haxe/hobber/session/HobbingStock.hx",
+     "file": "machines/flexspline-hobber/session/src/hobber/session/HobbingStock.hx",
      "implements": [
       "Disposable"
      ],

@@ -20,18 +20,14 @@ class BimOpeningsJourney {
   static inline final FLIP = "Flip swing of ";
   static inline final EDIT_TYPE = "Edit Entry door #";
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
   final bim:BimPlanDriver;
 
-  function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-    bim = new BimPlanDriver(suite, editor);
+  function new(final suite:UsabilitySuite, final editor:UiDriver) {
+    bim = BimPlanDriver(suite, editor);
   }
 
   public static function run(suite:UsabilitySuite):Void {
-    var journey = new BimOpeningsJourney(suite, suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
+    final journey = BimOpeningsJourney(suite, suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
     journey.startRoom();
     journey.placeFirstDoor();
     journey.placeWindow();
@@ -49,7 +45,7 @@ class BimOpeningsJourney {
 
   /** The Door tool, which the room's warning led to, clears it with one click on a wall. */
   function placeFirstDoor():Void {
-    var type = UsabilitySuite.comboValue(editor, "Door type in mm");
+    final type = UsabilitySuite.comboValue(editor, "Door type in mm");
     UsabilitySuite.check(type.contains("900×2100"), 'the Door tool shows the size it places, got "$type"');
     // The warning brought the room up close, with its walls out of sight.
     editor.click("Fit plan to view", AccessibilityRole.Button);
@@ -108,7 +104,7 @@ class BimOpeningsJourney {
     checkOpenings(3, "a click on the next wall places a second door");
     UsabilitySuite.checkWarnings(editor, "2 warnings");
     editor.click(UsabilitySuite.startingWith(editor, UsabilitySuite.CHECKS), AccessibilityRole.Button);
-    var fixes = [for (label in editor.labels(AccessibilityRole.Button)) if (label.startsWith(FLIP)) label];
+    final fixes = [for (label in editor.labels(AccessibilityRole.Button)) if (label.startsWith(FLIP)) label];
     UsabilitySuite.check(fixes.length == 2, "each door in the way offers to turn it, got " + fixes.join(" | "));
     UsabilitySuite.check(editor.shows("Swing conflicts with "), "the list says what is wrong with the doors");
     suite.stepAtEverySize("swing warnings");
@@ -131,7 +127,7 @@ class BimOpeningsJourney {
     editor.replaceText(DOOR_WIDTH, "1000");
     suite.stepAtEverySize("new door type");
     editor.clickNode(editor.reveal("Create type", AccessibilityRole.Button));
-    var shown = UsabilitySuite.comboValue(editor, "Opening type");
+    final shown = UsabilitySuite.comboValue(editor, "Opening type");
     UsabilitySuite.check(shown.startsWith("Door · Entry door #"), 'the library shows the new type, got "$shown"');
     UsabilitySuite.check(editor.find("No assigned openings", AccessibilityRole.Text) != null,
       "no opening has the new type yet");
@@ -142,7 +138,7 @@ class BimOpeningsJourney {
   /** The door takes the type's size, and says where it comes from. */
   function assignDoorType():Void {
     editor.clickNode(editor.reveal("Type", AccessibilityRole.ComboBox));
-    var types = [for (label in editor.labels()) if (label.startsWith("Entry door #")) label];
+    final types = [for (label in editor.labels()) if (label.startsWith("Entry door #")) label];
     UsabilitySuite.check(types.length == 1, "the door offers the shared type once, got " + types.join(" | "));
     editor.click(types[0]);
     checkRevealed(TYPED_WIDTH, "1000", " from the type");
@@ -153,11 +149,11 @@ class BimOpeningsJourney {
   /** An edit of the shared type says how many openings it changes, and changes them. */
   function editDoorType():Void {
     editor.click("Opening types", AccessibilityRole.Button);
-    var remove = UsabilitySuite.startingWith(editor, "Delete Entry door #");
+    final remove = UsabilitySuite.startingWith(editor, "Delete Entry door #");
     UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, remove), "a type in use cannot be deleted");
     UsabilitySuite.check(editor.shows("Assigned openings (1)"), "the library counts the openings of the type");
     suite.stepAtEverySize("type in use");
-    var edit = UsabilitySuite.startingWith(editor, EDIT_TYPE);
+    final edit = UsabilitySuite.startingWith(editor, EDIT_TYPE);
     editor.clickNode(editor.reveal(edit, AccessibilityRole.Button));
     editor.replaceText(DOOR_WIDTH, "1100");
     UsabilitySuite.check(editor.shows("1 of 1 openings change"), "the form says what the edit changes");
@@ -181,13 +177,13 @@ class BimOpeningsJourney {
   }
 
   function checkChosen(list:String, expected:String, at:String):Void {
-    var shown = bim.choice(list);
+    final shown = bim.choice(list);
     UsabilitySuite.check(shown == expected, '"$list" is "$expected"$at, got "$shown"');
   }
 
   /** Without a warning the toolbar has no button for them. */
   function checkNoWarnings(message:String):Void {
-    var shown = [for (label in editor.labels(AccessibilityRole.Button))
+    final shown = [for (label in editor.labels(AccessibilityRole.Button))
       if (label.startsWith(UsabilitySuite.CHECKS)) label];
     UsabilitySuite.check(shown.length == 0, message + ", got " + shown.join(" | "));
   }

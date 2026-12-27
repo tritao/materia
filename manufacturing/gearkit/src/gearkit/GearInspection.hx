@@ -5,7 +5,6 @@ package gearkit;
     Gaussian cutoff lengths are mm; zero selects unfiltered diagnostic measurement. */
 class GearInspection {
   public final spec:GearSpec;
-  public final controlRadius:Float;
   public final tipFormRadius:Float;
   public final measurementRadius:Float;
   public final pitchZ:Float;
@@ -18,7 +17,7 @@ class GearInspection {
   public final profileCutoff:Float;
   public final helixCutoff:Float;
   public function new(s:GearSpec,
-      controlRadius:Float,
+      public final controlRadius:Float,
       ?measurementRadius:Float,
       ?pitchZ:Float,
       ?profileZ:Float,
@@ -26,13 +25,13 @@ class GearInspection {
       ?profileCutoff:Float,
       ?helixCutoff:Float) {
     spec = s;
-    var p = s.profile();
-    this.controlRadius = controlRadius;
+    final p = s.profile();
     this.tipFormRadius = tipFormRadius ?? s.tipRadius() - s.sign() * s.tipFilletRadius;
     this.measurementRadius = measurementRadius ?? s.pitchRadius();
     this.pitchZ = pitchZ ?? s.faceWidth / 2;
     this.profileZ = profileZ ?? s.faceWidth / 2;
-    var lo = Math.min(p.rootJoinRadius(), p.tipJoinRadius()), hi = Math.max(p.rootJoinRadius(), p.tipJoinRadius());
+    final lo = Math.min(p.rootJoinRadius(), p.tipJoinRadius());
+    final hi = Math.max(p.rootJoinRadius(), p.tipJoinRadius());
     for (r in [controlRadius, this.tipFormRadius, this.measurementRadius]) {
       if (!Math.isFinite(r)
         || r < lo || r > hi) {
@@ -47,10 +46,10 @@ class GearInspection {
     rollStart = p.profileCoordinate(controlRadius);
     rollTip = p.profileCoordinate(s.tipRadius());
     rollEnd = rollStart + 0.95 * (p.profileCoordinate(this.tipFormRadius) - rollStart);
-    var trim = Math.min(0.05 * s.faceWidth, s.module);
+    final trim = Math.min(0.05 * s.faceWidth, s.module);
     axialStart = trim;
     axialEnd = s.faceWidth - trim;
-    var pc = Math.max(Math.abs(rollEnd - rollStart) / 30, 0.25);
+    final pc = Math.max(Math.abs(rollEnd - rollStart) / 30, 0.25);
     this.profileCutoff = profileCutoff ?? pc;
     this.helixCutoff = helixCutoff ?? Math.max(s.faceWidth / 30, pc);
     for (c in [this.profileCutoff,

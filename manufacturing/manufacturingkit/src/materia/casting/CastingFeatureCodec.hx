@@ -38,43 +38,43 @@ class CastingFeatureCodec {
   });
 
   public static function decode(text:String):Array<CastingFeature> {
-    var raw = CastingRecordCodec.requireObject(CastingRecordCodec.parseJsonValue(text), "casting feature document");
+    final raw = CastingRecordCodec.requireObject(CastingRecordCodec.parseJsonValue(text), "casting feature document");
     CastingRecordCodec.jsonFields(raw, ["version", "features"]);
     if (CastingRecordCodec.jsonNumber(raw, "version") != VERSION) throw "Unsupported casting feature schema";
-    var features = CastingRecordCodec.jsonField(raw, "features");
+    final features = CastingRecordCodec.jsonField(raw, "features");
     return snapshot(features ?? JsonValue.Null);
   }
 
   public static function snapshot(raw:JsonValue):Array<CastingFeature> {
-    var rows = raw.asList();
+    final rows = raw.asList();
     if (rows == null || rows.length > 512) throw "Invalid casting feature list";
-    var copy:Array<CastingFeature> = [];
+    final copy:Array<CastingFeature> = [];
     for (rowValue in rows) {
-      var row = CastingRecordCodec.requireObject(rowValue, "casting feature");
+      final row = CastingRecordCodec.requireObject(rowValue, "casting feature");
       CastingRecordCodec.jsonFields(row,
         ["id", "kind", "geometry", "openings", "draft", "cornerRadius", "owner", "adjustable"]);
-      var g = CastingRecordCodec.requireFieldObject(row, "geometry", "casting feature geometry"),
-        d = CastingRecordCodec.requireFieldObject(row, "draft", "casting feature draft"),
-        axis = CastingRecordCodec.requireFieldObject(d, "axis", "casting feature draft axis");
+      final g = CastingRecordCodec.requireFieldObject(row, "geometry", "casting feature geometry");
+      final d = CastingRecordCodec.requireFieldObject(row, "draft", "casting feature draft");
+      final axis = CastingRecordCodec.requireFieldObject(d, "axis", "casting feature draft axis");
       CastingRecordCodec.jsonFields(g, ["solid", "pose"]);
       CastingRecordCodec.jsonFields(d, ["degrees", "axis"]);
       CastingRecordCodec.jsonFields(axis, ["x", "y", "z"]);
-      var openings:Array<CastingOpening> = [];
+      final openings:Array<CastingOpening> = [];
       for (oValue in CastingRecordCodec.jsonArray(row, "openings")) {
-        var o = CastingRecordCodec.requireObject(oValue, "casting feature opening");
+        final o = CastingRecordCodec.requireObject(oValue, "casting feature opening");
         CastingRecordCodec.jsonFields(o, ["kind", "target"]);
         openings.push({
           kind: CastingFeature.CastingOpeningKinds.read(CastingRecordCodec.jsonString(o, "kind")),
           target: CastingRecordCodec.jsonString(o, "target")
         });
       }
-      var adjustable:Array<CastingDimension> = [];
+      final adjustable:Array<CastingDimension> = [];
       for (value in CastingRecordCodec.jsonArray(row, "adjustable")) {
-        var text = value.asText();
+        final text = value.asText();
         if (text == null) throw "Invalid adjustable dimension";
         adjustable.push(CastingDimensions.read(text));
       }
-      var solid = CastingRecordCodec.jsonField(g, "solid");
+      final solid = CastingRecordCodec.jsonField(g, "solid");
       copy.push({
         id: CastingRecordCodec.jsonString(row, "id"),
         kind: CastingFeatureKinds.read(CastingRecordCodec.jsonString(row, "kind")),
@@ -96,12 +96,12 @@ class CastingFeatureCodec {
         adjustable: adjustable
       });
     }
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (f in copy) {
       identifier(f.id);
       if (ids.exists(f.id)) throw "Duplicate casting feature: " + f.id;
       ids.set(f.id, true);
-      var g = f.geometry;
+      final g = f.geometry;
       switch g.solid {
         case Cut(solid):
           if (f.kind == InsertRecess) throw "Insert recess requires source insert geometry: " + f.id;
@@ -114,7 +114,7 @@ class CastingFeatureCodec {
           if (f.kind != InsertRecess) throw "Design cut cannot use insert retention geometry: " + f.id;
           InsertSpec.InsertBodyCodec.validate(body);
       }
-      var radiusLimit = switch g.solid {
+      final radiusLimit = switch g.solid {
         case Prism(_, _):
           Math.POSITIVE_INFINITY;
         default:
@@ -126,7 +126,7 @@ class CastingFeatureCodec {
           };
       };
       AssemblyCodec.validateFrame(g.pose);
-      var a = f.draft.axis;
+      final a = f.draft.axis;
       if (!Math.isFinite(f.draft.degrees) || f.draft.degrees < 0 || f.draft.degrees >= 45
         || Math.abs(a.x * a.x + a.y * a.y + a.z * a.z - 1) > 1e-8) {
         throw "Invalid casting feature draft: " + f.id;
@@ -137,14 +137,14 @@ class CastingFeatureCodec {
       }
       if (f.owner != null) identifier(f.owner);
       if (f.openings == null || f.adjustable == null) throw "Missing casting feature declarations: " + f.id;
-      var openings = new Map<String, Bool>();
+      final openings = Map<String, Bool>();
       for (o in f.openings) {
         identifier(o.target);
-        var key = o.kind + ":" + o.target;
+        final key = o.kind + ":" + o.target;
         if (openings.exists(key)) throw "Duplicate casting opening: " + f.id;
         openings.set(key, true);
       }
-      var dimensions = new Map<String, Bool>();
+      final dimensions = Map<String, Bool>();
       for (d in f.adjustable) {
         if (dimensions.exists(d)) throw "Invalid adjustable dimension: " + f.id;
         dimensions.set(d, true);
@@ -167,7 +167,7 @@ class CastingFeatureCodec {
       id:String):Array<CastingFeature> return features.filter(feature -> feature.id == id);
 
   public static function fields(raw:Null<Any>, names:Array<String>):Void {
-    var obj = CastingRecordCodec.asObject(raw);
+    final obj = CastingRecordCodec.asObject(raw);
     if (obj == null) throw "Invalid casting record";
     if (obj.length != names.length) throw "Unexpected casting record fields";
     for (name in names) {

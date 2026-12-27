@@ -6,5 +6,5 @@ import std.json.JsonObject;
 class StudyReport {
   /** A record whose fields are written in the order given, which an anonymous object does not keep. */
   public static function row(fields:Map<String, Null<Any>>):JsonObject
-    return JsonObject.of([for (name => value in fields) new JsonField(name, CanonicalJson.toJsonValue(value))]);
+    return JsonObject.of([for (name => value in fields) JsonField(name, CanonicalJson.toJsonValue(value))]);
 }

@@ -31,11 +31,6 @@ import std.schema.Schema.FieldRule;
  * yields a complete schema-driven inspector for any HXON block.
  */
 class HxonSchemaFieldPolicy {
-  public final schema:Schema;
-  public final document:Document;
-  public final model:Evaluator;
-  public final context:Context;
-  public final blockKey:(Block) -> String;
   public final onCommit:(Block, String, FieldRule, PropertyValue) -> PropertyEditResult;
 
   /** Globally marks projected rows read-only (for example while an unapplied text draft is active). */
@@ -99,13 +94,9 @@ class HxonSchemaFieldPolicy {
   /** Optional flag: when false, empty reference fields stay plain text unless `choicesFor` supplies options. */
   public var referencePickers:Bool = true;
 
-  public function new(schema:Schema, document:Document, model:Evaluator, context:Context, blockKey:(Block) -> String,
+  public function new(public final schema:Schema, public final document:Document, public final model:Evaluator,
+      public final context:Context, public final blockKey:(Block) -> String,
       escaping onCommit:(Block, String, FieldRule, PropertyValue) -> PropertyEditResult) {
-    this.schema = schema;
-    this.document = document;
-    this.model = model;
-    this.context = context;
-    this.blockKey = blockKey;
     this.onCommit = onCommit;
   }
 }
@@ -170,7 +161,7 @@ class HxonSchemaInspector {
     final refKind = isListType(spec.type) ? null : Schema.referenceKind(spec.type);
     final defaultDesc = buildDescription(block, name, spec, provenance, isFormula);
 
-    final options = new PropertyDescriptorOptions {
+    final options = PropertyDescriptorOptions {
       category = policy.categoryFor != null ? policy.categoryFor(block, name, spec) : defaultCategory(block),
       recordHistory = false,
       description = policy.descriptionFor != null
@@ -184,7 +175,7 @@ class HxonSchemaInspector {
     } else if (allowedValues != null && allowedValues.length > 0 && !isListType(spec.type)) {
       for (choice in allowedValues) {
         final optionKey = choice == "" ? NONE_KEY : choice;
-        options.options.push(new PropertyOption(optionKey, optionKey));
+        options.options.push(PropertyOption(optionKey, optionKey));
       }
     } else if (policy.referencePickers && refKind != null) {
       final noneLabel = policy.noneLabelFor != null ? policy.noneLabelFor(block, name, spec) : null;
@@ -253,19 +244,19 @@ class HxonSchemaInspector {
 
     final descriptorId = policy.descriptorIdFor != null ? policy.descriptorIdFor(block, name, key) : key;
     options.commit = (_, value, _) -> policy.onCommit(block, name, spec, value);
-    return new PropertyDescriptor(descriptorId, label, type, () -> current, (_, _) -> {}, options);
+    return PropertyDescriptor(descriptorId, label, type, () -> current, (_, _) -> {}, options);
   }
 
   /** Build a read-only derived caption row to accompany schema-backed fields in a `PropertyInspector`. */
   public static function readOnlyRow(id:String, label:String, value:String, category:String,
       ?description:String):PropertyDescriptor {
-    final options = new PropertyDescriptorOptions {
+    final options = PropertyDescriptorOptions {
       category,
       description,
       readOnly = true,
       recordHistory = false
     };
-    return new PropertyDescriptor(id, label, PropertyType.Text, () -> PropertyValue.Text(value), (_, _) -> {},
+    return PropertyDescriptor(id, label, PropertyType.Text, () -> PropertyValue.Text(value), (_, _) -> {},
       options);
   }
 
@@ -273,8 +264,8 @@ class HxonSchemaInspector {
   public static function render(?descriptors:Array<PropertyDescriptor>, ?sections:Array<PropertyInspectorSection>,
       ?label:String, ?style:LayoutStyle, ?controller:PropertyInspectorController, enabled:Bool = true,
       labelWidth:Float = 112.0, scrollable:Bool = true):PropertyInspector {
-    final inspectorStyle = style ?? new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    return new PropertyInspector(descriptors, inspectorStyle, null, sections, controller, label ?? "HXON properties",
+    final inspectorStyle = style ?? LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    return PropertyInspector(descriptors, inspectorStyle, null, sections, controller, label ?? "HXON properties",
       enabled:, labelWidth:, scrollable:);
   }
 
@@ -282,14 +273,14 @@ class HxonSchemaInspector {
   public static function referenceOptions(document:Document, owner:Block, spec:FieldRule, targetKind:String,
       ?noneLabel:String, ?filter:(Block) -> Bool, ?labelFor:(Block) -> String):Array<PropertyOption> {
     final into:Array<PropertyOption> = [];
-    if (!spec.required || isNullableType(spec.type)) into.push(new PropertyOption(NONE_KEY, noneLabel ?? "None"));
+    if (!spec.required || isNullableType(spec.type)) into.push(PropertyOption(NONE_KEY, noneLabel ?? "None"));
     for (candidate in collectBlocks(document, targetKind)) {
       if (candidate == owner) continue;
       if (filter != null && !filter(candidate)) continue;
       final id = candidate.id ?? "";
       final label = labelFor != null ? labelFor(candidate)
         : candidate.labels.length > 0 && candidate.labels[0] != "" ? candidate.labels[0] + " #" + id : "#" + id;
-      into.push(new PropertyOption(id, label));
+      into.push(PropertyOption(id, label));
     }
     return into;
   }
@@ -419,7 +410,7 @@ class HxonSchemaInspector {
     return switch model.resolve(lookupKey) {
       case Ok(found): found;
       case Err(_) if (field == null && !spec.required && refKind != null): Value.Nil;
-      case Err(reason): throw new Exception('Could not resolve $lookupKey: $reason');
+      case Err(reason): throw Exception('Could not resolve $lookupKey: $reason');
     };
   }
 
@@ -449,7 +440,7 @@ class HxonSchemaInspector {
       final target = key == NONE_KEY ? null : document.byId(key);
       final label = key == NONE_KEY ? "None"
         : target != null && target.labels.length > 0 ? target.labels[0] + " #" + key : key;
-      options.unshift(new PropertyOption(key, label));
+      options.unshift(PropertyOption(key, label));
     }
   }
 

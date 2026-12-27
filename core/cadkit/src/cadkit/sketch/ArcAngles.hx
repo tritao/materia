@@ -22,18 +22,18 @@ class ArcAngles {
     }
     if (centre == null)
       throw "unknown sketch point: " + center;
-    var existing = sketch.points();
-    var tolerance = 1e-6 * Math.max(1, radius);
-    var startId = unique(sketch, id + ".start");
-    sketch.addPoint(new SketchPoint(startId, centre.x + radius * Math.cos(startAngle),
+    final existing = sketch.points();
+    final tolerance = 1e-6 * Math.max(1, radius);
+    final startId = unique(sketch, id + ".start");
+    sketch.addPoint(SketchPoint(startId, centre.x + radius * Math.cos(startAngle),
       centre.y + radius * Math.sin(startAngle)));
-    var endId = unique(sketch, id + ".end");
-    sketch.addPoint(new SketchPoint(endId, centre.x + radius * Math.cos(endAngle),
+    final endId = unique(sketch, id + ".end");
+    sketch.addPoint(SketchPoint(endId, centre.x + radius * Math.cos(endAngle),
       centre.y + radius * Math.sin(endAngle)));
     sketch.addEntity(SketchEntity.arc(id, center, startId, endId, clockwise, construction));
-    var joins:Array<SketchConstraint> = [];
+    final joins:Array<SketchConstraint> = [];
     for (end in [startId, endId]) {
-      var at = pointNamed(sketch, end);
+      final at = pointNamed(sketch, end);
       for (other in existing) {
         if (other.id == center || Math.abs(other.x - at.x) > tolerance || Math.abs(other.y - at.y) > tolerance)
           continue;
@@ -62,7 +62,7 @@ class ArcAngles {
 
   /** `id`, or `id` with primes added until nothing in the sketch (or the joins made so far) has it. */
   static function unique(sketch:ConstrainedSketch, id:String):String {
-    var taken = new Map<String, Bool>();
+    final taken = Map<String, Bool>();
     for (point in sketch.points()) taken.set(point.id, true);
     for (entity in sketch.entities()) taken.set(entity.id, true);
     for (constraint in sketch.constraints()) taken.set(constraint.id, true);

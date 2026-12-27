@@ -12,7 +12,7 @@ import std.test.Expect;
   Expect.equal(wall.assembly.openingLiner?.thickness ?? -1.0, 12.0);
   Expect.equal(WallSheathing.takeoff(plan.building), WallSheathing.takeoff(custom.building));
   final eps = wall.assembly.layers.find(l -> l.material == "EPS");
-  if (eps == null) throw new Exception("Missing EPS");
+  if (eps == null) throw Exception("Missing EPS");
   final wider = AssemblyEdit.edit(custom, eps.id, "EPS", 80, "exterior").unwrap();
   final filled = AssemblyEdit.add(wider, "e1", "Wool, batt", 80, "cavity").unwrap();
   final assembly = filled.levels[0].walls[0].assembly;

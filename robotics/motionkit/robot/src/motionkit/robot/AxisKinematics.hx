@@ -11,7 +11,6 @@ import spatialkit.Transform3;
 
 /** Exact Cartesian kinematics for an XYZ machine's logical axis mapping. */
 class AxisKinematics implements KinematicsSolver {
-  public final blueprint:MotionSystemBlueprint;
   public final x:MotionAxis;
   public final y:MotionAxis;
   public final z:MotionAxis;
@@ -27,14 +26,13 @@ class AxisKinematics implements KinematicsSolver {
   final couplingRatios:Array<Float> = [];
   final couplingOffsets:Array<Float> = [];
 
-  public function new(blueprint:MotionSystemBlueprint,
+  public function new(public final blueprint:MotionSystemBlueprint,
       xAxisId:String = "x",
       yAxisId:String = "y",
       zAxisId:String = "z") {
     if (blueprint == null) throw "Axis kinematics needs a motion-system blueprint";
-    this.blueprint = blueprint;
-    var names = [for (joint in blueprint.model.joints) joint.name];
-    var axes = [for (entry in blueprint.axes) new MotionAxis(entry, names)];
+    final names = [for (joint in blueprint.model.joints) joint.name];
+    final axes = [for (entry in blueprint.axes) MotionAxis(entry, names)];
     function required(id:String):MotionAxis {
       for (axis in axes) {
         if (axis.id == id) return axis;
@@ -44,17 +42,18 @@ class AxisKinematics implements KinematicsSolver {
     x = required(xAxisId);
     y = required(yAxisId);
     z = required(zAxisId);
-    var used = new Map<Int, Bool>();
+    final used = Map<Int, Bool>();
     for (axis in [x, y, z]) {
       for (joint in axis.jointIndices) {
         if (used.exists(joint)) throw 'Axis kinematics maps joint $joint to more than one coordinate';
         used.set(joint, true);
       }
     }
-    var ids = [for (joint in blueprint.model.joints) joint.id];
-    var terms:Array<{leader:Int, follower:Int, ratio:Float, offset:Float}> = [];
+    final ids = [for (joint in blueprint.model.joints) joint.id];
+    final terms:Array<{leader:Int, follower:Int, ratio:Float, offset:Float}> = [];
     for (coupling in blueprint.model.couplings) {
-      var leader = ids.indexOf(coupling.leader), follower = ids.indexOf(coupling.follower);
+      final leader = ids.indexOf(coupling.leader);
+      final follower = ids.indexOf(coupling.follower);
       if (leader >= 0 && follower >= 0 && !used.exists(follower)) {
         terms.push({
           leader: leader,
@@ -67,7 +66,8 @@ class AxisKinematics implements KinematicsSolver {
     // Each derived joint after the derived joints it follows, so one pass completes them all (a cycle throws).
     derived = CouplingProjection.of(terms, ids.length);
     for (coupling in blueprint.model.couplings) {
-      var leader = ids.indexOf(coupling.leader), follower = ids.indexOf(coupling.follower);
+      final leader = ids.indexOf(coupling.leader);
+      final follower = ids.indexOf(coupling.follower);
       if (leader >= 0 && follower >= 0) {
         couplingLeaders.push(leader);
         couplingFollowers.push(follower);
@@ -92,49 +92,50 @@ class AxisKinematics implements KinematicsSolver {
    **/
   public function affineMap():Null<AffineJointMap> {
     if (affine != null) return affine;
-    var count = jointCount();
+    final count = jointCount();
     function placed(position:Array<Float>):Array<Float> {
-      var joints = [for (_ in 0...count) 0.0];
+      final joints = [for (_ in 0...count) 0.0];
       for (index in 0...3) [x, y, z][index].writeLogicalPosition(joints, position[index]);
       completeDerived(joints, true);
       return joints;
     }
-    var origin = placed([0.0, 0.0, 0.0]);
-    var columns = [for (axis in 0...3) {
-      var delta = [for (_ in 0...count) 0.0];
+    final origin = placed([0.0, 0.0, 0.0]);
+    final columns = [for (axis in 0...3) {
+      final delta = [for (_ in 0...count) 0.0];
       [x, y, z][axis].writeLogicalDelta(delta, 1.0);
       completeDerived(delta, false);
       delta;
     }];
-    var forwardOrigin:Array<Float> = [], forwardRows:Array<Array<Float>> = [];
+    final forwardOrigin:Array<Float> = [];
+    final forwardRows:Array<Array<Float>> = [];
     for (axis in [x, y, z]) {
-      var row = [for (_ in 0...count) 0.0];
+      final row = [for (_ in 0...count) 0.0];
       row[axis.jointIndices[0]] = 1.0 / axis.jointScale(0);
       forwardRows.push(row);
       forwardOrigin.push(axis.logicalPosition(origin));
     }
-    return affine = new AffineJointMap(origin, columns, forwardOrigin, forwardRows);
+    return affine = AffineJointMap(origin, columns, forwardOrigin, forwardRows);
   }
 
   public function forward(q:Array<Float>):Transform3 {
     requireJoints(q);
-    return new Transform3(x.logicalPosition(q), y.logicalPosition(q), z.logicalPosition(q));
+    return Transform3(x.logicalPosition(q), y.logicalPosition(q), z.logicalPosition(q));
   }
 
   public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     if (target == null || tolerance == null) throw "Axis IK needs a pose and tolerance";
     requireJoints(seed);
-    if (ToolFreedom.orientationError(new Transform3(0, 0, 0),
+    if (ToolFreedom.orientationError(Transform3(0, 0, 0),
       target,
       freedom ?? OrientationPolicy.Interpolated) > tolerance.orientation) {
       return null;
     }
-    var logical = [target.x, target.y, target.z];
-    var axes = [x, y, z];
-    var result = seed.copy();
+    final logical = [target.x, target.y, target.z];
+    final axes = [x, y, z];
+    final result = seed.copy();
     for (index in 0...3) {
-      var axis = axes[index];
+      final axis = axes[index];
       if (logical[index] < axis.lowerLimit - tolerance.position
         || logical[index] > axis.upperLimit + tolerance.position) {
         return null;
@@ -142,7 +143,7 @@ class AxisKinematics implements KinematicsSolver {
       axis.writeLogicalPosition(result, logical[index]);
     }
     for (index in 0...result.length) {
-      var bounds = blueprint.model.joints[index].limits;
+      final bounds = blueprint.model.joints[index].limits;
       if (bounds.lower < bounds.upper && (result[index] < bounds.lower - tolerance.position
         || result[index] > bounds.upper + tolerance.position)) {
         return null;
@@ -150,10 +151,10 @@ class AxisKinematics implements KinematicsSolver {
     }
     completeDerived(result, true);
     // A follower is the sum of its couplings' terms.
-    var sums = [for (_ in 0...result.length) 0.0];
-    var summed = [for (_ in 0...result.length) false];
+    final sums = [for (_ in 0...result.length) 0.0];
+    final summed = [for (_ in 0...result.length) false];
     for (coupling in 0...couplingLeaders.length) {
-      var follower = couplingFollowers[coupling];
+      final follower = couplingFollowers[coupling];
       sums[follower] += couplingRatios[coupling] * result[couplingLeaders[coupling]] + couplingOffsets[coupling];
       summed[follower] = true;
     }
@@ -173,7 +174,7 @@ class AxisKinematics implements KinematicsSolver {
       maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
     if (maxCount < 0) throw "Axis IK candidate count must be non-negative";
     if (maxCount == 0) return [];
-    var solution = solvePose(target, home, tolerance, freedom);
+    final solution = solvePose(target, home, tolerance, freedom);
     return solution == null ? [] : [solution];
   }
 
@@ -196,7 +197,7 @@ class AxisKinematics implements KinematicsSolver {
       needsProjection = true;
     }
     if (needsProjection) {
-      var asked = twist.toArray();
+      final asked = twist.toArray();
       if (freedom is Cone(_, _)) {
         for (i in 3...6) asked[i] = 0.0;
       }
@@ -206,7 +207,7 @@ class AxisKinematics implements KinematicsSolver {
         if (Math.abs(angular) > 1e-12) return null;
       }
     }
-    var result = [for (_ in 0...jointCount()) 0.0];
+    final result = [for (_ in 0...jointCount()) 0.0];
     x.writeLogicalDelta(result, twist.linearX);
     y.writeLogicalDelta(result, twist.linearY);
     z.writeLogicalDelta(result, twist.linearZ);

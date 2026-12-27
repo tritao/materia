@@ -7,39 +7,25 @@ import materia.project.CabinetKind;
 
 /** A physical cabinet with individually wired drive and digital I/O terminals. */
 class ControllerCabinet extends MachineComponent {
-  public final kind:CabinetKind;
-  public final axes:Int;
-  public final inputs:Int;
-  public final outputs:Int;
-  public final valves:Int;
-  public final analogInputs:Int;
-  public final analogOutputs:Int;
   final generalOutputs:Array<String> = [];
 
-  function new(kind:CabinetKind,
-      axes:Int,
-      inputs:Int,
-      outputs:Int,
-      valves:Int,
-      analogInputs:Int = 0,
-      analogOutputs:Int = 0) {
+  function new(public final kind:CabinetKind,
+      public final axes:Int,
+      public final inputs:Int,
+      public final outputs:Int,
+      public final valves:Int,
+      public final analogInputs:Int = 0,
+      public final analogOutputs:Int = 0) {
     if (axes < 0 || axes > 16 || inputs < 0 || inputs > 64 || outputs < 0 || outputs > 64 || valves < 0 || valves > 32
       || analogInputs < 0 || analogInputs > 16 || analogOutputs < 0 || analogOutputs > 16) {
       throw "Controller I/O counts are out of range";
     }
-    var name:String = kind;
+    final name:String = kind;
     // Analog terminals extend the designation only when present, so digital-only cabinets keep their part number.
-    var analog = analogInputs + analogOutputs > 0 ? '-A$analogInputs-$analogOutputs' : "";
+    final analog = analogInputs + analogOutputs > 0 ? '-A$analogInputs-$analogOutputs' : "";
     super("CONTROLLER-" + name.toUpperCase() + '-$axes-$inputs-$outputs-$valves$analog',
       '$kind controller cabinet',
       "device housing");
-    this.kind = kind;
-    this.axes = axes;
-    this.inputs = inputs;
-    this.outputs = outputs;
-    this.valves = valves;
-    this.analogInputs = analogInputs;
-    this.analogOutputs = analogOutputs;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     for (i in 0...axes) {
@@ -61,7 +47,7 @@ class ControllerCabinet extends MachineComponent {
       });
     }
     for (i in 0...outputs) {
-      var portName = 'output${i + 1}';
+      final portName = 'output${i + 1}';
       generalOutputs.push(portName);
       addPort({
         name: portName,
@@ -98,7 +84,7 @@ class ControllerCabinet extends MachineComponent {
         required: false
       });
     }
-    addFacet(new machinekit.component.ControllerCabinetFacet(kind, analogInputs, analogOutputs, generalOutputs));
+    addFacet(machinekit.component.ControllerCabinetFacet(kind, analogInputs, analogOutputs, generalOutputs));
   }
 
   /** Whether `port` is an analog terminal; every other signal terminal is digital. */

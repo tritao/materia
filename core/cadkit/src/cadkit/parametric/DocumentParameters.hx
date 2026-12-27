@@ -10,17 +10,17 @@ class DocumentParameters {
     doc.ensureOpen();
     if (name == null || name.trim() == ""
       || !Math.isFinite(value)) {
-      throw new ParametricError("named parameter needs a nonempty name and finite value");
+      throw ParametricError("named parameter needs a nonempty name and finite value");
     }
     for (existing in doc.dimensions) {
       if (existing.name
         == name) {
-        throw new ParametricError("duplicate named parameter: " + name);
+        throw ParametricError("duplicate named parameter: " + name);
       }
     }
-    var validatedKind = ParameterKind.validate(kind);
-    var validatedUnit = UnitConversion.validateUnit(validatedKind, unit);
-    var result = new NamedParameter(doc,
+    final validatedKind = ParameterKind.validate(kind);
+    final validatedUnit = UnitConversion.validateUnit(validatedKind, unit);
+    final result = NamedParameter(doc,
       name,
       UnitConversion.toCanonical(value, validatedKind, validatedUnit),
       validatedKind,
@@ -37,25 +37,25 @@ class DocumentParameters {
     doc.ensureOpen();
     if (name == null
       || name.trim() == "") {
-      throw new ParametricError("named parameter needs a nonempty name");
+      throw ParametricError("named parameter needs a nonempty name");
     }
     for (existing in doc.dimensions) {
       if (existing.name
         == name) {
-        throw new ParametricError("duplicate named parameter: " + name);
+        throw ParametricError("duplicate named parameter: " + name);
       }
     }
-    var parsed = new ParameterExpression(source);
+    final parsed = ParameterExpression(source);
     for (dependency in parsed.dependencies) {
-      if (dependency == name) throw new ParametricError("parameter expression cycle detected: " + name);
+      if (dependency == name) throw ParametricError("parameter expression cycle detected: " + name);
       doc.parameter(dependency);
     }
-    var validatedKind = ParameterKind.validate(kind);
-    var validatedUnit = UnitConversion.validateUnit(validatedKind, unit);
-    var result = new NamedParameter(doc, name, 0, validatedKind, validatedUnit, parsed);
+    final validatedKind = ParameterKind.validate(kind);
+    final validatedUnit = UnitConversion.validateUnit(validatedKind, unit);
+    final result = NamedParameter(doc, name, 0, validatedKind, validatedUnit, parsed);
     doc.dimensions.push(result);
     try {
-      var evaluated = expressionValue(doc, result);
+      final evaluated = expressionValue(doc, result);
       result.synchronize(evaluated);
     } catch (error:Exception) {
       doc.dimensions.pop();
@@ -69,11 +69,11 @@ class DocumentParameters {
       source:String,
       record:Bool):Void {
     doc.ensureOpen();
-    var named = doc.parameter(name);
-    var parsed = new ParameterExpression(source);
+    final named = doc.parameter(name);
+    final parsed = ParameterExpression(source);
     for (dependency in parsed.dependencies) doc.parameter(dependency);
-    var previous = named.expression;
-    var previousValue = named.value;
+    final previous = named.expression;
+    final previousValue = named.value;
     named.replaceExpression(parsed);
     var nextValue:Float;
     try {
@@ -85,7 +85,7 @@ class DocumentParameters {
       throw error;
     }
     if (record) {
-      doc.recordDocumentChange(new ParameterExpressionChange(named, previous, parsed, previousValue,
+      doc.recordDocumentChange(ParameterExpressionChange(named, previous, parsed, previousValue,
         nextValue));
     }
   }
@@ -95,12 +95,12 @@ class DocumentParameters {
     if (doc.updatingNamedParameter) return false;
     for (named in doc.dimensions) {
       if (!named.contains(parameter)) continue;
-      if (named.expression != null) throw new ParametricError("expression parameters are read-only: " + named.name);
+      if (named.expression != null) throw ParametricError("expression parameters are read-only: " + named.name);
       named.validateCanonical(next);
-      var bindings = named.bindings();
+      final bindings = named.bindings();
       for (binding in bindings) binding.validateValue(next);
       if (named.value == next) return true;
-      var ownTransaction = doc.activeTransaction == null ? doc.beginTransaction() : null;
+      final ownTransaction = doc.activeTransaction == null ? doc.beginTransaction() : null;
       doc.updatingNamedParameter = true;
       try {
         for (binding in bindings) binding.set(next);
@@ -120,29 +120,29 @@ class DocumentParameters {
     doc.ensureOpen();
     if (parameter.document != doc || doc.parameter(parameter.name)
       != parameter) {
-      throw new ParametricError("named parameter belongs to another document");
+      throw ParametricError("named parameter belongs to another document");
     }
     parameter.validateCanonical(next);
-    var previous = parameter.value;
+    final previous = parameter.value;
     if (previous == next) return;
     parameter.restoreStored(next);
     DocumentRecompute.invalidateFrom(doc, DependencyNode.ParameterNode(parameter.name));
-    doc.recordDocumentChange(new NamedParameterChange(parameter, previous, next));
+    doc.recordDocumentChange(NamedParameterChange(parameter, previous, next));
   }
 
   public static function expressionValue(doc:Document, parameter:NamedParameter):Float {
-    var visiting = new Map<String, Bool>();
-    var cached = new Map<String, ExpressionValue>();
+    final visiting = Map<String, Bool>();
+    final cached = Map<String, ExpressionValue>();
     return evaluateNamed(doc, parameter, visiting, cached).value;
   }
 
   public static function synchronizeExpressions(doc:Document):Void {
-    var visiting = new Map<String, Bool>();
-    var cached = new Map<String, ExpressionValue>();
-    var staged:Array<{parameter:NamedParameter, value:Float}> = [];
+    final visiting = Map<String, Bool>();
+    final cached = Map<String, ExpressionValue>();
+    final staged:Array<{parameter:NamedParameter, value:Float}> = [];
     for (named in doc.dimensions) {
       if (named.expression == null) continue;
-      var value = evaluateNamed(doc, named, visiting, cached).value;
+      final value = evaluateNamed(doc, named, visiting, cached).value;
       named.validateSynchronized(value);
       staged.push({parameter: named, value: value});
     }
@@ -153,24 +153,24 @@ class DocumentParameters {
       named:NamedParameter,
       visiting:Map<String, Bool>,
       cached:Map<String, ExpressionValue>):ExpressionValue {
-    var known = cached.get(named.name);
+    final known = cached.get(named.name);
     if (known != null) return known;
-    if (visiting.exists(named.name)) throw new ParametricError("parameter expression cycle detected: " + named.name);
+    if (visiting.exists(named.name)) throw ParametricError("parameter expression cycle detected: " + named.name);
     visiting.set(named.name, true);
     var result:ExpressionValue;
     if (named.expression == null) {
-      result = new ExpressionValue(named.value, named.kind);
+      result = ExpressionValue(named.value, named.kind);
     } else {
       result = named.expression.evaluate((dependency:String) -> {
         return evaluateNamed(doc, doc.parameter(dependency), visiting, cached);
       });
       if (result.kind != named.kind) {
-        throw new ParametricError("expression for "
+        throw ParametricError("expression for "
           + named.name + " produces " + result.kind + ", expected " + named.kind);
       }
       if (named.kind == ParameterKind.Count && result.value
         != result.value.toInt()) {
-        throw new ParametricError("count expression must produce an integer: " + named.name);
+        throw ParametricError("count expression must produce an integer: " + named.name);
       }
     }
     visiting.remove(named.name);

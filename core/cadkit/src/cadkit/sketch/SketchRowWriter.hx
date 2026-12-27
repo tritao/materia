@@ -21,11 +21,11 @@ class SketchRowWriter {
     if (storage.length < count) {
       storage.reserve(count);
       while (storage.length < count) {
-        var idx:Array<Int> = [];
-        var val:Array<Float> = [];
+        final idx:Array<Int> = [];
+        final val:Array<Float> = [];
         idx.reserve(4);
         val.reserve(4);
-        storage.push(new SparseRow(index: idx, value: val));
+        storage.push(SparseRow(index: idx, value: val));
       }
     }
     for (r in 0...count) {
@@ -47,7 +47,7 @@ class SketchRowWriter {
   }
 
   public inline function entry(r:Int, index:Int, value:Float):Void {
-    var target = rows[base + r];
+    final target = rows[base + r];
     target.index.push(index);
     target.value.push(value * scale);
   }

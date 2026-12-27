@@ -40,15 +40,15 @@ internal class MepRoutingGeometry {
         && (path[path.length - 2].z - cur.z) * (z - cur.z) > 0;
       if (prevVertical && (Math.abs(end.x - cur.x) > 0.5 || Math.abs(end.y - cur.y) > 0.5)) {
         final step = Math.abs(end.x - cur.x) >= Math.abs(end.y - cur.y)
-          ? new Pt3(cur.x + (end.x > cur.x ? 1.0 : -1.0) * Math.min(Math.abs(end.x - cur.x),
+          ? Pt3(cur.x + (end.x > cur.x ? 1.0 : -1.0) * Math.min(Math.abs(end.x - cur.x),
           Math.max(radius * 2 + 20, 60.0)),
           cur.y, cur.z)
-          : new Pt3(cur.x,
+          : Pt3(cur.x,
           cur.y + (end.y > cur.y ? 1.0 : -1.0) * Math.min(Math.abs(end.y - cur.y), Math.max(radius * 2 + 20, 60.0)),
           cur.z);
         cur = appendPt(cur, step, path);
       }
-      cur = appendPt(cur, new Pt3(cur.x, cur.y, z), path);
+      cur = appendPt(cur, Pt3(cur.x, cur.y, z), path);
     }
 
     // Build candidate orthogonal paths (X-then-Y vs Y-then-X, optionally shifted into a parallel lane).
@@ -57,11 +57,11 @@ internal class MepRoutingGeometry {
       candidates.push([cur, end]);
     } else {
       if (Math.abs(laneShift) > 1.0) {
-        candidates.push([cur, new Pt3(cur.x, cur.y + laneShift, z), new Pt3(end.x, cur.y + laneShift, z), end]);
-        candidates.push([cur, new Pt3(cur.x + laneShift, cur.y, z), new Pt3(cur.x + laneShift, end.y, z), end]);
+        candidates.push([cur, Pt3(cur.x, cur.y + laneShift, z), Pt3(end.x, cur.y + laneShift, z), end]);
+        candidates.push([cur, Pt3(cur.x + laneShift, cur.y, z), Pt3(cur.x + laneShift, end.y, z), end]);
       }
-      candidates.push([cur, new Pt3(end.x, cur.y, z), end]);
-      candidates.push([cur, new Pt3(cur.x, end.y, z), end]);
+      candidates.push([cur, Pt3(end.x, cur.y, z), end]);
+      candidates.push([cur, Pt3(cur.x, end.y, z), end]);
     }
 
     var bestPts:Null<Array<Pt3>> = null;
@@ -92,8 +92,10 @@ internal class MepRoutingGeometry {
 
     // If direct L-routes clash with sloped roof trusses or prior segments, also try ridge-corridor & sidestep lanes.
     if (bestScore >= 1000000.0) {
-      var minX = Math.POSITIVE_INFINITY, maxX = Math.NEGATIVE_INFINITY;
-      var minY = Math.POSITIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
+      var minX = Math.POSITIVE_INFINITY;
+      var maxX = Math.NEGATIVE_INFINITY;
+      var minY = Math.POSITIVE_INFINITY;
+      var maxY = Math.NEGATIVE_INFINITY;
       for (s in storey.spaces) {
         minX = Math.min(minX, s.x);
         maxX = Math.max(maxX, s.east());
@@ -105,22 +107,22 @@ internal class MepRoutingGeometry {
         final midY = Math.round((minY + maxY) / 2.0) * 1.0;
         for (dy in [0.0, -400.0, 400.0, -900.0, 900.0]) {
           final cy = midY + dy;
-          fallbacks.push([cur, new Pt3(cur.x, cy, z), new Pt3(end.x, cy, z), end]);
+          fallbacks.push([cur, Pt3(cur.x, cy, z), Pt3(end.x, cy, z), end]);
         }
       }
       if (minX.isFinite() && maxX.isFinite()) {
         final midX = Math.round((minX + maxX) / 2.0) * 1.0;
         for (dx in [0.0, -400.0, 400.0]) {
           final cx = midX + dx;
-          fallbacks.push([cur, new Pt3(cx, cur.y, z), new Pt3(cx, end.y, z), end]);
+          fallbacks.push([cur, Pt3(cx, cur.y, z), Pt3(cx, end.y, z), end]);
         }
       }
       final step = Math.max(60.0, radius * 2.0 + 30.0);
       for (off in [step, -step, step * 2.0, -step * 2.0]) {
         if (Math.abs(cur.y - end.y) < 0.5)
-          fallbacks.push([cur, new Pt3(cur.x, cur.y + off, z), new Pt3(end.x, end.y + off, z), end]);
+          fallbacks.push([cur, Pt3(cur.x, cur.y + off, z), Pt3(end.x, end.y + off, z), end]);
         else if (Math.abs(cur.x - end.x) < 0.5)
-          fallbacks.push([cur, new Pt3(cur.x + off, cur.y, z), new Pt3(end.x + off, end.y, z), end]);
+          fallbacks.push([cur, Pt3(cur.x + off, cur.y, z), Pt3(end.x + off, end.y, z), end]);
       }
       evaluateCandidates(fallbacks);
     }
@@ -131,8 +133,8 @@ internal class MepRoutingGeometry {
       for (dz in [-32.0, -64.0, 32.0, 64.0]) {
         final hz = z + dz;
         if (hz < storey.elevation + storey.clearHeight + radius + 5.0) continue;
-        zFallbacks.push([cur, new Pt3(cur.x, cur.y, hz), new Pt3(end.x, cur.y, hz), new Pt3(end.x, end.y, hz), end]);
-        zFallbacks.push([cur, new Pt3(cur.x, cur.y, hz), new Pt3(cur.x, end.y, hz), new Pt3(end.x, end.y, hz), end]);
+        zFallbacks.push([cur, Pt3(cur.x, cur.y, hz), Pt3(end.x, cur.y, hz), Pt3(end.x, end.y, hz), end]);
+        zFallbacks.push([cur, Pt3(cur.x, cur.y, hz), Pt3(cur.x, end.y, hz), Pt3(end.x, end.y, hz), end]);
       }
       evaluateCandidates(zFallbacks);
     }
@@ -155,9 +157,9 @@ internal class MepRoutingGeometry {
     // Route horizontally at current Z (or target Z if starting below wall head) with girder hops, then step vertically.
     final wallHead = storey.elevation + storey.clearHeight;
     final horizZ = Math.max(cur.z, target.z) >= wallHead - 200.0 ? Math.max(cur.z, target.z) : cur.z;
-    if (Math.abs(cur.z - horizZ) > 0.5) cur = appendPt(cur, new Pt3(cur.x, cur.y, horizZ), path);
+    if (Math.abs(cur.z - horizZ) > 0.5) cur = appendPt(cur, Pt3(cur.x, cur.y, horizZ), path);
     if (Math.abs(cur.x - target.x) > 0.5 || Math.abs(cur.y - target.y) > 0.5) {
-      cur = routeLoftSpan(router, cur, new Pt3(target.x, target.y, horizZ), 0.0, radius, clearanceMm, storey, hops,
+      cur = routeLoftSpan(router, cur, Pt3(target.x, target.y, horizZ), 0.0, radius, clearanceMm, storey, hops,
         path);
     }
     if (Math.abs(cur.z - target.z) > 0.5) cur = appendPt(cur, target, path);
@@ -171,7 +173,8 @@ internal class MepRoutingGeometry {
   /** Resolve every girder, beam, carrier, post or hatch crossing an axis-aligned loft segment. */
   static function resolveLoftLeg(router:MepRouter, a:Pt3, b:Pt3, radius:Float, clearanceMm:Float, storey:Storey,
       hops:Array<GirderHop>):Array<Pt3> {
-    final dx = b.x - a.x, dy = b.y - a.y;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
     final len = Math.sqrt(dx * dx + dy * dy);
     if (len < 0.5) return [a, b];
     final alongX = Math.abs(dx) >= Math.abs(dy);
@@ -181,7 +184,7 @@ internal class MepRoutingGeometry {
     final dir = uEnd >= uStart ? 1.0 : -1.0;
     final z = a.z;
 
-    function makePt(u:Float, v:Float, pz:Float):Pt3 return alongX ? new Pt3(u, v, pz) : new Pt3(v, u, pz);
+    function makePt(u:Float, v:Float, pz:Float):Pt3 return alongX ? Pt3(u, v, pz) : Pt3(v, u, pz);
 
     // Collect every overhead obstacle crossed by this horizontal leg.
     final rawHits:Array<SpanHit> = [];
@@ -196,7 +199,8 @@ internal class MepRoutingGeometry {
       final obsMaxV = alongX ? obs.maxY : obs.maxX;
       if (vConst < obsMinV - margin || vConst > obsMaxV + margin) continue;
       if (z < obs.minZ - margin || z > obs.maxZ + margin) continue;
-      final loU = Math.min(uStart, uEnd), hiU = Math.max(uStart, uEnd);
+      final loU = Math.min(uStart, uEnd);
+      final hiU = Math.max(uStart, uEnd);
       if (obsMaxU + margin <= loU || obsMinU - margin >= hiU) continue;
       final d = segmentBoxDistance(a.x, a.y, z, b.x, b.y, z, obs.box);
       if (d >= radius + reqClear - 0.5) continue;
@@ -205,7 +209,7 @@ internal class MepRoutingGeometry {
       final t1 = Math.min(len - 1.0,
         ((dir > 0 ? obsMaxU + margin : uStart - (obsMinU - margin)) - (dir > 0 ? uStart : 0.0)));
       if (t1 <= t0) continue;
-      rawHits.push(new SpanHit(t0, t1, [obs]));
+      rawHits.push(SpanHit(t0, t1, [obs]));
     }
     if (rawHits.length == 0) return [a, b];
 
@@ -217,15 +221,17 @@ internal class MepRoutingGeometry {
         merged.push(hit);
       } else {
         final prev = merged[merged.length - 1];
-        merged[merged.length - 1] = new SpanHit(prev.start, Math.max(prev.end, hit.end),
+        merged[merged.length - 1] = SpanHit(prev.start, Math.max(prev.end, hit.end),
           prev.obstacles.concat(hit.obstacles));
       }
     }
 
     final result:Array<Pt3> = [a];
     for (span in merged) {
-      var minZ = Math.POSITIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
-      var minV = Math.POSITIVE_INFINITY, maxV = Math.NEGATIVE_INFINITY;
+      var minZ = Math.POSITIVE_INFINITY;
+      var maxZ = Math.NEGATIVE_INFINITY;
+      var minV = Math.POSITIVE_INFINITY;
+      var maxV = Math.NEGATIVE_INFINITY;
       var hasGirder = false;
       var primary = span.obstacles[0];
       for (obs in span.obstacles) {
@@ -284,7 +290,7 @@ internal class MepRoutingGeometry {
             final measuredClear = Math.min(segmentBoxDistance(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, primary.box),
               Math.min(segmentBoxDistance(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, primary.box),
               segmentBoxDistance(p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, primary.box))) - radius;
-            hops.push(new GirderHop(primary.id, hopZ > z ? "over" : "under", measuredClear.roundTo(1),
+            hops.push(GirderHop(primary.id, hopZ > z ? "over" : "under", measuredClear.roundTo(1),
               hopZ, p0.x, p0.y, p3.x, p3.y));
             placed = true;
             break;
@@ -312,7 +318,7 @@ internal class MepRoutingGeometry {
             result.push(p2);
             result.push(p3);
             final measuredClear = segmentBoxDistance(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, primary.box) - radius;
-            hops.push(new GirderHop(primary.id, "around", measuredClear.roundTo(1), z, p0.x, p0.y, p3.x,
+            hops.push(GirderHop(primary.id, "around", measuredClear.roundTo(1), z, p0.x, p0.y, p3.x,
               p3.y));
             placed = true;
             break;
@@ -332,13 +338,13 @@ internal class MepRoutingGeometry {
       plenumZ:Float, trunkZ:Float, laneShift:Float, radius:Float, clearanceMm:Float, storey:Storey,
       hops:Array<GirderHop>, path:Array<Pt3>):Pt3 {
     final dropRoom = wallAt(wall, safeAlong, side, MepRouter.ROOM_EXIT_OFFSET);
-    final directTop = new Pt3(dropRoom.x, dropRoom.y, trunkZ);
-    final directBot = new Pt3(dropRoom.x, dropRoom.y, plenumZ);
+    final directTop = Pt3(dropRoom.x, dropRoom.y, trunkZ);
+    final directBot = Pt3(dropRoom.x, dropRoom.y, plenumZ);
     final directClean = segmentHasNoClash(router, directTop, directBot, radius)
       && loftPointClearOfTrusses(router, dropRoom.x, dropRoom.y, trunkZ, radius)
       && segmentClearOfRuns(router, directTop, directBot, radius);
     if (directClean) {
-      var at = routeLoftSpan(router, cur, directTop, laneShift, radius, clearanceMm, storey, hops, path);
+      final at = routeLoftSpan(router, cur, directTop, laneShift, radius, clearanceMm, storey, hops, path);
       return appendPt(at, directBot, path);
     }
     // Step down into the clear ceiling plenum inward from the sloped eave before approaching the wall face.
@@ -346,8 +352,8 @@ internal class MepRoutingGeometry {
     for (step in 1...30) {
       final dist = MepRouter.ROOM_EXIT_OFFSET + step * 150.0;
       final q = wallAt(wall, safeAlong, side, dist);
-      final qTop = new Pt3(q.x, q.y, trunkZ);
-      final qBot = new Pt3(q.x, q.y, plenumZ);
+      final qTop = Pt3(q.x, q.y, trunkZ);
+      final qBot = Pt3(q.x, q.y, plenumZ);
       if (segmentHasNoClash(router, qTop, qBot, radius) && segmentHasNoClash(router, qBot, directBot, radius)
         && loftPointClearOfTrusses(router, q.x, q.y, trunkZ, radius)
         && segmentClearOfRuns(router, qTop, qBot, radius) && segmentClearOfRuns(router, qBot, directBot, radius)) {
@@ -356,17 +362,17 @@ internal class MepRoutingGeometry {
       }
     }
     final inward = wallAt(wall, safeAlong, side, chosenInward);
-    var at = routeLoftSpan(router, cur, new Pt3(inward.x, inward.y, trunkZ), laneShift, radius, clearanceMm, storey,
+    var at = routeLoftSpan(router, cur, Pt3(inward.x, inward.y, trunkZ), laneShift, radius, clearanceMm, storey,
       hops, path);
-    at = appendPt(at, new Pt3(inward.x, inward.y, plenumZ), path);
+    at = appendPt(at, Pt3(inward.x, inward.y, plenumZ), path);
     return appendPt(at, directBot, path);
   }
 
   /** Ensure a loft vertex sits strictly below sloped roof trusses/cassettes rather than wedged between two trusses. */
   internal static function loftPointClearOfTrusses(router:MepRouter, x:Float, y:Float, z:Float, radius:Float):Bool {
     final probe = 500.0;
-    return segmentHasNoClash(router, new Pt3(x - probe, y, z), new Pt3(x + probe, y, z), radius)
-      && segmentHasNoClash(router, new Pt3(x, y - probe, z), new Pt3(x, y + probe, z), radius);
+    return segmentHasNoClash(router, Pt3(x - probe, y, z), Pt3(x + probe, y, z), radius)
+      && segmentHasNoClash(router, Pt3(x, y - probe, z), Pt3(x, y + probe, z), radius);
   }
 
   internal static function recordWallDrop(router:MepRouter, wallId:String, along:Float):Void {
@@ -388,7 +394,7 @@ internal class MepRoutingGeometry {
     final endPt = endpointPt(target);
     if (wall == null) {
       if (Math.abs(cur.x - endPt.x) > 0.5 || Math.abs(cur.y - endPt.y) > 0.5)
-        cur = appendPt(cur, new Pt3(endPt.x, endPt.y, cur.z), path);
+        cur = appendPt(cur, Pt3(endPt.x, endPt.y, cur.z), path);
       appendPt(cur, endPt, path);
       return;
     }
@@ -396,21 +402,21 @@ internal class MepRoutingGeometry {
     final plenumZ = safePlenumZ(router, storey, wall, target.point.x, target.point.y, radius);
     final dropRoom = wallAt(wall, target.wallAlong, target.wallSide, MepRouter.ROOM_EXIT_OFFSET);
     if (Math.abs(cur.x - dropRoom.x) > 0.5 || Math.abs(cur.y - dropRoom.y) > 0.5)
-      cur = appendPt(cur, new Pt3(dropRoom.x, dropRoom.y, cur.z), path);
+      cur = appendPt(cur, Pt3(dropRoom.x, dropRoom.y, cur.z), path);
 
     switch corridor {
       case HollowSkirting(heightMm, insetMm):
         final skZ = resolveSkirtingZ(router, storey, heightMm, radius);
         final dropSpec = chooseSafeWallDrop(router, storey, wall, target.wallSide, target.wallAlong, skZ, insetMm,
           cur.z, radius);
-        cur = appendPt(cur, new Pt3(dropSpec.roomX, dropSpec.roomY, cur.z), path);
-        cur = appendPt(cur, new Pt3(dropSpec.roomX, dropSpec.roomY, dropSpec.plenumZ), path);
-        cur = appendPt(cur, new Pt3(dropSpec.shaftX, dropSpec.shaftY, dropSpec.plenumZ), path);
-        cur = appendPt(cur, new Pt3(dropSpec.shaftX, dropSpec.shaftY, skZ), path);
-        cur = appendPt(cur, new Pt3(dropSpec.skirtX, dropSpec.skirtY, skZ), path);
+        cur = appendPt(cur, Pt3(dropSpec.roomX, dropSpec.roomY, cur.z), path);
+        cur = appendPt(cur, Pt3(dropSpec.roomX, dropSpec.roomY, dropSpec.plenumZ), path);
+        cur = appendPt(cur, Pt3(dropSpec.shaftX, dropSpec.shaftY, dropSpec.plenumZ), path);
+        cur = appendPt(cur, Pt3(dropSpec.shaftX, dropSpec.shaftY, skZ), path);
+        cur = appendPt(cur, Pt3(dropSpec.skirtX, dropSpec.skirtY, skZ), path);
         final foot = wallAt(wall, target.wallAlong, target.wallSide, insetMm);
-        cur = appendPt(cur, new Pt3(foot.x, foot.y, skZ), path);
-        cur = appendPt(cur, new Pt3(endPt.x, endPt.y, skZ), path);
+        cur = appendPt(cur, Pt3(foot.x, foot.y, skZ), path);
+        cur = appendPt(cur, Pt3(endPt.x, endPt.y, skZ), path);
         appendPt(cur, endPt, path);
       default:
         // Drop outside wall top track -> step into wall stud bay -> drop vertically to device.
@@ -418,15 +424,15 @@ internal class MepRoutingGeometry {
           plenumZ, radius);
         final safeRoom = wallAt(wall, safeAlong, target.wallSide, MepRouter.ROOM_EXIT_OFFSET);
         if (Math.abs(safeAlong - target.wallAlong) > 0.5) {
-          cur = appendPt(cur, new Pt3(safeRoom.x, safeRoom.y, cur.z), path);
-          cur = appendPt(cur, new Pt3(safeRoom.x, safeRoom.y, plenumZ), path);
+          cur = appendPt(cur, Pt3(safeRoom.x, safeRoom.y, cur.z), path);
+          cur = appendPt(cur, Pt3(safeRoom.x, safeRoom.y, plenumZ), path);
           final safeShaft = wallAt(wall, safeAlong, target.wallSide, target.wallOffset);
-          cur = appendPt(cur, new Pt3(safeShaft.x, safeShaft.y, plenumZ), path);
-          cur = appendPt(cur, new Pt3(safeShaft.x, safeShaft.y, endPt.z), path);
+          cur = appendPt(cur, Pt3(safeShaft.x, safeShaft.y, plenumZ), path);
+          cur = appendPt(cur, Pt3(safeShaft.x, safeShaft.y, endPt.z), path);
           appendPt(cur, endPt, path);
         } else {
-          cur = appendPt(cur, new Pt3(dropRoom.x, dropRoom.y, plenumZ), path);
-          cur = appendPt(cur, new Pt3(endPt.x, endPt.y, plenumZ), path);
+          cur = appendPt(cur, Pt3(dropRoom.x, dropRoom.y, plenumZ), path);
+          cur = appendPt(cur, Pt3(endPt.x, endPt.y, plenumZ), path);
           appendPt(cur, endPt, path);
         }
     }
@@ -442,7 +448,8 @@ internal class MepRoutingGeometry {
     final perim = 2.0 * (space.width + space.depth);
     final blockedGaps:Array<Int> = [];
     for (i in 0...entries.length) {
-      final a = entries[i], b = entries[(i + 1) % entries.length];
+      final a = entries[i];
+      final b = entries[(i + 1) % entries.length];
       final s0 = a.perimeterPos;
       final s1 = i + 1 < entries.length ? b.perimeterPos : b.perimeterPos + perim;
       if (perimeterBlockedByDoor(storey, space, s0, s1, skirtingZ, radius)) blockedGaps.push(i);
@@ -472,7 +479,7 @@ internal class MepRoutingGeometry {
     final along = ep.wall != null ? ep.wallAlong : projectAlongWall(wall, ep.point.x, ep.point.y);
     final foot = wallAt(wall, along, side, insetMm);
     final pos = perimeterCoord(space, foot.x, foot.y);
-    return new SkirtingEntry(ep, pos, wall, along, foot.x, foot.y, ep.point.x, ep.point.y);
+    return SkirtingEntry(ep, pos, wall, along, foot.x, foot.y, ep.point.x, ep.point.y);
   }
 
   internal static function makeDirectSkirtingEntry(storey:Storey, ep:ResolvedEndpoint, insetMm:Float):SkirtingEntry {
@@ -480,14 +487,16 @@ internal class MepRoutingGeometry {
     final side = ep.wall != null ? ep.wallSide : wallDefaultSide(wall);
     final along = ep.wall != null ? ep.wallAlong : projectAlongWall(wall, ep.point.x, ep.point.y);
     final foot = ep.wall != null ? wallAt(wall, along, side, insetMm) : {x: ep.point.x, y: ep.point.y};
-    return new SkirtingEntry(ep, along, wall, along, foot.x, foot.y, ep.point.x, ep.point.y);
+    return SkirtingEntry(ep, along, wall, along, foot.x, foot.y, ep.point.x, ep.point.y);
   }
 
   internal static function appendSkirtingWalk(router:MepRouter, cur:Pt3, space:Space, targetX:Float, targetY:Float,
       z:Float, insetMm:Float, path:Array<Pt3>):Pt3 {
     final s0 = perimeterCoord(space, cur.x, cur.y);
     final s1 = perimeterCoord(space, targetX, targetY);
-    final w = space.width * 1.0, d = space.depth * 1.0, perim = 2.0 * (w + d);
+    final w = space.width * 1.0;
+    final d = space.depth * 1.0;
+    final perim = 2.0 * (w + d);
     final forward = (s1 - s0 + perim) % perim;
     final backward = (s0 - s1 + perim) % perim;
     final goForward = forward <= backward;
@@ -503,13 +512,13 @@ internal class MepRoutingGeometry {
       for (step in 0...4) {
         final c = corners[step];
         final dist = (c.s - s0 + perim) % perim;
-        if (dist > 1.0 && dist < forward - 1.0) at = appendPt(at, new Pt3(c.x, c.y, z), path);
+        if (dist > 1.0 && dist < forward - 1.0) at = appendPt(at, Pt3(c.x, c.y, z), path);
       }
     } else if (!goForward && backward > 1.0) {
       for (rev in 0...4) {
         final c = corners[3 - rev];
         final dist = (s0 - c.s + perim) % perim;
-        if (dist > 1.0 && dist < backward - 1.0) at = appendPt(at, new Pt3(c.x, c.y, z), path);
+        if (dist > 1.0 && dist < backward - 1.0) at = appendPt(at, Pt3(c.x, c.y, z), path);
       }
     }
     return appendOrthogonalXY(at, targetX, targetY, z, path);
@@ -542,16 +551,17 @@ internal class MepRoutingGeometry {
 
   internal static function appendSkirtingRiser(foot:Pt3, entry:SkirtingEntry, skirtingZ:Float, path:Array<Pt3>):Void {
     final endPt = endpointPt(entry.endpoint);
-    final dx = entry.cavityX - foot.x, dy = entry.cavityY - foot.y;
+    final dx = entry.cavityX - foot.x;
+    final dy = entry.cavityY - foot.y;
     final stepDist = Math.sqrt(dx * dx + dy * dy);
     var cur = foot;
     if (stepDist > 0.5 && stepDist < entry.endpoint.spec.diameterMm + 2.0) {
       // Flush wall-face device: rise straight from the skirting foot before stepping back onto the wall face.
-      cur = appendPt(cur, new Pt3(foot.x, foot.y, endPt.z), path);
+      cur = appendPt(cur, Pt3(foot.x, foot.y, endPt.z), path);
       appendPt(cur, endPt, path);
       return;
     }
-    if (stepDist > 0.5) cur = appendPt(cur, new Pt3(entry.cavityX, entry.cavityY, skirtingZ), path);
+    if (stepDist > 0.5) cur = appendPt(cur, Pt3(entry.cavityX, entry.cavityY, skirtingZ), path);
     appendPt(cur, endPt, path);
   }
 
@@ -594,10 +604,10 @@ internal class MepRoutingGeometry {
     final cavityDepth = wall.assembly.coreThickness > 2 * radius + 20.0
       ? Math.round(-(faceDepth - wall.assembly.coreThickness / 4)) * 1.0 : insetMm;
     final cavity = wallAt(wall, safeAlong, side, cavityDepth);
-    final cavityClean = segmentHasNoClash(router, new Pt3(room.x, room.y, plenumZ),
-      new Pt3(cavity.x, cavity.y, plenumZ), radius)
-      && segmentHasNoClash(router, new Pt3(cavity.x, cavity.y, plenumZ), new Pt3(cavity.x, cavity.y, skirtingZ), radius)
-      && segmentHasNoClash(router, new Pt3(cavity.x, cavity.y, skirtingZ), new Pt3(skirt.x, skirt.y, skirtingZ),
+    final cavityClean = segmentHasNoClash(router, Pt3(room.x, room.y, plenumZ),
+      Pt3(cavity.x, cavity.y, plenumZ), radius)
+      && segmentHasNoClash(router, Pt3(cavity.x, cavity.y, plenumZ), Pt3(cavity.x, cavity.y, skirtingZ), radius)
+      && segmentHasNoClash(router, Pt3(cavity.x, cavity.y, skirtingZ), Pt3(skirt.x, skirt.y, skirtingZ),
       radius);
     final shaft = cavityClean ? cavity : skirt;
     return {
@@ -637,7 +647,8 @@ internal class MepRoutingGeometry {
     // Block every vertical stud, jamb and diagonal brace in this wall's resolved steel schedule.
     final wallFrame = router.framing.walls.find(rw -> rw.wall.id == wall.id && rw.storey.id == storey.id);
     if (wallFrame != null) {
-      final relLow = lowZ - storey.elevation, relHigh = highZ - storey.elevation;
+      final relLow = lowZ - storey.elevation;
+      final relHigh = highZ - storey.elevation;
       final studMargin = radius + 15.0;
       for (entry in wallFrame.schedule) {
         final c = entry.member.component;
@@ -700,20 +711,21 @@ internal class MepRoutingGeometry {
     }
 
     for (i in 0...allSegments.length) {
-      final s = allSegments[i], radius = s.diameter / 2.0;
+      final s = allSegments[i];
+      final radius = s.diameter / 2.0;
       for (obs in router.obstacles) {
         if (!nearSegment(s.a.x, s.a.y, s.a.z, s.b.x, s.b.y, s.b.z, radius, obs)) continue;
         if (obs.role == "service-box" && ownsServiceBox(router, obs.id, s)) continue;
         final gap = segmentBoxDistance(s.a.x, s.a.y, s.a.z, s.b.x, s.b.y, s.b.z, obs.box) - radius;
         final overlap = (-gap).roundTo(3);
-        if (overlap > 0.001) result.push(new ServiceClash(s.id, s.index, obs.id, overlap));
+        if (overlap > 0.001) result.push(ServiceClash(s.id, s.index, obs.id, overlap));
       }
       for (j in i + 1...allSegments.length) {
         final o = allSegments[j];
         if (segmentsJoined(s, o)) continue;
         final gap = segmentToSegmentDistance(s, o) - radius - o.diameter / 2.0;
         final overlap = (-gap).roundTo(3);
-        if (overlap > 0.001) result.push(new ServiceClash(s.id, s.index, o.id, overlap));
+        if (overlap > 0.001) result.push(ServiceClash(s.id, s.index, o.id, overlap));
       }
     }
     return result;
@@ -726,16 +738,17 @@ internal class MepRoutingGeometry {
       final minSlope = router.requiredSlopeByRun.get(r.id) ?? (isGravity ? 1.0 : 0.0);
       if (!isGravity && minSlope <= 0) continue;
       for (i in 1...r.points.length) {
-        final a = r.points[i - 1], b = r.points[i];
+        final a = r.points[i - 1];
+        final b = r.points[i];
         final dz = a.z - b.z;
         final horiz = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
         if (dz <= 0) {
-          violations.push(new SlopeViolation(r.id, i, horiz > 1e-3 ? (dz / horiz) * 100.0 : -100.0, minSlope,
+          violations.push(SlopeViolation(r.id, i, horiz > 1e-3 ? (dz / horiz) * 100.0 : -100.0, minSlope,
             'Segment $i on #${r.id} does not descend (${a.z}mm -> ${b.z}mm)'));
         } else if (horiz > 1e-3) {
           final slope = (dz / horiz) * 100.0;
           if (slope < minSlope - 1e-4) {
-            violations.push(new SlopeViolation(r.id, i, slope.roundTo(2), minSlope,
+            violations.push(SlopeViolation(r.id, i, slope.roundTo(2), minSlope,
               'Segment $i on #${r.id} slope ${slope.roundTo(2)}% is below minimum ${minSlope}%'));
           }
         }
@@ -754,7 +767,8 @@ internal class MepRoutingGeometry {
         var minGap = Math.POSITIVE_INFINITY;
         var nearGirder = false;
         for (i in 1...r.points.length) {
-          final a = r.points[i - 1], b = r.points[i];
+          final a = r.points[i - 1];
+          final b = r.points[i];
           if (Math.max(a.x, b.x) < g.minX - 250.0 || Math.min(a.x, b.x) > g.maxX + 250.0) continue;
           if (Math.max(a.y, b.y) < g.minY - 250.0 || Math.min(a.y, b.y) > g.maxY + 250.0) continue;
           if (Math.max(a.z, b.z) < g.minZ - 400.0 || Math.min(a.z, b.z) > g.maxZ + 400.0) continue;
@@ -764,7 +778,7 @@ internal class MepRoutingGeometry {
         }
         if (nearGirder) {
           final rounded = minGap.roundTo(1);
-          result.push(new GirderClearance(r.id, g.id, rounded, req, minGap >= req - 0.5));
+          result.push(GirderClearance(r.id, g.id, rounded, req, minGap >= req - 0.5));
         }
       }
     }
@@ -784,13 +798,19 @@ internal class MepRoutingGeometry {
     if (dedup.length <= 2) return dedup;
     final out:Array<Pt3> = [dedup[0]];
     for (i in 1...dedup.length - 1) {
-      final prev = out[out.length - 1], cur = dedup[i], next = dedup[i + 1];
+      final prev = out[out.length - 1];
+      final cur = dedup[i];
+      final next = dedup[i + 1];
       if (cur.pinned || cur.id != "" || cur.device != "") {
         out.push(cur);
         continue;
       }
-      final u1x = cur.x - prev.x, u1y = cur.y - prev.y, u1z = cur.z - prev.z;
-      final u2x = next.x - cur.x, u2y = next.y - cur.y, u2z = next.z - cur.z;
+      final u1x = cur.x - prev.x;
+      final u1y = cur.y - prev.y;
+      final u1z = cur.z - prev.z;
+      final u2x = next.x - cur.x;
+      final u2y = next.y - cur.y;
+      final u2z = next.z - cur.z;
       final l1 = Math.sqrt(u1x * u1x + u1y * u1y + u1z * u1z);
       final l2 = Math.sqrt(u2x * u2x + u2y * u2y + u2z * u2z);
       if (l1 > 1e-4 && l2 > 1e-4 && (u1x * u2x + u1y * u2y + u1z * u2z) / (l1 * l2) > 0.9999) continue;
@@ -901,11 +921,14 @@ internal class MepRoutingGeometry {
       targets:Array<ResolvedEndpoint>):Array<ResolvedEndpoint> {
     final remaining = targets.copy();
     final ordered:Array<ResolvedEndpoint> = [];
-    var cx = source.point.x, cy = source.point.y;
+    var cx = source.point.x;
+    var cy = source.point.y;
     while (remaining.length > 0) {
-      var bestIdx = 0, bestD = Math.POSITIVE_INFINITY;
+      var bestIdx = 0;
+      var bestD = Math.POSITIVE_INFINITY;
       for (i in 0...remaining.length) {
-        final dx = remaining[i].point.x - cx, dy = remaining[i].point.y - cy;
+        final dx = remaining[i].point.x - cx;
+        final dy = remaining[i].point.y - cy;
         final d = dx * dx + dy * dy;
         if (d < bestD) {
           bestD = d;
@@ -932,9 +955,9 @@ internal class MepRoutingGeometry {
 
   internal static function segmentClearOfRuns(router:MepRouter, a:Pt3, b:Pt3, radius:Float):Bool {
     if (dist3(a, b) < 0.05) return true;
-    final s = new ServiceSegment("probe", "probe", "electrical", Math.round(radius * 2), 1,
-      new ServicePoint("", "", "", a.id != "" ? a.id : "__pa", "", "", a.x, a.y, a.z, ""),
-      new ServicePoint("", "", "", b.id != "" ? b.id : "__pb", "", "", b.x, b.y, b.z, ""));
+    final s = ServiceSegment("probe", "probe", "electrical", Math.round(radius * 2), 1,
+      ServicePoint("", "", "", a.id != "" ? a.id : "__pa", "", "", a.x, a.y, a.z, ""),
+      ServicePoint("", "", "", b.id != "" ? b.id : "__pb", "", "", b.x, b.y, b.z, ""));
     for (r in router.runs) {
       for (o in r.toServiceSegments()) {
         if (segmentsJoined(s, o)) continue;
@@ -947,7 +970,8 @@ internal class MepRoutingGeometry {
   internal static function countPolylineClashes(router:MepRouter, pts:Array<Pt3>, radius:Float):Int {
     var hits = 0;
     for (i in 1...pts.length) {
-      final a = pts[i - 1], b = pts[i];
+      final a = pts[i - 1];
+      final b = pts[i];
       if (dist3(a, b) < 0.05) continue;
       for (obs in router.obstacles) {
         if (obs.role == "service-box") continue;
@@ -963,27 +987,36 @@ internal class MepRoutingGeometry {
     var hits = 0;
     // Detect immediate 180-degree reversal onto the incoming segment of `existing`.
     if (existing.length >= 2 && trial.length >= 2) {
-      final p0 = existing[existing.length - 2], p1 = existing[existing.length - 1], p2 = trial[1];
-      final ux = p1.x - p0.x, uy = p1.y - p0.y, uz = p1.z - p0.z;
-      final vx = p2.x - p1.x, vy = p2.y - p1.y, vz = p2.z - p1.z;
-      final lu = Math.sqrt(ux * ux + uy * uy + uz * uz), lv = Math.sqrt(vx * vx + vy * vy + vz * vz);
+      final p0 = existing[existing.length - 2];
+      final p1 = existing[existing.length - 1];
+      final p2 = trial[1];
+      final ux = p1.x - p0.x;
+      final uy = p1.y - p0.y;
+      final uz = p1.z - p0.z;
+      final vx = p2.x - p1.x;
+      final vy = p2.y - p1.y;
+      final vz = p2.z - p1.z;
+      final lu = Math.sqrt(ux * ux + uy * uy + uz * uz);
+      final lv = Math.sqrt(vx * vx + vy * vy + vz * vz);
       if (lu > 1e-4 && lv > 1e-4 && (ux * vx + uy * vy + uz * vz) / (lu * lv) < -0.999) hits += 4;
     }
     // Check trial segments against prior segments of `existing` and previously routed runs.
     for (i in 1...trial.length) {
-      final a = trial[i - 1], b = trial[i];
+      final a = trial[i - 1];
+      final b = trial[i];
       if (dist3(a, b) < 0.05) continue;
-      final s = new ServiceSegment("trial", "trial", "electrical", Math.round(radius * 2), i,
-        new ServicePoint("", "", "", i == 1 && existing.length > 0 ? existing[existing.length - 1].id : 't${i - 1}', "",
+      final s = ServiceSegment("trial", "trial", "electrical", Math.round(radius * 2), i,
+        ServicePoint("", "", "", i == 1 && existing.length > 0 ? existing[existing.length - 1].id : 't${i - 1}', "",
         "", a.x, a.y, a.z, ""),
-        new ServicePoint("", "", "", 't$i', "", "", b.x, b.y, b.z, ""));
+        ServicePoint("", "", "", 't$i', "", "", b.x, b.y, b.z, ""));
       for (j in 1...existing.length) {
-        final ea = existing[j - 1], eb = existing[j];
+        final ea = existing[j - 1];
+        final eb = existing[j];
         if (dist3(ea, eb) < 0.05) continue;
         if (i == 1 && j == existing.length - 1) continue;
-        final o = new ServiceSegment("prev", "prev", "electrical", Math.round(radius * 2), j,
-          new ServicePoint("", "", "", ea.id != "" ? ea.id : 'e${j - 1}', "", "", ea.x, ea.y, ea.z, ""),
-          new ServicePoint("", "", "", eb.id != "" ? eb.id : 'e$j', "", "", eb.x, eb.y, eb.z, ""));
+        final o = ServiceSegment("prev", "prev", "electrical", Math.round(radius * 2), j,
+          ServicePoint("", "", "", ea.id != "" ? ea.id : 'e${j - 1}', "", "", ea.x, ea.y, ea.z, ""),
+          ServicePoint("", "", "", eb.id != "" ? eb.id : 'e$j', "", "", eb.x, eb.y, eb.z, ""));
         if (segmentToSegmentDistance(s, o) < radius * 2.0 - 0.1) hits++;
       }
       for (r in router.runs) {
@@ -997,7 +1030,7 @@ internal class MepRoutingGeometry {
   }
 
   internal static function countXYClashes(router:MepRouter, xy:Array<{x:Float, y:Float}>, z:Float, radius:Float):Int {
-    final pts = [for (p in xy) new Pt3(p.x, p.y, z)];
+    final pts = [for (p in xy) Pt3(p.x, p.y, z)];
     return countPolylineClashes(router, pts, radius);
   }
 
@@ -1032,7 +1065,8 @@ internal class MepRoutingGeometry {
   }
 
   internal static function nearestWallForSpace(storey:Storey, space:Space, x:Float, y:Float):Wall {
-    var best = storey.walls[0], bestDist = Math.POSITIVE_INFINITY;
+    var best = storey.walls[0];
+    var bestDist = Math.POSITIVE_INFINITY;
     for (w in storey.walls) {
       if (w.owner != space.id && w.neighbor != space.id) continue;
       final d = w.vertical ? Math.abs(x - w.x) : Math.abs(y - w.y);
@@ -1057,9 +1091,12 @@ internal class MepRoutingGeometry {
   }
 
   internal static function perimeterCoord(space:Space, x:Float, y:Float):Float {
-    final ds = Math.abs(y - space.y), de = Math.abs(x - space.east());
-    final dn = Math.abs(y - space.north()), dw = Math.abs(x - space.x);
-    final w = space.width * 1.0, d = space.depth * 1.0;
+    final ds = Math.abs(y - space.y);
+    final de = Math.abs(x - space.east());
+    final dn = Math.abs(y - space.north());
+    final dw = Math.abs(x - space.x);
+    final w = space.width * 1.0;
+    final d = space.depth * 1.0;
     final m = Math.min(Math.min(ds, de), Math.min(dn, dw));
     if (m == ds) return Math.max(0.0, Math.min(w, x - space.x));
     if (m == de) return w + Math.max(0.0, Math.min(d, y - space.y));
@@ -1068,10 +1105,10 @@ internal class MepRoutingGeometry {
   }
 
   internal static function endpointPt(ep:ResolvedEndpoint):Pt3
-    return new Pt3(ep.point.x, ep.point.y, ep.point.z, ep.point.id, true, ep.point.device, ep.point.circuit,
+    return Pt3(ep.point.x, ep.point.y, ep.point.z, ep.point.id, true, ep.point.device, ep.point.circuit,
       ep.point.joint, ep.point.fixture, ep.point.label);
 
-  internal static function waypointPt(w:MepWaypoint):Pt3 return new Pt3(w.x, w.y, w.z, w.id, true);
+  internal static function waypointPt(w:MepWaypoint):Pt3 return Pt3(w.x, w.y, w.z, w.id, true);
 
   internal static function appendPt(cur:Pt3, next:Pt3, path:Array<Pt3>):Pt3 {
     if (dist3(cur, next) < 0.05) {
@@ -1084,8 +1121,8 @@ internal class MepRoutingGeometry {
 
   internal static function appendOrthogonalXY(cur:Pt3, tx:Float, ty:Float, z:Float, path:Array<Pt3>):Pt3 {
     var at = cur;
-    if (Math.abs(at.x - tx) > 0.5 && Math.abs(at.y - ty) > 0.5) at = appendPt(at, new Pt3(tx, at.y, z), path);
-    return appendPt(at, new Pt3(tx, ty, z), path);
+    if (Math.abs(at.x - tx) > 0.5 && Math.abs(at.y - ty) > 0.5) at = appendPt(at, Pt3(tx, at.y, z), path);
+    return appendPt(at, Pt3(tx, ty, z), path);
   }
 
   internal static function dedupXY(pts:Array<{x:Float, y:Float}>):Array<{x:Float, y:Float}> {
@@ -1111,7 +1148,9 @@ internal class MepRoutingGeometry {
   }
 
   internal static function dist3(a:Pt3, b:Pt3):Float {
-    final dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
+    final dz = b.z - a.z;
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 
@@ -1131,10 +1170,13 @@ internal class MepRoutingGeometry {
 
   /** Exact minimum distance from segment (a, b) to convex OrientedBox via ternary search, matching `ServiceReview`. */
   static function segmentBoxDistance(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, box:Box):Float {
-    final dx = bx - ax, dy = by - ay, dz = bz - az;
+    final dx = bx - ax;
+    final dy = by - ay;
+    final dz = bz - az;
     final len = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (len < 1e-6) return Math.sqrt(box.square(ax, ay, az));
-    var low = 0.0, high = 1.0;
+    var low = 0.0;
+    var high = 1.0;
     while ((high - low) * len > 0.0001) {
       final t1 = low + (high - low) / 3.0;
       final t2 = high - (high - low) / 3.0;
@@ -1150,18 +1192,26 @@ internal class MepRoutingGeometry {
   static function segmentsJoined(s:ServiceSegment, o:ServiceSegment):Bool {
     final start = s.a.id == o.a.id || s.a.id == o.b.id;
     if (!start && s.b.id != o.a.id && s.b.id != o.b.id) return false;
-    final p = start ? s.a : s.b, q = start ? s.b : s.a, r = o.a.id == p.id ? o.b : o.a;
-    final ux = q.x - p.x, uy = q.y - p.y, uz = q.z - p.z;
-    final vx = r.x - p.x, vy = r.y - p.y, vz = r.z - p.z;
+    final p = start ? s.a : s.b;
+    final q = start ? s.b : s.a;
+    final r = o.a.id == p.id ? o.b : o.a;
+    final ux = q.x - p.x;
+    final uy = q.y - p.y;
+    final uz = q.z - p.z;
+    final vx = r.x - p.x;
+    final vy = r.y - p.y;
+    final vz = r.z - p.z;
     return ux * vx + uy * vy + uz * vz < (1 - 1e-9) * s.length() * o.length();
   }
 
   static function segmentToSegmentDistance(s:ServiceSegment, o:ServiceSegment):Float {
     final len = s.length();
     if (len < 1e-6) return Math.sqrt(pointToSegmentSquare(o, s.a.x, s.a.y, s.a.z));
-    var low = 0.0, high = 1.0;
+    var low = 0.0;
+    var high = 1.0;
     while ((high - low) * len > 0.0001) {
-      final t1 = low + (high - low) / 3.0, t2 = high - (high - low) / 3.0;
+      final t1 = low + (high - low) / 3.0;
+      final t2 = high - (high - low) / 3.0;
       final d1 = pointToSegmentSquare(o, s.a.x + (s.b.x - s.a.x) * t1, s.a.y + (s.b.y - s.a.y) * t1,
         s.a.z + (s.b.z - s.a.z) * t1);
       final d2 = pointToSegmentSquare(o, s.a.x + (s.b.x - s.a.x) * t2, s.a.y + (s.b.y - s.a.y) * t2,
@@ -1175,11 +1225,15 @@ internal class MepRoutingGeometry {
   }
 
   static function pointToSegmentSquare(s:ServiceSegment, x:Float, y:Float, z:Float):Float {
-    final ux = s.b.x - s.a.x, uy = s.b.y - s.a.y, uz = s.b.z - s.a.z;
+    final ux = s.b.x - s.a.x;
+    final uy = s.b.y - s.a.y;
+    final uz = s.b.z - s.a.z;
     final denom = ux * ux + uy * uy + uz * uz;
     final u = denom < 1e-9 ? 0.0 : Math.max(0.0, Math.min(1.0, ((x - s.a.x) * ux + (y - s.a.y) * uy + (z - s.a.z) * uz)
       / denom));
-    final dx = x - s.a.x - ux * u, dy = y - s.a.y - uy * u, dz = z - s.a.z - uz * u;
+    final dx = x - s.a.x - ux * u;
+    final dy = y - s.a.y - uy * u;
+    final dz = z - s.a.z - uz * u;
     return dx * dx + dy * dy + dz * dz;
   }
 }

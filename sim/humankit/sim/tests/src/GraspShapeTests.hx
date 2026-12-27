@@ -11,11 +11,17 @@ class GraspShapeTests {
   static var halves:Array<Float> = [0.008, 0.015, 0.02];
 
   public static function run():Void {
-    final index:Array<Float> = [], pinky:Array<Float> = [], thumb:Array<Float> = [];
+    final index:Array<Float> = [];
+    final pinky:Array<Float> = [];
+    final thumb:Array<Float> = [];
     for (half in halves) {
       final scenario = RackScenario.build(true, {hand: "right", surface: 1.06, yaw: 0.0, partHalf: half});
-      final worker = scenario.worker, body = worker.body, limb = scenario.limb();
-      var grasp:Null<Array<Float>> = null, ticks = 0, carried = 0;
+      final worker = scenario.worker;
+      final body = worker.body;
+      final limb = scenario.limb();
+      var grasp:Null<Array<Float>> = null;
+      var ticks = 0;
+      var carried = 0;
       while (!worker.currentJobDone() && ticks++ < 900) {
         scenario.tick();
         if (grasp == null && body.isCarrying(limb)) carried++;

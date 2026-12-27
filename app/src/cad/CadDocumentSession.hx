@@ -19,7 +19,6 @@ import nativekit.scene.GeometryData;
 
 /** Long-lived editor owner for one authored CadKit document and its published viewport result. */
 class CadDocumentSession {
-  public final model:CadSessionModel;
   public final document:Document;
   public private(set) var revision:Int = 0;
   public private(set) var diagnostics:Array<String> = [];
@@ -37,7 +36,7 @@ class CadDocumentSession {
     ensureOpen();
     if (feature.document != document) throw "The sheet feature belongs to another document";
     if (flatPatternOwner == feature && flatPatternSnapshot != null) return flatPatternSnapshot;
-    var next = FlatPattern.of(feature.sheet());
+    final next = FlatPattern.of(feature.sheet());
     flatPatternOwner = feature;
     flatPatternSnapshot = next;
     return next;
@@ -49,9 +48,9 @@ class CadDocumentSession {
   public function setSheetFlatView(flat:Bool):Void {
     ensureOpen();
     if (sheetFlatView == flat) return;
-    var output = document.outputFeatureOrNull() as? SheetFeature;
+    final output = document.outputFeatureOrNull() as? SheetFeature;
     if (output == null) throw "The document output is not a sheet";
-    var previous = sheetFlatView;
+    final previous = sheetFlatView;
     sheetFlatView = flat;
     try publishCurrent(beginEvaluation()) catch (error:Exception) {
       sheetFlatView = previous;
@@ -67,17 +66,16 @@ class CadDocumentSession {
   var pendingFineGeometry:Bool = false;
   var refinementFrameRequested:Bool = false;
 
-  public function new(model:CadSessionModel) {
+  public function new(public final model:CadSessionModel) {
     if (model == null) throw "CAD document sessions require a model";
-    this.model = model;
     document = model.getDocument();
-    var output = document.displayedFeature();
+    final output = document.displayedFeature();
     if (output != null && output.currentShape() != null) publishCurrent(beginEvaluation());
   }
 
   public function geometry():GeometryData {
     ensureOpen();
-    return publishedGeometry ?? new GeometryData();
+    return publishedGeometry ?? GeometryData();
   }
 
   /** Convex collision envelope of the published CAD result, in viewport metres
@@ -85,15 +83,15 @@ class CadDocumentSession {
    * shape, rather than retaining geometry from an earlier document revision. */
   public function collisionHull():spatialkit.ConvexHullVertices.CollisionHullResult {
     ensureOpen();
-    var bounds = collisionBounds;
+    final bounds = collisionBounds;
     if (bounds == null) throw "CAD collision bounds are unavailable";
-    var source = copyPublishedShape();
+    final source = copyPublishedShape();
     defer source.close();
-    var mesh = source.tessellate(0.5, 0.75);
-    var hull = spatialkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount, 0.5);
-    var scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
-    var centre = [bounds.center.x, bounds.center.y, bounds.center.z];
-    var vertices = [for (i in 0...hull.vertices.length) hull.vertices[i] * scale - centre[i % 3]];
+    final mesh = source.tessellate(0.5, 0.75);
+    final hull = spatialkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount, 0.5);
+    final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
+    final centre = [bounds.center.x, bounds.center.y, bounds.center.z];
+    final vertices = [for (i in 0...hull.vertices.length) hull.vertices[i] * scale - centre[i % 3]];
     return {vertices: vertices, warning: hull.warning, errorRatio: hull.errorRatio};
   }
 
@@ -112,20 +110,20 @@ class CadDocumentSession {
   /** Open an isolated editable draft for a constrained-sketch feature. */
   public function beginSketchEdit(featureIndex:Int, ?draft:ConstrainedSketch):CadSketchEditSession {
     ensureOpen();
-    var candidate = document.featureAt(featureIndex);
+    final candidate = document.featureAt(featureIndex);
     if (!(candidate is ConstrainedSketchFeature)) throw "selected CAD feature is not a constrained sketch";
-    return new CadSketchEditSession(this, candidate, draft);
+    return CadSketchEditSession(this, candidate, draft);
   }
 
   /** Start an unattached sketch draft; no feature exists until a valid profile is applied. */
   public function beginNewSketchEdit(?plane:Plane, units:String = "mm", ?draft:ConstrainedSketch):CadSketchEditSession {
     ensureOpen();
-    return new CadSketchEditSession(this, null, draft ?? new ConstrainedSketch(plane, units));
+    return CadSketchEditSession(this, null, draft ?? ConstrainedSketch(plane, units));
   }
 
   public function performanceMetrics():CadPerformanceMetrics {
     ensureOpen();
-    var nativeResources = CadKit.resourceCountsGetChecked();
+    final nativeResources = CadKit.resourceCountsGetChecked();
     return {
       revision: revision,
       recomputeAttempts: document.recomputeAttemptCount,
@@ -146,10 +144,10 @@ class CadDocumentSession {
   /** Run an authored edit, stage its render result, then clear CadKit-local history. */
   public function perform(edit:(CadDocumentSession) -> Void):Void {
     ensureOpen();
-    var ticket = beginEvaluation();
+    final ticket = beginEvaluation();
     final previousCancellationCheck = document.evaluationCancellationCheck;
     document.evaluationCancellationCheck = () -> {
-      var previous = previousCancellationCheck;
+      final previous = previousCancellationCheck;
       return !isEvaluationCurrent(ticket) || (previous != null && previous());
     };
     var authored = false;
@@ -157,7 +155,7 @@ class CadDocumentSession {
       edit(this);
       authored = true;
       ensureEvaluationCurrent(ticket);
-      var output = document.displayedFeature();
+      final output = document.displayedFeature();
       if (output == null || output.currentShape() == null) publishEmpty(ticket);
       else publishCurrent(ticket);
       document.evaluationCancellationCheck = previousCancellationCheck;
@@ -184,13 +182,13 @@ class CadDocumentSession {
    */
   public function rollTo(index:Int):Void {
     ensureOpen();
-    var previous = document.rollbackIndex;
-    var ticket = beginEvaluation();
+    final previous = document.rollbackIndex;
+    final ticket = beginEvaluation();
     try {
       document.rollTo(index);
       document.recompute();
       ensureEvaluationCurrent(ticket);
-      var shown = document.displayedFeature();
+      final shown = document.displayedFeature();
       if (shown == null || shown.currentShape() == null) publishEmpty(ticket);
       else publishCurrent(ticket);
       diagnostics = [];
@@ -229,7 +227,7 @@ class CadDocumentSession {
   public function publishPreview(ticket:Int, shape:Shape):Bool {
     ensureOpen();
     if (ticket != previewGeneration) return false;
-    var candidate = shape.cloneShape();
+    final candidate = shape.cloneShape();
     if (ticket != previewGeneration || closed) {
       candidate.close();
       return false;
@@ -245,7 +243,7 @@ class CadDocumentSession {
       cancelPreview();
       return;
     }
-    var ticket = beginPreview();
+    final ticket = beginPreview();
     publishPreview(ticket, shape);
   }
 
@@ -259,17 +257,17 @@ class CadDocumentSession {
   }
 
   function publishCurrent(ticket:Int):Void {
-    var publicationStarted = std.time.Clock.unixTime();
+    final publicationStarted = std.time.Clock.unixTime();
     var nextShape:Null<Shape> = null;
     var nextGeometry:Null<GeometryData> = null;
     var nextCollisionBounds:Null<CadCollisionBounds> = null;
     try {
       ensureEvaluationCurrent(ticket);
-      var source = document.displayedShape();
-      var sheetOutput = document.outputFeatureOrNull() as? SheetFeature;
+      final source = document.displayedShape();
+      final sheetOutput = document.outputFeatureOrNull() as? SheetFeature;
       var candidate:Shape;
       if (sheetFlatView && sheetOutput != null) {
-        var graph = sheetOutput.sheet();
+        final graph = sheetOutput.sheet();
         candidate = SheetSolid.build(graph, graph.flat());
       } else {
         candidate = source.cloneShape();
@@ -277,7 +275,7 @@ class CadDocumentSession {
       nextShape = candidate;
       nextGeometry = model.geometryFor(candidate, true);
       // Only a body with volume collides: a part showing just a sketch profile (a flat face) has no proxy.
-      var solid = candidate.subshapeCount(CadKit.ShapeKind.Solid) > 0;
+      final solid = candidate.subshapeCount(CadKit.ShapeKind.Solid) > 0;
       if (solid) nextCollisionBounds = model.collisionBoundsFor(candidate);
       ensureEvaluationCurrent(ticket);
     } catch (error:Exception) {
@@ -287,7 +285,7 @@ class CadDocumentSession {
     }
 
     if (nextGeometry == null) throw "CAD publication produced no geometry";
-    var priorShape = publishedShape;
+    final priorShape = publishedShape;
     publishedShape = nextShape;
     publishedGeometry = nextGeometry;
     collisionBounds = nextCollisionBounds;
@@ -301,9 +299,9 @@ class CadDocumentSession {
   }
 
   function publishEmpty(ticket:Int):Void {
-    var publicationStarted = std.time.Clock.unixTime();
+    final publicationStarted = std.time.Clock.unixTime();
     ensureEvaluationCurrent(ticket);
-    var priorShape = publishedShape;
+    final priorShape = publishedShape;
     publishedShape = null;
     publishedGeometry = null;
     collisionBounds = null;
@@ -328,9 +326,9 @@ class CadDocumentSession {
   /** Replace the coarse viewport mesh for the same published shape revision. */
   public function refinePublishedGeometry():Bool {
     if (!needsGeometryRefinement() || !refinementFrameRequested) return false;
-    var source = publishedShape;
+    final source = publishedShape;
     if (source == null) return false;
-    var nextGeometry = model.geometryFor(source, false);
+    final nextGeometry = model.geometryFor(source, false);
     if (closed || !pendingFineGeometry) return false;
     publishedGeometry = nextGeometry;
     pendingFineGeometry = false;
@@ -340,7 +338,7 @@ class CadDocumentSession {
   }
 
   function ensureEvaluationCurrent(ticket:Int):Void {
-    if (!isEvaluationCurrent(ticket)) throw new EvaluationCancelled();
+    if (!isEvaluationCurrent(ticket)) throw EvaluationCancelled();
   }
 
   function ensureOpen():Void {

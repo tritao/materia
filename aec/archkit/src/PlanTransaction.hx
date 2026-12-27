@@ -46,7 +46,7 @@ internal class PlanTransaction {
   // proposal, so a lock cannot carry an attached exterior segment along with it.
   static function sameOutline(proposed:Plan, solved:Plan):Bool {
     for (i in 0...proposed.levels.length) {
-      final delta = new Map<String, Int>();
+      final delta = Map<String, Int>();
       function corner(x:Int, y:Int, sign:Int):Void {
         final key = x + "," + y;
         delta.set(key, (delta.get(key) ?? 0) + sign);
@@ -80,7 +80,7 @@ internal class PlanTransaction {
     if (base == proposed) return Ok(base);
     final aligned = try WallDistance.resolve(try Alignment.follow(base, proposed), base);
     var current = aligned;
-    final adjusted = new Map<String, Bool>();
+    final adjusted = Map<String, Bool>();
     var changed = true;
     while (changed) {
       changed = false;

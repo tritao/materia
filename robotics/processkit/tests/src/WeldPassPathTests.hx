@@ -10,23 +10,24 @@ class WeldPassPathTests {
     checks++;
     if (!value) throw message;
   }
-  static function point(x:Float, y:Float):Transform3 return Transform3.from(new Vec3(x, y, 0), Quat.identity());
+  static function point(x:Float, y:Float):Transform3 return Transform3.from(Vec3(x, y, 0), Quat.identity());
   public static function run():Void {
-    var corners = [point(0, 0), point(0.04, 0), point(0.04, 0.04), point(0, 0.04)];
-    var faces = [for (outward in [new Vec3(0, -1, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(-1, 0, 0)]) [
-      new Vec3(0, 0, 1),
+    final corners = [point(0, 0), point(0.04, 0), point(0.04, 0.04), point(0, 0.04)];
+    final faces = [for (outward in [Vec3(0, -1, 0), Vec3(1, 0, 0), Vec3(0, 1, 0), Vec3(-1, 0, 0)]) [
+      Vec3(0, 0, 1),
       outward
     ]];
-    var segments = [for (index in 0...4) new WeldSegment(corners[index],
+    final segments = [for (index in 0...4) WeldSegment(corners[index],
       corners[(index + 1) % 4],
       'side $index',
-      new Vec3(0, 0, 1),
-      new processkit.WeldJointGeometry(corners[index].translation(), corners[(index + 1) % 4].translation(),
+      Vec3(0, 0, 1),
+      processkit.WeldJointGeometry(corners[index].translation(), corners[(index + 1) % 4].translation(),
       faces[index][0], faces[index][1]))];
     check(WeldPassPath.offset(segments, faces, 0, 0) == segments, "zero offset preserves exact path");
-    var shifted = WeldPassPath.offset(segments, faces, 0.002, 0.003);
+    final shifted = WeldPassPath.offset(segments, faces, 0.002, 0.003);
     for (index in 0...4) {
-      var segment = shifted[index], next = shifted[(index + 1) % 4];
+      final segment = shifted[index];
+      final next = shifted[(index + 1) % 4];
       check(segment.stop.translation().sub(next.start.translation()).norm() < 1e-10, "offset loop remains connected");
       check(Math.abs(segment.length() - 0.046) < 1e-10, "outward face offset expands perimeter by derived mitres");
       check(Math.abs(segment.start.translation().z - 0.002) < 1e-10, "first face offset lifts every corner");
@@ -37,9 +38,9 @@ class WeldPassPathTests {
     var rejected = false;
     try WeldPassPath.offset(segments, faces, 0.002, 0.025) catch (_:Exception) rejected = true;
     check(rejected, "offset that consumes a corner is rejected");
-    var open = WeldPassPath.offset([segments[0]], [faces[0]], 0.002, 0.003);
+    final open = WeldPassPath.offset([segments[0]], [faces[0]], 0.002, 0.003);
     check(open[0].length() == segments[0].length(), "one straight pass retains authored progress length");
-    var plan = new processkit.skill.WeldPlan(segments, {
+    final plan = processkit.skill.WeldPlan(segments, {
       wireSpeed: 8.0,
       voltage: 24.0,
       travelSpeed: 0.01,
@@ -48,20 +49,20 @@ class WeldPassPathTests {
       craterDwell: 0.1,
       burnback: 0.05
     });
-    var frame = Transform3.from(new Vec3(0.2, 0.3, 0.4), Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.4));
-    var transformed = plan.transformed(frame),
-      prior:processkit.WeldJointGeometry = transformed.segments[0].joint ?? throw new Exception("Missing prior joint");
-    var original:processkit.WeldJointGeometry = segments[0].joint ?? throw new Exception("Missing original joint");
+    final frame = Transform3.from(Vec3(0.2, 0.3, 0.4), Quat.fromAxisAngle(Vec3(0, 0, 1), 0.4));
+    final transformed = plan.transformed(frame);
+    final prior:processkit.WeldJointGeometry = transformed.segments[0].joint ?? throw Exception("Missing prior joint");
+    final original:processkit.WeldJointGeometry = segments[0].joint ?? throw Exception("Missing original joint");
     check(prior.start.sub(frame.transformPointVec(original.start)).norm() < 1e-12,
       "frame transforms preserve the root point");
     check(prior.faceA.sub(frame.transformVectorVec(original.faceA)).norm() < 1e-12,
       "frame transforms preserve CAD correspondence normals");
-    var reversed = plan.reversed(),
-      last:processkit.WeldJointGeometry = segments[3].joint ?? throw new Exception("Missing last joint");
-    var first:processkit.WeldJointGeometry = reversed.segments[0].joint ?? throw new Exception("Missing first joint");
+    final reversed = plan.reversed();
+    final last:processkit.WeldJointGeometry = segments[3].joint ?? throw Exception("Missing last joint");
+    final first:processkit.WeldJointGeometry = reversed.segments[0].joint ?? throw Exception("Missing first joint");
     check(first.start.sub(last.stop).norm() < 1e-12 && first.stop.sub(last.start).norm() < 1e-12,
       "reversed travel reverses the joint prior while preserving face correspondence");
-    var savedPass:materia.project.SceneArtifact.SceneArtifactWeldPass = {
+    final savedPass:materia.project.SceneArtifact.SceneArtifactWeldPass = {
       name: "fill",
       offset: [0.002, 0.003],
       process: {
@@ -75,7 +76,7 @@ class WeldPassPathTests {
       },
       interpassDwell: 0.0
     };
-    var saved:materia.project.SceneArtifact.SceneArtifactWeld = {
+    final saved:materia.project.SceneArtifact.SceneArtifactWeld = {
       frame: "work",
       metal: "bead",
       legSize: 0.005,
@@ -93,12 +94,12 @@ class WeldPassPathTests {
         normals: [[0.0, 0.0, 1.0], [0.0, -1.0, 0.0]]
       }]
     };
-    var interpreted = processkit.WeldScenePlan.pass(saved, savedPass, frame);
-    var savedPrior:processkit.WeldJointGeometry = interpreted.segments[0].joint
-      ?? throw new Exception("Missing saved prior");
-    check(savedPrior.start.sub(frame.transformPointVec(new Vec3(0, 0, 0))).norm() < 1e-12,
+    final interpreted = processkit.WeldScenePlan.pass(saved, savedPass, frame);
+    final savedPrior:processkit.WeldJointGeometry = interpreted.segments[0].joint
+      ?? throw Exception("Missing saved prior");
+    check(savedPrior.start.sub(frame.transformPointVec(Vec3(0, 0, 0))).norm() < 1e-12,
       "saved CAD root remains independent of the interpreted pass offset");
-    check(savedPrior.faceB.sub(frame.transformVectorVec(new Vec3(0, -1, 0))).norm() < 1e-12,
+    check(savedPrior.faceB.sub(frame.transformVectorVec(Vec3(0, -1, 0))).norm() < 1e-12,
       "saved CAD face correspondence is transformed into the execution frame");
     check(Math.abs(interpreted.start().translation().sub(savedPrior.start).norm()
       - Math.sqrt(0.002 * 0.002 + 0.003 * 0.003)) < 1e-12,

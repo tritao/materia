@@ -33,14 +33,16 @@ private class Swing {
   }
 
   public function conflicts(other:Swing):Bool {
-    final u = (other.x - x) * dx, v = (other.y - y) * dy;
+    final u = (other.x - x) * dx;
+    final v = (other.y - y) * dy;
     final r = other.radius;
     if ((dx != other.dx && u <= 0) || (dy != other.dy && v <= 0)) return false;
     // Opposing quadrants meet along the segment joining their hinges.
     if (dx != other.dx && dy != other.dy) return u * u + v * v < (radius + r) * (radius + r);
     // For a shared direction the widest common slice starts at the later hinge.
     if (dx == other.dx && dy == other.dy) {
-      final a = Math.max(0, u), b = Math.max(0, v);
+      final a = Math.max(0, u);
+      final b = Math.max(0, v);
       return a * a + b * b < radius * radius && (a - u) * (a - u) + (b - v) * (b - v) < r * r;
     }
     final shift = dx == other.dx ? u : v;
@@ -53,7 +55,7 @@ private class Swing {
 
 /** Advisory checks on one immutable floor. Never reject a document during authoring. */
 class PlanWarnings {
-  final messages = new Map<String, String>();
+  final messages = Map<String, String>();
   public private(set) var count:Int = 0;
 
   public function get(id:String):Null<String> return messages.get(id);
@@ -77,7 +79,7 @@ class PlanWarnings {
         }
       }
     }
-    final links = new Map<String, Array<String>>();
+    final links = Map<String, Array<String>>();
     links.set("", []);
     final floors = plan.building.stairs.length == 0 ? [level] : plan.levels;
     for (floor in floors) {
@@ -85,7 +87,8 @@ class PlanWarnings {
     }
     function connect(a:String, b:String):Void {
       if (a == b) return;
-      final first = links.get(a), second = links.get(b);
+      final first = links.get(a);
+      final second = links.get(b);
       if (first == null || second == null) return;
       first.push(b);
       second.push(a);
@@ -93,7 +96,7 @@ class PlanWarnings {
     for (floor in floors) collect(plan, floor, level.id, connect);
     for (s in plan.building.stairs) connect(s.bottomRoom, s.topRoom);
     final queue = [""];
-    final reached = new Map<String, Bool>();
+    final reached = Map<String, Bool>();
     reached.set("", true);
     var index = 0;
     while (index < queue.length) {
@@ -124,7 +127,7 @@ class PlanWarnings {
   }
 
   function collect(plan:Plan, level:Storey, active:String, connect:(String, String) -> Void):Void {
-    final messages = level.id == active ? this.messages : new Map<String, String>();
+    final messages = level.id == active ? this.messages : Map<String, String>();
     function report(id:String, reason:String):Void {
       if (level.id == active) warn(id, reason);
       else messages.set(id, reason);
@@ -149,7 +152,7 @@ class PlanWarnings {
     for (wall in level.walls) {
       for (cut in wall.openings) {
         final door = cut.kind == "door";
-        final leaves = [for (dir in cut.swings(PlanDrawing.symbol(wall, cut, plan).direction)) new Swing(plan, wall,
+        final leaves = [for (dir in cut.swings(PlanDrawing.symbol(wall, cut, plan).direction)) Swing(plan, wall,
           cut,
           dir)];
         final along = cut.along + cut.width / 2;
@@ -183,7 +186,8 @@ class PlanWarnings {
           }
         }
         if (!messages.exists(cut.id)) {
-          final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
+          final dx = wall.vertical ? 0.5 : 0.0;
+          final dy = wall.vertical ? 0.0 : 0.5;
           connect(PlanDrawing.room(level, x - dx, y - dy)?.id ?? "", PlanDrawing.room(level, x + dx, y + dy)?.id ?? "");
         }
         for (other in swings) {

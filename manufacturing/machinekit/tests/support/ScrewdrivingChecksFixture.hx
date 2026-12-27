@@ -9,11 +9,11 @@ import materia.assembly.AssemblyFrames;
 class ScrewdrivingChecksFixture {
   public static function check(cell:ScrewdrivingCellFixture):Void {
     cell.check().throwIfErrors();
-    var fastenings = cell.work.fastenings().require();
+    final fastenings = cell.work.fastenings().require();
     for (fastening in fastenings) {
-      var components = [for (member in cell.work.components()) if (member.id
+      final components = [for (member in cell.work.components()) if (member.id
         == fastening.screw.member) member.component];
-      var screw = cast(components[0], ScrewFastener);
+      final screw = cast(components[0], ScrewFastener);
       if (!cell.tool.spindle
         .bit.matches(screw.screwDrive())) {
         throw 'Bit does not match ${fastening.name()} (${screw.screwDrive()})';
@@ -23,13 +23,13 @@ class ScrewdrivingChecksFixture {
     }
     if (!cell.tool.spindle.bit.matches(cell.presenter.screw.screwDrive()))
       throw "Bit does not match the presenter screw";
-    var state = ScrewdrivingPreviewFixture.state(cell);
-    var joints = [for (i in 1...7) 'arm/j$i'];
-    var limits = [for (spec in cell.arm.specs) {
+    final state = ScrewdrivingPreviewFixture.state(cell);
+    final joints = [for (i in 1...7) 'arm/j$i'];
+    final limits = [for (spec in cell.arm.specs) {
       lower: spec.lower, upper: spec.upper
     }];
-    var ready = cell.readyPose();
-    var targets:Array<{name:String, member:String, connector:String}> = [for (fastening in fastenings) {
+    final ready = cell.readyPose();
+    final targets:Array<{name:String, member:String, connector:String}> = [for (fastening in fastenings) {
       name: fastening.name(), member: "work/" + fastening.screw.member, connector: "head"
     }];
     if (!(cell.tool is machinekit.screwdriving.BlowFeedTool)) {
@@ -39,23 +39,23 @@ class ScrewdrivingChecksFixture {
         connector: "head"
       });
     }
-    var moving = [for (member in cell.components()) if (member.id.startsWith("arm/tool/")) member.id];
-    var fixed = [for (member in cell.components()) if (!member.id.startsWith("arm/")) member.id];
+    final moving = [for (member in cell.components()) if (member.id.startsWith("arm/tool/")) member.id];
+    final fixed = [for (member in cell.components()) if (!member.id.startsWith("arm/")) member.id];
     PosedParts.scope(parts -> {
       for (target in targets) {
-        var head = state.worldConnector(target.member, target.connector);
-        var direction = AssemblyFrames.transformVector(head, 0, -1, 0);
-        var component = [for (member in cell.components()) if (member.id == target.member) member.component][0];
-        var screw = cast(component, machinekit.standard.SocketHeadCapScrew);
+        final head = state.worldConnector(target.member, target.connector);
+        final direction = AssemblyFrames.transformVector(head, 0, -1, 0);
+        final component = [for (member in cell.components()) if (member.id == target.member) member.component][0];
+        final screw = cast(component, machinekit.standard.SocketHeadCapScrew);
         for (out in [0.0, 10.0, 20.0, 30.0, 40.0]) {
-          var distance = screw.spec.headHeight + out;
-          var position = {
+          final distance = screw.spec.headHeight + out;
+          final position = {
             x: head.x - direction.x * distance,
             y: head.y - direction.y * distance,
             z: head.z - direction.z * distance
           };
           var found:Null<Array<Float>> = null;
-          var seeds = [ready];
+          final seeds = [ready];
           for (shoulder in [0.4, 0.8, 1.2]) {
             for (elbow in [0.17, 0.67, 1.17]) {
               seeds.push([

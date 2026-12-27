@@ -2,9 +2,6 @@ package bimkit.core;
 
 /** One spatial identity. The public dimensions bound the union of its footprint parts. */
 class Space {
-  public final id:String;
-  public final label:String;
-  public final use:String;
   public final x:Int;
   public final y:Int;
   public final width:Int;
@@ -13,14 +10,15 @@ class Space {
   public final labelPart:FootprintPart;
   public final furniture:Array<{label:String, bounds:FootprintPart, role:String}> = [];
 
-  public function new(id:String, label:String, use:String, x:Int, y:Int, width:Int, depth:Int,
+  public function new(public final id:String, public final label:String, public final use:String, x:Int, y:Int,
+      width:Int, depth:Int,
       ?extensions:Array<FootprintPart>) {
-    this.id = id;
-    this.label = label;
-    this.use = use;
-    final primary = new FootprintPart(id, x, y, width, depth);
+    final primary = FootprintPart(id, x, y, width, depth);
     parts = [primary];
-    var left = x, bottom = y, right = primary.east(), top = primary.north();
+    var left = x;
+    var bottom = y;
+    var right = primary.east();
+    var top = primary.north();
     var largest = primary;
     if (extensions != null) {
       for (p in extensions) {

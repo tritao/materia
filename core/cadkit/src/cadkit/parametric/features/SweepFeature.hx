@@ -14,17 +14,13 @@ import cadkit.parametric.SelectionRecipe;
 import std.collections.ReadonlyArray;
 
 class SweepFeature extends Feature {
-  public final profile:Feature;
-  public final path:Feature;
 
   public final pathEdge:Null<SelectionRecipe>;
 
-  public function new(profile:Feature, path:Feature, ?pathEdge:SelectionRecipe) {
+  public function new(public final profile:Feature, public final path:Feature, ?pathEdge:SelectionRecipe) {
     super();
-    this.profile = profile;
-    this.path = path;
     if (pathEdge != null && (pathEdge.kind != "edge" || pathEdge.expectedCount != 1))
-      throw new ParametricError("Choose one sweep path edge");
+      throw ParametricError("Choose one sweep path edge");
     this.pathEdge = pathEdge;
   }
 
@@ -47,7 +43,7 @@ class SweepFeature extends Feature {
     defer wire.close();
     if (path is ConstrainedSketchFeature && path.openPath)
       checkTangents(wire);
-    return EvaluationResult.fromOperation(new Operation(CadKit.sweepOperationChecked(section.borrowHandle(),
+    return EvaluationResult.fromOperation(Operation(CadKit.sweepOperationChecked(section.borrowHandle(),
       wire.borrowHandle()), [
         section,
         spine
@@ -61,7 +57,7 @@ class SweepFeature extends Feature {
       final edge = wire.subshape(CadKit.ShapeKind.Edge, i);
       defer edge.close();
       if (previous != null && previous.dot(Vector.fromNative(edge.tangentAt(0)).normalized()) < 1 - 1e-8)
-        throw new ParametricError("Sweep path has a sharp corner. Join the segments with a tangent arc");
+        throw ParametricError("Sweep path has a sharp corner. Join the segments with a tangent arc");
       previous = Vector.fromNative(edge.tangentAt(1)).normalized();
     }
   }

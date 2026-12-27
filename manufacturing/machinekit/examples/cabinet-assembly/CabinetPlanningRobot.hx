@@ -19,12 +19,12 @@ class CabinetPlanningRobot {
   var q:Array<Float>;
 
   public function new(?source:materia.project.SceneArtifact.SceneArtifactData) {
-    arm = new CobotArm(Reach850);
-    var tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool> = (source == null
+    arm = CobotArm(Reach850);
+    final tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool> = (source == null
       || source.robotTools == null) ? [] : source.robotTools;
     var definition:materia.assembly.AssemblyDefinition;
     if (source == null) {
-      var assembly = new MachineAssembly();
+      final assembly = MachineAssembly();
       assembly.include("arm", arm, AssemblyFrames.translation(0, 0, CabinetPlacementCell.TABLE_Z - 20));
       definition = assembly.definition();
     } else {
@@ -32,11 +32,11 @@ class CabinetPlanningRobot {
         throw "Cabinet IK needs one actual tool and a millimetre CAD definition";
       definition = source.assemblyDefinition;
     }
-    state = new AssemblyState(definition, source?.assemblyState);
+    state = AssemblyState(definition, source?.assemblyState);
     joints = [for (i in 1...7) 'arm/j$i'];
     limits = [];
     for (id in joints) {
-      var found = [for (j in definition.joints) if (j.id == id) j];
+      final found = [for (j in definition.joints) if (j.id == id) j];
       if (found.length != 1 || found[0].limits == null || found[0].limits.lower == null
         || found[0].limits.upper == null) {
         throw "Planning arm lost its authored joint limits";
@@ -47,12 +47,12 @@ class CabinetPlanningRobot {
     for (i in 0...joints.length) state.setJoint(joints[i], q[i]);
     state.forwardKinematics();
     if (source == null) {
-      var screw = machinekit.standard.SocketHeadCapScrew.metric("M3", 12);
-      var driver = new machinekit.screwdriving.ArmScrewdrivingTool(machinekit.screwdriving.ScrewdriverBit
+      final screw = machinekit.standard.SocketHeadCapScrew.metric("M3", 12);
+      final driver = machinekit.screwdriving.ArmScrewdrivingTool(machinekit.screwdriving.ScrewdriverBit
         .forSocketScrew(screw, 45, 4, 0.03));
       toolMountTtcp = driver.build(arm.toolFlange).mountTFrame("tcp").raw();
     } else {
-      var tool = tools[0];
+      final tool = tools[0];
       toolMountTtcp = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldConnector("arm/toolFlange", "face")),
         state.worldConnector(tool.contact.occurrence, tool.contact.connector));
     }

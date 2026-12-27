@@ -31,31 +31,18 @@ class PickingStationConfigFixture {
   public static inline final BIN_SIDE_CLEARANCE:Float = 20;
   public static inline final INDICATOR_DEPTH:Float = 24;
 
-  public final binWidth:Float;
-  public final binDepth:Float;
-  public final binHeight:Float;
-  public final binWallThickness:Float;
-  public final binsPerShelf:Int;
-  public final shelfCount:Int;
-  public final shelfSpacing:Float;
-  public final rackDepth:Float;
-  public final benchWidth:Float;
-  public final benchHeight:Float;
-  public final benchDepth:Float;
-  public final shelfInclinationDegrees:Float;
-
-  public function new(binWidth:Float = 220,
-      binDepth:Float = 300,
-      binHeight:Float = 180,
-      binWallThickness:Float = 3,
-      binsPerShelf:Int = 3,
-      shelfCount:Int = 2,
-      shelfSpacing:Float = 300,
-      rackDepth:Float = 380,
-      benchWidth:Float = 900,
-      benchHeight:Float = 850,
-      benchDepth:Float = 600,
-      shelfInclinationDegrees:Float = 0) {
+  public function new(public final binWidth:Float = 220,
+      public final binDepth:Float = 300,
+      public final binHeight:Float = 180,
+      public final binWallThickness:Float = 3,
+      public final binsPerShelf:Int = 3,
+      public final shelfCount:Int = 2,
+      public final shelfSpacing:Float = 300,
+      public final rackDepth:Float = 380,
+      public final benchWidth:Float = 900,
+      public final benchHeight:Float = 850,
+      public final benchDepth:Float = 600,
+      public final shelfInclinationDegrees:Float = 0) {
     for (value in [
       binWidth,
       binDepth,
@@ -78,20 +65,8 @@ class PickingStationConfigFixture {
       || Math.abs(shelfInclinationDegrees) > 30) {
       throw "Shelf inclination must be between -30 and 30 degrees";
     }
-    this.binWidth = binWidth;
-    this.binDepth = binDepth;
-    this.binHeight = binHeight;
-    this.binWallThickness = binWallThickness;
-    this.binsPerShelf = binsPerShelf;
-    this.shelfCount = shelfCount;
-    this.shelfSpacing = shelfSpacing;
-    this.rackDepth = rackDepth;
-    this.benchWidth = benchWidth;
-    this.benchHeight = benchHeight;
-    this.benchDepth = benchDepth;
-    this.shelfInclinationDegrees = shelfInclinationDegrees;
     if (rackDepth < binDepth + 70) throw "Rack depth does not leave clearance around the bins";
-    var inclination = Math.abs(shelfInclinationDegrees) * Math.PI / 180;
+    final inclination = Math.abs(shelfInclinationDegrees) * Math.PI / 180;
     if (shelfSpacing <= binHeight * Math.cos(inclination)
       + binDepth * Math.sin(inclination) + 50) {
       throw "Shelf spacing does not leave bin clearance";
@@ -99,7 +74,7 @@ class PickingStationConfigFixture {
     if (benchHeight <= 100 || benchWidth <= 100 || benchDepth <= 100) throw "Bench dimensions are too small";
   }
 
-  public static function defaults():PickingStationConfigFixture return new PickingStationConfigFixture();
+  public static function defaults():PickingStationConfigFixture return PickingStationConfigFixture();
 
   public var rackWidth:Float {
     get return binsPerShelf
@@ -129,7 +104,7 @@ class PickingStationConfigFixture {
 
   public function binX(binIndex:Int):Float {
     if (binIndex < 1 || binIndex > binsPerShelf) throw 'Bin index $binIndex is outside 1..$binsPerShelf';
-    var first = -usableShelfWidth / 2 + BIN_SIDE_CLEARANCE + binWidth / 2;
+    final first = -usableShelfWidth / 2 + BIN_SIDE_CLEARANCE + binWidth / 2;
     return first + (binIndex - 1) * (binWidth + BIN_GAP);
   }
 
@@ -150,8 +125,6 @@ class PickingStationConfigFixture {
 /** Addressed storage location with geometry and container clearance data. */
 class StoragePositionFixture {
   public final id:String;
-  public final shelfIndex:Int;
-  public final binIndex:Int;
   public final placement:AssemblyFrame;
   public final indicatorId:String;
   public final indicatorPlacement:AssemblyFrame;
@@ -159,12 +132,11 @@ class StoragePositionFixture {
   public final allowedContainerDepth:Float;
   public final allowedContainerHeight:Float;
 
-  public function new(config:PickingStationConfigFixture, shelfIndex:Int, binIndex:Int, prefix:String = "rack-01") {
+  public function new(config:PickingStationConfigFixture, public final shelfIndex:Int, public final binIndex:Int,
+      prefix:String = "rack-01") {
     id = config.positionId(shelfIndex, binIndex, prefix);
-    this.shelfIndex = shelfIndex;
-    this.binIndex = binIndex;
-    var radians = config.shelfInclinationDegrees * Math.PI / 180;
-    placement = new AssemblyFrame(config.binX(binIndex), config.binY() * Math.cos(radians) - 18 * Math.sin(radians),
+    final radians = config.shelfInclinationDegrees * Math.PI / 180;
+    placement = AssemblyFrame(config.binX(binIndex), config.binY() * Math.cos(radians) - 18 * Math.sin(radians),
       config.shelfZ(shelfIndex) + config.binY() * Math.sin(radians) + 18 * Math.cos(radians), Math.sin(radians / 2), 0,
       0, Math.cos(radians / 2));
     indicatorId = config.indicatorId(shelfIndex, binIndex, prefix);
@@ -179,7 +151,6 @@ class StoragePositionFixture {
 
 /** Composes one rack, its shelves, bins, indicators, frame, and feet. */
 class StorageRackFixture extends MachineAssembly {
-  public final config:PickingStationConfigFixture;
   public final frame:RackFrameFixture;
   public final shelf:ShelfAssemblyFixture;
   public final bin:StorageBinFixture;
@@ -187,24 +158,23 @@ class StorageRackFixture extends MachineAssembly {
   public final foot:AdjustableFootFixture;
   final positionsList:Array<StoragePositionFixture>;
 
-  public function new(config:PickingStationConfigFixture) {
+  public function new(public final config:PickingStationConfigFixture) {
     super();
     if (config == null) throw "Storage rack requires a configuration";
-    this.config = config;
-    frame = new RackFrameFixture(config.rackWidth,
+    frame = RackFrameFixture(config.rackWidth,
       config.rackDepth,
       config.rackHeight,
       PickingStationConfigFixture.FOOT_HEIGHT,
       config.shelfCount,
       config.shelfSpacing);
-    shelf = new ShelfAssemblyFixture(config.shelfWidth, config.shelfDepth, 18, config.shelfInclinationDegrees);
-    bin = new StorageBinFixture(config.binWidth, config.binDepth, config.binHeight, config.binWallThickness);
-    indicator = new PickIndicatorFixture();
-    foot = new AdjustableFootFixture();
+    shelf = ShelfAssemblyFixture(config.shelfWidth, config.shelfDepth, 18, config.shelfInclinationDegrees);
+    bin = StorageBinFixture(config.binWidth, config.binDepth, config.binHeight, config.binWallThickness);
+    indicator = PickIndicatorFixture();
+    foot = AdjustableFootFixture();
     positionsList = [];
     for (shelfIndex in 1...config.shelfCount + 1) {
       for (binIndex in 1...config.binsPerShelf + 1) {
-        positionsList.push(new StoragePositionFixture(config, shelfIndex, binIndex));
+        positionsList.push(StoragePositionFixture(config, shelfIndex, binIndex));
       }
     }
     group("Storage rack");
@@ -213,19 +183,19 @@ class StorageRackFixture extends MachineAssembly {
 
   public function positions(prefix:String = "rack-01"):ReadonlyArray<StoragePositionFixture> {
     if (prefix == "rack-01") return positionsList;
-    return [for (position in positionsList) new StoragePositionFixture(config,
+    return [for (position in positionsList) StoragePositionFixture(config,
       position.shelfIndex, position.binIndex, prefix)];
   }
 
   public function instances(prefix:String = "rack-01"):Array<StationInstanceFixture> {
-    var result:Array<StationInstanceFixture> = [{
+    final result:Array<StationInstanceFixture> = [{
       id: MachineAssembly.join(prefix, "frame"),
       label: "Rack extrusion frame",
       component: frame,
       pose: AssemblyFrames.translation(0, 0, 0)
     }];
     for (shelfIndex in 1...config.shelfCount + 1) {
-      var shelfId = MachineAssembly.join(prefix, 'shelf-${twoDigits(shelfIndex)}');
+      final shelfId = MachineAssembly.join(prefix, 'shelf-${twoDigits(shelfIndex)}');
       result.push({
         id: shelfId,
         label: 'Shelf ${twoDigits(shelfIndex)}',
@@ -234,8 +204,8 @@ class StorageRackFixture extends MachineAssembly {
       });
     }
     for (position in positionsList) {
-      var localId = positionLocalId(position);
-      var binId = MachineAssembly.join(prefix, localId);
+      final localId = positionLocalId(position);
+      final binId = MachineAssembly.join(prefix, localId);
       result.push({id: binId, label: 'Storage bin ${binId}', component: bin, pose: position.placement});
       result.push({
         id: '$binId/indicator',
@@ -244,8 +214,8 @@ class StorageRackFixture extends MachineAssembly {
         pose: position.indicatorPlacement
       });
     }
-    var x = config.rackWidth / 2 - PickingStationConfigFixture.FRAME_SIZE / 2;
-    var y = config.rackDepth / 2 - PickingStationConfigFixture.FRAME_SIZE / 2;
+    final x = config.rackWidth / 2 - PickingStationConfigFixture.FRAME_SIZE / 2;
+    final y = config.rackDepth / 2 - PickingStationConfigFixture.FRAME_SIZE / 2;
     for (corner in [
       {name: "front-left", x: -x, y: -y},
       {name: "front-right", x: x, y: -y},
@@ -270,12 +240,12 @@ class StorageRackFixture extends MachineAssembly {
         AssemblyFrames.translation(0, 0, config.shelfZ(shelfIndex)));
     }
     for (position in positionsList) {
-      var id = positionLocalId(position);
+      final id = positionLocalId(position);
       addComponentAt(InstancePath.of(id), bin, position.placement);
       addComponentAt(InstancePath.of('$id/indicator'), indicator, position.indicatorPlacement);
     }
-    var x = config.rackWidth / 2 - PickingStationConfigFixture.FRAME_SIZE / 2;
-    var y = config.rackDepth / 2 - PickingStationConfigFixture.FRAME_SIZE / 2;
+    final x = config.rackWidth / 2 - PickingStationConfigFixture.FRAME_SIZE / 2;
+    final y = config.rackDepth / 2 - PickingStationConfigFixture.FRAME_SIZE / 2;
     for (corner in [
       {name: "front-left", x: -x, y: -y},
       {name: "front-right", x: x, y: -y},
@@ -304,8 +274,8 @@ class PickingStationFixture {
 
   public function new(?config:PickingStationConfigFixture) {
     this.config = config ?? PickingStationConfigFixture.defaults();
-    rack = new StorageRackFixture(this.config);
-    bench = new OperatorBenchFixture("PICK-STATION-OPERATOR-BENCH", this.config.benchWidth, this.config.benchDepth,
+    rack = StorageRackFixture(this.config);
+    bench = OperatorBenchFixture("PICK-STATION-OPERATOR-BENCH", this.config.benchWidth, this.config.benchDepth,
       this.config.benchHeight);
     benchX = this.config.rackWidth / 2 + this.config.benchWidth / 2 + 180;
   }
@@ -313,7 +283,7 @@ class PickingStationFixture {
   public function storagePositions():ReadonlyArray<StoragePositionFixture> return rack.positions();
 
   public function instances():Array<StationInstanceFixture> {
-    var result = rack.instances();
+    final result = rack.instances();
     result.push({
       id: "operator-bench",
       label: "Operator bench",
@@ -325,7 +295,7 @@ class PickingStationFixture {
 
   /** The station's physical inventory, including hardware without a placed model. */
   public function assembly():MachineAssembly {
-    var result = new MachineAssembly();
+    final result = MachineAssembly();
     result.group("Picking station");
     result.include("rack", rack);
     result.addComponent("operator-bench", bench, AssemblyFrames.translation(benchX, 0, 0));

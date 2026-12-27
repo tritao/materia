@@ -11,17 +11,11 @@ class SteelSystem {
   public static final fields = ["steelPreset", "steelTrack", "studSpacing"]
     .concat(Authoring.fasteningFields).concat(Authoring.bracingFields);
 
-  final profile:String;
-  final track:String;
-  final spacing:Int;
   final fastening:WallFastening;
   final bracing:WallBracing;
 
-  public function new(profile:String, track:String, spacing:Int, fastening:Null<WallFastening>,
+  public function new(final profile:String, final track:String, final spacing:Int, fastening:Null<WallFastening>,
       bracing:Null<WallBracing>) {
-    this.profile = profile;
-    this.track = track;
-    this.spacing = spacing;
     this.fastening = fastening ?? WallFastening.defaults;
     this.bracing = bracing ?? WallBracing.defaults;
   }
@@ -33,13 +27,13 @@ class SteelSystem {
     function own(name:String):Bool return block != null && (block.field(name) != null || block.inherited(name) != null);
     final f = w.fastening ?? WallFastening.defaults;
     final b = w.bracing ?? WallBracing.defaults;
-    final rule = new WallFastening(own("steelRivet") ? f.rivet : fastening.rivet,
+    final rule = WallFastening(own("steelRivet") ? f.rivet : fastening.rivet,
       own("steelPitch") ? f.pitch : fastening.pitch,
       own("steelEndDistance") ? f.endDistance : fastening.endDistance,
       own("steelEdgeDistance") ? f.edgeDistance : fastening.edgeDistance,
       own("steelFlangeSide") ? f.flangeSide : fastening.flangeSide,
       own("steelRowSide") ? f.rowSide : fastening.rowSide);
-    final brace = new WallBracing(own("steelBrace") ? b.pattern : bracing.pattern,
+    final brace = WallBracing(own("steelBrace") ? b.pattern : bracing.pattern,
       own("steelBraceWidth") ? b.width : bracing.width,
       own("steelBraceGauge") ? b.gauge : bracing.gauge,
       own("steelBridgeHeight") ? b.bridge : bracing.bridge,

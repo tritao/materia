@@ -34,9 +34,9 @@ class Bt30SpindleData {
   /** ASSUMED axial dog engagement; matched to the purchased spindle before manufacture. */
   public static inline final DRIVE_DOG_LENGTH = 10.0;
 
-  public static function catalog():Catalog<ComponentValues> return new Catalog("D80 BT30 belt-driven spindle",
+  public static function catalog():Catalog<ComponentValues> return Catalog("D80 BT30 belt-driven spindle",
     _ -> DESIGNATION,
-    [new ComponentValues().setNumber("outside", OUTSIDE).setNumber("maxRpm", MAX_RPM)
+    [ComponentValues().setNumber("outside", OUTSIDE).setNumber("maxRpm", MAX_RPM)
     .setToken("interface", "BT30").setToken("beltProfile", "HTD5M").setToken("bearingFamily", "7008+7006")],
     _ -> ({
       source: SOURCE,
@@ -49,8 +49,8 @@ class Bt30SpindleData {
 
   /** The shared male/female taper with its gauge plane at `z`, recorded in `b`: its half-section turned about Z, its cone face `taper`. */
   public static function recordTaper(b:cadkit.parametric.recording.DocumentBuilder, z:Float):cadkit.parametric.Feature {
-    var r = TAPER_DIAMETER / 2;
-    return new cadkit.parametric.recording.Outline(0, z - TAPER_LENGTH).line(r - TAPER_LENGTH * TAPER_RATIO / 2,
+    final r = TAPER_DIAMETER / 2;
+    return cadkit.parametric.recording.Outline(0, z - TAPER_LENGTH).line(r - TAPER_LENGTH * TAPER_RATIO / 2,
       z - TAPER_LENGTH).to("taper", r, z)
       .line(0, z).close().turned(b);
   }

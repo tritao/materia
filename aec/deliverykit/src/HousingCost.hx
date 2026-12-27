@@ -40,7 +40,7 @@ class HousingPrices {
   }
 
   public static function parse(source:String):Result<HousingPrices, String> {
-    final prices = new HousingPrices();
+    final prices = HousingPrices();
     final schema = defaults().trim().split("\n");
     final lines = source.replace("\r", "").split("\n");
     if (lines.shift() != schema.shift()) return Err("Expected Pataias TSV header");
@@ -51,18 +51,21 @@ class HousingPrices {
     }
     for (line in lines) {
       if (line.trim() == "") continue;
-      final f = line.split("\t"), id = f[0], spec = expected.get(id);
+      final f = line.split("\t");
+      final id = f[0];
+      final spec = expected.get(id);
       if (spec == null || f.length != 8 || f[7].trim() == "") return Err("Invalid or duplicate price row " + id);
       for (i in 0...5) {
         if (f[i] != spec[i]) return Err("Changed price identity or unit at " + id);
       }
       expected.remove(id);
-      final factor = try number(f[5], id), rate = try number(f[6], id);
+      final factor = try number(f[5], id);
+      final rate = try number(f[6], id);
       if (f[1] == "input") {
         if (factor != 1) return Err("Assumptions require factor 1");
         prices.assumptions.set(id, rate);
       } else {
-        prices.rows.push(new PriceLine(id, f[1], f[2], f[3], f[4], factor, rate, f[7]));
+        prices.rows.push(PriceLine(id, f[1], f[2], f[3], f[4], factor, rate, f[7]));
       }
     }
     for (id in expected.keys()) return Err("Missing price " + id);
@@ -72,8 +75,6 @@ class HousingPrices {
 
 class HousingCost {
   public final hours:Float;
-  public final measures:HousingMeasures;
-  public final prices:HousingPrices;
   public final totals:Map<String, Float> = [];
   public static function money(n:Float):Float return SupplyBudget.money(n);
   public function get(key:String):Float return totals.get(key) ?? 0;
@@ -101,9 +102,7 @@ class HousingCost {
     "net_self_saving"
   ];
 
-  public function new(measures:HousingMeasures, prices:HousingPrices) {
-    this.measures = measures;
-    this.prices = prices;
+  public function new(public final measures:HousingMeasures, public final prices:HousingPrices) {
     hours = (prices.assumptions.get("hours") ?? 0) * measures.get("member_ratio");
     for (line in prices.rows) totals.set(line.group, money(get(line.group) + line.amount(measures)));
     function packageCost(ids:Array<String>):Float {
@@ -157,7 +156,7 @@ class HousingCost {
 
   /** Reprice both geometry snapshots with the same catalogue. */
   public function csv(base:HousingMeasures):String {
-    final before = new HousingCost(base, prices);
+    final before = HousingCost(base, prices);
     final rows =
       ["type,id,package,scope,unit,measure,baseline_qty,current_qty,delta_qty,gross_unit_eur,baseline_eur,current_eur,delta_eur,basis"];
     final text = SupplyBudget.csvField;
@@ -167,17 +166,21 @@ class HousingCost {
       if (!keys.contains(key)) keys.push(key);
     }
     for (key in keys) {
-      final a = base.get(key), b = measures.get(key);
+      final a = base.get(key);
+      final b = measures.get(key);
       rows.push('measure,$key,,,,$key,${q(a)},${q(b)},${q(b-a)},,,,,');
     }
     rows.push('estimate,unpaid_hours,,,h,member_ratio,${q(before.hours)},${q(hours)},${q(hours-before.hours)},,,,,');
     for (line in prices.rows) {
-      final a = line.quantity(base), b = line.quantity(measures);
-      final x = line.amount(base), y = line.amount(measures);
+      final a = line.quantity(base);
+      final b = line.quantity(measures);
+      final x = line.amount(base);
+      final y = line.amount(measures);
       rows.push('cost,${line.id},${line.group},${text(line.label)},${line.unit},${line.measure},${q(a)},${q(b)},${q(b-a)},${line.rate},$x,$y,${money(y-x)},${text(line.basis)}');
     }
     for (key in summary) {
-      final x = before.get(key), y = get(key);
+      final x = before.get(key);
+      final y = get(key);
       rows.push('total,$key,,,EUR,,,,,,$x,$y,${money(y-x)},');
     }
     return rows.join("\r\n") + "\r\n";

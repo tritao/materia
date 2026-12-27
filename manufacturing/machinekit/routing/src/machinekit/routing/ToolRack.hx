@@ -14,7 +14,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Assumed catalogue-class linear covered tool rack. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class ToolRack extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.count("pockets", 8),
     P.length("pitch", 110),
@@ -38,7 +38,7 @@ class ToolRack extends AssumedCatalogComponent {
     addPort({name: "cover_air", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.routing.tool-rack", inputs(), v -> new ToolRack(v))
+    return recipe.get(() -> ComponentType("machinekit.routing.tool-rack", inputs(), v -> ToolRack(v))
       .numbered(_ -> "ROUTER-TOOL-RACK").procured(_ -> Buy(null, null, null)).requiringInputs([
         "pitch",
         "depth",
@@ -50,15 +50,15 @@ class ToolRack extends AssumedCatalogComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var half = parameterCount("pockets") * n("pitch") / 2,
-      side = n("depth") / 2,
-      height = n("height"),
-      wall = n("wall");
+    final half = parameterCount("pockets") * n("pitch") / 2;
+    final side = n("depth") / 2;
+    final height = n("height");
+    final wall = n("wall");
     return b.label(b.cutAll(b.label(b.boxBetween(-half, half, -side, side, 0, height), "Rack base"),
       [b.boxBetween(-half - 1, half + 1, wall - side, side - wall, wall, height - wall)], ["Hollow section"]),
       "Hollow rack");
   }
-  public function coverCylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic.PneumaticCylinder("ISO6432",
+  public function coverCylinder():machinekit.pneumatic.PneumaticCylinder return machinekit.pneumatic.PneumaticCylinder("ISO6432",
     n("coverBore"),
     n("coverStroke"),
     200);

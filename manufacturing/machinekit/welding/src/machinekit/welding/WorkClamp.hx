@@ -21,12 +21,9 @@ import materia.assembly.AssemblyFrames;
  * of the work lead from the power source.
  */
 class WorkClamp extends MachineComponent {
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
-  public final ratedCurrentA:Float;
 
-  public function new(ratedCurrentA:Float = 300, width:Float = 36, depth:Float = 24, height:Float = 20) {
+  public function new(public final ratedCurrentA:Float = 300, public final width:Float = 36,
+      public final depth:Float = 24, public final height:Float = 20) {
     if (!(ratedCurrentA > 0)
       || !(width > 0) || !(depth > 0) || !(height > 0)) {
       throw "Work clamp needs a positive rating and dimensions";
@@ -35,11 +32,7 @@ class WorkClamp extends MachineComponent {
       'Magnetic work clamp, ${Dimension.format(ratedCurrentA)} A',
       "steel",
       true);
-    this.ratedCurrentA = ratedCurrentA;
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied, [
+    addFacet(machinekit.component.ProcurementIntent(NotSupplied, [
       machinekit.component.Procurement.ProcurementCodec.choice("contact", "magnetic"),
       machinekit.component.Procurement.ProcurementCodec.requirement("current", "A", ratedCurrentA)
     ]));
@@ -47,12 +40,12 @@ class WorkClamp extends MachineComponent {
     addConnector("contact", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "lead",
       kind: ElectricalPower, role: Consumer, iface: WeldingInterfaces.weldCable(), required: true});
-    addFacet(new WorkReturnFacet("lead", "contact"));
-    declareMass(2.4, new Vector(0, 0, 0.4 * height));
+    addFacet(WorkReturnFacet("lead", "contact"));
+    declareMass(2.4, Vector(0, 0, 0.4 * height));
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
+    final number = machinekit.component.ComponentNumberKey.encode;
     return machinekit.component.BomRevision.fingerprint([
       "WorkClamp",
       materialSpec(),

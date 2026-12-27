@@ -63,12 +63,12 @@ class OrthogonalSections {
 
   public static function assessRegions(geometry:materia.tooling.casting.CastingSourceRegions.CastingBoxRegions,
       sourceFingerprint:String):OrthogonalSectionAssessment {
-    var checks = materia.tooling.casting.CastingSourceRegions.checks(geometry, "process.sections.geometry");
-    var regions = geometry.regions;
+    final checks = materia.tooling.casting.CastingSourceRegions.checks(geometry, "process.sections.geometry");
+    final regions = geometry.regions;
     if (regions == null) return {report: null, validation: checks};
-    var report = analyze(geometry.sourceId, sourceFingerprint, regions.resin, regions.boundaries);
-    var validation = report.validation.concat(checks);
-    var merged:OrthogonalSectionReport = {
+    final report = analyze(geometry.sourceId, sourceFingerprint, regions.resin, regions.boundaries);
+    final validation = report.validation.concat(checks);
+    final merged:OrthogonalSectionReport = {
       sourceFingerprint: report.sourceFingerprint,
       geometryFingerprint: report.geometryFingerprint,
       spans: report.spans,
@@ -88,13 +88,13 @@ class OrthogonalSections {
   static function size(b:MoldBox, a:Int):Float return a == 0 ? b.width : a == 1 ? b.depth : b.height;
 
   static function values(boxes:Array<MoldBox>, axis:Int):Array<Float> {
-    var all:Array<Float> = [];
+    final all:Array<Float> = [];
     for (b in boxes) {
       all.push(lo(b, axis));
       all.push(lo(b, axis) + size(b, axis));
     }
     std.Comparison.sort(all);
-    var out:Array<Float> = [];
+    final out:Array<Float> = [];
     for (v in all) {
       if (out.length == 0 || v - out[out.length - 1] > EPS) out.push(v);
     }
@@ -112,9 +112,9 @@ class OrthogonalSections {
       v1:Float,
       lower:Bool,
       sourceId:String):Array<String> {
-    var ids:Array<String> = [];
+    final ids:Array<String> = [];
     for (b in boundaries) {
-      var face = lo(b.box, axis) + (lower ? size(b.box, axis) : 0);
+      final face = lo(b.box, axis) + (lower ? size(b.box, axis) : 0);
       if (Math.abs(face - plane) > EPS || lo(b.box, u) > u0 + EPS || lo(b.box, u) + size(b.box, u) < u1 - EPS
         || lo(b.box,
         v) > v0 + EPS || lo(b.box,
@@ -135,7 +135,7 @@ class OrthogonalSections {
       boundaries:Array<FillBoundary>):OrthogonalSectionReport {
     ToolingIds.validate(sourceId);
     if (region.length == 0 || region.length > 2048 || boundaries.length > 512) throw "Invalid section geometry count";
-    var canonical = region.copy();
+    final canonical = region.copy();
     canonical.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
     for (boundary in boundaries) ToolingIds.validate(boundary.id);
     for (b in canonical.concat([for (boundary in boundaries) boundary.box])) {
@@ -144,26 +144,31 @@ class OrthogonalSections {
       }
       if (b.width <= EPS || b.depth <= EPS || b.height <= EPS) throw "Invalid section box";
     }
-    var boxes = BoxAlgebra.subtract(canonical, []),
-      result:Array<PlanarSectionSpan> = [],
-      coverage:Array<{
-        axis:SectionAxis,
-        volumeMm3:Float
-      }> = [];
-    var volume = BoxAlgebra.volume(boxes), axes:Array<SectionAxis> = [X, Y, Z];
+    final boxes = BoxAlgebra.subtract(canonical, []);
+    final result:Array<PlanarSectionSpan> = [];
+    final coverage:Array<{
+      axis:SectionAxis,
+      volumeMm3:Float
+    }> = [];
+    final volume = BoxAlgebra.volume(boxes);
+    final axes:Array<SectionAxis> = [X, Y, Z];
     for (axis in 0...3) {
-      var u = (axis + 1) % 3,
-        v = (axis + 2) % 3,
-        us = values(boxes.concat([for (boundary in boundaries) boundary.box]),
-          u),
-        vs = values(boxes.concat([for (boundary in boundaries) boundary.box]),
-          v);
+      final u = (axis + 1) % 3;
+      final v = (axis + 2) % 3;
+      final us = values(boxes.concat([for (boundary in boundaries) boundary.box]),
+        u);
+      final vs = values(boxes.concat([for (boundary in boundaries) boundary.box]),
+        v);
       if ((us.length - 1.0) * (vs.length - 1) * boxes.length > 10000000) throw "Orthogonal section work limit exceeded";
-      var spans = new Map<String, SpanAccum>(), total = 0.0;
+      final spans = Map<String, SpanAccum>();
+      var total = 0.0;
       for (i in 0...us.length - 1) {
         for (j in 0...vs.length - 1) {
-          var u0 = us[i], u1 = us[i + 1], v0 = vs[j], v1 = vs[j + 1];
-          var intervals:Array<{start:Float, end:Float}> = [];
+          final u0 = us[i];
+          final u1 = us[i + 1];
+          final v0 = vs[j];
+          final v1 = vs[j + 1];
+          final intervals:Array<{start:Float, end:Float}> = [];
           for (b in boxes) {
             if (lo(b, u) <= u0 + EPS && lo(b, u) + size(b, u) >= u1 - EPS && lo(b, v) <= v0 + EPS && lo(b,
               v) + size(b,
@@ -176,7 +181,7 @@ class OrthogonalSections {
           }
           intervals.sort((a,
             b) -> a.start == b.start ? std.Comparison.compare(a.end, b.end) : std.Comparison.compare(a.start, b.start));
-          var runs:Array<{start:Float, end:Float}> = [];
+          final runs:Array<{start:Float, end:Float}> = [];
           for (interval in intervals) {
             if (runs.length == 0 || interval.start > runs[runs.length - 1].end + EPS) {
               runs.push({
@@ -185,14 +190,14 @@ class OrthogonalSections {
               });
             }
             else {
-              var last = runs[runs.length - 1];
+              final last = runs[runs.length - 1];
               runs[runs.length - 1] = {start: last.start, end: Math.max(last.end, interval.end)};
             }
           }
           for (run in runs) {
-            var lower = owners(boundaries, axis, run.start, u, v, u0, u1, v0, v1, true, sourceId);
-            var upper = owners(boundaries, axis, run.end, u, v, u0, u1, v0, v1, false, sourceId);
-            var key = ToolingCodec.canonical({
+            final lower = owners(boundaries, axis, run.start, u, v, u0, u1, v0, v1, true, sourceId);
+            final upper = owners(boundaries, axis, run.end, u, v, u0, u1, v0, v1, false, sourceId);
+            final key = ToolingCodec.canonical({
               axis: axes[axis],
               start: run.start,
               end: run.end,
@@ -201,8 +206,8 @@ class OrthogonalSections {
             });
             var span = spans.get(key);
             if (span == null) {
-              var keyHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
-              span = new SpanAccum(ToolingIds.derive("section-",
+              final keyHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
+              span = SpanAccum(ToolingIds.derive("section-",
                 keyHash.slice(keyHash.startIndex(), keyHash.utf8Bytes().textIndex(20))),
                 axes[axis],
                 run.start,
@@ -211,14 +216,16 @@ class OrthogonalSections {
                 upper);
               spans.set(key, span);
             }
-            var origin = [0.0, 0.0, 0.0], extent = [0.0, 0.0, 0.0];
+            final origin = [0.0, 0.0, 0.0];
+            final extent = [0.0, 0.0, 0.0];
             origin[axis] = run.start;
             origin[u] = u0;
             origin[v] = v0;
             extent[axis] = run.end - run.start;
             extent[u] = u1 - u0;
             extent[v] = v1 - v0;
-            var area = (u1 - u0) * (v1 - v0), amount = area * (run.end - run.start);
+            final area = (u1 - u0) * (v1 - v0);
+            final amount = area * (run.end - run.start);
             span.areaMm2 += area;
             span.volumeMm3 += amount;
             total += amount;
@@ -238,13 +245,16 @@ class OrthogonalSections {
       for (span in spans) result.push(span.toRecord());
     }
     result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var minimum = [for (a in 0...3) values(boxes, a)[0]], maximum = [for (a in 0...3) {
-      var x = values(boxes, a);
+    final minimum = [for (a in 0...3) values(boxes, a)[0]];
+    final maximum = [for (a in 0...3) {
+      final x = values(boxes, a);
       x[x.length - 1];
     }];
-    var w = maximum[0] - minimum[0], d = maximum[1] - minimum[1], h = maximum[2] - minimum[2];
-    var rectangular = Math.abs(w * d * h - volume) <= Math.max(1e-6, volume * 1e-10);
-    var junction = JunctionThickness.analyze(sourceId, sourceFingerprint, boxes, boundaries);
+    final w = maximum[0] - minimum[0];
+    final d = maximum[1] - minimum[1];
+    final h = maximum[2] - minimum[2];
+    final rectangular = Math.abs(w * d * h - volume) <= Math.max(1e-6, volume * 1e-10);
+    final junction = JunctionThickness.analyze(sourceId, sourceFingerprint, boxes, boundaries);
     return {
       sourceFingerprint: sourceFingerprint,
       geometryFingerprint: ToolingCodec.digest({spans: result, volumeMm3: volume}),
@@ -272,32 +282,20 @@ class OrthogonalSections {
 }
 
 private class SpanAccum {
-  public var id:String;
-  public var axis:SectionAxis;
-  public var startMm:Float;
-  public var endMm:Float;
   public var thicknessMm:Float;
   public var areaMm2:Float;
   public var volumeMm3:Float;
-  public var lowerSourceIds:Array<String>;
-  public var upperSourceIds:Array<String>;
   public var strips:Array<MoldBox>;
 
-  public function new(id:String,
-      axis:SectionAxis,
-      startMm:Float,
-      endMm:Float,
-      lowerSourceIds:Array<String>,
-      upperSourceIds:Array<String>) {
-    this.id = id;
-    this.axis = axis;
-    this.startMm = startMm;
-    this.endMm = endMm;
+  public function new(public var id:String,
+      public var axis:SectionAxis,
+      public var startMm:Float,
+      public var endMm:Float,
+      public var lowerSourceIds:Array<String>,
+      public var upperSourceIds:Array<String>) {
     this.thicknessMm = endMm - startMm;
     this.areaMm2 = 0;
     this.volumeMm3 = 0;
-    this.lowerSourceIds = lowerSourceIds;
-    this.upperSourceIds = upperSourceIds;
     this.strips = [];
   }
 

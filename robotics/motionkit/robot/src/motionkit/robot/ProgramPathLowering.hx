@@ -32,16 +32,17 @@ class ProgramPathLowering {
     selects a map for its own coordinate domain below.
    **/
   public static function toolPointMap(compiler:ProgramCompiler):Null<motionkit.kinematics.AffineJointMap> {
-    var map = compiler.solver.affineMap();
+    final map = compiler.solver.affineMap();
     return map != null && map.coordinates == AffineCoordinates.ToolPoint ? map : null;
   }
 
   public static function pathMap(compiler:ProgramCompiler,
       path:PosePath):Null<motionkit.kinematics.AffineJointMap> {
-    var ruled = PathSampler.ruled(path), map = compiler.solver.affineMap();
+    final ruled = PathSampler.ruled(path);
+    final map = compiler.solver.affineMap();
     if (ruled && !(compiler.solver is RuledKinematics))
       throw "Ruled paths require kinematics that reports both station points";
-    var coordinates = ruled ? AffineCoordinates.RuledStations : AffineCoordinates.ToolPoint;
+    final coordinates = ruled ? AffineCoordinates.RuledStations : AffineCoordinates.ToolPoint;
     return map != null && map.coordinates == coordinates ? map : null;
   }
 
@@ -59,20 +60,20 @@ class ProgramPathLowering {
       end) > 1e-8) {
       return null;
     }
-    var authored = GeometricPath.lines([
-      new PathPoint(start.x, start.y, start.z),
-      new PathPoint(corner.x, corner.y, corner.z),
-      new PathPoint(end.x, end.y, end.z)
+    final authored = GeometricPath.lines([
+      PathPoint(start.x, start.y, start.z),
+      PathPoint(corner.x, corner.y, corner.z),
+      PathPoint(end.x, end.y, end.z)
     ]);
-    var geometry = CornerBlender.blend(authored,
+    final geometry = CornerBlender.blend(authored,
       tolerance * CornerBlender.GEOMETRY_SHARE,
       Math.PI * 5.0 / 6.0,
       0.0,
       compiler.timing.boundsJerk() ? Curvature : Tangent);
     if (geometry.path.primitives.length != 3 || geometry.diagnostics.length != 0) return null;
-    return new PosePath(compiler.frameId,
+    return PosePath(compiler.frameId,
       [for (index in 0...geometry.path.primitives.length)
-      new motionkit.path.PoseGeometry(geometry.path.primitives[index],
+      motionkit.path.PoseGeometry(geometry.path.primitives[index],
       index == 0 ? firstFeed : index == 2 ? secondFeed : Math.min(firstFeed, secondFeed),
       compiler.positionTolerance,
       compiler.orientationTolerance,
@@ -87,29 +88,29 @@ class ProgramPathLowering {
       feed:Float,
       index:Int,
       ?preplannedCurve:JointPathSamples):PreparedProgramPath {
-    var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+    final profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
       == "1";
-    var samplingBegan = profile ? std.time.Clock.unixTime() : 0.0;
-    var samplingCpuBegan = profile ? std.time.Clock.processCpuTime() : 0.0;
+    final samplingBegan = profile ? std.time.Clock.unixTime() : 0.0;
+    final samplingCpuBegan = profile ? std.time.Clock.processCpuTime() : 0.0;
     if (path.length() <= 0.0) throw 'Motion program op $index has zero path length';
-    var samples = pathSamples(compiler, path);
-    var distanceColumns = DistanceDriveColumns.forPath(path, startQ, compiler.solver, compiler.projection);
-    var exactMap = pathMap(compiler, path);
-    var count = samples.length - 1;
+    final samples = pathSamples(compiler, path);
+    final distanceColumns = DistanceDriveColumns.forPath(path, startQ, compiler.solver, compiler.projection);
+    final exactMap = pathMap(compiler, path);
+    final count = samples.length - 1;
     PathSampler.requireBudget(count, exactMap != null, index);
-    var distances = [for (sample in samples) sample.distance];
-    var positions:Array<Array<Float>> = [];
-    var caps:Array<Float> = [];
+    final distances = [for (sample in samples) sample.distance];
+    final positions:Array<Array<Float>> = [];
+    final caps:Array<Float> = [];
     var previous = startQ.copy();
-    var pathPoses = [for (sample in samples) sample.primitive.waypointAt(sample.local).pose];
-    var freedoms = [for (sample in samples) sample.primitive.orientationPolicy()];
+    final pathPoses = [for (sample in samples) sample.primitive.waypointAt(sample.local).pose];
+    final freedoms = [for (sample in samples) sample.primitive.orientationPolicy()];
     var selected:Array<Null<Array<Float>>> = [];
     var redundancyRates:Null<Array<Array<Float>>> = null;
     var refined:Null<JointPathSamples> = null;
-    var planner = compiler.jointPathPlanner;
+    final planner = compiler.jointPathPlanner;
     if (planner != null) {
       refined = preplannedCurve ?? planner.plan(path,
-        new PathRequest(distances,
+        PathRequest(distances,
         pathPoses,
         startQ,
         compiler.ikTolerance,
@@ -137,7 +138,7 @@ class ProgramPathLowering {
       }
       for (q in refined.q) selected.push(q);
     } else {
-      var request = new PathRequest(distances,
+      final request = PathRequest(distances,
         pathPoses,
         startQ,
         compiler.ikTolerance,
@@ -148,7 +149,7 @@ class ProgramPathLowering {
       // A redundant solver also reports how its redundancy changes along the path it chose, exactly.
       final redundant = compiler.solver as? RedundantPathSolver;
       if (redundant != null) {
-        var solved = redundant.solvePathWithRates(request);
+        final solved = redundant.solvePathWithRates(request);
         selected = solved.configurations;
         redundancyRates = solved.redundancyRates;
       } else {
@@ -156,7 +157,7 @@ class ProgramPathLowering {
       }
     }
     for (sample in 0...(count + 1)) {
-      var distance = distances[sample];
+      final distance = distances[sample];
       var solved = selected[sample];
       if (solved == null || solved.length != startQ.length)
         throw 'Motion program op $index unreachable pose at path distance $distance${solverFailure(compiler)}';
@@ -176,8 +177,9 @@ class ProgramPathLowering {
             }
           }
         }
-        var middle = (distance + distances[sample - 1]) * 0.5, primitiveIndex = path.indexAfter(middle);
-        var primitive = path.primitives[primitiveIndex];
+        final middle = (distance + distances[sample - 1]) * 0.5;
+        final primitiveIndex = path.indexAfter(middle);
+        final primitive = path.primitives[primitiveIndex];
         caps.push(PathSampler.stationFeed(primitive, middle - path.startOf(primitiveIndex),
           Math.min(feed, primitiveSpeedAt(path, middle))));
       }
@@ -186,15 +188,16 @@ class ProgramPathLowering {
     }
     // Joint derivatives come from each primitive's own geometry through the
     // differential kinematics, so they are exact whatever the sample spacing.
-    var first:Array<Array<Float>> = [];
-    var second:Array<Array<Float>> = [];
-    var secondBefore:Array<Array<Float>> = [];
+    final first:Array<Array<Float>> = [];
+    final second:Array<Array<Float>> = [];
+    final secondBefore:Array<Array<Float>> = [];
     if (refined == null) {
       for (k in 0...samples.length) {
-        var sample = samples[k], q = positions[k];
-        var leaving = sample.primitive.derivativesAt(sample.local);
-        var redundancy = redundancyRates == null ? null : redundancyRates[k];
-        var rate = jointRate(compiler, q, leaving.linear, leaving.angular, redundancy, freedoms[k]);
+        final sample = samples[k];
+        final q = positions[k];
+        final leaving = sample.primitive.derivativesAt(sample.local);
+        final redundancy = redundancyRates == null ? null : redundancyRates[k];
+        final rate = jointRate(compiler, q, leaving.linear, leaving.angular, redundancy, freedoms[k]);
         if (rate
           == null) {
           throw 'Motion program op $index has no joint velocity along the path at distance ${sample.distance}${solverFailure(compiler)}';
@@ -203,15 +206,17 @@ class ProgramPathLowering {
         first.push(rate);
         second.push(jointCurvature(compiler, q, rate, leaving, redundancy, freedoms[k]));
         distanceColumns?.acceleration(second[k], sample.distance, true);
-        var arriving = sample.arriving;
+        final arriving = sample.arriving;
         if (arriving == null) {
           secondBefore.push(distanceColumns == null ? second[k] : second[k].copy());
           distanceColumns?.acceleration(secondBefore[k], sample.distance, false);
         } else {
-          var before = arriving.primitive.derivativesAt(arriving.local);
-          var pose = compiler.solver.forward(q);
-          var beforeAngular = ToolFreedom.requiredAngular(pose, before.angular, arriving.primitive.orientationPolicy());
-          var leavingAngular = ToolFreedom.requiredAngular(pose, leaving.angular, sample.primitive.orientationPolicy());
+          final before = arriving.primitive.derivativesAt(arriving.local);
+          final pose = compiler.solver.forward(q);
+          final beforeAngular = ToolFreedom.requiredAngular(pose, before.angular,
+            arriving.primitive.orientationPolicy());
+          final leavingAngular = ToolFreedom.requiredAngular(pose, leaving.angular,
+            sample.primitive.orientationPolicy());
           var turn = 0.0;
           for (axis in 0...3) {
             turn = Math.max(turn,
@@ -228,7 +233,7 @@ class ProgramPathLowering {
         }
       }
     }
-    var jointPath = refined ?? new JointPathSamples(distances,
+    final jointPath = refined ?? JointPathSamples(distances,
       positions,
       first,
       second,
@@ -240,9 +245,9 @@ class ProgramPathLowering {
       geometryClearance = planner.checkPathClearance(jointPath,
         nativeTiming.loweringJointTolerances(jointPath.jointCount));
     }
-    var clockAdmission = compiler.timing.boundsJerk() ? compiler.limits.clockAdmission() : null;
+    final clockAdmission = compiler.timing.boundsJerk() ? compiler.limits.clockAdmission() : null;
     clockAdmission?.validateCoordinates(compiler.jointIds);
-    var timingLimits = new PathTimingLimits(compiler.maxVelocity,
+    final timingLimits = PathTimingLimits(compiler.maxVelocity,
       compiler.maxAcceleration,
       caps,
       0,
@@ -257,9 +262,9 @@ class ProgramPathLowering {
     if (profile) {
       println("PROCESS_PATH_STAGE "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("stage", std.json.JsonValue.Text("geometry_ik_sampling")),
-          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - samplingBegan)),
-          new std.json.JsonField("cpuSeconds",
+          std.json.JsonField("stage", std.json.JsonValue.Text("geometry_ik_sampling")),
+          std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - samplingBegan)),
+          std.json.JsonField("cpuSeconds",
             std.json.JsonValue.Number(std.time.Clock.processCpuTime() - samplingCpuBegan))
         ]))));
     }
@@ -284,47 +289,50 @@ class ProgramPathLowering {
       ?preplannedCurve:JointPathSamples,
       eventOffset:Float = 0.0,
       eventLast:Bool = true):PendingMotion {
-    var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+    final profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
       == "1";
-    var prepared = preparePath(compiler, path, startQ, feed, index, preplannedCurve);
-    var jointPath = prepared.jointPath, timingLimits = prepared.limits;
-    var distances = prepared.distances, positions = prepared.positions, count = positions.length - 1;
-    var motors = compiler.motorSpace;
-    var timingBegan = std.time.Clock.unixTime();
+    final prepared = preparePath(compiler, path, startQ, feed, index, preplannedCurve);
+    final jointPath = prepared.jointPath;
+    final timingLimits = prepared.limits;
+    final distances = prepared.distances;
+    final positions = prepared.positions;
+    final count = positions.length - 1;
+    final motors = compiler.motorSpace;
+    final timingBegan = std.time.Clock.unixTime();
     final clock = compiler.publicationClock;
-    var backend:PathTimingBackend = if (clock == null) compiler.timing else {
+    final backend:PathTimingBackend = if (clock == null) compiler.timing else {
       final streaming = compiler.timing as? StreamingPathTimingBackend
-        ?? throw new Exception("Published path timing requires a streaming timing backend");
-      new PublishedPathTiming(streaming, compiler.limits, clock);
+        ?? throw Exception("Published path timing requires a streaming timing backend");
+      PublishedPathTiming(streaming, compiler.limits, clock);
     };
-    var timed = motors?.time(backend, jointPath, timingLimits) ?? backend.time(jointPath, timingLimits);
+    final timed = motors?.time(backend, jointPath, timingLimits) ?? backend.time(jointPath, timingLimits);
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1") {
       println("PROCESS_PATH_TIME_LAW "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(index))),
-          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - timingBegan))
+          std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(index))),
+          std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - timingBegan))
         ]))));
     }
-    var contractBegan = profile ? std.time.Clock.unixTime() : 0.0;
+    final contractBegan = profile ? std.time.Clock.unixTime() : 0.0;
     var retainedTiming:Null<motionkit.planner.PathTimingSnapshot> = null;
     var released = false;
-    var releaseSource = () -> {
+    final releaseSource = () -> {
       if (released) return;
       released = true;
-      var retained = retainedTiming;
+      final retained = retainedTiming;
       retained?.dispose();
     };
     try {
-      var events:Array<TimedEvent> = [];
-      var timeMap = [for (distance in distances) timed.distanceToTime(distance)];
-      var schedule = compiler.pathEventSchedule;
+      final events:Array<TimedEvent> = [];
+      final timeMap = [for (distance in distances) timed.distanceToTime(distance)];
+      final schedule = compiler.pathEventSchedule;
       if (schedule != null) {
-        var scheduled = schedule(index,
+        final scheduled = schedule(index,
           eventOffset,
           eventLast,
           [for (distance in distances) distance + eventOffset],
           timeMap.copy(),
-          [for (event in authoredEvents) new PathEvent(event.distance + eventOffset,
+          [for (event in authoredEvents) PathEvent(event.distance + eventOffset,
           event.channel,
           event.value,
           event.leadSeconds,
@@ -336,7 +344,7 @@ class ProgramPathLowering {
             > eventOffset + path.length()) {
             throw "Scheduled event lies outside its timed path section";
           }
-          authoredEvents.push(new PathEvent(Math.min(path.length(), Math.max(0.0, event.distance - eventOffset)),
+          authoredEvents.push(PathEvent(Math.min(path.length(), Math.max(0.0, event.distance - eventOffset)),
             event.channel,
             event.value,
             event.leadSeconds,
@@ -344,27 +352,27 @@ class ProgramPathLowering {
         }
       }
       for (event in authoredEvents) {
-        var seconds = Math.max(0.0, timed.distanceToTime(event.distance) - event.leadSeconds);
-        events.push(new TimedEvent(Trajectory.nanoseconds(seconds), event.channel, event.value, event.holdPolicy));
+        final seconds = Math.max(0.0, timed.distanceToTime(event.distance) - event.leadSeconds);
+        events.push(TimedEvent(Trajectory.nanoseconds(seconds), event.channel, event.value, event.holdPolicy));
       }
       // The task-space check inspects the path between samples too. Time the inspected distances exactly:
       // interpolating between sample times is wrong where the path speed changes fast, e.g. braking to rest
       // over the last sample interval, where distance goes with the square of time.
-      var checkSamples = authoredPolyline == null
+      final checkSamples = authoredPolyline == null
         ? distances.length * 2 - 1 : Math.max(distances.length * 2 - 1,
         Math.ceil(path.length() / (blendTolerance / 8.0)) + 1).toInt();
-      var checkDistances = [for (sample in 0...checkSamples) path.length() * sample / (checkSamples - 1)];
-      var checkTimes = [for (distance in checkDistances) timed.distanceToTime(distance)];
+      final checkDistances = [for (sample in 0...checkSamples) path.length() * sample / (checkSamples - 1)];
+      final checkTimes = [for (distance in checkDistances) timed.distanceToTime(distance)];
       // Axis machines map a path to joints exactly, so the executed position can differ from the path's only by
       // the lowering tolerance, which the lowering itself bounds: the clock need not be sampled every millisecond
       // (a long print has millions), the path's own samples above are checked.
-      var timeSteps = toolPointMap(compiler) != null ? 1 : Math.max(1,
+      final timeSteps = toolPointMap(compiler) != null ? 1 : Math.max(1,
         Math.ceil(timed.trajectory.durationSeconds() / 0.001)).toInt();
       var taskSampleDistances:Array<Float> = [];
       if (timed.hasDirectInverse()) {
         // The time law inverts in closed form: one native call covers every 1 ms sample, where a bisection
         // per sample cost 24 round trips each.
-        var duration = timed.trajectory.durationSeconds();
+        final duration = timed.trajectory.durationSeconds();
         taskSampleDistances = timed.timesToDistances([for (sample in 0...(timeSteps
           + 1)) duration * sample / timeSteps]);
         taskSampleDistances[0] = 0.0;
@@ -372,7 +380,7 @@ class ProgramPathLowering {
       } else {
         var interval = 0;
         for (sample in 0...(timeSteps + 1)) {
-          var time = timed.trajectory.durationSeconds() * sample / timeSteps;
+          final time = timed.trajectory.durationSeconds() * sample / timeSteps;
           while (interval + 1 < timeMap.length - 1 && timeMap[interval + 1] < time) interval++;
           var lower = distances[interval];
           var upper = distances[interval + 1];
@@ -382,7 +390,7 @@ class ProgramPathLowering {
           }
           else {
             for (_ in 0...24) {
-              var middle = (lower + upper) * 0.5;
+              final middle = (lower + upper) * 0.5;
               if (timed.distanceToTime(middle) < time) lower = middle;
               else upper = middle;
             }
@@ -395,7 +403,7 @@ class ProgramPathLowering {
         retainedTiming = timed.retainTimingSnapshot();
       }
       timed.releaseDistanceMap();
-      var made = new PendingMotion(index,
+      final made = PendingMotion(index,
         startQ,
         positions[count],
         timed.trajectory,
@@ -413,12 +421,12 @@ class ProgramPathLowering {
           geometryRefined = prepared.refined,
           feed
         };
-      var capturedTiming = retainedTiming;
+      final capturedTiming = retainedTiming;
       if (capturedTiming != null) {
         final timingSnapshot = capturedTiming;
-        var filters = compiler.filterSettings(jointPath);
-        var lag = Trajectory.nanoseconds(filters.shaping == null ? 0.0 : filters.shapingDelay);
-        var reservedRetiming = compiler.retimingBudget();
+        final filters = compiler.filterSettings(jointPath);
+        final lag = Trajectory.nanoseconds(filters.shaping == null ? 0.0 : filters.shapingDelay);
+        final reservedRetiming = compiler.retimingBudget();
         made.retainContext = executed -> {
           if (released) throw "Whole-path source context was retired";
           return PathExecutionContext.capture(timingSnapshot,
@@ -441,8 +449,8 @@ class ProgramPathLowering {
       if (profile) {
         println("PROCESS_PATH_STAGE "
           + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-            new std.json.JsonField("stage", std.json.JsonValue.Text("haxe_path_contract")),
-            new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - contractBegan))
+            std.json.JsonField("stage", std.json.JsonValue.Text("haxe_path_contract")),
+            std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - contractBegan))
           ]))));
       }
       return made;
@@ -468,18 +476,19 @@ class ProgramPathLowering {
       index:Int,
       distance:Null<Float>,
       ?start:Array<Float>):Void {
-    var nativeLimits = compiler.limits.nativeValue();
+    final nativeLimits = compiler.limits.nativeValue();
     for (joint in 0...q.length) {
       if (nativeLimits.get_position_claimed(joint) != 0) {
-        var lower = nativeLimits.get_position_lower(joint), upper = nativeLimits.get_position_upper(joint);
+        var lower = nativeLimits.get_position_lower(joint);
+        var upper = nativeLimits.get_position_upper(joint);
         // Only a position outside the claimed bounds can need the start-at-limit rule (a call into the validator).
         if (start != null && (q[joint] < lower - 1e-9 || q[joint] > upper + 1e-9)) {
-          var bounds = compiler.limits.admittedBounds(joint, start[joint], compiler.startTolerances.position[joint]);
+          final bounds = compiler.limits.admittedBounds(joint, start[joint], compiler.startTolerances.position[joint]);
           lower = bounds.lower;
           upper = bounds.upper;
         }
         if (q[joint] < lower - 1e-9 || q[joint] > upper + 1e-9) {
-          var location = distance == null ? "" : ' at path distance $distance';
+          final location = distance == null ? "" : ' at path distance $distance';
           throw 'Motion program op $index joint limit $joint$location';
         }
       }
@@ -500,7 +509,7 @@ class ProgramPathLowering {
       index:Int):Void {
     if (freedom.match(Fixed)) {
       for (target in targets) {
-        var residual = PoseMath.angle(start, target);
+        final residual = PoseMath.angle(start, target);
         if (residual
           > compiler.orientationTolerance) {
           throw 'Motion program op $index fixed orientation differs from its start: position residual 0 m; orientation residual $residual rad';
@@ -524,7 +533,7 @@ class ProgramPathLowering {
       angular:ReadonlyArray<Float>,
       ?redundancyRate:Array<Float>,
       ?freedom:OrientationPolicy):Null<Array<Float>> return compiler.solver.solveDifferential(q,
-    new Twist6(linear[0], linear[1], linear[2], angular[0], angular[1], angular[2]),
+    Twist6(linear[0], linear[1], linear[2], angular[0], angular[1], angular[2]),
     redundancyRate,
     freedom);
 
@@ -539,14 +548,15 @@ class ProgramPathLowering {
       pose:PoseDerivatives,
       ?redundancyRate:Array<Float>,
       ?freedom:OrientationPolicy):Array<Float> {
-    var step = 1e-6;
+    final step = 1e-6;
     function at(sign:Float):Null<Array<Float>> return jointRate(compiler,
       [for (joint in 0...q.length) q[joint] + sign * step * rate[joint]],
       [for (axis in 0...3) pose.linear[axis] + sign * step * pose.linearSecond[axis]],
       [for (axis in 0...3) pose.angular[axis] + sign * step * pose.angularSecond[axis]],
       redundancyRate,
       freedom);
-    var ahead = at(1.0), behind = at(-1.0);
+    final ahead = at(1.0);
+    final behind = at(-1.0);
     if (ahead == null || behind == null) return [for (_ in q) 0.0];
     return [for (joint in 0...q.length)(ahead[joint] - behind[joint]) / (2.0 * step)];
   }

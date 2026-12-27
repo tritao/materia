@@ -41,13 +41,11 @@ class ContactRegistrationStage {
 
 /** Measured 3-2-1 registration policy; selection receives only CAD/observed uncertainty, never physical work poses. */
 class ContactRegistrationSequence {
-  public final envelope:ContactPoseEnvelope;
   /** Typed source observations retained with the accepted pose for downstream uncertainty checks. */
   public var measurements:Array<ContactMeasurement> {
     get return observedMeasurements.copy();
   }
   public private(set) var result:Null<ContactRegistrationResult> = null;
-  final select:(Int, Array<Vec3>, ContactPoseEnvelope) -> ContactRegistrationStage;
   final contacts:Array<PlaneContact> = [];
   final observedMeasurements:Array<ContactMeasurement> = [];
   final normals:Array<Vec3> = [];
@@ -59,14 +57,12 @@ class ContactRegistrationSequence {
   /** The selected CAD plane and its checked probes, while the sequence works on that plane. */
   public function activeStage():Null<ContactRegistrationStage> return stage;
 
-  public function new(envelope:ContactPoseEnvelope,
-      select:(Int, Array<Vec3>, ContactPoseEnvelope) -> ContactRegistrationStage) {
+  public function new(public final envelope:ContactPoseEnvelope,
+      final select:(Int, Array<Vec3>, ContactPoseEnvelope) -> ContactRegistrationStage) {
     if (envelope == null
       || select == null) {
       throw "Contact registration needs bounded uncertainty and a CAD probe selector";
     }
-    this.envelope = envelope;
-    this.select = select;
   }
 
   public function start():ContactProbeRequest {
@@ -76,8 +72,8 @@ class ContactRegistrationSequence {
   }
 
   function selectStage():ContactProbeRequest {
-    var count = 3 - normals.length;
-    var selected = select(count, normals.copy(), envelope);
+    final count = 3 - normals.length;
+    final selected = select(count, normals.copy(), envelope);
     if (selected == null
       || selected.probes.length != count) {
       throw 'Contact registration needs exactly $count probes in this stage';
@@ -114,7 +110,7 @@ class ContactRegistrationSequence {
       throw 'Contact registration measurement "${measurement.sensorId}" has unsupported units, frame or uncertainty';
     }
     if (observedMeasurements.length > 0) {
-      var previous = observedMeasurements[observedMeasurements.length - 1];
+      final previous = observedMeasurements[observedMeasurements.length - 1];
       if (measurement.sensorId != previous.sensorId || measurement.sensorKind != previous.sensorKind
         || measurement.sensorFrame != previous.sensorFrame || measurement.coordinateFrame != previous.coordinateFrame
         || measurement.sourceClockId != previous.sourceClockId
@@ -129,9 +125,9 @@ class ContactRegistrationSequence {
   }
 
   function observePoint(measured:Vec3):Null<ContactProbeRequest> {
-    var active = stage;
+    final active = stage;
     if (active == null) throw "Contact registration has no active stage";
-    contacts.push(new PlaneContact(active.normal, active.offset, measured));
+    contacts.push(PlaneContact(active.normal, active.offset, measured));
     index++;
     if (index < active.probes.length) return active.probes[index];
     envelope.refine(contacts);
@@ -145,19 +141,19 @@ class ContactRegistrationSequence {
     // The free six-axis fit is provisional. Contact error inside its budget can carry it past the authored chassis bounds
     // though the chassis is within them, so the envelope alone decides: it admits only a pose inside those bounds that
     // satisfies every observation.
-    var fitted = ContactRegistration.fit(contacts,
+    final fitted = ContactRegistration.fit(contacts,
       envelope.nominalWork,
       envelope.measurementError,
       Math.POSITIVE_INFINITY,
       Math.POSITIVE_INFINITY);
     fitted.require();
-    var bounded = envelope.constrainWorkFrame(fitted.estimate);
+    final bounded = envelope.constrainWorkFrame(fitted.estimate);
     if (bounded == null) {
       throw 'Contact registration fit lies outside the retained chassis pose-error bounds '
         + '(${envelope.describeWorkFrame(fitted.estimate)}; fit residual ${fitted.maxResidual} m)';
     }
-    var correction = envelope.nominalWork.inverse().compose(bounded);
-    result = new ContactRegistrationResult(bounded,
+    final correction = envelope.nominalWork.inverse().compose(bounded);
+    result = ContactRegistrationResult(bounded,
       correction,
       fitted.rank,
       envelope.maximumPlaneResidual(bounded),

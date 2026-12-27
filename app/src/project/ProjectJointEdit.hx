@@ -4,15 +4,9 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 
 /** A live coordinate preview which records only the final position on release. */
 class ProjectJointEdit {
-  final session:ProjectDocumentSession;
-  final before:AssemblyStateRecord;
   final generation:Int;
-  final joint:String;
   var finished = false;
-  public function new(session:ProjectDocumentSession, joint:String, before:AssemblyStateRecord) {
-    this.session = session;
-    this.joint = joint;
-    this.before = before;
+  public function new(final session:ProjectDocumentSession, final joint:String, final before:AssemblyStateRecord) {
     generation = session.generation;
   }
   public function update(value:Float):Void {

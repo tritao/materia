@@ -9,13 +9,6 @@ class ScrewFeederModel implements ScrewFeederDevice {
   final stock:Array<String> = [];
   final buffer:Array<String> = [];
   final identities:Map<String, Bool> = [];
-  final occupied:() -> Bool;
-  final deposit:(String) -> Void;
-  final trackDelay:Float;
-  final deliveryDelay:Float;
-  final deliveryTimeout:Float;
-  final capacity:Int;
-  final clockId:String;
   var enabled = false;
   var pending = false;
   var requestedAt = -1.0;
@@ -28,13 +21,13 @@ class ScrewFeederModel implements ScrewFeederDevice {
   public private(set) var delivered:Null<String> = null;
   public private(set) var deliveries:Int = 0;
   public function new(inventory:Array<String>,
-      capacity:Int,
-      trackDelay:Float,
-      deliveryDelay:Float,
-      deliveryTimeout:Float,
-      clockId:String,
-      occupied:() -> Bool,
-      deposit:(String) -> Void) {
+      final capacity:Int,
+      final trackDelay:Float,
+      final deliveryDelay:Float,
+      final deliveryTimeout:Float,
+      final clockId:String,
+      final occupied:() -> Bool,
+      final deposit:(String) -> Void) {
     if (capacity < 1 || capacity > 256 || !Math.isFinite(trackDelay)
       || trackDelay <= 0 || !Math.isFinite(deliveryDelay) || deliveryDelay <= 0 || !Math.isFinite(deliveryTimeout)
       || deliveryTimeout <= deliveryDelay || clockId == null || clockId == "" || occupied == null || deposit
@@ -43,13 +36,6 @@ class ScrewFeederModel implements ScrewFeederDevice {
     }
     if (inventory == null) throw "Screw feeder initial inventory is missing";
     initial = inventory.copy();
-    this.capacity = capacity;
-    this.trackDelay = trackDelay;
-    this.deliveryDelay = deliveryDelay;
-    this.deliveryTimeout = deliveryTimeout;
-    this.clockId = clockId;
-    this.occupied = occupied;
-    this.deposit = deposit;
     if (inventory.length > 0) refill(inventory);
   }
   /** Restore the authored inventory with the physical session's reset poses; never replay a request. */
@@ -71,7 +57,7 @@ class ScrewFeederModel implements ScrewFeederDevice {
   }
   public function refill(inventory:Array<String>):Void {
     if (inventory == null || inventory.length == 0) throw "Screw feeder refill needs identified inventory";
-    var found:Map<String, Bool> = [];
+    final found:Map<String, Bool> = [];
     for (id in inventory) {
       if (id == null || id == "" || identities.exists(id)
         || found.exists(id)) {
@@ -112,7 +98,7 @@ class ScrewFeederModel implements ScrewFeederDevice {
     trackAt = -1;
   }
   public function request():Void {
-    var value = reading();
+    final value = reading();
     if (value == null || !value.ready || !enabled || pending || occupied() || delivered != null
       || buffer.length == 0) {
       throw "Screw feeder request needs a buffered screw and a confirmed empty pickup nest";
@@ -129,7 +115,7 @@ class ScrewFeederModel implements ScrewFeederDevice {
     delivered = null;
   }
   public function reading():Null<ScrewFeederReading> {
-    var value = latest;
+    final value = latest;
     return value == null ? null : {
       sequence: value.sequence,
       acquiredAt: value.acquiredAt,
@@ -159,7 +145,7 @@ class ScrewFeederModel implements ScrewFeederDevice {
         if (stock.length > 0 && buffer.length < capacity) {
           if (trackAt < 0) trackAt = now;
           if (now - trackAt >= trackDelay) {
-            var item = stock.shift();
+            final item = stock.shift();
             if (item != null) buffer.push(item);
             trackAt = now;
           }
@@ -171,7 +157,7 @@ class ScrewFeederModel implements ScrewFeederDevice {
           if (now - requestedAt > deliveryTimeout) throw "Screw feeder delivery timed out";
           if (now - requestedAt >= deliveryDelay) {
             if (buffer.length == 0) throw "Screw feeder lost its buffered screw";
-            var identity = buffer[0];
+            final identity = buffer[0];
             deposit(identity);
             delivered = identity;
             deliveries++;

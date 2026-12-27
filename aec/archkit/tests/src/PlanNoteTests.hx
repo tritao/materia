@@ -58,7 +58,7 @@ import std.test.Expect;
   Expect.that(n.elbow && n.tip != null && n.tip.target == "a8");
   Expect.that(n.bendX(0, 20, 13) > n.width(13) / 2 && n.bendX(0, -20, 13) < -n.width(13) / 2);
   final straight = PlanNote.leader(attached, id, n.tip, false, true).unwrap();
-  final fixed = PlanNote.leader(straight, id, new NoteAnchor(-150, 500, "", 0), false).unwrap();
+  final fixed = PlanNote.leader(straight, id, NoteAnchor(-150, 500, "", 0), false).unwrap();
   final free = PlanNote.list(fixed, fixed.levels[0])[0];
   Expect.that(!free.elbow && free.tip != null && free.tip.x == -150 && free.tip.target == "");
   final moved = PlanNote.leader(fixed, id, NoteAnchor.pick(base.levels[0], 6000, 500, 10), true).unwrap();
@@ -70,17 +70,17 @@ import std.test.Expect;
 }
 
 @:test function noteClearance():Void {
-  final boxes = [new archkit.NoteBox(30, 50, 12, 10), new archkit.NoteBox(30, 26, 12, 10)];
+  final boxes = [archkit.NoteBox(30, 50, 12, 10), archkit.NoteBox(30, 26, 12, 10)];
   Expect.equal(archkit.NoteBox.clearY(boxes, 30, 50, 15, 10, 0, 100, 4), 74.0);
   Expect.equal(archkit.NoteBox.clearY(boxes, 70, 50, 15, 10, 0, 100, 4), 50.0);
   Expect.equal(archkit.NoteBox.clearY(boxes, 30, 50, 15, 10, 20, 80, 4), 50.0);
   final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final pinned = archkit.WallDimensions.set(plan, "10", "a1", true).unwrap();
-  final before = new archkit.SheetWallDimensions(pinned, pinned.levels[0], 50, true);
+  final before = archkit.SheetWallDimensions(pinned, pinned.levels[0], 50, true);
   final annotated = PlanNote.add(pinned, "10", "Outside", 3000, Math.round(before.south)).unwrap();
-  final shifted = new archkit.SheetWallDimensions(annotated, annotated.levels[0], 50, true);
+  final shifted = archkit.SheetWallDimensions(annotated, annotated.levels[0], 50, true);
   Expect.that(shifted.south < before.south);
   final manual = archkit.WallDimensions.move(annotated, "10", "a1", Math.round(before.south)).unwrap();
-  final fixed = new archkit.SheetWallDimensions(manual, manual.levels[0], 50, true);
+  final fixed = archkit.SheetWallDimensions(manual, manual.levels[0], 50, true);
   Expect.equal(fixed.north, before.south);
 }

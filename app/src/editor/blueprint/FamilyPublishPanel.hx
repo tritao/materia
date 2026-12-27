@@ -26,42 +26,42 @@ class FamilyPublishPanel {
   public static function build(draft:FamilyDraft, enabled:Bool, context:BuildContext):View {
     final tokens = context.theme.tokens;
     final wrap = TextStyleOverride.paragraph(TextWrap.Word);
-    final style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.stretch(),
-      padding = new Insets(6, 10, 8, 10),
+      padding = Insets(6, 10, 8, 10),
       childGap = 6,
       background = tokens.surface
     };
-    final rows = [new Keyed("disclosure", new Button("Publish family", null,
+    final rows = [Keyed("disclosure", Button("Publish family", null,
       () -> draft.expanded = !draft.expanded, null, ButtonVariant.Navigation,
       leadingIcon: draft.expanded ? IconName.ChevronDown : IconName.ChevronRight,
       accessibilityLabel: (draft.expanded ? "Collapse" : "Expand") + " publish family"))];
-    if (!draft.expanded) return new Column(rows, style);
+    if (!draft.expanded) return Column(rows, style);
 
     final editable = enabled;
-    rows.push(new Keyed("scope",
-      new Text("Saves the selected inputs and base connector in this .part.hxon file.", null, tokens.textSecondary,
+    rows.push(Keyed("scope",
+      Text("Saves the selected inputs and base connector in this .part.hxon file.", null, tokens.textSecondary,
       wrap)));
     if (draft.inputs.length == 0) {
-      rows.push(new Keyed("empty",
-        new Text("No named literal lengths to use as parameters.", null, tokens.textSecondary, wrap)));
+      rows.push(Keyed("empty",
+        Text("No named literal lengths to use as parameters.", null, tokens.textSecondary, wrap)));
     }
     else {
-      final choices = [for (input in draft.inputs) new Keyed("input-" + input.id,
-        new Checkbox(input.name, draft.selected(input.id), _ -> draft.toggle(input.id), enabled: editable))];
-      final list = new Column(choices, new LayoutStyle {width = LayoutAxis.stretch(), childGap = 4});
-      rows.push(new Keyed("parameters", draft.inputs.length <= LIST_ROWS ? list : new ScrollView(list,
-        new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(LIST_HEIGHT)},
+      final choices = [for (input in draft.inputs) Keyed("input-" + input.id,
+        Checkbox(input.name, draft.selected(input.id), _ -> draft.toggle(input.id), enabled: editable))];
+      final list = Column(choices, LayoutStyle {width = LayoutAxis.stretch(), childGap = 4});
+      rows.push(Keyed("parameters", draft.inputs.length <= LIST_ROWS ? list : ScrollView(list,
+        LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(LIST_HEIGHT)},
         ScrollAxis.Vertical)));
     }
-    rows.push(new Keyed("base", new Checkbox("Base face connector at origin", draft.base,
+    rows.push(Keyed("base", Checkbox("Base face connector at origin", draft.base,
       value -> draft.base = value, enabled: editable)));
-    rows.push(new Keyed("publish", new Button(draft.published ? "Update interface" : "Publish", null,
+    rows.push(Keyed("publish", Button(draft.published ? "Update interface" : "Publish", null,
       () -> draft.publish(), editable, ButtonVariant.Primary)));
     if (draft.message != "") {
-      rows.push(new Keyed("message",
-        new Text(draft.message, null, draft.failed ? tokens.danger : tokens.success, wrap)));
+      rows.push(Keyed("message",
+        Text(draft.message, null, draft.failed ? tokens.danger : tokens.success, wrap)));
     }
-    return new Column(rows, style);
+    return Column(rows, style);
   }
 }

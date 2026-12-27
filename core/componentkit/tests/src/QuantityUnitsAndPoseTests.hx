@@ -72,7 +72,7 @@ function approx(a:Float, b:Float, tol:Float = 1e-9):Bool return Math.abs(a - b) 
 }
 
 @:test function quantityUnitsPopulateContextEvaluatesExpressions():Void {
-  final ctx = QuantityUnits.populateContext(new Context());
+  final ctx = QuantityUnits.populateContext(Context());
   final bindings:Map<String, Expression> = [
     "len" => Binary("+", Decimal("1.5", "in"), Decimal("10", "mm")),
     "pwr" => Binary("+", Decimal("0.5", "kW"), Decimal("250", "W")),
@@ -85,7 +85,7 @@ function approx(a:Float, b:Float, tol:Float = 1e-9):Bool return Math.abs(a - b) 
     "force" => Decimal("10", "lbf"),
     "torque" => Decimal("2", "lbf_ft")
   ];
-  final evaluator = new Evaluator(ctx, bindings);
+  final evaluator = Evaluator(ctx, bindings);
 
   function expectQuantity(key:String, expectedAmount:Float, expectedDim:String, tol:Float = 1e-9):Void {
     switch evaluator.resolve(key).unwrap() {

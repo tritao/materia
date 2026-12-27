@@ -81,8 +81,8 @@ class StructDescriptor {
       final hxonType = meta.nullable ? 'Null<$hxonBase>' : hxonBase;
       final defaultVal = decodeDefault(field.defaultValue, meta.dimension ?? "", meta.scale);
       final required = !meta.nullable && field.defaultValue == null;
-      final hints = new ParameterHints(meta.choices, meta.min, meta.max, meta.catalog);
-      specs.push(new InputSpec(field.name, hxonType, defaultVal, meta.unit, hints, meta.doc, required));
+      final hints = ParameterHints(meta.choices, meta.min, meta.max, meta.catalog);
+      specs.push(InputSpec(field.name, hxonType, defaultVal, meta.unit, hints, meta.doc, required));
     }
     return Ok(specs);
   }
@@ -108,7 +108,7 @@ class StructDescriptor {
       case Ok(_): return Err('Expected JSON object for "${info.name}"');
       case Err(error): return Err('Failed to parse encoded "${info.name}": $error');
     };
-    final out = new Map<String, Value>();
+    final out = Map<String, Value>();
     for (field in info.fields) {
       final raw = parsed.field(field.name);
       if (raw == null) continue;
@@ -123,7 +123,7 @@ class StructDescriptor {
       against their dimension (accepting either the matching dimension or legacy unitless numbers) and
       converted from display units into the `std.units` SI canonical representation. */
   public static function valuesToJson(values:Map<String, Value>, ?info:TypeInfo):Result<String, String> {
-    final metas = new Map<String, ResolvedFieldMeta>();
+    final metas = Map<String, ResolvedFieldMeta>();
     if (info != null) {
       for (field in info.fields) metas.set(field.name, resolveField(field));
     }
@@ -135,9 +135,9 @@ class StructDescriptor {
       if (value == null) continue;
       final meta = metas.get(key);
       if (meta != null && meta.quantity != null) {
-        fields.push(new JsonField(key, try quantityToJsonValue(key, value, meta)));
+        fields.push(JsonField(key, try quantityToJsonValue(key, value, meta)));
       } else {
-        fields.push(new JsonField(key, try toJsonValue(value)));
+        fields.push(JsonField(key, try toJsonValue(value)));
       }
     }
     return Ok(Json.print(Object(JsonObject.of(fields))));
@@ -264,7 +264,7 @@ class StructDescriptor {
         for (item in items) out.push(try fromJsonScalar(item));
         Ok(Value.List(out));
       case Object(fields):
-        final map = new Map<String, Value>();
+        final map = Map<String, Value>();
         for (entry in fields) map.set(entry.name, try fromJsonScalar(entry.value));
         Ok(Value.Record(map));
     };
@@ -283,7 +283,7 @@ class StructDescriptor {
         for (item in items) out.push(try fromJsonScalar(item));
         Ok(Value.List(out));
       case Object(fields):
-        final map = new Map<String, Value>();
+        final map = Map<String, Value>();
         for (entry in fields) map.set(entry.name, try fromJsonScalar(entry.value));
         Ok(Value.Record(map));
     };
@@ -309,7 +309,7 @@ class StructDescriptor {
         final out:Array<JsonField> = [];
         for (key in keys) {
           final v = fields.get(key);
-          if (v != null) out.push(new JsonField(key, try toJsonValue(v)));
+          if (v != null) out.push(JsonField(key, try toJsonValue(v)));
         }
         Ok(JsonValue.Object(JsonObject.of(out)));
     };

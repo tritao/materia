@@ -5,13 +5,9 @@ import cadkit.Shape;
 
 /** Staged feature result; ownership transfers to the feature on commit. */
 class EvaluationResult implements std.Disposable {
-  public final shape:Shape;
-  public final operation:Null<Operation>;
   private var ownsResources:Bool;
 
-  public function new(shape:Shape, operation:Null<Operation>) {
-    this.shape = shape;
-    this.operation = operation;
+  public function new(public final shape:Shape, public final operation:Null<Operation>) {
     ownsResources = true;
   }
 
@@ -33,19 +29,19 @@ class EvaluationResult implements std.Disposable {
     the feature created, as opposed to carried through. This result's shape is released; its operation moves over.
    */
   public function stamped(tag:String, inputs:Array<Shape>):EvaluationResult {
-    var tagged = shape.stamped(tag, inputs);
+    final tagged = shape.stamped(tag, inputs);
     ownsResources = false;
     shape.close();
-    return new EvaluationResult(tagged, operation);
+    return EvaluationResult(tagged, operation);
   }
 
   public static function fromShape(shape:Shape):EvaluationResult {
-    return new EvaluationResult(shape, null);
+    return EvaluationResult(shape, null);
   }
 
   public static function fromOperation(operation:Operation):EvaluationResult {
     try {
-      return new EvaluationResult(operation.resultShape(), operation);
+      return EvaluationResult(operation.resultShape(), operation);
     } catch (error:Exception) {
       operation.close();
       throw error;

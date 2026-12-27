@@ -28,7 +28,8 @@ struct PlanOpening {
   /** Keep the ghost stationary while crossing from the wall to either label. */
   public function nearLabels(frame:PlanFrame, x:Float, y:Float):Bool {
     if (problem != "" || offsets.length > 0) return false;
-    final dx = x - frame.x(wall.x), dy = y - frame.y(wall.y);
+    final dx = x - frame.x(wall.x);
+    final dy = y - frame.y(wall.y);
     final at = wall.vertical ? -dy : dx;
     final cross = wall.vertical ? dx : dy;
     final offset = labelOffset(frame);
@@ -43,14 +44,14 @@ struct PlanOpening {
       case Err(_): return null;
     };
     final offset = labelOffset(frame);
-    final p = new archkit.OpeningPosition(wall.length, spec.width, (along).toInt());
-    final first = new PlanDimension(editor.plan, editor.floorIndex, null, !wall.vertical, along, "offset", wall.id,
+    final p = archkit.OpeningPosition(wall.length, spec.width, (along).toInt());
+    final first = PlanDimension(editor.plan, editor.floorIndex, null, !wall.vertical, along, "offset", wall.id,
       frame.x(wall.x) + (wall.vertical ? offset : 0), frame.y(wall.y) + (wall.vertical ? 0 : offset),
       offset > 0, "", null, p, spec);
     final scale = frame.view.scale;
     for (item in [first, first.oppositeOffset(scale)]) {
       if (item.hit(x, y, scale)) {
-        final entry = new DimensionEdit(item, scale);
+        final entry = DimensionEdit(item, scale);
         entry.refresh();
         return entry;
       }
@@ -67,11 +68,11 @@ struct PlanOpening {
     if (host == null) return null;
     final spec = choice ?? archkit.OpeningSpec.individual(door);
     final width = spec.width;
-    if (count < 1) return new PlanOpening(host, 0, host.length, "Enter a positive whole quantity", null, []);
+    if (count < 1) return PlanOpening(host, 0, host.length, "Enter a positive whole quantity", null, []);
     if (count > 1) {
       return switch archkit.OpeningArray.preview(level, host, spec, count) {
-        case Ok(offsets): new PlanOpening(host, offsets[0], width, "", null, offsets);
-        case Err(reason): new PlanOpening(host, 0, host.length, reason, null, []);
+        case Ok(offsets): PlanOpening(host, offsets[0], width, "", null, offsets);
+        case Err(reason): PlanOpening(host, 0, host.length, reason, null, []);
       };
     }
     final start = host.vertical ? host.y : host.x;
@@ -80,13 +81,13 @@ struct PlanOpening {
       .pick(raw, host.vertical ? x : y, frame.view.scale, 0, PlanSnaps.openingRadius(frame.view.scale)) : null;
     final step = snap ? 100 : 1;
     final along = mark == null ? Math.round((raw - start) / step) * step : Math.round(mark.at - start);
-    final cut = new Opening("", "", spec.kind, along, width, spec.height, spec.sill);
+    final cut = Opening("", "", spec.kind, along, width, spec.height, spec.sill);
     final problem = spec.sill > level.clearHeight - spec.height ? "Above clear height"
       : !cut.fits(host, level.clearHeight) ? "Outside wall"
       : host.openings.exists(o -> cut.overlaps(o)) ? "Overlaps another opening"
-      : cut.intersectsJunction(host, new bimkit.core.WallNetwork(level.walls).along(host.id))
+      : cut.intersectsJunction(host, bimkit.core.WallNetwork(level.walls).along(host.id))
       ? "Intersects wall junction" : "";
-    return new PlanOpening(host, along, width, problem, mark, []);
+    return PlanOpening(host, along, width, problem, mark, []);
   }
 
   public static function selected(level:bimkit.core.Storey, id:String, drag:Null<FloorPlanEdit>):Null<PlanOpening> {
@@ -96,14 +97,14 @@ struct PlanOpening {
           final delta = drag.target * 1.0 - drag.origin;
           final along = cut.along + (finish == true ? 0.0 : delta);
           final width = cut.width + (finish == null ? 0.0 : finish ? delta : -delta);
-          return new PlanOpening(wall, along, width, drag.problem, drag.snap, []);
+          return PlanOpening(wall, along, width, drag.problem, drag.snap, []);
         default: return null;
       }
     }
     for (wall in level.walls) {
       for (cut in wall.openings) {
         if (id == "hxon:" + cut.id)
-          return new PlanOpening(wall, cut.along, cut.width, "", null, []);
+          return PlanOpening(wall, cut.along, cut.width, "", null, []);
       }
     }
     return null;

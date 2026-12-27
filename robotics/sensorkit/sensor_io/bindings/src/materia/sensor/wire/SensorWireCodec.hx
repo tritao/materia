@@ -15,9 +15,9 @@ class SensorWireCodec {
 
   public static function decodePackedFrameMessage(bytes:Bytes):PackedFrameMessage {
     validateKeys(bytes, "PackedFrameMessage", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    var decoded:PackedFrameMessage = switch MessagePack.decode<PackedFrameMessage>(bytes) {
+    final decoded:PackedFrameMessage = switch MessagePack.decode<PackedFrameMessage>(bytes) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     validatePackedFrameMessage(decoded);
     return decoded;
@@ -52,9 +52,9 @@ class SensorWireCodec {
 
   public static function decodeImuSampleMessage(bytes:Bytes):ImuSampleMessage {
     validateKeys(bytes, "ImuSampleMessage", [1, 2, 3, 4, 5, 6, 7, 8]);
-    var decoded:ImuSampleMessage = switch MessagePack.decode<ImuSampleMessage>(bytes) {
+    final decoded:ImuSampleMessage = switch MessagePack.decode<ImuSampleMessage>(bytes) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     validateImuSampleMessage(decoded);
     return decoded;
@@ -77,9 +77,9 @@ class SensorWireCodec {
 
   public static function decodeLidarScanMessage(bytes:Bytes):LidarScanMessage {
     validateKeys(bytes, "LidarScanMessage", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    var decoded:LidarScanMessage = switch MessagePack.decode<LidarScanMessage>(bytes) {
+    final decoded:LidarScanMessage = switch MessagePack.decode<LidarScanMessage>(bytes) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     validateLidarScanMessage(decoded);
     return decoded;
@@ -112,11 +112,11 @@ class SensorWireCodec {
   }
 
   static function validateKeys(bytes:Bytes, message:String, required:Array<Int>):Void {
-    var reader = new MessagePackReader(bytes);
+    final reader = MessagePackReader(bytes);
     reader.readMapHeader();
-    var seen:Array<Int> = [];
+    final seen:Array<Int> = [];
     while (reader.hasItem()) {
-      var key = reader.readInt();
+      final key = reader.readInt();
       if (key < 0) throw 'negative field ID $key in $message';
       if (seen.contains(key)) throw 'duplicate field ID $key in $message';
       seen.push(key);

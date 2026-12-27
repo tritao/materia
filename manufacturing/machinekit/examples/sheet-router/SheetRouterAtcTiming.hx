@@ -18,10 +18,14 @@ class SheetRouterAtcTiming {
 
   public static function estimate(distanceMm:Float, speedMmPerS:Float):Float {
     if (distanceMm <= 1e-9) return 0;
-    var acceleration = 3000.0, jerk = JERK_MM_PER_S3, tj = acceleration / jerk, ta = 0.0;
+    final acceleration = 3000.0;
+    final jerk = JERK_MM_PER_S3;
+    var tj = acceleration / jerk;
+    var ta = 0.0;
     if (speedMmPerS < acceleration * tj) tj = Math.sqrt(speedMmPerS / jerk);
     else ta = speedMmPerS / acceleration - tj;
-    var accelerationTime = 2 * tj + ta, critical = speedMmPerS * accelerationTime;
+    final accelerationTime = 2 * tj + ta;
+    final critical = speedMmPerS * accelerationTime;
     if (distanceMm >= critical) return 2 * accelerationTime + (distanceMm - critical) / speedMmPerS;
     tj = acceleration / jerk;
     if (distanceMm < 2 * jerk * tj * tj * tj) {
@@ -54,7 +58,7 @@ class SheetRouterAtcTiming {
       estimatedS = estimate(length, speed);
     }
     else {
-      var stoppingDistance = initialSpeedMmPerS * Math.sqrt(initialSpeedMmPerS / JERK_MM_PER_S3);
+      final stoppingDistance = initialSpeedMmPerS * Math.sqrt(initialSpeedMmPerS / JERK_MM_PER_S3);
       if (Math.abs(length - stoppingDistance)
         > 1e-7) {
         throw "Only the minimum-distance probe stop accepts nonzero initial speed";
@@ -66,7 +70,7 @@ class SheetRouterAtcTiming {
     } else {
       // The retained sampler has its own native-library RUNPATH. The host's
       // HashLink provider path must not override it with another ABI.
-      var result = new Command("/usr/bin/env").args([
+      final result = Command("/usr/bin/env").args([
         "-u",
         "LD_LIBRARY_PATH",
         sampler,
@@ -79,7 +83,7 @@ class SheetRouterAtcTiming {
         "0.005"
       ]).output().unwrap();
       if (!result.succeeded()) throw 'Native ATC planner failed: ${result.stderrText()}';
-      var output = result.stdoutText();
+      final output = result.stdoutText();
       var duration = Math.NaN;
       for (line in output.split("\n")) {
         line = line.trim();
@@ -87,7 +91,7 @@ class SheetRouterAtcTiming {
           duration = Float.parse(line.substr(11).trim()).unwrapOr(Float.NaN);
         }
         else {
-          var values = [for (value in line.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)];
+          final values = [for (value in line.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)];
           if (values.length < 5 || !Math.isFinite(values[0])) continue;
           if (Math.abs(values[2]) > speed / 1000 + 1e-6 || Math.abs(values[3]) > 3.00001
             || Math.abs(values[4]) > JERK_MM_PER_S3 / 1000 + 1e-5) {
@@ -106,14 +110,17 @@ class SheetRouterAtcTiming {
   public function at(timeS:Float):ReadonlyArray<Float> {
     if (durationS == 0 || timeS >= durationS) return target;
     if (timeS <= 0) return start;
-    var low = 0, high = rows.length - 1;
+    var low = 0;
+    var high = rows.length - 1;
     while (high - low > 1) {
-      var mid = ((low + high) / 2).toInt();
+      final mid = ((low + high) / 2).toInt();
       if (rows[mid][0] <= timeS) low = mid;
       else high = mid;
     }
-    var a = rows[low], b = rows[high], fraction = (timeS - a[0]) / (b[0] - a[0]);
-    var position = (a[1] + fraction * (b[1] - a[1])) * 1000 / pathLengthMm;
+    final a = rows[low];
+    final b = rows[high];
+    final fraction = (timeS - a[0]) / (b[0] - a[0]);
+    final position = (a[1] + fraction * (b[1] - a[1])) * 1000 / pathLengthMm;
     return [for (i in 0...3) start[i] + position * (target[i] - start[i])];
   }
 }

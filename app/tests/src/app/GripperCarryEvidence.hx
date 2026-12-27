@@ -18,7 +18,6 @@ import std.Int64;
 @:access(app.simulation.ApplicationSimulation)
 class GripperCarryEvidence implements SimulationStepObserver {
   public static inline final SLIP_LIMIT_METRES:Float = 0.0005;
-  public final channel:String;
   public private(set) var carries = 0;
   public private(set) var transportTicks = 0;
   /** Transport ticks on which some pad pressed the part with no force. */
@@ -42,7 +41,6 @@ class GripperCarryEvidence implements SimulationStepObserver {
     trace:Array<String>
   }> = [];
 
-  final mission:MissionPlayer;
   var carrying = false;
   var part:Null<nativekit.sim.SimObject> = null;
   var corners:Array<Vec3> = [];
@@ -57,7 +55,7 @@ class GripperCarryEvidence implements SimulationStepObserver {
     final physics = simulation.simulation;
     if (physics == null) throw "Gripper evidence needs a running simulation";
     final result = [
-      for (channel in mission.handling.grippers.keys()) new GripperCarryEvidence(mission, channel, simulation)
+      for (channel in mission.handling.grippers.keys()) GripperCarryEvidence(mission, channel, simulation)
     ];
     for (evidence in result) physics.addStepObserver(evidence);
     return result;
@@ -70,10 +68,8 @@ class GripperCarryEvidence implements SimulationStepObserver {
     if (simulation != null) observe(simulation);
   }
 
-  public function new(mission:MissionPlayer, channel:String, ?application:ApplicationSimulation) {
+  public function new(final mission:MissionPlayer, public final channel:String, ?application:ApplicationSimulation) {
     this.application = application;
-    this.mission = mission;
-    this.channel = channel;
     final tool = mission.handling.tools.get(channel);
     if (tool == null || tool.gripper == null) throw 'Gripper evidence needs a physical gripper on "$channel"';
     if (tool.gripper.padMembers.length < 2) throw 'Gripper "$channel" needs two pads';
@@ -93,7 +89,7 @@ class GripperCarryEvidence implements SimulationStepObserver {
       final half = object.shape.boundingHalfExtents();
       if (half == null) throw 'Carried part ${held.occurrence} has no finite extent';
       corners = [
-        for (x in [-half.x, half.x]) for (y in [-half.y, half.y]) for (z in [-half.z, half.z]) new Vec3(x, y, z)
+        for (x in [-half.x, half.x]) for (y in [-half.y, half.y]) for (z in [-half.z, half.z]) Vec3(x, y, z)
       ];
       baseline = null;
       picked = null;
@@ -223,6 +219,6 @@ class GripperCarryEvidence implements SimulationStepObserver {
     final link = mission.simulation.linkPose(mission.robotIndex, kinematics.link);
     final tip = kinematics.tip;
     return Transform3.fromArrays(link.position, link.rotation)
-      .compose(new Transform3(tip.x, tip.y, tip.z, tip.qx, tip.qy, tip.qz, tip.qw));
+      .compose(Transform3(tip.x, tip.y, tip.z, tip.qx, tip.qy, tip.qz, tip.qw));
   }
 }

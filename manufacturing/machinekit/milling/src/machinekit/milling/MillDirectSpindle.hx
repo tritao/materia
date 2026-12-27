@@ -29,7 +29,7 @@ class MillDirectSpindle implements MillSpindlePackage {
 
   public final motor:MillSpindleServo;
 
-  public function new() motor = new MillSpindleServo();
+  public function new() motor = MillSpindleServo();
 
   public function seat():Float return Bt30Cartridge.SEAT;
 
@@ -39,7 +39,7 @@ class MillDirectSpindle implements MillSpindlePackage {
 
   public function maximumRpm():Float return MillSpindleServo.MAX_RPM;
 
-  public function assembly(l:MillZAxisLayout):MachineAssembly return new MillDirectSpindleHead(l, this);
+  public function assembly(l:MillZAxisLayout):MachineAssembly return MillDirectSpindleHead(l, this);
 
   /** The release cylinder and union come off the motor's rear first; the drawbar stays in the spindle and passes
    * through the motor's bore as it lifts. */

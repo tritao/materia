@@ -31,7 +31,6 @@ struct DesignClimate {
 
 /** Heat lost by one room on the design night, and gained in each summer hour. All in watts. */
 class RoomLoad {
-  public final room:Space;
   public var walls = 0.0;
   public var openings = 0.0;
   public var roof = 0.0;
@@ -40,8 +39,7 @@ class RoomLoad {
   public var air = 0.0;
   public final gains:Array<Float>;
 
-  public function new(room:Space, hours:Int) {
-    this.room = room;
+  public function new(public final room:Space, hours:Int) {
     gains = [for (_ in 0...hours) 0.0];
   }
 
@@ -97,7 +95,7 @@ class HeatLoadReview {
     return opening.operation == "sliding" ? 1.8 : 1.5;
 
   public static function read(plan:Plan, climate:DesignClimate):Result<HeatLoadReview, String> {
-    final review = new HeatLoadReview(climate);
+    final review = HeatLoadReview(climate);
     if (plan.building.storeys.length != 1) return Err("The heat load review covers one storey");
     final roofs = try RoofMoistureReview.sections(plan);
     final level = plan.building.storeys[0];
@@ -111,7 +109,9 @@ class HeatLoadReview {
   }
 
   function add(plan:Plan, level:Storey, space:Space, roof:Float):Result<Void, String> {
-    final load = new RoomLoad(space, climate.summer.length), area = space.areaM2(), cold = WARM - climate.winter;
+    final load = RoomLoad(space, climate.summer.length);
+    final area = space.areaM2();
+    final cold = WARM - climate.winter;
     final gain = (watts:(hour:SummerHour) -> Float) -> {
       for (i in 0...climate.summer.length) load.gains[i] += watts(climate.summer[i]);
     };
@@ -121,7 +121,8 @@ class HeatLoadReview {
         var solid = wall.length / 1000 * level.clearHeight / 1000;
         faces += solid;
         for (opening in wall.openings) {
-          final size = opening.width / 1000 * opening.height / 1000, u = transmittance(opening);
+          final size = opening.width / 1000 * opening.height / 1000;
+          final u = transmittance(opening);
           solid -= size;
           load.openings += u * size * cold;
           final shade = opening.shadeProjection > 0 && wall.face == "south" ? SHADED : 1;
@@ -165,7 +166,7 @@ class HeatLoadReview {
   static function show(watts:Float):String return '${Math.round(watts)}';
 
   public function csv():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("room,use,floor_m2,walls_w,openings_w,roof_w,ground_w,bridges_w,air_w,loss_w,heating_w");
     for (hour in climate.summer) out.append(',cooling_${hour.name}_w');
     out.append("\n");

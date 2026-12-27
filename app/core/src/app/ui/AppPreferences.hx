@@ -28,10 +28,10 @@ class AppPreferences implements Observable {
     get return store.getInt(AppSettings.ANTIALIASING);
   }
   public var recent:Array<String> = [];
-  final recentAvailability:Map<String, RecentAvailability> = new Map();
+  final recentAvailability:Map<String, RecentAvailability> = Map();
 
   public function new(file:String) {
-    store = new SettingsStore(AppSettings.registry(), file);
+    store = SettingsStore(AppSettings.registry(), file);
     showStartPage = store.getBool(AppSettings.SHOW_START_PAGE);
     store.onChanged(AppSettings.SHOW_START_PAGE, _ -> {
       showStartPage = store.getBool(AppSettings.SHOW_START_PAGE);
@@ -40,10 +40,10 @@ class AppPreferences implements Observable {
   }
 
   public static function besideWorkspace(workspacePath:String):AppPreferences {
-    var directory = ({var _p = std.fs.Path.of(workspacePath).parent();
+    final directory = ({final _p = std.fs.Path.of(workspacePath).parent();
     _p?.toString() ?? "";
     });
-    return new AppPreferences(std.fs.Path.of(directory).join("settings.json").toString());
+    return AppPreferences(std.fs.Path.of(directory).join("settings.json").toString());
   }
 
   public function setShowStartPage(value:Bool):Void store.set(AppSettings.SHOW_START_PAGE, PropertyValue.Bool(value));
@@ -54,8 +54,8 @@ class AppPreferences implements Observable {
   /** Moves the path to the front of the recent list, dropping duplicates and the oldest entries. */
   public function addRecent(path:String):Void {
     if (path == null || path == "") return;
-    var absolute = std.fs.Files.metadata(path).isOk() ? FileAccess.canonical(path).toString() : path;
-    var next = recent.copy();
+    final absolute = std.fs.Files.metadata(path).isOk() ? FileAccess.canonical(path).toString() : path;
+    final next = recent.copy();
     next.remove(absolute);
     next.unshift(absolute);
     while (next.length > MAX_RECENT) next.pop();
@@ -64,7 +64,7 @@ class AppPreferences implements Observable {
   }
 
   public function forgetRecent(path:String):Void {
-    var next = recent.copy();
+    final next = recent.copy();
     if (next.remove(path)) {
       recent = next;
       store.setState(RECENT_STATE, recentState(next));
@@ -75,7 +75,7 @@ class AppPreferences implements Observable {
   public function recentExists(path:String):Bool {
     var state = recentAvailability.get(path);
     if (state == null) {
-      state = new RecentAvailability(std.fs.Files.metadata(path).isOk());
+      state = RecentAvailability(std.fs.Files.metadata(path).isOk());
       recentAvailability.set(path, state);
     }
     return state.exists;
@@ -83,17 +83,17 @@ class AppPreferences implements Observable {
 
   public function refreshRecentAvailability():Void {
     for (path in recent) {
-      var state = recentAvailability.get(path);
+      final state = recentAvailability.get(path);
       if (state != null) state.exists = std.fs.Files.metadata(path).isOk();
     }
   }
 
   /** Copies the paths that are strings, up to the recent-list limit. */
   static function readRecent(stored:Null<JsonValue>, into:Array<String>):Void {
-    var items = stored?.asList();
+    final items = stored?.asList();
     if (items == null) return;
     for (item in items) {
-      var path = item.asText();
+      final path = item.asText();
       if (path != null && into.length < MAX_RECENT) into.push(path);
     }
   }

@@ -33,7 +33,7 @@ class CastingInputs {
   };
 
   public static function missing(inputs:Array<CastingInput>):Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (input in inputs) {
       if (input is Unresolved(reason)) {
         if (!result.contains(reason)) result.push(reason);
@@ -70,7 +70,7 @@ class CastingInputs {
 
   static function reason(obj:JsonObject):String {
     CastingRecordCodec.jsonFields(obj, ["kind", "reason"]);
-    var value = CastingRecordCodec.jsonString(obj, "reason");
+    final value = CastingRecordCodec.jsonString(obj, "reason");
     if (value.trim() == "") throw "Missing unresolved casting input reason";
     for (code in value.codePoints()) {
       if (code == 0) throw "Invalid unresolved casting input reason";
@@ -79,7 +79,7 @@ class CastingInputs {
   }
 
   public static function number(raw:JsonValue):CastingInput {
-    var obj = CastingRecordCodec.requireObject(raw, "casting input");
+    final obj = CastingRecordCodec.requireObject(raw, "casting input");
     return switch CastingRecordCodec.jsonString(obj, "kind") {
       case "known":
         CastingRecordCodec.jsonFields(obj, ["kind", "value"]);
@@ -92,11 +92,11 @@ class CastingInputs {
   }
 
   public static function text(raw:JsonValue):CastingTextInput {
-    var obj = CastingRecordCodec.requireObject(raw, "casting input");
+    final obj = CastingRecordCodec.requireObject(raw, "casting input");
     return switch CastingRecordCodec.jsonString(obj, "kind") {
       case "known":
         CastingRecordCodec.jsonFields(obj, ["kind", "value"]);
-        var value = CastingRecordCodec.jsonString(obj, "value");
+        final value = CastingRecordCodec.jsonString(obj, "value");
         if (value.trim() == "") throw "Empty known casting input";
         for (code in value.codePoints()) {
           if (code == 0) throw "Invalid known casting input text";

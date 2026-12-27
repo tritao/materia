@@ -7,19 +7,15 @@ import robotkit.core.SensorFrame;
 
 /** Read-only application input plus bounded command output for one robot. */
 class WorldBehaviorContext {
-  public final snapshot:RobotSnapshot;
   public final sensors:Array<SensorFrame>;
   public final events:Array<RobotEvent>;
-  final commands:Array<RobotCommand>;
 
-  @:allow(robotkit.behavior.WorldBehaviorRunner) function new(snapshot:RobotSnapshot,
+  @:allow(robotkit.behavior.WorldBehaviorRunner) function new(public final snapshot:RobotSnapshot,
       events:Array<RobotEvent>,
-      commands:Array<RobotCommand>,
+      final commands:Array<RobotCommand>,
       sensorFrames:Array<SensorFrame>) {
-    this.snapshot = snapshot;
     this.sensors = sensorFrames.copy();
     this.events = events.copy();
-    this.commands = commands;
   }
 
   public function jointPosition(joint:Int, target:Float, ?expiryNs:Int64):Void {

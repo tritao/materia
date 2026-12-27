@@ -6,28 +6,21 @@ import robotkit.runtime.RobotContactOtherKind;
 /** Position/effort controlled parallel jaws. Grasp feedback requires contact on both jaws;
  * a close command or nominal width alone never confirms possession. No kinematic attachment. */
 class SimulatedElectricGripper implements SimulationStepObserver implements std.Disposable {
-  final simulation:Simulation;
-  final robot:Int;
-  final joint:Int;
   final jaws:Array<Int>;
-  final openPosition:Float;
-  final graspPosition:Float;
-  final effort:Float;
-  final maxSpeed:Float;
   var commanded:Float;
   var desired:Float;
   var lastTime:Null<Int64> = null;
   final observer:Int;
   public private(set) var closed = false;
   public private(set) var stopped = false;
-  public function new(simulation:Simulation,
-      robot:Int,
-      joint:Int,
+  public function new(final simulation:Simulation,
+      final robot:Int,
+      final joint:Int,
       jaws:Array<Int>,
-      openPosition:Float,
-      graspPosition:Float,
-      effort:Float,
-      maxSpeed:Float = 0.005,
+      final openPosition:Float,
+      final graspPosition:Float,
+      final effort:Float,
+      final maxSpeed:Float = 0.005,
       ?initialPosition:Float) {
     if (simulation == null || joint < 0
       || jaws.length != 2 || jaws[0] == jaws[1] || !Math.isFinite(openPosition) || !Math.isFinite(graspPosition)
@@ -35,14 +28,7 @@ class SimulatedElectricGripper implements SimulationStepObserver implements std.
       || maxSpeed <= 0) {
       throw "Electric gripper needs two jaws, measured positions and an effort cap";
     }
-    this.simulation = simulation;
-    this.robot = robot;
-    this.joint = joint;
     this.jaws = jaws.copy();
-    this.openPosition = openPosition;
-    this.graspPosition = graspPosition;
-    this.effort = effort;
-    this.maxSpeed = maxSpeed;
     commanded = initialPosition ?? openPosition;
     desired = commanded;
     observer = simulation.addStepObserver(this);
@@ -70,12 +56,13 @@ class SimulatedElectricGripper implements SimulationStepObserver implements std.
     desired = commanded;
   }
   public function afterSimulationStep(sourceTimestampNs:Int64):Void {
-    var prevTime = lastTime;
-    var dt = prevTime == null ? simulation.fixedTimestepSeconds : std.Int64.toFloat(std.Int64.sub(sourceTimestampNs,
+    final prevTime = lastTime;
+    final dt = prevTime == null ? simulation.fixedTimestepSeconds : std.Int64.toFloat(std.Int64.sub(sourceTimestampNs,
       prevTime)) * 1e-9;
     lastTime = sourceTimestampNs;
     if (stopped || !(dt > 0) || desired == commanded) return;
-    var delta = desired - commanded, step = Math.min(Math.abs(delta), maxSpeed * dt);
+    final delta = desired - commanded;
+    final step = Math.min(Math.abs(delta), maxSpeed * dt);
     commanded += delta < 0 ? -step : step;
     simulation.driveProcessJoint(robot,
       joint,
@@ -88,11 +75,12 @@ class SimulatedElectricGripper implements SimulationStepObserver implements std.
   public function dispose():Void simulation.removeStepObserver(observer);
   public function grippedObjects(contacts:Array<RobotContact>):Array<Int> {
     if (!closed) return [];
-    var left:Array<Int> = [], right:Array<Int> = [];
+    final left:Array<Int> = [];
+    final right:Array<Int> = [];
     for (contact in contacts) {
       if (contact.active && contact.wrenchValid && contact.distance >= -0.0001
         && contact.force.norm() > 0.1 && contact.otherKind == RobotContactOtherKind.Object) {
-        var pad:Null<Array<Int>> = contact.linkIndex == jaws[0] ? left : contact.linkIndex == jaws[1] ? right : null;
+        final pad:Null<Array<Int>> = contact.linkIndex == jaws[0] ? left : contact.linkIndex == jaws[1] ? right : null;
         if (pad != null && !pad.contains(contact.otherObject)) pad.push(contact.otherObject);
       }
     }

@@ -44,7 +44,7 @@ package robotkit.protocol;
     this.width = width;
     this.height = height;
     this.format = format;
-    this.pixels = pixels ?? new BufferRef();
+    this.pixels = pixels ?? BufferRef();
     this.linkId = linkId;
     this.mountPosition = mountPosition?.copy() ?? [0.0, 0.0, 0.0];
     this.mountRotation = mountRotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];

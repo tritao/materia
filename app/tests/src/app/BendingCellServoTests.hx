@@ -24,13 +24,14 @@ class BendingCellServoTests {
   public static function main():Void run(Files.workingDirectory().toString());
 
   public static function run(root:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon";
-    var generated = MateriaProjectRunner.loadProject(manifest),
-      work = generated.missions == null ? null : generated.missions[0];
+    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon";
+    final generated = MateriaProjectRunner.loadProject(manifest);
+    final work = generated.missions == null ? null : generated.missions[0];
     if (work == null || work.steps.length != 5) throw "Servo replay needs the current cell mission";
-    var at = work.steps[2].at;
+    final at = work.steps[2].at;
     if (at == null) throw "Servo replay lost the mounted material datum";
-    var project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
+    final project = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld());
     defer {
       simulation.dispose();
       project.dispose();
@@ -39,69 +40,74 @@ class BendingCellServoTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     if (!simulation.rebuild(project.sensors, project.scene, project))
       throw 'Servo replay builds: ${simulation.error}';
-    var mission = MissionSessionProvider.player(simulation);
+    final mission = MissionSessionProvider.player(simulation);
     if (mission == null) throw "Servo replay lost its robot";
-    var robot = mission.assemblyRobot(), frame = robot.missionFrames.get(AssemblyRobot.missionFrameName(at));
+    final robot = mission.assemblyRobot();
+    final frame = robot.missionFrames.get(AssemblyRobot.missionFrameName(at));
     if (frame == null) throw "Servo replay lost its installed frame";
-    var arm = new Manipulator(robot.model, robot.model.links[0].id, frame.id);
-    var definition = generated.assemblyDefinition, poses = work.steps[1].poses;
-    var active = simulation.activeSession();
+    final arm = Manipulator(robot.model, robot.model.links[0].id, frame.id);
+    final definition = generated.assemblyDefinition;
+    final poses = work.steps[1].poses;
+    final active = simulation.activeSession();
     if (definition == null || poses == null || poses.length != 2 || active == null || project.robotTools.length != 1)
       throw "Servo parity needs the assembly, retained entry joints and installed tool";
-    var targets = poses[1].joints;
+    final targets = poses[1].joints;
     if (targets == null) throw "Servo parity lost its retained joint branch";
-    var byJoint = new Map<String, Float>();
+    final byJoint = Map<String, Float>();
     for (target in targets) byJoint.set(target.joint, target.position);
-    var entry:Array<Float> = [];
+    final entry:Array<Float> = [];
     for (index in arm.jointIndices()) {
-      var value = byJoint.get(robot.model.joints[index].id);
+      final value = byJoint.get(robot.model.joints[index].id);
       if (value == null) throw "Servo parity lost a retained arm joint";
       entry.push(value);
     }
-    var original = new CobotArm(Reach1300, new BendingVacuumTool());
-    var study = new BendingRobotGeometry(original), originalBase = original.solvedPoses().get("baseFlange");
+    final original = CobotArm(Reach1300, BendingVacuumTool());
+    final study = BendingRobotGeometry(original);
+    final originalBase = original.solvedPoses().get("baseFlange");
     if (originalBase == null) throw "Servo parity lost the reach model's base";
-    var state = new AssemblyState(definition, generated.assemblyState);
-    var worldFromStudy = fromFrame(state.worldPose("arm/baseFlange")).compose(fromFrame(originalBase).inverse());
+    final state = AssemblyState(definition, generated.assemblyState);
+    final worldFromStudy = fromFrame(state.worldPose("arm/baseFlange")).compose(fromFrame(originalBase).inverse());
     // AssemblySimulationBridge fixes a non-mobile assembly's root at cell identity.
     if (robot.mobile != null) throw "Servo parity requires the fixed-root cell";
-    var baseFromWorld = Transform3.identity();
-    var primary = robot.toolFrames.get(project.robotTools[0].contact.occurrence);
+    final baseFromWorld = Transform3.identity();
+    final primary = robot.toolFrames.get(project.robotTools[0].contact.occurrence);
     if (primary == null) throw "Servo parity lost the installed primary contact frame";
-    var primaryArm = new Manipulator(robot.model, robot.model.links[0].id, primary.id);
-    var expectedEntry = baseFromWorld.compose(worldFromStudy).compose(study.arm.tcpPose(entry));
-    var relativeEntry = [for (index in 0...entry.length)
+    final primaryArm = Manipulator(robot.model, robot.model.links[0].id, primary.id);
+    final expectedEntry = baseFromWorld.compose(worldFromStudy).compose(study.arm.tcpPose(entry));
+    final relativeEntry = [for (index in 0...entry.length)
       entry[index] - state.joint(robot.model.joints[arm.jointIndices()[index]].id)];
-    var actualEntry = primaryArm.tcpPose(relativeEntry);
-    var distance = expectedEntry.translation().sub(actualEntry.translation()).norm();
-    var angle = expectedEntry.rotation().angularDistance(actualEntry.rotation());
+    final actualEntry = primaryArm.tcpPose(relativeEntry);
+    final distance = expectedEntry.translation().sub(actualEntry.translation()).norm();
+    final angle = expectedEntry.rotation().angularDistance(actualEntry.rotation());
     if (distance > 1e-6 || angle > 1e-5)
       throw "The installed arm disagrees with the reach model at its retained branch";
 
-    var q = relativeEntry;
-    var task = primaryArm.toolVelocityTask(), problem = primaryArm.problem().add(task);
+    final q = relativeEntry;
+    final task = primaryArm.toolVelocityTask();
+    final problem = primaryArm.problem().add(task);
     task.setTwist([0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 0.01);
-    var workspace = new SolverWorkspace();
+    final workspace = SolverWorkspace();
     workspace.prepare(problem);
     problem.evaluate(primaryArm.stateOf(q), Present.of(workspace.snapshot), workspace.residual, workspace.jacobian);
     var worst = 0.0;
-    var basePose = primaryArm.tcpPose(q), delta = 0.000001;
+    final basePose = primaryArm.tcpPose(q);
+    final delta = 0.000001;
     for (column in 0...q.length) {
-      var changed = q.copy();
+      final changed = q.copy();
       changed[column] += delta;
-      var actual = primaryArm.tcpPose(changed).translation().sub(basePose.translation()).scale(1 / delta);
-      var expected = [
+      final actual = primaryArm.tcpPose(changed).translation().sub(basePose.translation()).scale(1 / delta);
+      final expected = [
         workspace.jacobian[column],
         workspace.jacobian[q.length + column],
         workspace.jacobian[2 * q.length + column]
       ];
-      var error = new Vec3(expected[0], expected[1], expected[2]).sub(actual).norm();
+      final error = Vec3(expected[0], expected[1], expected[2]).sub(actual).norm();
       worst = Math.max(worst, error);
     }
     if (worst > 0.000001) throw "Installed TCP velocity Jacobian disagrees with forward kinematics";
     println('Installed cell TCP parity passed: FK=$distance m/$angle rad, Jacobian=$worst m/rad');
   }
 
-  static function fromFrame(frame:AssemblyFrame):Transform3 return Transform3.from(new Vec3(frame.x * 0.001,
-    frame.y * 0.001, frame.z * 0.001), new Quat(frame.qx, frame.qy, frame.qz, frame.qw));
+  static function fromFrame(frame:AssemblyFrame):Transform3 return Transform3.from(Vec3(frame.x * 0.001,
+    frame.y * 0.001, frame.z * 0.001), Quat(frame.qx, frame.qy, frame.qz, frame.qw));
 }

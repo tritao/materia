@@ -13,7 +13,6 @@ import std.Observable;
 /** Capture the input and camera at press time. Resolve the HXON edit only on release. */
 class PlanCreation implements Observable {
   public final base:Plan;
-  public final frame:PlanFrame;
   public final tool:String;
   public private(set) var outline:Rect;
   public private(set) var caption:String = "";
@@ -42,7 +41,7 @@ class PlanCreation implements Observable {
   public private(set) var x:Int = 0;
   public private(set) var y:Int = 0;
   var vertical:Bool = false;
-  final direction = new archkit.DraftVector();
+  final direction = archkit.DraftVector();
   var lastX = 0.0;
   var lastY = 0.0;
   var lastShift = false;
@@ -73,10 +72,9 @@ class PlanCreation implements Observable {
     return value == 0 && text != "" ? -1 : value;
   }
 
-  public function new(editor:ArchitectureSession, frame:PlanFrame, px:Float, py:Float) {
+  public function new(editor:ArchitectureSession, public final frame:PlanFrame, px:Float, py:Float) {
     base = editor.plan;
     tool = editor.tool;
-    this.frame = frame;
     snap = editor.camera.snap;
     floorIndex = editor.floorIndex;
     width = dimension(tool == "Stair" ? editor.stairWidth : editor.roomWidth);
@@ -95,7 +93,8 @@ class PlanCreation implements Observable {
     length = dimension(editor.wallLength);
     assembly = editor.wallAssembly;
     final anchor = editor.wallStart;
-    final wx = frame.view.worldX(px), wy = frame.view.worldY(py);
+    final wx = frame.view.worldX(px);
+    final wy = frame.view.worldY(py);
     guideX = snap ? xs.pick(wx, wy, frame.view.scale, 0, 6) : null;
     guideY = snap ? ys.pick(wy, wx, frame.view.scale, 0, 6) : null;
     final first = snap && anchor == null && (tool == "Wall" || tool == "Room")
@@ -103,7 +102,7 @@ class PlanCreation implements Observable {
     startX = anchor == null ? (first?.x ?? coordinate(wx, guideX, snap)) : anchor.x;
     startY = anchor == null ? (first?.y ?? coordinate(wy, guideY, snap)) : anchor.y;
     room = tool == "Partition" ? frame.hit(frame.level, px, py) : null;
-    outline = new Rect(px, py, 0, 0);
+    outline = Rect(px, py, 0, 0);
     move(px, py);
   }
 
@@ -124,7 +123,8 @@ class PlanCreation implements Observable {
   }
 
   public function move(px:Float, py:Float, shift:Bool = false):Void {
-    final wx = frame.view.worldX(px), wy = frame.view.worldY(py);
+    final wx = frame.view.worldX(px);
+    final wy = frame.view.worldY(py);
     if (tool != "Partition" && snap) {
       guideX = xs.pick(wx, wy, frame.view.scale, 0, 6);
       guideY = ys.pick(wy, wx, frame.view.scale, 0, 6);
@@ -143,7 +143,7 @@ class PlanCreation implements Observable {
     }
     if (tool == "Stair") {
       stair = null;
-      outline = new Rect(px, py, 0, 0);
+      outline = Rect(px, py, 0, 0);
       if (floorIndex + 1 >= base.levels.length) {
         caption = "Add a storey above before drawing stairs";
         return;
@@ -159,12 +159,12 @@ class PlanCreation implements Observable {
       }
       final run = Math.round(Math.abs(vertical ? y - startY : x - startX));
       final direction = vertical ? (y > startY ? "north" : "south") : (x > startX ? "east" : "west");
-      final spec = new bimkit.core.Stair.StairSpec("preview", "Stair", frame.level.id, base.levels[floorIndex + 1].id,
+      final spec = bimkit.core.Stair.StairSpec("preview", "Stair", frame.level.id, base.levels[floorIndex + 1].id,
         startX, startY, direction, run, width, risers, headroom, layout, winders, stringerWidth, 40, railHeight, 900, 0,
         winders > 0, railing);
       if (run > 0 && width > 0) {
         final r = bimkit.core.Stair.span(spec, 0, run);
-        outline = new Rect(frame.x(r.x), frame.y(r.north()), r.width * frame.view.scale, r.depth * frame.view.scale);
+        outline = Rect(frame.x(r.x), frame.y(r.north()), r.width * frame.view.scale, r.depth * frame.view.scale);
       }
       final model = base.building;
       switch (bimkit.core.Stair.resolve(spec, base.levels, model.columns, model.beams, model.stairs)) {
@@ -197,7 +197,7 @@ class PlanCreation implements Observable {
       if (vertical || length > 0) guideX = null;
       if (!vertical || length > 0) guideY = null;
       final span = Math.abs(vertical ? y * 1.0 - startY : x * 1.0 - startX);
-      outline = new Rect(frame.x(Math.min(x, startX)) - 1, frame.y(Math.max(y, startY)) - 1,
+      outline = Rect(frame.x(Math.min(x, startX)) - 1, frame.y(Math.max(y, startY)) - 1,
         vertical ? 3 : span * frame.view.scale + 2, vertical ? span * frame.view.scale + 2 : 3);
       caption = input != "" ? input + "  ·  "
         + (length < 0 ? (input.contains(",") ? "Wall needs X,0 or 0,Y" : "Use whole mm or metres like 2.5m")
@@ -216,16 +216,17 @@ class PlanCreation implements Observable {
       final low = span == null ? (vertical ? s.y : s.x) : span.low;
       final high = span == null ? (vertical ? s.north() : s.east()) : span.high;
       final size = (high * 1.0 - low) * frame.view.scale;
-      outline = vertical ? new Rect(frame.x(startX) - 1, frame.y(high), 2, size)
-        : new Rect(frame.x(low), frame.y(startY) - 1, size, 2);
+      outline = vertical ? Rect(frame.x(startX) - 1, frame.y(high), 2, size)
+        : Rect(frame.x(low), frame.y(startY) - 1, size, 2);
       caption = (vertical ? "Vertical  ·  " + (startX - s.x) : "Horizontal  ·  " + (startY - s.y)) + " mm";
     } else {
       if (width > 0) x = startX + (x < startX ? -width : width);
       if (depth > 0) y = startY + (y < startY ? -depth : depth);
       if (width > 0) guideX = null;
       if (depth > 0) guideY = null;
-      final w = Math.abs(x - startX), d = Math.abs(y - startY);
-      outline = new Rect(frame.x(Math.min(x, startX)), frame.y(Math.max(y, startY)),
+      final w = Math.abs(x - startX);
+      final d = Math.abs(y - startY);
+      outline = Rect(frame.x(Math.min(x, startX)), frame.y(Math.max(y, startY)),
         w * frame.view.scale, d * frame.view.scale);
       caption = w + " × " + d + " mm";
     }
@@ -254,10 +255,12 @@ class PlanCreation implements Observable {
     }
     if (width < 0 || depth < 0) return Err("Use positive whole millimetres or leave dimensions blank");
     if (x == startX || y == startY) return Err("Drag a rectangle or enter both dimensions");
-    final left = x.min(startX), bottom = y.min(startY);
-    final w = x.max(startX) - left, d = y.max(startY) - bottom;
+    final left = x.min(startX);
+    final bottom = y.min(startY);
+    final w = x.max(startX) - left;
+    final d = y.max(startY) - bottom;
     if (tool == "Extend") {
-      final part = new bimkit.core.FootprintPart("", left, bottom, w, d);
+      final part = bimkit.core.FootprintPart("", left, bottom, w, d);
       final matches =
         frame.level.spaces.filter(s -> s.parts.exists(p -> p.contains(startX, startY) && p.touches(part)));
       if (matches.length != 1) return Err("Start on the exposed edge of one room");
@@ -268,7 +271,8 @@ class PlanCreation implements Observable {
 
   public static function click(editor:ArchitectureSession, frame:PlanFrame, px:Float, py:Float):Result<Plan, String> {
     final level = frame.level;
-    final x = frame.view.worldX(px), y = frame.view.worldY(py);
+    final x = frame.view.worldX(px);
+    final y = frame.view.worldY(py);
     if (editor.tool == "Balcony" || editor.tool == "Terrace") {
       final hit = PlanDrawing.element(level, x, y, 5 / frame.view.scale);
       for (w in level.walls) {
@@ -281,7 +285,8 @@ class PlanCreation implements Observable {
       return Err("Click a straight exterior room wall or its door");
     }
     if (editor.tool == "Column") {
-      final width = dimension(editor.columnWidth), depth = dimension(editor.columnDepth);
+      final width = dimension(editor.columnWidth);
+      final depth = dimension(editor.columnDepth);
       if (width <= 0 || depth <= 0) return Err("Enter a positive column width and depth in mm");
       final snap = editor.camera.snap;
       final target = snap ? archkit.ObjectSnap.pick(level, x, y, frame.view.scale) : null;
@@ -320,7 +325,8 @@ class PlanCreation implements Observable {
     }
     if (editor.tool == "Join") {
       final seams = archkit.WallEdit.seams(level);
-      var nearest = 10.0, index = -1;
+      var nearest = 10.0;
+      var index = -1;
       for (i in 0...seams.length) {
         final seam = seams[i];
         final distance = Math.max(Math.abs(frame.x(seam.x) - px), Math.abs(frame.y(seam.y) - py));

@@ -10,17 +10,14 @@ import spatialkit.Transform3;
  * tip frame into the flange frame.
  */
 class Tool {
-  public final id:ToolId;
-  public final name:String;
-  public final flangeTTcp:Transform3;
   public final collision:Array<CollisionShape>;
   public final mass:Float;
   /** Null when the tool has no stated centre of mass. */
   public final massProperties:Null<MassProperties>;
 
-  public function new(id:ToolId,
-      name:String,
-      flangeTTcp:Transform3,
+  public function new(public final id:ToolId,
+      public final name:String,
+      public final flangeTTcp:Transform3,
       ?collision:Array<CollisionShape>,
       mass:Float = 0.0,
       ?massProperties:MassProperties) {
@@ -31,13 +28,10 @@ class Tool {
       && mass != 0.0 && Math.abs(mass - massProperties.massKg) > 1e-9) {
       throw "Tool mass and mass properties disagree";
     }
-    this.id = id;
-    this.name = name;
-    this.flangeTTcp = flangeTTcp;
     this.collision = collision ?? [];
     for (shape in this.collision) {
       if (shape == null) throw "Tool collision shapes cannot contain null";
-      var invalid = shape.validate();
+      final invalid = shape.validate();
       if (invalid != null) throw invalid;
     }
     this.mass = massProperties?.massKg ?? mass;

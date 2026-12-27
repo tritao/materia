@@ -73,64 +73,71 @@ class SheetRouterFramePreparation {
     return 6;
   }
   static function overlap(a:Part, b:Part):Bool {
-    var x = a.shape.bounds(),
-      y = b.shape.bounds(),
-      lo = x.get_min(),
-      hi = x.get_max(),
-      bl = y.get_min(),
-      bh = y.get_max();
+    final x = a.shape.bounds();
+    final y = b.shape.bounds();
+    final lo = x.get_min();
+    final hi = x.get_max();
+    final bl = y.get_min();
+    final bh = y.get_max();
     return lo.get_x() <= bh.get_x() + 1e-5 && hi.get_x() >= bl.get_x() - 1e-5 && lo.get_y() <= bh.get_y() + 1e-5
       && hi.get_y() >= bl.get_y() - 1e-5 && lo.get_z() <= bh.get_z() + 1e-5 && hi.get_z() >= bl.get_z() - 1e-5;
   }
   public function new(machine:SheetRouter) {
     for (row in machine.base.frame.analysisMembers()) {
-      var profile = cast(row.profile, RectTube);
+      final profile = cast(row.profile, RectTube);
       add(row.name, row.start, row.end, row.reference, profile, machine.base.frame.geometry(row.name));
     }
-    var posedCache = new machinekit.assembly.PosedParts();
+    final posedCache = machinekit.assembly.PosedParts();
     defer posedCache.close();
     for (id in ["frameLeft", "frameRight", "frameFront", "frameBack"]) {
-      var member = cast(machine.component(id), RectTubeMember), pose = machine.zeroPose(id);
-      var a = F.transformPoint(pose, 0, 0, 0),
-        b = F.transformPoint(pose, 0, 0, member.length),
-        ref = F.transformVector(pose,
-          0,
-          1,
-          0);
-      var placed = posedCache.posed(member, pose);
+      final member = cast(machine.component(id), RectTubeMember);
+      final pose = machine.zeroPose(id);
+      final a = F.transformPoint(pose, 0, 0, 0);
+      final b = F.transformPoint(pose, 0, 0, member.length);
+      final ref = F.transformVector(pose,
+        0,
+        1,
+        0);
+      final placed = posedCache.posed(member, pose);
       add(id,
-        new Vector(a.x, a.y, a.z),
-        new Vector(b.x, b.y, b.z),
-        new Vector(ref.x, ref.y, ref.z),
+        Vector(a.x, a.y, a.z),
+        Vector(b.x, b.y, b.z),
+        Vector(ref.x, ref.y, ref.z),
         member.profile,
         placed);
     }
     stocks.sort((a, b) -> rank(a.id) == rank(b.id) ? std.Comparison.compare(a.id, b.id) : rank(a.id) - rank(b.id));
     for (i in 0...stocks.length) {
-      var row = stocks[i], body = new Part(row.raw.shape.cloneShape()), cutters:Array<String> = [];
+      final row = stocks[i];
+      var body = Part(row.raw.shape.cloneShape());
+      final cutters:Array<String> = [];
       for (j in 0...i) {
-        var mate = stocks[j];
+        final mate = stocks[j];
         if (!overlap(body, mate.envelope)) continue;
         // Crossmembers load the continuous table stringers. A small
         // cope clearance prevents a grazing post edge being treated as
         // an additional, fatigue-sensitive structural weld.
-        var relief = ((row.id.startsWith("tableCross") || row.id.startsWith("planBrace")) && mate.id.startsWith("post"))
+        final relief =
+          ((row.id.startsWith("tableCross") || row.id.startsWith("planBrace")) && mate.id.startsWith("post"))
           || (row.id.startsWith("endBrace") && (mate.id == "frameLeft" || mate.id == "frameRight"));
         var tool = mate.envelope;
         if (relief) {
-          var d = mate.end.subtract(mate.start).normalized(), x = mate.reference.cross(d).normalized();
-          var hw = (mate.profile.width + 2) / 2, hh = (mate.profile.height + 2) / 2;
-          var len = mate.end.subtract(mate.start).length() + 2;
+          final d = mate.end.subtract(mate.start).normalized();
+          final x = mate.reference.cross(d).normalized();
+          final hw = (mate.profile.width + 2) / 2;
+          final hh = (mate.profile.height + 2) / 2;
+          final len = mate.end.subtract(mate.start).length() + 2;
           tool = machinekit.component.PartRecordings.evaluate(doc -> doc.placeIn(doc.boxBetween(-hw, hw, -hh, hh, 0,
-            len), new Plane(mate.start.subtract(d), x, d)));
+            len), Plane(mate.start.subtract(d), x, d)));
         }
-        var common = body.shape.common(tool.shape), volume = common.volume();
+        final common = body.shape.common(tool.shape);
+        final volume = common.volume();
         common.close();
         if (volume < 0.01) {
           if (relief) tool.close();
           continue;
         }
-        var cut = body.subtract(tool);
+        final cut = body.subtract(tool);
         if (relief) tool.close();
         body.close();
         body = cut;
@@ -138,7 +145,7 @@ class SheetRouterFramePreparation {
         removedVolumeMm3 += volume;
       }
       if (body.isEmpty()) failures.push(row.id + ": preparation removed the entire stock");
-      var count = body.solidCount();
+      final count = body.solidCount();
       preparations.push({
         stock: row.id,
         copeTo: cutters,
@@ -146,13 +153,16 @@ class SheetRouterFramePreparation {
         blankLengthMm: row.end.subtract(row.start).length()
       });
       for (k in 0...count) {
-        var raw = new Part(body.shape.subshape(CadKit.ShapeKind.Solid, k)), part = raw.named(row.id + "-p" + k);
+        final raw = Part(body.shape.subshape(CadKit.ShapeKind.Solid, k));
+        final part = raw.named(row.id + "-p" + k);
         raw.close();
-        var axis = row.end.subtract(row.start).normalized(), lo = Math.POSITIVE_INFINITY, hi = Math.NEGATIVE_INFINITY;
+        final axis = row.end.subtract(row.start).normalized();
+        var lo = Math.POSITIVE_INFINITY;
+        var hi = Math.NEGATIVE_INFINITY;
         for (edge in 0...part.shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-          var e = part.shape.subshape(CadKit.ShapeKind.Edge, edge);
+          final e = part.shape.subshape(CadKit.ShapeKind.Edge, edge);
           for (t in [0.0, 1.0]) {
-            var d = Vector.fromNative(e.positionAt(t)).subtract(row.start).dot(axis);
+            final d = Vector.fromNative(e.positionAt(t)).subtract(row.start).dot(axis);
             lo = Math.min(lo, d);
             hi = Math.max(hi, d);
           }
@@ -172,30 +182,37 @@ class SheetRouterFramePreparation {
     }
   }
   function add(id:String, a:Vector, b:Vector, reference:Vector, profile:RectTube, raw:Part):Void {
-    var direction = b.subtract(a).normalized(), x = reference.cross(direction).normalized();
-    var hw = profile.width / 2, hh = profile.height / 2, len = b.subtract(a).length();
-    var envelope = machinekit.component.PartRecordings
-      .evaluate(doc -> doc.placeIn(doc.boxBetween(-hw, hw, -hh, hh, 0, len), new Plane(a, x, direction)));
+    final direction = b.subtract(a).normalized();
+    final x = reference.cross(direction).normalized();
+    final hw = profile.width / 2;
+    final hh = profile.height / 2;
+    final len = b.subtract(a).length();
+    final envelope = machinekit.component.PartRecordings
+      .evaluate(doc -> doc.placeIn(doc.boxBetween(-hw, hw, -hh, hh, 0, len), Plane(a, x, direction)));
     stocks.push({id: id, start: a, end: b, reference: reference, profile: profile, raw: raw, envelope: envelope});
   }
   /** Every positive-area prepared contact gets a real B-rep seam and a connected load path. */
   public function findSeams():Void {
-    var links:Map<String, Array<String>> = new Map();
+    final links:Map<String, Array<String>> = Map();
     for (p in pieces) links.set(p.id, []);
     for (i in 0...pieces.length) {
       for (j in i + 1...pieces.length) {
-        var a = pieces[i], b = pieces[j];
+        final a = pieces[i];
+        final b = pieces[j];
         if (!overlap(a.part, b.part)) continue;
         if (a.part.shape.distance(b.part.shape) > 1e-4) continue;
-        var common = a.part.shape.common(b.part.shape), volume = common.volume(), area = common.area();
+        final common = a.part.shape.common(b.part.shape);
+        final volume = common.volume();
+        final area = common.area();
         common.close();
         if (volume > 0.1) failures.push('Overlapping prepared solids: ${a.id}/${b.id}: $volume mm3');
-        var leg = 5.0;
-        var found = WeldSeams.find({id: a.id, part: a.part}, {id: b.id, part: b.part}, leg);
+        final leg = 5.0;
+        final found = WeldSeams.find({id: a.id, part: a.part}, {id: b.id, part: b.part}, leg);
         if (found.length == 0) {
           var contactArea = 0.0;
           for (k in 0...a.part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-            var face = a.part.shape.subshape(CadKit.ShapeKind.Face, k), shared = face.common(b.part.shape);
+            final face = a.part.shape.subshape(CadKit.ShapeKind.Face, k);
+            final shared = face.common(b.part.shape);
             contactArea += shared.area();
             shared.close();
             face.close();
@@ -203,9 +220,10 @@ class SheetRouterFramePreparation {
           if (contactArea > 0.01) failures.push('Prepared contact without seam: ${a.id}/${b.id}, area=$contactArea');
           continue;
         }
-        var jointId = 'J' + (joints.length + 1), length = 0.0;
+        final jointId = 'J' + (joints.length + 1);
+        var length = 0.0;
         for (s in found) {
-          var len = s.stop.subtract(s.start).length();
+          final len = s.stop.subtract(s.start).length();
           length += len;
           seams.push({
             id: s.name(),
@@ -229,18 +247,20 @@ class SheetRouterFramePreparation {
           contactAreaMm2: area,
           sequenceGroup: rank(a.stock.id) > rank(b.stock.id) ? rank(a.stock.id) : rank(b.stock.id)
         });
-        var linksA = links.get(a.id), linksB = links.get(b.id);
+        final linksA = links.get(a.id);
+        final linksB = links.get(b.id);
         if (linksA == null || linksB == null) throw 'Missing seam links for ${a.id} or ${b.id}';
         linksA.push(b.id);
         linksB.push(a.id);
       }
     }
-    var seen:Map<String, Bool> = new Map(), todo = [pieces[0].id];
+    final seen:Map<String, Bool> = Map();
+    final todo = [pieces[0].id];
     while (todo.length > 0) {
-      var id = todo.pop();
+      final id = todo.pop();
       if (id == null || seen.exists(id)) continue;
       seen.set(id, true);
-      var next = links.get(id);
+      final next = links.get(id);
       if (next != null) {
         for (n in next) todo.push(n);
       }

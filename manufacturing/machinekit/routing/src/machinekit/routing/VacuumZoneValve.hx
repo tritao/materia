@@ -18,7 +18,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed full-bore, spring-return vacuum isolation valve with pneumatic actuator.
  * No pressure/flow or failure behaviour is inferred from this nominal envelope. */
 class VacuumZoneValve extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("bore", 50),
     P.length("length", 120),
@@ -38,9 +38,9 @@ class VacuumZoneValve extends AssumedCatalogComponent {
     addBridge("inlet", "outlet");
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.routing.vacuum-zone-valve",
+    return recipe.get(() -> ComponentType("machinekit.routing.vacuum-zone-valve",
       inputs(),
-      v -> new VacuumZoneValve(v)).numbered(v -> 'VAC-VALVE-ASSUMED-${Dimension.format(v.number("bore"))}MM-'
+      v -> VacuumZoneValve(v)).numbered(v -> 'VAC-VALVE-ASSUMED-${Dimension.format(v.number("bore"))}MM-'
       + '${Dimension.format(v.number("ratedVacuum"))}PA-${Dimension.format(v.number("flow"))}M3H')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["bore"], [
         "ratedVacuum",
@@ -51,12 +51,17 @@ class VacuumZoneValve extends AssumedCatalogComponent {
   /** A flanged valve body: end flanges and a waisted body with its bolt circle, on the flow bore. Envelope detail is the cylinder, which also sets the mass. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     if (detail == Envelope) return envelope(b);
-    var r = n("diameter") / 2, bore = n("bore") / 2, l = n("length"), flange = Math.min(0.18 * l, 12), waist = 0.72 * r;
-    var body = b.label(new Outline(bore, 0).line(r, 0).line(r, flange).line(waist, flange).line(waist, l - flange)
+    final r = n("diameter") / 2;
+    final bore = n("bore") / 2;
+    final l = n("length");
+    final flange = Math.min(0.18 * l, 12);
+    final waist = 0.72 * r;
+    final body = b.label(Outline(bore, 0).line(r, 0).line(r, flange).line(waist, flange).line(waist, l - flange)
       .line(r, l - flange).line(r, l).line(bore, l).close("bore").turned(b), "Valve body");
-    var circle = (r + bore) / 2 + (r - bore) * 0.2, bolt = Math.min(3.0, (r - bore) * 0.15);
+    final circle = (r + bore) / 2 + (r - bore) * 0.2;
+    final bolt = Math.min(3.0, (r - bore) * 0.15);
     return b.label(b.cutAll(body, [for (i in 0...4) {
-      var angle = Math.PI / 4 + i * Math.PI / 2;
+      final angle = Math.PI / 4 + i * Math.PI / 2;
       b.label(b.cylinderZ(bolt, -0.1, l + 0.1, circle * Math.cos(angle), circle * Math.sin(angle)), 'Bolt ${i + 1}');
     }]), "Bolt circle");
   }

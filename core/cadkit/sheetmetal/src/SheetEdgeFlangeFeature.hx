@@ -30,11 +30,7 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvalu
   public var extend2:Parameter {
     get return requireParameter(_extend2, "sheet.extend2");
   }
-  public final lengthSpec:LengthSpec;
-  public final position:FlangePosition;
   public final useMaterialRadius:Bool;
-  public final reliefType:ReliefType;
-  public final reliefSizing:ReliefSizing;
   public var reliefWidth:Parameter {
     get return requireParameter(_reliefWidth, "sheet.relief.width");
   }
@@ -58,8 +54,8 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvalu
       lengthValue:Float,
       angleValue:Float,
       ?radiusValue:Float,
-      lengthSpec:LengthSpec = Leg,
-      position:FlangePosition = BendOutside,
+      public final lengthSpec:LengthSpec = Leg,
+      public final position:FlangePosition = BendOutside,
       offsetValue:Float = 0,
       gap1Value:Float = 0,
       gap2Value:Float = 0,
@@ -67,40 +63,36 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvalu
       extend2Value:Float = 0,
       ?savedWallIds:Array<Int>,
       ?savedBendIds:Array<Int>,
-      reliefType:ReliefType = None,
-      reliefSizing:ReliefSizing = Absolute,
+      public final reliefType:ReliefType = None,
+      public final reliefSizing:ReliefSizing = Absolute,
       reliefWidthValue:Float = 0,
       reliefDepthValue:Float = 0) {
     super(source, edges, savedWallIds, savedBendIds);
-    this.lengthSpec = lengthSpec;
-    this.position = position;
-    this.reliefType = reliefType;
-    this.reliefSizing = reliefSizing;
     useMaterialRadius = radiusValue == null;
-    var reliefKind = reliefSizing == Absolute ? ParameterKind.Length : ParameterKind.Scalar;
-    _reliefWidth = new Parameter(this, "sheet.relief.width", reliefWidthValue, Math.NEGATIVE_INFINITY, false,
+    final reliefKind = reliefSizing == Absolute ? ParameterKind.Length : ParameterKind.Scalar;
+    _reliefWidth = Parameter(this, "sheet.relief.width", reliefWidthValue, Math.NEGATIVE_INFINITY, false,
       Math.POSITIVE_INFINITY, reliefKind);
-    _reliefDepth = new Parameter(this, "sheet.relief.depth", reliefDepthValue, Math.NEGATIVE_INFINITY, false,
+    _reliefDepth = Parameter(this, "sheet.relief.depth", reliefDepthValue, Math.NEGATIVE_INFINITY, false,
       Math.POSITIVE_INFINITY, reliefKind);
-    _angle = new Parameter(this, "sheet.angle", angleValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    _angle = Parameter(this, "sheet.angle", angleValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Angle);
-    _length = new Parameter(this, "sheet.length", lengthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    _radius = new Parameter(this,
+    _length = Parameter(this, "sheet.length", lengthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    _radius = Parameter(this,
       "sheet.radius",
       radiusValue ?? 0,
       Math.NEGATIVE_INFINITY,
       false,
       Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    _offset = new Parameter(this, "sheet.offset", offsetValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    _offset = Parameter(this, "sheet.offset", offsetValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    _gap1 = new Parameter(this, "sheet.gap1", gap1Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    _gap1 = Parameter(this, "sheet.gap1", gap1Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    _gap2 = new Parameter(this, "sheet.gap2", gap2Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    _gap2 = Parameter(this, "sheet.gap2", gap2Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    _extend1 = new Parameter(this, "sheet.extend1", extend1Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    _extend1 = Parameter(this, "sheet.extend1", extend1Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    _extend2 = new Parameter(this, "sheet.extend2", extend2Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    _extend2 = Parameter(this, "sheet.extend2", extend2Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
     setEvaluator(this);
   }
@@ -115,14 +107,14 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvalu
   }
   public function buildSheet(context:EvaluationContext):Sheet {
     var graph = source.sheetForEvaluation(context);
-    var selected = edges();
-    var walls = wallIds();
-    var bends = bendIds();
-    var bendRadius = useMaterialRadius ? graph.material.defaultRadius(angle.value) : radius.value;
-    var scale = reliefSizing == ThicknessRatio ? graph.thickness() : 1.0;
+    final selected = edges();
+    final walls = wallIds();
+    final bends = bendIds();
+    final bendRadius = useMaterialRadius ? graph.material.defaultRadius(angle.value) : radius.value;
+    final scale = reliefSizing == ThicknessRatio ? graph.thickness() : 1.0;
     for (slot in 0...selected.length) {
-      var selection = selected[slot];
-      var attachment = selection.resolve(graph);
+      final selection = selected[slot];
+      final attachment = selection.resolve(graph);
       graph = SheetFlange.add(graph,
         selection.wall,
         attachment,

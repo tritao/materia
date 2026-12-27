@@ -40,7 +40,7 @@ class ProjectAssemblyController {
       definition:Null<AssemblyDefinition>):Void {
     target.extrusionTargetProvider = session.extrusionTarget;
     if (definition == null) return;
-    var ids:Array<String> = [];
+    final ids:Array<String> = [];
     for (occurrence in definition.occurrences) ids.push(session.assemblySceneId(occurrence.id));
     target.configureAssemblyOccurrences(ids,
       id -> assemblyPropertiesForOccurrence(session, id),
@@ -58,7 +58,7 @@ class ProjectAssemblyController {
       ?generated:AssemblyDefinition,
       ?mateProblem:String):Void {
     session.assemblyOccurrenceIds.clear();
-    session.assemblyFaceDescriptors = faceDescriptors ?? new Map();
+    session.assemblyFaceDescriptors = faceDescriptors ?? Map();
     session.assemblyDefinitionRevision++;
     session.setAssemblyMates(mates ?? ProjectAssemblyMates.empty());
     session.generatedAssemblyDefinition = generated ?? definition;
@@ -77,7 +77,7 @@ class ProjectAssemblyController {
       return;
     }
     // Without a saved choice, the joints the definition's driven inputs leave dependent; a saved list overrides.
-    var dependencies = dependentJointIds ?? state.dependentJoints();
+    final dependencies = dependentJointIds ?? state.dependentJoints();
     validateAssemblyDependentJoints(definition, dependencies);
     for (id in dependencies) session.assemblyDependentJoints.set(id, true);
     for (occurrence in definition.occurrences) {
@@ -105,7 +105,7 @@ class ProjectAssemblyController {
     if (generated == null || overlay.isEmpty()) return {definition: generated, overlay: overlay, problem: null};
     var framed = overlay, problem:Null<String> = null;
     try framed = overlay.reframe(generated,
-      descriptors ?? new Map()) catch (error:Exception) problem = describeMateError(error);
+      descriptors ?? Map()) catch (error:Exception) problem = describeMateError(error);
     try return {definition: framed.effective(generated),
       overlay: framed, problem: problem} catch (error:Exception) return {
         definition: generated,
@@ -119,10 +119,10 @@ class ProjectAssemblyController {
 
   /** Places the parts by the mates after a (re)build (not an edit: it follows the source). */
   static function layMates(session:ProjectDocumentSession, state:AssemblyState):Void {
-    var generated = session.generatedAssemblyDefinition;
+    final generated = session.generatedAssemblyDefinition;
     if (generated == null) return;
     try {
-      var solved = session.assemblyMates.solve(generated, state.record());
+      final solved = session.assemblyMates.solve(generated, state.record());
       session.setAssemblyMateResult(solved.result);
       if (solved.result.converged) applyAssemblyStateRecord(session, solved.state);
     } catch (error:Exception) {
@@ -135,13 +135,15 @@ class ProjectAssemblyController {
    * no assembly or the part is not a root occurrence. Cached until the assembly next changes.
    */
   public static function assemblyMateJoint(session:ProjectDocumentSession, sceneId:String):Null<AssemblyMateJoint> {
-    var definition = session.projectAssemblyDefinition, state = session.assemblyRuntime;
+    final definition = session.projectAssemblyDefinition;
+    final state = session.assemblyRuntime;
     if (definition == null || state == null || session.assemblyMates.mates.length == 0) return null;
-    var key = sceneId + "@" + session.assemblyRevision;
-    var cached = session.mateJointCache;
+    final key = sceneId + "@" + session.assemblyRevision;
+    final cached = session.mateJointCache;
     if (cached != null && cached.key == key) return cached.joint;
-    var occurrence:Null<AssemblyComponentOccurrence> = try mateOccurrence(definition, sceneId) catch (_:Exception) null;
-    var joint:Null<AssemblyMateJoint> = occurrence == null ? null : try AssemblyMateJoints.infer(definition,
+    final occurrence:Null<AssemblyComponentOccurrence> = try mateOccurrence(definition,
+      sceneId) catch (_:Exception) null;
+    final joint:Null<AssemblyMateJoint> = occurrence == null ? null : try AssemblyMateJoints.infer(definition,
       state.record(), occurrence.id) catch (_:Exception) null;
     session.mateJointCache = joint == null ? null : {key: key, joint: joint};
     return joint;
@@ -153,43 +155,44 @@ class ProjectAssemblyController {
    * and from then on moves, drags and simulates on the joint.
    */
   public static function convertMatesToJoint(session:ProjectDocumentSession, sceneId:String):String {
-    var definition = requireMateDefinition(session),
-      state = session.assemblyRuntime,
-      generated = session.generatedAssemblyDefinition;
+    final definition = requireMateDefinition(session);
+    final state = session.assemblyRuntime;
+    final generated = session.generatedAssemblyDefinition;
     if (state == null || generated == null) throw "This project has no editable assembly state";
-    var occurrence = mateOccurrence(definition, sceneId);
-    var before = state.record();
-    var inferred = AssemblyMateJoints.infer(definition, before, occurrence.id);
+    final occurrence = mateOccurrence(definition, sceneId);
+    final before = state.record();
+    final inferred = AssemblyMateJoints.infer(definition, before, occurrence.id);
     if (inferred.type == null) throw 'The mates of "${occurrence.id}" make no joint: ${inferred.reason}';
-    var jointId = freshJointId(definition, "joint-" + occurrence.id);
-    var conversion = AssemblyMateJoints.convert(definition, before, inferred, jointId);
-    var after = session.assemblyMates.withJoint(conversion), afterDefinition = after.effective(generated);
-    var coordinates = [for (coordinate in before.jointCoordinates) {
+    final jointId = freshJointId(definition, "joint-" + occurrence.id);
+    final conversion = AssemblyMateJoints.convert(definition, before, inferred, jointId);
+    final after = session.assemblyMates.withJoint(conversion);
+    final afterDefinition = after.effective(generated);
+    final coordinates = [for (coordinate in before.jointCoordinates) {
       joint: coordinate.joint, value: coordinate.value
     }];
     coordinates.push({joint: jointId, value: 0.0});
-    var afterState:AssemblyStateRecord = {
+    final afterState:AssemblyStateRecord = {
       schemaVersion: before.schemaVersion,
       definition: before.definition,
       jointCoordinates: coordinates,
       rootPoses: [for (root in before.rootPoses) if (root.occurrence != occurrence.id) root]
     };
     AssemblyDefinitionCodec.validateState(afterDefinition, afterState);
-    var overlayBefore = session.assemblyMates,
-      definitionBefore = definition,
-      initialBefore = session.initialAssemblyState;
-    var authoredBefore = initialBefore ?? before;
-    var initialCoordinates = [for (coordinate in authoredBefore.jointCoordinates) {
+    final overlayBefore = session.assemblyMates;
+    final definitionBefore = definition;
+    final initialBefore = session.initialAssemblyState;
+    final authoredBefore = initialBefore ?? before;
+    final initialCoordinates = [for (coordinate in authoredBefore.jointCoordinates) {
       joint: coordinate.joint, value: coordinate.value
     }];
     initialCoordinates.push({joint: jointId, value: 0.0});
-    var initialAfter:AssemblyStateRecord = {
+    final initialAfter:AssemblyStateRecord = {
       schemaVersion: before.schemaVersion,
       definition: before.definition,
       jointCoordinates: initialCoordinates,
       rootPoses: [for (root in authoredBefore.rootPoses) if (root.occurrence != occurrence.id) root]
     };
-    session.document.apply(new EditOperation("Make the mates of " + occurrence.id + " a joint",
+    session.document.apply(EditOperation("Make the mates of " + occurrence.id + " a joint",
       () -> setAssemblyStructure(session, after, afterDefinition, afterState, initialAfter),
       () -> setAssemblyStructure(session, overlayBefore, definitionBefore, before, initialBefore)));
     return jointId;
@@ -207,7 +210,7 @@ class ProjectAssemblyController {
     session.setAssemblyMateProblem(null);
     session.setProjectAssemblyDefinition(definition);
     applyAssemblyStateRecord(session, state);
-    var generated = session.generatedAssemblyDefinition;
+    final generated = session.generatedAssemblyDefinition;
     session.setAssemblyMateResult((overlay.mates.length == 0
       || generated == null) ? null : overlay.solve(generated, state).result);
     session.scene.refreshAssemblyProperties();
@@ -215,7 +218,7 @@ class ProjectAssemblyController {
   }
 
   static function freshJointId(definition:AssemblyDefinition, base:String):String {
-    var taken = new Map<String, Bool>();
+    final taken = Map<String, Bool>();
     for (joint in definition.joints) taken.set(joint.id, true);
     if (definition.mates != null) {
       for (mate in definition.mates) taken.set(mate.id, true);
@@ -239,16 +242,17 @@ class ProjectAssemblyController {
       second:String,
       secondFace:Int,
       ?value:Float):String {
-    var definition = requireMateDefinition(session);
-    var firstOccurrence = mateOccurrence(definition, first), secondOccurrence = mateOccurrence(definition, second);
+    final definition = requireMateDefinition(session);
+    final firstOccurrence = mateOccurrence(definition, first);
+    final secondOccurrence = mateOccurrence(definition, second);
     function reserved(component:String):Array<String> {
       final part = definition.definitions.find(item -> item.id == component);
       return part == null ? [] : [for (connector in part.connectors) connector.name];
     }
-    var firstSide = session.assemblyMates.faceConnector(firstOccurrence.definition,
+    final firstSide = session.assemblyMates.faceConnector(firstOccurrence.definition,
       firstFace,
       session.assemblyFaceDescriptors.get(firstOccurrence.definition), reserved(firstOccurrence.definition));
-    var secondSide = firstSide.overlay.faceConnector(secondOccurrence.definition,
+    final secondSide = firstSide.overlay.faceConnector(secondOccurrence.definition,
       secondFace,
       session.assemblyFaceDescriptors.get(secondOccurrence.definition), reserved(secondOccurrence.definition));
     return addMateTo(session,
@@ -269,7 +273,7 @@ class ProjectAssemblyController {
       second:String,
       secondConnector:String,
       ?value:Float):String {
-    var definition = requireMateDefinition(session);
+    final definition = requireMateDefinition(session);
     return addMateTo(session,
       session.assemblyMates,
       kind,
@@ -283,12 +287,14 @@ class ProjectAssemblyController {
   /** Removes mate `id` (and the face connectors only it named), as one undoable edit; the parts stay where they are. */
   public static function removeAssemblyMate(session:ProjectDocumentSession, id:String):Bool {
     requireMateDefinition(session);
-    var state = session.assemblyRuntime, generated = session.generatedAssemblyDefinition;
-    var before = session.assemblyMates, after = session.assemblyMates.withoutMate(id);
-    var beforeResult = session.assemblyMateResult;
-    var afterResult = after.mates.length == 0 || state == null || generated == null ? null : after.solve(generated,
+    final state = session.assemblyRuntime;
+    final generated = session.generatedAssemblyDefinition;
+    final before = session.assemblyMates;
+    final after = session.assemblyMates.withoutMate(id);
+    final beforeResult = session.assemblyMateResult;
+    final afterResult = after.mates.length == 0 || state == null || generated == null ? null : after.solve(generated,
       state.record()).result;
-    return session.document.apply(new EditOperation("Remove mate " + id,
+    return session.document.apply(EditOperation("Remove mate " + id,
       () -> setMates(session, after, afterResult, null),
       () -> setMates(session, before, beforeResult, null)));
   }
@@ -297,9 +303,10 @@ class ProjectAssemblyController {
   public static function assemblyFaceFeature(session:ProjectDocumentSession,
       sceneId:String,
       faceIndex:Int):Null<cadkit.parametric.GeometricConnectors.GeometricFeatureKind> {
-    var definition = session.projectAssemblyDefinition;
+    final definition = session.projectAssemblyDefinition;
     if (definition == null) return null;
-    var occurrence:Null<AssemblyComponentOccurrence> = try mateOccurrence(definition, sceneId) catch (_:Exception) null;
+    final occurrence:Null<AssemblyComponentOccurrence> = try mateOccurrence(definition,
+      sceneId) catch (_:Exception) null;
     if (occurrence == null) return null;
     return ProjectAssemblyMates.describedFeature(session.assemblyFaceDescriptors.get(occurrence.definition), faceIndex);
   }
@@ -313,24 +320,24 @@ class ProjectAssemblyController {
 
   /** Whether the mates still let part `sceneId` move (see `AssemblyMateSolveResult.movable`). */
   public static function assemblyPartStillFree(session:ProjectDocumentSession, sceneId:String):Bool {
-    var result = session.assemblyMateResult;
-    var occurrence = session.assemblyOccurrenceId(sceneId);
+    final result = session.assemblyMateResult;
+    final occurrence = session.assemblyOccurrenceId(sceneId);
     return result != null && occurrence != null && result.movable.contains(occurrence);
   }
 
   /** A one-line account of the mates for the status bar, or null when there are none. */
   public static function assemblyMateStatus(session:ProjectDocumentSession):Null<String> {
-    var problem = session.assemblyMateProblem;
+    final problem = session.assemblyMateProblem;
     if (problem != null) return "Mates: " + problem;
-    var result = session.assemblyMateResult;
+    final result = session.assemblyMateResult;
     if (result == null) return null;
-    var report = result.report;
+    final report = result.report;
     if (!result.converged) {
-      var conflicting = report.conflictingOwners();
+      final conflicting = report.conflictingOwners();
       return conflicting.length > 0 ? "Mates conflict: " + conflicting.join(", ") : "Mates: " + result.message;
     }
-    var redundant = result.implied;
-    var free = report.degreesOfFreedom == 0 ? "fully placed" : report.degreesOfFreedom
+    final redundant = result.implied;
+    final free = report.degreesOfFreedom == 0 ? "fully placed" : report.degreesOfFreedom
       + " degrees of freedom free" + (result.movable.length > 0 ? " (" + result.movable.join(", ") + ")" : "");
     return "Mates: " + free + (redundant.length
       > 0 ? "; redundant: " + redundant.join(", ") : "") + (result.degenerate ? " (singular placement)" : "");
@@ -345,16 +352,16 @@ class ProjectAssemblyController {
       secondConnector:String,
       value:Null<Float>):String {
     _ = requireMateDefinition(session);
-    var state = session.assemblyRuntime;
+    final state = session.assemblyRuntime;
     if (state == null) throw "This project has no editable assembly state";
-    var mate:AssemblyMate = value == null ? {
+    final mate:AssemblyMate = value == null ? {
       id: overlay.freshId(kind + "-"),
       kind: kind,
       first: first,
       firstConnector: firstConnector,
       second: second,
       secondConnector: secondConnector,
-      axis: new AssemblyVector(0, 0, 1)
+      axis: AssemblyVector(0, 0, 1)
     } : {
       id: overlay.freshId(kind + "-"),
       kind: kind,
@@ -362,20 +369,21 @@ class ProjectAssemblyController {
       firstConnector: firstConnector,
       second: second,
       secondConnector: secondConnector,
-      axis: new AssemblyVector(0, 0, 1),
+      axis: AssemblyVector(0, 0, 1),
       value: value
     };
-    var after = overlay.withMate(mate), generated = session.generatedAssemblyDefinition;
+    final after = overlay.withMate(mate);
+    final generated = session.generatedAssemblyDefinition;
     if (generated == null) throw "This project has no assembly to mate";
-    var solved = after.solve(generated, state.record());
-    var before = session.assemblyMates,
-      beforeResult = session.assemblyMateResult,
-      beforeState = state.record(),
-      initialBefore = session.initialAssemblyState;
-    var afterState = solved.result.converged ? solved.state : beforeState;
-    var initialSolved = after.solve(generated, initialBefore ?? beforeState);
-    var initialAfter = initialSolved.result.converged ? initialSolved.state : initialBefore;
-    session.document.apply(new EditOperation("Add " + kind + " mate", () -> {
+    final solved = after.solve(generated, state.record());
+    final before = session.assemblyMates;
+    final beforeResult = session.assemblyMateResult;
+    final beforeState = state.record();
+    final initialBefore = session.initialAssemblyState;
+    final afterState = solved.result.converged ? solved.state : beforeState;
+    final initialSolved = after.solve(generated, initialBefore ?? beforeState);
+    final initialAfter = initialSolved.result.converged ? initialSolved.state : initialBefore;
+    session.document.apply(EditOperation("Add " + kind + " mate", () -> {
       setMates(session, after, solved.result, afterState);
       session.initialAssemblyState = initialAfter;
     }, () -> {
@@ -392,7 +400,8 @@ class ProjectAssemblyController {
     session.setAssemblyMates(overlay);
     session.setAssemblyMateResult(result);
     session.setAssemblyMateProblem(null);
-    var generated = session.generatedAssemblyDefinition, runtime = session.assemblyRuntime;
+    final generated = session.generatedAssemblyDefinition;
+    final runtime = session.assemblyRuntime;
     if (generated != null) session.setProjectAssemblyDefinition(overlay.effective(generated));
     if (state != null) applyAssemblyStateRecord(session, state);
     else if (runtime != null) applyAssemblyStateRecord(session, runtime.record());
@@ -400,14 +409,14 @@ class ProjectAssemblyController {
   }
 
   static function requireMateDefinition(session:ProjectDocumentSession):AssemblyDefinition {
-    var definition = session.projectAssemblyDefinition;
+    final definition = session.projectAssemblyDefinition;
     if (definition == null || session.assemblyRuntime == null) throw "This project has no assembly to mate";
     return definition;
   }
 
   /** The root occurrence a scene id names; parts inside nested assemblies cannot be mated yet. */
   static function mateOccurrence(definition:AssemblyDefinition, sceneId:String):AssemblyComponentOccurrence {
-    var id = app.editor.viewport.ViewportPresentation.occurrenceId(sceneId);
+    final id = app.editor.viewport.ViewportPresentation.occurrenceId(sceneId);
     for (occurrence in definition.occurrences) {
       if (occurrence.id == id) {
         if (occurrence.assembly != null) throw 'Mate a part inside "$id", not the sub-assembly itself';
@@ -420,20 +429,21 @@ class ProjectAssemblyController {
   public static function assemblyPropertiesForOccurrence(session:ProjectDocumentSession,
       sceneId:String):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
-    var wholeFrame = session.extrusionFrameSettings();
-    var recipe = session.recipeDocument;
-    var occurrenceId = session.assemblyOccurrenceId(sceneId);
+    final wholeFrame = session.extrusionFrameSettings();
+    final recipe = session.recipeDocument;
+    final occurrenceId = session.assemblyOccurrenceId(sceneId);
     if (wholeFrame != null) result = app.editor.extrusion.ExtrusionFrameEditing.properties(session);
     else if (recipe != null && occurrenceId != null) {
       for (element in recipe.allElements()) {
-        var identity = element.property("machinekit.occurrence");
+        final identity = element.property("machinekit.occurrence");
         if (!(element is InstanceElement) || identity == null || identity.value != occurrenceId) continue;
         result = result.concat(BimInspectorDescriptors.forInstanceInputs(element,
           (label, change, undo) -> session.applyRecipeEdit(label, change)));
         break;
       }
     }
-    var definition = session.projectAssemblyDefinition, centers = session.assemblyLocalCentersByDefinition;
+    final definition = session.projectAssemblyDefinition;
+    final centers = session.assemblyLocalCentersByDefinition;
     if (definition == null || session.assemblyRuntime == null || centers == null
       || occurrenceId == null) {
       return result;
@@ -472,11 +482,11 @@ class ProjectAssemblyController {
 
   /** A mate on the selected part, as a checked box: clearing it removes the mate (one undoable edit). */
   static function assemblyMateProperty(session:ProjectDocumentSession, mate:AssemblyMate):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {category = "Mates", recordHistory = false};
-    var label = mate.kind
+    final options = PropertyDescriptorOptions {category = "Mates", recordHistory = false};
+    final label = mate.kind
       + ": " + mate.first + "." + mate.firstConnector + " ↔ " + mate.second + "." + mate.secondConnector;
-    var id = mate.id;
-    return new PropertyDescriptor("assembly-mate:" + id, label, PropertyType.Bool, () -> {
+    final id = mate.id;
+    return PropertyDescriptor("assembly-mate:" + id, label, PropertyType.Bool, () -> {
       for (current in session.assemblyMates.mates) {
         if (current.id == id) return PropertyValue.Bool(true);
       }
@@ -490,8 +500,8 @@ class ProjectAssemblyController {
   }
 
   static function assemblyDependentProperty(session:ProjectDocumentSession, jointId:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {category = "Assembly", recordHistory = false};
-    return new PropertyDescriptor("assembly-dependent:" + jointId, "Solved by closures",
+    final options = PropertyDescriptorOptions {category = "Assembly", recordHistory = false};
+    return PropertyDescriptor("assembly-dependent:" + jointId, "Solved by closures",
       PropertyType.Bool, () -> PropertyValue.Bool(session.assemblyDependentJoints.exists(jointId)), (_,
       value) -> switch (value) {
         case PropertyValue.Bool(dependent):
@@ -504,7 +514,7 @@ class ProjectAssemblyController {
   static function assemblyJointProperty(session:ProjectDocumentSession,
       jointId:String,
       type:AssemblyJointType, limits:AssemblyJointLimits, factor:Float):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {category = "Assembly", unit = type == AssemblyJointType.Prismatic
+    final options = PropertyDescriptorOptions {category = "Assembly", unit = type == AssemblyJointType.Prismatic
       ? "m" : "rad", step = type == AssemblyJointType.Prismatic ? Math.max(0.0001, factor) : 0.01,
       minimum = limits.lower == null ? null : limits.lower * factor,
       maximum = limits.upper == null ? null : limits.upper * factor,
@@ -518,12 +528,12 @@ class ProjectAssemblyController {
           "Joint coordinate must be finite";
       }
     };
-    return new PropertyDescriptor("assembly-joint:" + jointId, jointId, PropertyType.Float, () -> {
-      var state = session.assemblyRuntime;
+    return PropertyDescriptor("assembly-joint:" + jointId, jointId, PropertyType.Float, () -> {
+      final state = session.assemblyRuntime;
       if (state == null) throw "Assembly state is no longer available";
       return PropertyValue.Float(state.joint(jointId) * factor);
     }, (_, value) -> {
-      var number:Float = switch (value) {
+      final number:Float = switch (value) {
         case PropertyValue.Float(next):
           next;
         case PropertyValue.Int(next):
@@ -538,15 +548,15 @@ class ProjectAssemblyController {
   /** Change a tree-joint coordinate as one undoable editor operation. */
   public static function setAssemblyJointCoordinate(session:ProjectDocumentSession,
       jointId:String, value:Float):Bool {
-    var state = session.assemblyRuntime;
+    final state = session.assemblyRuntime;
     if (state == null) throw "This project has no editable assembly state";
     if (session.assemblyDependentJoints.exists(jointId))
       throw 'Joint "$jointId" is solved from assembly closures and cannot be driven directly';
     if (!Math.isFinite(value)) throw "Joint coordinate must be finite";
-    var before = state.record();
-    var after = evaluateAssemblyJointCoordinate(session, before, jointId, value);
+    final before = state.record();
+    final after = evaluateAssemblyJointCoordinate(session, before, jointId, value);
     if (sameAssemblyState(before, after)) return false;
-    return session.document.apply(new EditOperation("Set joint " + jointId,
+    return session.document.apply(EditOperation("Set joint " + jointId,
       () -> applyAssemblyStateRecord(session, after),
       () -> applyAssemblyStateRecord(session, before),
       null,
@@ -558,18 +568,19 @@ class ProjectAssemblyController {
 
   /** Persist the displayed pose only through this explicit, undoable design edit. */
   public static function saveCurrentPoseAsInitial(session:ProjectDocumentSession):Bool {
-    var runtime = session.assemblyRuntime;
+    final runtime = session.assemblyRuntime;
     if (runtime == null) throw "This project has no assembly pose";
-    var before = session.initialAssemblyState, after = runtime.record();
+    final before = session.initialAssemblyState;
+    final after = runtime.record();
     if (before != null && sameAssemblyState(before, after)) return false;
-    return session.document.apply(new EditOperation("Save current pose as initial",
+    return session.document.apply(EditOperation("Save current pose as initial",
       () -> session.initialAssemblyState = after,
       () -> session.initialAssemblyState = before));
   }
 
   public static function initialJointCoordinate(session:ProjectDocumentSession,
       id:String, fallback:Float):Float {
-    var state = session.initialAssemblyState;
+    final state = session.initialAssemblyState;
     if (state != null) {
       for (joint in state.jointCoordinates) {
         if (joint.joint == id) return joint.value;
@@ -579,13 +590,13 @@ class ProjectAssemblyController {
   }
 
   public static function beginAssemblyJointEdit(session:ProjectDocumentSession, jointId:String):ProjectJointEdit {
-    var state = session.assemblyRuntime;
+    final state = session.assemblyRuntime;
     if (state == null) throw "This project has no editable assembly state";
     if (session.assemblyDependentJoints.exists(jointId)) throw "This joint is solved by closures";
-    var before = state.record();
+    final before = state.record();
     // Validate the coordinate and reject coupling targets before starting the gesture.
     evaluateAssemblyJointCoordinate(session, before, jointId, state.joint(jointId));
-    return new ProjectJointEdit(session, jointId, before);
+    return ProjectJointEdit(session, jointId, before);
   }
 
   public static function previewJointEdit(session:ProjectDocumentSession,
@@ -599,7 +610,8 @@ class ProjectAssemblyController {
    */
   public static function applyLiveJogs(session:ProjectDocumentSession,
       jogs:Array<materia.project.LiveDisplay.LiveJog>):Void {
-    var runtime = session.assemblyRuntime, definition = session.projectAssemblyDefinition;
+    final runtime = session.assemblyRuntime;
+    final definition = session.projectAssemblyDefinition;
     if (runtime == null || definition == null) return;
     for (jog in jogs) {
       var found:Null<KinematicJoint> = null;
@@ -607,7 +619,7 @@ class ProjectAssemblyController {
         if (joint.id == jog.joint) found = joint;
       }
       if (found == null || found.role != Tree || session.assemblyDependentJoints.exists(jog.joint)) continue;
-      var factor = found.type == Prismatic ? session.assemblyUnitMetres() * 1000 : 180 / Math.PI;
+      final factor = found.type == Prismatic ? session.assemblyUnitMetres() * 1000 : 180 / Math.PI;
       var next = runtime.joint(jog.joint) + jog.delta / factor;
       if (found.limits.lower != null) next = Math.max(next, found.limits.lower);
       if (found.limits.upper != null) next = Math.min(next, found.limits.upper);
@@ -618,11 +630,11 @@ class ProjectAssemblyController {
   /** A separate kinematic state for procedure display; the live runtime is never edited. */
   public static function presentationJointPoses(session:ProjectDocumentSession,
       overrides:Map<String, Float>):Map<String, AssemblyFrame> {
-    var runtime = session.assemblyRuntime;
+    final runtime = session.assemblyRuntime;
     if (runtime == null) throw "Procedure requires an assembly runtime";
-    var display = AssemblyState.fromModel(runtime.model, runtime.record());
+    final display = AssemblyState.fromModel(runtime.model, runtime.record());
     for (id => value in overrides) display.setJoint(id, value);
-    var poses = new Map<String, AssemblyFrame>();
+    final poses = Map<String, AssemblyFrame>();
     for (part in display.definition.occurrences) poses.set(part.id, display.worldPose(part.id));
     return poses;
   }
@@ -630,13 +642,13 @@ class ProjectAssemblyController {
   /** Authored procedures cannot claim planner evidence. Generated originals remain read-only. */
   public static function savePresentationProcedure(session:ProjectDocumentSession,
       procedure:materia.presentation.AssemblyPresentation.Procedure):Void {
-    var definition = session.projectAssemblyDefinition;
+    final definition = session.projectAssemblyDefinition;
     if (definition == null) throw "Procedure authoring requires an assembly";
-    var prior = session.authoredPresentation;
-    var next:AuthoredPresentation = prior
+    final prior = session.authoredPresentation;
+    final next:AuthoredPresentation = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copied = PresentationCopies.procedure(procedure);
-    var copy:materia.presentation.AssemblyPresentation.Procedure = {
+    final copied = PresentationCopies.procedure(procedure);
+    final copy:materia.presentation.AssemblyPresentation.Procedure = {
       id: copied.id,
       label: copied.label,
       kind: copied.kind,
@@ -652,9 +664,9 @@ class ProjectAssemblyController {
       }
     }
     if (!found) next.procedures.push(copy);
-    var merged = PresentationEdits.merge(definition, session.generatedPresentation, next),
-      previous = session.presentation;
-    session.document.apply(new EditOperation("Save procedure " + copy.label, () -> {
+    final merged = PresentationEdits.merge(definition, session.generatedPresentation, next);
+    final previous = session.presentation;
+    session.document.apply(EditOperation("Save procedure " + copy.label, () -> {
       session.authoredPresentation = next;
       session.setPresentation(merged);
     }, () -> {
@@ -666,20 +678,20 @@ class ProjectAssemblyController {
   /** Replace an occurrence's generated offset with an undoable authored display offset. */
   public static function savePresentationOffset(session:ProjectDocumentSession,
       offset:materia.presentation.AssemblyPresentation.ExplodeOffset):Void {
-    var definition = session.projectAssemblyDefinition;
+    final definition = session.projectAssemblyDefinition;
     if (definition == null) throw "Offset authoring requires an assembly";
-    var prior = session.authoredPresentation;
+    final prior = session.authoredPresentation;
     var next = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copied = PresentationCopies.explodeOffset(offset);
-    var copy:materia.presentation.AssemblyPresentation.ExplodeOffset = {
+    final copied = PresentationCopies.explodeOffset(offset);
+    final copy:materia.presentation.AssemblyPresentation.ExplodeOffset = {
       select: copied.select,
       direction: copied.direction,
       distance: copied.distance,
       stage: copied.stage,
       source: Authored
     };
-    var nextExplode = [for (item in next.explode) if (item.select.occurrence != copy.select.occurrence
+    final nextExplode = [for (item in next.explode) if (item.select.occurrence != copy.select.occurrence
       || item.select.subtree != copy.select.subtree) item];
     nextExplode.push(copy);
     next = {
@@ -689,9 +701,9 @@ class ProjectAssemblyController {
       explode: nextExplode,
       procedures: next.procedures
     };
-    var merged = PresentationEdits.merge(definition, session.generatedPresentation, next),
-      previous = session.presentation;
-    session.document.apply(new EditOperation("Edit explode offset " + copy.select.occurrence, () -> {
+    final merged = PresentationEdits.merge(definition, session.generatedPresentation, next);
+    final previous = session.presentation;
+    session.document.apply(EditOperation("Edit explode offset " + copy.select.occurrence, () -> {
       session.authoredPresentation = next;
       session.setPresentation(merged);
     }, () -> {
@@ -702,12 +714,12 @@ class ProjectAssemblyController {
 
   /** Save or update an authored view as one undoable display-only edit. */
   public static function savePresentationView(session:ProjectDocumentSession, view:PresentationView):Void {
-    var definition = session.projectAssemblyDefinition;
+    final definition = session.projectAssemblyDefinition;
     if (definition == null) throw "View authoring requires a generated assembly";
-    var prior = session.authoredPresentation;
-    var next:AuthoredPresentation = prior
+    final prior = session.authoredPresentation;
+    final next:AuthoredPresentation = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copy:PresentationView = PresentationCopies.view(view);
+    final copy:PresentationView = PresentationCopies.view(view);
     copy.source = Authored;
     var found = false;
     for (index in 0...next.views.length) {
@@ -717,9 +729,9 @@ class ProjectAssemblyController {
       }
     }
     if (!found) next.views.push(copy);
-    var merged = PresentationEdits.merge(definition, session.generatedPresentation, next);
-    var previous = session.presentation;
-    session.document.apply(new EditOperation("Save presentation view " + copy.label, () -> {
+    final merged = PresentationEdits.merge(definition, session.generatedPresentation, next);
+    final previous = session.presentation;
+    session.document.apply(EditOperation("Save presentation view " + copy.label, () -> {
       session.authoredPresentation = next;
       session.setPresentation(merged);
     }, () -> {
@@ -733,11 +745,12 @@ class ProjectAssemblyController {
    * machine somewhere else, which the editor follows rather than edits. Joints the assembly does not have are refused.
    */
   public static function previewAssemblyJoints(session:ProjectDocumentSession, values:Map<String, Float>):Void {
-    var state = session.assemblyRuntime, definition = session.projectAssemblyDefinition;
+    final state = session.assemblyRuntime;
+    final definition = session.projectAssemblyDefinition;
     if (state == null || definition == null) throw "This project has no assembly state to show";
-    var candidate = new AssemblyState(definition, state.record());
+    final candidate = AssemblyState(definition, state.record());
     for (id => entry in values) {
-      var value = entry;
+      final value = entry;
       if (!Math.isFinite(value)) throw 'Joint "$id" has no finite coordinate to show';
       candidate.setJoint(id, value);
     }
@@ -751,14 +764,14 @@ class ProjectAssemblyController {
    */
   public static function beginAssemblyDrag(session:ProjectDocumentSession,
       sceneId:String, worldPoint:Array<Float>):Null<SceneAssemblyDrag> {
-    var state = session.assemblyRuntime;
-    var definition = session.projectAssemblyDefinition;
-    var occurrence = session.assemblyOccurrenceId(sceneId);
+    final state = session.assemblyRuntime;
+    final definition = session.projectAssemblyDefinition;
+    final occurrence = session.assemblyOccurrenceId(sceneId);
     if (state == null || definition == null || occurrence == null) return null;
     if (worldPoint == null || worldPoint.length != 3) throw "Assembly drag needs a world point";
-    var unit = session.assemblyMetresPerUnit;
-    var pose = state.worldPose(occurrence);
-    var local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(pose),
+    final unit = session.assemblyMetresPerUnit;
+    final pose = state.worldPose(occurrence);
+    final local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(pose),
       worldPoint[0] / unit,
       worldPoint[1] / unit,
       worldPoint[2] / unit);
@@ -769,26 +782,27 @@ class ProjectAssemblyController {
     }
     if (mated) {
       // The runtime definition already has the mates overlay laid over it.
-      var before = state.record();
-      var mateDrag:Null<AssemblyMateDrag> = try new AssemblyMateDrag(definition,
+      final before = state.record();
+      final mateDrag:Null<AssemblyMateDrag> = try AssemblyMateDrag(definition,
         before,
         occurrence,
-        new spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Exception) null;
+        spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Exception) null;
       if (mateDrag != null) return ProjectAssemblyDrag.mates(session, mateDrag, before, unit);
     }
-    var drag:Null<AssemblyDrag> = try new AssemblyDrag(state,
+    final drag:Null<AssemblyDrag> = try AssemblyDrag(state,
       occurrence,
       null,
       assemblyDependentJointIds(session),
       false,
-      new spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Exception) null;
+      spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Exception) null;
     if (drag == null) return null;
     return ProjectAssemblyDrag.joints(session, drag, state.record(), unit);
   }
 
   /** Whether the assembly is still the one seen now: false after any edit, undo, refresh or load. */
   public static function assemblyRevisionCheck(session:ProjectDocumentSession):() -> Bool {
-    final loaded = session.generation, revision = session.assemblyRevision;
+    final loaded = session.generation;
+    final revision = session.assemblyRevision;
     return () -> session.generation == loaded && session.assemblyRevision == revision;
   }
 
@@ -796,7 +810,7 @@ class ProjectAssemblyController {
   public static function discardAssemblyPreview(session:ProjectDocumentSession):Void {
     session.assemblyDragPreview = null;
     if (session.suspendedAssembly != null) return;
-    var state = session.projectAssemblyState;
+    final state = session.projectAssemblyState;
     if (state != null && session.assemblyLocalCentersByDefinition != null) applyAssemblyStateRecord(session, state);
   }
 
@@ -807,21 +821,21 @@ class ProjectAssemblyController {
   public static function previewAssemblyDrag(session:ProjectDocumentSession,
       record:AssemblyStateRecord,
       poseOf:(String) -> AssemblyFrame):Void {
-    var definition = session.projectAssemblyDefinition;
-    var centers = session.assemblyLocalCentersByDefinition;
+    final definition = session.projectAssemblyDefinition;
+    final centers = session.assemblyLocalCentersByDefinition;
     if (definition == null || centers == null
       || session.suspendedAssembly != null) {
       throw "Assembly placement data is unavailable";
     }
-    var transforms:Array<{id:String, x:Float, y:Float, z:Float, rotation:Array<Float>}> = [];
+    final transforms:Array<{id:String, x:Float, y:Float, z:Float, rotation:Array<Float>}> = [];
     for (occurrence in definition.occurrences) {
-      var center = centers.get(occurrence.definition);
+      final center = centers.get(occurrence.definition);
       if (center == null
         || center.length != 3) {
         throw 'Assembly component "${occurrence.definition}" has no local preview center';
       }
-      var pose = poseOf(occurrence.id);
-      var world = AssemblyFrames.transformPoint(pose, center[0], center[1], center[2]);
+      final pose = poseOf(occurrence.id);
+      final world = AssemblyFrames.transformPoint(pose, center[0], center[1], center[2]);
       transforms.push({
         id: session.assemblySceneId(occurrence.id),
         x: world.x * session.assemblyMetresPerUnit,
@@ -846,7 +860,7 @@ class ProjectAssemblyController {
     }
     final committedAfter = after;
     applyAssemblyStateRecord(session, committedAfter);
-    session.document.record(new EditOperation(label,
+    session.document.record(EditOperation(label,
       () -> applyAssemblyStateRecord(session, committedAfter),
       () -> applyAssemblyStateRecord(session, before),
       null,
@@ -859,9 +873,9 @@ class ProjectAssemblyController {
 
   /** `state` with each spring-loaded joint (a momentary button) back at its rest position. */
   static function springsReleased(session:ProjectDocumentSession, state:AssemblyStateRecord):AssemblyStateRecord {
-    var definition = session.projectAssemblyDefinition;
+    final definition = session.projectAssemblyDefinition;
     if (definition == null) return state;
-    var rests:Map<String, Float> = [];
+    final rests:Map<String, Float> = [];
     for (joint in definition.joints) {
       if (joint.limits.rest != null) rests.set(joint.id, joint.limits.rest);
     }
@@ -884,15 +898,15 @@ class ProjectAssemblyController {
       || session.assemblyRuntime == null) {
       throw "This project has no editable assembly definition";
     }
-    var wasDependent = session.assemblyDependentJoints.exists(jointId);
+    final wasDependent = session.assemblyDependentJoints.exists(jointId);
     if (wasDependent == dependent) return false;
-    var beforeIds = assemblyDependentJointIds(session);
-    var afterIds = beforeIds.copy();
+    final beforeIds = assemblyDependentJointIds(session);
+    final afterIds = beforeIds.copy();
     if (dependent) afterIds.push(jointId);
     else afterIds.remove(jointId);
     validateAssemblyDependentJoints(session.projectAssemblyDefinition, afterIds);
-    var label = dependent ? "Make joint " + jointId + " dependent" : "Make joint " + jointId + " driven";
-    return session.document.apply(new EditOperation(label,
+    final label = dependent ? "Make joint " + jointId + " dependent" : "Make joint " + jointId + " driven";
+    return session.document.apply(EditOperation(label,
       () -> applyAssemblyDependentJoints(session, afterIds),
       () -> applyAssemblyDependentJoints(session, beforeIds)));
   }
@@ -904,8 +918,8 @@ class ProjectAssemblyController {
   public static function assemblyStateAt(session:ProjectDocumentSession,
       definition:AssemblyDefinition,
       record:Null<AssemblyStateRecord>):AssemblyState {
-    var runtime = session.assemblyRuntime;
-    return runtime == null || session.assemblyRuntimeDefinition != definition ? new AssemblyState(definition,
+    final runtime = session.assemblyRuntime;
+    return runtime == null || session.assemblyRuntimeDefinition != definition ? AssemblyState(definition,
       record) : AssemblyState.fromModel(runtime.model,
       record);
   }
@@ -913,9 +927,9 @@ class ProjectAssemblyController {
   static function evaluateAssemblyJointCoordinate(session:ProjectDocumentSession,
       stateRecord:AssemblyStateRecord,
       jointId:String, value:Float):AssemblyStateRecord {
-    var definition = session.projectAssemblyDefinition;
+    final definition = session.projectAssemblyDefinition;
     if (definition == null) throw "Assembly definition is unavailable";
-    var candidate = assemblyStateAt(session, definition, stateRecord);
+    final candidate = assemblyStateAt(session, definition, stateRecord);
     candidate.setJoint(jointId, value);
     return evaluateAssemblyConfigurationState(session, candidate, assemblyDependentJointIds(session));
   }
@@ -923,10 +937,10 @@ class ProjectAssemblyController {
   static function evaluateAssemblyConfigurationState(session:ProjectDocumentSession,
       candidate:AssemblyState,
       dependentJointIds:Array<String>):AssemblyStateRecord {
-    var definition = session.projectAssemblyDefinition;
+    final definition = session.projectAssemblyDefinition;
     if (definition == null) throw "Assembly definition is unavailable";
     if (dependentJointIds.length > 0) {
-      var result = candidate.solveClosures(dependentJointIds);
+      final result = candidate.solveClosures(dependentJointIds);
       if (!result.converged)
         throw 'Assembly closure solve ${result.status}: ${result.message}; unresolved: ${result.closureIds.join(", ")}';
     } else if (!assemblyClosuresSatisfied(candidate)) {
@@ -937,7 +951,7 @@ class ProjectAssemblyController {
 
   static function applyAssemblyDependentJoints(session:ProjectDocumentSession,
       dependentJointIds:Array<String>):Void {
-    var definition = session.projectAssemblyDefinition;
+    final definition = session.projectAssemblyDefinition;
     if (definition == null) throw "Assembly definition is unavailable";
     validateAssemblyDependentJoints(definition, dependentJointIds);
     session.assemblyDependentJoints.clear();
@@ -947,22 +961,22 @@ class ProjectAssemblyController {
 
   public static function applyAssemblyStateRecord(session:ProjectDocumentSession,
       stateRecord:AssemblyStateRecord):Void {
-    var definition = session.projectAssemblyDefinition;
-    var centers = session.assemblyLocalCentersByDefinition;
+    final definition = session.projectAssemblyDefinition;
+    final centers = session.assemblyLocalCentersByDefinition;
     if (definition == null || centers == null
       || session.suspendedAssembly != null) {
       throw "Assembly placement data is unavailable";
     }
-    var candidate = assemblyStateAt(session, definition, stateRecord);
-    var transforms:Array<{id:String, x:Float, y:Float, z:Float, rotation:Array<Float>}> = [];
+    final candidate = assemblyStateAt(session, definition, stateRecord);
+    final transforms:Array<{id:String, x:Float, y:Float, z:Float, rotation:Array<Float>}> = [];
     for (occurrence in definition.occurrences) {
-      var center = centers.get(occurrence.definition);
+      final center = centers.get(occurrence.definition);
       if (center == null
         || center.length != 3) {
         throw 'Assembly component "${occurrence.definition}" has no local preview center';
       }
-      var pose = candidate.worldPose(occurrence.id);
-      var world = AssemblyFrames.transformPoint(pose, center[0], center[1], center[2]);
+      final pose = candidate.worldPose(occurrence.id);
+      final world = AssemblyFrames.transformPoint(pose, center[0], center[1], center[2]);
       transforms.push({
         id: session.assemblySceneId(occurrence.id),
         x: world.x * session.assemblyMetresPerUnit,
@@ -971,7 +985,7 @@ class ProjectAssemblyController {
         rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
       });
     }
-    var nextRecord = candidate.record();
+    final nextRecord = candidate.record();
     session.scene.setAssemblyOccurrenceTransforms(transforms);
     session.assemblyRuntime = candidate;
     session.assemblyRuntimeDefinition = definition;
@@ -981,15 +995,15 @@ class ProjectAssemblyController {
 
   /** The dependent joints to save: null when they are what the definition derives, so later source changes apply. */
   public static function savedDependentJoints(session:ProjectDocumentSession):Null<Array<String>> {
-    var runtime = session.assemblyRuntime;
+    final runtime = session.assemblyRuntime;
     if (session.projectAssemblyDefinition == null || runtime == null) return null;
-    var chosen = assemblyDependentJointIds(session);
+    final chosen = assemblyDependentJointIds(session);
     return chosen.join(",") == runtime.dependentJoints().join(",") ? null : chosen;
   }
 
   public static function assemblyDependentJointIds(session:ProjectDocumentSession):Array<String> {
-    var result:Array<String> = [];
-    var definition = session.projectAssemblyDefinition;
+    final result:Array<String> = [];
+    final definition = session.projectAssemblyDefinition;
     if (definition == null) return result;
     for (joint in definition.joints) {
       if (session.assemblyDependentJoints.exists(joint.id)) result.push(joint.id);
@@ -1006,9 +1020,9 @@ class ProjectAssemblyController {
       project:ProjectSceneRecord):Void {
     final encoded = project.assemblyState;
     final joints = overlay.joints;
-    final added = new Map<String, KinematicJoint>();
+    final added = Map<String, KinematicJoint>();
     for (joint in joints) {
-      if (added.exists(joint.id)) throw new Exception("Duplicate saved joint " + joint.id);
+      if (added.exists(joint.id)) throw Exception("Duplicate saved joint " + joint.id);
       added.set(joint.id, joint);
     }
     if (project.assemblyDependentJoints != null)
@@ -1016,9 +1030,9 @@ class ProjectAssemblyController {
     if (encoded == null) return;
     final state = switch std.wire.JsonWire.decode<AssemblyStateRecord>(encoded) {
       case Ok(value): value;
-      case Err(error): throw new std.wire.WireFailure(error);
+      case Err(error): throw std.wire.WireFailure(error);
     };
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (coordinate in state.jointCoordinates) {
       final joint = added.get(coordinate.joint);
       if (joint == null) continue;
@@ -1027,17 +1041,17 @@ class ProjectAssemblyController {
         || !AssemblyDefinitionCodec.hasCoordinate(joint.type) || !Math.isFinite(value)
         || (joint.limits.lower != null && value < joint.limits.lower)
         || (joint.limits.upper != null && value > joint.limits.upper)) {
-        throw new Exception("Invalid saved joint coordinate " + joint.id);
+        throw Exception("Invalid saved joint coordinate " + joint.id);
       }
       seen.set(joint.id, true);
     }
-    final lost = new Map<String, Bool>();
+    final lost = Map<String, Bool>();
     for (root in state.rootPoses) {
       if (!joints.exists(joint -> joint.parent == root.occurrence)
         || generated.occurrences.exists(item -> item.id == root.occurrence)) {
         continue;
       }
-      if (lost.exists(root.occurrence)) throw new Exception("Duplicate root pose " + root.occurrence);
+      if (lost.exists(root.occurrence)) throw Exception("Duplicate root pose " + root.occurrence);
       materia.assembly.AssemblyCodec.validateFrame(root.pose);
       lost.set(root.occurrence, true);
     }
@@ -1060,16 +1074,16 @@ class ProjectAssemblyController {
     if (dependentJointIds.length == 0) return;
     if (dependentJointIds.length > available.length)
       throw "Assembly dependent joints need a matching assembly definition";
-    var joints = new Map<String, KinematicJoint>();
+    final joints = Map<String, KinematicJoint>();
     var hasClosure = false;
     for (joint in available) {
       joints.set(joint.id, joint);
       if (joint.role == AssemblyJointRole.Closure) hasClosure = true;
     }
     if (!hasClosure) throw "Assembly dependent joints require at least one closure";
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (id in dependentJointIds) {
-      var joint = joints.get(id);
+      final joint = joints.get(id);
       if (joint == null
         || seen.exists(id) || joint.role != AssemblyJointRole.Tree
         || !AssemblyDefinitionCodec.hasCoordinate(joint.type)) {
@@ -1080,10 +1094,10 @@ class ProjectAssemblyController {
   }
 
   static function assemblyClosuresSatisfied(state:AssemblyState):Bool {
-    var positionTolerance = 1e-6 / LengthUnit.metresPerUnit(state.definition.lengthUnit ?? "mm");
-    var angularTolerance = 1e-5;
-    var axisTolerance = 1 - Math.cos(angularTolerance);
-    var rotationTolerance = 1 - Math.cos(angularTolerance * 0.5);
+    final positionTolerance = 1e-6 / LengthUnit.metresPerUnit(state.definition.lengthUnit ?? "mm");
+    final angularTolerance = 1e-5;
+    final axisTolerance = 1 - Math.cos(angularTolerance);
+    final rotationTolerance = 1 - Math.cos(angularTolerance * 0.5);
     for (residual in state.closureResiduals()) {
       if (residual.position > positionTolerance
         || residual.axis > axisTolerance || residual.rotation > rotationTolerance) {

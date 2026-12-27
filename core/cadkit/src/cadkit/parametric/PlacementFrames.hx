@@ -9,8 +9,10 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class PlacementFrames {
   public static function toAssemblyFrame(placement:Placement):AssemblyFrame {
     if (placement == null) throw "CadKit placement is null";
-    var plane = placement.location.plane;
-    var x = plane.xDirection, y = plane.yDirection, z = plane.normal;
+    final plane = placement.location.plane;
+    final x = plane.xDirection;
+    final y = plane.yDirection;
+    final z = plane.normal;
     return AssemblyFrames.fromRotationMatrix(plane.origin.x,
       plane.origin.y,
       plane.origin.z,
@@ -18,9 +20,9 @@ class PlacementFrames {
   }
 
   public static function fromAssemblyFrame(frame:AssemblyFrame):Placement {
-    var matrix = AssemblyFrames.toRotationMatrix(frame);
-    return new Placement(new Plane(new Vector(frame.x, frame.y, frame.z),
-      new Vector(matrix[0], matrix[3], matrix[6]),
-      new Vector(matrix[2], matrix[5], matrix[8])));
+    final matrix = AssemblyFrames.toRotationMatrix(frame);
+    return Placement(Plane(Vector(frame.x, frame.y, frame.z),
+      Vector(matrix[0], matrix[3], matrix[6]),
+      Vector(matrix[2], matrix[5], matrix[8])));
   }
 }

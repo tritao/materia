@@ -8,10 +8,6 @@ import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Deterministic best-first search over checked finite setups and authored wall grips. */
 class BendSequencer {
-  final press:PressGeometry;
-  final process:BendProcess;
-  final timing:BendTimeModel;
-  final gripCheck:GripCheck;
   final collision:PressStrokeCollision;
   final setup:BendSetup;
   final transition:Null<BendTransitionCheck>;
@@ -19,25 +15,21 @@ class BendSequencer {
   var deepest:Int;
   var attempts:Int;
   var limited:Bool;
-  public function new(press:PressGeometry,
-      process:BendProcess,
-      timing:BendTimeModel,
-      gripCheck:GripCheck,
+  public function new(final press:PressGeometry,
+      final process:BendProcess,
+      final timing:BendTimeModel,
+      final gripCheck:GripCheck,
       prisms:SheetCollisionQuery,
       ?transition:BendTransitionCheck) {
     if (press == null
       || process == null || timing == null || gripCheck == null
       || prisms == null) {
-      throw new SheetDiagnosis("press.sequence-input",
+      throw SheetDiagnosis("press.sequence-input",
         "Sequence search needs press, process, timing, grip and collision checks");
     }
     this.transition = transition;
-    this.press = press;
-    this.process = process;
-    this.timing = timing;
-    this.gripCheck = gripCheck;
-    collision = new PressStrokeCollision(press, prisms);
-    setup = new BendSetup(press);
+    collision = PressStrokeCollision(press, prisms);
+    setup = BendSetup(press);
     failures = [];
     deepest = -1;
     attempts = 0;
@@ -53,7 +45,7 @@ class BendSequencer {
     if (grips == null
       || !Math.isFinite(retract) || retract < 0 || maxNodes < 1
       || maxSetups < 1) {
-      throw new SheetDiagnosis("press.sequence-input",
+      throw SheetDiagnosis("press.sequence-input",
         "Sequence search needs finite withdrawal, grips and positive budgets");
     }
     sheet.evaluate(sheet.flat());
@@ -61,22 +53,25 @@ class BendSequencer {
     deepest = -1;
     attempts = 0;
     limited = false;
-    var count = sheet.bends().length, serial = 0, expanded = 0;
-    var minimumTimes = minimumActions(sheet, retract, lot);
-    var queue = new BendSearchQueue();
-    queue.push(new BendSearchNode([], [], 0, remainingTime(sheet, [], initialFaceAUp, minimumTimes), serial));
-    var best:Map<String, Float> = new Map(), cache:Map<String, Array<BendSearchAction>> = new Map();
+    final count = sheet.bends().length;
+    var serial = 0;
+    var expanded = 0;
+    final minimumTimes = minimumActions(sheet, retract, lot);
+    final queue = BendSearchQueue();
+    queue.push(BendSearchNode([], [], 0, remainingTime(sheet, [], initialFaceAUp, minimumTimes), serial));
+    final best:Map<String, Float> = Map();
+    final cache:Map<String, Array<BendSearchAction>> = Map();
     while (!queue.empty()) {
-      var node = queue.take();
-      if (node == null) throw new SheetDiagnosis("press.sequence-queue", "Search queue lost its minimum state");
-      var known = best.get(node.key());
+      final node = queue.take();
+      if (node == null) throw SheetDiagnosis("press.sequence-queue", "Search queue lost its minimum state");
+      final known = best.get(node.key());
       if (known != null && known <= node.seconds) continue;
       if (node.pending != null && !gripAccepted(sheet, node.pending, node.gripIndex)) continue;
-      var selected = node.last();
-      var transitionCheck = transition;
+      final selected = node.last();
+      final transitionCheck = transition;
       if (transitionCheck != null && selected != null) {
-        var prior = node.steps.length < 2 ? null : node.steps[node.steps.length - 2];
-        var failure = transitionCheck.rejection(sheet, prior, selected);
+        final prior = node.steps.length < 2 ? null : node.steps[node.steps.length - 2];
+        final failure = transitionCheck.rejection(sheet, prior, selected);
         if (failure != null) {
           record([for (id in node.completed) if (id != selected.setup.bend) id],
             selected.setup.bend,
@@ -90,42 +85,44 @@ class BendSequencer {
       }
       // Only a physically admitted path may dominate later arrivals at this state.
       best.set(node.key(), node.seconds);
-      if (node.completed.length == count) return Planned(new BendProgram(node.steps));
+      if (node.completed.length == count) return Planned(BendProgram(node.steps));
       if (expanded >= maxNodes) {
         return SearchLimit(failures.copy(),
-          new SheetDiagnosis("press.sequence-node-budget",
+          SheetDiagnosis("press.sequence-node-budget",
           "Search reached " + expanded + " expanded states",
           ["limit:" + maxNodes]));
       }
       expanded++;
-      var completedKey = node.completed.join(","), actions = cache.get(completedKey);
+      final completedKey = node.completed.join(",");
+      var actions = cache.get(completedKey);
       if (actions == null) {
         actions = actionsFor(sheet, node.completed, grips, retract, lot, maxSetups);
         cache.set(completedKey, actions);
       }
       if (limited) {
         return SearchLimit(failures.copy(),
-          new SheetDiagnosis("press.sequence-setup-budget",
+          SheetDiagnosis("press.sequence-setup-budget",
           "Search reached " + attempts + " setup candidates",
           ["limit:" + maxSetups]));
       }
       for (action in actions) {
-        var completed = node.completed.copy();
+        final completed = node.completed.copy();
         completed.push(action.setup.bend);
         completed.sort(compareInt);
-        var nextCompletedKey = completed.join(",");
-        var remaining = remainingTime(sheet, completed, action.setup.orientation.faceAUp, minimumTimes);
-        var preparation = new BendPreparation(node.last(), action.setup, action.gauge, timing, initialFaceAUp);
+        final nextCompletedKey = completed.join(",");
+        final remaining = remainingTime(sheet, completed, action.setup.orientation.faceAUp, minimumTimes);
+        final preparation = BendPreparation(node.last(), action.setup, action.gauge, timing, initialFaceAUp);
         for (gripIndex in 0...action.grips.length) {
-          var grip = action.grips[gripIndex];
-          var seconds = node.seconds + preparation.time(grip).total;
+          final grip = action.grips[gripIndex];
+          final seconds = node.seconds + preparation.time(grip).total;
           serial++;
-          var key = BendSearchNode.keyFor(nextCompletedKey, action.id, gripIndex), previous = best.get(key);
+          final key = BendSearchNode.keyFor(nextCompletedKey, action.id, gripIndex);
+          final previous = best.get(key);
           if (previous == null || seconds < previous) {
-            var step = new BendProgramStep(preparation, grip);
-            var steps = node.steps.copy();
+            final step = BendProgramStep(preparation, grip);
+            final steps = node.steps.copy();
             steps.push(step);
-            var next = new BendSearchNode(steps,
+            final next = BendSearchNode(steps,
               completed,
               seconds,
               seconds + remaining,
@@ -146,9 +143,11 @@ class BendSequencer {
       retract:Float,
       lot:Null<String>,
       maxSetups:Int):Array<BendSearchAction> {
-    var state = sheet.flat(), result:Array<BendSearchAction> = [], gauges = BendCandidates.gauges(sheet);
+    final state = sheet.flat();
+    final result:Array<BendSearchAction> = [];
+    final gauges = BendCandidates.gauges(sheet);
     // Setups are compared exactly, within buckets of the same bend, station, face and direction.
-    var seen:Map<String, Array<BendSetupResult>> = new Map();
+    final seen:Map<String, Array<BendSetupResult>> = Map();
     for (bend in sheet.bends()) {
       if (completed.contains(bend.id)) {
         state.set(bend.id, bend.angle);
@@ -161,12 +160,12 @@ class BendSequencer {
             false,
             true
           ]) {
-            var centers = BendCandidates.centers(sheet, bend, station, press, bend.angle > 0, reverse);
+            final centers = BendCandidates.centers(sheet, bend, station, press, bend.angle > 0, reverse);
             if (centers.length == 0) {
               record(completed,
                 bend.id,
                 station.id,
-                new SheetDiagnosis("press.tool-support",
+                SheetDiagnosis("press.tool-support",
                 "No bed-center candidate supports the authored material-bearing seam",
                 ["bend:" + bend.id, station.id]));
             }
@@ -177,10 +176,10 @@ class BendSequencer {
                   return result;
                 }
                 attempts++;
-                var orientation = new BendOrientation(bend.angle > 0, reverse, center);
+                final orientation = BendOrientation(bend.angle > 0, reverse, center);
                 try {
-                  var planned = setup.plan(sheet, state, bend.id, station, orientation, edge, process, lot);
-                  var bucketKey = planned.bend + "|" + planned.station + "|" + planned.orientation.faceAUp + "|"
+                  final planned = setup.plan(sheet, state, bend.id, station, orientation, edge, process, lot);
+                  final bucketKey = planned.bend + "|" + planned.station + "|" + planned.orientation.faceAUp + "|"
                     + planned.orientation.reverse;
                   var bucket = seen.get(bucketKey);
                   if (bucket == null) {
@@ -196,10 +195,10 @@ class BendSequencer {
                   }
                   if (duplicate) continue;
                   bucket.push(planned);
-                  var gauge = new BackgaugeStroke(planned.registration, retract);
+                  final gauge = BackgaugeStroke(planned.registration, retract);
                   checkStroke(sheet, planned, gauge);
                   // Grips are checked when the search first takes one of this action's states.
-                  result.push(new BendSearchAction(attempts, planned, gauge, grips, completed));
+                  result.push(BendSearchAction(attempts, planned, gauge, grips, completed));
                 } catch (failure:SheetDiagnosis) record(completed, bend.id, station.id, failure, orientation, edge);
               }
             }
@@ -214,7 +213,10 @@ class BendSequencer {
   function gripAccepted(sheet:Sheet, action:BendSearchAction, gripIndex:Int):Bool {
     var cached = action.accepted;
     if (cached == null) {
-      var accepted:Array<Bool> = [], any = false, setup = action.setup, orientation = setup.orientation;
+      final accepted:Array<Bool> = [];
+      var any = false;
+      final setup = action.setup;
+      final orientation = setup.orientation;
       for (outcome in gripCheck.checkCandidates(sheet, setup, action.grips, action.gauge)) {
         switch outcome {
           case GripAccepted(_):
@@ -229,7 +231,7 @@ class BendSequencer {
         record(action.before,
           setup.bend,
           setup.station,
-          new SheetDiagnosis("press.no-grip-candidate",
+          SheetDiagnosis("press.no-grip-candidate",
           "No supplied wall-grip candidate clears this stroke",
           ["bend:" + setup.bend, setup.station]),
           orientation,
@@ -241,7 +243,8 @@ class BendSequencer {
     return cached[gripIndex];
   }
   static function sameSetup(a:BendSetupResult, b:BendSetupResult):Bool {
-    var pa = a.process, pb = b.process;
+    final pa = a.process;
+    final pb = b.process;
     return a.bend == b.bend && a.station == b.station && a.orientation.faceAUp == b.orientation.faceAUp
       && a.orientation.reverse == b.orientation.reverse && a.orientation.bedCenter == b.orientation.bedCenter
       && a.registration.x == b.registration.x && a.registration.r == b.registration.r && a.ramTravel == b.ramTravel
@@ -252,18 +255,18 @@ class BendSequencer {
       && pa.radiusBend == pb.radiusBend && pa.recommendedOpening == pb.recommendedOpening;
   }
   function minimumActions(sheet:Sheet, retract:Float, lot:Null<String>):Map<Int, Float> {
-    var result:Map<Int, Float> = new Map();
+    final result:Map<Int, Float> = Map();
     for (bend in sheet.bends()) {
       var minimum = Math.POSITIVE_INFINITY;
       for (station in press.installedTools.stations()) {
         try {
-          var prediction = process.predict(sheet.material,
+          final prediction = process.predict(sheet.material,
             station.processTooling(),
             bend.angle,
             bend.edgeA.span.length(),
             lot);
-          var contact = press.station(station.id),
-            travel = contact.ramTravel(prediction.depth);
+          final contact = press.station(station.id);
+          final travel = contact.ramTravel(prediction.depth);
           minimum = Math.min(minimum, timing.minimumActionTime(travel, retract));
         } catch (_:SheetDiagnosis) {
           // Stations unable to form this bend are excluded from the lower bound.
@@ -274,10 +277,12 @@ class BendSequencer {
     return result;
   }
   function remainingTime(sheet:Sheet, completed:Array<Int>, faceAUp:Bool, minimumTimes:Map<Int, Float>):Float {
-    var seconds = 0.0, needsA = false, needsB = false;
+    var seconds = 0.0;
+    var needsA = false;
+    var needsB = false;
     for (bend in sheet.bends()) {
       if (!completed.contains(bend.id)) {
-        var minimum = minimumTimes.get(bend.id);
+        final minimum = minimumTimes.get(bend.id);
         if (minimum != null) seconds += minimum;
         if (bend.angle > 0) needsA = true;
         else needsB = true;
@@ -297,7 +302,7 @@ class BendSequencer {
       }
     }
     if (unresolved != null) throw unresolved;
-    throw new SheetDiagnosis("press.collision-resolution", "Stroke refinement did not produce a material certificate");
+    throw SheetDiagnosis("press.collision-resolution", "Stroke refinement did not produce a material certificate");
   }
   function record(completed:Array<Int>,
       bend:Int,
@@ -311,7 +316,7 @@ class BendSequencer {
       deepest = completed.length;
       failures = [];
     }
-    var candidate = new BendSequenceFailure(completed, bend, station, failure, orientation, gaugeEdge, grip);
+    final candidate = BendSequenceFailure(completed, bend, station, failure, orientation, gaugeEdge, grip);
     for (stored in failures) {
       if (candidate.same(stored)) return;
     }

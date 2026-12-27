@@ -10,9 +10,11 @@ class HobberServiceAccess {
   public function new(machine:FlexsplineHobber) this.machine = machine;
   /** Every member below `root` in the mate tree, `root` not included. */
   function below(root:String):Array<String> {
-    var parents = machine.mateParents(), out = [];
+    final parents = machine.mateParents();
+    final out = [];
     for (c in machine.components()) {
-      var at:Null<String> = c.id, guard = 0;
+      var at:Null<String> = c.id;
+      var guard = 0;
       while (at != null && at != root && guard++ < 200) at = parents.get(at);
       if (at == root && c.id != root) out.push(c.id);
     }
@@ -21,9 +23,9 @@ class HobberServiceAccess {
 
   /** The direction (assembly world frame) of `local` in member `id`'s frame at the rest pose, as a unit vector. */
   function axisOf(id:String, x:Float, y:Float, z:Float):Array<Float> {
-    var p = machine.solvedPoses().get(id);
+    final p = machine.solvedPoses().get(id);
     if (p == null) throw "Missing pose for " + id;
-    var v = F.transformVector(p, x, y, z);
+    final v = F.transformVector(p, x, y, z);
     return [v.x, v.y, v.z];
   }
 
@@ -34,7 +36,7 @@ class HobberServiceAccess {
 
   /** The members of the B cartridge: the housing with the shaft, bearings, encoder, pulley and arbor, and the hob on it (not the servo, its pulley or the belt). */
   function cartridgeMembers():Array<String> {
-    var motorGroup = [
+    final motorGroup = [
       "spindle/motor",
       "spindle/motorShaft",
       "spindle/motorPulley",
@@ -47,25 +49,25 @@ class HobberServiceAccess {
 
   /** The declared removals. */
   public function serviceRemovals():Array<DesignRequirement> {
-    var away = (d:Array<Float>) -> [for (c in d) -c];
-    var out:Array<DesignRequirement> = [];
+    final away = (d:Array<Float>) -> [for (c in d) -c];
+    final out:Array<DesignRequirement> = [];
     for (axis in ["X", "Z"]) {
-      var back = away(axisOf(HobberDrives.member(axis, "motor"), 0, 0, 1));
+      final back = away(axisOf(HobberDrives.member(axis, "motor"), 0, 0, 1));
       out.push(ServiceRemoval(axis.toLowerCase() + "MotorWithdrawal", [
         HobberDrives.member(axis, "motor"),
         HobberDrives.member(axis, "motorShaft")
       ],
         [{direction: back, distance: 30 + 10 + SERVICE_CLEARANCE}], [], []));
     }
-    var nutGroup = below("Ymodule/nutCarrier").concat(["Ymodule/nutCarrier"]);
-    var carriageBundle = below("Ymodule/carriage").concat(["Ymodule/carriage"]).filter(id -> !nutGroup.contains(id)
+    final nutGroup = below("Ymodule/nutCarrier").concat(["Ymodule/nutCarrier"]);
+    final carriageBundle = below("Ymodule/carriage").concat(["Ymodule/carriage"]).filter(id -> !nutGroup.contains(id)
       && !id.startsWith("Ymodule/block") && id != "Ymodule/scaleHead");
     out.push(ServiceRemoval("yCarriageWithdrawal", carriageBundle, [{
       direction: [0.0, -1, 0],
       distance: machine.skeleton.moduleSpec().carriageThickness + 40
     }],
       ["Ymodule/scaleHead"], [{joint: "X", value: machine.skeleton.xRetract}]));
-    var shaft = machine.spindle.motor.rating.shaftLength;
+    final shaft = machine.spindle.motor.rating.shaftLength;
     out.push(ServiceRemoval("bMotorWithdrawal", ["spindle/motor", "spindle/motorShaft", "spindle/motorEncoder"],
       [{direction: away(axisOf("spindle/motor", 0, 0, 1)), distance: shaft + 10 + SERVICE_CLEARANCE}], [
         "spindle/belt",
@@ -102,13 +104,13 @@ class HobberServiceAccess {
       }]));
     // The flange is motor-side. Release the nut flange, motor and BK12;
     // the BF12 stays and the barrel slides through the stationary nut block.
-    var x = HobberDrives.x(machine.skeleton);
-    var rearward = machine.skeleton.xNominal().bedRear - (x.axis.start[0] - x.length) + SERVICE_CLEARANCE;
+    final x = HobberDrives.x(machine.skeleton);
+    final rearward = machine.skeleton.xNominal().bedRear - (x.axis.start[0] - x.length) + SERVICE_CLEARANCE;
     out.push(ServiceRemoval("xScrewWithdrawal", ["Xscrew", "Xcoupling", "Xnut"],
       [{direction: [0.0, 1, 0], distance: rearward}],
       ["Xmotor", "Xmotor-shaft", "Xfixed", "XfloatingRing"], []));
-    var bayPark = machine.travel.filter(t -> t.id == "X")[0].lower;
-    var baySlide = 386 + bayPark - (115 + HobberChipCover.nutBounds(machine.skeleton).maxX + 3) + 3;
+    final bayPark = machine.travel.filter(t -> t.id == "X")[0].lower;
+    final baySlide = 386 + bayPark - (115 + HobberChipCover.nutBounds(machine.skeleton).maxX + 3) + 3;
     out.push(ServiceRemoval("xMotorBayLid", ["XrearCover", "XrearPlugLeft", "XrearPlugRight"],
       [
         {direction: [0.0, 0, 1], distance: 3.0},
@@ -118,12 +120,12 @@ class HobberServiceAccess {
         joint: "X",
         value: bayPark
       }]));
-    var stack = below("Xbridge").concat(["Xbridge"]).filter(id -> id != "Xnut");
+    final stack = below("Xbridge").concat(["Xbridge"]).filter(id -> id != "Xnut");
     out.push(ServiceRemoval("xChipGuardWithdrawal", HobberChipCover.fixedMembers(machine.skeleton),
       [{direction: [0.0, 0, 1], distance: 100.0}], stack, []));
-    var head = below("Ymodule/base").concat(["Ymodule/base"]).filter(id -> id != "Ymodule/motor"
+    final head = below("Ymodule/base").concat(["Ymodule/base"]).filter(id -> id != "Ymodule/motor"
       && id != "Ymodule/motorShaft");
-    var retract = [{joint: "X", value: machine.skeleton.xRetract}];
+    final retract = [{joint: "X", value: machine.skeleton.xRetract}];
     // Keep the head on the actuator: the adapter output screws are buried
     // behind the swivel plate. Release the saddle from its blocks and nut
     // block, and support the disconnected scale head on the fixed scale.

@@ -53,11 +53,8 @@ interface DrawingSourceProvider {
 
 /** Generic Materia command handler for `cad.validate_drawing` and `cad.export_drawing`. */
 class DrawingCommandHandler implements DrawingCommandService {
-  final provider:DrawingSourceProvider;
 
-  public function new(provider:DrawingSourceProvider) {
-    this.provider = provider;
-  }
+  public function new(final provider:DrawingSourceProvider) {}
 
   public function validateDrawing(request:ValidateDrawingRequest):Result<DrawingValidationResult, CommandError> {
     final choice = try HxonInput.choose(request.path, request.source)
@@ -163,7 +160,7 @@ class DrawingCommandHandler implements DrawingCommandService {
       metresPerUnit = partInput.metresPerUnit;
       boundsCenter = partInput.boundsCenter;
       title = partInput.title;
-      bomRows = [new DrawingBomRow("1", partInput.id, partInput.title, "1", partInput.material)];
+      bomRows = [DrawingBomRow("1", partInput.id, partInput.title, "1", partInput.material)];
       analyticalCircles = partInput.analyticalCircles;
     } else if (reqSource != "part") {
       final asm = provider.resolveAssembly();

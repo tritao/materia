@@ -42,7 +42,6 @@ class SiteCheck {
   /** Minimum door width (3.0 m) classified as an industrial truck loading door. */
   public static inline final INDUSTRIAL_DOOR_MIN_WIDTH_MM = 3000;
 
-  public final site:Site;
   public final problems:Array<String> = [];
   public final accessChecks:Array<AccessCorridorCheck> = [];
   public final buildingCount:Int;
@@ -59,12 +58,11 @@ class SiteCheck {
   final lines:Array<String> = [];
 
   public static function read(site:Site, ?accessRoutes:Array<SiteAccessRoute>):SiteCheck
-    return new SiteCheck(site, accessRoutes);
+    return SiteCheck(site, accessRoutes);
 
-  public static function forDocument(doc:SiteDocument):SiteCheck return new SiteCheck(doc.site, doc.accessRoutes);
+  public static function forDocument(doc:SiteDocument):SiteCheck return SiteCheck(doc.site, doc.accessRoutes);
 
-  function new(site:Site, ?accessRoutes:Array<SiteAccessRoute>) {
-    this.site = site;
+  function new(public final site:Site, ?accessRoutes:Array<SiteAccessRoute>) {
     buildingCount = site.buildings.length;
     totalFootprintM2 = site.totalFootprintAreaM2();
     totalFloorAreaM2 = site.totalFloorAreaM2();
@@ -223,10 +221,10 @@ class SiteCheck {
         if (segLen < 1e-6) continue;
         final nx = -dy / segLen, ny = dx / segLen;
         final corners = [
-          new Vertex(a.x + nx * halfW, a.y + ny * halfW, 0),
-          new Vertex(b.x + nx * halfW, b.y + ny * halfW, 0),
-          new Vertex(b.x - nx * halfW, b.y - ny * halfW, 0),
-          new Vertex(a.x - nx * halfW, a.y - ny * halfW, 0)
+          Vertex(a.x + nx * halfW, a.y + ny * halfW, 0),
+          Vertex(b.x + nx * halfW, b.y + ny * halfW, 0),
+          Vertex(b.x - nx * halfW, b.y - ny * halfW, 0),
+          Vertex(a.x - nx * halfW, a.y - ny * halfW, 0)
         ];
         final segEdges = [
           {u: corners[0], v: corners[1]},
@@ -325,7 +323,7 @@ class SiteCheck {
         + '(nearest loading door is ${distance(nearestDoorGap)} beyond apron edge)');
     }
 
-    return new AccessCorridorCheck(route.id, route.label, route.widthMm, reqMinWidth, radius, totalLenMm / 1000.0,
+    return AccessCorridorCheck(route.id, route.label, route.widthMm, reqMinWidth, radius, totalLenMm / 1000.0,
       insideParcel, minParcelClear.isFinite() ? minParcelClear : 0.0,
       minBldgClear.isFinite() ? minBldgClear : Math.POSITIVE_INFINITY, closestBldgId, closestBldgLabel,
       apronInsideParcel, apronClear, apronClearance.isFinite() ? apronClearance : Math.POSITIVE_INFINITY,
@@ -361,8 +359,8 @@ class SiteCheck {
       if (PolygonRoom.contains(ring, x, y)) return 0.0;
       var prev = ring[ring.length - 1];
       for (curr in ring) {
-        final d = GradeFootprint.pointToSegmentDistance(x, y, new Vertex(prev.x, prev.y, 0),
-          new Vertex(curr.x, curr.y, 0));
+        final d = GradeFootprint.pointToSegmentDistance(x, y, Vertex(prev.x, prev.y, 0),
+          Vertex(curr.x, curr.y, 0));
         if (d < best) best = d;
         prev = curr;
       }
@@ -374,14 +372,17 @@ class SiteCheck {
       rings:Array<Array<Corner>>):Float {
     var best = Math.POSITIVE_INFINITY;
     for (i in 1...points.length) {
-      final a = points[i - 1], b = points[i];
-      final va = new Vertex(a.x, a.y, 0), vb = new Vertex(b.x, b.y, 0);
+      final a = points[i - 1];
+      final b = points[i];
+      final va = Vertex(a.x, a.y, 0);
+      final vb = Vertex(b.x, b.y, 0);
       for (ring in rings) {
         if (ring.length < 3) continue;
         if (PolygonRoom.contains(ring, a.x, a.y) || PolygonRoom.contains(ring, b.x, b.y)) return 0.0;
         var prev = ring[ring.length - 1];
         for (curr in ring) {
-          final vc = new Vertex(prev.x, prev.y, 0), vd = new Vertex(curr.x, curr.y, 0);
+          final vc = Vertex(prev.x, prev.y, 0);
+          final vd = Vertex(curr.x, curr.y, 0);
           if (segmentsIntersect(va, vb, vc, vd)) return 0.0;
           best = Math.min(best, GradeFootprint.pointToSegmentDistance(a.x, a.y, vc, vd));
           best = Math.min(best, GradeFootprint.pointToSegmentDistance(b.x, b.y, vc, vd));
@@ -402,16 +403,20 @@ class SiteCheck {
       return false;
     if (Math.max(a.y, b.y) < Math.min(c.y, d.y) - 1e-6 || Math.min(a.y, b.y) > Math.max(c.y, d.y) + 1e-6)
       return false;
-    final c1 = cross2(a, b, c), c2 = cross2(a, b, d);
-    final c3 = cross2(c, d, a), c4 = cross2(c, d, b);
+    final c1 = cross2(a, b, c);
+    final c2 = cross2(a, b, d);
+    final c3 = cross2(c, d, a);
+    final c4 = cross2(c, d, b);
     return c1 * c2 <= 1e-6 && c3 * c4 <= 1e-6;
   }
 
   static function strictSegmentsCross(a:Vertex, b:Vertex, c:Vertex, d:Vertex):Bool {
     if (Math.max(a.x, b.x) < Math.min(c.x, d.x) || Math.min(a.x, b.x) > Math.max(c.x, d.x)) return false;
     if (Math.max(a.y, b.y) < Math.min(c.y, d.y) || Math.min(a.y, b.y) > Math.max(c.y, d.y)) return false;
-    final c1 = cross2(a, b, c), c2 = cross2(a, b, d);
-    final c3 = cross2(c, d, a), c4 = cross2(c, d, b);
+    final c1 = cross2(a, b, c);
+    final c2 = cross2(a, b, d);
+    final c3 = cross2(c, d, a);
+    final c4 = cross2(c, d, b);
     return ((c1 > 1e-6 && c2 < -1e-6) || (c1 < -1e-6 && c2 > 1e-6))
       && ((c3 > 1e-6 && c4 < -1e-6) || (c3 < -1e-6 && c4 > 1e-6));
   }

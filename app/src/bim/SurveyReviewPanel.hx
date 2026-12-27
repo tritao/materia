@@ -26,14 +26,14 @@ class SurveyReviewPanel {
       style:LayoutStyle):View {
     final rows:Array<Keyed> = [];
     function row(key:String, cells:Array<Keyed>):Void {
-      rows.push(new Keyed(key, new Row(cells, PlanToolbars.contextBarStyle(tokens))));
+      rows.push(Keyed(key, Row(cells, PlanToolbars.contextBarStyle(tokens))));
     }
-    function label(id:String, text:String):Keyed return new Keyed(id,
-      new Text(text, null, tokens.textSecondary, TextStyleOverride.text(haxeon.ui.Length.px(12.0))));
+    function label(id:String, text:String):Keyed return Keyed(id,
+      Text(text, null, tokens.textSecondary, TextStyleOverride.text(haxeon.ui.Length.px(12.0))));
     function menu(id:String, title:String, options:Array<String>, names:Array<String>, value:String, width:Float,
         change:(String) -> Void):Keyed {
-      final choices = [for (i in 0...options.length) new SelectOption<String>(options[i], names[i], options[i])];
-      return new Keyed(id, new Select<String>(choices, value, v -> {
+      final choices = [for (i in 0...options.length) SelectOption<String>(options[i], names[i], options[i])];
+      return Keyed(id, Select<String>(choices, value, v -> {
         change(v);
         data.refresh();
       }, PlanToolbars.selectStyle(width), accessibilityLabel: title));
@@ -41,19 +41,19 @@ class SurveyReviewPanel {
     final fresh = data.before.building.terrain == null;
     final stale = state.plan != data.before;
     final actions = [
-      new Keyed("title", new Text(data.controlsOnly ? "Check controls" : "Review survey")),
-      new Keyed("gap", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1))),
-      new Keyed("cancel", new Button("Cancel", null, () -> state.surveyReview = null))
+      Keyed("title", Text(data.controlsOnly ? "Check controls" : "Review survey")),
+      Keyed("gap", Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1))),
+      Keyed("cancel", Button("Cancel", null, () -> state.surveyReview = null))
     ];
     final report = data.check;
     if (!stale && report != null) {
-      actions.push(new Keyed("show",
-        new Button("Show in plan", null, () -> state.showControls(data), null, ButtonVariant.Primary)));
+      actions.push(Keyed("show",
+        Button("Show in plan", null, () -> state.showControls(data), null, ButtonVariant.Primary)));
     }
     final candidate = data.candidate;
     if (!stale && candidate != null) {
-      actions.push(new Keyed("apply",
-        new Button(fresh ? "Import" : "Replace survey", null, () -> {
+      actions.push(Keyed("apply",
+        Button(fresh ? "Import" : "Replace survey", null, () -> {
           if (state.plan != data.before || data.candidate != candidate) return;
           if (state.create(Ok(candidate))) {
             state.surveyReview = null;
@@ -64,17 +64,17 @@ class SurveyReviewPanel {
           }
         }, null, ButtonVariant.Primary)));
     }
-    final header = new Row(actions, PlanToolbars.contextBarStyle(tokens));
+    final header = Row(actions, PlanToolbars.contextBarStyle(tokens));
     if (stale || data.error != "") {
-      rows.push(new Keyed("problem",
-        new Text(stale ? "Project changed. Cancel and reopen the survey." : data.error,
+      rows.push(Keyed("problem",
+        Text(stale ? "Project changed. Cancel and reopen the survey." : data.error,
         null, tokens.danger, TextStyleOverride.paragraph(TextWrap.Word))));
     }
     for (i in 0...data.warnings.length) {
-      rows.push(new Keyed("warning" + i,
-        new Text(data.warnings[i], null, tokens.danger, TextStyleOverride.paragraph(TextWrap.Word))));
+      rows.push(Keyed("warning" + i,
+        Text(data.warnings[i], null, tokens.danger, TextStyleOverride.paragraph(TextWrap.Word))));
     }
-    rows.push(new Keyed("divider", PlanToolbars.dividerH(tokens)));
+    rows.push(Keyed("divider", PlanToolbars.dividerH(tokens)));
     final settings = [
       label("format", data.format + " · " + data.rows.length + " points"),
       label("unit", "Units"),
@@ -148,7 +148,7 @@ class SurveyReviewPanel {
           data.anchor = "";
           data.axis = "";
         });
-        controls.push(new Keyed("field" + i, new Column([label("title", fields[i]), pick])));
+        controls.push(Keyed("field" + i, Column([label("title", fields[i]), pick])));
       }
       row("mapping", controls);
       if (!data.controlsOnly && data.mapping[0] < 0) {
@@ -183,7 +183,7 @@ class SurveyReviewPanel {
     row("note", [label("note", "Coordinates must already use this grid. No reprojection is applied.")]);
     final site = candidate?.building?.terrain;
     if (report != null) {
-      row("summary", [new Keyed("stats", new Text(report.summary()))]);
+      row("summary", [Keyed("stats", Text(report.summary()))]);
       row("sign", [label("text", "Δ = existing terrain − control · Uncovered points excluded")]);
       for (i in 0...report.samples.length) {
         final point = report.samples[i];
@@ -192,23 +192,23 @@ class SurveyReviewPanel {
           label("name", point.label),
           label("measured", "Control " + point.measured / 1000 + " m"),
           label("surface", z == null ? "—" : "Terrain " + Math.fround(z * 10) / 10000 + " m"),
-          new Keyed("delta", new Text(archkit.SurveyCheck.difference(point.delta), null,
+          Keyed("delta", Text(archkit.SurveyCheck.difference(point.delta), null,
             i == report.worst && (report.maximum ?? 0) > 0 ? tokens.danger : tokens.textPrimary))
         ]);
       }
     } else if (site != null) {
-      row("summary", [new Keyed("changes", new Text(data.status))]);
+      row("summary", [Keyed("changes", Text(data.status))]);
       row("frame", [
-        new Keyed("east", ArchKitPanel.metricCard("Origin east", site.frame.easting / 1000 + " m", tokens)),
-        new Keyed("north", ArchKitPanel.metricCard("Origin north", site.frame.northing / 1000 + " m", tokens)),
-        new Keyed("datum", ArchKitPanel.metricCard("Building datum", site.frame.datum / 1000 + " m", tokens))
+        Keyed("east", ArchKitPanel.metricCard("Origin east", site.frame.easting / 1000 + " m", tokens)),
+        Keyed("north", ArchKitPanel.metricCard("Origin north", site.frame.northing / 1000 + " m", tokens)),
+        Keyed("datum", ArchKitPanel.metricCard("Building datum", site.frame.datum / 1000 + " m", tokens))
       ]);
       function sample(key:String, values:Array<String>, heading:Bool):Void {
         final cells:Array<Keyed> = [];
         for (i in 0...values.length) {
-          final cell = new LayoutStyle();
+          final cell = LayoutStyle();
           cell.width = LayoutAxis.grow();
-          cells.push(new Keyed("col" + i, new Text(values[i], cell, heading ? tokens.textSecondary : tokens.textPrimary,
+          cells.push(Keyed("col" + i, Text(values[i], cell, heading ? tokens.textSecondary : tokens.textPrimary,
             TextStyleOverride.text(haxeon.ui.Length.px(heading ? 12.0 : 13.0)))));
         }
         row(key, cells);
@@ -227,11 +227,11 @@ class SurveyReviewPanel {
     } else {
       for (i in 0...data.rows.length.min(3)) row("raw" + i, [label("raw", data.rows[i].join("   "))]);
     }
-    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    return new Column([
-      new Keyed("actions", header),
-      new Keyed("review",
-        new haxeon.ui.widgets.scroll.ScrollView(new Column(rows), viewport))
+    final viewport = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    return Column([
+      Keyed("actions", header),
+      Keyed("review",
+        haxeon.ui.widgets.scroll.ScrollView(Column(rows), viewport))
     ], style);
   }
 }

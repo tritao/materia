@@ -6,7 +6,6 @@ import cadkit.Shape;
 
 /** Deterministic, lazy edge selector. Returned edges are caller-owned. */
 class EdgeQuery implements std.Disposable {
-  private final owner:Shape;
   private var hasCurve:Bool;
   private var wantedCurve:CadKit.CurveKind;
   private var hasMinimumLength:Bool;
@@ -25,8 +24,7 @@ class EdgeQuery implements std.Disposable {
   private var pointZ:Float;
   private var pointTolerance:Float;
 
-  private function new(owner:Shape) {
-    this.owner = owner;
+  private function new(private final owner:Shape) {
     hasCurve = false;
     wantedCurve = CadKit.CurveKind.Unknown;
     hasMinimumLength = false;
@@ -47,7 +45,7 @@ class EdgeQuery implements std.Disposable {
   }
 
   public static function from(shape:Shape):EdgeQuery {
-    return new EdgeQuery(shape.cloneShape());
+    return EdgeQuery(shape.cloneShape());
   }
 
   /** Release the query owner without evaluating it. */
@@ -82,10 +80,10 @@ class EdgeQuery implements std.Disposable {
   public function tangentParallelTo(axis:CadKit.Vec3, tolerance:Float = 0.01):EdgeQuery {
     validateParallelTolerance(tolerance);
     hasTangent = true;
-    var x = axis.get_x();
-    var y = axis.get_y();
-    var z = axis.get_z();
-    var lengthSquared = x * x + y * y + z * z;
+    final x = axis.get_x();
+    final y = axis.get_y();
+    final z = axis.get_z();
+    final lengthSquared = x * x + y * y + z * z;
     if (!Math.isFinite(lengthSquared) || lengthSquared <= 0.0) invalid("edge selector axis is invalid");
     tangentX = x;
     tangentY = y;
@@ -106,19 +104,19 @@ class EdgeQuery implements std.Disposable {
   }
 
   public function count():Int {
-    var values = all();
-    var result = values.length;
+    final values = all();
+    final result = values.length;
     for (value in values) value.close();
     return result;
   }
 
   public function all():Array<Edge> {
     defer owner.close();
-    var values:Array<Edge> = [];
-    var collection = owner.edges();
+    final values:Array<Edge> = [];
+    final collection = owner.edges();
     try {
       for (index in 0...collection.count()) {
-        var candidate = collection.at(index);
+        final candidate = collection.at(index);
         values.push(candidate);
         if (!matches(candidate)) {
           values.pop();
@@ -138,11 +136,11 @@ class EdgeQuery implements std.Disposable {
   }
 
   public function unique():Edge {
-    var values = all();
+    final values = all();
     if (values.length == 1) return values[0];
     for (value in values) value.close();
-    if (values.length == 0) throw new SelectionError(SelectionErrorKind.Empty, "edge selector matched no edges");
-    throw new SelectionError(SelectionErrorKind.Ambiguous, "edge selector matched multiple edges");
+    if (values.length == 0) throw SelectionError(SelectionErrorKind.Empty, "edge selector matched no edges");
+    throw SelectionError(SelectionErrorKind.Ambiguous, "edge selector matched multiple edges");
   }
 
   private function matches(value:Edge):Bool {
@@ -150,17 +148,17 @@ class EdgeQuery implements std.Disposable {
     if (hasMinimumLength && value.length() < minimumLength) return false;
     if (hasMaximumLength && value.length() > maximumLength) return false;
     if (hasTangent) {
-      var tangent = value.tangentAt();
+      final tangent = value.tangentAt();
       var dot = tangent.get_x() * tangentX + tangent.get_y() * tangentY + tangent.get_z() * tangentZ;
       if (dot < 0.0) dot = -dot;
-      var threshold = 1.0 - tangentTolerance;
+      final threshold = 1.0 - tangentTolerance;
       if (dot * dot < threshold * threshold * tangentLengthSquared) return false;
     }
     if (hasPoint) {
-      var start = value.startPosition();
-      var dx = start.get_x() - pointX;
-      var dy = start.get_y() - pointY;
-      var dz = start.get_z() - pointZ;
+      final start = value.startPosition();
+      final dx = start.get_x() - pointX;
+      final dy = start.get_y() - pointY;
+      final dz = start.get_z() - pointZ;
       if (dx * dx + dy * dy + dz * dz > pointTolerance * pointTolerance) return false;
     }
     return true;
@@ -176,6 +174,6 @@ class EdgeQuery implements std.Disposable {
 
   private function invalid(message:String):Void {
     owner.close();
-    throw new SelectionError(SelectionErrorKind.Invalid, message);
+    throw SelectionError(SelectionErrorKind.Invalid, message);
   }
 }

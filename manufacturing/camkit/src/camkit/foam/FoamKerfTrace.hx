@@ -33,23 +33,23 @@ class FoamKerfTrace {
     var visits = 0;
     var worst = 0.0;
     for (index in 0...curves.spans.length) {
-      var span = curves.spans[index];
-      var length = RuledGeometry.length(span);
-      var sides = RuledGeometry.sides(span);
-      var stack = [{from: 0.0, to: 1.0, depth: 0}];
+      final span = curves.spans[index];
+      final length = RuledGeometry.length(span);
+      final sides = RuledGeometry.sides(span);
+      final stack = [{from: 0.0, to: 1.0, depth: 0}];
       while (stack.length > 0) {
-        var cell = stack.pop();
+        final cell = stack.pop();
         if (cell == null) break;
         if (++visits > maxCells) throw 'Variable foam trace cell budget exhausted at span $index';
-        var bounds = widths(span, field, feed, cell.from, cell.to);
-        var a = error(sides.a, bounds.a, cell.to - cell.from);
-        var b = error(sides.b, bounds.b, cell.to - cell.from);
-        var bound = Math.max(a, b);
+        final bounds = widths(span, field, feed, cell.from, cell.to);
+        final a = error(sides.a, bounds.a, cell.to - cell.from);
+        final b = error(sides.b, bounds.b, cell.to - cell.from);
+        final bound = Math.max(a, b);
         if (!Math.isFinite(bound)) throw 'Variable foam trace has a nonfinite bound at span $index';
         if (bound <= tolerance) {
-          var first = field.at(span, length * cell.from, feed, winding);
-          var last = field.at(span, length * cell.to, feed, winding);
-          chords.push(new FoamKerfChord(sourceSpan: index,
+          final first = field.at(span, length * cell.from, feed, winding);
+          final last = field.at(span, length * cell.to, feed, winding);
+          chords.push(FoamKerfChord(sourceSpan: index,
             from: cell.from,
             to: cell.to,
             start: first,
@@ -58,7 +58,7 @@ class FoamKerfTrace {
           worst = Math.max(worst, bound);
         } else {
           if (cell.depth >= maxDepth) throw 'Variable foam trace depth budget exhausted at span $index';
-          var mid = (cell.from + cell.to) / 2;
+          final mid = (cell.from + cell.to) / 2;
           stack.push({from: mid, to: cell.to, depth: cell.depth + 1});
           stack.push({from: cell.from, to: mid, depth: cell.depth + 1});
         }
@@ -74,16 +74,16 @@ class FoamKerfTrace {
   // <= r_high-r_low, adding <= 2*(r_high-r_low). This bounds equal-parameter
   // error, which also bounds distance to the chord throughout the cell.
   static function error(side:PathGeometry, width:KerfInterval, fraction:Float):Float {
-    var arc = switch side {
+    final arc = switch side {
       case Arc(_, radius, _, sweep): (radius + width.lo / 2) * Math.pow(sweep * fraction, 2) / 8;
       case _: 0.0;
     };
-    var size = GeometryTools.length(side);
-    var first = GeometryTools.pointAt(side, 0);
-    var last = GeometryTools.pointAt(side, size);
-    var scale = Math.max(1,
+    final size = GeometryTools.length(side);
+    final first = GeometryTools.pointAt(side, 0);
+    final last = GeometryTools.pointAt(side, size);
+    final scale = Math.max(1,
       Math.max(size, Math.max(Math.abs(first.x) + Math.abs(first.y), Math.abs(last.x) + Math.abs(last.y))));
-    var angularRoundoff = switch side {
+    final angularRoundoff = switch side {
       case Arc(_, radius, start, sweep): 1e-14 * (radius + width.hi / 2) * (1 + Math.abs(start) + Math.abs(sweep));
       case _: 0.0;
     };
@@ -95,43 +95,43 @@ class FoamKerfTrace {
         a:KerfInterval,
         b:KerfInterval
       } {
-    var sides = RuledGeometry.sides(span);
-    var a = ranges(sides.a, lo, hi);
-    var b = ranges(sides.b, lo, hi);
+    final sides = RuledGeometry.sides(span);
+    final a = ranges(sides.a, lo, hi);
+    final b = ranges(sides.b, lo, hi);
     var dx = subtract(b.x, a.x);
     var dy = subtract(b.y, a.y);
     if (span is Ruled(Line(_, _), Line(_, _))) {
       // Preserve correlation: subtracting two independent position boxes
       // loses parallel translation and invents a changing wire slope.
-      var length = RuledGeometry.length(span);
-      var first = RuledGeometry.pointsAt(span, length * lo);
-      var last = RuledGeometry.pointsAt(span, length * hi);
+      final length = RuledGeometry.length(span);
+      final first = RuledGeometry.pointsAt(span, length * lo);
+      final last = RuledGeometry.pointsAt(span, length * hi);
       dx = between(first.b.x - first.a.x, last.b.x - last.a.x);
       dy = between(first.b.y - first.a.y, last.b.y - last.a.y);
     }
-    var points = RuledGeometry.pointsAt(span, 0);
-    var dz = Math.abs(points.b.z - points.a.z);
+    final points = RuledGeometry.pointsAt(span, 0);
+    final dz = Math.abs(points.b.z - points.a.z);
     if (!(dz > 0)) throw "Variable foam trace needs distinct station planes";
-    var x = square(dx);
-    var y = square(dy);
-    var lowLength = Math.sqrt(x.lo + y.lo + dz * dz);
-    var highLength = Math.sqrt(x.hi + y.hi + dz * dz);
-    var total = RuledGeometry.length(span);
+    final x = square(dx);
+    final y = square(dy);
+    final lowLength = Math.sqrt(x.lo + y.lo + dz * dz);
+    final highLength = Math.sqrt(x.hi + y.hi + dz * dz);
+    final total = RuledGeometry.length(span);
     function face(side:PathGeometry, ranges:KerfRanges):KerfInterval {
-      var ratio = RuledGeometry.sideLength(side) / total;
+      final ratio = RuledGeometry.sideLength(side) / total;
       if (!(ratio > 0)) throw "A stationary foam face needs a corner or pivot compensation rule";
-      var cross = square(subtract(multiply(dx, ranges.ty), multiply(dy, ranges.tx)));
-      var lowNormal = Math.sqrt(dz * dz + cross.lo);
-      var highNormal = Math.sqrt(dz * dz + cross.hi);
+      final cross = square(subtract(multiply(dx, ranges.ty), multiply(dy, ranges.tx)));
+      final lowNormal = Math.sqrt(dz * dz + cross.lo);
+      final highNormal = Math.sqrt(dz * dz + cross.hi);
       // |v_perp| = feed*ratio*sqrt(dz^2+(dx*ty-dy*tx)^2)/|wire|.
       // The station-plane tilt factor is |wire|/|dz|.
-      var energy = field.material.k1 * field.powerPerLength / (feed * ratio);
-      var low = (field.material.k0 + energy * lowLength / highNormal) * lowLength / dz;
-      var high = (field.material.k0 + energy * highLength / lowNormal) * highLength / dz;
+      final energy = field.material.k1 * field.powerPerLength / (feed * ratio);
+      final low = (field.material.k0 + energy * lowLength / highNormal) * lowLength / dz;
+      final high = (field.material.k0 + energy * highLength / lowNormal) * highLength / dz;
       if (Math.isNaN(low) || Math.isNaN(high)) throw "Variable foam kerf bound is indeterminate";
       function clamp(value:Float):Float
         return Math.max(field.wireDiameter, Math.max(field.material.minKerf, Math.min(field.material.maxKerf, value)));
-      var result = interval(clamp(low), clamp(high));
+      final result = interval(clamp(low), clamp(high));
       return result with {lo: Math.max(0, result.lo)};
     }
     return {a: face(sides.a, a), b: face(sides.b, b)};
@@ -139,17 +139,17 @@ class FoamKerfTrace {
 
   static function ranges(side:PathGeometry, lo:Float, hi:Float):KerfRanges return switch side {
     case Line(a, b):
-      var length = RuledGeometry.sideLength(side);
+      final length = RuledGeometry.sideLength(side);
       if (!(length > 0)) throw "A stationary foam face needs a corner or pivot compensation rule";
-      new KerfRanges(x: between(a.x + (b.x - a.x) * lo, a.x + (b.x - a.x) * hi),
+      KerfRanges(x: between(a.x + (b.x - a.x) * lo, a.x + (b.x - a.x) * hi),
         y: between(a.y + (b.y - a.y) * lo, a.y + (b.y - a.y) * hi),
         tx: interval((b.x - a.x) / length, (b.x - a.x) / length),
         ty: interval((b.y - a.y) / length, (b.y - a.y) / length));
     case Arc(center, radius, start, sweep):
-      var cosine = trig(start + sweep * lo, start + sweep * hi, false);
-      var sine = trig(start + sweep * lo, start + sweep * hi, true);
-      var sign = sweep > 0 ? 1.0 : -1.0;
-      new KerfRanges(x: interval(center.x + radius * cosine.lo, center.x + radius * cosine.hi),
+      final cosine = trig(start + sweep * lo, start + sweep * hi, false);
+      final sine = trig(start + sweep * lo, start + sweep * hi, true);
+      final sign = sweep > 0 ? 1.0 : -1.0;
+      KerfRanges(x: interval(center.x + radius * cosine.lo, center.x + radius * cosine.hi),
         y: interval(center.y + radius * sine.lo, center.y + radius * sine.hi),
         tx: multiply(interval(-sign, -sign), sine),
         ty: multiply(interval(sign, sign), cosine));
@@ -157,29 +157,29 @@ class FoamKerfTrace {
   };
 
   static function trig(a:Float, b:Float, sine:Bool):KerfInterval {
-    var lo = Math.min(a, b);
-    var hi = Math.max(a, b);
-    var phase = sine ? Math.PI / 2 : 0.0;
+    final lo = Math.min(a, b);
+    final hi = Math.max(a, b);
+    final phase = sine ? Math.PI / 2 : 0.0;
     if (hi - lo >= 2 * Math.PI) return interval(-1, 1);
-    var first = sine ? Math.sin(lo) : Math.cos(lo);
-    var last = sine ? Math.sin(hi) : Math.cos(hi);
+    final first = sine ? Math.sin(lo) : Math.cos(lo);
+    final last = sine ? Math.sin(hi) : Math.cos(hi);
     var min = Math.min(first, last);
     var max = Math.max(first, last);
-    var start = Math.ceil((lo - phase) / Math.PI);
-    var end = Math.floor((hi - phase) / Math.PI);
+    final start = Math.ceil((lo - phase) / Math.PI);
+    final end = Math.floor((hi - phase) / Math.PI);
     for (i in 0...(end - start + 1)) {
-      var value = Math.cos((start + i) * Math.PI);
+      final value = Math.cos((start + i) * Math.PI);
       min = Math.min(min, value);
       max = Math.max(max, value);
     }
-    var angularRoundoff = 1e-14 * (1 + Math.max(Math.abs(a), Math.abs(b)));
+    final angularRoundoff = 1e-14 * (1 + Math.max(Math.abs(a), Math.abs(b)));
     return interval(min - angularRoundoff, max + angularRoundoff);
   }
 
   static function interval(lo:Float, hi:Float):KerfInterval {
     if (!Math.isFinite(lo) || !Math.isFinite(hi) || lo > hi) throw "Variable foam interval must be finite and ordered";
-    var pad = 1e-14 * Math.max(1e-6, Math.max(Math.abs(lo), Math.abs(hi)));
-    return new KerfInterval(lo: lo - pad, hi: hi + pad);
+    final pad = 1e-14 * Math.max(1e-6, Math.max(Math.abs(lo), Math.abs(hi)));
+    return KerfInterval(lo: lo - pad, hi: hi + pad);
   }
 
   static function between(a:Float, b:Float):KerfInterval return interval(Math.min(a, b), Math.max(a, b));
@@ -187,7 +187,7 @@ class FoamKerfTrace {
   static function subtract(a:KerfInterval, b:KerfInterval):KerfInterval return interval(a.lo - b.hi, a.hi - b.lo);
 
   static function multiply(a:KerfInterval, b:KerfInterval):KerfInterval {
-    var values = [a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi];
+    final values = [a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi];
     var lo = Math.POSITIVE_INFINITY;
     var hi = Math.NEGATIVE_INFINITY;
     for (value in values) {
@@ -198,9 +198,9 @@ class FoamKerfTrace {
   }
 
   static function square(value:KerfInterval):KerfInterval {
-    var low = value.lo <= 0 && value.hi >= 0 ? 0.0 : Math.min(value.lo * value.lo, value.hi * value.hi);
-    var high = Math.max(value.lo * value.lo, value.hi * value.hi);
-    var result = interval(low, high);
+    final low = value.lo <= 0 && value.hi >= 0 ? 0.0 : Math.min(value.lo * value.lo, value.hi * value.hi);
+    final high = Math.max(value.lo * value.lo, value.hi * value.hi);
+    final result = interval(low, high);
     return result with {lo: Math.max(0, result.lo)};
   }
 }

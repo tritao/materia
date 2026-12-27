@@ -10,13 +10,13 @@ import cadkit.modeling.Selection;
 class MountingPlate {
   public static function build():Part {
     return Scope.run((scope:Scope) -> {
-      var sketch = scope.own(BuildSketch.build(b -> {
+      final sketch = scope.own(BuildSketch.build(b -> {
         b.rectangle(80, 50);
         b.circles(3, Locations.grid(2, 2, 60, 30), Subtract);
       }));
       return BuildPart.build(b -> {
         b.extrude(sketch, 6);
-        var corners = b.edges().parallel(Axis.Z()).filter(edge -> {
+        final corners = b.edges().parallel(Axis.Z()).filter(edge -> {
           return Math.abs(Selection.center(edge).x) > 39;
         });
         try {
@@ -31,7 +31,7 @@ class MountingPlate {
   }
 
   static function main():Int {
-    var plate = build();
+    final plate = build();
     {
       defer plate.close();
       plate.exportStep("mounting-plate.step");

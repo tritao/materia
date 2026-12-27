@@ -101,9 +101,9 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       simulation:Simulation,
       session:SimSession,
       project:SessionBuildContext) {
-    var configHandling = config.handling;
+    final configHandling = config.handling;
     handling = configHandling == null
-      ? null : new HobbingHandling(configHandling.frontApproachMm ?? 0,
+      ? null : HobbingHandling(configHandling.frontApproachMm ?? 0,
       configHandling.liftMm ?? 120);
     this.config = config;
     this.robot = robot;
@@ -112,20 +112,20 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     this.project = project;
     indices = [for (id in config.axes) [for (j in 0...robot.model.joints.length) if (robot.model.joints[j].id
       == id) j][0]];
-    var definition = project.assemblyDefinition();
+    final definition = project.assemblyDefinition();
     if (definition == null) throw "Hobbing needs assembly placement";
-    var placement = project.placement();
+    final placement = project.placement();
     if (placement == null) throw "Hobbing needs assembly placement";
     offsets = [for (i in 0...6) placement.joint(config.axes[i]) * (i < 3 ? project.assemblyUnitMetres() : 1.0)];
-    var frame = placement.worldPose(config.stock);
+    final frame = placement.worldPose(config.stock);
     frontDirection = AssemblyRobot.rotate([frame.qx, frame.qy, frame.qz, frame.qw],
       [-Math.cos(offsets[5]), Math.sin(offsets[5]), 0]);
-    var component = definition.occurrences.filter(o -> o.id == config.stock)[0].definition;
-    var c = project.assemblyPreviewCenter(component);
+    final component = definition.occurrences.filter(o -> o.id == config.stock)[0].definition;
+    final c = project.assemblyPreviewCenter(component);
     centerMetres = c == null ? [0.0, 0, 0] : [for (value in c) value * project.assemblyUnitMetres()];
-    var spec = new GearSpec(config.module, config.teeth, config.width, new Involute(config.pressureAngle));
-    var hob = new HobDesign(ConjugateRack.of(spec.profile()), config.starts, config.outside, config.gashes);
-    var settings = new HobbingSettings {feedPerRevolution = config.feed, cuttingSpeed = config.cuttingSpeed};
+    final spec = GearSpec(config.module, config.teeth, config.width, Involute(config.pressureAngle));
+    final hob = HobDesign(ConjugateRack.of(spec.profile()), config.starts, config.outside, config.gashes);
+    final settings = HobbingSettings {feedPerRevolution = config.feed, cuttingSpeed = config.cuttingSpeed};
     if (config.tolerance >= 0.001) settings.infeed = 5; // coarse smoke: faster below-face air approach, mm/s
     settings.xAxis = config.axes[0];
     settings.yAxis = config.axes[1];
@@ -133,24 +133,25 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     settings.tiltJoint = config.axes[3];
     settings.hobJoint = config.axes[4];
     settings.tableJoint = config.axes[5];
-    job = new HobbingJob(spec, hob, config.length, settings);
-    var spindleDrive = SpindleDriveBinding.resolve(robot.blueprint, indices[4]);
-    var binding = new MachineBinding("hobber-axes",
+    job = HobbingJob(spec, hob, config.length, settings);
+    final spindleDrive = SpindleDriveBinding.resolve(robot.blueprint, indices[4]);
+    final binding = MachineBinding("hobber-axes",
       config.axes[0],
       config.axes[1],
       config.axes[2],
       0.02,
-      new ToolpathChannels("", spindleDrive.name));
+      ToolpathChannels("", spindleDrive.name));
     binding.spindleDrive = spindleDrive;
     spindleAtSpeedChannel = binding.channels.spindleAtSpeed;
     binding.spindleJointId = config.axes[4];
     binding.auxiliaryJoints = [config.axes[3], config.axes[5]];
-    var delays:Map<String, Int> = [config.axes[4] => 0,
+    final delays:Map<String, Int> = [config.axes[4] => 0,
       config.axes[5] => 0]; // physics samples carry their real timestamp; no extra transport delay
     GearBinding.install(binding, robot.model, config.controllerHz, delays, [config.axes[5]]);
-    var axes = [for (i in 0...3) {
-      var j = robot.model.joints[indices[i]], l = robot.model.coupledLimits(j.id, new robotkit.model.SteadyLoads());
-      new motionkit.axis.MotionAxisBlueprint(config.axes[i],
+    final axes = [for (i in 0...3) {
+      final j = robot.model.joints[indices[i]];
+      final l = robot.model.coupledLimits(j.id, robotkit.model.SteadyLoads());
+      motionkit.axis.MotionAxisBlueprint(config.axes[i],
         [j.id],
         j.limits.lower + offsets[i],
         j.limits.upper + offsets[i],
@@ -160,13 +161,13 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         [1.0],
         [-offsets[i]]);
     }];
-    var bp = new MotionSystemBlueprint(robot.model, robot.blueprint, axes, session.fixedTimestep());
-    var held = [config.axes[4]];
-    var motionConfig = project.machineMotion();
-    var guardConfig = motionConfig?.enclosureGuard;
+    final bp = MotionSystemBlueprint(robot.model, robot.blueprint, axes, session.fixedTimestep());
+    final held = [config.axes[4]];
+    final motionConfig = project.machineMotion();
+    final guardConfig = motionConfig?.enclosureGuard;
     if (guardConfig != null) {
       // A process actuator may carry mechanically coupled door leaves or shafts.
-      var owned = robot.blueprint.processJoints();
+      final owned = robot.blueprint.processJoints();
       for (index in 0...owned.length) {
         if (owned[index]
           && !held.contains(robot.model.joints[index].id)) {
@@ -174,20 +175,20 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         }
       }
     }
-    var planning = new ToolpathMotionBinding(binding, bp, null, null, held);
+    final planning = ToolpathMotionBinding(binding, bp, null, null, held);
     compiler = planning.compiler;
-    var lowered = new ToolpathLowering(binding).lower([for (op in job.program.ops) switch op {
+    final lowered = ToolpathLowering(binding).lower([for (op in job.program.ops) switch op {
       case PositionJoint(id, position, span):
-        var at = config.axes.indexOf(id);
+        final at = config.axes.indexOf(id);
         toolpathkit.path.ToolpathOp.PositionJoint(id, position - (at < 0 ? 0 : offsets[at]), span);
       case _:
         op;
     }]);
     if (lowered.program == null) throw "Empty hobbing program";
     program = lowered.program;
-    var hc = config.handling;
-    var handlingSpan = toolpathkit.path.Provenance.cam(0, "loading clearance");
-    withdrawal = hc == null ? null : new ToolpathLowering(binding).lower([
+    final hc = config.handling;
+    final handlingSpan = toolpathkit.path.Provenance.cam(0, "loading clearance");
+    withdrawal = hc == null ? null : ToolpathLowering(binding).lower([
       toolpathkit.path.ToolpathOp.SetSetup("hobber-axes", handlingSpan),
       toolpathkit.path.ToolpathOp.PositionJoint(config.axes[0],
         LengthUnit.mmToMetres(hc.retractX) - offsets[0],
@@ -197,17 +198,17 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       toolpathkit.path.ToolpathOp.End(handlingSpan)
     ]).program;
     if (hc != null) {
-      var sleeveId = hc.sleeve;
-      var sleeve = definition.occurrences.filter(o -> o.id == sleeveId)[0];
+      final sleeveId = hc.sleeve;
+      final sleeve = definition.occurrences.filter(o -> o.id == sleeveId)[0];
       if (sleeve == null) throw "Handling sleeve is absent";
-      var sc = project.assemblyPreviewCenter(sleeve.definition);
+      final sc = project.assemblyPreviewCenter(sleeve.definition);
       if (sc == null) throw "Handling sleeve preview center is absent";
       sleeveCenter = [for (v in sc) v * project.assemblyUnitMetres()];
     } else {
       sleeveCenter = [0.0, 0, 0];
     }
     motion = buildMotion(robot, compiler, indices, spindleAtSpeedChannel, job);
-    stock = new HobbingStock(config, centerMetres);
+    stock = HobbingStock(config, centerMetres);
     observerId = simulation.addStepObserver(this);
     selectScenario(project.hobbingScenario() == null ? config.scenario : project.hobbingScenario());
   }
@@ -230,7 +231,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     }
   }
   /** Runs on the guard's playback owner after a measured feedback image is published. */
-  public function guardedState():GuardedProcessState return new GuardedProcessState(idle: scenario == "idle",
+  public function guardedState():GuardedProcessState return GuardedProcessState(idle: scenario == "idle",
     failed: failure != null,
     interrupted: guardInterrupted,
     completed:,
@@ -238,7 +239,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
 
   public function advanceScenario(guard:EnclosureGuardPlayer):Void {
     if (scenario == null || scenario == "idle" || completed) return;
-    var s = guard.status();
+    final s = guard.status();
     scenarioAccess = s.initialized && s.open && !s.locked && s.axesStandstill && s.spindleStandstill && !s.fault;
     if (s.fault || guardInterrupted || failure != null) {
       scenarioStage = "stopped";
@@ -310,7 +311,8 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       spindleAtSpeedChannel:String,
       job:HobbingJob):ManipulatorMotion {
     function readInput(channel:String):Null<EventValue> {
-      var s = robot.robot.snapshot(), b = s.velocities.get(indices[4]);
+      final s = robot.robot.snapshot();
+      final b = s.velocities.get(indices[4]);
       // The cartridge encoder supplies absolute phase to the electronic gear. A velocity drive has no position-zero
       // contract, and a compliant transmission may settle away from its assembled angle while stopped.
       if (channel == "hob.job_ready") return Digital(Math.abs(b) < 0.01);
@@ -318,10 +320,10 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       if (channel == spindleAtSpeedChannel) return Digital(isSpindleAtSpeed(job, b));
       return null;
     }
-    return new ManipulatorMotion(robot.robot, compiler, readInput, () -> robot.runtime.pollEvents());
+    return ManipulatorMotion(robot.robot, compiler, readInput, () -> robot.runtime.pollEvents());
   }
   static function isSpindleAtSpeed(job:HobbingJob, velocity:Float):Bool {
-    var target = job.rpm * 2 * Math.PI / 60;
+    final target = job.rpm * 2 * Math.PI / 60;
     return Math.abs(velocity - target) < Math.max(0.01, target * 0.001);
   }
   function newMotion():ManipulatorMotion return buildMotion(robot, compiler, indices, spindleAtSpeedChannel, job);
@@ -365,7 +367,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     try {
       if (scenarioStage == "parking") {
         if (!parkStarted) {
-          var park = withdrawal;
+          final park = withdrawal;
           if (park == null) throw "Loading needs a park program";
           motion.run(park);
           parkStarted = true;
@@ -378,7 +380,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         }
         return;
       }
-      var now = session.simulationTime();
+      final now = session.simulationTime();
       if (handling != null && handling.inspection != "sequence") return;
       if (scenario == null && handling != null && !cutStarted) {
         if (handlingStart < 0) handlingStart = handlingClock;
@@ -403,7 +405,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
             scenarioStage = "completed";
             return;
           }
-          var retract = withdrawal;
+          final retract = withdrawal;
           if (retract == null) throw "Missing head withdrawal program";
           motion.run(retract);
           handling.retracting();
@@ -413,10 +415,10 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         motion.update(session.fixedTimestep());
         failure = motion.failure;
         if (motion.completed) {
-          var x = LengthUnit.metresToMm(robot.robot.snapshot().positions.get(indices[0]) + offsets[0]);
-          var hc = config.handling;
+          final x = LengthUnit.metresToMm(robot.robot.snapshot().positions.get(indices[0]) + offsets[0]);
+          final hc = config.handling;
           if (hc == null) throw "Handling configuration absent";
-          var q = robot.robot.snapshot().positions;
+          final q = robot.robot.snapshot().positions;
           if (Math.abs(x - hc.retractX) > 0.01 || Math.abs(LengthUnit.metresToMm(q.get(indices[2]) + offsets[2])) > 0.01
             || Math.abs(LengthUnit.metresToMm(q.get(indices[1]) + offsets[1]))
             > 0.01) {
@@ -438,8 +440,9 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       return;
     }
     try {
-      var snapshot = robot.robot.snapshot(), q = snapshot.positions;
-      var axes = new HobbingAxes(LengthUnit.metresToMm(q.get(indices[0]) + offsets[0]),
+      final snapshot = robot.robot.snapshot();
+      final q = snapshot.positions;
+      final axes = HobbingAxes(LengthUnit.metresToMm(q.get(indices[0]) + offsets[0]),
         LengthUnit.metresToMm(q.get(indices[1]) + offsets[1]),
         LengthUnit.metresToMm(q.get(indices[2]) + offsets[2]),
         q.get(indices[3]) + offsets[3],
@@ -449,9 +452,9 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       if (trace && session.simulationTime() - traceTime >= 0.25) {
         traceTime = session.simulationTime();
         var contactCount = -1;
-        var pairs:Array<{a:String, b:String, distanceM:Float}> = [];
+        final pairs:Array<{a:String, b:String, distanceM:Float}> = [];
         try {
-          var contacts = simulation.robotContacts(robot.runtime);
+          final contacts = simulation.robotContacts(robot.runtime);
           contactCount = contacts.length;
           for (contact in contacts) {
             if (contact.active) {
@@ -480,10 +483,10 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       }
       // Compare measured phase only while the material feed is underway (A and C datum already positioned).
       if (stock.forces.last != null && stock.forces.last.removedVolume > 0 && axes.b > 1) {
-        var phase = job.passes[0].tablePhase;
-        var error = Math.abs(axes.c - axes.b * config.starts / config.teeth - phase);
+        final phase = job.passes[0].tablePhase;
+        final error = Math.abs(axes.c - axes.b * config.starts / config.teeth - phase);
         if (trace && error > Math.max(1e-8, syncError * 1.2)) {
-          var force = stock.forces.last;
+          final force = stock.forces.last;
           println("HOBBER_SYNC " + materia.project.CanonicalJson.write({
             t: session.simulationTime(), errorArcsec: error * 648000 / Math.PI,
             x: axes.x, z: axes.z, b: axes.b, c: axes.c,
@@ -522,22 +525,23 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
   }
   public function present():Void {
     if (disposed) return;
-    var lift = handling?.displayedLift() ?? 0,
-      blank = handling != null && (handling.inspection == "blank" || handling.inspection == "clamped");
-    var front = handling?.displayedFront() ?? 0;
-    var q = project.sceneObjectRotation("project:" + config.stock);
+    final lift = handling?.displayedLift() ?? 0;
+    final blank = handling != null && (handling.inspection == "blank" || handling.inspection == "clamped");
+    final front = handling?.displayedFront() ?? 0;
+    final q = project.sceneObjectRotation("project:" + config.stock);
     if (q == null) throw "Cup presentation frame is absent";
-    var c = robot.robot.snapshot().positions.get(indices[5]) + offsets[5];
+    final c = robot.robot.snapshot().positions.get(indices[5]) + offsets[5];
     // Sensors are safe to read on the UI owner while physics runs in the background.
     // The cup rotates only about C; paused inspection uses the authored scene frame.
-    var local = physicalPresentation ? [-front * Math.cos(c), front * Math.sin(c), 0.0] : AssemblyRobot.rotate([
+    final local = physicalPresentation ? [-front * Math.cos(c), front * Math.sin(c), 0.0] : AssemblyRobot.rotate([
       -q[0],
       -q[1],
       -q[2],
       q[3]
     ],
       [for (v in frontDirection) v * front]);
-    var stockId = "project:" + config.stock, geometry = stock.geometry(blank);
+    final stockId = "project:" + config.stock;
+    final geometry = stock.geometry(blank);
     if (geometry != null) project.runtimeGeometry().setRuntimeGeometryParts(stockId, 1, [0 => geometry]);
     project.runtimeGeometry().setRuntimeGeometryPartTransform(stockId,
       0,
@@ -545,13 +549,14 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       LengthUnit.mmToMetres(local[1]),
       LengthUnit.mmToMetres(lift)));
     if (handling != null) {
-      var clamp = handling.displayedClamp();
+      final clamp = handling.displayedClamp();
       if (clamp != sleeveDisplay) {
-        var h = config.handling;
+        final h = config.handling;
         if (h == null) throw "Handling configuration absent";
         if (!sleeveInstalled) {
-          var outer = h.outside / 2, inner = outer - h.wall;
-          var sleeve = CutterGeometry.sectionGeometry([
+          final outer = h.outside / 2;
+          final inner = outer - h.wall;
+          final sleeve = CutterGeometry.sectionGeometry([
             {r: inner, z: 0.0},
             {r: outer, z: 0.0},
             {r: outer, z: h.length},
@@ -570,7 +575,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         }
         // Illustrative outer-radius fit take-up, affine radial scaling about the bore axis.
         // This is display-only; hydraulic strain/contact and wall thickness are not qualified.
-        var scale = 1 + clamp * h.radialTravel / (h.outside / 2);
+        final scale = 1 + clamp * h.radialTravel / (h.outside / 2);
         project.runtimeGeometry().setRuntimeGeometryPartTransform("project:" + h.sleeve,
           0,
           nativekit.scene.Transform.identity().set(0, scale).set(5, scale).translated((scale - 1) * sleeveCenter[0],
@@ -585,7 +590,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
   }
   public function reset():Void {
     stock.dispose();
-    stock = new HobbingStock(config, centerMetres);
+    stock = HobbingStock(config, centerMetres);
     motion = newMotion();
     started = false;
     setCutStarted(false);

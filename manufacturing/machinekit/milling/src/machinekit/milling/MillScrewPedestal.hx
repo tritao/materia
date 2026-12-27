@@ -10,7 +10,7 @@ import materia.assembly.AssemblyFrames;
 
 /** Bearing riser: Z up, +Y toward motor. Rear base bolts leave room for front motor anchors. */
 class MillScrewPedestal extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [
     P.length("width", 100),
@@ -20,13 +20,13 @@ class MillScrewPedestal extends MachineComponent {
   ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.screw-pedestal",
+    return recipe.get(() -> ComponentType("machinekit.milling.screw-pedestal",
       parameters(),
-      v -> new MillScrewPedestal(v)).numbered(_ -> "MILL-SCREW-PEDESTAL"));
+      v -> MillScrewPedestal(v)).numbered(_ -> "MILL-SCREW-PEDESTAL"));
   }
 
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     if (v.number("width") < 80
       || v.number("height") < 15 || v.number("depth") < 20) {
       throw "Screw pedestal is too small";
@@ -41,11 +41,14 @@ class MillScrewPedestal extends MachineComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var w = parameterNumber("width"), d = parameterNumber("depth"), h = parameterNumber("height");
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final w = parameterNumber("width");
+    final d = parameterNumber("depth");
+    final h = parameterNumber("height");
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     function drill(r:Float, axis:cadkit.modeling.Vector, from:Float, to:Float, x:Float, y:Float, z:Float,
         label:String):Void {
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, y, z), axis, r, from, to));
+      tools.push(b.cylinderAlong(cadkit.modeling.Vector(x, y, z), axis, r, from, to));
       labels.push(label);
     }
     for (k => x in [-23.0, 23.0]) {
@@ -53,7 +56,7 @@ class MillScrewPedestal extends MachineComponent {
         'support tap ${k + 1}');
     }
     for (k => s in [-1, 1]) {
-      var x = s * (w / 2 - 8);
+      final x = s * (w / 2 - 8);
       drill(3.3, cadkit.modeling.Vector.Z(), -1, h + 1, x, -d / 2 + 6, 0, 'anchor ${k + 1}');
       if (values().boolean("motorAnchors")) {
         drill(2.5, cadkit.modeling.Vector.Y(), d / 2 - 12, d / 2 + 1, x, 0, h / 2,

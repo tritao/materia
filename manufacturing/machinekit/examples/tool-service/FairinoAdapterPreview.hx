@@ -11,17 +11,17 @@ class FairinoAdapterPreview {
   public static function main():Void {
     var root = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/tool-service/haxeon.toml").isOk()) {
-      var parent = ({var _p = std.fs.Path.of(root).parent();
+      final parent = ({final _p = std.fs.Path.of(root).parent();
       _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Cannot locate Materia repository";
       root = parent;
     }
-    var dir = root + "/manufacturing/machinekit/examples/tool-service/build/fairino-adapters";
+    final dir = root + "/manufacturing/machinekit/examples/tool-service/build/fairino-adapters";
     std.fs.Files.createDirectory(dir).unwrap();
-    var assembly = new MachineAssembly();
+    final assembly = MachineAssembly();
     assembly.group("Tool adapters");
-    var records:Array<{
+    final records:Array<{
       variant:String,
       manufacturer:String,
       manufacturerPartNumber:String,
@@ -34,19 +34,19 @@ class FairinoAdapterPreview {
       currentRatingA:Null<Float>
     }> = [];
     for (variant in ["Standard", "Expert"]) {
-      var adapter = new FairinoDualToolAdapter(variant);
-      var restored = cast(FairinoDualToolAdapter.recipeType().create(adapter.values()), FairinoDualToolAdapter);
+      final adapter = FairinoDualToolAdapter(variant);
+      final restored = cast(FairinoDualToolAdapter.recipeType().create(adapter.values()), FairinoDualToolAdapter);
       check(restored.designation == adapter.designation && restored.externalPower == adapter.externalPower,
         "Recipe round trip");
       check(!adapter.codeOnly && adapter.bom.typeId != null, "Purchased registered BOM component");
       check(adapter.hasPort("powerIn") && adapter.bridges().length == 0, "Unverified wiring must not become a circuit");
       check(adapter.port("powerIn").connector == (adapter.externalPower ? "externalPower" : "robot"),
         "Power source distinction");
-      var part = adapter.geometry();
+      final part = adapter.geometry();
       check(part.valid() && part.volume() > 0, "Invalid adapter CAD");
       part.exportStep(dir + "/" + variant.toLowerCase() + ".step");
       part.close();
-      var single = new MachineAssembly();
+      final single = MachineAssembly();
       single.group("Tool adapters");
       single.addComponent("adapter", adapter);
       single.exposePort("robotSignal", "adapter", "robotSignal");
@@ -68,17 +68,17 @@ class FairinoAdapterPreview {
       });
     }
     // Repeated purchased units aggregate; Standard and Expert remain separate lines.
-    assembly.addComponent("Standard-spare", new FairinoDualToolAdapter(), AssemblyFrames.translation(-100, 0, 0));
-    var selected = new MachineAssembly();
+    assembly.addComponent("Standard-spare", FairinoDualToolAdapter(), AssemblyFrames.translation(-100, 0, 0));
+    final selected = MachineAssembly();
     selected.group("Tool adapters");
     machinekit.robotics.DhDualGripperServices.addPurchases(selected);
-    var selectedBom = selected.billOfMaterials();
+    final selectedBom = selected.billOfMaterials();
     check(selectedBom.lines().length == 1
       && selectedBom.quantity("ICACX1500GSCEXP") == 1 && selectedBom.quantity("ICACX1500GSCSTA") == 0,
       "Dual PGC selection must purchase one Expert");
     std.fs.Files.writeText(dir + "/selected-dual-gripper-bom.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(selectedBom.lines()), "  ")).unwrap();
-    var bom = assembly.billOfMaterials();
+    final bom = assembly.billOfMaterials();
     check(bom.lines().length == 2 && bom.quantity("ICACX1500GSCSTA") == 2 && bom.quantity("ICACX1500GSCEXP") == 1,
       "Assembly BOM aggregation");
     std.fs.Files.writeText(dir + "/bom-check.json",

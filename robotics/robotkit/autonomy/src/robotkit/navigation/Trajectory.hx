@@ -8,13 +8,11 @@ import spatialkit.Pose2;
 /** Immutable time-parameterized planar path. */
 class Trajectory {
   final values:Array<TrajectorySample>;
-  public final frameId:String;
   public final durationSeconds:Float;
 
-  public function new(samples:Array<TrajectorySample>, frameId:String = "map") {
+  public function new(samples:Array<TrajectorySample>, public final frameId:String = "map") {
     if (samples == null || samples.length == 0) throw "A trajectory requires at least one sample";
     if (frameId == null || frameId == "") throw "A trajectory requires a frame ID";
-    this.frameId = frameId;
     values = [];
     var previousTime = -1.0;
     for (sample in samples) {
@@ -22,7 +20,7 @@ class Trajectory {
         || sample.timeFromStartSeconds <= previousTime) {
         throw "Trajectory sample times must be strictly increasing";
       }
-      values.push(new TrajectorySample(sample.timeFromStartSeconds, sample.pose, sample.twist));
+      values.push(TrajectorySample(sample.timeFromStartSeconds, sample.pose, sample.twist));
       previousTime = sample.timeFromStartSeconds;
     }
     durationSeconds = previousTime;
@@ -45,17 +43,17 @@ class Trajectory {
       throw "Trajectory parameterization requires a path, base, and positive finite limits";
     }
 
-    var poses:Array<Pose2> = [];
-    var distances:Array<Float> = [];
-    var tangents:Array<Float> = [];
-    var pathPoses = path.poses();
+    final poses:Array<Pose2> = [];
+    final distances:Array<Float> = [];
+    final tangents:Array<Float> = [];
+    final pathPoses = path.poses();
     var distance = 0.0;
     for (segment in 0...pathPoses.length - 1) {
-      var from = pathPoses[segment];
-      var to = pathPoses[segment + 1];
-      var dx = to.x - from.x;
-      var dy = to.y - from.y;
-      var length = Math.sqrt(dx * dx + dy * dy);
+      final from = pathPoses[segment];
+      final to = pathPoses[segment + 1];
+      final dx = to.x - from.x;
+      final dy = to.y - from.y;
+      final length = Math.sqrt(dx * dx + dy * dy);
       if (length <= 1e-9) {
         if (Math.abs(Pose2.wrapAngle(to.yaw - from.yaw))
           > 1e-6) {
@@ -63,7 +61,7 @@ class Trajectory {
         }
         continue;
       }
-      var tangent = PlanarMath.atan2(dy, dx);
+      final tangent = PlanarMath.atan2(dy, dx);
       if (poses.length == 0) {
         poses.push(from);
         distances.push(distance);
@@ -79,9 +77,9 @@ class Trajectory {
       // short segments instead of producing an untraversable zero-speed edge.
       if (subdivisions < 2) subdivisions = 2;
       for (part in 1...subdivisions + 1) {
-        var alongSegment = length * part / subdivisions;
-        var absoluteDistance = distance + alongSegment;
-        var pose = path.poseAt(absoluteDistance);
+        final alongSegment = length * part / subdivisions;
+        final absoluteDistance = distance + alongSegment;
+        final pose = path.poseAt(absoluteDistance);
         if (absoluteDistance - distances[distances.length - 1] <= 1e-9) continue;
         poses.push(pose);
         distances.push(absoluteDistance);
@@ -96,23 +94,23 @@ class Trajectory {
 
     // Preserve exact waypoint corners in the samples and accumulated arc length.
     // Segment resampling above ends each segment at its endpoint.
-    var unwrappedYaw:Array<Float> = [poses[0].yaw];
+    final unwrappedYaw:Array<Float> = [poses[0].yaw];
     for (index in 1...poses.length) {
       unwrappedYaw.push(unwrappedYaw[index - 1] + Pose2.wrapAngle(poses[index].yaw - poses[index - 1].yaw));
     }
-    var curvature:Array<Float> = [];
-    var direction:Array<Float> = [];
-    var speedCaps:Array<Float> = [];
-    var maxCurvature = base.driveModel.maxCurvature();
-    var configuredMaxSpeed = Math.min(maxSpeed, base.motionLimits.maxLinearSpeed);
+    final curvature:Array<Float> = [];
+    final direction:Array<Float> = [];
+    final speedCaps:Array<Float> = [];
+    final maxCurvature = base.driveModel.maxCurvature();
+    final configuredMaxSpeed = Math.min(maxSpeed, base.motionLimits.maxLinearSpeed);
     for (index in 0...poses.length) {
-      var left = index == 0 ? 0 : index - 1;
-      var right = index == poses.length - 1 ? poses.length - 1 : index + 1;
-      var span = distances[right] - distances[left];
-      var yawSlope = span <= 1e-9 ? 0.0 : (unwrappedYaw[right] - unwrappedYaw[left]) / span;
+      final left = index == 0 ? 0 : index - 1;
+      final right = index == poses.length - 1 ? poses.length - 1 : index + 1;
+      final span = distances[right] - distances[left];
+      final yawSlope = span <= 1e-9 ? 0.0 : (unwrappedYaw[right] - unwrappedYaw[left]) / span;
       curvature.push(yawSlope);
-      var alignment = Math.cos(Pose2.wrapAngle(poses[index].yaw - tangents[index]));
-      var sign = alignment < 0.0 ? -1.0 : 1.0;
+      final alignment = Math.cos(Pose2.wrapAngle(poses[index].yaw - tangents[index]));
+      final sign = alignment < 0.0 ? -1.0 : 1.0;
       if (sign < 0.0 && !allowReverse) throw "Trajectory path requires reverse motion, but reverse is disabled";
       direction.push(sign);
       if (Math.abs(yawSlope) > maxCurvature + 1e-8) throw "Path curvature exceeds the drive model's steering limit";
@@ -132,19 +130,19 @@ class Trajectory {
     }
 
     var speeds = profileSpeeds(speedCaps, distances, base.motionLimits.maxLinearAcceleration);
-    var angularAcceleration = base.motionLimits.maxAngularAcceleration;
+    final angularAcceleration = base.motionLimits.maxAngularAcceleration;
     for (_ in 0...32) {
       var adjusted = false;
       for (index in 0...poses.length - 1) {
-        var ds = distances[index + 1] - distances[index];
-        var sum = speeds[index] + speeds[index + 1];
+        final ds = distances[index + 1] - distances[index];
+        final sum = speeds[index] + speeds[index + 1];
         if (sum <= 1e-9) throw "Trajectory cannot move between adjacent zero-speed constraints";
-        var interval = 2.0 * ds / sum;
-        var omegaFrom = curvature[index] * speeds[index];
-        var omegaTo = curvature[index + 1] * speeds[index + 1];
-        var acceleration = Math.abs(omegaTo - omegaFrom) / interval;
+        final interval = 2.0 * ds / sum;
+        final omegaFrom = curvature[index] * speeds[index];
+        final omegaTo = curvature[index + 1] * speeds[index + 1];
+        final acceleration = Math.abs(omegaTo - omegaFrom) / interval;
         if (acceleration > angularAcceleration * 1.0001) {
-          var scale = Math.sqrt(angularAcceleration / acceleration) * 0.98;
+          final scale = Math.sqrt(angularAcceleration / acceleration) * 0.98;
           speedCaps[index] = Math.min(speedCaps[index], speeds[index] * scale);
           speedCaps[index + 1] = Math.min(speedCaps[index + 1], speeds[index + 1] * scale);
           adjusted = true;
@@ -154,11 +152,11 @@ class Trajectory {
       speeds = profileSpeeds(speedCaps, distances, base.motionLimits.maxLinearAcceleration);
     }
     for (index in 0...poses.length - 1) {
-      var ds = distances[index + 1] - distances[index];
-      var sum = speeds[index] + speeds[index + 1];
+      final ds = distances[index + 1] - distances[index];
+      final sum = speeds[index] + speeds[index + 1];
       if (sum <= 1e-9) throw "Trajectory has an untraversable zero-speed interval";
-      var interval = 2.0 * ds / sum;
-      var angularAccelerationUsed = Math.abs(curvature[index
+      final interval = 2.0 * ds / sum;
+      final angularAccelerationUsed = Math.abs(curvature[index
         + 1] * speeds[index + 1] - curvature[index] * speeds[index]) / interval;
       if (angularAccelerationUsed
         > angularAcceleration * 1.01) {
@@ -166,30 +164,30 @@ class Trajectory {
       }
     }
 
-    var samples:Array<TrajectorySample> = [];
+    final samples:Array<TrajectorySample> = [];
     var time = 0.0;
     for (index in 0...poses.length) {
-      samples.push(new TrajectorySample(time,
+      samples.push(TrajectorySample(time,
         poses[index],
-        new Twist2(direction[index] * speeds[index], curvature[index] * speeds[index])));
+        Twist2(direction[index] * speeds[index], curvature[index] * speeds[index])));
       if (index < poses.length - 1) {
-        var sum = speeds[index] + speeds[index + 1];
+        final sum = speeds[index] + speeds[index + 1];
         time += 2.0 * (distances[index + 1] - distances[index]) / sum;
       }
     }
-    return new Trajectory(samples, path.frameId);
+    return Trajectory(samples, path.frameId);
   }
 
   static function profileSpeeds(caps:Array<Float>, distances:Array<Float>, maxAcceleration:Float):Array<Float> {
-    var speeds = caps.copy();
+    final speeds = caps.copy();
     for (index in 1...speeds.length) {
-      var ds = distances[index] - distances[index - 1];
+      final ds = distances[index] - distances[index - 1];
       speeds[index] = Math.min(speeds[index],
         Math.sqrt(speeds[index - 1] * speeds[index - 1] + 2.0 * maxAcceleration * ds));
     }
     var index = speeds.length - 2;
     while (index >= 0) {
-      var ds = distances[index + 1] - distances[index];
+      final ds = distances[index + 1] - distances[index];
       speeds[index] = Math.min(speeds[index],
         Math.sqrt(speeds[index + 1] * speeds[index + 1] + 2.0 * maxAcceleration * ds));
       index--;
@@ -200,17 +198,17 @@ class Trajectory {
   public function count():Int return values.length;
 
   public function start():Pose2 {
-    var pose = values[0].pose;
-    return new Pose2(pose.x, pose.y, pose.yaw);
+    final pose = values[0].pose;
+    return Pose2(pose.x, pose.y, pose.yaw);
   }
 
   public function goal():Pose2 {
-    var pose = values[values.length - 1].pose;
-    return new Pose2(pose.x, pose.y, pose.yaw);
+    final pose = values[values.length - 1].pose;
+    return Pose2(pose.x, pose.y, pose.yaw);
   }
 
   public function samples():Array<TrajectorySample> return [for (sample in values)
-    new TrajectorySample(sample.timeFromStartSeconds,
+    TrajectorySample(sample.timeFromStartSeconds,
     sample.pose,
     sample.twist)];
 
@@ -218,27 +216,27 @@ class Trajectory {
   public function sampleAt(timeFromStartSeconds:Float):TrajectorySample {
     if (!Math.isFinite(timeFromStartSeconds)) throw "Trajectory time must be finite";
     if (timeFromStartSeconds <= values[0].timeFromStartSeconds) return copy(values[0]);
-    var last = values[values.length - 1];
+    final last = values[values.length - 1];
     if (timeFromStartSeconds >= last.timeFromStartSeconds) return copy(last);
     for (index in 0...values.length - 1) {
-      var from = values[index];
-      var to = values[index + 1];
+      final from = values[index];
+      final to = values[index + 1];
       if (timeFromStartSeconds > to.timeFromStartSeconds) continue;
-      var alpha = (timeFromStartSeconds
+      final alpha = (timeFromStartSeconds
         - from.timeFromStartSeconds) / (to.timeFromStartSeconds - from.timeFromStartSeconds);
-      var yawDelta = Pose2.wrapAngle(to.pose.yaw - from.pose.yaw);
-      return new TrajectorySample(timeFromStartSeconds,
-        new Pose2(from.pose.x + (to.pose.x - from.pose.x) * alpha,
+      final yawDelta = Pose2.wrapAngle(to.pose.yaw - from.pose.yaw);
+      return TrajectorySample(timeFromStartSeconds,
+        Pose2(from.pose.x + (to.pose.x - from.pose.x) * alpha,
         from.pose.y + (to.pose.y - from.pose.y) * alpha,
         from.pose.yaw + yawDelta * alpha),
-        new Twist2(from.twist.linear + (to.twist.linear - from.twist.linear) * alpha,
+        Twist2(from.twist.linear + (to.twist.linear - from.twist.linear) * alpha,
         from.twist.angular + (to.twist.angular - from.twist.angular) * alpha,
         from.twist.lateral + (to.twist.lateral - from.twist.lateral) * alpha));
     }
     return copy(last);
   }
 
-  static function copy(sample:TrajectorySample):TrajectorySample return new TrajectorySample(sample.timeFromStartSeconds,
+  static function copy(sample:TrajectorySample):TrajectorySample return TrajectorySample(sample.timeFromStartSeconds,
     sample.pose,
     sample.twist);
 }

@@ -7,8 +7,8 @@ class PowerUpOffsets {
       || blueprint.identity == null || named == null) {
       throw "Power-up offsets require a compiled joint identity";
     }
-    var values = [for (_ in 0...blueprint.jointCount) 0.0];
-    var ready = [for (_ in values) true];
+    final values = [for (_ in 0...blueprint.jointCount) 0.0];
+    final ready = [for (_ in values) true];
     for (term in blueprint.couplings) ready[term.follower] = false;
     for (id => entry in named) {
       var joint = -1;
@@ -20,7 +20,7 @@ class PowerUpOffsets {
       for (contact in blueprint.switches) {
         if (contact.joint == id && contact.role == "home") home = true;
       }
-      var value = entry;
+      final value = entry;
       if (!home
         || value == null || !Math.isFinite(value)) {
         throw 'Power-up axis "$id" needs a home and finite displacement';
@@ -31,7 +31,8 @@ class PowerUpOffsets {
       var changed = false;
       for (joint in 0...values.length) {
         if (!ready[joint]) {
-          var complete = true, sum = 0.0;
+          var complete = true;
+          var sum = 0.0;
           for (term in blueprint.couplings) {
             if (term.follower == joint) {
               if (!ready[term.leader]) complete = false;

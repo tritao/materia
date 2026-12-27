@@ -11,26 +11,23 @@ import cadkit.parametric.ExpressionValue;
 class SketchHud {
   /** Resolves a named parameter for typed expressions; null when there are none. */
   public var resolve:Null<(String) -> Null<ExpressionValue>> = null;
-  private final editor:SketchEditor;
   private var focusIndex:Int = 0;
   private var typedText:Array<String> = [];
   private var errors:Array<String> = [];
 
-  public function new(editor:SketchEditor) {
-    this.editor = editor;
-  }
+  public function new(private final editor:SketchEditor) {}
 
   private function tool():Null<SketchHudTool> {
-    var active = editor.tool();
+    final active = editor.tool();
     return active as? SketchHudTool;
   }
 
   /** The fields to show, with what has been typed in each and any complaint. */
   public function fields():Array<HudField> {
-    var source = tool();
+    final source = tool();
     if (source == null)
       return [];
-    var result = source.hudFields(editor);
+    final result = source.hudFields(editor);
     for (index in 0...result.length) {
       result[index].typed = index < typedText.length ? typedText[index] : "";
       result[index].error = index < errors.length ? errors[index] : "";
@@ -39,20 +36,20 @@ class SketchHud {
   }
 
   public function focus():Int {
-    var count = fields().length;
+    final count = fields().length;
     return count == 0 ? 0 : focusIndex % count;
   }
 
   /** Moves focus to a field, as a click on it would. */
   public function focusField(index:Int):Void {
-    var count = fields().length;
+    final count = fields().length;
     if (count > 0 && index >= 0 && index < count)
       focusIndex = index;
   }
 
   /** Sets what is typed in the focused field (the whole text, as a text box holds it). */
   public function type(text:String):Void {
-    var index = focus();
+    final index = focus();
     while (typedText.length <= index)
       typedText.push("");
     typedText[index] = text;
@@ -63,23 +60,23 @@ class SketchHud {
 
   /** Accepts the focused field's text and moves to the next field. */
   public function tab():SketchActionResult {
-    var result = accept(focus());
+    final result = accept(focus());
     if (!result.ok)
       return result;
-    var count = fields().length;
+    final count = fields().length;
     focusIndex = count == 0 ? 0 : (focus() + 1) % count;
     return result;
   }
 
   /** Accepts the focused field's text if any, then finishes the gesture with what is locked. */
   public function enter():SketchActionResult {
-    var source = tool();
+    final source = tool();
     if (source == null)
       return SketchActionResult.failure("nothing is being drawn");
-    var index = focus();
-    var typed = index < typedText.length ? typedText[index] : "";
+    final index = focus();
+    final typed = index < typedText.length ? typedText[index] : "";
     if (typed != "") {
-      var result = accept(index);
+      final result = accept(index);
       if (!result.ok)
         return result;
     }
@@ -107,23 +104,23 @@ class SketchHud {
 
   /** Unlocks a field so the cursor moves it again. */
   public function unlock(index:Int):Void {
-    var source = tool();
+    final source = tool();
     source?.unlockField(editor, index);
     if (index < typedText.length)
       typedText[index] = "";
   }
 
   private function accept(index:Int):SketchActionResult {
-    var source = tool();
-    var all = fields();
+    final source = tool();
+    final all = fields();
     if (source == null || index >= all.length)
       return SketchActionResult.failure("nothing to type into");
-    var typed = index < typedText.length ? typedText[index] : "";
+    final typed = index < typedText.length ? typedText[index] : "";
     if (typed == "")
       return SketchActionResult.success();
-    var field = all[index];
-    var units = editor.peek().units;
-    var input = DimensionInput.parse(typed, field.kind, units, resolve);
+    final field = all[index];
+    final units = editor.peek().units;
+    final input = DimensionInput.parse(typed, field.kind, units, resolve);
     if (!input.ok) {
       while (errors.length <= index)
         errors.push("");

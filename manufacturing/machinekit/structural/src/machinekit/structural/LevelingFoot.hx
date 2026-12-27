@@ -20,7 +20,7 @@ import machinekit.structural.LevelingFootSpec.FootStemEnvelope;
  * Saved dimensions are layout assumptions. Supplier geometry and load qualification remain pending.
  */
 class LevelingFoot extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   final spec:LevelingFootSpec;
 
   public static function parameters():Array<ComponentParameter> return [P.text("part",
@@ -34,14 +34,14 @@ class LevelingFoot extends AssumedCatalogComponent {
     NoCollar)))];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.structural.leveling-foot",
+    return recipe.get(() -> ComponentType("machinekit.structural.leveling-foot",
       parameters(),
-      v -> new LevelingFoot(v)).numbered(v -> partNumber(LevelingFootCodec.decode(v.token("part"))))
+      v -> LevelingFoot(v)).numbered(v -> partNumber(LevelingFootCodec.decode(v.token("part"))))
       .procured(_ -> Buy(null, null, null)).requiring(v -> requirementsFor(LevelingFootCodec.decode(v.token("part")))));
   }
 
   static function requirementsFor(part:LevelingFootSpec):Array<machinekit.component.Procurement.ProcurementRequirement> {
-    var req = machinekit.component.Procurement.ProcurementCodec.requirement;
+    final req = machinekit.component.Procurement.ProcurementCodec.requirement;
     return switch part {
       case Foot(d, _, thread, bottom, top, _, _, _):
         [
@@ -66,11 +66,11 @@ class LevelingFoot extends AssumedCatalogComponent {
           req("bore", "mm", null, null, bore)
         ];
       case Nut(profile, h, thread):
-        var size = switch profile {
+        final size = switch profile {
           case Round(d): d;
           case Hexagon(af): af;
         };
-        var shape = switch profile {
+        final shape = switch profile {
           case Round(_): "round";
           case Hexagon(_): "hexagon";
         };
@@ -94,14 +94,14 @@ class LevelingFoot extends AssumedCatalogComponent {
     case Plate(w, d, h, bore):
       'FOOT-PLATE-ASSUMED-${Dimension.format(w)}x${Dimension.format(d)}x${Dimension.format(h)}-D${Dimension.format(bore)}';
     case Nut(profile, h, thread):
-      var shape = switch profile {
+      final shape = switch profile {
         case Round(d): 'R${Dimension.format(d)}';
         case Hexagon(af): 'H${Dimension.format(af)}';
       };
       'FOOT-NUT-ASSUMED-${thread.designation}-${shape}x${Dimension.format(h)}';
   }
 
-  public static function of(spec:LevelingFootSpec):LevelingFoot return new LevelingFoot(new ComponentValues()
+  public static function of(spec:LevelingFootSpec):LevelingFoot return LevelingFoot(ComponentValues()
     .setToken("part",
     LevelingFootCodec.encode(spec)));
 
@@ -111,12 +111,12 @@ class LevelingFoot extends AssumedCatalogComponent {
   };
 
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
-    var parsed = LevelingFootCodec.decode(v.token("part"));
+    final v = P.resolve(parameters(), overrides);
+    final parsed = LevelingFootCodec.decode(v.token("part"));
     v.setToken("part", LevelingFootCodec.encode(parsed));
     super("leveling-foot", partLabel(parsed) + "; capacity unverified", "steel", parameters(), v);
     spec = parsed;
-    var top = switch spec {
+    final top = switch spec {
       case Foot(_, _, _, _, _, mount, _, _):
         mount;
       case Pad(_, height), Nut(_, height, _):
@@ -129,7 +129,7 @@ class LevelingFoot extends AssumedCatalogComponent {
     addConnector("floor", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, specIsFoot() ? top : 0));
     addConnector("frame", Mount, AssemblyFrames.axial(0, 0, top));
-    var physicalTop = switch spec {
+    final physicalTop = switch spec {
       case Foot(_, _, _, _, stemTop, _, _, _):
         stemTop;
       default:
@@ -148,7 +148,7 @@ class LevelingFoot extends AssumedCatalogComponent {
     case Plate(w, d, h, bore):
       'Removable foot bearing plate $w x $d x $h, clearance D$bore';
     case Nut(profile, height, thread):
-      var outside = switch profile {
+      final outside = switch profile {
         case Round(d):
           'round D$d';
         case Hexagon(af):
@@ -180,7 +180,7 @@ class LevelingFoot extends AssumedCatalogComponent {
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return switch spec {
     case Foot(d, h, thread, bottom, top, _, envelope, collar):
-      var pieces:Array<Feature> = [
+      final pieces:Array<Feature> = [
         b.label(b.cylinderZ(d / 2, 0, h), "Pad"),
         b.label(threadedCylinder(b, radius(thread, envelope), bottom, top, thread), "Stem")
       ];
@@ -194,7 +194,7 @@ class LevelingFoot extends AssumedCatalogComponent {
       b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Plate"),
         [b.cylinderZ(bore / 2, -1, h + 1)], ["Clearance hole"]), "Drilled plate");
     case Nut(profile, height, thread):
-      var blank:Feature = switch profile {
+      final blank:Feature = switch profile {
         case Round(d): b.cylinderZ(d / 2, 0, height);
         case Hexagon(af): b.extrude(b.polygon(Polygon.regular(6, af)), height);
       };

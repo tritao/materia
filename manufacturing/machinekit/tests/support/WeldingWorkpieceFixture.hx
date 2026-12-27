@@ -14,26 +14,20 @@ import materia.assembly.AssemblyFrames;
 
 /** One tube of a `FrameAssembly`, as a member of its own: the frame's geometry for that member, in the frame's own coordinates. */
 class FrameMemberComponent extends MachineComponent {
-  final frame:FrameAssembly;
-  final memberName:String;
-  final profile:RectTube;
 
-  public function new(frame:FrameAssembly, memberName:String, profile:RectTube) {
+  public function new(final frame:FrameAssembly, final memberName:String, final profile:RectTube) {
     super('FRAME-${memberName.toUpperCase()}-${profile.designation}-${Dimension.format(frame.cutLength(memberName))}',
       'Tube frame member $memberName, ${profile.description}, cut ${Dimension.format(frame.cutLength(memberName))}',
       "steel",
       true);
-    this.frame = frame;
-    this.memberName = memberName;
-    this.profile = profile;
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("origin", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
+    final number = machinekit.component.ComponentNumberKey.encode;
     return machinekit.component.BomRevision.fingerprint([
       "FrameMember",
       materialSpec(),
@@ -70,42 +64,38 @@ class WeldingWorkpieceFixture extends MachineAssembly {
   public static inline final POST_SPACING:Float = 80;
   public static inline final LEG_SIZE:Float = 5;
 
-  public final uprightLength:Float;
-  public final tubeSize:Float;
-  public final frame = new FrameAssembly();
+  public final frame = FrameAssembly();
 
-  public function new(uprightLength:Float = PLATE_LENGTH, tubeSize:Float = 40) {
+  public function new(public final uprightLength:Float = PLATE_LENGTH, public final tubeSize:Float = 40) {
     super();
-    this.uprightLength = uprightLength;
-    this.tubeSize = tubeSize;
     group("Weldment");
-    addComponent("basePlate", new ArmBlock(PLATE_LENGTH, PLATE_WIDTH, PLATE_THICKNESS, "steel", "Base plate", true));
-    addComponent("upright", new ArmBlock(uprightLength, UPRIGHT_THICKNESS, UPRIGHT_HEIGHT, "steel", "Upright", true));
+    addComponent("basePlate", ArmBlock(PLATE_LENGTH, PLATE_WIDTH, PLATE_THICKNESS, "steel", "Base plate", true));
+    addComponent("upright", ArmBlock(uprightLength, UPRIGHT_THICKNESS, UPRIGHT_HEIGHT, "steel", "Upright", true));
     addMate("upright-mate", "fixed", "basePlate", "top", "upright", "base");
-    addComponent("weldMetal", new WeldMetal());
+    addComponent("weldMetal", WeldMetal());
     addMate("weld-metal-mate", "fixed", "basePlate", "base", "weldMetal", "base");
 
-    var tube = new RectTube(tubeSize, tubeSize, TUBE_WALL);
-    var beamTube = new RectTube(tubeSize + BEAM_EXTRA, tubeSize, TUBE_WALL);
-    var beamHalf = POST_SPACING + tubeSize;
+    final tube = RectTube(tubeSize, tubeSize, TUBE_WALL);
+    final beamTube = RectTube(tubeSize + BEAM_EXTRA, tubeSize, TUBE_WALL);
+    final beamHalf = POST_SPACING + tubeSize;
     frame.point("beamStart", -beamHalf, 0, tubeSize / 2);
     frame.point("beamEnd", beamHalf, 0, tubeSize / 2);
     frame.member("beam", "beamStart", "beamEnd", beamTube);
     for (side in [-1, 1]) {
-      var name = side < 0 ? "postLeft" : "postRight";
+      final name = side < 0 ? "postLeft" : "postRight";
       frame.point(name + "Foot", side * POST_SPACING, 0, tubeSize);
       frame.point(name + "Top", side * POST_SPACING, 0, tubeSize + POST_HEIGHT);
       frame.member(name, name + "Foot", name + "Top", tube);
     }
     addMemberConnector("basePlate", "frameSeat", AssemblyFrames.axial(FRAME_OFFSET, 0, 0));
     for (name in ["beam", "postLeft", "postRight"]) {
-      addComponent(name, new FrameMemberComponent(frame, name, name == "beam" ? beamTube : tube));
+      addComponent(name, FrameMemberComponent(frame, name, name == "beam" ? beamTube : tube));
       addMate(name + "-mate", "fixed", "basePlate", "frameSeat", name, "origin");
     }
   }
 
   /** The welded joints: both sides of the upright to the plate, and each post to the beam. */
-  public function weldment():Weldment return new Weldment("basePlate",
+  public function weldment():Weldment return Weldment("basePlate",
     ["basePlate", "upright", "beam", "postLeft", "postRight"]).join("basePlate",
     "upright",
     LEG_SIZE,

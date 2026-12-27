@@ -20,20 +20,21 @@ class SfsDrawingScrew extends LeadScrew {
   public static inline final LOCK_ROOT:Float = 23.4;
   /** Floating journal beyond the bearing and the ring groove. */
   public static inline final FLOAT_MARGIN:Float = 5;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
-  public final model:String;
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final journalDiameter:Float;
   /** Screw top to the race shoulder; screw bottom to the race end. */
   public final fixedEnd:Float;
   public final floatingEnd:Float;
   /** Screw bottom to the floating bearing centre. */
   public final floatingBearing:Float;
-  public function new(model:String = "BSC-AAM-SFSR-032-32", length:Float = 800) {
-    var n = SfsFamilyData.nut(model), bk = VallderSupportData.get("BK25");
+  public function new(public final model:String = "BSC-AAM-SFSR-032-32", length:Float = 800) {
+    final n = SfsFamilyData.nut(model);
+    final bk = VallderSupportData.get("BK25");
     journalDiameter = bk.bore;
-    var journal = VallderSupportSeats.datum("BK25", "retainingNutSeat") - VallderSupportSeats.datum("BK25",
+    final journal = VallderSupportSeats.datum("BK25", "retainingNutSeat") - VallderSupportSeats.datum("BK25",
       "raceShoulder");
-    var bearing = VallderSupportSeats.datum("BF25", "bearingBack") - VallderSupportSeats.datum("BF25", "bearingFront");
+    final bearing = VallderSupportSeats.datum("BF25", "bearingBack") - VallderSupportSeats.datum("BF25",
+      "bearingFront");
     fixedEnd = COUPLING_LENGTH + LOCK_LENGTH + journal;
     floatingBearing = FLOAT_MARGIN + bearing / 2;
     floatingEnd = FLOAT_MARGIN + bearing + FLOAT_MARGIN;
@@ -42,14 +43,15 @@ class SfsDrawingScrew extends LeadScrew {
       throw "SFS screw length must contain its ends and nut";
     }
     if (journalDiameter >= n.diameter - n.ball) throw "BK25 journal must step down from the race";
-    super(new LeadScrewThread(Ball, n.diameter, n.lead, 1, RightHand, n.diameter - n.ball), length,
+    super(LeadScrewThread(Ball, n.diameter, n.lead, 1, RightHand, n.diameter - n.ball), length,
       "SFS-DRAWING-" + model + "-BK25-L" + Dimension.format(length));
-    this.model = model;
     addConnector("raceShoulder", Mount, materia.assembly.AssemblyFrames.axial(0, 0, fixedEnd));
     addConnector("floatingSeat", Axis, materia.assembly.AssemblyFrames.axial(0, 0, length - floatingBearing));
   }
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var journal = journalDiameter / 2, l = totalLength, ring = l - FLOAT_MARGIN;
+    final journal = journalDiameter / 2;
+    final l = totalLength;
+    final ring = l - FLOAT_MARGIN;
     return b.label(LeadScrew.turnedSections([
       {r: COUPLING_DIAMETER / 2, z1: COUPLING_LENGTH, name: "coupling-end"},
       {r: LOCK_ROOT / 2, z1: COUPLING_LENGTH + LOCK_LENGTH, name: "lock-thread-root"},
@@ -61,14 +63,14 @@ class SfsDrawingScrew extends LeadScrew {
     ]).turned(b), "Turned screw");
   }
   public static function drawingRecipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.sfs-drawing-screw", [
+    return recipe.get(() -> ComponentType("machinekit.motion.sfs-drawing-screw", [
       P.choice("model", SfsFamilyData.models(), "BSC-AAM-SFSR-032-32"),
       P.length("length", 800)
     ],
-      v -> new SfsDrawingScrew(v.token("model"), v.number("length")))
+      v -> SfsDrawingScrew(v.token("model"), v.number("length")))
       .numbered(v -> "SFS-DRAWING-" + v.token("model") + "-BK25-L" + Dimension.format(v.number("length"))));
   }
   override public function componentType():Null<ComponentType> return drawingRecipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("model",
+  override public function values():ComponentValues return ComponentValues().setToken("model",
     model).setNumber("length", totalLength).setToken("material", materialSpec());
 }

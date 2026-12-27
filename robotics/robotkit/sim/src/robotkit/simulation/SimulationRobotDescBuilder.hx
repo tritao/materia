@@ -26,7 +26,7 @@ class SimulationRobotDescBuilder {
    * count/header field and clearing any array slots dirtied by the prior call.
    */
   @:processWide("guards the shared scratch description")
-  static final descMutex = new Mutex();
+  static final descMutex = Mutex();
   static final descScratch = new rk_simulation_robot_desc();
   static final zeroPose = createZeroPose();
   @:processWide("what the last call left in the scratch description, under descMutex")
@@ -35,7 +35,7 @@ class SimulationRobotDescBuilder {
   static var prevCollisionBoxLinks:Int = 0;
 
   static function createZeroPose():rk_simulation_pose {
-    var pose = new rk_simulation_pose();
+    final pose = new rk_simulation_pose();
     // Leave struct_size == 0 so native code keeps default placement when no pose is supplied.
     pose.set_struct_size(0);
     return pose;
@@ -140,7 +140,7 @@ class SimulationRobotDescBuilder {
       robotDesc = ensureDescription(robotDesc);
       fillTool(robotDesc, blueprint, tool, toolLink, toolMargin, toolGap);
     }
-    var extraHulls:Array<rk_simulation_link_hull> = [];
+    final extraHulls:Array<rk_simulation_link_hull> = [];
     if (blueprint.linkCollisionShapes.length > 0) {
       robotDesc = ensureDescription(robotDesc);
       fillLinkShapes(robotDesc, blueprint, extraHulls);
@@ -148,7 +148,7 @@ class SimulationRobotDescBuilder {
     // Joints hold the designed pose until commanded, like servos enabled at power-on.
     if (holdAtRest) {
       robotDesc = ensureDescription(robotDesc);
-      var desc = requireRobotDescription(robotDesc);
+      final desc = requireRobotDescription(robotDesc);
       desc.set_flags(desc.get_flags() | RobotKitSimKitConstants.RK_SIMULATION_ROBOT_HOLD_AT_REST);
     }
     // The links exclude exactly these pairs (link indices, two per pair) from each other: a collision
@@ -208,10 +208,11 @@ class SimulationRobotDescBuilder {
       robotDesc.set_virtual_device_steps_per_unit(i,
         virtualDevice.stepsPerUnit.length == 0 ? 1000.0 : virtualDevice.stepsPerUnit[i]);
     }
-    var controllerBytes = virtualDevice.controller.utf8Bytes();
+    final controllerBytes = virtualDevice.controller.utf8Bytes();
     for (i in 0...16) {
-      var pair = virtualDevice.controller.slice(controllerBytes.textIndex(i * 2), controllerBytes.textIndex(i * 2 + 2));
-      var byteValue = (switch Int.parse(pair.trim(), 16) {
+      final pair = virtualDevice.controller.slice(controllerBytes.textIndex(i * 2),
+        controllerBytes.textIndex(i * 2 + 2));
+      final byteValue = (switch Int.parse(pair.trim(), 16) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -226,10 +227,10 @@ class SimulationRobotDescBuilder {
       throw "Physical virtual switches require the full device profile and at most 64 inputs";
     }
     robotDesc.set_virtual_device_input_count(virtualDevice.inputs.length);
-    var inputIds = new Map<String, Bool>();
+    final inputIds = Map<String, Bool>();
     for (i in 0...virtualDevice.inputs.length) {
-      var input = virtualDevice.inputs[i];
-      var switchIdBytes = input.switchId.utf8Bytes();
+      final input = virtualDevice.inputs[i];
+      final switchIdBytes = input.switchId.utf8Bytes();
       if (input.actuator < 0 || input.actuator >= virtualDevice.actuators.length
         || switchIdBytes.length == 0 || switchIdBytes.length > 63
         || inputIds.exists(input.switchId)) {
@@ -249,7 +250,7 @@ class SimulationRobotDescBuilder {
     robotDesc.set_virtual_device_actuator_count(virtualDevice.actuators.length);
     robotDesc.set_virtual_device_feedback_count(virtualDevice.actuators.length);
     for (i in 0...virtualDevice.actuators.length) {
-      var actuator = virtualDevice.actuators[i];
+      final actuator = virtualDevice.actuators[i];
       if (actuator.jointIndex >= blueprint.jointCount) throw "Virtual actuator references an unknown joint";
       robotDesc.set_virtual_device_actuator_joint(i, actuator.jointIndex);
       robotDesc.set_virtual_device_actuator_ratio(i, actuator.ratio);
@@ -264,7 +265,7 @@ class SimulationRobotDescBuilder {
       robotDesc.set_virtual_device_actuator_skew_bound(i, actuator.skewBound);
       robotDesc.set_virtual_device_actuator_hold_stiffness(i, actuator.holdStiffness);
       robotDesc.set_virtual_device_actuator_hold_damping(i, actuator.holdDamping());
-      var actuatorIdBytes = actuator.id.utf8Bytes();
+      final actuatorIdBytes = actuator.id.utf8Bytes();
       for (byte in 0...actuatorIdBytes.length) {
         robotDesc.set_virtual_device_actuator_ids(i * 64 + byte,
           actuatorIdBytes.get(byte));
@@ -276,11 +277,12 @@ class SimulationRobotDescBuilder {
   static function fillCylinderDrives(desc:rk_simulation_robot_desc, blueprint:RobotRuntimeBlueprint):Void {
     desc.set_cylinder_drive_count(blueprint.cylinderDrives.length);
     for (index in 0...blueprint.cylinderDrives.length) {
-      var drive = blueprint.cylinderDrives[index];
-      var channelA = -1, channelB = -1;
+      final drive = blueprint.cylinderDrives[index];
+      var channelA = -1;
+      var channelB = -1;
       for (channelIndex in 0...blueprint.channels.length) {
-        var channel = blueprint.channels[channelIndex];
-        var isDigital = switch channel.safeValue {
+        final channel = blueprint.channels[channelIndex];
+        final isDigital = switch channel.safeValue {
           case Digital(_):
             true;
           case _:
@@ -294,12 +296,12 @@ class SimulationRobotDescBuilder {
         && channelB < 0)) {
         throw 'Cylinder drive on joint ${drive.joint} references an undeclared digital coil';
       }
-      var native = new rk_simulation_cylinder_drive();
+      final native = new rk_simulation_cylinder_drive();
       native.set_joint(drive.joint);
       native.set_channel_a(channelA);
       native.set_channel_b(drive.channelB == null ? -1 : channelB);
       native.set_normally_to_a(drive.normallyToA ? 1 : 0);
-      var control = switch drive.control {
+      final control = switch drive.control {
         case PressureEffort:
           RkCylinderControl.PressureEffort;
         case PressureHeld:
@@ -326,11 +328,12 @@ class SimulationRobotDescBuilder {
   static function fillVelocityDrives(desc:rk_simulation_robot_desc, blueprint:RobotRuntimeBlueprint):Void {
     desc.set_velocity_drive_count(blueprint.velocityDrives.length);
     for (index in 0...blueprint.velocityDrives.length) {
-      var drive = blueprint.velocityDrives[index];
-      var speedChannel = -1, directionChannel = -1;
+      final drive = blueprint.velocityDrives[index];
+      var speedChannel = -1;
+      var directionChannel = -1;
       for (channelIndex in 0...blueprint.channels.length) {
-        var channel = blueprint.channels[channelIndex];
-        var isAnalog = switch channel.safeValue {
+        final channel = blueprint.channels[channelIndex];
+        final isAnalog = switch channel.safeValue {
           case Analog(_):
             true;
           case _:
@@ -344,7 +347,7 @@ class SimulationRobotDescBuilder {
         || directionChannel < 0) {
         throw 'Velocity drive on joint ${drive.joint} references undeclared analog channels';
       }
-      var native = new rk_simulation_velocity_drive();
+      final native = new rk_simulation_velocity_drive();
       native.set_joint(drive.joint);
       native.set_speed_channel(speedChannel);
       native.set_direction_channel(directionChannel);
@@ -358,7 +361,7 @@ class SimulationRobotDescBuilder {
   static function fillBrakes(desc:rk_simulation_robot_desc, blueprint:RobotRuntimeBlueprint):Void {
     desc.set_brake_count(blueprint.brakePhysics.length);
     for (index in 0...blueprint.brakePhysics.length) {
-      var brake = blueprint.brakePhysics[index];
+      final brake = blueprint.brakePhysics[index];
       var matched = false;
       for (control in blueprint.brakes) {
         if (control.joint == brake.joint) matched = true;
@@ -370,7 +373,7 @@ class SimulationRobotDescBuilder {
           throw "Duplicate physical brake joint";
         }
       }
-      var native = new rk_simulation_brake();
+      final native = new rk_simulation_brake();
       native.set_joint(brake.joint);
       native.set_holding_effort(brake.holdingEffort);
       native.set_release_delay(brake.releaseDelay);
@@ -387,7 +390,7 @@ class SimulationRobotDescBuilder {
       throw "Simulation link collision boxes must match the link count";
     }
     for (link in 0...linkCollisionBoxes.length) {
-      var bounds = linkCollisionBoxes[link];
+      final bounds = linkCollisionBoxes[link];
       if (bounds == null) continue;
       if (bounds.length != 3) throw "Simulation link collision box needs three extents";
       for (axis in 0...3) {
@@ -406,13 +409,13 @@ class SimulationRobotDescBuilder {
     if (closures.length > 64) throw "Simulation supports at most 64 assembly closures";
     robotDesc.set_closure_count(closures.length);
     for (index in 0...closures.length) {
-      var source = closures[index];
+      final source = closures[index];
       if (source.parentLink < 0 || source.childLink < 0 || source.parentLink >= blueprint.linkCount
         || source.childLink >= blueprint.linkCount || source.anchorParent.length != 3
         || source.axisParent.length != 3) {
         throw "Simulation closure has invalid links or geometry";
       }
-      var native = new rk_simulation_closure_desc();
+      final native = new rk_simulation_closure_desc();
       native.set_parent_link(source.parentLink);
       native.set_child_link(source.childLink);
       native.set_type(source.type);
@@ -425,11 +428,11 @@ class SimulationRobotDescBuilder {
   }
 
   static function nativeShape(shape:CollisionShape, link:Int):rk_simulation_link_shape {
-    var invalid = shape.validate();
+    final invalid = shape.validate();
     if (invalid != null) throw invalid;
-    var native = new rk_simulation_link_shape();
+    final native = new rk_simulation_link_shape();
     native.set_link(link);
-    var size:Array<Float> = switch shape.geometry {
+    final size:Array<Float> = switch shape.geometry {
       case CollisionGeometry.Box(x, y, z):
         native.set_type(RobotKitSimKitConstants.RK_LINK_SHAPE_BOX);
         [x, y, z];
@@ -457,7 +460,7 @@ class SimulationRobotDescBuilder {
     for (axis in 0...size.length) native.set_size(axis, size[axis]);
     for (axis in 0...3) native.set_position(axis, shape.position[axis]);
     for (axis in 0...4) native.set_rotation(axis, shape.rotation[axis]);
-    var surface = shape.surface;
+    final surface = shape.surface;
     if (surface != null) {
       for (axis in 0...3) native.set_friction(axis, surface.friction[axis]);
       native.set_friction_dimensions(surface.frictionDimensions);
@@ -482,24 +485,24 @@ class SimulationRobotDescBuilder {
       toolMargin:Null<Float>,
       toolGap:Null<Float>):Void {
     if (tool.length > 16) throw "Simulation tool supports at most 16 shapes";
-    var link = toolLink ?? blueprint.linkCount - 1;
+    final link = toolLink ?? blueprint.linkCount - 1;
     if (link < 0 || link >= blueprint.linkCount) throw "Simulation tool link is outside the robot";
-    var margin = toolMargin ?? 0.0;
+    final margin = toolMargin ?? 0.0;
     if (!Math.isFinite(margin) || margin < 0) throw "Simulation tool margin is invalid";
     robotDesc.set_tool_link_index(link);
     robotDesc.set_tool_shape_count(tool.length);
     robotDesc.set_tool_margin(margin);
     for (index in 0...tool.length) {
-      var shape = tool[index];
+      final shape = tool[index];
       if (shape == null) throw "Simulation tool shapes cannot contain null";
-      var invalid = shape.validate();
+      final invalid = shape.validate();
       if (invalid != null) throw invalid;
       // Preserve the existing tool box's convex contact representation.
-      var transported = switch shape.geometry {
+      final transported = switch shape.geometry {
         case Box(x, y, z):
-          var points = [for (i in 0...8) for (a in 0...3)((i & (1
+          final points = [for (i in 0...8) for (a in 0...3)((i & (1
             << a)) == 0 ? -1 : 1) * (a == 0 ? x : a == 1 ? y : z)];
-          var convex = new CollisionShape(Convex(points), shape.position, shape.rotation) {
+          final convex = CollisionShape(Convex(points), shape.position, shape.rotation) {
             surface = shape.surface,
             contact = shape.contact
           };
@@ -507,7 +510,7 @@ class SimulationRobotDescBuilder {
         case _:
           shape;
       };
-      var gap = toolGap ?? shape.inflation;
+      final gap = toolGap ?? shape.inflation;
       if (!Math.isFinite(gap) || gap < 0) throw "Simulation tool gap is invalid";
       robotDesc.set_tool_shape_gap(index, gap);
       robotDesc.set_tool_shapes(index, nativeShape(transported, link));
@@ -517,28 +520,30 @@ class SimulationRobotDescBuilder {
   static function fillLinkShapes(robotDesc:rk_simulation_robot_desc,
       blueprint:RobotRuntimeBlueprint,
       extraHulls:Array<rk_simulation_link_hull>):Void {
-    var shapes = blueprint.linkCollisionShapes;
-    var packed = SimulationCollisionPacking.packWithOverflow(shapes,
+    final shapes = blueprint.linkCollisionShapes;
+    final packed = SimulationCollisionPacking.packWithOverflow(shapes,
       blueprint.contactPairs,
       RobotKitSimKitConstants.RK_MAX_LINK_SHAPES);
     robotDesc.set_link_shape_count(packed.shapes.length);
     for (index in 0...packed.shapes.length) {
-      var source = shapes[packed.shapes[index]];
-      var invalid = source.shape.validate();
+      final source = shapes[packed.shapes[index]];
+      final invalid = source.shape.validate();
       if (invalid != null) throw invalid;
       robotDesc.set_link_shapes(index, nativeShape(source.shape, source.link));
     }
-    var inlineHullCount = Math.min(packed.hulls.length, RobotKitSimKitConstants.RK_MAX_LINK_HULLS).toInt();
+    final inlineHullCount = Math.min(packed.hulls.length, RobotKitSimKitConstants.RK_MAX_LINK_HULLS).toInt();
     robotDesc.set_link_hull_count(inlineHullCount);
     for (index in 0...packed.hulls.length) {
-      var source = shapes[packed.hulls[index]], shape = source.shape;
-      var invalid = shape.validate();
+      final source = shapes[packed.hulls[index]];
+      final shape = source.shape;
+      final invalid = shape.validate();
       if (invalid != null) throw invalid;
-      var hull = new rk_simulation_link_hull(), vertices = shape.convexVertices();
+      final hull = new rk_simulation_link_hull();
+      final vertices = shape.convexVertices();
       hull.set_link(source.link);
       hull.set_vertex_count((vertices.length / 3).toInt());
       for (coordinate in 0...vertices.length) hull.set_vertices(coordinate, vertices[coordinate]);
-      var surface = shape.surface;
+      final surface = shape.surface;
       if (surface != null) {
         for (axis in 0...3) hull.set_friction(axis, surface.friction[axis]);
         hull.set_friction_dimensions(surface.frictionDimensions);
@@ -556,13 +561,13 @@ class SimulationRobotDescBuilder {
       if (index < inlineHullCount) robotDesc.set_link_hulls(index, hull);
       else extraHulls.push(hull);
     }
-    var pairs = blueprint.contactPairs;
+    final pairs = blueprint.contactPairs;
     if (pairs.length > RobotKitSimKitConstants.RK_MAX_CONTACT_PAIRS)
       throw 'Simulation supports at most ${RobotKitSimKitConstants.RK_MAX_CONTACT_PAIRS} contact pairs';
     robotDesc.set_contact_pair_count(pairs.length);
     for (index in 0...pairs.length) {
-      var pair = pairs[index];
-      var native = new rk_simulation_contact_pair();
+      final pair = pairs[index];
+      final native = new rk_simulation_contact_pair();
       native.set_shape_a(packed.shapeMap[pair.shapeA]);
       native.set_shape_b(packed.shapeMap[pair.shapeB]);
       for (axis in 0...3) native.set_friction(axis, pair.surface.friction[axis]);
@@ -617,14 +622,14 @@ class SimulationRobotDescBuilder {
       blueprint:RobotRuntimeBlueprint):Void {
     for (coupling in blueprint.couplings) {
       if (coupling.stiffnessLaw != null) {
-        var springs = coupling.stiffnessLaw;
-        var law = new rk_simulation_coupling_law_desc();
+        final springs = coupling.stiffnessLaw;
+        final law = new rk_simulation_coupling_law_desc();
         law.set_struct_size(rk_simulation_coupling_law_desc.byteSize());
         law.set_leader(coupling.leader);
         law.set_follower(coupling.follower);
         law.set_spring_count(springs.length);
         for (index in 0...springs.length) {
-          var spring = springs[index];
+          final spring = springs[index];
           law.set_compliance(index, spring.compliance);
           law.set_coordinate_count(index, spring.coordinates.length);
           for (c in 0...spring.coordinates.length) {
@@ -641,10 +646,10 @@ class SimulationRobotDescBuilder {
   }
 
   static function makePose(position:Array<Float>, ?rotation:Array<Float>):rk_simulation_pose {
-    var pose = new rk_simulation_pose();
+    final pose = new rk_simulation_pose();
     pose.set_struct_size(rk_simulation_pose.byteSize());
     for (index in 0...3) pose.set_position(index, position[index]);
-    var chosen = rotation ?? [0.0, 0.0, 0.0, 1.0];
+    final chosen = rotation ?? [0.0, 0.0, 0.0, 1.0];
     if (chosen.length != 4) throw "Simulation pose rotation requires four components";
     for (index in 0...4) pose.set_rotation(index, chosen[index]);
     return pose;

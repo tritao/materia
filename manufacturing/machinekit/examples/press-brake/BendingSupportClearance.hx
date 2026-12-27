@@ -7,11 +7,11 @@ import robotkit.collision.CollisionClearance;
  */
 class BendingSupportClearance {
   public static function describe(scene:CollisionDescription, support:String, cups:Array<Int>):Void {
-    var tops = [for (i in 0...scene.objects.length)
+    final tops = [for (i in 0...scene.objects.length)
       if (scene.objects[i].name == support || scene.objects[i].name.startsWith(support + "/piece-")) i];
     if (tops.length == 0) throw "Handling contact support has no collision geometry: " + support;
     for (top in tops) {
-      var body = scene.objects[top].body;
+      final body = scene.objects[top].body;
       if (body < 0 || !scene.bodies[body].fixed) throw "Handling contact support must be fixed";
       for (cup in cups) {
         scene.setObjectMargins(top, cup, CollisionClearance.CONTACT_MARGIN,

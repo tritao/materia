@@ -16,14 +16,14 @@ class WallFasteners {
   public static inline final shimThickness = 1.5;
   public static function junctionShim(gap:Float):Float
     return Math.abs(gap - shimThickness) < 0.001 ? shimThickness : 0;
-  static final small = new RivetSpec(4, 4.3, 4, 1.2);
-  static final standard = new RivetSpec(ConnectionPattern.diameter, ConnectionPattern.hole,
+  static final small = RivetSpec(4, 4.3, 4, 1.2);
+  static final standard = RivetSpec(ConnectionPattern.diameter, ConnectionPattern.hole,
     ConnectionPattern.headRadius, ConnectionPattern.headHeight);
 
   public static function spec(code:String):RivetSpec return switch code {
     case "R40": small;
     case "R48": standard;
-    default: throw new Exception('Unknown steel rivet $code');
+    default: throw Exception('Unknown steel rivet $code');
   };
 
   public static function problem(rule:WallFastening):String {

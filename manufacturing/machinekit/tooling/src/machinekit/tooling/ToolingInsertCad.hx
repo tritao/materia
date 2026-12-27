@@ -16,7 +16,7 @@ class ToolingInsertCad {
     materia.casting.InsertStages.InsertStage.Service);
 
   static function staged(insert:CastingToolingInsert,
-      stage:materia.casting.InsertStages.InsertStage):CastInsert return new CastInsert(new ComponentValues()
+      stage:materia.casting.InsertStages.InsertStage):CastInsert return CastInsert(ComponentValues()
     .setToken("buildStage",
     stage).setToken("body",
     InsertBodyCodec.encode(insert.body)).setToken("interfaces",

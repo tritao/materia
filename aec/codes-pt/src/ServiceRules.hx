@@ -16,7 +16,7 @@ class ServiceRules {
     final routes = try ServiceLayout.resolve(plan);
     final board = try BoardSchedule.resolve(plan);
     if (board != null) {
-      final review = new ServiceReview(routes);
+      final review = ServiceReview(routes);
       // Part 5, annex III, 8.4: a cable that carries under 30 % of its limit does not count as a heat source.
       final loaded = [for (c in board.circuits) if (c.load > 0.3 * limit(c.type.cable, false)) c.code];
       final loft = loft(plan);
@@ -43,10 +43,10 @@ class ServiceRules {
     final subject = '${c.code} ${c.label}';
     final lighting = c.type.key == "lighting";
     final most = lighting ? 3 : 5;
-    result.push(new RuleResult("Queda de tensão na habitação", subject,
+    result.push(RuleResult("Queda de tensão na habitação", subject,
       '${RuleResult.number(c.drop(), 1)} % com ${c.load} A', 'até $most %', c.drop() <= most ? Pass : Fail,
       LegalText.rtiebt, "525"));
-    result.push(new RuleResult("Pontos de utilização por circuito", subject, '$points', "até 8",
+    result.push(RuleResult("Pontos de utilização por circuito", subject, '$points', "até 8",
       points <= 8 ? Pass : Fail, LegalText.rtiebt, "801.5.3"));
     var carried = Math.POSITIVE_INFINITY, alone = carried, where = "";
     for (d in conduits) {
@@ -58,7 +58,7 @@ class ServiceRules {
           + (d.air ? ", no desvão" : ", na parede isolada");
       }
     }
-    result.push(new RuleResult("Corrente admissível do cabo", subject, '${RuleResult.number(carried, 1)} A $where',
+    result.push(RuleResult("Corrente admissível do cabo", subject, '${RuleResult.number(carried, 1)} A $where',
       'pelo menos ${c.type.breaker} A', c.type.breaker <= carried ? Pass : c.type.breaker <= alone ? Review : Fail,
       LegalText.rtiebt, "quadros 52-C1 e 52-E1"));
   }
@@ -100,7 +100,7 @@ class ServiceRules {
           default: false;
         }) && s.b.level == level.id
           && room.parts.exists(p -> p.contains(s.b.x, s.b.y)));
-        result.push(new RuleResult("Tomada de dados e TV por compartimento", room.label, '$count', "pelo menos 1",
+        result.push(RuleResult("Tomada de dados e TV por compartimento", room.label, '$count', "pelo menos 1",
           count > 0 ? Pass : Fail, LegalText.ited, "quadro 4.44"));
       }
     }
@@ -109,7 +109,7 @@ class ServiceRules {
     for (a in main) {
       for (b in main) spread = Math.max(spread, Math.abs(a.b.x - b.b.x) + Math.abs(a.b.y - b.b.y));
     }
-    result.push(new RuleResult("Condutas da zona de acesso privilegiado", "Habitação",
+    result.push(RuleResult("Condutas da zona de acesso privilegiado", "Habitação",
       main.length == 0 ? "nenhuma" : '${main.length} de 25 mm, caixas a ${RuleResult.number(spread, 0)} mm',
       "3 condutas de 25 mm para 2 tomadas PC, 2 CC e 2 FO a menos de 200 mm",
       main.length >= 3 && spread <= 200 ? Pass : Fail, LegalText.ited, "4.2.1"));
@@ -118,11 +118,11 @@ class ServiceRules {
   static function cabinet(result:Array<RuleResult>, plan:Plan, routes:Array<ServiceSegment>):Void {
     for (box in plan.building.serviceBoxes) {
       if (box.spaces == 0) {
-        result.push(new RuleResult("Espaço para equipamento ativo no ATI", box.label,
+        result.push(RuleResult("Espaço para equipamento ativo no ATI", box.label,
           '${box.depth} mm de profundidade exterior', "150 x 200 x 100 mm e 5 dm³ livres no interior",
           box.depth <= 100 ? Fail : Review, LegalText.ited, "3.3.2.2"));
         final powered = routes.exists(s -> s.b.device == "socket" && box.holds(s.b.x, s.b.y, s.b.z));
-        result.push(new RuleResult("Tomada elétrica no ATI", box.label, powered ? "1" : "0", "pelo menos 1 com terra",
+        result.push(RuleResult("Tomada elétrica no ATI", box.label, powered ? "1" : "0", "pelo menos 1 com terra",
           powered ? Pass : Fail, LegalText.ited, "3.3.2.2"));
       }
     }
@@ -134,7 +134,7 @@ class ServiceRules {
       {device: "roof-entry", rule: "Conduta da cobertura ao ATI"}
     ]) {
       final run = wires.find(s -> s.b.device == entry.device);
-      result.push(new RuleResult(entry.rule, "Habitação", run == null ? "nenhuma" : '1 de ${run.diameter} mm',
+      result.push(RuleResult(entry.rule, "Habitação", run == null ? "nenhuma" : '1 de ${run.diameter} mm',
         "1 de 40 mm", run != null && run.diameter >= 40 ? Pass : Fail, LegalText.ited, "quadro 4.45"));
     }
   }

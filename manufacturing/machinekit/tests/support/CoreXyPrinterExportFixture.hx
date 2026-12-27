@@ -21,13 +21,13 @@ class CoreXyPrinterExportFixture {
 
   /** The demo bracket sliced with the default settings, as Klipper G-code. */
   public static function bracketProgram(?job:SceneArtifactPrinting):String {
-    var bracket = new NemaMountBracketFixture(NemaStepper.frame(17));
-    var part = bracket.geometry();
-    var sliced = Slicer.slice(part, new SlicerSettings(), null, "bracket");
+    final bracket = NemaMountBracketFixture(NemaStepper.frame(17));
+    final part = bracket.geometry();
+    final sliced = Slicer.slice(part, SlicerSettings(), null, "bracket");
     part.close();
-    var diameter = job?.filamentDiameter ?? machinekit.printing.PrintMaterialSpec.assumedPla175().filamentDiameter;
+    final diameter = job?.filamentDiameter ?? machinekit.printing.PrintMaterialSpec.assumedPla175().filamentDiameter;
     return PrinterWriter.write(sliced.program,
-      new CncController(Printer, null, new cnckit.PrinterSettings(diameter)),
+      CncController(Printer, null, cnckit.PrinterSettings(diameter)),
       Klipper);
   }
 
@@ -41,10 +41,10 @@ class CoreXyPrinterExportFixture {
       cartesianSpeed:Float,
       cartesianAcceleration:Float):Array<String> {
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
-    var model = CoreXyPrinterKlipperFixture.printer(source, job, x, y, z, cartesianSpeed, cartesianAcceleration);
-    var written:Array<String> = [];
+    final model = CoreXyPrinterKlipperFixture.printer(source, job, x, y, z, cartesianSpeed, cartesianAcceleration);
+    final written:Array<String> = [];
     function save(name:String, text:String):Void {
-      var path = directory + "/" + name;
+      final path = directory + "/" + name;
       std.fs.Files.writeText(path, text).unwrap();
       written.push(path);
     }

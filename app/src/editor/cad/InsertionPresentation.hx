@@ -49,7 +49,7 @@ class InsertionPresentation {
    */
   public function highlight(owner:EditorScene, view:SceneView, report:InterferenceReport,
       draft:Null<PartInsertion>):Void {
-    final paths = new Map<String, Bool>();
+    final paths = Map<String, Bool>();
     for (pair in report.interfering) {
       paths.set(pair.a, true);
       paths.set(pair.b, true);

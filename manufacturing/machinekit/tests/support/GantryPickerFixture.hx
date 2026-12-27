@@ -24,14 +24,14 @@ class GantryPickerFixture extends Gantry {
   public final tool:SuctionTool;
 
   public function new(headKind:GantryHead = GantryHead.None) {
-    var belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
-    var driveBus = headKind
-      == GantryHead.None ? new machinekit.power.DcVoltage(24) : machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS;
+    final belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
+    final driveBus = headKind
+      == GantryHead.None ? machinekit.power.DcVoltage(24) : machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS;
     // The suction tool projects in front of the slide. Keep the front crossbar
     // beyond its vertical sweep, including the guide's homing overtravel.
     // A rotating carton needs its diagonal reach, preserving the original
     // clearance to the Z switch mount during turns at the home height.
-    super(new GantrySpec(1500,
+    super(GantrySpec(1500,
       1000,
       500,
       belt,
@@ -51,22 +51,23 @@ class GantryPickerFixture extends Gantry {
       100,
       50,
       headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2), "GPK");
-    var flange:RobotFlange = head?.flange ?? new RobotFlange(50);
-    tool = new SuctionTool(flange);
+    final flange:RobotFlange = head?.flange ?? RobotFlange(50);
+    tool = SuctionTool(flange);
     if (head == null && component("flange").designation != flange.designation) throw "Gantry flange mismatch";
     group("Vacuum grip");
     include("tool", tool);
-    var output = connector("toolFlange");
+    final output = connector("toolFlange");
     addMate("tool-mount", "fixed", output.instanceId, output.connectorName, "tool/plate", "robot");
     exposeConnector("toolContact", "tool/cup", "contact");
     exposePort("compressedAir", "tool/ejector", "air");
     group("Material handling");
-    addComponent("infeed", new PickerTable(400, 300, TABLE_TOP), AssemblyFrames.translation(250, 200, 0));
-    addComponent("palletTable", new PickerTable(500, 350, TABLE_TOP), AssemblyFrames.translation(1100, 650, 0));
-    var pad = new PickerBlock(90, 90, PAD_HEIGHT, "rubber", "seat");
-    var box = new PickerBlock(BOX_WIDTH, BOX_WIDTH, BOX_HEIGHT, "birch plywood", "carton");
+    addComponent("infeed", PickerTable(400, 300, TABLE_TOP), AssemblyFrames.translation(250, 200, 0));
+    addComponent("palletTable", PickerTable(500, 350, TABLE_TOP), AssemblyFrames.translation(1100, 650, 0));
+    final pad = PickerBlock(90, 90, PAD_HEIGHT, "rubber", "seat");
+    final box = PickerBlock(BOX_WIDTH, BOX_WIDTH, BOX_HEIGHT, "birch plywood", "carton");
     for (index in 0...BOX_COUNT) {
-      var column = index % 3, row = (index / 3).toInt();
+      final column = index % 3;
+      final row = (index / 3).toInt();
       addComponent("box" + index,
         box,
         AssemblyFrames.translation(150 + 100 * column, 150 + 100 * row, TABLE_TOP + PAD_HEIGHT));
@@ -80,19 +81,13 @@ class GantryPickerFixture extends Gantry {
 
 /** Table top and four physically connected legs; all dimensions are authored assumptions. */
 class PickerTable extends MachineComponent {
-  final width:Float;
-  final depth:Float;
-  final height:Float;
 
-  public function new(width:Float, depth:Float, height:Float) {
+  public function new(final width:Float, final depth:Float, final height:Float) {
     super("PICKER-TABLE-" + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height),
       "Gantry picker table",
       "steel",
       true);
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, width),
       machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, null, depth),
       machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, height),
@@ -102,20 +97,21 @@ class PickerTable extends MachineComponent {
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = ["PickerTable", materialSpec(), number(width), number(depth), number(height)];
+    final number = machinekit.component.ComponentNumberKey.encode;
+    final inputs = ["PickerTable", materialSpec(), number(width), number(depth), number(height)];
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
 
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var parts:Array<Feature> = [
+    final parts:Array<Feature> = [
       b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, height - 20, height), "Top")
     ];
     for (sx in [-1, 1]) {
       for (sy in [-1, 1]) {
-        var x = sx * (width / 2 - 30), y = sy * (depth / 2 - 30);
+        final x = sx * (width / 2 - 30);
+        final y = sy * (depth / 2 - 30);
         parts.push(b.boxBetween(x - 15, x + 15, y - 15, y + 15, 0, height - 20));
       }
     }
@@ -125,28 +121,22 @@ class PickerTable extends MachineComponent {
 
 /** Carton or landing pad, standing on local Z=0 with its grasp/seat at the top. */
 class PickerBlock extends MachineComponent {
-  final width:Float;
-  final depth:Float;
-  final height:Float;
 
-  public function new(width:Float, depth:Float, height:Float, material:String, name:String) {
+  public function new(final width:Float, final depth:Float, final height:Float, material:String, name:String) {
     super("PICKER-" + name + "-" + Dimension.format(width) + "x" + Dimension.format(depth) + "x"
       + Dimension.format(height),
       name,
       material,
       true);
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("base", machinekit.component.ConnectorRole.Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", machinekit.component.ConnectorRole.Mount, AssemblyFrames.axial(0, 0, height));
   }
 
   override function get_bom():machinekit.component.BomItem {
-    var item = super.get_bom();
+    final item = super.get_bom();
     return {
       partNumber: "PICKER-" + description.toUpperCase().replace(" ", "-") + "-"
         + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height),

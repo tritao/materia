@@ -17,16 +17,10 @@ class FamilyDraft implements std.Observable {
   public private(set) var failed:Bool = false;
   public private(set) var published:Bool = false;
   var chosen:Array<String> = [];
-  final owner:ProjectDocumentSession;
-  final project:DesignProject;
-  final id:String;
   var source:String;
 
-  public function new(owner:ProjectDocumentSession, project:DesignProject, id:String,
+  public function new(final owner:ProjectDocumentSession, final project:DesignProject, final id:String,
       part:cadkit.parametric.DocumentHxon) {
-    this.owner = owner;
-    this.project = project;
-    this.id = id;
     source = part.source;
     final recipe = ProjectReader.PROJECT_PART + id;
     final doc = part.hxon;
@@ -72,15 +66,15 @@ class FamilyDraft implements std.Observable {
     try {
       if (owner.familyDraft() != this
         || owner.isDirty()) {
-        throw new Exception("Save the current part before publishing.");
+        throw Exception("Save the current part before publishing.");
       }
       if (project.read(id).item.document.source != source)
-        throw new Exception("The part changed on disk. Reopen it before publishing.");
+        throw Exception("The part changed on disk. Reopen it before publishing.");
       final mapping:Map<String, String> = [];
       final selectedIds:Array<String> = [];
       for (input in inputs) {
         if (selected(input.id)) {
-          if (mapping.exists(input.name)) throw new Exception('Duplicate input ${input.name}');
+          if (mapping.exists(input.name)) throw Exception('Duplicate input ${input.name}');
           mapping.set(input.name, input.id);
           selectedIds.push(input.id);
         }
@@ -115,10 +109,10 @@ class FamilyDraft implements std.Observable {
             boundId = type.id;
         }
       }
-      final part = owner.scene.part ?? throw new Exception("No open part");
+      final part = owner.scene.part ?? throw Exception("No open part");
       final changed = switch part.applySource("Update part interface", nextSource) {
         case Ok(didChange): didChange;
-        case Err(reason): throw new Exception(reason);
+        case Err(reason): throw Exception(reason);
       };
       if (changed) {
         try {

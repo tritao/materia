@@ -34,14 +34,14 @@ import terrainkit.Terrain.SurveyPoint;
   Expect.that(catalog.input.part.length > 0 && catalog.input.supplier.length > 0);
 
   // 2. Terrain + Earthworks pure-data calculation.
-  final terrain = Terrain.create("plot", new SurveyFrame(0, 0, 0, 0), [
-    new SurveyPoint("p0", "SW", 0, 0, 0),
-    new SurveyPoint("p1", "SE", 20000, 0, 1000),
-    new SurveyPoint("p2", "NE", 20000, 15000, 1000),
-    new SurveyPoint("p3", "NW", 0, 15000, 0)
+  final terrain = Terrain.create("plot", SurveyFrame(0, 0, 0, 0), [
+    SurveyPoint("p0", "SW", 0, 0, 0),
+    SurveyPoint("p1", "SE", 20000, 0, 1000),
+    SurveyPoint("p2", "NE", 20000, 15000, 1000),
+    SurveyPoint("p3", "NW", 0, 15000, 0)
   ], 1000).unwrap();
   final earthworks = Earthworks.create(terrain, [], 500,
-    new Grading(true, 4000, 3000, 8000, 6000, 0, 0, "vertical", 1, 200, 0)).unwrap();
+    Grading(true, 4000, 3000, 8000, 6000, 0, 0, "vertical", 1, 200, 0)).unwrap();
   Expect.that(earthworks.cutM3 > 0.0 || earthworks.fillM3 > 0.0);
 
   // 3. Cabinetry pure-data panel plan.
@@ -61,8 +61,8 @@ import terrainkit.Terrain.SurveyPoint;
   Expect.equal(plan.levels[0].spaces.length, 6);
 
   // 5. Structural framing + connection audit + MEP routing (0 errors, 0 clashes).
-  final framing = new ResolvedFraming(plan.building);
-  Expect.equal(new ConnectionAudit(framing).errors, 0);
+  final framing = ResolvedFraming(plan.building);
+  Expect.equal(ConnectionAudit(framing).errors, 0);
   final routes = ServiceLayout.resolve(plan, FramingPipeline.extension()).unwrap();
   Expect.that(routes.length >= 30);
   Expect.equal(ServiceReview.clashes(plan, FramingPipeline.extension()).unwrap().length, 0);

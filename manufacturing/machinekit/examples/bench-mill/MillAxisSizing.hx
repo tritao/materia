@@ -155,7 +155,7 @@ class MillAxisSizing {
     throw 'Missing sizing member $id';
   }
   static function descends(id:String, root:String, parents:Map<String, String>):Bool {
-    var seen:Map<String, Bool> = [];
+    final seen:Map<String, Bool> = [];
     var cur:Null<String> = id;
     while (cur != null && !seen.exists(cur)) {
       if (cur == root) return true;
@@ -166,7 +166,8 @@ class MillAxisSizing {
   }
   /** Mass of every member that moves with `root` through the mate tree. */
   public static function movingMass(a:MachineAssembly, root:String):Float {
-    var parents = a.mateParents(), mass = 0.0;
+    final parents = a.mateParents();
+    var mass = 0.0;
     for (m in a.components()) {
       if (descends(m.id, root, parents)) mass += m.component.massProperties().mass;
     }
@@ -174,13 +175,15 @@ class MillAxisSizing {
   }
   static function cycle(stroke:Float, ?duty:AxisDuty):Array<DutyPhase> {
     if (duty == null) duty = STUDY;
-    var phases:Array<DutyPhase> = [], a = duty.acceleration;
+    final phases:Array<DutyPhase> = [];
+    final a = duty.acceleration;
     for (leg in [
       {name: "cut", speed: duty.feedMmMin / 60, force: duty.cuttingN},
       {name: "rapid return", speed: duty.rapidMmMin / 60, force: 0.0}
     ]) {
-      var v = Math.min(leg.speed, Math.sqrt(stroke * a * 1000));
-      var ramp = v / (a * 1000), cruise = Math.max(0, stroke / v - ramp);
+      final v = Math.min(leg.speed, Math.sqrt(stroke * a * 1000));
+      final ramp = v / (a * 1000);
+      final cruise = Math.max(0, stroke / v - ramp);
       phases.push({
         name: leg.name + " accelerate",
         seconds: ramp,
@@ -226,18 +229,24 @@ class MillAxisSizing {
       || gravity < 0 || drag < 0 || !(stroke > 0)) {
       throw "Invalid axis sizing input";
     }
-    var peak = 0.0, squares = 0.0, time = 0.0, rpm = 0.0, phases:Array<PhaseDemand> = [];
+    var peak = 0.0;
+    var squares = 0.0;
+    var time = 0.0;
+    var rpm = 0.0;
+    final phases:Array<PhaseDemand> = [];
     for (p in cycle(stroke, duty)) {
-      var speed = p.speedMmPerSecond / 1000 / q, alpha = p.acceleration / q;
-      var force = gravity + (p.speedMmPerSecond > 0 ? duty.guideDragN + p.cuttingN : 0) + mass * p.acceleration;
-      var torque = force * q / efficiency + (rotary / efficiency + rotor) * alpha + (p.speedMmPerSecond > 0 ? drag : 0);
+      final speed = p.speedMmPerSecond / 1000 / q;
+      final alpha = p.acceleration / q;
+      final force = gravity + (p.speedMmPerSecond > 0 ? duty.guideDragN + p.cuttingN : 0) + mass * p.acceleration;
+      final torque = force * q / efficiency + (rotary / efficiency + rotor) * alpha + (p.speedMmPerSecond > 0
+        ? drag : 0);
       peak = Math.max(peak, torque);
       squares += torque * torque * p.seconds;
       time += p.seconds;
       rpm = Math.max(rpm, speed * 60 / (2 * Math.PI));
       phases.push({name: p.name, seconds: p.seconds, motorRpm: speed * 60 / (2 * Math.PI), torqueUpperBoundNm: torque});
     }
-    var load = mass * q * q + rotary;
+    final load = mass * q * q + rotary;
     return {
       peakNm: peak,
       rmsNm: Math.sqrt(squares / time),
@@ -253,15 +262,17 @@ class MillAxisSizing {
   }
   static function checks():Void {
     // Analytical inertial reflection: 100 kg on a 5 mm lead, direct drive.
-    var q = 0.005 / (2 * Math.PI), d = demand(100, q, 1, 0, 0.0001, 0, 0, 50);
+    final q = 0.005 / (2 * Math.PI);
+    final d = demand(100, q, 1, 0, 0.0001, 0, 0, 50);
     near(d.loadInertiaKgM2, 100 * q * q, "linear inertia reflection");
-    var expected = (100 + GUIDE_DRAG_N + CUTTING_N) * q + 0.0001 / q;
+    final expected = (100 + GUIDE_DRAG_N + CUTTING_N) * q + 0.0001 / q;
     near(d.peakNm, expected, "force and rotor acceleration torque");
-    var heavier = demand(200, q, 1, 0, 0.0001, 0, 0, 50);
+    final heavier = demand(200, q, 1, 0, 0.0001, 0, 0, 50);
     if (heavier.peakNm <= d.peakNm) throw "Payload must increase acceleration demand";
-    var vertical = demand(100, q, 0.9, 0, 0.0001, 100 * G, 0, 50);
+    final vertical = demand(100, q, 0.9, 0, 0.0001, 100 * G, 0, 50);
     near(vertical.phases[vertical.phases.length - 1].torqueUpperBoundNm, 100 * G * q / 0.9, "powered gravity dwell");
-    var shortCycle = cycle(1), distance = 0.0;
+    final shortCycle = cycle(1);
+    var distance = 0.0;
     for (p in shortCycle) {
       if (p.name.contains("rapid return")) {
         distance += p.speedMmPerSecond * p.seconds
@@ -273,21 +284,27 @@ class MillAxisSizing {
     println("Axis sizing analytical checks passed");
   }
   static function axisReport(a:MachineAssembly, data:AxisData):AxisSizingReport {
-    var parents = a.mateParents(), mass = 0.0, masses:Array<{member:String, kg:Float}> = [];
+    final parents = a.mateParents();
+    var mass = 0.0;
+    final masses:Array<{member:String, kg:Float}> = [];
     for (m in a.components()) {
       if (descends(m.id, data.root, parents)) {
-        var p = m.component.massProperties();
+        final p = m.component.massProperties();
         mass += p.mass;
         masses.push({member: m.id, kg: p.mass});
       }
     }
     if (masses.length == 0) throw 'No moving members for ${data.axis}';
-    var motor = cast(member(a, data.motor), ServoMotor), screw = cast(member(a, data.screw), LeadScrew);
-    var nut = cast(member(a, data.axis == "z" ? "zAxis/nut" : "xyStage/nut" + data.axis.toUpperCase()), LeadScrewNut);
-    var relation = LeadScrew.relation(screw, nut, 1), ratio = 1.0, beltEfficiency = 1.0, beltDrag = 0.0;
+    final motor = cast(member(a, data.motor), ServoMotor);
+    final screw = cast(member(a, data.screw), LeadScrew);
+    final nut = cast(member(a, data.axis == "z" ? "zAxis/nut" : "xyStage/nut" + data.axis.toUpperCase()), LeadScrewNut);
+    final relation = LeadScrew.relation(screw, nut, 1);
+    var ratio = 1.0;
+    var beltEfficiency = 1.0;
+    var beltDrag = 0.0;
     if (data.axis == "x") {
-      var belt = cast(member(a, "xyStage/beltX"), TimingBelt);
-      var transmission = TimingBelt.reduction(belt,
+      final belt = cast(member(a, "xyStage/beltX"), TimingBelt);
+      final transmission = TimingBelt.reduction(belt,
         cast(member(a, "xyStage/motorPulleyX"), TimingPulley),
         cast(member(a, "xyStage/screwPulleyX"), TimingPulley),
         1);
@@ -295,35 +312,39 @@ class MillAxisSizing {
       beltEfficiency = transmission.efficiency;
       beltDrag = transmission.drag ?? 0;
     }
-    var rotary = 0.0, inertias:Array<{member:String, ownAxisKgM2:Float, referredToMotorKgM2:Float}> = [];
+    var rotary = 0.0;
+    final inertias:Array<{member:String, ownAxisKgM2:Float, referredToMotorKgM2:Float}> = [];
     for (id in data.rotating) {
-      var p = member(a, id).massProperties();
+      final p = member(a, id).massProperties();
       if (p.inertia == null) throw 'Missing rotating inertia for $id';
-      var own = (p.inertia.zz
+      final own = (p.inertia.zz
         + p.mass * (p.centreOfMass.x * p.centreOfMass.x + p.centreOfMass.y * p.centreOfMass.y)) * 1e-6;
-      var scale = id == "xyStage/motorPulleyX" ? 1.0 : ratio * ratio;
+      final scale = id == "xyStage/motorPulleyX" ? 1.0 : ratio * ratio;
       rotary += own * scale;
       inertias.push({member: id, ownAxisKgM2: own, referredToMotorKgM2: own * scale});
     }
-    var loaded = mass + (data.vertical ? 0 : PAYLOAD_KG), q = ratio / (1000 * Math.abs(relation.ratio));
-    var efficiency = relation.efficiency * beltEfficiency,
-      drag = (relation.drag ?? 0) * ratio / beltEfficiency + beltDrag;
-    var gravity = data.vertical ? loaded * G : 0;
-    var d = demand(loaded, q, efficiency, rotary, motor.rating.rotorInertia, gravity, drag, data.stroke);
-    var sustainedCut = (gravity + GUIDE_DRAG_N + CUTTING_N) * q / efficiency + drag;
-    var critical = screw.criticalSpeed(Fixed, Simple, data.bearingSpan) * 60 / (2 * Math.PI);
-    var screwRpm = d.maximumRpm * ratio, availableRated = motor.rating.ratedTorque / RESERVE;
-    var ratedSpeed = motor.rating.ratedSpeed * 60 / (2 * Math.PI),
-      maxSpeed = motor.rating.maxSpeed * 60 / (2 * Math.PI);
-    var powerPass = d.rmsNm <= availableRated
+    final loaded = mass + (data.vertical ? 0 : PAYLOAD_KG);
+    final q = ratio / (1000 * Math.abs(relation.ratio));
+    final efficiency = relation.efficiency * beltEfficiency;
+    final drag = (relation.drag ?? 0) * ratio / beltEfficiency + beltDrag;
+    final gravity = data.vertical ? loaded * G : 0;
+    final d = demand(loaded, q, efficiency, rotary, motor.rating.rotorInertia, gravity, drag, data.stroke);
+    final sustainedCut = (gravity + GUIDE_DRAG_N + CUTTING_N) * q / efficiency + drag;
+    final critical = screw.criticalSpeed(Fixed, Simple, data.bearingSpan) * 60 / (2 * Math.PI);
+    final screwRpm = d.maximumRpm * ratio;
+    final availableRated = motor.rating.ratedTorque / RESERVE;
+    final ratedSpeed = motor.rating.ratedSpeed * 60 / (2 * Math.PI);
+    final maxSpeed = motor.rating.maxSpeed * 60 / (2 * Math.PI);
+    final powerPass = d.rmsNm <= availableRated
       && d.peakNm * RESERVE <= motor.rating.peakTorque && d.maximumRpm <= ratedSpeed && screwRpm <= critical;
-    var hold = gravity * q; // frictionless backdrive is conservative; no reliance on guide friction.
-    var candidates:Array<ServoCandidate> = [];
+    final hold = gravity * q; // frictionless backdrive is conservative; no reliance on guide friction.
+    final candidates:Array<ServoCandidate> = [];
     for (name in LeadshineServo.catalog().designations()) {
-      var candidate = LeadshineServo.model(name), r = candidate.rating;
-      var cd = demand(loaded, q, efficiency, rotary, r.rotorInertia, gravity, drag, data.stroke);
-      var speedOK = cd.maximumRpm <= r.ratedSpeed * 60 / (2 * Math.PI);
-      var passes = cd.rmsNm * RESERVE <= r.ratedTorque
+      final candidate = LeadshineServo.model(name);
+      final r = candidate.rating;
+      final cd = demand(loaded, q, efficiency, rotary, r.rotorInertia, gravity, drag, data.stroke);
+      final speedOK = cd.maximumRpm <= r.ratedSpeed * 60 / (2 * Math.PI);
+      final passes = cd.rmsNm * RESERVE <= r.ratedTorque
         && cd.peakNm * RESERVE <= r.peakTorque && speedOK && screwRpm <= critical;
       candidates.push({
         motor: name,
@@ -387,9 +408,11 @@ class MillAxisSizing {
   public static function main():Void {
     checks();
     if (std.process.Environment.arguments().contains("--checks-only")) return;
-    var c = MillMotorStudy.context(), z = c.frame.zAxis, xy = c.frame.xyAxis;
+    final c = MillMotorStudy.context();
+    final z = c.frame.zAxis;
+    final xy = c.frame.xyAxis;
     if (z == null || xy == null) throw "Missing frame axis layouts";
-    var axes:Array<AxisData> = [
+    final axes:Array<AxisData> = [
       {
         axis: "x",
         root: "xyStage/blockX0",
@@ -424,9 +447,9 @@ class MillAxisSizing {
         vertical: true
       }
     ];
-    var baseline = MillFramePreview.concept(c.reference, c.frame),
-      baseReports = [for (axis in axes) axisReport(baseline,
-        axis)];
+    final baseline = MillFramePreview.concept(c.reference, c.frame);
+    final baseReports = [for (axis in axes) axisReport(baseline,
+      axis)];
     near(baseReports[2].cadMovingMassKg,
       MillMotorStudy.movingMass(baseline),
       "Z moving subtree agrees with spindle study");
@@ -435,18 +458,18 @@ class MillAxisSizing {
       near(axis.requiredScrewRpm, 2000, "5 mm lead and 10 m/min direct or equal-pulley drive");
       if (axis.demand.rmsNm > axis.demand.peakNm) throw "Model RMS exceeds peak";
     }
-    var variants:Array<SpindleVariant> = [];
+    final variants:Array<SpindleVariant> = [];
     for (p in [
       {name: "ELM2L-1500LA100FT-H MS1AE", motor: 80, spindle: 30},
       {name: "ELM2M-2000LB130F-H", motor: 80, spindle: 25},
       {name: "ELM2M-2900LD180FT-H", motor: 96, spindle: 18}
     ]) {
-      var drive = MillMotorStudy.selection(c.frame, p.name, p.motor, p.spindle),
-        a = MillFramePreview.concept(c.reference,
-          c.frame,
-          new MillBeltSpindle(0, drive)),
-        m = drive.motor();
-      var variantZ = axisReport(a, axes[2]);
+      final drive = MillMotorStudy.selection(c.frame, p.name, p.motor, p.spindle);
+      final a = MillFramePreview.concept(c.reference,
+        c.frame,
+        MillBeltSpindle(0, drive));
+      final m = drive.motor();
+      final variantZ = axisReport(a, axes[2]);
       if (variantZ.cadMovingMassKg
         <= baseReports[2].cadMovingMassKg) {
         throw "Larger spindle arrangement should increase Z mass";
@@ -466,10 +489,10 @@ class MillAxisSizing {
         }
       });
     }
-    var compactLayout = new MillCapacityLayout(),
-      compact = MillCapacityStudy.build(compactLayout, false),
-      compactZ = compactLayout.zLayout();
-    var compactZReport = axisReport(compact,
+    final compactLayout = MillCapacityLayout();
+    final compact = MillCapacityStudy.build(compactLayout, false);
+    final compactZ = compactLayout.zLayout();
+    final compactZReport = axisReport(compact,
       {
         axis: "z",
         root: "zAxis/blockLeftLower",
@@ -481,9 +504,10 @@ class MillAxisSizing {
         travel: Math.abs(compactZ.lower),
         vertical: true
       });
-    var installedDrive = MillSpindleDrivePart.installed(z.headHeight), installedMotor = installedDrive.motor();
-    var installedWatts = installedMotor.rating.ratedTorque * installedMotor.rating.ratedSpeed * 0.95;
-    var report = {
+    final installedDrive = MillSpindleDrivePart.installed(z.headHeight);
+    final installedMotor = installedDrive.motor();
+    final installedWatts = installedMotor.rating.ratedTorque * installedMotor.rating.ratedSpeed * 0.95;
+    final report = {
       status: "local mechanical model preliminary sizing; no axis has a supplier-qualified motor/drive selection",
       scope: "Small XYZ and Compact Z; Compact XY drives remain unfitted; legacy BenchMill control model is different",
       assumptions: {

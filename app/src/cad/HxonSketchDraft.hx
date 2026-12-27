@@ -23,16 +23,14 @@ private typedef ProjectionSource = {
 class HxonSketchDraft {
   public final draft:SketchDraft;
   final base:String;
-  public final view:PartSketch;
   public final newBlock:Null<String>;
   final projections:Array<HxonEdgeProjection> = [];
   var serial = 0;
 
-  public function new(part:HxonPartProject, view:PartSketch, ?newBlock:String, ?supportId:String) {
+  public function new(part:HxonPartProject, public final view:PartSketch, ?newBlock:String, ?supportId:String) {
     this.newBlock = newBlock;
-    this.view = view;
     base = part.current.source;
-    draft = new SketchDraft(view.sketch, true);
+    draft = SketchDraft(view.sketch, true);
     final doc = part.current.partDocument;
     if (doc == null) return;
     // A face sketch references its own support, even if a different solid appears later;
@@ -84,7 +82,7 @@ class HxonSketchDraft {
           owners.push({source: src, shape: shape, localIndex: i});
         }
       }
-      return new ProjectGeometryTool(label, allEdges, index -> {
+      return ProjectGeometryTool(label, allEdges, index -> {
         final doc = part.current.partDocument;
         if (!draft.active || doc == null || part.current.source != base || part.revision != view.revision)
           return SketchActionResult.failure("The part changed while editing");
@@ -121,7 +119,7 @@ class HxonSketchDraft {
       for (i in 0...faceCount) faceOwners.push({source: src, shape: bodyShape, localIndex: i});
     }
     final faces = ProjectionFaces.multi(faceEntries);
-    return new ProjectGeometryTool(label, [], index -> {
+    return ProjectGeometryTool(label, [], index -> {
       final doc = part.current.partDocument;
       if (!draft.active || doc == null || part.current.source != base || part.revision != view.revision)
         return SketchActionResult.failure("The part changed while editing");
@@ -161,7 +159,7 @@ class HxonSketchDraft {
       }
       var id = "e" + next++;
       while (doc.blockById(id) != null) id = "e" + next++;
-      batch.push(new HxonEdgeProjection(id, sourceId, source, edge, editor.peek()));
+      batch.push(HxonEdgeProjection(id, sourceId, source, edge, editor.peek()));
     }
     if (batch.length == 0)
       return SketchActionResult.failure(face ? "This outline is already projected" : "This edge is already projected");

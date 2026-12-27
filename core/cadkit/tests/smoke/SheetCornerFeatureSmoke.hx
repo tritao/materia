@@ -29,27 +29,28 @@ class SheetCornerFeatureSmoke {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-8, label + ": " + actual + " != " + expected);
   }
   static function rectangle():ConstrainedSketch {
-    var result = new ConstrainedSketch();
-    var points = [[0.0, 0.0], [80.0, 0.0], [80.0, 100.0], [0.0, 100.0]];
+    final result = ConstrainedSketch();
+    final points = [[0.0, 0.0], [80.0, 0.0], [80.0, 100.0], [0.0, 100.0]];
     for (i in 0...4) {
-      result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      result.addPoint(SketchPoint("p" + i, points[i][0], points[i][1]));
       result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
       result.addEntity(SketchEntity.line("e" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     return result;
   }
   static function pick(feature:SheetFeature, wall:Int, identity:String):SheetEdgeReference {
-    var face = sideFace(feature, wall, identity), edge = SheetEdgeReference.fromFace(feature.sheet(), face);
+    final face = sideFace(feature, wall, identity);
+    final edge = SheetEdgeReference.fromFace(feature.sheet(), face);
     face.close();
     return edge;
   }
   static function sideFace(feature:SheetFeature, wall:Int, identity:String):Shape {
-    var graph = feature.sheet();
-    var shape = SheetMetalSmoke.shapeOf(feature);
+    final graph = feature.sheet();
+    final shape = SheetMetalSmoke.shapeOf(feature);
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = shape.subshape(CadKit.ShapeKind.Face, i);
+      final face = shape.subshape(CadKit.ShapeKind.Face, i);
       try {
-        var selected = SheetEdgeReference.fromFace(graph, face);
+        final selected = SheetEdgeReference.fromFace(graph, face);
         if (selected.wall == wall && selected.identity == identity) return face;
       } catch (_:SheetDiagnosis) {
         // Skip faces that do not correspond to a sheet edge reference.
@@ -59,7 +60,7 @@ class SheetCornerFeatureSmoke {
     throw "Missing corner test side " + identity;
   }
   static function names(feature:SheetFeature):String {
-    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face).copy();
+    final result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face).copy();
     std.Comparison.sort(result);
     return result.join("\n");
   }
@@ -70,34 +71,34 @@ class SheetCornerFeatureSmoke {
         CornerRelief.Round,
         CornerRelief.Square
       ]) {
-        var builder = new DocumentBuilder();
-        var sketch = builder.constrainedSketch(rectangle(), new Map());
-        var base = builder.sheetBase(sketch, SheetDemoParts.materialA());
+        final builder = DocumentBuilder();
+        final sketch = builder.constrainedSketch(rectangle(), Map());
+        final base = builder.sheetBase(sketch, SheetDemoParts.materialA());
         SheetMetalSmoke.docOf(base).recompute();
-        var leg = builder.length("corner.leg", 25);
-        var angle = builder.angle("corner.angle", Math.PI / 2);
-        var radius = builder.length("corner.radius", 1);
-        var first = builder.sheetEdgeFlange(base, [pick(base, 1, "sketch:e1")], leg, angle, radius);
+        final leg = builder.length("corner.leg", 25);
+        final angle = builder.angle("corner.angle", Math.PI / 2);
+        final radius = builder.length("corner.radius", 1);
+        final first = builder.sheetEdgeFlange(base, [pick(base, 1, "sketch:e1")], leg, angle, radius);
         SheetMetalSmoke.docOf(base).recompute();
-        var second = builder.sheetEdgeFlange(first, [pick(first, 1, "sketch:e2")], leg, angle, radius);
+        final second = builder.sheetEdgeFlange(first, [pick(first, 1, "sketch:e2")], leg, angle, radius);
         SheetMetalSmoke.docOf(base).recompute();
-        var targetA = pick(second, first.wallIds()[0], "flange:end");
-        var targetB = pick(second, second.wallIds()[0], "flange:start");
-        var gap = builder.length("corner.gap", 0.5);
-        var size = builder.length("corner.relief", 8);
-        var overlap:Null<Dimension> = join == Gap ? null : builder.length("corner.overlap", 2);
-        var corner = builder.sheetCorner(second, targetA, targetB, gap, relief, size, join, overlap);
+        final targetA = pick(second, first.wallIds()[0], "flange:end");
+        final targetB = pick(second, second.wallIds()[0], "flange:start");
+        final gap = builder.length("corner.gap", 0.5);
+        final size = builder.length("corner.relief", 8);
+        final overlap:Null<Dimension> = join == Gap ? null : builder.length("corner.overlap", 2);
+        final corner = builder.sheetCorner(second, targetA, targetB, gap, relief, size, join, overlap);
         builder.output(corner);
-        var document = builder.finish();
+        final document = builder.finish();
         defer document.close();
         check(corner.serializationType() == "sheet-corner", "corner is a production feature");
-        var savedNames = names(corner);
-        var originalArea = FlatPattern.of(corner.sheet()).area();
-        var saved = DocumentCodec.encode(document);
-        var loaded = DocumentCodec.decode(saved);
+        final savedNames = names(corner);
+        final originalArea = FlatPattern.of(corner.sheet()).area();
+        final saved = DocumentCodec.encode(document);
+        final loaded = DocumentCodec.decode(saved);
         {
           defer loaded.close();
-          var restored =
+          final restored =
             loaded.featureById(corner.id.toInt()) as? SheetCornerFeature;
           if (restored == null) throw "Wrong restored corner feature type";
           check(restored.join == join && restored.relief == relief,
@@ -124,14 +125,14 @@ class SheetCornerFeatureSmoke {
         check(corner.sheet().walls().length == 3 && corner.sheet().bends().length == 2,
           "upstream flange edit retains corner graph identities");
         check(names(corner) == savedNames, "upstream flange edit retains corner native names");
-        var published = corner.currentShape();
-        var beforeArea = FlatPattern.of(corner.sheet()).area();
+        final published = corner.currentShape();
+        final beforeArea = FlatPattern.of(corner.sheet()).area();
         gap.set(-1);
         var refused = false;
         try {
           document.recompute();
         } catch (failure:RecomputeError) {
-          var diagnosis = failure.cause as? SheetDiagnosis;
+          final diagnosis = failure.cause as? SheetDiagnosis;
           refused = diagnosis != null && diagnosis.code == "sheet.invalid-corner-dimension";
         }
         check(refused, "invalid gap names its failed corner dimension");

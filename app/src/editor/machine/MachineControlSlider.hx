@@ -20,10 +20,6 @@ import haxeon.ui.widgets.controls.Slider;
  */
 struct MachineControlSlider implements View {
   final slider:Slider;
-  public final enabled:Bool;
-  final begin:(UiEvent) -> Void;
-  final finish:(Bool) -> Void;
-  final change:(Float) -> Void;
   final hold:Null<(UiEvent) -> Void>;
   final release:Null<() -> Void>;
   public function new(label:String,
@@ -31,20 +27,16 @@ struct MachineControlSlider implements View {
       minimum:Float,
       maximum:Float,
       step:Float,
-      change:(Float) -> Void,
-      begin:(UiEvent) -> Void,
-      finish:(Bool) -> Void,
-      enabled:Bool = true,
+      final change:(Float) -> Void,
+      final begin:(UiEvent) -> Void,
+      final finish:(Bool) -> Void,
+      public final enabled:Bool = true,
       ?hold:(UiEvent) -> Void,
       ?release:() -> Void) {
     // The panel's width, whatever the dock's: the shared slider is otherwise wider than a narrow one.
-    var style = new LayoutStyle();
+    final style = LayoutStyle();
     style.width = LayoutAxis.grow();
-    slider = new Slider(label, value, minimum, maximum, step, change, style, enabled);
-    this.enabled = enabled;
-    this.begin = begin;
-    this.finish = finish;
-    this.change = change;
+    slider = Slider(label, value, minimum, maximum, step, change, style, enabled);
     this.hold = hold;
     this.release = release;
   }
@@ -56,15 +48,15 @@ struct MachineControlSlider implements View {
   public function build(context:BuildContext):ViewRoot {
     // Follows keys pressed faster than the control is described again.
     var position = slider.value;
-    var step = (event:UiEvent) -> {
+    final step = (event:UiEvent) -> {
       if (!enabled) return;
-      var coarse = event.key == UiKey.PageUp || event.key == UiKey.PageDown;
-      var fine = event.modifiers.contains(UiModifier.Shift);
+      final coarse = event.key == UiKey.PageUp || event.key == UiKey.PageDown;
+      final fine = event.modifiers.contains(UiModifier.Shift);
       if (!coarse && !fine) return;
-      var up = event.key == UiKey.Right || event.key == UiKey.Up || event.key == UiKey.PageUp;
+      final up = event.key == UiKey.Right || event.key == UiKey.Up || event.key == UiKey.PageUp;
       if (!up && event.key != UiKey.Left && event.key != UiKey.Down && event.key != UiKey.PageDown) return;
-      var amount = coarse ? (slider.maximum - slider.minimum) / 20 : slider.step / 10;
-      var next = Math.max(slider.minimum, Math.min(slider.maximum, position + (up ? amount : -amount)));
+      final amount = coarse ? (slider.maximum - slider.minimum) / 20 : slider.step / 10;
+      final next = Math.max(slider.minimum, Math.min(slider.maximum, position + (up ? amount : -amount)));
       if (next != position) {
         position = next;
         change(next);
@@ -73,11 +65,11 @@ struct MachineControlSlider implements View {
       event.preventDefault();
       event.stopImmediatePropagation();
     };
-    var letGo = () -> {
+    final letGo = () -> {
       final end = release;
       if (end != null) end();
     };
-    var gestures = new RootModifier()
+    final gestures = RootModifier()
       .on(UiEventKind.KeyDown, step, UiEventPhase.Target)
       .on(UiEventKind.KeyRepeat, event -> {
         final start = hold;

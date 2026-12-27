@@ -108,8 +108,8 @@ class DeliveryCli {
       }
       values.set(pair[0], try parseFloat(pair[1], pair[0]));
     }
-    final defaults = new framingkit.ProductionPlan.ProductionLimits();
-    return Ok(new framingkit.ProductionPlan.ProductionLimits(values.get("deck") ?? defaults.deck,
+    final defaults = framingkit.ProductionPlan.ProductionLimits();
+    return Ok(framingkit.ProductionPlan.ProductionLimits(values.get("deck") ?? defaults.deck,
       values.get("payload") ?? defaults.payload, values.get("short") ?? defaults.shortBar,
       values.get("long") ?? defaults.longBar, values.get("kerf") ?? defaults.kerf,
       values.get("trim") ?? defaults.trim, values.get("startup") ?? defaults.startLoss,
@@ -135,23 +135,23 @@ class DeliveryCli {
         opts.set(pair[0], pair[1]);
       }
     }
-    final defaults = new framingkit.AssemblyPlan.KitLimits();
+    final defaults = framingkit.AssemblyPlan.KitLimits();
     final kitKg = try parseFloat(opts.get("kitKg") ?? '${defaults.mass}', "kitKg");
     final kitCount = try parseInt(opts.get("kitCount") ?? '${defaults.count}', "kitCount");
     final kitSpan = try parseFloat(opts.get("kitSpan") ?? '${defaults.span}', "kitSpan");
-    final limits = new framingkit.AssemblyPlan.KitLimits(kitKg, kitCount, kitSpan,
+    final limits = framingkit.AssemblyPlan.KitLimits(kitKg, kitCount, kitSpan,
       opts.get("revision") ?? defaults.revision);
     final building = (try loadHouse(args[1])).building;
-    final plan = new framingkit.AssemblyPlan(new framingkit.ResolvedFraming(building), limits,
+    final plan = framingkit.AssemblyPlan(framingkit.ResolvedFraming(building), limits,
       try productionLimits(prod));
     if (guide) {
-      final sheet = new framingkit.WallGuide(plan, args[2]);
+      final sheet = framingkit.WallGuide(plan, args[2]);
       print(args[0] == "--wall-guide" ? sheet.html() : sheet.csv());
       return Ok();
     }
     print(switch args[0] {
-      case "--house-manual": new framingkit.HouseManual(plan).html();
-      case "--house-fixings": new framingkit.HouseManual(plan).csv();
+      case "--house-manual": framingkit.HouseManual(plan).html();
+      case "--house-fixings": framingkit.HouseManual(plan).csv();
       case "--kit-list": plan.register();
       case "--kit-labels": framingkit.AssemblyReport.labels(plan);
       default: framingkit.AssemblyReport.read(plan);
@@ -208,7 +208,7 @@ class DeliveryCli {
 
   static function wallBudget(args:Array<String>):Result<Void, String> {
     final positional:Array<String> = [];
-    final opts = new Map<String, String>();
+    final opts = Map<String, String>();
     var asCsv = false;
     for (arg in args.slice(1)) {
       if (arg == "--csv") {
@@ -232,7 +232,7 @@ class DeliveryCli {
     if (positional.length != 1 && positional.length != 2)
       return Err("Usage: --wall-budget [supplies.hxon] building.hxon [--csv|--summary] [install=N tape=N paint=N waste=N vat=N date=YYYY-MM-DD]");
 
-    final defaults = new LayerLabourRates();
+    final defaults = LayerLabourRates();
     final install = try parseFloat(opts.get("install") ?? '${defaults.installPerM2}', "install");
     final tape = try parseFloat(opts.get("tape") ?? '${defaults.tapeAndJointPerM2}', "tape");
     final paint = try parseFloat(opts.get("paint") ?? '${defaults.paintPerM2}', "paint");
@@ -246,7 +246,7 @@ class DeliveryCli {
       ? try SupplyCatalog.load(try readText(positional[0]), path -> readText(path), positional[0]) : null;
     final buildingPath = positional.length == 2 ? positional[1] : positional[0];
     final plan = try loadHouse(buildingPath);
-    final cfg = new WallLiningConfig(new LayerLabourRates(install, tape, paint), null, null, null, null, waste, vat);
+    final cfg = WallLiningConfig(LayerLabourRates(install, tape, paint), null, null, null, null, waste, vat);
     final budget = try WallLiningBudget.compute(plan, cfg, catalog, date);
     print(asCsv ? budget.csv() : budget.summary());
     return Ok();
@@ -254,7 +254,7 @@ class DeliveryCli {
 
   static function buildingBudget(args:Array<String>):Result<Void, String> {
     final positional:Array<String> = [];
-    final opts = new Map<String, String>();
+    final opts = Map<String, String>();
     var asCsv = false;
     for (arg in args.slice(1)) {
       if (arg == "--csv") {
@@ -286,8 +286,8 @@ class DeliveryCli {
       ? try SupplyCatalog.load(try readText(positional[0]), path -> readText(path), positional[0]) : null;
     final buildingPath = positional.length == 2 ? positional[1] : positional[0];
     final plan = try loadHouse(buildingPath);
-    final rates = new BuildingBudgetRates(vatPercent: vat);
-    final cfg = new BuildingBudgetConfig(rates);
+    final rates = BuildingBudgetRates(vatPercent: vat);
+    final cfg = BuildingBudgetConfig(rates);
     final budget = try BuildingBudget.compute(plan, cfg, catalog, date);
     print(asCsv ? budget.csv() : budget.summary());
     return Ok();
@@ -466,8 +466,8 @@ class DeliveryCli {
     }
     if (args.length > 0 && args[0] == "--shop-panels") {
       if (args.length != 2) return Err("Usage: --shop-panels building.hxon");
-      final frame = new framingkit.ResolvedFraming((try loadHouse(args[1])).building);
-      print(ShopPanel.csv(try ShopPanel.all(frame), new framingkit.ShopPanels.LorryLimits()));
+      final frame = framingkit.ResolvedFraming((try loadHouse(args[1])).building);
+      print(ShopPanel.csv(try ShopPanel.all(frame), framingkit.ShopPanels.LorryLimits()));
       return Ok();
     }
     if (args.length > 0 && args[0] == "--deck-raft") {
@@ -491,8 +491,8 @@ class DeliveryCli {
       if (args.length < 2) return Err("Usage: --production|--batch-plan building.hxon [key=value ...]");
       final limits = try productionLimits(args.slice(2));
       final building = (try loadHouse(args[1])).building;
-      final audit = framingkit.ManufacturingAudit.resolve(new framingkit.ResolvedFraming(building));
-      final plan = new framingkit.ProductionPlan(audit, limits);
+      final audit = framingkit.ManufacturingAudit.resolve(framingkit.ResolvedFraming(building));
+      final plan = framingkit.ProductionPlan(audit, limits);
       print(args[0] == "--batch-plan" ? plan.schedule() : framingkit.ProductionReport.read(building.label, plan));
       return Ok();
     }
@@ -504,7 +504,7 @@ class DeliveryCli {
         return Err("Usage: --manufacturing|--part-register|--standardisation|--steel building.hxon [window_mm]");
       final plan = try loadHouse(args[1]);
       final window = args.length == 3 ? try parseFloat(args[2], "window_mm") : 15.0;
-      final frame = new framingkit.ResolvedFraming(plan.building);
+      final frame = framingkit.ResolvedFraming(plan.building);
       if (args[0] == "--manufacturing") {
         print(framingkit.ManufacturingReport.read(frame, window));
         return Ok();
@@ -512,7 +512,7 @@ class DeliveryCli {
       final audit = framingkit.ManufacturingAudit.resolve(frame, window);
       print(switch args[0] {
         case "--part-register": audit.register();
-        case "--steel": new framingkit.SteelReconciliation(audit).csv();
+        case "--steel": framingkit.SteelReconciliation(audit).csv();
         default: audit.comparisons();
       });
       return Ok();
@@ -530,14 +530,15 @@ class DeliveryCli {
       }
       final base = try loadMeasures(args[0]);
       final current = args.length == 1 ? base : try loadMeasures(args[1]);
-      print(new HousingCost(current, prices).csv(base));
+      print(HousingCost(current, prices).csv(base));
       return Ok();
     }
     if (args.length > 0 && (switch args[0] {
       case "--shopping" | "--offers" | "--comparison" | "--shipments": true;
       default: false;
     })) {
-      final command = args[0], dated = args.length > 2 && !args[args.length - 1].endsWith(".hxon");
+      final command = args[0];
+      final dated = args.length > 2 && !args[args.length - 1].endsWith(".hxon");
       final date = dated
         ? try DateTime.parseIso(args.pop() ?? "").mapErr(error -> 'Invalid date: $error') : DateTime.now();
       if (args.length != 3 && !(command == "--shopping" && args.length == 2)) {
@@ -578,7 +579,7 @@ class DeliveryCli {
     final wall = detail ? args.shift() : "";
     final plan = args.length == 0 ? try FramingPipeline.load(defaultSource) : try loadHouse(args[0]);
     if (fitout) {
-      print(try new HousingFitout(plan.building).csv());
+      print(try HousingFitout(plan.building).csv());
       return Ok();
     }
     if (insulation) {
@@ -600,7 +601,7 @@ class DeliveryCli {
       return Ok();
     }
     if (containment) {
-      print(new archkit.ServiceReview(try archkit.ServiceLayout.resolve(plan)).csv());
+      print(archkit.ServiceReview(try archkit.ServiceLayout.resolve(plan)).csv());
       return Ok();
     }
     if (electrical) {
@@ -624,13 +625,13 @@ class DeliveryCli {
       return Ok();
     }
     final building = plan.building;
-    print(detail ? framingkit.RaftDetail.svg(new framingkit.ResolvedFraming(building), wall ?? "") : takeoff
+    print(detail ? framingkit.RaftDetail.svg(framingkit.ResolvedFraming(building), wall ?? "") : takeoff
       ? framingkit.WallSheathing.takeoff(building) : machining
       ? framingkit.SteelFraming.machiningSchedule(building) : framingkit.SteelFraming.cutList(building));
     return Ok();
   }
 
   public static function run(rawArgs:Array<String>, defaultSource:String = ""):Void {
-    if (dispatch(rawArgs, defaultSource) is Err(message)) throw new Exception(message);
+    if (dispatch(rawArgs, defaultSource) is Err(message)) throw Exception(message);
   }
 }

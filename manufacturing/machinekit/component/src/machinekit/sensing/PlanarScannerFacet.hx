@@ -5,17 +5,9 @@ import machinekit.component.MachineComponent;
 
 /** A planar scanner: it sweeps `rayCount` rays round the horizontal plane of its connector `scanConnector` (zero bearing along the connector's +X), seeing out to `maxRangeMeters`, and scans `rateHz` times a second. */
 class PlanarScannerFacet implements ComponentFacet {
-  public final scanConnector:String;
-  public final rayCount:Int;
-  public final maxRangeMeters:Float;
-  public final rateHz:Float;
 
-  public function new(scanConnector:String, rayCount:Int, maxRangeMeters:Float, rateHz:Float) {
-    this.scanConnector = scanConnector;
-    this.rayCount = rayCount;
-    this.maxRangeMeters = maxRangeMeters;
-    this.rateHz = rateHz;
-  }
+  public function new(public final scanConnector:String, public final rayCount:Int, public final maxRangeMeters:Float,
+      public final rateHz:Float) {}
 
   public function check(component:MachineComponent):Void {
     component.connector(scanConnector);

@@ -15,9 +15,10 @@ class CastingRegionCad {
   static final localSolidCache = machinekit.cache.Memos.parts("casting-region-local", 256);
 
   public static function part(region:CastingRegion):Part {
-    var expression = CastingRegionCodec.copy(region), scope = new Scope();
+    final expression = CastingRegionCodec.copy(region);
+    final scope = Scope();
     defer scope.close();
-    var result = build(scope, expression);
+    final result = build(scope, expression);
     scope.release(result);
     return result;
   }
@@ -27,10 +28,10 @@ class CastingRegionCad {
       case Insert(body):
         InsertBodies.part(body);
       case Cut(cut):
-        var key = "cut|" + materia.tooling.ToolingCodec.digest(cut);
+        final key = "cut|" + materia.tooling.ToolingCodec.digest(cut);
         localSolidCache.get(key, () -> machinekit.component.PartRecordings.evaluate(b -> CastingSolids.record(b, cut)));
       case Prism(profile, height):
-        var key = "prism|" + height + "|" + materia.tooling.ToolingCodec.digest(profile);
+        final key = "prism|" + height + "|" + materia.tooling.ToolingCodec.digest(profile);
         localSolidCache.get(key,
           () -> machinekit.component.PartRecordings.evaluate(b -> CastingProfileCad.recordPrism(b,
           profile, 0, height)));
@@ -38,16 +39,16 @@ class CastingRegionCad {
   }
 
   static function boxesDisjoint3D(a:PosedParts.PartBox, b:PosedParts.PartBox):Bool {
-    var ox = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
-    var oy = Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY);
-    var oz = Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ);
+    final ox = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
+    final oy = Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY);
+    final oz = Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ);
     return ox <= 1e-8 || oy <= 1e-8 || oz <= 1e-8;
   }
 
   @:borrowed static function build(scope:Scope, expression:CastingRegion):Part {
     return switch expression {
       case Placed(geometry):
-        var local = scope.own(localSolid(geometry.solid));
+        final local = scope.own(localSolid(geometry.solid));
         scope.own(PosedParts.moved(local, geometry.pose));
       case Drafted(id, opening, pose, depth, degrees):
         scope.own(CastingProfileCad.drafted(materia.casting.CastingDraftSections.sections(id,
@@ -56,42 +57,43 @@ class CastingRegionCad {
           depth,
           degrees)));
       case Union(children):
-        var operands:Array<Part> = [];
+        final operands:Array<Part> = [];
         for (child in children) {
-          var operand = CastingRegionCad.build(scope, child);
+          final operand = CastingRegionCad.build(scope, child);
           if (!operand.isEmpty()) operands.push(operand);
         }
-        scope.own(operands.length == 0 ? new Part(Shape.compound([])) : Part.fuseAll(operands));
+        scope.own(operands.length == 0 ? Part(Shape.compound([])) : Part.fuseAll(operands));
       case Intersection(children):
         var result = CastingRegionCad.build(scope, children[0]);
         for (index in 1...children.length) {
           if (result.isEmpty()) break;
-          var tool = CastingRegionCad.build(scope, children[index]);
+          final tool = CastingRegionCad.build(scope, children[index]);
           if (tool.isEmpty() || boxesDisjoint3D(PosedParts.boxOf(result), PosedParts.boxOf(tool))) {
-            result = scope.own(new Part(Shape.compound([])));
+            result = scope.own(Part(Shape.compound([])));
             break;
           }
-          var common = scope.own(new Model(result.shape.common(tool.shape)));
-          var solids:Array<Shape> = [];
+          final common = scope.own(Model(result.shape.common(tool.shape)));
+          final solids:Array<Shape> = [];
           for (solidIndex in 0.
             ..common.shape.subshapeCount(CadKit.ShapeKind.Solid)) {
-            solids.push(scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Solid,
+            solids.push(scope.own(Model(common.shape.subshape(CadKit.ShapeKind.Solid,
               solidIndex))).shape);
           }
-          result = scope.own(new Part(Shape.compound(solids)));
+          result = scope.own(Part(Shape.compound(solids)));
         }
         result;
       case Difference(body, cuts):
-        var source = CastingRegionCad.build(scope, body), tools:Array<Part> = [];
+        final source = CastingRegionCad.build(scope, body);
+        final tools:Array<Part> = [];
         if (!source.isEmpty()) {
-          var srcBox = PosedParts.boxOf(source);
+          final srcBox = PosedParts.boxOf(source);
           for (cut in cuts) {
-            var tool = CastingRegionCad.build(scope, cut);
+            final tool = CastingRegionCad.build(scope, cut);
             if (!tool.isEmpty() && !boxesDisjoint3D(srcBox, PosedParts.boxOf(tool))) tools.push(tool);
           }
         }
         scope.own((source.isEmpty()
-          || tools.length == 0) ? new Part(source.shape.cloneShape()) : source.subtractAll(tools));
+          || tools.length == 0) ? Part(source.shape.cloneShape()) : source.subtractAll(tools));
     };
   }
 }

@@ -35,7 +35,7 @@ class CastabilityTests {
   };
 
   static function status(r:CastabilityReport, rule:String):String {
-    var rows = r.validation.filter(v -> v.rule == rule);
+    final rows = r.validation.filter(v -> v.rule == rule);
     check(rows.length == 1, "one finding per rule: " + rule);
     return rows[0].status;
   }
@@ -183,14 +183,16 @@ class CastabilityTests {
     var d = ToolingTests.fixture();
     d = withDoc(d, null, null, withRecipe(d.recipe, withReview(d.recipe.designReview, null, null, null, null, 4)));
     d = withDoc(d, null, withSetup(d.setup, ToolingCodec.inputFingerprint(d.input)));
-    var report = CastabilityAnalysis.sourceReview(d);
-    var locations = report.proposals.filter(proposal -> proposal.action == DeclareLiftingPoint);
+    final report = CastabilityAnalysis.sourceReview(d);
+    final locations = report.proposals.filter(proposal -> proposal.action == DeclareLiftingPoint);
     check(locations.length == 4, "missing lifting connections get a complete CoM-based review pattern");
     materia.tooling.casting.CastingMoldPlanner.envelope(d);
-    var moments = materia.tooling.casting.CastHandling.moments(d), x = 0.0, y = 0.0;
+    final moments = materia.tooling.casting.CastHandling.moments(d);
+    var x = 0.0;
+    var y = 0.0;
     for (location in locations) {
       if (location.point == null) throw "Missing lifting candidate point";
-      var point:{x:Float, y:Float, z:Float} = location.point ?? throw new Exception("Missing location point");
+      final point:{x:Float, y:Float, z:Float} = location.point ?? throw Exception("Missing location point");
       check(Math.isFinite(point.x + point.y + point.z) && location.instruction.contains("nominal casting mass"),
         "each candidate names its source position and nominal mass basis");
       x += point.x;
@@ -199,14 +201,14 @@ class CastabilityTests {
     check(Math.abs(x / locations.length - moments.centerOfMassMoldMm.x) < 1e-8
       && Math.abs(y / locations.length - moments.centerOfMassMoldMm.y) < 1e-8,
       "candidate pattern surrounds the density-weighted casting CoM");
-    var original = x / locations.length;
+    final original = x / locations.length;
     d = withDoc(d, null, null, withRecipe(d.recipe, null, d.recipe.steelDensityKgM3 * 2));
-    var shifted =
+    final shifted =
       CastabilityAnalysis.sourceReview(d).proposals.filter(proposal -> proposal.action == DeclareLiftingPoint);
     var moved = 0.0;
     for (location in shifted) {
       if (location.point == null) throw "Missing shifted lifting candidate";
-      var point:{x:Float, y:Float, z:Float} = location.point ?? throw new Exception("Missing location point");
+      final point:{x:Float, y:Float, z:Float} = location.point ?? throw Exception("Missing location point");
       moved += point.x;
     }
     check(Math.abs(moved / shifted.length - original) > 1e-3,
@@ -216,8 +218,8 @@ class CastabilityTests {
   }
 
   static function authoredProfileCorners():Void {
-    var semicircle = [Profiles.arc(0, 0, 40, -Math.PI / 2, Math.PI), Profiles.line({x: 0, y: 40}, {x: 0, y: -40})];
-    var cases = [
+    final semicircle = [Profiles.arc(0, 0, 40, -Math.PI / 2, Math.PI), Profiles.line({x: 0, y: 40}, {x: 0, y: -40})];
+    final cases = [
       {solid: Cut(materia.casting.CastingSolid.Box(100, 80, 61)), rounding: 6.0, measured: 6.0},
       {solid: Prism(Profiles.roundedRectangle(-50, -40, 100, 80, 6), 61), rounding: 0.0, measured: 6.0},
       {solid: Prism(Profiles.roundedRectangle(-50, -40, 100, 80, 2), 61), rounding: 0.0, measured: 2.0},
@@ -236,11 +238,11 @@ class CastabilityTests {
       document.input.features[pocketIdx] = withFeature(document.input.features[pocketIdx], sample.solid,
         sample.rounding);
       document = withDoc(document, null, withSetup(document.setup, ToolingCodec.inputFingerprint(document.input)));
-      var report = CastabilityAnalysis.sourceReview(document);
-      var radius = report.metrics.minimumCornerRadiusMm;
+      final report = CastabilityAnalysis.sourceReview(document);
+      final radius = report.metrics.minimumCornerRadiusMm;
       check(radius != null && Math.abs(radius - sample.measured) < 1e-7,
         "source screening measures authored line/arc corners rather than the optional implicit-filleting parameter");
-      var rows = report.validation.filter(row -> row.rule == "process.level1.corner-radius.pocket");
+      final rows = report.validation.filter(row -> row.rule == "process.level1.corner-radius.pocket");
       check(rows.length == 1
         && rows[0].status == (sample.measured >= 4 ? materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass
         : materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail),
@@ -252,21 +254,22 @@ class CastabilityTests {
     var document = ToolingTests.fixture();
     document = withDoc(document, null, null,
       withRecipe(document.recipe, withReview(document.recipe.designReview, null, 1, 0, 1, 4)));
-    var baseline = CastabilityAnalysis.sourceReview(document);
+    final baseline = CastabilityAnalysis.sourceReview(document);
     var pocketIdx = -1;
     for (i in 0...document.input.features.length) {
       if (document.input.features[i].id == "pocket") pocketIdx = i;
     }
     document.input.features[pocketIdx] = withFeature(document.input.features[pocketIdx], null, 4);
     document = withDoc(document, null, withSetup(document.setup, ToolingCodec.inputFingerprint(document.input)));
-    var before = ToolingCodec.canonical(document);
+    final before = ToolingCodec.canonical(document);
     var spec = SpecFixtures.process();
     spec = withSpec(spec,
       ToolingCodec.recipeFingerprint(document.recipe),
       null, false, null, false,
       withCastability(spec.castability, 4, true, 3, true),
       withCompound(spec.compound, null, CompoundThicknessLimit.Section(30)));
-    var source = ToolingCodec.documentFingerprint(document), process = "partial-process";
+    final source = ToolingCodec.documentFingerprint(document);
+    final process = "partial-process";
     var fill = FillAnalysis.analyze(document.input.id,
       source,
       process,
@@ -278,13 +281,13 @@ class CastabilityTests {
       10,
       null,
       100);
-    var report = CastabilityAnalysis.analyze(document, spec, fill, null, source, process);
+    final report = CastabilityAnalysis.analyze(document, spec, fill, null, source, process);
     check(report.minimumOpposingFaceSpanMm == null && report.maximumInscribedThicknessMm == null
       && report.maximumDiameterLowerMm == null && report.maximumDiameterUpperMm == null,
       "missing section geometry supplies no invented scalar measurements");
     for (rule in ["process.castability.minimum-passage"]) {
       check(status(report, rule) == "unsupported", "a declared limit does not qualify missing geometry: " + rule);
-      var row = report.validation.filter(row -> row.rule == rule)[0];
+      final row = report.validation.filter(row -> row.rule == rule)[0];
       check(row.affectedIds.length == 1 && row.affectedIds[0] == "pocket",
         "unsupported measurements name the source feature rather than a body bound");
     }
@@ -299,14 +302,14 @@ class CastabilityTests {
       && report.designMetrics.minimumEmbeddedDepthMm == baseline.metrics.minimumEmbeddedDepthMm
       && report.designMetrics.minimumFixingAccessLandMm == baseline.metrics.minimumFixingAccessLandMm,
       "independent box-stock measurements are unchanged by an unrelated curved cavity");
-    var vent = report.proposals.filter(proposal -> proposal.action == RouteVent);
+    final vent = report.proposals.filter(proposal -> proposal.action == RouteVent);
     check(vent.length == 1 && vent[0].point != null, "partial fill keeps its vent position");
-    var ventPoint:{x:Float, y:Float, z:Float} = vent[0].point ?? throw new Exception("Missing vent point");
+    final ventPoint:{x:Float, y:Float, z:Float} = vent[0].point ?? throw Exception("Missing vent point");
     check(vent[0].sourceIds[0] == "pocket" && ventPoint.z == 6,
       "exact fill evidence retains its owned vent proposal without orthogonal sections");
     check(report.validation.count(row -> row.rule == vent[0].rule && row.status == "fail") == 1,
       "retaining a vent suggestion never clears the actual trapped-air failure");
-    var sourceOnly = CastabilityAnalysis.analyze(document, spec, null, null, source, process);
+    final sourceOnly = CastabilityAnalysis.analyze(document, spec, null, null, source, process);
     check(sourceOnly.sourceFingerprint == source && sourceOnly.processFingerprint == process
       && !sourceOnly.proposals.any(proposal -> proposal.action == RouteVent),
       "an unavailable fill report keeps source checks without inventing pockets or vent locations");
@@ -324,7 +327,7 @@ class CastabilityTests {
       withInput(curvedBody.input, materia.casting.CastingEnvelope.build(200, 180, 100, 10)));
     curvedBody = withDoc(curvedBody, null,
       withSetup(curvedBody.setup, ToolingCodec.inputFingerprint(curvedBody.input)));
-    var sourceChecks = CastabilityAnalysis.sourceReview(curvedBody);
+    final sourceChecks = CastabilityAnalysis.sourceReview(curvedBody);
     for (name in ["insert-edge", "insert-cover"]) {
       check(sourceChecks.validation.count(row -> row.rule == "process.level1." + name + ".seat"
         && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported) == 1,
@@ -345,7 +348,8 @@ class CastabilityTests {
     liftingLocations();
     authoredProfileCorners();
     nonBoxReports();
-    var d = ToolingCodec.copy(p.document), s = ProcessSpecs.copy(raw);
+    var d = ToolingCodec.copy(p.document);
+    var s = ProcessSpecs.copy(raw);
     s = withSpec(s,
       ToolingCodec.recipeFingerprint(d.recipe),
       100, true, null, false,
@@ -358,15 +362,15 @@ class CastabilityTests {
         evidence: ["fixture-assumption-not-qualified"]
       },
       withCompound(s.compound, null, CompoundThicknessLimit.Section(30)));
-    var source = ToolingCodec.documentFingerprint(d),
-      owner = d.input.features.filter(feature -> feature.kind
-        != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess)[0].id;
+    final source = ToolingCodec.documentFingerprint(d);
+    final owner = d.input.features.filter(feature -> feature.kind
+      != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess)[0].id;
     function analyze(region:Array<MoldBox>, ?boundaries:Array<FillBoundary>):CastabilityReport {
       s = withSpec(s, ToolingCodec.recipeFingerprint(d.recipe));
       if (boundaries == null) boundaries = [];
       var fillHeight = 0.0;
       for (b in region) fillHeight = Math.max(fillHeight, b.z + b.height);
-      var fill = FillAnalysis.analyze(d.input.id,
+      final fill = FillAnalysis.analyze(d.input.id,
         source,
         "process",
         region,
@@ -377,33 +381,35 @@ class CastabilityTests {
         10,
         null,
         s.maximumAirEscapeWidthMm);
-      var sections = OrthogonalSections.analyze(d.input.id, source, region, boundaries);
+      final sections = OrthogonalSections.analyze(d.input.id, source, region, boundaries);
       return CastabilityAnalysis.analyze(d, s, fill, sections, source, "process", p.validation);
     }
-    var slender = analyze([box(0, 0, 100, 60, 20)], [{id: owner, box: box(0, 20, 100, 60, 10)}]);
+    final slender = analyze([box(0, 0, 100, 60, 20)], [{id: owner, box: box(0, 20, 100, 60, 10)}]);
     check(status(slender, "process.castability.minimum-passage") == "pass", "sufficient passage passes");
     check(slender.maximumInscribedThicknessMm == 20, "rectangular thickness uses shortest dimension");
-    var thin = analyze([box(0, 0, 100, 60, 8)], [{id: owner, box: box(0, 8, 100, 60, 10)}]);
+    final thin = analyze([box(0, 0, 100, 60, 8)], [{id: owner, box: box(0, 8, 100, 60, 10)}]);
     check(status(thin, "process.castability.minimum-passage") == "fail", "aggregate-based narrow passage fails");
-    var widen = thin.proposals.filter(v -> v.action == WidenPassage && v.rule == "process.castability.minimum-passage");
+    final widen =
+      thin.proposals.filter(v -> v.action == WidenPassage && v.rule == "process.castability.minimum-passage");
     check(widen.length == 1 && widen[0].sourceIds.contains(owner), "narrow passage reports source feature");
     check(widen[0].measuredMm == 8 && widen[0].targetMm == 12 && widen[0].axis == Z,
       "proposal carries exact dimension and target");
-    var proposalRegion:MoldBox = widen[0].region ?? throw new Exception("Missing proposal region");
+    final proposalRegion:MoldBox = widen[0].region ?? throw Exception("Missing proposal region");
     check(proposalRegion.height == 8 && widen[0].owner == DesignReview,
       "source proposal has mold-space location and owner");
-    var atLimit = analyze([box(0, 0, 100, 60, 12)], [{id: owner, box: box(0, 12, 100, 60, 10)}]);
+    final atLimit = analyze([box(0, 0, 100, 60, 12)], [{id: owner, box: box(0, 12, 100, 60, 10)}]);
     check(status(atLimit, "process.castability.minimum-passage") == "pass", "equality at aggregate limit passes");
-    var thick = analyze([box(0, 0, 100, 60, 40)]);
+    final thick = analyze([box(0, 0, 100, 60, 40)]);
     check(thick.maximumDiameterLowerMm != null && thick.maximumDiameterLowerMm > 30,
       "thick block exposes the datasheet section exceedance");
     check(thick.proposals.count(v -> v.action == ReduceSection && v.measuredMm == 40 && v.targetMm == 30) == 1,
       "thick section has concrete target without modifying source");
-    var region = [box(0, 0, 2, 2, 10), box(2, 0, 2, 2, 2), box(4, 0, 4, 2, 6)];
-    var boundaries = [{id: owner, box: box(4, 6, 4, 2, 4)}];
-    var trapped = analyze(region, boundaries), vents = trapped.proposals.filter(v -> v.action == RouteVent);
+    final region = [box(0, 0, 2, 2, 10), box(2, 0, 2, 2, 2), box(4, 0, 4, 2, 6)];
+    final boundaries = [{id: owner, box: box(4, 6, 4, 2, 4)}];
+    final trapped = analyze(region, boundaries);
+    final vents = trapped.proposals.filter(v -> v.action == RouteVent);
     check(vents.length == 1 && vents[0].sourceIds.contains(owner), "trapped air preserves source owner");
-    var point:{x:Float, y:Float, z:Float} = vents[0].point ?? throw new Exception("Missing location point");
+    final point:{x:Float, y:Float, z:Float} = vents[0].point ?? throw Exception("Missing location point");
     check(point.z == 6 && vents[0].owner == ToolingReview, "vent is a tooling-routing candidate at exact ceiling");
     check(trapped.validation.count(v -> v.rule == vents[0].rule && v.status == "fail") == 1,
       "vent suggestion never clears trap");
@@ -411,18 +417,18 @@ class CastabilityTests {
       "certified junction upper bound stays below the datasheet limit");
     check(!trapped.proposals.any(v -> v.action == AnalyzeJunction),
       "resolved geometry does not request an unsupported thickness algorithm");
-    var before = ToolingCodec.canonical(trapped);
+    final before = ToolingCodec.canonical(trapped);
     region.reverse();
     check(ToolingCodec.canonical(analyze(region, boundaries)) == before,
       "geometry order does not change findings or proposal IDs");
-    var vented = analyze(region.concat([box(6, 6, 2, 2, 4)]), boundaries);
+    final vented = analyze(region.concat([box(6, 6, 2, 2, 4)]), boundaries);
     check(!vented.proposals.any(v -> v.action == RouteVent), "actual vent clears topology suggestion");
     s = withSpec(s, null, 1, true);
-    var broad = analyze(region, boundaries);
+    final broad = analyze(region, boundaries);
     check(status(broad, "process.fill.air-escape-width") == "fail", "broad ceiling uses real fill rule");
     check(broad.proposals.count(v -> v.action == ReviewCeiling && v.sourceIds.contains(owner)) == 1,
       "broad ceiling suggestion retains feature IDs");
-    var cross:Array<MoldBox> = [
+    final cross:Array<MoldBox> = [
       {x: -5, y: -1, z: -4, width: 10, depth: 2, height: 8},
       {x: -1, y: -5, z: -4, width: 2, depth: 10, height: 8}
     ];
@@ -433,8 +439,8 @@ class CastabilityTests {
       [],
       {diameterToleranceMm: 1e-8, maximumCells: 20}));
     FillAnalysis.analyze(d.input.id, source, "process", cross, [], [], 4, 2400, 10, null, null);
-    var interval = crossSections.junction;
-    var fabrication = SpecFixtures.fabrication();
+    final interval = crossSections.junction;
+    final fabrication = SpecFixtures.fabrication();
     s = withSpec(s, null, null, false,
       {
         reference: "interval fixture",
@@ -450,8 +456,8 @@ class CastabilityTests {
       materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference),
       null,
       materia.casting.CastingInput.Known(1)));
-    var timed = FillAnalysis.analyze(d.input.id, source, "process", cross, [], [], 4, 2400, 10, 1e9, null);
-    var pour = materia.tooling.process.PourPlanning.analyze(d.input.id,
+    final timed = FillAnalysis.analyze(d.input.id, source, "process", cross, [], [], 4, 2400, 10, 1e9, null);
+    final pour = materia.tooling.process.PourPlanning.analyze(d.input.id,
       timed,
       s.mixComposition,
       {
@@ -480,7 +486,7 @@ class CastabilityTests {
     s = withSpec(s, null, null, true, null, false,
       withCastability(s.castability, null, true),
       withCompound(s.compound, null, CompoundThicknessLimit.Unresolved("Compound section limit")));
-    var unknown = analyze([box(0, 0, 100, 60, 20)]);
+    final unknown = analyze([box(0, 0, 100, 60, 20)]);
     check(status(unknown, "process.castability.minimum-passage") == "pending", "unknown aggregate never passes");
     check(compoundStatus() == "pending", "unknown datasheet section limit never passes");
     check(status(unknown, "process.fill.air-escape-width") == "pending", "unknown ceiling rule remains pending");
@@ -491,21 +497,21 @@ class CastabilityTests {
           "each EPS source has a physical breakout action");
       }
       else if (strategy.strategy == materia.tooling.casting.CastingSetup.CoreStrategy.ReusableFormer) {
-        var actual = p.validation.filter(v -> v.rule == "tooling.former.draft." + strategy.featureId);
+        final actual = p.validation.filter(v -> v.rule == "tooling.former.draft." + strategy.featureId);
         for (v in actual) {
           check(unknown.validation.count(row -> ToolingCodec.canonical(v) == ToolingCodec.canonical(row)) == 1,
             "rigid release reuses exact planner validation");
         }
       }
     }
-    var unchanged = ToolingCodec.documentFingerprint(p.document);
+    final unchanged = ToolingCodec.documentFingerprint(p.document);
     d.recipe.featureRules.reverse();
     d.input.features.reverse();
     check(ToolingCodec.canonical(analyze([box(0, 0, 100, 60, 20)])) == ToolingCodec.canonical(unknown),
       "source/setup member order does not change screening or proposal IDs");
-    var unsupportedFeature = materia.tooling.casting.CastingStrategies.resolve(d)[0].featureId;
+    final unsupportedFeature = materia.tooling.casting.CastingStrategies.resolve(d)[0].featureId;
     d = ToolingTestRules.first(d, materia.tooling.casting.CastingSetup.CoreStrategy.Unsupported, null);
-    var unsupported = analyze([box(0, 0, 100, 60, 20)]);
+    final unsupported = analyze([box(0, 0, 100, 60, 20)]);
     check(status(unsupported, "process.castability.release." + unsupportedFeature) == "unsupported",
       "unsupported strategy remains an explicit blocker");
     check(unsupported.proposals.count(v -> v.action == SplitOrSacrificial
@@ -519,7 +525,7 @@ class CastabilityTests {
       check(unknown.validation.count(v -> v.rule == proposal.rule) == 1,
         "proposal references real finding");
     }
-    var fill = FillAnalysis.analyze(d.input.id,
+    final fill = FillAnalysis.analyze(d.input.id,
       source,
       "process",
       [box(0, 0, 100, 60, 20)],
@@ -536,11 +542,11 @@ class CastabilityTests {
     rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "stale-process"),
       "Mismatched castability fill process");
     var rawSpec = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s));
-    var badCast = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.field(rawSpec,
+    final badCast = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.field(rawSpec,
       "castability"), "maximumAggregateSizeMm", -1);
     rejects(() -> ProcessSpecs.fromRecord(materia.casting.CastingRecordCodec.withField(rawSpec, "castability",
       badCast)), "Invalid casting process number");
-    var stripped = materia.casting.CastingRecordCodec.withoutField(materia.casting.CastingRecordCodec.field(rawSpec,
+    final stripped = materia.casting.CastingRecordCodec.withoutField(materia.casting.CastingRecordCodec.field(rawSpec,
       "castability"), "minimumPassageAggregateRatio");
     rawSpec = materia.casting.CastingRecordCodec.withField(rawSpec, "castability", stripped);
     rejects(() -> ProcessSpecs.fromRecord(rawSpec), "Unexpected casting record fields");

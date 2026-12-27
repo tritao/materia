@@ -8,19 +8,20 @@ class ExtrusionFrame extends MachineAssembly {
   public function new(?overrides:Map<String, machinekit.component.MachineComponent>) {
     super();
     function chosen(id:String, fallback:machinekit.component.MachineComponent):machinekit.component.MachineComponent {
-      var map = overrides;
+      final map = overrides;
       return map != null && map.exists(id) ? map.get(id) : fallback;
     }
     function add(id:String,
         fallback:machinekit.component.MachineComponent,
         ?pose:materia.assembly.AssemblyRecord.AssemblyFrame):Void
       addComponent(id, chosen(id, fallback), pose);
-    var rail = cast(chosen("rail", new ExtrusionMember("I5-1x1", 300, 11 / 300)), ExtrusionMember);
-    var railLength = rail.length, postLength = 200.0;
-    add("left-post", new ExtrusionMember("I5-1x1", postLength, 0.95));
-    add("right-post", new ExtrusionMember("I5-1x1", postLength, 0.95),
+    final rail = cast(chosen("rail", ExtrusionMember("I5-1x1", 300, 11 / 300)), ExtrusionMember);
+    final railLength = rail.length;
+    final postLength = 200.0;
+    add("left-post", ExtrusionMember("I5-1x1", postLength, 0.95));
+    add("right-post", ExtrusionMember("I5-1x1", postLength, 0.95),
       AssemblyFrames.translation(railLength + 20, 0, 0));
-    var bracket = ExtrusionAccessory.bracket();
+    final bracket = ExtrusionAccessory.bracket();
     add("left-bracket", bracket);
     add("right-bracket", ExtrusionAccessory.bracket());
     addMate("left-bracket-seat", "fixed", "left-post", "slot-0-0", "left-bracket", "mount");

@@ -20,7 +20,7 @@ class EngineeringMetadata implements ComponentFacet {
   }
   /** Ratings and errors both assumed, with what the assumption rests on (or what is still unqualified). */
   public static function assumed(source:String):EngineeringMetadata
-    return new EngineeringMetadata(new ComponentValues().setToken("ratingsBasis", "Assumed").setToken("errorsBasis",
+    return EngineeringMetadata(ComponentValues().setToken("ratingsBasis", "Assumed").setToken("errorsBasis",
       "Assumed")
       .setToken("source", source));
 
@@ -54,8 +54,8 @@ class EngineeringMetadata implements ComponentFacet {
       designation:String,
       parameters:Array<ComponentParameter>,
       source:String):Catalog<ComponentValues> {
-    var row = P.resolve(parameters);
-    return new Catalog(name,
+    final row = P.resolve(parameters);
+    return Catalog(name,
       _ -> designation,
       [row],
       _ -> ({

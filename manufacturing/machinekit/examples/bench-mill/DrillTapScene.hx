@@ -29,34 +29,37 @@ class DrillTapScene {
       || (c is machinekit.standard.RetainingRing);
 
   public static function scene():std.bytes.Bytes {
-    var l = new DrillTapLayout(), assembly = DrillTapStudy.build(l);
-    var data = AssemblyPreview.scene(assembly, "mill-drill-tap");
+    final l = DrillTapLayout();
+    final assembly = DrillTapStudy.build(l);
+    final data = AssemblyPreview.scene(assembly, "mill-drill-tap");
     // Fasteners, keys and rings are fixed in the parts they join: the simulation leaves them visual, which keeps the
     // machine inside the solver's collision capacity.
     AssemblyPreview.visualOnly(data, [for (row in assembly.components()) if (joining(row.component)) row.id]);
-    var plan = DrillTapProcessPlan.plan(l), tips:Array<DrillTapHousingProgram.HoleTip> = [];
-    var op1 = DrillTapHousingProgram.build(l, plan.ops, "op1", plan.roughingCm3PerMin, tips);
-    var op2Offset = DrillTapHousingProgram.workOffset(l, "op2");
+    final plan = DrillTapProcessPlan.plan(l);
+    final tips:Array<DrillTapHousingProgram.HoleTip> = [];
+    final op1 = DrillTapHousingProgram.build(l, plan.ops, "op1", plan.roughingCm3PerMin, tips);
+    final op2Offset = DrillTapHousingProgram.workOffset(l, "op2");
 
     // The in-process part in the bar's frame: the part frame sits on the faceplate at A = 0.
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    var state = new AssemblyState(model.definition("drill-tap-scene"));
+    final state = AssemblyState(model.definition("drill-tap-scene"));
     state.forwardKinematics();
-    var table:AssemblyFrame = state.worldPose("xyStage/table"), bar:AssemblyFrame = state.worldPose("workpiece");
-    var part = F.compose(table,
+    final table:AssemblyFrame = state.worldPose("xyStage/table");
+    final bar:AssemblyFrame = state.worldPose("workpiece");
+    final part = F.compose(table,
       F.compose(F.translation(l.faceplateX, l.axisY, l.capacity.tableThickness), l.partFrame("op1", 0)));
-    var target = PosedParts.moved(l.inProcessPart(), F.compose(F.inverse(bar), part));
+    final target = PosedParts.moved(l.inProcessPart(), F.compose(F.inverse(bar), part));
     data.parts.push(AssemblyPreview.part("machining-target", "Housing after Op 1", target, "aluminium", 0.01));
     target.close();
 
-    var tools = DrillTapHousingProgram.tools(l);
-    var numbered = [for (tool in tools) tool];
+    final tools = DrillTapHousingProgram.tools(l);
+    final numbered = [for (tool in tools) tool];
     numbered.sort((a, b) -> std.Comparison.compare(a.number, b.number));
-    var notes = data.recipeDiagnostics ?? [];
+    final notes = data.recipeDiagnostics ?? [];
     notes.push('400 x 300 x 380 mm working travel with +${l.toolChangeHeight} mm for the tool change; gauge to table ${l.capacity.noseMin}-${l.capacity.noseMax} mm.');
     notes.push("Op 1 of the reference housing: the program from DrillTapHousingProgram, cut on the bar between chuck and tailstock.");
-    var result:SceneArtifact.SceneArtifactData = {
+    final result:SceneArtifact.SceneArtifactData = {
       sheets: data.sheets,
       lengthUnit: data.lengthUnit,
       metresPerUnit: data.metresPerUnit,

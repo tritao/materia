@@ -33,11 +33,11 @@ class RepositoryRoot {
     // A browser guest has no checkout, environment or program path: data is found relative to its files.
     return null;
     #else
-    var configured = Environment.variable("MATERIA_ROOT");
+    final configured = Environment.variable("MATERIA_ROOT");
     if (configured != null && configured != "") return configured;
     if (!searched) {
-      var directory = program.parent();
-      var root = directory == null ? null : search(directory.toString());
+      final directory = program.parent();
+      final root = directory == null ? null : search(directory.toString());
       // The flag goes last: another thread that sees it set must also see the root.
       found = root ?? search(Files.workingDirectory().toString());
       searched = true;
@@ -48,7 +48,7 @@ class RepositoryRoot {
 
   /** `relative` inside the repository, else `relative` itself (found from the working directory as before). */
   public static function path(relative:String):String {
-    var root = find();
+    final root = find();
     return root == null ? relative : root + "/" + relative;
   }
 

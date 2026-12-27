@@ -20,14 +20,12 @@ import std.collections.ReadonlyArray;
  * wall, or that stops inside one (a blind hole or a partial counterbore), cannot be cut in a blank and is an error.
  */
 class SheetHolesFeature extends SheetFeature implements SheetGraphEvaluator {
-  public final source:SheetFeature;
   public final holes:Array<HoleSpec>;
 
-  public function new(source:SheetFeature, holes:ReadonlyArray<HoleSpec>) {
+  public function new(public final source:SheetFeature, holes:ReadonlyArray<HoleSpec>) {
     super(source.identityLedger());
-    if (holes.length == 0) throw new SheetDiagnosis("sheet.no-holes", "A sheet holes feature needs at least one hole");
+    if (holes.length == 0) throw SheetDiagnosis("sheet.no-holes", "A sheet holes feature needs at least one hole");
     for (hole in holes) HolesFeature.validate(hole);
-    this.source = source;
     this.holes = holes.copy();
     setEvaluator(this);
   }
@@ -39,24 +37,32 @@ class SheetHolesFeature extends SheetFeature implements SheetGraphEvaluator {
   override public function dependencyFeatures():ReadonlyArray<Feature> return [source];
 
   public function buildSheet(context:EvaluationContext):Sheet {
-    var graph = source.sheetForEvaluation(context);
-    var folded = graph.evaluate(graph.folded()), thickness = graph.thickness();
-    var cuts:Array<SheetDevelopedCut> = [];
+    final graph = source.sheetForEvaluation(context);
+    final folded = graph.evaluate(graph.folded());
+    final thickness = graph.thickness();
+    final cuts:Array<SheetDevelopedCut> = [];
     for (index in 0...holes.length) {
-      var hole = holes[index], name = hole.name ?? 'hole${index + 1}';
-      var o = AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, 0),
-        d = AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
-      var centre = new Vector(o.x, o.y, o.z), axis = new Vector(d.x, d.y, d.z);
+      final hole = holes[index];
+      final name = hole.name ?? 'hole${index + 1}';
+      final o = AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, 0);
+      final d = AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
+      final centre = Vector(o.x, o.y, o.z);
+      final axis = Vector(d.x, d.y, d.z);
       var found = 0;
       for (wall in graph.walls()) {
-        var plane = folded.wall(wall.id).plane, along = axis.dot(plane.normal);
+        final plane = folded.wall(wall.id).plane;
+        final along = axis.dot(plane.normal);
         if (Math.abs(Math.abs(along) - 1) > 1e-9) continue;
         // Where the axis crosses the wall's two faces (local z = 0 and z = -thickness), as distances along the hole.
-        var z = plane.toLocal(centre).z, s0 = -z / along, s1 = (-thickness - z) / along;
-        var low = Math.min(s0, s1), high = Math.max(s0, s1);
-        var hit = plane.toLocal(centre.add(axis.scale(s0)));
-        if (!wall.outline.contains(new Vec2(hit.x, hit.y))) continue;
-        var diameter = 0.0, touched = false;
+        final z = plane.toLocal(centre).z;
+        final s0 = -z / along;
+        final s1 = (-thickness - z) / along;
+        final low = Math.min(s0, s1);
+        final high = Math.max(s0, s1);
+        final hit = plane.toLocal(centre.add(axis.scale(s0)));
+        if (!wall.outline.contains(Vec2(hit.x, hit.y))) continue;
+        var diameter = 0.0;
+        var touched = false;
         for (cut in HolesFeature.cuts(hole)) {
           if (cut.to <= low + 1e-9 || cut.from >= high - 1e-9) continue;
           touched = true;
@@ -64,16 +70,16 @@ class SheetHolesFeature extends SheetFeature implements SheetGraphEvaluator {
         }
         if (!touched) continue;
         if (diameter == 0) {
-          throw new SheetDiagnosis("sheet.blind-hole",
+          throw SheetDiagnosis("sheet.blind-hole",
             "A hole that stops inside a sheet wall cannot be cut in the blank",
             [name, "wall:" + wall.id]);
         }
-        var owner = "feature:" + id.toInt() + ":hole:" + name + ":wall:" + wall.id;
-        cuts.push(new SheetDevelopedCut(wall.id, circle(hit.x, hit.y, diameter / 2, name), owner));
+        final owner = "feature:" + id.toInt() + ":hole:" + name + ":wall:" + wall.id;
+        cuts.push(SheetDevelopedCut(wall.id, circle(hit.x, hit.y, diameter / 2, name), owner));
         found++;
       }
       if (found == 0) {
-        throw new SheetDiagnosis("sheet.hole-misses", "A hole crosses no sheet wall square to it",
+        throw SheetDiagnosis("sheet.hole-misses", "A hole crosses no sheet wall square to it",
           [name]);
       }
     }
@@ -82,8 +88,8 @@ class SheetHolesFeature extends SheetFeature implements SheetGraphEvaluator {
 
   /** A full circle as two half arcs, named by the hole. */
   static function circle(x:Float, y:Float, radius:Float, name:String):WallOutline {
-    var centre = new Vec2(x, y);
-    return new WallOutline([Segment.arc(centre, radius, 0, Math.PI), Segment.arc(centre, radius, Math.PI, Math.PI)],
+    final centre = Vec2(x, y);
+    return WallOutline([Segment.arc(centre, radius, 0, Math.PI), Segment.arc(centre, radius, Math.PI, Math.PI)],
       null,
       [[name + ":a", name + ":b"]]);
   }

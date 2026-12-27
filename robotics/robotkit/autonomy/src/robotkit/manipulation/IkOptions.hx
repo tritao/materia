@@ -30,9 +30,6 @@ class IkOptions {
   /** Soft tool orientation, optimized only after the selected hard rows. */
   public var orientationPreference:Null<Quat> = null;
   public var orientationPreferenceWeight:Float = 0.05;
-  public var positionTolerance:Float;
-  public var orientationTolerance:Float;
-  public var maxIterations:Int;
   /** Damping of the DLS step (tracking) or the initial LM damping (reaching). */
   public var damping:Float;
   public var method:IkMethod = Tracking;
@@ -64,13 +61,10 @@ class IkOptions {
   public var held:Null<Array<Int>> = null;
   public var heldValues:Null<Array<Float>> = null;
 
-  public function new(positionTolerance:Float = 1e-4,
-      orientationTolerance:Float = 1e-3,
-      maxIterations:Int = 100,
+  public function new(public var positionTolerance:Float = 1e-4,
+      public var orientationTolerance:Float = 1e-3,
+      public var maxIterations:Int = 100,
       damping:Float = 0.02) {
-    this.positionTolerance = positionTolerance;
-    this.orientationTolerance = orientationTolerance;
-    this.maxIterations = maxIterations;
     this.damping = damping;
   }
 
@@ -137,7 +131,7 @@ class IkOptions {
   }
 
   public function copy():IkOptions {
-    var result = new IkOptions(positionTolerance, orientationTolerance, maxIterations, damping) {
+    final result = IkOptions(positionTolerance, orientationTolerance, maxIterations, damping) {
       positionAxes,
       orientation,
       orientationPreference,

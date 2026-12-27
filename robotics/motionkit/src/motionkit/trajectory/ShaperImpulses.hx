@@ -31,7 +31,7 @@ class ShaperImpulses {
   }
 
   /** Impulses that only delay by `seconds`: what a joint that is not shaped runs beside shaped ones, to stay in step. */
-  public static function delay(seconds:Float):ShaperImpulses return new ShaperImpulses([seconds], [1.0]);
+  public static function delay(seconds:Float):ShaperImpulses return ShaperImpulses([seconds], [1.0]);
 
   /** Delay of the last impulse: the shaped motion ends this long after the original. */
   public function tail():Float return delays[delays.length - 1];
@@ -49,7 +49,7 @@ class ShaperImpulses {
     }
     var reference = 0.0;
     for (joint in 0...sources.length) {
-      var source = sources[joint];
+      final source = sources[joint];
       if (source != null
         && (constantJoints == null || !constantJoints[joint])) {
         reference = Math.max(reference, source.meanDelay());
@@ -57,10 +57,10 @@ class ShaperImpulses {
     }
     var impulses:Array<ShaperImpulses> = [], tail = 0.0;
     for (joint in 0...sources.length) {
-      var stationary = constantJoints != null && constantJoints[joint];
-      var source = sources[joint];
-      var own = source ?? delay(0.0);
-      var lined = stationary ? delay(0.0) : own.later(reference - own.meanDelay());
+      final stationary = constantJoints != null && constantJoints[joint];
+      final source = sources[joint];
+      final own = source ?? delay(0.0);
+      final lined = stationary ? delay(0.0) : own.later(reference - own.meanDelay());
       impulses.push(lined);
       tail = Math.max(tail, lined.tail());
     }
@@ -75,7 +75,7 @@ class ShaperImpulses {
   }
 
   /** The same impulses `seconds` later: the shaping lined up with another joint's. */
-  public function later(seconds:Float):ShaperImpulses return new ShaperImpulses([for (value in delays) value + seconds],
+  public function later(seconds:Float):ShaperImpulses return ShaperImpulses([for (value in delays) value + seconds],
     amplitudes);
 
   /**
@@ -84,12 +84,13 @@ class ShaperImpulses {
     weighted by their amplitudes and the decay until the last impulse).
    **/
   public function residual(frequencyHz:Float, systemDamping:Float):Float {
-    var omega = 2.0 * Math.PI * frequencyHz;
-    var damped = omega * Math.sqrt(1.0 - systemDamping * systemDamping);
-    var re = 0.0, im = 0.0;
-    var last = tail();
+    final omega = 2.0 * Math.PI * frequencyHz;
+    final damped = omega * Math.sqrt(1.0 - systemDamping * systemDamping);
+    var re = 0.0;
+    var im = 0.0;
+    final last = tail();
     for (index in 0...delays.length) {
-      var weight = amplitudes[index] * Math.exp(-systemDamping * omega * (last - delays[index]));
+      final weight = amplitudes[index] * Math.exp(-systemDamping * omega * (last - delays[index]));
       re += weight * Math.cos(damped * delays[index]);
       im += weight * Math.sin(damped * delays[index]);
     }
@@ -104,15 +105,18 @@ class ShaperImpulses {
       || !Math.isFinite(accuracy)) {
       throw "Residual band needs positive ordered frequencies, damping below one and positive accuracy";
     }
-    var root = Math.sqrt(1.0 - systemDamping * systemDamping), derivative = 0.0, last = tail();
+    final root = Math.sqrt(1.0 - systemDamping * systemDamping);
+    var derivative = 0.0;
+    final last = tail();
     for (index in 0...delays.length) {
-      var time = delays[index], decayTime = systemDamping * (last - time);
+      final time = delays[index];
+      final decayTime = systemDamping * (last - time);
       derivative += amplitudes[index] * 2 * Math.PI
         * Math.exp(-2 * Math.PI * lower * decayTime) * Math.sqrt(decayTime * decayTime + root * root * time * time);
     }
-    var refinement = Math.ceil((upper - lower) * derivative / (2 * accuracy));
+    final refinement = Math.ceil((upper - lower) * derivative / (2 * accuracy));
     if (!Math.isFinite(refinement) || refinement > 65536) throw "Residual band requires excessive refinement";
-    var steps = Math.max(1, refinement).toInt();
+    final steps = Math.max(1, refinement).toInt();
     var measured = 0.0;
     for (index in 0...(steps + 1)) {
       measured = Math.max(measured,

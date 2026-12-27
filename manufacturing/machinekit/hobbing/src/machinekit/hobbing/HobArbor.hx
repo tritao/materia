@@ -30,9 +30,9 @@ class HobArbor extends MachineComponent {
     P.quantity("radialRunout", 0.002, "mm"),
     P.quantity("axialRunout", 0.002, "mm")
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.hob-arbor", parameters(), v -> new HobArbor(v))
+    return recipe.get(() -> ComponentType("machinekit.hobbing.hob-arbor", parameters(), v -> HobArbor(v))
       .numbered(_ -> "HOB-ARBOR-BT30").procured(_ -> Make("turning and grinding")).requiringInputs([
         "outside",
         "bore",
@@ -46,14 +46,14 @@ class HobArbor extends MachineComponent {
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("HOB-ARBOR-BT30", "BT30 hob arbor (reference envelope)", "steel", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(ManufacturingRoute.turned(2, "tight", [
       {name: "BT30 taper, AT3; gauge diameter 31.75, 7/24 (grind)", tolerance: 0.002, roughnessRa: 0.2},
       {
@@ -78,7 +78,7 @@ class HobArbor extends MachineComponent {
       throw "hob seat exceeds arbor";
     }
     addConnector("gaugeLine", Mount, AssemblyFrames.axial(0, 0, 0));
-    var centre = parameterNumber("hobCentreOffset")
+    final centre = parameterNumber("hobCentreOffset")
       == 0 ? parameterNumber("height") / 2 : parameterNumber("hobCentreOffset");
     if (centre < parameterNumber("hobSeatLength") / 2 || centre + parameterNumber("hobSeatLength") / 2
       > parameterNumber("height") - parameterNumber("supportLength")) {
@@ -100,9 +100,11 @@ class HobArbor extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var length = parameterNumber("supportLength"), height = parameterNumber("height"), start = hobStart();
-    var holderEnd = Bt30SpindleData.HOLDER_GAP + Bt30SpindleData.HOLDER_LENGTH;
-    var sections:Array<cadkit.parametric.Feature> = [
+    final length = parameterNumber("supportLength");
+    final height = parameterNumber("height");
+    final start = hobStart();
+    final holderEnd = Bt30SpindleData.HOLDER_GAP + Bt30SpindleData.HOLDER_LENGTH;
+    final sections:Array<cadkit.parametric.Feature> = [
       b.label(Bt30SpindleData.recordTaper(b, 0), "Taper"),
       b.label(b.cylinderZ(19, 0, holderEnd), "Holder shank"),
       b.label(b.cylinderZ(Bt30SpindleData.HOLDER_FLANGE / 2, Bt30SpindleData.HOLDER_GAP, holderEnd), "Holder flange"),
@@ -116,13 +118,14 @@ class HobArbor extends MachineComponent {
       sections.push(b.label(b.cylinderZ(10, height - length - 5, height - length), "Support neck"));
       sections.push(b.label(b.cylinderZ(parameterNumber("supportDiameter") / 2, height - length, height), "Support"));
     }
-    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(6, -Bt30SpindleData.TAPER_LENGTH - 0.1,
-      -Bt30SpindleData.TAPER_LENGTH + 20)],
-      labels = ["Stud bore"];
+    final tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(6, -Bt30SpindleData.TAPER_LENGTH - 0.1,
+      -Bt30SpindleData.TAPER_LENGTH + 20)];
+    final labels = ["Stud bore"];
     // MAS drive-key slots: 16.1 wide, floor 16.3 from axis. Axial
     // engagement depth is an assumed envelope matched to the bought dogs.
     for (k => side in [-1, 1]) {
-      var x = side * (Bt30SpindleData.DRIVE_SLOT_FLOOR + 6), w = Bt30SpindleData.DRIVE_SLOT_WIDTH / 2;
+      final x = side * (Bt30SpindleData.DRIVE_SLOT_FLOOR + 6);
+      final w = Bt30SpindleData.DRIVE_SLOT_WIDTH / 2;
       tools.push(b.boxBetween(x - 6, x + 6, -w, w, -0.1, Bt30SpindleData.DRIVE_DOG_LENGTH + 0.1));
       labels.push('Drive slot ${k + 1}');
     }

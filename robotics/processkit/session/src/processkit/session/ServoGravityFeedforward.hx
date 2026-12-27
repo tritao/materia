@@ -17,12 +17,8 @@ class ServoGravityFeedforward implements SessionMember {
   /** How often the efforts are recomputed (s of simulated time): they change only as the pose does. */
   static inline final PERIOD = 0.002;
 
-  final simulation:Simulation;
-  final robotIndex:Int;
-  final runtime:RobotRuntime;
   final gravity:GravityTorques;
   final jointCount:Int;
-  final driven:Array<Int>;
   final ratings:Array<Float>;
   final qBuffer:Array<Float>;
   final effortBuffer:Array<Float>;
@@ -36,14 +32,14 @@ class ServoGravityFeedforward implements SessionMember {
    */
   public static function of(simulation:Simulation, robotIndex:Int, runtime:RobotRuntime, model:RobotModel,
       blueprint:RobotRuntimeBlueprint):Null<ServoGravityFeedforward> {
-    var identity:Null<RobotRuntimeIdentity> = blueprint.identity;
+    final identity:Null<RobotRuntimeIdentity> = blueprint.identity;
     if (identity == null || model.floatingBase) return null;
-    var driven:Array<Int> = [];
+    final driven:Array<Int> = [];
     for (actuator in model.actuators) {
       if (actuator.drive != null
         && actuator.drive.servo() != null) {
         if (actuator.transmission is SimpleTransmission(id, _, _)) {
-          var index = identity.jointIndex(id);
+          final index = identity.jointIndex(id);
           if (index >= 0 && blueprint.joints[index].servoStiffness > 0
             && !(blueprint.joints[index].servoGravityCompensation > 0)
             && !driven.contains(index)) {
@@ -52,21 +48,17 @@ class ServoGravityFeedforward implements SessionMember {
         }
       }
     }
-    return driven.length == 0 ? null : new ServoGravityFeedforward(simulation, robotIndex, runtime, model, blueprint,
+    return driven.length == 0 ? null : ServoGravityFeedforward(simulation, robotIndex, runtime, model, blueprint,
       identity, driven);
   }
 
-  function new(simulation:Simulation, robotIndex:Int, runtime:RobotRuntime, model:RobotModel,
+  function new(final simulation:Simulation, final robotIndex:Int, final runtime:RobotRuntime, model:RobotModel,
       blueprint:RobotRuntimeBlueprint,
-      identity:RobotRuntimeIdentity, driven:Array<Int>) {
-    this.simulation = simulation;
-    this.robotIndex = robotIndex;
-    this.runtime = runtime;
-    gravity = new GravityTorques(model, identity);
+      identity:RobotRuntimeIdentity, final driven:Array<Int>) {
+    gravity = GravityTorques(model, identity);
     jointCount = blueprint.joints.length;
-    this.driven = driven;
     ratings = [for (index in driven) {
-      var rating = blueprint.joints[index].maxEffort;
+      final rating = blueprint.joints[index].maxEffort;
       rating == null || !(rating > 0) ? Math.POSITIVE_INFINITY : rating;
     }];
     qBuffer = [for (_ in 0...jointCount) 0.0];
@@ -74,7 +66,7 @@ class ServoGravityFeedforward implements SessionMember {
   }
 
   public function feed():Void {
-    var now = simulation.simulationTime();
+    final now = simulation.simulationTime();
     sinceUpdate += lastTime < 0 ? PERIOD : now - lastTime;
     lastTime = now;
     if (sinceUpdate < PERIOD) return;

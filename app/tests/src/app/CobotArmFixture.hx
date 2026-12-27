@@ -22,19 +22,19 @@ class CobotArmFixture {
   }
 
   public static function load(cls:CobotClass):GeneratedAssemblyScene {
-    var arm = new CobotArm(cls);
-    var ready = arm.ready();
-    var baseScene = AssemblyPreview.scene(arm, "cobot-" + arm.reference.designation.toLowerCase());
-    var definition = baseScene.assemblyDefinition;
+    final arm = CobotArm(cls);
+    final ready = arm.ready();
+    final baseScene = AssemblyPreview.scene(arm, "cobot-" + arm.reference.designation.toLowerCase());
+    final definition = baseScene.assemblyDefinition;
     if (definition == null) throw "Cobot arm fixture has no assembly definition";
-    var placed = new AssemblyState(definition);
+    final placed = AssemblyState(definition);
     for (i in 0...6) placed.setJoint('j${i + 1}', ready[i]);
-    var excursions = [
+    final excursions = [
       [0.12, 0.08, -0.1, 0.08, 0.1, -0.12],
       [-0.12, -0.08, 0.1, -0.08, -0.1, 0.12],
       [0.0, 0, 0, 0, 0, 0]
     ];
-    var scene:SceneArtifact.SceneArtifactData = {
+    final scene:SceneArtifact.SceneArtifactData = {
       sheets: baseScene.sheets,
       lengthUnit: baseScene.lengthUnit,
       metresPerUnit: baseScene.metresPerUnit,
@@ -63,6 +63,6 @@ class CobotArmFixture {
       printing: baseScene.printing,
       wireCutting: baseScene.wireCutting
     };
-    return new ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    return ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
   }
 }

@@ -53,35 +53,38 @@ class ScrewFinalPassTests {
     if (!value) throw message;
   }
   static function plan():ScrewPlan {
-    var head = Transform3.from(new Vec3(0.2, 0.1, 0.302), Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.1));
-    return new ScrewPlan("final-probe",
+    final head = Transform3.from(Vec3(0.2, 0.1, 0.302), Quat.fromAxisAngle(Vec3(0, 0, 1), 0.1));
+    return ScrewPlan("final-probe",
       1,
       ScrewdriverProcessTests.program(),
-      Transform3.from(new Vec3(1, 1, 1), Quat.identity()),
-      Transform3.from(new Vec3(0, 0, 0), Quat.identity()),
+      Transform3.from(Vec3(1, 1, 1), Quat.identity()),
+      Transform3.from(Vec3(0, 0, 0), Quat.identity()),
       1,
       2,
       0.04,
       {socket: head, advanceMm: 1.8});
   }
   static function runner(motion:FinalMotion,
-      outputs:FinalOutputs):ScrewdrivingRunner return new ScrewdrivingRunner(motion,
+      outputs:FinalOutputs):ScrewdrivingRunner return ScrewdrivingRunner(motion,
     outputs, () -> {
       throw "Final pass queried a presenter";
     });
   public static function run():Void {
     count = 0;
-    var request = plan(), motion = new FinalMotion(), outputs = new FinalOutputs(), drive = runner(motion, outputs);
+    final request = plan();
+    final motion = FinalMotion();
+    final outputs = FinalOutputs();
+    final drive = runner(motion, outputs);
     check(Math.abs(request.entry.translation().z - 0.3002) < 1e-9 && request.entry.rotation().z != 0,
       "Final reference retains the installed socket's roll and actual calibrated travel");
-    var moved = request.transformed(Transform3.from(new Vec3(1, 2, 3), Quat.identity()));
-    var contact = moved.finalContact;
+    final moved = request.transformed(Transform3.from(Vec3(1, 2, 3), Quat.identity()));
+    final contact = moved.finalContact;
     check(contact != null && Math.abs(contact.socket.translation().z - 3.302) < 1e-9 && contact.advanceMm == 1.8,
       "Localizing the plan transforms its installed contact without changing advancement units");
     drive.run(request);
     check(Math.abs(motion.targets[0].translation().z - 0.262) < 1e-9 && !outputs.running && !outputs.holding,
       "Final approaches the actual installed socket with spindle and vacuum off");
-    var baseReading = ScrewdriverSensor.idle();
+    final baseReading = ScrewdriverSensor.idle();
     var reading = baseReading with {angle: 12.7, strokeMm: request.strokeMm};
     drive.update(0.01, reading);
     drive.update(0.01, reading);
@@ -112,9 +115,11 @@ class ScrewFinalPassTests {
     check(drive.completed() && result != null && result.angle == 13.1
       && result.torqueNm == 9.9 && Math.abs(motion.targets[motion.targets.length - 1].translation().z - 0.2602) < 1e-9,
       "Final preserves cumulative feedback and retracts along the original engaged thread");
-    var lostMotion = new FinalMotion(), lostOutputs = new FinalOutputs(), lost = runner(lostMotion, lostOutputs);
+    final lostMotion = FinalMotion();
+    final lostOutputs = FinalOutputs();
+    final lost = runner(lostMotion, lostOutputs);
     lost.run(request);
-    var lostBase = ScrewdriverSensor.idle();
+    final lostBase = ScrewdriverSensor.idle();
     reading = lostBase with {angle: 12.7};
     lost.update(0.01, reading);
     lost.update(0.01, reading);

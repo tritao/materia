@@ -6,7 +6,6 @@ import robotkit.model.Transmission;
 class RobotModel {
   public static inline final CURRENT_VERSION:Int = 17;
   public final schemaVersion:Int = CURRENT_VERSION;
-  public final name:String;
   public final links:Array<Link> = [];
   public final joints:Array<Joint> = [];
   /** Multiple actuators may address one joint through independent transmissions. */
@@ -37,9 +36,7 @@ class RobotModel {
     return frame;
   }
 
-  public function new(name:String) {
-    this.name = name;
-  }
+  public function new(public final name:String) {}
 
   public function addLink(link:Link):Link {
     links.push(link);
@@ -116,37 +113,39 @@ class RobotModel {
       || accelerationSpeed < 0.0)) {
       throw "Acceleration envelope speed must be finite and non-negative";
     }
-    var joint = [for (candidate in joints) if (candidate.id == id) candidate];
+    final joint = [for (candidate in joints) if (candidate.id == id) candidate];
     if (joint.length != 1) throw 'Robot model has no joint "$id"';
     var own = joint[0].mechanicalLimits;
     if (own == null) own = joint[0].limits;
-    var limits = own.copy();
+    final limits = own.copy();
     function tighten(current:Null<Float>,
         bound:Null<Float>):Null<Float> return bound == null ? current : current == null ? bound : Math.min(current,
       bound);
     // Each joint reached so far, how far it moves per unit of joint `id`, and the efficiency of
     // the couplings between them.
-    var reached:Array<String> = [id];
-    var scales:Array<Float> = [1.0];
-    var efficiencies:Array<Float> = [1.0];
+    final reached:Array<String> = [id];
+    final scales:Array<Float> = [1.0];
+    final efficiencies:Array<Float> = [1.0];
     // How far each joint bounds the axis's box (see above) and the share of its force the axis may use.
-    var boxes:Array<Float> = [1.0];
-    var shares:Array<Float> = [1.0];
-    var axisWeight = couplingWeight(id, 0);
+    final boxes:Array<Float> = [1.0];
+    final shares:Array<Float> = [1.0];
+    final axisWeight = couplingWeight(id, 0);
     var next = 0;
     while (next < reached.length) {
-      var leader = reached[next], leaderScale = scales[next], leaderEfficiency = efficiencies[next];
-      var leaderShare = shares[next];
+      final leader = reached[next];
+      final leaderScale = scales[next];
+      final leaderEfficiency = efficiencies[next];
+      final leaderShare = shares[next];
       next++;
       for (coupling in couplings) {
         if (coupling.leader == leader && !reached.contains(coupling.follower)) {
-          var scale = Math.abs(coupling.ratio) * leaderScale;
+          final scale = Math.abs(coupling.ratio) * leaderScale;
           var terms = 0.0;
           for (other in couplings) {
             if (other.follower == coupling.follower) terms += Math.abs(other.ratio);
           }
-          var box = couplingWeight(coupling.follower, 0) / axisWeight;
-          var velocityScale = motorSpaceBounds ? scale : box;
+          final box = couplingWeight(coupling.follower, 0) / axisWeight;
+          final velocityScale = motorSpaceBounds ? scale : box;
           reached.push(coupling.follower);
           scales.push(scale);
           boxes.push(box);
@@ -156,7 +155,8 @@ class RobotModel {
             if (follower.id == coupling.follower) {
               var mechanical = follower.mechanicalLimits;
               if (mechanical == null) mechanical = follower.limits;
-              var velocity = mechanical.velocity, acceleration = mechanical.maxAcceleration;
+              final velocity = mechanical.velocity;
+              final acceleration = mechanical.maxAcceleration;
               if (velocity != null) {
                 if (limits.velocity == null
                   || velocity / velocityScale <= limits.velocity) {
@@ -173,8 +173,8 @@ class RobotModel {
               }
               if (acceleration != null) limits.maxAcceleration = tighten(limits.maxAcceleration, acceleration / box);
               if (mechanical.maxJerk != null) {
-                var jerkScale = motorSpaceBounds ? scale : box;
-                var jerk = mechanical.requireJerk() / jerkScale;
+                final jerkScale = motorSpaceBounds ? scale : box;
+                final jerk = mechanical.requireJerk() / jerkScale;
                 if (limits.maxJerk == null || jerk < limits.requireJerk()) {
                   limits.setJerk(jerk,
                     'joint "${follower.id}": ${mechanical.jerkSource}; coupling ${motorSpaceBounds ? "row" : "box"} $jerkScale');
@@ -185,17 +185,18 @@ class RobotModel {
         }
       }
     }
-    var force = 0.0, driven = false;
+    var force = 0.0;
+    var driven = false;
     for (actuator in actuators) {
       switch actuator.transmission {
         case SimpleTransmission(target, ratio, _):
-          var index = reached.indexOf(target);
+          final index = reached.indexOf(target);
           if (index < 0) continue;
           // An actuator coordinate moves |ratio| per unit of its joint, so |ratio| * scale per unit of `id`.
-          var gearing = Math.abs(ratio) * scales[index];
-          var motorRate = actuator.planningRate();
+          final gearing = Math.abs(ratio) * scales[index];
+          final motorRate = actuator.planningRate();
           if (motorRate != null) {
-            var rate = motorRate / (Math.abs(ratio) * (motorSpaceBounds ? scales[index] : boxes[index]));
+            final rate = motorRate / (Math.abs(ratio) * (motorSpaceBounds ? scales[index] : boxes[index]));
             if (limits.velocity == null || rate <= limits.velocity) {
               for (value in actuator.assumptions) {
                 if (value.quantity == "speed limit") {
@@ -204,14 +205,14 @@ class RobotModel {
                     value.label);
                 }
               }
-              var limiter = actuator.rateLimiter();
+              final limiter = actuator.rateLimiter();
               if (limiter != "") limits.velocityLimiter = limiter;
             }
             limits.velocity = tighten(limits.velocity, rate);
           }
           var effort = actuator.planningEffort();
           if (effort != null && accelerationSpeed != null && actuator.drive != null) {
-            var speedScale = Math.abs(ratio) * (motorSpaceBounds ? scales[index] : boxes[index]);
+            final speedScale = Math.abs(ratio) * (motorSpaceBounds ? scales[index] : boxes[index]);
             effort = Math.min(effort, actuator.torqueCurve().minimumTorque(accelerationSpeed * speedScale));
           }
           if (effort != null) {
@@ -258,22 +259,28 @@ class RobotModel {
     for (joint in joints) {
       if (joint.mechanicalLimits == null) joint.mechanicalLimits = joint.limits.copy();
     }
-    var effective = [for (joint in joints) coupledLimits(joint.id, null, motorSpaceBounds)];
+    final effective = [for (joint in joints) coupledLimits(joint.id, null, motorSpaceBounds)];
     for (_ in 0...couplings.length) {
       for (index in 0...joints.length) {
-        var velocity = 0.0, acceleration = 0.0, jerk = 0.0;
-        var any = false, hasVelocity = true, hasAcceleration = true, hasJerk = true;
-        var jerkTerms:Array<String> = [];
+        var velocity = 0.0;
+        var acceleration = 0.0;
+        var jerk = 0.0;
+        var any = false;
+        var hasVelocity = true;
+        var hasAcceleration = true;
+        var hasJerk = true;
+        final jerkTerms:Array<String> = [];
         for (coupling in couplings) {
           if (coupling.follower == joints[index].id) {
             any = true;
-            var leader = [for (slot in 0...joints.length) if (joints[slot].id == coupling.leader) slot][0];
-            var rate = effective[leader].velocity, accel = effective[leader].maxAcceleration;
+            final leader = [for (slot in 0...joints.length) if (joints[slot].id == coupling.leader) slot][0];
+            final rate = effective[leader].velocity;
+            final accel = effective[leader].maxAcceleration;
             if (rate == null) hasVelocity = false;
             else velocity += Math.abs(coupling.ratio) * rate;
             if (accel == null) hasAcceleration = false;
             else acceleration += Math.abs(coupling.ratio) * accel;
-            var leaderJerk = effective[leader].maxJerk;
+            final leaderJerk = effective[leader].maxJerk;
             if (leaderJerk == null) {
               hasJerk = false;
             }
@@ -321,7 +328,8 @@ class RobotModel {
    */
   function couplingWeight(id:JointId, depth:Int):Float {
     if (depth > couplings.length) return 1.0;
-    var weight = 0.0, any = false;
+    var weight = 0.0;
+    var any = false;
     for (coupling in couplings) {
       if (coupling.follower == id) {
         any = true;
@@ -337,7 +345,7 @@ class RobotModel {
    * counterbalance (the worst way, as it has to accelerate both up and down).
    */
   function steadyForce(joint:Joint, force:Float, steady:SteadyLoads):Float {
-    var load = DriveLoads.basicForAxis(this, joint.id, steady);
+    final load = DriveLoads.basicForAxis(this, joint.id, steady);
     var left = force;
     if (load != null) {
       for (motor in load.motors) left -= motor.efficiency * motor.drag * Math.abs(motor.ratio);
@@ -348,9 +356,11 @@ class RobotModel {
 
   /** Mass of the link a joint moves and of everything mounted on it, in kg. */
   @:allow(robotkit.model.DriveLoads) function carriedMass(joint:Joint):Float {
-    var mass = 0.0, frontier = [joint.child], seen:Array<Link> = [];
+    var mass = 0.0;
+    final frontier = [joint.child];
+    final seen:Array<Link> = [];
     while (frontier.length > 0) {
-      var link = frontier.pop();
+      final link = frontier.pop();
       if (link == null || seen.contains(link)) continue;
       seen.push(link);
       mass += link.mass;
@@ -369,24 +379,26 @@ class RobotModel {
    */
   public function turningInertia(joint:Joint):Float {
     if (joint.type == JointType.Prismatic) return carriedMass(joint) + joint.armature;
-    var childFrame = jointFrame(joint.childFramePosition, joint.childFrameRotation);
-    var axis = childFrame.transformVectorVec(new spatialkit.Vec3(joint.axis[0],
+    final childFrame = jointFrame(joint.childFramePosition, joint.childFrameRotation);
+    final axis = childFrame.transformVectorVec(spatialkit.Vec3(joint.axis[0],
       joint.axis[1], joint.axis[2])).normalized();
-    var origin = childFrame.translation();
-    var frontier = [{link: joint.child, pose: spatialkit.Transform3.identity()}];
-    var seen:Array<Link> = [], inertia = joint.armature;
+    final origin = childFrame.translation();
+    final frontier = [{link: joint.child, pose: spatialkit.Transform3.identity()}];
+    final seen:Array<Link> = [];
+    var inertia = joint.armature;
     while (frontier.length > 0) {
-      var entry = frontier.pop();
+      final entry = frontier.pop();
       if (entry == null || seen.contains(entry.link)) continue;
       seen.push(entry.link);
-      var localAxis = entry.pose.rotation().conjugate().rotate(axis);
-      var components = [localAxis.x, localAxis.y, localAxis.z], tensor = entry.link.inertiaTensor;
+      final localAxis = entry.pose.rotation().conjugate().rotate(axis);
+      final components = [localAxis.x, localAxis.y, localAxis.z];
+      final tensor = entry.link.inertiaTensor;
       for (i in 0...3) {
         for (j in 0...3) inertia += components[i] * tensor[i * 3 + j] * components[j];
       }
-      var center = entry.link.centerOfMass;
-      var offset = entry.pose.transformPointVec(new spatialkit.Vec3(center[0], center[1], center[2])).sub(origin);
-      var along = offset.dot(axis);
+      final center = entry.link.centerOfMass;
+      final offset = entry.pose.transformPointVec(spatialkit.Vec3(center[0], center[1], center[2])).sub(origin);
+      final along = offset.dot(axis);
       inertia += entry.link.mass * Math.max(0.0, offset.dot(offset) - along * along);
       for (next in joints) {
         if (next.parent == entry.link) {
@@ -403,10 +415,10 @@ class RobotModel {
   }
 
   static function jointFrame(position:Array<Float>,
-      rotation:Array<Float>):spatialkit.Transform3 return spatialkit.Transform3.from(new spatialkit.Vec3(position[0],
+      rotation:Array<Float>):spatialkit.Transform3 return spatialkit.Transform3.from(spatialkit.Vec3(position[0],
     position[1],
     position[2]),
-    new spatialkit.Quat(rotation[0], rotation[1], rotation[2], rotation[3]).normalized());
+    spatialkit.Quat(rotation[0], rotation[1], rotation[2], rotation[3]).normalized());
 
   public function addSensor(sensor:Sensor):Sensor {
     sensors.push(sensor);
@@ -421,16 +433,16 @@ class RobotModel {
    * structured diagnostics.
    */
   public function validate():Array<String> {
-    var errors:Array<String> = [];
+    final errors:Array<String> = [];
     if (name == "") errors.push("robot name is empty");
     if (links.length == 0) errors.push("robot has no links");
     if (links.length > 1024) errors.push("robot exceeds the native link limit");
     if (joints.length > 512) errors.push("robot exceeds the native joint limit");
     for (joint in joints) {
-      var limitError = joint.limits.validate();
+      final limitError = joint.limits.validate();
       if (limitError != null) errors.push('joint ${joint.name}: $limitError');
     }
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (actuator in actuators) {
       if (actuator == null) {
         errors.push("robot has a null actuator");
@@ -460,7 +472,7 @@ class RobotModel {
           }
       }
     }
-    var switchIds = new Map<String, Bool>();
+    final switchIds = Map<String, Bool>();
     for (contact in switches) {
       if (contact == null) {
         errors.push("robot has a null switch");
@@ -468,7 +480,8 @@ class RobotModel {
       }
       if (switchIds.exists(contact.id)) errors.push('duplicate switch ID ${contact.id}');
       switchIds.set(contact.id, true);
-      var onJoint = false, mounted = false;
+      var onJoint = false;
+      var mounted = false;
       for (joint in joints) {
         if (joint.id == contact.joint) onJoint = true;
       }
@@ -485,7 +498,7 @@ class RobotModel {
         if (!drive) errors.push('switch ${contact.id} references unknown drive joint ${contact.driveJoint}');
       }
     }
-    var encoderIds = new Map<String, Bool>();
+    final encoderIds = Map<String, Bool>();
     for (encoder in encoders) {
       if (encoder == null) {
         errors.push("robot has a null encoder");
@@ -503,8 +516,8 @@ class RobotModel {
       if (actuator != null && actuator.encoder != "" && !encoderIds.exists(actuator.encoder))
         errors.push('actuator ${actuator.id} references unknown encoder ${actuator.encoder}');
     }
-    var couplingIds = new Map<String, Bool>();
-    var pairs = new Map<String, Bool>();
+    final couplingIds = Map<String, Bool>();
+    final pairs = Map<String, Bool>();
     for (coupling in couplings) {
       if (coupling == null) {
         errors.push("robot has a null joint coupling");
@@ -512,10 +525,11 @@ class RobotModel {
       }
       if (couplingIds.exists(coupling.id)) errors.push('duplicate joint coupling ID ${coupling.id}');
       couplingIds.set(coupling.id, true);
-      var pair = coupling.follower + "\n" + coupling.leader;
+      final pair = coupling.follower + "\n" + coupling.leader;
       if (pairs.exists(pair)) errors.push('joint ${coupling.follower} is coupled to ${coupling.leader} more than once');
       pairs.set(pair, true);
-      var hasLeader = false, hasFollower = false;
+      var hasLeader = false;
+      var hasFollower = false;
       for (joint in joints) {
         if (joint.id == coupling.leader) hasLeader = true;
         if (joint.id == coupling.follower) hasFollower = true;
@@ -523,8 +537,8 @@ class RobotModel {
       try coupling.validateStiffnessLaw(joints) catch (error:Exception) errors.push('$error');
       if (!hasLeader || !hasFollower) errors.push('joint coupling ${coupling.id} references an unknown joint');
     }
-    var networkIds = new Map<String, Bool>();
-    var networkOwners = new Map<String, String>();
+    final networkIds = Map<String, Bool>();
+    final networkOwners = Map<String, String>();
     for (network in elasticNetworks) {
       if (network == null) {
         errors.push("robot has a null elastic network");
@@ -540,10 +554,10 @@ class RobotModel {
         }
       } catch (error:Exception) errors.push('$error');
     }
-    var cycle = JointCoupling.cycleThrough(couplings);
+    final cycle = JointCoupling.cycleThrough(couplings);
     if (cycle != null) errors.push('joint $cycle depends on itself through its couplings');
     if (errors.length == 0) {
-      var uncontrolled = DriveLoads.uncontrolledModelAxes(this);
+      final uncontrolled = DriveLoads.uncontrolledModelAxes(this);
       if (uncontrolled.length > 0)
         errors.push('under-actuated coupled axes: ${uncontrolled.join(", ")}; bind independent motors before solving shared stiffness');
     }

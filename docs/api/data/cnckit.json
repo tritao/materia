@@ -7,7 +7,7 @@
     {
      "name": "CncCompensationResult",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/CncCompensator.hx",
+     "file": "manufacturing/cnckit/src/cnckit/CncCompensator.hx",
      "fields": [
       {
        "name": "ops",
@@ -31,7 +31,7 @@
     {
      "name": "CncCompensator",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/CncCompensator.hx",
+     "file": "manufacturing/cnckit/src/cnckit/CncCompensator.hx",
      "doc": "Bounded line/arc cutter-radius offsets with explicit entry and exit moves.",
      "fields": [
       {
@@ -45,15 +45,9 @@
     {
      "name": "CncCompileResult",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/CncCompileResult.hx",
+     "file": "manufacturing/cnckit/src/cnckit/CncCompileResult.hx",
      "doc": "G-code compilation result independent of motion execution.",
      "fields": [
-      {
-       "name": "program",
-       "kind": "var",
-       "signature": ":ToolpathProgram",
-       "final": true
-      },
       {
        "name": "diagnostics",
        "kind": "var",
@@ -68,6 +62,12 @@
        "doc": "Did the program ask to home (`G28`)? Homing is the player's job, so it is not an operation."
       },
       {
+       "name": "program",
+       "kind": "var",
+       "signature": ":ToolpathProgram",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(program:ToolpathProgram, diagnostics:Array<CncDiagnostic>, homes:Bool = false)"
@@ -77,7 +77,7 @@
     {
      "name": "CncCompiler",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/CncCompiler.hx",
+     "file": "manufacturing/cnckit/src/cnckit/CncCompiler.hx",
      "doc": "Parses and interprets G-code into the shared toolpath format.",
      "fields": [
       {
@@ -99,15 +99,9 @@
     {
      "name": "CncController",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/CncController.hx",
+     "file": "manufacturing/cnckit/src/cnckit/CncController.hx",
      "doc": "Controller-specific G54–G59, G28/G30, and H/D number mapping.",
      "fields": [
-      {
-       "name": "dialect",
-       "kind": "var",
-       "signature": ":CncDialect",
-       "final": true
-      },
       {
        "name": "toolLibrary",
        "kind": "var",
@@ -133,6 +127,12 @@
        "kind": "var",
        "signature": "(default, null):Null<String>",
        "doc": "The joint the A word indexes: an auxiliary rotary axis positioned between cuts (3+1 indexing), never\ninterpolated with X, Y and Z. Null until `setRotaryAxis`; A words are refused without it."
+      },
+      {
+       "name": "dialect",
+       "kind": "var",
+       "signature": ":CncDialect",
+       "final": true
       },
       {
        "name": "new",
@@ -209,7 +209,7 @@
     {
      "name": "CncDiagnostic",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/CncDiagnostic.hx",
+     "file": "manufacturing/cnckit/src/cnckit/CncDiagnostic.hx",
      "extends": [
       "Exception"
      ],
@@ -249,7 +249,7 @@
     {
      "name": "CncDialect",
      "kind": "enum",
-     "file": "manufacturing/cnckit/haxe/cnckit/CncDialect.hx",
+     "file": "manufacturing/cnckit/src/cnckit/CncDialect.hx",
      "doc": "Ordering and interpretation of commands within one G-code block.",
      "fields": [
       {
@@ -274,7 +274,7 @@
     {
      "name": "CncSeverity",
      "kind": "enum",
-     "file": "manufacturing/cnckit/haxe/cnckit/CncDiagnostic.hx",
+     "file": "manufacturing/cnckit/src/cnckit/CncDiagnostic.hx",
      "fields": [
       {
        "name": "Error",
@@ -291,7 +291,7 @@
     {
      "name": "CncWriter",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/CncWriter.hx",
+     "file": "manufacturing/cnckit/src/cnckit/CncWriter.hx",
      "doc": "LinuxCNC post for shared toolpath operations, in millimetres.",
      "fields": [
       {
@@ -324,7 +324,7 @@
     {
      "name": "PrinterSettings",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/PrinterSettings.hx",
+     "file": "manufacturing/cnckit/src/cnckit/PrinterSettings.hx",
      "doc": "What a printer controller knows that a G-code file does not say: the filament, which turns an `E`\ndistance into the cross-section laid along the path, and the firmware's own retract. Lengths are in\nmetres and speeds in metres per second.",
      "fields": [
       {
@@ -342,23 +342,11 @@
        "doc": "The firmware retract `G10` pulls back and `G11` pushes forward again."
       },
       {
-       "name": "retractSpeed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "unretractExtraLength",
        "kind": "var",
        "signature": ":Float",
        "final": true,
        "doc": "Extra filament `G11` pushes, which `G10` did not pull."
-      },
-      {
-       "name": "unretractSpeed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
       },
       {
        "name": "ratioTolerance",
@@ -389,6 +377,18 @@
        "doc": "May the controller draw `G2`/`G3` arcs? Otherwise the writer draws them as short lines."
       },
       {
+       "name": "retractSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unretractSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(filamentDiameter:Float = 0.00175, retractLength:Float = 0.0008, retractSpeed:Float = 0.035, unretractExtraLength:Float = 0.0, unretractSpeed:Float = 0.035, ratioTolerance:Float = 0.005, pathTolerance:Float = 0.0001, defaultLayerHeight:Float = 0.0002, arcs:Bool = true)"
@@ -409,7 +409,7 @@
     {
      "name": "RobotCellAlarm",
      "kind": "abstract",
-     "file": "manufacturing/cnckit/haxe/cnckit/controller/RobotCellAlarm.hx",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotCellAlarm.hx",
      "underlying": "Int",
      "doc": "The stable alarm a robot-tended cell shows its operator when a mission step fails.",
      "fields": [
@@ -527,7 +527,7 @@
     {
      "name": "RobotInterface",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/controller/RobotInterface.hx",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterface.hx",
      "doc": "Pure, one-cycle PLC state machine for a robot-tended CNC enclosure and vise.",
      "fields": [
       {
@@ -574,7 +574,7 @@
     {
      "name": "RobotInterfaceAlarm",
      "kind": "abstract",
-     "file": "manufacturing/cnckit/haxe/cnckit/controller/RobotInterfaceAlarm.hx",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterfaceAlarm.hx",
      "underlying": "Int",
      "doc": "Stable alarm codes published by a machine's robot interface.",
      "fields": [
@@ -690,7 +690,7 @@
     {
      "name": "RobotInterfaceAlarms",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/controller/RobotInterfaceAlarm.hx",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterfaceAlarm.hx",
      "doc": "Reading PLC alarm codes back (Haxeon's enum abstracts declare values only).",
      "fields": [
       {
@@ -705,7 +705,7 @@
     {
      "name": "RobotInterfaceChannels",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/controller/RobotInterfaceChannels.hx",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterfaceChannels.hx",
      "doc": "Stable machine-cell signal names shared by the CNC and robot controllers.",
      "fields": [
       {
@@ -843,7 +843,7 @@
     {
      "name": "RobotInterfaceClient",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/controller/RobotInterfaceClient.hx",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterfaceClient.hx",
      "doc": "The robot side of the CNC `RobotInterface`: which reply confirms each request, how long to wait for\nit, and which cell alarm stands for a reply that never comes or a machine-side interlock alarm.",
      "fields": [
       {
@@ -905,7 +905,7 @@
     {
      "name": "RobotInterfaceConfirm",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/controller/RobotInterfaceClient.hx",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterfaceClient.hx",
      "doc": "A reply the robot waits for after a request, and the alarm its absence raises.",
      "fields": [
       {
@@ -936,7 +936,7 @@
     {
      "name": "RobotInterfaceExchange",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/controller/RobotInterfaceClient.hx",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterfaceClient.hx",
      "doc": "One robot request of the machine: assert `request`, wait for every confirm within\n`timeoutSeconds`, release the request. A pure wait has no request.",
      "fields": [
       {
@@ -967,9 +967,16 @@
     {
      "name": "RobotInterfaceInput",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/controller/RobotInterfaceInput.hx",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterfaceInput.hx",
      "doc": "One sampled PLC input image. Times are seconds from the controller cycle.",
      "fields": [
+      {
+       "name": "airPressureOk",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The machine's air pressure switch: the supply holds enough pressure for the vise and door."
+      },
       {
        "name": "requestDoorOpen",
        "kind": "var",
@@ -1067,13 +1074,6 @@
        "final": true
       },
       {
-       "name": "airPressureOk",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "The machine's air pressure switch: the supply holds enough pressure for the vise and door."
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(requestDoorOpen:Bool, requestDoorClose:Bool, requestClamp:Bool, requestUnclamp:Bool, cycleStart:Bool, clear:Bool, faultReset:Bool, doorOpen:Bool, doorClosed:Bool, clamped:Bool, unclamped:Bool, partPresent:Bool, spindleStopped:Bool, axesAtLoad:Bool, cycleComplete:Bool, toolChangeRequired:Bool, airPressureOk:Bool = true)"
@@ -1083,7 +1083,7 @@
     {
      "name": "RobotInterfaceOutputs",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/controller/RobotInterfaceOutputs.hx",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterfaceOutputs.hx",
      "doc": "One complete output image after a RobotInterface update.",
      "fields": [
       {
@@ -1186,7 +1186,7 @@
     {
      "name": "RobotInterfaceRole",
      "kind": "abstract",
-     "file": "manufacturing/cnckit/haxe/cnckit/controller/RobotInterfaceRole.hx",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterfaceRole.hx",
      "underlying": "String",
      "doc": "The interlock role of a field sensor a robot-tended CNC machine wires to its controller. The door and\nvise drives are the cylinders on the joints their switches observe.",
      "fields": [
@@ -1249,7 +1249,7 @@
     {
      "name": "HotWireFlavour",
      "kind": "enum",
-     "file": "manufacturing/cnckit/haxe/cnckit/hotwire/HotWireFlavour.hx",
+     "file": "manufacturing/cnckit/src/cnckit/hotwire/HotWireFlavour.hx",
      "doc": "Contracts documented in cnckit/HOT_WIRE_CONTROLLERS.md.",
      "fields": [
       {
@@ -1284,15 +1284,9 @@
     {
      "name": "HotWireInterpreter",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/hotwire/HotWireInterpreter.hx",
+     "file": "manufacturing/cnckit/src/cnckit/hotwire/HotWireInterpreter.hx",
      "doc": "Linear four-axis G-code. A refused line rolls back both modal state and\noperations. Feed is converted from controller distance/time to the IR's\nfaster station speed; acceleration and spring checks belong to binding.",
      "fields": [
-      {
-       "name": "settings",
-       "kind": "var",
-       "signature": ":HotWireSettings",
-       "final": true
-      },
       {
        "name": "ops",
        "kind": "var",
@@ -1302,6 +1296,12 @@
        "name": "diagnostics",
        "kind": "var",
        "signature": "(default, null):Array<CncDiagnostic>"
+      },
+      {
+       "name": "settings",
+       "kind": "var",
+       "signature": ":HotWireSettings",
+       "final": true
       },
       {
        "name": "new",
@@ -1318,9 +1318,21 @@
     {
      "name": "HotWirePostSettings",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/hotwire/HotWirePostSettings.hx",
+     "file": "manufacturing/cnckit/src/cnckit/hotwire/HotWirePostSettings.hx",
      "doc": "Export budgets, in metres and seconds. Output settling is a controller\nconfiguration value, separate from the CAM operation's wire preheat.",
      "fields": [
+      {
+       "name": "settleSeconds",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "rapidGuideSpeed",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
       {
        "name": "tolerance",
        "kind": "var",
@@ -1334,21 +1346,9 @@
        "final": true
       },
       {
-       "name": "settleSeconds",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
        "name": "relativeTimeTolerance",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "rapidGuideSpeed",
-       "kind": "var",
-       "signature": ":Null<Float>",
        "final": true
       },
       {
@@ -1361,7 +1361,7 @@
     {
      "name": "HotWirePowerScale",
      "kind": "enum",
-     "file": "manufacturing/cnckit/haxe/cnckit/hotwire/HotWirePowerScale.hx",
+     "file": "manufacturing/cnckit/src/cnckit/hotwire/HotWirePowerScale.hx",
      "doc": "Meaning of S/fullScaleS in the configured controller output.",
      "fields": [
       {
@@ -1381,9 +1381,34 @@
     {
      "name": "HotWireSettings",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/hotwire/HotWireSettings.hx",
+     "file": "manufacturing/cnckit/src/cnckit/hotwire/HotWireSettings.hx",
      "doc": "Four linear tower coordinates, in metres. Guide origins are their actual\nmachine XYZ at zero axis coordinates, not work offsets. Mach3 A/B/C must\nbe configured linear. Dwell P units and S mapping are explicit settings.",
      "fields": [
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":WireFrame",
+       "final": true
+      },
+      {
+       "name": "wires",
+       "kind": "var",
+       "signature": ":WireSet",
+       "final": true
+      },
+      {
+       "name": "marlin",
+       "kind": "var",
+       "signature": ":Null<MarlinFoamSettings>",
+       "final": true
+      },
+      {
+       "name": "cvTolerance",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "How far Mach3's constant velocity mode (G64) may leave a corner, metres: its configured CV distance tolerance. Its\nG64 has no P word to state one. Null when the mode is not set up, so every corner is an exact stop."
+      },
       {
        "name": "flavour",
        "kind": "var",
@@ -1403,18 +1428,6 @@
        "final": true
       },
       {
-       "name": "frame",
-       "kind": "var",
-       "signature": ":WireFrame",
-       "final": true
-      },
-      {
-       "name": "wires",
-       "kind": "var",
-       "signature": ":WireSet",
-       "final": true
-      },
-      {
        "name": "fullScaleS",
        "kind": "var",
        "signature": ":Float",
@@ -1427,15 +1440,15 @@
        "final": true
       },
       {
-       "name": "powerScale",
-       "kind": "var",
-       "signature": ":HotWirePowerScale",
-       "final": true
-      },
-      {
        "name": "dwellPSeconds",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "powerScale",
+       "kind": "var",
+       "signature": ":HotWirePowerScale",
        "final": true
       },
       {
@@ -1443,19 +1456,6 @@
        "kind": "var",
        "signature": ":Int",
        "final": true
-      },
-      {
-       "name": "marlin",
-       "kind": "var",
-       "signature": ":Null<MarlinFoamSettings>",
-       "final": true
-      },
-      {
-       "name": "cvTolerance",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "How far Mach3's constant velocity mode (G64) may leave a corner, metres: its configured CV distance tolerance. Its\nG64 has no P word to state one. Null when the mode is not set up, so every corner is an exact stop."
       },
       {
        "name": "new",
@@ -1536,7 +1536,7 @@
     {
      "name": "HotWireWriter",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/hotwire/HotWireWriter.hx",
+     "file": "manufacturing/cnckit/src/cnckit/hotwire/HotWireWriter.hx",
      "doc": "Four linear tower coordinates with the controller's feed words. Curves become\nsynchronized chords with conservative face/tower bounds. Initial axes\nare explicit: export never invents an approach to a discontinuous path.",
      "fields": [
       {
@@ -1557,7 +1557,7 @@
     {
      "name": "MarlinFoamInterpreter",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/hotwire/MarlinFoamInterpreter.hx",
+     "file": "manufacturing/cnckit/src/cnckit/hotwire/MarlinFoamInterpreter.hx",
      "doc": "One command per line, native XY/IJ tower coordinates. Unsupported\nfirmware features are diagnosed; refused lines restore all modal state.",
      "fields": [
       {
@@ -1580,7 +1580,7 @@
     {
      "name": "MarlinFoamSettings",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/hotwire/MarlinFoamSettings.hx",
+     "file": "manufacturing/cnckit/src/cnckit/hotwire/MarlinFoamSettings.hx",
      "doc": "FOAMCUTTER_XYUV, no extruder, nonrotating I/J named by the wire letters,\nINCH_MODE_SUPPORT, ordinary static spindle output, and pause support.\nInitial feed and startup S must match the firmware configuration.",
      "fields": [
       {
@@ -1611,7 +1611,7 @@
     {
      "name": "MarlinRapidMode",
      "kind": "enum",
-     "file": "manufacturing/cnckit/haxe/cnckit/hotwire/MarlinRapidMode.hx",
+     "file": "manufacturing/cnckit/src/cnckit/hotwire/MarlinRapidMode.hx",
      "doc": "The actual Marlin G0_FEEDRATE / VARIABLE_G0_FEEDRATE build contract.\nSpeeds are metres per second measured at the faster tower.",
      "fields": [
       {
@@ -1639,7 +1639,7 @@
     {
      "name": "CncInterpOp",
      "kind": "enum",
-     "file": "manufacturing/cnckit/haxe/cnckit/interp/CncInterpOp.hx",
+     "file": "manufacturing/cnckit/src/cnckit/interp/CncInterpOp.hx",
      "doc": "Interpreter-only markers resolved before a shared toolpath is returned.",
      "fields": [
       {
@@ -1662,21 +1662,9 @@
     {
      "name": "CncInterpreter",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/interp/CncInterpreter.hx",
+     "file": "manufacturing/cnckit/src/cnckit/interp/CncInterpreter.hx",
      "doc": "Interprets LinuxCNC blocks into plain metre geometry and ordered CNC ops.",
      "fields": [
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":CncController",
-       "final": true
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":Vec3",
-       "final": true
-      },
       {
        "name": "state",
        "kind": "var",
@@ -1691,6 +1679,18 @@
        "name": "diagnostics",
        "kind": "var",
        "signature": "(default, null):Array<CncDiagnostic>"
+      },
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":CncController",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
       },
       {
        "name": "new",
@@ -1743,15 +1743,9 @@
     {
      "name": "CncState",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/interp/CncState.hx",
+     "file": "manufacturing/cnckit/src/cnckit/interp/CncState.hx",
      "doc": "Modal state. A block is committed only after its interpretation succeeds.",
      "fields": [
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":Vec3",
-       "final": true
-      },
       {
        "name": "metric",
        "kind": "var",
@@ -1884,6 +1878,12 @@
        "signature": ":Bool"
       },
       {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(start:Vec3)"
@@ -1903,19 +1903,13 @@
     {
      "name": "CncBlock",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/parse/CncBlock.hx",
+     "file": "manufacturing/cnckit/src/cnckit/parse/CncBlock.hx",
      "doc": "One source line after comments have been removed.",
      "fields": [
       {
        "name": "words",
        "kind": "var",
        "signature": ":Array<CncWord>",
-       "final": true
-      },
-      {
-       "name": "span",
-       "kind": "var",
-       "signature": ":Provenance",
        "final": true
       },
       {
@@ -1940,6 +1934,12 @@
        "doc": "The `KEY=value` arguments of an extended command, keys upper-cased, values unquoted."
       },
       {
+       "name": "span",
+       "kind": "var",
+       "signature": ":Provenance",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(words:Array<CncWord>, span:Provenance, ?comments:Array<CncComment>, ?command:String, ?arguments:Map<String, String>)"
@@ -1949,7 +1949,7 @@
     {
      "name": "CncComment",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/parse/CncComment.hx",
+     "file": "manufacturing/cnckit/src/cnckit/parse/CncComment.hx",
      "doc": "A comment kept as data (printer dialect): slicers use them as layer and feature markers.",
      "fields": [
       {
@@ -1975,7 +1975,7 @@
     {
      "name": "CncLexer",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/parse/CncLexer.hx",
+     "file": "manufacturing/cnckit/src/cnckit/parse/CncLexer.hx",
      "doc": "Numeric words and both LinuxCNC comment forms, with line recovery. The printer dialect keeps\ncomments as data, reads string words (`A\"name\"`), takes the rest of an M117/M118 line as a\nmessage, ignores line numbers and checksums, and reads Klipper extended commands.",
      "fields": [
       {
@@ -2002,7 +2002,7 @@
     {
      "name": "CncParseResult",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/parse/CncParseResult.hx",
+     "file": "manufacturing/cnckit/src/cnckit/parse/CncParseResult.hx",
      "fields": [
       {
        "name": "blocks",
@@ -2026,9 +2026,21 @@
     {
      "name": "CncWord",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/parse/CncWord.hx",
+     "file": "manufacturing/cnckit/src/cnckit/parse/CncWord.hx",
      "doc": "Numeric G-code word, retaining its original spelling location.",
      "fields": [
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The quoted text of a string word such as Marlin's `A\"name\"`; null for a numeric word."
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
       {
        "name": "letter",
        "kind": "var",
@@ -2048,18 +2060,6 @@
        "final": true
       },
       {
-       "name": "text",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "The quoted text of a string word such as Marlin's `A\"name\"`; null for a numeric word."
-      },
-      {
-       "name": "column",
-       "kind": "var",
-       "signature": "(get, never):Int"
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(letter:String, value:Float, span:Provenance, ?text:String)"
@@ -2074,7 +2074,7 @@
     {
      "name": "PrinterFlavour",
      "kind": "enum",
-     "file": "manufacturing/cnckit/haxe/cnckit/printer/PrinterFlavour.hx",
+     "file": "manufacturing/cnckit/src/cnckit/printer/PrinterFlavour.hx",
      "doc": "The firmware dialect `PrinterWriter` writes. They differ only in object markers and non-standard heaters and fans.",
      "fields": [
       {
@@ -2094,21 +2094,9 @@
     {
      "name": "PrinterInterpreter",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/printer/PrinterInterpreter.hx",
+     "file": "manufacturing/cnckit/src/cnckit/printer/PrinterInterpreter.hx",
      "doc": "Interprets Marlin, Klipper and RepRap G-code into the shared toolpath format.\n\n`E` is filament, not a coordinate: a move that pushes filament lays a bead whose cross-section is\nthe filament pushed times its area over the distance moved, and the program says that (`Deposit`),\nnot how far the extruder turned. A new `Deposit` starts when that ratio changes by more than the\ncontroller's tolerance, so the deposited volume is right to that tolerance. Overrides `M220` and\n`M221` are folded into the moves they scale, as the firmware does. Slicers' comments are read as\nlayer, feature and object markers.",
      "fields": [
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":CncController",
-       "final": true
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":Vec3",
-       "final": true
-      },
       {
        "name": "ops",
        "kind": "var",
@@ -2124,6 +2112,18 @@
        "kind": "var",
        "signature": "(default, null):Bool",
        "doc": "Did the program ask to home?"
+      },
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":CncController",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
       },
       {
        "name": "new",
@@ -2147,7 +2147,7 @@
     {
      "name": "PrinterWriter",
      "kind": "class",
-     "file": "manufacturing/cnckit/haxe/cnckit/printer/PrinterWriter.hx",
+     "file": "manufacturing/cnckit/src/cnckit/printer/PrinterWriter.hx",
      "doc": "The printer post: writes a program's printing operations as Marlin or Klipper G-code, in\nmillimetres with relative extrusion (`M83`). Each bead's `E` is its cross-section times the\ndistance over the filament's area, so reading the file back (`CncCompiler` with a printer\ncontroller) recovers the deposited volume. Layers and features are written as the slicers'\ncomments, so other tools and this reader see the same markers.",
      "fields": [
       {

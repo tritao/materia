@@ -13,7 +13,7 @@ import std.fs.Files;
 
 /** Which compiler an assembly document reaches, and the copy-only structural mapping of recipe assemblies. */
 class AssemblyContractTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function resolve(source:String):Result<AssemblyContractKind, String>
     return AssemblyContract.resolve(Document.parse(source).unwrap());
@@ -21,13 +21,13 @@ class AssemblyContractTests {
   static function routes(source:String, expected:AssemblyContractKind, label:String):Void {
     switch resolve(source) {
       case Ok(kind): check(kind == expected, "Wrong contract for " + label);
-      case Err(reason): throw new Exception(label + ": " + reason);
+      case Err(reason): throw Exception(label + ": " + reason);
     }
   }
 
   static function rejects(source:String, reason:String, label:String):Void {
     switch resolve(source) {
-      case Ok(_): throw new Exception("Accepted " + label);
+      case Ok(_): throw Exception("Accepted " + label);
       case Err(message): check(message.contains(reason) && message.contains("Line "), label + ": " + message);
     }
   }
@@ -84,11 +84,11 @@ class AssemblyContractTests {
       check(AssemblyHxon.parse(source).unwrap().source == source, "Structural roundtrip");
     }
     switch HxonDocumentSession.openSource(motor, "motor.assembly.hxon") {
-      case Ok(_): throw new Exception("The structural editor compiled a recipe");
+      case Ok(_): throw Exception("The structural editor compiled a recipe");
       case Err(reason): check(reason.contains("recipe assembly"), reason);
     }
     switch HxonDocumentSession.openSource('assembly "Empty" {}', "empty.assembly.hxon") {
-      case Ok(_): throw new Exception("The file suffix chose a compiler");
+      case Ok(_): throw Exception("The file suffix chose a compiler");
       case Err(reason): check(reason.contains("ambiguous"), reason);
     }
   }
@@ -111,10 +111,10 @@ class AssemblyContractTests {
     Files.writeText(path, authored).unwrap();
     Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
 
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Recipe project did not open");
-    final accepted = session.mechanical ?? throw new Exception("Missing assembly");
+    final accepted = session.mechanical ?? throw Exception("Missing assembly");
     session.save();
     check(Files.readText(path).unwrap() == authored, "No-op save changed the source");
 
@@ -139,7 +139,7 @@ class AssemblyContractTests {
 
     Files.writeText(path, authored).unwrap();
     check(session.tryOpenDesign(manifest), "Reopen failed");
-    final reopened = session.mechanical ?? throw new Exception("Missing reopened assembly");
+    final reopened = session.mechanical ?? throw Exception("Missing reopened assembly");
     check(reopened.current.source.document.source == authored, "Reopen changed the source or IDs");
   }
 
@@ -157,7 +157,7 @@ class AssemblyContractTests {
     lug == null ? null : ["b1" => lug]).unwrap();
 
   static function field(result:RecipeStructureCopy, block:String, name:String):Null<String> {
-    final found = result.blocks.find(entry -> entry.id == block) ?? throw new Exception("Missing block " + block);
+    final found = result.blocks.find(entry -> entry.id == block) ?? throw Exception("Missing block " + block);
     final assignment = found.fields.find(entry -> entry.name == name);
     return assignment?.expression;
   }
@@ -189,7 +189,7 @@ class AssemblyContractTests {
       "Lost link ID or face mate");
 
     final base = load(pair, lug).setPlacement("c2", "pitch", 30).unwrap();
-    final project = new RecipeProject("concentric", base);
+    final project = RecipeProject("concentric", base);
     defer project.close();
     var face = -1;
     var index = 0;

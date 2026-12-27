@@ -25,7 +25,7 @@ class AssemblyClosureDiagnosis {
   static inline final NEGLIGIBLE:Float = 1e-6;
 
   public static function diagnose(problem:KinematicProblem, state:KinematicState, scale:Float):DiagnosisReport {
-    var system = rows(problem, state, scale);
+    final system = rows(problem, state, scale);
     return ConstraintDiagnosis.diagnoseSparse(system.rows,
       system.width,
       system.owners,
@@ -42,17 +42,17 @@ class AssemblyClosureDiagnosis {
       state:KinematicState,
       scale:Float,
       candidates:Array<String>):Array<String> {
-    var system = rows(problem, state, scale);
-    var full = ConstraintDiagnosis.diagnoseSparse(system.rows,
+    final system = rows(problem, state, scale);
+    final full = ConstraintDiagnosis.diagnoseSparse(system.rows,
       system.width,
       system.owners,
       system.residual,
       ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE).rank;
-    var implied:Array<String> = [];
+    final implied:Array<String> = [];
     for (candidate in candidates) {
-      var kept = [for (row in 0...system.rows.length) if (system.owners[row] != candidate) row];
+      final kept = [for (row in 0...system.rows.length) if (system.owners[row] != candidate) row];
       if (kept.length == system.rows.length) continue;
-      var rank = ConstraintDiagnosis.diagnoseSparse([for (row in kept) system.rows[row]],
+      final rank = ConstraintDiagnosis.diagnoseSparse([for (row in kept) system.rows[row]],
         system.width,
         [for (row in kept) system.owners[row]],
         [for (row in kept) system.residual[row]],
@@ -68,7 +68,7 @@ class AssemblyClosureDiagnosis {
     is a motion the rows still allow.
    */
   public static function columnFreedom(problem:KinematicProblem, state:KinematicState, scale:Float):Array<Float> {
-    var system = rows(problem, state, scale);
+    final system = rows(problem, state, scale);
     return ConstraintDiagnosis.freedom(system.rows, system.width);
   }
 
@@ -78,34 +78,34 @@ class AssemblyClosureDiagnosis {
     owners:Array<String>,
     residual:Array<Float>
   } {
-    var model = problem.model, layout = problem.layout(), width = layout.width, rows = problem.rowCount();
-    var residual = [for (_ in 0...rows) 0.0], jacobian = [for (_ in 0...rows * width) 0.0];
-    problem.evaluate(state, new KinematicSnapshot(model), residual, jacobian);
-    var owners:Array<String> = [];
+    final model = problem.model, layout = problem.layout(), width = layout.width, rows = problem.rowCount();
+    final residual = [for (_ in 0...rows) 0.0], jacobian = [for (_ in 0...rows * width) 0.0];
+    problem.evaluate(state, KinematicSnapshot(model), residual, jacobian);
+    final owners:Array<String> = [];
     for (task in problem.tasks) {
-      var id = (task is ClosureTask) ? model.closureIds[task.closure] : task.label();
+      final id = (task is ClosureTask) ? model.closureIds[task.closure] : task.label();
       for (_ in 0...task.rowCount()) owners.push(id);
     }
-    var range = [for (_ in 0...width) 1.0];
+    final range = [for (_ in 0...width) 1.0];
     for (column in 0...layout.dofs.length) {
       if (!model.dofIsAngular(layout.dofs[column])) range[column] = scale;
     }
     for (block in 0...layout.rootBodies.length) {
-      var first = layout.rootColumns[block];
+      final first = layout.rootColumns[block];
       // Planar roots: vx, vy, ωz; floating roots: v, then ω.
-      var linear = layout.rootModes[block] == RootMotion.Planar ? 2 : 3;
+      final linear = layout.rootModes[block] == RootMotion.Planar ? 2 : 3;
       for (k in 0...linear) range[first + k] = scale;
     }
-    var sparse = [for (row in 0...rows) {
-      var index:Array<Int> = [], value:Array<Float> = [];
+    final sparse = [for (row in 0...rows) {
+      final index:Array<Int> = [], value:Array<Float> = [];
       for (column in 0...width) {
-        var entry = jacobian[row * width + column];
+        final entry = jacobian[row * width + column];
         if (Math.abs(entry) * range[column] > NEGLIGIBLE) {
           index.push(column);
           value.push(entry);
         }
       }
-      new SparseRow(index:, value:);
+      SparseRow(index:, value:);
     }];
     return {rows: sparse, width: width, owners: owners, residual: residual};
   }

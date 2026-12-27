@@ -13,7 +13,7 @@ struct RoomCheck {
     but all storeys participate in numbering and duplicate detection. */
 class RoomNumbering {
   final base:Plan;
-  final checks = new Map<String, RoomCheck>();
+  final checks = Map<String, RoomCheck>();
   final changes:Array<String> = [];
   public private(set) var count = 0;
   public var proposed:Int {
@@ -24,7 +24,7 @@ class RoomNumbering {
 
   public function new(plan:Plan, query:RoomQuery) {
     base = plan;
-    final used = new Map<String, Int>();
+    final used = Map<String, Int>();
     var ground = 0;
     for (level in plan.levels) {
       if (level.elevation < 0) ground++;
@@ -67,7 +67,7 @@ class RoomNumbering {
         final use = room.use.trim().toLowerCase();
         if (use == "" || use == "room" || use == "unclassified") issues.push("Unclassified use");
         if (issues.length > 0) {
-          checks.set(room.id, new RoomCheck(issues.join(" · "), proposal));
+          checks.set(room.id, RoomCheck(issues.join(" · "), proposal));
           count++;
         }
       }

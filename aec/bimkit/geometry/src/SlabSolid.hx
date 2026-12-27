@@ -26,7 +26,7 @@ internal class SlabSolid {
     if (strip != null) {
       for (pour in strip.pours) {
         final path = pour.path;
-        final points = [for (p in path) new Vector(p.x, p.y, pour.base - bottom)];
+        final points = [for (p in path) Vector(p.x, p.y, pour.base - bottom)];
         if (bimkit.core.PolygonRoom.area(path) < 0) points.reverse();
         labels.push("concrete-" + tools.length);
         tools.push(Materialize.verticalPanel(cad, points, strip.top - pour.base));
@@ -35,7 +35,7 @@ internal class SlabSolid {
     for (p in parts) {
       if (p.path != null) {
         labels.push("concrete-" + tools.length);
-        tools.push(Materialize.verticalPanel(cad, [for (v in p.path) new Vector(v.x, v.y, p.bottom - bottom)],
+        tools.push(Materialize.verticalPanel(cad, [for (v in p.path) Vector(v.x, v.y, p.bottom - bottom)],
           p.top - p.bottom));
         continue;
       }
@@ -46,7 +46,7 @@ internal class SlabSolid {
       labels.push("concrete-" + tools.length);
       tools.push(solid);
     }
-    final stack = cad.add(new ToolCollectionFeature(tools, labels));
+    final stack = cad.add(ToolCollectionFeature(tools, labels));
     cad.trackFeatureCreation(stack);
     final member = cad.createElement(label, stack);
     member.setProperty(TypedProperty.token("bim.class", BimSchema.Slab, BimSchema.ElementClass));
@@ -73,7 +73,7 @@ internal class SlabSolid {
             cad.trackFeatureCreation(tool);
             final placed = cad.add(PlaceFeature.offset(tool, p.x, p.y, panel.thickness - p.drop));
             cad.trackFeatureCreation(placed);
-            solid = cad.add(new BooleanFeature(solid, placed, Cut));
+            solid = cad.add(BooleanFeature(solid, placed, Cut));
             cad.trackFeatureCreation(solid);
           }
           tools.push(solid);
@@ -83,7 +83,7 @@ internal class SlabSolid {
         else for (part in panel.layers) {
           if (part.volume > 0) course(part.layer.id, part.offset, part.layer.thickness);
         }
-        final stack = cad.add(new ToolCollectionFeature(tools, labels));
+        final stack = cad.add(ToolCollectionFeature(tools, labels));
         cad.trackFeatureCreation(stack);
         final slab = cad.createElement(label, stack);
         slab.setProperty(TypedProperty.token("bim.class", BimSchema.Slab, BimSchema.ElementClass));
@@ -107,19 +107,19 @@ internal class SlabSolid {
       block.z.set(thickness);
     }
     final output = member.output;
-    if (output == null) throw new Exception("Missing slab output for " + panel.id);
+    if (output == null) throw Exception("Missing slab output for " + panel.id);
     if (panel.layers.length == 0) {
-      final block = output as? BlockFeature ?? throw new Exception("Expected block slab output for " + panel.id);
+      final block = output as? BlockFeature ?? throw Exception("Expected block slab output for " + panel.id);
       resize(block, panel.thickness);
     } else {
       final stack = output as? ToolCollectionFeature
-        ?? throw new Exception("Expected layered slab output for " + panel.id);
+        ?? throw Exception("Expected layered slab output for " + panel.id);
       for (i in 0...panel.layers.length) {
         final part = panel.layers[i];
         final placed = stack.tools[i] as? PlaceFeature
-          ?? throw new Exception("Expected placed slab layer for " + panel.id);
+          ?? throw Exception("Expected placed slab layer for " + panel.id);
         final block = placed.source as? BlockFeature
-          ?? throw new Exception("Expected block slab layer for " + panel.id);
+          ?? throw Exception("Expected block slab layer for " + panel.id);
         resize(block, part.layer.thickness);
         placed.z.set(part.offset);
       }

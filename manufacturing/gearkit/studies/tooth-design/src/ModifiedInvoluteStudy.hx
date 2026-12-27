@@ -20,8 +20,8 @@ class ModifiedInvoluteStudy {
   static final M = 0.3;
   /** Wave-generator angles over one circular pitch; the `SAMPLES` environment variable overrides it (a resolution check). */
   static function samples():Int {
-    var e = std.process.Environment.variable("SAMPLES");
-    var parsed = e == null ? null : (switch Int.parse(e.trim()) {
+    final e = std.process.Environment.variable("SAMPLES");
+    final parsed = e == null ? null : (switch Int.parse(e.trim()) {
       case Ok(v): v;
       case Err(_): null;
     });
@@ -29,7 +29,7 @@ class ModifiedInvoluteStudy {
   }
 
   static function f(x:Float, digits:Int = 3):String {
-    var k = Math.pow(10, digits);
+    final k = Math.pow(10, digits);
     return '${Math.fround(x * k) / k}';
   }
 
@@ -37,8 +37,8 @@ class ModifiedInvoluteStudy {
     var rounding:Null<Float> = null, relief:Null<TipRelief> = null;
     if (tip.charAt(0) == "r") rounding = Float.parse(tip.substr(1).trim()).unwrapOr(Float.NaN) / 1000 * M;
     else if (tip.charAt(0) == "c") {
-      var q = tip.substr(1).split("x"), e = q[1].split("p");
-      relief = new TipRelief(Float.parse(q[0].trim()).unwrapOr(Float.NaN) / 1000,
+      final q = tip.substr(1).split("x"), e = q[1].split("p");
+      relief = TipRelief(Float.parse(q[0].trim()).unwrapOr(Float.NaN) / 1000,
         Float.parse(e[0].trim()).unwrapOr(Float.NaN) / 1000,
         e.length > 1 ? Float.parse(e[1].trim()).unwrapOr(Float.NaN) : 1.0);
     } else if (tip != "d") throw 'unknown tip $tip';
@@ -57,7 +57,7 @@ class ModifiedInvoluteStudy {
   } {
     var ha = 1.0, x = 0.0, tip = "d", cha:Null<Float> = null, ctip:Null<String> = null;
     for (kv in spec.split(",")) {
-      var p = kv.split("=");
+      final p = kv.split("=");
       switch p[0] {
         case "ha": ha = Float.parse(p[1].trim()).unwrapOr(Float.NaN);
         case "x": x = Float.parse(p[1].trim()).unwrapOr(Float.NaN);
@@ -67,7 +67,7 @@ class ModifiedInvoluteStudy {
         default: throw 'unknown variant key ${p[0]}';
       }
     }
-    var t = parseTip(tip);
+    final t = parseTip(tip);
     return {
       ha: ha,
       x: x,
@@ -80,26 +80,28 @@ class ModifiedInvoluteStudy {
   }
 
   static function flexInput(spec:String, kappa:Float):StrainWaveInput {
-    var v = parse(spec);
-    return new StrainWaveInput("D1mod", "involute", M, 200, 202, kappa, "cosine", 20 * DEG, v.ha, v.x, v.relief);
+    final v = parse(spec);
+    return StrainWaveInput("D1mod", "involute", M, 200, 202, kappa, "cosine", 20 * DEG, v.ha, v.x, v.relief);
   }
 
-  static function flexPair(spec:String, kappa:Float):StrainWavePair return new StrainWavePair(flexInput(spec, kappa),
+  static function flexPair(spec:String, kappa:Float):StrainWavePair return StrainWavePair(flexInput(spec, kappa),
     null, parse(spec).rounding);
 
   /** Nominal involute internal spline for a variant: same addendum factor and tip treatment, shift x + delta (delta thins the
       circular-spline tooth, i.e. opens the backlash: 2 delta m tan(20 deg) on the pitch circle). */
   static function nominalSpline(spec:String, delta:Float):CircularSpline {
-    var v = parse(spec), t = parseTip(v.ctip);
+    final v = parse(spec);
+    final t = parseTip(v.ctip);
     return CircularSpline.involute('nominal ha ${v.cha} x ${f(v.x + delta, 3)} ${v.ctip}', M, 202, 20 * DEG,
       v.x + delta, null, t.rounding, v.cha, t.relief);
   }
 
   static function row(tag:String, spec:String, spline:CircularSpline, flexK:Float, amp:Float):Void {
-    var t1 = std.time.Clock.unixTime();
+    final t1 = std.time.Clock.unixTime();
     try {
-      var r = FixedMesh.run(spline, flexPair(spec, flexK), new MeshErrors(amp), samples());
-      var um = M * 202 / 2 * 1000, issues = [];
+      final r = FixedMesh.run(spline, flexPair(spec, flexK), MeshErrors(amp), samples());
+      final um = M * 202 / 2 * 1000;
+      final issues = [];
       if (r.rootBottoming > 1e-6) issues.push('root ${f(r.rootBottoming * 1000, 1)}');
       if (r.radialOverlap > 1e-6) issues.push('tipoverlap ${f(r.radialOverlap * 1000, 1)}');
       if (r.backlashMin < 0) issues.push('overlap');
@@ -111,21 +113,29 @@ class ModifiedInvoluteStudy {
 
   /** Minimum root-fillet curvature radius over the profile (mm). */
   static function minRootCurvatureRadius(p:ToothProfile):Float {
-    var best = Math.POSITIVE_INFINITY, h = 1e-3;
+    var best = Math.POSITIVE_INFINITY;
+    final h = 1e-3;
     for (i in 1...200) {
-      var t = i / 200, a = p.rootFillet(t - h), b = p.rootFillet(t), c = p.rootFillet(t + h);
-      var d1x = (c.x - a.x) / (2 * h), d1y = (c.y - a.y) / (2 * h);
-      var d2x = (c.x - 2 * b.x + a.x) / (h * h), d2y = (c.y - 2 * b.y + a.y) / (h * h);
-      var curvature = Math.abs(d1x * d2y - d1y * d2x) / Math.pow(d1x * d1x + d1y * d1y, 1.5);
+      final t = i / 200;
+      final a = p.rootFillet(t - h);
+      final b = p.rootFillet(t);
+      final c = p.rootFillet(t + h);
+      final d1x = (c.x - a.x) / (2 * h);
+      final d1y = (c.y - a.y) / (2 * h);
+      final d2x = (c.x - 2 * b.x + a.x) / (h * h);
+      final d2y = (c.y - 2 * b.y + a.y) / (h * h);
+      final curvature = Math.abs(d1x * d2y - d1y * d2x) / Math.pow(d1x * d1x + d1y * d1y, 1.5);
       if (curvature > 0) best = Math.min(best, 1 / curvature);
     }
     return best;
   }
 
   static function maxCutterTipRadius(make:(Float) -> ToothProfile):Float {
-    var lo = 0.0, hi = 0.99 * M;
+    var lo = 0.0;
+    var hi = 0.99 * M;
     for (_ in 0...40) {
-      var mid = (lo + hi) / 2, ok = true;
+      final mid = (lo + hi) / 2;
+      var ok = true;
       try make(mid) catch (_:Exception) ok = false;
       if (ok) lo = mid;
       else hi = mid;
@@ -136,28 +146,38 @@ class ModifiedInvoluteStudy {
   /** Geometry of a variant's flexspline tooth: tip land, thickness at the pitch circle, root fillet room and the hob rack. */
   static function geometry(spec:String):Void {
     try {
-      var pair = flexPair(spec, 1.0), p = pair.profile, g = pair.flex;
-      var tipEnd = p.tipFillet(1), land = 2 * g.tipRadius() * Math.atan2(tipEnd.x, tipEnd.y);
-      var tj = p.flankAtRadius(p.tipJoinRadius()), joinThick = 2 * tj.x;
-      var rootEnd = p.rootFillet(1), rootThick = 2 * g.rootRadius() * Math.atan2(rootEnd.x, rootEnd.y);
-      var space = 2 * Math.PI * g.rootRadius() / g.teeth - rootThick;
-      var maxCorner = maxCutterTipRadius(r -> new GearSpec(M, 200, 8, g.form, false, g.profileShift, r,
+      final pair = flexPair(spec, 1.0);
+      final p = pair.profile;
+      final g = pair.flex;
+      final tipEnd = p.tipFillet(1);
+      final land = 2 * g.tipRadius() * Math.atan2(tipEnd.x, tipEnd.y);
+      final tj = p.flankAtRadius(p.tipJoinRadius());
+      final joinThick = 2 * tj.x;
+      final rootEnd = p.rootFillet(1);
+      final rootThick = 2 * g.rootRadius() * Math.atan2(rootEnd.x, rootEnd.y);
+      final space = 2 * Math.PI * g.rootRadius() / g.teeth - rootThick;
+      final maxCorner = maxCutterTipRadius(r -> GearSpec(M, 200, 8, g.form, false, g.profileShift, r,
         g.tipFilletRadius).profile());
-      var rack = ConjugateRack.of(p, 256), fl = rack.flankSamples();
-      var slope = -Math.tan(20 * DEG), lo = Math.POSITIVE_INFINITY, hi = Math.NEGATIVE_INFINITY;
+      final rack = ConjugateRack.of(p, 256);
+      final fl = rack.flankSamples();
+      final slope = -Math.tan(20 * DEG);
+      var lo = Math.POSITIVE_INFINITY;
+      var hi = Math.NEGATIVE_INFINITY;
       for (q in fl) {
-        var d = q.x - slope * q.y;
+        final d = q.x - slope * q.y;
         lo = Math.min(lo, d);
         hi = Math.max(hi, d);
       }
       // Height up to which the rack flank is the straight 20 deg line (within 0.5 um), and the largest departure above it.
-      var base = fl[0].x - slope * fl[0].y, straightTo = fl[0].y, worst = 0.0;
+      final base = fl[0].x - slope * fl[0].y;
+      var straightTo = fl[0].y;
+      var worst = 0.0;
       for (q in fl) {
-        var dev = Math.abs(q.x - slope * q.y - base);
+        final dev = Math.abs(q.x - slope * q.y - base);
         if (dev <= 0.0005 && q.y >= straightTo) straightTo = q.y;
         worst = Math.max(worst, dev);
       }
-      var hob = HobCheck.problem(g);
+      final hob = HobCheck.problem(g);
       println('GEOM\t$spec\ttipR=${f(g.tipRadius(), 4)}\trootR=${f(g.rootRadius(), 4)}\ttipLand=${f(land * 1000, 1)}um (${f(land / M, 3)}m)\tthickAtTipJoin=${f(joinThick * 1000, 1)}um\tpitchThick=${f(g.pitchToothThickness() / M, 3)}m\t'
         + 'rootToothThick=${f(rootThick / M, 3)}m\trootSpace=${f(space / M, 3)}m\trootFilletRmin(0.38m corner)=${f(minRootCurvatureRadius(p) * 1000, 1)}um\tmaxHobCorner=${f(maxCorner / M, 3)}m\t'
         + 'rackFlankHeights=${f(fl[0].y / M, 3)}..${f(fl[fl.length - 1].y / M, 3)}m\track20degDeviation=${f((hi - lo) / 2 * 1000, 2)}um\track20degStraightUpTo=${f(straightTo / M, 3)}m (flank top ${f(fl[fl.length - 1].y / M, 3)}m)\trackMaxDepartureFromLine=${f(worst * 1000, 1)}um\trackDatumHalfThick=${f((hi + lo) / 2, 4)}mm\trackRootFold=${rack.hasRootFold}\thobbable=${hob == null ? "yes" : "NO " + hob}');
@@ -167,9 +187,12 @@ class ModifiedInvoluteStudy {
   /** Geometry of the nominal internal spline for a variant: tip land, tooth thickness, root fillet. */
   static function splineGeometry(spec:String, delta:Float):Void {
     try {
-      var cs = nominalSpline(spec, delta), p = cs.profile, g = p.gearSpec();
-      var tipEnd = p.tipFillet(1), land = 2 * g.tipRadius() * Math.atan2(tipEnd.x, tipEnd.y);
-      var tj = p.flankAtRadius(p.tipJoinRadius());
+      final cs = nominalSpline(spec, delta);
+      final p = cs.profile;
+      final g = p.gearSpec();
+      final tipEnd = p.tipFillet(1);
+      final land = 2 * g.tipRadius() * Math.atan2(tipEnd.x, tipEnd.y);
+      final tj = p.flankAtRadius(p.tipJoinRadius());
       println('CSGEOM\t$spec\tdelta=$delta\ttipR=${f(g.tipRadius(), 4)}\trootR=${f(g.rootRadius(), 4)}\ttipLand=${f(land * 1000, 1)}um (${f(land / M, 3)}m)\tthickAtTipJoin=${f(2 * tj.x * 1000, 1)}um\tpitchThick=${f(g.pitchToothThickness() / M, 3)}m\t'
         + 'rootFilletRmin(0.38m corner)=${f(minRootCurvatureRadius(p) * 1000, 1)}um\tmaxToothHeight=${f((g.rootRadius() - g.tipRadius()) / M, 3)}m');
     } catch (e:Exception) println('CSGEOM\t$spec\tdelta=$delta\tINVALID\t${e}');

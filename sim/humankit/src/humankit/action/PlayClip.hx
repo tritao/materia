@@ -4,16 +4,10 @@ import humankit.HumanBody;
 
 /** Crossfades to a named clip and plays it for a fixed duration. */
 class PlayClip extends HumanActionBase {
-  public final name:String;
-  public final seconds:Float;
-  public final fade:Float;
   var elapsed:Float = 0.0;
 
-  public function new(name:String, seconds:Float, fade:Float = 0.2) {
+  public function new(public final name:String, public final seconds:Float, public final fade:Float = 0.2) {
     super();
-    this.name = name;
-    this.seconds = seconds;
-    this.fade = fade;
   }
 
   override public function start(worker:HumanBody):Void {
@@ -22,7 +16,7 @@ class PlayClip extends HumanActionBase {
       fail("Clip timing cannot be negative");
       return;
     }
-    var clip = worker.character.asset.clipIndex(name);
+    final clip = worker.character.asset.clipIndex(name);
     if (clip < 0) {
       fail('The character needs a "$name" clip');
       return;

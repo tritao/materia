@@ -47,7 +47,8 @@ class WallInfill {
     cuts.sort((a, b) -> std.Comparison.compare(a.low, b.low));
     final flange = SteelFraming.track(wall).flange;
     for (i in 1...edges.length) {
-      final x = edges[i - 1], end = edges[i];
+      final x = edges[i - 1];
+      final end = edges[i];
       if (end - x < 0.000001) continue;
       var bottom = 0.0;
       function fill(top:Float):Void {
@@ -60,9 +61,9 @@ class WallInfill {
             for (stop in [layer.workshopBase, layer.workshopTop]) {
               if (stop > z) h = Math.min(h, stop - z);
             }
-            final c = new WallComponent(PieceIdentity.boardComponentId(layer.id, left, z, width, h), layer.material,
+            final c = WallComponent(PieceIdentity.boardComponentId(layer.id, left, z, width, h), layer.material,
               left, z, width, h, layer.thickness);
-            final piece = new SheathingPiece(c, layer.material, layer.thickness, "cavity", source: layer,
+            final piece = SheathingPiece(c, layer.material, layer.thickness, "cavity", source: layer,
               closing: layer.waits(joints, left + width / 2, z + h / 2));
             final roof = head;
             if (roof == null) out.push(piece);

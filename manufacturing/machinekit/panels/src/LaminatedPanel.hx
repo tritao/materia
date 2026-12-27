@@ -58,30 +58,22 @@ enum PanelFabrication {
 
 /** A layer stack with planning mass, explicit provenance and no inferred protective properties. */
 class LaminatedPanel {
-  public final id:String;
   public final layers:Array<PanelLayer>;
-  public final fabrication:PanelFabrication;
-  public final jointMethod:String;
-  public final coating:PanelCoating;
   public final qualifications:PanelQualifications;
   public final stiffnessPa:Null<PanelProperty>;
   public final costPerM2:Null<PanelProperty>;
 
-  public function new(id:String,
+  public function new(public final id:String,
       layers:Array<PanelLayer>,
-      fabrication:PanelFabrication,
-      jointMethod:String,
-      coating:PanelCoating = None,
+      public final fabrication:PanelFabrication,
+      public final jointMethod:String,
+      public final coating:PanelCoating = None,
       ?qualifications:PanelQualifications,
       ?stiffnessPa:PanelProperty,
       ?costPerM2:PanelProperty) {
-    this.id = id;
     this.layers = [for (layer in layers) {
       materialId: layer.materialId, thicknessMm: layer.thicknessMm
     }];
-    this.fabrication = fabrication;
-    this.jointMethod = jointMethod;
-    this.coating = coating;
     this.qualifications = qualifications ?? {
       coolantRecord: null, heatLimitC: null, fireClass: null, fireRecord: null, impactRecord: null
     };

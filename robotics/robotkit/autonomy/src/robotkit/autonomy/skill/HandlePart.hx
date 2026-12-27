@@ -21,16 +21,11 @@ import spatialkit.Vec3;
  * at least `holdThreshold` afterwards, placing when it reads less; without one it trusts the program.
  */
 class HandlePart implements Skill {
-  public final runner:HandlingRunner;
-  public final hold:Bool;
   public final graspSensor:Null<String>;
-  public final holdThreshold:Float;
 
-  final localization:Localization;
-  final contact:() -> Vec3;
   final orientation:Null<() -> Quat>;
   final approach:Null<() -> Vec3>;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   /** The pick finished its motion but the tool never confirmed holding the part. */
   public private(set) var missedGrasp:Bool = false;
 
@@ -40,7 +35,7 @@ class HandlePart implements Skill {
       ?graspSensor:String,
       holdThreshold:Float = 40.0,
       ?orientation:() -> Quat,
-      ?approach:() -> Vec3):HandlePart return new HandlePart(runner,
+      ?approach:() -> Vec3):HandlePart return HandlePart(runner,
     localization,
     grasp,
     true,
@@ -55,7 +50,7 @@ class HandlePart implements Skill {
       ?graspSensor:String,
       holdThreshold:Float = 40.0,
       ?orientation:() -> Quat,
-      ?approach:() -> Vec3):HandlePart return new HandlePart(runner,
+      ?approach:() -> Vec3):HandlePart return HandlePart(runner,
     localization,
     contact,
     false,
@@ -64,36 +59,31 @@ class HandlePart implements Skill {
     orientation,
     approach);
 
-  public function new(runner:HandlingRunner,
-      localization:Localization,
-      contact:() -> Vec3,
-      hold:Bool,
+  public function new(public final runner:HandlingRunner,
+      final localization:Localization,
+      final contact:() -> Vec3,
+      public final hold:Bool,
       ?graspSensor:String,
-      holdThreshold:Float = 40.0,
+      public final holdThreshold:Float = 40.0,
       ?orientation:() -> Quat,
       ?approach:() -> Vec3) {
     if (runner == null || localization == null || contact == null || !(holdThreshold
       > 0)) {
       throw "HandlePart needs a runner, localization, contact point and a positive hold threshold";
     }
-    this.runner = runner;
-    this.localization = localization;
-    this.contact = contact;
     this.orientation = orientation;
     this.approach = approach;
-    this.hold = hold;
     this.graspSensor = graspSensor;
-    this.holdThreshold = holdThreshold;
   }
 
   public function start():Void {
     missedGrasp = false;
     lifecycle.begin();
     try {
-      var state = localization.state();
+      final state = localization.state();
       if (state == null) throw "HandlePart has no robot pose";
-      var base_T_map = SpatialOps.fromPose2(state.pose).inverse();
-      var requested = orientation;
+      final base_T_map = SpatialOps.fromPose2(state.pose).inverse();
+      final requested = orientation;
       runner.run(base_T_map.transformPointVec(contact()),
         hold,
         requested == null ? null : base_T_map.rotation().multiply(requested()),
@@ -108,10 +98,10 @@ class HandlePart implements Skill {
     try {
       // The program's channel events act on the robot's tool itself; nothing here consumes them.
       runner.update(durationSeconds);
-      var failure = runner.failure();
+      final failure = runner.failure();
       if (failure != null) fail(failure);
       else if (runner.completed()) {
-        var sensed = holding(snapshot);
+        final sensed = holding(snapshot);
         if (sensed == null || sensed == hold) {
           lifecycle.succeed(hold ? "part picked" : "part placed");
         }
@@ -137,10 +127,10 @@ class HandlePart implements Skill {
 
   /** Whether the vacuum sensor reads a seal, or null without a sensor. */
   function holding(snapshot:RobotSnapshot):Null<Bool> {
-    var sensor = graspSensor;
+    final sensor = graspSensor;
     if (sensor == null) return null;
     for (index in 0...snapshot.sensors.length) {
-      var frame = snapshot.sensors.get(index);
+      final frame = snapshot.sensors.get(index);
       if (frame.sensorId == sensor) return frame.values.get(0) >= holdThreshold;
     }
     throw 'Grasp sensor "$sensor" has not reported';

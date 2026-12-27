@@ -30,15 +30,15 @@ import toolpathkit.setup.WireFrame;
 class FoamCutterJobsFixture {
   public static function star():Bytes return build("star", HotWireTestParts.starPrism(), 0.3);
   public static function wing():Bytes return build("wing", HotWireTestParts.wingPanel(), 0.6);
-  static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
+  static function p(x:Float, y:Float, z:Float):Vec3 return Vec3(x, y, z);
 
   /** Referenced logical tower coordinates, including the wired home end and
       its switch/step uncertainty, through the same device model as playback. */
   public static function home(cutter:FoamCutterFixture):Array<Float> {
-    var blueprint = MachineKitRobotCompiler.compileAxes(cutter, cutter.specs);
-    var model = DeviceBinding.planningModel(blueprint.model, FoamCutterFixture.STEP_TICK_HZ);
+    final blueprint = MachineKitRobotCompiler.compileAxes(cutter, cutter.specs);
+    final model = DeviceBinding.planningModel(blueprint.model, FoamCutterFixture.STEP_TICK_HZ);
     return [for (id in ["x", "y", "u", "v"]) {
-      var axes = [for (axis in blueprint.axes) if (axis.id == id) axis];
+      final axes = [for (axis in blueprint.axes) if (axis.id == id) axis];
       if (axes.length != 1) throw "Foam example lost its physical home axis " + id;
       HomingDatum.forAxis(model, id, axes[0].lowerLimit, axes[0].upperLimit);
     }];
@@ -46,72 +46,81 @@ class FoamCutterJobsFixture {
 
   static function build(name:String, target:Part, length:Float):Bytes {
     defer target.close();
-    var cutter = new FoamCutterFixture(), material = HotWireMaterial.eps();
-    var heat = new WireFoamThermalModel(0.2, 160, true);
-    var box = target.shape.bounds(), low = box.get_min(), high = box.get_max();
+    final cutter = FoamCutterFixture();
+    final material = HotWireMaterial.eps();
+    final heat = WireFoamThermalModel(0.2, 160, true);
+    final box = target.shape.bounds();
+    final low = box.get_min();
+    final high = box.get_max();
     // Sacrificial foam below the target leaves the installed outer guides
     // room for extrapolated taper and keeps the cut above the locating stop.
-    var base = 0.15, margin = 0.01;
-    var minX = low.get_x() / 1000 - margin, maxX = high.get_x() / 1000 + margin;
-    var bottom = -base, top = high.get_z() / 1000 + margin;
+    final base = 0.15;
+    final margin = 0.01;
+    final minX = low.get_x() / 1000 - margin;
+    final maxX = high.get_x() / 1000 + margin;
+    final bottom = -base;
+    final top = high.get_z() / 1000 + margin;
     // These scenes contain loaded stock during referencing. Keep it ahead
     // of the actual startup wire and both horizontal home approaches; the
     // rear locating-stop setup would require loading after referencing.
     function start(id:String):Float {
-      var axes = [for (axis in cutter.specs) if (axis.id == id) axis];
+      final axes = [for (axis in cutter.specs) if (axis.id == id) axis];
       if (axes.length != 1) throw "Foam example needs one installed axis " + id;
       return axes[0].initial;
     }
-    var leftStart = cutter.notchAt(-1, cutter.wireSlots[0], start("x"), start("y"));
-    var rightStart = cutter.notchAt(1, cutter.wireSlots[0], start("u"), start("v"));
-    var origin = p(Math.max(leftStart.x, rightStart.x) / 1000 + 0.1 - minX, -length / 2,
+    final leftStart = cutter.notchAt(-1, cutter.wireSlots[0], start("x"), start("y"));
+    final rightStart = cutter.notchAt(1, cutter.wireSlots[0], start("u"), start("v"));
+    final origin = p(Math.max(leftStart.x, rightStart.x) / 1000 + 0.1 - minX, -length / 2,
       FoamCutterFixture.TABLE_TOP / 1000 + base);
-    var frame = new WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), 0, length);
-    var stock = new SetupStock(minX, maxX, 0, length, top, bottom, top + 0.02);
-    var setup = new Setup("1", origin, stock, frame);
-    var plant = FoamCutterHeatingFixture.plant(cutter),
-      heater = FoamCutterHeatingFixture.binding(cutter),
-      wire = plant.wires[0];
-    var resistance = heater.resistance;
+    final frame = WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), 0, length);
+    final stock = SetupStock(minX, maxX, 0, length, top, bottom, top + 0.02);
+    final setup = Setup("1", origin, stock, frame);
+    final plant = FoamCutterHeatingFixture.plant(cutter);
+    final heater = FoamCutterHeatingFixture.binding(cutter);
+    final wire = plant.wires[0];
+    final resistance = heater.resistance;
     if (resistance == null) throw "Foam job needs its installed heater resistance";
-    var contact = length + material.maxKerf;
-    var conductance = wire.loss * (1 - contact / (cutter.wires[0].length / 1000))
+    final contact = length + material.maxKerf;
+    final conductance = wire.loss * (1 - contact / (cutter.wires[0].length / 1000))
       + heat.conductancePerLength * contact;
-    var volts = Math.sqrt(wire.ohms(FoamCutterFixture.WORKING_CELSIUS) * conductance
+    final volts = Math.sqrt(wire.ohms(FoamCutterFixture.WORKING_CELSIUS) * conductance
       * (FoamCutterFixture.WORKING_CELSIUS - plant.ambient));
     if (!Math.isFinite(volts) || volts > heater.maxVolts)
       throw "Foam job heat forecast exceeds the installed supply";
-    var watts = volts * volts / resistance, preheat = FoamCutterHeatingFixture.preheatSeconds(cutter, watts);
-    var field = new FoamKerfField(material, heat.cuttingPowerPerLength(FoamCutterFixture.WORKING_CELSIUS),
+    final watts = volts * volts / resistance;
+    final preheat = FoamCutterHeatingFixture.preheatSeconds(cutter, watts);
+    final field = FoamKerfField(material, heat.cuttingPowerPerLength(FoamCutterFixture.WORKING_CELSIUS),
       cutter.wires[0].spec.diameter / 1000);
-    var settings = FoamCutSettings.forMaterial(0.005, watts, preheat, field, margin, 0.00005,
+    final settings = FoamCutSettings.forMaterial(0.005, watts, preheat, field, margin, 0.00005,
       blend: FoamCutterHeatingFixture.CORNER_TOLERANCE);
     // Playback references its axes before submission. Use the actual wired
     // datum (vertical homes are at the top), not zero or the preview pose.
-    var initial = home(cutter);
-    var geometry = cutter.wireKinematics(cutter.wireSlots[0], FoamCutterFixture.WORKING_CELSIUS,
+    final initial = home(cutter);
+    final geometry = cutter.wireKinematics(cutter.wireSlots[0], FoamCutterFixture.WORKING_CELSIUS,
       origin.y * 1000, (origin.y + length) * 1000);
-    var points = geometry.stationPoints(initial);
-    var localA = frame.local(p(points[0] - origin.x, points[1] - origin.y, points[2] - origin.z));
-    var localB = frame.local(p(points[3] - origin.x, points[4] - origin.y, points[5] - origin.z));
-    var authored = new FoamJob(setup, {a: localA, b: localB}, settings).fromSolid(target, name).finish();
-    var left = cutter.notchAt(-1, cutter.wireSlots[0], 0, 0), right = cutter.notchAt(1, cutter.wireSlots[0], 0, 0);
-    var towerFrame = new WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), left.y / 1000, right.y / 1000);
-    var installed = new WireBinding(cutter.wireSetKinematics(FoamCutterFixture.WORKING_CELSIUS, left.y, right.y));
-    var post = new HotWireSettings(Mach3, p(left.x / 1000, left.y / 1000, left.z / 1000),
+    final points = geometry.stationPoints(initial);
+    final localA = frame.local(p(points[0] - origin.x, points[1] - origin.y, points[2] - origin.z));
+    final localB = frame.local(p(points[3] - origin.x, points[4] - origin.y, points[5] - origin.z));
+    final authored = FoamJob(setup, {a: localA, b: localB}, settings).fromSolid(target, name).finish();
+    final left = cutter.notchAt(-1, cutter.wireSlots[0], 0, 0);
+    final right = cutter.notchAt(1, cutter.wireSlots[0], 0, 0);
+    final towerFrame = WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), left.y / 1000, right.y / 1000);
+    final installed = WireBinding(cutter.wireSetKinematics(FoamCutterFixture.WORKING_CELSIUS, left.y, right.y));
+    final post = HotWireSettings(Mach3, p(left.x / 1000, left.y / 1000, left.z / 1000),
       p(right.x / 1000, right.y / 1000, right.z / 1000), 1000, heater.maxVolts * heater.maxVolts / resistance, 1,
       null, installed.installedSet(towerFrame), Voltage, cvTolerance: FoamCutterHeatingFixture.CORNER_TOLERANCE);
-    var controller = new CncController(HotWire, null, null, post);
-    var code = HotWireWriter.write(authored, controller, initial,
-      new HotWirePostSettings(0.00001, 100000, 0.5, 0.000001, 0.1));
-    var scene = AssemblyPreview.scene(cutter, "foam-" + name), definition = scene.assemblyDefinition;
+    final controller = CncController(HotWire, null, null, post);
+    final code = HotWireWriter.write(authored, controller, initial,
+      HotWirePostSettings(0.00001, 100000, 0.5, 0.000001, 0.1));
+    final scene = AssemblyPreview.scene(cutter, "foam-" + name);
+    final definition = scene.assemblyDefinition;
     FoamCutterJobsFixture.applyAxisJerk(cutter, scene);
-    var machine = scene.machineMotion;
+    final machine = scene.machineMotion;
     if (definition == null) throw "Foam job lost its assembly";
     if (machine == null) throw "Foam job lost its controller";
     // Stock and target share the authored setup's CAD frame. The occurrence
     // places both in the machine; the reference target has no physical body.
-    var foam = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(minX * 1000, maxX * 1000, 0,
+    final foam = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(minX * 1000, maxX * 1000, 0,
       length * 1000, bottom * 1000, top * 1000));
     scene.parts.push(AssemblyPreview.part("foam-geometry", "Foam stock", foam, "eps", 0.01));
     definition.definitions.push({id: "foam-geometry", connectors: []});
@@ -122,7 +131,7 @@ class FoamCutterJobsFixture {
     });
     scene.parts.push(AssemblyPreview.part("wire-target",
       name == "star" ? "Star prism target" : "NACA 2412 wing target", target, "eps", 0.01));
-    var cutting = FoamCutterHeatingFixture.sceneJob(cutter, code, ["foam"], 0.5, heat, "wire-target", material);
+    final cutting = FoamCutterHeatingFixture.sceneJob(cutter, code, ["foam"], 0.5, heat, "wire-target", material);
     return SceneArtifact.encode(AssemblyPreview.withWork(scene, wireCutting: cutting));
   }
 
@@ -134,11 +143,11 @@ class FoamCutterJobsFixture {
    */
   public static function applyAxisJerk(cutter:FoamCutterFixture,
       scene:materia.project.SceneArtifact.SceneArtifactData):Void {
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Foam cutter preview lost its assembly";
-    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
-    var motors = new Map<String, machinekit.motion.NemaStepper>();
+    final physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
+    final model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
+    final motors = Map<String, machinekit.motion.NemaStepper>();
     for (row in cutter.components()) {
       switch row.component {
         case motor is machinekit.motion.NemaStepper: motors.set(row.id, motor);
@@ -160,10 +169,10 @@ class FoamCutterJobsFixture {
    * rectangle, the right end's smaller than the left's (axis units are metres).
    */
   public static function cutter():Bytes {
-    var cutter = new FoamCutterFixture();
-    var scene = AssemblyPreview.scene(cutter, ASSEMBLY_ID);
+    final cutter = FoamCutterFixture();
+    final scene = AssemblyPreview.scene(cutter, ASSEMBLY_ID);
     applyAxisJerk(cutter, scene);
-    var machine = scene.machineMotion;
+    final machine = scene.machineMotion;
     if (machine == null) throw "Foam cutter preview lost its machine motion";
     return SceneArtifact.encode(AssemblyPreview.withWork(scene, machineMotion: {
       belts: machine.belts,

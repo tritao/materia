@@ -30,7 +30,6 @@ class PlanDiagnostic {
       ["motor curve", "inertia", "efficiency", "drag"];
   };
 
-  public final kind:PlanDiagnosticKind;
   /** The program op the plan came from, -1 when unknown. */
   public final opIndex:Int;
   /** The actuator that is over its limit, or the axis for an accuracy finding. */
@@ -50,7 +49,7 @@ class PlanDiagnostic {
   /** Assumed model inputs behind this finding. */
   public var assumed:Array<String> = [];
 
-  public function new(kind:PlanDiagnosticKind,
+  public function new(public final kind:PlanDiagnosticKind,
       opIndex:Int,
       subject:String,
       axis:String,
@@ -58,7 +57,6 @@ class PlanDiagnostic {
       value:Float,
       limit:Float,
       samples:Int) {
-    this.kind = kind;
     this.opIndex = opIndex;
     this.subject = subject;
     this.axis = axis;
@@ -100,20 +98,17 @@ class PlanDiagnostic {
  * constant between those times' ends), and the whole-plan total as full steps of the first motor.
  */
 class PlanSlip {
-  public final axis:String;
   /** The actuators that lost sync together, all of the axis's motors. */
   public final motors:Array<String>;
   /** Plan times (s) and the cumulative distance lost then, in the axis's units; both rise together. */
   public final times:Array<Float>;
-  public final lost:Array<Float>;
   /** Full steps of the first motor the plan loses, a positive count. */
   public final steps:Float;
 
-  public function new(axis:String, motors:Array<String>, times:Array<Float>, lost:Array<Float>, steps:Float) {
-    this.axis = axis;
+  public function new(public final axis:String, motors:Array<String>, times:Array<Float>,
+      public final lost:Array<Float>, steps:Float) {
     this.motors = motors;
     this.times = times;
-    this.lost = lost;
     this.steps = steps;
   }
 
@@ -138,30 +133,24 @@ class PlanSlip {
 
 /** What checking one plan found: its diagnostics and how near the limits it came. */
 class PlanCheckResult {
-  public final diagnostics:Array<PlanDiagnostic>;
   /** Active hardware speed ceilings; these explain planning limits rather than flagging violations. */
   public var speedLimits:Array<String> = [];
   /** The largest torque a motor needed over what its drive gives at that speed (1 is exactly at the limit); 0 when no motor is checked. */
   public final worstTorqueRatio:Float;
-  public final worstMotor:String;
   /** The largest deviation an axis's drive allows, in metres (radians for a turning axis). */
   public final worstDeviation:Float;
-  public final worstAxis:String;
   /** Where steppers over their curve would lose sync, for a simulation to carry out; empty when none would. */
   public final slips:Array<PlanSlip>;
 
-  public function new(diagnostics:Array<PlanDiagnostic>,
+  public function new(public final diagnostics:Array<PlanDiagnostic>,
       worstTorqueRatio:Float,
-      worstMotor:String,
+      public final worstMotor:String,
       worstDeviation:Float,
-      worstAxis:String,
+      public final worstAxis:String,
       ?slips:Array<PlanSlip>) {
     this.slips = slips ?? [];
-    this.diagnostics = diagnostics;
     this.worstTorqueRatio = worstTorqueRatio;
-    this.worstMotor = worstMotor;
     this.worstDeviation = worstDeviation;
-    this.worstAxis = worstAxis;
   }
 
   /** Fills each diagnostic's distance along the op's path from the plan's path timeline (times and distances alike). */

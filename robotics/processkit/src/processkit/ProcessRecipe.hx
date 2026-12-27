@@ -4,16 +4,6 @@ import motionkit.path.OrientationPolicy;
 
 /** Process limits and the analog output rate required per path speed. */
 class ProcessRecipe {
-  public final minSpeed:Float;
-  public final maxSpeed:Float;
-  public final nominalSpeed:Float;
-  public final standoff:Float;
-  public final orientationPolicy:OrientationPolicy;
-  public final passSpacing:Float;
-  public final quantityPerDistance:Float;
-  public final triggerLeadSeconds:Float;
-  public final recoveryBackoff:Float;
-  public final feedChangePolicy:FeedChangePolicy;
   /** What engages the process before its path and disengages it after, or null for none. */
   public final engagement:Null<ProcessEngagement>;
   /** Feed of the move that brings the tool to the start of the path, or null for the process feed. */
@@ -21,16 +11,16 @@ class ProcessRecipe {
   /** How long the device may take to become ready, in seconds, or null to wait for ever. */
   public final prepareTimeout:Null<Float>;
 
-  public function new(minSpeed:Float,
-      maxSpeed:Float,
-      nominalSpeed:Float,
-      standoff:Float,
-      orientationPolicy:OrientationPolicy,
-      passSpacing:Float,
-      quantityPerDistance:Float,
-      triggerLeadSeconds:Float,
-      recoveryBackoff:Float,
-      feedChangePolicy:FeedChangePolicy,
+  public function new(public final minSpeed:Float,
+      public final maxSpeed:Float,
+      public final nominalSpeed:Float,
+      public final standoff:Float,
+      public final orientationPolicy:OrientationPolicy,
+      public final passSpacing:Float,
+      public final quantityPerDistance:Float,
+      public final triggerLeadSeconds:Float,
+      public final recoveryBackoff:Float,
+      public final feedChangePolicy:FeedChangePolicy,
       ?engagement:ProcessEngagement,
       ?approachSpeed:Float,
       ?prepareTimeout:Float) {
@@ -53,16 +43,6 @@ class ProcessRecipe {
     this.prepareTimeout = prepareTimeout;
     this.engagement = engagement;
     this.approachSpeed = approachSpeed;
-    this.minSpeed = minSpeed;
-    this.maxSpeed = maxSpeed;
-    this.nominalSpeed = nominalSpeed;
-    this.standoff = standoff;
-    this.orientationPolicy = orientationPolicy;
-    this.passSpacing = passSpacing;
-    this.quantityPerDistance = quantityPerDistance;
-    this.triggerLeadSeconds = triggerLeadSeconds;
-    this.recoveryBackoff = recoveryBackoff;
-    this.feedChangePolicy = feedChangePolicy;
   }
 
   public function rateForSpeed(speed:Float):Float {

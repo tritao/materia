@@ -9,14 +9,10 @@ import robotkit.skill.SkillStatus;
 
 /** Arm motion stays idle while metering, air and physical receipt run; tightening remains disabled. */
 class ReceiveBlownScrew implements Skill {
-  final outputs:ScrewdriverOutputs;
-  final slot:Int;
   final wait:WaitForScrewFeeder;
-  public function new(device:ScrewFeederDevice, timeout:Float, outputs:ScrewdriverOutputs, slot:Int) {
+  public function new(device:ScrewFeederDevice, timeout:Float, final outputs:ScrewdriverOutputs, final slot:Int) {
     if (outputs == null || slot <= 0) throw "Blow receipt needs its qualified controller output and program slot";
-    this.outputs = outputs;
-    this.slot = slot;
-    wait = new WaitForScrewFeeder(device, timeout, "receiving nosepiece");
+    wait = WaitForScrewFeeder(device, timeout, "receiving nosepiece");
   }
   public function start():Void {
     outputs.start(false);

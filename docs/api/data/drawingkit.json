@@ -623,12 +623,6 @@
        "final": true
       },
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "width",
        "kind": "var",
        "signature": ":Int",
@@ -656,6 +650,12 @@
        "name": "markStyles",
        "kind": "var",
        "signature": ":Map<Int, MarkStyle>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
        "final": true
       },
       {
@@ -1023,24 +1023,6 @@
      "file": "core/drawingkit/src/Sheet.hx",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "width",
        "kind": "var",
        "signature": ":Float",
@@ -1050,12 +1032,6 @@
        "name": "height",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "scale",
-       "kind": "var",
-       "signature": ":Int",
        "final": true
       },
       {
@@ -1074,6 +1050,30 @@
        "name": "markStyles",
        "kind": "var",
        "signature": ":Map<Int, MarkStyle>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Int",
        "final": true
       },
       {

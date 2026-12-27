@@ -6,11 +6,12 @@ import motionkit.program.MotionPath;
 class GeometricPath implements MotionPath {
   /** A moving junction needs continuous tangent and curvature vector. */
   public static function joinsC2(before:PathPrimitive, after:PathPrimitive):Bool {
-    var arriving = PoseDerivatives.ofGeometry(before, before.length());
-    var leaving = PoseDerivatives.ofGeometry(after, 0.0);
-    var eps = 64 * 2.220446049250313e-16;
+    final arriving = PoseDerivatives.ofGeometry(before, before.length());
+    final leaving = PoseDerivatives.ofGeometry(after, 0.0);
+    final eps = 64 * 2.220446049250313e-16;
     if (before.kind() != PathPrimitiveKind.Circular && after.kind() != PathPrimitiveKind.Circular) {
-      var ka = before.curvatureAt(before.length()), kb = after.curvatureAt(0.0);
+      final ka = before.curvatureAt(before.length());
+      final kb = after.curvatureAt(0.0);
       if (Math.abs(ka - kb) > eps * Math.max(1.0, Math.max(Math.abs(ka), Math.abs(kb)))) return false;
     }
     // A trimmed line reconstructs its unit tangent by subtracting its
@@ -26,11 +27,11 @@ class GeometricPath implements MotionPath {
       coordinateScale = Math.max(coordinateScale,
         Math.max(Math.abs(point.x), Math.max(Math.abs(point.y), Math.abs(point.z))));
     }
-    var tangentUncertainty = eps * Math.max(1.0,
+    final tangentUncertainty = eps * Math.max(1.0,
       coordinateScale / Math.max(1e-30, Math.min(before.length(), after.length())));
     for (axis in 0...3) {
       if (Math.abs(arriving.linear[axis] - leaving.linear[axis]) > tangentUncertainty) return false;
-      var secondScale = Math.max(1.0,
+      final secondScale = Math.max(1.0,
         Math.max(Math.abs(arriving.linearSecond[axis]), Math.abs(leaving.linearSecond[axis])));
       if (Math.abs(arriving.linearSecond[axis] - leaving.linearSecond[axis])
         > (eps + tangentUncertainty) * secondScale) {
@@ -53,7 +54,7 @@ class GeometricPath implements MotionPath {
     var total = 0.0;
     for (primitive in this.primitives) {
       if (primitive == null) throw "Geometric path cannot contain null primitives";
-      var length = primitive.length();
+      final length = primitive.length();
       if (!Math.isFinite(length)
         || length < 0.0) {
         throw "Geometric path primitive length must be finite and non-negative";
@@ -66,9 +67,9 @@ class GeometricPath implements MotionPath {
 
   public static function lines(points:Array<PathPoint>):GeometricPath {
     if (points == null || points.length < 2) throw "A line path needs at least two points";
-    var segments:Array<PathPrimitive> = [];
-    for (i in 0...(points.length - 1)) segments.push(new LineSegment(points[i], points[i + 1]));
-    return new GeometricPath(segments);
+    final segments:Array<PathPrimitive> = [];
+    for (i in 0...(points.length - 1)) segments.push(LineSegment(points[i], points[i + 1]));
+    return GeometricPath(segments);
   }
 
   public function length():Float return totalLength;
@@ -80,7 +81,7 @@ class GeometricPath implements MotionPath {
     }
     var previous = 0.0;
     for (i in 0...primitives.length) {
-      var end = cumulativeLengths[i];
+      final end = cumulativeLengths[i];
       if (distance <= end || i == primitives.length - 1) return primitives[i].pointAt(distance - previous);
       previous = end;
     }
@@ -94,11 +95,15 @@ class GeometricPath implements MotionPath {
   public function distanceTo(point:PathPoint):Float {
     var cells = grid;
     if (cells == null) cells = buildGrid();
-    var ix = Math.floor(point.x / CELL), iy = Math.floor(point.y / CELL), iz = Math.floor(point.z / CELL);
+    final ix = Math.floor(point.x / CELL);
+    final iy = Math.floor(point.y / CELL);
+    final iz = Math.floor(point.z / CELL);
     // How far the point is from the faces of its own cell: after `ring` rings the visited block reaches that
     // much plus `ring` cells beyond the point in every direction.
-    var fx = point.x / CELL - ix, fy = point.y / CELL - iy, fz = point.z / CELL - iz;
-    var inner = Math.min(Math.min(Math.min(fx, 1.0 - fx), Math.min(fy, 1.0 - fy)), Math.min(fz, 1.0 - fz)) * CELL;
+    final fx = point.x / CELL - ix;
+    final fy = point.y / CELL - iy;
+    final fz = point.z / CELL - iz;
+    final inner = Math.min(Math.min(Math.min(fx, 1.0 - fx), Math.min(fy, 1.0 - fy)), Math.min(fz, 1.0 - fz)) * CELL;
     var best = Math.POSITIVE_INFINITY;
     // A primitive reaching several cells is measured in each: the nearest distance is unchanged by it, and keeping a
     // list of the primitives measured made a query quadratic in the primitives around the point (a gear's teeth).
@@ -108,7 +113,7 @@ class GeometricPath implements MotionPath {
         for (dy in -ring...(ring + 1)) {
           for (dz in -ring...(ring + 1)) {
             if (Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) != ring) continue;
-            var found = cells.get(cellKey(ix + dx, iy + dy, iz + dz));
+            final found = cells.get(cellKey(ix + dx, iy + dy, iz + dz));
             if (found == null) continue;
             for (index in found) best = Math.min(best, distanceToPrimitive(primitives[index], point));
           }
@@ -126,32 +131,33 @@ class GeometricPath implements MotionPath {
   static function cellKey(x:Int, y:Int, z:Int):Int return x * 73856093 + y * 19349663 + z * 83492791;
 
   function buildGrid():Map<Int, Array<Int>> {
-    var cells = new Map<Int, Array<Int>>();
+    final cells = Map<Int, Array<Int>>();
     for (index in 0...primitives.length) {
-      var primitive = primitives[index], length = primitive.length();
+      final primitive = primitives[index];
+      final length = primitive.length();
       // Cut the primitive into pieces of at most half a cell and file each piece by its own box, so a primitive
       // touches only the cells along it: the work and the entries grow with its length, not with the volume of its
       // bounding box (a long three-axis rapid would otherwise fill every cell of the box it spans).
-      var pieces = Math.max(1, Math.ceil(length / (CELL * 0.5))).toInt();
-      var step = length / pieces;
+      final pieces = Math.max(1, Math.ceil(length / (CELL * 0.5))).toInt();
+      final step = length / pieces;
       // A piece of a line is its chord; a piece of an arc bulges past its chord's box by less than the step.
-      var pad = (primitive is LineSegment) ? 1e-9 : Math.max(step, 1e-9);
+      final pad = (primitive is LineSegment) ? 1e-9 : Math.max(step, 1e-9);
       var previous = primitive.pointAt(0.0);
       for (piece in 1...(pieces + 1)) {
-        var at = primitive.pointAt(piece == pieces ? length : length * piece / pieces);
-        var x0 = Math.floor((Math.min(previous.x, at.x) - pad) / CELL),
-          x1 = Math.floor((Math.max(previous.x,
-            at.x) + pad) / CELL);
-        var y0 = Math.floor((Math.min(previous.y, at.y) - pad) / CELL),
-          y1 = Math.floor((Math.max(previous.y,
-            at.y) + pad) / CELL);
-        var z0 = Math.floor((Math.min(previous.z, at.z) - pad) / CELL),
-          z1 = Math.floor((Math.max(previous.z,
-            at.z) + pad) / CELL);
+        final at = primitive.pointAt(piece == pieces ? length : length * piece / pieces);
+        final x0 = Math.floor((Math.min(previous.x, at.x) - pad) / CELL);
+        final x1 = Math.floor((Math.max(previous.x,
+          at.x) + pad) / CELL);
+        final y0 = Math.floor((Math.min(previous.y, at.y) - pad) / CELL);
+        final y1 = Math.floor((Math.max(previous.y,
+          at.y) + pad) / CELL);
+        final z0 = Math.floor((Math.min(previous.z, at.z) - pad) / CELL);
+        final z1 = Math.floor((Math.max(previous.z,
+          at.z) + pad) / CELL);
         for (x in x0...(x1 + 1)) {
           for (y in y0...(y1 + 1)) {
             for (z in z0...(z1 + 1)) {
-              var key = cellKey(x, y, z);
+              final key = cellKey(x, y, z);
               var list = cells.get(key);
               if (list == null) {
                 list = [];
@@ -174,7 +180,7 @@ class GeometricPath implements MotionPath {
       case line is LineSegment:
         return segmentDistance(point, line.start, line.end);
       case arc is ArcSegment:
-        var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
+        final angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
         var delta = angle - arc.startAngle;
         if (arc.sweepAngle >= 0.0) {
           while (delta < 0.0) delta += 2.0 * Math.PI;
@@ -182,9 +188,9 @@ class GeometricPath implements MotionPath {
           while (delta > 0.0) delta -= 2.0 * Math.PI;
         }
         // Beyond the swept angle the nearest point is whichever end is nearer.
-        var inside = arc.sweepAngle >= 0.0 ? delta <= arc.sweepAngle : delta >= arc.sweepAngle;
+        final inside = arc.sweepAngle >= 0.0 ? delta <= arc.sweepAngle : delta >= arc.sweepAngle;
         if (!inside) return Math.min(point.distanceTo(arc.start), point.distanceTo(arc.end));
-        var at = arc.pointAt(arc.length() * (arc.sweepAngle == 0.0 ? 0.0 : delta / arc.sweepAngle));
+        final at = arc.pointAt(arc.length() * (arc.sweepAngle == 0.0 ? 0.0 : delta / arc.sweepAngle));
         return Math.sqrt((point.x
           - at.x) * (point.x - at.x) + (point.y - at.y) * (point.y - at.y) + (point.z - at.z) * (point.z - at.z));
       case circular is CircularSegment:
@@ -195,13 +201,15 @@ class GeometricPath implements MotionPath {
   }
 
   static function segmentDistance(point:PathPoint, start:PathPoint, end:PathPoint):Float {
-    var dx = end.x - start.x, dy = end.y - start.y, dz = end.z - start.z;
-    var lengthSquared = dx * dx + dy * dy + dz * dz;
-    var fraction = lengthSquared <= 0.0 ? 0.0 : Math.max(0.0,
+    final dx = end.x - start.x;
+    final dy = end.y - start.y;
+    final dz = end.z - start.z;
+    final lengthSquared = dx * dx + dy * dy + dz * dz;
+    final fraction = lengthSquared <= 0.0 ? 0.0 : Math.max(0.0,
       Math.min(1.0, ((point.x - start.x) * dx + (point.y - start.y) * dy + (point.z - start.z) * dz) / lengthSquared));
-    var x = point.x - start.x - fraction * dx,
-      y = point.y - start.y - fraction * dy,
-      z = point.z - start.z - fraction * dz;
+    final x = point.x - start.x - fraction * dx;
+    final y = point.y - start.y - fraction * dy;
+    final z = point.z - start.z - fraction * dz;
     return Math.sqrt(x * x + y * y + z * z);
   }
 }

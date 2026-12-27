@@ -17,43 +17,45 @@ class MillRailFasteners {
       foundation:MineralFoundation,
       prefix:String,
       preferredLengths:Array<Float>):Void {
-    var poses = assembly.solvedPoses();
-    var members:Map<String, machinekit.component.MachineComponent> = [];
+    final poses = assembly.solvedPoses();
+    final members:Map<String, machinekit.component.MachineComponent> = [];
     for (member in assembly.components()) members.set(member.id, member.component);
     for (location in foundation.insertLocations()) {
-      var spec = location.part.insertSpec();
-      var manufacturing = switch spec.origin {
+      final spec = location.part.insertSpec();
+      final manufacturing = switch spec.origin {
         case Fabricated(plan):
           plan;
         case Catalogue(_):
           continue;
       };
-      var target = prefix + "/" + location.id;
+      final target = prefix + "/" + location.id;
       for (requirement in manufacturing.mountingRequirements) {
-        var rail = members.get(requirement.componentPath) as? LinearRail
-          ?? throw new Exception("Source mounting rail is absent: " + requirement.componentPath);
-        var pathParts = requirement.componentPath.split("/");
-        var localId = pathParts[pathParts.length - 1];
+        final rail = members.get(requirement.componentPath) as? LinearRail
+          ?? throw Exception("Source mounting rail is absent: " + requirement.componentPath);
+        final pathParts = requirement.componentPath.split("/");
+        final localId = pathParts[pathParts.length - 1];
         if (MillRailPlacement.fingerprint(rail,
           localId) != requirement.componentFingerprint) {
           throw "Placed rail differs from source hole provenance: "
             + target + "/" + requirement.holeId;
         }
-        var geometry = rail.mountingHole();
+        final geometry = rail.mountingHole();
         if (geometry == null) throw "Rail counterbore geometry is unsupported: " + requirement.componentPath;
-        var localSeat = F.compose(rail.connector(requirement.connectorId).frame,
+        final localSeat = F.compose(rail.connector(requirement.connectorId).frame,
           F.translation(0, -geometry.counterboreDepth, 0));
-        var railPose = poses.get(requirement.componentPath);
+        final railPose = poses.get(requirement.componentPath);
         if (railPose == null) throw "Missing solved pose for " + requirement.componentPath;
-        var seat = F.compose(railPose, localSeat);
-        var targetPart = members.get(target), facet = targetPart == null ? null : DesignInterfaces.of(targetPart);
+        final seat = F.compose(railPose, localSeat);
+        final targetPart = members.get(target);
+        final facet = targetPart == null ? null : DesignInterfaces.of(targetPart);
         if (facet == null) throw "Source steel interface is absent: " + target;
-        var hole = facet.hole(requirement.holeId);
-        var targetPose = poses.get(target);
+        final hole = facet.hole(requirement.holeId);
+        final targetPose = poses.get(target);
         if (targetPose == null) throw "Missing solved pose for " + target;
-        var holePose = F.compose(targetPose, hole.frame);
-        var bolt = select(target + "/" + hole.id, rail, seat, hole, holePose, preferredLengths);
-        var id = idFor(location.id, hole.id), seatId = materia.tooling.ToolingIds.derive("rail-seat-", hole.id);
+        final holePose = F.compose(targetPose, hole.frame);
+        final bolt = select(target + "/" + hole.id, rail, seat, hole, holePose, preferredLengths);
+        final id = idFor(location.id, hole.id);
+        final seatId = materia.tooling.ToolingIds.derive("rail-seat-", hole.id);
         assembly.addMemberConnector(requirement.componentPath, seatId, localSeat);
         assembly.addComponent(id, bolt);
         assembly.addMate("fix-" + id, "fixed", requirement.componentPath, seatId, id, "head");

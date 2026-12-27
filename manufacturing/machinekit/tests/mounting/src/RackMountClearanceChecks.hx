@@ -8,17 +8,17 @@ import materia.assembly.AssemblyFrames as F;
  * declared thread envelope. Travel/tolerance acceptance is a separate check. */
 class RackMountClearanceChecks {
   public static function atZero(machine:machinekit.gantry.Gantry, bed:Float):Void {
-    var members = machine.components(),
-      rows:Array<std.json.JsonValue> = [],
-      threads:Array<RackMountInterfaces.ThreadFit> = [],
-      tested = 0,
-      gaps:Array<std.json.JsonValue> = [];
-    var contacts:Map<String, Bool> = [];
+    final members = machine.components();
+    final rows:Array<std.json.JsonValue> = [];
+    final threads:Array<RackMountInterfaces.ThreadFit> = [];
+    var tested = 0;
+    final gaps:Array<std.json.JsonValue> = [];
+    final contacts:Map<String, Bool> = [];
     function allow(a:String, b:String):Void {
       contacts.set(a + "|" + b, true);
       contacts.set(b + "|" + a, true);
     }
-    var definition = machine.definition();
+    final definition = machine.definition();
     for (j in definition.joints) {
       if (j.role == AssemblyJointRole.Tree
         && j.type == AssemblyJointType.Fixed) {
@@ -35,7 +35,7 @@ class RackMountClearanceChecks {
       }
     }
     for (mount in machine.rackMounts) {
-      var racks =
+      final racks =
         [for (j in definition.joints) if (j.parent == mount.attachment
         && (machine.component(j.child) is machinekit.transmission.GearRackRun)) j.child];
       if (racks.length != 1) throw "Rack contact graph lost its installed element";
@@ -44,24 +44,24 @@ class RackMountClearanceChecks {
           edge.second == "$rack" ? racks[0] : edge.second);
       }
     }
-    var focused = [for (m in members) if (m.id.startsWith("rackMount") || m.id.startsWith("pinion")
+    final focused = [for (m in members) if (m.id.startsWith("rackMount") || m.id.startsWith("pinion")
       || m.id.startsWith("switchY") || m.id.startsWith("switchTriggerY")) m.id];
-    var chosen:Map<String, Bool> = [];
+    final chosen:Map<String, Bool> = [];
     for (id in focused) chosen.set(id, true);
     PosedParts.scope(cache -> {
-      var poses = [for (m in members) machine.zeroPose(m.id)];
-      var boxes = [for (i in 0...members.length) cache.box(members[i].component, poses[i])];
+      final poses = [for (m in members) machine.zeroPose(m.id)];
+      final boxes = [for (i in 0...members.length) cache.box(members[i].component, poses[i])];
       function sectionOverlap(run:machinekit.transmission.GearRackRun,
           pose:materia.assembly.AssemblyRecord.AssemblyFrame,
           other:machinekit.component.MachineComponent,
           otherPose:materia.assembly.AssemblyRecord.AssemblyFrame):Float {
-        var single =
-          new machinekit.transmission.GearRackRun(new machinekit.component.ComponentValues().setToken("designation",
+        final single =
+          machinekit.transmission.GearRackRun(machinekit.component.ComponentValues().setToken("designation",
           run.section.spec.designation).setNumber("finishPinDiameter",
           run.finishPinDiameter));
         var total = 0.0;
         for (section in 0...run.count) {
-          var at = F.compose(pose, F.translation(0, 0, section * run.section.spec.lengthMm));
+          final at = F.compose(pose, F.translation(0, 0, section * run.section.spec.lengthMm));
           if (!PosedParts.apart(cache.box(single, at), cache.box(other, otherPose))) {
             total += cache.overlap(single,
               at,
@@ -75,9 +75,9 @@ class RackMountClearanceChecks {
       _ = std.io.Stdio.stdout().flush();
       for (i in 0...members.length) {
         for (j in i + 1...members.length) {
-          var a = members[i], b = members[j];
+          final a = members[i], b = members[j];
           if (!chosen.exists(a.id) && !chosen.exists(b.id)) continue;
-          var pa = poses[i], pb = poses[j];
+          final pa = poses[i], pb = poses[j];
           if (PosedParts.apart(boxes[i], boxes[j], 1.5)) continue;
           var fit = RackMountInterfaces.threadFit(machine, a.id, b.id);
           if (fit == null) fit = RackMountInterfaces.threadFit(machine, b.id, a.id);
@@ -88,7 +88,7 @@ class RackMountClearanceChecks {
           }
           // Whole-run booleans otherwise revisit thousands of remote tooth faces.
           // The rack is a non-overlapping compound of these exact source sections.
-          var volume = (a.component is machinekit.transmission.GearRackRun) ? sectionOverlap(a.component,
+          final volume = (a.component is machinekit.transmission.GearRackRun) ? sectionOverlap(a.component,
             pa,
             b.component,
             pb) : (b.component is machinekit.transmission.GearRackRun) ? sectionOverlap(b.component,
@@ -113,7 +113,7 @@ class RackMountClearanceChecks {
             b.id) && !RackMountInterfaces.clearanceBore(machine,
             b.id,
             a.id)) {
-            var first = cache.posed(a.component,
+            final first = cache.posed(a.component,
               pa),
               second = cache.posed(b.component, pb),
               distance = first.distance(second);

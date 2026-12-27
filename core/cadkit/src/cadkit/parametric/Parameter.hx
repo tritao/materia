@@ -4,32 +4,20 @@ import std.Observable;
 
 /** Validated scalar parameter owned by one feature. */
 class Parameter implements Observable {
-  public final name:String;
-  public final minimum:Float;
-  public final integer:Bool;
-  public final maximum:Float;
   public final kind:String;
-  public private(set) var value:Float;
 
-  private final owner:Feature;
   private var registered:Bool;
 
-  public function new(owner:Feature,
-      name:String,
-      value:Float,
-      minimum:Float,
-      integer:Bool = false,
-      maximum:Float = Math.POSITIVE_INFINITY,
+  public function new(private final owner:Feature,
+      public final name:String,
+      public private(set) var value:Float,
+      public final minimum:Float,
+      public final integer:Bool = false,
+      public final maximum:Float = Math.POSITIVE_INFINITY,
       kind:String = ParameterKind.Scalar) {
-    this.owner = owner;
-    this.name = name;
-    this.minimum = minimum;
-    this.integer = integer;
-    this.maximum = maximum;
     this.kind = ParameterKind.validate(kind);
     registered = true;
     validateBounds(this.name, value, this.minimum, this.maximum, this.integer);
-    this.value = value;
     owner.registerParameter(this);
   }
 
@@ -39,7 +27,7 @@ class Parameter implements Observable {
     if (owner.document != null && owner.document.setNamedParameter(this, next)) return;
     if (next == value) return;
 
-    var previous = value;
+    final previous = value;
     value = next;
     owner.parameterChanged(this, previous);
   }
@@ -76,10 +64,10 @@ class Parameter implements Observable {
       integer:Bool):Void {
     if (!Math.isFinite(candidate) || candidate
       <= minimum) {
-      throw new ParametricError(name + " must be finite and greater than " + '$minimum');
+      throw ParametricError(name + " must be finite and greater than " + '$minimum');
     }
-    if (candidate > maximum) throw new ParametricError(name + " must not exceed " + '$maximum');
-    if (integer && candidate != candidate.toInt()) throw new ParametricError(name + " must be an integer");
+    if (candidate > maximum) throw ParametricError(name + " must not exceed " + '$maximum');
+    if (integer && candidate != candidate.toInt()) throw ParametricError(name + " must be an integer");
   }
 
   private function validate(candidate:Float):Void {
@@ -87,6 +75,6 @@ class Parameter implements Observable {
   }
 
   private function ensureRegistered():Void {
-    if (!registered) throw new ParametricError("feature parameter is no longer active: " + name);
+    if (!registered) throw ParametricError("feature parameter is no longer active: " + name);
   }
 }

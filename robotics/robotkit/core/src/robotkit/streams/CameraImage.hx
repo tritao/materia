@@ -11,17 +11,13 @@ import std.bytes.Bytes;
 class CameraImage {
   static inline final MAX_BYTES:Int = 67108864;
 
-  public final width:Int;
-  public final height:Int;
   /** One of `rgb8`, `depth32f` (little-endian metres), or `jpeg`. */
   public final encoding:String;
   final pixelBytes:Bytes;
 
-  public function new(width:Int, height:Int, encoding:String, bytes:Bytes) {
+  public function new(public final width:Int, public final height:Int, encoding:String, bytes:Bytes) {
     if (bytes == null) throw "Camera image requires positive dimensions, an encoding, and pixel bytes";
     validateBytes(width, height, encoding, bytes.length);
-    this.width = width;
-    this.height = height;
     this.encoding = encoding;
     pixelBytes = copyOf(bytes);
   }
@@ -32,7 +28,7 @@ class CameraImage {
       || encoding == null) {
       throw "Camera image requires positive dimensions, an encoding, and pixel bytes";
     }
-    var bytesPerPixel = bytesPerPixelFor(encoding);
+    final bytesPerPixel = bytesPerPixelFor(encoding);
     if (byteLength == 0 || byteLength > MAX_BYTES) throw "Camera image byte length is outside the supported range";
     if (bytesPerPixel != 0 && (width > (MAX_BYTES / bytesPerPixel / height).toInt() || byteLength
       != width * height * bytesPerPixel)) {
@@ -67,7 +63,7 @@ class CameraImage {
   }
 
   static function copyOf(source:Bytes):Bytes {
-    var result = Bytes.alloc(source.length);
+    final result = Bytes.alloc(source.length);
     result.blit(0, source, 0, source.length);
     return result;
   }

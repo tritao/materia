@@ -26,16 +26,6 @@ private typedef JointAxis = {
 }
 
 private class JointDrag {
-  public final base:RecipeDocument;
-  public final joint:JointControl;
-  public final camera:PerspectiveCamera;
-  public final width:Float;
-  public final height:Float;
-  public final x:Float;
-  public final y:Float;
-  public final axis:JointAxis;
-  public final start:Float;
-  public final center:Array<Float>;
   public var pointerDelta:Float = 0.0;
   public var step:Float = 0.0;
   public var input:String = "";
@@ -43,18 +33,10 @@ private class JointDrag {
   public var dx:Float = 0.0;
   public var dy:Float = 0.0;
 
-  public function new(base:RecipeDocument, joint:JointControl, camera:PerspectiveCamera, width:Float, height:Float,
-      x:Float, y:Float, axis:JointAxis, start:Float, center:Array<Float>) {
-    this.base = base;
-    this.joint = joint;
-    this.camera = camera;
-    this.width = width;
-    this.height = height;
-    this.x = x;
-    this.y = y;
-    this.axis = axis;
-    this.start = start;
-    this.center = center;
+  public function new(public final base:RecipeDocument, public final joint:JointControl,
+      public final camera:PerspectiveCamera, public final width:Float, public final height:Float,
+      public final x:Float, public final y:Float, public final axis:JointAxis, public final start:Float,
+      public final center:Array<Float>) {
     value = joint.value;
   }
 }
@@ -67,19 +49,13 @@ class JointHandles implements std.Disposable {
   static inline final arrowPixels = 90.0;
   static inline final ringPixels = 68.0;
 
-  final session:ProjectDocumentSession;
-  final project:RecipeProject;
-  final preview:(Null<PlacementPreview>) -> Void;
-  final surface = new DrawingSurface();
+  final surface = DrawingSurface();
   var drag:Null<JointDrag>;
   /** Painting asks for the axis every frame, and reading it copies the published definition. */
   var cached:Null<{view:RecipeProjection, joint:String, axis:Null<JointAxis>}>;
 
-  public function new(session:ProjectDocumentSession, project:RecipeProject, preview:(Null<PlacementPreview>) -> Void) {
-    this.session = session;
-    this.project = project;
-    this.preview = preview;
-  }
+  public function new(final session:ProjectDocumentSession, final project:RecipeProject,
+      final preview:(Null<PlacementPreview>) -> Void) {}
 
   public function dragging():Bool return drag != null;
 
@@ -116,7 +92,7 @@ class JointHandles implements std.Disposable {
       if (owner.id == component.definition) {
         for (connector in owner.connectors) {
           if (connector.name == published.parentConnector) {
-            final frame = AssemblyFrames.compose(new AssemblyState(definition,
+            final frame = AssemblyFrames.compose(AssemblyState(definition,
               view.state()).worldPose(published.parent),
               connector.frame);
             final z = AssemblyFrames.transformVector(frame, 0, 0, 1);
@@ -143,7 +119,8 @@ class JointHandles implements std.Disposable {
       p:Array<Float>):Null<PerspectiveScreenPoint> return camera.project(p[0], p[1], p[2], width, height);
 
   static function pixel(camera:PerspectiveCamera, height:Float, at:Array<Float>):Float {
-    final eye = camera.eyePosition(), back = camera.viewDirection();
+    final eye = camera.eyePosition();
+    final back = camera.viewDirection();
     var depth = 0.0;
     for (i in 0...3) depth += (eye[i] - at[i]) * back[i];
     return camera.pixelSizeAt(camera.orthographic ? camera.distance : depth, height);
@@ -168,7 +145,8 @@ class JointHandles implements std.Disposable {
       if (Math.abs(dot(d, camera.viewDirection())) < 0.08) return points;
       final side = cross(d, Math.abs(d[2]) < 0.9 ? [0.0, 0.0, 1.0] : [1.0, 0.0, 0.0]);
       final length = Math.sqrt(dot(side, side));
-      final u = [for (value in side) value / length], v = cross(d, u);
+      final u = [for (value in side) value / length];
+      final v = cross(d, u);
       for (i in 0...65) {
         final angle = i * Math.PI / 32;
         add([for (k in 0...3) anchor[k]
@@ -179,9 +157,11 @@ class JointHandles implements std.Disposable {
   }
 
   static function distance(x:Float, y:Float, a:PerspectiveScreenPoint, b:PerspectiveScreenPoint):Float {
-    final dx = b.x - a.x, dy = b.y - a.y;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
     final t = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / Math.max(0.00001, dx * dx + dy * dy)));
-    final u = x - a.x - t * dx, v = y - a.y - t * dy;
+    final u = x - a.x - t * dx;
+    final v = y - a.y - t * dy;
     return Math.sqrt(u * u + v * v);
   }
 
@@ -204,7 +184,8 @@ class JointHandles implements std.Disposable {
     final hit = [for (i in 0...3) offset[i] + toward[i] * t];
     final side = cross(d, Math.abs(d[2]) < 0.9 ? [0.0, 0.0, 1.0] : [1.0, 0.0, 0.0]);
     final length = Math.sqrt(dot(side, side));
-    final u = [for (value in side) value / length], v = cross(d, u);
+    final u = [for (value in side) value / length];
+    final v = cross(d, u);
     return Math.atan2(dot(hit, v), dot(hit, u)) * 180 / Math.PI;
   }
 
@@ -223,7 +204,7 @@ class JointHandles implements std.Disposable {
     if (!hit) return false;
     final start = coordinate(joint, axis, center, camera, width, height, x, y);
     if (start == null) return false;
-    drag = new JointDrag(project.current.source, joint, camera, width, height, x, y, axis, start, center);
+    drag = JointDrag(project.current.source, joint, camera, width, height, x, y, axis, start, center);
     return true;
   }
 
@@ -335,13 +316,13 @@ class JointHandles implements std.Disposable {
     final points = outline(joint, axis, center, camera, width, height);
     if (points.length < 2) return;
     final color = Color.rgba(0.9, 0.45, 0.05, 1);
-    final path = new PathBuilder();
+    final path = PathBuilder();
     path.moveTo(points[0].x, points[0].y);
     for (i in 1...points.length) path.lineTo(points[i].x, points[i].y);
     canvas.strokeTransient(path.build(), color, active == null ? 3 : 5);
     if (joint.prismatic) {
       for (end in points)
-        canvas.fillRoundedRect(new haxeon.ui.Rect(end.x - 5, end.y - 5, 10, 10), 5, color);
+        canvas.fillRoundedRect(haxeon.ui.Rect(end.x - 5, end.y - 5, 10, 10), 5, color);
     }
     final anchor = screen(camera, width, height, onLine(axis, center));
     if (anchor == null) return;
@@ -352,7 +333,7 @@ class JointHandles implements std.Disposable {
       + (joint.upper == null ? "…" : "" + joint.upper) + "]";
     final x = Math.max(105, Math.min(width - 105, anchor.x));
     final y = Math.max(20, Math.min(height - 20, anchor.y + 86));
-    canvas.fillRoundedRect(new haxeon.ui.Rect(x - 102, y - 13, 204, 26), 6, Color.rgba(0.07, 0.12, 0.21, 1));
+    canvas.fillRoundedRect(haxeon.ui.Rect(x - 102, y - 13, 204, 26), 6, Color.rgba(0.07, 0.12, 0.21, 1));
     surface.label(canvas, fonts, amount + unit + range, x, y, 198, Color.rgba(1, 1, 1, 1), 13);
   }
 

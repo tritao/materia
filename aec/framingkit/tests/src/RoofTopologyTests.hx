@@ -229,7 +229,7 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
     Expect.that(o.width() > 0 && o.depth() > 0);
   }
   // Verify existing cassette opening framing stays completely intact.
-  final frame = new ResolvedFraming(lightPlan.building);
+  final frame = ResolvedFraming(lightPlan.building);
   Expect.that(frame.cassettes.exists(u -> u.cuts.length > 0));
 
   // Circular service penetration + gable dormer on a multi-opening roof
@@ -249,9 +249,9 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
     .unwrap().building.roofs[0];
   final mg = RoofTopology.from(mixed);
   Expect.equal(mg.openings.length, 3);
-  final skylight = mg.openings.find(o -> o.id == "s1") ?? throw new Exception("Missing skylight");
-  final flue = mg.openings.find(o -> o.id == "p1") ?? throw new Exception("Missing penetration");
-  final dormer = mg.openings.find(o -> o.id == "d1") ?? throw new Exception("Missing dormer");
+  final skylight = mg.openings.find(o -> o.id == "s1") ?? throw Exception("Missing skylight");
+  final flue = mg.openings.find(o -> o.id == "p1") ?? throw Exception("Missing penetration");
+  final dormer = mg.openings.find(o -> o.id == "d1") ?? throw Exception("Missing dormer");
   Expect.equal(skylight.kind, Skylight);
   Expect.equal(flue.kind, Penetration);
   Expect.that(flue.round);
@@ -274,7 +274,8 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
     .unwrap().building.roofs[0];
   final mg2 = RoofTopology.from(moved);
   for (i in 0...mg.faces.length) {
-    final a = mg.faces[i], b = mg2.faces[i];
+    final a = mg.faces[i];
+    final b = mg2.faces[i];
     Expect.equal(a.origin, b.origin);
     Expect.equal(a.x, b.x);
     Expect.equal(a.y, b.y);

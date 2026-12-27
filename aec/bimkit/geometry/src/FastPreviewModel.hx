@@ -62,8 +62,8 @@ struct FastPreviewStats {
  * buffers) with zero lingering native CadKit handles.
  */
 class FastPreviewCache {
-  final elements = new Map<String, PreviewMeshEntry>();
-  final openingBuckets = new Map<String, Map<String, PreviewMeshEntry>>();
+  final elements = Map<String, PreviewMeshEntry>();
+  final openingBuckets = Map<String, Map<String, PreviewMeshEntry>>();
   final blueprints:Map<String, FastPreviewMesh>;
   final ownsBlueprints:Bool;
 
@@ -72,11 +72,11 @@ class FastPreviewCache {
 
   public function new(?sharedBlueprints:Map<String, FastPreviewMesh>) {
     this.ownsBlueprints = sharedBlueprints == null;
-    this.blueprints = sharedBlueprints ?? new Map<String, FastPreviewMesh>();
+    this.blueprints = sharedBlueprints ?? Map<String, FastPreviewMesh>();
   }
 
   /** Create a sibling cache with isolated element IDs that shares this cache's content-hashed blueprint meshes. */
-  public function withSharedBlueprints():FastPreviewCache return new FastPreviewCache(blueprints);
+  public function withSharedBlueprints():FastPreviewCache return FastPreviewCache(blueprints);
 
   public function size():Int {
     var count = 0;
@@ -189,7 +189,7 @@ private class ManifoldGraphBuilder {
   public function new() {}
 
   function pushOp(opcode:Int, target:Int = NO_INPUT, tool:Int = NO_INPUT):CadKit.FeatureOp {
-    final op = new CadKit.FeatureOp();
+    final op = CadKit.FeatureOp();
     op.set_opcode(opcode);
     op.set_flags(0);
     op.set_target(target);
@@ -333,7 +333,7 @@ private class ManifoldGraphBuilder {
     final span = maxRadius * 2.0 + Math.abs(dz) + 200.0;
     final slabZStart = dz >= 0.0 ? 0.0 : -normalThickness;
     final rawSlab = box(-span, -span, slabZStart, span * 2.0, span * 2.0, normalThickness);
-    final normal = new Vector(nx, ny, nz);
+    final normal = Vector(nx, ny, nz);
     final xAxis = canonicalPerpendicularX(normal);
     final tiltedSlab = transform(rawSlab, p0.x, p0.y, p0.z, xAxis, normal);
     return common(prism, tiltedSlab);
@@ -357,7 +357,7 @@ private class ManifoldGraphBuilder {
       }
       final profileLoops:Array<CadKit.FeatureProfileLoop> = [];
       for (count in profileLoopCounts) {
-        final loop = new CadKit.FeatureProfileLoop();
+        final loop = CadKit.FeatureProfileLoop();
         loop.set_vertexCount(count);
         loop.set_reserved(0);
         loop.set_stationZ(0.0);
@@ -392,7 +392,7 @@ private class ManifoldGraphBuilder {
     final py = helper.y - dzy * dot;
     final pz = helper.z - dzz * dot;
     final pLen = Math.sqrt(px * px + py * py + pz * pz);
-    return pLen <= 1e-12 ? Vector.X() : new Vector(px / pLen, py / pLen, pz / pLen);
+    return pLen <= 1e-12 ? Vector.X() : Vector(px / pLen, py / pLen, pz / pLen);
   }
 
   public static function cleanLoop2D(points:Array<Point2D>):Null<Array<Point2D>> {
@@ -447,21 +447,9 @@ class FastPreviewModel {
   public static inline final PART_THRESHOLD = "threshold";
   public static inline final PART_CASING = "casing";
 
-  public final building:Building;
-  public final entries:Map<String, PreviewMeshEntry>;
-  public final openingParts:Map<String, Map<String, PreviewMeshEntry>>;
-  public final orderedIds:Array<String>;
-  public final stats:FastPreviewStats;
-
-  function new(building:Building, entries:Map<String, PreviewMeshEntry>,
-      openingParts:Map<String, Map<String, PreviewMeshEntry>>, orderedIds:Array<String>,
-      stats:FastPreviewStats) {
-    this.building = building;
-    this.entries = entries;
-    this.openingParts = openingParts;
-    this.orderedIds = orderedIds;
-    this.stats = stats;
-  }
+  function new(public final building:Building, public final entries:Map<String, PreviewMeshEntry>,
+      public final openingParts:Map<String, Map<String, PreviewMeshEntry>>, public final orderedIds:Array<String>,
+      public final stats:FastPreviewStats) {}
 
   public function get(id:String):Null<PreviewMeshEntry> return entries.get(id);
 
@@ -480,7 +468,7 @@ class FastPreviewModel {
 
   public function all():Array<PreviewMeshEntry> return [for (id in orderedIds) entries.get(id)]
     .filter(e -> e != null)
-    .map(e -> e ?? throw new Exception("Unreachable null entry"));
+    .map(e -> e ?? throw Exception("Unreachable null entry"));
 
   /**
    * Compile an eligible ADR-006 `Blueprint` (window, door, kitchen cabinet, or lowerable part)
@@ -507,12 +495,12 @@ class FastPreviewModel {
   public static function build(building:Building, ?cache:FastPreviewCache, ?fallbackLive:LiveModel,
       circularSegments:Int = 0, includeOpeningParts:Bool = false,
       ?blueprintCache:CompiledBlueprintCache):FastPreviewModel {
-    final index = new GeometryIndex(building);
-    final entries = new Map<String, PreviewMeshEntry>();
-    final openingParts = new Map<String, Map<String, PreviewMeshEntry>>();
+    final index = GeometryIndex(building);
+    final entries = Map<String, PreviewMeshEntry>();
+    final openingParts = Map<String, Map<String, PreviewMeshEntry>>();
     final orderedIds:Array<String> = [];
-    final activeIds = new Map<String, Bool>();
-    final fallbackIndex = fallbackLive == null ? null : new GeometryIndex(fallbackLive.building);
+    final activeIds = Map<String, Bool>();
+    final fallbackIndex = fallbackLive == null ? null : GeometryIndex(fallbackLive.building);
 
     var manifoldCount = 0;
     var analyticCount = 0;
@@ -659,7 +647,7 @@ class FastPreviewModel {
         buildOrCache(part.id, part.key(), () -> buildPolygonPart(part, circularSegments), null,
           () -> occtPolygonPartFallback(part));
         final origin = part.point(0.0, -part.depth * 0.5);
-        final xDir = new Vector(part.ux(), part.uy(), 0.0);
+        final xDir = Vector(part.ux(), part.uy(), 0.0);
         for (o in part.openings) {
           final ox = origin.x + part.ux() * o.along;
           final oy = origin.y + part.uy() * o.along;
@@ -708,21 +696,21 @@ class FastPreviewModel {
 
     if (cache != null) _ = cache.retainIds(activeIds);
 
-    final stats = new FastPreviewStats(orderedIds.length, manifoldCount, analyticCount, occtFallbackCount,
+    final stats = FastPreviewStats(orderedIds.length, manifoldCount, analyticCount, occtFallbackCount,
       cacheHits, totalTriangles);
-    return new FastPreviewModel(building, entries, openingParts, orderedIds, stats);
+    return FastPreviewModel(building, entries, openingParts, orderedIds, stats);
   }
 
   static function makeEntry(id:String, out:MeshExecOutput, backend:PreviewBackend,
       contentKey:String):PreviewMeshEntry {
-    return new PreviewMeshEntry(id, out.mesh, out.bounds, out.volume, out.triangleCount, out.watertight,
+    return PreviewMeshEntry(id, out.mesh, out.bounds, out.volume, out.triangleCount, out.watertight,
       backend, contentKey);
   }
 
   static function executeAnalyticBox(ox:Float, oy:Float, oz:Float,
       sx:Float, sy:Float, sz:Float):Result<MeshExecOutput, String> {
     if (!(sx > 0.0 && sy > 0.0 && sz > 0.0)) return Err("Non-positive box size");
-    final g = new ManifoldGraphBuilder();
+    final g = ManifoldGraphBuilder();
     final idx = g.box(ox, oy, oz, sx, sy, sz);
     return g.execute(idx, 0);
   }
@@ -744,7 +732,7 @@ class FastPreviewModel {
     final height = level.clearHeight * 1.0;
     if (!(span > 0.0 && thickness > 0.0 && height > 0.0)) return Err('Invalid wall dimensions for ${w.id}');
 
-    final g = new ManifoldGraphBuilder();
+    final g = ManifoldGraphBuilder();
     // Fast path: plain axis-aligned wall without openings or roof head.
     if (w.openings.length == 0 && head == null) {
       final sx = w.vertical ? thickness : span;
@@ -801,8 +789,8 @@ class FastPreviewModel {
       var combined = -1;
       for (face in patches.faces) {
         final pts = [for (p in face) wall.vertical
-          ? new Vector(p.y - wall.bottom(), wall.right() - p.x, p.z - elevation)
-          : new Vector(p.x - wall.left(), p.y - wall.bottom(), p.z - elevation)];
+          ? Vector(p.y - wall.bottom(), wall.right() - p.x, p.z - elevation)
+          : Vector(p.x - wall.left(), p.y - wall.bottom(), p.z - elevation)];
         final solid = g.verticalPanel(pts, -drop);
         if (solid < 0) return -1;
         combined = combined < 0 ? solid : g.fuse(combined, solid);
@@ -826,7 +814,7 @@ class FastPreviewModel {
       }
       if (lengthwise) {
         // Plane.XZ() has xDir = +X, zDir = -Y; extruding along +Y means height = -thickness.
-        return g.extrude(0.0, 0.0, 0.0, Vector.X(), new Vector(0.0, -1.0, 0.0), -wall.assembly.thickness * 1.0, pts);
+        return g.extrude(0.0, 0.0, 0.0, Vector.X(), Vector(0.0, -1.0, 0.0), -wall.assembly.thickness * 1.0, pts);
       }
       // Plane.YZ() has xDir = +Y, zDir = +X; extruding along +X means height = +span.
       return g.extrude(0.0, 0.0, 0.0, Vector.Y(), Vector.X(), wall.span(), pts);
@@ -847,7 +835,7 @@ class FastPreviewModel {
   static function buildSlab(panel:Slab, elevation:Int, circularSegments:Int):Result<MeshExecOutput, String> {
     final s = panel.part;
     final baseZ = (elevation - panel.thickness) * 1.0;
-    final g = new ManifoldGraphBuilder();
+    final g = ManifoldGraphBuilder();
     var current = g.box(s.x * 1.0, s.y * 1.0, baseZ, s.width * 1.0, s.depth * 1.0, panel.thickness * 1.0);
     for (p in panel.pockets) {
       if (p.width <= 0.0 || p.depth <= 0.0 || p.drop <= 0.0) continue;
@@ -859,18 +847,18 @@ class FastPreviewModel {
 
   static function buildConcrete(parts:Array<ConcreteBox>, strip:Null<StripFoundation>,
       circularSegments:Int):Result<MeshExecOutput, String> {
-    final g = new ManifoldGraphBuilder();
+    final g = ManifoldGraphBuilder();
     if (strip != null) {
       for (pour in strip.pours) {
         final dz = strip.top - pour.base;
-        final pts = [for (p in pour.path) new Vector(p.x, p.y, pour.base)];
+        final pts = [for (p in pour.path) Vector(p.x, p.y, pour.base)];
         if (g.verticalPanel(pts, dz) < 0) return Err("Failed lowering strip pour");
       }
     }
     for (p in parts) {
       final dz = p.top - p.bottom;
       if (p.path != null) {
-        final pts = [for (v in p.path) new Vector(v.x, v.y, p.bottom)];
+        final pts = [for (v in p.path) Vector(v.x, v.y, p.bottom)];
         if (g.verticalPanel(pts, dz) < 0) return Err("Failed lowering polygon concrete part");
       } else {
         final sx = p.east - p.west;
@@ -922,7 +910,7 @@ class FastPreviewModel {
   }
 
   static function buildStair(s:Stair, group:String, circularSegments:Int):Result<MeshExecOutput, String> {
-    final g = new ManifoldGraphBuilder();
+    final g = ManifoldGraphBuilder();
     for (p in s.pieces) {
       if (s.group(p) != group) continue;
       final depth = p.high - p.low;
@@ -937,7 +925,7 @@ class FastPreviewModel {
           return Err('Failed lowering vertical stair piece in ${s.spec.id}');
       } else {
         final pts = [for (v in p.path) {x: v.u - s.spec.x, y: v.z}];
-        if (g.extrude(s.spec.x * 1.0, p.high, s.bottom * 1.0, Vector.X(), new Vector(0.0, -1.0, 0.0), depth, pts) < 0)
+        if (g.extrude(s.spec.x * 1.0, p.high, s.bottom * 1.0, Vector.X(), Vector(0.0, -1.0, 0.0), depth, pts) < 0)
           return Err('Failed lowering sloped stair piece in ${s.spec.id}');
       }
     }
@@ -945,13 +933,13 @@ class FastPreviewModel {
   }
 
   static function buildRoof(r:Roof, circularSegments:Int):Result<MeshExecOutput, String> {
-    final g = new ManifoldGraphBuilder();
+    final g = ManifoldGraphBuilder();
     var solid = -1;
     if (r.panels != null || r.spec.form == "hip") {
       for (face in r.surface.faces) {
         final pts = [for (index in face) {
           final p = r.surface.vertices[index];
-          new Vector(p.x, p.y, p.z);
+          Vector(p.x, p.y, p.z);
         }];
         final panel = g.verticalPanel(pts, r.spec.thickness * 1.0);
         if (panel < 0) return Err('Failed lowering roof panel for ${r.spec.id}');
@@ -964,7 +952,7 @@ class FastPreviewModel {
       if (r.alongX()) {
         solid = g.extrude(r.west, r.south, r.low, Vector.Y(), Vector.X(), r.east - r.west, pts);
       } else {
-        solid = g.extrude(r.west, r.north, r.low, Vector.X(), new Vector(0.0, -1.0, 0.0), r.north - r.south, pts);
+        solid = g.extrude(r.west, r.north, r.low, Vector.X(), Vector(0.0, -1.0, 0.0), r.north - r.south, pts);
       }
     }
     if (solid < 0) return Err('Failed lowering roof ${r.spec.id}');
@@ -984,16 +972,16 @@ class FastPreviewModel {
   }
 
   static function buildRoofTrim(r:Roof, part:RoofTrim, circularSegments:Int):Result<MeshExecOutput, String> {
-    final g = new ManifoldGraphBuilder();
+    final g = ManifoldGraphBuilder();
     for (face in part.panels.faces) {
-      final pts = [for (p in face) new Vector(p.x, p.y, p.z)];
+      final pts = [for (p in face) Vector(p.x, p.y, p.z)];
       if (g.verticalPanel(pts, part.height) < 0) return Err('Failed lowering roof trim panel ${part.id}');
     }
     for (s in part.sleeves) {
       final delta = (Math.abs(s.dx) * s.width + Math.abs(s.dy) * s.depth) * 0.5;
       final margin = delta == 0.0 ? 0.0 : delta + 1.0;
       function sleevePanel(w:Float, d:Float, base:Float, h:Float):Int {
-        function pt(u:Float, v:Float):Vector return new Vector(s.x + u, s.y + v, base + u * s.dx + v * s.dy);
+        function pt(u:Float, v:Float):Vector return Vector(s.x + u, s.y + v, base + u * s.dx + v * s.dy);
         return g.verticalPanel([pt(-w, -d), pt(w, -d), pt(w, d), pt(-w, d)], h);
       }
       var solid = s.round
@@ -1019,8 +1007,8 @@ class FastPreviewModel {
       final upper = w.top.faces[0];
       var span = 1.0;
       for (i in 0...lower.length) span = Math.max(span, upper[i].z - lower[i].z + 1.0);
-      final a = g.verticalPanel([for (p in lower) new Vector(p.x, p.y, p.z)], span);
-      final b = g.verticalPanel([for (p in upper) new Vector(p.x, p.y, p.z)], -span);
+      final a = g.verticalPanel([for (p in lower) Vector(p.x, p.y, p.z)], span);
+      final b = g.verticalPanel([for (p in upper) Vector(p.x, p.y, p.z)], -span);
       if (a < 0 || b < 0) return Err('Failed lowering roof wedge ${part.id}');
       _ = g.common(a, b);
     }
@@ -1030,7 +1018,7 @@ class FastPreviewModel {
       final op = if (board.vertical) {
         g.extrude(board.start, r.south, r.low, Vector.Y(), Vector.X(), d, pts);
       } else {
-        g.extrude(r.west, board.end, r.low, Vector.X(), new Vector(0.0, -1.0, 0.0), d, pts);
+        g.extrude(r.west, board.end, r.low, Vector.X(), Vector(0.0, -1.0, 0.0), d, pts);
       };
       if (op < 0) return Err('Failed lowering roof prism ${part.id}');
     }
@@ -1038,9 +1026,9 @@ class FastPreviewModel {
   }
 
   static function buildPolygonPart(part:PolygonPart, circularSegments:Int):Result<MeshExecOutput, String> {
-    final g = new ManifoldGraphBuilder();
+    final g = ManifoldGraphBuilder();
     if (part.floor) {
-      final pts = [for (p in part.path) new Vector(p.x, p.y, part.bottom + part.rise(p.x, p.y))];
+      final pts = [for (p in part.path) Vector(p.x, p.y, part.bottom + part.rise(p.x, p.y))];
       final body = g.verticalPanel(pts, part.height);
       if (body < 0) return Err('Failed lowering polygon floor ${part.id}');
       return g.execute(body, circularSegments);
@@ -1052,7 +1040,7 @@ class FastPreviewModel {
       wallOp = appendOpeningCut(g, wallOp, o, o.along * 1.0, part.depth);
     }
     final origin = part.point(0.0, -part.depth * 0.5);
-    final placed = g.transform(wallOp, origin.x, origin.y, part.bottom, new Vector(part.ux(), part.uy(), 0.0),
+    final placed = g.transform(wallOp, origin.x, origin.y, part.bottom, Vector(part.ux(), part.uy(), 0.0),
       Vector.Z());
     return g.execute(placed, circularSegments);
   }
@@ -1092,7 +1080,7 @@ class FastPreviewModel {
     };
     if (features == null || features.length == 0) return;
 
-    final buckets = new Map<String, PreviewMeshEntry>();
+    final buckets = Map<String, PreviewMeshEntry>();
     for (bucketIdx in 0...5) {
       final bucketName = bucketNameFor(bucketIdx);
       if (buildBlueprintPlaced(bp, ox, oy, oz, xDir, circularSegments, bucketIdx) is Ok(out)) {
@@ -1173,10 +1161,10 @@ class FastPreviewModel {
     };
     if (features.length == 0) return Err('Blueprint "${blueprint.componentId}" has no features');
 
-    final g = new ManifoldGraphBuilder();
-    final idToOp = new Map<String, Int>();
-    final consumed = new Map<Int, Bool>();
-    final opLabels = new Map<Int, String>();
+    final g = ManifoldGraphBuilder();
+    final idToOp = Map<String, Int>();
+    final consumed = Map<Int, Bool>();
+    final opLabels = Map<Int, String>();
     var lastOp = -1;
 
     for (i in 0...features.length) {
@@ -1336,7 +1324,7 @@ class FastPreviewModel {
 
   static function occtElementFallback(buildElem:(Document,
     cadkit.parametric.Element) -> cadkit.parametric.Element):Result<MeshExecOutput, String> {
-    final cad = new Document(null, false);
+    final cad = Document(null, false);
     defer cad.close();
     try {
       final project = CadProjection.createProject(cad, "preview");
@@ -1384,7 +1372,7 @@ class FastPreviewModel {
     };
     defer shape.close();
     try {
-      final loc = new cadkit.modeling.Plane(new Vector(ox, oy, oz), xDir, Vector.Z()).location();
+      final loc = cadkit.modeling.Plane(Vector(ox, oy, oz), xDir, Vector.Z()).location();
       final placed = loc.apply(shape);
       defer placed.close();
       final mesh = placed.tessellate(0.5, 0.75);

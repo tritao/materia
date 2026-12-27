@@ -5,19 +5,14 @@ import machinekit.component.MachineComponent;
 
 /** Gripper jaws with `strokeMm` of travel, opened and closed through two ports. */
 class GripFacet implements ComponentFacet {
-  public final strokeMm:Float;
   /** Grip force in N, when known. */
   public final forceN:Null<Float>;
-  public final openPort:String;
-  public final closePort:String;
   /** Joint-switch id within the assembly that owns this gripper. */
   public final graspSensor:String;
   /** Connector at the centre of the finger working zone. */
   public final contactConnector:String;
   /** Assumed blank-width range for which the physical jaw travel can close. */
   public final minimumPartWidthMm:Float;
-  public final nominalPartWidthMm:Float;
-  public final maximumPartWidthMm:Float;
   /** Usable finger length measured from the TCP toward the tool flange. */
   public final fingerLengthMm:Float;
   /** Assumed sliding friction coefficient of the replaceable finger pads. */
@@ -29,29 +24,24 @@ class GripFacet implements ComponentFacet {
   /** Contact members in the containing gripper assembly, declared by its design. */
   public final padMembers:Array<String>;
 
-  public function new(strokeMm:Float,
+  public function new(public final strokeMm:Float,
       forceN:Null<Float>,
-      openPort:String,
-      closePort:String,
+      public final openPort:String,
+      public final closePort:String,
       graspSensor:String,
       contactConnector:String,
       minimumPartWidthMm:Float,
-      nominalPartWidthMm:Float,
-      maximumPartWidthMm:Float,
+      public final nominalPartWidthMm:Float,
+      public final maximumPartWidthMm:Float,
       fingerLengthMm:Float,
       fingerPadFrictionCoefficient:Float,
       fingerPadTorsionalFrictionMm:Float,
       padMembers:Array<String>,
       supportStep:Bool = false) {
-    this.strokeMm = strokeMm;
     this.forceN = forceN;
-    this.openPort = openPort;
-    this.closePort = closePort;
     this.graspSensor = graspSensor;
     this.contactConnector = contactConnector;
     this.minimumPartWidthMm = minimumPartWidthMm;
-    this.nominalPartWidthMm = nominalPartWidthMm;
-    this.maximumPartWidthMm = maximumPartWidthMm;
     this.fingerLengthMm = fingerLengthMm;
     this.fingerPadFrictionCoefficient = fingerPadFrictionCoefficient;
     this.fingerPadTorsionalFrictionMm = fingerPadTorsionalFrictionMm;

@@ -49,30 +49,31 @@ class MoldPlayback {
   public static function frames(p:CastingMoldPlan,
       review:CastingMoldReview, memberIds:Array<String>):Array<MoldPlaybackFrame> {
     if (review.fingerprint != CastingMoldPlanner.fingerprint(p)) throw "Stale playback review";
-    var ids = memberIds.copy();
+    final ids = memberIds.copy();
     std.Comparison.sort(ids);
-    var groups = new Map<String, Array<String>>();
+    final groups = Map<String, Array<String>>();
     for (group in review.permanentGroups.concat(review.assemblyGroups)) {
       if (groups.exists(group.id)) throw "Duplicate playback group";
       groups.set(group.id, group.members.copy());
     }
     // Assembly steps already name their leaf parts, so an assembly-only group may never reach expand().
     // Validate the complete group graph before playback, including groups absent from demolding steps.
-    var checkedGroups = new Map<String, Bool>();
+    final checkedGroups = Map<String, Bool>();
     function validateGroup(id:String, path:Array<String>):Void {
       if (path.contains(id)) throw "Cyclic playback group: " + path.concat([id]).join(" -> ");
       if (checkedGroups.exists(id)) return;
-      var members = groups.get(id);
+      final members = groups.get(id);
       if (members == null) return;
       for (child in members) validateGroup(child, path.concat([id]));
       checkedGroups.set(id, true);
     }
     for (id in groups.keys()) validateGroup(id, []);
-    var hardware = [for (h in p.hardware) h.id];
+    final hardware = [for (h in p.hardware) h.id];
     function expand(id:String, path:Array<String>):Array<String> {
       if (path.contains(id)) throw "Cyclic playback group: " + path.concat([id]).join(" -> ");
       if (id == "cured-casting") return [id];
-      var group = groups.get(id), out:Array<String> = [];
+      final group = groups.get(id);
+      final out:Array<String> = [];
       if (group != null) {
         for (child in group) {
           for (part in expand(child, path.concat([id]))) {
@@ -88,14 +89,15 @@ class MoldPlayback {
       std.Comparison.sort(out);
       return out;
     }
-    var visible = new Map<String, Bool>(), result:Array<MoldPlaybackFrame> = [];
+    final visible = Map<String, Bool>();
+    final result:Array<MoldPlaybackFrame> = [];
     var pose = F.identity();
     function snapshot(phase:MoldPlaybackPhase,
         step:String,
         action:MoldPlaybackAction,
         active:Array<String>,
         status:ToolingCheckStatus):Void {
-      var present = [for (id in visible.keys()) id];
+      final present = [for (id in visible.keys()) id];
       std.Comparison.sort(present);
       active = active.copy();
       std.Comparison.sort(active);
@@ -110,15 +112,15 @@ class MoldPlayback {
       });
     }
     for (step in review.assemblyPlan.steps) {
-      var active = step.memberIds.copy();
+      final active = step.memberIds.copy();
       for (part in active) {
         if (!ids.contains(part)) throw "Unknown playback member: " + part;
         if (visible.exists(part)) throw "Assembly playback installs a member twice: " + part;
         visible.set(part, true);
       }
-      var checked = step.evidence.kind
+      final checked = step.evidence.kind
         == materia.tooling.casting.MoldAssemblyPlanner.MoldAssemblyEvidenceKind.CheckedSweep;
-      var action = active.length
+      final action = active.length
         == 0 ? MoldPlaybackAction.Confirm : checked ? MoldPlaybackAction.Install : MoldPlaybackAction.FitLooseHardware;
       snapshot(MoldPlaybackPhase.Assembly,
         step.id,
@@ -134,7 +136,7 @@ class MoldPlayback {
     for (anchor in CastingMoldCad.anchorComponents(p)) visible.remove(anchor.id);
     visible.set("cured-casting", true);
     for (step in review.demoldingSteps) {
-      var active:Array<String> = [];
+      final active:Array<String> = [];
       for (id in step.memberIds) {
         for (part in expand(id, [])) {
           if (!active.contains(part)) active.push(part);
@@ -142,9 +144,10 @@ class MoldPlayback {
       }
       if (step.kind == DemoldingStepKind.FlipToService) pose = F.compose(pose, p.handling.moldToService);
       else if (step.kind == DemoldingStepKind.Withdraw && active.contains("cured-casting")) {
-        var motion = review.demoldingMotions.filter(m -> m.id == "cured-casting");
+        final motion = review.demoldingMotions.filter(m -> m.id == "cured-casting");
         if (motion.length != 1) throw "Missing cured-casting playback motion";
-        var v = motion[0], travel = review.demolding.travelMm;
+        final v = motion[0];
+        final travel = review.demolding.travelMm;
         pose = F.translation(v.x * travel, v.y * travel, v.z * travel);
       } else if (step.kind != DemoldingStepKind.ReleaseEPSBonds) {
         for (id in active) {
@@ -152,7 +155,7 @@ class MoldPlayback {
           visible.remove(id);
         }
       }
-      var action:MoldPlaybackAction = switch (step.kind) {
+      final action:MoldPlaybackAction = switch (step.kind) {
         case DemoldingStepKind.ReleaseHardware:
           MoldPlaybackAction.ReleaseLooseHardware;
         case DemoldingStepKind.Withdraw:
@@ -172,13 +175,13 @@ class MoldPlayback {
   }
 
   static function cured(p:CastingMoldPlan, pose:AssemblyFrame):Part {
-    var owned:Array<Part> = [];
+    final owned:Array<Part> = [];
     return Solids.building(owned, parts -> {
       parts.push(CastingMoldCad.source(p));
       for (i in p.document.input.inserts) parts.push(CastingMoldCad.steel(p, i.id));
-      var body = Solids.union(parts);
+      final body = Solids.union(parts);
       parts.push(body);
-      var world = PosedParts.moved(body, pose);
+      final world = PosedParts.moved(body, pose);
       body.close();
       return world;
     });
@@ -215,22 +218,27 @@ class MoldPlayback {
 
   public static function write(p:CastingMoldPlan, review:CastingMoldReview, dir:String):Array<MoldPlaybackFrame> {
     if (review.fingerprint != CastingMoldPlanner.fingerprint(p)) throw "Stale playback review";
-    var assembly = CastingMoldCad.assembly(p), members = assembly.components(), poses = assembly.solvedPoses();
-    var sequence = frames(p, review, [for (m in members) m.id]), cache = new Map<String, SceneArtifactPart>();
-    var posed = new PosedParts();
+    final assembly = CastingMoldCad.assembly(p);
+    final members = assembly.components();
+    final poses = assembly.solvedPoses();
+    final sequence = frames(p, review, [for (m in members) m.id]);
+    final cache = Map<String, SceneArtifactPart>();
+    final posed = PosedParts();
     defer posed.close();
     for (m in members) {
-      var pose = poses.get(m.id);
+      final pose = poses.get(m.id);
       if (pose == null) throw 'Missing solved pose for "${m.id}"';
-      var world = posed.posed(m.component, pose);
+      final world = posed.posed(m.component, pose);
       cache.set(m.id, AssemblyPreview.part(m.id, m.component.designation, world, m.component.materialId));
     }
-    var liftedEPS = [for (core in p.cores) if (core.support.breakoutAfterLift)
+    final liftedEPS = [for (core in p.cores) if (core.support.breakoutAfterLift)
       for (id in materia.tooling.casting.MoldCores.assemblyMembers(core)) id];
-    var castCache = new Map<String, SceneArtifactPart>(), folder = dir + "/sequence";
+    final castCache = Map<String, SceneArtifactPart>();
+    final folder = dir + "/sequence";
     ToolingFiles.directory(folder);
-    var records:Array<{file:String, frame:MoldPlaybackFrame}> = [], index = 0;
-    var instructions = [
+    final records:Array<{file:String, frame:MoldPlaybackFrame}> = [];
+    var index = 0;
+    final instructions = [
       "# Assembly and demolding playback",
       "",
       "Visual-only snapshots of checked orders. Collision proxies/dynamics are disabled; exact collision and removal evidence is in review.json. These scenes do not simulate glue release, EPS breakup, handling or flip trajectories.",
@@ -238,21 +246,22 @@ class MoldPlayback {
       ""
     ];
     for (frame in sequence) {
-      var parts:Array<SceneArtifactPart> = [];
+      final parts:Array<SceneArtifactPart> = [];
       for (id in frame.visibleMemberIds) {
         if (id != "cured-casting") {
-          var cached = cache.get(id);
+          final cached = cache.get(id);
           if (cached != null) parts.push(cached);
           continue;
         }
-        var key = ToolingCodec.canonical(frame.castingPose), part = castCache.get(key);
+        final key = ToolingCodec.canonical(frame.castingPose);
+        var part = castCache.get(key);
         if (part == null) {
-          var center = p.handling.centerOfMassMoldMm;
-          var worldCenter = F.transformPoint(frame.castingPose, center.x, center.y, center.z);
-          var mass = new machinekit.component.MassProperties(p.handling.castingMassKg,
-            new cadkit.modeling.Vector(worldCenter.x, worldCenter.y, worldCenter.z),
+          final center = p.handling.centerOfMassMoldMm;
+          final worldCenter = F.transformPoint(frame.castingPose, center.x, center.y, center.z);
+          final mass = machinekit.component.MassProperties(p.handling.castingMassKg,
+            cadkit.modeling.Vector(worldCenter.x, worldCenter.y, worldCenter.z),
             machinekit.component.MassProperties.MassSource.Declared);
-          var basePart = AssemblyPreview.part(id,
+          final basePart = AssemblyPreview.part(id,
             "Cured casting and embedded steel",
             cured(p, frame.castingPose),
             "mineral-cast",
@@ -292,7 +301,7 @@ class MoldPlayback {
         }
         parts.push(part);
       }
-      var filename = (frame.phase:String) + "-" + '${++index}'.padStart(3, "0") + ".mtrg";
+      final filename = (frame.phase:String) + "-" + '${++index}'.padStart(3, "0") + ".mtrg";
       FileAccess.write(folder + "/" + filename,
         SceneArtifact.encode(scene(parts, "playback-" + index, frame, liftedEPS)));
       records.push({file: "sequence/" + filename, frame: frame});

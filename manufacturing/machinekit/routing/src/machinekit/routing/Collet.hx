@@ -18,7 +18,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed catalogue-class ER32 collet. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class Collet extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("diameter", 33),
     P.length("length", 40),
@@ -32,7 +32,7 @@ class Collet extends AssumedCatalogComponent {
     addConnector("tool", Axis, AssemblyFrames.axial(0, 0, 0));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.routing.collet", inputs(), v -> new Collet(v))
+    return recipe.get(() -> ComponentType("machinekit.routing.collet", inputs(), v -> Collet(v))
       .numbered(v -> 'COLLET-ASSUMED-ER32-${Dimension.format(v.number("toolDiameter"))}MM').procured(_ -> Buy(null,
       null, null)).requiringInputs([
         "diameter",
@@ -47,13 +47,16 @@ class Collet extends AssumedCatalogComponent {
    */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     if (detail == Envelope) return envelope(b);
-    var r = n("diameter") / 2, l = n("length"), bore = n("toolDiameter") / 2;
-    var body = b.label(new Outline(bore, 0).line(0.9 * r, 0).line(r, 0.22 * l).line(0.62 * r, l).line(bore, l)
+    final r = n("diameter") / 2;
+    final l = n("length");
+    final bore = n("toolDiameter") / 2;
+    final body = b.label(Outline(bore, 0).line(0.9 * r, 0).line(r, 0.22 * l).line(0.62 * r, l).line(bore, l)
       .close("bore").turned(b), "Collet");
-    var slots:Array<Feature> = [for (i in 0...8) {
-      var angle = Math.PI * i / 4, front = i % 2 == 0;
+    final slots:Array<Feature> = [for (i in 0...8) {
+      final angle = Math.PI * i / 4;
+      final front = i % 2 == 0;
       b.label(b.place(b.boxBetween(-0.5, 0.5, 0, r + 1, 0, 0.75 * l), 0, 0, front ? -0.01 : 0.25 * l + 0.01,
-        new Vector(Math.cos(angle), Math.sin(angle), 0), Vector.Z()), 'Slot ${i + 1}');
+        Vector(Math.cos(angle), Math.sin(angle), 0), Vector.Z()), 'Slot ${i + 1}');
     }];
     return b.label(b.cutAll(body, slots), "Slotted collet");
   }

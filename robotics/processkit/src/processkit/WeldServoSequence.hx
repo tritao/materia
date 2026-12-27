@@ -15,9 +15,6 @@ import std.Int64;
 class WeldServoSequence {
   public private(set) var completed:Bool = false;
   public private(set) var failure:Null<String> = null;
-  final servo:ServoSession;
-  final input:(String) -> Null<EventValue>;
-  final acknowledgmentTimeout:Float;
   var ops:Array<MotionOp> = [];
   var cursor:Int = 0;
   var pending:Array<ProcessTimedEvent> = [];
@@ -26,12 +23,10 @@ class WeldServoSequence {
   var boundary:Float = 0.0;
   var active:Bool = false;
 
-  public function new(servo:ServoSession, input:(String) -> Null<EventValue>, acknowledgmentTimeout:Float = 1.0) {
+  public function new(final servo:ServoSession, final input:(String) -> Null<EventValue>,
+      final acknowledgmentTimeout:Float = 1.0) {
     if (servo == null || input == null || !(acknowledgmentTimeout > 0.0) || !Math.isFinite(acknowledgmentTimeout))
       throw "Weld servo sequence needs its stream, input reader and positive acknowledgment timeout";
-    this.servo = servo;
-    this.input = input;
-    this.acknowledgmentTimeout = acknowledgmentTimeout;
   }
 
   public function start(operations:Array<MotionOp>):Void {
@@ -76,12 +71,12 @@ class WeldServoSequence {
     try {
       if (batch == null || batch.events == null || batch.overflow)
         throw "Weld servo output event records were lost";
-      var records = batch.events;
-      var time = now();
+      final records = batch.events;
+      final time = now();
       if (pending.length > 0) {
         for (record in records) {
           if (record.cause != RobotKitRuntimeConstants.RK_EVENT_SCHEDULED) continue;
-          var expected = pending[pendingCursor];
+          final expected = pending[pendingCursor];
           if (record.channel != expected.channel || !same(record.value, expected.value)) continue;
           pendingCursor++;
           // Runtime owner time need not be the device/source clock. Start
@@ -99,12 +94,12 @@ class WeldServoSequence {
       while (cursor < ops.length) {
         switch ops[cursor] {
           case SetOutput(_, _):
-            var events:Array<ProcessTimedEvent> = [];
+            final events:Array<ProcessTimedEvent> = [];
             var consecutive = true;
             while (cursor < ops.length && consecutive) {
               switch ops[cursor] {
                 case SetOutput(channel, value):
-                  events.push(new ProcessTimedEvent(Int64.ofInt(0), channel, toRuntime(value)));
+                  events.push(ProcessTimedEvent(Int64.ofInt(0), channel, toRuntime(value)));
                   cursor++;
                 default:
                   consecutive = false;
@@ -115,10 +110,10 @@ class WeldServoSequence {
             queuedAt = time;
             return;
           case WaitInput(channel, predicate, timeout):
-            var expected = switch predicate {
+            final expected = switch predicate {
               case Equals(value): value;
             };
-            var actual = input(channel);
+            final actual = input(channel);
             if (actual != null && same(toRuntime(actual), toRuntime(expected))) {
               cursor++;
               boundary = time;

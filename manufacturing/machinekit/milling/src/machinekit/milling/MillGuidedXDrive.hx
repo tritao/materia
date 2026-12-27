@@ -25,7 +25,8 @@ class MillGuidedXDrive {
 
   /** The servo's largest radial extent about its shaft axis, connectors included (its catalogue envelope). */
   public static function servoRadius(motor:LeadshineServo):Float {
-    var part = motor.geometry(), b = machinekit.assembly.PosedParts.boxOf(part);
+    final part = motor.geometry();
+    final b = machinekit.assembly.PosedParts.boxOf(part);
     part.close();
     return Math.max(Math.max(-b.minX, b.maxX), Math.max(-b.minY, b.maxY));
   }
@@ -36,29 +37,33 @@ class MillGuidedXDrive {
       / 10) * 10;
 
   public static function install(stage:MillGuidedXYStage, drive:MillSupportedScrewDrive):Void {
-    var l = stage.guidedLayout,
-      g = l.block.spec,
-      fixed = drive.fixed,
-      floating = drive.floating,
-      mounting = drive.motor.mounting();
+    final l = stage.guidedLayout;
+    final g = l.block.spec;
+    final fixed = drive.fixed;
+    final floating = drive.floating;
+    final mounting = drive.motor.mounting();
     if (mounting == null) throw "X servo needs catalogue mounting data";
-    var saddleBottom = l.yRailPlane + g.blockHeight,
-      railPlane = saddleBottom + l.saddleHeight,
-      deck = railPlane + g.blockHeight + l.riserHeight;
-    var axisZ = railPlane + fixed.spec.shaftHeight, y = l.centreY, end = l.saddleWidth / 2;
+    final saddleBottom = l.yRailPlane + g.blockHeight;
+    final railPlane = saddleBottom + l.saddleHeight;
+    final deck = railPlane + g.blockHeight + l.riserHeight;
+    final axisZ = railPlane + fixed.spec.shaftHeight;
+    final y = l.centreY;
+    final end = l.saddleWidth / 2;
     if (axisZ + servoRadius(drive.motor) + DECK_CLEARANCE > deck)
       throw "X servo does not fit under the table deck; raise the riser";
-    var reference = new SfsDrawingScrew(drive.screwModel);
-    var bk = end - END_MARGIN - fixed.spec.length / 2, bf = -(end - END_MARGIN - floating.spec.length / 2);
-    var top = bk + VallderSupportSeats.datum("BK25", "raceShoulder") + reference.fixedEnd, face = top + drive.screwTop;
-    var length = top - bf + reference.floatingBearing,
-      nut = new SfsNut(drive.screwModel),
-      screw = new SfsDrawingScrew(drive.screwModel, length);
+    final reference = SfsDrawingScrew(drive.screwModel);
+    final bk = end - END_MARGIN - fixed.spec.length / 2;
+    final bf = -(end - END_MARGIN - floating.spec.length / 2);
+    final top = bk + VallderSupportSeats.datum("BK25", "raceShoulder") + reference.fixedEnd;
+    final face = top + drive.screwTop;
+    final length = top - bf + reference.floatingBearing;
+    final nut = SfsNut(drive.screwModel);
+    final screw = SfsDrawingScrew(drive.screwModel, length);
     function along(x:Float, sign:Float):AssemblyFrame return AxisBuilder.orient(x, y, axisZ, [0, 0, 1], [sign, 0, 0]);
     stage.attach("fixedBearingX", fixed, along(bk, 1), "saddle");
     stage.attach("floatingBearingX", floating, along(bf, 1), "saddle");
     stage.attach("motorBracketX",
-      new MillXDriveBracket(new ComponentValues().setToken("role", "motor").setNumber("thickness", BRACKET)
+      MillXDriveBracket(ComponentValues().setToken("role", "motor").setNumber("thickness", BRACKET)
       .setNumber("width", mounting.face + 30).setNumber("rise", mounting.face / 2 + 2).setNumber("drop",
       axisZ - saddleBottom - 10)
       .setNumber("reach", face - end).setNumber("pilot", mounting.pilotDiameter).setNumber("pitch",
@@ -69,11 +74,11 @@ class MillGuidedXDrive {
     stage.connect("fixedBearingX", "screwX");
     // The stage's connectors are world-aligned, so the screw turns about its own axis given in world terms: -X.
     stage.addMateOnAxis("screwX-turn", "continuous", "fixedBearingX", "to-screwX", "screwX", "attach-screwX",
-      new AssemblyVector(-1, 0, 0));
+      AssemblyVector(-1, 0, 0));
     stage.attach("motorShaftX", drive.motor.shaft(), along(face, -1), "screwX");
     stage.attach("couplingX", drive.coupling, along(face - drive.couplingTop, -1), "screwX");
     stage.attach("nutBracketX",
-      new MillXDriveBracket(new ComponentValues().setToken("role", "nut").setNumber("thickness", BRACKET)
+      MillXDriveBracket(ComponentValues().setToken("role", "nut").setNumber("thickness", BRACKET)
       .setNumber("width", nut.flangeDiameter + 20).setNumber("rise", deck - axisZ).setNumber("drop",
       nut.flangeDiameter / 2 + 5)
       .setNumber("bore", reference.thread.screwDiameter + 4).setNumber("pitch",

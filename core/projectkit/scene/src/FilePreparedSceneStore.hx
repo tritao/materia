@@ -12,14 +12,14 @@ class FilePreparedSceneStore implements PreparedSceneStore {
     final bytes = key.utf8Bytes();
     if (bytes.length != 64) throw "Invalid prepared cache key";
     for (index in 0...bytes.length) {
-      var code = bytes.get(index);
+      final code = bytes.get(index);
       if (!((code >= 48 && code <= 57) || (code >= 97 && code <= 102))) throw "Invalid prepared cache key";
     }
     return directory + "/" + key + ".mtrp";
   }
   public function read(key:String):Null<Bytes> {
-    var file = path(key);
-    var metadata = switch std.fs.Files.metadata(file) {
+    final file = path(key);
+    final metadata = switch std.fs.Files.metadata(file) {
       case Ok(m): m;
       case Err(_): null;
     };

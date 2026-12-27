@@ -46,7 +46,9 @@ class SelectionReference {
    */
   public static function localPointMm(matrix:Array<Float>, x:Float, y:Float, z:Float):Null<Array<Float>> {
     if (matrix == null || matrix.length != 16) return null;
-    final dx = x - matrix[12], dy = y - matrix[13], dz = z - matrix[14];
+    final dx = x - matrix[12];
+    final dy = y - matrix[13];
+    final dz = z - matrix[14];
     final local = [
       matrix[0] * dx + matrix[1] * dy + matrix[2] * dz,
       matrix[4] * dx + matrix[5] * dy + matrix[6] * dz,

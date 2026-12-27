@@ -11,28 +11,28 @@ class SetupScriptRegistry {
   static final providers:Map<String, Void -> SetupScript> = builtins();
   static final identities:Map<String, ScriptPackageIdentity> = builtinIdentities();
   static function builtinIdentities():Map<String, ScriptPackageIdentity> {
-    var result = new Map<String, ScriptPackageIdentity>();
+    final result = Map<String, ScriptPackageIdentity>();
     result.set(TwoRobotSetupScript.REFERENCE,
       {packageId: "materia.examples", packageVersion: "1", sourceSha256: TWO_ROBOT_SOURCE_SHA256});
     return result;
   }
   static function builtins():Map<String, Void -> SetupScript> {
-    var result = new Map<String, Void -> SetupScript>();
-    result.set(TwoRobotSetupScript.REFERENCE, () -> new TwoRobotSetupScript());
+    final result = Map<String, Void -> SetupScript>();
+    result.set(TwoRobotSetupScript.REFERENCE, () -> TwoRobotSetupScript());
     return result;
   }
   public static function references():Array<String> {
-    var result = [for (key in providers.keys()) key];
+    final result = [for (key in providers.keys()) key];
     std.Comparison.sort(result);
     return result;
   }
   public static function provider(reference:String):() -> SetupScript {
-    var result = providers.get(reference);
+    final result = providers.get(reference);
     if (result == null) throw 'Unknown setup script "$reference"';
     return result;
   }
   public static function identity(reference:String):ScriptPackageIdentity {
-    var result = identities.get(reference);
+    final result = identities.get(reference);
     if (result == null) throw 'Unknown setup script identity "$reference"';
     return {packageId: result.packageId, packageVersion: result.packageVersion, sourceSha256: result.sourceSha256};
   }

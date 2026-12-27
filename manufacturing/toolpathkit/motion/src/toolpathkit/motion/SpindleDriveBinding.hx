@@ -6,14 +6,12 @@ import robotkit.runtime.RobotRuntimeVelocityDriveBlueprint;
 
 /** A process drive's channels expressed in the physical spindle's coordinates. */
 class SpindleDriveBinding {
-  public final drive:RobotRuntimeVelocityDriveBlueprint;
   public final name:String;
   /** Signed spindle radians/second per positive speed-channel unit and positive direction. */
   public final radiansPerSpeedUnit:Float;
 
-  function new(drive:RobotRuntimeVelocityDriveBlueprint, ratio:Float) {
-    this.drive = drive;
-    var suffix = ".speed";
+  function new(public final drive:RobotRuntimeVelocityDriveBlueprint, ratio:Float) {
+    final suffix = ".speed";
     if (!drive.speedChannel.endsWith(suffix)) throw "Spindle needs named speed/direction channels";
     name = drive.speedChannel.removeSuffix(suffix);
     if (name == "" || drive.directionChannel != name + ".direction")
@@ -25,16 +23,16 @@ class SpindleDriveBinding {
 
   /** Resolve through compiled mechanical couplings, with no assumptions about motor/load joint ordering. */
   public static function resolve(blueprint:RobotRuntimeBlueprint, joint:Int):SpindleDriveBinding {
-    var projection = CouplingProjection.of([for (term in blueprint.couplings) {
+    final projection = CouplingProjection.of([for (term in blueprint.couplings) {
       leader: term.leader, follower: term.follower, ratio: term.ratio, offset: term.offset
     }], blueprint.jointCount);
-    var matches:Array<{drive:RobotRuntimeVelocityDriveBlueprint, ratio:Float}> = [];
+    final matches:Array<{drive:RobotRuntimeVelocityDriveBlueprint, ratio:Float}> = [];
     for (drive in blueprint.velocityDrives) {
-      var ratio = projection.relativeRate(drive.joint, joint, blueprint.jointCount);
+      final ratio = projection.relativeRate(drive.joint, joint, blueprint.jointCount);
       if (ratio != null) matches.push({drive: drive, ratio: ratio});
     }
     if (matches.length != 1) throw "Spindle needs one declared velocity drive through its mechanical couplings";
-    return new SpindleDriveBinding(matches[0].drive, matches[0].ratio);
+    return SpindleDriveBinding(matches[0].drive, matches[0].ratio);
   }
 
   /** Magnitude sent to the declared analog speed channel for physical spindle RPM. */

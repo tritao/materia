@@ -24,7 +24,7 @@ class EnclosureRuleChecks {
           edgesSealed: edgesSealed ?? u.edgesSealed,
           seamsSealed: seamsSealed ?? u.seamsSealed
         };
-    var needs:EnclosureRequirements = {
+    final needs:EnclosureRequirements = {
       process: WetMachining,
       maximumTemperatureC: 60,
       oilMist: false,
@@ -33,14 +33,14 @@ class EnclosureRuleChecks {
       chamberControlProvided: false,
       boundaryGuardProvided: false
     };
-    var use:PanelUse = {
+    final use:PanelUse = {
       panelId: "door",
       construction: PanelCatalogue.require("fr-acm-4"),
       zones: [Splash, Impact],
       edgesSealed: false,
       seamsSealed: false
     };
-    var failures = EnclosureRules.check([use], needs);
+    final failures = EnclosureRules.check([use], needs);
     for (rule in [
       "heat-qualification",
       "coolant-qualification",
@@ -61,7 +61,7 @@ class EnclosureRuleChecks {
       if (failure.rule == "acm-zone" && failure.zone == "WetChip") blocked = true;
     }
     if (!blocked) throw "Plain ACM admitted to direct chips";
-    var polyUse = withUse(use, PanelCatalogue.require("polycarbonate-6"), [Window]);
+    final polyUse = withUse(use, PanelCatalogue.require("polycarbonate-6"), [Window]);
     blocked = false;
     for (failure in EnclosureRules.check([polyUse], needs)) {
       if (failure.rule == "window-qualification") blocked = true;
@@ -74,7 +74,7 @@ class EnclosureRuleChecks {
     }
     if (!blocked) throw "Oil mist admitted without a fire record";
     // Explicit test fixture: the records below are synthetic, not catalogue qualifications.
-    var qualified = new LaminatedPanel("qualified-fixture",
+    final qualified = LaminatedPanel("qualified-fixture",
       [{materialId: "stainless-sheet", thicknessMm: 2}],
       PressBrakeFold,
       "welded",
@@ -86,14 +86,14 @@ class EnclosureRuleChecks {
         fireClass: "fixture",
         fireRecord: "fixture"
       });
-    var qualifiedUse = withUse(use, qualified, [Splash, Impact], true, true);
+    final qualifiedUse = withUse(use, qualified, [Splash, Impact], true, true);
     if (EnclosureRules.check([qualifiedUse],
       needs).length != 0) {
       throw "Qualified fixture should satisfy declared wet/impact rules";
     }
     if (EnclosureRules.check([qualifiedUse], withNeeds(needs, null, 100))[0].rule != "heat-limit")
       throw "Heat demand was ignored";
-    var windowFailures = EnclosureRules.check([withUse(qualifiedUse, null, [Window])], needs);
+    final windowFailures = EnclosureRules.check([withUse(qualifiedUse, null, [Window])], needs);
     if (windowFailures.length != 1 || windowFailures[0].rule != "window-material") throw "Steel is not viewing glazing";
     if (EnclosureRules.check([withUse(qualifiedUse, null, [])], needs)[0].rule != "zone-required")
       throw "Unassigned panel accepted";

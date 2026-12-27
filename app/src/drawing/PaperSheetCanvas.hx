@@ -32,7 +32,7 @@ typedef PaperSnapReticle = {
 
 /** Transient interaction state for a pan/zoom/drag 2D paper sheet canvas. */
 class PaperSheetCanvasState implements Observable implements Disposable {
-  public final surface = new DrawingSurface();
+  public final surface = DrawingSurface();
   public var drag:Null<Viewport> = null;
   public var dx:Float = 0.0;
   public var dy:Float = 0.0;
@@ -79,20 +79,12 @@ typedef PaperSheetCanvasConfig = {
  * Used by both architectural `SheetView` and mechanical `MechanicalDrawingPanel`.
  */
 struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
-  public static final Kind = new StyleType("paper-drawing-sheet");
+  public static final Kind = StyleType("paper-drawing-sheet");
 
-  final page:Sheet;
-  final camera:DrawingCamera;
-  final config:PaperSheetCanvasConfig;
-
-  public function new(page:Sheet, camera:DrawingCamera, config:PaperSheetCanvasConfig) {
-    this.page = page;
-    this.camera = camera;
-    this.config = config;
-  }
+  public function new(final page:Sheet, final camera:DrawingCamera, final config:PaperSheetCanvasConfig) {}
 
   public function kind():StyleType return Kind;
-  public function createState(context:BuildContext):PaperSheetCanvasState return new PaperSheetCanvasState();
+  public function createState(context:BuildContext):PaperSheetCanvasState return PaperSheetCanvasState();
 
   public function body(context:BuildContext, state:PaperSheetCanvasState):ViewRoot {
     return buildNode(context, state, page, camera, config);
@@ -101,10 +93,10 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
   /** Build the interactive paper sheet `ViewRoot` using caller-owned `PaperSheetCanvasState`. */
   public static function buildNode(context:BuildContext, state:PaperSheetCanvasState, page:Sheet, camera:DrawingCamera,
       config:PaperSheetCanvasConfig):ViewRoot {
-    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     final node = context.createNode(context.rootId(config.rootKey), LayoutVisualKind.Custom, style);
     node.focusable = true;
-    node.semantics = new Semantics(AccessibilityRole.Image, config.accessibilityLabel);
+    node.semantics = Semantics(AccessibilityRole.Image, config.accessibilityLabel);
     final tokens = context.theme.tokens;
     final fonts = context.fonts;
     final footerPx = config.footerHeight;
@@ -119,9 +111,9 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
       final surface = state.surface;
       surface.beginPaint();
       canvas.save();
-      canvas.clip(new Rect(0, 0, w, h));
-      canvas.fillRect(new Rect(0, 0, w, h), tokens.surfaceSunken);
-      canvas.fillRect(new Rect(f.x(0), f.y(0), page.width * s, page.height * s), Color.rgba(1, 1, 1));
+      canvas.clip(Rect(0, 0, w, h));
+      canvas.fillRect(Rect(0, 0, w, h), tokens.surfaceSunken);
+      canvas.fillRect(Rect(f.x(0), f.y(0), page.width * s, page.height * s), Color.rgba(1, 1, 1));
       SheetRenderer.drawMarks(canvas, fonts, surface, page.marks, f.x(0), f.y(0), s, page.markStyles);
       for (v in page.views) {
         final active = state.drag == v;
@@ -129,14 +121,14 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
         final y = f.y(-v.y - (active ? state.dy : 0.0));
         SheetRenderer.drawMarks(canvas, fonts, surface, v.marks, x, y, s, v.markStyles);
         if (active || config.selectedViewportId == v.id)
-          canvas.drawRectBorder(new Rect(x, y, v.width * s, v.height * s), 1.5, tokens.accent);
+          canvas.drawRectBorder(Rect(x, y, v.width * s, v.height * s), 1.5, tokens.accent);
       }
       final reticle = state.hoverReticle;
       if (reticle != null) {
         final rx = f.x(reticle.paperX);
         final ry = f.y(-reticle.paperY);
         final accent = Color.rgba(0.06, 0.65, 0.85, 1.0);
-        final path = new PathBuilder();
+        final path = PathBuilder();
         switch reticle.kind {
           case "circle":
             // Circle + crosshair reticle for circular bore/arc snaps
@@ -160,7 +152,7 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
         canvas.strokeTransient(path.build(), accent, 1.8);
         if (reticle.label != "") {
           final lw = Math.max(32.0, reticle.label.codePointCount() * 6.4 + 10.0);
-          canvas.fillRect(new Rect(rx + 10.0, ry - 18.0, lw, 16.0), Color.rgba(0.10, 0.14, 0.20, 0.90));
+          canvas.fillRect(Rect(rx + 10.0, ry - 18.0, lw, 16.0), Color.rgba(0.10, 0.14, 0.20, 0.90));
           surface.label(canvas, fonts, reticle.label, rx + 10.0 + lw * 0.5, ry - 10.0, lw,
             Color.rgba(0.95, 0.98, 1.0, 1.0), 10.5);
         }

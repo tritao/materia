@@ -20,9 +20,9 @@ function open(file:String, settings:String):Result<Plan, String> {
 
 function house(settings:String):Result<Plan, String> return open("housing-t2-panels.hxon", settings);
 
-function panels(plan:Plan):Array<ShopPanel> return ShopPanel.all(new ResolvedFraming(plan.building)).unwrap();
+function panels(plan:Plan):Array<ShopPanel> return ShopPanel.all(ResolvedFraming(plan.building)).unwrap();
 
-function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.height, p.thickness);
+function carried(p:ShopPanel):String return LorryLimits().carry(p.length, p.height, p.thickness);
 
 @:test function onlySplitGablesFitAnOrdinaryLorry():Void {
   final whole = panels(HouseFiles.load("housing-t2.hxon"));
@@ -34,7 +34,7 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
 }
 
 @:test function lorryPositionsRespectHeightAndWidth():Void {
-  final limits = new LorryLimits();
+  final limits = LorryLimits();
   Expect.equal(limits.carry(5000, 2800, 100), "upright");
   Expect.equal(limits.carry(2700, 3800, 250), "on end");
   Expect.equal(limits.carry(14000, 2800, 100), "OVERSIZE");
@@ -42,14 +42,15 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
 }
 
 @:test function workshopLayersStopAtEveryPanelJoint():Void {
-  final frame = new ResolvedFraming(house(change).unwrap().building);
-  Expect.equal(new ConnectionAudit(frame).errors, 0);
+  final frame = ResolvedFraming(house(change).unwrap().building);
+  Expect.equal(ConnectionAudit(frame).errors, 0);
   for (run in frame.walls) {
     final seam = run.wall.panelBreak;
     if (seam == null) continue;
     final joint = seam.along - run.wall.startTrim;
     for (p in run.sheathing) {
-      final layer = p.source, c = p.component;
+      final layer = p.source;
+      final c = p.component;
       if (layer == null || !p.inWorkshop() || layer.face != "exterior") continue;
       final clear = c.along + c.width <= joint - layer.jointSetback + 0.001
         || c.along >= joint + layer.jointSetback - 0.001;
@@ -61,14 +62,15 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
 @:test function closingStripsKeepTheFinishedArea():Void {
   function area(plan:Plan, id:String):Float {
     var sum = 0.0;
-    for (run in new ResolvedFraming(plan.building).walls) {
+    for (run in ResolvedFraming(plan.building).walls) {
       for (p in run.sheathing) {
         if (p.source?.id == id) sum += p.area() / 1e6;
       }
     }
     return sum;
   }
-  final before = HouseFiles.load("housing-t2.hxon"), after = house(change).unwrap();
+  final before = HouseFiles.load("housing-t2.hxon");
+  final after = house(change).unwrap();
   for (id in ["cb1", "cb2", "cb3", "cb4"]) Expect.that(Math.abs(area(before, id) - area(after, id)) < 1e-6);
 }
 
@@ -78,7 +80,7 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
   final split = panels(house(change).unwrap());
   for (p in split) Expect.equal(p.layers > 0, p.run.wall.assembly.id == "c2");
   final trial = split.find(p -> p.run.wall.openings.exists(o -> o.id == "w_b1"))
-    ?? throw new Exception("Missing bedroom 1 north panel");
+    ?? throw Exception("Missing bedroom 1 north panel");
   final lined = trial.run.sheathing.filter(p -> p.inWorkshop());
   Expect.that(Math.abs(trial.steel - (bare.find(p -> p.id == trial.id)?.steel ?? 0)) < 1e-9);
   Expect.that(lined.length > 0 && trial.closingOutside > 0);
@@ -104,9 +106,10 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
 }
 
 @:test function insideStaysOpenAtFixings():Void {
-  for (run in new ResolvedFraming(house(change).unwrap().building).walls) {
+  for (run in ResolvedFraming(house(change).unwrap().building).walls) {
     for (p in run.sheathing) {
-      final layer = p.source, c = p.component;
+      final layer = p.source;
+      final c = p.component;
       if (layer == null || (layer.id != "cb1" && layer.id != "cb5") || !p.inWorkshop()) continue;
       Expect.that(c.base >= 600 - 0.001 && c.base + c.height <= 2800.001);
       // Every inside wall is fixed through this one, as well as the walls at both ends.
@@ -122,9 +125,9 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
 @:test function workshopWindowsAddWeight():Void {
   final split = panels(house(change).unwrap());
   final trial = split.find(p -> p.run.wall.openings.exists(o -> o.id == "w_b1"))
-    ?? throw new Exception("Missing bedroom 1 north panel");
+    ?? throw Exception("Missing bedroom 1 north panel");
   Expect.that(Math.abs(trial.glazing - 1.2 * 1.4 * ShopPanel.openingWeight) < 1e-9);
-  final garden = split.find(p -> p.id == "fd1") ?? throw new Exception("Missing garden panel");
+  final garden = split.find(p -> p.id == "fd1") ?? throw Exception("Missing garden panel");
   Expect.equal(garden.glazing, 0.0);
 }
 
@@ -156,13 +159,13 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
     Expect.that(carried(p) != "OVERSIZE");
     Expect.equal(p.layers > 0, p.run.wall.assembly.id == "c2");
   }
-  Expect.equal(new ConnectionAudit(new ResolvedFraming(plan.building)).errors, 0);
+  Expect.equal(ConnectionAudit(ResolvedFraming(plan.building)).errors, 0);
   Expect.equal(ServiceReview.clashes(plan).unwrap().length, 0);
 }
 
 function waterFrameHouse(?replaceFrom:String, ?replaceTo:String):Result<Plan, String> {
   final base = HouseFiles.source("housing-t2.hxon");
-  final split = base.splitOnceLast("}") ?? throw new Exception("Expected closing brace");
+  final split = base.splitOnceLast("}") ?? throw Exception("Expected closing brace");
   var extra =
     '
   wall "Bath N frame host" #w_sf_bath { owner = #a4 face = "north" steelRoofHead = false }
@@ -198,7 +201,7 @@ function waterFrameHouse(?replaceFrom:String, ?replaceTo:String):Result<Plan, St
   Expect.equal(frames.length, 2);
   for (steel in frames) {
     final s = steel.spec;
-    _ = new WorkshopFrame(plan, steel);
+    _ = WorkshopFrame(plan, steel);
     for (p in steel.parts) {
       final box = ServiceFrameSteel.box(p);
       Expect.that(Math.abs(box.low[1] - s.y) < 0.001 && Math.abs(box.size[1] - 41) < 0.001);

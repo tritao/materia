@@ -25,15 +25,15 @@ import std.wire.WireFailure;
 /** Strict current-format material paths, with physical sensor and identified-body ownership. */
 class SceneScrewFeeders {
   public static function decode(value:JsonValue):Array<SceneScrewFeeder> {
-    var source = SceneWireJson.preserveNumbers(Json.print(value));
-    var result:Array<SceneScrewFeeder> = switch JsonWire.decode<Array<SceneScrewFeeder>>(source) {
+    final source = SceneWireJson.preserveNumbers(Json.print(value));
+    final result:Array<SceneScrewFeeder> = switch JsonWire.decode<Array<SceneScrewFeeder>>(source) {
       case Ok(decoded): decoded;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    var inputField = JsonText.parse(source, "screw feeders").field("value");
-    var outputField = JsonText.parse(JsonWire.encode(result), "encoded screw feeders").field("value");
-    var inputs = inputField?.asList();
-    var outputs = outputField?.asList();
+    final inputField = JsonText.parse(source, "screw feeders").field("value");
+    final outputField = JsonText.parse(JsonWire.encode(result), "encoded screw feeders").field("value");
+    final inputs = inputField?.asList();
+    final outputs = outputField?.asList();
     if (inputs == null || outputs == null) throw "Screw feeder wire envelope missing value list";
     for (i in 0...result.length) SceneWireJson.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
     return result;
@@ -42,13 +42,15 @@ class SceneScrewFeeders {
       mission:SceneArtifactMission,
       scene:SceneArtifactData):Void {
     if (feeders == null) return;
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null
       || feeders.length == 0 || feeders.length > 32) {
       throw "Screw feeders need an assembly and bounded material paths";
     }
-    var flat = AssemblyDefinitionFlattener.flattenView(definition);
-    var ids:Map<String, Bool> = [], bodies:Map<String, Bool> = [], nests:Map<String, Bool> = [];
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final ids:Map<String, Bool> = [];
+    final bodies:Map<String, Bool> = [];
+    final nests:Map<String, Bool> = [];
     for (feeder in feeders) {
       if (feeder == null || feeder.id == null || feeder.id == "" || ids.exists(feeder.id)
         || nests.exists(feeder.presenter)) {
@@ -60,7 +62,7 @@ class SceneScrewFeeders {
         == feeder.presenter) item].length != 1) {
         throw 'Screw feeder "${feeder.id}" lost its named presenter';
       }
-      var sensors = flat.sensors;
+      final sensors = flat.sensors;
       if (sensors == null || [for (sensor in sensors) if (sensor.id == feeder.presentSensor
         && sensor.kind == "presence" && sensor.occurrence
         == feeder.presenter) sensor].length != 1) {
@@ -72,10 +74,10 @@ class SceneScrewFeeders {
         throw "Screw feeder needs bounded identified inventory and buffering";
       }
       if (mission == null) throw "Screw feeder needs its authored fastening mission";
-      var jobs:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
+      final jobs:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
       for (step in mission.steps) {
         if (step.kind == "screw") {
-          var job = SceneScrewInvocation.job(step.screw, mission.steps);
+          final job = SceneScrewInvocation.job(step.screw, mission.steps);
           if (job != null && job.presenter == feeder.presenter) jobs.push(job);
         }
       }
@@ -84,7 +86,7 @@ class SceneScrewFeeders {
         if (job.presentSensor != feeder.presentSensor || !feeder.inventory.contains(job.screw))
           throw 'Screw feeder "${feeder.id}" does not own the fastening supply "${job.screw}"';
       }
-      var expected = [for (item in flat.occurrences) if (item.id == jobs[0].screw) item.definition];
+      final expected = [for (item in flat.occurrences) if (item.id == jobs[0].screw) item.definition];
       if (expected.length != 1) throw "Screw feeder lost its commissioned screw definition";
       for (body in feeder.inventory) {
         if (body == feeder.presenter
@@ -93,7 +95,7 @@ class SceneScrewFeeders {
           != 0) {
           throw 'Screw feeder "${feeder.id}" inventory "$body" must be a distinct free occurrence';
         }
-        var component = [for (item in flat.occurrences) if (item.id == body) item.definition];
+        final component = [for (item in flat.occurrences) if (item.id == body) item.definition];
         if (component[0]
           != expected[0]) {
           throw 'Screw feeder "${feeder.id}" inventory "$body" does not match its commissioned recipe';
@@ -107,7 +109,7 @@ class SceneScrewFeeders {
         }
       }
       if (feeder.deliveryTimeout <= feeder.deliveryDelay) throw "Screw feeder timeout must exceed delivery delay";
-      var pose = feeder.deposit;
+      final pose = feeder.deposit;
       if (pose == null) throw "Screw feeder needs its physical deposit frame";
       for (value in [pose.x, pose.y, pose.z, pose.qx,
         pose.qy, pose.qz, pose.qw]) {
@@ -118,9 +120,9 @@ class SceneScrewFeeders {
         throw "Screw feeder deposit frame needs a unit quaternion";
       }
       for (job in jobs) {
-        var pickup = job.pickup;
+        final pickup = job.pickup;
         if (job.socket == null || pickup == null) throw "Screw feeder job lost its CAD socket/pickup frames";
-        var socket = materia.assembly.AssemblyFrames.compose(pose, job.socket);
+        final socket = materia.assembly.AssemblyFrames.compose(pose, job.socket);
         if (Math.abs(socket.x - pickup.x) > 1e-8
           || Math.abs(socket.y - pickup.y) > 1e-8 || Math.abs(socket.z - pickup.z) > 1e-8 || Math.abs(Math.abs(socket.qx
           * pickup.qx + socket.qy * pickup.qy + socket.qz * pickup.qz + socket.qw * pickup.qw) - 1)

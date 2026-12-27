@@ -7,7 +7,7 @@ private typedef Verified = {shape:Shape, expected:Float}
 
 /** One generation of verified immutable CAD outputs. Rigid placement does not change volume. */
 internal class SolidChecks {
-  final verified = new Map<String, Verified>();
+  final verified = Map<String, Verified>();
   public function new() {}
 
   public function check(element:Element, expected:Float, ?previous:SolidChecks):Void {

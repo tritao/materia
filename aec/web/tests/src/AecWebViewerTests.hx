@@ -20,38 +20,38 @@ class AecWebViewerTests {
   static function asObject(value:JsonValue):JsonObject {
     return switch value {
       case Object(o): o;
-      default: throw new Exception('Expected JSON object, got $value');
+      default: throw Exception('Expected JSON object, got $value');
     };
   }
 
   static function asList(value:JsonValue):Array<JsonValue> {
     return switch value {
       case List(items): items;
-      default: throw new Exception('Expected JSON list, got $value');
+      default: throw Exception('Expected JSON list, got $value');
     };
   }
 
   static function getBool(obj:JsonObject, key:String):Bool {
     final v = obj.bool(key);
-    if (v == null) throw new Exception('Expected bool field "$key"');
+    if (v == null) throw Exception('Expected bool field "$key"');
     return v;
   }
 
   static function getString(obj:JsonObject, key:String):String {
     final v = obj.string(key);
-    if (v == null) throw new Exception('Expected string field "$key"');
+    if (v == null) throw Exception('Expected string field "$key"');
     return v;
   }
 
   static function getInt(obj:JsonObject, key:String):Int {
     final v = obj.int(key);
-    if (v == null) throw new Exception('Expected int field "$key"');
+    if (v == null) throw Exception('Expected int field "$key"');
     return v;
   }
 
   static function getFloat(obj:JsonObject, key:String):Float {
     final v = obj.number(key);
-    if (v == null) throw new Exception('Expected float field "$key"');
+    if (v == null) throw Exception('Expected float field "$key"');
     return v;
   }
 
@@ -207,11 +207,11 @@ class AecWebViewerTests {
     final t2Source = getString(t2Eval, "source");
 
     final t2Assist = asObject(AecWebMain.dispatchJson(Json.print(Object(JsonObject.of([
-      new JsonField("op", Text("assist")),
-      new JsonField("presetId", Text("housing-t2")),
-      new JsonField("source", Text(t2Source)),
-      new JsonField("line", Integer(1)),
-      new JsonField("column", Integer(1))
+      JsonField("op", Text("assist")),
+      JsonField("presetId", Text("housing-t2")),
+      JsonField("source", Text(t2Source)),
+      JsonField("line", Integer(1)),
+      JsonField("column", Integer(1))
     ])))));
     Expect.that(getBool(t2Assist, "ok"));
     Expect.equal(asList(t2Assist.field("diagnostics") ?? Null).length, 0);
@@ -323,7 +323,7 @@ class AecWebViewerTests {
       Expect.that(getString(pdfRes, "filename").endsWith(".pdf"), '$presetId PDF filename');
       final decodedPdf = switch Base64.decode(getString(pdfRes, "content")) {
         case Ok(bytes): bytes;
-        case Err(e): throw new Exception('$presetId PDF base64 decode failed: $e');
+        case Err(e): throw Exception('$presetId PDF base64 decode failed: $e');
       };
       Expect.that(decodedPdf.length > 1000, '$presetId PDF byte length');
       final pdfAscii = bytesToLatin1(decodedPdf);
@@ -340,7 +340,7 @@ class AecWebViewerTests {
   }
 
   static function bytesToLatin1(bytes:std.bytes.Bytes):String {
-    final buf = new std.text.StringBuilder();
+    final buf = std.text.StringBuilder();
     for (i in 0...bytes.length) {
       final b = bytes.get(i);
       buf.appendChar(b >= 32 && b < 127 ? b : 32);
@@ -350,13 +350,13 @@ class AecWebViewerTests {
 
   static function main():Int {
     return TestRun.run([
-      new TestCase("allFiveCanonicalBuildingsEvaluateCleanly", testAllFiveCanonicalBuildingsEvaluateCleanly),
-      new TestCase("liveHxonEditAndQuickControlUpdatesGeometryAndBudget",
+      TestCase("allFiveCanonicalBuildingsEvaluateCleanly", testAllFiveCanonicalBuildingsEvaluateCleanly),
+      TestCase("liveHxonEditAndQuickControlUpdatesGeometryAndBudget",
         testLiveHxonEditAndQuickControlUpdatesGeometryAndBudget),
-      new TestCase("wasmJsonDispatchProtocol", testWasmJsonDispatchProtocol),
-      new TestCase("hxonAssistCompletionsHoverSymbolsAndDiagnostics",
+      TestCase("wasmJsonDispatchProtocol", testWasmJsonDispatchProtocol),
+      TestCase("hxonAssistCompletionsHoverSymbolsAndDiagnostics",
         testHxonAssistCompletionsHoverSymbolsAndDiagnostics),
-      new TestCase("exportSheetDxfAndSvgAcrossCanonicalBuildings", testExportSheetDxfAndSvgAcrossCanonicalBuildings)
+      TestCase("exportSheetDxfAndSvgAcrossCanonicalBuildings", testExportSheetDxfAndSvgAcrossCanonicalBuildings)
     ]);
   }
 }

@@ -4,20 +4,15 @@ import NativeKitScene;
 
 /** Records scene mutations until commit or cancellation. */
 class Transaction implements std.Disposable {
-  final scene:Scene;
-  var owner:Ownednkscene_transaction;
   var closed:Bool = false;
 
-  @:allow(nativekit.scene.Scene) private function new(scene:Scene, owner:Ownednkscene_transaction) {
-    this.scene = scene;
-    this.owner = owner;
-  }
+  @:allow(nativekit.scene.Scene) private function new(final scene:Scene, var owner:Ownednkscene_transaction) {}
 
   public function createNode():NodeId {
     ensureOpen();
-    var value = new nkscene_node_id();
+    final value = new nkscene_node_id();
     check(NativeKitScene.nkscene_tx_create_node(owner.borrow(), value), "transaction.createNode");
-    return new NodeId(value);
+    return NodeId(value);
   }
 
   public function destroyNode(node:NodeId):Void {
@@ -27,7 +22,7 @@ class Transaction implements std.Disposable {
 
   public function setParent(node:NodeId, parent:Null<NodeId>):Void {
     ensureOpen();
-    var parentValue = parent?.nativeValue() ?? new nkscene_node_id();
+    final parentValue = parent?.nativeValue() ?? new nkscene_node_id();
     check(NativeKitScene.nkscene_tx_set_parent(owner.borrow(), node.nativeValue(), parentValue),
       "transaction.setParent");
   }
@@ -40,7 +35,7 @@ class Transaction implements std.Disposable {
 
   public function setTransforms(updates:Array<TransformUpdate>):Void {
     ensureOpen();
-    var values:Array<nkscene_transform_update> = [];
+    final values:Array<nkscene_transform_update> = [];
     for (update in updates) values.push(update.nativeValue());
     check(NativeKitScene.nkscene_tx_set_transforms(owner.borrow(), values), "transaction.setTransforms");
   }
@@ -52,7 +47,7 @@ class Transaction implements std.Disposable {
 
   public function setEntityName(entity:Int64, name:String):Void {
     ensureOpen();
-    var value = new nkscene_entity_id();
+    final value = new nkscene_entity_id();
     value.set_value(entity);
     check(NativeKitScene.nkscene_tx_set_entity_name(owner.borrow(), value, name), "transaction.setEntityName");
   }
@@ -71,13 +66,13 @@ class Transaction implements std.Disposable {
 
   public function setCamera(node:NodeId, camera:Null<Camera>):Void {
     ensureOpen();
-    var value = camera?.id() ?? new nkscene_camera_id();
+    final value = camera?.id() ?? new nkscene_camera_id();
     check(NativeKitScene.nkscene_tx_set_camera(owner.borrow(), node.nativeValue(), value), "transaction.setCamera");
   }
 
   public function setLight(node:NodeId, light:Null<Light>):Void {
     ensureOpen();
-    var value = light?.id() ?? new nkscene_light_id();
+    final value = light?.id() ?? new nkscene_light_id();
     check(NativeKitScene.nkscene_tx_set_light(owner.borrow(), node.nativeValue(), value), "transaction.setLight");
   }
 
@@ -90,7 +85,7 @@ class Transaction implements std.Disposable {
   /** Associates an node with a source entity; zero clears the association. */
   public function setSourceEntity(node:NodeId, source:Int64):Void {
     ensureOpen();
-    var entity = new nkscene_entity_id();
+    final entity = new nkscene_entity_id();
     entity.set_value(source);
     check(NativeKitScene.nkscene_tx_set_source_entity(owner.borrow(), node.nativeValue(), entity),
       "transaction.setSourceEntity");
@@ -104,18 +99,18 @@ class Transaction implements std.Disposable {
 
   public function commitWithChanges():ChangeSet {
     ensureOpen();
-    var result = NativeKitScene.nkscene_transaction_commit_with_changes(owner.borrow());
+    final result = NativeKitScene.nkscene_transaction_commit_with_changes(owner.borrow());
     check(result.status, "transaction.commitWithChanges");
     closeOwner();
-    return new ChangeSet(result.out_changes);
+    return ChangeSet(result.out_changes);
   }
 
   /** Commits this transaction and retains its snapshot/delta as one frame. */
   public function commitFrame():SceneFrame {
     ensureOpen();
-    var changes = commitWithChanges();
+    final changes = commitWithChanges();
     try {
-      return new SceneFrame(scene.snapshot(), changes);
+      return SceneFrame(scene.snapshot(), changes);
     } catch (error:Exception) {
       changes.dispose();
       throw error;

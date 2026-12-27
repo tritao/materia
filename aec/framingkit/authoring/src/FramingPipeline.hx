@@ -13,17 +13,9 @@ import std.schema.Binding;
 
 /** Output of running the explicit `Building → Framing → MepRouter → Clashes` pipeline stages. */
 class FramingPipelineResult {
-  public final plan:Plan;
-  public final framing:ResolvedFraming;
-  public final routes:ServiceRoutes;
-  public final clashes:Array<ServiceClash>;
 
-  public function new(plan:Plan, framing:ResolvedFraming, routes:ServiceRoutes, clashes:Array<ServiceClash>) {
-    this.plan = plan;
-    this.framing = framing;
-    this.routes = routes;
-    this.clashes = clashes;
-  }
+  public function new(public final plan:Plan, public final framing:ResolvedFraming, public final routes:ServiceRoutes,
+      public final clashes:Array<ServiceClash>) {}
 }
 
 /**
@@ -61,12 +53,12 @@ class FramingPipeline {
     final framedPlan = try attach(plan);
     var resolvedFraming:ResolvedFraming;
     try {
-      resolvedFraming = new ResolvedFraming(framedPlan.building);
+      resolvedFraming = ResolvedFraming(framedPlan.building);
     } catch (error:Exception) {
       return Err(error.message);
     }
     final routes = try ServiceLayout.routes(framedPlan, ext);
     final clashes = try ServiceReview.clashes(framedPlan, ext);
-    return Ok(new FramingPipelineResult(framedPlan, resolvedFraming, routes, clashes));
+    return Ok(FramingPipelineResult(framedPlan, resolvedFraming, routes, clashes));
   }
 }

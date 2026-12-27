@@ -5,10 +5,6 @@ class Tool {
   /** Flute length assumed for a tool with neither a shape nor a length. */
   public static inline final DEFAULT_FLUTE_LENGTH = 0.05;
 
-  public final number:Int;
-  public final length:Float;
-  public final diameter:Float;
-
   /** Declared reach in metres; unknown values never qualify panel CAM. */
   public final fluteLength:Null<Float>;
 
@@ -20,9 +16,9 @@ class Tool {
   /** Cutting edges around the tool; zero when unknown. */
   public final flutes:Int;
 
-  public function new(number:Int,
-      length:Float,
-      diameter:Float,
+  public function new(public final number:Int,
+      public final length:Float,
+      public final diameter:Float,
       ?cutter:CutterProfile,
       ?fluteLength:Float,
       ?stickOut:Float,
@@ -36,9 +32,6 @@ class Tool {
       diameter)) {
       throw 'CNC tool $number diameter does not match its cutter shape';
     }
-    this.number = number;
-    this.length = length;
-    this.diameter = diameter;
     this.cutter = cutter;
     this.flutes = flutes;
     for (value in [fluteLength, stickOut, nominalDiameter]) {
@@ -55,7 +48,7 @@ class Tool {
 
   /** A tool whose diameter comes from its shape. */
   public static function shaped(number:Int, length:Float, cutter:CutterProfile,
-      flutes:Int = 0):Tool return new Tool(number,
+      flutes:Int = 0):Tool return Tool(number,
     length,
     cutter.cuttingDiameter(),
     cutter,
@@ -78,7 +71,7 @@ class Tool {
   }
 
   /** The same tool with a different stored length. */
-  public function withLength(length:Float):Tool return new Tool(number,
+  public function withLength(length:Float):Tool return Tool(number,
     length,
     diameter,
     cutter,

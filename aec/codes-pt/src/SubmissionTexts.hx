@@ -17,26 +17,17 @@ struct DraftDocument {
 class SubmissionTexts {
   static inline final blank = "____________";
 
-  final plan:Plan;
-  final details:SubmissionDetails;
-  final rules:Array<RuleResult>;
-  final words:Words;
-
-  public function new(plan:Plan, details:SubmissionDetails, rules:Array<RuleResult>, words:Words) {
-    this.plan = plan;
-    this.details = details;
-    this.rules = rules;
-    this.words = words;
-  }
+  public function new(final plan:Plan, final details:SubmissionDetails, final rules:Array<RuleResult>,
+      final words:Words) {}
 
   public function all():Result<Array<DraftDocument>, String> {
     final result:Array<DraftDocument> = [];
     for (s in Specialty.all) {
       if (s.key == "general") {
-        result.push(new DraftDocument(s, "termo-coordenador", coordinator()));
+        result.push(DraftDocument(s, "termo-coordenador", coordinator()));
         continue;
       }
-      result.push(new DraftDocument(s, "termo-de-responsabilidade", statement(s)));
+      result.push(DraftDocument(s, "termo-de-responsabilidade", statement(s)));
       final body = switch s.key {
         case "architecture": architecture();
         case "electrical": try electrical();
@@ -45,7 +36,7 @@ class SubmissionTexts {
         case "telecom": try telecom();
         default: continue;
       }
-      result.push(new DraftDocument(s, "memoria-descritiva", report(s, body)));
+      result.push(DraftDocument(s, "memoria-descritiva", report(s, body)));
     }
     return Ok(result);
   }
@@ -84,7 +75,7 @@ class SubmissionTexts {
   /** Circuits carry their code before their name. */
   internal function subject(r:RuleResult):String {
     if (owner(r) != "electrical") return words.text(r.subject);
-    final cursor = new TextCursor(r.subject);
+    final cursor = TextCursor(r.subject);
     for (_ in 0...3) {
       if (cursor.advance() < 0) break;
     }

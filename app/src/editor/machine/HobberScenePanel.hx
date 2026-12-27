@@ -20,18 +20,21 @@ class HobberScenePanel {
   static inline final SELECTOR_ALONE = 559.0;
 
   public static function build(app:ReferenceEditorApp, availableWidth:Float = 0):Null<View> {
-    var motion = app.session.machineMotion, config = motion?.hobbing;
-    var defaultScenario = config?.scenario;
+    final motion = app.session.machineMotion;
+    final config = motion?.hobbing;
+    final defaultScenario = config?.scenario;
     if (config == null || defaultScenario == null) return null;
-    var player = hobber.session.HobbingSessionProvider.player(app.simulation);
-    var running = app.simulation.isRunning();
+    final player = hobber.session.HobbingSessionProvider.player(app.simulation);
+    final running = app.simulation.isRunning();
     // A paused run is thrown away by another scenario, so the bar says so before it is chosen.
-    var notice = running ? "Pause to change the scenario" : app.documents.blocked()
+    final notice = running ? "Pause to change the scenario" : app.documents.blocked()
       ? "Locked until the open dialog or file operation finishes"
       : app.simulation.isActive() ? "Changing it resets this run" : null;
-    var width = availableWidth > 0 ? availableWidth : app.viewportWidth, tokens = app.appearance.theme.tokens;
-    var roomy = width >= STATE_IN_BAR, status = player?.scenarioLabel();
-    var selector = HobberScenarioSelector.build(tokens, app.session.hobbingScenario ?? defaultScenario,
+    final width = availableWidth > 0 ? availableWidth : app.viewportWidth;
+    final tokens = app.appearance.theme.tokens;
+    final roomy = width >= STATE_IN_BAR;
+    final status = player?.scenarioLabel();
+    final selector = HobberScenarioSelector.build(tokens, app.session.hobbingScenario ?? defaultScenario,
       !running && !app.documents.blocked(), id -> {
         if (id == app.session.hobbingScenario) return;
         HobbingScenarioControl.select(app.simulation, app.session, id);
@@ -39,11 +42,11 @@ class HobberScenePanel {
       }, roomy ? width : Math.min(width, SELECTOR_ALONE), status, notice);
     if (roomy || (notice == null && status == null)) return selector;
     // A narrow bar would shorten or drop its state, which must not be left to a tooltip: it goes on a line of its own.
-    var state = notice == null ? status : status == null ? notice : notice + " · " + status;
-    var line = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(8, 0, 8, 4)};
-    return new Column([
-      new Keyed("selector", selector),
-      new Keyed("state", new Text(state ?? "", line, tokens.textSecondary, TextStyleOverride.text(Length.px(12))))
-    ], new LayoutStyle {width = LayoutAxis.grow()});
+    final state = notice == null ? status : status == null ? notice : notice + " · " + status;
+    final line = LayoutStyle {width = LayoutAxis.grow(), padding = Insets(8, 0, 8, 4)};
+    return Column([
+      Keyed("selector", selector),
+      Keyed("state", Text(state ?? "", line, tokens.textSecondary, TextStyleOverride.text(Length.px(12))))
+    ], LayoutStyle {width = LayoutAxis.grow()});
   }
 }

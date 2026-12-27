@@ -80,9 +80,9 @@ class FeatureGraphLowerer {
    */
   public static function solvedProfilesFromDocument(doc:DocumentHxon,
       arcSegments:Int = 32):Map<String, SolvedSketchProfile> {
-    final profiles = new Map<String, SolvedSketchProfile>();
+    final profiles = Map<String, SolvedSketchProfile>();
     if (doc.hxon.document.roots.length == 0) return profiles;
-    final idByFeature = new Map<Int, String>();
+    final idByFeature = Map<Int, String>();
     final constrainedBlocks:Array<{id:String, feat:ConstrainedSketchFeature}> = [];
     function visit(block:Block):Void {
       final id = block.id;

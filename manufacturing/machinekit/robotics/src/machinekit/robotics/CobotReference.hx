@@ -22,8 +22,13 @@ typedef CobotReferenceRow = {
  */
 class CobotReference {
   public static function of(cls:CobotClass):CobotReferenceRow {
-    var dimensions:Array<Float>, speeds:Array<Float>, modules:Array<Int>;
-    var name:String, reach:Float, payload:Float, mass:Float;
+    var dimensions:Array<Float>;
+    var speeds:Array<Float>;
+    var modules:Array<Int>;
+    var name:String;
+    var reach:Float;
+    var payload:Float;
+    var mass:Float;
     switch cls {
       case Reach500:
         name = "Reach500";

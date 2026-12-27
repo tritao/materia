@@ -10,19 +10,19 @@ import spatialkit.Vec2;
 /** Exact hole-free, Y-monotone radial sectors derived from authored cuts at a collapsed hem axis. */
 class BendRadialCuts {
   static function splitExtrema(outline:WallOutline):WallOutline {
-    var segments:Array<Segment> = [];
-    var identities:Array<String> = [];
-    var origins:Array<BoundaryOrigin> = [];
-    var loop = outline.loops()[0];
+    final segments:Array<Segment> = [];
+    final identities:Array<String> = [];
+    final origins:Array<BoundaryOrigin> = [];
+    final loop = outline.loops()[0];
     for (i in 0...loop.length) {
-      var segment = loop[i];
-      var identity = outline.identity(0, i);
-      var fractions = [0.0, 1.0];
+      final segment = loop[i];
+      final identity = outline.identity(0, i);
+      final fractions = [0.0, 1.0];
       if (!segment.isLine()) {
         for (sign in [-1.0, 1.0]) {
-          var center = segment.arcCenter();
-          var extreme = new Vec2(center.x, center.y + sign * segment.radius);
-          var fraction = segment.fractionAt(extreme);
+          final center = segment.arcCenter();
+          final extreme = Vec2(center.x, center.y + sign * segment.radius);
+          final fraction = segment.fractionAt(extreme);
           if (fraction > 1e-10 && fraction < 1 - 1e-10) fractions.push(fraction);
         }
       }
@@ -30,8 +30,8 @@ class BendRadialCuts {
         return a < b ? -1 : a > b ? 1 : 0;
       });
       for (j in 0...(fractions.length - 1)) {
-        var first = fractions[j];
-        var last = fractions[j + 1];
+        final first = fractions[j];
+        final last = fractions[j + 1];
         origins.push(outline.origin(0, i));
         segments.push(segment.isLine() ? segment : Segment.arc(segment.arcCenter(),
           segment.radius,
@@ -43,7 +43,7 @@ class BendRadialCuts {
           last));
       }
     }
-    return new WallOutline(segments, [], [identities], [origins]);
+    return WallOutline(segments, [], [identities], [origins]);
   }
   static function role(segment:Segment, fraction:Float):String {
     if (fraction == 0) return "start";
@@ -52,24 +52,24 @@ class BendRadialCuts {
   }
 
   static function events(region:WallOutline, axis:Int):Array<RadialCutEvent> {
-    var result:Array<RadialCutEvent> = [];
-    var loops = region.loops();
+    final result:Array<RadialCutEvent> = [];
+    final loops = region.loops();
     for (i in 0...loops.length) {
       for (j in 0...loops[i].length) {
-        var segment = loops[i][j];
-        var identity = region.identity(i, j);
-        result.push(new RadialCutEvent(axis == 0 ? segment.start.x : segment.start.y, identity + ":start"));
-        result.push(new RadialCutEvent(axis == 0 ? segment.end.x : segment.end.y, identity + ":end"));
+        final segment = loops[i][j];
+        final identity = region.identity(i, j);
+        result.push(RadialCutEvent(axis == 0 ? segment.start.x : segment.start.y, identity + ":start"));
+        result.push(RadialCutEvent(axis == 0 ? segment.end.x : segment.end.y, identity + ":end"));
         if (!segment.isLine()) {
           for (cardinal in 0...4) {
-            var center = segment.arcCenter();
-            var angle = cardinal * Math.PI / 2;
-            var point = new Vec2(center.x + segment.radius * Math.cos(angle),
+            final center = segment.arcCenter();
+            final angle = cardinal * Math.PI / 2;
+            final point = Vec2(center.x + segment.radius * Math.cos(angle),
               center.y + segment.radius * Math.sin(angle));
-            var fraction = segment.fractionAt(point);
+            final fraction = segment.fractionAt(point);
             if (fraction >= 0 && fraction <= 1) {
-              var role = cardinal == 0 ? "x:max" : cardinal == 1 ? "y:max" : cardinal == 2 ? "x:min" : "y:min";
-              result.push(new RadialCutEvent(axis == 0 ? point.x : point.y, identity + ":" + role));
+              final role = cardinal == 0 ? "x:max" : cardinal == 1 ? "y:max" : cardinal == 2 ? "x:min" : "y:min";
+              result.push(RadialCutEvent(axis == 0 ? point.x : point.y, identity + ":" + role));
             }
           }
         }
@@ -78,7 +78,7 @@ class BendRadialCuts {
     result.sort(function(a:RadialCutEvent, b:RadialCutEvent):Int {
       return a.value < b.value ? -1 : a.value > b.value ? 1 : std.Comparison.compare(a.identity, b.identity);
     });
-    var unique:Array<RadialCutEvent> = [];
+    final unique:Array<RadialCutEvent> = [];
     for (event in result) {
       if (unique.length == 0
         || event.value - unique[unique.length - 1].value > 1e-10) {
@@ -88,25 +88,25 @@ class BendRadialCuts {
     return unique;
   }
   public static function regions(bend:Bend, allowance:Float):Array<WallOutline> {
-    var result:Array<WallOutline> = [];
-    var strip = bend.developedRegion(allowance);
+    final result:Array<WallOutline> = [];
+    final strip = bend.developedRegion(allowance);
     for (cut in bend.cutTools()) {
       for (region in OutlineBoolean.intersection(cut.region, strip, cut.owner)) {
         // Both coordinates partition at authored vertices and arc extrema. A tangency
         // then lands on a cell corner, avoiding a pinched intermediate planar region.
-        var xs = events(region, 0);
-        var ys = events(region, 1);
+        final xs = events(region, 0);
+        final ys = events(region, 1);
         for (i in 0...(xs.length - 1)) {
           for (j in 0...(ys.length - 1)) {
-            var left = xs[i];
-            var right = xs[i + 1];
-            var lower = ys[j];
-            var upper = ys[j + 1];
-            var cell = new WallOutline(WallOutline.polygon([
-              new Vec2(left.value, lower.value),
-              new Vec2(right.value, lower.value),
-              new Vec2(right.value, upper.value),
-              new Vec2(left.value, upper.value)
+            final left = xs[i];
+            final right = xs[i + 1];
+            final lower = ys[j];
+            final upper = ys[j + 1];
+            final cell = WallOutline(WallOutline.polygon([
+              Vec2(left.value, lower.value),
+              Vec2(right.value, lower.value),
+              Vec2(right.value, upper.value),
+              Vec2(left.value, upper.value)
             ]).loops()[0],
               [],
               [[
@@ -117,7 +117,7 @@ class BendRadialCuts {
               ]]);
             for (part in OutlineBoolean.intersection(region, cell, cut.owner)) {
               if (part.loops().length != 1) {
-                throw new SheetDiagnosis("sheet.radial-cut-partition",
+                throw SheetDiagnosis("sheet.radial-cut-partition",
                   "Radial sector retained a hole after analytic partition",
                   ["bend:" + bend.id]);
               }

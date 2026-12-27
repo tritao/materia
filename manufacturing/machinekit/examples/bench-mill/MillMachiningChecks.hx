@@ -22,37 +22,37 @@ class MillMachiningChecks {
     check(rejected, message);
   }
   public static function main():Void {
-    var root = std.process.Environment.variable("MATERIA_ROOT"),
-      dir = root + "/manufacturing/machinekit/examples/bench-mill/build/mill";
+    final root = std.process.Environment.variable("MATERIA_ROOT");
+    final dir = root + "/manufacturing/machinekit/examples/bench-mill/build/mill";
     std.fs.Files.createDirectory(dir).unwrap();
     for (id in ["small", "large"]) {
-      var bytes = id == "small" ? MillProject.small() : MillProject.large();
-      var data:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(bytes);
-      var job = data.machining;
+      final bytes = id == "small" ? MillProject.small() : MillProject.large();
+      final data:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(bytes);
+      final job = data.machining;
       if (job == null) throw id + " has no machining job";
       for (selection in [
         {part: "zAxis/motor", motor: "ELM2H-0750LA80E"},
         {part: "spindle/motor", motor: "ELM2L-1500LA100FT-H MS1AE"}
       ]) {
-        var selected = data.parts.filter(p -> p.id == selection.part);
+        final selected = data.parts.filter(p -> p.id == selection.part);
         check(selected.length == 1 && selected[0].name.startsWith(selection.motor),
           id + " shows the selected Leadshine model: " + selection.part);
       }
       check(job != null && job.mission != null && job.mission.id == "bearing-block" && job.loop == false,
         id + " named nonlooping mission");
-      var model = data.assemblyDefinition;
+      final model = data.assemblyDefinition;
       if (model == null) throw "Missing model";
-      var state = new AssemblyState(model, data.assemblyState);
+      final state = AssemblyState(model, data.assemblyState);
       check(true, id + " authored coupled assembly state loads");
-      var rawConditions = job.setupJoints;
+      final rawConditions = job.setupJoints;
       if (rawConditions == null || rawConditions.length != 1
         || rawConditions[0].joint != "workholding/half-opening"
         || Math.abs(rawConditions[0].position - 0.03) >= 1e-9) {
         throw id + " vise condition survives artifact roundtrip in SI";
       }
       check(true, id + " vise condition survives artifact roundtrip in SI");
-      var conditions = rawConditions;
-      var condition = conditions[0];
+      final conditions = rawConditions;
+      final condition = conditions[0];
       function withMachining(nextJob:materia.project.SceneArtifact.SceneArtifactMachining,
           ?nextModel:materia.assembly.AssemblyDefinition):materia.project.SceneArtifact.SceneArtifactData
         return {
@@ -109,27 +109,28 @@ class MillMachiningChecks {
           controllerId: source.controllerId,
           loadPosition: source.loadPosition
         };
-      var zeroTolConditions = conditions.copy();
+      final zeroTolConditions = conditions.copy();
       zeroTolConditions[0] = {joint: condition.joint, position: condition.position, tolerance: 0};
-      var badTolData = withMachining(copyJob(job, zeroTolConditions));
+      final badTolData = withMachining(copyJob(job, zeroTolConditions));
       rejects(() -> @:privateAccess SceneArtifact.validateHeader(badTolData), "setup tolerance must be positive");
-      var axisConditions = conditions.copy();
+      final axisConditions = conditions.copy();
       axisConditions[0] = {joint: job.axes[0], position: condition.position, tolerance: condition.tolerance};
-      var badJointData = withMachining(copyJob(job, axisConditions));
+      final badJointData = withMachining(copyJob(job, axisConditions));
       rejects(() -> @:privateAccess SceneArtifact.validateHeader(badJointData),
         "setup conditions cannot constrain CNC axes");
-      var body = state.worldPose("workholding/body"), blank = state.worldPose("machining-stock");
+      final body = state.worldPose("workholding/body");
+      final blank = state.worldPose("machining-stock");
       check(Math.abs(blank.z - body.z - (machinekit.milling.ZppWorkholding.ADAPTER
         + machinekit.milling.ZppWorkholding.PLATE + machinekit.milling.ZppWorkholding.PNEUMATIC_SEAT)) < 1e-6,
         id + " blank seats on actual vise jaw blocks");
       check(job.kinematicPreview == true, id + " explicit kinematic mode survives artifact roundtrip");
-      var loopingData = withMachining(copyJob(job, null, null, true));
+      final loopingData = withMachining(copyJob(job, null, null, true));
       rejects(() -> @:privateAccess SceneArtifact.validateHeader(loopingData), "named missions cannot loop");
-      var mission = job.mission;
+      final mission = job.mission;
       if (mission == null) throw "Missing mission";
-      var emptyLabelData = withMachining(copyJob(job, null, {id: mission.id, label: ""}));
+      final emptyLabelData = withMachining(copyJob(job, null, {id: mission.id, label: ""}));
       rejects(() -> @:privateAccess SceneArtifact.validateHeader(emptyLabelData), "mission needs a label");
-      var badJoints = [for (j in model.joints) if (j.id == job.axes[0])({
+      final badJoints = [for (j in model.joints) if (j.id == job.axes[0])({
         id: j.id,
         type: j.type,
         role: j.role,
@@ -159,7 +160,7 @@ class MillMachiningChecks {
         stop: j.stop,
         biasForce: j.biasForce
       }:materia.assembly.AssemblyDefinition.KinematicJoint) else j];
-      var badModel:materia.assembly.AssemblyDefinition = {
+      final badModel:materia.assembly.AssemblyDefinition = {
         schemaVersion: model.schemaVersion,
         id: model.id,
         lengthUnit: model.lengthUnit,
@@ -176,36 +177,43 @@ class MillMachiningChecks {
         sensors: model.sensors,
         switches: model.switches
       };
-      var noAccelData = withMachining(job, badModel);
+      final noAccelData = withMachining(job, badModel);
       rejects(() -> @:privateAccess SceneArtifact.validateHeader(noAccelData),
         "kinematic previews need explicit acceleration bounds");
       check(data.missions == null, id + " CNC mission does not invent a robot program");
-      var spindleId = job.spindle, toolPartId = job.toolPart, programText = job.program;
+      final spindleId = job.spindle;
+      final toolPartId = job.toolPart;
+      final programText = job.program;
       if (spindleId == null || toolPartId == null || programText == null)
         throw "Height audit needs spindle, tool part, and program";
-      var gauge = state.worldPose(spindleId),
-        stock = state.worldPose(job.stocks[0]),
-        tip = state.worldPose(toolPartId);
-      var toolLength = job.tools[0].length;
-      var zJoint = [for (j in model.joints) if (j.id == job.axes[2]) j][0];
-      var home = state.joint(job.axes[2]);
-      var zLower = zJoint.limits.lower, zUpper = zJoint.limits.upper;
+      final gauge = state.worldPose(spindleId);
+      final stock = state.worldPose(job.stocks[0]);
+      final tip = state.worldPose(toolPartId);
+      final toolLength = job.tools[0].length;
+      final zJoint = [for (j in model.joints) if (j.id == job.axes[2]) j][0];
+      final home = state.joint(job.axes[2]);
+      final zLower = zJoint.limits.lower;
+      final zUpper = zJoint.limits.upper;
       if (zLower == null || zUpper == null) throw "Height audit needs bounded Z";
-      var noseMin = gauge.z - body.z + zLower - home;
-      var noseMax = gauge.z - body.z + zUpper - home;
-      var tipMin = noseMin - toolLength * 1000, tipMax = noseMax - toolLength * 1000;
+      final noseMin = gauge.z - body.z + zLower - home;
+      final noseMax = gauge.z - body.z + zUpper - home;
+      final tipMin = noseMin - toolLength * 1000;
+      final tipMax = noseMax - toolLength * 1000;
       check(tipMin <= 176 + 1e-6, id + " tool reaches workpiece seat");
       check(tipMax >= 196 + 5, id + " tool retracts at least 5 mm above blank");
       println(id + " height audit (mm): table datum=" + body.z + ", stock seat=" + (blank.z - body.z)
         + ", stock top=" + (stock.z + 20 - body.z) + ", gauge/table=" + noseMin + ".." + noseMax + ", tool length="
         + (toolLength * 1000) + ", tip/table=" + tipMin + ".." + tipMax + ", top clearance=" + (tipMax - 196));
-      var machineLow = Math.POSITIVE_INFINITY, machineHigh = Math.NEGATIVE_INFINITY;
-      var partBounds:Map<String, Array<Float>> = [];
+      var machineLow = Math.POSITIVE_INFINITY;
+      var machineHigh = Math.NEGATIVE_INFINITY;
+      final partBounds:Map<String, Array<Float>> = [];
       for (part in data.parts) {
         if (part.id != "machining-target") {
-          var pose = state.worldPose(part.id), low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
+          final pose = state.worldPose(part.id);
+          var low = Math.POSITIVE_INFINITY;
+          var high = Math.NEGATIVE_INFINITY;
           for (v in 0...part.vertexCount) {
-            var p = F.transformPoint(pose,
+            final p = F.transformPoint(pose,
               part.vertices.getDouble(v * 24),
               part.vertices.getDouble(v * 24 + 8),
               part.vertices.getDouble(v * 24 + 16));
@@ -219,13 +227,14 @@ class MillMachiningChecks {
       }
       for (partId in ["workholding/body",
         "workholding/plate", "workholding/vise", "workholding/positive-hard-jaw"]) {
-        var bounds = partBounds.get(partId);
+        final bounds = partBounds.get(partId);
         if (bounds == null) throw 'Missing mesh bounds for $partId';
         println(id + " " + partId + " mesh Z/table: " + [for (v in bounds) v - body.z]);
       }
       println(id
         + " machine mesh Z=" + machineLow + ".." + machineHigh + ", default-pose height=" + (machineHigh - machineLow));
-      var adapterBounds = partBounds.get("workholding/body"), plateBounds = partBounds.get("workholding/plate");
+      final adapterBounds = partBounds.get("workholding/body");
+      final plateBounds = partBounds.get("workholding/plate");
       if (adapterBounds == null || plateBounds == null) throw "Missing workholding mesh bounds";
       check(Math.abs(adapterBounds[0] - body.z) < 0.01 && Math.abs(adapterBounds[1] - body.z - 20) < 0.01,
         id + " adapter actual mesh is 20 mm and seats on table datum");
@@ -236,36 +245,38 @@ class MillMachiningChecks {
         id + " G54 derives from real stock and spindle");
       // Check the same corner after simultaneous X/Y/Z displacement, including signs and nested joints.
       for (i in 0...3) state.setJoint(job.axes[i], i == 2 ? -50 : 10);
-      var moved = F.compose(F.inverse(state.worldPose(spindleId)), state.worldPose(job.stocks[0]));
-      var original = F.compose(F.inverse(gauge), stock);
+      final moved = F.compose(F.inverse(state.worldPose(spindleId)), state.worldPose(job.stocks[0]));
+      final original = F.compose(F.inverse(gauge), stock);
       check(Math.abs(moved.x - original.x + 10) < 1e-6
         && Math.abs(moved.y - original.y + 10) < 1e-6 && Math.abs(moved.z - original.z - 50) < 1e-6,
         id + " machine coordinates follow actual relative motion");
-      var controller = new CncController();
+      final controller = CncController();
       for (tool in job.tools) {
         controller.toolLibrary.set(Tool.shaped(tool.number,
           tool.length,
           CutterProfile.decode(tool.profile)));
       }
       controller.setWorkOffset(54, job.workOffset[0], job.workOffset[1], job.workOffset[2]);
-      var compiled = CncCompiler.compileDetailed(programText, controller, new Vec3(0, 0, 0));
+      final compiled = CncCompiler.compileDetailed(programText, controller, Vec3(0, 0, 0));
       check(compiled.diagnostics.length == 0, id + " G-code compiles: " + compiled.diagnostics);
-      var frame = ToolpathFrame.of(compiled.program), moves = 0;
+      final frame = ToolpathFrame.of(compiled.program);
+      var moves = 0;
       for (op in compiled.program.ops) {
         frame.advance(op);
         if (op is Move(_, geometry, _, _, _)) {
-          var offset = frame.toMachine();
+          final offset = frame.toMachine();
           for (sample in 0...11) {
-            var p = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * (sample / 10)),
-              values = [
-                p.x + offset[0],
-                p.y + offset[1],
-                p.z + offset[2]
-              ];
+            final p = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * (sample / 10));
+            final values = [
+              p.x + offset[0],
+              p.y + offset[1],
+              p.z + offset[2]
+            ];
             for (i in 0...3) {
-              var joint:materia.assembly.AssemblyDefinition.KinematicJoint = [for (j in model.joints) if (j.id
+              final joint:materia.assembly.AssemblyDefinition.KinematicJoint = [for (j in model.joints) if (j.id
                 == job.axes[i]) j][0];
-              var lower = joint.limits.lower, upper = joint.limits.upper;
+              final lower = joint.limits.lower;
+              final upper = joint.limits.upper;
               if (lower == null || upper == null) throw "Unbounded axis";
               check(values[i] >= lower / 1000 - 1e-7 && values[i] <= upper / 1000 + 1e-7,
                 id + " program exceeds " + job.axes[i] + ": " + values[i]);

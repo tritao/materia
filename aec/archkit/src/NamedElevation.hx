@@ -26,7 +26,7 @@ struct NamedElevation {
   }
 
   internal static function validate(plan:Plan):Result<Plan, String> {
-    final names = new Map<String, Bool>();
+    final names = Map<String, Bool>();
     for (view in plan.binding.value.elevation) {
       final id = try Plan.identity(view.header);
       final block = plan.binding.document.byId(id);
@@ -46,9 +46,9 @@ struct NamedElevation {
     return [for (v in plan.binding.value.elevation) {
       final side = switch parse(v.from) {
         case Ok(face): face;
-        case Err(error): throw new Exception('Elevation #${v.header.id}: $error');
+        case Err(error): throw Exception('Elevation #${v.header.id}: $error');
       };
-      new NamedElevation(v.header.id ?? "", v.header.labels[0], side,
+      NamedElevation(v.header.id ?? "", v.header.labels[0], side,
         plan.binding.document.byId(v.header.id ?? "")?.field("markerX") == null ? null : {
           x: v.markerX.amount,
           y: v.markerY.amount

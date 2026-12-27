@@ -18,7 +18,7 @@ import materia.casting.InsertSpec.InsertRole;
 
 /** Cast-in steel design envelope; local +Z is the finished mounting-plane normal. */
 class CastInsert extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   final sourceDesign:machinekit.design.DesignInterfaces;
 
   public static function parameters():Array<ComponentParameter> return [
@@ -46,14 +46,14 @@ class CastInsert extends MachineComponent {
   ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.structural.cast-in-steel-insert",
+    return recipe.get(() -> ComponentType("machinekit.structural.cast-in-steel-insert",
       parameters(),
-      v -> new CastInsert(v),
+      v -> CastInsert(v),
       false,
       false,
       null,
       false,
-      new ComponentValues().setToken("role", InsertRole.GenericMount)).numbered(v -> {
+      ComponentValues().setToken("role", InsertRole.GenericMount)).numbered(v -> {
         final id = v.token("partId");
         return 'CAST-INSERT-${(id == "" ? v.token("label") : id).toUpperCase().split(" ").join("-")}';
       }).procured(v -> {
@@ -173,12 +173,12 @@ class CastInsert extends MachineComponent {
       serviceStock.width,
       serviceStock.depth,
       serviceStock.height);
-    sourceDesign = new machinekit.design.DesignInterfaces(holeInterfaces.holes,
+    sourceDesign = machinekit.design.DesignInterfaces(holeInterfaces.holes,
       holeInterfaces.datums,
       holeInterfaces.material,
       materia.casting.InterfaceRequirement.InterfaceRequirements
       .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", basis).setToken("errorsBasis", "Assumed").setToken("source", source)));
     if (buildStage() == materia.casting.InsertStages.InsertStage.Service) {
       addFacet(sourceDesign);
@@ -216,7 +216,7 @@ class CastInsert extends MachineComponent {
   /** Grade and the attached manufacturing choices are authored together, so a
    * recipe rebuild never depends on whether defaults were resolved beforehand.
    */
-  public static function manufacturedValues(material:materia.casting.InsertMaterial):ComponentValues return new ComponentValues()
+  public static function manufacturedValues(material:materia.casting.InsertMaterial):ComponentValues return ComponentValues()
     .setToken("stockMaterial",
     material).setToken("origin",
     materia.project.CanonicalJson
@@ -228,7 +228,8 @@ class CastInsert extends MachineComponent {
    * Bought-part mounting holes use their separate connector/clearance-budget route.
    */
   public static function precastHoles(values:ComponentValues, encodedHoles:String):ComponentValues {
-    final result = values.copy(), holes = InsertHoles.records(encodedHoles);
+    final result = values.copy();
+    final holes = InsertHoles.records(encodedHoles);
     final origin = materia.casting.InsertOrigin.InsertOriginCodec
       .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(result.token("origin")),
       InsertBodyCodec.decode(result.token("body")),
@@ -266,7 +267,8 @@ class CastInsert extends MachineComponent {
 
   /** Complete source design; the published physical facet follows buildStage. */
   public function insertSpec():materia.casting.InsertSpec {
-    final body = bodySpec(), holes = InsertHoles.copy(sourceDesign);
+    final body = bodySpec();
+    final holes = InsertHoles.copy(sourceDesign);
     return {
       body: body,
       anchorage: materia.casting.InsertAnchorage.InsertAnchorageCodec
@@ -326,11 +328,11 @@ class CastInsert extends MachineComponent {
    * against the insert's own pattern. Steel; the thread is the full-thread depth the hole records, through or blind as drilled.
    */
   override public function fasteningFaces():Array<BoltedFace> {
-    final faces:Array<BoltedFace> = [],
-      groups:Array<{
-        frame:materia.assembly.AssemblyRecord.AssemblyFrame,
-        holes:Array<materia.casting.InsertHole>
-      }> = [];
+    final faces:Array<BoltedFace> = [];
+    final groups:Array<{
+      frame:materia.assembly.AssemblyRecord.AssemblyFrame,
+      holes:Array<materia.casting.InsertHole>
+    }> = [];
     for (hole in insertSpec().holes) {
       final thread = hole.thread;
       if (thread == null || Math.abs(thread.majorDiameter - Math.round(thread.majorDiameter)) > 1e-9) continue;
@@ -350,7 +352,7 @@ class CastInsert extends MachineComponent {
     var index = 0;
     for (group in groups) {
       // One thread size and depth per face: holes of other sizes in the plane are another face.
-      final sizes = new Map<String, Array<materia.casting.InsertHole>>();
+      final sizes = Map<String, Array<materia.casting.InsertHole>>();
       for (hole in group.holes) {
         final thread = hole.thread;
         if (thread == null) continue;
@@ -365,7 +367,8 @@ class CastInsert extends MachineComponent {
       final names = [for (name in sizes.keys()) name];
       std.Comparison.sort(names);
       for (size in names) {
-        final holes = sizes.get(size), first = holes[0];
+        final holes = sizes.get(size);
+        final first = holes[0];
         final points = [for (hole in holes) {
           final at = AssemblyFrames.transformPoint(AssemblyFrames.compose(AssemblyFrames.inverse(group.frame),
             hole.frame), 0, 0, 0);

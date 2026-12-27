@@ -85,7 +85,7 @@ class DrillTapHousingProgram {
   static var assertions = 0;
 
   static function speed(tool:String):Float {
-    var rpm = SPEEDS.get(tool);
+    final rpm = SPEEDS.get(tool);
     if (rpm == null) throw 'No spindle speed for $tool';
     return rpm;
   }
@@ -97,7 +97,7 @@ class DrillTapHousingProgram {
 
   /** A joint position (radians, [0, 2π)) that presents `setup`'s index `degrees` to the spindle. */
   public static function aFor(degrees:Float):Float {
-    var a = (360 - degrees) % 360;
+    final a = (360 - degrees) % 360;
     return a * Math.PI / 180;
   }
 
@@ -107,16 +107,17 @@ class DrillTapHousingProgram {
 
   /** G54/G55 for `setup`, machine mm: the A-axis point at the setup's centre, less the gauge line at the top stop. */
   public static function workOffset(l:DrillTapLayout, setup:String):Array<Float> {
-    var c = l.capacity, stroke = c.zTravel + l.toolChangeHeight;
+    final c = l.capacity;
+    final stroke = c.zTravel + l.toolChangeHeight;
     return [l.faceplateX + l.along(setup), l.axisY, l.indexer.number("centreHeight") - (c.noseMin + stroke)];
   }
 
   public static function tools(l:DrillTapLayout):Map<String, Tool> {
-    var out:Map<String, Tool> = [];
+    final out:Map<String, Tool> = [];
     // Tool numbers are the list positions (T01 is 1); shapes are the cutters with their holders.
     for (i in 0...l.tooling.tools.length) {
-      var t = l.tooling.tools[i];
-      out.set(t.id, new Tool(i + 1, t.length / 1000, t.cuttingDiameter() / 1000, t.profile(), t.stickout / 1000,
+      final t = l.tooling.tools[i];
+      out.set(t.id, Tool(i + 1, t.length / 1000, t.cuttingDiameter() / 1000, t.profile(), t.stickout / 1000,
         t.stickout / 1000));
     }
     return out;
@@ -137,7 +138,9 @@ class DrillTapHousingProgram {
     its full diameter as deep; an end mill to the floor at its own radius.
    **/
   static function drillDepth(feature:HousingFeature, tool:DrillTapTool):Float {
-    var r = tool.diameter / 2, full = depthFor(feature, r), tip = depthFor(feature, 0);
+    final r = tool.diameter / 2;
+    final full = depthFor(feature, r);
+    final tip = depthFor(feature, 0);
     return switch tool.cutter {
       case Drill(point):
         check(Math.abs(point - ReferenceHousing.DRILL_POINT) < 1e-9
@@ -149,7 +152,7 @@ class DrillTapHousingProgram {
         for (point in feature.section) {
           if (Math.abs(point.r - r) < 1e-6) sink = Math.min(sink, point.z);
         }
-        var depth = sink + fromTip;
+        final depth = sink + fromTip;
         check(depth - ReferenceHousing.pointLength(r) >= full - 1e-6,
           '${tool.id} takes ${feature.id}\'s full diameter as deep as drawn');
         depth;
@@ -159,21 +162,22 @@ class DrillTapHousingProgram {
 
   /** How low the ball works `feature` (work height, mm): the drum's flank at the junction's reach, or well down the tab. */
   static function ballFloor(_l:DrillTapLayout, feature:HousingFeature, frame:AssemblyFrame):Float {
-    var r = ReferenceHousing.RADIUS, reach = DrillTapGuides.junctionReach();
-    var flank = feature.kind == "blend" ? r - Math.sqrt(r * r - reach * reach) : r;
-    var p = feature.entry.subtract(feature.approach.scale(flank + 0.5));
+    final r = ReferenceHousing.RADIUS;
+    final reach = DrillTapGuides.junctionReach();
+    final flank = feature.kind == "blend" ? r - Math.sqrt(r * r - reach * reach) : r;
+    final p = feature.entry.subtract(feature.approach.scale(flank + 0.5));
     return F.transformPoint(frame, p.x, p.y, p.z).z;
   }
 
   static function moved(part:Part, frame:AssemblyFrame):Part {
-    var posed = PosedParts.moved(part, frame);
+    final posed = PosedParts.moved(part, frame);
     part.close();
     return posed;
   }
 
   /** Heights of the upward planar faces of `part` (work frame): floors a waterline has to stop on. */
   static function floors(part:Part):Array<Float> {
-    var out:Array<Float> = [];
+    final out:Array<Float> = [];
     for (face in part.shape.faces().all()) {
       if (face.surfaceKind() == CadKit.SurfaceKind.Plane
         && face.normal().get_z() > 1 - 1e-9) {
@@ -188,7 +192,7 @@ class DrillTapHousingProgram {
       ?fine:{above:Float, step:Float}):Array<Float> {
     var out:Array<Float> = [], z = top;
     while (z > bottom + 1e-6) {
-      var next = fine != null && z - step < fine.above + 1e-9 ? z - fine.step : z - step;
+      final next = fine != null && z - step < fine.above + 1e-9 ? z - fine.step : z - step;
       z = Math.max(bottom, next);
       out.push(z);
     }
@@ -196,7 +200,7 @@ class DrillTapHousingProgram {
       if (f < top - 1e-6 && f > bottom + 1e-6) out.push(f);
     }
     out.sort((a, b) -> std.Comparison.compare(b, a));
-    var unique:Array<Float> = [];
+    final unique:Array<Float> = [];
     for (level in out) {
       if (unique.length == 0 || unique[unique.length - 1] - level > 0.05) unique.push(level);
     }
@@ -207,17 +211,17 @@ class DrillTapHousingProgram {
    * the holes still solid, plus the tabs; Op 2 the finished housing. `finishing` leaves the boring stock in the precision
    * bores. */
   static function target(l:DrillTapLayout, setup:String, finishing:Bool):Part {
-    var housing = l.housing;
+    final housing = l.housing;
     if (setup == "op2") return housing.geometry();
-    var cutters = [for (f in housing.featuresIn("op1")) if (f.section.length > 0
+    final cutters = [for (f in housing.featuresIn("op1")) if (f.section.length > 0
       && l.tooling.toolsFor(f).contains(l.tooling.get("T02")))
       f.cutter(finishing && f.kind == "precision-bore" ? BORING_STOCK : 0)];
-    var env = ReferenceHousing.envelope();
-    var cut = cutters.length == 0 ? new Part(env.shape.cloneShape()) : env.subtractAll(cutters);
+    final env = ReferenceHousing.envelope();
+    final cut = cutters.length == 0 ? Part(env.shape.cloneShape()) : env.subtractAll(cutters);
     env.close();
     for (c in cutters) c.close();
-    var tabs = ReferenceHousing.tabs();
-    var out = Part.fuseAll([cut, tabs]);
+    final tabs = ReferenceHousing.tabs();
+    final out = Part.fuseAll([cut, tabs]);
     cut.close();
     tabs.close();
     return out;
@@ -226,18 +230,18 @@ class DrillTapHousingProgram {
   /** What holds the part in `setup` at `degrees` (part frame): the 4th axis's workholding (DT2/DT7) and, in Op 1, the bar
    * ends from the parting planes out. */
   static function fixture(l:DrillTapLayout, setup:String, degrees:Float):Part {
-    var parts = [for (member in l.workholding(setup, degrees)) member.part];
+    final parts = [for (member in l.workholding(setup, degrees)) member.part];
     if (setup == "op1") {
-      var reach = ReferenceHousing.partingReach(),
-        c = ReferenceHousing.BAR_CENTRE,
-        half = ReferenceHousing.BAR / 2,
-        len = ReferenceHousing.BAR_LENGTH / 2 - reach;
+      final reach = ReferenceHousing.partingReach();
+      final c = ReferenceHousing.BAR_CENTRE;
+      final half = ReferenceHousing.BAR / 2;
+      final len = ReferenceHousing.BAR_LENGTH / 2 - reach;
       for (side in [1, -1]) {
         parts.push(machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(side > 0 ? reach : -reach - len,
           side > 0 ? reach + len : -reach, c.y - half, c.y + half, c.z - half, c.z + half)));
       }
     }
-    var fused = Part.fuseAll(parts);
+    final fused = Part.fuseAll(parts);
     for (part in parts) part.close();
     return fused;
   }
@@ -245,64 +249,72 @@ class DrillTapHousingProgram {
   /** Every operation of `setup` in the plan, as a program. Hole tips are collected for the machine check. */
   public static function build(l:DrillTapLayout, ops:Array<PlannedOperation>, setup:String, roughingCm3PerMin:Float,
       tips:Array<HoleTip>):HousingProgram {
-    var housing = l.housing, code = setup == "op1" ? 54 : 55, offset = workOffset(l, setup), library = tools(l);
-    var safe = (setup == "op1" ? l.op1Swing : l.op2Swing) + DrillTapLayout.CLEARANCE;
+    final housing = l.housing;
+    final code = setup == "op1" ? 54 : 55;
+    final offset = workOffset(l, setup);
+    final library = tools(l);
+    final safe = (setup == "op1" ? l.op1Swing : l.op2Swing) + DrillTapLayout.CLEARANCE;
     // The spindle starts at the top stop over the table centre (machine zero), here in work coordinates.
-    var job = new CamJob(safe / 1000, speed("T02"),
-      new Vec3(-offset[0] / 1000, -offset[1] / 1000, -offset[2] / 1000));
-    var roughFeed = roughingCm3PerMin * 1000 / (ROUGH_DOWN * ROUGH_OVER);
-    var reaches = l.reaches();
+    final job = CamJob(safe / 1000, speed("T02"),
+      Vec3(-offset[0] / 1000, -offset[1] / 1000, -offset[2] / 1000));
+    final roughFeed = roughingCm3PerMin * 1000 / (ROUGH_DOWN * ROUGH_OVER);
+    final reaches = l.reaches();
     for (op in ops) {
       if (op.setup == setup) {
-        var frame = workFrame(l, setup, op.index), spec = l.tooling.get(op.tool), found = library.get(op.tool);
+        final frame = workFrame(l, setup, op.index);
+        final spec = l.tooling.get(op.tool);
+        final found = library.get(op.tool);
         if (found == null) throw 'No tool ${op.tool}';
-        var tool:Tool = found;
-        var features = [for (id in op.features) housing.feature(id)];
+        final tool:Tool = found;
+        final features = [for (id in op.features) housing.feature(id)];
         for (f in features) {
-          var n = F.transformVector(frame, f.approach.x, f.approach.y, f.approach.z);
+          final n = F.transformVector(frame, f.approach.x, f.approach.y, f.approach.z);
           check(n.z > 1 - 1e-9, '${f.id} faces the spindle at ${op.index}°');
         }
         job.index(A_JOINT, aFor(op.index), '$setup@${op.index}');
         job.withSpindleSpeed(speed(op.tool));
-        var ref = '${op.tool}:${op.features.join(",")}';
+        final ref = '${op.tool}:${op.features.join(",")}';
         function entry(f:HousingFeature):Vec3 {
-          var e = F.transformPoint(frame, f.entry.x, f.entry.y, f.entry.z);
-          return new Vec3(e.x / 1000, e.y / 1000, e.z / 1000);
+          final e = F.transformPoint(frame, f.entry.x, f.entry.y, f.entry.z);
+          return Vec3(e.x / 1000, e.y / 1000, e.z / 1000);
         }
         function hole(f:HousingFeature, depth:Float):Void
           tips.push({feature: f.id, tool: op.tool, degrees: op.index, tip: f.entry.subtract(f.approach.scale(depth))});
         switch op.tool {
           case "T01", "T02", "T03":
-            var finishing = op.tool == "T03", tabs = setup == "op2";
-            var part = moved(target(l, setup, finishing), frame), holding = moved(fixture(l, setup, op.index), frame);
+            final finishing = op.tool == "T03";
+            final tabs = setup == "op2";
+            final part = moved(target(l, setup, finishing), frame);
+            final holding = moved(fixture(l, setup, op.index), frame);
             // Op 2's tabs carry the corners Op 1's finisher left round them.
-            var stock = moved(tabs
+            final stock = moved(tabs
               ? ReferenceHousing.tabs(l.tooling.get("T03").diameter / 2) : ReferenceHousing.stock(),
               frame);
-            var top = PosedParts.boxOf(stock).maxZ,
-              waterlineTool = new CamWaterlineTool(radius: spec.diameter / 2,
-                stickout: spec.stickout,
-                holderRadius: spec.holderDiameter / 2);
+            final top = PosedParts.boxOf(stock).maxZ;
+            final waterlineTool = CamWaterlineTool(radius: spec.diameter / 2,
+              stickout: spec.stickout,
+              holderRadius: spec.holderDiameter / 2);
             // Down to the deepest tip this tool has at this index (contours to the A plane), the rougher as deep as the
             // finisher after it; tabs to the last stock outside the part.
-            var finisher = l.tooling.get("T03"), bottom = Math.POSITIVE_INFINITY;
+            final finisher = l.tooling.get("T03");
+            var bottom = Math.POSITIVE_INFINITY;
             for (r in reaches) {
               if ((r.tool == spec || (op.tool == "T02" && r.tool == finisher))
                 && r.feature.setup == setup
                 && r.index == op.index) {
-                var tip = F.transformPoint(frame, r.tip.x, r.tip.y, r.tip.z);
+                final tip = F.transformPoint(frame, r.tip.x, r.tip.y, r.tip.z);
                 bottom = Math.min(bottom, tip.z);
               }
             }
             if (tabs) {
               // The tab facing the spindle: the stock outside the part above the A axis.
-              var above = machinekit.component.PartRecordings.evaluate(b -> b.block(1000, 1000, 1000)),
-                outside = stock.subtract(part),
-                up = outside.intersect(above);
+              final above = machinekit.component.PartRecordings.evaluate(b -> b.block(1000, 1000, 1000));
+              final outside = stock.subtract(part);
+              final up = outside.intersect(above);
               bottom = PosedParts.boxOf(up).minZ;
               PosedParts.closeAll([above, outside, up]);
             }
-            var cuts = switch op.tool {
+            final cuts = switch op.tool {
               case "T01": CamWaterline.clear(part.shape, holding.shape, stock.shape, top,
                 levels(top, bottom, FACE_DOWN, []), waterlineTool,
                 DrillTapProcessPlan.FACE_STEP, 0);
@@ -316,7 +328,7 @@ class DrillTapHousingProgram {
               case _: CamWaterline.finish(part.shape, holding.shape, stock.shape, top,
                 levels(top, bottom, FINISH_DOWN, floors(part)), waterlineTool, 0);
             };
-            var feed = switch op.tool {
+            final feed = switch op.tool {
               case "T01": DrillTapProcessPlan.FACE_FEED;
               case "T02": roughFeed;
               case _: DrillTapProcessPlan.FINISH_FEED;
@@ -324,14 +336,16 @@ class DrillTapHousingProgram {
             job.waterline(cuts, tool, feed / 60000, DrillTapProcessPlan.DRILL_FEED / 60000, ref);
             // Rest laps round the contoured walls, the finisher's bottom on what stands below them (DT9c); it comes down
             // beside the allowance a pushed-off lap left, up to a whole step tall.
-            var walls = finishing && !tabs ? features.filter(f -> f.kind == "contour") : [];
+            final walls = finishing && !tabs ? features.filter(f -> f.kind == "contour") : [];
             if (walls.length > 0) {
-              var solid = Part.fuseAll([part, holding]), surface = new CamSurface(solid.shape, Flat(spec.diameter / 2));
+              final solid = Part.fuseAll([part, holding]);
+              final surface = CamSurface(solid.shape, Flat(spec.diameter / 2));
               solid.close();
               for (f in walls) {
-                var guide = DrillTapGuides.restLap(f, l.tooling), points = [for (p in guide.points) {
-                  var w = F.transformPoint(frame, p.x, p.y, p.z);
-                  new CamGuidePoint(w.x, w.y);
+                final guide = DrillTapGuides.restLap(f, l.tooling);
+                final points = [for (p in guide.points) {
+                  final w = F.transformPoint(frame, p.x, p.y, p.z);
+                  CamGuidePoint(w.x, w.y);
                 }];
                 job.projection(surface.project(points, DrillTapGuides.STEP, bottom - 0.5, true, FINISH_DOWN + 1), tool,
                   DrillTapProcessPlan.FINISH_FEED / 60000, DrillTapProcessPlan.DRILL_FEED / 60000, f.id);
@@ -342,18 +356,20 @@ class DrillTapHousingProgram {
             stock.close();
           case "T05":
             // The ball over the part and what holds it, down each blend's guides (DT9c).
-            var part = moved(target(l, setup, true), frame), holding = moved(fixture(l, setup, op.index), frame);
-            var solid = Part.fuseAll([part, holding]), surface = new CamSurface(solid.shape, Ball(spec.diameter / 2));
+            final part = moved(target(l, setup, true), frame);
+            final holding = moved(fixture(l, setup, op.index), frame);
+            final solid = Part.fuseAll([part, holding]);
+            final surface = CamSurface(solid.shape, Ball(spec.diameter / 2));
             PosedParts.closeAll([part, holding, solid]);
             for (f in features) {
               // The most stock over the surface: the Ø16 finisher's corner, which stands its radius up a wall, and 1 mm.
-              var paths:Array<CamSurface.CamSurfacePath> = [],
-                floor = ballFloor(l, f, frame),
-                stock = l.tooling.get("T03").diameter / 2 + 1;
+              var paths:Array<CamSurface.CamSurfacePath> = [];
+              final floor = ballFloor(l, f, frame);
+              final stock = l.tooling.get("T03").diameter / 2 + 1;
               for (guide in DrillTapGuides.ball(f, l.tooling)) {
-                var points = [for (p in guide.points) {
-                  var w = F.transformPoint(frame, p.x, p.y, p.z);
-                  new CamGuidePoint(w.x, w.y);
+                final points = [for (p in guide.points) {
+                  final w = F.transformPoint(frame, p.x, p.y, p.z);
+                  CamGuidePoint(w.x, w.y);
                 }];
                 paths = paths.concat(surface.project(points, DrillTapGuides.STEP, floor, guide.closed, stock));
               }
@@ -362,8 +378,10 @@ class DrillTapHousingProgram {
             }
           case "T04":
             for (f in features) {
-              var e = entry(f), r = f.diameter() / 2000, sides = 72;
-              var circle = new CamContour([for (i in 0...sides) new Vec3(e.x + r * Math.cos(2 * Math.PI * i / sides),
+              final e = entry(f);
+              final r = f.diameter() / 2000;
+              final sides = 72;
+              final circle = CamContour([for (i in 0...sides) Vec3(e.x + r * Math.cos(2 * Math.PI * i / sides),
                 e.y + r * Math.sin(2 * Math.PI * i / sides), e.z)]);
               job.pocket(circle, tool, e.z - f.depth() / 1000, DrillTapProcessPlan.FINISH_FEED / 60000,
                 0.4 * tool.diameter, 0.002,
@@ -373,16 +391,17 @@ class DrillTapHousingProgram {
           case "T06":
             // A 90° spot to the hole's mouth: its chamfer, or the next drill's diameter plus 0.2 mm where the hole has none.
             for (f in features) {
-              var drill = l.tooling.toolsFor(f)[1],
-                depth = Math.max(f.section[1].r, drill.diameter / 2 + 0.2),
-                e = entry(f);
+              final drill = l.tooling.toolsFor(f)[1];
+              final depth = Math.max(f.section[1].r, drill.diameter / 2 + 0.2);
+              final e = entry(f);
               job.drill([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, DrillTapProcessPlan.DRILL_FEED / 60000,
                 f.id);
               hole(f, depth);
             }
           case "T07", "T08", "T09", "T10":
             for (f in features) {
-              var depth = drillDepth(f, spec), e = entry(f);
+              final depth = drillDepth(f, spec);
+              final e = entry(f);
               job.drill([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, DrillTapProcessPlan.DRILL_FEED / 60000,
                 f.id);
               hole(f, depth);
@@ -390,13 +409,15 @@ class DrillTapHousingProgram {
           case "T11":
             // The form tap stops 1 mm short of the drilled full diameter.
             for (f in features) {
-              var depth = depthFor(f, ReferenceHousing.FORM_TAP_CORE / 2) - 1, e = entry(f);
+              final depth = depthFor(f, ReferenceHousing.FORM_TAP_CORE / 2) - 1;
+              final e = entry(f);
               job.tap([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, M3_PITCH / 1000, speed("T11"), f.id);
               hole(f, depth);
             }
           case _ if (DrillTapTooling.isBoringBar(spec)):
             for (f in features) {
-              var depth = f.depth(), e = entry(f);
+              final depth = f.depth();
+              final e = entry(f);
               job.bore([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, DrillTapProcessPlan.BORING_FEED / 60000,
                 f.id);
               hole(f, depth);
@@ -405,9 +426,9 @@ class DrillTapHousingProgram {
         }
       }
     }
-    var program = job.finish(new Setup('${code - 53}',
-      new Vec3(offset[0] / 1000, offset[1] / 1000, offset[2] / 1000)));
-    var controller = controllerFor(l, library);
+    final program = job.finish(Setup('${code - 53}',
+      Vec3(offset[0] / 1000, offset[1] / 1000, offset[2] / 1000)));
+    final controller = controllerFor(l, library);
     return {
       setup: setup,
       code: code,
@@ -418,11 +439,11 @@ class DrillTapHousingProgram {
   }
 
   public static function controllerFor(l:DrillTapLayout, library:Map<String, Tool>):CncController {
-    var controller = new CncController();
+    final controller = CncController();
     for (tool in library) controller.toolLibrary.set(tool);
     controller.setRotaryAxis(A_JOINT);
     for (setup in ["op1", "op2"]) {
-      var o = workOffset(l, setup);
+      final o = workOffset(l, setup);
       controller.setWorkOffset(setup == "op1" ? 54 : 55, o[0] / 1000, o[1] / 1000, o[2] / 1000);
     }
     return controller;
@@ -430,29 +451,34 @@ class DrillTapHousingProgram {
 
   /** The machine's travel, metres: X and Y about the table centre, Z from the top stop down the whole stroke. */
   public static function travel(l:DrillTapLayout):TravelEnvelope {
-    var c = l.capacity, stroke = c.zTravel + l.toolChangeHeight;
-    return new TravelEnvelope(new Vec3(-c.xTravel / 2000, -c.yTravel / 2000, -stroke / 1000),
-      new Vec3(c.xTravel / 2000, c.yTravel / 2000, 0));
+    final c = l.capacity;
+    final stroke = c.zTravel + l.toolChangeHeight;
+    return TravelEnvelope(Vec3(-c.xTravel / 2000, -c.yTravel / 2000, -stroke / 1000),
+      Vec3(c.xTravel / 2000, c.yTravel / 2000, 0));
   }
 
   public static function main():Void {
-    var l = new DrillTapLayout(), plan = DrillTapProcessPlan.plan(l), library = tools(l), tips:Array<HoleTip> = [];
+    final l = DrillTapLayout();
+    final plan = DrillTapProcessPlan.plan(l);
+    final library = tools(l);
+    final tips:Array<HoleTip> = [];
     // The parting planes leave the rougher room between the drum and the bar ends: its diameter, the allowance either
     // side and 1 mm.
-    var gap = ReferenceHousing.partingReach() - ReferenceHousing.RADIUS, rougher = l.tooling.get("T02").diameter;
+    final gap = ReferenceHousing.partingReach() - ReferenceHousing.RADIUS;
+    final rougher = l.tooling.get("T02").diameter;
     check(gap >= rougher + 2 * ALLOWANCE + 1,
       'Op 1 has ${gap} mm between drum and bar end for the Ø${rougher} rougher');
-    var programs = [for (setup in ["op1", "op2"]) build(l, plan.ops, setup, plan.roughingCm3PerMin, tips)];
-    var controller = controllerFor(l, library);
-    var binding = new MachineBinding("drill-tap", "xyStage/x", "xyStage/y", "zAxis/z", 0.5, new ToolpathChannels("")) {
+    final programs = [for (setup in ["op1", "op2"]) build(l, plan.ops, setup, plan.roughingCm3PerMin, tips)];
+    final controller = controllerFor(l, library);
+    final binding = MachineBinding("drill-tap", "xyStage/x", "xyStage/y", "zAxis/z", 0.5, ToolpathChannels("")) {
       gearJointIds = ["xyStage/x", "xyStage/y", "zAxis/z", A_JOINT],
       auxiliaryJoints = [A_JOINT]
     };
     binding.setTravel(travel(l));
-    var dir = std.process.Environment.variable("MATERIA_ROOT")
+    final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    var summary:Array<{
+    final summary:Array<{
       setup:String,
       workOffset:String,
       offsetMm:Array<Float>,
@@ -465,10 +491,11 @@ class DrillTapHousingProgram {
     for (p in programs) {
       std.fs.Files.writeText('$dir/housing-${p.setup}.ngc', p.source).unwrap();
       // The G-code reads back to the same moves and indexes.
-      var start = new Vec3(0, 0, 0);
-      var compiled = CncCompiler.compileDetailed(p.source, controller, start, travel(l));
+      final start = Vec3(0, 0, 0);
+      final compiled = CncCompiler.compileDetailed(p.source, controller, start, travel(l));
       check(compiled.diagnostics.length == 0, '${p.setup} G-code compiles back: ${compiled.diagnostics}');
-      var written = motions(p.program.ops), read = motions(compiled.program.ops);
+      final written = motions(p.program.ops);
+      final read = motions(compiled.program.ops);
       check(written.length == read.length,
         '${p.setup}: ${written.length} moves and indexes written, ${read.length} read');
       for (i in 0...written.length) {
@@ -481,9 +508,11 @@ class DrillTapHousingProgram {
         }
       }
       // Lowered on the machine's axes, with A an auxiliary joint, inside the travel.
-      var lowered = ToolpathMotion.lower(compiled.program, binding);
+      final lowered = ToolpathMotion.lower(compiled.program, binding);
       check(lowered.program != null, '${p.setup} lowers onto the machine');
-      var indexes = 0, cuts = 0, length = 0.0;
+      var indexes = 0;
+      var cuts = 0;
+      var length = 0.0;
       for (op in p.program.ops) {
         switch op {
           case PositionJoint(_, _, _): indexes++;
@@ -495,7 +524,7 @@ class DrillTapHousingProgram {
           case _:
         }
       }
-      var planned = [for (op in plan.ops) if (op.setup == p.setup) op];
+      final planned = [for (op in plan.ops) if (op.setup == p.setup) op];
       summary.push({
         setup: p.setup,
         workOffset: 'G${p.code}',
@@ -521,7 +550,7 @@ class DrillTapHousingProgram {
   }
 
   static function motions(ops:Array<ToolpathOp>):Array<ToolpathOp> {
-    var out:Array<ToolpathOp> = [];
+    final out:Array<ToolpathOp> = [];
     for (op in ops) {
       switch op {
         case Move(_, _, _, _, _), PositionJoint(_, _, _): out.push(op);
@@ -539,9 +568,10 @@ class DrillTapHousingProgram {
     put the tool tip (gauge line less the tool length) on the feature's tip as the turned faceplate carries it.
    **/
   static function checkOnMachine(l:DrillTapLayout, programs:Array<HousingProgram>, tips:Array<HoleTip>):Void {
-    var a = DrillTapStudy.build(l), model = new AssemblyModel("mm");
+    final a = DrillTapStudy.build(l);
+    final model = AssemblyModel("mm");
     a.addTo(model, "");
-    var state = new AssemblyState(model.definition("drill-tap-program"));
+    final state = AssemblyState(model.definition("drill-tap-program"));
     function at(x:Float, y:Float, z:Float, angle:Float):Void {
       state.setJoint("xyStage/x", x);
       state.setJoint("xyStage/y", y);
@@ -550,24 +580,28 @@ class DrillTapHousingProgram {
       state.forwardKinematics();
     }
     at(0, 0, 0, 0);
-    var table0:AssemblyFrame = state.worldPose("xyStage/table"),
-      plate0:AssemblyFrame = state.worldPose("fourthAxis/faceplate");
+    final table0:AssemblyFrame = state.worldPose("xyStage/table");
+    final plate0:AssemblyFrame = state.worldPose("fourthAxis/faceplate");
     // The faceplate at A = 0 relative to the table: the part frame at index 0 hangs off it.
-    var indexer = F.translation(l.faceplateX, l.axisY, l.capacity.tableThickness);
+    final indexer = F.translation(l.faceplateX, l.axisY, l.capacity.tableThickness);
     for (t in tips) {
-      var setup = l.housing.feature(t.feature).setup;
-      var p = programs[setup == "op1" ? 0 : 1], offset = p.workOffset, length = l.tooling.get(t.tool).length;
-      var w = F.transformPoint(workFrame(l, setup, t.degrees), t.tip.x, t.tip.y, t.tip.z);
-      var x = w.x + offset[0], y = w.y + offset[1], z = w.z + offset[2] + length;
+      final setup = l.housing.feature(t.feature).setup;
+      final p = programs[setup == "op1" ? 0 : 1];
+      final offset = p.workOffset;
+      final length = l.tooling.get(t.tool).length;
+      final w = F.transformPoint(workFrame(l, setup, t.degrees), t.tip.x, t.tip.y, t.tip.z);
+      final x = w.x + offset[0];
+      final y = w.y + offset[1];
+      final z = w.z + offset[2] + length;
       at(x, y, z, aFor(t.degrees));
-      var table:AssemblyFrame = state.worldPose("xyStage/table"),
-        plate:AssemblyFrame = state.worldPose("fourthAxis/faceplate");
+      final table:AssemblyFrame = state.worldPose("xyStage/table");
+      final plate:AssemblyFrame = state.worldPose("fourthAxis/faceplate");
       // Part frame to world: the faceplate's turn since A = 0, applied to the table-mounted part frame at index 0.
-      var turn = F.compose(F.compose(F.inverse(table), plate), F.inverse(F.compose(F.inverse(table0), plate0)));
-      var partToTable = F.compose(turn, F.compose(indexer, l.partFrame(setup, 0)));
-      var tip = F.transformPoint(F.compose(table, partToTable), t.tip.x, t.tip.y, t.tip.z);
-      var gauge:AssemblyFrame = state.worldPose("spindle/spindle");
-      var error = Math.sqrt(Math.pow(tip.x - gauge.x, 2) + Math.pow(tip.y - gauge.y,
+      final turn = F.compose(F.compose(F.inverse(table), plate), F.inverse(F.compose(F.inverse(table0), plate0)));
+      final partToTable = F.compose(turn, F.compose(indexer, l.partFrame(setup, 0)));
+      final tip = F.transformPoint(F.compose(table, partToTable), t.tip.x, t.tip.y, t.tip.z);
+      final gauge:AssemblyFrame = state.worldPose("spindle/spindle");
+      final error = Math.sqrt(Math.pow(tip.x - gauge.x, 2) + Math.pow(tip.y - gauge.y,
         2) + Math.pow(tip.z - (gauge.z - length), 2));
       check(error < 1e-6, '${t.feature} ${t.tool} at ${t.degrees}°: tool tip misses the feature by ${error} mm');
     }

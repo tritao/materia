@@ -17,14 +17,16 @@ class OrientedBox {
     for (host in frame.hosts()) {
       switch host.source {
         case WallHost(run):
-          final w = run.wall, base = run.storey.elevation;
+          final w = run.wall;
+          final base = run.storey.elevation;
           add(w.id, run.schedule, false, (x, y, z) -> ({
             x: w.vertical ? w.x - y : w.left() + x,
             y: w.vertical ? w.bottom() + x : w.y + y,
             z: base + z
           }));
         case FloorHost(floor):
-          final p = floor.panel, base = p.base(floor.storey.elevation);
+          final p = floor.panel;
+          final base = p.base(floor.storey.elevation);
           add(p.id, floor.schedule, true, (x, y, z) -> ({
             x: p.part.x + p.planX(x, y),
             y: p.part.y + p.planY(x, y),
@@ -35,7 +37,7 @@ class OrientedBox {
         case GeneralRoofHost(roofFrame):
           for (m in roofFrame.members) {
             final mid = m.stationPoint(m.length / 2);
-            result.push(new Box(roofFrame.id + "/" + m.id, mid.toVertex(), [
+            result.push(Box(roofFrame.id + "/" + m.id, mid.toVertex(), [
               m.pose.yDirection.toVertex(),
               m.pose.normal.toVertex(),
               m.pose.xDirection.toVertex()
@@ -49,9 +51,12 @@ class OrientedBox {
     }
     for (roof in frame.purlins) {
       for (p in roof.parts) {
-        final a = p.across, b = p.along, depth = p.section.depth / 2, length = p.length / 2;
+        final a = p.across;
+        final b = p.along;
+        final depth = p.section.depth / 2;
+        final length = p.length / 2;
         final up = {x: b.y * a.z - b.z * a.y, y: b.z * a.x - b.x * a.z, z: b.x * a.y - b.y * a.x};
-        result.push(new Box(p.id, {
+        result.push(Box(p.id, {
           x: p.origin.x + up.x * depth + b.x * length,
           y: p.origin.y + up.y * depth + b.y * length,
           z: p.origin.z + up.z * depth + b.z * length
@@ -78,8 +83,14 @@ class OrientedBox {
   /** Members are drawn in elevation, with their depth across it. Joists and floor tracks are drawn in plan. */
   static function member(host:String, m:CutMember, flat:Bool,
       world:(Float, Float, Float) -> RoofVertex):Box {
-    final c = m.component, line = m.strap;
-    var along = m.centerX(), rise = m.centerZ(), dx = 1.0, dz = 0.0, long = c.width / 2, short = c.height / 2;
+    final c = m.component;
+    final line = m.strap;
+    var along = m.centerX();
+    var rise = m.centerZ();
+    var dx = 1.0;
+    var dz = 0.0;
+    var long = c.width / 2;
+    var short = c.height / 2;
     if (line != null) {
       dx = line.dx;
       dz = line.dz;
@@ -103,12 +114,13 @@ class OrientedBox {
     function local(x:Float, across:Float, z:Float):RoofVertex
       return flat ? world(x, z, across) : world(x, across, z);
     // Members drawn in plan rest on the underside of their floor.
-    final centre = local(along, flat ? c.depth / 2 : c.offset, rise), zero = world(0, 0, 0);
+    final centre = local(along, flat ? c.depth / 2 : c.offset, rise);
+    final zero = world(0, 0, 0);
     function axis(x:Float, across:Float, z:Float):RoofVertex {
       final p = local(x, across, z);
       return {x: p.x - zero.x, y: p.y - zero.y, z: p.z - zero.z};
     }
-    return new Box(host + "/" + c.id, centre, [axis(dx, 0, dz), axis(-dz, 0, dx), axis(0, 1, 0)],
+    return Box(host + "/" + c.id, centre, [axis(dx, 0, dz), axis(-dz, 0, dx), axis(0, 1, 0)],
       [long, short, c.depth / 2]);
   }
 }

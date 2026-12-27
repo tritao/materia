@@ -25,11 +25,11 @@ class RotaryClamp extends MachineComponent implements machinekit.motion.MotorBra
     P.quantity("holdingTorque", 100, "N m"),
     P.quantity("releaseTime", 0.1, "s")
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.rotary-clamp",
+    return recipe.get(() -> ComponentType("machinekit.hobbing.rotary-clamp",
       parameters(),
-      v -> new RotaryClamp(v))
+      v -> RotaryClamp(v))
       .numbered(v -> 'CLAMP-ASSUMED-${Dimension.format(v.number("holdingTorque"))}NM-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("outside"))}')
       .procured(_ -> NotSupplied).requiringInputs(["outside", "bore", "height"], ["holdingTorque"], ["releaseTime"]));
   }
@@ -38,14 +38,14 @@ class RotaryClamp extends MachineComponent implements machinekit.motion.MotorBra
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("ROTARY-CLAMP-100NM", "Static rotary clamp (reference envelope)", "steel", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, []));
     if (parameterNumber("holdingTorque") <= 0) throw "clamp needs holding torque";
   }

@@ -32,12 +32,10 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
   static inline final LIST_WIDTH:Float = 340.0;
   final ui:UiContext;
   final theme:Theme = Theme.dark();
-  final host:DesktopUiHostContext;
-  final path:String;
   final source:ModelSource;
   final viewport:SceneViewport;
   final clipList:ClipList;
-  final listController:ListController = new ListController();
+  final listController:ListController = ListController();
   var pendingScrollTo:Int = -1;
   var clip:Int = 0;
   var time:Float = 0.0;
@@ -45,21 +43,19 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
   public private(set) var playing:Bool = true;
   var looping:Bool = true;
 
-  public function new(host:DesktopUiHostContext, path:String, ?clipName:String) {
-    this.host = host;
-    this.path = path;
-    ui = new UiContext(null, host.fonts, theme);
-    source = new ModelSource(path);
+  public function new(final host:DesktopUiHostContext, final path:String, ?clipName:String) {
+    ui = UiContext(null, host.fonts, theme);
+    source = ModelSource(path);
     if (clipName != null) {
-      var found = source.names.indexOf(clipName);
+      final found = source.names.indexOf(clipName);
       if (found < 0) println('$path has no clip "$clipName"; showing "${source.names[0]}"');
       else clip = found;
     }
-    var grown = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.grow(200.0), clipToParent = true};
-    viewport = new SceneViewport("viewport", source, host, grown);
-    var box = source.bounds();
+    final grown = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.grow(200.0), clipToParent = true};
+    viewport = SceneViewport("viewport", source, host, grown);
+    final box = source.bounds();
     if (box != null) viewport.frame(box[0], box[1], box[2], box[3], box[4], box[5]);
-    clipList = new ClipList(source.names, source.durations);
+    clipList = ClipList(source.names, source.durations);
     if (clip > 0) pendingScrollTo = clip;
     source.pose(clip, time);
     println('viewing ${source.names.length} clips of $path');
@@ -68,9 +64,9 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
   public function context():UiContext return ui;
 
   public function diagnosticState():JsonValue return JsonValue.Object(JsonObject.of([
-    new JsonField("clip", JsonValue.Text(source.names[clip])),
-    new JsonField("time", JsonValue.Number(time)),
-    new JsonField("playing", JsonValue.Bool(playing))
+    JsonField("clip", JsonValue.Text(source.names[clip])),
+    JsonField("time", JsonValue.Number(time)),
+    JsonField("playing", JsonValue.Bool(playing))
   ]));
 
   public function dispose():Void {
@@ -102,7 +98,7 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
 
   function step(frames:Int):Void {
     playing = false;
-    var length = duration();
+    final length = duration();
     var next = time + frames * FRAME;
     if (looping && length > 0.0) next = next - Math.floor(next / length) * length;
     seek(next);
@@ -110,11 +106,11 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
 
   /** Runs the clip by the wall clock, once per frame. */
   function advance():Void {
-    var now = std.time.Clock.unixTime();
-    var elapsed = lastTime < 0.0 ? 0.0 : Math.min(now - lastTime, 0.1);
+    final now = std.time.Clock.unixTime();
+    final elapsed = lastTime < 0.0 ? 0.0 : Math.min(now - lastTime, 0.1);
     lastTime = now;
     if (!playing) return;
-    var length = duration();
+    final length = duration();
     time += elapsed;
     if (time >= length) {
       if (looping && length > 0.0) {
@@ -131,9 +127,9 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
   public function submit(frame:LayoutFrame):RenderNode {
     advance();
     viewport.invalidateIfChanged();
-    var node = ui.submit(view(), frame);
+    final node = ui.submit(view(), frame);
     if (pendingScrollTo >= 0) {
-      var target = pendingScrollTo;
+      final target = pendingScrollTo;
       pendingScrollTo = -1;
       listController.scrollTo(target);
     }
@@ -141,54 +137,54 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
   }
 
   function view():View {
-    var side = new LayoutStyle {
+    final side = LayoutStyle {
       width = LayoutAxis.fixed(LIST_WIDTH),
       height = LayoutAxis.grow(),
-      padding = new Insets(12.0, 12.0, 12.0, 12.0),
+      padding = Insets(12.0, 12.0, 12.0, 12.0),
       childGap = 8.0,
       background = theme.tokens.surface
     };
-    var fill = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    var main = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 0.0};
-    var root = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    var list = new ListView(clipList, fill, null, 400.0, clip, index -> select(index), listController:);
-    var panel = new Column([
-      new Keyed("heading", new Text("ANIMATIONS · " + source.names.length + " CLIPS", null, theme.tokens.textSecondary,
+    final fill = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final main = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 0.0};
+    final root = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final list = ListView(clipList, fill, null, 400.0, clip, index -> select(index), listController:);
+    final panel = Column([
+      Keyed("heading", Text("ANIMATIONS · " + source.names.length + " CLIPS", null, theme.tokens.textSecondary,
         TextStyleOverride.text(Length.px(11.0), Length.px(0.8)))),
-      new Keyed("file", new Text(path, null, theme.tokens.textSecondary)),
-      new Keyed("clips", list)
+      Keyed("file", Text(path, null, theme.tokens.textSecondary)),
+      Keyed("clips", list)
     ], side);
-    var column = new Column([
-      new Keyed("viewport", viewport.view()),
-      new Keyed("controls", controls())
+    final column = Column([
+      Keyed("viewport", viewport.view()),
+      Keyed("controls", controls())
     ], main);
-    return new Row([new Keyed("panel", panel), new Keyed("main", column)], root);
+    return Row([Keyed("panel", panel), Keyed("main", column)], root);
   }
 
   function controls():View {
-    var style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
-      padding = new Insets(12.0, 12.0, 12.0, 12.0),
+      padding = Insets(12.0, 12.0, 12.0, 12.0),
       childGap = 8.0,
       background = theme.tokens.surface
     };
-    var buttons = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
-    var seconds = Math.max(duration(), 0.01);
-    var wide = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(32.0)};
-    var timeline = new Slider("Animation time", Math.min(time, seconds), 0.0, seconds, 0.001, value -> {
+    final buttons = LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
+    final seconds = Math.max(duration(), 0.01);
+    final wide = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(32.0)};
+    final timeline = Slider("Animation time", Math.min(time, seconds), 0.0, seconds, 0.001, value -> {
       playing = false;
       seek(value);
     }, wide);
-    var formatSeconds = (value:Float) -> '${value.roundTo(2)}';
-    return new Column([new Keyed("now",
-      new Text(source.names[clip] + "  ·  " + formatSeconds(time) + " / " + formatSeconds(duration()) + " s")),
-      new Keyed("timeline", timeline),
-      new Keyed("buttons",
-      new Row([new Keyed("play", new Button(playing ? "Pause" : "Play", onClick: () -> togglePlaying())),
-      new Keyed("back", new Button("-1 frame", onClick: () -> step(-1))),
-      new Keyed("forward", new Button("+1 frame", onClick: () -> step(1))),
-      new Keyed("gap", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
-      new Keyed("loop", new Button(looping ? "Loop: on" : "Loop: off", onClick: () -> {
+    final formatSeconds = (value:Float) -> '${value.roundTo(2)}';
+    return Column([Keyed("now",
+      Text(source.names[clip] + "  ·  " + formatSeconds(time) + " / " + formatSeconds(duration()) + " s")),
+      Keyed("timeline", timeline),
+      Keyed("buttons",
+      Row([Keyed("play", Button(playing ? "Pause" : "Play", onClick: () -> togglePlaying())),
+      Keyed("back", Button("-1 frame", onClick: () -> step(-1))),
+      Keyed("forward", Button("+1 frame", onClick: () -> step(1))),
+      Keyed("gap", Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
+      Keyed("loop", Button(looping ? "Loop: on" : "Loop: off", onClick: () -> {
         looping = !looping;
         host.requestFrame();
       }, selected: looping))], buttons))], style);

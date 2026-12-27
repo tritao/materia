@@ -55,8 +55,6 @@ class MachiningStock implements std.Disposable {
   final meshes:StockMeshes;
   /** The tool in the spindle; nothing cuts until one is loaded. */
   var tool:Null<Tool> = null;
-  final stockPart:StockPoseSource;
-  final spindlePart:StockPoseSource;
   final center:Array<Float>;
   var last:Null<Vec3> = null;
   /** Volume removed so far, in cubic metres. */
@@ -76,16 +74,14 @@ class MachiningStock implements std.Disposable {
       maximum:Array<Float>,
       center:Array<Float>,
       spacing:Float,
-      stockPart:StockPoseSource,
-      spindlePart:StockPoseSource,
+      final stockPart:StockPoseSource,
+      final spindlePart:StockPoseSource,
       ?targetMesh:{positions:Array<Float>, indices:Array<Int>},
       ?stockMesh:{positions:Array<Float>, indices:Array<Int>}) {
-    this.stockPart = stockPart;
-    this.spindlePart = spindlePart;
     this.center = center.copy();
-    var low = [for (axis in 0...3) minimum[axis] - center[axis]];
-    var high = [for (axis in 0...3) maximum[axis] - center[axis]];
-    var lattice = StockLattice.covering(low[0], low[1], low[2], high[0], high[1], high[2], spacing);
+    final low = [for (axis in 0...3) minimum[axis] - center[axis]];
+    final high = [for (axis in 0...3) maximum[axis] - center[axis]];
+    final lattice = StockLattice.covering(low[0], low[1], low[2], high[0], high[1], high[2], spacing);
     // The raw stock is the stock part's own solid when its mesh is known, else its bounding box.
     stock = stockMesh == null ? Stock.box(lattice,
       low[0], low[1], low[2], high[0], high[1], high[2]) : Stock.fromTriangles(lattice,
@@ -94,28 +90,34 @@ class MachiningStock implements std.Disposable {
     if (targetMesh == null) {
       target = null;
       targetArea = 0.0;
-      meshes = new StockMeshes(stock, BySource(_ -> CUT, UNTOUCHED));
+      meshes = StockMeshes(stock, BySource(_ -> CUT, UNTOUCHED));
     } else {
       // The target is given in the stock part's frame; the stock lives shifted to its centre.
-      var positions = [for (index in 0...targetMesh.positions.length) targetMesh.positions[index] - center[index % 3]];
-      var finished = Stock.fromTriangles(lattice, positions, targetMesh.indices);
+      final positions =
+        [for (index in 0...targetMesh.positions.length) targetMesh.positions[index] - center[index % 3]];
+      final finished = Stock.fromTriangles(lattice, positions, targetMesh.indices);
       target = finished;
       targetArea = meshArea(targetMesh.positions, targetMesh.indices);
-      meshes = new StockMeshes(stock, ByDeviation(finished, TOLERANCE, ON_TARGET, LEFTOVER, GOUGE));
+      meshes = StockMeshes(stock, ByDeviation(finished, TOLERANCE, ON_TARGET, LEFTOVER, GOUGE));
     }
   }
 
   static function meshArea(positions:Array<Float>, indices:Array<Int>):Float {
-    var area = 0.0, k = 0;
+    var area = 0.0;
+    var k = 0;
     while (k + 2 < indices.length) {
-      var a = 3 * indices[k], b = 3 * indices[k + 1], c = 3 * indices[k + 2];
-      var ux = positions[b] - positions[a],
-        uy = positions[b + 1] - positions[a + 1],
-        uz = positions[b + 2] - positions[a + 2];
-      var vx = positions[c] - positions[a],
-        vy = positions[c + 1] - positions[a + 1],
-        vz = positions[c + 2] - positions[a + 2];
-      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      final a = 3 * indices[k];
+      final b = 3 * indices[k + 1];
+      final c = 3 * indices[k + 2];
+      final ux = positions[b] - positions[a];
+      final uy = positions[b + 1] - positions[a + 1];
+      final uz = positions[b + 2] - positions[a + 2];
+      final vx = positions[c] - positions[a];
+      final vy = positions[c + 1] - positions[a + 1];
+      final vz = positions[c + 2] - positions[a + 2];
+      final nx = uy * vz - uz * vy;
+      final ny = uz * vx - ux * vz;
+      final nz = ux * vy - uy * vx;
       area += Math.sqrt(nx * nx + ny * ny + nz * nz) / 2;
       k += 3;
     }
@@ -133,19 +135,21 @@ class MachiningStock implements std.Disposable {
    * `provenance` describe the program move under way, for diagnostics and picking.
    */
   public function follow(kind:MoveKind, opIndex:Int, provenance:Provenance):Void {
-    var loaded = tool;
+    final loaded = tool;
     if (loaded == null) return;
-    var tip = toolTip(loaded);
-    var start = last;
+    final tip = toolTip(loaded);
+    final start = last;
     last = tip;
     if (start == null) return;
-    var dx = tip.x - start.x, dy = tip.y - start.y, dz = tip.z - start.z;
+    final dx = tip.x - start.x;
+    final dy = tip.y - start.y;
+    final dz = tip.z - start.z;
     if (Math.sqrt(dx * dx + dy * dy + dz * dz) < MIN_SEGMENT) {
       last = start;
       return;
     }
-    var report = stock.cut([new CutMove(loaded, motion(start, tip), kind, opIndex, provenance)]);
-    var volume = report.removedVolume();
+    final report = stock.cut([CutMove(loaded, motion(start, tip), kind, opIndex, provenance)]);
+    final volume = report.removedVolume();
     if (volume > 0) meshes.markChanged();
     removed += volume;
     for (outcome in report.rapidContacts(CONTACT_VOLUME)) {
@@ -174,11 +178,12 @@ class MachiningStock implements std.Disposable {
 
   /** The tip of `loaded`, its length below the gauge line, in the stock's frame. */
   function toolTip(loaded:Tool):Vec3 {
-    var stockPose = stockPart.pose(), spindlePose = spindlePart.pose();
-    var down = rotate(spindlePose.rotation, [0.0, 0.0, -loaded.length]);
-    var local = inverseRotate(stockPose.rotation,
+    final stockPose = stockPart.pose();
+    final spindlePose = spindlePart.pose();
+    final down = rotate(spindlePose.rotation, [0.0, 0.0, -loaded.length]);
+    final local = inverseRotate(stockPose.rotation,
       [for (axis in 0...3) spindlePose.position[axis] + down[axis] - stockPose.position[axis]]);
-    return new Vec3(local[0] - center[0], local[1] - center[1], local[2] - center[2]);
+    return Vec3(local[0] - center[0], local[1] - center[1], local[2] - center[2]);
   }
 
   /**
@@ -186,24 +191,30 @@ class MachiningStock implements std.Disposable {
    * else in the spindle's axes as the stock sees them now, about the stock frame's origin.
    */
   function motion(start:Vec3, tip:Vec3):CutMotion {
-    var stockPose = stockPart.pose(), spindlePose = spindlePart.pose();
+    final stockPose = stockPart.pose();
+    final spindlePose = spindlePart.pose();
     function axis(v:Array<Float>):Vec3 {
-      var local = inverseRotate(stockPose.rotation, rotate(spindlePose.rotation, v));
-      return new Vec3(local[0], local[1], local[2]);
+      final local = inverseRotate(stockPose.rotation, rotate(spindlePose.rotation, v));
+      return Vec3(local[0], local[1], local[2]);
     }
-    var z = axis([0.0, 0.0, 1.0]);
+    final z = axis([0.0, 0.0, 1.0]);
     if (z.z > 1 - 1e-9) return CutMotion.Path(PathGeometry.Line(start, tip));
-    var frame = new CutFrame(new Vec3(0, 0, 0), axis([1.0, 0.0, 0.0]), axis([0.0, 1.0, 0.0]), z);
+    final frame = CutFrame(Vec3(0, 0, 0), axis([1.0, 0.0, 0.0]), axis([0.0, 1.0, 0.0]), z);
     function inFrame(p:Vec3):Vec3
-      return new Vec3(p.x * frame.x.x + p.y * frame.x.y + p.z * frame.x.z,
+      return Vec3(p.x * frame.x.x + p.y * frame.x.y + p.z * frame.x.z,
         p.x * frame.y.x + p.y * frame.y.y + p.z * frame.y.z,
         p.x * frame.z.x + p.y * frame.z.y + p.z * frame.z.z);
     return CutMotion.Framed(PathGeometry.Line(inFrame(start), inFrame(tip)), frame);
   }
 
   static function rotate(q:Array<Float>, v:Array<Float>):Array<Float> {
-    var x = q[0], y = q[1], z = q[2], w = q[3];
-    var tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+    final x = q[0];
+    final y = q[1];
+    final z = q[2];
+    final w = q[3];
+    final tx = 2 * (y * v[2] - z * v[1]);
+    final ty = 2 * (z * v[0] - x * v[2]);
+    final tz = 2 * (x * v[1] - y * v[0]);
     return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
   }
 
@@ -215,7 +226,7 @@ class MachiningStock implements std.Disposable {
    * cubic metres, taking each from the grid that sees the most of it (Z sees floors, X and Y walls).
    */
   public function deviation():{leftover:Float, gouge:Float} {
-    var finished = target;
+    final finished = target;
     if (finished == null) throw "The machining job has no target part";
     var leftover = 0.0, gouge = 0.0;
     for (comparison in stock.compareAll(finished)) {

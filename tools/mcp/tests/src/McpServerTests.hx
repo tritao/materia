@@ -47,12 +47,12 @@ private class TextOutput implements Writer {
 }
 
 @:test function servesEveryKitLineByLine():Void {
-  final session = new McpSession(null, null,
+  final session = McpSession(null, null,
     Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxon")).unwrap());
   defer session.dispose();
   final server = session.protocol();
-  final output = new TextOutput();
-  final input = new TextInput([
+  final output = TextOutput();
+  final input = TextInput([
     '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}',
     '{"jsonrpc":"2.0","method":"notifications/initialized"}',
     '',
@@ -97,7 +97,7 @@ function call(server:McpProtocol, name:String, args:String = "{}", refuses:Bool 
   final answer =
     server.handle('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$name","arguments":$args}}');
   final result = Json.parse(answer ?? "").unwrap().field("result");
-  if (result?.field("isError")?.asBool() != refuses) throw new Exception('$name $args: $answer');
+  if (result?.field("isError")?.asBool() != refuses) throw Exception('$name $args: $answer');
   return Json.parse(result?.field("content")?.at(0)?.field("text")?.asText() ?? "").unwrapOr(Null);
 }
 
@@ -128,7 +128,7 @@ function height(server:McpProtocol, occurrence:String):Float
 @:test function anAssemblyMadeByCommandsIsTheProject():Void {
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
   Expect.equal(refusal(server, "assembly.list_occurrences"), "no_assembly");
@@ -163,7 +163,7 @@ function height(server:McpProtocol, occurrence:String):Float
 
   _ = call(server, "project.save", '{"path":"$path"}');
   Expect.equal(refusal(server, "project.save", '{"path":"$path"}'), "file_exists");
-  final again = new McpSession(openProject(path).unwrap()?.document);
+  final again = McpSession(openProject(path).unwrap()?.document);
   defer again.dispose();
   final reopened = again.protocol();
   Expect.equal(project(reopened, "mates"), 1);
@@ -174,7 +174,7 @@ function height(server:McpProtocol, occurrence:String):Float
   // The bare definition is saved and opened too.
   final json = '${directory.path}/stack.assembly.json';
   _ = call(server, "project.save", '{"path":"$json"}');
-  final bare = new McpSession(openProject(json).unwrap()?.document);
+  final bare = McpSession(openProject(json).unwrap()?.document);
   defer bare.dispose();
   Expect.equal(project(bare.protocol(), "mates"), 1);
 }
@@ -184,7 +184,7 @@ function height(server:McpProtocol, occurrence:String):Float
   defer directory.dispose();
   final path = '${directory.path}/bracket.assembly.hxon';
   Files.writeText(path, Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxon")).unwrap();
-  final session = new McpSession(openProject(path).unwrap()?.document);
+  final session = McpSession(openProject(path).unwrap()?.document);
   defer session.dispose();
   final server = session.protocol();
   _ = call(server, "assembly.set_occurrence", '{"occurrence":"arm","pose":{"x":0,"y":0,"z":50}}');
@@ -199,7 +199,7 @@ function height(server:McpProtocol, occurrence:String):Float
   _ = call(server, "project.compile_assembly_hxon", '{"source":${Json.print(Text(source))}}');
   Expect.equal(call(server, "assembly.list_occurrences").field("occurrences")?.asList()?.length ?? 0, 5);
   _ = call(server, "project.save", '{"path":"$path","overwrite":true}');
-  final again = new McpSession(openProject(path).unwrap()?.document);
+  final again = McpSession(openProject(path).unwrap()?.document);
   defer again.dispose();
   Expect.equal(height(again.protocol(), "arm"), 50.0);
   Expect.equal(project(again.protocol(), "occurrences"), 5);
@@ -208,7 +208,7 @@ function height(server:McpProtocol, occurrence:String):Float
 @:test function thePartAndThePlanAreInTheSameSession():Void {
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
-  final session = new McpSession(null, null,
+  final session = McpSession(null, null,
     Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxon")).unwrap());
   defer session.dispose();
   final server = session.protocol();
@@ -227,13 +227,14 @@ function height(server:McpProtocol, occurrence:String):Float
   _ = call(server, "cad.edit_hxon_field", '{"blockId":"w","field":"value","expression":"50mm"}');
   Expect.near(width(server), 50, 1e-4);
 
-  final path = '${directory.path}/box.part.hxon', building = '${directory.path}/stack.hxon';
+  final path = '${directory.path}/box.part.hxon';
+  final building = '${directory.path}/stack.hxon';
   _ = call(server, "cad.save_document", '{"path":"$path"}');
   Expect.equal(refusal(server, "cad.save_document", '{"path":"$path"}'), "file_exists");
   _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
   _ = call(server, "arch.save_plan", '{"path":"$building"}');
   final reopenedPart = openPart(path).unwrap();
-  final again = new McpSession(null, reopenedPart?.document, openPlan(building).unwrap()?.plan, null, null,
+  final again = McpSession(null, reopenedPart?.document, openPlan(building).unwrap()?.plan, null, null,
     reopenedPart?.hxon);
   defer again.dispose();
   Expect.near(width(again.protocol()), 50, 1e-4);
@@ -252,16 +253,16 @@ function height(server:McpProtocol, occurrence:String):Float
 @:test function aVariantIsSavedIntoItsOwnFile():Void {
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
-  final base = '${directory.path}/stack.hxon',
-    wide = '${directory.path}/wide.hxon',
-    copy = '${directory.path}/copy.hxon';
+  final base = '${directory.path}/stack.hxon';
+  final wide = '${directory.path}/wide.hxon';
+  final copy = '${directory.path}/copy.hxon';
   final house = Embed.text("../../../../aec/archkit/examples/stack.hxon");
   Files.writeText(base, house).unwrap();
   Files.writeText(wide,
     'variant "Wide" {\n  base = "stack.hxon"\n  // Room for a table.\n  set "a0" { width = 4300mm }\n  set "b0" { x = 4300mm }\n}\n')
     .unwrap();
   final opened = openPlan(wide).unwrap();
-  final session = new McpSession(null, null, opened?.plan, opened?.variant);
+  final session = McpSession(null, null, opened?.plan, opened?.variant);
   defer session.dispose();
   final server = session.protocol();
   _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
@@ -301,7 +302,7 @@ function assemblyVariants(directory:String):{base:String, high:String, both:Stri
   defer directory.dispose();
   final files = assemblyVariants(directory.path.toString());
   final opened = openProject(files.both).unwrap();
-  final session = new McpSession(opened?.document, null, null, null, opened?.variant);
+  final session = McpSession(opened?.document, null, null, null, opened?.variant);
   defer session.dispose();
   final server = session.protocol();
   Expect.equal(height(server, "arm"), 40.0);
@@ -324,7 +325,7 @@ function assemblyVariants(directory:String):{base:String, high:String, both:Stri
   Expect.that(saved.startsWith('variant "Both"') && saved.contains("// Clear of the cable.") && saved.contains("50mm")
     && saved.contains("spare") && !saved.contains("Rail Span"));
 
-  final again = new McpSession(openProject(files.both).unwrap()?.document);
+  final again = McpSession(openProject(files.both).unwrap()?.document);
   defer again.dispose();
   Expect.equal(height(again.protocol(), "arm"), 50.0);
   Expect.equal(project(again.protocol(), "hiddenOccurrences"), 1);
@@ -335,7 +336,7 @@ function assemblyVariants(directory:String):{base:String, high:String, both:Stri
   final copy = '${directory.path}/copy.assembly.hxon';
   _ = call(server, "project.save", '{"path":"$copy"}');
   Expect.that(!Files.readText(copy).unwrap().contains("spare"));
-  final second = new McpSession(openProject(copy).unwrap()?.document);
+  final second = McpSession(openProject(copy).unwrap()?.document);
   defer second.dispose();
   Expect.equal(height(second.protocol(), "arm"), 40.0);
   // A variant can have a plain name. A complete assembly cannot.
@@ -346,7 +347,7 @@ function assemblyVariants(directory:String):{base:String, high:String, both:Stri
   // The whole assembly can still be exported.
   final json = '${directory.path}/both.assembly.json';
   _ = call(server, "project.save", '{"path":"$json"}');
-  final bare = new McpSession(openProject(json).unwrap()?.document);
+  final bare = McpSession(openProject(json).unwrap()?.document);
   defer bare.dispose();
   Expect.equal(project(bare.protocol(), "occurrences"), occurrences);
   // Another assembly has no place in the variant.
@@ -373,7 +374,7 @@ function assemblyVariants(directory:String):{base:String, high:String, both:Stri
 }
 
 @:test function theOpenProgramCutsTheOpenPartOutOfTheStock():Void {
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
   function number(value:JsonValue, field:String):Float return value.field(field)?.asNumber() ?? Math.NaN;
@@ -415,8 +416,8 @@ function assemblyVariants(directory:String):{base:String, high:String, both:Stri
 
 /** The messages the server writes in answer to `lines`. */
 function served(session:McpSession, lines:Array<String>):Array<JsonValue> {
-  final output = new TextOutput();
-  Expect.that(serve(session.protocol(), new TextInput(lines.join("\n")), output).isOk());
+  final output = TextOutput();
+  Expect.that(serve(session.protocol(), TextInput(lines.join("\n")), output).isOk());
   return [for (line in output.text.split("\n")) if (line != "") Json.parse(line).unwrap()];
 }
 
@@ -430,7 +431,8 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   for (message in messages.slice(0, messages.length - 1)) {
     Expect.equal(message.field("method")?.asText() ?? "", "notifications/progress");
     Expect.that(message.field("id") == null);
-    final params = message.field("params"), progress = params?.field("progress")?.asNumber() ?? Math.NaN;
+    final params = message.field("params");
+    final progress = params?.field("progress")?.asNumber() ?? Math.NaN;
     Expect.equal(params?.field("progressToken")?.toString() ?? "", token);
     Expect.equal(params?.field("total")?.asNumber() ?? Math.NaN, total);
     Expect.that(progress > last);
@@ -443,7 +445,7 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
 }
 
 @:test function aCallWithATokenGetsItsProgressBeforeItsAnswer():Void {
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   _ = served(session, [toolCall(1, "simulation.create", "{}")]);
   final stepped = served(session,
@@ -464,7 +466,7 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
 }
 
 @:test function aCallWithoutATokenGetsOnlyItsAnswer():Void {
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final answers = served(session, [
     toolCall(1, "simulation.create", "{}"),
@@ -489,7 +491,7 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
 @:test function cadHxonTopologyManifoldStlSheetAndSvgOverMcp():Void {
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
 
@@ -602,7 +604,7 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   final hxonPath = '${directory.path}/plate.part.hxon';
   _ = call(server, "cad.save_document", '{"path":"$hxonPath"}');
   final reopenedPart = openPart(hxonPath).unwrap();
-  final reopenedSession = new McpSession(null, reopenedPart?.document, null, null, null, reopenedPart?.hxon);
+  final reopenedSession = McpSession(null, reopenedPart?.document, null, null, null, reopenedPart?.hxon);
   defer reopenedSession.dispose();
   Expect.near(call(reopenedSession.protocol(), "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0,
     80.0, 1e-4);
@@ -636,11 +638,11 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
 }
 
 @:test function servingEndsWhenProgressCannotBeWritten():Void {
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   _ = served(session, [toolCall(1, "simulation.create", "{}")]);
-  final output = new TextOutput(1);
-  Expect.that(!serve(session.protocol(), new TextInput([
+  final output = TextOutput(1);
+  Expect.that(!serve(session.protocol(), TextInput([
     toolCall(2, "simulation.step", '{"ticks":50}', ',"_meta":{"progressToken":1}'),
     toolCall(3, "simulation.step", '{"ticks":50}')
   ].join("\n")), output).isOk());
@@ -653,13 +655,13 @@ function repoFile(relative:String):String {
     final candidate = prefix + relative;
     if (Files.metadata(candidate).isOk()) return candidate;
   }
-  throw new Exception('Cannot locate repo fixture "$relative" from ${Files.workingDirectory()}');
+  throw Exception('Cannot locate repo fixture "$relative" from ${Files.workingDirectory()}');
 }
 
 function jsonText(text:String):String return Json.print(Text(text));
 
 @:test function aecCheckHouseEvaluatesSingleAndTwoStoreyBuildings():Void {
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
 
@@ -707,7 +709,7 @@ function jsonText(text:String):String return Json.print(Text(text));
 }
 
 @:test function aecBudgetComputesResidentialWarehouseAndCatalogBudgets():Void {
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
 
@@ -751,7 +753,7 @@ function jsonText(text:String):String return Json.print(Text(text));
 @:test function aecExportSheetsWritesPdfSvgAndDxfDeliverySets():Void {
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
 
@@ -810,7 +812,7 @@ function jsonText(text:String):String return Json.print(Text(text));
 }
 
 @:test function aecSiteCheckVerifiesMultiBuildingEstatePlot():Void {
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
 
@@ -848,7 +850,7 @@ function jsonText(text:String):String return Json.print(Text(text));
 @:test function aecExportPackageAndCliSitePackageParityWorkEndToEnd():Void {
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
 
@@ -963,7 +965,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   final housePath = repoFile("aec/framingkit/examples/housing-t2.hxon");
 
   // 1. Path-based project.* and arch.* MCP commands
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
   final asmValid = call(server, "project.validate_assembly_hxon", '{"path":${jsonText(asmPath)}}');
@@ -1077,7 +1079,7 @@ function jsonText(text:String):String return Json.print(Text(text));
 }
 
 @:test function fastPreviewParityCoversConstrainedSketchAndModernFeatures():Void {
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
 
@@ -1240,8 +1242,8 @@ function jsonText(text:String):String return Json.print(Text(text));
   // 3. `BlueprintCompiler.compileFastPreviewMesh` lowers constrained-sketch `HxonPart` blueprints
   //    via solved sketch profiles with exact volume parity and zero OCCT handle leaks.
   final bpCountsBefore = CadKit.resourceCountsGetChecked();
-  final sketchBp = new Blueprint("parts/sketch-plate", "1.0.0",
-    HxonPart("parts/sketch-plate", exactCases[0].source, new Map()), [], [], []);
+  final sketchBp = Blueprint("parts/sketch-plate", "1.0.0",
+    HxonPart("parts/sketch-plate", exactCases[0].source, Map()), [], [], []);
   final bpFp = BlueprintCompiler.compileFastPreviewMesh(sketchBp, 64).unwrap();
   Expect.that(bpFp.watertight);
   Expect.equal(bpFp.skippedBrepOps, 0);
@@ -1498,7 +1500,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   final directory = TempDir.create().unwrap();
   defer directory.dispose();
 
-  final session = new McpSession();
+  final session = McpSession();
   defer session.dispose();
   final server = session.protocol();
   final pickingPath = repoFile("machines/picking-station/picking-station.assembly.hxon");
@@ -1607,13 +1609,13 @@ private class DemoMateriaExtension implements componentkit.commands.ExtensionCat
   public function id():String return "test.demo";
   public function capabilities():Array<componentkit.commands.ExtensionCatalog.ExtensionCapability>
     return [
-      new TestExtensionCapability("demo-cap"),
-      new CliDocumentHandler.CliHandlerCapability([new DemoCliHandler()])
+      TestExtensionCapability("demo-cap"),
+      CliDocumentHandler.CliHandlerCapability([DemoCliHandler()])
     ];
   public function commandDomains():Array<componentkit.commands.ExtensionCatalog.ExtensionCommandDomain> return [
     {
       name: "demo",
-      build: () -> std.rpc.ServiceDispatch.of<DemoExtensionService>(new DemoExtensionHandler())
+      build: () -> std.rpc.ServiceDispatch.of<DemoExtensionService>(DemoExtensionHandler())
     }
   ];
 }
@@ -1628,12 +1630,12 @@ private class DemoCliHandler implements CliDocumentHandler {
 
 @:test function customMateriaExtensionPlugsIntoCatalogMcpAndCli():Void {
   final catalog = materia.extensions.MateriaExtensions.createBuiltin();
-  Expect.that(catalog.register(new DemoMateriaExtension()));
-  Expect.that(!catalog.register(new DemoMateriaExtension()));
+  Expect.that(catalog.register(DemoMateriaExtension()));
+  Expect.that(!catalog.register(DemoMateriaExtension()));
   final foundCap = catalog.capabilities().find(c -> c is TestExtensionCapability);
   Expect.that(foundCap != null);
 
-  final session = new McpSession(catalog:);
+  final session = McpSession(catalog:);
   defer session.dispose();
   final server = session.protocol(["demo"]);
   final ping = call(server, "demo.ping", "{}");

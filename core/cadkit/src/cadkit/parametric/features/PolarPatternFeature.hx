@@ -16,11 +16,8 @@ import std.collections.ReadonlyArray;
 
 /** Copies a source around an arbitrary axis without duplicating full-circle endpoints. */
 class PolarPatternFeature extends Feature {
-  public final source:Feature;
-  public final axisOrigin:Vector;
   public final axisDirection:Vector;
   public final radialDirection:Vector;
-  public final orientInstances:Bool;
   public var count:Parameter {
     get return parameter("polar.count");
   }
@@ -34,27 +31,24 @@ class PolarPatternFeature extends Feature {
     get return parameter("polar.angularSpan");
   }
 
-  public function new(source:Feature,
+  public function new(public final source:Feature,
       countValue:Float,
       radiusValue:Float,
       angularSpanValue:Float,
-      axisOrigin:Vector,
+      public final axisOrigin:Vector,
       axisDirection:Vector,
       radialDirection:Vector,
-      orientInstances:Bool = true,
+      public final orientInstances:Bool = true,
       startAngleValue:Float = 0) {
     super();
-    this.source = source;
-    this.axisOrigin = axisOrigin;
     this.axisDirection = normalized(axisDirection, "polar pattern axis");
-    var projected = radialDirection.subtract(this.axisDirection.scale(radialDirection.dot(this.axisDirection)));
+    final projected = radialDirection.subtract(this.axisDirection.scale(radialDirection.dot(this.axisDirection)));
     this.radialDirection = normalized(projected, "polar pattern radial direction");
-    this.orientInstances = orientInstances;
-    new Parameter(this, "polar.count", countValue, 0, true, 10000, ParameterKind.Count);
-    new Parameter(this, "polar.radius", radiusValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "polar.startAngle", startAngleValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    Parameter(this, "polar.count", countValue, 0, true, 10000, ParameterKind.Count);
+    Parameter(this, "polar.radius", radiusValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "polar.startAngle", startAngleValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Angle);
-    new Parameter(this, "polar.angularSpan", angularSpanValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    Parameter(this, "polar.angularSpan", angularSpanValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Angle);
   }
 
@@ -71,28 +65,28 @@ class PolarPatternFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var copies:Array<Shape> = [];
-    var instanceCount = count.value.toInt();
-    var span = angularSpan.value;
-    var fullCircle = Math.abs(Math.abs(span) - 2 * Math.PI) < 1e-10;
-    var divisor = fullCircle ? instanceCount : (instanceCount > 1 ? instanceCount - 1 : 1);
-    var axis = new Axis(axisOrigin, axisDirection);
+    final copies:Array<Shape> = [];
+    final instanceCount = count.value.toInt();
+    final span = angularSpan.value;
+    final fullCircle = Math.abs(Math.abs(span) - 2 * Math.PI) < 1e-10;
+    final divisor = fullCircle ? instanceCount : (instanceCount > 1 ? instanceCount - 1 : 1);
+    final axis = Axis(axisOrigin, axisDirection);
     defer {
       for (copy in copies) copy.close();
     }
     for (index in 0...instanceCount) {
-      var angle = startAngle.value + span * index / divisor;
-      var rotatedRadial = rotateVector(radialDirection, axisDirection, angle).scale(radius.value);
+      final angle = startAngle.value + span * index / divisor;
+      final rotatedRadial = rotateVector(radialDirection, axisDirection, angle).scale(radius.value);
       var placement = Location.translation(rotatedRadial);
       if (orientInstances) placement = placement.compose(Location.rotation(axis, angle));
       copies.push(Shape.instance(placement.apply(context.shape(source)), "i" + index));
     }
-    var result = EvaluationResult.fromShape(Shape.compound(copies));
+    final result = EvaluationResult.fromShape(Shape.compound(copies));
     return result;
   }
 
   private static function normalized(value:Vector, label:String):Vector {
-    if (value == null || value.length() <= 1e-12) throw new ParametricError(label + " must be finite and nonzero");
+    if (value == null || value.length() <= 1e-12) throw ParametricError(label + " must be finite and nonzero");
     return value.normalized();
   }
 

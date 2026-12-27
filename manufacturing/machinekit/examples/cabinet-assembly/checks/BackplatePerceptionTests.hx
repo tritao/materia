@@ -15,9 +15,9 @@ class BackplatePerceptionTests {
     if (!ok) throw message;
   }
   static function faulty(assembly:CabinetBackplateAssembly, fault:String):CabinetPoseInput {
-    var frames = new FrameTree3();
-    frames.add(new FrameTransform3(fault == "target" ? "other-cell" : "cabinet-cell", "camera", Transform3.identity()));
-    var input = new AssemblyPoseInput(frames, {
+    final frames = FrameTree3();
+    frames.add(FrameTransform3(fault == "target" ? "other-cell" : "cabinet-cell", "camera", Transform3.identity()));
+    final input = AssemblyPoseInput(frames, {
       sensorId: "camera",
       sourceFrame: "camera",
       targetFrame: fault == "target" ? "other-cell" : "cabinet-cell",
@@ -30,11 +30,11 @@ class BackplatePerceptionTests {
       calibrationPositionErrorM: 0,
       calibrationAngleErrorRad: 0
     });
-    return new CabinetPoseInput(input,
+    return CabinetPoseInput(input,
       (members, now) -> [for (member in members) if (fault != "missing" || member != "work/backplate") {
-        var acquired = fault == "stale" ? now - Int64.ofInt(50000001) : now;
+        final acquired = fault == "stale" ? now - Int64.ofInt(50000001) : now;
         {
-          member: member, frame: new SensorFrame("camera", "pose_estimate", fault == "frame" ? "wrong" : "camera",
+          member: member, frame: SensorFrame("camera", "pose_estimate", fault == "frame" ? "wrong" : "camera",
             Int64.ofInt(1), acquired, [], now, "", null, null, fault == "clock" ? "wrong" : fault == "target-clock"
             ? "other-planning" : "cabinet-planning", fault == "target-clock" ? "other-planning" : "cabinet-planning"),
           frameTmember: assembly.owner.worldPose(member), confidence: 1.0,
@@ -43,15 +43,15 @@ class BackplatePerceptionTests {
       }]);
   }
   public static function main():Void {
-    var assets = CabinetToolExchange.prepare(CabinetBackplateCell.scene(), CabinetToolSet.backplateTools());
-    var assembly = new CabinetBackplateAssembly(assets);
+    final assets = CabinetToolExchange.prepare(CabinetBackplateCell.scene(), CabinetToolSet.backplateTools());
+    final assembly = CabinetBackplateAssembly(assets);
     defer assembly.dispose();
-    var owner = assembly.owner,
-      clock = owner.cell.timeSeconds,
-      start = owner.cell.pose("work/power"),
-      q = owner.planner.coordinates();
+    final owner = assembly.owner;
+    final clock = owner.cell.timeSeconds;
+    final start = owner.cell.pose("work/power");
+    final q = owner.planner.coordinates();
     for (fault in ["missing", "stale", "uncertain", "frame", "clock", "target", "target-clock"]) {
-      var input = faulty(assembly, fault);
+      final input = faulty(assembly, fault);
       assembly.observeWith(input);
       var refused = false;
       try assembly.place("power") catch (_:Exception) refused = true;
@@ -60,22 +60,22 @@ class BackplatePerceptionTests {
         && owner.cell.pose("work/power").translation().sub(start.translation()).norm() < 1e-12
         && assembly.recipe.run.completed().length == 8,
         "Refused pose inputs must preserve time, ownership, module pose and recipe");
-      var after = owner.planner.coordinates();
+      final after = owner.planner.coordinates();
       for (i in 0...q.length) check(q[i] == after[i], "Refused pose input moved the arm");
     }
     // Independent kit displacement is visible only to the synthetic producer.
     // Add a smaller observation error so capture/seating checks still have
     // their own truth and cannot pass by copying the commanded target.
-    var shifted = Transform3.from(start.translation().add(new Vec3(0.0001, 0, 0)), start.rotation());
+    final shifted = Transform3.from(start.translation().add(Vec3(0.0001, 0, 0)), start.rotation());
     owner.cell.observe("work/power", shifted);
     owner.planner.observationsChanged();
-    var bias = Transform3.from(new Vec3(0.000002, 0, 0), Quat.identity());
-    var source = CabinetPoseInput.reference(owner.worldPose, _ -> bias);
+    final bias = Transform3.from(Vec3(0.000002, 0, 0), Quat.identity());
+    final source = CabinetPoseInput.reference(owner.worldPose, _ -> bias);
     assembly.observeWith(source);
     assembly.place("power");
-    var used = source.used();
+    final used = source.used();
     check(used.length == 2, "Placement must use both module and fixture observations");
-    var part = [for (value in used) if (value.member == "work/power") value][0];
+    final part = [for (value in used) if (value.member == "work/power") value][0];
     check(part != null && part.pose.translation().sub(shifted.translation()).norm() > 0.000001
       && part.pose.translation().sub(shifted.translation()).norm() <= part.positionErrorM,
       "Placement must consume the biased observation while retaining independent truth");

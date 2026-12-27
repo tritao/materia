@@ -15,7 +15,7 @@ import std.fs.Files;
 /** Verifies shared `SheetToolController` reticle, snapped-dim, and detail resolution on AEC and mechanical sheets. */
 class SheetToolControllerTests {
   static function check(ok:Bool, reason:String):Void {
-    if (!ok) throw new Exception(reason);
+    if (!ok) throw Exception(reason);
   }
 
   public static function run():Void {
@@ -74,7 +74,7 @@ class SheetToolControllerTests {
           && Math.abs(x2 - v1.modelX) < 1e-3 && Math.abs(y2 - v1.modelY) < 1e-3 && Math.abs(off - 9.0) < 1e-6,
           "Same-view AEC snapped dim resolves to exact Assoc model coordinates");
       case Paper(_, _, _, _, _):
-        throw new Exception("Expected Assoc resolution for same-viewport AEC clicks");
+        throw Exception("Expected Assoc resolution for same-viewport AEC clicks");
     }
 
     // Cross-viewport dimension falls back to Paper resolution.
@@ -90,12 +90,12 @@ class SheetToolControllerTests {
   }
 
   static function checkMechanicalSheet():Void {
-    final sheet = new Sheet("M1", "Flange", "Mechanical", "M101", "A3", false);
-    final tr = new ViewportTransform(1.0, 0.0, 100.0, 10.0, 10.0);
-    final vp = Viewport.paper("Top", 20.0, 20.0, new PaperContent(120.0, 120.0, []), tr);
+    final sheet = Sheet("M1", "Flange", "Mechanical", "M101", "A3", false);
+    final tr = ViewportTransform(1.0, 0.0, 100.0, 10.0, 10.0);
+    final vp = Viewport.paper("Top", 20.0, 20.0, PaperContent(120.0, 120.0, []), tr);
     vp.addMark(Box(tr.localX(0.0), tr.localY(100.0), 100.0, 100.0, "#ffffff", 0.3),
-      new MarkStyle(styleName: "visible"));
-    vp.addMark(Circle(tr.localX(50.0), tr.localY(50.0), 8.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+      MarkStyle(styleName: "visible"));
+    vp.addMark(Circle(tr.localX(50.0), tr.localY(50.0), 8.0, Sheet.dark, 0.25), MarkStyle(styleName: "visible"));
     sheet.views.push(vp);
 
     final snaps = SheetSnap.extract(sheet);
@@ -121,7 +121,7 @@ class SheetToolControllerTests {
           && Math.abs(x2 - 50.0) < 1e-3 && Math.abs(y2 - 50.0) < 1e-3 && Math.abs(off - 6.0) < 1e-6,
           "Mechanical snapped dim resolves corner-to-bore Assoc coordinates");
       case Paper(_, _, _, _, _):
-        throw new Exception("Expected Assoc resolution inside Top viewport");
+        throw Exception("Expected Assoc resolution inside Top viewport");
     }
 
     final detNearBore = SheetToolController.resolveDetailTarget(sheet, snaps, centerPaper.x + 1.0, centerPaper.y);

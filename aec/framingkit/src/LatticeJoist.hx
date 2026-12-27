@@ -28,14 +28,14 @@ class LatticeJoist {
 
   public static function floor(panel:Slab, system:SteelPreset):Array<MemberSchedule> {
     final error = problem(panel, system);
-    if (error != null) throw new Exception(error);
+    if (error != null) throw Exception(error);
     return rows(system, panel.part.width, panel.part.depth, panel.latticeDepth, panel.joistSpacing,
       panel.braceSpacing, panel.latticePattern);
   }
 
   public static function rows(system:SteelPreset, length:Float, width:Float, depth:Float, spacing:Float,
       pitch:Float, pattern:String, inset:Float = 0, ridge:Bool = false):Array<MemberSchedule> {
-    if (width < 2 * system.web || spacing < system.web) throw new Exception("Invalid lattice row spacing or width");
+    if (width < 2 * system.web || spacing < system.web) throw Exception("Invalid lattice row spacing or width");
     final result:Array<MemberSchedule> = [];
     function append(slot:String, y:Float):Void {
       for (entry in resolve(system, length, depth, pitch, pattern, slot, y + inset, ridge && slot == "end"))
@@ -56,16 +56,16 @@ class LatticeJoist {
     final f = system.flange;
     final t = system.thickness;
     if (!patterns().contains(pattern) || span < 2 * f || spacing < 4 * f || depth < 2 * (f * 1.05 + t + 2))
-      throw new Exception("Invalid lattice joist dimensions or pattern");
+      throw Exception("Invalid lattice joist dimensions or pattern");
     final panel = "lattice/" + slot;
     final members:Array<CutMember> = [];
     final stations:Array<Float> = [];
     function piece(id:String, label:String, role:String, x:Float, z:Float, length:Float,
         horizontal:Bool, flipped:Bool, rise:Float = 0):Void {
-      final section = new WallSection(t, system.lip, horizontal, flipped);
-      final item = new WallComponent(panel + "/" + id, label, x, z, horizontal ? length : f,
+      final section = WallSection(t, system.lip, horizontal, flipped);
+      final item = WallComponent(panel + "/" + id, label, x, z, horizontal ? length : f,
         horizontal ? f : length, system.web, section, offset + system.web / 2);
-      members.push(new CutMember(item, system.profile, length, role, z, flipped, panel, lattice: true,
+      members.push(CutMember(item, system.profile, length, role, z, flipped, panel, lattice: true,
         braceRise: rise));
     }
     function post(x:Float, key:String):Void {
@@ -95,9 +95,9 @@ class LatticeJoist {
       final rise = up ? depth - low : low - depth;
       final length = Math.sqrt(run * run + rise * rise);
       piece("brace/" + i, "Diagonal brace", "diagonal-brace", x, up ? low : depth, length, false, false, rise);
-      schedule.push(new MemberSchedule(members[members.length - 1], [
-        new MachiningOperation(Chamfer, 0, length: bevel),
-        new MachiningOperation(Chamfer, length - bevel, length: bevel, reversed: true)
+      schedule.push(MemberSchedule(members[members.length - 1], [
+        MachiningOperation(Chamfer, 0, length: bevel),
+        MachiningOperation(Chamfer, length - bevel, length: bevel, reversed: true)
       ]));
     }
     return schedule;

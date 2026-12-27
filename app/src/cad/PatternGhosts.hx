@@ -20,7 +20,8 @@ class PatternGhosts {
     final seed = PlacementFrames.toAssemblyFrame(draft.project.current.placementPose(pattern.seed));
     final inverse = AssemblyFrames.inverse(seed);
     final bounds = draft.project.current.occurrenceInstance(draft.spec.seed).shape().bounds();
-    final low = bounds.get_min(), high = bounds.get_max();
+    final low = bounds.get_min();
+    final high = bounds.get_max();
     return [for (slot in pattern.slots) {
       final step = AssemblyFrames.compose(pattern.pose(slot, seed), inverse);
       [for (corner in 0...8) {
@@ -45,12 +46,13 @@ class PatternGhosts {
       return camera.projectWithMatrix(matrix, mm[0] / 1000, mm[1] / 1000, mm[2] / 1000, width, height);
     final color = Color.rgba(0.93, 0.52, 0.05, 1);
     for (box in boxes) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       var empty = true;
       for (from in 0...8) {
         for (bit in [1, 2, 4]) {
           if ((from & bit) == 0) {
-            final a = point(box[from]), b = point(box[from | bit]);
+            final a = point(box[from]);
+            final b = point(box[from | bit]);
             if (a == null || b == null) continue;
             path.moveTo(a.x, a.y);
             path.lineTo(b.x, b.y);

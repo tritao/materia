@@ -7,13 +7,8 @@ import haxeon.ui.widgets.text.Text;
 /** The clips of an animated glTF, one row each. */
 class ClipList implements ListViewModel {
   static inline final ROW:Float = 26.0;
-  final names:Array<String>;
-  final durations:Array<Float>;
 
-  public function new(names:Array<String>, durations:Array<Float>) {
-    this.names = names;
-    this.durations = durations;
-  }
+  public function new(final names:Array<String>, final durations:Array<Float>) {}
 
   public function count():Int return names.length;
   public function keyAt(index:Int):String return "clip-" + index;
@@ -23,5 +18,5 @@ class ClipList implements ListViewModel {
   public function totalExtent():Null<Float> return names.length * ROW;
 
   public function buildItem(index:Int):View
-    return new Text(names[index] + "  ·  " + durations[index].roundTo(2) + " s");
+    return Text(names[index] + "  ·  " + durations[index].roundTo(2) + " s");
 }

@@ -15,12 +15,12 @@ struct CircuitType {
   public final cable:Float;
 
   public static final all = [
-    new CircuitType("lighting", "Lighting", 10, 1.5),
-    new CircuitType("sockets", "Sockets", 16, 2.5),
-    new CircuitType("appliance", "Appliance", 16, 2.5),
-    new CircuitType("air-conditioning", "Air conditioning", 20, 4),
-    new CircuitType("oven", "Oven", 25, 4),
-    new CircuitType("hob", "Hob", 32, 6)
+    CircuitType("lighting", "Lighting", 10, 1.5),
+    CircuitType("sockets", "Sockets", 16, 2.5),
+    CircuitType("appliance", "Appliance", 16, 2.5),
+    CircuitType("air-conditioning", "Air conditioning", 20, 4),
+    CircuitType("oven", "Oven", 25, 4),
+    CircuitType("hob", "Hob", 32, 6)
   ];
 }
 
@@ -49,7 +49,6 @@ class BoardSchedule {
   static inline final fixed = 4;
   static inline final residual = 2;
 
-  public final box:ServiceBox;
   public final circuits:Array<BoardCircuit> = [];
   public final groups:Array<String> = [];
   public final used:Int;
@@ -84,25 +83,25 @@ class BoardSchedule {
     final circuits = try inputs(plan);
     final box = plan.building.serviceBoxes.find(b -> b.spaces > 0);
     if (box == null) return Ok(null);
-    final board = new BoardSchedule(plan, circuits, box);
+    final board = BoardSchedule(plan, circuits, box);
     if (board.used + board.spare() > box.spaces)
       return Err('Board #${box.id} has ${box.spaces} spaces and needs ${board.used} plus ${board.spare()} spare');
     return Ok(board);
   }
 
-  function new(plan:Plan, inputs:Array<CircuitInput>, box:ServiceBox) {
-    this.box = box;
+  function new(plan:Plan, inputs:Array<CircuitInput>, public final box:ServiceBox) {
     final cables = ElectricalLayout.cables(plan);
     var spaces = fixed;
     for (c in inputs) {
-      final type = CircuitType.all.find(t -> t.key == c.type) ?? throw new Exception('Unchecked circuit ${c.code}');
+      final type = CircuitType.all.find(t -> t.key == c.type) ?? throw Exception('Unchecked circuit ${c.code}');
       final own = cables.filter(r -> r.device.circuit == c.code);
-      var metres = 0.0, farthest = 0.0;
+      var metres = 0.0;
+      var farthest = 0.0;
       for (r in own) {
         metres += r.length;
         farthest = Math.max(farthest, reach(own, r));
       }
-      final circuit = new BoardCircuit(c.code, c.header.labels[0], type, c.group, own.length, metres, farthest,
+      final circuit = BoardCircuit(c.code, c.header.labels[0], type, c.group, own.length, metres, farthest,
         c.load == 0 ? type.breaker : c.load);
       circuits.push(circuit);
       spaces += circuit.spaces();
@@ -165,7 +164,8 @@ class BoardSchedule {
   }
 
   function total():Array<String> {
-    var points = 0, metres = 0.0;
+    var points = 0;
+    var metres = 0.0;
     for (c in circuits) {
       points += c.points;
       metres += c.cable;

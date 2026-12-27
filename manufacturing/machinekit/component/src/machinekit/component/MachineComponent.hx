@@ -32,7 +32,7 @@ class MachineComponent {
     final motor = axisMotor();
     if (motor == null) return null;
     final found = motor;
-    return new MountingFace(found.flange.face,
+    return MountingFace(found.flange.face,
       found.flange.face,
       depth -> found.mountingHoles(depth),
       null,
@@ -63,7 +63,7 @@ class MachineComponent {
     if (!machinable()) throw 'Part "$designation" does not cut derived holes into its geometry';
     if (machining.length > 0) throw 'Part "$designation" is already machined';
     machining = cuts.copy();
-    recordedContents = new Map();
+    recordedContents = Map();
     cachedBom = null;
     cachedMass = null;
     cachedMassMaterialId = null;
@@ -77,13 +77,15 @@ class MachineComponent {
    * outside the plane (and a clearance hole ends 1 mm past the far face), so the table's mouth and depth are the hole's.
    */
   public function derivedRouteHoles():Array<ManufacturingRoute.RouteHole> {
-    var n = 0, rows:Array<ManufacturingRoute.RouteHole> = [];
+    var n = 0;
+    final rows:Array<ManufacturingRoute.RouteHole> = [];
     for (hole in machining) {
       for (cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
         // The hole from its mouth; a recess from where it opens into the hole, out to the far face.
-        final mouth = cut.recess ? cut.from : 0.0, depth = cut.recess ? hole.depth - cut.from : hole.depth;
-        final p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, mouth),
-          q = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
+        final mouth = cut.recess ? cut.from : 0.0;
+        final depth = cut.recess ? hole.depth - cut.from : hole.depth;
+        final p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, mouth);
+        final q = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
         final kind = hole.kind == null ? "clearance" : cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind);
         rows.push({
           id: "J" + (++n),
@@ -111,9 +113,9 @@ class MachineComponent {
       for (cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
         final kind = cut.recess
           ? "counterbore" : (hole.kind == null ? null : cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind));
-        final screw = cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind),
-          fit = cut.recess ? null : hole.fit,
-          through = cut.recess ? null : hole.through;
+        final screw = cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind);
+        final fit = cut.recess ? null : hole.fit;
+        final through = cut.recess ? null : hole.through;
         if (forGeometry) {
           out.push([
             hole.frame.x,
@@ -131,8 +133,8 @@ class MachineComponent {
           ].map(v -> ComponentNumberKey.encode(v)).join(",") + "," + cut.name);
         }
         else {
-          final p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, 0),
-            axis = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
+          final p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, 0);
+          final axis = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
           final values = [p.x, p.y, p.z, axis.x, axis.y, axis.z, cut.diameter, cut.from, cut.to];
           out.push(values.map(v -> ComponentNumberKey.encode(Math.fround(v * 1e12) / 1e12)).join(",") + "|"
             + '$kind' + "|" + '$screw' + "|" + '$fit' + "|" + '$through');
@@ -195,10 +197,9 @@ class MachineComponent {
   /** Declare that this modeled piece is supplied with another purchase. */
   public function includedInPurchase(ownerPartNumber:String):Void {
     if (IncludedInPurchase.of(this) != null) throw 'Duplicate purchase owner on "$designation"';
-    addFacet(new IncludedInPurchase(ownerPartNumber));
+    addFacet(IncludedInPurchase(ownerPartNumber));
   }
 
-  public final designation:String;
   /** Author-declared drawing identity, independent of the scene designation. */
   public private(set) var drawingNumber:Null<String>;
   /** Physical material changes go through setMaterial, so mechanically typed parts can enforce their class. */
@@ -245,12 +246,11 @@ class MachineComponent {
       return bom;
     }
   }
-  public final description:String;
   var cachedBom:Null<BomItem>;
   final recipeInputs:Null<ComponentValues>;
   /** Components are built on several threads (sizing runs in parallel): each takes its id atomically. */
   @:processWide("ids unique in the process, allocated atomically")
-  static final nextInstanceId = new std.thread.AtomicInt(0);
+  static final nextInstanceId = std.thread.AtomicInt(0);
 
   /** Tells this component from every other, including ones built from the same recipe. */
   public final instanceId:Int;
@@ -270,8 +270,8 @@ class MachineComponent {
   final bridgeList:Array<PortBridge> = [];
   final conversionList:Array<PortBridge> = [];
 
-  function new(designation:String,
-      description:String,
+  function new(public final designation:String,
+      public final description:String,
       ?material:String,
       codeOnly:Bool = false,
       ?recipeValues:ComponentValues) {
@@ -280,10 +280,8 @@ class MachineComponent {
     if (designation == null || designation == "") throw "Machine component needs a designation";
     if (designation.byteLength() > PartNumberLint.MAX_LENGTH)
       throw 'Designation exceeds ${PartNumberLint.MAX_LENGTH} characters: $designation';
-    this.designation = designation;
     materialId = MaterialLibrary.fromSpec(material);
     this.codeOnly = codeOnly;
-    this.description = description;
   }
 
   /** A made part declares its drawing identity once, independently of geometry. */
@@ -317,7 +315,7 @@ class MachineComponent {
       throw "Select a manufacturing variant to change this material";
     }
     materialId = MaterialLibrary.fromSpec(spec);
-    recordedContents = new Map();
+    recordedContents = Map();
     cachedBom = null;
     cachedMass = null;
     cachedMassMaterialId = null;
@@ -367,7 +365,7 @@ class MachineComponent {
   public function isRecorded():Bool {
     final known = recordsGeometry;
     if (known != null) return known;
-    final probe = new cadkit.parametric.recording.DocumentBuilder();
+    final probe = cadkit.parametric.recording.DocumentBuilder();
     try {
       PartRecordings.declareInputs(this, probe);
       final records = record(probe, Preview) != null;
@@ -381,17 +379,17 @@ class MachineComponent {
   }
 
   static final recordedSolids = machinekit.cache.Memos.parts("recorded-geometry", 512);
-  static final recordedHistories = new machinekit.cache.Memo<RecordedHistory>("recorded-history", 512);
+  static final recordedHistories = machinekit.cache.Memo<RecordedHistory>("recorded-history", 512);
 
   /** What this part records by detail (`PartRecordings.content`), until its machining or material changes. */
-  var recordedContents = new Map<String, PartRecordings.RecordedContent>();
+  var recordedContents = Map<String, PartRecordings.RecordedContent>();
 
   /** What this part records at `detail`: the hash of its recording, saved before evaluation, and the datums it declares. */
   function recordedContent(detail:ComponentDetail):PartRecordings.RecordedContent {
     final known = recordedContents.get('$detail');
     if (known != null) return known;
     final content = PartRecordings.content(this, detail);
-    if (content == null) throw new NoGeometry(designation);
+    if (content == null) throw NoGeometry(designation);
     recordedContents.set('$detail', content);
     return content;
   }
@@ -408,15 +406,15 @@ class MachineComponent {
    */
   public function recordingDocumentId(detail:ComponentDetail):cadkit.parametric.DocumentId {
     final key = recordingKey(detail);
-    return new cadkit.parametric.DocumentId("document-" + key.slice(key.startIndex(), key.utf8Bytes().textIndex(24)));
+    return cadkit.parametric.DocumentId("document-" + key.slice(key.startIndex(), key.utf8Bytes().textIndex(24)));
   }
 
   /** The part's solid: from its recording when it records, evaluated once per recording key. */
   public function geometry(detail:ComponentDetail = Preview):Part {
-    if (!isRecorded()) throw new NoGeometry(designation);
+    if (!isRecorded()) throw NoGeometry(designation);
     return recordedSolids.get(recordingKey(detail), () -> {
       final document = recording(detail);
-      if (document == null) throw new NoGeometry(designation);
+      if (document == null) throw NoGeometry(designation);
       // Evaluating the recording is most of the work of its history, so a part that is built keeps that too.
       final evaluated = document;
       _ = recordedHistories.get(recordingKey(detail), () -> historyOf(evaluated));
@@ -433,16 +431,16 @@ class MachineComponent {
       detail:ComponentDetail = Preview):Part {
     if (cuts.length == 0 || detail == ComponentDetail.Envelope) return geometry(detail);
     if (!machinable()) throw 'Part "$designation" does not cut derived holes into its geometry';
-    if (!isRecorded()) throw new NoGeometry(designation);
+    if (!isRecorded()) throw NoGeometry(designation);
     final effectiveCuts:Array<cadkit.parametric.HoleSpec> = machining.length == 0
       ? [for (cut in cuts) cut] : machining.concat([for (cut in cuts) cut]);
     machinekit.catalog.SupplierLibraries.installResolver();
     final builder =
-      new cadkit.parametric.recording.DocumentBuilder(new cadkit.parametric.DocumentId("document-recording"));
+      cadkit.parametric.recording.DocumentBuilder(cadkit.parametric.DocumentId("document-recording"));
     defer builder.close();
     PartRecordings.declareInputs(this, builder);
     final body = record(builder, detail);
-    if (body == null) throw new NoGeometry(designation);
+    if (body == null) throw NoGeometry(designation);
     final recordedBody = body;
     var result = recordedBody;
     final sheet = recordedBody as? cadkit.sheetmetal.SheetFeature;
@@ -477,7 +475,7 @@ class MachineComponent {
     if (!isRecorded()) return null;
     return recordedHistories.get(recordingKey(detail), () -> {
       final document = recording(detail);
-      if (document == null) throw new NoGeometry(designation);
+      if (document == null) throw NoGeometry(designation);
       defer document.close();
       historyOf(document);
     });
@@ -505,7 +503,8 @@ class MachineComponent {
   public function geometryKey(detail:ComponentDetail = Preview):String {
     // The material goes with the geometry for the caches that carry it (scene parts, masses).
     if (isRecorded()) return "recorded|" + recordingKey(detail) + "|" + materialId;
-    final recipe = type, suffix = materialId + "|" + '$detail';
+    final recipe = type;
+    final suffix = materialId + "|" + '$detail';
     return recipe
       == null ? "instance|" + instanceId + "|" + suffix + machinedSuffix(true) : recipe.id + "|" + recipe.key(values())
       + "|" + suffix
@@ -578,7 +577,7 @@ class MachineComponent {
     final stated = statedMassOverGeometry;
     if (stated != null) {
       final drawn = computedMass(null, detail, null, prepared);
-      final scaled = new MassProperties(stated, drawn.centreOfMass, Declared,
+      final scaled = MassProperties(stated, drawn.centreOfMass, Declared,
         drawn.inertia == null ? null : drawn.inertia.scaled(stated / drawn.mass));
       cachedMass = scaled;
       cachedMassMaterialId = materialId;
@@ -612,7 +611,7 @@ class MachineComponent {
     final analytic = effective == null && modelled == null && basis == Preview ? analyticVolume() : null;
     if (analytic != null) {
       final density = MaterialLibrary.require(materialId).physical.density;
-      return new MassProperties(analytic.volume * 1e-9 * density,
+      return MassProperties(analytic.volume * 1e-9 * density,
         analytic.centre,
         Computed(Preview),
         analytic.inertia.scaled(density * 1e-9));
@@ -634,7 +633,7 @@ class MachineComponent {
       }
       final physical = part.massProperties();
       final density = effective ?? MaterialLibrary.require(materialId).physical.density;
-      result = new MassProperties(physical.volume * 1e-9 * density,
+      result = MassProperties(physical.volume * 1e-9 * density,
         physical.centerOfMass,
         effective != null ? EffectiveDensity(effective) : modelled != null ? Modelled : Computed(basis),
         physical.inertiaAtDensity(density * 1e-9));
@@ -657,7 +656,7 @@ class MachineComponent {
       || !Math.isFinite(centreOfMass.z)) {
       throw 'Component "$designation" needs a finite declared centre of mass';
     }
-    declaredMass = new MassProperties(kg, centreOfMass, Declared, inertia);
+    declaredMass = MassProperties(kg, centreOfMass, Declared, inertia);
   }
 
   public function toolSpecs():Array<ToolSpec> return [];
@@ -681,7 +680,8 @@ class MachineComponent {
    */
   public function values():ComponentValues {
     if (recipeInputs == null) throw 'Component "$designation" has no recipe values';
-    final result = new ComponentValues(), recipe = componentType();
+    final result = ComponentValues();
+    final recipe = componentType();
     for (name in recipeInputs.names()) {
       if (name != "material") {
         final val = recipeInputs.get(name);
@@ -771,7 +771,8 @@ class MachineComponent {
   }
 
   function addBridge(from:String, to:String):Void {
-    final input = port(from), output = port(to);
+    final input = port(from);
+    final output = port(to);
     if (from == to
       || input.kind != output.kind) {
       throw 'Port bridge "$designation/$from->$to" needs distinct ports of the same kind';
@@ -788,7 +789,8 @@ class MachineComponent {
 
   /** Declare a service conversion, such as pneumatic air producing vacuum. */
   function addConversion(from:String, to:String):Void {
-    final input = port(from), output = port(to);
+    final input = port(from);
+    final output = port(to);
     if (from == to || input.role != Consumer || output.role
       != Supply) {
       throw 'Port conversion "$designation/$from->$to" needs a Consumer input and Supply output';

@@ -18,7 +18,8 @@ class ConstructionGuides implements Observable {
   public function clear(id:String):Void lines = lines.filter(item -> item.level != id);
 
   public function target(frame:PlanFrame, x:Float, y:Float, snap:Bool):Null<PlanGuide> {
-    final wx = frame.view.worldX(x), wy = frame.view.worldY(y);
+    final wx = frame.view.worldX(x);
+    final wy = frame.view.worldY(y);
     final scale = frame.view.scale;
     if (mode == "Remove") return PlanGuide.nearest(frame.guides, wx, wy, 8 / scale);
     final vertical = mode == "Vertical";

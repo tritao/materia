@@ -6,12 +6,12 @@ import std.test.Shards;
 /** Sharded app regression entry point (`--shard I/N`, `--only A,B*`, `--list`, `--keep-going`). */
 class AppTests {
   static function checkExit(name:String, action:() -> Int):Void {
-    var code = action();
+    final code = action();
     if (code != 0) throw '$name failed with exit code $code';
   }
 
   static function main():Int {
-    var everything = Shards.run([
+    final everything = Shards.run([
       {name: "CncStartAdmissionTests", run: () -> checkExit("CncStartAdmissionTests", CncStartAdmissionTests.main)},
       {name: "WorkbenchRegistryTests", run: WorkbenchRegistryTests.run},
       {name: "ObjectNameTests", run: ObjectNameTests.main},

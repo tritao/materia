@@ -14,13 +14,13 @@ import materia.assembly.AssemblyFrames;
 class HydraulicPartTests {
   public static function main():Void run();
   public static function run():Void {
-    var millingRegistry = machinekit.milling.MillingComponents.registry();
+    final millingRegistry = machinekit.milling.MillingComponents.registry();
     machinekit.hydraulic.HydraulicComponents.register(millingRegistry);
     machinekit.pneumatic.PneumaticComponents.register(millingRegistry);
     for (distributed in [false, true]) {
       for (reversed in [false, true]) {
-        var assembly = fixture(reversed, 10000000, distributed);
-        var drive = compiled(assembly);
+        final assembly = fixture(reversed, 10000000, distributed);
+        final drive = compiled(assembly);
         close(drive.pressurePa, 10000000, "regulated hydraulic service");
         close(drive.bore, 160, "installed cylinder bore");
         close(drive.rod, 100, "installed rod diameter");
@@ -43,18 +43,18 @@ class HydraulicPartTests {
           reversed ? "reversed hydraulic hoses" : "hydraulic service",
           false,
           millingRegistry);
-        var rebuilt = MachineAssembly.decode(assembly.encode(), millingRegistry);
+        final rebuilt = MachineAssembly.decode(assembly.encode(), millingRegistry);
         close(hydraulic(compiled(rebuilt)).changePoint, 68.5, "phase profile reconstructed from current schema");
       }
     }
     close(compiled(fixture(false, 0)).pressurePa, 0, "unpressurized service remains explicit");
-    var original = fixture(false, 10000000, true);
-    var saved = original.describe();
-    var records = saved.machine.cylinders;
+    final original = fixture(false, 10000000, true);
+    final saved = original.describe();
+    final records = saved.machine.cylinders;
     if (records == null || records.length != 1) throw "Saved hydraulic fixture lost its cylinder record";
-    var phases = records[0].phases;
+    final phases = records[0].phases;
     if (phases == null) throw "Saved hydraulic fixture lost its authored flow setup";
-    var rec = records[0];
+    final rec = records[0];
     records[0] = {
       actuator: rec.actuator,
       joint: rec.joint,
@@ -67,63 +67,63 @@ class HydraulicPartTests {
         changePoint: 60
       }
     };
-    var edited = hydraulic(compiled(MachineAssembly.fromDescription(saved, millingRegistry)));
+    final edited = hydraulic(compiled(MachineAssembly.fromDescription(saved, millingRegistry)));
     close(edited.workingSpeed, 4, "edited flow setup rebuilt");
     close(edited.changePoint, 60, "edited change point rebuilt");
     close(hydraulic(compiled(original)).workingSpeed, 8, "description owns its copied flow setup");
-    var outer = new MachineAssembly();
+    final outer = MachineAssembly();
     outer.include("press", original);
-    var nested = compiled(outer);
+    final nested = compiled(outer);
     if (nested.channelA != "press/valve/coilA"
       || nested.channelB != "press/valve/coilB") {
       throw "Nested hydraulic bindings did not scope valve channels";
     }
     close(hydraulic(nested).changePoint, 68.5, "nested flow setup retained");
     MachineAssemblyDescriptionTests.roundTrip(outer, "nested hydraulic service", false, millingRegistry);
-    var missingPhases = unbound(false, 10000000);
+    final missingPhases = unbound(false, 10000000);
     refuses(() -> missingPhases.addCylinder("ram-drive", "ram", "cylinder", "valve"),
       "Hydraulic binding needs explicit phase speeds");
-    var wrongStroke = unbound(false, 10000000);
+    final wrongStroke = unbound(false, 10000000);
     refuses(() -> wrongStroke.addCylinder("ram-drive",
       "ram",
       "cylinder",
       "valve",
-      new CylinderPhaseSpeeds(120, 80, 8, 70, 68.5)),
+      CylinderPhaseSpeeds(120, 80, 8, 70, 68.5)),
       "Hydraulic binding needs explicit phase speeds");
-    var wrongValve = unbound(false, 10000000);
-    wrongValve.addComponent("pneumatic-valve", new machinekit.pneumatic.SolenoidValve());
+    final wrongValve = unbound(false, 10000000);
+    wrongValve.addComponent("pneumatic-valve", machinekit.pneumatic.SolenoidValve());
     refuses(() -> wrongValve.addCylinder("ram-drive",
       "ram",
       "cylinder",
       "pneumatic-valve",
-      new CylinderPhaseSpeeds(100, 80, 8, 70, 68.5)),
+      CylinderPhaseSpeeds(100, 80, 8, 70, 68.5)),
       "Hydraulic cylinder needs a closed-centre hydraulic valve");
     refuses(() -> {
-      new HydraulicSupply(-1);
+      HydraulicSupply(-1);
     }, "Hydraulic supply pressure must be finite and nonnegative");
-    var registry = machinekit.component.MachineKitComponents.standard();
+    final registry = machinekit.component.MachineKitComponents.standard();
     for (kind in [machinekit.component.PortKind.Pneumatic, machinekit.component.PortKind.Hydraulic]) {
-      var rod = new machinekit.fluid.FluidCylinderRod(kind, 10, 115);
-      var restoredRod = registry.byId(machinekit.fluid.FluidCylinderRod.recipeType().id).create(rod.values());
+      final rod = machinekit.fluid.FluidCylinderRod(kind, 10, 115);
+      final restoredRod = registry.byId(machinekit.fluid.FluidCylinderRod.recipeType().id).create(rod.values());
       if (restoredRod.values().token("kind") != '$kind') throw "Fluid rod recipe did not round-trip";
-      var manifold = new machinekit.fluid.FluidManifold(kind, 2);
-      var restored = registry.byId(machinekit.fluid.FluidManifold.recipeType().id).create(manifold.values());
+      final manifold = machinekit.fluid.FluidManifold(kind, 2);
+      final restored = registry.byId(machinekit.fluid.FluidManifold.recipeType().id).create(manifold.values());
       if (restored.port("input").kind != kind || restored.port("out2").kind != kind)
         throw "Fluid manifold recipe changed its service";
     }
     refuses(() -> {
-      new machinekit.fluid.FluidManifold(Signal, 2);
+      machinekit.fluid.FluidManifold(Signal, 2);
     }, "Cylinder components require Pneumatic or Hydraulic ports");
     refuses(() -> {
-      new machinekit.fluid.FluidManifold(Hydraulic, 0);
+      machinekit.fluid.FluidManifold(Hydraulic, 0);
     }, "Fluid manifold needs 1 to 64 outlets");
     refuses(() -> {
-      new machinekit.fluid.FluidCylinderRod(Hydraulic, Math.NaN, 1);
+      machinekit.fluid.FluidCylinderRod(Hydraulic, Math.NaN, 1);
     }, "Cylinder rod needs positive finite dimensions");
-    var cylinder = new HydraulicCylinder(160, 100, 100);
+    final cylinder = HydraulicCylinder(160, 100, 100);
     close(cylinder.extendForce(10000000), 201061.92982974676, "full-bore pressure force");
     close(cylinder.retractForce(10000000), 122522.11349000193, "annular pressure force");
-    var valve = new HydraulicValve();
+    final valve = HydraulicValve();
     checkValve(valve.valveSpec());
     trace("Hydraulic parts and bindings passed");
   }
@@ -138,14 +138,14 @@ class HydraulicPartTests {
   }
 
   static function fixture(reversed:Bool, pressurePa:Float, distributed:Bool = false):MachineAssembly {
-    var result = unbound(reversed, pressurePa, distributed);
-    result.addCylinder("ram-drive", "ram", "cylinder", "valve", new CylinderPhaseSpeeds(100, 80, 8, 70, 68.5));
+    final result = unbound(reversed, pressurePa, distributed);
+    result.addCylinder("ram-drive", "ram", "cylinder", "valve", CylinderPhaseSpeeds(100, 80, 8, 70, 68.5));
     return result;
   }
   static function unbound(reversed:Bool, pressurePa:Float, distributed:Bool = false):MachineAssembly {
-    var result = new MachineAssembly();
-    result.addComponent("base", new MillPanel(100, 100, 20));
-    result.addComponent("carriage", new MillPanel(20, 20, 20));
+    final result = MachineAssembly();
+    result.addComponent("base", MillPanel(100, 100, 20));
+    result.addComponent("carriage", MillPanel(20, 20, 20));
     result.addMemberConnector("base", "guide", AssemblyFrames.identity());
     result.addMemberConnector("carriage", "guide", AssemblyFrames.identity());
     result.addMateOnAxis("ram",
@@ -154,22 +154,22 @@ class HydraulicPartTests {
       "guide",
       "carriage",
       "guide",
-      new AssemblyVector(0, 0, 1),
+      AssemblyVector(0, 0, 1),
       0,
       {lower: 0, upper: 100, velocity: null, effort: null, overtravel: 0});
-    var cylinder = new HydraulicCylinder(160, 100, 100);
+    final cylinder = HydraulicCylinder(160, 100, 100);
     result.addComponent("cylinder",
       cylinder,
       AssemblyFrames.translation(0, 0, -cylinder.bodyLength - cylinder.stemLength));
-    result.addComponent("supply", new HydraulicSupply(pressurePa));
-    result.addComponent("valve", new HydraulicValve());
+    result.addComponent("supply", HydraulicSupply(pressurePa));
+    result.addComponent("valve", HydraulicValve());
     result.connectPorts("pressure", "supply", "P", "valve", "P");
     result.connectPorts("return", "valve", "T", "supply", "T");
     if (distributed) {
       for (chamber in ["A", "B"]) {
-        var id = 'distribution$chamber';
-        result.addComponent(id, new machinekit.fluid.FluidManifold(Hydraulic, 2));
-        var outlet = reversed ? (chamber == "A" ? "B" : "A") : chamber;
+        final id = 'distribution$chamber';
+        result.addComponent(id, machinekit.fluid.FluidManifold(Hydraulic, 2));
+        final outlet = reversed ? (chamber == "A" ? "B" : "A") : chamber;
         result.connectPorts('$id-feed', "valve", outlet, id, "input");
         result.connectPorts('$id-cylinder', id, "out1", "cylinder", chamber);
       }
@@ -193,15 +193,15 @@ class HydraulicPartTests {
     };
   }
   static function compiled(assembly:MachineAssembly):AssemblyCylinderDrive {
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    var definition = model.definition("hydraulic-fixture");
+    final definition = model.definition("hydraulic-fixture");
     if (definition.actuators == null
       || definition.actuators.length != 1) {
       throw "Hydraulic fixture lost its cylinder binding";
     }
-    var actuator = definition.actuators[0];
-    var drive = actuator.cylinder;
+    final actuator = definition.actuators[0];
+    final drive = actuator.cylinder;
     if (actuator.drive != "cylinder"
       || drive == null) {
       throw "Cylinder binding did not compile a typed hydraulic drive";

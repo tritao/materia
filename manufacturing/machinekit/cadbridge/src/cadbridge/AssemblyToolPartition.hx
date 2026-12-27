@@ -24,14 +24,14 @@ class AssemblyToolPartition {
       || roots.length == 0) {
       throw "Tool partition needs an assembly and removable tool roots";
     }
-    var arm = AssemblyDefinitionFlattener.flatten(definition);
+    final arm = AssemblyDefinitionFlattener.flatten(definition);
     AssemblyDefinitionCodec.validate(arm);
-    var saved = state == null ? null : AssemblyDefinitionFlattener.flattenState(definition, state);
-    var removed = new Map<String, Bool>();
-    var rootSet = new Map<String, Bool>();
-    var tools:Array<AssemblySimulationSubtree> = [];
+    final saved = state == null ? null : AssemblyDefinitionFlattener.flattenState(definition, state);
+    final removed = Map<String, Bool>();
+    final rootSet = Map<String, Bool>();
+    final tools:Array<AssemblySimulationSubtree> = [];
     for (root in roots) {
-      var tool = AssemblySimulationBridge.subtree(arm, root, saved);
+      final tool = AssemblySimulationBridge.subtree(arm, root, saved);
       for (id in tool.occurrences) {
         if (removed.exists(id)) throw 'Removable tool subtrees overlap at "$id"';
         removed.set(id, true);
@@ -48,17 +48,17 @@ class AssemblyToolPartition {
       }
     }
 
-    var armOccurrences = [for (part in arm.occurrences) if (!removed.exists(part.id)) part];
+    final armOccurrences = [for (part in arm.occurrences) if (!removed.exists(part.id)) part];
     if (armOccurrences.length == 0) throw "Tool partition must retain the arm";
-    var armJoints =
+    final armJoints =
       [for (joint in arm.joints) if (!removed.exists(joint.parent) && !removed.exists(joint.child)) joint];
-    var joints = new Map<String, Bool>();
+    final joints = Map<String, Bool>();
     for (joint in armJoints) joints.set(joint.id, true);
-    var definitions = new Map<String, Bool>();
+    final definitions = Map<String, Bool>();
     for (part in armOccurrences) definitions.set(part.definition, true);
-    var armDefinitions = [for (part in arm.definitions) if (definitions.exists(part.id)) part];
+    final armDefinitions = [for (part in arm.definitions) if (definitions.exists(part.id)) part];
     var armCouplings:Null<Array<materia.assembly.AssemblyDefinition.AssemblyJointCoupling>> = null;
-    var couplings = arm.couplings;
+    final couplings = arm.couplings;
     if (couplings != null) {
       for (coupling in couplings) {
         if (joints.exists(coupling.source) != joints.exists(coupling.target))
@@ -66,14 +66,14 @@ class AssemblyToolPartition {
       }
       armCouplings = [for (coupling in couplings) if (joints.exists(coupling.source)) coupling];
     }
-    var armActuators = arm.actuators == null ? null
+    final armActuators = arm.actuators == null ? null
       : [for (entry in arm.actuators) if (joints.exists(entry.joint)) entry];
-    var armEncoders = arm.encoders == null ? null
+    final armEncoders = arm.encoders == null ? null
       : [for (entry in arm.encoders) if (joints.exists(entry.joint)) entry];
-    var armSensors = arm.sensors == null ? null : [for (entry in arm.sensors) if ((entry.joint != null
+    final armSensors = arm.sensors == null ? null : [for (entry in arm.sensors) if ((entry.joint != null
       && joints.exists(entry.joint)) || (entry.occurrence != null && !removed.exists(entry.occurrence))) entry];
     var armSwitches:Null<Array<materia.assembly.AssemblyDefinition.AssemblySwitch>> = null;
-    var switches = arm.switches;
+    final switches = arm.switches;
     if (switches != null) {
       for (entry in switches) {
         if (joints.exists(entry.joint)
@@ -83,15 +83,16 @@ class AssemblyToolPartition {
       }
       armSwitches = [for (entry in switches) if (joints.exists(entry.joint)) entry];
     }
-    var armExposedConnectors = arm.exposedConnectors == null ? null
+    final armExposedConnectors = arm.exposedConnectors == null ? null
       : [for (entry in arm.exposedConnectors) if (!removed.exists(entry.occurrence)) entry];
-    var armMates = arm.mates == null ? null
+    final armMates = arm.mates == null ? null
       : [for (entry in arm.mates) if (!removed.exists(entry.first) && !removed.exists(entry.second)) entry];
     var armElasticNetworks:Null<Array<AssemblyElasticNetwork>> = null;
     if (arm.elasticNetworks != null) {
-      var networks:Array<AssemblyElasticNetwork> = [];
+      final networks:Array<AssemblyElasticNetwork> = [];
       for (network in arm.elasticNetworks) {
-        var inside = false, outside = false;
+        var inside = false;
+        var outside = false;
         for (span in network.spans) {
           for (term in span.terms) {
             if (joints.exists(term.joint)) inside = true;
@@ -109,7 +110,7 @@ class AssemblyToolPartition {
       }
       armElasticNetworks = networks;
     }
-    var resultArm:AssemblyDefinition = {
+    final resultArm:AssemblyDefinition = {
       schemaVersion: arm.schemaVersion,
       id: arm.id,
       lengthUnit: arm.lengthUnit,
@@ -127,7 +128,7 @@ class AssemblyToolPartition {
       switches: armSwitches
     };
     AssemblyDefinitionCodec.validate(resultArm);
-    var armState:Null<AssemblyStateRecord> = saved == null ? null : {
+    final armState:Null<AssemblyStateRecord> = saved == null ? null : {
       schemaVersion: resultArm.schemaVersion,
       definition: resultArm.id,
       jointCoordinates: [for (entry in saved.jointCoordinates) if (joints.exists(entry.joint)) entry],

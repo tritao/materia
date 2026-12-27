@@ -45,7 +45,7 @@ class BimKitSmoke {
   }
 
   static function repeatedWindowsExample():Void {
-    scoped var repeated = new RepeatedHostedWindows();
+    scoped var repeated = RepeatedHostedWindows();
     check(repeated.windows.length == 4, "four hosted windows created");
     final firstDef = repeated.windows[0].definitionId.value;
     for (win in repeated.windows) check(win.definitionId.value == firstDef, "shared blueprint definition reused");
@@ -62,7 +62,7 @@ class BimKitSmoke {
   }
 
   static function twoStoreyFixtureAndIfc():Void {
-    scoped var fixture = new BimBuildingFixture();
+    scoped var fixture = BimBuildingFixture();
     check(propertyValue(fixture.project, "bim.class") == BimSchema.Project
       && propertyValue(fixture.site, "bim.class") == BimSchema.Site
       && propertyValue(fixture.building, "bim.class") == BimSchema.Building
@@ -95,15 +95,15 @@ class BimKitSmoke {
 
   static function liveEditAndUndo():Void {
     function sample(winAlong:Int, winWidth:Int):Building {
-      final asm = new Assembly("a", "Wall", 200, [new Layer("m", "Masonry", 200)]);
-      final space = new Space("s1", "Room", "work", 0, 0, 5000, 4000);
-      final win = new Opening("w1", "Window", "window", winAlong, winWidth, 1200, 900, 60);
-      final wall = new Wall("wall1", "South", "s1", "south", "", asm, 0, 0, false, 5000, [win], 0, 0);
-      final storey = new Storey("g", "Ground", 0, 3000, 3000, [space], [], [], [wall]);
+      final asm = Assembly("a", "Wall", 200, [Layer("m", "Masonry", 200)]);
+      final space = Space("s1", "Room", "work", 0, 0, 5000, 4000);
+      final win = Opening("w1", "Window", "window", winAlong, winWidth, 1200, 900, 60);
+      final wall = Wall("wall1", "South", "s1", "south", "", asm, 0, 0, false, 5000, [win], 0, 0);
+      final storey = Storey("g", "Ground", 0, 3000, 3000, [space], [], [], [wall]);
       return Building.create("edit-smoke", "Edit Smoke", [storey]).unwrap();
     }
     final initial = sample(600, 1000);
-    final live = new LiveModel(initial);
+    final live = LiveModel(initial);
     defer live.close();
     final beforeIfc = live.exportIfc();
     final wall = live.element("wall1");

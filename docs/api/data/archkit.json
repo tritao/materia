@@ -1094,12 +1094,6 @@
      "doc": "What goes in the electrical board, and whether it fits.",
      "fields": [
       {
-       "name": "box",
-       "kind": "var",
-       "signature": ":ServiceBox",
-       "final": true
-      },
-      {
        "name": "circuits",
        "kind": "var",
        "signature": ":Array<BoardCircuit>",
@@ -1115,6 +1109,12 @@
        "name": "used",
        "kind": "var",
        "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "box",
+       "kind": "var",
+       "signature": ":ServiceBox",
        "final": true
       },
       {
@@ -1145,6 +1145,38 @@
        "name": "csv",
        "kind": "method",
        "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "BuildingExtension",
+     "kind": "interface",
+     "file": "aec/archkit/src/BuildingExtension.hx",
+     "doc": "Open, composable building-level extension hook for `archkit.Plan` (validation, clash detection,\nand custom sheet viewports). Multiple domain or external plugin extensions can be attached to a\n`Plan` alongside an optional structural `FramingExtension`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable identifier for this building extension (e.g. `\"mep.rules\"`, `\"acoustics\"`)."
+      },
+      {
+       "name": "validateBuilding",
+       "kind": "method",
+       "signature": "(building:Building):Result<Void, String>",
+       "doc": "Validates a resolved `Building`, returning `Err(reason)` on failure."
+      },
+      {
+       "name": "collectServiceClashes",
+       "kind": "method",
+       "signature": "(building:Building, boxes:Array<OrientedBox>, clashes:Array<ServiceClash>):Void",
+       "doc": "Contributes additional obstacle boxes or service clashes during `ServiceReview.clashes`."
+      },
+      {
+       "name": "customViewport",
+       "kind": "method",
+       "signature": "(plan:Plan, view:ViewportInput):Null<Viewport>",
+       "doc": "Produces a custom sheet viewport for `view`, or returns null if not handled by this extension."
       }
      ]
     },
@@ -1883,24 +1915,6 @@
        "final": true
       },
       {
-       "name": "index",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "roomId",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "horizontal",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
        "name": "length",
        "kind": "var",
        "signature": ":Float",
@@ -1916,6 +1930,24 @@
        "name": "preferred",
        "kind": "var",
        "signature": ":Face",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "roomId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "horizontal",
+       "kind": "var",
+       "signature": ":Bool",
        "final": true
       },
       {
@@ -3561,6 +3593,18 @@
      "doc": "A drainage draft always resolves against the original plan. Only Apply enters history.",
      "fields": [
       {
+       "name": "existing",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "next",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
        "name": "base",
        "kind": "var",
        "signature": ":Plan",
@@ -3580,18 +3624,6 @@
       },
       {
        "name": "ids",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "existing",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "next",
        "kind": "var",
        "signature": ":Array<String>",
        "final": true
@@ -3799,6 +3831,16 @@
      "file": "aec/archkit/src/DxfSurvey.hx",
      "fields": [
       {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
        "name": "name",
        "kind": "var",
        "signature": ":String",
@@ -3808,16 +3850,6 @@
        "name": "role",
        "kind": "var",
        "signature": ":String"
-      },
-      {
-       "name": "points",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "lines",
-       "kind": "var",
-       "signature": ":Int"
       },
       {
        "name": "new",
@@ -4484,7 +4516,10 @@
      "name": "FramingExtension",
      "kind": "interface",
      "file": "aec/archkit/src/FramingExtension.hx",
-     "doc": "Optional structural framing rules, validations, clash geometry, and workshop frame drawings\npassed explicitly by higher-layer structural authoring packages.",
+     "extends": [
+      "BuildingExtension"
+     ],
+     "doc": "Optional structural framing rules, validations, clash geometry, and workshop frame drawings\npassed explicitly by higher-layer structural authoring packages as a `BuildingExtension`.",
      "fields": [
       {
        "name": "isLatticePattern",
@@ -4557,19 +4592,9 @@
        "signature": "(building:Building):Result<Void, String>"
       },
       {
-       "name": "validateBuilding",
-       "kind": "method",
-       "signature": "(building:Building):Result<Void, String>"
-      },
-      {
        "name": "canJoinWalls",
        "kind": "method",
        "signature": "(left:Wall, right:Wall):Result<Void, String>"
-      },
-      {
-       "name": "collectServiceClashes",
-       "kind": "method",
-       "signature": "(building:Building, boxes:Array<OrientedBox>, clashes:Array<ServiceClash>):Void"
       },
       {
        "name": "serviceFrameViewport",
@@ -6466,6 +6491,43 @@
      ]
     },
     {
+     "name": "OpeningFields",
+     "kind": "class",
+     "file": "aec/archkit/src/OpeningFields.hx",
+     "fields": [
+      {
+       "name": "group",
+       "kind": "method",
+       "signature": "(name:String):String",
+       "static": true
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "(name:String):String",
+       "static": true
+      },
+      {
+       "name": "choices",
+       "kind": "method",
+       "signature": "(kind:String, name:String):Array<String>",
+       "static": true
+      },
+      {
+       "name": "tint",
+       "kind": "method",
+       "signature": "(material:Null<MaterialDef>, fallback:Int):Int",
+       "static": true
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(material:Null<MaterialDef>, preset:String):Int",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "OpeningLine",
      "kind": "class",
      "file": "aec/archkit/src/OpeningSchedule.hx",
@@ -7693,22 +7755,11 @@
        "doc": "Optional explicit structural framing extension attached to this plan snapshot."
       },
       {
-       "name": "building",
+       "name": "extensions",
        "kind": "var",
-       "signature": ":Building",
-       "final": true
-      },
-      {
-       "name": "binding",
-       "kind": "var",
-       "signature": ":Binding<BuildingInput>",
-       "final": true
-      },
-      {
-       "name": "components",
-       "kind": "var",
-       "signature": ":Array<PlacedComponent>",
-       "final": true
+       "signature": ":Array<BuildingExtension>",
+       "final": true,
+       "doc": "Additional open building extensions (validation, service clashes, custom viewports)."
       },
       {
        "name": "idHighWater",
@@ -7730,6 +7781,24 @@
        "name": "label",
        "kind": "var",
        "signature": "(get, never):String"
+      },
+      {
+       "name": "building",
+       "kind": "var",
+       "signature": ":Building",
+       "final": true
+      },
+      {
+       "name": "binding",
+       "kind": "var",
+       "signature": ":Binding<BuildingInput>",
+       "final": true
+      },
+      {
+       "name": "components",
+       "kind": "var",
+       "signature": ":Array<PlacedComponent>",
+       "final": true
       },
       {
        "name": "constraints",
@@ -7822,20 +7891,20 @@
       {
        "name": "load",
        "kind": "method",
-       "signature": "(source:String, ?framing:FramingExtension):Result<Plan, String>",
+       "signature": "(source:String, ?framing:FramingExtension, ?extensions:Array<BuildingExtension>):Result<Plan, String>",
        "static": true
       },
       {
        "name": "loadWithImports",
        "kind": "method",
-       "signature": "(source:String, resolveImport:ImportResolver, sourcePath:String = \"\", ?framing:FramingExtension):Result<Plan, String>",
+       "signature": "(source:String, resolveImport:ImportResolver, sourcePath:String = \"\", ?framing:FramingExtension, ?extensions:Array<BuildingExtension>):Result<Plan, String>",
        "static": true,
        "doc": "Load an HXON building source along with any `import`ed kit files supplied by `resolve`."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String, ?framing:FramingExtension):Result<Plan, String>",
+       "signature": "(path:String, ?framing:FramingExtension, ?extensions:Array<BuildingExtension>):Result<Plan, String>",
        "static": true,
        "doc": "Load an HXON building file from disk, resolving relative `import` directives against its directory."
       },
@@ -7844,6 +7913,12 @@
        "kind": "method",
        "signature": "(nextFraming:Null<FramingExtension>):Result<Plan, String>",
        "doc": "Re-resolves this plan with an explicit `FramingExtension` (or null for pure `archkit`)."
+      },
+      {
+       "name": "withExtensions",
+       "kind": "method",
+       "signature": "(nextExtensions:Array<BuildingExtension>):Result<Plan, String>",
+       "doc": "Re-resolves this plan with an explicit list of open `BuildingExtension`s."
       },
       {
        "name": "identity",
@@ -7860,7 +7935,7 @@
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(binding:Binding<BuildingInput>, minIdSerial:Int = 0, ?framing:FramingExtension):Result<Plan, String>",
+       "signature": "(binding:Binding<BuildingInput>, minIdSerial:Int = 0, ?framing:FramingExtension, ?extensions:Array<BuildingExtension>):Result<Plan, String>",
        "static": true
       },
       {
@@ -8235,12 +8310,6 @@
      "doc": "One storey edit. Each selected object stays rigid through reflection,\nquarter turns, alignment in plan axes and the final translation.",
      "fields": [
       {
-       "name": "level",
-       "kind": "var",
-       "signature": ":Storey",
-       "final": true
-      },
-      {
        "name": "ids",
        "kind": "var",
        "signature": ":Array<String>",
@@ -8250,6 +8319,25 @@
        "name": "paths",
        "kind": "var",
        "signature": ":Array<Array<PlanPoint>>",
+       "final": true
+      },
+      {
+       "name": "turns",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "MAX_TOTAL",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":Storey",
        "final": true
       },
       {
@@ -8265,21 +8353,15 @@
        "final": true
       },
       {
-       "name": "mirror",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "copy",
        "kind": "var",
        "signature": ":Bool",
        "final": true
       },
       {
-       "name": "turns",
+       "name": "mirror",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":String",
        "final": true
       },
       {
@@ -8292,13 +8374,6 @@
        "name": "total",
        "kind": "var",
        "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "MAX_TOTAL",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
        "final": true
       },
       {
@@ -8463,12 +8538,6 @@
      "doc": "Interior sweep from the preceding wall back to the outgoing wall, in world XY.",
      "fields": [
       {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":PolygonPart",
-       "final": true
-      },
-      {
        "name": "reference",
        "kind": "var",
        "signature": ":Float",
@@ -8490,6 +8559,12 @@
        "name": "reach",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":PolygonPart",
        "final": true
       },
       {
@@ -8734,6 +8809,223 @@
        "kind": "method",
        "signature": "(path:String, content:String):Result<Void, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "QuantityState",
+     "kind": "class",
+     "file": "aec/archkit/src/QuantityState.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Session filters survive rebuilds, including temporary missing IDs during undo.",
+     "fields": [
+      {
+       "name": "schedule",
+       "kind": "var",
+       "signature": "(default, null):Null<QuantitySchedule>"
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": "(default, null):Null<QuantitySummary>"
+      },
+      {
+       "name": "query",
+       "kind": "var",
+       "signature": "(default, null):QuantityQuery"
+      },
+      {
+       "name": "selected",
+       "kind": "var",
+       "signature": "(default, null):Null<QuantityRow>"
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "checks",
+       "kind": "var",
+       "signature": "(default, null):Null<RoomNumbering>"
+      },
+      {
+       "name": "reviewing",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "roomFinishes",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "roomMode",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "openings",
+       "kind": "var",
+       "signature": "(default, null):Null<OpeningSchedule>"
+      },
+      {
+       "name": "openingId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rooms",
+       "kind": "var",
+       "signature": "(default, null):Null<RoomSchedule>"
+      },
+      {
+       "name": "roomQuery",
+       "kind": "var",
+       "signature": "(default, null):RoomQuery"
+      },
+      {
+       "name": "roomId",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "editingRoom",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "roomName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "roomNumber",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "roomUse",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "confirming",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "roomColumns",
+       "kind": "method",
+       "signature": "(?named:ScheduleInput):Array<String>",
+       "doc": "Effective room columns: saved schedule columns, finish columns when `roomFinishes` is on, or standard columns."
+      },
+      {
+       "name": "selectRoom",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "editRoom",
+       "kind": "method",
+       "signature": "(row:RoomLine):Void"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "modified",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "choose",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String):Void"
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "(plan:Plan):Void"
+      },
+      {
+       "name": "applyOpenings",
+       "kind": "method",
+       "signature": "(next:OpeningQuery):Void"
+      },
+      {
+       "name": "applyRooms",
+       "kind": "method",
+       "signature": "(next:RoomQuery):Void"
+      },
+      {
+       "name": "materialElements",
+       "kind": "method",
+       "signature": "(row:QuantityRow):Array<String>"
+      },
+      {
+       "name": "roomElements",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "setLevel",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "setAssembly",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "setMaterial",
+       "kind": "method",
+       "signature": "(key:String):Void"
+      },
+      {
+       "name": "setCategory",
+       "kind": "method",
+       "signature": "(category:Null<ElementCategory>):Void"
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(next:QuantityQuery):Void"
+      },
+      {
+       "name": "toggle",
+       "kind": "method",
+       "signature": "(row:QuantityRow):Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
       }
      ]
     },
@@ -9576,12 +9868,6 @@
      "doc": "Heat lost by one room on the design night, and gained in each summer hour. All in watts.",
      "fields": [
       {
-       "name": "room",
-       "kind": "var",
-       "signature": ":Space",
-       "final": true
-      },
-      {
        "name": "walls",
        "kind": "var",
        "signature": ":Float"
@@ -9615,6 +9901,12 @@
        "name": "gains",
        "kind": "var",
        "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "room",
+       "kind": "var",
+       "signature": ":Space",
        "final": true
       },
       {
@@ -11539,15 +11831,15 @@
        "final": true
       },
       {
-       "name": "all",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
        "name": "names",
        "kind": "var",
        "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "all",
+       "kind": "var",
+       "signature": ":Bool",
        "final": true
       },
       {
@@ -13560,18 +13852,6 @@
      "doc": "Centreline geometry for a two-click wall edit on one storey.",
      "fields": [
       {
-       "name": "level",
-       "kind": "var",
-       "signature": ":Storey",
-       "final": true
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":Wall",
-       "final": true
-      },
-      {
        "name": "lines",
        "kind": "var",
        "signature": ":Array<{ex:Int, ey:Int, x:Int, y:Int}>",
@@ -13586,6 +13866,18 @@
        "name": "caption",
        "kind": "var",
        "signature": "(default, null):String"
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":Storey",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Wall",
+       "final": true
       },
       {
        "name": "new",

@@ -14,7 +14,7 @@ class RepositoryRootTests {
     message + ": " + a + " vs " + b);
 
   static function directories(path:String):Void {
-    var parent = ({var _p = std.fs.Path.of(path).parent();
+    final parent = ({final _p = std.fs.Path.of(path).parent();
     _p?.toString() ?? "";
     });
     if (parent != path && parent != "" && !std.fs.Files.metadata(parent).isOk()) directories(parent);
@@ -24,15 +24,15 @@ class RepositoryRootTests {
   public static function main():Void {
     var tmp = std.process.Environment.variable("TMPDIR");
     if (tmp == null || tmp == "") tmp = "/tmp";
-    var base = tmp + "/materia-root-test-" + std.process.Environment.id();
-    var fake = base + "/fake";
-    var deep = fake + "/manufacturing/machinekit/examples/hobber/build/run";
-    var outside = base + "/outside/a/b";
+    final base = tmp + "/materia-root-test-" + std.process.Environment.id();
+    final fake = base + "/fake";
+    final deep = fake + "/manufacturing/machinekit/examples/hobber/build/run";
+    final outside = base + "/outside/a/b";
     directories(fake + "/" + RepositoryRoot.marker);
     directories(deep);
     directories(outside);
-    var home = std.fs.Files.workingDirectory().toString();
-    var savedRoot = std.process.Environment.variable("MATERIA_ROOT");
+    final home = std.fs.Files.workingDirectory().toString();
+    final savedRoot = std.process.Environment.variable("MATERIA_ROOT");
     try {
       // search: nearest directory at or above the start that holds the marker.
       same(RepositoryRoot.search(deep), fake, "found from deep inside the repository");
@@ -53,7 +53,7 @@ class RepositoryRootTests {
       std.process.Environment.setVariable("MATERIA_ROOT", "");
       std.fs.Files.setWorkingDirectory(deep).unwrap();
       RepositoryRoot.reset();
-      var fromProgram = RepositoryRoot.find();
+      final fromProgram = RepositoryRoot.find();
       check(fromProgram != null && fromProgram != fake
         && std.fs.Files.metadata(fromProgram + "/" + RepositoryRoot.marker).isOk(),
         "the checkout holding the program wins over the working directory's");
@@ -72,7 +72,7 @@ class RepositoryRootTests {
       same(SupplierLibraries.hzmotion(), "/data/hz", "the library's own variable wins");
       std.process.Environment.setVariable("MATERIA_HZMOTION_ROOT", "");
       std.process.Environment.setVariable("MATERIA_ZPP_ROOT", "");
-      var zppDir = machinekit.milling.ZppComponent.directory();
+      final zppDir = machinekit.milling.ZppComponent.directory();
       same((zppDir.contains("/build/suppliers/zppcnc") && !zppDir.startsWith("/build/suppliers/zppcnc")
         && zppDir.startsWith(fake)) ? "ok" : zppDir,
         "ok",

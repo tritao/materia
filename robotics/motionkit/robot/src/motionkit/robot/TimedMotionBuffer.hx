@@ -11,32 +11,20 @@ private class BufferRevision {
 
 /** Independently owned output and speculative retained context. */
 @:allow(motionkit.robot.TimedMotionBuffer) class TimedMotionChunk implements std.Disposable {
-  public final trajectory:Trajectory;
   public final startNs:Int64;
   public final endNs:Int64;
-  public final finalChunk:Bool;
-  public final shaped:Bool;
-  final revision:BufferRevision;
-  final retainedFrom:Int64;
-  var nextBuffer:Null<Trajectory>;
   var disposed = false;
 
-  function new(trajectory:Trajectory,
+  function new(public final trajectory:Trajectory,
       start:Int64,
       end:Int64,
-      finalChunk:Bool,
-      shaped:Bool,
-      revision:BufferRevision,
-      retainedFrom:Int64,
-      nextBuffer:Null<Trajectory>) {
-    this.trajectory = trajectory;
+      public final finalChunk:Bool,
+      public final shaped:Bool,
+      final revision:BufferRevision,
+      final retainedFrom:Int64,
+      var nextBuffer:Null<Trajectory>) {
     startNs = start;
     endNs = end;
-    this.finalChunk = finalChunk;
-    this.shaped = shaped;
-    this.revision = revision;
-    this.retainedFrom = retainedFrom;
-    this.nextBuffer = nextBuffer;
   }
 
   public function dispose():Void {
@@ -55,9 +43,7 @@ private class BufferRevision {
 class TimedMotionBuffer implements std.Disposable {
   final pressureAdvance:Float;
   final pressureWindow:Float;
-  final drivenJoint:Null<Int>;
   final impulses:Null<Array<ShaperImpulses>>;
-  final projection:Null<CouplingProjection>;
   final pastNs:Int64;
   final futureNs:Int64;
   final taperNs:Int64;
@@ -74,8 +60,8 @@ class TimedMotionBuffer implements std.Disposable {
   var revision:Null<BufferRevision>;
 
   public function new(settings:MotionFilterSettings,
-      projection:Null<CouplingProjection>,
-      drivenJoint:Null<Int>,
+      final projection:Null<CouplingProjection>,
+      final drivenJoint:Null<Int>,
       ?maximumChunkSeconds:Float,
       eventLeadSeconds:Float = 0.0) {
     if (settings == null || !Math.isFinite(settings.pressureAdvance) || settings.pressureAdvance < 0
@@ -84,12 +70,10 @@ class TimedMotionBuffer implements std.Disposable {
       || eventLeadSeconds < 0) {
       throw "Motion filter settings must be finite with a positive pressure window";
     }
-    this.projection = projection;
-    this.drivenJoint = drivenJoint;
     pressureAdvance = settings.pressureAdvance;
     pressureWindow = settings.pressureAdvanceWindow;
-    var authored = settings.shaping;
-    impulses = authored == null ? null : [for (joint in authored) new ShaperImpulses(joint.delays, joint.amplitudes)];
+    final authored = settings.shaping;
+    impulses = authored == null ? null : [for (joint in authored) ShaperImpulses(joint.delays, joint.amplitudes)];
     lagSeconds = impulses == null ? 0.0 : settings.shapingDelay;
     var tail = 0.0;
     if (impulses != null) {
@@ -134,13 +118,13 @@ class TimedMotionBuffer implements std.Disposable {
       history.endNs) > 0) {
       throw "Replacement filter clocks lie outside retained source history";
     }
-    var result = new TimedMotionBuffer(history.filters(), history.projection(), history.drivenJoint);
+    final result = TimedMotionBuffer(history.filters(), history.projection(), history.drivenJoint);
     if (Int64.compare(history.originNs, Int64.ofInt(0)) > 0
       && Int64.compare(Int64.sub(outputAnchorNs, history.originNs),
       result.pastNs) < 0) {
       throw "Replacement filter has insufficient retained past context";
     }
-    var nextEnd = Int64.add(inputAnchorNs, replacement.durationNanoseconds());
+    final nextEnd = Int64.add(inputAnchorNs, replacement.durationNanoseconds());
     if (Int64.compare(nextEnd, inputAnchorNs) <= 0 || Int64.compare(Int64.add(nextEnd,
       result.tailNs), nextEnd) < 0) {
       throw "Replacement filter duration is empty or overflows the clock";
@@ -185,7 +169,7 @@ class TimedMotionBuffer implements std.Disposable {
       history.endNs) > 0) {
       throw "Continuation clocks lie outside retained source history";
     }
-    var result = new TimedMotionBuffer(history.filters(),
+    final result = TimedMotionBuffer(history.filters(),
       history.projection(),
       history.drivenJoint,
       maximumChunkSeconds,
@@ -213,8 +197,8 @@ class TimedMotionBuffer implements std.Disposable {
    */
   public static function forFinalTail(history:TimedMotionHistory, outputAnchorNs:Int64):TimedMotionBuffer {
     if (history == null || !history.finalInput) throw "Final filter tail needs completed raw input";
-    var result = new TimedMotionBuffer(history.filters(), history.projection(), history.drivenJoint);
-    var finish = Int64.add(history.endNs, result.tailNs);
+    final result = TimedMotionBuffer(history.filters(), history.projection(), history.drivenJoint);
+    final finish = Int64.add(history.endNs, result.tailNs);
     if (Int64.compare(finish, history.endNs) <= 0 || Int64.compare(outputAnchorNs, history.endNs) < 0
       || Int64.compare(outputAnchorNs,
       finish) >= 0) {
@@ -238,23 +222,24 @@ class TimedMotionBuffer implements std.Disposable {
    */
   public function retainHistory(beginNs:Int64, endNs:Int64):TimedMotionHistory {
     ensureLive();
-    var source = buffer;
+    final source = buffer;
     if (source == null || Int64.compare(beginNs, endNs) >= 0 || Int64.compare(beginNs,
       published) != 0) {
       throw "Motion history needs the current unpublished interval";
     }
-    var begin = Int64.sub(beginNs, pastNs), finish = Int64.add(endNs, futureNs);
+    var begin = Int64.sub(beginNs, pastNs);
+    var finish = Int64.add(endNs, futureNs);
     if (Int64.compare(begin, origin) < 0) begin = origin;
     if (Int64.compare(finish, endNs) < 0 || Int64.compare(finish, end) > 0) finish = end;
     if (Int64.compare(begin, finish) >= 0) throw "Publication has no retained raw filter context";
     // Retain this publication and its filter halo, not the entire ten-second
     // producer window in every one-second plan.
-    var raw = source.sliceTicks(Int64.sub(begin, origin), Int64.sub(finish, origin));
-    try return new TimedMotionHistory(raw,
+    final raw = source.sliceTicks(Int64.sub(begin, origin), Int64.sub(finish, origin));
+    try return TimedMotionHistory(raw,
       begin,
       finish,
       finalInput && finish == end,
-      new MotionFilterSettings(pressureAdvance:,
+      MotionFilterSettings(pressureAdvance:,
       pressureAdvanceWindow: pressureWindow,
       shaping: impulses,
       shapingDelay: lagSeconds),
@@ -271,14 +256,16 @@ class TimedMotionBuffer implements std.Disposable {
     ensureLive();
     if (finalInput) throw "Cannot append after the final filter input";
     if (raw == null) throw "Motion filter input is required";
-    var duration = raw.durationNanoseconds(), nextEnd = Int64.add(end, duration);
+    final duration = raw.durationNanoseconds();
+    final nextEnd = Int64.add(end, duration);
     if (Int64.compare(duration, Int64.ofInt(0)) <= 0 || Int64.compare(nextEnd, end) <= 0
       || Int64.compare(Int64.add(nextEnd, tailNs),
       nextEnd) < 0) {
       throw "Motion filter input duration is empty or overflows the clock";
     }
-    var previous = buffer;
-    var copied = previous == null ? raw.sliceTicks(Int64.ofInt(0), duration) : Trajectory.concatenate([previous, raw]);
+    final previous = buffer;
+    final copied = previous == null
+      ? raw.sliceTicks(Int64.ofInt(0), duration) : Trajectory.concatenate([previous, raw]);
     buffer = copied;
     end = nextEnd;
     finalInput = finalRange;
@@ -289,11 +276,12 @@ class TimedMotionBuffer implements std.Disposable {
   public function preview():Null<TimedMotionChunk> {
     ensureLive();
     revision = null;
-    var source = buffer;
+    final source = buffer;
     if (source == null || done) return null;
-    var available = finalInput ? Int64.add(end, tailNs) : Int64.sub(end, futureNs);
+    final available = finalInput ? Int64.add(end, tailNs) : Int64.sub(end, futureNs);
     if (Int64.compare(available, published) <= 0) return null;
-    var limit = maximumNs, wanted = available;
+    final limit = maximumNs;
+    var wanted = available;
     // Future input can extend a short stable suffix. Publishing it now creates
     // a moving chunk shorter than the executor/device refill horizon. Keep it
     // until the configured publication budget is ready; the true final tail
@@ -303,9 +291,10 @@ class TimedMotionBuffer implements std.Disposable {
       Int64.sub(available, published)) < 0) {
       wanted = Int64.add(published, limit);
     }
-    var current = new BufferRevision();
-    var owned:Array<Trajectory> = [];
-    var output:Null<Trajectory> = null, retained:Null<Trajectory> = null;
+    final current = BufferRevision();
+    final owned:Array<Trajectory> = [];
+    var output:Null<Trajectory> = null;
+    var retained:Null<Trajectory> = null;
     try {
       var filtered = source;
       if (drivenJoint != null && pressureAdvance > 0) {
@@ -324,10 +313,10 @@ class TimedMotionBuffer implements std.Disposable {
           owned.push(filtered);
         }
       }
-      var complete = finalInput && Int64.compare(wanted, Int64.add(end, tailNs)) == 0;
+      final complete = finalInput && Int64.compare(wanted, Int64.add(end, tailNs)) == 0;
       var cut = Int64.sub(wanted, origin);
       if (!complete) {
-        var interior = filtered.interiorTimeAtOrBefore(cut);
+        final interior = filtered.interiorTimeAtOrBefore(cut);
         if (interior == null || Int64.compare(interior, Int64.sub(published, origin)) <= 0) {
           for (part in owned) part.dispose();
           return null;
@@ -340,7 +329,7 @@ class TimedMotionBuffer implements std.Disposable {
       if (Int64.compare(keep, origin) < 0 || Int64.compare(keep, taperNs) < 0) keep = origin;
       if (complete) keep = end;
       else retained = source.sliceTicks(Int64.sub(keep, origin), source.durationNanoseconds());
-      var result = new TimedMotionChunk(output, published, wanted, complete, impulses != null, current, keep, retained);
+      final result = TimedMotionChunk(output, published, wanted, complete, impulses != null, current, keep, retained);
       revision = current;
       for (part in owned) part.dispose();
       return result;
@@ -360,7 +349,7 @@ class TimedMotionBuffer implements std.Disposable {
       published) != 0) {
       throw "Motion filter preview is stale or foreign";
     }
-    var previous = buffer;
+    final previous = buffer;
     buffer = chunk.nextBuffer;
     chunk.nextBuffer = null;
     origin = chunk.retainedFrom;

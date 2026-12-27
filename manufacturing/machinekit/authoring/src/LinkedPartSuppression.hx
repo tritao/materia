@@ -35,7 +35,7 @@ class LinkedPartSuppression {
     if (block.kind != "linkedPart") return false;
     return switch RecipeDocument.resolveField(model, block, FIELD) {
       case Boolean(value): value;
-      default: throw new Exception("Expected a boolean for " + FIELD);
+      default: throw Exception("Expected a boolean for " + FIELD);
     };
   }
 }

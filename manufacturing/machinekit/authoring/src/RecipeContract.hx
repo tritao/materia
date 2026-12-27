@@ -22,8 +22,6 @@ struct RecipeFamily {
     a distinct pair of type and occurrence rules and its own parameter hints. */
 class RecipeContract {
   static final validAlias = Patterns.compile("[a-zA-Z_][a-zA-Z0-9_]*");
-  public final schema:Schema;
-  public final mixed:Bool;
   public final validation:AssemblyValidation;
   internal final partSources:Map<String, String>;
   /** Set for contracts built from the registry, which may gain registered recipes during an edit. */
@@ -33,11 +31,10 @@ class RecipeContract {
   var linkable = false;
   final families:Map<String, RecipeFamily> = [];
 
-  function new(schema:Schema, mixed:Bool, validation:Null<AssemblyValidation>, ?parts:Map<String, String>) {
+  function new(public final schema:Schema, public final mixed:Bool, validation:Null<AssemblyValidation>,
+      ?parts:Map<String, String>) {
     partSources = parts?.copy() ?? [];
-    this.validation = validation ?? new AssemblyValidation();
-    this.schema = schema;
-    this.mixed = mixed;
+    this.validation = validation ?? AssemblyValidation();
   }
 
   /** Single-recipe accessors for existing callers. A mixed document must
@@ -50,8 +47,8 @@ class RecipeContract {
   }
 
   function single():RecipeFamily {
-    if (mixed) throw new Exception("Select a recipe family for an assembly");
-    return families.get("component") ?? throw new Exception("Missing component contract");
+    if (mixed) throw Exception("Select a recipe family for an assembly");
+    return families.get("component") ?? throw Exception("Missing component contract");
   }
 
   public function family(kind:String):Null<RecipeFamily> return families.get(kind);
@@ -137,7 +134,7 @@ class RecipeContract {
       case CatalogDesignation(index): index.designations().copy();
       default: [];
     };
-    return new ParameterHints(choices, p.minimum, p.maximum, type.match(CatalogDesignation(_)));
+    return ParameterHints(choices, p.minimum, p.maximum, type.match(CatalogDesignation(_)));
   }
 
   static function fallback(p:ComponentParameter):Value return switch p.defaultValue {
@@ -253,16 +250,16 @@ class RecipeContract {
       children.push("recipe");
       rules.push('block "recipe" { labels = 2 field "version" { type = "Int" } }');
     }
-    final specs = new Map<String, TypeFamily>();
-    final selected = new Map<String, ComponentType>();
+    final specs = Map<String, TypeFamily>();
+    final selected = Map<String, ComponentType>();
     for (name in names) {
       if (!validAlias.matchesWhole(name)) return Err("Invalid recipe alias " + name);
-      final family = new TypeFamily(name + "Type", name);
+      final family = TypeFamily(name + "Type", name);
       for (kind in [family.instance, family.definition]) {
         if (kind == root || children.contains(kind)) return Err("Conflicting recipe alias " + name);
         children.push(kind);
       }
-      final recipe = recipes.get(name) ?? throw new Exception("Missing recipe");
+      final recipe = recipes.get(name) ?? throw Exception("Missing recipe");
       if (selected.exists(recipe.id) && selected.get(recipe.id) != recipe)
         return Err("Conflicting assembly recipe " + recipe.id);
       selected.set(recipe.id, recipe);
@@ -302,14 +299,14 @@ class RecipeContract {
       final family = specs.get(block.kind);
       return family?.inherited(schema, block, key, (kind, id) -> [kind, "id_" + id]);
     });
-    final result = new RecipeContract(contextual, mixed, validation, parts);
+    final result = RecipeContract(contextual, mixed, validation, parts);
     for (name in names) {
-      final family = specs.get(name) ?? throw new Exception("Missing family");
+      final family = specs.get(name) ?? throw Exception("Missing family");
       _ = try family.check(schema);
-      final recipe = recipes.get(name) ?? throw new Exception("Missing recipe");
+      final recipe = recipes.get(name) ?? throw Exception("Missing recipe");
       final metadata = [for (p in recipe.parameters()) p.name => hints(p)];
-      final entry = new RecipeFamily(recipe, new ComponentContract(family, contextual, unit,
-        key -> metadata.get(key) ?? new ParameterHints()));
+      final entry = RecipeFamily(recipe, ComponentContract(family, contextual, unit,
+        key -> metadata.get(key) ?? ParameterHints()));
       result.families.set(family.instance, entry);
       result.families.set(family.definition, entry);
       result.recipes.set(family.instance, recipe);

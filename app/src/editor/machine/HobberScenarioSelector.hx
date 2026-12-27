@@ -33,57 +33,57 @@ class HobberScenarioSelector {
   /** `notice` says why the scenario cannot change now, or what changing it would lose. */
   public static function build(tokens:ThemeTokens, selected:String, enabled:Bool, select:(String) -> Void,
       width:Float, status:Null<String>, ?notice:String):View {
-    var explanation = (notice ?? hint) + (status == null ? "" : "\n" + status);
-    var style = new LayoutStyle {
+    final explanation = (notice ?? hint) + (status == null ? "" : "\n" + status);
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fixed(32),
       childAlignY = LayoutAlignmentY.Center,
       childGap = 8,
-      padding = new Insets(8, 2, 8, 2)
+      padding = Insets(8, 2, 8, 2)
     };
-    var cells:Array<Keyed> = [new Keyed("label",
-      help(new Text("Scenario", null, tokens.textSecondary, TextStyleOverride.text(Length.px(12))), explanation))];
-    var change:(String) -> Void = id -> {
+    final cells:Array<Keyed> = [Keyed("label",
+      help(Text("Scenario", null, tokens.textSecondary, TextStyleOverride.text(Length.px(12))), explanation))];
+    final change:(String) -> Void = id -> {
       if (id != selected) select(id);
     };
     if (width < 440) {
-      var selectStyle = new LayoutStyle {
+      final selectStyle = LayoutStyle {
         width = LayoutAxis.grow(0, 280),
         height = LayoutAxis.fixed(28),
-        padding = new Insets(8, 0, 8, 0)
+        padding = Insets(8, 0, 8, 0)
       };
-      var control = new Select<String>([for (choice in choices)
-        new SelectOption<String>(choice.id, choice.label, choice.id)], selected, change, selectStyle, enabled:,
+      final control = Select<String>([for (choice in choices)
+        SelectOption<String>(choice.id, choice.label, choice.id)], selected, change, selectStyle, enabled:,
         accessibilityLabel: "Scenario");
-      cells.push(new Keyed("selector", help(control, explanation, true)));
+      cells.push(Keyed("selector", help(control, explanation, true)));
     } else {
-      var segments:Array<Keyed> = [];
+      final segments:Array<Keyed> = [];
       for (choice in choices) {
-        var id = choice.id;
-        var buttonStyle = new LayoutStyle {height = LayoutAxis.fixed(24), padding = new Insets(8, 0, 8, 0)};
+        final id = choice.id;
+        final buttonStyle = LayoutStyle {height = LayoutAxis.fixed(24), padding = Insets(8, 0, 8, 0)};
         if (selected == id) buttonStyle.background = tokens.selection;
         buttonStyle.radius = CornerRadii.all(4);
-        var button = new Button(choice.label, buttonStyle, () -> change(id), enabled, ButtonVariant.Navigation,
+        final button = Button(choice.label, buttonStyle, () -> change(id), enabled, ButtonVariant.Navigation,
           selected == id, [app.ui.EditorStyles.ToolbarButton], null, null, null, null,
-          new Text(choice.label, null, enabled && selected == id ? tokens.textPrimary : tokens.textSecondary,
+          Text(choice.label, null, enabled && selected == id ? tokens.textPrimary : tokens.textSecondary,
           TextStyleOverride.combine(TextStyleOverride.text(Length.px(13)), TextStyleOverride.paragraph(TextWrap.None))),
           null,
           null, "Scenario: " + choice.label);
-        segments.push(new Keyed(id, help(button, explanation)));
+        segments.push(Keyed(id, help(button, explanation)));
       }
-      var groupStyle = new LayoutStyle {childGap = 2, padding = new Insets(1, 1, 1, 1)};
-      cells.push(new Keyed("selector", new Row(segments, groupStyle)));
+      final groupStyle = LayoutStyle {childGap = 2, padding = Insets(1, 1, 1, 1)};
+      cells.push(Keyed("selector", Row(segments, groupStyle)));
     }
-    var state = notice == null ? status : status == null ? notice : notice + " · " + status;
+    final state = notice == null ? status : status == null ? notice : notice + " · " + status;
     if (state != null && width >= 560) {
-      cells.push(new Keyed("state",
-        new MiddleEllipsisText(state, false,
+      cells.push(Keyed("state",
+        MiddleEllipsisText(state, false,
         TextStyleOverride.combine(TextStyleOverride.text(Length.px(12)),
         TextStyleOverride.foreground(tokens.textSecondary)))));
     }
-    return new Row(cells, style);
+    return Row(cells, style);
   }
 
   static function help(anchor:View, explanation:String, fillAnchor:Bool = false):Tooltip
-    return new Tooltip(anchor, new Text(explanation), placement: TooltipPlacement.Right, fillAnchor:);
+    return Tooltip(anchor, Text(explanation), placement: TooltipPlacement.Right, fillAnchor:);
 }

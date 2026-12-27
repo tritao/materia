@@ -44,7 +44,7 @@ class FlatAssembly {
   public final switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch> = [];
   public final bomItems:Array<BomEntry> = [];
   /** Findings from working the transmission couplings out from their parts. */
-  public final diagnostics:Diagnostics = new Diagnostics();
+  public final diagnostics:Diagnostics = Diagnostics();
   /** Whether `DriveSystem.derive` has written the transmissions into `definition`. */
   public var derived:Bool = false;
   final memberById:Map<String, MachineComponent> = [];
@@ -65,9 +65,9 @@ class FlatAssembly {
   public function addMember(id:String, component:MachineComponent, pose:AssemblyFrame, includePath:String = ""):Void {
     members.push({id: id, component: component});
     memberById.set(id, component);
-    var flange = machinekit.component.RobotFlangeFacet.of(component);
-    var collision = machinekit.component.CollisionHullFacet.of(component);
-    var entry:AssemblyComponentDefinition = {
+    final flange = machinekit.component.RobotFlangeFacet.of(component);
+    final collision = machinekit.component.CollisionHullFacet.of(component);
+    final entry:AssemblyComponentDefinition = {
       id: id,
       connectors: [for (connector in component.connectors()) {
         name: connector.name, frame: connector.frame
@@ -88,13 +88,13 @@ class FlatAssembly {
   public function hasMember(id:String):Bool return memberById.exists(id);
 
   public function member(id:String):MachineComponent {
-    var component = memberById.get(id);
+    final component = memberById.get(id);
     if (component == null) throw 'Unknown assembly member "$id"';
     return component;
   }
 
   public function requireDefinition(id:String):AssemblyComponentDefinition {
-    var entry = definitionById.get(id);
+    final entry = definitionById.get(id);
     if (entry == null) throw 'Missing mechanical definition "$id"';
     return entry;
   }

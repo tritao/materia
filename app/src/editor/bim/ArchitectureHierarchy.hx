@@ -14,35 +14,29 @@ import haxeon.ui.icons.IconName;
  * plus building-level Roofs, Stairs, Structure and Services groups.
  */
 class ArchitectureHierarchy implements SceneHierarchyProvider {
-  final buildingProvider:() -> Null<Building>;
 
-  final servicesProvider:() -> Null<ServiceRoutes>;
-
-  public function new(buildingProvider:() -> Null<Building>, servicesProvider:() -> Null<ServiceRoutes>) {
-    this.buildingProvider = buildingProvider;
-    this.servicesProvider = servicesProvider;
-  }
+  public function new(final buildingProvider:() -> Null<Building>, final servicesProvider:() -> Null<ServiceRoutes>) {}
 
   public function build(objectIds:Array<String>, labelOf:(String) -> String):Null<SceneHierarchySnapshot> {
-    var building = buildingProvider();
+    final building = buildingProvider();
     if (building == null) return null;
 
-    var groups:Map<String, SceneHierarchyGroup> = [];
-    var children:Map<String, Array<String>> = [];
-    var parents:Map<String, String> = [];
-    var shortLabels:Map<String, String> = [];
-    var rootOrder:Array<String> = [];
+    final groups:Map<String, SceneHierarchyGroup> = [];
+    final children:Map<String, Array<String>> = [];
+    final parents:Map<String, String> = [];
+    final shortLabels:Map<String, String> = [];
+    final rootOrder:Array<String> = [];
 
-    var available:Map<String, Bool> = [];
+    final available:Map<String, Bool> = [];
     for (id in objectIds) available.set(id, true);
 
     // Index derived objects by their base host ID (the part between "hxon:" and ":derived:").
-    var derivedByHost:Map<String, Array<String>> = [];
+    final derivedByHost:Map<String, Array<String>> = [];
     for (id in objectIds) {
       if (!id.startsWith("hxon:")) continue;
-      var pair = id.removePrefix("hxon:").splitOnce(":derived:");
+      final pair = id.removePrefix("hxon:").splitOnce(":derived:");
       if (pair == null) continue;
-      var hostId = pair.before;
+      final hostId = pair.before;
       var list = derivedByHost.get(hostId);
       if (list == null) {
         list = [];
@@ -94,30 +88,32 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
     }
 
     function derivedLeafLabel(objectId:String):String {
-      var full = labelOf(objectId);
+      final full = labelOf(objectId);
       return full.splitOnceLast(" / ")?.after ?? full;
     }
 
     function attachDerived(hostRawId:String, parent:String, ?labelFn:(String) -> Null<String>):Void {
-      var list = derivedByHost.get(hostRawId);
+      final list = derivedByHost.get(hostRawId);
       if (list == null) return;
       for (id in list) {
-        var suffix = id.removePrefix("hxon:" + hostRawId + ":derived:");
-        var explicit = labelFn != null ? labelFn(suffix) : null;
+        final suffix = id.removePrefix("hxon:" + hostRawId + ":derived:");
+        final explicit = labelFn != null ? labelFn(suffix) : null;
         attach(id, parent, explicit ?? derivedLeafLabel(id));
       }
     }
 
     /** Groups the panels of a wall's base run by cabinet; `attachDerived` then leaves them where they are. */
     function cabinetParts(wall:Wall, parent:String, path:String):Void {
-      final run = wall.cabinetRun, ids = derivedByHost.get(wall.id);
+      final run = wall.cabinetRun;
+      final ids = derivedByHost.get(wall.id);
       if (run == null || ids == null) return;
       final prefix = "hxon:" + wall.id + ":derived:" + run.id + "/cabinet/";
       for (id in ids) {
         if (!id.startsWith(prefix)) continue;
         final pair = id.removePrefix(prefix).splitOnce("/");
         if (pair == null || pair.before == "") continue;
-        final number = pair.before, name = "Cabinet " + number;
+        final number = pair.before;
+        final name = "Cabinet " + number;
         final group = "arch:cabinet:" + run.id + ":" + number;
         ensureGroup(group, name, path + "/" + name, parent, "Cabinet", IconName.Hierarchy);
         attach(id, group, derivedLeafLabel(id));
@@ -152,9 +148,9 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
 
     // 1. Storeys -> Spaces -> Slabs & Walls (+ openings & derived)
     for (storey in building.storeys) {
-      var storeyKey = "arch:storey:" + storey.id;
-      var spaceNames:Map<String, String> = [];
-      var roomNames = new archkit.RoomNames(storey);
+      final storeyKey = "arch:storey:" + storey.id;
+      final spaceNames:Map<String, String> = [];
+      final roomNames = archkit.RoomNames(storey);
       for (space in storey.spaces) spaceNames.set(space.id, roomNames.label(space));
 
       var hasStoreyItems = false;
@@ -205,9 +201,9 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         attach("hxon:" + strip.id, storeyKey, "Strip foundation");
       }
       for (space in storey.spaces) {
-        var spaceLabel = spaceNames.get(space.id) ?? space.label;
-        var spaceKey = "arch:space:" + storey.id + ":" + space.id;
-        var spacePath = storey.label + "/" + spaceLabel;
+        final spaceLabel = spaceNames.get(space.id) ?? space.label;
+        final spaceKey = "arch:space:" + storey.id + ":" + space.id;
+        final spacePath = storey.label + "/" + spaceLabel;
         var spaceCreated = false;
         function ensureSpace():Void {
           ensureStorey();
@@ -219,14 +215,14 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
 
         for (panel in storey.slabs) {
           if (panel.space.id != space.id) continue;
-          var slabId = "hxon:" + panel.id;
-          var derived = derivedByHost.get(panel.id);
-          var hasMain = available.exists(slabId);
-          var hasDerived = derived != null && derived.length > 0;
+          final slabId = "hxon:" + panel.id;
+          final derived = derivedByHost.get(panel.id);
+          final hasMain = available.exists(slabId);
+          final hasDerived = derived != null && derived.length > 0;
           if (!hasMain && !hasDerived) continue;
           ensureSpace();
-          var suffix = panel.space.parts.length > 1 ? " #" + panel.part.id : "";
-          var slabLabel = "Floor" + suffix;
+          final suffix = panel.space.parts.length > 1 ? " #" + panel.part.id : "";
+          final slabLabel = "Floor" + suffix;
           if (hasMain) {
             attach(slabId, spaceKey, slabLabel);
             attachDerived(panel.id, slabId, suffixId -> suffixId == "foundation" ? "Drilled slab" : null);
@@ -241,8 +237,8 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         }
         for (wall in storey.walls) {
           if (wall.owner != space.id) continue;
-          var wallId = "hxon:" + wall.id;
-          var derived = derivedByHost.get(wall.id);
+          final wallId = "hxon:" + wall.id;
+          final derived = derivedByHost.get(wall.id);
           var hasOpenings = false;
           for (opening in wall.openings) {
             if (available.exists("hxon:" + opening.id)) {
@@ -252,15 +248,15 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
           }
           if (!available.exists(wallId) && !hasOpenings && (derived == null || derived.length == 0)) continue;
           ensureSpace();
-          var wallLabel = formatWallLabel(wall, spaceNames);
+          final wallLabel = formatWallLabel(wall, spaceNames);
           var wallParent = spaceKey;
           if (available.exists(wallId)) {
             attach(wallId, spaceKey, wallLabel);
             wallParent = wallId;
           }
           for (opening in wall.openings) {
-            var openingId = "hxon:" + opening.id;
-            var openingLabel = opening.label + " " + opening.kind;
+            final openingId = "hxon:" + opening.id;
+            final openingLabel = opening.label + " " + opening.kind;
             var openingParent = wallParent;
             if (available.exists(openingId)) {
               attach(openingId, wallParent, openingLabel);
@@ -281,8 +277,8 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       // Standalone walls not owned by a space.
       for (wall in storey.walls) {
         if (wall.owner != "") continue;
-        var wallId = "hxon:" + wall.id;
-        var derived = derivedByHost.get(wall.id);
+        final wallId = "hxon:" + wall.id;
+        final derived = derivedByHost.get(wall.id);
         var hasOpenings = false;
         for (opening in wall.openings) {
           if (available.exists("hxon:" + opening.id)) {
@@ -298,8 +294,8 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
           wallParent = wallId;
         }
         for (opening in wall.openings) {
-          var openingId = "hxon:" + opening.id;
-          var openingLabel = opening.label + " " + opening.kind;
+          final openingId = "hxon:" + opening.id;
+          final openingLabel = opening.label + " " + opening.kind;
           var openingParent = wallParent;
           if (available.exists(openingId)) {
             attach(openingId, wallParent, openingLabel);
@@ -334,11 +330,11 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
 
     // 2. Roofs (+ cassettes)
     if (building.roofs.length > 0) {
-      var roofsKey = "arch:roofs";
+      final roofsKey = "arch:roofs";
       var roofsCreated = false;
       for (roof in building.roofs) {
-        var roofId = "hxon:" + roof.spec.id;
-        var derived = derivedByHost.get(roof.spec.id);
+        final roofId = "hxon:" + roof.spec.id;
+        final derived = derivedByHost.get(roof.spec.id);
         if (!available.exists(roofId) && (derived == null || derived.length == 0)) continue;
         if (!roofsCreated) {
           roofsCreated = true;
@@ -351,12 +347,12 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         }
         if (derived != null) {
           for (id in derived) {
-            var suffix = id.removePrefix("hxon:" + roof.spec.id + ":derived:");
+            final suffix = id.removePrefix("hxon:" + roof.spec.id + ":derived:");
             if (suffix.startsWith("cassette/")) {
-              var pair = suffix.removePrefix("cassette/").splitOnce("/");
+              final pair = suffix.removePrefix("cassette/").splitOnce("/");
               if (pair != null && pair.before != "") {
-                var idx = pair.before;
-                var cassetteKey = "arch:cassette:" + roof.spec.id + ":" + idx;
+                final idx = pair.before;
+                final cassetteKey = "arch:cassette:" + roof.spec.id + ":" + idx;
                 ensureGroup(cassetteKey, "Cassette " + idx, "Roofs/" + roof.spec.label + "/Cassette " + idx,
                   roofParent, "Group", IconName.Hierarchy, false);
                 attach(id, cassetteKey, derivedLeafLabel(id));
@@ -371,11 +367,11 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
 
     // 3. Stairs (+ railings/glass/timber)
     if (building.stairs.length > 0) {
-      var stairsKey = "arch:stairs";
+      final stairsKey = "arch:stairs";
       var stairsCreated = false;
       for (stair in building.stairs) {
-        var stairId = "hxon:" + stair.spec.id;
-        var derived = derivedByHost.get(stair.spec.id);
+        final stairId = "hxon:" + stair.spec.id;
+        final derived = derivedByHost.get(stair.spec.id);
         if (!available.exists(stairId) && (derived == null || derived.length == 0)) continue;
         if (!stairsCreated) {
           stairsCreated = true;
@@ -397,7 +393,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
 
     // 4. Structure (beams & columns)
     if (building.beams.length > 0 || building.columns.length > 0) {
-      var structureKey = "arch:structure";
+      final structureKey = "arch:structure";
       var structureCreated = false;
       function ensureStructure():Void {
         if (!structureCreated) {
@@ -406,13 +402,13 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         }
       }
       for (beam in building.beams) {
-        var id = "hxon:" + beam.spec.id;
+        final id = "hxon:" + beam.spec.id;
         if (!available.exists(id)) continue;
         ensureStructure();
         attach(id, structureKey, beam.spec.label + " beam");
       }
       for (col in building.columns) {
-        var id = "hxon:" + col.id;
+        final id = "hxon:" + col.id;
         if (!available.exists(id)) continue;
         ensureStructure();
         attach(id, structureKey, col.label + " column");
@@ -447,9 +443,9 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
   static function formatWallLabel(wall:Wall, spaceNames:Map<String, String>):String {
     if (wall.face == "") return wall.label;
     final next = wall.face.indexAfter(wall.face.startIndex());
-    var face = wall.face.slice(wall.face.startIndex(), next).toUpperCase() + wall.face.slice(next) + " wall";
+    final face = wall.face.slice(wall.face.startIndex(), next).toUpperCase() + wall.face.slice(next) + " wall";
     if (wall.neighbor != "") {
-      var neighborLabel = spaceNames.get(wall.neighbor);
+      final neighborLabel = spaceNames.get(wall.neighbor);
       if (neighborLabel != null && neighborLabel != "") return face + " · " + neighborLabel;
     }
     return face;

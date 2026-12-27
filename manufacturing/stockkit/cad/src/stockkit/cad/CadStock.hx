@@ -7,8 +7,8 @@ import stockkit.StockLattice;
 class CadStock {
   /** Stock from a CadKit tessellation (vertex and index buffers in native layout). */
   public static function fromMesh(lattice:StockLattice, mesh:cadkit.Mesh):Stock {
-    var positions = [for (k in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(8 * k)];
-    var indices = [for (k in 0...mesh.indexCount) mesh.indices.getInt32(4 * k)];
+    final positions = [for (k in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(8 * k)];
+    final indices = [for (k in 0...mesh.indexCount) mesh.indices.getInt32(4 * k)];
     return Stock.fromTriangles(lattice, positions, indices);
   }
 }

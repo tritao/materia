@@ -5,11 +5,8 @@ import machinekit.component.MachineComponent;
 
 /** A valve switching vacuum on the signal at `controlPort`. */
 class VacuumValveFacet implements ComponentFacet {
-  public final controlPort:String;
 
-  public function new(controlPort:String) {
-    this.controlPort = controlPort;
-  }
+  public function new(public final controlPort:String) {}
 
   public function check(component:MachineComponent):Void {
     component.port(controlPort);

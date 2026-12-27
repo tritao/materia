@@ -14,18 +14,21 @@ class SketchEllipse {
     P, C, M and b (see `ON_VARIABLES`). (The factor a gives it a length's units, like the other point-on-curve rows.)
    */
   public static function onEllipse(px:Float, py:Float, cx:Float, cy:Float, mx:Float, my:Float, b:Float):SketchGrad {
-    var n = ON_VARIABLES;
-    var p = [SketchGrad.variable(px, 0, n), SketchGrad.variable(py, 1, n)];
-    var c = [SketchGrad.variable(cx, 2, n), SketchGrad.variable(cy, 3, n)];
-    var m = [SketchGrad.variable(mx, 4, n), SketchGrad.variable(my, 5, n)];
-    var minor = SketchGrad.variable(b, 6, n);
-    var dx = m[0].sub(c[0]), dy = m[1].sub(c[1]);
-    var a = dx.square().add(dy.square()).sqrt();
-    var qx = p[0].sub(c[0]), qy = p[1].sub(c[1]);
+    final n = ON_VARIABLES;
+    final p = [SketchGrad.variable(px, 0, n), SketchGrad.variable(py, 1, n)];
+    final c = [SketchGrad.variable(cx, 2, n), SketchGrad.variable(cy, 3, n)];
+    final m = [SketchGrad.variable(mx, 4, n), SketchGrad.variable(my, 5, n)];
+    final minor = SketchGrad.variable(b, 6, n);
+    final dx = m[0].sub(c[0]);
+    final dy = m[1].sub(c[1]);
+    final a = dx.square().add(dy.square()).sqrt();
+    final qx = p[0].sub(c[0]);
+    final qy = p[1].sub(c[1]);
     // q·u = q·d / a, and q·v = (qy·dx − qx·dy) / a for v = (−dy, dx) / a.
-    var along = qx.mul(dx).add(qy.mul(dy)).div(a);
-    var across = qy.mul(dx).sub(qx.mul(dy)).div(a);
-    var x = along.div(a), y = across.div(minor);
+    final along = qx.mul(dx).add(qy.mul(dy)).div(a);
+    final across = qy.mul(dx).sub(qx.mul(dy)).div(a);
+    final x = along.div(a);
+    final y = across.div(minor);
     return x.square().add(y.square()).sqrt().sub(SketchGrad.constant(1, n)).mul(a);
   }
 
@@ -39,23 +42,26 @@ class SketchEllipse {
    */
   public static function tangentLine(ax:Float, ay:Float, bx:Float, by:Float, cx:Float, cy:Float, mx:Float, my:Float,
       minor:Float, side:Float):SketchGrad {
-    var n = TANGENT_VARIABLES;
-    var a = [SketchGrad.variable(ax, 0, n), SketchGrad.variable(ay, 1, n)];
-    var b = [SketchGrad.variable(bx, 2, n), SketchGrad.variable(by, 3, n)];
-    var c = [SketchGrad.variable(cx, 4, n), SketchGrad.variable(cy, 5, n)];
-    var m = [SketchGrad.variable(mx, 6, n), SketchGrad.variable(my, 7, n)];
-    var bb = SketchGrad.variable(minor, 8, n);
-    var tx = b[0].sub(a[0]), ty = b[1].sub(a[1]);
-    var length = tx.square().add(ty.square()).sqrt();
+    final n = TANGENT_VARIABLES;
+    final a = [SketchGrad.variable(ax, 0, n), SketchGrad.variable(ay, 1, n)];
+    final b = [SketchGrad.variable(bx, 2, n), SketchGrad.variable(by, 3, n)];
+    final c = [SketchGrad.variable(cx, 4, n), SketchGrad.variable(cy, 5, n)];
+    final m = [SketchGrad.variable(mx, 6, n), SketchGrad.variable(my, 7, n)];
+    final bb = SketchGrad.variable(minor, 8, n);
+    final tx = b[0].sub(a[0]);
+    final ty = b[1].sub(a[1]);
+    final length = tx.square().add(ty.square()).sqrt();
     // The centre's signed distance: (C − A) × t / |t|, as the circle rows have it.
-    var signed = c[0].sub(a[0]).mul(ty).sub(c[1].sub(a[1]).mul(tx)).div(length);
+    final signed = c[0].sub(a[0]).mul(ty).sub(c[1].sub(a[1]).mul(tx)).div(length);
     // The ellipse's axes: d = M − C is a·u, and v = (−dy, dx) / a. The line's unit normal is n = (−ty, tx) / |t|.
-    var dx = m[0].sub(c[0]), dy = m[1].sub(c[1]);
-    var major = dx.square().add(dy.square()).sqrt();
-    var nx = ty.neg().div(length), ny = tx.div(length);
-    var alongD = nx.mul(dx).add(ny.mul(dy)); // n·d = a (n·u)
-    var nv = nx.mul(dy.neg()).add(ny.mul(dx)).div(major); // n·v
-    var half = alongD.square().add(bb.mul(nv).square()).sqrt();
+    final dx = m[0].sub(c[0]);
+    final dy = m[1].sub(c[1]);
+    final major = dx.square().add(dy.square()).sqrt();
+    final nx = ty.neg().div(length);
+    final ny = tx.div(length);
+    final alongD = nx.mul(dx).add(ny.mul(dy)); // n·d = a (n·u)
+    final nv = nx.mul(dy.neg()).add(ny.mul(dx)).div(major); // n·v
+    final half = alongD.square().add(bb.mul(nv).square()).sqrt();
     return signed.sub(half.scale(side));
   }
 }

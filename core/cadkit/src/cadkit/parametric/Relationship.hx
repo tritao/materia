@@ -4,30 +4,20 @@ import std.Observable;
 
 /** Persistent typed edge between two document elements. */
 class Relationship implements Observable {
-  public final document:Document;
-  public final id:RelationshipId;
-  public final typeName:String;
-  public private(set) var source:ElementReference;
-  public private(set) var target:ElementReference;
 
   private var propertyValues:Map<String, TypedProperty>;
 
-  public function new(document:Document,
-      id:RelationshipId,
-      typeName:String,
-      source:ElementReference,
-      target:ElementReference) {
+  public function new(public final document:Document,
+      public final id:RelationshipId,
+      public final typeName:String,
+      public private(set) var source:ElementReference,
+      public private(set) var target:ElementReference) {
     if (typeName == null
       || typeName.trim() == "") {
-      throw new ParametricError("relationship type name must not be empty");
+      throw ParametricError("relationship type name must not be empty");
     }
-    if (source == null || target == null) throw new ParametricError("relationship endpoints must not be null");
-    this.document = document;
-    this.id = id;
-    this.typeName = typeName;
-    this.source = source;
-    this.target = target;
-    propertyValues = new Map();
+    if (source == null || target == null) throw ParametricError("relationship endpoints must not be null");
+    propertyValues = Map();
   }
 
   public function sourceElement():Element return document.resolveElement(source);
@@ -43,14 +33,14 @@ class Relationship implements Observable {
   public function property(name:String):Null<TypedProperty> return propertyValues.get(name);
 
   public function properties():Array<TypedProperty> {
-    var names = [for (name in propertyValues.keys()) name];
+    final names = [for (name in propertyValues.keys()) name];
     std.Comparison.sort(names);
     return [for (name in names) propertyValues.get(name)];
   }
 
   /** Internal document history and codec path. */
   public function restoreProperty(name:String, value:Null<TypedProperty>):Void {
-    var next = new Map<String, TypedProperty>();
+    final next = Map<String, TypedProperty>();
     for (key => existing in propertyValues) {
       if (key != name) next.set(key, existing);
     }

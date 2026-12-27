@@ -22,12 +22,12 @@ class MachineKitNamingAudit {
   ];
 
   public static function run():Void {
-    var failures:Array<String> = [];
-    var report = std.process.Environment.variable("MACHINEKIT_NAMING_AUDIT") == "print";
-    var registry = PickingStationRecipesFixture.registry();
+    final failures:Array<String> = [];
+    final report = std.process.Environment.variable("MACHINEKIT_NAMING_AUDIT") == "print";
+    final registry = PickingStationRecipesFixture.registry();
     for (type in registry.all()) {
       if (NEEDS_SOURCE.contains(type.id)) continue;
-      var bad = weakFaces(registry, type.id);
+      final bad = weakFaces(registry, type.id);
       if (bad == null) continue;
       if (report && bad.length
         > 0) {
@@ -40,16 +40,16 @@ class MachineKitNamingAudit {
 
   /** The weak or repeated face names of `id`'s default geometry, or null when it has none. */
   static function weakFaces(registry:ComponentRegistry, id:String):Null<Array<String>> {
-    var component = registry.byId(id).create();
+    final component = registry.byId(id).create();
     if (!component.hasGeometry()
       || component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier) {
       return null;
     }
-    var part = component.geometry();
-    var names = part.shape.elementNames(CadKit.ShapeKind.Face);
+    final part = component.geometry();
+    final names = part.shape.elementNames(CadKit.ShapeKind.Face);
     part.close();
-    var seen:Map<String, Bool> = [];
-    var bad:Array<String> = [];
+    final seen:Map<String, Bool> = [];
+    final bad:Array<String> = [];
     for (name in names) {
       if (!ElementNames.isStrong(name) || seen.exists(name)) bad.push(name);
       seen.set(name, true);

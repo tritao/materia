@@ -78,16 +78,16 @@ class RibbonModel implements Observable {
 
   public function toState():JsonValue
     return JsonValue.Object(JsonObject.of([
-      new JsonField("tab", JsonValue.Text(activeTabId)),
-      new JsonField("collapsed", JsonValue.Bool(collapsed))
+      JsonField("tab", JsonValue.Text(activeTabId)),
+      JsonField("collapsed", JsonValue.Bool(collapsed))
     ]));
 
   public function load(state:Null<JsonValue>):Void {
-    var fields = state?.asObject();
+    final fields = state?.asObject();
     if (fields == null) return;
-    var savedTab = fields.string("tab");
+    final savedTab = fields.string("tab");
     if (savedTab != null) activeTabId = savedTab;
-    var savedCollapsed = fields.bool("collapsed");
+    final savedCollapsed = fields.bool("collapsed");
     if (savedCollapsed != null) collapsed = savedCollapsed;
   }
 
@@ -103,37 +103,37 @@ class RibbonBar {
   public static function tabsView(model:RibbonModel,
       tabs:Array<RibbonTab>,
       invalidate:() -> Void):View {
-    var activeTab = model.resolveTab(tabs);
-    var collapsed = model.collapsed;
-    var tabBtnStyle = new LayoutStyle();
-    tabBtnStyle.padding = new Insets(8.0, 4.0, 8.0, 4.0);
-    var items:Array<Keyed> = [];
+    final activeTab = model.resolveTab(tabs);
+    final collapsed = model.collapsed;
+    final tabBtnStyle = LayoutStyle();
+    tabBtnStyle.padding = Insets(8.0, 4.0, 8.0, 4.0);
+    final items:Array<Keyed> = [];
     for (tab in tabs) {
-      var id = tab.id;
-      var selected = id == activeTab.id && !collapsed;
-      items.push(new Keyed("tab-" + id, new Button(tab.label, tabBtnStyle, () -> {
+      final id = tab.id;
+      final selected = id == activeTab.id && !collapsed;
+      items.push(Keyed("tab-" + id, Button(tab.label, tabBtnStyle, () -> {
         model.selectTab(id);
         invalidate();
       }, null, ButtonVariant.Navigation, selected, [app.ui.EditorStyles.ToolbarButton], null, null, null, null, null,
         null,
         null, selected ? "Click to collapse ribbon" : "Show " + tab.label + " tools")));
     }
-    var rowStyle = new LayoutStyle {
+    final rowStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,
       wrapMode = LayoutWrapMode.Wrap,
       childAlignY = LayoutAlignmentY.Center,
       childGap = 2.0
     };
-    return new Row(items, rowStyle);
+    return Row(items, rowStyle);
   }
 
   /** Collapse/expand chevron button for the right side of the header bar. */
   public static function collapseButton(model:RibbonModel, invalidate:() -> Void):View {
-    var collapsed = model.collapsed;
-    var style = new LayoutStyle();
-    style.padding = new Insets(4.0, 4.0, 4.0, 4.0);
-    return new Button("", style, () -> {
+    final collapsed = model.collapsed;
+    final style = LayoutStyle();
+    style.padding = Insets(4.0, 4.0, 4.0, 4.0);
+    return Button("", style, () -> {
       model.toggleCollapsed();
       invalidate();
     }, null, ButtonVariant.Navigation, null, [app.ui.EditorStyles.ToolbarButton],
@@ -146,8 +146,8 @@ class RibbonBar {
       tabs:Array<RibbonTab>,
       tokens:ThemeTokens,
       invalidate:() -> Void):View {
-    var activeTab = model.resolveTab(tabs);
-    var toolBarStyle = new LayoutStyle {
+    final activeTab = model.resolveTab(tabs);
+    final toolBarStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fit(),
       direction = LayoutDirection.LeftToRight,
@@ -155,23 +155,23 @@ class RibbonBar {
       childAlignY = LayoutAlignmentY.Center,
       childGap = 2.0,
       rowGap = 4.0,
-      padding = new Insets(6.0, 4.0, 6.0, 4.0),
+      padding = Insets(6.0, 4.0, 6.0, 4.0),
       background = tokens.surfaceRaised
     };
 
-    var toolBtnStyle = new LayoutStyle {padding = new Insets(5.0, 4.0, 5.0, 4.0), childGap = 4.0};
+    final toolBtnStyle = LayoutStyle {padding = Insets(5.0, 4.0, 5.0, 4.0), childGap = 4.0};
 
-    var toolItems:Array<Keyed> = [];
+    final toolItems:Array<Keyed> = [];
     for (gi in 0...activeTab.groups.length) {
-      var group = activeTab.groups[gi];
+      final group = activeTab.groups[gi];
       if (group.items.length == 0) continue;
       if (toolItems.length > 0) {
-        toolItems.push(new Keyed("div-" + gi, new StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
+        toolItems.push(Keyed("div-" + gi, StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
           tokens.border)));
       }
       for (item in group.items) {
-        var action = item.onClick;
-        toolItems.push(new Keyed(item.id, new Button(item.label, toolBtnStyle, () -> {
+        final action = item.onClick;
+        toolItems.push(Keyed(item.id, Button(item.label, toolBtnStyle, () -> {
           action();
           invalidate();
         }, null, ButtonVariant.Navigation, item.active, [app.ui.EditorStyles.ToolbarButton], item.icon, null, null,
@@ -179,6 +179,6 @@ class RibbonBar {
           null, null, haxeon.ui.Length.px(14.0), item.hint)));
       }
     }
-    return new Row(toolItems, toolBarStyle);
+    return Row(toolItems, toolBarStyle);
   }
 }

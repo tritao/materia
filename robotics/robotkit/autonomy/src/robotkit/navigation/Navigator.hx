@@ -11,10 +11,6 @@ import spatialkit.Pose2;
  * retries blocked goals after the map has had time to change.
  */
 class Navigator {
-  public final navigation:Navigation;
-  public final planner:Planner;
-  public final costmap:Costmap2;
-  public final replanRetryIntervalSeconds:Float;
   public private(set) var status:NavigatorStatus = Idle;
   public private(set) var goal:Null<NavigationGoal> = null;
   public private(set) var activePath:Null<Path> = null;
@@ -30,10 +26,10 @@ class Navigator {
    */
   var escapeDistance:Float = 0.0;
 
-  public function new(navigation:Navigation,
-      planner:Planner,
-      costmap:Costmap2,
-      replanRetryIntervalSeconds:Float = 0.5,
+  public function new(public final navigation:Navigation,
+      public final planner:Planner,
+      public final costmap:Costmap2,
+      public final replanRetryIntervalSeconds:Float = 0.5,
       ?motionGuard:MotionGuard) {
     if (navigation == null
       || planner == null || costmap == null || !Math.isFinite(replanRetryIntervalSeconds) || replanRetryIntervalSeconds
@@ -48,10 +44,6 @@ class Navigator {
       && motionGuard.costmap != costmap) {
       throw "Navigator MotionGuard must judge the costmap the Navigator plans on";
     }
-    this.navigation = navigation;
-    this.planner = planner;
-    this.costmap = costmap;
-    this.replanRetryIntervalSeconds = replanRetryIntervalSeconds;
     this.motionGuard = motionGuard;
   }
 
@@ -98,7 +90,7 @@ class Navigator {
 
     switch status {
       case Navigating:
-        var path:Null<Path> = activePath;
+        final path:Null<Path> = activePath;
         if (path == null || !remainingRouteIsClear(path)) {
           replanCount++;
           blockedElapsedSeconds = 0.0;
@@ -126,20 +118,20 @@ class Navigator {
   }
 
   function planRoute():Bool {
-    var activeGoal:Null<NavigationGoal> = goal;
+    final activeGoal:Null<NavigationGoal> = goal;
     if (activeGoal == null) {
       status = Idle;
       return false;
     }
     try {
-      var state:Null<LocalizationState> = navigation.localization.state();
+      final state:Null<LocalizationState> = navigation.localization.state();
       if (state == null
         || state.quality == LocalizationQuality.Invalid) {
         throw "Navigator has no valid localization state";
       }
       if (state.referenceFrame != activeGoal.frameId)
         throw 'Navigator localization frame ${state.referenceFrame} does not match goal frame ${activeGoal.frameId}';
-      var planned = planner.plan(state.pose, activeGoal.pose);
+      final planned = planner.plan(state.pose, activeGoal.pose);
       if (planned == null || planned.frameId != activeGoal.frameId) throw "Planner returned a path in the wrong frame";
       navigation.follow(planned, activeGoal);
       activePath = planned;
@@ -175,18 +167,18 @@ class Navigator {
    * for real contact. A leading escape segment only has to avoid lethal cells.
    */
   function remainingRouteIsClear(path:Path):Bool {
-    var estimate:Null<LocalizationState> = navigation.localization.state();
+    final estimate:Null<LocalizationState> = navigation.localization.state();
     if (estimate == null || estimate.quality == LocalizationQuality.Invalid
       || estimate.referenceFrame != costmap.grid.frameId) {
       return false;
     }
-    var startDistance = Math.max(0.0, Math.min(path.length, navigation.progressDistance));
-    var remaining = path.length - startDistance;
-    var sampleSpacing = costmap.grid.resolutionMeters * 0.5;
-    var sampleCount = Math.ceil(remaining / sampleSpacing);
+    final startDistance = Math.max(0.0, Math.min(path.length, navigation.progressDistance));
+    final remaining = path.length - startDistance;
+    final sampleSpacing = costmap.grid.resolutionMeters * 0.5;
+    final sampleCount = Math.ceil(remaining / sampleSpacing);
     for (index in 0...sampleCount + 1) {
-      var distance = Math.min(path.length, startDistance + index * sampleSpacing);
-      var pose = path.poseAt(distance);
+      final distance = Math.min(path.length, startDistance + index * sampleSpacing);
+      final pose = path.poseAt(distance);
       if (!(distance < escapeDistance ? poseIsNotLethal(pose) : poseIsTraversable(pose))) return false;
     }
     return true;
@@ -194,22 +186,22 @@ class Navigator {
 
   /** Distance along a freshly planned path to its first traversable sample. */
   function measureEscape(path:Path):Float {
-    var sampleSpacing = costmap.grid.resolutionMeters * 0.5;
-    var sampleCount = Math.ceil(path.length / sampleSpacing);
+    final sampleSpacing = costmap.grid.resolutionMeters * 0.5;
+    final sampleCount = Math.ceil(path.length / sampleSpacing);
     for (index in 0...sampleCount + 1) {
-      var distance = Math.min(path.length, index * sampleSpacing);
+      final distance = Math.min(path.length, index * sampleSpacing);
       if (poseIsTraversable(path.poseAt(distance))) return distance;
     }
     return path.length;
   }
 
   function poseIsTraversable(pose:Pose2):Bool {
-    var cell = costmap.grid.worldToCell(pose);
+    final cell = costmap.grid.worldToCell(pose);
     return cell != null && costmap.isTraversable(cell.x, cell.y);
   }
 
   function poseIsNotLethal(pose:Pose2):Bool {
-    var cell = costmap.grid.worldToCell(pose);
+    final cell = costmap.grid.worldToCell(pose);
     return cell != null && !costmap.isLethal(cell.x, cell.y);
   }
 

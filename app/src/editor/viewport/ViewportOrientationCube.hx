@@ -118,7 +118,7 @@ class ViewportOrientationCube implements std.Disposable {
     {target: LEFT, corners: [3, 0, 4, 7], nx: -1, ny: 0, nz: 0}
   ];
 
-  final surface = new DrawingSurface();
+  final surface = DrawingSurface();
   public private(set) var hoveredId:Null<String> = null;
   public private(set) var revision:Int = 0;
 
@@ -131,7 +131,7 @@ class ViewportOrientationCube implements std.Disposable {
   static function centerY():Float return MARGIN_TOP;
 
   static function isoRect(width:Float):Rect
-    return new Rect(centerX(width) - ISO_W * 0.5, centerY() + CUBE_RADIUS + 14.0, ISO_W, ISO_H);
+    return Rect(centerX(width) - ISO_W * 0.5, centerY() + CUBE_RADIUS + 14.0, ISO_W, ISO_H);
 
   /** Camera basis matching `nativekit.scene.PerspectiveCamera` (Z-up orbit). */
   static function basis(camera:PerspectiveCamera):{
@@ -158,7 +158,8 @@ class ViewportOrientationCube implements std.Disposable {
   }
 
   static function visibleFaces(camera:PerspectiveCamera, width:Float):Array<ProjectedFace> {
-    final cx = centerX(width), cy = centerY();
+    final cx = centerX(width);
+    final cy = centerY();
     final b = basis(camera);
     final verts = [for (v in VERTICES) projectPoint(v[0], v[1], v[2], cx, cy, b)];
     final result:Array<ProjectedFace> = [];
@@ -166,7 +167,9 @@ class ViewportOrientationCube implements std.Disposable {
       final dot = face.nx * b.bx + face.ny * b.by + face.nz * b.bz;
       if (dot <= 0.04) continue;
       final pts:Array<Float> = [];
-      var fcx = 0.0, fcy = 0.0, depth = 0.0;
+      var fcx = 0.0;
+      var fcy = 0.0;
+      var depth = 0.0;
       for (idx in face.corners) {
         final p = verts[idx];
         pts.push(p[0]);
@@ -190,11 +193,14 @@ class ViewportOrientationCube implements std.Disposable {
   }
 
   static function pointInQuad(px:Float, py:Float, pts:Array<Float>):Bool {
-    var pos = false, neg = false;
+    var pos = false;
+    var neg = false;
     for (i in 0...4) {
       final j = (i + 1) % 4;
-      final x0 = pts[i * 2], y0 = pts[i * 2 + 1];
-      final x1 = pts[j * 2], y1 = pts[j * 2 + 1];
+      final x0 = pts[i * 2];
+      final y0 = pts[i * 2 + 1];
+      final x1 = pts[j * 2];
+      final y1 = pts[j * 2 + 1];
       final cross = (x1 - x0) * (py - y0) - (y1 - y0) * (px - x0);
       if (cross > 0) pos = true;
       else if (cross < 0) neg = true;
@@ -242,11 +248,12 @@ class ViewportOrientationCube implements std.Disposable {
       height:Float):Void {
     if (!visible(width, height)) return;
     surface.beginPaint();
-    final cx = centerX(width), cy = centerY();
+    final cx = centerX(width);
+    final cy = centerY();
     final b = basis(camera);
 
     // Subtle circular ring backdrop.
-    final ring = new PathBuilder();
+    final ring = PathBuilder();
     final ringRadius = CUBE_RADIUS * 1.52;
     for (step in 0...33) {
       final a = step * Math.PI * 2.0 / 32.0;
@@ -267,7 +274,7 @@ class ViewportOrientationCube implements std.Disposable {
       {end: ay, color: Color.rgba(0.26, 0.78, 0.44, 0.95)},
       {end: az, color: Color.rgba(0.32, 0.56, 0.96, 0.95)}
     ]) {
-      final p = new PathBuilder();
+      final p = PathBuilder();
       p.moveTo(o[0], o[1]).lineTo(axis.end[0], axis.end[1]);
       canvas.strokeTransient(p.build(), axis.color, 2.0);
     }
@@ -275,7 +282,7 @@ class ViewportOrientationCube implements std.Disposable {
     // Visible faces sorted back-to-front.
     for (face in visibleFaces(camera, width)) {
       final pts = face.pts;
-      final poly = new PathBuilder();
+      final poly = PathBuilder();
       poly.moveTo(pts[0], pts[1]);
       poly.lineTo(pts[2], pts[3]);
       poly.lineTo(pts[4], pts[5]);
@@ -286,7 +293,7 @@ class ViewportOrientationCube implements std.Disposable {
         ? Color.rgba(0.27, 0.54, 0.95, 0.96)
         : Color.rgba(0.86 * face.shade, 0.89 * face.shade, 0.93 * face.shade, 0.92);
       canvas.fillTransient(poly.build(), fill);
-      final outline = new PathBuilder();
+      final outline = PathBuilder();
       outline.moveTo(pts[0], pts[1]);
       outline.lineTo(pts[2], pts[3]);
       outline.lineTo(pts[4], pts[5]);
@@ -303,7 +310,7 @@ class ViewportOrientationCube implements std.Disposable {
     // Compact ISO preset pill beneath the cube.
     final iso = isoRect(width);
     final isoHovered = hoveredId == ISO.id;
-    final pill = new PathBuilder();
+    final pill = PathBuilder();
     pill.roundRect(iso.x, iso.y, iso.width, iso.height, 4.0);
     canvas.fillTransient(pill.build(),
       isoHovered ? Color.rgba(0.27, 0.54, 0.95, 0.96) : Color.rgba(0.14, 0.17, 0.22, 0.78));

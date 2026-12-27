@@ -13,13 +13,13 @@ class NemaMotorMount extends FastenedAssembly {
   public function new() {
     super();
     motor = NemaStepper.frame(17);
-    plate = new MotorPlate(motor, 6);
+    plate = MotorPlate(motor, 6);
     screw = plate.mountScrew();
     addComponent("motor", motor);
     addComponent("plate", plate);
     addMate("plate-mount", "fixed", "motor", "mountFace", "plate", "motor");
     for (index in 1...5) {
-      var id = 'screw$index';
+      final id = 'screw$index';
       addComponent(id, screw);
       addMate('$id-seat', "fixed", "plate", 'bolt$index', id, "head");
       declareFastening(id, MotorPlate.MINIMUM_ENGAGEMENT_DIAMETERS);

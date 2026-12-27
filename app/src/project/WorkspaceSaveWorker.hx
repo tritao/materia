@@ -11,16 +11,11 @@ import std.thread.Thread;
 #if wasm
 /** The browser build has no worker threads yet, so each workspace change is written on the UI thread. */
 class WorkspaceSaveWorker {
-  final storage:DockWorkspacePersistence;
-  final key:String;
   var lastError:Null<String>;
   var unreportedError = false;
   var closed = false;
 
-  public function new(storage:DockWorkspacePersistence, key:String) {
-    this.storage = storage;
-    this.key = key;
-  }
+  public function new(final storage:DockWorkspacePersistence, final key:String) {}
 
   public function schedule(snapshot:DockWorkspaceSnapshot):Void {
     save(snapshot);
@@ -79,13 +74,9 @@ private class WorkspaceSaveState {
 class WorkspaceSaveWorker {
   static inline final QUIET_SECONDS = 0.15;
 
-  final storage:DockWorkspacePersistence;
-  final key:String;
-  final monitor = new Monitor(new WorkspaceSaveState());
+  final monitor = Monitor(WorkspaceSaveState());
 
-  public function new(storage:DockWorkspacePersistence, key:String) {
-    this.storage = storage;
-    this.key = key;
+  public function new(final storage:DockWorkspacePersistence, final key:String) {
     Thread.spawn("WorkspaceSaveWorker", run);
   }
 
@@ -96,7 +87,7 @@ class WorkspaceSaveWorker {
 
   /** Explicit Save waits for this snapshot to reach storage. */
   public function saveNow(snapshot:DockWorkspaceSnapshot):Null<String> {
-    var generation = enqueue(snapshot, true);
+    final generation = enqueue(snapshot, true);
     return monitor.with((s, cond) -> {
       while (s.completedGeneration < generation && !s.exited) cond.wait();
       var error = s.errorGeneration >= generation ? s.lastError : null;
@@ -143,7 +134,7 @@ class WorkspaceSaveWorker {
       s.pending = snapshot;
       s.requestedGeneration++;
       if (immediate) s.urgent = true;
-      var generation = s.requestedGeneration;
+      final generation = s.requestedGeneration;
       cond.broadcast();
       generation;
     });
@@ -159,10 +150,10 @@ class WorkspaceSaveWorker {
           return {stop: true, snapshot: (null: Null<DockWorkspaceSnapshot>), generation: 0};
         }
         if (!s.urgent && !s.closing) {
-          var observed = s.requestedGeneration;
-          var deadline = std.time.Clock.unixTime() + QUIET_SECONDS;
+          final observed = s.requestedGeneration;
+          final deadline = std.time.Clock.unixTime() + QUIET_SECONDS;
           while (!s.urgent && !s.closing && s.requestedGeneration == observed) {
-            var remaining = deadline - std.time.Clock.unixTime();
+            final remaining = deadline - std.time.Clock.unixTime();
             if (remaining <= 0) break;
             cond.wait(remaining);
           }
@@ -171,7 +162,7 @@ class WorkspaceSaveWorker {
           }
         }
         var snapshot = s.pending;
-        var generation = s.requestedGeneration;
+        final generation = s.requestedGeneration;
         s.pending = null;
         s.urgent = false;
         {stop: false, snapshot: snapshot, generation: generation};

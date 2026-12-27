@@ -5,25 +5,9 @@ import robotkit.core.ImmutableFloatArray;
 
 /** Immutable lowering of one sensor and its semantic mount. */
 class RobotRuntimeSensorBlueprint {
-  public final id:String;
-  public final kind:String;
-  public final frameId:String;
-  public final linkId:String;
-  public final link:Int;
   public final mount:robotkit.core.SensorMount;
   public final position:ImmutableFloatArray;
   public final rotation:ImmutableFloatArray;
-  public final updateRate:Float;
-  public final rayCount:Int;
-  public final maxRange:Float;
-  public final startAngleRadians:Float;
-  public final fieldOfViewRadians:Float;
-  public final noiseStddev:Float;
-  public final noiseSeed:Int;
-  public final joint:Int;
-  public final windowLower:Float;
-  public final windowUpper:Float;
-  public final hysteresis:Float;
   /** A `zone_input`'s boxes about its mount, six numbers each (centre, half extents) in metres, or null. */
   public final zoneBoxes:Null<ImmutableFloatArray>;
   /** A `pressure_input`'s fluid supply occurrence; it switches on at `windowLower` Pa with `hysteresis`. */
@@ -31,47 +15,31 @@ class RobotRuntimeSensorBlueprint {
   /** A `camera`'s nominal intrinsics, when its model declares them; it looks along its mount's +X with +Z up. */
   public final camera:Null<robotkit.model.Sensor.CameraIntrinsics>;
 
-  public function new(id:String,
-      kind:String,
-      frameId:String,
-      linkId:String,
-      link:Int,
+  public function new(public final id:String,
+      public final kind:String,
+      public final frameId:String,
+      public final linkId:String,
+      public final link:Int,
       position:Array<Float>,
       rotation:Array<Float>,
-      updateRate:Float = 0.0,
-      rayCount:Int = 8,
-      maxRange:Float = 10.0,
-      noiseStddev:Float = 0.0,
-      noiseSeed:Int = 1,
-      startAngleRadians:Float = 0.0,
-      fieldOfViewRadians:Float = Math.PI * 2.0,
-      joint:Int = -1,
-      windowLower:Float = 0.0,
-      windowUpper:Float = 0.0,
-      hysteresis:Float = 0.0,
+      public final updateRate:Float = 0.0,
+      public final rayCount:Int = 8,
+      public final maxRange:Float = 10.0,
+      public final noiseStddev:Float = 0.0,
+      public final noiseSeed:Int = 1,
+      public final startAngleRadians:Float = 0.0,
+      public final fieldOfViewRadians:Float = Math.PI * 2.0,
+      public final joint:Int = -1,
+      public final windowLower:Float = 0.0,
+      public final windowUpper:Float = 0.0,
+      public final hysteresis:Float = 0.0,
       ?zoneBoxes:Array<Float>,
       ?supply:String,
       ?camera:robotkit.model.Sensor.CameraIntrinsics) {
-    this.id = id;
-    this.kind = kind;
-    this.frameId = frameId;
-    this.linkId = linkId;
-    this.link = link;
-    mount = new robotkit.core.SensorMount(position, rotation);
+    mount = robotkit.core.SensorMount(position, rotation);
     this.position = mount.position;
     this.rotation = mount.rotation;
-    this.updateRate = updateRate;
-    this.rayCount = rayCount;
-    this.maxRange = maxRange;
-    this.startAngleRadians = startAngleRadians;
-    this.fieldOfViewRadians = fieldOfViewRadians;
-    this.noiseStddev = noiseStddev;
-    this.noiseSeed = noiseSeed;
-    this.joint = joint;
-    this.windowLower = windowLower;
-    this.windowUpper = windowUpper;
-    this.hysteresis = hysteresis;
-    this.zoneBoxes = zoneBoxes == null ? null : new ImmutableFloatArray(zoneBoxes);
+    this.zoneBoxes = zoneBoxes == null ? null : ImmutableFloatArray(zoneBoxes);
     this.supply = supply;
     this.camera = camera;
   }
@@ -96,7 +64,7 @@ class RobotRuntimeSensorBlueprint {
   }
 
   public function nativeValue():rk_sensor_config {
-    var value = new rk_sensor_config();
+    final value = new rk_sensor_config();
     value.set_kind(switch kind {
       case "joint_encoder":
         1;
@@ -129,7 +97,7 @@ class RobotRuntimeSensorBlueprint {
   }
 
   public static function defaults(root:Int, linkId:String):Array<RobotRuntimeSensorBlueprint> {
-    return [for (kind in ["joint_encoder", "imu", "lidar"]) new RobotRuntimeSensorBlueprint(kind == "joint_encoder"
+    return [for (kind in ["joint_encoder", "imu", "lidar"]) RobotRuntimeSensorBlueprint(kind == "joint_encoder"
       ? "joint_encoders" : kind,
       kind,
       linkId,

@@ -25,21 +25,21 @@ class ArmSuctionTool implements ArmTool {
   }
 
   public function build(flange:RobotFlange):EndEffector {
-    var result = new EndEffector();
-    result.addComponent("plate", new EndEffectorPlate(flange));
-    result.addComponent("bar", new FrameBar(30, 20, 90));
+    final result = EndEffector();
+    result.addComponent("plate", EndEffectorPlate(flange));
+    result.addComponent("bar", FrameBar(30, 20, 90));
     result.addComponent("ejector", VacuumGenerator.model("10.02.01.00563"));
     result.addComponent("cup", SuctionCup.model("10.01.01.11401"));
-    result.addComponent("fitting", new PushInFitting("10.08.02.00203"));
-    result.addComponent("sensor", new VacuumPressureSensor(4));
+    result.addComponent("fitting", PushInFitting("10.08.02.00203"));
+    result.addComponent("sensor", VacuumPressureSensor(4));
     result.addComponent("hose",
       RoutedHose.stock("10.07.09.00001",
       [
-        new Vector(20, 0, 40),
-        new Vector(35, 0, 60),
-        new Vector(35, 0, 100),
-        new Vector(-30, 0, 100),
-        new Vector(0, 0, 90)
+        Vector(20, 0, 40),
+        Vector(35, 0, 60),
+        Vector(35, 0, 100),
+        Vector(-30, 0, 100),
+        Vector(0, 0, 90)
       ]));
     result.mount("plate", "robot");
     result.addMate("bar-mate", "fixed", "plate", "tool", "bar", "base");

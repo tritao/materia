@@ -11,12 +11,7 @@ import spatialkit.Transform3;
  * curve does not imply a straight TCP approach or contact-physics qualification.
  */
 class JointScrewdrivingMotion implements ScrewdrivingMotion {
-  final read:() -> Array<Float>;
-  final write:(Array<Float>, Float) -> Void;
-  final solve:(Transform3) -> Array<Float>;
-  final qualify:(Array<Float>, Array<Float>, Bool) -> Void;
   final speeds:Array<Float>;
-  final contactScale:Float;
   final accelerations:Null<Array<Float>>;
   final route:Null<(Array<Float>, Array<Float>, Bool) -> Array<Array<Float>>>;
   var pending:Array<Array<Float>> = [];
@@ -28,12 +23,12 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
   var elapsed = 0.0;
   var fault:Null<String>;
 
-  public function new(read:() -> Array<Float>,
-      write:(Array<Float>, Float) -> Void,
-      solve:(Transform3) -> Array<Float>,
-      qualify:(Array<Float>, Array<Float>, Bool) -> Void,
+  public function new(final read:() -> Array<Float>,
+      final write:(Array<Float>, Float) -> Void,
+      final solve:(Transform3) -> Array<Float>,
+      final qualify:(Array<Float>, Array<Float>, Bool) -> Void,
       speeds:Array<Float>,
-      contactScale:Float = 0.1,
+      final contactScale:Float = 0.1,
       ?accelerations:Array<Float>,
       ?route:(Array<Float>, Array<Float>, Bool) -> Array<Array<Float>>) {
     if (read == null || write == null || solve == null || qualify == null || speeds == null || speeds.length == 0
@@ -51,26 +46,21 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
           throw "Joint accelerations must be positive and finite";
       }
     }
-    this.read = read;
-    this.write = write;
-    this.solve = solve;
-    this.qualify = qualify;
     this.route = route;
     this.speeds = speeds.copy();
-    this.contactScale = contactScale;
     this.accelerations = accelerations?.copy();
     expected = coordinates(read());
   }
 
   public function move(target:Transform3, contact:Bool):Void {
-    var existingFault = fault;
+    final existingFault = fault;
     if (existingFault != null) throw existingFault;
-    var start = coordinates(read());
-    var end = coordinates(solve(target));
-    var router = route;
-    var proposed = router == null ? [start, end] : router(start.copy(), end.copy(), contact);
+    final start = coordinates(read());
+    final end = coordinates(solve(target));
+    final router = route;
+    final proposed = router == null ? [start, end] : router(start.copy(), end.copy(), contact);
     if (proposed == null || proposed.length < 2) throw "Joint route needs both endpoints";
-    var path = [for (point in proposed) coordinates(point)];
+    final path = [for (point in proposed) coordinates(point)];
     for (i in 0...speeds.length) {
       if (path[0][i] != start[i] || path[path.length - 1][i] != end[i])
         throw "Joint route changed its requested endpoints";
@@ -78,7 +68,7 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
     // Qualify every edge before playing any prefix. Defensive copies prevent
     // callbacks or a route owner from rewriting the accepted interpolation.
     for (i in 1...path.length) qualify(path[i - 1].copy(), path[i].copy(), contact);
-    var actual = coordinates(read());
+    final actual = coordinates(read());
     for (i in 0...actual.length) {
       if (actual[i] != start[i]) throw "Joint state changed during route qualification";
     }
@@ -89,10 +79,10 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
 
   function beginEdge(start:Array<Float>, end:Array<Float>):Void {
     duration = 0;
-    var accels = accelerations;
+    final accels = accelerations;
     for (i in 0...speeds.length) {
-      var distance = Math.abs(end[i] - start[i]);
-      var rate = speeds[i] * (contact ? contactScale : 1);
+      final distance = Math.abs(end[i] - start[i]);
+      final rate = speeds[i] * (contact ? contactScale : 1);
       if (accels == null) {
         duration = Math.max(duration, distance / rate);
       }
@@ -112,8 +102,8 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
 
   function advance(dt:Float, finish:Bool):Void {
     if (!Math.isFinite(dt) || dt <= 0) throw "Joint playback needs positive finite elapsed time";
-    var end = goal;
-    var start = origin;
+    final end = goal;
+    final start = origin;
     if (end == null || start == null || fault != null) return;
     try {
       var actual = coordinates(read());
@@ -122,10 +112,10 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
           throw "Joint playback state changed outside its certified edge";
       }
       elapsed = finish ? duration : Math.min(duration, elapsed + dt);
-      var fraction = duration == 0 ? 1.0 : elapsed / duration;
-      var progress = accelerations == null ? fraction : fraction * fraction * fraction * (10
+      final fraction = duration == 0 ? 1.0 : elapsed / duration;
+      final progress = accelerations == null ? fraction : fraction * fraction * fraction * (10
         + fraction * (-15 + 6 * fraction));
-      var sample = fraction == 1
+      final sample = fraction == 1
         ? end.copy() : [for (i in 0...speeds.length) start[i] + (end[i] - start[i]) * progress];
       write(sample.copy(), dt);
       actual = coordinates(read());
@@ -157,13 +147,13 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
     }
     // Coincident endpoints require no movement and invent no dwell time.
     try {
-      var actual = coordinates(read());
+      final actual = coordinates(read());
       for (i in 0...actual.length) {
         if (Math.abs(actual[i] - expected[i]) > 1e-9)
           throw "Joint playback state changed outside its certified edge";
       }
       qualify(actual.copy(), actual.copy(), contact);
-      var checked = coordinates(read());
+      final checked = coordinates(read());
       for (i in 0...checked.length) {
         if (Math.abs(checked[i] - expected[i]) > 1e-9)
           throw "Joint state changed during zero-length edge qualification";
@@ -180,7 +170,7 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
   function completeEdge(sample:Array<Float>):Void {
     goal = null;
     origin = null;
-    var next = pending.shift();
+    final next = pending.shift();
     if (next != null) beginEdge(sample, next);
   }
 
@@ -189,7 +179,7 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
   public function failure():Null<String> return fault;
 
   public function synchronize():Void {
-    var existingFault = fault;
+    final existingFault = fault;
     if (existingFault != null) throw existingFault;
     stop();
   }
@@ -203,7 +193,7 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
   public function stopped():Bool return completed();
 
   public function resetAfterSafety():Void {
-    var actual = coordinates(read());
+    final actual = coordinates(read());
     stop();
     expected = actual;
     fault = null;

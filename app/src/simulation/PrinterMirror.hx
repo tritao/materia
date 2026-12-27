@@ -24,7 +24,6 @@ class PrinterMirror {
       : previewing ? "a preview moves the model; close it first" : null;
   }
 
-  public final project:ProjectDocumentSession;
   /** The print job the design pose belongs to: reopening the project replaces the job, and its pose with it. */
   var job:SceneArtifactPrinting;
   /** Where the mirrored joints stood before the machine moved them, in the assembly's units. */
@@ -33,23 +32,22 @@ class PrinterMirror {
   final passed:Map<String, Bool> = [];
 
   /** Remembers `project`'s pose, for `restore`. */
-  public function new(project:ProjectDocumentSession) {
-    this.project = project;
+  public function new(public final project:ProjectDocumentSession) {
     job = jobOf(project);
     design = poseOf(project, job);
   }
 
   static function jobOf(project:ProjectDocumentSession):SceneArtifactPrinting {
-    var job = project.printJob;
+    final job = project.printJob;
     if (job == null) throw "The project has no printer to mirror";
     return job;
   }
 
   static function poseOf(project:ProjectDocumentSession, job:SceneArtifactPrinting):Map<String, Float> {
-    var state = project.projectAssemblyState;
+    final state = project.projectAssemblyState;
     if (state == null) throw "This project has no assembly state to show";
-    var driven = job.axes.concat([job.extruder]);
-    var pose = new Map<String, Float>();
+    final driven = job.axes.concat([job.extruder]);
+    final pose = Map<String, Float>();
     for (joint in state.jointCoordinates) {
       if (driven.contains(joint.joint)) pose.set(joint.joint, joint.value);
     }
@@ -61,21 +59,21 @@ class PrinterMirror {
    * limits in the model stays at the limit; the first time that happens to a joint, the result says so.
    */
   public function follow(status:MoonrakerStatus):Null<String> {
-    var current = jobOf(project);
+    final current = jobOf(project);
     if (current != job) {
       design = poseOf(project, current);
       job = current;
     }
-    var definition = project.projectAssemblyDefinition;
+    final definition = project.projectAssemblyDefinition;
     if (definition == null) throw "This project has no assembly state to show";
-    var toUnits = 0.001 / project.assemblyUnitMetres();
-    var values = new Map<String, Float>();
+    final toUnits = 0.001 / project.assemblyUnitMetres();
+    final values = Map<String, Float>();
     for (axis in 0...3) values.set(job.axes[axis], status.position[axis] * toUnits);
     // The gear's radius is in metres and the extruder joint in radians, which are not lengths: filament travel over radius.
     values.set(job.extruder, status.position[3] * 0.001 / job.gearRadius);
-    var notes:Array<String> = [];
+    final notes:Array<String> = [];
     for (joint in definition.joints) {
-      var asked = values.get(joint.id);
+      final asked = values.get(joint.id);
       if (asked == null || !Math.isFinite(asked)) continue;
       var held:Float = asked;
       if (joint.limits.lower != null) held = Math.max(held, joint.limits.lower);
@@ -84,8 +82,9 @@ class PrinterMirror {
       values.set(joint.id, held);
       if (Math.abs(asked - held) < ROUNDING || passed.exists(joint.id)) continue;
       passed.set(joint.id, true);
-      var linear = joint.id != job.extruder;
-      var scale = linear ? 1.0 / toUnits : 180.0 / Math.PI, unit = linear ? "mm" : "deg";
+      final linear = joint.id != job.extruder;
+      final scale = linear ? 1.0 / toUnits : 180.0 / Math.PI;
+      final unit = linear ? "mm" : "deg";
       notes.push('The printer moved "${joint.id}" to ${rounded(asked * scale)} $unit, past its limit of '
         + '${rounded(held * scale)} $unit in the model, which stays at the limit.');
     }

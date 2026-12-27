@@ -19,7 +19,7 @@ class ForceTorqueMeasurementTests {
       sequence:Int = 1,
       timestamp:Int = 100000,
       ?values:Array<Float>):SensorFrame {
-    return new SensorFrame(sensor,
+    return SensorFrame(sensor,
       kind,
       frameId,
       Int64.ofInt(sequence),
@@ -48,15 +48,15 @@ class ForceTorqueMeasurementTests {
   }
   public static function run():Int {
     assertions = 0;
-    var mappings = new ClockMappings();
-    mappings.add(new ClockMapping("sensor.clock",
+    final mappings = ClockMappings();
+    mappings.add(ClockMapping("sensor.clock",
       "robot.clock",
       Int64.ofInt(1000),
       0,
       Int64.ofInt(500),
       Int64.ofInt(0),
       "commissioned force/torque clock map"));
-    var measured = read(frame(), 102000, 5000, mappings);
+    final measured = read(frame(), 102000, 5000, mappings);
     check(measured.forceUnit == "N" && measured.torqueUnit == "N*m" && measured.wrench.force.x == 1
       && measured.wrench.force.z == 3 && measured.wrench.torque.x == 4 && measured.wrench.torque.z == 6,
       "Six force/torque channels are retained with explicit SI units");

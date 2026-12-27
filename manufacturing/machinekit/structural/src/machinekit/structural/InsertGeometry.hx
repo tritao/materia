@@ -9,18 +9,19 @@ import materia.casting.InsertStages.InsertStage;
  * component role, material or label to reconstruct contact geometry. */
 class InsertGeometry {
   public static function part(authored:InsertSpec, stage:InsertStage):Part {
-    var spec = InsertSpecCodec.snapshot(InsertSpecCodec.record(authored));
-    var size = switch InsertBodyCodec.mouth(spec.body) {
+    final spec = InsertSpecCodec.snapshot(InsertSpecCodec.record(authored));
+    final size = switch InsertBodyCodec.mouth(spec.body) {
       case Box(w, d, h):
         {width: w, depth: d, height: h};
       case Cylinder(d, _):
         {width: d, depth: d, height: InsertBodyCodec.height(spec.body)};
     };
-    var drilling = InsertHoles.facet(materia.casting.InsertStages.holes(spec, stage),
+    final drilling = InsertHoles.facet(materia.casting.InsertStages.holes(spec, stage),
       size.width,
       size.depth,
       size.height);
-    var physicalBody = spec.body, pose = materia.assembly.AssemblyFrames.identity();
+    var physicalBody = spec.body;
+    var pose = materia.assembly.AssemblyFrames.identity();
     if (stage == materia.casting.InsertStages.InsertStage.Service) {
       if (materia.casting.InsertFinishing.assess(spec.body,
         spec.interfaces) is Resolved(steel)) {
@@ -29,8 +30,8 @@ class InsertGeometry {
       }
     }
     return PartRecordings.evaluate(b -> {
-      var body = b.label(b.placeFrame(InsertBodies.record(b, physicalBody), pose), "insert");
-      var drilled = drilling.recordDrilling(b);
+      final body = b.label(b.placeFrame(InsertBodies.record(b, physicalBody), pose), "insert");
+      final drilled = drilling.recordDrilling(b);
       return drilled.tools.length == 0 ? body : b.cutAll(body, drilled.tools, drilled.labels);
     });
   }

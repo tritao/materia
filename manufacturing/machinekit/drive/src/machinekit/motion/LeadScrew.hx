@@ -29,11 +29,11 @@ class LeadScrew extends MachineComponent {
   public static function relation(screw:LeadScrew,
       nut:LeadScrewNut, alignment:Float):machinekit.transmission.TransmissionRelation {
     if (screw.thread.designation != nut.thread.designation) {
-      throw new machinekit.transmission.TransmissionDesignError("Lead screw and nut threads differ; update the nut to match the screw");
+      throw machinekit.transmission.TransmissionDesignError("Lead screw and nut threads differ; update the nut to match the screw");
     }
     // Assembly travel is in millimetres, so this field carries N/mm.
     // AssemblySimulationBridge converts it to N/m with the joint's length scale.
-    var result = new machinekit.transmission.TransmissionRelation(2 * Math.PI * alignment / screw.thread.signedLead(),
+    final result = machinekit.transmission.TransmissionRelation(2 * Math.PI * alignment / screw.thread.signedLead(),
       nut.efficiency(),
       screw.thread.family == Ball ? screw.supportedStiffness(nut) : null,
       nut.backlash(),
@@ -62,7 +62,7 @@ class LeadScrew extends MachineComponent {
    */
   public function supportedStiffness(nut:LeadScrewNut):Float {
     var compliance = 1.0 / axialStiffness() + 1.0 / SUPPORT_BEARING_STIFFNESS;
-    var nutStiffness = nut.axialStiffness();
+    final nutStiffness = nut.axialStiffness();
     if (nutStiffness != null) compliance += 1.0 / nutStiffness;
     return 1.0 / compliance;
   }
@@ -74,7 +74,7 @@ class LeadScrew extends MachineComponent {
   public function inputDiameter():Float return thread.screwDiameter;
 
   public function axialStiffness():Float {
-    var root = thread.rootDiameter();
+    final root = thread.rootDiameter();
     return YOUNGS_MODULUS / 1e6 * Math.PI * root * root / (4 * totalLength);
   }
 
@@ -91,24 +91,22 @@ class LeadScrew extends MachineComponent {
     return Math.abs(to - from) / axialRigidityAt((from + to) * 0.5);
   }
 
-  public final thread:LeadScrewThread;
   public final totalLength:Float;
   final hasCustomDesignation:Bool;
 
   /** A supplier-specific end profile may provide its own BOM designation. */
-  public function new(thread:LeadScrewThread, length:Float, ?designation:String) {
+  public function new(public final thread:LeadScrewThread, length:Float, ?designation:String) {
     if (thread == null) throw "Lead screw needs a thread specification";
     if (!(length > 0) || !Math.isFinite(length)) throw "Lead screw needs a positive length";
     super(designation ?? 'LEADSCREW-${thread.designation}-L${Dimension.format(length)}',
       'Lead screw ${thread.designation}, ${Dimension.format(length)} mm long',
       "steel");
-    this.thread = thread;
     hasCustomDesignation = designation != null;
     totalLength = length;
     if (isExactly(LeadScrew)) {
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
       if (designation != null) {
-        addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+        addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
           machinekit.component.Procurement.ProcurementCodec.choice("family", '${thread.family}'),
           machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null,
             thread.screwDiameter),
@@ -134,8 +132,8 @@ class LeadScrew extends MachineComponent {
    * 3.927, fixed-fixed 4.730. Two free ends leave nothing to hold the screw.
    */
   public static function bendingEigenvalue(near:ScrewSupport, far:ScrewSupport):Float {
-    var fixed = (near == Fixed ? 1 : 0) + (far == Fixed ? 1 : 0);
-    var simple = (near == Simple ? 1 : 0) + (far == Simple ? 1 : 0);
+    final fixed = (near == Fixed ? 1 : 0) + (far == Fixed ? 1 : 0);
+    final simple = (near == Simple ? 1 : 0) + (far == Simple ? 1 : 0);
     if (fixed == 2) return 4.730040745;
     if (fixed == 1 && simple == 1) return 3.926602312;
     if (fixed == 1) return 1.875104069;
@@ -152,13 +150,13 @@ class LeadScrew extends MachineComponent {
    * ignores the thread's flanks, which add stiffness: this is conservative.
    */
   public function criticalSpeed(near:ScrewSupport, far:ScrewSupport, ?unsupported:Float, margin:Float = 0.8):Float {
-    var length = Millimetres.of(unsupported ?? totalLength).toMetres();
+    final length = Millimetres.of(unsupported ?? totalLength).toMetres();
     if (!(length.value > 0)
       || !(margin > 0 && margin <= 1)) {
       throw "Critical speed needs a positive length and a margin in (0, 1]";
     }
-    var lambda = bendingEigenvalue(near, far);
-    var root = Millimetres.of(thread.rootDiameter()).toMetres();
+    final lambda = bendingEigenvalue(near, far);
+    final root = Millimetres.of(thread.rootDiameter()).toMetres();
     return margin * lambda * lambda * root.value / (4 * length.value * length.value)
       * Math.sqrt(YOUNGS_MODULUS / DENSITY);
   }
@@ -178,7 +176,7 @@ class LeadScrew extends MachineComponent {
    */
   public static function turnedSections(sections:Array<{r:Float, z1:Float,
     name:String}>):cadkit.parametric.recording.Outline {
-    var outline = new cadkit.parametric.recording.Outline(0, 0), r = 0.0, z = 0.0;
+    var outline = cadkit.parametric.recording.Outline(0, 0), r = 0.0, z = 0.0;
     for (section in sections) {
       if (section.r != r) outline.line(section.r, z);
       outline.to(section.name, section.r, section.z1);
@@ -191,19 +189,19 @@ class LeadScrew extends MachineComponent {
   /** The turned screw, with the cosmetic thread over its `race` edge's face except in the envelope. */
   function threadedRace(b:cadkit.parametric.recording.DocumentBuilder, turned:cadkit.parametric.Feature,
       detail:ComponentDetail):cadkit.parametric.Feature {
-    var body = b.label(turned, "Turned screw");
+    final body = b.label(turned, "Turned screw");
     if (detail == Envelope) return body;
     return b.label(b.thread(body, cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "race"),
       thread.threadSpec(), AxisMinimum),
       "Race thread");
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.lead-screw",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.motion.lead-screw",
       LeadScrewThread.recipeParameters().concat([ComponentRecipeSupport.length("length", 100)]),
-      v -> new LeadScrew(LeadScrewThread.fromValues(v), v.number("length")))
+      v -> LeadScrew(LeadScrewThread.fromValues(v), v.number("length")))
       .numbered(v -> 'SCREW-${LeadScrewThread.partNumberFromValues(v)}-L${Dimension.format(v.number("length"))}')
       .procured(_ -> Buy(null, null, null))
       .requiringInputs(["family", "screwDiameter", "pitch", "starts", "hand", "length"]));

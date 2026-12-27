@@ -35,7 +35,7 @@ class CanonicalJson {
 
   /** `value` as its identity text. */
   public static function encodeJson(value:JsonValue):String {
-    var out = new StringBuilder();
+    final out = StringBuilder();
     putJson(out, value, false);
     return out.toString();
   }
@@ -58,7 +58,7 @@ class CanonicalJson {
 
   /** `write` for a `JsonValue`. */
   public static function writeJson(value:JsonValue):String {
-    var out = new StringBuilder();
+    final out = StringBuilder();
     putJson(out, value, true);
     return out.toString();
   }
@@ -76,7 +76,7 @@ class CanonicalJson {
     if (items != null) return JsonValue.List([for (item in items) toJsonValue(item)]);
     if (runtime.DynamicAccess.isFunction(value)) throw "A function has no JSON form";
     return JsonValue.Object(JsonObject.of([for (key in runtime.DynamicAccess.fields(value))
-      new JsonField(key, toJsonValue(runtime.DynamicAccess.field(value, key)))]));
+      JsonField(key, toJsonValue(runtime.DynamicAccess.field(value, key)))]));
   }
 
   /** Converts a `JsonValue` back into plain dynamic record/array/primitive values. */
@@ -102,13 +102,13 @@ class CanonicalJson {
   /** Parse JSON text into a `JsonValue`, throwing `Exception` on malformed input. */
   public static function parseJsonValue(text:String):JsonValue return switch Json.parse(text) {
     case Ok(value): value;
-    case Err(error): throw new Exception('Invalid JSON: $error');
+    case Err(error): throw Exception('Invalid JSON: $error');
   };
 
   /** Parse JSON text into a `JsonObject`, throwing `Exception` if not a JSON object. */
   public static function parseJsonObject(text:String):JsonObject {
     final obj = parseJsonValue(text).asObject();
-    if (obj == null) throw new Exception("JSON payload must be an object");
+    if (obj == null) throw Exception("JSON payload must be an object");
     return obj;
   }
 
@@ -140,7 +140,7 @@ class CanonicalJson {
         }
         out.append("]");
       case Object(fields):
-        var kept:Array<JsonField> = [];
+        final kept:Array<JsonField> = [];
         for (entry in fields) {
           if (nulls || !absentJson(entry.value)) kept.push(entry);
         }
@@ -164,10 +164,10 @@ class CanonicalJson {
 
   /** Keys in ascending order of their character codes. */
   static function compareKeys(a:String, b:String):Int {
-    var itA = a.utf16Units();
-    var itB = b.utf16Units();
+    final itA = a.utf16Units();
+    final itB = b.utf16Units();
     while (itA.hasNext() && itB.hasNext()) {
-      var difference = itA.next() - itB.next();
+      final difference = itA.next() - itB.next();
       if (difference != 0) return difference;
     }
     return itA.hasNext() ? 1 : itB.hasNext() ? -1 : 0;
@@ -177,8 +177,8 @@ class CanonicalJson {
     out.append('"');
     var start = text.startIndex();
     for (idx in text.indices()) {
-      var code = text.codePointAt(idx);
-      var escaped:Null<String> = switch code {
+      final code = text.codePointAt(idx);
+      final escaped:Null<String> = switch code {
         case '"'.code: '\\"';
         case '\\'.code: '\\\\';
         case 8: '\\b';

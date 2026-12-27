@@ -35,14 +35,14 @@ class ViewportOverlayCard {
       childGap:Float = 6.0,
       surfaceAlpha:Float = SURFACE_ALPHA,
       borderAlpha:Float = BORDER_ALPHA):View {
-    var borderStyle = new LayoutStyle {
+    final borderStyle = LayoutStyle {
       width,
-      padding = new Insets(1.0, 1.0, 1.0, 1.0),
+      padding = Insets(1.0, 1.0, 1.0, 1.0),
       background = Color.rgba(tokens.border.red, tokens.border.green, tokens.border.blue, borderAlpha),
       radius = haxeon.ui.CornerRadii.all(RADIUS)
     };
 
-    var innerStyle = new LayoutStyle {
+    final innerStyle = LayoutStyle {
       width = width == LayoutAxis.fit() ? LayoutAxis.fit() : LayoutAxis.grow(),
       direction = LayoutDirection.TopToBottom,
       childGap,
@@ -51,7 +51,7 @@ class ViewportOverlayCard {
       radius = haxeon.ui.CornerRadii.all(RADIUS - 1.0)
     };
 
-    return new Column([new Keyed("inner", new Column(rows, innerStyle))], borderStyle);
+    return Column([Keyed("inner", Column(rows, innerStyle))], borderStyle);
   }
 
   /** Viewport-sized passthrough container that aligns one overlay child to a corner. */
@@ -61,37 +61,26 @@ class ViewportOverlayCard {
       distribution:LayoutDistribution = LayoutDistribution.Start,
       margin:Float = MARGIN,
       ?padding:Insets):View {
-    return new PassthroughCornerLayer(id, child, alignX, distribution,
-      padding ?? new Insets(margin, margin, margin, margin));
+    return PassthroughCornerLayer(id, child, alignX, distribution,
+      padding ?? Insets(margin, margin, margin, margin));
   }
 
   /** Passthrough top-right strip for compact viewport controls (e.g. view-angle menu). */
   public static function topRight(child:View, margin:Float = MARGIN):View {
-    return new TopRightStrip(child, margin);
+    return TopRightStrip(child, margin);
   }
 }
 
 private struct PassthroughCornerLayer implements View {
-  final id:String;
-  final child:View;
-  final alignX:LayoutAlignmentX;
-  final distribution:LayoutDistribution;
-  final padding:Insets;
 
-  public function new(id:String,
-      child:View,
-      alignX:LayoutAlignmentX,
-      distribution:LayoutDistribution,
-      padding:Insets) {
-    this.id = id;
-    this.child = child;
-    this.alignX = alignX;
-    this.distribution = distribution;
-    this.padding = padding;
-  }
+  public function new(final id:String,
+      final child:View,
+      final alignX:LayoutAlignmentX,
+      final distribution:LayoutDistribution,
+      final padding:Insets) {}
 
   public function build(context:BuildContext):ViewRoot {
-    var style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.grow(),
       direction = LayoutDirection.TopToBottom,
@@ -99,33 +88,28 @@ private struct PassthroughCornerLayer implements View {
       childAlignX = alignX,
       childDistribution = distribution
     };
-    var node = new RenderNode(context.id(id), LayoutVisualKind.Box, style);
+    final node = RenderNode(context.id(id), LayoutVisualKind.Box, style);
     node.hitTestSelf = false;
-    node.add(context.buildKeyed(new Key("content"), child));
+    node.add(context.buildKeyed(Key("content"), child));
     return node;
   }
 }
 
 private struct TopRightStrip implements View {
-  final child:View;
-  final margin:Float;
 
-  public function new(child:View, margin:Float) {
-    this.child = child;
-    this.margin = margin;
-  }
+  public function new(final child:View, final margin:Float) {}
 
   public function build(context:BuildContext):ViewRoot {
-    var style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fit(),
       direction = LayoutDirection.LeftToRight,
-      padding = new Insets(margin, margin, margin, 0.0),
+      padding = Insets(margin, margin, margin, 0.0),
       childDistribution = LayoutDistribution.End
     };
-    var node = new RenderNode(context.id("top-right-overlay"), LayoutVisualKind.Box, style);
+    final node = RenderNode(context.id("top-right-overlay"), LayoutVisualKind.Box, style);
     node.hitTestSelf = false;
-    node.add(context.buildKeyed(new Key("content"), child));
+    node.add(context.buildKeyed(Key("content"), child));
     return node;
   }
 }

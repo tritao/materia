@@ -6,10 +6,11 @@ import materia.assembly.AssemblyDefinition;
 /** Resolve old body-based masks once when opening scenes saved before ownership-based trees. */
 class LegacyAssemblyVisibility {
   public static function groups(definition:AssemblyDefinition):Map<String, Array<String>> {
-    var result:Map<String, Array<String>> = [], bodies = AssemblyBodies.of(definition);
-    var ownership = [for (o in definition.occurrences) o.id => o.includePath];
+    final result:Map<String, Array<String>> = [];
+    final bodies = AssemblyBodies.of(definition);
+    final ownership = [for (o in definition.occurrences) o.id => o.includePath];
     function descendants(root:String):Array<String> {
-      var ids:Array<String> = [];
+      final ids:Array<String> = [];
       for (body in bodies) {
         if (body.id == root) {
           for (id in body.occurrences) ids.push("project:" + id);
@@ -27,7 +28,7 @@ class LegacyAssemblyVisibility {
       var prefix = "";
       for (segment in path.split("/")) {
         prefix += (prefix == "" ? "" : "/") + segment;
-        var key = "parts:" + container + ":" + prefix;
+        final key = "parts:" + container + ":" + prefix;
         var list = result.get(key);
         if (list == null) {
           list = [];
@@ -39,7 +40,7 @@ class LegacyAssemblyVisibility {
       }
     }
     for (body in bodies) {
-      var members = descendants(body.id);
+      final members = descendants(body.id);
       result.set("project:" + body.id, members);
       result.set("parts:" + body.id, [for (id in body.occurrences.slice(1)) "project:" + id]);
       for (id in body.occurrences.slice(1)) addPaths("parts:" + body.id, ownership.get(id), ["project:" + id]);

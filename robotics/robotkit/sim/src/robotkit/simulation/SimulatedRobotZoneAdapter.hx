@@ -27,10 +27,6 @@ typedef RobotZoneMechanism = {
  * The zone's own machine and parts lying free (the stock in the vise) never occupy it.
  */
 class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std.Disposable {
-  final simulation:Simulation;
-  final runtime:RobotRuntime;
-  final robotIndex:Int;
-  final margin:Float;
   final world:CollisionWorld;
   final sensors:Array<RobotRuntimeSensorBlueprint>;
   final zones:Array<Int> = [];
@@ -42,13 +38,13 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
   /** What occupied each zone at the last tick: `robot R link L` or `object N`, empty while it is clear. */
   public private(set) var intruders:Array<Array<String>> = [];
 
-  public function new(simulation:Simulation,
-      runtime:RobotRuntime,
+  public function new(final simulation:Simulation,
+      final runtime:RobotRuntime,
       blueprint:RobotRuntimeBlueprint,
-      robotIndex:Int,
+      final robotIndex:Int,
       mechanisms:Array<RobotZoneMechanism>,
       objects:Array<SimObject>,
-      margin:Float,
+      final margin:Float,
       makeWorld:() -> CollisionWorld,
       ?grippers:Array<SimulatedGripperContacts>) {
     if (simulation == null || runtime == null || blueprint == null || robotIndex < 0
@@ -56,32 +52,28 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
       == null) {
       throw "Simulated robot zones need a simulation, runtime, blueprint, robots, scene objects and a margin";
     }
-    this.simulation = simulation;
-    this.runtime = runtime;
-    this.robotIndex = robotIndex;
-    this.margin = margin;
     // Keep the shared list: the cell installs its tool observers after zones.
     this.grippers = grippers ?? [];
     world = makeWorld();
     sensors = [for (sensor in blueprint.externalSensorLayout()) if (sensor.kind == "zone_input") sensor];
     for (sensor in sensors) {
-      var boxes = sensor.zoneBoxes;
+      final boxes = sensor.zoneBoxes;
       if (sensor.link < 0 || sensor.link >= blueprint.linkCount || boxes == null
         || boxes.length == 0 || boxes.length % 6 != 0) {
         throw 'Robot zone "${sensor.id}" has an invalid mount or boxes';
       }
       // One body per zone: its field is the union of its boxes.
-      var zone = world.addBody(0);
+      final zone = world.addBody(0);
       for (box in 0...(boxes.length / 6).toInt()) {
         world.add(zone,
-          new Transform3(boxes.get(6 * box), boxes.get(6 * box + 1), boxes.get(6 * box + 2), 0, 0, 0, 1),
+          Transform3(boxes.get(6 * box), boxes.get(6 * box + 1), boxes.get(6 * box + 2), 0, 0, 0, 1),
           CollisionGeometry.Box(boxes.get(6 * box + 3), boxes.get(6 * box + 4), boxes.get(6 * box + 5)));
       }
       zones.push(zone);
     }
     for (mechanism in mechanisms) {
       if (mechanism.robotIndex == robotIndex) throw "A robot zone does not watch its own machine";
-      var bodies = new Map<Int, Int>();
+      final bodies = Map<Int, Int>();
       for (hull in mechanism.shapes) {
         var body = bodies.get(hull.link);
         if (body == null) {
@@ -98,13 +90,13 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
       }
     }
     for (object in objects) {
-      var points = object.shape.convexVertices();
-      var body = world.addBody(2);
+      final points = object.shape.convexVertices();
+      final body = world.addBody(2);
       if (points.length > 0) {
         world.add(body, Transform3.identity(), CollisionGeometry.Convex(points.copy()));
       }
       else {
-        var half = object.shape.boundingHalfExtents();
+        final half = object.shape.boundingHalfExtents();
         if (half == null) throw "A robot zone needs finite geometry for every part a robot may carry";
         world.add(body, Transform3.identity(), CollisionGeometry.Box(half.x, half.y, half.z));
       }
@@ -112,7 +104,7 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
       carried.push(false);
     }
     // Only a zone and what may enter it are compared; a free part never occupies a zone.
-    var watched = [for (link in links) link.body].concat([for (entry in this.objects) entry.body]);
+    final watched = [for (link in links) link.body].concat([for (entry in this.objects) entry.body]);
     for (i in 0...watched.length) {
       for (j in i + 1...watched.length) {
         world.setBodyRule(watched[i],
@@ -143,16 +135,16 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
     if (sensors.length == 0) return;
     sequence = Int64.add(sequence, Int64.ofInt(1));
     for (index in 0...sensors.length) {
-      var sensor = sensors[index];
-      var link = simulation.linkPose(robotIndex, sensor.link);
-      var parent = new Transform3(link.position[0],
+      final sensor = sensors[index];
+      final link = simulation.linkPose(robotIndex, sensor.link);
+      final parent = Transform3(link.position[0],
         link.position[1],
         link.position[2],
         link.rotation[0],
         link.rotation[1],
         link.rotation[2],
         link.rotation[3]);
-      var mount = parent.compose(new Transform3(sensor.position.get(0),
+      final mount = parent.compose(Transform3(sensor.position.get(0),
         sensor.position.get(1),
         sensor.position.get(2),
         sensor.rotation.get(0),
@@ -162,9 +154,9 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
       world.setBodyPose(zones[index], mount);
     }
     for (link in links) {
-      var pose = simulation.linkPose(link.robotIndex, link.link);
+      final pose = simulation.linkPose(link.robotIndex, link.link);
       world.setBodyPose(link.body,
-        new Transform3(pose.position[0],
+        Transform3(pose.position[0],
         pose.position[1],
         pose.position[2],
         pose.rotation[0],
@@ -172,8 +164,9 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
         pose.rotation[2],
         pose.rotation[3]));
     }
-    var contactHeld:Array<Int> = [];
-    var sampled:Array<RobotRuntime> = [], images:Array<Array<RobotContact>> = [];
+    final contactHeld:Array<Int> = [];
+    final sampled:Array<RobotRuntime> = [];
+    final images:Array<Array<RobotContact>> = [];
     for (gripper in grippers) {
       if (gripper.runtime != runtime) {
         var at = sampled.indexOf(gripper.runtime);
@@ -188,8 +181,8 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
       }
     }
     for (index in 0...objects.length) {
-      var entry = objects[index];
-      var carrier = simulation.objectCarrier(entry.object);
+      final entry = objects[index];
+      final carrier = simulation.objectCarrier(entry.object);
       var held = contactHeld.contains(entry.object.handle.rawValue);
       for (link in links) {
         if (link.carrier == carrier) held = true;
@@ -204,18 +197,18 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
         }
       }
       if (held) {
-        var pose = simulation.objectPose(entry.object);
-        world.setBodyPose(entry.body, new Transform3(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw));
+        final pose = simulation.objectPose(entry.object);
+        world.setBodyPose(entry.body, Transform3(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw));
       }
     }
-    var occupied = [for (_ in zones) false];
-    var found:Array<Array<String>> = [for (_ in zones) []];
+    final occupied = [for (_ in zones) false];
+    final found:Array<Array<String>> = [for (_ in zones) []];
     for (pair in world.colliding(margin)) {
       for (index in 0...zones.length) {
         if (pair.bodyA == zones[index]
           || pair.bodyB == zones[index]) {
           occupied[index] = true;
-          var other = pair.bodyA == zones[index] ? pair.bodyB : pair.bodyA;
+          final other = pair.bodyA == zones[index] ? pair.bodyB : pair.bodyA;
           for (link in links) {
             if (link.body == other) found[index].push('robot ${link.robotIndex} link ${link.link}');
           }

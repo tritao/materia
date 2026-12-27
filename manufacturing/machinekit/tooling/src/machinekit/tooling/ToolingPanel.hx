@@ -15,12 +15,12 @@ import materia.tooling.panel.PanelPlan.PanelOperationKind;
 
 /** Rebuildable exact panel; material is an explicit CAD/BOM material selection. */
 class ToolingPanel extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   final panelPlan:PanelPlan;
   static function parameters():Array<machinekit.component.ComponentParameter> return [P.text("plan",
     PanelCodec.encode(PanelJoints.blank("panel", 100, 100, PanelJoints.stock())))];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.tooling.panel", parameters(), v -> new ToolingPanel(v), false,
+    return recipe.get(() -> ComponentType("machinekit.tooling.panel", parameters(), v -> ToolingPanel(v), false,
       true)
       .numbered(v -> 'TOOL-PANEL-${PanelCodec.decode(v.token("plan")).id.toUpperCase()}'
       + (v.token("material") == "birch plywood"
@@ -28,11 +28,12 @@ class ToolingPanel extends MachineComponent {
       .procured(_ -> Make("CNC routing")));
   }
   public static function fromPlan(plan:PanelPlan,
-      material:String = "birch plywood"):ToolingPanel return new ToolingPanel(new ComponentValues().setToken("plan",
+      material:String = "birch plywood"):ToolingPanel return ToolingPanel(ComponentValues().setToken("plan",
     PanelCodec.encode(plan)).setToken("material",
     material));
   public function new(?input:ComponentValues) {
-    final v = P.resolve(parameters(), input), p = PanelCodec.decode(v.token("plan"));
+    final v = P.resolve(parameters(), input);
+    final p = PanelCodec.decode(v.token("plan"));
     v.setToken("plan", PanelCodec.encode(p));
     final fp = PanelCodec.fingerprint(p);
     super(machinekit.component.PartNumbers.bounded("PANEL-" + p.id + "-"
@@ -46,7 +47,8 @@ class ToolingPanel extends MachineComponent {
     addConnector("top", Mount, F.axial(0, 0, p.stock.measuredThickness));
     for (op in p.operations) {
       if (op.kind != OutsideProfile) {
-        final b = CastingProfileGeometry.bounds(op.contour), positive = op.side == MachiningSide.PositiveZ;
+        final b = CastingProfileGeometry.bounds(op.contour);
+        final positive = op.side == MachiningSide.PositiveZ;
         addConnector("cut-" + op.id,
           Mount,
           F.alongY(b.x + b.width / 2,
@@ -63,9 +65,11 @@ class ToolingPanel extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    final t = panelPlan.stock.measuredThickness, outer = panelPlan.operations.filter(o -> o.kind == OutsideProfile)[0];
+    final t = panelPlan.stock.measuredThickness;
+    final outer = panelPlan.operations.filter(o -> o.kind == OutsideProfile)[0];
     final body = b.label(PanelCad.recordPrism(b, outer, 0, t), "Panel");
-    final tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     for (op in panelPlan.operations) {
       if (op.kind != OutsideProfile) {
         final z0 = op.through ? -1e-5 : (op.side == MachiningSide.PositiveZ ? t - op.depth : -1e-5);

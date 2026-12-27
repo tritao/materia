@@ -2,12 +2,10 @@ package stockkit;
 
 /** What one `Stock.cut` call did, move by move. */
 class CutReport {
-  public final moves:Array<MoveOutcome>;
   /** Native changes across every sampled axis, including X/Y-only surfaces. */
   public final changedRays:Int64;
 
-  public function new(moves:Array<MoveOutcome>, ?changedRays:Int64) {
-    this.moves = moves;
+  public function new(public final moves:Array<MoveOutcome>, ?changedRays:Int64) {
     this.changedRays = changedRays ?? std.Int64.ofInt(0);
   }
 
@@ -31,7 +29,7 @@ class CutReport {
 
   /** Totals per source operation, in order of first appearance. */
   public function byOperation():Array<OperationTotals> {
-    var totals:Array<OperationTotals> = [];
+    final totals:Array<OperationTotals> = [];
     for (outcome in moves) {
       var entry:Null<OperationTotals> = null;
       for (candidate in totals) {
@@ -42,7 +40,7 @@ class CutReport {
         }
       }
       if (entry == null) {
-        entry = new OperationTotals(outcome.move);
+        entry = OperationTotals(outcome.move);
         totals.push(entry);
       }
       entry.add(outcome);

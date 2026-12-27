@@ -28,7 +28,6 @@ typedef RouterAtcRunResult = {
  * timed pneumatic feedback, native Ruckig axis profiles and a latched probe.
  */
 class SheetRouterAtcSimulation {
-  public final atc:SheetRouterAtc;
   public private(set) var now:Float;
   public private(set) var q:Array<Float> = [0, 0, 0];
   public private(set) var nativeChecks:Int = 0;
@@ -37,9 +36,6 @@ class SheetRouterAtcSimulation {
   public private(set) var nativeMotionS:Float = 0;
   public private(set) var completedMoves:Int = 0;
   public private(set) var maximumGeometrySpacingMm:Float = 0;
-  final sampler:String;
-  final useNative:Bool;
-  final injected:String;
   final assembly:Null<SheetRouterAtcAssembly>;
   final state:Null<AssemblyState>;
   final clearance:Null<GantryClearanceChecks>;
@@ -64,20 +60,16 @@ class SheetRouterAtcSimulation {
   var lastShoe:Float = Math.NaN;
   var lastOwner:Int = -1;
   var geometryStepMm:Float = 50;
-  final pocketCoordinates:Map<Int, Array<Float>> = new Map();
+  final pocketCoordinates:Map<Int, Array<Float>> = Map();
 
-  public function new(atc:SheetRouterAtc,
-      sampler:String,
-      useNative:Bool = true,
-      injected:String = "",
+  public function new(public final atc:SheetRouterAtc,
+      final sampler:String,
+      final useNative:Bool = true,
+      final injected:String = "",
       startS:Float = 0,
       ?assembly:SheetRouterAtcAssembly,
       ?state:AssemblyState,
       ?clearance:GantryClearanceChecks) {
-    this.atc = atc;
-    this.sampler = sampler;
-    this.useNative = useNative;
-    this.injected = injected;
     this.now = startS;
     this.assembly = assembly;
     this.state = state;
@@ -96,17 +88,18 @@ class SheetRouterAtcSimulation {
     == 3 ? 0.003 : number == 1 ? -0.004 : 0);
   function root(number:Int, loaded:Int):Array<Float> {
     if (number == loaded) return q;
-    var coords = pocketCoordinates.get(number);
+    final coords = pocketCoordinates.get(number);
     if (coords == null) throw 'Missing pocket coordinates for T$number';
     return coords;
   }
   function signals():RouterAtcSignals {
-    var occupied = [for (_ in 0...atc.pocketOwner.length) false], present = false;
+    final occupied = [for (_ in 0...atc.pocketOwner.length) false];
+    var present = false;
     for (t in atc.tools) {
       if (injected == "missing_tool" && t.number == 3) continue;
-      var here = root(t.number, atc.loaded);
+      final here = root(t.number, atc.loaded);
       for (p in atc.tools) {
-        var coords = pocketCoordinates.get(p.number);
+        final coords = pocketCoordinates.get(p.number);
         if (coords != null && distance(here, coords) < 0.1) occupied[p.pocket - 1] = true;
       }
       if (distance(here, q) < 0.1) present = true;
@@ -114,11 +107,11 @@ class SheetRouterAtcSimulation {
     if (injected == "occupied_return_pocket") occupied[atc.tool(1).pocket - 1] = true;
     var clamped = !atc.release && now - releaseChanged >= 0.15;
     if (injected == "clamp_timeout" && atc.loaded == 0) clamped = false;
-    var stopped = now - startS >= 0.5;
+    final stopped = now - startS >= 0.5;
     var triggered = false;
     if (atc.loaded != 0) {
-      var end = atc.probeTarget(atc.loaded),
-        edge = end[2] - 1 - (truthLength(atc.loaded) - atc.tool(atc.loaded).nominalGaugeTipMm);
+      final end = atc.probeTarget(atc.loaded);
+      final edge = end[2] - 1 - (truthLength(atc.loaded) - atc.tool(atc.loaded).nominalGaugeTipMm);
       triggered = Math.abs(q[0] - end[0]) < 0.1 && Math.abs(q[1] - end[1]) < 0.1 && q[2] >= edge - 1e-8;
     }
     if (injected == "setter_stuck") triggered = true;
@@ -157,7 +150,7 @@ class SheetRouterAtcSimulation {
         motionRecorded = false;
         geometryStepMm = feed < 50 ? 5 : Math.abs(target[2] - q[2]) > 1e-8 ? 10 : 50;
         if (useNative) {
-          motion = new SheetRouterAtcTiming(q, target, feed, sampler);
+          motion = SheetRouterAtcTiming(q, target, feed, sampler);
           estimatedMotionS += motion.estimatedS;
         } else {
           q = target.copy();
@@ -171,10 +164,10 @@ class SheetRouterAtcSimulation {
         instantDone = false;
         motionStart = now;
         motionRecorded = false;
-        var target = atc.probeTarget(number);
+        final target = atc.probeTarget(number);
         if (useNative) {
-          motion = new SheetRouterAtcTiming(q, target, 1, sampler);
-          var stop = 1 / Math.sqrt(20000);
+          motion = SheetRouterAtcTiming(q, target, 1, sampler);
+          final stop = 1 / Math.sqrt(20000);
           estimatedMotionS += SheetRouterAtcTiming.estimate(5 + stop, 1);
         } else {
           q = target.copy();
@@ -194,10 +187,10 @@ class SheetRouterAtcSimulation {
   function move(dt:Float):Void {
     var active = motion;
     if (active == null) return;
-    var before = q.copy();
+    final before = q.copy();
     q = active.at(now - motionStart).copy();
     if (measuring != 0 && !probeLatched && injected != "setter_no_trigger") {
-      var edge = atc.probeTarget(measuring);
+      final edge = atc.probeTarget(measuring);
       edge[2] -= 1 + truthLength(measuring) - atc.tool(measuring).nominalGaugeTipMm;
       if (before[2] < edge[2] && q[2] >= edge[2]) {
         latchedAt = now - dt + dt * (edge[2] - before[2]) / (q[2] - before[2]);
@@ -205,9 +198,10 @@ class SheetRouterAtcSimulation {
         latchedGaugeZ = atc.machine.gaugeZero.z - edge[2];
         probeLatched = true;
         nativeMotionS += latchedAt - motionStart;
-        var stop = 1 / Math.sqrt(20000), end = edge.copy();
+        final stop = 1 / Math.sqrt(20000);
+        final end = edge.copy();
         end[2] += stop;
-        active = new SheetRouterAtcTiming(edge, end, 1, sampler, 1);
+        active = SheetRouterAtcTiming(edge, end, 1, sampler, 1);
         motion = active;
         motionStart = latchedAt;
         motionRecorded = false;
@@ -223,7 +217,7 @@ class SheetRouterAtcSimulation {
   }
   function checkGeometry(force:Bool = false):Void {
     if (assembly == null || state == null || clearance == null) return;
-    var step = measuring != 0 ? 1.0 : geometryStepMm;
+    final step = measuring != 0 ? 1.0 : geometryStepMm;
     if (!force && Math.isFinite(lastQ[0]) && distance(lastQ, q) < step
       && Math.abs(lastCover - cover) < 50 && Math.abs(lastShoe - shoe) < 10 && lastOwner == atc.loaded) {
       return;
@@ -253,25 +247,26 @@ class SheetRouterAtcSimulation {
   }
   public function run(number:Int):RouterAtcRunResult {
     startS = now;
-    var initialShoe = shoe;
+    final initialShoe = shoe;
     checkGeometry(true);
     atc.request(number, now, signals(), q);
-    var dt = 0.01;
+    final dt = 0.01;
     while (!atc.complete && atc.fault == null && now - startS < 120) {
       prepareMotion();
-      var oldLoaded = atc.loaded;
+      final oldLoaded = atc.loaded;
       now += dt;
-      var desiredCover = atc.coverClose ? atc.machine.rack.n("coverStroke") : 0;
+      final desiredCover = atc.coverClose ? atc.machine.rack.n("coverStroke") : 0;
       if (injected != "cover_timeout") cover += Math.max(-200 * dt, Math.min(200 * dt, desiredCover - cover));
-      var desiredShoe = atc.shoeRaise ? 0 : atc.machine.shoe.n("liftStroke");
+      final desiredShoe = atc.shoeRaise ? 0 : atc.machine.shoe.n("liftStroke");
       shoe += Math.max(-200 * dt, Math.min(200 * dt, desiredShoe - shoe));
       if (releaseState != atc.release) {
         releaseState = atc.release;
         releaseChanged = now;
       }
-      var wasDone = instantDone, wasLatched = probeLatched;
+      final wasDone = instantDone;
+      final wasLatched = probeLatched;
       move(dt);
-      var observation = signals();
+      final observation = signals();
       atc.tick(now, observation);
       if (oldLoaded != atc.loaded) {
         for (t in atc.tools) {
@@ -288,8 +283,9 @@ class SheetRouterAtcSimulation {
     }
     if (now - startS >= 120) throw 'ATC simulation did not terminate: ' + atc.action;
     checkGeometry(true);
-    var estimate = estimatedMotionS + 0.5 + initialShoe / 200 + 2 * atc.machine.rack.n("coverStroke") / 200 + 0.3;
-    var elapsed = now - startS, error = estimate > 0 ? Math.abs(elapsed - estimate) / estimate : 0;
+    final estimate = estimatedMotionS + 0.5 + initialShoe / 200 + 2 * atc.machine.rack.n("coverStroke") / 200 + 0.3;
+    final elapsed = now - startS;
+    final error = estimate > 0 ? Math.abs(elapsed - estimate) / estimate : 0;
     if (useNative && atc.complete && error > 0.1) throw 'ATC change-time estimate exceeds 10%: $estimate / $elapsed';
     return {
       tool: number,

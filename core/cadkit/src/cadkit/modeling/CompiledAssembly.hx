@@ -32,7 +32,7 @@ class CompiledAssembly {
   /** Snapshot caller-owned editable data; later edits cannot affect this model. */
   public static function snapshot(source:AssemblyDefinition):CompiledAssembly {
     AssemblyDefinitionCodec.validate(source);
-    return new CompiledAssembly(AssemblyDefinitionFlattener.flatten(source));
+    return CompiledAssembly(AssemblyDefinitionFlattener.flatten(source));
   }
 
   /** Transfer an exclusively owned definition, such as a freshly decoded artifact. The caller must stop editing it. */
@@ -50,6 +50,6 @@ class CompiledAssembly {
 
   static function compileView(source:AssemblyDefinition):CompiledAssembly {
     AssemblyDefinitionCodec.validate(source);
-    return new CompiledAssembly(AssemblyDefinitionFlattener.flattenView(source));
+    return CompiledAssembly(AssemblyDefinitionFlattener.flattenView(source));
   }
 }

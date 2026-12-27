@@ -5,12 +5,11 @@ package processkit.session;
  * it back with its type, so providers share what they built without naming each other.
  */
 class SessionKey<T> {
-  public final name:String;
   final pack:(escaping value:T) -> Any;
   final unpack:(Any) -> Null<T>;
 
-  public function new(name:String, escaping unpack:(Any) -> Null<T>, escaping ?pack:(escaping value:T) -> Any) {
-    this.name = name;
+  public function new(public final name:String, escaping unpack:(Any) -> Null<T>,
+      escaping ?pack:(escaping value:T) -> Any) {
     this.unpack = unpack;
     this.pack = pack ?? (value -> value);
   }

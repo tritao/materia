@@ -10,7 +10,7 @@ import projectkit.scene.HxonFileWatcher;
  */
 class ProjectExternalReloadController {
   public static function startFileWatch(session:ProjectDocumentSession, ?onWake:() -> Void):Bool {
-    if (session.fileWatcher == null) session.fileWatcher = new HxonFileWatcher(onWake);
+    if (session.fileWatcher == null) session.fileWatcher = HxonFileWatcher(onWake);
     return session.fileWatcher.watch(watchedHxonDirectories(session));
   }
 

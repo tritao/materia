@@ -26,13 +26,13 @@ typedef ThermistorSpec = {
 
 /** An NTC temperature sensor. Rows are assumed values for the common 100k, beta 3950 part. */
 class Thermistor extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<ThermistorSpec>>();
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final table = machinekit.cache.Once<Catalog<ThermistorSpec>>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static inline final KELVIN:Float = 273.15;
   public final spec:ThermistorSpec;
 
   public static function catalog():Catalog<ThermistorSpec> {
-    return table.get(() -> new Catalog("thermistor",
+    return table.get(() -> Catalog("thermistor",
       s -> s.designation,
       [{
         designation: "NTC-100K-B3950",
@@ -53,7 +53,7 @@ class Thermistor extends MachineComponent {
   }
 
   public function new(designation:String = "NTC-100K-B3950") {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(designation,
       'NTC thermistor, ${Math.round(row.ohmsAt25 / 1000)}k beta ${Math.round(row.beta)}',
       "plastic");
@@ -78,11 +78,11 @@ class Thermistor extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.printing.thermistor",
+    return recipe.get(() -> ComponentType("machinekit.printing.thermistor",
       [ComponentRecipeSupport.catalog("designation", catalog(), "NTC-100K-B3950")],
-      v -> new Thermistor(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
+      v -> Thermistor(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
       null)).requiring(v -> {
-        var row = catalog().get(v.token("designation"));
+        final row = catalog().get(v.token("designation"));
         return [
           machinekit.component.Procurement.ProcurementCodec.requirement("resistanceAt25C", "ohm", null, null,
             row.ohmsAt25),
@@ -92,7 +92,7 @@ class Thermistor extends MachineComponent {
       }));
   }
   override public function componentType():Null<ComponentType> return isExactly(Thermistor) ? recipeType() : null;
-  override public function values():ComponentValues return new ComponentValues().setToken("designation",
+  override public function values():ComponentValues return ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;

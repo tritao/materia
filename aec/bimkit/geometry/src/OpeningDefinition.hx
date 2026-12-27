@@ -99,14 +99,14 @@ class OpeningDefinition {
     };
 
     final transaction = document.hasActiveTransaction() ? null : document.beginTransaction();
-    final graph = new Document(null, false);
+    final graph = Document(null, false);
     try {
       final inputs:Array<DefinitionInput> = [];
-      final bindings = new Map<String, String>();
+      final bindings = Map<String, String>();
       function addInput(key:String, value:Float):Void {
         graph.defineTypedParameter(key, value, QuantityKind.Length, "mm");
         bindings.set(key, key);
-        inputs.push(new DefinitionInput(key, ParameterKind.Length, "mm", value));
+        inputs.push(DefinitionInput(key, ParameterKind.Length, "mm", value));
       }
       addInput("width", width);
       addInput("height", height);
@@ -135,7 +135,7 @@ class OpeningDefinition {
         graph.parameter("cutDepth").bind(lintelBox.y);
         final lintelSeat = graph.add(PlaceFeature.offset(lintelBox, -lintelBearing, -1.0, height));
         graph.parameter("height").bind(lintelSeat.z);
-        opening = graph.add(new BooleanFeature(opening, lintelSeat, BooleanOperation.Fuse));
+        opening = graph.add(BooleanFeature(opening, lintelSeat, BooleanOperation.Fuse));
       }
 
       final bodyOut = switch buildFeatureGraphBody(graph, blueprint.componentId, features) {
@@ -146,12 +146,12 @@ class OpeningDefinition {
           return Err(msg);
       };
 
-      final outputs = new Map<String, Int>();
+      final outputs = Map<String, Int>();
       outputs.set("body", bodyOut.feature.id.toInt());
       outputs.set("opening", opening.id.toInt());
       final definition = document.createSubgraphDefinition(name, graph, inputs, [
-        new DefinitionOutput("body", DefinitionOutput.Geometry),
-        new DefinitionOutput("opening", DefinitionOutput.Tool)
+        DefinitionOutput("body", DefinitionOutput.Geometry),
+        DefinitionOutput("opening", DefinitionOutput.Tool)
       ], bindings, outputs);
       definition.setProperty(TypedProperty.token("bim.class", door ? BimSchema.DoorType : BimSchema.WindowType,
         BimSchema.DefinitionClass));
@@ -216,7 +216,7 @@ class OpeningDefinition {
         infillCount:Int
       }, String> {
     if (features.length == 0) return Err('Opening blueprint "$componentId" has no features');
-    final byId = new Map<String, Feature>();
+    final byId = Map<String, Feature>();
     final unconsumed:Array<Feature> = [];
     final unconsumedLabels:Array<String> = [];
     var lastSolid:Null<Feature> = null;
@@ -245,7 +245,7 @@ class OpeningDefinition {
             BlockFeature.CENTRE,
             BlockFeature.MIN
           ];
-          final base = graph.add(new BlockFeature(sx, sy, sz, align));
+          final base = graph.add(BlockFeature(sx, sy, sz, align));
           final ox = readBpLength(fields, ["ox", "origin_x", "cx"]) ?? 0.0;
           final oy = readBpLength(fields, ["oy", "origin_y", "cy"]) ?? 0.0;
           final oz = readBpLength(fields, ["oz", "origin_z", "cz", "zMin"]) ?? 0.0;
@@ -264,7 +264,7 @@ class OpeningDefinition {
           final ox = readBpLength(fields, ["x", "ox", "origin_x"]) ?? 0.0;
           final oy = readBpLength(fields, ["y", "oy", "origin_y"]) ?? 0.0;
           final oz = readBpLength(fields, ["z", "oz", "origin_z"]) ?? 0.0;
-          graph.add(new CylinderAlongFeature(new Vector(ox, oy, oz), Vector.Z(), radius, fromVal, toVal));
+          graph.add(CylinderAlongFeature(Vector(ox, oy, oz), Vector.Z(), radius, fromVal, toVal));
 
         case "cut", "fuse", "add", "union", "common", "intersect", "boolean":
           final opName = kind == "boolean" ? (readBpText(fields, "operation") ?? "fuse") : kind;
@@ -290,7 +290,7 @@ class OpeningDefinition {
                 BlockFeature.CENTRE,
                 BlockFeature.MIN
               ];
-              final toolBase = graph.add(new BlockFeature(sx, sy, sz, align));
+              final toolBase = graph.add(BlockFeature(sx, sy, sz, align));
               final ox = readBpLength(fields, ["ox", "origin_x", "cx"]) ?? 0.0;
               final oy = readBpLength(fields, ["oy", "origin_y", "cy"]) ?? 0.0;
               final oz = readBpLength(fields, ["oz", "origin_z", "cz", "zMin"]) ?? 0.0;
@@ -302,7 +302,7 @@ class OpeningDefinition {
           if (second == null) return Err('Opening blueprint "$componentId" boolean "${f.id}" missing tool');
           markConsumed(first);
           markConsumed(second);
-          graph.add(new BooleanFeature(first, second, op));
+          graph.add(BooleanFeature(first, second, op));
 
         case "place", "translate":
           final srcId = readBpText(fields, "source") ?? readBpText(fields, "target");
@@ -340,7 +340,7 @@ class OpeningDefinition {
       }
     }
     final feature:Feature = ordered.length == 1 ? ordered[0]
-      : graph.add(new ToolCollectionFeature(ordered, orderedLabels));
+      : graph.add(ToolCollectionFeature(ordered, orderedLabels));
     return Ok({
       feature: feature,
       casingCount: counts[1],

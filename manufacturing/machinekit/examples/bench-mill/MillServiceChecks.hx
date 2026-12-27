@@ -22,13 +22,16 @@ class MillServiceChecks {
 
   /** A clear sweep must also travel far enough to remove the whole physical shaft. */
   static function verifyZDriveEnd(mill:MachineAssembly):Void {
-    var parts = mill.components(), poses = mill.solvedPoses(), cache = new machinekit.assembly.PosedParts();
-    var screw = parts.filter(row -> row.id == "zAxis/screw")[0].component;
-    var column = parts.filter(row -> row.id == "frame/column/casting")[0].component;
-    var screwPose = poses.get("zAxis/screw"), columnPose = poses.get("frame/column/casting");
+    final parts = mill.components();
+    final poses = mill.solvedPoses();
+    final cache = machinekit.assembly.PosedParts();
+    final screw = parts.filter(row -> row.id == "zAxis/screw")[0].component;
+    final column = parts.filter(row -> row.id == "frame/column/casting")[0].component;
+    final screwPose = poses.get("zAxis/screw");
+    final columnPose = poses.get("frame/column/casting");
     if (screwPose == null || columnPose == null) throw "Missing screw or column pose";
-    var screwBounds = cache.box(screw, screwPose),
-      columnBounds = cache.box(column, columnPose);
+    final screwBounds = cache.box(screw, screwPose);
+    final columnBounds = cache.box(column, columnPose);
     cache.close();
     var found = false;
     for (requirement in mill.designRequirements()) {
@@ -50,9 +53,10 @@ class MillServiceChecks {
   }
 
   public static function main():Void {
-    var reference = new BenchMill(false, false), frame = MillProject.smallFrame();
-    var mill = MillFramePreview.concept(reference, frame);
-    var declared:Array<String> = [];
+    final reference = BenchMill(false, false);
+    final frame = MillProject.smallFrame();
+    final mill = MillFramePreview.concept(reference, frame);
+    final declared:Array<String> = [];
     for (r in mill.designRequirements()) {
       if (r is ServiceRemoval(id, _, _, _, _)) {
         declared.push(id);
@@ -76,8 +80,8 @@ class MillServiceChecks {
 
     // The procedures that do not work as built, added to a copy of the mill. Each is the order a service technician would try; the sweep
     // names the member in the way and the distance travelled.
-    var blocked = MillFramePreview.concept(reference, frame);
-    var motorY = [
+    final blocked = MillFramePreview.concept(reference, frame);
+    final motorY = [
       "xyStage/motorY",
       "xyStage/motorShaftY",
       "xyStage/motorCoverY",
@@ -135,7 +139,7 @@ class MillServiceChecks {
       "spindle/carrierBolt")));
 
     var started = std.time.Clock.unixTime();
-    var clear = AssemblyIntegrity.service(mill);
+    final clear = AssemblyIntegrity.service(mill);
     println('declared removals: ${clear.errors().length} findings in ${Math.round(std.time.Clock.unixTime() - started)} s');
     for (item in clear.errors()) println("  " + item.code + ": " + item.message);
     check(clear.errors().length == 0,
@@ -143,7 +147,7 @@ class MillServiceChecks {
 
     started = std.time.Clock.unixTime();
     // The complete declared audit above already checked every clear route, including the upper drive.
-    var found = AssemblyIntegrity.service(blocked, {serviceProcedures: ["yScrewRear", "zScrewUp", "spindleUp"]});
+    final found = AssemblyIntegrity.service(blocked, {serviceProcedures: ["yScrewRear", "zScrewUp", "spindleUp"]});
     check(found.errors().length == 5, "the three rejected routes retain exactly five findings");
     println('blocked procedures: ${found.errors().length} findings in ${Math.round(std.time.Clock.unixTime() - started)} s');
     for (item in found.errors()) println("  " + item.code + ": " + item.message);

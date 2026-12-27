@@ -42,7 +42,7 @@ class RobotServerCommands {
       case RobotMessageType.Stop:
         if (s.client != null) handleStop(s, s.client, s.sessionId, frame);
       case RobotMessageType.SafetyReset:
-        var value:SafetyReset = RobotProtocol.decodeSafetyReset(frame);
+        final value:SafetyReset = RobotProtocol.decodeSafetyReset(frame);
         if (!remoteOwnsControl(s)
           || !sameRobot(s, value.robotId) || !validSession(s, frame) || !validCommandSequence(s, frame.sequence)) {
           s.sendFault(400, "invalid safety reset session", false);
@@ -66,8 +66,8 @@ class RobotServerCommands {
     if (!s.principals.exists(transport.rawValue)) {
       s.sendTo(transport,
         targetSession,
-        new RobotFrame(RobotMessageType.Fault,
-        MessagePack.encode(new Fault(Int64.ofInt(s.robotId), 401, "authentication required", false)),
+        RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(Fault(Int64.ofInt(s.robotId), 401, "authentication required", false)),
         0,
         null,
         targetSession));
@@ -77,8 +77,8 @@ class RobotServerCommands {
     try value = RobotProtocol.decodeStop(frame) catch (error:Exception) {
       s.sendTo(transport,
         targetSession,
-        new RobotFrame(RobotMessageType.Fault,
-        MessagePack.encode(new Fault(Int64.ofInt(s.robotId), 400, 'invalid stop payload: $error', false)),
+        RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(Fault(Int64.ofInt(s.robotId), 400, 'invalid stop payload: $error', false)),
         0,
         null,
         targetSession));
@@ -87,8 +87,8 @@ class RobotServerCommands {
     if (!sameRobot(s, value.robotId)) {
       s.sendTo(transport,
         targetSession,
-        new RobotFrame(RobotMessageType.Fault,
-        MessagePack.encode(new Fault(Int64.ofInt(s.robotId), 400, "invalid stop robot", false)),
+        RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(Fault(Int64.ofInt(s.robotId), 400, "invalid stop robot", false)),
         0,
         null,
         targetSession));
@@ -99,14 +99,14 @@ class RobotServerCommands {
       // A normal stop never downgrades an already latched emergency stop or fault.
       var alreadyStopped = false;
       if (!value.emergency) {
-        var safety = s.runtime.snapshot().safety;
+        final safety = s.runtime.snapshot().safety;
         alreadyStopped = safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
           || safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT;
       }
       if (!alreadyStopped) {
         s.runtime.submitStop64(nextRuntimeSequence(s), value.emergency);
       }
-      var activeClient = s.client;
+      final activeClient = s.client;
       if (activeClient != null && transport.rawValue == activeClient.rawValue
         && Int64.compare(frame.sequence, s.lastRequestSequence) > 0) {
         s.lastRequestSequence = frame.sequence;
@@ -115,8 +115,8 @@ class RobotServerCommands {
     } catch (error:Exception) {
       s.sendTo(transport,
         targetSession,
-        new RobotFrame(RobotMessageType.Fault,
-        MessagePack.encode(new Fault(Int64.ofInt(s.robotId), 422, 'stop rejected: $error', false)),
+        RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(Fault(Int64.ofInt(s.robotId), 422, 'stop rejected: $error', false)),
         0,
         null,
         targetSession));
@@ -145,8 +145,8 @@ class RobotServerCommands {
       return;
     }
     try {
-      var targets:Array<robotkit.core.JointTarget> = [];
-      var seen = new Map<Int, Bool>();
+      final targets:Array<robotkit.core.JointTarget> = [];
+      final seen = Map<Int, Bool>();
       var hasVelocity = false;
       for (target in value.targets) {
         if (target == null || target.joint < 0
@@ -155,7 +155,7 @@ class RobotServerCommands {
           return;
         }
         seen.set(target.joint, true);
-        var mode = switch target.mode {
+        final mode = switch target.mode {
           case 1:
             robotkit.core.JointTargetMode.Position;
           case 2:
@@ -170,9 +170,9 @@ class RobotServerCommands {
           return;
         }
         if (mode == robotkit.core.JointTargetMode.Velocity) hasVelocity = true;
-        targets.push(new robotkit.core.JointTarget(target.joint, mode, target.target));
+        targets.push(robotkit.core.JointTarget(target.joint, mode, target.target));
       }
-      var expiresAtNs:Null<Int64> = hasVelocity
+      final expiresAtNs:Null<Int64> = hasVelocity
         ? Int64.add(s.runtime.snapshot().sourceTimestampNs, s.velocityTargetExpiryNs)
         : null;
       s.runtime.submitTargets64(targets, nextRuntimeSequence(s), null, expiresAtNs);
@@ -208,7 +208,7 @@ class RobotServerCommands {
       return;
     }
     try {
-      var plan = value.toWorld();
+      final plan = value.toWorld();
       if (plan.startPosition.length != s.blueprint.jointCount) throw "plan joint count does not match robot";
       s.runtime.submitPlan(plan, nextRuntimeSequenceInt(s));
       s.lastRequestSequence = frame.sequence;
@@ -230,7 +230,7 @@ class RobotServerCommands {
       return;
     }
     try {
-      var sequence = nextRuntimeSequenceInt(s);
+      final sequence = nextRuntimeSequenceInt(s);
       switch value.action {
         case 1:
           s.runtime.submitHold(sequence);
@@ -253,7 +253,7 @@ class RobotServerCommands {
   }
 
   static function nextRuntimeSequenceInt(s:RobotServer):Int {
-    var sequence = nextRuntimeSequence(s);
+    final sequence = nextRuntimeSequence(s);
     if (Int64.compare(sequence, Int64.ofInt(0x7fffffff)) > 0) throw "runtime command sequence exhausted";
     return Int64.toInt(sequence);
   }
@@ -263,11 +263,11 @@ class RobotServerCommands {
       || Int64.compare(s.lastLeaseRenewalNs, Int64.ofInt(0)) <= 0) {
       return;
     }
-    var elapsedNs = Int64.sub(NativeKit.nk_time_now_ns(), s.lastLeaseRenewalNs);
-    var timeoutNs = Int64.fromFloat(RobotServer.CONTROL_LEASE_TIMEOUT_MS * 1000000.0);
+    final elapsedNs = Int64.sub(NativeKit.nk_time_now_ns(), s.lastLeaseRenewalNs);
+    final timeoutNs = Int64.fromFloat(RobotServer.CONTROL_LEASE_TIMEOUT_MS * 1000000.0);
     if (Int64.compare(elapsedNs, timeoutNs) < 0) return;
     println('robotd: control lease expired for session ${s.sessionId}');
-    var current = s.client;
+    final current = s.client;
     if (current != null) s.closeClient(current);
     else releaseRemoteOwner(s);
   }

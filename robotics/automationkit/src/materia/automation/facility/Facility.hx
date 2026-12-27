@@ -2,19 +2,15 @@ package materia.automation.facility;
 
 /** Facility topology kept above RobotWorld and RobotKit's live robot model. */
 class Facility {
-  public final id:String;
-  public final name:String;
-  final zonesById = new Map<String, Zone>();
-  final stationsById = new Map<String, Station>();
-  final lanesById = new Map<String, Lane>();
-  final intersectionsById = new Map<String, Intersection>();
-  final racksById = new Map<String, Rack>();
-  final chargersById = new Map<String, Charger>();
+  final zonesById = Map<String, Zone>();
+  final stationsById = Map<String, Station>();
+  final lanesById = Map<String, Lane>();
+  final intersectionsById = Map<String, Intersection>();
+  final racksById = Map<String, Rack>();
+  final chargersById = Map<String, Charger>();
 
-  public function new(id:String, name:String) {
+  public function new(public final id:String, public final name:String) {
     if (id == null || id == "" || name == null || name == "") throw "Facility requires an ID and name";
-    this.id = id;
-    this.name = name;
   }
 
   public function addZone(zone:Zone):Void {
@@ -39,8 +35,8 @@ class Facility {
 
   public function addLane(lane:Lane):Void {
     if (lane == null || lanesById.exists(lane.id)) throw "Facility lane ID is missing or duplicated";
-    var from = stationsById.get(lane.fromStationId);
-    var to = stationsById.get(lane.toStationId);
+    final from = stationsById.get(lane.fromStationId);
+    final to = stationsById.get(lane.toStationId);
     if (from == null || to == null) throw "Lane endpoints must exist in the facility";
     if (from.frameId != to.frameId
       || lane.centerline.frameId != from.frameId) {
@@ -54,13 +50,13 @@ class Facility {
       || intersectionsById.exists(intersection.id)) {
       throw "Facility intersection ID is missing or duplicated";
     }
-    var zone = zonesById.get(intersection.zoneId);
+    final zone = zonesById.get(intersection.zoneId);
     if (zone == null
       || zone.frameId != intersection.frameId) {
       throw "Intersection must reference an existing zone in the same frame";
     }
     for (laneId in intersection.lanes()) {
-      var lane = lanesById.get(laneId);
+      final lane = lanesById.get(laneId);
       if (lane == null || lane.centerline.frameId
         != intersection.frameId) {
         throw 'Intersection references an unknown or mismatched lane "$laneId"';
@@ -83,14 +79,14 @@ class Facility {
 
   function requireStation(station:Station):Void {
     if (station == null || stationsById.exists(station.id)) throw "Facility station ID is missing or duplicated";
-    var zone = zonesById.get(station.zoneId);
+    final zone = zonesById.get(station.zoneId);
     if (zone == null) throw "Station zone must exist in the facility";
     if (zone.frameId != station.frameId) throw "Station and zone frames must match";
     stationsById.set(station.id, station);
   }
 
   static function sortedValues<T>(values:Map<String, T>):Array<T> {
-    var keys = [for (key in values.keys()) key];
+    final keys = [for (key in values.keys()) key];
     std.Comparison.sort(keys);
     return [for (key in keys) values.get(key)];
   }

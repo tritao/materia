@@ -11,13 +11,9 @@ import robotkit.execution.ProcessEventValue;
 class SuctionChannels implements ToolChannels {
   public static inline final KEEPS_ON_STOP:Bool = true;
 
-  public final channel:String;
+  public function new(public final channel:String) {}
 
-  public function new(channel:String) {
-    this.channel = channel;
-  }
-
-  public function declarations():Array<ProcessChannelDeclaration> return [new ProcessChannelDeclaration(channel,
+  public function declarations():Array<ProcessChannelDeclaration> return [ProcessChannelDeclaration(channel,
     ProcessEventValue.Digital(false),
     KEEPS_ON_STOP)];
 }

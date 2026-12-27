@@ -20,30 +20,30 @@ class AssemblyHierarchy {
 
   public function new(source:AssemblyDefinition, objectIds:Array<String>) {
     definition = AssemblyDefinitionFlattener.flattenView(source);
-    var available = [for (id in objectIds) id => true];
+    final available = [for (id in objectIds) id => true];
     for (occurrence in definition.occurrences) {
-      var object = "project:" + occurrence.id;
+      final object = "project:" + occurrence.id;
       if (!available.exists(object)) continue;
       ensureGroup("");
-      var path = occurrence.groupPath ?? (occurrence.includePath == null
+      final path = occurrence.groupPath ?? (occurrence.includePath == null
         ? "" : occurrence.includePath);
       ensureGroup(path);
-      var groupChildren = children.get(key(path));
+      final groupChildren = children.get(key(path));
       groupChildren?.push(object);
       parents.set(object, key(path));
     }
   }
 
   function ensureGroup(path:String):Void {
-    var id = key(path);
+    final id = key(path);
     if (groups.exists(id)) return;
-    var pair = path.splitOnceLast("/");
-    var parentPath = pair?.before ?? "";
+    final pair = path.splitOnceLast("/");
+    final parentPath = pair?.before ?? "";
     if (path != "") ensureGroup(parentPath);
-    var label = path == "" ? definition.id : pair?.after ?? path;
+    final label = path == "" ? definition.id : pair?.after ?? path;
     groups.set(id, {label: AssemblyBodies.displayName(label), path: path});
     children.set(id, []);
-    var parent = path == "" ? "scene" : key(parentPath);
+    final parent = path == "" ? "scene" : key(parentPath);
     parents.set(id, parent);
     var list = children.get(parent);
     if (list == null) {

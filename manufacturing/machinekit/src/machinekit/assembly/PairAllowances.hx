@@ -10,7 +10,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointType;
  */
 class PairAllowances {
   /** Keyed "a|b" both ways. Later rules replace earlier ones for the same pair. */
-  final volumes = new Map<String, Float>();
+  final volumes = Map<String, Float>();
 
   function new() {}
 
@@ -19,7 +19,7 @@ class PairAllowances {
 
   public static function of(flat:FlatAssembly, meshOverlapLimit:Float,
       ?processContacts:Array<{a:String, b:String}>):PairAllowances {
-    final rules = new PairAllowances();
+    final rules = PairAllowances();
     for (joint in flat.definition.joints) {
       if (joint.type == AssemblyJointType.Fixed
         && joint.role == AssemblyJointRole.Tree

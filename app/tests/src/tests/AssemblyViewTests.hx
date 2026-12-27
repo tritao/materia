@@ -18,20 +18,20 @@ import std.expression.Units;
 
 /** The read-only ProjectKit view of a recipe assembly: linked-only, recipe-only and mixed. */
 class AssemblyViewTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function load(source:String, ?lug:String):RecipeDocument {
     final parsed = switch std.document.Document.parse(source) {
       case Ok(value): value;
-      case Err(problem): throw new Exception(problem.describe(source));
+      case Err(problem): throw Exception(problem.describe(source));
     };
     return RecipeDocument.loadRegistered(parsed, lug == null ? null : ["b1" => lug]).unwrap();
   }
 
   /** Every published world frame, rebuilt from definition and state, matches its accepted CAD instance. */
   public static function verify(view:RecipeProjection):Void {
-    final published = view.assembly ?? throw new Exception("Missing assembly view");
-    final state = new AssemblyState(published.definition(), published.state());
+    final published = view.assembly ?? throw Exception("Missing assembly view");
+    final state = AssemblyState(published.definition(), published.state());
     for (entry in published.occurrences()) {
       final id = entry.occurrenceId;
       sameFrame(PlacementFrames.toAssemblyFrame(view.placementPose(id)), state.worldPose(id), id);
@@ -49,21 +49,22 @@ class AssemblyViewTests {
   static function sameFrame(expected:AssemblyFrame, actual:AssemblyFrame, id:String):Void {
     check(Math.abs(expected.x - actual.x) < 1e-5 && Math.abs(expected.y - actual.y) < 1e-5
       && Math.abs(expected.z - actual.z) < 1e-5, "Published translation of #" + id);
-    final a = AssemblyFrames.toRotationMatrix(expected), b = AssemblyFrames.toRotationMatrix(actual);
+    final a = AssemblyFrames.toRotationMatrix(expected);
+    final b = AssemblyFrames.toRotationMatrix(actual);
     for (i in 0...9) check(Math.abs(a[i] - b[i]) < 1e-6, "Published orientation of #" + id);
   }
 
   static function ids(view:RecipeProjection):Array<String> return [for (entry in (view.assembly
-    ?? throw new Exception("Missing view")).occurrences()) entry.occurrenceId];
+    ?? throw Exception("Missing view")).occurrences()) entry.occurrenceId];
 
   static function purchases(view:RecipeProjection):String return [for (line in view.lines())
     line.partNumber + " x" + line.quantity].join(", ");
 
   static function linkedOnly(pair:String, lug:String):Void {
-    final project = new RecipeProject("linked", load(pair, lug));
+    final project = RecipeProject("linked", load(pair, lug));
     defer project.close();
     verify(project.current);
-    final published = project.current.assembly ?? throw new Exception("Missing view");
+    final published = project.current.assembly ?? throw Exception("Missing view");
     final definition = published.definition();
     check(definition.definitions.length == 1 && definition.definitions[0].id == "linked:b1"
       && definition.occurrences.length == 2 && definition.joints.length == 0, "Linked part not shared");
@@ -81,7 +82,7 @@ class AssemblyViewTests {
     published.state().rootPoses.pop();
     published.occurrences().pop();
     final exposed = published.occurrence("c2").source;
-    final authored = project.current.source.document.byId("c2") ?? throw new Exception("Missing source occurrence");
+    final authored = project.current.source.document.byId("c2") ?? throw Exception("Missing source occurrence");
     final label = exposed.labels.pop();
     check(label != null && published.occurrence("c2").source.labels[0] == label
       && authored.labels[0] == label, "View exposed source labels");
@@ -111,7 +112,7 @@ class AssemblyViewTests {
     final coaxial = mated.constrainCylinders(parentPick, childPick).unwrap();
     check(project.apply(mated, Ok(coaxial)).unwrap(), "Concentric mate rejected");
     verify(project.current);
-    final next = project.current.assembly ?? throw new Exception("Missing view");
+    final next = project.current.assembly ?? throw Exception("Missing view");
     final rule = next.occurrence("c1").directed;
     check(rule.length == 1 && rule[0].parent == "c2" && rule[0].orientation && rule[0].axes.length == 2
       && !rule[0].axes.contains(parentPick.axis), "Missing directed concentric record");
@@ -127,7 +128,7 @@ class AssemblyViewTests {
     final missing = RecipeDocument.load(coaxial.binding,
       source.replace(coaxial.coaxialMates()[0].parentFace, "missing")).unwrap();
     switch project.apply(coaxial, Ok(missing)) {
-      case Ok(_): throw new Exception("Accepted a missing face");
+      case Ok(_): throw Exception("Accepted a missing face");
       case Err(reason): check(reason.contains("Missing or ambiguous"), "Wrong face diagnostic: " + reason);
     }
     check(project.current == accepted, "Failed refresh replaced the view");
@@ -139,21 +140,21 @@ class AssemblyViewTests {
       faceMate #f1 { parent = "c1" child = "c2" axis = "z" side = "max" gap = 1mm }
       faceMate #f2 { parent = "c2" child = "c1" axis = "z" side = "max" gap = 1mm }');
     switch RecipeDocument.load(base.binding, cycle) {
-      case Ok(_): throw new Exception("Accepted cyclic drivers");
+      case Ok(_): throw Exception("Accepted cyclic drivers");
       case Err(reason): check(reason.contains("Cycle"), "Wrong cycle diagnostic: " + reason);
     }
 
     // Opposing dependencies on different coordinates are legal. Traversal must stop at the starting path.
     final opposing = cycle.replace('child = "c1" axis = "z"', 'child = "c1" axis = "y"');
-    final loop = new RecipeProject("opposing", load(opposing, lug));
+    final loop = RecipeProject("opposing", load(opposing, lug));
     defer loop.close();
-    final graph = (loop.current.assembly ?? throw new Exception("Missing relations")).relations;
+    final graph = (loop.current.assembly ?? throw Exception("Missing relations")).relations;
     check(graph.downstream("c1").join(",") == "c2" && graph.downstream("c2").join(",") == "c1",
       "Opposing axes repeated the starting occurrence");
     impact(graph, "c1", "c2", "");
 
     var reject = false;
-    final guarded = new RecipeProject("guarded", base, _ -> reject ? Err("Injected publication failure") : Ok());
+    final guarded = RecipeProject("guarded", base, _ -> reject ? Err("Injected publication failure") : Ok());
     defer guarded.close();
     final kept = guarded.current;
     reject = true;
@@ -170,7 +171,7 @@ class AssemblyViewTests {
 
   /** #c2 is mated to #c1 twice, and #c3 depends on #c1 both directly and through #c2. */
   static function impacts(lug:String):Void {
-    final project = new RecipeProject("impact",
+    final project = RecipeProject("impact",
       load('assembly "Impact" {
       version = 1
       linkedPart "Base" #c1 { document = "b1" }
@@ -186,18 +187,18 @@ class AssemblyViewTests {
     }',
       lug));
     defer project.close();
-    final graph = (project.current.assembly ?? throw new Exception("Missing relations")).relations;
+    final graph = (project.current.assembly ?? throw Exception("Missing relations")).relations;
     impact(graph, "c1", "c2,c3", "c4,f9/1,f9/3");
     impact(graph, "c2", "c3,f9/1,f9/3", "c4");
     impact(graph, "f9/1", "", "");
   }
 
   static function recipeOnly(mount:String):Void {
-    final project = new RecipeProject("recipe", load(mount));
+    final project = RecipeProject("recipe", load(mount));
     defer project.close();
     final view = project.current;
     verify(view);
-    final published = view.assembly ?? throw new Exception("Missing view");
+    final published = view.assembly ?? throw Exception("Missing view");
     final definition = published.definition();
     final graph = published.relations;
     check(graph.all.length == 5 && graph.usedBy("c2").length == 4 && graph.dependsOn("c2")[0].id == "d1"
@@ -221,12 +222,12 @@ class AssemblyViewTests {
   faceMate #a9 { parent = "c2" child = "f1" axis = "z" side = "max" gap = 2mm }
   placement #e1 { member = "c1" x = 10mm yaw = 30deg }
 ');
-    final project = new RecipeProject("mixed", load(text, lug));
+    final project = RecipeProject("mixed", load(text, lug));
     defer project.close();
-    final hardware = new RecipeProject("hardware", load(motor));
+    final hardware = RecipeProject("hardware", load(motor));
     defer hardware.close();
     verify(project.current);
-    final published = project.current.assembly ?? throw new Exception("Missing view");
+    final published = project.current.assembly ?? throw Exception("Missing view");
     final definition = published.definition();
     check(definition.occurrences.length == 4 && definition.joints.length == 1
       && definition.definitions.count(entry -> entry.id == "linked:b1") == 1, "Wrong mixed definition");
@@ -244,13 +245,15 @@ class AssemblyViewTests {
     final first = mates[0].range();
     final last = mates[2].range();
     final bytes = text.utf8Bytes();
-    final fStart = bytes.textIndex(first.start), fEnd = bytes.textIndex(first.end);
-    final lStart = bytes.textIndex(last.start), lEnd = bytes.textIndex(last.end);
+    final fStart = bytes.textIndex(first.start);
+    final fEnd = bytes.textIndex(first.end);
+    final lStart = bytes.textIndex(last.start);
+    final lEnd = bytes.textIndex(last.end);
     final reversed = text.slice(text.startIndex(), fStart) + text.slice(lStart, lEnd)
       + text.slice(fEnd, lStart) + text.slice(fStart, fEnd) + text.slice(lEnd);
-    final swapped = new RecipeProject("reordered", load(reversed, lug));
+    final swapped = RecipeProject("reordered", load(reversed, lug));
     defer swapped.close();
-    final other = (swapped.current.assembly ?? throw new Exception("Missing assembly")).relations;
+    final other = (swapped.current.assembly ?? throw Exception("Missing assembly")).relations;
     check(other.all.map(rule -> rule.id).join(",") == graph.all.map(rule -> rule.id).join(",")
       && other.downstream("c1").join(",") == "c2,f1,f2" && purchases(swapped.current) == purchases(project.current),
       "Relations or BOM depended on declaration order");
@@ -260,7 +263,8 @@ class AssemblyViewTests {
           "Reordering moved " + id);
       }
     }
-    final seated = published.occurrence("f1").directed, stacked = published.occurrence("f2").directed;
+    final seated = published.occurrence("f1").directed;
+    final stacked = published.occurrence("f2").directed;
     check(seated.length == 1 && seated[0].parent == "c2" && seated[0].relation == "a9" && stacked.length == 1
       && stacked[0].parent == "f1" && !stacked[0].orientation && stacked[0].axes.join("") == "z",
       "Missing directed face records");
@@ -274,13 +278,13 @@ class AssemblyViewTests {
 
   static function refused(result:Result<RecipeDocument, String>, reason:String):Void {
     switch result {
-      case Ok(_): throw new Exception("Accepted: " + reason);
+      case Ok(_): throw Exception("Accepted: " + reason);
       case Err(message): check(message.contains(reason), 'Expected "$reason" in: $message');
     }
   }
 
   static function suppression(pair:String, lug:String, motor:String):Void {
-    final project = new RecipeProject("suppression", load(pair, lug));
+    final project = RecipeProject("suppression", load(pair, lug));
     defer project.close();
     final base = project.current.source;
     final placed = project.current.placementOrigin("c2");
@@ -294,7 +298,7 @@ class AssemblyViewTests {
       && LinkedPartSuppression.set(hidden, "c2", true).unwrap() == hidden, "Wrong suppressed state");
     check(project.apply(base, Ok(hidden)).unwrap(), "Suppression rejected");
     verify(project.current);
-    final published = project.current.assembly ?? throw new Exception("Missing view");
+    final published = project.current.assembly ?? throw Exception("Missing view");
     check(ids(project.current).join(",") == "c1" && published.partQuantity("b1") == 1
       && project.current.memberOf("recipe:c2") == null, "Suppressed part was projected");
     check(RecipeStructureCopy.of(hidden).unwrap().equivalent(), "Structural copy lost the suppressed part");
@@ -335,9 +339,9 @@ class AssemblyViewTests {
       .isErr(), "Accepted a numeric suppression");
 
     // Generated hardware keeps an assembly publishable, and its purchases, without any linked part.
-    final hardware = new RecipeProject("hardware", load(motor));
+    final hardware = RecipeProject("hardware", load(motor));
     defer hardware.close();
-    final bare = new RecipeProject("bare", load(motor.replace("version = 1\n",
+    final bare = RecipeProject("bare", load(motor.replace("version = 1\n",
       'version = 1\n  linkedPart "Lug" #f1 { document = "b1" suppressed = true }\n'), lug));
     defer bare.close();
     verify(bare.current);
@@ -388,7 +392,7 @@ class AssemblyViewTests {
     function open(source:String, nested:String):Result<RecipeDocument, String>
       return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap(), ["a2" => nested, "b1" => lug]);
     function expect(nested:String, paths:String):Void {
-      final project = new RecipeProject("nested", open(row, nested).unwrap());
+      final project = RecipeProject("nested", open(row, nested).unwrap());
       defer project.close();
       verify(project.current);
       check(ids(project.current).join(",") == paths, "Wrong nested paths: " + ids(project.current).join(","));
@@ -419,7 +423,7 @@ class AssemblyViewTests {
 
   static function partEdits(pair:String, lug:String, motor:String):Void {
     final parts = ["b1" => lug];
-    final project = new RecipeProject("part edits", load(pair, lug));
+    final project = RecipeProject("part edits", load(pair, lug));
     defer project.close();
     final base = project.current.source;
     final added = inserted(base, "Left lug", "b1", parts).unwrap();
@@ -528,10 +532,10 @@ class AssemblyViewTests {
       .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
     std.fs.Files.writeText(directory + "/pair.hxon", pair).unwrap();
     std.fs.Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Linked assembly did not open");
-    final project = session.mechanical ?? throw new Exception("Missing assembly");
+    final project = session.mechanical ?? throw Exception("Missing assembly");
     check(session.mechanicalDocumentId() == "a1", "Wrong manifest document ID");
     final source = project.current.source;
     check(project.apply(source, source.setPlacement("c2", "z", 5)).unwrap(), "Placement edit failed");
@@ -544,13 +548,13 @@ class AssemblyViewTests {
   /** Continue from a saved, open assembly with its part in the active tab. */
   public static function sharedPartEdit(editor:ReferenceEditorApp, assembly:ProjectDocumentSession,
       partSession:ProjectDocumentSession, manifest:String):Void {
-    final mechanical = assembly.mechanical ?? throw new Exception("Missing assembly");
+    final mechanical = assembly.mechanical ?? throw Exception("Missing assembly");
     final expected = ids(mechanical.current);
     final volume = mechanical.current.volume("c1");
-    final part = partSession.scene.part ?? throw new Exception("Missing part");
+    final part = partSession.scene.part ?? throw Exception("Missing part");
     function refreshed(factor:Float):Void {
       editor.documents.save();
-      final current = (assembly.mechanical ?? throw new Exception("Lost assembly")).current;
+      final current = (assembly.mechanical ?? throw Exception("Lost assembly")).current;
       verify(current);
       check(ids(current).join(",") == expected.join(",") && Math.abs(current.volume("c1") - volume * factor) < 0.01
         && Math.abs(current.volume("c2") - current.volume("c1")) < 0.01 && current.lines().length == 0,
@@ -560,10 +564,10 @@ class AssemblyViewTests {
     refreshed(1.5);
     partSession.document.undo();
     refreshed(1);
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen failed");
-    final saved = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
+    final saved = reopened.mechanical ?? throw Exception("Missing reopened assembly");
     verify(saved.current);
     check(ids(saved.current).join(",") == expected.join(","), "Identity changed on reopen");
   }

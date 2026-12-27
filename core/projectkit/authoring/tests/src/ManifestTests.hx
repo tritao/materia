@@ -47,8 +47,8 @@ final fixture = Embed.text("../../../../../manufacturing/machinekit/examples/lin
   final source = '// Workshop study\n' + fixture;
   final original = Document.parse(source).unwrap();
   final variant = original.roots[0].children.find(b -> b.kind == "variant" && b.labels[0] == "hobber-y")
-    ?? throw new Exception("Missing fixture variant");
-  final label = variant.field("label") ?? throw new Exception("Missing fixture label");
+    ?? throw Exception("Missing fixture variant");
+  final label = variant.field("label") ?? throw Exception("Missing fixture label");
   final next = original.edit([{field: label, text: '"Extended"'}]).unwrap();
   final updated = ProjectReader.parseGenerator(next.source).unwrap();
   Expect.equal(next.source, source.replace('"Hobber Y v2 (30 mm)"', '"Extended"'));

@@ -16,9 +16,6 @@ import toolpathkit.tool.ToolLibrary;
     Gear/hob geometry is mm; exported machine-axis coordinates and feeds are metres and m/s.
     The setup is the logical X/Y/Z hobber axes, not a tool-tip Cartesian frame. */
 class HobbingJob {
-  public final spec:GearSpec;
-  public final hob:HobDesign;
-  public final usableHobLength:Float;
   public final rpm:Float;
   public final tableRpm:Float;
   public final axialFeed:Float; // mm/s
@@ -31,9 +28,9 @@ class HobbingJob {
   public final cuttingSeconds:Float;
   final settings:HobbingSettings;
   final faceTop:Float;
-  public function new(spec:GearSpec,
-      hob:HobDesign,
-      usableHobLength:Float,
+  public function new(public final spec:GearSpec,
+      public final hob:HobDesign,
+      public final usableHobLength:Float,
       ?settings:HobbingSettings,
       ?limits:HobbingLimits) {
     if (spec == null || hob == null) throw "Hobbing needs a gear and hob";
@@ -42,8 +39,8 @@ class HobbingJob {
       > 1e-12) {
       throw "Hob and target gear need matching normal module and pressure angle";
     }
-    this.settings = settings?.copy() ?? new HobbingSettings();
-    var s = this.settings;
+    this.settings = settings?.copy() ?? HobbingSettings();
+    final s = this.settings;
     for (v in [
       usableHobLength,
       s.cuttingSpeed,
@@ -64,26 +61,23 @@ class HobbingJob {
       s.stoppedSignal]) {
       if (id == null || id == "") throw "Hobbing needs named axes and measured signals";
     }
-    var ids = [s.xAxis, s.yAxis, s.zAxis, s.tiltJoint, s.hobJoint, s.tableJoint];
+    final ids = [s.xAxis, s.yAxis, s.zAxis, s.tiltJoint, s.hobJoint, s.tableJoint];
     for (i in 0...ids.length) {
       for (j in 0...i) {
         if (ids[i] == ids[j]) throw "Hobbing axes must be distinct";
       }
     }
-    this.spec = spec;
-    this.hob = hob;
-    this.usableHobLength = usableHobLength;
     faceTop = s.faceBottom + spec.faceWidth;
     rpm = LengthUnit.metresToMm(s.cuttingSpeed) / (Math.PI * hob.outsideDiameter);
     tableRpm = rpm * hob.starts / spec.teeth;
     axialFeed = s.feedPerRevolution * tableRpm / 60;
-    var blank = s.blankOuterRadius ?? spec.tipRadius();
+    final blank = s.blankOuterRadius ?? spec.tipRadius();
     if (!Math.isFinite(blank) || blank < spec.tipRadius()) throw "Blank outer radius must cover the target gear";
-    var finish = spec.pitchRadius() + hob.pitchDiameter / 2 + spec.profileShift * spec.module;
+    final finish = spec.pitchRadius() + hob.pitchDiameter / 2 + spec.profileShift * spec.module;
     fullDepth = blank + hob.outsideDiameter / 2 - finish;
     if (fullDepth <= 0 || s.crown >= fullDepth) throw "Hobbing crown must leave positive engagement";
     safeX = blank + hob.outsideDiameter / 2 + s.clearance;
-    var depths = s.depths.length == 0 ? [fullDepth] : s.depths.copy();
+    final depths = s.depths.length == 0 ? [fullDepth] : s.depths.copy();
     if (depths.length > 10000) throw "Too many hobbing passes";
     var previous = 0.0;
     for (depth in depths) {
@@ -99,18 +93,21 @@ class HobbingJob {
     if (nominalPhase < 0) nominalPhase += 2 * Math.PI / spec.teeth;
     var time = 0.0;
     for (i in 0...depths.length) {
-      var shift = s.shifts.length == 0 ? 0.0 : s.shifts[i];
+      final shift = s.shifts.length == 0 ? 0.0 : s.shifts[i];
       if (!Math.isFinite(shift)) throw "Hob shifts must be finite";
-      var distance = blank + hob.outsideDiameter / 2 - depths[i];
-      var engagement = new HobbingEngagement(blank, hob.outsideDiameter / 2, distance, -hob.leadAngle);
+      final distance = blank + hob.outsideDiameter / 2 - depths[i];
+      final engagement = HobbingEngagement(blank, hob.outsideDiameter / 2, distance, -hob.leadAngle);
       if (Math.abs(shift) + engagement.axialHalfSpan > usableHobLength / 2
         - 1e-8) {
         throw 'Hob too short for shift $shift mm on pass ${i+1}: needs half-length ${Math.abs(shift)+engagement.axialHalfSpan} mm';
       }
-      var bottom = s.faceBottom - engagement.overrun - s.clearance, top = faceTop + engagement.overrun + s.clearance;
-      var start = s.climb ? bottom : top, end = s.climb ? top : bottom;
-      var turns = (top - bottom) / s.feedPerRevolution, seconds = turns / tableRpm * 60;
-      passes.push(new HobbingPass(depths[i],
+      final bottom = s.faceBottom - engagement.overrun - s.clearance;
+      final top = faceTop + engagement.overrun + s.clearance;
+      final start = s.climb ? bottom : top;
+      final end = s.climb ? top : bottom;
+      final turns = (top - bottom) / s.feedPerRevolution;
+      final seconds = turns / tableRpm * 60;
+      passes.push(HobbingPass(depths[i],
         shift,
         distance,
         engagement,
@@ -132,11 +129,13 @@ class HobbingJob {
   /** Programmed centre-thickness crown (mm), clamped to zero outside the blank face. */
   public function crownAt(z:Float):Float {
     if (z <= settings.faceBottom || z >= faceTop) return 0;
-    var u = 2 * (z - settings.faceBottom) / spec.faceWidth - 1;
+    final u = 2 * (z - settings.faceBottom) / spec.faceWidth - 1;
     return settings.crown * (1 - u * u);
   }
   function emit():ToolpathProgram {
-    var s = settings, ops:Array<ToolpathOp> = [], span = Provenance.cam(0, "hobbing setup");
+    final s = settings;
+    final ops:Array<ToolpathOp> = [];
+    var span = Provenance.cam(0, "hobbing setup");
     ops.push(WaitSignal(s.readySignal, true, s.signalTimeout, span));
     ops.push(SetSetup("hobber-axes", span));
     // Absolute measured B supplies the electronic gear's phase; it need not be zero. Clear radially before tilt,
@@ -144,30 +143,30 @@ class HobbingJob {
     ops.push(PositionJoint(s.xAxis, LengthUnit.mmToMetres(safeX), span));
     ops.push(PositionJoint(s.tiltJoint, -hob.leadAngle, span));
     ops.push(PositionJoint(s.tableJoint, passes[0].tablePhase, span));
-    ops.push(ElectronicGear(s.tableJoint, [new GearTerm(s.hobJoint, hob.starts / spec.teeth)], span));
+    ops.push(ElectronicGear(s.tableJoint, [GearTerm(s.hobJoint, hob.starts / spec.teeth)], span));
     ops.push(Spindle(Clockwise, rpm, span));
-    var current = new Vec3(LengthUnit.mmToMetres(safeX),
+    var current = Vec3(LengthUnit.mmToMetres(safeX),
       LengthUnit.mmToMetres(passes[0].shift),
       LengthUnit.mmToMetres(passes[0].zStart));
     // Separate radial withdrawal from Y/Z repositioning on every pass.
     for (i in 0...passes.length) {
-      var pass = passes[i];
+      final pass = passes[i];
       span = Provenance.cam(i + 1, 'hob pass ${i+1}');
       ops.push(FeedPerRevolution(s.tableJoint, s.zAxis, 0, span));
       ops.push(PositionJoint(s.xAxis, LengthUnit.mmToMetres(safeX), span));
       ops.push(PositionJoint(s.yAxis, LengthUnit.mmToMetres(pass.shift), span));
       ops.push(PositionJoint(s.zAxis, LengthUnit.mmToMetres(pass.zStart), span));
       ops.push(PositionJoint(s.tableJoint, pass.tablePhase, span));
-      current = new Vec3(LengthUnit.mmToMetres(safeX),
+      current = Vec3(LengthUnit.mmToMetres(safeX),
         LengthUnit.mmToMetres(pass.shift),
         LengthUnit.mmToMetres(pass.zStart));
-      var entry = new Vec3(LengthUnit.mmToMetres(pass.centreDistance), current.y, current.z);
+      final entry = Vec3(LengthUnit.mmToMetres(pass.centreDistance), current.y, current.z);
       ops.push(Move(Cut, Line(current, entry), LengthUnit.mmToMetres(s.infeed), 0, span));
       current = entry;
       ops.push(FeedPerRevolution(s.tableJoint, s.zAxis, LengthUnit.mmToMetres(s.feedPerRevolution), span));
-      var stations = [pass.zStart];
+      final stations = [pass.zStart];
       if (s.crown > 0) {
-        var segments = Math.max(2, Math.ceil(Math.sqrt(2 * s.crown / s.crownChordTolerance))).toInt();
+        final segments = Math.max(2, Math.ceil(Math.sqrt(2 * s.crown / s.crownChordTolerance))).toInt();
         if (segments > 10000) throw "Crown chord tolerance needs too many segments";
         for (j in 0...segments + 1) stations.push(s.faceBottom + spec.faceWidth * j / segments);
       }
@@ -176,16 +175,16 @@ class HobbingJob {
       if (!s.climb) stations.reverse();
       for (z in stations) {
         if (Math.abs(z - LengthUnit.metresToMm(current.z)) < 1e-10) continue;
-        var next = new Vec3(LengthUnit.mmToMetres(pass.centreDistance + crownAt(z)),
+        final next = Vec3(LengthUnit.mmToMetres(pass.centreDistance + crownAt(z)),
           LengthUnit.mmToMetres(pass.shift),
           LengthUnit.mmToMetres(z));
-        var speed = LengthUnit.mmToMetres(axialFeed) * next.distanceTo(current) / Math.abs(next.z - current.z);
+        final speed = LengthUnit.mmToMetres(axialFeed) * next.distanceTo(current) / Math.abs(next.z - current.z);
         ops.push(Move(Cut, Line(current, next), speed,
           s.crown > 0 ? LengthUnit.mmToMetres(s.crownChordTolerance) * 0.5 : 0, span));
         current = next;
       }
       ops.push(FeedPerRevolution(s.tableJoint, s.zAxis, 0, span));
-      var retract = new Vec3(LengthUnit.mmToMetres(safeX), current.y, current.z);
+      final retract = Vec3(LengthUnit.mmToMetres(safeX), current.y, current.z);
       ops.push(Move(Retract, Line(current, retract), LengthUnit.mmToMetres(s.rapidFeed), 0, span));
       current = retract;
     }
@@ -193,8 +192,8 @@ class HobbingJob {
     ops.push(WaitSignal(s.stoppedSignal, true, s.signalTimeout, span));
     // Keep the stopped spindle/table relation: release without rebasing additive C would lose phase.
     ops.push(End(span));
-    var tools = new ToolLibrary();
-    tools.set(new Tool(1, LengthUnit.mmToMetres(usableHobLength), LengthUnit.mmToMetres(hob.outsideDiameter)));
-    return new ToolpathProgram(ops, tools, [new Setup("hobber-axes", new Vec3(0, 0, 0))]);
+    final tools = ToolLibrary();
+    tools.set(Tool(1, LengthUnit.mmToMetres(usableHobLength), LengthUnit.mmToMetres(hob.outsideDiameter)));
+    return ToolpathProgram(ops, tools, [Setup("hobber-axes", Vec3(0, 0, 0))]);
   }
 }

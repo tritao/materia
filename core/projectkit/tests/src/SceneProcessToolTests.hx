@@ -31,7 +31,9 @@ import std.wire.JsonWire;
 class SceneProcessToolTests {
   /** A torch tool carries its welder with it, and names only what the assembly has. */
   public static function torchTool():Void {
-    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96);
+    final normals = Bytes.alloc(96);
+    final indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
@@ -99,7 +101,7 @@ class SceneProcessToolTests {
       throw "torch tool round trip lost the tool";
     }
     final back:materia.project.SceneArtifact.SceneArtifactTorch = restored[0].torch
-      ?? throw new Exception("Missing restored record");
+      ?? throw Exception("Missing restored record");
     check(restored[0].kind == "torch" && restored[0].channel == "tool/torch.arc"
       && restored[0].sensor == "tool/torch.weld"
       && restored[0].contact.connector == "tcp" && back.wireSpeedChannel == "tool/torch.wire_speed"
@@ -145,7 +147,8 @@ class SceneProcessToolTests {
     function bad(tool:SceneArtifactRobotTool, message:String):Void
       rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false, null, false,
         null, false, [tool])), message);
-    final bt = torch(), bw = welder();
+    final bt = torch();
+    final bw = welder();
     bad(withTorchTool(bt, null, null, false, null, null, true), "torch without its welder");
     bad(withTorchTool(bt, null, null, true), "torch without its weld sensor");
     bad(withTorchTool(bt, null, null, false, "nowhere"), "torch whose wire tip is no connector");
@@ -274,7 +277,7 @@ class SceneProcessToolTests {
       throw "weld mission round trip lost the weld";
     }
     final weld:materia.project.SceneArtifact.SceneArtifactWeld = back.steps[0].weld
-      ?? throw new Exception("Missing weld");
+      ?? throw Exception("Missing weld");
     check(weld.frame == "plate" && weld.path.length == 1 && weld.path[0].seam == "plate:f3|upright:f7"
       && weld.path[0].joint == "fillet" && weld.path[0].faces[0].member == "plate" && weld.path[0].faces[1].face == "f7"
       && weld.path[0].kind == "line" && weld.metal == "plate" && weld.path[0].stop.position[0] == 0.18
@@ -347,7 +350,7 @@ class SceneProcessToolTests {
     final trackedBack = trackedMissions == null ? null : trackedMissions[0];
     if (trackedBack == null) throw "Tracked mission was lost";
     final restoredTracked:materia.project.SceneArtifact.SceneArtifactWeld = trackedBack.steps[0].weld
-      ?? throw new Exception("Missing tracked weld");
+      ?? throw Exception("Missing tracked weld");
     check(restoredTracked.trackingSensor == "torch/profiler", "Tracked weld keeps its CAD sensor binding");
     rejects(() -> SceneArtifact.encode(withData(laserData, null, null, null, false, null, null, null, false, null,
       false, [mission(withWeld(tracked, null, null, null, null, null, "missing"))])),
@@ -364,7 +367,7 @@ class SceneProcessToolTests {
     final chainBack = chainMissions == null ? null : chainMissions[0];
     if (chainBack == null) throw "chained weld round trip lost the mission";
     final chained:materia.project.SceneArtifact.SceneArtifactWeld = chainBack.steps[0].weld
-      ?? throw new Exception("Missing chained weld");
+      ?? throw Exception("Missing chained weld");
     check(chained.path.length == 2 && chained.path[1].normals[1][0] == -1.0 && chained.path[1].stop.position[1] == 0.06,
       "a chained weld keeps its segments");
     // A weld without a path is rejected.
@@ -377,7 +380,10 @@ class SceneProcessToolTests {
         + legacy + ']]}]]]}')
         .unwrap();
     }, "a weld without a path");
-    final bw = seam(), bg = bw.path[0], bp = bw.passes[0], bpr = bp.process;
+    final bw = seam();
+    final bg = bw.path[0];
+    final bp = bw.passes[0];
+    final bpr = bp.process;
     function bad(candidateWeld:SceneArtifactWeld, message:String):Void
       rejects(() -> SceneArtifact.encode(withData(baseData, null, null, null, false, null, null, null, false, null,
         false, [mission(candidateWeld)])), message);
@@ -437,7 +443,7 @@ class SceneProcessToolTests {
     final passesBack = passesMissions == null ? null : passesMissions[0];
     if (passesBack == null || passesBack.steps[0].weld == null) throw "multi-pass weld lost";
     final restored:materia.project.SceneArtifact.SceneArtifactWeld = passesBack.steps[0].weld
-      ?? throw new Exception("Missing restored weld");
+      ?? throw Exception("Missing restored weld");
     final cap = restored.passes[1];
     check(restored.passes.length == 2 && cap.name == "cap" && cap.offset[1] == 0.003 && cap.interpassDwell == 0.5
       && cap.weave != null && cap.weave.pattern == "triangle" && cap.weave.cyclesPerMetre == 100,

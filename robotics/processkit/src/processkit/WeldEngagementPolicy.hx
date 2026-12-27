@@ -23,7 +23,7 @@ class WeldEngagementPolicy {
   /** Recovery lights over deposited metal at minimum feed, without another pooling dwell. */
   public static function ignition(parameters:WeldParameters, channels:WelderChannels,
       recovering:Bool = false):Array<MotionOp> {
-    var result:Array<MotionOp> = [
+    final result:Array<MotionOp> = [
       MotionOp.SetOutput(channels.wireSpeed,
         EventValue.Analog(recovering ? WeldArcModel.MIN_WIRE_SPEED : parameters.wireSpeed)),
       MotionOp.SetOutput(channels.arc, EventValue.Digital(true)),
@@ -35,7 +35,7 @@ class WeldEngagementPolicy {
 
   /** Fill the crater with the arc up, then stop wire before the motion owner's burnback lift. */
   public static function crater(parameters:WeldParameters, channels:WelderChannels):Array<MotionOp> {
-    var result:Array<MotionOp> = [];
+    final result:Array<MotionOp> = [];
     if (parameters.craterDwell > 0) {
       result.push(MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(parameters.wireSpeed)));
       result.push(MotionOp.Dwell(parameters.craterDwell));

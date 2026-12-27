@@ -21,10 +21,10 @@ class SpindleHousing extends MachineComponent {
   ]);
   public static inline final CLAMP_FROM = Bt30SpindleData.CLAMP_FROM;
   public static inline final CLAMP_TO = Bt30SpindleData.CLAMP_TO;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(
-      () -> new ComponentType("machinekit.hobbing.spindle-housing", parameters(), v -> new SpindleHousing(v))
+      () -> ComponentType("machinekit.hobbing.spindle-housing", parameters(), v -> SpindleHousing(v))
         .versioned(2).numbered(_ -> Bt30SpindleData.DESIGNATION)
         .procured(_ -> Buy("RobotDigg", "2049 option A",
         "MAS BT30")) // What a replacement cartridge must match: the MAS BT30 taper, the 80 mm housing it clamps in, at least its speed.
@@ -38,7 +38,7 @@ class SpindleHousing extends MachineComponent {
   }
   public static function catalog():machinekit.catalog.Catalog<ComponentValues> return Bt30SpindleData.catalog();
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     v.setToken("source", Bt30SpindleData.SOURCE
       + "; verified: D80, BT30, 6000 rpm, HTD5M, 7008+7006. ASSUMED: axial geometry, registers, mass, runout and belt-load allowance; linked NT30 drawing not used.");
     super(Bt30SpindleData.DESIGNATION, "RobotDigg D80 BT30 belt spindle, 6000 rpm (axial envelope assumed)", "steel",
@@ -48,7 +48,7 @@ class SpindleHousing extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, Bt30SpindleData.GAUGE_Z));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(machinekit.motion.PrecisionErrors.fromValues(v, []));
   }
   override public function carriesJournal():Bool return true;
@@ -59,8 +59,8 @@ class SpindleHousing extends MachineComponent {
     // The annulus stands for the complete bought stationary assembly, not a
     // specified race/shaft design. The fixed/rotating partitions touch at the
     // included bearing interface: an air gap would sever the support graph.
-    var top = Bt30SpindleData.GAUGE_Z;
-    var body = b.unionAll([
+    final top = Bt30SpindleData.GAUGE_Z;
+    final body = b.unionAll([
       b.label(b.cylinderZ(Bt30SpindleData.OUTSIDE / 2, 0, top), "Body"),
       b.label(b.cylinderZ(Bt30SpindleData.FLANGE_DIAMETER / 2, Bt30SpindleData.FLANGE_FROM, top), "Flange")
     ]);

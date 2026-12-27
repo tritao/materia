@@ -12,7 +12,7 @@ import std.test.Expect;
   Expect.equal(AssemblyEdit.users(p, "e2"), 2);
   final edited = AssemblyEdit.edit(p, "e4", "Wool", 180).unwrap();
   Expect.equal(edited.levels[0].slabs[0].thickness, 240);
-  final faces = new Orthographic(edited.building, Cut(false, 5000)).faces.filter(f -> f.id == id);
+  final faces = Orthographic(edited.building, Cut(false, 5000)).faces.filter(f -> f.id == id);
   Expect.equal(faces.length, 3);
   Expect.equal(faces[1].layer?.material ?? "", "Wool");
   Expect.that(faces[0].contains(2500, -230) && faces[1].contains(2500, -100) && faces[2].contains(2500, -5));

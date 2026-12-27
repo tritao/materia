@@ -43,7 +43,7 @@ struct Storey {
 
   public function perimeters():Result<Array<Perimeter>, String> return Perimeter.trace(boundaries);
 
-  public function wallNetwork():WallNetwork return new WallNetwork(walls);
+  public function wallNetwork():WallNetwork return WallNetwork(walls);
 
   public function areaM2():Float {
     var area = 0.0;

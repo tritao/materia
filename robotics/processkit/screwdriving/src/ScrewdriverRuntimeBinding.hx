@@ -11,15 +11,13 @@ import std.Int64;
 class ScrewdriverRuntimeBinding implements processkit.ProcessDevice implements std.Disposable {
   public final owner:ScrewdriverDeviceOwner;
   public final device:ScrewdriverProcessDevice;
-  final runtime:RobotRuntime;
-  final sensor:String;
   final channels:ScrewdriverChannelNames;
   var sequence:Int64 = Int64.ofInt(0);
 
-  public function new(runtime:RobotRuntime,
+  public function new(final runtime:RobotRuntime,
       controller:PolledScrewdriverDevice,
       clock:() -> Float,
-      sensor:String,
+      final sensor:String,
       channels:ScrewdriverChannelNames,
       slot:Int,
       period:Float = 0.005) {
@@ -31,7 +29,7 @@ class ScrewdriverRuntimeBinding implements processkit.ProcessDevice implements s
       "tool_screwdriver")) {
       throw 'Screwdriver sensor "$sensor" is not declared as an external tool sensor';
     }
-    var names = [channels.start, channels.direction, channels.program, channels.vacuum];
+    final names = [channels.start, channels.direction, channels.program, channels.vacuum];
     for (i in 0...names.length) {
       var found = false;
       for (declaration in runtime.channels) {
@@ -51,16 +49,14 @@ class ScrewdriverRuntimeBinding implements processkit.ProcessDevice implements s
         if (names[i] == names[j]) throw "Screwdriver binding needs distinct channels";
       }
     }
-    this.runtime = runtime;
-    this.sensor = sensor;
     this.channels = {
       start: channels.start,
       direction: channels.direction,
       program: channels.program,
       vacuum: channels.vacuum
     };
-    owner = new ScrewdriverDeviceOwner(controller, clock, period, acquired -> publish(acquired));
-    device = new ScrewdriverProcessDevice(owner, owner, this.channels, slot, owner);
+    owner = ScrewdriverDeviceOwner(controller, clock, period, acquired -> publish(acquired));
+    device = ScrewdriverProcessDevice(owner, owner, this.channels, slot, owner);
   }
   public function prepare():Void device.prepare();
   public function ready():Bool return device.ready();
@@ -82,7 +78,7 @@ class ScrewdriverRuntimeBinding implements processkit.ProcessDevice implements s
       throw 'Screwdriver sensor "$sensor" acquisition sequence regressed';
     }
     if (Int64.compare(acquired.sequence, sequence) == 0) return;
-    var ns = acquired.acquiredAt * 1e9;
+    final ns = acquired.acquiredAt * 1e9;
     if (!Math.isFinite(ns) || ns < 0 || ns
       >= 9223372036854775808.0) {
       throw 'Screwdriver sensor "$sensor" acquisition time cannot be represented in nanoseconds';

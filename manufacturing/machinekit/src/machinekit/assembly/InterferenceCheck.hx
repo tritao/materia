@@ -77,7 +77,7 @@ class InterferenceCheck {
    */
   public static function run(solids:Array<InterferenceSolid>, ?allowance:(String, String) -> Null<Float>,
       ?commonVolume:(Part, PartBox, Part, PartBox) -> Float):InterferenceReport {
-    final report = new InterferenceReport();
+    final report = InterferenceReport();
     final measure = commonVolume ?? PosedParts.commonVolume;
     final opened:Array<Null<OpenSolid>> = [];
     function release():Void for (solid in opened) solid?.part?.close();
@@ -107,7 +107,7 @@ class InterferenceCheck {
    */
   public static function movingGroup(moving:Array<BoundedSolid>, stationary:Array<BoundedSolid>,
       ?allowance:(String, String) -> Null<Float>):InterferenceReport {
-    final report = new InterferenceReport();
+    final report = InterferenceReport();
     final solids = moving.concat(stationary);
     final boxes = [for (solid in solids) bound(solid, report)];
     // Moving solids stay open for later pairs; a stationary one is closed after its own.
@@ -130,7 +130,8 @@ class InterferenceCheck {
       var other:Null<OpenSolid> = null;
       var attempted = false;
       for (first in 0...(isMoving ? second : moving.length)) {
-        final a = boxes[first], b = boxes[second];
+        final a = boxes[first];
+        final b = boxes[second];
         if (a == null || b == null) {
           report.unchecked.push({a: solids[first].id, b: solids[second].id, reason: "missing geometry"});
           continue;
@@ -164,9 +165,9 @@ class InterferenceCheck {
 
   /** The box of a borrowed solid. Throws when it holds no solid. */
   public static function boxOf(shape:Shape):PartBox {
-    final part = new Part(shape.cloneShape());
+    final part = Part(shape.cloneShape());
     defer part.close();
-    if (part.isEmpty()) throw new Exception("empty geometry");
+    if (part.isEmpty()) throw Exception("empty geometry");
     return PosedParts.boxOf(part);
   }
 
@@ -191,9 +192,9 @@ class InterferenceCheck {
     var part:Null<Part> = null;
     try {
       // The constructor closes a shape it rejects.
-      final made = new Part(make());
+      final made = Part(make());
       part = made;
-      if (made.isEmpty()) throw new Exception("empty geometry");
+      if (made.isEmpty()) throw Exception("empty geometry");
       return {part: made, box: PosedParts.boxOf(made)};
     } catch (error:Exception) {
       part?.close();
@@ -211,14 +212,14 @@ class InterferenceCheck {
     }
     try {
       final volume = measure(first.part, first.box, second.part, second.box);
-      if (!Math.isFinite(volume) || volume < -VOLUME_TOLERANCE) throw new Exception("invalid volume " + volume);
+      if (!Math.isFinite(volume) || volume < -VOLUME_TOLERANCE) throw Exception("invalid volume " + volume);
       if (volume <= VOLUME_TOLERANCE) {
         report.checkedPairs++;
         return;
       }
       final declared = allowance == null ? null : allowance(a, b);
       if (declared != null && (Math.isNaN(declared) || declared < 0))
-        throw new Exception("Invalid engagement allowance");
+        throw Exception("Invalid engagement allowance");
       final limit = declared == null ? VOLUME_TOLERANCE : Math.max(declared, VOLUME_TOLERANCE);
       final pair = {a: a, b: b, volume: volume, allowance: limit};
       if (volume > limit) report.interfering.push(pair);

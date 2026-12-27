@@ -3,20 +3,14 @@ package processkit.modbus;
 import std.bytes.Bytes;
 /** Modbus TCP MBAP framing; register words are big endian. */
 class ModbusFrame {
-  public final transaction:Int;
-  public final unit:Int;
-  public final pdu:Bytes;
-  public function new(transaction:Int, unit:Int, pdu:Bytes) {
+  public function new(public final transaction:Int, public final unit:Int, public final pdu:Bytes) {
     if (transaction < 0 || transaction > 65535
       || unit < 1 || unit > 247 || pdu == null || pdu.length < 1 || pdu.length > 253) {
       throw "Invalid Modbus TCP frame";
     }
-    this.transaction = transaction;
-    this.unit = unit;
-    this.pdu = pdu;
   }
   public function encode():Bytes {
-    var bytes = Bytes.alloc(7 + pdu.length);
+    final bytes = Bytes.alloc(7 + pdu.length);
     putWord(bytes, 0, transaction);
     putWord(bytes, 2, 0);
     putWord(bytes, 4, pdu.length + 1);
@@ -29,7 +23,7 @@ class ModbusFrame {
       2) != 0 || word(bytes, 4) != bytes.length - 6) {
       throw "Malformed Modbus TCP frame";
     }
-    return new ModbusFrame(word(bytes, 0), bytes.get(6), Bytes.view(bytes, 7, bytes.length - 7));
+    return ModbusFrame(word(bytes, 0), bytes.get(6), Bytes.view(bytes, 7, bytes.length - 7));
   }
   public static function word(bytes:Bytes, offset:Int):Int {
     if (offset < 0 || offset > bytes.length - 2) throw "Truncated Modbus word";
@@ -42,14 +36,14 @@ class ModbusFrame {
   }
   public static function readHolding(address:Int, count:Int):Bytes {
     if (count < 1 || count > 125 || address < 0 || address + count > 65536) throw "Invalid Modbus read range";
-    var pdu = Bytes.alloc(5);
+    final pdu = Bytes.alloc(5);
     pdu.set(0, 3);
     putWord(pdu, 1, address);
     putWord(pdu, 3, count);
     return pdu;
   }
   public static function writeHolding(address:Int, value:Int):Bytes {
-    var pdu = Bytes.alloc(5);
+    final pdu = Bytes.alloc(5);
     pdu.set(0, 6);
     putWord(pdu, 1, address);
     putWord(pdu, 3, value);
@@ -60,7 +54,7 @@ class ModbusFrame {
       || values.length > 123 || address < 0 || address + values.length > 65536) {
       throw "Invalid Modbus write range";
     }
-    var pdu = Bytes.alloc(6 + values.length * 2);
+    final pdu = Bytes.alloc(6 + values.length * 2);
     pdu.set(0, 16);
     putWord(pdu, 1, address);
     putWord(pdu, 3, values.length);

@@ -42,37 +42,37 @@ internal class WallHeadSolid {
       final drop = patches.peak - head.base + 0.5;
       for (face in patches.faces) {
         final points = [for (p in face) wall.vertical
-          ? new Vector(p.y - wall.bottom(), wall.right() - p.x, p.z - elevation)
-          : new Vector(p.x - wall.left(), p.y - wall.bottom(), p.z - elevation)];
+          ? Vector(p.y - wall.bottom(), wall.right() - p.x, p.z - elevation)
+          : Vector(p.x - wall.left(), p.y - wall.bottom(), p.z - elevation)];
         solids.push(Materialize.verticalPanel(cad, points, -drop));
       }
       final joined = solids.length == 1
-        ? solids[0] : track(new cadkit.parametric.features.UnionAllFeature(solids, true));
+        ? solids[0] : track(cadkit.parametric.features.UnionAllFeature(solids, true));
       if (drop < head.base - elevation) return joined;
       final bounds = track(cadkit.parametric.features.BlockFeature.corner(wall.span(), wall.assembly.thickness,
         patches.peak - elevation + 1));
-      return track(new BooleanFeature(joined, bounds, Common));
+      return track(BooleanFeature(joined, bounds, Common));
     }
     function sweep(path:Array<ProfilePoint>, lengthwise:Bool):Feature {
       final reverse = wall.vertical && !lengthwise;
       final span = lengthwise ? wall.span() : wall.assembly.thickness * 1.0;
       // Overlap the body by 0.5 mm so an eave never creates a zero-height end.
       final bottom = head.base - elevation - 0.5;
-      final points = [new Vector(0, bottom), new Vector(span, bottom)];
+      final points = [Vector(0, bottom), Vector(span, bottom)];
       for (i in 0...path.length) {
         final p = path[reverse ? i : path.length - 1 - i];
         final u = p.u - path[0].u;
-        points.push(new Vector(reverse ? span - u : u, p.z - elevation));
+        points.push(Vector(reverse ? span - u : u, p.z - elevation));
       }
       final plane = lengthwise ? Plane.XZ() : Plane.YZ();
-      final polygon = track(new PolygonFeature(points, plane));
-      return track(new ExtrudeFeature(polygon, lengthwise ? 0 : wall.span(),
+      final polygon = track(PolygonFeature(points, plane));
+      return track(ExtrudeFeature(polygon, lengthwise ? 0 : wall.span(),
         lengthwise ? wall.assembly.thickness : 0, 0));
     }
     final length = wall.vertical ? head.y : head.x;
     final depth = wall.vertical ? head.x : head.y;
     if (!depth.exists(p -> p.z != depth[0].z)) return sweep(length, true);
     if (!length.exists(p -> p.z != length[0].z)) return sweep(depth, false);
-    return track(new BooleanFeature(sweep(length, true), sweep(depth, false), Common));
+    return track(BooleanFeature(sweep(length, true), sweep(depth, false), Common));
   }
 }

@@ -11,7 +11,6 @@ import spatialkit.Vec2;
     `cutterTipRadius` (the "root fillet radius" for this form), internally tangent to the concave arc and the
     dedendum line. It is not a generated trochoid; the rack that would cut it is recovered by `ConjugateRack`. */
 class DoubleArcProfile implements ToothProfile {
-  final spec:GearSpec;
   final f:DoubleCircularArc;
   final rp:Float;
   // Root blend: centre, start angle (join on arc 2), sweep to the dedendum line; join and floor points.
@@ -30,21 +29,22 @@ class DoubleArcProfile implements ToothProfile {
   final tipJoinY:Float;
   final tipXJoin:Float;
 
-  public function new(spec:GearSpec, form:DoubleCircularArc) {
-    this.spec = spec;
+  public function new(final spec:GearSpec, form:DoubleCircularArc) {
     f = form;
     rp = spec.pitchRadius();
     // Root blend, circle tangent to the dedendum line (centre y = -hf + rho) and inside circle 2.
     rho = spec.cutterTipRadius;
     rcy = -f.hf + rho;
-    var q = (f.r2 - rho) * (f.r2 - rho) - (rcy - f.o2y) * (rcy - f.o2y);
+    final q = (f.r2 - rho) * (f.r2 - rho) - (rcy - f.o2y) * (rcy - f.o2y);
     if (q < 0)
       throw 'double-circular-arc cutterTipRadius ($rho): the root fillet does not fit inside the concave arc (r2 = ${f.r2}, e2 = ${f.e2}, hf = ${f.hf})';
     rcx = f.o2x - Math.sqrt(q);
-    var ux = (rcx - f.o2x) / (f.r2 - rho), uy = (rcy - f.o2y) / (f.r2 - rho);
-    var jx = f.o2x + f.r2 * ux, jy = f.o2y + f.r2 * uy;
+    final ux = (rcx - f.o2x) / (f.r2 - rho);
+    final uy = (rcy - f.o2y) / (f.r2 - rho);
+    final jx = f.o2x + f.r2 * ux;
+    final jy = f.o2y + f.r2 * uy;
     // Join must lie between D and C on arc 2.
-    var theta = Math.atan2(f.o2y - jy, f.o2x - jx);
+    final theta = Math.atan2(f.o2y - jy, f.o2x - jx);
     if (theta < f.delta - 1e-12)
       throw 'double-circular-arc cutterTipRadius ($rho): the root fillet is tangent to the concave arc above C; use a smaller radius';
     if (rcx >= f.referenceModule * Math.PI / 2)
@@ -58,11 +58,12 @@ class DoubleArcProfile implements ToothProfile {
     tau = spec.tipFilletRadius;
     if (tau > 0) {
       tcy = f.ha - tau;
-      var p = (f.r1 - tau) * (f.r1 - tau) - (tcy - f.o1y) * (tcy - f.o1y);
+      final p = (f.r1 - tau) * (f.r1 - tau) - (tcy - f.o1y) * (tcy - f.o1y);
       if (p < 0)
         throw 'double-circular-arc tipFilletRadius ($tau): the tip fillet does not fit inside the convex arc (r1 = ${f.r1}, e1 = ${f.e1}, ha = ${f.ha})';
       tcx = f.o1x + Math.sqrt(p);
-      var vx = (tcx - f.o1x) / (f.r1 - tau), vy = (tcy - f.o1y) / (f.r1 - tau);
+      final vx = (tcx - f.o1x) / (f.r1 - tau);
+      final vy = (tcy - f.o1y) / (f.r1 - tau);
       tipJoinY = f.o1y + f.r1 * vy;
       tipXJoin = f.o1x + f.r1 * vx;
       tStart = Math.atan2(vy, vx);
@@ -83,15 +84,17 @@ class DoubleArcProfile implements ToothProfile {
   }
 
   function wrap(x:Float, y:Float):Vec2 {
-    var r = rp + y, a = x / rp;
-    return new Vec2(r * Math.sin(a), r * Math.cos(a));
+    final r = rp + y;
+    final a = x / rp;
+    return Vec2(r * Math.sin(a), r * Math.cos(a));
   }
 
   /** Derivative of the wrapped point for flat derivative (dx, dy) at flat point (x, y). */
   function wrapD(x:Float, y:Float, dx:Float, dy:Float):Vec2 {
-    var r = rp + y, a = x / rp;
-    var k = r / rp * dx;
-    return new Vec2(k * Math.cos(a) + dy * Math.sin(a), -k * Math.sin(a) + dy * Math.cos(a));
+    final r = rp + y;
+    final a = x / rp;
+    final k = r / rp * dx;
+    return Vec2(k * Math.cos(a) + dy * Math.sin(a), -k * Math.sin(a) + dy * Math.cos(a));
   }
 
   public function gearSpec():GearSpec return spec;
@@ -99,7 +102,8 @@ class DoubleArcProfile implements ToothProfile {
   public function tipJoinRadius():Float return rp + tipJoinY;
 
   function yAtRadius(radius:Float):Float {
-    var lo = rootJoinRadius(), hi = tipJoinRadius();
+    final lo = rootJoinRadius();
+    final hi = tipJoinRadius();
     if (!Math.isFinite(radius) || radius < lo - 1e-12
       || radius > hi + 1e-12) {
       throw "radius is outside the active double-arc flank";
@@ -108,7 +112,7 @@ class DoubleArcProfile implements ToothProfile {
   }
 
   public function flankAtRadius(radius:Float):Vec2 {
-    var y = yAtRadius(radius);
+    final y = yAtRadius(radius);
     return wrap(f.xAt(y), y);
   }
 
@@ -120,20 +124,20 @@ class DoubleArcProfile implements ToothProfile {
   /** Derivative w.r.t. radius, towards increasing radius. */
   public function flankDerivative(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
-    var y = rootJoinY + t * (tipJoinY - rootJoinY);
+    final y = rootJoinY + t * (tipJoinY - rootJoinY);
     return wrapD(f.xAt(y), y, f.dxdyAt(y), 1);
   }
 
   /** t=0: join on the concave arc; t=1: dedendum circle, both tangent. */
   public function rootFillet(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
-    var a = rStart + t * rSweep;
+    final a = rStart + t * rSweep;
     return wrap(rcx + rho * Math.cos(a), rcy + rho * Math.sin(a));
   }
 
   public function rootDerivative(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
-    var a = rStart + t * rSweep;
+    final a = rStart + t * rSweep;
     return wrapD(rcx + rho * Math.cos(a), rcy + rho * Math.sin(a), -rho * rSweep * Math.sin(a),
       rho * rSweep * Math.cos(a));
   }
@@ -142,14 +146,14 @@ class DoubleArcProfile implements ToothProfile {
   public function tipFillet(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
     if (tau <= 0) return wrap(f.ax, f.ha);
-    var a = tStart + t * tSweep;
+    final a = tStart + t * tSweep;
     return wrap(tcx + tau * Math.cos(a), tcy + tau * Math.sin(a));
   }
 
   public function tipDerivative(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
-    if (tau <= 0) return new Vec2(0, 0);
-    var a = tStart + t * tSweep;
+    if (tau <= 0) return Vec2(0, 0);
+    final a = tStart + t * tSweep;
     return wrapD(tcx + tau * Math.cos(a), tcy + tau * Math.sin(a), -tau * tSweep * Math.sin(a),
       tau * tSweep * Math.cos(a));
   }
@@ -162,13 +166,13 @@ class DoubleArcProfile implements ToothProfile {
   public function outline(samples:Int):Array<Vec2> return ToothOutline.of(this, samples);
 
   public function halfAngleAt(radius:Float):Float {
-    var y = yAtRadius(radius);
+    final y = yAtRadius(radius);
     return f.xAt(y) / rp;
   }
 
   /** Length along the flank (flat frame, mm) from the root join. */
   public function profileCoordinate(radius:Float):Float {
-    var y = yAtRadius(radius);
+    final y = yAtRadius(radius);
     return f.lengthAt(y) - f.lengthAt(rootJoinY);
   }
 
@@ -176,8 +180,12 @@ class DoubleArcProfile implements ToothProfile {
 
   /** Radius times the cosine between the flank normal and the tangential direction. */
   public function normalLever(radius:Float):Float {
-    var y = yAtRadius(radius), x = f.xAt(y), a = x / rp, r = rp + y;
-    var d = wrapD(x, y, f.dxdyAt(y), 1), len = d.norm();
+    final y = yAtRadius(radius);
+    final x = f.xAt(y);
+    final a = x / rp;
+    final r = rp + y;
+    final d = wrapD(x, y, f.dxdyAt(y), 1);
+    final len = d.norm();
     // unit normal (d.y, -d.x)/len dotted with the tangential direction (cos a, -sin a)
     return r * Math.abs((d.y * Math.cos(a) + d.x * Math.sin(a)) / len);
   }

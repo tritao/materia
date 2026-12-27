@@ -23,18 +23,22 @@ class SlotTool implements SketchHudTool {
   private function locked(snap:SketchSnap):SketchSnap {
     final along = lockedLength;
     if (clicks.length == 1 && along != null) {
-      var dx = snap.x - clicks[0].x, dy = snap.y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
-      return length < 1e-12 ? new SketchSnap("free", clicks[0].x + along, clicks[0].y)
-        : new SketchSnap("free", clicks[0].x + dx / length * along, clicks[0].y + dy / length * along);
+      final dx = snap.x - clicks[0].x;
+      final dy = snap.y - clicks[0].y;
+      final length = Math.sqrt(dx * dx + dy * dy);
+      return length < 1e-12 ? SketchSnap("free", clicks[0].x + along, clicks[0].y)
+        : SketchSnap("free", clicks[0].x + dx / length * along, clicks[0].y + dy / length * along);
     }
     final width = lockedWidth;
     if (clicks.length == 2 && width != null) {
-      var ax = clicks[1].x - clicks[0].x, ay = clicks[1].y - clicks[0].y, length = Math.sqrt(ax * ax + ay * ay);
+      final ax = clicks[1].x - clicks[0].x;
+      final ay = clicks[1].y - clicks[0].y;
+      final length = Math.sqrt(ax * ax + ay * ay);
       if (length < 1e-12)
         return snap;
-      var side = ((snap.x - clicks[0].x) * ay - (snap.y - clicks[0].y) * ax) >= 0 ? 1.0 : -1.0;
-      var half = width / 2;
-      return new SketchSnap("free", clicks[0].x - ay / length * half * side, clicks[0].y + ax / length * half * side);
+      final side = ((snap.x - clicks[0].x) * ay - (snap.y - clicks[0].y) * ax) >= 0 ? 1.0 : -1.0;
+      final half = width / 2;
+      return SketchSnap("free", clicks[0].x - ay / length * half * side, clicks[0].y + ax / length * half * side);
     }
     return snap;
   }
@@ -43,11 +47,11 @@ class SlotTool implements SketchHudTool {
     final currentSnap = current;
     if (currentSnap == null)
       return [];
-    var now = locked(currentSnap);
+    final now = locked(currentSnap);
     if (clicks.length == 1)
-      return [new HudField("length", "Length", ParameterKind.Length, distance(clicks[0], now), lockedLength != null)];
+      return [HudField("length", "Length", ParameterKind.Length, distance(clicks[0], now), lockedLength != null)];
     if (clicks.length == 2)
-      return [new HudField("width", "Width", ParameterKind.Length, 2 * halfWidth(now), lockedWidth != null)];
+      return [HudField("width", "Width", ParameterKind.Length, 2 * halfWidth(now), lockedWidth != null)];
     return [];
   }
 
@@ -72,7 +76,7 @@ class SlotTool implements SketchHudTool {
     final currentSnap = current;
     if (currentSnap == null || clicks.length < 1)
       return false;
-    var snap = locked(currentSnap);
+    final snap = locked(currentSnap);
     if (clicks.length == 1 && distance(clicks[0], snap) < 1e-9)
       return false;
     push(editor, snap);
@@ -80,7 +84,7 @@ class SlotTool implements SketchHudTool {
   }
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var snap = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
+    final snap = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
     current = snap;
     if (clicks.length == 1 && distance(clicks[0], snap) < event.pixel)
       return;
@@ -116,12 +120,14 @@ class SlotTool implements SketchHudTool {
 
   /** The half-width a third point gives: its distance from the line through the centres. */
   private function halfWidth(point:SketchSnap):Float {
-    var dx = clicks[1].x - clicks[0].x, dy = clicks[1].y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
+    final dx = clicks[1].x - clicks[0].x;
+    final dy = clicks[1].y - clicks[0].y;
+    final length = Math.sqrt(dx * dx + dy * dy);
     return length < 1e-12 ? 0 : Math.abs((point.x - clicks[0].x) * dy - (point.y - clicks[0].y) * dx) / length;
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     result.snap = current;
     final now = current;
     if (now == null)
@@ -132,13 +138,16 @@ class SlotTool implements SketchHudTool {
     if (clicks.length == 1)
       result.line(clicks[0].x, clicks[0].y, now.x, now.y);
     if (clicks.length == 2) {
-      var half = halfWidth(now);
-      var dx = clicks[1].x - clicks[0].x, dy = clicks[1].y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
+      final half = halfWidth(now);
+      final dx = clicks[1].x - clicks[0].x;
+      final dy = clicks[1].y - clicks[0].y;
+      final length = Math.sqrt(dx * dx + dy * dy);
       if (length > 1e-12 && half > 0) {
-        var nx = -dy / length * half, ny = dx / length * half;
+        final nx = -dy / length * half;
+        final ny = dx / length * half;
         result.line(clicks[0].x + nx, clicks[0].y + ny, clicks[1].x + nx, clicks[1].y + ny);
         result.line(clicks[0].x - nx, clicks[0].y - ny, clicks[1].x - nx, clicks[1].y - ny);
-        var angle = Math.atan2(dy, dx);
+        final angle = Math.atan2(dy, dx);
         result.arcs.push(clicks[1].x);
         result.arcs.push(clicks[1].y);
         result.arcs.push(half);
@@ -155,25 +164,30 @@ class SlotTool implements SketchHudTool {
   }
 
   private function create(editor:SketchEditor):Void {
-    var half = halfWidth(clicks[2]);
-    var dx = clicks[1].x - clicks[0].x, dy = clicks[1].y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
+    final half = halfWidth(clicks[2]);
+    final dx = clicks[1].x - clicks[0].x;
+    final dy = clicks[1].y - clicks[0].y;
+    final length = Math.sqrt(dx * dx + dy * dy);
     if (half < 1e-9 || length < 1e-9)
       return;
-    var nx = -dy / length * half, ny = dx / length * half;
-    var c1 = clicks[0], c2 = clicks[1];
-    var lengthLock = lockedLength, widthLock = lockedWidth;
+    final nx = -dy / length * half;
+    final ny = dx / length * half;
+    final c1 = clicks[0];
+    final c2 = clicks[1];
+    final lengthLock = lockedLength;
+    final widthLock = lockedWidth;
     lockedLength = null;
     lockedWidth = null;
     editor.hud.reset();
     editor.edit("Slot", function(draft:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(draft);
-      var centerA = w.snapped(c1), centerB = w.snapped(c2);
+      final w = SketchDraftWriter(draft);
+      final centerA = w.snapped(c1), centerB = w.snapped(c2);
       // Left of the axis, then right: the ends of the two straight sides.
-      var a1 = w.point(c1.x + nx, c1.y + ny), a2 = w.point(c2.x + nx, c2.y + ny);
-      var b1 = w.point(c1.x - nx, c1.y - ny), b2 = w.point(c2.x - nx, c2.y - ny);
-      var top = w.line(a1, a2), bottom = w.line(b2, b1);
+      final a1 = w.point(c1.x + nx, c1.y + ny), a2 = w.point(c2.x + nx, c2.y + ny);
+      final b1 = w.point(c1.x - nx, c1.y - ny), b2 = w.point(c2.x - nx, c2.y - ny);
+      final top = w.line(a1, a2), bottom = w.line(b2, b1);
       // Round the far end from the left side to the right side, and the near end back, both clockwise about their centres.
-      var farArc = w.arc(centerB, a2, b2, true), nearArc = w.arc(centerA, b1, a1, true);
+      final farArc = w.arc(centerB, a2, b2, true), nearArc = w.arc(centerA, b1, a1, true);
       w.tangent(top, farArc);
       w.tangent(bottom, farArc);
       w.tangent(top, nearArc);

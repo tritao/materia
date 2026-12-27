@@ -14,9 +14,9 @@ class RbkAxisCoupling extends ShaftCoupling {
     addConnector("screwEnd", Axis, AssemblyFrames.axial(0, 0, 28.5));
   }
   public static function axisRecipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("example.rbk-axis.coupling", [], _ -> new RbkAxisCoupling(), true);
+    if (recipe == null) recipe = ComponentType("example.rbk-axis.coupling", [], _ -> RbkAxisCoupling(), true);
     return recipe;
   }
   override public function componentType():Null<ComponentType> return axisRecipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("material", materialSpec());
+  override public function values():ComponentValues return ComponentValues().setToken("material", materialSpec());
 }

@@ -39,8 +39,8 @@ import std.time.Clock;
   }
 
   static function detachesBeforeRelease():Void {
-    var simulation = new StoppingSimulation();
-    var job = new SimulationStopJob(simulation);
+    final simulation = StoppingSimulation();
+    final job = SimulationStopJob(simulation);
     check(simulation.log() == "begin", "presentation freezes on the owner before the worker starts");
     check(!job.poll() && !job.isDetached(), "nothing detaches while playback is still joining");
     simulation.quiesceGate.release();
@@ -54,45 +54,45 @@ import std.time.Clock;
   }
 
   static function closeWaitsForRelease():Void {
-    var simulation = new StoppingSimulation();
+    final simulation = StoppingSimulation();
     simulation.releaseSeconds = 0.05;
     simulation.quiesceGate.release();
     simulation.releaseGate.release();
-    var job = new SimulationStopJob(simulation);
+    final job = SimulationStopJob(simulation);
     job.close();
     check(job.isDetached() && simulation.log().endsWith("release 1,release 2"), "close returns after the last release");
   }
 
   static function failuresReachTheOwner():Void {
-    var joining = new StoppingSimulation();
+    final joining = StoppingSimulation();
     joining.failure = "quiesce";
     joining.open();
-    var job = new SimulationStopJob(joining);
+    var job = SimulationStopJob(joining);
     check(closeFailure(job).contains("quiesce failed"), "a failed join reaches the owner");
     check(!job.isDetached() && joining.log() == "begin,quiesce", "a failed join leaves the simulation in the scene");
 
-    var detaching = new StoppingSimulation();
+    final detaching = StoppingSimulation();
     detaching.failure = "detach";
     detaching.open();
-    job = new SimulationStopJob(detaching);
+    job = SimulationStopJob(detaching);
     check(closeFailure(job).contains("detach failed"), "a failed detach reaches the owner");
     check(!job.isDetached(), "a detach that failed part way does not unlock the document");
     check(detaching.log().endsWith("detach,release 1,release 2"), "what was detached is still released");
 
-    var releasing = new StoppingSimulation();
+    final releasing = StoppingSimulation();
     releasing.failure = "release 1";
     releasing.open();
-    job = new SimulationStopJob(releasing);
+    job = SimulationStopJob(releasing);
     check(closeFailure(job).contains("release 1 failed"), "a failed release reaches the owner");
     check(job.isDetached() && releasing.log().endsWith("release 1,release 2"),
       "one failed release does not skip the others");
   }
 
   static function stopWakesHost(events:EventPump):Void {
-    var simulation = new StoppingSimulation {quiesceSeconds = 0.05, releaseSeconds = 0.05};
+    final simulation = StoppingSimulation {quiesceSeconds = 0.05, releaseSeconds = 0.05};
     simulation.open();
     drain(events);
-    var job = new SimulationStopJob(simulation, events);
+    final job = SimulationStopJob(simulation, events);
     check(waitForWake(events), "the end of the join wakes a waiting host");
     check(!job.poll() && job.isDetached(), "the first wake finds the simulation ready to detach");
     check(waitForWake(events), "the end of the release wakes a waiting host");
@@ -102,10 +102,10 @@ import std.time.Clock;
   /** A project that cannot load still reports its progress and its end; an abandoned load reports neither. */
   static function loadWakesHost(events:EventPump):Void {
     drain(events);
-    var job = new ExampleLoadJob(ExampleCatalog.launchEntry("build/no-such-project/materia.project.hxon"));
+    final job = ExampleLoadJob(ExampleCatalog.launchEntry("build/no-such-project/materia.project.hxon"));
     job.control.wakeOn(events);
     check(waitForWake(events), "a load wakes its host");
-    var deadline = Clock.unixTime() + 10.0;
+    final deadline = Clock.unixTime() + 10.0;
     while (!job.isFinished()) {
       check(waitForWake(events) && Clock.unixTime() < deadline,
         "a load wakes its host at its end");
@@ -122,21 +122,21 @@ import std.time.Clock;
   }
 
   static function transportFollowsStop():Void {
-    var directory = TestPaths.of("build/simulation-stop-test");
+    final directory = TestPaths.of("build/simulation-stop-test");
     std.fs.Files.createDirectory(directory).unwrap();
-    var editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
-    var frame = new LayoutFrame(1600, 1000);
+    final frame = LayoutFrame(1600, 1000);
     check(playEnabled(editor, frame), "Design offers Play");
-    var simulation = new StoppingSimulation();
+    final simulation = StoppingSimulation();
     // The editor waits for its stop when it is disposed, also after a failed check.
     defer simulation.open();
-    var job = new SimulationStopJob(simulation);
+    final job = SimulationStopJob(simulation);
     editor.simulationStop = job;
     check(shows(editor, frame, "Stopping simulation…") && !shows(editor, frame, "Play"),
       "the transport waits while the simulation is in the scene");
     simulation.quiesceGate.release();
-    var deadline = Clock.unixTime() + 10.0;
+    final deadline = Clock.unixTime() + 10.0;
     while (!job.isDetached() && Clock.unixTime() < deadline) {
       editor.tick();
       Clock.sleep(0.001);
@@ -164,7 +164,7 @@ import std.time.Clock;
     && editor.canSimulate();
 
   static function pollUntil(job:SimulationStopJob, done:() -> Bool):Void {
-    var deadline = Clock.unixTime() + 10.0;
+    final deadline = Clock.unixTime() + 10.0;
     while (!done()) {
       check(Clock.unixTime() < deadline, "the stop does not hang");
       _ = job.poll();
@@ -182,7 +182,7 @@ import std.time.Clock;
 
   /** Waits as an idle host does. False when nothing was posted and only the long timeout ended the wait. */
   static function waitForWake(events:EventPump):Bool {
-    var deadline = Clock.unixTime() + 10.0;
+    final deadline = Clock.unixTime() + 10.0;
     while (!events.poll()) {
       if (Clock.unixTime() >= deadline) return false;
       events.wait(10.0);
@@ -193,16 +193,16 @@ import std.time.Clock;
 
 /** A simulation with nothing native in it: its stop phases wait for the test, take a set time, and fail on request. */
 private class StoppingSimulation extends ApplicationSimulation {
-  public final quiesceGate = new Semaphore();
-  public final releaseGate = new Semaphore();
+  public final quiesceGate = Semaphore();
+  public final releaseGate = Semaphore();
   public var quiesceSeconds = 0.0;
   public var releaseSeconds = 0.0;
   /** The step that throws, by its name in the log. */
   public var failure = "";
-  final guard = new Mutex();
+  final guard = Mutex();
   final steps:Array<String> = [];
 
-  public function new() super(new RobotWorld());
+  public function new() super(RobotWorld());
 
   /** Lets both workers through. */
   public function open():Void {

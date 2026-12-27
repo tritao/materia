@@ -11,7 +11,6 @@ import kinematicskit.SwivelTask;
  * in data of its own (`KinematicGroup.threadLocalData`, or `newData` for a caller that keeps it).
  */
 class KinematicGroupData {
-  public final group:KinematicGroup;
   public final state:KinematicState;
   public final snapshot:KinematicSnapshot;
   public final workspace:SolverWorkspace;
@@ -21,11 +20,10 @@ class KinematicGroupData {
   public final swivelProbe:Null<SwivelTask>;
 
   /** Made by `KinematicGroup.newData`, which knows the group's swivel. */
-  public function new(group:KinematicGroup, swivelProbe:Null<SwivelTask>) {
-    this.group = group;
+  public function new(public final group:KinematicGroup, swivelProbe:Null<SwivelTask>) {
     this.swivelProbe = swivelProbe;
-    state = new KinematicState(group.model);
-    snapshot = new KinematicSnapshot(group.model);
-    workspace = new SolverWorkspace();
+    state = KinematicState(group.model);
+    snapshot = KinematicSnapshot(group.model);
+    workspace = SolverWorkspace();
   }
 }

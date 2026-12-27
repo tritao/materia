@@ -22,10 +22,7 @@ import machinekit.component.MachineComponent;
  * The preferred length series is `standardLengths()`; `standardLengthAtLeast` picks from it like a screw's.
  */
 class DowelPin extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<DowelPinSpec>>();
-
-  public final spec:DowelPinSpec;
-  public final length:Float;
+  static final table = machinekit.cache.Once<Catalog<DowelPinSpec>>();
 
   static function rows():Array<DowelPinSpec> return [
     {size: "3", diameter: 3, chamfer: 0.4},
@@ -39,7 +36,7 @@ class DowelPin extends MachineComponent {
   ];
 
   public static function catalog():Catalog<DowelPinSpec> {
-    return table.get(() -> new Catalog("dowel pin size",
+    return table.get(() -> Catalog("dowel pin size",
       spec -> spec.size,
       rows(),
       _ -> ({
@@ -89,24 +86,22 @@ class DowelPin extends MachineComponent {
     return null;
   }
 
-  public static function metric(size:String, length:Float):DowelPin return new DowelPin(catalog().get(size), length);
+  public static function metric(size:String, length:Float):DowelPin return DowelPin(catalog().get(size), length);
 
-  public static function custom(spec:DowelPinSpec, length:Float):DowelPin return new DowelPin(spec, length, true);
+  public static function custom(spec:DowelPinSpec, length:Float):DowelPin return DowelPin(spec, length, true);
 
-  private function new(spec:DowelPinSpec, length:Float, codeOnly:Bool = false) {
+  private function new(public final spec:DowelPinSpec, public final length:Float, codeOnly:Bool = false) {
     if (!(length > 0) || !Math.isFinite(length)) throw "Dowel pin needs a positive length";
     if (spec == null || !(spec.diameter > 0) || !(spec.chamfer >= 0) || !(length > 2 * spec.chamfer))
       throw "Dowel pin specification has inconsistent ISO 8734 dimensions";
-    var designation = 'ISO8734-${spec.size}x${Dimension.format(length)}';
+    final designation = 'ISO8734-${spec.size}x${Dimension.format(length)}';
     super(codeOnly ? MachineComponent.customDesignation("DOWEL",
       {spec: spec, length: length}) : designation,
       'Dowel pin ${Dimension.format(spec.diameter)} m6 x ${Dimension.format(length)} mm',
       "steel",
       codeOnly);
-    this.spec = spec;
-    this.length = length;
-    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    if (codeOnly) addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 8734")));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, length / 2));
@@ -119,10 +114,10 @@ class DowelPin extends MachineComponent {
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
     return b.label(b.cylinderZ(spec.diameter / 2, 0, length), "Pin");
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.dowel-pin",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.standard.dowel-pin",
       [ComponentRecipeSupport.catalog("size", DowelPin.catalog(), "5"), ComponentRecipeSupport.length("length", 16)],
       v -> DowelPin.metric(v.token("size"), v.number("length")),
       true).procured(_ -> Buy(null, null, "ISO 8734")));
@@ -131,7 +126,7 @@ class DowelPin extends MachineComponent {
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("size", Token(spec.size)).set("length", Number(length)).setToken("material",
+    return ComponentValues().set("size", Token(spec.size)).set("length", Number(length)).setToken("material",
       materialSpec());
   }
 

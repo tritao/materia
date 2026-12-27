@@ -46,13 +46,13 @@ class ServiceFrameBlueprint {
   public static function descriptor():ComponentDescriptor {
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<ServiceFrameBlueprintParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid ServiceFrameBlueprintParams: $error');
+      case Err(error): throw Exception('Invalid ServiceFrameBlueprintParams: $error');
     };
     final hostInputs = [
-      new HostInputSpec("wallDepth", "quantity:length", false,
+      HostInputSpec("wallDepth", "quantity:length", false,
         "Available structural chase or wall thickness hosting the prefabricated frame")
     ];
-    return new ComponentDescriptor(ID, LABEL, VERSION, Assembly, inputs, hostInputs, build, describe);
+    return ComponentDescriptor(ID, LABEL, VERSION, Assembly, inputs, hostInputs, build, describe);
   }
 
   public static function host(wallDepth:Float):Map<String, Value>
@@ -61,7 +61,7 @@ class ServiceFrameBlueprint {
   static function describe(inputs:Map<String, Value>, host:Map<String, Value>):InterfaceState {
     final layout = readText(inputs, "layout") ?? "bathroom";
     final isBathroom = layout == "bathroom";
-    final controls = new Map<String, FieldControl>();
+    final controls = Map<String, FieldControl>();
 
     final defaultWidth = switch layout {
       case "kitchen_laundry": 2600.0;
@@ -69,15 +69,15 @@ class ServiceFrameBlueprint {
       default: 2400.0;
     };
     controls.set("width",
-      new FieldControl(new ParameterHints([], 1200.0, 4800.0), true, true, Number(defaultWidth, "length")));
+      FieldControl(ParameterHints([], 1200.0, 4800.0), true, true, Number(defaultWidth, "length")));
     controls.set("includeShower",
-      new FieldControl(new ParameterHints(), isBathroom, isBathroom, Boolean(isBathroom)));
+      FieldControl(ParameterHints(), isBathroom, isBathroom, Boolean(isBathroom)));
 
     final findings:Array<ComponentDiagnostic> = [];
     if (decodeParams(inputs) is Ok(params)) {
       collectFindings(params, readLength(host, "wallDepth"), findings);
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(inputs:Map<String, Value>, host:Map<String, Value>):Result<Blueprint, String> {
@@ -206,13 +206,13 @@ class ServiceFrameBlueprint {
 
     final sku = 'ARCH-SF-${params.layout.toUpperCase()}-${Math.round(widthMm)}-${params.steelProfile}';
     final facets:Array<BlueprintFacet> = [
-      new BlueprintFacet("archkit.prefab", prefabFields),
-      new BlueprintFacet("archkit.ifc", [
+      BlueprintFacet("archkit.prefab", prefabFields),
+      BlueprintFacet("archkit.ifc", [
         "entity" => Text("IfcElementAssembly"),
         "predefinedType" => Text("PREFABRICATED"),
         "objectType" => Text('service_frame.${params.layout}')
       ]),
-      new BlueprintFacet("archkit.supply", [
+      BlueprintFacet("archkit.supply", [
         "category" => Text("prefab_service_frame"),
         "sku" => Text(sku),
         "unit" => Text("ea"),
@@ -225,7 +225,7 @@ class ServiceFrameBlueprint {
       ])
     ];
 
-    return Ok(new Blueprint(ID, VERSION, SubAssembly(children), ports, facets, findings));
+    return Ok(Blueprint(ID, VERSION, SubAssembly(children), ports, facets, findings));
   }
 
   static function composeChildren(params:ServiceFrameBlueprintParams):Array<BlueprintChild> {
@@ -236,7 +236,7 @@ class ServiceFrameBlueprint {
         final washerX = round3(sinkX + 800.0 + FIXTURE_GAP_MM);
         final heaterX = round3(washerX + 600.0 + FIXTURE_GAP_MM);
         [
-          new BlueprintChild("sink_cabinet", KITCHEN_CABINET_ID, KITCHEN_CABINET_VERSION, [
+          BlueprintChild("sink_cabinet", KITCHEN_CABINET_ID, KITCHEN_CABINET_VERSION, [
             "kind" => Text("sink_base"),
             "width" => Number(800.0, "length"),
             "depth" => Number(600.0, "length"),
@@ -245,7 +245,7 @@ class ServiceFrameBlueprint {
             "doorStyle" => Text("slab"),
             "facing" => Text("south")
           ], BlueprintPose.translate(sinkX, frontY, 0.0)),
-          new BlueprintChild("washer", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
+          BlueprintChild("washer", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
             "kind" => Text("washer"),
             "width" => Number(600.0, "length"),
             "depth" => Number(600.0, "length"),
@@ -253,7 +253,7 @@ class ServiceFrameBlueprint {
             "mountingHeight" => Number(0.0, "length"),
             "finish" => Text("matte_white")
           ], BlueprintPose.translate(washerX, frontY, 0.0)),
-          new BlueprintChild("water_heater", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
+          BlueprintChild("water_heater", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
             "kind" => Text("water_heater"),
             "width" => Number(500.0, "length"),
             "depth" => Number(500.0, "length"),
@@ -267,7 +267,7 @@ class ServiceFrameBlueprint {
         final basinX = round3(washerX + 600.0 + FIXTURE_GAP_MM);
         final heaterX = round3(basinX + 600.0 + FIXTURE_GAP_MM);
         [
-          new BlueprintChild("washer", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
+          BlueprintChild("washer", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
             "kind" => Text("washer"),
             "width" => Number(600.0, "length"),
             "depth" => Number(600.0, "length"),
@@ -275,7 +275,7 @@ class ServiceFrameBlueprint {
             "mountingHeight" => Number(0.0, "length"),
             "finish" => Text("matte_white")
           ], BlueprintPose.translate(washerX, frontY, 0.0)),
-          new BlueprintChild("utility_basin", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
+          BlueprintChild("utility_basin", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
             "kind" => Text("basin"),
             "width" => Number(600.0, "length"),
             "depth" => Number(460.0, "length"),
@@ -283,7 +283,7 @@ class ServiceFrameBlueprint {
             "mountingHeight" => Number(0.0, "length"),
             "finish" => Text("white_ceramic")
           ], BlueprintPose.translate(basinX, frontY, 0.0)),
-          new BlueprintChild("water_heater", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
+          BlueprintChild("water_heater", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
             "kind" => Text("water_heater"),
             "width" => Number(500.0, "length"),
             "depth" => Number(500.0, "length"),
@@ -296,7 +296,7 @@ class ServiceFrameBlueprint {
         final wcX = FIXTURE_GAP_MM;
         final basinX = round3(wcX + 360.0 + 240.0);
         final children:Array<BlueprintChild> = [
-          new BlueprintChild("wc", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
+          BlueprintChild("wc", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
             "kind" => Text("wc"),
             "width" => Number(360.0, "length"),
             "depth" => Number(540.0, "length"),
@@ -304,7 +304,7 @@ class ServiceFrameBlueprint {
             "mountingHeight" => Number(0.0, "length"),
             "finish" => Text("white_ceramic")
           ], BlueprintPose.translate(wcX, frontY, 0.0)),
-          new BlueprintChild("basin", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
+          BlueprintChild("basin", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
             "kind" => Text("basin"),
             "width" => Number(600.0, "length"),
             "depth" => Number(460.0, "length"),
@@ -315,7 +315,7 @@ class ServiceFrameBlueprint {
         ];
         if (params.includeShower) {
           final showerX = round3(basinX + 600.0 + FIXTURE_GAP_MM);
-          children.push(new BlueprintChild("shower", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
+          children.push(BlueprintChild("shower", SanitaryFixtureBlueprint.ID, SanitaryFixtureBlueprint.VERSION, [
             "kind" => Text("shower"),
             "width" => Number(900.0, "length"),
             "depth" => Number(900.0, "length"),
@@ -350,15 +350,15 @@ class ServiceFrameBlueprint {
     final depthMm = params.depth.toMm();
     final minWidth = requiredRunWidth(params);
     if (widthMm < minWidth) {
-      out.push(new ComponentDiagnostic("service-frame.width-clearance", "width",
+      out.push(ComponentDiagnostic("service-frame.width-clearance", "width",
         'Service frame width (${widthMm} mm) is narrower than required fixture run (${minWidth} mm)', Error));
     }
     if (wallDepth != null && Math.isFinite(wallDepth) && wallDepth > 0.0 && depthMm > wallDepth) {
-      out.push(new ComponentDiagnostic("service-frame.wall-depth", "depth",
+      out.push(ComponentDiagnostic("service-frame.wall-depth", "depth",
         'Service frame depth (${depthMm} mm) exceeds host chase depth (${wallDepth} mm)', Error));
     }
     if (params.layout == "bathroom" && depthMm < MIN_CISTERN_DEPTH_MM) {
-      out.push(new ComponentDiagnostic("service-frame.cistern-depth", "depth",
+      out.push(ComponentDiagnostic("service-frame.cistern-depth", "depth",
         'Bathroom service frame depth (${depthMm} mm) is tight for concealed WC cistern and waste stack (${MIN_CISTERN_DEPTH_MM} mm recommended)',
         Warning));
     }

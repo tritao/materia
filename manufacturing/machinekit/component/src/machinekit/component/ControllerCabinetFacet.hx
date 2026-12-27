@@ -4,15 +4,10 @@ import materia.project.CabinetKind;
 
 /** Marks a component as a physical controller cabinet with typed signal and analog I/O terminals. */
 class ControllerCabinetFacet implements ComponentFacet {
-  public final kind:CabinetKind;
-  public final analogInputs:Int;
-  public final analogOutputs:Int;
   final generalOutputs:Array<String>;
 
-  public function new(kind:CabinetKind, analogInputs:Int, analogOutputs:Int, generalOutputs:Array<String>) {
-    this.kind = kind;
-    this.analogInputs = analogInputs;
-    this.analogOutputs = analogOutputs;
+  public function new(public final kind:CabinetKind, public final analogInputs:Int, public final analogOutputs:Int,
+      generalOutputs:Array<String>) {
     this.generalOutputs = generalOutputs.copy();
   }
 

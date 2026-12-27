@@ -7,8 +7,8 @@ class ComponentRegistry {
   final latestById:Map<String, ComponentDescriptor>;
 
   public function new() {
-    byKey = new Map();
-    latestById = new Map();
+    byKey = Map();
+    latestById = Map();
   }
 
   public function register(descriptor:ComponentDescriptor):Result<Void, String> {
@@ -44,7 +44,7 @@ class ComponentRegistry {
 
   /** Create an isolated copy so one project's registrations never leak into another. */
   public function fork():ComponentRegistry {
-    final copy = new ComponentRegistry();
+    final copy = ComponentRegistry();
     for (key => d in byKey) copy.byKey.set(key, d);
     for (id => d in latestById) copy.latestById.set(id, d);
     return copy;

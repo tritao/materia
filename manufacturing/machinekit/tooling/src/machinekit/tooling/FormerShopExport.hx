@@ -69,9 +69,9 @@ class FormerShopExport {
   public static function build(plan:CastingMoldPlan):FormerShopReport {
     if (materia.tooling.casting.CastingMoldPlanner.geometry
       == null) {
-      materia.tooling.casting.CastingMoldPlanner.setGeometry(new NativeCastingMoldKernel());
+      materia.tooling.casting.CastingMoldPlanner.setGeometry(NativeCastingMoldKernel());
     }
-    var report:FormerShopReport = {
+    final report:FormerShopReport = {
       format: "materia.tooling.former-manufacturing",
       version: 2,
       sourceFingerprint: materia.tooling.casting.CastingMoldPlanner.fingerprint(plan),
@@ -81,21 +81,21 @@ class FormerShopExport {
       validation: [],
       pocketScrews: []
     };
-    var scope = new Scope();
+    final scope = Scope();
     defer scope.close();
-    var source = scope.own(ToolingSourceCasting.fromInput(plan.document.input).geometry());
-    var resin = scope.own(machinekit.assembly.PosedParts.moved(source, plan.document.setup.sourceToMold));
+    final source = scope.own(ToolingSourceCasting.fromInput(plan.document.input).geometry());
+    final resin = scope.own(machinekit.assembly.PosedParts.moved(source, plan.document.setup.sourceToMold));
     for (former in plan.formers) {
-      var construction = FormerManufacturing.plan(former,
+      final construction = FormerManufacturing.plan(former,
         plan.document.recipe,
         resin,
         MoldRegions.envelope(plan.document));
-      var itemBoards:Array<FormerBoardJob> = [];
+      final itemBoards:Array<FormerBoardJob> = [];
       var itemReconstructionDifferenceMm3:Null<Float> = null;
       var itemMinimumInteriorCoverMm:Null<Float> = null;
-      var status:ToolingCheckStatus = Pending,
-        message =
-          "Exact board construction and accessible sections resolved; controller CAM has not yet been checked. Shop/tool/workholding, sealing, pocket-jig and board/grip qualification remain Pending.";
+      var status:ToolingCheckStatus = Pending;
+      var message =
+        "Exact board construction and accessible sections resolved; controller CAM has not yet been checked. Shop/tool/workholding, sealing, pocket-jig and board/grip qualification remain Pending.";
       function board(id:String,
           stock:PanelStockSpec,
           region:CastingRegion,
@@ -103,9 +103,9 @@ class FormerShopExport {
           draft:Float):Void {
         var jobMachining:Null<FormerMachiningPlan> = null;
         var jobPose = pose;
-        var jobReasons:Array<String> = [];
+        final jobReasons:Array<String> = [];
         try {
-          var machining = FormerManufacturing.machining(id, region, pose, stock, draft, plan.document.recipe);
+          final machining = FormerManufacturing.machining(id, region, pose, stock, draft, plan.document.recipe);
           jobMachining = machining;
           jobPose = machining.stockToMold;
         } catch (error:Exception) {
@@ -113,7 +113,7 @@ class FormerShopExport {
           status = ToolingCheckStatus.Unsupported;
           message = '$error';
         }
-        var draftJob:FormerBoardJob = {
+        final draftJob:FormerBoardJob = {
           id: id,
           stock: stock,
           region: region,
@@ -123,7 +123,7 @@ class FormerShopExport {
           programs: [],
           reasons: jobReasons
         };
-        var faces = sealingFaces(draftJob);
+        final faces = sealingFaces(draftJob);
         itemBoards.push({
           id: id,
           stock: stock,
@@ -141,10 +141,10 @@ class FormerShopExport {
             former.draftDegrees);
         case PanelBox(stock, panels, _):
           for (joint in panels.joints) {
-            var screw = plan.document.recipe.former.pocketScrew;
-            var seat = joint.seat;
+            final screw = plan.document.recipe.former.pocketScrew;
+            final seat = joint.seat;
             if (seat == null) throw "Former pocket screw has no joint seat: " + joint.id;
-            var span = seat.memberLength - 2 * screw.edgeDistanceMm;
+            final span = seat.memberLength - 2 * screw.edgeDistanceMm;
             if (span < 0) throw "Former joint lacks pocket-screw spacing: " + joint.id;
             var sites:Array<Float>;
             var intervals = Math.ceil(span / screw.maximumPitchMm);
@@ -162,7 +162,7 @@ class FormerShopExport {
               qualification: "Pending board/grip and jig trial; remove screws after withdrawal for storage"
             });
           }
-          var proof = FormerManufacturing.boxEvidence(former,
+          final proof = FormerManufacturing.boxEvidence(former,
             construction,
             plan.document.recipe.minimumLigament,
             resin);
@@ -186,7 +186,7 @@ class FormerShopExport {
           status = ToolingCheckStatus.Unsupported;
           message = reason;
       }
-      var item:FormerShopItem = {
+      final item:FormerShopItem = {
         id: former.volume.id,
         sourceIds: former.featureIds.copy(),
         construction: construction,
@@ -205,19 +205,22 @@ class FormerShopExport {
   }
 
   static function sealingFaces(board:FormerBoardJob):Array<FormerSealFace> {
-    var scope = new Scope(), result:Array<FormerSealFace> = [];
+    final scope = Scope();
+    final result:Array<FormerSealFace> = [];
     defer scope.close();
-    var global = scope.own(machinekit.structural.CastingRegionCad.part(board.region));
-    var local = scope.own(machinekit.assembly.PosedParts.moved(global, F.inverse(board.pose)));
+    final global = scope.own(machinekit.structural.CastingRegionCad.part(board.region));
+    final local = scope.own(machinekit.assembly.PosedParts.moved(global, F.inverse(board.pose)));
     for (index in 0...local.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = scope.own(new Model(local.shape.subshape(CadKit.ShapeKind.Face, index)));
-      var b = face.shape.bounds(), low = b.get_min(), high = b.get_max();
-      var faced = face.shape.surfaceKind() == CadKit.SurfaceKind.Plane
+      final face = scope.own(Model(local.shape.subshape(CadKit.ShapeKind.Face, index)));
+      final b = face.shape.bounds();
+      final low = b.get_min();
+      final high = b.get_max();
+      final faced = face.shape.surfaceKind() == CadKit.SurfaceKind.Plane
         && Math.abs(face.shape.faceNormal().get_z()) > 1 - 1e-7;
-      var rawBottom = faced && Math.abs(low.get_z()) < 1e-6 && Math.abs(high.get_z()) < 1e-6;
-      var rawTop = faced && Math.abs(low.get_z() - board.stock.measuredThickness) < 1e-6
+      final rawBottom = faced && Math.abs(low.get_z()) < 1e-6 && Math.abs(high.get_z()) < 1e-6;
+      final rawTop = faced && Math.abs(low.get_z() - board.stock.measuredThickness) < 1e-6
         && Math.abs(high.get_z() - board.stock.measuredThickness) < 1e-6;
-      var coated = board.stock.coatedFace;
+      final coated = board.stock.coatedFace;
       if ((rawBottom && (coated == materia.tooling.ToolingEnums.CoatedFace.Both
         || coated == materia.tooling.ToolingEnums.CoatedFace.NegativeZ))
         || (rawTop && (coated == materia.tooling.ToolingEnums.CoatedFace.Both
@@ -252,10 +255,10 @@ class FormerShopExport {
         panels = panels.concat(box.members);
       }
     }
-    var oldLoadRules = [for (row in f.loads.validation) row.rule];
-    var loads = materia.tooling.export.ToolingLoads.report(plan, f.spec, panels);
-    var rules = [for (row in report.validation) row.rule];
-    var validation = f.validation
+    final oldLoadRules = [for (row in f.loads.validation) row.rule];
+    final loads = materia.tooling.export.ToolingLoads.report(plan, f.spec, panels);
+    final rules = [for (row in report.validation) row.rule];
+    final validation = f.validation
       .filter(row -> !oldLoadRules.contains(row.rule))
       .concat(loads.validation)
       .filter(row -> !rules.contains(row.rule))
@@ -280,7 +283,7 @@ class FormerShopExport {
 
   public static function write(report:FormerShopReport, dir:String):Void {
     FileAccess.writeText(dir + "/former-manufacturing.json", ToolingCodec.canonical(report) + "\n");
-    var rows = [[
+    final rows = [[
       "former_id",
       "board_id",
       "material",
@@ -293,9 +296,9 @@ class FormerShopExport {
     ]];
     for (item in report.formers) {
       if (item.construction.build is PanelBox(_, panels, _)) {
-        var components:Map<String, machinekit.component.MachineComponent> = [];
+        final components:Map<String, machinekit.component.MachineComponent> = [];
         for (member in panels.members) {
-          var board = item.boards.filter(board -> board.id == member.panel.id)[0];
+          final board = item.boards.filter(board -> board.id == member.panel.id)[0];
           components.set(board.id,
             ToolingVolume.fromVolume({
               id: board.id,
@@ -306,9 +309,9 @@ class FormerShopExport {
               regions: [MoldRegions.moved(board.region, F.inverse(member.pose))]
             }));
         }
-        var assembly = PanelKit.assembly(panels, "declared former board", components);
+        final assembly = PanelKit.assembly(panels, "declared former board", components);
         for (attachment in item.construction.attachments) {
-          var component = ToolingVolume.fromVolume({
+          final component = ToolingVolume.fromVolume({
             id: attachment.id,
             material: FormerStock,
             profiles: [],
@@ -317,9 +320,9 @@ class FormerShopExport {
             regions: [MoldRegions.moved(attachment.region, F.inverse(attachment.pose))]
           });
           assembly.addComponent(attachment.id, component, attachment.pose);
-          var fixed = panels.members[0];
-          var fixedId = materia.tooling.ToolingIds.derive("", attachment.id, "-fixed");
-          var movingId = materia.tooling.ToolingIds.derive("", attachment.id, "-moving");
+          final fixed = panels.members[0];
+          final fixedId = materia.tooling.ToolingIds.derive("", attachment.id, "-fixed");
+          final movingId = materia.tooling.ToolingIds.derive("", attachment.id, "-moving");
           assembly.addMemberConnector(fixed.panel.id, fixedId, F.compose(F.inverse(fixed.pose), attachment.pose));
           assembly.addMemberConnector(attachment.id, movingId, F.identity());
           assembly.addMate(materia.tooling.ToolingIds.derive("", attachment.id, "-joint"),
@@ -334,7 +337,7 @@ class FormerShopExport {
     }
     for (item in report.formers) {
       for (board in item.boards) {
-        var machining = board.machining;
+        final machining = board.machining;
         rows.push([
           item.id,
           board.id,
@@ -347,8 +350,8 @@ class FormerShopExport {
           '${board.sealingFaces.length}'
         ]);
         if (machining == null) continue;
-        var part = machinekit.structural.CastingRegionCad.part(board.region),
-          sheet:ToolingSectionDrawing.ToolingSectionSheet;
+        final part = machinekit.structural.CastingRegionCad.part(board.region);
+        var sheet:ToolingSectionDrawing.ToolingSectionSheet;
         {
           defer part.close();
           sheet = ToolingSectionDrawing.draw(part,
@@ -356,25 +359,25 @@ class FormerShopExport {
             machining.stockToMold,
             [0, machining.heightMm / 2, machining.heightMm]);
         }
-        var entities = sheet.drawing.entities().copy();
+        final entities = sheet.drawing.entities().copy();
         entities.push(drawingkit.dxf.DrawingEntity.Label(Text,
-          new spatialkit.Vec2(0, -18),
+          spatialkit.Vec2(0, -18),
           2.5,
           "Stock: " + board.stock.materialSpec
           + " / " + board.stock.measuredThickness + " mm; seal all routed edges and faced surfaces"));
         entities.push(drawingkit.dxf.DrawingEntity.Label(Text,
-          new spatialkit.Vec2(0, -25),
+          spatialkit.Vec2(0, -25),
           2.5,
           "Sealing face IDs and bounds: former-manufacturing.json; machine and sealing qualification pending"));
-        var drawing = new drawingkit.dxf.Drawing2D(entities),
-          name = materia.tooling.ToolingIds.derive("shop-", board.id);
+        final drawing = drawingkit.dxf.Drawing2D(entities);
+        final name = materia.tooling.ToolingIds.derive("shop-", board.id);
         FileAccess.writeText(dir + "/" + name + ".svg", drawingkit.dxf.Svg.write(drawing));
         FileAccess.writeText(dir + "/" + name + ".dxf", drawingkit.dxf.Dxf.write(drawing));
       }
     }
     FileAccess.writeText(dir + "/former-board-stock.csv",
       materia.tooling.export.ToolingFabrication.csv(rows));
-    var screws = [[
+    final screws = [[
       "former_id",
       "joint_id",
       "fixed_board",

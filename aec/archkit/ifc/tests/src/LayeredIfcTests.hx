@@ -9,7 +9,7 @@ import std.test.Expect;
 function countIfc(data:String, kind:String):Int return data.split("=" + kind + "(").length - 1;
 
 function distinctMemberFaceSets(data:String):Int {
-  final byId = new Map<String, String>();
+  final byId = Map<String, String>();
   for (line in data.split("\n")) {
     final pair = line.splitOnce("=");
     if (pair != null && pair.before != "" && pair.before.startsWith("#")) byId.set(pair.before, pair.after);
@@ -33,7 +33,9 @@ function distinctMemberFaceSets(data:String):Int {
     return out;
   }
   function field(args:String, index:Int):String {
-    var col = 0, start = args.startIndex(), quoted = false;
+    var col = 0;
+    var start = args.startIndex();
+    var quoted = false;
     var i = args.startIndex();
     while (!i.equals(args.endIndex())) {
       final c = args.codePointAt(i);
@@ -48,7 +50,7 @@ function distinctMemberFaceSets(data:String):Int {
     }
     return col == index ? args.slice(start) : "";
   }
-  final seen = new Map<String, Bool>();
+  final seen = Map<String, Bool>();
   for (line in data.split("\n")) {
     final split = line.splitOnce("=IFCMEMBER(");
     if (split == null) continue;
@@ -71,18 +73,19 @@ function distinctMemberFaceSets(data:String):Int {
 
 function rivetCount(plan:Plan):Int {
   var count = 0;
-  for (wall in new framingkit.ResolvedFraming(plan.building).walls) count += wall.rivets.length;
+  for (wall in framingkit.ResolvedFraming(plan.building).walls) count += wall.rivets.length;
   return count;
 }
 
 @:test function layeredWallsUsePartsAndKeepHostedOpenings():Void {
   final plan = framingkit.authoring.FramingPipeline
     .load(Embed.text("../../../../framingkit/examples/wall-assemblies.hxon")).unwrap();
-  final live = new LiveModel(plan.building);
+  final live = LiveModel(plan.building);
   defer live.close();
   final data = BuildingIfc.encode(live);
   final level = plan.levels[0];
-  var members = 0, boards = 0;
+  var members = 0;
+  var boards = 0;
   for (wall in level.walls) {
     members += SteelFraming.members(wall, level).length;
     boards += WallSheathing.pieces(wall, level).length;
@@ -112,14 +115,14 @@ function rivetCount(plan:Plan):Int {
   Expect.equal(countIfc(after, "IFCBUILDINGELEMENTPART"), countIfc(before, "IFCBUILDINGELEMENTPART") - 3);
   Expect.equal(after.contains("wrap-return/end/e1/eps"), true);
   Expect.equal(before == after, false);
-  final reopened = new LiveModel(moved.building);
+  final reopened = LiveModel(moved.building);
   defer reopened.close();
   Expect.equal(BuildingIfc.encode(reopened).contains("'" + cap + "'"), true);
 }
 
 @:test function ordinaryWallKeepsLegacyIfcRepresentation():Void {
   final plan = Plan.load(Embed.text("../../../examples/house.hxon")).unwrap();
-  final live = new LiveModel(plan.building);
+  final live = LiveModel(plan.building);
   defer live.close();
   Expect.equal(BuildingIfc.encode(live), live.exportIfc());
 }
@@ -127,7 +130,7 @@ function rivetCount(plan:Plan):Int {
 @:test function authoredMachiningExportsClosedBodiesAndKeepsMemberIds():Void {
   final before = framingkit.authoring.FramingPipeline
     .load(Embed.text("../../../../framingkit/examples/authored-machining.hxon")).unwrap();
-  final live = new LiveModel(before.building);
+  final live = LiveModel(before.building);
   defer live.close();
   final original = BuildingIfc.encode(live);
   final moved = before.setLength("b1", "along", 3800).unwrap();
@@ -156,7 +159,7 @@ function rivetCount(plan:Plan):Int {
 
 @:test function exportTimeIsInHeaderAndOwnerHistoryOnly():Void {
   final plan = Plan.load(Embed.text("../../../examples/house.hxon")).unwrap();
-  final live = new LiveModel(plan.building);
+  final live = LiveModel(plan.building);
   defer live.close();
   final undated = BuildingIfc.encode(live);
   final dated = BuildingIfc.encode(live, timestamp: "2026-12-24T10:20:30");
@@ -168,7 +171,7 @@ function rivetCount(plan:Plan):Int {
 @:test function framingCanBeLeftOut():Void {
   final plan = framingkit.authoring.FramingPipeline
     .load(Embed.text("../../../../framingkit/examples/wall-assemblies.hxon")).unwrap();
-  final live = new LiveModel(plan.building);
+  final live = LiveModel(plan.building);
   defer live.close();
   final data = BuildingIfc.encode(live, withFraming: false);
   Expect.equal(BuildingIfc.hasFraming(plan.building), true);

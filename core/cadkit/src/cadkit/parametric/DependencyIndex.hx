@@ -7,11 +7,11 @@ class DependencyIndex {
   private final reverse:Map<String, Array<DependencyNode>>;
 
   public function new(document:Document) {
-    reverse = new Map();
+    reverse = Map();
 
     for (index in 0...document.featureCount()) {
-      var feature = document.featureAt(index);
-      var target = DependencyNode.FeatureNode(feature.id.toInt());
+      final feature = document.featureAt(index);
+      final target = DependencyNode.FeatureNode(feature.id.toInt());
       for (dependency in feature.dependencies()) add(DependencyNode.FeatureNode(dependency.toInt()), target);
       for (dependency in feature.datumDependencies()) add(DependencyNode.ElementNode(dependency), target);
       for (dependency in feature.elementDependencies()) add(DependencyNode.ElementNode(dependency), target);
@@ -48,8 +48,8 @@ class DependencyIndex {
           DependencyNode.ParameterNode(named.name));
       }
       for (binding in named.bindings()) {
-        var owner = DependencyNode.FeatureNode(binding.ownerFeature().id.toInt());
-        var parameter = DependencyNode.ParameterNode(named.name);
+        final owner = DependencyNode.FeatureNode(binding.ownerFeature().id.toInt());
+        final parameter = DependencyNode.ParameterNode(named.name);
         add(owner, parameter);
         add(parameter, owner);
       }
@@ -57,12 +57,12 @@ class DependencyIndex {
   }
 
   public function dependents(source:DependencyNode):ReadonlyArray<DependencyNode> {
-    var result = reverse.get(key(source));
+    final result = reverse.get(key(source));
     if (result == null) return [];
     if (result.length == 1) return result;
     // A datum can drive thousands of features. Deduplicate only the queried
     // adjacency lists in insertion order, without quadratic scans during build.
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     final unique:Array<DependencyNode> = [];
     for (node in result) {
       final id = key(node);
@@ -87,7 +87,7 @@ class DependencyIndex {
   }
 
   function add(source:DependencyNode, target:DependencyNode):Void {
-    var sourceKey = key(source);
+    final sourceKey = key(source);
     var targets = reverse.get(sourceKey);
     if (targets == null) {
       targets = [];

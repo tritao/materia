@@ -6,9 +6,6 @@ import RobotKitRuntime;
 import std.Int64;
 /** Immutable plan metadata and bounded polynomial payload for a runtime session. */
 class ExecutionPlanSubmission {
-  public final planId:Int64;
-  public final modelRevision:Int64;
-  public final calibrationRevision:Int64;
   public final requiredCapabilities:Int;
   public final startPosition:ImmutableFloatArray;
   public final startVelocity:ImmutableFloatArray;
@@ -19,17 +16,14 @@ class ExecutionPlanSubmission {
   /** Requested acceleration for controlled stop/resume, zero for physical limits. */
   public final controlAcceleration:ImmutableFloatArray;
   public final pathClock:Null<PathClockPolicy>;
-  public final endsAtRest:Bool;
-  public final jerkUnchecked:Bool;
-  public final purpose:ExecutionPlanPurpose;
   /** The payload, copied out of `arrays` on first use when the plan came as arrays. */
   public var segments:Array<TrajectorySegment> {
     get {
-      var stored = storedSegments;
+      final stored = storedSegments;
       if (stored != null) return stored;
-      var source = arrays;
+      final source = arrays;
       if (source == null) throw "Execution plan submission has no payload";
-      var copied = source.segments();
+      final copied = source.segments();
       storedSegments = copied;
       return copied;
     }
@@ -41,9 +35,9 @@ class ExecutionPlanSubmission {
   public final replaceAfterPlanId:Int64;
   public final replaceAfterTimeNs:Int64;
 
-  public function new(planId:Int64,
-      modelRevision:Int64,
-      calibrationRevision:Int64,
+  public function new(public final planId:Int64,
+      public final modelRevision:Int64,
+      public final calibrationRevision:Int64,
       requiredCapabilities:Int,
       startPosition:Array<Float>,
       startVelocity:Array<Float>,
@@ -54,14 +48,14 @@ class ExecutionPlanSubmission {
       ?positionTolerances:Array<Float>,
       ?velocityTolerances:Array<Float>,
       ?accelerationTolerances:Array<Float>,
-      endsAtRest:Bool = true,
+      public final endsAtRest:Bool = true,
       ?events:Array<ProcessTimedEvent>,
-      jerkUnchecked:Bool = false,
+      public final jerkUnchecked:Bool = false,
       ?arrays:SegmentArrays,
       ?controlAcceleration:Array<Float>,
-      purpose:ExecutionPlanPurpose = Program,
+      public final purpose:ExecutionPlanPurpose = Program,
       ?pathClock:PathClockPolicy) {
-    var payloadJoints = arrays != null ? arrays.robotJointCount() : (segments == null
+    final payloadJoints = arrays != null ? arrays.robotJointCount() : (segments == null
       || segments.length == 0 || segments[0] == null) ? -1 : segments[0].jointCount;
     if (planId == null || Int64.compare(planId,
       Int64.ofInt(0)) <= 0 || startPosition == null || startVelocity == null || startAcceleration == null
@@ -75,22 +69,22 @@ class ExecutionPlanSubmission {
         if (!Math.isFinite(value)) throw "Invalid execution plan start state";
       }
     }
-    var count = arrays != null ? arrays.count() : segments?.length ?? 0;
+    final count = arrays != null ? arrays.count() : segments?.length ?? 0;
     if (count < 1
       || count > RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS) {
       throw "Invalid execution plan segment count";
     }
     var expected = Int64.ofInt(0);
     if (arrays != null) {
-      var origin = arrays.starts.get(0);
+      final origin = arrays.starts.get(0);
       for (index in 0...count) {
-        var duration = arrays.durations.get(index);
+        final duration = arrays.durations.get(index);
         if (Int64.compare(Int64.sub(arrays.starts.get(index), origin), expected) != 0 || Int64.compare(duration,
           Int64.ofInt(0)) <= 0 || arrays.degrees.get(index) < 0
           || arrays.degrees.get(index) > SegmentArrays.STRIDE - 1) {
           throw "Execution plan segments must be contiguous";
         }
-        var end = Int64.add(expected, duration);
+        final end = Int64.add(expected, duration);
         if (Int64.compare(end, expected) <= 0) throw "Invalid execution plan duration";
         expected = end;
       }
@@ -100,17 +94,13 @@ class ExecutionPlanSubmission {
           expected) != 0) {
           throw "Execution plan segments must be contiguous with one joint count";
         }
-        var end = Int64.add(expected, segment.durationNs);
+        final end = Int64.add(expected, segment.durationNs);
         if (Int64.compare(end, expected) <= 0) throw "Invalid execution plan duration";
         expected = end;
       }
     }
-    this.planId = planId;
-    this.modelRevision = modelRevision;
-    this.calibrationRevision = calibrationRevision;
     this.events = events?.copy() ?? [];
     if (purpose != Program && this.events.length > 0) throw "Jog and homing plans cannot carry process events";
-    this.purpose = purpose;
     var previous = Int64.ofInt(0);
     for (event in this.events) {
       if (event == null || Int64.compare(event.timeNs, previous) < 0 || Int64.compare(event.timeNs,
@@ -126,13 +116,13 @@ class ExecutionPlanSubmission {
     this.requiredCapabilities = requiredCapabilities | (pathClock
       != null ? RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_PATH_CLOCK
       : 0) | (this.events.length > 0 ? RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS : 0);
-    this.startPosition = new ImmutableFloatArray(startPosition);
-    this.startVelocity = new ImmutableFloatArray(startVelocity);
-    this.startAcceleration = new ImmutableFloatArray(startAcceleration);
-    var joints = startPosition.length;
-    var pTol = positionTolerances ?? [for (_ in 0...joints) 0.0];
-    var vTol = velocityTolerances ?? [for (_ in 0...joints) 0.0];
-    var aTol = accelerationTolerances ?? [for (_ in 0...joints) 0.0];
+    this.startPosition = ImmutableFloatArray(startPosition);
+    this.startVelocity = ImmutableFloatArray(startVelocity);
+    this.startAcceleration = ImmutableFloatArray(startAcceleration);
+    final joints = startPosition.length;
+    final pTol = positionTolerances ?? [for (_ in 0...joints) 0.0];
+    final vTol = velocityTolerances ?? [for (_ in 0...joints) 0.0];
+    final aTol = accelerationTolerances ?? [for (_ in 0...joints) 0.0];
     if (pTol.length != joints
       || vTol.length != joints || aTol.length != joints) {
       throw "Execution plan tolerance count mismatch";
@@ -144,10 +134,10 @@ class ExecutionPlanSubmission {
         throw "Invalid execution plan start tolerance";
       }
     }
-    this.positionTolerances = new ImmutableFloatArray(pTol);
-    this.velocityTolerances = new ImmutableFloatArray(vTol);
-    this.accelerationTolerances = new ImmutableFloatArray(aTol);
-    var control = controlAcceleration ?? [for (_ in 0...joints) 0.0];
+    this.positionTolerances = ImmutableFloatArray(pTol);
+    this.velocityTolerances = ImmutableFloatArray(vTol);
+    this.accelerationTolerances = ImmutableFloatArray(aTol);
+    final control = controlAcceleration ?? [for (_ in 0...joints) 0.0];
     if (control.length != joints) throw "Execution plan control acceleration joint count mismatch";
     for (value in control) {
       if (!Math.isFinite(value)
@@ -155,9 +145,7 @@ class ExecutionPlanSubmission {
         throw "Invalid execution plan control acceleration";
       }
     }
-    this.controlAcceleration = new ImmutableFloatArray(control);
-    this.endsAtRest = endsAtRest;
-    this.jerkUnchecked = jerkUnchecked;
+    this.controlAcceleration = ImmutableFloatArray(control);
     this.arrays = arrays;
     storedSegments = segments == null ? null : [for (segment in segments) segment.copy()];
     this.replaceAfterPlanId = replaceAfterPlanId ?? Int64.ofInt(0);
@@ -189,7 +177,7 @@ class ExecutionPlanSubmission {
       events:Array<ProcessTimedEvent>,
       jerkUnchecked:Bool,
       purpose:ExecutionPlanPurpose = Program,
-      ?pathClock:PathClockPolicy):ExecutionPlanSubmission return new ExecutionPlanSubmission(planId,
+      ?pathClock:PathClockPolicy):ExecutionPlanSubmission return ExecutionPlanSubmission(planId,
     modelRevision,
     calibrationRevision,
     requiredCapabilities,
@@ -212,14 +200,14 @@ class ExecutionPlanSubmission {
 
   /** Omit unset control limits from portable plans and existing recordings. */
   public function statedControlAcceleration():Null<Array<Float>> {
-    var values = controlAcceleration.toArray();
+    final values = controlAcceleration.toArray();
     for (value in values) {
       if (value > 0.0) return values;
     }
     return null;
   }
 
-  public function copy():ExecutionPlanSubmission return new ExecutionPlanSubmission(planId,
+  public function copy():ExecutionPlanSubmission return ExecutionPlanSubmission(planId,
     modelRevision,
     calibrationRevision,
     requiredCapabilities,

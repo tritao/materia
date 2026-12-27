@@ -21,7 +21,7 @@ private class RingPreviewState {
  * which has no worker thread, `refresh` contours before it returns. */
 class RingPreviewWorker implements std.Disposable {
   final source:RingStock;
-  final monitor = new Monitor(new RingPreviewState());
+  final monitor = Monitor(RingPreviewState());
   /** The worker's own stock. */
   var display:Null<RingStock> = null;
 
@@ -121,7 +121,7 @@ class RingPreviewWorker implements std.Disposable {
       display = shown;
     }
     shown.restore(snapshot);
-    var mesh = shown.contour();
+    final mesh = shown.contour();
     monitor.withVoid((s, cond) -> {
       s.result = mesh;
       s.busy = false;
@@ -138,7 +138,7 @@ class RingPreviewWorker implements std.Disposable {
   }
 
   function finish():Void {
-    var shown = display;
+    final shown = display;
     shown?.dispose();
     monitor.withVoid((s, cond) -> {
       s.pending?.dispose();

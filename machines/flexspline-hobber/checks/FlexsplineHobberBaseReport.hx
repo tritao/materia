@@ -17,7 +17,7 @@ typedef FoundationBeamSample = {
 /** Preliminary assumed-stiffness evidence, not FEA or a structural certification. */
 class FlexsplineHobberBaseReport {
   static function beam(x:Float, a:Float, force:Float, ei:Float, l:Float = 860):Array<Float> {
-    var b = l - a;
+    final b = l - a;
     return x <= a ? [
       force * b * x * (l * l - b * b - x * x) / (6 * l * ei),
       force * b * (l * l - b * b - 3 * x * x) / (6 * l * ei)
@@ -30,28 +30,28 @@ class FlexsplineHobberBaseReport {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root
       + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").isOk()) {
-      var parent = ({var _p = std.fs.Path.of(root).parent();
+      final parent = ({final _p = std.fs.Path.of(root).parent();
       _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Cannot find typed foundation baseline";
       root = parent;
     }
-    var raw = R.parseJsonObject(FileAccess.readText(root
+    final raw = R.parseJsonObject(FileAccess.readText(root
       + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json"));
     if (raw.string("format") != "machinekit.foundation-baseline"
       || raw.int("version") != 3) {
       throw "Unsupported foundation baseline format/version";
     }
-    var oldMoving = R.jsonNumber(raw, "movingXKg"),
-      oldColumn = R.jsonNumber(R.requireFieldObject(raw, "column", "foundation baseline"), "massKg"),
-      oldInserts = R.jsonNumber(raw, "columnInsertMassKg");
-    var body = machine.bed.body;
-    var unsupported =
+    final oldMoving = R.jsonNumber(raw, "movingXKg");
+    final oldColumn = R.jsonNumber(R.requireFieldObject(raw, "column", "foundation baseline"), "massKg");
+    final oldInserts = R.jsonNumber(raw, "columnInsertMassKg");
+    final body = machine.bed.body;
+    final unsupported =
       body.finishedCavities().filter(cavity -> !materia.casting.CastingCavities.supportsBoxes(cavity));
-    var cells = unsupported.length == 0 ? body.materialBoxes() : null;
-    var oldCells:Array<Box3> =
+    final cells = unsupported.length == 0 ? body.materialBoxes() : null;
+    final oldCells:Array<Box3> =
       [for (cell in R.jsonArray(R.requireFieldObject(raw, "base", "foundation baseline"), "cells")) {
-        var row = R.requireObject(cell, "foundation cell");
+        final row = R.requireObject(cell, "foundation cell");
         {
           x: R.jsonNumber(row, "x"),
           y: R.jsonNumber(row, "y"),
@@ -61,27 +61,31 @@ class FlexsplineHobberBaseReport {
           height: R.jsonNumber(row, "height")
         };
       }];
-    var nativeBody = body.geometry();
-    var nativeVolume = nativeBody.volume();
+    final nativeBody = body.geometry();
+    final nativeVolume = nativeBody.volume();
     nativeBody.close();
     if (cells != null && Math.abs(BoxAlgebra.volume(cells) - nativeVolume)
       > nativeVolume * 1e-9) {
       throw "Casting collision/beam cells disagree with exact CAD volume";
     }
-    var span = HobberSkeleton.reference().xNominal().footSpan, half = span / 2;
-    var oldI = BoxAlgebra.minimumIy(oldCells, -430, 430), e = 35000.0;
-    var newI:Null<Float> = cells == null ? null : BoxAlgebra.minimumIy(cells, -half, half);
-    var baseKg = 0.0, columnKg = 0.0, total = 0.0;
+    final span = HobberSkeleton.reference().xNominal().footSpan;
+    final half = span / 2;
+    final oldI = BoxAlgebra.minimumIy(oldCells, -430, 430);
+    final e = 35000.0;
+    final newI:Null<Float> = cells == null ? null : BoxAlgebra.minimumIy(cells, -half, half);
+    var baseKg = 0.0;
+    var columnKg = 0.0;
+    var total = 0.0;
     for (m in machine.components()) {
-      var mass = m.component.massProperties().mass;
+      final mass = m.component.massProperties().mass;
       total += mass;
       if (m.id.startsWith("bed/")) baseKg += mass;
       if (m.id.startsWith("column/")) columnKg += mass;
     }
-    var def = machine.definition();
+    final def = machine.definition();
     function group(axis:String):Map<String, Bool> {
-      var result:Map<String, Bool> = [];
-      var key = axis;
+      final result:Map<String, Bool> = [];
+      final key = axis;
       result.set(def.joints.filter(j -> j.id == key)[0].child, true);
       var changed = true;
       while (changed) {
@@ -95,9 +99,13 @@ class FlexsplineHobberBaseReport {
       }
       return result;
     }
-    var ids = group("X"), ys = group("Y"), zs = group("Z"), movingY = 0.0, movingZ = 0.0;
+    final ids = group("X");
+    final ys = group("Y");
+    final zs = group("Z");
+    var movingY = 0.0;
+    var movingZ = 0.0;
     for (m in machine.components()) {
-      var mass = m.component.massProperties().mass;
+      final mass = m.component.massProperties().mass;
       if (ys.exists(m.id)) movingY += mass;
       if (zs.exists(m.id)) movingZ += mass;
     }
@@ -105,29 +113,33 @@ class FlexsplineHobberBaseReport {
     for (m in machine.components()) {
       if (ids.exists(m.id)) moving += m.component.massProperties().mass;
     }
-    var model = new cadkit.modeling.AssemblyModel("mm");
+    final model = cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
-    var state = model.initialState(), canonical = F.inverse(HobberSkeleton.reference().workFrame());
-    var samples:Array<FoundationBeamSample> = [],
-      oldLo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-      oldHi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY],
-      newLo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-      newHi = [
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY
-      ],
-      worstFoot = 0.0;
+    final state = model.initialState();
+    final canonical = F.inverse(HobberSkeleton.reference().workFrame());
+    final samples:Array<FoundationBeamSample> = [];
+    final oldLo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final oldHi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final newLo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final newHi = [
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY
+    ];
+    var worstFoot = 0.0;
     for (i in 0...21) {
-      var x = HobberSkeleton.reference().xMin
-        + (HobberSkeleton.reference().xRetract - HobberSkeleton.reference().xMin) * i / 20,
-        legalX = Math.max(machine.travel[0].lower,
-          x);
+      final x = HobberSkeleton.reference().xMin
+        + (HobberSkeleton.reference().xRetract - HobberSkeleton.reference().xMin) * i / 20;
+      final legalX = Math.max(machine.travel[0].lower,
+        x);
       state.setJoint("X", legalX);
       state.forwardKinematics();
-      var loadX = 0.0, allX = 0.0, allY = 0.0;
+      var loadX = 0.0;
+      var allX = 0.0;
+      var allY = 0.0;
       for (m in machine.components()) {
-        var mass = m.component.massProperties(), p = F.compose(canonical, state.worldPose(m.id));
-        var c = F.transformPoint(p, mass.centreOfMass.x, mass.centreOfMass.y, mass.centreOfMass.z);
+        final mass = m.component.massProperties();
+        final p = F.compose(canonical, state.worldPose(m.id));
+        final c = F.transformPoint(p, mass.centreOfMass.x, mass.centreOfMass.y, mass.centreOfMass.z);
         var cx = c.x;
         if (ids.exists(m.id)) {
           cx += x - legalX;
@@ -137,19 +149,20 @@ class FlexsplineHobberBaseReport {
         allY += mass.mass * c.y;
       }
       loadX /= moving;
-      var a = loadX + 180;
+      final a = loadX + 180;
       if (a <= 0 || a >= span) throw "Moving weight lies outside beam support span";
-      var ov = beam(a, a, oldMoving * 9.80665, e * oldI), ot = beam(180, a, oldMoving * 9.80665, e * oldI);
-      var oldError = [(121 * ov[1] - 233 * ot[1]) * 1000, (ov[0] - ot[0]) * 1000];
+      final ov = beam(a, a, oldMoving * 9.80665, e * oldI);
+      final ot = beam(180, a, oldMoving * 9.80665, e * oldI);
+      final oldError = [(121 * ov[1] - 233 * ot[1]) * 1000, (ov[0] - ot[0]) * 1000];
       var newError:Null<Array<Float>> = null;
-      var sectionI = newI;
+      final sectionI = newI;
       if (sectionI != null) {
-        var nv = beam(a, a, moving * 9.80665, e * sectionI, span),
-          nt = beam(180,
-            a,
-            moving * 9.80665,
-            e * sectionI,
-            span);
+        final nv = beam(a, a, moving * 9.80665, e * sectionI, span);
+        final nt = beam(180,
+          a,
+          moving * 9.80665,
+          e * sectionI,
+          span);
         newError = [
           (121 * nv[1] - (363 - HobberSkeleton.reference().nativeTableSeat) * nt[1]) * 1000,
           (nv[0] - nt[0]) * 1000
@@ -163,8 +176,10 @@ class FlexsplineHobberBaseReport {
         oldLo[k] = Math.min(oldLo[k], oldError[k]);
         oldHi[k] = Math.max(oldHi[k], oldError[k]);
       }
-      var rear = (allX / total + 180) / span, front = 1 - rear, skew = (allY / total) / 330;
-      var reactions = [(front - skew) / 2, (front + skew) / 2, rear];
+      final rear = (allX / total + 180) / span;
+      final front = 1 - rear;
+      final skew = (allY / total) / 330;
+      final reactions = [(front - skew) / 2, (front + skew) / 2, rear];
       for (r in reactions) {
         if (r <= 0) throw "Machine centre of mass leaves three-foot support triangle";
         worstFoot = Math.max(worstFoot, r * total * 9.80665);
@@ -177,17 +192,17 @@ class FlexsplineHobberBaseReport {
         footReactionN: [for (r in reactions) r * total * 9.80665]
       });
     }
-    var oldRange = Math.sqrt(Math.pow(oldHi[0] - oldLo[0], 2) + Math.pow(oldHi[1] - oldLo[1], 2));
-    var newRange:Null<Float> = newI == null
+    final oldRange = Math.sqrt(Math.pow(oldHi[0] - oldLo[0], 2) + Math.pow(oldHi[1] - oldLo[1], 2));
+    final newRange:Null<Float> = newI == null
       ? null : Math.sqrt(Math.pow(newHi[0] - newLo[0], 2) + Math.pow(newHi[1] - newLo[1],
       2));
-    var allocation = gearkit.Iso1328.tolerance(machine.spec, "Falpha", 6) * 0.2;
+    final allocation = gearkit.Iso1328.tolerance(machine.spec, "Falpha", 6) * 0.2;
     if (body.massProperties().mass / moving < 5) throw "Base-to-X moving mass ratio below 5:1";
     if (newRange != null
       && 2 * newRange > allocation) {
       throw "Base needs resizing: assumed 0.5x E deflection exceeds profile allocation";
     }
-    var work = machine.workOrigin.z;
+    final work = machine.workOrigin.z;
     if (work < 950 || work > 1100) throw "Work height outside target";
     if (worstFoot > 15000) throw "Levelling foot exceeds assumed 15 kN design target";
     return {

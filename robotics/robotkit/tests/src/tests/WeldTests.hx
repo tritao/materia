@@ -55,13 +55,13 @@ class WeldTests {
 
   static function config(maxCurrent:Float = 350,
       efficiency:Float = 0.88, wire:Float = 1.2,
-      stickout:Float = 15):WeldArcConfig return new WeldArcConfig(maxCurrentA: maxCurrent,
+      stickout:Float = 15):WeldArcConfig return WeldArcConfig(maxCurrentA: maxCurrent,
     efficiency:,
     wireDiameterMm: wire,
     stickoutMm: stickout);
 
   /** The plate: 20 cm square, 1 cm thick, its top at z = 0. */
-  static function plate():GroundedWork return new GroundedWork().addFixed(ConvexSolid.box(
+  static function plate():GroundedWork return GroundedWork().addFixed(ConvexSolid.box(
     -0.1,
     -0.1,
     -0.01,
@@ -80,7 +80,7 @@ class WeldTests {
       x:Float = 0.0,
       dt:Float = STEP):WeldReading {
     return model.step(dt,
-      new WeldArcInput(arcCommanded: arc,
+      WeldArcInput(arcCommanded: arc,
       wireSpeed: wire,
       voltageSet: volts,
       supplyReady: ready,
@@ -102,7 +102,7 @@ class WeldTests {
   }
 
   static function testSolidDistanceAndRay():Void {
-    var box = ConvexSolid.box(-1, -1, -1, 1, 1, 1);
+    final box = ConvexSolid.box(-1, -1, -1, 1, 1, 1);
     near(box.distance(0, 0, 3), 2.0, "distance in front of a face", 1e-9);
     near(box.distance(0, 0, 0), -1.0, "depth at the centre", 1e-9);
     near(box.distance(0, 0, 1), 0.0, "zero on the surface", 1e-9);
@@ -112,7 +112,7 @@ class WeldTests {
     near(box.distance(3, 1, 1), 2.0, "distance in front of a face is the plane's", 1e-9);
     near(box.distance(0.5, 0.2, 4), 3.0, "distance in front of a face off-centre is the plane's", 1e-9);
     // A wedge's sharp edge: from (1, 3, 0.5) the nearest point of the solid is the slanted face's end.
-    var sharp = new ConvexSolid([0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 2, 0, 1, 0, 2, 1]);
+    final sharp = ConvexSolid([0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 2, 0, 1, 0, 2, 1]);
     near(sharp.distance(0, 3, 0.5), 1.0, "distance past a wedge's end", 1e-9);
     near(sharp.distance(4, -1, 0.5), Math.sqrt(5), "distance off a wedge's acute vertex", 1e-6);
     near(sharp.distance(3, 3, 0.5), Math.sqrt(8), "distance in front of the wedge's slant", 1e-9);
@@ -121,13 +121,13 @@ class WeldTests {
     check(box.ray(0, 0, 4, 0, 0, -1, 2) == Math.POSITIVE_INFINITY, "a face beyond the range is not met");
     check(box.ray(0, 0, 4, 0, 0, 1, 10) == Math.POSITIVE_INFINITY, "a ray pointing away misses");
     check(box.ray(5, 0, 4, 0, 0, -1, 10) == Math.POSITIVE_INFINITY, "a ray beside it misses");
-    var slant = 1 / Math.sqrt(2);
+    final slant = 1 / Math.sqrt(2);
     near(box.ray(2, 0, 2, -slant, 0, -slant, 10), Math.sqrt(2), "a diagonal ray meets the corner edge", 1e-9);
   }
 
   static function testHullFromVertices():Void {
     // A wedge (a triangular prism): its slanted face is found from the vertices.
-    var wedge = new ConvexSolid([0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 2, 0, 1, 0, 2, 1]);
+    final wedge = ConvexSolid([0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 2, 0, 1, 0, 2, 1]);
     near(wedge.distance(-1, 0.5, 0.5), 1.0, "distance to the wedge's end", 1e-9);
     check(wedge.distance(0.5, 0.5, 0.5) < 0, "a point inside the wedge is inside");
     check(wedge.distance(1.8, 1.8, 0.5) > 0, "a point past the wedge's slanted face is outside");
@@ -139,18 +139,18 @@ class WeldTests {
         for (z in [0.0, 1.0]) many = many.concat([i * 0.1, j * 0.1, z]);
       }
     }
-    var big = new ConvexSolid(many);
+    final big = ConvexSolid(many);
     check(big.distance(0.4, 0.4, 2.0) > 0.99 && big.distance(0.4, 0.4, 0.5) < 0, "a large hull is its bounding box");
-    var round:Array<Float> = [];
+    final round:Array<Float> = [];
     for (i in 0...64) {
       for (z in [-1.0, 1.0]) {
-        var angle = i * 2 * Math.PI / 64;
+        final angle = i * 2 * Math.PI / 64;
         round.push(Math.cos(angle));
         round.push(Math.sin(angle));
         round.push(z);
       }
     }
-    var boxed = new ConvexSolid(round).cornerPoints();
+    final boxed = ConvexSolid(round).cornerPoints();
     check(boxed.length == 24, "a boxed round cloud supplies all eight box corners");
     for (i in 0...8) {
       check(Math.abs(Math.abs(boxed[3 * i]) - 1) < 1e-9
@@ -158,14 +158,14 @@ class WeldTests {
         "box corners are constructed from bounds, even when absent from the input cloud");
     }
     var flat = false;
-    try new ConvexSolid([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]) catch (_:Exception) flat = true;
+    try ConvexSolid([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]) catch (_:Exception) flat = true;
     check(flat, "a flat set of vertices is no solid");
   }
 
   static function testWorkFollowsItsBody():Void {
     var bodyX = 0.0;
     var bodyTurn = 0.0;
-    var work = new GroundedWork().add(ConvexSolid.box(-1, -1, -1, 1, 1, 1),
+    var work = GroundedWork().add(ConvexSolid.box(-1, -1, -1, 1, 1, 1),
       () -> Transform3.fromPlanar(bodyX, 0.0, bodyTurn));
     near(work.distance(3, 0, 0), 2.0, "the work is where its body is", 1e-9);
     bodyX = 4;
@@ -173,44 +173,44 @@ class WeldTests {
     bodyX = 0;
     bodyTurn = Math.PI / 2;
     // A box [-1, 1] x [-2, 2] turned a quarter about Z reaches 2 along X rather than Y.
-    work = new GroundedWork().add(ConvexSolid.box(-1, -2, -1, 1, 2, 1),
+    work = GroundedWork().add(ConvexSolid.box(-1, -2, -1, 1, 2, 1),
       () -> Transform3.fromPlanar(bodyX, 0.0, bodyTurn));
     near(work.distance(2, 0, 0), 0.0, "the turned box reaches 2 along X", 1e-9);
     near(work.distance(0, 2, 0), 1.0, "and only 1 along Y", 1e-9);
     near(work.ray(5, 0, 0, -1, 0, 0, 10), 3.0, "a ray meets the turned box", 1e-9);
-    check(new GroundedWork().distance(0, 0, 0) == Math.POSITIVE_INFINITY, "no work is infinitely far");
+    check(GroundedWork().distance(0, 0, 0) == Math.POSITIVE_INFINITY, "no work is infinitely far");
   }
 
   static function testArcStrikesNearWorkOnly():Void {
-    var work = plate();
-    var close = new WeldArcModel(config());
+    final work = plate();
+    final close = WeldArcModel(config());
     var reading = hold(close, work, 0.002, true, 0.3);
     check(reading.arc && reading.fault == 0, "the arc strikes with the wire tip 2 mm from the work");
-    var far = new WeldArcModel(config());
+    final far = WeldArcModel(config());
     reading = hold(far, work, 0.05, true, 0.5);
     check(!reading.arc && reading.currentA == 0.0, "no arc in the air, 50 mm from the work");
-    var offPlate = new WeldArcModel(config());
+    final offPlate = WeldArcModel(config());
     for (_ in 0...30) reading = step(offPlate, work, 0.002, true, 8.0, 24.0, true, 0.5);
     check(!reading.arc, "no arc beside the plate: the work is not under the wire");
-    var reach = new WeldArcModel(config());
+    final reach = WeldArcModel(config());
     reading = hold(reach, work, WeldArcModel.STRIKE_REACH + 0.002, true, 0.3);
     check(!reading.arc, "the wire does not reach work farther than the strike reach");
   }
 
   static function testIgnitionDelay():Void {
-    var work = plate();
-    var model = new WeldArcModel(config());
+    final work = plate();
+    final model = WeldArcModel(config());
     var established = -1.0;
     var time = 0.0;
     for (_ in 0...30) {
-      var reading = step(model, work, 0.001, true);
+      final reading = step(model, work, 0.001, true);
       time += STEP;
       if (reading.arc && established < 0) established = time;
     }
     check(established >= WeldArcModel.IGNITION_DELAY - 1e-9 && established <= WeldArcModel.IGNITION_DELAY + STEP + 1e-9,
       'the arc lights after the ignition delay, got $established s');
     // The delay restarts when the wire leaves the work before it is over.
-    var restart = new WeldArcModel(config());
+    final restart = WeldArcModel(config());
     for (_ in 0...5) step(restart, work, 0.001, true);
     step(restart, work, 0.1, true);
     var reading = restart.reading;
@@ -219,38 +219,38 @@ class WeldTests {
   }
 
   static function testCurrentAndVoltageFollowTheModel():Void {
-    var work = plate();
-    var model = new WeldArcModel(config());
-    var reading = hold(model, work, 0.0, true, 0.3, 8.0, 24.0);
+    final work = plate();
+    final model = WeldArcModel(config());
+    final reading = hold(model, work, 0.0, true, 0.3, 8.0, 24.0);
     near(reading.currentA, 250.0, "8 m/min of 1.2 mm wire at 15 mm stickout is about 250 A", 1.0);
     near(reading.voltageV, 24.0, "the voltage is the setpoint at the nominal arc length", 1e-9);
     // Burn-off law: the current gives back the wire speed.
-    var rate = 0.27 * reading.currentA + 7e-5 * 15 * reading.currentA * reading.currentA;
+    final rate = 0.27 * reading.currentA + 7e-5 * 15 * reading.currentA * reading.currentA;
     near(rate * 60 / 1000, 8.0, "the current burns off the wire that is fed", 1e-6);
-    var slow = new WeldArcModel(config());
-    var slowReading = hold(slow, work, 0.0, true, 0.3, 4.0, 20.0);
+    final slow = WeldArcModel(config());
+    final slowReading = hold(slow, work, 0.0, true, 0.3, 4.0, 20.0);
     check(slowReading.currentA < reading.currentA - 50 && slowReading.currentA > 100,
       'slower wire, less current, got ${slowReading.currentA}');
     near(slowReading.voltageV, 20.0, "the voltage follows the setpoint", 1e-9);
-    var lifted = new WeldArcModel(config());
-    var liftedReading = hold(lifted, work, 0.004, true, 0.3, 8.0, 24.0);
+    final lifted = WeldArcModel(config());
+    final liftedReading = hold(lifted, work, 0.004, true, 0.3, 8.0, 24.0);
     near(liftedReading.voltageV, 24.0 + 1.2 * 4.0, "lifting the torch 4 mm raises the voltage 1.2 V per mm", 1e-6);
     near(liftedReading.currentA, reading.currentA, "the current is the wire speed's", 1e-9);
-    var capped = new WeldArcModel(config(200));
+    final capped = WeldArcModel(config(200));
     near(hold(capped, work, 0.0, true, 0.3, 8.0, 24.0).currentA, 200.0, "the supply's rating caps the current", 1e-9);
-    var thin = new WeldArcModel(config(350, 0.88, 0.8));
-    var thinReading = hold(thin, work, 0.0, true, 0.3, 8.0, 24.0);
+    final thin = WeldArcModel(config(350, 0.88, 0.8));
+    final thinReading = hold(thin, work, 0.0, true, 0.3, 8.0, 24.0);
     check(thinReading.currentA < reading.currentA,
       'thinner wire burns off at less current, got ${thinReading.currentA}');
-    var long = new WeldArcModel(config(350, 0.88, 1.2, 25));
+    final long = WeldArcModel(config(350, 0.88, 1.2, 25));
     check(hold(long, work, 0.0, true, 0.3, 8.0, 24.0).currentA < reading.currentA,
       "a longer stickout burns off at less current");
-    near(new WeldArcModel(config()).currentFor(0.0), 0.0, "no wire, no current", 0);
+    near(WeldArcModel(config()).currentFor(0.0), 0.0, "no wire, no current", 0);
   }
 
   static function testArcLostWhenPulledAway():Void {
-    var work = plate();
-    var model = new WeldArcModel(config());
+    final work = plate();
+    final model = WeldArcModel(config());
     var reading = hold(model, work, 0.002, true, 0.3);
     check(reading.arc, "the arc is established");
     reading = hold(model, work, 0.006, true, 0.1);
@@ -267,8 +267,8 @@ class WeldTests {
   }
 
   static function testTouchWithArcOff():Void {
-    var work = plate();
-    var model = new WeldArcModel(config());
+    final work = plate();
+    final model = WeldArcModel(config());
     var reading = step(model, work, 0.0002, false, 0.0, 24.0);
     check(reading.touch && !reading.arc && reading.voltageV == 0.0,
       "the wire on the work closes the touch and collapses the sensing voltage");
@@ -281,7 +281,7 @@ class WeldTests {
     check(!reading.touch, "with the supply off there is no sensing voltage and no touch");
     reading = step(model, work, 0.0002, false, 0.0, 24.0, true, 0.5);
     check(!reading.touch, "beside the plate there is nothing to touch");
-    var striking = new WeldArcModel(config());
+    final striking = WeldArcModel(config());
     reading = step(striking, work, 0.0, true);
     check(reading.touch && !reading.arc, "touch is closed while the arc is commanded but not yet lit");
     reading = hold(striking, work, 0.0, true, 0.2);
@@ -289,8 +289,8 @@ class WeldTests {
   }
 
   static function testNoArcFault():Void {
-    var work = plate();
-    var model = new WeldArcModel(config());
+    final work = plate();
+    final model = WeldArcModel(config());
     var reading = hold(model, work, 0.05, true, WeldArcModel.NO_ARC_TIMEOUT - 0.05);
     check(reading.fault == 0, "no fault before the timeout");
     reading = hold(model, work, 0.05, true, 0.1);
@@ -306,23 +306,23 @@ class WeldTests {
   }
 
   static function testPowerFollowsEfficiency():Void {
-    var work = plate();
+    final work = plate();
     for (efficiency in [0.88, 0.75, 1.0]) {
-      var model = new WeldArcModel(config(350, efficiency));
-      var reading = hold(model, work, 0.003, true, 0.3, 8.0, 24.0);
+      final model = WeldArcModel(config(350, efficiency));
+      final reading = hold(model, work, 0.003, true, 0.3, 8.0, 24.0);
       check(reading.arc, "the arc burns");
       near(reading.powerW,
         reading.currentA * reading.voltageV / efficiency,
         "the mains power is I·U/η at η = " + efficiency,
         1e-6);
     }
-    var idle = new WeldArcModel(config());
+    final idle = WeldArcModel(config());
     near(hold(idle, work, 0.05, true, 0.2).powerW, 0.0, "no arc draws no arc power", 0);
   }
 
   static function testArcOffOnCommandAndStuckWire():Void {
-    var work = plate();
-    var model = new WeldArcModel(config());
+    final work = plate();
+    final model = WeldArcModel(config());
     var reading = hold(model, work, 0.002, true, 0.3);
     check(reading.arc, "the arc burns");
     // Stop the wire, then the arc: burnback frees it.
@@ -331,7 +331,7 @@ class WeldTests {
     reading = step(model, work, 0.002, false, 0.0);
     check(!reading.arc && reading.fault == 0, "so the arc command can follow without sticking the wire");
     // The arc commanded off with the wire still feeding and the tip on the work freezes it in the pool.
-    var stuck = new WeldArcModel(config());
+    final stuck = WeldArcModel(config());
     hold(stuck, work, 0.0, true, 0.3);
     reading = step(stuck, work, 0.0, false, 8.0);
     check(!reading.arc && reading.fault == WeldFault.WireStuck && reading.touch,
@@ -341,19 +341,19 @@ class WeldTests {
     reading = step(stuck, work, 0.02, false, 0.0);
     check(reading.fault == 0 && !reading.touch, "and clears once the torch is freed");
     // With the tip away from the work when the arc goes off, nothing sticks.
-    var clear = new WeldArcModel(config());
+    final clear = WeldArcModel(config());
     hold(clear, work, 0.004, true, 0.3);
     reading = step(clear, work, 0.004, false, 8.0);
     check(!reading.arc && reading.fault == 0, "arc off with the wire clear of the work does not stick it");
   }
 
   static function testBurnbackAndSupply():Void {
-    var work = plate();
-    var model = new WeldArcModel(config());
+    final work = plate();
+    final model = WeldArcModel(config());
     hold(model, work, 0.002, true, 0.3);
     var reading = step(model, work, 0.002, true, 8.0, 24.0, false);
     check(!reading.arc && reading.fault == WeldFault.ArcLost, "the supply dropping out loses the arc");
-    var down = new WeldArcModel(config());
+    final down = WeldArcModel(config());
     reading = hold(down, work, 0.002, true, 0.3, 0.5);
     check(!reading.arc, "the wire has to feed to strike an arc");
   }
@@ -364,24 +364,24 @@ class WeldTests {
     check(!WeldChannelPolicy.WIRE_SPEED_KEEPS_ON_STOP, "the wire stops on a stop");
     check(WeldChannelPolicy.VOLTAGE_KEEPS_ON_STOP, "the voltage setpoint is kept");
     // The model has no output of its own: with the arc channel back at its safe value the arc is off.
-    var work = plate();
-    var model = new WeldArcModel(config());
+    final work = plate();
+    final model = WeldArcModel(config());
     hold(model, work, 0.002, true, 0.3);
-    var reading = step(model, work, 0.002, false, 0.0);
+    final reading = step(model, work, 0.002, false, 0.0);
     check(!reading.arc && reading.fault == 0 && reading.currentA == 0.0,
       "the arc goes out when its channel returns to off");
   }
 
   static function testSensorFrame():Void {
-    var work = plate();
-    var model = new WeldArcModel(config());
-    var reading = hold(model, work, 0.003, true, 0.3);
-    var values = WeldSensor.values(reading);
+    final work = plate();
+    final model = WeldArcModel(config());
+    final reading = hold(model, work, 0.003, true, 0.3);
+    final values = WeldSensor.values(reading);
     check(values.length == WeldSensor.COUNT && WeldSensor.valid(values), "a reading is a valid six-value frame");
     check(values[WeldSensor.ARC] == 1.0 && values[WeldSensor.CURRENT] == reading.currentA
       && values[WeldSensor.VOLTAGE] == reading.voltageV && values[WeldSensor.POWER] == reading.powerW,
       "the values are in the documented order");
-    var back = WeldSensor.reading(values);
+    final back = WeldSensor.reading(values);
     check(back.arc && back.currentA == reading.currentA && back.fault == 0 && !back.touch,
       "a frame reads back as the reading");
     check(!WeldSensor.valid([1.0, 0.0]) && !WeldSensor.valid([2.0, 0, 0, 0, 0, 0]) && !WeldSensor.valid([
@@ -403,7 +403,7 @@ class WeldTests {
   }
 
   /** A 100 mm seam along +X on the plate's top (z = 0) against an upright's face that looks toward -Y. */
-  static function seam(wire:Float = 1.2):WeldBead return new WeldBead([0.0, 0.0, 0.0],
+  static function seam(wire:Float = 1.2):WeldBead return WeldBead([0.0, 0.0, 0.0],
     [0.1, 0.0, 0.0],
     [0.0, 0.0, 1.0],
     [0.0, -1.0, 0.0],
@@ -412,17 +412,17 @@ class WeldTests {
 
   /** The tip travels the seam from `from` to `to` (metres along it) at `speed` m/s, wire at `wire` m/min, in 1 ms steps. */
   static function travel(bead:WeldBead, from:Float, to:Float, speed:Float, wire:Float, arc:Bool = true):Void {
-    var steps = Math.round((to - from) / speed / 0.001);
+    final steps = Math.round((to - from) / speed / 0.001);
     for (i in 0...steps) bead.step(0.001, arc, wire, [from + (to - from) * (i + 0.5) / steps, 0.0, 0.0]);
   }
 
   static function testBeadLegFromDeposition():Void {
-    var bead = seam();
+    final bead = seam();
     check(bead.count == 100, "a 100 mm seam is cut into 1 mm stations");
     near(bead.legA[1], -1.0, "the leg on the plate runs away from the upright", 1e-12);
     near(bead.legB[2], 1.0, "the leg on the upright runs up it", 1e-12);
     // 8 m/min of 1.2 mm wire at 11.46 mm/s deposits an equal-leg fillet of 5 mm.
-    var area = (8.0 / 60.0 * 1000.0) * (Math.PI * 0.6 * 0.6) * EFFICIENCY / (0.01146 * 1000.0);
+    final area = (8.0 / 60.0 * 1000.0) * (Math.PI * 0.6 * 0.6) * EFFICIENCY / (0.01146 * 1000.0);
     travel(bead, 0.0, 0.1, 0.01146, 8.0);
     near(bead.meanLeg(0.1, 0.9) * 1000.0,
       Math.sqrt(2.0 * area),
@@ -434,25 +434,25 @@ class WeldTests {
     check(bead.runs(50) == 1, "one arc run laid it");
     check(bead.stray == 0.0, "no metal missed the seam");
     // Twice the wire speed at the same travel speed deposits twice the section: the leg grows with its root.
-    var rich = seam();
+    final rich = seam();
     travel(rich, 0.0, 0.1, 0.01146, 16.0);
     near(rich.meanLeg(0.1,
       0.9) / bead.meanLeg(0.1, 0.9), Math.sqrt(2.0), "twice the section is root two the leg", 1e-3);
     // Twice the travel speed halves it.
-    var quick = seam();
+    final quick = seam();
     travel(quick, 0.0, 0.1, 0.02292, 8.0);
     near(bead.meanLeg(0.1, 0.9) / quick.meanLeg(0.1, 0.9),
       Math.sqrt(2.0),
       "twice the travel speed is root two less leg",
       1e-3);
     // A thicker wire melts more metal at the same wire speed.
-    var thick = seam(1.6);
+    final thick = seam(1.6);
     travel(thick, 0.0, 0.1, 0.01146, 8.0);
     near(thick.meanLeg(0.1, 0.9) / bead.meanLeg(0.1, 0.9), 1.6 / 1.2, "the leg follows the wire's diameter", 1e-3);
   }
 
   static function testBeadOnlyWhereTheArcBurns():Void {
-    var bead = seam();
+    final bead = seam();
     travel(bead, 0.0, 0.05, 0.01, 8.0, false);
     check(bead.deposited == 0.0 && bead.covered() == 0, "with the arc out nothing is deposited");
     bead.step(0.1, true, 0.0, [0.02, 0.0, 0.0]);
@@ -463,18 +463,18 @@ class WeldTests {
     bead.step(0.1, true, 8.0, [0.2, 0.0, 0.0]);
     check(bead.covered() == 0, "nor does one far past the seam's end");
     // Standing still piles the metal into one station.
-    var pile = seam();
+    final pile = seam();
     for (_ in 0...300) pile.step(0.001, true, 8.0, [0.05, 0.0, 0.0]);
     check(pile.covered() == 1 && pile.leg(50) > 0.008,
       "standing still piles the metal into one station, a crater's blob");
     // Past the end by less than the overrun, the metal lands in the end station.
-    var end = seam();
+    final end = seam();
     end.step(0.1, true, 8.0, [0.102, 0.0, 0.0]);
     check(end.covered() == 1 && end.leg(99) > 0.0, "the tip just past the seam's end deposits into the last station");
   }
 
   static function testBeadOverlapAndGaps():Void {
-    var bead = seam();
+    final bead = seam();
     // One run lays 0 to 60 mm; the arc goes out; a second begins 10 mm back and finishes the seam.
     travel(bead, 0.0, 0.06, 0.01146, 8.0);
     travel(bead, 0.06, 0.07, 0.01146, 8.0, false);
@@ -488,12 +488,12 @@ class WeldTests {
     }
     near(twice, 10, "the restart overlaps by the 10 mm it backed up", 1);
     check(bead.leg(55) > bead.leg(20) * 1.3, "the overlap carries both runs' metal, a hump of root two the leg");
-    var changed = bead.takeChanges();
+    final changed = bead.takeChanges();
     check(changed != null && changed.first >= 49 && changed.first <= 51 && changed.last == 99,
       "what grew is reported once");
     check(bead.takeChanges() == null, "and not again");
     // A restart that skips a stretch leaves the gap showing.
-    var gappy = seam();
+    final gappy = seam();
     travel(gappy, 0.0, 0.04, 0.01146, 8.0);
     travel(gappy, 0.06, 0.1, 0.01146, 8.0);
     near(gappy.gaps(), 20, "the stretch skipped is a gap", 1);
@@ -502,7 +502,7 @@ class WeldTests {
   }
 
   static function testWeldPlan():Void {
-    var parameters:WeldParameters = {
+    final parameters:WeldParameters = {
       wireSpeed: 8.0,
       voltage: 24.0,
       travelSpeed: 0.0115,
@@ -511,15 +511,15 @@ class WeldTests {
       craterDwell: 0.15,
       burnback: 0.1
     };
-    var plan = WeldPlan.straight(Transform3.from(new Vec3(0.1, 0.0, 0.0), Quat.identity()),
-      Transform3.from(new Vec3(0.1, 0.5, 0.0), Quat.identity()),
+    final plan = WeldPlan.straight(Transform3.from(Vec3(0.1, 0.0, 0.0), Quat.identity()),
+      Transform3.from(Vec3(0.1, 0.5, 0.0), Quat.identity()),
       parameters);
     near(plan.length(), 0.5, "a plan's length is the seam's", 1e-12);
     check(plan.segments.length == 1, "a straight seam is a path of one segment");
     // In a frame turned a quarter about Z and shifted 1 m along X, the start (0.1, 0, 0) lands at (1, 0.1, 0), the stop
     // (0.1, 0.5, 0) at (0.5, 0.1, 0), and the torch turns with the frame.
-    var quarter = Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), Math.PI / 2);
-    var moved = plan.transformed(Transform3.from(new Vec3(1.0, 0.0, 0.0), quarter));
+    final quarter = Quat.fromAxisAngle(Vec3(0.0, 0.0, 1.0), Math.PI / 2);
+    final moved = plan.transformed(Transform3.from(Vec3(1.0, 0.0, 0.0), quarter));
     near(moved.start().translation().x, 1.0, "the start moves with the frame", 1e-12);
     near(moved.start().translation().y, 0.1, "and turns with it", 1e-12);
     near(moved.stop().translation().x, 0.5, "the stop likewise", 1e-12);
@@ -556,20 +556,20 @@ class WeldTests {
       }) catch (_:Exception) failed = true;
     check(failed, "a plan needs a burnback, or the wire sticks in the pool");
     // A chain: along +Y, then a corner and along -X (the torch turns a quarter about Z at the corner).
-    var turned = Transform3.from(new Vec3(0.1, 0.5, 0.0), quarter);
-    var chain = new WeldPlan([
-      new WeldSegment(plan.start(), plan.stop()),
-      new WeldSegment(turned, Transform3.from(new Vec3(-0.1, 0.5, 0.0), quarter))
+    final turned = Transform3.from(Vec3(0.1, 0.5, 0.0), quarter);
+    final chain = WeldPlan([
+      WeldSegment(plan.start(), plan.stop()),
+      WeldSegment(turned, Transform3.from(Vec3(-0.1, 0.5, 0.0), quarter))
     ],
       parameters);
     near(chain.length(), 0.7, "a chain's length is the sum of its segments", 1e-12);
     near(chain.stop().translation().x, -0.1, "a chain ends where its last segment does", 1e-12);
-    near(chain.transformed(Transform3.from(new Vec3(1.0, 0.0, 0.0), quarter)).segments[1].start.translation().x,
+    near(chain.transformed(Transform3.from(Vec3(1.0, 0.0, 0.0), quarter)).segments[1].start.translation().x,
       0.5,
       "every segment moves with the frame",
       1e-12);
     failed = false;
-    try new WeldPlan([new WeldSegment(plan.start(), plan.stop()), new WeldSegment(plan.start(), plan.stop())],
+    try WeldPlan([WeldSegment(plan.start(), plan.stop()), WeldSegment(plan.start(), plan.stop())],
       parameters) catch (_:Exception) failed = true;
     check(failed, "a path's segments must join end to start");
   }
@@ -580,7 +580,7 @@ class WeldTests {
    * corner goes to the first seam, and metal put down away from both is stray.
    */
   static function testPathBead():Void {
-    var path = new WeldPathBead([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0]],
+    final path = WeldPathBead([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0]],
       [[0.1, 0.0, 0.0], [0.1, 0.06, 0.0]],
       [[[0.0, 0.0, 1.0], [0.0, -1.0, 0.0]], [[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0]]],
       1.2,
@@ -589,7 +589,7 @@ class WeldTests {
       "a path bead has a bead per segment");
     near(path.length(), 0.16, "its length is the segments' together", 1e-12);
     // 8 m/min at 11.46 mm/s lays a 5 mm leg; the tip travels 100 mm, then 60 mm, 1 ms steps.
-    var speed = 0.01146;
+    final speed = 0.01146;
     var x = 0.0;
     while (x < 0.1) {
       path.step(0.001, true, 8.0, [x, 0.0, 0.0]);
@@ -608,13 +608,13 @@ class WeldTests {
     near(path.deposited,
       path.beads[0].deposited + path.beads[1].deposited, "the deposit is the beads' together", 1e-15);
     // Metal put down 3 cm off the second seam is stray.
-    var before = path.stray;
+    final before = path.stray;
     path.step(0.001, true, 8.0, [0.13, 0.03, 0.0]);
     check(path.stray > before, "metal away from every seam is stray");
     path.reset();
     check(path.deposited == 0.0 && path.stray == 0.0 && path.covered() == 0, "a reset forgets it all");
     var failed = false;
-    try new WeldPathBead([], [], [], 1.2, EFFICIENCY) catch (_:Exception) failed = true;
+    try WeldPathBead([], [], [], 1.2, EFFICIENCY) catch (_:Exception) failed = true;
     check(failed, "a path bead needs segments");
   }
 
@@ -625,22 +625,24 @@ class WeldTests {
    * fed times its efficiency whatever the speed, and a wire with another efficiency lays another leg.
    */
   static function testLegFollowsTravelSpeed():Void {
-    var wireSpeed = 8.0, diameter = 1.2, length = 0.1;
+    final wireSpeed = 8.0;
+    final diameter = 1.2;
+    final length = 0.1;
     function weld(speed:Float, efficiency:Float):WeldBead {
-      var bead = new WeldBead([0.0, 0.0, 0.0],
+      final bead = WeldBead([0.0, 0.0, 0.0],
         [length, 0.0, 0.0],
         [0.0, 0.0, 1.0],
         [0.0, -1.0, 0.0],
         diameter,
         efficiency);
-      var steps = Math.round(length / speed / 0.001);
+      final steps = Math.round(length / speed / 0.001);
       for (i in 0...steps) bead.step(0.001, true, wireSpeed, [length * (i + 0.5) / steps, 0.0, 0.0]);
       return bead;
     }
-    var reference = weld(0.01146, EFFICIENCY).meanLeg(0.1, 0.9);
+    final reference = weld(0.01146, EFFICIENCY).meanLeg(0.1, 0.9);
     near(reference, 0.005, "at the recipe's speed the leg is the one asked for", 1.5e-4);
     for (factor in [0.5, 2.0, 0.25]) {
-      var leg = weld(0.01146 * factor, EFFICIENCY).meanLeg(0.1, 0.9);
+      final leg = weld(0.01146 * factor, EFFICIENCY).meanLeg(0.1, 0.9);
       near(leg / reference,
         Math.sqrt(1.0 / factor),
         'at ${factor} of the speed the leg is ${Math.sqrt(1.0 / factor)} of the reference',
@@ -648,8 +650,8 @@ class WeldTests {
     }
     // Metal balance: the volume in the bead is the wire fed over the time it took, times the efficiency.
     for (speed in [0.005, 0.01146, 0.02]) {
-      var bead = weld(speed, EFFICIENCY);
-      var fed = wireSpeed / 60.0 * (Math.PI * diameter * diameter / 4.0 * 1.0e-6) * (length / speed);
+      final bead = weld(speed, EFFICIENCY);
+      final fed = wireSpeed / 60.0 * (Math.PI * diameter * diameter / 4.0 * 1.0e-6) * (length / speed);
       near(bead.deposited / (fed * EFFICIENCY), 1.0, "the bead holds the wire fed times its efficiency", 2e-3);
     }
     // A wire that deposits less lays a smaller leg, by the root of the ratio.
@@ -661,8 +663,8 @@ class WeldTests {
 
   static function testBeadFaces():Void {
     // Faces at 120 degrees (an obtuse T-joint corner): the legs run along each face, away from the corner.
-    var s = Math.sqrt(0.75);
-    var bead = new WeldBead([0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -s, 0.5], 1.2, EFFICIENCY);
+    final s = Math.sqrt(0.75);
+    final bead = WeldBead([0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -s, 0.5], 1.2, EFFICIENCY);
     near(bead.legA[0] * bead.normalA[0] + bead.legA[1] * bead.normalA[1] + bead.legA[2] * bead.normalA[2],
       0.0,
       "leg A lies in face A",
@@ -673,11 +675,11 @@ class WeldTests {
       1e-12);
     check(bead.legA[1] < 0 && bead.legB[2] > 0, "each leg leaves the corner toward the open side");
     var failed = false;
-    try new WeldBead([0.0,
+    try WeldBead([0.0,
       0.0, 0.0], [0.1, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, -2.0], 1.2, EFFICIENCY) catch (_:Exception) failed = true;
     check(failed, "opposed faces have no corner to fill");
     failed = false;
-    try new WeldBead([0.0,
+    try WeldBead([0.0,
       0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0], 1.2, EFFICIENCY) catch (_:Exception) failed = true;
     check(failed, "a seam needs a length");
   }

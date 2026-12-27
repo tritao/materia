@@ -17,7 +17,6 @@ import std.collections.ReadonlyArray;
 
 /** Applies a symmetric chamfer to a source solid or its selected edges. */
 class ChamferFeature extends Feature {
-  public final source:Feature;
   public final distance:Parameter;
   public final selection:Null<SelectionRecipe>;
   public final edgeReferences:Array<TopologyReference>;
@@ -25,7 +24,7 @@ class ChamferFeature extends Feature {
   private var pendingEdges:Null<Array<Shape>>;
   private var pendingFingerprints:Null<Array<TopologyFingerprint>>;
 
-  public function new(source:Feature,
+  public function new(public final source:Feature,
       distanceValue:Float,
       ?selectedEdges:Array<Edge>,
       ?savedFingerprints:Array<TopologyFingerprint>,
@@ -33,35 +32,34 @@ class ChamferFeature extends Feature {
     super();
     if (selection != null && (selectedEdges != null || savedFingerprints != null || selection.kind
       != "edge")) {
-      throw new ParametricError("finishing requires either edge references or an edge selection recipe");
+      throw ParametricError("finishing requires either edge references or an edge selection recipe");
     }
     this.selection = selection;
     if (selectedEdges != null
       && savedFingerprints != null) {
-      throw new ParametricError("chamfer selection cannot be both live and serialized");
+      throw ParametricError("chamfer selection cannot be both live and serialized");
     }
     if (selectedEdges != null
       && selectedEdges.length == 0) {
-      throw new ParametricError("chamfer selection must not be empty");
+      throw ParametricError("chamfer selection must not be empty");
     }
     if (savedFingerprints != null
       && savedFingerprints.length == 0) {
-      throw new ParametricError("chamfer selection must not be empty");
+      throw ParametricError("chamfer selection must not be empty");
     }
-    this.source = source;
     edgeReferences = [];
     pendingEdges = null;
-    distance = new Parameter(this, "chamfer.distance", distanceValue, 0.0, false, Math.POSITIVE_INFINITY,
+    distance = Parameter(this, "chamfer.distance", distanceValue, 0.0, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
     if (selectedEdges != null) {
-      var clonedEdges:Array<Shape> = [];
+      final clonedEdges:Array<Shape> = [];
       try {
         for (edge in selectedEdges) {
-          if (edge == null) throw new ParametricError("chamfer selection contains a null edge");
-          var topology = edge.cloneShape();
+          if (edge == null) throw ParametricError("chamfer selection contains a null edge");
+          final topology = edge.cloneShape();
           if (topology.kind() != CadKit.ShapeKind.Edge) {
             topology.close();
-            throw new ParametricError("chamfer selection contains a non-edge shape");
+            throw ParametricError("chamfer selection contains a non-edge shape");
           }
           clonedEdges.push(topology);
         }
@@ -102,12 +100,12 @@ class ChamferFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var sourceShape = context.shape(source);
+    final sourceShape = context.shape(source);
     var operation:Operation;
     if (selection != null) {
-      var shapes = selection.resolve(sourceShape);
-      var edges:Array<Edge> = [];
-      for (shape in shapes) edges.push(new Edge(shape));
+      final shapes = selection.resolve(sourceShape);
+      final edges:Array<Edge> = [];
+      for (shape in shapes) edges.push(Edge(shape));
       defer {
         for (edge in edges) edge.close();
       }
@@ -115,11 +113,11 @@ class ChamferFeature extends Feature {
     } else if (edgeReferences.length == 0) {
       operation = sourceShape.chamferOperation(distance.value);
     } else {
-      var selected:Array<Edge> = [];
+      final selected:Array<Edge> = [];
       defer {
         for (edge in selected) edge.close();
       }
-      for (reference in edgeReferences) selected.push(new Edge(reference.resolveFor(sourceShape)));
+      for (reference in edgeReferences) selected.push(Edge(reference.resolveFor(sourceShape)));
       operation = sourceShape.chamferEdgesOperation(selected, distance.value);
     }
     return EvaluationResult.fromOperation(operation);

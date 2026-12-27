@@ -29,7 +29,7 @@ class InsertHoles {
   }
 
   public static function threadSpec(record:InsertThread):cadkit.threads.ThreadSpec {
-    return new cadkit.threads.ThreadSpec(record.designation,
+    return cadkit.threads.ThreadSpec(record.designation,
       record.majorDiameter, record.pitch, record.starts, record.hand == Right
       ? materia.project.ThreadSpecData.ThreadHand.RightHand : materia.project.ThreadSpecData.ThreadHand.LeftHand,
       record.internal, record.toleranceClass, switch record.profile {
@@ -47,7 +47,7 @@ class InsertHoles {
   }
 
   public static function metricThread(thread:cadkit.threads.ThreadSpec):ThreadedHoleChoice {
-    var spec = machinekit.standard.SocketHeadCapScrew.catalog().get(thread.designation);
+    final spec = machinekit.standard.SocketHeadCapScrew.catalog().get(thread.designation);
     if (!thread.internal
       || thread.pitch != spec.pitch) {
       throw "Insert hole choice requires a catalogue internal coarse metric thread";
@@ -57,8 +57,8 @@ class InsertHoles {
   }
 
   public static function tappedThrough(choice:ThreadedHoleChoice, depth:Float):String {
-    var holes = records(through(choice.tapDrill, depth, choice.thread));
-    var first = holes[0];
+    final holes = records(through(choice.tapDrill, depth, choice.thread));
+    final first = holes[0];
     holes[0] = {
       id: first.id,
       frame: first.frame,
@@ -82,15 +82,15 @@ class InsertHoles {
   public static function tappedBlind(choice:ThreadedHoleChoice,
       thickness:Float,
       material:materia.casting.InsertMaterial = C45Bright):String {
-    var limits = machinekit.design.ThreadedHolePolicy.resolve(choice.thread, material);
-    var depth = thickness - limits.minBack;
-    var usable = depth - choice.thread.pitch * machinekit.design.ThreadedHolePolicy.TAP_RUNOUT_PITCHES;
+    final limits = machinekit.design.ThreadedHolePolicy.resolve(choice.thread, material);
+    final depth = thickness - limits.minBack;
+    final usable = depth - choice.thread.pitch * machinekit.design.ThreadedHolePolicy.TAP_RUNOUT_PITCHES;
     if (usable < limits.minEngagement
       + limits.minTipGap) {
       throw "Blind insert thread needs thicker stock: " + choice.thread.designation;
     }
-    var holes = records(tappedThrough(choice, thickness));
-    var first = holes[0];
+    final holes = records(tappedThrough(choice, thickness));
+    final first = holes[0];
     holes[0] = {
       id: first.id,
       frame: first.frame,
@@ -141,24 +141,24 @@ class InsertHoles {
   });
 
   public static function records(text:String):Array<InsertHole> {
-    var raw = JsonText.parse(text, "insert hole recipe").asObject();
+    final raw = JsonText.parse(text, "insert hole recipe").asObject();
     if (raw == null || raw.length != 2 || !raw.has("version") || !raw.has("holes"))
       throw "Unsupported insert hole recipe";
-    var holes = raw.array("holes");
+    final holes = raw.array("holes");
     if (raw.int("version") != 5 || holes == null) throw "Unsupported insert hole recipe";
     return InsertHoleCodec.snapshot(std.json.JsonValue.List(holes));
   }
 
   public static function facet(holes:Array<InsertHole>, width:Float, depth:Float, height:Float):DesignInterfaces {
-    var rows:Array<HoleInterface> = [];
+    final rows:Array<HoleInterface> = [];
     for (h in holes) {
       var boreDiameter = h.relief?.diameter ?? h.diameter;
       if (h.counterbore != null) boreDiameter = Math.max(boreDiameter, h.counterbore.diameter);
       if (boreDiameter >= Math.min(width, depth)) throw "Insert hole consumes its seat: " + h.id;
       var thread:Null<BlindThreadInterface> = null;
-      var limits = h.limits;
+      final limits = h.limits;
       if (h.thread != null) {
-        var tap = h.tapDrill;
+        final tap = h.tapDrill;
         if (tap == null) throw "Threaded insert requires its tap drill";
         thread = {
           spec: threadSpec(h.thread),
@@ -192,7 +192,7 @@ class InsertHoles {
         approach: null
       });
     }
-    return new DesignInterfaces(rows, [], []);
+    return DesignInterfaces(rows, [], []);
   }
 
   /**
@@ -203,7 +203,7 @@ class InsertHoles {
       holes:Array<InsertHole>,
       width:Float, depth:Float, height:Float):cadkit.parametric.Feature {
     if (holes.length == 0) return target;
-    var drilled = facet(holes, width, depth, height).recordDrilling(b);
+    final drilled = facet(holes, width, depth, height).recordDrilling(b);
     return b.label(b.cutAll(target, drilled.tools, drilled.labels), "Holes");
   }
 

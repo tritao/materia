@@ -13,21 +13,21 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
 
 @:test function cassetteFramesAndInsulationMatchFreeCAD():Void {
   final captures = Json.parse(Embed.text("../fixtures/freecad-cassettes.json")).unwrap().asList()
-    ?? throw new Exception("Expected array");
+    ?? throw Exception("Expected array");
   for (entry in captures) {
-    final capture = entry.asObject() ?? throw new Exception("Expected object");
-    final pitch = ((capture.number("rise") ?? throw new Exception("Missing rise")) / 10).toInt();
+    final capture = entry.asObject() ?? throw Exception("Expected object");
+    final pitch = ((capture.number("rise") ?? throw Exception("Missing rise")) / 10).toInt();
     final plan = FramingPipeline.load(cassetteSource().replace("pitch = 20", "pitch = " + pitch)).unwrap();
-    final result = new ResolvedFraming(plan.building);
+    final result = ResolvedFraming(plan.building);
     Expect.equal(result.cassettes.length, 2);
-    final src = capture.array("cassettes") ?? throw new Exception("Missing cassettes");
+    final src = capture.array("cassettes") ?? throw Exception("Missing cassettes");
     for (unit in result.cassettes) {
-      final expected = src[unit.index - 1].asObject() ?? throw new Exception("Expected cassette object");
-      nearCassette(unit.length, expected.number("length") ?? throw new Exception("Missing length"));
-      nearCassette(unit.width, expected.number("width") ?? throw new Exception("Missing width"));
-      nearCassette(unit.roof.spec.thickness, expected.number("depth") ?? throw new Exception("Missing depth"));
+      final expected = src[unit.index - 1].asObject() ?? throw Exception("Expected cassette object");
+      nearCassette(unit.length, expected.number("length") ?? throw Exception("Missing length"));
+      nearCassette(unit.width, expected.number("width") ?? throw Exception("Missing width"));
+      nearCassette(unit.roof.spec.thickness, expected.number("depth") ?? throw Exception("Missing depth"));
       nearCassette(unit.roof.spec.cassetteSpacing,
-        expected.number("joistSpacing") ?? throw new Exception("Missing joistSpacing"));
+        expected.number("joistSpacing") ?? throw Exception("Missing joistSpacing"));
       nearCassette(unit.roof.spec.pitch, pitch);
       final datum = unit.roof.low + unit.roof.spec.thickness;
       for (key in ["origin", "x", "y", "normal"]) {
@@ -37,43 +37,43 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
           case "normal": unit.normal;
           default: unit.origin;
         };
-        final coords = expected.array(key) ?? throw new Exception('Missing $key');
-        nearCassette(v.x, coords[0].asNumber() ?? throw new Exception("Expected number"));
-        nearCassette(v.y, coords[1].asNumber() ?? throw new Exception("Expected number"));
+        final coords = expected.array(key) ?? throw Exception('Missing $key');
+        nearCassette(v.x, coords[0].asNumber() ?? throw Exception("Expected number"));
+        nearCassette(v.y, coords[1].asNumber() ?? throw Exception("Expected number"));
         nearCassette(v.z,
-          (coords[2].asNumber() ?? throw new Exception("Expected number")) + (key == "origin" ? datum : 0));
+          (coords[2].asNumber() ?? throw Exception("Expected number")) + (key == "origin" ? datum : 0));
       }
-      final edges = expected.array("edges") ?? throw new Exception("Missing edges");
+      final edges = expected.array("edges") ?? throw Exception("Missing edges");
       for (i in 0...4) {
-        final edge = edges[i].asObject() ?? throw new Exception("Expected edge object");
-        Expect.equal(RoofCassette.edges[i], edge.string("role_name") ?? throw new Exception("Missing role_name"));
+        final edge = edges[i].asObject() ?? throw Exception("Expected edge object");
+        Expect.equal(RoofCassette.edges[i], edge.string("role_name") ?? throw Exception("Missing role_name"));
       }
-      final neighborEdge = edges[3].asObject() ?? throw new Exception("Expected edge object");
-      final neighbors = neighborEdge.array("neighbor_unit_indices") ?? throw new Exception("Missing neighbors");
-      Expect.equal(unit.neighbor, (neighbors[0].asNumber() ?? throw new Exception("Expected number")).toInt());
+      final neighborEdge = edges[3].asObject() ?? throw Exception("Expected edge object");
+      final neighbors = neighborEdge.array("neighbor_unit_indices") ?? throw Exception("Missing neighbors");
+      Expect.equal(unit.neighbor, (neighbors[0].asNumber() ?? throw Exception("Expected number")).toInt());
       final joists = unit.schedule.filter(e -> e.member.role == "bottom-track");
-      final expectedJoists = expected.array("joists") ?? throw new Exception("Missing joists");
+      final expectedJoists = expected.array("joists") ?? throw Exception("Missing joists");
       Expect.equal(joists.length, expectedJoists.length);
       for (i in 0...joists.length) {
-        final joist = expectedJoists[i].asObject() ?? throw new Exception("Expected joist object");
+        final joist = expectedJoists[i].asObject() ?? throw Exception("Expected joist object");
         final m = joists[i].member;
         // Reconstruct the untrimmed datum for the FreeCAD comparison.
         final shift = i == joists.length - 1 ? unit.joint.setback : 0.0;
         final base = unit.point(0, m.component.offset - m.component.depth / 2 + shift, -unit.roof.spec.thickness);
-        final coords = joist.array("origin") ?? throw new Exception("Missing origin");
-        nearCassette(base.x, coords[0].asNumber() ?? throw new Exception("Expected number"));
-        nearCassette(base.y, coords[1].asNumber() ?? throw new Exception("Expected number"));
-        nearCassette(base.z, (coords[2].asNumber() ?? throw new Exception("Expected number")) + datum);
-        nearCassette(m.length, joist.number("length") ?? throw new Exception("Missing length"));
+        final coords = joist.array("origin") ?? throw Exception("Missing origin");
+        nearCassette(base.x, coords[0].asNumber() ?? throw Exception("Expected number"));
+        nearCassette(base.y, coords[1].asNumber() ?? throw Exception("Expected number"));
+        nearCassette(base.z, (coords[2].asNumber() ?? throw Exception("Expected number")) + datum);
+        nearCassette(m.length, joist.number("length") ?? throw Exception("Missing length"));
       }
-      final insulation = expected.array("insulation") ?? throw new Exception("Missing insulation");
+      final insulation = expected.array("insulation") ?? throw Exception("Missing insulation");
       Expect.equal(unit.panels.length, insulation.length);
       for (p in unit.panels) {
-        final eps = insulation[p.index - 1].asObject() ?? throw new Exception("Expected insulation object");
-        nearCassette(p.length, eps.number("panel_length") ?? throw new Exception("Missing panel_length"));
-        nearCassette(p.width, eps.number("panel_width") ?? throw new Exception("Missing panel_width"));
-        nearCassette(p.low, eps.number("low_thickness") ?? throw new Exception("Missing low_thickness"));
-        nearCassette(p.high, eps.number("high_thickness") ?? throw new Exception("Missing high_thickness"));
+        final eps = insulation[p.index - 1].asObject() ?? throw Exception("Expected insulation object");
+        nearCassette(p.length, eps.number("panel_length") ?? throw Exception("Missing panel_length"));
+        nearCassette(p.width, eps.number("panel_width") ?? throw Exception("Missing panel_width"));
+        nearCassette(p.low, eps.number("low_thickness") ?? throw Exception("Missing low_thickness"));
+        nearCassette(p.high, eps.number("high_thickness") ?? throw Exception("Missing high_thickness"));
       }
     }
     Expect.equal(FabricationSheets.pages(plan.building, result).length, 5);
@@ -87,8 +87,10 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     "x = 250mm y = 500mm width = 5600mm");
   final plan = FramingPipeline.load(source).unwrap();
   final units = RoofCassette.resolve(plan.building.roofs[0]);
-  final a = units[0], b = units[1];
-  final start = a.point(0, a.width, 0), end = b.point(b.length, b.width, 0);
+  final a = units[0];
+  final b = units[1];
+  final start = a.point(0, a.width, 0);
+  final end = b.point(b.length, b.width, 0);
   nearCassette(start.x, end.x);
   nearCassette(start.y, end.y);
   nearCassette(start.z, end.z);
@@ -106,20 +108,21 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     Expect.equal(FramingPipeline.load(bad).isErr(), true);
   }
   final off = archkit.Authoring.cassetteOption(plan, "c1", "cassettePattern", Text("")).unwrap();
-  Expect.equal(new ResolvedFraming(off.building).cassettes.length, 0);
+  Expect.equal(ResolvedFraming(off.building).cassettes.length, 0);
 }
 
 @:test function ridgeSeatAndBevelFollowSlope():Void {
   for (pitch in [1, 20, 30, 60, 100]) {
     final plan = FramingPipeline.load(cassetteSource().replace("pitch = 20", "pitch = " + pitch)).unwrap();
     final units = RoofCassette.resolve(plan.building.roofs[0]);
-    final a = units[0], b = units[1];
+    final a = units[0];
+    final b = units[1];
     final joint = a.joint;
     nearCassette(joint.angle, Math.atan(pitch / 100) * 180 / Math.PI);
     if (pitch > 1) nearCassette(joint.setback, 319 * pitch / 100 + 2 * Math.sqrt(1 + pitch * pitch / 10000));
     else Expect.equal(joint.setback > 8.5, true);
     final last = a.schedule.find(e -> e.member.component.id == "lattice/end/top-track")
-      ?? throw new Exception("Missing end chord");
+      ?? throw Exception("Missing end chord");
     nearCassette(last.member.component.offset + 45, a.width - joint.setback);
     final ridge = a.point(0, a.width, 0);
     for (e in a.schedule) {
@@ -150,7 +153,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     src.replace('ridge = "x"', 'ridge = "y"').replace("south", "west").replace("north", "east")
   ]) {
     final plan = FramingPipeline.load(input).unwrap();
-    final result = new ResolvedFraming(plan.building);
+    final result = ResolvedFraming(plan.building);
     for (unit in result.cassettes) {
       Expect.equal(unit.bearings.length, 1);
       final bearing = unit.bearings[0];
@@ -180,7 +183,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
   final src = Embed.text("../../examples/eaves.hxon");
   for (input in [src, src.replace("pitch = 20", "pitch = 30"), cassetteSource()]) {
     final plan = FramingPipeline.load(input).unwrap();
-    final result = new ResolvedFraming(plan.building);
+    final result = ResolvedFraming(plan.building);
     final holes:Map<String, Int> = [];
     function collect(entries:Array<framingkit.FramingMachining.MemberSchedule>):Void {
       for (e in entries) {
@@ -194,7 +197,8 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     }
     for (unit in result.cassettes) collect(unit.schedule);
     for (wall in result.walls) collect(wall.schedule);
-    var count = 0, cuts = 0;
+    var count = 0;
+    var cuts = 0;
     final pins = [for (unit in result.cassettes) for (r in unit.rivets) r];
     for (run in result.walls) {
       for (r in run.rivets) pins.push(r);
@@ -221,20 +225,20 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
   final shifted = src.replace('face = "south" assembly = "e1" }',
     'face = "south" assembly = "e1" steelMachining "Services" #e2 { '
     + 'trackServiceRun "Conflict" #e22 { along = 180mm from = 2980mm to = 3000mm } } }');
-  final frame = new ResolvedFraming(FramingPipeline.load(shifted).unwrap().building);
-  final unit = frame.cassettes.find(u -> u.bearings[0].wall.id == "a2") ?? throw new Exception("Missing south eave");
+  final frame = ResolvedFraming(FramingPipeline.load(shifted).unwrap().building);
+  final unit = frame.cassettes.find(u -> u.bearings[0].wall.id == "a2") ?? throw Exception("Missing south eave");
   final seat = unit.bearings[0];
   final bay = seat.bays[0];
   final center = seat.stations[0] + 20;
   Expect.equal(Math.abs(center - (bay.lo + bay.hi) / 2) > 0.001, true);
   Expect.equal(seat.tieStations.length, seat.stations.length);
-  final foot = unit.rivets.find(r -> r.id.endsWith("/a2/1/foot")) ?? throw new Exception("Missing foot");
+  final foot = unit.rivets.find(r -> r.id.endsWith("/a2/1/foot")) ?? throw Exception("Missing foot");
   final point = unit.point(foot.x, foot.y, foot.z - unit.roof.spec.thickness);
   Expect.equal(Math.abs(point.x - seat.wall.x - 180) >= 66, true);
   final contact = unit.point(center, foot.y, foot.z - unit.roof.spec.thickness);
   Expect.equal(Math.abs(contact.x - seat.wall.x - 180) >= 80, true);
   Expect.equal(Math.abs(foot.x - center) <= 10, true);
-  Expect.equal(new framingkit.ConnectionAudit(frame).errors, 0);
+  Expect.equal(framingkit.ConnectionAudit(frame).errors, 0);
   final blocked = shifted.replace("180mm", "1950mm").replace("width = 2000mm", "width = 1970mm");
   final plan = FramingPipeline.load(blocked);
   Expect.equal(plan.isErr(), true);
@@ -253,10 +257,11 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     src.replace('ridge = "x"', 'ridge = "y"').replace("south", "west").replace("north", "east")
   ]) {
     final plan = FramingPipeline.load(input).unwrap();
-    final result = new ResolvedFraming(plan.building);
+    final result = ResolvedFraming(plan.building);
     Expect.equal(SteelFraming.cutList(plan.building, result), SteelFraming.cutList(plan.building));
     for (unit in result.cassettes) {
-      final seat = unit.bearings[0], wall = seat.wall;
+      final seat = unit.bearings[0];
+      final wall = seat.wall;
       final ties = unit.schedule.filter(e -> e.member.role == "uplift-tie");
       Expect.equal(ties.length > 0, true);
       Expect.equal(ties.length, seat.tieStations.length);
@@ -265,7 +270,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
         final x = tie.member.component.along;
         Expect.equal(seat.stations.exists(a -> x + 30 > a && x < a + 40), false);
         final id = unit.id + "/fastener/" + tie.member.component.id + "/wall";
-        final pin = unit.rivets.find(r -> r.id == id) ?? throw new Exception("Missing tie pin");
+        final pin = unit.rivets.find(r -> r.id == id) ?? throw Exception("Missing tie pin");
         final pt = unit.point(pin.x, pin.y, pin.z - unit.roof.spec.thickness);
         nearCassette(pt.z, 3000 - 20.5);
         nearCassette(((pt.x - wall.x) * unit.y.x + (pt.y - wall.y) * unit.y.y) / unit.normal.z, -45);
@@ -278,16 +283,17 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
 @:test function narrowEaveBayPreservesClearanceOrReportsMissingTie():Void {
   final src = Embed.text("../../examples/eaves.hxon");
   for (input in [src, src.replace("width = 2000mm", "width = 1970mm")]) {
-    final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
+    final frame = ResolvedFraming(FramingPipeline.load(input).unwrap().building);
     final fits = input == src;
-    final audit = new framingkit.ConnectionAudit(frame);
+    final audit = framingkit.ConnectionAudit(frame);
     Expect.equal(audit.findings.count(r -> r.code == "TIE_COVERAGE"), fits ? 0 : 2);
     for (unit in frame.cassettes) {
       final seat = unit.bearings[0];
       Expect.equal(seat.stations.length, 5);
       Expect.equal(seat.tieStations.length, fits ? 5 : 4);
       for (i in 0...seat.bays.length) {
-        final bay = seat.bays[i], start = seat.stations[i];
+        final bay = seat.bays[i];
+        final start = seat.stations[i];
         nearCassette(unit.schedule[bay.slot].member.component.along, start);
         Expect.equal(start >= bay.lo && start + 40 <= bay.hi, true);
         if (i < seat.tieStations.length) {

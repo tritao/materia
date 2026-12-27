@@ -90,14 +90,11 @@ class MotorMount extends MachineComponent {
   public static inline final NOMINAL = "nominal";
 
   public final spec:MotorMountSpec;
-  public final drawing:String;
-  public final bearingGrade:String;
-  public final model:String;
   public final shaftHeight:Float;
   public final pilotDiameter:Float;
   public final underhang:Float;
 
-  static final rbkCache = new machinekit.cache.Once<Array<JsonObject>>();
+  static final rbkCache = machinekit.cache.Once<Array<JsonObject>>();
 
   public static function rbkModels():Array<String> return ["RBK12-57", "RBK15-57", "RBK15-86", "RBK17-86"];
 
@@ -114,7 +111,7 @@ class MotorMount extends MachineComponent {
   public static function of(model:String,
       ?revision:String,
       drawing:String = NOMINAL,
-      bearingGrade:String = "unspecified"):MotorMount return new MotorMount(model,
+      bearingGrade:String = "unspecified"):MotorMount return MotorMount(model,
     revision ?? defaultRevision(model),
     drawing,
     bearingGrade);
@@ -126,10 +123,10 @@ class MotorMount extends MachineComponent {
     revision);
 
   static function hzmotionRow(model:String, revision:String):MotorMountSpec {
-    var s = HzMotionCatalog.get(model, revision);
+    final s = HzMotionCatalog.get(model, revision);
     if (s.kind != "mount") throw 'HZMotion $model is not a motor mount';
-    var half = s.pcd / (2 * Math.sqrt(2));
-    var construction = switch s.family {
+    final half = s.pcd / (2 * Math.sqrt(2));
+    final construction = switch s.family {
       case "A":
         "seat";
       case "KK":
@@ -138,7 +135,7 @@ class MotorMount extends MachineComponent {
         "integrated";
     };
     // The BK12 STEP's datums belong to the corrected drawing revision; older revisions keep their drawing's interfaces.
-    var reviewed = HzMotionCatalog.cadModels().contains(model)
+    final reviewed = HzMotionCatalog.cadModels().contains(model)
       && (model != "M60D-BK12-C" || s.drawingRevision == HzMotionCatalog.revision());
     var width = s.width;
     var baseHoles:Array<MotorMountHole> = [for (h in s.baseHoles) {
@@ -148,7 +145,7 @@ class MotorMount extends MachineComponent {
     var boltSeatY:Null<Float> = null;
     var cadSha256:Null<String> = null;
     if (reviewed) {
-      var asset = HzMotionCatalog.cadAsset(model);
+      final asset = HzMotionCatalog.cadAsset(model);
       cadSha256 = asset.sha256;
       if (asset.interfaces != null) {
         width = asset.interfaces.width;
@@ -210,27 +207,27 @@ class MotorMount extends MachineComponent {
   }
 
   static function requireArray(obj:JsonObject, key:String, message:String):Array<JsonValue> {
-    var items = obj.array(key);
+    final items = obj.array(key);
     if (items == null) throw message;
     return items;
   }
   static function requireString(obj:JsonObject, key:String, message:String):String {
-    var v = obj.string(key);
+    final v = obj.string(key);
     if (v == null) throw message;
     return v;
   }
   static function requireNumber(obj:JsonObject, key:String, message:String):Float {
-    var v = obj.number(key);
+    final v = obj.number(key);
     if (v == null) throw message;
     return v;
   }
   static function rbkData(model:String, revision:String):JsonObject {
-    var interfaces = rbkCache.get(() -> {
-      var data = JsonText.parse(RbkMountData.text(), "RBK interface data").asObject();
+    final interfaces = rbkCache.get(() -> {
+      final data = JsonText.parse(RbkMountData.text(), "RBK interface data").asObject();
       if (data == null) throw "Invalid RBK interface data";
-      var rows = requireArray(data, "interfaces", "Invalid RBK interface data");
+      final rows = requireArray(data, "interfaces", "Invalid RBK interface data");
       return [for (row in rows) {
-        var entry = row.asObject();
+        final entry = row.asObject();
         if (entry == null) throw "Invalid RBK interface data";
         entry;
       }];
@@ -257,22 +254,25 @@ class MotorMount extends MachineComponent {
 
   /** RBK brackets publish their interfaces and CAD, not body dimensions: the nominal body follows the NEMA face. */
   static function rbkRow(model:String, revision:String):MotorMountSpec {
-    var e = rbkData(model, revision), face = model.endsWith("-86") ? 86.0 : 57.0;
-    var holes = requireArray(e, "base_holes", "Invalid RBK base_holes"),
-      aux = requireArray(e, "auxiliary_holes", "Invalid RBK auxiliary_holes"),
-      rawBolts = requireArray(e, "motor_bolts_xy", "Invalid RBK motor_bolts_xy");
-    var bolts:Array<Array<Float>> = [for (row in rawBolts) {
-      var coords = row.asList();
+    final e = rbkData(model, revision);
+    final face = model.endsWith("-86") ? 86.0 : 57.0;
+    final holes = requireArray(e, "base_holes", "Invalid RBK base_holes");
+    final aux = requireArray(e, "auxiliary_holes", "Invalid RBK auxiliary_holes");
+    final rawBolts = requireArray(e, "motor_bolts_xy", "Invalid RBK motor_bolts_xy");
+    final bolts:Array<Array<Float>> = [for (row in rawBolts) {
+      final coords = row.asList();
       if (coords == null || coords.length < 2) throw "Invalid RBK motor_bolts_xy";
-      var bx = coords[0].asNumber(), by = coords[1].asNumber();
+      final bx = coords[0].asNumber();
+      final by = coords[1].asNumber();
       if (bx == null || by == null) throw "Invalid RBK motor_bolts_xy";
       [bx, by];
     }];
-    var sh = requireNumber(e, "shaft_height_mm", "Invalid RBK shaft_height_mm"), deepest = 0.0;
+    final sh = requireNumber(e, "shaft_height_mm", "Invalid RBK shaft_height_mm");
+    var deepest = 0.0;
     function hole(raw:JsonValue):MotorMountHole {
-      var h = raw.asObject();
+      final h = raw.asObject();
       if (h == null) throw "Invalid RBK hole";
-      var hz = requireNumber(h, "z", "Invalid RBK hole z");
+      final hz = requireNumber(h, "z", "Invalid RBK hole z");
       deepest = Math.max(deepest, hz);
       return {
         x: requireNumber(h, "x", "Invalid RBK hole x"),
@@ -283,9 +283,12 @@ class MotorMount extends MachineComponent {
         counterboreDiameter: h.number("counterbore_diameter")
       };
     }
-    var base = [for (h in holes) hole(h)], auxiliary = [for (h in aux) hole(h)];
-    var length = deepest + 12, flange = requireNumber(e, "motor_flange_thickness_mm", "Invalid RBK flange thickness");
-    var bolt0 = bolts[0], pcd = 2 * Math.sqrt(Math.pow(bolt0[0], 2) + Math.pow(bolt0[1] - sh, 2));
+    final base = [for (h in holes) hole(h)];
+    final auxiliary = [for (h in aux) hole(h)];
+    final length = deepest + 12;
+    final flange = requireNumber(e, "motor_flange_thickness_mm", "Invalid RBK flange thickness");
+    final bolt0 = bolts[0];
+    final pcd = 2 * Math.sqrt(Math.pow(bolt0[0], 2) + Math.pow(bolt0[1] - sh, 2));
     return {
       model: model,
       maker: "Vallder",
@@ -336,8 +339,9 @@ class MotorMount extends MachineComponent {
     spec.maker.toLowerCase()
   ];
 
-  function new(model:String, revision:String, drawing:String, bearingGrade:String) {
-    var s = row(model, revision);
+  function new(public final model:String, revision:String, public final drawing:String,
+      public final bearingGrade:String) {
+    final s = row(model, revision);
     if (!drawings(s).contains(drawing)) throw 'No "$drawing" drawing of motor mount $model';
     if ((switch bearingGrade {
       case "unspecified" | "C3" | "C4" | "C5": false;
@@ -353,16 +357,13 @@ class MotorMount extends MachineComponent {
       '${s.maker} $model motor mount',
       "unspecified");
     spec = s;
-    this.drawing = drawing;
-    this.bearingGrade = bearingGrade;
-    this.model = model;
     shaftHeight = s.shaftHeight;
     pilotDiameter = s.pilot;
     underhang = s.underhang;
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed").setToken("source", s.reference)));
     lockManufacturingMaterial("unspecified");
-    var h = s.shaftHeight;
+    final h = s.shaftHeight;
     // The base plane under the motor face: +Y (a connector's axis) up into the mount.
     addConnector("base", Mount, F.alongY(0, 0, 0, 0, 1, 0));
     addConnector("motor", Mount, F.axial(0, h, 0));
@@ -422,15 +423,15 @@ class MotorMount extends MachineComponent {
   }
 
   override public function massProperties(detail:ComponentDetail = Preview):MassProperties {
-    var published = spec.massKg;
+    final published = spec.massKg;
     if (published
       == null) {
       throw 'Published assembly mass unavailable for $model; do not assign a homogeneous material to its bearings';
     }
     // Catalogue mass, with the nominal drawing's centroid; no inertia declaration.
-    var p = nominalSolid();
+    final p = nominalSolid();
     try {
-      var centre = p.massProperties().centerOfMass;
+      final centre = p.massProperties().centerOfMass;
       p.close();
       declareMass(published, centre);
     } catch (e:Exception) {
@@ -457,9 +458,9 @@ class MotorMount extends MachineComponent {
   public var footSpacer:Float = 0;
 
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
-    var faces:Array<machinekit.component.BoltedFace> = [];
-    var depth = spec.threadDepth ?? 2 * machinekit.standard.SocketHeadCapScrew.catalog().get(spec.thread).diameter;
-    var material = materialSpec().toLowerCase().contains("alumin")
+    final faces:Array<machinekit.component.BoltedFace> = [];
+    final depth = spec.threadDepth ?? 2 * machinekit.standard.SocketHeadCapScrew.catalog().get(spec.thread).diameter;
+    final material = materialSpec().toLowerCase().contains("alumin")
       ? machinekit.component.BoltedFace.ThreadMaterial.Aluminium : machinekit.component.BoltedFace.ThreadMaterial.Steel;
     faces.push(machinekit.component.BoltedFace.tapped("motor",
       machinekit.component.BoltedFace.frameOf({x: 0, y: spec.shaftHeight, z: 0}, {x: 0, y: 0, z: 1},
@@ -470,10 +471,11 @@ class MotorMount extends MachineComponent {
       Math.max(depth, spec.flange),
       false,
       material));
-    var seat = spec.boltSeatY;
+    final seat = spec.boltSeatY;
     if (seat != null && spec.baseHoles.length > 0) {
-      var hole = spec.baseHoles[0], bolt = machinekit.component.MountingFace.boltFor(hole.diameter);
-      var recess = hole.counterboreDiameter != null && hole.counterboreDepth != null ? {
+      final hole = spec.baseHoles[0];
+      final bolt = machinekit.component.MountingFace.boltFor(hole.diameter);
+      final recess = hole.counterboreDiameter != null && hole.counterboreDepth != null ? {
         diameter: hole.counterboreDiameter,
         depth: hole.counterboreDepth
       } : null;
@@ -505,11 +507,11 @@ class MotorMount extends MachineComponent {
 
   /** The foot's two dowels (`SupportedScrewDrive.dowelPoints`), on the base plane, the bore running to the bolt seat. */
   override public function pinnedFaces():Array<machinekit.component.BoltedFace.PinnedFace> {
-    var seat = spec.boltSeatY;
+    final seat = spec.boltSeatY;
     if (!footPinned || seat == null || spec.baseHoles.length == 0) return [];
-    var holes = [for (p in footDowelPoints()) {x: p.x, y: -p.z}];
+    final holes = [for (p in footDowelPoints()) {x: p.x, y: -p.z}];
     if (holes.length == 0) return [];
-    return [new machinekit.component.BoltedFace.PinnedFace("foot-pins", machinekit.component.BoltedFace.frameOf({
+    return [machinekit.component.BoltedFace.PinnedFace("foot-pins", machinekit.component.BoltedFace.frameOf({
       x: 0,
       y: -footSpacer,
       z: 0
@@ -534,17 +536,19 @@ class MotorMount extends MachineComponent {
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     if (drawing == NOMINAL || detail == Envelope) return nominal(b);
     if (spec.maker == "HZMotion") {
-      var asset = HzMotionCatalog.cadAsset(model), t = asset.translation;
+      final asset = HzMotionCatalog.cadAsset(model);
+      final t = asset.translation;
       return b.label(b.placeFrame(b.label(b.pinnedAsset("hzmotion", asset.sha256), "Maker's model"),
         F.fromRotationMatrix(t[0], t[1], t[2],
         asset.rotation)), "In the mount frame");
     }
-    var e = rbkData(model, spec.revision), first = e.string("raw_orientation") == "x_shaft_y_up";
-    var rawBaseY = requireNumber(e, "raw_base_y", "Invalid RBK raw_base_y");
-    var rawMotorFaceX = requireNumber(e, "raw_motor_face_x", "Invalid RBK raw_motor_face_x");
-    var frame = new Plane(new Vector(0, first ? -rawBaseY : 0, -rawMotorFaceX), new Vector(0, 0, 1),
-      first ? new Vector(-1, 0, 0) : new Vector(0, 1, 0));
-    var sha256 = spec.cadSha256;
+    final e = rbkData(model, spec.revision);
+    final first = e.string("raw_orientation") == "x_shaft_y_up";
+    final rawBaseY = requireNumber(e, "raw_base_y", "Invalid RBK raw_base_y");
+    final rawMotorFaceX = requireNumber(e, "raw_motor_face_x", "Invalid RBK raw_motor_face_x");
+    final frame = Plane(Vector(0, first ? -rawBaseY : 0, -rawMotorFaceX), Vector(0, 0, 1),
+      first ? Vector(-1, 0, 0) : Vector(0, 1, 0));
+    final sha256 = spec.cadSha256;
     if (sha256 == null) throw 'Missing supplier CAD hash for motor mount "$model"';
     return b.label(b.placeIn(b.label(b.pinnedAsset("vallder", sha256), "Maker's model"), frame),
       "In the mount frame");
@@ -560,7 +564,9 @@ class MotorMount extends MachineComponent {
 
   /** The body from its row, by how it is built: each starts from the motor flange plate and ends in its rear block. */
   function nominal(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
-    var s = spec, h = s.shaftHeight, pieces:Array<cadkit.parametric.Feature> = [];
+    final s = spec;
+    final h = s.shaftHeight;
+    final pieces:Array<cadkit.parametric.Feature> = [];
     function block(width:Float, y0:Float, y1:Float, z0:Float, z1:Float, x:Float = 0):cadkit.parametric.Feature {
       if (!(width > 0) || !(y1 > y0) || !(z1 > z0)) throw 'Invalid motor mount box: $width $y0 $y1 $z0 $z1';
       return b.boxBetween(x - width / 2, x + width / 2, y0, y1, z0, z1);
@@ -571,32 +577,33 @@ class MotorMount extends MachineComponent {
     // Side webs from the flange to the rear block; undimensioned on seat and module bodies and on RBK (8 mm assumed).
     var web = (s.width - s.rearWidth) / 2;
     if (s.construction != "integrated" || s.family == "RBK" || !(web > 0)) web = 8;
-    var inner = s.width / 2 - web;
+    final inner = s.width / 2 - web;
     for (k => side in [-1, 1]) {
       pieces.push(b.label(block(web, 0, s.construction == "module" ? 10 : 24, s.flange, s.length,
         side * (inner + web / 2)), 'Web ${k + 1}'));
     }
     pieces.push(b.label(block(s.rearWidth, 0, s.rearHeight, s.rearStart, s.rearEnd), "Rear block"));
-    var up = Vector.Z(), axis = new Vector(0, h, 0);
-    var tools:Array<cadkit.parametric.Feature> = [
+    final up = Vector.Z();
+    final axis = Vector(0, h, 0);
+    final tools:Array<cadkit.parametric.Feature> = [
       b.cylinderAlong(axis, up, s.pilot / 2, -1, s.flange + 0.01),
       b.cylinderAlong(axis, up, s.shaftBore / 2, s.rearStart - 1, s.rearEnd + 1)
     ];
-    var labels = ["pilot", "shaft bore"];
+    final labels = ["pilot", "shaft bore"];
     // A seat body's pocket takes its flange support's locating boss.
     if (s.construction == "seat") {
       tools.push(b.cylinderAlong(axis, up, seatRadius(), s.rearStart - 1, s.rearEnd + 1));
       labels.push("seat pocket");
     }
-    var thread = Float.parse(s.thread == "" ? "" : s.thread.slice(s.thread.indexAfter(s.thread.startIndex())).trim())
-      .unwrapOr(Float.NaN),
-      root = s.threadRootRadius ?? (thread == 6 ? 2.5 : thread == 5 ? 2.1 : 1.65);
+    final thread = Float.parse(s.thread == "" ? "" : s.thread.slice(s.thread.indexAfter(s.thread.startIndex())).trim())
+      .unwrapOr(Float.NaN);
+    final root = s.threadRootRadius ?? (thread == 6 ? 2.5 : thread == 5 ? 2.1 : 1.65);
     for (k => bolt in s.motorBolts) {
-      tools.push(b.cylinderAlong(new Vector(bolt.x, h + bolt.y, 0), up, root, -1, s.flange + 1));
+      tools.push(b.cylinderAlong(Vector(bolt.x, h + bolt.y, 0), up, root, -1, s.flange + 1));
       labels.push('bolt ${k + 1}');
     }
     for (k => hole in s.baseHoles) {
-      tools.push(b.cylinderAlong(new Vector(hole.x, 0, hole.z), Vector.Y(), hole.diameter / 2, -1, s.rearHeight + 1));
+      tools.push(b.cylinderAlong(Vector(hole.x, 0, hole.z), Vector.Y(), hole.diameter / 2, -1, s.rearHeight + 1));
       labels.push('base hole ${k + 1}');
     }
     return b.label(b.cutAll(b.label(b.unionAll(pieces), "Body"), tools, labels), "Bores and holes");
@@ -604,15 +611,15 @@ class MotorMount extends MachineComponent {
 
   /** The seat pocket's radius: the accepted support's locating pilot, from its maker's drawing. */
   function seatRadius():Float {
-    var support = spec.acceptsSupport;
+    final support = spec.acceptsSupport;
     if (support == null) throw '$model accepts no support';
     return HzMotionCatalog.get(support).pilot / 2;
   }
 
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.motor-mount", [
+    return recipe.get(() -> ComponentType("machinekit.motion.motor-mount", [
       P.choice("model", models(), "M60D-BK12-C"),
       P.choice("revision", revisions(), HzMotionCatalog.revision()),
       P.choice("bearingGrade", ["unspecified", "C3", "C4", "C5"], "unspecified"),
@@ -623,7 +630,7 @@ class MotorMount extends MachineComponent {
       var model = v.token("model"), revision = v.token("revision");
       // A revision belongs to one maker's tables; the default follows the model.
       if ((rbkModels().contains(model)) != (revision == "vallder-rbk-v1")) revision = defaultRevision(model);
-      var mount = new MotorMount(model, revision, v.token("geometry"), v.token("bearingGrade")) {
+      final mount = MotorMount(model, revision, v.token("geometry"), v.token("bearingGrade")) {
         footPinned = v.boolean("footPinned"),
         footSpacer = v.number("footSpacer")
       };
@@ -633,7 +640,7 @@ class MotorMount extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setToken("model",
+  override public function values():ComponentValues return ComponentValues().setToken("model",
     model).setToken("revision",
     spec.revision).setToken("bearingGrade",
     bearingGrade).setToken("geometry",

@@ -12,31 +12,27 @@ typedef ChangerFeedbackImage = {
 
 /** The same measured lock/identity input contract for physical controllers and simulation. */
 class ClockedChangerLock implements ChangerLock {
-  final lockedInput:String;
   final identityInputs:Array<String>;
-  final identities:Map<Int, String> = new Map();
-  final maximumAgeNs:Int64;
-  final readImage:() -> ChangerFeedbackImage;
-  final command:(Bool, Int64) -> Void;
+  final identities:Map<Int, String> = Map();
   var previous:Null<ChangerLockObservation>;
   var previousSequence:Null<Int64>;
   var previousCode:Int = 0;
   var controllerClock:Null<String>;
   var controllerTime:Null<Int64>;
 
-  public function new(lockedInput:String,
+  public function new(final lockedInput:String,
       identityInputs:Array<String>,
       identities:Map<Int, String>,
-      maximumAgeNs:Int64,
-      readImage:() -> ChangerFeedbackImage,
-      command:(Bool, Int64) -> Void) {
+      final maximumAgeNs:Int64,
+      final readImage:() -> ChangerFeedbackImage,
+      final command:(Bool, Int64) -> Void) {
     if (lockedInput == null || lockedInput == "" || identityInputs == null || identityInputs.length < 1
       || identityInputs.length > 16 || identities == null || maximumAgeNs == null
       || Int64.compare(maximumAgeNs, Int64.ofInt(0)) <= 0 || readImage == null
       || command == null) {
       throw "Changer I/O needs commissioned inputs, identities, clock and freshness bound";
     }
-    var names = new Map<String, Bool>();
+    final names = Map<String, Bool>();
     names.set(lockedInput, true);
     for (input in identityInputs) {
       if (input == null || input == ""
@@ -45,9 +41,9 @@ class ClockedChangerLock implements ChangerLock {
       }
       names.set(input, true);
     }
-    var toolIds = new Map<String, Bool>();
+    final toolIds = Map<String, Bool>();
     for (code => value in identities) {
-      var id = value;
+      final id = value;
       if (code <= 0 || code >= (1 << identityInputs.length) || id == null || id == ""
         || toolIds.exists(id)) {
         throw "Changer identities need unique nonzero codes and tool names";
@@ -56,11 +52,7 @@ class ClockedChangerLock implements ChangerLock {
       toolIds.set(id, true);
     }
     if (!this.identities.iterator().hasNext()) throw "Changer I/O has no commissioned tool identities";
-    this.lockedInput = lockedInput;
     this.identityInputs = identityInputs.copy();
-    this.maximumAgeNs = maximumAgeNs;
-    this.readImage = readImage;
-    this.command = command;
   }
 
   public function lock(timestampNs:Int64):Void command(true, timestampNs);
@@ -68,13 +60,14 @@ class ClockedChangerLock implements ChangerLock {
   public function unlock(timestampNs:Int64):Void command(false, timestampNs);
 
   public function observation():ChangerLockObservation {
-    var image = readImage();
+    final image = readImage();
     if (image == null || image.frames == null || image.sourceClockId == null || image.sourceClockId == ""
       || image.sourceClockId == "unspecified" || image.sourceTimestampNs == null
       || Int64.compare(image.sourceTimestampNs, Int64.ofInt(0)) < 0) {
       throw "Changer feedback is missing its controller clock/input image";
     }
-    var clock = controllerClock, time = controllerTime;
+    final clock = controllerClock;
+    final time = controllerTime;
     if (clock != null
       && clock != image.sourceClockId) {
       throw "Changer feedback has the wrong source clock after controller restart";
@@ -85,7 +78,8 @@ class ClockedChangerLock implements ChangerLock {
     }
     controllerClock = image.sourceClockId;
     controllerTime = image.sourceTimestampNs;
-    var names = [lockedInput].concat(identityInputs), frames = new Map<String, SensorFrame>();
+    final names = [lockedInput].concat(identityInputs);
+    final frames = Map<String, SensorFrame>();
     for (frame in image.frames) {
       if (frame != null && names.contains(frame.sensorId)) {
         if (frames.exists(frame.sensorId)) throw 'Changer feedback has conflicting duplicate input "${frame.sensorId}"';
@@ -93,11 +87,11 @@ class ClockedChangerLock implements ChangerLock {
       }
     }
     var reference:Null<SensorFrame> = null;
-    var bits:Array<Bool> = [];
+    final bits:Array<Bool> = [];
     for (name in names) {
-      var frame = frames.get(name);
+      final frame = frames.get(name);
       if (frame == null) throw 'Changer feedback is missing input "$name"';
-      var digital = switch frame.kind {
+      final digital = switch frame.kind {
         case "digital_input", "presence_input", "joint_switch", "at_speed", "brake_released":
           true;
         case _:
@@ -130,10 +124,11 @@ class ClockedChangerLock implements ChangerLock {
     for (index in 0...identityInputs.length) {
       if (bits[index + 1]) code |= 1 << index;
     }
-    var toolId = code == 0 ? null : identities.get(code);
+    final toolId = code == 0 ? null : identities.get(code);
     if (code != 0 && toolId == null) throw 'Changer feedback has unknown tool identity code $code';
     if (bits[0] && code == 0) throw "Changer feedback conflicts: locked with an empty tool identity";
-    var last = previous, sequence = previousSequence;
+    final last = previous;
+    final sequence = previousSequence;
     if (last != null && sequence != null) {
       if (last.sourceClockId != reference.sourceClockId
         || Int64.compare(reference.sourceTimestampNs, last.sourceTimestampNs) < 0
@@ -146,7 +141,7 @@ class ClockedChangerLock implements ChangerLock {
         throw "Changer feedback conflicts with its preceding acquisition";
       }
     }
-    var result:ChangerLockObservation = {
+    final result:ChangerLockObservation = {
       locked: bits[0],
       toolId: toolId,
       sourceClockId: reference.sourceClockId,

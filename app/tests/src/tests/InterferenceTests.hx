@@ -17,15 +17,15 @@ import machinekit.standard.SocketHeadCapScrew;
 
 /** The explicit interference check: pair volumes, incomplete answers and the session's revision rules. */
 class InterferenceTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function solid(id:String, shape:Shape):InterferenceSolid return {id: id, borrow: () -> shape};
 
   static function geometry():Void {
     scoped var cube = Part.box(10, 10, 10);
-    scoped var disjoint = cube.translated(new Vector(30, 0, 0));
-    scoped var touching = cube.translated(new Vector(10, 0, 0));
-    scoped var shifted = cube.translated(new Vector(5, 0, 0));
+    scoped var disjoint = cube.translated(Vector(30, 0, 0));
+    scoped var touching = cube.translated(Vector(10, 0, 0));
+    scoped var shifted = cube.translated(Vector(5, 0, 0));
     final volume = cube.volume();
 
     scoped var chip = Part.box(0.02, 0.02, 0.02);
@@ -40,20 +40,22 @@ class InterferenceTests {
     // The boxes overlap at the corner, outside the cylinder.
     scoped var round = Part.cylinder(5, 10);
     scoped var small = Part.box(1, 1, 10);
-    scoped var corner = small.translated(new Vector(4.6, 4.6, 0));
+    scoped var corner = small.translated(Vector(4.6, 4.6, 0));
     final corners = InterferenceCheck.run([solid("a", round.shape), solid("b", corner.shape)]);
     check(corners.clear() && corners.checkedPairs == 1, "Overlapping boxes with disjoint solids");
 
-    final aBox = PosedParts.boxOf(cube), bBox = PosedParts.boxOf(shifted), farBox = PosedParts.boxOf(disjoint);
+    final aBox = PosedParts.boxOf(cube);
+    final bBox = PosedParts.boxOf(shifted);
+    final farBox = PosedParts.boxOf(disjoint);
     final moving = {id: "a", box: () -> aBox, borrow: solid("a", cube.shape).borrow};
     final preview = InterferenceCheck.against(moving, [
       {id: "near", box: () -> bBox, borrow: solid("b", shifted.shape).borrow},
-      {id: "far", box: () -> farBox, borrow: () -> throw new Exception("Borrowed distant solid")}
+      {id: "far", box: () -> farBox, borrow: () -> throw Exception("Borrowed distant solid")}
     ], (_, _) -> Math.POSITIVE_INFINITY);
     check(preview.clear() && preview.checkedPairs == 2 && preview.allowed.length == 1,
       "Preview ignored an allowance or borrowed distant geometry");
     final missing = InterferenceCheck.against(moving, [
-      {id: "lost", box: () -> throw new Exception("No bounds"), borrow: solid("b", shifted.shape).borrow}
+      {id: "lost", box: () -> throw Exception("No bounds"), borrow: solid("b", shifted.shape).borrow}
     ]);
     check(!missing.clear() && missing.unchecked.length == 1 && missing.missing.length == 1,
       "Preview with missing geometry looked clear");
@@ -72,32 +74,32 @@ class InterferenceTests {
 
     final invalid = InterferenceCheck.run(solids, (_, _) -> Math.NaN);
     check(!invalid.clear() && invalid.checkedPairs == 2 && invalid.unchecked.length == 1, "Invalid allowance");
-    final unavailable = InterferenceCheck.run(solids, (_, _) -> throw new Exception("No allowance data"));
+    final unavailable = InterferenceCheck.run(solids, (_, _) -> throw Exception("No allowance data"));
     check(unavailable.checkedPairs == 2 && unavailable.unchecked.length == 1, "Pair counted twice");
     final large = InterferenceResults.describe({a: "a", b: "b", volume: 3000000.125, allowance: 0.001}, id -> id);
     check(large.contains("3000000.125"), "Volume display overflow: " + large);
 
     final failed = InterferenceCheck.run([solid("a", cube.shape), solid("b", shifted.shape)], null,
-      (_, _, _, _) -> throw new Exception("Injected boolean failure"));
+      (_, _, _, _) -> throw Exception("Injected boolean failure"));
     check(!failed.clear() && !failed.complete() && failed.checkedPairs == 0 && failed.unchecked.length == 1
       && failed.unchecked[0].reason.contains("Injected"), "Failed intersection counted as clear");
 
     final lost = InterferenceCheck.run([
       solid("a", cube.shape),
-      {id: "gone", borrow: () -> throw new Exception("No shape")},
+      {id: "gone", borrow: () -> throw Exception("No shape")},
       solid("c", disjoint.shape)
     ]);
     check(!lost.clear() && lost.missing.length == 1 && lost.missing[0].id == "gone" && lost.unchecked.length == 2
       && lost.checkedPairs == 1, "Missing geometry counted as clear");
-    final alone = InterferenceCheck.run([{id: "gone", borrow: () -> throw new Exception("No shape")}]);
+    final alone = InterferenceCheck.run([{id: "gone", borrow: () -> throw Exception("No shape")}]);
     check(!alone.clear(), "A lone missing part was reported clear");
   }
 
   static function group():Void {
     scoped var cube = Part.box(10, 10, 10);
-    scoped var shifted = cube.translated(new Vector(5, 0, 0));
-    scoped var touching = cube.translated(new Vector(10, 0, 0));
-    scoped var disjoint = cube.translated(new Vector(30, 0, 0));
+    scoped var shifted = cube.translated(Vector(5, 0, 0));
+    scoped var touching = cube.translated(Vector(10, 0, 0));
+    scoped var disjoint = cube.translated(Vector(30, 0, 0));
     var boxed = 0;
     var borrowed = 0;
     function bounded(id:String, part:Part):machinekit.assembly.InterferenceCheck.BoundedSolid {
@@ -124,7 +126,7 @@ class InterferenceTests {
     final lostBox = PosedParts.boxOf(cube);
     final lost = InterferenceCheck.movingGroup([{id: "lost", box: () -> lostBox, borrow: () -> {
       attempts++;
-      throw new Exception("No shape");
+      throw Exception("No shape");
     }
     },
       bounded("b", shifted)], [bounded("s", touching), bounded("t", touching)]);
@@ -139,18 +141,18 @@ class InterferenceTests {
       .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
     std.fs.Files.writeText(directory + "/" + name + ".hxon", assembly).unwrap();
     std.fs.Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     check(session.tryOpenDesign(manifest), "Assembly did not open: " + name);
     return session;
   }
 
   static function report(session:ProjectDocumentSession):InterferenceReport return session.interferenceReport()
-    ?? throw new Exception("Missing interference report");
+    ?? throw Exception("Missing interference report");
 
   static function revisions(directory:String, pair:String, lug:String):Void {
     final session = open(directory, "pair", pair, lug);
     defer session.dispose();
-    final project = session.mechanical ?? throw new Exception("Missing assembly");
+    final project = session.mechanical ?? throw Exception("Missing assembly");
     check(session.canCheckInterference() && session.interferenceReport() == null, "Checked without a request");
     check(session.checkInterference().clear() && !session.document.canUndo, "Separated lugs");
 
@@ -188,8 +190,8 @@ class InterferenceTests {
   static function hardware(directory:String, mount:String, lug:String):Void {
     final session = open(directory, "mount", mount, lug);
     defer session.dispose();
-    final project = session.mechanical ?? throw new Exception("Missing assembly");
-    final view = project.current.assembly ?? throw new Exception("Missing view");
+    final project = session.mechanical ?? throw Exception("Missing assembly");
+    final view = project.current.assembly ?? throw Exception("Missing view");
     check(view.engagementAllowance("c3", "c2") == Math.POSITIVE_INFINITY
       && view.engagementAllowance("c1", "c2") == null, "Hardware allowances");
     final result = session.checkInterference();
@@ -201,20 +203,20 @@ class InterferenceTests {
 
   /** A screw mated into the motor's tapped hole engages it: the machine's own rule allows the shared volume. */
   static function threaded():Void {
-    final machine = new MachineAssembly();
+    final machine = MachineAssembly();
     machine.addComponent("motor", NemaStepper.frame(17));
     machine.addComponent("screw", SocketHeadCapScrew.metric("M3", 10));
     machine.addMate("seat", "fixed", "motor", "bolt1", "screw", "head");
     final poses = machine.solvedPoses();
-    scoped var cache = new PosedParts();
-    final shapes = new Map<String, Part>();
+    scoped var cache = PosedParts();
+    final shapes = Map<String, Part>();
     function close():Void for (part in shapes) part.close();
     defer close();
     for (entry in machine.components()) {
       shapes.set(entry.id,
-        cache.posed(entry.component, poses.get(entry.id) ?? throw new Exception("Missing pose")));
+        cache.posed(entry.component, poses.get(entry.id) ?? throw Exception("Missing pose")));
     }
-    function shapeOf(id:String):Shape return (shapes.get(id) ?? throw new Exception("Missing part")).shape;
+    function shapeOf(id:String):Shape return (shapes.get(id) ?? throw Exception("Missing part")).shape;
     final rules = PairAllowances.ofAssembly(machine);
     final result = InterferenceCheck.run([solid("motor", shapeOf("motor")), solid("screw", shapeOf("screw"))],
       rules.volume);

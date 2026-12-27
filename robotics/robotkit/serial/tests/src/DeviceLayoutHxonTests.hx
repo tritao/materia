@@ -8,12 +8,12 @@ import std.schema.HxonPath;
 /** HXON device layout tests: dimensional units, programmatic parity, lossless edit, and structural edits. */
 class DeviceLayoutHxonTests {
   static function check(condition:Bool, message:String):Void {
-    if (!condition) throw new Exception("DeviceLayoutHxonTests failed: " + message);
+    if (!condition) throw Exception("DeviceLayoutHxonTests failed: " + message);
   }
 
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 1e-12):Void {
     if (Math.abs(actual - expected) > tolerance)
-      throw new Exception('DeviceLayoutHxonTests failed ($message): expected $expected, got $actual');
+      throw Exception('DeviceLayoutHxonTests failed ($message): expected $expected, got $actual');
   }
 
   static function gantryLayoutSource():String {
@@ -100,16 +100,16 @@ device_layout "gantry-rkd6" #0001 {
 
   static function parityWithProgrammaticLayout():Void {
     final parsed = DeviceLayoutHxon.parse(gantryLayoutSource()).unwrap();
-    final expected = new DeviceLayout([
-      new DeviceChannel(0, "motor/x_drive", 1, 2, 0.0),
-      new DeviceChannel(1, "motor/y_left", 1, 2, 0.002),
-      new DeviceChannel(2, "motor/y_right", -1, 2, 0.002),
-      new DeviceChannel(3, "motor/c_table", 1, 2, 0.5 * Math.PI / 180.0),
-      new DeviceChannel(4, "motor/a_tilt", -1, 0, 0.01)
+    final expected = DeviceLayout([
+      DeviceChannel(0, "motor/x_drive", 1, 2, 0.0),
+      DeviceChannel(1, "motor/y_left", 1, 2, 0.002),
+      DeviceChannel(2, "motor/y_right", -1, 2, 0.002),
+      DeviceChannel(3, "motor/c_table", 1, 2, 0.5 * Math.PI / 180.0),
+      DeviceChannel(4, "motor/a_tilt", -1, 0, 0.01)
     ], [
-      new DeviceInput(0, "switch/y_left_home", "motor/y_left", false, "PA0"),
-      new DeviceInput(1, "switch/y_right_home", "motor/y_right", false, "PA1"),
-      new DeviceInput(2, "c_index", "motor/c_table", true, "PC2")
+      DeviceInput(0, "switch/y_left_home", "motor/y_left", false, "PA0"),
+      DeviceInput(1, "switch/y_right_home", "motor/y_right", false, "PA1"),
+      DeviceInput(2, "c_index", "motor/c_table", true, "PC2")
     ]);
 
     check(parsed.name == "gantry-rkd6", "layout name");

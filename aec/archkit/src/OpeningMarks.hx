@@ -11,9 +11,9 @@ private typedef Change = {id:String, name:String, value:String}
 
 /** Display marks belong to individual occurrences, never their shared type. */
 class OpeningMarks {
-  public final labels = new Map<String, String>();
-  final numbers = new Map<String, Int>();
-  final data = new Map<String, Annotation>();
+  public final labels = Map<String, String>();
+  final numbers = Map<String, Int>();
+  final data = Map<String, Annotation>();
   public private(set) var problem:String = "";
 
   static function label(prefix:String, n:Int):String return prefix + (n < 10 ? "0" : "") + n;
@@ -47,7 +47,7 @@ class OpeningMarks {
       for (w in l.partition) read(w.door, w.window);
       for (s in l.space) read(s.door, s.window);
     }
-    final used = new Map<String, String>();
+    final used = Map<String, String>();
     for (l in building.storeys) {
       for (wall in l.openingHosts()) {
         for (o in wall.openings) {
@@ -115,7 +115,7 @@ class OpeningMarks {
     }
     patches.sort((a, b) -> std.Comparison.compare(a.start, b.start));
     final bytes = Bytes.ofString(doc.source);
-    final out = new StringBuilder();
+    final out = StringBuilder();
     var pos = 0;
     for (p in patches) {
       out.append(bytes.getString(pos, p.start - pos));
@@ -146,7 +146,8 @@ class OpeningMarks {
   }
 
   public static function preserve(base:Plan, plan:Plan):Result<Plan, String> {
-    final old = base.marks, now = plan.marks;
+    final old = base.marks;
+    final now = plan.marks;
     var changed = false;
     for (id in old.labels.keys()) {
       if (!now.labels.exists(id)) changed = true;
@@ -167,7 +168,7 @@ class OpeningMarks {
   }
 
   static function assign(plan:Plan, base:Plan, level:String):Result<Plan, String> {
-    final used = new Map<String, Bool>();
+    final used = Map<String, Bool>();
     final changes:Array<Change> = [];
     for (l in plan.levels) {
       for (w in l.openingHosts()) {

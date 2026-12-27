@@ -29,9 +29,9 @@ typedef PanelBlockingRelation = {
 /** Neutral reference checks and graph ordering. All blocking relations come from 3D sweeps. */
 class PanelAssemblyPlan {
   public static function pair(pair:PanelJointPair, ?pose:AssemblyFrame):PanelAssemblyRecord {
-    var base = pose == null ? F.identity() : F.compose(F.identity(),
-      pose),
-      direction = F.transformVector(base, 0, 0, 1);
+    final base = pose == null ? F.identity() : F.compose(F.identity(),
+      pose);
+    final direction = F.transformVector(base, 0, 0, 1);
     return {
       id: pair.joint.id,
       joints: [pair.joint],
@@ -52,22 +52,23 @@ class PanelAssemblyPlan {
       || plan.joints == null || plan.joints.length > 256) {
       throw "Invalid panel assembly count";
     }
-    var members = new Map<String, PanelPlacement>();
+    final members = Map<String, PanelPlacement>();
     for (m in plan.members) {
       PanelCodec.copy(m.panel);
       frame(m.pose);
       if (members.exists(m.panel.id)) throw "Duplicate panel occurrence";
-      var v = m.withdrawal;
+      final v = m.withdrawal;
       if (v == null || !Math.isFinite(v.x) || !Math.isFinite(v.y) || !Math.isFinite(v.z)
         || Math.abs(v.x * v.x + v.y * v.y + v.z * v.z - 1) > 1e-8) {
         throw "Invalid withdrawal vector";
       }
       members.set(m.panel.id, m);
     }
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (j in plan.joints) {
       PanelCodec.identifier(j.id);
-      var a = members.get(j.fixedId), b = members.get(j.movingId);
+      final a = members.get(j.fixedId);
+      final b = members.get(j.movingId);
       if (a == null || b == null || a == b || ids.exists(j.id)) throw "Invalid joint references";
       ids.set(j.id, true);
       frame(j.fixedFrame);
@@ -79,9 +80,9 @@ class PanelAssemblyPlan {
         j.machiningAllowance);
       if (j.fits == null) throw "Missing joint mating dimensions";
       for (fit in j.fits) {
-        var operations = a.panel.operations.filter(o -> o.id == fit.fixedOperationId);
+        final operations = a.panel.operations.filter(o -> o.id == fit.fixedOperationId);
         if (operations.length != 1) throw "Unknown joint mating operation";
-        var bounds = CastingProfileGeometry.bounds(operations[0].contour);
+        final bounds = CastingProfileGeometry.bounds(operations[0].contour);
         if (Math.abs(bounds.width - fit.reliefDiameter - fit.slotWidth) > 1e-7
           || Math.abs(bounds.height - fit.reliefDiameter - fit.slotThickness) > 1e-7
           || Math.abs(fit.tabThickness - b.panel.stock.measuredThickness) > 1e-7
@@ -89,10 +90,10 @@ class PanelAssemblyPlan {
           - fit.tabThickness - j.clearance) > 1e-7) {
           throw "Joint slot/tab dimensions disagree: " + j.id;
         }
-        var outline = PanelContours.outside(b.panel);
-        var section = PanelContours.line({x: fit.tabCenter - fit.tabWidth, y: fit.tabSectionY},
+        final outline = PanelContours.outside(b.panel);
+        final section = PanelContours.line({x: fit.tabCenter - fit.tabWidth, y: fit.tabSectionY},
           {x: fit.tabCenter + fit.tabWidth, y: fit.tabSectionY});
-        var hits:Array<Float> = [];
+        final hits:Array<Float> = [];
         for (edge in outline) {
           for (hit in CastingProfileGeometry.intersections(section,
             edge)) {
@@ -105,14 +106,14 @@ class PanelAssemblyPlan {
           throw "Joint tab geometry disagrees: " + j.id;
         }
       }
-      var seat = j.seat;
+      final seat = j.seat;
       if (seat != null) {
-        var operations = a.panel.operations.filter(o -> o.id == seat.operationId);
+        final operations = a.panel.operations.filter(o -> o.id == seat.operationId);
         if (operations.length != 1) throw "Unknown joint seat operation";
-        var bounds = CastingProfileGeometry.bounds(operations[0].contour);
-        var width = seat.acrossX ? bounds.width : bounds.height;
-        var length = seat.acrossX ? bounds.height : bounds.width;
-        var movingBounds = CastingProfileGeometry.bounds(PanelContours.outside(b.panel));
+        final bounds = CastingProfileGeometry.bounds(operations[0].contour);
+        final width = seat.acrossX ? bounds.width : bounds.height;
+        final length = seat.acrossX ? bounds.height : bounds.width;
+        final movingBounds = CastingProfileGeometry.bounds(PanelContours.outside(b.panel));
         if ((seat.thicknessFraction != 0.5 && seat.thicknessFraction != 1) || Math.abs(width - seat.reliefDiameter
           - seat.openingWidth) > 1e-7 || Math.abs(length - seat.reliefDiameter - seat.openingLength) > 1e-7
           || Math.abs(seat.memberWidth - b.panel.stock.measuredThickness * seat.thicknessFraction) > 1e-7
@@ -124,13 +125,14 @@ class PanelAssemblyPlan {
       }
       if (j.pins == null) throw "Missing joint pin dimensions";
       for (pin in j.pins) {
-        var fixedOps = a.panel.operations.filter(o -> o.id == pin.operationId);
-        var movingOps = b.panel.operations.filter(o -> o.id == pin.operationId);
+        final fixedOps = a.panel.operations.filter(o -> o.id == pin.operationId);
+        final movingOps = b.panel.operations.filter(o -> o.id == pin.operationId);
         if (fixedOps.length != 1 || movingOps.length != 1) throw "Unknown joint pin operation";
-        var bounds = CastingProfileGeometry.bounds(fixedOps[0].contour);
-        var cx = bounds.x + bounds.width / 2, cy = bounds.y + bounds.height / 2;
-        var expectedFixed = PanelContours.circle(cx, cy, pin.openingDiameter / 2);
-        var expectedMoving = pin.travel == 0 ? expectedFixed
+        final bounds = CastingProfileGeometry.bounds(fixedOps[0].contour);
+        final cx = bounds.x + bounds.width / 2;
+        final cy = bounds.y + bounds.height / 2;
+        final expectedFixed = PanelContours.circle(cx, cy, pin.openingDiameter / 2);
+        final expectedMoving = pin.travel == 0 ? expectedFixed
           : PanelContours.placed(PanelContours.obround(0, 0, pin.openingDiameter + pin.travel, pin.openingDiameter),
           pin.angle,
           cx,
@@ -144,7 +146,8 @@ class PanelAssemblyPlan {
         }
       }
       if (j.fits.length == 0 && seat == null && j.pins.length == 0) throw "Missing joint mating dimensions";
-      var expected = PanelJoints.movingPose(j, a.pose), delta = F.compose(F.inverse(expected), b.pose);
+      final expected = PanelJoints.movingPose(j, a.pose);
+      final delta = F.compose(F.inverse(expected), b.pose);
       if (Math.abs(delta.x) + Math.abs(delta.y) + Math.abs(delta.z) > 1e-6 || Math.abs(delta.qx)
         + Math.abs(delta.qy) + Math.abs(delta.qz) > 1e-8) {
         throw 'Misaligned or reversed joint ${j.id}';
@@ -159,7 +162,7 @@ class PanelAssemblyPlan {
   }
 
   public static function topological(sourceIds:Array<String>, blocking:Array<PanelBlockingRelation>):Array<String> {
-    var ids = sourceIds.copy();
+    final ids = sourceIds.copy();
     std.Comparison.sort(ids);
     if (blocking == null || blocking.length > ids.length * ids.length) throw "Invalid blocking graph";
     for (e in blocking) {
@@ -168,7 +171,8 @@ class PanelAssemblyPlan {
         throw "Unknown blocking graph member";
       }
     }
-    var done = new Map<String, Bool>(), order:Array<String> = [];
+    final done = Map<String, Bool>();
+    final order:Array<String> = [];
     while (order.length < ids.length) {
       var progress = false;
       for (id in ids) {
@@ -188,10 +192,10 @@ class PanelAssemblyPlan {
         // A remaining node may merely depend on a cycle. Only mutually
         // reachable nodes belong in the cycle diagnostic.
         function reaches(start:String, target:String):Bool {
-          var visited = new Map<String, Bool>();
-          var pending = [start];
+          final visited = Map<String, Bool>();
+          final pending = [start];
           while (pending.length > 0) {
-            var current = pending.pop();
+            final current = pending.pop();
             if (current == null || visited.exists(current)) continue;
             visited.set(current, true);
             for (edge in blocking) {
@@ -203,8 +207,8 @@ class PanelAssemblyPlan {
           }
           return false;
         }
-        var cyclic = [for (id in ids) if (!done.exists(id) && reaches(id, id)) id];
-        var edges = [for (edge in blocking) if (cyclic.contains(edge.movingId)
+        final cyclic = [for (id in ids) if (!done.exists(id) && reaches(id, id)) id];
+        final edges = [for (edge in blocking) if (cyclic.contains(edge.movingId)
           && cyclic.contains(edge.blockerId) && reaches(edge.blockerId,
           edge.movingId)) edge.movingId + " -> " + edge.blockerId];
         std.Comparison.sort(edges);
@@ -215,7 +219,7 @@ class PanelAssemblyPlan {
   }
 
   public static function assemblyOrder(plan:PanelAssemblyRecord, blocking:Array<PanelBlockingRelation>):Array<String> {
-    var order = removalOrder(plan, blocking);
+    final order = removalOrder(plan, blocking);
     order.reverse();
     return order;
   }

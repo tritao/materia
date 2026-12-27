@@ -3,19 +3,19 @@ import std.test.Shards;
 /** Sharded MachineKit core, catalog, mounting, casting, and tooling tests (`--shard I/N`, `--only A,B*`, `--list`). */
 class MachineKitCoreTests {
   static function checkExit(name:String, action:() -> Int):Void {
-    var code = action();
+    final code = action();
     if (code != 0) throw '$name failed with exit code $code';
   }
 
   /** Every casting's aggregate review; the hobber's castings only where their supplier CAD is installed. */
   static function aggregateReview():Void {
-    var hobber = SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"],
+    final hobber = SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"],
       "CastingAggregateReview (hobber castings)");
     CastingAggregateReview.run(null, hobber ? null : CastingAggregateReview.MILL);
   }
 
   public static function main():Void {
-    var everything = Shards.run([
+    final everything = Shards.run([
       {
         name: "TimingBeltPartsTests",
         run: () -> checkExit("TimingBeltPartsTests", TimingBeltPartsTests.main)

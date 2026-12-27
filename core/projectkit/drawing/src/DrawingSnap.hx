@@ -35,7 +35,7 @@ class DrawingSnap {
   public function new() {}
 
   public function add(at:Float, across:Float, kind:SnapKind, guideOffset:Float = 0.0):Void
-    targets.push(new SnapTarget(at, across, kind, guideOffset));
+    targets.push(SnapTarget(at, across, kind, guideOffset));
 
   static function rank(kind:SnapKind):Int return switch kind {
     case Endpoint: 0;
@@ -66,10 +66,10 @@ class DrawingSnap {
       final d = dx * dx;
       if (d > limit || (d == limit && best != null && !earlier(item, best))) continue;
       limit = d;
-      best = item.kind == Guide ? new SnapTarget(item.at, across, Guide, item.guideOffset) : item;
+      best = item.kind == Guide ? SnapTarget(item.at, across, Guide, item.guideOffset) : item;
     }
     if (best != null || grid <= 0) return best;
     final mark = DrawingCamera.quantize(at, grid);
-    return Math.abs(mark - at) * scale <= radius ? new SnapTarget(mark, across, Grid) : null;
+    return Math.abs(mark - at) * scale <= radius ? SnapTarget(mark, across, Grid) : null;
   }
 }

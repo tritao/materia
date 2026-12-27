@@ -5,7 +5,6 @@ import motionkit.path.NativeJointPath;
 /** Reachability timing using the native TOPP-RA Seidel LP backend. */
 class ToppraPathTiming implements StreamingPathTimingBackend {
   public function boundsJerk():Bool return false;
-  public final loweringTolerance:Float;
   /**
     Paths timed in more than one window, and how many times their windows' boundary speeds had to be lowered before
     they could be timed (each lowering costs speed; three are a rest at every boundary). Diagnostics of this instance's
@@ -14,12 +13,11 @@ class ToppraPathTiming implements StreamingPathTimingBackend {
   public private(set) var windowedPaths:Int = 0;
   public private(set) var boundaryLowerings:Int = 0;
 
-  public function new(loweringTolerance:Float = 1e-6) {
+  public function new(public final loweringTolerance:Float = 1e-6) {
     if (!Math.isFinite(loweringTolerance)
       || loweringTolerance <= 0.0) {
       throw "TOPP-RA lowering tolerance must be finite and positive";
     }
-    this.loweringTolerance = loweringTolerance;
   }
 
   public function prepareStream(path:JointPathSamples,
@@ -27,9 +25,9 @@ class ToppraPathTiming implements StreamingPathTimingBackend {
       maxPendingWindows:Int,
       ?loweringTolerances:Array<Float>):PathTimingStream {
     validate(path, limits);
-    var nativePath = new NativeJointPath(path);
+    final nativePath = NativeJointPath(path);
     defer nativePath.dispose();
-    var stream = nativePath.prepareTimingStream(limits,
+    final stream = nativePath.prepareTimingStream(limits,
       PathLoweringBudget.select(loweringJointTolerances(path.jointCount), loweringTolerances),
       maxPendingWindows);
     stream.windowObserver = windows -> {

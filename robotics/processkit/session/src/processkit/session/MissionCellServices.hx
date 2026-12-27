@@ -33,19 +33,11 @@ interface MissionPower {
 
 /** The contact registration of one work frame, built through `MissionCellServices.contactSequence`. */
 class MissionContactSelection {
-  final services:MissionCellServices;
-  final job:SceneContactWork;
-  final planner:ProbeMotionPlanner;
-  final positions:() -> Array<Float>;
   final toolOccurrence:Null<String>;
   final toolMember:Null<String>;
 
-  public function new(services:MissionCellServices, job:SceneContactWork, planner:ProbeMotionPlanner,
-      positions:() -> Array<Float>, ?toolOccurrence:String, ?toolMember:String) {
-    this.services = services;
-    this.job = job;
-    this.planner = planner;
-    this.positions = positions;
+  public function new(final services:MissionCellServices, final job:SceneContactWork, final planner:ProbeMotionPlanner,
+      final positions:() -> Array<Float>, ?toolOccurrence:String, ?toolMember:String) {
     this.toolOccurrence = toolOccurrence;
     this.toolMember = toolMember;
   }

@@ -13,9 +13,6 @@ import robotkit.manipulation.KinematicGroup;
  * remainders, authored arc curvature and lowering displacement bound the rest.
  * Unsupported primitives or an inconclusive bound retain dense checking. */
 class JointCurveTask {
-  final arm:KinematicGroup;
-  final path:PosePath;
-  final curve:JointPathSamples;
   final envelope:ClearanceMotionEnvelope;
   final lowering:Array<Float>;
   public private(set) var positionBound:Float = 0.0;
@@ -23,13 +20,11 @@ class JointCurveTask {
   public private(set) var positionTolerance:Float = Math.POSITIVE_INFINITY;
   public private(set) var queries:Int = 0;
 
-  function new(arm:KinematicGroup, path:PosePath, curve:JointPathSamples, tolerance:Array<Float>) {
-    this.arm = arm;
-    this.path = path;
-    this.curve = curve;
-    var lower = curve.q[0].copy(), upper = lower.copy();
+  function new(final arm:KinematicGroup, final path:PosePath, final curve:JointPathSamples, tolerance:Array<Float>) {
+    final lower = curve.q[0].copy();
+    final upper = lower.copy();
     for (span in 0...curve.s.length - 1) {
-      var controls = JointPathPolynomial.bernstein(JointPathPolynomial.coefficients(curve, span));
+      final controls = JointPathPolynomial.bernstein(JointPathPolynomial.coefficients(curve, span));
       for (j in 0...lower.length) {
         for (value in controls[j]) {
           lower[j] = Math.min(lower[j], value);
@@ -42,7 +37,7 @@ class JointCurveTask {
       lower[j] -= lowering[j];
       upper[j] += lowering[j];
     }
-    envelope = new ClearanceMotionEnvelope(arm.model,
+    envelope = ClearanceMotionEnvelope(arm.model,
       [for (id in arm.group.jointIds) arm.model.dofIndex(id)],
       arm.stateOf([for (i in 0...lower.length) lower[i] + (upper[i] - lower[i]) * 0.5]),
       lower,
@@ -61,7 +56,7 @@ class JointCurveTask {
       || path.authoredGeometry != null || curve.s[0] != 0 || curve.end() != path.length()) {
       return null;
     }
-    var allowed = path.primitives[0].startWaypoint().positionTolerance;
+    final allowed = path.primitives[0].startWaypoint().positionTolerance;
     for (primitive in path.primitives) {
       if (!(primitive is motionkit.path.PoseLine) && !(primitive is motionkit.path.PoseArc)) return null;
       if (primitive.startWaypoint().positionTolerance != allowed
@@ -69,41 +64,47 @@ class JointCurveTask {
         return null;
       }
     }
-    var proof = new JointCurveTask(arm, path, curve, tolerance);
+    final proof = JointCurveTask(arm, path, curve, tolerance);
     return proof.check() ? proof : null;
   }
 
   function check():Bool {
-    var primitive = 0, offset = 0.0;
+    var primitive = 0;
+    var offset = 0.0;
     for (span in 0...curve.s.length - 1) {
-      var start = curve.s[span], end = curve.s[span + 1];
+      final start = curve.s[span];
+      final end = curve.s[span + 1];
       while (primitive < path.primitives.length - 1 && start >= offset + path.primitives[primitive].length()) {
         offset += path.primitives[primitive].length();
         primitive++;
       }
-      var authored = path.primitives[primitive], length = authored.length();
+      final authored = path.primitives[primitive];
+      final length = authored.length();
       if (start < offset || end > offset + length) return false;
-      var control = JointPathPolynomial.bernstein(JointPathPolynomial.coefficients(curve, span));
+      final control = JointPathPolynomial.bernstein(JointPathPolynomial.coefficients(curve, span));
       if (!piece(authored, control, start - offset, Math.min(length, end - offset), 0)) return false;
     }
     return true;
   }
 
   function piece(primitive:PosePrimitive, control:Array<Array<Float>>, start:Float, end:Float, depth:Int):Bool {
-    var halves = JointPathPolynomial.split(control),
-      q = [for (row in halves[0]) row[5]],
-      mid = (start + end) * 0.5,
-      width = end - start;
-    var desired = primitive.waypointAt(mid), rates = primitive.derivativesAt(mid), actual = arm.tcpPose(q);
-    var jacobian = arm.tcpJacobian(q), n = q.length;
-    var errors = [for (j in 0...n) {
+    final halves = JointPathPolynomial.split(control);
+    final q = [for (row in halves[0]) row[5]];
+    final mid = (start + end) * 0.5;
+    final width = end - start;
+    final desired = primitive.waypointAt(mid);
+    final rates = primitive.derivativesAt(mid);
+    final actual = arm.tcpPose(q);
+    final jacobian = arm.tcpJacobian(q);
+    final n = q.length;
+    final errors = [for (j in 0...n) {
       var error = 0.0;
       for (value in control[j]) error = Math.max(error, Math.abs(value - q[j]));
       error;
     }];
-    var residual = 0.0,
-      numericScale = 1.0 + Math.abs(actual.x) + Math.abs(actual.y)
-        + Math.abs(actual.z) + Math.abs(desired.pose.x) + Math.abs(desired.pose.y) + Math.abs(desired.pose.z);
+    var residual = 0.0;
+    var numericScale = 1.0 + Math.abs(actual.x) + Math.abs(actual.y)
+      + Math.abs(actual.z) + Math.abs(desired.pose.x) + Math.abs(desired.pose.y) + Math.abs(desired.pose.z);
     for (axis in 0...3) {
       for (j in 0...n) {
         var magnitude = Math.abs(q[j]);
@@ -111,7 +112,7 @@ class JointCurveTask {
         numericScale += Math.abs(jacobian[axis * n + j]) * magnitude;
       }
     }
-    var roundoff = 1e-9 + 1e-12 * numericScale;
+    final roundoff = 1e-9 + 1e-12 * numericScale;
     for (k in 0...6) {
       var sum = 0.0;
       for (axis in 0...3) {
@@ -123,30 +124,31 @@ class JointCurveTask {
       }
       residual = Math.max(residual, Math.sqrt(sum));
     }
-    var curvature = (primitive is motionkit.path.PoseArc) ? Math.sqrt(rates.linearSecond[0] * rates.linearSecond[0]
+    final curvature = (primitive is motionkit.path.PoseArc) ? Math.sqrt(rates.linearSecond[0] * rates.linearSecond[0]
       + rates.linearSecond[1] * rates.linearSecond[1] + rates.linearSecond[2] * rates.linearSecond[2]) : 0.0;
     // Reserve endpoint-grid roundoff plus scale-dependent FK/Jacobian
     // arithmetic error. Large numerical scales fall back to dense checks.
-    var position = residual
+    final position = residual
       + envelope.tcpLinearizationRemainder(errors) + curvature * width * width / 8 + envelope.tcp(lowering) + roundoff;
-    var policy = primitive.orientationPolicy(), angularTravel = switch policy {
+    final policy = primitive.orientationPolicy();
+    final angularTravel = switch policy {
       case Fixed | Free | Cone(_, _):
         0.0;
       default:
         PoseMath.angle(primitive.startWaypoint().pose, primitive.endWaypoint().pose) * width / primitive.length();
     };
     // Twice the mean angular rate bounds both slerp and normalized lerp.
-    var orientation = switch policy {
+    final orientation = switch policy {
       case Free:
         0.0;
       default:
         ToolFreedom.orientationError(actual, desired.pose,
           policy) + envelope.angularBound([for (j in 0...n) errors[j] + lowering[j]]) + angularTravel + roundoff;
     };
-    var posTolerance = Math.min(primitive.startWaypoint().positionTolerance,
-      primitive.endWaypoint().positionTolerance),
-      rotTolerance = Math.min(primitive.startWaypoint().orientationTolerance,
-        primitive.endWaypoint().orientationTolerance);
+    final posTolerance = Math.min(primitive.startWaypoint().positionTolerance,
+      primitive.endWaypoint().positionTolerance);
+    final rotTolerance = Math.min(primitive.startWaypoint().orientationTolerance,
+      primitive.endWaypoint().orientationTolerance);
     queries++;
     if (position <= posTolerance && orientation <= rotTolerance) {
       positionBound = Math.max(positionBound, position);

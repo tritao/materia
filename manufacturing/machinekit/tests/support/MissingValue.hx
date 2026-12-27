@@ -7,7 +7,7 @@ package machinekit.testing;
 class MissingValue {
   /** Null with the type of `sample`, which only states the type and is not changed. */
   public static function like<T>(sample:T):T {
-    var holder = {value: sample};
+    final holder = {value: sample};
     runtime.DynamicAccess.setField(holder, "value", null);
     return holder.value;
   }

@@ -46,25 +46,26 @@ class SupplierPackageExport {
 
   public static function run(args:Array<String>):Void {
     if (args.length != 1) throw "usage: hl main.hl <output.json>";
-    var spec = new GearSpec(MODULE, TEETH, FACE, new Involute(PRESSURE_DEG * Math.PI / 180));
-    var rack = ConjugateRack.of(spec.profile(), 256);
-    var hob = new HobDesign(rack, STARTS, OUTSIDE, GASHES);
-    var region = rack.cutterRegion(hob.rootHeight);
-    var tipHeight = -rack.cornerSamples()[0].y;
-    var bore = 2 * (spec.rootRadius() - WALL);
-    var sleeveLength = Math.max(16, FACE + 8);
+    final spec = GearSpec(MODULE, TEETH, FACE, Involute(PRESSURE_DEG * Math.PI / 180));
+    final rack = ConjugateRack.of(spec.profile(), 256);
+    final hob = HobDesign(rack, STARTS, OUTSIDE, GASHES);
+    final region = rack.cutterRegion(hob.rootHeight);
+    final tipHeight = -rack.cornerSamples()[0].y;
+    final bore = 2 * (spec.rootRadius() - WALL);
+    final sleeveLength = Math.max(16, FACE + 8);
     // The hob's axial travel comes from the same CAM job the hobber runs: the pass
     // Z range (centre height, seat = face bottom = 0) includes the engagement
     // overrun and axial clearance. The blank is the physical cup blank.
-    var settings = new HobbingSettings();
+    final settings = HobbingSettings();
     settings.blankOuterRadius = CUP_BLANK_OUTSIDE / 2;
-    var job = new HobbingJob(spec, hob, LENGTH, settings);
-    var zMin = Math.POSITIVE_INFINITY, zMax = Math.NEGATIVE_INFINITY;
+    final job = HobbingJob(spec, hob, LENGTH, settings);
+    var zMin = Math.POSITIVE_INFINITY;
+    var zMax = Math.NEGATIVE_INFINITY;
     for (p in job.passes) {
       zMin = Math.min(zMin, Math.min(p.zStart, p.zEnd));
       zMax = Math.max(zMax, Math.max(p.zStart, p.zEnd));
     }
-    var data = {
+    final data = {
       source: "materia machines/flexspline-hobber (gearkit ConjugateRack + HobDesign)",
       units: "mm, degrees",
       gear: {

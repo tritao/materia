@@ -16,7 +16,7 @@ class AssemblyValidation {
   }
 
   public function check(assembly:MachineAssembly):Diagnostics {
-    final result = new Diagnostics();
+    final result = Diagnostics();
     // Engineering rules rely on a solvable graph.
     try assembly.solvedPoses() catch (error:Exception) {
       result.error("assembly.solve", "", error.message);

@@ -56,20 +56,13 @@ typedef WayCoverPlacement = {
  * (`MachineAssembly.deriveFasteners`). One BOM line: the whole cover.
  */
 class WayCover {
-  public final id:String;
-  public final plan:WayCoverPlan;
-  public final fixedMember:String;
-  public final movingMember:String;
   public final skinMembers:Array<String>;
   /** The joint value at which the cover is folded shortest. */
   public final foldedAt:Float;
 
-  function new(id:String, plan:WayCoverPlan, fixedMember:String, movingMember:String, skins:Array<String>,
+  function new(public final id:String, public final plan:WayCoverPlan, public final fixedMember:String,
+      public final movingMember:String, skins:Array<String>,
       foldedAt:Float) {
-    this.id = id;
-    this.plan = plan;
-    this.fixedMember = fixedMember;
-    this.movingMember = movingMember;
     skinMembers = skins;
     this.foldedAt = foldedAt;
   }
@@ -78,46 +71,48 @@ class WayCover {
   public function members():Array<String> return [fixedMember].concat(skinMembers).concat([movingMember]);
 
   public static function install(builder:AxisBuilder, p:WayCoverPlacement):WayCover return installOn(builder,
-    new AxisBuilderCoverMembers(builder), p);
+    AxisBuilderCoverMembers(builder), p);
 
   /** `install` on any assembly that places its own members (`CoverMembers`). */
   public static function installOn(builder:MachineAssembly, members:CoverMembers, p:WayCoverPlacement):WayCover {
-    var row = WayCoverCatalog.get(p.row);
-    var plan = new WayCoverPlan(row, p.width, p.height, p.leader.upper - p.leader.lower, p.space, p.shape);
-    var axis = members.axisDirection(p.leader.id);
-    var sense = axis[0] * p.along[0] + axis[1] * p.along[1] + axis[2] * p.along[2];
+    final row = WayCoverCatalog.get(p.row);
+    final plan = WayCoverPlan(row, p.width, p.height, p.leader.upper - p.leader.lower, p.space, p.shape);
+    final axis = members.axisDirection(p.leader.id);
+    final sense = axis[0] * p.along[0] + axis[1] * p.along[1] + axis[2] * p.along[2];
     if (Math.abs(Math.abs(sense) - 1) > 1e-6)
       throw 'Way cover ${p.id}: the cover must run along the joint ${p.leader.id}, not across it';
-    var s:Float = sense > 0 ? 1 : -1;
+    final s:Float = sense > 0 ? 1 : -1;
     // The cover is shortest where the moving member comes nearest the fixed flange.
-    var folded = s > 0 ? p.leader.lower : p.leader.upper;
-    var extension0 = s * (0 - folded);
-    var fixedId = p.id + "-fixed", movingId = p.id + "-moving";
-    function section(role:WayCoverRole, level:Int):WayCoverSection return new WayCoverSection(row, role, level, p.width,
+    final folded = s > 0 ? p.leader.lower : p.leader.upper;
+    final extension0 = s * (0 - folded);
+    final fixedId = p.id + "-fixed";
+    final movingId = p.id + "-moving";
+    function section(role:WayCoverRole, level:Int):WayCoverSection return WayCoverSection(row, role, level, p.width,
       p.height, p.leader.upper - p.leader.lower, p.space, p.shape);
     function pose(distance:Float, flip:Bool) return AxisBuilder.orient(p.origin[0] + p.along[0] * distance,
       p.origin[1] + p.along[1] * distance, p.origin[2] + p.along[2] * distance,
       p.up, flip ? [-p.along[0], -p.along[1], -p.along[2]] : p.along);
     members.attach(fixedId, section(Fixed, plan.fixedLevel()), pose(0, false), p.fixedParent);
-    var skins:Array<String> = [];
-    var n = plan.levels, tf = row.flangeThickness;
+    final skins:Array<String> = [];
+    final n = plan.levels;
+    final tf = row.flangeThickness;
     // Skin k of n sits k/n along the free span; each rides on the one before it, so each joint carries 1/n of the growth.
     for (k in 1...n) {
-      var id = p.id + "-s" + k;
-      var start = tf + WayCoverPlan.AXIAL_GAP + k / n * (plan.slack() + s * (0 - folded));
-      var parent = k == 1 ? fixedId : p.id + "-s" + (k - 1);
+      final id = p.id + "-s" + k;
+      final start = tf + WayCoverPlan.AXIAL_GAP + k / n * (plan.slack() + s * (0 - folded));
+      final parent = k == 1 ? fixedId : p.id + "-s" + (k - 1);
       members.hang(id, section(Sleeve, plan.sleeveLevel(k)), pose(start, false), parent);
-      var ratio = s / n;
-      var low = Math.min(ratio * p.leader.lower, ratio * p.leader.upper),
-        high = Math.max(ratio * p.leader.lower, ratio * p.leader.upper);
+      final ratio = s / n;
+      final low = Math.min(ratio * p.leader.lower, ratio * p.leader.upper);
+      final high = Math.max(ratio * p.leader.lower, ratio * p.leader.upper);
       builder.addMateOnAxis(id + "-joint", "prismatic", parent, 'to-$id', id, 'attach-$id',
-        new AssemblyVector(p.along[0], p.along[1], p.along[2]),
+        AssemblyVector(p.along[0], p.along[1], p.along[2]),
         ratio * p.leader.initial, {lower: low, upper: high, velocity: null, effort: null});
       builder.addCoupling(id + "-follows", p.leader.id, id + "-joint", ratio);
       skins.push(id);
     }
     members.attach(movingId, section(Moving, plan.movingLevel()), pose(p.space + extension0, true), p.movingParent);
-    return new WayCover(p.id, plan, fixedId, movingId, skins, folded);
+    return WayCover(p.id, plan, fixedId, movingId, skins, folded);
   }
 }
 

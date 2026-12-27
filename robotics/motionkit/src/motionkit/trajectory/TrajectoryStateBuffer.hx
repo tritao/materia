@@ -19,11 +19,11 @@ class TrajectoryStateBuffer {
 
   #if (target.threaded && !eval)
   @:processWide("guards the shared native buffer from acquire to release")
-  static final mutex = new Mutex();
+  static final mutex = Mutex();
   #end
 
   static function createState():mk_trajectory_state {
-    var value = new mk_trajectory_state();
+    final value = new mk_trajectory_state();
     value.set_struct_size(mk_trajectory_state.byteSize());
     return value;
   }
@@ -45,7 +45,7 @@ class TrajectoryStateBuffer {
 
   /** Copies only positions. Call between `acquire` and `release`. */
   public static function copyPositions():Array<Float> {
-    var positions:Array<Float> = [];
+    final positions:Array<Float> = [];
     copyPositionsInto(positions);
     return positions;
   }
@@ -58,11 +58,11 @@ class TrajectoryStateBuffer {
 
   /** Copies the joint values the last native call wrote. Call between `acquire` and `release`. */
   public static function copyOut():TrajectoryState {
-    var count = state.get_joint_count();
-    var positions:Array<Float> = [];
-    var velocities:Array<Float> = [];
-    var accelerations:Array<Float> = [];
-    var jerks:Array<Float> = [];
+    final count = state.get_joint_count();
+    final positions:Array<Float> = [];
+    final velocities:Array<Float> = [];
+    final accelerations:Array<Float> = [];
+    final jerks:Array<Float> = [];
     positions.resize(count);
     velocities.resize(count);
     accelerations.resize(count);
@@ -73,6 +73,6 @@ class TrajectoryStateBuffer {
       accelerations[joint] = state.get_acceleration(joint);
       jerks[joint] = state.get_jerk(joint);
     }
-    return new TrajectoryState(positions, velocities, accelerations, jerks);
+    return TrajectoryState(positions, velocities, accelerations, jerks);
   }
 }

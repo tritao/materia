@@ -13,7 +13,7 @@ import std.text.StringBuilder;
  */
 class AecWebMain {
   @:processWide("single-threaded Wasm GC AEC viewer input buffer accumulated across @:expose calls")
-  static var input = new StringBuilder();
+  static var input = StringBuilder();
 
   static function main():Void {}
 
@@ -24,7 +24,7 @@ class AecWebMain {
 
   /** Clear any buffered input characters. */
   @:expose("aec_clear") public static function clear():Void {
-    input = new StringBuilder();
+    input = StringBuilder();
   }
 
   /** Print the JSON list of all 5 canonical buildings and return 0. */
@@ -46,7 +46,7 @@ class AecWebMain {
    */
   @:expose("aec_dispatch") public static function dispatch():Int {
     final payload = input.toString();
-    input = new StringBuilder();
+    input = StringBuilder();
     final result = dispatchJson(payload);
     println(Json.print(result));
     return isOk(result) ? 0 : 1;

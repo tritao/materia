@@ -6,18 +6,12 @@ import machinekit.welding.WeldProbeParkingBounds.WeldProbeRegionBounds;
 
 /** A CAD-derived stage of a 3–2–1 registration sequence, before arm-motion feasibility checks. */
 class WeldProbeStage {
-  public final face:WeldProbeFace;
   public final points:Array<Vector>;
-  public final approach:Float;
-  public final score:Float;
   /** True only when the optional reach screen accepted this one-contact point. */
   public final screenPassed:Bool;
-  public function new(face:WeldProbeFace,
-      points:Array<Vector>, approach:Float, score:Float, screenPassed:Bool = false) {
-    this.face = face;
+  public function new(public final face:WeldProbeFace,
+      points:Array<Vector>, public final approach:Float, public final score:Float, screenPassed:Bool = false) {
     this.points = points.copy();
-    this.approach = approach;
-    this.score = score;
     this.screenPassed = screenPassed;
   }
 }
@@ -37,7 +31,7 @@ class WeldProbePatterns {
       for (index in 1...candidates.length) {
         if (rank(candidates[index]) > rank(candidates[chosen])) chosen = index;
       }
-      var point = candidates[chosen];
+      final point = candidates[chosen];
       var reachable = screened[chosen];
       if (reachable == null) {
         reachable = possible == null || possible(face, point, uncertainty.region(face, point));
@@ -69,22 +63,22 @@ class WeldProbePatterns {
       < 0) {
       throw "Contact patterns need CAD geometry, uncertainty and a 3-2-1 sequence of independent normals";
     }
-    var normals = [for (normal in previousNormals) normal.normalized()];
+    final normals = [for (normal in previousNormals) normal.normalized()];
     if (normals.length == 2
       && normals[0].cross(normals[1]).length() < 1e-3) {
       throw "The first two registration planes must be independent";
     }
-    var stages:Array<WeldProbeStage> = [];
+    final stages:Array<WeldProbeStage> = [];
     for (face in geometry.faces) {
       if (face.target && (onlyFace == null || face == onlyFace)) {
         if (count == 2 && normals[0].cross(face.normal).length() < 1e-3) continue;
         if (count == 1 && Math.abs(normals[0].cross(normals[1]).dot(face.normal)) < 1e-3) continue;
-        var candidates:Array<Vector> = [];
+        final candidates:Array<Vector> = [];
         var travel = 0.0;
         for (point in face.samples(divisions, clearance)) {
-          var bounds = uncertainty.region(face, point);
+          final bounds = uncertainty.region(face, point);
           if (!face.containsRegion(point, bounds.halfU, bounds.halfV, clearance)) continue;
-          var approach = bounds.normalTravel + clearance + approachClearance;
+          final approach = bounds.normalTravel + clearance + approachClearance;
           if (!geometry.exposedRegion(face,
             point,
             bounds.halfU + approach * bounds.tiltU,
@@ -101,34 +95,36 @@ class WeldProbePatterns {
         // Farthest-point selection asks about the same rejected lattice points
         // several times. Screening may run robot IK, so cache each point's
         // feasibility for this face and resolution.
-        var screened:Array<Null<Bool>> = [for (_ in candidates) null];
+        final screened:Array<Null<Bool>> = [for (_ in candidates) null];
         var score = 0.0;
         if (count == 3) {
           // Farthest-point sweeps find a broad baseline without a quadratic scan of the whole lattice.
-          var initial = reachableBest(candidates, (_) -> 0.0, face, uncertainty, possible, screened);
+          final initial = reachableBest(candidates, (_) -> 0.0, face, uncertainty, possible, screened);
           if (initial == null) continue;
-          var first:Vector = initial, second:Vector = initial;
+          var first:Vector = initial;
+          var second:Vector = initial;
           for (_ in 0...4) {
-            var origin = first;
-            var next = reachableBest(candidates, (point) -> {
-              var delta = point.subtract(origin);
+            final origin = first;
+            final next = reachableBest(candidates, (point) -> {
+              final delta = point.subtract(origin);
               return delta.dot(delta);
             }, face, uncertainty, possible, screened);
             if (next == null) break;
             second = next;
-            var swap = first;
+            final swap = first;
             first = second;
             second = swap;
           }
-          var anchor = first, edge = second.subtract(first);
-          var third = reachableBest(candidates,
+          final anchor = first;
+          final edge = second.subtract(first);
+          final third = reachableBest(candidates,
             (point) -> Math.abs(edge.cross(point.subtract(anchor)).dot(face.normal)),
             face,
             uncertainty,
             possible,
             screened);
           if (third == null) continue;
-          var area = Math.abs(edge.cross(third.subtract(anchor)).dot(face.normal));
+          final area = Math.abs(edge.cross(third.subtract(anchor)).dot(face.normal));
           if (area < clearance * clearance) continue;
           points = [first, second, third];
           score = area;
@@ -137,33 +133,35 @@ class WeldProbePatterns {
             + clearance;
         } else if (count == 2) {
           // Separation along the planes' intersection observes rotation about the first plane's normal.
-          var axis = normals[0].cross(face.normal).normalized();
-          var checkedPoints = new Map<String, Bool>();
+          final axis = normals[0].cross(face.normal).normalized();
+          final checkedPoints = Map<String, Bool>();
           var pairScreen:Null<(WeldProbeFace, Vector, WeldProbeRegionBounds) -> Bool> = null;
-          var check = possible;
+          final check = possible;
           if (check != null) {
             final screenFn = check;
             pairScreen = (candidateFace, point, region) -> {
-              var key = point.x + ":" + point.y + ":" + point.z;
-              var cached = checkedPoints.get(key);
+              final key = point.x + ":" + point.y + ":" + point.z;
+              final cached = checkedPoints.get(key);
               if (cached != null) return cached;
-              var reachable = screenFn(candidateFace, point, region);
+              final reachable = screenFn(candidateFace, point, region);
               checkedPoints.set(key, reachable);
               return reachable;
             };
           }
           function extremes(rank:(Vector) -> Float):Array<Vector> {
-            var remaining:Array<Vector> = [], remainingScreened:Array<Null<Bool>> = [];
+            var remaining:Array<Vector> = [];
+            var remainingScreened:Array<Null<Bool>> = [];
             for (index in 0...candidates.length) {
               remaining.push(candidates[index]);
               remainingScreened.push(screened[index]);
             }
-            var selected:Array<Vector> = [];
+            final selected:Array<Vector> = [];
             for (_ in 0...2) {
-              var point = reachableBest(remaining, rank, face, uncertainty, pairScreen, remainingScreened);
+              final point = reachableBest(remaining, rank, face, uncertainty, pairScreen, remainingScreened);
               if (point == null) break;
               selected.push(point);
-              var next:Array<Vector> = [], nextScreened:Array<Null<Bool>> = [];
+              final next:Array<Vector> = [];
+              final nextScreened:Array<Null<Bool>> = [];
               for (index in 0...remaining.length) {
                 if (remaining[index].subtract(point).length() > 1e-8) {
                   next.push(remaining[index]);
@@ -175,12 +173,12 @@ class WeldProbePatterns {
             }
             return selected;
           }
-          var low = extremes((point) -> -point.dot(axis));
-          var high = extremes((point) -> point.dot(axis));
-          var pairs:Array<{first:Vector, second:Vector, span:Float}> = [];
+          final low = extremes((point) -> -point.dot(axis));
+          final high = extremes((point) -> point.dot(axis));
+          final pairs:Array<{first:Vector, second:Vector, span:Float}> = [];
           for (first in low) {
             for (second in high) {
-              var span = Math.abs(second.subtract(first).dot(axis));
+              final span = Math.abs(second.subtract(first).dot(axis));
               if (span < clearance) continue;
               var duplicate = false;
               for (pair in pairs) {
@@ -197,9 +195,9 @@ class WeldProbePatterns {
           var pairCount = 0;
           for (pair in pairs) {
             if (pairCount >= ALTERNATE_PAIR_COUNT) break;
-            var approach = Math.max(uncertainty.region(face, pair.first).normalTravel,
+            final approach = Math.max(uncertainty.region(face, pair.first).normalTravel,
               uncertainty.region(face, pair.second).normalTravel) + clearance;
-            stages.push(new WeldProbeStage(face, [pair.first, pair.second], approach, pair.span * pair.span));
+            stages.push(WeldProbeStage(face, [pair.first, pair.second], approach, pair.span * pair.span));
             pairCount++;
           }
           continue;
@@ -208,27 +206,27 @@ class WeldProbePatterns {
             // A single contact has no observability benefit from a farthest-point
             // pattern. Screen a bounded spread, ordered toward the face centre;
             // the checked planner still proves each selected approach.
-            var screen = possible;
+            final screen = possible;
             if (screen == null) throw "unreachable";
             candidates.sort((a, b) -> {
-              var da = a.subtract(face.centre), db = b.subtract(face.centre);
-              var sa = da.dot(da), sb = db.dot(db);
+              final da = a.subtract(face.centre), db = b.subtract(face.centre);
+              final sa = da.dot(da), sb = db.dot(db);
               if (sa != sb) return std.Comparison.compare(sa, sb);
               if (a.x != b.x) return std.Comparison.compare(a.x, b.x);
               if (a.y != b.y) return std.Comparison.compare(a.y, b.y);
               return std.Comparison.compare(a.z, b.z);
             });
-            var last = candidates.length - 1;
-            var unique = new Map<Int, Bool>();
+            final last = candidates.length - 1;
+            final unique = Map<Int, Bool>();
             for (sample in 0...8) {
-              var index = (last * sample / 7).toInt();
+              final index = (last * sample / 7).toInt();
               if (unique.exists(index)) continue;
               unique.set(index, true);
-              var point = candidates[index];
-              var bounds = uncertainty.region(face, point);
-              var clear = screen(face, point, bounds);
-              var square = point.subtract(face.centre).dot(point.subtract(face.centre));
-              stages.push(new WeldProbeStage(face,
+              final point = candidates[index];
+              final bounds = uncertainty.region(face, point);
+              final clear = screen(face, point, bounds);
+              final square = point.subtract(face.centre).dot(point.subtract(face.centre));
+              stages.push(WeldProbeStage(face,
                 [point],
                 bounds.normalTravel + clearance,
                 (clear ? 1000000.0 : 0.0) - square,
@@ -237,30 +235,32 @@ class WeldProbePatterns {
             continue;
           }
           // Geometry-only ranking uses the nearest patch point.
-          var chosen:Null<Vector> = null, distance = Math.POSITIVE_INFINITY;
+          var chosen:Null<Vector> = null;
+          var distance = Math.POSITIVE_INFINITY;
           while (candidates.length > 0) {
             var nearest = 0;
             distance = Math.POSITIVE_INFINITY;
             for (index in 0...candidates.length) {
-              var delta = candidates[index].subtract(face.centre), square = delta.dot(delta);
+              final delta = candidates[index].subtract(face.centre);
+              final square = delta.dot(delta);
               if (square < distance) {
                 nearest = index;
                 distance = square;
               }
             }
-            var point = candidates[nearest];
+            final point = candidates[nearest];
             candidates.splice(nearest, 1);
-            var bounds = uncertainty.region(face, point);
+            final bounds = uncertainty.region(face, point);
             chosen = point;
             travel = bounds.normalTravel + clearance;
             break;
           }
-          var selected = chosen;
+          final selected = chosen;
           if (selected == null) continue;
           points = [selected];
           score = -distance;
         }
-        stages.push(new WeldProbeStage(face, points, travel, score));
+        stages.push(WeldProbeStage(face, points, travel, score));
       }
     }
     stages.sort((a, b) -> a.score == b.score ? std.Comparison.compare(a.face.name(),

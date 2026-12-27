@@ -7,7 +7,7 @@ class PartNumberLint {
   public static inline final MAX_LENGTH = 48;
 
   public static function problems(number:String):Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     if (number == null || number == "") return ["empty part number"];
     if (number.byteLength() > MAX_LENGTH) result.push("longer than " + MAX_LENGTH + " characters");
     if (!Patterns.compile("^[A-Z0-9][A-Z0-9.\\-x/]*$").isMatch(number))

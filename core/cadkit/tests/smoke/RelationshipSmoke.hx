@@ -11,18 +11,18 @@ class RelationshipSmoke {
   }
 
   static function property(relationship:Relationship, name:String):TypedProperty {
-    var result = relationship.property(name);
+    final result = relationship.property(name);
     if (result == null) throw "missing relationship property: " + name;
     return result;
   }
 
   public static function run():Void {
-    var document = new Document();
-    var wall = document.createObject("Wall 03");
-    var window = document.createObject("Window 01");
-    var relationship = document.createRelationship("bim.host",
-      new ElementReference(document.id, window.id),
-      new ElementReference(document.id, wall.id));
+    final document = Document();
+    final wall = document.createObject("Wall 03");
+    final window = document.createObject("Window 01");
+    final relationship = document.createRelationship("bim.host",
+      ElementReference(document.id, window.id),
+      ElementReference(document.id, wall.id));
     relationship.setProperty(TypedProperty.quantity("along", QuantityKind.Length, 1800, "mm"));
     relationship.setProperty(TypedProperty.quantity("sill", QuantityKind.Length, 900, "mm"));
     relationship.setProperty(TypedProperty.token("output", "opening", "bim.host-output"));
@@ -38,10 +38,10 @@ class RelationshipSmoke {
     try document.removeElement(wall.id) catch (_:Exception) failed = true;
     check(failed && document.relationshipCount() == 1, "endpoint deletion preserves the unresolved-reference guard");
 
-    var text = DocumentCodec.encode(document);
-    var reopened = DocumentCodec.decode(text, false, false);
+    final text = DocumentCodec.encode(document);
+    final reopened = DocumentCodec.decode(text, false, false);
     check(reopened.relationshipCount() == 1, "relationships save and reopen with the document");
-    var loaded = reopened.allRelationships()[0];
+    final loaded = reopened.allRelationships()[0];
     check(loaded.id.value == relationship.id.value && loaded.typeName == "bim.host"
       && loaded.source.elementId.value == window.id.value && loaded.target.elementId.value == wall.id.value,
       "relationship identity, type, and endpoints round-trip");
@@ -49,8 +49,8 @@ class RelationshipSmoke {
       "relationship properties round-trip");
     reopened.close();
 
-    var clone = DocumentCodec.decode(text, true, false);
-    var clonedRelationship = clone.allRelationships()[0];
+    final clone = DocumentCodec.decode(text, true, false);
+    final clonedRelationship = clone.allRelationships()[0];
     check(clonedRelationship.source.documentId.value == clone.id.value
       && clonedRelationship.target.documentId.value == clone.id.value,
       "cloning remaps relationship endpoints");
@@ -68,11 +68,11 @@ class RelationshipSmoke {
       "relationship and endpoint deletion redo remains ordered");
     document.close();
 
-    var hooks = new Document();
-    var calls:Array<String> = [];
-    var beforeOne = hooks.addBeforeRecomputeHook(() -> calls.push("before-one"));
+    final hooks = Document();
+    final calls:Array<String> = [];
+    final beforeOne = hooks.addBeforeRecomputeHook(() -> calls.push("before-one"));
     hooks.addBeforeRecomputeHook(() -> calls.push("before-two"));
-    var afterOne = hooks.addAfterRecomputeHook(() -> calls.push("after-one"));
+    final afterOne = hooks.addAfterRecomputeHook(() -> calls.push("after-one"));
     hooks.addAfterRecomputeHook(() -> calls.push("after-two"));
     hooks.beforeRecompute = () -> calls.push("legacy-before");
     hooks.afterRecompute = () -> calls.push("legacy-after");

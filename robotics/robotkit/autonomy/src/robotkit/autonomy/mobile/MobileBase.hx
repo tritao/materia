@@ -18,14 +18,11 @@ import robotkit.runtime.RobotRuntimeMobileConfiguration;
 
 /** Configured mobile-drive view over an ordinary Robot instance. */
 class MobileBase {
-  public final robot:Robot;
-  public final driveModel:DriveModel;
   public final nominalMotionLimits:MotionLimits;
-  public private(set) var motionLimits:MotionLimits;
   public final footprint:Null<Footprint>;
   public private(set) var velocityEnvelope:Null<UnicycleEnvelope> = null;
   public private(set) var safetyStopRequired:Bool = false;
-  var previousCommand:Twist2 = new Twist2();
+  var previousCommand:Twist2 = Twist2();
 
   /** Builds the mobile view from roles and dimensions authored on a RobotProfile, resolved against a RobotModel. */
   public static function fromRobot(robot:Robot,
@@ -35,11 +32,11 @@ class MobileBase {
   /** Builds the mobile view from a previously compiled robot blueprint. */
   public static function fromBlueprint(robot:Robot, blueprint:RobotRuntimeBlueprint):MobileBase {
     if (robot == null || blueprint == null) throw "Robot blueprint has no mobile-base configuration";
-    var configuration:Null<RobotRuntimeConfiguration> = blueprint.configuration;
+    final configuration:Null<RobotRuntimeConfiguration> = blueprint.configuration;
     if (configuration == null) throw "Robot blueprint has no mobile-base configuration";
-    var config:Null<RobotRuntimeMobileConfiguration> = configuration.mobileBase;
+    final config:Null<RobotRuntimeMobileConfiguration> = configuration.mobileBase;
     if (config == null) throw "Robot blueprint has no mobile-base configuration";
-    var drive:DriveModel = switch config.drive {
+    final drive:DriveModel = switch config.drive {
       case RobotRuntimeDriveConfiguration.Differential(leftIndex,
         leftName,
         rightIndex,
@@ -50,7 +47,7 @@ class MobileBase {
         rightDirection):
         requireJoint(robot, leftIndex, leftName);
         requireJoint(robot, rightIndex, rightName);
-        new DifferentialDrive(leftIndex, rightIndex, wheelRadius, trackWidth, leftDirection, rightDirection);
+        DifferentialDrive(leftIndex, rightIndex, wheelRadius, trackWidth, leftDirection, rightDirection);
       case RobotRuntimeDriveConfiguration.Ackermann(steeringIndex,
         steeringName,
         driveIndex,
@@ -60,28 +57,28 @@ class MobileBase {
         maxSteeringAngle):
         requireJoint(robot, steeringIndex, steeringName);
         requireJoint(robot, driveIndex, driveName);
-        new AckermannDrive(steeringIndex, driveIndex, wheelBase, wheelRadius, maxSteeringAngle);
+        AckermannDrive(steeringIndex, driveIndex, wheelBase, wheelRadius, maxSteeringAngle);
       case RobotRuntimeDriveConfiguration.Holonomic(wheelIndices, wheelNames, wheelRadius, baseRadius):
         for (index in 0...wheelIndices.length) requireJoint(robot, wheelIndices[index], wheelNames[index]);
-        new HolonomicDrive(wheelIndices, wheelRadius, baseRadius);
+        HolonomicDrive(wheelIndices, wheelRadius, baseRadius);
     };
-    var fpLength = config.footprintLength;
-    var fpWidth = config.footprintWidth;
-    var footprint = fpLength == null || fpWidth == null ? null : Footprint.rectangle(fpLength, fpWidth);
-    var result = new MobileBase(robot,
+    final fpLength = config.footprintLength;
+    final fpWidth = config.footprintWidth;
+    final footprint = fpLength == null || fpWidth == null ? null : Footprint.rectangle(fpLength, fpWidth);
+    final result = MobileBase(robot,
       drive,
-      new MotionLimits(config.maxLinearSpeed,
+      MotionLimits(config.maxLinearSpeed,
       config.maxAngularSpeed,
       config.maxLinearAcceleration,
       config.maxAngularAcceleration),
       footprint);
     final differential = drive as? DifferentialDrive;
     if (differential != null) {
-      var left = blueprint.joints[differential.leftWheelJoint].maxRate;
-      var right = blueprint.joints[differential.rightWheelJoint].maxRate;
+      final left = blueprint.joints[differential.leftWheelJoint].maxRate;
+      final right = blueprint.joints[differential.rightWheelJoint].maxRate;
       if (left != null || right != null) {
         result.velocityEnvelope =
-          new UnicycleEnvelope(Math.min(left ?? Math.POSITIVE_INFINITY,
+          UnicycleEnvelope(Math.min(left ?? Math.POSITIVE_INFINITY,
           right ?? Math.POSITIVE_INFINITY) * differential.wheelRadius,
           differential.trackWidth);
       }
@@ -90,22 +87,20 @@ class MobileBase {
   }
 
   static function requireJoint(robot:Robot, index:Int, expectedName:String):Void {
-    var joints = robot.description().joints;
+    final joints = robot.description().joints;
     if (index < 0 || index >= joints.length || joints[index] != expectedName || joints.indexOf(expectedName)
       != index) {
       throw 'Robot description does not match authored joint "$expectedName" at index $index';
     }
   }
 
-  public function new(robot:Robot, driveModel:DriveModel, motionLimits:MotionLimits, ?footprint:Footprint) {
+  public function new(public final robot:Robot, public final driveModel:DriveModel,
+      public private(set) var motionLimits:MotionLimits, ?footprint:Footprint) {
     if (robot == null || driveModel == null
       || motionLimits == null) {
       throw "MobileBase requires a robot, drive model, and motion limits";
     }
-    this.robot = robot;
-    this.driveModel = driveModel;
     this.nominalMotionLimits = motionLimits;
-    this.motionLimits = motionLimits;
     this.footprint = footprint;
   }
 
@@ -132,7 +127,7 @@ class MobileBase {
     == null ? motionLimits.maxLinearSpeed : Math.min(motionLimits.maxLinearSpeed,
     velocityEnvelope.pathSpeed(curvature));
 
-  public function currentCommand():Twist2 return new Twist2(previousCommand.linear,
+  public function currentCommand():Twist2 return Twist2(previousCommand.linear,
     previousCommand.angular,
     previousCommand.lateral);
 
@@ -141,10 +136,10 @@ class MobileBase {
     if (safetyStopRequired) throw "MobileBase command rejected by an active safety stop";
     var bounded = motionLimits.constrain(twist, previousCommand, velocityEnvelope == null ? durationSeconds : null);
     bounded = driveModel.constrain(bounded);
-    var envelope = velocityEnvelope;
+    final envelope = velocityEnvelope;
     if (envelope != null) {
-      var allowed = envelope.constrain(bounded.linear, bounded.angular);
-      bounded = new Twist2(allowed.linear, allowed.angular, bounded.lateral);
+      final allowed = envelope.constrain(bounded.linear, bounded.angular);
+      bounded = Twist2(allowed.linear, allowed.angular, bounded.lateral);
       if (durationSeconds != null) {
         bounded = motionLimits.constrain(bounded, previousCommand, durationSeconds);
         if (Math.abs(bounded.linear) + Math.abs(bounded.angular) * envelope.trackWidth / 2
@@ -152,28 +147,29 @@ class MobileBase {
           // Independent acceleration clamps can leave the wheel envelope.
           // The segment from the previous feasible command stays inside both
           // acceleration bounds; stop it at the envelope boundary.
-          var low = 0.0, high = 1.0;
+          var low = 0.0;
+          var high = 1.0;
           for (_ in 0...30) {
-            var middle = (low + high) / 2;
-            var linear = previousCommand.linear + middle * (bounded.linear - previousCommand.linear);
-            var angular = previousCommand.angular + middle * (bounded.angular - previousCommand.angular);
+            final middle = (low + high) / 2;
+            final linear = previousCommand.linear + middle * (bounded.linear - previousCommand.linear);
+            final angular = previousCommand.angular + middle * (bounded.angular - previousCommand.angular);
             if (Math.abs(linear) + Math.abs(angular) * envelope.trackWidth / 2 <= envelope.groundSpeed) low = middle;
             else high = middle;
           }
-          bounded = new Twist2(previousCommand.linear + low * (bounded.linear - previousCommand.linear),
+          bounded = Twist2(previousCommand.linear + low * (bounded.linear - previousCommand.linear),
             previousCommand.angular + low * (bounded.angular - previousCommand.angular),
             previousCommand.lateral + low * (bounded.lateral - previousCommand.lateral));
         }
       }
     }
-    var targets = driveModel.targets(bounded);
+    final targets = driveModel.targets(bounded);
     if (targets == null || targets.length == 0) throw "Drive model produced no joint targets";
-    var capabilities = robot.capabilities();
+    final capabilities = robot.capabilities();
     if (capabilities.jointCount > 0) {
       for (target in targets) {
         if (target.joint >= capabilities.jointCount)
           throw 'Drive model targets joint ${target.joint}, but robot has ${capabilities.jointCount} joints';
-        var supported = capabilities.accepts(target.mode);
+        final supported = capabilities.accepts(target.mode);
         if (!supported) throw 'Robot does not support ${target.mode} joint targets';
       }
     }
@@ -185,6 +181,6 @@ class MobileBase {
 
   public function stop(mode:StopMode = StopMode.Normal):Void {
     robot.stop(mode);
-    previousCommand = new Twist2();
+    previousCommand = Twist2();
   }
 }

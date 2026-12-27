@@ -12,19 +12,19 @@ class ConstraintInspector {
       capture:(String) -> Result<archkit.Plan, String>, result:Array<PropertyDescriptor>):Void {
     if (drivers.length == 0) return;
     final plan = state.plan;
-    final options = new PropertyDescriptorOptions {
+    final options = PropertyDescriptorOptions {
       category = "Constraints",
       recordHistory = false,
       readOnly = state.draft != state.accepted
     };
-    options.options.push(new PropertyOption("none", prompt));
+    options.options.push(PropertyOption("none", prompt));
     for (driver in drivers) options.options.push(driver);
     options.commit = (_, value, _) -> switch value {
       case Enum(driver) if (plan == state.plan && state.draft == state.accepted):
         state.create(capture(driver)) ? Applied : Rejected(state.message);
       default: Rejected("Select the object again");
     };
-    result.push(new PropertyDescriptor(property, "Lock gap to", PropertyType.Enum,
+    result.push(PropertyDescriptor(property, "Lock gap to", PropertyType.Enum,
       () -> PropertyValue.Enum("none"), (_, _) -> {}, options));
   }
 
@@ -36,7 +36,7 @@ class ConstraintInspector {
       if (input.wallDistance.exists(item -> item.target == wall.id)) return;
     }
     final drivers = [for (other in level.walls) if (archkit.WallDistance.parallel(other, wall))
-      new PropertyOption(other.id, other.label + " #" + other.id)];
+      PropertyOption(other.id, other.label + " #" + other.id)];
     picker(state, "constraint.wall." + wall.id, "Choose wall", drivers,
       driver -> archkit.WallDistance.capture(plan, wall.id, driver), result);
   }
@@ -46,7 +46,7 @@ class ConstraintInspector {
     final plan = state.plan;
     if (plan.constraints().positionConflict(cut.id) != null) return;
     final drivers = [for (other in wall.openings) if (other.along + other.width <= cut.along)
-      new PropertyOption(other.id, other.label + " #" + other.id)];
+      PropertyOption(other.id, other.label + " #" + other.id)];
     picker(state, "constraint.opening." + cut.id, "Choose opening", drivers,
       driver -> archkit.OpeningAlignment.captureGap(plan, cut.id, driver), result);
   }
@@ -55,7 +55,7 @@ class ConstraintInspector {
     final plan = state.plan;
     final index = plan.constraints();
     for (entry in index.entries(id)) {
-      final options = new PropertyDescriptorOptions {
+      final options = PropertyDescriptorOptions {
         category = "Constraints",
         recordHistory = false,
         readOnly = state.draft != state.accepted
@@ -84,12 +84,12 @@ class ConstraintInspector {
           state.create(index.release(key)) ? Applied : Rejected(state.message);
         default: Rejected("Select the object again");
       };
-      result.push(new PropertyDescriptor(property, title, PropertyType.Bool, () -> PropertyValue.Bool(true),
+      result.push(PropertyDescriptor(property, title, PropertyType.Bool, () -> PropertyValue.Bool(true),
         (_, _) -> {}, options));
       final offset = entry.offset;
       if (offset == null) continue;
       final amount:Float = offset;
-      final distance = new PropertyDescriptorOptions {category = "Constraints", recordHistory = false,
+      final distance = PropertyDescriptorOptions {category = "Constraints", recordHistory = false,
         readOnly = options.readOnly || !archkit.DrivingDimension.editable(plan, key),
         commit = (_, value, _) -> switch value {
           case Float(mm) if (plan == state.plan && state.draft == state.accepted):
@@ -102,7 +102,7 @@ class ConstraintInspector {
         case Follows("low", _, _), Follows("high", _, _), Drives("low", _, _), Drives("high", _, _): "Clear gap (mm)";
         default: "Offset (mm)";
       };
-      result.push(new PropertyDescriptor("constraint.offset." + key, label, PropertyType.Float,
+      result.push(PropertyDescriptor("constraint.offset." + key, label, PropertyType.Float,
         () -> PropertyValue.Float(amount), (_, _) -> {}, distance));
     }
   }

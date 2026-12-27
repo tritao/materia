@@ -12,19 +12,28 @@ class Transform {
     resetIdentity();
   }
 
-  public static function identity():Transform return new Transform();
+  public static function identity():Transform return Transform();
 
   /** Build a column-major 4x4 scene transform from a rigid `spatialkit.Transform3`. */
   public static function fromRigidTransform(transform:Transform3):Transform {
-    return new Transform().setRigidTransform(transform);
+    return Transform().setRigidTransform(transform);
   }
 
   /** Overwrite this matrix in place with the rigid `spatialkit.Transform3`. */
   public function setRigidTransform(transform:Transform3):Transform {
-    var x = transform.qx, y = transform.qy, z = transform.qz, w = transform.qw;
-    var xx = x * x, yy = y * y, zz = z * z;
-    var xy = x * y, xz = x * z, yz = y * z;
-    var wx = w * x, wy = w * y, wz = w * z;
+    final x = transform.qx;
+    final y = transform.qy;
+    final z = transform.qz;
+    final w = transform.qw;
+    final xx = x * x;
+    final yy = y * y;
+    final zz = z * z;
+    final xy = x * y;
+    final xz = x * z;
+    final yz = y * z;
+    final wx = w * x;
+    final wy = w * y;
+    final wz = w * z;
     value.set_matrix(0, 1.0 - 2.0 * (yy + zz));
     value.set_matrix(1, 2.0 * (xy + wz));
     value.set_matrix(2, 2.0 * (xz - wy));
@@ -45,7 +54,7 @@ class Transform {
   }
 
   @:allow(nativekit.scene.SceneNode) static function fromNative(value:nkscene_transform):Transform {
-    var result = new Transform();
+    final result = Transform();
     for (index in 0...16) result.value.set_matrix(index, value.get_matrix(index));
     return result;
   }
@@ -70,7 +79,7 @@ class Transform {
 
   /** Compose a local transform after this parent/world transform. */
   public function multiplied(local:Transform):Transform {
-    var result = new Transform();
+    final result = Transform();
     for (column in 0...4) {
       for (row in 0...4) {
         var sum = 0.0;

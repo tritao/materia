@@ -12,7 +12,7 @@ function countEntities(data:String, kind:String):Int return data.split("=" + kin
 
 @:test function twoStoreyHipGeneralRoofSolidsAndSolidClashes():Void {
   final plan = FramingPipeline.loadFile(twoStoreyHipPath).unwrap();
-  final frame = new ResolvedFraming(plan.building);
+  final frame = ResolvedFraming(plan.building);
 
   Expect.equal(plan.levels.length, 2);
   Expect.equal(plan.building.stairs.length, 1);
@@ -44,10 +44,10 @@ function countEntities(data:String, kind:String):Int return data.split("=" + kin
 
 @:test function twoStoreyHipIfc4ExportWithFraming():Void {
   final plan = FramingPipeline.loadFile(twoStoreyHipPath).unwrap();
-  final frame = new ResolvedFraming(plan.building);
+  final frame = ResolvedFraming(plan.building);
   final rf = frame.generalRoofs[0];
 
-  final live = new LiveModel(plan.building);
+  final live = LiveModel(plan.building);
   defer live.close();
   final plainIfc = BuildingIfc.encode(live, frame, withFraming: false);
   final ifc = BuildingIfc.encode(live, frame, withFraming: true);

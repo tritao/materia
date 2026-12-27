@@ -14,27 +14,20 @@ class BatteryCharger extends MachineComponent {
   public static inline final DEFAULT_HEIGHT:Float = 100;
   public static inline final DEFAULT_MASS_KG:Float = 18;
 
-  public final nominalVolts:Float;
-  public final outputWatts:Float;
-  public final length:Float;
-  public final width:Float;
-  public final height:Float;
-  public final massKg:Float;
   /** CAD-derived carrier base pose that clears the station footprint while docked. */
   public final dockApproach:AssemblyFrame;
   /** Maximum docking translation and heading error accepted by the charging contacts. */
   public final dockPositionToleranceMm:Float;
-  public final dockHeadingToleranceRad:Float;
 
-  public function new(nominalVolts:Float,
-      outputWatts:Float,
+  public function new(public final nominalVolts:Float,
+      public final outputWatts:Float,
       dockStandoff:Float,
-      length:Float = DEFAULT_LENGTH,
-      width:Float = DEFAULT_WIDTH,
-      height:Float = DEFAULT_HEIGHT,
-      massKg:Float = DEFAULT_MASS_KG,
+      public final length:Float = DEFAULT_LENGTH,
+      public final width:Float = DEFAULT_WIDTH,
+      public final height:Float = DEFAULT_HEIGHT,
+      public final massKg:Float = DEFAULT_MASS_KG,
       dockPositionToleranceMm:Float = 15,
-      dockHeadingToleranceRad:Float = 0.02) {
+      public final dockHeadingToleranceRad:Float = 0.02) {
     for (value in [
       nominalVolts,
       outputWatts,
@@ -56,16 +49,9 @@ class BatteryCharger extends MachineComponent {
       "Floor mounted mobile battery charger",
       "painted steel",
       true);
-    this.nominalVolts = nominalVolts;
-    this.outputWatts = outputWatts;
-    this.length = length;
-    this.width = width;
-    this.height = height;
-    this.massKg = massKg;
     this.dockPositionToleranceMm = dockPositionToleranceMm;
-    this.dockHeadingToleranceRad = dockHeadingToleranceRad;
-    dockApproach = new AssemblyFrame(-dockStandoff, 0, 0, 0, 0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    dockApproach = AssemblyFrame(-dockStandoff, 0, 0, 0, 0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("outputVoltage", "V", null, null, nominalVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("outputPower", "W", outputWatts),
       machinekit.component.Procurement.ProcurementCodec.requirement("dockPositionTolerance", "mm", null,
@@ -73,18 +59,18 @@ class BatteryCharger extends MachineComponent {
       machinekit.component.Procurement.ProcurementCodec.requirement("dockHeadingTolerance", "rad", null,
         dockHeadingToleranceRad)
     ]));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("dock", Mount, dockApproach);
     addPort({name: "grid", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
     addPort({name: "charge", kind: ElectricalPower, role: Supply, iface: Unspecified, required: false});
-    declareMass(massKg, new Vector(0, 0, height / 2));
+    declareMass(massKg, Vector(0, 0, height / 2));
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = [
+    final number = machinekit.component.ComponentNumberKey.encode;
+    final inputs = [
       "BatteryCharger",
       materialSpec(),
       number(nominalVolts),

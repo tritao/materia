@@ -58,12 +58,14 @@ class TendingReachReuse {
     for (v in frame(a).concat(frame(b))) {
       if (!Math.isFinite(v)) return false;
     }
-    var an = a.qx * a.qx + a.qy * a.qy + a.qz * a.qz + a.qw * a.qw;
-    var bn = b.qx * b.qx + b.qy * b.qy + b.qz * b.qz + b.qw * b.qw;
+    final an = a.qx * a.qx + a.qy * a.qy + a.qz * a.qz + a.qw * a.qw;
+    final bn = b.qx * b.qx + b.qy * b.qy + b.qz * b.qz + b.qw * b.qw;
     if (Math.abs(an - 1) > 1e-4 || Math.abs(bn - 1) > 1e-4) return false;
-    var dx = (a.x - b.x) / 1000, dy = (a.y - b.y) / 1000, dz = (a.z - b.z) / 1000;
+    final dx = (a.x - b.x) / 1000;
+    final dy = (a.y - b.y) / 1000;
+    final dz = (a.z - b.z) / 1000;
     if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 1e-10) return false;
-    var error = [0.0, 0.0, 0.0];
+    final error = [0.0, 0.0, 0.0];
     kinematicskit.Rotations.logOfProduct(b.qx, b.qy, b.qz, b.qw, -a.qx, -a.qy, -a.qz, a.qw, error, 0);
     return Math.sqrt(error[0] * error[0] + error[1] * error[1] + error[2] * error[2]) <= 1e-10;
   }
@@ -89,11 +91,11 @@ class TendingReachReuse {
         reused:Bool,
         failure:Null<String>
       } {
-    var problem = SavedPathValidation.failure(space, proposal, from, to);
+    final problem = SavedPathValidation.failure(space, proposal, from, to);
     if (problem == null && proposal != null)
       return {positions: [for (q in proposal) q.copy()], reused: true, failure: null};
-    var plan = new RrtConnect(space, 17).plan(from, to);
-    var positions = plan.waypoints == null ? null : timing.refine(space, plan.waypoints);
+    final plan = RrtConnect(space, 17).plan(from, to);
+    final positions = plan.waypoints == null ? null : timing.refine(space, plan.waypoints);
     return {
       positions: positions,
       reused: false,

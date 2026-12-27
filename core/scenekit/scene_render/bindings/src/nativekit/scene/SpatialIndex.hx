@@ -5,31 +5,28 @@ import NativeKitSceneRender;
 
 /** Read-only spatial queries and CPU ray picking for one scene snapshot. */
 class SpatialIndex implements std.Disposable {
-  final owner:Ownednkscene_render_spatial_index;
   var disposed:Bool = false;
 
-  private function new(owner:Ownednkscene_render_spatial_index) {
-    this.owner = owner;
-  }
+  private function new(final owner:Ownednkscene_render_spatial_index) {}
 
   public static function create(snapshot:SceneSnapshot, ?view:SceneView):SpatialIndex {
     var owner:Ownednkscene_render_spatial_index;
     if (view == null) {
-      var made = NativeKitSceneRender.nkscene_render_spatial_index_create(snapshot.nativeHandle());
+      final made = NativeKitSceneRender.nkscene_render_spatial_index_create(snapshot.nativeHandle());
       check(made.status, "spatialIndex.create");
       owner = made.out_index;
     } else {
-      var made = NativeKitSceneRender.nkscene_render_spatial_index_create_with_view(snapshot.nativeHandle(),
+      final made = NativeKitSceneRender.nkscene_render_spatial_index_create_with_view(snapshot.nativeHandle(),
         view.nativeValue());
       check(made.status, "spatialIndex.create");
       owner = made.out_index;
     }
-    return new SpatialIndex(owner);
+    return SpatialIndex(owner);
   }
 
   public function sourceRevision():Int64 {
     ensureLive();
-    var result = NativeKitSceneRender.nkscene_render_spatial_index_get_revision(owner.borrow());
+    final result = NativeKitSceneRender.nkscene_render_spatial_index_get_revision(owner.borrow());
     check(result.status, "spatialIndex.sourceRevision");
     return result.out_revision;
   }
@@ -37,7 +34,7 @@ class SpatialIndex implements std.Disposable {
   /** Refit this index after a transform-only update to one existing node. */
   public function updateNode(snapshot:SceneSnapshot, node:NodeId):Bool {
     ensureLive();
-    var result = NativeKitSceneRender.nkscene_render_spatial_index_update_node(owner.borrow(),
+    final result = NativeKitSceneRender.nkscene_render_spatial_index_update_node(owner.borrow(),
       snapshot.nativeHandle(),
       node.nativeValue());
     check(result.status, "spatialIndex.updateNode");
@@ -47,9 +44,9 @@ class SpatialIndex implements std.Disposable {
   /** Refits all changed bounds, or advances a metadata-only snapshot with an empty array. */
   public function updateNodes(snapshot:SceneSnapshot, nodes:Array<NodeId>):Bool {
     ensureLive();
-    var values:Array<nkscene_node_id> = [];
+    final values:Array<nkscene_node_id> = [];
     for (node in nodes) values.push(node.nativeValue());
-    var result = NativeKitSceneRender.nkscene_render_spatial_index_update_nodes(owner.borrow(),
+    final result = NativeKitSceneRender.nkscene_render_spatial_index_update_nodes(owner.borrow(),
       snapshot.nativeHandle(),
       values);
     check(result.status, "spatialIndex.updateNodes");
@@ -59,7 +56,7 @@ class SpatialIndex implements std.Disposable {
   /** Returns nodes whose snapshot bounds overlap the supplied box. */
   public function queryBounds(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float):Array<NodeId> {
     ensureLive();
-    var bounds = new nkscene_bounds();
+    final bounds = new nkscene_bounds();
     bounds.set_valid(1);
     bounds.set_minimum(0, minX);
     bounds.set_minimum(1, minY);
@@ -67,7 +64,7 @@ class SpatialIndex implements std.Disposable {
     bounds.set_maximum(0, maxX);
     bounds.set_maximum(1, maxY);
     bounds.set_maximum(2, maxZ);
-    var result = NativeKitSceneRender.nkscene_render_spatial_index_query_bounds(owner.borrow(), bounds);
+    final result = NativeKitSceneRender.nkscene_render_spatial_index_query_bounds(owner.borrow(), bounds);
     check(result.status, "spatialIndex.queryBounds");
     return readNodes(result.out_count);
   }
@@ -80,10 +77,10 @@ class SpatialIndex implements std.Disposable {
       directionY:Float,
       directionZ:Float):Array<NodeId> {
     ensureLive();
-    var ray = makeRay(originX, originY, originZ,
-      directionX, directionY, directionZ),
-      result = NativeKitSceneRender.nkscene_render_spatial_index_query_ray(owner.borrow(),
-        ray);
+    final ray = makeRay(originX, originY, originZ,
+      directionX, directionY, directionZ);
+    final result = NativeKitSceneRender.nkscene_render_spatial_index_query_ray(owner.borrow(),
+      ray);
     check(result.status, "spatialIndex.queryRay");
     return readNodes(result.out_count);
   }
@@ -96,12 +93,12 @@ class SpatialIndex implements std.Disposable {
       directionY:Float,
       directionZ:Float):PickResult {
     ensureLive();
-    var ray = makeRay(originX, originY,
-      originZ, directionX, directionY, directionZ),
-      result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray(owner.borrow(),
-        ray);
+    final ray = makeRay(originX, originY,
+      originZ, directionX, directionY, directionZ);
+    final result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray(owner.borrow(),
+      ray);
     check(result.status, "spatialIndex.pickRay");
-    return new PickResult(result.out_result);
+    return PickResult(result.out_result);
   }
 
   /** Picks the presented view using this retained scene index and its current pose overrides. */
@@ -113,13 +110,13 @@ class SpatialIndex implements std.Disposable {
       directionY:Float,
       directionZ:Float):PickResult {
     ensureLive();
-    var ray = makeRay(originX, originY, originZ, directionX,
-      directionY, directionZ),
-      result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray_with_view(owner.borrow(),
-        view.nativeValue(),
-        ray);
+    final ray = makeRay(originX, originY, originZ, directionX,
+      directionY, directionZ);
+    final result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray_with_view(owner.borrow(),
+      view.nativeValue(),
+      ray);
     check(result.status, "spatialIndex.pickRayWithView");
-    return new PickResult(result.out_result);
+    return PickResult(result.out_result);
   }
 
   public function pickRayWithViewEdges(view:SceneView,
@@ -131,14 +128,14 @@ class SpatialIndex implements std.Disposable {
       directionZ:Float,
       angularTolerance:Float):PickResult {
     ensureLive();
-    var ray = makeRay(originX, originY, originZ, directionX,
-      directionY, directionZ),
-      result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray_with_view_edges(owner.borrow(),
-        view.nativeValue(),
-        ray,
-        angularTolerance);
+    final ray = makeRay(originX, originY, originZ, directionX,
+      directionY, directionZ);
+    final result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray_with_view_edges(owner.borrow(),
+      view.nativeValue(),
+      ray,
+      angularTolerance);
     check(result.status, "spatialIndex.pickRayWithViewEdges");
-    return new PickResult(result.out_result);
+    return PickResult(result.out_result);
   }
 
   public function dispose():Void {
@@ -150,9 +147,10 @@ class SpatialIndex implements std.Disposable {
   public function isDisposed():Bool return disposed;
 
   function readNodes(count:Int64):Array<NodeId> {
-    var result:Array<NodeId> = [], total = std.Int64.toInt(count);
+    final result:Array<NodeId> = [];
+    final total = std.Int64.toInt(count);
     for (index in 0...total) {
-      var node = NativeKitSceneRender.nkscene_render_spatial_index_get_node(owner.borrow(), index);
+      final node = NativeKitSceneRender.nkscene_render_spatial_index_get_node(owner.borrow(), index);
       check(node.status, "spatialIndex.getNode");
       result.push(NodeId.fromNative(node.out_result.get_node()));
     }
@@ -165,7 +163,7 @@ class SpatialIndex implements std.Disposable {
       directionX:Float,
       directionY:Float,
       directionZ:Float):nkscene_render_ray {
-    var ray = new nkscene_render_ray();
+    final ray = new nkscene_render_ray();
     ray.set_origin(0, originX);
     ray.set_origin(1, originY);
     ray.set_origin(2, originZ);

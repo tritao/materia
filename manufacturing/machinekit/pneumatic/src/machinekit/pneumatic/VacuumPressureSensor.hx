@@ -23,15 +23,15 @@ class VacuumPressureSensor extends MachineComponent {
     addPort({name: "vacuumOut", kind: Vacuum, role: Supply, iface: PushIn(tubeOdMm), required: false});
     addBridge("vacuumIn", "vacuumOut");
     addPort({name: "pressureSignal", kind: Signal, role: Supply, iface: Plug("analog-vacuum-kpa", 3), required: false});
-    addFacet(new VacuumPressureSensorFacet("vacuumIn", "pressureSignal"));
+    addFacet(VacuumPressureSensorFacet("vacuumIn", "pressureSignal"));
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.pneumatic.vacuum-pressure-sensor",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.pneumatic.vacuum-pressure-sensor",
       [ComponentRecipeSupport.length("tubeOdMm", 4)],
-      v -> new VacuumPressureSensor(v.number("tubeOdMm")),
+      v -> VacuumPressureSensor(v.number("tubeOdMm")),
       true).procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("tubeOutsideDiameter", "mm", null, null,
           v.number("tubeOdMm")),
@@ -43,7 +43,7 @@ class VacuumPressureSensor extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(VacuumPressureSensor)
     ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setNumber("tubeOdMm", switch port("vacuumIn").iface {
       case PushIn(d):
         d;

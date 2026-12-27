@@ -115,36 +115,36 @@ typedef HobberHeightStack = {
  */
 class HobberSkeleton {
 
-  static final referenceCache = new machinekit.cache.Once<HobberSkeleton>();
-  final heightsCache = new machinekit.cache.Once<HobberHeightStack>();
+  static final referenceCache = machinekit.cache.Once<HobberSkeleton>();
+  final heightsCache = machinekit.cache.Once<HobberHeightStack>();
   /** The reference machine's skeleton. */
-  public static function reference():HobberSkeleton return referenceCache.get(() -> new HobberSkeleton(new ComponentValues()));
+  public static function reference():HobberSkeleton return referenceCache.get(() -> HobberSkeleton(ComponentValues()));
 
   /**
    * The layout inputs a project may override (the X carriage's recipe carries them, see `HobberXCarriage.carriageType`),
    * each with the range the machine is checked over. Every other input is fixed by this class.
    */
   public static function layoutInputs():Array<ComponentParameter> return [
-    new ComponentParameter("xCarriageThickness", ComponentParameterType.Length, ComponentValue.Number(20.0), "mm",
+    ComponentParameter("xCarriageThickness", ComponentParameterType.Length, ComponentValue.Number(20.0), "mm",
       15, 30),
-    new ComponentParameter("bedRailCentre", ComponentParameterType.Length, ComponentValue.Number(220.0), "mm", 190,
+    ComponentParameter("bedRailCentre", ComponentParameterType.Length, ComponentValue.Number(220.0), "mm", 190,
       250),
-    new ComponentParameter("columnRailCentre", ComponentParameterType.Length, ComponentValue.Number(145.0), "mm",
+    ComponentParameter("columnRailCentre", ComponentParameterType.Length, ComponentValue.Number(145.0), "mm",
       130, 165),
-    new ComponentParameter("xRetract", ComponentParameterType.Length, ComponentValue.Number(110.0), "mm", 80, 150),
-    new ComponentParameter("overtravel", ComponentParameterType.Length, ComponentValue.Number(5.0), "mm", 2, 10)
+    ComponentParameter("xRetract", ComponentParameterType.Length, ComponentValue.Number(110.0), "mm", 80, 150),
+    ComponentParameter("overtravel", ComponentParameterType.Length, ComponentValue.Number(5.0), "mm", 2, 10)
   ];
 
   /** The skeleton with `values` for its layout inputs (omitted ones at their defaults): the reference one when none differ. */
   public static function withInputs(values:ComponentValues):HobberSkeleton {
-    var resolved = ComponentRecipeSupport.resolve(layoutInputs(), values, false);
-    return keyOf(resolved) == "reference" ? reference() : new HobberSkeleton(resolved);
+    final resolved = ComponentRecipeSupport.resolve(layoutInputs(), values, false);
+    return keyOf(resolved) == "reference" ? reference() : HobberSkeleton(resolved);
   }
 
   static function keyOf(values:ComponentValues):String {
-    var changed:Array<String> = [];
+    final changed:Array<String> = [];
     for (input in layoutInputs()) {
-      var value = values.number(input.name);
+      final value = values.number(input.name);
       if (value != defaultOf(input)) changed.push(input.name + "=" + value);
     }
     return changed.length == 0 ? "reference" : "layout:" + changed.join(",");
@@ -156,7 +156,7 @@ class HobberSkeleton {
   };
 
   /** This skeleton's layout inputs, every one given. */
-  public function inputs():ComponentValues return new ComponentValues().setNumber("xCarriageThickness",
+  public function inputs():ComponentValues return ComponentValues().setNumber("xCarriageThickness",
     xCarriageThickness)
     .setNumber("bedRailCentre", bedRailCentre).setNumber("columnRailCentre", columnRailCentre).setNumber("xRetract",
     xRetract)
@@ -167,7 +167,7 @@ class HobberSkeleton {
   public function key():String return inputKey;
 
   function new(overrides:ComponentValues) {
-    var layout = ComponentRecipeSupport.resolve(layoutInputs(), overrides, false);
+    final layout = ComponentRecipeSupport.resolve(layoutInputs(), overrides, false);
     inputKey = keyOf(layout);
     xCarriageThickness = layout.number("xCarriageThickness");
     workDatumZ = 637.0;
@@ -227,16 +227,16 @@ class HobberSkeleton {
   /** ALIGNMENT A1–A9: one derived stack in the machine frame. Part-native
    * dimensions are read from the made parts and bought guide catalogue. */
   public function heights():HobberHeightStack return heightsCache.get(() -> {
-    var guide = LinearRailSystem.catalog().get("HGH25CA");
+    final guide = LinearRailSystem.catalog().get("HGH25CA");
     if (guide == null) throw "Missing X guide";
-    var rail = workDatumZ + bedRailSeatTop();
-    var bottom = rail + guide.blockHeight;
-    var top = bottom + xCarriageThickness;
-    var zGuide = LinearRailSystem.catalog().get("HGH15CA");
+    final rail = workDatumZ + bedRailSeatTop();
+    final bottom = rail + guide.blockHeight;
+    final top = bottom + xCarriageThickness;
+    final zGuide = LinearRailSystem.catalog().get("HGH15CA");
     if (zGuide == null) throw "Missing Z guide";
-    var zSeat = zSeatFaceNativeX + zSpineFrontColumnY - MineralCastColumn.RAIL_NATIVE_Y
+    final zSeat = zSeatFaceNativeX + zSpineFrontColumnY - MineralCastColumn.RAIL_NATIVE_Y
       - MineralCastColumn.RAIL_INSERT_THICKNESS;
-    var zRailStart = top + MineralCastColumn.COLUMN_SOLE_THICKNESS / 2 + MineralCastColumn.RAIL_CENTRE_Z
+    final zRailStart = top + MineralCastColumn.COLUMN_SOLE_THICKNESS / 2 + MineralCastColumn.RAIL_CENTRE_Z
       - zRailLength / 2;
     return {
       floorZ: floorZ, bedBottomZ: workDatumZ + nativeTableSeat - MineralCastBed.TABLE_SEAT_HEIGHT,
@@ -271,9 +271,9 @@ class HobberSkeleton {
    * machine z = 0.
    */
   public function alignedAt(x:Float, y:Float, z:Float, ?rotation:Array<Float>):AssemblyFrame {
-    var basis = F.fromRotationMatrix(0, 0, 0, [0.0, -1, 0, 1, 0, 0, 0, 0, 1]);
-    var pose = rotation == null ? basis : F.compose(basis, F.fromRotationMatrix(0, 0, 0, rotation));
-    return new AssemblyFrame(x, y, z, pose.qx, pose.qy, pose.qz, pose.qw);
+    final basis = F.fromRotationMatrix(0, 0, 0, [0.0, -1, 0, 1, 0, 0, 0, 0, 1]);
+    final pose = rotation == null ? basis : F.compose(basis, F.fromRotationMatrix(0, 0, 0, rotation));
+    return AssemblyFrame(x, y, z, pose.qx, pose.qy, pose.qz, pose.qw);
   }
 
   /** The work frame in the machine frame: what the skeleton's work-frame poses are composed with to place parts. */
@@ -281,8 +281,8 @@ class HobberSkeleton {
 
   /** A pose given in the work frame (a part's datum, a fixture), in the machine frame: `workFrame` composed with it. */
   public function inMachine(pose:AssemblyFrame):AssemblyFrame {
-    var at = F.compose(alignedAt(0, 0, 0), pose);
-    return new AssemblyFrame(-pose.y, pose.x, workDatumZ + pose.z, at.qx, at.qy, at.qz, at.qw);
+    final at = F.compose(alignedAt(0, 0, 0), pose);
+    return AssemblyFrame(-pose.y, pose.x, workDatumZ + pose.z, at.qx, at.qy, at.qz, at.qw);
   }
 
   /** Thickness of the X carriage's ground plate: the column's sole pads stand on it. */
@@ -293,10 +293,10 @@ class HobberSkeleton {
   public final nativeZScaleHoleX:Float;
   public final xScaleHeadStation:Float;
   public final zScaleHeadOffset:Float;
-  final xAxisCache = new machinekit.cache.Once<machinekit.motion.SupportedScrewDrive.ScrewDriveAxis>();
+  final xAxisCache = machinekit.cache.Once<machinekit.motion.SupportedScrewDrive.ScrewDriveAxis>();
 
   public function xDriveAxis():machinekit.motion.SupportedScrewDrive.ScrewDriveAxis return xAxisCache.get(() -> {
-    var source = xNominal();
+    final source = xNominal();
     return {
       start: [source.screwStart, 0.0, heights().xCarriageBottomZ - workDatumZ - xNutBlockHeight],
       direction: [-1.0, 0, 0],
@@ -321,30 +321,30 @@ class HobberSkeleton {
    * derived from the casting, rail centres, M8 edge/pitch, the resin cover to
    * the recess and the running gap. */
   public function columnSolePads():Array<ColumnSolePad> {
-    var screw = machinekit.standard.SocketHeadCapScrew.catalog().get("M8");
+    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get("M8");
     if (screw == null) throw "Column sole screw unavailable";
-    var outer = (foundationDimensions("column")[0] - MineralCastColumn.COLUMN_SOLE_THICKNESS) / 2;
-    var depth = foundationDimensions("column")[1] - MineralCastColumn.COLUMN_SOLE_THICKNESS;
-    var pitch = machinekit.assembly.JointFasteners.SPACING_DIAMETERS * screw.diameter;
-    var edge = machinekit.assembly.JointFasteners.EDGE_DIAMETERS * screw.diameter + 0.5;
+    final outer = (foundationDimensions("column")[0] - MineralCastColumn.COLUMN_SOLE_THICKNESS) / 2;
+    final depth = foundationDimensions("column")[1] - MineralCastColumn.COLUMN_SOLE_THICKNESS;
+    final pitch = machinekit.assembly.JointFasteners.SPACING_DIAMETERS * screw.diameter;
+    final edge = machinekit.assembly.JointFasteners.EDGE_DIAMETERS * screw.diameter + 0.5;
     // Leave two screw diameters beyond the service-hole edge allowance
     // for the separately demand-sized cast-anchor pattern (layout allowance,
     // not a supplier limit). Exact source selection verifies its capacity.
-    var anchorLand = 2 * screw.diameter;
-    var length = Math.ceil((2 * (edge + anchorLand) + pitch) / 10) * 10;
-    var centreX = zSeatFaceNativeX + zSpineFrontColumnY;
-    var out:Array<ColumnSolePad> = [];
+    final anchorLand = 2 * screw.diameter;
+    final length = Math.ceil((2 * (edge + anchorLand) + pitch) / 10) * 10;
+    final centreX = zSeatFaceNativeX + zSpineFrontColumnY;
+    final out:Array<ColumnSolePad> = [];
     for (front in [true, false]) {
       for (side in [-1, 1]) {
-        var inner = front ? Math.ceil((columnRecessOuter(side) + MineralCastBed.SOURCE_STEEL_COVER_MM) / 5) * 5
+        final inner = front ? Math.ceil((columnRecessOuter(side) + MineralCastBed.SOURCE_STEEL_COVER_MM) / 5) * 5
           : 2 * columnRailCentre - outer;
-        var cx = centreX + (front ? -1 : 1) * (depth - length) / 2;
-        var y0 = side < 0 ? -outer : inner;
-        var y1 = side < 0 ? -inner : outer;
+        final cx = centreX + (front ? -1 : 1) * (depth - length) / 2;
+        final y0 = side < 0 ? -outer : inner;
+        final y1 = side < 0 ? -inner : outer;
         // Rear right row lies between the scale rib and the outboard
         // source anchor. Keep its underside driver corridor outside the rib.
-        var rearRight = Math.fceil((outer - 2 * edge + HobberScales.RUNNING_CLEARANCE) * 2) / 2;
-        var boltY = side < 0 ? -150.0 : front ? 175.0 : rearRight;
+        final rearRight = Math.fceil((outer - 2 * edge + HobberScales.RUNNING_CLEARANCE) * 2) / 2;
+        final boltY = side < 0 ? -150.0 : front ? 175.0 : rearRight;
         if (inner >= outer || boltY < y0 + screw.diameter || boltY > y1 - screw.diameter)
           throw "Column corner land cannot carry its derived bolt pattern";
         out.push({
@@ -364,10 +364,10 @@ class HobberSkeleton {
   }
 
   function columnRecessOuter(side:Int):Float {
-    var driveSide = zAxisY() < 0 ? -1 : 1;
-    var drive = HobberDrives.z(this);
-    var barWidth = Math.max(HobberDrives.barWidth(drive, "fixed"), HobberDrives.barWidth(drive, "floating"));
-    var driveOuter = Math.abs(zAxisY()) + barWidth / 2 + MineralCastColumn.DRIVE_RECESS_CLEARANCE;
+    final driveSide = zAxisY() < 0 ? -1 : 1;
+    final drive = HobberDrives.z(this);
+    final barWidth = Math.max(HobberDrives.barWidth(drive, "fixed"), HobberDrives.barWidth(drive, "floating"));
+    final driveOuter = Math.abs(zAxisY()) + barWidth / 2 + MineralCastColumn.DRIVE_RECESS_CLEARANCE;
     return side == driveSide ? Math.max(driveOuter,
       MineralCastColumn.COLUMN_HEAD_WIDTH / 2) : MineralCastColumn.COLUMN_HEAD_WIDTH / 2;
   }
@@ -392,7 +392,7 @@ class HobberSkeleton {
     return {
       id: id,
       purpose: role,
-      part: new CastInsert(CastInsert.precastHoles(stock.setToken("role", role).setToken("label",
+      part: CastInsert(CastInsert.precastHoles(stock.setToken("role", role).setToken("label",
         label).setToken("partId", "HOBBER-" + scope + "-" + id).setToken("finish",
         scope == "column" && role == ColumnMount ? AsSupplied : GroundAfterCasting),
         holes)),
@@ -405,13 +405,13 @@ class HobberSkeleton {
    * as service threads. Offset only when a source service bore owns the centre.
    * Tooling consumes these records; it does not create the steel thread. */
   public function fixtureHoles(thickness:Float, ?existing:String, offsetX:Float = 0):String {
-    var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
+    final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
       .coarse(MineralCastBed.FIXTURE_THREAD_MM).mating());
-    var holes = existing == null ? [] : InsertHoles.records(existing);
-    var f = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
+    final holes = existing == null ? [] : InsertHoles.records(existing);
+    final f = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
     holes.push({
       id: "fixture",
-      frame: new AssemblyFrame(offsetX, f.frame.y, f.frame.z, f.frame.qx, f.frame.qy, f.frame.qz, f.frame.qw),
+      frame: AssemblyFrame(offsetX, f.frame.y, f.frame.z, f.frame.qx, f.frame.qy, f.frame.qz, f.frame.qw),
       diameter: f.diameter,
       depth: f.depth,
       extent: f.extent,
@@ -427,7 +427,7 @@ class HobberSkeleton {
   }
 
   public function enclosureSeats():Array<InsertLocation> {
-    var out:Array<InsertLocation> = [];
+    final out:Array<InsertLocation> = [];
     for (x in [-1, 1]) {
       for (y in [-1, 1]) {
         out.push(boxInsert('enclosureSeat${x+1}${y+1}',
@@ -448,7 +448,10 @@ class HobberSkeleton {
   }
 
   public function trayLedges(depth:Float = machinekit.enclosure.TraySeat.DEPTH):Array<CastingFeature> {
-    var d = foundationDimensions("bed"), w = d[0], l = d[1], a = machinekit.enclosure.TraySeat.WIDTH;
+    final d = foundationDimensions("bed");
+    final w = d[0];
+    final l = d[1];
+    final a = machinekit.enclosure.TraySeat.WIDTH;
     return [
       Patterns.box("tray-front-ledge",
         InterfaceRecess,
@@ -516,7 +519,8 @@ class HobberSkeleton {
     MineralCastBed.TRAY_SOCKET_POSITION_TOLERANCE);
 
   public function trayClampSeats():Array<InsertLocation> {
-    var out:Array<InsertLocation> = [], d = foundationDimensions("bed");
+    final out:Array<InsertLocation> = [];
+    final d = foundationDimensions("bed");
     function add(x:Float, y:Float, height:Float = 11):Void out.push({
       id: "trayClampSeat" + out.length,
       purpose: InsertRole.TrayClampMount,
@@ -567,15 +571,17 @@ class HobberSkeleton {
   };
 
   public function foundationBodyValues(kind:String):ComponentValues {
-    var d = foundationDimensions(kind);
+    final d = foundationDimensions(kind);
     var cores:Array<CastingFeature> = kind == "bed" ? HobberCastingPockets.plinth(this, d[0], d[1], d[2]) : [];
     if (kind == "bed") {
-      var layout = xNominal(), centre = layout.bedCentre;
-      var footCentres = feet();
+      final layout = xNominal();
+      final centre = layout.bedCentre;
+      final footCentres = feet();
       for (i in 0...footCentres.length) {
-        var p = footCentres[i], alongX = i == 2;
-        var opening = alongX ? "body.x-max" : p.y < 0 ? "body.y-min" : "body.y-max";
-        var edge = alongX ? d[0] / 2 : p.y < 0 ? -d[1] / 2 : d[1] / 2;
+        final p = footCentres[i];
+        final alongX = i == 2;
+        final opening = alongX ? "body.x-max" : p.y < 0 ? "body.y-min" : "body.y-max";
+        final edge = alongX ? d[0] / 2 : p.y < 0 ? -d[1] / 2 : d[1] / 2;
         cores = cores.concat(Patterns.foot({access: 'foot$i-access', stem: 'foot$i-stem'},
           p.x,
           p.y,
@@ -600,8 +606,8 @@ class HobberSkeleton {
         MineralCastBed.TABLE_WELL_FLOOR_HEIGHT));
       // This drain starts at the front chamber: the part of the former
       // rectangular cut already inside that chamber is not another feature.
-      var drainFront = -MineralCastBed.TABLE_INSERT_WIDTH / 2 - MineralCastBed.SOURCE_STEEL_COVER_MM - centre,
-        drainRear = 90.0 - centre;
+      final drainFront = -MineralCastBed.TABLE_INSERT_WIDTH / 2 - MineralCastBed.SOURCE_STEEL_COVER_MM - centre;
+      final drainRear = 90.0 - centre;
       cores.push(Patterns.box("chip-drain",
         ServiceOpening,
         [C.feature("work-well"), C.feature("pocket-frontSocketEnd-leftRailInside-floor")],
@@ -611,7 +617,7 @@ class HobberSkeleton {
         (drainRear + drainFront) / 2,
         0,
         MineralCastBed.TABLE_WELL_FLOOR_HEIGHT - MineralCastBed.CHIP_DRAIN_DEPTH));
-      var channelFront = layout.deckStart - MineralCastBed.DRIVE_CHANNEL_FRONT_CLEARANCE;
+      final channelFront = layout.deckStart - MineralCastBed.DRIVE_CHANNEL_FRONT_CLEARANCE;
       cores.push(Patterns.box("X-drive-channel",
         ServiceOpening,
         faces(["body.x-max", "body.z-max"]),
@@ -623,7 +629,8 @@ class HobberSkeleton {
         MineralCastBed.DRIVE_CHANNEL_FLOOR));
       // The coolant reservoir and downcomer occupy the front chamber;
       // only the wall opening removes additional casting material.
-      var accessFront = -305.0 - centre, accessRear = -d[0] / 2 + 25;
+      final accessFront = -305.0 - centre;
+      final accessRear = -d[0] / 2 + 25;
       cores.push(Patterns.box("coolant-front-access",
         ServiceOpening,
         faces(["body.x-min"]).concat([C.feature("pocket-frontWall-leftWebOutside-floor")]),
@@ -645,7 +652,7 @@ class HobberSkeleton {
       cores = cores.concat(trayLedges());
       // Preserve the reviewed cable centreline. The filled outer band now
       // needs a real longitudinal duct opening at both body end faces.
-      var rawCable = Patterns.box("cable-route",
+      final rawCable = Patterns.box("cable-route",
         ServiceOpening,
         faces(["body.x-min", "body.x-max"]),
         d[0],
@@ -654,7 +661,7 @@ class HobberSkeleton {
         0,
         MineralCastBed.CABLE_DUCT_CENTRE_Y,
         MineralCastBed.CABLE_DUCT_FLOOR);
-      var cable:CastingFeature = {
+      final cable:CastingFeature = {
         id: rawCable.id,
         kind: rawCable.kind,
         geometry: rawCable.geometry,
@@ -670,14 +677,14 @@ class HobberSkeleton {
     } else {
       // The spine continues into the head opening. Three direct spans
       // describe its U-shaped recess without cutting it and retaining a boss.
-      var headRear = MineralCastColumn.COLUMN_HEAD_CENTRE_Y + MineralCastColumn.COLUMN_HEAD_DEPTH / 2;
+      final headRear = MineralCastColumn.COLUMN_HEAD_CENTRE_Y + MineralCastColumn.COLUMN_HEAD_DEPTH / 2;
       // The Z screw stands off the A axis housing on one side (the derived Z offset), its pads against the spine's front: the recess on that
       // side stops at the spine's front face, like the centre one, and opens at least `MineralCastColumn.DRIVE_RECESS_CLEARANCE` past the ground bars' outer edge.
-      var driveSide = zAxisY() < 0 ? -1 : 1;
+      final driveSide = zAxisY() < 0 ? -1 : 1;
       for (side in [-1, 1]) {
-        var drive = side == driveSide;
-        var outer = columnRecessOuter(side);
-        var width = outer - MineralCastColumn.COLUMN_SPINE_HALF_WIDTH;
+        final drive = side == driveSide;
+        final outer = columnRecessOuter(side);
+        final width = outer - MineralCastColumn.COLUMN_SPINE_HALF_WIDTH;
         cores.push(Patterns.box("head-recess-" + (side < 0 ? "left" : "right"),
           ServiceOpening,
           faces(["body.y-max", "body.z-min", "body.z-max"]),
@@ -698,7 +705,7 @@ class HobberSkeleton {
         (headRear + zSpineFrontColumnY) / 2,
         0));
     }
-    return new ComponentValues().setNumber("width", d[0]).setNumber("depth", d[1]).setNumber("height",
+    return ComponentValues().setNumber("width", d[0]).setNumber("depth", d[1]).setNumber("height",
       d[2]).setToken("features",
       C.encode(cores));
   }
@@ -731,9 +738,10 @@ class HobberSkeleton {
       openings,
       holes,
       kind));
-    var none = InsertHoles.fromNeutral([]);
+    final none = InsertHoles.fromNeutral([]);
     if (kind == "bed") {
-      var layout = xNominal(), centre = layout.bedCentre;
+      final layout = xNominal();
+      final centre = layout.bedCentre;
       out = enclosureSeats().concat(trayClampSeats());
       add("tablePlate",
         TableMount,
@@ -883,7 +891,7 @@ class HobberSkeleton {
   // max 20 mm band + 8 mm sleeve + 2 mm cap + 5 mm clearance
   public final frontApproach:Float;
   // robot transfer distance, not X-axis stroke
-  final xCache = new machinekit.cache.Once<HobberXDimensions>();
+  final xCache = machinekit.cache.Once<HobberXDimensions>();
 
   public function xNominal():HobberXDimensions {
     return xCache.get(() -> xDimensions(xRetract));
@@ -892,24 +900,24 @@ class HobberSkeleton {
   function up10(v:Float):Float return Math.ceil(v / 10) * 10;
 
   public function xDimensions(retract:Float):HobberXDimensions {
-    var guide = LinearRailSystem.catalog().get("HGH25CA"),
-      nut = new BallNut(),
-      motor = ServoMotor.model("GENERIC-HV-SERVO-400W").rating;
-    var railStart = xMin + xBlockFront - guide.blockLength / 2 - guide.railEndMargin - overtravel;
-    var railLength =
+    final guide = LinearRailSystem.catalog().get("HGH25CA");
+    final nut = BallNut();
+    final motor = ServoMotor.model("GENERIC-HV-SERVO-400W").rating;
+    final railStart = xMin + xBlockFront - guide.blockLength / 2 - guide.railEndMargin - overtravel;
+    final railLength =
       up10(retract + xBlockRear + guide.blockLength / 2 + guide.railEndMargin + overtravel - railStart);
-    var start = up10(nutBlockFront
+    final start = up10(nutBlockFront
       + retract + nut.bodyLength + BallScrew.INPUT_JOURNAL_LENGTH + overtravel + endAllowance);
-    var raceEnd = nutBlockFront
+    final raceEnd = nutBlockFront
       + xMin - nut.flangeThickness - overtravel - endAllowance - BallScrew.JOURNAL_LENGTH;
-    var carrierFront = nutBlockFront + xMin - overtravel - nut.flangeThickness - 20;
-    var supportEnd = carrierFront - 12.5 - ScrewSupportUnit.bf12().length / 2 - endAllowance;
-    var length = up10(start - Math.min(raceEnd, supportEnd));
+    final carrierFront = nutBlockFront + xMin - overtravel - nut.flangeThickness - 20;
+    final supportEnd = carrierFront - 12.5 - ScrewSupportUnit.bf12().length / 2 - endAllowance;
+    final length = up10(start - Math.min(raceEnd, supportEnd));
     // The bought mount puts the motor face 34 mm from the screw start; the bed keeps the length it was cast for.
-    var face = start + SupportedScrewDrive.m60dBk12().faceToStart(),
-      rear = start + motor.shaftLength + motor.bodyLength,
-      floating = start - length + machinekit.motion.HzMotionDrawingScrew.BF12_SUPPORT_CENTRE;
-    var bedRear = up10(Math.max(retract + columnRear + overtravel + 35,
+    final face = start + SupportedScrewDrive.m60dBk12().faceToStart();
+    final rear = start + motor.shaftLength + motor.bodyLength;
+    final floating = start - length + machinekit.motion.HzMotionDrawingScrew.BF12_SUPPORT_CENTRE;
+    final bedRear = up10(Math.max(retract + columnRear + overtravel + 35,
       Math.max(railStart + railLength + 25, rear + 20)));
     return {
       railStart: railStart,
@@ -971,14 +979,15 @@ class HobberSkeleton {
   public static inline final Y_JOINT = "Ymodule/travel";
 
   // A short plain plate carries the refitted spindle seat and existing outboard arm.
-  final yModuleSpecCache = new machinekit.cache.Once<ScrewLinearModuleSpec>();
-  public function moduleSpec():ScrewLinearModuleSpec return yModuleSpecCache.get(() -> new ScrewLinearModuleSpec("HGH15CA",
+  final yModuleSpecCache = machinekit.cache.Once<ScrewLinearModuleSpec>();
+  public function moduleSpec():ScrewLinearModuleSpec return yModuleSpecCache.get(() -> ScrewLinearModuleSpec("HGH15CA",
     30, 140, 64, 5, 140, 290));
 
   public function moduleLift():Float return 145;
 
   public function modulePose():AssemblyFrame {
-    var s = moduleSpec(), back = HobberSpindleSeat.headFaceX() + s.carriageThickness + s.carriageBottom();
+    final s = moduleSpec();
+    final back = HobberSpindleSeat.headFaceX() + s.carriageThickness + s.carriageBottom();
     return materia.assembly.AssemblyFrames.fromRotationMatrix(back, s.carriageCentre + 60,
       nativeHobCentreZ + moduleLift(), [
         0.0,
@@ -999,9 +1008,10 @@ class HobberSkeleton {
 
   /** The Y module's clearance above the X rails at the swivel range, mm (the inclined plane the head must stay above). */
   public function railClearance():Float {
-    var rail = LinearRailSystem.catalog().get("HGH25CA");
+    final rail = LinearRailSystem.catalog().get("HGH25CA");
     if (rail == null) throw "Missing X guide";
-    var stroke = HobberScales.stroke(this, "Y"), half = (stroke.upper - stroke.lower) / 2 + overtravel;
+    final stroke = HobberScales.stroke(this, "Y");
+    final half = (stroke.upper - stroke.lower) / 2 + overtravel;
     return bedRailSeatTop() + rail.railHeight + ScrewLinearModuleSpec.GAP
       + half * Math.sin(swivelRange) - nativeHobCentreZ - zTravelMin + overtravel;
   }
@@ -1009,13 +1019,16 @@ class HobberSkeleton {
   /** Conservative floor above either X rail through Y/Z overtravel and A.
    * This removes free lower corners, never changes an operating limit. */
   public function headClearance():Part {
-    var a = swivelRange, c = railClearance(), sn = Math.sin(a), cs = Math.cos(a);
+    final a = swivelRange;
+    final c = railClearance();
+    final sn = Math.sin(a);
+    final cs = Math.cos(a);
     return PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon([
-      new Vector(-1000, (c + 1000 * sn) / cs),
-      new Vector(0, c / cs),
-      new Vector(1000, (c + 1000 * sn) / cs),
-      new Vector(1000, 1000),
-      new Vector(-1000, 1000)
+      Vector(-1000, (c + 1000 * sn) / cs),
+      Vector(0, c / cs),
+      Vector(1000, (c + 1000 * sn) / cs),
+      Vector(1000, 1000),
+      Vector(-1000, 1000)
     ], cadkit.modeling.Plane.XY().offset(-1000)), 2000),
       materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [
         0.0,
@@ -1073,7 +1086,7 @@ class HobberSkeleton {
   /** What a surface point's closed-form distance to the envelope may be off by (tolerance and rounding), mm. */
   final zPointMargin:Float;
 
-  final zOffsetCache = new machinekit.cache.Once<ZOffsetResult>();
+  final zOffsetCache = machinekit.cache.Once<ZOffsetResult>();
 
   public function zAxisY():Float return zOffset().y;
 
@@ -1081,19 +1094,20 @@ class HobberSkeleton {
 
   /** Width of the drive seat insert at the derived offset: the widest the casting allows, up to `zMaxInsertWidth`. */
   public function zDriveInsertWidth():Float {
-    var r = zOffset();
+    final r = zOffset();
     return Math.min(zMaxInsertWidth, 2 * (MineralCastColumn.COLUMN_HEAD_WIDTH / 2 - Math.abs(r.y)));
   }
 
   /** The housing envelope (body, rear boss, connectors) swept over the Z joint range `lo`..`hi`, grown by `grow`, in the work frame. */
   public function envelope(lo:Float, hi:Float, grow:Float):Part {
-    var segments = envelopeSegments(grow);
-    var zLow = nativeHobCentreZ + lo, zHigh = nativeHobCentreZ + hi;
+    final segments = envelopeSegments(grow);
+    final zLow = nativeHobCentreZ + lo;
+    final zHigh = nativeHobCentreZ + hi;
     return PartRecordings.evaluate(b -> {
-      var pieces:Array<cadkit.parametric.Feature> = [];
+      final pieces:Array<cadkit.parametric.Feature> = [];
       for (s in segments) {
         for (z in (hi > lo ? [zLow, zHigh] : [zLow]))
-          pieces.push(b.cylinderAlong(new Vector(0, 0, z), Vector.X(), s.r, s.x0, s.x1));
+          pieces.push(b.cylinderAlong(Vector(0, 0, z), Vector.X(), s.r, s.x0, s.x1));
         if (hi > lo) pieces.push(b.boxBetween(s.x0, s.x1, -s.r, s.r, zLow, zHigh));
       }
       b.unionAll(pieces);
@@ -1106,10 +1120,13 @@ class HobberSkeleton {
    * distance to it is the x overshoot combined with the radial overshoot beyond the radius.
    */
   public function envelopeDistance(lo:Float, hi:Float, grow:Float, x:Float, y:Float, z:Float):Float {
-    var zLow = nativeHobCentreZ + lo, zHigh = nativeHobCentreZ + Math.max(lo, hi), best = Math.POSITIVE_INFINITY;
+    final zLow = nativeHobCentreZ + lo;
+    final zHigh = nativeHobCentreZ + Math.max(lo, hi);
+    var best = Math.POSITIVE_INFINITY;
     for (s in envelopeSegments(grow)) {
-      var dx = Math.max(0, Math.max(s.x0 - x, x - s.x1)), dz = z - Math.max(zLow, Math.min(zHigh, z));
-      var radial = Math.max(0, Math.sqrt(y * y + dz * dz) - s.r);
+      final dx = Math.max(0, Math.max(s.x0 - x, x - s.x1));
+      final dz = z - Math.max(zLow, Math.min(zHigh, z));
+      final radial = Math.max(0, Math.sqrt(y * y + dz * dz) - s.r);
       best = Math.min(best, Math.sqrt(dx * dx + radial * radial));
     }
     return best;
@@ -1117,11 +1134,11 @@ class HobberSkeleton {
 
   /** The swivel head's moving envelope as segments along work x: a radius over an x span, swept from z lo to hi. */
   public function envelopeSegments(grow:Float):Array<{x0:Float, x1:Float, r:Float}> {
-    var front = swivelNativeX + E.PILOT_HEIGHT;
+    final front = swivelNativeX + E.PILOT_HEIGHT;
     // Segments along work x: the Ø110 body from the front face, the Ø85 rear boss, the connectors (the boss's envelope to the overall length).
-    var bodyEnd = swivelNativeX + E.BODY_LENGTH - E.REAR_SPIGOT_HEIGHT;
-    var bossEnd = swivelNativeX + E.BODY_LENGTH;
-    var connectorEnd = swivelNativeX + E.OVERALL_LENGTH;
+    final bodyEnd = swivelNativeX + E.BODY_LENGTH - E.REAR_SPIGOT_HEIGHT;
+    final bossEnd = swivelNativeX + E.BODY_LENGTH;
+    final connectorEnd = swivelNativeX + E.OVERALL_LENGTH;
     return [
       {x0: front - grow, x1: bodyEnd + grow, r: E.BODY_DIAMETER / 2 + grow},
       {x0: bodyEnd, x1: bossEnd + grow, r: E.REAR_SPIGOT_DIAMETER / 2 + grow},
@@ -1131,28 +1148,32 @@ class HobberSkeleton {
 
   /** The relief the floating pad needs: the housing's envelope over the Z travel grown by the running gap. */
   public function relief():Part {
-    var s = HobberScales.stroke(this, "Z");
+    final s = HobberScales.stroke(this, "Z");
     return envelope(s.lower, s.upper, zRunningGap);
   }
 
   function deriveZOffset():ZOffsetResult {
-    var s = HobberScales.stroke(this, "Z");
-    var drive = HobberDrives.zAt(this, 0.0);
-    var nut = new BallNut(), poses = HobberDrives.poses(drive);
-    var mountPose = poses.get("mount"),
-      floatingPose = poses.get("floating"),
-      nutPose = poses.get("nut");
+    final s = HobberScales.stroke(this, "Z");
+    final drive = HobberDrives.zAt(this, 0.0);
+    final nut = BallNut();
+    final poses = HobberDrives.poses(drive);
+    final mountPose = poses.get("mount");
+    final floatingPose = poses.get("floating");
+    final nutPose = poses.get("nut");
     if (mountPose == null || floatingPose == null || nutPose == null) throw "Missing Z drive pose";
-    var swept = envelope(s.lower, s.upper, 0), here = envelope(0, 0, 0), grown = relief();
-    var posed = new PosedParts();
+    final swept = envelope(s.lower, s.upper, 0);
+    final here = envelope(0, 0, 0);
+    final grown = relief();
+    final posed = PosedParts();
     defer posed.close();
-    var fixedMount = posed.posed(drive.drive.fixed, mountPose);
-    var floatingSupport = posed.posed(drive.drive.floating, floatingPose);
-    var nutPart = posed.posed(nut, nutPose);
-    var block = HobberDrives.nutBlock(drive, nut),
-      blockPart = posed.posed(block, HobberDrives.nutBlockPose(drive, nut));
-    var tools:Array<Part> = [];
-    var holes = HobberDrives.seatHoles(drive, "floating"), reach = 0.0;
+    final fixedMount = posed.posed(drive.drive.fixed, mountPose);
+    final floatingSupport = posed.posed(drive.drive.floating, floatingPose);
+    final nutPart = posed.posed(nut, nutPose);
+    final block = HobberDrives.nutBlock(drive, nut);
+    final blockPart = posed.posed(block, HobberDrives.nutBlockPose(drive, nut));
+    final tools:Array<Part> = [];
+    final holes = HobberDrives.seatHoles(drive, "floating");
+    var reach = 0.0;
     for (support in ["fixed", "floating"]) {
       for (h in HobberDrives.seatHoles(drive, support)) {
         reach = Math.max(reach,
@@ -1160,33 +1181,35 @@ class HobberSkeleton {
       }
     }
     for (h in holes) {
-      var up = Math.abs(h.direction[2]) < 0.9 ? [0.0, 0, 1] : [1.0, 0, 0];
+      final up = Math.abs(h.direction[2]) < 0.9 ? [0.0, 0, 1] : [1.0, 0, 0];
       tools.push(PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(h.diameter / 2, -1, h.depth),
         AxisBuilder.orient(h.position[0], h.position[1], h.position[2], up, h.direction))));
     }
     // Obstacles: name, part at y = 0, the housing it is measured against.
-    var obstacles = [
+    final obstacles = [
       {name: "BK12 mount (fixed)", part: fixedMount, against: swept, lo: s.lower, hi: s.upper},
       {name: "BF12 support (floating)", part: floatingSupport, against: swept, lo: s.lower, hi: s.upper},
       {name: "ball nut", part: nutPart, against: here, lo: 0.0, hi: 0.0},
       {name: "nut block", part: blockPart, against: here, lo: 0.0, hi: 0.0}
     ];
     function obstacleGap(o:{name:String, part:Part, against:Part, lo:Float, hi:Float}, a:Float):Float {
-      var moved = o.part.translated(new Vector(0, zScrewSide * a, 0)), d = moved.distance(o.against);
+      final moved = o.part.translated(Vector(0, zScrewSide * a, 0));
+      final d = moved.distance(o.against);
       moved.close();
       return d;
     }
     function holesGap(a:Float):Float {
       var worst = 1e9;
       for (t in tools) {
-        var moved = t.translated(new Vector(0, zScrewSide * a, 0)), d = moved.distance(grown);
+        final moved = t.translated(Vector(0, zScrewSide * a, 0));
+        final d = moved.distance(grown);
         moved.close();
         worst = Math.min(worst, d);
       }
       return worst;
     }
     function gapsAt(a:Float):Array<{name:String, gap:Float}> {
-      var out = [for (o in obstacles) {name: o.name, gap: obstacleGap(o, a)}];
+      final out = [for (o in obstacles) {name: o.name, gap: obstacleGap(o, a)}];
       out.push({name: "floating pad seat holes to relief", gap: holesGap(a)});
       return out;
     }
@@ -1194,15 +1217,17 @@ class HobberSkeleton {
     // step where some point is short of the need fails without the exact query, by at least that shortfall. The points are
     // the nodes of a coarse tessellation, which lie on the obstacle's surface, taken the first time an obstacle needs them.
     // `zPointMargin` keeps the nodes' tolerance and the closed form's rounding from deciding a step.
-    var points:Array<Null<Array<Float>>> = [for (_ in obstacles) null];
+    final points:Array<Null<Array<Float>>> = [for (_ in obstacles) null];
     function pointGap(index:Int, a:Float):Float {
-      var o = obstacles[index], nodes = points[index];
+      final o = obstacles[index];
+      var nodes = points[index];
       if (nodes == null) {
-        var mesh = o.part.shape.tessellate(1.0, 0.5);
+        final mesh = o.part.shape.tessellate(1.0, 0.5);
         nodes = [for (i in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(i * 8)];
         points[index] = nodes;
       }
-      var best = Math.POSITIVE_INFINITY, shift = zScrewSide * a;
+      var best = Math.POSITIVE_INFINITY;
+      final shift = zScrewSide * a;
       for (i in 0...(nodes.length / 3).toInt()) {
         best = Math.min(best,
           envelopeDistance(o.lo, o.hi, 0, nodes[3 * i], nodes[3 * i + 1] + shift, nodes[3 * i + 2]));
@@ -1211,52 +1236,55 @@ class HobberSkeleton {
     }
     // Boxes bound each part, so their separation bounds the distance from below. A step an obstacle's boxes clear by a
     // millimetre beyond its need passes that obstacle without the exact query (the gap of a failing one is still exact).
-    var boxes = [for (o in obstacles) {part: PosedParts.boxOf(o.part), against: PosedParts.boxOf(o.against)}];
+    final boxes = [for (o in obstacles) {part: PosedParts.boxOf(o.part), against: PosedParts.boxOf(o.against)}];
     function boxGap(index:Int, a:Float):Float {
-      var p = boxes[index].part, q = boxes[index].against, shift = zScrewSide * a;
-      var dx = Math.max(0, Math.max(p.minX - q.maxX, q.minX - p.maxX));
-      var dy = Math.max(0, Math.max(p.minY + shift - q.maxY, q.minY - p.maxY - shift));
-      var dz = Math.max(0, Math.max(p.minZ - q.maxZ, q.minZ - p.maxZ));
+      final p = boxes[index].part;
+      final q = boxes[index].against;
+      final shift = zScrewSide * a;
+      final dx = Math.max(0, Math.max(p.minX - q.maxX, q.minX - p.maxX));
+      final dy = Math.max(0, Math.max(p.minY + shift - q.maxY, q.minY - p.maxY - shift));
+      final dz = Math.max(0, Math.max(p.minZ - q.maxZ, q.minZ - p.maxZ));
       return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
     /** How far the first failing gap at `a` falls short of its need (beyond the 1e-6 acceptance), or 0 when all pass. */
     function shortfall(a:Float):Float {
       for (index in 0...obstacles.length) {
         if (boxGap(index, a) >= zRunningGap + 1) continue;
-        var bound = pointGap(index, a);
+        final bound = pointGap(index, a);
         if (bound < zRunningGap - 1e-6) return zRunningGap - 1e-6 - bound;
-        var gap = obstacleGap(obstacles[index], a);
+        final gap = obstacleGap(obstacles[index], a);
         if (gap < zRunningGap - 1e-6) return zRunningGap - 1e-6 - gap;
       }
-      var gap = holesGap(a);
+      final gap = holesGap(a);
       return gap < zHoleMargin - 1e-6 ? zHoleMargin - 1e-6 - gap : 0;
     }
     // The gaps that can govern at `a`: an obstacle whose boxes already clear it by more than the least margin measured
     // cannot be the least, so its exact gap is not needed to name the governing one.
     function governingGaps(a:Float):Array<{name:String, gap:Float}> {
-      var gapToHoles = holesGap(a),
-        best = gapToHoles - zHoleMargin,
-        exact:Array<Null<Float>> = [for (_ in obstacles) null];
-      var order = [for (index in 0...obstacles.length) index];
+      final gapToHoles = holesGap(a);
+      var best = gapToHoles - zHoleMargin;
+      final exact:Array<Null<Float>> = [for (_ in obstacles) null];
+      final order = [for (index in 0...obstacles.length) index];
       order.sort((i, j) -> std.Comparison.compare(boxGap(i, a), boxGap(j, a)));
       for (index in order) {
         if (boxGap(index, a) - zRunningGap > best) continue;
-        var gap = obstacleGap(obstacles[index], a);
+        final gap = obstacleGap(obstacles[index], a);
         exact[index] = gap;
         best = Math.min(best, gap - zRunningGap);
       }
-      var out = [];
+      final out = [];
       for (index in 0...obstacles.length) {
-        var gap = exact[index];
+        final gap = exact[index];
         if (gap != null) out.push({name: obstacles[index].name, gap: gap});
       }
       out.push({name: "floating pad seat holes to relief", gap: gapToHoles});
       return out;
     }
     function governing(g:Array<{name:String, gap:Float}>):String {
-      var name = "", worst = 1e9;
+      var name = "";
+      var worst = 1e9;
       for (item in g) {
-        var need = item.name.contains("holes") ? zHoleMargin : zRunningGap;
+        final need = item.name.contains("holes") ? zHoleMargin : zRunningGap;
         if (item.gap - need < worst) {
           worst = item.gap - need;
           name = item.name;
@@ -1270,16 +1298,16 @@ class HobberSkeleton {
     var found:Null<Float> = null;
     var a = 0.0;
     while (a <= 130) {
-      var deficit = shortfall(a);
+      final deficit = shortfall(a);
       if (deficit <= 0) {
         found = a;
         break;
       }
       a += Math.max(1.0, Math.ceil(deficit - 1e-6));
     }
-    var maximum = MineralCastColumn.COLUMN_HEAD_WIDTH / 2 - (reach + MineralCastBed.SOURCE_STEEL_COVER_MM);
-    var below = found == null ? [] : governingGaps(Math.max(0.0, found - 1.0));
-    var g = found == null ? [] : gapsAt(found);
+    final maximum = MineralCastColumn.COLUMN_HEAD_WIDTH / 2 - (reach + MineralCastBed.SOURCE_STEEL_COVER_MM);
+    final below = found == null ? [] : governingGaps(Math.max(0.0, found - 1.0));
+    final g = found == null ? [] : gapsAt(found);
     for (o in obstacles) o.part.close();
     for (t in tools) t.close();
     swept.close();
@@ -1289,7 +1317,7 @@ class HobberSkeleton {
       throw "Z screw offset: no |y| up to 130 mm keeps " + zRunningGap
         + " mm from the A axis housing";
     }
-    var y = zScrewSide * found;
+    final y = zScrewSide * found;
     // The step is 1 mm and the scan runs in steps of 1 mm, so `found` is already rounded up.
     if (found > maximum + 1e-9) {
       throw "Z screw offset: the housing needs |y| >= " + found + " mm (" + governing(below) + " at "
@@ -1309,7 +1337,7 @@ class HobberSkeleton {
   }
 
   public function rails(kind:String, rows:Array<CastInsertPlacement>):Array<HobberPlacedRail> {
-    var rail = switch kind {
+    final rail = switch kind {
       case "bed":
         LinearRail.metric("HGH25CA", xNominal().railLength, LinearRail.MEASURED);
       case "column":
@@ -1317,15 +1345,19 @@ class HobberSkeleton {
       default:
         throw "Unknown hobber foundation rail family: " + kind;
     };
-    var frame = foundationDatum(kind), alongSign = kind == "bed" ? 1.0 : -1.0;
+    final frame = foundationDatum(kind);
+    final alongSign = kind == "bed" ? 1.0 : -1.0;
     return [for (side in [-1, 1]) {
-      var suffix = side < 0 ? "Left" : "Right", id = "rail" + suffix;
-      var matches = rows.filter(row -> row.id == id);
+      final suffix = side < 0 ? "Left" : "Right";
+      final id = "rail" + suffix;
+      final matches = rows.filter(row -> row.id == id);
       if (matches.length != 1) throw "Bought rail needs one declared source seat: " + kind + "/" + id;
-      var row = matches[0], size = row.part.boxDimensions(id);
-      var face = F.compose(F.compose(frame, row.pose), F.translation(0, 0, size.height));
-      var start = F.transformPoint(face, 0, -alongSign * rail.length / 2, 0);
-      var normal = F.transformVector(face, 0, 0, 1), along = F.transformVector(face, 0, alongSign, 0);
+      final row = matches[0];
+      final size = row.part.boxDimensions(id);
+      final face = F.compose(F.compose(frame, row.pose), F.translation(0, 0, size.height));
+      final start = F.transformPoint(face, 0, -alongSign * rail.length / 2, 0);
+      final normal = F.transformVector(face, 0, 0, 1);
+      final along = F.transformVector(face, 0, alongSign, 0);
       {
         memberId: (kind == "bed" ? "railX" : "railZ") + suffix, insertId: id, rail: rail,
         pose: AxisBuilder.orient(start.x + normal.x * rail.spec.railHeight,
@@ -1343,7 +1375,7 @@ class HobberSkeleton {
   }
 
   public function railFingerprint(placed:HobberPlacedRail):String {
-    var rail = placed.rail;
+    final rail = placed.rail;
     return materia.tooling.ToolingCodec.digest({
       definition: machinekit.assembly.MachineAssembly.definitionKey(placed.memberId, rail),
       specification: rail.spec,
@@ -1355,25 +1387,26 @@ class HobberSkeleton {
 
   public final zBellowsRow = "BELLOWS-PU-LOW-8x10";
   function zBellowsGuide():machinekit.motion.LinearRailProfile.LinearRailProfileSpec {
-    var g = LinearRailSystem.catalog().get("HGH15CA");
+    final g = LinearRailSystem.catalog().get("HGH15CA");
     if (g == null) throw "Missing Z zBellowsGuide";
     return g;
   }
-  final zBellowsRailCache = new machinekit.cache.Once<HobberSkeleton.HobberPlacedRail>();
+  final zBellowsRailCache = machinekit.cache.Once<HobberSkeleton.HobberPlacedRail>();
   function zBellowsRail():HobberSkeleton.HobberPlacedRail return zBellowsRailCache.get(() -> rails("column",
     foundationPlacements("column"))[0]);
   public function zBellowsSurfaceX():Float return zBellowsRail().contact.x;
   public function zBellowsLowerLimit():Float return zTravelMin - overtravel;
   public function zBellowsUpperLimit():Float return zTravelMax + overtravel;
-  final zBellowsPlanCache = new machinekit.cache.Once<WayCoverPlan>();
+  final zBellowsPlanCache = machinekit.cache.Once<WayCoverPlan>();
   public function zBellowsPlan():WayCoverPlan return zBellowsPlanCache.get(() -> deriveZBellowsPlan());
   function deriveZBellowsPlan():WayCoverPlan {
-    var row = WayCoverCatalog.get(zBellowsRow), g = zBellowsGuide();
-    var width = Math.ceil((g.blockWidth + 2 * ScrewLinearModuleSpec.GAP) / 10) * 10;
-    var height = g.railHeight + ScrewLinearModuleSpec.GAP + 0.2;
-    var space = Math.ceil((row.foldCompressed * Math.ceil((zBellowsUpperLimit() - zBellowsLowerLimit())
+    final row = WayCoverCatalog.get(zBellowsRow);
+    final g = zBellowsGuide();
+    final width = Math.ceil((g.blockWidth + 2 * ScrewLinearModuleSpec.GAP) / 10) * 10;
+    final height = g.railHeight + ScrewLinearModuleSpec.GAP + 0.2;
+    final space = Math.ceil((row.foldCompressed * Math.ceil((zBellowsUpperLimit() - zBellowsLowerLimit())
       / (row.ratio - 1) / row.foldCompressed) + 2 * row.flangeThickness) / 10) * 10;
-    return new WayCoverPlan(row, width, height, zBellowsUpperLimit() - zBellowsLowerLimit(), space,
+    return WayCoverPlan(row, width, height, zBellowsUpperLimit() - zBellowsLowerLimit(), space,
       WayCoverPlan.boxCover(0,
       zBellowsSurfaceX() - HobberZSaddle.SWIVEL_PLATE_BACK - 2 * ScrewLinearModuleSpec.GAP, 100000, true));
   }
@@ -1395,9 +1428,11 @@ class HobberSkeleton {
       (upper ? 1.0 : -1.0) * (fixed ? -1 : 1)
     ]);
   public function zBellowsMovingMount():WayCoverMount {
-    var p = zBellowsPlan(), half = p.fullPlateHalf(), offset = zBellowsSurfaceX() - HobberZSaddle.SWIVEL_PLATE_BACK;
-    var leg = 24.0;
-    var stock:Array<MountStock>= [{x0: -half, x1: half, y0: offset - 4, y1: offset, z0: 0.0, z1: 8.0}];
+    final p = zBellowsPlan();
+    final half = p.fullPlateHalf();
+    final offset = zBellowsSurfaceX() - HobberZSaddle.SWIVEL_PLATE_BACK;
+    final leg = 24.0;
+    final stock:Array<MountStock>= [{x0: -half, x1: half, y0: offset - 4, y1: offset, z0: 0.0, z1: 8.0}];
     for (side in [-1, 1]) {
       stock.push({
         x0: side < 0 ? -half : p.width / 2,
@@ -1408,10 +1443,10 @@ class HobberSkeleton {
         z1: 0.0
       });
     }
-    var cuts:Array<WayCoverMount.MountCut>= [{x0: -p.width / 2, x1: p.width / 2, y0: -1.0,
+    final cuts:Array<WayCoverMount.MountCut>= [{x0: -p.width / 2, x1: p.width / 2, y0: -1.0,
       y1: p.shape.hostMax + 1}];
     zBellowsTrimEnds(cuts, half, p.shape.hostMax);
-    return new WayCoverMount("HOBBER-Z-BELLOWS-MOVING-MOUNT", half, p.shape.hostMax, 8, [], cuts, 0,
+    return WayCoverMount("HOBBER-Z-BELLOWS-MOVING-MOUNT", half, p.shape.hostMax, 8, [], cuts, 0,
       {
         stock: stock,
         bolted: [BoltedFace.clamped("saddle", BoltedFace.frameOf({
@@ -1432,8 +1467,10 @@ class HobberSkeleton {
       });
   }
   public function zBellowsFixedUpperMount():WayCoverMount {
-    var p = zBellowsPlan(), half = p.fullPlateHalf(), railHalf = zBellowsGuide().railWidth / 2;
-    var stock:Array<MountStock>= [];
+    final p = zBellowsPlan();
+    final half = p.fullPlateHalf();
+    final railHalf = zBellowsGuide().railWidth / 2;
+    final stock:Array<MountStock>= [];
     for (side in [-1, 1]) {
       stock.push({
         x0: side < 0 ? -17.0 : railHalf,
@@ -1454,15 +1491,16 @@ class HobberSkeleton {
         z1: 20.0
       });
     }
-    var screw = machinekit.standard.SocketHeadCapScrew.catalog().get("M3"), x = railHalf + 1.5 * screw.diameter;
-    var cuts:Array<WayCoverMount.MountCut>= [{
+    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get("M3");
+    final x = railHalf + 1.5 * screw.diameter;
+    final cuts:Array<WayCoverMount.MountCut>= [{
       x0: -railHalf - ScrewLinearModuleSpec.GAP,
       x1: railHalf + ScrewLinearModuleSpec.GAP,
       y0: -1.0,
       y1: p.height
     }];
     zBellowsTrimEnds(cuts, half, p.shape.hostMax);
-    return new WayCoverMount("HOBBER-Z-BELLOWS-UPPER-MOUNT", half, p.shape.hostMax, 8, [],
+    return WayCoverMount("HOBBER-Z-BELLOWS-UPPER-MOUNT", half, p.shape.hostMax, 8, [],
       cuts, 0,
       {
         stock: stock,
@@ -1482,7 +1520,7 @@ class HobberSkeleton {
   /** Only the end plate is relieved. The M4 legs behind it retain their
    * full width and edge distances. The side cuts end at their shoulder. */
   function zBellowsTrimEnds(cuts:Array<WayCoverMount.MountCut>, half:Float, height:Float):Void {
-    var d = machinekit.standard.SocketHeadCapScrew.catalog().get("M3").diameter;
+    final d = machinekit.standard.SocketHeadCapScrew.catalog().get("M3").diameter;
     for (side in [-1, 1]) {
       cuts.push({
         x0: side < 0 ? -half - 1 : half - ScrewLinearModuleSpec.GAP,
@@ -1499,9 +1537,9 @@ class HobberSkeleton {
     }
   }
   public function zBellowsSaddleReceivers():Array<BoltedFace> {
-    var mount = zBellowsMovingMount(),
-      face = mount.fasteningFaces().filter(f -> f.id == "saddle")[0],
-      out = [];
+    final mount = zBellowsMovingMount();
+    final face = mount.fasteningFaces().filter(f -> f.id == "saddle")[0];
+    final out = [];
     for (side in [-1, 1]) {
       for (upper in [false, true]) {
         var at = F.compose(zBellowsPose(side, upper, false), face.frame);
@@ -1523,9 +1561,10 @@ class HobberSkeleton {
     return out;
   }
   public function zBellowsDeckReceivers():Array<BoltedFace> {
-    var p = zBellowsPlan(), out = [];
+    final p = zBellowsPlan();
+    final out = [];
     for (side in [-1, 1]) {
-      var frame = F.compose(F.compose(zBellowsPose(side, false, true), F.translation(0, p.shape.hostMax / 2, 0)),
+      final frame = F.compose(F.compose(zBellowsPose(side, false, true), F.translation(0, p.shape.hostMax / 2, 0)),
         F.fromRotationMatrix(0, 0, 0, [
           1.0,
           0,
@@ -1555,7 +1594,7 @@ class HobberSkeleton {
     floorZ);
 
   public function electricalDevicePose(offsetX:Float, heightFromFloor:Float):AssemblyFrame {
-    var panel = electricalPanelPose();
+    final panel = electricalPanelPose();
     // Device local +Z points out of the plate, towards work -Y; local +Y points up.
     return F.fromRotationMatrix(panel.x + offsetX,
       panel.y - 10,

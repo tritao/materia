@@ -79,9 +79,9 @@ class MobileChassisBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<MobileChassisParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid MobileChassisParams: $error');
+      case Err(error): throw Exception('Invalid MobileChassisParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -94,20 +94,20 @@ class MobileChassisBlueprint {
 
     final maxWheelD = MechanismHelpers.clamp(Math.min(lengthMm * 0.35, widthMm * 0.55), 80.0, 320.0);
     final controls:Map<String, FieldControl> = [
-      "wheelDiameterMm" => new FieldControl(new ParameterHints([], 80.0, MechanismHelpers.round3(maxWheelD), false),
+      "wheelDiameterMm" => FieldControl(ParameterHints([], 80.0, MechanismHelpers.round3(maxWheelD), false),
         true, true, Number(Math.min(160.0, MechanismHelpers.round3(maxWheelD)), Length.DIMENSION))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (payloadKg > 150.0 && wheelDiameterMm < 150.0) {
-      findings.push(new ComponentDiagnostic("mobile-chassis.wheel.undersized", "wheelDiameterMm",
+      findings.push(ComponentDiagnostic("mobile-chassis.wheel.undersized", "wheelDiameterMm",
         'Wheel diameter ${wheelDiameterMm} mm is small for ${payloadKg} kg payload; consider >= 150 mm', Warning));
     }
     if (batteryWh < 300.0 && payloadKg > 100.0) {
-      findings.push(new ComponentDiagnostic("mobile-chassis.battery.low-runtime", "batteryWh",
+      findings.push(ComponentDiagnostic("mobile-chassis.battery.low-runtime", "batteryWh",
         'Battery capacity ${batteryWh} Wh yields short runtime under ${payloadKg} kg payload', Warning));
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -205,7 +205,7 @@ class MobileChassisBlueprint {
     final topDeckBoltedFace = BoltedFaceFacet.tapped("top_deck", topDeckPose,
       BoltedFaceFacet.rectangularHoles(boltSpanX, boltSpanY), "M6", Length.mm(12.0), DECK_THICKNESS, false, Aluminium,
       true, "top_deck");
-    final motorFacet = new MotorDriveFacet('amr-diff-${Math.round(wheelD)}mm', power, ratedTorque, peakTorque,
+    final motorFacet = MotorDriveFacet('amr-diff-${Math.round(wheelD)}mm', power, ratedTorque, peakTorque,
       ratedSpeed, maxSpeed, true, "IP54", BUS_VOLTAGE, current, "floor_contact", "top_deck");
 
     final sku = 'MK-AMR-${Math.round(lengthMmVal)}X${Math.round(widthMmVal)}-${Math.round(params.batteryWh)}WH';
@@ -222,7 +222,7 @@ class MobileChassisBlueprint {
     final facets:Array<BlueprintFacet> = [
       motorFacet.toFacet(),
       topDeckBoltedFace.toFacet(),
-      new BlueprintFacet("machinekit.mobile-spec", [
+      BlueprintFacet("machinekit.mobile-spec", [
         "lengthMm" => Number(lengthMmVal, Length.DIMENSION),
         "widthMm" => Number(widthMmVal, Length.DIMENSION),
         "wheelDiameterMm" => Number(wheelD, Length.DIMENSION),
@@ -231,7 +231,7 @@ class MobileChassisBlueprint {
         "payloadKg" => Number(payloadKgVal, Mass.DIMENSION),
         "curbMassKg" => Number(mass.toKg(), Mass.DIMENSION)
       ]),
-      new BlueprintFacet("materialkit.material", [
+      BlueprintFacet("materialkit.material", [
         "id" => Text("aluminum-6061"),
         "tires" => Text("polyurethane-90a")
       ])
@@ -240,6 +240,6 @@ class MobileChassisBlueprint {
       "make-assembly", "MachineKit Mobility", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 }

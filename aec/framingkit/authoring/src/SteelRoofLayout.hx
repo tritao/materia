@@ -24,7 +24,7 @@ class SteelRoofLayout {
         Err(e.message);
       };
       switch result {
-        case Err(reason): supports.reviews.push(new SupportReview(s.id, reason));
+        case Err(reason): supports.reviews.push(SupportReview(s.id, reason));
         case Ok(next):
           supports.roofs.push(s.id);
           current = next;
@@ -39,7 +39,7 @@ class SteelRoofLayout {
       {name: "cassettePattern", value: '"${rules.roofPattern}"'},
       {name: "cassetteSpacing", value: rules.cassetteSpacing + "mm"}
     ]) {
-      final block = doc.byId(id) ?? throw new Exception("Missing roof");
+      final block = doc.byId(id) ?? throw Exception("Missing roof");
       if (block.field(item.name) != null) return Err("Existing roof cassette settings retained");
       doc = switch doc.setField(block, item.name, item.value) {
         case Ok(next): next;
@@ -47,8 +47,8 @@ class SteelRoofLayout {
       };
     }
     final staged = try FramingPipeline.load(doc.source);
-    final frame = new ResolvedFraming(staged.building);
-    final problem = check(id, frame, new ConnectionAudit(frame));
+    final frame = ResolvedFraming(staged.building);
+    final problem = check(id, frame, ConnectionAudit(frame));
     return problem == null ? Ok(staged) : Err(problem);
   }
 

@@ -2,30 +2,16 @@ package robotkit.model;
 
 /** A camera's nominal pinhole model: pixels, with pixel centres at integer coordinates and the origin top left. */
 class CameraIntrinsics {
-  public final width:Int;
-  public final height:Int;
-  public final fx:Float;
-  public final fy:Float;
-  public final cx:Float;
-  public final cy:Float;
 
-  public function new(width:Int, height:Int, fx:Float, fy:Float, cx:Float, cy:Float) {
+  public function new(public final width:Int, public final height:Int, public final fx:Float, public final fy:Float,
+      public final cx:Float, public final cy:Float) {
     if (width < 1 || height < 1 || !(fx > 0) || !(fy > 0) || !Math.isFinite(fx + fy + cx + cy))
       throw "Camera intrinsics need an image and finite, positive focal lengths";
-    this.width = width;
-    this.height = height;
-    this.fx = fx;
-    this.fy = fy;
-    this.cx = cx;
-    this.cy = cy;
   }
 }
 
 class Sensor {
   public final id:SensorId;
-  public var name:String;
-  public final kind:String;
-  public var updateRate:Float;
   /** Null mounts at the root link origin; otherwise references a model frame. */
   public var frame:Null<Frame>;
   public var rayCount:Int = 8;
@@ -55,12 +41,10 @@ class Sensor {
   /** A `camera`'s nominal image size and intrinsics; its frame looks along +X with +Z up. */
   public var camera:Null<CameraIntrinsics>;
 
-  public function new(name:String, kind:String, updateRate:Float = 0.0, ?id:SensorId) {
+  public function new(public var name:String, public final kind:String, public var updateRate:Float = 0.0,
+      ?id:SensorId) {
     // Authors can use the initial name once; imports pass the stored ID.
     this.id = id ?? name;
-    this.name = name;
-    this.kind = kind;
-    this.updateRate = updateRate;
   }
 
   /** Whether `boxes` holds one or more boxes of a finite centre and three positive half extents. */

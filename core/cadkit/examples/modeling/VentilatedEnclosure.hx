@@ -22,7 +22,7 @@ class VentilatedEnclosure {
   public private(set) var finish:PocketFeature;
 
   public function new() {
-    var built = build();
+    final built = build();
     document = built.document;
     enclosure = built.enclosure;
     slot = built.slot;
@@ -37,21 +37,21 @@ class VentilatedEnclosure {
     slots:LinearPatternFeature,
     finish:PocketFeature
   } {
-    var builder = new DocumentBuilder();
+    final builder = DocumentBuilder();
     try {
-      var width = builder.dimension("enclosure.width", 60);
-      var depth = builder.dimension("enclosure.depth", 40);
-      var height = builder.dimension("enclosure.height", 5);
-      var count = builder.dimension("vents.count", 5);
-      var spacing = builder.dimension("vents.spacing", 8);
-      var enclosure = builder.box(width, depth, height);
-      var slot = builder.attachedConstrainedSketch(slotSketch(),
+      final width = builder.dimension("enclosure.width", 60);
+      final depth = builder.dimension("enclosure.depth", 40);
+      final height = builder.dimension("enclosure.height", 5);
+      final count = builder.dimension("vents.count", 5);
+      final spacing = builder.dimension("vents.spacing", 8);
+      final enclosure = builder.box(width, depth, height);
+      final slot = builder.attachedConstrainedSketch(slotSketch(),
         enclosure,
-        new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
+        SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
-        new Map<String, NamedParameter>());
-      var slots = builder.linearPattern(slot, count, spacing, Vector.X());
-      var finish = builder.pocketThroughAll(enclosure, slots);
+        Map<String, NamedParameter>());
+      final slots = builder.linearPattern(slot, count, spacing, Vector.X());
+      final finish = builder.pocketThroughAll(enclosure, slots);
       builder.output(finish);
       return {
         document: builder.finish(),
@@ -67,12 +67,12 @@ class VentilatedEnclosure {
   }
 
   private static function slotSketch():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
+    final sketch = ConstrainedSketch();
     for (point in [
-      new SketchPoint("vent.bl", -2, -10),
-      new SketchPoint("vent.br", 2, -10),
-      new SketchPoint("vent.tr", 2, 10),
-      new SketchPoint("vent.tl", -2, 10)
+      SketchPoint("vent.bl", -2, -10),
+      SketchPoint("vent.br", 2, -10),
+      SketchPoint("vent.tr", 2, 10),
+      SketchPoint("vent.tl", -2, 10)
     ]) {
       sketch.addPoint(point);
     }
@@ -93,9 +93,9 @@ class VentilatedEnclosure {
   public function resize(width:Float, count:Int, spacing:Float):Void {
     if (width <= 0 || count < 1 || spacing <= 4 || (count - 1) * spacing + 4
       >= width) {
-      throw new ParametricError("vent slots must be separated and remain inside the enclosure");
+      throw ParametricError("vent slots must be separated and remain inside the enclosure");
     }
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     try {
       document.parameter("enclosure.width").set(width);
       document.parameter("vents.count").set(count);

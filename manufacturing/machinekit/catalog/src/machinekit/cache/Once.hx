@@ -15,12 +15,12 @@ class Once<T> {
   var slot:Null<{value:T}>;
 
   public function new() {
-    lock = new Mutex();
+    lock = Mutex();
     slot = null;
   }
 
   public function get(make:() -> T):T {
-    var existing = slot;
+    final existing = slot;
     if (existing != null) return existing.value;
     lock.acquire();
     defer lock.release();

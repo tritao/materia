@@ -22,15 +22,8 @@ class GnssPoseLocalization implements Localization {
   static inline final WGS84_A:Float = 6378137.0;
   static inline final WGS84_F:Float = 1.0 / 298.257223563;
 
-  public final sensorId:String;
-  public final referenceFrame:String;
-  public final bodyFrame:String;
   public final sensorFrameId:Null<String>;
-  public final originLatitudeDegrees:Float;
-  public final originLongitudeDegrees:Float;
   public final antennaPoseInBody:Pose2;
-  public final positionVarianceMetersSquared:Float;
-  public final yawVarianceRadiansSquared:Float;
   public final maximumAgeNs:Int64;
 
   var originEcef:Array<Float>;
@@ -38,19 +31,19 @@ class GnssPoseLocalization implements Localization {
   var originCosLatitude:Float;
   var originSinLongitude:Float;
   var originCosLongitude:Float;
-  var correction:Pose2 = new Pose2();
+  var correction:Pose2 = Pose2();
   var pendingReset:Null<Pose2> = null;
   var lastRawPose:Null<Pose2> = null;
   var currentState:Null<LocalizationState> = null;
 
-  public function new(sensorId:String,
-      referenceFrame:String,
-      bodyFrame:String,
-      originLatitudeDegrees:Float,
-      originLongitudeDegrees:Float,
+  public function new(public final sensorId:String,
+      public final referenceFrame:String,
+      public final bodyFrame:String,
+      public final originLatitudeDegrees:Float,
+      public final originLongitudeDegrees:Float,
       antennaPoseInBody:Pose2,
-      positionVarianceMetersSquared:Float = 0.25,
-      yawVarianceRadiansSquared:Float = 0.04,
+      public final positionVarianceMetersSquared:Float = 0.25,
+      public final yawVarianceRadiansSquared:Float = 0.04,
       maximumAgeNs:Float = 500000000.0,
       ?sensorFrameId:String) {
     if (sensorId == null || sensorId == ""
@@ -62,19 +55,12 @@ class GnssPoseLocalization implements Localization {
       || (sensorFrameId != null && sensorFrameId == "")) {
       throw "GNSS pose localization configuration is invalid";
     }
-    this.sensorId = sensorId;
-    this.referenceFrame = referenceFrame;
-    this.bodyFrame = bodyFrame;
     this.sensorFrameId = sensorFrameId;
-    this.originLatitudeDegrees = originLatitudeDegrees;
-    this.originLongitudeDegrees = originLongitudeDegrees;
-    this.antennaPoseInBody = new Pose2(antennaPoseInBody.x, antennaPoseInBody.y, antennaPoseInBody.yaw);
-    this.positionVarianceMetersSquared = positionVarianceMetersSquared;
-    this.yawVarianceRadiansSquared = yawVarianceRadiansSquared;
+    this.antennaPoseInBody = Pose2(antennaPoseInBody.x, antennaPoseInBody.y, antennaPoseInBody.yaw);
     this.maximumAgeNs = Int64.fromFloat(maximumAgeNs);
 
-    var latitude = radians(originLatitudeDegrees);
-    var longitude = radians(originLongitudeDegrees);
+    final latitude = radians(originLatitudeDegrees);
+    final longitude = radians(originLongitudeDegrees);
     originSinLatitude = Math.sin(latitude);
     originCosLatitude = Math.cos(latitude);
     originSinLongitude = Math.sin(longitude);
@@ -106,15 +92,15 @@ class GnssPoseLocalization implements Localization {
     }
     if (sensor == null) throw 'GNSS sensor "$sensorId" is missing from the robot model';
     if (sensor.kind != "gnss_pose") throw 'Sensor "$sensorId" must use the gnss_pose kind';
-    var frameTree = FrameTree2.fromRobotModel(model, bodyLinkId);
-    var sensorFrame = sensor.frame?.id ?? bodyLinkId;
+    final frameTree = FrameTree2.fromRobotModel(model, bodyLinkId);
+    final sensorFrame = sensor.frame?.id ?? bodyLinkId;
     var antennaPose:Pose2;
     try {
       antennaPose = frameTree.lookup(bodyLinkId, sensorFrame);
     } catch (_:Exception) {
       throw 'GNSS sensor "$sensorId" must be mounted on body link "$bodyLinkId"';
     }
-    return new GnssPoseLocalization(sensorId,
+    return GnssPoseLocalization(sensorId,
       referenceFrame,
       bodyFrame,
       originLatitudeDegrees,
@@ -128,25 +114,25 @@ class GnssPoseLocalization implements Localization {
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
     if (snapshot == null) throw "GNSS pose localization requires a robot snapshot";
-    var fix = latestFix(snapshot);
+    final fix = latestFix(snapshot);
     if (fix == null) return invalidState(snapshot);
 
-    var position = enu(fix.latitude, fix.longitude);
-    var antennaPose = new Pose2(position.x, position.y, fix.yaw);
-    var rawPose = removeAntennaOffset(antennaPose, antennaPoseInBody);
-    var resetPose = pendingReset;
+    final position = enu(fix.latitude, fix.longitude);
+    final antennaPose = Pose2(position.x, position.y, fix.yaw);
+    final rawPose = removeAntennaOffset(antennaPose, antennaPoseInBody);
+    final resetPose = pendingReset;
     if (resetPose != null) {
       correction = resetPose.compose(inverse(rawPose));
       pendingReset = null;
     }
     lastRawPose = rawPose;
-    var pose = correction.compose(rawPose);
-    var rawCovariance = bodyCovariance(rawPose,
+    final pose = correction.compose(rawPose);
+    final rawCovariance = bodyCovariance(rawPose,
       antennaPoseInBody,
       positionVarianceMetersSquared,
       yawVarianceRadiansSquared);
-    var covariance = rotateCovariance(rawCovariance, correction.yaw);
-    currentState = new LocalizationState(fix.sequence,
+    final covariance = rotateCovariance(rawCovariance, correction.yaw);
+    currentState = LocalizationState(fix.sequence,
       pose,
       referenceFrame,
       bodyFrame,
@@ -162,13 +148,13 @@ class GnssPoseLocalization implements Localization {
   public function state():Null<LocalizationState> return currentState;
 
   public function reset(?pose:Pose2):Void {
-    var previousRaw = lastRawPose;
+    final previousRaw = lastRawPose;
     if (pose == null) {
-      correction = new Pose2();
+      correction = Pose2();
       pendingReset = null;
       lastRawPose = null;
     } else if (previousRaw == null) {
-      pendingReset = new Pose2(pose.x, pose.y, pose.yaw);
+      pendingReset = Pose2(pose.x, pose.y, pose.yaw);
     } else {
       correction = pose.compose(inverse(previousRaw));
       pendingReset = null;
@@ -187,7 +173,7 @@ class GnssPoseLocalization implements Localization {
       }
       // A fix newer than the robot state (negative age) is as usable as an
       // older one; both are bounded by the same window.
-      var age = sampleAgeNs(frame, snapshot);
+      final age = sampleAgeNs(frame, snapshot);
       if (age == null) continue;
       var span:Int64 = age;
       if (Int64.compare(span, Int64.ofInt(0)) < 0) span = Int64.sub(Int64.ofInt(0), span);
@@ -195,11 +181,11 @@ class GnssPoseLocalization implements Localization {
       if (selected == null || Int64.compare(frame.sourceTimestampNs, selected.sourceTimestampNs) > 0) selected = frame;
     }
     if (selected == null) return null;
-    var latitude = selected.values.get(0);
-    var longitude = selected.values.get(1);
-    var yaw = selected.values.get(2);
+    final latitude = selected.values.get(0);
+    final longitude = selected.values.get(1);
+    final yaw = selected.values.get(2);
     if (!validLatitude(latitude) || !validLongitude(longitude) || !Math.isFinite(yaw)) return null;
-    return new GnssFix(selected.sequence,
+    return GnssFix(selected.sequence,
       selected.sourceTimestampNs,
       selected.receivedTimestampNs,
       selected.sourceClockId,
@@ -226,21 +212,21 @@ class GnssPoseLocalization implements Localization {
   }
 
   function enu(latitudeDegrees:Float, longitudeDegrees:Float):Pose2 {
-    var position = ecef(radians(latitudeDegrees), radians(longitudeDegrees));
-    var dx = position[0] - originEcef[0];
-    var dy = position[1] - originEcef[1];
-    var dz = position[2] - originEcef[2];
-    var east = -originSinLongitude * dx + originCosLongitude * dy;
-    var north = -originSinLatitude
+    final position = ecef(radians(latitudeDegrees), radians(longitudeDegrees));
+    final dx = position[0] - originEcef[0];
+    final dy = position[1] - originEcef[1];
+    final dz = position[2] - originEcef[2];
+    final east = -originSinLongitude * dx + originCosLongitude * dy;
+    final north = -originSinLatitude
       * originCosLongitude * dx - originSinLatitude * originSinLongitude * dy + originCosLatitude * dz;
-    return new Pose2(east, north);
+    return Pose2(east, north);
   }
 
   static function ecef(latitude:Float, longitude:Float):Array<Float> {
-    var eccentricitySquared = WGS84_F * (2.0 - WGS84_F);
-    var sinLatitude = Math.sin(latitude);
-    var cosLatitude = Math.cos(latitude);
-    var normalRadius = WGS84_A / Math.sqrt(1.0 - eccentricitySquared * sinLatitude * sinLatitude);
+    final eccentricitySquared = WGS84_F * (2.0 - WGS84_F);
+    final sinLatitude = Math.sin(latitude);
+    final cosLatitude = Math.cos(latitude);
+    final normalRadius = WGS84_A / Math.sqrt(1.0 - eccentricitySquared * sinLatitude * sinLatitude);
     return [
       normalRadius * cosLatitude * Math.cos(longitude),
       normalRadius * cosLatitude * Math.sin(longitude),
@@ -249,21 +235,21 @@ class GnssPoseLocalization implements Localization {
   }
 
   static function removeAntennaOffset(antennaPose:Pose2, antennaPoseInBody:Pose2):Pose2 {
-    var bodyYaw = Pose2.wrapAngle(antennaPose.yaw - antennaPoseInBody.yaw);
-    var cosine = Math.cos(bodyYaw);
-    var sine = Math.sin(bodyYaw);
-    return new Pose2(antennaPose.x - cosine * antennaPoseInBody.x + sine * antennaPoseInBody.y,
+    final bodyYaw = Pose2.wrapAngle(antennaPose.yaw - antennaPoseInBody.yaw);
+    final cosine = Math.cos(bodyYaw);
+    final sine = Math.sin(bodyYaw);
+    return Pose2(antennaPose.x - cosine * antennaPoseInBody.x + sine * antennaPoseInBody.y,
       antennaPose.y - sine * antennaPoseInBody.x - cosine * antennaPoseInBody.y,
       bodyYaw);
   }
 
   static function bodyCovariance(bodyPose:Pose2,
       antennaPoseInBody:Pose2, positionVariance:Float, yawVariance:Float):PoseCovariance2 {
-    var cosine = Math.cos(bodyPose.yaw);
-    var sine = Math.sin(bodyPose.yaw);
-    var dxYaw = sine * antennaPoseInBody.x + cosine * antennaPoseInBody.y;
-    var dyYaw = -cosine * antennaPoseInBody.x + sine * antennaPoseInBody.y;
-    return new PoseCovariance2(positionVariance + dxYaw * dxYaw * yawVariance,
+    final cosine = Math.cos(bodyPose.yaw);
+    final sine = Math.sin(bodyPose.yaw);
+    final dxYaw = sine * antennaPoseInBody.x + cosine * antennaPoseInBody.y;
+    final dyYaw = -cosine * antennaPoseInBody.x + sine * antennaPoseInBody.y;
+    return PoseCovariance2(positionVariance + dxYaw * dxYaw * yawVariance,
       dxYaw * dyYaw * yawVariance,
       dxYaw * yawVariance,
       positionVariance + dyYaw * dyYaw * yawVariance,
@@ -272,14 +258,14 @@ class GnssPoseLocalization implements Localization {
   }
 
   static function rotateCovariance(covariance:PoseCovariance2, yaw:Float):PoseCovariance2 {
-    var cosine = Math.cos(yaw);
-    var sine = Math.sin(yaw);
-    var xx = covariance.xx;
-    var xy = covariance.xy;
-    var xYaw = covariance.xYaw;
-    var yy = covariance.yy;
-    var yYaw = covariance.yYaw;
-    return new PoseCovariance2(cosine * cosine * xx - 2.0 * cosine * sine * xy + sine * sine * yy,
+    final cosine = Math.cos(yaw);
+    final sine = Math.sin(yaw);
+    final xx = covariance.xx;
+    final xy = covariance.xy;
+    final xYaw = covariance.xYaw;
+    final yy = covariance.yy;
+    final yYaw = covariance.yYaw;
+    return PoseCovariance2(cosine * cosine * xx - 2.0 * cosine * sine * xy + sine * sine * yy,
       cosine * sine * (xx - yy) + (cosine * cosine - sine * sine) * xy,
       cosine * xYaw - sine * yYaw,
       sine * sine * xx + 2.0 * cosine * sine * xy + cosine * cosine * yy,
@@ -288,18 +274,18 @@ class GnssPoseLocalization implements Localization {
   }
 
   static function inverse(pose:Pose2):Pose2 {
-    var cosine = Math.cos(pose.yaw);
-    var sine = Math.sin(pose.yaw);
-    return new Pose2(-cosine * pose.x - sine * pose.y, sine * pose.x - cosine * pose.y, -pose.yaw);
+    final cosine = Math.cos(pose.yaw);
+    final sine = Math.sin(pose.yaw);
+    return Pose2(-cosine * pose.x - sine * pose.y, sine * pose.x - cosine * pose.y, -pose.yaw);
   }
 
   function invalidState(snapshot:RobotSnapshot):LocalizationState {
-    var pose = currentState?.pose ?? new Pose2();
-    currentState = new LocalizationState(snapshot.sourceSequence,
+    final pose = currentState?.pose ?? Pose2();
+    currentState = LocalizationState(snapshot.sourceSequence,
       pose,
       referenceFrame,
       bodyFrame,
-      new PoseCovariance2(1.0e30, 0.0, 0.0, 1.0e30, 0.0, 1.0e30),
+      PoseCovariance2(1.0e30, 0.0, 0.0, 1.0e30, 0.0, 1.0e30),
       LocalizationQuality.Invalid,
       snapshot.sourceTimestampNs,
       snapshot.receivedTimestampNs,
@@ -315,30 +301,13 @@ class GnssPoseLocalization implements Localization {
 }
 
 private class GnssFix {
-  public final sequence:Int64;
-  public final sourceTimestampNs:Int64;
-  public final receivedTimestampNs:Int64;
-  public final sourceClockId:String;
-  public final receivedClockId:String;
-  public final latitude:Float;
-  public final longitude:Float;
-  public final yaw:Float;
 
-  public function new(sequence:Int64,
-      sourceTimestampNs:Int64,
-      receivedTimestampNs:Int64,
-      sourceClockId:String,
-      receivedClockId:String,
-      latitude:Float,
-      longitude:Float,
-      yaw:Float) {
-    this.sequence = sequence;
-    this.sourceTimestampNs = sourceTimestampNs;
-    this.receivedTimestampNs = receivedTimestampNs;
-    this.sourceClockId = sourceClockId;
-    this.receivedClockId = receivedClockId;
-    this.latitude = latitude;
-    this.longitude = longitude;
-    this.yaw = yaw;
-  }
+  public function new(public final sequence:Int64,
+      public final sourceTimestampNs:Int64,
+      public final receivedTimestampNs:Int64,
+      public final sourceClockId:String,
+      public final receivedClockId:String,
+      public final latitude:Float,
+      public final longitude:Float,
+      public final yaw:Float) {}
 }

@@ -15,12 +15,12 @@ class ControlCatalogs {
   public static inline final VALLDER:String = "VALLDER-1165001";
   public static inline final XB2:String = "XB2-ES542";
   public static inline final EAO:String = "EAO-84-COMPACT";
-  static final wheelCatalog = new machinekit.cache.Once<Catalog<ControlRow>>();
-  static final eStopCatalog = new machinekit.cache.Once<Catalog<ControlRow>>();
+  static final wheelCatalog = machinekit.cache.Once<Catalog<ControlRow>>();
+  static final eStopCatalog = machinekit.cache.Once<Catalog<ControlRow>>();
 
   static function custom():ControlRow return {
     designation: CUSTOM,
-    values: new ComponentValues(),
+    values: ComponentValues(),
     metadata: {
       source: "Values given by the caller",
       standard: null,
@@ -31,13 +31,13 @@ class ControlCatalogs {
   };
 
   public static function wheels():Catalog<ControlRow> {
-    return wheelCatalog.get(() -> new Catalog("hand wheel",
+    return wheelCatalog.get(() -> Catalog("hand wheel",
       row -> row.designation,
       [
         custom(),
         {
           designation: YUMO,
-          values: new ComponentValues().setToken("basis", "catalog").setNumber("outerDiameter",
+          values: ComponentValues().setToken("basis", "catalog").setNumber("outerDiameter",
             60).setNumber("flangeThickness",
             6).setNumber("coneHeight",
             11).setNumber("ringDiameter",
@@ -79,7 +79,7 @@ class ControlCatalogs {
         },
         {
           designation: VALLDER,
-          values: new ComponentValues().setToken("basis", "catalog").setNumber("outerDiameter",
+          values: ComponentValues().setToken("basis", "catalog").setNumber("outerDiameter",
             80).setNumber("flangeThickness",
             7).setNumber("coneHeight",
             6).setNumber("ringDiameter",
@@ -113,13 +113,13 @@ class ControlCatalogs {
   }
 
   public static function eStops():Catalog<ControlRow> {
-    return eStopCatalog.get(() -> new Catalog("emergency stop",
+    return eStopCatalog.get(() -> Catalog("emergency stop",
       row -> row.designation,
       [
         custom(),
         {
           designation: XB2,
-          values: new ComponentValues().setToken("basis",
+          values: ComponentValues().setToken("basis",
             "stated").setNumber("headDiameter", 40).setNumber("collarDiameter",
             30).setNumber("collarHeight",
             9).setNumber("headHeight",
@@ -146,7 +146,7 @@ class ControlCatalogs {
         },
         {
           designation: EAO,
-          values: new ComponentValues().setToken("basis", "assumed").setNumber("headHeight",
+          values: ComponentValues().setToken("basis", "assumed").setNumber("headHeight",
             16).setNumber("nutThickness",
             3).setNumber("baseLength",
             4.7).setNumber("blockLength",
@@ -171,11 +171,11 @@ class ControlCatalogs {
   /** `inputs` with the selected model's values applied over them (the model's values win); `model` is set. */
   public static function withModel(catalog:Catalog<ControlRow>,
       defaultModel:String, inputs:Null<ComponentValues>):ComponentValues {
-    var result = inputs?.copy() ?? new ComponentValues();
-    var model = result.get("model") == null ? defaultModel : result.token("model");
-    var row = catalog.get(model);
+    final result = inputs?.copy() ?? ComponentValues();
+    final model = result.get("model") == null ? defaultModel : result.token("model");
+    final row = catalog.get(model);
     for (name in row.values.names()) {
-      var val = row.values.get(name);
+      final val = row.values.get(name);
       if (val != null) result.set(name, val);
     }
     return result.setToken("model", model);

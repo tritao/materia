@@ -10,11 +10,11 @@ class ModbusFrameStream {
   }
   public function next():Null<ModbusFrame> {
     if (buffered.length < 7) return null;
-    var length = (buffered[4] << 8) | buffered[5];
+    final length = (buffered[4] << 8) | buffered[5];
     if (buffered[2] != 0 || buffered[3] != 0 || length < 2 || length > 254) throw "Malformed Modbus MBAP header";
-    var size = 6 + length;
+    final size = 6 + length;
     if (buffered.length < size) return null;
-    var bytes = Bytes.alloc(size);
+    final bytes = Bytes.alloc(size);
     for (i in 0...size) bytes.set(i, buffered[i]);
     buffered.splice(0, size);
     return ModbusFrame.decode(bytes);

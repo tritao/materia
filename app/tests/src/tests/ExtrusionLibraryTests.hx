@@ -31,8 +31,8 @@ class ExtrusionLibraryTests {
   }
 
   static function length(scene:EditorScene, id:String):Float {
-    var model = cast(scene.cadSession(id).model, CadExtrusionModel);
-    var result = model.length();
+    final model = cast(scene.cadSession(id).model, CadExtrusionModel);
+    final result = model.length();
     if (result == null) throw "Missing cut length";
     return result;
   }
@@ -70,20 +70,20 @@ class ExtrusionLibraryTests {
   static function stockPlans():Void {
     function line(profile:String, length:Float, quantity:Int):machinekit.extrusion.ExtrusionSchedule.ExtrusionCutLine
       return {profile: profile, length: length, quantity: quantity, totalLength: length * quantity};
-    var input = [line("I5-1x1", 400, 1), line("I5-1x1", 300, 1)];
-    var plan = new machinekit.extrusion.ExtrusionStockPlan(input, [1000, 750], 3, 100);
+    final input = [line("I5-1x1", 400, 1), line("I5-1x1", 300, 1)];
+    final plan = machinekit.extrusion.ExtrusionStockPlan(input, [1000, 750], 3, 100);
     check(plan.bars.length == 1 && plan.purchases()[0].length == 750,
       "Stock plan selects the better filled available size");
     near(plan.cutLength, 700, "Plan retains finished cut lengths");
     near(plan.kerfLoss, 6, "Each separated piece consumes kerf");
     near(plan.scrapLength, 44, "Short remainder is scrap");
     near(plan.reusableLength, 0, "Scrap is not counted as reusable stock");
-    var exact = new machinekit.extrusion.ExtrusionStockPlan([line("A", 1000, 1)], [1000], 3);
+    final exact = machinekit.extrusion.ExtrusionStockPlan([line("A", 1000, 1)], [1000], 3);
     near(exact.kerfLoss, 0, "An exact full bar needs no separating cut");
     reject(() -> {
-      new machinekit.extrusion.ExtrusionStockPlan([line("A", 999, 1)], [1000], 3);
+      machinekit.extrusion.ExtrusionStockPlan([line("A", 999, 1)], [1000], 3);
     });
-    var reuse = new machinekit.extrusion.ExtrusionStockPlan(input, [1000], 3, 100,
+    final reuse = machinekit.extrusion.ExtrusionStockPlan(input, [1000], 3, 100,
       [{profile: "I5-1x1", length: 403, quantity: 1}, {profile: "B8-1x1", length: 1000, quantity: 1}]);
     check(reuse.bars.length == 2 && reuse.bars[0].reused && !reuse.bars[1].reused,
       "Matching offcut used before purchased stock");
@@ -92,37 +92,38 @@ class ExtrusionLibraryTests {
     check(reuse.csv().contains('"400"') && reuse.csv().contains("offcut"),
       "CSV includes actual cutting sequence and source");
     reject(() -> {
-      new machinekit.extrusion.ExtrusionStockPlan(input, [], 3);
+      machinekit.extrusion.ExtrusionStockPlan(input, [], 3);
     });
     reject(() -> {
-      new machinekit.extrusion.ExtrusionStockPlan(input, [Math.NaN], 3);
+      machinekit.extrusion.ExtrusionStockPlan(input, [Math.NaN], 3);
     });
     reject(() -> {
-      new machinekit.extrusion.ExtrusionStockPlan(input, [1000], -1);
+      machinekit.extrusion.ExtrusionStockPlan(input, [1000], -1);
     });
     reject(() -> {
-      new machinekit.extrusion.ExtrusionStockPlan([line("A", 10, 0)], [1000]);
+      machinekit.extrusion.ExtrusionStockPlan([line("A", 10, 0)], [1000]);
     });
     reject(() -> {
-      new machinekit.extrusion.ExtrusionStockPlan([line("A", Math.POSITIVE_INFINITY, 1)], [1000]);
+      machinekit.extrusion.ExtrusionStockPlan([line("A", Math.POSITIVE_INFINITY, 1)], [1000]);
     });
-    var empty = new machinekit.extrusion.ExtrusionStockPlan([], [1000]);
+    final empty = machinekit.extrusion.ExtrusionStockPlan([], [1000]);
     check(empty.bars.length == 0 && empty.purchases().length == 0, "Empty scene buys no bars");
     // Deterministic varied cases: verify conservation and exact demand, independently of packing strategy.
     for (trial in 0...40) {
-      var lines = [for (i in 0...12) line(i % 2 == 0 ? "A" : "B", 80 + ((trial * 37 + i * 83) % 700), 1 + i % 3)];
-      var result = new machinekit.extrusion.ExtrusionStockPlan(lines, [1000, 2000], trial % 5, 100,
+      final lines = [for (i in 0...12) line(i % 2 == 0 ? "A" : "B", 80 + ((trial * 37 + i * 83) % 700), 1 + i % 3)];
+      final result = machinekit.extrusion.ExtrusionStockPlan(lines, [1000, 2000], trial % 5, 100,
         [{profile: "A", length: 800, quantity: 2}]);
-      var requested:Map<String, Int> = [], actual:Map<String, Int> = [];
+      final requested:Map<String, Int> = [];
+      final actual:Map<String, Int> = [];
       for (entry in lines) {
-        var key = entry.profile + ":" + entry.length;
+        final key = entry.profile + ":" + entry.length;
         requested.set(key, (requested.exists(key) ? requested.get(key) : 0) + entry.quantity);
       }
       var purchased:Float = 0;
       for (bar in result.bars) {
         var used:Float = 0;
         for (cut in bar.cuts) {
-          var key = bar.profile + ":" + cut;
+          final key = bar.profile + ":" + cut;
           actual.set(key, (actual.exists(key) ? actual.get(key) : 0) + 1);
           used += cut;
         }
@@ -136,12 +137,13 @@ class ExtrusionLibraryTests {
       }
       for (key in actual.keys()) check(requested.exists(key), "Plan invents no pieces or profile substitutions");
       near(purchased, result.purchasedLength, "Purchasing total agrees with purchased bars");
-      check(result.csv() == new machinekit.extrusion.ExtrusionStockPlan(lines, [2000, 1000], trial % 5, 100,
+      check(result.csv() == machinekit.extrusion.ExtrusionStockPlan(lines, [2000, 1000], trial % 5, 100,
         [{profile: "A", length: 800, quantity: 2}]).csv(),
         "Stock input order does not affect deterministic plan");
     }
-    var browser = new ExtrusionBrowser(), schedule = new machinekit.extrusion.ExtrusionSchedule();
-    schedule.add(new machinekit.extrusion.ExtrusionMember("I5-1x1", 400));
+    final browser = ExtrusionBrowser();
+    final schedule = machinekit.extrusion.ExtrusionSchedule();
+    schedule.add(machinekit.extrusion.ExtrusionMember("I5-1x1", 400));
     browser.stockLengths = "750, 1000";
     browser.stockOffcuts = "I5-1x1:403:1";
     check(browser.stockPlan(schedule).purchasedLength == 0, "Browser parses matching offcut inventory");
@@ -161,26 +163,26 @@ class ExtrusionLibraryTests {
 
   static function editableFrames():Void {
     Files.createDirectory(TestPaths.of("build/editable-frame-test")).unwrap();
-    var original = new machinekit.extrusion.ExtrusionFrameBuilder();
-    var bytes = materia.project.SceneArtifact.encode(original.artifact());
-    var source = TestPaths.of("build/editable-frame-test/frame.mtrg");
+    final original = machinekit.extrusion.ExtrusionFrameBuilder();
+    final bytes = materia.project.SceneArtifact.encode(original.artifact());
+    final source = TestPaths.of("build/editable-frame-test/frame.mtrg");
     Files.write(source, bytes).unwrap();
-    var session = new app.project.ProjectDocumentSession(false);
+    final session = app.project.ProjectDocumentSession(false);
     try {
-      session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(bytes), source);
+      session.openGeneratedProject(app.project.ProjectArtifactLoader().load(bytes), source);
       var settings = session.extrusionFrameSettings();
       check(settings != null && settings.width == 400 && settings.depth == 300,
         "Frame carries whole-design settings");
       session.scene.setName("project:rail-0-0-0", "Named rail");
-      var mount:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
+      final mount:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
         parent: "project:post-1-1",
         face: 0,
         slot: 0,
         distance: 150
       };
       session.scene.insertExtrusion("nut:I5:M4", 100, mount);
-      var child = session.scene.selectedId;
-      var capMount:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
+      final child = session.scene.selectedId;
+      final capMount:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
         parent: "project:post-1-1",
         face: 0,
         slot: 0,
@@ -188,25 +190,25 @@ class ExtrusionLibraryTests {
         end: 1
       };
       session.scene.insertExtrusion("cap:I5-1x1", 100, capMount);
-      var cap = session.scene.selectedId;
-      var proposed = new machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 350);
+      final cap = session.scene.selectedId;
+      final proposed = machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 350);
       check(session.extrusionFrameProblems(proposed).length == 0, "Resize preview validates preserved accessories");
       check(session.resizeExtrusionFrame(proposed), "Frame dimensions change as one project edit");
       settings = session.extrusionFrameSettings();
       check(settings != null && settings.width == 500 && settings.height == 350,
         "Resize installs the new parameter set");
       check(session.scene.items().length == 102, "Resize preserves authored accessories");
-      var target = session.scene.extrusionPlacement.target("project:post-1-1");
+      final target = session.scene.extrusionPlacement.target("project:post-1-1");
       near(target.pose.x, 490, "Post follows the new outside width");
       near(target.pose.y, 390, "Post follows the new outside depth");
-      var attached = session.scene.object(child);
+      final attached = session.scene.object(child);
       if (attached == null) throw "Missing resized accessory";
       near(attached.x, 0.5, "Accessory follows the new parent pose");
       near(attached.z, 0.15, "Absolute station is preserved");
-      var end = session.scene.object(cap);
+      final end = session.scene.object(cap);
       if (end == null) throw "Missing resized end cap";
       near(end.z, 0.35, "Finish cap follows resized height");
-      var namedRail = session.scene.object("project:rail-0-0-0");
+      final namedRail = session.scene.object("project:rail-0-0-0");
       check(namedRail != null && namedRail.label == "Named rail",
         "Resize preserves generated naming overrides");
       check(session.document.undo(), "Whole-frame resize supports undo");
@@ -215,9 +217,9 @@ class ExtrusionLibraryTests {
       near(session.scene.extrusionPlacement.target("project:post-1-1").pose.x, 390,
         "Undo restores geometry and assembly");
       check(session.document.redo(), "Whole-frame resize supports redo");
-      var file = TestPaths.of("build/editable-frame-test/resized.materia");
+      final file = TestPaths.of("build/editable-frame-test/resized.materia");
       session.save(file);
-      var restored = new app.project.ProjectDocumentSession(false);
+      final restored = app.project.ProjectDocumentSession(false);
       restored.open(file);
       settings = restored.extrusionFrameSettings();
       check(settings != null && settings.width == 500 && settings.height == 350,
@@ -227,37 +229,37 @@ class ExtrusionLibraryTests {
       check(restored.scene.extrusionPlacement.diagnostics.length == 0,
         "Reopened attachments resolve to the resized frame");
       restored.dispose();
-      var revision = session.document.revision;
-      var tooShort = new machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 120);
+      final revision = session.document.revision;
+      final tooShort = machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 120);
       check(session.extrusionFrameProblems(tooShort).length == 1,
         "Preview identifies an accessory stranded by a shorter post");
       reject(() -> {
         session.resizeExtrusionFrame(tooShort);
       });
       check(session.document.revision == revision, "Invalid resize leaves history untouched");
-      var wrongSeries = new machinekit.extrusion.ExtrusionFrameBuilder("I6-1x1", 500, 400, 350);
+      final wrongSeries = machinekit.extrusion.ExtrusionFrameBuilder("I6-1x1", 500, 400, 350);
       check(session.extrusionFrameProblems(wrongSeries).length == 2,
         "Profile change previews incompatible nuts and caps");
-      check(session.extrusionFrameProblems(new machinekit.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5", 500,
+      check(session.extrusionFrameProblems(machinekit.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5", 500,
         400, 350)).length == 0, "Equivalent supplier sections preserve compatible generic nuts and caps");
       session.scene.detachExtrusion(child);
       session.scene.detachExtrusion(cap);
-      var runtime = session.assemblyRuntime;
+      final runtime = session.assemblyRuntime;
       if (runtime == null) throw "Missing frame state";
-      var tilted = runtime.record();
+      final tilted = runtime.record();
       for (root in tilted.rootPoses) {
         if (root.occurrence == "post-0-0") {
-          root.pose = new AssemblyFrame(100, 200, 300,
+          root.pose = AssemblyFrame(100, 200, 300,
             Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8));
         }
       }
       session.applyAssemblyStateRecord(tilted);
-      var oldRoot = session.scene.extrusionPlacement.target("project:post-0-0").pose;
-      var origin = materia.assembly.AssemblyFrames.transformPoint(oldRoot, -10, -10, 0);
+      final oldRoot = session.scene.extrusionPlacement.target("project:post-0-0").pose;
+      final origin = materia.assembly.AssemblyFrames.transformPoint(oldRoot, -10, -10, 0);
       check(session.resizeExtrusionFrame(wrongSeries),
         "Profile change rebuilds matching hardware after incompatible accessories detach");
-      var newRoot = session.scene.extrusionPlacement.target("project:post-0-0").pose;
-      var movedOrigin = materia.assembly.AssemblyFrames.transformPoint(newRoot, -15, -15, 0);
+      final newRoot = session.scene.extrusionPlacement.target("project:post-0-0").pose;
+      final movedOrigin = materia.assembly.AssemblyFrames.transformPoint(newRoot, -15, -15, 0);
       near(movedOrigin.x, origin.x, "Profile change preserves the rotated frame origin X");
       near(movedOrigin.y, origin.y, "Profile change preserves the rotated frame origin Y");
       near(movedOrigin.z, origin.z, "Profile change preserves the rotated frame origin Z");
@@ -269,17 +271,17 @@ class ExtrusionLibraryTests {
       check(session.document.redo(), "An earlier frame resize can redo after later resizes are undone");
       session.dispose();
       // Legacy artifacts did not include a settings object.
-      var artifact = materia.project.SceneArtifact.decode(bytes);
-      var recipeText = artifact.recipeDocument;
+      final artifact = materia.project.SceneArtifact.decode(bytes);
+      final recipeText = artifact.recipeDocument;
       if (recipeText == null) throw "Missing fixture recipe";
-      var legacy = cadkit.parametric.DocumentCodec.decode(recipeText);
+      final legacy = cadkit.parametric.DocumentCodec.decode(recipeText);
       for (element in legacy.allElements()) {
         if (element.property(machinekit.extrusion.ExtrusionFrameSettings.KEY)
           != null) {
           legacy.removeElement(element.id);
         }
       }
-      var inferred = machinekit.extrusion.ExtrusionFrameSettings.read(legacy, true);
+      final inferred = machinekit.extrusion.ExtrusionFrameSettings.read(legacy, true);
       check(inferred != null && inferred.width == 400 && inferred.height == 300,
         "Legacy rectangular frames infer their whole-design parameters");
       machinekit.document.MachineKitRecipes.forget(legacy);
@@ -291,26 +293,26 @@ class ExtrusionLibraryTests {
   }
 
   static function editableFrameControls():Void {
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
-    var editor = new ReferenceEditorApp(fonts, TestPaths.of("build/editable-frame-test/workspace.json"));
+    final editor = ReferenceEditorApp(fonts, TestPaths.of("build/editable-frame-test/workspace.json"));
     defer {
       editor.dispose();
       fonts.dispose();
     }
-    var source = TestPaths.of("build/editable-frame-test/frame.mtrg");
-    editor.session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(Files.read(source).unwrap()),
+    final source = TestPaths.of("build/editable-frame-test/frame.mtrg");
+    editor.session.openGeneratedProject(app.project.ProjectArtifactLoader().load(Files.read(source).unwrap()),
       source);
     editor.documentChanged();
     editor.commands.execute("extrusion.browse");
     editor.extrusionBrowser.frameEnabled = true;
     editor.invalidateView();
-    var frame = new LayoutFrame(1600, 1000);
+    final frame = LayoutFrame(1600, 1000);
     clickButton(editor, frame, "Load current frame dimensions");
     editor.scene.insertExtrusion("nut:I5:M4", 100, {parent: "project:post-0-0", face: 0, slot: 0, distance: 250});
     editor.extrusionBrowser.frameHeight = "120";
     editor.invalidateView();
-    var apply = UiQuery.find(editor.submit(frame), "Apply to current frame", AccessibilityRole.Button);
+    final apply = UiQuery.find(editor.submit(frame), "Apply to current frame", AccessibilityRole.Button);
     check(apply != null && !apply.enabled, "Resize UI blocks an incompatible attachment before changing the scene");
     editor.extrusionBrowser.frameHeight = "350";
     editor.extrusionBrowser.frameWidth = "500";
@@ -323,9 +325,9 @@ class ExtrusionLibraryTests {
     check(settings != null && settings.width == 400 && settings.height == 300,
       "Toolbar undo restores whole-frame dimensions");
     editor.scene.select("project:post-0-0");
-    var widthProperty =
+    final widthProperty =
       [for (property in editor.scene.properties()) if (property.label == "Frame width") property][0];
-    check(new PropertyBinding(widthProperty, editor.scene.context()).apply(PropertyValue.Float(550))
+    check(PropertyBinding(widthProperty, editor.scene.context()).apply(PropertyValue.Float(550))
       == PropertyEditResult.Applied, "Inspector dimensions resize the whole frame through project history");
     settings = editor.session.extrusionFrameSettings();
     check(settings != null && settings.width == 550, "Inspector edit changes design parameters");
@@ -337,9 +339,9 @@ class ExtrusionLibraryTests {
   static function motedisProducts():Void {
     reject(() -> machinekit.extrusion.SupplierHardware.verify("motedis:732", "wrong source"));
     reject(() -> machinekit.extrusion.SupplierHardware.verify("motedis:4225", "wrong source"));
-    var catalog = machinekit.catalog.MotedisCatalog.all();
+    final catalog = machinekit.catalog.MotedisCatalog.all();
     check(catalog.length > 500, "Real product catalog covers hundreds of machinery parts");
-    var identities:Map<String, Bool> = [];
+    final identities:Map<String, Bool> = [];
     for (entry in catalog) {
       check(entry.id == "motedis:" + entry.sku && !identities.exists(entry.id),
         "Catalog identities are supplier SKUs and unique");
@@ -347,7 +349,7 @@ class ExtrusionLibraryTests {
       check(entry.name != "" && entry.productUrl.startsWith("https://www.motedis.com/en/")
         && entry.downloads.length > 0, "Real product retains official source and technical downloads");
     }
-    var product = machinekit.catalog.MotedisCatalog.product("1076");
+    final product = machinekit.catalog.MotedisCatalog.product("1076");
     check(product.sku == "1076" && product.articleNumber == "20x20 I-Typ Nut 5",
       "Product preserves actual Motedis SKU and article number");
     check(machinekit.catalog.MotedisCatalog.search("1076").length > 0, "Supplier SKU search");
@@ -356,24 +358,24 @@ class ExtrusionLibraryTests {
       "Catalog extends to machine dynamics and mechanical parts");
     check(machinekit.extrusion.SupplierExtrusions.geometryPartId(product) == "profile:MOTEDIS-20x20-I5",
       "Verified geometry maps to the exact real product");
-    var fixture = cadkit.modeling.Part.box(10, 20, 30);
+    final fixture = cadkit.modeling.Part.box(10, 20, 30);
     Files.createDirectory(TestPaths.of("build/motedis-product-test")).unwrap();
-    var step = TestPaths.of("build/motedis-product-test/user-selected.step");
+    final step = TestPaths.of("build/motedis-product-test/user-selected.step");
     fixture.shape.exportStep(step);
     fixture.close();
-    var session = new app.project.ProjectDocumentSession(false);
+    final session = app.project.ProjectDocumentSession(false);
     defer session.dispose();
     check(session.scene.importStep(step, product.id), "User-selected STEP imports with explicit supplier identity");
-    var id = session.scene.selectedId;
+    final id = session.scene.selectedId;
     check([for (p in session.scene.properties()) if (p.label == "Motedis SKU"
       || p.label == "CAD correspondence") p].length == 2,
       "Inspector exposes supplier identity and unverified STEP correspondence");
-    var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(session.scene)));
-    var model = cast(saved.cadSession(id).model, app.cad.CadImportedModel);
-    var retained = model.supplierProduct();
+    final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(session.scene)));
+    final model = cast(saved.cadSession(id).model, app.cad.CadImportedModel);
+    final retained = model.supplierProduct();
     check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
     saved.dispose();
-    var report = new app.editor.extrusion.ExtrusionProjectSchedule(session);
+    final report = app.editor.extrusion.ExtrusionProjectSchedule(session);
     check(report.schedule.componentCount == 1 && report.unitemized == 0,
       "Supplier STEP is itemized in the project BOM");
     check(report.schedule.bomCsv().contains('"Motedis","1076","20x20 I-Typ Nut 5"'),
@@ -382,42 +384,43 @@ class ExtrusionLibraryTests {
     check(session.document.redo() && session.scene.object(id) != null,
       "Supplier import redo restores geometry and identity");
     session.scene.insertExtrusion("profile:MOTEDIS-20x20-I5", 100);
-    var nativeModel = cast(session.scene.cadSession(session.scene.selectedId).model, CadExtrusionModel);
-    var nativeProduct = nativeModel.supplierProduct();
+    final nativeModel = cast(session.scene.cadSession(session.scene.selectedId).model, CadExtrusionModel);
+    final nativeProduct = nativeModel.supplierProduct();
     check(nativeProduct != null && nativeProduct.sku == "1076",
       "Native supplier profile also carries real SKU metadata");
   }
 
   static function supplierProfiles():Void {
-    var scene = new EditorScene([]), browser = new ExtrusionBrowser();
+    final scene = EditorScene([]);
+    final browser = ExtrusionBrowser();
     try {
       browser.query = "motedis";
       browser.kind = "profile";
       check(browser.filtered().length == 2, "Browser finds both supplier CAD profiles");
       browser.select("profile:MOTEDIS-20x40-I5");
       browser.lengthText = "175";
-      var preview = browser.preview();
+      final preview = browser.preview();
       check(preview != null && preview.vertexCount > 0, "Supplier section previews in the browser");
       check(browser.insert(scene), "Supplier section inserts as an editable recipe");
-      var id = scene.selectedId;
+      final id = scene.selectedId;
       check([for (p in scene.properties()) if (p.label == "Geometry source" || p.label == "Verification") p].length
         == 2,
         "Supplier Inspector exposes provenance and verification limits");
       scene.setExtrusionLength(id, 250);
       near(length(scene, id), 250, "Supplier cut length stays editable");
-      var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      var model = reopened.extrusionPlacement.model(id);
+      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+      final model = reopened.extrusionPlacement.model(id);
       if (model == null) throw "Missing supplier model";
-      var member = cast(model.component(), machinekit.extrusion.ExtrusionMember);
+      final member = cast(model.component(), machinekit.extrusion.ExtrusionMember);
       check(member.section.spec.designation == "MOTEDIS-20x40-I5", "Save/reopen keeps supplier identity");
-      var shape = member.geometry();
+      final shape = member.geometry();
       check(Math.abs(shape.volume() / member.length
         - machinekit.extrusion.SupplierSectionData.info(member.section.spec.designation).area) < 1e-5,
         "Supplier recipe retains its actual section area");
       shape.close();
       reopened.dispose();
       scene.dispose();
-      var frame = new machinekit.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5").build();
+      final frame = machinekit.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5").build();
       check(frame.components().length == 100, "Frame builder accepts the supplier section");
     } catch (failure:Exception) {
       scene.dispose();
@@ -426,8 +429,8 @@ class ExtrusionLibraryTests {
   }
 
   static function scheduleExports():Void {
-    var schedule = new machinekit.extrusion.ExtrusionSchedule();
-    for (entry in new machinekit.extrusion.ExtrusionFrameBuilder().build().components()) schedule.add(entry.component);
+    final schedule = machinekit.extrusion.ExtrusionSchedule();
+    for (entry in machinekit.extrusion.ExtrusionFrameBuilder().build().components()) schedule.add(entry.component);
     check(schedule.memberCount == 12 && schedule.componentCount == 100, "Schedule counts every frame occurrence");
     near(schedule.totalLength, 3680, "Cut total sums actual stock lengths");
     check(schedule.cutList().length == 3 && schedule.bom.lines().length == 7,
@@ -437,51 +440,53 @@ class ExtrusionLibraryTests {
       "Cut CSV contains lengths, quantities and totals");
     check(schedule.bomCsv().endsWith("TOTAL,,100,,,,,\r\n"),
       "BOM CSV includes the total physical part count");
-    var quoted = new machinekit.extrusion.ExtrusionSchedule();
-    quoted.add(new QuotedTestComponent('A,"B', 'Quoted "part", two\nlines', "steel"));
+    final quoted = machinekit.extrusion.ExtrusionSchedule();
+    quoted.add(QuotedTestComponent('A,"B', 'Quoted "part", two\nlines', "steel"));
     check(quoted.bomCsv().contains('"A,""B","Quoted ""part"", two\nlines",1,"steel"'),
       "CSV quotes commas, quotes and embedded newlines");
-    var session = new app.project.ProjectDocumentSession(false);
+    final session = app.project.ProjectDocumentSession(false);
     defer session.dispose();
     session.scene.insertExtrusion("profile:I5-1x1", 123.5);
-    var id = session.scene.selectedId;
+    final id = session.scene.selectedId;
     session.scene.insertExtrusion("nut:I5:M4", 100);
     session.scene.createRectangle();
-    var live = new app.editor.extrusion.ExtrusionProjectSchedule(session);
+    final live = app.editor.extrusion.ExtrusionProjectSchedule(session);
     check(live.schedule.componentCount == 2 && live.unitemized == 1, "Export reports objects without recipes");
     near(live.schedule.totalLength, 123.5, "Fractional cut length is preserved");
     session.scene.setExtrusionLength(id, 200);
-    near(new app.editor.extrusion.ExtrusionProjectSchedule(session).schedule.totalLength, 200,
+    near(app.editor.extrusion.ExtrusionProjectSchedule(session).schedule.totalLength, 200,
       "Export reads current edited recipes");
     session.scene.document.undo();
-    near(new app.editor.extrusion.ExtrusionProjectSchedule(session).schedule.totalLength, 123.5,
+    near(app.editor.extrusion.ExtrusionProjectSchedule(session).schedule.totalLength, 123.5,
       "Export follows recipe undo");
   }
 
   static function frameBuilder():Void {
     for (series in machinekit.extrusion.ExtrusionCatalog.seriesIds()) {
-      var g = machinekit.extrusion.ExtrusionCatalog.series(series).grid;
-      var builder = new machinekit.extrusion.ExtrusionFrameBuilder(series + "-1x1", 12 * g, 10 * g, 9 * g);
-      var assembly = builder.build(), model = new cadkit.modeling.AssemblyModel("mm");
+      final g = machinekit.extrusion.ExtrusionCatalog.series(series).grid;
+      final builder = machinekit.extrusion.ExtrusionFrameBuilder(series + "-1x1", 12 * g, 10 * g, 9 * g);
+      final assembly = builder.build();
+      final model = cadkit.modeling.AssemblyModel("mm");
       assembly.addTo(model, "");
       check(assembly.components().length == 100, "Frame includes every physical hardware item: " + series);
       check(assembly.definition().joints.length == 99, "One connected fixed-joint frame: " + series);
-      var counts:Map<String, Int> = [];
-      var minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-      var maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+      final counts:Map<String, Int> = [];
+      final minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+      final maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
       for (entry in assembly.components()) {
-        var kind = (entry.component is machinekit.extrusion.ExtrusionMember)
+        final kind = (entry.component is machinekit.extrusion.ExtrusionMember)
           ? "member"
           : (entry.component is machinekit.extrusion.ExtrusionAccessory)
           ? entry.component.kind : "screw";
         counts.set(kind, (counts.exists(kind) ? counts.get(kind) : 0) + 1);
         if (kind != "member") continue;
-        var member = cast(entry.component, machinekit.extrusion.ExtrusionMember), pose = model.pose(entry.id);
+        final member = cast(entry.component, machinekit.extrusion.ExtrusionMember);
+        final pose = model.pose(entry.id);
         for (x in [-g / 2, g / 2]) {
           for (y in [-g / 2, g / 2]) {
             for (z in [0.0, member.length]) {
-              var point = materia.assembly.AssemblyFrames.transformPoint(pose, x, y, z);
-              var coordinates = [point.x, point.y, point.z];
+              final point = materia.assembly.AssemblyFrames.transformPoint(pose, x, y, z);
+              final coordinates = [point.x, point.y, point.z];
               for (axis in 0...3) {
                 minimum[axis] = Math.min(minimum[axis], coordinates[axis]);
                 maximum[axis] = Math.max(maximum[axis], coordinates[axis]);
@@ -499,12 +504,12 @@ class ExtrusionLibraryTests {
       for (level in 0...2) {
         for (axis in 0...2) {
           for (side in 0...2) {
-            var railId = 'rail-$level-$axis-$side',
-              inverse = materia.assembly.AssemblyFrames.inverse(model.pose(railId));
+            final railId = 'rail-$level-$axis-$side';
+            final inverse = materia.assembly.AssemblyFrames.inverse(model.pose(railId));
             for (end in 0...2) {
-              var bracketId = axis == 0 ? 'bracket-$level-$end-$side-0' : 'bracket-$level-$side-$end-1';
-              var nut = model.pose(bracketId + "-rail-nut");
-              var p = materia.assembly.AssemblyFrames.transformPoint(inverse, nut.x, nut.y, nut.z);
+              final bracketId = axis == 0 ? 'bracket-$level-$end-$side-0' : 'bracket-$level-$side-$end-1';
+              final nut = model.pose(bracketId + "-rail-nut");
+              final p = materia.assembly.AssemblyFrames.transformPoint(inverse, nut.x, nut.y, nut.z);
               near(p.x, 0, "Rail nut is centred across the slot");
               near(p.y, g / 2, "Rail nut seats on the rail face");
               near(p.z, end == 0 ? 0.55 * g : (axis == 0 ? builder.width : builder.depth) - 2.55 * g,
@@ -518,39 +523,40 @@ class ExtrusionLibraryTests {
         "Frame assembly is serializable");
     }
     reject(() -> {
-      new machinekit.extrusion.ExtrusionFrameBuilder("I5-1x2");
+      machinekit.extrusion.ExtrusionFrameBuilder("I5-1x2");
     });
     reject(() -> {
-      new machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", 20);
+      machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", 20);
     });
     reject(() -> {
-      new machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", Math.NaN);
+      machinekit.extrusion.ExtrusionFrameBuilder("I5-1x1", Math.NaN);
     });
-    var builder = new machinekit.extrusion.ExtrusionFrameBuilder();
-    var bytes = materia.project.SceneArtifact.encode(builder.artifact());
+    final builder = machinekit.extrusion.ExtrusionFrameBuilder();
+    final bytes = materia.project.SceneArtifact.encode(builder.artifact());
     Files.createDirectory(TestPaths.of("build/extrusion-frame-builder-test")).unwrap();
-    var path = TestPaths.of("build/extrusion-frame-builder-test/frame.mtrg");
+    final path = TestPaths.of("build/extrusion-frame-builder-test/frame.mtrg");
     Files.write(path, bytes).unwrap();
-    var session = new app.project.ProjectDocumentSession();
+    final session = app.project.ProjectDocumentSession();
     defer session.dispose();
-    session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(bytes), path);
+    session.openGeneratedProject(app.project.ProjectArtifactLoader().load(bytes), path);
     check(session.scene.items().length == 100, "Generated frame opens all parts in the editor");
-    var report = new app.editor.extrusion.ExtrusionProjectSchedule(session);
+    final report = app.editor.extrusion.ExtrusionProjectSchedule(session);
     check(report.schedule.componentCount == 100 && report.unitemized == 0,
       "Generated frame BOM includes all recipes once");
     near(report.schedule.totalLength, 3680, "Generated frame cut list matches the source plan");
     check(session.scene.extrusionPlacement.target("project:post-0-0").member.length == 300,
       "Generated frame retains profile recipes for mounting");
-    var saved = TestPaths.of("build/extrusion-frame-builder-test/frame.materia");
+    final saved = TestPaths.of("build/extrusion-frame-builder-test/frame.materia");
     session.save(saved);
-    var reopened = new app.project.ProjectDocumentSession();
+    final reopened = app.project.ProjectDocumentSession();
     reopened.open(saved);
     check(reopened.scene.items().length == 100, "Frame project survives Save/Open");
     reopened.dispose();
   }
 
   static function sceneEdits():Void {
-    var scene = new EditorScene([]), browser = new ExtrusionBrowser();
+    final scene = EditorScene([]);
+    final browser = ExtrusionBrowser();
     defer scene.dispose();
     check(browser.filtered().length == 157, "All parts are available");
     browser.query = "40x80 slot 8";
@@ -564,31 +570,32 @@ class ExtrusionLibraryTests {
     browser.lengthText = "0";
     check(!browser.canInsert(), "Zero length disables insertion");
     browser.lengthText = "125";
-    var preview = browser.preview();
+    final preview = browser.preview();
     check(preview != null && preview.vertexCount > 0, "Preview uses actual generated geometry");
     check(browser.insert(scene), "Library inserts a scene object");
-    var first = scene.selectedId;
-    var created = scene.object(first);
+    final first = scene.selectedId;
+    final created = scene.object(first);
     check(created != null && created.kind == ExtrusionObjectKind.KIND && length(scene, first) == 125,
       "Authored part retains a recipe");
     check(browser.insert(scene, true), "Repeat inserts the last part");
-    var second = scene.selectedId;
+    final second = scene.selectedId;
     check(first != second && length(scene, second) == 125, "Repeated part has its own identity");
-    var property = [for (p in scene.properties()) if (p.label == "Cut length") p][0];
+    final property = [for (p in scene.properties()) if (p.label == "Cut length") p][0];
     check(property != null, "Inspector exposes cut length");
-    check(new PropertyBinding(property, scene.context()).apply(PropertyValue.Float(250))
+    check(PropertyBinding(property, scene.context()).apply(PropertyValue.Float(250))
       == PropertyEditResult.Applied, "Inspector length edit succeeds");
     check(length(scene, first) == 125 && length(scene, second) == 250, "Length edit preserves the other instance");
     check(scene.document.undo() && length(scene, second) == 125, "One undo restores the cut length");
     check(scene.document.redo() && length(scene, second) == 250, "Redo reapplies the cut length");
     // OCCT bounds include conservative tessellation tolerances.
-    var changed = scene.object(second);
+    final changed = scene.object(second);
     check(changed != null && Math.abs(changed.depth - 0.25) < 0.001,
       "Published scene bounds follow length: " + (changed == null ? "missing" : '${changed.depth}') + " / "
       + scene.cadSession(second).model.sceneDimensions().depth);
     reject(() -> scene.setExtrusionLength(second, Math.NaN));
     check(length(scene, second) == 250, "Failed edit preserves geometry");
-    var encoded = SceneCodec.encode(scene), reopened = new EditorScene(SceneCodec.decode(encoded));
+    final encoded = SceneCodec.encode(scene);
+    final reopened = EditorScene(SceneCodec.decode(encoded));
     check(length(reopened, first) == 125 && length(reopened, second) == 250,
       "Save and reopen retain independent recipes");
     reopened.dispose();
@@ -611,18 +618,19 @@ class ExtrusionLibraryTests {
     check(Math.abs(actual - expected) < 1e-7, message + ': $actual / $expected');
 
   static function endMates():Void {
-    var scene = new EditorScene([]), browser = new ExtrusionBrowser();
+    final scene = EditorScene([]);
+    final browser = ExtrusionBrowser();
     defer scene.dispose();
     scene.insertExtrusion("profile:I5-1x2", 200);
-    var parent = scene.selectedId;
+    final parent = scene.selectedId;
     browser.select("cap:I5-1x2");
     browser.mountEnabled = true;
     browser.mountEnd = 1;
     browser.useTarget(scene, parent);
-    var preview = browser.preview(scene);
+    final preview = browser.preview(scene);
     check(preview != null && preview.vertexCount > 0, "End fit preview includes cap and section");
     browser.insert(scene);
-    var child = scene.selectedId;
+    final child = scene.selectedId;
     var finishCap = scene.object(child);
     if (finishCap == null) throw "Missing finish cap";
     near(finishCap.z, 0.2, "Finish cap is at the cut end");
@@ -637,7 +645,7 @@ class ExtrusionLibraryTests {
     finishCap = scene.object(child);
     if (finishCap == null) throw "Missing undone finish cap";
     near(finishCap.z, 0.2, "Undo length moves cap back");
-    var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
     check(saved.extrusionPlacement.mate(child)?.end == 1,
       "Save/reopen preserves selected end");
     saved.dispose();
@@ -651,7 +659,7 @@ class ExtrusionLibraryTests {
     browser.mountEnd = 0;
     browser.useTarget(scene, parent);
     browser.insert(scene);
-    var startCap = scene.object(scene.selectedId);
+    final startCap = scene.object(scene.selectedId);
     if (startCap == null) throw "Missing start cap";
     near(startCap.z, 0, "Start cap stays at origin");
     pose = scene.extrusionPlacement.assembly().pose(scene.selectedId);
@@ -665,29 +673,32 @@ class ExtrusionLibraryTests {
   }
 
   static function slotMates():Void {
-    var scene = new EditorScene([]), browser = new ExtrusionBrowser();
+    final scene = EditorScene([]);
+    final browser = ExtrusionBrowser();
     defer scene.dispose();
     scene.insertExtrusion("profile:I5-1x2", 200);
-    var parent = scene.selectedId;
+    final parent = scene.selectedId;
     browser.select("nut:I5:M4");
     browser.mountEnabled = true;
     browser.useTarget(scene, parent);
     browser.mountFace = 0;
     browser.mountSlot = 1;
     browser.mountDistance = "100";
-    var before = scene.items().length, revision = scene.document.revision;
-    var mesh = browser.preview(scene);
+    final before = scene.items().length;
+    final revision = scene.document.revision;
+    final mesh = browser.preview(scene);
     check(mesh != null && mesh.vertexCount > 0, "Fit preview contains the actual section and accessory");
     check(scene.items().length == before && scene.document.revision == revision,
       "Preview does not author an object or history entry");
     check(browser.canInsert(scene) && browser.insert(scene), "Confirm inserts a mounted accessory");
-    var child = scene.selectedId, item = scene.object(child);
+    final child = scene.selectedId;
+    var item = scene.object(child);
     if (item == null) throw "Mounted child missing";
     near(item.x, 0.01, "Mount is on the +X face");
     near(item.y, -0.01, "Mount chooses the second face slot");
     near(item.z, 0.1, "Distance is in millimetres");
     check(!scene.canMoveObject(child), "Fixed mate owns the accessory's pose");
-    var definition = scene.extrusionPlacement.assembly().definition("slot-test");
+    final definition = scene.extrusionPlacement.assembly().definition("slot-test");
     check(definition.joints.length == 1 && '${definition.joints[0].type}' == "fixed",
       "Placement is an actual fixed assembly joint");
     check(scene.document.undo() && scene.object(child) == null, "One undo removes accessory and its mate");
@@ -703,14 +714,15 @@ class ExtrusionLibraryTests {
     scene.setExtrusionSlotDistance(child, 150);
     var mount = scene.extrusionPlacement.mate(child);
     check(mount != null && mount.distance == 150, "Inspector position changes the mate");
-    var undone = scene.document.undo();
+    final undone = scene.document.undo();
     mount = scene.extrusionPlacement.mate(child);
     check(undone && mount != null && mount.distance == 100, "Slot position supports undo");
     check(scene.document.redo(), "Slot position supports redo");
-    var saved = SceneCodec.encode(scene), reopened = new EditorScene(SceneCodec.decode(saved));
+    final saved = SceneCodec.encode(scene);
+    final reopened = EditorScene(SceneCodec.decode(saved));
     check(reopened.extrusionPlacement.isMounted(child), "Save/reopen retains slot-mate metadata");
     reopened.setPositionXY(parent, 0.4, 0.5);
-    var followed = reopened.object(child);
+    final followed = reopened.object(child);
     if (followed == null) throw "Missing reopened child";
     near(followed.x, 0.41, "Reopened accessory still follows its parent");
     reopened.dispose();
@@ -721,14 +733,14 @@ class ExtrusionLibraryTests {
     check(scene.detachExtrusion(child) && scene.canMoveObject(child), "Detach restores free placement");
     item = scene.object(child);
     if (item == null) throw "Missing child";
-    var x = item.x;
+    final x = item.x;
     scene.setPositionXY(parent, 0.5, 0.6);
     item = scene.object(child);
     if (item == null) throw "Missing child";
     near(item.x, x, "Detaching preserves the world pose");
     check(scene.document.undo() && !scene.canMoveObject(child), "Undo detach reattaches to the current parent pose");
-    var accessory = machinekit.extrusion.ExtrusionAccessory.nut();
-    var picked = scene.extrusionPlacement.pick(parent, [0.51, 0.59, 0.12], accessory);
+    final accessory = machinekit.extrusion.ExtrusionAccessory.nut();
+    final picked = scene.extrusionPlacement.pick(parent, [0.51, 0.59, 0.12], accessory);
     check(picked.face == 0 && picked.slot == 1, "A surface hit selects the nearest slot");
     near(picked.distance, 120, "A hit measures distance along the stock");
     reject(() -> {
@@ -747,55 +759,56 @@ class ExtrusionLibraryTests {
     browser.mountDistance = "100";
     check(browser.canInsert(scene), "Double bracket fits a two-slot face");
     check(browser.insert(scene), "Double-width bracket inserts with its midpoint aligned");
-    var bracket = scene.object(scene.selectedId);
+    final bracket = scene.object(scene.selectedId);
     if (bracket == null) throw "Missing bracket";
     near(bracket.y, 0.6, "Double-width bracket is centred between the slots");
   }
 
   static function generatedSlotMates():Void {
-    var assembly = new machinekit.assembly.MachineAssembly();
-    var member = new machinekit.extrusion.ExtrusionMember("I5-1x1", 200);
-    var pose:AssemblyFrame = new AssemblyFrame(100, 200, 300, 0, 0,
+    final assembly = machinekit.assembly.MachineAssembly();
+    final member = machinekit.extrusion.ExtrusionMember("I5-1x1", 200);
+    final pose:AssemblyFrame = AssemblyFrame(100, 200, 300, 0, 0,
       Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
     assembly.addComponent("profile", member, pose);
-    var artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "generated-slot-parent");
-    var document = new cadkit.parametric.Document();
-    var type = member.type;
+    final artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "generated-slot-parent");
+    final document = cadkit.parametric.Document();
+    final type = member.type;
     if (type == null) throw "Missing member recipe type";
-    var definition = machinekit.document.MachineKitDocuments.define(document, type, member.values());
-    var instance = document.createInstance("profile", definition);
+    final definition = machinekit.document.MachineKitDocuments.define(document, type, member.values());
+    final instance = document.createInstance("profile", definition);
     instance.restoreProperty("machinekit.occurrence", cadkit.parametric.TypedProperty.text("machinekit.occurrence",
       "profile"));
     artifact.recipeDocument = cadkit.parametric.DocumentCodec.encode(document);
     machinekit.document.MachineKitRecipes.forget(document);
     document.close();
-    var bytes = materia.project.SceneArtifact.encode(artifact);
+    final bytes = materia.project.SceneArtifact.encode(artifact);
     Files.createDirectory(TestPaths.of("build/extrusion-placement-test")).unwrap();
-    var source = TestPaths.of("build/extrusion-placement-test/profile.mtrg");
+    final source = TestPaths.of("build/extrusion-placement-test/profile.mtrg");
     Files.write(source, bytes).unwrap();
-    var generated = new app.project.ProjectArtifactLoader().load(bytes);
-    var session = new app.project.ProjectDocumentSession();
+    final generated = app.project.ProjectArtifactLoader().load(bytes);
+    final session = app.project.ProjectDocumentSession();
     defer session.dispose();
     session.openGeneratedProject(generated, source);
-    var target = session.scene.extrusionPlacement.target("project:profile");
+    final target = session.scene.extrusionPlacement.target("project:profile");
     near(target.pose.x, 100, "Generated target uses its CAD origin, not the centred preview origin");
-    var spec:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
+    final spec:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
       parent: "project:profile",
       face: 0,
       slot: 0,
       distance: 100
     };
     check(session.scene.insertExtrusion("nut:I5:M4", 100, spec), "Accessories attach to generated project profiles");
-    var child = session.scene.object(session.scene.selectedId);
+    final child = session.scene.object(session.scene.selectedId);
     if (child == null) throw "Missing child";
     near(child.x, 0.1, "Generated parent rotation is applied");
     near(child.y, 0.21, "Generated parent CAD units convert to scene metres");
     near(child.z, 0.4, "Generated preview centring does not displace the attachment");
-    var id = child.id, file = TestPaths.of("build/extrusion-placement-test/attached.materia");
+    final id = child.id;
+    final file = TestPaths.of("build/extrusion-placement-test/attached.materia");
     session.save(file);
-    var reopened = new app.project.ProjectDocumentSession();
+    final reopened = app.project.ProjectDocumentSession();
     reopened.open(file);
-    var restored = reopened.scene.object(id);
+    final restored = reopened.scene.object(id);
     if (restored == null) throw "Missing restored project accessory";
     check(reopened.scene.extrusionPlacement.isMounted(id), "A saved generated project restores its slot mate");
     near(restored.z, 0.4, "Generated-project reopen resolves the mounting origin again");
@@ -805,7 +818,7 @@ class ExtrusionLibraryTests {
   }
 
   static function typedInput():Void {
-    var browser = new ExtrusionBrowser();
+    final browser = ExtrusionBrowser();
     for (sample in [
       {text: "1.2 m", mm: 1200.0},
       {text: "10cm", mm: 100.0},
@@ -821,7 +834,7 @@ class ExtrusionLibraryTests {
     browser.lengthText = "mm";
     check(!browser.canInsert(), "A unit alone is not a length");
     browser.lengthText = "100";
-    var shown = browser.shownPreview();
+    final shown = browser.shownPreview();
     check(shown != null, "The library previews its selection");
     browser.lengthText = "1000";
     browser.previewPending = true;
@@ -843,72 +856,76 @@ class ExtrusionLibraryTests {
   }
 
   static function locksAndNewFrame():Void {
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
-    var folder = TestPaths.of("build/extrusion-new-frame-" + std.random.Random.fromEntropy().int(100000000));
+    final folder = TestPaths.of("build/extrusion-new-frame-" + std.random.Random.fromEntropy().int(100000000));
     Files.createDirectory(folder).unwrap();
-    var editor = new ReferenceEditorApp(fonts, folder + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, folder + "/workspace.json");
     defer {
       editor.dispose();
       fonts.dispose();
     }
     check(ExtrusionLibraryPanel.lockReason(editor) == null, "An empty scene takes extrusions");
     check(editor.scene.createRectangle(), "The open scene has unsaved work");
-    var open = editor.session, tabs = editor.openTabs.length, objects = editor.scene.objects.length;
-    var path = folder + "/frame.mtrg";
+    final open = editor.session;
+    final tabs = editor.openTabs.length;
+    final objects = editor.scene.objects.length;
+    final path = folder + "/frame.mtrg";
     ExtrusionLibraryPanel.saveFrameProject(editor, editor.extrusionBrowser.frame(), path);
     check(editor.openTabs.length == tabs + 1 && editor.session != open,
       "A new frame opens beside an unsaved document");
     check(open.isDirty() && open.scene.objects.length == objects, "The unsaved document keeps its work");
     reject(() -> ExtrusionLibraryPanel.saveFrameProject(editor, editor.extrusionBrowser.frame(), path));
 
-    var house = folder + "/house.hxon";
+    final house = folder + "/house.hxon";
     Files.writeText(house, Files.readText(TestPaths.of("aec/archkit/examples/house.hxon")).unwrap()).unwrap();
     editor.openPathInNewTab(house);
     check(editor.session.architecture != null, "The building opened");
-    var reason = ExtrusionLibraryPanel.lockReason(editor);
+    final reason = ExtrusionLibraryPanel.lockReason(editor);
     check(reason != null && reason.contains("building"), "The lock names the document type: " + reason);
   }
 
   static function controls():Void {
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
     Files.createDirectory(TestPaths.of("build/extrusion-library-test")).unwrap();
-    var editor = new ReferenceEditorApp(fonts, TestPaths.of("build/extrusion-library-test/workspace.json"));
+    final editor = ReferenceEditorApp(fonts, TestPaths.of("build/extrusion-library-test/workspace.json"));
     defer {
       editor.dispose();
       fonts.dispose();
     }
     editor.commands.execute("extrusion.browse");
     check(editor.workspace.isOpen("extrusions"), "Add command opens the docked library");
-    var frame = new LayoutFrame(1600, 1000), root = editor.submit(frame);
-    var heading = UiQuery.find(root, "EXTRUSION LIBRARY", AccessibilityRole.Text);
-    var panel = heading?.parent;
+    final frame = LayoutFrame(1600, 1000);
+    var root = editor.submit(frame);
+    final heading = UiQuery.find(root, "EXTRUSION LIBRARY", AccessibilityRole.Text);
+    final panel = heading?.parent;
     check(panel != null, "Browser panel is mounted");
     if (panel == null) throw "Browser panel missing";
     check(UiQuery.find(panel, "Search parts…", AccessibilityRole.TextField) != null
       && UiQuery.find(panel, "Extrusion series") != null && UiQuery.find(panel, "Part type") != null,
       "Browser has search and filters");
-    var preview = UiQuery.find(root, "Selected component preview");
+    final preview = UiQuery.find(root, "Selected component preview");
     check(preview != null && preview.resolved != null && Present.of(preview.resolved).width > 0
       && Present.of(preview.resolved).height > 0,
       "Selected part has a visible geometry preview");
-    var before = editor.scene.objects.length;
+    final before = editor.scene.objects.length;
     clickButton(editor, frame, "Insert part");
     check(editor.scene.objects.length == before + 1, "Insert button changes the scene");
     clickButton(editor, frame, "Repeat last");
     check(editor.scene.objects.length == before + 2, "Repeat button changes the scene");
     editor.commands.execute("editor.undo");
     check(editor.scene.objects.length == before + 1, "Toolbar history owns insertion undo");
-    var profile = editor.scene.selectedId;
+    final profile = editor.scene.selectedId;
     editor.extrusionBrowser.select("nut:I5:M4");
     editor.invalidateView();
-    var count = editor.scene.items().length, revision = editor.scene.document.revision;
+    final count = editor.scene.items().length;
+    final revision = editor.scene.document.revision;
     clickButton(editor, frame, "Mount to slot…");
     check(editor.extrusionBrowser.mountEnabled && editor.extrusionBrowser.mountTarget == profile,
       "Mount mode uses the selected profile");
     root = editor.submit(frame);
-    var fit = UiQuery.find(root, "Mount fit preview");
+    final fit = UiQuery.find(root, "Mount fit preview");
     check(fit != null && fit.resolved != null && Present.of(fit.resolved).width > 0,
       "Mount mode previews the generated fit");
     clickButton(editor, frame, "Cancel / choose another part");
@@ -916,8 +933,8 @@ class ExtrusionLibraryTests {
       "Cancel leaves document and history untouched");
     clickButton(editor, frame, "Mount to slot…");
     TestEventRuntime.withEvents(events -> {
-      var host = UiHostContext.detached(fonts, events, () -> {});
-      var viewport = new app.ui.EditorPerspectiveViewport("scene-perspective", editor.scene, host);
+      final host = UiHostContext.detached(fonts, events, () -> {});
+      final viewport = app.ui.EditorPerspectiveViewport("scene-perspective", editor.scene, host);
       editor.perspectiveViewport = viewport;
       editor.workspace.activate("perspective");
       editor.invalidateView();
@@ -926,14 +943,14 @@ class ExtrusionLibraryTests {
       editor.invalidateView();
       clickButton(editor, frame, "Pick profile slot in viewport");
       check(editor.extrusionBrowser.picking, "Pick button starts viewport slot picking");
-      var viewportNode = UiQuery.find(editor.submit(frame), "Scene perspective GPU view", AccessibilityRole.Image);
+      final viewportNode = UiQuery.find(editor.submit(frame), "Scene perspective GPU view", AccessibilityRole.Image);
       if (viewportNode == null) throw "Missing viewport node";
-      var bounds = viewportNode.globalBounds();
+      final bounds = viewportNode.globalBounds();
       viewport.viewportWidth = bounds.width;
       viewport.viewportHeight = bounds.height;
       viewport.renderedWidth = bounds.width.toInt();
       viewport.renderedHeight = bounds.height.toInt();
-      var projected = viewport.camera.project(0.01, 0.004, 0.05, bounds.width, bounds.height);
+      final projected = viewport.camera.project(0.01, 0.004, 0.05, bounds.width, bounds.height);
       if (projected == null) throw "Profile projection is behind the camera";
       editor.ui.pointerDown(bounds.x + projected.x, bounds.y + projected.y, 0);
       editor.ui.pointerUp(bounds.x + projected.x, bounds.y + projected.y, 0);
@@ -951,12 +968,12 @@ class ExtrusionLibraryTests {
     });
     editor.extrusionBrowser.mountDistance = "0";
     editor.invalidateView();
-    var confirm = UiQuery.find(editor.submit(frame), "Confirm fixed slot mate", AccessibilityRole.Button);
+    final confirm = UiQuery.find(editor.submit(frame), "Confirm fixed slot mate", AccessibilityRole.Button);
     check(confirm != null && !confirm.enabled, "Invalid end clearance disables confirmation");
     editor.extrusionBrowser.mountDistance = "50";
     editor.invalidateView();
     clickButton(editor, frame, "Confirm fixed slot mate");
-    var mounted = editor.scene.selectedId;
+    final mounted = editor.scene.selectedId;
     check(editor.scene.extrusionPlacement.isMounted(mounted), "Confirm button authors a persistent slot mate");
     editor.commands.execute("extrusion.detach");
     check(!editor.scene.extrusionPlacement.isMounted(mounted), "Inspector detach command removes the mate");
@@ -984,8 +1001,8 @@ class ExtrusionLibraryTests {
       "Motedis catalog exposes category filtering");
     editor.extrusionBrowser.motedisQuery = "1076";
     editor.invalidateView();
-    var product1076 = UiQuery.first(editor.submit(frame), node -> {
-      var semantics = node.semantics;
+    final product1076 = UiQuery.first(editor.submit(frame), node -> {
+      final semantics = node.semantics;
       return semantics != null && semantics.role == AccessibilityRole.Button
         && Present.of(semantics.label).startsWith("1076 · ");
     });
@@ -1025,21 +1042,21 @@ class ExtrusionLibraryTests {
     for (width in [1024, 800]) {
       editor.extrusionBrowser.query = "";
       editor.invalidateView();
-      var narrow = editor.submit(new LayoutFrame(width, 768));
-      var narrowHeading = UiQuery.find(narrow, "EXTRUSION LIBRARY", AccessibilityRole.Text);
-      var narrowPanel = narrowHeading?.parent;
+      final narrow = editor.submit(LayoutFrame(width, 768));
+      final narrowHeading = UiQuery.find(narrow, "EXTRUSION LIBRARY", AccessibilityRole.Text);
+      final narrowPanel = narrowHeading?.parent;
       if (narrowPanel == null) throw "Missing narrow library panel";
-      var panelBounds = narrowPanel.globalBounds();
+      final panelBounds = narrowPanel.globalBounds();
       for (item in [
         {label: "Insert part", role: AccessibilityRole.Button},
         {label: "Repeat last", role: AccessibilityRole.Button},
         {label: "Cut length (mm)", role: AccessibilityRole.TextField}
       ]) {
-        var node = UiQuery.find(narrow, item.label, item.role);
+        final node = UiQuery.find(narrow, item.label, item.role);
         check(node != null && node.resolved != null && Present.of(node.resolved).clippedViewportBounds().height > 0,
           'Control remains visible at $width: ${item.label}');
         if (node != null && node.resolved != null) {
-          var nodeBounds = node.globalBounds();
+          final nodeBounds = node.globalBounds();
           check(nodeBounds.x >= panelBounds.x
             && nodeBounds.x + nodeBounds.width <= panelBounds.x + panelBounds.width + 1,
             'Control fits the panel at $width: ${item.label}');
@@ -1051,14 +1068,14 @@ class ExtrusionLibraryTests {
     editor.extrusionBrowser.mountTarget = "old-profile";
     editor.session.newDocument();
     editor.documentChanged();
-    var last = editor.extrusionBrowser.last;
+    final last = editor.extrusionBrowser.last;
     check(last != null && last.mate == null && !editor.extrusionBrowser.mountEnabled
       && editor.extrusionBrowser.mountTarget == "",
       "Document replacement keeps the part choice but drops old assembly references");
   }
 
   public static function clickButton(editor:ReferenceEditorApp, frame:LayoutFrame, label:String):Void {
-    var node = UiQuery.require(editor.submit(frame), label, AccessibilityRole.Button);
+    final node = UiQuery.require(editor.submit(frame), label, AccessibilityRole.Button);
     check(UiQuery.visible(node), 'Control is visible: $label');
     UiQuery.click(editor.ui, node);
     editor.submit(frame);

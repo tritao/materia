@@ -8,27 +8,19 @@ import robotkit.skill.SkillStatus;
 
 /** Release onto a support before observing and contacting the next grip. Each child confirms its tool state. */
 class Regrip implements Skill {
-  final place:() -> Skill;
-  final pick:() -> Skill;
-  final placed:() -> Void;
-  final picked:() -> Void;
   final reposition:Null<() -> Skill>;
-  final lifecycle:SkillLifecycle = new SkillLifecycle();
+  final lifecycle:SkillLifecycle = SkillLifecycle();
   var active:Null<Skill> = null;
   var placing:Bool = true;
   var transferring:Bool = false;
 
-  public function new(place:() -> Skill,
-      pick:() -> Skill,
-      placed:() -> Void,
-      picked:() -> Void,
+  public function new(final place:() -> Skill,
+      final pick:() -> Skill,
+      final placed:() -> Void,
+      final picked:() -> Void,
       ?reposition:() -> Skill) {
     if (place == null || pick == null || placed == null || picked == null)
       throw "Regrip requires supported placement, observed pickup and confirmed-state callbacks";
-    this.place = place;
-    this.pick = pick;
-    this.placed = placed;
-    this.picked = picked;
     this.reposition = reposition;
   }
 
@@ -41,7 +33,7 @@ class Regrip implements Skill {
   }
 
   function begin(factory:() -> Skill):Void {
-    var child = factory();
+    final child = factory();
     if (child == null) throw "Regrip factory returned no handling skill";
     active = child;
     child.start();
@@ -50,7 +42,7 @@ class Regrip implements Skill {
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
     try {
-      var child = active;
+      final child = active;
       if (child == null) throw "Regrip lost its active handling operation";
       switch child.update(snapshot, durationSeconds) {
         case Succeeded:
@@ -58,7 +50,7 @@ class Regrip implements Skill {
           if (placing) {
             placed();
             placing = false;
-            var move = reposition;
+            final move = reposition;
             if (move == null) {
               begin(pick);
             }
@@ -97,7 +89,7 @@ class Regrip implements Skill {
   public function placingStock():Bool return lifecycle.isRunning() && placing;
 
   function stopChild():Void {
-    var child = active;
+    final child = active;
     active = null;
     child?.cancel();
   }

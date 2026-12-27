@@ -12,9 +12,6 @@ typedef CylinderPick = {member:String, name:String, axis:String}
 
 /** End names follow the insertion direction when the entry side changes. */
 class Insertion {
-  public final entrySide:String;
-  public final parentEnd:String;
-  public final childEnd:String;
 
   public static function options(key:String):Array<String> return switch key {
     case "entrySide": ["positive", "negative"];
@@ -23,13 +20,11 @@ class Insertion {
     default: [];
   };
 
-  public function new(id:String, entrySide:String, parentEnd:String, childEnd:String) {
-    this.entrySide = entrySide;
-    this.parentEnd = parentEnd;
-    this.childEnd = childEnd;
+  public function new(id:String, public final entrySide:String, public final parentEnd:String,
+      public final childEnd:String) {
     for (key in ["entrySide", "parentEnd", "childEnd"]) {
       if (!options(key).contains(value(key)))
-        throw new RecipeFailure("assembly.insertion", id, "Expected " + key + " to be " + options(key).join(" or "));
+        throw RecipeFailure("assembly.insertion", id, "Expected " + key + " to be " + options(key).join(" or "));
     }
   }
 
@@ -37,47 +32,31 @@ class Insertion {
     case "entrySide": entrySide;
     case "parentEnd": parentEnd;
     case "childEnd": childEnd;
-    default: throw new Exception("Unknown insertion field " + key);
+    default: throw Exception("Unknown insertion field " + key);
   };
 }
 
 /** The stored axis is the independent world coordinate along the line of travel. */
 class CoaxialMate {
-  public final id:String;
-  public final parent:String;
-  public final child:String;
-  public final axis:String;
-  public final parentFace:String;
-  public final childFace:String;
-  public final twist:Null<Float>;
-  public final offset:Null<Float>;
-  public final insertion:Insertion;
 
-  internal function new(id:String, parent:String, child:String, axis:String, parentFace:String, childFace:String,
-      twist:Null<Float>, offset:Null<Float>, insertion:Insertion) {
-    this.id = id;
-    this.parent = parent;
-    this.child = child;
-    this.axis = axis;
-    this.parentFace = parentFace;
-    this.childFace = childFace;
-    this.twist = twist;
-    this.offset = offset;
-    this.insertion = insertion;
-  }
+  internal function new(public final id:String, public final parent:String, public final child:String,
+      public final axis:String, public final parentFace:String, public final childFace:String,
+      public final twist:Null<Float>, public final offset:Null<Float>, public final insertion:Insertion) {}
 
   static function cylinder(shape:Shape, index:Int):CadKit.GeometricAxis {
-    if (index < 0 || index >= shape.faces().count()) throw new Exception("Pick a cylindrical face");
+    if (index < 0 || index >= shape.faces().count()) throw Exception("Pick a cylindrical face");
     final face = shape.subshape(CadKit.ShapeKind.Face, index);
     defer face.close();
     if (face.surfaceKind() != CadKit.SurfaceKind.Cylinder)
-      throw new Exception("Pick a cylindrical wall of a hole or shaft");
+      throw Exception("Pick a cylindrical wall of a hole or shaft");
     return face.faceAxis();
   }
 
   static function dominant(line:CadKit.GeometricAxis):String {
     final d = Vector.fromNative(line.get_direction());
-    final x = Math.abs(d.x), y = Math.abs(d.y), z = Math.abs(d.z);
+    final x = Math.abs(d.x);
+    final y = Math.abs(d.y);
+    final z = Math.abs(d.z);
     return x >= y && x >= z ? "x" : y >= z ? "y" : "z";
   }
 
@@ -85,14 +64,14 @@ class CoaxialMate {
     final line = cylinder(shape, index);
     final name = shape.elementName(CadKit.ShapeKind.Face, index);
     if (TopologyResolver.resolveName(shape, CadKit.ShapeKind.Face, name).index != index)
-      throw new Exception("This cylinder has no unique persistent face name");
+      throw Exception("This cylinder has no unique persistent face name");
     return {member: member, name: name, axis: dominant(line)};
   }
 
   function faceIndex(shape:Shape, member:String, name:String):Int {
     final face = TopologyResolver.resolveName(shape, CadKit.ShapeKind.Face, name);
     if (face.index < 0) {
-      throw new RecipeFailure("directed.reference", id,
+      throw RecipeFailure("directed.reference", id,
         "Missing or ambiguous cylinder on #" + member);
     }
     return face.index;
@@ -111,7 +90,7 @@ class CoaxialMate {
   public function travelVector(fixed:Shape):Vector {
     final direction = travelDirection(fixed);
     final along = component(direction, ["x", "y", "z"].indexOf(axis));
-    if (along < 1e-6) throw new RecipeFailure("directed.travel", id, "Cylinder no longer travels along " + axis);
+    if (along < 1e-6) throw RecipeFailure("directed.travel", id, "Cylinder no longer travels along " + axis);
     return direction.scale(1 / along);
   }
 
@@ -133,7 +112,7 @@ class CoaxialMate {
     final target = Vector.fromNative(resolve(fixed.shape(), parent, parentFace).get_direction()).normalized();
     final source = Vector.fromNative(resolve(moving.shape(), child, childFace).get_direction()).normalized();
     if (Math.abs(component(target, ["x", "y", "z"].indexOf(axis))) < 1e-6) {
-      throw new RecipeFailure("directed.travel", id,
+      throw RecipeFailure("directed.travel", id,
         "Cylinder no longer travels along " + axis + ". Pick the mate again.");
     }
     final dot = source.dot(target);
@@ -147,12 +126,12 @@ class CoaxialMate {
       return v.add(turn).add(cross.cross(turn).scale(1 / (1 + Math.abs(dot))));
     }
     final plane = moving.localPlacement.location.plane;
-    var aligned = new Plane(plane.origin, rotate(plane.xDirection), rotate(plane.normal));
+    var aligned = Plane(plane.origin, rotate(plane.xDirection), rotate(plane.normal));
     if (reverse) {
       // A half turn around the child's transverse reference reverses its shaft without changing twist.
       final pivot = reference(aligned, target);
       function flip(v:Vector):Vector return pivot.scale(2 * pivot.dot(v)).subtract(v);
-      aligned = new Plane(plane.origin, flip(aligned.xDirection), flip(aligned.normal));
+      aligned = Plane(plane.origin, flip(aligned.xDirection), flip(aligned.normal));
     }
     if (degrees != null) {
       // Positive angles follow the positive travel coordinate, independent of CAD face winding.
@@ -160,12 +139,13 @@ class CoaxialMate {
       final from = reference(aligned, normal);
       final to = reference(fixed.localPlacement.location.plane, normal);
       final angle = Math.atan2(normal.dot(from.cross(to)), from.dot(to)) + (degrees % 360) * Math.PI / 180;
-      final cos = Math.cos(angle), sin = Math.sin(angle);
+      final cos = Math.cos(angle);
+      final sin = Math.sin(angle);
       function spin(v:Vector):Vector return v.scale(cos).add(normal.cross(v).scale(sin))
         .add(normal.scale(normal.dot(v) * (1 - cos)));
-      aligned = new Plane(plane.origin, spin(aligned.xDirection), spin(aligned.normal));
+      aligned = Plane(plane.origin, spin(aligned.xDirection), spin(aligned.normal));
     }
-    moving.setPlacement(new Placement(aligned));
+    moving.setPlacement(Placement(aligned));
     return target;
   }
 
@@ -205,5 +185,5 @@ class CoaxialMate {
   }
 
   internal function drivers():Array<AxisDriver> return [for (name in ["x", "y", "z"]) if (drives(name))
-    new AxisDriver(id, parent, child, name, translation)];
+    AxisDriver(id, parent, child, name, translation)];
 }

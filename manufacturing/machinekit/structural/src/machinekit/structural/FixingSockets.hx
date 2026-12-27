@@ -46,9 +46,9 @@ class FixingSockets {
   public static inline final FEATURE_SEPARATION_DIAMETERS = 0.1;
 
   public static function pfeiferStudy(exterior:SocketExteriorStudy, positionToleranceMm:Float):CastInsert {
-    var choice = InsertHoles.metricThread(FastenerThreads.coarse(6).mating());
-    var thread = choice.thread;
-    var body = CrimpedSocket(Cylinder(exterior.outsideDiameter, BORE_DEPTH),
+    final choice = InsertHoles.metricThread(FastenerThreads.coarse(6).mating());
+    final thread = choice.thread;
+    final body = CrimpedSocket(Cylinder(exterior.outsideDiameter, BORE_DEPTH),
       {
         length: LENGTH - BORE_DEPTH,
         width: exterior.tailWidth,
@@ -57,7 +57,7 @@ class FixingSockets {
         blend: exterior.tailBlend
       });
     InsertBodyCodec.validate(body);
-    var hole:InsertHole = {
+    final hole:InsertHole = {
       id: "mounting",
       frame: F.fromRotationMatrix(0, 0, LENGTH, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
       diameter: choice.tapDrill,
@@ -78,7 +78,7 @@ class FixingSockets {
         overrides: []
       }
     };
-    var origin:InsertOrigin = Catalogue({
+    final origin:InsertOrigin = Catalogue({
       manufacturer: "PFEIFER",
       reference: PFEIFER_REFERENCE,
       revision: PFEIFER_REVISION,
@@ -88,7 +88,7 @@ class FixingSockets {
       geometryFingerprint: null,
       evidence: []
     });
-    return new CastInsert(new ComponentValues().setToken("body", InsertBodyCodec.encode(body)).setToken("holes",
+    return CastInsert(ComponentValues().setToken("body", InsertBodyCodec.encode(body)).setToken("holes",
       InsertHoles.fromNeutral([hole])).setToken("origin",
       materia.project.CanonicalJson.write(InsertOrigin.InsertOriginCodec.record(origin))).setToken("anchorage",
       materia.project.CanonicalJson

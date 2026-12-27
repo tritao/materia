@@ -43,14 +43,14 @@ class AecCommandHandler implements AecCommandService {
     final houseCheck = try HouseCheck.read(plan).mapErr(msg -> CommandError("check_failed", msg));
     var framing:ResolvedFraming;
     try {
-      framing = new ResolvedFraming(building);
+      framing = ResolvedFraming(building);
     } catch (error:Exception) {
       return Err(CommandError("framing_failed", error.message));
     }
     final mfgAudit = try resolveManufacturing(framing);
     final clashList = try ServiceReview.clashes(plan)
       .mapErr(msg -> CommandError("clash_check_failed", msg));
-    final steelAudit = new ConnectionAudit(framing);
+    final steelAudit = ConnectionAudit(framing);
     final codeResults = try RuleResult.all(plan).mapErr(msg -> CommandError("codes_pt_failed", msg));
 
     var spaces = 0;
@@ -65,23 +65,23 @@ class AecCommandHandler implements AecCommandService {
       }
     }
 
-    final buildingSummary = new AecBuildingSummary(building.id, building.label, building.storeys.length, spaces,
+    final buildingSummary = AecBuildingSummary(building.id, building.label, building.storeys.length, spaces,
       round3(building.areaM2()), walls, openings, building.roofs.length);
 
-    final hosts = new AecFramingHosts(framing.hosts().length, framing.walls.length, framing.floors.length,
+    final hosts = AecFramingHosts(framing.hosts().length, framing.walls.length, framing.floors.length,
       framing.cassettes.length, framing.generalRoofs.length, framing.purlins.length);
-    final framingSummary = new AecFramingSummary(mfgAudit.totalMembers(), mfgAudit.members, mfgAudit.roofMembers,
+    final framingSummary = AecFramingSummary(mfgAudit.totalMembers(), mfgAudit.members, mfgAudit.roofMembers,
       round3(mfgAudit.totalKg()), round3(mfgAudit.kg), round3(mfgAudit.roofKg), hosts);
 
     final clashItems = [
-      for (c in clashList) new AecServiceClashItem(c.run, c.segment, c.other, round3(c.overlap))
+      for (c in clashList) AecServiceClashItem(c.run, c.segment, c.other, round3(c.overlap))
     ];
-    final clashesSummary = new AecClashesSummary(clashItems.length, clashItems);
+    final clashesSummary = AecClashesSummary(clashItems.length, clashItems);
 
     final auditFindings = [
-      for (f in steelAudit.findings) new AecAuditFinding(f.severity, f.code, f.host, f.member, f.connection, f.detail)
+      for (f in steelAudit.findings) AecAuditFinding(f.severity, f.code, f.host, f.member, f.connection, f.detail)
     ];
-    final steelAuditSummary = new AecSteelAuditSummary(steelAudit.errors, steelAudit.reviews, steelAudit.verifiedPins,
+    final steelAuditSummary = AecSteelAuditSummary(steelAudit.errors, steelAudit.reviews, steelAudit.verifiedPins,
       steelAudit.summary(), auditFindings);
 
     var passed = 0;
@@ -93,21 +93,21 @@ class AecCommandHandler implements AecCommandService {
         case Pass: passed++;
         case Fail:
           failed++;
-          flaggedRules.push(new AecCodeRuleItem(r.rule, r.subject, r.found, r.required, r.status, r.law.title,
+          flaggedRules.push(AecCodeRuleItem(r.rule, r.subject, r.found, r.required, r.status, r.law.title,
             r.article));
         case Review:
           review++;
-          flaggedRules.push(new AecCodeRuleItem(r.rule, r.subject, r.found, r.required, r.status, r.law.title,
+          flaggedRules.push(AecCodeRuleItem(r.rule, r.subject, r.found, r.required, r.status, r.law.title,
             r.article));
         default:
           review++;
-          flaggedRules.push(new AecCodeRuleItem(r.rule, r.subject, r.found, r.required, r.status, r.law.title,
+          flaggedRules.push(AecCodeRuleItem(r.rule, r.subject, r.found, r.required, r.status, r.law.title,
             r.article));
       }
     }
-    final codesPtSummary = new AecCodesPtSummary(codeResults.length, passed, failed, review, flaggedRules);
+    final codesPtSummary = AecCodesPtSummary(codeResults.length, passed, failed, review, flaggedRules);
 
-    return Ok(new AecCheckHouseResult(buildingSummary, framingSummary, clashesSummary, steelAuditSummary,
+    return Ok(AecCheckHouseResult(buildingSummary, framingSummary, clashesSummary, steelAuditSummary,
       codesPtSummary, houseCheck.problems, houseCheck.problems.length == 0));
   }
 
@@ -119,7 +119,7 @@ class AecCommandHandler implements AecCommandService {
       .mapErr(msg -> CommandError("budget_failed", msg));
 
     final chapters = [
-      for (c in computed.byCategory) new AecBudgetChapter(c.category.rawValue, c.title, c.lineCount, c.materialsExVat,
+      for (c in computed.byCategory) AecBudgetChapter(c.category.rawValue, c.title, c.lineCount, c.materialsExVat,
         c.materialsIncVat, c.labourExVat, c.labourIncVat, c.totalExVat, c.totalIncVat)
     ];
 
@@ -140,7 +140,7 @@ class AecCommandHandler implements AecCommandService {
               if (best != null) chosenTotal += best.total();
             }
           }
-          supplySummary = new AecSupplyPlanSummary(supplyPlan.parts.length, itemCount, supplyPlan.uncovered.length,
+          supplySummary = AecSupplyPlanSummary(supplyPlan.parts.length, itemCount, supplyPlan.uncovered.length,
             supplyPlan.unused.length, round2(chosenTotal));
         }
       }
@@ -149,7 +149,7 @@ class AecCommandHandler implements AecCommandService {
     final unresolvedCount = computed.account.unresolved().length;
     final reconciled = computed.account.verify().isOk() && unresolvedCount == 0;
 
-    return Ok(new AecBudgetResult(computed.buildingId, computed.buildingLabel, computed.rateSheet != null,
+    return Ok(AecBudgetResult(computed.buildingId, computed.buildingLabel, computed.rateSheet != null,
       computed.floorAreaM2, computed.grandTotalExVat, computed.grandTotalIncVat, computed.teamTotalIncVat(),
       computed.hiredTotalIncVat(), computed.totalMaterialsExVat, computed.totalMaterialsIncVat,
       computed.totalLabourExVat, computed.totalLabourIncVat, computed.account.items.length, unresolvedCount,
@@ -239,7 +239,7 @@ class AecCommandHandler implements AecCommandService {
       return Err(CommandError("invalid_format", 'Unsupported export format "${request.format}"'));
     }
 
-    return Ok(new AecExportSheetsResult(fmt, pages.length, sheetIds, sheetNumbers, files));
+    return Ok(AecExportSheetsResult(fmt, pages.length, sheetIds, sheetNumbers, files));
   }
 
   public function exportPackage(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError> {
@@ -280,7 +280,7 @@ class AecCommandHandler implements AecCommandService {
     final status = ok ? "ok" : '${check.problems.length} issue(s)';
     final summary = '${pkg.revision}: ${pkg.sheets.length} sheets and ${written.length} files in $outDir ($status)';
 
-    return Ok(new AecExportPackageResult(pkg.revision, outDir, pkg.sheets.length, written, totalExVat, totalIncVat,
+    return Ok(AecExportPackageResult(pkg.revision, outDir, pkg.sheets.length, written, totalExVat, totalIncVat,
       teamIncVat, hiredIncVat, ok, check.problems, summary));
   }
 
@@ -298,15 +298,15 @@ class AecCommandHandler implements AecCommandService {
     final budget = try SiteBudget.compute(doc).mapErr(msg -> CommandError("budget_failed", msg));
 
     final buildings = [
-      for (b in doc.site.buildings) new AecSiteBuilding(b.id, b.displayLabel(), b.x, b.y, b.elevation, b.rotationDeg,
+      for (b in doc.site.buildings) AecSiteBuilding(b.id, b.displayLabel(), b.x, b.y, b.elevation, b.rotationDeg,
         round3(b.footprintAreaM2()), round3(b.building.areaM2()))
     ];
     final ew = budget.earthworks;
-    final earthworks = new AecSiteEarthworks(ew.present, round3(ew.gradingCutM3), round3(ew.foundationExcavationM3),
+    final earthworks = AecSiteEarthworks(ew.present, round3(ew.gradingCutM3), round3(ew.foundationExcavationM3),
       round3(ew.totalExcavationM3), round3(ew.formationFillM3), round3(ew.backfillM3), round3(ew.totalFillM3),
       round3(ew.buriedConcreteM3), round3(ew.channelCutM3), round3(ew.netBalanceM3), round3(ew.excavationAreaM2));
 
-    return Ok(new AecSiteCheckResult(doc.site.id, doc.site.label, buildings, check.problems,
+    return Ok(AecSiteCheckResult(doc.site.id, doc.site.label, buildings, check.problems,
       check.problems.length == 0, check.plotAreaM2 == null ? null : round3(check.plotAreaM2),
       check.buildableAreaM2 == null ? null : round3(check.buildableAreaM2), round3(check.totalFootprintM2),
       round3(check.totalFloorAreaM2), doc.site.siteCoverageRatio(), check.coveragePercent, check.floorAreaRatio,
@@ -398,7 +398,7 @@ class AecCommandHandler implements AecCommandService {
   }
 
   static function sanitizeSegment(raw:String):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     var lastDash = false;
     for (cp in raw.trim().codePoints()) {
       final keep = (cp >= "a".code && cp <= "z".code) || (cp >= "A".code && cp <= "Z".code)

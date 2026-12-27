@@ -42,7 +42,7 @@ class BuiltinWorkbenches {
   }
 
   public static function standard():WorkbenchRegistry {
-    final registry = new WorkbenchRegistry();
+    final registry = WorkbenchRegistry();
     registerDefaults(registry);
     return registry;
   }
@@ -53,7 +53,7 @@ class BuiltinWorkbenches {
 
   /** New instances of the document-local workbenches each building document has. */
   public static function architecture(state:ArchitectureSession):Array<Workbench> {
-    final result:Array<Workbench> = [new app.plugins.LgsWorkbench(state)];
+    final result:Array<Workbench> = [app.plugins.LgsWorkbench(state)];
     for (factory in architecturePluginFactories) result.push(factory(state));
     return result;
   }

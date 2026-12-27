@@ -18,14 +18,12 @@ import std.json.JsonValue;
 import std.text.TextCursor;
 
 private class MachineSession {
-  public final entry:MachineCatalogEntry;
   public var assemblySource:String;
   public var jointOverrides:Map<String, Float>;
 
-  public function new(entry:MachineCatalogEntry) {
-    this.entry = entry;
+  public function new(public final entry:MachineCatalogEntry) {
     this.assemblySource = entry.assemblySource;
-    this.jointOverrides = new Map();
+    this.jointOverrides = Map();
   }
 }
 
@@ -36,23 +34,19 @@ private class MachineSession {
  * with zero OCCT and zero filesystem dependencies.
  */
 class MachineConfigurator {
-  final registry:ComponentRegistry;
-  final entries:Array<MachineCatalogEntry>;
   final sessions:Map<String, MachineSession>;
 
-  function new(registry:ComponentRegistry, entries:Array<MachineCatalogEntry>) {
-    this.registry = registry;
-    this.entries = entries;
-    this.sessions = new Map();
+  function new(final registry:ComponentRegistry, final entries:Array<MachineCatalogEntry>) {
+    this.sessions = Map();
     for (entry in entries) {
-      sessions.set(entry.id, new MachineSession(entry));
+      sessions.set(entry.id, MachineSession(entry));
     }
   }
 
   /** Create a new configurator session initialized with all 20 embedded machines. */
   public static function create():Result<MachineConfigurator, String> {
     final registry = try MachineCatalog.buildRegistry();
-    return Ok(new MachineConfigurator(registry, MachineCatalog.all()));
+    return Ok(MachineConfigurator(registry, MachineCatalog.all()));
   }
 
   /** Return a JSON catalog listing all 20 machines with counts, sub-assembly flag, and lockfile status. */
@@ -79,31 +73,31 @@ class MachineConfigurator {
           }
           final lockStatus = computeLockStatus(evaluated, entry.lockSource);
           items.push(Object(JsonObject.of([
-            new JsonField("id", Text(entry.id)),
-            new JsonField("title", Text(entry.title)),
-            new JsonField("category", Text(entry.category)),
-            new JsonField("occurrenceCount", Integer(Int64.ofInt(evaluated.resolved.length))),
-            new JsonField("jointCount", Integer(Int64.ofInt(jointCount))),
-            new JsonField("hasSubAssemblies", Bool(hasSub)),
-            new JsonField("lockfileStatus", Text(lockStatus))
+            JsonField("id", Text(entry.id)),
+            JsonField("title", Text(entry.title)),
+            JsonField("category", Text(entry.category)),
+            JsonField("occurrenceCount", Integer(Int64.ofInt(evaluated.resolved.length))),
+            JsonField("jointCount", Integer(Int64.ofInt(jointCount))),
+            JsonField("hasSubAssemblies", Bool(hasSub)),
+            JsonField("lockfileStatus", Text(lockStatus))
           ])));
         case Err(err):
           items.push(Object(JsonObject.of([
-            new JsonField("id", Text(entry.id)),
-            new JsonField("title", Text(entry.title)),
-            new JsonField("category", Text(entry.category)),
-            new JsonField("occurrenceCount", Integer(Int64.ofInt(0))),
-            new JsonField("jointCount", Integer(Int64.ofInt(0))),
-            new JsonField("hasSubAssemblies", Bool(entry.subAssemblies.length > 0)),
-            new JsonField("lockfileStatus", Text("broken")),
-            new JsonField("error", Text(err))
+            JsonField("id", Text(entry.id)),
+            JsonField("title", Text(entry.title)),
+            JsonField("category", Text(entry.category)),
+            JsonField("occurrenceCount", Integer(Int64.ofInt(0))),
+            JsonField("jointCount", Integer(Int64.ofInt(0))),
+            JsonField("hasSubAssemblies", Bool(entry.subAssemblies.length > 0)),
+            JsonField("lockfileStatus", Text("broken")),
+            JsonField("error", Text(err))
           ])));
       }
     }
     return Object(JsonObject.of([
-      new JsonField("ok", Bool(true)),
-      new JsonField("count", Integer(Int64.ofInt(items.length))),
-      new JsonField("machines", List(items))
+      JsonField("ok", Bool(true)),
+      JsonField("count", Integer(Int64.ofInt(items.length))),
+      JsonField("machines", List(items))
     ]));
   }
 
@@ -233,7 +227,7 @@ class MachineConfigurator {
     }
 
     final canonicalKey = mateKey(matchedMate);
-    final candidateOverrides = new Map<String, Float>();
+    final candidateOverrides = Map<String, Float>();
     for (k => v in session.jointOverrides) candidateOverrides.set(k, v);
     candidateOverrides.set(canonicalKey, value);
 
@@ -255,7 +249,7 @@ class MachineConfigurator {
     final session = sessions.get(machineId);
     if (session == null) return errorJson('Unknown machine "$machineId"');
     session.assemblySource = session.entry.assemblySource;
-    session.jointOverrides = new Map();
+    session.jointOverrides = Map();
     return evaluateSession(session);
   }
 
@@ -291,10 +285,10 @@ class MachineConfigurator {
         case Err(_): [];
       };
       variantsJson.push(Object(JsonObject.of([
-        new JsonField("id", Text(v.id)),
-        new JsonField("label", Text(v.label)),
-        new JsonField("alias", Text(v.alias)),
-        new JsonField("params", List([for (s in states) paramStateJson(s)]))
+        JsonField("id", Text(v.id)),
+        JsonField("label", Text(v.label)),
+        JsonField("alias", Text(v.alias)),
+        JsonField("params", List([for (s in states) paramStateJson(s)]))
       ])));
     }
 
@@ -305,15 +299,15 @@ class MachineConfigurator {
         case Err(_): [];
       };
       occurrencesJson.push(Object(JsonObject.of([
-        new JsonField("id", Text(occ.id)),
-        new JsonField("label", Text(occ.label)),
-        new JsonField("componentId", Text(occ.componentId)),
-        new JsonField("version", Text(occ.version)),
-        new JsonField("sourceKind", Text(ComponentLockfile.formatSourceKind(occ.sourceKind))),
-        new JsonField("variantId", occ.variantId == null ? Null : Text(occ.variantId)),
-        new JsonField("hash", occ.hash == null ? Null : Text(occ.hash)),
-        new JsonField("pose", PreviewSceneBuilder.poseJson(occ.pose)),
-        new JsonField("params", List([for (s in states) paramStateJson(s)]))
+        JsonField("id", Text(occ.id)),
+        JsonField("label", Text(occ.label)),
+        JsonField("componentId", Text(occ.componentId)),
+        JsonField("version", Text(occ.version)),
+        JsonField("sourceKind", Text(ComponentLockfile.formatSourceKind(occ.sourceKind))),
+        JsonField("variantId", occ.variantId == null ? Null : Text(occ.variantId)),
+        JsonField("hash", occ.hash == null ? Null : Text(occ.hash)),
+        JsonField("pose", PreviewSceneBuilder.poseJson(occ.pose)),
+        JsonField("params", List([for (s in states) paramStateJson(s)]))
       ])));
     }
 
@@ -323,18 +317,18 @@ class MachineConfigurator {
       final kindLower = mate.kind.trim().toLowerCase();
       final unit = kindLower == "prismatic" ? "mm" : "deg";
       jointsJson.push(Object(JsonObject.of([
-        new JsonField("key", Text(mateKey(mate))),
-        new JsonField("label", Text(mate.label)),
-        new JsonField("kind", Text(kindLower)),
-        new JsonField("unit", Text(unit)),
-        new JsonField("min", mate.min == null ? Null : numJson(mate.min)),
-        new JsonField("max", mate.max == null ? Null : numJson(mate.max)),
-        new JsonField("home", numJson(mate.home)),
-        new JsonField("value", numJson(mate.value)),
-        new JsonField("axis", Text(mate.axis)),
-        new JsonField("axisVector", List([numJson(mate.axisX), numJson(mate.axisY), numJson(mate.axisZ)])),
-        new JsonField("from", Text(mate.from)),
-        new JsonField("to", Text(mate.to))
+        JsonField("key", Text(mateKey(mate))),
+        JsonField("label", Text(mate.label)),
+        JsonField("kind", Text(kindLower)),
+        JsonField("unit", Text(unit)),
+        JsonField("min", mate.min == null ? Null : numJson(mate.min)),
+        JsonField("max", mate.max == null ? Null : numJson(mate.max)),
+        JsonField("home", numJson(mate.home)),
+        JsonField("value", numJson(mate.value)),
+        JsonField("axis", Text(mate.axis)),
+        JsonField("axisVector", List([numJson(mate.axisX), numJson(mate.axisY), numJson(mate.axisZ)])),
+        JsonField("from", Text(mate.from)),
+        JsonField("to", Text(mate.to))
       ])));
     }
 
@@ -342,13 +336,13 @@ class MachineConfigurator {
     final bomJson:Array<JsonValue> = [];
     for (line in bomLines) {
       bomJson.push(Object(JsonObject.of([
-        new JsonField("partNumber", Text(line.partNumber)),
-        new JsonField("description", Text(line.description)),
-        new JsonField("quantity", numJson(line.quantity)),
-        new JsonField("unit", Text(line.unit)),
-        new JsonField("category", Text(line.category)),
-        new JsonField("manufacturer", line.manufacturer == null ? Null : Text(line.manufacturer)),
-        new JsonField("sources", List([for (s in line.sources) Text(s)]))
+        JsonField("partNumber", Text(line.partNumber)),
+        JsonField("description", Text(line.description)),
+        JsonField("quantity", numJson(line.quantity)),
+        JsonField("unit", Text(line.unit)),
+        JsonField("category", Text(line.category)),
+        JsonField("manufacturer", line.manufacturer == null ? Null : Text(line.manufacturer)),
+        JsonField("sources", List([for (s in line.sources) Text(s)]))
       ])));
     }
 
@@ -356,25 +350,25 @@ class MachineConfigurator {
     final sceneJson = PreviewSceneBuilder.build(evaluated, registry);
 
     return Object(JsonObject.of([
-      new JsonField("ok", Bool(true)),
-      new JsonField("machine", Object(JsonObject.of([
-        new JsonField("id", Text(entry.id)),
-        new JsonField("title", Text(entry.title)),
-        new JsonField("category", Text(entry.category)),
-        new JsonField("name", Text(evaluated.name)),
-        new JsonField("lengthUnit", Text(evaluated.lengthUnit))
+      JsonField("ok", Bool(true)),
+      JsonField("machine", Object(JsonObject.of([
+        JsonField("id", Text(entry.id)),
+        JsonField("title", Text(entry.title)),
+        JsonField("category", Text(entry.category)),
+        JsonField("name", Text(evaluated.name)),
+        JsonField("lengthUnit", Text(evaluated.lengthUnit))
       ]))),
-      new JsonField("params", Object(JsonObject.of([
-        new JsonField("assembly", List(assemblyParamsJson)),
-        new JsonField("variants", List(variantsJson)),
-        new JsonField("occurrences", List(occurrencesJson))
+      JsonField("params", Object(JsonObject.of([
+        JsonField("assembly", List(assemblyParamsJson)),
+        JsonField("variants", List(variantsJson)),
+        JsonField("occurrences", List(occurrencesJson))
       ]))),
-      new JsonField("joints", List(jointsJson)),
-      new JsonField("bom", List(bomJson)),
-      new JsonField("lockfile", lockJson),
-      new JsonField("diagnostics", List(diagnosticsJson(evaluated))),
-      new JsonField("previewScene", sceneJson),
-      new JsonField("assemblySource", Text(assemblySource))
+      JsonField("joints", List(jointsJson)),
+      JsonField("bom", List(bomJson)),
+      JsonField("lockfile", lockJson),
+      JsonField("diagnostics", List(diagnosticsJson(evaluated))),
+      JsonField("previewScene", sceneJson),
+      JsonField("assemblySource", Text(assemblySource))
     ]));
   }
 
@@ -407,15 +401,15 @@ class MachineConfigurator {
       }
     }
     return Object(JsonObject.of([
-      new JsonField("name", Text(p.name)),
-      new JsonField("id", p.id == null ? Null : Text(p.id)),
-      new JsonField("type", Text(typeStr)),
-      new JsonField("dimension", Text(dimStr)),
-      new JsonField("unit", Text(unitStr)),
-      new JsonField("value", valJson),
-      new JsonField("exported", Bool(p.exported)),
-      new JsonField("formula", Bool(p.formula)),
-      new JsonField("expression", p.expression == null ? Null : Text(p.expression))
+      JsonField("name", Text(p.name)),
+      JsonField("id", p.id == null ? Null : Text(p.id)),
+      JsonField("type", Text(typeStr)),
+      JsonField("dimension", Text(dimStr)),
+      JsonField("unit", Text(unitStr)),
+      JsonField("value", valJson),
+      JsonField("exported", Bool(p.exported)),
+      JsonField("formula", Bool(p.formula)),
+      JsonField("expression", p.expression == null ? Null : Text(p.expression))
     ]));
   }
 
@@ -429,22 +423,22 @@ class MachineConfigurator {
     };
 
     return Object(JsonObject.of([
-      new JsonField("name", Text(state.spec.name)),
-      new JsonField("type", Text(state.spec.type)),
-      new JsonField("dimension", Text(dim)),
-      new JsonField("unit", Text(unit)),
-      new JsonField("min", state.control.hints.minimum == null ? Null : numJson(state.control.hints.minimum)),
-      new JsonField("max", state.control.hints.maximum == null ? Null : numJson(state.control.hints.maximum)),
-      new JsonField("choices", List([for (c in state.control.hints.choices) Text(c)])),
-      new JsonField("value", valueToJson(state.value)),
-      new JsonField("source", Text(sourceInfo.kind)),
-      new JsonField("inheritedFrom", sourceInfo.inheritedFrom == null ? Null : Text(sourceInfo.inheritedFrom)),
-      new JsonField("formula", Bool(state.formula)),
-      new JsonField("expression", state.expression == null ? Null : Text(state.expression)),
-      new JsonField("canReset", Bool(state.canReset)),
-      new JsonField("visible", Bool(state.control.visible)),
-      new JsonField("enabled", Bool(state.control.enabled)),
-      new JsonField("description", Text(state.spec.description))
+      JsonField("name", Text(state.spec.name)),
+      JsonField("type", Text(state.spec.type)),
+      JsonField("dimension", Text(dim)),
+      JsonField("unit", Text(unit)),
+      JsonField("min", state.control.hints.minimum == null ? Null : numJson(state.control.hints.minimum)),
+      JsonField("max", state.control.hints.maximum == null ? Null : numJson(state.control.hints.maximum)),
+      JsonField("choices", List([for (c in state.control.hints.choices) Text(c)])),
+      JsonField("value", valueToJson(state.value)),
+      JsonField("source", Text(sourceInfo.kind)),
+      JsonField("inheritedFrom", sourceInfo.inheritedFrom == null ? Null : Text(sourceInfo.inheritedFrom)),
+      JsonField("formula", Bool(state.formula)),
+      JsonField("expression", state.expression == null ? Null : Text(state.expression)),
+      JsonField("canReset", Bool(state.canReset)),
+      JsonField("visible", Bool(state.control.visible)),
+      JsonField("enabled", Bool(state.control.enabled)),
+      JsonField("description", Text(state.spec.description))
     ]));
   }
 
@@ -462,15 +456,15 @@ class MachineConfigurator {
               brokenCount++;
           }
           findingItems.push(Object(JsonObject.of([
-            new JsonField("kind", Text('${f.kind}')),
-            new JsonField("target", Text(f.target)),
-            new JsonField("componentId", f.componentId == null ? Null : Text(f.componentId)),
-            new JsonField("message", Text(f.message))
+            JsonField("kind", Text('${f.kind}')),
+            JsonField("target", Text(f.target)),
+            JsonField("componentId", f.componentId == null ? Null : Text(f.componentId)),
+            JsonField("message", Text(f.message))
           ])));
         }
         final totalOccs = evaluated.resolved.length;
-        final driftedTargets = new Map<String, Bool>();
-        final brokenTargets = new Map<String, Bool>();
+        final driftedTargets = Map<String, Bool>();
+        final brokenTargets = Map<String, Bool>();
         for (f in v.findings) {
           switch f.kind {
             case BlueprintDrift, UnpinnedPackage, VersionMismatch:
@@ -485,28 +479,28 @@ class MachineConfigurator {
         }
         final status = v.clean ? "pinned" : (brokenCount > 0 ? "broken" : "drifted");
         Object(JsonObject.of([
-          new JsonField("clean", Bool(v.clean)),
-          new JsonField("status", Text(status)),
-          new JsonField("totalCount", Integer(Int64.ofInt(totalOccs))),
-          new JsonField("pinnedCount", Integer(Int64.ofInt(pinnedCount))),
-          new JsonField("driftedCount", Integer(Int64.ofInt(driftedCount))),
-          new JsonField("brokenCount", Integer(Int64.ofInt(brokenCount))),
-          new JsonField("findings", List(findingItems))
+          JsonField("clean", Bool(v.clean)),
+          JsonField("status", Text(status)),
+          JsonField("totalCount", Integer(Int64.ofInt(totalOccs))),
+          JsonField("pinnedCount", Integer(Int64.ofInt(pinnedCount))),
+          JsonField("driftedCount", Integer(Int64.ofInt(driftedCount))),
+          JsonField("brokenCount", Integer(Int64.ofInt(brokenCount))),
+          JsonField("findings", List(findingItems))
         ]));
       case Err(err):
         Object(JsonObject.of([
-          new JsonField("clean", Bool(false)),
-          new JsonField("status", Text("broken")),
-          new JsonField("totalCount", Integer(Int64.ofInt(evaluated.resolved.length))),
-          new JsonField("pinnedCount", Integer(Int64.ofInt(0))),
-          new JsonField("driftedCount", Integer(Int64.ofInt(0))),
-          new JsonField("brokenCount", Integer(Int64.ofInt(1))),
-          new JsonField("findings", List([
+          JsonField("clean", Bool(false)),
+          JsonField("status", Text("broken")),
+          JsonField("totalCount", Integer(Int64.ofInt(evaluated.resolved.length))),
+          JsonField("pinnedCount", Integer(Int64.ofInt(0))),
+          JsonField("driftedCount", Integer(Int64.ofInt(0))),
+          JsonField("brokenCount", Integer(Int64.ofInt(1))),
+          JsonField("findings", List([
             Object(JsonObject.of([
-              new JsonField("kind", Text("ParseError")),
-              new JsonField("target", Text("materia.lock.hxon")),
-              new JsonField("componentId", Null),
-              new JsonField("message", Text(err))
+              JsonField("kind", Text("ParseError")),
+              JsonField("target", Text("materia.lock.hxon")),
+              JsonField("componentId", Null),
+              JsonField("message", Text(err))
             ]))
           ]))
         ]));
@@ -537,10 +531,10 @@ class MachineConfigurator {
     final out:Array<JsonValue> = [];
     for (d in evaluated.diagnostics) {
       out.push(Object(JsonObject.of([
-        new JsonField("severity", Text(d.severity == Error ? "error" : "warning")),
-        new JsonField("code", Text(d.code)),
-        new JsonField("id", Text(d.id)),
-        new JsonField("message", Text(d.message))
+        JsonField("severity", Text(d.severity == Error ? "error" : "warning")),
+        JsonField("code", Text(d.code)),
+        JsonField("id", Text(d.id)),
+        JsonField("message", Text(d.message))
       ])));
     }
     return out;
@@ -598,7 +592,7 @@ class MachineConfigurator {
   }
 
   static function dimensionFromType(specType:String, currentValue:Value):String {
-    final cursor = new TextCursor(specType);
+    final cursor = TextCursor(specType);
     if (cursor.skipText("quantity:")) return specType.slice(cursor.index()).trim();
     return switch currentValue {
       case Number(_, dim): dim;
@@ -624,7 +618,7 @@ class MachineConfigurator {
 
   static function pruneOutOfRangeJoints(session:MachineSession, evaluated:EvaluatedAssembly):Void {
     if (!hasAnyEntries(session.jointOverrides)) return;
-    final kept = new Map<String, Float>();
+    final kept = Map<String, Float>();
     for (mate in evaluated.mates) {
       if (!mate.isKinematic()) continue;
       final key = mateKey(mate);
@@ -651,20 +645,20 @@ class MachineConfigurator {
 
   static function errorJson(message:String):JsonValue {
     return Object(JsonObject.of([
-      new JsonField("ok", Bool(false)),
-      new JsonField("error", Text(message))
+      JsonField("ok", Bool(false)),
+      JsonField("error", Text(message))
     ]));
   }
 
   static function fieldErrorJson(message:String, target:String, field:String,
       ?diagnostics:Array<JsonValue>):JsonValue {
     final fields:Array<JsonField> = [
-      new JsonField("ok", Bool(false)),
-      new JsonField("error", Text(message)),
-      new JsonField("target", Text(target)),
-      new JsonField("field", Text(field))
+      JsonField("ok", Bool(false)),
+      JsonField("error", Text(message)),
+      JsonField("target", Text(target)),
+      JsonField("field", Text(field))
     ];
-    if (diagnostics != null) fields.push(new JsonField("diagnostics", List(diagnostics)));
+    if (diagnostics != null) fields.push(JsonField("diagnostics", List(diagnostics)));
     return Object(JsonObject.of(fields));
   }
 

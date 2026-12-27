@@ -16,7 +16,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed catalogue-class AC servo with spring-applied holding brake. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class BrakeServo extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.choice("power", ["400", "750"], "400"),
     P.quantity("brakeTorque", 2.5, "N m"),
@@ -26,8 +26,8 @@ class BrakeServo extends AssumedCatalogComponent {
   ];
   public function new(?v:ComponentValues) {
     super("brake-servo", "AC servo with spring-applied holding brake", "aluminium 6061", inputs(), v);
-    var resolved = P.resolve(inputs(), v);
-    motor = new AxisServoMotor("GENERIC-HV-SERVO-" + resolved.token("power") + "W");
+    final resolved = P.resolve(inputs(), v);
+    motor = AxisServoMotor("GENERIC-HV-SERVO-" + resolved.token("power") + "W");
     positive(["brakeTorque", "brakeLength", "releaseDelay", "applicationDelay"]);
     require(n("brakeTorque") >= motor.rating.ratedTorque, "holding brake below motor rated torque");
     addConnector("mountFace", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -35,11 +35,11 @@ class BrakeServo extends AssumedCatalogComponent {
     addConnector("shaftEnd", Axis, AssemblyFrames.axial(0, 0, motor.rating.shaftLength));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.brake-servo", inputs(), v -> new BrakeServo(v))
+    return recipe.get(() -> ComponentType("machinekit.motion.brake-servo", inputs(), v -> BrakeServo(v))
       .numbered(v -> 'SERVO-BRAKE-ASSUMED-${v.token("power")}W-'
       + '${Dimension.format(v.number("brakeTorque"))}NM-${Dimension.format(v.number("brakeLength"))}MM')
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
-        var req = machinekit.component.Procurement.ProcurementCodec.requirement;
+        final req = machinekit.component.Procurement.ProcurementCodec.requirement;
         return [
           req("power", "W", Float.parse(v.token("power").trim()).unwrapOr(Float.NaN)),
           req("brakeLength", "mm", null, null, v.number("brakeLength")),
@@ -52,7 +52,7 @@ class BrakeServo extends AssumedCatalogComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   /** The motor with the brake behind its body. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var body = motor.record(b, detail);
+    final body = motor.record(b, detail);
     if (body == null) throw "Brake servo lost its motor";
     return withBrake(b, body);
   }
@@ -62,7 +62,7 @@ class BrakeServo extends AssumedCatalogComponent {
     motor.massBody(b)));
 
   function withBrake(b:DocumentBuilder, body:Feature):Feature {
-    var back = -motor.rating.bodyLength;
+    final back = -motor.rating.bodyLength;
     return b.label(b.unionAll([
       body,
       b.label(b.cylinderZ(motor.rating.bodyDiameter / 2, back - n("brakeLength"), back), "Brake")
@@ -71,12 +71,12 @@ class BrakeServo extends AssumedCatalogComponent {
   }
   public final motor:ServoMotor;
   override public function axisMotor():Null<AxisMotor> {
-    var face = AxisMotor.of(motor);
-    return new AxisMotor(this, face.flange, face.shaftDiameter, face.shaftLength, depth -> face.mountingHoles(depth),
+    final face = AxisMotor.of(motor);
+    return AxisMotor(this, face.flange, face.shaftDiameter, face.shaftLength, depth -> face.mountingHoles(depth),
       face.tappedHostHoles());
   }
   override public function motorDrive():Null<MotorDrive> return motor;
-  override public function motorBrakeSpec():Null<MotorBrakeSpec> return new BrakeServoSpec(this);
+  override public function motorBrakeSpec():Null<MotorBrakeSpec> return BrakeServoSpec(this);
 }
 private class BrakeServoSpec implements MotorBrakeSpec {
   final part:BrakeServo;

@@ -35,10 +35,10 @@ typedef SuctionCupRow = {
  */
 class SuctionCup extends MachineComponent {
   public static inline final CUSTOM = "custom";
-  static final table = new machinekit.cache.Once<Catalog<SuctionCupRow>>();
+  static final table = machinekit.cache.Once<Catalog<SuctionCupRow>>();
 
   public static function catalog():Catalog<SuctionCupRow> {
-    return table.get(() -> new Catalog("suction cup",
+    return table.get(() -> Catalog("suction cup",
       row -> row.designation,
       [
         {
@@ -97,8 +97,8 @@ class SuctionCup extends MachineComponent {
 
   /** The catalogue cup `designation`. */
   public static function model(designation:String):SuctionCup {
-    var row = catalog().get(designation);
-    return new SuctionCup(row.nominalDiameterMm,
+    final row = catalog().get(designation);
+    return SuctionCup(row.nominalDiameterMm,
       row.heightMm,
       row.theoreticalForceAt60KpaN / 60000 * 1e6,
       null,
@@ -108,15 +108,13 @@ class SuctionCup extends MachineComponent {
 
   /** The catalogue row it is, or null for a custom cup. */
   public final row:Null<SuctionCupRow>;
-  public final diameter:Float;
-  public final height:Float;
   /** Measured or vendor-rated sealed area in mm²; null until specified. */
   public final effectiveAreaMm2:Null<Float>;
   /** Rated overturning moment at the chosen vacuum, in N m; null if unknown. */
   public final ratedMomentNm:Null<Float>;
 
-  public function new(diameter:Float,
-      height:Float,
+  public function new(public final diameter:Float,
+      public final height:Float,
       ?effectiveAreaMm2:Float,
       ?ratedMomentNm:Float,
       ?vacuumInterface:PortInterface,
@@ -125,7 +123,7 @@ class SuctionCup extends MachineComponent {
       || diameter <= 0 || !Math.isFinite(height) || height <= 0) {
       throw "Suction cup needs positive dimensions";
     }
-    var nominalArea = Math.PI * diameter * diameter / 4;
+    final nominalArea = Math.PI * diameter * diameter / 4;
     if (effectiveAreaMm2 != null && (!Math.isFinite(effectiveAreaMm2) || effectiveAreaMm2 <= 0 || effectiveAreaMm2
       > nominalArea + 1e-9)) {
       throw "Suction cup effective area must fit within its nominal diameter";
@@ -136,7 +134,7 @@ class SuctionCup extends MachineComponent {
     }
     var ratingId = effectiveAreaMm2 == null ? "" : '-A${Dimension.format(effectiveAreaMm2)}';
     if (ratedMomentNm != null) ratingId += '-M${Dimension.format(ratedMomentNm)}';
-    var interfaceId = switch vacuumInterface {
+    final interfaceId = switch vacuumInterface {
       case null:
         "";
       case PushIn(size):
@@ -156,12 +154,10 @@ class SuctionCup extends MachineComponent {
       "rubber",
       row == null);
     this.row = row;
-    this.diameter = diameter;
-    this.height = height;
     this.effectiveAreaMm2 = effectiveAreaMm2;
     this.ratedMomentNm = ratedMomentNm;
     if (isExactly(SuctionCup)) {
-      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
         .setToken("ratingsBasis", row == null ? "Assumed" : "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", row == null ? "" : catalog().metadata(row.designation).source)));
     }
@@ -174,25 +170,25 @@ class SuctionCup extends MachineComponent {
       iface: vacuumInterface ?? PushIn(6),
       required: true
     });
-    addFacet(new SuctionFacet(effectiveAreaMm2, ratedMomentNm, "vacuum", "contact"));
+    addFacet(SuctionFacet(effectiveAreaMm2, ratedMomentNm, "vacuum", "contact"));
     if (row != null) {
       setMaterial("nitrile rubber NBR");
       // The published mass, its centre and inertia from a solid cylinder of the envelope.
-      var radius = row.envelopeDiameterMm / 2;
-      var transverse = row.massKg * (3 * radius * radius + row.heightMm * row.heightMm) / 12;
+      final radius = row.envelopeDiameterMm / 2;
+      final transverse = row.massKg * (3 * radius * radius + row.heightMm * row.heightMm) / 12;
       declareMass(row.massKg,
-        new Vector(0, 0, row.heightMm / 2),
-        new InertiaTensor(transverse, 0, 0, transverse, 0, row.massKg * radius * radius / 2));
+        Vector(0, 0, row.heightMm / 2),
+        InertiaTensor(transverse, 0, 0, transverse, 0, row.massKg * radius * radius / 2));
     }
   }
 
   /** The cup's outside diameter: a catalogue cup's lip may exceed its nominal diameter. */
   function outside():Float return row?.envelopeDiameterMm ?? diameter;
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType(
+    return recipeTypeCache.get(() -> ComponentType(
       "machinekit.pneumatic.suction-cup",
       [
         ComponentRecipeSupport.choice("model", [CUSTOM].concat(catalog().designations().copy()), CUSTOM),
@@ -202,25 +198,25 @@ class SuctionCup extends MachineComponent {
         ComponentRecipeSupport.optionalScalar("ratedMomentNm")
       ].concat(ComponentRecipeSupport.interfaceParameters("vacuumInterface")),
       // A catalogue model's row sets every other input.
-      v -> v.token("model") != CUSTOM ? model(v.token("model")) : new SuctionCup(v.number("diameter"),
+      v -> v.token("model") != CUSTOM ? model(v.token("model")) : SuctionCup(v.number("diameter"),
         v.number("height"),
         v.optionalNumber("effectiveAreaMm2"),
         v.optionalNumber("ratedMomentNm"),
         ComponentRecipeSupport.interfaceFrom(v, "vacuumInterface")),
       true
     ).procured(v -> {
-      var model = v.token("model");
+      final model = v.token("model");
       if (model == CUSTOM) return Buy(null, null, null);
-      var row = catalog().get(model);
+      final row = catalog().get(model);
       return Buy(row.maker, row.designation, null);
     }).requiring(v -> {
       if (v.token("model") != CUSTOM) return [];
-      var terms = [
+      final terms = [
         machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null,
           v.number("diameter")),
         machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, v.number("height"))
       ];
-      var area = v.optionalNumber("effectiveAreaMm2"), moment = v.optionalNumber("ratedMomentNm");
+      final area = v.optionalNumber("effectiveAreaMm2"), moment = v.optionalNumber("ratedMomentNm");
       if (area != null) {
         terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("effectiveArea", "mm2",
           area));
@@ -238,7 +234,7 @@ class SuctionCup extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(SuctionCup) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues {
-    var values = new machinekit.component.ComponentValues().setNumber("diameter",
+    final values = machinekit.component.ComponentValues().setNumber("diameter",
       diameter).setNumber("height", height).set("effectiveAreaMm2",
       effectiveAreaMm2
       == null ? machinekit.component.ComponentValue.Unset

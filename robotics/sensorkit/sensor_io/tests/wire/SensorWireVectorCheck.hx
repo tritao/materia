@@ -11,8 +11,8 @@ import std.wire.MessagePackFrame;
 /** Generated interop check of the Haxe records against the wire vectors the C++ tests read. */
 class SensorWireVectorCheck {
   static function main():Void {
-    var expected = readVectors(Embed.text("../fixtures/sensor_wire_vectors.tsv"));
-    var packed = new PackedFrameMessage {
+    final expected = readVectors(Embed.text("../fixtures/sensor_wire_vectors.tsv"));
+    final packed = PackedFrameMessage {
       schemaVersion = 1,
       messageType = MessageType.cameraFrame,
       sensor = Int64.parseString("40"),
@@ -26,7 +26,7 @@ class SensorWireVectorCheck {
       pixelFormat = PixelFormat.rgba8,
       data = bytesFromHex("ff0000ff00ff00ff")
     };
-    var packedBytes = SensorWireCodec.encodePackedFrameMessage(packed);
+    final packedBytes = SensorWireCodec.encodePackedFrameMessage(packed);
     verify(expected, "PackedFrameMessage", MessagePackFrame.pack(packedBytes));
     SensorWireCodec.decodePackedFrameMessage(decoded(expected, "PackedFrameMessage"));
     expectRejected(expected, "PackedFrameMessage.invalid.schema_version", "PackedFrameMessage");
@@ -40,7 +40,7 @@ class SensorWireVectorCheck {
     SensorWireCodec.decodePackedFrameMessage(decoded(expected, "PackedFrameMessage.unknown_field"));
     SensorWireCodec.decodePackedFrameMessage(decoded(expected, "PackedFrameMessage.uint32_max_width"));
     expectRejected(expected, "PackedFrameMessage.invalid.width_range", "PackedFrameMessage");
-    var imu = new ImuSampleMessage {
+    final imu = ImuSampleMessage {
       schemaVersion = 1,
       messageType = MessageType.imuSample,
       sensor = Int64.parseString("61"),
@@ -51,7 +51,7 @@ class SensorWireVectorCheck {
       data =
         bytesFromHex("000000000000f03f00000000000004c00000000000000a4000000000000010c000000000000016400000000000001bc09a9999999999b93f9a9999999999c93f333333333333d33f9a9999999999d93f000000000000e03f333333333333e33f666666666666e63f9a9999999999e93fcdccccccccccec3f9a9999999999f13f333333333333f33fcdccccccccccf43f666666666666f63f000000000000f83f9a9999999999f93f333333333333fb3fcdccccccccccfc3f666666666666fe3f")
     };
-    var imuBytes = SensorWireCodec.encodeImuSampleMessage(imu);
+    final imuBytes = SensorWireCodec.encodeImuSampleMessage(imu);
     verify(expected, "ImuSampleMessage", MessagePackFrame.pack(imuBytes));
     SensorWireCodec.decodeImuSampleMessage(decoded(expected, "ImuSampleMessage"));
     expectRejected(expected, "ImuSampleMessage.invalid.schema_version", "ImuSampleMessage");
@@ -64,7 +64,7 @@ class SensorWireVectorCheck {
     expectRejected(expected, "ImuSampleMessage.invalid.duplicate_field", "ImuSampleMessage");
     expectRejected(expected, "ImuSampleMessage.invalid.missing_field", "ImuSampleMessage");
     expectRejected(expected, "ImuSampleMessage.invalid.trailing_data", "ImuSampleMessage");
-    var lidar = new LidarScanMessage {
+    final lidar = LidarScanMessage {
       schemaVersion = 1,
       messageType = MessageType.lidarScan,
       sensor = Int64.parseString("63"),
@@ -77,7 +77,7 @@ class SensorWireVectorCheck {
       returnStride = Int64.parseString("12"),
       data = bytesFromHex("000020400000403f010000000000c8420000000000000000000040410000904001000000")
     };
-    var lidarBytes = SensorWireCodec.encodeLidarScanMessage(lidar);
+    final lidarBytes = SensorWireCodec.encodeLidarScanMessage(lidar);
     verify(expected, "LidarScanMessage", MessagePackFrame.pack(lidarBytes));
     SensorWireCodec.decodeLidarScanMessage(decoded(expected, "LidarScanMessage"));
     expectRejected(expected, "LidarScanMessage.invalid.schema_version", "LidarScanMessage");
@@ -96,23 +96,23 @@ class SensorWireVectorCheck {
   }
 
   static function readVectors(vectors:String):Map<String, Bytes> {
-    var result:Map<String, Bytes> = [];
+    final result:Map<String, Bytes> = [];
     for (line in vectors.split("\n")) {
-      var text = line.trim();
+      final text = line.trim();
       if (text == "" || text.startsWith("#")) continue;
-      var pair = text.split("\t");
+      final pair = text.split("\t");
       result.set(pair[0], bytesFromHex(pair[1]));
     }
     return result;
   }
 
   static function verify(expected:Map<String, Bytes>, name:String, actual:Bytes):Void {
-    var vector = expected.get(name);
+    final vector = expected.get(name);
     if (vector == null || vector.compare(actual) != 0) throw 'Sensor wire vector differs: $name';
   }
 
   static function getVector(expected:Map<String, Bytes>, name:String):Bytes {
-    var value = expected.get(name);
+    final value = expected.get(name);
     if (value == null) throw 'Missing Sensor wire vector: $name';
     return value;
   }
@@ -122,7 +122,7 @@ class SensorWireVectorCheck {
     return MessagePackFrame.unpack(getVector(expected, name)).unwrap();
 
   static function expectRejected(expected:Map<String, Bytes>, name:String, message:String):Void {
-    var bytes = decoded(expected, name);
+    final bytes = decoded(expected, name);
     var rejected = false;
     try {
       switch (message) {
@@ -142,8 +142,8 @@ class SensorWireVectorCheck {
   }
 
   static function bytesFromHex(text:String):Bytes {
-    var raw = text.utf8Bytes();
-    var bytes = Bytes.alloc(raw.length >> 1);
+    final raw = text.utf8Bytes();
+    final bytes = Bytes.alloc(raw.length >> 1);
     for (index in 0...bytes.length) {
       bytes.set(index,
         (hexDigit(raw.get(index * 2)) << 4) | hexDigit(raw.get(index * 2 + 1)));

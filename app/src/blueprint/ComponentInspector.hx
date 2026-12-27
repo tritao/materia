@@ -13,7 +13,7 @@ import std.expression.Value;
 /** Snapshot rows. The host checks freshness and owns validation and history. */
 class ComponentInspector {
   static function settings(field:ParameterState, category:String, locked:Bool):PropertyDescriptorOptions {
-    final options = new PropertyDescriptorOptions {
+    final options = PropertyDescriptorOptions {
       recordHistory = false,
       category,
       readOnly = locked || field.formula
@@ -60,7 +60,7 @@ class ComponentInspector {
         Bool(b);
       case Text(s) if (hints.choices.length > 0):
         type = PropertyType.Enum;
-        for (choice in hints.choices) options.options.push(new PropertyOption(choice, choice));
+        for (choice in hints.choices) options.options.push(PropertyOption(choice, choice));
         Enum(s);
       case Text(s): Text(s);
       default:
@@ -82,7 +82,7 @@ class ComponentInspector {
         default: Rejected("Invalid value for " + field.spec.key);
       };
     };
-    return new PropertyDescriptor(id, label, type, () -> current, (_, _) -> {}, options);
+    return PropertyDescriptor(id, label, type, () -> current, (_, _) -> {}, options);
   }
 
   /** Presence changes independently of value equality. */
@@ -99,6 +99,6 @@ class ComponentInspector {
       case Bool(on) if (!readOnly): on == local ? Unchanged : submit(on ? field.value : null);
       default: Rejected("Cannot change this override");
     };
-    return new PropertyDescriptor(id, label, PropertyType.Bool, () -> PropertyValue.Bool(local), (_, _) -> {}, options);
+    return PropertyDescriptor(id, label, PropertyType.Bool, () -> PropertyValue.Bool(local), (_, _) -> {}, options);
   }
 }

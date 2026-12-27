@@ -8,7 +8,7 @@ abstract InstancePath(String) to String {
   public static function of(path:String):InstancePath {
     if (path == null || path == "") throw "Instance path needs a name";
     for (part in path.split("/")) segment(part);
-    return new InstancePath(path);
+    return InstancePath(path);
   }
 
   public static function segment(name:String):String {
@@ -22,8 +22,8 @@ abstract InstancePath(String) to String {
   public function segments():Array<String> return (this:String).split("/");
 
   public function parent():Null<InstancePath> {
-    var value:String = this;
-    var split = value.splitOnceLast("/");
+    final value:String = this;
+    final split = value.splitOnceLast("/");
     return split == null ? null : of(split.before);
   }
 

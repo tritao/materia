@@ -15,7 +15,7 @@ class ReplicationRelationshipTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return new AssemblyFrame(frame.x, frame.y, z,
+  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return AssemblyFrame(frame.x, frame.y, z,
     frame.qx, frame.qy, frame.qz, frame.qw);
   static function withRequirement(r:InterfaceRequirement, ?geometry:PrecisionGeometry, ?route:InterfaceRoute,
       ?allowanceMm:Float, ?permittedFinishes:Array<InterfaceFinish>):InterfaceRequirement return {
@@ -93,7 +93,8 @@ class ReplicationRelationshipTests {
     inspectionReference: null
   };
   public static function run():Void {
-    var a = requirement("a", 0), b = requirement("b", 50);
+    var a = requirement("a", 0);
+    var b = requirement("b", 50);
     var r:InterfaceRelationship = {
       id: "pair",
       kind: Coplanar,
@@ -106,7 +107,7 @@ class ReplicationRelationshipTests {
       }
     };
     var context:CastingInterfaceContext = {
-      foundationJoints: new Array<materia.casting.FoundationJointSources.FoundationJointOccurrence>(),
+      foundationJoints: Array<materia.casting.FoundationJointSources.FoundationJointOccurrence>(),
       jointSources: materia.casting.FoundationJointSources.FoundationJointSourceCodec.empty(),
       bodyMember: "casting",
       inserts: [],
@@ -151,13 +152,13 @@ class ReplicationRelationshipTests {
       withMaster(j.masters[1], null, F.fromRotationMatrix(50, 0, 10, [1, 0, 0, 0, -1, 0, 0, 0, -1]))
     ]);
     check(evaluate().status == ToolingCheckStatus.Pass, "unsigned plane separation permits reversed surface normals");
-    var original = ToolingCodec.canonical(evaluate());
+    final original = ToolingCodec.canonical(evaluate());
     r.members.reverse();
     j.masters.reverse();
     context.sources.reverse();
     check(ToolingCodec.canonical(evaluate()) == original,
       "relationship results and affected IDs are order independent");
-    var common = F.compose(F.translation(100, -30, 70), F.turnY(0.4));
+    final common = F.compose(F.translation(100, -30, 70), F.turnY(0.4));
     j = withJig(j, common);
     check(evaluate().status == ToolingCheckStatus.Pass,
       "pairwise nominal relation is invariant under a common rigid transform");
@@ -197,7 +198,7 @@ class ReplicationRelationshipTests {
     r = withRelationship(r, Parallel, [ComponentInterface("casting", "a"), MachineAxis("C")]);
     context = withContext(context, [
       Precision("casting", a, F.identity()),
-      Axis("C", F.turnY(Math.PI / 2), new AssemblyVector(0, 0, 1))
+      Axis("C", F.turnY(Math.PI / 2), AssemblyVector(0, 0, 1))
     ]);
     j = withJig(j, null, [
       j.masters[0],
@@ -211,7 +212,7 @@ class ReplicationRelationshipTests {
     a = withRequirement(a, Plane(F.identity()), InterfaceRoute.Replicated, 1, [InterfaceFinish.JigMaster]);
     context = withContext(context, [
       Precision("casting", a, F.identity()),
-      Axis("C", F.identity(), new AssemblyVector(0, 0, 1))
+      Axis("C", F.identity(), AssemblyVector(0, 0, 1))
     ]);
     r = withRelationship(r, Perpendicular);
     check(evaluate().status == ToolingCheckStatus.Pass,

@@ -14,18 +14,15 @@ import std.fs.Path;
 class DesignProject implements Observable {
   public final path:String;
   public final name:String;
-  public private(set) var links:Array<ProjectLink>;
   final directory:Path;
-  public private(set) var rootId:String;
   @:unobservable var source:String;
 
-  function new(file:Path, files:ProjectFiles, rootId:String, links:Array<ProjectLink>) {
+  function new(file:Path, files:ProjectFiles, public private(set) var rootId:String,
+      public private(set) var links:Array<ProjectLink>) {
     path = file.toString();
-    directory = file.parent() ?? throw new Exception("Missing project directory");
+    directory = file.parent() ?? throw Exception("Missing project directory");
     name = files.model.name;
     source = files.source;
-    this.rootId = rootId;
-    this.links = links;
   }
 
   /** A generator must continue through the caller's normal execution approval path. */
@@ -38,8 +35,8 @@ class DesignProject implements Observable {
     return switch files.model.content {
       case Generator(_): null;
       case Documents(root, links):
-        final project = new DesignProject(absolute, files, root.id, links);
-        final item = files.byId(root.id) ?? throw new Exception("Missing project root");
+        final project = DesignProject(absolute, files, root.id, links);
+        final item = files.byId(root.id) ?? throw Exception("Missing project root");
         {
           project: project, item: item
         };
@@ -54,7 +51,7 @@ class DesignProject implements Observable {
   }
 
   public static function create(destination:Path, start:ProjectStart):DesignSelection {
-    final parent = destination.parent() ?? throw new Exception("Choose a project folder");
+    final parent = destination.parent() ?? throw Exception("Choose a project folder");
     final folder = FileAccess.canonical(parent);
     final name = destination.name();
     final suffix = ".project.hxon";
@@ -64,13 +61,13 @@ class DesignProject implements Observable {
       case Existing(design):
         final file = FileAccess.canonical(design);
         final source = relativeTo(folder, file)
-          ?? throw new Exception("Save the project in the design folder or one of its parent folders.");
+          ?? throw Exception("Save the project in the design folder or one of its parent folders.");
         files(ProjectFiles.create(path, title, designName(file), source), 'Could not create $path');
       case Template(kind):
         files(ProjectFiles.create(path, title, title, title + extension(kind), template(kind)),
           'Could not create $path');
     };
-    return selection(path, files) ?? throw new Exception("Expected a design project");
+    return selection(path, files) ?? throw Exception("Expected a design project");
   }
 
   public static function extension(kind:DocumentKind):String {
@@ -83,13 +80,13 @@ class DesignProject implements Observable {
 
   static function files(result:std.Result<ProjectFiles, String>, failure:String):ProjectFiles return switch result {
     case Ok(files): files;
-    case Err(reason): throw new Exception('$failure: $reason');
+    case Err(reason): throw Exception('$failure: $reason');
   };
 
   /** The source of the building template `name`. */
   internal static function buildingTemplate(name:String):String return switch archkit.Authoring.template(name) {
     case Ok(plan): plan.binding.document.source;
-    case Err(reason): throw new Exception('Could not make the "$name" building: $reason');
+    case Err(reason): throw Exception('Could not make the "$name" building: $reason');
   };
 
   static function template(kind:DocumentKind):String {
@@ -120,12 +117,12 @@ class DesignProject implements Observable {
         source = edited.source;
         rootId = root.id;
         links = updated;
-      case Generator(_): throw new Exception("Expected a design project");
+      case Generator(_): throw Exception("Expected a design project");
     }
     return switch change {
       case CreateLink(_, file, _):
         final item = edited.documents.find(candidate -> candidate.link.source == file)
-          ?? throw new Exception("Missing created design");
+          ?? throw Exception("Missing created design");
         {
           project: this, item: item
         };
@@ -148,7 +145,7 @@ class DesignProject implements Observable {
   public function read(id:String, ?revision:std.document.Document):DesignSelection {
     return {project: this, item: switch ProjectFiles.reopen(Path.of(path), source, id, revision) {
       case Ok(found): found;
-      case Err(reason): throw new Exception('Could not reopen "$id" of $path: $reason');
+      case Err(reason): throw Exception('Could not reopen "$id" of $path: $reason');
     }
     };
   }

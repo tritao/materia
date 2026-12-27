@@ -8,10 +8,10 @@ import materia.assembly.AssemblyFrames as F;
 class FoundationIntegrity {
   /** Every foundation member declares functional ownership, including subsequently added members. */
   public static function checkGroups(foundation:MineralFoundation):Diagnostics {
-    var out = new Diagnostics();
-    var groups = foundation.functionalGroups();
+    final out = Diagnostics();
+    final groups = foundation.functionalGroups();
     for (member in foundation.components()) {
-      var path = groups.get(member.id);
+      final path = groups.get(member.id);
       if (path == null || path == "" || path.split("/").contains("Ungrouped"))
         out.error("foundation.ungrouped", member.id, 'Foundation member "${member.id}" has no purpose group');
     }
@@ -20,24 +20,26 @@ class FoundationIntegrity {
 
   public static function check(foundation:MineralFoundation,
       ?measured:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>):Diagnostics {
-    var out = checkGroups(foundation),
-      poses = measured ?? foundation.solvedPoses(),
-      bodyPose = poses.get("casting");
+    final out = checkGroups(foundation);
+    final poses = measured ?? foundation.solvedPoses();
+    final bodyPose = poses.get("casting");
     if (bodyPose == null) throw "missing casting pose";
     for (row in foundation.insertLocations()) {
-      var actual = poses.get(row.id), expected = F.compose(bodyPose, row.pose);
+      final actual = poses.get(row.id);
+      final expected = F.compose(bodyPose, row.pose);
       if (actual == null) throw "missing insert pose";
-      var part = foundation.components().filter(m -> m.id == row.id)[0].component;
-      var insert = part as? CastInsert ?? throw new Exception('Expected CastInsert for "${row.id}"');
-      var tolerance = insert.parameterNumber("positionTolerance");
-      var distance = Math.sqrt(Math.pow(actual.x - expected.x, 2) + Math.pow(actual.y - expected.y,
+      final part = foundation.components().filter(m -> m.id == row.id)[0].component;
+      final insert = part as? CastInsert ?? throw Exception('Expected CastInsert for "${row.id}"');
+      final tolerance = insert.parameterNumber("positionTolerance");
+      final distance = Math.sqrt(Math.pow(actual.x - expected.x, 2) + Math.pow(actual.y - expected.y,
         2) + Math.pow(actual.z - expected.z,
         2));
-      var normal = F.transformVector(actual, 0, 0, 1), nominal = F.transformVector(expected, 0, 0, 1);
-      var tilt = Math.sqrt(Math.pow(normal.x - nominal.x, 2) + Math.pow(normal.y - nominal.y,
+      final normal = F.transformVector(actual, 0, 0, 1);
+      final nominal = F.transformVector(expected, 0, 0, 1);
+      final tilt = Math.sqrt(Math.pow(normal.x - nominal.x, 2) + Math.pow(normal.y - nominal.y,
         2) + Math.pow(normal.z - nominal.z,
         2));
-      var faceSpan = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(row.part.bodySpec()) {
+      final faceSpan = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(row.part.bodySpec()) {
         case Box(width, depth, _):
           Math.max(width, depth);
         case Cylinder(diameter, _):
@@ -56,9 +58,9 @@ class FoundationIntegrity {
   public static function checkMounts(assembly:MachineAssembly,
       mounts:Array<{name:String, parent:String}>,
       ?jointIds:Map<String, String>):Diagnostics {
-    var out = new Diagnostics(), members = assembly.components(), joints = assembly.definition().joints;
+    final out = Diagnostics(), members = assembly.components(), joints = assembly.definition().joints;
     for (m in mounts) {
-      var found = members.filter(p -> p.id == m.parent),
+      final found = members.filter(p -> p.id == m.parent),
         connections = jointIds == null ? [] : joints.filter(j -> j.id == jointIds.get(m.name));
       if (found.length != 1 || !((found[0].component) is CastInsert)
         || (jointIds != null && (connections.length != 1 || connections[0].parent != m.parent))) {
@@ -68,7 +70,7 @@ class FoundationIntegrity {
       }
     }
     for (joint in joints) {
-      var parents = members.filter(part -> part.id == joint.parent),
+      final parents = members.filter(part -> part.id == joint.parent),
         children = members.filter(part -> part.id == joint.child);
       if (parents.length == 1 && children.length == 1 && ((parents[0].component) is MineralCasting)
         && (((children[0].component) is machinekit.motion.LinearRail)

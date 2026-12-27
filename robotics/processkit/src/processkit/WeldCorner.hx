@@ -52,7 +52,8 @@ class WeldCorner {
       || !(limits.angularAcceleration > 0.0)) {
       throw "A corner turn needs a wrist speed and acceleration";
     }
-    var speed = HEADROOM * limits.angularSpeed, acceleration = HEADROOM * limits.angularAcceleration;
+    final speed = HEADROOM * limits.angularSpeed;
+    final acceleration = HEADROOM * limits.angularAcceleration;
     return angle
       >= speed * speed / acceleration ? angle / speed + speed / acceleration : 2.0 * Math.sqrt(angle / acceleration);
   }
@@ -73,10 +74,11 @@ class WeldCorner {
 
   /** Roll about `to`'s wire that carries `from` to the new wire by its shortest swing, without extra wrist twist. */
   public static function continuationRoll(from:Quat, to:Quat):Float {
-    var z = new Vec3(0.0, 0.0, 1.0);
-    var wireFrom = from.rotate(z), wireTo = to.rotate(z);
-    var aligned = arc(wireFrom, wireTo).multiply(from);
-    var residual = to.conjugate().multiply(aligned);
+    final z = Vec3(0.0, 0.0, 1.0);
+    final wireFrom = from.rotate(z);
+    final wireTo = to.rotate(z);
+    final aligned = arc(wireFrom, wireTo).multiply(from);
+    final residual = to.conjugate().multiply(aligned);
     var roll = 2.0 * Math.atan2(residual.z, residual.w);
     while (roll > Math.PI) roll -= 2.0 * Math.PI;
     while (roll <= -Math.PI) roll += 2.0 * Math.PI;
@@ -97,48 +99,52 @@ class WeldCorner {
    */
   public static function orientationAt(from:Quat, to:Quat, t:Float, ?travelA:Vec3, ?travelB:Vec3, style:Int = 0):Quat {
     if (style == ROTATION) return from.slerp(to, t);
-    var z = new Vec3(0.0, 0.0, 1.0);
-    var w1 = from.rotate(z), w2 = to.rotate(z);
+    final z = Vec3(0.0, 0.0, 1.0);
+    final w1 = from.rotate(z);
+    final w2 = to.rotate(z);
     var wireAt = greatCircle(w1, w2, t);
     if (style == AROUND && travelA != null && travelB != null) {
-      var corner = travelA.cross(travelB);
+      final corner = travelA.cross(travelB);
       if (corner.norm() > 1e-6) {
-        var k = corner.normalized();
-        var a1 = w1.dot(k), a2 = w2.dot(k);
-        var p1 = w1.sub(k.scale(a1)), p2 = w2.sub(k.scale(a2));
+        final k = corner.normalized();
+        final a1 = w1.dot(k);
+        final a2 = w2.dot(k);
+        final p1 = w1.sub(k.scale(a1));
+        final p2 = w2.sub(k.scale(a2));
         if (p1.norm() > 1e-6 && p2.norm() > 1e-6) {
-          var u1 = p1.normalized(), u2 = p2.normalized();
-          var azimuth = Math.atan2(k.dot(u1.cross(u2)), u1.dot(u2));
-          var a = a1 + (a2 - a1) * t;
+          final u1 = p1.normalized();
+          final u2 = p2.normalized();
+          final azimuth = Math.atan2(k.dot(u1.cross(u2)), u1.dot(u2));
+          final a = a1 + (a2 - a1) * t;
           wireAt = k.scale(a).add(Quat.fromAxisAngle(k, azimuth * t).rotate(u1).scale(Math.sqrt(Math.max(0.0,
             1.0 - a * a))));
         }
       }
     }
-    var swing = arc(w1, wireAt).multiply(from);
-    var full = arc(w1, w2).multiply(from);
+    final swing = arc(w1, wireAt).multiply(from);
+    final full = arc(w1, w2).multiply(from);
     return Quat.fromAxisAngle(wireAt, twistOf(full, to, w2) * t).multiply(swing);
   }
 
   /** The point a fraction `t` of the shortest arc from `a` to `b` (unit vectors). */
   static function greatCircle(a:Vec3, b:Vec3, t:Float):Vec3 {
-    var cosine = a.dot(b);
-    var sine = a.cross(b).norm();
+    final cosine = a.dot(b);
+    final sine = a.cross(b).norm();
     if (sine < 1e-9) return a;
     return Quat.fromAxisAngle(a.cross(b).scale(1.0 / sine), Math.atan2(sine, cosine) * t).rotate(a);
   }
 
   /** The shortest rotation taking the unit vector `a` to `b`. */
   static function arc(a:Vec3, b:Vec3):Quat {
-    var axis = a.cross(b);
-    var sine = axis.norm();
+    final axis = a.cross(b);
+    final sine = axis.norm();
     if (sine < 1e-9) return Quat.identity();
     return Quat.fromAxisAngle(axis.scale(1.0 / sine), Math.atan2(sine, a.dot(b)));
   }
 
   /** The roll about `wire` that takes `reached`, whose wire is `wire`, to `to`, in (-pi, pi]. */
   static function twistOf(reached:Quat, to:Quat, wire:Vec3):Float {
-    var residual = to.multiply(reached.conjugate());
+    final residual = to.multiply(reached.conjugate());
     var twist = 2.0 * Math.atan2(residual.x * wire.x + residual.y * wire.y + residual.z * wire.z, residual.w);
     while (twist > Math.PI) twist -= 2.0 * Math.PI;
     while (twist <= -Math.PI) twist += 2.0 * Math.PI;

@@ -36,7 +36,7 @@ class ScrewSupportUnit extends MachineComponent {
   public final bearing:String;
 
   public static function model(model:String,
-      drawing:String = NOMINAL):ScrewSupportUnit return new ScrewSupportUnit(model,
+      drawing:String = NOMINAL):ScrewSupportUnit return ScrewSupportUnit(model,
     drawing);
 
   public static function bk12():ScrewSupportUnit return model("BK12");
@@ -48,7 +48,7 @@ class ScrewSupportUnit extends MachineComponent {
    * SFU32 on BK25/BF25.
    */
   public static function forScrew(screwDiameter:Float, fixed:Bool, drawing:String = NOMINAL):ScrewSupportUnit {
-    var size = switch Math.round(screwDiameter) {
+    final size = switch Math.round(screwDiameter) {
       case 12:
         "10";
       case 16:
@@ -71,7 +71,7 @@ class ScrewSupportUnit extends MachineComponent {
     != null) source.maker.toLowerCase()]);
 
   function new(model:String, drawing:String) {
-    var s = ScrewSupportCatalog.get(model);
+    final s = ScrewSupportCatalog.get(model);
     if (!drawings(model).contains(drawing)) throw 'No "$drawing" drawing of screw support $model';
     fixed = model.startsWith("BK") || model.startsWith("FK");
     super(model,
@@ -86,13 +86,13 @@ class ScrewSupportUnit extends MachineComponent {
     length = s.length;
     bearing = s.bearing;
     if (s.sources.length > 0) {
-      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", s.sources[0].reference)));
     }
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaft", Axis, AssemblyFrames.axial(0, 0, 0));
-    var vallder = sourceOf("Vallder");
+    final vallder = sourceOf("Vallder");
     if (vallder != null && vallder.cadSha256 != null) {
       for (datum in VallderSupportSeats.datums(model, vallder.cadSha256)) {
         addConnector(datum.name,
@@ -114,13 +114,16 @@ class ScrewSupportUnit extends MachineComponent {
         Mount,
         s.base ? AssemblyFrames.alongY(p.x, -s.shaftHeight, p.z, 0, 1, 0) : AssemblyFrames.axial(p.x, p.y, s.height));
     }
-    var weighed = [for (source in s.sources) if (source.massKg != null) source];
+    final weighed = [for (source in s.sources) if (source.massKg != null) source];
     if (weighed.length > 0) {
-      var box = envelopeBox(), kg:Float = weighed[0].massKg ?? 0;
-      var dx = box.max.x - box.min.x, dy = box.max.y - box.min.y, dz = box.max.z - box.min.z;
+      final box = envelopeBox();
+      final kg:Float = weighed[0].massKg ?? 0;
+      final dx = box.max.x - box.min.x;
+      final dy = box.max.y - box.min.y;
+      final dz = box.max.z - box.min.z;
       declareMass(kg,
-        new Vector((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2),
-        new InertiaTensor(kg * (dy * dy + dz * dz) / 12,
+        Vector((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2),
+        InertiaTensor(kg * (dy * dy + dz * dz) / 12,
         0,
         0,
         kg * (dx * dx + dz * dz) / 12,
@@ -167,7 +170,7 @@ class ScrewSupportUnit extends MachineComponent {
 
   /** Height of the bolt counterbore seats above the base: measured on the drawn maker's CAD where reviewed. */
   public function boltSeatY():Float {
-    var drawn = drawingSource();
+    final drawn = drawingSource();
     if (drawn.boltSeat != null) return drawn.boltSeat;
     for (source in spec.sources) {
       if (source.boltSeat != null) return source.boltSeat;
@@ -177,7 +180,7 @@ class ScrewSupportUnit extends MachineComponent {
 
   /** Where a DIN 471 retaining ring holds the bearing on the journal (support frame z), where reviewed. */
   public function ringSeatZ():Null<Float> {
-    var drawn = drawingSource();
+    final drawn = drawingSource();
     if (drawn.ringSeatZ != null) return drawn.ringSeatZ;
     for (source in spec.sources) {
       if (source.ringSeatZ != null) return source.ringSeatZ;
@@ -187,17 +190,17 @@ class ScrewSupportUnit extends MachineComponent {
 
   /** Bolt axes: on the foot (x across, z along) or round the flange's pitch circle. */
   public function mountingPositions():Array<Vector> {
-    var s = spec;
+    final s = spec;
     if (s.base) {
       return [for (x in [-s.pitch / 2, s.pitch / 2]) for (z in (s.longitudinalPitch == 0 ? [0.0] : [
         -s.longitudinalPitch / 2,
         s.longitudinalPitch / 2
-      ])) new Vector(x,
+      ])) Vector(x,
         0,
         z)];
     }
-    var offset = s.pitch / Math.sqrt(8);
-    return [for (x in [-offset, offset]) for (y in [-offset, offset]) new Vector(x, y, 0)];
+    final offset = s.pitch / Math.sqrt(8);
+    return [for (x in [-offset, offset]) for (y in [-offset, offset]) Vector(x, y, 0)];
   }
 
   /** Assumed catalogue-typical axial rigidity of the preloaded fixed pair, N/mm; floating supports carry no axial load. */
@@ -206,8 +209,8 @@ class ScrewSupportUnit extends MachineComponent {
   /** The seat a footed support's bolts tap into: its base plane, a shaft height below the support's axis. */
   override public function mountingFace():Null<machinekit.component.MountingFace> {
     if (!spec.base) return null;
-    var size = screwSize;
-    var diameter = size == null
+    final size = screwSize;
+    final diameter = size == null
       ? drawingSource().holeDiameter : machinekit.standard.SocketHeadCapScrew.catalog().get(size).clearanceMedium;
     return machinekit.component.MountingFace.tappedFoot([for (p in mountingPositions()) {
       x: p.x,
@@ -238,9 +241,9 @@ class ScrewSupportUnit extends MachineComponent {
    */
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
     if (!spec.base || !footBolted) return [];
-    var hole = drawingSource().holeDiameter;
-    var size = screwSize;
-    var screw = size == null ? machinekit.standard.SocketHeadCapScrew.takenByHole(hole)
+    final hole = drawingSource().holeDiameter;
+    final size = screwSize;
+    final screw = size == null ? machinekit.standard.SocketHeadCapScrew.takenByHole(hole)
       : machinekit.standard.SocketHeadCapScrew.catalog().get(size);
     if (screw == null) throw 'No catalogue screw passes the ${hole} mm foot holes of $designation';
     return [machinekit.component.BoltedFace.clamped(
@@ -271,13 +274,13 @@ class ScrewSupportUnit extends MachineComponent {
    */
   override public function pinnedFaces():Array<machinekit.component.BoltedFace.PinnedFace> {
     if (!spec.base || !footBolted || !footPinned) return [];
-    var holes = [for (p in SupportedScrewDrive.dowelPoints([for (p in mountingPositions()) {x: p.x, y: 0.0, z: p.z}],
+    final holes = [for (p in SupportedScrewDrive.dowelPoints([for (p in mountingPositions()) {x: p.x, y: 0.0, z: p.z}],
       SupportedScrewDrive.footDowelInset(drawingSource().holeDiameter, footSpacer))) {
         x: p.x,
         y: -p.z
       }];
     if (holes.length == 0) return [];
-    return [new machinekit.component.BoltedFace.PinnedFace("foot-pins", machinekit.component.BoltedFace.frameOf({
+    return [machinekit.component.BoltedFace.PinnedFace("foot-pins", machinekit.component.BoltedFace.frameOf({
       x: 0,
       y: -spec.shaftHeight - footSpacer,
       z: 0
@@ -299,20 +302,24 @@ class ScrewSupportUnit extends MachineComponent {
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     if (detail == Envelope) {
       if (drawing == NOMINAL) {
-        var e = envelopeBox();
+        final e = envelopeBox();
         return b.label(b.boxBetween(e.min.x, e.max.x, e.min.y, e.max.y, e.min.z, e.max.z), "Envelope");
       }
-      var preview = geometry(Preview);
+      final preview = geometry(Preview);
       defer preview.close();
-      var bounds = preview.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
-      var feature = b.label(b.boxBetween(lo.get_x(), hi.get_x(), lo.get_y(), hi.get_y(), lo.get_z(), hi.get_z()),
+      final bounds = preview.shape.bounds();
+      final lo = bounds.get_min();
+      final hi = bounds.get_max();
+      final feature = b.label(b.boxBetween(lo.get_x(), hi.get_x(), lo.get_y(), hi.get_y(), lo.get_z(), hi.get_z()),
         "Envelope");
       return feature;
     }
     if (drawing == NOMINAL) return spec.base ? footDrawing(b) : flangeDrawing(b);
-    var source = drawingSource(), pose = source.cadPose, sha = source.cadSha256;
+    final source = drawingSource();
+    final pose = source.cadPose;
+    final sha = source.cadSha256;
     if (pose == null || sha == null) throw '${spec.model} from ${source.maker} has no pinned model';
-    var model = b.label(b.pinnedAsset(source.cadLibrary == "hzmotion" ? "hzmotion" : "vallder", sha,
+    final model = b.label(b.pinnedAsset(source.cadLibrary == "hzmotion" ? "hzmotion" : "vallder", sha,
       source.unitSolids ?? 0), "Maker's model");
     return b.label(b.placeFrame(model, pose), "In the support frame");
   }
@@ -322,13 +329,13 @@ class ScrewSupportUnit extends MachineComponent {
 
   /** The table's envelope: the foot block, or the square flange and the boss behind it. */
   function envelopeBox():{min:Vector, max:Vector} {
-    var s = spec;
+    final s = spec;
     return s.base ? {
-      min: new Vector(-s.width / 2, -s.shaftHeight, -s.length / 2), max: new Vector(s.width / 2,
+      min: Vector(-s.width / 2, -s.shaftHeight, -s.length / 2), max: Vector(s.width / 2,
         s.height - s.shaftHeight,
         s.length / 2)
     }
-      : {min: new Vector(-s.width / 2, -s.width / 2, 0), max: new Vector(s.width / 2, s.width / 2, s.length)};
+      : {min: Vector(-s.width / 2, -s.width / 2, 0), max: Vector(s.width / 2, s.width / 2, s.length)};
   }
 
   /**
@@ -336,24 +343,24 @@ class ScrewSupportUnit extends MachineComponent {
    * the bore, and counterbored bolts down through the foot.
    */
   function footDrawing(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
-    var s = spec,
-      foot = -s.shaftHeight + s.shaftHeight * 0.55,
-      upper = s.width * 0.58 / 2,
-      top = s.height - s.shaftHeight,
-      c = upper * 0.24;
-    var half = s.width / 2;
-    var body = b.label(new cadkit.parametric.recording.Outline(-half, -s.shaftHeight).to("base", half, -s.shaftHeight)
+    final s = spec;
+    final foot = -s.shaftHeight + s.shaftHeight * 0.55;
+    final upper = s.width * 0.58 / 2;
+    final top = s.height - s.shaftHeight;
+    final c = upper * 0.24;
+    final half = s.width / 2;
+    final body = b.label(cadkit.parametric.recording.Outline(-half, -s.shaftHeight).to("base", half, -s.shaftHeight)
       .to("foot-right", half, foot).to("ledge-right", upper, foot).to("housing-right", upper,
       top - c).to("chamfer-right", upper - c, top)
       .to("top", -upper + c, top).to("chamfer-left", -upper, top - c).to("housing-left", -upper, foot).to("ledge-left",
       -half, foot)
-      .close("foot-left").extruded(b, new cadkit.modeling.Plane(new Vector(0, 0, -s.length / 2), Vector.X(),
+      .close("foot-left").extruded(b, cadkit.modeling.Plane(Vector(0, 0, -s.length / 2), Vector.X(),
       Vector.Z()), s.length), "Foot and housing");
-    var tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), s.bore / 2,
+    final tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(Vector(0, 0, 0), Vector.Z(), s.bore / 2,
       -s.length / 2 - 0.1, s.length / 2 + 0.1)];
-    var labels = ["bore"];
+    final labels = ["bore"];
     for (k => p in mountingPositions()) {
-      var at = new Vector(p.x, 0, p.z);
+      final at = Vector(p.x, 0, p.z);
       tools.push(b.cylinderAlong(at, Vector.Y(), s.sources[0].holeDiameter / 2, -s.shaftHeight - 0.1, foot + 0.1));
       labels.push('bolt ${k + 1}');
       tools.push(b.cylinderAlong(at, Vector.Y(), Math.min(s.counterbore, s.length * 0.45) / 2,
@@ -365,33 +372,34 @@ class ScrewSupportUnit extends MachineComponent {
 
   /** A flange support: the square flange with chamfered corners and its bolt holes, a round boss behind, the bore. */
   function flangeDrawing(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
-    var s = spec,
-      half = s.width / 2,
-      c = half * 0.25,
-      boss = Math.min(s.width * 0.8, s.pitch - s.sources[0].holeDiameter) / 2;
-    var flange = b.label(new cadkit.parametric.recording.Outline(-half + c, -half).to("south", half - c,
+    final s = spec;
+    final half = s.width / 2;
+    final c = half * 0.25;
+    final boss = Math.min(s.width * 0.8, s.pitch - s.sources[0].holeDiameter) / 2;
+    final flange = b.label(cadkit.parametric.recording.Outline(-half + c, -half).to("south", half - c,
       -half).to("south-east", half, -half + c)
       .to("east", half, half - c).to("north-east", half - c, half).to("north", -half + c, half).to("north-west", -half,
       half - c)
       .to("west", -half, -half + c).close("south-west").extruded(b,
-      new cadkit.modeling.Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()), s.height),
+      cadkit.modeling.Plane(Vector(0, 0, 0), Vector.X(), Vector.Z()), s.height),
       "Flange");
-    var up = Vector.Z(), axis = new Vector(0, 0, 0);
-    var body = b.label(b.unionAll([flange, b.label(b.cylinderAlong(axis, up, boss, 0, s.length), "Boss")]),
+    final up = Vector.Z();
+    final axis = Vector(0, 0, 0);
+    final body = b.label(b.unionAll([flange, b.label(b.cylinderAlong(axis, up, boss, 0, s.length), "Boss")]),
       "Flange and boss");
-    var tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(axis, up, s.bore / 2, -0.1, s.length + 0.1)];
-    var labels = ["bore"];
+    final tools:Array<cadkit.parametric.Feature> = [b.cylinderAlong(axis, up, s.bore / 2, -0.1, s.length + 0.1)];
+    final labels = ["bore"];
     for (k => p in mountingPositions()) {
-      tools.push(b.cylinderAlong(new Vector(p.x, p.y, 0), up, s.sources[0].holeDiameter / 2, -0.1, s.height + 0.1));
+      tools.push(b.cylinderAlong(Vector(p.x, p.y, 0), up, s.sources[0].holeDiameter / 2, -0.1, s.height + 0.1));
       labels.push('bolt ${k + 1}');
     }
     return b.label(b.cutAll(body, tools, labels), "Bore and bolts");
   }
 
-  static final supportRecipe = new machinekit.cache.Once<ComponentType>();
+  static final supportRecipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return supportRecipe.get(() -> new ComponentType("machinekit.motion.screw-support-unit",
+    return supportRecipe.get(() -> ComponentType("machinekit.motion.screw-support-unit",
       [
         ComponentRecipeSupport.choice("model", ScrewSupportCatalog.models(), "BK12"),
         ComponentRecipeSupport.choice("geometry", [NOMINAL, "vallder", "hzmotion"], NOMINAL),
@@ -401,12 +409,12 @@ class ScrewSupportUnit extends MachineComponent {
         ComponentRecipeSupport.text("screwSize", "auto")
       ],
       v -> {
-        var support = new ScrewSupportUnit(v.token("model"), v.token("geometry")) {
+        final support = ScrewSupportUnit(v.token("model"), v.token("geometry")) {
           footPinned = v.boolean("footPinned"),
           footSpacer = v.number("footSpacer"),
           footBolted = v.boolean("footBolted")
         };
-        var size = v.token("screwSize");
+        final size = v.token("screwSize");
         support.screwSize = size == "auto" ? null : size;
         return support;
       },
@@ -417,7 +425,7 @@ class ScrewSupportUnit extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setToken("model",
+  override public function values():ComponentValues return ComponentValues().setToken("model",
     spec.model).setToken("geometry",
     drawing).setToken("material",
     materialSpec()).setBoolean("footPinned", footPinned).setNumber("footSpacer", footSpacer).setBoolean("footBolted",

@@ -90,14 +90,14 @@ class WeldingRecipe {
       > 0)) {
       throw "A recipe needs the wire: its diameter, deposition efficiency and the feeder's top speed";
     }
-    var speed = Math.min(16.0, Math.max(3.0, 1.5 * leg + 0.5));
+    final speed = Math.min(16.0, Math.max(3.0, 1.5 * leg + 0.5));
     if (speed > wire.maxSpeedMPerMin)
       throw 'A ${leg} mm fillet needs ${speed} m/min of wire, past the feeder\'s top speed of ${wire.maxSpeedMPerMin} m/min';
-    var voltage = Math.fround((15.0 + 1.1 * speed) * 2) / 2;
-    var wireArea = Math.PI * wire.diameterMm * wire.diameterMm / 4.0;
-    var feed = speed * 1000.0 / 60.0;
-    var area = leg * leg / 2.0;
-    return new WeldingRecipe(speed,
+    final voltage = Math.fround((15.0 + 1.1 * speed) * 2) / 2;
+    final wireArea = Math.PI * wire.diameterMm * wire.diameterMm / 4.0;
+    final feed = speed * 1000.0 / 60.0;
+    final area = leg * leg / 2.0;
+    return WeldingRecipe(speed,
       voltage,
       feed * wireArea * wire.depositionEfficiency / area,
       leg,
@@ -111,19 +111,19 @@ class WeldingRecipe {
   public static function passes(leg:Float, wire:RecipeWire, interpassDwell:Float = 0):Array<WeldingPassRecipe> {
     if (!(leg >= 2 && leg <= MAX_LEG)) throw 'A fillet recipe covers legs of 2 to $MAX_LEG mm, not $leg';
     if (!(interpassDwell >= 0 && interpassDwell <= 10)) throw "Interpass dwell must be between 0 and 10 seconds";
-    var fractions = leg <= 8 ? [1.0] : [0.25, 0.375, 0.375];
-    var result:Array<WeldingPassRecipe> = [];
+    final fractions = leg <= 8 ? [1.0] : [0.25, 0.375, 0.375];
+    final result:Array<WeldingPassRecipe> = [];
     var deposited = 0.0;
     for (index in 0...fractions.length) {
-      var passLeg = leg * Math.sqrt(fractions[index]);
-      var recipe = fillet(passLeg, wire);
-      var basePass = singlePass(recipe);
-      var previousLeg = leg * Math.sqrt(deposited);
+      final passLeg = leg * Math.sqrt(fractions[index]);
+      final recipe = fillet(passLeg, wire);
+      final basePass = singlePass(recipe);
+      final previousLeg = leg * Math.sqrt(deposited);
       // A fillet's exposed face joins the two leg endpoints. Shift toward alternate faces on fill and cap.
-      var name = fractions.length == 1 ? "single" : ["root", "fill", "cap"][index];
-      var faceA = index > 0 ? previousLeg * (index == 1 ? 0.65 : 0.35) : basePass.faceA;
-      var faceB = index > 0 ? previousLeg - faceA : basePass.faceB;
-      var dwell = index > 0 ? interpassDwell : basePass.interpassDwell;
+      final name = fractions.length == 1 ? "single" : ["root", "fill", "cap"][index];
+      final faceA = index > 0 ? previousLeg * (index == 1 ? 0.65 : 0.35) : basePass.faceA;
+      final faceB = index > 0 ? previousLeg - faceA : basePass.faceB;
+      final dwell = index > 0 ? interpassDwell : basePass.interpassDwell;
       result.push({
         name: name,
         recipe: basePass.recipe,
@@ -140,8 +140,8 @@ class WeldingRecipe {
   }
 
   static function singlePass(recipe:WeldingRecipe):WeldingPassRecipe {
-    var leg = recipe.legSize;
-    var woven = leg > 6;
+    final leg = recipe.legSize;
+    final woven = leg > 6;
     return {
       name: "single",
       recipe: recipe,
@@ -155,8 +155,8 @@ class WeldingRecipe {
   }
 
   static function savedPass(pass:WeldingPassRecipe):materia.project.SceneArtifact.SceneArtifactWeldPass {
-    var recipe = pass.recipe;
-    var process:materia.project.SceneArtifact.SceneArtifactWeldProcess = {
+    final recipe = pass.recipe;
+    final process:materia.project.SceneArtifact.SceneArtifactWeldProcess = {
       wireSpeed: recipe.wireSpeed,
       voltage: recipe.voltage,
       travelSpeed: recipe.travelSpeed * 0.001,
@@ -192,9 +192,9 @@ class WeldingRecipe {
       metal:String,
       metresPerUnit:Float,
       interpassDwell:Float = 0):SceneArtifactMissionStep {
-    var schedule = passes(leg, wire, interpassDwell);
-    var step = schedule[0].recipe.step(seams, frame, metal, metresPerUnit);
-    var weld = step.weld;
+    final schedule = passes(leg, wire, interpassDwell);
+    final step = schedule[0].recipe.step(seams, frame, metal, metresPerUnit);
+    final weld = step.weld;
     if (weld == null) throw "A recipe produced no weld";
     return {
       kind: step.kind,
@@ -241,7 +241,7 @@ class WeldingRecipe {
       frame:String, metal:String, metresPerUnit:Float):SceneArtifactMissionStep {
     if (seams == null || seams.length == 0) throw "A weld needs a seam";
     function pose(seamFrame:SeamFrame):SceneArtifactTorchPose {
-      var tip = seamFrame.toAssemblyFrame();
+      final tip = seamFrame.toAssemblyFrame();
       return {
         position: [tip.x * metresPerUnit, tip.y * metresPerUnit, tip.z * metresPerUnit],
         rotation: [tip.qx, tip.qy, tip.qz, tip.qw]
@@ -252,7 +252,7 @@ class WeldingRecipe {
       if (seams[index].start.subtract(seams[index - 1].stop).length() > WeldSeams.TOUCH)
         throw 'Seam "${seams[index].name()}" does not start where "${seams[index - 1].name()}" ends: weld them as separate steps';
     }
-    var millimetre = 0.001;
+    final millimetre = 0.001;
     return {kind: "weld",
       weld: {frame: frame, metal: metal, path: [for (seam in seams) {kind: "line", seam: seam.name(), faces: [
         {member: seam.a.member, face: seam.a.face},

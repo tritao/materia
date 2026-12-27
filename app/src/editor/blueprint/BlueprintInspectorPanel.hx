@@ -92,28 +92,28 @@ class BlueprintInspectorPanel {
       variant:Null<projectkit.authoring.ComponentAssembly.AssemblyVariant>, enabled:Bool, onRetry:Null<() -> Void>,
       tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride, rows:Array<Keyed>):Void {
     if (resolved != null) {
-      rows.push(new Keyed("header",
+      rows.push(Keyed("header",
         buildHeader(resolved.label, '#${resolved.id} · ${resolved.componentId}@${resolved.version}',
         sourceKindLabel(resolved.sourceKind), tokens.accent, tokens)));
       if (resolved.variantId != null) {
         final vId = resolved.variantId;
         final nextVariantId = freshVariantId(assembly, vId);
-        rows.push(new Keyed("variant-bar",
-          new Row([new Keyed("variant-label", new Text('Variant #$vId', null, tokens.textSecondary, caption)),
-          new Keyed("make-unique", new Button("Make unique", null, () -> {
+        rows.push(Keyed("variant-bar",
+          Row([Keyed("variant-label", Text('Variant #$vId', null, tokens.textSecondary, caption)),
+          Keyed("make-unique", Button("Make unique", null, () -> {
             _ = session.makeUnique(resolved.id, nextVariantId, resolved.label + " Custom");
           }, enabled, ButtonVariant.Secondary))], rowStyle(6.0))));
       }
     } else if (unresolved != null) {
       final pkgLabel = unresolved.componentId ?? unresolved.alias;
       final verSuffix = (unresolved.version != null && unresolved.version != "") ? ("@" + unresolved.version) : "";
-      rows.push(new Keyed("header",
+      rows.push(Keyed("header",
         buildHeader(unresolved.label, '#${unresolved.id} · $pkgLabel$verSuffix', "Unresolved", tokens.warning,
         tokens)));
-      rows.push(new Keyed("unresolved-banner", buildUnresolvedBanner(unresolved.componentId ?? unresolved.alias,
+      rows.push(Keyed("unresolved-banner", buildUnresolvedBanner(unresolved.componentId ?? unresolved.alias,
         unresolved.version, unresolved.diagnostic.message, enabled, onRetry, tokens, wrap, caption)));
     } else if (variant != null) {
-      rows.push(new Keyed("header",
+      rows.push(Keyed("header",
         buildHeader(variant.label, 'Variant #${variant.id} · alias "${variant.alias}"', "Variant", tokens.info,
         tokens)));
     }
@@ -124,8 +124,8 @@ class BlueprintInspectorPanel {
       wrap:TextStyleOverride, rows:Array<Keyed>):Void {
     if (resolved.descriptor.hostInputs.length == 0) return;
     final unitSystem = session.displayUnitSystem;
-    rows.push(new Keyed("host-divider", divider(tokens)));
-    rows.push(new Keyed("host-heading", new Text("Host Context", null, tokens.textPrimary)));
+    rows.push(Keyed("host-divider", divider(tokens)));
+    rows.push(Keyed("host-heading", Text("Host Context", null, tokens.textPrimary)));
     for (hostSpec in resolved.descriptor.hostInputs) {
       final currentVal = resolved.resolvedHost.get(hostSpec.name);
       final hostAuthored = resolved.hostInputs.get(hostSpec.name);
@@ -134,20 +134,20 @@ class BlueprintInspectorPanel {
       final unit = dim == null ? "" : BlueprintQuantityInput.displayUnit(dim, unitSystem);
       final display = currentVal == null ? "" : BlueprintQuantityInput.formatEditable(currentVal, unitSystem);
       final hostErr = session.parameterError(resolved.id, "host:" + hostSpec.name);
-      final hostChildren:Array<Keyed> = [new Keyed("label", new Row([
-        new Keyed("name", new Text(hostSpec.name + (hostSpec.required ? " *" : ""), null, tokens.textPrimary)),
-        new Keyed("badge", badge(locked ? "fx · Locked" : (hostAuthored != null ? "Host" : "Unset"),
+      final hostChildren:Array<Keyed> = [Keyed("label", Row([
+        Keyed("name", Text(hostSpec.name + (hostSpec.required ? " *" : ""), null, tokens.textPrimary)),
+        Keyed("badge", badge(locked ? "fx · Locked" : (hostAuthored != null ? "Host" : "Unset"),
           locked ? tokens.warning : tokens.info, tokens))
       ], rowStyle(6.0))),
-        new Keyed("input", new TextField(display, nextText -> {
+        Keyed("input", TextField(display, nextText -> {
           if (!enabled || locked) return;
           _ = session.setHostParameterFromText(resolved.id, hostSpec.name, nextText);
         }, fieldStyle(), label: unit == "" ? hostSpec.name : '${hostSpec.name} ($unit)',
           readOnly: !enabled || locked))];
       if (hostErr != null) {
-        hostChildren.push(new Keyed("error", new Text(hostErr, null, tokens.danger, wrap)));
+        hostChildren.push(Keyed("error", Text(hostErr, null, tokens.danger, wrap)));
       }
-      rows.push(new Keyed("host-" + hostSpec.name, new Column(hostChildren, compactColumnStyle(3.0))));
+      rows.push(Keyed("host-" + hostSpec.name, Column(hostChildren, compactColumnStyle(3.0))));
     }
   }
 
@@ -155,37 +155,37 @@ class BlueprintInspectorPanel {
       resolved:projectkit.authoring.ComponentAssembly.ResolvedOccurrence, tokens:ThemeTokens, wrap:TextStyleOverride,
       caption:TextStyleOverride, rows:Array<Keyed>):Void {
     if (resolved.diagnostics.length > 0) {
-      rows.push(new Keyed("diag-divider", divider(tokens)));
-      rows.push(new Keyed("diag-heading", new Text("Diagnostics", null, tokens.textPrimary)));
+      rows.push(Keyed("diag-divider", divider(tokens)));
+      rows.push(Keyed("diag-heading", Text("Diagnostics", null, tokens.textPrimary)));
       for (i in 0...resolved.diagnostics.length) {
         final d = resolved.diagnostics[i];
         final color = switch d.severity {
           case Error: tokens.danger;
           case Warning: tokens.warning;
         };
-        rows.push(new Keyed('diag-$i', new Text('[${d.code}] ${d.message}', null, color, wrap)));
+        rows.push(Keyed('diag-$i', Text('[${d.code}] ${d.message}', null, color, wrap)));
       }
     }
     final preview = session.previewMesh(resolved.id);
     final ports = session.compiled(resolved.id)?.ports;
-    rows.push(new Keyed("compile-divider", divider(tokens)));
+    rows.push(Keyed("compile-divider", divider(tokens)));
     if (preview != null) {
-      rows.push(new Keyed("compile-status",
-        new Text('Fast Preview (Manifold) · ${preview.triangleCount} triangles', null, tokens.info, wrap)));
+      rows.push(Keyed("compile-status",
+        Text('Fast Preview (Manifold) · ${preview.triangleCount} triangles', null, tokens.info, wrap)));
     } else if (ports != null) {
       final portNames = [for (k in ports.keys()) k];
       portNames.sort((a, b) -> std.Comparison.compare(a, b));
       final portList = portNames.length == 0 ? "none" : portNames.join(", ");
-      rows.push(new Keyed("compile-status",
-        new Text('Compiled · ${portNames.length} ports ($portList)', null, tokens.textSecondary, wrap)));
+      rows.push(Keyed("compile-status",
+        Text('Compiled · ${portNames.length} ports ($portList)', null, tokens.textSecondary, wrap)));
     } else {
-      rows.push(new Keyed("compile-status", new Text("Not compiled", null, tokens.textSecondary, caption)));
+      rows.push(Keyed("compile-status", Text("Not compiled", null, tokens.textSecondary, caption)));
     }
     final facets:Null<ReadonlyArray<BlueprintFacet>> = resolved.blueprint?.facets;
     if (facets != null && facets.length > 0) {
-      rows.push(new Keyed("facets-divider", divider(tokens)));
-      rows.push(new Keyed("facets-heading", new Text('Facets (${facets.length})', null, tokens.textPrimary)));
-      for (i in 0...facets.length) rows.push(new Keyed('facet-$i', buildFacetCard(facets[i], tokens, wrap, caption)));
+      rows.push(Keyed("facets-divider", divider(tokens)));
+      rows.push(Keyed("facets-heading", Text('Facets (${facets.length})', null, tokens.textPrimary)));
+      for (i in 0...facets.length) rows.push(Keyed('facet-$i', buildFacetCard(facets[i], tokens, wrap, caption)));
     }
   }
 
@@ -216,10 +216,10 @@ class BlueprintInspectorPanel {
     final tokens = context.theme.tokens;
     final wrap = TextStyleOverride.paragraph(TextWrap.WordCharacter);
     final caption = TextStyleOverride.text(Length.px(11.0));
-    final panelStyle = new LayoutStyle {
+    final panelStyle = LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
-      padding = new Insets(10.0, 10.0, 10.0, 10.0),
+      padding = Insets(10.0, 10.0, 10.0, 10.0),
       childGap = 8.0,
       background = tokens.surface
     };
@@ -227,52 +227,52 @@ class BlueprintInspectorPanel {
     final rows:Array<Keyed> = [];
     final assembly = session.evaluated();
     if (session.closed || assembly == null) {
-      rows.push(new Keyed("empty", new Text("No blueprint assembly open.", null, tokens.textSecondary, wrap)));
-      return new Column(rows, panelStyle);
+      rows.push(Keyed("empty", Text("No blueprint assembly open.", null, tokens.textSecondary, wrap)));
+      return Column(rows, panelStyle);
     }
 
     final resolved = session.occurrence(targetId);
     final unresolved = session.unresolvedOccurrence(targetId);
     final variant = session.variant(targetId);
     if (resolved == null && unresolved == null && variant == null) {
-      rows.push(new Keyed("missing-target",
-        new Text('Select a component or variant (unknown target #$targetId).', null, tokens.textSecondary, wrap)));
-      return new Column(rows, panelStyle);
+      rows.push(Keyed("missing-target",
+        Text('Select a component or variant (unknown target #$targetId).', null, tokens.textSecondary, wrap)));
+      return Column(rows, panelStyle);
     }
 
     appendTargetHeader(session, assembly, resolved, unresolved, variant, enabled, onRetry, tokens, wrap, caption, rows);
     if (resolved != null) {
-      rows.push(new Keyed("pose-mode",
+      rows.push(Keyed("pose-mode",
         BlueprintInspectorSections.buildPoseModeRow(session, resolved, enabled, tokens, caption)));
     }
-    rows.push(new Keyed("display-units",
+    rows.push(Keyed("display-units",
       BlueprintInspectorSections.buildDisplayUnitBar(session, enabled, tokens, caption)));
     if (session.lastError != null)
-      rows.push(new Keyed("last-error", new Text(session.lastError ?? "", null, tokens.danger, wrap)));
+      rows.push(Keyed("last-error", Text(session.lastError ?? "", null, tokens.danger, wrap)));
 
     final params = switch session.inspect(targetId) {
       case Ok(list): list;
       case Err(reason):
-        rows.push(new Keyed("inspect-error", new Text(reason, null, tokens.danger, wrap)));
+        rows.push(Keyed("inspect-error", Text(reason, null, tokens.danger, wrap)));
         [];
     };
-    rows.push(new Keyed("params-divider", divider(tokens)));
+    rows.push(Keyed("params-divider", divider(tokens)));
     final paramsHeaderItems:Array<Keyed> = [
-      new Keyed("title", new Text("Parameters", null, tokens.textPrimary))
+      Keyed("title", Text("Parameters", null, tokens.textPrimary))
     ];
     if (session.fastPreviewActive) {
-      paramsHeaderItems.push(new Keyed("fast-preview", badge("Fast Preview (Manifold)", tokens.info, tokens)));
+      paramsHeaderItems.push(Keyed("fast-preview", badge("Fast Preview (Manifold)", tokens.info, tokens)));
     }
-    rows.push(new Keyed("params-heading", new Row(paramsHeaderItems, rowStyle(6.0))));
+    rows.push(Keyed("params-heading", Row(paramsHeaderItems, rowStyle(6.0))));
     var visibleCount = 0;
     for (param in params) {
       if (!param.control.visible) continue;
       visibleCount++;
-      rows.push(new Keyed("param-" + param.spec.name,
+      rows.push(Keyed("param-" + param.spec.name,
         buildParameterRow(session, targetId, param, enabled, tokens, wrap, caption)));
     }
     if (visibleCount == 0)
-      rows.push(new Keyed("no-params", new Text("No exposed parameters.", null, tokens.textSecondary, caption)));
+      rows.push(Keyed("no-params", Text("No exposed parameters.", null, tokens.textSecondary, caption)));
 
     if (resolved != null) {
       appendHostInputs(session, resolved, enabled, tokens, wrap, rows);
@@ -282,12 +282,12 @@ class BlueprintInspectorPanel {
     // Assembly-level Joints, Mates, Lockfile, BOM, Production Export, and Physical Integrity sections
     appendAssemblySections(rows, session, assembly, enabled, onExport, tokens, wrap, caption);
 
-    final viewportStyle = new LayoutStyle {
+    final viewportStyle = LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.grow(),
       background = tokens.surface
     };
-    return new ScrollView(new Column(rows, panelStyle), viewportStyle, ScrollAxis.Vertical);
+    return ScrollView(Column(rows, panelStyle), viewportStyle, ScrollAxis.Vertical);
   }
 
   /** Assembly-level overview panel shown when an ADR-006 assembly is open with no single target selected. */
@@ -306,10 +306,10 @@ class BlueprintInspectorPanel {
     final tokens = context.theme.tokens;
     final wrap = TextStyleOverride.paragraph(TextWrap.WordCharacter);
     final caption = TextStyleOverride.text(Length.px(11.0));
-    final panelStyle = new LayoutStyle {
+    final panelStyle = LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
-      padding = new Insets(10.0, 10.0, 10.0, 10.0),
+      padding = Insets(10.0, 10.0, 10.0, 10.0),
       childGap = 8.0,
       background = tokens.surface
     };
@@ -317,39 +317,39 @@ class BlueprintInspectorPanel {
     final rows:Array<Keyed> = [];
     final assembly = session.evaluated();
     if (session.closed || assembly == null) {
-      rows.push(new Keyed("empty", new Text("No blueprint assembly open.", null, tokens.textSecondary, wrap)));
-      return new Column(rows, panelStyle);
+      rows.push(Keyed("empty", Text("No blueprint assembly open.", null, tokens.textSecondary, wrap)));
+      return Column(rows, panelStyle);
     }
 
     final total = assembly.resolved.length + assembly.unresolved.length;
     final subtitle = assembly.unresolved.length > 0
       ? '$total components · ${assembly.unresolved.length} unresolved · ${assembly.mates.length} mates'
       : '$total components · ${assembly.mates.length} mates · ${assembly.connections.length} connections';
-    rows.push(new Keyed("header", buildHeader(assembly.name, subtitle, "Assembly", tokens.accent, tokens)));
+    rows.push(Keyed("header", buildHeader(assembly.name, subtitle, "Assembly", tokens.accent, tokens)));
     if (session.fastPreviewActive) {
-      rows.push(new Keyed("fast-preview-bar",
-        new Row([new Keyed("badge", badge("Fast Preview (Manifold)", tokens.info, tokens))], rowStyle(6.0))));
+      rows.push(Keyed("fast-preview-bar",
+        Row([Keyed("badge", badge("Fast Preview (Manifold)", tokens.info, tokens))], rowStyle(6.0))));
     }
-    rows.push(new Keyed("display-units",
+    rows.push(Keyed("display-units",
       BlueprintInspectorSections.buildDisplayUnitBar(session, enabled, tokens, caption)));
-    rows.push(new Keyed("hint",
-      new Text("Select a component or variant to inspect its parameters.", null, tokens.textSecondary, caption)));
+    rows.push(Keyed("hint",
+      Text("Select a component or variant to inspect its parameters.", null, tokens.textSecondary, caption)));
     if (assembly.unresolved.length > 0 && onRetry != null) {
-      rows.push(new Keyed("retry-all",
-        new Button("Retry registry", null, onRetry, enabled, ButtonVariant.Secondary)));
+      rows.push(Keyed("retry-all",
+        Button("Retry registry", null, onRetry, enabled, ButtonVariant.Secondary)));
     }
     if (session.lastError != null) {
-      rows.push(new Keyed("last-error", new Text(session.lastError ?? "", null, tokens.danger, wrap)));
+      rows.push(Keyed("last-error", Text(session.lastError ?? "", null, tokens.danger, wrap)));
     }
 
     appendAssemblySections(rows, session, assembly, enabled, onExport, tokens, wrap, caption);
 
-    final viewportStyle = new LayoutStyle {
+    final viewportStyle = LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.grow(),
       background = tokens.surface
     };
-    return new ScrollView(new Column(rows, panelStyle), viewportStyle, ScrollAxis.Vertical);
+    return ScrollView(Column(rows, panelStyle), viewportStyle, ScrollAxis.Vertical);
   }
 
   static function appendAssemblySections(rows:Array<Keyed>, session:BlueprintAssemblySession,
@@ -357,58 +357,58 @@ class BlueprintInspectorPanel {
       wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     final jointsSection = BlueprintInspectorSections.buildJointsSection(session, enabled, tokens, caption);
     if (jointsSection != null) {
-      rows.push(new Keyed("joints-divider", divider(tokens)));
-      rows.push(new Keyed("joints-section", jointsSection));
+      rows.push(Keyed("joints-divider", divider(tokens)));
+      rows.push(Keyed("joints-section", jointsSection));
     }
-    rows.push(new Keyed("mates-divider", divider(tokens)));
-    rows.push(new Keyed("mates-section",
+    rows.push(Keyed("mates-divider", divider(tokens)));
+    rows.push(Keyed("mates-section",
       BlueprintInspectorSections.buildMatesSection(session, assembly, enabled, tokens, wrap, caption)));
-    rows.push(new Keyed("lockfile-divider", divider(tokens)));
-    rows.push(new Keyed("lockfile-section", buildLockfileSection(session, enabled, tokens, wrap, caption)));
-    rows.push(new Keyed("bom-divider", divider(tokens)));
-    rows.push(new Keyed("bom-section", buildBomSection(assembly, tokens, wrap, caption)));
-    rows.push(new Keyed("export-divider", divider(tokens)));
-    rows.push(new Keyed("export-section",
+    rows.push(Keyed("lockfile-divider", divider(tokens)));
+    rows.push(Keyed("lockfile-section", buildLockfileSection(session, enabled, tokens, wrap, caption)));
+    rows.push(Keyed("bom-divider", divider(tokens)));
+    rows.push(Keyed("bom-section", buildBomSection(assembly, tokens, wrap, caption)));
+    rows.push(Keyed("export-divider", divider(tokens)));
+    rows.push(Keyed("export-section",
       BlueprintInspectorSections.buildExportSection(session, enabled, onExport, tokens, wrap, caption)));
-    rows.push(new Keyed("integrity-divider", divider(tokens)));
-    rows.push(new Keyed("integrity-section",
+    rows.push(Keyed("integrity-divider", divider(tokens)));
+    rows.push(Keyed("integrity-section",
       BlueprintInspectorSections.buildIntegritySection(session, enabled, tokens, wrap, caption)));
     final library = session.availableComponents();
     if (library.length > 0) {
-      rows.push(new Keyed("library-divider", divider(tokens)));
-      rows.push(new Keyed("library-section", buildLibrarySection(session, library, enabled, tokens, caption)));
+      rows.push(Keyed("library-divider", divider(tokens)));
+      rows.push(Keyed("library-section", buildLibrarySection(session, library, enabled, tokens, caption)));
     }
   }
 
   static function buildLibrarySection(session:BlueprintAssemblySession, descriptors:Array<ComponentDescriptor>,
       enabled:Bool, tokens:ThemeTokens, caption:TextStyleOverride):View {
     final sectionRows:Array<Keyed> = [
-      new Keyed("lib-header", new Row([
-        new Keyed("heading", new Text("Component Library", null, tokens.textPrimary)),
-        new Keyed("count", badge('${descriptors.length}', tokens.info, tokens))
+      Keyed("lib-header", Row([
+        Keyed("heading", Text("Component Library", null, tokens.textPrimary)),
+        Keyed("count", badge('${descriptors.length}', tokens.info, tokens))
       ], rowStyle(6.0)))
     ];
     for (i in 0...descriptors.length) {
       final desc = descriptors[i];
       final host = BlueprintAssemblySession.defaultHostInputs(desc);
-      sectionRows.push(new Keyed('lib-$i-${desc.id}', new Row([new Keyed("info", new Column([
-        new Keyed("label", new Text(desc.label, null, tokens.textPrimary)),
-        new Keyed("id", new Text('${desc.id}@${desc.version} · ${sourceKindLabel(desc.sourceKind)}', null,
+      sectionRows.push(Keyed('lib-$i-${desc.id}', Row([Keyed("info", Column([
+        Keyed("label", Text(desc.label, null, tokens.textPrimary)),
+        Keyed("id", Text('${desc.id}@${desc.version} · ${sourceKindLabel(desc.sourceKind)}', null,
           tokens.textSecondary, caption))
-      ], new LayoutStyle {
+      ], LayoutStyle {
         width = LayoutAxis.grow(),
         height = LayoutAxis.fit(),
         childGap = 1.0
       })),
-        new Keyed("insert", new Button("Insert", null, () -> {
+        Keyed("insert", Button("Insert", null, () -> {
           if (host != null) {
-            _ = session.insertComponent(desc.id, desc.label, new InsertComponentOptions(host:));
+            _ = session.insertComponent(desc.id, desc.label, InsertComponentOptions(host:));
           } else {
             _ = session.insertComponent(desc.id, desc.label);
           }
         }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Insert ${desc.label}'))], rowStyle(6.0))));
     }
-    return new Column(sectionRows, compactColumnStyle(4.0));
+    return Column(sectionRows, compactColumnStyle(4.0));
   }
 
   static function buildLockfileSection(session:BlueprintAssemblySession, enabled:Bool, tokens:ThemeTokens,
@@ -427,121 +427,121 @@ class BlueprintInspectorPanel {
       else tokens.warning;
 
     final sectionRows:Array<Keyed> = [
-      new Keyed("lock-header", new Row([
-        new Keyed("heading", new Text("Lockfile", null, tokens.textPrimary)),
-        new Keyed("badge", badge(statusLabel, statusColor, tokens))
+      Keyed("lock-header", Row([
+        Keyed("heading", Text("Lockfile", null, tokens.textPrimary)),
+        Keyed("badge", badge(statusLabel, statusColor, tokens))
       ], rowStyle(6.0)))
     ];
 
     if (!hasLock) {
-      sectionRows.push(new Keyed("lock-detail",
-        new Text("No materia.lock.hxon attached.", null, tokens.textSecondary, caption)));
-      sectionRows.push(new Keyed("lock-actions",
-        new Row([new Keyed("capture", new Button("Capture Lockfile", null, () -> {
+      sectionRows.push(Keyed("lock-detail",
+        Text("No materia.lock.hxon attached.", null, tokens.textSecondary, caption)));
+      sectionRows.push(Keyed("lock-actions",
+        Row([Keyed("capture", Button("Capture Lockfile", null, () -> {
           _ = session.captureLockfile();
         }, enabled, ButtonVariant.Secondary))], rowStyle(6.0))));
     } else if (lockError != null || status == null) {
-      sectionRows.push(new Keyed("lock-error",
-        new Text(lockError ?? "Could not verify lockfile.", null, tokens.danger, wrap)));
-      sectionRows.push(new Keyed("lock-actions",
-        new Row([new Keyed("capture", new Button("Capture Lockfile", null, () -> {
+      sectionRows.push(Keyed("lock-error",
+        Text(lockError ?? "Could not verify lockfile.", null, tokens.danger, wrap)));
+      sectionRows.push(Keyed("lock-actions",
+        Row([Keyed("capture", Button("Capture Lockfile", null, () -> {
           _ = session.captureLockfile();
         }, enabled, ButtonVariant.Secondary))], rowStyle(6.0))));
     } else if (status.clean) {
-      sectionRows.push(new Keyed("lock-detail",
-        new Text('${status.lockfile.packages.length} packages · ${status.lockfile.occurrences.length} occurrences pinned',
+      sectionRows.push(Keyed("lock-detail",
+        Text('${status.lockfile.packages.length} packages · ${status.lockfile.occurrences.length} occurrences pinned',
         null, tokens.textSecondary, caption)));
       if (session.canRollbackLockfile()) {
-        sectionRows.push(new Keyed("lock-actions", new Row([new Keyed("rollback", new Button("Rollback", null, () -> {
+        sectionRows.push(Keyed("lock-actions", Row([Keyed("rollback", Button("Rollback", null, () -> {
           _ = session.rollbackLockfile();
         }, enabled, ButtonVariant.Secondary))], rowStyle(6.0))));
       }
     } else {
-      sectionRows.push(new Keyed("lock-detail",
-        new Text('${status.findings.length} drift finding(s)', null, tokens.warning, caption)));
+      sectionRows.push(Keyed("lock-detail",
+        Text('${status.findings.length} drift finding(s)', null, tokens.warning, caption)));
       final shown = status.findings.length > 6 ? 6 : status.findings.length;
       for (i in 0...shown) {
         final f = status.findings[i];
-        sectionRows.push(new Keyed('lock-finding-$i',
-          new Text('[${driftKindLabel(f.kind)}] ${f.message}', null, tokens.textSecondary, wrap)));
+        sectionRows.push(Keyed('lock-finding-$i',
+          Text('[${driftKindLabel(f.kind)}] ${f.message}', null, tokens.textSecondary, wrap)));
       }
       if (status.findings.length > shown) {
-        sectionRows.push(new Keyed("lock-more",
-          new Text('... and ${status.findings.length - shown} more', null, tokens.textSecondary, caption)));
+        sectionRows.push(Keyed("lock-more",
+          Text('... and ${status.findings.length - shown} more', null, tokens.textSecondary, caption)));
       }
-      final actionButtons:Array<Keyed> = [new Keyed("upgrade", new Button("Upgrade", null, () -> {
+      final actionButtons:Array<Keyed> = [Keyed("upgrade", Button("Upgrade", null, () -> {
         _ = session.upgradeLockfile();
       }, enabled, ButtonVariant.Secondary))];
       if (session.canRollbackLockfile()) {
-        actionButtons.push(new Keyed("rollback", new Button("Rollback", null, () -> {
+        actionButtons.push(Keyed("rollback", Button("Rollback", null, () -> {
           _ = session.rollbackLockfile();
         }, enabled, ButtonVariant.Secondary)));
       }
-      sectionRows.push(new Keyed("lock-actions", new Row(actionButtons, rowStyle(6.0))));
+      sectionRows.push(Keyed("lock-actions", Row(actionButtons, rowStyle(6.0))));
     }
 
-    return new Column(sectionRows, compactColumnStyle(4.0));
+    return Column(sectionRows, compactColumnStyle(4.0));
   }
 
   static function buildBomSection(assembly:EvaluatedAssembly, tokens:ThemeTokens, wrap:TextStyleOverride,
       caption:TextStyleOverride):View {
     final bomLines = assembly.billOfMaterials();
     final sectionRows:Array<Keyed> = [
-      new Keyed("bom-header", new Row([
-        new Keyed("heading", new Text("Bill of Materials", null, tokens.textPrimary)),
-        new Keyed("count", badge('${bomLines.length} lines', tokens.info, tokens))
+      Keyed("bom-header", Row([
+        Keyed("heading", Text("Bill of Materials", null, tokens.textPrimary)),
+        Keyed("count", badge('${bomLines.length} lines', tokens.info, tokens))
       ], rowStyle(6.0))),
-      new Keyed("bom-summary",
-        new Text('${assembly.resolved.length} components · ${assembly.connections.length} connections · '
+      Keyed("bom-summary",
+        Text('${assembly.resolved.length} components · ${assembly.connections.length} connections · '
         + '${assembly.bomItems.length} consumables', null, tokens.textSecondary, caption))
     ];
 
     if (bomLines.length == 0 && assembly.connections.length == 0) {
-      sectionRows.push(new Keyed("bom-empty",
-        new Text("No purchasing facets, connections, or consumables.", null, tokens.textSecondary, caption)));
+      sectionRows.push(Keyed("bom-empty",
+        Text("No purchasing facets, connections, or consumables.", null, tokens.textSecondary, caption)));
     } else {
       for (i in 0...bomLines.length) {
         final line = bomLines[i];
         final mfg = (line.manufacturer != null && line.manufacturer != "") ? (' · ' + line.manufacturer) : "";
-        sectionRows.push(new Keyed('bom-line-$i', new Column([
-          new Keyed("title", new Text('${line.partNumber} · ${line.description}', null, tokens.textPrimary, wrap)),
-          new Keyed("meta",
-            new Text('${formatFloat(line.quantity)} ${line.unit} · ${line.category}$mfg', null, tokens.textSecondary,
+        sectionRows.push(Keyed('bom-line-$i', Column([
+          Keyed("title", Text('${line.partNumber} · ${line.description}', null, tokens.textPrimary, wrap)),
+          Keyed("meta",
+            Text('${formatFloat(line.quantity)} ${line.unit} · ${line.category}$mfg', null, tokens.textSecondary,
             caption))
-        ], new LayoutStyle {
+        ], LayoutStyle {
           width = LayoutAxis.stretch(),
           height = LayoutAxis.fit(),
-          padding = new Insets(6.0, 5.0, 6.0, 5.0),
+          padding = Insets(6.0, 5.0, 6.0, 5.0),
           childGap = 2.0,
           background = tokens.surfaceRaised,
           radius = CornerRadii.all(tokens.radiusSmall)
         })));
       }
       if (assembly.connections.length > 0) {
-        sectionRows.push(new Keyed("bom-conn-heading",
-          new Text('Connections (${assembly.connections.length})', null, tokens.textPrimary, caption)));
+        sectionRows.push(Keyed("bom-conn-heading",
+          Text('Connections (${assembly.connections.length})', null, tokens.textPrimary, caption)));
         for (i in 0...assembly.connections.length) {
           final conn = assembly.connections[i];
           final lenText = conn.length != null ? (' · ${formatFloat(conn.length)} mm') : "";
           final specText = (conn.spec != null && conn.spec != "") ? (' · ' + conn.spec) : "";
-          sectionRows.push(new Keyed('bom-conn-$i',
-            new Text('${conn.label} (${conn.kind}) · ${conn.from} -> ${conn.to}$lenText$specText', null,
+          sectionRows.push(Keyed('bom-conn-$i',
+            Text('${conn.label} (${conn.kind}) · ${conn.from} -> ${conn.to}$lenText$specText', null,
             tokens.textSecondary, wrap)));
         }
       }
     }
 
-    return new Column(sectionRows, compactColumnStyle(4.0));
+    return Column(sectionRows, compactColumnStyle(4.0));
   }
 
   static function buildHeader(title:String, subtitle:String, kindText:String, badgeColor:Color,
       tokens:ThemeTokens):View {
-    return new Column([
-      new Keyed("title-row", new Row([
-        new Keyed("title", new Text(title, null, tokens.textPrimary)),
-        new Keyed("kind", badge(kindText, badgeColor, tokens))
+    return Column([
+      Keyed("title-row", Row([
+        Keyed("title", Text(title, null, tokens.textPrimary)),
+        Keyed("kind", badge(kindText, badgeColor, tokens))
       ], rowStyle(6.0))),
-      new Keyed("subtitle", new Text(subtitle, null, tokens.textSecondary, TextStyleOverride.text(Length.px(11.0))))
+      Keyed("subtitle", Text(subtitle, null, tokens.textSecondary, TextStyleOverride.text(Length.px(11.0))))
     ], compactColumnStyle(3.0));
   }
 
@@ -549,21 +549,21 @@ class BlueprintInspectorPanel {
       onRetry:Null<() -> Void>, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View {
     final verText = (version != null && version != "") ? ("@" + version) : "";
     final bannerRows:Array<Keyed> = [
-      new Keyed("title", new Text('Unresolved package: $componentId$verText', null, tokens.warning, wrap)),
-      new Keyed("detail", new Text(message, null, tokens.textSecondary, wrap)),
-      new Keyed("hint", new Text("Authored inputs are preserved. Install the package and retry.", null,
+      Keyed("title", Text('Unresolved package: $componentId$verText', null, tokens.warning, wrap)),
+      Keyed("detail", Text(message, null, tokens.textSecondary, wrap)),
+      Keyed("hint", Text("Authored inputs are preserved. Install the package and retry.", null,
         tokens.textSecondary, caption))
     ];
     if (onRetry != null) {
-      bannerRows.push(new Keyed("retry",
-        new Button("Retry registry", null, onRetry, enabled, ButtonVariant.Secondary)));
+      bannerRows.push(Keyed("retry",
+        Button("Retry registry", null, onRetry, enabled, ButtonVariant.Secondary)));
     }
-    return new Row([
-      new Keyed("accent", new StyledBox(LayoutAxis.fixed(3.0), LayoutAxis.stretch(), tokens.warning, 1.5)),
-      new Keyed("body", new Column(bannerRows, new LayoutStyle {
+    return Row([
+      Keyed("accent", StyledBox(LayoutAxis.fixed(3.0), LayoutAxis.stretch(), tokens.warning, 1.5)),
+      Keyed("body", Column(bannerRows, LayoutStyle {
         width = LayoutAxis.grow(),
         height = LayoutAxis.fit(),
-        padding = new Insets(8.0, 8.0, 8.0, 8.0),
+        padding = Insets(8.0, 8.0, 8.0, 8.0),
         childGap = 4.0,
         background = tokens.surfaceRaised,
         radius = CornerRadii.all(tokens.radiusMedium)
@@ -583,21 +583,21 @@ class BlueprintInspectorPanel {
     final unitSystem = session.displayUnitSystem;
     final unitBadge = BlueprintQuantityInput.unitSuffix(param, unitSystem);
     final metaItems:Array<Keyed> = [
-      new Keyed("name", new Text(param.spec.name, null, tokens.textPrimary)),
-      new Keyed("origin", badge(originLabel(param.source), originColor, tokens))
+      Keyed("name", Text(param.spec.name, null, tokens.textPrimary)),
+      Keyed("origin", badge(originLabel(param.source), originColor, tokens))
     ];
     if (unitBadge != "") {
-      metaItems.push(new Keyed("unit", badge(unitBadge, tokens.border, tokens)));
+      metaItems.push(Keyed("unit", badge(unitBadge, tokens.border, tokens)));
     }
     if (param.formula) {
-      metaItems.push(new Keyed("formula-lock", badge("fx · Locked", tokens.warning, tokens)));
+      metaItems.push(Keyed("formula-lock", badge("fx · Locked", tokens.warning, tokens)));
     }
     if (param.control.hints.catalog) {
-      metaItems.push(new Keyed("catalog", badge("Catalog", tokens.info, tokens)));
+      metaItems.push(Keyed("catalog", badge("Catalog", tokens.info, tokens)));
     }
 
     final rowChildren:Array<Keyed> = [
-      new Keyed("meta", new Row(metaItems, rowStyle(4.0)))
+      Keyed("meta", Row(metaItems, rowStyle(4.0)))
     ];
 
     // Secondary detail line: formatted quantity value, inherited source, formula expression, or dynamic bounds
@@ -610,38 +610,38 @@ class BlueprintInspectorPanel {
     final bounds = boundsSummary(param, unitSystem);
     if (bounds != null) details.push('range $bounds');
     if (details.length > 0) {
-      rowChildren.push(new Keyed("details", new Text(details.join(" · "), null, tokens.textSecondary, caption)));
+      rowChildren.push(Keyed("details", Text(details.join(" · "), null, tokens.textSecondary, caption)));
     }
 
     // Value editor + Reset button
     final editorRow:Array<Keyed> = [
-      new Keyed("editor", buildValueControl(session, targetId, param, editable))
+      Keyed("editor", buildValueControl(session, targetId, param, editable))
     ];
     if (param.canReset && !param.formula) {
-      editorRow.push(new Keyed("reset", new Button("Reset", null, () -> {
+      editorRow.push(Keyed("reset", Button("Reset", null, () -> {
         session.clearParameterError(targetId, param.spec.name);
         _ = session.setInput(targetId, param.spec.name, null);
       }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Reset ${param.spec.name}')));
     }
-    rowChildren.push(new Keyed("control", new Row(editorRow, rowStyle(6.0))));
+    rowChildren.push(Keyed("control", Row(editorRow, rowStyle(6.0))));
     final slider = BlueprintInspectorSections.buildParameterSlider(session, targetId, param, editable);
     if (slider != null) {
-      rowChildren.push(new Keyed("slider", slider));
+      rowChildren.push(Keyed("slider", slider));
     }
 
     final inlineError = session.parameterError(targetId, param.spec.name);
     if (inlineError != null) {
-      rowChildren.push(new Keyed("inline-error", new Text(inlineError, null, tokens.danger, wrap)));
+      rowChildren.push(Keyed("inline-error", Text(inlineError, null, tokens.danger, wrap)));
     }
 
     if (param.spec.description != "") {
-      rowChildren.push(new Keyed("doc", new Text(param.spec.description, null, tokens.textSecondary, wrap)));
+      rowChildren.push(Keyed("doc", Text(param.spec.description, null, tokens.textSecondary, wrap)));
     }
 
-    return new Column(rowChildren, new LayoutStyle {
+    return Column(rowChildren, LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
-      padding = new Insets(6.0, 6.0, 6.0, 6.0),
+      padding = Insets(6.0, 6.0, 6.0, 6.0),
       childGap = 4.0,
       background = tokens.surfaceRaised,
       radius = CornerRadii.all(tokens.radiusSmall)
@@ -656,11 +656,11 @@ class BlueprintInspectorPanel {
         case Text(s): s;
         default: choices[0];
       };
-      final options = [for (c in choices) new SelectOption<String>(c, c, c)];
-      if (!choices.contains(current)) options.unshift(new SelectOption<String>("current:" + current, current, current));
-      return new Select<String>(options, current, next -> {
+      final options = [for (c in choices) SelectOption<String>(c, c, c)];
+      if (!choices.contains(current)) options.unshift(SelectOption<String>("current:" + current, current, current));
+      return Select<String>(options, current, next -> {
         if (editable) _ = session.setInput(targetId, param.spec.name, Text(next));
-      }, new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(30.0)}, editable,
+      }, LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(30.0)}, editable,
         accessibilityLabel: param.spec.name);
     }
 
@@ -669,7 +669,7 @@ class BlueprintInspectorPanel {
         case Boolean(b): b;
         default: false;
       };
-      return new Checkbox(param.spec.name, checked, next -> {
+      return Checkbox(param.spec.name, checked, next -> {
         if (editable) _ = session.setInput(targetId, param.spec.name, Boolean(next));
       }, enabled: editable);
     }
@@ -678,7 +678,7 @@ class BlueprintInspectorPanel {
     final unit = BlueprintQuantityInput.unitSuffix(param, unitSystem);
     final label = unit == "" ? param.spec.name : '${param.spec.name} ($unit)';
     final text = BlueprintQuantityInput.formatEditable(param.value, unitSystem, param.spec.unit);
-    return new TextField(text, nextText -> {
+    return TextField(text, nextText -> {
       if (!editable) return;
       _ = session.setParameterFromText(targetId, param.spec.name, nextText);
     }, fieldStyle(), label:, readOnly: !editable);
@@ -692,13 +692,13 @@ class BlueprintInspectorPanel {
       final v = facet.fields.get(k);
       '$k = ${v == null ? "null" : formatValue(v)}';
     }];
-    return new Column([
-      new Keyed("kind", new Text(facet.kind, null, tokens.textPrimary, caption)),
-      new Keyed("fields", new Text(pairs.join(" · "), null, tokens.textSecondary, wrap))
-    ], new LayoutStyle {
+    return Column([
+      Keyed("kind", Text(facet.kind, null, tokens.textPrimary, caption)),
+      Keyed("fields", Text(pairs.join(" · "), null, tokens.textSecondary, wrap))
+    ], LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
-      padding = new Insets(6.0, 6.0, 6.0, 6.0),
+      padding = Insets(6.0, 6.0, 6.0, 6.0),
       childGap = 2.0,
       background = tokens.surfaceRaised,
       radius = CornerRadii.all(tokens.radiusSmall)
@@ -706,13 +706,13 @@ class BlueprintInspectorPanel {
   }
 
   static function badge(label:String, accentTint:Color, tokens:ThemeTokens):View {
-    return new Row([
-      new Keyed("dot", new StyledBox(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
-      new Keyed("text", new Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
-    ], new LayoutStyle {
+    return Row([
+      Keyed("dot", StyledBox(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
+      Keyed("text", Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
+    ], LayoutStyle {
       width = LayoutAxis.fit(),
       height = LayoutAxis.fit(),
-      padding = new Insets(5.0, 2.0, 5.0, 2.0),
+      padding = Insets(5.0, 2.0, 5.0, 2.0),
       childGap = 4.0,
       background = tokens.surfaceSunken,
       radius = CornerRadii.all(tokens.radiusSmall)
@@ -720,11 +720,11 @@ class BlueprintInspectorPanel {
   }
 
   static function divider(tokens:ThemeTokens):View {
-    return new StyledBox(LayoutAxis.stretch(), LayoutAxis.fixed(1.0), tokens.border);
+    return StyledBox(LayoutAxis.stretch(), LayoutAxis.fixed(1.0), tokens.border);
   }
 
   static function rowStyle(gap:Float):LayoutStyle {
-    return new LayoutStyle {
+    return LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
       childGap = gap
@@ -732,7 +732,7 @@ class BlueprintInspectorPanel {
   }
 
   static function compactColumnStyle(gap:Float):LayoutStyle {
-    return new LayoutStyle {
+    return LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
       childGap = gap
@@ -740,7 +740,7 @@ class BlueprintInspectorPanel {
   }
 
   static function fieldStyle():LayoutStyle {
-    return new LayoutStyle {
+    return LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fixed(30.0)
     };

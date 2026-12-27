@@ -64,7 +64,7 @@ import processkit.session.MissionPlayer.MissionOverlay;
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
 class EditorPerspectiveViewport implements Observable implements std.Disposable {
   /** The kind of the component every viewport mounts. */
-  public static final Kind = new StyleType("editor-perspective-viewport");
+  public static final Kind = StyleType("editor-perspective-viewport");
 
   var cosmeticThreadsVisible:Bool = true;
 
@@ -117,13 +117,13 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   @:unobservable var lastRenderSeconds:Float = 0.0;
   @:unobservable internal var lastViewSetupSeconds:Float = 0.0;
   @:unobservable var totalRenderSeconds:Float = 0.0;
-  internal final camera:PerspectiveCamera = new PerspectiveCamera();
-  @:unobservable final sheetTiltTracker = new SheetCameraTiltTracker();
+  internal final camera:PerspectiveCamera = PerspectiveCamera();
+  @:unobservable final sheetTiltTracker = SheetCameraTiltTracker();
   final overlays:ViewportOverlays;
   internal final sketchOverlay:ViewportSketchOverlay;
-  internal final orientationCube:ViewportOrientationCube = new ViewportOrientationCube();
-  public final sectionClip:SectionClipState = new SectionClipState();
-  public final overlayLayers:ViewportOverlayStack = new ViewportOverlayStack();
+  internal final orientationCube:ViewportOrientationCube = ViewportOrientationCube();
+  public final sectionClip:SectionClipState = SectionClipState();
+  public final overlayLayers:ViewportOverlayStack = ViewportOverlayStack();
   @:unobservable var savedSketchCamera:Null<Array<Float>> = null;
   @:unobservable internal var benchmarkGeometry:Null<ResolvedLayoutItem>;
   @:unobservable internal var benchmarkDragging = false;
@@ -175,38 +175,39 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   /** Drag an occurrence along its existing parent-frame direction; new offsets start along parent Z. */
   public function beginPresentationOffsetEdit(id:Null<String>, save:(ExplodeOffset) -> Void):Bool {
     cancelPresentationOffsetEdit();
-    var controller = presentation;
+    final controller = presentation;
     if (!editingEnabled() || controller == null || id == null || !ViewportPresentation.isAssemblyObject(id))
       return false;
-    var item = scene.object(id);
+    final item = scene.object(id);
     if (item == null) return false;
-    var occurrence = ViewportPresentation.occurrenceId(id);
-    var draft = ViewportPresentation.offsetDraft(controller.record, occurrence, item, presentationScale);
+    final occurrence = ViewportPresentation.occurrenceId(id);
+    final draft = ViewportPresentation.offsetDraft(controller.record, occurrence, item, presentationScale);
     offsetOriginal = controller;
     offsetSelectionRevision = scene.selectionRevision;
     offsetDraft = draft;
     offsetSaved = save;
     previewPresentationOffset(draft.distance);
     preparePresentationFrame();
-    var initial = presentationFrame();
+    final initial = presentationFrame();
     if (initial == null) {
       cancelPresentationOffsetEdit();
       return false;
     }
-    var first = initial.poses.get(occurrence);
+    final first = initial.poses.get(occurrence);
     if (first == null) {
       cancelPresentationOffsetEdit();
       return false;
     }
-    var before = [first.x, first.y, first.z], distance = draft.distance;
+    final before = [first.x, first.y, first.z];
+    final distance = draft.distance;
     previewPresentationOffset(distance + 1);
     preparePresentationFrame();
-    var extended = presentationFrame();
+    final extended = presentationFrame();
     if (extended == null) {
       cancelPresentationOffsetEdit();
       return false;
     }
-    var second = extended.poses.get(occurrence);
+    final second = extended.poses.get(occurrence);
     if (second == null) {
       cancelPresentationOffsetEdit();
       return false;
@@ -218,9 +219,10 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     return true;
   }
   internal function previewPresentationOffset(distance:Float):Void {
-    var original = offsetOriginal, draft = offsetDraft;
+    final original = offsetOriginal;
+    final draft = offsetDraft;
     if (original == null || draft == null) return;
-    var updatedDraft = ViewportPresentation.withDistance(draft, distance);
+    final updatedDraft = ViewportPresentation.withDistance(draft, distance);
     offsetDraft = updatedDraft;
     presentation = ViewportPresentation.withOffset(original, updatedDraft);
     presentationRevision = "";
@@ -247,10 +249,11 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     host.requestFrame();
   }
   internal function finishPresentationOffsetEdit(keep:Bool):Void {
-    var draft = offsetDraft, save = offsetSaved;
+    final draft = offsetDraft;
+    final save = offsetSaved;
     cancelPresentationOffsetEdit();
     if (keep && draft != null && save != null) {
-      var activePresentation = presentation;
+      final activePresentation = presentation;
       if (activePresentation != null) {
         activePresentation.selectProcedure(null);
         activePresentation.setExplode(1);
@@ -259,13 +262,14 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     }
   }
   internal function offsetHandle(width:Float, height:Float):Null<Array<Float>> {
-    var draft = offsetDraft;
+    final draft = offsetDraft;
     if (draft == null || offsetAxis.length != 3) return null;
-    var item = ViewportPresentation.occurrenceItem(scene, draft.select.occurrence);
+    final item = ViewportPresentation.occurrenceItem(scene, draft.select.occurrence);
     if (item == null) return null;
-    var pose = presentationPoseById.get(item.id), at = pose == null ? [item.x, item.y, item.z] : pose.position;
-    var start = camera.project(at[0], at[1], at[2], width, height);
-    var end = camera.project(at[0] + offsetAxis[0] * offsetHandleLength,
+    final pose = presentationPoseById.get(item.id);
+    final at = pose == null ? [item.x, item.y, item.z] : pose.position;
+    final start = camera.project(at[0], at[1], at[2], width, height);
+    final end = camera.project(at[0] + offsetAxis[0] * offsetHandleLength,
       at[1] + offsetAxis[1] * offsetHandleLength,
       at[2] + offsetAxis[2] * offsetHandleLength,
       width,
@@ -274,13 +278,13 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   }
   function paintPresentationOffset(canvas:Canvas, width:Float, height:Float):Void {
     if (!editingEnabled()) return;
-    var handle = offsetHandle(width, height);
+    final handle = offsetHandle(width, height);
     if (handle == null) return;
-    var path = new PathBuilder();
+    final path = PathBuilder();
     path.moveTo(handle[0], handle[1]).lineTo(handle[2], handle[3]);
-    var color = Color.rgba(1, 0.55, 0.1, 1);
+    final color = Color.rgba(1, 0.55, 0.1, 1);
     canvas.strokeTransient(path.build(), color, 3);
-    canvas.fillRect(new Rect(handle[2] - 6, handle[3] - 6, 12, 12), color);
+    canvas.fillRect(Rect(handle[2] - 6, handle[3] - 6, 12, 12), color);
   }
 
   public function setPresentation(record:Null<AssemblyPresentation>,
@@ -295,10 +299,10 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     }
     if (offsetOriginal != null) cancelPresentationOffsetEdit();
     this.readOnly = readOnly;
-    var current = presentation;
+    final current = presentation;
     if (current == null && (record == null || definition == null)) return;
     if (current != null && current.matchesSource(record, definition)) return;
-    var next = record == null || definition == null ? null : new PresentationController(definition, record);
+    final next = record == null || definition == null ? null : PresentationController(definition, record);
     if (next != null && current != null && definition != null
       && current.matchesDefinition(definition)) {
       next.retainCursor(current);
@@ -315,7 +319,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   }
   public function selectPresentationView(id:String):Void {
     if (offsetOriginal != null) cancelPresentationOffsetEdit();
-    var controller = presentation;
+    final controller = presentation;
     if (controller == null) return;
     controller.selectView(id);
     presentationCameraDirty = true;
@@ -327,7 +331,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   }
   public function resetPresentation():Void {
     if (offsetOriginal != null) cancelPresentationOffsetEdit();
-    var controller = presentation;
+    final controller = presentation;
     if (controller == null) {
       resetView();
       return;
@@ -371,9 +375,9 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     host.requestFrame();
   }
   public function advancePresentation(seconds:Float):Bool {
-    var controller = presentation;
+    final controller = presentation;
     if (controller == null || simulationActive) return false;
-    var changed = controller.advance(seconds);
+    final changed = controller.advance(seconds);
     if (changed) {
       clearHover();
       host.requestFrame();
@@ -391,7 +395,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   }
   public function presentationZoom():Float return inspectionZoom;
   public function setPresentationZoom(zoom:Float):Void {
-    var next = Math.max(0.2, Math.min(8, zoom));
+    final next = Math.max(0.2, Math.min(8, zoom));
     if (next != inspectionZoom) {
       inspectionZoom = next;
       lightingRevision++;
@@ -400,7 +404,8 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   }
   public function capturePresentationView(id:String, label:String):PresentationView {
     preparePresentationFrame();
-    var controller = presentation, frame = presentationResult;
+    final controller = presentation;
+    final frame = presentationResult;
     if (controller == null || frame == null) throw "No assembly presentation to save";
     return ViewportPresentation.captureView(id, label, controller, frame, scene, camera, presentationPoseById,
       presentationScale, aspect());
@@ -418,31 +423,32 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     applyPendingViewCamera();
   }
   function updatePresentation():Void {
-    var controller = presentation;
+    final controller = presentation;
     if (controller == null) {
       presentationResult = null;
       presentationPoses = [];
       presentationPoseById = [];
       return;
     }
-    var cursor = controller.cursor, animating = controller.animating;
-    var key = scene.visualRevision + ":" + runtimeRevision + ":" + simulationActive
+    final cursor = controller.cursor;
+    final animating = controller.animating;
+    final key = scene.visualRevision + ":" + runtimeRevision + ":" + simulationActive
       + ":" + presentationGeometryFingerprint;
     if (presentationResult != null && key == presentationInputKey && controller == presentationInputController
       && cursor == presentationInputCursor && animating == presentationInputAnimating) {
       return;
     }
-    var flat = AssemblyDefinitionFlattener.flattenView(controller.definition);
-    var solved = ViewportPresentation.solvedFrames(scene, flat, presentationCenters, presentationScale,
+    final flat = AssemblyDefinitionFlattener.flattenView(controller.definition);
+    final solved = ViewportPresentation.solvedFrames(scene, flat, presentationCenters, presentationScale,
       simulationActive ? simulationPoseById : null);
     var result = controller.evaluate(solved, presentationGeometryFingerprint, simulationActive);
     if (result.jointOverrides.keys().hasNext()) {
-      var solve = solvePresentationJoints;
+      final solve = solvePresentationJoints;
       if (solve == null) throw "Procedure joint motions require an engineering pose provider";
       result = controller.evaluate(solve(result.jointOverrides), presentationGeometryFingerprint, simulationActive);
     }
-    var nextPoses = ViewportPresentation.scenePoses(scene, flat, result, presentationCenters, presentationScale);
-    var nextPoseById:Map<String, SimulationPoseVisual> = [];
+    final nextPoses = ViewportPresentation.scenePoses(scene, flat, result, presentationCenters, presentationScale);
+    final nextPoseById:Map<String, SimulationPoseVisual> = [];
     for (pose in nextPoses) nextPoseById.set(pose.id, pose);
     if (simulationActive) {
       for (live in simulationPoses) {
@@ -479,32 +485,32 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     return presentation == null ? (simulationActive ? simulationPoses : null) : presentationPoses;
   }
   function presentationHidden(id:String):Bool {
-    var frame = presentationResult;
+    final frame = presentationResult;
     return frame != null && frame.visibility.get(ViewportPresentation.occurrenceId(id)) == Hidden;
   }
   function applyPresentation(view:SceneView):Void {
-    var frame = presentationResult;
+    final frame = presentationResult;
     if (frame != null) ViewportPresentation.apply(view, scene, frame, readOnly);
   }
   function updatePresentationCamera():Void {
-    var frame = presentationResult;
+    final frame = presentationResult;
     if (frame == null) return;
     // Step transport changes geometry, not camera intent. Reframe only on an explicit
     // view change/reset; framing moving or disappearing parts causes camera jumps.
-    var reframe = presentationCameraDirty || presentationTarget == null || presentationCameraView != frame.view;
+    final reframe = presentationCameraDirty || presentationTarget == null || presentationCameraView != frame.view;
     if (!reframe) {
       if (frame.camera is Frame(_, _, _, _)) {
         return;
       }
     }
-    var controller = presentation;
+    final controller = presentation;
     if (controller == null) return;
-    var focus = ViewportPresentation.focus(frame.camera, scene, controller.definition, presentationPoseById,
+    final focus = ViewportPresentation.focus(frame.camera, scene, controller.definition, presentationPoseById,
       presentationScale,
       item -> !scene.isVisible(item.id) || presentationHidden(item.id) ? null : displayBounds(item));
     if (focus == null) return;
-    var point = focus.point;
-    var previous = presentationTarget;
+    final point = focus.point;
+    final previous = presentationTarget;
     if (reframe || previous == null) {
       camera.setAngle(focus.yaw, focus.pitch);
       camera.setTarget(point[0],
@@ -515,7 +521,9 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
         1 / aspect())));
       presentationCameraDirty = false;
     } else {
-      var dx = point[0] - previous[0], dy = point[1] - previous[1], dz = point[2] - previous[2];
+      final dx = point[0] - previous[0];
+      final dy = point[1] - previous[1];
+      final dz = point[2] - previous[2];
       camera.setTarget(camera.targetX + dx, camera.targetY + dy, camera.targetZ + dz, camera.distance);
       if (orbitPivot != null) {
         orbitPivot[0] += dx;
@@ -528,7 +536,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   }
   internal function inspectionLensScale():Float {
     if (!readOnly) return 1;
-    var fov = Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
+    final fov = Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
     return Math.tan(fov * Math.PI / 360) / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360);
   }
   public var parameters:Null<ViewportParameters>;
@@ -544,7 +552,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   internal static inline final TOUCHPAD_GESTURE_PAUSE = 0.25;
   /** Called with window coordinates when a right click (a press that neither dragged nor flew) asks for the context menu. */
   public var onContextMenu:Null<(Float, Float) -> Void> = null;
-  internal final flyKeys:Map<Int, Bool> = new Map();
+  internal final flyKeys:Map<Int, Bool> = Map();
   internal var flyFast:Bool = false;
   internal var sketchDragRevision:Int = 0;
   internal var pointerX:Float = 0.0;
@@ -610,8 +618,8 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   @:unobservable var runtimeRevision:Int = 0;
   var simulationPoses:Array<SimulationPoseVisual> = [];
   // Resolve each displayed pose once per simulation presentation, shared by clipping and framing.
-  var simulationPoseById:Map<String, SimulationPoseVisual> = new Map();
-  var simulationTransforms:Map<String, Transform> = new Map();
+  var simulationPoseById:Map<String, SimulationPoseVisual> = Map();
+  var simulationTransforms:Map<String, Transform> = Map();
   final simulationTransformScratch:Array<Transform> = [];
   @:unobservable var simulationTransformCount:Int = 0;
   final clipBoundsScratch:Array<Array<Float>> = [];
@@ -622,9 +630,9 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   @:unobservable var pendingViewState:Null<app.editor.viewport.ViewportState> = null;
   var robotVisuals:Array<SimulationRobotVisual> = [];
   var annotationRobots:Array<app.simulation.ViewportRobotAnnotations.ViewportRobotAnnotation> = [];
-  final missionOverlay = new MissionOverlayView();
+  final missionOverlay = MissionOverlayView();
   var overlaysVisible:Bool = true;
-  var annotations = new ViewportAnnotations();
+  var annotations = ViewportAnnotations();
   var annotationSourceRevision:String = "";
 
   public function setCosmeticThreads(visible:Bool):Void {
@@ -643,8 +651,8 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     this.accessibleName = accessibleName;
     this.scene = scene;
     this.host = host;
-    overlays = new ViewportOverlays(scene, camera);
-    sketchOverlay = new ViewportSketchOverlay(scene, camera, host);
+    overlays = ViewportOverlays(scene, camera);
+    sketchOverlay = ViewportSketchOverlay(scene, camera, host);
     this.style = style ?? defaultStyle();
   }
 
@@ -686,15 +694,15 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
 
   /** Invalidate only the display list; an unmounted binding needs the owner's ordinary UI rebuild. */
   public function updateRetainedPaint():Bool {
-    var nextKey = paintKey();
+    final nextKey = paintKey();
     // With a dedicated render thread the first UI paint can precede GPU creation.
     // Invalidate that retained background once the renderer can be borrowed.
     final ready = renderer == null && host.gpuRendererId != 0;
     if (renderedMoving) host.requestFrame();
     if (!ready && submittedPaintKey == nextKey && !restImageDue() && !renderedImageArrived()) return true;
-    var built = paintNode;
+    final built = paintNode;
     if (built == null) return false;
-    var current = RenderNode.latest(built);
+    final current = RenderNode.latest(built);
     // A node no longer in the tree is not drawn: the owner's rebuild has to make a new one.
     if (current.parent == null) return false;
     current.invalidatePaint();
@@ -719,15 +727,15 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
    * changes its paint (`updateRetainedPaint`), not its build.
    */
   public function view():View
-    return new PerspectiveViewportView(this);
+    return PerspectiveViewportView(this);
 
   public function build(context:BuildContext):ViewRoot
-    return context.buildKeyed(new Key(key), new PerspectiveViewportComponent(this));
+    return context.buildKeyed(Key(key), PerspectiveViewportComponent(this));
 
   /** The viewport's node, built in its component's scope. */
   internal function render(context:BuildContext):ViewRoot {
-    var id = context.rootId("perspective");
-    var node = context.createNode(id, LayoutVisualKind.Custom, style);
+    final id = context.rootId("perspective");
+    final node = context.createNode(id, LayoutVisualKind.Custom, style);
     node.onResolved(geometry -> {
       // One viewport can be shown in more than one place over time (a dock and an overlay), and a place that keeps its
       // node shows it again without building: the image laid out last is the one paint patches, and it repaints, since
@@ -743,7 +751,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     });
     node.hitTestSelf = true;
     node.focusable = true;
-    node.semantics = new Semantics(AccessibilityRole.Image, accessibleName);
+    node.semantics = Semantics(AccessibilityRole.Image, accessibleName);
     // The owner reconciles paint every frame before building; reading the key here would rebuild the panel holding the
     // viewport for every camera move, hover or collision change.
     submittedPaintKey = std.reactive.ReactiveRuntime.withoutTracking(paintKey);
@@ -773,11 +781,11 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   function paint(canvas:Canvas, geometry:ResolvedLayoutItem):Void {
     updateViewportSize(geometry.width, geometry.height);
     ensureRenderer();
-    var width = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.width))).toInt();
-    var height = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.height))).toInt();
-    var displayRevision = editPoseRevision + ":" + scene.visualRevision + ":" + runtimeRevision + ":"
+    final width = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.width))).toInt();
+    final height = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.height))).toInt();
+    final displayRevision = editPoseRevision + ":" + scene.visualRevision + ":" + runtimeRevision + ":"
       + presentationRevision + ":" + previewKey();
-    var activeRenderer = renderer;
+    final activeRenderer = renderer;
     if (renderedCameraRevision != camera.revision) cameraMovedAt = haxeon.platform.app.PlatformClock.now();
     if (activeRenderer != null && ((surface == null && !gpuExhausted) || renderedRevision != displayRevision
       || renderedCameraRevision != camera.revision || restImageDue() || renderedLightingRevision != lightingRevision
@@ -785,9 +793,9 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
       || renderedSampleCount != sampleCountRequested || renderedHoverRevision != hoverRevision
       || renderedCollisionRevision != collisionRevision || width != renderedWidth || height != renderedHeight
       || viewportWidth != renderedViewportWidth || viewportHeight != renderedViewportHeight)) {
-      var started = std.time.Clock.unixTime();
+      final started = std.time.Clock.unixTime();
       fitCameraClipRange();
-      var view = prepareRenderView(camera.viewProjection(aspect(),
+      final view = prepareRenderView(camera.viewProjection(aspect(),
         -1,
         -1,
         !readOnly ? 0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom))));
@@ -800,7 +808,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
       // The scene renders on the render executor, ahead of this frame's UI: the step re-renders the image the surface
       // below shows, so the frame draws what it queued. The image is transparent wherever there is no geometry, so the
       // gradient shows through.
-      var changes = scene.takeRenderChanges();
+      final changes = scene.takeRenderChanges();
       var step:SurfaceFrameStep;
       {
         defer changes?.dispose();
@@ -827,17 +835,17 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     }
     if (renderer != null) showRenderedImage();
     if (renderer == null || awaitingImage || renderedMoving) host.requestFrame();
-    canvas.fillLinearGradientRect(new Rect(0, 0, geometry.width, geometry.height),
+    canvas.fillLinearGradientRect(Rect(0, 0, geometry.width, geometry.height),
       0.0,
       0.0,
       0.0,
       geometry.height,
-      [new GradientStop(0.0, ViewportBackground.top()), new GradientStop(1.0, ViewportBackground.bottom())]);
+      [GradientStop(0.0, ViewportBackground.top()), GradientStop(1.0, ViewportBackground.bottom())]);
     if (gpuExhausted) {
       var message = budgetMessage;
       if (message == null) {
         message = haxeon.ui.TextLayout.create(host.fonts,
-          "3D view exceeded GPU capacity. Hide some objects to retry.", 280.0, new haxeon.ui.TextStyle(14.0));
+          "3D view exceeded GPU capacity. Hide some objects to retry.", 280.0, haxeon.ui.TextStyle(14.0));
         message.setColor(Color.rgba(0.45, 0.15, 0.08, 1));
         budgetMessage = message;
       }
@@ -845,7 +853,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
       return;
     }
     if (gridVisible && gridStep > 0.0) overlays.paintWorkplane(canvas, gridStep, geometry.width, geometry.height);
-    if (surface != null) canvas.drawSurface(surface, new Rect(0, 0, geometry.width, geometry.height));
+    if (surface != null) canvas.drawSurface(surface, Rect(0, 0, geometry.width, geometry.height));
     paintSensors(canvas, geometry.width, geometry.height);
     if (simulationActive && overlaysVisible) missionOverlay.paint(canvas, camera, geometry.width, geometry.height);
     paintCollisions(canvas, geometry.width, geometry.height);
@@ -866,21 +874,21 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
    * arrives with the first render and a new size; while steps are queued, `updateRetainedPaint` watches for it.
    */
   function showRenderedImage():Void {
-    var activeRenderer = renderer;
+    final activeRenderer = renderer;
     if (activeRenderer == null) return;
-    var rendered = activeRenderer.renderedImage();
+    final rendered = activeRenderer.renderedImage();
     gpuExhausted = rendered.exhausted;
     sampleCountEffective = rendered.sampleCount;
     sampleCountMaximum = rendered.maxSampleCount;
     watchRenderedImage(rendered.pending);
-    var image = rendered.image;
+    final image = rendered.image;
     if (image == null) return;
-    var id = image.nativeHandle().rawValue;
+    final id = image.nativeHandle().rawValue;
     if (id == shownImageId) {
       image.dispose();
       return;
     }
-    var next = GraphicsSurface.fromImage(image);
+    final next = GraphicsSurface.fromImage(image);
     image.dispose();
     surface?.dispose();
     surface = next;
@@ -897,13 +905,13 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   /** Whether the renderer has an image this viewport does not show yet; queries it only while steps are queued. */
   function renderedImageArrived():Bool {
     if (!awaitingImage || renderer == null) return false;
-    var rendered = renderer.renderedImage();
+    final rendered = renderer.renderedImage();
     awaitingImage = rendered.pending;
     if (awaitingImage) host.requestFrame();
-    var image = rendered.image;
+    final image = rendered.image;
     final statusChanged = rendered.exhausted != gpuExhausted;
     if (image == null) return statusChanged;
-    var arrived = statusChanged || image.nativeHandle().rawValue != shownImageId;
+    final arrived = statusChanged || image.nativeHandle().rawValue != shownImageId;
     image.dispose();
     return arrived;
   }
@@ -948,16 +956,18 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   });
 
   public function sectionActive():Bool {
-    var frame = presentationFrame();
+    final frame = presentationFrame();
     return frame != null && frame.sections.length > 0;
   }
   public function inspectObject(id:String):Void {
     preparePresentationFrame();
-    var item = scene.object(id);
+    final item = scene.object(id);
     if (item == null) throw "No displayed part for this axis";
-    var bounds = displayBounds(item);
-    var x = (bounds[0] + bounds[3]) / 2, y = (bounds[1] + bounds[4]) / 2, z = (bounds[2] + bounds[5]) / 2;
-    var normal = camera.viewDirection();
+    final bounds = displayBounds(item);
+    final x = (bounds[0] + bounds[3]) / 2;
+    final y = (bounds[1] + bounds[4]) / 2;
+    final z = (bounds[2] + bounds[5]) / 2;
+    final normal = camera.viewDirection();
     camera.frame(x,
       y,
       z,
@@ -968,14 +978,15 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     if (onSectionEdit == null) throw "Section authoring requires a project document";
     onSectionEdit(sourceSections([{
       occurrence: null,
-      point: new AssemblyVector(x / presentationScale, y / presentationScale, z / presentationScale),
-      normal: new AssemblyVector(-normal[0], -normal[1], -normal[2])
+      point: AssemblyVector(x / presentationScale, y / presentationScale, z / presentationScale),
+      normal: AssemblyVector(-normal[0], -normal[1], -normal[2])
     }]));
     host.requestFrame();
   }
   /** Store authored planes in assembly coordinates, not the view's display frame. */
   function sourceSections(planes:Array<SectionPlane>):Array<SectionPlane> {
-    var controller = presentation, frame = presentationFrame();
+    final controller = presentation;
+    final frame = presentationFrame();
     return controller == null || frame == null ? planes
       : ViewportPresentation.sourceSections(controller, frame, planes);
   }
@@ -983,19 +994,20 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     if (onSectionEdit != null) onSectionEdit([]);
   }
   public function flipSection():Void {
-    var frame = presentationFrame();
+    final frame = presentationFrame();
     if (frame == null || onSectionEdit == null) return;
     onSectionEdit(sourceSections([for (plane in frame.sections) {
       occurrence: null, point: plane.point,
-      normal: new AssemblyVector(-plane.normal.x, -plane.normal.y, -plane.normal.z)
+      normal: AssemblyVector(-plane.normal.x, -plane.normal.y, -plane.normal.z)
     }]));
   }
   function sectionView(view:SceneView):SceneView {
     applyPresentation(view);
-    var frame = presentationResult;
+    final frame = presentationResult;
     if (frame != null) {
       for (plane in frame.sections) {
-        var n = plane.normal, p = plane.point;
+        final n = plane.normal;
+        final p = plane.point;
         view.addClipPlane(n.x, n.y, n.z, -presentationScale * (n.x * p.x + n.y * p.y + n.z * p.z));
       }
     }
@@ -1045,11 +1057,15 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
    * moves towards the bottom of the picture. From straight above with X to the right this is the reset view's angle.
    */
   function tiltCamera(backward:Array<Float>):Void {
-    final rightX = -Math.sin(camera.yaw), rightY = Math.cos(camera.yaw);
+    final rightX = -Math.sin(camera.yaw);
+    final rightY = Math.cos(camera.yaw);
     // The top of the picture, which is backward x right.
-    final upX = -backward[2] * rightY, upY = backward[2] * rightX;
+    final upX = -backward[2] * rightY;
+    final upY = backward[2] * rightX;
     final upZ = backward[0] * rightY - backward[1] * rightX;
-    final across = 0.48, along = Math.abs(backward[2]) > 0.7 ? -0.7 : 0.5, away = 0.54;
+    final across = 0.48;
+    final along = Math.abs(backward[2]) > 0.7 ? -0.7 : 0.5;
+    final away = 0.54;
     camera.lookAlong(-(backward[0] * away + rightX * across + upX * along),
       -(backward[1] * away + rightY * across + upY * along), -(backward[2] * away + upZ * along));
   }
@@ -1087,10 +1103,11 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   /** Active GPU clip plane for the current viewport state (sketch Slice takes precedence over section clip). */
   public function activeClipPlane():Null<ViewportClipPlane> {
     if (isSliced()) {
-      var space = scene.sketchSpace();
+      final space = scene.sketchSpace();
       if (space == null) return null;
-      var normal = space.worldNormal(), origin = space.toWorld(0, 0);
-      var eye = camera.eyePosition();
+      final normal = space.worldNormal();
+      final origin = space.toWorld(0, 0);
+      final eye = camera.eyePosition();
       return ViewportClipPlane.keepingBehindCamera(origin.x, origin.y, origin.z, normal.x, normal.y, normal.z,
         eye[0], eye[1], eye[2], 1e-4);
     }
@@ -1134,10 +1151,10 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   function prepareRenderView(projection:Transform):SceneView {
     var view = retainedRenderView;
     if (view == null || retainedRenderViewKey != renderViewKey()) {
-      view = sectionView(scene.configureRenderView(new SceneView(), projection, displayPoses(),
+      view = sectionView(scene.configureRenderView(SceneView(), projection, displayPoses(),
         hoveredObjectId, hoveredFaceIndex, collisionPairs, cosmeticThreadsVisible));
-      var sourceSelection = scene.sourceSelection;
-      var sourceFeatures = sourceSelection == null ? null : sourceSelection();
+      final sourceSelection = scene.sourceSelection;
+      final sourceFeatures = sourceSelection == null ? null : sourceSelection();
       view.setFullDetail(readOnly || scene.part?.focusedStep != null
         || (sourceFeatures != null && sourceFeatures.length > 0));
       visiblePreview()?.applyPreview(view);
@@ -1160,7 +1177,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     view.setCameraViewPose(camera.eyePosition(), camera.viewDirection());
     // The GPU grid casts its rays from the eye, which a parallel projection does not have.
     if (gridVisible && gridStep > 0.0 && !camera.orthographic) {
-      var scale = Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360.0);
+      final scale = Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360.0);
       view.setWorkplaneGrid(camera.eyePosition(),
         camera.studioDirection(0.0, 0.0, -1.0),
         camera.studioDirection(scale * aspect(), 0.0, 0.0),
@@ -1168,11 +1185,12 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
         gridStep,
         camera.distance);
     }
-    var look = ViewportLook.preset(lightingPreset);
-    var directions:Array<Float> = [], colors:Array<Float> = [];
+    final look = ViewportLook.preset(lightingPreset);
+    final directions:Array<Float> = [];
+    final colors:Array<Float> = [];
     for (light in look.lights) {
       // Look directions point from each light into the scene; the shader needs the reverse.
-      var direction = camera.studioDirection(-light.direction[0], -light.direction[1], -light.direction[2]);
+      final direction = camera.studioDirection(-light.direction[0], -light.direction[1], -light.direction[2]);
       directions.push(direction[0]);
       directions.push(direction[1]);
       directions.push(direction[2]);
@@ -1195,10 +1213,10 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
 
   public function frameSelected():Void {
     orbitPivot = null;
-    var ids = selectionTree == null ? [scene.selectedId] : selectionTree.selectedObjects();
+    final ids = selectionTree == null ? [scene.selectedId] : selectionTree.selectedObjects();
     var bounds:Null<Array<Float>> = null;
     for (id in ids) {
-      var item = scene.object(id);
+      final item = scene.object(id);
       if (item == null) continue;
       bounds = ViewportFraming.union(bounds, displayBounds(item));
     }
@@ -1218,16 +1236,20 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
 
   public function fitAll():Void {
     orbitPivot = null;
-    var items = scene.items();
+    final items = scene.items();
     if (items.length == 0) {
       resetView();
       return;
     }
-    var minX = 1000000000.0, minY = 1000000000.0, minZ = 1000000000.0;
-    var maxX = -1000000000.0, maxY = -1000000000.0, maxZ = -1000000000.0;
+    var minX = 1000000000.0;
+    var minY = 1000000000.0;
+    var minZ = 1000000000.0;
+    var maxX = -1000000000.0;
+    var maxY = -1000000000.0;
+    var maxZ = -1000000000.0;
     for (item in items) {
       if (!scene.isVisible(item.id) || presentationHidden(item.id)) continue;
-      var bounds = displayBounds(item);
+      final bounds = displayBounds(item);
       minX = Math.min(minX, bounds[0]);
       minY = Math.min(minY, bounds[1]);
       minZ = Math.min(minZ, bounds[2]);
@@ -1268,9 +1290,9 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   /** Smoothly rotates the camera to `(yaw, pitch)`, preserving focus target and zoom distance. */
   public function transitionViewAngle(yaw:Float, pitch:Float):Void {
     orbitPivot = null;
-    var start = camera.state();
+    final start = camera.state();
     camera.setAngle(yaw, pitch);
-    var goal = camera.state();
+    final goal = camera.state();
     camera.restore(start);
     camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, std.time.Clock.unixTime());
     host.requestFrame();
@@ -1342,8 +1364,8 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
 
   function paintCollisions(canvas:Canvas, width:Float, height:Float):Void {
     if (!overlaysVisible || !annotations.enabled || collisionPairs.length == 0) return;
-    var selected = selectionTree == null ? [scene.selectedId] : selectionTree.selectedObjects();
-    var projection = camera.viewProjection(width / Math.max(1.0, height));
+    final selected = selectionTree == null ? [scene.selectedId] : selectionTree.selectedObjects();
+    final projection = camera.viewProjection(width / Math.max(1.0, height));
     overlays.paintCollisions(canvas, collisionPairs, annotations, selected, occlusionView(projection), width, height);
   }
   public function setMissionOverlay(overlay:Null<MissionOverlay>):Void missionOverlay.set(overlay);
@@ -1385,7 +1407,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
 
   /** Apply input before panels, collision queries and presentation sample this frame. */
   public function flushAssemblyDrag():Void {
-    var drag = assemblyDrag;
+    final drag = assemblyDrag;
     if (drag != null && drag.flush()) assemblyDragRevision++;
   }
 
@@ -1405,7 +1427,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
       height:Float,
       localX:Float,
       localY:Float):String {
-    var ray = camera.screenRay(localX, localY, width, height);
+    final ray = camera.screenRay(localX, localY, width, height);
     return scene.pickRay(ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY, ray.directionZ);
   }
 
@@ -1419,7 +1441,8 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
 
   /** World bounds change with the displayed scene, not with the camera. */
   function updateClipBounds():Void {
-    var revision = editPoseRevision + ":" + scene.visualRevision + ":" + runtimeRevision + ":" + simulationActive + ":"
+    final revision = editPoseRevision + ":" + scene.visualRevision + ":" + runtimeRevision + ":" + simulationActive
+      + ":"
       + presentationRevision;
     if (clipBoundsRevision == revision) return;
     clipBounds.truncate(0);
@@ -1427,16 +1450,16 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
       if (!app.editor.viewport.SceneVisibility.shown(item.visible, item.hiddenBy) || presentationHidden(item.id))
         continue;
       if (simulationActive || presentation != null) {
-        var index = clipBounds.length;
+        final index = clipBounds.length;
         if (index == clipBoundsScratch.length) clipBoundsScratch.push([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
-        var pose = presentation == null ? simulationPoseById.get(item.id) : presentationPoseById.get(item.id);
-        var position = pose == null ? [item.x, item.y, item.z] : pose.position;
-        var rotation = pose == null ? (item.rotation ?? [0.0, 0.0, 0.0, 1.0]) : pose.rotation;
-        var bounds = clipBoundsScratch[index];
+        final pose = presentation == null ? simulationPoseById.get(item.id) : presentationPoseById.get(item.id);
+        final position = pose == null ? [item.x, item.y, item.z] : pose.position;
+        final rotation = pose == null ? (item.rotation ?? [0.0, 0.0, 0.0, 1.0]) : pose.rotation;
+        final bounds = clipBoundsScratch[index];
         ViewportFraming.poseBounds(item, position, rotation, bounds);
         clipBounds.push(bounds);
       } else {
-        var world = scene.info(item.id).bounds();
+        final world = scene.info(item.id).bounds();
         if (world.valid) clipBounds.push([world.minX, world.minY, world.minZ, world.maxX, world.maxY, world.maxZ]);
       }
     }
@@ -1449,17 +1472,17 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     if (extra != null) clipBounds.push(extra);
     defer if (extra != null) clipBounds.pop();
     camera.fitClipRange(clipBounds,
-      new nativekit.scene.DepthPrecision(SceneRenderer.depthBits(), viewportHeight, () -> centreFocusDepth()),
+      nativekit.scene.DepthPrecision(SceneRenderer.depthBits(), viewportHeight, () -> centreFocusDepth()),
       aspect(),
       !readOnly ? 0.0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom)));
   }
 
   /** This viewport's camera, size, lens and presentation cursor; the host adds what is open. */
   public function viewState():app.editor.viewport.ViewportState {
-    var controller = presentation;
+    final controller = presentation;
     var recorded:Null<app.editor.viewport.ViewportState.ViewportPresentationState> = null;
     if (controller != null) {
-      var cursor = controller.cursor;
+      final cursor = controller.cursor;
       recorded = {
         view: cursor.view,
         explode: cursor.explode,
@@ -1486,11 +1509,11 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
    * presentation has framed that view, so its own framing cannot override it.
    */
   public function applyViewState(state:app.editor.viewport.ViewportState):Void {
-    var recorded = state.presentation;
+    final recorded = state.presentation;
     if (recorded != null) {
-      var controller = presentation;
+      final controller = presentation;
       if (controller == null) throw "The viewport state records a presentation, but none is open";
-      if (!controller.restoreCursor(new PresentationCursor(recorded.view, recorded.explode, recorded.procedure,
+      if (!controller.restoreCursor(PresentationCursor(recorded.view, recorded.explode, recorded.procedure,
         recorded.step, recorded.progress))) {
         throw 'The open presentation has no view ${recorded.view} at that step';
       }
@@ -1509,7 +1532,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   public function viewStatePending():Bool return pendingViewState != null;
 
   function applyPendingViewCamera():Void {
-    var state = pendingViewState;
+    final state = pendingViewState;
     if (state == null) return;
     if (presentation != null && (presentationResult == null || presentationCameraDirty)) return;
     camera.setAngle(state.yaw, state.pitch);
@@ -1524,24 +1547,26 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
    */
   public function captureDepth(width:Int, height:Int):app.editor.viewport.ViewportDepth {
     ensureRenderer();
-    var target = renderer;
+    final target = renderer;
     if (target == null) throw "The viewport has no renderer to capture depth with";
     if (draftTool()?.preparePreview() == true) host.requestFrame();
     scene.prepareFrame(cosmeticThreadsVisible);
-    var shownWidth = viewportWidth, shownHeight = viewportHeight;
+    final shownWidth = viewportWidth;
+    final shownHeight = viewportHeight;
     updateViewportSize(width, height);
-    var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5,
+    final fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5,
       Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
     var result:app.editor.viewport.ViewportDepth;
     try {
       fitCameraClipRange();
-      var view = prepareRenderView(camera.viewProjection(aspect(), -1, -1, readOnly ? fov : 0));
-      var snapshot = scene.renderSnapshot();
-      var window = target.captureDepth(snapshot, view, width, height);
-      var objects = std.bytes.Bytes.alloc(width * height * 4), faces = std.bytes.Bytes.alloc(width * height * 4);
+      final view = prepareRenderView(camera.viewProjection(aspect(), -1, -1, readOnly ? fov : 0));
+      final snapshot = scene.renderSnapshot();
+      final window = target.captureDepth(snapshot, view, width, height);
+      final objects = std.bytes.Bytes.alloc(width * height * 4);
+      final faces = std.bytes.Bytes.alloc(width * height * 4);
       target.captureSurfaceIds(snapshot, view, width, height, objects, faces);
-      var focus = centreFocusDepth();
-      result = new app.editor.viewport.ViewportDepth(width, height, window, camera.clipNear, camera.clipFar, fov,
+      final focus = centreFocusDepth();
+      result = app.editor.viewport.ViewportDepth(width, height, window, camera.clipNear, camera.clipFar, fov,
         focus > 0.0 ? focus : camera.distance, SceneRenderer.depthBits(), objects, faces);
     } catch (error:Exception) {
       updateViewportSize(shownWidth, shownHeight);
@@ -1562,21 +1587,22 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
    */
   public function captureFrame(width:Int, height:Int):std.bytes.Bytes {
     ensureRenderer();
-    var target = renderer;
+    final target = renderer;
     if (target == null) throw "The viewport has no renderer to capture a frame with";
     if (draftTool()?.preparePreview() == true) host.requestFrame();
     scene.prepareFrame(cosmeticThreadsVisible);
-    var shownWidth = viewportWidth, shownHeight = viewportHeight;
+    final shownWidth = viewportWidth;
+    final shownHeight = viewportHeight;
     updateViewportSize(width, height);
-    var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5,
+    final fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5,
       Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
     var pixels:std.bytes.Bytes;
     try {
       fitCameraClipRange();
-      var view = prepareRenderView(camera.viewProjection(aspect(), -1, -1, readOnly ? fov : 0));
+      final view = prepareRenderView(camera.viewProjection(aspect(), -1, -1, readOnly ? fov : 0));
       pixels = target.captureRgba8(scene.renderSnapshot(), view, width, height, 0.0, 0.0, 0.0, 0.0);
       // The capture brought the render plan up to this snapshot, so the next live frame must not apply its changes again.
-      var changes = scene.takeRenderChanges();
+      final changes = scene.takeRenderChanges();
       changes?.dispose();
     } catch (error:Exception) {
       updateViewportSize(shownWidth, shownHeight);
@@ -1593,16 +1619,17 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
    * shows background. Reused until the camera or displayed scene moves.
    */
   function centreFocusDepth():Float {
-    var key = clipBoundsRevision + ":" + camera.revision;
+    final key = clipBoundsRevision + ":" + camera.revision;
     if (key == focusDepthKey) return focusDepth;
     focusDepthKey = key;
     focusDepth = 0.0;
-    var eye = camera.eyePosition(), back = camera.viewDirection();
+    final eye = camera.eyePosition();
+    final back = camera.viewDirection();
     // The pick frustum-culls with its projection's near and far planes. Those must not
     // come from the fitted clip range this depth sizes: a camera moved close to a part
     // would then cull that part behind the previous, farther near plane.
-    var view = prepareFocusView(camera.viewProjection(aspect(), camera.distance * 1e-6, camera.distance * 1e6));
-    var hit = scene.surfaceHitRayWithView(view, eye[0], eye[1], eye[2], -back[0], -back[1], -back[2]);
+    final view = prepareFocusView(camera.viewProjection(aspect(), camera.distance * 1e-6, camera.distance * 1e6));
+    final hit = scene.surfaceHitRayWithView(view, eye[0], eye[1], eye[2], -back[0], -back[1], -back[2]);
     if (hit != null) {
       focusDepth = Math.max(0.0,
         -((hit[0] - eye[0]) * back[0] + (hit[1] - eye[1]) * back[1] + (hit[2] - eye[2]) * back[2]));
@@ -1612,11 +1639,12 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
 
   /** The centre pick's view. Configuring one walks every object, so a camera move only aims the one retained. */
   function prepareFocusView(projection:Transform):SceneView {
-    var retained = retainedFocusView, key = renderViewKey();
+    final retained = retainedFocusView;
+    final key = renderViewKey();
     // A clip plane (sketch slice or section plane) cuts away geometry relative to plane/camera.
     if (retained != null && retainedFocusViewKey == key && activeClipPlane() == null)
       return retained.setViewProjection(projection);
-    var view = sectionView(scene.configureRenderView(new SceneView(), projection, displayPoses(), null, -1, null,
+    final view = sectionView(scene.configureRenderView(SceneView(), projection, displayPoses(), null, -1, null,
       cosmeticThreadsVisible));
     retainedFocusView = view;
     // Configuring can publish a new visual revision, as in prepareRenderView.
@@ -1631,15 +1659,15 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
       if (pose != null) return ViewportFraming.poseTransform(pose.position, pose.rotation);
     }
     if (simulationActive || presentation != null) {
-      var cached = simulationTransforms.get(item.id);
+      final cached = simulationTransforms.get(item.id);
       if (cached != null) return cached;
-      var pose = presentation == null ? simulationPoseById.get(item.id) : presentationPoseById.get(item.id);
+      final pose = presentation == null ? simulationPoseById.get(item.id) : presentationPoseById.get(item.id);
       if (pose != null) {
         if (simulationTransformCount
           == simulationTransformScratch.length) {
           simulationTransformScratch.push(Transform.identity());
         }
-        var transform = ViewportFraming.poseTransform(pose.position,
+        final transform = ViewportFraming.poseTransform(pose.position,
           pose.rotation,
           simulationTransformScratch[simulationTransformCount++]);
         simulationTransforms.set(item.id, transform);
@@ -1680,7 +1708,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
 
   function paintSensors(canvas:Canvas, width:Float, height:Float):Void {
     if (!overlaysVisible || !annotations.any() || annotationRobots.length == 0) return;
-    var projection = camera.viewProjection(width / Math.max(1.0, height));
+    final projection = camera.viewProjection(width / Math.max(1.0, height));
     overlays.paintRobots(canvas, projection, annotationRobots, annotations, occlusionView(projection), width, height);
   }
 
@@ -1690,7 +1718,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
 
   /** The posed, visible, sectioned scene picking tests, without any hover or collision highlight. */
   internal function pickView(poses:Null<Array<SimulationPoseVisual>>, ?projection:Transform):SceneView
-    return sectionView(scene.configureRenderView(new SceneView(), projection ?? camera.viewProjection(aspect()), poses,
+    return sectionView(scene.configureRenderView(SceneView(), projection ?? camera.viewProjection(aspect()), poses,
       null, -1, null, cosmeticThreadsVisible));
 
   /** The spacing of a sketch grid line for a pixel size: 1, 2 or 5 times a power of ten, about sixty pixels apart. */
@@ -1714,7 +1742,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
 
   /** Smoothly restores the camera angle saved before entering sketch mode. */
   public function leaveSketchView():Bool {
-    var saved = savedSketchCamera;
+    final saved = savedSketchCamera;
     savedSketchCamera = null;
     if (saved == null) return false;
     camera.transitionTo(saved, CAMERA_TRANSITION_SECONDS, std.time.Clock.unixTime());
@@ -1727,14 +1755,14 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
    * zoom. False outside sketch edit.
    */
   public function lookAtSketch(fit:Bool = false):Bool {
-    var space = scene.sketchSpace();
+    final space = scene.sketchSpace();
     if (space == null) return false;
     ViewportFraming.focusOnSketch(camera, space);
-    var start = camera.state();
+    final start = camera.state();
     ViewportFraming.faceSketch(camera, space);
     if (fit) ViewportFraming.frameSketch(camera, space, scene.sketchOverlay(0.5), aspect());
     // The view glides there from where it was.
-    var goal = camera.state();
+    final goal = camera.state();
     camera.restore(start);
     camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, std.time.Clock.unixTime());
     sketchDragRevision++;
@@ -1743,20 +1771,13 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   }
 
   static function defaultStyle():LayoutStyle {
-    var result = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.stretch(), clipToParent = true};
+    final result = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.stretch(), clipToParent = true};
     return result;
   }
 }
 
 class PerspectivePointer {
-  public final id:Int;
-  public final x:Float;
-  public final y:Float;
-  public function new(id:Int, x:Float, y:Float) {
-    this.id = id;
-    this.x = x;
-    this.y = y;
-  }
+  public function new(public final id:Int, public final x:Float, public final y:Float) {}
 }
 
 /** The component an `EditorPerspectiveViewport` mounts: one viewport, equal to itself. */

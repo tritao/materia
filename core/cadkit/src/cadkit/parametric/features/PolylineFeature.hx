@@ -14,20 +14,17 @@ import cadkit.parametric.ParametricError;
 class PolylineFeature extends Feature {
   private final coordinates:Array<Parameter>;
 
-  public final closed:Bool;
-
-  public function new(points:Array<Vector>, closed:Bool = false) {
+  public function new(points:Array<Vector>, public final closed:Bool = false) {
     super();
-    if (points.length < (closed ? 3 : 2)) throw new ParametricError("polyline has too few points");
-    this.closed = closed;
+    if (points.length < (closed ? 3 : 2)) throw ParametricError("polyline has too few points");
     coordinates = [];
     for (i in 0...points.length) {
-      var p = points[i];
-      coordinates.push(new Parameter(this, "polyline." + i + ".x", p.x, Math.NEGATIVE_INFINITY, false,
+      final p = points[i];
+      coordinates.push(Parameter(this, "polyline." + i + ".x", p.x, Math.NEGATIVE_INFINITY, false,
         Math.POSITIVE_INFINITY, ParameterKind.Length));
-      coordinates.push(new Parameter(this, "polyline." + i + ".y", p.y, Math.NEGATIVE_INFINITY, false,
+      coordinates.push(Parameter(this, "polyline." + i + ".y", p.y, Math.NEGATIVE_INFINITY, false,
         Math.POSITIVE_INFINITY, ParameterKind.Length));
-      coordinates.push(new Parameter(this, "polyline." + i + ".z", p.z, Math.NEGATIVE_INFINITY, false,
+      coordinates.push(Parameter(this, "polyline." + i + ".z", p.z, Math.NEGATIVE_INFINITY, false,
         Math.POSITIVE_INFINITY, ParameterKind.Length));
     }
   }
@@ -35,7 +32,7 @@ class PolylineFeature extends Feature {
   public function coordinate(point:Int, axis:Int):Parameter {
     if (point < 0
       || point >= pointCount() || axis < 0 || axis > 2) {
-      throw new ParametricError("polyline coordinate out of range");
+      throw ParametricError("polyline coordinate out of range");
     }
     return coordinates[point * 3 + axis];
   }
@@ -45,9 +42,9 @@ class PolylineFeature extends Feature {
   }
 
   public function points():Array<Vector> {
-    var result:Array<Vector> = [];
+    final result:Array<Vector> = [];
     for (i in 0...pointCount()) {
-      result.push(new Vector(coordinate(i, 0).value,
+      result.push(Vector(coordinate(i, 0).value,
         coordinate(i, 1).value,
         coordinate(i, 2).value));
     }
@@ -59,7 +56,7 @@ class PolylineFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var points:Array<CadKit.Vec3> = [];
+    final points:Array<CadKit.Vec3> = [];
     for (p in this.points()) points.push(p.native());
     return EvaluationResult.fromShape(Shape.fromOwnedHandle(CadKit.polylineChecked(points, closed ? 1 : 0)));
   }

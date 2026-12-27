@@ -14,10 +14,10 @@ import nativekit.scene.GeometryData;
 class WallSectionMesh {
   public static function panel(piece:framingkit.WallSheathing.SheathingPiece, vertical:Bool):GeometryData {
     final half = piece.component.depth / 2;
-    final stock = Part.prism([for (p in piece.outline()) new Vector(p[0], p[1])], -half, half);
+    final stock = Part.prism([for (p in piece.outline()) Vector(p[0], p[1])], -half, half);
     defer stock.close();
-    final plane = new Plane(new Vector(), vertical ? Vector.Y() : Vector.X(),
-      vertical ? Vector.X() : new Vector(0, -1, 0));
+    final plane = Plane(Vector(), vertical ? Vector.Y() : Vector.X(),
+      vertical ? Vector.X() : Vector(0, -1, 0));
     final placed = stock.placed(plane.location());
     defer placed.close();
     final shape = placed.shape;
@@ -39,12 +39,12 @@ class WallSectionMesh {
   public static function build(item:WallComponent, section:WallSection, verticalWall:Bool):GeometryData {
     final flange = section.horizontal ? item.height : item.width;
     final length = section.horizontal ? item.width : item.height;
-    final polygon = [for (point in section.outline(flange, item.depth)) new Vector(point[0], point[1])];
+    final polygon = [for (point in section.outline(flange, item.depth)) Vector(point[0], point[1])];
     final prism = Part.prism(polygon, -length / 2, length / 2);
     defer prism.close();
-    final along = verticalWall ? new Vector(0, 1, 0) : new Vector(1, 0, 0);
-    final up = new Vector(0, 0, 1);
-    final placed = prism.placed(new Location(new Plane(new Vector(), section.horizontal ? up : along,
+    final along = verticalWall ? Vector(0, 1, 0) : Vector(1, 0, 0);
+    final up = Vector(0, 0, 1);
+    final placed = prism.placed(Location(Plane(Vector(), section.horizontal ? up : along,
       section.horizontal ? along : up)));
     defer placed.close();
     final shape = placed.shape;

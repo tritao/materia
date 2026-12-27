@@ -40,20 +40,20 @@ class SimulatedSurfaceScanner {
       throw "Simulated surface scan noise stddev must be finite and non-negative";
     }
 
-    var bounds = design.boundary.bounds();
-    var centerX = (bounds.minX + bounds.maxX) * 0.5;
-    var centerY = (bounds.minY + bounds.maxY) * 0.5;
+    final bounds = design.boundary.bounds();
+    final centerX = (bounds.minX + bounds.maxX) * 0.5;
+    final centerY = (bounds.minY + bounds.maxY) * 0.5;
     var radius = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) * 0.5;
     if (radius <= 0.0) radius = 1.0;
 
-    var xs:Array<Float> = [];
-    var ys:Array<Float> = [];
-    var rawBow:Array<Float> = [];
+    final xs:Array<Float> = [];
+    final ys:Array<Float> = [];
+    final rawBow:Array<Float> = [];
     var y = bounds.minY;
     while (y <= bounds.maxY) {
       var x = bounds.minX;
       while (x <= bounds.maxX) {
-        var candidate = new Vec2(x, y);
+        final candidate = Vec2(x, y);
         var inside = design.boundary.contains(candidate);
         if (inside) {
           for (exclusion in design.exclusions) {
@@ -64,8 +64,9 @@ class SimulatedSurfaceScanner {
           }
         }
         if (inside) {
-          var dx = x - centerX, dy = y - centerY;
-          var normalizedRadiusSq = (dx * dx + dy * dy) / (radius * radius);
+          final dx = x - centerX;
+          final dy = y - centerY;
+          final normalizedRadiusSq = (dx * dx + dy * dy) / (radius * radius);
           xs.push(x);
           ys.push(y);
           rawBow.push(bowAmplitude * (1.0 - normalizedRadiusSq));
@@ -80,12 +81,12 @@ class SimulatedSurfaceScanner {
     for (value in rawBow) meanBow += value;
     meanBow /= rawBow.length;
 
-    var rng = new SeededRandom(seed);
-    var points:Array<Vec3> = [];
+    final rng = SeededRandom(seed);
+    final points:Array<Vec3> = [];
     for (i in 0...xs.length) {
-      var localZ = (rawBow[i] - meanBow) + rng.nextGaussian() * noiseStdDev;
-      points.push(surface_T_trueSurface.transformPointVec(new Vec3(xs[i], ys[i], localZ)));
+      final localZ = (rawBow[i] - meanBow) + rng.nextGaussian() * noiseStdDev;
+      points.push(surface_T_trueSurface.transformPointVec(Vec3(xs[i], ys[i], localZ)));
     }
-    return new PointCloud(design.surfaceFrameId, points, sourceTimestampNs);
+    return PointCloud(design.surfaceFrameId, points, sourceTimestampNs);
   }
 }

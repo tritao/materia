@@ -33,13 +33,13 @@ import materia.tooling.casting.CastingMoldPlanner;
   };
 
   static function fixture():Void {
-    var values = new ComponentValues().setNumber("width", 100).setNumber("depth", 80).setNumber("height", 120);
+    final values = ComponentValues().setNumber("width", 100).setNumber("depth", 80).setNumber("height", 120);
     values.setNumber("cornerChamfer", 12);
-    var foundation = new MineralFoundation(values, []);
-    var baseDoc = SinglePocketSetup.document();
-    var snapshot = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, "chamfered-shell", 1);
-    var s = baseDoc.setup;
-    var document:materia.tooling.ToolingDocument = {
+    final foundation = MineralFoundation(values, []);
+    final baseDoc = SinglePocketSetup.document();
+    final snapshot = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, "chamfered-shell", 1);
+    final s = baseDoc.setup;
+    final document:materia.tooling.ToolingDocument = {
       input: snapshot,
       setup: {
         id: s.id,
@@ -51,18 +51,20 @@ import materia.tooling.casting.CastingMoldPlanner;
       },
       recipe: baseDoc.recipe
     };
-    var boxes = materia.tooling.casting.CastingSourceRegions.derive(document);
+    final boxes = materia.tooling.casting.CastingSourceRegions.derive(document);
     check(boxes.regions == null && boxes.validation.count(row -> row.status == "unsupported"
       && row.affectedIds.contains(document.input.id)) == 1,
       "Box-only consumers retain an explicit source-envelope Unsupported result");
-    var plan = CastingMoldCad.plan(document, options());
+    final plan = CastingMoldCad.plan(document, options());
     check(plan.formers.length == 4, "Each envelope complement island is an independent former");
     check(plan.document.input.envelope.length == document.input.envelope.length,
       "Shell planning preserves source envelope pieces");
     check(plan.validation.count(row -> row.rule == "tooling.feature.box-geometry" && row.status == "pass") == 1,
       "Native regions qualify envelope tooling without claiming box-only source support");
-    var source = foundation.body.geometry(), resin = CastingMoldCad.reconstructed(plan);
-    var missing = source.subtractAll([resin]), excess = resin.subtractAll([source]);
+    final source = foundation.body.geometry();
+    final resin = CastingMoldCad.reconstructed(plan);
+    final missing = source.subtractAll([resin]);
+    final excess = resin.subtractAll([source]);
     check(missing.volume() + excess.volume() < 1e-5, "Shell and exact fillers reproduce actual foundation CAD");
     missing.close();
     excess.close();
@@ -73,15 +75,15 @@ import materia.tooling.casting.CastingMoldPlanner;
     source.close();
     resin.close();
     for (former in plan.formers) {
-      var shape = ToolingVolume.geometryOf(former.volume);
+      final shape = ToolingVolume.geometryOf(former.volume);
       check(shape.solidCount() == 1, "Each filler is one physical connected body");
       shape.close();
     }
-    var drawings = machinekit.tooling.ToolingSectionReview.build(plan);
+    final drawings = machinekit.tooling.ToolingSectionReview.build(plan);
     check(drawings.records.length == plan.formers.length
       && !drawings.validation.any(row -> row.status != "pass"),
       "Every exact envelope filler has line/arc section drawing evidence");
-    var review = CastingMoldCad.review(plan);
+    final review = CastingMoldCad.review(plan);
     check(review.symmetricDifferenceMm3 < 1e-5, "Full review proves exact envelope reconstruction");
     for (name in ["reconstruction", "coverage", "assembly-graph", "demolding-graph"]) {
       check(review.validation.count(row -> row.rule == "tooling.cad." + name && row.status == "pass") == 1,

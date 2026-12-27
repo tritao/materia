@@ -22,7 +22,7 @@ class ReachLoadChart implements RobotLoadChart {
 
   public function limitsAt(q:Array<Float>, base_T_flange:Transform3):Null<RobotPayloadLimit> {
     if (base_T_flange == null) throw "Load chart requires a flange pose";
-    var reach = base_T_flange.translation().norm();
+    final reach = base_T_flange.translation().norm();
     for (band in bands) {
       if (reach <= band.maxReachMeters + 1e-12) return band.limits;
     }

@@ -17,37 +17,29 @@ import std.Int64;
 
 /** Places the separated identified body at a named live tool socket; receipt and sealing remain physical. */
 class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepObserver {
-  public final definition:SceneBlowFeed;
   public final model:BlowFeedModel;
-  final runtime:RobotRuntime;
-  final parts:SimulationAssemblyParts;
-  final driver:SimulatedScrewdriver;
   final socket:Transform3;
   var selected:Null<SceneScrew> = null;
-  public function new(definition:SceneBlowFeed,
-      runtime:RobotRuntime,
-      parts:SimulationAssemblyParts,
-      driver:SimulatedScrewdriver) {
-    this.definition = definition;
-    this.runtime = runtime;
-    this.parts = parts;
-    this.driver = driver;
+  public function new(public final definition:SceneBlowFeed,
+      final runtime:RobotRuntime,
+      final parts:SimulationAssemblyParts,
+      final driver:SimulatedScrewdriver) {
     socket = ScrewScenePlan.frame(parts.connectorFrame("project:" + definition.receiver, definition.socketConnector));
     for (id in definition.inventory) {
       parts.get("project:" + id).freeBody();
     }
-    model = new BlowFeedModel(definition.inventory,
+    model = BlowFeedModel(definition.inventory,
       definition.bufferCapacity, definition.trackDelay, definition.deliveryDelay, definition.deliveryTimeout,
       definition.airPulse, runtime.sourceClockId, ready, present, (identity) -> {
-        var job = selected;
+        final job = selected;
         if (job == null
           || identity != job.screw) {
           throw 'Blow-feed "${definition.id}" cannot deposit an unselected screw';
         }
-        var receiver = parts.get("project:" + definition.receiver).pose(), part = parts.get("project:" + identity);
-        var live = Transform3.from(Vec3.fromArray(receiver.position),
-          new Quat(receiver.rotation[0], receiver.rotation[1], receiver.rotation[2], receiver.rotation[3]));
-        var body = live.compose(socket).compose(ScrewScenePlan.frame(job.socket).inverse())
+        final receiver = parts.get("project:" + definition.receiver).pose(), part = parts.get("project:" + identity);
+        final live = Transform3.from(Vec3.fromArray(receiver.position),
+          Quat(receiver.rotation[0], receiver.rotation[1], receiver.rotation[2], receiver.rotation[3]));
+        final body = live.compose(socket).compose(ScrewScenePlan.frame(job.socket).inverse())
           .compose(Transform3.from(Vec3.fromArray(part.center),
           Quat.identity()));
         part.freeBody().setPoseForNextTick(body);
@@ -59,7 +51,7 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
     return this;
   }
   function ready():Bool {
-    var state = runtime.snapshot();
+    final state = runtime.snapshot();
     if (state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
       || state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP || driver.carried() != null) {
       return false;
@@ -67,9 +59,9 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
     return driver.receivingReady(definition.receivingAngularSpeed, definition.receivingFeedSpeed);
   }
   function present():Bool {
-    var state = runtime.snapshot();
+    final state = runtime.snapshot();
     for (i in 0...state.sensors.length) {
-      var sensor = state.sensors.get(i);
+      final sensor = state.sensors.get(i);
       if (sensor.sensorId == definition.receiptSensor) {
         if (sensor.kind != "presence_input"
           || sensor.values.length != 1) {
@@ -82,7 +74,7 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
   }
   public function enable(on:Bool):Void model.enable(on);
   public function request():Void {
-    var job = selected;
+    final job = selected;
     if (job == null || model.transport.nextIdentity()
       != job.screw) {
       throw 'Blow-feed "${definition.id}" buffered identity disagrees with the fastening';
@@ -98,7 +90,7 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
   }
   /** Confirms disposal only after the fastening runner completed its declared reject travel and release. */
   public function confirmRejected(identity:String):Void {
-    var job = selected;
+    final job = selected;
     if (job == null || job.screw != identity
       || job.recovery == null || model.transport.delivered != identity || driver.carried() != null
       || present()) {
@@ -108,12 +100,13 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
   }
   public function poll(time:Float):Void model.poll(time);
   public function afterSimulationStep(timestamp:Int64):Void {
-    var state = runtime.snapshot();
+    final state = runtime.snapshot();
     if (state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
       || state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP) {
       safe();
     }
-    var id = model.transport.delivered, job = selected;
+    final id = model.transport.delivered;
+    final job = selected;
     if (id != null && job != null && driver.carried() == null && !present()
       && parts.get("project:" + job.frame).carries(parts.get("project:" + id).freeBody())) {
       model.confirmConsumed(id);

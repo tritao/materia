@@ -37,7 +37,7 @@ class WallDistance {
 
   // Connected collinear segments translate together in WallEdit.shift.
   static function key(level:Storey, wall:Wall):String {
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     final queue = [wall];
     var result = wall.id;
     var i = 0;
@@ -70,8 +70,8 @@ class WallDistance {
         if ((side != "low" && side != "high") || !Math.isFinite(gap) || gap < 0)
           return Err('Dimension #$id needs a facing wall and a non-negative distance');
         final positive = side == "low";
-        items.push(new DrivingDimension(id, new DimensionReference(a.id, positive ? "high" : "low", key(level, a)),
-          new DimensionReference(b.id, side, key(level, b)), positive ? gap : -gap));
+        items.push(DrivingDimension(id, DimensionReference(a.id, positive ? "high" : "low", key(level, a)),
+          DimensionReference(b.id, side, key(level, b)), positive ? gap : -gap));
       }
     }
     return DrivingDimension.ordered(items);

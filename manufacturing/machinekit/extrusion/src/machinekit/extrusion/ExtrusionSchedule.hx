@@ -12,7 +12,7 @@ typedef ExtrusionCutLine = {
 
 /** Stock cut lengths exclude saw kerf and waste; hardware quantities include every occurrence. */
 class ExtrusionSchedule {
-  public final bom:Bom = new Bom();
+  public final bom:Bom = Bom();
   final supplierByPartNumber:Map<String, machinekit.catalog.MotedisCatalog.MotedisProduct> = [];
   final cuts:Map<String, ExtrusionCutLine> = [];
   public private(set) var totalLength:Float = 0;
@@ -28,8 +28,8 @@ class ExtrusionSchedule {
     if (supplier != null) supplierByPartNumber.set(component.bom.partNumber, supplier);
     final member = component as? ExtrusionMember;
     if (member == null) return;
-    var key = member.section.spec.designation + ":" + '${member.length}';
-    var line = cuts.get(key);
+    final key = member.section.spec.designation + ":" + '${member.length}';
+    final line = cuts.get(key);
     if (line == null) {
       cuts.set(key, {
         profile: member.section.spec.designation,
@@ -62,7 +62,7 @@ class ExtrusionSchedule {
   }
 
   public function cutList():Array<ExtrusionCutLine> {
-    var result = [for (line in cuts) {
+    final result = [for (line in cuts) {
       profile: line.profile,
       length: line.length,
       quantity: line.quantity,
@@ -74,7 +74,7 @@ class ExtrusionSchedule {
   }
 
   public function cutCsv():String {
-    var rows = ["profile,length_mm,quantity,total_length_mm"];
+    final rows = ["profile,length_mm,quantity,total_length_mm"];
     for (line in cutList()) {
       rows.push([
         cell(line.profile),
@@ -88,11 +88,11 @@ class ExtrusionSchedule {
   }
 
   public function bomCsv():String {
-    var rows = ["part_number,description,quantity,material,supplier,sku,article_number,product_url"];
-    var lines = bom.lines();
+    final rows = ["part_number,description,quantity,material,supplier,sku,article_number,product_url"];
+    final lines = bom.lines();
     lines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     for (line in lines) {
-      var supplier = supplierByPartNumber.get(line.partNumber);
+      final supplier = supplierByPartNumber.get(line.partNumber);
       rows.push([
         cell(line.partNumber),
         cell(line.description),

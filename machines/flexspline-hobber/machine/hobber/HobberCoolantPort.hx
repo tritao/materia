@@ -16,7 +16,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * choices, so they are its recipe inputs.
  */
 class HobberCoolantPort extends HobberMadePart {
-  static final portRecipe = new machinekit.cache.Once<ComponentType>();
+  static final portRecipe = machinekit.cache.Once<ComponentType>();
 
   static function inputs():Array<ComponentParameter> return [
     P.length("width", 24),
@@ -25,9 +25,9 @@ class HobberCoolantPort extends HobberMadePart {
     P.length("bore", 4)
   ];
 
-  public static function portType():ComponentType return portRecipe.get(() -> new ComponentType("machinekit.hobbing.coolant-port",
+  public static function portType():ComponentType return portRecipe.get(() -> ComponentType("machinekit.hobbing.coolant-port",
     inputs(),
-    v -> new HobberCoolantPort(v), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-COOLANT")
+    v -> HobberCoolantPort(v), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-COOLANT")
     .procured(_ -> Make("steel fabrication and machining")).requiringInputs(["width", "height", "depth", "bore"]));
 
   /** The port's own frame in its native (Y carriage) frame: the mounting face at x 45, centred on the bore, +Z into the block. */
@@ -50,10 +50,12 @@ class HobberCoolantPort extends HobberMadePart {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var width = b.length("width", values().number("width")), height = b.length("height", values().number("height"));
-    var depth = b.length("depth", values().number("depth")), bore = b.length("bore", values().number("bore"));
-    var block = b.label(b.block(width, height, depth), "Block");
-    var drill = b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), bore.value / 2, -0.1, depth.value + 0.1);
+    final width = b.length("width", values().number("width"));
+    final height = b.length("height", values().number("height"));
+    final depth = b.length("depth", values().number("depth"));
+    final bore = b.length("bore", values().number("bore"));
+    final block = b.label(b.block(width, height, depth), "Block");
+    final drill = b.cylinderAlong(Vector(0, 0, 0), Vector.Z(), bore.value / 2, -0.1, depth.value + 0.1);
     return b.label(b.cutAll(block, [drill], ["coolant bore"]), "Coolant bore");
   }
 }

@@ -17,10 +17,10 @@ class RobotAuthorizationTests {
       path = std.fs.Files.workingDirectory().toString()
         + "/fixtures/authorization.json";
     }
-    var auth = new RobotAuthorization(path);
-    var observer = auth.authenticate("test-observer", "robotkit-test-observer-token-0001");
-    var controller = auth.authenticate("test-controller", "robotkit-test-controller-token-0001");
-    var deployer = auth.authenticate("test-deployer", "robotkit-test-deployer-token-0001");
+    final auth = RobotAuthorization(path);
+    final observer = auth.authenticate("test-observer", "robotkit-test-observer-token-0001");
+    final controller = auth.authenticate("test-controller", "robotkit-test-controller-token-0001");
+    final deployer = auth.authenticate("test-deployer", "robotkit-test-deployer-token-0001");
     check(observer.mayObserve && !observer.mayCommand && !observer.mayDeploy);
     check(controller.mayObserve && controller.mayCommand && !controller.mayDeploy);
     check(deployer.mayObserve && !deployer.mayCommand && deployer.mayDeploy);
@@ -31,7 +31,7 @@ class RobotAuthorizationTests {
     check(refused(() -> auth.deploymentPath(observer, "bench")));
     check(refused(() -> auth.deploymentPath(deployer, "../escape")));
     check(auth.deploymentPath(deployer, "bench").endsWith("device-deployment/deployment.json"));
-    check(refused(() -> new RobotAuthorization("")));
+    check(refused(() -> RobotAuthorization("")));
     return assertions;
   }
 }

@@ -33,18 +33,21 @@ class TendingSeatPolicy {
       2 * (a[1] * a[2] - a[3] * a[0]),
       1 - 2 * (a[0] * a[0] + a[1] * a[1])
     ];
-    var a = normal(q), b = normal(reference), dot = 0.0;
+    final a = normal(q);
+    final b = normal(reference);
+    var dot = 0.0;
     for (i in 0...3) dot += a[i] * b[i];
     return Math.acos(Math.max(-1, Math.min(1, dot)));
   }
   public static function checks():Int {
-    var identity = [0.0, 0, 0, 1], yaw = [0.0, 0, Math.sin(0.00125), Math.cos(0.00125)];
+    final identity = [0.0, 0, 0, 1];
+    final yaw = [0.0, 0, Math.sin(0.00125), Math.cos(0.00125)];
     if (orientationError(yaw, identity, TendingSeatOrientation.SupportNormal) > 1e-7 || orientationError(yaw,
       identity,
       TendingSeatOrientation.FullPose) < 0.0024) {
       throw "Support-normal seating must not claim final jaw alignment";
     }
-    var tilt = [Math.sin(0.0006), 0.0, 0, Math.cos(0.0006)];
+    final tilt = [Math.sin(0.0006), 0.0, 0, Math.cos(0.0006)];
     if (orientationError(tilt,
       identity, TendingSeatOrientation.SupportNormal) <= 0.001) {
       throw "Support-normal seating accepted excessive tilt";

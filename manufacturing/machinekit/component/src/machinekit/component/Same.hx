@@ -58,7 +58,8 @@ class Same {
   public static function bom(a:Array<BomItem>, b:Array<BomItem>):Bool {
     if (a.length != b.length) return false;
     for (i in 0...a.length) {
-      var x = a[i], y = b[i];
+      final x = a[i];
+      final y = b[i];
       if (x.partNumber != y.partNumber || x.description != y.description || x.quantity != y.quantity
         || x.material != y.material || x.familyId != y.familyId || x.manufacturingVariant != y.manufacturingVariant
         || x.manufacturingProcess != y.manufacturingProcess || x.typeId != y.typeId || x.valuesKey != y.valuesKey

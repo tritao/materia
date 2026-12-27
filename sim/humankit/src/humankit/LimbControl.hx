@@ -10,7 +10,6 @@ import humankit.action.Reach;
  * what the character holds, so there is no flag that can go stale.
  */
 class LimbControl {
-  public final limb:HumanLimb;
   public private(set) var mode:LimbMode = Free;
   /** The reach target, and the frame it is given in. */
   public private(set) var target:Array<Float> = [];
@@ -27,8 +26,7 @@ class LimbControl {
   /** How far a free arm has settled into hanging, 0 to 1; it eases in and out over the posture's hang time. */
   var hang:Float = 0.0;
 
-  public function new(limb:HumanLimb, curl:Float) {
-    this.limb = limb;
+  public function new(public final limb:HumanLimb, curl:Float) {
     curls = [for (_ in 0...HumanHand.FINGERS) curl];
   }
 
@@ -69,7 +67,7 @@ class LimbControl {
   public function advance(seconds:Float, carryEaseSeconds:Float, hangWanted:Bool, hangSeconds:Float):Void {
     if (mode == Carry) carrySettled = Math.min(1.0, carrySettled + seconds / carryEaseSeconds);
     // Only a free arm hangs; one that reaches or carries starts from not hanging next time.
-    var step = seconds / hangSeconds;
+    final step = seconds / hangSeconds;
     if (mode != Free || !isArm()) hang = 0.0;
     else hang = hangWanted ? Math.min(1.0, hang + step) : Math.max(0.0, hang - step);
   }
@@ -79,26 +77,26 @@ class LimbControl {
    * pose changed.
    */
   public function apply(body:HumanBody):Bool {
-    var character = body.character;
-    var wanted = mode == Free && isArm() && hang > 0.0 ? LimbMode.Hang : mode;
+    final character = body.character;
+    final wanted = mode == Free && isArm() && hang > 0.0 ? LimbMode.Hang : mode;
     switch wanted {
       case Reach:
         character.reach(limb, body.reachTargetModel(this), weight, pole);
       case Carry:
         var goal = body.carryTargetModel(limb);
-        var from = carryFrom;
+        final from = carryFrom;
         if (carrySettled < 1.0 && from != null) {
-          var ease = carrySettled * carrySettled * (3.0 - 2.0 * carrySettled);
+          final ease = carrySettled * carrySettled * (3.0 - 2.0 * carrySettled);
           goal = [for (axis in 0...3) from[axis] + (goal[axis] - from[axis]) * ease];
         }
         character.reach(limb, goal);
       case Hang:
         // An arm the lean is not using would swing back with the torso: hang it under the shoulder.
-        var shoulder = character.pose.bonePosition(limb == ArmL ? UpperArmL : UpperArmR);
+        final shoulder = character.pose.bonePosition(limb == ArmL ? UpperArmL : UpperArmR);
         if (shoulder == null) return false;
-        var posture = body.posture;
-        var side = limb == ArmL ? 1.0 : -1.0;
-        var length = body.description.upperArm + body.description.forearm;
+        final posture = body.posture;
+        final side = limb == ArmL ? 1.0 : -1.0;
+        final length = body.description.upperArm + body.description.forearm;
         character.reach(limb,
           [
             shoulder[0] + posture.hangForward,

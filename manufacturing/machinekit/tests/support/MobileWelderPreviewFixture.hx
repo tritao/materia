@@ -12,20 +12,20 @@ import std.bytes.Bytes;
 class MobileWelderPreviewFixture {
   public static inline final ASSEMBLY_ID:String = "mobile-welder";
 
-  public static function cell():Bytes return SceneArtifact.encode(design(new MobileWelderCellFixture()));
+  public static function cell():Bytes return SceneArtifact.encode(design(MobileWelderCellFixture()));
 
   public static function plannedCell(tracking:Bool = false):Bytes {
-    var cell = new MobileWelderCellFixture(tracking);
+    final cell = MobileWelderCellFixture(tracking);
     var scene = design(cell);
-    var steps = new MobileWeldStationsFixture(cell, scene).mission();
+    final steps = MobileWeldStationsFixture(cell, scene).mission();
     if (tracking) {
-      var lasers = scene.robotSensors == null
+      final lasers = scene.robotSensors == null
         ? [] : [for (sensor in scene.robotSensors) if (sensor.kind == "laser") sensor];
       if (lasers.length != 1) throw "The tracked mobile welding mission requires one CAD-mounted laser profiler";
       for (i in 0...steps.length) {
-        var step = steps[i];
+        final step = steps[i];
         if (step.kind == "weld") {
-          var weld:SceneArtifact.SceneArtifactWeld = step.weld ?? throw new Exception("Missing weld");
+          final weld:SceneArtifact.SceneArtifactWeld = step.weld ?? throw Exception("Missing weld");
           steps[i] = {
             kind: step.kind,
             configuration: step.configuration,
@@ -90,13 +90,14 @@ class MobileWelderPreviewFixture {
 
   public static function design(cell:MobileWelderCellFixture):materia.project.SceneArtifact.SceneArtifactData {
     var scene = AssemblyPreview.scene(cell, ASSEMBLY_ID);
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     cell.addTo(model, "");
-    var state = new AssemblyState(model.definition(ASSEMBLY_ID));
-    var shoulder = 0.25, elbow = Math.PI / 2 - 1.4;
-    var ready = [0.0, shoulder, elbow, 0.0, Math.PI / 2 - shoulder + elbow, 0.0];
+    final state = AssemblyState(model.definition(ASSEMBLY_ID));
+    final shoulder = 0.25;
+    final elbow = Math.PI / 2 - 1.4;
+    final ready = [0.0, shoulder, elbow, 0.0, Math.PI / 2 - shoulder + elbow, 0.0];
     for (index in 0...6) state.setJoint('robot/arm/j${index + 1}', ready[index]);
-    var arm:RobotArmFixture = cell.robot.arm ?? throw new Exception("Missing arm");
+    final arm:RobotArmFixture = cell.robot.arm ?? throw Exception("Missing arm");
     scene = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
@@ -119,10 +120,10 @@ class MobileWelderPreviewFixture {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    var robot = cell.robot;
-    var mass = robot.massProperties().mass;
-    var acceleration = 0.8 * 2 * robot.wheelTorque() / (robot.wheel.radius / 1000) / mass;
-    var mobile:SceneArtifact.SceneArtifactMobileBase = {
+    final robot = cell.robot;
+    final mass = robot.massProperties().mass;
+    final acceleration = 0.8 * 2 * robot.wheelTorque() / (robot.wheel.radius / 1000) / mass;
+    final mobile:SceneArtifact.SceneArtifactMobileBase = {
       robot: "robot",
       leftWheel: "robot/wheel_l",
       rightWheel: "robot/wheel_r",
@@ -142,15 +143,15 @@ class MobileWelderPreviewFixture {
         yaw: MobileWelderCellFixture.ORIGIN.yaw
       }
     };
-    var storage:BatteryStorage = BatteryStorage.of(robot.battery) ?? throw new Exception("Missing battery storage");
-    var chargerPose = cell.solvedPoses().get("charger");
+    final storage:BatteryStorage = BatteryStorage.of(robot.battery) ?? throw Exception("Missing battery storage");
+    final chargerPose = cell.solvedPoses().get("charger");
     if (chargerPose == null) throw "Mobile welder cell has no solved pose for charger";
-    var dock = materia.assembly.AssemblyFrames.compose(chargerPose, cell.charger.dockApproach);
-    var dockYaw = Math.atan2(2 * (dock.qw * dock.qz + dock.qx * dock.qy),
+    final dock = materia.assembly.AssemblyFrames.compose(chargerPose, cell.charger.dockApproach);
+    final dockYaw = Math.atan2(2 * (dock.qw * dock.qz + dock.qx * dock.qy),
       1 - 2 * (dock.qy * dock.qy + dock.qz * dock.qz));
-    var driveSupply = robot.driveSupply;
+    final driveSupply = robot.driveSupply;
     if (driveSupply == null) throw "The mobile welder needs a modeled drive supply";
-    var mobileWithEnergy:SceneArtifact.SceneArtifactMobileBase = {
+    final mobileWithEnergy:SceneArtifact.SceneArtifactMobileBase = {
       leftWheel: mobile.leftWheel,
       rightWheel: mobile.rightWheel,
       wheelRadius: mobile.wheelRadius,

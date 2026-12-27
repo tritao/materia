@@ -10,17 +10,9 @@ import robotkit.execution.ProcessChannelDeclaration;
  * enforces it for every way of running the robot.
  */
 class WeldChannels implements ToolChannels {
-  public final arc:String;
-  public final wireSpeed:String;
-  public final voltage:String;
-  public final job:Null<String>;
 
-  public function new(arc:String, wireSpeed:String, voltage:String, job:Null<String> = null) {
-    this.arc = arc;
-    this.wireSpeed = wireSpeed;
-    this.voltage = voltage;
-    this.job = job;
-  }
+  public function new(public final arc:String, public final wireSpeed:String, public final voltage:String,
+      public final job:Null<String> = null) {}
 
   public function declarations():Array<ProcessChannelDeclaration> return WeldContract.declarations(arc,
     wireSpeed,

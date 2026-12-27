@@ -21,7 +21,7 @@ class MachineProgramSessionProvider implements SessionProvider {
   public static function player(members:SessionMembers):Null<MachineProgramPlayer> {
     for (member in members.membersOf(ID)) {
       return member as? MachineProgramPlayer
-        ?? throw new Exception("Expected MachineProgramPlayer session member");
+        ?? throw Exception("Expected MachineProgramPlayer session member");
     }
     return null;
   }
@@ -29,13 +29,13 @@ class MachineProgramSessionProvider implements SessionProvider {
   public function channels(build:SessionBuild, controller:SessionController):Void {}
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
-    var machine = machineOf(build);
+    final machine = machineOf(build);
     if (machine == null || machine.program == null || machine.program.axes.length == 0) return;
-    var program = machine.program;
+    final program = machine.program;
     if (![for (joint in robot.model.joints) joint.id].contains(program.axes[0])) return;
     build.claim(controller.robotId, SessionClaimKind.AxisProgram);
-    var id = controller.id();
-    build.add(ID, new MachineProgramPlayer(program,
+    final id = controller.id();
+    build.add(ID, MachineProgramPlayer(program,
       robot,
       build.session,
       machine.virtualDevice == true,
@@ -43,7 +43,7 @@ class MachineProgramSessionProvider implements SessionProvider {
   }
 
   public function environmentBuilt(build:SessionBuild):Void {
-    var machine = machineOf(build);
+    final machine = machineOf(build);
     if (machine != null && machine.program != null
       && build.membersOf(ID).length == 0) {
       throw "Machine axis program has no controller owning its axes";
@@ -53,7 +53,7 @@ class MachineProgramSessionProvider implements SessionProvider {
   public function sessionBuilt(build:SessionBuild):Void {}
 
   public static function machineOf(build:SessionBuild):Null<SceneArtifactMachineMotion> {
-    var context = build.context;
+    final context = build.context;
     return context?.machineMotion();
   }
 }

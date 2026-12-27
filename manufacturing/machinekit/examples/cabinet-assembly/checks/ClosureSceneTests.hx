@@ -7,22 +7,24 @@ class ClosureSceneTests {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var scene = CabinetClosureCell.scene();
-    var def = scene.assemblyDefinition;
+    final scene = CabinetClosureCell.scene();
+    final def = scene.assemblyDefinition;
     if (def == null) throw "Missing closure definition";
-    var missions = scene.missions;
+    final missions = scene.missions;
     if (missions == null || missions.length == 0) throw "Missing closure mission";
-    var tools = scene.robotTools;
+    final tools = scene.robotTools;
     if (tools == null || tools.length == 0) throw "Missing closure tool";
-    var state = new AssemblyState(def, scene.assemblyState);
-    var flat = AssemblyDefinitionFlattener.flatten(def), product = new CabinetProduct(), seen:Map<String, Bool> = [];
-    var engagement = missions[0].screwEngagement;
+    final state = AssemblyState(def, scene.assemblyState);
+    final flat = AssemblyDefinitionFlattener.flatten(def);
+    final product = CabinetProduct();
+    final seen:Map<String, Bool> = [];
+    final engagement = missions[0].screwEngagement;
     if (engagement == null) throw "Missing closure fidelity";
     check(missions[0].steps.length == 20
       && engagement.mode == materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel,
       "Whole cabinet needs twenty actual shared process jobs");
     for (step in missions[0].steps) {
-      var job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
       if (job == null) throw "Missing actual fastening";
       check(!seen.exists(job.screw), "Every actual product screw needs one independent packet/presenter");
       seen.set(job.screw, true);
@@ -30,26 +32,28 @@ class ClosureSceneTests {
         check(flat.occurrences.count(o -> o.id == id) == 1, "A packet must bind actual CAD occurrences");
       check(!flat.joints.any(j -> j.child == job.screw), "Every screw must start free in its presenter");
     }
-    var robot = new CabinetPlanningRobot(scene), reached = 0;
+    final robot = CabinetPlanningRobot(scene);
+    var reached = 0;
     for (step in missions[0].steps) {
-      var job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
       if (job == null) throw "Missing closure job";
       if (job.clamped != "work/backplate" && job.clamped != "work/cover") continue;
-      var entry = CabinetToolExchange.metric(state.worldPose(job.frame))
+      final entry = CabinetToolExchange.metric(state.worldPose(job.frame))
         .compose(processkit.screwdriving.ScrewScenePlan.frame(job.entry));
-      var point = entry.translation().sub(entry.rotation().rotate(new spatialkit.Vec3(0, 0, 0.04))),
-        r = entry.rotation();
-      var target = new AssemblyFrame(point.x * 1000, point.y * 1000, point.z * 1000, r.x, r.y, r.z, r.w);
+      final point = entry.translation().sub(entry.rotation().rotate(spatialkit.Vec3(0, 0, 0.04)));
+      final r = entry.rotation();
+      final target = AssemblyFrame(point.x * 1000, point.y * 1000, point.z * 1000, r.x, r.y, r.z, r.w);
       check(robot.solveToolFrame(target), "Actual closure socket approach must be reachable: " + job.screw);
-      var tool = tools[0],
-        actual = CabinetToolExchange.metric(robot.state.worldConnector(tool.contact.occurrence,
-          tool.contact.connector));
+      final tool = tools[0];
+      final actual = CabinetToolExchange.metric(robot.state.worldConnector(tool.contact.occurrence,
+        tool.contact.connector));
       check(actual.translation().sub(point).norm() < 0.000005 && actual.rotation().angularDistance(r) < 0.00005,
         "Independent source CAD FK must agree with each closure approach");
       reached++;
     }
     check(reached == 8, "Both closure phases need four reachable actual socket approaches");
-    var planner = new CabinetPathPlanner(scene), q = planner.coordinates();
+    final planner = CabinetPathPlanner(scene);
+    final q = planner.coordinates();
     check(planner.certify(q, q), "Prepared whole-cabinet arm start must clear the actual cell CAD: " + planner.failure);
     for (entry in product.members) {
       check(flat.occurrences.count(o -> o.id == "work/" + entry.id) == 1,
@@ -58,7 +62,8 @@ class ClosureSceneTests {
     for (part in ["backplate", "cover"]) {
       check(!flat.joints.any(j -> j.child == "work/" + part),
         "Panels must not start installed in the enclosure");
-      var at = state.worldPose("work/" + part), shell = state.worldPose("work/enclosure");
+      final at = state.worldPose("work/" + part);
+      final shell = state.worldPose("work/enclosure");
       check(Math.abs(at.x - shell.x) + Math.abs(at.y - shell.y) > 300,
         "Panel kit/fixture must remain separate from the purchased shell");
     }
@@ -78,9 +83,9 @@ class ClosureSceneTests {
     check(Math.abs(state.worldPose("work/backplate").z - CabinetPlacementCell.TABLE_Z
       - CabinetBackplateLayout.CONTACT_GAP_MM) < 1e-8,
       "Fixture plate needs its explicit conservative departure gap");
-    var plate = state.worldPose("work/backplate"),
-      support = state.worldPose("work/controller-support1"),
-      controller = state.worldPose("work/controller");
+    final plate = state.worldPose("work/backplate");
+    final support = state.worldPose("work/controller-support1");
+    final controller = state.worldPose("work/controller");
     state.setRootPose("work/backplate",
       materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.translation(0, 0, 50), plate));
     check(Math.abs(state.worldPose("work/controller-support1").z - support.z - 50) < 1e-8

@@ -21,27 +21,34 @@ typedef RemovalReport = materia.tooling.casting.ToolingSweepReport;
  */
 class SweptRemoval {
   static function prism(face:Shape, delta:Vector, pieces:Array<Part>):Void {
-    var shape = face.extrude(delta.native());
-    var part = new Part(shape);
+    final shape = face.extrude(delta.native());
+    final part = Part(shape);
     pieces.push(part);
     if (!part.valid()) throw "Invalid boundary-face sweep";
   }
 
   /** Exact half-space split; each resulting face projects without folds. */
   static function radialSweep(face:Shape, delta:Vector, pieces:Array<Part>):Void {
-    var axis = face.faceAxis(), d = Vector.fromNative(axis.get_direction()).normalized();
-    var projected = delta.subtract(d.scale(delta.dot(d)));
+    final axis = face.faceAxis();
+    final d = Vector.fromNative(axis.get_direction()).normalized();
+    final projected = delta.subtract(d.scale(delta.dot(d)));
     if (projected.length() > 1e-8) {
       // Split at exact tangent generators of a cylinder, or a cone
       // under purely transverse translation, before extrusion.
       // This prevents a >180-degree face prism from folding over itself.
-      var u = projected.normalized(), w = u.cross(d).normalized(), origin = Vector.fromNative(axis.get_origin());
-      var bb = face.bounds(), lo = Vector.fromNative(bb.get_min()), hi = Vector.fromNative(bb.get_max());
-      var length = 2 * (hi.subtract(lo).length() + lo.subtract(origin).length() + 1);
+      final u = projected.normalized();
+      final w = u.cross(d).normalized();
+      final origin = Vector.fromNative(axis.get_origin());
+      final bb = face.bounds();
+      final lo = Vector.fromNative(bb.get_min());
+      final hi = Vector.fromNative(bb.get_max());
+      final length = 2 * (hi.subtract(lo).length() + lo.subtract(origin).length() + 1);
       for (sign in [-1.0, 1.0]) {
-        var pose = F.fromRotationMatrix(origin.x, origin.y, origin.z, [u.x, d.x, w.x, u.y, d.y, w.y, u.z, d.z, w.z]);
-        var x0 = sign > 0 ? 0.0 : -length, x1 = sign > 0 ? length : 0.0;
-        var clip = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(x0, x1, -length, length,
+        final pose = F.fromRotationMatrix(origin.x, origin.y, origin.z, [u.x, d.x, w.x, u.y, d.y, w.y, u.z, d.z, w.z]);
+        final x0 = sign > 0 ? 0.0 : -length;
+        final x1 = sign > 0 ? length : 0.0;
+        final clip =
+          machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(x0, x1, -length, length,
           -length, length), pose));
         var half:Shape;
         {
@@ -50,7 +57,7 @@ class SweptRemoval {
         }
         defer half.close();
         for (j in 0...half.subshapeCount(CadKit.ShapeKind.Face)) {
-          var sub = half.subshape(CadKit.ShapeKind.Face, j);
+          final sub = half.subshape(CadKit.ShapeKind.Face, j);
           defer sub.close();
           prism(sub, delta, pieces);
         }
@@ -63,11 +70,11 @@ class SweptRemoval {
     if (delta.length() < 1e-8) throw "Removal displacement must be nonzero";
     var pieces:Array<Part> = [];
     try {
-      pieces.push(new Part(part.shape.cloneShape()));
+      pieces.push(Part(part.shape.cloneShape()));
       pieces.push(part.translated(delta));
       for (i in 0...part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-        var face = part.shape.subshape(CadKit.ShapeKind.Face, i);
-        var kind = face.surfaceKind();
+        final face = part.shape.subshape(CadKit.ShapeKind.Face, i);
+        final kind = face.surfaceKind();
         try {
           if (face.surfaceKind() == CadKit.SurfaceKind.Plane) {
             if (Math.abs(Vector.fromNative(face.faceNormal()).dot(delta.normalized())) > 1e-10) {
@@ -76,7 +83,7 @@ class SweptRemoval {
                 pieces);
             }
           } else if (face.surfaceKind() == CadKit.SurfaceKind.Cone) {
-            var axis = Vector.fromNative(face.faceAxis().get_direction()).normalized();
+            final axis = Vector.fromNative(face.faceAxis().get_direction()).normalized();
             if (axis.cross(delta.normalized()).length() <= 1e-10) prism(face, delta, pieces);
             else if (Math.abs(axis.dot(delta.normalized())) <= 1e-10) radialSweep(face, delta, pieces);
             else if (strict) throw "Unsupported removal boundary surface";
@@ -91,7 +98,7 @@ class SweptRemoval {
           throw 'Boundary face $i ($kind): ' + '$e';
         }
       }
-      var result = Part.fuseAll(pieces);
+      final result = Part.fuseAll(pieces);
       for (p in pieces) p.close();
       pieces = [result];
       if (!result.valid()) {
@@ -112,9 +119,9 @@ class SweptRemoval {
   }
 
   public static function intersectionVolume(a:Part, b:Part):Float {
-    var common = a.intersect(b);
+    final common = a.intersect(b);
     defer common.close();
-    var volume = common.volume();
+    final volume = common.volume();
     return volume;
   }
 
@@ -124,27 +131,30 @@ class SweptRemoval {
       || !Math.isFinite(contactVolumeToleranceMm3) || contactVolumeToleranceMm3 < 0) {
       throw "Invalid removal analysis";
     }
-    var ids:Array<String> = [],
-      low = new Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
-      high = new Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
+    final ids:Array<String> = [];
+    var low = Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY);
+    var high = Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
     for (m in members) {
       if (ids.contains(m.id) || m.id == null || m.id == "") throw "Duplicate/invalid removal member";
       ids.push(m.id);
       if (Math.abs(m.direction.length() - 1) > 1e-8) throw "Removal direction must be unit length";
-      var b = m.part.shape.bounds(), a = Vector.fromNative(b.get_min()), c = Vector.fromNative(b.get_max());
-      low = new Vector(Math.min(low.x, a.x), Math.min(low.y, a.y), Math.min(low.z, a.z));
-      high = new Vector(Math.max(high.x, c.x), Math.max(high.y, c.y), Math.max(high.z, c.z));
+      final b = m.part.shape.bounds();
+      final a = Vector.fromNative(b.get_min());
+      final c = Vector.fromNative(b.get_max());
+      low = Vector(Math.min(low.x, a.x), Math.min(low.y, a.y), Math.min(low.z, a.z));
+      high = Vector(Math.max(high.x, c.x), Math.max(high.y, c.y), Math.max(high.z, c.z));
     }
-    var travel = high.subtract(low).length() + 1, blocking:Array<PanelBlockingRelation> = [];
+    final travel = high.subtract(low).length() + 1;
+    final blocking:Array<PanelBlockingRelation> = [];
     // Exact broad phase: disjoint bounds cannot contain a positive-volume intersection.
     // Accepted pairs use boundary-face sweeps and exact boolean intersections.
     function meets(a:Part, b:Part):Bool {
-      var x = a.shape.bounds(),
-        y = b.shape.bounds(),
-        al = Vector.fromNative(x.get_min()),
-        ah = Vector.fromNative(x.get_max()),
-        bl = Vector.fromNative(y.get_min()),
-        bh = Vector.fromNative(y.get_max());
+      final x = a.shape.bounds();
+      final y = b.shape.bounds();
+      final al = Vector.fromNative(x.get_min());
+      final ah = Vector.fromNative(x.get_max());
+      final bl = Vector.fromNative(y.get_min());
+      final bh = Vector.fromNative(y.get_max());
       return Math.min(ah.x, bh.x) > Math.max(al.x, bl.x) && Math.min(ah.y, bh.y) > Math.max(al.y, bl.y)
         && Math.min(ah.z,
         bh.z) > Math.max(al.z,
@@ -153,26 +163,26 @@ class SweptRemoval {
     for (i in 0...members.length) {
       for (j in i + 1...members.length) {
         if (!meets(members[i].part, members[j].part)) continue;
-        var volume = intersectionVolume(members[i].part, members[j].part);
+        final volume = intersectionVolume(members[i].part, members[j].part);
         if (volume > contactVolumeToleranceMm3) throw 'Initial overlap ${members[i].id}/${members[j].id}';
       }
     }
     for (a in members) {
-      var delta = a.direction.scale(travel);
-      var bounds = a.part.shape.bounds();
-      var lo = Vector.fromNative(bounds.get_min());
-      var hi = Vector.fromNative(bounds.get_max());
-      var outerLo = new Vector(Math.min(lo.x, lo.x + delta.x),
+      final delta = a.direction.scale(travel);
+      final bounds = a.part.shape.bounds();
+      final lo = Vector.fromNative(bounds.get_min());
+      final hi = Vector.fromNative(bounds.get_max());
+      final outerLo = Vector(Math.min(lo.x, lo.x + delta.x),
         Math.min(lo.y, lo.y + delta.y),
         Math.min(lo.z, lo.z + delta.z));
-      var outerHi = new Vector(Math.max(hi.x, hi.x + delta.x),
+      final outerHi = Vector(Math.max(hi.x, hi.x + delta.x),
         Math.max(hi.y, hi.y + delta.y),
         Math.max(hi.z, hi.z + delta.z));
-      var candidates = members.filter(b -> {
+      final candidates = members.filter(b -> {
         if (b.id == a.id) return false;
-        var bb = b.part.shape.bounds();
-        var bl = Vector.fromNative(bb.get_min()), bh = Vector.fromNative(bb.get_max());
-        var upperVolume = Math.max(0, Math.min(outerHi.x, bh.x) - Math.max(outerLo.x, bl.x)) * Math.max(0,
+        final bb = b.part.shape.bounds();
+        final bl = Vector.fromNative(bb.get_min()), bh = Vector.fromNative(bb.get_max());
+        final upperVolume = Math.max(0, Math.min(outerHi.x, bh.x) - Math.max(outerLo.x, bl.x)) * Math.max(0,
           Math.min(outerHi.y, bh.y) - Math.max(outerLo.y, bl.y)) * Math.max(0,
           Math.min(outerHi.z, bh.z) - Math.max(outerLo.z, bl.z));
         return upperVolume > contactVolumeToleranceMm3;
@@ -194,17 +204,18 @@ class SweptRemoval {
         // The partial sweep is a subset; the enclosing box is a superset.
         // Either bound can prove the predicate. An unresolved pair stays unsupported.
         if (outer != null && intersectionVolume(outer, b.part) <= contactVolumeToleranceMm3) continue;
-        var volume = intersectionVolume(swept.part, b.part);
+        final volume = intersectionVolume(swept.part, b.part);
         if (volume > contactVolumeToleranceMm3) blocking.push({movingId: a.id, blockerId: b.id});
         else if (!swept.complete)
           throw 'Unsupported removal relation ${a.id}/${b.id}: unsupported boundary surface prevents certification';
       }
     }
     blocking.sort((a, b) -> {
-      var moving = std.Comparison.compare(a.movingId, b.movingId);
+      final moving = std.Comparison.compare(a.movingId, b.movingId);
       return moving == 0 ? std.Comparison.compare(a.blockerId, b.blockerId) : moving;
     });
-    var order = PanelAssemblyPlan.topological(ids, blocking), assembly = order.copy();
+    final order = PanelAssemblyPlan.topological(ids, blocking);
+    final assembly = order.copy();
     assembly.reverse();
     return {
       blocking: blocking,

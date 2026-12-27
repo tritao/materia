@@ -35,8 +35,8 @@ import spatialkit.Radians;
 /** Mission monitor, with recovery from a failed step. Other execution stays on the shared simulation transport. */
 class MissionPanel implements Observable {
   public static inline final ROW_HEIGHT = 32.0;
-  final scroll = new ScrollController();
-  final model = new MissionListModel();
+  final scroll = ScrollController();
+  final model = MissionListModel();
   var source:Null<SceneArtifactMission>;
   var generation = -1;
   var selected = -1;
@@ -50,7 +50,8 @@ class MissionPanel implements Observable {
 
   /** Run before retained dependencies are checked; building only describes the current presentation. */
   public function update(controller:MissionController):Void {
-    var mission = controller.currentMission(), nextGeneration = controller.generation();
+    final mission = controller.currentMission();
+    final nextGeneration = controller.generation();
     if (mission != source || generation != nextGeneration) {
       source = mission;
       generation = nextGeneration;
@@ -62,10 +63,10 @@ class MissionPanel implements Observable {
       lastOffset = scroll.offsetY;
     }
     if (retryNotice != null) {
-      var status = controller.status();
+      final status = controller.status();
       if (status == null || status.progress.failure == null) retryNotice = null;
     }
-    var active = controller.activeStep();
+    final active = controller.activeStep();
     if (following && Math.abs(scroll.offsetY - lastOffset) > 0.5) {
       following = false;
       controller.requestRefresh();
@@ -79,12 +80,12 @@ class MissionPanel implements Observable {
   }
 
   public function build(controller:MissionController, tokens:ThemeTokens, ?showProgram:() -> Void):View {
-    return new MissionPanelView(this, controller, tokens, showProgram);
+    return MissionPanelView(this, controller, tokens, showProgram);
   }
 
   /** Clears the failed robot's stop and runs its step again, keeping the finished steps. */
   function retryStep(controller:MissionController):Void {
-    var simulation = controller.simulation;
+    final simulation = controller.simulation;
     retryNotice = !simulation.retryFailedStep()
       ? "This step cannot be retried now: a retry is already under way, or more than one robot failed. "
       + "Restart the mission instead."
@@ -94,49 +95,49 @@ class MissionPanel implements Observable {
 
   /** Runs the whole session again from its initial state. */
   function restartMission(controller:MissionController):Void {
-    var simulation = controller.simulation;
+    final simulation = controller.simulation;
     retryNotice = null;
     if (simulation.reset()) simulation.start();
     controller.requestRefresh();
   }
 
   function recovery(controller:MissionController, retry:Bool, tokens:ThemeTokens):View {
-    var actionStyle = new LayoutStyle {
+    final actionStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       childGap = 6.0,
       rowGap = 6.0,
       wrapMode = LayoutWrapMode.Wrap
     };
-    var actions:Array<Keyed> = [];
+    final actions:Array<Keyed> = [];
     if (retry) {
-      actions.push(new Keyed("retry",
-        explained(new Button("Retry step", null, () -> retryStep(controller)),
+      actions.push(Keyed("retry",
+        explained(Button("Retry step", null, () -> retryStep(controller)),
         "Run the failed step again and keep the finished ones")));
     }
-    actions.push(new Keyed("restart",
-      explained(new Button("Restart mission", null, () -> restartMission(controller)),
+    actions.push(Keyed("restart",
+      explained(Button("Restart mission", null, () -> restartMission(controller)),
       "Run everything again from the start")));
-    var rows = [new Keyed("actions", new Row(actions, actionStyle))];
-    var notice = retryNotice;
+    final rows = [Keyed("actions", Row(actions, actionStyle))];
+    final notice = retryNotice;
     if (notice != null) {
-      rows.push(new Keyed("notice",
-        new Text(notice, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      rows.push(Keyed("notice",
+        Text(notice, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     }
-    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
-    return new Column(rows, style);
+    final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
+    return Column(rows, style);
   }
 
   static function explained(anchor:View, text:String):View
-    return new Tooltip(anchor, new Text(text), placement: TooltipPlacement.Below);
+    return Tooltip(anchor, Text(text), placement: TooltipPlacement.Below);
 
   static function paragraph(text:String, ?color:haxeon.ui.Color):Text
-    return new Text(text, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter));
+    return Text(text, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter));
 
   static function rounded(value:Float, unit:Float):String return '${Math.fround(value * unit) / unit}';
 
   /** A joint target in the units the machine controls use; a joint the open assembly does not have keeps its number. */
   static function jointTarget(controller:MissionController, joint:String, position:Float):String {
-    var definition = controller.session.projectAssemblyDefinition;
+    final definition = controller.session.projectAssemblyDefinition;
     if (definition != null) {
       for (candidate in definition.joints) {
         if (candidate.id == joint) {
@@ -154,49 +155,49 @@ class MissionPanel implements Observable {
 
   internal function describe(_context:BuildContext, controller:MissionController, tokens:ThemeTokens,
       showProgram:Null<() -> Void>):View {
-    var state = controller.snapshot();
-    var mission = state.mission;
-    var style = fill();
-    style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
+    final state = controller.snapshot();
+    final mission = state.mission;
+    final style = fill();
+    style.padding = Insets(12.0, 12.0, 12.0, 12.0);
     style.childGap = 8.0;
     style.background = tokens.surface;
-    var items = [new Keyed("heading", new Text("MISSION", null, tokens.textSecondary))];
-    items.push(new Keyed("status", MissionStatusView.build(controller, tokens)));
-    var stepFailed = state.progress != null && state.progress.phase == "failed";
-    var machiningFailed = state.machining != null && CncSessionProvider.failure(controller.simulation) != null;
-    if (stepFailed || machiningFailed) items.push(new Keyed("recovery", recovery(controller, stepFailed, tokens)));
+    final items = [Keyed("heading", Text("MISSION", null, tokens.textSecondary))];
+    items.push(Keyed("status", MissionStatusView.build(controller, tokens)));
+    final stepFailed = state.progress != null && state.progress.phase == "failed";
+    final machiningFailed = state.machining != null && CncSessionProvider.failure(controller.simulation) != null;
+    if (stepFailed || machiningFailed) items.push(Keyed("recovery", recovery(controller, stepFailed, tokens)));
     // A cell with several robot controllers runs one program on each; the panel follows one at a time.
     if (state.programs.length > 1) {
-      items.push(new Keyed("programs", new Text("Robot program", null, tokens.textSecondary)));
+      items.push(Keyed("programs", Text("Robot program", null, tokens.textSecondary)));
       for (id in state.programs) {
-        items.push(new Keyed("program-" + id,
-          new Button(id, null, () -> controller.selectProgram(id), selected: id == state.selectedProgram)));
+        items.push(Keyed("program-" + id,
+          Button(id, null, () -> controller.selectProgram(id), selected: id == state.selectedProgram)));
       }
     }
     if (state.machining != null) {
-      items.push(new Keyed("machining-label", paragraph(state.machining.label)));
-      items.push(new Keyed("machining-status",
+      items.push(Keyed("machining-label", paragraph(state.machining.label)));
+      items.push(Keyed("machining-status",
         paragraph(state.machiningStatus, machiningFailed ? tokens.danger : tokens.textPrimary)));
       if (showProgram != null) {
-        items.push(new Keyed("program",
-          new Button("Open CNC program", null, showProgram)));
+        items.push(Keyed("program",
+          Button("Open CNC program", null, showProgram)));
       }
-      items.push(new Keyed("machining-task",
+      items.push(Keyed("machining-task",
         paragraph("Run the CNC program to completion. Use the CNC panel for feed hold, resume and program details.",
         tokens.textSecondary)));
     }
     if (mission == null || mission.steps.length == 0) {
       if (!state.hasWork) {
-        items.push(new Keyed("empty",
+        items.push(Keyed("empty",
           paragraph("This project has no mission.", tokens.textSecondary)));
       }
-      return new Column(items, style);
+      return Column(items, style);
     }
-    var active = controller.activeStep();
+    final active = controller.activeStep();
     // Before the mission starts there is no step to follow, only a picked one to let go of.
     if (!following && (active >= 0 || selected >= 0)) {
-      items.push(new Keyed("follow",
-        new Button(active >= 0 ? "Follow current step" : "Clear selection", null, () -> {
+      items.push(Keyed("follow",
+        Button(active >= 0 ? "Follow current step" : "Clear selection", null, () -> {
           following = true;
           followed = -1;
           selected = -1;
@@ -205,9 +206,9 @@ class MissionPanel implements Observable {
           controller.requestRefresh();
         })));
     }
-    var listStyle = fill();
+    final listStyle = fill();
     listStyle.clipVertical = true;
-    var list = new ListView(model, listStyle, scroll, 300.0, selected, index -> {
+    final list = ListView(model, listStyle, scroll, 300.0, selected, index -> {
       selected = index;
       // The details now stay on this step, so the way back to the running one has to be in sight.
       following = false;
@@ -218,34 +219,34 @@ class MissionPanel implements Observable {
         controller.requestRefresh();
       }
     });
-    items.push(new Keyed("steps", list));
-    var detailIndex = selected >= 0 ? selected : active;
+    items.push(Keyed("steps", list));
+    final detailIndex = selected >= 0 ? selected : active;
     if (detailIndex >= 0 && detailIndex < mission.steps.length) {
-      var step = mission.steps[detailIndex];
-      items.push(new Keyed("detail",
+      final step = mission.steps[detailIndex];
+      items.push(Keyed("detail",
         paragraph((selected
         >= 0 ? "Selected" : "Current") + " step " + (detailIndex + 1) + " · " + MissionStepPresentation.label(step))));
-      if (step.at != null) items.push(new Keyed("connector", paragraph("Connector: " + step.at.connector)));
-      var pose = step.pose;
+      if (step.at != null) items.push(Keyed("connector", paragraph("Connector: " + step.at.connector)));
+      final pose = step.pose;
       if (pose != null) {
-        items.push(new Keyed("pose",
+        items.push(Keyed("pose",
           paragraph('Target: x ${rounded(pose.x, 1000)} m, y ${rounded(pose.y, 1000)} m · heading '
           + '${Math.round(pose.yaw * 180 / Math.PI)}°')));
       }
       if (step.joints != null) {
-        items.push(new Keyed("joints",
+        items.push(Keyed("joints",
           paragraph([for (joint in step.joints) jointTarget(controller, joint.joint, joint.position)].join("\n"))));
       }
       if (selected >= 0 && MissionStepPresentation.targetOf(step) == null) {
-        items.push(new Keyed("no-target",
+        items.push(Keyed("no-target",
           paragraph("This step has no part of its own to show in the 3D view.", tokens.textSecondary)));
       }
     }
-    return new Column(items, style);
+    return Column(items, style);
   }
 
   static function fill():LayoutStyle {
-    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }
 }
@@ -265,8 +266,9 @@ private class MissionListModel implements ListViewModel implements ListViewItemM
 
   public function show(mission:Null<SceneArtifactMission>,
       progress:Null<processkit.session.MissionPlayer.MissionProgress>):Void {
-    var nextPhase = progress?.phase ?? "", nextStep = progress?.stepIndex ?? -1;
-    var nextCompleted = progress?.completedInLoop ?? 0;
+    final nextPhase = progress?.phase ?? "";
+    final nextStep = progress?.stepIndex ?? -1;
+    final nextCompleted = progress?.completedInLoop ?? 0;
     if (this.mission != mission) this.mission = mission;
     if (phase != nextPhase) phase = nextPhase;
     if (stepIndex != nextStep) stepIndex = nextStep;
@@ -286,7 +288,7 @@ private class MissionListModel implements ListViewModel implements ListViewItemM
     : phase == "failed" ? "Failed" : phase == "executing" ? "Current" : "";
 
   function described(index:Int):String {
-    var currentMission = mission;
+    final currentMission = mission;
     return currentMission == null ? "" : MissionStepPresentation.label(currentMission.steps[index]);
   }
 
@@ -299,52 +301,35 @@ private class MissionListModel implements ListViewModel implements ListViewItemM
   public function enabledAt(index:Int):Bool return true;
 
   public function buildItem(index:Int):View {
-    var state = stateOf(index);
-    var text = '${index + 1}  ' + described(index) + (state == "" ? "" : " · " + state);
-    return new MissionStepRow(text, state == "Done", state == "Current",
+    final state = stateOf(index);
+    final text = '${index + 1}  ' + described(index) + (state == "" ? "" : " · " + state);
+    return MissionStepRow(text, state == "Done", state == "Current",
       state == "Failed");
   }
 }
 
 /** One numbered step of the mission. */
 private struct MissionStepRow implements View {
-  final label:String;
-  final done:Bool;
-  final current:Bool;
-  final failed:Bool;
 
-  public function new(label:String, done:Bool, current:Bool, failed:Bool) {
-    this.label = label;
-    this.done = done;
-    this.current = current;
-    this.failed = failed;
-  }
+  public function new(final label:String, final done:Bool, final current:Bool, final failed:Bool) {}
 
   public function build(context:BuildContext):ViewRoot {
-    var tokens = context.theme.tokens, style = new LayoutStyle();
+    final tokens = context.theme.tokens;
+    final style = LayoutStyle();
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.fixed(MissionPanel.ROW_HEIGHT);
-    style.padding = new Insets(6.0, 6.0, 6.0, 6.0);
+    style.padding = Insets(6.0, 6.0, 6.0, 6.0);
     if (current || failed) style.background = tokens.surfaceSunken;
-    var color = failed ? tokens.danger : done ? tokens.textSecondary : tokens.textPrimary;
+    final color = failed ? tokens.danger : done ? tokens.textSecondary : tokens.textPrimary;
     // One row holds one line: a step longer than the dock is shortened in the middle, which keeps how far it got.
-    return new Row([new Keyed("text", new MiddleEllipsisText(label, true, TextStyleOverride.foreground(color)))], style)
+    return Row([Keyed("text", MiddleEllipsisText(label, true, TextStyleOverride.foreground(color)))], style)
       .build(context);
   }
 }
 
 private struct MissionPanelView implements View {
-  final panel:MissionPanel;
-  final controller:MissionController;
-  final tokens:ThemeTokens;
-  final showProgram:Null<() -> Void>;
-  public function new(panel:MissionPanel, controller:MissionController, tokens:ThemeTokens,
-      showProgram:Null<() -> Void>) {
-    this.panel = panel;
-    this.controller = controller;
-    this.tokens = tokens;
-    this.showProgram = showProgram;
-  }
+  public function new(final panel:MissionPanel, final controller:MissionController, final tokens:ThemeTokens,
+      final showProgram:Null<() -> Void>) {}
   public function build(context:BuildContext):ViewRoot return panel.describe(context, controller, tokens,
     showProgram).build(context);
 }

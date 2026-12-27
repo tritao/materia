@@ -39,47 +39,12 @@ internal class PdfFont {
   @:processWide("the parsed constant Liberation Sans font metrics and compressed stream, published whole and never changed")
   static var cached:Null<PdfFont> = null;
 
-  public final postScriptName:String;
-  public final rawTtf:Bytes;
-  public final compressedTtf:Bytes;
-  public final unitsPerEm:Int;
-  public final numGlyphs:Int;
-  public final fontBBox:Array<Int>;
-  public final ascent:Int;
-  public final descent:Int;
-  public final capHeight:Int;
-  public final italicAngle:Float;
-  public final stemV:Int;
-  public final flags:Int;
-
-  final advanceWidthsPdf:Array<Int>;
-  final cmap4:Null<CmapFormat4>;
-  final cmap12:Null<Array<CmapFormat12Group>>;
-  final spaceGid:Int;
-  final questionGid:Int;
-
-  function new(postScriptName:String, rawTtf:Bytes, compressedTtf:Bytes, unitsPerEm:Int, numGlyphs:Int,
-      fontBBox:Array<Int>, ascent:Int, descent:Int, capHeight:Int, italicAngle:Float, stemV:Int, flags:Int,
-      advanceWidthsPdf:Array<Int>, cmap4:Null<CmapFormat4>, cmap12:Null<Array<CmapFormat12Group>>,
-      spaceGid:Int, questionGid:Int) {
-    this.postScriptName = postScriptName;
-    this.rawTtf = rawTtf;
-    this.compressedTtf = compressedTtf;
-    this.unitsPerEm = unitsPerEm;
-    this.numGlyphs = numGlyphs;
-    this.fontBBox = fontBBox;
-    this.ascent = ascent;
-    this.descent = descent;
-    this.capHeight = capHeight;
-    this.italicAngle = italicAngle;
-    this.stemV = stemV;
-    this.flags = flags;
-    this.advanceWidthsPdf = advanceWidthsPdf;
-    this.cmap4 = cmap4;
-    this.cmap12 = cmap12;
-    this.spaceGid = spaceGid;
-    this.questionGid = questionGid;
-  }
+  function new(public final postScriptName:String, public final rawTtf:Bytes, public final compressedTtf:Bytes,
+      public final unitsPerEm:Int, public final numGlyphs:Int,
+      public final fontBBox:Array<Int>, public final ascent:Int, public final descent:Int, public final capHeight:Int,
+      public final italicAngle:Float, public final stemV:Int, public final flags:Int,
+      final advanceWidthsPdf:Array<Int>, final cmap4:Null<CmapFormat4>, final cmap12:Null<Array<CmapFormat12Group>>,
+      final spaceGid:Int, final questionGid:Int) {}
 
   /** Load and cache the embedded Liberation Sans TrueType font. */
   public static function load():Result<PdfFont, String> {
@@ -107,7 +72,7 @@ internal class PdfFont {
       final off = u32(raw, rec + 8);
       final len = u32(raw, rec + 12);
       if (off >= 0 && len >= 0 && off <= raw.length && len <= raw.length - off) {
-        tables.set(tag, new TtfTableRef(off, len));
+        tables.set(tag, TtfTableRef(off, len));
       }
     }
 
@@ -199,7 +164,7 @@ internal class PdfFont {
     final questionGid = qm > 0 ? qm : spaceGid;
 
     final compressed = Deflate.compressZlib(raw);
-    return Ok(new PdfFont(postScriptName, raw, compressed, upem, numGlyphs, [xMin, yMin, xMax, yMax], ascent, descent,
+    return Ok(PdfFont(postScriptName, raw, compressed, upem, numGlyphs, [xMin, yMin, xMax, yMax], ascent, descent,
       capHeight, italicAngle, 80, flags, advanceWidthsPdf, cmap4, cmap12, spaceGid, questionGid));
   }
 
@@ -304,17 +269,17 @@ internal class PdfFont {
         currentDirect.push(resolved.gid);
       } else {
         if (currentDirect.length > 0) {
-          runs.push(new GlyphRun(currentDirect, null));
+          runs.push(GlyphRun(currentDirect, null));
           currentDirect = [];
         }
         if (!fallbackGids.exists(resolved.gid)) {
           fallbackGids.set(resolved.gid, cp);
         }
-        runs.push(new GlyphRun([resolved.gid], String.fromCharCode(cp)));
+        runs.push(GlyphRun([resolved.gid], String.fromCharCode(cp)));
       }
     }
     if (currentDirect.length > 0) {
-      runs.push(new GlyphRun(currentDirect, null));
+      runs.push(GlyphRun(currentDirect, null));
     }
     return runs;
   }
@@ -322,7 +287,7 @@ internal class PdfFont {
   /** Format a compact PDF `/W` widths array covering all used glyph IDs in ascending order. */
   public function buildWidthsArray(usedGids:Array<Int>):String {
     if (usedGids.length == 0) return "[]";
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("[");
     var i = 0;
     while (i < usedGids.length) {
@@ -346,7 +311,7 @@ internal class PdfFont {
   /** Build the PDF `/ToUnicode` CMap stream bytes for all used `(gid -> unicode)` pairs. */
   public static function buildToUnicodeCMap(usedGids:Array<Int>, directGids:Map<Int, Int>,
       fallbackGids:Map<Int, Int>):Bytes {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("/CIDInit /ProcSet findresource begin\n");
     out.append("12 dict begin\n");
     out.append("begincmap\n");
@@ -388,7 +353,7 @@ internal class PdfFont {
 
   /** Format a list of 16-bit glyph IDs as an uppercase hex string `<XXXX...>`. */
   public static function encodeHexGids(gids:Array<Int>):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("<");
     for (gid in gids) appendHex16(out, gid);
     out.append(">");
@@ -397,7 +362,7 @@ internal class PdfFont {
 
   /** Encode UTF-16BE with BOM as an uppercase PDF hex string `<FEFF...>`. */
   public static function encodeUtf16BeHexString(text:String):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("<FEFF");
     for (cp in text.codePoints()) appendUtf16BeHex(out, cp);
     out.append(">");
@@ -462,7 +427,7 @@ internal class PdfFont {
       idDeltas[i] = i16(raw, deltaBase + i * 2);
       idRangeOffsets[i] = u16(raw, rangeBase + i * 2);
     }
-    return new CmapFormat4(segCount, endCodes, startCodes, idDeltas, idRangeOffsets, rangeBase);
+    return CmapFormat4(segCount, endCodes, startCodes, idDeltas, idRangeOffsets, rangeBase);
   }
 
   static function parseCmap12(raw:Bytes, subOff:Int):Null<Array<CmapFormat12Group>> {
@@ -472,7 +437,7 @@ internal class PdfFont {
     final groups:Array<CmapFormat12Group> = [];
     for (i in 0...numGroups) {
       final base = subOff + 16 + i * 12;
-      groups.push(new CmapFormat12Group(u32(raw, base), u32(raw, base + 4), u32(raw, base + 8)));
+      groups.push(CmapFormat12Group(u32(raw, base), u32(raw, base + 4), u32(raw, base + 8)));
     }
     return groups;
   }

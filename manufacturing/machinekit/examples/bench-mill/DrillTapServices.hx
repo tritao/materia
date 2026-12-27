@@ -46,14 +46,14 @@ class DrillTapServices {
   }
 
   static function round(v:Float, digits:Int = 1):Float {
-    var scale = Math.pow(10, digits);
+    final scale = Math.pow(10, digits);
     return Math.fround(v * scale) / scale;
   }
 
   /** The world box of the members whose ids start with any of `prefixes`, at `state`. */
   static function boxOf(assembly:MachineAssembly, state:AssemblyState, prefixes:Array<String>):ServiceBox {
-    var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-      hi = [for (_ in 0...3) Math.NEGATIVE_INFINITY];
+    final lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final hi = [for (_ in 0...3) Math.NEGATIVE_INFINITY];
     var found = false;
     for (row in assembly.components()) {
       var match = false;
@@ -62,12 +62,15 @@ class DrillTapServices {
       }
       if (!match) continue;
       found = true;
-      var part = row.component.geometry(), local = PosedParts.boxOf(part), pose:AssemblyFrame = state.worldPose(row.id);
+      final part = row.component.geometry();
+      final local = PosedParts.boxOf(part);
+      final pose:AssemblyFrame = state.worldPose(row.id);
       part.close();
       for (x in [local.minX, local.maxX]) {
         for (y in [local.minY, local.maxY]) {
           for (z in [local.minZ, local.maxZ]) {
-            var p = F.transformPoint(pose, x, y, z), v = [p.x, p.y, p.z];
+            final p = F.transformPoint(pose, x, y, z);
+            final v = [p.x, p.y, p.z];
             for (k in 0...3) {
               lo[k] = Math.min(lo[k], v[k]);
               hi[k] = Math.max(hi[k], v[k]);
@@ -81,10 +84,13 @@ class DrillTapServices {
   }
 
   public static function main():Void {
-    var l = new DrillTapLayout(), c = l.capacity, assembly = DrillTapStudy.build(l);
-    var model = new AssemblyModel("mm");
+    final l = DrillTapLayout();
+    final c = l.capacity;
+    final assembly = DrillTapStudy.build(l);
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    var definition = model.definition("drill-tap-services"), state = new AssemblyState(definition);
+    final definition = model.definition("drill-tap-services");
+    final state = AssemblyState(definition);
     function at(x:Float, y:Float, z:Float):Void {
       state.setJoint("xyStage/x", x);
       state.setJoint("xyStage/y", y);
@@ -94,22 +100,27 @@ class DrillTapServices {
 
     // Way covers. Y: front and rear of the saddle over the base rails. Z: above and below the carriage on the column.
     // X: the table spans its saddle; plates under its ends cover the saddle top it uncovers.
-    var xEnd = c.xTravel / 2, yEnd = c.yTravel / 2, stroke = c.zTravel + l.toolChangeHeight;
+    final xEnd = c.xTravel / 2;
+    final yEnd = c.yTravel / 2;
+    final stroke = c.zTravel + l.toolChangeHeight;
     at(0, 0, 0);
-    var yRails = boxOf(assembly, state, ["xyStage/railY"]), zRails = boxOf(assembly, state, ["zAxis/rail"]);
+    final yRails = boxOf(assembly, state, ["xyStage/railY"]);
+    final zRails = boxOf(assembly, state, ["zAxis/rail"]);
     // The rear cover's fixed end is the column's face, past the rails' ends; the Z covers' the column's top and foot.
-    var column = boxOf(assembly, state, ["frame/column/casting"]);
+    final column = boxOf(assembly, state, ["frame/column/casting"]);
     check(yRails.max[1] <= column.min[1] + 1e-6,
       'the Y rails end at the column face: ${yRails.max[1]} vs ${column.min[1]}');
     // The upper Z cover hangs from the column top, past the rails' ends.
     check(zRails.max[2] <= column.max[2] + 1e-6 && zRails.min[2] >= column.min[2] - 1e-6,
       'the Z rails lie within the column: ${zRails.min[2]}..${zRails.max[2]} vs ${column.min[2]}..${column.max[2]}');
-    var xRails = boxOf(assembly, state, ["xyStage/railX"]);
-    var front = [Math.POSITIVE_INFINITY, Math.NEGATIVE_INFINITY],
-      rear = front.copy(),
-      above = front.copy(),
-      below = front.copy();
-    var xExposed = 0.0, tableUnder = Math.POSITIVE_INFINITY, overBase = Math.POSITIVE_INFINITY;
+    final xRails = boxOf(assembly, state, ["xyStage/railX"]);
+    final front = [Math.POSITIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final rear = front.copy();
+    final above = front.copy();
+    final below = front.copy();
+    var xExposed = 0.0;
+    var tableUnder = Math.POSITIVE_INFINITY;
+    var overBase = Math.POSITIVE_INFINITY;
     function grow(range:Array<Float>, v:Float):Void {
       range[0] = Math.min(range[0], v);
       range[1] = Math.max(range[1], v);
@@ -118,8 +129,9 @@ class DrillTapServices {
       for (y in [-yEnd, yEnd]) {
         for (z in [-stroke, 0.0]) {
           at(x, y, z);
-          var saddle = boxOf(assembly, state, ["xyStage/saddle"]), table = boxOf(assembly, state, ["xyStage/table"]);
-          var carriage = boxOf(assembly, state, ["zAxis/carriage"]);
+          final saddle = boxOf(assembly, state, ["xyStage/saddle"]);
+          final table = boxOf(assembly, state, ["xyStage/table"]);
+          final carriage = boxOf(assembly, state, ["zAxis/carriage"]);
           grow(front, saddle.min[1] - yRails.min[1]);
           grow(rear, column.min[1] - saddle.max[1]);
           grow(above, column.max[2] - carriage.max[2]);
@@ -131,9 +143,9 @@ class DrillTapServices {
         }
       }
     }
-    var yWidth = yRails.max[0] - yRails.min[0] + 2 * COVER_MARGIN,
-      zWidth = zRails.max[0] - zRails.min[0] + 2 * COVER_MARGIN;
-    var rows:Array<std.json.JsonValue> = [];
+    final yWidth = yRails.max[0] - yRails.min[0] + 2 * COVER_MARGIN;
+    final zWidth = zRails.max[0] - zRails.min[0] + 2 * COVER_MARGIN;
+    final rows:Array<std.json.JsonValue> = [];
     // Steel where it folds into the gap; a bellows where it does not, with what steel would need the gap to open to.
     for (gap in [
       {id: "y-front", range: front, width: yWidth, height: 60.0},
@@ -143,7 +155,7 @@ class DrillTapServices {
     ]) {
       check(gap.range[0] > 2 * BellowsCover.FRAME,
         '${gap.id} has room for a cover at every travel end: ${gap.range[0]} mm');
-      var steel = TelescopicCover.spanning(gap.range[0], gap.range[1], gap.width, gap.height);
+      final steel = TelescopicCover.spanning(gap.range[0], gap.range[1], gap.width, gap.height);
       if (steel != null) {
         check(steel.covers(gap.range[0]) && steel.covers(gap.range[1]), '${gap.id} steel cover spans its gap');
         // Steel covers on the Y base pass under the table's overhang.
@@ -166,10 +178,10 @@ class DrillTapServices {
         }));
         continue;
       }
-      var found = BellowsCover.spanning(gap.range[0], gap.range[1], gap.width, gap.height);
+      final found = BellowsCover.spanning(gap.range[0], gap.range[1], gap.width, gap.height);
       if (found == null) throw '${gap.id}: no steel cover or bellows spans ${gap.range[0]}-${gap.range[1]} mm';
-      var bellows:BellowsCover = found;
-      var steelNeeds = TelescopicCover.shortestFor(gap.range[1]);
+      final bellows:BellowsCover = found;
+      final steelNeeds = TelescopicCover.shortestFor(gap.range[1]);
       println('${gap.id}: gap ${round(gap.range[0])}-${round(gap.range[1])} mm, bellows (${round(bellows.compressed())} compressed); '
         + 'steel would need the gap to open to ${round(steelNeeds)} mm, ${round(steelNeeds - gap.range[0])} more');
       rows.push(cadkit.parametric.DocumentCodec.toJsonValue({
@@ -182,26 +194,30 @@ class DrillTapServices {
         steelNeedsMm: steelNeeds
       }));
     }
-    var plate = Math.ceil((xExposed + 20) / 10) * 10;
+    final plate = Math.ceil((xExposed + 20) / 10) * 10;
     println('X: the table leaves up to ${round(xExposed)} mm of saddle top open at an end; ${plate} mm plates under its ends, '
       + '${round(tableUnder)} mm under the deck for them');
     check(tableUnder > 10, 'room under the table for its plates: ${tableUnder} mm');
 
     // Central lubrication: one metered point per rail block and ball nut.
-    var blocks = 0, nuts = 0;
+    var blocks = 0;
+    var nuts = 0;
     for (row in assembly.components()) {
       if ((row.component is machinekit.motion.LinearRailBlock)) blocks++;
       if ((row.component is machinekit.motion.SfsNut)) nuts++;
     }
-    var points = blocks + nuts, perHour = points * LUBE_SHOT * LUBE_CYCLES_PER_HOUR, perWeek = perHour * 16 * 5;
+    final points = blocks + nuts;
+    final perHour = points * LUBE_SHOT * LUBE_CYCLES_PER_HOUR;
+    final perWeek = perHour * 16 * 5;
     check(blocks >= 12 && nuts == 3, 'lubrication finds the X, Y and Z blocks and nuts: $blocks blocks, $nuts nuts');
     println('Lubrication: $points points ($blocks blocks, $nuts nuts), ${round(perHour, 2)} cm³/h, ${round(perWeek / 1000, 2)} L a two-shift week');
 
     // Chips: every housing's removal, loose.
-    var plan = DrillTapProcessPlan.plan(l);
-    var perPart = (plan.op1Removal + plan.op2Removal) / 1e6 * CHIP_BULK,
-      partsPerShift = Math.floor(SHIFT_MINUTES / plan.minutes);
-    var perShift = perPart * partsPerShift, peak = plan.roughingCm3PerMin / 1000 * CHIP_BULK;
+    final plan = DrillTapProcessPlan.plan(l);
+    final perPart = (plan.op1Removal + plan.op2Removal) / 1e6 * CHIP_BULK;
+    final partsPerShift = Math.floor(SHIFT_MINUTES / plan.minutes);
+    final perShift = perPart * partsPerShift;
+    final peak = plan.roughingCm3PerMin / 1000 * CHIP_BULK;
     var skip = Math.POSITIVE_INFINITY;
     for (size in SKIPS) {
       if (size >= perShift && size < skip) skip = size;
@@ -211,29 +227,29 @@ class DrillTapServices {
       + 'the auger carries ${round(peak, 1)} L/min at the roughing peak into a ${skip} L skip, emptied each shift');
 
     // Cabinet: the model's drives and switches, the devices DT8 adds and the MT-D2 robot signals.
-    var described = assembly.describe();
+    final described = assembly.describe();
     // Drives: the model's servo records, and the placed servos still without one. Only the spindle may wait, for DT11's
     // named motor and drive; the A axis is a bought unit whose drive torque is unpublished.
-    var recorded = [for (m in described.machine.motors) m.motor];
+    final recorded = [for (m in described.machine.motors) m.motor];
     var valves = described.machine.cylinders.length;
     for (sub in described.subassemblies) {
       for (m in sub.machine.motors) recorded.push(sub.path + "/" + m.motor);
       valves += sub.machine.cylinders.length;
     }
-    var waiting = [for (row in assembly.components()) if (row.component.motorDrive() != null
+    final waiting = [for (row in assembly.components()) if (row.component.motorDrive() != null
       && !recorded.contains(row.id)) row.id];
     check(waiting.join(",") == "spindle/motor", 'every axis servo has its drive record: waiting $waiting');
-    var drives = recorded.length + waiting.length;
+    final drives = recorded.length + waiting.length;
     // The machine's digital sensors (the chuck's clamped and released reeds) and physical limit switches.
-    var switches = (definition.switches == null ? 0 : definition.switches.length)
+    final switches = (definition.switches == null ? 0 : definition.switches.length)
       + (definition.sensors == null ? 0 : definition.sensors.length);
     check(switches >= 2, 'the cabinet reads the chuck\'s clamped and released switches: $switches switches');
-    var addedInputs = [
+    final addedInputs = [
       "door-closed", "door-open", "part-present", "robot-zone", "air-pressure", "lube-pressure", "lube-level",
       "auger-overload",
       "estop-healthy", "safety-relay-healthy"
     ];
-    var addedOutputs = [
+    final addedOutputs = [
       "door-valve-open",
       "door-valve-close",
       "mql-valve",
@@ -243,7 +259,7 @@ class DrillTapServices {
       "beacon-green"
     ];
     // MT-D2: the robot requests, the mill answers (machine-tending's set, plus the operation the bar or bracket carries).
-    var robotIn = [
+    final robotIn = [
       "req-door-open",
       "req-door-close",
       "req-clamp",
@@ -252,7 +268,7 @@ class DrillTapServices {
       "robot-clear",
       "op-select"
     ];
-    var robotOut = [
+    final robotOut = [
       "ready",
       "door-is-open",
       "door-is-closed",
@@ -263,10 +279,11 @@ class DrillTapServices {
       "cycle-complete",
       "alarm"
     ];
-    var inputs = switches + addedInputs.length + robotIn.length,
-      outputs = 2 * valves + addedOutputs.length + robotOut.length;
-    var sizedInputs = Math.ceil(inputs * (1 + SPARE)), sizedOutputs = Math.ceil(outputs * (1 + SPARE));
-    var cabinet = new ControlCabinet(DrillTapLayout.cabinetValues().setInteger("inputs",
+    final inputs = switches + addedInputs.length + robotIn.length;
+    final outputs = 2 * valves + addedOutputs.length + robotOut.length;
+    final sizedInputs = Math.ceil(inputs * (1 + SPARE));
+    final sizedOutputs = Math.ceil(outputs * (1 + SPARE));
+    final cabinet = ControlCabinet(DrillTapLayout.cabinetValues().setInteger("inputs",
       sizedInputs).setInteger("outputs", sizedOutputs));
     // The cabinet checks its DIN rows hold what it carries when it is built.
     check(cabinet != null, "the cabinet holds the sized I/O");
@@ -275,7 +292,7 @@ class DrillTapServices {
       + 'and $outputs outputs (${valves} valves, ${addedOutputs.length} services, ${robotOut.length} robot), '
       + 'sized $sizedInputs in / $sizedOutputs out with ${Math.round(SPARE * 100)} % spare; safety relay on the door and E-stop');
 
-    var dir = std.process.Environment.variable("MATERIA_ROOT")
+    final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText('$dir/services.json', std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

@@ -32,12 +32,12 @@ typedef HeatedBedSpec = {
  * face, whose normal is +Z; `surface` is there. The plate's underside carries `mount`.
  */
 class HeatedBed extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<HeatedBedSpec>>();
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final table = machinekit.cache.Once<Catalog<HeatedBedSpec>>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:HeatedBedSpec;
 
   public static function catalog():Catalog<HeatedBedSpec> {
-    return table.get(() -> new Catalog("heated bed",
+    return table.get(() -> Catalog("heated bed",
       s -> s.designation,
       [{
         designation: "BED-ALU-235-24V-300W",
@@ -62,7 +62,7 @@ class HeatedBed extends MachineComponent {
   }
 
   public function new(designation:String = "BED-ALU-235-24V-300W") {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(designation,
       'Heated bed, ${Math.round(row.width)} mm, ${Math.round(row.volts)} V, ${Math.round(row.watts)} W',
       "aluminium 6061");
@@ -79,11 +79,11 @@ class HeatedBed extends MachineComponent {
   public function thickness():Float return spec.plateThickness + spec.padThickness;
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.printing.heated-bed",
+    return recipe.get(() -> ComponentType("machinekit.printing.heated-bed",
       [ComponentRecipeSupport.catalog("designation", catalog(), "BED-ALU-235-24V-300W")],
-      v -> new HeatedBed(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
+      v -> HeatedBed(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
       null)).requiring(v -> {
-        var row = catalog().get(v.token("designation"));
+        final row = catalog().get(v.token("designation"));
         return [
           machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, row.width),
           machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, null, row.depth),
@@ -94,12 +94,13 @@ class HeatedBed extends MachineComponent {
       }));
   }
   override public function componentType():Null<ComponentType> return isExactly(HeatedBed) ? recipeType() : null;
-  override public function values():ComponentValues return new ComponentValues().setToken("designation",
+  override public function values():ComponentValues return ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var plateBottom = -spec.plateThickness, bottom = -thickness();
+    final plateBottom = -spec.plateThickness;
+    final bottom = -thickness();
     function slab(z0:Float, z1:Float, label:String):Feature return b.label(b.boxBetween(-spec.width / 2,
       spec.width / 2, -spec.depth / 2, spec.depth / 2, z0, z1), label);
     // The envelope is the whole slab, heater pad included: the pad below the plate takes up real space.

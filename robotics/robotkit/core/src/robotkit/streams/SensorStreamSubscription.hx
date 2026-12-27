@@ -4,7 +4,7 @@ class SensorStreamSubscription {
   var cancelListener:Null<() -> Void>;
   public function new(cancel:() -> Void) cancelListener = cancel;
   public function cancel():Void {
-    var action = cancelListener;
+    final action = cancelListener;
     cancelListener = null;
     if (action != null) action();
   }

@@ -11,9 +11,6 @@ import stockkit.ring.RingStock;
     maxima sum overlapping windows at each start. These are NOT tooth-force peaks. */
 class HobbingForces implements std.Disposable {
   public final material:KienzleMaterial;
-  public final edgeWidth:Float;
-  public final workRadius:Float;
-  public final pressureAngle:Float;
   public private(set) var passes:Int = 0;
   public private(set) var volume:Float = 0;
   public private(set) var energy:Float = 0;
@@ -23,7 +20,6 @@ class HobbingForces implements std.Disposable {
   public private(set) var maxTableTorqueBound:Float = 0;
   public private(set) var maxPower:Float = 0;
   public private(set) var last:Null<HobbingForceSample>;
-  final stock:RingStock;
   final previous:RingStock;
   var disposed = false;
   var lastStart = Math.NEGATIVE_INFINITY;
@@ -32,10 +28,10 @@ class HobbingForces implements std.Disposable {
   public private(set) var peakActiveWindows:Int = 0;
   /** edgeWidth is an explicitly assumed effective engaged cutting-edge width, mm;
       interval volume alone cannot identify chip width and thickness separately. */
-  public function new(stock:RingStock,
-      workRadius:Float,
-      pressureAngle:Float,
-      edgeWidth:Float,
+  public function new(final stock:RingStock,
+      public final workRadius:Float,
+      public final pressureAngle:Float,
+      public final edgeWidth:Float,
       ?material:KienzleMaterial) {
     for (v in [workRadius, pressureAngle, edgeWidth]) {
       if (!Math.isFinite(v)) throw "invalid force setup";
@@ -44,26 +40,22 @@ class HobbingForces implements std.Disposable {
       || pressureAngle < 0 || pressureAngle >= Math.PI / 2 || edgeWidth <= 0) {
       throw "invalid force setup";
     }
-    this.stock = stock;
-    this.workRadius = workRadius;
-    this.pressureAngle = pressureAngle;
-    this.edgeWidth = edgeWidth;
     this.material = material ?? KienzleMaterial.referenceSteel();
     previous = RingStock.annulus(stock.grid);
     save();
   }
   function save():Void {
-    var snapshot = stock.snapshot();
+    final snapshot = stock.snapshot();
     defer snapshot.dispose();
     previous.restore(snapshot);
   }
   public function afterPass(pass:GashPass, start:HobbingAxes, end:HobbingAxes, hobRadius:Float):HobbingForceSample {
     if (disposed) throw "force observer disposed";
     if (pass.start < lastStart) throw "force windows must be observed in start-time order";
-    var change = previous.compareStock(stock);
+    final change = previous.compareStock(stock);
     if (change.gougeVolume() > 1e-9) throw "force observer stock gained material";
-    var travel = hobRadius * Math.abs(end.b - start.b);
-    var sample = new HobbingForceSample(pass,
+    final travel = hobRadius * Math.abs(end.b - start.b);
+    final sample = HobbingForceSample(pass,
       change.leftoverVolume(),
       travel,
       hobRadius,
@@ -86,7 +78,11 @@ class HobbingForces implements std.Disposable {
     active.push(sample);
     peakActiveWindows = Math.max(peakActiveWindows, active.length).toInt();
     if (active.length > 4096) throw "force window budget exceeded";
-    var force = 0.0, radial = 0.0, torque = 0.0, table = 0.0, power = 0.0;
+    var force = 0.0;
+    var radial = 0.0;
+    var torque = 0.0;
+    var table = 0.0;
+    var power = 0.0;
     for (window in active) {
       force += window.tangentialForce;
       radial += window.radialForce;

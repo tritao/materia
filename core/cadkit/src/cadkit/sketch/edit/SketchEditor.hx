@@ -19,7 +19,7 @@ import std.collections.ReadonlyArray;
   (`pointerDown`, `keyDown`, …), edits and a preview come out.
  */
 class SketchEditor implements std.Disposable {
-  public final selection:SketchSelection = new SketchSelection();
+  public final selection:SketchSelection = SketchSelection();
   /** What the last copy took (see `SketchTransforms.copy`); a paste puts it down again. */
   public var clipboard:Null<SketchClip> = null;
   /** How far each paste lands from the one before, in sketch units; each paste of the same clip steps further. */
@@ -46,9 +46,9 @@ class SketchEditor implements std.Disposable {
   private var cachedSketch:Null<ConstrainedSketch> = null;
 
   public function new(sketch:ConstrainedSketch) {
-    session = new SketchSession(sketch);
-    activeTool = new SelectTool();
-    hud = new SketchHud(this);
+    session = SketchSession(sketch);
+    activeTool = SelectTool();
+    hud = SketchHud(this);
   }
 
   /** Frees the native geometry the picker holds. */
@@ -147,7 +147,7 @@ class SketchEditor implements std.Disposable {
     final top = undoStack.length == 0 ? null : undoStack[undoStack.length - 1];
     if (key != null && top != null && top.key == key)
       return;
-    undoStack.push(new SketchHistoryEntry(label, before, key));
+    undoStack.push(SketchHistoryEntry(label, before, key));
   }
 
   public function canUndo():Bool return undoStack.length > 0;
@@ -158,8 +158,8 @@ class SketchEditor implements std.Disposable {
     final entry = undoStack.pop();
     if (entry == null)
       return false;
-    redoStack.push(new SketchHistoryEntry(entry.label, current(), null));
-    session = new SketchSession(entry.sketch);
+    redoStack.push(SketchHistoryEntry(entry.label, current(), null));
+    session = SketchSession(entry.sketch);
     cachedSketch = null;
     selection.keepOnly(entry.sketch);
     return true;
@@ -169,8 +169,8 @@ class SketchEditor implements std.Disposable {
     final entry = redoStack.pop();
     if (entry == null)
       return false;
-    undoStack.push(new SketchHistoryEntry(entry.label, current(), null));
-    session = new SketchSession(entry.sketch);
+    undoStack.push(SketchHistoryEntry(entry.label, current(), null));
+    session = SketchSession(entry.sketch);
     cachedSketch = null;
     selection.keepOnly(entry.sketch);
     return true;
@@ -178,7 +178,7 @@ class SketchEditor implements std.Disposable {
 
   /** `count` ids starting with `prefix` that nothing in the draft uses (p3, p4, …). */
   public function freshIds(prefix:String, count:Int):Array<String> {
-    final taken = new Map<String, Bool>();
+    final taken = Map<String, Bool>();
     final draft = current();
     for (point in draft.viewPoints()) taken.set(point.id, true);
     for (entity in draft.viewEntities()) taken.set(entity.id, true);
@@ -204,7 +204,9 @@ class SketchEditor implements std.Disposable {
   public function deleteSelection():SketchActionResult {
     if (selection.isEmpty())
       return SketchActionResult.failure("Select geometry or a constraint to delete");
-    final points = selection.points(), entities = selection.entities(), constraints = selection.constraints();
+    final points = selection.points();
+    final entities = selection.entities();
+    final constraints = selection.constraints();
     final pose = solveFromAuthored ? session.solution : null;
     try {
       edit("Delete", draft -> {
@@ -222,9 +224,10 @@ class SketchEditor implements std.Disposable {
   /** Authored coordinates may predate a dimension edit. Without this, deleting that dimension would move its geometry. */
   private static function holdPose(draft:ConstrainedSketch, pose:SolvedSketch):Void {
     for (point in draft.points()) {
-      final x = pose.x(point.id), y = pose.y(point.id);
+      final x = pose.x(point.id);
+      final y = pose.y(point.id);
       if (Math.abs(x - point.x) > 1e-9 || Math.abs(y - point.y) > 1e-9)
-        draft.replacePoint(new SketchPoint(point.id, x, y));
+        draft.replacePoint(SketchPoint(point.id, x, y));
     }
     for (entity in draft.entities()) {
       if (entity.kind == "circle" && Math.abs(pose.radius(entity.id) - entity.radius) > 1e-9)
@@ -328,7 +331,7 @@ class SketchEditor implements std.Disposable {
       cachedGeometry = geometry;
       cachedFor = solved;
     }
-    return new SketchPicker(current(), solved, geometry);
+    return SketchPicker(current(), solved, geometry);
   }
 
   private function dropGeometry():Void {
@@ -537,7 +540,7 @@ class SketchEditor implements std.Disposable {
       return true;
     }
     if (!(activeTool is SelectTool)) {
-      activeTool = new SelectTool();
+      activeTool = SelectTool();
       return true;
     }
     if (!selection.isEmpty()) {

@@ -109,7 +109,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Observ
     get {
       var tool = portSnapToolBacking;
       if (tool == null) {
-        tool = new BlueprintPortSnapTool(this);
+        tool = BlueprintPortSnapTool(this);
         portSnapToolBacking = tool;
       }
       return tool;
@@ -120,14 +120,14 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Observ
     get {
       var gizmo = jointGizmoBacking;
       if (gizmo == null) {
-        gizmo = new BlueprintJointGizmo(this);
+        gizmo = BlueprintJointGizmo(this);
         jointGizmoBacking = gizmo;
       }
       return gizmo;
     }
   }
   /** Live 3D clash & floating-mate highlight state derived from `runIntegrityCheck()`. */
-  @:unobservable public final integrityOverlay:BlueprintIntegrityOverlay = new BlueprintIntegrityOverlay();
+  @:unobservable public final integrityOverlay:BlueprintIntegrityOverlay = BlueprintIntegrityOverlay();
 
   /** Optional listener invoked after every accepted state mutation (edit, undo, redo, retry). */
   @:unobservable public var onChanged:Null<() -> Void> = null;
@@ -136,10 +136,10 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Observ
 
   @:unobservable var assetResolver:Null<(String) -> Result<String, String>>;
   @:unobservable var authoredAssembly:Null<EvaluatedAssembly> = null;
-  @:unobservable var parameterErrors:Map<String, String> = new Map();
+  @:unobservable var parameterErrors:Map<String, String> = Map();
   @:unobservable final compilation:BlueprintCompilationStore;
-  @:unobservable final preview:BlueprintPreviewController = new BlueprintPreviewController();
-  @:unobservable final lockfile:BlueprintLockfileSession = new BlueprintLockfileSession();
+  @:unobservable final preview:BlueprintPreviewController = BlueprintPreviewController();
+  @:unobservable final lockfile:BlueprintLockfileSession = BlueprintLockfileSession();
   @:unobservable public private(set) var blueprintCache:CompiledBlueprintCache;
   @:unobservable public private(set) var compileCount:Int = 0;
   @:unobservable public private(set) var fastPreviewCompileCount:Int = 0;
@@ -186,13 +186,13 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Observ
 
   public function new(?registry:ComponentRegistry, ?assetResolver:(String) -> Result<String, String>,
       ?history:EditHistory, ?blueprintCache:CompiledBlueprintCache) {
-    this.registry = registry == null ? new ComponentRegistry() : registry.fork();
+    this.registry = registry == null ? ComponentRegistry() : registry.fork();
     this.assetResolver = assetResolver;
-    this.history = history ?? new EditHistory();
-    this.compilation = new BlueprintCompilationStore(blueprintCache);
+    this.history = history ?? EditHistory();
+    this.compilation = BlueprintCompilationStore(blueprintCache);
     this.blueprintCache = compilation.blueprintCache;
-    this.portSnapToolBacking = new BlueprintPortSnapTool(this);
-    this.jointGizmoBacking = new BlueprintJointGizmo(this);
+    this.portSnapToolBacking = BlueprintPortSnapTool(this);
+    this.jointGizmoBacking = BlueprintJointGizmo(this);
   }
 
   /** Detect whether `source` is a fixed-grammar `.assembly.hxon` blueprint document. */
@@ -451,7 +451,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Observ
   /** Clear all inline parameter validation errors. */
   public function clearAllParameterErrors():Void {
     if (!BlueprintSessionEdits.hasAnyParameterErrors(parameterErrors)) return;
-    parameterErrors = new Map();
+    parameterErrors = Map();
     parameterErrorRevision++;
   }
 
@@ -1177,7 +1177,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Observ
     authoredAssembly = null;
     assembly = null;
     preview.resetJointOverrides();
-    parameterErrors = new Map();
+    parameterErrors = Map();
     snapFromPort = null;
     snapToPort = null;
     lockfile.close();
@@ -1208,7 +1208,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Observ
     assembly = built.assembly;
     preview.resetJointOverrides();
     syncPreviewFields();
-    parameterErrors = new Map();
+    parameterErrors = Map();
     compilation.installCompiled(built, true, resetCompileCount);
     compileCount = compilation.compileCount;
     integrityState = null;
@@ -1376,7 +1376,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Observ
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
-        throw new Exception(reason);
+        throw Exception(reason);
     };
     clearAllParameterErrors();
     commitBuiltRevision(target.source, built, null, true, target.lockfileSource, target.previousLockfileSource, true,
@@ -1387,7 +1387,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Observ
     final bytes = before.source.byteLength() + after.source.byteLength()
       + (before.lockfileSource == null ? 0 : before.lockfileSource.byteLength())
       + (after.lockfileSource == null ? 0 : after.lockfileSource.byteLength());
-    history.record(new EditOperation(label, () -> restoreSnapshot(after), () -> restoreSnapshot(before),
+    history.record(EditOperation(label, () -> restoreSnapshot(after), () -> restoreSnapshot(before),
       estimatedRetainedBytes: bytes));
   }
 

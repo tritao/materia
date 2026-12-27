@@ -20,27 +20,27 @@ class WireFoamThermalTests {
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');
   }
 
-  static function plant():WireSupplyPlant return new WireSupplyPlant([
-    new WireThermalSpec("contact", 10, 0, 1, 0.1),
-    new WireThermalSpec("air", 10, 0, 1, 0.1)
+  static function plant():WireSupplyPlant return WireSupplyPlant([
+    WireThermalSpec("contact", 10, 0, 1, 0.1),
+    WireThermalSpec("air", 10, 0, 1, 0.1)
   ], 10, 100);
 
   public static function run():Void {
     checks = 0;
-    var model = new WireFoamThermalModel(0.3, 50);
+    final model = WireFoamThermalModel(0.3, 50);
     check(model.assumed, "Unmeasured contact coefficients remain explicitly assumed");
     close(model.heatPerLength(70, 20), 15, 1e-12, "Total transfer includes foam preheating");
     close(model.cuttingPowerPerLength(70), 6, 1e-12, "Cutting flux counts only heat above onset");
     close(model.cuttingPowerPerLength(50), 0, 0, "An onset-temperature wire has no excess cutting heat");
     close(model.cuttingPowerPerLength(20), 0, 0, "A cold wire has no cutting heat");
-    var measured = WireFoamThermalModel.calibrate(70, 20, 0.5, 7.5, 50);
+    final measured = WireFoamThermalModel.calibrate(70, 20, 0.5, 7.5, 50);
     check(!measured.assumed, "Independent heat-transfer calibration records its provenance");
     close(measured.conductancePerLength, 0.3, 1e-12, "Heat-transfer measurement round trip");
     refuse(() -> {
       WireFoamThermalModel.calibrate(20, 20, 0.5, 7.5, 50);
     }, "positive independently measured heat");
     refuse(() -> {
-      new WireFoamThermalModel(0, 50);
+      WireFoamThermalModel(0, 50);
     }, "positive finite conductance");
     refuse(() -> {
       model.heatPerLength(70, 60);
@@ -67,9 +67,9 @@ class WireFoamThermalTests {
     check(Math.abs(p.cuttingPowerPerLength(0) - p.power(0)) > 1, "Supply watts per metre are not cutting heat");
     close(p.power(0), p.foamHeatWatts(0) + 0.05 * (p.temperature(0) - 20), 1e-5,
       "Steady electrical, foam and air powers balance");
-    var before = p.temperature(0);
+    final before = p.temperature(0);
     p.step(0.001, 0);
-    var derivative = (p.temperature(0) - before) / 0.001;
+    final derivative = (p.temperature(0) - before) / 0.001;
     close(derivative, -0.2 * (before - 20), 0.002, "Cooling rate accounts for stored heat and both environments");
     check(p.power(0) == 0 && p.cuttingPowerPerLength(0) > 0 && p.canCut(0),
       "Stored wire heat survives a supply-off command");
@@ -100,7 +100,7 @@ class WireFoamThermalTests {
     }, "cannot be counted together");
 
     p = plant();
-    p.setFoamContact(0, new WireFoamThermalModel(1000000, 50), 1, 1);
+    p.setFoamContact(0, WireFoamThermalModel(1000000, 50), 1, 1);
     refuse(() -> {
       p.step(1, 1, 1000);
     }, "integration budget");
@@ -109,7 +109,7 @@ class WireFoamThermalTests {
     // Strong contact needs its own thermal time constant, independent of the
     // wire's free-air one. A fixed 10 ms integrator would diverge here.
     p = plant();
-    p.setFoamContact(0, new WireFoamThermalModel(10000, 20.0001), 1, 1);
+    p.setFoamContact(0, WireFoamThermalModel(10000, 20.0001), 1, 1);
     p.step(0.01, 1);
     close(p.temperature(0), 20.001, 1e-9, "Contact conductance bounds integration steps");
     println('Wire/foam thermal boundary: $checks assertions passed');

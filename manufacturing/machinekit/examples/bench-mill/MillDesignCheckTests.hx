@@ -7,27 +7,27 @@ class MillDesignCheckTests {
   public static function run():Int {
     var count = 0;
     for (gap in [-0.2, 0.0, 0.5, 2.9, 3.1]) {
-      var out = new Diagnostics();
+      final out = Diagnostics();
       D.minimum(out, "edge ligament", gap, 3);
       if (out.hasErrors() != (gap < 3)) throw "Minimum ligament must reject close holes as well as breakthroughs";
       count++;
     }
     for (thickness in [10.0, 11.5, 12.0]) {
-      var out = new Diagnostics();
+      final out = Diagnostics();
       D.blindFastener(out, "M5", 16, 10, 8, 8.5, 1.5, thickness, 5, 1, 2);
       if (out.hasErrors() != (thickness < 12)) throw "Blind tap check missed drill-point/back-wall stack";
       count++;
     }
     for (length in [14.0, 16.0, 18.0, 22.0]) {
-      var out = new Diagnostics();
+      final out = Diagnostics();
       D.blindFastener(out, "M5", length, 10, 8, 8.5, 1.5, 12, 5, 1, 2);
       if (out.hasErrors() != (length != 16)) throw "Blind screw check missed short engagement or bottoming";
       count++;
     }
     for (x in [0.0, 5.0, 7.0]) {
-      var host = PartRecordings.evaluate(b -> b.cutAll(b.block(20, 20, 10), [b.cylinderZ(2, -1, 11, x, 0)]));
-      var ring = PartRecordings.evaluate(b -> b.cutAll(b.cylinderZ(5, 0, 10, x, 0), [b.cylinderZ(2, -1, 11, x, 0)]));
-      var out = new Diagnostics();
+      final host = PartRecordings.evaluate(b -> b.cutAll(b.block(20, 20, 10), [b.cylinderZ(2, -1, 11, x, 0)]));
+      final ring = PartRecordings.evaluate(b -> b.cutAll(b.cylinderZ(5, 0, 10, x, 0), [b.cylinderZ(2, -1, 11, x, 0)]));
+      final out = Diagnostics();
       D.material(out, "3 mm radial wall", ring, host);
       if (out.hasErrors() != (x > 5)) throw "Actual-solid ligament check missed thin outside wall";
       count++;
@@ -35,20 +35,21 @@ class MillDesignCheckTests {
       host.close();
     }
     // An internal pocket can violate the ligament even far from outside edges.
-    var host = PartRecordings.evaluate(b -> b.cutAll(b.block(30, 30, 10),
+    final host = PartRecordings.evaluate(b -> b.cutAll(b.block(30, 30, 10),
       [b.cylinderZ(2, -1, 11), b.cylinderZ(2, -1, 11, 5, 0)]));
-    var ring = PartRecordings.evaluate(b -> b.cutAll(b.cylinderZ(5, 0, 10), [b.cylinderZ(2, -1, 11)]));
-    var thin = new Diagnostics();
+    final ring = PartRecordings.evaluate(b -> b.cutAll(b.cylinderZ(5, 0, 10), [b.cylinderZ(2, -1, 11)]));
+    final thin = Diagnostics();
     D.material(thin, "nearby pocket", ring, host);
     if (!thin.hasErrors()) throw "Ligament check missed nearby cavity";
     count++;
     host.close();
     ring.close();
     // A seated connector fits, but its approach crosses an obstruction.
-    var obstacle = PartRecordings.evaluate(b -> b.boxBetween(-5, 5, 15, 25, 0, 10));
-    var seated = PartRecordings.evaluate(b -> b.block(4, 4, 4)),
-      approach = PartRecordings.evaluate(b -> b.block(4, 44, 4));
-    var clear = new Diagnostics(), blocked = new Diagnostics();
+    final obstacle = PartRecordings.evaluate(b -> b.boxBetween(-5, 5, 15, 25, 0, 10));
+    final seated = PartRecordings.evaluate(b -> b.block(4, 4, 4));
+    final approach = PartRecordings.evaluate(b -> b.block(4, 44, 4));
+    final clear = Diagnostics();
+    final blocked = Diagnostics();
     D.access(clear, "seated", seated, [{id: "wall", part: obstacle}]);
     D.access(blocked, "approach", approach, [{id: "wall", part: obstacle}]);
     if (clear.hasErrors() || !blocked.hasErrors()) throw "Access check must reject obstructed approach";
@@ -56,14 +57,14 @@ class MillDesignCheckTests {
     obstacle.close();
     seated.close();
     approach.close();
-    var axes = new Diagnostics();
+    final axes = Diagnostics();
     D.coaxial(axes,
       "shifted screw",
       materia.assembly.AssemblyFrames.translation(0, 0, 0),
       materia.assembly.AssemblyFrames.translation(1, 0, 0));
     if (!axes.hasErrors()) throw "Shifted fastener axis accepted";
     count++;
-    var angles = new Diagnostics();
+    final angles = Diagnostics();
     D.coaxial(angles,
       "tilted screw",
       materia.assembly.AssemblyFrames.translation(0, 0, 0),

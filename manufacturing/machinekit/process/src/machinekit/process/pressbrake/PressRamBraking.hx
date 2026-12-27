@@ -31,11 +31,13 @@ class PressRamBraking {
       if (joint.id == ram) primary = joint;
     }
     if (primary == null) throw "Ram braking lost its primary joint";
-    var group = [primary], changed = true;
+    final group = [primary];
+    var changed = true;
     while (changed) {
       changed = false;
       for (coupling in model.couplings) {
-        var leader = false, follower = false;
+        var leader = false;
+        var follower = false;
         for (joint in group) {
           if (joint.id == coupling.leader) leader = true;
           if (joint.id == coupling.follower) follower = true;
@@ -66,17 +68,20 @@ class PressRamBraking {
     for (joint in model.joints) {
       if (joint.child == primary.parent) throw "Ram braking needs root-mounted sliders";
     }
-    var axis = direction(primary), mass = 0.0, force = 0.0;
+    final axis = direction(primary);
+    var mass = 0.0;
+    var force = 0.0;
     var speed:Null<Float> = null;
-    var channelA:Null<String> = null, channelB:Null<String> = null;
-    var seen:Array<String> = [];
+    var channelA:Null<String> = null;
+    var channelB:Null<String> = null;
+    final seen:Array<String> = [];
     for (joint in group) {
       if (joint.type != Prismatic || joint.parent != primary.parent || direction(joint).sub(axis).norm() > 1e-10)
         throw "Ram braking needs parallel root-mounted prismatic joints";
       // Independent descendants would require a configuration-dependent mass matrix.
-      var frontier = [joint.child];
+      final frontier = [joint.child];
       while (frontier.length > 0) {
-        var link = frontier.pop();
+        final link = frontier.pop();
         if (link == null) continue;
         if (seen.contains(link.id)) throw "Ram braking subtrees overlap";
         seen.push(link.id);
@@ -97,7 +102,7 @@ class PressRamBraking {
         switch actuator.transmission {
           case SimpleTransmission(target, ratio, offset):
             if (target != joint.id) continue;
-            var cylinder = actuator.drive?.cylinder();
+            final cylinder = actuator.drive?.cylinder();
             if (cylinder == null || cylinder.hydraulic() == null || cylinder.extendSign != 1 || !Math.isFinite(ratio)
               || ratio == 0 || !Math.isFinite(offset)) {
               throw "Ram braking needs direct downward-positive hydraulic cylinders";
@@ -108,7 +113,7 @@ class PressRamBraking {
               channelB = cylinder.channelB;
             } else if (channelA != cylinder.channelA || channelB != cylinder.channelB)
               throw "Ram braking needs one shared valve";
-            var returning = cylinder.returningSpeed() * 1000;
+            final returning = cylinder.returningSpeed() * 1000;
             if (!Math.isFinite(returning) || returning <= 0
               || (speed != null && Math.abs(speed - returning) > 1e-10)) {
               throw "Ram braking needs equal positive return speeds";
@@ -116,7 +121,7 @@ class PressRamBraking {
             speed = returning;
             // Cylinder process bindings already carry SI force and speed. The transmission
             // ratio may convert assembly millimetres; it does not multiply this force.
-            var ceiling = Math.max(cylinder.extensionForce(), cylinder.retractionForce());
+            final ceiling = Math.max(cylinder.extensionForce(), cylinder.retractionForce());
             if (!Math.isFinite(ceiling) || ceiling <= 0) throw "Ram braking needs positive cylinder force";
             force += ceiling;
             drives++;
@@ -126,12 +131,12 @@ class PressRamBraking {
     }
     if (!(mass > 0) || !Math.isFinite(mass + force) || speed == null)
       throw "Ram braking has no finite moving mass or force";
-    return new PressRamBraking(mass, force, speed, [for (joint in group) joint.id]);
+    return PressRamBraking(mass, force, speed, [for (joint in group) joint.id]);
   }
 
   static function direction(joint:Joint):Vec3 {
-    var q = joint.parentFrameRotation;
-    return new Quat(q[0], q[1], q[2], q[3]).rotate(new Vec3(joint.axis[0], joint.axis[1], joint.axis[2])).normalized();
+    final q = joint.parentFrameRotation;
+    return Quat(q[0], q[1], q[2], q[3]).rotate(Vec3(joint.axis[0], joint.axis[1], joint.axis[2])).normalized();
   }
 
   /** Conditional engineering bound in mm. Callers must establish each upper bound and rigid-group validity. */
@@ -153,10 +158,10 @@ class PressRamBraking {
     }
     if (speedUpperMmPerSecond < returnSpeedMmPerSecond || physicsStepSeconds <= 0)
       throw "Ram stopping bound must cover return speed and a positive integration interval";
-    var available = neutralForceN - movingMassKg * gravityUpperMps2 - adverseContactForceUpperN;
+    final available = neutralForceN - movingMassKg * gravityUpperMps2 - adverseContactForceUpperN;
     if (!(available > 0)) throw "Ram has no proven positive braking force after adverse loads";
-    var speed = speedUpperMmPerSecond * 0.001;
-    var travel = (speed * (delaySeconds + physicsStepSeconds) + speed * speed * movingMassKg / (2 * available)) * 1000
+    final speed = speedUpperMmPerSecond * 0.001;
+    final travel = (speed * (delaySeconds + physicsStepSeconds) + speed * speed * movingMassKg / (2 * available)) * 1000
       + positionErrorMm;
     if (!Math.isFinite(travel)) throw "Ram stopping travel is not finite";
     return travel;

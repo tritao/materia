@@ -27,12 +27,12 @@ class DrillTapEnclosure {
     if (!ok) throw label;
   }
 
-  static function union(a:Null<PartBox>, b:PartBox):PartBox return a == null ? b : new PartBox(Math.min(a.minX,
+  static function union(a:Null<PartBox>, b:PartBox):PartBox return a == null ? b : PartBox(Math.min(a.minX,
     b.minX), Math.min(a.minY, b.minY), Math.min(a.minZ, b.minZ), Math.max(a.maxX, b.maxX), Math.max(a.maxY,
     b.maxY), Math.max(a.maxZ, b.maxZ));
 
   static function grow(b:PartBox, p:Float):PartBox
-    return new PartBox(b.minX - p, b.minY - p, b.minZ - p, b.maxX + p, b.maxY + p, b.maxZ + p);
+    return PartBox(b.minX - p, b.minY - p, b.minZ - p, b.maxX + p, b.maxY + p, b.maxZ + p);
 
   static function inside(b:PartBox, outer:{lowX:Float, highX:Float, frontY:Float, rearY:Float, roofZ:Float}):Bool
     return b.minX >= outer.lowX && b.maxX <= outer.highX && b.minY >= outer.frontY && b.maxY <= outer.rearY
@@ -44,9 +44,9 @@ class DrillTapEnclosure {
     loading:PartBox,
     samples:Int
   } {
-    var c = l.capacity, model = new AssemblyModel("mm");
+    final c = l.capacity, model = AssemblyModel("mm");
     a.addTo(model, "");
-    var state = model.initialState(), definition = state.definition, parents:Map<String, String> = [];
+    final state = model.initialState(), definition = state.definition, parents:Map<String, String> = [];
     for (j in definition.joints) parents.set(j.child, j.parent);
     function under(id:String, root:String):Bool {
       var current:Null<String> = id;
@@ -56,12 +56,12 @@ class DrillTapEnclosure {
       }
       return false;
     }
-    var turret = new MillToolTurret(l.turret),
-      cache = new PosedParts(),
+    var turret = MillToolTurret(l.turret),
+      cache = PosedParts(),
       rows = a.components(),
       swept:Null<PartBox> = null;
     var plinth:Null<PartBox> = null, samples = 0;
-    var stroke = c.zTravel + l.toolChangeHeight, swings = Math.ceil(turret.swingAngle / SWING_STEP);
+    final stroke = c.zTravel + l.toolChangeHeight, swings = Math.ceil(turret.swingAngle / SWING_STEP);
     for (x in [-c.xTravel / 2, c.xTravel / 2]) {
       for (y in [-c.yTravel / 2, c.yTravel / 2]) {
         for (z in [-stroke, 0.0]) {
@@ -71,7 +71,7 @@ class DrillTapEnclosure {
             state.setJoint("zAxis/z", z);
             state.setJoint("turret/swing", turret.swingAngle * s / swings);
             state.forwardKinematics();
-            var axis = state.worldConnector("fourthAxis/body", "rotation"),
+            final axis = state.worldConnector("fourthAxis/body", "rotation"),
               disc = state.worldConnector("turret/disc", "axis");
             for (row in rows) {
               // The drive cabinet, and the air service on its side, stand outside on the floor beside the shell.
@@ -79,13 +79,13 @@ class DrillTapEnclosure {
               var box = cache.box(row.component, state.worldPose(row.id));
               if (under(row.id, "fourthAxis/faceplate") || row.id == "workpiece") {
                 // Turning with A: the box swept about the A axis (X) is bounded by its farthest Y/Z corner from the axis.
-                var r = Math.sqrt(Math.pow(Math.max(Math.abs(box.minY - axis.y), Math.abs(box.maxY - axis.y)), 2)
+                final r = Math.sqrt(Math.pow(Math.max(Math.abs(box.minY - axis.y), Math.abs(box.maxY - axis.y)), 2)
                   + Math.pow(Math.max(Math.abs(box.minZ - axis.z), Math.abs(box.maxZ - axis.z)), 2));
-                box = new PartBox(box.minX, axis.y - r, axis.z - r, box.maxX, axis.y + r, axis.z + r);
+                box = PartBox(box.minX, axis.y - r, axis.z - r, box.maxX, axis.y + r, axis.z + r);
               } else if (row.id == "turret/disc" || row.id.startsWith("turretTool")) {
-                var r = Math.sqrt(Math.pow(Math.max(Math.abs(box.minX - disc.x), Math.abs(box.maxX - disc.x)), 2)
+                final r = Math.sqrt(Math.pow(Math.max(Math.abs(box.minX - disc.x), Math.abs(box.maxX - disc.x)), 2)
                   + Math.pow(Math.max(Math.abs(box.minY - disc.y), Math.abs(box.maxY - disc.y)), 2));
-                box = new PartBox(disc.x - r, disc.y - r, box.minZ, disc.x + r, disc.y + r, box.maxZ);
+                box = PartBox(disc.x - r, disc.y - r, box.minZ, disc.x + r, disc.y + r, box.maxZ);
               }
               swept = union(swept, box);
               if (row.id == "frame/base/casting") plinth = box;
@@ -110,14 +110,14 @@ class DrillTapEnclosure {
     }
     cache.close();
     if (swept == null || plinth == null || load == null) throw "Missing machine, plinth or loading envelope";
-    var sweptBox:PartBox = swept, part:PartBox = load, base:PartBox = plinth;
-    var loading = new PartBox(part.minX - GRIPPER, sweptBox.minY - 225, part.minZ - GRIPPER / 2,
+    final sweptBox:PartBox = swept, part:PartBox = load, base:PartBox = plinth;
+    final loading = PartBox(part.minX - GRIPPER, sweptBox.minY - 225, part.minZ - GRIPPER / 2,
       part.maxX + GRIPPER, part.maxY + 15, part.maxZ + LIFT);
-    var rebate = machinekit.enclosure.TraySeat.WIDTH;
-    var opening = new PartBox(base.minX + rebate, base.minY + rebate, base.minZ,
+    final rebate = machinekit.enclosure.TraySeat.WIDTH;
+    final opening = PartBox(base.minX + rebate, base.minY + rebate, base.minZ,
       base.maxX - rebate, base.maxY - rebate, base.maxZ);
     return {
-      layout: new EnclosureLayout({
+      layout: EnclosureLayout({
         swept: sweptBox,
         loading: loading,
         plinth: opening,
@@ -133,8 +133,11 @@ class DrillTapEnclosure {
   }
 
   public static function main():Void {
-    var l = new DrillTapLayout(), a = DrillTapStudy.build(l), fit = fitted(l, a), layout = fit.layout;
-    var bounds = {
+    final l = DrillTapLayout();
+    final a = DrillTapStudy.build(l);
+    final fit = fitted(l, a);
+    final layout = fit.layout;
+    final bounds = {
       lowX: layout.lowX,
       highX: layout.highX,
       frontY: layout.frontY,
@@ -146,26 +149,28 @@ class DrillTapEnclosure {
       "The door opening admits the cobot's loading envelope");
     check(layout.roofZ >= fit.loading.maxZ + MARGIN - 1e-6, "The roof clears the loading lift");
     // The drive cabinet stands clear of the shell, its door free to open toward the operator.
-    var poses = a.solvedPoses(), cabinetBox:Null<PartBox> = null, posed = new PosedParts();
+    final poses = a.solvedPoses();
+    var cabinetBox:Null<PartBox> = null;
+    final posed = PosedParts();
     for (row in a.components()) {
       if (row.id == "cabinet/body") {
-        var pose = poses.get(row.id);
+        final pose = poses.get(row.id);
         if (pose == null) throw 'Missing solved pose for ${row.id}';
         cabinetBox = posed.box(row.component, pose);
       }
     }
     posed.close();
     if (cabinetBox == null) throw "The model has no drive cabinet";
-    var cab:PartBox = cabinetBox;
+    final cab:PartBox = cabinetBox;
     check(cab.maxX <= layout.lowX - MARGIN || cab.minX >= layout.highX + MARGIN || cab.maxY <= layout.frontY - MARGIN
       || cab.minY >= layout.rearY + MARGIN,
       'The drive cabinet stands outside the shell: x ${cab.minX}..${cab.maxX} against ${layout.lowX}');
-    var shell = new GeneratedEnclosure(layout, {halfWidth: 60.0, rearY: layout.input.plinth.maxY}),
-      uses:Array<PanelUse> = [];
+    final shell = GeneratedEnclosure(layout, {halfWidth: 60.0, rearY: layout.input.plinth.maxY});
+    final uses:Array<PanelUse> = [];
     for (m in shell.components()) {
       if ((m.component is machinekit.enclosure.EnclosurePanel)) {
-        var panel = cast(m.component, machinekit.enclosure.EnclosurePanel);
-        var zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window, Impact, Splash]
+        final panel = cast(m.component, machinekit.enclosure.EnclosurePanel);
+        final zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window, Impact, Splash]
           : m.id.startsWith("tray") ? [Chute] : [Splash];
         uses.push({
           panelId: m.id,
@@ -177,7 +182,7 @@ class DrillTapEnclosure {
       }
     }
     // Flood-ready (DT-D5): qualify the panels for wet machining even though MQL runs first.
-    var issues = EnclosureRules.check(uses, {
+    final issues = EnclosureRules.check(uses, {
       process: WetMachining,
       maximumTemperatureC: 60,
       oilMist: true,
@@ -190,13 +195,13 @@ class DrillTapEnclosure {
     println('Drill-tap enclosure ${Math.round(layout.width())} x ${Math.round(layout.depth())} x ${Math.round(layout.height())} mm '
       + '(W x D x H from the base top), door ${Math.round(layout.doorWidth)} mm in two leaves, ${fit.samples} samples; '
       + '${issues.length} flood-qualification issues');
-    var rules:Map<String, Int> = [];
+    final rules:Map<String, Int> = [];
     for (issue in issues) {
       rules.set(issue.rule + ": " + issue.message,
         (rules.get(issue.rule + ": " + issue.message) ?? 0) + 1);
     }
     for (rule => count in rules) println('  $count panel(s) — $rule');
-    var dir = std.process.Environment.variable("MATERIA_ROOT")
+    final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/enclosure.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

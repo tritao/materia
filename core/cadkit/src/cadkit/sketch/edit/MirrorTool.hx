@@ -9,8 +9,8 @@ class MirrorTool implements SketchOperationTool {
   public function name():String return "mirror";
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var pick = editor.picker();
-    var hit = pick?.pick(event.x, event.y, event.pixel);
+    final pick = editor.picker();
+    final hit = pick?.pick(event.x, event.y, event.pixel);
     lastResult = hit == null || hit.kind != "entity"
       ? SketchActionResult.failure("click the line to mirror across") : SketchTransforms.mirror(editor, hit.id);
   }
@@ -19,5 +19,5 @@ class MirrorTool implements SketchOperationTool {
   public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {}
   public function key(editor:SketchEditor, key:String):Bool return false;
   public function cancel(editor:SketchEditor):Bool return false;
-  public function preview():SketchPreview return new SketchPreview();
+  public function preview():SketchPreview return SketchPreview();
 }

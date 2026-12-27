@@ -60,11 +60,9 @@ struct KitLockEntryStatus {
 /** Result of verifying an AEC kit or assembly against a `.lock.hxon` lockfile. */
 class KitLockReport {
   public final clean:Bool;
-  public final lockfile:LockfileData;
   public final entries:ReadonlyArray<KitLockEntryStatus>;
 
-  public function new(lockfile:LockfileData, entries:Array<KitLockEntryStatus>) {
-    this.lockfile = lockfile;
+  public function new(public final lockfile:LockfileData, entries:Array<KitLockEntryStatus>) {
     this.entries = entries;
     var ok = true;
     for (entry in entries) {
@@ -86,7 +84,7 @@ class KitLockReport {
 
   /** Renders a deterministic human-readable report with exact old vs new blueprint hashes. */
   public function report():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     if (clean) {
       out.append('Lockfile clean: ${entries.length} pinned component(s) verified.\n');
     } else {
@@ -142,9 +140,9 @@ class KitLockfile {
 
   /** Fresh scoped registry populated with all standard AEC and cabinetry component descriptors. */
   public static function defaultRegistry():ComponentRegistry {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     if (registerDefaultBlueprints(registry) is Err(error)) {
-      throw new Exception('Failed to register default AEC blueprints: $error');
+      throw Exception('Failed to register default AEC blueprints: $error');
     }
     return registry;
   }
@@ -158,10 +156,10 @@ class KitLockfile {
   public static function pinsFromPlan(plan:Plan, ?registry:ComponentRegistry):Result<Array<KitBlueprintPin>, String> {
     final reg = registry ?? defaultRegistry();
     final pins:Array<KitBlueprintPin> = [];
-    final seenPinIds = new Map<String, Bool>();
+    final seenPinIds = Map<String, Bool>();
 
-    final wallDepthById = new Map<String, Float>();
-    final storeyElevationById = new Map<String, Int>();
+    final wallDepthById = Map<String, Float>();
+    final storeyElevationById = Map<String, Int>();
     for (storey in plan.building.storeys) {
       storeyElevationById.set(storey.id, storey.elevation);
       for (wall in storey.walls) wallDepthById.set(wall.id, wall.assembly.thickness);
@@ -181,7 +179,7 @@ class KitLockfile {
         final msg = [for (f in bp.findings) if (f.severity == Error) f.message].join("; ");
         return Err('Component $pinId ($componentId) failed blueprint validation: $msg');
       }
-      return Ok(new KitBlueprintPin(pinId, bp, desc.sourceKind, componentId));
+      return Ok(KitBlueprintPin(pinId, bp, desc.sourceKind, componentId));
     }
 
     // 1. Windows & doors hosted on walls and polygon room edges.
@@ -227,7 +225,7 @@ class KitLockfile {
 
     // 2. Electrical distribution boards & ITED ATI telecom cabinets from serviceBox blocks.
     if (plan.building.serviceBoxes.length > 0) {
-      final boxInputsById = new Map<String, ServiceBoxInput>();
+      final boxInputsById = Map<String, ServiceBoxInput>();
       for (sb in allServiceBoxes) boxInputsById.set(try Plan.identity(sb.header), sb);
       var telecomOutlets = 0;
       for (sp in allServicePoints) {
@@ -257,7 +255,7 @@ class KitLockfile {
         ];
         final rawWall = raw?.wall;
         final wallDepth = rawWall != null ? wallDepthById.get(rawWall) : null;
-        final host = wallDepth != null ? ElectricalCabinetBlueprint.host(wallDepth) : new Map<String, Value>();
+        final host = wallDepth != null ? ElectricalCabinetBlueprint.host(wallDepth) : Map<String, Value>();
         addPin(try buildPin('${box.level}/service_box/${box.id}', ElectricalCabinetBlueprint.ID, inputs, host));
       }
     }
@@ -265,9 +263,9 @@ class KitLockfile {
     // 3. HVAC indoor split units & outdoor condensers from coordinated service points.
     if (allServicePoints.length > 0) {
       final routes = try ServiceLayout.routes(plan, plan.framing ?? FramingAuthoring.extension());
-      final circuitsByCode = new Map<String, CircuitInput>();
+      final circuitsByCode = Map<String, CircuitInput>();
       for (c in input.circuit) circuitsByCode.set(c.code, c);
-      final spInputById = new Map<String, ServicePointInput>();
+      final spInputById = Map<String, ServicePointInput>();
       for (sp in allServicePoints) spInputById.set(try Plan.identity(sp.header), sp);
 
       for (pt in routes.points) {
@@ -289,7 +287,7 @@ class KitLockfile {
         final rawSp = spInputById.get(pt.id);
         final wallId = rawSp?.wall;
         final wallDepth = wallId != null ? wallDepthById.get(wallId) : null;
-        final host = wallDepth != null ? HvacUnitBlueprint.host(wallDepth) : new Map<String, Value>();
+        final host = wallDepth != null ? HvacUnitBlueprint.host(wallDepth) : Map<String, Value>();
         addPin(try buildPin('${pt.level}/hvac/${pt.id}', HvacUnitBlueprint.ID, inputs, host));
       }
     }
@@ -311,7 +309,7 @@ class KitLockfile {
               "finish" => Text(sanitary.finish)
             ];
             addPin(try buildPin('${storey.id}/${space.id}/${item.bounds.id}', SanitaryFixtureBlueprint.ID, inputs,
-              new Map()));
+              Map()));
             continue;
           }
           final cabKind = kitchenCabinetKind(role);
@@ -330,7 +328,7 @@ class KitLockfile {
               "facing" => Text(cabinetFacing(space, item.bounds))
             ];
             addPin(try buildPin('${storey.id}/${space.id}/${item.bounds.id}', KitchenCabinetBlueprint.ID, inputs,
-              new Map()));
+              Map()));
           }
         }
       }
@@ -355,12 +353,12 @@ class KitLockfile {
         "pipeSystem" => Text("PEX20"),
         "includeShower" => Boolean(includeShower)
       ];
-      addPin(try buildPin('${frame.level}/service_frame/${frame.id}', ServiceFrameBlueprint.ID, inputs, new Map()));
+      addPin(try buildPin('${frame.level}/service_frame/${frame.id}', ServiceFrameBlueprint.ID, inputs, Map()));
     }
 
     // 6. Explicit ADR-006 components authored via `use`/`component` blocks.
     if (plan.components.length > 0) {
-      final useVersionById = new Map<String, Null<String>>();
+      final useVersionById = Map<String, Null<String>>();
       for (u in input.use) useVersionById.set(try Plan.identity(u.header), u.version);
 
       for (placed in plan.components) {
@@ -376,7 +374,7 @@ class KitLockfile {
             final msg = [for (f in bp.findings) if (f.severity == Error) f.message].join("; ");
             return Err('Component $pinId (${placed.componentId}) failed blueprint validation: $msg');
           }
-          new KitBlueprintPin(pinId, bp, desc.sourceKind, placed.componentId);
+          KitBlueprintPin(pinId, bp, desc.sourceKind, placed.componentId);
         } else {
           if (placed.blueprint.hasErrors()) {
             final msg = [for (f in placed.blueprint.findings) if (f.severity == Error) f.message].join("; ");
@@ -390,7 +388,7 @@ class KitLockfile {
                 default: ComponentSourceKind.Code;
               };
           };
-          new KitBlueprintPin(pinId, placed.blueprint, sourceKind, placed.componentId);
+          KitBlueprintPin(pinId, placed.blueprint, sourceKind, placed.componentId);
         };
         addPin(pin);
       }
@@ -498,8 +496,8 @@ class KitLockfile {
    */
   public static function captureBlueprints(pins:Array<KitBlueprintPin>,
       ?registry:ComponentRegistry):Result<String, String> {
-    final seenIds = new Map<String, Bool>();
-    final packages = new Map<String, {
+    final seenIds = Map<String, Bool>();
+    final packages = Map<String, {
       alias:String,
       componentId:String,
       version:String,
@@ -564,7 +562,7 @@ class KitLockfile {
       return cmp != 0 ? cmp : std.Comparison.compare(a.alias, b.alias);
     });
 
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("lockfile {\n");
     out.append('  version = ${ComponentLockfile.FORMAT_VERSION}\n');
 
@@ -602,7 +600,7 @@ class KitLockfile {
       ?registry:ComponentRegistry):Result<KitLockReport, String> {
     final lock = try ComponentLockfile.parse(lockSource);
     final entries:Array<KitLockEntryStatus> = [];
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
 
     final sorted = pins.copy();
     sorted.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -616,20 +614,20 @@ class KitLockfile {
       final lockedOcc = lock.occurrence(pin.id);
 
       if (registry != null && !registry.has(bp.componentId, bp.version)) {
-        entries.push(new KitLockEntryStatus(Unresolved, pin.id, bp.componentId, lockedOcc?.version, bp.version,
+        entries.push(KitLockEntryStatus(Unresolved, pin.id, bp.componentId, lockedOcc?.version, bp.version,
           lockedOcc?.blueprintSha256, actualHash,
           'Component "${bp.componentId}@${bp.version}" is not registered in live registry'));
         continue;
       }
 
       if (lockedOcc == null) {
-        entries.push(new KitLockEntryStatus(Added, pin.id, bp.componentId, null, bp.version, null, actualHash,
+        entries.push(KitLockEntryStatus(Added, pin.id, bp.componentId, null, bp.version, null, actualHash,
           'Component occurrence "${pin.id}" (${bp.componentId}@${bp.version}) is not pinned in lockfile'));
         continue;
       }
 
       if (bp.componentId != lockedOcc.componentId || bp.version != lockedOcc.version) {
-        entries.push(new KitLockEntryStatus(VersionMismatch, pin.id, bp.componentId, lockedOcc.version, bp.version,
+        entries.push(KitLockEntryStatus(VersionMismatch, pin.id, bp.componentId, lockedOcc.version, bp.version,
           lockedOcc.blueprintSha256, actualHash,
           'Version mismatch: locked "${lockedOcc.componentId}@${lockedOcc.version}", live "${bp.componentId}@${bp.version}"'));
         continue;
@@ -643,19 +641,19 @@ class KitLockfile {
       };
       if (lockedPkg != null && lockedPkg.assetSha256 != null && assetSha != null
         && lockedPkg.assetSha256 != assetSha) {
-        entries.push(new KitLockEntryStatus(AssetMismatch, pin.id, bp.componentId, lockedOcc.version, bp.version,
+        entries.push(KitLockEntryStatus(AssetMismatch, pin.id, bp.componentId, lockedOcc.version, bp.version,
           lockedOcc.blueprintSha256, actualHash,
           'PinnedAsset SHA-256 mismatch: locked "${lockedPkg.assetSha256}", live "$assetSha"'));
         continue;
       }
 
       if (actualHash != lockedOcc.blueprintSha256) {
-        entries.push(new KitLockEntryStatus(Drifted, pin.id, bp.componentId, lockedOcc.version, bp.version,
+        entries.push(KitLockEntryStatus(Drifted, pin.id, bp.componentId, lockedOcc.version, bp.version,
           lockedOcc.blueprintSha256, actualHash, 'Blueprint hash drifted at same version ${bp.version}'));
         continue;
       }
 
-      entries.push(new KitLockEntryStatus(Clean, pin.id, bp.componentId, lockedOcc.version, bp.version,
+      entries.push(KitLockEntryStatus(Clean, pin.id, bp.componentId, lockedOcc.version, bp.version,
         lockedOcc.blueprintSha256, actualHash, 'Matches locked digest'));
     }
 
@@ -663,13 +661,13 @@ class KitLockfile {
     lockedOccs.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (lockedOcc in lockedOccs) {
       if (!seen.exists(lockedOcc.id)) {
-        entries.push(new KitLockEntryStatus(Missing, lockedOcc.id, lockedOcc.componentId, lockedOcc.version, null,
+        entries.push(KitLockEntryStatus(Missing, lockedOcc.id, lockedOcc.componentId, lockedOcc.version, null,
           lockedOcc.blueprintSha256, null,
           'Locked component occurrence "${lockedOcc.id}" (${lockedOcc.componentId}@${lockedOcc.version}) is missing'));
       }
     }
 
-    return Ok(new KitLockReport(lock, entries));
+    return Ok(KitLockReport(lock, entries));
   }
 
   /** Verifies an AEC `Plan` against an existing `.lock.hxon` lockfile. */
@@ -684,7 +682,7 @@ class KitLockfile {
   public static function verifyAssembly(assembly:EvaluatedAssembly, lockSource:String):Result<KitLockReport, String> {
     final raw = try ComponentLockfile.verify(assembly, lockSource);
     final entries:Array<KitLockEntryStatus> = [];
-    final flaggedIds = new Map<String, Bool>();
+    final flaggedIds = Map<String, Bool>();
 
     for (f in raw.findings) {
       final status = switch f.kind {
@@ -698,7 +696,7 @@ class KitLockfile {
       flaggedIds.set(f.target, true);
       final lockedOcc = raw.lockfile.occurrence(f.target);
       final liveOcc = assembly.occurrence(f.target);
-      entries.push(new KitLockEntryStatus(status, f.target, f.componentId ?? lockedOcc?.componentId ?? "",
+      entries.push(KitLockEntryStatus(status, f.target, f.componentId ?? lockedOcc?.componentId ?? "",
         lockedOcc?.version, liveOcc?.version, lockedOcc?.blueprintSha256 ?? f.expected, liveOcc?.hash ?? f.actual,
         f.message));
     }
@@ -709,13 +707,13 @@ class KitLockfile {
       if (flaggedIds.exists(occ.id)) continue;
       final lockedOcc = raw.lockfile.occurrence(occ.id);
       if (lockedOcc != null && occ.hash == lockedOcc.blueprintSha256) {
-        entries.push(new KitLockEntryStatus(Clean, occ.id, occ.componentId, lockedOcc.version, occ.version,
+        entries.push(KitLockEntryStatus(Clean, occ.id, occ.componentId, lockedOcc.version, occ.version,
           lockedOcc.blueprintSha256, occ.hash, "Matches locked digest"));
       }
     }
 
     entries.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    return Ok(new KitLockReport(raw.lockfile, entries));
+    return Ok(KitLockReport(raw.lockfile, entries));
   }
 
   /** Upgrades an existing `.lock.hxon` to match the live evaluated blueprints, reporting every transition. */
@@ -738,7 +736,7 @@ class KitLockfile {
         case Drifted, VersionMismatch, AssetMismatch, Unresolved: updated.push(entry.id);
       }
     }
-    return Ok(new KitUpgradeResult(nextLock, updated, added, removed, unchanged));
+    return Ok(KitUpgradeResult(nextLock, updated, added, removed, unchanged));
   }
 
   /** Upgrades a building's `.lock.hxon` to match the current live building and registry. */

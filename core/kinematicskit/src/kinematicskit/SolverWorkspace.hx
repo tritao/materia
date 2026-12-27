@@ -25,14 +25,15 @@ class SolverWorkspace {
   public function new() {}
 
   public function preparedSnapshot():KinematicSnapshot {
-    var value = snapshot;
+    final value = snapshot;
     if (value == null) throw "SolverWorkspace has not been prepared";
     return value;
   }
 
   public function prepare(problem:KinematicProblem):Void {
-    if (snapshot == null || snapshot.model != problem.model) snapshot = new KinematicSnapshot(problem.model);
-    var rows = problem.rowCount(), width = problem.layout().width;
+    if (snapshot == null || snapshot.model != problem.model) snapshot = KinematicSnapshot(problem.model);
+    final rows = problem.rowCount();
+    final width = problem.layout().width;
     grow(residual, rows);
     grow(jacobian, rows * width);
     grow(scaled, rows * width);

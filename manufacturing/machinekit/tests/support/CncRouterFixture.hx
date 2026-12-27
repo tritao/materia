@@ -35,33 +35,29 @@ import toolpathkit.tool.Tool;
 
 /** A cut length of T-slot extrusion, running along local +Z from z=0 with its section centred. */
 private class CncRouterExtrusionMember extends MachineComponent {
-  public final profile:TSlotExtrusion;
-  public final length:Float;
 
-  public function new(profile:TSlotExtrusion, length:Float) {
+  public function new(public final profile:TSlotExtrusion, public final length:Float) {
     if (!(length > 0)) throw "Extrusion member needs a positive length";
     super('${profile.designation}-L${Dimension.format(length)}',
       '${profile.description}, ${Dimension.format(length)} mm long',
       "aluminium 6061",
       true);
-    this.profile = profile;
-    this.length = length;
-    var terms = [
+    final terms = [
       machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, profile.size),
       machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, profile.height),
       machinekit.component.Procurement.ProcurementCodec.requirement("slotWidth", "mm", null, null, profile.slotWidth),
       machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, length)
     ];
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), terms));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), terms));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", profile.family == null ? "Assumed" : "Stated")
       .setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
   override public function revisionFingerprint():Null<String> {
     if (profile.sectionVariantId != null) return null;
-    var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = [
+    final number = machinekit.component.ComponentNumberKey.encode;
+    final inputs = [
       profile.designation,
       materialSpec(),
       number(length),
@@ -89,25 +85,23 @@ private class CncRouterExtrusionMember extends MachineComponent {
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     if (detail != Envelope) return profile.record(b, length);
-    var x = profile.size / 2, y = profile.height / 2;
+    final x = profile.size / 2;
+    final y = profile.height / 2;
     return b.label(b.boxBetween(-x, x, -y, y, 0, length), "Envelope");
   }
 }
 
 /** A rectangular plate or block standing on its base (z=0), centred on its origin. */
 class RouterPlate extends MachineComponent {
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
   /** The motor this plate mounts, or null: its pilot and bolt holes go through the plate. */
   public final motor:Null<NemaStepper>;
   /** The motor's face in the plate's frame, its shaft pointing into the plate. */
   public final motorFace:Null<AssemblyFrame>;
 
   public function new(drawing:Null<String>,
-      width:Float,
-      depth:Float,
-      height:Float,
+      public final width:Float,
+      public final depth:Float,
+      public final height:Float,
       material:String,
       name:String,
       ?motor:NemaStepper,
@@ -121,19 +115,16 @@ class RouterPlate extends MachineComponent {
       name,
       material,
       true);
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
     this.motor = motor;
     this.motorFace = motorFace;
     if (drawing != null) declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(workpiece ? NotSupplied : Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(workpiece ? NotSupplied : Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
   override function get_bom():machinekit.component.BomItem {
-    var item = super.get_bom();
+    final item = super.get_bom();
     if (drawingNumber != null) return item;
     return {
       partNumber: "STOCK-" + description.toUpperCase().replace(" ", "-")
@@ -157,8 +148,8 @@ class RouterPlate extends MachineComponent {
   }
 
   override public function revisionFingerprint():Null<String> {
-    var key = machinekit.component.ComponentNumberKey.encode;
-    var inputs = [
+    final key = machinekit.component.ComponentNumberKey.encode;
+    final inputs = [
       drawingNumber ?? "RouterStock",
       materialSpec(),
       key(width),
@@ -166,7 +157,7 @@ class RouterPlate extends MachineComponent {
       key(height)
     ];
     if (motor != null && motorFace != null) {
-      var motorRevision = motor.bom.fingerprint;
+      final motorRevision = motor.bom.fingerprint;
       if (motorRevision == null) return null;
       inputs.push(motorRevision);
       inputs.push(machinekit.gantry.GantryParts.GantryPlate.frameKey(motorFace));
@@ -177,32 +168,31 @@ class RouterPlate extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var plate = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate");
-    var mounted = motor, face = motorFace;
+    final plate = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate");
+    final mounted = motor;
+    final face = motorFace;
     if (mounted == null || face == null || detail == Envelope) return plate;
-    var holes = machinekit.component.MountingHoles.placed(mounted.mountingHoles(width + depth + height), face);
+    final holes = machinekit.component.MountingHoles.placed(mounted.mountingHoles(width + depth + height), face);
     return b.label(b.holes(plate, holes), "Motor mounting");
   }
 }
 
 /** Bearing seat at the top of the Z carriage, bored for the screw's 6000 bearing. */
 class FoldedZBearingPlate extends MachineComponent {
-  public final holeY:Float;
-  public function new(drawing:String, holeY:Float) {
+  public function new(drawing:String, public final holeY:Float) {
     super("FOLDED-Z-BEARING-PLATE", "Folded Z screw bearing plate", "aluminium 6061", true);
-    this.holeY = holeY;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> {
-    var inputs = [drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(holeY)];
+    final inputs = [drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(holeY)];
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var body = b.label(b.boxBetween(-35, 35, -24.5, 24.5, 0, 8), "Plate");
+    final body = b.label(b.boxBetween(-35, 35, -24.5, 24.5, 0, 8), "Plate");
     if (detail == Envelope) return body;
     return b.label(b.cutAll(body, [b.cylinderZ(13, -1, 10, 0, holeY)], ["Bearing bore"]), "Bored plate");
   }
@@ -212,41 +202,36 @@ class FoldedZBearingPlate extends MachineComponent {
 class FoldedZMotorPlate extends MachineComponent {
   /** Total X adjustment; its projection onto the screw-to-motor line tensions the loop. */
   public static inline final TENSION_TRAVEL:Float = 5.0;
-  public final motor:NemaStepper;
-  public final x:Float;
-  public final y:Float;
-  public function new(drawing:String, motor:NemaStepper, x:Float, y:Float) {
+  public function new(drawing:String, public final motor:NemaStepper, public final x:Float, public final y:Float) {
     super("FOLDED-Z-MOTOR-PLATE", "Folded Z motor plate", "aluminium 6061", true);
-    this.motor = motor;
-    this.x = x;
-    this.y = y;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> {
-    var inputs = [
+    final inputs = [
       drawingNumber,
       materialSpec(),
       machinekit.component.ComponentNumberKey.encode(x),
       machinekit.component.ComponentNumberKey.encode(y)
     ];
-    var motorRevision = motor.bom.fingerprint;
+    final motorRevision = motor.bom.fingerprint;
     if (motorRevision == null) return null;
     inputs.push(motorRevision);
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var body = b.label(b.unionAll([
+    final body = b.label(b.unionAll([
       b.label(b.boxBetween(-6, x + 6, 12, 28, 0, 8), "Bearing web"),
       b.label(b.boxBetween(x - 8, x + 8, y - 6, 26, 0, 8),
         "Motor web"),
       b.label(b.boxBetween(x - 35, x + 35, y - 35, y + 35, 0, 8), "Motor pad")
     ]), "Plate");
     if (detail == Envelope) return body;
-    var slots = [slot(b, x, y, (motor.spec.pilotDiameter + 0.2) / 2)], labels = ["Pilot slot"];
+    final slots = [slot(b, x, y, (motor.spec.pilotDiameter + 0.2) / 2)];
+    final labels = ["Pilot slot"];
     for (k => bolt in motor.boltPattern()) {
       slots.push(slot(b, x + bolt.x, y + bolt.y, motor.mountScrew(10).clearanceDiameter(ClearanceFit.Medium) / 2));
       labels.push('Bolt slot ${k + 1}');
@@ -267,17 +252,15 @@ class FoldedZMotorPlate extends MachineComponent {
  * -1 for the left. The screw passes along Y through the bore at x = side·35, z = 30.
  */
 class YNutBracket extends MachineComponent {
-  public final side:Int;
 
-  public function new(drawing:String, side:Int) {
+  public function new(drawing:String, public final side:Int) {
     if (side != 1 && side != -1) throw "Nut bracket side must be 1 or -1";
     super('YNUT-BRACKET-${side > 0 ? "R" : "L"}',
       'Y lead-nut bracket, ${side > 0 ? "right" : "left"}',
       "aluminium 6061",
       true);
-    this.side = side;
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     declareDrawingNumber(drawing);
   }
@@ -290,12 +273,12 @@ class YNutBracket extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var tab = b.label(b.boxBetween(side * 33 - 27, side * 33 + 27, -20, 20, 53, 63), "Tab");
-    var leg = b.label(b.boxBetween(side * 41 - 19, side * 41 + 19, -20, 20, 15, 63), "Leg");
-    var body = b.label(b.unionAll([tab, leg]), "Bracket");
+    final tab = b.label(b.boxBetween(side * 33 - 27, side * 33 + 27, -20, 20, 53, 63), "Tab");
+    final leg = b.label(b.boxBetween(side * 41 - 19, side * 41 + 19, -20, 20, 15, 63), "Leg");
+    final body = b.label(b.unionAll([tab, leg]), "Bracket");
     if (detail == Envelope) return body;
     return b.label(b.cutAll(body,
-      [b.cylinderAlong(new Vector(side * 35, 0, CncRouterFixture.Y_SCREW_Z), Vector.Y(),
+      [b.cylinderAlong(Vector(side * 35, 0, CncRouterFixture.Y_SCREW_Z), Vector.Y(),
       CncRouterFixture.SCREW_CLEARANCE, -25, 25)],
       ["Screw clearance"]), "Bored bracket");
   }
@@ -306,8 +289,8 @@ class XNutBracket extends MachineComponent {
   public function new(drawing:String) {
     super("XNUT-BRACKET", "X lead-nut bracket", "aluminium 6061", true);
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
@@ -319,11 +302,12 @@ class XNutBracket extends MachineComponent {
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // From the carriage plate's back face (y = -33) to past the screw (y = 0), inside the beam gap.
-    var body = b.label(b.boxBetween(-20, 20, -33, 12, CncRouterFixture.X_SCREW_Z - 10, CncRouterFixture.X_SCREW_Z + 10),
+    final body = b.label(b.boxBetween(-20, 20, -33, 12, CncRouterFixture.X_SCREW_Z - 10,
+      CncRouterFixture.X_SCREW_Z + 10),
       "Block");
     if (detail == Envelope) return body;
     return b.label(b.cutAll(body,
-      [b.cylinderAlong(new Vector(-25, 0, CncRouterFixture.X_SCREW_Z), Vector.X(), CncRouterFixture.SCREW_CLEARANCE, 0,
+      [b.cylinderAlong(Vector(-25, 0, CncRouterFixture.X_SCREW_Z), Vector.X(), CncRouterFixture.SCREW_CLEARANCE, 0,
       50)],
       ["Screw clearance"]), "Bored block");
   }
@@ -335,19 +319,15 @@ class XNutBracket extends MachineComponent {
  * centre plane, past the belt's far edge. The upper strand passes above it.
  */
 class XBeltBracket extends MachineComponent {
-  public final far:Float;
-  public final strandZ:Float;
 
-  public function new(drawing:String, far:Float, strandZ:Float) {
+  public function new(drawing:String, public final far:Float, public final strandZ:Float) {
     super('XBELT-BRACKET-F${Dimension.format(far)}-Z${Dimension.format(strandZ)}',
       "X belt clamp bracket",
       "aluminium 6061",
       true);
-    this.far = far;
-    this.strandZ = strandZ;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
@@ -370,20 +350,16 @@ class XBeltBracket extends MachineComponent {
  * pass. The belt runs along Y at x = side·35 from the upright.
  */
 class YBeltBracket extends MachineComponent {
-  public final side:Int;
-  public final upperZ:Float;
 
-  public function new(drawing:String, side:Int, upperZ:Float) {
+  public function new(drawing:String, public final side:Int, public final upperZ:Float) {
     if (side != 1 && side != -1) throw "Belt bracket side must be 1 or -1";
     super('YBELT-BRACKET-${side > 0 ? "R" : "L"}-Z${Dimension.format(upperZ)}',
       'Y belt bracket, ${side > 0 ? "right" : "left"}',
       "aluminium 6061",
       true);
-    this.side = side;
-    this.upperZ = upperZ;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
@@ -396,9 +372,9 @@ class YBeltBracket extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var tab = b.label(b.boxBetween(side * 33 - 27, side * 33 + 27, -20, 20, 53, 63), "Tab");
-    var leg = b.label(b.boxBetween(side * 41 - 19, side * 41 + 19, -20, 20, 15, 63), "Leg");
-    var body = b.label(b.unionAll([tab, leg]), "Bracket");
+    final tab = b.label(b.boxBetween(side * 33 - 27, side * 33 + 27, -20, 20, 53, 63), "Tab");
+    final leg = b.label(b.boxBetween(side * 41 - 19, side * 41 + 19, -20, 20, 15, 63), "Leg");
+    final body = b.label(b.unionAll([tab, leg]), "Bracket");
     if (detail == Envelope) return body;
     return b.label(b.cutAll(body, [b.boxBetween(side * 35 - 5, side * 35 + 5, -30, 30, upperZ - 2.5, upperZ + 2.5)],
       ["Strand slot"]),
@@ -408,25 +384,21 @@ class YBeltBracket extends MachineComponent {
 
 /** Pin an idler pulley turns on. Origin: its base, with the pin along +Z. */
 class BeltAxle extends MachineComponent {
-  public final diameter:Float;
-  public final length:Float;
 
-  public function new(drawing:String, diameter:Float, length:Float) {
+  public function new(drawing:String, public final diameter:Float, public final length:Float) {
     if (!(diameter > 0) || !(length > 0)) throw "Belt axle needs a positive diameter and length";
     super('AXLE-D${Dimension.format(diameter)}-L${Dimension.format(length)}',
       'Idler axle, ${Dimension.format(diameter)} mm',
       "steel",
       true);
-    this.diameter = diameter;
-    this.length = length;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("turning")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("turning")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
   override public function revisionFingerprint():Null<String> {
-    var inputs = [
+    final inputs = [
       drawingNumber,
       materialSpec(),
       machinekit.component.ComponentNumberKey.encode(diameter),
@@ -442,20 +414,18 @@ class BeltAxle extends MachineComponent {
 
 /** Block clamping the spindle to the front of the Z plate. Origin on the spindle axis at the clamp's base. */
 class SpindleClamp extends MachineComponent {
-  public final spindleDiameter:Float;
   /** Distance from the spindle axis back to the Z plate's front face. */
   public final reach:Float;
 
-  public function new(drawing:String, spindleDiameter:Float, reach:Float) {
+  public function new(drawing:String, public final spindleDiameter:Float, reach:Float) {
     super('SPINDLE-CLAMP-D${Dimension.format(spindleDiameter)}',
       'Spindle clamp for a ${Dimension.format(spindleDiameter)} mm spindle',
       "aluminium 6061",
       true);
-    this.spindleDiameter = spindleDiameter;
     this.reach = reach;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
@@ -468,8 +438,10 @@ class SpindleClamp extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var wall = 10.0, front = spindleDiameter / 2 + wall, half = spindleDiameter / 2 + wall + 4;
-    var body = b.label(b.boxBetween(-half, half, -front, reach, 0, 50), "Block");
+    final wall = 10.0;
+    final front = spindleDiameter / 2 + wall;
+    final half = spindleDiameter / 2 + wall + 4;
+    final body = b.label(b.boxBetween(-half, half, -front, reach, 0, 50), "Block");
     if (detail == Envelope) return body;
     return b.label(b.cutAll(body, [b.cylinderZ(spindleDiameter / 2, -1, 51)], ["Spindle bore"]), "Clamp");
   }
@@ -486,7 +458,7 @@ class RouterSpindle extends MachineComponent {
 
   public function new() {
     super("SPINDLE-D52-ER11", "Router spindle, 52 mm, ER11 collet", "steel", true);
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null, 52),
       machinekit.component.Procurement.ProcurementCodec.choice("collet", "ER11")
     ]));
@@ -509,7 +481,7 @@ class RouterSpindle extends MachineComponent {
     (NUT_LENGTH - 8) / 1000);
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var body = b.label(b.cylinderZ(DIAMETER / 2, NUT_LENGTH, NUT_LENGTH + BODY_LENGTH), "Body");
+    final body = b.label(b.cylinderZ(DIAMETER / 2, NUT_LENGTH, NUT_LENGTH + BODY_LENGTH), "Body");
     if (detail == Envelope) return body;
     return b.label(b.unionAll([
       b.label(b.cylinderZ(9, 0, 8), "Collet tip"),
@@ -522,14 +494,12 @@ class RouterSpindle extends MachineComponent {
 
 /** Flat end mill. Origin at the tip on the tool axis, which runs up along +Z; `tip` is there. */
 class EndMill extends MachineComponent {
-  public final diameter:Float;
-  public final fluteLength:Float;
   /** Length out of the collet. */
   public final stickout:Float;
   /** Cutting edges around the mill. */
   public final flutes:Int;
 
-  public function new(diameter:Float, fluteLength:Float, stickout:Float, flutes:Int) {
+  public function new(public final diameter:Float, public final fluteLength:Float, stickout:Float, flutes:Int) {
     if (!(diameter > 0) || !(fluteLength > 0) || !(stickout >= fluteLength)
       || flutes < 1) {
       throw "End mill needs a positive diameter, flutes within its stickout and at least one flute";
@@ -538,12 +508,10 @@ class EndMill extends MachineComponent {
       'Flat end mill, ${Dimension.format(diameter)} mm, $flutes flutes',
       "steel",
       true);
-    this.diameter = diameter;
-    this.fluteLength = fluteLength;
     this.stickout = stickout;
     this.flutes = flutes;
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("tip", Mount, AssemblyFrames.axial(0, 0, 0));
   }
@@ -554,7 +522,7 @@ class EndMill extends MachineComponent {
     (stickout - fluteLength) / 1000);
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
+    final number = machinekit.component.ComponentNumberKey.encode;
     return machinekit.component.BomRevision.fingerprint([
       "EndMill",
       materialSpec(),
@@ -578,12 +546,10 @@ class EndMill extends MachineComponent {
 /** Twist drill with a 118° point. Origin at the point on the tool axis, which runs up along +Z. */
 class TwistDrill extends MachineComponent {
   public static inline final POINT_ANGLE:Float = 118;
-  public final diameter:Float;
-  public final fluteLength:Float;
   /** Length out of the collet. */
   public final stickout:Float;
 
-  public function new(diameter:Float, fluteLength:Float, stickout:Float) {
+  public function new(public final diameter:Float, public final fluteLength:Float, stickout:Float) {
     if (!(diameter > 0) || !(fluteLength > pointHeight(diameter)) || !(stickout
       >= fluteLength)) {
       throw "Twist drill needs a positive diameter and flutes past its point, within its stickout";
@@ -592,10 +558,8 @@ class TwistDrill extends MachineComponent {
       'Twist drill, ${Dimension.format(diameter)} mm',
       "steel",
       true);
-    this.diameter = diameter;
-    this.fluteLength = fluteLength;
     this.stickout = stickout;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addConnector("tip", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
@@ -613,19 +577,16 @@ class TwistDrill extends MachineComponent {
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     if (detail == Envelope) return b.label(b.cylinderZ(diameter / 2, 0, stickout), "Envelope");
-    var r = diameter / 2;
-    return b.label(new Outline(0, 0).line(r, pointHeight(diameter)).line(r, stickout).line(0, stickout).close()
+    final r = diameter / 2;
+    return b.label(Outline(0, 0).line(r, pointHeight(diameter)).line(r, stickout).line(0, stickout).close()
       .turned(b), "Twist drill");
   }
 }
 
 /** Round spacer standing a motor off its mount, bored for the screw that holds it. Origin: one end, along +Z. */
 class Standoff extends MachineComponent {
-  public final diameter:Float;
-  public final length:Float;
-  public final bore:Float;
 
-  public function new(drawing:String, diameter:Float, length:Float, bore:Float) {
+  public function new(drawing:String, public final diameter:Float, public final length:Float, public final bore:Float) {
     if (!(bore > 0)
       || !(diameter > bore) || !(length > 0)) {
       throw "Standoff needs a bore inside a positive diameter and length";
@@ -634,12 +595,9 @@ class Standoff extends MachineComponent {
       'Standoff ${Dimension.format(diameter)} x ${Dimension.format(length)} mm',
       "aluminium 6061",
       true);
-    this.diameter = diameter;
-    this.length = length;
-    this.bore = bore;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("turning")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("turning")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
@@ -653,7 +611,7 @@ class Standoff extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var body = b.label(b.cylinderZ(diameter / 2, 0, length), "Standoff");
+    final body = b.label(b.cylinderZ(diameter / 2, 0, length), "Standoff");
     if (detail == Envelope) return body;
     return b.label(b.cutAll(body, [b.cylinderZ(bore / 2, -0.1, length + 0.1)], ["Bore"]), "Bored standoff");
   }
@@ -664,25 +622,23 @@ class Standoff extends MachineComponent {
  * edge; the clamp reaches 8 mm over the stock along -X and stands on a riser outboard along +X.
  */
 class ToeClamp extends MachineComponent {
-  public final stockHeight:Float;
 
-  public function new(stockHeight:Float) {
+  public function new(public final stockHeight:Float) {
     super('TOE-CLAMP-H${Dimension.format(stockHeight)}', "Step clamp", "steel", true);
-    this.stockHeight = stockHeight;
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
+    final number = machinekit.component.ComponentNumberKey.encode;
     return machinekit.component.BomRevision.fingerprint(["ToeClamp", materialSpec(), number(stockHeight)].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var bar = b.label(b.boxBetween(-8, 42, -12.5, 12.5, stockHeight, stockHeight + 10), "Bar");
-    var riser = b.label(b.boxBetween(30, 42, -12.5, 12.5, 0, stockHeight), "Riser");
+    final bar = b.label(b.boxBetween(-8, 42, -12.5, 12.5, stockHeight, stockHeight + 10), "Bar");
+    final riser = b.label(b.boxBetween(30, 42, -12.5, 12.5, 0, stockHeight), "Riser");
     if (detail == Envelope) return b.label(b.unionAll([bar, riser]), "Envelope");
     return b.label(b.unionAll([
       bar,
@@ -756,11 +712,11 @@ class CncRouterFixture extends AxisBuilder {
   public final belts:Bool;
   /** A 2:1 shaft-belt Z drive with its motor below the gantry. */
   public final foldedZ:Bool;
-  public final spindle = new RouterSpindle();
+  public final spindle = RouterSpindle();
   /** The tool in the spindle, tool 1. */
-  public final tool = new EndMill(6, 22, 30, 2);
+  public final tool = EndMill(6, 22, 30, 2);
   /** Tool 2, loaded by hand when a program calls for it. */
-  public final drill = new TwistDrill(5.5, 28, 40);
+  public final drill = TwistDrill(5.5, 28, 40);
   public final specs:Array<RouterAxisSpec> = [
     {id: "x", lower: 0, upper: 300, initial: 150},
     {id: "y", lower: 0, upper: 300, initial: 150, rackingTolerance: 0.5},
@@ -783,21 +739,22 @@ class CncRouterFixture extends AxisBuilder {
     this.foldedZ = foldedZ;
     motorY = NemaStepper.frame(23);
     group("Frame");
-    var shaft = motorY.variant.shaftLength;
-    var profile = TSlotExtrusion.forProfile(PROFILE);
-    var railSpec = LinearRailBlock.metric(RAIL).spec;
-    var railTop = 40 + railSpec.railHeight;
-    var thread = new LeadScrewThread(MetricTrapezoidal, 10, 2);
+    final shaft = motorY.variant.shaftLength;
+    final profile = TSlotExtrusion.forProfile(PROFILE);
+    final railSpec = LinearRailBlock.metric(RAIL).spec;
+    final railTop = 40 + railSpec.railHeight;
+    final thread = LeadScrewThread(MetricTrapezoidal, 10, 2);
 
     // Fixed frame and bed.
-    var up = [0.0, 0, 1];
-    var alongX = [1.0, 0, 0], alongY = [0.0, 1, 0];
-    var halfFrame = FRAME_LENGTH / 2;
+    final up = [0.0, 0, 1];
+    final alongX = [1.0, 0, 0];
+    final alongY = [0.0, 1, 0];
+    final halfFrame = FRAME_LENGTH / 2;
     for (side in [-1, 1]) {
-      var name = side < 0 ? "Left" : "Right";
+      final name = side < 0 ? "Left" : "Right";
       group("Frame");
       place('side$name',
-        new CncRouterExtrusionMember(profile, FRAME_LENGTH),
+        CncRouterExtrusionMember(profile, FRAME_LENGTH),
         AxisBuilder.orient(side * SIDE_X, -halfFrame, 20, up, alongY));
       group("Y axis");
       place('railY$name',
@@ -808,10 +765,10 @@ class CncRouterFixture extends AxisBuilder {
         continue;
       }
       // The motor stands behind its plate with the shaft pointing forward through it.
-      var motorPose = AxisBuilder.orient(side * 295, halfFrame + 8, Y_SCREW_Z, up, [0, -1, 0]);
-      var platePose = AssemblyFrames.translation(side * 295, halfFrame + 4, 0);
+      final motorPose = AxisBuilder.orient(side * 295, halfFrame + 8, Y_SCREW_Z, up, [0, -1, 0]);
+      final platePose = AssemblyFrames.translation(side * 295, halfFrame + 4, 0);
       place('motorPlateY$name',
-        new RouterPlate("CNC-MOTOR-PLATE-Y-" + name.toUpperCase(),
+        RouterPlate("CNC-MOTOR-PLATE-Y-" + name.toUpperCase(),
         66,
         8,
         62,
@@ -823,32 +780,32 @@ class CncRouterFixture extends AxisBuilder {
       place('motorY$name', side < 0 ? motorY : NemaStepper.frame(23), motorPose);
     }
     group("Frame");
-    var inner = 2 * (SIDE_X - 20);
+    final inner = 2 * (SIDE_X - 20);
     for (entry in [
       {id: "crossFront", y: -halfFrame + 20},
       {id: "crossMiddle", y: 0.0},
       {id: "crossBack", y: halfFrame - 20}
     ]) {
       place(entry.id,
-        new CncRouterExtrusionMember(profile, inner),
+        CncRouterExtrusionMember(profile, inner),
         AxisBuilder.orient(-inner / 2, entry.y, 20, up, alongX));
     }
     group("Workholding");
     place("spoilboard",
-      new RouterPlate("CNC-SPOILBOARD", inner - 10, FRAME_LENGTH - 40, SPOILBOARD_TOP - 40, "birch plywood",
+      RouterPlate("CNC-SPOILBOARD", inner - 10, FRAME_LENGTH - 40, SPOILBOARD_TOP - 40, "birch plywood",
       "Spoilboard"),
       AssemblyFrames.translation(0, 0, 40));
     place("stock",
-      new RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, "aluminium 6061", "Stock", null, null, true),
+      RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, "aluminium 6061", "Stock", null, null, true),
       AssemblyFrames.translation(0, 0, SPOILBOARD_TOP));
-    var clamp = new ToeClamp(STOCK_HEIGHT);
+    final clamp = ToeClamp(STOCK_HEIGHT);
     place("clampRight", clamp, AssemblyFrames.translation(STOCK_WIDTH / 2, 0, SPOILBOARD_TOP));
-    place("clampLeft", clamp, new AssemblyFrame(-STOCK_WIDTH / 2, 0, SPOILBOARD_TOP, 0, 0, 1, 0));
+    place("clampLeft", clamp, AssemblyFrame(-STOCK_WIDTH / 2, 0, SPOILBOARD_TOP, 0, 0, 1, 0));
 
     // Gantry, riding the Y rails. yb is the gantry's centre plane at y = 0.
     group("Y axis");
-    var yb = MACHINE_ZERO_Y + TOOL_OFFSET_Y;
-    var ySpec = specs[1];
+    final yb = MACHINE_ZERO_Y + TOOL_OFFSET_Y;
+    final ySpec = specs[1];
     slide(ySpec,
       "railYLeft",
       "blockYLeft",
@@ -858,35 +815,35 @@ class CncRouterFixture extends AxisBuilder {
     // The screws' sense follows from the slide's direction, so they are driven once it exists.
     if (!belts) {
       for (side in [-1, 1]) {
-        var name = side < 0 ? "Left" : "Right";
+        final name = side < 0 ? "Left" : "Right";
         driveRouterScrew(specs[1],
           'screwY$name',
           'motorY$name',
-          new LeadScrew(thread, FRAME_LENGTH + 8 - shaft - 10),
+          LeadScrew(thread, FRAME_LENGTH + 8 - shaft - 10),
           AxisBuilder.orient(side * 295, halfFrame + 8 - shaft, Y_SCREW_Z, up, [0, -1, 0]),
           [0, -1, 0]);
       }
     }
-    var uprightTop = railTop + railSpec.blockHeight - railSpec.railHeight;
-    var upright = new RouterPlate("CNC-UPRIGHT-LEFT", 12, 100, 200, "aluminium 6061", "Gantry upright");
+    final uprightTop = railTop + railSpec.blockHeight - railSpec.railHeight;
+    final upright = RouterPlate("CNC-UPRIGHT-LEFT", 12, 100, 200, "aluminium 6061", "Gantry upright");
     attach("uprightLeft", upright, AssemblyFrames.translation(-SIDE_X, yb, uprightTop), "blockYLeft");
-    var beamLength = 2 * (SIDE_X - 6);
-    var beamZ = [233.0, 163];
+    final beamLength = 2 * (SIDE_X - 6);
+    final beamZ = [233.0, 163];
     attach("beamUpper",
-      new CncRouterExtrusionMember(profile, beamLength),
+      CncRouterExtrusionMember(profile, beamLength),
       AxisBuilder.orient(-beamLength / 2, yb, beamZ[0], up, alongX),
       "uprightLeft");
     attach("beamLower",
-      new CncRouterExtrusionMember(profile, beamLength),
+      CncRouterExtrusionMember(profile, beamLength),
       AxisBuilder.orient(-beamLength / 2, yb, beamZ[1], up, alongX),
       "uprightLeft");
     // The right upright carries the X motor, so it has the motor's pilot and bolt holes.
-    var outside = SIDE_X + 6;
-    var uprightRightPose = AssemblyFrames.translation(SIDE_X, yb, uprightTop);
-    var motorXPose = AxisBuilder.orient(outside, yb, X_SCREW_Z, up, [-1, 0, 0]);
+    final outside = SIDE_X + 6;
+    final uprightRightPose = AssemblyFrames.translation(SIDE_X, yb, uprightTop);
+    final motorXPose = AxisBuilder.orient(outside, yb, X_SCREW_Z, up, [-1, 0, 0]);
     attach("uprightRight",
-      belts ? new RouterPlate("CNC-UPRIGHT-RIGHT", 12, 100, 200, "aluminium 6061",
-      "Gantry upright") : new RouterPlate("CNC-UPRIGHT-RIGHT",
+      belts ? RouterPlate("CNC-UPRIGHT-RIGHT", 12, 100, 200, "aluminium 6061",
+      "Gantry upright") : RouterPlate("CNC-UPRIGHT-RIGHT",
       12,
       100,
       200,
@@ -903,20 +860,20 @@ class CncRouterFixture extends AxisBuilder {
     if (belts) {
       for (side in [-1, 1]) {
         attach('beltBracketY${side < 0 ? "Left" : "Right"}',
-          new YBeltBracket((side < 0 ? "CNC-Y-BELT-BRACKET-LEFT" : "CNC-Y-BELT-BRACKET-RIGHT"), side,
+          YBeltBracket((side < 0 ? "CNC-Y-BELT-BRACKET-LEFT" : "CNC-Y-BELT-BRACKET-RIGHT"), side,
           Y_SCREW_Z + beltRadius()),
           AssemblyFrames.translation(side * SIDE_X, yb, 0),
           side < 0 ? "uprightLeft" : "uprightRight");
       }
     } else {
-      attach("nutBracketYLeft", new YNutBracket("CNC-Y-NUT-BRACKET-LEFT", -1),
+      attach("nutBracketYLeft", YNutBracket("CNC-Y-NUT-BRACKET-LEFT", -1),
         AssemblyFrames.translation(-SIDE_X, yb, 0), "uprightLeft");
-      attach("nutBracketYRight", new YNutBracket("CNC-Y-NUT-BRACKET-RIGHT", 1),
+      attach("nutBracketYRight", YNutBracket("CNC-Y-NUT-BRACKET-RIGHT", 1),
         AssemblyFrames.translation(SIDE_X, yb, 0), "uprightRight");
     }
-    var front = [0.0, -1, 0];
-    var railX = 2 * (SIDE_X - 20);
-    var railXFace = yb - 20 - railSpec.railHeight;
+    final front = [0.0, -1, 0];
+    final railX = 2 * (SIDE_X - 20);
+    final railXFace = yb - 20 - railSpec.railHeight;
     group("X axis");
     attach("railXUpper",
       LinearRail.metric(RAIL, railX),
@@ -934,8 +891,8 @@ class CncRouterFixture extends AxisBuilder {
     }
 
     // X carriage, riding the X rails on the beams' front faces.
-    var xc = MACHINE_ZERO_X;
-    var blockFace = railXFace - (railSpec.blockHeight - railSpec.railHeight);
+    final xc = MACHINE_ZERO_X;
+    final blockFace = railXFace - (railSpec.blockHeight - railSpec.railHeight);
     slide(specs[0],
       "railXUpper",
       "blockXUpper",
@@ -946,14 +903,15 @@ class CncRouterFixture extends AxisBuilder {
       driveRouterScrew(specs[0],
         "screwX",
         "motorX",
-        new LeadScrew(thread, outside - shaft + beamLength / 2 - 4),
+        LeadScrew(thread, outside - shaft + beamLength / 2 - 4),
         AxisBuilder.orient(outside - shaft, yb, X_SCREW_Z, up, [-1, 0, 0]),
         [-1, 0, 0]);
     }
-    var plateThickness = 12.0;
-    var xPlateBottom = 128.0, xPlateHeight = 140.0;
+    final plateThickness = 12.0;
+    final xPlateBottom = 128.0;
+    final xPlateHeight = 140.0;
     attach("xPlate",
-      new RouterPlate("CNC-X-CARRIAGE", 120, plateThickness, xPlateHeight, "aluminium 6061", "X carriage plate"),
+      RouterPlate("CNC-X-CARRIAGE", 120, plateThickness, xPlateHeight, "aluminium 6061", "X carriage plate"),
       AssemblyFrames.translation(xc, blockFace - plateThickness / 2, xPlateBottom),
       "blockXUpper");
     attach("blockXLower",
@@ -962,37 +920,37 @@ class CncRouterFixture extends AxisBuilder {
       "xPlate");
     if (belts) {
       attach("beltBracketX",
-        new XBeltBracket("CNC-X-BELT-BRACKET", BELT_FAR_X(shaft), X_SCREW_Z - beltRadius()),
+        XBeltBracket("CNC-X-BELT-BRACKET", BELT_FAR_X(shaft), X_SCREW_Z - beltRadius()),
         AssemblyFrames.translation(xc, yb, 0),
         "xPlate");
     }
     else {
-      attach("nutBracketX", new XNutBracket("CNC-X-NUT-BRACKET"), AssemblyFrames.translation(xc, yb, 0), "xPlate");
+      attach("nutBracketX", XNutBracket("CNC-X-NUT-BRACKET"), AssemblyFrames.translation(xc, yb, 0), "xPlate");
     }
-    var xPlateFront = blockFace - plateThickness;
-    var railZFace = xPlateFront - railSpec.railHeight;
-    var railZ = xPlateHeight;
+    final xPlateFront = blockFace - plateThickness;
+    final railZFace = xPlateFront - railSpec.railHeight;
+    final railZ = xPlateHeight;
     group("Z axis");
-    var vertical = [0.0, 0, 1];
+    final vertical = [0.0, 0, 1];
     for (side in [-1, 1]) {
-      var name = side < 0 ? "Left" : "Right";
+      final name = side < 0 ? "Left" : "Right";
       attach('railZ$name',
         LinearRail.metric(RAIL, railZ),
         AxisBuilder.orient(xc + side * 40, railZFace, xPlateBottom, front, vertical),
         "xPlate");
     }
-    var xPlateTop = xPlateBottom + xPlateHeight;
-    var screwZY = railZFace + 1;
+    final xPlateTop = xPlateBottom + xPlateHeight;
+    final screwZY = railZFace + 1;
     // The conventional Z motor stands over its screw. The folded variant puts the same motor
     // below the gantry, on a second plate forward and to the right of the screw bearing.
-    var bracketPose = AssemblyFrames.translation(xc, blockFace - 24.5, xPlateTop);
-    var bracketTop = xPlateTop + 8;
-    var coupling = new ShaftCoupling(motorY.variant.shaftDiameter, thread.screwDiameter);
-    var zFace = bracketTop + 1 + coupling.length / 2 + shaft;
+    final bracketPose = AssemblyFrames.translation(xc, blockFace - 24.5, xPlateTop);
+    final bracketTop = xPlateTop + 8;
+    final coupling = ShaftCoupling(motorY.variant.shaftDiameter, thread.screwDiameter);
+    final zFace = bracketTop + 1 + coupling.length / 2 + shaft;
     if (!foldedZ) {
-      var motorZPose = AxisBuilder.orient(xc, screwZY, zFace, [0, 1, 0], [0, 0, -1]);
+      final motorZPose = AxisBuilder.orient(xc, screwZY, zFace, [0, 1, 0], [0, 0, -1]);
       attach("motorBracketZ",
-        new RouterPlate("CNC-Z-MOTOR-BRACKET",
+        RouterPlate("CNC-Z-MOTOR-BRACKET",
         70,
         49,
         8,
@@ -1002,18 +960,18 @@ class CncRouterFixture extends AxisBuilder {
         AssemblyFrames.compose(AssemblyFrames.inverse(bracketPose), motorZPose)),
         bracketPose,
         "xPlate");
-      var standoff = new Standoff("CNC-Z-MOTOR-STANDOFF", 8, zFace - bracketTop,
+      final standoff = Standoff("CNC-Z-MOTOR-STANDOFF", 8, zFace - bracketTop,
         motorY.mountScrew(10).clearanceDiameter(ClearanceFit.Medium));
       var corner = 1;
       for (bolt in motorY.boltPattern()) {
-        var at = AssemblyFrames.transformPoint(motorZPose, bolt.x, bolt.y, 0);
+        final at = AssemblyFrames.transformPoint(motorZPose, bolt.x, bolt.y, 0);
         attach('standoffZ${corner++}', standoff, AssemblyFrames.translation(at.x, at.y, bracketTop), "motorBracketZ");
       }
       attach("motorZ", NemaStepper.frame(23), motorZPose, "motorBracketZ");
     }
     // Z slide and spindle. The Z blocks sit at the top of their rails at z = 0.
-    var zBlock = xPlateTop - railSpec.railEndMargin - railSpec.blockLength / 2 - 0.5;
-    var zBlockFace = railZFace - (railSpec.blockHeight - railSpec.railHeight);
+    final zBlock = xPlateTop - railSpec.railEndMargin - railSpec.blockLength / 2 - 0.5;
+    final zBlockFace = railZFace - (railSpec.blockHeight - railSpec.railHeight);
     slide(specs[2],
       "railZLeft",
       "blockZLeft",
@@ -1024,22 +982,22 @@ class CncRouterFixture extends AxisBuilder {
     else driveRouterScrew(specs[2],
       "screwZ",
       "motorZ",
-      new LeadScrew(thread, zFace - shaft - (xPlateBottom + 2)),
+      LeadScrew(thread, zFace - shaft - (xPlateBottom + 2)),
       AxisBuilder.orient(xc, screwZY, zFace - shaft, [0, 1, 0], [0, 0, -1]),
       [0, 0, -1]);
-    var zPlateBottom = zBlock - 50;
+    final zPlateBottom = zBlock - 50;
     attach("zPlate",
-      new RouterPlate("CNC-Z-PLATE", 120, plateThickness, 75, "aluminium 6061", "Z plate"),
+      RouterPlate("CNC-Z-PLATE", 120, plateThickness, 75, "aluminium 6061", "Z plate"),
       AssemblyFrames.translation(xc, zBlockFace - plateThickness / 2, zPlateBottom),
       "blockZLeft");
     attach("blockZRight",
       LinearRailBlock.metric(RAIL),
       AxisBuilder.orient(xc + 40, railZFace, zBlock, front, vertical),
       "zPlate");
-    var toolY = yb - TOOL_OFFSET_Y;
-    var reach = (zBlockFace - plateThickness) - toolY;
+    final toolY = yb - TOOL_OFFSET_Y;
+    final reach = (zBlockFace - plateThickness) - toolY;
     attach("spindleClamp",
-      new SpindleClamp("CNC-SPINDLE-CLAMP", RouterSpindle.DIAMETER, reach),
+      SpindleClamp("CNC-SPINDLE-CLAMP", RouterSpindle.DIAMETER, reach),
       AssemblyFrames.translation(xc, toolY, zPlateBottom + 5),
       "zPlate");
     group("Spindle and tool");
@@ -1127,36 +1085,41 @@ class CncRouterFixture extends AxisBuilder {
       bracketPose:AssemblyFrame,
       bracketTop:Float,
       shaft:Float):Void {
-    var motor = NemaStepper.frame(23);
-    var driverTeeth = 40, motorTeeth = 20;
-    var first = TimingBelt.twoPulley(GT2, driverTeeth, motorTeeth, Math.sqrt(70 * 70 + 70 * 70), BELT_WIDTH);
-    var target = first.toothLength(), low = 96.0, high = 102.0;
+    final motor = NemaStepper.frame(23);
+    final driverTeeth = 40;
+    final motorTeeth = 20;
+    final first = TimingBelt.twoPulley(GT2, driverTeeth, motorTeeth, Math.sqrt(70 * 70 + 70 * 70), BELT_WIDTH);
+    final target = first.toothLength();
+    var low = 96.0;
+    var high = 102.0;
     for (_ in 0...40) {
-      var middle = (low + high) / 2;
+      final middle = (low + high) / 2;
       if (TimingBelt.twoPulley(GT2, driverTeeth, motorTeeth, middle, BELT_WIDTH).length < target) low = middle;
       else high = middle;
     }
-    var centre = (low + high) / 2, offsetX = 70.0, offsetY = -Math.sqrt(centre * centre - offsetX * offsetX);
-    var loop = TimingBelt.twoPulley(GT2, driverTeeth, motorTeeth, centre, BELT_WIDTH);
-    var bearing = DeepGrooveBearing.metric("6000");
-    attach("motorBracketZ", new FoldedZBearingPlate("CNC-FOLDED-Z-BEARING", screwY - bracketPose.y), bracketPose,
+    final centre = (low + high) / 2;
+    final offsetX = 70.0;
+    final offsetY = -Math.sqrt(centre * centre - offsetX * offsetX);
+    final loop = TimingBelt.twoPulley(GT2, driverTeeth, motorTeeth, centre, BELT_WIDTH);
+    final bearing = DeepGrooveBearing.metric("6000");
+    attach("motorBracketZ", FoldedZBearingPlate("CNC-FOLDED-Z-BEARING", screwY - bracketPose.y), bracketPose,
       "xPlate");
     attach("bearingZ", bearing, AssemblyFrames.translation(xc, screwY, bracketPose.z), "motorBracketZ");
     attach("foldedMotorPlateZ",
-      new FoldedZMotorPlate("CNC-FOLDED-Z-MOTOR", motor, offsetX, offsetY),
+      FoldedZMotorPlate("CNC-FOLDED-Z-MOTOR", motor, offsetX, offsetY),
       AssemblyFrames.translation(xc, screwY, bracketTop),
       "motorBracketZ");
-    var screwInput = bracketTop + shaft + 8;
-    var beltHeight = screwInput - 11;
-    var motorPose = AxisBuilder.orient(xc + offsetX, screwY + offsetY, bracketTop, [0, 1, 0], [0, 0, 1]);
+    final screwInput = bracketTop + shaft + 8;
+    final beltHeight = screwInput - 11;
+    final motorPose = AxisBuilder.orient(xc + offsetX, screwY + offsetY, bracketTop, [0, 1, 0], [0, 0, 1]);
     attach("motorZ", motor, motorPose, "foldedMotorPlateZ");
-    var screwPose = AxisBuilder.orient(xc, screwY, screwInput, [0, 1, 0], [0, 0, -1]);
-    var screw = new LeadScrew(thread, screwInput - (xPlateBottom + 2));
+    final screwPose = AxisBuilder.orient(xc, screwY, screwInput, [0, 1, 0], [0, 0, -1]);
+    final screw = LeadScrew(thread, screwInput - (xPlateBottom + 2));
     addComponent("screwZ", screw);
     zeroPoses.set("screwZ", screwPose);
     connect("motorBracketZ", "screwZ");
-    addComponent("screwZNut", new LeadScrewNut(thread, 4, false));
-    var lead = addTransmission("screwZ-lead",
+    addComponent("screwZNut", LeadScrewNut(thread, 4, false));
+    final lead = addTransmission("screwZ-lead",
       axis.id,
       "screwZ-turn",
       Transmission.LeadScrew("screwZ", "screwZNut"),
@@ -1167,16 +1130,16 @@ class CncRouterFixture extends AxisBuilder {
       "to-screwZ",
       "screwZ",
       "attach-screwZ",
-      new AssemblyVector(0, 0, -1),
+      AssemblyVector(0, 0, -1),
       lead * axis.initial);
     supportScrew("screwZ-lead", Fixed, Free);
-    var screwPulleyPose = AxisBuilder.orient(xc, screwY, beltHeight + 3, [0, 1, 0], [0, 0, -1]);
+    final screwPulleyPose = AxisBuilder.orient(xc, screwY, beltHeight + 3, [0, 1, 0], [0, 0, -1]);
     attach("pulleyScrewZ",
-      new TimingPulley(GT2, driverTeeth, thread.screwDiameter, BELT_WIDTH),
+      TimingPulley(GT2, driverTeeth, thread.screwDiameter, BELT_WIDTH),
       screwPulleyPose,
       "screwZ");
-    var motorPulleyPose = AxisBuilder.orient(xc + offsetX, screwY + offsetY, beltHeight - 3, [0, 1, 0], [0, 0, 1]);
-    addComponent("pulleyMotorZ", new TimingPulley(GT2, motorTeeth, motor.variant.shaftDiameter, BELT_WIDTH));
+    final motorPulleyPose = AxisBuilder.orient(xc + offsetX, screwY + offsetY, beltHeight - 3, [0, 1, 0], [0, 0, 1]);
+    addComponent("pulleyMotorZ", TimingPulley(GT2, motorTeeth, motor.variant.shaftDiameter, BELT_WIDTH));
     zeroPoses.set("pulleyMotorZ", motorPulleyPose);
     connect("motorZ", "pulleyMotorZ");
     addMateOnAxis("motorZ-turn",
@@ -1185,9 +1148,10 @@ class CncRouterFixture extends AxisBuilder {
       "to-pulleyMotorZ",
       "pulleyMotorZ",
       "attach-pulleyMotorZ",
-      new AssemblyVector(0, 0, 1));
-    var cosine = offsetX / centre, sine = offsetY / centre;
-    var beltPose = AssemblyFrames.fromRotationMatrix(xc,
+      AssemblyVector(0, 0, 1));
+    final cosine = offsetX / centre;
+    final sine = offsetY / centre;
+    final beltPose = AssemblyFrames.fromRotationMatrix(xc,
       screwY,
       beltHeight,
       [cosine, -sine, 0, sine, cosine, 0, 0, 0, 1]);
@@ -1231,16 +1195,16 @@ class CncRouterFixture extends AxisBuilder {
   var supplyAdded:Bool = false;
   /** Drivers live on the fixed frame, so their envelopes do not add carriage mass. */
   function addDriver(motor:String):String {
-    var id = motor + "Driver";
+    final id = motor + "Driver";
     if (!supplyAdded) {
       withGroup("Electrical", () -> attach("powerSupply",
-        new PowerSupply(new machinekit.power.DcVoltage(SUPPLY_VOLTS), new machinekit.power.DcCurrent(20), 4),
+        PowerSupply(machinekit.power.DcVoltage(SUPPLY_VOLTS), machinekit.power.DcCurrent(20), 4),
         AssemblyFrames.translation(0, -320, 0),
         "sideLeft"));
       supplyAdded = true;
     }
     withGroup("Electrical", () -> attach(id,
-      new MotorDriver("GENERIC-DM542", new machinekit.power.PhaseRmsCurrent(2.8), MICROSTEPS),
+      MotorDriver("GENERIC-DM542", machinekit.power.PhaseRmsCurrent(2.8), MICROSTEPS),
       AssemblyFrames.translation(-180 + 125 * driverIndex++, -200, 0),
       "sideLeft"));
     connectPorts('$id-power', "powerSupply", 'power$driverIndex', id, "power");
@@ -1269,7 +1233,7 @@ class CncRouterFixture extends AxisBuilder {
   static function BELT_FAR_X(shaft:Float):Float return BELT_PLATE + 20 - shaft + BELT_WIDTH + 1;
 
   /** A GT2 pulley of the router's size, bored for the motor shaft. */
-  function beltPulley():TimingPulley return new TimingPulley(GT2, BELT_TEETH, motorY.variant.shaftDiameter, BELT_WIDTH);
+  function beltPulley():TimingPulley return TimingPulley(GT2, BELT_TEETH, motorY.variant.shaftDiameter, BELT_WIDTH);
 
   /**
    * Pulley member `id`, already added at `pose` with its origin on its axis, turns on a continuous
@@ -1278,17 +1242,17 @@ class CncRouterFixture extends AxisBuilder {
    * counter-clockwise about `about` as the carriage moves positively.
    */
   function attachBeltPath(beltId:String, clampId:String, driver:String, idler:String):Void {
-    var belt = cast(component(beltId), TimingBelt);
-    var run = belt.strands()[0];
-    var beltPose = zeroPoses.get(beltId);
-    var clampPose = zeroPoses.get(clampId);
+    final belt = cast(component(beltId), TimingBelt);
+    final run = belt.strands()[0];
+    final beltPose = zeroPoses.get(beltId);
+    final clampPose = zeroPoses.get(clampId);
     if (beltPose == null || clampPose == null) throw 'Missing zero pose for $beltId or $clampId';
-    var world = AssemblyFrames.transformPoint(beltPose,
+    final world = AssemblyFrames.transformPoint(beltPose,
       (run.startX + run.endX) / 2,
       (run.startY + run.endY) / 2,
       0);
-    var wx = beltId == "beltX" ? world.x - specs[0].initial : world.x;
-    var wy = beltId == "beltX" ? world.y : world.y - specs[1].initial;
+    final wx = beltId == "beltX" ? world.x - specs[0].initial : world.x;
+    final wy = beltId == "beltX" ? world.y : world.y - specs[1].initial;
     addMemberConnector(clampId,
       "beltClamp",
       AssemblyFrames.compose(AssemblyFrames.inverse(clampPose),
@@ -1305,13 +1269,15 @@ class CncRouterFixture extends AxisBuilder {
 
   /** Mount the router's X motor and idler plates; the builder supplies the belt drive. */
   function mountBeltX(yb:Float, shaft:Float):Void {
-    var up = [0.0, 0, 1];
-    var xm = X_BELT_END, tip = yb + BELT_PLATE + 20 - shaft;
-    var plateY = yb + 20 + BELT_PLATE / 2, plateZ = X_SCREW_Z - 32;
-    var motorPose = AxisBuilder.orient(xm, yb + 20 + BELT_PLATE, X_SCREW_Z, up, [0, -1, 0]);
-    var platePose = AssemblyFrames.translation(xm, plateY, plateZ);
+    final up = [0.0, 0, 1];
+    final xm = X_BELT_END;
+    final tip = yb + BELT_PLATE + 20 - shaft;
+    final plateY = yb + 20 + BELT_PLATE / 2;
+    final plateZ = X_SCREW_Z - 32;
+    final motorPose = AxisBuilder.orient(xm, yb + 20 + BELT_PLATE, X_SCREW_Z, up, [0, -1, 0]);
+    final platePose = AssemblyFrames.translation(xm, plateY, plateZ);
     attach("motorPlateX",
-      new RouterPlate("CNC-MOTOR-PLATE-X",
+      RouterPlate("CNC-MOTOR-PLATE-X",
       60,
       BELT_PLATE,
       64,
@@ -1322,8 +1288,8 @@ class CncRouterFixture extends AxisBuilder {
       platePose,
       "beamUpper");
     attach("motorX", NemaStepper.frame(23), motorPose, "motorPlateX");
-    var belt = TimingBelt.twoPulley(GT2, BELT_TEETH, BELT_TEETH, 2 * xm, BELT_WIDTH);
-    var plane = AxisBuilder.orient(xm, tip, X_SCREW_Z, up, [0, 1, 0]);
+    final belt = TimingBelt.twoPulley(GT2, BELT_TEETH, BELT_TEETH, 2 * xm, BELT_WIDTH);
+    final plane = AxisBuilder.orient(xm, tip, X_SCREW_Z, up, [0, 1, 0]);
     twoPulleyAxis({axis: specs[0],
       beltId: "beltX", belt: belt, beltPose: plane, beltParent: "beamUpper", motorId: "motorX",
       pulleyId: "pulleyX", pulley: beltPulley(), idlerId: "idlerX", idler: beltPulley(), idlerPose: AxisBuilder.orient(
@@ -1337,14 +1303,14 @@ class CncRouterFixture extends AxisBuilder {
         0
       ], strand: 0,
       travelX: -1.0, travelY: 0.0, driverForMotor: addDriver, mountIdler: () -> {
-        var plate = AssemblyFrames.translation(
+        final plate = AssemblyFrames.translation(
           -xm,
           plateY,
           plateZ);
-        attach("idlerPlateX", new RouterPlate("CNC-IDLER-PLATE-X", 60, BELT_PLATE, 64, "aluminium 6061", "Idler plate"),
+        attach("idlerPlateX", RouterPlate("CNC-IDLER-PLATE-X", 60, BELT_PLATE, 64, "aluminium 6061", "Idler plate"),
           plate, "beamUpper");
         attach("axleX",
-          new BeltAxle("CNC-BELT-AXLE", motorY.variant.shaftDiameter, shaft - BELT_PLATE),
+          BeltAxle("CNC-BELT-AXLE", motorY.variant.shaftDiameter, shaft - BELT_PLATE),
           AxisBuilder.orient(-xm, yb + 20, X_SCREW_Z, up, [0, -1, 0]),
           "idlerPlateX");
         return "axleX";
@@ -1354,14 +1320,16 @@ class CncRouterFixture extends AxisBuilder {
 
   /** Mount one side's router Y motor and idler plates. */
   function mountBeltY(side:Int, name:String, shaft:Float):Void {
-    var up = [0.0, 0, 1], sign:Float = side;
-    var inner = Y_BELT_X - BELT_WIDTH / 2;
-    var faceX = sign * (inner + shaft), plateX = sign * (inner + shaft - BELT_PLATE / 2);
-    var end = Y_BELT_END;
-    var motorPose = AxisBuilder.orient(faceX, end, Y_SCREW_Z, up, [-sign, 0, 0]);
-    var platePose = AssemblyFrames.translation(plateX, end, 0);
+    final up = [0.0, 0, 1];
+    final sign:Float = side;
+    final inner = Y_BELT_X - BELT_WIDTH / 2;
+    final faceX = sign * (inner + shaft);
+    final plateX = sign * (inner + shaft - BELT_PLATE / 2);
+    final end = Y_BELT_END;
+    final motorPose = AxisBuilder.orient(faceX, end, Y_SCREW_Z, up, [-sign, 0, 0]);
+    final platePose = AssemblyFrames.translation(plateX, end, 0);
     place('motorPlateY$name',
-      new RouterPlate("CNC-BELT-MOTOR-PLATE-Y-" + name.toUpperCase(),
+      RouterPlate("CNC-BELT-MOTOR-PLATE-Y-" + name.toUpperCase(),
       BELT_PLATE,
       60,
       60,
@@ -1371,8 +1339,8 @@ class CncRouterFixture extends AxisBuilder {
       AssemblyFrames.compose(AssemblyFrames.inverse(platePose), motorPose)),
       platePose);
     place('motorY$name', side < 0 ? motorY : NemaStepper.frame(23), motorPose);
-    var belt = TimingBelt.twoPulley(GT2, BELT_TEETH, BELT_TEETH, 2 * end, BELT_WIDTH);
-    var plane = AxisBuilder.orient(sign * Y_BELT_X + BELT_WIDTH / 2, end, Y_SCREW_Z, up, [-1, 0, 0]);
+    final belt = TimingBelt.twoPulley(GT2, BELT_TEETH, BELT_TEETH, 2 * end, BELT_WIDTH);
+    final plane = AxisBuilder.orient(sign * Y_BELT_X + BELT_WIDTH / 2, end, Y_SCREW_Z, up, [-1, 0, 0]);
     twoPulleyAxis({axis: specs[1], beltId: 'beltY$name',
       belt: belt, beltPose: plane, beltParent: null, motorId: 'motorY$name', pulleyId: 'pulleyY$name',
       pulley: beltPulley(), idlerId: 'idlerY$name', idler: beltPulley(),
@@ -1386,13 +1354,13 @@ class CncRouterFixture extends AxisBuilder {
         0
       ], strand: 0,
       travelX: -1.0, travelY: 0.0, driverForMotor: addDriver, mountIdler: () -> {
-        var plate = AssemblyFrames.translation(plateX,
+        final plate = AssemblyFrames.translation(plateX,
           -end,
           0);
         place('idlerPlateY$name',
-          new RouterPlate("CNC-IDLER-PLATE-Y", BELT_PLATE, 60, 60, "aluminium 6061", "Idler plate"), plate);
+          RouterPlate("CNC-IDLER-PLATE-Y", BELT_PLATE, 60, 60, "aluminium 6061", "Idler plate"), plate);
         attach('axleY$name',
-          new BeltAxle("CNC-BELT-AXLE", motorY.variant.shaftDiameter, shaft - BELT_PLATE),
+          BeltAxle("CNC-BELT-AXLE", motorY.variant.shaftDiameter, shaft - BELT_PLATE),
           AxisBuilder.orient(sign * (inner + shaft - BELT_PLATE), -end, Y_SCREW_Z, up, [-sign, 0, 0]),
           'idlerPlateY$name');
         return 'axleY$name';

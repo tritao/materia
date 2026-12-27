@@ -20,11 +20,11 @@ class ToolProfiles {
   };
 
   public static function catalogueProfiles():Array<ToolProfile> {
-    var result:Array<ToolProfile> = [];
+    final result:Array<ToolProfile> = [];
     for (punch in ToolingCatalogue.punches()) result.push(Punch(punch));
     for (die in ToolingCatalogue.dies()) result.push(SingleV(die));
     result.push(SingleV(ToolingCatalogue.raisedV12()));
-    var block = ToolingCatalogue.fourV();
+    final block = ToolingCatalogue.fourV();
     for (face in 0...4) result.push(FourV(block, face));
     return result;
   }
@@ -40,7 +40,7 @@ class ToolProfiles {
 
   /** A custom section does not become a catalogue part merely by reusing its identity. */
   public static function catalogueId(profile:ToolProfile):Null<String> {
-    var key = specificationKey(profile);
+    final key = specificationKey(profile);
     for (candidate in catalogueProfiles()) {
       if (specificationKey(candidate) == key) return identity(candidate);
     }
@@ -68,15 +68,15 @@ class ToolProfiles {
 
   /** Records in `b` the profile's exact section extruded from x=0 to `length` along the bed, its faces named by section edge. */
   public static function record(b:DocumentBuilder, profile:ToolProfile, length:Float):Feature {
-    var loops = contactSection(profile).loops();
+    final loops = contactSection(profile).loops();
     if (loops.length != 1) throw 'Tool profile "${identity(profile)}" needs one closed section';
-    var edges = [for (i => edge in loops[0]) Named('section$i', edge.isLine()
+    final edges = [for (i => edge in loops[0]) Named('section$i', edge.isLine()
       ? Straight(point(edge.start), point(edge.end))
       : Arc(point(edge.arcCenter()), edge.radius, edge.startAngle, edge.startAngle + edge.sweep, edge.sweep < 0))];
     return b.extrude(b.profile(edges, Plane.YZ()), length);
   }
 
-  static function point(at:spatialkit.Vec2):Vector return new Vector(at.x, at.y);
+  static function point(at:spatialkit.Vec2):Vector return Vector(at.x, at.y);
 
   public static function collisionSection(profile:ToolProfile,
       maximumError:Float):ToolProfilePolygon return switch profile {

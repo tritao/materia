@@ -4,8 +4,8 @@ import framingkit.authoring.SteelLayout.SteelRules;
 import std.test.Expect;
 
 function source():String return Embed.text("../../examples/automatic-roof.hxon");
-function settings():SteelRules return new SteelRules("c2", "c1", "c3", "", true, true, "C90S41", roofPattern: "WARREN");
-function onlyRoof():SteelRules return new SteelRules("", "", "", roofPattern: "WARREN");
+function settings():SteelRules return SteelRules("c2", "c1", "c3", "", true, true, "C90S41", roofPattern: "WARREN");
+function onlyRoof():SteelRules return SteelRules("", "", "", roofPattern: "WARREN");
 function layout(text:String,
     rules:SteelRules):SteelLayout return SteelLayout.preview(FramingPipeline.load(text).unwrap(),
   rules).unwrap();
@@ -21,7 +21,7 @@ function layout(text:String,
     Expect.equal(seat.stations.length > 0, true);
     Expect.equal(seat.stations.length, seat.tieStations.length);
     // The U153 track extends 1.5 mm beyond each side of the C150 studs.
-    final tie = unit.rivets.find(r -> r.id.endsWith("/wall")) ?? throw new Exception("Missing tie pin");
+    final tie = unit.rivets.find(r -> r.id.endsWith("/wall")) ?? throw Exception("Missing tie pin");
     final pt = unit.point(tie.x, tie.y, tie.z - unit.roof.spec.thickness);
     final offset = ((pt.x - seat.wall.x) * unit.y.x + (pt.y - seat.wall.y) * unit.y.y) / unit.normal.z;
     Expect.equal(Math.abs(offset + 76.5) < 0.001, true);
@@ -104,8 +104,8 @@ function layout(text:String,
       for (b in u.bearings) {
         Expect.equal(b.high, b.wall.id == (pitch > 0 ? "a3" : "a2"));
         Expect.equal(b.tieStations.length, b.stations.length);
-        final run = p.frame.walls.find(w -> w.wall.id == b.wall.id) ?? throw new Exception("Missing support");
-        final top = run.schedule.find(e -> e.member.role == "top-track") ?? throw new Exception("Missing track");
+        final run = p.frame.walls.find(w -> w.wall.id == b.wall.id) ?? throw Exception("Missing support");
+        final top = run.schedule.find(e -> e.member.role == "top-track") ?? throw Exception("Missing track");
         final point = b.section.points[0];
         final foot = u.point(b.stations[0], point.y, point.z - u.roof.spec.thickness);
         Expect.equal(Math.abs(foot.z - run.storey.elevation - top.member.elevation) < 0.001, true);
@@ -148,10 +148,10 @@ function layout(text:String,
 
 @:test function monoOverhangRows():Void {
   final text = Embed.text("../../examples/mono-roof.hxon").replace("overhang = 200mm", "overhang = 900mm");
-  final frame = new framingkit.ResolvedFraming(FramingPipeline.load(text).unwrap().building);
+  final frame = framingkit.ResolvedFraming(FramingPipeline.load(text).unwrap().building);
   final unit = frame.cassettes[0];
   for (tail in ["tail1", "high-tail1"])
     Expect.equal(unit.schedule.exists(e -> e.member.panel == "lattice/" + tail), true);
-  final audit = new framingkit.ConnectionAudit(frame);
+  final audit = framingkit.ConnectionAudit(frame);
   Expect.equal(audit.errors + audit.reviews, 0);
 }

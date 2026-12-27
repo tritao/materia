@@ -429,8 +429,8 @@ class MaterialLibrary {
       low:Float,
       nominal:Float,
       high:Float):MaterialDef {
-    var spec = id == "mdf" ? "MDF" : id == "plywood-birch" ? "birch plywood" : "PMMA acrylic";
-    var friction = id == "acrylic" ? 0.35 : 0.45;
+    final spec = id == "mdf" ? "MDF" : id == "plywood-birch" ? "birch plywood" : "PMMA acrylic";
+    final friction = id == "acrylic" ? 0.35 : 0.45;
     return {
       id: id,
       name: name,
@@ -568,7 +568,7 @@ class MaterialLibrary {
   }
 
   public static function require(id:String):MaterialDef {
-    var result = get(id);
+    final result = get(id);
     if (result == null) throw 'Unknown material "$id"';
     return result;
   }
@@ -585,7 +585,7 @@ class MaterialLibrary {
 
   /** Dry static friction coefficient against steel, defaulting to 0.5 when unset on legacy custom materials. */
   public static function frictionOf(item:MaterialDef):Float {
-    var value = item.physical.friction;
+    final value = item.physical.friction;
     return value ?? 0.5;
   }
 
@@ -593,7 +593,7 @@ class MaterialLibrary {
   public static function isInsulator(item:MaterialDef):Bool return item.physical.conductive == false;
 
   public static function specs():Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (item in all()) {
       if (!result.contains(item.physical.spec)) result.push(item.physical.spec);
     }
@@ -602,7 +602,7 @@ class MaterialLibrary {
 
   public static function validateCustom(items:Array<MaterialDef>):Void {
     if (items == null || items.length > 1000) throw "Invalid custom material library";
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (item in items) {
       if (item == null || item.id == null || item.id.trim() == "" || get(item.id) != null
         || seen.exists(item.id) || item.name == null || item.name.trim() == "" || item.visual == null
@@ -619,7 +619,7 @@ class MaterialLibrary {
           throw "Invalid custom material color";
         }
       }
-      var emissive = item.visual.emissive;
+      final emissive = item.visual.emissive;
       if (emissive != null) {
         if (emissive.length != 3) throw "Invalid custom material emissive color";
         for (channel in emissive) {
@@ -629,9 +629,9 @@ class MaterialLibrary {
           }
         }
       }
-      var alpha = item.visual.alpha;
+      final alpha = item.visual.alpha;
       if (alpha != null && (!Math.isFinite(alpha) || alpha < 0 || alpha > 1)) throw "Invalid custom material alpha";
-      var friction = item.physical.friction;
+      final friction = item.physical.friction;
       if (friction != null && (!Math.isFinite(friction) || !(friction > 0) || friction > 10))
         throw "Invalid custom material friction";
       validateSheetProperties(item);
@@ -642,27 +642,27 @@ class MaterialLibrary {
 
   /** Validate optional cutting data without assigning defaults. */
   public static function validateMachiningProperties(item:MaterialDef):Void {
-    var machining = item.machining;
+    final machining = item.machining;
     if (machining != null && (!Math.isFinite(machining.specificCuttingForce) || machining.specificCuttingForce <= 0))
       throw "Invalid material machining properties";
   }
 
   /** Validate optional structural and development data without assigning defaults. */
   public static function validateSheetProperties(item:MaterialDef):Void {
-    var mechanical = item.mechanical;
+    final mechanical = item.mechanical;
     if (mechanical != null) {
-      new materialkit.sheetmetal.SheetMechanical(mechanical.uts, mechanical.yield, mechanical.youngs);
+      materialkit.sheetmetal.SheetMechanical(mechanical.uts, mechanical.yield, mechanical.youngs);
     }
-    var sheet = item.sheet;
+    final sheet = item.sheet;
     if (sheet == null) return;
     if (!Math.isFinite(sheet.defaultRadiusRatio) || !Math.isFinite(sheet.minRadiusRatio)
       || sheet.minRadiusRatio < 0 || sheet.defaultRadiusRatio < sheet.minRadiusRatio) {
-      throw new materialkit.sheetmetal.SheetDiagnosis("sheet.invalid-material-radius",
+      throw materialkit.sheetmetal.SheetDiagnosis("sheet.invalid-material-radius",
         "Radius ratios must be finite and nonnegative, with default no smaller than minimum");
     }
     if (sheet.kFactorTable == null)
-      throw new materialkit.sheetmetal.SheetDiagnosis("sheet.invalid-k-table", "A sheet needs a K-factor table");
-    new materialkit.sheetmetal.KFactorTable([for (row in sheet.kFactorTable) row.ratio],
+      throw materialkit.sheetmetal.SheetDiagnosis("sheet.invalid-k-table", "A sheet needs a K-factor table");
+    materialkit.sheetmetal.KFactorTable([for (row in sheet.kFactorTable) row.ratio],
       [for (row in sheet.kFactorTable) row.k]);
   }
 

@@ -23,7 +23,8 @@ function marks(sheet:Sheet):Array<String> {
   final original = FramingPipeline.load(Embed.text("../../examples/authored-machining.hxon")).unwrap();
   final moved = original.setLength("b1", "along", 3800).unwrap();
   for (plan in [original, moved]) {
-    final level = plan.levels[0], wall = level.walls[0];
+    final level = plan.levels[0];
+    final wall = level.walls[0];
     final pages = FabricationSheets.pages(plan.building);
     Expect.equal(pages.length, 1);
     final sheet = pages[0];
@@ -59,8 +60,8 @@ function marks(sheet:Sheet):Array<String> {
   final second = FabricationSheets.pages(moved.building);
   Expect.equal(first.length, 8);
   Expect.equal(second.length, 8);
-  final host = first.find(sheet -> sheet.id == "d1") ?? throw new Exception("Missing tee host sheet");
-  final revised = second.find(sheet -> sheet.id == "d1") ?? throw new Exception("Missing updated tee host sheet");
+  final host = first.find(sheet -> sheet.id == "d1") ?? throw Exception("Missing tee host sheet");
+  final revised = second.find(sheet -> sheet.id == "d1") ?? throw Exception("Missing updated tee host sheet");
   Expect.equal(marks(host).contains("Tee D2 at 1500"), true);
   Expect.equal(marks(revised).contains("Tee D2 at 2400"), true);
   Expect.equal(marks(revised).contains("TT"), true);

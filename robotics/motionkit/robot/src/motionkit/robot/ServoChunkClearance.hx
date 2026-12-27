@@ -16,7 +16,7 @@ class ServoChunkClearance {
       throw "Servo clearance needs a positive control period";
     if (brakingAcceleration != null && brakingAcceleration.length != indices.length)
       throw "Servo braking caps must match the clearance group";
-    var expected = world.group().jointIndices();
+    final expected = world.group().jointIndices();
     if (expected.length != indices.length) throw "Servo clearance group differs from the motion owner";
     for (i in 0...indices.length) {
       if (expected[i] != indices[i])
@@ -24,20 +24,20 @@ class ServoChunkClearance {
     }
     for (segment in submission.segments) {
       if (segment.degree > 2) throw "Servo clearance requires quadratic motion chunks";
-      var coefficients = [for (index in indices) segment.coefficients[index]];
-      var duration = Int64.toFloat(segment.durationNs) * 1e-9;
-      var speeds = [for (c in coefficients) Math.max(Math.abs(c.length > 1 ? c[1] : 0.0),
+      final coefficients = [for (index in indices) segment.coefficients[index]];
+      final duration = Int64.toFloat(segment.durationNs) * 1e-9;
+      final speeds = [for (c in coefficients) Math.max(Math.abs(c.length > 1 ? c[1] : 0.0),
         Math.abs((c.length > 1 ? c[1] : 0.0) + (c.length > 2 ? 2 * c[2] * duration : 0.0)))];
       // The runtime uses a common stop ramp, at least two control periods.
       var stopDuration = 2 * periodSeconds;
       for (i in 0...speeds.length) {
-        var acceleration = brakingAcceleration == null
+        final acceleration = brakingAcceleration == null
           ? world.group().group.limitsOf(i).maxAcceleration : brakingAcceleration[i];
         if (acceleration == null || !(acceleration > 0.0) || !Math.isFinite(acceleration))
           throw "Servo clearance needs positive braking acceleration limits";
         stopDuration = Math.max(stopDuration, speeds[i] / acceleration);
       }
-      var reserve = [for (speed in speeds) speed * (periodSeconds + 0.5 * stopDuration)];
+      final reserve = [for (speed in speeds) speed * (periodSeconds + 0.5 * stopDuration)];
       certify(world, coefficients, reserve, 0, duration, contact, contactAt, 0);
     }
   }
@@ -54,23 +54,23 @@ class ServoChunkClearance {
 
   static function certify(world:ClearanceWorld, coefficients:Array<Array<Float>>, reserve:Array<Float>, from:Float,
       to:Float, contact:Bool, contactAt:Null<(Array<Float>, Float) -> Bool>, depth:Int):Void {
-    var middle = (from + to) * 0.5;
-    var q = [for (c in coefficients) value(c, middle)];
-    var errors:Array<Float> = [];
+    final middle = (from + to) * 0.5;
+    final q = [for (c in coefficients) value(c, middle)];
+    final errors:Array<Float> = [];
     for (i in 0...coefficients.length) {
-      var c = coefficients[i];
+      final c = coefficients[i];
       var error = Math.max(Math.abs(value(c, from) - q[i]), Math.abs(value(c, to) - q[i]));
       if (c.length > 2 && c[2] != 0) {
-        var extremum = -c[1] / (2 * c[2]);
+        final extremum = -c[1] / (2 * c[2]);
         if (extremum > from && extremum < to) error = Math.max(error, Math.abs(value(c, extremum) - q[i]));
       }
       errors.push(error + reserve[i]);
     }
-    var allowed = contactAt == null ? contact : contactAt(q, world.tcpDisplacementBound(q, errors));
-    var found = world.violation(q, allowed, null, world.displacementBounds(q, errors));
+    final allowed = contactAt == null ? contact : contactAt(q, world.tcpDisplacementBound(q, errors));
+    final found = world.violation(q, allowed, null, world.displacementBounds(q, errors));
     if (found == null) return;
     if (depth >= 12) {
-      var failure = found;
+      final failure = found;
       throw 'Servo clearance cannot certify ${failure.a} against ${failure.b}: ${failure.distance} m, needs ${failure.required} m';
     }
     certify(world, coefficients, reserve, from, middle, contact, contactAt, depth + 1);

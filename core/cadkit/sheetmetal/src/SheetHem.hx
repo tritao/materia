@@ -13,8 +13,8 @@ class SheetHem {
       side:SheetSide = A,
       ?radius:Float):Sheet {
     // A hem is not an air bend, so its bulb takes the authored default radius even under a process.
-    var bulb = type == Teardrop && radius == null ? source.material.defaultRadius(Math.PI) : radius;
-    var dimensions = HemGeometry.derive(type, length, gap, source.thickness(), bulb);
+    final bulb = type == Teardrop && radius == null ? source.material.defaultRadius(Math.PI) : radius;
+    final dimensions = HemGeometry.derive(type, length, gap, source.thickness(), bulb);
     return SheetFlange.add(source,
       wall,
       edge,

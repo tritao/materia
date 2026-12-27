@@ -22,7 +22,7 @@ class CoreXyDriveTests {
     final model = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
-    final plotter = new machinekit.testing.CoreXyPlotterFixture();
+    final plotter = machinekit.testing.CoreXyPlotterFixture();
     final beltDescription = plotter.describe();
     final atUpper = plotter.definition();
     for (i in 0...atUpper.joints.length) {
@@ -111,8 +111,8 @@ class CoreXyDriveTests {
     final partialErrors = partlyWired.validate();
     if (partialErrors.length == 0 || !partialErrors[0].contains("under-actuated"))
       throw 'One bound CoreXY motor needs a design diagnostic: $partialErrors';
-    if (!(partlyWired.coupledLimits("x", new SteadyLoads()).requireEffort() > 0 && partlyWired.coupledLimits("y",
-      new SteadyLoads()).requireEffort() > 0)) {
+    if (!(partlyWired.coupledLimits("x", SteadyLoads()).requireEffort() > 0 && partlyWired.coupledLimits("y",
+      SteadyLoads()).requireEffort() > 0)) {
       throw "One bound CoreXY motor still gives per-axis effort limits";
     }
     // Each motor's pulley is the sum of two terms, one per axis, of one pitch radius per radian: 1 / R in radians per metre.
@@ -135,7 +135,8 @@ class CoreXyDriveTests {
       if (load.motors.length != 2) throw 'axis ${load.axis} should be carried by both motors';
       for (motor in load.motors) near(motor.share, 0.5, 'axis ${load.axis} takes half of each motor', 1e-12);
     }
-    final x = model.coupledLimits("x"), y = model.coupledLimits("y");
+    final x = model.coupledLimits("x");
+    final y = model.coupledLimits("y");
     if (!(x.requireAcceleration() > y.requireAcceleration() && y.requireAcceleration() > 20 && x.requireAcceleration()
       < 200)) {
       throw 'the carriage should accelerate harder than the gantry it rides on: ${x.requireAcceleration()} against ${y.requireAcceleration()}';

@@ -12,14 +12,10 @@ import machinekit.structural.FrameAssembly.SectionBounds;
 class FlatBar implements FrameAssembly.RecordedProfile {
   public final designation:String;
   public final description:String;
-  public final width:Float;
-  public final thickness:Float;
 
-  public function new(width:Float, thickness:Float) {
+  public function new(public final width:Float, public final thickness:Float) {
     if (!(width > 0) || !(thickness > 0)) throw "Flat bar needs a positive width and thickness";
-    this.width = width;
-    this.thickness = thickness;
-    var size = '${Dimension.format(width)}x${Dimension.format(thickness)}';
+    final size = '${Dimension.format(width)}x${Dimension.format(thickness)}';
     designation = 'FLAT-$size';
     description = 'Flat bar $size';
   }
@@ -34,16 +30,17 @@ class FlatBar implements FrameAssembly.RecordedProfile {
   /** The section, in its plane's x/y. */
   function section():Array<Vector> {
     return [
-      new Vector(-width / 2, -thickness / 2),
-      new Vector(width / 2, -thickness / 2),
-      new Vector(width / 2, thickness / 2),
-      new Vector(-width / 2, thickness / 2),
+      Vector(-width / 2, -thickness / 2),
+      Vector(width / 2, -thickness / 2),
+      Vector(width / 2, thickness / 2),
+      Vector(-width / 2, thickness / 2),
     ];
   }
 
   /** A solid rectangle (Saint-Venant's series to its usual two terms). */
   public function torsionConstant():Float {
-    var a = Math.max(width, thickness), b = Math.min(width, thickness);
+    final a = Math.max(width, thickness);
+    final b = Math.min(width, thickness);
     return a * b * b * b * (1.0 / 3 - 0.21 * b / a * (1 - b * b * b * b / (12 * a * a * a * a)));
   }
 

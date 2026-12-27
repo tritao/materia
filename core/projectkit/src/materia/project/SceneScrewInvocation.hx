@@ -39,14 +39,14 @@ class SceneScrewInvocation {
     };
   }
   public static function decode(source:String):ScrewInvocation {
-    var preserved = SceneWireJson.preserveNumbers(source);
-    var value:ScrewInvocation = switch std.wire.JsonWire.decode<ScrewInvocation>(preserved) {
+    final preserved = SceneWireJson.preserveNumbers(source);
+    final value:ScrewInvocation = switch std.wire.JsonWire.decode<ScrewInvocation>(preserved) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    var raw = JsonText.parse(preserved, "screw invocation").field("value");
-    var canonical = JsonText.parse(std.wire.JsonWire.encode(value), "encoded screw invocation").field("value");
-    var arguments = SceneWireJson.enumArguments(raw, canonical);
+    final raw = JsonText.parse(preserved, "screw invocation").field("value");
+    final canonical = JsonText.parse(std.wire.JsonWire.encode(value), "encoded screw invocation").field("value");
+    final arguments = SceneWireJson.enumArguments(raw, canonical);
     switch value {
       case Single(job), Required(job), Snug(job, _):
         SceneScrewDefinition.validateWireIntegers(arguments[0], job);
@@ -57,14 +57,16 @@ class SceneScrewInvocation {
   }
   /** All snug passes precede final; every connection and physical supply has exactly one owner. */
   public static function validate(steps:Array<SceneArtifactMissionStep>):Void {
-    var names:Map<String, Bool> = [], supplies:Map<String, String> = [];
-    var snug:Map<String, Bool> = [], finalPass:Map<String, Bool> = [];
+    final names:Map<String, Bool> = [];
+    final supplies:Map<String, String> = [];
+    final snug:Map<String, Bool> = [];
+    final finalPass:Map<String, Bool> = [];
     var finalStarted = false;
     for (index in 0...steps.length) {
-      var step = steps[index];
+      final step = steps[index];
       if (step == null) throw 'Scene artifact mission step $index is empty';
       if (step.kind != "screw") continue;
-      var value = step.screw;
+      final value = step.screw;
       if (value == null) throw "Screw mission step has no invocation";
       switch value {
         case Final(name):
@@ -94,7 +96,8 @@ class SceneScrewInvocation {
             case _:
               {}
           }
-          var bodies = [job.screw], recovery = job.recovery;
+          final bodies = [job.screw];
+          final recovery = job.recovery;
           if (recovery != null) {
             if (recovery.replacement == null) throw 'Fastening "${job.fastening}" has no replacement supply';
             bodies.push(recovery.replacement.screw);

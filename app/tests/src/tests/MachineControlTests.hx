@@ -40,7 +40,7 @@ import projectkit.scene.SceneObjectData;
     return object.x;
   }
   static function fixture(unit:String, ?existing:ProjectDocumentSession):ProjectDocumentSession {
-    final model = new AssemblyModel(unit);
+    final model = AssemblyModel(unit);
     for (id in ["base", "slide", "screw", "head", "rotor"]) {
       model.add(id);
       model.connector(id, "axis", AssemblyFrames.identity());
@@ -51,29 +51,29 @@ import projectkit.scene.SceneObjectData;
       "axis",
       "slide",
       "axis",
-      new AssemblyVector(1, 0, 0),
+      AssemblyVector(1, 0, 0),
       0,
       {lower: unit == "mm" ? -100 : -0.1, upper: unit == "mm" ? 100 : 0.1, velocity: null, effort: null});
-    model.mateOnAxis("screw-turn", "continuous", "base", "axis", "screw", "axis", new AssemblyVector(0, 0, 1));
+    model.mateOnAxis("screw-turn", "continuous", "base", "axis", "screw", "axis", AssemblyVector(0, 0, 1));
     model.mateOnAxis("tilt",
       "revolute",
       "slide",
       "axis",
       "head",
       "axis",
-      new AssemblyVector(0, 0, 1),
+      AssemblyVector(0, 0, 1),
       0,
       {lower: -Math.PI / 2, upper: Math.PI / 2, velocity: null, effort: null});
-    model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", new AssemblyVector(0, 0, 1));
+    model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", AssemblyVector(0, 0, 1));
     model.couple("drive", "x", "screw-turn", unit == "mm" ? Math.PI * 2 / 5 : Math.PI * 2 / 0.005);
-    final data:Array<SceneObjectData> = [for (id in ["base", "slide", "screw", "head", "rotor"]) new SceneObjectData {
+    final data:Array<SceneObjectData> = [for (id in ["base", "slide", "screw", "head", "rotor"]) SceneObjectData {
       id = "project:" + id, label = id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0, width = 0.01, height = 0.01,
       depth = 0.01, collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.5, green = 0.5, blue = 0.5,
       visible = true
     }];
     final centers:Map<String, Array<Float>> = [];
     for (id in ["base", "slide", "screw", "head", "rotor"]) centers.set(id, [0, 0, 0]);
-    final session = existing ?? new ProjectDocumentSession(false);
+    final session = existing ?? ProjectDocumentSession(false);
     session.openGeneratedScene(data,
       null,
       null,
@@ -85,7 +85,8 @@ import projectkit.scene.SceneObjectData;
   }
   static function gestureChecks(session:ProjectDocumentSession):Void {
     final before = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
-    var history = session.document.history.undoCount, model = topology(session);
+    var history = session.document.history.undoCount;
+    final model = topology(session);
     final drag = session.beginAssemblyJointEdit("x");
     for (value in [10.0, 20.0, 35.0]) {
       drag.update(MachineControlModel.nativePosition(session, "x", value, true));
@@ -120,12 +121,13 @@ import projectkit.scene.SceneObjectData;
   }
   static function sliderRouting():Void {
     final fonts = haxeon.ui.FontCollection.create();
-    final ui = new haxeon.ui.core.UiContext(null, fonts), session = fixture("mm");
+    final ui = haxeon.ui.core.UiContext(null, fonts);
+    final session = fixture("mm");
     var edit:Null<app.project.ProjectJointEdit> = null;
-    final frame = new haxeon.ui.LayoutFrame(256, 100);
+    final frame = haxeon.ui.LayoutFrame(256, 100);
     function slider():app.editor.machine.MachineControlSlider {
       final value = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
-      return new app.editor.machine.MachineControlSlider("X", value, -100, 100, 0.1, next -> {
+      return app.editor.machine.MachineControlSlider("X", value, -100, 100, 0.1, next -> {
         final current = edit;
         if (current == null) MachineControlModel.set(session, "x", next, true);
         else current.update(next);
@@ -145,8 +147,12 @@ import projectkit.scene.SceneObjectData;
       fonts.dispose();
       session.dispose();
     }
-    var view = slider(), root = ui.submit(view, frame), bounds = root.globalBounds();
-    final x = bounds.x + 10, y = bounds.y + bounds.height / 2, width = bounds.width - 20;
+    var view = slider();
+    var root = ui.submit(view, frame);
+    final bounds = root.globalBounds();
+    final x = bounds.x + 10;
+    final y = bounds.y + bounds.height / 2;
+    final width = bounds.width - 20;
     final history = session.document.history.undoCount;
     ui.pointerDown(x + width * 0.2, y, 0);
     root = ui.submit(slider(), frame);
@@ -181,14 +187,16 @@ import projectkit.scene.SceneObjectData;
       "rotor label is readable");
     check(app.editor.machine.MachineControlPanel.rotaryTitle("mill/spindle/rotor-turn") == "mill · Spindle rotation",
       "multiple machines retain their scope labels");
-    final session = fixture("mm"), fonts = haxeon.ui.FontCollection.create();
-    final ui = new haxeon.ui.core.UiContext(null, fonts), frame = new haxeon.ui.LayoutFrame(256, 100);
+    final session = fixture("mm");
+    final fonts = haxeon.ui.FontCollection.create();
+    final ui = haxeon.ui.core.UiContext(null, fonts);
+    final frame = haxeon.ui.LayoutFrame(256, 100);
     var edit:Null<app.project.ProjectJointEdit> = null;
     final id = "spindle/rotor-turn";
     function value():Float return MachineControlModel.axes(session).filter(a -> a.id == id)[0].value;
     function control(dial:Bool, enabled:Bool = true, ?minimum:Float,
         ?maximum:Float):app.editor.machine.MachineAngleControl {
-      final result = new app.editor.machine.MachineAngleControl("Rotation", value(), dial, next -> {
+      final result = app.editor.machine.MachineAngleControl("Rotation", value(), dial, next -> {
         final current = edit;
         final native = MachineControlModel.nativePosition(session, id, next, true);
         if (current == null) MachineControlModel.set(session, id, next, true);
@@ -211,8 +219,11 @@ import projectkit.scene.SceneObjectData;
       fonts.dispose();
       session.dispose();
     }
-    var root = ui.submit(control(false), frame), bounds = root.globalBounds();
-    var x = bounds.x + 30, y = bounds.y + bounds.height / 2, history = session.document.history.undoCount;
+    var root = ui.submit(control(false), frame);
+    var bounds = root.globalBounds();
+    final x = bounds.x + 30;
+    final y = bounds.y + bounds.height / 2;
+    var history = session.document.history.undoCount;
     ui.pointerDown(x, y, 0);
     ui.pointerMove(x + 40, y);
     near(value(), 40, "scrubber moves one degree per pixel");
@@ -233,7 +244,8 @@ import projectkit.scene.SceneObjectData;
     MachineControlModel.set(session, id, 350, true);
     root = ui.submit(control(true), frame);
     bounds = root.globalBounds();
-    final cx = bounds.x + bounds.width / 2, cy = bounds.y + bounds.height / 2;
+    final cx = bounds.x + bounds.width / 2;
+    final cy = bounds.y + bounds.height / 2;
     function px(a:Float):Float return cx + 24 * Math.sin(a * Math.PI / 180);
     function py(a:Float):Float return cy - 24 * Math.cos(a * Math.PI / 180);
     history = session.document.history.undoCount;
@@ -298,26 +310,26 @@ import projectkit.scene.SceneObjectData;
   }
   static function retainedControls():Void {
     final fonts = haxeon.ui.FontCollection.create();
-    final frame = new haxeon.ui.LayoutFrame(256, 100);
+    final frame = haxeon.ui.LayoutFrame(256, 100);
     for (angular in [false, true]) {
       // The owner keeps the value and describes the control again when it changes, as a machine panel does.
-      var ui = new haxeon.ui.core.UiContext(null, fonts),
-        value = new std.reactive.Signal(0.0),
-        calls = 0,
-        begins = 0,
-        finishes = 0;
-      final listener = new haxeon.ui.core.RootModifier().on(haxeon.ui.core.UiEvent.UiEventKind.KeyDown,
+      final ui = haxeon.ui.core.UiContext(null, fonts);
+      final value = std.reactive.Signal(0.0);
+      var calls = 0;
+      var begins = 0;
+      var finishes = 0;
+      final listener = haxeon.ui.core.RootModifier().on(haxeon.ui.core.UiEvent.UiEventKind.KeyDown,
         _ -> calls++);
-      function view():haxeon.ui.core.View return new DecoratedMachineControl(context -> {
+      function view():haxeon.ui.core.View return DecoratedMachineControl(context -> {
         final control:haxeon.ui.core.View = angular
-          ? new app.editor.machine.MachineAngleControl("Angle", value.value, false,
+          ? app.editor.machine.MachineAngleControl("Angle", value.value, false,
           next -> value.value = next,
           _ -> begins++, _ -> finishes++)
-          : new app.editor.machine.MachineControlSlider("Position", value.value, -100, 100, 1,
+          : app.editor.machine.MachineControlSlider("Position", value.value, -100, 100, 1,
           next -> value.value = next, _ -> begins++, _ -> finishes++);
         return context.build(control, listener);
       });
-      function submit():haxeon.ui.core.RenderNode return ui.submit(new KeyedRoot("machine-control", view), frame);
+      function submit():haxeon.ui.core.RenderNode return ui.submit(KeyedRoot("machine-control", view), frame);
       var root = submit();
       for (i in 0...3) {
         ui.focusWidget(root.id);
@@ -331,7 +343,9 @@ import projectkit.scene.SceneObjectData;
         if (mounted == null) throw "Machine control verification lost its root";
         root = mounted;
       }
-      final bounds = root.globalBounds(), x = bounds.x + 30, y = bounds.y + bounds.height / 2;
+      final bounds = root.globalBounds();
+      final x = bounds.x + 30;
+      final y = bounds.y + bounds.height / 2;
       ui.pointerDown(x, y, 0);
       root = submit();
       ui.pointerMove(x + 10, y);
@@ -346,7 +360,8 @@ import projectkit.scene.SceneObjectData;
     fonts.dispose();
   }
   static function orientationEntry():Void {
-    final session = fixture("mm"), id = "spindle/rotor-turn";
+    final session = fixture("mm");
+    final id = "spindle/rotor-turn";
     function axis():app.simulation.MachineControlModel.MachineControlAxis return MachineControlModel.axes(session)
       .filter(a -> a.id
       == id)[0];
@@ -378,19 +393,20 @@ import projectkit.scene.SceneObjectData;
   static function orientationPanel():Void {
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final editor = app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
     final session = fixture("mm",
-      editor.session),
-      panel = new app.editor.machine.MachineControlPanel(),
-      frame = new haxeon.ui.LayoutFrame(360,
-        1600);
+      editor.session);
+    final panel = app.editor.machine.MachineControlPanel();
+    final frame = haxeon.ui.LayoutFrame(360,
+      1600);
     defer {
       editor.dispose();
       fonts.dispose();
     }
     editor.documentChanged();
     MachineControlModel.set(session, "spindle/rotor-turn", 350, true);
-    var root = editor.ui.submit(panelView(panel, editor), frame), field = findControl(root, "Spindle rotation (deg)");
+    var root = editor.ui.submit(panelView(panel, editor), frame);
+    var field = findControl(root, "Spindle rotation (deg)");
     if (field == null) throw "Missing spindle angle field";
     check(field.accessibleValue() == "350", "pane shows normalized starting angle");
     check(!applyEnabled(field), "Apply is disabled while the field holds the joint's angle");
@@ -426,9 +442,10 @@ import projectkit.scene.SceneObjectData;
   static function simulatedPanel():Void {
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
-    final session = fixture("mm", editor.session), panel = editor.machineControlPanel;
-    final frame = new haxeon.ui.LayoutFrame(1600, 2400);
+    final editor = app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final session = fixture("mm", editor.session);
+    final panel = editor.machineControlPanel;
+    final frame = haxeon.ui.LayoutFrame(1600, 2400);
     defer {
       editor.dispose();
       fonts.dispose();
@@ -453,7 +470,8 @@ import projectkit.scene.SceneObjectData;
     function shows(text:String):Bool return UiQuery.labels(editor.submit(frame)).contains(text);
     check(shows("X · design 25 mm"), "the design position is named as such");
     check(shows("Live · 25 mm"), "a live axis starts at its design position");
-    final id = editor.simulation.simulatedRobotIds()[0], robot = Present.of(editor.simulation.world.robot(id));
+    final id = editor.simulation.simulatedRobotIds()[0];
+    final robot = Present.of(editor.simulation.world.robot(id));
     final x = robot.description().joints.indexOf("x");
     robot.submit(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(x, 0.01)], null));
     for (_ in 0...400) editor.simulation.step();
@@ -465,7 +483,7 @@ import projectkit.scene.SceneObjectData;
     check(shows("Live · " + panel.live.get("x")), "the panel shows the new position in the next frame");
     near(MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value, 25, "the design pose stays");
 
-    editor.openTabs.push(editor.makeTab(new ProjectDocumentSession(false)));
+    editor.openTabs.push(editor.makeTab(ProjectDocumentSession(false)));
     final button = haxeon.ui.semantics.Semantics.AccessibilityRole.Button;
     function press(label:String):Void
       UiQuery.click(editor.ui, UiQuery.require(editor.submit(frame), label, button));
@@ -486,13 +504,14 @@ import projectkit.scene.SceneObjectData;
     check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "a direct switch stays immediate");
   }
   static function responsiveness(path:String):Void {
-    final generated = app.project.ProjectSourceLoader.load(path), fonts = haxeon.ui.FontCollection.create();
+    final generated = app.project.ProjectSourceLoader.load(path);
+    final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
-    final session = editor.session,
-      panel = new app.editor.machine.MachineControlPanel(),
-      frame = new haxeon.ui.LayoutFrame(320,
-        1000);
+    final editor = app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final session = editor.session;
+    final panel = app.editor.machine.MachineControlPanel();
+    final frame = haxeon.ui.LayoutFrame(320,
+      1000);
     session.openGeneratedProject(generated, path);
     editor.documentChanged();
     editor.ui.submit(panelView(panel, editor), frame);
@@ -502,7 +521,9 @@ import projectkit.scene.SceneObjectData;
     }
     for (axis in MachineControlModel.axes(session)) {
       if (axis.follows == null) {
-        final samples:Array<Float> = [], layouts:Array<Float> = [], start = axis.value;
+        final samples:Array<Float> = [];
+        final layouts:Array<Float> = [];
+        final start = axis.value;
         final span = axis.minimum != null && axis.maximum != null ? (axis.maximum - axis.minimum) * 0.1 : 90.0;
         final low = axis.minimum == null ? start - span / 2 : Math.max(axis.minimum, start - span / 2);
         final high = axis.maximum == null ? start + span / 2 : Math.min(axis.maximum, start + span / 2);
@@ -573,16 +594,16 @@ import projectkit.scene.SceneObjectData;
   static function spindleViewWithEvents(path:String, events:haxeon.platform.event.EventPump):Void {
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
-    final session = editor.session,
-      panel = new app.editor.machine.MachineControlPanel(),
-      frame = new haxeon.ui.LayoutFrame(360,
-        2000);
+    final editor = app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final session = editor.session;
+    final panel = app.editor.machine.MachineControlPanel();
+    final frame = haxeon.ui.LayoutFrame(360,
+      2000);
     try {
       session.openGeneratedProject(app.project.ProjectSourceLoader.load(path), path);
       editor.documentChanged();
       final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
-      final viewport = new app.ui.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);
+      final viewport = app.ui.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);
       editor.perspectiveViewport = viewport;
       final housing = nativePose(session.scene, "spindle/spindle");
       for (test in [
@@ -598,13 +619,13 @@ import projectkit.scene.SceneObjectData;
           parts: ["pistonRod", "piston"]
         }
       ]) {
-        final sectionRoot = editor.ui.submit(panelView(panel, editor), frame),
-          inspect = findControl(sectionRoot,
-            "Inspect " + test.id);
+        final sectionRoot = editor.ui.submit(panelView(panel, editor), frame);
+        final inspect = findControl(sectionRoot,
+          "Inspect " + test.id);
         if (inspect == null) throw "Missing axis inspection button: " + test.id;
-        final buttonBounds = inspect.globalBounds(),
-          bx = buttonBounds.x + buttonBounds.width / 2,
-          by = buttonBounds.y + buttonBounds.height / 2;
+        final buttonBounds = inspect.globalBounds();
+        final bx = buttonBounds.x + buttonBounds.width / 2;
+        final by = buttonBounds.y + buttonBounds.height / 2;
         final inspectionHistory = session.document.history.undoCount;
         editor.ui.pointerDown(bx, by, 0);
         editor.ui.pointerUp(bx, by, 0);
@@ -612,10 +633,14 @@ import projectkit.scene.SceneObjectData;
         check(session.document.history.undoCount == inspectionHistory,
           "Inspect opens a temporary section without editing the document");
         final before = [for (part in test.parts) nativePose(session.scene, "spindle/" + part)];
-        final visual = session.scene.visualRevision, history = session.document.history.undoCount;
-        final root = editor.ui.submit(panelView(panel, editor), frame), control = findControl(root, test.label);
+        final visual = session.scene.visualRevision;
+        final history = session.document.history.undoCount;
+        final root = editor.ui.submit(panelView(panel, editor), frame);
+        final control = findControl(root, test.label);
         if (control == null) throw "Missing machine control: " + test.label;
-        var bounds = control.globalBounds(), x = bounds.x + 10, y = bounds.y + bounds.height / 2;
+        final bounds = control.globalBounds();
+        var x = bounds.x + 10;
+        final y = bounds.y + bounds.height / 2;
         final rotary = test.id == "spindle/rotor-turn";
         if (!rotary) x = bounds.x + 10 + (bounds.width - 20) * 0.2;
         editor.ui.pointerDown(x, y, 0);
@@ -630,7 +655,8 @@ import projectkit.scene.SceneObjectData;
           rotary ? 47 : test.id == "spindle/drawbar-release" ? 3.6 : 5.2,
           "spindle pane changes its own joint");
         for (i in 0...test.parts.length) {
-          var after = nativePose(session.scene, "spindle/" + test.parts[i]), changed = false;
+          final after = nativePose(session.scene, "spindle/" + test.parts[i]);
+          var changed = false;
           for (j in 0...16) {
             if (Math.abs(after[j] - before[i][j]) > 1e-8) changed = true;
           }
@@ -646,8 +672,8 @@ import projectkit.scene.SceneObjectData;
           for (j in 0...16) near(restored[j], before[i][j], "undo restores native spindle transform");
         }
       }
-      final closeRoot = editor.ui.submit(panelView(panel, editor), frame),
-        close = findControl(closeRoot, "Close section");
+      final closeRoot = editor.ui.submit(panelView(panel, editor), frame);
+      final close = findControl(closeRoot, "Close section");
       if (close == null) throw "Missing close section action";
       final closeBounds = close.globalBounds();
       editor.ui.pointerDown(closeBounds.x + 8, closeBounds.y + 8, 0);
@@ -663,9 +689,10 @@ import projectkit.scene.SceneObjectData;
     }
   }
   static function posePersistenceChecks():Void {
-    var document = new haxeon.ui.editing.EditorDocument("persistence"), value = 0;
+    final document = haxeon.ui.editing.EditorDocument("persistence");
+    var value = 0;
     function operation(persistent:Bool,
-        from:Int, to:Int):haxeon.ui.editing.EditHistory.EditOperation return new haxeon.ui
+        from:Int, to:Int):haxeon.ui.editing.EditHistory.EditOperation return haxeon.ui
       .editing.EditHistory.EditOperation("Change",
       () -> value = to,
       () -> value = from,
@@ -725,7 +752,7 @@ import projectkit.scene.SceneObjectData;
     MachineControlModel.set(session, "x", 25, true);
     check(!session.isDirty(), "travel does not trigger close prompt");
     var closed = false;
-    final controller = new app.project.SceneDocumentController(session, (_, _, _) -> {
+    final controller = app.project.SceneDocumentController(session, (_, _, _) -> {
       throw "Unexpected path dialog";
     }, () -> {});
     controller.requestClose(() -> closed = true);
@@ -785,7 +812,7 @@ import projectkit.scene.SceneObjectData;
       spindleView(args[1]);
       return 0;
     }
-    final empty = new ProjectDocumentSession(false);
+    final empty = ProjectDocumentSession(false);
     check(MachineControlModel.axes(empty).length == 0, "empty documents have no axes");
     empty.dispose();
     for (unit in ["mm", "m"]) {
@@ -793,9 +820,9 @@ import projectkit.scene.SceneObjectData;
       defer session.dispose();
       final axes = MachineControlModel.axes(session);
       check(axes.length == 4, "movable joints only");
-      final x = axes.filter(a -> a.id == "x")[0],
-        turn = axes.filter(a -> a.id == "screw-turn")[0],
-        tilt = axes.filter(a -> a.id == "tilt")[0];
+      final x = axes.filter(a -> a.id == "x")[0];
+      final turn = axes.filter(a -> a.id == "screw-turn")[0];
+      final tilt = axes.filter(a -> a.id == "tilt")[0];
       near(x.minimum, -100, "linear lower displayed in mm");
       near(x.maximum, 100, "linear upper displayed in mm");
       near(tilt.maximum, 90, "rotary limits displayed in degrees");

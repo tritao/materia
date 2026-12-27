@@ -8,24 +8,22 @@ import std.json.JsonObject;
  * Bound size/material inputs cannot be overridden. Required cut-length inputs remain explicit.
  */
 class SupplierRecipeLibrary {
-  final registry:ComponentRegistry;
   final bindings:Map<String, JsonObject> = [];
 
-  public function new(text:String, registry:ComponentRegistry) {
-    this.registry = registry;
-    var data = JsonText.parse(text, "supplier recipe library").asObject();
+  public function new(text:String, final registry:ComponentRegistry) {
+    final data = JsonText.parse(text, "supplier recipe library").asObject();
     if (data == null || data.int("schema_version") != 1) throw "Unsupported supplier recipe library";
-    var recipes = data.array("recipes");
+    final recipes = data.array("recipes");
     if (recipes == null) throw "Unsupported supplier recipe library";
     for (rawEntry in recipes) {
-      var entry = rawEntry.asObject();
+      final entry = rawEntry.asObject();
       if (entry == null) throw "Invalid supplier recipe entry";
-      var supplierId = entry.string("supplier_id");
-      var sku = entry.string("sku");
+      final supplierId = entry.string("supplier_id");
+      final sku = entry.string("sku");
       if (supplierId == null || sku == null) throw "Invalid supplier recipe identity";
-      var key = supplierId + ":" + sku;
+      final key = supplierId + ":" + sku;
       if (bindings.exists(key)) throw 'Duplicate supplier recipe "$key"';
-      var typeId = entry.string("type_id");
+      final typeId = entry.string("type_id");
       if (typeId == null) throw 'Invalid supplier recipe type_id for "$key"';
       if (!registry.has(typeId)) throw 'Unregistered supplier recipe "$typeId"';
       bindings.set(key, entry);
@@ -33,15 +31,16 @@ class SupplierRecipeLibrary {
   }
 
   public function create(supplierId:String, sku:String, ?requested:ComponentValues):MachineComponent {
-    var entry = bindings.get(supplierId + ":" + sku);
+    final entry = bindings.get(supplierId + ":" + sku);
     if (entry == null) throw "No generator binding for supplier SKU";
-    var typeId = entry.string("type_id");
+    final typeId = entry.string("type_id");
     if (typeId == null) throw "Invalid supplier recipe type_id";
-    var type = registry.byId(typeId), values = new ComponentValues();
-    var rawRequired = entry.array("required_inputs");
+    final type = registry.byId(typeId);
+    final values = ComponentValues();
+    final rawRequired = entry.array("required_inputs");
     if (rawRequired == null) throw "Invalid supplier recipe required_inputs";
-    var required:Array<String> = [for (item in rawRequired) {
-      var name = item.asText();
+    final required:Array<String> = [for (item in rawRequired) {
+      final name = item.asText();
       if (name == null) throw "Invalid supplier recipe required_inputs";
       name;
     }];
@@ -51,29 +50,29 @@ class SupplierRecipeLibrary {
           throw 'Cannot override supplier-bound parameter "$name"';
       }
     }
-    var valuesObj = entry.object("values");
+    final valuesObj = entry.object("values");
     if (valuesObj != null) {
       for (binding in valuesObj) {
-        var name = binding.name;
+        final name = binding.name;
         var found = false;
         for (parameter in type.parameters()) {
           if (parameter.name == name) {
             found = true;
             switch parameter.type {
               case Scalar, Length, Angle:
-                var num = binding.value.asNumber();
+                final num = binding.value.asNumber();
                 if (num == null) throw 'Invalid numeric binding "$name"';
                 values.setNumber(name, num);
               case Choice(_), CatalogDesignation(_), Text:
-                var text = binding.value.asText();
+                final text = binding.value.asText();
                 if (text == null) throw 'Invalid token binding "$name"';
                 values.setToken(name, text);
               case Bool:
-                var flag = binding.value.asBool();
+                final flag = binding.value.asBool();
                 if (flag == null) throw 'Invalid boolean binding "$name"';
                 values.setBoolean(name, flag);
               case Count:
-                var count = switch binding.value {
+                final count = switch binding.value {
                   case Integer(v) if (v >= -2147483648 && v <= 2147483647): v.toInt();
                   case _: null;
                 };
@@ -88,7 +87,7 @@ class SupplierRecipeLibrary {
       }
     }
     for (name in required) {
-      var reqValue = requested?.get(name);
+      final reqValue = requested?.get(name);
       if (reqValue == null) throw 'Supplier recipe requires "$name"';
       if (values.get(name) != null) throw "Required input conflicts with bound recipe value";
       values.set(name, reqValue);

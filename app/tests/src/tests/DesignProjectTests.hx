@@ -13,12 +13,12 @@ import std.fs.Files;
 import std.fs.TempDir;
 
 class DesignProjectTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function axialOffsets(source:machinekit.authoring.RecipeDocument, lug:String):Void {
     final initial = source.setTwist(source.coaxialMates()[0], 45).unwrap().setPlacement("c2", "pitch", 30).unwrap()
       .setPlacement("c2", "roll", 20).unwrap().setPlacement("c1", "z", 27).unwrap();
-    final project = new app.blueprint.RecipeProject("offset", initial);
+    final project = app.blueprint.RecipeProject("offset", initial);
     defer project.close();
     function change(value:Null<Float>):Void {
       final view = project.current;
@@ -66,11 +66,11 @@ class DesignProjectTests {
     final reversed = project.current.source;
     final parsed = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document
       .parse(reversed.document.source).unwrap(), ["b1" => lug.replace("amount = 12mm", "amount = 24mm")]).unwrap();
-    final restored = new app.blueprint.RecipeProject("opposite", parsed);
+    final restored = app.blueprint.RecipeProject("opposite", parsed);
     defer restored.close();
     distance(restored.current, 46);
     final freed = reversed.releaseCoaxial(reversed.coaxialMates()[0], project.current.placementPose("c1")).unwrap();
-    final loose = new app.blueprint.RecipeProject("reverse-release", freed);
+    final loose = app.blueprint.RecipeProject("reverse-release", freed);
     defer loose.close();
     distance(loose.current, 22);
     check(loose.current.placementPose("c1").location.plane.normal
@@ -82,16 +82,16 @@ class DesignProjectTests {
     choose("childEnd", "leading");
     distance(project.current, 14);
     if (locked.setInsertion(locked.coaxialMates()[0], "parentEnd", "leading") is Ok(_))
-      throw new Exception("Invalid parent end accepted");
+      throw Exception("Invalid parent end accepted");
     final formula = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document
       .parse(locked.document.source.replace("offset = 2mm", "offset = 1mm + 1mm")).unwrap(),
       ["b1" => lug.replace("amount = 12mm", "amount = 24mm")]).unwrap();
     check(!formula.editableOffset(formula.coaxialMates()[0]), "Editable offset formula");
-    final reopened = new app.blueprint.RecipeProject("resized", formula);
+    final reopened = app.blueprint.RecipeProject("resized", formula);
     defer reopened.close();
     distance(reopened.current, 26);
     final released = locked.releaseCoaxial(locked.coaxialMates()[0], project.current.placementPose("c1")).unwrap();
-    final detached = new app.blueprint.RecipeProject("detached", released);
+    final detached = app.blueprint.RecipeProject("detached", released);
     defer detached.close();
     distance(detached.current, 14);
     change(null);
@@ -100,13 +100,13 @@ class DesignProjectTests {
     final driven = source.constrainFace("c1", "c2", "z", 1, 2).unwrap();
     check(!driven.editableOffset(driven.coaxialMates()[0]), "Face gap can be overridden");
     if (driven.setOffset(driven.coaxialMates()[0], 3, project.current.placementPose("c1")) is Ok(_))
-      throw new Exception("Overwrote face gap");
+      throw Exception("Overwrote face gap");
   }
 
   static function twistMates(source:machinekit.authoring.RecipeDocument, lug:String):Void {
     final base = source.setPlacement("c2", "yaw", 30).unwrap().setPlacement("c1", "yaw", -20).unwrap();
     final mate = base.coaxialMates()[0];
-    final project = new app.blueprint.RecipeProject("twist", base);
+    final project = app.blueprint.RecipeProject("twist", base);
     defer project.close();
     function checkAngle(angle:Float):Void {
       final x = project.current.placementPose("c1").location.plane.xDirection;
@@ -122,11 +122,11 @@ class DesignProjectTests {
     checkAngle(-60);
     final edited = project.current.source;
     if (edited.setTwist(edited.coaxialMates()[0], Math.NaN) is Ok(_))
-      throw new Exception("Accepted non-finite twist");
+      throw Exception("Accepted non-finite twist");
     final formula = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document
       .parse(edited.document.source.replace("-90deg", "-45deg * 2")).unwrap(), ["b1" => lug]).unwrap();
     check(!formula.editableTwist(formula.coaxialMates()[0]), "Editable twist formula");
-    final reopened = new app.blueprint.RecipeProject("reopened", formula.setPlacement("c2", "yaw", 90).unwrap());
+    final reopened = app.blueprint.RecipeProject("reopened", formula.setPlacement("c2", "yaw", 90).unwrap());
     defer reopened.close();
     check(Math.abs(reopened.current.placementPose("c1").location.plane.xDirection.x - 1) < 1e-7,
       "Twist did not follow parent");
@@ -139,7 +139,7 @@ class DesignProjectTests {
       "Release twisted mate failed");
     checkAngle(-60);
     final tilted = edited.setPlacement("c2", "pitch", 30).unwrap().setPlacement("c1", "z", 10).unwrap();
-    final sloped = new app.blueprint.RecipeProject("twisted slope", tilted);
+    final sloped = app.blueprint.RecipeProject("twisted slope", tilted);
     defer sloped.close();
     final parent = sloped.current.placementPose("c2").location.plane;
     final child = sloped.current.placementPose("c1").location.plane;
@@ -176,14 +176,15 @@ class DesignProjectTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     editor.documents.requestOpenPath(manifest);
     final tab = editor.session;
-    final project = tab.designProject ?? throw new Exception("Variant project failed: " + editor.documents.error);
-    function current():app.blueprint.RecipeProject return tab.mechanical ?? throw new Exception("Missing variant");
+    final project = tab.designProject ?? throw Exception("Variant project failed: " + editor.documents.error);
+    function current():app.blueprint.RecipeProject return tab.mechanical ?? throw Exception("Missing variant");
     function move(x:Float):Void {
-      final owner = current(), before = owner.current.source;
+      final owner = current();
+      final before = owner.current.source;
       check(owner.apply(before, before.setPlacement("c1", "x", x)).unwrap(), "Variant placement refused");
     }
     check(current().current.placementOrigin("c1")[0] == -65, "Missing variant override");
@@ -194,9 +195,10 @@ class DesignProjectTests {
         && Files.readText(assembly).unwrap().startsWith("variant "), "Overwrote variant or base");
     }
     check(tab.tryOpenDesign(manifest) && current().current.placementOrigin("c1")[0] == -75, "Lost variant on reopen");
-    final original = current(), volume = original.current.volume("c1");
+    final original = current();
+    final volume = original.current.volume("c1");
     editor.openProjectLink(project, project.links[2]);
-    final part = editor.session.scene.part ?? throw new Exception("Missing base part");
+    final part = editor.session.scene.part ?? throw Exception("Missing base part");
     check(part.edit("b1", "amount", Units.lengthMm(24), part.revision).unwrap(), "Base edit refused");
     editor.documents.save();
     check(original.current.isClosed() && Math.abs(current().current.volume("c1") - volume * 2) < 0.01
@@ -220,7 +222,7 @@ class DesignProjectTests {
       editor.documents.save();
       check(editor.documents.error == null, "Part save failed: " + editor.documents.error);
     }
-    final frame = new LayoutFrame(1320, 900);
+    final frame = LayoutFrame(1320, 900);
     function step(command:String):Void {
       editor.switchTab(0);
       editor.commands.execute(command);
@@ -269,7 +271,8 @@ class DesignProjectTests {
     editor.openProjectLink(project, project.links[3]);
     final baseTab = editor.session;
     function saveBase(x:Float):Void {
-      final owner = baseTab.mechanical ?? throw new Exception("Missing base assembly"), before = owner.current.source;
+      final owner = baseTab.mechanical ?? throw Exception("Missing base assembly");
+      final before = owner.current.source;
       check(owner.apply(before, before.setPlacement("c2", "x", x)).unwrap(), "Base placement refused");
       baseTab.save();
     }
@@ -277,7 +280,8 @@ class DesignProjectTests {
     saveBase(60);
     check(tab.assemblyRefreshError != null && current().current.placementOrigin("c2")[0] == 50,
       "Broken part refreshed");
-    final kept = Files.readText(assembly).unwrap(), noted = kept + "\n// external note\n";
+    final kept = Files.readText(assembly).unwrap();
+    final noted = kept + "\n// external note\n";
     Files.writeText(assembly, noted).unwrap();
     Files.writeText(lugPath, good).unwrap();
     final shown = current();
@@ -313,23 +317,24 @@ class DesignProjectTests {
 
   /** Pitch a real bore, drag along its projected axis, then compare the preview with the committed pose. */
   static function tiltedInsertion(session:app.project.ProjectDocumentSession, bore:Int):Void {
-    final project = session.mechanical ?? throw new Exception("No linked projection");
+    final project = session.mechanical ?? throw Exception("No linked projection");
     final original = project.current.source;
-    final camera = new app.ui.PerspectiveCamera();
+    final camera = app.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
     var preview:Null<app.simulation.ApplicationSimulation.SimulationPoseVisual> = null;
-    final handles = new app.blueprint.RecipeHandles(session, project,
+    final handles = app.blueprint.RecipeHandles(session, project,
       value -> preview = value == null ? null : value[0]);
     defer handles.dispose();
     function near(value:Float, expected:Float, what:String):Void
       check(Math.abs(value - expected) < 1e-5, '$what: $value vs $expected');
     function drag(z:Float, change:Float):Void {
       function point(at:Float) return camera.project((50 + at / Math.sqrt(3)) / 1000, 0, at / 1000, 800, 600)
-        ?? throw new Exception("Missing travel projection");
+        ?? throw Exception("Missing travel projection");
       final start = z + 80 * camera.pixelSizeAt(camera.distance, 600) * 1000 * Math.sqrt(3) / 2;
-      final grip = point(start), end = point(start + change);
+      final grip = point(start);
+      final end = point(start + change);
       check(handles.begin(camera, 800, 600, grip.x, grip.y), "Missing inclined travel handle");
       handles.move(end.x - grip.x, end.y - grip.y);
     }
@@ -341,7 +346,7 @@ class DesignProjectTests {
     session.insertion = mount;
     final fixed = project.current.cylinder("recipe:c2", bore);
     final moving = mount.cylinders.find(item -> item.pick.name == fixed.name)
-      ?? throw new Exception("Missing cylinder for offset");
+      ?? throw Exception("Missing cylinder for offset");
     check(mount.alignCylinder(fixed, moving.pick).unwrap(), "Missing inclined mate");
     final parentPlane = project.current.placementPose("c2").location.plane;
     function distance(mm:Float):Void {
@@ -396,7 +401,7 @@ class DesignProjectTests {
     session.insertion = moved;
     final upright = project.current.cylinder("recipe:c2", bore);
     final slider = moved.cylinders.find(item -> item.pick.name == upright.name)
-      ?? throw new Exception("Missing cylinder for travel");
+      ?? throw Exception("Missing cylinder for travel");
     check(moved.alignCylinder(upright, slider.pick).unwrap(), "Missing upright mate");
     moved.setInsertion("entrySide", "negative").unwrap();
     moved.place(2, 27);
@@ -414,7 +419,7 @@ class DesignProjectTests {
       session.insertion = draft;
       final parent = project.current.cylinder("recipe:c2", bore);
       final child = draft.cylinders.find(item -> item.pick.name == parent.name)
-        ?? throw new Exception("Missing insertion cylinder");
+        ?? throw Exception("Missing insertion cylinder");
       final tool = app.blueprint.MatePickTool.forInsertion(session, draft, child.pick);
       tool.pick("recipe:c2", bore);
       check(tool.finished, "Tilted mate failed: " + tool.message);
@@ -435,7 +440,7 @@ class DesignProjectTests {
         draft.releaseCylinder();
         near(Math.abs(draft.pitch), 90, "Release lost the horizontal orientation");
       }
-      final sample = new app.blueprint.PlacementInterference(project.current).insertion(draft);
+      final sample = app.blueprint.PlacementInterference(project.current).insertion(draft);
       final id = draft.commit(session).unwrap();
       final accepted = session.checkInterference();
       check(sample.complete() && accepted.complete() && sample.interfering.length == accepted.interfering.length,
@@ -450,9 +455,9 @@ class DesignProjectTests {
       near(solved.origin.z, draft.pose[2], "Committed Z");
       if (angle == 30) {
         session.scene.select(app.blueprint.RecipeScene.objectId(id));
-        final item = session.scene.object(session.scene.selectedId) ?? throw new Exception("Missing placed part");
+        final item = session.scene.object(session.scene.selectedId) ?? throw Exception("Missing placed part");
         drag(10, 5);
-        final pose = preview ?? throw new Exception("Missing placed travel preview");
+        final pose = preview ?? throw Exception("Missing placed travel preview");
         near(pose.position[0] - item.x, 0.005 / Math.sqrt(3), "Placed transverse preview");
         handles.preparePreview();
         check(session.placementReport?.clear() == true, "Inclined slide did not clear the bore");
@@ -480,24 +485,24 @@ class DesignProjectTests {
       .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
     Files.writeText(part, lug).unwrap();
     Files.writeText(assembly, pair).unwrap();
-    final session = new app.project.ProjectDocumentSession(false);
+    final session = app.project.ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(path), "Linked assembly did not open");
-    final first = session.mechanical ?? throw new Exception("No linked projection");
+    final first = session.mechanical ?? throw Exception("No linked projection");
     final records = session.scene.records();
     check(records.length == 2 && Math.abs(records[1].x - records[0].x - 0.1) < 0.00001, "Placement mismatch");
     final volume = first.current.volume("c1");
     check(volume > 0 && Math.abs(first.current.volume("c2") - volume) < 0.001, "Part instance mismatch");
-    final camera = new app.ui.PerspectiveCamera();
+    final camera = app.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     var preview:Null<app.simulation.ApplicationSimulation.SimulationPoseVisual> = null;
-    final handles = new app.blueprint.RecipeHandles(session, first, pose -> preview = pose == null ? null : pose[0]);
+    final handles = app.blueprint.RecipeHandles(session, first, pose -> preview = pose == null ? null : pose[0]);
     session.scene.select("recipe:c1");
     camera.setTarget(0, 0, 0, 0.3);
     final right = records[1];
     function screen(x:Float, y:Float, z:Float) return camera.project(x, y, z, 800,
-      600) ?? throw new Exception("Missing snap projection");
+      600) ?? throw Exception("Missing snap projection");
     function pick(x:Float, y:Float, z:Float) {
       final point = screen(x, y, z);
       return app.blueprint.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", point.x, point.y);
@@ -513,7 +518,7 @@ class DesignProjectTests {
     final atBore = screen(0.05, 0.008, 0.008);
     final bore = app.blueprint.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", atBore.x, atBore.y,
       true)
-      ?? throw new Exception("Missing cylinder");
+      ?? throw Exception("Missing cylinder");
     tiltedInsertion(session, bore.face);
     session.scene.select("recipe:c1");
     // An uncommitted occurrence has no scene node to hide. Align at a nonzero pose, then mate it.
@@ -522,7 +527,7 @@ class DesignProjectTests {
     session.insertion = insertion;
     final fixedBore = first.current.cylinder("recipe:c2", bore.face);
     final movingBore = insertion.cylinders.find(entry -> entry.pick.name == fixedBore.name)
-      ?? throw new Exception("Draft did not expose the named bore");
+      ?? throw Exception("Draft did not expose the named bore");
     function pickCylinder():app.blueprint.MatePickTool return app.blueprint.MatePickTool.forInsertion(session,
       insertion, movingBore.pick);
     final sliding = pickCylinder();
@@ -627,7 +632,7 @@ class DesignProjectTests {
       "Mated insertion history");
     session.scene.select("recipe:c1");
     final kind = materia.assembly.AssemblyDefinition.AssemblyMateKind.Coaxial;
-    final pending = new app.blueprint.MatePickTool(session, kind);
+    final pending = app.blueprint.MatePickTool(session, kind);
     pending.pick("recipe:c2", bore.face);
     final original = first.current.source;
     check(first.apply(original, original.setPlacement("c1", "x", -40)).unwrap() && first.document.undo(),
@@ -635,7 +640,7 @@ class DesignProjectTests {
     pending.pick("recipe:c1", bore.face);
     check(!pending.finished && pending.message.contains("Restart") && first.current.source == original
       && first.document.canRedo, "A stale cylinder pick changed the assembly or its history");
-    final tool = new app.blueprint.MatePickTool(session, kind);
+    final tool = app.blueprint.MatePickTool(session, kind);
     tool.pick("recipe:c2", face?.face ?? -1);
     check(!tool.finished && tool.message.contains("cylindrical"), "Accepted plane as cylinder");
     tool.pick("recipe:c2", bore.face);
@@ -647,18 +652,18 @@ class DesignProjectTests {
     // Both bores coincide. Moving the parent alone would falsely report clearance.
     session.scene.select("recipe:c2");
     var shown:Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> = [];
-    final groupHandles = new app.blueprint.RecipeHandles(session, first, poses -> shown = poses ?? []);
+    final groupHandles = app.blueprint.RecipeHandles(session, first, poses -> shown = poses ?? []);
     final parentGrip = screen(0.05 + 90 * camera.pixelSizeAt(camera.distance, 600), 0, 0);
     check(groupHandles.begin(camera, 800, 600, parentGrip.x, parentGrip.y), "Missing parent handle");
     for (key in [UiKey.Minus, UiKey.Value5, UiKey.Value0]) groupHandles.typeValue(key);
     std.time.Clock.sleep(0.12);
     groupHandles.preparePreview();
-    final group = session.placementReport ?? throw new Exception("No settled placement report");
+    final group = session.placementReport ?? throw Exception("No settled placement report");
     check(group.complete() && group.checkedPairs == 1 && group.interfering.length == 1
       && Math.abs(group.interfering[0].volume - volume) < 0.01, "Missing moving pair overlap");
     for (id in ["c1", "c2"]) {
-      final visual = shown.find(item -> item.id == "recipe:" + id) ?? throw new Exception("Missing preview for " + id);
-      final item = session.scene.object(visual.id) ?? throw new Exception("Missing preview geometry");
+      final visual = shown.find(item -> item.id == "recipe:" + id) ?? throw Exception("Missing preview for " + id);
+      final item = session.scene.object(visual.id) ?? throw Exception("Missing preview geometry");
       check(Math.abs(visual.position[0] - item.x + 0.1) < 1e-7
         && first.current.placementOrigin(id)[0] > 49.99, "Group preview moved the accepted assembly");
     }
@@ -678,17 +683,17 @@ class DesignProjectTests {
     final free = coax.releaseCoaxial(coax.coaxialMates()[0], first.current.placementPose("c1")).unwrap();
     check(Math.abs((free.placementValue("c1", "x") ?? 0) - 50) < 0.00001 && free.coaxialMates().length == 0,
       "Release lost pose");
-    if (coax.constrainFace("c1", "c2", "x", 1, 0) is Ok(_)) throw new Exception("Overwrote transverse driver");
+    if (coax.constrainFace("c1", "c2", "x", 1, 0) is Ok(_)) throw Exception("Overwrote transverse driver");
     final stale = coax.document.source.replace(coax.coaxialMates()[0].parentFace, "missing");
     final broken = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document.parse(stale).unwrap(),
       ["b1" => lug]).unwrap();
     switch broken.project() {
       case Ok(cad): cad.close();
-        throw new Exception("Rebound a missing cylinder");
+        throw Exception("Rebound a missing cylinder");
       case Err(reason): check(reason.contains("Missing or ambiguous cylinder"), "Unexpected cylinder error: " + reason);
     }
     final tilted = coax.setPlacement("c2", "pitch", 30).unwrap().setPlacement("c1", "z", 10).unwrap();
-    final sloped = new app.blueprint.RecipeProject("sloped", tilted);
+    final sloped = app.blueprint.RecipeProject("sloped", tilted);
     defer sloped.close();
     final pose = sloped.current.placementPose("c1");
     check(Math.abs(pose.location.plane.normal.x - 0.5) < 1e-7
@@ -697,12 +702,12 @@ class DesignProjectTests {
     final detached = tilted.releaseCoaxial(tilted.coaxialMates()[0], pose).unwrap();
     check(Math.abs((detached.placementValue("c1", "pitch") ?? 0) - 30) < 1e-6, "Release lost inclination");
     switch sloped.apply(tilted, tilted.setPlacement("c2", "pitch", 90)) {
-      case Ok(_): throw new Exception("Retained a perpendicular travel axis");
+      case Ok(_): throw Exception("Retained a perpendicular travel axis");
       case Err(_): check(sloped.current.source == tilted, "Rejected tilt changed assembly");
     }
     // Picking a horizontal parent must choose X travel even when the child starts upright.
     final horizontal = free.setPlacement("c2", "pitch", 90).unwrap().setPlacement("c2", "y", 12).unwrap();
-    final cross = new app.blueprint.RecipeProject("horizontal", horizontal);
+    final cross = app.blueprint.RecipeProject("horizontal", horizontal);
     defer cross.close();
     final parentPick = cross.current.cylinder("recipe:c2", bore.face);
     final movingPick = cross.current.cylinder("recipe:c1", bore.face);
@@ -722,7 +727,7 @@ class DesignProjectTests {
     final resized =
       machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document.parse(combined.document.source).unwrap(),
       ["b1" => lug.replace("amount = 12mm", "amount = 24mm").replace("length = 8mm", "length = 9mm")]).unwrap();
-    final roundtrip = new app.blueprint.RecipeProject("coax", resized);
+    final roundtrip = app.blueprint.RecipeProject("coax", resized);
     defer roundtrip.close();
     final stacked = roundtrip.current.placementOrigin("c1");
     check(Math.abs(stacked[0] - 50) < 0.00001 && Math.abs(stacked[1] - 20) < 0.00001
@@ -737,10 +742,10 @@ class DesignProjectTests {
       "Missing face alignment");
     handles.move(top.x - vertical.x, top.y - vertical.y);
     check(handles.canAccept(), "Top face rejected");
-    final flush = preview ?? throw new Exception("Missing flush preview");
+    final flush = preview ?? throw Exception("Missing flush preview");
     check(Math.abs(flush.position[2] - records[0].z - 0.012) < 0.000001, "Wrong flush plane");
     for (key in [UiKey.Value2, UiKey.Period, UiKey.Value5]) handles.typeValue(key);
-    final spaced = preview ?? throw new Exception("Missing clearance");
+    final spaced = preview ?? throw Exception("Missing clearance");
     check(Math.abs(spaced.position[2] - flush.position[2] - 0.0025) < 0.000001, "Wrong gap");
     handles.typeValue(UiKey.Minus);
     check(!handles.canAccept(), "Accepted negative clearance");
@@ -758,7 +763,7 @@ class DesignProjectTests {
     handles.snapTo(0.2, true);
     final target = screen(right.x, right.y, right.z);
     handles.move(target.x - grip.x, target.y - grip.y);
-    final aligned = preview ?? throw new Exception("Missing geometry preview");
+    final aligned = preview ?? throw Exception("Missing geometry preview");
     check(Math.abs(aligned.position[0] - records[0].x - 0.05 - right.x) < 0.00001
       && aligned.position[1] == records[0].y && aligned.position[2] == records[0].z, "Wrong axis alignment");
     handles.typeValue(UiKey.Value7);
@@ -771,28 +776,28 @@ class DesignProjectTests {
     final left = records[0];
     final scale = camera.pixelSizeAt(camera.distance, 600);
     function point(x:Float, y:Float) return camera.project(-0.05 + x, y, 0, 800,
-      600) ?? throw new Exception("Missing handle anchor");
+      600) ?? throw Exception("Missing handle anchor");
     final at = point(90 * scale, 0);
     final to = point(90 * scale - 0.025, 0);
     check(handles.begin(camera, 800, 600, at.x, at.y), "Missing interference test arrow");
     handles.typeValue(UiKey.Value5);
     handles.typeValue(UiKey.Value0);
     handles.preparePreview();
-    final live = session.placementReport ?? throw new Exception("Missing motion interference");
+    final live = session.placementReport ?? throw Exception("Missing motion interference");
     check(live.complete() && live.interfering.length == 1 && Math.abs(live.interfering[0].volume - volume) < 0.01,
       "Moving a part onto its twin did not show the full common volume");
     handles.finish(false);
     check(session.placementReport == null && !session.document.canUndo, "Cancelled move left interference or history");
     check(handles.begin(camera, 800, 600, at.x, at.y), "Missing X arrow");
     handles.move(to.x - at.x, to.y - at.y);
-    final moved = preview ?? throw new Exception("Missing translation preview");
+    final moved = preview ?? throw Exception("Missing translation preview");
     check(Math.abs(moved.position[0] - left.x + 0.025) < 0.00001 && first.current.source.document.source == pair
       && !session.isDirty() && !session.document.canUndo, "Preview mutated assembly");
     handles.snapTo(0.02);
-    final snapped = preview ?? throw new Exception("Missing grid preview");
+    final snapped = preview ?? throw Exception("Missing grid preview");
     check(Math.abs(snapped.position[0] - left.x + 0.030) < 0.00001, "Expected -80 mm on 20 mm grid");
     handles.snapTo(0);
-    final unsnapped = preview ?? throw new Exception("Missing free preview");
+    final unsnapped = preview ?? throw Exception("Missing free preview");
     check(Math.abs(unsnapped.position[0] - moved.position[0]) < 0.00001, "Snap bypass lost pointer position");
     handles.typeValue(UiKey.Minus);
     check(!handles.canAccept(), "Incomplete number accepted");
@@ -813,7 +818,7 @@ class DesignProjectTests {
       check(handles.typeValue(key), "Numeric key rejected");
     }
     handles.move(40, 0);
-    final exact = preview ?? throw new Exception("Missing typed preview");
+    final exact = preview ?? throw Exception("Missing typed preview");
     check(Math.abs(exact.position[0] - left.x + 0.01275) < 0.00001, "Pointer or snap overrode exact value");
     handles.finish(true);
     check(first.current.source.placementValue("c1", "x") == -62.75, "Exact placement lost");
@@ -839,7 +844,7 @@ class DesignProjectTests {
     handles.snapTo(0.001);
     final almost = point(-r, r * 1.1);
     handles.move(almost.x - start.x, almost.y - start.y);
-    final rotated = preview ?? throw new Exception("Missing yaw preview");
+    final rotated = preview ?? throw Exception("Missing yaw preview");
     check(Math.abs(rotated.position[0] + 0.05 + left.y) < 0.00001
       && Math.abs(rotated.position[1] - left.x - 0.05) < 0.00001
       && Math.abs(rotated.rotation[2] - Math.sqrt(0.5)) < 0.00001, "Wrong yaw pivot");
@@ -848,7 +853,7 @@ class DesignProjectTests {
     check(handles.begin(camera, 800, 600, start.x, start.y), "Missing yaw ring after cancel");
     for (key in [UiKey.Value1, UiKey.Value8, UiKey.Value0]) check(handles.typeValue(key), "Yaw entry");
     handles.preparePreview();
-    final yawReport = session.placementReport ?? throw new Exception("Missing yaw interference");
+    final yawReport = session.placementReport ?? throw Exception("Missing yaw interference");
     check(yawReport.complete() && yawReport.interfering.length == 1, "Missed off-centre rotation");
     handles.finish(true);
     final committed = session.checkInterference();
@@ -882,7 +887,7 @@ class DesignProjectTests {
     session.save();
     check(!session.isDirty() && Files.readText(assembly).unwrap().contains("yaw = 90deg"), "Placement save failed");
     check(session.tryOpenDesign(path), "Placement reopen failed");
-    final reopened = session.mechanical ?? throw new Exception("Missing saved assembly");
+    final reopened = session.mechanical ?? throw Exception("Missing saved assembly");
     check(reopened.current.source.placementValue("c2", "yaw") == 90
       && reopened.current.source.placementValue("c1", "x") == -75, "Lost placement on reopen");
     final implicit = machinekit.authoring.RecipeDocument.load(base.binding,
@@ -893,7 +898,7 @@ class DesignProjectTests {
       "Could not insert a missing placement");
     Files.writeText(part, lug.replace("amount = 12mm", "amount = 24mm")).unwrap();
     check(session.tryOpenDesign(path), "Refresh failed");
-    final next = session.mechanical ?? throw new Exception("Missing refreshed projection");
+    final next = session.mechanical ?? throw Exception("Missing refreshed projection");
     check(Math.abs(next.current.volume("c1") - volume * 2) < 0.01, "Refresh ignored saved part");
     final motor = Embed.text("../../../templates/motor.assembly.hxon");
     Files.writeText(assembly,
@@ -917,26 +922,26 @@ class DesignProjectTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     editor.documents.requestOpenPath(path);
     final first = editor.session;
-    final project = first.designProject ?? throw new Exception("Missing project");
-    final old = first.mechanical ?? throw new Exception("Missing assembly");
+    final project = first.designProject ?? throw Exception("Missing project");
+    final old = first.mechanical ?? throw Exception("Missing assembly");
     final initial = old.current.source;
     check(old.apply(initial, initial.constrainFace("c1", "c2", "z", 1, 2.5)).unwrap(), "Create face mate");
     final constrained = old.current.source;
     check(constrained.placementValue("c1", "z") == null
       && Math.abs(old.current.placementOrigin("c1")[2] - 14.5) < 0.00001, "Missing initial mate");
     switch constrained.constrainFace("c2", "c1", "z", 1, 0) {
-      case Ok(_): throw new Exception("Cyclic face mate accepted");
+      case Ok(_): throw Exception("Cyclic face mate accepted");
       case Err(reason): check(reason.contains("#f1") && reason.contains("#f2") && reason.contains("Cycle on Z"),
         "Missing cycle path");
     }
-    if (constrained.setPlacement("c1", "z", 10) is Ok(_)) throw new Exception("Overwrote driven axis");
+    if (constrained.setPlacement("c1", "z", 10) is Ok(_)) throw Exception("Overwrote driven axis");
     // A lug has a rounded positive X end. Losing a required plane must be atomic.
     if (old.apply(constrained, constrained.constrainFace("c1", "c2", "x", 1, 0)) is Ok(_))
-      throw new Exception("Accepted curved support");
+      throw Exception("Accepted curved support");
     check(old.current.source == constrained && !old.current.isClosed(), "Invalid mate replaced assembly");
     final chainText = pair.replace("version = 1",
       'version = 1
@@ -944,24 +949,24 @@ class DesignProjectTests {
       faceMate #f3 { parent = "c1" child = "c3" axis = "z" side = "max" gap = 3mm }
       faceMate #f2 { parent = "c2" child = "c1" axis = "z" side = "max" gap = 2mm }
       faceMate #f1 { parent = "c3" child = "c1" axis = "y" side = "min" gap = 1mm }');
-    final chain = new app.blueprint.RecipeProject("chain",
+    final chain = app.blueprint.RecipeProject("chain",
       machinekit.authoring.RecipeDocument.load(initial.binding, chainText).unwrap());
     defer chain.close();
     check(Math.abs(chain.current.placementOrigin("c3")[2] - 29) < 0.00001
       && Math.abs(chain.current.placementOrigin("c1")[1] + 41) < 0.00001, "Wrong dependency order or independent axis");
-    final last = chain.current.source.faceMates().find(m -> m.id == "f3") ?? throw new Exception("Missing chain mate");
+    final last = chain.current.source.faceMates().find(m -> m.id == "f3") ?? throw Exception("Missing chain mate");
     final redirected = chain.current.source.editFace(last, SetParent("c2")).unwrap();
     check(chain.apply(chain.current.source, Ok(redirected)).unwrap()
       && Math.abs(chain.current.placementOrigin("c3")[2] - 15) < 0.00001, "Parent edit did not propagate");
     final mate = constrained.faceMates()[0];
     switch constrained.editFace(mate, SetGap(-1)) {
-      case Ok(_): throw new Exception("Accepted negative gap");
+      case Ok(_): throw Exception("Accepted negative gap");
       case Err(reason): check(reason.contains("nonnegative"), "Missing gap diagnostic");
     }
     final formula = machinekit.authoring.RecipeDocument.load(initial.binding,
       constrained.document.source.replace("2.5mm", "2mm + 0.5mm")).unwrap();
     check(!formula.editableMateField(formula.faceMates()[0], "gap"), "Expression editable");
-    if (formula.editFace(formula.faceMates()[0], SetGap(3)) is Ok(_)) throw new Exception("Replaced gap formula");
+    if (formula.editFace(formula.faceMates()[0], SetGap(3)) is Ok(_)) throw Exception("Replaced gap formula");
     final changed = constrained.editFace(mate, SetGap(4)).unwrap();
     check(changed.document.source == constrained.document.source.replace("2.5mm", "4mm"),
       "Gap edit changed unrelated HXON");
@@ -970,7 +975,7 @@ class DesignProjectTests {
     first.document.undo();
     check(old.current.source == constrained, "Mate edit undo failed");
     switch old.apply(constrained, constrained.editFace(mate, SetAxis("x", 14.5))) {
-      case Ok(_): throw new Exception("Invalid axis edit succeeded");
+      case Ok(_): throw Exception("Invalid axis edit succeeded");
       case Err(reason): check(reason.contains("maximum X") && reason.contains("#c2"),
         "Missing face diagnostic: " + reason);
     }
@@ -988,13 +993,13 @@ class DesignProjectTests {
     check(!first.isDirty() && editor.documents.error == null, "Could not save face mate");
     editor.openProjectLink(project, project.links[2]);
     final other = editor.session;
-    final previous = other.mechanical ?? throw new Exception("Missing second assembly");
+    final previous = other.mechanical ?? throw Exception("Missing second assembly");
     editor.openProjectLink(project, project.links[3]);
     final unrelated = editor.session;
     final untouched = unrelated.mechanical;
     editor.openProjectLink(project, project.links[1]);
     final active = editor.session;
-    final part = active.scene.part ?? throw new Exception("Missing editable part");
+    final part = active.scene.part ?? throw Exception("Missing editable part");
     check(part.edit("b1", "amount", Units.lengthMm(24), part.revision).unwrap(), "Edit linked thickness");
     check(first.mechanical == old && active.isDirty(), "Draft triggered a refresh");
     final stale = directory + "/second.hxon";
@@ -1002,7 +1007,7 @@ class DesignProjectTests {
     editor.documents.save();
     check(editor.session == active && !active.isDirty() && editor.documents.error == null
       && active.scene.part == part && active.document.canUndo, "Save invalidated active edit history");
-    final fresh = first.mechanical ?? throw new Exception("Lost first assembly");
+    final fresh = first.mechanical ?? throw Exception("Lost first assembly");
     check(Math.abs(fresh.current.placementOrigin("c1")[2] - 26.5) < 0.00001
       && fresh.current.source.faceMates().length == 1, "Part resize lost the saved face gap");
     check(first.designProject == project && old.current.isClosed()
@@ -1013,12 +1018,12 @@ class DesignProjectTests {
     Files.writeText(stale, pair).unwrap();
     check(part.edit("b1", "amount", Units.lengthMm(18), part.revision).unwrap(), "Edit after refresh");
     editor.documents.save();
-    final recovered = other.mechanical ?? throw new Exception("Lost second assembly");
+    final recovered = other.mechanical ?? throw Exception("Lost second assembly");
     check(previous.current.isClosed() && other.assemblyRefreshError == null
       && Math.abs(recovered.current.volume("c1") - volume * 1.5) < 0.01, "Stale assembly did not recover");
     check(unrelated.mechanical == untouched && editor.openTabs.length == 4, "Unrelated assembly changed");
     editor.switchTab(0);
-    editor.submit(new LayoutFrame(1320, 900));
+    editor.submit(LayoutFrame(1320, 900));
     check(editor.session == first && first.scene.records().length == 2, "Regenerated tab unavailable");
     editor.openProjectLink(project, project.links[1]);
     check(editor.session == active, "Part tab not reused");
@@ -1032,14 +1037,15 @@ class DesignProjectTests {
 
   /** `session` has one unsaved edit of the design in `path`. Only Save As can write once the file changes on disk. */
   static function externalEdit(session:app.project.ProjectDocumentSession, path:String, copy:String):Void {
-    final saved = Files.readText(path).unwrap(), external = saved + "\n// external note\n";
+    final saved = Files.readText(path).unwrap();
+    final external = saved + "\n// external note\n";
     Files.writeText(path, external).unwrap();
     check(refused(session) && refused(session, path) && session.isDirty() && session.document.canUndo
       && Files.readText(path).unwrap() == external, "Save overwrote an external comment in " + path);
     final dir = path.splitOnceLast("/");
     final alias = (dir == null ? "" : dir.before + "/") + "./" + std.fs.Path.of(path).name();
     check(refused(session, alias) && Files.readText(path).unwrap() == external, "Save As bypassed the conflict");
-    final reloaded = new app.project.ProjectDocumentSession(false);
+    final reloaded = app.project.ProjectDocumentSession(false);
     defer reloaded.dispose();
     reloaded.restoreLiveState(session.liveState());
     check(reloaded.isDirty() && refused(reloaded) && Files.readText(path).unwrap() == external,
@@ -1062,10 +1068,10 @@ class DesignProjectTests {
     final directory = Files.canonical(temp.path).unwrap().toString();
     final base = directory + "/lug.part.hxon";
     Files.writeText(base, Embed.text("../../../../core/cadkit/examples/lug.part.hxon")).unwrap();
-    final session = new app.project.ProjectDocumentSession(false);
+    final session = app.project.ProjectDocumentSession(false);
     defer session.dispose();
     function amount(target:app.project.ProjectDocumentSession, id:String, field:String, mm:Float):Void {
-      final part = target.scene.part ?? throw new Exception("Missing part");
+      final part = target.scene.part ?? throw Exception("Missing part");
       check(part.edit(id, field, Units.lengthMm(mm), part.revision).unwrap(), "Part edit refused");
     }
     session.open(base);
@@ -1075,7 +1081,7 @@ class DesignProjectTests {
     session.newBuilding("Empty");
     final house = directory + "/house.hxon";
     session.save(house);
-    final editing = session.architecture ?? throw new Exception("Missing building");
+    final editing = session.architecture ?? throw Exception("Missing building");
     editing.input(editing.accepted + "\n// edited here\n");
     editing.submit();
     check(session.isDirty() && editing.draft == editing.accepted, "Building edit refused");
@@ -1085,14 +1091,15 @@ class DesignProjectTests {
     final wide = directory + "/wide.part.hxon";
     Files.writeText(wide, 'variant "Wide" { base = "lug.part.hxon" set "42" { length = 9mm } }').unwrap();
     session.open(base);
-    final field = (session.scene.part ?? throw new Exception("Missing base")).current.source;
+    final field = (session.scene.part ?? throw Exception("Missing base")).current.source;
     check(field.contains("length = 8mm"), "Unexpected base length");
-    final open = new app.project.ProjectDocumentSession(false);
+    final open = app.project.ProjectDocumentSession(false);
     defer open.dispose();
     open.open(wide);
     amount(session, "42", "length", 10);
     session.save();
-    final before = Files.readText(wide).unwrap(), changed = Files.readText(base).unwrap();
+    final before = Files.readText(wide).unwrap();
+    final changed = Files.readText(base).unwrap();
     amount(open, "42", "length", 8);
     check(refused(open) && refused(open, directory + "/other.part.hxon") && open.isDirty() && open.document.canUndo
       && Files.readText(directory + "/other.part.hxon").isErr() && Files.readText(wide).unwrap() == before
@@ -1116,23 +1123,23 @@ class DesignProjectTests {
     Files.writeText(directory + "/lug.part.hxon",
       Embed.text("../../../../core/cadkit/examples/lug.part.hxon")).unwrap();
     Files.writeText(directory + "/pair.hxon", pair).unwrap();
-    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
     editor.documents.requestOpenPath(path);
     final session = editor.session;
-    final project = session.mechanical ?? throw new Exception("Missing mounted projection");
+    final project = session.mechanical ?? throw Exception("Missing mounted projection");
     final original = project.current.source;
     check(original.placementValue("c1", "x") == null && original.editablePlacementValue("c1", "x") == -80
       && original.editablePlacementValue("c1", "yaw") == 15, "Wrong local placement values");
 
     check(original.editablePlacementValue("c1", "y") == null && original.setEditablePlacement("c1", "y", 1).isErr()
       && original.setPlacement("c1", "x", 1).isErr(), "Local expression or world placement unlocked");
-    final camera = new app.ui.PerspectiveCamera();
+    final camera = app.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
     var preview:Null<app.simulation.ApplicationSimulation.SimulationPoseVisual> = null;
-    final handles = new app.blueprint.RecipeHandles(session, project,
+    final handles = app.blueprint.RecipeHandles(session, project,
       value -> preview = value == null ? null : value[0]);
     defer handles.dispose();
     session.scene.select("recipe:c1");
@@ -1140,19 +1147,22 @@ class DesignProjectTests {
       check(Math.abs(value - expected) < 1e-5, '$what: $value vs $expected');
     final parent = project.current.placementPose("c2").location.plane;
     final start = project.current.placementPose("c1").location.plane;
-    final axisX = parent.xDirection, axisY = parent.yDirection, axisZ = parent.normal;
+    final axisX = parent.xDirection;
+    final axisY = parent.yDirection;
+    final axisZ = parent.normal;
     check(Math.abs(axisX.z) > 0.1 && Math.abs(axisZ.x) + Math.abs(axisZ.y) > 0.1, "Parent is not tilted");
-    final item = session.scene.object(session.scene.selectedId) ?? throw new Exception("Missing mounted geometry");
+    final item = session.scene.object(session.scene.selectedId) ?? throw Exception("Missing mounted geometry");
     final centre = [item.x, item.y, item.z];
     final scale = camera.pixelSizeAt(camera.distance, 600);
     function screen(x:Float, y:Float) {
       final offset = axisX.scale(x).add(axisY.scale(y));
       return camera.project(start.origin.x / 1000 + offset.x, start.origin.y / 1000 + offset.y,
-        start.origin.z / 1000 + offset.z, 800, 600) ?? throw new Exception("Missing mounted handle projection");
+        start.origin.z / 1000 + offset.z, 800, 600) ?? throw Exception("Missing mounted handle projection");
     }
-    final grip = screen(90 * scale, 0), pulled = screen(90 * scale + 0.01, 0);
+    final grip = screen(90 * scale, 0);
+    final pulled = screen(90 * scale + 0.01, 0);
     function shown():app.simulation.ApplicationSimulation.SimulationPoseVisual return preview
-      ?? throw new Exception("Missing mounted preview");
+      ?? throw Exception("Missing mounted preview");
     function slid(change:Float):Void {
       final pose = shown();
       for (i => direction in [axisX.x, axisX.y, axisX.z])
@@ -1189,7 +1199,7 @@ class DesignProjectTests {
     final dragged = shown().position.copy();
     handles.finish(true);
     placed(-70, 15);
-    final moved = session.scene.object(session.scene.selectedId) ?? throw new Exception("Missing moved part");
+    final moved = session.scene.object(session.scene.selectedId) ?? throw Exception("Missing moved part");
     for (i => value in [moved.x, moved.y, moved.z]) near(value, dragged[i], "Committed mesh differs from preview");
     undo();
 
@@ -1201,7 +1211,8 @@ class DesignProjectTests {
     undo();
 
     final radius = 68 * scale / Math.sqrt(2);
-    final from = screen(radius, radius), to = screen(-radius, radius);
+    final from = screen(radius, radius);
+    final to = screen(-radius, radius);
     check(handles.begin(camera, 800, 600, from.x, from.y), "Missing tilted yaw ring");
     handles.move(to.x - from.x, to.y - from.y);
     final turned = shown();
@@ -1215,7 +1226,7 @@ class DesignProjectTests {
     placed(-80, 105);
     undo();
 
-    final frame = new LayoutFrame(1320, 1800);
+    final frame = LayoutFrame(1320, 1800);
     session.scene.select("recipe:c1");
     editor.submit(frame);
     final inspector = editor.submit(frame);
@@ -1227,10 +1238,10 @@ class DesignProjectTests {
     editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);
     editor.submit(frame);
     placed(-40, 15);
-    final restored = new app.project.ProjectDocumentSession(false);
+    final restored = app.project.ProjectDocumentSession(false);
     defer restored.dispose();
     restored.restoreLiveState(session.liveState());
-    final local = restored.mechanical ?? throw new Exception("Missing restored linked assembly");
+    final local = restored.mechanical ?? throw Exception("Missing restored linked assembly");
     check(restored.canSaveAssembly() && restored.isDirty()
       && local.current.source.editablePlacementValue("c1", "x") == -40
       && local.current.volume("c1") == project.current.volume("c1"), "Lost unsaved linked assembly on live restore");
@@ -1265,14 +1276,14 @@ class DesignProjectTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
-    final frame = new LayoutFrame(1320, 900);
+    final frame = LayoutFrame(1320, 900);
     editor.documents.requestOpenPath(manifest);
     check(!editor.documents.blocked(), "Document project requested generator approval or failed to open");
     final building = editor.session;
-    final project = building.designProject ?? throw new Exception("Missing project");
-    final editing = building.architecture ?? throw new Exception("Wrong root");
+    final project = building.designProject ?? throw Exception("Missing project");
+    final editing = building.architecture ?? throw Exception("Wrong root");
     check(building.path == directory + "/house.hxon" && editor.workspace.isOpen("design-documents"), "Missing browser");
     editor.submit(frame);
     editing.input("Building {");
@@ -1296,7 +1307,7 @@ class DesignProjectTests {
       && Files.readText(manifest).unwrap() == source.replace('root = #a1', 'root = #c1'), "Startup edit failed");
     editor.openPathInNewTab(manifest);
     check(editor.session.path == partPath && editor.openTabs.length == 3, "Startup part was not reused");
-    final refreshed = editor.session.designProject ?? throw new Exception("Missing refreshed project");
+    final refreshed = editor.session.designProject ?? throw Exception("Missing refreshed project");
     editor.openProjectLink(refreshed, refreshed.links[0]);
     editor.editProject(refreshed, refreshed.links[0], SetStartup(refreshed.links[0].id));
     editor.submit(frame);
@@ -1304,7 +1315,7 @@ class DesignProjectTests {
     editor.openPathInNewTab(manifest);
     check(editor.session == building && editor.openTabs.length == 3, "Duplicate project root tab");
     editor.closeTab(2);
-    final current = building.designProject ?? throw new Exception("Missing reopened project");
+    final current = building.designProject ?? throw Exception("Missing reopened project");
     editor.openProjectLink(current, current.links[1]);
     Files.writeText(manifest, source.replace("Pivot lug", "New label")).unwrap();
     editor.editProject(current, current.links[1], SetStartup(current.links[1].id));
@@ -1316,7 +1327,7 @@ class DesignProjectTests {
       "Changed project was silently used");
     editor.documents.dismissError();
     editor.openPathInNewTab(manifest);
-    final reloaded = editor.session.designProject ?? throw new Exception("Missing reloaded project");
+    final reloaded = editor.session.designProject ?? throw Exception("Missing reloaded project");
     check(reloaded.links[2].label == "New label" && editing.draft == "Building {",
       "Refresh discarded the active document");
     check(assembly.designProject == editor.session.designProject, "Inactive tab kept stale links");
@@ -1357,13 +1368,13 @@ class DesignProjectTests {
       editor.documents.dismissError();
       editor.switchTab(0);
     }
-    final saved = app.project.DesignProject.inspect(manifest) ?? throw new Exception("Missing expanded project");
+    final saved = app.project.DesignProject.inspect(manifest) ?? throw Exception("Missing expanded project");
     check(saved.item.link.id == startup && saved.project.links.length == originalCount + 3
       && editor.openTabs.length == tabCount + 3 && editing.draft == "Building {", "Linked document persistence");
     final destination = directory + "/Workshop";
     editor.showStartPage();
     editor.createProject(destination, Existing(partPath));
-    final created = editor.session.designProject ?? throw new Exception("Missing created project");
+    final created = editor.session.designProject ?? throw Exception("Missing created project");
     check(created.name == "Workshop" && created.path == destination + ".project.hxon"
       && created.links[0].label == "lug" && created.links[0].source == "lug.part.hxon"
       && editor.session.path == partPath && !editor.workspace.isOpen("start"), "Wrong new project");
@@ -1375,7 +1386,7 @@ class DesignProjectTests {
       final target = directory + "/" + title + ".project.hxon";
       editor.createProject(target, Template(kind));
       editor.submit(frame);
-      final starter = editor.session.designProject ?? throw new Exception("Missing template " + title);
+      final starter = editor.session.designProject ?? throw Exception("Missing template " + title);
       check(starter.path == target && starter.links[0].kind == kind && !editor.documents.blocked(),
         "Failed to open " + title + " " + editor.documents.error);
       check(switch kind {
@@ -1383,7 +1394,7 @@ class DesignProjectTests {
         case Assembly: editor.session.mechanical != null;
         case Part: editor.session.scene.part != null;
       }, "Wrong editor for " + title);
-      final reopened = app.project.DesignProject.inspect(target) ?? throw new Exception("Missing startup design");
+      final reopened = app.project.DesignProject.inspect(target) ?? throw Exception("Missing startup design");
       check(reopened.item.link.id == starter.rootId
         && reopened.project.location(reopened.item.link) == editor.session.path,
         "Template did not reopen");
@@ -1396,14 +1407,14 @@ class DesignProjectTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final ui = new haxeon.ui.core.UiContext(null, fonts);
+    final ui = haxeon.ui.core.UiContext(null, fonts);
     defer ui.dispose();
     final chosen:Array<String> = [];
     function row(simulating:Bool, label:String):haxeon.ui.core.RenderNode
       return UiQuery.require(ui.submit(app.editor.chrome.ProjectBrowserPanel.documents(project, editor.session.path,
-        link -> chosen.push(link.id), link -> new haxeon.ui.widgets.text.Text("Edit " + link.label),
+        link -> chosen.push(link.id), link -> haxeon.ui.widgets.text.Text("Edit " + link.label),
         haxeon.ui.theme.Theme.light().tokens, editor.openTabs, simulating),
-        new LayoutFrame(320, 600)), label, AccessibilityRole.Button);
+        LayoutFrame(320, 600)), label, AccessibilityRole.Button);
     final building = project.links[0].label + " (startup) (unsaved)";
     final assembly = project.links[1].label + " (open)";
     final part = project.links[2].label;

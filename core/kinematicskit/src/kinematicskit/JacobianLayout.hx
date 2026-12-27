@@ -38,7 +38,7 @@ class JacobianLayout {
     width = next;
   }
 
-  public static function all(model:KinematicModel):JacobianLayout return new JacobianLayout(model,
+  public static function all(model:KinematicModel):JacobianLayout return JacobianLayout(model,
     [for (dof in 0...model.dofCount()) dof]);
 
   public static function columnsFor(mode:RootMotion):Int return mode

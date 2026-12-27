@@ -9,28 +9,18 @@ import std.Int64;
  * Artificial context boundaries preserve their original global clock.
  */
 class TimedMotionHistory implements std.Disposable {
-  final raw:Trajectory;
   final settings:MotionFilterSettings;
   final terms:Array<{leader:Int, follower:Int, ratio:Float, offset:Float}>;
-  public final originNs:Int64;
-  public final endNs:Int64;
-  public final finalInput:Bool;
-  public final drivenJoint:Null<Int>;
   var disposed = false;
 
   /** Takes ownership of raw on successful construction only. */
-  public function new(raw:Trajectory,
-      originNs:Int64,
-      endNs:Int64,
-      finalInput:Bool,
+  public function new(final raw:Trajectory,
+      public final originNs:Int64,
+      public final endNs:Int64,
+      public final finalInput:Bool,
       settings:MotionFilterSettings,
       projection:Null<CouplingProjection>,
-      drivenJoint:Null<Int>) {
-    this.raw = raw;
-    this.originNs = originNs;
-    this.endNs = endNs;
-    this.finalInput = finalInput;
-    this.drivenJoint = drivenJoint;
+      public final drivenJoint:Null<Int>) {
     this.settings = copySettings(settings);
     terms = projection == null ? [] : [for (i in 0...projection.termFollowers.length) {
       leader: projection.termLeaders[i],
@@ -40,8 +30,8 @@ class TimedMotionHistory implements std.Disposable {
 
   public function retain():TimedMotionHistory {
     live();
-    var copy = copyRaw();
-    try return new TimedMotionHistory(copy, originNs, endNs, finalInput, settings, projection(), drivenJoint);
+    final copy = copyRaw();
+    try return TimedMotionHistory(copy, originNs, endNs, finalInput, settings, projection(), drivenJoint);
     catch (error:Exception) {
       copy.dispose();
       throw error;
@@ -78,7 +68,7 @@ class TimedMotionHistory implements std.Disposable {
     if (disposed) throw "Retained joint/filter history has been disposed";
   }
   static function copySettings(value:MotionFilterSettings):MotionFilterSettings return value with {
-    shaping: value.shaping == null ? null : [for (impulse in value.shaping) new ShaperImpulses(impulse.delays,
+    shaping: value.shaping == null ? null : [for (impulse in value.shaping) ShaperImpulses(impulse.delays,
       impulse.amplitudes)]
   };
 }

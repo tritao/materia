@@ -62,59 +62,59 @@ class SceneCodec {
     final id = object.materialId ?? (hasMaterial(finish, custom) ? finish : "neutral");
     final material = resolveMaterial(id, custom);
     final fields:Array<JsonField> = [
-      new JsonField("id", JsonValue.Text(object.id)),
-      new JsonField("label", JsonValue.Text(object.label)),
-      new JsonField("type", JsonValue.Text(object.type)),
-      new JsonField("x", JsonValue.Number(object.x)),
-      new JsonField("y", JsonValue.Number(object.y)),
-      new JsonField("z", JsonValue.Number(object.z)),
-      new JsonField("width", JsonValue.Number(object.width)),
-      new JsonField("height", JsonValue.Number(object.height)),
-      new JsonField("depth", JsonValue.Number(object.depth)),
-      new JsonField("collisionEnabled", JsonValue.Bool(object.collisionEnabled)),
-      new JsonField("dynamicBody", JsonValue.Bool(object.dynamicBody)),
-      new JsonField("mass", JsonValue.Number(object.mass)),
-      new JsonField("visible", JsonValue.Bool(object.visible))
+      JsonField("id", JsonValue.Text(object.id)),
+      JsonField("label", JsonValue.Text(object.label)),
+      JsonField("type", JsonValue.Text(object.type)),
+      JsonField("x", JsonValue.Number(object.x)),
+      JsonField("y", JsonValue.Number(object.y)),
+      JsonField("z", JsonValue.Number(object.z)),
+      JsonField("width", JsonValue.Number(object.width)),
+      JsonField("height", JsonValue.Number(object.height)),
+      JsonField("depth", JsonValue.Number(object.depth)),
+      JsonField("collisionEnabled", JsonValue.Bool(object.collisionEnabled)),
+      JsonField("dynamicBody", JsonValue.Bool(object.dynamicBody)),
+      JsonField("mass", JsonValue.Number(object.mass)),
+      JsonField("visible", JsonValue.Bool(object.visible))
     ];
     final hiddenBy = object.hiddenBy;
     if (hiddenBy != null)
-      fields.push(new JsonField("hiddenBy", JsonValue.List([for (item in hiddenBy) JsonValue.Text(item)])));
+      fields.push(JsonField("hiddenBy", JsonValue.List([for (item in hiddenBy) JsonValue.Text(item)])));
     final rotation = object.rotation;
     if (rotation != null)
-      fields.push(new JsonField("rotation", JsonValue.List([for (item in rotation) JsonValue.Number(item)])));
+      fields.push(JsonField("rotation", JsonValue.List([for (item in rotation) JsonValue.Number(item)])));
     final cadGraph = object.cadGraph;
-    if (cadGraph != null) fields.push(new JsonField("cadGraph", JsonValue.Text(cadGraph)));
+    if (cadGraph != null) fields.push(JsonField("cadGraph", JsonValue.Text(cadGraph)));
     final meshSnapshot = object.meshSnapshot;
-    if (meshSnapshot != null) fields.push(new JsonField("meshSnapshot", JsonValue.Text(meshSnapshot)));
+    if (meshSnapshot != null) fields.push(JsonField("meshSnapshot", JsonValue.Text(meshSnapshot)));
     final sketchDraft = object.sketchDraft;
-    if (sketchDraft != null) fields.push(new JsonField("sketchDraft", JsonValue.Text(sketchDraft)));
+    if (sketchDraft != null) fields.push(JsonField("sketchDraft", JsonValue.Text(sketchDraft)));
     final worker = object.worker;
     if (worker != null) {
-      fields.push(new JsonField("worker", JsonValue.Object(JsonObject.of([
-        new JsonField("asset", JsonValue.Text(worker.asset)),
-        new JsonField("job", JsonValue.Text(worker.job)),
-        new JsonField("zones", JsonValue.List([for (zone in worker.zones) JsonValue.Text(zone)]))
+      fields.push(JsonField("worker", JsonValue.Object(JsonObject.of([
+        JsonField("asset", JsonValue.Text(worker.asset)),
+        JsonField("job", JsonValue.Text(worker.job)),
+        JsonField("zones", JsonValue.List([for (zone in worker.zones) JsonValue.Text(zone)]))
       ]))));
     }
-    fields.push(new JsonField("materialId", JsonValue.Text(id)));
+    fields.push(JsonField("materialId", JsonValue.Text(id)));
     final visualFields:Array<JsonField> = [];
     final color = material.visual.baseColor;
     if (Math.abs(object.red - color[0]) > 1e-6
       || Math.abs(object.green - color[1]) > 1e-6 || Math.abs(object.blue - color[2]) > 1e-6) {
-      visualFields.push(new JsonField("baseColor", JsonValue.List([
+      visualFields.push(JsonField("baseColor", JsonValue.List([
         JsonValue.Number(object.red),
         JsonValue.Number(object.green),
         JsonValue.Number(object.blue)
       ])));
     }
     final appearance = object.appearance ?? Appearances.neutral();
-    if (appearance.finish != id) visualFields.push(new JsonField("finish", JsonValue.Text(appearance.finish)));
+    if (appearance.finish != id) visualFields.push(JsonField("finish", JsonValue.Text(appearance.finish)));
     if (Math.abs(appearance.metallic - material.visual.metallic) > 1e-6)
-      visualFields.push(new JsonField("metallic", JsonValue.Number(appearance.metallic)));
+      visualFields.push(JsonField("metallic", JsonValue.Number(appearance.metallic)));
     if (Math.abs(appearance.roughness - material.visual.roughness) > 1e-6)
-      visualFields.push(new JsonField("roughness", JsonValue.Number(appearance.roughness)));
+      visualFields.push(JsonField("roughness", JsonValue.Number(appearance.roughness)));
     if (visualFields.length > 0)
-      fields.push(new JsonField("visualOverrides", JsonValue.Object(JsonObject.of(visualFields))));
+      fields.push(JsonField("visualOverrides", JsonValue.Object(JsonObject.of(visualFields))));
     return JsonValue.Object(JsonObject.of(fields));
   }
 
@@ -159,10 +159,10 @@ class SceneCodec {
     final raw = obj?.field("materials");
     if (raw == null || raw.match(JsonValue.Null)) return [];
     final custom:Array<MaterialDef> = [];
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     final materials:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(wireEnvelopeText(raw)) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     for (material in materials) {
       final id = material.id;
@@ -219,7 +219,7 @@ class SceneCodec {
       || removedValues.length > 10000 || instanceValues.length > 10000) {
       throw "Generated project has too many edits";
     }
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     final overrideRecords:Array<app.project.ProjectSceneRecord.ProjectFieldOverride> = [];
     for (entry in overrideValues) {
       final item = requireObject(entry, "overrides");
@@ -303,7 +303,8 @@ class SceneCodec {
     if (valueField == null || valueField.match(JsonValue.Null)) return null;
     final value = valueField.asObject();
     if (value == null) throw "Invalid script record";
-    final reference = stringField(value, "reference"), version = numberField(value, "version").toInt();
+    final reference = stringField(value, "reference");
+    final version = numberField(value, "version").toInt();
     final enabled = field(value, "overridesEnabled").asBool();
     if (enabled == null) throw "Invalid script override mode";
     final overridesEnabled:Bool = enabled;
@@ -339,8 +340,10 @@ class SceneCodec {
       if (value.has(name)) identityCount++;
     }
     if (identityCount != 0 && identityCount != identityFields.length) throw "Incomplete setup script identity";
-    var packageId:Null<String> = null, packageVersion:Null<String> = null;
-    var sourceSha256:Null<String> = null, configurationSha256:Null<String> = null;
+    var packageId:Null<String> = null;
+    var packageVersion:Null<String> = null;
+    var sourceSha256:Null<String> = null;
+    var configurationSha256:Null<String> = null;
     var identityVersion:Null<Int> = null;
     if (identityCount != 0) {
       identityVersion = numberField(value, "identityVersion").toInt();
@@ -371,11 +374,12 @@ class SceneCodec {
   static function wireEnvelopeText(raw:JsonValue):String {
     final obj = raw.asObject();
     if (obj != null && obj.length == 2 && obj.has("version") && obj.has("value")) {
-      final versionField = obj.field("version"), valueField = obj.field("value");
+      final versionField = obj.field("version");
+      final valueField = obj.field("value");
       if (versionField != null && valueField != null) {
         return Json.print(JsonValue.Object(JsonObject.of([
-          new JsonField("version", versionField),
-          new JsonField("value", valueField)
+          JsonField("version", versionField),
+          JsonField("value", valueField)
         ])));
       }
     }
@@ -425,7 +429,7 @@ class SceneCodec {
     if (values == null) throw "Scene objects must be an array";
     if (values.length > 10000) throw "Scene documents support at most 10000 objects";
     final result:Array<SceneObjectData> = [];
-    final ids:Map<String, Bool> = new Map();
+    final ids:Map<String, Bool> = Map();
     var sketchDraftCount = 0;
     final custom = decodeCustomMaterialsRoot(rootObj);
     for (entry in values) {
@@ -521,7 +525,7 @@ class SceneCodec {
         final draft = SketchDraftCodec.decode(sketchDraft);
         if (draft.featureIndex < 0 && kind != "cad-part") throw "new sketch drafts require a generic CAD part";
       }
-      result.push(new SceneObjectData {
+      result.push(SceneObjectData {
         id,
         label = stringField(value, "label"),
         type = kind,
@@ -621,7 +625,7 @@ class SceneCodec {
     if (items == null) throw 'Scene field must be an array: $name';
     if (items.length > maximum) throw 'Scene field has too many entries: $name';
     final result:Array<String> = [];
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (item in items) {
       final id = item.asText();
       if (id == null) throw 'Scene field entries must be text: $name';

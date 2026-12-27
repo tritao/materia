@@ -19,19 +19,18 @@ class HumanCrouch {
   /** The least the pelvis must drop, in metres, for the clip to count as a crouch. */
   static inline final LEAST_DROP:Float = 0.15;
 
-  public final clip:Int;
   /** Seconds into the clip at which the drop first reaches k / (LEVELS - 1) of the whole, never going back. */
   final times:Array<Float>;
 
-  function new(clip:Int, times:Array<Float>) {
-    this.clip = clip;
+  function new(public final clip:Int, times:Array<Float>) {
     this.times = times;
   }
 
   /** The time in the clip at which the body is `depth` of the way down (0 standing, 1 crouched). */
   public function timeFor(depth:Float):Float {
-    var position = Math.max(0.0, Math.min(1.0, depth)) * (times.length - 1);
-    var low = Math.floor(position), high = Math.min(times.length - 1, low + 1).toInt();
+    final position = Math.max(0.0, Math.min(1.0, depth)) * (times.length - 1);
+    final low = Math.floor(position);
+    final high = Math.min(times.length - 1, low + 1).toInt();
     return times[low] + (times[high] - times[low]) * (position - low);
   }
 
@@ -42,16 +41,16 @@ class HumanCrouch {
   public static function measure(asset:AnimationAsset,
       rig:HumanoidRig, clip:Int, toLowest:Bool = false):Null<HumanCrouch> {
     if (clip < 0 || clip >= asset.clipNames.length) return null;
-    var duration = asset.clipDurations[clip];
-    var instance = new AnimationInstance(asset);
-    var pose = new HumanPose(rig, instance.readJointMatrices());
-    var heights:Array<Float> = [];
+    final duration = asset.clipDurations[clip];
+    final instance = AnimationInstance(asset);
+    final pose = HumanPose(rig, instance.readJointMatrices());
+    final heights:Array<Float> = [];
     for (sample in 0...SAMPLES) {
       instance.setLayer(0, clip, duration * sample / (SAMPLES - 1), 1.0, false);
       instance.setLayer(1, -1, 0.0, 0.0);
       instance.evaluate();
       pose.update(instance.readJointMatrices());
-      var pelvis = pose.bonePosition(Pelvis);
+      final pelvis = pose.bonePosition(Pelvis);
       if (pelvis == null) {
         instance.dispose();
         return null;
@@ -65,21 +64,21 @@ class HumanCrouch {
         if (heights[sample] < heights[last]) last = sample;
       }
     }
-    var drop = heights[0] - heights[last];
+    final drop = heights[0] - heights[last];
     if (drop < LEAST_DROP) return null;
     // For each depth, the first moment the pelvis has dropped that far, so a clip that dips and rises still has a monotone map.
     // The moment is found between two samples by the drop's own line, not snapped to the nearer one: a map that snaps is a
     // staircase, and a body held at its steps jumps by a whole sample of the clip wherever the clip moves fast.
-    var times:Array<Float> = [];
+    final times:Array<Float> = [];
     for (level in 0...LEVELS) {
-      var depth = level / (LEVELS - 1);
+      final depth = level / (LEVELS - 1);
       var moment = last * 1.0;
       for (sample in 0...last + 1) {
-        var dropped = (heights[0] - heights[sample]) / drop;
+        final dropped = (heights[0] - heights[sample]) / drop;
         if (dropped >= depth - 1e-9) {
           moment = sample * 1.0;
           if (sample > 0) {
-            var before = (heights[0] - heights[sample - 1]) / drop;
+            final before = (heights[0] - heights[sample - 1]) / drop;
             if (dropped > before + 1e-12) {
               moment = sample - 1 + Math.max(0.0,
                 Math.min(1.0, (depth - before) / (dropped - before)));
@@ -90,6 +89,6 @@ class HumanCrouch {
       }
       times.push(duration * moment / (SAMPLES - 1));
     }
-    return new HumanCrouch(clip, times);
+    return HumanCrouch(clip, times);
   }
 }

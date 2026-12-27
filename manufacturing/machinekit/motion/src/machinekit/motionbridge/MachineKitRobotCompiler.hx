@@ -43,19 +43,19 @@ class MachineKitRobotCompiler {
       || maxAcceleration <= 0) {
       throw "Gantry job ceilings must be finite and positive";
     }
-    var model = physicalAssemblyModel(gantry);
-    var ids = [for (axis in gantry.axes) axis.id];
+    final model = physicalAssemblyModel(gantry);
+    final ids = [for (axis in gantry.axes) axis.id];
     // Preserve the logical XYZ order while retaining every physical shaft joint.
-    var order = [for (joint in model.joints) joint.id];
+    final order = [for (joint in model.joints) joint.id];
     model.joints.sort((a, b) -> {
       var first = ids.indexOf(a.id), second = ids.indexOf(b.id);
       if (first < 0) first = ids.length + order.indexOf(a.id);
       if (second < 0) second = ids.length + order.indexOf(b.id);
       return first - second;
     });
-    var axes:Array<MotionAxisBlueprint> = [];
+    final axes:Array<MotionAxisBlueprint> = [];
     for (axis in gantry.axes) {
-      var joints = [axis.id];
+      final joints = [axis.id];
       for (_ in 0...model.joints.length) {
         for (coupling in model.couplings) {
           var inputs = 0;
@@ -68,10 +68,10 @@ class MachineKitRobotCompiler {
           }
         }
       }
-      var limits = model.coupledLimits(axis.id);
-      var lower = axis.lower * MILLIMETRES_TO_METRES;
-      var upper = axis.upper * MILLIMETRES_TO_METRES;
-      axes.push(new MotionAxisBlueprint(axis.id,
+      final limits = model.coupledLimits(axis.id);
+      final lower = axis.lower * MILLIMETRES_TO_METRES;
+      final upper = axis.upper * MILLIMETRES_TO_METRES;
+      axes.push(MotionAxisBlueprint(axis.id,
         joints,
         lower,
         upper,
@@ -94,18 +94,18 @@ class MachineKitRobotCompiler {
       || !Math.isFinite(maxAcceleration) || maxAcceleration <= 0) {
       throw "Machine axes need an assembly and positive job ceilings";
     }
-    var model = physicalAssemblyModel(assembly);
-    var ids = [for (axis in specs) axis.id];
-    var order = [for (joint in model.joints) joint.id];
+    final model = physicalAssemblyModel(assembly);
+    final ids = [for (axis in specs) axis.id];
+    final order = [for (joint in model.joints) joint.id];
     model.joints.sort((a, b) -> {
       var first = ids.indexOf(a.id), second = ids.indexOf(b.id);
       if (first < 0) first = ids.length + order.indexOf(a.id);
       if (second < 0) second = ids.length + order.indexOf(b.id);
       return first - second;
     });
-    var axes:Array<MotionAxisBlueprint> = [];
+    final axes:Array<MotionAxisBlueprint> = [];
     for (axis in specs) {
-      var joints = [axis.id];
+      final joints = [axis.id];
       for (_ in 0...model.joints.length) {
         for (coupling in model.couplings) {
           var inputs = 0;
@@ -118,10 +118,10 @@ class MachineKitRobotCompiler {
           }
         }
       }
-      var limits = model.coupledLimits(axis.id);
-      var lower = axis.lower * MILLIMETRES_TO_METRES;
-      var upper = axis.upper * MILLIMETRES_TO_METRES;
-      axes.push(new MotionAxisBlueprint(axis.id,
+      final limits = model.coupledLimits(axis.id);
+      final lower = axis.lower * MILLIMETRES_TO_METRES;
+      final upper = axis.upper * MILLIMETRES_TO_METRES;
+      axes.push(MotionAxisBlueprint(axis.id,
         joints,
         lower,
         upper,
@@ -129,10 +129,11 @@ class MachineKitRobotCompiler {
         Math.min(maxAcceleration, limits.requireAcceleration()),
         HomingDatum.forAxis(model, axis.id, lower, upper)));
     }
-    var compiled = MotionSystemBlueprint.fromRobotModel(model, axes);
-    var mapped = [for (i in 0...compiled.axes.length) {
-      var axis = compiled.axes[i], initial = specs[i].initial * MILLIMETRES_TO_METRES;
-      new MotionAxisBlueprint(axis.id,
+    final compiled = MotionSystemBlueprint.fromRobotModel(model, axes);
+    final mapped = [for (i in 0...compiled.axes.length) {
+      final axis = compiled.axes[i];
+      final initial = specs[i].initial * MILLIMETRES_TO_METRES;
+      MotionAxisBlueprint(axis.id,
         axis.jointIds,
         axis.lowerLimit,
         axis.upperLimit,
@@ -142,12 +143,13 @@ class MachineKitRobotCompiler {
         axis.jointScales,
         [for (slot in 0...axis.jointIds.length) axis.jointOffsets[slot] - axis.jointScales[slot] * initial]);
     }];
-    return new MotionSystemBlueprint(model, compiled.runtime, mapped, compiled.fixedTimestepSeconds);
+    return MotionSystemBlueprint(model, compiled.runtime, mapped, compiled.fixedTimestepSeconds);
   }
 
   /** Put a switch-referenced stepper home inside the soft limit by its stated uncertainty. */
   static function homingDatum(model:RobotModel, axisId:String, lower:Float, upper:Float):Float {
-    var home = lower, jointIndex = -1;
+    final home = lower;
+    var jointIndex = -1;
     for (index in 0...model.joints.length) {
       if (model.joints[index].id == axisId) jointIndex = index;
     }
@@ -162,8 +164,8 @@ class MachineKitRobotCompiler {
     }
     var resolution = 0.0;
     for (actuator in model.actuators) {
-      var mapping = robotkit.device.DeviceTransmission.of(model, actuator);
-      var microsteps = actuator.microsteps;
+      final mapping = robotkit.device.DeviceTransmission.of(model, actuator);
+      final microsteps = actuator.microsteps;
       if (!mapping.singleLeader || mapping.jointIndex != jointIndex
         || microsteps == null || microsteps <= 0 || actuator.fullStepsPerRevolution <= 0.0) {
         continue;
@@ -172,7 +174,7 @@ class MachineKitRobotCompiler {
         2 * Math.PI / (actuator.fullStepsPerRevolution * microsteps * Math.abs(mapping.ratio)));
     }
     if (repeatability == 0.0 && resolution == 0.0) return home;
-    var inset = repeatability + resolution;
+    final inset = repeatability + resolution;
     if (!Math.isFinite(inset) || inset <= 0.0
       || inset >= upper - lower) {
       throw 'Gantry axis "$axisId" has no room for its switch and drive home uncertainty';
@@ -182,17 +184,17 @@ class MachineKitRobotCompiler {
 
   /** Physical mass/inertia and saved actuator metadata enter one bridge invocation. */
   static function physicalAssemblyModel(assembly:MachineAssembly):RobotModel {
-    var mechanical = new AssemblyModel();
+    final mechanical = AssemblyModel();
     assembly.addTo(mechanical, "");
-    var definition = mechanical.definition("machinekit-machine");
+    final definition = mechanical.definition("machinekit-machine");
     machinekit.assembly.AssemblyPreview.preserveOwnership(definition, assembly.definition());
-    var components = assembly.components();
-    var parts:Array<materia.assembly.AssemblyPhysical.AssemblyPhysicalPart> = [];
+    final components = assembly.components();
+    final parts:Array<materia.assembly.AssemblyPhysical.AssemblyPhysicalPart> = [];
     for (entry in definition.definitions) {
-      var occurrence = [for (candidate in definition.occurrences) if (candidate.definition == entry.id) candidate][0];
-      var component = [for (candidate in components) if (candidate.id == occurrence.id) candidate.component][0];
-      var mass = component.massProperties();
-      var inertia = mass.inertia;
+      final occurrence = [for (candidate in definition.occurrences) if (candidate.definition == entry.id) candidate][0];
+      final component = [for (candidate in components) if (candidate.id == occurrence.id) candidate.component][0];
+      final mass = component.massProperties();
+      final inertia = mass.inertia;
       if (inertia == null) throw 'Machine member "${occurrence.id}" needs inertia';
       parts.push({
         id: entry.id,
@@ -233,8 +235,8 @@ class MachineKitRobotCompiler {
       throw "Assembly axis limits must be finite and positive";
     }
     var axes:Array<MotionAxisBlueprint> = [];
-    var ratios:Array<Float> = [];
-    var used = new Map<String, Bool>();
+    final ratios:Array<Float> = [];
+    final used = Map<String, Bool>();
     // Validate the entire mapping before changing the supplied model.
     for (binding in bindings) {
       if (binding == null) throw "Assembly axis binding is required";
@@ -242,7 +244,8 @@ class MachineKitRobotCompiler {
       requireAxis(binding.axis, binding.id);
       if (used.exists(binding.id)) throw 'Duplicate assembly axis "${binding.id}"';
       used.set(binding.id, true);
-      var shaft:Null<Joint> = null, travel:Null<Joint> = null;
+      var shaft:Null<Joint> = null;
+      var travel:Null<Joint> = null;
       for (joint in model.joints) {
         if (joint.id == binding.shaftJointId) shaft = joint;
         if (joint.id == binding.travelJointId) travel = joint;
@@ -252,7 +255,7 @@ class MachineKitRobotCompiler {
         != binding.motorLinkId) {
         throw 'Assembly axis "${binding.id}" has no matching motor shaft and carriage joints';
       }
-      var expected = assemblyScrewRatio(binding.axis);
+      final expected = assemblyScrewRatio(binding.axis);
       var matched = false;
       for (coupling in model.couplings) {
         if (coupling.leader == travel.id
@@ -269,7 +272,7 @@ class MachineKitRobotCompiler {
           case _:
         }
       }
-      axes.push(new MotionAxisBlueprint(binding.id,
+      axes.push(MotionAxisBlueprint(binding.id,
         [travel.id, shaft.id],
         0.0,
         binding.axis.stroke * MILLIMETRES_TO_METRES,
@@ -277,29 +280,29 @@ class MachineKitRobotCompiler {
         maxAcceleration));
     }
     for (index in 0...bindings.length) {
-      var binding = bindings[index];
-      var shaftId = binding.shaftJointId;
+      final binding = bindings[index];
+      final shaftId = binding.shaftJointId;
       // This convenience compiler states a 24 V, rated-current drive. The motor part owns its curve.
-      var source = binding.axis.motor.actuator('${binding.id}.motor.${binding.axis.motor.designation}',
+      final source = binding.axis.motor.actuator('${binding.id}.motor.${binding.axis.motor.designation}',
         shaftId,
         24,
         0.5);
-      var motor = new Actuator(source.id,
+      final motor = Actuator(source.id,
         source.maxEffort,
         source.maxRate,
         Transmission.SimpleTransmission(shaftId, 1.0, 0.0));
-      var steps = source.fullStepsPerRevolution,
-        inertia = source.rotorInertia,
-        holding = source.holdingTorque,
-        curve = source.torqueSpeed;
+      final steps = source.fullStepsPerRevolution;
+      final inertia = source.rotorInertia;
+      final holding = source.holdingTorque;
+      final curve = source.torqueSpeed;
       if (steps == null || inertia == null
         || holding == null || curve == null) {
         throw "Axis motor must supply stepper ratings and a torque-speed curve";
       }
-      motor.drive = new StepperDrive(steps, inertia, holding, TorqueSpeedCurve.unflatten(curve));
-      var assumptions = source.assumed;
+      motor.drive = StepperDrive(steps, inertia, holding, TorqueSpeedCurve.unflatten(curve));
+      final assumptions = source.assumed;
       if (assumptions != null) motor.assumed = [for (label in assumptions) label];
-      var sourceAssumptions = source.assumptions;
+      final sourceAssumptions = source.assumptions;
       if (sourceAssumptions != null) {
         motor.assumptions = [for (value in sourceAssumptions) {
           quantity: value.quantity, label: value.label
@@ -309,7 +312,7 @@ class MachineKitRobotCompiler {
       robotkit.model.EngineeringAssumptions.add(motor.assumptions, "speed limit", "convenience compiler 24 V drive");
       motor.assumed.push("convenience compiler 24 V drive");
       motor.microsteps = 16;
-      var driver = machinekit.motion.MotorDriver.catalog().get("GENERIC-DM542");
+      final driver = machinekit.motion.MotorDriver.catalog().get("GENERIC-DM542");
       if (driver == null) throw "Motor driver GENERIC-DM542 is missing from catalog";
       motor.maxStepRate = driver.maximumStepRate;
       motor.assumed.push("motor driver ratings");
@@ -320,10 +323,10 @@ class MachineKitRobotCompiler {
     }
     model.materializeLimits();
     axes = [for (binding in bindings) {
-      var limits = [for (joint in model.joints) if (joint.id == binding.travelJointId) joint.limits][0];
-      var velocityLimit = limits.velocity;
-      var accelLimit = limits.maxAcceleration;
-      new MotionAxisBlueprint(binding.id,
+      final limits = [for (joint in model.joints) if (joint.id == binding.travelJointId) joint.limits][0];
+      final velocityLimit = limits.velocity;
+      final accelLimit = limits.maxAcceleration;
+      MotionAxisBlueprint(binding.id,
         [binding.travelJointId, binding.shaftJointId],
         0.0,
         binding.axis.stroke * MILLIMETRES_TO_METRES,
@@ -344,7 +347,7 @@ class MachineKitRobotCompiler {
       maxAcceleration:Float = DEFAULT_MAX_ACCELERATION):MotionSystemBlueprint {
     requireAxis(axis, axisId);
     requireId(axisId);
-    var assembly = new MachineAssembly();
+    final assembly = MachineAssembly();
     assembly.include(axisId, axis);
     return compilePhysicalAxes(assembly, [axisId], [axis], maxVelocity, maxAcceleration);
   }
@@ -366,14 +369,14 @@ class MachineKitRobotCompiler {
       maxAcceleration:Float):MotionSystemBlueprint {
     // LinearAxis's grounded preview parts belong to its motor body when it is a moving stage.
     for (index in 0...ids.length) {
-      var id = ids[index];
-      var flat = axes[index].definition();
-      var motorPose = [for (entry in flat.occurrences) if (entry.id == "motor") entry.initialPose][0];
-      var children = [for (joint in flat.joints) if (joint.role
+      final id = ids[index];
+      final flat = axes[index].definition();
+      final motorPose = [for (entry in flat.occurrences) if (entry.id == "motor") entry.initialPose][0];
+      final children = [for (joint in flat.joints) if (joint.role
         == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) joint.child];
       for (entry in flat.occurrences) {
         if (entry.id != "motor" && !children.contains(entry.id)) {
-          var connector = "root/" + entry.id;
+          final connector = "root/" + entry.id;
           assembly.addMemberConnector(id + "/motor",
             connector,
             AssemblyFrames.compose(AssemblyFrames.inverse(motorPose), entry.initialPose));
@@ -387,16 +390,16 @@ class MachineKitRobotCompiler {
         }
       }
     }
-    var mechanical = new AssemblyModel();
+    final mechanical = AssemblyModel();
     assembly.addTo(mechanical, "");
-    var definition = mechanical.definition("machinekit-axes");
-    var parts:Array<materia.assembly.AssemblyPhysical.AssemblyPhysicalPart> = [];
-    var components = assembly.components();
+    final definition = mechanical.definition("machinekit-axes");
+    final parts:Array<materia.assembly.AssemblyPhysical.AssemblyPhysicalPart> = [];
+    final components = assembly.components();
     for (entry in definition.definitions) {
-      var occurrence = [for (candidate in definition.occurrences) if (candidate.definition == entry.id) candidate][0];
-      var component = [for (candidate in components) if (candidate.id == occurrence.id) candidate.component][0];
-      var mass = component.massProperties();
-      var inertia = mass.inertia;
+      final occurrence = [for (candidate in definition.occurrences) if (candidate.definition == entry.id) candidate][0];
+      final component = [for (candidate in components) if (candidate.id == occurrence.id) candidate.component][0];
+      final mass = component.massProperties();
+      final inertia = mass.inertia;
       if (inertia == null) throw 'Axis member "${occurrence.id}" needs inertia';
       // Express known kg and kg mm² as unit-density mm³ and mm⁵ for the bridge.
       parts.push({
@@ -418,7 +421,7 @@ class MachineKitRobotCompiler {
         ]
       });
     }
-    var physical = AssemblySimulationBridge.toRobotModel(definition,
+    final physical = AssemblySimulationBridge.toRobotModel(definition,
       {metresPerUnit: MILLIMETRES_TO_METRES, parts: parts});
     // Put logical travels first for deterministic XYZ indexing; retain every physical motor joint.
     physical.model.joints.sort((a,
@@ -428,10 +431,10 @@ class MachineKitRobotCompiler {
         if (b.type != JointType.Prismatic) second += ids.length;
         return first == second ? std.Comparison.compare(a.id, b.id) : first - second;
       });
-    var bindings:Array<AssemblyAxisBinding> = [];
+    final bindings:Array<AssemblyAxisBinding> = [];
     for (index in 0...ids.length) {
-      var id = ids[index];
-      var motor = physical.partLinks.get(id + "/motor");
+      final id = ids[index];
+      final motor = physical.partLinks.get(id + "/motor");
       if (motor == null) throw 'Axis "$id" has no motor body';
       bindings.push({
         id: id,
@@ -446,7 +449,7 @@ class MachineKitRobotCompiler {
 
   /** Read the axis's resolved coupling, then convert its mm leader to SI. */
   static function assemblyScrewRatio(axis:LinearAxis):Float {
-    var couplings = axis.definition().couplings;
+    final couplings = axis.definition().couplings;
     if (couplings != null) {
       for (coupling in couplings) {
         if (coupling.id

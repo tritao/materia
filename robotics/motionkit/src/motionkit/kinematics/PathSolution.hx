@@ -8,11 +8,9 @@ package motionkit.kinematics;
  * such curve.
  */
 class PathSolution {
-  public final configurations:Array<Null<Array<Float>>>;
   public final redundancyRates:Null<Array<Array<Float>>>;
 
-  public function new(configurations:Array<Null<Array<Float>>>, ?redundancyRates:Array<Array<Float>>) {
-    this.configurations = configurations;
+  public function new(public final configurations:Array<Null<Array<Float>>>, ?redundancyRates:Array<Array<Float>>) {
     this.redundancyRates = redundancyRates;
   }
 }

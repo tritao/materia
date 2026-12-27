@@ -26,10 +26,6 @@ import toolpathkit.path.ToolpathProgram;
  * step through the hooks.
  */
 class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
-  final session:SimSession;
-  final robot:AssemblyRobot;
-  final source:String;
-  final loop:Bool;
   /** Compiles the program from the machine's position into `program` and `sourceMap`, and returns the compiled toolpath. */
   var compileFrom:(Vec3) -> ToolpathProgram;
   /** Machine coordinates from the axis joints' positions, and those joints' indices on the robot. */
@@ -84,7 +80,8 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   /** Speed of every move, as a fraction of the program's. */
   public private(set) var speedOverride:Float = 1.0;
 
-  function new(robot:AssemblyRobot, session:SimSession, source:String, loop:Bool, check:Null<PlanCheckOptions>,
+  function new(final robot:AssemblyRobot, final session:SimSession, final source:String, final loop:Bool,
+      check:Null<PlanCheckOptions>,
       setup:{
         solver:KinematicsSolver,
         axisJoints:Array<Int>,
@@ -96,11 +93,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
         slip:StepperSlip,
         encoders:EncoderMonitor
       }) {
-    this.robot = robot;
-    this.session = session;
-    this.source = source;
-    this.loop = loop;
-    checkOptions = check?.copy() ?? new PlanCheckOptions();
+    checkOptions = check?.copy() ?? PlanCheckOptions();
     solver = setup.solver;
     axisJoints = setup.axisJoints;
     for (_ in axisJoints) axisTrackingPeak.push(0.0);
@@ -167,9 +160,9 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
 
   /** Compiles the program from where the robot stands. */
   function compileFromRobot():Void {
-    var positions = robot.robot.snapshot().positions;
-    var pose = solver.forward([for (index in axisJoints) positions.get(index)]);
-    compileFrom(new Vec3(pose.x, pose.y, pose.z));
+    final positions = robot.robot.snapshot().positions;
+    final pose = solver.forward([for (index in axisJoints) positions.get(index)]);
+    compileFrom(Vec3(pose.x, pose.y, pose.z));
   }
 
   /**
@@ -181,23 +174,24 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   function machinePositionAtMotionEnd():Vec3 {
     var joints = motion.commandedPositions();
     if (joints == null) {
-      var actual = robot.robot.snapshot().positions;
+      final actual = robot.robot.snapshot().positions;
       joints = [for (index in axisJoints) actual.get(index)];
     }
-    var pose = solver.forward(joints);
-    return new Vec3(pose.x, pose.y, pose.z);
+    final pose = solver.forward(joints);
+    return Vec3(pose.x, pose.y, pose.z);
   }
 
   // ---- the machine ---------------------------------------------------------------------------------------------------
 
   public function feed():Void {
     if (failure != null || waiting()) return;
-    var homeView = homing;
+    final homeView = homing;
     if (!homingComplete && homeView != null) {
       try {
         if (!homingStarted) {
           // feed runs before physics; wait for the first actual switch observations.
-          var seen = robot.robot.snapshot(), available = new Map<String, Bool>();
+          final seen = robot.robot.snapshot();
+          final available = Map<String, Bool>();
           for (frame in seen.sensors.toArray()) available.set(frame.sensorId, true);
           for (contact in robot.blueprint.switches) {
             if (contact.role == "home" && !available.exists(contact.id)) return;
@@ -222,7 +216,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
     if (!prepare()) return;
     var clock = std.time.Clock.unixTime();
     beforeStep();
-    var passFinished = started && motion.completed && !passCounted;
+    final passFinished = started && motion.completed && !passCounted;
     exchangeSignals(passFinished);
     if (passFinished) {
       passes++;
@@ -241,22 +235,22 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
     }
     motion.update(session.fixedTimestep());
     if (encoders.readings.length > 0) {
-      var seen = robot.runtime.physicalTrackingObservation();
+      final seen = robot.runtime.physicalTrackingObservation();
       encoders.observe(seen.positions, seen.setpointPositions, session.simulationTime());
       for (axis in 0...axisJoints.length) {
-        var joint = axisJoints[axis];
+        final joint = axisJoints[axis];
         axisTrackingPeak[axis] = Math.max(axisTrackingPeak[axis],
           Math.abs(seen.positions[joint] - seen.setpointPositions[joint]));
       }
     }
-    var spent = std.time.Clock.unixTime() - clock;
+    final spent = std.time.Clock.unixTime() - clock;
     motionSeconds += spent;
     slowestUpdate = Math.max(slowestUpdate, spent);
-    var motionFailure = motion.failure;
+    final motionFailure = motion.failure;
     if (motionFailure != null && !stoppedOnPurpose()) fail(failureReason(motionFailure));
-    var progress = motion.progress();
-    var at = originalAt(progress.op, progress.pathDistance);
-    var provenance = at.op < 0 ? null : sourceMap.provenanceAt(at.op, at.distance);
+    final progress = motion.progress();
+    final at = originalAt(progress.op, progress.pathDistance);
+    final provenance = at.op < 0 ? null : sourceMap.provenanceAt(at.op, at.distance);
     currentLine = provenance?.line ?? 0;
     afterStep(at, provenance, passFinished);
   }
@@ -268,7 +262,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   public function describe(diagnostic:motionkit.trajectory.PlanDiagnostic):String {
     var line = 0;
     if (diagnostic.opIndex >= 0 && sourceMap != null) {
-      var found = sourceMap.provenanceAt(diagnostic.opIndex, Math.max(0.0, diagnostic.pathDistance));
+      final found = sourceMap.provenanceAt(diagnostic.opIndex, Math.max(0.0, diagnostic.pathDistance));
       if (found != null) line = found.line;
     }
     return diagnostic.describe(line);
@@ -287,7 +281,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   public function firstMoveFrom(line:Int):Int {
     var first = 0;
     for (entry in sourceMap.entries) {
-      var at = entry.provenance.line;
+      final at = entry.provenance.line;
       if (at >= line && entry.endDistance > entry.startDistance && (first == 0 || at < first)) first = at;
     }
     return first;
@@ -335,7 +329,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   public function dispose(?releases:Array<() -> Void>):Void {}
 
   public function beforeReset():Void {
-    var homeView = homing;
+    final homeView = homing;
     if (homeView != null && homeView.isMoving()) homeView.abort();
   }
 

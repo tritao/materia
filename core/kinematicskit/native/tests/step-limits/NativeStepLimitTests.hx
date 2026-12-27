@@ -16,35 +16,36 @@ class NativeStepLimitTests {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var builder = new KinematicModelBuilder();
-    var base = builder.addBody("base"), tip = builder.addBody("tip");
+    final builder = KinematicModelBuilder();
+    final base = builder.addBody("base");
+    final tip = builder.addBody("tip");
     builder.addJoint("slide",
       JointKind.Prismatic,
       base,
       tip,
       Transform3.identity(),
       Transform3.identity(),
-      new Vec3(0, 0, 1));
-    var model = builder.build();
-    var task = new FrameVelocityTask(model, tip);
-    var problem = new KinematicProblem(model).setLimits(0, -0.1, 0.1).add(task);
-    var qp = new NativeQpStep(1);
+      Vec3(0, 0, 1));
+    final model = builder.build();
+    final task = FrameVelocityTask(model, tip);
+    final problem = KinematicProblem(model).setLimits(0, -0.1, 0.1).add(task);
+    final qp = NativeQpStep(1);
     for (ramped in [false, true]) {
       for (mode in 0...4) {
-        var limits = new StepLimits {ramped, velocity = [0.1], previousVelocity = [0.0]};
+        final limits = StepLimits {ramped, velocity = [0.1], previousVelocity = [0.0]};
         if (mode > 0) limits.acceleration = [mode == 1 ? 0.0 : mode == 2 ? Math.POSITIVE_INFINITY : 1.0];
         task.setTwist([0.0, 0.0, -0.005, 0.0, 0.0, 0.0], 0.01);
-        var step = DifferentialIk.step(problem, new KinematicState(model, [0.0]), 0.01, qp, limits);
+        var step = DifferentialIk.step(problem, KinematicState(model, [0.0]), 0.01, qp, limits);
         check(!step.fallback && step.status == 0,
           "Native QP solves with absent, zero, infinite or finite acceleration");
         check(Math.isFinite(step.velocity[0]) && Math.abs(step.velocity[0] + 0.005) < 5e-8,
           "Missing acceleration retains a finite accurate differential-IK velocity");
         task.setTwist([0.0, 0.0, 0.1, 0.0, 0.0, 0.0], 0.01);
-        step = DifferentialIk.step(problem, new KinematicState(model, [0.0999]), 0.01, qp, limits);
-        var travel = step.velocity[0] * (ramped ? 0.005 : 0.01);
+        step = DifferentialIk.step(problem, KinematicState(model, [0.0999]), 0.01, qp, limits);
+        final travel = step.velocity[0] * (ramped ? 0.005 : 0.01);
         check(Math.isFinite(travel) && travel >= 0 && 0.0999 + travel <= 0.10000000001,
           "Native steps retain the position stop with unlimited acceleration");
-        step = DifferentialIk.step(problem, new KinematicState(model, [0.0999]), 0.01, qp, limits, 1.0, 1e-3, null, 0);
+        step = DifferentialIk.step(problem, KinematicState(model, [0.0999]), 0.01, qp, limits, 1.0, 1e-3, null, 0);
         check(step.fallback
           && Math.isFinite(step.velocity[0]) && 0.0999 + step.velocity[0] * (ramped ? 0.005 : 0.01) <= 0.10000000001,
           "A failed QP returns a finite damped step within the same travel bounds");

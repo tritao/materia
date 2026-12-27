@@ -512,9 +512,9 @@ class HzMotionData {
     "KK86 adapter pilot recess depth is not explicitly identified; generated recess is visual-only and compatibility remains unqualified"
   ];
   public static function legacyParts():Array<HzMotionSpec> {
-    var rows = parts();
+    final rows = parts();
     for (i in 0...rows.length) {
-      var p = rows[i];
+      final p = rows[i];
       rows[i] = {
         model: p.model,
         kind: p.kind,

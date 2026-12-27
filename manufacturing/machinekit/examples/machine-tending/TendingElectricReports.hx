@@ -5,12 +5,12 @@ import std.json.JsonObject;
 /** Decodes the electric study's saved JSON reports into the records its later stages share. */
 class TendingElectricReports {
   public static function referenceFrame(text:String):TendingReferenceFrame {
-    var root = TendingRecordReader.parse(text, "DH reference frame");
+    final root = TendingRecordReader.parse(text, "DH reference frame");
     return {offset: root.numbers("offset"), flange: root.numbers("flange"), grasp: root.numbers("grasp")};
   }
 
   public static function provenance(root:TendingRecordReader):TendingProvenance {
-    var value = root.record("provenance");
+    final value = root.record("provenance");
     return {
       toolSha256: value.text("toolSha256"),
       fixtureSha256: value.text("fixtureSha256"),
@@ -44,9 +44,9 @@ class TendingElectricReports {
     return [for (row in root.records("results")) plannedRoute(row)];
 
   static function plannedRoute(row:TendingRecordReader):TendingPlannedRoute {
-    var transfer = row.record("transfer"),
-      withdrawal = row.optionalRecord("withdrawal"),
-      locating = row.optionalRecord("locating");
+    final transfer = row.record("transfer");
+    final withdrawal = row.optionalRecord("withdrawal");
+    final locating = row.optionalRecord("locating");
     return {
       station: row.text("station"),
       side: row.text("side"),
@@ -78,12 +78,12 @@ class TendingElectricReports {
   };
 
   static function runtimeProfile(row:TendingRecordReader):TendingRuntimeProfile {
-    var jaw = row.record("jaw"),
-      seating = row.optionalRecord("seating"),
-      locating = row.optionalRecord("locating"),
-      placing = row.optionalRecord("placing"),
-      registered = row.optionalRecord("registration"),
-      clamping = row.optionalRecord("clamping");
+    final jaw = row.record("jaw");
+    final seating = row.optionalRecord("seating");
+    final locating = row.optionalRecord("locating");
+    final placing = row.optionalRecord("placing");
+    final registered = row.optionalRecord("registration");
+    final clamping = row.optionalRecord("clamping");
     return {
       caseReference: row.text("caseReference"),
       incoming: routeEdges(row, "incoming"),
@@ -117,7 +117,7 @@ class TendingElectricReports {
 
   static function routeEdges(row:TendingRecordReader, name:String):Array<TendingRouteEdge>
     return [for (edge in row.records(name)) {
-      var policy = edge.optionalRecord("contactPolicy");
+      final policy = edge.optionalRecord("contactPolicy");
       {
         kind: edge.text("kind"),
         from: edge.numbers("from"),
@@ -130,9 +130,9 @@ class TendingElectricReports {
     }];
 
   static function guardLimits(row:TendingRecordReader):TendingGuardLimits {
-    var beforePickup = row.optionalRecord("beforePickup"),
-      beforeRelease = row.optionalRecord("beforeRelease"),
-      approach = row.record("approach");
+    final beforePickup = row.optionalRecord("beforePickup");
+    final beforeRelease = row.optionalRecord("beforeRelease");
+    final approach = row.record("approach");
     return {
       expectedContacts: row.texts("expectedContacts"),
       beforePickup: beforePickup == null ? null : registrationPolicy(beforePickup),
@@ -180,7 +180,7 @@ class TendingElectricReports {
   };
 
   static function registrationPolicy(row:TendingRecordReader):TendingRegistrationPolicy {
-    var extraction = row.optionalRecord("extraction");
+    final extraction = row.optionalRecord("extraction");
     return {
       maximumPointMotionMm: row.number("maximumPointMotionMm"),
       positionToleranceMm: row.number("positionToleranceMm"),
@@ -221,7 +221,7 @@ class TendingElectricReports {
 
   /** `object` with `changes` in place of its fields of those names; new names follow the existing ones. */
   public static function withFields(object:JsonObject, changes:Array<JsonField>):JsonObject {
-    var result:Array<JsonField> = [for (field in object) {
+    final result:Array<JsonField> = [for (field in object) {
       var kept = field;
       for (change in changes) {
         if (change.name == field.name) kept = change;

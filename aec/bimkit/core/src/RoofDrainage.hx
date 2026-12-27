@@ -56,7 +56,7 @@ struct RoofDrainage {
   static function areaPath(points:Array<ProfilePoint>, run:Run, centre:Float, rim:Float,
       first:Float, last:Float):RoofPrism {
     final path = [for (p in points) {u: centre + run.sign * p.u, z: rim + p.z}];
-    return new RoofPrism(run.horizontal, first, last, path);
+    return RoofPrism(run.horizontal, first, last, path);
   }
 
   function runs(s:RoofSpec, surface:RoofSurface, low:Float, ends:Array<RoofEnd>):Array<Run> {
@@ -65,10 +65,12 @@ struct RoofDrainage {
     final edges = surface.edges.filter(e -> e.kind == Perimeter);
     final fascia = s.trim?.fascia?.thickness ?? 0.0;
     for (edge in edges) {
-      final a = vertices[edge.a], b = vertices[edge.b];
+      final a = vertices[edge.a];
+      final b = vertices[edge.b];
       if (Math.abs(a.z - low) > 0.0001 || Math.abs(b.z - low) > 0.0001) continue;
       final horizontal = a.y == b.y;
-      final u = horizontal ? a.x : a.y, v = horizontal ? b.x : b.y;
+      final u = horizontal ? a.x : a.y;
+      final v = horizontal ? b.x : b.y;
       if (u == v) continue;
       final sign = (v > u ? 1 : -1) * (horizontal ? -1 : 1);
       final at = horizontal ? a.y : a.x;
@@ -78,7 +80,8 @@ struct RoofDrainage {
       // Independent, capped runs stop short at a re-entrant corner.
       function extension(other:Null<RoofEdge>, start:Bool):Float {
         if (other == null) return 0;
-        final p = vertices[other.a], q = vertices[other.b];
+        final p = vertices[other.a];
+        final q = vertices[other.b];
         final turn = (start ? -1 : 1) * ((b.x - a.x) * (q.y - p.y) - (b.y - a.y) * (q.x - p.x));
         return turn == 0 ? 0 : turn > 0 ? fascia : -fascia - width;
       }
@@ -116,7 +119,8 @@ struct RoofDrainage {
       inset exactly, and try the other end and jambs only in automatic mode. */
   function outlet(r:Run, level:Storey, levels:Array<Storey>, clearance:Float):Null<Float> {
     final margin = size / 2 + 25;
-    var start = r.first, end = r.last;
+    var start = r.first;
+    var end = r.last;
     final avoid:Array<{l:Float, h:Float}> = [];
     var found = false;
     for (l in levels) {
@@ -125,7 +129,8 @@ struct RoofDrainage {
           if (w.vertical == r.horizontal || w.neighbor != "") continue;
           final face = r.horizontal ? (r.sign > 0 ? w.top() : w.bottom()) : (r.sign > 0 ? w.right() : w.left());
           if (Math.abs(face - r.wall) > 1) continue;
-          final a = r.horizontal ? w.left() : w.bottom(), b = r.horizontal ? w.right() : w.top();
+          final a = r.horizontal ? w.left() : w.bottom();
+          final b = r.horizontal ? w.right() : w.top();
           if (b <= r.first || a >= r.last) continue;
           if (l.id == level.id) {
             start = found ? Math.min(start, a) : a;
@@ -142,7 +147,8 @@ struct RoofDrainage {
     }
     start = Math.max(start, r.first);
     end = Math.min(end, r.last);
-    final lo = Math.max(start + margin, r.first + clearance), hi = Math.min(end - margin, r.last - clearance);
+    final lo = Math.max(start + margin, r.first + clearance);
+    final hi = Math.min(end - margin, r.last - clearance);
     final candidates = [position == "end" ? end - inset : start + inset];
     if (position == "auto") {
       candidates.push(end - inset);
@@ -186,13 +192,17 @@ struct RoofDrainage {
   public function build(s:RoofSpec, surface:RoofSurface, low:Float, level:Storey, levels:Array<Storey>,
       ends:Array<RoofEnd>, ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage,
       exposure:Int = 0):Result<Array<RoofTrim>, String> {
-    final t = gutter.thickness, gauge = pipe.thickness;
+    final t = gutter.thickness;
+    final gauge = pipe.thickness;
     if (t <= 0 || width <= 2 * t || (!round && depth <= t)) return Err("Gutter dimensions must leave an open channel");
     if (position != "none" && (gauge <= 0 || size <= 2 * gauge || size >= width - 2 * t || inset < 0 || wallGap < 0))
       return Err("Downpipe must fit inside the gutter with a nonnegative inset and wall gap");
     final marks:Array<GutterRun> = [];
-    final channels:Array<RoofPrism> = [], pipes:Array<RoofPrism> = [];
-    final radius = width / 2, half = size / 2, bore = half - gauge;
+    final channels:Array<RoofPrism> = [];
+    final pipes:Array<RoofPrism> = [];
+    final radius = width / 2;
+    final half = size / 2;
+    final bore = half - gauge;
     final scupper = scupperEdge != "";
     final parapet = s.trim?.parapet;
     final selected:Array<bimkit.core.Parapet.ParapetEdge> = [];
@@ -217,7 +227,8 @@ struct RoofDrainage {
     // Only the lowest storey's footprint obstructs a surface flow path.
     final obstacles = flow == null ? [] : DrainageReview.footprint(levels, grade);
     function blocked(a:Vertex, b:Vertex):Bool {
-      final start = new Corner("", "", a.x, a.y), end = new Corner("", "", b.x, b.y);
+      final start = Corner("", "", a.x, a.y);
+      final end = Corner("", "", b.x, b.y);
       for (path in obstacles) {
         if (PolygonRoom.contains(path, a.x, a.y)) return true;
         var last = path[path.length - 1];
@@ -228,7 +239,8 @@ struct RoofDrainage {
       }
       return false;
     }
-    final outer = curve(0), inner = curve(t);
+    final outer = curve(0);
+    final inner = curve(t);
     final cap = outer.copy();
     if (!round) {
       cap.unshift({u: -radius, z: 0.0});
@@ -249,7 +261,8 @@ struct RoofDrainage {
         });
         if (edge == null) continue;
         edgeName = edge.name;
-        final a = run.horizontal ? edge.a.x : edge.a.y, b = run.horizontal ? edge.b.x : edge.b.y;
+        final a = run.horizontal ? edge.a.x : edge.a.y;
+        final b = run.horizontal ? edge.b.x : edge.b.y;
         run = {
           horizontal: run.horizontal,
           sign: run.sign,
@@ -283,7 +296,7 @@ struct RoofDrainage {
       channel(cap, run.first, run.first + t);
       channel(cap, run.last - t, run.last);
       if (position == "none") {
-        marks.push(new GutterRun(run.horizontal, centre, run.first, run.last, null));
+        marks.push(GutterRun(run.horizontal, centre, run.first, run.last, null));
         trough(run.first + t, run.last - t, -radius, radius);
         continue;
       }
@@ -299,12 +312,13 @@ struct RoofDrainage {
       final shift = Math.max(0, (centre - run.wall) * run.sign - half - wallGap);
       final bend = -Math.max(bottom + 60, s.finishedDepth() + (s.trim?.drop ?? 0) + half + 30);
       final across = centre - run.sign * shift;
-      final x = run.horizontal ? at : across, y = run.horizontal ? across : at;
+      final x = run.horizontal ? at : across;
+      final y = run.horizontal ? across : at;
       final sample = ground?.sample(x, y);
-      final base = new Vertex(x, y, (sample?.point?.z ?? grade - exposure) + 100.0);
+      final base = Vertex(x, y, (sample?.point?.z ?? grade - exposure) + 100.0);
       final route = sample == null || flow == null ? [] : flow.route(sample, blocked);
-      final discharge = new DownpipeEnd(base, sample != null, route);
-      marks.push(new GutterRun(run.horizontal, centre, run.first, run.last, at, edgeName, discharge));
+      final discharge = DownpipeEnd(base, sample != null, route);
+      marks.push(GutterRun(run.horizontal, centre, run.first, run.last, at, edgeName, discharge));
       final foot = base.z - rim;
       if (foot >= bend - shift) return Err("Downpipe has no clearance beneath the eave");
       function side(u:Float):Array<ProfilePoint> {
@@ -331,11 +345,11 @@ struct RoofDrainage {
       return Err("Scupper collector cannot fit this roof return");
     final result:Array<RoofTrim> = [];
     if (channels.length > 0) {
-      result.push(new RoofTrim(s.id + ":derived:gutter", scupper ? "Collector" : "Gutter",
-        gutter, new RoofPanels([]), 0, channels, marks));
+      result.push(RoofTrim(s.id + ":derived:gutter", scupper ? "Collector" : "Gutter",
+        gutter, RoofPanels([]), 0, channels, marks));
     }
     if (pipes.length > 0) {
-      result.push(new RoofTrim(s.id + ":derived:downpipe", "Downpipe", pipe, new RoofPanels([]), 0,
+      result.push(RoofTrim(s.id + ":derived:downpipe", "Downpipe", pipe, RoofPanels([]), 0,
         pipes));
     }
     return Ok(result);

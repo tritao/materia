@@ -10,7 +10,6 @@ interface PartFeatureInput {
 
 /** One unpublished operation. Only a successfully regenerated snapshot can be committed. */
 class PartFeatureDraft implements std.Observable {
-  public final input:PartFeatureInput;
   public var solid:Null<PartSolidDraft> {
     get return input as? PartSolidDraft;
   }
@@ -27,8 +26,7 @@ class PartFeatureDraft implements std.Observable {
   public private(set) var pending:Bool = false;
   @:unobservable var deadline:Float = 0;
 
-  public function new(input:PartFeatureInput, ?source:String) {
-    this.input = input;
+  public function new(public final input:PartFeatureInput, ?source:String) {
     validSource = source;
   }
 

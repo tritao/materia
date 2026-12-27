@@ -21,7 +21,7 @@ struct CableRun {
 
   public static function all(plan:Plan, panels:Array<ShopPanel>):Array<CableRun> {
     return [for (c in ElectricalLayout.cables(plan))
-      new CableRun(host(panels, c.device), c.system, c.device, c.from, c.length)];
+      CableRun(host(panels, c.device), c.system, c.device, c.from, c.length)];
   }
 
   static function host(panels:Array<ShopPanel>, device:ServicePoint):Null<ShopPanel> {

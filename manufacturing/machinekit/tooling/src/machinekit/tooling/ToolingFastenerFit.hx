@@ -23,16 +23,18 @@ class ToolingFastenerFit {
       || screw.thread.internal || !nut.thread.internal) {
       throw "Tooling screw/nut threads do not match";
     }
-    var relative = F.compose(F.inverse(screwPose), nutPose);
-    var axis = F.transformVector(relative, 0, 0, 1);
+    final relative = F.compose(F.inverse(screwPose), nutPose);
+    final axis = F.transformVector(relative, 0, 0, 1);
     // Numerical coincidence, not an allowance for eccentric or tilted threads.
     if (Math.abs(relative.x) > 1e-8 || Math.abs(relative.y) > 1e-8
       || Math.abs(axis.x) > 1e-10 || Math.abs(axis.y) > 1e-10) {
       throw "Tooling screw/nut axes are not coaxial";
     }
-    var end = relative.z + axis.z * nut.height;
-    var lower = Math.min(relative.z, end), upper = Math.max(relative.z, end);
-    var threadStart = -screw.length, threadEnd = threadStart + screw.threadLength;
+    final end = relative.z + axis.z * nut.height;
+    final lower = Math.min(relative.z, end);
+    final upper = Math.max(relative.z, end);
+    final threadStart = -screw.length;
+    final threadEnd = threadStart + screw.threadLength;
     return Math.max(0, Math.min(upper, threadEnd) - Math.max(lower, threadStart));
   }
 
@@ -45,7 +47,7 @@ class ToolingFastenerFit {
       nut:HexNut,
       nutPose:AssemblyFrame,
       id:String):Void {
-    var overlap = nutOverlap(screw, screwPose, nut, nutPose);
+    final overlap = nutOverlap(screw, screwPose, nut, nutPose);
     if (overlap + 1e-8 < nut.height) {
       throw "Tooling nut is not fully on screw thread: "
         + id + " (" + overlap + " of " + nut.height + " mm)";

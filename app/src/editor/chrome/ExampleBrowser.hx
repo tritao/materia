@@ -31,13 +31,13 @@ class ExampleBrowser implements Observable {
   }
 
   public static function families(entries:Array<ExampleEntry>):Array<ExampleFamily> {
-    var result:Array<ExampleFamily> = [];
-    var groups:Map<String, ExampleFamily> = new Map();
+    final result:Array<ExampleFamily> = [];
+    final groups:Map<String, ExampleFamily> = Map();
     for (entry in entries) {
-      var id = familyId(entry.id);
+      final id = familyId(entry.id);
       var group = groups.get(id);
       if (group == null) {
-        var entryCategory = entry.category;
+        final entryCategory = entry.category;
         if (entryCategory == null) throw 'Example "${entry.id}" needs a Start-page category';
         group = {id: id, title: familyTitle(id, entry.title), category: entryCategory, examples: []};
         groups.set(id, group);
@@ -49,11 +49,11 @@ class ExampleBrowser implements Observable {
   }
 
   public function filtered(entries:Array<ExampleEntry>):Array<ExampleFamily> {
-    var words = [for (word in query.trim().toLowerCase().split(" ")) if (word != "") word];
-    var result:Array<ExampleFamily> = [];
+    final words = [for (word in query.trim().toLowerCase().split(" ")) if (word != "") word];
+    final result:Array<ExampleFamily> = [];
     for (family in families(entries)) {
       if (category != "All" && family.category != category) continue;
-      var matching = [for (entry in family.examples) if (matches(family, entry, words)) entry];
+      final matching = [for (entry in family.examples) if (matches(family, entry, words)) entry];
       if (matching.length > 0) {
         result.push({
           id: family.id,
@@ -67,7 +67,7 @@ class ExampleBrowser implements Observable {
   }
 
   static function matches(family:ExampleFamily, entry:ExampleEntry, words:Array<String>):Bool {
-    var text = (family.title + " " + family.category
+    final text = (family.title + " " + family.category
       + " " + entry.title + " " + variantTitle(entry) + " " + entry.description.join(" ")).toLowerCase();
     for (word in words) {
       if (!text.contains(word)) return false;

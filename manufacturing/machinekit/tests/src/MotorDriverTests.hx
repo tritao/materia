@@ -18,18 +18,18 @@ class MotorDriverTests {
   public static function run():Void {
     for (name in MotorDriver.catalog().designations()) {
       // The eRob's integrated amplifier and Leadshine EL7 rows come from vendor data; every other row is an assumed generic driver class.
-      var metadata = MotorDriver.catalog().metadata(name);
-      var vendor = name == machinekit.motion.ErobActuatorData.INTEGRATED_AMPLIFIER
+      final metadata = MotorDriver.catalog().metadata(name);
+      final vendor = name == machinekit.motion.ErobActuatorData.INTEGRATED_AMPLIFIER
         || name.startsWith("LEADSHINE-");
-      var expected:Conformance = vendor ? NominalEnvelope : GenericApproximation;
+      final expected:Conformance = vendor ? NominalEnvelope : GenericApproximation;
       check(metadata.conformance == expected
         && (!name.startsWith("LEADSHINE-") || metadata.source == MotorDriver.LEADSHINE_EL7),
         '$name declares ${expected} catalogue provenance');
-      var driver = new MotorDriver(name, new machinekit.power.PhaseRmsCurrent(1.68), 1);
-      var driverType = driver.componentType();
+      final driver = MotorDriver(name, machinekit.power.PhaseRmsCurrent(1.68), 1);
+      final driverType = driver.componentType();
       if (driverType == null) throw 'Missing component type for $name';
-      var rebuilt = cast(driverType.create(driver.values()), MotorDriver);
-      var loop = rebuilt.rating.currentLoop;
+      final rebuilt = cast(driverType.create(driver.values()), MotorDriver);
+      final loop = rebuilt.rating.currentLoop;
       if (name == "GENERIC-LV-SERVO-AMP" || name == "GENERIC-400V-SERVO-AMP") {
         check(loop != null
           && loop.bandwidthHz == 1000.0 && loop.source.contains("engineering assumption, generic drive"),
@@ -44,59 +44,59 @@ class MotorDriverTests {
       check(rebuilt.bom.partNumber == driver.bom.partNumber && rebuilt.ports().length == 3,
         "Driver recipe must preserve its BOM and service ports");
     }
-    var stepper = new MotorDriver("GENERIC-TMC2209",
-      new machinekit.power.PhaseRmsCurrent(1.68),
+    final stepper = MotorDriver("GENERIC-TMC2209",
+      machinekit.power.PhaseRmsCurrent(1.68),
       16,
-      new machinekit.power.DcVoltage(24));
+      machinekit.power.DcVoltage(24));
     check(!stepper.port("power").required && stepper.port("step-dir") != null,
       "An explicit driver voltage permits an unmodelled supply");
-    var wired = new MotorDriver("GENERIC-DM542", new machinekit.power.PhaseRmsCurrent(2.8), 32);
+    final wired = MotorDriver("GENERIC-DM542", machinekit.power.PhaseRmsCurrent(2.8), 32);
     check(wired.port("power").required && wired.statedVoltage == null,
       "A driver without a stated voltage requires a wired supply");
-    var wiredType = wired.componentType();
+    final wiredType = wired.componentType();
     if (wiredType == null) throw "Missing component type for wired driver";
-    var rebuilt = cast(wiredType.create(wired.values()), MotorDriver);
+    final rebuilt = cast(wiredType.create(wired.values()), MotorDriver);
     check(rebuilt.statedVoltage == null && rebuilt.port("power").required && rebuilt.microsteps == 32,
       "A wired driver remains wired after recipe rebuild");
-    check(new MotorDriver("GENERIC-SERVO-AMP",
-      new machinekit.power.PhaseRmsCurrent(5),
+    check(MotorDriver("GENERIC-SERVO-AMP",
+      machinekit.power.PhaseRmsCurrent(5),
       1,
-      new machinekit.power.DcVoltage(24)).port("bus") != null,
+      machinekit.power.DcVoltage(24)).port("bus") != null,
       "A servo amplifier takes bus commands");
-    rejects(() -> new MotorDriver("GENERIC-TMC2209",
-      new machinekit.power.PhaseRmsCurrent(2.1),
+    rejects(() -> MotorDriver("GENERIC-TMC2209",
+      machinekit.power.PhaseRmsCurrent(2.1),
       16,
-      new machinekit.power.DcVoltage(24)),
+      machinekit.power.DcVoltage(24)),
       "Reject excessive driver current");
-    rejects(() -> new MotorDriver("GENERIC-DM542",
-      new machinekit.power.PhaseRmsCurrent(0),
+    rejects(() -> MotorDriver("GENERIC-DM542",
+      machinekit.power.PhaseRmsCurrent(0),
       16,
-      new machinekit.power.DcVoltage(24)),
+      machinekit.power.DcVoltage(24)),
       "Reject zero driver current");
-    rejects(() -> new MotorDriver("GENERIC-TMC2209",
-      new machinekit.power.PhaseRmsCurrent(1),
+    rejects(() -> MotorDriver("GENERIC-TMC2209",
+      machinekit.power.PhaseRmsCurrent(1),
       3,
-      new machinekit.power.DcVoltage(24)),
+      machinekit.power.DcVoltage(24)),
       "Reject unsupported microsteps");
-    rejects(() -> new MotorDriver("GENERIC-DM542",
-      new machinekit.power.PhaseRmsCurrent(1),
+    rejects(() -> MotorDriver("GENERIC-DM542",
+      machinekit.power.PhaseRmsCurrent(1),
       256,
-      new machinekit.power.DcVoltage(24)),
+      machinekit.power.DcVoltage(24)),
       "Reject microsteps above the driver rating");
-    rejects(() -> new MotorDriver("GENERIC-SERVO-AMP",
-      new machinekit.power.PhaseRmsCurrent(1),
+    rejects(() -> MotorDriver("GENERIC-SERVO-AMP",
+      machinekit.power.PhaseRmsCurrent(1),
       16,
-      new machinekit.power.DcVoltage(24)),
+      machinekit.power.DcVoltage(24)),
       "Reject microsteps on a servo driver");
-    rejects(() -> new MotorDriver("GENERIC-TMC2209",
-      new machinekit.power.PhaseRmsCurrent(1),
+    rejects(() -> MotorDriver("GENERIC-TMC2209",
+      machinekit.power.PhaseRmsCurrent(1),
       16,
-      new machinekit.power.DcVoltage(48)),
+      machinekit.power.DcVoltage(48)),
       "Reject excessive supply voltage");
-    rejects(() -> new MotorDriver("GENERIC-DM542",
-      new machinekit.power.PhaseRmsCurrent(1),
+    rejects(() -> MotorDriver("GENERIC-DM542",
+      machinekit.power.PhaseRmsCurrent(1),
       16,
-      new machinekit.power.DcVoltage(12)),
+      machinekit.power.DcVoltage(12)),
       "Reject insufficient supply voltage");
   }
 }

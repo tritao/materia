@@ -21,11 +21,11 @@ class FastenerTightening {
     "https://optimas.com/technical-resources/pre-load-and-tightening-torques-of-metric-thread-steel-fasteners/";
   public static inline final STAINLESS_SOURCE =
     "https://international.optimas.com/technical-resources/stainless-steel-fasteners-pre-load-and-tightening-torques/";
-  static final table = new machinekit.cache.Once<Catalog<TighteningTableRow>>();
+  static final table = machinekit.cache.Once<Catalog<TighteningTableRow>>();
 
   public static function catalog():Catalog<TighteningTableRow> {
     return table.get(() -> {
-      var rows:Array<TighteningTableRow> = [];
+      final rows:Array<TighteningTableRow> = [];
       // Optimas coarse table, mu=0.125. M3..M5 torque columns are Ncm; M6 and above are Nm.
       steel(rows, "M3", 2320, 3270, 3920, 1.28, 1.80, 2.15);
       steel(rows, "M4", 4020, 5660, 6790, 2.90, 4.10, 4.95);
@@ -48,7 +48,7 @@ class FastenerTightening {
       stainless(rows, "M14", 40000, 79);
       stainless(rows, "M16", 55000, 121);
       stainless(rows, "M20", 88600, 224);
-      return new Catalog("fastener tightening",
+      return Catalog("fastener tightening",
         key,
         rows,
         row -> ({
@@ -66,12 +66,12 @@ class FastenerTightening {
 
   public static function forThread(thread:ThreadSpec, propertyClass:PropertyClass):TighteningTableRow {
     // The size row is admissible only for the exact catalog coarse pitch.
-    var sizes = SocketHeadCapScrew.catalog();
+    final sizes = SocketHeadCapScrew.catalog();
     if (thread.profile != Metric || thread.starts != 1 || thread.hand != RightHand
       || !sizes.exists(thread.designation)) {
       throw 'No published tightening row for ${thread.designation}';
     }
-    var size = sizes.get(thread.designation);
+    final size = sizes.get(thread.designation);
     if (size.diameter != thread.majorDiameter || size.pitch
       != thread.pitch) {
       throw 'No published tightening row for ${thread.designation} at pitch ${thread.pitch}';

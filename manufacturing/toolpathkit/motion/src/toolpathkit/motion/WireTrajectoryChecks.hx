@@ -34,7 +34,7 @@ class WireTrajectoryChecks {
       maxCells:Int = 100000):WireMechanicalReport {
     if (binding == null || power == null || power.length != 4 || maxDepth < 0 || maxDepth > 40 || maxCells < 1)
       throw "Wire polynomial certificate needs four rows and positive bounded budgets";
-    var rows:Array<Array<Float>> = [];
+    final rows:Array<Array<Float>> = [];
     for (row in power) {
       if (row == null || row.length < 1 || row.length > 6)
         throw "Wire certificate supports polynomials through degree five";
@@ -43,11 +43,13 @@ class WireTrajectoryChecks {
       }
       rows.push([for (i in 0...6) i < row.length ? row[i] : 0.0]);
     }
-    var wires = installedWires(binding), cells = 0;
-    var boundLower = binding.lower, boundUpper = binding.upper;
-    var stack = [{control: JointPathPolynomial.bernstein(rows), depth: 0, from: 0.0, to: 1.0}];
+    final wires = installedWires(binding);
+    var cells = 0;
+    final boundLower = binding.lower;
+    final boundUpper = binding.upper;
+    final stack = [{control: JointPathPolynomial.bernstein(rows), depth: 0, from: 0.0, to: 1.0}];
     while (stack.length > 0) {
-      var cell = stack.pop();
+      final cell = stack.pop();
       if (cell == null) break;
       cells++;
       if (cells > maxCells) {
@@ -60,7 +62,8 @@ class WireTrajectoryChecks {
           }
         };
       }
-      var control = cell.control, scale = 1.0;
+      final control = cell.control;
+      var scale = 1.0;
       for (row in control) {
         for (value in row) {
           if (!Math.isFinite(value)) {
@@ -76,9 +79,12 @@ class WireTrajectoryChecks {
           scale = Math.max(scale, Math.abs(value));
         }
       }
-      var roundoff = 256 * EPS * scale, reason:Null<String> = null, code = "WIRE_TRAVEL";
+      final roundoff = 256 * EPS * scale;
+      var reason:Null<String> = null;
+      var code = "WIRE_TRAVEL";
       for (end in [0, 5]) {
-        var q = [for (row in control) row[end]], fraction = end == 0 ? cell.from : cell.to;
+        final q = [for (row in control) row[end]];
+        final fraction = end == 0 ? cell.from : cell.to;
         if (boundLower != null && boundUpper != null) {
           for (i in 0...4) {
             if (q[i] < boundLower[i] - roundoff || q[i] > boundUpper[i] + roundoff) {
@@ -94,7 +100,7 @@ class WireTrajectoryChecks {
           }
         }
         for (wire in wires) {
-          var problem = wire.springProblem(q);
+          final problem = wire.springProblem(q);
           if (problem != null)
             return {cells: cells, failure: {code: "WIRE_SPRING", message: problem, fraction: fraction}};
         }
@@ -108,12 +114,15 @@ class WireTrajectoryChecks {
         }
       }
       for (wire in wires) {
-        var minX = Math.POSITIVE_INFINITY, maxX = Math.NEGATIVE_INFINITY;
-        var minZ = Math.POSITIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
-        var dy = wire.right.plane - wire.left.plane, upper = 0.0;
+        var minX = Math.POSITIVE_INFINITY;
+        var maxX = Math.NEGATIVE_INFINITY;
+        var minZ = Math.POSITIVE_INFINITY;
+        var maxZ = Math.NEGATIVE_INFINITY;
+        final dy = wire.right.plane - wire.left.plane;
+        var upper = 0.0;
         for (i in 0...6) {
-          var dx = wire.right.x0 - wire.left.x0 + control[2][i] - control[0][i];
-          var dz = wire.right.z0 - wire.left.z0 + control[3][i] - control[1][i];
+          final dx = wire.right.x0 - wire.left.x0 + control[2][i] - control[0][i];
+          final dz = wire.right.z0 - wire.left.z0 + control[3][i] - control[1][i];
           minX = Math.min(minX, dx);
           maxX = Math.max(maxX, dx);
           minZ = Math.min(minZ, dz);
@@ -122,10 +131,10 @@ class WireTrajectoryChecks {
         }
         function minimumSquared(low:Float, high:Float):Float
           return low <= 0 && high >= 0 ? 0 : Math.min(low * low, high * high);
-        var lower = dy * dy + minimumSquared(minX, maxX) + minimumSquared(minZ, maxZ);
-        var minimum = wire.wireLength * wire.wireLength;
-        var maximum = Math.pow(wire.wireLength + wire.springStroke, 2);
-        var epsilon = 256 * EPS * Math.max(Math.max(scale * scale, upper), maximum);
+        final lower = dy * dy + minimumSquared(minX, maxX) + minimumSquared(minZ, maxZ);
+        final minimum = wire.wireLength * wire.wireLength;
+        final maximum = Math.pow(wire.wireLength + wire.springStroke, 2);
+        final epsilon = 256 * EPS * Math.max(Math.max(scale * scale, upper), maximum);
         if (!Math.isFinite(lower) || !Math.isFinite(upper) || !Math.isFinite(epsilon)) {
           return {
             cells: cells,
@@ -152,7 +161,8 @@ class WireTrajectoryChecks {
           }
         };
       }
-      var split = JointPathPolynomial.split(control), middle = (cell.from + cell.to) / 2;
+      final split = JointPathPolynomial.split(control);
+      final middle = (cell.from + cell.to) / 2;
       stack.push({control: split[1], depth: cell.depth + 1, from: middle, to: cell.to});
       stack.push({control: split[0], depth: cell.depth + 1, from: cell.from, to: middle});
     }
@@ -168,12 +178,13 @@ class WireTrajectoryChecks {
     var cells = 0;
     for (block in compiled.blocks) {
       for (index in 0...block.plans.length) {
-        var plan = block.plans[index], op = block.opIndices[index];
+        final plan = block.plans[index];
+        final op = block.opIndices[index];
         for (segment in plan.segments()) {
-          var seconds = Int64.toFloat(segment.durationNs) * 1e-9;
-          var start = Int64.toFloat(segment.timeFromStartNs) * 1e-9;
-          var power = normalizedPower(segment.coefficients, seconds, solver);
-          var result = logicalSegment(power, binding, maxDepth, cells < maxCells ? maxCells - cells : 1);
+          final seconds = Int64.toFloat(segment.durationNs) * 1e-9;
+          final start = Int64.toFloat(segment.timeFromStartNs) * 1e-9;
+          final power = normalizedPower(segment.coefficients, seconds, solver);
+          final result = logicalSegment(power, binding, maxDepth, cells < maxCells ? maxCells - cells : 1);
           cells += result.cells;
           var failure = result.failure;
           if (cells > maxCells && failure == null) {
@@ -184,11 +195,11 @@ class WireTrajectoryChecks {
             };
           }
           if (failure != null) {
-            var time = start + seconds * failure.fraction;
-            var distance = distanceAt(block.pathTimes[index], block.pathDistances[index], time);
+            final time = start + seconds * failure.fraction;
+            final distance = distanceAt(block.pathTimes[index], block.pathDistances[index], time);
             var source = sources.provenanceAt(op, distance);
-            if (source == null) source = new Provenance(0, 0, 0);
-            throw new WireProcessError(failure.code, source, failure.message, time);
+            if (source == null) source = Provenance(0, 0, 0);
+            throw WireProcessError(failure.code, source, failure.message, time);
           }
         }
       }
@@ -198,9 +209,10 @@ class WireTrajectoryChecks {
 
   public static function normalizedPower(coefficients:Array<Array<Float>>, seconds:Float,
       solver:WireAxisKinematics):Array<Array<Float>> {
-    var power:Array<Array<Float>> = [];
+    final power:Array<Array<Float>> = [];
     for (axis in solver.axes) {
-      var row = coefficients[axis.jointIndices[0]], scale = axis.jointScale(0);
+      final row = coefficients[axis.jointIndices[0]];
+      final scale = axis.jointScale(0);
       power.push([
         for (i in 0...6)
           ((i < row.length ? row[i] : 0) - (i == 0 ? axis.jointOffset(0) : 0)) / scale * Math.pow(seconds, i)
@@ -214,7 +226,8 @@ class WireTrajectoryChecks {
     if (time <= times[0]) return distances[0];
     for (i in 1...times.length) {
       if (time <= times[i]) {
-        var dt = times[i] - times[i - 1], f = dt > 0 ? (time - times[i - 1]) / dt : 0;
+        final dt = times[i] - times[i - 1];
+        final f = dt > 0 ? (time - times[i - 1]) / dt : 0;
         return distances[i - 1] + f * (distances[i] - distances[i - 1]);
       }
     }

@@ -7,24 +7,14 @@ import spatialkit.Vec3;
 /** Evidence at the checked section planes, not a proof between those planes.
     Lengths are metres in the supplied section frame. */
 class RulednessReport {
-  public final worstDeviation:Float;
-  public final deviationBound:Float;
 
   /** Station where the largest upper bound occurred. */
   public final station:Float;
 
-  public final tolerance:Float;
-  public final sections:Int;
-  public final samples:Int;
-
-  public function new(worstDeviation:Float, deviationBound:Float, station:Float, tolerance:Float, sections:Int,
-      samples:Int) {
-    this.worstDeviation = worstDeviation;
-    this.deviationBound = deviationBound;
+  public function new(public final worstDeviation:Float, public final deviationBound:Float, station:Float,
+      public final tolerance:Float, public final sections:Int,
+      public final samples:Int) {
     this.station = station;
-    this.tolerance = tolerance;
-    this.sections = sections;
-    this.samples = samples;
   }
 
   public function requireRuled():RulednessReport {
@@ -51,8 +41,8 @@ class Ruledness {
       || maxSamples < 1) {
       throw "Ruledness needs a part, section frame, paired profiles and positive tolerance/budgets";
     }
-    var stationA = profiles.spans[0].a0.z;
-    var stationB = profiles.spans[0].b0.z;
+    final stationA = profiles.spans[0].a0.z;
+    final stationB = profiles.spans[0].b0.z;
     if (!Math.isFinite(stationA) || !Math.isFinite(stationB) || stationA == stationB) {
       throw "Ruledness profiles need two distinct finite stations";
     }
@@ -66,31 +56,31 @@ class Ruledness {
         if (Math.abs(entry.p.z - entry.z) > 1e-12) throw "Ruledness profiles must lie in their section planes";
       }
     }
-    var budget = new RulednessBudget(maxSamples);
-    var local = frame.location().inverse().apply(part.shape);
+    final budget = RulednessBudget(maxSamples);
+    final local = frame.location().inverse().apply(part.shape);
     var worst = 0.0;
     var bound = 0.0;
     var worstStation = stationA;
     {
       defer local.close();
       for (i in 1...intermediatePlanes + 1) {
-        var fraction = i / (intermediatePlanes + 1);
-        var station = stationA + (stationB - stationA) * fraction;
+        final fraction = i / (intermediatePlanes + 1);
+        final station = stationA + (stationB - stationA) * fraction;
         var predicted:Array<Vec3>;
         try {
           predicted = profiles.section(fraction).vertices;
         } catch (error:Exception) {
           throw 'Invalid ruled profile at station ${station * 1000} mm: $error';
         }
-        var section = FoamProfile.section(local, station, tolerance / 8, budget.remaining());
-        var actual = section.toContour(tolerance / 8, budget.remaining()).vertices;
+        final section = FoamProfile.section(local, station, tolerance / 8, budget.remaining());
+        final actual = section.toContour(tolerance / 8, budget.remaining()).vertices;
         budget.take(actual.length);
-        var forward = directed(predicted, actual, tolerance / 8, budget);
-        var backward = directed(actual, predicted, tolerance / 8, budget);
-        var measured = Math.max(forward.measured, backward.measured);
+        final forward = directed(predicted, actual, tolerance / 8, budget);
+        final backward = directed(actual, predicted, tolerance / 8, budget);
+        final measured = Math.max(forward.measured, backward.measured);
         // CAD boundary approximation plus circular-arc chord approximation.
         // Both use tolerance/8; add their errors by the triangle inequality.
-        var upper = Math.max(forward.bound, backward.bound) + tolerance / 4;
+        final upper = Math.max(forward.bound, backward.bound) + tolerance / 4;
         worst = Math.max(worst, measured);
         if (upper > bound) {
           bound = upper;
@@ -98,7 +88,7 @@ class Ruledness {
         }
       }
     }
-    return new RulednessReport(worst, bound, worstStation, tolerance, intermediatePlanes, budget.used);
+    return RulednessReport(worst, bound, worstStation, tolerance, intermediatePlanes, budget.used);
   }
 
   /** Symmetric Hausdorff distance is formed from two directed distances.
@@ -116,36 +106,36 @@ class Ruledness {
       var best = Math.POSITIVE_INFINITY;
       var segment = -1;
       for (i in 0...target.length) {
-        var a = target[i];
-        var b = target[(i + 1) % target.length];
-        var dx = b.x - a.x;
-        var dy = b.y - a.y;
-        var squared = dx * dx + dy * dy;
-        var share = squared == 0 ? 0.0 : Math.max(0.0, Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy)
+        final a = target[i];
+        final b = target[(i + 1) % target.length];
+        final dx = b.x - a.x;
+        final dy = b.y - a.y;
+        final squared = dx * dx + dy * dy;
+        final share = squared == 0 ? 0.0 : Math.max(0.0, Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy)
           / squared));
-        var x = point.x - a.x - share * dx;
-        var y = point.y - a.y - share * dy;
-        var distance = Math.sqrt(x * x + y * y);
+        final x = point.x - a.x - share * dx;
+        final y = point.y - a.y - share * dy;
+        final distance = Math.sqrt(x * x + y * y);
         if (distance < best) {
           best = distance;
           segment = i;
         }
       }
       measured = Math.max(measured, best);
-      return new NearestBoundary(distance: best, segment:);
+      return NearestBoundary(distance: best, segment:);
     }
     function interval(a:Vec3, b:Vec3, da:NearestBoundary, db:NearestBoundary, depth:Int):Float {
-      var lower = Math.max(da.distance, db.distance);
+      final lower = Math.max(da.distance, db.distance);
       if (da.segment == db.segment) return lower;
-      var upper = (da.distance + db.distance + a.distanceTo(b)) / 2;
+      final upper = (da.distance + db.distance + a.distanceTo(b)) / 2;
       if (upper - lower <= resolution) return upper;
       if (depth >= 50) throw "Ruledness boundary subdivision did not converge";
-      var middle = interpolate(a, b, 0.5);
-      var dm = nearest(middle);
+      final middle = interpolate(a, b, 0.5);
+      final dm = nearest(middle);
       return Math.max(interval(a, middle, da, dm, depth + 1), interval(middle, b, dm, db, depth + 1));
     }
     var bound = 0.0;
-    var endpoints = [for (point in source) nearest(point)];
+    final endpoints = [for (point in source) nearest(point)];
     for (i in 0...source.length) {
       bound = Math.max(bound,
         interval(source[i], source[(i + 1) % source.length], endpoints[i], endpoints[(i + 1) % source.length], 0));
@@ -154,7 +144,7 @@ class Ruledness {
   }
 
   static function interpolate(a:Vec3, b:Vec3, fraction:Float):Vec3
-    return new Vec3(a.x + (b.x - a.x) * fraction, a.y + (b.y - a.y) * fraction, a.z + (b.z - a.z) * fraction);
+    return Vec3(a.x + (b.x - a.x) * fraction, a.y + (b.y - a.y) * fraction, a.z + (b.z - a.z) * fraction);
 }
 
 private struct NearestBoundary {

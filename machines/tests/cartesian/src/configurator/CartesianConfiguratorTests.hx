@@ -114,7 +114,7 @@ class CartesianConfiguratorTests {
 
   static function main():Int
     return TestRun.run([
-      new TestCase("allFiveCartesianAndGantryMachinesPureDataLockfileBomAndEdits",
+      TestCase("allFiveCartesianAndGantryMachinesPureDataLockfileBomAndEdits",
         testAllFiveMachinesPureDataLockfileBomAndEdits)
     ]);
 }

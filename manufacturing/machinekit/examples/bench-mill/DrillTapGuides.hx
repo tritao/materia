@@ -40,35 +40,43 @@ class DrillTapGuides {
   /** The finisher's rest lap round a contour feature's wall: the drum about Z, the stem about Y, its side off the wall by
    * `WALL_CLEARANCE`. */
   public static function restLap(feature:HousingFeature, tooling:DrillTapTooling):BlendGuide {
-    var rho = ReferenceHousing.RADIUS + tooling.get("T03").diameter / 2 + WALL_CLEARANCE, e = feature.entry;
-    var n = Math.ceil(2 * Math.PI * rho / STEP), stem = Math.abs(feature.approach.y) > 0.5;
+    final rho = ReferenceHousing.RADIUS + tooling.get("T03").diameter / 2 + WALL_CLEARANCE;
+    final e = feature.entry;
+    final n = Math.ceil(2 * Math.PI * rho / STEP);
+    final stem = Math.abs(feature.approach.y) > 0.5;
     return {points: [for (i in 0...n) {
-      var a = 2 * Math.PI * i / n;
-      stem ? new Vector(rho * Math.sin(a), e.y, rho * Math.cos(a)) : new Vector(rho * Math.cos(a), rho * Math.sin(a),
+      final a = 2 * Math.PI * i / n;
+      stem ? Vector(rho * Math.sin(a), e.y, rho * Math.cos(a)) : Vector(rho * Math.cos(a), rho * Math.sin(a),
         e.z);
     }], closed: true};
   }
 
   public static function ball(feature:HousingFeature, tooling:DrillTapTooling):Array<BlendGuide> {
-    var ball = tooling.get("T05").diameter / 2, band = tooling.get("T03").diameter / 2, over = stepover(ball);
-    var r = ReferenceHousing.RADIUS;
+    final ball = tooling.get("T05").diameter / 2;
+    final band = tooling.get("T03").diameter / 2;
+    final over = stepover(ball);
+    final r = ReferenceHousing.RADIUS;
     return switch feature.kind {
       case "blend":
         // Loops about the stem axis (part Y), kept over the drum: |x| within the steepest reach, z on the drum.
-        var out:Array<BlendGuide> = [], reach = junctionReach(), loops = Math.ceil(band / over);
+        final out:Array<BlendGuide> = [];
+        final reach = junctionReach();
+        final loops = Math.ceil(band / over);
         for (k in 0...loops + 1) {
-          var rho = r + ball + WALL_CLEARANCE + band * k / loops,
-            n = Math.ceil(2 * Math.PI * rho / STEP),
-            run:Array<Vector> = [];
+          final rho = r + ball + WALL_CLEARANCE + band * k / loops;
+          final n = Math.ceil(2 * Math.PI * rho / STEP);
+          var run:Array<Vector> = [];
           function close():Void {
             if (run.length >= 2) out.push({points: run, closed: false});
             run = [];
           }
           for (i in 0...n + 1) {
             // From +X, beyond the reach, so no run wraps past the start.
-            var a = Math.PI / 2 + 2 * Math.PI * i / n, x = rho * Math.sin(a), z = rho * Math.cos(a);
+            final a = Math.PI / 2 + 2 * Math.PI * i / n;
+            final x = rho * Math.sin(a);
+            final z = rho * Math.cos(a);
             if (Math.abs(x) <= reach && z >= ReferenceHousing.REAR && z <= ReferenceHousing.FRONT)
-              run.push(new Vector(x, feature.entry.y, z));
+              run.push(Vector(x, feature.entry.y, z));
             else close();
           }
           close();
@@ -76,16 +84,19 @@ class DrillTapGuides {
         out;
       case "tab removal":
         // Lines along part Z over a disc round the tab's axis: its radius and the corners the finisher left round it.
-        var c = ReferenceHousing.BAR_CENTRE, extent = ReferenceHousing.TAB_RADIUS + band;
-        var lines = Math.ceil(2 * extent / over), out:Array<BlendGuide> = [];
+        final c = ReferenceHousing.BAR_CENTRE;
+        final extent = ReferenceHousing.TAB_RADIUS + band;
+        final lines = Math.ceil(2 * extent / over);
+        final out:Array<BlendGuide> = [];
         for (k in 0...lines + 1) {
-          var dy = -extent + 2 * extent * k / lines, half = Math.sqrt(Math.max(0, extent * extent - dy * dy));
+          final dy = -extent + 2 * extent * k / lines;
+          final half = Math.sqrt(Math.max(0, extent * extent - dy * dy));
           if (half < STEP) continue;
-          var from = k % 2 == 0 ? -half : half;
+          final from = k % 2 == 0 ? -half : half;
           out.push({
             points: [
-              new Vector(feature.entry.x, c.y + dy, c.z + from),
-              new Vector(feature.entry.x, c.y + dy, c.z - from)
+              Vector(feature.entry.x, c.y + dy, c.z + from),
+              Vector(feature.entry.x, c.y + dy, c.z - from)
             ],
             closed: false
           });

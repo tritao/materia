@@ -27,19 +27,19 @@ class HousingAccounting {
       option:String = "self", revision:String = ""):Result<QuantityAccount, String> {
     if (option != "self" && option != "hired")
       return Err('Unknown assembly option "$option" (expected "self" or "hired")');
-    final account = new QuantityAccount(revision, option);
+    final account = QuantityAccount(revision, option);
     final unselectedGroup = option == "self" ? "03" : "02";
 
-    final frame = new ResolvedFraming(plan.building);
+    final frame = ResolvedFraming(plan.building);
     final wallHosts:Map<String, Bool> = [];
     for (run in frame.walls) wallHosts.set(run.storey.id + "/" + run.wall.id, true);
     final audit = bars?.audit ?? ManufacturingAudit.resolve(frame);
     // Verify member-level uniqueness across shop and bought-in roof steel.
-    _ = new SteelReconciliation(audit);
+    _ = SteelReconciliation(audit);
 
     if (bars != null) {
-      try account.add(new AccountedItem("steel/shop-bars", "Ordered shop steel bars",
-        new MeasuredQuantity(bars.orderedKg, "kg", QuantityBasis.Ordered), SupplyStatus.Supplied("shop-bars")));
+      try account.add(AccountedItem("steel/shop-bars", "Ordered shop steel bars",
+        MeasuredQuantity(bars.orderedKg, "kg", QuantityBasis.Ordered), SupplyStatus.Supplied("shop-bars")));
     }
 
     for (family in audit.families) {
@@ -51,7 +51,7 @@ class HousingAccounting {
         final status = bars != null
           ? (member.sheetPiece == null ? SupplyStatus.Included("shop-bars") : SupplyStatus.Supplied("PT03"))
           : SupplyStatus.Supplied(isWall ? "PT02" : "PT03");
-        try account.add(new AccountedItem(path, member.profile, new MeasuredQuantity(kg, "kg", QuantityBasis.Net),
+        try account.add(AccountedItem(path, member.profile, MeasuredQuantity(kg, "kg", QuantityBasis.Net),
           status));
       }
     }
@@ -61,13 +61,13 @@ class HousingAccounting {
         final path = 'steel/roof/${roof.roof.spec.level}/${roof.roof.spec.id}/${part.id}';
         final entry = switch part.role {
           case "purlin":
-            new AccountedItem(path, part.section.profile, new MeasuredQuantity(part.kg(), "kg", QuantityBasis.Net),
+            AccountedItem(path, part.section.profile, MeasuredQuantity(part.kg(), "kg", QuantityBasis.Net),
               SupplyStatus.Supplied("PT75"));
           case "carrier":
-            new AccountedItem(path, part.section.profile,
-              new MeasuredQuantity(part.length / 1000, "m", QuantityBasis.Net), SupplyStatus.Supplied("PT77"));
+            AccountedItem(path, part.section.profile,
+              MeasuredQuantity(part.length / 1000, "m", QuantityBasis.Net), SupplyStatus.Supplied("PT77"));
           default:
-            new AccountedItem(path, part.section.profile, new MeasuredQuantity(part.kg(), "kg", QuantityBasis.Net),
+            AccountedItem(path, part.section.profile, MeasuredQuantity(part.kg(), "kg", QuantityBasis.Net),
               SupplyStatus.Supplied("PT76"));
         }
         try account.add(entry);
@@ -83,32 +83,32 @@ class HousingAccounting {
       final status = line.group == unselectedGroup || qty == 0
         ? SupplyStatus.NotSupplied
         : SupplyStatus.Supplied(line.id);
-      try account.add(new AccountedItem('cost/${line.id}', line.label, new MeasuredQuantity(qty, line.unit, basis),
+      try account.add(AccountedItem('cost/${line.id}', line.label, MeasuredQuantity(qty, line.unit, basis),
         status, loss, appliesTo));
     }
 
     final rivets = cost.measures.get("rivets");
     if (rivets > 0) {
-      try account.add(new AccountedItem("fixings/rivets", "Steel rivets",
-        new MeasuredQuantity(rivets, "units", QuantityBasis.Net), SupplyStatus.Included("PT05")));
+      try account.add(AccountedItem("fixings/rivets", "Steel rivets",
+        MeasuredQuantity(rivets, "units", QuantityBasis.Net), SupplyStatus.Included("PT05")));
     }
     final anchors = cost.measures.get("anchors");
     if (anchors > 0) {
-      try account.add(new AccountedItem("fixings/anchors", "Base anchors",
-        new MeasuredQuantity(anchors, "units", QuantityBasis.Net), SupplyStatus.Included("PT05")));
+      try account.add(AccountedItem("fixings/anchors", "Base anchors",
+        MeasuredQuantity(anchors, "units", QuantityBasis.Net), SupplyStatus.Included("PT05")));
     }
 
-    for (fixture in new HousingFitout(plan.building).fixtures) {
+    for (fixture in HousingFitout(plan.building).fixtures) {
       if (fixture.standard()) {
-        try account.add(new AccountedItem('fitout/cabinet/${fixture.bounds.id}', fixture.label,
-          new MeasuredQuantity(1, "units", QuantityBasis.Net), SupplyStatus.Included("PT39")));
+        try account.add(AccountedItem('fitout/cabinet/${fixture.bounds.id}', fixture.label,
+          MeasuredQuantity(1, "units", QuantityBasis.Net), SupplyStatus.Included("PT39")));
       }
     }
 
     if (supply != null) {
       final supplyAccount = try supply.accounting(revision, option);
       for (entry in supplyAccount.unresolved()) {
-        try account.add(new AccountedItem('supply/${entry.path}', entry.item, entry.quantity,
+        try account.add(AccountedItem('supply/${entry.path}', entry.item, entry.quantity,
           SupplyStatus.Unresolved));
       }
     }

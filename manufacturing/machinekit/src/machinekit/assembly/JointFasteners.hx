@@ -104,7 +104,7 @@ class FastenerDerivation {
   public final joints:Array<FastenedJoint> = [];
   /** The dowelled joints (`PinnedFace`), beside the bolted ones. */
   public final dowels:Array<DowelJoint> = [];
-  public final diagnostics = new Diagnostics();
+  public final diagnostics = Diagnostics();
   /** The slip check of every declared load (`FastenerOptions.loads`), in the order declared. */
   public final slips:Array<JointSlipResult> = [];
   /**
@@ -112,7 +112,7 @@ class FastenerDerivation {
    * drilled to suit and the clearance holes of a clamped face whose holes the part does not draw. They are derived once,
    * here, from the solved joint; `MachineAssembly.deriveFasteners` hands them to the parts (`MachineComponent.machine`).
    */
-  public final machining = new Map<String, Array<HoleSpec>>();
+  public final machining = Map<String, Array<HoleSpec>>();
 
   public function new() {}
 
@@ -125,7 +125,7 @@ class FastenerDerivation {
   /** The purchase lines: joints that use the same fastener are one line, counted once per hole. */
   public function lines():Array<{item:BomItem, quantity:Int}> {
     final out:Array<{item:BomItem, quantity:Int}> = [];
-    final at = new Map<String, Int>();
+    final at = Map<String, Int>();
     for (joint in joints) {
       for (line in [{item: joint.item, count: joint.count}].concat(joint.extras)) {
         final key = line.item.partNumber;
@@ -244,7 +244,7 @@ class JointFasteners {
     receivingPart:MachineComponent
   }>, parts:Map<String, Part>, diagnostics:Diagnostics):Void {
     final batchShapes:Array<cadkit.Shape> = [];
-    final bodySlot = new Map<String, Int>();
+    final bodySlot = Map<String, Int>();
     final probes:Array<Part> = [];
     final jobs:Array<{
       jointId:String, size:String, section:String, member:String, outer:Float, px:Float, py:Float, expected:Float
@@ -406,20 +406,20 @@ class JointFasteners {
         final outerRaw = cadkit.Shape.cylinder(outerRadius, to - from);
         final outerUnnamed = outerRaw.withoutNames();
         outerRaw.close();
-        final outer = outerUnnamed.translate(new cadkit.modeling.Vector(0, 0, from).native());
+        final outer = outerUnnamed.translate(cadkit.modeling.Vector(0, 0, from).native());
         outerUnnamed.close();
         outer.key = null;
         final innerRaw = cadkit.Shape.cylinder(innerRadius, to - from + 2);
         final innerUnnamed = innerRaw.withoutNames();
         innerRaw.close();
-        final inner = innerUnnamed.translate(new cadkit.modeling.Vector(0, 0, from - 1).native());
+        final inner = innerUnnamed.translate(cadkit.modeling.Vector(0, 0, from - 1).native());
         innerUnnamed.close();
         inner.key = null;
         final cut = outer.cut(inner);
         outer.close();
         inner.close();
         cut.key = null;
-        return new Part(cut);
+        return Part(cut);
       }
       final evaluated =
         machinekit.component.PartRecordings.evaluate(b -> b.cutAll(edgeCapsule(b, outerRadius, slot, from, to),
@@ -427,7 +427,7 @@ class JointFasteners {
       final stripped = evaluated.shape.withoutNames();
       evaluated.close();
       stripped.key = null;
-      return new Part(stripped);
+      return Part(stripped);
     });
   }
 
@@ -449,7 +449,8 @@ class JointFasteners {
       slot:machinekit.component.BoltedFace.BoltSlot, from:Float, to:Float):cadkit.parametric.Feature {
     final h = slot.halfTravel;
     final alongX = slot.axis == "x";
-    final halfX = alongX ? h : radius, halfY = alongX ? radius : h;
+    final halfX = alongX ? h : radius;
+    final halfY = alongX ? radius : h;
     return b.unionAll([
       b.boxBetween(-halfX, halfX, -halfY, halfY, from, to),
       b.cylinderZ(radius, from, to, alongX ? -h : 0, alongX ? 0 : -h),
@@ -490,7 +491,7 @@ class JointFasteners {
    */
   public static function cutName(joint:String, hole:Int, role:String):String {
     final id = joint.replace(" -> ", "..").replace(" ~ ", "..").replace("#", ".");
-    final out = new StringBuilder();
+    final out = StringBuilder();
     for (c in id.codePoints()) {
       final ok = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 46 || c == 95 || c == 43
         || c == 45;
@@ -502,7 +503,7 @@ class JointFasteners {
   /** The rigid body each member belongs to, joined by its fixed tree mates. */
   public static function rigidGroups(assembly:MachineAssembly):Map<String, Int> {
     final flat = assembly.derived();
-    final parent = new Map<String, String>();
+    final parent = Map<String, String>();
     function find(id:String):String {
       final p = parent.get(id);
       if (p == null || p == id) return id;
@@ -517,8 +518,8 @@ class JointFasteners {
         parent.set(find(joint.child), find(joint.parent));
       }
     }
-    final roots = new Map<String, Int>();
-    final out = new Map<String, Int>();
+    final roots = Map<String, Int>();
+    final out = Map<String, Int>();
     for (member in flat.members) {
       final root = find(member.id);
       var group = roots.get(root);

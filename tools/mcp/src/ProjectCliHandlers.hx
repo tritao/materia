@@ -37,7 +37,7 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
         default: return Err('Invalid --floor-z "$rawFloor" (expected finite number in mm)');
       }
     }
-    final res = try session.blueprint.check(new BlueprintCheckRequest(args.path, null, null, paramList,
+    final res = try session.blueprint.check(BlueprintCheckRequest(args.path, null, null, paramList,
       sweepSamples, floorZ)).mapErr(e -> e.toString());
     final out = args.flags.exists("human")
       ? BlueprintCommandHandler.formatCheckHuman(res)
@@ -47,7 +47,7 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
 
   public function inspect(args:CliDocumentArgs, session:McpSession):Result<String, String> {
     final paramList = args.params.length > 0 ? try BlueprintCommandHandler.parseCliParams(args.params) : null;
-    final res = try session.blueprint.inspect(new BlueprintInspectRequest(args.path, null, null, paramList))
+    final res = try session.blueprint.inspect(BlueprintInspectRequest(args.path, null, null, paramList))
       .mapErr(e -> e.toString());
     return Ok(args.flags.exists("human") ? BlueprintCommandHandler.formatInspectHuman(res) : Json.encode(res));
   }
@@ -64,7 +64,7 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
         default: return Err('Invalid --deflection "$rawDefl" (expected positive number in mm)');
       }
     }
-    final res = try session.blueprint.export(new BlueprintExportRequest(args.path, null, null, fmt,
+    final res = try session.blueprint.export(BlueprintExportRequest(args.path, null, null, fmt,
       fmt == "bundle" ? null : outPath, fmt == "bundle" ? outPath : null, paramList, deflection, true))
       .mapErr(e -> e.toString());
     return Ok(Json.encode(res));
@@ -126,7 +126,7 @@ class SceneCliHandler implements CliDocumentHandler {
     final outPath = args.flags.get("out");
     if (outPath == null || outPath == "") return Err("export requires --out <destination>");
     final openedProj = try openProject(args.path);
-    final sceneSession = new McpSession(openedProj?.document);
+    final sceneSession = McpSession(openedProj?.document);
     defer sceneSession.dispose();
     return CliJson.exportMechanicalDrawing(sceneSession, "assembly", outPath, args.flags);
   }

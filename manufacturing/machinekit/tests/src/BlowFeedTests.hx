@@ -20,19 +20,21 @@ class BlowFeedTests {
   }
   static function observed(device:ScrewFeederDevice):processkit.screwdriving
     .feeding.ScrewFeederDevice.ScrewFeederReading {
-    var value = device.reading();
+    final value = device.reading();
     if (value == null) throw "Missing blow-feed acquisition";
     return value;
   }
   static function fault(device:ScrewFeederDevice):String {
-    var value = device.faultDetail();
+    final value = device.faultDetail();
     if (value == null) throw "Expected blow-feed diagnostic";
     return value;
   }
   public static function run():Void {
     checks = 0;
-    var ready = true, present = false, delivered:Array<String> = [];
-    var model = new BlowFeedModel(["a",
+    var ready = true;
+    var present = false;
+    final delivered:Array<String> = [];
+    final model = BlowFeedModel(["a",
       "b"], 2, 0.1, 0.4, 2, 0.2, "clock", () -> ready, () -> present, (id) -> {
         delivered.push(id);
         present = true;
@@ -98,7 +100,7 @@ class BlowFeedTests {
     ready = true;
     model.reset();
     check(model.transport.bulk() == 2 && !model.airOn, "reset restores authored stock without request");
-    var missing = new BlowFeedModel(["lost"], 1, 0.1, 0.2, 1, 0.1, "clock", () -> true, () -> false, (_) -> {});
+    final missing = BlowFeedModel(["lost"], 1, 0.1, 0.2, 1, 0.1, "clock", () -> true, () -> false, (_) -> {});
     missing.enable(true);
     missing.poll(0);
     missing.poll(0.11);
@@ -107,9 +109,9 @@ class BlowFeedTests {
     check(!observed(missing).present, "missing physical screw never becomes receipt");
     missing.poll(1.12);
     check(fault(missing).contains("missing") && !missing.airOn, "missing receipt times out and safes air");
-    var io = new BlowTestIo();
-    var profile = new ScrewFeederIoProfile(0, 1, 0, 1, null, null, "clock", 0.5, 2);
-    var hardware = new DiscreteBlowFeed(io, profile, 2, 0.2, 2, 3, () -> true);
+    final io = BlowTestIo();
+    final profile = ScrewFeederIoProfile(0, 1, 0, 1, null, null, "clock", 0.5, 2);
+    final hardware = DiscreteBlowFeed(io, profile, 2, 0.2, 2, 3, () -> true);
     io.frame(1, 0, [true, false, false, false]);
     hardware.poll(0);
     hardware.enable(true);
@@ -134,13 +136,13 @@ class BlowFeedTests {
     hardware.poll(0.32);
     check(fault(hardware).contains("blocked") && !io.outputs[2], "scripted blocked-tube input safes outputs");
     rejects(() -> hardware.enable(true), "faulted hardware requires an explicit new owner");
-    var unknown = new DiscreteBlowFeed(new BlowTestIo(), profile, 2, 0.2, null, null, () -> true);
+    final unknown = DiscreteBlowFeed(BlowTestIo(), profile, 2, 0.2, null, null, () -> true);
     check(unknown.reading() == null, "unacquired hardware has no fabricated observations");
     rejects(() -> {
-      new DiscreteBlowFeed(io, profile, 1, 0.2, null, null, () -> true);
+      DiscreteBlowFeed(io, profile, 1, 0.2, null, null, () -> true);
     }, "air output cannot alias metering");
     rejects(() -> {
-      new DiscreteBlowFeed(io, profile, 2, 0.2, 0, null, () -> true);
+      DiscreteBlowFeed(io, profile, 2, 0.2, 0, null, () -> true);
     }, "tube diagnostic cannot alias ready input");
     trace('Blow-feed tests passed ($checks checks)');
   }

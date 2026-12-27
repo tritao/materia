@@ -11,13 +11,9 @@ private struct FloorEdge {
 
 /** The floor of one room between its finished walls and around its furniture. */
 class ClearFloor {
-  final parts:Array<FloorSpan>;
-  final blocks:Array<FloorSpan>;
   final edges:Array<FloorEdge> = [];
 
-  public function new(parts:Array<FloorSpan>, blocks:Array<FloorSpan>) {
-    this.parts = parts;
-    this.blocks = blocks;
+  public function new(final parts:Array<FloorSpan>, final blocks:Array<FloorSpan>) {
     // Where two parts meet there is no wall.
     for (p in parts) {
       side(true, p.west, p.south, p.north, [for (q in parts) if (q.east == p.west) {from: q.south, to: q.north}]);
@@ -32,11 +28,11 @@ class ClearFloor {
     var cursor = from;
     for (g in gaps) {
       if (g.to > cursor && g.from < to) {
-        if (g.from > cursor) edges.push(new FloorEdge(vertical, at, cursor, g.from));
+        if (g.from > cursor) edges.push(FloorEdge(vertical, at, cursor, g.from));
         cursor = g.to;
       }
     }
-    if (cursor < to) edges.push(new FloorEdge(vertical, at, cursor, to));
+    if (cursor < to) edges.push(FloorEdge(vertical, at, cursor, to));
   }
 
   /**
@@ -45,7 +41,8 @@ class ClearFloor {
    **/
   public function holds(diameter:Float, ?near:FloorSpan, reach:Float = 0):Bool {
     final r = diameter / 2;
-    final xs:Array<Float> = [], ys:Array<Float> = [];
+    final xs:Array<Float> = [];
+    final ys:Array<Float> = [];
     for (e in edges) {
       for (at in [e.at - r, e.at + r])(e.vertical ? xs : ys).push(at);
     }
@@ -77,7 +74,8 @@ class ClearFloor {
   }
 
   static function distance(x:Float, y:Float, west:Float, east:Float, south:Float, north:Float):Float {
-    final dx = Math.max(0, Math.max(west - x, x - east)), dy = Math.max(0, Math.max(south - y, y - north));
+    final dx = Math.max(0, Math.max(west - x, x - east));
+    final dy = Math.max(0, Math.max(south - y, y - north));
     return Math.sqrt(dx * dx + dy * dy);
   }
 }

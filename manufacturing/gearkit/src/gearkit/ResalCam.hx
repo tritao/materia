@@ -21,11 +21,11 @@ class ResalCam implements Cam {
   public function name():String return "resal";
   public function w0():Float return amplitude;
   public function w(phi:Float):Float {
-    var t = theta(phi);
+    final t = theta(phi);
     return amplitude * (1 / Math.PI - t * Math.sin(t) / 4 - Math.cos(t) / 4) / DENOMINATOR;
   }
   public function dw(phi:Float):Float {
-    var t = theta(phi);
+    final t = theta(phi);
     return amplitude * (-t * Math.cos(t) / 4) / DENOMINATOR;
   }
   public function breakpoints():ReadonlyArray<Float> return [];

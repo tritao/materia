@@ -5,30 +5,19 @@ import std.Int64;
 
 /** One fresh contact observation, with the clock and coordinate facts used by registration. */
 class ContactMeasurement {
-  public final sensorId:String;
-  public final sensorFrame:String;
-  public final sensorKind:String;
-  public final coordinateFrame:String;
   public final unit:String;
-  public final sequence:Int64;
-  public final sourceTimestampNs:Int64;
-  public final sourceClockId:String;
-  public final jointTimestampNs:Int64;
-  public final clockErrorNs:Int64;
-  public final point:Vec3;
-  public final uncertaintyMeters:Float;
 
-  public function new(sensorId:String,
-      sensorFrame:String,
-      sensorKind:String,
-      coordinateFrame:String,
-      sequence:Int64,
-      sourceTimestampNs:Int64,
-      sourceClockId:String,
-      jointTimestampNs:Int64,
-      clockErrorNs:Int64,
-      point:Vec3,
-      uncertaintyMeters:Float) {
+  public function new(public final sensorId:String,
+      public final sensorFrame:String,
+      public final sensorKind:String,
+      public final coordinateFrame:String,
+      public final sequence:Int64,
+      public final sourceTimestampNs:Int64,
+      public final sourceClockId:String,
+      public final jointTimestampNs:Int64,
+      public final clockErrorNs:Int64,
+      public final point:Vec3,
+      public final uncertaintyMeters:Float) {
     if (sensorId == null || sensorId == ""
       || sensorFrame == null || sensorFrame == "" || sensorKind == null || sensorKind == ""
       || coordinateFrame == null || coordinateFrame == "" || sequence == null || Int64.compare(sequence,
@@ -42,17 +31,6 @@ class ContactMeasurement {
       < 0) {
       throw "Contact measurement needs an identified fresh source, metre-valued point, clock bound and uncertainty";
     }
-    this.sensorId = sensorId;
-    this.sensorFrame = sensorFrame;
-    this.sensorKind = sensorKind;
-    this.coordinateFrame = coordinateFrame;
     this.unit = "m";
-    this.sequence = sequence;
-    this.sourceTimestampNs = sourceTimestampNs;
-    this.sourceClockId = sourceClockId;
-    this.jointTimestampNs = jointTimestampNs;
-    this.clockErrorNs = clockErrorNs;
-    this.point = point;
-    this.uncertaintyMeters = uncertaintyMeters;
   }
 }

@@ -13,14 +13,11 @@ import std.Int64;
 
 /** One owner serializes acknowledged physical side controls for a wired device. */
 class DeviceHomingSides implements HomingSideControl implements HomingControlReadiness implements HomingCancellation implements HomingStopControl {
-  final runtime:RobotRuntime;
-  final endpoint:NativeRuntimeEndpoint;
-  final channels:Map<String, Int> = new Map();
-  final drives:Map<String, SwitchDriveBinding> = new Map();
-  final leaders:Map<String, Int> = new Map();
-  final held:Map<String, Bool> = new Map();
+  final channels:Map<String, Int> = Map();
+  final drives:Map<String, SwitchDriveBinding> = Map();
+  final leaders:Map<String, Int> = Map();
+  final held:Map<String, Bool> = Map();
   final pending:Array<rk_device_homing_control> = [];
-  final skewBound:Float;
   final normalBounds:Array<Float>;
   var sequence:Int64 = Int64.ofInt(0);
   var scope:Int64 = Int64.ofInt(0);
@@ -29,24 +26,21 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
   var calibrating:Null<Array<String>> = null;
   var ending:Bool = false;
 
-  public function new(runtime:RobotRuntime,
-      endpoint:NativeRuntimeEndpoint,
+  public function new(final runtime:RobotRuntime,
+      final endpoint:NativeRuntimeEndpoint,
       blueprint:RobotRuntimeBlueprint,
       binding:DeviceBinding,
-      skewBound:Float) {
+      final skewBound:Float) {
     if (runtime == null
       || endpoint == null || blueprint == null || binding == null || !Math.isFinite(skewBound) || skewBound <= 0
       || skewBound > 3.4028234663852886e38) {
       throw "Device homing requires explicit wiring and a finite skew bound";
     }
-    this.runtime = runtime;
-    this.endpoint = endpoint;
-    this.skewBound = skewBound;
     normalBounds = [for (value in binding.channels) value.skewBound];
     for (contact in blueprint.switches) {
       if (contact.role == "home" && contact.driveJoint != null) {
         drives.set(contact.id, SwitchDriveBinding.resolve(blueprint, contact));
-        var identity = blueprint.identity;
+        final identity = blueprint.identity;
         if (identity != null) {
           for (i in 0...blueprint.jointCount) {
             if (identity.jointId(i) == contact.joint) {
@@ -70,9 +64,10 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
       blueprint:RobotRuntimeBlueprint,
       binding:DeviceBinding,
       skewBound:Float):DeviceHomingSides {
-    var endpoint = runtime.endpoint as? NativeRuntimeEndpoint ?? throw "Device homing requires a native device runtime";
-    var sides = new DeviceHomingSides(runtime, endpoint, blueprint, binding, skewBound);
-    var switches = new DeviceSwitchSensorAdapter(blueprint, runtime, binding);
+    final endpoint = runtime.endpoint as? NativeRuntimeEndpoint
+      ?? throw "Device homing requires a native device runtime";
+    final sides = DeviceHomingSides(runtime, endpoint, blueprint, binding, skewBound);
+    final switches = DeviceSwitchSensorAdapter(blueprint, runtime, binding);
     runtime.installSensorPoller(snapshot -> switches.poll(snapshot));
     return sides;
   }
@@ -80,7 +75,7 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
   function enqueue(action:Int, first:Int, second:Int):Void {
     if (sequence == Int64.make(0x7fffffff, -1)) throw "Device homing sequence exhausted";
     sequence = sequence + Int64.ofInt(1);
-    var control = new rk_device_homing_control();
+    final control = new rk_device_homing_control();
     control.set_struct_size(rk_device_homing_control.byteSize());
     control.set_action(action);
     control.set_sequence(sequence);
@@ -94,7 +89,7 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
   function bindingSkew(index:Int):Float return normalBounds[index];
 
   function channel(id:String):Int {
-    var value = channels.get(id);
+    final value = channels.get(id);
     if (value == null) throw "Home switch has no physical input actuator: " + id;
     return value;
   }
@@ -104,9 +99,12 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
       || ending || switchIds == null || switchIds.length != 2) {
       throw "Device squaring requires one idle two-side group";
     }
-    var first = channel(switchIds[0]), second = channel(switchIds[1]);
-    var a = drives.get(switchIds[0]), b = drives.get(switchIds[1]);
-    var firstLeader = leaders.get(switchIds[0]), secondLeader = leaders.get(switchIds[1]);
+    final first = channel(switchIds[0]);
+    final second = channel(switchIds[1]);
+    final a = drives.get(switchIds[0]);
+    final b = drives.get(switchIds[1]);
+    final firstLeader = leaders.get(switchIds[0]);
+    final secondLeader = leaders.get(switchIds[1]);
     if (firstLeader == null || secondLeader == null) throw "Squaring pair has no leader axis";
     if (first == second
       || a == null || b == null || a.joint == b.joint || firstLeader != secondLeader || skewBound < bindingSkew(first)
@@ -146,7 +144,7 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
     calibrating = null;
     outstanding = Int64.ofInt(0);
     ending = false;
-    var group = squaring.copy();
+    final group = squaring.copy();
     squaring = [];
     held.clear();
     if (group.length == 0) return;
@@ -164,12 +162,13 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
 
   public function leaderCapture(switchId:String, sideCapture:Float):Float {
     if (!squaring.contains(switchId) || !Math.isFinite(sideCapture)) throw "Leader capture requires active squaring";
-    var drive = drives.get(switchId), leader = leaders.get(switchId);
+    final drive = drives.get(switchId);
+    final leader = leaders.get(switchId);
     if (drive == null || leader == null) throw "Missing physical side mapping";
-    var q = runtime.snapshot().q.toArray();
-    var side = drive.position(q[drive.joint] - runtime.referenceOffset(drive.joint));
-    var axis = q[leader] - runtime.referenceOffset(leader);
-    var capture = sideCapture - (side - axis);
+    final q = runtime.snapshot().q.toArray();
+    final side = drive.position(q[drive.joint] - runtime.referenceOffset(drive.joint));
+    final axis = q[leader] - runtime.referenceOffset(leader);
+    final capture = sideCapture - (side - axis);
     if (!Math.isFinite(capture)) throw "Invalid compensated leader capture";
     return capture;
   }
@@ -190,20 +189,20 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
 
   public function controlsReady():Bool {
     if (outstanding != Int64.ofInt(0)) {
-      var status = endpoint.deviceHomingStatus(outstanding);
+      final status = endpoint.deviceHomingStatus(outstanding);
       if (status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) return false;
       RobotRuntime.check(status, "device homing acknowledgment");
       outstanding = Int64.ofInt(0);
     }
     if (pending.length > 0) {
-      var control = pending[0];
+      final control = pending[0];
       RobotRuntime.check(RobotKitRuntime.rk_robot_runtime_device_homing_control(endpoint.nativeHandle(), control),
         "device homing control");
       outstanding = control.get_sequence();
       pending.shift();
       return false;
     }
-    var ids = calibrating;
+    final ids = calibrating;
     if (ids != null) {
       if (!runtime.tryCalibrateHomeDrives(ids)) return false;
       calibrating = null;

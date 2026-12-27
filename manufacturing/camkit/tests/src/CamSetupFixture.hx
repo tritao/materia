@@ -16,18 +16,18 @@ import toolpathkit.tool.ToolLibrary;
 /** Generated plate and clamp keep-out, independent of external example files. */
 class CamSetupFixture {
   public static function run(check:(Bool, String) -> Void):Void {
-    var contour = new CamContour([
-      new Vec3(0.0, 0.0, 0.0),
-      new Vec3(0.04, 0.0, 0.0),
-      new Vec3(0.04, 0.03, 0.0),
-      new Vec3(0.0, 0.03, 0.0)
+    final contour = CamContour([
+      Vec3(0.0, 0.0, 0.0),
+      Vec3(0.04, 0.0, 0.0),
+      Vec3(0.04, 0.03, 0.0),
+      Vec3(0.0, 0.03, 0.0)
     ]);
-    var tool = new Tool(7, 0.0, 0.002);
-    var machine = new CamTestRig();
+    final tool = Tool(7, 0.0, 0.002);
+    final machine = CamTestRig();
     machine.toolLibrary.set(tool);
-    var program = new CamJob(0.008, 12000).profile(contour, tool, -0.002, 0.01, "on").finish();
-    var clear = new Setup("1", new Vec3(0, 0, 0), new SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.003, 0.008));
-    var withSetup = new CamJob(0.008, 12000).profile(contour, tool, -0.002, 0.01, "on").finish(clear);
+    final program = CamJob(0.008, 12000).profile(contour, tool, -0.002, 0.01, "on").finish();
+    final clear = Setup("1", Vec3(0, 0, 0), SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.003, 0.008));
+    final withSetup = CamJob(0.008, 12000).profile(contour, tool, -0.002, 0.01, "on").finish(clear);
     check(switch withSetup.ops[0] {
       case ToolpathOp.SetSetup("1", _):
         true;
@@ -35,38 +35,38 @@ class CamSetupFixture {
         false;
     }, "CAM job emits its setup switch");
     check(machine.export(program, clear).contains("G1"), "generated plate exports with a clear setup");
-    var clamp = new Fixture("edge-clamp", 0.018, 0.022, 0.0005, 0.005, -0.003, 0.006);
-    var occupied = new Setup("1",
-      new Vec3(0, 0, 0),
-      new SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.003, 0.008, [clamp]));
+    final clamp = Fixture("edge-clamp", 0.018, 0.022, 0.0005, 0.005, -0.003, 0.006);
+    final occupied = Setup("1",
+      Vec3(0, 0, 0),
+      SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.003, 0.008, [clamp]));
     var collision = "";
     try machine.export(program, occupied) catch (error:Exception) collision = '$error';
     check(collision.contains("line 1") && collision.contains("edge-clamp"),
       "tool radius catches the edge clamp and names the CAM operation");
-    var tooShallow = new Setup("1", new Vec3(0, 0, 0), new SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.001, 0.008));
+    final tooShallow = Setup("1", Vec3(0, 0, 0), SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.001, 0.008));
     var depthError = "";
     try machine.export(program, tooShallow) catch (error:Exception) depthError = '$error';
     check(depthError.contains("below stock bottom"), "setup rejects a cut below planned stock depth");
-    var highClearance = new Setup("1",
-      new Vec3(0, 0, 0),
-      new SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.003, 0.009));
+    final highClearance = Setup("1",
+      Vec3(0, 0, 0),
+      SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.003, 0.009));
     var rapidError = "";
-    var traverse = new ToolpathProgram([
+    final traverse = ToolpathProgram([
       ToolpathOp.Move(MoveKind.Rapid,
-        PathGeometry.Line(new Vec3(0.0, 0.0, 0.008), new Vec3(0.01, 0.0, 0.008)),
+        PathGeometry.Line(Vec3(0.0, 0.0, 0.008), Vec3(0.01, 0.0, 0.008)),
         0.0,
         0.0,
-        new Provenance(2, 1, 1)),
-      ToolpathOp.End(new Provenance(3, 1, 1))
+        Provenance(2, 1, 1)),
+      ToolpathOp.End(Provenance(3, 1, 1))
     ],
-      new ToolLibrary(),
+      ToolLibrary(),
       [highClearance]);
     try machine.export(traverse, highClearance) catch (error:Exception) rapidError = '$error';
     check(rapidError.contains("below safe Z"), "setup rejects lateral rapids below its safe Z: " + rapidError);
     var blockedSafeZ = false;
-    try new Setup("1",
-      new Vec3(0, 0, 0),
-      new SetupStock(
+    try Setup("1",
+      Vec3(0, 0, 0),
+      SetupStock(
       -0.01,
       0.05,
       -0.01,
@@ -74,22 +74,22 @@ class CamSetupFixture {
       0.0,
       -0.003,
       0.008,
-      [new Fixture("tall-clamp", 0.01, 0.02, 0.01, 0.02, 0.0, 0.009)])) catch (_:Exception) blockedSafeZ = true;
+      [Fixture("tall-clamp", 0.01, 0.02, 0.01, 0.02, 0.0, 0.009)])) catch (_:Exception) blockedSafeZ = true;
     check(blockedSafeZ, "setup rejects a safe Z below a fixture top");
-    var arcProgram = new ToolpathProgram([
-      ToolpathOp.ToolChange(7, new Provenance(4, 1, 1)),
+    final arcProgram = ToolpathProgram([
+      ToolpathOp.ToolChange(7, Provenance(4, 1, 1)),
       ToolpathOp.Move(MoveKind.Cut,
-        PathGeometry.Arc(new Vec3(0.02, 0.02, -0.001), 0.01, 0.0, Math.PI),
+        PathGeometry.Arc(Vec3(0.02, 0.02, -0.001), 0.01, 0.0, Math.PI),
         0.01,
         0.0,
-        new Provenance(5, 1, 1)),
-      ToolpathOp.End(new Provenance(6, 1, 1))
+        Provenance(5, 1, 1)),
+      ToolpathOp.End(Provenance(6, 1, 1))
     ],
       machine.toolLibrary,
       [clear]);
-    var arcClamp = new Setup("1",
-      new Vec3(0, 0, 0),
-      new SetupStock(
+    final arcClamp = Setup("1",
+      Vec3(0, 0, 0),
+      SetupStock(
       -0.01,
       0.05,
       -0.01,
@@ -97,7 +97,7 @@ class CamSetupFixture {
       0.0,
       -0.003,
       0.008,
-      [new Fixture("arc-clamp", 0.019, 0.021, 0.029, 0.031, -0.003, 0.006)]));
+      [Fixture("arc-clamp", 0.019, 0.021, 0.029, 0.031, -0.003, 0.006)]));
     var arcError = "";
     try machine.export(arcProgram, arcClamp) catch (error:Exception) arcError = '$error';
     check(arcError.contains("line 5") && arcError.contains("arc-clamp"),

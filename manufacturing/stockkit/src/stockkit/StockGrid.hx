@@ -7,21 +7,9 @@ package stockkit;
   (x, z) for Y rays. Units are metres.
  **/
 class StockGrid {
-  public final axis:StockAxis;
-  public final originU:Float;
-  public final originV:Float;
-  public final spacing:Float;
-  public final countU:Int;
-  public final countV:Int;
 
-  public function new(axis:StockAxis, originU:Float, originV:Float, spacing:Float, countU:Int, countV:Int) {
-    this.axis = axis;
-    this.originU = originU;
-    this.originV = originV;
-    this.spacing = spacing;
-    this.countU = countU;
-    this.countV = countV;
-  }
+  public function new(public final axis:StockAxis, public final originU:Float, public final originV:Float,
+      public final spacing:Float, public final countU:Int, public final countV:Int) {}
 
   public function u(i:Int):Float return originU + spacing * i;
 

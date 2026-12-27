@@ -123,8 +123,8 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   approx(budget.grandTotalIncVat, expectedBudgetEur, 0.05);
 
   // Framing & steel connection audit: zero errors, zero disconnected groups, zero isolated members.
-  final framing = new ResolvedFraming(plan.building);
-  final audit = new ConnectionAudit(framing);
+  final framing = ResolvedFraming(plan.building);
+  final audit = ConnectionAudit(framing);
   Expect.equal(audit.errors, 0);
   Expect.that(framing.cassettes.length > 0);
   Expect.that(audit.verifiedPins > 0);
@@ -167,7 +167,8 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(t2.label, "Casa Pátio T2");
 
   // Exact opening count (6 doors + 6 windows) with only 6 structural wall overrides.
-  var doors = 0, windows = 0;
+  var doors = 0;
+  var windows = 0;
   for (w in t2.levels[0].walls) {
     for (o in w.openings) {
       if (o.kind == "door") doors++;
@@ -205,22 +206,22 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 
     // 1. Edit `#a2.width` from 3600mm -> 3900mm and verify transitive `#id.field` re-evaluation.
     final bedWidth = plan.binding.document.byId("a2")?.field("width");
-    if (bedWidth == null) throw new Exception('Missing #a2.width in ${item.path}');
+    if (bedWidth == null) throw Exception('Missing #a2.width in ${item.path}');
     final editedBinding = plan.binding.edit([{field: bedWidth, value: Value.Number(3900.0, "length")}]).unwrap();
     final edited = FramingPipeline.resolve(editedBinding).unwrap();
     final level = edited.levels[0];
-    final living = level.spaces.find(s -> s.id == "a1") ?? throw new Exception("Missing a1");
-    final hall = level.spaces.find(s -> s.id == "a3") ?? throw new Exception("Missing a3");
-    final bath = level.spaces.find(s -> s.id == "a4") ?? throw new Exception("Missing a4");
+    final living = level.spaces.find(s -> s.id == "a1") ?? throw Exception("Missing a1");
+    final hall = level.spaces.find(s -> s.id == "a3") ?? throw Exception("Missing a3");
+    final bath = level.spaces.find(s -> s.id == "a4") ?? throw Exception("Missing a4");
     Expect.equal(living.width, item.baseLivingW + 300);
     Expect.equal(hall.x, 3900);
     Expect.equal(bath.x, 3900);
     if (item.hasBed2) {
-      final bed2 = level.spaces.find(s -> s.id == "a6") ?? throw new Exception("Missing a6");
+      final bed2 = level.spaces.find(s -> s.id == "a6") ?? throw Exception("Missing a6");
       Expect.equal(bed2.x, hall.x + hall.width);
     }
     if (item.hasBed3) {
-      final bed3 = level.spaces.find(s -> s.id == "a7") ?? throw new Exception("Missing a7");
+      final bed3 = level.spaces.find(s -> s.id == "a7") ?? throw Exception("Missing a7");
       Expect.equal(bed3.x, living.width);
     }
 
@@ -229,10 +230,10 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
     Expect.equal(bed1Win.along, 1350);
 
     // 2. Rename block label (`"Bedroom 1"` -> `"Primary Suite"`): `#id.field` expressions stay intact & resolved.
-    final hdoc = new HxonDocument(plan.binding);
+    final hdoc = HxonDocument(plan.binding);
     final renamed = hdoc.renameBlock("a2", "Primary Suite").unwrap();
     final renamedPlan = FramingPipeline.resolve(renamed.binding).unwrap();
-    final renamedBed = renamed.blockById("a2") ?? throw new Exception('Missing #a2 in ${item.path}');
+    final renamedBed = renamed.blockById("a2") ?? throw Exception('Missing #a2 in ${item.path}');
     Expect.equal(renamedBed.labels[0], "Primary Suite");
     Expect.equal(renamedPlan.levels[0].spaces.find(s -> s.id == "a1")?.width ?? 0, item.baseLivingW);
     Expect.that(renamed.owner("space.id_a2.width") == renamedBed);
@@ -256,7 +257,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   final zText = Files.readText(Path.of(t2ZRoofPath)).unwrap();
   Expect.that(zText.trim().split("\n").length < 60);
   assertIdiomaticCanonicalText(zText, t2ZRoofPath, false);
-  final zVariant = DocumentVariant.load(t2ZRoofPath).unwrap() ?? throw new Exception("Expected Z-roof variant");
+  final zVariant = DocumentVariant.load(t2ZRoofPath).unwrap() ?? throw Exception("Expected Z-roof variant");
   Expect.that(zVariant.dependencies().exists(d -> d.endsWith("casa-patio-lgs.hxon")));
   Expect.that(zVariant.dependencies().exists(d -> d.endsWith("casa-patio-t2-plan.hxon")));
 
@@ -265,8 +266,8 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(clashList(zPlan), "");
   Expect.equal(codeFailures(zPlan), "");
 
-  final zFraming = new ResolvedFraming(zPlan.building);
-  Expect.equal(new ConnectionAudit(zFraming).errors, 0);
+  final zFraming = ResolvedFraming(zPlan.building);
+  Expect.equal(ConnectionAudit(zFraming).errors, 0);
   final zSteel = PurlinRoof.resolve(zPlan.building)[0];
   approx(zSteel.bay, 3600.0, 1e-6);
   Expect.equal(zSteel.parts.count(p -> p.role == "girder"), 2);
@@ -287,10 +288,10 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(clashList(wPlan), "");
   Expect.equal(codeFailures(wPlan), "");
 
-  final wFraming = new ResolvedFraming(wPlan.building);
-  Expect.equal(new ConnectionAudit(wFraming).errors, 0);
+  final wFraming = ResolvedFraming(wPlan.building);
+  Expect.equal(ConnectionAudit(wFraming).errors, 0);
   final panels = ShopPanel.all(wFraming).unwrap();
-  final lorry = new LorryLimits();
+  final lorry = LorryLimits();
   Expect.equal(panels.length, 23);
   Expect.that(!panels.exists(p -> lorry.carry(p.length, p.height, p.thickness) == "OVERSIZE"));
 
@@ -359,7 +360,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(upgraded.updatedIds[0], "10/component/c_ac_liv");
   Expect.that(KitLockfile.verifyPlan(mutated, upgraded.lockSource).unwrap().clean);
 
-  final opts = new BlueprintBomOptions(supplyLines: [
+  final opts = BlueprintBomOptions(supplyLines: [
     WindowBlueprint.ID => "LOT-WINDOWS",
     DoorBlueprint.ID => "LOT-DOORS",
     ElectricalCabinetBlueprint.ID => "LOT-ELEC-ITED",
@@ -374,11 +375,11 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   final account = BlueprintBomBridge.fromPlan(plan, opts).unwrap();
   Expect.that(account.verifyComplete().isOk());
   Expect.equal(account.items.length, 33);
-  Expect.equal((account.byPath("10/component/c_sf_bath") ?? throw new Exception("Missing c_sf_bath")).status,
+  Expect.equal((account.byPath("10/component/c_sf_bath") ?? throw Exception("Missing c_sf_bath")).status,
     SupplyStatus.Supplied("LOT-PREFAB-SF"));
-  Expect.equal((account.byPath("10/component/c_sf_bath/basin") ?? throw new Exception("Missing basin")).status,
+  Expect.equal((account.byPath("10/component/c_sf_bath/basin") ?? throw Exception("Missing basin")).status,
     SupplyStatus.Included("LOT-PREFAB-SF"));
-  Expect.equal((account.byPath("10/component/c_sf_bath/wc") ?? throw new Exception("Missing wc")).status,
+  Expect.equal((account.byPath("10/component/c_sf_bath/wc") ?? throw Exception("Missing wc")).status,
     SupplyStatus.Included("LOT-PREFAB-SF"));
   approx(account.total("un", QuantityBasis.Net), 12.0);
   approx(account.total("ea", QuantityBasis.Net), 19.0);
@@ -387,7 +388,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 @:test function canonicalHouseZPurlinRoofClearsGirdersWithZeroClashes():Void {
   HouseFiles.ensureVirtualFs();
   final zPlan = DeliveryCli.loadHouse(t2ZRoofPath).unwrap();
-  final zFraming = new ResolvedFraming(zPlan.building);
+  final zFraming = ResolvedFraming(zPlan.building);
 
   // Confirm both IPE160 girders resolved cleanly over the house's interior walls.
   final purlins = PurlinRoof.resolve(zPlan.building)[0];
@@ -395,15 +396,15 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(girders.length, 2);
 
   // Route an explicit cross-girder MEP intent over the Z-purlin roof: automatically hops girders with 0 clashes!
-  final zIntent = new MepPlanIntent([
+  final zIntent = MepPlanIntent([
     MepEndpoint.inSpace("zt_w", "electrical", "board", "a1", 2500.0, 3050.0, -230.0, true, "Loft trunk west"),
     MepEndpoint.inSpace("zt_e", "electrical", "appliance", "a1", 8500.0, 3050.0, -230.0, true, "Loft trunk east", "04"),
     MepEndpoint.inSpace("zt_w2", "electrical", "board", "a1", 2500.0, 3300.0, -230.0, true, "Loft lights west"),
     MepEndpoint.inSpace("zt_b2", "electrical", "light", "a6", 1800.0, 2100.0, 0.0, true, "Bed 2 light", "01")
   ], [
-    new CircuitIntent("z_span", "electrical", "zt_w", ["zt_e"], 20.0, LoftTrunk(-230.0, 30.0), "Living loft span",
+    CircuitIntent("z_span", "electrical", "zt_w", ["zt_e"], 20.0, LoftTrunk(-230.0, 30.0), "Living loft span",
       "04"),
-    new CircuitIntent("z_lights", "electrical", "zt_w2", ["zt_b2"], 20.0, LoftTrunk(-230.0, 30.0), "Bedroom 2 light",
+    CircuitIntent("z_lights", "electrical", "zt_w2", ["zt_b2"], 20.0, LoftTrunk(-230.0, 30.0), "Bedroom 2 light",
       "01")
   ]);
   final routed = MepRouter.route(zPlan, zIntent, zFraming).unwrap();

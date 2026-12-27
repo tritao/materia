@@ -79,7 +79,6 @@ import std.text.StringBuilder;
 class ReferenceRobot {
   public final manifest:ReferenceManifest;
   public final scene:SceneArtifactData;
-  public final directory:String;
   public final tipOccurrence:String;
   public final wristInterfaces:Array<ReferenceWristInterfaces.WristProfile>;
   final linkAnchors:Map<String, {id:String, offset:AssemblyFrame}> = [];
@@ -89,7 +88,7 @@ class ReferenceRobot {
         id:String,
         offset:AssemblyFrame
       } {
-    var result = anchors.get(id);
+    final result = anchors.get(id);
     if (result == null) throw 'Unknown source link $id';
     return result;
   }
@@ -97,21 +96,22 @@ class ReferenceRobot {
   function anchorOf(id:String):{id:String, offset:AssemblyFrame} return requireAnchor(linkAnchors, id);
 
   public function linkPose(state:cadkit.modeling.AssemblyState, id:String):AssemblyFrame {
-    var anchor = linkAnchors.get(id);
+    final anchor = linkAnchors.get(id);
     if (anchor == null) throw 'Unknown source link $id';
     return AssemblyFrames.compose(state.worldPose(anchor.id), anchor.offset);
   }
 
   static function digest(bytes:Bytes):String {
-    var hash = std.crypto.Sha256.digest(bytes), result = new StringBuilder();
+    final hash = std.crypto.Sha256.digest(bytes);
+    final result = StringBuilder();
     for (i in 0...hash.length) result.append(std.text.Format.hex(hash.get(i), 2));
     return result.toString();
   }
 
   static function readStream(dir:String, mesh:ReferenceMesh, extension:String, size:Int):Bytes {
     if (!std.regex.Regex.compile("^[a-zA-Z0-9_-]+$").unwrap().isMatch(mesh.stem)) throw "Unsafe mesh stream path";
-    var bytes = std.fs.Files.read(dir + "/" + mesh.stem + "." + extension).unwrap();
-    var expected:Null<String> = extension
+    final bytes = std.fs.Files.read(dir + "/" + mesh.stem + "." + extension).unwrap();
+    final expected:Null<String> = extension
       == "vertices" ? mesh.sha256.vertices : extension == "normals" ? mesh.sha256.normals : mesh.sha256.indices;
     if (expected == null) throw 'Missing hash for ${mesh.stem}.$extension';
     if (bytes.length != size || digest(bytes) != expected) throw 'Changed mesh stream: ${mesh.stem}.$extension';
@@ -121,13 +121,12 @@ class ReferenceRobot {
   function stream(mesh:ReferenceMesh, extension:String, size:Int):Bytes
     return readStream(directory, mesh, extension, size);
 
-  public function new(directory:String) {
-    this.directory = directory;
+  public function new(public final directory:String) {
     manifest =
       switch std.wire.JsonWire
       .decode<ReferenceManifest>(std.fs.Files.readText(directory + "/manifest.wire.json").unwrap()) {
         case Ok(value): value;
-        case Err(error): throw new std.wire.WireFailure(error);
+        case Err(error): throw std.wire.WireFailure(error);
       }
     if (manifest.schema != 1 || manifest.metresPerUnit != 1
       || digest(std.fs.Files.read(directory + "/robot.urdf").unwrap())
@@ -137,7 +136,7 @@ class ReferenceRobot {
     wristInterfaces = manifest.wristInterfaceCatalogSha256 == null ? [] : ReferenceWristInterfaces.load(directory,
       manifest.wristInterfaceCatalogSha256,
       manifest.id);
-    var definition:AssemblyDefinition = {
+    final definition:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: manifest.id,
       lengthUnit: "m",
@@ -145,11 +144,12 @@ class ReferenceRobot {
       occurrences: [],
       joints: []
     };
-    var visible = [for (link in manifest.links) if (link.visuals.length > 0) link];
+    final visible = [for (link in manifest.links) if (link.visuals.length > 0) link];
     if (visible.length == 0) throw "Reference has no visual links";
-    var root = visible[0];
+    final root = visible[0];
     for (link in manifest.links) {
-      var cursor = link.id, found = false;
+      var cursor = link.id;
+      var found = false;
       while (!found) {
         for (candidate in visible) {
           if (candidate.id == cursor) {
@@ -158,14 +158,14 @@ class ReferenceRobot {
           }
         }
         if (found) break;
-        var incoming = [for (joint in manifest.joints) if (joint.child == cursor) joint];
+        final incoming = [for (joint in manifest.joints) if (joint.child == cursor) joint];
         if (incoming.length == 0) {
           cursor = root.id;
           break;
         }
         cursor = incoming[0].parent;
       }
-      var parent = [for (candidate in visible) if (candidate.id == cursor) candidate][0];
+      final parent = [for (candidate in visible) if (candidate.id == cursor) candidate][0];
       linkAnchors.set(link.id,
         {id: cursor, offset: AssemblyFrames.compose(AssemblyFrames.inverse(parent.pose), link.pose)});
       if (link.visuals.length == 0
@@ -173,17 +173,17 @@ class ReferenceRobot {
         throw "Mass-bearing invisible links need explicit geometry support";
       }
     }
-    var tipAnchor = requireAnchor(linkAnchors, manifest.tip);
+    final tipAnchor = requireAnchor(linkAnchors, manifest.tip);
     tipOccurrence = tipAnchor.id;
-    var parts:Array<SceneArtifactPart> = [];
+    final parts:Array<SceneArtifactPart> = [];
     for (link in visible) {
-      var component:AssemblyComponentDefinition = {
+      final component:AssemblyComponentDefinition = {
         id: link.id,
         connectors: [{name: "origin", frame: AssemblyFrames.identity()}]
       };
-      var hulls:Array<Array<Float>> = [];
+      final hulls:Array<Array<Float>> = [];
       if (link.id == tipOccurrence) {
-        var flange = manifest.flangeOffset ?? AssemblyFrames.identity();
+        final flange = manifest.flangeOffset ?? AssemblyFrames.identity();
         component.connectors.push({name: "tip", frame: AssemblyFrames.compose(tipAnchor.offset, flange)});
         component.robotFlangeConnector = "tip";
       }
@@ -197,7 +197,7 @@ class ReferenceRobot {
         }
       }
       for (mesh in link.collisions) {
-        var vertices = readStream(directory, mesh, "vertices", mesh.vertexCount * 24);
+        final vertices = readStream(directory, mesh, "vertices", mesh.vertexCount * 24);
         readStream(directory, mesh, "indices", mesh.indexCount * 4);
         hulls.push(spatialkit.ConvexHullVertices.enclosingFromMesh(vertices, mesh.vertexCount, 0.00001, 0).vertices);
       }
@@ -210,10 +210,12 @@ class ReferenceRobot {
         grounded: link.id == root.id
       });
       if (link.visuals.length == 0) continue;
-      var massKg = link.massKg, inertiaKgM2 = link.inertiaKgM2;
+      final massKg = link.massKg;
+      final inertiaKgM2 = link.inertiaKgM2;
       if (massKg == null || inertiaKgM2 == null) throw 'Visible link lacks source mass/inertia: ${link.id}';
       for (index in 0...link.visuals.length) {
-        var mesh = link.visuals[index], id = index == 0 ? link.id : link.id + "-visual" + index;
+        final mesh = link.visuals[index];
+        final id = index == 0 ? link.id : link.id + "-visual" + index;
         if (index > 0) {
           definition.definitions.push({
             id: id,
@@ -229,22 +231,23 @@ class ReferenceRobot {
             parentConnector: "origin",
             child: id,
             childConnector: "origin",
-            axis: new AssemblyVector(0, 0, 1),
+            axis: AssemblyVector(0, 0, 1),
             limits: {lower: null, upper: null, velocity: null, effort: null},
             defaultValue: 0
           });
         }
-        var color = mesh.color, volume:Float = mesh.volume ?? throw new Exception("Missing volume");
+        final color = mesh.color;
+        final volume:Float = mesh.volume ?? throw Exception("Missing volume");
         if (color == null) throw 'Mesh ${mesh.stem} lacks color';
-        var vertices = readStream(directory, mesh, "vertices", mesh.vertexCount * 24),
-          normals = readStream(directory,
-            mesh,
-            "normals",
-            mesh.vertexCount * 24),
-          indices = readStream(directory,
-            mesh,
-            "indices",
-            mesh.indexCount * 4);
+        final vertices = readStream(directory, mesh, "vertices", mesh.vertexCount * 24);
+        final normals = readStream(directory,
+          mesh,
+          "normals",
+          mesh.vertexCount * 24);
+        final indices = readStream(directory,
+          mesh,
+          "indices",
+          mesh.indexCount * 4);
         for (i in 0...mesh.indexCount) {
           if (indices.getInt32(i * 4) < 0
             || indices.getInt32(i * 4) >= mesh.vertexCount) {
@@ -290,7 +293,7 @@ class ReferenceRobot {
           parentConnector: joint.id,
           child: joint.child,
           childConnector: "origin",
-          axis: new AssemblyVector(joint.axis[0], joint.axis[1], joint.axis[2]),
+          axis: AssemblyVector(joint.axis[0], joint.axis[1], joint.axis[2]),
           limits: {
             lower: joint.limits.lower,
             upper: joint.limits.upper,
@@ -302,7 +305,7 @@ class ReferenceRobot {
       }
     }
     AssemblyDefinitionCodec.validate(definition);
-    var diagnostics = [
+    final diagnostics = [
       manifest.tipStatus,
       "Collision geometry uses enclosing convex hulls of source collision meshes; dynamics not qualified."
     ];

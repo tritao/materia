@@ -12,7 +12,6 @@ import std.collections.ReadonlyArray;
 
 /** Revolves a face or wire feature around an arbitrary axis. */
 class RevolveFeature extends Feature {
-  public final source:Feature;
   public var originX:Parameter {
     get return parameter("revolve.originX");
   }
@@ -35,7 +34,7 @@ class RevolveFeature extends Feature {
     get return parameter("revolve.angle");
   }
 
-  public function new(source:Feature,
+  public function new(public final source:Feature,
       originXValue:Float,
       originYValue:Float,
       originZValue:Float,
@@ -44,15 +43,14 @@ class RevolveFeature extends Feature {
       axisZValue:Float,
       angleValue:Float) {
     super();
-    this.source = source;
     // Axis components may be zero; OCCT validates that the complete axis is non-zero.
-    new Parameter(this, "revolve.originX", originXValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "revolve.originY", originYValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "revolve.originZ", originZValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "revolve.axisX", axisXValue, -1.0e300);
-    new Parameter(this, "revolve.axisY", axisYValue, -1.0e300);
-    new Parameter(this, "revolve.axisZ", axisZValue, -1.0e300);
-    new Parameter(this, "revolve.angle", angleValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Angle);
+    Parameter(this, "revolve.originX", originXValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "revolve.originY", originYValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "revolve.originZ", originZValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "revolve.axisX", axisXValue, -1.0e300);
+    Parameter(this, "revolve.axisY", axisYValue, -1.0e300);
+    Parameter(this, "revolve.axisZ", axisZValue, -1.0e300);
+    Parameter(this, "revolve.angle", angleValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Angle);
   }
 
   override public function serializationType():String {
@@ -68,7 +66,7 @@ class RevolveFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var operation:Operation = context.shape(source).revolveOperation(Geometry.vec3(originX.value, originY.value,
+    final operation:Operation = context.shape(source).revolveOperation(Geometry.vec3(originX.value, originY.value,
       originZ.value),
       Geometry.vec3(axisX.value, axisY.value, axisZ.value),
       angle.value);

@@ -15,26 +15,31 @@ import std.text.StringBuilder;
  */
 class SupplierCadVerification {
   static function main():Void {
-    var report:Array<std.json.JsonValue> = [];
+    final report:Array<std.json.JsonValue> = [];
     for (id in SupplierSectionData.ids()) {
-      var info = SupplierSectionData.info(id);
-      var path = 'build/extrusion-supplier-research/$id.stp';
-      var bytes = Files.read(path).unwrap();
-      var digest = Sha256.digest(bytes), hex = new StringBuilder();
+      final info = SupplierSectionData.info(id);
+      final path = 'build/extrusion-supplier-research/$id.stp';
+      final bytes = Files.read(path).unwrap();
+      final digest = Sha256.digest(bytes);
+      final hex = StringBuilder();
       for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
       if (hex.toString() != info.sha256) throw 'STEP checksum mismatch for $id';
-      var imported = new Part(Shape.importStep(path));
-      var bounds = imported.shape.bounds(), min = bounds.get_min(), max = bounds.get_max();
-      var centered = imported.translated(new Vector(-(min.get_x() + max.get_x()) / 2,
+      final imported = Part(Shape.importStep(path));
+      final bounds = imported.shape.bounds();
+      final min = bounds.get_min();
+      final max = bounds.get_max();
+      final centered = imported.translated(Vector(-(min.get_x() + max.get_x()) / 2,
         -(min.get_y() + max.get_y()) / 2, -min.get_z()));
       imported.close();
-      var reference = id == "MOTEDIS-20x40-I5"
-        ? centered.placed(new Location(new Plane(new Vector(), new Vector(0, 1, 0), new Vector(0, 0, 1))))
+      final reference = id == "MOTEDIS-20x40-I5"
+        ? centered.placed(Location(Plane(Vector(), Vector(0, 1, 0), Vector(0, 0, 1))))
         : centered;
       if (reference != centered) centered.close();
-      var generated = SupplierExtrusions.geometry(id, max.get_z() - min.get_z());
-      var rawVolume = reference.volume(), generatedVolume = generated.volume();
-      var common = reference.intersect(generated), difference = rawVolume + generatedVolume - 2 * common.volume();
+      final generated = SupplierExtrusions.geometry(id, max.get_z() - min.get_z());
+      final rawVolume = reference.volume();
+      final generatedVolume = generated.volume();
+      final common = reference.intersect(generated);
+      final difference = rawVolume + generatedVolume - 2 * common.volume();
       common.close();
       if (CadKit.shapeValidChecked(generated.shape.borrowHandle()) == 0 || generated.solidCount() != 1)
         throw 'Invalid supplier solid: $id';

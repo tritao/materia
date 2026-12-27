@@ -25,7 +25,6 @@ private enum PairedHomingPhase {
  * This is not coupled-shaft squaring: each contact establishes its own datum.
  */
 class PairedHomingCycle implements HomingProcedure {
-  final driver:HomingGroupDriver;
   final groups:Array<Array<HomingAxis>>;
   var index:Int = 0;
   var phase:PairedHomingPhase = Idle;
@@ -36,21 +35,22 @@ class PairedHomingCycle implements HomingProcedure {
   var captures:Array<Null<Float>> = [];
   var capabilities:Array<Bool> = [];
   var baselines:Array<Null<Int>> = [];
-  var clocks:Map<Int, String> = new Map();
-  var timestamps:Map<Int, Int64> = new Map();
-  var sequences:Map<String, Int64> = new Map();
-  var edgeCounts:Map<String, Int> = new Map();
+  var clocks:Map<Int, String> = Map();
+  var timestamps:Map<Int, Int64> = Map();
+  var sequences:Map<String, Int64> = Map();
+  var edgeCounts:Map<String, Int> = Map();
   var moved:Bool = false;
   public private(set) var fault:Null<String> = null;
 
-  public function new(driver:HomingGroupDriver, groups:Array<Array<HomingAxis>>) {
+  public function new(final driver:HomingGroupDriver, groups:Array<Array<HomingAxis>>) {
     if (driver == null || groups == null || groups.length == 0)
       throw "Paired homing requires a driver and ordered pairs";
-    this.driver = driver;
     this.groups = [];
-    var ids = new Map<String, Bool>(), joints = new Map<Int, Bool>();
-    var contacts = new Map<String, Bool>(), coordinates = new Map<String, Bool>();
-    var completed = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
+    final joints = Map<Int, Bool>();
+    final contacts = Map<String, Bool>();
+    final coordinates = Map<String, Bool>();
+    final completed = Map<String, Bool>();
     for (group in groups) {
       if (group == null || group.length != 2) throw "Paired homing requires exactly two members per group";
       for (axis in group) {
@@ -58,7 +58,7 @@ class PairedHomingCycle implements HomingProcedure {
           throw "Paired homing requires distinct independent axes with one home contact each";
         ids.set(axis.id, true);
         joints.set(axis.joint, true);
-        var contact = axis.switches[0];
+        final contact = axis.switches[0];
         if (contacts.exists(contact.id) || coordinates.exists(contact.joint))
           throw "Paired homing requires distinct contacts and physical coordinates";
         contacts.set(contact.id, true);
@@ -103,7 +103,7 @@ class PairedHomingCycle implements HomingProcedure {
   function speed(kind:Int):Float {
     var result = Math.POSITIVE_INFINITY;
     for (i in 0...2) {
-      var axis = groups[index][i];
+      final axis = groups[index][i];
       result = Math.min(result,
         kind == 0 ? axis.seekSpeed : kind == 1 ? axis.backoffSpeed : capabilities[i]
         ? axis.capturedApproachSpeed : axis.latchSpeed);
@@ -119,12 +119,15 @@ class PairedHomingCycle implements HomingProcedure {
   }
 
   function observe():Array<HomingObservation> {
-    var result:Array<HomingObservation> = [];
+    final result:Array<HomingObservation> = [];
     for (axis in groups[index]) {
-      var o = driver.observe(axis.joint);
+      final o = driver.observe(axis.joint);
       if (o == null) throw "Paired homing has no position observation";
-      var s = signal(axis, o), clock = clocks.get(axis.joint), previous = timestamps.get(axis.joint);
-      var sequence = sequences.get(s.id), count = edgeCounts.get(s.id);
+      final s = signal(axis, o);
+      final clock = clocks.get(axis.joint);
+      final previous = timestamps.get(axis.joint);
+      final sequence = sequences.get(s.id);
+      final count = edgeCounts.get(s.id);
       if ((clock != null && o.clockId != clock)
         || (previous != null && Int64.compare(o.timestampNs, previous) <= 0)
         || s.clockId != o.clockId || Int64.compare(s.timestampNs, o.timestampNs) > 0
@@ -132,7 +135,7 @@ class PairedHomingCycle implements HomingProcedure {
         || (sequence != null && Int64.compare(s.sequence, sequence) <= 0)) {
         throw "Paired homing requires fresh compatible position and switch observations";
       }
-      var observedCount = s.closingEdges;
+      final observedCount = s.closingEdges;
       if (count != null && (observedCount == null || observedCount < count))
         throw "Paired homing edge counter reset";
       clocks.set(axis.joint, o.clockId);
@@ -155,7 +158,7 @@ class PairedHomingCycle implements HomingProcedure {
   }
 
   function beginGroup():Void {
-    var o = observe();
+    final o = observe();
     if (!atRest(o)) throw "Paired homing must start with the owner at rest";
     captures = [null, null];
     releases = [null, null];
@@ -181,13 +184,13 @@ class PairedHomingCycle implements HomingProcedure {
   // Equal SI displacement with common limits gives both axes the same law.
   function equalMove(o:Array<HomingObservation>, direction:Int, distance:Float, velocity:Float):Void {
     for (i in 0...2) {
-      var axis = groups[index][i];
-      var room = direction < 0 ? o[i].setpointPosition - axis.lowerTravel : axis.upperTravel - o[i].setpointPosition;
+      final axis = groups[index][i];
+      final room = direction < 0 ? o[i].setpointPosition - axis.lowerTravel : axis.upperTravel - o[i].setpointPosition;
       distance = Math.min(distance, room);
     }
     if (!(distance > 0)) throw "Paired homing exhausted physical travel";
     targets = [for (v in o) v.setpointPosition + direction * distance];
-    driver.moveGroup([for (i in 0...2) new HomingGroupTarget(joint: groups[index][i].joint, position: targets[i])],
+    driver.moveGroup([for (i in 0...2) HomingGroupTarget(joint: groups[index][i].joint, position: targets[i])],
       velocity,
       acceleration());
   }
@@ -195,7 +198,7 @@ class PairedHomingCycle implements HomingProcedure {
   function seek(o:Array<HomingObservation>, slow:Bool):Void {
     enter(slow ? Approach : Seek, o);
     if (slow) baselines = [for (i in 0...2) signal(groups[index][i], o[i]).closingEdges];
-    var side = groups[index][0].switches[0].side;
+    final side = groups[index][0].switches[0].side;
     equalMove(o, side, Math.POSITIVE_INFINITY, speed(slow ? 2 : 0));
   }
 
@@ -203,10 +206,12 @@ class PairedHomingCycle implements HomingProcedure {
     enter(Backoff, o);
     var distance = 0.0;
     for (i in 0...2) {
-      var axis = groups[index][i], s = signal(axis, o[i]), side = axis.switches[0].side;
+      final axis = groups[index][i];
+      final s = signal(axis, o[i]);
+      final side = axis.switches[0].side;
       if (s.active) releases[i] = null;
       else if (releases[i] == null) releases[i] = o[i].position;
-      var release = releases[i];
+      final release = releases[i];
       distance = Math.max(distance, release == null ? axis.releaseSearchDistance : side
         * (o[i].setpointPosition - release) + axis.releaseDistance + axis.positionTolerance);
     }
@@ -215,15 +220,16 @@ class PairedHomingCycle implements HomingProcedure {
 
   function collect(o:Array<HomingObservation>, dt:Float):Void {
     for (i in 0...2) {
-      var axis = groups[index][i], s = signal(axis, o[i]);
+      final axis = groups[index][i];
+      final s = signal(axis, o[i]);
       if (captures[i] != null) continue;
-      var baselineVal = baselines[i];
-      var baseline = baselineVal ?? -1;
-      var countVal = s.closingEdges;
-      var count = countVal ?? -1;
-      var fresh = s.capturesEdges && baseline >= 0 && count > baseline;
+      final baselineVal = baselines[i];
+      final baseline = baselineVal ?? -1;
+      final countVal = s.closingEdges;
+      final count = countVal ?? -1;
+      final fresh = s.capturesEdges && baseline >= 0 && count > baseline;
       if (!s.active && !fresh) continue;
-      var edgePos = s.edgePosition;
+      final edgePos = s.edgePosition;
       if (s.capturesEdges && (!fresh || edgePos == null))
         throw "Paired homing capture predates the slow approach or omitted its crossing position";
       if (!s.capturesEdges && (axis.switches[0].repeatability == 0 || dt > axis.timestep * (1 + 1e-9)))
@@ -236,10 +242,10 @@ class PairedHomingCycle implements HomingProcedure {
     if (!Math.isFinite(dt) || dt <= 0) throw "Paired homing update needs a positive finite interval";
     if (!isActive()) return false;
     try {
-      var o = observe();
+      final o = observe();
       elapsed += dt;
       for (i in 0...2) {
-        var axis = groups[index][i];
+        final axis = groups[index][i];
         if (signal(axis, o[i]).capturesEdges != capabilities[i]) throw "Paired homing capture capability changed";
         if (elapsed > axis.maximumTravel / axis.latchSpeed + 10 * axis.seekSpeed / axis.acceleration
           || Math.abs(o[i].position - origins[i]) > axis.maximumTravel) {
@@ -250,7 +256,7 @@ class PairedHomingCycle implements HomingProcedure {
           moved = true;
         }
       }
-      var rest = atRest(o);
+      final rest = atRest(o);
       switch phase {
         case Seek:
           var pressed = false;
@@ -266,10 +272,10 @@ class PairedHomingCycle implements HomingProcedure {
         case Backoff:
           var clear = true;
           for (i in 0...2) {
-            var axis = groups[index][i];
+            final axis = groups[index][i];
             if (signal(axis, o[i]).active) releases[i] = null;
             else if (releases[i] == null) releases[i] = o[i].position;
-            var release = releases[i];
+            final release = releases[i];
             if (release == null || axis.switches[0].side * (release - o[i].position)
               < axis.releaseDistance - axis.positionTolerance) {
               clear = false;
@@ -283,9 +289,9 @@ class PairedHomingCycle implements HomingProcedure {
             if (clear) seek(o, true) else backoff(o);
           }
         case Approach:
-          var before = (captures[0] == null ? 0 : 1) + (captures[1] == null ? 0 : 1);
+          final before = (captures[0] == null ? 0 : 1) + (captures[1] == null ? 0 : 1);
           collect(o, dt);
-          var after = (captures[0] == null ? 0 : 1) + (captures[1] == null ? 0 : 1);
+          final after = (captures[0] == null ? 0 : 1) + (captures[1] == null ? 0 : 1);
           if (after > before) {
             enter(StopAfterCapture, o);
             stop();
@@ -293,18 +299,20 @@ class PairedHomingCycle implements HomingProcedure {
         case StopAfterCapture:
           collect(o, dt);
           if (rest) {
-            var c0 = captures[0], c1 = captures[1];
+            final c0 = captures[0];
+            final c1 = captures[1];
             if (c0 != null && c1 != null) {
               enter(Calibrate, o);
               driver.latch(groups[index][0].switches[0].id, c0, null);
               driver.latch(groups[index][1].switches[0].id, c1, null);
             } else {
-              var remaining = c0 == null ? 0 : 1, axis = groups[index][remaining];
+              final remaining = c0 == null ? 0 : 1;
+              final axis = groups[index][remaining];
               enter(Approach, o);
               // Keep the already captured member stationary; retain the original
               // fresh-edge baselines for the member that has not crossed yet.
               driver.moveGroup([
-                new HomingGroupTarget(joint: axis.joint,
+                HomingGroupTarget(joint: axis.joint,
                   position: axis.switches[0].side < 0 ? axis.lowerTravel : axis.upperTravel)
               ], speed(2), acceleration());
             }
@@ -313,7 +321,7 @@ class PairedHomingCycle implements HomingProcedure {
           if (rest) {
             enter(Return, o);
             targets = [for (a in groups[index]) a.home];
-            driver.moveGroup([for (a in groups[index]) new HomingGroupTarget(joint: a.joint, position: a.home)],
+            driver.moveGroup([for (a in groups[index]) HomingGroupTarget(joint: a.joint, position: a.home)],
               speed(0), acceleration());
           }
         case Return:

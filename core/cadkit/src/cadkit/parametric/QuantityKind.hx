@@ -14,7 +14,7 @@ class QuantityKind {
       case Scalar, Length, Angle, Count, Area, Volume:
         value;
       default:
-        throw new ParametricError("unsupported quantity type: " + value);
+        throw ParametricError("unsupported quantity type: " + value);
     };
   }
 }

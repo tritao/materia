@@ -74,7 +74,7 @@ class BlueprintJointPreview {
     hasKinematic:Bool,
     nextOverrides:Map<String, Float>
   } {
-    final nextOverrides = new Map<String, Float>();
+    final nextOverrides = Map<String, Float>();
     var hasKin = false;
     for (mate in base.mates) {
       if (!mate.isKinematic()) continue;
@@ -91,7 +91,7 @@ class BlueprintJointPreview {
     count:Int,
     values:Map<String, Float>
   } {
-    final toPersist = new Map<String, Float>();
+    final toPersist = Map<String, Float>();
     var count = 0;
     for (mate in base.mates) {
       if (!mate.isKinematic()) continue;
@@ -110,7 +110,7 @@ class BlueprintJointPreview {
     count:Int,
     pruned:Map<String, Float>
   } {
-    final pruned = new Map<String, Float>();
+    final pruned = Map<String, Float>();
     var count = 0;
     for (mate in nextAuthored.mates) {
       if (!mate.isKinematic()) continue;
@@ -171,7 +171,7 @@ class BlueprintJointPreview {
   }
 
   public static function copyFloatMap(sourceMap:Map<String, Float>):Map<String, Float> {
-    final out = new Map<String, Float>();
+    final out = Map<String, Float>();
     for (k => v in sourceMap) out.set(k, v);
     return out;
   }

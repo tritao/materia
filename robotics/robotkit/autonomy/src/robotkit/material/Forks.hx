@@ -13,8 +13,6 @@ import robotkit.runtime.RobotRuntimeForkConfiguration;
 
 /** Named fork mechanism view over a normal Robot instance. */
 class Forks {
-  public final robot:Robot;
-  public final config:ForkConfig;
   public private(set) var loadState:LoadState = LoadState.unknown();
 
   final liftIndex:Int;
@@ -29,28 +27,28 @@ class Forks {
   /** Builds the fork view from a previously compiled robot blueprint. */
   public static function fromBlueprint(robot:Robot, blueprint:RobotRuntimeBlueprint):Forks {
     if (robot == null || blueprint == null) throw "Robot blueprint has no fork-mechanism configuration";
-    var configuration:Null<RobotRuntimeConfiguration> = blueprint.configuration;
+    final configuration:Null<RobotRuntimeConfiguration> = blueprint.configuration;
     if (configuration == null) throw "Robot blueprint has no fork-mechanism configuration";
-    var config:Null<RobotRuntimeForkConfiguration> = configuration.forks;
+    final config:Null<RobotRuntimeForkConfiguration> = configuration.forks;
     if (config == null) throw "Robot blueprint has no fork-mechanism configuration";
     requireJoint(robot, config.lift);
-    var tilt = config.tilt;
-    var spread = config.spread;
+    final tilt = config.tilt;
+    final spread = config.spread;
     if (tilt != null) requireJoint(robot, tilt);
     if (spread != null) requireJoint(robot, spread);
-    return new Forks(robot,
-      new ForkConfig(axisConfig(config.lift),
-      new LoadLimits(config.maxMassKg, config.maxLoadMomentKgMeters, config.maxLiftHeightMeters),
+    return Forks(robot,
+      ForkConfig(axisConfig(config.lift),
+      LoadLimits(config.maxMassKg, config.maxLoadMomentKgMeters, config.maxLiftHeightMeters),
       tilt == null ? null : axisConfig(tilt),
       spread == null ? null : axisConfig(spread)));
   }
 
-  static function axisConfig(value:RobotRuntimeForkAxisConfiguration):ForkAxisConfig return new ForkAxisConfig(value.jointName,
+  static function axisConfig(value:RobotRuntimeForkAxisConfiguration):ForkAxisConfig return ForkAxisConfig(value.jointName,
     value.minimum,
     value.maximum);
 
   static function requireJoint(robot:Robot, expected:RobotRuntimeForkAxisConfiguration):Void {
-    var joints = robot.description().joints;
+    final joints = robot.description().joints;
     if (expected.jointIndex < 0 || expected.jointIndex >= joints.length
       || joints[expected.jointIndex] != expected.jointName || joints.indexOf(expected.jointName) != expected.jointIndex)
       {
@@ -58,21 +56,19 @@ class Forks {
     }
   }
 
-  public function new(robot:Robot, config:ForkConfig) {
+  public function new(public final robot:Robot, public final config:ForkConfig) {
     if (robot == null || config == null) throw "Forks requires a robot and fork configuration";
-    var joints = robot.description().joints;
+    final joints = robot.description().joints;
     liftIndex = resolve(joints, config.lift);
     tiltIndex = config.tilt == null ? null : resolve(joints, config.tilt);
     spreadIndex = config.spread == null ? null : resolve(joints, config.spread);
-    this.robot = robot;
-    this.config = config;
   }
 
   public function state():ForkState {
-    var snapshot = robot.snapshot();
-    var tiltIdx = tiltIndex;
-    var spreadIdx = spreadIndex;
-    return new ForkState(robot.id(),
+    final snapshot = robot.snapshot();
+    final tiltIdx = tiltIndex;
+    final spreadIdx = spreadIndex;
+    return ForkState(robot.id(),
       readAxis(snapshot, config.lift, liftIndex),
       config.tilt == null || tiltIdx == null ? null : readAxis(snapshot, config.tilt, tiltIdx),
       config.spread == null || spreadIdx == null ? null : readAxis(snapshot, config.spread, spreadIdx),
@@ -90,26 +86,26 @@ class Forks {
   /** Submits all requested axis positions in one heterogeneous-safe joint batch. */
   public function command(?lift:Float, ?tilt:Float, ?spread:Float):Void {
     if (lift == null && tilt == null && spread == null) throw "Fork command requires at least one target";
-    var tiltAxis = config.tilt;
-    var spreadAxis = config.spread;
+    final tiltAxis = config.tilt;
+    final spreadAxis = config.spread;
     if (tilt != null && tiltAxis == null) throw "Fork tilt axis is not configured";
     if (spread != null && spreadAxis == null) throw "Fork spread axis is not configured";
     if (lift != null) config.lift.validate(lift);
     if (tilt != null && tiltAxis != null) tiltAxis.validate(tilt);
     if (spread != null && spreadAxis != null) spreadAxis.validate(spread);
 
-    var current = state();
-    var resultingLift = lift ?? current.lift.position;
-    var violation = config.loadLimits.violation(loadState.payload, resultingLift);
+    final current = state();
+    final resultingLift = lift ?? current.lift.position;
+    final violation = config.loadLimits.violation(loadState.payload, resultingLift);
     if (violation != null) throw violation;
 
-    var targets:Array<JointTarget> = [];
-    var tiltIdx = tiltIndex;
-    var spreadIdx = spreadIndex;
+    final targets:Array<JointTarget> = [];
+    final tiltIdx = tiltIndex;
+    final spreadIdx = spreadIndex;
     if (lift != null) targets.push(JointTarget.position(liftIndex, lift));
     if (tilt != null && tiltIdx != null) targets.push(JointTarget.position(tiltIdx, tilt));
     if (spread != null && spreadIdx != null) targets.push(JointTarget.position(spreadIdx, spread));
-    var capabilities = robot.capabilities();
+    final capabilities = robot.capabilities();
     if (capabilities.jointCount > 0) {
       if (!capabilities.accepts(robotkit.core.JointTargetMode.Position))
         throw "Robot does not support fork position targets";
@@ -126,7 +122,7 @@ class Forks {
   public function spreadTo(widthMeters:Float):Void command(null, null, widthMeters);
 
   static function resolve(joints:Array<String>, axis:ForkAxisConfig):Int {
-    var index = joints.indexOf(axis.jointName);
+    final index = joints.indexOf(axis.jointName);
     if (index < 0) throw 'Fork joint "${axis.jointName}" is missing from the robot description';
     return index;
   }
@@ -136,7 +132,7 @@ class Forks {
       || snapshot.efforts.length <= index) {
       throw 'Robot snapshot does not contain fork joint "${config.jointName}"';
     }
-    return new ForkAxisState(snapshot.positions.get(index),
+    return ForkAxisState(snapshot.positions.get(index),
       snapshot.velocities.get(index), snapshot.efforts.get(index));
   }
 }

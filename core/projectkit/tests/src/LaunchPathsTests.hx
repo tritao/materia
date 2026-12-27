@@ -11,8 +11,8 @@ class LaunchPathsTests {
 
   public static function run():Int {
     assertions = 0;
-    var saved = std.process.Environment.variable(LaunchPaths.variable);
-    var home = std.fs.Files.workingDirectory().toString();
+    final saved = std.process.Environment.variable(LaunchPaths.variable);
+    final home = std.fs.Files.workingDirectory().toString();
     try {
       std.process.Environment.setVariable(LaunchPaths.variable, "/work/repo");
       same(LaunchPaths.invokedFrom(), "/work/repo", "the start directory comes from HAXEON_INVOKED_FROM");
@@ -35,7 +35,7 @@ class LaunchPathsTests {
 
       // A path that does not exist still resolves, so the message can name it (it used to print "null").
       std.process.Environment.setVariable(LaunchPaths.variable, "/work/repo");
-      var missing = LaunchPaths.existing("machines/flexspline-hobber/materia.project.hxon");
+      final missing = LaunchPaths.existing("machines/flexspline-hobber/materia.project.hxon");
       same(missing,
         "/work/repo/machines/flexspline-hobber/materia.project.hxon",
         "a missing project file is named by its resolved path");
@@ -45,8 +45,8 @@ class LaunchPathsTests {
       // A path that exists is returned as its real path, found from the start directory rather than the working directory.
       var tmp = std.process.Environment.variable("TMPDIR");
       if (tmp == null || tmp == "") tmp = "/tmp";
-      var start = tmp + "/materia-launchpaths-test-" + std.process.Environment.id();
-      var elsewhere = start + "/project-dir";
+      final start = tmp + "/materia-launchpaths-test-" + std.process.Environment.id();
+      final elsewhere = start + "/project-dir";
       std.fs.Files.createDirectory(start).unwrap();
       std.fs.Files.createDirectory(elsewhere).unwrap();
       std.fs.Files.writeText(start + "/p.json", "{}").unwrap();

@@ -27,31 +27,32 @@ class CadKinematicCell {
       ?physical:Array<AssemblyPhysicalPart>):KinematicCell {
     if (definition == null || moving == null || !Math.isFinite(metresPerUnit) || metresPerUnit <= 0)
       throw "CAD planning needs a definition, length scale and explicit moving occurrences";
-    var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(definition, saved);
-    var components = new Map<String, AssemblyComponentDefinition>();
+    final flat = AssemblyDefinitionFlattener.flatten(definition);
+    final state = AssemblyState(definition, saved);
+    final components = Map<String, AssemblyComponentDefinition>();
     for (component in flat.definitions) components.set(component.id, component);
-    var parts = new Map<String, AssemblyPhysicalPart>();
+    final parts = Map<String, AssemblyPhysicalPart>();
     if (physical != null) {
       for (part in physical) {
         if (parts.exists(part.id)) throw "Duplicate physical CAD part";
         parts.set(part.id, part);
       }
     }
-    var occurrences = new Map<String, Bool>();
+    final occurrences = Map<String, Bool>();
     for (entry in flat.occurrences) occurrences.set(entry.id, true);
-    var selected = new Map<String, Bool>();
+    final selected = Map<String, Bool>();
     for (id in moving) {
       if (!occurrences.exists(id) || selected.exists(id)) throw 'Invalid or repeated moving CAD occurrence "$id"';
       selected.set(id, true);
     }
-    var cell = new KinematicCell(world, clearanceM);
+    final cell = KinematicCell(world, clearanceM);
     try {
       for (entry in flat.occurrences) {
-        var component = components.get(entry.definition);
+        final component = components.get(entry.definition);
         if (component == null) throw 'Missing CAD definition for "${entry.id}"';
-        var pieces = AssemblyPhysical.collisionPieces(entry.id, component, parts.get(entry.definition));
+        final pieces = AssemblyPhysical.collisionPieces(entry.id, component, parts.get(entry.definition));
         if (pieces.length == 0) throw 'CAD planning occurrence "${entry.id}" has no collision solids';
-        var p = state.worldPose(entry.id);
+        final p = state.worldPose(entry.id);
         cell.add(entry.id,
           AssemblyFrames.toTransform(p, metresPerUnit),
           [for (piece in pieces) [for (v in piece) v * metresPerUnit]],

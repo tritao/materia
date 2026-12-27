@@ -27,7 +27,8 @@ class HousingOpenings {
     for (level in plan.levels) {
       for (w in level.walls) {
         for (o in w.openings) {
-          final tag = plan.openingTag(o.id), depth = o.depthIn(w.assembly.thickness);
+          final tag = plan.openingTag(o.id);
+          final depth = o.depthIn(w.assembly.thickness);
           final win = o.kind == "window";
           final door = plan.door(o.id);
           final price = win ? "PT22" : w.neighbor == "" ? "PT23" : "PT38";

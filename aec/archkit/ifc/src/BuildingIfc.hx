@@ -18,7 +18,6 @@ import framingkit.geometry.MachinedProfile;
 import framingkit.geometry.WallInterference;
 
 private class IfcEncodingContext {
-  public final live:LiveModel;
   public final building:Building;
   public final ceilings:Map<String, bimkit.IfcCeiling> = [];
   public final parts:Map<String, Array<IfcWallPart>> = [];
@@ -27,8 +26,7 @@ private class IfcEncodingContext {
   public final stockByKey:Map<String, cadkit.modeling.Part> = [];
   public final joints:Map<String, framingkit.geometry.SolidInterference> = [];
 
-  public function new(live:LiveModel) {
-    this.live = live;
+  public function new(public final live:LiveModel) {
     this.building = live.building;
   }
 
@@ -53,18 +51,18 @@ class BuildingIfc {
    */
   public static function encode(live:LiveModel, ?resolved:ResolvedFraming, ?timestamp:String,
       withFraming:Bool = true):String {
-    final ctx = new IfcEncodingContext(live);
+    final ctx = IfcEncodingContext(live);
     defer ctx.release();
     resolved?.requireSnapshot(ctx.building);
     encodeRoomCourses(ctx);
     encodeSlopedDecks(ctx);
     if (!withFraming) return IfcExporter.encode(live.cad, timestamp, ctx.parts);
-    final framing = resolved ?? new ResolvedFraming(ctx.building);
+    final framing = resolved ?? ResolvedFraming(ctx.building);
     for (unit in framing.cassettes) encodeCassette(ctx, framing, unit);
     for (general in framing.generalRoofs) encodeGeneralRoof(ctx, general);
     for (steel in framing.purlins) encodePurlins(ctx, steel);
     ctx.release();
-    final bases = new framingkit.geometry.SolidInterference();
+    final bases = framingkit.geometry.SolidInterference();
     defer bases.close();
     for (floor in framing.floors) encodeFloor(ctx, framing, floor, bases);
     for (run in framing.walls) encodeWall(ctx, run, bases);
@@ -75,14 +73,16 @@ class BuildingIfc {
 
   static function encodeRoomCourses(ctx:IfcEncodingContext):Void {
     for (item in framingkit.RoomCourse.resolve(ctx.building)) {
-      final panel = item.part, course = item.course, tag = item.id();
+      final panel = item.part;
+      final course = item.course;
+      final tag = item.id();
       final key = ctx.live.element(panel.id).id.value;
       final children = ctx.parts.get(key) ?? [];
-      final path = [for (p in panel.path) new Vector(p.x, p.y, 0)];
+      final path = [for (p in panel.path) Vector(p.x, p.y, 0)];
       if (bimkit.core.PolygonRoom.area(panel.path) < 0) path.reverse();
       final material = course.layer.material;
-      children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:room-part:$tag'), tag,
-        material, item.role, Panel, material, new Plane(new Vector(0, 0, course.offset), Vector.X(), Vector.Z()),
+      children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:room-part:$tag'), tag,
+        material, item.role, Panel, material, Plane(Vector(0, 0, course.offset), Vector.X(), Vector.Z()),
         Sweep(path, course.layer.thickness), thickness: item.thickness(), area: item.area(), volume: course.volume));
       ctx.parts.set(key, children);
     }
@@ -95,7 +95,8 @@ class BuildingIfc {
       for (deck in level.decks) {
         if (deck.outwardFall > 0) {
           for (p in deck.parts) {
-            final a = p.path[0], b = p.path[2];
+            final a = p.path[0];
+            final b = p.path[2];
             final acrossX = p.slopeX == 0;
             final span = acrossX ? b.x - a.x : b.y - a.y;
             final run = acrossX ? b.y - a.y : b.x - a.x;
@@ -103,17 +104,17 @@ class BuildingIfc {
             final children:Array<IfcWallPart> = [];
             function course(role:String, material:String, offset:Float, height:Float):Void {
               final tag = deck.id + "/exterior/" + role;
-              final plane = new Plane(new Vector(a.x, a.y, offset), acrossX ? Vector.Y() : new Vector(-1, 0, 0),
+              final plane = Plane(Vector(a.x, a.y, offset), acrossX ? Vector.Y() : Vector(-1, 0, 0),
                 acrossX ? Vector.X() : Vector.Y());
               final end = acrossX ? run : -run;
               final path = [
-                new Vector(0, 0),
-                new Vector(end, rise),
-                new Vector(end, rise + height),
-                new Vector(0, height)
+                Vector(0, 0),
+                Vector(end, rise),
+                Vector(end, rise + height),
+                Vector(0, height)
               ];
               if (!acrossX) path.reverse();
-              children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:deck:$tag'), tag, p.label,
+              children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:deck:$tag'), tag, p.label,
                 role,
                 Panel, material, plane, Sweep(path, span), thickness: height, area: span * run,
                 volume: span * run * height));
@@ -133,7 +134,7 @@ class BuildingIfc {
       floor:Bool):String {
     final member = entry.member;
     final item = member.component;
-    final section = item.section ?? throw new Exception('Missing steel section on #${item.id}');
+    final section = item.section ?? throw Exception('Missing steel section on #${item.id}');
     // A host-frame bore can land on opposite local flanges of mirrored studs.
     var geometryKey = [
       item.depth,
@@ -166,12 +167,12 @@ class BuildingIfc {
     for (entry in schedule) {
       final member = entry.member;
       final item = member.component;
-      final section = item.section ?? throw new Exception('Missing steel section on #$host');
+      final section = item.section ?? throw Exception('Missing steel section on #$host');
       final horizontal = section.horizontal;
       final flange = horizontal ? item.height : item.width;
-      final center = member.lattice ? new Vector(member.centerX(), item.offset, member.centerZ())
-        : floor ? new Vector(item.along + item.width / 2, item.base + item.height / 2, item.depth / 2)
-        : new Vector(item.along + item.width / 2, baseline + item.offset, item.base + item.height / 2);
+      final center = member.lattice ? Vector(member.centerX(), item.offset, member.centerZ())
+        : floor ? Vector(item.along + item.width / 2, item.base + item.height / 2, item.depth / 2)
+        : Vector(item.along + item.width / 2, baseline + item.offset, item.base + item.height / 2);
       var plane:Plane;
       var geometry:IfcPartGeometry;
       var volume:Float;
@@ -182,10 +183,10 @@ class BuildingIfc {
         if (cached == null || (checkJoint && !ctx.stockByKey.exists(geometryKey))) {
           final profile = MachinedProfile.forMember(entry);
           defer profile.close();
-          if (checkJoint) ctx.stockByKey.set(geometryKey, new cadkit.modeling.Part(profile.shape.cloneShape()));
+          if (checkJoint) ctx.stockByKey.set(geometryKey, cadkit.modeling.Part(profile.shape.cloneShape()));
           final net = profile.volume();
           if (net <= 0 || !Math.isFinite(net) || profile.solidCount() != 1)
-            throw new Exception('Invalid machined solid for #$host/${item.id}');
+            throw Exception('Invalid machined solid for #$host/${item.id}');
           cached = {
             geometry: IfcSolidMesh.geometry(profile.shape.tessellate(0.01, 0.1), '$host/${item.id}'),
             volume: net
@@ -193,18 +194,18 @@ class BuildingIfc {
           ctx.machined.set(geometryKey, cached);
         }
         final local = MachinedProfile.placementFor(member, false);
-        plane = new Plane(center.add(local.origin), local.xDirection, local.normal);
+        plane = Plane(center.add(local.origin), local.xDirection, local.normal);
         geometry = cached.geometry;
         volume = cached.volume;
       } else {
-        final origin = new Vector(horizontal ? item.along : center.x, center.y, horizontal ? center.z : item.base);
-        plane = new Plane(origin, horizontal ? Vector.Z() : Vector.X(), horizontal ? Vector.X() : Vector.Z());
-        final outline = [for (point in section.outline(flange, item.depth)) new Vector(point[0], point[1])];
+        final origin = Vector(horizontal ? item.along : center.x, center.y, horizontal ? center.z : item.base);
+        plane = Plane(origin, horizontal ? Vector.Z() : Vector.X(), horizontal ? Vector.X() : Vector.Z());
+        final outline = [for (point in section.outline(flange, item.depth)) Vector(point[0], point[1])];
         geometry = Sweep(outline, member.length);
         final t = section.thickness;
         volume = member.length * t * (item.depth + 2 * (flange + Math.max(section.lip, t) - 2 * t));
       }
-      children.push(new IfcWallPart(guid(item.id), '$host/${item.id}', item.label, member.role,
+      children.push(IfcWallPart(guid(item.id), '$host/${item.id}', item.label, member.role,
         member.role == "stud" ? Stud : Member, "Steel", plane, geometry, profile: member.profile,
         thickness: section.thickness, length: member.length, volume:, geometryKey:, mark: member.mark(),
         panel: member.panel, trackAngle: Math.atan(member.trackSlope), headAngle: Math.atan(member.headSlope)));
@@ -225,9 +226,9 @@ class BuildingIfc {
         volume: solid.volume()
       });
     }
-    final data = ctx.machined.get(shapeKey) ?? throw new Exception("Missing rivet mesh");
+    final data = ctx.machined.get(shapeKey) ?? throw Exception("Missing rivet mesh");
     joint.add(pin.id, pin.id, solid, WallInterference.world(offset, vertical, placement));
-    children.push(new IfcWallPart(guid(pin.id), pin.id, "Connection rivet", "rivet",
+    children.push(IfcWallPart(guid(pin.id), pin.id, "Connection rivet", "rivet",
       Rivet(pin.spec().diameter, pin.grip()), "Steel", placement, data.geometry,
       length: pin.grip(), volume: data.volume, geometryKey: shapeKey));
   }
@@ -237,46 +238,47 @@ class BuildingIfc {
     final roof = unit.roof;
     final key = ctx.live.element(roof.spec.id).id.value;
     final children = ctx.parts.get(key) ?? [];
-    final joint = ctx.joints.get(key) ?? new framingkit.geometry.SolidInterference();
+    final joint = ctx.joints.get(key) ?? framingkit.geometry.SolidInterference();
     ctx.joints.set(key, joint);
     final y = roof.panels != null || roof.alongX() ? roof.south : roof.north;
-    final base = new Vector(roof.west, y, roof.low);
+    final base = Vector(roof.west, y, roof.low);
     function guid(id:String):String return IfcExporter.guidFor('archkit:${ctx.building.id}:cassette:${unit.id}:$id');
     function origin(u:Float, v:Float, w:Float):Vector {
       final p = unit.point(u, v, w);
-      return new Vector(p.x, p.y, p.z).subtract(base);
+      return Vector(p.x, p.y, p.z).subtract(base);
     }
     // Resolve the actual trimmed and split wall tracks in the same roof-relative frame.
     for (seat in unit.bearings) {
       final wall = seat.wall;
-      final run = framing.walls.find(r -> r.wall.id == wall.id) ?? throw new Exception("Missing bearing wall");
+      final run = framing.walls.find(r -> r.wall.id == wall.id) ?? throw Exception("Missing bearing wall");
       for (entry in run.schedule) {
         if (entry.member.role == "top-track") {
-          final m = entry.member, item = m.component;
+          final m = entry.member;
+          final item = m.component;
           final station = item.along + item.width / 2;
-          final center = new Vector(wall.vertical ? wall.x : wall.left() + station,
+          final center = Vector(wall.vertical ? wall.x : wall.left() + station,
             wall.vertical ? wall.bottom() + station : wall.y, run.storey.elevation + m.centerZ());
           final stock = MachinedProfile.forMember(entry);
           defer stock.close();
           final axes = MachinedProfile.placementFor(m, wall.vertical);
           joint.add(wall.id + "/" + item.id, "wall-tracks", stock,
-            new Plane(center.subtract(base).add(axes.origin), axes.xDirection, axes.normal));
+            Plane(center.subtract(base).add(axes.origin), axes.xDirection, axes.normal));
         }
       }
     }
     final bottom = origin(0, 0, -roof.spec.thickness);
     for (part in steelParts(ctx, unit.id, 0, unit.schedule, true, guid, true)) {
       final local = CassetteGeometry.orient(unit, part.placement);
-      final placement = new Plane(bottom.add(local.origin), local.xDirection, local.normal);
-      final stock = ctx.stockByKey.get(part.geometryKey) ?? throw new Exception("Missing machined cassette solid");
+      final placement = Plane(bottom.add(local.origin), local.xDirection, local.normal);
+      final stock = ctx.stockByKey.get(part.geometryKey) ?? throw Exception("Missing machined cassette solid");
       joint.add(part.source, (part.panel == "ridge" || part.panel == "eave" || part.panel == "transverse"
         || part.panel == "opening") ? part.source : unit.id, stock, placement);
       children.push(part.with(placement:));
     }
     for (pin in unit.rivets) {
       final axes = CassetteGeometry.orient(unit, CassetteGeometry.rivetAxes(pin));
-      final placement = new Plane(origin(pin.x, pin.y, pin.z - roof.spec.thickness), axes.xDirection, axes.normal);
-      addRivet(ctx, pin, placement, new Vector(0, 0, 0), joint, children, guid);
+      final placement = Plane(origin(pin.x, pin.y, pin.z - roof.spec.thickness), axes.xDirection, axes.normal);
+      addRivet(ctx, pin, placement, Vector(0, 0, 0), joint, children, guid);
     }
     for (p in unit.panels) {
       final name = "eps/" + p.index;
@@ -285,9 +287,9 @@ class BuildingIfc {
       defer stock.close();
       final center = origin(p.x + p.length / 2, p.y + p.width / 2, p.high / 2);
       final axes = CassetteGeometry.orient(unit, Plane.XY());
-      final placement = new Plane(center, axes.xDirection, axes.normal);
+      final placement = Plane(center, axes.xDirection, axes.normal);
       joint.add(tag, unit.id, stock, placement);
-      children.push(new IfcWallPart(guid(name), tag, "Tapered EPS " + p.index, "top-insulation",
+      children.push(IfcWallPart(guid(name), tag, "Tapered EPS " + p.index, "top-insulation",
         Insulation, "EPS", placement,
         IfcSolidMesh.geometry(stock.shape.tessellate(0.01, 0.1), tag), length: p.length, area: p.area(),
         volume: p.volume(), panel: unit.id));
@@ -299,7 +301,7 @@ class BuildingIfc {
     final roof = general.roof;
     final key = ctx.live.element(roof.spec.id).id.value;
     final children = ctx.parts.get(key) ?? [];
-    final base = new Vector(roof.west,
+    final base = Vector(roof.west,
       roof.panels != null || roof.spec.form == "hip" || roof.alongX() ? roof.south : roof.north, roof.low);
     for (member in general.members) {
       final pieceId = member.pieceId(roof.spec.level, general.id);
@@ -308,12 +310,12 @@ class BuildingIfc {
       if (cached == null) {
         final local = switch GeneralRoofGeometry.localSolid(member) {
           case Ok(part): part;
-          case Err(reason): throw new Exception('Invalid general roof solid for #$pieceId: $reason');
+          case Err(reason): throw Exception('Invalid general roof solid for #$pieceId: $reason');
         };
         defer local.close();
         final net = local.volume();
         if (net <= 0 || !Math.isFinite(net) || local.solidCount() != 1)
-          throw new Exception('Invalid general roof solid for #$pieceId');
+          throw Exception('Invalid general roof solid for #$pieceId');
         cached = {
           geometry: IfcSolidMesh.geometry(local.shape.tessellate(0.01, 0.1), pieceId),
           volume: net
@@ -321,12 +323,12 @@ class BuildingIfc {
         ctx.machined.set(shapeKey, cached);
       }
       final pose = MachinedProfile.toPlane(member.pose);
-      final placement = new Plane(pose.origin.subtract(base), pose.xDirection, pose.normal);
+      final placement = Plane(pose.origin.subtract(base), pose.xDirection, pose.normal);
       final kind:IfcWallPartKind = switch member.role {
         case DormerCheekStud | DormerFrontStud | DormerFrontJamb: Stud;
         default: Member;
       };
-      children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:general-roof:${roof.spec.id}:${member.id}'),
+      children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:general-roof:${roof.spec.id}:${member.id}'),
         pieceId,
         member.label,
         member.role,
@@ -346,15 +348,16 @@ class BuildingIfc {
   }
 
   static function encodePurlins(ctx:IfcEncodingContext, steel:framingkit.PurlinRoof):Void {
-    final roof = steel.roof, key = ctx.live.element(roof.spec.id).id.value;
-    final base = new Vector(roof.west, roof.panels != null || roof.alongX() ? roof.south : roof.north, roof.low);
+    final roof = steel.roof;
+    final key = ctx.live.element(roof.spec.id).id.value;
+    final base = Vector(roof.west, roof.panels != null || roof.alongX() ? roof.south : roof.north, roof.low);
     ctx.parts.set(key, [for (p in steel.parts) {
-      final across = new Vector(p.across.x, p.across.y, p.across.z);
-      final along = new Vector(p.along.x, p.along.y, p.along.z);
-      final origin = new Vector(p.origin.x, p.origin.y, p.origin.z).subtract(base);
-      final outline = [for (v in p.section.outline) new Vector(v.y, v.z)];
-      new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:roof-steel:${p.id}'), p.id, p.label, p.role,
-        Member, "Steel", new Plane(origin, across, along), Sweep(outline, p.length),
+      final across = Vector(p.across.x, p.across.y, p.across.z);
+      final along = Vector(p.along.x, p.along.y, p.along.z);
+      final origin = Vector(p.origin.x, p.origin.y, p.origin.z).subtract(base);
+      final outline = [for (v in p.section.outline) Vector(v.y, v.z)];
+      IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:roof-steel:${p.id}'), p.id, p.label, p.role,
+        Member, "Steel", Plane(origin, across, along), Sweep(outline, p.length),
         profile: p.section.profile, length: p.length, volume: p.kg() / 7850 * 1e9);
     }]);
   }
@@ -376,17 +379,17 @@ class BuildingIfc {
     }
     if (anchored) {
       for (child in children) {
-        final solid = ctx.stockByKey.get(child.geometryKey) ?? throw new Exception("Missing floor stock");
+        final solid = ctx.stockByKey.get(child.geometryKey) ?? throw Exception("Missing floor stock");
         final p = child.placement;
-        final base = new Vector(floor.panel.part.x, floor.panel.part.y, floor.panel.base(floor.storey.elevation));
-        bases.add(child.source, "support", solid, new Plane(base.add(p.origin), p.xDirection, p.normal));
+        final base = Vector(floor.panel.part.x, floor.panel.part.y, floor.panel.base(floor.storey.elevation));
+        bases.add(child.source, "support", solid, Plane(base.add(p.origin), p.xDirection, p.normal));
       }
     }
     for (pin in floor.rivets) {
       final axes = CassetteGeometry.rivetAxes(pin);
       final placement = framingkit.geometry.HorizontalPlacement.place(panel,
-        new Plane(new Vector(pin.x, pin.y, pin.z), axes.xDirection, axes.normal));
-      final base = new Vector(floor.panel.part.x, floor.panel.part.y, floor.panel.base(floor.storey.elevation));
+        Plane(Vector(pin.x, pin.y, pin.z), axes.xDirection, axes.normal));
+      final base = Vector(floor.panel.part.x, floor.panel.part.y, floor.panel.base(floor.storey.elevation));
       addRivet(ctx, pin, placement, base, bases, children,
         id -> IfcExporter.guidFor('archkit:${ctx.building.id}:floor-part:$host:$id'));
     }
@@ -400,23 +403,23 @@ class BuildingIfc {
   static function encodeFloorFoundation(ctx:IfcEncodingContext, floor:framingkit.ResolvedFraming.ResolvedFloorFraming,
       host:String, bases:framingkit.geometry.SolidInterference, children:Array<IfcWallPart>):Void {
     final p = floor.panel;
-    final base = new Vector(p.part.x, p.part.y, floor.storey.elevation - p.thickness);
+    final base = Vector(p.part.x, p.part.y, floor.storey.elevation - p.thickness);
     final concrete = AnchorGeometry.floorBase(floor);
     defer concrete.close();
     final tag = host + "/concrete";
-    final corner = new Vector(0, 0, -p.floorFoundation - floor.foundations[0].gap);
-    bases.add(tag, tag, concrete, new Plane(base.add(corner), Vector.X(), Vector.Z()));
-    children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:foundation:$tag'), tag,
-      "Drilled floor foundation", "foundation", Panel, "Concrete", new Plane(corner, Vector.X(), Vector.Z()),
+    final corner = Vector(0, 0, -p.floorFoundation - floor.foundations[0].gap);
+    bases.add(tag, tag, concrete, Plane(base.add(corner), Vector.X(), Vector.Z()));
+    children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:foundation:$tag'), tag,
+      "Drilled floor foundation", "foundation", Panel, "Concrete", Plane(corner, Vector.X(), Vector.Z()),
       IfcSolidMesh.geometry(concrete.shape.tessellate(0.01, 0.1), tag), volume: concrete.volume()));
     for (a in floor.foundations) {
       final bolt = AnchorGeometry.floorBolt(a);
       defer bolt.close();
-      final pos = new Vector(a.x, a.y, 0);
-      bases.add(a.id, a.id, bolt, new Plane(base.add(pos), Vector.X(), Vector.Z()));
-      children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:anchor:${a.id}'), a.id,
+      final pos = Vector(a.x, a.y, 0);
+      bases.add(a.id, a.id, bolt, Plane(base.add(pos), Vector.X(), Vector.Z()));
+      children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:anchor:${a.id}'), a.id,
         a.description(), "base-anchor", AnchorBolt(framingkit.BaseAnchor.shaft, a.grip()), "Steel",
-        new Plane(pos, Vector.X(), Vector.Z()), IfcSolidMesh.geometry(bolt.shape.tessellate(0.01, 0.1), a.id),
+        Plane(pos, Vector.X(), Vector.Z()), IfcSolidMesh.geometry(bolt.shape.tessellate(0.01, 0.1), a.id),
         length: a.grip(), volume: bolt.volume(), geometryKey: a.key()));
     }
   }
@@ -429,13 +432,13 @@ class BuildingIfc {
       if (a.spec.frame == host) {
         final stock = AnchorGeometry.bearing(a);
         defer stock.close();
-        final pos = new Vector(a.x, a.y, a.z);
-        bases.add(a.id, a.id, stock, new Plane(pos, Vector.X(), Vector.Z()));
-        final base = new Vector(panel.part.x, panel.part.y, panel.base(floor.storey.elevation));
-        children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:bearing:${a.id}'), a.id,
+        final pos = Vector(a.x, a.y, a.z);
+        bases.add(a.id, a.id, stock, Plane(pos, Vector.X(), Vector.Z()));
+        final base = Vector(panel.part.x, panel.part.y, panel.base(floor.storey.elevation));
+        children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:bearing:${a.id}'), a.id,
           a.description(), a.spec.mode, a.hanger() ? SuspensionRod(a.diameter(), a.grip()) : a.beam()
           ? AnchorBolt(a.diameter(), a.grip()) : Rivet(a.diameter(), a.grip()),
-          "Steel", new Plane(pos.subtract(base), Vector.X(), Vector.Z()),
+          "Steel", Plane(pos.subtract(base), Vector.X(), Vector.Z()),
           IfcSolidMesh.geometry(stock.shape.tessellate(0.01, 0.1), a.id), length: a.grip(), volume: stock.volume(),
           geometryKey: a.key()));
       }
@@ -446,16 +449,16 @@ class BuildingIfc {
       host:String, spec:bimkit.core.Ceiling, children:Array<IfcWallPart>):Void {
     final panel = floor.panel;
     final key = "ceiling:" + host;
-    final origin = new Vector(panel.part.x, panel.part.y, spec.elevation);
-    ctx.ceilings.set(key, new bimkit.IfcCeiling(ctx.live.element(floor.storey.id).id.value,
+    final origin = Vector(panel.part.x, panel.part.y, spec.elevation);
+    ctx.ceilings.set(key, bimkit.IfcCeiling(ctx.live.element(floor.storey.id).id.value,
       IfcExporter.guidFor('archkit:${ctx.building.id}:$key'), host, panel.space.label,
-      new Plane(origin, Vector.X(), Vector.Z())));
+      Plane(origin, Vector.X(), Vector.Z())));
     for (piece in floor.finishes) {
       final c = piece.component;
-      final pos = new Vector(c.along + c.width / 2, c.base + c.height / 2, c.offset - c.depth / 2);
-      children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:$key/${c.id}'), host + "/" + c.id,
+      final pos = Vector(c.along + c.width / 2, c.base + c.height / 2, c.offset - c.depth / 2);
+      children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:$key/${c.id}'), host + "/" + c.id,
         c.label, piece.face, piece.face == "insulation" ? Insulation : Panel, piece.material,
-        framingkit.geometry.HorizontalPlacement.place(panel, new Plane(pos, Vector.X(), Vector.Z())),
+        framingkit.geometry.HorizontalPlacement.place(panel, Plane(pos, Vector.X(), Vector.Z())),
         Box(c.width, c.height, c.depth),
         thickness: c.depth, area: piece.area(), volume: piece.area() * c.depth));
     }
@@ -474,7 +477,7 @@ class BuildingIfc {
         final solid = ctx.stockByKey.get(child.geometryKey);
         if (solid == null) continue;
         final p = child.placement;
-        final base = new Vector(wall.vertical ? wall.x + baseline : wall.left(),
+        final base = Vector(wall.vertical ? wall.x + baseline : wall.left(),
           wall.vertical ? wall.bottom() : wall.y - baseline, run.storey.elevation);
         // Each blocking part must clear the frame and the clips of neighbouring bays.
         final opening = wall.openings.exists(o -> o.steelReinforced
@@ -484,10 +487,10 @@ class BuildingIfc {
       }
     }
     for (pin in run.rivets) {
-      final base = new Vector(wall.vertical ? wall.x + baseline : wall.left(),
+      final base = Vector(wall.vertical ? wall.x + baseline : wall.left(),
         wall.vertical ? wall.bottom() : wall.y - baseline, run.storey.elevation);
       final axes = CassetteGeometry.rivetAxes(pin);
-      final placement = new Plane(new Vector(pin.x, baseline + pin.y, pin.z), axes.xDirection, axes.normal);
+      final placement = Plane(Vector(pin.x, baseline + pin.y, pin.z), axes.xDirection, axes.normal);
       addRivet(ctx, pin, placement, base, bases, children, guid, wall.vertical);
     }
     encodeWallSheathing(wall, baseline, run.sheathing, guid, children);
@@ -500,16 +503,16 @@ class BuildingIfc {
       children:Array<IfcWallPart>):Void {
     for (piece in sheathing) {
       final item = piece.component;
-      final origin = new Vector(item.along + item.width / 2, baseline + item.offset, item.base);
+      final origin = Vector(item.along + item.width / 2, baseline + item.offset, item.base);
       final area = piece.area();
       final inclined = piece.rise != 0;
-      final plane = inclined ? new Plane(origin.add(new Vector(0, item.depth / 2, item.height / 2)), Vector.X(),
-        new Vector(0, -1, 0))
-        : new Plane(origin, Vector.X(), Vector.Z());
+      final plane = inclined ? Plane(origin.add(Vector(0, item.depth / 2, item.height / 2)), Vector.X(),
+        Vector(0, -1, 0))
+        : Plane(origin, Vector.X(), Vector.Z());
       final geometry:IfcPartGeometry = inclined
-        ? Sweep([for (p in piece.outline()) new Vector(p[0], p[1])], item.depth)
+        ? Sweep([for (p in piece.outline()) Vector(p[0], p[1])], item.depth)
         : Box(item.width, item.depth, item.height);
-      children.push(new IfcWallPart(guid(item.id), '${wall.id}/${item.id}', item.label, piece.face,
+      children.push(IfcWallPart(guid(item.id), '${wall.id}/${item.id}', item.label, piece.face,
         piece.material == "EPS" || piece.face == "cavity" ? Insulation : Panel, piece.material,
         plane, geometry,
         thickness: piece.thickness, area:, volume: area * piece.thickness));
@@ -530,13 +533,13 @@ class BuildingIfc {
           final path = [for (q in p.outline) {
             final v = q[p.plan ? 1 : 0];
             final y = reverse ? depth - v : v;
-            p.plan ? new Vector(q[0], y) : new Vector(y, q[1]);
+            p.plan ? Vector(q[0], y) : Vector(y, q[1]);
           }];
           if (p.signedArea() * (reverse ? -1 : 1) < 0) path.reverse();
           final placement = p.plan
-            ? new Plane(new Vector(-along, 0, p.station - o.sill), Vector.X(), Vector.Z())
-            : new Plane(new Vector(p.station - along, 0, -o.sill), Vector.Y(), Vector.X());
-          kit.push(new IfcWallPart(guid(p.id), wall.id + "/" + p.id, p.role + " (review)", p.role,
+            ? Plane(Vector(-along, 0, p.station - o.sill), Vector.X(), Vector.Z())
+            : Plane(Vector(p.station - along, 0, -o.sill), Vector.Y(), Vector.X());
+          kit.push(IfcWallPart(guid(p.id), wall.id + "/" + p.id, p.role + " (review)", p.role,
             p.role == "reveal" ? Insulation : Panel, p.material, placement, Sweep(path, p.length),
             length: p.length, volume: p.volume()));
         }
@@ -552,20 +555,20 @@ class BuildingIfc {
     if (concrete != null) {
       final stock = concrete;
       final tag = id + "/concrete";
-      bases.add(tag, "support", stock, new Plane(base, Vector.X(), Vector.Z()));
-      children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:foundation:$tag'), tag,
+      bases.add(tag, "support", stock, Plane(base, Vector.X(), Vector.Z()));
+      children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:foundation:$tag'), tag,
         "Drilled foundation", "foundation", Panel, "Concrete", Plane.XY(),
         IfcSolidMesh.geometry(stock.shape.tessellate(0.01, 0.1), tag), volume: stock.volume()));
     }
     for (a in anchors) {
       final stock = AnchorGeometry.hardware(a);
       defer stock.close();
-      final origin = new Vector(a.x, a.y, a.run.storey.elevation);
-      bases.add(a.id, a.id, stock, new Plane(origin, Vector.X(), Vector.Z()));
-      children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:anchor:${a.id}'), a.id,
+      final origin = Vector(a.x, a.y, a.run.storey.elevation);
+      bases.add(a.id, a.id, stock, Plane(origin, Vector.X(), Vector.Z()));
+      children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:anchor:${a.id}'), a.id,
         a.description(), "base-anchor",
         a.concrete() ? AnchorBolt(a.diameter(), a.grip()) : Rivet(a.diameter(), a.grip()),
-        "Steel", new Plane(origin.subtract(base), Vector.X(), Vector.Z()),
+        "Steel", Plane(origin.subtract(base), Vector.X(), Vector.Z()),
         IfcSolidMesh.geometry(stock.shape.tessellate(0.01, 0.1), a.id), length: a.grip(), volume: stock.volume(),
         geometryKey: a.key()));
     }
@@ -578,7 +581,7 @@ class BuildingIfc {
       for (panel in level.slabs) {
         final anchors = framing.anchors.filter(a -> a.supportId == panel.id);
         if (anchors.length == 0) continue;
-        final base = new Vector(panel.part.x, panel.part.y, level.elevation - panel.thickness);
+        final base = Vector(panel.part.x, panel.part.y, level.elevation - panel.thickness);
         if (anchors[0].concrete()) {
           final stock = AnchorGeometry.drilled(panel, anchors);
           defer stock.close();
@@ -594,7 +597,7 @@ class BuildingIfc {
       if (anchors.length > 0) {
         final stock = AnchorGeometry.drilledSupport(support, anchors);
         defer stock.close();
-        attachBase(ctx, bases, support.id, new Vector(0, 0, support.bottom), anchors, stock);
+        attachBase(ctx, bases, support.id, Vector(0, 0, support.bottom), anchors, stock);
       }
     }
   }
@@ -608,12 +611,12 @@ class BuildingIfc {
     for (i in 0...boxes.length) {
       final box = boxes[i];
       final tag = id + "/concrete/" + i;
-      final pos = new Vector(box.west, box.south, box.bottom);
+      final pos = Vector(box.west, box.south, box.bottom);
       final stock = JointGeometry.drilled(box, pins);
       defer stock.close();
-      bases.add(tag, tag, stock, new Plane(pos, Vector.X(), Vector.Z()));
-      children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:concrete:$tag'), tag,
-        "Concrete " + role, role, Panel, "Concrete", new Plane(pos.subtract(origin), Vector.X(), Vector.Z()),
+      bases.add(tag, tag, stock, Plane(pos, Vector.X(), Vector.Z()));
+      children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:concrete:$tag'), tag,
+        "Concrete " + role, role, Panel, "Concrete", Plane(pos.subtract(origin), Vector.X(), Vector.Z()),
         IfcSolidMesh.geometry(stock.shape.tessellate(0.01, 0.1), tag), volume: stock.volume()));
     }
     ctx.parts.set(ctx.live.element(id).id.value, children);
@@ -628,36 +631,36 @@ class BuildingIfc {
       final stock = JointGeometry.drilled(JointGeometry.bounds(b), pins, b, anchors);
       defer stock.close();
       final tag = b.spec.id + "/concrete";
-      bases.add(tag, tag, stock, new Plane(new Vector(b.left, b.south, b.bottom), Vector.X(), Vector.Z()));
+      bases.add(tag, tag, stock, Plane(Vector(b.left, b.south, b.bottom), Vector.X(), Vector.Z()));
       ctx.parts.set(ctx.live.element(b.spec.id).id.value,
-        [new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:beam:$tag'), tag,
+        [IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:beam:$tag'), tag,
         "Drilled concrete beam", "beam", Panel, "Concrete", Plane.XY(),
         IfcSolidMesh.geometry(stock.shape.tessellate(0.01, 0.1), tag), volume: stock.volume())]);
     }
     for (c in ctx.building.columns) {
-      encodeConcreteBoxes(ctx, framing, bases, c.id, "column", new Vector(c.left(), c.south(), c.bottom),
+      encodeConcreteBoxes(ctx, framing, bases, c.id, "column", Vector(c.left(), c.south(), c.bottom),
         [JointGeometry.column(c)]);
     }
     for (pad in ctx.building.pads)
-      encodeConcreteBoxes(ctx, framing, bases, pad.id, "pad-footing", new Vector(0, 0, pad.bottom), pad.parts);
+      encodeConcreteBoxes(ctx, framing, bases, pad.id, "pad-footing", Vector(0, 0, pad.bottom), pad.parts);
     for (pin in framing.dowels) {
       final stock = JointGeometry.dowel(pin);
       defer stock.close();
-      final pos = new Vector(pin.x, pin.y, pin.z);
-      bases.add(pin.id, pin.id, stock, new Plane(pos, Vector.X(), Vector.Z()));
+      final pos = Vector(pin.x, pin.y, pin.z);
+      bases.add(pin.id, pin.id, stock, Plane(pos, Vector.X(), Vector.Z()));
       final children = ctx.parts.get(ctx.live.element(pin.host).id.value)
-        ?? throw new Exception("Missing concrete joint host");
+        ?? throw Exception("Missing concrete joint host");
       final base = if (pin.axis == "z") {
-        final c = ctx.building.columns.find(c -> c.id == pin.host) ?? throw new Exception("Missing column");
-        new Vector(c.left(), c.south(), c.bottom);
+        final c = ctx.building.columns.find(c -> c.id == pin.host) ?? throw Exception("Missing column");
+        Vector(c.left(), c.south(), c.bottom);
       } else {
-        final b = ctx.building.beams.find(b -> b.spec.id == pin.host) ?? throw new Exception("Missing beam");
-        new Vector(b.left, b.south, b.bottom);
+        final b = ctx.building.beams.find(b -> b.spec.id == pin.host) ?? throw Exception("Missing beam");
+        Vector(b.left, b.south, b.bottom);
       };
       final length = 2 * ConcreteJoint.embed;
-      children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:dowel:${pin.id}'), pin.id,
+      children.push(IfcWallPart(IfcExporter.guidFor('archkit:${ctx.building.id}:dowel:${pin.id}'), pin.id,
         ConcreteJoint.label, "dowel", Dowel(ConcreteJoint.diameter, length), "Steel",
-        new Plane(pos.subtract(base), Vector.X(), Vector.Z()),
+        Plane(pos.subtract(base), Vector.X(), Vector.Z()),
         IfcSolidMesh.geometry(stock.shape.tessellate(0.01, 0.1), pin.id), length:, volume: stock.volume(),
         geometryKey: "dowel/" + pin.axis));
     }

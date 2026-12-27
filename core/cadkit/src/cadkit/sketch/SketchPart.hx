@@ -9,7 +9,6 @@ package cadkit.sketch;
   them. `envelope` is the solve's storage for that matrix.
  */
 class SketchPart {
-  public final id:Int;
   public final constraints:Array<Int> = [];
   public final variables:Array<Int> = [];
   public var position:Array<Int> = [];
@@ -17,7 +16,5 @@ class SketchPart {
   public var ordered:Bool = false;
   public var envelope:Array<Array<Float>> = [];
 
-  public function new(id:Int) {
-    this.id = id;
-  }
+  public function new(public final id:Int) {}
 }

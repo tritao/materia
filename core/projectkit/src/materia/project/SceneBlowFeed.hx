@@ -30,15 +30,15 @@ import std.wire.WireFailure;
 }
 class SceneBlowFeeds {
   public static function decode(value:JsonValue):Array<SceneBlowFeed> {
-    var source = SceneWireJson.preserveNumbers(Json.print(value));
-    var result:Array<SceneBlowFeed> = switch JsonWire.decode<Array<SceneBlowFeed>>(source) {
+    final source = SceneWireJson.preserveNumbers(Json.print(value));
+    final result:Array<SceneBlowFeed> = switch JsonWire.decode<Array<SceneBlowFeed>>(source) {
       case Ok(decoded): decoded;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    var inputField = JsonText.parse(source, "blow feeds").field("value");
-    var outputField = JsonText.parse(JsonWire.encode(result), "encoded blow feeds").field("value");
-    var inputs = inputField?.asList();
-    var outputs = outputField?.asList();
+    final inputField = JsonText.parse(source, "blow feeds").field("value");
+    final outputField = JsonText.parse(JsonWire.encode(result), "encoded blow feeds").field("value");
+    final inputs = inputField?.asList();
+    final outputs = outputField?.asList();
     if (inputs == null || outputs == null) throw "Blow feed wire envelope missing value list";
     for (i in 0...result.length) SceneWireJson.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
     return result;
@@ -46,9 +46,11 @@ class SceneBlowFeeds {
   public static function validate(paths:Array<SceneBlowFeed>,
       mission:SceneArtifactMission, scene:SceneArtifactData):Void {
     if (mission == null) return;
-    var jobs = [for (step in mission.steps) if (step.kind == "screw") SceneScrewInvocation.job(step.screw,
+    final jobs = [for (step in mission.steps) if (step.kind == "screw") SceneScrewInvocation.job(step.screw,
       mission.steps)];
-    var ids:Map<String, Bool> = [], bodies:Map<String, Bool> = [], receivers:Map<String, Bool> = [];
+    final ids:Map<String, Bool> = [];
+    final bodies:Map<String, Bool> = [];
+    final receivers:Map<String, Bool> = [];
     if (mission.screwFeeders != null) {
       for (feeder in mission.screwFeeders) {
         for (id in feeder.inventory) {
@@ -62,7 +64,7 @@ class SceneBlowFeeds {
         || paths.length == 0 || paths.length > 32) {
         throw "Blow feed needs bounded paths and actual assembly data";
       }
-      var flat = AssemblyDefinitionFlattener.flattenView(scene.assemblyDefinition);
+      final flat = AssemblyDefinitionFlattener.flattenView(scene.assemblyDefinition);
       for (path in paths) {
         if (path == null || path.id == null || path.id == "" || ids.exists(path.id)
           || receivers.exists(path.receiver)) {
@@ -76,8 +78,8 @@ class SceneBlowFeeds {
             throw 'Blow-feed "${path.id}" lost its CAD occurrence "$member"';
           }
         }
-        var receiver = [for (item in flat.occurrences) if (item.id == path.receiver) item][0];
-        var component = [for (item in flat.definitions) if (item.id == receiver.definition) item][0];
+        final receiver = [for (item in flat.occurrences) if (item.id == path.receiver) item][0];
+        final component = [for (item in flat.definitions) if (item.id == receiver.definition) item][0];
         if ([for (connector in component.connectors) if (connector.name == path.socketConnector) connector].length
           != 1) {
           throw 'Blow-feed "${path.id}" lost its named receiving socket';
@@ -112,7 +114,7 @@ class SceneBlowFeeds {
           * path.minimumBendRadiusMm) {
           throw "Blow-feed receipt timeout or reserved tube bend/slack is inconsistent";
         }
-        var actual:Array<SceneScrew> = [];
+        final actual:Array<SceneScrew> = [];
         for (job in jobs) {
           if (job != null) {
             switch job.delivery {
@@ -124,13 +126,13 @@ class SceneBlowFeeds {
           }
         }
         if (actual.length == 0) throw 'Blow-feed "${path.id}" supplies no named fastening';
-        var expected = [for (item in flat.occurrences) if (item.id == actual[0].screw) item.definition];
+        final expected = [for (item in flat.occurrences) if (item.id == actual[0].screw) item.definition];
         if (expected.length != 1) throw "Blow feed lost its commissioned screw recipe";
         for (job in actual) {
           if (!path.inventory.contains(job.screw)) throw 'Blow-feed "${path.id}" does not own "${job.screw}"';
         }
         for (body in path.inventory) {
-          var found = [for (item in flat.occurrences) if (item.id == body) item];
+          final found = [for (item in flat.occurrences) if (item.id == body) item];
           if (bodies.exists(body) || found.length != 1 || found[0].definition != expected[0]
             || [for (joint in flat.joints) if (joint.parent == body || joint.child == body) joint].length
             != 0) {

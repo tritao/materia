@@ -23,19 +23,20 @@ class PortableCadGeometry {
       || part.indices.length != part.indexCount * 4) {
       throw "CAD mesh has inconsistent streams";
     }
-    var positions = Bytes.alloc(part.vertexCount * 12);
-    var normals = Bytes.alloc(part.vertexCount * 12);
-    var centerX = origin != null ? origin[0] : centered ? (minimum[0] + maximum[0]) * 0.5 : 0.0;
-    var centerY = origin != null ? origin[1] : centered ? (minimum[1] + maximum[1]) * 0.5 : 0.0;
-    var centerZ = origin != null ? origin[2] : centered ? (minimum[2] + maximum[2]) * 0.5 : 0.0;
+    final positions = Bytes.alloc(part.vertexCount * 12);
+    final normals = Bytes.alloc(part.vertexCount * 12);
+    final centerX = origin != null ? origin[0] : centered ? (minimum[0] + maximum[0]) * 0.5 : 0.0;
+    final centerY = origin != null ? origin[1] : centered ? (minimum[1] + maximum[1]) * 0.5 : 0.0;
+    final centerZ = origin != null ? origin[2] : centered ? (minimum[2] + maximum[2]) * 0.5 : 0.0;
     for (index in 0...part.vertexCount) {
-      var source = index * 24, target = index * 12;
-      var x = (part.vertices.getDouble(source) - centerX) * scale;
-      var y = (part.vertices.getDouble(source + 8) - centerY) * scale;
-      var z = (part.vertices.getDouble(source + 16) - centerZ) * scale;
-      var nx = part.normals.getDouble(source),
-        ny = part.normals.getDouble(source + 8),
-        nz = part.normals.getDouble(source + 16);
+      final source = index * 24;
+      final target = index * 12;
+      final x = (part.vertices.getDouble(source) - centerX) * scale;
+      final y = (part.vertices.getDouble(source + 8) - centerY) * scale;
+      final z = (part.vertices.getDouble(source + 16) - centerZ) * scale;
+      final nx = part.normals.getDouble(source);
+      final ny = part.normals.getDouble(source + 8);
+      final nz = part.normals.getDouble(source + 16);
       if (!finite(x) || !finite(y) || !finite(z)
         || !finite(nx) || !finite(ny) || !finite(nz)) {
         throw "CAD mesh contains a non-finite vertex or normal";

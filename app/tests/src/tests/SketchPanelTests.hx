@@ -35,12 +35,12 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
   static function run():Void {
     if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
     if (!std.fs.Files.metadata(DIRECTORY).isOk()) std.fs.Files.createDirectory(DIRECTORY).unwrap();
-    var fontPath = TestPaths.font();
+    final fontPath = TestPaths.font();
     check(std.fs.Files.metadata(fontPath).isOk(), "a test font is available");
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.add(fontPath);
-    var editor = new ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
-    var frame = new LayoutFrame(1320.0, 900.0);
+    final editor = ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
+    final frame = LayoutFrame(1320.0, 900.0);
     var tree = editor.submit(frame);
     check(UiQuery.find(tree, "Fully define", AccessibilityRole.Button) == null, "no sketch panel outside sketch edit");
     check(!editor.commands.activeScopes().contains("sketch"), "the sketch scope is off");
@@ -67,9 +67,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     }
 
     // A folded section hides its rows, and unfolds again.
-    var drawHeader = UiQuery.find(tree, "- DRAW", AccessibilityRole.Button);
+    final drawHeader = UiQuery.find(tree, "- DRAW", AccessibilityRole.Button);
     check(drawHeader != null, "the draw section is open and has a header");
-    var scrollArea = UiQuery.ancestor(Present.of(drawHeader), AccessibilityRole.ScrollArea);
+    final scrollArea = UiQuery.ancestor(Present.of(drawHeader), AccessibilityRole.ScrollArea);
     check(scrollArea != null, "the sketch panel lives inside a scroll area");
     editor.sketchFolded.set("create", true);
     editor.sketchPanelRevision++;
@@ -96,8 +96,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "N picks the ellipse tool");
     check(editor.commands.execute("sketch.tool.circle") && editor.scene.sketchToolName() == "circle",
       "the panel's command works the same way");
-    var circleCommand:Command = Present.of(editor.commands.get("sketch.tool.circle"));
-    check(circleCommand.isChecked(new CommandContext()), "the active tool shows as checked");
+    final circleCommand:Command = Present.of(editor.commands.get("sketch.tool.circle"));
+    check(circleCommand.isChecked(CommandContext()), "the active tool shows as checked");
     // Draw a rectangle, and make it fully defined from the panel.
     check(editor.commands.dispatch(UiKey.R, UiModifier.empty()) && editor.scene.sketchToolName() == "rectangle",
       "R picks the rectangle tool");
@@ -108,18 +108,18 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     // Escape steps back inside the sketch and never leaves it; Ctrl+Z is the draft's own.
     check(editor.commands.dispatch(UiKey.Escape, UiModifier.empty()) && editor.scene.hasActiveSketchEdit(),
       "Escape does not leave the sketch");
-    var before = Present.of(editor.scene.sketchDraftSnapshot()).entities().length;
+    final before = Present.of(editor.scene.sketchDraftSnapshot()).entities().length;
     check(editor.commands.dispatch(UiKey.Z, UiModifier.Control) && editor.scene.hasActiveSketchEdit()
       && Present.of(editor.scene.sketchDraftSnapshot()).entities().length < before, "Ctrl+Z undoes inside the draft");
     check(editor.commands.dispatch(UiKey.Z, UiModifier.Control | UiModifier.Shift)
       && Present.of(editor.scene.sketchDraftSnapshot()).entities().length == before, "Ctrl+Shift+Z redoes");
     check(editor.commands.execute("sketch.fully-define"), "Fully define from the panel");
-    var sketcher:SketchEditor = Present.of(editor.scene.sketchEditor());
-    var diagnostic = sketcher.diagnostic();
+    final sketcher:SketchEditor = Present.of(editor.scene.sketchEditor());
+    final diagnostic = sketcher.diagnostic();
     check(diagnostic != null && diagnostic.status == "fully-constrained",
       "the sketch is fully constrained: " + (diagnostic?.status ?? "none"));
     tree = editor.submit(frame);
-    var listed = Present.of(editor.scene.sketchDraftSnapshot()).constraints();
+    final listed = Present.of(editor.scene.sketchDraftSnapshot()).constraints();
     check(listed.length > 0 && UiQuery.first(tree, node -> node.semantics != null
       && node.semantics.role == AccessibilityRole.Button
       && Present.of(node.semantics.label).contains(listed[0].id)) != null,

@@ -14,52 +14,55 @@ import std.bytes.Bytes;
  */
 class CosmeticDetailMesh {
   public static function build(base:GeometryData, detail:CadDetailGeometry):GeometryData {
-    var face = base.subelementGeometry(detail.source.faceIndex);
+    final face = base.subelementGeometry(detail.source.faceIndex);
     if (face == null) throw 'Detail ${detail.source.faceName} has no base face triangles';
-    var positions = face.stream(NksceneVertexSemantic.Position), normals = face.stream(NksceneVertexSemantic.Normal);
+    final positions = face.stream(NksceneVertexSemantic.Position);
+    final normals = face.stream(NksceneVertexSemantic.Normal);
     if (positions == null || normals == null || positions.format != NksceneVertexFormat.Float32x3
       || normals.format != NksceneVertexFormat.Float32x3) {
       throw 'Detail ${detail.source.faceName} needs Float32 position and normal streams';
     }
-    var positionStride = positions.stride == 0 ? 12 : positions.stride,
-      normalStride = normals.stride == 0 ? 12 : normals.stride;
-    var triangles = face.triangleCount();
-    var count = triangles * 3;
-    var positionBytes = Bytes.alloc(count * 12),
-      normalBytes = Bytes.alloc(count * 12),
-      uvBytes = Bytes.alloc(count * 8);
-    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-      high = [
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY
-      ];
-    var repeats = detail.source.kind == SurfaceDetailKinds.KNURL ? detail.source.count : 1;
-    var result = new GeometryData();
+    final positionStride = positions.stride == 0 ? 12 : positions.stride;
+    final normalStride = normals.stride == 0 ? 12 : normals.stride;
+    final triangles = face.triangleCount();
+    final count = triangles * 3;
+    final positionBytes = Bytes.alloc(count * 12);
+    final normalBytes = Bytes.alloc(count * 12);
+    final uvBytes = Bytes.alloc(count * 8);
+    final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final high = [
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY
+    ];
+    final repeats = detail.source.kind == SurfaceDetailKinds.KNURL ? detail.source.count : 1;
+    final result = GeometryData();
     for (triangle in 0...triangles) {
-      var us:Array<Float> = [], vs:Array<Float> = [];
+      final us:Array<Float> = [];
+      final vs:Array<Float> = [];
       for (corner in 0...3) {
-        var index = face.indexAt(triangle * 3 + corner);
-        var x = positions.bytes.getFloat(index * positionStride),
-          y = positions.bytes.getFloat(index * positionStride + 4),
-          z = positions.bytes.getFloat(index * positionStride + 8);
-        var local = detail.frame.toLocal(new cadkit.modeling.Vector(x, y, z));
-        var angle = Math.atan2(local.y, local.x) / (2 * Math.PI);
+        final index = face.indexAt(triangle * 3 + corner);
+        final x = positions.bytes.getFloat(index * positionStride);
+        final y = positions.bytes.getFloat(index * positionStride + 4);
+        final z = positions.bytes.getFloat(index * positionStride + 8);
+        final local = detail.frame.toLocal(cadkit.modeling.Vector(x, y, z));
+        final angle = Math.atan2(local.y, local.x) / (2 * Math.PI);
         us.push(angle < 0 ? angle + 1 : angle);
         vs.push(local.z / detail.length);
       }
       // A triangle across the seam takes its low corners round to the high side.
-      var spread = Math.max(us[0], Math.max(us[1], us[2])) - Math.min(us[0], Math.min(us[1], us[2]));
+      final spread = Math.max(us[0], Math.max(us[1], us[2])) - Math.min(us[0], Math.min(us[1], us[2]));
       for (corner in 0...3) {
-        var out = triangle * 3 + corner, index = face.indexAt(triangle * 3 + corner);
+        final out = triangle * 3 + corner;
+        final index = face.indexAt(triangle * 3 + corner);
         for (axis in 0...3) {
-          var value = positions.bytes.getFloat(index * positionStride + axis * 4);
+          final value = positions.bytes.getFloat(index * positionStride + axis * 4);
           positionBytes.setFloat(out * 12 + axis * 4, value);
           normalBytes.setFloat(out * 12 + axis * 4, normals.bytes.getFloat(index * normalStride + axis * 4));
           low[axis] = Math.min(low[axis], value);
           high[axis] = Math.max(high[axis], value);
         }
-        var u = spread > 0.5 && us[corner] < 0.5 ? us[corner] + 1 : us[corner];
+        final u = spread > 0.5 && us[corner] < 0.5 ? us[corner] + 1 : us[corner];
         uvBytes.setFloat(out * 8, u * repeats);
         uvBytes.setFloat(out * 8 + 4, vs[corner]);
       }

@@ -13,27 +13,22 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A block standing on the floor (z=0), centred on its origin: a wall, shelf, pillar or dock. */
 class RoomBlock extends MachineComponent {
-  public final length:Float;
-  public final width:Float;
-  public final height:Float;
 
-  public function new(length:Float, width:Float, height:Float, material:String, name:String) {
+  public function new(public final length:Float, public final width:Float, public final height:Float, material:String,
+      name:String) {
     if (!(length > 0) || !(width > 0) || !(height > 0)) throw "Room block needs positive dimensions";
     super('${name.toUpperCase()}-${Dimension.format(length)}x${Dimension.format(width)}x${Dimension.format(height)}',
       name,
       material,
       true);
-    this.length = length;
-    this.width = width;
-    this.height = height;
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
+    final number = machinekit.component.ComponentNumberKey.encode;
     return machinekit.component.BomRevision.fingerprint([
       "RoomBlock",
       materialSpec(),
@@ -84,7 +79,7 @@ class MobileBaseCellFixture extends MachineAssembly {
   public static final TABLE_TOP:Float = RobotArmFixture.TABLE_TOP
     + RobotArmFixture.PAD_HEIGHT + MobileBaseFixture.DECK_Z + MobileBaseFixture.DECK_THICKNESS;
 
-  public final robot = new MobileBaseFixture(new RobotArmFixture(false));
+  public final robot = MobileBaseFixture(RobotArmFixture(false));
 
   public function new() {
     super();
@@ -92,11 +87,12 @@ class MobileBaseCellFixture extends MachineAssembly {
     include("robot", robot, floorFrame(ORIGIN));
     exposePort("compressedAir", "robot/arm/tool/ejector", "air");
     group("Room");
-    var hx = ROOM_LENGTH / 2, hy = ROOM_WIDTH / 2;
-    var wallX = new RoomBlock(ROOM_LENGTH + 2 * WALL, WALL, WALL_HEIGHT, "painted steel", "Wall");
-    var wallY = new RoomBlock(WALL, ROOM_WIDTH, WALL_HEIGHT, "painted steel", "Wall");
+    final hx = ROOM_LENGTH / 2;
+    final hy = ROOM_WIDTH / 2;
+    final wallX = RoomBlock(ROOM_LENGTH + 2 * WALL, WALL, WALL_HEIGHT, "painted steel", "Wall");
+    final wallY = RoomBlock(WALL, ROOM_WIDTH, WALL_HEIGHT, "painted steel", "Wall");
     addComponent("floor",
-      new RoomBlock(ROOM_LENGTH + 2 * WALL, ROOM_WIDTH + 2 * WALL, FLOOR, "painted steel", "Floor"),
+      RoomBlock(ROOM_LENGTH + 2 * WALL, ROOM_WIDTH + 2 * WALL, FLOOR, "painted steel", "Floor"),
       AssemblyFrames.translation(0, 0, -FLOOR));
     addComponent("wallNorth", wallX, AssemblyFrames.translation(0, hy + WALL / 2, 0));
     addComponent("wallSouth", wallX, AssemblyFrames.translation(0, -hy - WALL / 2, 0));
@@ -105,27 +101,29 @@ class MobileBaseCellFixture extends MachineAssembly {
     group("Workholding");
     table("tableNorth", 800, 500, AT_NORTH);
     table("tableEast", 500, 800, AT_EAST);
-    var seat = seatAhead(AT_NORTH);
+    final seat = seatAhead(AT_NORTH);
     addComponent("workpiece",
-      new ArmBlock(RobotArmFixture.WORKPIECE_WIDTH,
+      ArmBlock(RobotArmFixture.WORKPIECE_WIDTH,
       RobotArmFixture.WORKPIECE_WIDTH,
       RobotArmFixture.WORKPIECE_HEIGHT,
       "birch plywood",
       "Workpiece", true),
       AssemblyFrames.translation(seat.x, seat.y, TABLE_TOP));
     addComponent("pillar",
-      new RoomBlock(300, 300, 1000, "painted steel", "Pillar"),
+      RoomBlock(300, 300, 1000, "painted steel", "Pillar"),
       AssemblyFrames.translation(0, 0, 0));
-    addComponent("dock", new RoomBlock(200, 500, 300, "plastic", "Dock"), AssemblyFrames.translation(-2350, 1000, 0));
+    addComponent("dock", RoomBlock(200, 500, 300, "plastic", "Dock"), AssemblyFrames.translation(-2350, 1000, 0));
   }
 
   function table(id:String, width:Float, depth:Float, at:FloorPose):Void {
-    var ahead = width < depth ? width : depth;
-    var c = Math.cos(at.yaw), s = Math.sin(at.yaw);
-    var centre = REACH - SEAT_INSET + ahead / 2;
-    var x = at.x + c * centre, y = at.y + s * centre;
-    addComponent(id, new ArmTable(width, depth, TABLE_TOP), AssemblyFrames.translation(x, y, 0));
-    var seat = seatAhead(at);
+    final ahead = width < depth ? width : depth;
+    final c = Math.cos(at.yaw);
+    final s = Math.sin(at.yaw);
+    final centre = REACH - SEAT_INSET + ahead / 2;
+    final x = at.x + c * centre;
+    final y = at.y + s * centre;
+    addComponent(id, ArmTable(width, depth, TABLE_TOP), AssemblyFrames.translation(x, y, 0));
+    final seat = seatAhead(at);
     addMemberConnector(id, "placeSeat", AssemblyFrames.axial(seat.x - x, seat.y - y, TABLE_TOP));
   }
 
@@ -137,6 +135,6 @@ class MobileBaseCellFixture extends MachineAssembly {
     y: at.y + Math.sin(at.yaw) * (MobileBaseFixture.PAYLOAD_X + REACH)
   };
 
-  public static function floorFrame(pose:FloorPose):AssemblyFrame return new AssemblyFrame(pose.x, pose.y, 0, 0, 0,
+  public static function floorFrame(pose:FloorPose):AssemblyFrame return AssemblyFrame(pose.x, pose.y, 0, 0, 0,
     Math.sin(pose.yaw / 2), Math.cos(pose.yaw / 2));
 }

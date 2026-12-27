@@ -20,7 +20,7 @@ class SceneFrame implements std.Disposable {
   }
 
   /** Creates a frame from the scene's current published state. */
-  public static function snapshot(scene:Scene):SceneFrame return new SceneFrame(scene.snapshot(), null);
+  public static function snapshot(scene:Scene):SceneFrame return SceneFrame(scene.snapshot(), null);
 
   /** Returns the immutable scene state retained by this frame. */
   public function sceneSnapshot():SceneSnapshot {

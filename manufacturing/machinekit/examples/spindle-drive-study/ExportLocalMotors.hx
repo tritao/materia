@@ -9,8 +9,10 @@ private typedef MotorBounds = {width_mm:Float, depth_mm:Float, height_mm:Float}
 class ExportLocalMotors {
   static function bounds(part:Part):MotorBounds {
     defer part.close();
-    var box = part.shape.bounds(), lo = box.get_min(), hi = box.get_max();
-    var result = {
+    final box = part.shape.bounds();
+    final lo = box.get_min();
+    final hi = box.get_max();
+    final result = {
       width_mm: hi.get_x() - lo.get_x(),
       depth_mm: hi.get_y() - lo.get_y(),
       height_mm: hi.get_z() - lo.get_z()
@@ -18,12 +20,12 @@ class ExportLocalMotors {
     return result;
   }
   public static function main():Void {
-    var path = std.process.Environment.variable("LOCAL_MOTOR_CATALOG_OUTPUT");
+    final path = std.process.Environment.variable("LOCAL_MOTOR_CATALOG_OUTPUT");
     if (path == null) throw "Set LOCAL_MOTOR_CATALOG_OUTPUT to the snapshot JSON path";
-    var baseline = new Bt30SpindleMotor();
-    var rows:Array<JsonValue> = [];
+    final baseline = Bt30SpindleMotor();
+    final rows:Array<JsonValue> = [];
     for (name in LeadshineServo.catalog().designations()) {
-      var motor = LeadshineServo.model(name);
+      final motor = LeadshineServo.model(name);
       rows.push(cadkit.parametric.DocumentCodec.toJsonValue({
         spec: motor.spec,
         envelope: bounds(motor.geometry(Envelope)),
@@ -36,7 +38,7 @@ class ExportLocalMotors {
         continuous_torque_curve_verified: false
       }));
     }
-    var text = std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+    final text = std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       schema_version: 1,
       source_models: ["machinekit.motion.LeadshineServo", "machinekit.milling.Bt30SpindleMotor"],
       baseline: {

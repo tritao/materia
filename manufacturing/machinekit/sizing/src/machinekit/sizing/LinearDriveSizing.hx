@@ -75,13 +75,16 @@ class LinearDriveSizing {
         throw "Sizing inertia and force allowances must be finite and nonnegative";
       }
     }
-    var q = input.metresPerRadian, share = 1.0 / input.motors, rotor = motor.rotorInertia;
-    var velocity = Math.min(input.velocity, Math.sqrt(input.strokeM * input.acceleration));
-    var ramp = velocity / input.acceleration, cruise = Math.max(0, input.strokeM / velocity - ramp);
-    var phases:Array<{name:String, seconds:Float, torqueNm:Float}> = [];
-    var force = (input.cuttingForceN + input.dragForceN + input.gravityForceN) * share;
-    var sustained = force * q / input.efficiency + input.rotaryDragNm;
-    var accelerationTorque = input.massKg * share * input.acceleration
+    final q = input.metresPerRadian;
+    final share = 1.0 / input.motors;
+    final rotor = motor.rotorInertia;
+    final velocity = Math.min(input.velocity, Math.sqrt(input.strokeM * input.acceleration));
+    final ramp = velocity / input.acceleration;
+    final cruise = Math.max(0, input.strokeM / velocity - ramp);
+    final phases:Array<{name:String, seconds:Float, torqueNm:Float}> = [];
+    final force = (input.cuttingForceN + input.dragForceN + input.gravityForceN) * share;
+    final sustained = force * q / input.efficiency + input.rotaryDragNm;
+    final accelerationTorque = input.massKg * share * input.acceleration
       * q / input.efficiency + (input.rotaryInertiaKgM2 / input.efficiency + rotor) * input.acceleration / q;
     for (leg in ["outbound", "return"]) {
       phases.push({name: leg + " acceleration", seconds: ramp, torqueNm: sustained + accelerationTorque});
@@ -89,14 +92,19 @@ class LinearDriveSizing {
       phases.push({name: leg + " deceleration upper bound", seconds: ramp, torqueNm: sustained + accelerationTorque});
     }
     phases.push({name: "powered dwell", seconds: 1.0, torqueNm: input.gravityForceN * share * q / input.efficiency});
-    var squares = 0.0, time = 0.0, peak = 0.0;
+    var squares = 0.0;
+    var time = 0.0;
+    var peak = 0.0;
     for (phase in phases) {
       squares += phase.torqueNm * phase.torqueNm * phase.seconds;
       time += phase.seconds;
       peak = Math.max(peak, phase.torqueNm);
     }
-    var reflected = input.massKg * share * q * q, external = reflected + input.rotaryInertiaKgM2;
-    var rms = Math.sqrt(squares / time), rpm = input.velocity / q * 60 / (2 * Math.PI), failures:Array<String> = [];
+    final reflected = input.massKg * share * q * q;
+    final external = reflected + input.rotaryInertiaKgM2;
+    final rms = Math.sqrt(squares / time);
+    final rpm = input.velocity / q * 60 / (2 * Math.PI);
+    final failures:Array<String> = [];
     // Use only the nameplate constant-torque region; no invented high-speed curve.
     if (rpm > motor.ratedSpeed
       * 60 / (2 * Math.PI)) {

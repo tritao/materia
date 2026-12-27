@@ -20,8 +20,12 @@ class QuinticPolynomial {
       second:Float,
       before:Float,
       h:Float):Array<Float> {
-    var a = start, b = h * first, c = h * h * second / 2;
-    var r0 = end - a - b - c, r1 = h * last - b - 2 * c, r2 = h * h * before - 2 * c;
+    final a = start;
+    final b = h * first;
+    final c = h * h * second / 2;
+    final r0 = end - a - b - c;
+    final r1 = h * last - b - 2 * c;
+    final r2 = h * h * before - 2 * c;
     return [a, b, c, 10 * r0 - 4 * r1 + r2 / 2, -15 * r0 + 7 * r1 - r2, 6 * r0 - 3 * r1 + r2 / 2];
   }
   public static function at(power:Array<Array<Float>>, u:Float):Array<Float> return [for (row in power) {
@@ -43,9 +47,12 @@ class QuinticPolynomial {
   }];
   public static function split(control:Array<Array<Float>>, at:Float = 0.5):Array<Array<Array<Float>>> {
     if (!Math.isFinite(at) || at < 0 || at > 1) throw "Polynomial split outside unit interval";
-    var left:Array<Array<Float>> = [], right:Array<Array<Float>> = [];
+    final left:Array<Array<Float>> = [];
+    final right:Array<Array<Float>> = [];
     for (row in control) {
-      var levels = row.copy(), a = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], b = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+      final levels = row.copy();
+      final a = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+      final b = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
       cutInto(row, at, a, b, levels);
       left.push(a);
       right.push(b);
@@ -60,7 +67,8 @@ class QuinticPolynomial {
     }
     if (from == 0 && to == 1) return control;
     return [for (row in control) {
-      var result = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], work = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+      final result = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+      final work = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
       sliceRowInto(row, from, to, result, work);
       result;
     }];
@@ -101,11 +109,22 @@ class QuinticPolynomial {
   public static function differenceBound(a:Array<Array<Float>>, b:Array<Array<Float>>):Float {
     // Cache each axis row and take one square root of the largest squared
     // control norm. Summation order within each norm remains unchanged.
-    var s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0, s4 = 0.0, s5 = 0.0, scale = 0.0;
+    var s0 = 0.0;
+    var s1 = 0.0;
+    var s2 = 0.0;
+    var s3 = 0.0;
+    var s4 = 0.0;
+    var s5 = 0.0;
+    var scale = 0.0;
     for (axis in 0...a.length) {
-      var left = a[axis], right = b[axis];
-      var d0 = left[0] - right[0], d1 = left[1] - right[1], d2 = left[2] - right[2];
-      var d3 = left[3] - right[3], d4 = left[4] - right[4], d5 = left[5] - right[5];
+      final left = a[axis];
+      final right = b[axis];
+      final d0 = left[0] - right[0];
+      final d1 = left[1] - right[1];
+      final d2 = left[2] - right[2];
+      final d3 = left[3] - right[3];
+      final d4 = left[4] - right[4];
+      final d5 = left[5] - right[5];
       s0 += d0 * d0;
       s1 += d1 * d1;
       s2 += d2 * d2;

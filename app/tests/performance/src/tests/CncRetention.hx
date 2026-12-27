@@ -17,8 +17,9 @@ import tests.HeadlessEditorProfile.Target;
 @:access(app.editor.machine.CncPanel)
 @:access(tests.HeadlessEditorProfile) class CncRetention {
   static function install(editor:ReferenceEditorApp):Void {
-    var model = new AssemblyModel("m"), ids = ["base", "x", "y", "z"];
-    var centers:Map<String, Array<Float>> = [];
+    final model = AssemblyModel("m");
+    final ids = ["base", "x", "y", "z"];
+    final centers:Map<String, Array<Float>> = [];
     for (id in ids) {
       model.add(id);
       model.connector(id, "axis", AssemblyFrames.identity());
@@ -27,7 +28,7 @@ import tests.HeadlessEditorProfile.Target;
     model.ground("base");
     for (index in 0...3) {
       model.mateOnAxis(ids[index + 1], "prismatic", ids[index], "axis", ids[index + 1], "axis",
-        new AssemblyVector(index == 0 ? 1 : 0, index == 1 ? 1 : 0, index == 2 ? 1 : 0), 0,
+        AssemblyVector(index == 0 ? 1 : 0, index == 1 ? 1 : 0, index == 2 ? 1 : 0), 0,
         {
           lower: -0.1,
           upper: 0.1,
@@ -37,12 +38,12 @@ import tests.HeadlessEditorProfile.Target;
           jerk: {maximum: 100, source: "retention fixture assumption"}
         });
     }
-    var data:Array<projectkit.scene.SceneObjectData> = [for (id in ids) new projectkit.scene.SceneObjectData {
+    final data:Array<projectkit.scene.SceneObjectData> = [for (id in ids) projectkit.scene.SceneObjectData {
       id = "project:" + id, label = id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0,
       width = 0.01, height = 0.01, depth = 0.01, collisionEnabled = false, dynamicBody = false,
       mass = 0.001, red = 0.5, green = 0.5, blue = 0.5, visible = true
     }];
-    var physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
+    final physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
       metresPerUnit: 1,
       parts: [for (id in ids) {
         id: id, materialId: "steel", volume: 0.000001, centerOfMass: [0, 0, 0],
@@ -85,17 +86,18 @@ import tests.HeadlessEditorProfile.Target;
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    var editor = new ReferenceEditorApp(fonts,
+    final editor = ReferenceEditorApp(fonts,
       output + "/cnc-workspace.json", null, null, null, null, null, null, true);
     HeadlessEditorProfile.registerCensusEditor(editor);
-    var frame = new LayoutFrame(900, 620);
+    final frame = LayoutFrame(900, 620);
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();
       try HeadlessEditorProfile.submit(editor, frame, frames, action, cycle)
       catch (error:Exception) throw "CNC retention " + action + "/" + cycle + ": " + '$error';
     }
     function text(value:String):Null<RenderNode> {
-      var found:Null<RenderNode> = null, root = editor.ui.root;
+      var found:Null<RenderNode> = null;
+      final root = editor.ui.root;
       if (root != null) {
         root.walk(node -> {
           if (node.text == value) found = node;
@@ -104,7 +106,8 @@ import tests.HeadlessEditorProfile.Target;
       return found;
     }
     function select(index:Int):Void {
-      var found:Null<RenderNode> = null, root = editor.ui.root;
+      var found:Null<RenderNode> = null;
+      final root = editor.ui.root;
       if (root != null) {
         root.walk(node -> {
           if (node.semantics != null && node.semantics.role == AccessibilityRole.CollectionItem
@@ -113,10 +116,10 @@ import tests.HeadlessEditorProfile.Target;
           }
         });
       }
-      var row = found;
-      var resolved = row?.resolved;
+      final row = found;
+      final resolved = row?.resolved;
       if (row == null || resolved == null) throw "Missing visible CNC row " + index;
-      var bounds = resolved.clippedViewportBounds();
+      final bounds = resolved.clippedViewportBounds();
       editor.ui.pointerDown(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0);
       editor.ui.pointerUp(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0);
     }
@@ -129,7 +132,7 @@ import tests.HeadlessEditorProfile.Target;
         install(editor);
         editor.workspace.setRoot(DockNode.Panel("cnc"));
         step("cnc-preview", cycle);
-        var before = text("CNC PROGRAM");
+        final before = text("CNC PROGRAM");
         HeadlessEditorProfile.beginActionCensus("cnc-unchanged");
         step("cnc-unchanged", cycle);
         if (before == null || (editor.ui.verifyRetentionEvery == 0 && text("CNC PROGRAM") != before))
@@ -138,7 +141,7 @@ import tests.HeadlessEditorProfile.Target;
         select(2);
         step("cnc-select", cycle);
         if (editor.cncPanel.selectedLine != 3) throw "CNC preview selection did not change";
-        var job = editor.session.cncJob;
+        final job = editor.session.cncJob;
         if (job == null) throw "Missing CNC fixture job";
         HeadlessEditorProfile.beginActionCensus("cnc-source");
         job.source = "; replacement\n" + job.source;
@@ -148,12 +151,12 @@ import tests.HeadlessEditorProfile.Target;
         if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
           throw "CNC simulation failed: " + editor.simulation.error;
         step("cnc-prepared", cycle);
-        var player = CncSessionProvider.toolpath(editor.simulation);
+        final player = CncSessionProvider.toolpath(editor.simulation);
         if (player == null) throw "Missing CNC fixture player";
         if (text("Ready · Play to start") != null) throw "Live CNC kept preview controls";
         var ticks = 0;
         while (player.currentLine < 22 && !player.finished() && player.failure == null && ticks++ < 1500) {
-          var priorLine = player.currentLine;
+          final priorLine = player.currentLine;
           HeadlessEditorProfile.beginCncProgressCensus();
           editor.simulation.step();
           HeadlessEditorProfile.qualifyCncProgressCensus(player.currentLine != priorLine);
@@ -180,8 +183,8 @@ import tests.HeadlessEditorProfile.Target;
           step("cnc-resuming", cycle);
         }
         if (player.held() || player.failure != null) throw "CNC did not resume: " + player.failure;
-        var root = editor.ui.root;
-        var speed = root == null ? null : Target.labelled("Speed override", AccessibilityRole.Slider).find(root);
+        final root = editor.ui.root;
+        final speed = root == null ? null : Target.labelled("Speed override", AccessibilityRole.Slider).find(root);
         if (speed == null || !editor.ui.accessibilityAction(speed.id.value,
           haxeon.ui.semantics.AccessibilityRequest.AccessibilityRequestAction.SetValue, "0.5", 0, 0, 0)) {
           throw "CNC speed override rejected SetValue";
@@ -195,7 +198,7 @@ import tests.HeadlessEditorProfile.Target;
         step("cnc-returned", cycle);
         if (text("CNC PROGRAM") == null) throw "CNC failed to remount";
         while (!player.finished() && player.failure == null && ticks++ < 3000) {
-          var priorLine = player.currentLine;
+          final priorLine = player.currentLine;
           editor.simulation.step();
           step(player.currentLine != priorLine ? "cnc-progress" : "cnc-progress-idle", cycle);
         }

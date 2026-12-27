@@ -12,8 +12,6 @@ import robotkit.skill.SkillStatus;
 
 /** Plans, follows, and replans a route to a framed goal. */
 class GoTo implements Skill {
-  public final navigator:Navigator;
-  public final goal:NavigationGoal;
   /**
    * Converts one robot observation into obstacles in the Navigator costmap
    * frame. The provider should update the Navigator's localization from the
@@ -27,11 +25,11 @@ class GoTo implements Skill {
    */
   public final blockedTimeoutSeconds:Float;
 
-  final lifecycle:SkillLifecycle = new SkillLifecycle();
+  final lifecycle:SkillLifecycle = SkillLifecycle();
   var blockedSeconds:Float = 0.0;
 
-  public function new(navigator:Navigator,
-      goal:NavigationGoal,
+  public function new(public final navigator:Navigator,
+      public final goal:NavigationGoal,
       observePerception:(RobotSnapshot) -> PerceptionSnapshot,
       blockedTimeoutSeconds:Float = 10.0) {
     if (navigator == null || goal == null
@@ -42,8 +40,6 @@ class GoTo implements Skill {
       || blockedTimeoutSeconds < 0.0) {
       throw "GoTo blocked timeout must be finite and non-negative";
     }
-    this.navigator = navigator;
-    this.goal = goal;
     this.observePerception = observePerception;
     this.blockedTimeoutSeconds = blockedTimeoutSeconds;
   }
@@ -61,7 +57,7 @@ class GoTo implements Skill {
       return lifecycle.status();
     }
     try {
-      var perception = observePerception(snapshot);
+      final perception = observePerception(snapshot);
       if (perception == null) throw "GoTo observation processor returned no perception";
       sync(navigator.update(perception, durationSeconds), durationSeconds);
     } catch (error:Exception) {

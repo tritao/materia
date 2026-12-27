@@ -6,7 +6,7 @@ import std.test.Shards;
 /** M6 acceptance tests for machinekit/cadbridge: CadKit Face and BimKit wall -> WorkSurface, and BIM hierarchy -> FrameTree3. */
 class CadBridgeTests {
   public static function main():Void {
-    var everything = Shards.run([
+    final everything = Shards.run([
       {name: "CadBridgeCore", run: runCore},
       {name: "CellCollisionTests", run: CellCollisionTests.main},
       {name: "BeltResonanceTests", run: BeltResonanceTests.run}

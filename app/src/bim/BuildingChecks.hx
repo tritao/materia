@@ -11,15 +11,12 @@ import framingkit.ResolvedFraming;
  * `deliverykit.BuildingWarnings` and moves the active editor session to the selected element.
  */
 class BuildingChecks {
-  final state:ArchitectureSession;
 
   // Panels ask for the warnings while they build, so the audit of an accepted building is kept outside observed state.
   var audited:Null<Building>;
   var framing:Array<BuildingWarning> = [];
 
-  public function new(state:ArchitectureSession) {
-    this.state = state;
-  }
+  public function new(final state:ArchitectureSession) {}
 
   public function count():Int {
     var total = state.plan.building.drainageIssues.length + framingWarnings().length;
@@ -46,7 +43,8 @@ class BuildingChecks {
   /** Shows the warned element's level and centres the plan on the element. Returns what to select, or null. */
   function locateWarned(warning:BuildingWarning):Null<String> {
     state.selectFloor(warning.levelId);
-    final level = state.plan.levels[state.floorIndex], id = warning.elementId;
+    final level = state.plan.levels[state.floorIndex];
+    final id = warning.elementId;
     if (level.id != warning.levelId) return null;
     final room = level.spaces.find(s -> s.id == id);
     if (room != null) {
@@ -57,14 +55,19 @@ class BuildingChecks {
       for (cut in wall.openings) {
         if (cut.id == id) {
           final centre = cut.along + cut.width / 2;
-          final x = wall.x + (wall.vertical ? 0.0 : centre), y = wall.y + (wall.vertical ? centre : 0.0);
-          final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
+          final x = wall.x + (wall.vertical ? 0.0 : centre);
+          final y = wall.y + (wall.vertical ? centre : 0.0);
+          final dx = wall.vertical ? 0.5 : 0.0;
+          final dy = wall.vertical ? 0.0 : 0.5;
           // The rooms on both sides show what is in the way and where else the opening could go.
           final rooms = [for (adjacent in [
             archkit.PlanDrawing.room(level, x - dx, y - dy),
             archkit.PlanDrawing.room(level, x + dx, y + dy)
           ]) if (adjacent != null) adjacent];
-          var left = x, right = x, bottom = y, top = y;
+          var left = x;
+          var right = x;
+          var bottom = y;
+          var top = y;
           for (adjacent in rooms) {
             left = Math.min(left, adjacent.x);
             bottom = Math.min(bottom, adjacent.y);
@@ -80,7 +83,8 @@ class BuildingChecks {
       for (part in polygon.parts) {
         for (cut in part.openings) {
           if (cut.id == id) {
-            final dx = part.end.x - part.start.x, dy = part.end.y - part.start.y;
+            final dx = part.end.x - part.start.x;
+            final dy = part.end.y - part.start.y;
             final share = (cut.along + cut.width / 2) / Math.max(1, Math.sqrt(dx * dx + dy * dy));
             state.camera.locate(part.start.x + dx * share, part.start.y + dy * share);
             return id;
@@ -160,7 +164,10 @@ class BuildingChecks {
     if (state.drainageIssue < 0 || state.drainageIssue >= state.plan.building.drainageIssues.length) return;
     final hit = state.plan.building.drainageIssues[state.drainageIssue];
     if (hit.volumes.length == 0) return;
-    var west = hit.x, east = west, south = hit.y, north = south;
+    var west = hit.x;
+    var east = west;
+    var south = hit.y;
+    var north = south;
     for (piece in hit.volumes) {
       for (p in piece.poly) {
         west = Math.min(west, p.x);

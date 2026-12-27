@@ -5,11 +5,11 @@ class ProgramErrorMessageTests {
     if (!value) throw message;
   }
   public static function main():Void {
-    var setup = ProgramErrorMessage.fromFailure("Workholding setup changed: joint opening");
+    final setup = ProgramErrorMessage.fromFailure("Workholding setup changed: joint opening");
     check(setup.title == "Check the workholding setup" && setup.recovery.contains("blank"),
       "vise setup failures explain how to recover");
-    var failure = "Motion program op 4: path.timing.stream.step failed with MotionKit error -6";
-    var timing = ProgramErrorMessage.fromFailure(failure);
+    final failure = "Motion program op 4: path.timing.stream.step failed with MotionKit error -6";
+    final timing = ProgramErrorMessage.fromFailure(failure);
     check(timing.title == "Could not plan the next move", "timing failure has an operator explanation");
     check(timing.recovery.contains("100%"), "timing failure suggests a concrete recovery");
     for (raw in [
@@ -19,7 +19,7 @@ class ProgramErrorMessageTests {
       "Machine homing: timeout",
       "unexpected internal failure"
     ]) {
-      var result = ProgramErrorMessage.fromFailure(raw);
+      final result = ProgramErrorMessage.fromFailure(raw);
       check(result.title != "" && result.recovery != "", "every failure has an explanation and recovery");
       check(!result.title.contains(raw) && !result.recovery.contains(raw),
         "raw diagnostics stay out of primary messages");

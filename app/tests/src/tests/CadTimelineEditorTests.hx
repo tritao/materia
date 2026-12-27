@@ -12,7 +12,7 @@ class CadTimelineEditorTests {
     if (!ok) throw message;
   }
   static function depth(scene:EditorScene):Float {
-    var item = scene.object("plate");
+    final item = scene.object("plate");
     if (item == null) throw "The plate object is missing";
     return item.depth;
   }
@@ -21,10 +21,10 @@ class CadTimelineEditorTests {
     return 0;
   }
   public static function run():Void {
-    var recorded = machinekit.pendant.PendantCaseDocument.plate(machinekit.pendant.ReferencePendant.pendantCase());
-    var graph = DocumentCodec.encode(recorded.document);
+    final recorded = machinekit.pendant.PendantCaseDocument.plate(machinekit.pendant.ReferencePendant.pendantCase());
+    final graph = DocumentCodec.encode(recorded.document);
     recorded.document.close();
-    var scene = new EditorScene([new projectkit.scene.SceneObjectData {
+    final scene = EditorScene([projectkit.scene.SceneObjectData {
       id = "plate",
       label = "Face plate",
       type = "cad-part",
@@ -45,11 +45,14 @@ class CadTimelineEditorTests {
     }]);
     {
       defer scene.dispose();
-      var session = scene.cadSession("plate"), document = session.document, count = document.featureCount();
+      final session = scene.cadSession("plate");
+      final document = session.document;
+      final count = document.featureCount();
       check(scene.cadFeatureCount("plate") == count && count > 100, "The plate's recorded history is its feature rows");
-      var base = -1, bosses = -1;
+      var base = -1;
+      var bosses = -1;
       for (index in 0...count) {
-        var feature = document.featureAt(index);
+        final feature = document.featureAt(index);
         if (base < 0 && feature.label == "Face plate") base = index;
         if (bosses < 0 && feature.group == "Bosses") bosses = index;
       }
@@ -57,15 +60,15 @@ class CadTimelineEditorTests {
       check(scene.cadFeatureNameAt("plate", base) == "Plate · Face plate", "A row shows its group and label");
       check(scene.cadFeatureNameAt("plate", bosses).startsWith("Bosses · "), "Grouped rows lead with their group");
 
-      var undoCount = scene.document.history.undoCount;
+      final undoCount = scene.document.history.undoCount;
       check(!scene.canRollForward() && !scene.canRollBackToSelectedFeature(), "Nothing to roll without a selected row");
       check(scene.selectTreeKey("plate:feature:" + base), "A history row can be selected");
       check(scene.canRollBackToSelectedFeature(), "A row before the end can be rolled back to");
       check(scene.rollBackToSelectedFeature(), "Rolling back succeeds");
       check(document.rollbackIndex == base && scene.canRollForward(), "The marker sits at the selected row");
-      var rolledDepth = depth(scene);
+      final rolledDepth = depth(scene);
       // Kernel bounds are slightly loose around the rounded corners, so compare with the 3 mm base by range.
-      var shown = document.displayedFeature();
+      final shown = document.displayedFeature();
       check(shown != null && shown.label == "Face plate", "The marked feature is what is shown");
       check(rolledDepth < 0.0035, "The shown plate is the bare base, not the bosses and tongue: " + rolledDepth);
       check(scene.cadFeatureNameAt("plate", bosses).startsWith("Rolled back · "),
@@ -73,7 +76,7 @@ class CadTimelineEditorTests {
       check(scene.cadFeatureNameAt("plate", base) == "Plate · Face plate", "The marked row is not rolled back");
       check(scene.document.history.undoCount == undoCount, "Rolling back adds no undo step");
 
-      var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
       {
         defer reopened.dispose();
         check(reopened.cadSession("plate").document.rollbackIndex == -1

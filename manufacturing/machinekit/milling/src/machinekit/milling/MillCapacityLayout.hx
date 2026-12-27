@@ -32,9 +32,6 @@ typedef MillCapacityOptions = {
  * spindle power and structural performance remain separate engineering decisions.
  */
 class MillCapacityLayout {
-  public final xTravel:Float;
-  public final yTravel:Float;
-  public final zTravel:Float;
   public final clearance:Float = 10;
   public final overtravel:Float = 5;
   public final tableWidth:Float;
@@ -77,16 +74,14 @@ class MillCapacityLayout {
   public final carriageCentreZ:Float;
   public final frame:MillFrameLayout;
 
-  public function new(xTravel:Float = 400, yTravel:Float = 300, zTravel:Float = 380, ?options:MillCapacityOptions) {
+  public function new(public final xTravel:Float = 400, public final yTravel:Float = 300,
+      public final zTravel:Float = 380, ?options:MillCapacityOptions) {
     for (v in [xTravel,
       yTravel, zTravel]) {
       if (!Math.isFinite(v) || v <= 0) throw "Capacity travel must be finite and positive";
     }
-    this.xTravel = xTravel;
-    this.yTravel = yTravel;
-    this.zTravel = zTravel;
     if (options == null) options = {};
-    spindle = options.spindle ?? new MillBeltSpindle();
+    spindle = options.spindle ?? MillBeltSpindle();
     headHeight = options.headHeight ?? spindle.headHeight();
     fixtureHeight = options.fixtureHeight ?? 100;
     noseMin = options.noseMin ?? 150;
@@ -104,7 +99,9 @@ class MillCapacityLayout {
       || toolChangeHeight < 0) {
       throw "Tool-change height must be finite and not negative";
     }
-    var guide = machinekit.motion.LinearRailSystem.catalog().get("HGH25CA"), baseHeight = 280.0, railPlane = baseHeight;
+    final guide = machinekit.motion.LinearRailSystem.catalog().get("HGH25CA");
+    final baseHeight = 280.0;
+    final railPlane = baseHeight;
     tableWidth = xTravel + 300;
     tableDepth = yTravel + 100;
     xRailSpacing = tableDepth - 140;
@@ -123,16 +120,18 @@ class MillCapacityLayout {
     headRearY = -guide.blockHeight - carriageThickness;
     headDepth = headRearY - spindleY + 80;
     carriageCentreZ = headBottom + headHeight / 2;
-    var zReach = zBlockSpan + guide.blockLength / 2 + guide.railEndMargin + overtravel;
-    var zStart = Math.floor((carriageCentreZ - zReach) / 10) * 10;
-    var zEnd = up(carriageCentreZ + zTravel + toolChangeHeight + zReach);
-    var yReach = yBlockSpan + guide.blockLength / 2 + guide.railEndMargin + overtravel;
+    final zReach = zBlockSpan + guide.blockLength / 2 + guide.railEndMargin + overtravel;
+    final zStart = Math.floor((carriageCentreZ - zReach) / 10) * 10;
+    final zEnd = up(carriageCentreZ + zTravel + toolChangeHeight + zReach);
+    final yReach = yBlockSpan + guide.blockLength / 2 + guide.railEndMargin + overtravel;
     // Keep base rail clear beyond the saddle's front stop: the Y way cover folds there (60 mm unless the machine says).
-    var yStart = Math.floor(Math.min(spindleY - yTravel / 2 - yReach,
+    final yStart = Math.floor(Math.min(spindleY - yTravel / 2 - yReach,
       spindleY - yTravel / 2 - saddleDepth / 2 - (options.yFrontReserve ?? 60)) / 10) * 10;
-    var yEnd = up(spindleY + yTravel / 2 + yReach);
-    var wall = 60.0, frontExtension = 40.0, drive = yDrive;
-    var trough = drive == null ? null : MillGuidedYDrive.place(drive,
+    final yEnd = up(spindleY + yTravel / 2 + yReach);
+    final wall = 60.0;
+    final frontExtension = 40.0;
+    final drive = yDrive;
+    final trough = drive == null ? null : MillGuidedYDrive.place(drive,
       carriage(),
       railPlane,
       baseHeight,
@@ -140,7 +139,7 @@ class MillCapacityLayout {
       yTravel / 2,
       overtravel,
       yStart - wall - frontExtension).trough;
-    frame = new MillFrameLayout({
+    frame = MillFrameLayout({
       yRailSpacing: 360,
       yRailStart: yStart,
       yRailLength: yEnd - yStart,
@@ -162,7 +161,7 @@ class MillCapacityLayout {
         frontExtension: frontExtension,
         footPockets: true,
         yDriveTrough: trough,
-        yTravel: new MillYTravel(yTravel, 50, saddleDepth, overtravel)
+        yTravel: MillYTravel(yTravel, 50, saddleDepth, overtravel)
       });
     if (tableDepth / 2 - yTravel / 2 < 50 || xRailSpacing < guide.blockWidth + clearance
       || saddleDepth < 2 * yBlockSpan + guide.blockLength + clearance || carriageHeight < 2
@@ -200,7 +199,7 @@ class MillCapacityLayout {
   };
 
   /** Z zero is the top stop: the tool-change position when one is reserved, else the top of the working stroke. */
-  public function zLayout():MillZAxisLayout return new MillZAxisLayout(frame,
+  public function zLayout():MillZAxisLayout return MillZAxisLayout(frame,
     headBottom + zTravel + toolChangeHeight,
     headHeight,
     spindleY,
@@ -220,7 +219,7 @@ class MillCapacityLayout {
       rail: rail(frame.zRailLength),
       headBoltLength: 25,
       overtravelLimit: overtravel,
-      head: new machinekit.component.ComponentValues().setNumber("width",
+      head: machinekit.component.ComponentValues().setNumber("width",
         headWidth).setNumber("noseWidth", 180).setNumber("reach",
         headDepth).setNumber("plate",
         20).setNumber("wall",

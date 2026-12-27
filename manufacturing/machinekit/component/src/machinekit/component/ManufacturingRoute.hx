@@ -102,15 +102,12 @@ class ManufacturingRoute implements ComponentFacet {
   /** Tolerance classes of a milled or turned part, loosest first. */
   public static function toleranceClasses():Array<String> return ["general", "fine", "tight"];
 
-  public final kind:RouteKind;
-  public final setups:Int;
-  public final toleranceClass:String;
-  public final stock:Null<GroundStockRow>;
   final faces:Array<MachinedFace>;
   public final sheet:Null<SheetForm>;
   public final bar:Null<BarBlank>;
 
-  function new(kind:RouteKind, setups:Int, toleranceClass:String, stock:Null<GroundStockRow>,
+  function new(public final kind:RouteKind, public final setups:Int, public final toleranceClass:String,
+      public final stock:Null<GroundStockRow>,
       machined:Array<MachinedFace>, ?sheet:SheetForm, ?bar:BarBlank) {
     if (setups < 0) throw "A route has a non-negative number of setups";
     if (!toleranceClasses().contains(toleranceClass)) throw 'Unknown tolerance class "$toleranceClass"';
@@ -121,10 +118,6 @@ class ManufacturingRoute implements ComponentFacet {
         throw 'Machined face "${face.name}" needs a positive tolerance';
       }
     }
-    this.kind = kind;
-    this.setups = setups;
-    this.toleranceClass = toleranceClass;
-    this.stock = stock;
     this.sheet = sheet;
     if (bar != null && (!(bar.width > 0) || !(bar.thickness > 0) || !(bar.length > 0)
       || !Math.isFinite(bar.width + bar.thickness + bar.length) || bar.source.trim() == "")) {
@@ -137,20 +130,20 @@ class ManufacturingRoute implements ComponentFacet {
   /** Cut from ground stock `row`; `machined` lists the faces that are drilled, tapped or finished after cutting. */
   public static function groundStock(row:GroundStockRow, ?machined:Array<MachinedFace>):ManufacturingRoute {
     if (row == null) throw "A ground stock route needs its stock row";
-    var list = machined ?? [];
-    return new ManufacturingRoute(GroundStock, list.length == 0 ? 0 : 1, "general", row, list);
+    final list = machined ?? [];
+    return ManufacturingRoute(GroundStock, list.length == 0 ? 0 : 1, "general", row, list);
   }
 
   /** Laser- or waterjet-cut plate; holes and the profile come with the cut. */
-  public static function cutPlate():ManufacturingRoute return new ManufacturingRoute(CutPlate, 0, "general", null, []);
+  public static function cutPlate():ManufacturingRoute return ManufacturingRoute(CutPlate, 0, "general", null, []);
 
   public static function sawnBar(blank:BarBlank, machined:Array<MachinedFace>):ManufacturingRoute
-    return new ManufacturingRoute(SawnBar, 1, "general", null, machined, null, blank);
+    return ManufacturingRoute(SawnBar, 1, "general", null, machined, null, blank);
 
   public static function milledFromBar(blank:BarBlank, machined:Array<MachinedFace>):ManufacturingRoute {
     if (Math.max(blank.length, Math.max(blank.width, blank.thickness)) > MAX_EXTENT)
       throw "Milled bar exceeds the three-axis machine envelope";
-    return new ManufacturingRoute(Milled, 1, "general", null, machined, null, blank);
+    return ManufacturingRoute(Milled, 1, "general", null, machined, null, blank);
   }
 
   /** Formed from one blank, with the specified finished inside bend radius. */
@@ -159,7 +152,7 @@ class ManufacturingRoute implements ComponentFacet {
       || !Math.isFinite(insideRadius)) {
       throw "Invalid formed-sheet route";
     }
-    return new ManufacturingRoute(FoldedSheet, 0, "general", null, [], {
+    return ManufacturingRoute(FoldedSheet, 0, "general", null, [], {
       thickness: thickness,
       bends: bends,
       insideRadius: insideRadius
@@ -179,13 +172,13 @@ class ManufacturingRoute implements ComponentFacet {
       && machined.length == 0) {
       throw "A milled part with a fine or tight class lists the faces it applies to";
     }
-    return new ManufacturingRoute(Milled, setups, toleranceClass, null, machined);
+    return ManufacturingRoute(Milled, setups, toleranceClass, null, machined);
   }
 
   /** Turned in `setups` setups (one per chucking). */
   public static function turned(setups:Int, toleranceClass:String, machined:Array<MachinedFace>):ManufacturingRoute {
     if (setups < 1 || setups > MAX_SETUPS) throw 'A turned part takes 1 to $MAX_SETUPS setups, not $setups';
-    return new ManufacturingRoute(Turned, setups, toleranceClass, null, machined);
+    return ManufacturingRoute(Turned, setups, toleranceClass, null, machined);
   }
 
   /** The machined faces, copied. */
@@ -198,18 +191,18 @@ class ManufacturingRoute implements ComponentFacet {
   /** The process text a `Make` procurement and the BOM's `manufacturingProcess` carry. */
   public function process():String return switch kind {
     case GroundStock:
-      var row = stock;
+      final row = stock;
       if (row == null) throw "Ground stock route lost its row";
       "ground " + row.kind + " " + Dimension.format(row.thickness) + " mm, cut"
         + (faces.length == 0 ? "" : " and machined");
     case SawnBar:
-      var blank = bar;
+      final blank = bar;
       if (blank == null) throw "Sawn bar route lost its blank";
       'bright drawn flat bar ${Dimension.format(blank.width)}x${Dimension.format(blank.thickness)} mm, sawn, drilled and reamed';
     case CutPlate:
       "cut plate";
     case FoldedSheet:
-      var form = sheet;
+      final form = sheet;
       if (form == null) throw "Formed sheet route lost its specification";
       "cut and formed sheet, " + Dimension.format(form.thickness) + " mm, " + form.bends + " bends, inside R"
         + Dimension.format(form.insideRadius);
@@ -224,12 +217,12 @@ class ManufacturingRoute implements ComponentFacet {
    * the stock row of a ground part and the tightest machined-face tolerance. A made part is specified by this route and its drawing.
    */
   public function requirements():Array<machinekit.component.Procurement.ProcurementRequirement> {
-    var out = [ProcurementCodec.choice("route", '$kind')];
+    final out = [ProcurementCodec.choice("route", '$kind')];
     if (setups > 0) out.push(ProcurementCodec.requirement("setups", "count", null, null, setups));
     out.push(ProcurementCodec.choice("toleranceClass", toleranceClass));
-    var row = stock;
+    final row = stock;
     if (row != null) out.push(ProcurementCodec.requirement("stockThickness", "mm", null, null, row.thickness));
-    var blank = bar;
+    final blank = bar;
     if (blank != null) {
       out.push(ProcurementCodec.choice("barStock", "bright drawn steel"));
       out.push(ProcurementCodec.requirement("barWidth", "mm", null, null, blank.width));
@@ -237,7 +230,7 @@ class ManufacturingRoute implements ComponentFacet {
       out.push(ProcurementCodec.requirement("blankLength", "mm", null, null, blank.length));
       out.push(ProcurementCodec.choice("stockBasis", blank.assumed ? "ASSUMED: " + blank.source : blank.source));
     }
-    var form = sheet;
+    final form = sheet;
     if (form != null) {
       out.push(ProcurementCodec.requirement("sheetThickness", "mm", null, null, form.thickness));
       out.push(ProcurementCodec.requirement("bends", "count", null, null, form.bends));
@@ -252,7 +245,7 @@ class ManufacturingRoute implements ComponentFacet {
   }
 
   /** The procurement intent of a part made by this route: `Make(process)` with `requirements()`. */
-  public function intent():machinekit.component.ProcurementIntent return new machinekit.component.ProcurementIntent(Make(process()),
+  public function intent():machinekit.component.ProcurementIntent return machinekit.component.ProcurementIntent(Make(process()),
     requirements());
 
   /** Who the part goes to. */
@@ -272,7 +265,7 @@ class ManufacturingRoute implements ComponentFacet {
   };
 
   public function check(component:MachineComponent):Void {
-    var duplicate = ManufacturingRoute.of(component);
+    final duplicate = ManufacturingRoute.of(component);
     if (duplicate != null) throw 'Duplicate manufacturing route on "${component.designation}"';
   }
 

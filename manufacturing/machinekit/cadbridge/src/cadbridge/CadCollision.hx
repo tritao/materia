@@ -27,7 +27,7 @@ enum CadPartCollision {
 
 /** Decompositions per part, kept with the parts so a part is decomposed again only when it changes (CL-D11). */
 class CadDecompositionCache {
-  final entries = new Map<String, ConvexDecomposition>();
+  final entries = Map<String, ConvexDecomposition>();
   public private(set) var decompositions = 0;
 
   public function new() {}
@@ -35,10 +35,10 @@ class CadDecompositionCache {
   /** The cached decomposition of `mesh` for `part`, or a new one; the key covers the mesh's contents. */
   public function get(part:String,
       mesh:CadCollisionMesh, maxPieces:Int, decomposer:ConvexDecomposer):ConvexDecomposition {
-    var key = '$part|$maxPieces|${mesh.fingerprint()}';
-    var found = entries.get(key);
+    final key = '$part|$maxPieces|${mesh.fingerprint()}';
+    final found = entries.get(key);
     if (found != null) return found;
-    var made = decomposer.decompose(mesh.vertices, mesh.indices, maxPieces, 0.0);
+    final made = decomposer.decompose(mesh.vertices, mesh.indices, maxPieces, 0.0);
     decompositions++;
     entries.set(key, made);
     return made;
@@ -47,26 +47,20 @@ class CadDecompositionCache {
 
 /** A tessellation as flat arrays, in metres. */
 class CadCollisionMesh {
-  public final vertices:Array<Float>;
-  public final indices:Array<Int>;
-  public final linearDeflection:Float;
 
-  public function new(vertices:Array<Float>, indices:Array<Int>, linearDeflection:Float) {
-    this.vertices = vertices;
-    this.indices = indices;
-    this.linearDeflection = linearDeflection;
-  }
+  public function new(public final vertices:Array<Float>, public final indices:Array<Int>,
+      public final linearDeflection:Float) {}
 
   public static function of(mesh:Mesh, metresPerUnit:Float):CadCollisionMesh {
-    var vertices = [for (i in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(i * 8) * metresPerUnit];
-    var indices = [for (i in 0...mesh.indexCount) mesh.indices.getInt32(i * 4)];
-    return new CadCollisionMesh(vertices, indices, mesh.linearDeflection * metresPerUnit);
+    final vertices = [for (i in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(i * 8) * metresPerUnit];
+    final indices = [for (i in 0...mesh.indexCount) mesh.indices.getInt32(i * 4)];
+    return CadCollisionMesh(vertices, indices, mesh.linearDeflection * metresPerUnit);
   }
 
   /** A content key: counts and a hash of every coordinate and index. */
   public function fingerprint():String {
     var hash = 17;
-    var bytes = Bytes.alloc(8);
+    final bytes = Bytes.alloc(8);
     for (value in vertices) {
       bytes.setDouble(0, value);
       hash = (hash * 31 + bytes.getInt32(0)) | 0;
@@ -116,8 +110,8 @@ class CadCollision {
         }
       }
     }
-    var body = description.addBody(name, group, true, AssemblyFrames.toTransform(pose, metresPerUnit));
-    var at = Transform3.identity();
+    final body = description.addBody(name, group, true, AssemblyFrames.toTransform(pose, metresPerUnit));
+    final at = Transform3.identity();
     return switch collision {
       case Hull(vertices):
         description.note('Part "$name" is its enclosing convex hull');
@@ -130,7 +124,7 @@ class CadCollision {
       case Pieces(hulls):
         description.note('Part "$name" uses ${hulls.length} authored enclosing convex pieces');
         [for (i in 0...hulls.length) {
-          var hull = hulls[i];
+          final hull = hulls[i];
           description.addObject('$name/piece$i',
             body,
             at,
@@ -140,14 +134,14 @@ class CadCollision {
             name);
         }];
       case Surface(shape, deflection):
-        var mesh = CadCollisionMesh.of(shape.tessellate(deflection), metresPerUnit);
+        final mesh = CadCollisionMesh.of(shape.tessellate(deflection), metresPerUnit);
         description.note('Part "$name" is a surface mesh (a shape inside it reads as clear), tessellated to ${mesh.linearDeflection} m');
         [description.addObject(name,
           body, at, CollisionGeometry.Mesh(mesh.vertices, mesh.indices), 0.0, "surface mesh")];
       case Decomposed(shape, deflection, maxPieces):
         if (decomposer == null) throw 'Part "$name" needs a convex decomposer';
-        var mesh = CadCollisionMesh.of(shape.tessellate(deflection), metresPerUnit);
-        var pieces = cache?.get(name,
+        final mesh = CadCollisionMesh.of(shape.tessellate(deflection), metresPerUnit);
+        final pieces = cache?.get(name,
           mesh,
           maxPieces,
           decomposer) ?? decomposer.decompose(mesh.vertices, mesh.indices, maxPieces, 0.0);

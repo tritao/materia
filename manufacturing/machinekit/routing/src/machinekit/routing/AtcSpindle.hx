@@ -18,7 +18,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed catalogue-class ISO30 ATC spindle. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class AtcSpindle extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("diameter", 125),
     P.length("length", 320),
@@ -67,7 +67,7 @@ class AtcSpindle extends AssumedCatalogComponent {
     addPort({name: "motor", kind: ElectricalPower, role: Consumer, iface: Plug("3-phase-PE", 4), required: true});
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.routing.atc-spindle", inputs(), v -> new AtcSpindle(v))
+    return recipe.get(() -> ComponentType("machinekit.routing.atc-spindle", inputs(), v -> AtcSpindle(v))
       .numbered(v -> 'ATC-SPINDLE-ASSUMED-${Dimension.format(v.number("power"))}W-'
       + '${Dimension.format(v.number("maxRpm"))}RPM').procured(_ -> Buy(null, null, null)).requiringInputs([
         "diameter",
@@ -87,12 +87,13 @@ class AtcSpindle extends AssumedCatalogComponent {
    */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     if (detail == Envelope) return envelope(b);
-    var r = n("diameter") / 2, l = n("length");
-    var body = new Outline(0, 0).line(0.72 * r, 0).line(0.72 * r, 0.05 * l).line(0.9 * r, 0.07 * l).line(r, 0.09 * l)
+    final r = n("diameter") / 2;
+    final l = n("length");
+    final body = Outline(0, 0).line(0.72 * r, 0).line(0.72 * r, 0.05 * l).line(0.9 * r, 0.07 * l).line(r, 0.09 * l)
       .line(r, 0.8 * l).line(0.92 * r, 0.82 * l).line(0.92 * r, 0.95 * l).line(0.6 * r, l).line(0, l).close().turned(b);
-    var tools = [taper(b)];
+    final tools = [taper(b)];
     for (k => z in [0.35 * l, 0.6 * l]) {
-      tools.push(b.label(new Outline(r - 1.5, z).line(r + 1, z).line(r + 1, z + 3)
+      tools.push(b.label(Outline(r - 1.5, z).line(r + 1, z).line(r + 1, z + 3)
         .line(r - 1.5, z + 3).close().turned(b), 'Coolant groove ${k + 1}'));
     }
     return b.label(b.cutAll(b.label(body, "Spindle body"), tools), "Taper and grooves");
@@ -105,12 +106,13 @@ class AtcSpindle extends AssumedCatalogComponent {
       "Bored envelope");
 
   function taper(b:DocumentBuilder):Feature {
-    var gauge = n("taperDiameter") / 2, length = n("taperLength");
-    return b.label(new Outline(0, -1).line(gauge, -1).line(gauge, 0).line(gauge - length * 7 / 48, length)
+    final gauge = n("taperDiameter") / 2;
+    final length = n("taperLength");
+    return b.label(Outline(0, -1).line(gauge, -1).line(gauge, 0).line(gauge - length * 7 / 48, length)
       .line(0, length).close().turned(b), "ISO30 taper");
   }
   /** Reference cylinder body, assembled as a separate BOM component in SR3. */
-  public function releaseCylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic.PneumaticCylinder("ISO15552",
+  public function releaseCylinder():machinekit.pneumatic.PneumaticCylinder return machinekit.pneumatic.PneumaticCylinder("ISO15552",
     n("releaseBore"),
     n("releaseStroke"),
     50);

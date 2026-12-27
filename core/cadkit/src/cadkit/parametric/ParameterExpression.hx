@@ -7,26 +7,24 @@ import std.text.Utf8Bytes;
  * carry a unit (`10 mm`, `2.5in`, `45 deg`): it is then a length in canonical millimetres or an angle in radians.
  */
 class ParameterExpression {
-  public final source:String;
   public final dependencies:Array<String>;
 
   private final bytes:Utf8Bytes;
   private var index:Int;
   private var lookup:(String) -> ExpressionValue;
 
-  public function new(source:String) {
+  public function new(public final source:String) {
     if (source == null
       || source.trim() == "") {
-      throw new ParametricError("parameter expression must not be empty");
+      throw ParametricError("parameter expression must not be empty");
     }
-    this.source = source;
     bytes = source.utf8Bytes();
     dependencies = [];
     index = 0;
-    lookup = name -> new ExpressionValue(0, ParameterKind.Scalar);
+    lookup = name -> ExpressionValue(0, ParameterKind.Scalar);
     parse(name -> {
       if (!dependencies.contains(name)) dependencies.push(name);
-      return new ExpressionValue(1, ParameterKind.Scalar);
+      return ExpressionValue(1, ParameterKind.Scalar);
     }, false);
   }
 
@@ -41,12 +39,12 @@ class ParameterExpression {
   private function parse(resolve:(String) -> ExpressionValue, dimensional:Bool):ExpressionValue {
     index = 0;
     lookup = resolve;
-    var result = addition(dimensional);
+    final result = addition(dimensional);
     skipSpace();
-    if (index != bytes.length) throw new ParametricError("unexpected expression token at " + index);
+    if (index != bytes.length) throw ParametricError("unexpected expression token at " + index);
     if (dimensional
       && !Math.isFinite(result.value)) {
-      throw new ParametricError("parameter expression produced a non-finite value");
+      throw ParametricError("parameter expression produced a non-finite value");
     }
     return result;
   }
@@ -59,13 +57,13 @@ class ParameterExpression {
       if (take("+".code)) operator = "+";
       else if (take("-".code)) operator = "-";
       else return left;
-      var right = multiplication(dimensional);
+      final right = multiplication(dimensional);
       if (dimensional
         && left.kind != right.kind) {
-        throw new ParametricError("expression addition requires matching parameter types");
+        throw ParametricError("expression addition requires matching parameter types");
       }
-      left = dimensional ? new ExpressionValue(operator == "+" ? left.value + right.value : left.value - right.value,
-        left.kind) : new ExpressionValue(1,
+      left = dimensional ? ExpressionValue(operator == "+" ? left.value + right.value : left.value - right.value,
+        left.kind) : ExpressionValue(1,
         ParameterKind.Scalar);
     }
   }
@@ -78,10 +76,10 @@ class ParameterExpression {
       if (take("*".code)) operator = "*";
       else if (take("/".code)) operator = "/";
       else return left;
-      var right = unary(dimensional);
-      var kind = dimensional ? combinedKind(left.kind, right.kind, operator) : ParameterKind.Scalar;
-      left = dimensional ? new ExpressionValue(operator == "*" ? left.value * right.value : left.value / right.value,
-        kind) : new ExpressionValue(1,
+      final right = unary(dimensional);
+      final kind = dimensional ? combinedKind(left.kind, right.kind, operator) : ParameterKind.Scalar;
+      left = dimensional ? ExpressionValue(operator == "*" ? left.value * right.value : left.value / right.value,
+        kind) : ExpressionValue(1,
         ParameterKind.Scalar);
     }
   }
@@ -89,8 +87,8 @@ class ParameterExpression {
   private function unary(dimensional:Bool):ExpressionValue {
     skipSpace();
     if (take("-".code)) {
-      var value = unary(dimensional);
-      return new ExpressionValue(-value.value, value.kind);
+      final value = unary(dimensional);
+      return ExpressionValue(-value.value, value.kind);
     }
     if (take("+".code)) return unary(dimensional);
     return primary(dimensional);
@@ -99,40 +97,41 @@ class ParameterExpression {
   private function primary(dimensional:Bool):ExpressionValue {
     skipSpace();
     if (take("(".code)) {
-      var value = addition(dimensional);
+      final value = addition(dimensional);
       skipSpace();
-      if (!take(")".code)) throw new ParametricError("parameter expression is missing a closing parenthesis");
+      if (!take(")".code)) throw ParametricError("parameter expression is missing a closing parenthesis");
       return value;
     }
-    var start = index;
-    var first = byteAt(index);
+    final start = index;
+    final first = byteAt(index);
     if (isDigit(first) || (first == 46 && isDigit(byteAt(index + 1)))) {
       while (isDigit(byteAt(index))) index++;
       if (byteAt(index) == 46) {
         index++;
         while (isDigit(byteAt(index))) index++;
       }
-      var exponent = byteAt(index);
+      final exponent = byteAt(index);
       if (exponent == 69 || exponent == 101) {
         index++;
-        var sign = byteAt(index);
+        final sign = byteAt(index);
         if (sign == 43 || sign == 45) index++;
-        var exponentStart = index;
+        final exponentStart = index;
         while (isDigit(byteAt(index))) index++;
-        if (index == exponentStart) throw new ParametricError("invalid expression number");
+        if (index == exponentStart) throw ParametricError("invalid expression number");
       }
-      if (byteAt(index) == 46) throw new ParametricError("invalid expression number");
-      var number = Float.parse(source.slice(bytes.textIndex(start), bytes.textIndex(index)).trim()).unwrapOr(Float.NaN);
-      if (!Math.isFinite(number)) throw new ParametricError("invalid expression number");
+      if (byteAt(index) == 46) throw ParametricError("invalid expression number");
+      final number = Float.parse(source.slice(bytes.textIndex(start),
+        bytes.textIndex(index)).trim()).unwrapOr(Float.NaN);
+      if (!Math.isFinite(number)) throw ParametricError("invalid expression number");
       return withUnit(number);
     }
-    var identifierStart = byteAt(index);
+    final identifierStart = byteAt(index);
     if (!isLetter(identifierStart)
       && identifierStart != 95) {
-      throw new ParametricError("expected expression value at " + index);
+      throw ParametricError("expected expression value at " + index);
     }
     while (index < bytes.length) {
-      var code = bytes.get(index);
+      final code = bytes.get(index);
       if ((code >= 65 && code <= 90)
         || (code >= 97 && code <= 122) || (code >= 48 && code <= 57) || code == 95 || code == 46) {
         index++;
@@ -141,25 +140,25 @@ class ParameterExpression {
         break;
       }
     }
-    if (index == start) throw new ParametricError("expected expression value at " + index);
+    if (index == start) throw ParametricError("expected expression value at " + index);
     return lookup(source.slice(bytes.textIndex(start), bytes.textIndex(index)));
   }
 
   /** The number as written: scalar, or a length or angle when a unit follows it (after at most spaces). */
   private function withUnit(number:Float):ExpressionValue {
-    var before = index;
+    final before = index;
     skipSpace();
-    var wordStart = index;
+    final wordStart = index;
     while (isLetter(byteAt(index))) index++;
-    var word = source.slice(bytes.textIndex(wordStart), bytes.textIndex(index));
+    final word = source.slice(bytes.textIndex(wordStart), bytes.textIndex(index));
     // A letter run that continues into digits or an underscore is an identifier, not a unit.
-    var next = byteAt(index);
-    var factor:Null<Float> = word == "" || isDigit(next) || next == 95 || next == 46 ? null : unitFactor(word);
+    final next = byteAt(index);
+    final factor:Null<Float> = word == "" || isDigit(next) || next == 95 || next == 46 ? null : unitFactor(word);
     if (factor == null) {
       index = before;
-      return new ExpressionValue(number, ParameterKind.Scalar);
+      return ExpressionValue(number, ParameterKind.Scalar);
     }
-    return new ExpressionValue(number * factor,
+    return ExpressionValue(number * factor,
       word == "deg" || word == "rad" ? ParameterKind.Angle : ParameterKind.Length);
   }
 
@@ -203,12 +202,12 @@ class ParameterExpression {
       if (left == ParameterKind.Volume && right == ParameterKind.Length) return ParameterKind.Area;
       if (left == ParameterKind.Volume && right == ParameterKind.Area) return ParameterKind.Length;
     }
-    throw new ParametricError("unsupported parameter types in expression: " + left + " " + operator + " " + right);
+    throw ParametricError("unsupported parameter types in expression: " + left + " " + operator + " " + right);
   }
 
   private function skipSpace():Void {
     while (index < bytes.length) {
-      var c = bytes.get(index);
+      final c = bytes.get(index);
       if (c == 32 || (c >= 9 && c <= 13)) index++;
       else break;
     }

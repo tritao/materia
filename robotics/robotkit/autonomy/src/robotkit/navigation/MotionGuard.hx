@@ -21,12 +21,8 @@ import std.collections.ReadonlyArray;
  * from one it stopped short of.
  */
 class MotionGuard {
-  public final navigation:Navigation;
   public final footprint:Footprint;
-  public final reactionTimeSeconds:Float;
   public final decelerationMetersPerSecondSquared:Float;
-  public final marginMeters:Float;
-  public final slowdownDistanceMeters:Float;
   /**
    * The costmap whose dynamic layer the guard judges instead of the latest observation, so it holds for
    * what the costmap remembers (an obstacle behind it, or between two rays) and keeps no memory of its own.
@@ -38,29 +34,25 @@ class MotionGuard {
   var observations:Null<PerceptionSnapshot> = null;
   var attached:Bool = true;
 
-  public function new(navigation:Navigation,
+  public function new(public final navigation:Navigation,
       ?footprint:Footprint,
-      reactionTimeSeconds:Float = 0.2,
+      public final reactionTimeSeconds:Float = 0.2,
       ?decelerationMetersPerSecondSquared:Float,
-      marginMeters:Float = 0.1,
-      slowdownDistanceMeters:Float = 0.5,
+      public final marginMeters:Float = 0.1,
+      public final slowdownDistanceMeters:Float = 0.5,
       ?costmap:Costmap2) {
     if (navigation == null) throw "MotionGuard requires Navigation";
-    var selectedFootprint = footprint ?? navigation.base.footprint;
+    final selectedFootprint = footprint ?? navigation.base.footprint;
     if (selectedFootprint == null) throw "MotionGuard requires a robot footprint";
-    var chosenDeceleration = decelerationMetersPerSecondSquared ?? navigation.base.motionLimits.maxLinearAcceleration;
+    final chosenDeceleration = decelerationMetersPerSecondSquared ?? navigation.base.motionLimits.maxLinearAcceleration;
     if (!Math.isFinite(reactionTimeSeconds) || reactionTimeSeconds < 0.0
       || !Math.isFinite(chosenDeceleration) || chosenDeceleration <= 0.0 || !Math.isFinite(marginMeters)
       || marginMeters < 0.0 || !Math.isFinite(slowdownDistanceMeters) || slowdownDistanceMeters
       < 0.0) {
       throw "MotionGuard requires finite nonnegative margins and positive braking limits";
     }
-    this.navigation = navigation;
     this.footprint = selectedFootprint;
-    this.reactionTimeSeconds = reactionTimeSeconds;
     this.decelerationMetersPerSecondSquared = chosenDeceleration;
-    this.marginMeters = marginMeters;
-    this.slowdownDistanceMeters = slowdownDistanceMeters;
     this.costmap = costmap;
     points = this.footprint.vertices();
     if (navigation.hasCommandFilter()) throw "Navigation already has a command filter";
@@ -108,23 +100,24 @@ class MotionGuard {
 
   function evaluate(desired:Twist2):Twist2 {
     if (!attached) return desired;
-    var currentObservations = observations;
+    final currentObservations = observations;
     if (currentObservations == null) return block("Perception observation is unavailable");
-    var localization:Null<LocalizationState> = navigation.localization.state();
+    final localization:Null<LocalizationState> = navigation.localization.state();
     if (localization == null
       || localization.quality == LocalizationQuality.Invalid) {
       return block("Localization is unavailable or invalid");
     }
 
-    var current = navigation.base.currentCommand();
-    var direction = desired.linear < -1e-9 || (Math.abs(desired.linear) <= 1e-9 && current.linear < -1e-9) ? -1.0 : 1.0;
-    var speed = Math.max(Math.abs(desired.linear), Math.abs(current.linear));
-    var envelope = new StoppingEnvelope(speed, reactionTimeSeconds, decelerationMetersPerSecondSquared);
+    final current = navigation.base.currentCommand();
+    final direction = desired.linear < -1e-9 || (Math.abs(desired.linear) <= 1e-9 && current.linear < -1e-9)
+      ? -1.0 : 1.0;
+    final speed = Math.max(Math.abs(desired.linear), Math.abs(current.linear));
+    final envelope = StoppingEnvelope(speed, reactionTimeSeconds, decelerationMetersPerSecondSquared);
     var frontExtent = 0.0;
     var rearExtent = 0.0;
     var lateralExtent = 0.0;
     for (point in points) {
-      var longitudinal = point.x * direction;
+      final longitudinal = point.x * direction;
       frontExtent = Math.max(frontExtent, longitudinal);
       rearExtent = Math.max(rearExtent, -longitudinal);
       lateralExtent = Math.max(lateralExtent, Math.abs(point.y));
@@ -132,13 +125,13 @@ class MotionGuard {
 
     // A base that is not translating only turns: it sweeps its footprint's circumscribed circle, whichever
     // way the obstacle lies, and can turn away from one ahead of it while keeping clear of it.
-    var turning = Math.abs(desired.linear) <= 1e-9
+    final turning = Math.abs(desired.linear) <= 1e-9
       && Math.abs(current.linear) <= 1e-9 && Math.abs(desired.lateral) <= 1e-9;
     var nearest:Null<Obstacle> = null;
     var nearestClearance = 1.0e300;
     var nearestSweep = 1.0e300;
     for (obstacle in obstacleSet(currentObservations)) {
-      var radius = obstacle.radiusMeters;
+      final radius = obstacle.radiusMeters;
       // A capsule is judged as the disks that cover it, each as a lone disk would be.
       for (at in obstacle.disks(radius)) {
         var localPose:Pose2;
@@ -150,7 +143,7 @@ class MotionGuard {
           return block('Obstacle ${obstacle.detection.id} has unresolved frame ${obstacle.detection.frameId}');
         }
 
-        var sweepClearance = Math.sqrt(localPose.x
+        final sweepClearance = Math.sqrt(localPose.x
           * localPose.x + localPose.y * localPose.y) - radius - footprint.radius;
         if (sweepClearance < nearestSweep) nearestSweep = sweepClearance;
         if (turning) {
@@ -160,10 +153,10 @@ class MotionGuard {
           }
           continue;
         }
-        var along = localPose.x * direction;
+        final along = localPose.x * direction;
         if (Math.abs(localPose.y) > lateralExtent + radius + marginMeters) continue;
         if (along + radius < -rearExtent - marginMeters) continue;
-        var clearance = along - frontExtent - radius;
+        final clearance = along - frontExtent - radius;
         if (clearance < nearestClearance) {
           nearest = obstacle;
           nearestClearance = clearance;
@@ -188,12 +181,12 @@ class MotionGuard {
       // footprint's turning circle keeps clear of everything.
       if (Math.abs(desired.angular) > 1e-9 && nearestSweep > marginMeters) {
         state = Blocked('Obstacle ${nearest.detection.id} is inside the stopping margin; turning');
-        return new Twist2(0.0, desired.angular, 0.0);
+        return Twist2(0.0, desired.angular, 0.0);
       }
       return block('Obstacle ${nearest.detection.id} is inside the stopping margin');
     }
 
-    var slowdownRange = envelope.distanceMeters + slowdownDistanceMeters;
+    final slowdownRange = envelope.distanceMeters + slowdownDistanceMeters;
     if (nearestClearance >= marginMeters + slowdownRange) {
       state = Clear;
       return desired;
@@ -201,7 +194,7 @@ class MotionGuard {
     var scale = (nearestClearance - marginMeters) / slowdownRange;
     scale = Math.max(0.0, Math.min(1.0, scale));
     state = Approaching(nearest.detection.id, nearestClearance, scale);
-    return new Twist2(desired.linear * scale, desired.angular * scale, desired.lateral * scale);
+    return Twist2(desired.linear * scale, desired.angular * scale, desired.lateral * scale);
   }
 
   function block(reason:String):Twist2 {

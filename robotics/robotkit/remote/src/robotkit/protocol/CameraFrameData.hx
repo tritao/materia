@@ -10,12 +10,12 @@ class CameraFrameData {
 
   public function new(frame:CameraFrame, pixels:Bytes, offset:Int = 0, length:Int = -1) {
     if (frame == null || pixels == null) throw "Camera frame data requires metadata and pixel bytes";
-    var resolvedLength = length < 0 ? pixels.length - offset : length;
+    final resolvedLength = length < 0 ? pixels.length - offset : length;
     if (offset < 0 || offset > pixels.length || resolvedLength <= 0
       || resolvedLength > pixels.length - offset) {
       throw "Camera frame data references bytes outside the pixel buffer";
     }
-    this.frame = new CameraFrame(frame.robotId,
+    this.frame = CameraFrame(frame.robotId,
       frame.sensorId,
       frame.kind,
       frame.frameId,
@@ -39,7 +39,7 @@ class CameraFrameData {
 
   /** Returns an owned world image while copying directly from retained bytes. */
   public function image():CameraImage {
-    var encoding = switch frame.format {
+    final encoding = switch frame.format {
       case PixelFormat.RGB8:
         "rgb8";
       case PixelFormat.Depth32F:
@@ -49,17 +49,17 @@ class CameraFrameData {
       case _:
         throw "Camera frame has an unsupported pixel format";
     };
-    return new CameraImage(frame.width, frame.height, encoding, pixelBytes);
+    return CameraImage(frame.width, frame.height, encoding, pixelBytes);
   }
 
   static function copySlice(source:Bytes, offset:Int, length:Int):Bytes {
-    var result = Bytes.alloc(length);
+    final result = Bytes.alloc(length);
     result.blit(0, source, offset, length);
     return result;
   }
 
   static function copyBytes(source:Bytes):Bytes {
-    var result = Bytes.alloc(source.length);
+    final result = Bytes.alloc(source.length);
     result.blit(0, source, 0, source.length);
     return result;
   }

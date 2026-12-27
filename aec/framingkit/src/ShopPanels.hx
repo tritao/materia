@@ -24,7 +24,8 @@ struct LorryLimits {
   }
 
   public function carry(length:Float, height:Float, thickness:Float):String {
-    final upright = tilt(height, length, thickness), turned = tilt(length, height, thickness);
+    final upright = tilt(height, length, thickness);
+    final turned = tilt(length, height, thickness);
     if (upright == null && turned == null) return "OVERSIZE";
     if (upright != null && (turned == null || upright <= turned)) return upright == 0 ? "upright" : 'lean $upright deg';
     return turned == 0 ? "on end" : 'on end, lean $turned deg';
@@ -74,15 +75,25 @@ struct ShopPanel {
     final joint = seam == null ? wall.span() : seam.along - wall.startTrim;
     final left = seam == null || id != seam.id;
     function here(x:Float):Bool return seam == null || (x < joint) == left;
-    var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY, top = 0.0;
-    var steel = 0.0, layers = 0.0, sumX = 0.0, sumZ = 0.0, count = 0;
-    var outside = 0.0, inside = 0.0, fill = 0.0, glazing = 0.0;
+    var low = Math.POSITIVE_INFINITY;
+    var high = Math.NEGATIVE_INFINITY;
+    var top = 0.0;
+    var steel = 0.0;
+    var layers = 0.0;
+    var sumX = 0.0;
+    var sumZ = 0.0;
+    var count = 0;
+    var outside = 0.0;
+    var inside = 0.0;
+    var fill = 0.0;
+    var glazing = 0.0;
     function add(kg:Float, x:Float, z:Float):Void {
       sumX += kg * x;
       sumZ += kg * z;
     }
     for (entry in run.schedule) {
-      final m = entry.member, c = m.component;
+      final m = entry.member;
+      final c = m.component;
       if (!here(m.centerX())) continue;
       final stock = SteelPreset.catalog().find(p -> p.profile == m.profile);
       if (stock == null) return Err('Panel $id has no weight for profile ${m.profile}');
@@ -102,7 +113,8 @@ struct ShopPanel {
       }
     }
     for (p in run.sheathing) {
-      final c = p.component, source = p.source;
+      final c = p.component;
+      final source = p.source;
       if (source == null || !source.workshop || !here(c.along + c.width / 2)) continue;
       if (!p.inWorkshop()) {
         final area = p.area() / 1e6;
@@ -129,7 +141,7 @@ struct ShopPanel {
       }
     }
     final total = steel + layers + glazing;
-    return Ok(new ShopPanel(id, run, low, high - low, top, depth, count, steel, layers, glazing, sumX / total - low,
+    return Ok(ShopPanel(id, run, low, high - low, top, depth, count, steel, layers, glazing, sumX / total - low,
       sumZ / total, openings, outside, inside, fill,
       frame.anchors.count(a -> a.run.storey.id == run.storey.id && a.run.wall.id == wall.id
       && here((wall.vertical ? a.y - wall.y : a.x - wall.x) - wall.startTrim))));
@@ -148,7 +160,7 @@ struct ShopPanel {
 
   public static function csv(panels:Array<ShopPanel>, limits:LorryLimits):String {
     function n(value:Float):Float return value.roundTo(1);
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("storey,wall,name,panel,length_mm,height_mm,thickness_mm,members,steel_kg,layers_kg,"
       + "openings_kg,total_kg,balance_x_mm,balance_z_mm,workshop_openings,site_openings,closing_outside_m2,"
       + "closing_inside_m2,closing_fill_m2,raft_anchors,transport\n");

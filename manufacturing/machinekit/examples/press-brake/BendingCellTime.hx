@@ -22,13 +22,13 @@ class BendingCellTime {
   public private(set) var seconds:Float = 0;
 
   public function new(arm:Manipulator, ready:Array<Float>) {
-    var limits = PlanningLimits.ofGroup(arm, null, BendingCellMotion.ARM_ACCELERATION);
-    compiler = new ProgramCompiler(new ManipulatorKinematics(arm), limits.validation(), HandlingPlanRunner.FRAME,
+    final limits = PlanningLimits.ofGroup(arm, null, BendingCellMotion.ARM_ACCELERATION);
+    compiler = ProgramCompiler(ManipulatorKinematics(arm), limits.validation(), HandlingPlanRunner.FRAME,
       limits.velocity, limits.acceleration, limits.jerk, limits.jerkProvenance, limits.startTolerances(0.005), null,
       HandlingPlanRunner.CARTESIAN_RESOLUTION, HandlingPlanRunner.MAX_JOINT_JUMP, 0.002, 0.02,
       HandlingPlanRunner.gripperTolerance());
-    jointTiming = new motionkit.robot.JointPathTiming([for (i in 0...limits.velocity.length)
-      new JointMotionRates(velocity: limits.velocity[i],
+    jointTiming = motionkit.robot.JointPathTiming([for (i in 0...limits.velocity.length)
+      JointMotionRates(velocity: limits.velocity[i],
       acceleration: limits.acceleration[i],
       jerk: limits.jerk[i])]);
     position = ready.copy();
@@ -38,7 +38,7 @@ class BendingCellTime {
   public function configuration():ReadonlyArray<Float> return position;
 
   public function via(points:Array<Array<Float>>):Void {
-    var path = [position.copy()];
+    final path = [position.copy()];
     for (point in points) {
       var moved = false;
       for (i in 0...point.length) {
@@ -47,7 +47,7 @@ class BendingCellTime {
       if (moved) path.push(point.copy());
     }
     if (path.length < 2) return;
-    var trajectory = jointTiming.trajectory(path);
+    final trajectory = jointTiming.trajectory(path);
     seconds += trajectory.durationSeconds();
     trajectory.dispose();
     position = path[path.length - 1].copy();
@@ -55,12 +55,14 @@ class BendingCellTime {
 
   public function handling(target:Transform3, hold:Bool, ?axis:Vec3, ?pickupLift:Vec3,
       ?checkMotion:(motionkit.trajectory.ExecutionPlan) -> Void):Void {
-    if (axis == null) axis = new Vec3(0, 0, 1);
-    var t = target.translation(), r = target.rotation();
-    var above = Transform3.from(t.add(axis.scale(BendingMission.APPROACH_METRES)), r);
-    var retreat = hold && pickupLift != null ? Transform3.from(t.add(pickupLift.scale(BendingMission.APPROACH_METRES)),
+    if (axis == null) axis = Vec3(0, 0, 1);
+    final t = target.translation();
+    final r = target.rotation();
+    final above = Transform3.from(t.add(axis.scale(BendingMission.APPROACH_METRES)), r);
+    final retreat = hold && pickupLift != null
+      ? Transform3.from(t.add(pickupLift.scale(BendingMission.APPROACH_METRES)),
       r) : above;
-    var contact = Transform3.from(t.sub(axis.scale(hold
+    final contact = Transform3.from(t.sub(axis.scale(hold
       ? BendingVacuumTool.HOLD_GAP_METRES + BendingVacuumTool.PICKUP_CONTACT_ALLOWANCE_METRES : 0)), r);
     compile([
       MotionOp.MoveL(pose(above), HandlingPlanRunner.FRAME, HandlingPlanRunner.DEFAULT_TRAVEL_SPEED, Blend.ExactStop,
@@ -78,10 +80,10 @@ class BendingCellTime {
       ?approachQ:Array<Float>, ?nextAxis:Vec3):Void {
     if (nextAxis == null) nextAxis = axis;
     position = contactQ.copy();
-    var distance = HandlingPlanRunner.DEFAULT_APPROACH_HEIGHT;
-    var aboveHeld = Transform3.from(held.translation().add(axis.scale(distance)), held.rotation());
-    var aboveNext = Transform3.from(next.translation().add(nextAxis.scale(distance)), next.rotation());
-    var pressed = Transform3.from(next.translation()
+    final distance = HandlingPlanRunner.DEFAULT_APPROACH_HEIGHT;
+    final aboveHeld = Transform3.from(held.translation().add(axis.scale(distance)), held.rotation());
+    final aboveNext = Transform3.from(next.translation().add(nextAxis.scale(distance)), next.rotation());
+    final pressed = Transform3.from(next.translation()
       .sub(nextAxis.scale(BendingVacuumTool.HOLD_GAP_METRES + BendingVacuumTool.PICKUP_CONTACT_ALLOWANCE_METRES)),
       next.rotation());
     compile([
@@ -103,11 +105,11 @@ class BendingCellTime {
 
   /** The stop stays at final depth; streamed lowering and registration use the commanded creep rate. */
   public function bend(step:BendProgramStep, withdrawn:Array<Float>):Void {
-    var control = BendingMission.controlSettings();
+    final control = BendingMission.controlSettings();
     seconds += step.time.bend + step.time.backgauge;
     seconds += (BendingMission.REGISTRATION_HEIGHT_METRES + BendingMission.REGISTRATION_GAP_METRES)
       / control.creepSpeedMetresPerSecond;
-    var withdrawal = Math.sqrt(BendingMission.RETRACT_FORWARD_METRES * BendingMission.RETRACT_FORWARD_METRES
+    final withdrawal = Math.sqrt(BendingMission.RETRACT_FORWARD_METRES * BendingMission.RETRACT_FORWARD_METRES
       + BendingMission.RETRACT_LIFT_METRES * BendingMission.RETRACT_LIFT_METRES);
     seconds += withdrawal / control.maximumLinearSpeed;
     // First-order following settles from its speed/gain lag to the same registration position tolerance.
@@ -117,7 +119,7 @@ class BendingCellTime {
   }
 
   function compile(ops:Array<MotionOp>, ?checkMotion:(motionkit.trajectory.ExecutionPlan) -> Void):Void {
-    var program = compiler.compile(new MotionProgram(ops), position, Int64.ofInt(1));
+    final program = compiler.compile(MotionProgram(ops), position, Int64.ofInt(1));
     defer program.dispose();
     for (block in program.blocks) {
       for (plan in block.plans) {

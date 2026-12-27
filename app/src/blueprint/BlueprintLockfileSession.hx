@@ -207,7 +207,7 @@ class BlueprintLockfileSession {
     if (status != null && status.clean) {
       final unchanged = [for (occ in current.resolved) occ.id];
       unchanged.sort((a, b) -> std.Comparison.compare(a, b));
-      return Ok(AlreadyClean(new LockTransition(source, currentLock, "", "", [], unchanged)));
+      return Ok(AlreadyClean(LockTransition(source, currentLock, "", "", [], unchanged)));
     }
     final prepared = try BlueprintLockfileController.prepareBulkUpgrade(source, currentLock, registry, status);
     final built = try compilation.evaluateAndCompile(prepared.workingSource, registry, assetResolver, null, false);
@@ -218,7 +218,7 @@ class BlueprintLockfileSession {
         return Err(reason);
     };
     final diff = BlueprintLockfileController.diffOccurrences(prepared.prevLockData, built.assembly);
-    final transition = new LockTransition(prepared.workingSource, capturedLock, prepared.previousVersion,
+    final transition = LockTransition(prepared.workingSource, capturedLock, prepared.previousVersion,
       prepared.nextVersion, diff.changed, diff.unchanged);
     return Ok(Upgraded(built, transition, capturedLock, currentLock));
   }

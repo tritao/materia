@@ -15,7 +15,7 @@ import std.test.Expect;
     Embed.text("../../examples/housing-t2-r2.hxon"),
     Embed.text("../../examples/housing-t2-r3.hxon")
   ]) HousingMeasures.read(FramingPipeline.load(s).unwrap()).unwrap()];
-  final costs = roofs.map(m -> new HousingCost(m, prices));
+  final costs = roofs.map(m -> HousingCost(m, prices));
   for (i in 0...4) {
     final m = roofs[i];
     Expect.equal(m.get("roof_rows"), [16.0, 12.0, 12.0, 11.0][i]);
@@ -28,7 +28,7 @@ import std.test.Expect;
       Expect.that(m.panels == null);
       Expect.equal(m.get("built_up_m2"), m.get("roof_m2"));
     } else {
-      final panels = m.panels ?? throw new Exception("Missing panels");
+      final panels = m.panels ?? throw Exception("Missing panels");
       Expect.equal(m.get("built_up_m2"), 0.0);
       Expect.equal(panels.pieces.length, i == 2 ? 24 : 12);
       Expect.equal(panels.pieces[11].width, 549.0);
@@ -44,8 +44,8 @@ import std.test.Expect;
 
 @:test function panelSplicesNeedChordAndLapAllowance():Void {
   final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-r3.hxon")).unwrap();
-  final unit = new ResolvedFraming(plan.building).cassettes[0];
-  final layout = new RoofPanelLayout(RoofPanelLayout.catalog()[1]);
+  final unit = ResolvedFraming(plan.building).cassettes[0];
+  final layout = RoofPanelLayout(RoofPanelLayout.catalog()[1]);
   final rows = RoofPanelLayout.supports(unit);
   Expect.that(layout.add(unit, rows, 5000, 300).isErr());
   Expect.that(layout.add(unit, rows, 250, 150).isErr());

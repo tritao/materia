@@ -64,9 +64,9 @@ class WorktableBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<WorktableParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid WorktableParams: $error');
+      case Err(error): throw Exception('Invalid WorktableParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -76,20 +76,20 @@ class WorktableBlueprint {
     final isRack = kind == "rack";
 
     final controls:Map<String, FieldControl> = [
-      "kind" => new FieldControl(new ParameterHints(tableKinds(), null, null, false), true, true, Text("slotted")),
-      "shelfCount" => new FieldControl(new ParameterHints([], 1.0, 6.0, false), isRack, isRack, Number(2.0, ""))
+      "kind" => FieldControl(ParameterHints(tableKinds(), null, null, false), true, true, Text("slotted")),
+      "shelfCount" => FieldControl(ParameterHints([], 1.0, 6.0, false), isRack, isRack, Number(2.0, ""))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (!tableKinds().contains(kind)) {
-      findings.push(new ComponentDiagnostic("worktable.kind.unknown", "kind", 'Unknown worktable kind "$kind"',
+      findings.push(ComponentDiagnostic("worktable.kind.unknown", "kind", 'Unknown worktable kind "$kind"',
         Error));
     }
     if (kind == "weld" && heightMm > 1100.0) {
-      findings.push(new ComponentDiagnostic("worktable.weld.ergonomic-height", "heightMm",
+      findings.push(ComponentDiagnostic("worktable.weld.ergonomic-height", "heightMm",
         'Weld table height ${heightMm} mm exceeds typical 750-1050 mm ergonomic range', Warning));
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -207,7 +207,7 @@ class WorktableBlueprint {
 
     final facets:Array<BlueprintFacet> = [
       topBoltedFace.toFacet(),
-      new BlueprintFacet("machinekit.worktable-spec", [
+      BlueprintFacet("machinekit.worktable-spec", [
         "kind" => Text(params.kind),
         "widthMm" => Number(w, Length.DIMENSION),
         "depthMm" => Number(d, Length.DIMENSION),
@@ -216,7 +216,7 @@ class WorktableBlueprint {
         "topAreaM2" => Number(MechanismHelpers.round3(area.toM2()), ""),
         "shelfCount" => Number((params.kind == "rack" ? params.shelfCount : 0) * 1.0, "")
       ]),
-      new BlueprintFacet("materialkit.material", [
+      BlueprintFacet("materialkit.material", [
         "id" => Text(materialId)
       ])
     ];
@@ -230,6 +230,6 @@ class WorktableBlueprint {
     }
 
     final findings = describe(inputs, _host).findings;
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 }

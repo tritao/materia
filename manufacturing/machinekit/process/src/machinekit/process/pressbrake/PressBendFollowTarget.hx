@@ -16,32 +16,26 @@ import spatialkit.Vec3;
 /** The checked grip follows the physical sheet at the measured ram position, independent of cycle timing. */
 class PressBendFollowTarget implements BendFollowTarget {
   final sheet:Sheet;
-  final grip:SheetGrip;
   final motion:ManufacturedSheetMotion;
   final openGapMm:Float;
-  final baseFromPress:Transform3;
-  final gripFromTcp:Transform3;
 
   /** `initial` holds the measured angles before this stroke. Placements use metres; the press and its ram input use millimetres. */
   public function new(sheet:Sheet,
       initial:SheetState,
       setup:BendSetupResult,
-      grip:SheetGrip,
+      final grip:SheetGrip,
       press:PressGeometry,
-      baseFromPress:Transform3,
-      gripFromTcp:Transform3) {
+      final baseFromPress:Transform3,
+      final gripFromTcp:Transform3) {
     if (sheet == null || initial == null || setup == null || grip == null || press == null) {
-      throw new SheetDiagnosis("press.follow-target",
+      throw SheetDiagnosis("press.follow-target",
         "Bend following needs stock, setup, grip and explicit reference frames");
     }
     this.sheet = sheet.copy();
     this.sheet.wall(grip.wall);
-    this.grip = grip;
-    this.baseFromPress = baseFromPress;
-    this.gripFromTcp = gripFromTcp;
-    var station = press.station(setup.station);
+    final station = press.station(setup.station);
     openGapMm = station.openTipHeight - station.dieTopHeight;
-    motion = new ManufacturedSheetMotion(this.sheet,
+    motion = ManufacturedSheetMotion(this.sheet,
       initial,
       setup.bend,
       press.installedStation(setup.station).processTooling(),
@@ -63,9 +57,12 @@ class PressBendFollowTarget implements BendFollowTarget {
       grip:SheetGrip,
       baseFromPress:Transform3,
       gripFromTcp:Transform3):Transform3 {
-    var plane = grip.frame(sheet, pose).plane;
-    var x = plane.xDirection, y = plane.yDirection, z = plane.normal, p = plane.origin;
-    var pressFromGrip = Transform3.from(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001),
+    final plane = grip.frame(sheet, pose).plane;
+    final x = plane.xDirection;
+    final y = plane.yDirection;
+    final z = plane.normal;
+    final p = plane.origin;
+    final pressFromGrip = Transform3.from(Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001),
       Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
     return baseFromPress.compose(pressFromGrip).compose(gripFromTcp);
   }

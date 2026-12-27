@@ -8,36 +8,40 @@ function base():Plan {
 }
 
 @:test function parallelWall():Void {
-  final plan = base(), level = plan.levels[0], source = level.walls[0];
+  final plan = base();
+  final level = plan.levels[0];
+  final source = level.walls[0];
   for (side in [-1, 1]) {
-    final draft = new WallDraft(level, source, "Offset", 2000, 2000, side * 100, 10, 1250);
+    final draft = WallDraft(level, source, "Offset", 2000, 2000, side * 100, 10, 1250);
     final result = draft.apply(plan).unwrap();
     final wall = result.levels[0].walls[1];
     Expect.that(wall.y == side * 1250 && wall.length == source.length && wall.assembly.id == source.assembly.id);
     Expect.that(wall.id != source.id && draft.lines[0].y == wall.y);
   }
-  Expect.that(new WallDraft(level, source, "Offset", 0, 0, 12, 10, 0).apply(plan).isErr());
-  Expect.that(new WallDraft(level, source, "Offset", 0, 0, 0, 10, 150).apply(plan).isErr());
+  Expect.that(WallDraft(level, source, "Offset", 0, 0, 12, 10, 0).apply(plan).isErr());
+  Expect.that(WallDraft(level, source, "Offset", 0, 0, 0, 10, 150).apply(plan).isErr());
 }
 
 @:test function trimToCrossing():Void {
   final plan = Authoring.wall(base(), "10", 3000, 0, 3000, 2000, "e1").unwrap();
-  final level = plan.levels[0], source = level.walls[0];
+  final level = plan.levels[0];
+  final source = level.walls[0];
   for (side in [1000, 4000]) {
-    final draft = new WallDraft(level, source, "Trim", side, 3000, 1200, 10, 0);
+    final draft = WallDraft(level, source, "Trim", side, 3000, 1200, 10, 0);
     final walls = draft.apply(plan).unwrap().levels[0].walls;
     Expect.equal(walls[0].x, side == 1000 ? 3000 : 0);
     Expect.equal(walls[0].endX(), side == 1000 ? 5000 : 3000);
     Expect.that(walls[1].length == 2000 && walls[1].x == 3000);
   }
-  Expect.that(new WallDraft(level, source, "Trim", 4000, 1000, 0, 10, 0).apply(plan).isErr());
+  Expect.that(WallDraft(level, source, "Trim", 4000, 1000, 0, 10, 0).apply(plan).isErr());
 }
 
 @:test function extendToBoundary():Void {
   for (target in [-1000, 6200]) {
     final plan = Authoring.wall(base(), "10", target, -800, target, 1200, "e1").unwrap();
-    final level = plan.levels[0], source = level.walls[0];
-    final draft = new WallDraft(level, source, "Extend", 2500, target, 900, 10, 0);
+    final level = plan.levels[0];
+    final source = level.walls[0];
+    final draft = WallDraft(level, source, "Extend", 2500, target, 900, 10, 0);
     final walls = draft.apply(plan).unwrap().levels[0].walls;
     Expect.equal(walls[0].x, target < 0 ? target : 0);
     Expect.equal(walls[0].endX(), target > 0 ? target : 5000);
@@ -45,20 +49,21 @@ function base():Plan {
   }
   final short = Authoring.wall(base(), "10", 6500, 1000, 6500, 2000, "e1").unwrap();
   final level = short.levels[0];
-  Expect.that(new WallDraft(level, level.walls[0], "Extend", 0, 6500, 1700, 10, 0).apply(short).isErr());
+  Expect.that(WallDraft(level, level.walls[0], "Extend", 0, 6500, 1700, 10, 0).apply(short).isErr());
 }
 
 @:test function joinCornersAndSeams():Void {
   final plan = Authoring.wall(base(), "10", 6000, 1000, 6000, 4000, "e1").unwrap();
-  final level = plan.levels[0], source = level.walls[0];
-  final draft = new WallDraft(level, source, "Join", 3000, 6000, 3000, 10, 0);
+  final level = plan.levels[0];
+  final source = level.walls[0];
+  final draft = WallDraft(level, source, "Join", 3000, 6000, 3000, 10, 0);
   final joined = draft.apply(plan).unwrap();
   final walls = joined.levels[0].walls;
   Expect.that(draft.lines.length == 2 && walls[0].endX() == 6000 && walls[1].y == 0);
   Expect.that(source.length == 5000 && level.walls[1].y == 1000);
   final seam = Authoring.wall(base(), "10", 5000, 0, 8000, 0, "e1").unwrap();
   final floor = seam.levels[0];
-  final merged = new WallDraft(floor, floor.walls[0], "Join", 2000, 7000, 0, 10, 0).apply(seam).unwrap();
+  final merged = WallDraft(floor, floor.walls[0], "Join", 2000, 7000, 0, 10, 0).apply(seam).unwrap();
   Expect.that(merged.levels[0].walls.length == 1 && merged.levels[0].walls[0].length == 8000);
 }
 
@@ -73,9 +78,9 @@ function base():Plan {
   final foot = archkit.ObjectSnap.pick(level, 1232, 2, 1, {x: 1235, y: 1000});
   Expect.that(foot != null && foot.x == 1235 && foot.y == 0 && foot.label == "Perpendicular");
   Expect.that(archkit.ObjectSnap.pick(level, 5200, 0, 1, {x: 5200, y: 1000}) == null);
-  final group = new archkit.TransformSnap(level, [level.walls[0].id], true, "");
+  final group = archkit.TransformSnap(level, [level.walls[0].id], true, "");
   Expect.equal(group.pick(3124, 1, 1, true).label, "Intersection");
-  Expect.that(new archkit.TransformSnap(level, [level.walls[0].id], false, "").pick(3124, 1, 1, true).label
+  Expect.that(archkit.TransformSnap(level, [level.walls[0].id], false, "").pick(3124, 1, 1, true).label
     != "Intersection");
 }
 
@@ -90,7 +95,8 @@ function base():Plan {
   var plan = base();
   for (y in [-2000, 3000, 5000]) plan = Authoring.wall(plan, "10", 1000, y, 6000, y, "e1").unwrap();
   plan = Authoring.wall(plan, "10", 7000, 1000, 8000, 1000, "e1").unwrap();
-  final level = plan.levels[0], wall = level.walls[0];
+  final level = plan.levels[0];
+  final wall = level.walls[0];
   final gaps = archkit.WallMeasure.find(level, wall, null, 300);
   Expect.equal(gaps.length, 2);
   Expect.that(gaps[0].distance(300) == 2300 && gaps[0].across == 3000);
@@ -119,7 +125,8 @@ function base():Plan {
 }
 
 @:test function persistentWallChain():Void {
-  final plan = base(), id = plan.levels[0].walls[0].id;
+  final plan = base();
+  final id = plan.levels[0].walls[0].id;
   final pinned = archkit.WallDimensions.set(plan, "10", id, true).unwrap();
   final saved = Plan.load(pinned.binding.document.source).unwrap();
   Expect.that(archkit.WallDimensions.set(saved, "10", id, true).unwrap() == saved);
@@ -135,7 +142,8 @@ function base():Plan {
 }
 
 @:test function dimensionPlacement():Void {
-  final plan = base(), id = plan.levels[0].walls[0].id;
+  final plan = base();
+  final id = plan.levels[0].walls[0].id;
   Expect.that(archkit.WallDimensions.move(plan, "10", id, 1000).isErr());
   final pinned = archkit.WallDimensions.set(plan, "10", id, true).unwrap();
   Expect.that(archkit.WallDimensions.move(pinned, "10", id, 0).unwrap() == pinned);

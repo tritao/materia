@@ -86,31 +86,29 @@ typedef AssemblyEvidence = {
 /** Product operation graph. Evidence is an external observation, never inferred from a move. */
 class AssemblyRecipe {
   public static inline final VERSION:Int = 4;
-  public final data:AssemblyRecipeData;
 
-  public function new(data:AssemblyRecipeData) {
-    this.data = data;
+  public function new(public final data:AssemblyRecipeData) {
     validate();
   }
 
   public function encode():String return CanonicalJson.write(data);
 
   public static function decode(text:String):AssemblyRecipe {
-    var parsed = switch Json.parse(text) {
+    final parsed = switch Json.parse(text) {
       case Ok(value): value;
       case Err(error): throw 'Invalid assembly recipe JSON: $error';
     };
-    var root = requireObject(parsed, "recipe");
-    var version = number(root, "version");
+    final root = requireObject(parsed, "recipe");
+    final version = number(root, "version");
     if (version == null || version != VERSION) throw "Unsupported assembly recipe version";
-    return new AssemblyRecipe({version: VERSION,
+    return AssemblyRecipe({version: VERSION,
       product: string(root, "product"),
       lengthUnit: string(root, "lengthUnit"),
       parts: strings(root, "parts"),
       tools: strings(root, "tools"),
       connections: strings(root, "connections"),
       operations: [for (item in array(root, "operations")) {
-        var op = requireObject(item, "operation");
+        final op = requireObject(item, "operation");
         {id: string(op, "id"),
           label: string(op, "label"),
           skill: string(op, "skill"),
@@ -123,7 +121,7 @@ class AssemblyRecipe {
           place: frame(op, "place"),
           approachMm: number(op, "approachMm"),
           checks: [for (checkItem in array(op, "checks")) {
-            var check = requireObject(checkItem, "check");
+            final check = requireObject(checkItem, "check");
             {
               id: string(check, "id"),
               kind: string(check, "kind"),
@@ -147,7 +145,7 @@ class AssemblyRecipe {
   };
 
   static function optionalObject(object:JsonObject, field:String):Null<JsonObject> {
-    var value = object.field(field);
+    final value = object.field(field);
     if (value == null) return null;
     return switch value {
       case Null: null;
@@ -157,11 +155,11 @@ class AssemblyRecipe {
   }
 
   static function planningPolicy(check:JsonObject):Null<PlanningFasteningPolicy> {
-    var p = optionalObject(check, "planningFastening");
+    final p = optionalObject(check, "planningFastening");
     if (p == null) return null;
-    var program = optionalObject(p, "program");
+    final program = optionalObject(p, "program");
     if (program == null) throw "Planning fastening needs its program";
-    var sourceVal = program.field("targetTorqueSource");
+    final sourceVal = program.field("targetTorqueSource");
     var source:Null<String> = null;
     if (sourceVal != null) {
       switch sourceVal {
@@ -191,7 +189,7 @@ class AssemblyRecipe {
   }
 
   static function fasteningScope(check:JsonObject):Null<AssemblyFasteningScope> {
-    var scope = check.field("fasteningScope");
+    final scope = check.field("fasteningScope");
     if (scope == null) return null;
     return switch scope {
       case Null: null;
@@ -201,7 +199,7 @@ class AssemblyRecipe {
   }
 
   static function retentionPolicy(check:JsonObject):Null<AssemblyRetentionPolicy> {
-    var policy = optionalObject(check, "fasteningRetention");
+    final policy = optionalObject(check, "fasteningRetention");
     return policy == null ? null : {
       toolId: string(policy, "toolId"),
       minimumClearanceM: requiredNumber(policy, "minimumClearanceM")
@@ -209,7 +207,7 @@ class AssemblyRecipe {
   }
 
   static function torqueSource(check:JsonObject):Null<FasteningTorqueSource> {
-    var source = check.field("fasteningTorqueSource");
+    final source = check.field("fasteningTorqueSource");
     if (source == null) return null;
     return switch source {
       case Null: null;
@@ -219,7 +217,7 @@ class AssemblyRecipe {
   }
 
   static function fasteningPolicy(check:JsonObject):Null<FasteningConfig> {
-    var p = optionalObject(check, "fasteningPolicy");
+    final p = optionalObject(check, "fasteningPolicy");
     if (p == null) return null;
     return {
       pitchM: requiredNumber(p, "pitchM"),
@@ -243,13 +241,13 @@ class AssemblyRecipe {
   }
 
   static function requiredNumber(object:JsonObject, field:String):Float {
-    var value = number(object, field);
+    final value = number(object, field);
     if (value == null) throw 'Missing fastening policy field "$field"';
     return value;
   }
 
   static function string(object:JsonObject, field:String):String {
-    var value = object.field(field);
+    final value = object.field(field);
     if (value == null) throw 'Recipe field "$field" needs a string';
     return switch value {
       case Text(s): s;
@@ -258,7 +256,7 @@ class AssemblyRecipe {
   }
 
   static function array(object:JsonObject, field:String):Array<JsonValue> {
-    var value = object.field(field);
+    final value = object.field(field);
     if (value == null) throw 'Recipe field "$field" needs an array';
     return switch value {
       case List(items): items;
@@ -267,7 +265,7 @@ class AssemblyRecipe {
   }
 
   static function strings(object:JsonObject, field:String):Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (item in array(object, field)) {
       switch item {
         case Text(s): result.push(s);
@@ -278,7 +276,7 @@ class AssemblyRecipe {
   }
 
   static function number(object:JsonObject, field:String):Null<Float> {
-    var value = object.field(field);
+    final value = object.field(field);
     if (value == null) return null;
     return switch value {
       case Null: null;
@@ -289,7 +287,7 @@ class AssemblyRecipe {
   }
 
   static function frame(object:JsonObject, field:String):Null<{part:String, connector:String}> {
-    var value = optionalObject(object, field);
+    final value = optionalObject(object, field);
     return value == null ? null : {part: string(value, "part"), connector: string(value, "connector")};
   }
 
@@ -306,7 +304,8 @@ class AssemblyRecipe {
       first:Null<FasteningAcquisition>):FasteningPolicy {
     if (check.kind != "fastener" || check.fasteningPolicy == null)
       throw "Fastening needs authored joint acceptance limits";
-    var nominal = new FasteningPolicy(check.fasteningPolicy), lead = check.fasteningLeadInM;
+    final nominal = FasteningPolicy(check.fasteningPolicy);
+    final lead = check.fasteningLeadInM;
     if (lead == null) {
       if (start != null) throw "Measured fastening start needs a recipe-qualified lead-in";
       return nominal;
@@ -317,7 +316,8 @@ class AssemblyRecipe {
   }
 
   public function ordered():Array<AssemblyOperation> {
-    var result:Array<AssemblyOperation> = [], done = new Map<String, Bool>();
+    final result:Array<AssemblyOperation> = [];
+    final done = Map<String, Bool>();
     while (result.length < data.operations.length) {
       var progress = false;
       for (op in data.operations) {
@@ -348,7 +348,7 @@ class AssemblyRecipe {
     unique(data.connections, "connection");
     if (data.operations == null || data.operations.length == 0) throw "Assembly recipe needs operations";
     unique([for (op in data.operations) op.id], "operation");
-    var ids = [for (op in data.operations) op.id];
+    final ids = [for (op in data.operations) op.id];
     for (op in data.operations) {
       if (op.label == null || op.label == "" || op.skill == null || op.skill == ""
         || op.recovery == null || op.recovery == ""
@@ -403,7 +403,7 @@ class AssemblyRecipe {
           }
         } else if (check.fasteningScope != null || check.fasteningRetention != null)
           throw "Fastening scope and withdrawal policy belong to a fastener check";
-        var planning = check.planningFastening;
+        final planning = check.planningFastening;
         if (planning != null) {
           if (check.kind != "fastener" || !data.parts.contains(planning.member)
             || planning.member == check.subject) {
@@ -411,18 +411,19 @@ class AssemblyRecipe {
           }
           PlanningFasteningEvidence.validatePolicy(planning);
         }
-        var retention = check.fasteningRetention;
+        final retention = check.fasteningRetention;
         if (retention != null && (check.fasteningScope != AssemblyFasteningScope.Installed
           || retention.toolId == null || retention.toolId.trim() == "" || retention.toolId == "unspecified"
           || !positive(retention.minimumClearanceM))) {
           throw "Installed fastening withdrawal needs an identified tool and positive measured clearance";
         }
-        var fp = check.fasteningPolicy, ts = check.fasteningTorqueSource;
+        final fp = check.fasteningPolicy;
+        final ts = check.fasteningTorqueSource;
         if (fp != null || ts != null) {
           if (check.kind != "fastener" || fp == null || ts == null)
             throw "Fastening qualification needs a policy and explicit torque source on a fastener check";
           FasteningEvidence.parseTorqueSource(ts);
-          new FasteningPolicy(fp);
+          FasteningPolicy(fp);
         }
         if (check.fasteningLeadInM != null && (check.kind != "fastener" || !positive(check.fasteningLeadInM)
           || check.fasteningPolicy == null || check.fasteningTorqueSource == null)) {
@@ -437,7 +438,7 @@ class AssemblyRecipe {
 
   static function unique(values:Array<String>, kind:String):Void {
     if (values == null) throw 'Missing $kind list';
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (value in values) {
       if (value == null || value == "" || seen.exists(value)) throw 'Invalid or duplicate $kind "$value"';
       seen.set(value, true);
@@ -454,12 +455,11 @@ class AssemblyRun {
   }
   final boundRecipe:AssemblyRecipe;
   public final recipeSha256:String;
-  public final mode:String;
   /** Rework invalidates in-flight captures as well as recorded completions. */
   public private(set) var generation:Int = 0;
   final records:Map<String, Array<AssemblyEvidence>> = [];
 
-  public function new(recipe:AssemblyRecipe, mode:String) {
+  public function new(recipe:AssemblyRecipe, public final mode:String) {
     if ((switch mode {
       case "walkthrough" | "planning" | "simulation" | "physical": false;
       default: true;
@@ -471,7 +471,6 @@ class AssemblyRun {
     // Subsequent authoring edits belong to a new execution, never this one.
     boundRecipe = AssemblyRecipe.decode(recipe.encode());
     recipeSha256 = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(boundRecipe.encode())).toHex();
-    this.mode = mode;
   }
 
   public function ready():Array<AssemblyOperation> return [for (op in recipe.data.operations)
@@ -486,19 +485,19 @@ class AssemblyRun {
 
   /** Validate the whole result before recording anything; failed checks leave the operation pending. */
   public function complete(id:String, source:String, evidence:Array<AssemblyEvidence>):Void {
-    var op = boundRecipe.operation(id);
+    final op = boundRecipe.operation(id);
     if (source != mode) throw "Evidence domain does not match this assembly run";
     if (records.exists(id)) throw 'Operation "$id" is already complete';
     if (!prerequisitesMet(op)) throw 'Prerequisites for "$id" are incomplete';
     if (evidence == null || evidence.length != op.checks.length) throw 'Incomplete evidence for "$id"';
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (record in evidence) {
       if (record == null || record.checkId == null || seen.exists(record.checkId) || record.passed != true)
         throw 'Failed or duplicate evidence for "$id"';
       seen.set(record.checkId, true);
-      var checks = [for (check in op.checks) if (check.id == record.checkId) check];
+      final checks = [for (check in op.checks) if (check.id == record.checkId) check];
       if (checks.length != 1) throw 'Unknown check "${record.checkId}"';
-      var check = checks[0];
+      final check = checks[0];
       if (record.planningFastening != null && (mode != "planning" || check.kind != "fastener"))
         throw "Planning process receipts belong only to planning fastener checks";
       if (mode == "planning" && (record.fasteningStart != null || record.fasteningAcquisitions != null
@@ -516,26 +515,26 @@ class AssemblyRun {
         throw "Withdrawal evidence belongs to an installed-fastener check";
       }
       if (check.kind == "fastener" && mode == "planning") {
-        var planning = check.planningFastening;
+        final planning = check.planningFastening;
         if (planning == null) throw 'Fastener "${check.subject}" needs an authored planning process policy';
         PlanningFasteningEvidence.validate(check.subject, planning, record.planningFastening, generation);
       } else if (check.kind == "fastener" && mode != "walkthrough") {
         if (check.fasteningPolicy == null) throw 'Fastener "${check.subject}" needs authored joint acceptance limits';
-        var torqueSource = check.fasteningTorqueSource;
+        final torqueSource = check.fasteningTorqueSource;
         if (torqueSource == null) throw 'Fastener "${check.subject}" needs qualified torque provenance';
-        var acquisitions = record.fasteningAcquisitions;
-        var policy = AssemblyRecipe.boundFasteningPolicy(check,
+        final acquisitions = record.fasteningAcquisitions;
+        final policy = AssemblyRecipe.boundFasteningPolicy(check,
           record.fasteningStart,
           acquisitions == null || acquisitions.length == 0 ? null : acquisitions[0]);
-        var drive = FasteningEvidence.replay(policy,
+        final drive = FasteningEvidence.replay(policy,
           check.subject,
           torqueSource,
           mode,
           acquisitions ?? []);
         if (check.fasteningScope == AssemblyFasteningScope.Installed) {
-          var retention = check.fasteningRetention;
+          final retention = check.fasteningRetention;
           if (retention == null) throw 'Installed fastener "${check.subject}" needs qualified withdrawal acceptance';
-          var retentionAcquisitions = record.fasteningRetentionAcquisitions;
+          final retentionAcquisitions = record.fasteningRetentionAcquisitions;
           FasteningRetentionEvidence.replay(drive,
             retention.toolId,
             retention.minimumClearanceM,
@@ -567,7 +566,7 @@ class AssemblyRun {
   public function invalidate(id:String):Array<String> {
     boundRecipe.operation(id);
     generation++;
-    var affected = new Map<String, Bool>();
+    final affected = Map<String, Bool>();
     affected.set(id, true);
     var changed = true;
     while (changed) {
@@ -584,7 +583,7 @@ class AssemblyRun {
         }
       }
     }
-    var removed:Array<String> = [];
+    final removed:Array<String> = [];
     for (op in boundRecipe.ordered()) {
       if (affected.exists(op.id) && records.exists(op.id)) {
         records.remove(op.id);

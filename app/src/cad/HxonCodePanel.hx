@@ -57,7 +57,7 @@ class HxonCodeState implements Observable {
 
   static final defaultSchema = switch archkit.Plan.schema() {
     case Ok(value): value;
-    case Err(error): throw new Exception('Invalid building schema: $error');
+    case Err(error): throw Exception('Invalid building schema: $error');
   };
 
   /** Active HXON schema driving `std.schema.HxonAssist` intelligence (defaults to Building). */
@@ -136,7 +136,7 @@ class HxonCodeState implements Observable {
     var start = 0;
     for (row in source.split("\n")) {
       final end = start + row.codePointCount();
-      if (current == line) return new TextSelection(start, row.endsWith("\r") ? end - 1 : end, 0, 0);
+      if (current == line) return TextSelection(start, row.endsWith("\r") ? end - 1 : end, 0, 0);
       start = end + 1;
       current++;
     }
@@ -285,7 +285,7 @@ class HxonCodeState implements Observable {
     var start = 0;
     for (line in source.split("\n")) {
       final end = start + line.codePointCount();
-      if (at <= end) return new TextSelection(start, line.endsWith("\r") ? end - 1 : end, 0, 0);
+      if (at <= end) return TextSelection(start, line.endsWith("\r") ? end - 1 : end, 0, 0);
       start = end + 1;
     }
     return null;
@@ -307,7 +307,7 @@ class HxonCodeState implements Observable {
   /** Schema-aware hints adapter for any HXON `source` under `activeSchema` and `importResolver`. */
   public function hintsFor(source:String, ?binding:Binding<BuildingInput>,
       ?variant:DocumentVariant):HxonCodeHints
-    return new HxonCodeHints(index(source), activeSchema, binding, variant, importResolver, sourcePath);
+    return HxonCodeHints(index(source), activeSchema, binding, variant, importResolver, sourcePath);
 
   /** What the active schema says about `source`, which is the text of `plan` when `applied`. */
   public function hints(source:String, plan:archkit.Plan, applied:Bool, ?variant:DocumentVariant):HxonCodeHints
@@ -316,27 +316,22 @@ class HxonCodeState implements Observable {
   public function index(source:String):HxonCodeIndex {
     final current = cached;
     if (current != null && current.source == source && current.schema == activeSchema) return current;
-    final next = new HxonCodeIndex(source, activeSchema);
+    final next = HxonCodeIndex(source, activeSchema);
     cached = next;
     return next;
   }
 }
 
 struct HxonCodePanel implements View {
-  final session:ProjectDocumentSession;
-  final state:ArchitectureSession;
 
   /** Register the source font explicitly, so the platform's fallback cannot substitute a proportional face. */
   public static function loadFont(fonts:haxeon.ui.FontCollection):Void
     switch std.encoding.Base64.decode(Embed.text("../../assets/fonts/LiberationMono-Regular.ttf.base64")) {
       case Ok(data): fonts.addData("Liberation Mono", data, FontFamily.Monospace);
-      case Err(error): throw new Exception('The embedded source font is not Base64: $error');
+      case Err(error): throw Exception('The embedded source font is not Base64: $error');
     }
 
-  public function new(session:ProjectDocumentSession, state:ArchitectureSession) {
-    this.session = session;
-    this.state = state;
-  }
+  public function new(final session:ProjectDocumentSession, final state:ArchitectureSession) {}
 
   function selectedSource(index:HxonCodeIndex):Null<HxonCodeBlock> {
     final selected = session.scene.selectedId;
@@ -379,30 +374,30 @@ struct HxonCodePanel implements View {
     final inserted = code.inserted;
     final focusRange = code.focusImported ? null : code.focusRange;
     final selection = shownProblem ?? (focusRange != null ? focusRange
-      : targetId != null ? new TextSelection(targetId.start, targetId.end, 0, 0)
-      : inserted == null ? null : new TextSelection(inserted, inserted, 0, 0));
+      : targetId != null ? TextSelection(targetId.start, targetId.end, 0, 0)
+      : inserted == null ? null : TextSelection(inserted, inserted, 0, 0));
     final revealOffset:Null<Int> = if (shownProblem != null)
       (shownProblem.anchor + code.problemReveal).min(shownProblem.focus)
       else if (focusRange != null)(focusRange.anchor + code.focusReveal).min(focusRange.focus)
       else targetId?.start ?? reveal;
     final marks:Array<TextDecoration> = [];
     function markLine(offset:Int, color:Color, alpha:Float):Void
-      marks.push(new TextDecoration(offset, offset, Color.rgba(color.red, color.green, color.blue, alpha),
+      marks.push(TextDecoration(offset, offset, Color.rgba(color.red, color.green, color.blue, alpha),
         WholeLineBackground));
     if (focusRange != null) markLine(focusRange.anchor, tokens.accent, 0.22);
     else if (selected != null) markLine(selected.header.start, tokens.accent, 0.13);
     if (problemLine != null) markLine(problemLine.anchor, tokens.danger, 0.2);
 
-    final toolbar = new LayoutStyle {
+    final toolbar = LayoutStyle {
       width = LayoutAxis.grow(),
-      padding = new Insets(8, 4, 8, 4),
+      padding = Insets(8, 4, 8, 4),
       childGap = 6,
       rowGap = 4,
       wrapMode = LayoutWrapMode.Wrap,
       childAlignY = LayoutAlignmentY.Center,
       background = tokens.surfaceRaised
     };
-    final button = new LayoutStyle {height = LayoutAxis.fixed(25), padding = new Insets(9, 0, 9, 0)};
+    final button = LayoutStyle {height = LayoutAxis.fixed(25), padding = Insets(9, 0, 9, 0)};
     final dirty = state.draft != state.accepted;
     final hints = code.hints(source, state.plan, !dirty, session.variant);
     final status = if (state.pending) "Checking changes…";
@@ -411,47 +406,47 @@ struct HxonCodePanel implements View {
     else if (state.restoredDraft) "Restored, not applied";
     else "Not applied";
     function hint(anchor:View, text:String):View
-      return new Tooltip(anchor, new Text(text), placement: TooltipPlacement.Below);
-    final rows = [new Keyed("toolbar",
-      new Row([new Keyed("status", new SizedBox(new MiddleEllipsisText(status, false,
+      return Tooltip(anchor, Text(text), placement: TooltipPlacement.Below);
+    final rows = [Keyed("toolbar",
+      Row([Keyed("status", SizedBox(MiddleEllipsisText(status, false,
       problem == "" ? null : TextStyleOverride.foreground(tokens.danger)),
       LayoutAxis.grow(48.0, 0.0, 1.0, 0.0), LayoutAxis.fit())),
-      new Keyed("format", hint(new Button("Format", button, () -> {
+      Keyed("format", hint(Button("Format", button, () -> {
         code.clearJump();
         code.hover = null;
         state.formatDraft();
       }), "Lay out this text the standard way. Its meaning and comments stay the same")),
-        new Keyed("revert", hint(new Button("Revert", button, () -> {
+        Keyed("revert", hint(Button("Revert", button, () -> {
       code.clearJump();
       code.hover = null;
       state.input(state.accepted);
     }, enabled: dirty), "Go back to the text that is applied to the building")),
-      new Keyed("apply", hint(new Button("Apply", button, () -> state.submit(), enabled: dirty),
+      Keyed("apply", hint(Button("Apply", button, () -> state.submit(), enabled: dirty),
       "Apply this text to the building (Ctrl+Enter)"))], toolbar))];
 
     function messageText(text:String, color:Color, ?style:LayoutStyle):Text
-      return new Text(text, style ?? new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(8, 3, 8, 5)},
+      return Text(text, style ?? LayoutStyle {width = LayoutAxis.grow(), padding = Insets(8, 3, 8, 5)},
         color, TextStyleOverride.paragraph(TextWrap.WordCharacter));
     var field:Null<NodeId> = null;
     if (problem != "") {
       final message = state.message;
-      rows.push(new Keyed("problem",
-        problemLine == null ? messageText(message, tokens.danger) : hint(new Button(message,
-        new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit(), padding = new Insets(8, 3, 8, 5)},
+      rows.push(Keyed("problem",
+        problemLine == null ? messageText(message, tokens.danger) : hint(Button(message,
+        LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit(), padding = Insets(8, 3, 8, 5)},
         () -> {
           code.jumpToProblem();
           final id = field;
           if (id != null) _ = context.requestFocus(id);
         }, variant: ButtonVariant.Navigation,
-          labelView: messageText(message, tokens.danger, new LayoutStyle {width = LayoutAxis.grow()})),
+          labelView: messageText(message, tokens.danger, LayoutStyle {width = LayoutAxis.grow()})),
           "Show the line with the error")));
     } else if (state.restoredDraft) {
-      rows.push(new Keyed("restored",
+      rows.push(Keyed("restored",
         messageText("Undo or Redo brought this text back. Choose Apply to use it, or Revert to drop it.",
         tokens.textSecondary)));
     }
-    if (code.focusNotice != "") rows.push(new Keyed("focus-notice", messageText(code.focusNotice, tokens.accent)));
-    if (state.status != "") rows.push(new Keyed("message", messageText(state.status, tokens.textPrimary)));
+    if (code.focusNotice != "") rows.push(Keyed("focus-notice", messageText(code.focusNotice, tokens.accent)));
+    if (state.status != "") rows.push(Keyed("message", messageText(state.status, tokens.textPrimary)));
 
     function selectCaret(caret:TextSelection):Void {
       code.clearJump();
@@ -507,17 +502,17 @@ struct HxonCodePanel implements View {
       if (code.hover != next) code.hover = next;
     }
 
-    final sourceEvents = new RootModifier().on(HoverLeave, _ -> code.hover = null).onRoot(root -> field = root.id);
-    rows.push(new Keyed("source", sourceEvents.modify(new TextField(source, text -> {
+    final sourceEvents = RootModifier().on(HoverLeave, _ -> code.hover = null).onRoot(root -> field = root.id);
+    rows.push(Keyed("source", sourceEvents.modify(TextField(source, text -> {
       code.clearJump();
       code.hover = null;
       state.input(text);
-    }, new LayoutStyle {
+    }, LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.grow(),
-      padding = new Insets(0, 4, 4, 0),
+      padding = Insets(0, 4, 4, 0),
       background = tokens.surfaceSunken
-    }, "HXON source", new TextStyle(13, FontFamily.Monospace), multiline: true, classes: [EditorStyles.HxonSource],
+    }, "HXON source", TextStyle(13, FontFamily.Monospace), multiline: true, classes: [EditorStyles.HxonSource],
       tabWidth: 2,
       wrap: TextWrap.None, codeWordBoundaries: true,
       onSelectionChange: selectCaret,
@@ -528,36 +523,39 @@ struct HxonCodePanel implements View {
       tokens.accent),
       decorationProvider: (_, _) -> marks,
       lineNumbers: true, revealOffset:))));
-    rows.push(new Keyed("hints", footer(context, hints, () -> {
+    rows.push(Keyed("hints", footer(context, hints, () -> {
       final id = field;
       if (id != null) _ = context.requestFocus(id);
     })));
-    final layout = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    return applyKeys().modify(new Column(rows, layout)).build(context);
+    final layout = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    return applyKeys().modify(Column(rows, layout)).build(context);
   }
 
   /** Always two lines, so that neither pointing at the text nor writing it moves the text. */
   function footer(context:BuildContext, hints:HxonCodeHints, escaping focus:() -> Void):View {
-    final tokens = context.theme.tokens, code = state.code, hover = code.hover, caret = code.caret;
+    final tokens = context.theme.tokens;
+    final code = state.code;
+    final hover = code.hover;
+    final caret = code.caret;
     final completion = hover != null || caret == null ? null : hints.complete(caret);
     final title = hover?.title ?? completion?.title ?? "Ctrl-click a reference to jump to it";
-    function line(text:String):View return new MiddleEllipsisText(text, false,
+    function line(text:String):View return MiddleEllipsisText(text, false,
       TextStyleOverride.foreground(tokens.textSecondary));
     var second:View = line(hover?.detail ?? "");
     if (completion != null) {
-      final button = new LayoutStyle {height = LayoutAxis.fixed(20), padding = new Insets(6, 0, 6, 0)};
-      final choices = [for (item in completion.items) new Keyed(item.text, new Button(item.label, button, () -> {
+      final button = LayoutStyle {height = LayoutAxis.fixed(20), padding = Insets(6, 0, 6, 0)};
+      final choices = [for (item in completion.items) Keyed(item.text, Button(item.label, button, () -> {
         state.input(code.insert(state.draft, completion, item));
         focus();
       }))];
-      second = new ScrollView(new Row(choices, new LayoutStyle {width = LayoutAxis.fit(), childGap = 4}),
-        new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(22)}, ScrollAxis.Horizontal,
+      second = ScrollView(Row(choices, LayoutStyle {width = LayoutAxis.fit(), childGap = 4}),
+        LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(22)}, ScrollAxis.Horizontal,
         showScrollbar: false, label: "Suggestions");
     }
-    return new Column([new Keyed("title", line(title)), new Keyed("detail", second)], new LayoutStyle {
+    return Column([Keyed("title", line(title)), Keyed("detail", second)], LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fixed(48),
-      padding = new Insets(8, 2, 8, 2),
+      padding = Insets(8, 2, 8, 2),
       childGap = 2,
       background = tokens.surfaceRaised
     });
@@ -574,7 +572,7 @@ struct HxonCodePanel implements View {
       event.preventDefault();
       event.stopPropagation();
     }
-    return new RootModifier()
+    return RootModifier()
       .on(UiEventKind.KeyDown, route, UiEventPhase.Capture)
       .on(UiEventKind.KeyRepeat, route, UiEventPhase.Capture);
   }

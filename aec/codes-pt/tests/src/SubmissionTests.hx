@@ -30,7 +30,7 @@ function withSheets(raw:String):String {
     viewport "Ground floor" #v4 { view = "10" scale = 100 x = 20mm y = 20mm }
   }
 ';
-  final split = raw.splitOnceLast("}") ?? throw new Exception("Expected closing brace");
+  final split = raw.splitOnceLast("}") ?? throw Exception("Expected closing brace");
   return split.before + sheets + "}\n";
 }
 

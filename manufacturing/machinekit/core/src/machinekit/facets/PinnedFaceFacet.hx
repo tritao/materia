@@ -59,7 +59,7 @@ struct PinnedFaceFacet {
       "fit" => Text(fit)
     ];
     if (portName != null && portName.trim() != "") fields.set("portName", Text(portName));
-    return new BlueprintFacet(KIND, fields);
+    return BlueprintFacet(KIND, fields);
   }
 
   public static function fromFacet(facet:BlueprintFacet):Result<PinnedFaceFacet, String> {
@@ -68,7 +68,7 @@ struct PinnedFaceFacet {
     final rawHoles = try FacetCodec.requireList(f, "holes");
     final holes:Array<BoltHole2D> = [];
     for (item in rawHoles) holes.push(try BoltHole2D.fromValue(item));
-    final decoded = new PinnedFaceFacet(try FacetCodec.requireText(f, "id"), try FacetCodec.decodePose(f, "pose"),
+    final decoded = PinnedFaceFacet(try FacetCodec.requireText(f, "id"), try FacetCodec.decodePose(f, "pose"),
       holes, try FacetCodec.requireLength(f, "diameter"), try FacetCodec.requireLength(f, "depth"),
       try FacetCodec.optionalBool(f, "through", false), try FacetCodec.optionalBool(f, "drawn", false),
       (try FacetCodec.optionalText(f, "fit")) ?? "H7", try FacetCodec.optionalText(f, "portName"));

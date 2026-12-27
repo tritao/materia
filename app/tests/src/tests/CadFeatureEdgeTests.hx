@@ -15,8 +15,10 @@ import std.bytes.Bytes;
     if (!ok) throw message;
   }
   static function sample(crease:Bool = false, open:Bool = false):SceneArtifactPart {
-    var vertices = Bytes.alloc(6 * 24), normals = Bytes.alloc(6 * 24), indices = Bytes.alloc((open ? 3 : 6) * 4);
-    var points = [[0.0, 0, 0], [1.0, 0, 0], [0.0, 1, 0], [1.0, 0, 0], [0.0, 0, 0], [1.0, -1, 0]];
+    final vertices = Bytes.alloc(6 * 24);
+    final normals = Bytes.alloc(6 * 24);
+    final indices = Bytes.alloc((open ? 3 : 6) * 4);
+    final points = [[0.0, 0, 0], [1.0, 0, 0], [0.0, 1, 0], [1.0, 0, 0], [0.0, 0, 0], [1.0, -1, 0]];
     for (i in 0...6) {
       for (axis in 0...3) {
         vertices.setDouble(i * 24 + axis * 8, points[i][axis]);
@@ -24,9 +26,9 @@ import std.bytes.Bytes;
       }
       if (i < (open ? 3 : 6)) indices.setInt32(i * 4, i);
     }
-    var edges = Bytes.alloc(48);
+    final edges = Bytes.alloc(48);
     edges.setDouble(24, 1);
-    var ids = Bytes.alloc(4);
+    final ids = Bytes.alloc(4);
     ids.setInt32(0, 17);
     return {
       id: "sample",
@@ -55,15 +57,15 @@ import std.bytes.Bytes;
     check(!classify(sample())[0], "Coplanar face split is hidden");
     check(classify(sample(true))[0], "Sharp crease stays visible");
     check(classify(sample(false, true))[0], "Open boundary stays visible");
-    var cylinder = Part.cylinder(10, 30);
-    var mesh = cylinder.shape.tessellate();
-    var data = cast(CadSceneGeometry.fromMesh(mesh, cylinder.shape), CadGeometryData);
-    var features = data.strokeSegments.length;
+    final cylinder = Part.cylinder(10, 30);
+    final mesh = cylinder.shape.tessellate();
+    final data = cast(CadSceneGeometry.fromMesh(mesh, cylinder.shape), CadGeometryData);
+    final features = data.strokeSegments.length;
     check(features > 0, "Cylinder keeps real end rims");
-    var featureIds = [for (stroke in data.strokeSegments) stroke.get_subelement()];
-    var streams = data.vertexCount();
+    final featureIds = [for (stroke in data.strokeSegments) stroke.get_subelement()];
+    final streams = data.vertexCount();
     data.setEdgeMode(All);
-    var all = data.strokeSegments.length;
+    final all = data.strokeSegments.length;
     check(all > features, "Cylinder periodic seam is hidden only in Feature mode");
     data.setEdgeMode(Shaded);
     check(data.strokeSegments.length == 0, "Shaded omits CAD edge overlay");
@@ -74,9 +76,10 @@ import std.bytes.Bytes;
         "Edge selection identity survives display changes");
     }
     check(data.vertexCount() == streams, "Display modes do not alter surface geometry");
-    var scene = new EditorScene([]);
+    final scene = EditorScene([]);
     scene.createRectangle();
-    var revision = scene.revision, environment = scene.environmentRevision;
+    final revision = scene.revision;
+    final environment = scene.environmentRevision;
     scene.setRuntimeGeometry(scene.selectedId, data);
     scene.setCadEdgeMode(All);
     check(data.strokeSegments.length == all, "Scene publishes All mode to live CAD geometry");
@@ -85,14 +88,14 @@ import std.bytes.Bytes;
     check(scene.revision == revision && scene.environmentRevision == environment,
       "Display changes leave document and physics revisions unchanged");
     scene.dispose();
-    var generated:Map<String, nativekit.scene.GeometryData> = ["profile" => data];
-    var members:Array<projectkit.scene.SceneObjectData> = [for (i in 0...2) new projectkit.scene.SceneObjectData {
+    final generated:Map<String, nativekit.scene.GeometryData> = ["profile" => data];
+    final members:Array<projectkit.scene.SceneObjectData> = [for (i in 0...2) projectkit.scene.SceneObjectData {
       id = 'post$i', label = 'Post $i',
       type = "cad-preview", x = i * 0.1, y = 0.0, z = 0.0, width = 0.04, height = 0.8, depth = 0.04,
       collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.7, green = 0.7, blue = 0.7, visible = true,
       meshSnapshot = "profile"
     }];
-    var loaded = new EditorScene(members, null, null, generated);
+    final loaded = EditorScene(members, null, null, generated);
     check(data.strokeSegments.length == features, "Batch loading applies the initial Feature mode");
     loaded.setCadEdgeMode(Shaded);
     check(data.strokeSegments.length == 0, "Shaded reaches shared batch-loaded assembly geometry");
@@ -101,11 +104,11 @@ import std.bytes.Bytes;
     loaded.setCadEdgeMode(Feature);
     check(data.strokeSegments.length == features, "Feature restores batch-loaded assembly edges");
     loaded.setCadEdgeMode(Shaded);
-    var later = cast(cadkit.scene.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
+    final later = cast(cadkit.scene.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
       CadGeometryData);
     generated.set("later", later);
-    var first = members[0];
-    var next = new projectkit.scene.SceneObjectData {
+    final first = members[0];
+    final next = projectkit.scene.SceneObjectData {
       id = "later",
       label = first.label,
       type = first.type,
@@ -136,11 +139,11 @@ import std.bytes.Bytes;
     loaded.setCadEdgeMode(All);
     check(later.strokeSegments.length == 1, "Later batch geometry participates in subsequent mode changes");
     loaded.setCadEdgeMode(Shaded);
-    var detached = cast(cadkit.scene.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
+    final detached = cast(cadkit.scene.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
       CadGeometryData);
     loaded.setRuntimeGeometry("post0", detached);
     check(detached.strokeSegments.length == 0, "Runtime CAD replacements inherit Shaded mode");
-    loaded.setRuntimeGeometry("post0", new nativekit.scene.GeometryData());
+    loaded.setRuntimeGeometry("post0", nativekit.scene.GeometryData());
     loaded.setCadEdgeMode(All);
     check(detached.strokeSegments.length == 0, "Replaced CAD data no longer receives display updates");
     loaded.clearRuntimeGeometry("post0");
@@ -151,7 +154,7 @@ import std.bytes.Bytes;
     loaded.dispose();
     cylinder.close();
 
-    var growing = new CadGeometryData([], [0, 0, 0], 1);
+    final growing = CadGeometryData([], [0, 0, 0], 1);
     growing.setEdgeMode(Shaded);
     growing.addCadStroke([0, 0, 0, 1, 0, 0], 1, true);
     check(growing.strokeSegments.length == 0, "Edges appended in Shaded mode stay hidden");

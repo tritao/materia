@@ -42,21 +42,17 @@ class TwinRailScrewAxis extends MachineAssembly {
   public final nut:LeadScrewNut;
   public final mount:MotorMount;
   public final hardware:Array<AxisHardware> = [];
-  public final layout:ScrewAxisLayout;
-  public final selected:ScrewAxisComponents;
-  public function new(layout:ScrewAxisLayout,
-      selected:ScrewAxisComponents,
+  public function new(public final layout:ScrewAxisLayout,
+      public final selected:ScrewAxisComponents,
       ?fabricate:(String) -> MachineComponent,
       ?coupling:ShaftCoupling) {
     super();
     selected.check(layout);
-    this.layout = layout;
-    this.selected = selected;
     mount = selected.mount;
     screw = selected.screw;
     nut = selected.nut;
-    if (fabricate == null) fabricate = kind -> new ScrewAxisPart(kind, "v2-tapped", layout);
-    if (coupling == null) coupling = new ScrewAxisCoupling(selected.motor.variant.shaftLength);
+    if (fabricate == null) fabricate = kind -> ScrewAxisPart(kind, "v2-tapped", layout);
+    if (coupling == null) coupling = ScrewAxisCoupling(selected.motor.variant.shaftLength);
     if (Math.abs(coupling.boreA - selected.motor.variant.shaftDiameter) > 1e-6 || Math.abs(coupling.boreB - 10) > 1e-6
       || Math.abs(coupling.connector("motorEnd").frame.z - (selected.motor.variant.shaftLength - 12)) > 1e-6
       || Math.abs(coupling.connector("screwEnd").frame.z - 28.5) > 1e-6 || coupling.length != 40
@@ -90,7 +86,7 @@ class TwinRailScrewAxis extends MachineAssembly {
       "travel",
       "bracket",
       "slide",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: layout.travel, velocity: null, effort: null});
     addComponent("carriage", fabricate("carriage"));
@@ -107,11 +103,13 @@ class TwinRailScrewAxis extends MachineAssembly {
     addCoupling("lead", "travel", "screwTurn", 2 * Math.PI / nut.thread.signedLead());
     // All fasteners have installed geometry and independent BOM entries. Threaded-host
     // penetration is intentional; no preload or load rating is inferred.
-    var baseHoles = mount.spec.baseHoles;
+    final baseHoles = mount.spec.baseHoles;
     for (i in 0...baseHoles.length) {
-      var h = baseHoles[i], recess:Float = h.counterboreDepth ?? 0, top = h.topY;
+      final h = baseHoles[i];
+      final recess:Float = h.counterboreDepth ?? 0;
+      final top = h.topY;
       if (top == null) throw "Mount base hole has no measured seat height";
-      var grip:Float = top - recess;
+      final grip:Float = top - recess;
       tappedBolt("rbkBolt" + i,
         "M6",
         h.z == 40 ? 40 : 45,
@@ -151,13 +149,13 @@ class TwinRailScrewAxis extends MachineAssembly {
     }
     for (side in ["Left", "Right"]) {
       for (z in selected.rail.holePositions) {
-        var x = side == "Left" ? -layout.halfSpacing() : layout.halfSpacing();
+        final x = side == "Left" ? -layout.halfSpacing() : layout.halfSpacing();
         bolt('rail-$side-$z', "M4", 20, "base", F.alongY(x, 46.7, z + 100, 0, 1, 0), 9.7, 12, "rail/riser", 6);
       }
     }
     for (p in selected.motor.boltPattern()) {
-      var id = 'motor-${hardware.length}';
-      var grip = selected.motor.variant.mountHoleDepth + (selected.motorWasher ? 0.8 : 0);
+      final id = 'motor-${hardware.length}';
+      final grip = selected.motor.variant.mountHoleDepth + (selected.motorWasher ? 0.8 : 0);
       bolt(id, "M4", 12, "base", F.alongY(p.x, 25 + p.y, -grip, 0, 0, -1), grip, 12, "motor/rbk");
       if (selected.motorWasher) {
         attach(id + "-washer",
@@ -166,9 +164,9 @@ class TwinRailScrewAxis extends MachineAssembly {
           F.alongY(p.x, 25 + p.y, -grip, 0, 0, 1));
       }
     }
-    var points = nut.boltPattern();
+    final points = nut.boltPattern();
     for (i in 0...points.length) {
-      var p = points[i];
+      final p = points[i];
       tappedBolt("nutBolt" + i, "M5", 20, "bracket", F.alongY(p.x, 25 + p.y, 0, 0, 0, -1), 10, 10, "nut/bracket", true);
     }
     for (x in [-30.0, 30]) {
@@ -222,7 +220,7 @@ class TwinRailScrewAxis extends MachineAssembly {
       depth:Float,
       pair:String,
       minimum:Float = 0):Void {
-    var part = SocketHeadCapScrew.metric(size, length);
+    final part = SocketHeadCapScrew.metric(size, length);
     attach(id, part, parent, seat);
     hardware.push({
       id: id,
@@ -245,9 +243,10 @@ class TwinRailScrewAxis extends MachineAssembly {
       depth:Float,
       pair:String,
       washer:Bool = false):Void {
-    var headSeat = seat, stack = grip;
+    var headSeat = seat;
+    var stack = grip;
     if (washer) {
-      var flat = FlatWasher.metric(size);
+      final flat = FlatWasher.metric(size);
       attach(id + "-washer", flat, parent, seat);
       stack += flat.thickness;
       headSeat = F.compose(seat, F.translation(0, flat.thickness, 0));
@@ -259,10 +258,11 @@ class TwinRailScrewAxis extends MachineAssembly {
    * only installation pairs which must clear are tested. This is not a load/preload qualification.
    */
   public function installationClearances():Array<AxisClearance> {
-    var state = new AssemblyState(definition()), cache = new PosedParts();
-    var entries:Map<String, MachineComponent> = [];
+    final state = AssemblyState(definition());
+    final cache = PosedParts();
+    final entries:Map<String, MachineComponent> = [];
     for (entry in components()) entries.set(entry.id, entry.component);
-    var pairs = [
+    final pairs = [
       ["rbk", "screw"],
       ["rbk", "coupling"],
       ["rbk", "base"],
@@ -299,16 +299,16 @@ class TwinRailScrewAxis extends MachineAssembly {
       if (h.interfacePair == "rbk/base") pairs.push(["rbk", h.id]);
       if (h.interfacePair == "bf12/base") pairs.push(["bf12", h.id]);
     }
-    var result:Array<AxisClearance> = [];
+    final result:Array<AxisClearance> = [];
     defer cache.close();
     for (travel in [0.0, layout.travel / 2, layout.travel]) {
       setTravel(state, travel);
-      var poses = solvedPoses(state);
+      final poses = solvedPoses(state);
       for (pair in pairs) {
-        var a = entries.get(pair[0]),
-          poseA = poses.get(pair[0]),
-          b = entries.get(pair[1]),
-          poseB = poses.get(pair[1]);
+        final a = entries.get(pair[0]);
+        final poseA = poses.get(pair[0]);
+        final b = entries.get(pair[1]);
+        final poseB = poses.get(pair[1]);
         if (a == null || poseA == null || b == null || poseB == null)
           throw 'Missing clearance entry for ${pair[0]}/${pair[1]}';
         result.push({

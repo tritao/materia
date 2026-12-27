@@ -10,35 +10,43 @@ class Quadrature {
   static var rule:Null<QuadratureRule>;
 
   static function gaussLegendre():QuadratureRule {
-    var known = rule;
+    final known = rule;
     if (known != null) return known;
-    var n = ORDER, xs:Array<Float> = [], ws:Array<Float> = [];
+    final n = ORDER;
+    final xs:Array<Float> = [];
+    final ws:Array<Float> = [];
     for (i in 0...n) {
-      var x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), dp = 1.0;
+      var x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5));
+      var dp = 1.0;
       for (_ in 0...100) {
-        var p0 = 1.0, p1 = x;
+        var p0 = 1.0;
+        var p1 = x;
         for (k in 2...n + 1) {
-          var p2 = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k;
+          final p2 = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k;
           p0 = p1;
           p1 = p2;
         }
         dp = n * (x * p1 - p0) / (x * x - 1);
-        var dx = p1 / dp;
+        final dx = p1 / dp;
         x -= dx;
         if (Math.abs(dx) < 1e-16) break;
       }
       xs.push(x);
       ws.push(2 / ((1 - x * x) * dp * dp));
     }
-    var built = new QuadratureRule(xs, ws);
+    final built = QuadratureRule(xs, ws);
     rule = built;
     return built;
   }
 
   /** Integral of f over [a, b] on one panel (exact for polynomials up to degree 31). */
   public static function panel(f:(Float) -> Float, a:Float, b:Float):Float {
-    var rule = gaussLegendre(), nodes = rule.nodes, weights = rule.weights;
-    var mid = (a + b) / 2, half = (b - a) / 2, sum = 0.0;
+    final rule = gaussLegendre();
+    final nodes = rule.nodes;
+    final weights = rule.weights;
+    final mid = (a + b) / 2;
+    final half = (b - a) / 2;
+    var sum = 0.0;
     for (i in 0...ORDER) sum += weights[i] * f(mid + half * nodes[i]);
     return sum * half;
   }
@@ -48,7 +56,7 @@ class Quadrature {
       maxPanel:Float):Float {
     if (b == a) return 0;
     if (b < a) return -integrate(f, b, a, breaks, maxPanel);
-    var cuts = [a];
+    final cuts = [a];
     for (x in breaks) {
       if (x > a && x < b) cuts.push(x);
     }
@@ -56,7 +64,9 @@ class Quadrature {
     cuts.push(b);
     var sum = 0.0;
     for (i in 0...cuts.length - 1) {
-      var lo = cuts[i], hi = cuts[i + 1], pieces = Math.max(1, Math.ceil((hi - lo) / maxPanel)).toInt();
+      final lo = cuts[i];
+      final hi = cuts[i + 1];
+      final pieces = Math.max(1, Math.ceil((hi - lo) / maxPanel)).toInt();
       for (k in 0...pieces) sum += panel(f, lo + (hi - lo) * k / pieces, lo + (hi - lo) * (k + 1) / pieces);
     }
     return sum;
@@ -65,11 +75,6 @@ class Quadrature {
 
 /** Gauss-Legendre nodes on [-1, 1] and their weights. */
 private class QuadratureRule {
-  public final nodes:ReadonlyArray<Float>;
-  public final weights:ReadonlyArray<Float>;
 
-  public function new(nodes:ReadonlyArray<Float>, weights:ReadonlyArray<Float>) {
-    this.nodes = nodes;
-    this.weights = weights;
-  }
+  public function new(public final nodes:ReadonlyArray<Float>, public final weights:ReadonlyArray<Float>) {}
 }

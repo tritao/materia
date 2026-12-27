@@ -52,12 +52,12 @@ struct BoardOfferSpec {
   public function valid():Bool return toSheetSpec().valid();
 
   public function toSheetSpec():SheetOrderSpec
-    return new SheetOrderSpec(productId, productName, offerName, supplierName, widthMm, lengthMm, packSheets,
+    return SheetOrderSpec(productId, productName, offerName, supplierName, widthMm, lengthMm, packSheets,
       packPriceExVat, vatPercent, freightExVat, minimumPacks);
 
   /** Standard 1200 × 2500 mm plasterboard sheet priced at €6.00 ex-VAT (€7.38 inc. 23% VAT). */
   public static function standardPlasterboard():BoardOfferSpec
-    return new BoardOfferSpec("board", "Plasterboard 12.5 mm", "Standard board 1200x2500", "Default", 1200, 2500, 1,
+    return BoardOfferSpec("board", "Plasterboard 12.5 mm", "Standard board 1200x2500", "Default", 1200, 2500, 1,
       6.0, 23.0, 0.0, 1);
 }
 
@@ -68,29 +68,19 @@ class WallLiningConfig {
   public final defaultBoard:Null<BoardOfferSpec>;
   public final materialBoards:Map<String, BoardOfferSpec>;
   public final materialProducts:Map<String, String>;
-  public final cutWastePercent:Float;
-  public final labourVatPercent:Float;
-  public final fallbackToAnyBoardOffer:Bool;
-  public final extraLossAllowancePercent:Float;
-  public final revision:String;
-  public final option:String;
 
   public function new(?rates:LayerLabourRates, ?materialRates:Map<String, LayerLabourRates>,
       ?defaultBoard:BoardOfferSpec, ?materialBoards:Map<String, BoardOfferSpec>,
-      ?materialProducts:Map<String, String>, cutWastePercent:Float = 10.0, labourVatPercent:Float = 23.0,
-      fallbackToAnyBoardOffer:Bool = true, extraLossAllowancePercent:Float = 0.0, revision:String = "",
-      option:String = "wall-linings") {
-    this.rates = rates ?? new LayerLabourRates();
-    this.materialRates = materialRates ?? new Map();
+      ?materialProducts:Map<String, String>, public final cutWastePercent:Float = 10.0,
+      public final labourVatPercent:Float = 23.0,
+      public final fallbackToAnyBoardOffer:Bool = true, public final extraLossAllowancePercent:Float = 0.0,
+      public final revision:String = "",
+      public final option:String = "wall-linings") {
+    this.rates = rates ?? LayerLabourRates();
+    this.materialRates = materialRates ?? Map();
     this.defaultBoard = defaultBoard;
-    this.materialBoards = materialBoards ?? new Map();
-    this.materialProducts = materialProducts ?? new Map();
-    this.cutWastePercent = cutWastePercent;
-    this.labourVatPercent = labourVatPercent;
-    this.fallbackToAnyBoardOffer = fallbackToAnyBoardOffer;
-    this.extraLossAllowancePercent = extraLossAllowancePercent;
-    this.revision = revision;
-    this.option = option;
+    this.materialBoards = materialBoards ?? Map();
+    this.materialProducts = materialProducts ?? Map();
   }
 
   public function ratesFor(material:String):LayerLabourRates {
@@ -213,11 +203,9 @@ private struct RawRoomLayer {
  * board offers, reconciled into `supplykit.SupplyAccounting.QuantityAccount`.
  */
 class WallLiningBudget {
-  public final buildingLabel:String;
   public final roomLayers:ReadonlyArray<RoomLayerBudget>;
   public final byMaterial:ReadonlyArray<MaterialLayerBudget>;
   public final byRoom:ReadonlyArray<RoomBudgetSummary>;
-  public final account:QuantityAccount;
   public final totalNetAreaM2:Float;
   public final totalOrderedAreaM2:Float;
   public final totalOrderedSheets:Int;
@@ -230,17 +218,22 @@ class WallLiningBudget {
   public final grandTotalExVat:Float;
   public final grandTotalIncVat:Float;
 
-  function new(buildingLabel:String, roomLayers:Array<RoomLayerBudget>, byMaterial:Array<MaterialLayerBudget>,
-      byRoom:Array<RoomBudgetSummary>, account:QuantityAccount) {
-    this.buildingLabel = buildingLabel;
+  function new(public final buildingLabel:String, roomLayers:Array<RoomLayerBudget>,
+      byMaterial:Array<MaterialLayerBudget>,
+      byRoom:Array<RoomBudgetSummary>, public final account:QuantityAccount) {
     this.roomLayers = roomLayers;
     this.byMaterial = byMaterial;
     this.byRoom = byRoom;
-    this.account = account;
 
-    var net = 0.0, ordered = 0.0, sheets = 0;
-    var matEx = 0.0, matVat = 0.0, matInc = 0.0;
-    var labEx = 0.0, labVat = 0.0, labInc = 0.0;
+    var net = 0.0;
+    var ordered = 0.0;
+    var sheets = 0;
+    var matEx = 0.0;
+    var matVat = 0.0;
+    var matInc = 0.0;
+    var labEx = 0.0;
+    var labVat = 0.0;
+    var labInc = 0.0;
     for (m in byMaterial) {
       net += m.netAreaM2;
       ordered += m.orderedAreaM2;
@@ -272,7 +265,7 @@ class WallLiningBudget {
    */
   public static function compute(plan:Plan, ?config:WallLiningConfig, ?catalog:SupplyCatalog,
       ?date:DateTime):Result<WallLiningBudget, String> {
-    final cfg = config ?? new WallLiningConfig();
+    final cfg = config ?? WallLiningConfig();
     if (!cfg.rates.valid()) return Err("WallLiningConfig labour rates must be finite and nonnegative");
     for (mat => r in cfg.materialRates) {
       if (!r.valid())
@@ -296,7 +289,7 @@ class WallLiningBudget {
 
     // 1. Collect all room wall-finish layers deterministically from Building.wallFinishes.
     final rawLayers:Array<RawRoomLayer> = [];
-    final roomInfo = new Map<String, {storeyId:String, storeyLabel:String, roomLabel:String}>();
+    final roomInfo = Map<String, {storeyId:String, storeyLabel:String, roomLabel:String}>();
     for (storey in building.storeys) {
       for (space in storey.spaces)
         roomInfo.set(space.id, {storeyId: storey.id, storeyLabel: storey.label, roomLabel: space.label});
@@ -323,7 +316,7 @@ class WallLiningBudget {
         ? (maxTop - minBottom) : 0.0;
       for (layer in finish.assembly.layers) {
         final mat = layer.material.trim() != "" ? layer.material.trim() : layer.id;
-        rawLayers.push(new RawRoomLayer(info.storeyId, info.storeyLabel, roomId, info.roomLabel,
+        rawLayers.push(RawRoomLayer(info.storeyId, info.storeyLabel, roomId, info.roomLabel,
           finish.assembly.id, finish.assembly.label, layer.id, mat, layer.thickness, netAreaM2, maxCoverHeightMm));
       }
     }
@@ -332,7 +325,7 @@ class WallLiningBudget {
       return Err('Building "${building.label}" has no wallFinishes to budget');
 
     // 2. Group layers by material so full-sheet ordering and freight are pooled across rooms.
-    final byMatRaw = new Map<String, Array<RawRoomLayer>>();
+    final byMatRaw = Map<String, Array<RawRoomLayer>>();
     final matNames:Array<String> = [];
     for (row in rawLayers) {
       final bucket = byMatRaw.get(row.material);
@@ -346,7 +339,7 @@ class WallLiningBudget {
 
     final roomLayerBudgets:Array<RoomLayerBudget> = [];
     final materialBudgets:Array<MaterialLayerBudget> = [];
-    final account = new QuantityAccount(cfg.revision, cfg.option);
+    final account = QuantityAccount(cfg.revision, cfg.option);
 
     for (mat in matNames) {
       final rows = byMatRaw.get(mat) ?? [];
@@ -391,7 +384,7 @@ class WallLiningBudget {
       final matLabVat = money(matLabEx * cfg.labourVatPercent / 100.0);
       final matLabTotal = money(matLabEx + matLabVat);
 
-      materialBudgets.push(new MaterialLayerBudget(mat, productId, productName, offerName, supplierName, supplied,
+      materialBudgets.push(MaterialLayerBudget(mat, productId, productName, offerName, supplierName, supplied,
         rows.length, round6(matNetM2), matMaxCoverMm, widthMm, lengthMm, matNeedsJoint, orderedSheets, orderedPacks,
         round6(orderedAreaM2), round6(matWasteM2), round2(matWastePct), matExVat, matVat, matTotal, matInstallLab,
         matTapeLab, matPaintLab, matLabEx, matLabVat, matLabTotal, money(matExVat + matLabEx),
@@ -417,7 +410,7 @@ class WallLiningBudget {
         final rLabVat = money(rLabEx * cfg.labourVatPercent / 100.0);
         final rLabTot = money(rLabEx + rLabVat);
 
-        roomLayerBudgets.push(new RoomLayerBudget(r.storeyId, r.storeyLabel, r.roomId, r.roomLabel, r.assemblyId,
+        roomLayerBudgets.push(RoomLayerBudget(r.storeyId, r.storeyLabel, r.roomId, r.roomLabel, r.assemblyId,
           r.assemblyLabel, r.layerId, r.material, r.thicknessMm, round6(r.netAreaM2), r.maxCoverHeightMm, widthMm,
           lengthMm, roomNeedsJoint, roomSheets, round6(roomOrderedM2), round6(roomWasteM2), round2(roomWastePct),
           productId, offerName, supplierName, supplied, rMatEx, rMatVat, rMatTot, rInst, rTape, rPaint, rLabEx,
@@ -434,40 +427,40 @@ class WallLiningBudget {
       final supplyLine = productId != "" ? productId : 'lining-$matKey';
 
       if (supplied) {
-        try account.add(new AccountedItem(orderedPath,
+        try account.add(AccountedItem(orderedPath,
           '$productName ($orderedSheets sheets, ${Numbers.fixed(matWastePct, 1)}% waste)',
-          new MeasuredQuantity(round6(orderedAreaM2), "m²", QuantityBasis.Ordered),
+          MeasuredQuantity(round6(orderedAreaM2), "m²", QuantityBasis.Ordered),
           SupplyStatus.Supplied(supplyLine)));
         for (r in rows) {
-          try account.add(new AccountedItem('lining/room/${r.roomId}/${r.layerId}',
+          try account.add(AccountedItem('lining/room/${r.roomId}/${r.layerId}',
             '${r.roomLabel} / ${r.material} (${Numbers.fixed(r.thicknessMm, 0)}mm)',
-            new MeasuredQuantity(round6(r.netAreaM2), "m²", QuantityBasis.Net),
+            MeasuredQuantity(round6(r.netAreaM2), "m²", QuantityBasis.Net),
             SupplyStatus.Included(supplyLine)));
         }
       } else {
         for (r in rows) {
-          try account.add(new AccountedItem('lining/room/${r.roomId}/${r.layerId}',
+          try account.add(AccountedItem('lining/room/${r.roomId}/${r.layerId}',
             '${r.roomLabel} / ${r.material} (${Numbers.fixed(r.thicknessMm, 0)}mm)',
-            new MeasuredQuantity(round6(r.netAreaM2), "m²", QuantityBasis.Net),
+            MeasuredQuantity(round6(r.netAreaM2), "m²", QuantityBasis.Net),
             SupplyStatus.Unresolved));
         }
       }
 
       if (cfg.extraLossAllowancePercent > 0 && supplied) {
         final lossArea = round6(matNetM2 * cfg.extraLossAllowancePercent / 100.0);
-        try account.add(new AccountedItem('lining/loss/$matKey', 'Extra waste allowance for $mat',
-          new MeasuredQuantity(lossArea, "m²", QuantityBasis.Net),
+        try account.add(AccountedItem('lining/loss/$matKey', 'Extra waste allowance for $mat',
+          MeasuredQuantity(lossArea, "m²", QuantityBasis.Net),
           SupplyStatus.Supplied('lining-loss-$matKey'), true, orderedPath));
       }
 
-      try account.add(new AccountedItem('lining/labour/$matKey/install', '$mat installation labour',
-        new MeasuredQuantity(round6(matNetM2), "m²", QuantityBasis.Net),
+      try account.add(AccountedItem('lining/labour/$matKey/install', '$mat installation labour',
+        MeasuredQuantity(round6(matNetM2), "m²", QuantityBasis.Net),
         rates.installPerM2 > 0 ? SupplyStatus.Supplied('labour-install-$matKey') : SupplyStatus.NotSupplied));
-      try account.add(new AccountedItem('lining/labour/$matKey/tape-joint', '$mat tape and jointing labour',
-        new MeasuredQuantity(round6(matNetM2), "m²", QuantityBasis.Net),
+      try account.add(AccountedItem('lining/labour/$matKey/tape-joint', '$mat tape and jointing labour',
+        MeasuredQuantity(round6(matNetM2), "m²", QuantityBasis.Net),
         rates.tapeAndJointPerM2 > 0 ? SupplyStatus.Supplied('labour-tape-$matKey') : SupplyStatus.NotSupplied));
-      try account.add(new AccountedItem('lining/labour/$matKey/paint', '$mat painting labour',
-        new MeasuredQuantity(round6(matNetM2), "m²", QuantityBasis.Net),
+      try account.add(AccountedItem('lining/labour/$matKey/paint', '$mat painting labour',
+        MeasuredQuantity(round6(matNetM2), "m²", QuantityBasis.Net),
         rates.paintPerM2 > 0 ? SupplyStatus.Supplied('labour-paint-$matKey') : SupplyStatus.NotSupplied));
     }
 
@@ -486,7 +479,11 @@ class WallLiningBudget {
       if (finish == null || finish.area <= 0) continue;
       final rows = roomLayerBudgets.filter(r -> r.roomId == roomId);
       if (rows.length == 0) continue;
-      var totalNet = 0.0, sheets = 0, matTot = 0.0, labTot = 0.0, tot = 0.0;
+      var totalNet = 0.0;
+      var sheets = 0;
+      var matTot = 0.0;
+      var labTot = 0.0;
+      var tot = 0.0;
       for (r in rows) {
         totalNet += r.netAreaM2;
         sheets += r.orderedSheets;
@@ -494,11 +491,11 @@ class WallLiningBudget {
         labTot += r.labourTotal;
         tot += r.totalIncVat;
       }
-      roomSummaries.push(new RoomBudgetSummary(rows[0].storeyId, roomId, rows[0].roomLabel, rows.length,
+      roomSummaries.push(RoomBudgetSummary(rows[0].storeyId, roomId, rows[0].roomLabel, rows.length,
         round6(finish.area / 1e6), round6(totalNet), sheets, money(matTot), money(labTot), money(tot)));
     }
 
-    return Ok(new WallLiningBudget(building.label, roomLayerBudgets, materialBudgets, roomSummaries, account));
+    return Ok(WallLiningBudget(building.label, roomLayerBudgets, materialBudgets, roomSummaries, account));
   }
 
   /** Renders a deterministic CSV breakdown by room layer, pooled material layer, and grand total. */
@@ -534,7 +531,7 @@ class WallLiningBudget {
 
   /** Renders a human-readable Markdown summary of rooms, materials, sheet counts, waste %, and labour. */
   public function summary():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append('# Wall-linings budget · ${SupplyPlan.cell(buildingLabel)}\n\n');
     out.append("## By material layer (pooled sheets)\n\n");
     out.append("| Material | Rooms | Net m² | Board | Sheets | Ordered m² | Waste % | Joint | Materials | Labour | Total |\n");

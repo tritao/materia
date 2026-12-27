@@ -34,7 +34,7 @@ class Involute implements ToothForm {
 
   /** Base circle radius of an involute gear. Other forms have no base circle and are rejected. */
   public static function baseRadius(spec:GearSpec):Float {
-    var involute = spec.form as? Involute;
+    final involute = spec.form as? Involute;
     if (involute == null) throw 'tooth form "${spec.form.name()}" has no base circle';
     return spec.pitchRadius() * Math.cos(involute.angle);
   }
@@ -43,5 +43,5 @@ class Involute implements ToothForm {
     if (spec.tipRadius() <= spec.pitchRadius() * Math.cos(angle)) throw "gear tooth tip must lie above the base circle";
   }
 
-  public function profile(spec:GearSpec):ToothProfile return new InvoluteProfile(spec, tipRelief);
+  public function profile(spec:GearSpec):ToothProfile return InvoluteProfile(spec, tipRelief);
 }

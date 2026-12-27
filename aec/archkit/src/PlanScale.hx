@@ -7,12 +7,12 @@ struct PlanScale {
 
   public static function fit(unitsPerMM:Float, limit:Float):PlanScale {
     final capacity = limit / unitsPerMM;
-    if (capacity <= 0 || !capacity.isFinite()) throw new Exception("Invalid drawing scale");
+    if (capacity <= 0 || !capacity.isFinite()) throw Exception("Invalid drawing scale");
     var step = 1.0;
     while (step * 10 <= capacity) step *= 10;
     while (step > capacity) step /= 10;
     final mm = step * (step * 5 <= capacity ? 5 : step * 2 <= capacity ? 2 : 1);
-    return new PlanScale(mm, mm * unitsPerMM);
+    return PlanScale(mm, mm * unitsPerMM);
   }
 
   public function label():String {

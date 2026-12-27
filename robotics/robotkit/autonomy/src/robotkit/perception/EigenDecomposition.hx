@@ -6,11 +6,6 @@ package robotkit.perception;
  * arrays in the same, otherwise unspecified, order.
  */
 class EigenDecomposition {
-  public final eigenvalues:Array<Float>;
-  public final eigenvectors:Array<Array<Float>>;
 
-  public function new(eigenvalues:Array<Float>, eigenvectors:Array<Array<Float>>) {
-    this.eigenvalues = eigenvalues;
-    this.eigenvectors = eigenvectors;
-  }
+  public function new(public final eigenvalues:Array<Float>, public final eigenvectors:Array<Array<Float>>) {}
 }

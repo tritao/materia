@@ -38,7 +38,7 @@ struct ElevationMarker {
       final x = dx == 0 ? west + (east - west) * fraction : dx > 0 ? west - gap : east + gap;
       final y = dy == 0 ? south + (north - south) * fraction : dy > 0 ? north + gap : south - gap;
       final manual = v.marker;
-      result.push(new ElevationMarker(v, code, manual?.x ?? x, manual?.y ?? y, dx, dy));
+      result.push(ElevationMarker(v, code, manual?.x ?? x, manual?.y ?? y, dx, dy));
     }
     return result;
   }
@@ -53,10 +53,12 @@ struct ElevationMarker {
   }
 
   public function draw(port:Viewport):Void {
-    final cx = port.px(x), cy = port.py(y), r = 1.95;
+    final cx = port.px(x);
+    final cy = port.py(y);
+    final r = 1.95;
     port.marks.push(Polygon(pointer(cx, cy, r), Sheet.accent, 0));
     port.addMark(Circle(cx, cy, r, Sheet.dark, 0.22),
-      new MarkStyle(styleName: "elevation-marker", fill: "#ffffff"));
+      MarkStyle(styleName: "elevation-marker", fill: "#ffffff"));
     port.label(cx, cy, code, 2.2, 3.6, Sheet.accent);
   }
 }

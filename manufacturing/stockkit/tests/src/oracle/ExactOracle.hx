@@ -25,9 +25,9 @@ import toolpathkit.tool.Tool;
 class ExactOracle {
   /** The tool as a solid with its tip at `tip`. */
   public static function toolSolid(profile:CutterProfile, tip:Vec3):Part {
-    var section = sectionFace(profile, new Vector(tip.x, tip.y, tip.z), Vector.X(), 0.0, true);
+    final section = sectionFace(profile, Vector(tip.x, tip.y, tip.z), Vector.X(), 0.0, true);
     defer section.close();
-    var result = section.revolve(new Axis(new Vector(tip.x, tip.y, tip.z), Vector.Z()));
+    final result = section.revolve(Axis(Vector(tip.x, tip.y, tip.z), Vector.Z()));
     return result;
   }
 
@@ -38,12 +38,15 @@ class ExactOracle {
    **/
   public static function sweptSolid(profile:CutterProfile, geometry:PathGeometry):Part {
     if (!profile.isRadiallyMonotonic()) throw "exact oracle needs a tool whose radius never shrinks upwards";
-    var section = 2 * profile.halfSectionArea(), tool = profile.volume();
+    final section = 2 * profile.halfSectionArea();
+    final tool = profile.volume();
     var expected = 0.0;
-    var solid = switch geometry {
+    final solid = switch geometry {
       case Line(start, end):
-        var dx = end.x - start.x, dy = end.y - start.y, dz = end.z - start.z;
-        var horizontal = Math.sqrt(dx * dx + dy * dy);
+        final dx = end.x - start.x;
+        final dy = end.y - start.y;
+        final dz = end.z - start.z;
+        final horizontal = Math.sqrt(dx * dx + dy * dy);
         if (horizontal <= 1e-12 && Math.abs(dz) <= 1e-12) {
           expected = tool;
           toolSolid(profile, start);
@@ -51,7 +54,7 @@ class ExactOracle {
           expected = section * horizontal + tool;
           horizontalLine(profile, start, end);
         } else if (horizontal <= 1e-12) {
-          var top = profile.topRadius();
+          final top = profile.topRadius();
           expected = tool + Math.PI * top * top * Math.abs(dz);
           verticalLine(profile, start.z < end.z ? start : end, Math.abs(dz));
         } else {
@@ -67,7 +70,7 @@ class ExactOracle {
       case Ruled(_, _):
         throw "Point-tool oracle cannot certify a wire slab";
     };
-    var actual = solid.volume();
+    final actual = solid.volume();
     if (Math.abs(actual - expected) > VOLUME_TOLERANCE * expected) {
       solid.close();
       throw 'exact oracle swept solid has volume $actual, expected $expected';
@@ -85,11 +88,11 @@ class ExactOracle {
     the move that caused it rather than skewing the final stock.
    **/
   public static function cut(stock:Part, moves:Array<CutMove>):Part {
-    var current = new Part(stock.shape.cloneShape());
+    var current = Part(stock.shape.cloneShape());
     var volume = current.volume();
     try {
       for (index in 0...moves.length) {
-        var sweep = switch moves[index].motion {
+        final sweep = switch moves[index].motion {
           case Path(geometry):
             sweptSolid(moves[index].tool.profile(), geometry);
           case Framed(_, _):
@@ -97,7 +100,7 @@ class ExactOracle {
           case Wire(_):
             throw "the mill oracle does not support wire sweeps";
         };
-        var sweepVolume = sweep.volume();
+        final sweepVolume = sweep.volume();
         var next:Part;
         try {
           next = current.subtract(sweep);
@@ -109,9 +112,9 @@ class ExactOracle {
         current.close();
         current = next;
         if (!current.valid()) throw 'exact oracle produced invalid stock at move $index';
-        var remaining = current.volume();
-        var removed = volume - remaining;
-        var slack = VOLUME_TOLERANCE * sweepVolume;
+        final remaining = current.volume();
+        final removed = volume - remaining;
+        final slack = VOLUME_TOLERANCE * sweepVolume;
         if (removed < -slack
           || removed > sweepVolume + slack) {
           throw 'exact oracle move $index removed $removed, outside 0..$sweepVolume';
@@ -127,12 +130,12 @@ class ExactOracle {
 
   /** Moves of one tool along plain geometry, for fixtures without a program. */
   public static function pathMoves(profile:CutterProfile, geometries:Array<PathGeometry>):Array<CutMove> {
-    var tool = Tool.shaped(1, 0.0, profile);
-    return [for (index in 0...geometries.length) new CutMove(tool,
+    final tool = Tool.shaped(1, 0.0, profile);
+    return [for (index in 0...geometries.length) CutMove(tool,
       Path(geometries[index]),
       Cut,
       index,
-      new Provenance(index + 1, 1, 0))];
+      Provenance(index + 1, 1, 0))];
   }
 
   /**
@@ -144,18 +147,18 @@ class ExactOracle {
     enter:Float,
     exit:Float
   }> {
-    var unit = direction.normalized();
-    var probe = Curve.line(origin, origin.add(unit.scale(length)));
+    final unit = direction.normalized();
+    final probe = Curve.line(origin, origin.add(unit.scale(length)));
     var inside:Null<Shape> = null;
     try {
       inside = probe.shape.common(part.shape);
-      var intervals:Array<{enter:Float, exit:Float}> = [];
+      final intervals:Array<{enter:Float, exit:Float}> = [];
       for (i in 0...inside.subshapeCount(CadKit.ShapeKind.Edge)) {
-        var edge = inside.subshape(CadKit.ShapeKind.Edge, i);
+        final edge = inside.subshape(CadKit.ShapeKind.Edge, i);
         var a = Math.POSITIVE_INFINITY, b = Math.NEGATIVE_INFINITY;
         for (j in 0...edge.subshapeCount(CadKit.ShapeKind.Vertex)) {
-          var vertex = edge.subshape(CadKit.ShapeKind.Vertex, j);
-          var t = Vector.fromNative(vertex.position()).subtract(origin).dot(unit);
+          final vertex = edge.subshape(CadKit.ShapeKind.Vertex, j);
+          final t = Vector.fromNative(vertex.position()).subtract(origin).dot(unit);
           vertex.close();
           a = Math.min(a, t);
           b = Math.max(b, t);
@@ -164,9 +167,9 @@ class ExactOracle {
         if (b > a) intervals.push({enter: a, exit: b});
       }
       intervals.sort((p, q) -> std.Comparison.compare(p.enter, q.enter));
-      var merged:Array<{enter:Float, exit:Float}> = [];
+      final merged:Array<{enter:Float, exit:Float}> = [];
       for (interval in intervals) {
-        var last = merged.length == 0 ? null : merged[merged.length - 1];
+        final last = merged.length == 0 ? null : merged[merged.length - 1];
         if (last != null && interval.enter <= last.exit + 1e-12)
           merged[merged.length - 1] = {enter: last.enter, exit: Math.max(last.exit, interval.exit)};
         else merged.push({enter: interval.enter, exit: interval.exit});
@@ -182,16 +185,16 @@ class ExactOracle {
   }
 
   static function horizontalLine(profile:CutterProfile, start:Vec3, end:Vec3):Part {
-    var a = new Vector(start.x, start.y, start.z);
-    var b = new Vector(end.x, end.y, end.z);
-    var along = b.subtract(a);
-    var side = new Vector(-along.y, along.x, 0).normalized();
-    var parts:Array<Part> = [];
+    final a = Vector(start.x, start.y, start.z);
+    final b = Vector(end.x, end.y, end.z);
+    final along = b.subtract(a);
+    final side = Vector(-along.y, along.x, 0).normalized();
+    final parts:Array<Part> = [];
     try {
       // Turning `side` by +90 degrees about +Z points backwards along the move.
       parts.push(halfTool(profile, a, side, true));
       parts.push(halfTool(profile, b, side, false));
-      var section = sectionFace(profile, a, side, 0.0, false);
+      final section = sectionFace(profile, a, side, 0.0, false);
       {
         defer section.close();
         parts.push(Part.fromOperation(section.shape.extrudeOperation(along.native())));
@@ -211,9 +214,9 @@ class ExactOracle {
     only tangentially, which it does not.
    **/
   static function halfTool(profile:CutterProfile, tip:Vector, side:Vector, counterClockwise:Bool):Part {
-    var section = sectionFace(profile, tip, side, 0.0, true);
+    final section = sectionFace(profile, tip, side, 0.0, true);
     defer section.close();
-    var result = section.revolve(new Axis(tip, counterClockwise ? Vector.Z() : Vector.Z().scale(-1)), Math.PI);
+    final result = section.revolve(Axis(tip, counterClockwise ? Vector.Z() : Vector.Z().scale(-1)), Math.PI);
     return result;
   }
 
@@ -223,10 +226,10 @@ class ExactOracle {
     continues to the highest position's top.
    **/
   static function verticalLine(profile:CutterProfile, lower:Vec3, rise:Float):Part {
-    var parts:Array<Part> = [];
+    final parts:Array<Part> = [];
     try {
       parts.push(toolSolid(profile, lower));
-      var top = lower.z + profile.height();
+      final top = lower.z + profile.height();
       parts.push(Part.cylinderSpan(profile.topRadius(), top, top + rise, lower.x, lower.y));
       return fuse(parts);
     } catch (error:Exception) {
@@ -255,26 +258,26 @@ class ExactOracle {
     // Each half-tool cap reaches asin(R / radius) past its end of the arc. If
     // the caps reach round into the swept body, the closed-form volume check no
     // longer holds, so such arcs are rejected rather than left unchecked.
-    var capAngle = Math.asin(Math.min(1.0, maxRadius / radius));
+    final capAngle = Math.asin(Math.min(1.0, maxRadius / radius));
     if (Math.abs(sweep) < 2 * Math.PI - 1e-12 && Math.abs(sweep)
       > 2 * Math.PI - 2 * capAngle) {
       throw "exact oracle cannot check an arc whose end caps overlap its own sweep";
     }
-    var c = new Vector(center.x, center.y, center.z);
-    var u = new Vector(Math.cos(startAngle), Math.sin(startAngle), 0);
-    var parts:Array<Part> = [];
+    final c = Vector(center.x, center.y, center.z);
+    final u = Vector(Math.cos(startAngle), Math.sin(startAngle), 0);
+    final parts:Array<Part> = [];
     try {
-      var section = sectionFace(profile, c, u, radius, false);
+      final section = sectionFace(profile, c, u, radius, false);
       {
         defer section.close();
-        var full = Math.abs(sweep) >= 2 * Math.PI - 1e-12;
-        parts.push(section.revolve(new Axis(c, sweep > 0 ? Vector.Z() : Vector.Z().scale(-1)),
+        final full = Math.abs(sweep) >= 2 * Math.PI - 1e-12;
+        parts.push(section.revolve(Axis(c, sweep > 0 ? Vector.Z() : Vector.Z().scale(-1)),
           full ? 2 * Math.PI : Math.abs(sweep)));
       }
       if (Math.abs(sweep) < 2 * Math.PI - 1e-12) {
         // Radial directions at the ends; the caps lie outside the swept angle.
-        var endAngle = startAngle + sweep;
-        var v = new Vector(Math.cos(endAngle), Math.sin(endAngle), 0);
+        final endAngle = startAngle + sweep;
+        final v = Vector(Math.cos(endAngle), Math.sin(endAngle), 0);
         parts.push(halfTool(profile, c.add(u.scale(radius)), u, sweep < 0));
         parts.push(halfTool(profile, c.add(v.scale(radius)), v, sweep > 0));
       }
@@ -292,7 +295,7 @@ class ExactOracle {
     what revolving the tool needs.
    **/
   static function sectionFace(profile:CutterProfile, origin:Vector, side:Vector, offset:Float, halfOnly:Bool):Sketch {
-    var up = Vector.Z();
+    final up = Vector.Z();
     function at(s:Float, z:Float):Vector return origin.add(side.scale(offset + s)).add(up.scale(z));
     var curves:Array<Curve> = [];
     function add(curve:Curve):Void curves.push(curve);
@@ -305,10 +308,12 @@ class ExactOracle {
               at(sign * r1, z1)));
           }
         case Arc(cr, cz, r0, z0, r1, z1, _):
-          var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
-          var mr = (r0 + r1) / 2 - cr, mz = (z0 + z1) / 2 - cz;
-          var m = Math.sqrt(mr * mr + mz * mz);
-          var midR = cr + radius * mr / m, midZ = cz + radius * mz / m;
+          final radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
+          final mr = (r0 + r1) / 2 - cr;
+          final mz = (z0 + z1) / 2 - cz;
+          final m = Math.sqrt(mr * mr + mz * mz);
+          final midR = cr + radius * mr / m;
+          final midZ = cz + radius * mz / m;
           add(reversed ? Curve.arc(at(sign * r1, z1), at(sign * midR, midZ),
             at(sign * r0, z0)) : Curve.arc(at(sign * r0, z0),
             at(sign * midR, midZ),
@@ -317,7 +322,8 @@ class ExactOracle {
     }
     try {
       for (segment in profile.segments) segmentCurve(segment, 1.0, false);
-      var height = profile.height(), top = profile.topRadius();
+      final height = profile.height();
+      final top = profile.topRadius();
       if (halfOnly) {
         add(Curve.line(at(top, height), at(0, height)));
         add(Curve.line(at(0, height), at(0, 0)));
@@ -326,11 +332,11 @@ class ExactOracle {
         var index = profile.segments.length;
         while (--index >= 0) segmentCurve(profile.segments[index], -1.0, true);
       }
-      var wire = Curve.wire(curves);
+      final wire = Curve.wire(curves);
       for (curve in curves) curve.close();
       curves = [];
       defer wire.close();
-      var face = Sketch.face(wire, [], new Plane(origin, side, side.cross(up).normalized()));
+      final face = Sketch.face(wire, [], Plane(origin, side, side.cross(up).normalized()));
       return face;
     } catch (error:Exception) {
       for (curve in curves) curve.close();
@@ -339,7 +345,7 @@ class ExactOracle {
   }
 
   static function fuse(parts:Array<Part>):Part {
-    var result = Part.fuseAll(parts);
+    final result = Part.fuseAll(parts);
     for (part in parts) part.close();
     if (!result.valid() || result.solidCount() != 1) {
       result.close();

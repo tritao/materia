@@ -42,8 +42,8 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
   final clock:() -> Float;
   final period:Float;
   final publish:Null<(ScrewdriverAcquisition) -> Void>;
-  final state = new Guarded(new ScrewdriverOwnerState());
-  final ended = new Semaphore();
+  final state = Guarded(ScrewdriverOwnerState());
+  final ended = Semaphore();
 
   public function new(device:PolledScrewdriverDevice,
       clock:() -> Float,
@@ -73,7 +73,7 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
 
   public function acquisition():Null<ScrewdriverAcquisition> {
     return state.with(s -> {
-      var value = s.source;
+      final value = s.source;
       value == null ? null : copyAcquisition(value);
     });
   }
@@ -126,7 +126,7 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
     try {
       while (true) {
         final done = state.with(s -> {
-          var now = clock();
+          final now = clock();
           if (!Math.isFinite(now) || now < 0 || now < previous) throw "Screwdriver owner clock moved backwards";
           previous = now;
           if (s.closing && until < 0) until = now + 2.0;
@@ -134,9 +134,9 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
             device.safe();
             s.stopPending = false;
           }
-          var output = device.outputs();
+          final output = device.outputs();
           while (s.requests.length > 0) {
-            var request = s.requests.shift();
+            final request = s.requests.shift();
             if (request != null) {
               switch request {
                 case Program(slot):
@@ -154,15 +154,15 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
           s.latest = device.feedback().reading();
           if (!ScrewdriverSensor.valid(ScrewdriverSensor.values(s.latest)))
             throw "Screwdriver owner received malformed feedback";
-          var detail = device.faultDetail();
+          final detail = device.faultDetail();
           if (detail != null) throw detail;
-          var acquired = device.acquisition();
+          final acquired = device.acquisition();
           if (acquired != null) {
             s.source = copyAcquisition(acquired);
             if (publish != null) publish(copyAcquisition(acquired));
           }
           s.available = s.armed && device.ready();
-          var stopped = device.safeAcknowledged();
+          final stopped = device.safeAcknowledged();
           if (s.closing && !stopped && now >= until) s.failure = "Screwdriver shutdown was not acknowledged";
           s.closing && (stopped || now >= until);
         });

@@ -26,10 +26,10 @@ class PartRecordings {
    * solid, the history and the hole table carry the same holes.
    */
   public static function document(component:MachineComponent, detail:ComponentDetail):Null<Document> {
-    var builder = recorder(component, detail, component.recordingDocumentId(detail));
+    final builder = recorder(component, detail, component.recordingDocumentId(detail));
     if (builder == null) return null;
     defer builder.close();
-    var document = builder.finish();
+    final document = builder.finish();
     try {
       checkParameters(component, document);
       return document;
@@ -40,7 +40,7 @@ class PartRecordings {
   }
 
   /** The id a recording is saved under to be hashed (`content`): the saved document takes its id from that hash. */
-  static final KEYED = new cadkit.parametric.DocumentId("document-recording");
+  static final KEYED = cadkit.parametric.DocumentId("document-recording");
 
   /**
    * What `component` records at `detail`, as the hash of the recording saved before it is evaluated, with the datums it
@@ -48,19 +48,20 @@ class PartRecordings {
    * read to make them, so the hash is what its solid, history and datums are cached under.
    */
   public static function content(component:MachineComponent, detail:ComponentDetail):Null<RecordedContent> {
-    var builder = recorder(component, detail, KEYED);
+    final builder = recorder(component, detail, KEYED);
     if (builder == null) return null;
     defer builder.close();
-    var key = builder.digest(), datums = datumFrames(component, builder);
+    final key = builder.digest();
+    final datums = datumFrames(component, builder);
     return {key: key, datums: datums};
   }
 
   /** The named datum frames `builder` declares, in the part's own frame: a datum's normal is the frame's +Z, its x direction +X. */
   static function datumFrames(component:MachineComponent,
       builder:DocumentBuilder):Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
-    var frames = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
+    final frames = Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
     for (datum in builder.datums()) {
-      var p = datum.plane;
+      final p = datum.plane;
       if (frames.exists(datum.name))
         throw 'Recorded part "${component.designation}" declares datum "${datum.name}" twice';
       frames.set(datum.name, BoltedFace.frameOf({x: p.origin.x, y: p.origin.y, z: p.origin.z}, {
@@ -77,25 +78,25 @@ class PartRecordings {
   static function recorder(component:MachineComponent, detail:ComponentDetail,
       id:cadkit.parametric.DocumentId):Null<DocumentBuilder> {
     machinekit.catalog.SupplierLibraries.installResolver();
-    var builder = new DocumentBuilder(id);
+    final builder = DocumentBuilder(id);
     try {
       // The recipe's inputs are the document's editable parameters, declared before the part draws.
       declareInputs(component, builder);
-      var body = component.record(builder, detail);
+      final body = component.record(builder, detail);
       if (body == null) {
         builder.close();
         return null;
       }
       // The envelope is the part's outer clearance volume: the joints' holes are not part of it.
-      var cuts:ReadonlyArray<cadkit.parametric.HoleSpec> = detail == ComponentDetail.Envelope
+      final cuts:ReadonlyArray<cadkit.parametric.HoleSpec> = detail == ComponentDetail.Envelope
         ? [] : component.machinedCuts();
       final recordedBody = body;
       var result = recordedBody;
       // A sheet part's holes are cut in its blank, so its flat pattern carries them.
-      var sheet = recordedBody as? cadkit.sheetmetal.SheetFeature;
+      final sheet = recordedBody as? cadkit.sheetmetal.SheetFeature;
       if (cuts.length > 0) {
         builder.group("Fasteners", () -> {
-          var target = sheet;
+          final target = sheet;
           result = builder.label(target != null ? builder.sheetHoles(target, cuts)
             : builder.holes(recordedBody, cuts), "Derived holes");
         });
@@ -117,14 +118,14 @@ class PartRecordings {
   /** A new solid of `document`'s result, which it closes. Its faces keep the recording's face numbering. */
   public static function solid(document:Document):Part {
     defer document.close();
-    var part = new Part(document.result().cloneShape());
+    final part = Part(document.result().cloneShape());
     return part;
   }
 
   /** `document` saved, as a scene history carries it; closes it. */
   public static function encoded(document:Document):String {
     defer document.close();
-    var text = DocumentCodec.encode(document);
+    final text = DocumentCodec.encode(document);
     return text;
   }
 
@@ -133,9 +134,10 @@ class PartRecordings {
    * recording of the part starts, so `record` finds its inputs declared.
    */
   public static function declareInputs(component:MachineComponent, builder:DocumentBuilder):Void {
-    var recipe = component.componentType();
+    final recipe = component.componentType();
     if (recipe == null) return;
-    var inputs = recipe.declaredInputs(), values = ComponentRecipeSupport.resolve(inputs, component.values());
+    final inputs = recipe.declaredInputs();
+    final values = ComponentRecipeSupport.resolve(inputs, component.values());
     for (parameter in inputs) {
       switch parameter.type {
         case Scalar | Length | Angle: builder.length(parameter.name, values.number(parameter.name));
@@ -155,9 +157,10 @@ class PartRecordings {
    * fixed. So an editor override of a recipe input and the dimension it changes are the same thing.
    */
   static function checkParameters(component:MachineComponent, document:Document):Void {
-    var recipe = component.componentType(), designation = component.designation;
-    var inputs = new Map<String, Float>();
-    var values = recipe == null ? null : resolved(component, recipe);
+    final recipe = component.componentType();
+    final designation = component.designation;
+    final inputs = Map<String, Float>();
+    final values = recipe == null ? null : resolved(component, recipe);
     if (recipe != null && values != null) {
       for (parameter in recipe.parameters()) {
         switch parameter.type {
@@ -170,7 +173,7 @@ class PartRecordings {
       }
     }
     for (name => value in inputs) {
-      var named:Null<cadkit.parametric.NamedParameter> = try document.parameter(name) catch (_:Exception) null;
+      final named:Null<cadkit.parametric.NamedParameter> = try document.parameter(name) catch (_:Exception) null;
       if (named == null)
         throw 'Recorded part "$designation": recipe input "$name" is not a named parameter of its document';
       if (named.role != ParameterRole.Editable)

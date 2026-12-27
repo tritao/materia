@@ -8,7 +8,7 @@ import std.json.Json;
 import std.test.Expect;
 
 function stack():ArchCommandHandler
-  return new ArchCommandHandler(Plan.load(Embed.text("../../examples/stack.hxon")).unwrap());
+  return ArchCommandHandler(Plan.load(Embed.text("../../examples/stack.hxon")).unwrap());
 
 function east(handler:ArchCommandHandler, id:String):Int
   return handler.listRooms(ListRoomsRequest()).unwrap().rooms.find(room -> room.id == id)?.bounds?.east ?? -1;
@@ -16,7 +16,7 @@ function east(handler:ArchCommandHandler, id:String):Int
 /** Calls a command as a JSON caller does: `ok` or `error` and the text. */
 function callJson(handler:ArchCommandHandler, name:String, args:String):String {
   final command = archCommands(handler).find(item -> item.name == name);
-  if (command == null) throw new Exception('No command $name');
+  if (command == null) throw Exception('No command $name');
   return switch command.invokeJson(Json.parse(args).unwrap()) {
     case Ok(value): 'ok ${Json.print(value)}';
     case Err(error): 'error ${error.describe()}';
@@ -59,7 +59,7 @@ function callJson(handler:ArchCommandHandler, name:String, args:String):String {
 }
 
 @:test function openAndInspectPlans():Void {
-  final handler = new ArchCommandHandler();
+  final handler = ArchCommandHandler();
   Expect.that(handler.inspectPlan().isErr());
   Expect.that(handler.validatePlan(ValidatePlanRequest()).isErr());
   final source = Embed.text("../../examples/rooms.hxon");

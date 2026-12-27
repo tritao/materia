@@ -4,15 +4,10 @@ import archkit.BuildingInput.DxfImportInput;
 import std.json.Json;
 
 class DxfLayer {
-  public final name:String;
-  public var role:String;
   public var points = 0;
   public var lines = 0;
 
-  public function new(name:String, role:String) {
-    this.name = name;
-    this.role = role;
-  }
+  public function new(public final name:String, public var role:String) {}
 }
 
 /** Model-space survey entities. Keep raw rows so a mapping change can
@@ -48,7 +43,7 @@ class DxfSurvey {
     final key = name.trim().toUpperCase();
     final known = names.get(key);
     if (known != null) return known;
-    final item = new DxfLayer(name, role);
+    final item = DxfLayer(name, role);
     names.set(key, item);
     layers.push(item);
     return item;
@@ -57,7 +52,9 @@ class DxfSurvey {
   public function parse(text:String, reuse:Bool):Result<Bool, String> {
     final list = text.trim().split("\n");
     if (list.length % 2 != 0) return Err("Expected ASCII DXF group pairs");
-    var section = "", kind = "", start = 0;
+    var section = "";
+    var kind = "";
+    var start = 0;
     var fields:Map<String, String> = [];
     var active:Null<DxfLayer> = null;
     var vertices:Array<Array<String>> = [];
@@ -69,7 +66,8 @@ class DxfSurvey {
       code
     ];
     for (i in 0...(list.length / 2).toInt()) {
-      final key = list[2 * i].trim(), value = list[2 * i + 1].trim();
+      final key = list[2 * i].trim();
+      final value = list[2 * i + 1].trim();
       if (key == "0") {
         if (active != null) {
           if (kind == "SEQEND") active = null;

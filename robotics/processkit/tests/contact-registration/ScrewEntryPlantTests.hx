@@ -30,8 +30,8 @@ class ScrewEntryPlantTests {
   static inline final CONTROL_SECONDS = 0.01;
   static inline final SUBSTEPS = 20;
   static inline final MAXIMUM_FORCE_N = 25.0;
-  static final axisU:Vec3 = new Vec3(0, 1, 0);
-  static final axisV:Vec3 = new Vec3(1, 0, 0);
+  static final axisU:Vec3 = Vec3(0, 1, 0);
+  static final axisV:Vec3 = Vec3(1, 0, 0);
   // u x v: the advance axis points down, into the work.
   static final axisN:Vec3 = axisU.cross(axisV);
 
@@ -106,7 +106,7 @@ class ScrewEntryPlantTests {
   static function rejections():Void {
     final limits = limitsFor();
     var rejected = false;
-    try new ScrewEntryController(limits,
+    try ScrewEntryController(limits,
       axisU, axisV, 0.04, limits.entryAdvance, admittance(limits, 4000.0)) catch (_:Exception) rejected = true;
     check(rejected, "a depth tolerance as large as the entry advance would accept a flat surface as a hole");
     println('Screw entry plant: $checks checks passed');
@@ -114,7 +114,7 @@ class ScrewEntryPlantTests {
 
   static function round(value:Float):Float return value.roundTo(2);
 
-  static function limitsFor():ScrewEntryLimits return new ScrewEntryLimits(5.0,
+  static function limitsFor():ScrewEntryLimits return ScrewEntryLimits(5.0,
     2.0,
     2,
     0.002,
@@ -133,7 +133,7 @@ class ScrewEntryPlantTests {
    */
   static function admittance(limits:ScrewEntryLimits, axialDamping:Float):CartesianAdmittance {
     final lateral = 4000.0;
-    return new CartesianAdmittance(new Wrench3(new Vec3(0, 0, -limits.contactForceN), Vec3.zero()),
+    return CartesianAdmittance(Wrench3(Vec3(0, 0, -limits.contactForceN), Vec3.zero()),
       [lateral * 0.02, lateral * 0.02, axialDamping * 0.02, 1, 1, 1],
       [lateral, lateral, axialDamping, 20, 20, 20],
       limits.maximumLinearSpeed,
@@ -147,25 +147,33 @@ class ScrewEntryPlantTests {
    */
   static function simulate(plates:Array<PlantPlate>, ?feedSpring:Float):PlantRun {
     final limits = limitsFor();
-    final controller = new ScrewEntryController(limits,
+    final controller = ScrewEntryController(limits,
       axisU,
       axisV,
       0.040,
       0.00002,
       admittance(limits, feedSpring == null ? 4000.0 : 400.0));
-    final servoStiffness = 2.0e5, contactStiffness = 2.0e5, tipMass = 0.5, friction = 0.3;
+    final servoStiffness = 2.0e5;
+    final contactStiffness = 2.0e5;
+    final tipMass = 0.5;
+    final friction = 0.3;
     final axialStiffness = feedSpring == null ? servoStiffness : (feedSpring:Float);
     final stiffness = [servoStiffness, servoStiffness, axialStiffness];
     final damping = [for (k in stiffness) 2.0 * Math.sqrt(k * tipMass)];
     // Hole-plane coordinates of the commanded (servo) point and the actual tip; the approach origin is zero.
-    final commanded = [0.0, 0.0, 0.0], tip = [0.0, 0.0, 0.0], velocity = [0.0, 0.0, 0.0];
+    final commanded = [0.0, 0.0, 0.0];
+    final tip = [0.0, 0.0, 0.0];
+    final velocity = [0.0, 0.0, 0.0];
     var command = [0.0, 0.0, 0.0];
-    var delayed = Wrench3.zero(), peak = 0.0, time = 0.0, peakAt = '';
+    var delayed = Wrench3.zero();
+    var peak = 0.0;
+    var time = 0.0;
+    var peakAt = '';
     while (!controller.finished() && time < 600) {
       final twist = controller.step(axisU.scale(tip[0]).add(axisV.scale(tip[1])).add(axisN.scale(tip[2])),
         delayed,
         CONTROL_SECONDS);
-      final linear = new Vec3(twist.linearX, twist.linearY, twist.linearZ);
+      final linear = Vec3(twist.linearX, twist.linearY, twist.linearZ);
       command = [linear.dot(axisU), linear.dot(axisV), linear.dot(axisN)];
       var force = [0.0, 0.0, 0.0];
       final h = CONTROL_SECONDS / SUBSTEPS;
@@ -186,7 +194,7 @@ class ScrewEntryPlantTests {
         }
       }
       // The sensor's sample is the wrench at the end of this period, read at the next step.
-      delayed = new Wrench3(axisU.scale(force[0]).add(axisV.scale(force[1])).add(axisN.scale(force[2])), Vec3.zero());
+      delayed = Wrench3(axisU.scale(force[0]).add(axisV.scale(force[1])).add(axisN.scale(force[2])), Vec3.zero());
       time += CONTROL_SECONDS;
     }
     return {
@@ -214,11 +222,14 @@ class ScrewEntryPlantTests {
       velocity:Array<Float>,
       stiffness:Float,
       friction:Float):Array<Float> {
-    final u = tip[0], v = tip[1], depth = tip[2];
+    final u = tip[0];
+    final v = tip[1];
+    final depth = tip[2];
     final force = [0.0, 0.0, 0.0];
     for (plate in plates) {
       if (depth <= plate.top) break;
-      var hole:Null<PlantHole> = null, radial = Math.POSITIVE_INFINITY;
+      var hole:Null<PlantHole> = null;
+      var radial = Math.POSITIVE_INFINITY;
       for (candidate in plate.holes) {
         final distance = Math.sqrt((u - candidate.u) * (u - candidate.u) + (v - candidate.v) * (v - candidate.v));
         if (distance < radial) {

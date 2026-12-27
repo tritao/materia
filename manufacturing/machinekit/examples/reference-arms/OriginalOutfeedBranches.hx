@@ -19,14 +19,15 @@ class OriginalOutfeedBranches {
   static function options(solver:ReferenceKinematics,
       q:Array<Float>,
       worlds:Array<robotkit.collision.CollisionClearance>):Array<Array<Float>> {
-    var wanted = solver.forward(q), out:Array<Array<Float>> = [];
-    for (candidate in solver.sampleCandidates(wanted, 16, new IkTolerance(1e-6, 1e-6, 400, 0.005))) {
+    final wanted = solver.forward(q);
+    final out:Array<Array<Float>> = [];
+    for (candidate in solver.sampleCandidates(wanted, 16, IkTolerance(1e-6, 1e-6, 400, 0.005))) {
       var bounded = true;
       for (v in candidate) {
         if (!Math.isFinite(v) || v < -Math.PI || v > Math.PI) bounded = false;
       }
       if (!bounded) continue;
-      var actual = solver.forward(candidate);
+      final actual = solver.forward(candidate);
       if (PoseMath.distance(actual,
         wanted) > 1e-6 || PoseMath.angle(actual, wanted) > 1e-6) {
         throw "Outfeed branch IK residual";
@@ -47,21 +48,23 @@ class OriginalOutfeedBranches {
       clearance:Array<Float>,
       approach:Array<Float>,
       worlds:Array<robotkit.collision.CollisionClearance>):OutfeedSelection {
-    var upper = options(solver, clearance, worlds), lower = options(solver, approach, worlds);
+    final upper = options(solver, clearance, worlds);
+    final lower = options(solver, approach, worlds);
     upper.sort((a,
       b) -> distance(start, a) < distance(start, b) ? -1 : distance(start, a) > distance(start, b) ? 1 : 0);
-    var checks = 0, failures:Array<JsonObject> = [];
+    var checks = 0;
+    final failures:Array<JsonObject> = [];
     for (a in upper) {
-      var near = lower.copy();
+      final near = lower.copy();
       near.sort((c, d) -> distance(a, c) < distance(a, d) ? -1 : distance(a, c) > distance(a, d) ? 1 : 0);
       for (b in near.slice(0, 2)) {
-        var descent = CellRegistration.curveReview(worlds, [a, b]);
+        final descent = CellRegistration.curveReview(worlds, [a, b]);
         checks++;
         if (!descent.clear) {
           failures.push(StudyReport.row(["leg" => "descent", "proof" => descent]));
           continue;
         }
-        var transfer = CellRegistration.curveReview(worlds, [start, a]);
+        final transfer = CellRegistration.curveReview(worlds, [start, a]);
         checks++;
         if (transfer.clear) {
           return {

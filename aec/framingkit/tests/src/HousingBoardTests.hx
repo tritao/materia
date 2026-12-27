@@ -5,7 +5,7 @@ import framingkit.authoring.FramingPipeline;
 import std.test.Expect;
 
 @:test function boardGapsAndLengthsConstrainPurchase():Void {
-  final blanks = [new WallBoardBlank("a", 1200, 1200, 1440000), new WallBoardBlank("b", 1200, 1200, 1440000)];
+  final blanks = [WallBoardBlank("a", 1200, 1200, 1440000), WallBoardBlank("b", 1200, 1200, 1440000)];
   Expect.that(WallBoardLayout.pack(blanks, 1199, 3000, 0).isErr());
   Expect.that(WallBoardLayout.pack(blanks, 1200, 3000, -1).isErr());
   Expect.equal(WallBoardLayout.pack(blanks, 1200, 2400, 3).unwrap().used.length, 2);
@@ -29,8 +29,10 @@ import std.test.Expect;
     marks.set(mark, true);
     final batch = f[0] + f[1];
     areas.set(batch, (areas.get(batch) ?? 0) + Float.parse(f[13]).unwrapOr(Math.NaN));
-    final x = Float.parse(f[9]).unwrapOr(Math.NaN), y = Float.parse(f[10]).unwrapOr(Math.NaN);
-    final w = Float.parse(f[11]).unwrapOr(Math.NaN), h = Float.parse(f[12]).unwrapOr(Math.NaN);
+    final x = Float.parse(f[9]).unwrapOr(Math.NaN);
+    final y = Float.parse(f[10]).unwrapOr(Math.NaN);
+    final w = Float.parse(f[11]).unwrapOr(Math.NaN);
+    final h = Float.parse(f[12]).unwrapOr(Math.NaN);
     Expect.that(x >= 0 && y >= 0 && x + w <= 1200.000001 && y + h <= Float.parse(f[7]).unwrapOr(Math.NaN) + 1e-6);
     final cuts = sheets.get(key) ?? [];
     for (c in cuts) {
@@ -51,8 +53,8 @@ import std.test.Expect;
 @:test function tallWallsStackCleanlyAbove3000mmAndConserveArea():Void {
   // Single 3300 mm tall strip and 6000 mm tall strip stack vertically into courses <= sheet length.
   final tall = [
-    new WallBoardBlank("tall-3300", 140.5, 3300, 140.5 * 3300),
-    new WallBoardBlank("tall-6000", 1200, 6000, 1200 * 6000)
+    WallBoardBlank("tall-3300", 140.5, 3300, 140.5 * 3300),
+    WallBoardBlank("tall-6000", 1200, 6000, 1200 * 6000)
   ];
   final packed = WallBoardLayout.pack(tall, 1200, 3000, 3).unwrap();
   Expect.equal(packed.cuts.length, 4);
@@ -92,8 +94,10 @@ import std.test.Expect;
     if (f[8].startsWith("10/")) hasGround = true;
     if (f[8].startsWith("20/")) hasUpper = true;
     if (f[8].contains("#")) hasStacked = true;
-    final x = Float.parse(f[9]).unwrapOr(Math.NaN), y = Float.parse(f[10]).unwrapOr(Math.NaN);
-    final w = Float.parse(f[11]).unwrapOr(Math.NaN), h = Float.parse(f[12]).unwrapOr(Math.NaN);
+    final x = Float.parse(f[9]).unwrapOr(Math.NaN);
+    final y = Float.parse(f[10]).unwrapOr(Math.NaN);
+    final w = Float.parse(f[11]).unwrapOr(Math.NaN);
+    final h = Float.parse(f[12]).unwrapOr(Math.NaN);
     final stockLen = Float.parse(f[7]).unwrapOr(Math.NaN);
     Expect.that(x >= 0 && y >= 0 && x + w <= 1200.000001 && y + h <= stockLen + 1e-6);
     final cuts = sheets.get(key) ?? [];

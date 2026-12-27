@@ -18,7 +18,7 @@ import std.Int64;
   }
 
   public static function fromWorld(value:PathClockPolicy):PathClockPolicyMsg {
-    var msg = new PathClockPolicyMsg {
+    final msg = PathClockPolicyMsg {
       widthPeriods = value.widthPeriods,
       primaryDurationNs = value.primaryDurationNs,
       derivativeMargin = value.derivativeMargin,
@@ -27,7 +27,7 @@ import std.Int64;
     return msg;
   }
 
-  public function toWorld():PathClockPolicy return new PathClockPolicy(widthPeriods,
+  public function toWorld():PathClockPolicy return PathClockPolicy(widthPeriods,
     primaryDurationNs,
     derivativeMargin,
     restartFromHeld);

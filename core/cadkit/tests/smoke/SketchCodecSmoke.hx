@@ -19,7 +19,7 @@ import cadkit.sketch.SolverSettings;
  */
 class SketchCodecSmoke {
   public static function run():Void {
-    var failures:Array<String> = [];
+    final failures:Array<String> = [];
     for (fixture in fixtures())
       check(fixture.name, fixture.build(), failures);
     if (failures.length > 0)
@@ -27,13 +27,13 @@ class SketchCodecSmoke {
   }
 
   static function check(name:String, original:ConstrainedSketch, failures:Array<String>):Void {
-    var before = dump(original);
-    var document = new Document();
-    document.add(new ConstrainedSketchFeature(original));
-    var text = DocumentCodec.encode(document);
-    var reloaded = DocumentCodec.decode(text, false, false);
-    var feature = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
-    var after = dump(feature.sketch());
+    final before = dump(original);
+    final document = Document();
+    document.add(ConstrainedSketchFeature(original));
+    final text = DocumentCodec.encode(document);
+    final reloaded = DocumentCodec.decode(text, false, false);
+    final feature = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
+    final after = dump(feature.sketch());
     if (before != after)
       failures.push('$name: changed in the round trip\n  before: $before\n  after:  $after');
     if (DocumentCodec.encode(reloaded) != text)
@@ -46,24 +46,24 @@ class SketchCodecSmoke {
     return [{name: "every-kind", build: () -> everyKind(false)},
       {name: "inches-on-offset-plane", build: () -> everyKind(true)},
       {name: "pattern", build: () -> {
-        var seed = new ConstrainedSketch();
-        seed.addPoint(new SketchPoint("o", 0, 0)).addEntity(SketchEntity.circle("hole", "o", 1));
-        var editor = new cadkit.sketch.edit.SketchEditor(seed);
+        final seed = ConstrainedSketch();
+        seed.addPoint(SketchPoint("o", 0, 0)).addEntity(SketchEntity.circle("hole", "o", 1));
+        final editor = cadkit.sketch.edit.SketchEditor(seed);
         editor.selection.addEntity("hole");
         if (!cadkit.sketch.edit.SketchArrays.linear(editor, 4, 0, 3).ok) throw "create pattern";
         return editor.sketch();
       }
     },
-      {name: "empty", build: () -> new ConstrainedSketch()},
+      {name: "empty", build: () -> ConstrainedSketch()},
       {name: "unsolvable", build: unsolvable},
       ];
   }
 
   /** One of each entity kind (with and without construction) and one constraint of every kind. */
   static function everyKind(inches:Bool):ConstrainedSketch {
-    var sketch = inches ? new ConstrainedSketch(Plane.XZ().offset(2.5), "in",
-      new SolverSettings(1e-9, 1e-7, 55, 5e-3)) : new ConstrainedSketch();
-    var scale = inches ? 0.1 : 1.0;
+    final sketch = inches ? ConstrainedSketch(Plane.XZ().offset(2.5), "in",
+      SolverSettings(1e-9, 1e-7, 55, 5e-3)) : ConstrainedSketch();
+    final scale = inches ? 0.1 : 1.0;
     for (id => xy in [
       "a" => [0.0, 0.0],
       "b" => [10.0, 0.5],
@@ -73,7 +73,7 @@ class SketchCodecSmoke {
       "p" => [7.5, 3.5],
       "q" => [2.0, 1.0]
     ]) {
-      sketch.addPoint(new SketchPoint(id, xy[0] * scale, xy[1] * scale));
+      sketch.addPoint(SketchPoint(id, xy[0] * scale, xy[1] * scale));
     }
     sketch.addEntity(SketchEntity.line("ab", "a", "b")).addEntity(SketchEntity.line("bc", "b",
       "c")).addEntity(SketchEntity.line("cd", "c", "d"))
@@ -100,8 +100,8 @@ class SketchCodecSmoke {
 
   /** Contradicting dimensions: saved and loaded as written, never repaired. */
   static function unsolvable():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 10, 0));
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("a", 0, 0)).addPoint(SketchPoint("b", 10, 0));
     sketch.addConstraint(SketchConstraint.fixed("fa", "a")).addConstraint(SketchConstraint.fixed("fb", "b"))
       .addConstraint(SketchConstraint.distance("short", "a", "b", 3));
     return sketch;
@@ -109,10 +109,10 @@ class SketchCodecSmoke {
 
   /** Every authored field, in a fixed order. */
   static function dump(sketch:ConstrainedSketch):String {
-    var lines:Array<String> = [];
-    var plane = sketch.plane;
+    final lines:Array<String> = [];
+    final plane = sketch.plane;
     lines.push('plane ${v(plane.origin)} x=${v(plane.xDirection)} n=${v(plane.normal)} units=${sketch.units}');
-    var s = sketch.settings;
+    final s = sketch.settings;
     lines.push('settings ${s.tolerance} ${s.rankTolerance} ${s.maxIterations} ${s.initialDamping}');
     for (p in sketch.points())
       lines.push('point ${p.id} ${p.x} ${p.y}');

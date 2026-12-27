@@ -31,11 +31,11 @@ class RouteAround {
   /** The route (floor points, each [x, y]) with every leg bent round the footprints in its way. */
   public static function route(points:Array<Array<Float>>,
       boxes:Array<HumanTargetBox>, padding:Float):Array<Array<Float>> {
-    var obstacles = blocking(boxes);
+    final obstacles = blocking(boxes);
     if (obstacles.length == 0 || points.length < 2) return points;
-    var result = [points[0]];
+    final result = [points[0]];
     for (index in 1...points.length) {
-      var leg = leg(result[result.length - 1], points[index], obstacles, padding);
+      final leg = leg(result[result.length - 1], points[index], obstacles, padding);
       for (step in 1...leg.length) result.push(leg[step]);
     }
     return result;
@@ -48,21 +48,23 @@ class RouteAround {
    */
   public static function stepBack(from:Array<Float>,
       next:Array<Float>, obstacles:Array<HumanTargetBox>, padding:Float):Null<Array<Float>> {
-    var best:Null<Array<Float>> = null, deepest = 0.0;
+    var best:Null<Array<Float>> = null;
+    var deepest = 0.0;
     for (box in obstacles) {
-      var near = outside(from[0], from[1], box);
+      final near = outside(from[0], from[1], box);
       if (near <= 0.0 || near >= padding - 0.01) continue;
       // The nearest point of the footprint, found from the gradient of the distance.
       var gx = (outside(from[0] + 1e-3, from[1], box) - outside(from[0] - 1e-3, from[1], box)) / 2e-3;
       var gy = (outside(from[0], from[1] + 1e-3, box) - outside(from[0], from[1] - 1e-3, box)) / 2e-3;
-      var length = Math.sqrt(gx * gx + gy * gy);
+      final length = Math.sqrt(gx * gx + gy * gy);
       if (length < 1e-6) continue;
       gx /= length;
       gy /= length;
-      var dx = next[0] - from[0], dy = next[1] - from[1];
-      var run = Math.sqrt(dx * dx + dy * dy);
+      final dx = next[0] - from[0];
+      final dy = next[1] - from[1];
+      final run = Math.sqrt(dx * dx + dy * dy);
       if (run > 1e-6 && (dx * gx + dy * gy) / run >= 0.5) continue;
-      var step = padding - near + 0.02;
+      final step = padding - near + 0.02;
       if (step > deepest) {
         deepest = step;
         best = [from[0] + gx * step, from[1] + gy * step];
@@ -73,9 +75,12 @@ class RouteAround {
 
   /** Signed distance from a floor point to a box's footprint: negative inside. */
   public static function outside(x:Float, y:Float, box:HumanTargetBox):Float {
-    var c = Math.cos(box.yaw), s = Math.sin(box.yaw);
-    var dx = x - box.center[0], dy = y - box.center[1];
-    var lx = Math.abs(c * dx + s * dy) - box.halfExtents[0], ly = Math.abs(-s * dx + c * dy) - box.halfExtents[1];
+    final c = Math.cos(box.yaw);
+    final s = Math.sin(box.yaw);
+    final dx = x - box.center[0];
+    final dy = y - box.center[1];
+    final lx = Math.abs(c * dx + s * dy) - box.halfExtents[0];
+    final ly = Math.abs(-s * dx + c * dy) - box.halfExtents[1];
     if (lx <= 0.0 && ly <= 0.0) return Math.max(lx, ly);
     return Math.sqrt(Math.max(lx, 0.0) * Math.max(lx, 0.0) + Math.max(ly, 0.0) * Math.max(ly, 0.0));
   }
@@ -83,20 +88,22 @@ class RouteAround {
   static function leg(from:Array<Float>,
       to:Array<Float>, obstacles:Array<HumanTargetBox>, padding:Float):Array<Array<Float>> {
     // Each footprint grown by the padding, or by less where an end stands closer than that; one an end stands inside is left out.
-    var grown:Array<{box:HumanTargetBox, hx:Float, hy:Float}> = [];
+    final grown:Array<{box:HumanTargetBox, hx:Float, hy:Float}> = [];
     for (box in obstacles) {
-      var near = Math.min(outside(from[0], from[1], box), outside(to[0], to[1], box));
+      final near = Math.min(outside(from[0], from[1], box), outside(to[0], to[1], box));
       if (near <= 0.0) continue;
-      var pad = Math.max(0.0, Math.min(padding, near - 0.005));
+      final pad = Math.max(0.0, Math.min(padding, near - 0.005));
       grown.push({box: box, hx: box.halfExtents[0] + pad, hy: box.halfExtents[1] + pad});
     }
     if (grown.length == 0 || clear(from, to, grown)) return [from, to];
-    var nodes:Array<Array<Float>> = [from, to];
+    final nodes:Array<Array<Float>> = [from, to];
     for (g in grown) {
-      var c = Math.cos(g.box.yaw), s = Math.sin(g.box.yaw);
+      final c = Math.cos(g.box.yaw);
+      final s = Math.sin(g.box.yaw);
       for (corner in [[1.0, 1.0], [1.0, -1.0], [-1.0, -1.0], [-1.0, 1.0]]) {
-        var lx = corner[0] * (g.hx + CLEAR), ly = corner[1] * (g.hy + CLEAR);
-        var point = [g.box.center[0] + c * lx - s * ly, g.box.center[1] + s * lx + c * ly];
+        final lx = corner[0] * (g.hx + CLEAR);
+        final ly = corner[1] * (g.hy + CLEAR);
+        final point = [g.box.center[0] + c * lx - s * ly, g.box.center[1] + s * lx + c * ly];
         var inside = false;
         for (other in grown) {
           if (within(point, other, 0.0)) {
@@ -108,10 +115,10 @@ class RouteAround {
       }
     }
     // Dijkstra over the visibility graph; the graph is a few dozen nodes.
-    var count = nodes.length,
-      best = [for (_ in 0...count) Math.POSITIVE_INFINITY],
-      came = [for (_ in 0...count) -1];
-    var done = [for (_ in 0...count) false];
+    final count = nodes.length;
+    final best = [for (_ in 0...count) Math.POSITIVE_INFINITY];
+    final came = [for (_ in 0...count) -1];
+    final done = [for (_ in 0...count) false];
     best[0] = 0.0;
     for (_ in 0...count) {
       var at = -1;
@@ -123,7 +130,7 @@ class RouteAround {
       if (at == 1) break;
       for (n in 0...count) {
         if (done[n] || !clear(nodes[at], nodes[n], grown)) continue;
-        var length = best[at] + Math.sqrt(Math.pow(nodes[n][0] - nodes[at][0],
+        final length = best[at] + Math.sqrt(Math.pow(nodes[n][0] - nodes[at][0],
           2) + Math.pow(nodes[n][1] - nodes[at][1], 2));
         if (length < best[n]) {
           best[n] = length;
@@ -132,7 +139,7 @@ class RouteAround {
       }
     }
     if (came[1] < 0) return [from, to];
-    var path = [nodes[1]];
+    final path = [nodes[1]];
     var at = came[1];
     while (at > 0) {
       path.unshift(nodes[at]);
@@ -143,8 +150,8 @@ class RouteAround {
   }
 
   static function within(point:Array<Float>, g:{box:HumanTargetBox, hx:Float, hy:Float}, margin:Float):Bool {
-    var c = Math.cos(g.box.yaw), s = Math.sin(g.box.yaw);
-    var dx = point[0] - g.box.center[0], dy = point[1] - g.box.center[1];
+    final c = Math.cos(g.box.yaw), s = Math.sin(g.box.yaw);
+    final dx = point[0] - g.box.center[0], dy = point[1] - g.box.center[1];
     return Math.abs(c * dx + s * dy) < g.hx - margin && Math.abs(-s * dx + c * dy) < g.hy - margin;
   }
 
@@ -152,17 +159,17 @@ class RouteAround {
   static function clear(a:Array<Float>,
       b:Array<Float>, grown:Array<{box:HumanTargetBox, hx:Float, hy:Float}>):Bool {
     for (g in grown) {
-      var c = Math.cos(g.box.yaw), s = Math.sin(g.box.yaw);
-      var ax = a[0] - g.box.center[0],
+      final c = Math.cos(g.box.yaw), s = Math.sin(g.box.yaw);
+      final ax = a[0] - g.box.center[0],
         ay = a[1] - g.box.center[1],
         bx = b[0] - g.box.center[0],
         by = b[1] - g.box.center[1];
       // Into the footprint's frame, then clip the segment to the (slightly shrunk) rectangle.
-      var p = [c * ax + s * ay, -s * ax + c * ay], q = [c * bx + s * by, -s * bx + c * by];
+      final p = [c * ax + s * ay, -s * ax + c * ay], q = [c * bx + s * by, -s * bx + c * by];
       var low = 0.0, high = 1.0, hit = true;
-      var limits = [g.hx - GRAZE, g.hy - GRAZE];
+      final limits = [g.hx - GRAZE, g.hy - GRAZE];
       for (axis in 0...2) {
-        var delta = q[axis] - p[axis];
+        final delta = q[axis] - p[axis];
         if (Math.abs(delta) < 1e-12) {
           if (Math.abs(p[axis]) >= limits[axis]) {
             hit = false;
@@ -172,7 +179,7 @@ class RouteAround {
         }
         var t0 = (-limits[axis] - p[axis]) / delta, t1 = (limits[axis] - p[axis]) / delta;
         if (t0 > t1) {
-          var swap = t0;
+          final swap = t0;
           t0 = t1;
           t1 = swap;
         }

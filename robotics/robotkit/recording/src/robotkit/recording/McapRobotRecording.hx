@@ -22,19 +22,18 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
   /** Null when file-only recording was requested. */
   public final memory:Null<RobotRecording>;
   final staging:RobotRecording;
-  final retainInMemory:Bool;
   final owner:Ownedrk_recording_writer_handle;
   public final channels:RecordingChannels;
-  final channelIds:Map<String, Int> = new Map<String, Int>();
+  final channelIds:Map<String, Int> = Map<String, Int>();
   var closed:Bool = false;
 
   public function new(path:String,
       queueCapacityBytes:Int = 16 * 1024 * 1024,
-      retainInMemory:Bool = true,
+      final retainInMemory:Bool = true,
       compression:String = "lz4",
       ?channels:RecordingChannels) {
     if (queueCapacityBytes <= 0) throw "Recording queue byte capacity must be positive";
-    var compressionValue = switch compression {
+    final compressionValue = switch compression {
       case "none":
         RobotKitRuntimeConstants.RK_RECORDING_COMPRESSION_NONE;
       case "lz4":
@@ -42,12 +41,11 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
       case _:
         throw "Recording compression must be none or lz4";
     };
-    var result = RobotKitRuntime.rk_recording_writer_create(path, Int64.ofInt(queueCapacityBytes), compressionValue);
+    final result = RobotKitRuntime.rk_recording_writer_create(path, Int64.ofInt(queueCapacityBytes), compressionValue);
     check(result.status, "open recording");
     owner = result.out_writer;
-    this.channels = channels ?? new RecordingChannels();
-    this.retainInMemory = retainInMemory;
-    staging = new RobotRecording();
+    this.channels = channels ?? RecordingChannels();
+    staging = RobotRecording();
     memory = retainInMemory ? staging : null;
     try {
       for (channel in this.channels.channels()) registerChannel(channel);
@@ -99,16 +97,16 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
   public function attach(world:RobotWorld):RobotWorldSubscription return world.subscribe(recordEvent);
 
   public function status():McapRecordingStatus {
-    var value = new rk_recording_writer_status();
+    final value = new rk_recording_writer_status();
     value.set_struct_size(rk_recording_writer_status.byteSize());
     check(RobotKitRuntime.rk_recording_writer_get_status(owner.borrow(), value), "read recording status");
-    var error = new StringBuilder();
+    final error = StringBuilder();
     for (index in 0...256) {
-      var code = value.get_error(index);
+      final code = value.get_error(index);
       if (code == 0) break;
       error.appendChar(code);
     }
-    return new McapRecordingStatus(value.get_state(),
+    return McapRecordingStatus(value.get_state(),
       value.get_accepted(),
       value.get_written(),
       value.get_dropped(),
@@ -120,8 +118,8 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
   /** Drains the queue and writes the MCAP footer. Failure is always surfaced. */
   public function close():Void {
     if (closed) return;
-    var result = RobotKitRuntime.rk_recording_writer_finish(owner.borrow());
-    var finalStatus = status();
+    final result = RobotKitRuntime.rk_recording_writer_finish(owner.borrow());
+    final finalStatus = status();
     owner.close();
     closed = true;
     if (result != RobotKitRuntimeConstants.RK_OK || Int64.compare(finalStatus.dropped,
@@ -137,9 +135,9 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
 
   function flushLast():Void {
     if (closed) throw "Recording is closed";
-    var entry = staging.entries[staging.entries.length - 1];
-    var name = RecordingChannels.nameOf(entry.event);
-    var channel = channels.get(name);
+    final entry = staging.entries[staging.entries.length - 1];
+    final name = RecordingChannels.nameOf(entry.event);
+    final channel = channels.get(name);
     if (channel == null) throw 'Unregistered recording channel $name';
     var channelId = channelIds.get(name);
     if (channelId == null) {
@@ -147,7 +145,7 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
       channelId = channelIds.get(name);
     }
     if (channelId == null) throw 'Recording channel $name has no native ID';
-    var bytes = channel.encode(entry);
+    final bytes = channel.encode(entry);
     check(RobotKitRuntime.rk_recording_writer_enqueue(owner.borrow(),
       channelId,
       entry.ordinal,
@@ -157,7 +155,7 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
     if (!retainInMemory) clearStaging();
   }
   function registerChannel(channel:RegisteredChannel):Void {
-    var result = RobotKitRuntime.rk_recording_writer_register_channel(owner.borrow(),
+    final result = RobotKitRuntime.rk_recording_writer_register_channel(owner.borrow(),
       "robotkit/" + channel.name,
       channel.wireClass,
       "robotkit-wire",

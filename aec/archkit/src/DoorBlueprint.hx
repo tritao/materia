@@ -51,20 +51,20 @@ class DoorBlueprint {
   public static function descriptor():ComponentDescriptor {
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<DoorBlueprintParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid DoorBlueprintParams: $error');
+      case Err(error): throw Exception('Invalid DoorBlueprintParams: $error');
     };
     final hostInputs = [
-      new HostInputSpec("wallDepth", "quantity:length", true, "Total thickness of the hosting wall"),
-      new HostInputSpec("wallOpeningWidth", "quantity:length", false, "Available clear width in the hosting wall"),
-      new HostInputSpec("wallOpeningHeight", "quantity:length", false, "Available clear height in the hosting wall"),
-      new HostInputSpec("wallFace", "String", false, "Exterior wall orientation or face context")
+      HostInputSpec("wallDepth", "quantity:length", true, "Total thickness of the hosting wall"),
+      HostInputSpec("wallOpeningWidth", "quantity:length", false, "Available clear width in the hosting wall"),
+      HostInputSpec("wallOpeningHeight", "quantity:length", false, "Available clear height in the hosting wall"),
+      HostInputSpec("wallFace", "String", false, "Exterior wall orientation or face context")
     ];
-    return new ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, hostInputs, build, describe);
+    return ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, hostInputs, build, describe);
   }
 
   public static function host(wallDepth:Float, ?wallOpeningWidth:Float, ?wallOpeningHeight:Float,
       ?wallFace:String):Map<String, Value> {
-    final values = new Map<String, Value>();
+    final values = Map<String, Value>();
     values.set("wallDepth", Number(wallDepth, "length"));
     if (wallOpeningWidth != null) values.set("wallOpeningWidth", Number(wallOpeningWidth, "length"));
     if (wallOpeningHeight != null) values.set("wallOpeningHeight", Number(wallOpeningHeight, "length"));
@@ -75,7 +75,7 @@ class DoorBlueprint {
   static function describe(inputs:Map<String, Value>, host:Map<String, Value>):InterfaceState {
     final operation = readText(inputs, "operation") ?? "hinged";
     final framePosition = readText(inputs, "framePosition") ?? "centre";
-    final controls = new Map<String, FieldControl>();
+    final controls = Map<String, FieldControl>();
 
     final widthBounds = switch operation {
       case "double": {min: 1200.0, max: 2600.0, def: 1600.0};
@@ -84,17 +84,17 @@ class DoorBlueprint {
     };
 
     controls.set("width",
-      new FieldControl(new ParameterHints([], widthBounds.min, widthBounds.max), true, true,
+      FieldControl(ParameterHints([], widthBounds.min, widthBounds.max), true, true,
       Number(widthBounds.def, "length")));
     final customPos = framePosition == "custom";
     controls.set("setback",
-      new FieldControl(new ParameterHints([], 0.0, 350.0), customPos, customPos, Number(0.0, "length")));
+      FieldControl(ParameterHints([], 0.0, 350.0), customPos, customPos, Number(0.0, "length")));
     final hingedSingle = operation == "hinged";
     controls.set("hingeSide",
-      new FieldControl(new ParameterHints(["left", "right"]), hingedSingle, hingedSingle, Text("left")));
+      FieldControl(ParameterHints(["left", "right"]), hingedSingle, hingedSingle, Text("left")));
     final swings = operation != "sliding";
     controls.set("swing",
-      new FieldControl(new ParameterHints(["inward", "outward"]), swings, swings, Text("inward")));
+      FieldControl(ParameterHints(["inward", "outward"]), swings, swings, Text("inward")));
 
     final findings:Array<ComponentDiagnostic> = [];
     if (decodeParams(inputs) is Ok(params)) {
@@ -102,7 +102,7 @@ class DoorBlueprint {
       final wallDepth = readLength(host, "wallDepth");
       collectFindings(params, opening, wallDepth, host, findings);
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(inputs:Map<String, Value>, host:Map<String, Value>):Result<Blueprint, String> {
@@ -192,7 +192,7 @@ class DoorBlueprint {
       ])
     ];
 
-    final scheduleFacet = new BlueprintFacet("archkit.opening-schedule", [
+    final scheduleFacet = BlueprintFacet("archkit.opening-schedule", [
       "kind" => Text("door"),
       "width" => Number(widthMm, "length"),
       "height" => Number(heightMm, "length"),
@@ -223,22 +223,22 @@ class DoorBlueprint {
       "fitsWall" => Boolean(opening.detailProblem(wallDepth) == null)
     ];
     if (wallFace != null) wallFitFields.set("wallFace", Text(wallFace));
-    final wallFitFacet = new BlueprintFacet("archkit.wall-fit", wallFitFields);
+    final wallFitFacet = BlueprintFacet("archkit.wall-fit", wallFitFields);
 
-    final materialFacet = new BlueprintFacet("materialkit.material", [
+    final materialFacet = BlueprintFacet("materialkit.material", [
       "id" => Text(materialId(params.finish)),
       "finish" => Text(params.finish),
       "role" => Text("door")
     ]);
 
-    final thermalFacet = new BlueprintFacet("archkit.thermal", [
+    final thermalFacet = BlueprintFacet("archkit.thermal", [
       "uValue" => Number(thermalUValue(params.finish, params.operation, panelDepth), ""),
       "coreType" => Text(thermalCoreType(params.finish)),
       "leafThickness" => Number(panelDepth, "length"),
       "thresholdHeight" => Number(thresholdHeightMm, "length")
     ]);
 
-    final ifcFacet = new BlueprintFacet("archkit.ifc", [
+    final ifcFacet = BlueprintFacet("archkit.ifc", [
       "entity" => Text("IfcDoor"),
       "predefinedType" => Text("DOOR"),
       "operationType" => Text(ifcOperationType(params.operation, params.hingeSide)),
@@ -249,7 +249,7 @@ class DoorBlueprint {
       "clearHeight" => Number(leafHeight, "length")
     ]);
 
-    final supplyFacet = new BlueprintFacet("archkit.supply", [
+    final supplyFacet = BlueprintFacet("archkit.supply", [
       "category" => Text("door"),
       "nominalSize" => Text('${Math.round(widthMm)}x${Math.round(heightMm)}'),
       "width" => Number(widthMm, "length"),
@@ -261,7 +261,7 @@ class DoorBlueprint {
       "quantity" => Number(1.0, "")
     ]);
 
-    return Ok(new Blueprint(ID, VERSION, FeatureGraph(features), ports, [
+    return Ok(Blueprint(ID, VERSION, FeatureGraph(features), ports, [
       scheduleFacet,
       wallFitFacet,
       materialFacet,
@@ -281,8 +281,8 @@ class DoorBlueprint {
     final inside = params.swing == "outward" ? -1 : 1;
     final thresholdMm = params.thresholdHeight.toMm();
     final trim = thresholdMm > 0.0
-      ? new DoorTrim(threshold: "raised", thickness: Math.round(thresholdMm)) : null;
-    return new Opening("door", LABEL, "door", 0, Math.round(params.width.toMm()), Math.round(params.height.toMm()), 0,
+      ? DoorTrim(threshold: "raised", thickness: Math.round(thresholdMm)) : null;
+    return Opening("door", LABEL, "door", 0, Math.round(params.width.toMm()), Math.round(params.height.toMm()), 0,
       Math.round(params.frameWidth.toMm()), 0, 0, op, frameFinish: params.finish, hinge:, inside:,
       frameDepth: Math.round(params.frameDepth.toMm()), framePosition: params.framePosition,
       setback: Math.round(params.setback.toMm()), trim:, panelThickness: Math.round(params.leafThickness.toMm()));
@@ -295,16 +295,16 @@ class DoorBlueprint {
     final leafThicknessMm = params.leafThickness.toMm();
     final specProblem = opening.specificationProblem();
     if (specProblem != null) {
-      out.push(new ComponentDiagnostic("door.specification", "door", specProblem, Error));
+      out.push(ComponentDiagnostic("door.specification", "door", specProblem, Error));
     }
 
     final clearWidth = opening.clearWidth();
     if (specProblem == null) {
       if (clearWidth < MIN_CLEAR_WIDTH) {
-        out.push(new ComponentDiagnostic("door.clear-width", "width",
+        out.push(ComponentDiagnostic("door.clear-width", "width",
           'Door clear passage width (${clearWidth}mm) is below ${MIN_CLEAR_WIDTH}mm minimum', Error));
       } else if (clearWidth < ACCESSIBLE_CLEAR_WIDTH) {
-        out.push(new ComponentDiagnostic("door.accessible-width", "width",
+        out.push(ComponentDiagnostic("door.accessible-width", "width",
           'Door clear passage width (${clearWidth}mm) is below ${ACCESSIBLE_CLEAR_WIDTH}mm accessible passage width',
           Warning));
       }
@@ -313,33 +313,33 @@ class DoorBlueprint {
     if (wallDepth != null && Math.isFinite(wallDepth) && wallDepth > 0.0) {
       final effectiveDepth = opening.depthIn(wallDepth);
       if (effectiveDepth > wallDepth) {
-        out.push(new ComponentDiagnostic("door.frame-depth", "frameDepth",
+        out.push(ComponentDiagnostic("door.frame-depth", "frameDepth",
           'Door frame depth (${effectiveDepth}mm) exceeds host wall depth (${wallDepth}mm)', Error));
       } else if (specProblem == null) {
         final detailProblem = opening.detailProblem(wallDepth);
         if (detailProblem != null) {
           final targetField = leafThicknessMm > 0.0 && detailProblem.contains("Panel")
             ? "leafThickness" : "setback";
-          out.push(new ComponentDiagnostic("door.wall-fit", targetField, detailProblem, Error));
+          out.push(ComponentDiagnostic("door.wall-fit", targetField, detailProblem, Error));
         }
       }
     }
 
     final hostWidth = readLength(host, "wallOpeningWidth");
     if (hostWidth != null && widthMm > hostWidth) {
-      out.push(new ComponentDiagnostic("door.host-width", "width",
+      out.push(ComponentDiagnostic("door.host-width", "width",
         'Door width (${widthMm}mm) exceeds wall opening width (${hostWidth}mm)', Error));
     }
 
     final hostHeight = readLength(host, "wallOpeningHeight");
     if (hostHeight != null && heightMm > hostHeight) {
-      out.push(new ComponentDiagnostic("door.host-height", "height",
+      out.push(ComponentDiagnostic("door.host-height", "height",
         'Door height (${heightMm}mm) exceeds wall opening height (${hostHeight}mm)', Error));
     }
   }
 
   static function boxFeature(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(x, "length"),
       "y" => Number(y, "length"),
       "z" => Number(z, "length"),

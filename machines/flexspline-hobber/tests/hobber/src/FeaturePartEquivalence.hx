@@ -81,10 +81,15 @@ class FeaturePartEquivalence {
       final kind = designed(member.component);
       if (kind == null) continue;
       seen++;
-      final c = member.component, bom = c.bom, mass = c.massProperties();
-      final part = c.geometry(Preview), placed = PosedParts.moved(part, pose);
+      final c = member.component;
+      final bom = c.bom;
+      final mass = c.massProperties();
+      final part = c.geometry(Preview);
+      final placed = PosedParts.moved(part, pose);
       part.close();
-      final props = placed.massProperties(), box = PosedParts.boxOf(placed), faces = placed.shape.faces().count();
+      final props = placed.massProperties();
+      final box = PosedParts.boxOf(placed);
+      final faces = placed.shape.faces().count();
       placed.close();
       final i = props.inertia;
       lines.push('part\t${member.id}\tkind=$kind pn=${token(bom.partNumber)} material=${token(bom.material)} '
@@ -93,7 +98,8 @@ class FeaturePartEquivalence {
         + 'ixx=${n(i.xx)} ixy=${n(i.xy)} ixz=${n(i.xz)} iyy=${n(i.yy)} iyz=${n(i.yz)} izz=${n(i.zz)} '
         + 'lo=${n(box.minX)} lo=${n(box.minY)} lo=${n(box.minZ)} hi=${n(box.maxX)} hi=${n(box.maxY)} hi=${n(box.maxZ)} faces=$faces');
       for (h in c.derivedRouteHoles()) {
-        final slotLength = h.slotLength, slotAxis = h.slotAxis;
+        final slotLength = h.slotLength;
+        final slotAxis = h.slotAxis;
         lines.push('hole\t${member.id}#${h.id}\tkind=${token(h.kind)} thread=${token(h.thread)} '
           + 'd=${n(h.diameter)} nominal=${n(h.nominal)} fit=${token(h.fit)} depth=${n(h.depth)} '
           + point("at", pose, h.position) + " " + vector("dir", pose, h.direction)
@@ -124,11 +130,13 @@ class FeaturePartEquivalence {
 
   static function sameValue(name:String, a:String, b:String):Bool {
     if (a == b) return true;
-    final as = a.split(","), bs = b.split(",");
+    final as = a.split(",");
+    final bs = b.split(",");
     if (as.length != bs.length) return false;
     final tol = tolerance(name);
     for (k in 0...as.length) {
-      final x = Float.parse(as[k].trim()).unwrapOr(Float.NaN), y = Float.parse(bs[k].trim()).unwrapOr(Float.NaN);
+      final x = Float.parse(as[k].trim()).unwrapOr(Float.NaN);
+      final y = Float.parse(bs[k].trim()).unwrapOr(Float.NaN);
       if (Math.isNaN(x) || Math.isNaN(y)) return false;
       if (Math.abs(x - y) > tol.abs + tol.rel * Math.max(Math.abs(x), Math.abs(y))) return false;
     }
@@ -141,7 +149,7 @@ class FeaturePartEquivalence {
     notes:Array<String>
   } {
     function index(lines:Array<String>):Map<String, String> {
-      final m = new Map<String, String>();
+      final m = Map<String, String>();
       for (l in lines) {
         final parts = l.split("\t");
         if (parts.length != 3) throw 'Bad snapshot line: $l';
@@ -225,9 +233,11 @@ class FeaturePartEquivalence {
         if (!labels.contains(step)) throw '$id history lacks "$step": ${labels.join(", ")}';
       }
       // Recorded geometry names every face strongly and once: drawings, CAM setups and mates refer to faces by name.
-      final part = found[0].geometry(Preview), names = part.shape.elementNames(CadKit.ShapeKind.Face);
+      final part = found[0].geometry(Preview);
+      final names = part.shape.elementNames(CadKit.ShapeKind.Face);
       part.close();
-      final seen = new Map<String, Bool>(), weak:Array<String> = [];
+      final seen = Map<String, Bool>();
+      final weak:Array<String> = [];
       for (n in names) {
         if (!cadkit.ElementNames.isStrong(n) || seen.exists(n)) weak.push(n);
         seen.set(n, true);
@@ -241,9 +251,10 @@ class FeaturePartEquivalence {
   }
 
   public static function main():Void {
-    final args = std.process.Environment.arguments(), write = args.indexOf("--write");
+    final args = std.process.Environment.arguments();
+    final write = args.indexOf("--write");
     final started = std.time.Clock.unixTime();
-    final machine = new FlexsplineHobber();
+    final machine = FlexsplineHobber();
     final built = std.time.Clock.unixTime();
     final actual = snapshot(machine);
     checkRecorded(machine);

@@ -12,24 +12,15 @@ import cadkit.parametric.TopologyFingerprint;
   An immutable record, so a placement change can be undone by putting the old one back.
  */
 class ConstrainedSketchPlacement {
-  public final support:Null<Feature>;
-  public final selection:Null<SelectionRecipe>;
-  public final xDirection:Null<Vector>;
-  public final offset:Float;
-  public final flipped:Bool;
   /** The support face as last known; null when the sketch has no support. */
   public final face:Null<TopologyFingerprint>;
   /** The fixed plane of a detached sketch (also kept, unused, while attached). */
   public final plane:Plane;
 
-  public function new(support:Null<Feature>, selection:Null<SelectionRecipe>, xDirection:Null<Vector>, offset:Float,
-      flipped:Bool,
+  public function new(public final support:Null<Feature>, public final selection:Null<SelectionRecipe>,
+      public final xDirection:Null<Vector>, public final offset:Float,
+      public final flipped:Bool,
       face:Null<TopologyFingerprint>, plane:Plane) {
-    this.support = support;
-    this.selection = selection;
-    this.xDirection = xDirection;
-    this.offset = offset;
-    this.flipped = flipped;
     this.face = face;
     this.plane = plane;
   }

@@ -12,36 +12,32 @@ import cadkit.parametric.PinnedAssets;
  * a model whose file also holds loose parts beside the unit.
  */
 class PinnedAssetFeature extends Feature {
-  public final library:String;
   public final sha256:String;
-  public final solids:Int;
 
-  public function new(library:String, sha256:String, solids:Int = 0) {
+  public function new(public final library:String, sha256:String, public final solids:Int = 0) {
     super();
-    if (library == null || library == "") throw new ParametricError("a pinned asset needs a library");
-    if (sha256 == null || sha256.byteLength() != 64) throw new ParametricError("a pinned asset needs a SHA-256 digest");
-    if (solids < 0) throw new ParametricError("a pinned asset keeps a non-negative number of solids");
-    this.library = library;
+    if (library == null || library == "") throw ParametricError("a pinned asset needs a library");
+    if (sha256 == null || sha256.byteLength() != 64) throw ParametricError("a pinned asset needs a SHA-256 digest");
+    if (solids < 0) throw ParametricError("a pinned asset keeps a non-negative number of solids");
     this.sha256 = sha256.toLowerCase();
-    this.solids = solids;
   }
 
   override public function serializationType():String return "pinned-asset";
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     context.checkCancelled();
-    var whole = PinnedAssets.shape(library, sha256);
+    final whole = PinnedAssets.shape(library, sha256);
     if (solids == 0) return EvaluationResult.fromShape(whole);
     defer whole.close();
-    var count = whole.subshapeCount(CadKit.ShapeKind.Solid);
+    final count = whole.subshapeCount(CadKit.ShapeKind.Solid);
     if (count < solids)
-      throw new ParametricError('pinned asset $sha256 has $count solids, fewer than the $solids it keeps');
-    var kept:Array<cadkit.modeling.Part> = [];
+      throw ParametricError('pinned asset $sha256 has $count solids, fewer than the $solids it keeps');
+    final kept:Array<cadkit.modeling.Part> = [];
     defer {
       for (part in kept) part.close();
     }
-    for (i in 0...solids) kept.push(new cadkit.modeling.Part(whole.subshape(CadKit.ShapeKind.Solid, i)));
-    var fused = cadkit.modeling.Part.fuseAll(kept);
+    for (i in 0...solids) kept.push(cadkit.modeling.Part(whole.subshape(CadKit.ShapeKind.Solid, i)));
+    final fused = cadkit.modeling.Part.fuseAll(kept);
     return EvaluationResult.fromShape(fused.shape);
   }
 }

@@ -71,9 +71,9 @@ class HobberAssemblyTooling {
     }
   ];
   public static function ySteps(machine:FlexsplineHobber):Array<HobberToolStep> {
-    var out:Array<HobberToolStep>= [];
+    final out:Array<HobberToolStep>= [];
     for (i => s in machine.yModule.assemblySteps()) {
-      var measurement = s.measurement;
+      final measurement = s.measurement;
       out.push({
         id: "Y/" + (i + 1),
         parts: [for (id in s.parts) "Ymodule/" + id],
@@ -119,7 +119,9 @@ class HobberAssemblyTooling {
     return out;
   }
   public static function check(machine:FlexsplineHobber):Int {
-    var catalog = new Map<String, HobberToolRow>(), count = 0, members = [for (m in machine.components()) m.id];
+    final catalog = Map<String, HobberToolRow>();
+    var count = 0;
+    final members = [for (m in machine.components()) m.id];
     for (r in rows()) {
       if (catalog.exists(r.id) || r.category != "Tooling" || r.quantity <= 0 || r.unitPriceEur <= 0
         || !r.basis.contains("ASSUMED")) {
@@ -146,8 +148,8 @@ class HobberAssemblyTooling {
   static function csv(value:String):String return '"' + value.split('"').join('""') + '"';
   public static function writeCsv(path:String, machine:FlexsplineHobber):Void {
     check(machine);
-    var lines = ["category,tool_id,description,quantity,unit_price_eur,basis,used_by_step"],
-      declarations = steps(machine);
+    final lines = ["category,tool_id,description,quantity,unit_price_eur,basis,used_by_step"];
+    final declarations = steps(machine);
     for (r in rows()) {
       lines.push([
         r.category,

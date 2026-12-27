@@ -19,7 +19,7 @@ class MissionStepPresentation {
   }
 
   public static function label(step:SceneArtifactMissionStep):String {
-    var action = switch step.kind {
+    final action = switch step.kind {
       case "goTo":
         "Move base";
       case "pick":
@@ -64,7 +64,7 @@ class MissionStepPresentation {
       default:
         step.kind;
     };
-    var target = targetOf(step) ?? channelOf(step);
+    final target = targetOf(step) ?? channelOf(step);
     return action + (target == null ? "" : " · " + target);
   }
 

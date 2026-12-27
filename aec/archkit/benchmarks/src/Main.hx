@@ -5,7 +5,7 @@ import std.text.StringBuilder;
 
 class Main {
   static function grid(n:Int):String {
-    final text = new StringBuilder();
+    final text = StringBuilder();
     text.append('Building "Grid" #1 {
       exterior = "e0" partition = "e1"
       assembly "Envelope" #e0 { layer "Exterior" #e01 { thickness = 300mm } }
@@ -29,12 +29,16 @@ class Main {
 
   static function accepted(step:String, result:Result<Plan, String>):Plan return switch result {
     case Ok(plan): plan;
-    case Err(error): throw new Exception('Benchmark $step failed: $error');
+    case Err(error): throw Exception('Benchmark $step failed: $error');
   };
 
   static function run(n:Int):Void {
     final source = grid(n);
-    final load = [], cold = [], warm = [], preview = [], reload = [];
+    final load = [];
+    final cold = [];
+    final warm = [];
+    final preview = [];
+    final reload = [];
     var count = 0;
     for (_ in 0...5) {
       final start = std.time.Clock.unixTime();
@@ -49,13 +53,13 @@ class Main {
       final rebuilt = accepted("reload", Plan.load(next.binding.document.source));
       reload.push(std.time.Clock.unixTime() - end);
       if (Preview.svg(next) != Preview.svg(rebuilt) || next.usableAreaM2() != rebuilt.usableAreaM2())
-        throw new Exception("Incremental result differs from full resolution");
+        throw Exception("Incremental result differs from full resolution");
       final level = plan.levels[0];
       count = level.spaces.length + level.walls.length + level.slabs.length;
       final rooms = next.levels[0].spaces;
       if (level.spaces.length != n * n || cached != area || area <= 0 || plan.binding.document.source != source
         || level.spaces[0].width != 4000 || rooms[0].width != 4100 || rooms[1].x != 4100 || rooms[1].east() != 8000) {
-        throw new Exception("Invalid benchmark geometry");
+        throw Exception("Invalid benchmark geometry");
       }
       load.push(loaded - start);
       cold.push(measured - loaded);
@@ -69,7 +73,7 @@ class Main {
     final output = std.process.Environment.variable("ARCHKIT_GRID_OUTPUT");
     if (output != null) {
       if (std.fs.Files.create(output, std.bytes.Bytes.ofString(grid(20))) is Err(error)) {
-        throw new Exception('Could not create $output: ${error.describe()}');
+        throw Exception('Could not create $output: ${error.describe()}');
       }
       return;
     }

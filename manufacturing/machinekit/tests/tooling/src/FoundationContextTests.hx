@@ -52,7 +52,7 @@ class FoundationContextTests {
   };
 
   public static function run():Void {
-    var requirements:Array<InterfaceRequirement> = [{
+    final requirements:Array<InterfaceRequirement> = [{
       id: "seat-plane",
       geometry: Plane(F.translation(0, 0, 20)),
       route: InterfaceRoute.AsSupplied,
@@ -63,17 +63,17 @@ class FoundationContextTests {
       datumReference: "primary",
       relationshipIds: ["seat-pair"]
     }];
-    var values = CastInsert.boxValues(40,
+    final values = CastInsert.boxValues(40,
       30, 20).setToken("role", materia.casting.InsertSpec.InsertRole.GuideSeat).setToken("finish",
       materia.casting.InsertSpec.InsertFinish.AsSupplied).setToken("interfaces",
       materia.project.CanonicalJson
       .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(requirements)));
-    var placements:Array<CastInsertPlacement> = [for (side in [-1, 1]) {
-      var declared = materia.casting.InterfaceRequirement.InterfaceRequirements.copy(requirements);
+    final placements:Array<CastInsertPlacement> = [for (side in [-1, 1]) {
+      final declared = materia.casting.InterfaceRequirement.InterfaceRequirements.copy(requirements);
       declared[0].relationshipIds.push(side < 0 ? "seat-axis-left" : "seat-axis-right");
       {
         id: side < 0 ? "left" : "right", purpose: materia.casting.InsertSpec.InsertRole.GuideSeat,
-        part: new CastInsert(values.copy().setToken("interfaces",
+        part: CastInsert(values.copy().setToken("interfaces",
           materia.project.CanonicalJson
           .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(declared)))),
         pose: F.translation(side * 25,
@@ -81,12 +81,12 @@ class FoundationContextTests {
           40), openings: [materia.casting.CastingPatterns.face("body.z-max")]
       };
     }];
-    var foundation = new MineralFoundation(new ComponentValues().setNumber("width", 100).setNumber("depth",
+    final foundation = MineralFoundation(ComponentValues().setNumber("width", 100).setNumber("depth",
       80).setNumber("height", 60),
       placements);
-    var assembly = new MachineAssembly();
+    final assembly = MachineAssembly();
     assembly.include("base", foundation, F.fromRotationMatrix(300, -200, 50, [0, 0, 1, 0, 1, 0, -1, 0, 0]));
-    var witness = new CastInsert(CastInsert.boxValues(10, 10, 10).setToken("role",
+    final witness = CastInsert(CastInsert.boxValues(10, 10, 10).setToken("role",
       materia.casting.InsertSpec.InsertRole.GenericMount));
     assembly.addComponent("axisWitness", witness);
     assembly.addMateOnAxis("C",
@@ -95,8 +95,8 @@ class FoundationContextTests {
       "mount",
       "axisWitness",
       "mount",
-      new AssemblyVector(0, 1, 0));
-    var relationship:InterfaceRelationship = {
+      AssemblyVector(0, 1, 0));
+    final relationship:InterfaceRelationship = {
       id: "seat-pair",
       kind: Parallel,
       members: [ComponentInterface("base/left", "seat-plane"), ComponentInterface("base/right", "seat-plane")],
@@ -125,12 +125,12 @@ class FoundationContextTests {
           }
         }));
     }
-    var bindings = [{id: "left", member: "base/left"}, {id: "right", member: "base/right"}];
-    var context = FoundationAssemblyContext.snapshot(assembly, "base/casting", bindings);
+    final bindings = [{id: "left", member: "base/left"}, {id: "right", member: "base/right"}];
+    final context = FoundationAssemblyContext.snapshot(assembly, "base/casting", bindings);
     check(context.relationships.length == 3 && context.sources.length == 3,
       "source assembly supplies seat parallelism and both plane-axis squareness relationships");
-    var input = FoundationToolingAdapter.snapshot(foundation, "context-fixture", 1, context);
-    var encoded = ToolingCodec.encodeInput(input);
+    final input = FoundationToolingAdapter.snapshot(foundation, "context-fixture", 1, context);
+    final encoded = ToolingCodec.encodeInput(input);
     check(ToolingCodec.encodeInput(ToolingCodec.decodeInput(encoded)) == encoded,
       "adapter and source codec preserve assembly context");
     bindings.reverse();
@@ -145,25 +145,25 @@ class FoundationContextTests {
           check(Math.abs(pose.x - (member == "base/left" ? -25 : 25)) < 1e-8 && Math.abs(pose.z - 40) < 1e-8,
             "insert poses use foundation coordinates despite the service assembly rotation");
         case Axis(_, frame, direction):
-          var global = F.transformVector(frame, direction.x, direction.y, direction.z);
+          final global = F.transformVector(frame, direction.x, direction.y, direction.z);
           check(Math.abs(frame.x) + Math.abs(frame.y) + Math.abs(frame.z) < 1e-8
             && Math.abs(global.x) + Math.abs(global.y) + Math.abs(global.z - 1) < 1e-8,
             "machine axis composes its connector frame with the local joint direction into foundation coordinates");
       }
     }
-    var checks = InterfaceQualification.relationships(input);
+    final checks = InterfaceQualification.relationships(input);
     check(checks.length == 6
       && checks.count(row -> row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) == 6,
       "source metrology uncertainty reaches tooling and remains pending");
     check(checks[0].affectedIds.contains("left") && checks[0].affectedIds.contains("right"),
       "relationship validation identifies the affected source inserts");
     var altered = ToolingCodec.copyInput(input);
-    var alteredContext = altered.interfaceContext;
+    final alteredContext = altered.interfaceContext;
     if (alteredContext == null) throw "Expected a source context";
-    var alteredSources = [for (source in alteredContext.sources) switch source {
+    final alteredSources = [for (source in alteredContext.sources) switch source {
       case Precision(member, requirement, pose):
         member == "base/left" ? Precision(member, requirement,
-          new AssemblyFrame(pose.x + 1, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw)) : source;
+          AssemblyFrame(pose.x + 1, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw)) : source;
       case Axis(_, _, _):
         source;
     }];
@@ -188,14 +188,14 @@ class FoundationContextTests {
       liftingPoints: altered.liftingPoints
     };
     rejects(() -> ToolingCodec.copyInput(altered), "Interface context differs from source requirement or pose");
-    var parsed = materia.casting.CastingRecordCodec.parseJsonValue(encoded);
-    var missing = materia.casting.CastingRecordCodec.withField(parsed, "input",
+    final parsed = materia.casting.CastingRecordCodec.parseJsonValue(encoded);
+    final missing = materia.casting.CastingRecordCodec.withField(parsed, "input",
       materia.casting.CastingRecordCodec.withoutField(materia.casting.CastingRecordCodec.field(parsed, "input"),
       "datumScheme"));
     rejects(() -> ToolingCodec.decodeInput(materia.project.CanonicalJson.write(missing)),
       "Missing input field: datumScheme");
-    var baseBudgeted = ToolingCodec.copyInput(input);
-    var budgeted:materia.tooling.casting.CastingToolingInput = {
+    final baseBudgeted = ToolingCodec.copyInput(input);
+    final budgeted:materia.tooling.casting.CastingToolingInput = {
       id: baseBudgeted.id,
       revision: baseBudgeted.revision,
       lengthUnit: baseBudgeted.lengthUnit,
@@ -208,8 +208,9 @@ class FoundationContextTests {
       inserts: baseBudgeted.inserts,
       liftingPoints: baseBudgeted.liftingPoints
     };
-    var budgetFingerprint = ToolingCodec.inputFingerprint(budgeted);
-    var bi = budgeted.inserts[0], bif = bi.interfaces[0];
+    final budgetFingerprint = ToolingCodec.inputFingerprint(budgeted);
+    final bi = budgeted.inserts[0];
+    final bif = bi.interfaces[0];
     budgeted.inserts[0] = {
       id: bi.id,
       body: bi.body,
@@ -236,7 +237,9 @@ class FoundationContextTests {
     };
     check(ToolingCodec.inputFingerprint(budgeted) != budgetFingerprint,
       "source error allocations enter the fingerprint");
-    var r0 = context.relationships[0], rel0 = r0.relationship, met0 = rel0.metrology;
+    final r0 = context.relationships[0];
+    final rel0 = r0.relationship;
+    final met0 = rel0.metrology;
     context.relationships[0] = {
       id: r0.id,
       relationship: {
@@ -253,12 +256,12 @@ class FoundationContextTests {
     };
     check(ToolingCodec.encodeInput(input) == encoded,
       "context snapshots cannot be mutated through the caller's records");
-    var nested = new MachineAssembly();
+    final nested = MachineAssembly();
     nested.include("station", MachineAssembly.decode(assembly.encode()), F.translation(100, 100, 100));
-    var nestedContext = FoundationAssemblyContext.snapshot(nested,
+    final nestedContext = FoundationAssemblyContext.snapshot(nested,
       "station/base/casting",
       [{id: "left", member: "station/base/left"}, {id: "right", member: "station/base/right"}]);
-    var nestedInput = FoundationToolingAdapter.snapshot(foundation, "context-fixture", 1, nestedContext);
+    final nestedInput = FoundationToolingAdapter.snapshot(foundation, "context-fixture", 1, nestedContext);
     check(nestedContext.relationships[0].id == "station/seat-alignment"
       && nestedContext.relationships[0].relationship.id == "seat-pair",
       "saved nested assemblies retain source definitions and qualify physical paths");
@@ -266,7 +269,7 @@ class FoundationContextTests {
       "assembly occurrence context enters the source fingerprint");
     rejects(() -> FoundationAssemblyContext.snapshot(assembly, "base/left", bindings),
       "body binding needs a source casting");
-    var wrong = FoundationAssemblyContext.snapshot(assembly,
+    final wrong = FoundationAssemblyContext.snapshot(assembly,
       "base/casting",
       [{id: "left", member: "axisWitness"}, {id: "right", member: "base/right"}]);
     rejects(() -> FoundationToolingAdapter.snapshot(foundation, "context-fixture", 1, wrong),

@@ -24,9 +24,9 @@ class InsertStages {
 
   public static function holes(authored:InsertSpec, stage:InsertStage):Array<InsertHole> {
     if (stage != InsertStage.BeforeCasting && stage != InsertStage.Service) throw "Unknown insert manufacturing stage";
-    var spec = InsertSpec.InsertSpecCodec.snapshot(InsertSpec.InsertSpecCodec.record(authored));
+    final spec = InsertSpec.InsertSpecCodec.snapshot(InsertSpec.InsertSpecCodec.record(authored));
     if (stage == InsertStage.Service) return spec.holes;
-    var selected = switch spec.origin {
+    final selected = switch spec.origin {
       case Catalogue(_):
         spec.holes;
       case Fabricated(manufacturing):
@@ -40,10 +40,11 @@ class InsertStages {
    * Fixture feasibility may inspect an existing un-staged service hole without
    * inventing a source route or changing its budget-controlled declaration. */
   public static function rawGeometryForServiceHoles(authored:InsertSpec, ids:Array<String>):Array<InsertHole> {
-    var spec = InsertSpec.InsertSpecCodec.snapshot(InsertSpec.InsertSpecCodec.record(authored));
-    var selected:Array<InsertHole> = [], seen:Map<String, Bool> = [];
+    final spec = InsertSpec.InsertSpecCodec.snapshot(InsertSpec.InsertSpecCodec.record(authored));
+    final selected:Array<InsertHole> = [];
+    final seen:Map<String, Bool> = [];
     for (id in ids) {
-      var matches = spec.holes.filter(hole -> hole.id == id);
+      final matches = spec.holes.filter(hole -> hole.id == id);
       if (seen.exists(id) || matches.length != 1) throw "Unknown or duplicate source hole projection: " + id;
       seen.set(id, true);
       selected.push(matches[0]);
@@ -52,31 +53,34 @@ class InsertStages {
   }
 
   static function rawGeometry(spec:InsertSpec, selected:Array<InsertHole>):Array<InsertHole> {
-    var steel = switch InsertFinishing.assess(spec.body, spec.interfaces) {
+    final steel = switch InsertFinishing.assess(spec.body, spec.interfaces) {
       case Resolved(steel):
         steel;
       case Invalid(_), Unsupported(_):
         return selected; // Unresolved stock remains an unqualified preview.
     };
     if (steel.removedSteel.length == 0) return selected;
-    var service = InsertFinishing.box(steel);
+    final service = InsertFinishing.box(steel);
     if (service == null) throw "Unsupported non-box finished insert drilling";
-    var raw = InsertSpec.InsertBodyCodec.box(spec.body, "pre-cast insert");
-    var rawLow = [-raw.width / 2, -raw.depth / 2, 0.0], rawHigh = [raw.width / 2, raw.depth / 2, raw.height];
-    var updated:Array<InsertHole> = [];
+    final raw = InsertSpec.InsertBodyCodec.box(spec.body, "pre-cast insert");
+    final rawLow = [-raw.width / 2, -raw.depth / 2, 0.0];
+    final rawHigh = [raw.width / 2, raw.depth / 2, raw.height];
+    final updated:Array<InsertHole> = [];
     for (hole in selected) {
       validateServiceHole(hole, service);
-      var frame = F.fromRotationMatrix(hole.frame.x, hole.frame.y, hole.frame.z, F.toRotationMatrix(hole.frame));
-      var normal = F.transformVector(frame, 0, 0, 1), axis = CastingBounds.axis(normal);
+      final frame = F.fromRotationMatrix(hole.frame.x, hole.frame.y, hole.frame.z, F.toRotationMatrix(hole.frame));
+      final normal = F.transformVector(frame, 0, 0, 1);
+      final axis = CastingBounds.axis(normal);
       if (axis == null) throw "Unsupported finishing extension for non-axial insert hole: " + hole.id;
-      var direction = [normal.x, normal.y, normal.z], position = [frame.x, frame.y, frame.z];
-      var low = [service.x, service.y, service.z],
-        high = [
-          service.x + service.width,
-          service.y + service.depth,
-          service.z + service.height
-        ];
-      var positive = direction[axis] > 0;
+      final direction = [normal.x, normal.y, normal.z];
+      final position = [frame.x, frame.y, frame.z];
+      final low = [service.x, service.y, service.z];
+      final high = [
+        service.x + service.width,
+        service.y + service.depth,
+        service.z + service.height
+      ];
+      final positive = direction[axis] > 0;
       var entry = positive
         ? (position[axis] - rawLow[axis]) / direction[axis] : (rawHigh[axis] - position[axis]) / -direction[axis];
       var exit = hole.extent == HoleExtent.Through
@@ -84,12 +88,13 @@ class InsertStages {
       if (entry < 0 && entry > -InsertFinishing.EPS_MM) entry = 0;
       if (exit < 0 && exit > -InsertFinishing.EPS_MM) exit = 0;
       if (entry < 0 || exit < 0) throw "Finishing extension lies outside raw stock: " + hole.id;
-      var throughThread = hole.threadDepth != null && Math.abs(hole.threadDepth - hole.depth) <= InsertFinishing.EPS_MM;
-      var newCounterbore:Null<InsertHole.InsertCounterbore> = hole.counterbore == null ? null : {
+      final throughThread = hole.threadDepth != null
+        && Math.abs(hole.threadDepth - hole.depth) <= InsertFinishing.EPS_MM;
+      final newCounterbore:Null<InsertHole.InsertCounterbore> = hole.counterbore == null ? null : {
         diameter: hole.counterbore.diameter,
         depth: hole.counterbore.depth + entry
       };
-      var newRelief:Null<InsertHole.InsertBoreRelief> = hole.relief == null ? null : {
+      final newRelief:Null<InsertHole.InsertBoreRelief> = hole.relief == null ? null : {
         diameter: hole.relief.diameter,
         start: hole.relief.start + entry
       };
@@ -115,10 +120,13 @@ class InsertStages {
    * engagement, back-wall and radial-wall rules. No rule is replaced by a default.
    */
   public static function validateServiceHole(hole:InsertHole, box:Box3):Void {
-    var axis = InsertHoleGeometry.axis(hole), normal = F.transformVector(hole.frame, 0, 0, 1);
-    var direction = [normal.x, normal.y, normal.z], position = [hole.frame.x, hole.frame.y, hole.frame.z];
-    var low = [box.x, box.y, box.z], high = [box.x + box.width, box.y + box.depth, box.z + box.height];
-    var boundary = direction[axis] > 0 ? low[axis] : high[axis];
+    final axis = InsertHoleGeometry.axis(hole);
+    final normal = F.transformVector(hole.frame, 0, 0, 1);
+    final direction = [normal.x, normal.y, normal.z];
+    final position = [hole.frame.x, hole.frame.y, hole.frame.z];
+    final low = [box.x, box.y, box.z];
+    final high = [box.x + box.width, box.y + box.depth, box.z + box.height];
+    final boundary = direction[axis] > 0 ? low[axis] : high[axis];
     if (Math.abs(position[axis] - boundary)
       > InsertFinishing.EPS_MM) {
       throw "Insert hole entry must lie on its finished steel face: " + hole.id;
@@ -133,7 +141,7 @@ class InsertStages {
         throw "Finishing violates the insert hole radial-wall rule: " + hole.id;
       }
     }
-    var available = (high[axis] - low[axis]) / Math.abs(direction[axis]);
+    final available = (high[axis] - low[axis]) / Math.abs(direction[axis]);
     if (hole.extent == HoleExtent.Through && hole.depth
       < available - InsertFinishing.EPS_MM) {
       throw "Finished through-hole depth does not reach its exit: " + hole.id;

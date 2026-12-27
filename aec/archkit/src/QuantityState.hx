@@ -11,7 +11,7 @@ import bimkit.core.QuantitySchedule.QuantitySummary;
 class QuantityState implements std.Observable {
   public private(set) var schedule:Null<QuantitySchedule>;
   public private(set) var summary:Null<QuantitySummary>;
-  public private(set) var query = new QuantityQuery();
+  public private(set) var query = QuantityQuery();
   public private(set) var selected:Null<QuantityRow>;
   public var status = "";
 
@@ -30,9 +30,9 @@ class QuantityState implements std.Observable {
   }
   public private(set) var openings:Null<OpeningSchedule>;
   public var openingId = "";
-  var savedOpenings = new OpeningQuery("doors");
+  var savedOpenings = OpeningQuery("doors");
   public private(set) var rooms:Null<RoomSchedule>;
-  public private(set) var roomQuery = new RoomQuery();
+  public private(set) var roomQuery = RoomQuery();
   public private(set) var roomId = "";
   public private(set) var editingRoom = false;
   public var roomName = "";
@@ -54,14 +54,14 @@ class QuantityState implements std.Observable {
     editingRoom = true;
   }
 
-  var savedRooms = new RoomQuery();
+  var savedRooms = RoomQuery();
   var current:Null<Plan>;
 
   public private(set) var active = "";
   public var title = "";
   public var confirming = false;
   var savedTitle = "";
-  var saved = new QuantityQuery();
+  var saved = QuantityQuery();
 
   public function new() {}
 
@@ -96,10 +96,10 @@ class QuantityState implements std.Observable {
     selectRoom("");
     active = item == null ? "" : id;
     savedTitle = item == null ? "" : item.header.labels[0];
-    savedRooms = item == null || !roomMode ? new RoomQuery() : RoomSchedule.query(item);
+    savedRooms = item == null || !roomMode ? RoomQuery() : RoomSchedule.query(item);
     savedOpenings = item != null && OpeningSchedule.supports(mode)
-      ? OpeningSchedule.fromDefinition(item) : new OpeningQuery(mode);
-    saved = item == null || mode != "materials" ? new QuantityQuery() : Schedules.query(item);
+      ? OpeningSchedule.fromDefinition(item) : OpeningQuery(mode);
+    saved = item == null || mode != "materials" ? QuantityQuery() : Schedules.query(item);
     title = savedTitle;
     selected = null;
     if (OpeningSchedule.supports(mode)) applyOpenings(savedOpenings);
@@ -145,7 +145,7 @@ class QuantityState implements std.Observable {
     rooms = null;
     checks = null;
     reviewing = false;
-    final result = new OpeningSchedule(plan, next);
+    final result = OpeningSchedule(plan, next);
     openings = result;
     for (row in result.lines) {
       if (row.id == openingId) return;
@@ -160,9 +160,9 @@ class QuantityState implements std.Observable {
     roomQuery = next;
     final plan = current;
     if (plan == null) return;
-    final result = new RoomSchedule(plan, next);
+    final result = RoomSchedule(plan, next);
     rooms = result;
-    checks = new archkit.RoomNumbering(plan, next);
+    checks = archkit.RoomNumbering(plan, next);
     reviewing = false;
     for (row in result.lines) {
       if (row.id == roomId) return;
@@ -205,16 +205,16 @@ class QuantityState implements std.Observable {
   }
 
   public function setLevel(id:String):Void
-    apply(new QuantityQuery(level: id, category: query.category, assembly: query.assembly, material: query.material));
+    apply(QuantityQuery(level: id, category: query.category, assembly: query.assembly, material: query.material));
 
   public function setAssembly(id:String):Void
-    apply(new QuantityQuery(level: query.level, category: query.category, assembly: id, material: query.material));
+    apply(QuantityQuery(level: query.level, category: query.category, assembly: id, material: query.material));
 
   public function setMaterial(key:String):Void
-    apply(new QuantityQuery(level: query.level, category: query.category, assembly: query.assembly, material: key));
+    apply(QuantityQuery(level: query.level, category: query.category, assembly: query.assembly, material: key));
 
   public function setCategory(category:Null<bimkit.core.QuantityQuery.ElementCategory>):Void
-    apply(new QuantityQuery(level: query.level, category:, assembly: query.assembly,
+    apply(QuantityQuery(level: query.level, category:, assembly: query.assembly,
       material: query.material));
 
   public function apply(next:QuantityQuery):Void {
@@ -223,7 +223,7 @@ class QuantityState implements std.Observable {
     checks = null;
     reviewing = false;
     final plan = current;
-    if (schedule == null && plan != null) schedule = new QuantitySchedule(plan.building);
+    if (schedule == null && plan != null) schedule = QuantitySchedule(plan.building);
     query = next;
     status = "";
     final data = schedule;
@@ -245,8 +245,8 @@ class QuantityState implements std.Observable {
     selected = null;
     selectRoom("");
     openingId = "";
-    if (OpeningSchedule.supports(mode)) applyOpenings(new OpeningQuery(mode));
-    else if (roomMode) applyRooms(new RoomQuery());
-    else apply(new QuantityQuery());
+    if (OpeningSchedule.supports(mode)) applyOpenings(OpeningQuery(mode));
+    else if (roomMode) applyRooms(RoomQuery());
+    else apply(QuantityQuery());
   }
 }

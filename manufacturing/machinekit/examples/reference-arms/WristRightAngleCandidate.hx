@@ -3,31 +3,32 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 /** Manufacturer right-angle connector candidate, kept distinct from a qualified wrist mate. */
 class WristRightAngleCandidate {
   public static function main():Void {
-    var root = ReferenceAssetLocation.DIRECTORY;
-    var file = root + "/cad/right-angle-candidate/889D-E5AC-2.stp";
+    final root = ReferenceAssetLocation.DIRECTORY;
+    final file = root + "/cad/right-angle-candidate/889D-E5AC-2.stp";
     if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
       != "30ab9dd25f3605885a66fd69ff466d67a67fce81725dd07c7e1832100ef08ea1") {
       throw "Changed right-angle supplier STEP";
     }
-    var directory = root + "/wrist-right-angle-candidate";
-    var shape = WristPlugCandidate.inspectFile(file, directory, "Rockwell 889D-E5AC-* right-angle supplier reference");
+    final directory = root + "/wrist-right-angle-candidate";
+    final shape = WristPlugCandidate.inspectFile(file, directory,
+      "Rockwell 889D-E5AC-* right-angle supplier reference");
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) != 1
       || shape.subshapeCount(CadKit.ShapeKind.Face) != 488) {
       throw "Changed right-angle topology";
     }
     // Keep the complete connector and 5.08 mm of the original cable; remove the
     // supplier illustration's long cable, label sleeve and stripped wire ends.
-    var box = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-25, 75, 5.226 - 25, 5.226 + 25, -40,
+    final box = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-25, 75, 5.226 - 25, 5.226 + 25, -40,
       40));
-    var cropped = shape.common(box.shape);
+    final cropped = shape.common(box.shape);
     box.close();
-    var normalized = WristPlugCandidate.pose(cropped,
-      new AssemblyFrame(0, 0, 0, 0, -Math.sqrt(0.5), 0, Math.sqrt(0.5)));
+    final normalized = WristPlugCandidate.pose(cropped,
+      AssemblyFrame(0, 0, 0, 0, -Math.sqrt(0.5), 0, Math.sqrt(0.5)));
     cropped.close();
-    var check = new cadkit.modeling.Part(normalized.cloneShape());
+    final check = cadkit.modeling.Part(normalized.cloneShape());
     if (!check.valid() || check.solidCount() != 1) throw "Derived right-angle connector must remain one valid solid";
     check.close();
-    var mesh = normalized.tessellate(0.1);
+    final mesh = normalized.tessellate(0.1);
     std.fs.Files.write(directory + "/layout-plug.vertices", mesh.vertices).unwrap();
     std.fs.Files.write(directory + "/layout-plug.indices", mesh.indices).unwrap();
     normalized.exportStep(directory + "/connector-with-short-stub.step");

@@ -11,14 +11,14 @@ typedef CabinetClosureInputs = {
  * explicit; no later operation is skipped or marked complete by this runner.
  */
 class CabinetClosureExecution {
-  public final assembly:CabinetBackplateAssembly;
   public final processes:CabinetProcessExecution;
   public final panels:CabinetPanelTransfer;
   final poses:CabinetPoseInput;
   final sample:(String, Float, Int) -> CabinetProcessSample;
   final pickup:(String) -> CabinetPanelPickup;
   final harness:(String) -> CabinetHarnessObservation;
-  public function new(assembly:CabinetBackplateAssembly, program:CabinetProcessProgram, inputs:CabinetClosureInputs) {
+  public function new(public final assembly:CabinetBackplateAssembly, program:CabinetProcessProgram,
+      inputs:CabinetClosureInputs) {
     if (assembly == null || inputs == null || inputs.poses == null || inputs.sample == null || inputs.pickup == null
       || inputs.harness == null) {
       throw "Closure needs explicit pose and process input sources";
@@ -27,19 +27,18 @@ class CabinetClosureExecution {
       if (!assembly.owner.hasPart("work/" + member.id))
         throw "Continuous closure needs every product occurrence";
     }
-    var missions = assembly.owner.assets.scene.missions;
+    final missions = assembly.owner.assets.scene.missions;
     if (missions == null || missions.length == 0
       || missions[0].steps.length != 20) {
       throw "Continuous closure needs every bound product fastening";
     }
     if (!assembly.owner.assets.available.contains("lifter")) throw "Continuous closure needs its actual panel lifter";
-    this.assembly = assembly;
     poses = inputs.poses;
     sample = inputs.sample;
     pickup = inputs.pickup;
     harness = inputs.harness;
-    processes = new CabinetProcessExecution(assembly, program);
-    panels = new CabinetPanelTransfer(assembly.owner, assembly.layout.product, poses);
+    processes = CabinetProcessExecution(assembly, program);
+    panels = CabinetPanelTransfer(assembly.owner, assembly.layout.product, poses);
   }
   function pending(operation:String):Bool return !assembly.recipe.run.completed().contains(operation);
   function process(operation:String):Void {
@@ -48,7 +47,7 @@ class CabinetClosureExecution {
     processes.execute(operation, sample(operation, assembly.owner.cell.timeSeconds, assembly.recipe.run.generation));
   }
   function install(panel:String):Void {
-    var operation = panel == "backplate" ? "install-backplate" : "place-cover";
+    final operation = panel == "backplate" ? "install-backplate" : "place-cover";
     if (!pending(operation)) return;
     assembly.recipe.requireReady(operation);
     if (!assembly.owner.carriesPanel("work/" + panel)) {
@@ -64,9 +63,9 @@ class CabinetClosureExecution {
     assembly.recipe.requireReady("fasten-" + panel);
     assembly.owner.select("driver");
     assembly.owner.approachFastening();
-    var missions = assembly.owner.assets.scene.missions;
+    final missions = assembly.owner.assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Closure fastening needs its authored mission";
-    var jobs = [for (step in missions[0].steps)
+    final jobs = [for (step in missions[0].steps)
       materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps)];
     assembly.fastenJobs([for (job in jobs) if (job != null && job.clamped == "work/" + panel) job.screw]);
   }
@@ -86,13 +85,13 @@ class CabinetClosureExecution {
    * frozen binaries or physics qualification are produced by this example.
    */
   public function report():String {
-    var owner = assembly.owner;
+    final owner = assembly.owner;
     return materia.project.CanonicalJson.write({version: 1, unit: processes.program.unit, fidelity: "planning",
       metresPerUnit: 1,
       seconds: owner.cell.timeSeconds, recipe: std.json.Json.parse(assembly.recipe.run.report()).unwrap(),
       processResults: processes.results(),
       attachments: [for (member in assembly.layout.product.members) {
-        var id = "work/" + member.id, pose = owner.worldPose(id);
+        final id = "work/" + member.id, pose = owner.worldPose(id);
         {
           member: id, parent: owner.cell.parent(id), position: pose.translation().toArray(),
           rotation: pose.rotation().toArray()

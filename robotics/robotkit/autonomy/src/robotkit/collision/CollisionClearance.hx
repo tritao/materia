@@ -42,11 +42,8 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   /** The distance a tool body must keep from fixed bodies where it works, in metres. */
   public static inline final CONTACT_MARGIN:Float = 0.0005;
 
-  public final arm:KinematicGroup;
   public private(set) var world:CollisionWorld;
-  final makeWorld:() -> CollisionWorld;
   final reference:Array<Float>;
-  final data:CollisionDescription;
   final mapping:collisionkit.kinematics.ModelBodies;
   var described:Null<collisionkit.CollisionBuild> = null;
   var snapshot:Null<kinematicskit.KinematicSnapshot> = null;
@@ -69,44 +66,45 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       position:spatialkit.Vec3,
       clearance:Float,
       makeWorld:() -> CollisionWorld):Bool {
-    var scene = description.copy();
-    var body = scene.addBody("placement probe",
+    final scene = description.copy();
+    final body = scene.addBody("placement probe",
       1, false, Transform3.fromTranslation(position.x, position.y, position.z));
     scene.addObject("placement probe", body, Transform3.identity(), Sphere(1e-12));
-    var world = makeWorld();
+    final world = makeWorld();
     defer world.dispose();
     scene.build(world);
     var groups = 1;
     for (existing in scene.bodies) groups = Math.max(groups, existing.group + 1).toInt();
-    var clear = world.violation(new CollisionMargins(groups, clearance)) == null;
+    final clear = world.violation(CollisionMargins(groups, clearance)) == null;
     return clear;
   }
 
   /** Combines scene fragments; geometry and role information stay in the description. */
   public static function combine(parts:Array<CollisionDescription>):CollisionDescription {
-    var result = new CollisionDescription(MARGIN);
+    final result = CollisionDescription(MARGIN);
     for (part in parts) result.append(part);
     return result;
   }
 
   /** Shapes on a named link, with explicit tool identity and margin classes. */
   public static function shapes(link:String, shapes:Array<CollisionShape>, isTool:Bool = false):CollisionDescription {
-    var result = new CollisionDescription(MARGIN);
+    final result = CollisionDescription(MARGIN);
     result.setGroupMargins(collisionkit.CollisionMarginClass.Tool,
       collisionkit.CollisionMarginClass.Air,
       MARGIN,
       CONTACT_MARGIN);
-    var body = result.addBody(link,
+    final body = result.addBody(link,
       isTool ? collisionkit.CollisionMarginClass.Tool : collisionkit.CollisionMarginClass.Installed,
       false);
     for (i in 0...shapes.length) {
-      var shape = shapes[i];
-      var invalid = shape.validate();
+      final shape = shapes[i];
+      final invalid = shape.validate();
       if (invalid != null) throw invalid;
-      var p = shape.position, q = shape.rotation;
+      final p = shape.position;
+      final q = shape.rotation;
       result.addObject(shape.name == "" ? link + "/shape/" + i : shape.name,
         body,
-        new Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]),
+        Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]),
         shape.geometry,
         shape.inflation,
         "authored shape",
@@ -118,7 +116,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   public static function convex(name:String,
       link:String, vertices:Array<Float>, isTool:Bool = false):CollisionDescription {
-    var shape = new CollisionShape(Convex(vertices));
+    final shape = CollisionShape(Convex(vertices));
     shape.name = name;
     return shapes(link, [shape], isTool);
   }
@@ -134,27 +132,24 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   public static function vertices(object:DescribedObject):Array<Float> {
     switch object.geometry {
       case Convex(points) if (object.inflation == 0):
-        return placed(new ConvexSolid(points).cornerPoints(), object.offset);
+        return placed(ConvexSolid(points).cornerPoints(), object.offset);
       case _:
-        var bounds = collisionkit.CollisionBounds.of(object.geometry, object.offset, object.inflation);
+        final bounds = collisionkit.CollisionBounds.of(object.geometry, object.offset, object.inflation);
         return bounds.corners();
     }
   }
 
   /** The complete described cell and its kinematic mapping; every fixture builds a description first. */
-  public function new(arm:KinematicGroup,
-      data:CollisionDescription,
+  public function new(public final arm:KinematicGroup,
+      final data:CollisionDescription,
       reference:Array<Float>,
-      makeWorld:() -> CollisionWorld,
+      final makeWorld:() -> CollisionWorld,
       ?mapping:collisionkit.kinematics.ModelBodies) {
     if (arm == null || data == null || reference == null || makeWorld
       == null) {
       throw "Collision clearance needs an arm, a description, a reference configuration and a world";
     }
-    this.arm = arm;
     this.reference = reference.copy();
-    this.makeWorld = makeWorld;
-    this.data = data;
     this.mapping = mapping ?? collisionkit.kinematics.ModelBodies.bind(data,
       arm.model, arm.stateOf(reference));
     world = makeWorld();
@@ -183,15 +178,15 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   }
 
   function buildDescription():Void {
-    var source = mapping;
-    var built = data.build(world);
+    final source = mapping;
+    final built = data.build(world);
     described = built;
     mechanics = source.copyForDescription(built.description);
-    snapshot = new kinematicskit.KinematicSnapshot(source.model);
+    snapshot = kinematicskit.KinematicSnapshot(source.model);
     for (i in 0...data.bodies.length) {
       if (built.bodies[i] != i) throw "Described clearance requires an initially empty collision world";
-      var carrier = descriptionMechanics().carrier(i);
-      var link = carrier < 0 ? arm.rootLink : source.model.bodyIds[carrier];
+      final carrier = descriptionMechanics().carrier(i);
+      final link = carrier < 0 ? arm.rootLink : source.model.bodyIds[carrier];
       names.push(data.bodies[i].name);
       bodyLinks.push(link);
       corners.push(bodyCorners(data, i));
@@ -218,9 +213,9 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   public function apply(change:ClearanceChange, q:Array<Float>):Void {
     switch change {
       case Attach(body, link, contacts):
-        var named:Array<Int> = [];
+        final named:Array<Int> = [];
         for (name in contacts) {
-          var matching = [for (i in 0...data.objects.length) if (data.objects[i].name == name
+          final matching = [for (i in 0...data.objects.length) if (data.objects[i].name == name
             || data.objects[i].member == name) i];
           if (matching.length == 0) throw 'Clearance attachment has unknown contact "$name"';
           for (index in matching) {
@@ -232,7 +227,8 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
         move(hull(body), arm.rootLink, q, [], true);
       case OpenWindow(a, b, margin):
         if (a == b) throw 'Clearance window needs two different named bodies, got "$a"';
-        var first = objectsNamed(a), second = objectsNamed(b);
+        final first = objectsNamed(a);
+        final second = objectsNamed(b);
         for (window in windows) {
           if (overlaps(first,
             window.a) || overlaps(first, window.b) || overlaps(second, window.a) || overlaps(second,
@@ -241,7 +237,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
           }
         }
         if (margin != null && !(margin >= 0.0)) throw 'Clearance window $a / $b needs a nonnegative margin';
-        windows.push(new ClearanceWindow(aName: a, bName: b, a: first, b: second, margin:));
+        windows.push(ClearanceWindow(aName: a, bName: b, a: first, b: second, margin:));
         invalidateMarginCaches();
         descriptionBuild().openObjectWindow(first, second, margin);
       case CloseWindow(a, b):
@@ -253,16 +249,16 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
           }
         }
         if (found < 0) throw 'No clearance window is open for $a / $b';
-        var window = windows.splice(found, 1)[0];
+        final window = windows.splice(found, 1)[0];
         descriptionBuild().closeObjectWindow(window.a, window.b);
         invalidateMarginCaches();
     }
   }
 
   function objectsNamed(name:String):Array<Int> {
-    var result:Array<Int> = [];
+    final result:Array<Int> = [];
     for (i in 0...data.objects.length) {
-      var object = data.objects[i];
+      final object = data.objects[i];
       if (object.name == name || object.member == name || object.name.startsWith(name + "#")
         || (object.member != null && object.member.startsWith(name + "#"))) {
         result.push(i);
@@ -295,15 +291,15 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
         }
       }
     }
-    var source = mapping;
-    var carrier = source.model.bodyIndex(link);
+    final source = mapping;
+    final carrier = source.model.bodyIndex(link);
     if (carrier < 0) throw 'Clearance attachment has unknown link "$link"';
     // A carrier's mechanical body cannot be transferred like a workpiece.
     if (source.bodies.contains(i)) throw "A clearance attachment needs an independent part body";
     fill(q);
-    var current = Transform3.readFlat(poses, 7 * i);
-    var target = detached ? current : descriptionSnapshot().bodyPose(carrier);
-    var delta = target.inverse().compose(current);
+    final current = Transform3.readFlat(poses, 7 * i);
+    final target = detached ? current : descriptionSnapshot().bodyPose(carrier);
+    final delta = target.inverse().compose(current);
     corners[i] = placed(corners[i], delta);
     descriptionMechanics().transfer(descriptionBuild(),
       i,
@@ -329,7 +325,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   public function withGroup(group:KinematicGroup):ClearanceWorld return copyForGroup(group);
 
   /** A concrete owned copy, for callers responsible for the native world's lifetime. */
-  public function copyForGroup(group:KinematicGroup):CollisionClearance return new CollisionClearance(group,
+  public function copyForGroup(group:KinematicGroup):CollisionClearance return CollisionClearance(group,
     data,
     reference,
     makeWorld,
@@ -346,15 +342,16 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     && moving[object.body]) object.name];
 
   public function distanceBetween(q:Array<Float>, first:String, second:String):Float {
-    var build = descriptionBuild(), objects = build.description.objects;
-    var a = [for (i in 0...objects.length) if (objects[i].name == first || objects[i].member == first) i];
-    var b = [for (i in 0...objects.length) if (objects[i].name == second || objects[i].member == second) i];
+    final build = descriptionBuild();
+    final objects = build.description.objects;
+    final a = [for (i in 0...objects.length) if (objects[i].name == first || objects[i].member == first) i];
+    final b = [for (i in 0...objects.length) if (objects[i].name == second || objects[i].member == second) i];
     if (a.length == 0 || b.length == 0) throw 'Clearance distance needs known objects "$first" and "$second"';
-    var pairs:Array<collisionkit.CollisionPair> = [];
+    final pairs:Array<collisionkit.CollisionPair> = [];
     for (i in a) {
       for (j in b) {
         if (i != j) {
-          pairs.push(new collisionkit.CollisionPair(build.objects[i],
+          pairs.push(collisionkit.CollisionPair(build.objects[i],
             build.objects[j],
             build.bodies[objects[i].body],
             build.bodies[objects[j].body]));
@@ -371,7 +368,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   public function violation(q:Array<Float>,
       ?contactFlag:Bool, ?wanted:Float, ?displacements:Array<Float>):Null<ClearanceViolation> {
     // Defaults are applied here: through `ClearanceWorld` an omitted argument arrives as null.
-    var contact = contactFlag == true;
+    final contact = contactFlag == true;
     if (displacements != null
       && displacements.length != bodies.length) {
       throw "Clearance displacement count differs from bodies";
@@ -389,7 +386,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   }
 
   public function closest(q:Array<Float>, ?contactFlag:Bool, ?wanted:Float):Null<ClearanceViolation> {
-    var contact = contactFlag == true;
+    final contact = contactFlag == true;
     place(q);
     return named(world.closest(margins(contact, wanted)));
   }
@@ -402,9 +399,9 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       ?contactAt:(Array<Float>) -> Bool,
       ?endpoints:Bool):Null<ClearanceViolation> {
     // Defaults are applied here: through `ClearanceWorld` an omitted argument arrives as null.
-    var contact = contactFlag == true,
-      maxJointStep:Float = step ?? 0.02,
-      endpointsChecked = endpoints == true;
+    final contact = contactFlag == true;
+    final maxJointStep:Float = step ?? 0.02;
+    final endpointsChecked = endpoints == true;
     if (from == null || to == null || from.length != to.length
       || !(maxJointStep > 0.0)) {
       throw "A clearance sweep needs matching joint values and a positive step";
@@ -414,21 +411,21 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       steps = Math.max(steps,
         Math.ceil(Math.abs(to[joint] - from[joint]) / maxJointStep)).toInt();
     }
-    var samples = [for (stepIndex in (endpointsChecked ? 1 : 0)...(endpointsChecked ? steps : steps + 1)) {
-      var t = stepIndex / steps;
+    final samples = [for (stepIndex in (endpointsChecked ? 1 : 0)...(endpointsChecked ? steps : steps + 1)) {
+      final t = stepIndex / steps;
       [for (joint in 0...from.length) from[joint] + (to[joint] - from[joint]) * t];
     }];
     if (contactAt != null) {
       // The margins can change at every sample: one query each.
       for (q in samples) {
-        var found = violation(q, contactAt(q), wanted);
+        final found = violation(q, contactAt(q), wanted);
         if (found != null) return found;
       }
       return null;
     }
     if (samples.length == 0 || checkedPairs == 0) return null;
     // Every sample's poses in one batched call.
-    var sets:Array<Float> = [];
+    final sets:Array<Float> = [];
     for (q in samples) {
       fill(q);
       for (value in poses) sets.push(value);
@@ -438,7 +435,8 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   public function closestSweep(from:Array<Float>,
       to:Array<Float>, ?contactFlag:Bool, ?step:Float, ?wanted:Float):Null<ClearanceViolation> {
-    var contact = contactFlag == true, maxJointStep:Float = step ?? 0.02;
+    final contact = contactFlag == true;
+    final maxJointStep:Float = step ?? 0.02;
     if (from == null || to == null || from.length != to.length || !Math.isFinite(maxJointStep)
       || maxJointStep <= 0) {
       throw "A closest-clearance sweep needs matching joints and a finite positive step";
@@ -450,8 +448,8 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     }
     var best:Null<ClearanceViolation> = null;
     for (stepIndex in 0...steps + 1) {
-      var t = stepIndex / steps;
-      var found = closest([for (joint in 0...from.length) from[joint] + (to[joint] - from[joint]) * t],
+      final t = stepIndex / steps;
+      final found = closest([for (joint in 0...from.length) from[joint] + (to[joint] - from[joint]) * t],
         contact, wanted);
       if (found != null && (best == null || found.distance < best.distance)) best = found;
     }
@@ -460,17 +458,18 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   public function jointStep(from:Array<Float>, to:Array<Float>, maxToolStep:Float):Float {
     if (!Math.isFinite(maxToolStep) || maxToolStep <= 0) throw "Tool sampling distance must be positive";
-    var errors = [for (i in 0...from.length) Math.abs(to[i] - from[i])];
-    var lower = [for (i in 0...from.length) Math.min(from[i], to[i])];
-    var upper = [for (i in 0...from.length) Math.max(from[i], to[i])];
-    var motion = 0.0, delta = 0.0;
+    final errors = [for (i in 0...from.length) Math.abs(to[i] - from[i])];
+    final lower = [for (i in 0...from.length) Math.min(from[i], to[i])];
+    final upper = [for (i in 0...from.length) Math.max(from[i], to[i])];
+    var motion = 0.0;
+    var delta = 0.0;
     for (bound in motionEnvelope(lower, upper).bounds(errors)) motion = Math.max(motion, bound);
     for (value in errors) delta = Math.max(delta, value);
     return motion > 0 && delta > 0 ? maxToolStep * delta / motion : maxToolStep;
   }
 
   public function displacementBounds(q:Array<Float>, errors:Array<Float>):Array<Float> {
-    var bounds = new ClearanceMotionBounds(arm.model,
+    final bounds = ClearanceMotionBounds(arm.model,
       [for (id in arm.group.jointIds) arm.model.dofIndex(id)],
       arm.stateOf(q, mapping.reference.q),
       errors,
@@ -481,7 +480,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   }
 
   public function motionEnvelope(lower:Array<Float>,
-      upper:Array<Float>):ClearanceMotionEnvelope return new ClearanceMotionEnvelope(arm.model,
+      upper:Array<Float>):ClearanceMotionEnvelope return ClearanceMotionEnvelope(arm.model,
     [for (id in arm.group.jointIds) arm.model.dofIndex(id)],
     arm.stateOf([for (i in 0...lower.length) lower[i] + (upper[i] - lower[i]) * 0.5], mapping.reference.q),
     lower,
@@ -493,7 +492,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame));
 
   public function tcpDisplacementBound(q:Array<Float>,
-      errors:Array<Float>):Float return new ClearanceMotionBounds(arm.model,
+      errors:Array<Float>):Float return ClearanceMotionBounds(arm.model,
     [for (id in arm.group.jointIds) arm.model.dofIndex(id)],
     arm.stateOf(q, mapping.reference.q),
     errors,
@@ -505,24 +504,26 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       perturbed:Array<Float>,
       errors:Array<Float>,
       ?envelope:ClearanceMotionEnvelope):Float {
-    var bounds = envelope?.bounds(errors) ?? displacementBounds(q, errors);
+    final bounds = envelope?.bounds(errors) ?? displacementBounds(q, errors);
     fill(q);
-    var first = poses.copy();
+    final first = poses.copy();
     fill(perturbed);
     var ratio = 0.0;
     for (i in 0...bodies.length) {
-      var at = 7 * i;
-      var a = placed(corners[i], Transform3.fromArrays(first.slice(at, at + 3), first.slice(at + 3, at + 7)));
-      var b = placed(corners[i], Transform3.fromArrays(poses.slice(at, at + 3), poses.slice(at + 3, at + 7)));
+      final at = 7 * i;
+      final a = placed(corners[i], Transform3.fromArrays(first.slice(at, at + 3), first.slice(at + 3, at + 7)));
+      final b = placed(corners[i], Transform3.fromArrays(poses.slice(at, at + 3), poses.slice(at + 3, at + 7)));
       for (j in 0...(a.length / 3).toInt()) {
-        var dx = a[3 * j] - b[3 * j], dy = a[3 * j + 1] - b[3 * j + 1], dz = a[3 * j + 2] - b[3 * j + 2];
-        var moved = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        final dx = a[3 * j] - b[3 * j];
+        final dy = a[3 * j + 1] - b[3 * j + 1];
+        final dz = a[3 * j + 2] - b[3 * j + 2];
+        final moved = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (moved > bounds[i] + 1e-10) throw 'Hull displacement exceeds described bound for ${names[i]}';
         if (bounds[i] > 0) ratio = Math.max(ratio, moved / bounds[i]);
       }
     }
-    var moved = arm.tcpPose(q).translation().sub(arm.tcpPose(perturbed).translation()).norm();
-    var tcp = envelope?.tcp(errors) ?? tcpDisplacementBound(q, errors);
+    final moved = arm.tcpPose(q).translation().sub(arm.tcpPose(perturbed).translation()).norm();
+    final tcp = envelope?.tcp(errors) ?? tcpDisplacementBound(q, errors);
     if (moved > tcp + 1e-10) throw "TCP displacement exceeds described contact neighborhood bound";
     return ratio;
   }
@@ -534,21 +535,21 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     }
     // A window's margin is a pair override, which a tighter requested margin still lowers.
     for (window in windows) {
-      var margin = window.margin;
+      final margin = window.margin;
       if (margin != null) {
         descriptionBuild().openObjectWindow(window.a,
           window.b,
           wanted == null ? margin : Math.min(margin, wanted));
       }
     }
-    var original = contact ? data.contactMargins : data.margins;
+    final original = contact ? data.contactMargins : data.margins;
     if (windows.length == 0 && wanted == null) return original;
-    var cached = contact ? contactMarginCache : airMarginCache;
+    final cached = contact ? contactMarginCache : airMarginCache;
     if (cached != null && cached.wanted == wanted) return cached.table;
-    var table = new CollisionMargins(original.groups, 0.0, contact, wanted);
+    final table = CollisionMargins(original.groups, 0.0, contact, wanted);
     for (g in 0...original.groups) {
       for (h in g...original.groups) {
-        var value = original.between(g, h);
+        final value = original.between(g, h);
         table.set(g, h, wanted == null ? value : Math.min(value, wanted));
       }
     }
@@ -559,16 +560,18 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   /** Every body's pose (its link's, in the arm's reference frame) for `q`, into `poses`. */
   function fill(q:Array<Float>):Void {
-    var source = mapping, snapshot = descriptionSnapshot();
-    var observed = arm.stateOf(q, source.reference.q).q;
+    final source = mapping;
+    final snapshot = descriptionSnapshot();
+    final observed = arm.stateOf(q, source.reference.q).q;
     snapshot.evaluate(source.state(observed));
     for (i in 0...bodies.length) {
-      var carrier = descriptionMechanics().carrier(i);
+      final carrier = descriptionMechanics().carrier(i);
       if (carrier >= 0) {
         snapshot.bodyPoseInto(carrier, poses, 7 * i);
       }
       else {
-        var at = descriptionBuild().description.bodies[i].pose, o = 7 * i;
+        final at = descriptionBuild().description.bodies[i].pose;
+        final o = 7 * i;
         poses[o] = at.x;
         poses[o + 1] = at.y;
         poses[o + 2] = at.z;
@@ -587,8 +590,9 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   function named(found:Null<CollisionViolation>):Null<ClearanceViolation> {
     if (found == null) return null;
-    var built = descriptionBuild();
-    var a = built.objectOf(found.a), b = built.objectOf(found.b);
+    final built = descriptionBuild();
+    final a = built.objectOf(found.a);
+    final b = built.objectOf(found.b);
     if (a < 0 || b < 0) throw "Clearance violation lost its described object";
     return {
       a: data.objects[a].name,
@@ -599,27 +603,27 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   }
 
   function descriptionMechanics():collisionkit.kinematics.ModelBodies {
-    var value = mechanics;
+    final value = mechanics;
     if (value == null) throw "Collision clearance has no live mechanical mapping";
     return value;
   }
 
   function descriptionBuild():collisionkit.CollisionBuild {
-    var built = described;
+    final built = described;
     if (built == null) throw "Clearance cell description has not been built";
     return built;
   }
 
   function descriptionSnapshot():kinematicskit.KinematicSnapshot {
-    var built = snapshot;
+    final built = snapshot;
     if (built == null) throw "Clearance cell kinematics have not been initialized";
     return built;
   }
 
   public static function placed(points:ReadonlyArray<Float>, pose:Transform3):Array<Float> {
-    var out:Array<Float> = [];
+    final out:Array<Float> = [];
     for (i in 0...(points.length / 3).toInt()) {
-      var p = pose.transformPointVec(new spatialkit.Vec3(points[3 * i], points[3 * i + 1], points[3 * i + 2]));
+      final p = pose.transformPointVec(spatialkit.Vec3(points[3 * i], points[3 * i + 1], points[3 * i + 2]));
       out.push(p.x);
       out.push(p.y);
       out.push(p.z);
@@ -628,7 +632,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   }
 
   static function bodyCorners(description:CollisionDescription, body:Int):Array<Float> {
-    var result:Array<Float> = [];
+    final result:Array<Float> = [];
     for (object in description.objects) {
       if (object.body == body) {
         for (value in vertices(object)) result.push(value);

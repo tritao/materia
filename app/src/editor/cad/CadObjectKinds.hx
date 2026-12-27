@@ -24,11 +24,11 @@ import projectkit.scene.SceneObjectData;
 /** CAD scene object kinds (`cad-part`, `cad-plate`, `cad-bracket`, `cad-step`, `cad-preview`) owned by `CadWorkbench`. */
 class CadObjectKinds {
   static final shared:Array<ObjectKindProvider> = [
-    new CadObjectKind("cad-part", "CAD", "Empty CAD part", "scene.create-part", true, true),
-    new CadObjectKind("cad-plate", "CAD", "Mounting plate", "scene.create-plate", true, true),
-    new CadObjectKind("cad-bracket", "CAD", "L bracket", "scene.create-bracket", true, true),
-    new CadObjectKind("cad-step", "Import", "STEP part", "scene.import-step", true, true),
-    new CadObjectKind("cad-preview", "", "Generated CAD preview", "", false, true)
+    CadObjectKind("cad-part", "CAD", "Empty CAD part", "scene.create-part", true, true),
+    CadObjectKind("cad-plate", "CAD", "Mounting plate", "scene.create-plate", true, true),
+    CadObjectKind("cad-bracket", "CAD", "L bracket", "scene.create-bracket", true, true),
+    CadObjectKind("cad-step", "Import", "STEP part", "scene.import-step", true, true),
+    CadObjectKind("cad-preview", "", "Generated CAD preview", "", false, true)
   ];
 
   public static function all():Array<ObjectKindProvider> return shared.copy();
@@ -40,8 +40,8 @@ class CadObjectKinds {
     if (!(model is CadImportedModel)) return;
     final product = model.supplierProduct();
     if (product == null) return;
-    final supplierOptions = new PropertyDescriptorOptions {category = "Supplier", readOnly = true};
-    function field(key:String, label:String, text:String):Void result.push(new PropertyDescriptor(prefix + key, label,
+    final supplierOptions = PropertyDescriptorOptions {category = "Supplier", readOnly = true};
+    function field(key:String, label:String, text:String):Void result.push(PropertyDescriptor(prefix + key, label,
       PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, supplierOptions));
     field("supplier-sku", "Motedis SKU", product.sku);
     field("supplier-article", "Article number", product.articleNumber);
@@ -51,21 +51,9 @@ class CadObjectKinds {
 }
 
 private class CadObjectKind implements ObjectKindProvider {
-  final kind:String;
-  final section:String;
-  final label:String;
-  final command:String;
-  final cad:Bool;
-  final faceHover:Bool;
 
-  public function new(kind:String, section:String, label:String, command:String, cad:Bool, faceHover:Bool) {
-    this.kind = kind;
-    this.section = section;
-    this.label = label;
-    this.command = command;
-    this.cad = cad;
-    this.faceHover = faceHover;
-  }
+  public function new(final kind:String, final section:String, final label:String, final command:String, final cad:Bool,
+      final faceHover:Bool) {}
 
   public function id():String return kind;
   public function addSection():String return section;
@@ -98,7 +86,7 @@ private class CadObjectKind implements ObjectKindProvider {
   }
 
   function record(id:String, name:String, width:Float, height:Float, depth:Float, collision:Bool, red:Float,
-      green:Float, blue:Float):SceneObjectData return new SceneObjectData {
+      green:Float, blue:Float):SceneObjectData return SceneObjectData {
         id,
         label = name,
         type = kind,
@@ -135,7 +123,7 @@ private class CadObjectKind implements ObjectKindProvider {
         throw "Unknown CAD object kind: " + kind;
     };
     try {
-      return new CadDocumentSession(model);
+      return CadDocumentSession(model);
     } catch (error:Exception) {
       model.close();
       throw error;
@@ -188,39 +176,39 @@ private class CadObjectKind implements ObjectKindProvider {
     final actions:Array<ObjectKindAction> = [];
     if (kind == "cad-part") {
       if (scene.canRollBackToSelectedFeature()) {
-        actions.push(new ObjectKindAction("roll-back-to-feature", "scene.roll-back-to-feature", "Roll back to here",
+        actions.push(ObjectKindAction("roll-back-to-feature", "scene.roll-back-to-feature", "Roll back to here",
           IconName.Undo));
       }
       if (scene.canRollForward()) {
-        actions.push(new ObjectKindAction("roll-forward", "scene.roll-forward", "Roll forward", IconName.Redo));
+        actions.push(ObjectKindAction("roll-forward", "scene.roll-forward", "Roll forward", IconName.Redo));
       }
       if (scene.canCreateSketch()) {
-        actions.push(new ObjectKindAction("create-sketch", "scene.create-sketch", "Create sketch", IconName.Plus));
+        actions.push(ObjectKindAction("create-sketch", "scene.create-sketch", "Create sketch", IconName.Plus));
       }
       if (scene.canCreateFaceSketch()) {
-        actions.push(new ObjectKindAction("create-face-sketch", "scene.create-face-sketch", "Sketch on face",
+        actions.push(ObjectKindAction("create-face-sketch", "scene.create-face-sketch", "Sketch on face",
           IconName.Plus));
       }
       if (scene.canCreateExtrusion()) {
-        actions.push(new ObjectKindAction("create-extrusion", "scene.create-extrusion", "Extrude", IconName.Plus));
-        actions.push(new ObjectKindAction("create-sheet-base", "scene.create-sheet-base", "Create sheet base",
+        actions.push(ObjectKindAction("create-extrusion", "scene.create-extrusion", "Extrude", IconName.Plus));
+        actions.push(ObjectKindAction("create-sheet-base", "scene.create-sheet-base", "Create sheet base",
           IconName.Plus));
       }
       if (SceneCadFeatures.canCreateSheetFlange(scene)) {
-        actions.push(new ObjectKindAction("create-sheet-flange", "scene.create-sheet-flange", "Create edge flange",
+        actions.push(ObjectKindAction("create-sheet-flange", "scene.create-sheet-flange", "Create edge flange",
           IconName.Plus));
       }
       if (SceneCadFeatures.selectedSheetFeature(scene) != null) {
-        actions.push(new ObjectKindAction("scene.export-sheet-dxf", "scene.export-sheet-dxf", "Export flat DXF",
+        actions.push(ObjectKindAction("scene.export-sheet-dxf", "scene.export-sheet-dxf", "Export flat DXF",
           IconName.Save));
-        actions.push(new ObjectKindAction("scene.export-sheet-svg", "scene.export-sheet-svg", "Export flat SVG",
+        actions.push(ObjectKindAction("scene.export-sheet-svg", "scene.export-sheet-svg", "Export flat SVG",
           IconName.Save));
       }
       if (scene.canCreatePocket()) {
-        actions.push(new ObjectKindAction("create-pocket", "scene.create-pocket", "Pocket", IconName.Plus));
+        actions.push(ObjectKindAction("create-pocket", "scene.create-pocket", "Pocket", IconName.Plus));
       }
       if (scene.canCreateVerticalFillet()) {
-        actions.push(new ObjectKindAction("create-vertical-fillet", "scene.create-vertical-fillet",
+        actions.push(ObjectKindAction("create-vertical-fillet", "scene.create-vertical-fillet",
           "Fillet vertical edges", IconName.Plus));
       }
     }

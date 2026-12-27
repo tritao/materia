@@ -43,7 +43,7 @@ class GeometryData {
       || width <= 0.0 || height <= 0.0 || depth <= 0.0) {
       throw "Box dimensions must be positive finite values";
     }
-    return new GeometryData().setPrimitiveType(NkscenePrimitiveType.Box).setBounds(
+    return GeometryData().setPrimitiveType(NkscenePrimitiveType.Box).setBounds(
       -width / 2.0,
       -height / 2.0,
       -depth / 2.0,
@@ -53,7 +53,7 @@ class GeometryData {
   }
 
   public function addVertex(x:Float, y:Float, z:Float):Int {
-    var vertex = new nkscene_geometry_vertex();
+    final vertex = new nkscene_geometry_vertex();
     vertex.set_position(0, x);
     vertex.set_position(1, y);
     vertex.set_position(2, z);
@@ -84,7 +84,7 @@ class GeometryData {
   public function addStream(semantic:NksceneVertexSemantic, format:NksceneVertexFormat, data:Bytes, count:Int,
       stride:Int = 0):GeometryData {
     if (count < 0 || stride < 0) throw "Geometry stream count and stride must be non-negative";
-    var stream = new nkscene_vertex_stream();
+    final stream = new nkscene_vertex_stream();
     stream.set_struct_size(nkscene_vertex_stream.byteSize());
     stream.set_semantic(semantic);
     stream.set_format(format);
@@ -105,7 +105,7 @@ class GeometryData {
   }
 
   public function setBounds(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float):GeometryData {
-    var bounds = new nkscene_bounds();
+    final bounds = new nkscene_bounds();
     bounds.set_minimum(0, minX);
     bounds.set_minimum(1, minY);
     bounds.set_minimum(2, minZ);
@@ -121,7 +121,7 @@ class GeometryData {
   }
 
   public function addSubelement(firstPrimitive:Int, primitiveCount:Int, subelement:Int):GeometryData {
-    var range = new nkscene_subelement_range();
+    final range = new nkscene_subelement_range();
     range.set_first_primitive(firstPrimitive);
     range.set_primitive_count(primitiveCount);
     range.set_subelement(subelement);
@@ -147,7 +147,7 @@ class GeometryData {
       || faceB >= 1 << 24) {
       throw "Stroke faces must be subelement ids below 2^24";
     }
-    var segment = new nkscene_stroke_segment();
+    final segment = new nkscene_stroke_segment();
     segment.set_start(0, startX);
     segment.set_start(1, startY);
     segment.set_start(2, startZ);
@@ -167,7 +167,7 @@ class GeometryData {
 
   public function vertexCount():Int {
     if (vertices.length != 0) return vertices.length;
-    var count = positionStreamCount;
+    final count = positionStreamCount;
     return count ?? 0;
   }
 
@@ -178,7 +178,7 @@ class GeometryData {
   public function stream(semantic:NksceneVertexSemantic):Null<GeometryStream> {
     for (index in 0...streamSemantics.length) {
       if (streamSemantics[index] == semantic) {
-        return new GeometryStream(bytes: streamData[index],
+        return GeometryStream(bytes: streamData[index],
           format: streamFormats[index],
           count: streamCounts[index],
           stride: streamStrides[index]);
@@ -188,7 +188,7 @@ class GeometryData {
   }
 
   public function indexAt(index:Int):Int {
-    var count = packedIndices == null ? indexValues.length : packedIndexCount;
+    final count = packedIndices == null ? indexValues.length : packedIndexCount;
     if (index < 0 || index >= count) throw "Geometry index is out of range";
     return packedIndices?.getInt32(index * 4) ?? indexValues[index];
   }
@@ -205,7 +205,7 @@ class GeometryData {
     }
     if (primitiveCount == 0 || (packedIndices == null && indexValues.length == 0)) return null;
 
-    var result = new GeometryData();
+    final result = GeometryData();
     for (index in 0...streams.length) {
       result.addStream(streamSemantics[index],
         streamFormats[index],
@@ -222,16 +222,16 @@ class GeometryData {
         boundsMaximum[2]);
     }
 
-    var selectedIndices = Bytes.alloc(primitiveCount * 3 * 4);
+    final selectedIndices = Bytes.alloc(primitiveCount * 3 * 4);
     var targetIndex = 0;
     for (range in subelements) {
       if (range.get_subelement() == subelement) {
-        var firstPrimitive = range.get_first_primitive();
-        var endPrimitive = firstPrimitive + range.get_primitive_count();
+        final firstPrimitive = range.get_first_primitive();
+        final endPrimitive = firstPrimitive + range.get_primitive_count();
         for (primitive in firstPrimitive...endPrimitive) {
           for (corner in 0...3) {
-            var sourceIndex = primitive * 3 + corner;
-            var vertexIndex = packedIndices?.getInt32(sourceIndex * 4) ?? indexValues[sourceIndex];
+            final sourceIndex = primitive * 3 + corner;
+            final vertexIndex = packedIndices?.getInt32(sourceIndex * 4) ?? indexValues[sourceIndex];
             selectedIndices.setInt32(targetIndex * 4, vertexIndex);
             targetIndex++;
           }

@@ -11,7 +11,7 @@ class StockMaterialBoxesTests {
   public static function run():Void {
     Assert.check(StockKitNative.sk_api_version() == StockKitNativeConstants.SK_API_VERSION,
       "Native material enclosure contract matches the generated API version");
-    var stock = Stock.box(StockLattice.covering(-0.01, -0.02, -0.03, 0.01, 0.02, 0.03, 0.002),
+    final stock = Stock.box(StockLattice.covering(-0.01, -0.02, -0.03, 0.01, 0.02, 0.03, 0.002),
       -0.01,
       -0.02,
       -0.03,
@@ -20,7 +20,8 @@ class StockMaterialBoxesTests {
       0.03);
     {
       defer stock.dispose();
-      var revisions = stock.tileRevisions().join(","), volume = stock.volume();
+      final revisions = stock.tileRevisions().join(",");
+      final volume = stock.volume();
       var shape = stock.materialBoxes();
       Assert.check(shape.boxes.length == 1 && shape.axialMargin == 0,
         "Exact rectangular stock coalesces to one collision solid");
@@ -31,13 +32,13 @@ class StockMaterialBoxesTests {
         1e-15);
       Assert.check(shape.work > 0 && stock.tileRevisions().join(",") == revisions && stock.volume() == volume,
         "Collision decomposition is read-only and reports work");
-      var sweep = new WireSweep(new Vec3(-0.02, -0.03, 0),
-        new Vec3(-0.02, 0.03, 0),
-        new Vec3(0.02, -0.03, 0),
-        new Vec3(0.02, 0.03, 0),
+      final sweep = WireSweep(Vec3(-0.02, -0.03, 0),
+        Vec3(-0.02, 0.03, 0),
+        Vec3(0.02, -0.03, 0),
+        Vec3(0.02, 0.03, 0),
         0.00001);
-      stock.cut([new CutMove(new Tool(0, 0, 0.001), Wire(sweep), Cut, 0, Provenance.cam(0))]);
-      var before = stock.massProperties(20);
+      stock.cut([CutMove(Tool(0, 0, 0.001), Wire(sweep), Cut, 0, Provenance.cam(0))]);
+      final before = stock.massProperties(20);
       shape = stock.materialBoxes(0.01);
       Assert.check(shape.boxes.length == 2,
         "A narrow cut remains two collision solids at much larger compression tolerance");
@@ -52,15 +53,16 @@ class StockMaterialBoxesTests {
       var refused = false;
       try stock.materialBoxes(-1) catch (_:Exception) refused = true;
       Assert.check(refused, "Negative collision expansion refuses");
-      var tilted = Stock.box(stock.lattice, -0.01, -0.02, -0.03, 0.01, 0.02, 0.03);
+      final tilted = Stock.box(stock.lattice, -0.01, -0.02, -0.03, 0.01, 0.02, 0.03);
       defer tilted.dispose();
-      var moving = new WireSweep(new Vec3(-0.02, -0.03, -0.000002),
-        new Vec3(-0.02, 0.03, 0),
-        new Vec3(0.02, -0.03, 0),
-        new Vec3(0.02, 0.03, 0.000002),
+      final moving = WireSweep(Vec3(-0.02, -0.03, -0.000002),
+        Vec3(-0.02, 0.03, 0),
+        Vec3(0.02, -0.03, 0),
+        Vec3(0.02, 0.03, 0.000002),
         0.00001);
-      tilted.cut([new CutMove(new Tool(0, 0, 0.001), Wire(moving), Cut, 0, Provenance.cam(0))]);
-      var packed = tilted.materialBoxes(0.01), intervals = tilted.ray(1, 1);
+      tilted.cut([CutMove(Tool(0, 0, 0.001), Wire(moving), Cut, 0, Provenance.cam(0))]);
+      final packed = tilted.materialBoxes(0.01);
+      final intervals = tilted.ray(1, 1);
       Assert.check(packed.boxes.length == 2 && intervals.length == 2,
         "A varying sub-grid gap compresses to two solids within its own clearance budget");
       Assert.check(packed.axialMargin > 0 && packed.axialMargin <= 0.000005,

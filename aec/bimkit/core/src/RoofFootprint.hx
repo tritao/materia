@@ -94,7 +94,8 @@ internal class RoofFootprint {
     final cuts = sorted([bottom, top].concat(ys.filter(y -> y > bottom && y < top)));
     final gaps:Array<Rect> = [];
     for (i in 1...cuts.length) {
-      final b = cuts[i - 1], t = cuts[i];
+      final b = cuts[i - 1];
+      final t = cuts[i];
       var cursor = left;
       for (j in 0...rows.length) {
         if (ys[j] <= b && b < ys[j + 1]) {
@@ -160,7 +161,8 @@ internal class RoofFootprint {
         final stops = sorted(ends);
         for (i in 1...stops.length) {
           final x = stops[i - 1];
-          var below = false, above = false;
+          var below = false;
+          var above = false;
           for (q in crossing) {
             if (q.l <= x && q.r > x) {
               if (q.b < at) below = true;
@@ -194,7 +196,7 @@ internal class RoofFootprint {
       eaves:Array<RoofEnd.EaveSpec>):Result<Array<RoofEnd>, String> {
     final result:Array<RoofEnd> = [];
     final outline = fronts(maximal());
-    final matched = new Map<String, Bool>();
+    final matched = Map<String, Bool>();
     for (edge in outline) {
       function convex(u:Float, side:Int):Bool {
         return outline.exists(e -> e.horizontal != edge.horizontal && e.at == u && e.side == side
@@ -250,7 +252,7 @@ internal class RoofFootprint {
           matched.set(e.id, true);
         }
       }
-      result.push(new RoofEnd(owner, face, edge.horizontal, edge.at, edge.start, edge.end, id, slope, eave));
+      result.push(RoofEnd(owner, face, edge.horizontal, edge.at, edge.start, edge.end, id, slope, eave));
     }
     for (g in overrides) {
       if (!matched.exists(g.id)) return Err('No outer roof end for #${g.owner} ${g.face}');
@@ -278,8 +280,10 @@ internal class RoofFootprint {
     }
     final moved:Array<Rect> = [];
     for (q in boxes) {
-      final l = q.l - shift("west", q.l, q.b, q.t), r = q.r + shift("east", q.r, q.b, q.t);
-      final b = q.b - shift("south", q.b, q.l, q.r), t = q.t + shift("north", q.t, q.l, q.r);
+      final l = q.l - shift("west", q.l, q.b, q.t);
+      final r = q.r + shift("east", q.r, q.b, q.t);
+      final b = q.b - shift("south", q.b, q.l, q.r);
+      final t = q.t + shift("north", q.t, q.l, q.r);
       if (r <= l || t <= b) return Err("Overhang collapses a roof wing");
       moved.push({l: l, r: r, b: b, t: t});
     }
@@ -292,9 +296,9 @@ internal class RoofFootprint {
       final span = outline.find(f -> f.horizontal == e.horizontal && f.at == at && f.side == side
         && f.start < e.end && f.end > e.start);
       if (span == null) return Err("Overhang would remove a roof end");
-      ends[i] = new RoofEnd(e.owner, e.face, e.horizontal, at, span.start, span.end, e.gableId, e.slope, e.eave);
+      ends[i] = RoofEnd(e.owner, e.face, e.horizontal, at, span.start, span.end, e.gableId, e.slope, e.eave);
     }
-    return Ok(new RoofFootprint(level, margin, moved));
+    return Ok(RoofFootprint(level, margin, moved));
   }
 
   public function west():Float return xs[0];
@@ -322,8 +326,12 @@ internal class RoofFootprint {
     function inset(d:Float):Array<Front> {
       final active:Array<Rect> = [];
       for (i in 0...boxes.length) {
-        final q = boxes[i], v = speeds[i];
-        final l = q.l + v.l * d, r = q.r - v.r * d, b = q.b + v.b * d, t = q.t - v.t * d;
+        final q = boxes[i];
+        final v = speeds[i];
+        final l = q.l + v.l * d;
+        final r = q.r - v.r * d;
+        final b = q.b + v.b * d;
+        final t = q.t - v.t * d;
         if (r > l && t > b) active.push({l: l, r: r, b: b, t: t});
       }
       return fronts(active);
@@ -333,7 +341,8 @@ internal class RoofFootprint {
     for (horizontal in [true, false]) {
       final lines:Array<{at:Float, velocity:Float}> = [];
       for (i in 0...boxes.length) {
-        final q = boxes[i], v = speeds[i];
+        final q = boxes[i];
+        final v = speeds[i];
         lines.push({at: horizontal ? q.b : q.l, velocity: horizontal ? v.b : v.l});
         lines.push({at: horizontal ? q.t : q.r, velocity: horizontal ? -v.t : -v.r});
       }
@@ -352,16 +361,20 @@ internal class RoofFootprint {
     final times = sorted(events);
     final panels:Array<Array<RoofVertex>> = [];
     for (i in 1...times.length) {
-      final a = times[i - 1], b = times[i], step = (b - a) / 4;
+      final a = times[i - 1];
+      final b = times[i];
+      final step = (b - a) / 4;
       if (step < 1e-9) continue;
       final first = inset(a + step);
       if (first.length == 0) break;
       final last = inset(b - step);
       for (j in 0...first.length) {
-        final p = first[j], q = last[j];
+        final p = first[j];
+        final q = last[j];
         if (p.at == q.at) continue;
         function point(end:Bool, outer:Bool):RoofVertex {
-          final u = end ? p.end : p.start, v = end ? q.end : q.start;
+          final u = end ? p.end : p.start;
+          final v = end ? q.end : q.start;
           final along = outer ? u - (v - u) / 2 : v + (v - u) / 2;
           final line = outer ? p.at - (q.at - p.at) / 2 : q.at + (q.at - p.at) / 2;
           return {
@@ -383,7 +396,9 @@ internal class RoofFootprint {
     if (spec.form == "hip") return hip(low, slope, ends);
     final alongX = spec.ridge == "x";
     final axis = alongX ? ys : xs;
-    final start = axis[0], end = axis[axis.length - 1], middle = (start + end) / 2;
+    final start = axis[0];
+    final end = axis[axis.length - 1];
+    final middle = (start + end) / 2;
     final result:Array<Array<RoofVertex>> = [];
     function point(x:Float, y:Float):RoofVertex {
       final u = alongX ? y : x;
@@ -396,7 +411,10 @@ internal class RoofFootprint {
     for (i in 0...rows.length) {
       for (j in 0...rows[i].length) {
         if (rows[i][j]) {
-          final l = xs[j], r = xs[j + 1], b = ys[i], t = ys[i + 1];
+          final l = xs[j];
+          final r = xs[j + 1];
+          final b = ys[i];
+          final t = ys[i + 1];
           if (spec.form == "gable" && alongX && b < middle && middle < t) {
             add(l, b, r, middle);
             add(l, middle, r, t);

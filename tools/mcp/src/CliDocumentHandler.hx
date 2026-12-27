@@ -32,11 +32,8 @@ interface CliDocumentHandler {
 
 /** Capability carrying `CliDocumentHandler`s contributed by a `MateriaExtension` into `ExtensionCatalog`. */
 class CliHandlerCapability implements ExtensionCapability {
-  public final handlers:Array<CliDocumentHandler>;
 
-  public function new(handlers:Array<CliDocumentHandler>) {
-    this.handlers = handlers;
-  }
+  public function new(public final handlers:Array<CliDocumentHandler>) {}
 }
 
 class CliJson {

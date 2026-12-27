@@ -23,25 +23,25 @@ function memberKey(role:String, profile:String, length:Float, along:Float, eleva
 @:test function matchesFreeCadBeforeAndAfterWindowMove():Void {
   final before = example();
   final fixtures = Json.parse(Embed.text("../fixtures/freecad-wall.json")).unwrap().asList()
-    ?? throw new Exception("Expected array");
+    ?? throw Exception("Expected array");
   for (entry in fixtures) {
-    final fixture = entry.asObject() ?? throw new Exception("Expected object");
-    final windowAlong = fixture.number("windowAlong") ?? throw new Exception("Missing windowAlong");
+    final fixture = entry.asObject() ?? throw Exception("Expected object");
+    final windowAlong = fixture.number("windowAlong") ?? throw Exception("Missing windowAlong");
     final plan = before.setLength("b1", "along", windowAlong).unwrap();
     final storey = plan.building.storeys[0];
     final wall = storey.walls[0];
     final members = SteelFraming.members(wall, storey);
-    final expected = fixture.array("members") ?? throw new Exception("Missing members");
+    final expected = fixture.array("members") ?? throw Exception("Missing members");
     final actualKeys = [for (member in members)
       memberKey(member.role, member.profile, member.length, member.component.along, member.elevation, member.flipped)];
     final expectedKeys = [for (item in expected) {
-      final member = item.asObject() ?? throw new Exception("Expected member object");
-      memberKey(member.string("role") ?? throw new Exception("Missing role"),
-        member.string("profile") ?? throw new Exception("Missing profile"),
-        member.number("length") ?? throw new Exception("Missing length"),
-        member.number("along") ?? throw new Exception("Missing along"),
-        member.number("elevation") ?? throw new Exception("Missing elevation"),
-        member.bool("flipped") ?? throw new Exception("Missing flipped"));
+      final member = item.asObject() ?? throw Exception("Expected member object");
+      memberKey(member.string("role") ?? throw Exception("Missing role"),
+        member.string("profile") ?? throw Exception("Missing profile"),
+        member.number("length") ?? throw Exception("Missing length"),
+        member.number("along") ?? throw Exception("Missing along"),
+        member.number("elevation") ?? throw Exception("Missing elevation"),
+        member.bool("flipped") ?? throw Exception("Missing flipped"));
     }];
     actualKeys.sort((a, b) -> std.Comparison.compare(a, b));
     expectedKeys.sort((a, b) -> std.Comparison.compare(a, b));
@@ -59,26 +59,26 @@ function memberKey(role:String, profile:String, length:Float, along:Float, eleva
 @:test function matchesFreeCadMachiningBeforeAndAfterWindowMove():Void {
   final before = example();
   final fixtures = Json.parse(Embed.text("../fixtures/freecad-wall.json")).unwrap().asList()
-    ?? throw new Exception("Expected array");
+    ?? throw Exception("Expected array");
   for (entry in fixtures) {
-    final fixture = entry.asObject() ?? throw new Exception("Expected object");
-    final windowAlong = fixture.number("windowAlong") ?? throw new Exception("Missing windowAlong");
+    final fixture = entry.asObject() ?? throw Exception("Expected object");
+    final windowAlong = fixture.number("windowAlong") ?? throw Exception("Missing windowAlong");
     final plan = before.setLength("b1", "along", windowAlong).unwrap();
     final storey = plan.building.storeys[0];
     final wall = storey.walls[0];
     final schedule = SteelFraming.machining(wall, storey);
-    final captured = fixture.array("members") ?? throw new Exception("Missing members");
-    final measures = fixture.object("machiningMeasures") ?? throw new Exception("Missing machiningMeasures");
-    final expected = new Map<String, JsonObject>();
+    final captured = fixture.array("members") ?? throw Exception("Missing members");
+    final measures = fixture.object("machiningMeasures") ?? throw Exception("Missing machiningMeasures");
+    final expected = Map<String, JsonObject>();
     for (item in captured) {
-      final reference = item.asObject() ?? throw new Exception("Expected member object");
-      final key = memberKey(reference.string("role") ?? throw new Exception("Missing role"),
-        reference.string("profile") ?? throw new Exception("Missing profile"),
-        reference.number("length") ?? throw new Exception("Missing length"),
-        reference.number("along") ?? throw new Exception("Missing along"),
-        reference.number("elevation") ?? throw new Exception("Missing elevation"),
-        reference.bool("flipped") ?? throw new Exception("Missing flipped"));
-      expected.set(key, reference.object("features") ?? throw new Exception("Missing features"));
+      final reference = item.asObject() ?? throw Exception("Expected member object");
+      final key = memberKey(reference.string("role") ?? throw Exception("Missing role"),
+        reference.string("profile") ?? throw Exception("Missing profile"),
+        reference.number("length") ?? throw Exception("Missing length"),
+        reference.number("along") ?? throw Exception("Missing along"),
+        reference.number("elevation") ?? throw Exception("Missing elevation"),
+        reference.bool("flipped") ?? throw Exception("Missing flipped"));
+      expected.set(key, reference.object("features") ?? throw Exception("Missing features"));
     }
     Expect.equal(schedule.length, captured.length);
     var operations = 0;
@@ -87,9 +87,9 @@ function memberKey(role:String, profile:String, length:Float, along:Float, eleva
       final key = memberKey(member.role, member.profile, member.length, member.component.along,
         member.elevation, member.flipped);
       final reference = expected.get(key);
-      if (reference == null) throw new Exception('Missing reference for $key');
+      if (reference == null) throw Exception('Missing reference for $key');
       expected.remove(key);
-      final actual = new Map<String, Array<Float>>();
+      final actual = Map<String, Array<Float>>();
       for (op in row.operations) {
         operations++;
         final kind:String = op.kind;
@@ -99,30 +99,30 @@ function memberKey(role:String, profile:String, length:Float, along:Float, eleva
         switch op.kind {
           case WebNotch:
             Expect.equal(op.length ?? -1,
-              measures.number("WEB_NOTCH_SIZE") ?? throw new Exception("Missing WEB_NOTCH_SIZE"));
+              measures.number("WEB_NOTCH_SIZE") ?? throw Exception("Missing WEB_NOTCH_SIZE"));
           case LipNotch:
             Expect.equal(op.length ?? -1,
-              measures.number("LIP_NOTCH_SIZE") ?? throw new Exception("Missing LIP_NOTCH_SIZE"));
+              measures.number("LIP_NOTCH_SIZE") ?? throw Exception("Missing LIP_NOTCH_SIZE"));
             Expect.equal(op.step ?? -1,
-              measures.number("LIP_NOTCH_STEP_HEIGHT") ?? throw new Exception("Missing LIP_NOTCH_STEP_HEIGHT"));
+              measures.number("LIP_NOTCH_STEP_HEIGHT") ?? throw Exception("Missing LIP_NOTCH_STEP_HEIGHT"));
           case FlangeDimple:
             Expect.equal(op.diameter ?? -1,
-              measures.number("FLANGE_DIMPLE_DIAMETER") ?? throw new Exception("Missing FLANGE_DIMPLE_DIAMETER"));
+              measures.number("FLANGE_DIMPLE_DIAMETER") ?? throw Exception("Missing FLANGE_DIMPLE_DIAMETER"));
           case Chamfer | ServiceHole
-            | ConnectionHole: throw new Exception("Unexpected authored operation in the wall fixture");
+            | ConnectionHole: throw Exception("Unexpected authored operation in the wall fixture");
           case Swage:
             Expect.equal(op.length ?? -1,
-              measures.number("SWAGE_NOTCH_LENGTH") ?? throw new Exception("Missing SWAGE_NOTCH_LENGTH"));
+              measures.number("SWAGE_NOTCH_LENGTH") ?? throw Exception("Missing SWAGE_NOTCH_LENGTH"));
             Expect.equal(op.step ?? -1,
-              measures.number("SWAGE_STEP_SIZE") ?? throw new Exception("Missing SWAGE_STEP_SIZE"));
+              measures.number("SWAGE_STEP_SIZE") ?? throw Exception("Missing SWAGE_STEP_SIZE"));
             Expect.equal(op.lead ?? -1,
-              measures.number("SWAGE_STEP_OFFSET") ?? throw new Exception("Missing SWAGE_STEP_OFFSET"));
+              measures.number("SWAGE_STEP_OFFSET") ?? throw Exception("Missing SWAGE_STEP_OFFSET"));
         }
       }
       Expect.equal([for (kind in actual.keys()) kind].length, reference.length);
       for (field in reference) {
-        final recorded = [for (v in field.value.asList() ?? throw new Exception("Expected stations"))
-          v.asNumber() ?? throw new Exception("Expected number")];
+        final recorded = [for (v in field.value.asList() ?? throw Exception("Expected stations"))
+          v.asNumber() ?? throw Exception("Expected number")];
         Expect.equal((actual.get(field.name) ?? []).join(","), recorded.join(","));
       }
     }
@@ -151,13 +151,14 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
   final moved = before.setLength("b1", "along", 3800).unwrap();
   final resized = archkit.WallEdit.resize(moved, "a1", true, 6400).unwrap();
   final plans = [before, moved, resized];
-  final captures = Json.parse(capture).unwrap().asList() ?? throw new Exception("Expected array");
+  final captures = Json.parse(capture).unwrap().asList() ?? throw Exception("Expected array");
   function key(role:String, memberProfile:String, length:Float, along:Float, elevation:Float, flipped:Bool):String
     return '$role|$memberProfile|${micronKey(length)}|${micronKey(along)}|${micronKey(elevation)}|$flipped';
   for (i in 0...plans.length) {
     final plan = plans[i];
-    final storey = plan.levels[0], wall = storey.walls[0];
-    final actual = new Map<String, Array<String>>();
+    final storey = plan.levels[0];
+    final wall = storey.walls[0];
+    final actual = Map<String, Array<String>>();
     for (entry in SteelFraming.machining(wall, storey)) {
       final piece = entry.member;
       final memberId = key(piece.role, piece.profile, piece.length, piece.component.along, piece.elevation,
@@ -169,23 +170,23 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
       operations.sort((a, b) -> std.Comparison.compare(a, b));
       actual.set(memberId, operations);
     }
-    final capObj = captures[i].asObject() ?? throw new Exception("Expected object");
-    final captured = capObj.array("members") ?? throw new Exception("Missing members");
+    final capObj = captures[i].asObject() ?? throw Exception("Expected object");
+    final captured = capObj.array("members") ?? throw Exception("Missing members");
     for (item in captured) {
-      final member = item.asObject() ?? throw new Exception("Expected member object");
-      final memberId = key(member.string("role") ?? throw new Exception("Missing role"),
-        member.string("profile") ?? throw new Exception("Missing profile"),
-        member.number("length") ?? throw new Exception("Missing length"),
-        member.number("along") ?? throw new Exception("Missing along"),
-        member.number("elevation") ?? throw new Exception("Missing elevation"),
-        member.bool("flipped") ?? throw new Exception("Missing flipped"));
+      final member = item.asObject() ?? throw Exception("Expected member object");
+      final memberId = key(member.string("role") ?? throw Exception("Missing role"),
+        member.string("profile") ?? throw Exception("Missing profile"),
+        member.number("length") ?? throw Exception("Missing length"),
+        member.number("along") ?? throw Exception("Missing along"),
+        member.number("elevation") ?? throw Exception("Missing elevation"),
+        member.bool("flipped") ?? throw Exception("Missing flipped"));
       final expected:Array<String> = [];
-      final features = member.object("features") ?? throw new Exception("Missing features");
+      final features = member.object("features") ?? throw Exception("Missing features");
       for (field in features) {
-        final stations = field.value.asList() ?? throw new Exception("Expected stations");
+        final stations = field.value.asList() ?? throw Exception("Expected stations");
         for (station in stations) {
           if (field.name == "CHAMFER") {
-            final pair = station.asList() ?? throw new Exception("Expected chamfer pair");
+            final pair = station.asList() ?? throw Exception("Expected chamfer pair");
             expected.push('${field.name}|${micronKey(pair[0].asNumber() ?? throw new Exception("Expected number"))}|${pair[1].asBool() ?? throw new Exception("Expected bool")}');
           } else {
             expected.push('${field.name}|${micronKey(station.asNumber() ?? throw new Exception("Expected number"))}|false');
@@ -234,7 +235,7 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
     final storey = plan.levels[0];
     final entry = SteelFraming.machining(storey.walls[0], storey)
       .find(row -> row.member.component.id == "top-track");
-    if (entry == null) throw new Exception("Missing top track");
+    if (entry == null) throw Exception("Missing top track");
     final chamfers = entry.operations.filter(operation -> operation.kind == Chamfer);
     Expect.equal(chamfers.length, 1);
     Expect.equal(chamfers[0].reversed, end == "end");
@@ -247,9 +248,9 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
     .replace("140mm", "200mm")
     .replace('partition "Tee through wall" #b1 {', 'partition "Tee through wall" #b1 { steelPreset = "C150S41"');
   final level = FramingPipeline.load(source).unwrap().levels[0];
-  final branch = level.walls.find(w -> w.id == "b2") ?? throw new Exception("Missing tee branch");
+  final branch = level.walls.find(w -> w.id == "b2") ?? throw Exception("Missing tee branch");
   final track = SteelFraming.members(branch, level).find(m -> m.role == "top-track")
-    ?? throw new Exception("Missing tee track");
+    ?? throw Exception("Missing tee track");
   Expect.equal(track.component.along, -25.0);
   Expect.equal(track.length, 1925.0);
 }
@@ -258,26 +259,26 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
   final before = FramingPipeline.load(Embed.text("../fixtures/junctions.hxon")).unwrap();
   final edited = archkit.WallEdit.move(before, "b2", 1900).unwrap();
   final fixtures = Json.parse(Embed.text("../fixtures/freecad-junctions.json")).unwrap().asList()
-    ?? throw new Exception("Expected array");
+    ?? throw Exception("Expected array");
   for (i in 0...fixtures.length) {
     final plan = i == 0 ? before : edited;
     final storey = plan.building.storeys[0];
-    final fixture = fixtures[i].asObject() ?? throw new Exception("Expected object");
-    final walls = fixture.object("walls") ?? throw new Exception("Missing walls");
+    final fixture = fixtures[i].asObject() ?? throw Exception("Expected object");
+    final walls = fixture.object("walls") ?? throw Exception("Missing walls");
     Expect.equal(storey.walls.length, 4);
     for (wall in storey.walls) {
-      final captured = walls.object(wall.id) ?? throw new Exception('Missing wall ${wall.id}');
-      final origin = captured.array("origin") ?? throw new Exception("Missing origin");
+      final captured = walls.object(wall.id) ?? throw Exception('Missing wall ${wall.id}');
+      final origin = captured.array("origin") ?? throw Exception("Missing origin");
       Expect.equal(wall.vertical ? wall.x * 1.0 : wall.left(),
-        origin[0].asNumber() ?? throw new Exception("Expected number"));
+        origin[0].asNumber() ?? throw Exception("Expected number"));
       Expect.equal(wall.vertical ? wall.bottom() : wall.y * 1.0,
-        origin[1].asNumber() ?? throw new Exception("Expected number"));
-      final expected = captured.array("members") ?? throw new Exception("Missing members");
+        origin[1].asNumber() ?? throw Exception("Expected number"));
+      final expected = captured.array("members") ?? throw Exception("Missing members");
       final actual = [for (member in SteelFraming.members(wall, storey))
         memberKey(member.role, member.profile, member.length, member.component.along, member.elevation,
         member.flipped)];
       final reference = [for (row in expected)
-        [for (value in row.asList() ?? throw new Exception("Expected row")) jsonText(value)].join("|")];
+        [for (value in row.asList() ?? throw Exception("Expected row")) jsonText(value)].join("|")];
       actual.sort((a, b) -> std.Comparison.compare(a, b));
       reference.sort((a, b) -> std.Comparison.compare(a, b));
       Expect.equal(actual.join("\n"), reference.join("\n"));

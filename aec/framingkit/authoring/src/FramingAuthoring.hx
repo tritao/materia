@@ -46,7 +46,7 @@ import framingkit.authoring.MepIntent.RoutingCorridor;
 
 /** Explicit structural framing implementation of `archkit.FramingExtension`. */
 class FramingAuthoring implements FramingExtension {
-  static final shared:FramingExtension = new FramingAuthoring();
+  static final shared:FramingExtension = FramingAuthoring();
 
   /** Returns the stateless structural framing extension to pass explicitly to `archkit` entrypoints. */
   public static function extension():FramingExtension return shared;
@@ -65,7 +65,7 @@ class FramingAuthoring implements FramingExtension {
 
   public function floorProfile(name:String):Null<FloorProfileSpec> {
     final system = SteelPreset.floors().find(p -> p.profile == name);
-    return system == null ? null : new FloorProfileSpec(system.web, system.flange);
+    return system == null ? null : FloorProfileSpec(system.web, system.flange);
   }
 
   public function floorBaseMinDepth():Float return BaseAnchor.drillDepth + 20;
@@ -119,7 +119,7 @@ class FramingAuthoring implements FramingExtension {
     if (ResolvedFraming.requiresValidation(building)) {
       // Validate both halves of every connection before accepting the edit.
       try {
-        new ResolvedFraming(building);
+        ResolvedFraming(building);
       } catch (error:Exception) return Err(error.message);
       return Ok();
     }
@@ -146,7 +146,7 @@ class FramingAuthoring implements FramingExtension {
   }
 
   public function collectServiceClashes(building:Building, boxes:Array<Box>, clashes:Array<ServiceClash>):Void {
-    final frame = new ResolvedFraming(building);
+    final frame = ResolvedFraming(building);
     for (box in OrientedBox.steel(frame)) boxes.push(box);
     for (box in OrientedBox.anchors(frame)) boxes.push(box);
     for (made in frame.serviceFrames) {
@@ -159,15 +159,18 @@ class FramingAuthoring implements FramingExtension {
     for (run in frame.walls) {
       for (box in frame.building.serviceBoxes) {
         if (run.storey.id != box.level) continue;
-        final wall = run.wall, vertical = wall.vertical;
+        final wall = run.wall;
+        final vertical = wall.vertical;
         // Offsets run along the left normal, which points west on a vertical wall.
         final near = (vertical ? wall.x - box.x - box.width : box.y - wall.y) * 1.0;
         final reach = near + (vertical ? box.width : box.depth);
         final start = (vertical ? box.y - wall.y : box.x - wall.x) * 1.0 - wall.startTrim;
         final end = start + (vertical ? box.depth : box.width);
-        final low = box.z - run.storey.elevation * 1.0, high = low + box.height;
+        final low = box.z - run.storey.elevation * 1.0;
+        final high = low + box.height;
         for (entry in run.schedule) {
-          final m = entry.member, c = m.component;
+          final m = entry.member;
+          final c = m.component;
           if (c.offset - c.depth / 2 >= reach || c.offset + c.depth / 2 <= near) continue;
           var overlap = 0.0;
           if (m.braceRise == 0) {
@@ -176,13 +179,14 @@ class FramingAuthoring implements FramingExtension {
           }
           else {
             for (i in 0...101) {
-              final x = m.centerX() + m.braceRun() * (i / 100 - 0.5), z = m.centerZ() + m.braceRise * (i / 100 - 0.5);
+              final x = m.centerX() + m.braceRun() * (i / 100 - 0.5);
+              final z = m.centerZ() + m.braceRise * (i / 100 - 0.5);
               overlap = Math.max(overlap,
                 c.width / 2 - Math.max(Math.max(start - x, x - end), Math.max(low - z, z - high)));
             }
           }
           if (overlap > 0.001) {
-            clashes.push(new ServiceClash(box.id, 0, wall.id + "/" + c.id,
+            clashes.push(ServiceClash(box.id, 0, wall.id + "/" + c.id,
               overlap.roundTo(3)));
           }
         }
@@ -192,7 +196,7 @@ class FramingAuthoring implements FramingExtension {
 
   public function serviceFrameViewport(plan:Plan, view:ViewportInput):Null<Viewport> {
     final steel = ServiceFrameSteel.resolve(plan.building).find(f -> f.spec.id == view.view);
-    return steel == null ? null : new WorkshopFrame(plan, steel).drawing(view);
+    return steel == null ? null : WorkshopFrame(plan, steel).drawing(view);
   }
 
   public function routeMepIntent(plan:Plan):Result<Array<ServiceRunSpec>, String> {
@@ -249,7 +253,7 @@ class FramingAuthoring implements FramingExtension {
         default: Auto;
       };
       final maxPts:Null<Int> = c.maxPoints > 0 ? c.maxPoints : null;
-      circuits.push(new CircuitIntent(id, c.system, c.source, c.targets, dia, corridor, c.header.labels[0], c.circuit,
+      circuits.push(CircuitIntent(id, c.system, c.source, c.targets, dia, corridor, c.header.labels[0], c.circuit,
         maxPts, [], topology, loftTrunk));
     }
 
@@ -275,7 +279,7 @@ class FramingAuthoring implements FramingExtension {
           LoftTrunk(drop, 30.0);
       };
       final slope:Null<Float> = p.minSlope > 0 ? p.minSlope : null;
-      pipes.push(new PipeIntent(id, p.system, p.from, p.to, dia, corridor, p.header.labels[0], slope));
+      pipes.push(PipeIntent(id, p.system, p.from, p.to, dia, corridor, p.header.labels[0], slope));
     }
 
     final manualRuns:Array<ManualRunIntent> = [];
@@ -292,7 +296,7 @@ class FramingAuthoring implements FramingExtension {
         waypoints.push(MepWaypoint.at(detail.point.x, detail.point.y, detail.point.z, detail.point.id, lvl));
       }
       if (waypoints.length >= 2) {
-        manualRuns.push(new ManualRunIntent(id, run.header.labels[0], run.system, dia, lvl, waypoints, run.path[0],
+        manualRuns.push(ManualRunIntent(id, run.header.labels[0], run.system, dia, lvl, waypoints, run.path[0],
           run.path[run.path.length - 1]));
       }
     }
@@ -318,11 +322,11 @@ class FramingAuthoring implements FramingExtension {
       }
     }
 
-    final routed = try MepRouter.route(plan, new MepPlanIntent(endpoints, circuits, pipes, manualRuns));
+    final routed = try MepRouter.route(plan, MepPlanIntent(endpoints, circuits, pipes, manualRuns));
     final specs:Array<ServiceRunSpec> = [];
     for (r in routed.runs) {
       if (!r.manual) {
-        specs.push(new ServiceRunSpec(r.id, r.label, r.system, Math.round(r.diameterMm),
+        specs.push(ServiceRunSpec(r.id, r.label, r.system, Math.round(r.diameterMm),
           [for (pt in r.points) pt.toServicePoint()]));
       }
     }

@@ -9,7 +9,7 @@ import std.collections.ReadonlyArray;
 
 /** The single list of kinds known to the editor: its own primitive, plus those workbenches contribute. */
 class ObjectKindRegistry {
-  static final builtin:Array<ObjectKindProvider> = [new RectangleObjectKind()];
+  static final builtin:Array<ObjectKindProvider> = [RectangleObjectKind()];
 
   /** Replaced and never edited, so a list being read stays whole. */
   @:processWide("replaced whole, and only on the editor's thread, so other threads read a complete list")
@@ -32,9 +32,10 @@ class ObjectKindRegistry {
     ensureDefaults();
     final added:Array<ObjectKindProvider> = [];
     for (kind in kinds) {
-      final id = kind.id(), known = findRaw(id);
+      final id = kind.id();
+      final known = findRaw(id);
       if (known != kind && builtin.exists(item -> item.id() == id))
-        throw new Exception('Object kind "$id" is the editor\'s own');
+        throw Exception('Object kind "$id" is the editor\'s own');
       if (known == null && !added.exists(item -> item.id() == id)) added.push(kind);
     }
     if (added.length > 0) providers = providers.concat(added);
@@ -89,7 +90,7 @@ private class RectangleObjectKind implements ObjectKindProvider {
   public function supportsSketchEdit():Bool return false;
   public function isPrimitive():Bool return true;
 
-  public function createDefaultRecord(id:String):SceneObjectData return new SceneObjectData {
+  public function createDefaultRecord(id:String):SceneObjectData return SceneObjectData {
     id,
     label = "Rectangle",
     type = "rectangle",

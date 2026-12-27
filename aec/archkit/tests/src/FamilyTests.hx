@@ -11,7 +11,7 @@ function familyOpening(plan:Plan, id:String):bimkit.core.Opening {
       }
     }
   }
-  throw new Exception("Missing opening " + id);
+  throw Exception("Missing opening " + id);
 }
 
 @:test function typedFrameProperties():Void {
@@ -90,7 +90,7 @@ function familyOpening(plan:Plan, id:String):bimkit.core.Opening {
   final base = Plan.load(Embed.text("../../examples/frame-types.hxon")).unwrap();
   final plan = archkit.MaterialLibrary.save(base, "", "Oak", "#977352", 650).unwrap();
   final id = plan.binding.value.material[0].header.id ?? "";
-  final changes = new Map<String, std.expression.Value>();
+  final changes = Map<String, std.expression.Value>();
   changes.set("operation", Text("double"));
   changes.set("handle", Text("pull"));
   changes.set("interiorCasing", Text("stepped"));
@@ -116,7 +116,7 @@ function familyOpening(plan:Plan, id:String):bimkit.core.Opening {
 @:test function sharedWindowDetails():Void {
   final base = Plan.load(Embed.text("../../examples/frame-types.hxon")).unwrap();
   final local = OpeningTypes.setProperty(base, "d4", "operation", Text("fixed")).unwrap();
-  final changes = new Map<String, std.expression.Value>();
+  final changes = Map<String, std.expression.Value>();
   changes.set("operation", Text("casement"));
   changes.set("sillThickness", Number(30, "length"));
   changes.set("sillProjection", Number(70, "length"));

@@ -13,39 +13,29 @@ import std.Int64;
  * A session reset restores every supply to its rated pressure; resetting one robot does not, since the supply is outside it.
  */
 private class FluidSwitchEntry {
-  public final runtime:RobotRuntime;
-  public final sensor:RobotRuntimeSensorBlueprint;
-  public final supply:String;
-  public var on:Bool;
 
-  public function new(runtime:RobotRuntime, sensor:RobotRuntimeSensorBlueprint, supply:String, on:Bool) {
-    this.runtime = runtime;
-    this.sensor = sensor;
-    this.supply = supply;
-    this.on = on;
-  }
+  public function new(public final runtime:RobotRuntime, public final sensor:RobotRuntimeSensorBlueprint,
+      public final supply:String, public var on:Bool) {}
 }
 
 class SimulatedFluidSupplies implements SimulationStepObserver {
-  final simulation:Simulation;
-  final rated = new Map<String, Float>();
-  final pressures = new Map<String, Float>();
+  final rated = Map<String, Float>();
+  final pressures = Map<String, Float>();
   final drives:Array<{robotIndex:Int, drive:Int, supply:String, ratedPressure:Float}> = [];
   final switches:Array<FluidSwitchEntry> = [];
   var sequence:Int64 = Int64.ofInt(0);
 
   /** `robots` are the simulation's robots by index; supplies are named by the occurrence ids the drives carry. */
-  public function new(simulation:Simulation, session:SimSession,
+  public function new(final simulation:Simulation, session:SimSession,
       robots:Array<{runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint}>) {
     if (simulation == null || session == null || robots == null)
       throw "Simulated fluid supplies need a simulation, its session and its robots";
-    this.simulation = simulation;
     for (robotIndex in 0...robots.length) {
-      var blueprint = robots[robotIndex].blueprint;
+      final blueprint = robots[robotIndex].blueprint;
       for (index in 0...blueprint.cylinderDrives.length) {
-        var drive = blueprint.cylinderDrives[index];
+        final drive = blueprint.cylinderDrives[index];
         if (!(drive.ratedPressure > 0)) continue;
-        var known = rated.get(drive.supply);
+        final known = rated.get(drive.supply);
         if (known != null && Math.abs(known - drive.ratedPressure) > 1e-6)
           throw 'Supply "${drive.supply}" feeds cylinders rated at ${known} and ${drive.ratedPressure} Pa';
         rated.set(drive.supply, drive.ratedPressure);
@@ -55,10 +45,10 @@ class SimulatedFluidSupplies implements SimulationStepObserver {
     for (robot in robots) {
       for (sensor in robot.blueprint.externalSensorLayout()) {
         if (sensor.kind == "pressure_input") {
-          var supply = sensor.supply;
+          final supply = sensor.supply;
           if (supply == null || !rated.exists(supply))
             throw 'Pressure input "${sensor.id}" watches a supply that feeds no simulated cylinder';
-          switches.push(new FluidSwitchEntry(robot.runtime, sensor, supply, true));
+          switches.push(FluidSwitchEntry(robot.runtime, sensor, supply, true));
         }
       }
     }
@@ -69,7 +59,7 @@ class SimulatedFluidSupplies implements SimulationStepObserver {
   public function supplies():Array<String> return [for (supply in rated.keys()) supply];
 
   public function pressure(supply:String):Float {
-    var value = pressures.get(supply);
+    final value = pressures.get(supply);
     if (value == null) throw 'Unknown fluid supply "$supply"';
     return value;
   }
@@ -89,7 +79,7 @@ class SimulatedFluidSupplies implements SimulationStepObserver {
     if (switches.length == 0) return;
     sequence = Int64.add(sequence, Int64.ofInt(1));
     for (entry in switches) {
-      var supplied = pressure(entry.supply);
+      final supplied = pressure(entry.supply);
       entry.on = entry.on ? supplied >= entry.sensor.windowLower - entry.sensor.hysteresis
         : supplied >= entry.sensor.windowLower;
       entry.runtime.publishSensorFrame(entry.sensor.id, [entry.on ? 1.0 : 0.0], sequence, sourceTimestampNs,

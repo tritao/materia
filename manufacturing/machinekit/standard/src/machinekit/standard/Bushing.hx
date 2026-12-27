@@ -20,23 +20,21 @@ import machinekit.component.MachineComponent;
  * along +Z.
  */
 class Bushing extends MachineComponent {
-  public final boreDiameter:Float;
   public final outerDiameter:Float;
   public final length:Float;
 
-  public function new(boreDiameter:Float, ?outerDiameter:Float, ?length:Float) {
+  public function new(public final boreDiameter:Float, ?outerDiameter:Float, ?length:Float) {
     if (!(boreDiameter > 0)) throw "Bushing needs a positive bore diameter";
-    var wall = Math.max(1.5, boreDiameter * 0.15);
-    var od = outerDiameter ?? boreDiameter + 2 * wall;
-    var len = length ?? boreDiameter * 1.5;
+    final wall = Math.max(1.5, boreDiameter * 0.15);
+    final od = outerDiameter ?? boreDiameter + 2 * wall;
+    final len = length ?? boreDiameter * 1.5;
     if (!(od > boreDiameter)) throw "Bushing outer diameter must be larger than the bore";
     if (!(len > 0)) throw "Bushing needs a positive length";
-    var size = '${Dimension.format(boreDiameter)}x${Dimension.format(od)}x${Dimension.format(len)}';
+    final size = '${Dimension.format(boreDiameter)}x${Dimension.format(od)}x${Dimension.format(len)}';
     super('BUSHING-$size', 'Plain bushing $size', "bronze");
-    this.boreDiameter = boreDiameter;
     this.outerDiameter = od;
     this.length = len;
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+    addFacet(EngineeringMetadata(ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, this.length / 2));
@@ -51,16 +49,16 @@ class Bushing extends MachineComponent {
       [b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1)], ["Bore"]),
       "Bushing");
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.bushing",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.standard.bushing",
       [
         ComponentRecipeSupport.length("boreDiameter", 8),
         ComponentRecipeSupport.length("outerDiameter", 12),
         ComponentRecipeSupport.length("length", 10)
       ],
-      v -> new Bushing(v.number("boreDiameter"), v.number("outerDiameter"), v.number("length")))
+      v -> Bushing(v.number("boreDiameter"), v.number("outerDiameter"), v.number("length")))
       .numbered(v -> 'BUSHING-${Dimension.format(v.number("boreDiameter"))}x${Dimension.format(v.number("outerDiameter"))}x${Dimension.format(v.number("length"))}')
       .procured(_ -> Make("turning")));
   }
@@ -68,7 +66,7 @@ class Bushing extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(Bushing) ? recipeType() : null;
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("boreDiameter", Number(this.boreDiameter)).set("outerDiameter",
+    return ComponentValues().set("boreDiameter", Number(this.boreDiameter)).set("outerDiameter",
       Number(this.outerDiameter)).set("length",
       Number(this.length)).setToken("material",
       materialSpec());

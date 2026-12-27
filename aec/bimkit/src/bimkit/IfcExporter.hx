@@ -32,12 +32,12 @@ class IfcExporter {
 
   public static function encode(document:Document,
       ?timestamp:String, ?wallParts:Map<String, Array<IfcWallPart>>, ?ceilings:Map<String, IfcCeiling>):String
-    return new Ifc4Document(document, wallParts ?? [], ceilings ?? []).encode(timestamp);
+    return Ifc4Document(document, wallParts ?? [], ceilings ?? []).encode(timestamp);
 
   public static function save(document:Document, path:String, ?timestamp:String):Void {
-    if (path == null || path.trim() == "") throw new BimError("IFC export path must not be empty");
+    if (path == null || path.trim() == "") throw BimError("IFC export path must not be empty");
     if (std.fs.Files.writeAtomicText(path, encode(document, timestamp)) is Err(error)) {
-      throw new BimError('Could not write IFC file $path: ${error.describe()}');
+      throw BimError('Could not write IFC file $path: ${error.describe()}');
     }
   }
 }
@@ -49,9 +49,6 @@ private class Ifc4Document {
   static inline final OpeningOverlap:Float = 1.0;
   static inline final Alphabet:String = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$";
 
-  final document:Document;
-  final ceilings:Map<String, IfcCeiling>;
-  final wallParts:Map<String, Array<IfcWallPart>>;
   final rootIds:Map<String, String> = [];
   final step:IfcStepWriter;
   final productIds:Map<String, Int>;
@@ -65,20 +62,18 @@ private class Ifc4Document {
   var ownerHistory:Int;
   var representationContext:Int;
 
-  public function new(document:Document, wallParts:Map<String, Array<IfcWallPart>>, ceilings:Map<String, IfcCeiling>) {
-    this.ceilings = ceilings;
-    if (document == null) throw new BimError("IFC export needs a CadKit document");
-    this.document = document;
-    this.wallParts = wallParts;
-    step = new IfcStepWriter();
-    productIds = new Map();
-    typeIds = new Map();
-    classByElement = new Map();
+  public function new(final document:Document, final wallParts:Map<String, Array<IfcWallPart>>,
+      final ceilings:Map<String, IfcCeiling>) {
+    if (document == null) throw BimError("IFC export needs a CadKit document");
+    step = IfcStepWriter();
+    productIds = Map();
+    typeIds = Map();
+    classByElement = Map();
     psetOwners = [];
-    openingPlacements = new Map();
-    fillingPlacements = new Map();
-    productPlacements = new Map();
-    usedGuids = new Map();
+    openingPlacements = Map();
+    fillingPlacements = Map();
+    productPlacements = Map();
+    usedGuids = Map();
     ownerHistory = 0;
     representationContext = 0;
   }
@@ -90,7 +85,7 @@ private class Ifc4Document {
     for (element in document.allElements()) {
       if (elementClass(element) == BimSchema.Project) projects.push(element);
     }
-    if (projects.length != 1) throw new BimError("IFC4 export requires exactly one BIM Project");
+    if (projects.length != 1) throw BimError("IFC4 export requires exactly one BIM Project");
 
     createOwnerHistory(ownerHistoryTimestamp);
     createProjectUnitsAndContext();
@@ -117,13 +112,13 @@ private class Ifc4Document {
 
   static function regex(source:String):std.regex.Regex return switch std.regex.Regex.compile(source) {
     case Ok(compiled): compiled;
-    case Err(error): throw new BimError('Invalid pattern "$source": $error');
+    case Err(error): throw BimError('Invalid pattern "$source": $error');
   };
 
   static function timestampToUnix(value:String):String {
     final pattern = regex("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})$");
     final rawMatched = pattern.find(value);
-    if (rawMatched == null) throw new BimError("IFC timestamp must use YYYY-MM-DDTHH:MM:SS");
+    if (rawMatched == null) throw BimError("IFC timestamp must use YYYY-MM-DDTHH:MM:SS");
     final matched = rawMatched;
     function parseGroup(index:Int):Null<Int> {
       final group = matched.group(index);
@@ -142,7 +137,7 @@ private class Ifc4Document {
       || minute == null || second == null || year < 1 || month < 1 || month > 12 || day < 1 || day > daysInMonth(year,
       month) || hour > 23
       || minute > 59 || second > 59) {
-      throw new BimError("IFC timestamp contains an invalid calendar date or time");
+      throw BimError("IFC timestamp contains an invalid calendar date or time");
     }
 
     // Convert the validated Gregorian date to Unix seconds without local-timezone
@@ -172,7 +167,7 @@ private class Ifc4Document {
   static function integerString(value:Float):String {
     if (!Math.isFinite(value)
       || value != Math.floor(value)) {
-      throw new BimError("IFC timestamp cannot be represented as whole seconds");
+      throw BimError("IFC timestamp cannot be represented as whole seconds");
     }
     final negative = value < 0;
     var remaining = Math.abs(value);
@@ -262,7 +257,7 @@ private class Ifc4Document {
       final globalId = rootGlobalId("element:" + element.id.value, element.properties());
       final filling = fillingPlacements.get(element.id.value);
       final placement = filling == null ? productPlacements.get(element.id.value) : filling.placement;
-      if (placement == null) throw new BimError("IFC product placement is missing: " + element.id.value);
+      if (placement == null) throw BimError("IFC product placement is missing: " + element.id.value);
       final dimensions = elementDimensions(element, classification);
       final parts = wallParts.get(element.id.value);
       final footing = classification == BimSchema.Slab && parts != null && parts.exists(p -> p.role == "pad-footing");
@@ -270,7 +265,7 @@ private class Ifc4Document {
       final representation = if (filling == null && parts != null && parts.length > 0) "$"
         else if (filling != null && filling.layeredHost) {
           final openingInstance = element as? InstanceElement
-            ?? throw new BimError("IFC joinery filling must be an instance: " + element.id.value);
+            ?? throw BimError("IFC joinery filling must be an instance: " + element.id.value);
           "#" + addJoinery(openingInstance);
         } else if (classification == BimSchema.Roof || classification == BimSchema.Stair
           || classification == BimSchema.Column || classification == BimSchema.Beam) "#"
@@ -350,7 +345,7 @@ private class Ifc4Document {
         final storey = productIds.get(covering.storey);
         final datum = productPlacements.get(covering.storey);
         if (storey == null || datum == null || classByElement.get(covering.storey) != BimSchema.Storey || wall != null)
-          throw new BimError("Invalid ceiling host " + wallKey);
+          throw BimError("Invalid ceiling host " + wallKey);
         parentPlacement = addLocalPlacementRelative(datum, covering.placement);
         parentId = registerGuid(covering.globalId);
         wall = step.add("IFCCOVERING", [
@@ -378,10 +373,10 @@ private class Ifc4Document {
         && classByElement.get(wallKey) != BimSchema.Roof && classByElement.get(wallKey) != BimSchema.Beam
         && classByElement.get(wallKey) != BimSchema.Column)
         || wall == null || parentPlacement == null || parentId == null) {
-        throw new BimError("IFC parts require a valid parent wall, filling, slab, beam, column or roof: " + wallKey);
+        throw BimError("IFC parts require a valid parent wall, filling, slab, beam, column or roof: " + wallKey);
       }
       final children:Array<Int> = [];
-      for (part in wallParts.get(wallKey) ?? throw new BimError("Missing parts for " + wallKey)) {
+      for (part in wallParts.get(wallKey) ?? throw BimError("Missing parts for " + wallKey)) {
         final guid = registerGuid(part.globalId);
         final placement = addLocalPlacementRelative(parentPlacement, part.placement);
         final cached = part.geometryKey == "" ? null : representations.get(part.geometryKey);
@@ -459,7 +454,7 @@ private class Ifc4Document {
       final material = step.add("IFCMATERIAL", [IfcStepWriter.string(name), "$", "$"]);
       step.add("IFCRELASSOCIATESMATERIAL", [
         IfcStepWriter.string(derivedGlobalId("material:" + name)), "#" + ownerHistory, "$", "$",
-        idSet(materialProducts.get(name) ?? throw new BimError("Missing products for " + name)), "#" + material
+        idSet(materialProducts.get(name) ?? throw BimError("Missing products for " + name)), "#" + material
       ]);
     }
   }
@@ -488,11 +483,11 @@ private class Ifc4Document {
   }
 
   function createRelationships():Void {
-    final aggregateChildren = new Map<String, Array<Int>>();
-    final aggregateKeys = new Map<String, String>();
-    final containedElements = new Map<String, Array<Int>>();
-    final containmentKeys = new Map<String, String>();
-    final spatialParents = new Map<String, String>();
+    final aggregateChildren = Map<String, Array<Int>>();
+    final aggregateKeys = Map<String, String>();
+    final containedElements = Map<String, Array<Int>>();
+    final containmentKeys = Map<String, String>();
+    final spatialParents = Map<String, String>();
     for (relationship in document.allRelationships()) {
       if (relationship.typeName != BimSchema.Aggregates && relationship.typeName != BimSchema.Contains) continue;
       validateLocalEndpoints(relationship);
@@ -502,11 +497,11 @@ private class Ifc4Document {
       final targetClass = classByElement.get(targetKey);
       if (sourceClass == null
         || targetClass == null) {
-        throw new BimError("IFC export found an unresolved BIM spatial relationship: "
+        throw BimError("IFC export found an unresolved BIM spatial relationship: "
           + relationship.id.value);
       }
       if (spatialParents.exists(targetKey)) {
-        throw new BimError("IFC export found multiple spatial parents for element: "
+        throw BimError("IFC export found multiple spatial parents for element: "
           + targetKey);
       }
       spatialParents.set(targetKey, sourceKey);
@@ -515,7 +510,7 @@ private class Ifc4Document {
           || (sourceClass == BimSchema.Site && targetClass == BimSchema.Building) || (sourceClass == BimSchema.Building
           && targetClass == BimSchema.Storey) || (sourceClass == BimSchema.Storey && targetClass == BimSchema.Space);
         if (!validAggregate) {
-          throw new BimError("IFC export found an invalid spatial aggregate: "
+          throw BimError("IFC export found an invalid spatial aggregate: "
             + sourceClass + " -> " + targetClass);
         }
         var children = aggregateChildren.get(sourceKey);
@@ -525,14 +520,14 @@ private class Ifc4Document {
           aggregateKeys.set(sourceKey, "relationship:aggregates:" + sourceKey);
         }
         final targetId = productIds.get(targetKey);
-        if (targetId == null) throw new BimError("IFC spatial aggregate target is missing: " + targetKey);
+        if (targetId == null) throw BimError("IFC spatial aggregate target is missing: " + targetKey);
         children.push(targetId);
       } else {
         if (sourceClass != BimSchema.Storey || (targetClass != BimSchema.Wall
           && targetClass != BimSchema.Window && targetClass != BimSchema.Door && targetClass != BimSchema.Slab
           && targetClass != BimSchema.Roof && targetClass != BimSchema.Stair
           && targetClass != BimSchema.Beam && targetClass != BimSchema.Column)) {
-          throw new BimError("IFC spatial containment requires a Storey and a physical BIM element: "
+          throw BimError("IFC spatial containment requires a Storey and a physical BIM element: "
             + relationship.id.value);
         }
         var children = containedElements.get(sourceKey);
@@ -542,7 +537,7 @@ private class Ifc4Document {
           containmentKeys.set(sourceKey, "relationship:contains:" + sourceKey);
         }
         final targetId = productIds.get(targetKey);
-        if (targetId == null) throw new BimError("IFC spatial containment target is missing: " + targetKey);
+        if (targetId == null) throw BimError("IFC spatial containment target is missing: " + targetKey);
         children.push(targetId);
       }
     }
@@ -586,7 +581,7 @@ private class Ifc4Document {
       }
     }
 
-    final instancesByDefinition = new Map<String, Array<Int>>();
+    final instancesByDefinition = Map<String, Array<Int>>();
     for (element in document.allElements()) {
       final instance = element as? InstanceElement;
       if (instance == null || !productIds.exists(element.id.value)) continue;
@@ -594,18 +589,18 @@ private class Ifc4Document {
       final classification = definitionClass(definition);
       if (classification != BimSchema.WindowType && classification
         != BimSchema.DoorType) {
-        throw new BimError("BIM opening instance does not reference a supported IFC type: "
+        throw BimError("BIM opening instance does not reference a supported IFC type: "
           + element.id.value);
       }
       final typeEntity = typeIds.get(definition.id.value);
-      if (typeEntity == null) throw new BimError("IFC type is missing for BIM instance: " + element.id.value);
+      if (typeEntity == null) throw BimError("IFC type is missing for BIM instance: " + element.id.value);
       var related = instancesByDefinition.get(definition.id.value);
       if (related == null) {
         related = [];
         instancesByDefinition.set(definition.id.value, related);
       }
       final productId = productIds.get(element.id.value);
-      if (productId == null) throw new BimError("IFC product is missing for BIM instance: " + element.id.value);
+      if (productId == null) throw BimError("IFC product is missing for BIM instance: " + element.id.value);
       related.push(productId);
     }
     for (definitionId in sortedKeys(instancesByDefinition)) {
@@ -627,12 +622,12 @@ private class Ifc4Document {
   function prepareHostedPlacements():Void {
     final relationships = document.allRelationships();
     relationships.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
-    final hostedOpenings = new Map<String, Bool>();
+    final hostedOpenings = Map<String, Bool>();
     for (relationship in relationships) {
       if (relationship.typeName != BimSchema.Hosts) continue;
       final opening = document.element(relationship.source.elementId);
       if (hostedOpenings.exists(opening.id.value)) {
-        throw new BimError("IFC opening has more than one host: "
+        throw BimError("IFC opening has more than one host: "
           + opening.id.value);
       }
       hostedOpenings.set(opening.id.value, true);
@@ -653,24 +648,24 @@ private class Ifc4Document {
       final openingClass = elementClass(opening);
       if ((openingClass != BimSchema.Window && openingClass != BimSchema.Door) || elementClass(wall)
         != BimSchema.Wall) {
-        throw new BimError("IFC host relationship must connect a Window or Door to a Wall: "
+        throw BimError("IFC host relationship must connect a Window or Door to a Wall: "
           + relationship.id.value);
       }
       final wallPlacement = productPlacements.get(wall.id.value);
-      if (wallPlacement == null) throw new BimError("IFC host wall has no product placement: " + wall.id.value);
+      if (wallPlacement == null) throw BimError("IFC host wall has no product placement: " + wall.id.value);
       final gap = cutAllowance(opening, "InstallationGap");
       final bottom = gap + cutAllowance(opening, "CutBelow");
-      final localOpening = new Plane(new Vector(lengthProperty(relationship, "along") - gap, -OpeningOverlap,
+      final localOpening = Plane(Vector(lengthProperty(relationship, "along") - gap, -OpeningOverlap,
         lengthProperty(relationship, "sill") - bottom),
         Vector.X(),
         Vector.Z());
       final openingPlacement = addLocalPlacementRelative(wallPlacement, localOpening);
       openingPlacements.set(relationship.id.value, openingPlacement);
-      final localFilling = new Plane(new Vector(gap, OpeningOverlap, bottom), Vector.X(), Vector.Z());
+      final localFilling = Plane(Vector(gap, OpeningOverlap, bottom), Vector.X(), Vector.Z());
       final fillingPlacement = addLocalPlacementRelative(openingPlacement, localFilling);
       final parts = wallParts.get(wall.id.value);
       fillingPlacements.set(opening.id.value,
-        new IfcFillingPlacement(fillingPlacement, parts != null && parts.length > 0));
+        IfcFillingPlacement(fillingPlacement, parts != null && parts.length > 0));
     }
   }
 
@@ -680,19 +675,19 @@ private class Ifc4Document {
     final wallKey = relationship.target.elementId.value;
     if (classByElement.get(openingKey) != BimSchema.Window && classByElement.get(openingKey)
       != BimSchema.Door) {
-      throw new BimError("IFC host source must be a Window or Door: " + relationship.id.value);
+      throw BimError("IFC host source must be a Window or Door: " + relationship.id.value);
     }
     if (classByElement.get(wallKey)
       != BimSchema.Wall) {
-      throw new BimError("IFC host target must be a Wall: " + relationship.id.value);
+      throw BimError("IFC host target must be a Wall: " + relationship.id.value);
     }
     final instance = document.element(relationship.source.elementId) as? InstanceElement
-      ?? throw new BimError("IFC host source must be an instance: " + relationship.id.value);
+      ?? throw BimError("IFC host source must be an instance: " + relationship.id.value);
     final wall = document.element(relationship.target.elementId);
     final along = lengthProperty(relationship, "along");
     final sill = lengthProperty(relationship, "sill");
     final openingPlacement = openingPlacements.get(relationship.id.value);
-    if (openingPlacement == null) throw new BimError("IFC host opening placement is missing: " + relationship.id.value);
+    if (openingPlacement == null) throw BimError("IFC host opening placement is missing: " + relationship.id.value);
     final wallDimensions = elementDimensions(wall, BimSchema.Wall);
     final openingDepth = wallDimensions == null ? instanceDimension(instance,
       "depth") + OpeningOverlap * 2 : wallDimensions.depth + OpeningOverlap * 2;
@@ -722,7 +717,7 @@ private class Ifc4Document {
         "$",
         ".OPENING."
       ]);
-    psetOwners.push(new IfcPsetOwner("opening:" + relationship.id.value,
+    psetOwners.push(IfcPsetOwner("opening:" + relationship.id.value,
       openingEntity,
       [
         TypedProperty.quantity("along", QuantityKind.Length, along, "mm"),
@@ -763,7 +758,7 @@ private class Ifc4Document {
       final values = groups.get(propertySetName);
       if (values == null) continue;
       final propertyIds:Array<Int> = [];
-      final usedNames = new Map<String, Bool>();
+      final usedNames = Map<String, Bool>();
       for (property in values) {
         var propertyName = propertyOutputName(property);
         if (usedNames.exists(propertyName)) propertyName = property.name.replace(".", "_");
@@ -783,7 +778,7 @@ private class Ifc4Document {
         ]);
       result.push(pset);
       if (relateByProperties) {
-        if (ownerEntityId == null) throw new BimError("IFC occurrence property set has no owning entity");
+        if (ownerEntityId == null) throw BimError("IFC occurrence property set has no owning entity");
         step.add("IFCRELDEFINESBYPROPERTIES",
           [
             IfcStepWriter.string(derivedGlobalId("relationship:pset:" + ownerKey + ":" + propertySetName)),
@@ -799,12 +794,12 @@ private class Ifc4Document {
   }
 
   function addPsetOwner(key:String,
-      entityId:Int, properties:Array<TypedProperty>):Void psetOwners.push(new IfcPsetOwner(key,
+      entityId:Int, properties:Array<TypedProperty>):Void psetOwners.push(IfcPsetOwner(key,
     entityId,
     properties));
 
   function groupProperties(properties:Array<TypedProperty>):Map<String, Array<TypedProperty>> {
-    final result = new Map<String, Array<TypedProperty>>();
+    final result = Map<String, Array<TypedProperty>>();
     for (property in properties) {
       if (isInternalProperty(property.name)) continue;
       final propertySetName = propertySetFor(property);
@@ -883,7 +878,7 @@ private class Ifc4Document {
         "IFCLENGTHMEASURE(" + real(toMeters(jsonNumber(value, "length"), property.unit)) + ")";
       case QuantityKind.Angle:
         final unit = property.unit;
-        if (unit == null) throw new BimError("IFC angle value is missing its unit");
+        if (unit == null) throw BimError("IFC angle value is missing its unit");
         "IFCPLANEANGLEMEASURE(" + real(UnitConversion.toCanonical(jsonNumber(value, "angle"),
           QuantityKind.Angle,
           unit)) + ")";
@@ -893,7 +888,7 @@ private class Ifc4Document {
         "IFCVOLUMEMEASURE(" + real(toCubicMeters(jsonNumber(value, "volume"), property.unit)) + ")";
       case TypedProperty.TypeElementReference,
         TypedProperty.TypeDefinitionReference, TypedProperty.TypeFeatureReference:
-        throw new BimError("IFC reference property value is missing its PersistentReference");
+        throw BimError("IFC reference property value is missing its PersistentReference");
       case TypedProperty.TypePlacement:
         null;
       default:
@@ -903,7 +898,7 @@ private class Ifc4Document {
 
   static function jsonNumber(value:JsonValue, label:String):Float {
     final numeric = value.asNumber();
-    if (numeric == null) throw new BimError('IFC $label value must be numeric');
+    if (numeric == null) throw BimError('IFC $label value must be numeric');
     return numeric;
   }
 
@@ -938,7 +933,7 @@ private class Ifc4Document {
     if (property == null) return null;
     if (property.type != TypedProperty.TypeToken || property.tokenDomain
       != BimSchema.ElementClass) {
-      throw new BimError("BIM element class property is invalid: " + element.id.value);
+      throw BimError("BIM element class property is invalid: " + element.id.value);
     }
     return property.value.asString();
   }
@@ -947,7 +942,7 @@ private class Ifc4Document {
     final property = definition.property("bim.class");
     if (property == null) return null;
     if (property.type != TypedProperty.TypeToken || property.tokenDomain != BimSchema.DefinitionClass)
-      throw new BimError("BIM definition class property is invalid: " + definition.id.value);
+      throw BimError("BIM definition class property is invalid: " + definition.id.value);
     return property.value.asString();
   }
 
@@ -985,12 +980,12 @@ private class Ifc4Document {
       final property = element.property("bim.authoredFeature");
       if (property == null || property.type
         != TypedProperty.TypeFeatureReference) {
-        throw new BimError("IFC Wall is missing its authored feature reference: "
+        throw BimError("IFC Wall is missing its authored feature reference: "
           + element.id.value);
       }
       final reference = property.value.asReference();
       if (reference.documentId != document.id.value || reference.targetType != PersistentReference.FeatureTarget)
-        throw new BimError("IFC Wall has an invalid authored feature reference: " + element.id.value);
+        throw BimError("IFC Wall has an invalid authored feature reference: " + element.id.value);
       final featureId = (switch Int.parse(reference.targetId.trim()) {
         case Ok(v): v;
         case Err(_): null;
@@ -1001,7 +996,7 @@ private class Ifc4Document {
     if (classification == BimSchema.Slab) return element.output == null ? null : featureDimensions(element.output);
     if (classification == BimSchema.Window
       || classification == BimSchema.Door) {
-      return new IfcBoxDimensions(instanceDimension(element, "width"),
+      return IfcBoxDimensions(instanceDimension(element, "width"),
         instanceDimension(element, "depth"),
         instanceDimension(element, "height"));
     }
@@ -1013,9 +1008,9 @@ private class Ifc4Document {
       case box is BlockFeature:
         // An IFC box extrudes from the element's origin, so only a block that starts there is one.
         if (box.align.join(",") != [BlockFeature.MIN, BlockFeature.MIN, BlockFeature.MIN].join(",")) return null;
-        return new IfcBoxDimensions(box.x.value, box.y.value, box.z.value);
+        return IfcBoxDimensions(box.x.value, box.y.value, box.z.value);
       case box is LevelBoxFeature:
-        return new IfcBoxDimensions(box.width.value, box.depth.value, box.height(document));
+        return IfcBoxDimensions(box.width.value, box.depth.value, box.height(document));
       case _:
     }
     return null;
@@ -1025,19 +1020,19 @@ private class Ifc4Document {
     final property = element.property("ifc.ArchKit." + key);
     if (property == null) return 0;
     if (property.type != QuantityKind.Length || property.unit != "mm")
-      throw new BimError("Invalid opening allowance " + key);
+      throw BimError("Invalid opening allowance " + key);
     final value = property.value.asFloat();
-    if (!Math.isFinite(value) || value < 0) throw new BimError("Invalid opening allowance " + key);
+    if (!Math.isFinite(value) || value < 0) throw BimError("Invalid opening allowance " + key);
     return value;
   }
 
   function instanceDimension(element:Element, name:String):Float {
     final instance = element as? InstanceElement
-      ?? throw new BimError("IFC " + name + " requires a typed BIM instance: " + element.id.value);
+      ?? throw BimError("IFC " + name + " requires a typed BIM instance: " + element.id.value);
     try {
       return instance.resolved(name);
     } catch (_:Exception) {
-      throw new BimError("IFC opening type is missing its " + name + " input: " + element.name);
+      throw BimError("IFC opening type is missing its " + name + " input: " + element.name);
     }
   }
 
@@ -1045,7 +1040,7 @@ private class Ifc4Document {
     final property = relationship.property(name);
     if (property == null || property.type != QuantityKind.Length
       || property.unit != "mm") {
-      throw new BimError("IFC host relationship has an invalid "
+      throw BimError("IFC host relationship has an invalid "
         + name + " property: " + relationship.id.value);
     }
     return property.value.asFloat();
@@ -1055,7 +1050,7 @@ private class Ifc4Document {
     final property = relationship.property(name);
     if (property == null
       || property.type != TypedProperty.TypeToken) {
-      throw new BimError("IFC host relationship has an invalid "
+      throw BimError("IFC host relationship has an invalid "
         + name + " property: " + relationship.id.value);
     }
     return property.value.asString();
@@ -1064,7 +1059,7 @@ private class Ifc4Document {
   function validateLocalEndpoints(relationship:Relationship):Void {
     if (relationship.source.documentId.value != document.id.value || relationship.target.documentId.value != document.id
       .value) {
-      throw new BimError("IFC BIM relationships must stay within one document: " + relationship.id.value);
+      throw BimError("IFC BIM relationships must stay within one document: " + relationship.id.value);
     }
   }
 
@@ -1081,19 +1076,19 @@ private class Ifc4Document {
     if (classification != BimSchema.Storey) return plane;
     final elevation = storeyElevation(element);
     if (elevation == null) return plane;
-    return new Plane(new Vector(plane.origin.x, plane.origin.y, elevation), plane.xDirection, plane.normal);
+    return Plane(Vector(plane.origin.x, plane.origin.y, elevation), plane.xDirection, plane.normal);
   }
 
   function storeyElevation(element:Element):Null<Float> {
     final property = element.property(BimSchema.BaseLevel);
     if (property == null) return null;
     if (property.type != TypedProperty.TypeElementReference)
-      throw new BimError("IFC Storey base Level reference is invalid: " + element.id.value);
+      throw BimError("IFC Storey base Level reference is invalid: " + element.id.value);
     final reference = property.value.asReference();
     if (reference.targetType != PersistentReference.ElementTarget || reference.documentId != document.id.value)
-      throw new BimError("IFC Storey base Level reference belongs to another document: " + element.id.value);
-    return document.levelElevation(new ElementReference(new DocumentId(reference.documentId),
-      new ElementId(reference.targetId)));
+      throw BimError("IFC Storey base Level reference belongs to another document: " + element.id.value);
+    return document.levelElevation(ElementReference(DocumentId(reference.documentId),
+      ElementId(reference.targetId)));
   }
 
   function addAxisPlacement(plane:Plane):Int {
@@ -1112,7 +1107,7 @@ private class Ifc4Document {
   function addBoxRepresentation(width:Float, depth:Float, height:Float, fromCorner:Bool = false):Int {
     if (!Math.isFinite(width) || !Math.isFinite(depth) || !Math.isFinite(height) || width <= 0
       || depth <= 0 || height <= 0) {
-      throw new BimError("IFC swept box dimensions must be finite and positive");
+      throw BimError("IFC swept box dimensions must be finite and positive");
     }
     final point = fromCorner
       ? "(" + real(width * LengthScale / 2) + "," + real(depth * LengthScale / 2) + ")" : "(0.,0.)";
@@ -1137,7 +1132,7 @@ private class Ifc4Document {
   }
 
   function addProfileRepresentation(outline:Array<Vector>, length:Float):Int {
-    if (outline.length < 3 || length <= 0) throw new BimError("Invalid IFC swept wall member profile");
+    if (outline.length < 3 || length <= 0) throw BimError("Invalid IFC swept wall member profile");
     final points = [for (point in outline) step.add("IFCCARTESIANPOINT",
       ["(" + real(point.x * LengthScale) + "," + real(point.y * LengthScale) + ")"])];
     points.push(points[0]);
@@ -1157,15 +1152,15 @@ private class Ifc4Document {
       defer solid.close();
       switch IfcSolidMesh.geometry(solid.tessellate(0.01, 0.1), instance.name) {
         case Tessellation(vertices, triangles): items.push(addTriangulatedFaceSet(vertices, triangles));
-        default: throw new BimError("Missing hosted solid");
+        default: throw BimError("Missing hosted solid");
       }
     }
-    if (items.length == 0) throw new BimError("Empty hosted joinery: " + instance.name);
+    if (items.length == 0) throw BimError("Empty hosted joinery: " + instance.name);
     return addTessellation(items);
   }
 
   function addSolidRepresentation(element:Element):Int {
-    final output = element.output ?? throw new BimError("IFC solid is missing its geometry: " + element.id.value);
+    final output = element.output ?? throw BimError("IFC solid is missing its geometry: " + element.id.value);
     final items:Array<Int> = [];
     function append(feature:Feature):Void {
       final collection = feature as? ToolCollectionFeature;
@@ -1174,10 +1169,10 @@ private class Ifc4Document {
         return;
       }
       final shape = feature.currentShape()
-        ?? throw new BimError("IFC solid geometry is unevaluated: " + element.id.value);
+        ?? throw BimError("IFC solid geometry is unevaluated: " + element.id.value);
       switch IfcSolidMesh.geometry(shape.tessellate(0.01, 0.1), element.name) {
         case Tessellation(vertices, triangles): items.push(addTriangulatedFaceSet(vertices, triangles));
-        default: throw new BimError("IFC solid requires tessellated geometry");
+        default: throw BimError("IFC solid requires tessellated geometry");
       }
     }
     append(output);
@@ -1213,7 +1208,7 @@ private class Ifc4Document {
       if (property.name == BimSchema.GlobalId) {
         if ((property.type != TypedProperty.TypeText && property.type != TypedProperty.TypeToken)
           || !validIfcGuid('${property.value}')) {
-          throw new BimError("bim.globalId must be a valid 22-character IFC GUID");
+          throw BimError("bim.globalId must be a valid 22-character IFC GUID");
         }
         return registerGuid('${property.value}');
       }
@@ -1224,8 +1219,8 @@ private class Ifc4Document {
   function derivedGlobalId(key:String):String return registerGuid(ifcGuid(document.id.value + "|" + key));
 
   function registerGuid(value:String):String {
-    if (!validIfcGuid(value)) throw new BimError("IFC GlobalId is not a valid compressed GUID: " + value);
-    if (usedGuids.exists(value)) throw new BimError("duplicate IFC GlobalId: " + value);
+    if (!validIfcGuid(value)) throw BimError("IFC GlobalId is not a valid compressed GUID: " + value);
+    if (usedGuids.exists(value)) throw BimError("duplicate IFC GlobalId: " + value);
     usedGuids.set(value, true);
     return value;
   }
@@ -1234,7 +1229,7 @@ private class Ifc4Document {
   public static function ifcGuid(key:String):String {
     final digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key));
     final alphabet = Alphabet.utf8Bytes();
-    final result = new StringBuilder();
+    final result = StringBuilder();
     for (character in 0...22) {
       var value = 0;
       for (bit in 0...6) {
@@ -1254,24 +1249,24 @@ private class Ifc4Document {
     && regex("^[0-3][0-9A-Za-z_$]{21}$").isMatch(value);
 
   static function toMeters(value:Float, unit:Null<String>):Float {
-    if (unit == null) throw new BimError("IFC length value is missing its unit");
+    if (unit == null) throw BimError("IFC length value is missing its unit");
     return UnitConversion.toCanonical(value, QuantityKind.Length, unit) * LengthScale;
   }
 
   static function toSquareMeters(value:Float, unit:Null<String>):Float {
-    if (unit == null) throw new BimError("IFC area value is missing its unit");
+    if (unit == null) throw BimError("IFC area value is missing its unit");
     return UnitConversion.toCanonical(value, QuantityKind.Area, unit) * AreaScale;
   }
 
   static function toCubicMeters(value:Float, unit:Null<String>):Float {
-    if (unit == null) throw new BimError("IFC volume value is missing its unit");
+    if (unit == null) throw BimError("IFC volume value is missing its unit");
     return UnitConversion.toCanonical(value, QuantityKind.Volume, unit) * VolumeScale;
   }
 
   static function realOrNull(value:Float):String return real(toMeters(value, "mm"));
 
   static function real(value:Float):String {
-    if (!Math.isFinite(value)) throw new BimError("IFC numeric value must be finite");
+    if (!Math.isFinite(value)) throw BimError("IFC numeric value must be finite");
     var result = '$value';
     if (!result.contains(".") && !result.contains("e") && !result.contains("E")) result += ".";
     return result.replace("e", "E").replace("e+", "E+");
@@ -1281,7 +1276,7 @@ private class Ifc4Document {
 
   static function idSet(values:Array<Int>):String {
     final unique:Array<String> = [];
-    final seen = new Map<Int, Bool>();
+    final seen = Map<Int, Bool>();
     for (value in values) {
       if (!seen.exists(value)) {
         seen.set(value, true);
@@ -1317,7 +1312,7 @@ private class IfcStepWriter {
   }
 
   public function render(timestamp:String):String {
-    final output = new StringBuilder();
+    final output = StringBuilder();
     output.append("ISO-10303-21;\nHEADER;\n");
     output.append("FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\n");
     output.append("FILE_NAME('cadkit.ifc',"
@@ -1332,16 +1327,16 @@ private class IfcStepWriter {
   }
 
   public static function string(value:String):String {
-    final output = new StringBuilder();
+    final output = StringBuilder();
     output.append("'");
-    var unicode = new StringBuilder();
+    var unicode = StringBuilder();
     function flushUnicode():Void {
       final contents = unicode.toString();
       if (contents != "") {
         output.append("\\X2\\");
         output.append(contents);
         output.append("\\X0\\");
-        unicode = new StringBuilder();
+        unicode = StringBuilder();
       }
     }
     for (code in value.utf16Units()) {
@@ -1365,36 +1360,17 @@ private class IfcStepWriter {
 }
 
 private class IfcBoxDimensions {
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
 
-  public function new(width:Float, depth:Float, height:Float) {
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-  }
+  public function new(public final width:Float, public final depth:Float, public final height:Float) {}
 }
 
 private class IfcPsetOwner {
-  public final key:String;
-  public final entityId:Int;
-  public final properties:Array<TypedProperty>;
 
-  public function new(key:String, entityId:Int, properties:Array<TypedProperty>) {
-    this.key = key;
-    this.entityId = entityId;
-    this.properties = properties;
-  }
+  public function new(public final key:String, public final entityId:Int,
+      public final properties:Array<TypedProperty>) {}
 }
 
 private class IfcFillingPlacement {
-  public final placement:Int;
 
-  public final layeredHost:Bool;
-
-  public function new(placement:Int, layeredHost:Bool) {
-    this.placement = placement;
-    this.layeredHost = layeredHost;
-  }
+  public function new(public final placement:Int, public final layeredHost:Bool) {}
 }

@@ -12,15 +12,8 @@ import robotkit.world.RobotWorld;
 
 /** A member a provider added to a session, under the provider's id and its kind's place in `SessionOrder`. */
 class SessionEntry {
-  public final id:String;
-  public final member:SessionMember;
-  public final order:Int;
 
-  public function new(id:String, member:SessionMember, order:Int) {
-    this.id = id;
-    this.member = member;
-    this.order = order;
-  }
+  public function new(public final id:String, public final member:SessionMember, public final order:Int) {}
 }
 
 /**
@@ -33,15 +26,10 @@ class SessionBuild {
   public final context:Null<SessionBuildContext>;
   /** The world the session's robots join once it is installed. */
   public final world:RobotWorld;
-  public final simulation:Simulation;
-  public final session:SimSession;
-  public final timestep:Float;
   /** The scene geometry members present on. */
   public final geometry:SessionRuntimeGeometry;
   /** Run the welders and nutrunners as virtual devices. */
   public final virtualWelder:Bool;
-  public final virtualNutrunner:Bool;
-  public final welderSupplyFactory:Null<(processkit.simulation.SimulatedWelder) -> processkit.simulation.SimulationWelderSupply>;
   /** The cell's wired signals, when it has any. */
   public final signals:Null<CellSignals>;
   /** The assembly robot programs without a controller run on, once the controllers are built. */
@@ -57,40 +45,35 @@ class SessionBuild {
   public private(set) var floorObstacles:Array<MissionPlayer.FloorObstacle> = [];
   /** Warnings for the user about what was built. */
   public final warnings:Array<String> = [];
-  final robotsByController = new Map<String, AssemblyRobot>();
-  final indexByController = new Map<String, Int>();
+  final robotsByController = Map<String, AssemblyRobot>();
+  final indexByController = Map<String, Int>();
   final allAssemblyRobots:Array<AssemblyRobot> = [];
   final entries:Array<SessionEntry> = [];
   final claims:Array<{owner:String, kind:SessionClaimKind}> = [];
-  final channelsByRobot = new Map<String, Array<ProcessChannelDeclaration>>();
-  final values = new Map<String, Any>();
+  final channelsByRobot = Map<String, Array<ProcessChannelDeclaration>>();
+  final values = Map<String, Any>();
   var preferred:Null<String> = null;
 
   public function new(context:Null<SessionBuildContext>,
       world:RobotWorld,
-      simulation:Simulation,
-      session:SimSession,
-      timestep:Float,
+      public final simulation:Simulation,
+      public final session:SimSession,
+      public final timestep:Float,
       geometry:SessionRuntimeGeometry,
       signals:Null<CellSignals>,
       virtualWelder:Bool,
-      virtualNutrunner:Bool,
-      welderSupplyFactory:Null<(processkit.simulation.SimulatedWelder) -> processkit.simulation.SimulationWelderSupply>) {
+      public final virtualNutrunner:Bool,
+      public final welderSupplyFactory:Null<(processkit.simulation.SimulatedWelder) -> processkit.simulation.SimulationWelderSupply>) {
     this.context = context;
     this.world = world;
-    this.simulation = simulation;
-    this.session = session;
-    this.timestep = timestep;
     this.geometry = geometry;
     this.signals = signals;
     this.virtualWelder = virtualWelder;
-    this.virtualNutrunner = virtualNutrunner;
-    this.welderSupplyFactory = welderSupplyFactory;
   }
 
   /** Adds `member` under provider `id`, fed and retired as `order` (a `SessionOrder` kind) says. */
   public function add(id:String, member:SessionMember,
-      order:Int):Void entries.push(new SessionEntry(id, member, order));
+      order:Int):Void entries.push(SessionEntry(id, member, order));
 
   /** The members provider `id` added so far. */
   public function membersOf(id:String):Array<SessionMember> return [for (entry in entries) if (entry.id == id)
@@ -98,9 +81,9 @@ class SessionBuild {
 
   /** Every member added so far, in feed order; members of one kind keep the order they were added in. */
   public function members():Array<SessionEntry> {
-    var indexed = [for (i in 0...entries.length) {entry: entries[i], index: i}];
+    final indexed = [for (i in 0...entries.length) {entry: entries[i], index: i}];
     indexed.sort((a, b) -> {
-      var d = a.entry.order - b.entry.order;
+      final d = a.entry.order - b.entry.order;
       return d != 0 ? d : a.index - b.index;
     });
     return [for (item in indexed) item.entry];
@@ -111,7 +94,7 @@ class SessionBuild {
     for (held in claims) {
       if (held.owner == owner
         && SessionClaims.conflicts(owner, held.kind, kind)) {
-        throw new SessionClaimConflict(owner, held.kind, kind);
+        throw SessionClaimConflict(owner, held.kind, kind);
       }
     }
     claims.push({owner: owner, kind: kind});
@@ -127,7 +110,7 @@ class SessionBuild {
 
   /** Declares process channels the controller's robot must expose. */
   public function declareChannels(controller:SessionController, declarations:Array<ProcessChannelDeclaration>):Void {
-    var declared = channelsByRobot.get(controller.robotId);
+    final declared = channelsByRobot.get(controller.robotId);
     if (declared == null) channelsByRobot.set(controller.robotId, declarations.copy());
     else for (declaration in declarations) declared.push(declaration);
   }
@@ -141,7 +124,7 @@ class SessionBuild {
   /** The builder records a built controller's robot. */
   public function controllerReady(controller:SessionController, robot:AssemblyRobot):Void {
     addAssemblyRobot(robot);
-    var id = controller.id();
+    final id = controller.id();
     if (id != null) {
       robotsByController.set(id, robot);
       indexByController.set(id, controller.robotIndex);
@@ -183,7 +166,7 @@ class SessionBuild {
 
   /** The value shared under `key`, or null. */
   @:borrowed public function get<T>(key:SessionKey<T>):Null<T> {
-    var raw = values.get(key.name);
+    final raw = values.get(key.name);
     return raw == null ? null : key.decode(raw);
   }
 }

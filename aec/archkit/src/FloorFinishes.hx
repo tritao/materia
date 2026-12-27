@@ -36,7 +36,8 @@ internal class FloorFinishes {
       return assembly == null ? 0 : Math.round(assembly.thickness);
     }
     function place(cuts:Array<Opening>, i:Int, a:String, b:String):Void {
-      final left = height(a), right = height(b);
+      final left = height(a);
+      final right = height(b);
       final base = left > right ? left : right;
       final step = a == "" || b == "" ? 0 : left > right ? left - right : right - left;
       final door = cuts[i];
@@ -51,8 +52,10 @@ internal class FloorFinishes {
           continue;
         }
         final u = door.along + door.width / 2;
-        final x = wall.x + (wall.vertical ? 0 : u), y = wall.y + (wall.vertical ? u : 0);
-        final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
+        final x = wall.x + (wall.vertical ? 0 : u);
+        final y = wall.y + (wall.vertical ? u : 0);
+        final dx = wall.vertical ? 0.5 : 0.0;
+        final dy = wall.vertical ? 0.0 : 0.5;
         place(wall.openings, i, roomAt(level, x - dx, y - dy), roomAt(level, x + dx, y + dy));
       }
     }
@@ -62,7 +65,8 @@ internal class FloorFinishes {
           final door = part.openings[i];
           if (door.kind != "door") continue;
           final u = door.along + door.width / 2;
-          final a = part.point(u, 0.5), b = part.point(u, -0.5);
+          final a = part.point(u, 0.5);
+          final b = part.point(u, -0.5);
           final peer = level.polygons.find(p -> p.id != room.id
             && (PolygonRoom.contains(p.corners, a.x, a.y) || PolygonRoom.contains(p.corners, b.x, b.y)));
           place(part.openings, i, room.id, peer?.id ?? "");
@@ -104,7 +108,7 @@ internal class FloorFinishes {
           function add(label:String, path:Array<Corner>):Void {
             final tag = upper ? ":derived:ceiling-" : ":derived:finish-";
             final title = label + (upper ? " / Ceiling / " : " / ") + assembly.label;
-            parts.push(new PolygonPart(id + tag + parts.length, title, true, path, level.elevation + base,
+            parts.push(PolygonPart(id + tag + parts.length, title, true, path, level.elevation + base,
               assembly.thickness, path[0], path[1], 0, assembly:));
           }
           if (polygon != null) add(polygon.label, polygon.inner);
@@ -119,7 +123,8 @@ internal class FloorFinishes {
             for (p in measure.parts) {
               if (upper) {
                 for (panel in level.ceilings) {
-                  final q = panel.part, z = panel.base(0);
+                  final q = panel.part;
+                  final z = panel.base(0);
                   if (p.west < q.east() && p.east > q.x && p.south < q.north() && p.north > q.y
                     && base < z + panel.thickness && base + assembly.thickness > z - (panel.ceiling?.board() ?? 0)) {
                     return Err('Room #$id ceiling overlaps framed ceiling #${panel.id}');
@@ -127,10 +132,10 @@ internal class FloorFinishes {
                 }
               }
               add(room.label, [
-                new Corner("", "", p.west, p.south),
-                new Corner("", "", p.east, p.south),
-                new Corner("", "", p.east, p.north),
-                new Corner("", "", p.west, p.north)
+                Corner("", "", p.west, p.south),
+                Corner("", "", p.east, p.south),
+                Corner("", "", p.east, p.north),
+                Corner("", "", p.west, p.north)
               ]);
             }
           }

@@ -8,26 +8,27 @@ import spatialkit.Transform3;
 /** Task data from authored primitives, retaining both sides of path knots.
  * The path must already be expressed in the group's task reference frame. */
 class PosePathRefinement {
-  public final path:PosePath;
-  public function new(path:PosePath) {
+  public function new(public final path:PosePath) {
     if (path == null || path.length() <= 0) throw "Refinement needs a nonempty pose path";
-    this.path = path;
   }
   public function at(distance:Float):RefinementTarget {
     if (!Math.isFinite(distance)
       || distance < 0 || distance > path.length()) {
       throw "Refinement distance outside pose path";
     }
-    var index = path.indexAfter(distance), local = distance - path.startOf(index);
-    var primitive = path.primitives[index], policy = primitive.orientationPolicy();
+    final index = path.indexAfter(distance);
+    var local = distance - path.startOf(index);
+    final primitive = path.primitives[index];
+    final policy = primitive.orientationPolicy();
     // The globally checked endpoint can subtract to slightly more than the
     // final primitive's length after accumulated floating-point additions.
     local = Math.min(primitive.length(), Math.max(0.0, local));
     // The authored primitive supplies an orientation centre even when rotation is free.
-    var pose = primitive.waypointAt(local).pose;
-    var outgoing = centreRates(pose, policy, primitive.derivativesAt(local)), incoming = outgoing;
+    final pose = primitive.waypointAt(local).pose;
+    final outgoing = centreRates(pose, policy, primitive.derivativesAt(local));
+    var incoming = outgoing;
     if (index > 0 && local == 0) {
-      var previous = path.primitives[index - 1];
+      final previous = path.primitives[index - 1];
       incoming = centreRates(previous.endWaypoint().pose,
         previous.orientationPolicy(),
         previous.derivativesAt(previous.length()));
@@ -39,7 +40,7 @@ class PosePathRefinement {
         }
       }
     }
-    return new RefinementTarget(pose,
+    return RefinementTarget(pose,
       policy,
       outgoing.linear.concat(outgoing.angular),
       outgoing.linearSecond.concat(outgoing.angularSecond),
@@ -49,11 +50,11 @@ class PosePathRefinement {
       policy:motionkit.path.OrientationPolicy, rates:PoseDerivatives):PoseDerivatives {
     return switch policy {
       case Cone(axis, _):
-        var projected = OrientationDifferential.cone(new spatialkit.Quat(pose.qx, pose.qy, pose.qz, pose.qw),
+        final projected = OrientationDifferential.cone(spatialkit.Quat(pose.qx, pose.qy, pose.qz, pose.qw),
           rates.angular,
           rates.angularSecond,
           axis.components());
-        new PoseDerivatives(rates.linear, projected.velocity, rates.linearSecond, projected.acceleration);
+        PoseDerivatives(rates.linear, projected.velocity, rates.linearSecond, projected.acceleration);
       default:
         rates;
     };

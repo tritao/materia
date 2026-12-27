@@ -2,29 +2,18 @@ package bimkit.core;
 
 /** A single rectangular member from the base datum to the clear ceiling of the last storey. */
 class Column {
-  public final id:String;
-  public final label:String;
   public final base:String;
   public final top:String;
-  public final x:Int;
-  public final y:Int;
-  public final width:Int;
-  public final depth:Int;
   public final bottom:Int;
   public final height:Int;
   public final pad:Null<PadFooting.PadSpec>;
 
-  public function new(id:String, label:String, base:Storey, top:Storey, x:Int, y:Int, width:Int, depth:Int,
+  public function new(public final id:String, public final label:String, base:Storey, top:Storey, public final x:Int,
+      public final y:Int, public final width:Int, public final depth:Int,
       ?pad:PadFooting.PadSpec) {
     this.pad = pad;
-    this.id = id;
-    this.label = label;
     this.base = base.id;
     this.top = top.id;
-    this.x = x;
-    this.y = y;
-    this.width = width;
-    this.depth = depth;
     bottom = base.elevation;
     height = top.elevation + top.clearHeight - bottom;
   }

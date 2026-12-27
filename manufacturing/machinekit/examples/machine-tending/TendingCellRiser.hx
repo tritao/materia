@@ -12,8 +12,8 @@ class TendingCellRiser extends MillPanel {
 
   /** World frame of the arm's floor connector at its selected subassembly placement. */
   public static function armFloorFrame(arm:CobotArm, placement:AssemblyFrame):AssemblyFrame {
-    var poses = arm.solvedPoses();
-    var baseFlange = poses.get("baseFlange");
+    final poses = arm.solvedPoses();
+    final baseFlange = poses.get("baseFlange");
     if (baseFlange == null) throw "Cobot arm has no solved base flange";
     return AssemblyFrames.compose(placement,
       AssemblyFrames.compose(baseFlange, arm.memberConnectorFrame("baseFlange", "floor")));

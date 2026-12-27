@@ -17,15 +17,19 @@ class OpeningReinforcement {
         function entry(name:String):MemberSchedule {
           final key = o.id + "/" + name;
           return run.schedule.find(e -> e.member.component.id == key)
-            ?? throw new Exception('Missing opening member $key');
+            ?? throw Exception('Missing opening member $key');
         }
         function pair(name:String, first:MemberSchedule, second:MemberSchedule, horizontal:Bool):Void {
-          final a = first.member, b = second.member, c = a.component, d = b.component;
+          final a = first.member;
+          final b = second.member;
+          final c = a.component;
+          final d = b.component;
           final t = c.section?.thickness ?? 0;
-          final x = c.along, z = c.base;
+          final x = c.along;
+          final z = c.base;
           if (a.flipped || !b.flipped || a.panel != b.panel || t <= 0 || d.section?.thickness != t
             || Math.abs(horizontal ? z - d.base - d.height : x - d.along - d.width) > 0.001) {
-            throw new Exception('Opening #${o.id} needs touching webs at $name');
+            throw Exception('Opening #${o.id} needs touching webs at $name');
           }
           final stations = if (horizontal) {
             final low = Math.max(x, d.along) + rule.endDistance;
@@ -35,11 +39,11 @@ class OpeningReinforcement {
           } else {
             PanelConnections.row(first, second, rule);
           }
-          if (stations.length == 0) throw new Exception('No clear rivet row on #${o.id} $name');
+          if (stations.length == 0) throw Exception('No clear rivet row on #${o.id} $name');
           for (i in 0...stations.length) {
             final id = w.id + "/fastener/opening/" + o.id + "/" + name + "/" + (i + 1);
             final s = stations[i];
-            result.push(WallFasteners.install(new Rivet(id, horizontal ? s : x, 0, horizontal ? z : s,
+            result.push(WallFasteners.install(Rivet(id, horizontal ? s : x, 0, horizontal ? z : s,
               0, horizontal ? 1 : 0, t, t, c.id, d.id, dx: horizontal ? 0 : 1), rule));
           }
         }
@@ -55,11 +59,11 @@ class OpeningReinforcement {
   public static function apply(run:ResolvedWallFraming):Void {
     for (p in plan(run)) {
       for (key in [p.first, p.second]) {
-        final e = run.schedule.find(r -> r.member.component.id == key) ?? throw new Exception('Missing $key');
+        final e = run.schedule.find(r -> r.member.component.id == key) ?? throw Exception('Missing $key');
         final m = e.member;
-        final bore = p.dx != 0 ? new Bore(p.id, 0, 0, 0, 0, x: p.x - m.centerX(), dx: p.dx)
-          : new Bore(p.id, 0, p.z - m.centerZ(), 0, p.dz);
-        e.operations.push(new MachiningOperation(ConnectionHole,
+        final bore = p.dx != 0 ? Bore(p.id, 0, 0, 0, 0, x: p.x - m.centerX(), dx: p.dx)
+          : Bore(p.id, 0, p.z - m.centerZ(), 0, p.dz);
+        e.operations.push(MachiningOperation(ConnectionHole,
           p.dx != 0 ? p.z - m.component.base : p.x - m.component.along,
           diameter: p.spec().hole, bore:, mate: key == p.first ? p.second : p.first));
       }

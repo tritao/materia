@@ -21,8 +21,8 @@ class RobotScene {
       prefix:String,
       ?welding:WeldingEquipmentData,
       ?suction:materia.project.SceneArtifactSuction):Array<SceneArtifactRobotTool> {
-    var controls = EndEffectorControls.derive(tool, prefix);
-    var members = [for (member in tool.components()) prefix + "/" + member.id];
+    final controls = EndEffectorControls.derive(tool, prefix);
+    final members = [for (member in tool.components()) prefix + "/" + member.id];
     if (controls.drivers.length > 0) {
       return [for (driver in controls.drivers) {
         kind: "screwdriver", members: members.copy(), contact: {
@@ -48,9 +48,9 @@ class RobotScene {
     if (controls.grippers.length > 0) {
       if (controls.suctions.length != 0) throw "A robot end effector cannot mix physical grippers and suction contacts";
       return [for (grip in controls.grippers) {
-        var channel = controls.gripperChannel(grip.member);
+        final channel = controls.gripperChannel(grip.member);
         if (channel == null) throw 'Parallel gripper "${grip.member}" has no close control';
-        var entry:SceneArtifactRobotTool = {
+        final entry:SceneArtifactRobotTool = {
           kind: "gripper",
           members: members.copy(),
           contact: {occurrence: prefix + "/" + grip.member, connector: grip.connector},
@@ -70,17 +70,17 @@ class RobotScene {
         entry;
       }];
     }
-    var cupContacts = [
+    final cupContacts = [
       for (cup in controls.suctions) {occurrence: prefix + "/" + cup.member, connector: cup.connector}
     ];
-    var model = suction ?? materia.project.SceneArtifactSuction.SuctionModels.standard();
-    var channel = controls.vacuumChannel();
+    final model = suction ?? materia.project.SceneArtifactSuction.SuctionModels.standard();
+    final channel = controls.vacuumChannel();
     if (channel == null) throw "The suction tool has no vacuum control";
     if (controls.suctions.length > 1) {
-      var primary = tool.primaryFrame;
+      final primary = tool.primaryFrame;
       if (primary == null) throw "A multi-cup suction tool needs an explicit primary working frame";
-      var contact = tool.workingFrameReference(primary);
-      var group:SceneArtifactRobotTool = controls.vacuumSensor != null ? {
+      final contact = tool.workingFrameReference(primary);
+      final group:SceneArtifactRobotTool = controls.vacuumSensor != null ? {
         kind: "suction",
         members: members.copy(),
         suctionContacts: cupContacts,
@@ -99,7 +99,7 @@ class RobotScene {
       return [group];
     }
     return [for (cup in controls.suctions) {
-      var entry:SceneArtifactRobotTool = controls.vacuumSensor != null ? {
+      final entry:SceneArtifactRobotTool = controls.vacuumSensor != null ? {
         kind: "suction",
         members: members.copy(),
         suctionContacts: cupContacts,
@@ -152,9 +152,9 @@ class RobotScene {
    * mounted at its scan or optical connector and named after its occurrence.
    */
   public static function robotSensors(robot:MachineAssembly, prefix:String):Array<SceneArtifactRobotSensor> {
-    var result:Array<SceneArtifactRobotSensor> = [];
+    final result:Array<SceneArtifactRobotSensor> = [];
     for (entry in robot.components()) {
-      var scanner = machinekit.sensing.PlanarScannerFacet.of(entry.component);
+      final scanner = machinekit.sensing.PlanarScannerFacet.of(entry.component);
       if (scanner != null) {
         result.push({
           kind: "lidar",
@@ -164,7 +164,7 @@ class RobotScene {
           lidar: {rayCount: scanner.rayCount, maxRange: scanner.maxRangeMeters}
         });
       }
-      var camera = machinekit.sensing.CameraFacet.of(entry.component);
+      final camera = machinekit.sensing.CameraFacet.of(entry.component);
       if (camera != null) {
         result.push({
           kind: "camera",
@@ -174,7 +174,7 @@ class RobotScene {
           camera: camera.model
         });
       }
-      var profiler = LaserLineProfilerFacet.of(entry.component);
+      final profiler = LaserLineProfilerFacet.of(entry.component);
       if (profiler != null) {
         result.push({
           kind: "laser",
@@ -184,7 +184,7 @@ class RobotScene {
           laser: profiler.configuration()
         });
       }
-      var driver = machinekit.screwdriving.ScrewdriverFacet.of(entry.component);
+      final driver = machinekit.screwdriving.ScrewdriverFacet.of(entry.component);
       if (driver != null) {
         result.push({
           kind: "tool_contact",

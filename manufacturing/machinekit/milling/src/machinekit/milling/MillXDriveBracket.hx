@@ -21,7 +21,7 @@ import machinekit.component.PartNumbers;
  * Holes are nominal; plate strength is not qualified.
  */
 class MillXDriveBracket extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final role:String;
 
   public static function parameters():Array<ComponentParameter>
@@ -39,13 +39,13 @@ class MillXDriveBracket extends MachineComponent {
     ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.x-drive-bracket", parameters(),
-      v -> new MillXDriveBracket(v))
+    return recipe.get(() -> ComponentType("machinekit.milling.x-drive-bracket", parameters(),
+      v -> MillXDriveBracket(v))
       .numbered(v -> PartNumbers.bounded('MILL-DRIVE-${v.token("role").toUpperCase()}-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("rise"))}-${Dimension.format(v.number("reach"))}')));
   }
 
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     role = v.token("role");
     if (v.number("bore") >= v.number("width") - 20 || v.number("rise") <= 0 || v.number("drop") <= 0)
       throw "X drive bracket leaves no material around its bore";
@@ -60,32 +60,32 @@ class MillXDriveBracket extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var t = parameterNumber("thickness"),
-      half = parameterNumber("width") / 2,
-      rise = parameterNumber("rise"),
-      drop = parameterNumber("drop"),
-      pitch = parameterNumber("pitch"),
-      hole = parameterNumber("hole") / 2;
+    final t = parameterNumber("thickness");
+    final half = parameterNumber("width") / 2;
+    final rise = parameterNumber("rise");
+    final drop = parameterNumber("drop");
+    final pitch = parameterNumber("pitch");
+    final hole = parameterNumber("hole") / 2;
     /** A hole along the screw through the plate from x0 to x1. */
     function through(radius:Float, x0:Float, x1:Float, y:Float, z:Float):Feature
-      return b.cylinderAlong(new Vector(0, y, z), Vector.X(), radius, x0 - 1, x1 + 1);
+      return b.cylinderAlong(Vector(0, y, z), Vector.X(), radius, x0 - 1, x1 + 1);
     if (role == "nut") {
-      var tools = [b.label(through(parameterNumber("bore") / 2, 0, t, 0, 0), "Screw bore")];
+      final tools = [b.label(through(parameterNumber("bore") / 2, 0, t, 0, 0), "Screw bore")];
       for (i in 0...6) {
-        var a = (30 + 60 * i) * Math.PI / 180;
+        final a = (30 + 60 * i) * Math.PI / 180;
         tools.push(b.label(through(hole, 0, t, pitch / 2 * Math.cos(a), pitch / 2 * Math.sin(a)),
           'Nut bolt ${i + 1}'));
       }
       return b.label(b.cutAll(b.label(b.boxBetween(0, t, -half, half, -drop, rise), "Plate"), tools),
         "Bore and bolts");
     }
-    var reach = parameterNumber("reach");
-    var body = b.unionAll([
+    final reach = parameterNumber("reach");
+    final body = b.unionAll([
       b.label(b.boxBetween(-t, 0, -half, half, -drop, rise), "End plate"),
       b.label(b.boxBetween(-reach, 0, -half, -half + 15, -drop, rise), "Left cheek"),
       b.label(b.boxBetween(-reach, 0, half - 15, half, -drop, rise), "Right cheek")
     ]);
-    var tools = [b.label(through(parameterNumber("pilot") / 2 + 0.2, -t, 0, 0, 0), "Motor pilot")];
+    final tools = [b.label(through(parameterNumber("pilot") / 2 + 0.2, -t, 0, 0, 0), "Motor pilot")];
     for (y in [-1, 1]) {
       for (z in [-1, 1])
         tools.push(b.label(through(hole, -t, 0, y * pitch / 2, z * pitch / 2), 'Motor bolt ${tools.length}'));

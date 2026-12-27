@@ -10,15 +10,13 @@ import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 
 /** Exact affine logical-axis mapping, including motor scales and coupled followers. */
 class AxisJointPathPlanner implements JointPathPlanner {
-  public final solver:AxisKinematics;
-  public function new(solver:AxisKinematics) {
+  public function new(public final solver:AxisKinematics) {
     if (solver == null) throw "Axis path planner requires axis kinematics";
-    this.solver = solver;
   }
   public function withConfiguration(configuration:motionkit.kinematics.SixAxisConfiguration):JointPathPlanner throw "Configuration pin requires a labelled six-axis geometric backend";
   public function withSolver(worker:KinematicsSolver):JointPathPlanner {
     if (!(worker is AxisKinematics)) throw "Axis planner worker requires axis kinematics";
-    return new AxisJointPathPlanner(worker);
+    return AxisJointPathPlanner(worker);
   }
   public function allowsFreeStart():Bool return false;
   public function retreatTarget():Null<Array<Float>> return null;
@@ -39,19 +37,21 @@ class AxisJointPathPlanner implements JointPathPlanner {
       != path.length()) {
       throw "Axis path request must span its complete authored path";
     }
-    var provider = new PosePathRefinement(path);
-    var positions:Array<Array<Float>> = [], first:Array<Array<Float>> = [];
-    var second:Array<Array<Float>> = [], before:Array<Array<Float>> = [];
+    final provider = PosePathRefinement(path);
+    final positions:Array<Array<Float>> = [];
+    final first:Array<Array<Float>> = [];
+    final second:Array<Array<Float>> = [];
+    final before:Array<Array<Float>> = [];
     var previous = request.startQ;
     for (i in 0...request.distances.length) {
-      var task = provider.at(request.distances[i]);
+      final task = provider.at(request.distances[i]);
       if (!StructuredJointPathPlanner.sameFreedom(task.freedom, request.freedoms[i]) || PoseMath.distance(task.pose,
         request.poses[i]) > request.tolerance.position || ToolFreedom.orientationError(task.pose,
         request.poses[i],
         task.freedom) > request.tolerance.orientation) {
         throw 'Axis path request differs from authored geometry or freedom at sample $i';
       }
-      var q = i == 0 ? request.startQ.copy() : solver.solvePose(task.pose, previous, request.tolerance, task.freedom);
+      final q = i == 0 ? request.startQ.copy() : solver.solvePose(task.pose, previous, request.tolerance, task.freedom);
       if (q == null || PoseMath.distance(solver.forward(q),
         task.pose) > request.tolerance.position || ToolFreedom.orientationError(solver.forward(q),
         task.pose,
@@ -63,14 +63,14 @@ class AxisJointPathPlanner implements JointPathPlanner {
       }
       // A measured start may differ from the authored pose within task tolerance.
       // Validate its own affine mapping in logical metres, including rotary motor scales.
-      var exact = solver.solvePose(solver.forward(q),
+      final exact = solver.solvePose(solver.forward(q),
         q,
         request.tolerance,
         motionkit.path.OrientationPolicy.Interpolated);
       if (exact == null) throw 'Axis path start violates joint mapping at sample $i';
       for (axis in [solver.x, solver.y, solver.z]) {
         for (slot in 0...axis.jointIndices.length) {
-          var joint = axis.jointIndices[slot];
+          final joint = axis.jointIndices[slot];
           if (Math.abs(q[joint] - exact[joint]) / Math.abs(axis.jointScale(slot))
             > request.tolerance.position) {
             throw 'Axis path start violates joint mapping at sample $i';
@@ -80,8 +80,8 @@ class AxisJointPathPlanner implements JointPathPlanner {
       // The map is exact and affine: one solution per pose, nothing to jump between, however far the samples are.
       final jointState = q;
       function map(values:Array<Float>):Array<Float> {
-        var mapped = solver.solveDifferential(jointState,
-          new Twist6(values[0], values[1], values[2], values[3], values[4], values[5]),
+        final mapped = solver.solveDifferential(jointState,
+          Twist6(values[0], values[1], values[2], values[3], values[4], values[5]),
           null,
           task.freedom);
         if (mapped == null) throw 'Axis path derivatives are unreachable at sample $i';
@@ -93,7 +93,7 @@ class AxisJointPathPlanner implements JointPathPlanner {
       before.push(map(task.accelerationBefore));
       previous = q;
     }
-    return new JointPathSamples(request.distances,
+    return JointPathSamples(request.distances,
       positions,
       first,
       second,

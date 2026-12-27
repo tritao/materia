@@ -12,7 +12,7 @@ class MobileBasePreviewFixture {
   public static inline final CELL_ID:String = "mobile-base-cell";
 
   public static function base():Bytes {
-    var robot = new MobileBaseFixture();
+    final robot = MobileBaseFixture();
     var scene = AssemblyPreview.scene(robot, ASSEMBLY_ID);
     scene = {
       sheets: scene.sheets,
@@ -40,10 +40,10 @@ class MobileBasePreviewFixture {
   }
 
   public static function cell():Bytes {
-    var cell = new MobileBaseCellFixture();
+    final cell = MobileBaseCellFixture();
     var scene = AssemblyPreview.scene(cell, CELL_ID);
-    var baseSection = drive(cell.robot, "robot/");
-    var section:SceneArtifactMobileBase = {
+    final baseSection = drive(cell.robot, "robot/");
+    final section:SceneArtifactMobileBase = {
       leftWheel: baseSection.leftWheel,
       rightWheel: baseSection.rightWheel,
       wheelRadius: baseSection.wheelRadius,

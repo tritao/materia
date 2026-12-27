@@ -6,7 +6,7 @@ class Mat4 {
     return [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
 
   public static function translation(x:Float, y:Float, z:Float):Array<Float> {
-    var m = identity();
+    final m = identity();
     m[12] = x;
     m[13] = y;
     m[14] = z;
@@ -15,7 +15,7 @@ class Mat4 {
 
   /** A rigid frame from an origin and unit x and y axes; z completes a right-handed basis. */
   public static function frame(origin:Array<Float>, x:Array<Float>, y:Array<Float>):Array<Float> {
-    var z = cross(x, y);
+    final z = cross(x, y);
     return [
       x[0],
       x[1],
@@ -37,7 +37,7 @@ class Mat4 {
   }
 
   public static function multiply(a:Array<Float>, b:Array<Float>):Array<Float> {
-    var result:Array<Float> = [for (_ in 0...16) 0.0];
+    final result:Array<Float> = [for (_ in 0...16) 0.0];
     for (column in 0...4) {
       for (row in 0...4) {
         var sum = 0.0;
@@ -51,7 +51,7 @@ class Mat4 {
 
   /** Inverse of a rigid transform (orthonormal rotation plus translation). */
   public static function rigidInverse(m:Array<Float>):Array<Float> {
-    var result = identity();
+    final result = identity();
     for (row in 0...3) {
       for (column in 0...3)
         result[column * 4 + row] = m[row * 4 + column];
@@ -67,9 +67,9 @@ class Mat4 {
    * rigid attachments must not inherit.
    */
   public static function orthonormalized(m:Array<Float>):Array<Float> {
-    var x = normalize([m[0], m[1], m[2]]);
+    final x = normalize([m[0], m[1], m[2]]);
     var y = [m[4], m[5], m[6]];
-    var along = dot(y, x);
+    final along = dot(y, x);
     y = normalize([y[0] - x[0] * along, y[1] - x[1] * along, y[2] - x[2] * along]);
     return frame([m[12], m[13], m[14]], x, y);
   }
@@ -87,7 +87,7 @@ class Mat4 {
     return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
   public static function normalize(v:Array<Float>):Array<Float> {
-    var length = dot(v, v).sqrt();
+    final length = dot(v, v).sqrt();
     return length > 1e-12 ? [v[0] / length, v[1] / length, v[2] / length] : [1.0, 0.0, 0.0];
   }
 }

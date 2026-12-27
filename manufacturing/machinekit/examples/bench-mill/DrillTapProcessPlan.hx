@@ -73,14 +73,15 @@ class DrillTapProcessPlan {
   static function round(v:Float):Float return v.roundTo(1);
 
   static function at(setup:ReferenceHousing.HousingSetup, feature:HousingFeature):Float {
-    var index = setup.index(feature.approach);
+    final index = setup.index(feature.approach);
     if (index == null) throw '${feature.id} lies off its rotary plane';
     return index;
   }
 
   /** Seconds one tool spends on one feature, excluding roughing (counted from volume) and approach. */
   static function cut(feature:HousingFeature, tool:DrillTapTool, tooling:DrillTapTooling):Float {
-    var depth = feature.depth(), radius = feature.diameter() / 2;
+    final depth = feature.depth();
+    final radius = feature.diameter() / 2;
     if (DrillTapTooling.isBoringBar(tool)) return 2 * depth / BORING_FEED * 60;
     return switch tool.id {
       case "T01": Math.ceil(2 * ReferenceHousing.RADIUS / FACE_STEP + 1) * 100 / FACE_FEED * 60;
@@ -104,52 +105,65 @@ class DrillTapProcessPlan {
 
   /** Operations for `l` in the faster order per setup, with the cycle they make. */
   public static function plan(l:DrillTapLayout):DrillTapPlan {
-    var housing = l.housing, servo = new MillSpindleServo();
-    var turret = new MillToolTurret(l.turret);
-    var atc = new DrillTapAtc(turret, l.toolChangeHeight, ["spindle"].concat([for (t in l.tooling.tools) t.id]),
+    final housing = l.housing;
+    final servo = MillSpindleServo();
+    final turret = MillToolTurret(l.turret);
+    final atc = DrillTapAtc(turret, l.toolChangeHeight, ["spindle"].concat([for (t in l.tooling.tools) t.id]),
       "spindle");
     // Tool change chip to chip: the mean of the shortest and half-turn sequences, plus spindle run-up.
-    var near = 0.0, far = 0.0;
+    var near = 0.0;
+    var far = 0.0;
     for (step in atc.plan("T01")) near += step.seconds;
     atc.complete("T01");
     for (step in atc.plan("T12")) far += step.seconds;
-    var change = (near + far) / 2 + SPINDLE_START;
-    var aSpeed = l.indexer.number("maxSpeed");
+    final change = (near + far) / 2 + SPINDLE_START;
+    final aSpeed = l.indexer.number("maxSpeed");
 
     // Removal volumes: Op 1 leaves the finished drum with its tabs and without the Op 2 holes; Op 2 removes the rest.
-    var stock = ReferenceHousing.stock(), inProcess = l.inProcessPart(), envelope = ReferenceHousing.envelope();
-    var stockVolume = stock.volume(), inProcessVolume = inProcess.volume(), op2Holes = 0.0;
+    final stock = ReferenceHousing.stock();
+    final inProcess = l.inProcessPart();
+    final envelope = ReferenceHousing.envelope();
+    final stockVolume = stock.volume();
+    final inProcessVolume = inProcess.volume();
+    var op2Holes = 0.0;
     for (feature in housing.featuresIn("op2")) {
       if (feature.section.length > 0) {
-        var cutter = feature.cutter(), inside = cutter.intersect(envelope);
+        final cutter = feature.cutter();
+        final inside = cutter.intersect(envelope);
         op2Holes += inside.volume();
         inside.close();
         cutter.close();
       }
     }
-    var tabs = ReferenceHousing.tabs(),
-      tabsInside = tabs.intersect(envelope),
-      tabRemoval = tabs.volume() - tabsInside.volume();
-    var finished = housing.geometry(), finishedVolume = finished.volume();
+    final tabs = ReferenceHousing.tabs();
+    final tabsInside = tabs.intersect(envelope);
+    final tabRemoval = tabs.volume() - tabsInside.volume();
+    final finished = housing.geometry();
+    final finishedVolume = finished.volume();
     PosedParts.closeAll([stock, inProcess, envelope, tabs, tabsInside, finished]);
-    var op1Removal = stockVolume - inProcessVolume - op2Holes, op2Removal = tabRemoval + op2Holes;
-    var power = servo.continuousPower(10000) * SPINDLE_EFFICIENCY, powerMrr = power / SPECIFIC_ENERGY * 60 / 1000;
-    var mrr = Math.min(powerMrr, RIGIDITY_CAP);
+    final op1Removal = stockVolume - inProcessVolume - op2Holes;
+    final op2Removal = tabRemoval + op2Holes;
+    final power = servo.continuousPower(10000) * SPINDLE_EFFICIENCY;
+    final powerMrr = power / SPECIFIC_ENERGY * 60 / 1000;
+    final mrr = Math.min(powerMrr, RIGIDITY_CAP);
 
-    var ops:Array<PlannedOperation> = [], total = 0.0, rows:Array<PlannedSetup> = [];
+    final ops:Array<PlannedOperation> = [];
+    var total = 0.0;
+    final rows:Array<PlannedSetup> = [];
     for (setup in housing.setups) {
-      var features = housing.featuresIn(setup.id), indices:Array<Float> = [];
+      final features = housing.featuresIn(setup.id);
+      final indices:Array<Float> = [];
       for (f in features) {
-        var a = at(setup, f);
+        final a = at(setup, f);
         if (!indices.contains(a)) indices.push(a);
       }
       indices.sort((a, b) -> std.Comparison.compare(a, b));
-      var removal = setup.id == "op1" ? op1Removal : op2Removal;
+      final removal = setup.id == "op1" ? op1Removal : op2Removal;
       // Every (index, tool) pair with its features and cutting time; tool ids run in cutting order for each feature.
-      var pairs:Array<PlannedOperation> = [];
+      final pairs:Array<PlannedOperation> = [];
       for (index in indices) {
         for (tool in l.tooling.tools) {
-          var cuts = features.filter(f -> at(setup, f) == index && l.tooling.toolsFor(f).contains(tool));
+          final cuts = features.filter(f -> at(setup, f) == index && l.tooling.toolsFor(f).contains(tool));
           if (cuts.length == 0) continue;
           var seconds = APPROACH;
           for (f in cuts) seconds += cut(f, tool, l.tooling);
@@ -164,10 +178,10 @@ class DrillTapProcessPlan {
         }
       }
       // Roughing shares the setup's removal between the indices that rough.
-      var roughCount = pairs.count(p -> p.tool == "T02");
+      final roughCount = pairs.count(p -> p.tool == "T02");
       for (i in 0...pairs.length) {
         if (pairs[i].tool == "T02") {
-          var p = pairs[i];
+          final p = pairs[i];
           pairs[i] = {
             setup: p.setup,
             index: p.index,
@@ -180,7 +194,10 @@ class DrillTapProcessPlan {
       }
       // Index-major (all tools at each face) or tool-major (index between holes with one tool): take the faster.
       function run(order:Array<PlannedOperation>):{seconds:Float, changes:Int} {
-        var seconds = PROBE_SECONDS, changes = 0, tool = "", index = 0.0;
+        var seconds = PROBE_SECONDS;
+        var changes = 0;
+        var tool = "";
+        var index = 0.0;
         for (p in order) {
           if (p.index != index) seconds += Math.abs(p.index - index) * Math.PI / 180 / aSpeed + BRAKE;
           if (p.tool != tool) {
@@ -193,14 +210,16 @@ class DrillTapProcessPlan {
         }
         return {seconds: seconds, changes: changes};
       }
-      var byTool = pairs.copy();
+      final byTool = pairs.copy();
       byTool.sort((a, b) -> a.tool == b.tool ? std.Comparison.compare(a.index, b.index) : std.Comparison.compare(a.tool,
         b.tool));
-      var indexMajor = run(pairs),
-        toolMajor = run(byTool),
-        best = toolMajor.seconds < indexMajor.seconds ? toolMajor : indexMajor;
+      final indexMajor = run(pairs);
+      final toolMajor = run(byTool);
+      final best = toolMajor.seconds < indexMajor.seconds ? toolMajor : indexMajor;
       for (p in (best == toolMajor ? byTool : pairs)) ops.push(p);
-      var setupSeconds = best.seconds, changes = best.changes, order = best == toolMajor ? "tool-major" : "index-major";
+      var setupSeconds = best.seconds;
+      final changes = best.changes;
+      final order = best == toolMajor ? "tool-major" : "index-major";
       // Tab removal in Op 2 roughs with the Ø16 finisher; its volume goes at the same removal rate.
       if (setup.id == "op2") setupSeconds += tabRemoval / 1000 / mrr * 60;
       rows.push({
@@ -232,12 +251,17 @@ class DrillTapProcessPlan {
   }
 
   public static function main():Void {
-    var p = plan(new DrillTapLayout()), ops = p.ops, minutes = p.minutes, perDay = Math.floor(16 * 60 / minutes);
-    var mrr = p.roughingCm3PerMin, powerMrr = p.powerLimitedCm3PerMin, change = p.toolChangeSeconds;
-    var stockVolume = p.stockVolume,
-      finishedVolume = p.finishedVolume,
-      op1Removal = p.op1Removal,
-      op2Removal = p.op2Removal;
+    final p = plan(DrillTapLayout());
+    final ops = p.ops;
+    final minutes = p.minutes;
+    final perDay = Math.floor(16 * 60 / minutes);
+    final mrr = p.roughingCm3PerMin;
+    final powerMrr = p.powerLimitedCm3PerMin;
+    final change = p.toolChangeSeconds;
+    final stockVolume = p.stockVolume;
+    final finishedVolume = p.finishedVolume;
+    final op1Removal = p.op1Removal;
+    final op2Removal = p.op2Removal;
     for (row in p.setups)
       println('${row.setup}: ${row.indices} indices, ${row.order}, ${row.toolChanges} tool changes, ${round(row.removalCm3)} cm³ removed, ${round(row.minutes)} min');
     println('Cycle ${round(minutes)} min per housing (target ${TARGET_LOW}–${TARGET_HIGH}); ${perDay} a day on two shifts; '
@@ -248,7 +272,7 @@ class DrillTapProcessPlan {
     check(op1Removal > 0 && op2Removal > 0, "Both operations remove material");
     check(ops.length > 0 && ops.any(o -> o.setup == "op2"), "Both operations have operations");
     check(minutes <= TARGET_HIGH, 'The cycle meets the ${TARGET_HIGH} min target: ${round(minutes)} min');
-    var dir = std.process.Environment.variable("MATERIA_ROOT")
+    final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/process-plan.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

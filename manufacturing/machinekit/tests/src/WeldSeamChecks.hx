@@ -34,7 +34,7 @@ class WeldSeamChecks {
 
   /** Finds the cell's seams (in the workpiece's frame) and checks them. */
   public static function run(cell:WeldingCellFixture, state:AssemblyState):Array<WeldSeam> {
-    var seams = cell.weldment().findIn(cell, cell.solvedPoses(state)).require();
+    final seams = cell.weldment().findIn(cell, cell.solvedPoses(state)).require();
     checkTJoint(seams);
     checkTubes(seams);
     checkEdits(cell, seams);
@@ -50,8 +50,8 @@ class WeldSeamChecks {
       b:String):Array<WeldSeam> return [for (seam in seams) if (seam.a.member == a && seam.b.member == b) seam];
 
   static function checkTJoint(seams:Array<WeldSeam>):Void {
-    var tee = between(seams, "work/basePlate", "work/upright");
-    var names = [for (seam in tee) seam.name()];
+    final tee = between(seams, "work/basePlate", "work/upright");
+    final names = [for (seam in tee) seam.name()];
     std.Comparison.sort(names);
     if (names.join(",") != PLATE_SEAMS.join(",")) {
       throw 'The T-joint should have a seam on each side of the upright, got $names';
@@ -60,31 +60,33 @@ class WeldSeamChecks {
       if (seam.joint != JointType.Fillet) throw 'Seam ${seam.name()} should be a fillet, not ${seam.joint}';
       near(seam.length(), WeldingWorkpieceFixture.PLATE_LENGTH, "seam length matches the plate", 1e-6);
       near(seam.normalAngle(), Math.PI / 2, "the T-joint's faces are square");
-      var side = seam.b.face == "block:box.-y" ? -1.0 : 1.0;
-      var half = WeldingWorkpieceFixture.PLATE_LENGTH / 2, y = side * WeldingWorkpieceFixture.UPRIGHT_THICKNESS / 2;
-      var run = -side;
+      final side = seam.b.face == "block:box.-y" ? -1.0 : 1.0;
+      final half = WeldingWorkpieceFixture.PLATE_LENGTH / 2;
+      final y = side * WeldingWorkpieceFixture.UPRIGHT_THICKNESS / 2;
+      final run = -side;
       nearVector(seam.start, -run * half, y, WeldingWorkpieceFixture.PLATE_THICKNESS, "seam start");
       nearVector(seam.stop, run * half, y, WeldingWorkpieceFixture.PLATE_THICKNESS, "seam stop");
 
-      var square = seam.configured(null, null, 0, 0);
+      final square = seam.configured(null, null, 0, 0);
       for (fraction in [0.0, 0.5, 1.0]) {
-        var frame = square.frameAtParameter(fraction);
+        final frame = square.frameAtParameter(fraction);
         near(frame.torchAxis.dot(seam.normalA), Math.cos(Math.PI / 4), "torch axis to the plate", 1e-9);
         near(frame.torchAxis.dot(seam.normalB), Math.cos(Math.PI / 4), "torch axis to the upright", 1e-9);
         near(frame.torchAxis.dot(frame.tangent), 0, "torch axis square to the seam", 1e-9);
         near(frame.position.x, -run * half + run * fraction * 2 * half, "frame position along the seam", 1e-9);
       }
-      var pushed = seam.frameAtParameter(0.5);
+      final pushed = seam.frameAtParameter(0.5);
       near(pushed.wire().dot(pushed.tangent), Math.sin(WeldSeam.PUSH_ANGLE), "push angle", 1e-9);
       near(pushed.torchAxis.dot(seam.normalA), pushed.torchAxis.dot(seam.normalB), "push keeps the work angle", 1e-9);
-      var tcp = pushed.toAssemblyFrame();
-      var z = AssemblyFrames.transformVector(tcp, 0, 0, 1), x = AssemblyFrames.transformVector(tcp, 1, 0, 0);
-      var wire = pushed.wire();
+      final tcp = pushed.toAssemblyFrame();
+      final z = AssemblyFrames.transformVector(tcp, 0, 0, 1);
+      final x = AssemblyFrames.transformVector(tcp, 1, 0, 0);
+      final wire = pushed.wire();
       near(z.x * wire.x + z.y * wire.y + z.z * wire.z, 1, "tcp z along the wire", 1e-9);
       if (!(x.x * pushed.tangent.x + x.y * pushed.tangent.y + x.z * pushed.tangent.z > 0.9)) {
         throw "tcp x should follow the travel";
       }
-      var leaned = seam.configured(null, null, 0, 0.2).frameAtParameter(0.5);
+      final leaned = seam.configured(null, null, 0, 0.2).frameAtParameter(0.5);
       if (!(leaned.torchAxis.dot(seam.normalA) > Math.cos(Math.PI / 4) + 0.05)) {
         throw "work angle should lean toward the first face";
       }
@@ -95,9 +97,9 @@ class WeldSeamChecks {
 
   static function checkTubes(seams:Array<WeldSeam>):Void {
     for (post in ["work/postLeft", "work/postRight"]) {
-      var sides = between(seams, "work/beam", post);
+      final sides = between(seams, "work/beam", post);
       if (sides.length != 4) throw 'Post $post should be welded all round with four seams, got ${sides.length}';
-      var names:Map<String, Bool> = new Map();
+      final names:Map<String, Bool> = Map();
       for (seam in sides) {
         names.set(seam.name(), true);
         if (seam.joint != JointType.Fillet) throw 'Seam ${seam.name()} should be a fillet';
@@ -108,12 +110,13 @@ class WeldSeamChecks {
       var count = 0;
       for (_ in names) count++;
       if (count != 4) throw "The four sides of a post are four differently named seams";
-      var chains = WeldSeams.chains(sides);
+      final chains = WeldSeams.chains(sides);
       if (chains.length != 1 || !chains[0].closed || chains[0].seams.length != 4) {
         throw "The sides of a post should chain into one closed loop";
       }
       for (i in 0...4) {
-        var seam = chains[0].seams[i], next = chains[0].seams[(i + 1) % 4];
+        final seam = chains[0].seams[i];
+        final next = chains[0].seams[(i + 1) % 4];
         near(seam.stop.subtract(next.start).length(), 0, "chained seams run on end to end", 1e-6);
       }
     }
@@ -122,23 +125,23 @@ class WeldSeamChecks {
 
   static function checkEdits(_cell:WeldingCellFixture, seams:Array<WeldSeam>):Void {
     function names(list:Array<WeldSeam>):String {
-      var result = [for (seam in list) seam.name().replace("work/", "")];
+      final result = [for (seam in list) seam.name().replace("work/", "")];
       std.Comparison.sort(result);
       return result.join(",");
     }
     function standalone(work:WeldingWorkpieceFixture):Array<WeldSeam> return work.weldment().findIn(work,
       work.solvedPoses()).require();
-    var alone = standalone(new WeldingWorkpieceFixture());
+    final alone = standalone(WeldingWorkpieceFixture());
     if (names(alone) != names(seams)) throw "The workpiece's seams should be the same on their own as in the cell";
     for (seam in seams) {
-      var same = [for (other in alone) if (other.name() == seam.name().replace("work/", "")) other][0];
+      final same = [for (other in alone) if (other.name() == seam.name().replace("work/", "")) other][0];
       nearVector(same.start, seam.start.x, seam.start.y, seam.start.z, "seam start is the same in the cell");
       nearVector(same.stop, seam.stop.x, seam.stop.y, seam.stop.z, "seam stop is the same in the cell");
     }
-    var shorter = WeldingWorkpieceFixture.PLATE_LENGTH - 40;
-    var edited = standalone(new WeldingWorkpieceFixture(shorter, 50));
+    final shorter = WeldingWorkpieceFixture.PLATE_LENGTH - 40;
+    final edited = standalone(WeldingWorkpieceFixture(shorter, 50));
     for (seam in alone) {
-      var after = [for (other in edited) if (other.name() == seam.name()) other];
+      final after = [for (other in edited) if (other.name() == seam.name()) other];
       if (after.length != 1) {
         throw 'Editing a size should keep the seam ${seam.name()}, got ${[for (other in edited) other.name()]}';
       }
@@ -150,7 +153,7 @@ class WeldSeamChecks {
         near(after[0].start.z, 50, "the wider tube's seams are higher on the beam", 1e-6);
       }
     }
-    var ends = [for (seam in edited) if (seam.b.member == "upright"
+    final ends = [for (seam in edited) if (seam.b.member == "upright"
       && (seam.b.face == "block:box.+x" || seam.b.face == "block:box.-x")) seam];
     if (ends.length != 2) throw 'A shorter upright should gain a seam at each end, got ${ends.length}';
     for (seam in ends) near(seam.length(), WeldingWorkpieceFixture.UPRIGHT_THICKNESS, "end seam", 1e-6);
@@ -158,20 +161,20 @@ class WeldSeamChecks {
 
   static function checkGap():Void {
     function weld(gap:Float):WeldmentSeams {
-      var parts:Map<String, Part> = new Map();
+      final parts:Map<String, Part> = Map();
       parts.set("plate", PartRecordings.evaluate(b -> b.boxBetween(-50, 50, -50, 50, 0, 10)));
       parts.set("upright", PartRecordings.evaluate(b -> b.boxBetween(-50, 50, -4, 4, 10 + gap, 50 + gap)));
-      var result = new Weldment("plate", ["plate", "upright"]).join("plate", "upright", 4).find(parts);
+      final result = Weldment("plate", ["plate", "upright"]).join("plate", "upright", 4).find(parts);
       for (part in parts) part.close();
       return result;
     }
-    var touching = weld(0);
+    final touching = weld(0);
     if (touching.seams.length != 2 || touching.diagnostics.hasErrors()) {
       throw "A plate and an upright that touch should have two seams";
     }
-    var apart = weld(0.5);
+    final apart = weld(0.5);
     if (apart.seams.length != 0 || !apart.diagnostics.hasErrors()) throw "Members with a gap should report no seam";
-    var message = apart.diagnostics.items[0].message;
+    final message = apart.diagnostics.items[0].message;
     if (apart.diagnostics.items[0].code != "weld.no-seam" || !message.contains("0.5 mm apart")) {
       throw 'The missing seam should be reported with the gap, got "$message"';
     }
@@ -182,12 +185,12 @@ class WeldSeamChecks {
 
   static function checkJoints():Void {
     function find(a:Part, b:Part):Array<WeldSeam> {
-      var seams = WeldSeams.find({id: "a", part: a}, {id: "b", part: b});
+      final seams = WeldSeams.find({id: "a", part: a}, {id: "b", part: b});
       a.close();
       b.close();
       return seams;
     }
-    var lap = find(PartRecordings.evaluate(b -> b.boxBetween(-100, 100, -50, 50, 0, 10)),
+    final lap = find(PartRecordings.evaluate(b -> b.boxBetween(-100, 100, -50, 50, 0, 10)),
       PartRecordings.evaluate(b -> b.boxBetween(-50, 50, -40, 40, 10, 18)));
     if (lap.length != 4) {
       throw 'A plate lying on a plate should have a seam along each of its four edges, got ${lap.length}';
@@ -195,23 +198,23 @@ class WeldSeamChecks {
     for (seam in lap) {
       if (seam.joint != JointType.Lap) throw 'Seam ${seam.name()} should be a lap, not ${seam.joint}';
     }
-    var butt = find(PartRecordings.evaluate(b -> b.boxBetween(-100, 0, -25, 25, 0, 10)),
+    final butt = find(PartRecordings.evaluate(b -> b.boxBetween(-100, 0, -25, 25, 0, 10)),
       PartRecordings.evaluate(b -> b.boxBetween(0, 100, -25, 25, 0, 10)));
     if (butt.length != 4) throw 'Two plates butted edge to edge should have four seams, got ${butt.length}';
     for (seam in butt) {
       if (seam.joint != JointType.Butt) throw 'Seam ${seam.name()} should be a butt, not ${seam.joint}';
       near(seam.normalAngle(), 0, "a butt's faces are flat");
     }
-    var frame = new FrameAssembly();
+    final frame = FrameAssembly();
     frame.point("a", -100, 0, 0);
     frame.point("b", 0, 0, 0);
     frame.point("c", 0, 100, 0);
-    var tube = new RectTube(40, 40, 3);
+    final tube = RectTube(40, 40, 3);
     frame.member("first", "a", "b", tube, null, Square, Mitre(40));
     frame.member("second", "b", "c", tube, null, Mitre(40), Square);
-    var elbow = find(frame.geometry("first"), frame.geometry("second"));
-    var corners = [for (seam in elbow) if (seam.joint == JointType.Corner) seam],
-      flats = [for (seam in elbow) if (seam.joint == JointType.Butt) seam];
+    final elbow = find(frame.geometry("first"), frame.geometry("second"));
+    final corners = [for (seam in elbow) if (seam.joint == JointType.Corner) seam];
+    final flats = [for (seam in elbow) if (seam.joint == JointType.Butt) seam];
     if (corners.length != 2 || flats.length != 2) {
       throw 'A mitred elbow should have two corner and two butt seams, got ${elbow.length}';
     }

@@ -28,7 +28,8 @@ private class DragProbe implements SceneAssemblyDrag {
 class FrameAssemblyDragTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
   public static function run():Void {
-    var probe = new DragProbe(), drag = new FrameAssemblyDrag(probe);
+    var probe = DragProbe();
+    var drag = FrameAssemblyDrag(probe);
     for (i in 0...100) drag.update(i, 0, 0);
     check(probe.updates == 0, "pointer events defer solving until a frame");
     drag.setFreeDetents(true);
@@ -43,13 +44,13 @@ class FrameAssemblyDragTests {
     drag.commit();
     drag.cancel();
     check(probe.updates == 2 && probe.commits == 1 && probe.cancels == 0, "finished drags ignore further input");
-    probe = new DragProbe();
-    drag = new FrameAssemblyDrag(probe);
+    probe = DragProbe();
+    drag = FrameAssemblyDrag(probe);
     drag.update(2, 0, 0);
     drag.cancel();
     check(!drag.flush() && probe.updates == 0 && probe.cancels == 1, "cancel discards an unpainted target");
-    probe = new DragProbe();
-    drag = new FrameAssemblyDrag(probe);
+    probe = DragProbe();
+    drag = FrameAssemblyDrag(probe);
     drag.update(2, 0, 0);
     drag.update(Math.NaN, 0, 0);
     drag.flush();

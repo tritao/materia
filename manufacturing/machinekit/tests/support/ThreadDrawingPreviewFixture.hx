@@ -19,7 +19,7 @@ class ThreadDrawingPreviewFixture {
       direction: [0, -1, 0],
       up: [0, 0, 1],
       showHiddenLines: true,
-      section: new DrawingSectionSpec(origin: [0, 0, 0], normal: [0, 1, 0], keepPositive: true)
+      section: DrawingSectionSpec(origin: [0, 0, 0], normal: [0, 1, 0], keepPositive: true)
     };
     final end:DrawingViewSpec = {id: "plate-end", direction: [0, 0, 1], up: [0, 1, 0], showHiddenLines: true};
     final shaft:DrawingViewSpec = {id: "screw-side", direction: [0, -1, 0], up: [0, 0, 1], showHiddenLines: true};

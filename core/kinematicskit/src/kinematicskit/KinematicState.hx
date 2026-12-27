@@ -6,14 +6,12 @@ import std.units.Length;
 
 /** DOF values (in `KinematicModel.dofJoint` order) plus optional root-pose overrides. */
 class KinematicState {
-  public final model:KinematicModel;
   public final q:Array<Float>;
   final rootPoses:Array<Null<Transform3>>;
 
   /** Starts every DOF at its driving joint's default value and every root at its model pose. */
-  public function new(model:KinematicModel, ?q:Array<Float>) {
+  public function new(public final model:KinematicModel, ?q:Array<Float>) {
     if (model == null) throw "Kinematic state requires a model";
-    this.model = model;
     if (q == null) {
       this.q = [for (dof in 0...model.dofCount()) model.jointDefault[model.dofJoint[dof]]];
     }
@@ -34,12 +32,12 @@ class KinematicState {
 
   /** The root's pose in this state: its override, or the model's pose. */
   public function rootPose(body:Int):Transform3 {
-    var pose = rootPoses[body];
+    final pose = rootPoses[body];
     return pose ?? model.bodyRootPoses[body];
   }
 
   public function copy():KinematicState {
-    var result = new KinematicState(model, q);
+    final result = KinematicState(model, q);
     for (body in 0...rootPoses.length) result.rootPoses[body] = rootPoses[body];
     return result;
   }

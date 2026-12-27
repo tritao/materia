@@ -8,7 +8,7 @@ import materialkit.sheetmetal.SheetDiagnosis;
 class AirBending implements BendProcess {
   public final calibration:CalibrationTable;
   public function new(?calibration:CalibrationTable) {
-    this.calibration = calibration ?? new CalibrationTable([]);
+    this.calibration = calibration ?? CalibrationTable([]);
   }
 
   /**
@@ -20,12 +20,12 @@ class AirBending implements BendProcess {
     if (!Math.isFinite(targetAngle)
       || Math.abs(targetAngle) <= 0
       || Math.abs(targetAngle) >= Math.PI) {
-      throw new SheetDiagnosis("sheet.invalid-process-angle",
+      throw SheetDiagnosis("sheet.invalid-process-angle",
         "Air bending needs a nonzero target below 180 degrees");
     }
     final mechanical = material.mechanical;
     if (mechanical == null) {
-      throw new SheetDiagnosis("sheet.no-mechanical-data",
+      throw SheetDiagnosis("sheet.no-mechanical-data",
         "Air bending needs UTS, yield and Young's modulus",
         [material.id]);
     }
@@ -39,38 +39,41 @@ class AirBending implements BendProcess {
     // A physical punch cannot impose a radius smaller than its tip. Its loaded radius governs.
     if (loadedRadius < tooling.punchRadius) {
       if (entry != null) {
-        throw new SheetDiagnosis("sheet.calibration-tool-radius",
+        throw SheetDiagnosis("sheet.calibration-tool-radius",
           "Measured radius requires a loaded radius smaller than the punch tip",
           [tooling.punchId, tooling.dieId]);
       }
       loadedRadius = tooling.punchRadius;
       innerRadius = unloadRadius(loadedRadius, thickness, mechanical);
     }
-    return new BendRadii(innerRadius:, loadedRadius:, calibration: entry,
+    return BendRadii(innerRadius:, loadedRadius:, calibration: entry,
       radiusBend: tooling.punchRadius > naturalRadius);
   }
 
   public function predict(material:SheetMaterial,
       tooling:ProcessTooling, targetAngle:Float, length:Float, ?lot:String):BendProcessResult {
     if (!Math.isFinite(length) || length <= 0) {
-      throw new SheetDiagnosis("sheet.invalid-bend-length",
+      throw SheetDiagnosis("sheet.invalid-bend-length",
         "Bend length must be positive mm");
     }
     final bend = radii(material, tooling, targetAngle, lot);
-    final thickness = material.thickness, mechanical = material.mechanical;
+    final thickness = material.thickness;
+    final mechanical = material.mechanical;
     if (mechanical == null) {
-      throw new SheetDiagnosis("sheet.no-mechanical-data",
+      throw SheetDiagnosis("sheet.no-mechanical-data",
         "Air bending needs UTS, yield and Young's modulus",
         [material.id]);
     }
-    final innerRadius = bend.innerRadius, loadedRadius = bend.loadedRadius, entry = bend.calibration;
+    final innerRadius = bend.innerRadius;
+    final loadedRadius = bend.loadedRadius;
+    final entry = bend.calibration;
     // The neutral fibre keeps its length while the bend unloads; it lies where the stock's K
     // table puts it for the released radius, the same offset development uses.
     final neutral = material.neutralOffset(innerRadius);
     final magnitude = Math.abs(targetAngle) * (innerRadius + neutral) / (loadedRadius + neutral);
     final maximum = Math.PI - Math.max(tooling.punchAngle, tooling.dieAngle);
     if (magnitude >= maximum) {
-      throw new SheetDiagnosis("sheet.tool-angle-limit",
+      throw SheetDiagnosis("sheet.tool-angle-limit",
         "The loaded bend reaches the punch or die included-angle limit",
         [tooling.punchId, tooling.dieId]);
     }
@@ -80,10 +83,10 @@ class AirBending implements BendProcess {
     final force = 650 * thickness * thickness * (length / 1000) / tooling.vWidth * mechanical.uts / 450;
     if (!Math.isFinite(force)
       || !Math.isFinite(analyticDepth + depthOffset)) {
-      throw new SheetDiagnosis("sheet.process-range",
+      throw SheetDiagnosis("sheet.process-range",
         "Process dimensions exceed the finite calculation range");
     }
-    return new BendProcessResult(innerRadius:,
+    return BendProcessResult(innerRadius:,
       loadedRadius:,
       targetAngle:,
       loadedAngle:,
@@ -101,11 +104,11 @@ class AirBending implements BendProcess {
   /** Assumed thin-stock default V=8T; thicker stock requires an explicit tooling choice. */
   public static function defaultOpening(thickness:Float):Float {
     if (!Math.isFinite(thickness) || thickness <= 0) {
-      throw new SheetDiagnosis("sheet.invalid-thickness",
+      throw SheetDiagnosis("sheet.invalid-thickness",
         "Thickness must be positive mm");
     }
     if (thickness > 3) {
-      throw new SheetDiagnosis("sheet.no-default-tooling",
+      throw SheetDiagnosis("sheet.no-default-tooling",
         "Choose tooling explicitly for stock thicker than 3 mm");
     }
     return 8 * thickness;
@@ -114,7 +117,7 @@ class AirBending implements BendProcess {
   /** Assumed minimum flange for 90-degree air bending, in mm. */
   public static function minimumFlange(opening:Float):Float {
     if (!Math.isFinite(opening) || opening <= 0) {
-      throw new SheetDiagnosis("sheet.invalid-die-opening",
+      throw SheetDiagnosis("sheet.invalid-die-opening",
         "Die opening must be positive mm");
     }
     return 0.7 * opening;
@@ -129,7 +132,7 @@ class AirBending implements BendProcess {
       thickness:Float, mechanical:MaterialMechanical):Float {
     if (!Math.isFinite(loadedAngle) || !Math.isFinite(neutralLength) || neutralLength < 0
       || !Math.isFinite(neutralOffset) || neutralOffset < 0) {
-      throw new SheetDiagnosis("sheet.invalid-springback-input",
+      throw SheetDiagnosis("sheet.invalid-springback-input",
         "Springback needs a finite loaded angle and neutral fibre");
     }
     if (loadedAngle == 0) return 0;
@@ -148,12 +151,12 @@ class AirBending implements BendProcess {
       || !Math.isFinite(thickness) || thickness <= 0 || !Math.isFinite(mechanical.yield) || mechanical.yield <= 0
       || !Math.isFinite(mechanical.youngs)
       || mechanical.youngs <= mechanical.yield) {
-      throw new SheetDiagnosis("sheet.invalid-springback-input",
+      throw SheetDiagnosis("sheet.invalid-springback-input",
         "Springback needs positive radii, thickness and elastic modulus above yield");
     }
     final ratio = loadedRadius * mechanical.yield / (mechanical.youngs * thickness);
     if (elastic(loadedRadius, thickness, mechanical)) {
-      throw new SheetDiagnosis("sheet.springback-domain",
+      throw SheetDiagnosis("sheet.springback-domain",
         "The bend is outside the plastic radius relation");
     }
     // Factored form avoids cancellation close to the physical branch's double root at 1/2.
@@ -161,7 +164,7 @@ class AirBending implements BendProcess {
     final recovery = remaining * remaining * (1 + ratio);
     final result = loadedRadius / recovery;
     if (!Math.isFinite(result)) {
-      throw new SheetDiagnosis("sheet.springback-domain",
+      throw SheetDiagnosis("sheet.springback-domain",
         "Released radius exceeds the finite plastic radius relation");
     }
     return result;
@@ -173,13 +176,13 @@ class AirBending implements BendProcess {
       || !Math.isFinite(thickness) || thickness <= 0 || !Math.isFinite(mechanical.yield) || mechanical.yield <= 0
       || !Math.isFinite(mechanical.youngs)
       || mechanical.youngs <= mechanical.yield) {
-      throw new SheetDiagnosis("sheet.invalid-springback-input",
+      throw SheetDiagnosis("sheet.invalid-springback-input",
         "Springback needs positive radii, thickness and elastic modulus above yield");
     }
     var low = 0.0;
     var high = Math.min(finalRadius, 0.499999999 * mechanical.youngs * thickness / mechanical.yield);
     if (unloadRadius(high, thickness, mechanical) < finalRadius) {
-      throw new SheetDiagnosis("sheet.springback-domain",
+      throw SheetDiagnosis("sheet.springback-domain",
         "Released radius cannot be bracketed on the physical branch");
     }
     for (_ in 0...80) {
@@ -196,7 +199,7 @@ class AirBending implements BendProcess {
       || thickness <= 0 || !Math.isFinite(loadedRadius) || loadedRadius <= 0 || loadedRadius < tooling.punchRadius
       || !Math.isFinite(loadedAngle) || loadedAngle < 0
       || loadedAngle >= Math.PI) {
-      throw new SheetDiagnosis("sheet.invalid-depth-input",
+      throw SheetDiagnosis("sheet.invalid-depth-input",
         "Depth needs positive thickness and radius above the tip, and an angle below 180 degrees");
     }
     final beta = loadedAngle / 2;
@@ -205,7 +208,7 @@ class AirBending implements BendProcess {
     final height = (separation - halfWidth * Math.sin(beta)) / Math.cos(beta);
     final tangentLength = halfWidth * Math.cos(beta) - height * Math.sin(beta);
     if (tangentLength <= 0 || separation >= halfWidth) {
-      throw new SheetDiagnosis("sheet.tool-contact-limit",
+      throw SheetDiagnosis("sheet.tool-contact-limit",
         "The tooling cannot provide separated flange contact points",
         [tooling.punchId, tooling.dieId]);
     }

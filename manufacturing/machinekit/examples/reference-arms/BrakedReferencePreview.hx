@@ -10,16 +10,16 @@ import std.json.JsonObject;
 /** Frozen supplier geometry with whole-module inertials and brake-capable drives. */
 class BrakedReferencePreview {
   public static function slowMove():Void {
-    var root = ReferenceAssetLocation.DIRECTORY + "/arm-design";
-    var scene = SceneArtifact.decode(std.fs.Files.read(root + "/zeroerr-braked.mtrg").unwrap());
-    var definition:AssemblyDefinition = SceneDefinitions.of(scene);
-    var joints = [for (j in definition.joints) if (j.type != "fixed") j];
-    var distance = 5 * Math.PI / 180;
+    final root = ReferenceAssetLocation.DIRECTORY + "/arm-design";
+    final scene = SceneArtifact.decode(std.fs.Files.read(root + "/zeroerr-braked.mtrg").unwrap());
+    final definition:AssemblyDefinition = SceneDefinitions.of(scene);
+    final joints = [for (j in definition.joints) if (j.type != "fixed") j];
+    final distance = 5 * Math.PI / 180;
     for (j in joints) {
       j.limits.velocity = 2 * Math.PI / 180;
       j.limits.acceleration = 4 * Math.PI / 180;
     }
-    var out = [for (_ in joints) 0.0];
+    final out = [for (_ in joints) 0.0];
     out[1] = distance;
     // Runtime coordinates start at the saved inspection pose, not the supplier zero.
     scene.machineMotion = {
@@ -36,23 +36,24 @@ class BrakedReferencePreview {
   }
 
   public static function run():Void {
-    var root = ReferenceAssetLocation.DIRECTORY, vendor = root + "/../../zeroerr-arm";
-    var baseline = StudyInput.read(vendor + "/reference-baseline.json");
-    var layout = StudyInput.read(vendor + "/reference-layout.json");
-    var config = StudyInput.read(vendor + "/original-comparison-config.json");
-    var lumps = StudyInput.object(baseline, "wholeModuleLumps"),
-      ratings = StudyInput.object(baseline, "ratingsAtAssumedNominal100"),
-      catalogs = StudyInput.object(config, "catalog"),
-      nominalRatio = StudyInput.number(baseline, "nominalRatioForDiagnostics");
+    final root = ReferenceAssetLocation.DIRECTORY;
+    final vendor = root + "/../../zeroerr-arm";
+    final baseline = StudyInput.read(vendor + "/reference-baseline.json");
+    final layout = StudyInput.read(vendor + "/reference-layout.json");
+    final config = StudyInput.read(vendor + "/original-comparison-config.json");
+    final lumps = StudyInput.object(baseline, "wholeModuleLumps");
+    final ratings = StudyInput.object(baseline, "ratingsAtAssumedNominal100");
+    final catalogs = StudyInput.object(config, "catalog");
+    final nominalRatio = StudyInput.number(baseline, "nominalRatioForDiagnostics");
     if (std.crypto.Sha256
       .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(vendor + "/reference-layout.json").unwrap())).toHex()
       != baseline.string("layoutSha256")) {
       throw "Frozen layout changed";
     }
-    var scene = SceneArtifact.decode(std.fs.Files.read(root + "/arm-design/zeroerr-original.mtrg").unwrap());
-    var definition:AssemblyDefinition = SceneDefinitions.of(scene);
-    var occurrences = StudyInput.rows(layout, "occurrences");
-    var densities:Map<String, Float> = [
+    final scene = SceneArtifact.decode(std.fs.Files.read(root + "/arm-design/zeroerr-original.mtrg").unwrap());
+    final definition:AssemblyDefinition = SceneDefinitions.of(scene);
+    final occurrences = StudyInput.rows(layout, "occurrences");
+    final densities:Map<String, Float> = [
       "base" => 2810,
       "baseCover" => 2700,
       "upperArm" => 2810,
@@ -63,7 +64,7 @@ class BrakedReferencePreview {
     ];
     for (part in scene.parts) {
       var module:Null<JsonObject> = null;
-      var members = [for (o in definition.occurrences) if (o.definition == part.id) o.id];
+      final members = [for (o in definition.occurrences) if (o.definition == part.id) o.id];
       if (members.length == 0) throw "Unplaced reference part";
       for (row in occurrences) {
         if (StudyInput.has(row, "statorSolid")
@@ -76,13 +77,14 @@ class BrakedReferencePreview {
         part.physicalMassDeclared = true;
         part.physicalInertiaKgM2 = [for (_ in 0...9) 0.0];
         if (members[0].endsWith("-stator")) {
-          var family = module.string("asset") == "asset2" ? "eRob110T" : "eRob70T";
-          var lump = StudyInput.object(lumps, family);
-          var mass = StudyInput.number(lump, "massKg"), cog = StudyInput.numbers(lump, "cogMm");
-          var rotation = StudyInput.table(lump, "manualToAssetRotation");
-          var origin = StudyInput.numbers(lump, "outputOriginAssetMm"),
-            packed = StudyInput.numbers(lump, "inertiaAtOutputGmm2");
-          var tensor = [
+          final family = module.string("asset") == "asset2" ? "eRob110T" : "eRob70T";
+          final lump = StudyInput.object(lumps, family);
+          final mass = StudyInput.number(lump, "massKg");
+          final cog = StudyInput.numbers(lump, "cogMm");
+          final rotation = StudyInput.table(lump, "manualToAssetRotation");
+          final origin = StudyInput.numbers(lump, "outputOriginAssetMm");
+          final packed = StudyInput.numbers(lump, "inertiaAtOutputGmm2");
+          final tensor = [
             packed[0],
             packed[3],
             packed[4],
@@ -101,12 +103,12 @@ class BrakedReferencePreview {
                 == j ? squared : 0.0) - cog[i] * cog[j] * 1e-6);
             }
           }
-          var center = origin.copy();
+          final center = origin.copy();
           for (i in 0...3) {
             for (j in 0...3) center[i] += rotation[i][j] * cog[j];
           }
           part.centerOfMass = [for (v in center) v * 0.001 / scene.metresPerUnit];
-          var rotated = [for (_ in 0...9) 0.0];
+          final rotated = [for (_ in 0...9) 0.0];
           for (i in 0...3) {
             for (j in 0...3) {
               for (k in 0...3) {
@@ -121,29 +123,32 @@ class BrakedReferencePreview {
           part.physicalInertiaKgM2 = rotated;
         }
       } else if (part.id != "comparison-tool") {
-        var density = densities.exists(members[0]) ? densities.get(members[0]) : 2700.0;
-        var volume = part.volume;
+        final density = densities.exists(members[0]) ? densities.get(members[0]) : 2700.0;
+        final volume = part.volume;
         if (volume == null) throw "Reference part has no geometric volume: " + part.id;
         part.physicalMassKg = volume * density * Math.pow(scene.metresPerUnit, 3);
         part.physicalMassDeclared = true;
-        var inertia = part.inertia;
+        final inertia = part.inertia;
         if (inertia == null) throw "Reference part has no geometric inertia: " + part.id;
         part.physicalInertiaKgM2 = [for (v in inertia) v * density * Math.pow(scene.metresPerUnit, 5)];
       }
     }
-    var actuators:Array<AssemblyActuator> = [], sensors:Array<AssemblySensor> = [];
+    final actuators:Array<AssemblyActuator> = [];
+    final sensors:Array<AssemblySensor> = [];
     definition.actuators = actuators;
     definition.sensors = sensors;
-    var joints = [for (j in definition.joints) if (j.type != "fixed") j];
+    final joints = [for (j in definition.joints) if (j.type != "fixed") j];
     if (joints.length != 6) throw "Expected six frozen joints";
     for (i in 0...6) {
-      var joint = joints[i], family = i < 3 ? "eRob110T" : "eRob70T";
-      var rating = StudyInput.object(ratings, family), catalog = StudyInput.object(catalogs, family);
-      var rated = StudyInput.number(rating, "ratedNm"),
-        startStopPeak = StudyInput.number(rating, "repeatedStartStopPeakNm");
+      final joint = joints[i];
+      final family = i < 3 ? "eRob110T" : "eRob70T";
+      final rating = StudyInput.object(ratings, family);
+      final catalog = StudyInput.object(catalogs, family);
+      final rated = StudyInput.number(rating, "ratedNm");
+      final startStopPeak = StudyInput.number(rating, "repeatedStartStopPeakNm");
       // The native runtime owns servo holding and its brake release interlock.
       joint.passive = false;
-      var inertia = StudyInput.number(catalog, "motorRotorInertiaGmm2") * 1e-9 * Math.pow(nominalRatio + 1, 2);
+      final inertia = StudyInput.number(catalog, "motorRotorInertiaGmm2") * 1e-9 * Math.pow(nominalRatio + 1, 2);
       actuators.push({
         id: joint.id + "-module",
         joint: joint.id,
@@ -183,22 +188,25 @@ class BrakedReferencePreview {
     }];
     scene.project = {dynamicParts: [], motions: []};
     // Round-trip before reporting to exercise the same artifact validation as the app.
-    var bytes = SceneArtifact.encode(scene), decoded = SceneArtifact.decode(bytes);
-    var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(decoded),
+    final bytes = SceneArtifact.encode(scene);
+    final decoded = SceneArtifact.decode(bytes);
+    final converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(decoded),
       AssemblyPhysicalPartView.fromSceneArtifact(decoded),
       decoded.assemblyState);
     var mass = 0.0;
     for (link in converted.model.links) mass += link.mass;
     if (Math.abs(mass - 24.827373568836893) > 1e-8) throw "Whole-module mass mismatch: " + mass;
-    var out = root + "/arm-design/zeroerr-braked.mtrg";
+    final out = root + "/arm-design/zeroerr-braked.mtrg";
     std.fs.Files.write(out, bytes).unwrap();
-    var zero = new cadkit.modeling.AssemblyState(definition), bodies:Array<JsonObject> = [];
+    final zero = cadkit.modeling.AssemblyState(definition);
+    final bodies:Array<JsonObject> = [];
     for (o in definition.occurrences) {
-      var part = [for (p in scene.parts) if (p.id == o.definition) p][0];
+      final part = [for (p in scene.parts) if (p.id == o.definition) p][0];
       if (part.physicalMassKg == 0) continue;
-      var pose = zero.worldPose(o.id), c = part.centerOfMass;
+      final pose = zero.worldPose(o.id);
+      final c = part.centerOfMass;
       if (c == null) throw "Reference part has no centre of mass: " + part.id;
-      var p = AssemblyFrames.transformPoint(pose, c[0], c[1], c[2]);
+      final p = AssemblyFrames.transformPoint(pose, c[0], c[1], c[2]);
       bodies.push(StudyReport.row([
         "id" => o.id,
         "massKg" => part.physicalMassKg,

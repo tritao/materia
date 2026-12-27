@@ -14,8 +14,6 @@ import materialkit.sheetmetal.SheetMechanical;
  * optional until a process needs it.
  */
 class SheetMaterial {
-  public final id:String;
-  public final thickness:Float;
   /** Neutral-axis position by R/T; a sheet cannot be developed without it. */
   public final kFactors:Null<KFactorTable>;
   /** Tooling and calibration that set air-bend radii; null when radii are authored. */
@@ -37,17 +35,17 @@ class SheetMaterial {
     MaterialLibrary.validateSheetProperties(definition);
     final defaults = definition.sheet;
     if (defaults == null) {
-      throw new SheetDiagnosis("sheet.not-sheet-material",
+      throw SheetDiagnosis("sheet.not-sheet-material",
         "Material has no sheet development defaults",
         [definition.id]);
     }
     if (defaults.grain && grainAngle == null) {
-      throw new SheetDiagnosis("sheet.no-grain-direction",
+      throw SheetDiagnosis("sheet.no-grain-direction",
         "Choose the rolling direction in the root wall frame",
         [definition.id]);
     }
     if (!defaults.grain && grainAngle != null) {
-      throw new SheetDiagnosis("sheet.material-has-no-grain",
+      throw SheetDiagnosis("sheet.material-has-no-grain",
         "Material has no rolling-direction constraint",
         [definition.id]);
     }
@@ -57,9 +55,9 @@ class SheetMaterial {
       yield: properties.yield,
       youngs: properties.youngs
     };
-    return new SheetMaterial(definition.id,
+    return SheetMaterial(definition.id,
       thickness,
-      new KFactorTable([for (row in defaults.kFactorTable) row.ratio],
+      KFactorTable([for (row in defaults.kFactorTable) row.ratio],
       [for (row in defaults.kFactorTable) row.k]),
       null,
       mechanical,
@@ -68,8 +66,8 @@ class SheetMaterial {
       grainAngle);
   }
 
-  public function new(id:String,
-      thickness:Float,
+  public function new(public final id:String,
+      public final thickness:Float,
       ?kFactors:KFactorTable,
       ?process:ProcessBendRule,
       ?mechanical:MaterialMechanical,
@@ -78,19 +76,17 @@ class SheetMaterial {
       ?grainAngle:Float) {
     BendDimensions.validate(thickness, 0, 0);
     if (id == null || id == "") {
-      throw new SheetDiagnosis("sheet.invalid-material",
+      throw SheetDiagnosis("sheet.invalid-material",
         "A material needs an identity");
     }
-    mechanicalData = mechanical == null ? null : new SheetMechanical(mechanical.uts, mechanical.yield,
+    mechanicalData = mechanical == null ? null : SheetMechanical(mechanical.uts, mechanical.yield,
       mechanical.youngs);
-    this.id = id;
-    this.thickness = thickness;
     this.kFactors = kFactors;
     this.process = process;
     if ((defaultRadiusRatio != null && (!Math.isFinite(defaultRadiusRatio) || defaultRadiusRatio < 0))
       || (minRadiusRatio != null && (!Math.isFinite(minRadiusRatio) || minRadiusRatio < 0)) || (defaultRadiusRatio
       != null && minRadiusRatio != null && defaultRadiusRatio < minRadiusRatio)) {
-      throw new SheetDiagnosis("sheet.invalid-material-radius",
+      throw SheetDiagnosis("sheet.invalid-material-radius",
         "Radius ratios must be finite and nonnegative, with default no smaller than minimum");
     }
     this.defaultRadiusRatio = defaultRadiusRatio;
@@ -100,7 +96,7 @@ class SheetMaterial {
     }
     else {
       if (!Math.isFinite(grainAngle)) {
-        throw new SheetDiagnosis("sheet.invalid-grain",
+        throw SheetDiagnosis("sheet.invalid-grain",
           "Grain angle must be finite radians",
           [id]);
       }
@@ -110,18 +106,18 @@ class SheetMaterial {
   }
   /** The same stock bent by `process` (null: radii authored again). */
   public function withProcess(process:Null<ProcessBendRule>):SheetMaterial {
-    return new SheetMaterial(id, thickness, kFactors, process, mechanical, defaultRadiusRatio, minRadiusRatio,
+    return SheetMaterial(id, thickness, kFactors, process, mechanical, defaultRadiusRatio, minRadiusRatio,
       grainAngle);
   }
   /** The same stock at another thickness. */
   public function withThickness(thickness:Float):SheetMaterial {
-    return new SheetMaterial(id, thickness, kFactors, process, mechanical, defaultRadiusRatio, minRadiusRatio,
+    return SheetMaterial(id, thickness, kFactors, process, mechanical, defaultRadiusRatio, minRadiusRatio,
       grainAngle);
   }
   /** Neutral-axis offset from the inner surface, `K(R/T)·T` mm, for inner radius `radius`. */
   public function neutralOffset(radius:Float):Float {
     final table = kFactors;
-    if (table == null) throw new SheetDiagnosis("sheet.no-k-table", "Choose a K table before developing a sheet", [id]);
+    if (table == null) throw SheetDiagnosis("sheet.no-k-table", "Choose a K table before developing a sheet", [id]);
     return table.at(radius / thickness) * thickness;
   }
   /** Air bends below a half turn take their radius from the process; hems and closed bends are authored. */
@@ -133,7 +129,7 @@ class SheetMaterial {
     final setup = process;
     if (setup != null && processRadiusApplies(angle)) return setup.innerRadius(this, angle);
     if (defaultRadiusRatio == null) {
-      throw new SheetDiagnosis("sheet.no-default-radius",
+      throw SheetDiagnosis("sheet.no-default-radius",
         "Material has no default bend radius; choose a radius explicitly",
         [id]);
     }

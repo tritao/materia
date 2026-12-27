@@ -23,14 +23,18 @@ struct StairGrip {
 
   static function handles(s:Stair, frame:PlanFrame):Array<StairGrip> {
     final grips:Array<StairGrip> = [];
-    final f = s.strips[0], w = s.spec.width;
+    final f = s.strips[0];
+    final w = s.spec.width;
     final centre = f.vertical ? s.spec.x : s.spec.y;
     function add(field:String, distance:Float, offset:Int, along:Bool, factor:Int, initial:Int):Void {
       final horizontal = along != f.vertical;
-      final a = f.at(distance), b = centre + offset;
-      final x = frame.x(f.vertical ? b : a), y = frame.y(f.vertical ? a : b);
-      final dx = horizontal ? 7 : 10, dy = horizontal ? 10 : 7;
-      grips.push(new StairGrip(s, field, new Rect(x - dx, y - dy, 2 * dx, 2 * dy), horizontal,
+      final a = f.at(distance);
+      final b = centre + offset;
+      final x = frame.x(f.vertical ? b : a);
+      final y = frame.y(f.vertical ? a : b);
+      final dx = horizontal ? 7 : 10;
+      final dy = horizontal ? 10 : 7;
+      grips.push(StairGrip(s, field, Rect(x - dx, y - dy, 2 * dx, 2 * dy), horizontal,
         Math.round(along ? a : b), factor, initial));
     }
     add("run", f.run, 0, true, f.sign, f.run);

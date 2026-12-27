@@ -21,9 +21,9 @@ import std.document.DocumentVariant;
  */
 class ProjectRecipeController {
   public static function checkInterference(session:ProjectDocumentSession):InterferenceReport {
-    final project = session.mechanical ?? throw new Exception("No assembly to check");
+    final project = session.mechanical ?? throw Exception("No assembly to check");
     final current = project.current;
-    final view = current.assembly ?? throw new Exception("No assembly to check");
+    final view = current.assembly ?? throw Exception("No assembly to check");
     invalidateInterference(session);
     final report = InterferenceCheck.run([for (entry in view.occurrences()) {
       id: entry.occurrenceId,
@@ -133,18 +133,18 @@ class ProjectRecipeController {
       parts:Null<Map<String, String>>, background:Bool = false, ?owner:DesignProject):Void {
     switch materia.hxon.AssemblyContract.resolve(parsed) {
       case Ok(Recipe):
-      case Ok(Structural): throw new Exception(structuralCapability(parsed));
-      case Err(reason): throw new Exception(reason);
+      case Ok(Structural): throw Exception(structuralCapability(parsed));
+      case Err(reason): throw Exception(reason);
     }
     final registry = session.recipeRegistry
       ?? (owner != null && parts != null ? ProjectFamilies.registry(owner, parsed, parts) : null);
     final recipe = switch RecipeDocument.loadRegistered(parsed, parts, registry, owner?.path) {
       case Ok(value): value;
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
     };
     var next:Null<EditorScene> = null;
     var revision = session.generation + 1;
-    final project = new RecipeProject("project", recipe, view -> {
+    final project = RecipeProject("project", recipe, view -> {
       final target = next;
       if (target != null) {
         final problem = session.variantProblem(view.source.document.source);
@@ -169,9 +169,9 @@ class ProjectRecipeController {
     var handedOff = false;
     try {
       final data = RecipeScene.prepare(project.current, session.generation + 1);
-      next = new EditorScene(data.records, project.document, null, data.meshes, viewOnly: true);
+      next = EditorScene(data.records, project.document, null, data.meshes, viewOnly: true);
       next.prepareCadDetails();
-      nextSensors = new SensorConfiguration(null, project.document);
+      nextSensors = SensorConfiguration(null, project.document);
       handedOff = true;
       session.replace(next, nextSensors, absolute, null, project.document, background);
       session.mechanical = project;
@@ -217,14 +217,14 @@ class ProjectRecipeController {
     final link = project.links.find(candidate -> project.location(candidate) == session.path);
     if (link == null) return null;
     try {
-      if (session.isDirty()) throw new Exception("The assembly has unsaved changes. Save or undo them to refresh.");
+      if (session.isDirty()) throw Exception("The assembly has unsaved changes. Save or undo them to refresh.");
       if (session.recipeDraft?.live(session) == true && session.recipeDraft?.hasChanges() == true)
-        throw new Exception("Apply or cancel the component edit before refreshing.");
+        throw Exception("Apply or cancel the component edit before refreshing.");
       if (session.patternDraft?.live(session) == true)
-        throw new Exception("A pattern edit is open. Apply or cancel it, then save to refresh.");
+        throw Exception("A pattern edit is open. Apply or cancel it, then save to refresh.");
       final item = project.read(link.id).item;
       if (ProjectPersistence.changedOnDisk(session, session.pendingRefresh) != null)
-        throw new Exception("The assembly changed on disk. Reopen it to load the changes.");
+        throw Exception("The assembly changed on disk. Reopen it to load the changes.");
       openMechanical(session, session.path, item.document, item.parts, background, project);
       session.variant = item.variant;
       session.savedSource = item.variant == null ? item.document.source : null;

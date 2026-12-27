@@ -11,25 +11,20 @@ import machinekit.structural.FrameAssembly.SectionBounds;
 class RectTube implements FrameAssembly.RecordedProfile {
   public final designation:String;
   public final description:String;
-  public final width:Float;
-  public final height:Float;
-  public final wall:Float;
 
-  public function new(width:Float, height:Float, wall:Float) {
+  public function new(public final width:Float, public final height:Float, public final wall:Float) {
     if (!(width > 0) || !(height > 0) || !(wall > 0)) throw "Rect tube needs a positive width, height, and wall";
     if (!(2 * wall < Math.min(width, height))) throw "Rect tube wall is too thick for its section";
-    this.width = width;
-    this.height = height;
-    this.wall = wall;
-    var size = '${Dimension.format(width)}x${Dimension.format(height)}x${Dimension.format(wall)}';
+    final size = '${Dimension.format(width)}x${Dimension.format(height)}x${Dimension.format(wall)}';
     designation = 'RECT-$size';
     description = 'Rectangular tube $size';
   }
 
   public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
     if (!(length > 0)) throw "Rect tube needs a positive length";
-    var outer = b.label(b.boxBetween(-width / 2, width / 2, -height / 2, height / 2, 0, length), "Tube");
-    var w = width / 2 - wall, h = height / 2 - wall;
+    final outer = b.label(b.boxBetween(-width / 2, width / 2, -height / 2, height / 2, 0, length), "Tube");
+    final w = width / 2 - wall;
+    final h = height / 2 - wall;
     return b.label(b.cutAll(outer, [b.boxBetween(-w, w, -h, h, -0.1, length + 0.1)], ["Bore"]), "Hollow tube");
   }
 
@@ -37,7 +32,8 @@ class RectTube implements FrameAssembly.RecordedProfile {
 
   /** A closed thin-walled tube (Bredt): 4 Am² t / pm over the wall's mid-line. */
   public function torsionConstant():Float {
-    var w = width - wall, h = height - wall;
+    final w = width - wall;
+    final h = height - wall;
     return 4 * (w * h) * (w * h) * wall / (2 * (w + h));
   }
 

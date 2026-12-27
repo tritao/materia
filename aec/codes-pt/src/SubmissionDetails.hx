@@ -14,7 +14,7 @@ class SubmissionDetails {
 
   /** Lines of `key = value`. `autor.electrical` and its like name the author of each project. Lines with # are notes. */
   public static function parse(text:String):Result<SubmissionDetails, String> {
-    final result = new SubmissionDetails();
+    final result = SubmissionDetails();
     for (line in text.split("\n")) {
       final entry = line.trim();
       if (entry == "" || entry.startsWith("#")) continue;

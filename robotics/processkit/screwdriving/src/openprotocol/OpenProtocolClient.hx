@@ -4,12 +4,7 @@ import processkit.screwdriving.openprotocol.OpenProtocolError;
 import processkit.screwdriving.openprotocol.OpenProtocolError.OpenProtocolErrors;
 
 private class Command {
-  public final frame:OpenProtocolFrame;
-  public final complete:() -> Void;
-  public function new(frame:OpenProtocolFrame, complete:() -> Void) {
-    this.frame = frame;
-    this.complete = complete;
-  }
+  public function new(public final frame:OpenProtocolFrame, public final complete:() -> Void) {}
 }
 
 /** Polled revision-1 client with one acknowledged command in flight.
@@ -20,9 +15,8 @@ private class Command {
     For example MTFocus6000 requires communication-start revision 6, outside this profile.
     Enable only unlocks the tool; start/reverse belong to commissioned machine I/O. */
 class OpenProtocolClient implements std.Disposable {
-  final transport:OpenProtocolTransport;
   final timeout:Float;
-  final stream = new OpenProtocolStream();
+  final stream = OpenProtocolStream();
   final queue:Array<Command> = [];
   final results:Array<OpenProtocolResult> = [];
   public private(set) var initialized = false;
@@ -40,9 +34,8 @@ class OpenProtocolClient implements std.Disposable {
   var disabledAcknowledged = false;
   var closed = false;
 
-  public function new(transport:OpenProtocolTransport, timeout:Float = 0.5) {
+  public function new(final transport:OpenProtocolTransport, timeout:Float = 0.5) {
     if (transport == null) throw "Open Protocol needs a transport";
-    this.transport = transport;
     this.timeout = checkedTimeout(timeout);
     enqueue(1, "", () -> {
       enqueue(42, "", () -> {
@@ -63,7 +56,7 @@ class OpenProtocolClient implements std.Disposable {
     if (!Math.isFinite(timeout) || timeout <= 0 || valueTooLarge(timeout))
       return Err(InvalidConfig("Open Protocol needs a positive response timeout below ten seconds"));
     try {
-      return Ok(new OpenProtocolClient(new OpenProtocolTcp(host, port), timeout));
+      return Ok(OpenProtocolClient(OpenProtocolTcp(host, port), timeout));
     } catch (error:Exception) {
       return Err(Transport(error.message));
     }
@@ -71,13 +64,13 @@ class OpenProtocolClient implements std.Disposable {
   static function valueTooLarge(value:Float):Bool return value >= 10;
   public static function connect(host:String, port:Int, timeout:Float = 0.5):OpenProtocolClient {
     // Reject invalid configuration before constructing an owned socket.
-    var responseTimeout = checkedTimeout(timeout);
-    return new OpenProtocolClient(new OpenProtocolTcp(host, port), responseTimeout);
+    final responseTimeout = checkedTimeout(timeout);
+    return OpenProtocolClient(OpenProtocolTcp(host, port), responseTimeout);
   }
   function tryEnqueue(mid:Int, data:String, complete:() -> Void):Result<Bool, OpenProtocolError> {
     if (closed || fault != null) return Err(Disconnected);
     if (queue.length >= 64) return Err(BacklogFull);
-    queue.push(new Command(new OpenProtocolFrame(mid, data), complete));
+    queue.push(Command(OpenProtocolFrame(mid, data), complete));
     return Ok(true);
   }
   function enqueue(mid:Int, data:String, complete:() -> Void):Void {
@@ -144,11 +137,11 @@ class OpenProtocolClient implements std.Disposable {
     lastTraffic = now;
   }
   function accept(frame:OpenProtocolFrame, now:Float):Result<Bool, OpenProtocolError> {
-    var bytes = frame.bytes;
+    final bytes = frame.bytes;
     if (frame.mid == 61) {
       if (!initialized) return Err(Protocol("Open Protocol result arrived before subscription acknowledgement"));
-      var result = new OpenProtocolResult(frame);
-      var previous = lastResult;
+      final result = OpenProtocolResult(frame);
+      final previous = lastResult;
       if (previous != null && result.id < previous.id)
         return Err(Protocol("Open Protocol tightening ID moved backwards"));
       if (previous != null && result.id == previous.id) {
@@ -159,7 +152,7 @@ class OpenProtocolClient implements std.Disposable {
         results.push(result);
         lastResult = result;
       }
-      send(new OpenProtocolFrame(62), now);
+      send(OpenProtocolFrame(62), now);
       return Ok(true);
     }
     if (frame.mid == 9999) {
@@ -167,12 +160,12 @@ class OpenProtocolClient implements std.Disposable {
       heartbeatPending = false;
       return Ok(true);
     }
-    var command = pending;
+    final command = pending;
     if (command == null) return Err(Protocol('Unexpected Open Protocol MID ${frame.mid}'));
     if (frame.mid == 4) {
       if (bytes.length != 27 || OpenProtocolFrame.number(bytes, 20, 4) != command.frame.mid)
         return Err(Protocol("Open Protocol command error does not match its request"));
-      var code = OpenProtocolFrame.number(bytes, 24, 2);
+      final code = OpenProtocolFrame.number(bytes, 24, 2);
       return Err(Rejected(command.frame.mid, code.toInt()));
     }
     if (command.frame.mid == 1) {
@@ -184,7 +177,7 @@ class OpenProtocolClient implements std.Disposable {
         2) != 3) {
         return Err(Protocol("Open Protocol communication acknowledgement differs from revision 1"));
       }
-      var channel = OpenProtocolFrame.number(bytes, 28, 2);
+      final channel = OpenProtocolFrame.number(bytes, 28, 2);
       if (channel > 20) return Err(Protocol("Open Protocol acknowledgement has invalid channel"));
     } else if (frame.mid != 5 || bytes.length != 25 || OpenProtocolFrame.number(bytes,
       20, 4) != command.frame.mid) {
@@ -201,16 +194,16 @@ class OpenProtocolClient implements std.Disposable {
     return Err(error);
   }
   public function tryPoll(now:Float):Result<Bool, OpenProtocolError> {
-    var existing = faultError;
+    final existing = faultError;
     if (existing != null) return Err(existing);
     if (closed) return Err(Disconnected);
     try {
       if (!Math.isFinite(now) || now < 0 || now < lastNow) return fail(ClockMovedBackwards);
       lastNow = now;
-      var received = transport.receive();
+      final received = transport.receive();
       if (received.length > 0) stream.feed(received);
       while (true) {
-        var frame = stream.next();
+        final frame = stream.next();
         if (frame == null) break;
         lastTraffic = now;
         if (accept(frame, now) is Err(error)) {
@@ -220,7 +213,7 @@ class OpenProtocolClient implements std.Disposable {
       if (pending != null && now >= deadline) return fail(Timeout("Open Protocol command acknowledgement timed out"));
       if (heartbeatPending && now >= heartbeatDeadline) return fail(Timeout("Open Protocol keep-alive timed out"));
       if (pending == null && queue.length > 0) {
-        var command = queue.shift();
+        final command = queue.shift();
         if (command != null) {
           pending = command;
           deadline = now + timeout;
@@ -230,7 +223,7 @@ class OpenProtocolClient implements std.Disposable {
       if (initialized && !heartbeatPending && now - lastTraffic >= 10) {
         heartbeatPending = true;
         heartbeatDeadline = now + timeout;
-        send(new OpenProtocolFrame(9999), now);
+        send(OpenProtocolFrame(9999), now);
       }
       return Ok(true);
     } catch (error:Exception) {

@@ -26,16 +26,16 @@ class MachineKitReferenceTests {
   }
 
   public static function run():Void {
-    var cup = SuctionCup.catalog().get("10.01.01.11401");
+    final cup = SuctionCup.catalog().get("10.01.01.11401");
     equal(cup.envelopeDiameterMm, 46, "Schmalz SAF 40 outside diameter");
     equal(cup.heightMm, 22, "Schmalz SAF 40 height");
     equal(cup.massKg, 0.0136, "Schmalz SAF 40 mass");
     equal(cup.theoreticalForceAt60KpaN, 69, "Schmalz SAF 40 theoretical force");
-    var ejector = VacuumGenerator.catalog().get("10.02.01.00563");
+    final ejector = VacuumGenerator.catalog().get("10.02.01.00563");
     equal(ejector.degreeOfEvacuationPercent, 85, "Schmalz SBP evacuation");
     equal(ejector.massKg, 0.0075, "Schmalz SBP mass");
     equal(ejector.airConsumptionLMin, 13.5, "Schmalz SBP air use");
-    var fitting = PushInFitting.catalog().get("10.08.02.00203");
+    final fitting = PushInFitting.catalog().get("10.08.02.00203");
     equal(fitting.tubeOdMm, 4, "Schmalz fitting hose diameter");
     equal(fitting.massKg, 0.015, "Schmalz fitting mass");
     if (!SuctionCup.catalog().metadata(cup.designation).source.contains("schmalz")
@@ -70,12 +70,12 @@ class MachineKitReferenceTests {
       {name: "6212", bore: 60.0, outside: 110.0, width: 22.0, rs: 1.5},
       {name: "6213", bore: 65.0, outside: 120.0, width: 23.0, rs: 1.5}
     ]) {
-      var row = DeepGrooveBearing.catalog().get(reference.name);
+      final row = DeepGrooveBearing.catalog().get(reference.name);
       equal(row.bore, reference.bore, reference.name + " bore");
       equal(row.outside, reference.outside, reference.name + " outside");
       equal(row.width, reference.width, reference.name + " width");
       equal(row.chamfer, reference.rs, reference.name + " minimum rs");
-      var bearingMetadata = DeepGrooveBearing.catalog().metadata(reference.name);
+      final bearingMetadata = DeepGrooveBearing.catalog().metadata(reference.name);
       if (bearingMetadata.standard != "ISO 15"
         || bearingMetadata.standardEdition != "2017" || bearingMetadata.dimensionKind != Nominal
         || bearingMetadata.verifiedFields == null) {
@@ -90,11 +90,11 @@ class MachineKitReferenceTests {
       {name: "LM16UU", bore: 16.0, outside: 28.0, length: 37.0},
       {name: "LM20UU", bore: 20.0, outside: 32.0, length: 42.0}
     ]) {
-      var linear = LinearBearing.catalog().get(reference.name);
+      final linear = LinearBearing.catalog().get(reference.name);
       equal(linear.boreDiameter, reference.bore, reference.name + " bore");
       equal(linear.outerDiameter, reference.outside, reference.name + " outside");
       equal(linear.length, reference.length, reference.name + " length");
-      var linearMetadata = LinearBearing.catalog().metadata(reference.name);
+      final linearMetadata = LinearBearing.catalog().metadata(reference.name);
       if (linearMetadata.dimensionKind != Nominal
         || linearMetadata.verifiedFields == null) {
         throw reference.name + " reference metadata";
@@ -111,14 +111,14 @@ class MachineKitReferenceTests {
       {name: "125", count: 6, screw: "M10", pilot: 80.0, pin: 10.0},
       {name: "160", count: 6, screw: "M10", pilot: 100.0, pin: 10.0}
     ]) {
-      var flange = RobotFlange.catalog().get(reference.name);
+      final flange = RobotFlange.catalog().get(reference.name);
       if (flange.boltCount != reference.count
         || flange.screw != reference.screw) {
         throw reference.name + " ISO flange pattern";
       }
       equal(flange.pilotDiameter, reference.pilot, reference.name + " pilot");
       equal(flange.pinDiameter, reference.pin, reference.name + " pin");
-      var flangeMetadata = RobotFlange.catalog().metadata(reference.name);
+      final flangeMetadata = RobotFlange.catalog().metadata(reference.name);
       if (flangeMetadata.standard != "ISO 9409-1"
         || flangeMetadata.standardEdition != "2004" || flangeMetadata.dimensionKind != Nominal
         || flangeMetadata.conformance != GenericApproximation) {
@@ -132,21 +132,21 @@ class MachineKitReferenceTests {
       {name: "HFS5-2060", width: 20.0, height: 60.0},
       {name: "HFS5-4040", width: 40.0, height: 40.0}
     ]) {
-      var profile = TSlotExtrusion.catalog().get(reference.name);
+      final profile = TSlotExtrusion.catalog().get(reference.name);
       equal(profile.width, reference.width, reference.name + " width");
       equal(profile.height, reference.height, reference.name + " height");
       equal(profile.slotWidth, 6, reference.name + " slot width");
       equal(profile.slotDepth, 6, reference.name + " slot depth");
       equal(profile.tWidth, 12, reference.name + " slot head");
       equal(profile.boreDiameter, 4.2, reference.name + " bore");
-      var profileMetadata = TSlotExtrusion.catalog().metadata(reference.name);
+      final profileMetadata = TSlotExtrusion.catalog().metadata(reference.name);
       if (profileMetadata.dimensionKind != Nominal || profileMetadata.conformance != NominalEnvelope
         || profileMetadata.verifiedFields == null) {
         throw reference.name + " profile metadata";
       }
     }
     // HIWIN linear guideway catalog: MGN12C rail and block dimensions, in mm.
-    var rail = LinearRailSystem.catalog().get("MGN12C");
+    final rail = LinearRailSystem.catalog().get("MGN12C");
     equal(rail.railWidth, 12, "MGN12C rail width");
     equal(rail.railHeight, 8, "MGN12C rail height");
     equal(rail.blockWidth, 27, "MGN12C block width");
@@ -159,14 +159,14 @@ class MachineKitReferenceTests {
       throw "MGN12C mounting screw size";
     equal(rail.railHolePitch, 25, "MGN12C rail hole pitch");
     equal(rail.railEndMargin, 10, "MGN12C rail end margin");
-    var railMetadata = LinearRailSystem.catalog().metadata("MGN12C");
+    final railMetadata = LinearRailSystem.catalog().metadata("MGN12C");
     if (railMetadata.dimensionKind != Nominal
       || railMetadata.conformance != NominalEnvelope || railMetadata.verifiedFields == null
       || railMetadata.verifiedFields.contains("blockHoleSpacing")) {
       throw "MGN12C reference metadata";
     }
     // Koyo/JTEKT UCP204 product page: base-mounted unit dimensions, in mm.
-    var pillow = PillowBlock.catalog().get("UCP204");
+    final pillow = PillowBlock.catalog().get("UCP204");
     equal(pillow.boreDiameter, 20, "UCP204 bore");
     equal(pillow.baseWidth, 38, "UCP204 base width");
     equal(pillow.length, 127, "UCP204 length");
@@ -175,7 +175,7 @@ class MachineKitReferenceTests {
     equal(pillow.overallHeight, 64.5, "UCP204 overall height");
     equal(pillow.boltSpacing, 95, "UCP204 bolt spacing");
     if (pillow.mountScrew != "M10" || pillow.bearingDesignation != "6204") throw "UCP204 bearing unit interface";
-    var pillowMetadata = PillowBlock.catalog().metadata("UCP204");
+    final pillowMetadata = PillowBlock.catalog().metadata("UCP204");
     if (pillowMetadata.dimensionKind != Nominal || pillowMetadata.conformance != NominalEnvelope
       || pillowMetadata.verifiedFields == null) {
       throw "UCP204 reference metadata";
@@ -290,7 +290,7 @@ class MachineKitReferenceTests {
         screw: "M20"
       }
     ]) {
-      var row = PillowBlock.catalog().get(reference.name);
+      final row = PillowBlock.catalog().get(reference.name);
       equal(row.boreDiameter, reference.bore, reference.name + " bore");
       equal(row.baseWidth, reference.width, reference.name + " base width");
       equal(row.length, reference.length, reference.name + " length");
@@ -302,7 +302,7 @@ class MachineKitReferenceTests {
       if (row.mountScrew != reference.screw) throw reference.name + " mounting screw";
     }
     // Accu ISO 4762 M5 product sheet: these fields have been cross-checked.
-    var m5 = SocketHeadCapScrew.catalog().get("M5");
+    final m5 = SocketHeadCapScrew.catalog().get("M5");
     equal(m5.diameter, 5, "M5 diameter");
     equal(m5.pitch, 0.8, "M5 pitch");
     equal(m5.headDiameter, 8.5, "M5 head diameter");
@@ -360,7 +360,7 @@ class MachineKitReferenceTests {
         depth: 20.6
       }
     ]) {
-      var screw = SocketHeadCapScrew.catalog().get(reference.name);
+      final screw = SocketHeadCapScrew.catalog().get(reference.name);
       equal(screw.diameter, reference.diameter, reference.name + " diameter");
       equal(screw.pitch, reference.pitch, reference.name + " pitch");
       equal(screw.headDiameter, reference.headDiameter, reference.name + " head diameter");
@@ -371,13 +371,13 @@ class MachineKitReferenceTests {
       equal(screw.clearanceCoarse, reference.coarse, reference.name + " ISO 273 coarse clearance");
       equal(screw.counterboreDiameter, reference.counterbore, reference.name + " DIN 974-1 counterbore diameter");
       equal(screw.counterboreDepth, reference.depth, reference.name + " DIN 974-1 counterbore depth");
-      var screwMetadata = SocketHeadCapScrew.catalog().metadata(reference.name);
+      final screwMetadata = SocketHeadCapScrew.catalog().metadata(reference.name);
       if (screwMetadata.dimensionKind != Unverified
         || screwMetadata.verifiedFields == null) {
         throw reference.name + " partial verification metadata";
       }
     }
-    var bolt = HexBolt.catalog().get("M5");
+    final bolt = HexBolt.catalog().get("M5");
     equal(bolt.acrossFlats, 8, "M5 hex bolt across flats");
     equal(bolt.headHeight, 3.5, "M5 hex bolt head height");
     equal(bolt.tapDrill, 4.2, "M5 hex bolt tap drill");
@@ -388,7 +388,7 @@ class MachineKitReferenceTests {
       || metadata.verifiedFields.length != 5) {
       throw "M5 hex bolt partial verification metadata";
     }
-    var nut = HexNut.catalog().get("M5");
+    final nut = HexNut.catalog().get("M5");
     equal(nut.acrossFlats, 8, "M5 nut across flats");
     equal(nut.height, 4.7, "M5 nut height");
     metadata = HexNut.catalog().metadata("M5");
@@ -396,7 +396,7 @@ class MachineKitReferenceTests {
       || metadata.verifiedFields.length != 2) {
       throw "M5 nut partial verification metadata";
     }
-    var washer = FlatWasher.catalog().get("M5");
+    final washer = FlatWasher.catalog().get("M5");
     equal(washer.innerDiameter, 5.3, "M5 washer inner diameter");
     equal(washer.outerDiameter, 10, "M5 washer outer diameter");
     equal(washer.thickness, 1, "M5 washer thickness");
@@ -408,7 +408,7 @@ class MachineKitReferenceTests {
       {name: "23", face: 56.4, spacing: 47.14, pilot: 38.1, tolerance: 0.1},
       {name: "34", face: 85.85, spacing: 69.5, pilot: 73.025, tolerance: 0.2}
     ]) {
-      var frame = NemaStepper.catalog().get(reference.name);
+      final frame = NemaStepper.catalog().get(reference.name);
       near(frame.face, reference.face, reference.tolerance, reference.name + " frame face");
       near(frame.boltSpacing, reference.spacing, reference.tolerance, reference.name + " bolt spacing");
       near(frame.pilotDiameter, reference.pilot, reference.tolerance, reference.name + " pilot");
@@ -424,7 +424,7 @@ class MachineKitReferenceTests {
       {name: "23HS22-2804S", face: 57.3, faceIsMaximum: true, length: 56.0, shaft: 6.35, shaftLength: 21.0},
       {name: "34HS31-5504S", face: 86.0, faceIsMaximum: false, length: 80.0, shaft: 14.0, shaftLength: 35.0}
     ]) {
-      var variant = NemaStepper.variantCatalog().get(reference.name);
+      final variant = NemaStepper.variantCatalog().get(reference.name);
       if (reference.faceIsMaximum) {
         if (!(variant.bodyFace <= reference.face))
           throw '${reference.name} face ${variant.bodyFace} exceeds the drawing maximum ${reference.face}';

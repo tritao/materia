@@ -14,8 +14,6 @@ import std.collections.ReadonlyArray;
 
 /** Taper a wall around its intersection with the plane pull · point = offset. */
 class DraftFeature extends Feature {
-  public final source:Feature;
-  public final selection:SelectionRecipe;
   public final pull:Vector;
   public var offset:Parameter {
     get return parameter("draft.offset");
@@ -24,15 +22,14 @@ class DraftFeature extends Feature {
     get return parameter("draft.angle");
   }
 
-  public function new(source:Feature, selection:SelectionRecipe, pull:Vector, offset:Float, angle:Float) {
+  public function new(public final source:Feature, public final selection:SelectionRecipe, pull:Vector, offset:Float,
+      angle:Float) {
     super();
-    if (selection.kind != "face" || selection.expectedCount != 1) throw new ParametricError("Choose one wall to draft");
-    this.source = source;
-    this.selection = selection;
+    if (selection.kind != "face" || selection.expectedCount != 1) throw ParametricError("Choose one wall to draft");
     this.pull = pull.normalized();
-    new Parameter(this, "draft.offset", offset, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    Parameter(this, "draft.offset", offset, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    new Parameter(this, "draft.angle", angle, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    Parameter(this, "draft.angle", angle, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Angle);
   }
 
@@ -46,10 +43,10 @@ class DraftFeature extends Feature {
     defer {
       for (face in faces) face.close();
     }
-    if (shape.subshapeCount(CadKit.ShapeKind.Solid) != 1) throw new ParametricError("Draft requires one solid");
+    if (shape.subshapeCount(CadKit.ShapeKind.Solid) != 1) throw ParametricError("Draft requires one solid");
     final solid = shape.subshape(CadKit.ShapeKind.Solid, 0);
     defer solid.close();
-    return EvaluationResult.fromOperation(new Operation(CadKit.draftOperationChecked(solid.borrowHandle(),
+    return EvaluationResult.fromOperation(Operation(CadKit.draftOperationChecked(solid.borrowHandle(),
       faces[0].borrowHandle(), pull.native(), offset.value, angle.value), [shape]));
   }
 }

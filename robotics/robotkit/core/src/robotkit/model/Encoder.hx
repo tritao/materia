@@ -15,9 +15,6 @@ import materia.hardware.EncoderSpec.EncoderKindWire;
  * reports (see `EncoderReading`), and a device reports its own counts.
  */
 class Encoder {
-  public final id:String;
-  public final joint:JointId;
-  public final kind:EncoderKind;
   /** Counts per unit of joint position: per radian on a turning joint, per metre on a sliding one. */
   public final countsPerUnit:Float;
   /**
@@ -26,23 +23,21 @@ class Encoder {
    */
   public final index:Bool;
 
-  public function new(id:String, joint:JointId, kind:EncoderKind, countsPerUnit:Float, index:Bool = false) {
+  public function new(public final id:String, public final joint:JointId, public final kind:EncoderKind,
+      countsPerUnit:Float, index:Bool = false) {
     if (id == null || id.trim() == ""
       || joint == null || joint.trim() == "") {
       throw "An encoder needs an id and a joint";
     }
     if (kind != EncoderKind.Incremental && kind != EncoderKind.Absolute) throw "An encoder is incremental or absolute";
     if (!(countsPerUnit > 0.0) || !Math.isFinite(countsPerUnit)) throw "An encoder needs a positive finite resolution";
-    this.id = id;
-    this.joint = joint;
-    this.kind = kind;
     this.countsPerUnit = countsPerUnit;
     this.index = index;
   }
 
   /** An encoder of `counts` per revolution (quadrature counts, so four times the line count) on a turning joint. */
   public static function perRevolution(id:String,
-      joint:JointId, kind:EncoderKind, counts:Float, index:Bool = false):Encoder return new Encoder(id,
+      joint:JointId, kind:EncoderKind, counts:Float, index:Bool = false):Encoder return Encoder(id,
     joint,
     kind,
     counts / (2.0 * Math.PI),
@@ -50,7 +45,7 @@ class Encoder {
 
   /** A linear scale of `counts` per millimetre on a sliding joint. */
   public static function perMillimetre(id:String,
-      joint:JointId, kind:EncoderKind, counts:Float, index:Bool = false):Encoder return new Encoder(id,
+      joint:JointId, kind:EncoderKind, counts:Float, index:Bool = false):Encoder return Encoder(id,
     joint,
     kind,
     counts * 1000.0,
@@ -62,7 +57,7 @@ class Encoder {
   /** Position in joint units between index pulses: a turn, or none for a single reference mark. */
   public function indexPeriod():Float return 2.0 * Math.PI;
 
-  public static function fromSpec(spec:EncoderSpec):Encoder return new Encoder(spec.id,
+  public static function fromSpec(spec:EncoderSpec):Encoder return Encoder(spec.id,
     spec.joint,
     switch spec.kind {
       case Incremental: EncoderKind.Incremental;
@@ -72,8 +67,8 @@ class Encoder {
       spec.index == true);
 
   public static function fromAssemblySpec(spec:AssemblyEncoderSpec, prismatic:Bool):Encoder {
-    var kind:EncoderKind = spec.kind;
-    var hasIndex = spec.index == true;
+    final kind:EncoderKind = spec.kind;
+    final hasIndex = spec.index == true;
     return prismatic ? perMillimetre(spec.id, spec.joint, kind, spec.counts, hasIndex) : perRevolution(spec.id,
       spec.joint,
       kind,

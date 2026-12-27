@@ -6,16 +6,16 @@ import materialkit.sheetmetal.SheetDiagnosis;
 /** One authored blank profile trims every affected developed domain before folding. */
 class SheetCutGeometry {
   public static function apply(source:Sheet, wall:Int, tool:WallOutline, owner:String, ?origin:BoundaryOrigin):Sheet {
-    return applyEdits(source, [], [new SheetDevelopedCut(wall, tool, owner, origin)]);
+    return applyEdits(source, [], [SheetDevelopedCut(wall, tool, owner, origin)]);
   }
   /** Publish contour changes and all adjoining cuts together, verifying the complete material graph once. */
   public static function applyEdits(source:Sheet, edits:Array<SheetContourEdit>, cuts:Array<SheetDevelopedCut>):Sheet {
-    var developed = source.evaluate(source.flat());
-    var result = source.copy();
-    var seen = new Map<Int, Bool>();
+    final developed = source.evaluate(source.flat());
+    final result = source.copy();
+    final seen = Map<Int, Bool>();
     for (edit in edits) {
       if (seen.exists(edit.wall)) {
-        throw new SheetDiagnosis("sheet.duplicate-contour-edit",
+        throw SheetDiagnosis("sheet.duplicate-contour-edit",
           "One material transaction cannot replace a wall twice",
           ["wall:" + edit.wall]);
       }
@@ -23,17 +23,17 @@ class SheetCutGeometry {
       result.updateWallMaterial(edit.wall, edit.outline);
     }
     for (cut in cuts) {
-      var plane = developed.wall(cut.wall).plane;
+      final plane = developed.wall(cut.wall).plane;
       for (target in result.walls()) {
-        var local = SheetProfile.transform(cut.tool, plane, developed.wall(target.id).plane);
-        var regions = OutlineBoolean.regions(target.outline, local, cut.owner, cut.origin);
+        final local = SheetProfile.transform(cut.tool, plane, developed.wall(target.id).plane);
+        final regions = OutlineBoolean.regions(target.outline, local, cut.owner, cut.origin);
         if (regions.length == 0) {
-          throw new SheetDiagnosis("sheet.cut-empty",
+          throw SheetDiagnosis("sheet.cut-empty",
             "Cut removes an entire wall",
             ["wall:" + target.id]);
         }
         if (regions.length != 1) {
-          throw new SheetDiagnosis("sheet.cut-disconnected",
+          throw SheetDiagnosis("sheet.cut-disconnected",
             "Cut splits a wall into separate regions",
             ["wall:" + target.id]);
         }
@@ -42,9 +42,9 @@ class SheetCutGeometry {
         }
       }
       for (bend in result.bends()) {
-        var zone = developed.bend(bend.id);
-        var local = SheetProfile.transform(cut.tool, plane, zone.frame.plane);
-        var before = bend.materialRegions(zone.allowance);
+        final zone = developed.bend(bend.id);
+        final local = SheetProfile.transform(cut.tool, plane, zone.frame.plane);
+        final before = bend.materialRegions(zone.allowance);
         var area = 0.0;
         var remaining = 0.0;
         for (region in before) {

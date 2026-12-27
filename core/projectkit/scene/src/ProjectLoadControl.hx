@@ -27,12 +27,12 @@ class ProjectLoadControl {
   final state:Guarded<ProjectLoadState>;
 
   public function new() {
-    state = new Guarded(new ProjectLoadState(startedAt));
+    state = Guarded(ProjectLoadState(startedAt));
   }
 
   public function phase(text:String):Void {
     state.withVoid(s -> {
-      var now = std.time.Clock.unixTime();
+      final now = std.time.Clock.unixTime();
       s.timings.push({phase: s.phaseText, milliseconds: (now - s.phaseStartedAt) * 1000.0});
       s.phaseStartedAt = now;
       s.phaseText = text;
@@ -49,8 +49,8 @@ class ProjectLoadControl {
     phases:Array<{phase:String, milliseconds:Float}>
   } {
     return state.with(s -> {
-      var now = std.time.Clock.unixTime();
-      var values = s.timings.copy();
+      final now = std.time.Clock.unixTime();
+      final values = s.timings.copy();
       values.push({phase: s.phaseText, milliseconds: (now - s.phaseStartedAt) * 1000.0});
       {measurements: s.measurements.copy(), totalMilliseconds: (now - startedAt) * 1000.0, phases: values};
     });
@@ -62,7 +62,7 @@ class ProjectLoadControl {
 
   /** Stops the load: the running child process is killed and the worker throws CANCELLED. */
   public function cancel():Void {
-    var process = state.with(s -> {
+    final process = state.with(s -> {
       s.cancelRequested = true;
       s.running;
     });
@@ -79,7 +79,7 @@ class ProjectLoadControl {
 
   /** Installs the execution adapter's cancellation action. Invoked outside the mutex. */
   public function attachCancellation(action:() -> Void):Void {
-    var stop = state.with(s -> {
+    final stop = state.with(s -> {
       s.running = action;
       s.cancelRequested;
     });
@@ -96,7 +96,7 @@ class ProjectLoadControl {
 
   #if !wasm
   public function attachChild(process:std.process.Child):Void {
-    var stop = state.with(s -> {
+    final stop = state.with(s -> {
       s.running = () -> process.terminate();
       s.cancelRequested;
     });

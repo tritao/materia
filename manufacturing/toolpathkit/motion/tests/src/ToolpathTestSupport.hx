@@ -30,8 +30,8 @@ class ToolpathTestSupport extends MotionKitTestSupport {
   public static function statedDrives(blueprint:MotionSystemBlueprint):MotionSystemBlueprint {
     for (joint in blueprint.model.joints) {
       if (joint.type == robotkit.model.JointType.Fixed) continue;
-      var cap = joint.type == robotkit.model.JointType.Prismatic ? 20.0 : 20000.0;
-      var source = joint.type
+      final cap = joint.type == robotkit.model.JointType.Prismatic ? 20.0 : 20000.0;
+      final source = joint.type
         == robotkit.model.JointType.Prismatic ? "Toolpath execution fixture: stated synthetic linear jerk 20 m/s^3"
         : "Toolpath execution fixture: stated synthetic rotary jerk 20000 rad/s^3";
       joint.limits.setJerk(cap, source);
@@ -43,27 +43,27 @@ class ToolpathTestSupport extends MotionKitTestSupport {
   /** Compile runtime limits after declaring this fixture's synthetic drives. */
   public static function deployedDrives(blueprint:MotionSystemBlueprint):MotionSystemBlueprint {
     statedDrives(blueprint);
-    var deployed = RobotRuntimeCompiler.compile(blueprint.model,
-      new robotkit.profile.RobotProfile(),
+    final deployed = RobotRuntimeCompiler.compile(blueprint.model,
+      robotkit.profile.RobotProfile(),
       blueprint.runtime.revision,
       blueprint.runtime.calibrationRevision);
     deployed.ownerPeriodNs = blueprint.runtime.ownerPeriodNs;
-    return new MotionSystemBlueprint(blueprint.model, deployed, blueprint.axes, blueprint.fixedTimestepSeconds);
+    return MotionSystemBlueprint(blueprint.model, deployed, blueprint.axes, blueprint.fixedTimestepSeconds);
   }
 
   public static function cncBinding(cnc:MotionCncRig, blueprint:MotionSystemBlueprint):ToolpathMotionBinding {
-    return new ToolpathMotionBinding(cnc.binding, ToolpathTestSupport.statedDrives(blueprint));
+    return ToolpathMotionBinding(cnc.binding, ToolpathTestSupport.statedDrives(blueprint));
   }
 
   public static function cncProgram(cnc:MotionCncRig, source:String):MotionProgram {
-    var parsed = CncCompiler.compileDetailed(source, cnc.controller, cnc.start, cnc.binding.travel);
+    final parsed = CncCompiler.compileDetailed(source, cnc.controller, cnc.start, cnc.binding.travel);
     for (diagnostic in parsed.diagnostics) {
       if (diagnostic.severity
         == cnckit.CncDiagnostic.CncSeverity.Error) {
         throw diagnostic.toString();
       }
     }
-    var lowered = ToolpathMotion.lower(parsed.program, cnc.binding);
+    final lowered = ToolpathMotion.lower(parsed.program, cnc.binding);
     if (lowered.program == null) throw "G-code contains no executable motion or barrier";
     return lowered.program;
   }
@@ -73,7 +73,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       source:String,
       joints:Array<Float>,
       planId:Int64):motionkit.robot.CompiledProgram {
-    var parsed = CncCompiler.compileDetailed(source, cnc.controller, cnc.start, cnc.binding.travel);
+    final parsed = CncCompiler.compileDetailed(source, cnc.controller, cnc.start, cnc.binding.travel);
     for (diagnostic in parsed.diagnostics) {
       if (diagnostic.severity
         == cnckit.CncDiagnostic.CncSeverity.Error) {
@@ -84,23 +84,23 @@ class ToolpathTestSupport extends MotionKitTestSupport {
   }
   public function cncTrial(virtualDevice:Bool, linkLoss:Bool = false):Array<Float> {
     var blueprint =
-      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200,
+      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 200,
       200)),
       0.01,
       0.04);
     blueprint = deployedDrives(blueprint);
     for (channel in ["spindle.speed",
       "spindle.direction"]) {
-      blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
+      blueprint.runtime.channels.push(ProcessChannelDeclaration(channel,
         ProcessEventValue.Analog(0.0)));
     }
     var options:Null<VirtualDeviceOptions> = null;
     var wired:Null<DeviceBinding> = null;
     if (virtualDevice) {
-      options = new VirtualDeviceOptions();
-      var inputs:Array<robotkit.device.DeviceInput> = [];
+      options = VirtualDeviceOptions();
+      final inputs:Array<robotkit.device.DeviceInput> = [];
       for (contact in blueprint.model.switches) {
-        var drives:Array<Actuator> = [];
+        final drives:Array<Actuator> = [];
         for (actuator in blueprint.model.actuators) {
           switch actuator.transmission {
             case SimpleTransmission(shaft, _, _) if (shaft == contact.driveJoint):
@@ -109,29 +109,29 @@ class ToolpathTestSupport extends MotionKitTestSupport {
           }
         }
         if (drives.length != 1) throw "CNC switch needs one physical drive side: " + contact.id;
-        inputs.push(new robotkit.device.DeviceInput(inputs.length, contact.id, drives[0].id, false));
+        inputs.push(robotkit.device.DeviceInput(inputs.length, contact.id, drives[0].id, false));
       }
       wired = DeviceBinding.bind(blueprint.model,
-        new DeviceLayout(DeviceLayout.forActuators(blueprint.model, 2).channels, inputs),
+        DeviceLayout(DeviceLayout.forActuators(blueprint.model, 2).channels, inputs),
         options.stepTickHz);
       options.actuators = wired.virtualActuators();
       options.inputs = wired.virtualInputs();
     }
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime, null, options);
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime, null, options);
     if (virtualDevice) {
       for (tick in 1...21) simulationHarness.step(Int64.ofInt(tick));
     }
-    var robot = new SimulatedRobot("cnc-gantry",
+    final robot = SimulatedRobot("cnc-gantry",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
     if (virtualDevice) {
-      var sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime,
-        wired ?? throw new Exception("Missing wired device"), 0.01);
-      var homing = new MotionSystem(robot, blueprint);
+      final sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime,
+        wired ?? throw Exception("Missing wired device"), 0.01);
+      final homing = MotionSystem(robot, blueprint);
       homing.configureRuntimeHoming(runtime, () -> {}, sides);
       homing.home();
       var ticks = 0;
@@ -140,7 +140,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
         homing.update(0.01);
       }
       check(homing.homingStatus() == "Complete", "CNC device establishes switch references");
-      var homed = robot.snapshot().positions.toArray();
+      final homed = robot.snapshot().positions.toArray();
       for (axis in blueprint.axes) {
         var index = -1;
         for (jointIndex in 0...blueprint.model.joints.length) {
@@ -155,37 +155,40 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     } else {
       homeGantryFixture(blueprint, runtime, simulationHarness, robot);
     }
-    var cnc = new MotionCncRig("work", "x", "y", "z", 0.01, null, 0.001);
-    var state = runtime.snapshot();
-    var binding = new ToolpathMotionBinding(cnc.binding, blueprint, state.modelRevision, state.calibrationRevision);
-    var program = cncProgram(cnc, "G21 G90 G17\nS12000 M3\nG0 X10 Y10\nF600 G3 X20 Y20 I0 J10\nM5\nM2\n");
-    var motion = new ManipulatorMotion(robot,
+    final cnc = MotionCncRig("work", "x", "y", "z", 0.01, null, 0.001);
+    final state = runtime.snapshot();
+    final binding = ToolpathMotionBinding(cnc.binding, blueprint, state.modelRevision, state.calibrationRevision);
+    final program = cncProgram(cnc, "G21 G90 G17\nS12000 M3\nG0 X10 Y10\nF600 G3 X20 Y20 I0 J10\nM5\nM2\n");
+    final motion = ManipulatorMotion(robot,
       binding.compiler,
       channel -> channel == "spindle.at_speed" ? EventValue.Digital(true) : null,
       () -> runtime.pollEvents(),
       null,
       null,
       null,
-      new motionkit.robot.PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001));
+      motionkit.robot.PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001));
     motion.run(program);
-    var afterHome = robot.snapshot();
+    final afterHome = robot.snapshot();
     check(motion.running,
       'CNC program starts: ${motion.failure}; observed=${afterHome.positions.toArray()}, '
       + 'setpoints=${afterHome.setpointPositions.toArray()}');
-    var trace:Array<Float> = [];
-    var holdIssued = false, holdTicks = 0, linkCut = false, elapsedTicks = 0;
+    final trace:Array<Float> = [];
+    var holdIssued = false;
+    var holdTicks = 0;
+    var linkCut = false;
+    var elapsedTicks = 0;
     for (tick in 0...3000) {
       elapsedTicks = tick + 1;
       if (!linkCut) motion.update(0.01);
       simulationHarness.step();
-      var q = robot.snapshot().positions.toArray();
+      final q = robot.snapshot().positions.toArray();
       trace.push(q[0]);
       trace.push(q[1]);
-      var projection = Math.max(0.0, Math.min(1.0, (q[0] + q[1]) / 0.02));
-      var lineError = Math.sqrt((q[0]
+      final projection = Math.max(0.0, Math.min(1.0, (q[0] + q[1]) / 0.02));
+      final lineError = Math.sqrt((q[0]
         - projection * 0.01) * (q[0] - projection * 0.01) + (q[1] - projection * 0.01) * (q[1] - projection * 0.01));
-      var radius = Math.sqrt((q[0] - 0.01) * (q[0] - 0.01) + (q[1] - 0.02) * (q[1] - 0.02));
-      var arcError = q[0] >= 0.01 && q[1] <= 0.02
+      final radius = Math.sqrt((q[0] - 0.01) * (q[0] - 0.01) + (q[1] - 0.02) * (q[1] - 0.02));
+      final arcError = q[0] >= 0.01 && q[1] <= 0.02
         ? Math.abs(radius - 0.01) : Math.min(Math.sqrt((q[0] - 0.01) * (q[0] - 0.01) + (q[1] - 0.01) * (q[1] - 0.01)),
         Math.sqrt((q[0] - 0.02) * (q[0] - 0.02) + (q[1] - 0.02) * (q[1] - 0.02)));
       check(Math.min(lineError, arcError) <= cnc.binding.positionTolerance + 1e-5,
@@ -201,7 +204,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       }
       if (holdIssued && holdTicks++ == 35) motion.resume();
       if ((holdIssued || linkCut) && q[0] > 0.0105 && q[1] > 0.0101) {
-        var radial = Math.sqrt((q[0] - 0.01) * (q[0] - 0.01) + (q[1] - 0.02) * (q[1] - 0.02));
+        final radial = Math.sqrt((q[0] - 0.01) * (q[0] - 0.01) + (q[1] - 0.02) * (q[1] - 0.02));
         check(Math.abs(radial - 0.01) <= 0.001, "CNC feed hold and resume stay on the programmed arc");
       }
       if (linkCut && robot.fault() != null) break;
@@ -214,7 +217,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       var quiet = 0;
       for (_ in 0...300) {
         simulationHarness.step();
-        var current = robot.snapshot().positions.toArray();
+        final current = robot.snapshot().positions.toArray();
         if (Math.abs(current[0] - previous[0]) < 1e-6 && Math.abs(current[1] - previous[1]) < 1e-6) quiet++;
         else quiet = 0;
         previous = current;
@@ -226,24 +229,25 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       simulationHarness.dispose();
       return trace;
     }
-    var finalSnapshot = robot.snapshot(), finalProgress = motion.progress();
+    final finalSnapshot = robot.snapshot();
+    final finalProgress = motion.progress();
     println("CNC_PUBLISHED_FIXTURE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-      new std.json.JsonField("virtualDevice", std.json.JsonValue.Bool(virtualDevice)),
-      new std.json.JsonField("elapsedSeconds", std.json.JsonValue.Number(elapsedTicks * 0.01)),
-      new std.json.JsonField("completed", std.json.JsonValue.Bool(motion.completed)),
-      new std.json.JsonField("running", std.json.JsonValue.Bool(motion.running)),
-      new std.json.JsonField("failure",
+      std.json.JsonField("virtualDevice", std.json.JsonValue.Bool(virtualDevice)),
+      std.json.JsonField("elapsedSeconds", std.json.JsonValue.Number(elapsedTicks * 0.01)),
+      std.json.JsonField("completed", std.json.JsonValue.Bool(motion.completed)),
+      std.json.JsonField("running", std.json.JsonValue.Bool(motion.running)),
+      std.json.JsonField("failure",
         motion.failure == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(motion.failure)),
-      new std.json.JsonField("held", std.json.JsonValue.Bool(holdIssued)),
-      new std.json.JsonField("holdTicks", std.json.JsonValue.Integer(Int64.ofInt(holdTicks))),
-      new std.json.JsonField("state", std.json.JsonValue.Text('${motion.sessionState()}')),
-      new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(finalProgress.op))),
-      new std.json.JsonField("pathDistance", std.json.JsonValue.Number(finalProgress.pathDistance)),
-      new std.json.JsonField("positions",
+      std.json.JsonField("held", std.json.JsonValue.Bool(holdIssued)),
+      std.json.JsonField("holdTicks", std.json.JsonValue.Integer(Int64.ofInt(holdTicks))),
+      std.json.JsonField("state", std.json.JsonValue.Text('${motion.sessionState()}')),
+      std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(finalProgress.op))),
+      std.json.JsonField("pathDistance", std.json.JsonValue.Number(finalProgress.pathDistance)),
+      std.json.JsonField("positions",
         std.json.JsonValue.List([for (p in finalSnapshot.positions.toArray()) std.json.JsonValue.Number(p)])),
-      new std.json.JsonField("active", std.json.JsonValue.Bool(finalSnapshot.trajectoryActive)),
-      new std.json.JsonField("queue", std.json.JsonValue.Integer(Int64.ofInt(finalSnapshot.trajectoryQueueDepth))),
-      new std.json.JsonField("safety", std.json.JsonValue.Integer(Int64.ofInt(finalSnapshot.safety)))
+      std.json.JsonField("active", std.json.JsonValue.Bool(finalSnapshot.trajectoryActive)),
+      std.json.JsonField("queue", std.json.JsonValue.Integer(Int64.ofInt(finalSnapshot.trajectoryQueueDepth))),
+      std.json.JsonField("safety", std.json.JsonValue.Integer(Int64.ofInt(finalSnapshot.safety)))
     ]))));
     check(motion.completed,
       'CNC program completes: ${motion.failure}; state=${motion.sessionState()}, '
@@ -254,7 +258,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     if (virtualDevice) {
       for (_ in 0...20) simulationHarness.step();
     }
-    var events = motion.firedEvents();
+    final events = motion.firedEvents();
     check(events.any(event -> event.channel == "spindle.speed" && switch event.value {
       case ProcessEventValue.Analog(value):
         value == 12000.0;

@@ -12,14 +12,15 @@ class RbkAxisConnectionChecks {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var legacy = cast(RbkAxisPart.recipeType().create(new ComponentValues().setToken("kind", "base")), RbkAxisPart);
+    final legacy = cast(RbkAxisPart.recipeType().create(ComponentValues().setToken("kind", "base")), RbkAxisPart);
     check(legacy.revision == "v1-clearance", "Old saved recipes keep their clearance-hole design");
-    var legacyPart = legacy.geometry();
+    final legacyPart = legacy.geometry();
     check(legacyPart.shape.threadedFaces().length == 0, "Legacy base has no new tap annotations");
     legacyPart.close();
     for (kind in ["base", "riserLeft", "riserRight", "nutBracket"]) {
-      var component = new RbkAxisPart(kind), part = component.geometry();
-      var expected = kind == "base" ? 12 : kind == "nutBracket" ? 10 : 5;
+      final component = RbkAxisPart(kind);
+      final part = component.geometry();
+      final expected = kind == "base" ? 12 : kind == "nutBracket" ? 10 : 5;
       check(part.valid() && part.solidCount() == 1, "Valid tapped fabrication part " + kind);
       check(part.shape.threadedFaces().length == expected, "Distinct named tap bores on " + kind);
       check(Threads.renderData(part.shape).length == expected, "All tap annotations resolve on " + kind);
@@ -29,17 +30,17 @@ class RbkAxisConnectionChecks {
       }
       part.close();
     }
-    var oldPlate = new RbkAxisPart("carriage",
-      "v1-clearance").geometry(),
-      plate = new RbkAxisPart("carriage").geometry();
+    final oldPlate = RbkAxisPart("carriage",
+      "v1-clearance").geometry();
+    final plate = RbkAxisPart("carriage").geometry();
     check(Math.abs(oldPlate.volume() - plate.volume() - 8 * Math.PI * (3.75 * 3.75 - 2.25 * 2.25) * 2.5) < 0.001,
       "Only the eight 2.5 mm-deep block counterbores change carriage geometry");
     oldPlate.close();
     plate.close();
-    var block = LinearRailBlock.metric("HGH15CA",
-      LinearRailBlock.SUPPLIER),
-      reference = block.geometry(),
-      box = LinearRailBlock.metric("HGH15CA").geometry();
+    final block = LinearRailBlock.metric("HGH15CA",
+      LinearRailBlock.SUPPLIER);
+    final reference = block.geometry();
+    final box = LinearRailBlock.metric("HGH15CA").geometry();
     check(reference.valid() && reference.shape.bounds().get_min().get_y() < -10,
       "Detailed block retains lower sides missing from the envelope");
     check(block.mountThreadDepth() == 5, "HGH15CA uses M4x5 mounting depth");
@@ -47,13 +48,17 @@ class RbkAxisConnectionChecks {
       "Supplier drawing keeps the carriage's part identity");
     reference.close();
     box.close();
-    var axis = new RbkSfuAxis(), saved = axis.encode(), loaded = MachineAssembly.decode(saved, RbkSfuAxis.registry());
-    var blocks = 0, nuts = 0;
+    final axis = RbkSfuAxis();
+    final saved = axis.encode();
+    final loaded = MachineAssembly.decode(saved, RbkSfuAxis.registry());
+    var blocks = 0;
+    var nuts = 0;
     for (entry in loaded.components()) {
       if ((entry.component is HexNut)) nuts++;
       if ((entry.component is LinearRailBlock)) {
         blocks++;
-        var restored = cast(entry.component, LinearRailBlock), p = restored.geometry();
+        final restored = cast(entry.component, LinearRailBlock);
+        final p = restored.geometry();
         check(restored.drawing == LinearRailBlock.SUPPLIER && p.valid() && p.shape.bounds().get_min().get_y() < -10,
           "Reload retains detailed block geometry");
         p.close();

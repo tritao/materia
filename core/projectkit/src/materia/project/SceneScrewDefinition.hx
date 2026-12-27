@@ -87,7 +87,7 @@ import std.wire.WireFailure;
 class SceneScrewDefinition {
   public static function validateProgram(settings:TighteningSettings):Void {
     if (settings == null) throw "Tightening program needs qualified settings";
-    var source = settings.targetTorqueSource;
+    final source = settings.targetTorqueSource;
     if (source != null) {
       if (source.trim() == "" || source.byteLength() > 4096)
         throw "Tightening torque source must identify its specification or simulation reference";
@@ -140,7 +140,7 @@ class SceneScrewDefinition {
     return Math.abs(frame.qx * frame.qx + frame.qy * frame.qy + frame.qz * frame.qz + frame.qw * frame.qw - 1) <= 1e-8;
   }
   public static function runDownMm(screw:SceneScrew):Float {
-    var direction = AssemblyFrames.transformVector(screw.hole, 0, 0, 1);
+    final direction = AssemblyFrames.transformVector(screw.hole, 0, 0, 1);
     return ((screw.seat.x - screw.entry.x) * direction.x
       + (screw.seat.y - screw.entry.y) * direction.y + (screw.seat.z - screw.entry.z) * direction.z) * 1000;
   }
@@ -165,7 +165,9 @@ class SceneScrewDefinition {
     if (screw.delivery == null) fail("delivery arrangement is missing");
     switch screw.delivery {
       case Presented:
-        var presenter = screw.presenter, presentSensor = screw.presentSensor, pickup = screw.pickup;
+        final presenter = screw.presenter;
+        final presentSensor = screw.presentSensor;
+        final pickup = screw.pickup;
         if (presenter == null || !named(presenter) || !occurrences.contains(presenter) || presentSensor == null
           || !named(presentSensor) || pickup == null
           || !validFrame(pickup)) {
@@ -188,7 +190,7 @@ class SceneScrewDefinition {
     }
     validateProgram(screw.program);
     if (screw.program.minimumStroke >= screw.program.maximumStroke) fail("feed window has no room to follow");
-    var response = screw.simulation;
+    final response = screw.simulation;
     if (response == null) {
       fail("qualified simulation response is missing");
       return;
@@ -204,15 +206,17 @@ class SceneScrewDefinition {
       || response.prevailingTorque < 0) {
       fail("prevailing torque is invalid");
     }
-    var axis = AssemblyFrames.transformVector(screw.hole, 0, 0, 1);
+    final axis = AssemblyFrames.transformVector(screw.hole, 0, 0, 1);
     for (frame in [screw.entry, screw.seat]) {
-      var direction = AssemblyFrames.transformVector(frame, 0, 0, 1);
+      final direction = AssemblyFrames.transformVector(frame, 0, 0, 1);
       if (axis.x * direction.x + axis.y * direction.y + axis.z * direction.z
         < 1 - 1e-8) {
         fail("socket axis does not point into the named thread");
       }
-      var dx = frame.x - screw.hole.x, dy = frame.y - screw.hole.y, dz = frame.z - screw.hole.z;
-      var along = dx * axis.x + dy * axis.y + dz * axis.z;
+      final dx = frame.x - screw.hole.x;
+      final dy = frame.y - screw.hole.y;
+      final dz = frame.z - screw.hole.z;
+      final along = dx * axis.x + dy * axis.y + dz * axis.z;
       if (dx * dx + dy * dy + dz * dz - along * along > 1e-16) fail("socket is not on the named thread axis");
     }
     if (Math.abs(screw.entry.qx * screw.seat.qx + screw.entry.qy * screw.seat.qy + screw.entry.qz * screw.seat.qz
@@ -220,9 +224,9 @@ class SceneScrewDefinition {
       fail("entry and seat have different socket rotations");
     }
     if (runDownMm(screw) < -1e-8) fail("seat lies behind the thread entry");
-    var recovery = screw.recovery;
+    final recovery = screw.recovery;
     if (recovery != null) {
-      var supply = recovery.replacement;
+      final supply = recovery.replacement;
       if (supply == null) {
         fail("replacement supply is missing");
         return;
@@ -247,9 +251,9 @@ class SceneScrewDefinition {
   }
   /** A replacement changes only supply identity and pickup; the qualified connection has one owner. */
   public static function replacement(job:SceneScrew):SceneScrew {
-    var recovery = job.recovery;
+    final recovery = job.recovery;
     if (recovery == null) throw 'Scene screw "${job.fastening}" has no declared replacement';
-    var supply = recovery.replacement;
+    final supply = recovery.replacement;
     return {
       delivery: Presented,
       fastening: job.fastening,
@@ -276,11 +280,11 @@ class SceneScrewDefinition {
   /** Validate identity against the actual named thread packet, never another equal bore. */
   public static function validateScene(screw:SceneScrew, flat:AssemblyDefinition, data:SceneArtifactData):Void {
     validate(screw, [for (item in flat.occurrences) item.id]);
-    var members = [for (item in flat.occurrences) if (item.id == screw.frame) item];
+    final members = [for (item in flat.occurrences) if (item.id == screw.frame) item];
     var found = false;
     for (part in data.parts) {
       if (part.id == members[0].definition) {
-        var threads = part.threads;
+        final threads = part.threads;
         if (threads != null) {
           for (thread in threads) {
             if (thread.faceName == screw.threadFace) {
@@ -293,10 +297,11 @@ class SceneScrewDefinition {
                 }) != screw.hand) {
                 throw 'Scene screw "${screw.fastening}": named thread disagrees with lead or hand';
               }
-              var z = AssemblyFrames.transformVector(screw.hole, 0, 0, 1);
-              var x = AssemblyFrames.transformVector(screw.hole, 1, 0, 0);
-              var origin = [screw.hole.x, screw.hole.y, screw.hole.z];
-              var direction = [z.x, z.y, z.z], across = [x.x, x.y, x.z];
+              final z = AssemblyFrames.transformVector(screw.hole, 0, 0, 1);
+              final x = AssemblyFrames.transformVector(screw.hole, 1, 0, 0);
+              final origin = [screw.hole.x, screw.hole.y, screw.hole.z];
+              final direction = [z.x, z.y, z.z];
+              final across = [x.x, x.y, x.z];
               for (i in 0...3) {
                 if (Math.abs(origin[i] - thread.origin[i] * data.metresPerUnit) > 1e-8
                   || Math.abs(direction[i] - thread.direction[i]) > 1e-8 || Math.abs(across[i] - thread.xDirection[i])
@@ -313,8 +318,8 @@ class SceneScrewDefinition {
     }
     if (!found)
       throw 'Scene screw "${screw.fastening}": face "${screw.frame}/${screw.threadFace}" has no internal thread';
-    var sensors = flat.sensors;
-    var present = sensors == null ? [] : [for (sensor in sensors) if (sensor.id == screw.presentSensor
+    final sensors = flat.sensors;
+    final present = sensors == null ? [] : [for (sensor in sensors) if (sensor.id == screw.presentSensor
       && sensor.kind == "presence" && sensor.occurrence == screw.presenter) sensor];
     if ((switch (screw.delivery) {
       case Presented: true;
@@ -323,16 +328,16 @@ class SceneScrewDefinition {
       != 1) {
       throw 'Scene screw "${screw.fastening}": presenter sensor "${screw.presentSensor}" is missing or ambiguous';
     }
-    var recovery = screw.recovery;
+    final recovery = screw.recovery;
     if (recovery != null) {
-      var supply = recovery.replacement;
-      var original = [for (item in flat.occurrences) if (item.id == screw.screw) item];
-      var spare = [for (item in flat.occurrences) if (item.id == supply.screw) item];
+      final supply = recovery.replacement;
+      final original = [for (item in flat.occurrences) if (item.id == screw.screw) item];
+      final spare = [for (item in flat.occurrences) if (item.id == supply.screw) item];
       if (original.length != 1 || spare.length != 1 || original[0].definition != spare[0]
         .definition) {
         throw 'Scene screw "${screw.fastening}": replacement does not share the exact screw component definition';
       }
-      var supplied = sensors == null ? [] : [for (sensor in sensors) if (sensor.id == supply.presentSensor
+      final supplied = sensors == null ? [] : [for (sensor in sensors) if (sensor.id == supply.presentSensor
         && sensor.kind == "presence" && sensor.occurrence == supply.presenter) sensor];
       if (supplied.length
         != 1) {
@@ -342,15 +347,15 @@ class SceneScrewDefinition {
 
   }
   public static function validateWireIntegers(raw:Null<JsonValue>, job:SceneScrew):Void {
-    var canonical = JsonText.parse(std.wire.JsonWire.encode(job), "encoded scene screw");
+    final canonical = JsonText.parse(std.wire.JsonWire.encode(job), "encoded scene screw");
     SceneWireJson.integerFields(raw, canonical.field("value"), ["hand", "slot"]);
   }
   /** Current wire representation only; older scene versions are rejected by SceneArtifact. */
   public static function decode(source:String):SceneScrew {
-    var preserved = SceneWireJson.preserveNumbers(source);
-    var job:SceneScrew = switch std.wire.JsonWire.decode<SceneScrew>(preserved) {
+    final preserved = SceneWireJson.preserveNumbers(source);
+    final job:SceneScrew = switch std.wire.JsonWire.decode<SceneScrew>(preserved) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     validateWireIntegers(JsonText.parse(preserved, "scene screw").field("value"), job);
     return job;

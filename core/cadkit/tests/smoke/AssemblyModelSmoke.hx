@@ -9,14 +9,16 @@ class AssemblyModelSmoke {
   public static function run():Void {
     checkAutomaticClosure();
     checkDefaultPoses();
-    var ordered = chain(false), reversed = chain(true);
+    final ordered = chain(false);
+    final reversed = chain(true);
     near(ordered.pose("middle").x, 110, "parent-first middle pose");
     near(ordered.pose("leaf").x, 115, "parent-first leaf pose");
     near(reversed.pose("middle").x, ordered.pose("middle").x, "child-first middle pose");
     near(reversed.pose("leaf").x, ordered.pose("leaf").x, "child-first leaf pose");
     near(reversed.worldPoint("leaf", "base").x, 115, "world connector uses solved pose");
     if (reversed.definition() == reversed.definition()) throw "Definition exposes mutable model data";
-    var namedA = reversed.definition("a"), namedB = reversed.definition("b");
+    final namedA = reversed.definition("a");
+    final namedB = reversed.definition("b");
     if (namedA.id != "a"
       || namedB.id != "b" || reversed.definition().id != "assembly") {
       throw "Definition export changed the model id";
@@ -25,28 +27,28 @@ class AssemblyModelSmoke {
     throws(() -> reversed.place("leaf", AssemblyFrames.identity()), "cannot be placed independently");
     reversed.place("root", at(200));
     near(reversed.pose("leaf").x, 215, "root placement invalidates cached solve");
-    var earlier = reversed.initialState();
+    final earlier = reversed.initialState();
     reversed.place("root", at(300));
     near(earlier.worldPose("root").x, 200, "initial state retains its original placement");
     near(reversed.pose("root").x, 300, "model placement changes independently");
-    var returned = reversed.solve();
+    final returned = reversed.solve();
     returned.setRootPose("root", at(400));
     near(reversed.pose("root").x, 300, "returned state cannot mutate model pose");
     reversed.place("root", at(200));
     reversed.constrain("closed", "fixed", "root", "tip", "middle", "base");
     near(reversed.pose("leaf").x, 215, "closure checks solved frames");
 
-    var open = chain(true);
+    final open = chain(true);
     open.constrain("separated", "fixed", "root", "tip", "leaf", "base");
     throws(() -> open.pose("leaf"), "separated connectors");
     throws(() -> CompiledAssembly.solveDefaultPoses(open.definition()), "separated connectors");
-    var moving = new AssemblyModel();
+    final moving = AssemblyModel();
     moving.add("base");
     moving.add("slide");
     moving.connector("base", "axis", AssemblyFrames.identity());
     moving.connector("slide", "axis", AssemblyFrames.identity());
     moving.mate("travel", "prismatic", "base", "axis", "slide", "axis");
-    var detached = moving.solve();
+    final detached = moving.solve();
     detached.setJoint("travel", 12);
     near(moving.pose("slide").y, 0, "returned joint state cannot mutate model pose");
   }
@@ -54,10 +56,10 @@ class AssemblyModelSmoke {
   static function checkDefaultPoses():Void {
     final source = chain(true).definition();
     final poses = CompiledAssembly.solveDefaultPoses(source);
-    final leaf = poses.get("leaf") ?? throw new Exception("Missing leaf pose");
-    final root = poses.get("root") ?? throw new Exception("Missing root pose");
+    final leaf = poses.get("leaf") ?? throw Exception("Missing leaf pose");
+    final root = poses.get("root") ?? throw Exception("Missing root pose");
     near(leaf.x, 115, "one-shot child-first solve");
-    final detachedRoot = new AssemblyFrame(0.0, root.y, root.z, root.qx, root.qy, root.qz, root.qw);
+    final detachedRoot = AssemblyFrame(0.0, root.y, root.z, root.qx, root.qy, root.qz, root.qw);
     near(detachedRoot.x, 0, "computed frames are detached locally");
     near(source.occurrences[0].initialPose.x, 100, "computed frames are detached from input");
     final editedOccurrence = source.occurrences[0];
@@ -71,7 +73,7 @@ class AssemblyModelSmoke {
         {
           id: editedOccurrence.id,
           definition: editedOccurrence.definition,
-          initialPose: new AssemblyFrame(200.0, editedPose.y, editedPose.z, editedPose.qx, editedPose.qy, editedPose.qz,
+          initialPose: AssemblyFrame(200.0, editedPose.y, editedPose.z, editedPose.qx, editedPose.qy, editedPose.qz,
             editedPose.qw),
           assembly: editedOccurrence.assembly,
           grounded: editedOccurrence.grounded,
@@ -95,7 +97,7 @@ class AssemblyModelSmoke {
     };
     near(leaf.x, 115, "earlier solve remains detached");
     final updated = CompiledAssembly.solveDefaultPoses(editedSource).get("leaf")
-      ?? throw new Exception("Missing edited leaf");
+      ?? throw Exception("Missing edited leaf");
     near(updated.x, 215, "fresh solve sees edited placement");
     final badSource:materia.assembly.AssemblyDefinition = {
       schemaVersion: -1,
@@ -118,7 +120,7 @@ class AssemblyModelSmoke {
   }
 
   static function chain(childFirst:Bool):AssemblyModel {
-    var model = new AssemblyModel();
+    final model = AssemblyModel();
     model.add("root", at(100));
     model.add("middle");
     model.add("leaf");
@@ -137,7 +139,7 @@ class AssemblyModelSmoke {
     return model;
   }
 
-  static function at(x:Float):AssemblyFrame return new AssemblyFrame(x, 0, 0, 0, 0, 0,
+  static function at(x:Float):AssemblyFrame return AssemblyFrame(x, 0, 0, 0, 0, 0,
     1);
 
   static function near(actual:Float, expected:Float, label:String):Void {
@@ -146,25 +148,25 @@ class AssemblyModelSmoke {
 
   /** Mating a fourth bar onto an already jointed one closes the loop: it becomes a closure, not an error. */
   static function checkAutomaticClosure():Void {
-    var model = new AssemblyModel();
+    final model = AssemblyModel();
     for (name in ["ground", "crank", "coupler", "rocker"]) model.add(name);
     for (name in ["ground", "crank", "coupler", "rocker"]) {
       model.connector(name, "a", AssemblyFrames.identity());
       model.connector(name, "b", AssemblyFrames.translation(1000, 0, 0));
     }
-    model.mateOnAxis("crank", "revolute", "ground", "a", "crank", "a", new AssemblyVector(0, 0, 1), 0.6);
-    model.mateOnAxis("coupler", "revolute", "crank", "b", "coupler", "a", new AssemblyVector(0, 0, 1), 0.2);
-    model.mateOnAxis("rocker", "revolute", "ground", "b", "rocker", "a", new AssemblyVector(0, 0, 1), 1.4);
-    model.mateOnAxis("pin", "revolute", "coupler", "b", "rocker", "b", new AssemblyVector(0, 0, 1));
-    var roles = [for (joint in model.definition().joints) joint.id + ":" + joint.role].join(",");
+    model.mateOnAxis("crank", "revolute", "ground", "a", "crank", "a", AssemblyVector(0, 0, 1), 0.6);
+    model.mateOnAxis("coupler", "revolute", "crank", "b", "coupler", "a", AssemblyVector(0, 0, 1), 0.2);
+    model.mateOnAxis("rocker", "revolute", "ground", "b", "rocker", "a", AssemblyVector(0, 0, 1), 1.4);
+    model.mateOnAxis("pin", "revolute", "coupler", "b", "rocker", "b", AssemblyVector(0, 0, 1));
+    final roles = [for (joint in model.definition().joints) joint.id + ":" + joint.role].join(",");
     if (roles
       != "crank:tree,coupler:tree,rocker:tree,pin:closure") {
       throw 'the loop-closing joint becomes a closure: $roles';
     }
     // Mating back up the tree (the parent hangs below the child) closes a loop too.
-    model.mateOnAxis("back", "revolute", "coupler", "a", "ground", "a", new AssemblyVector(0, 0, 1));
+    model.mateOnAxis("back", "revolute", "coupler", "a", "ground", "a", AssemblyVector(0, 0, 1));
     if (model.definition().joints[4].role != "closure") throw "a joint whose parent hangs below its child is a closure";
-    throws(() -> model.mateOnAxis("valued", "revolute", "rocker", "b", "coupler", "b", new AssemblyVector(0, 0, 1),
+    throws(() -> model.mateOnAxis("valued", "revolute", "rocker", "b", "coupler", "b", AssemblyVector(0, 0, 1),
       0.3),
       "no coordinate of its own");
   }

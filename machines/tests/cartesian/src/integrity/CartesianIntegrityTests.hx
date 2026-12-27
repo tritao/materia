@@ -92,7 +92,7 @@ class CartesianIntegrityTests {
 
   static function main():Int {
     return TestRun.run([
-      new TestCase("allFiveCartesianAndGantryMachinesPassBlueprintIntegrityWithZeroLeaks",
+      TestCase("allFiveCartesianAndGantryMachinesPassBlueprintIntegrityWithZeroLeaks",
         testAllFiveMachinesIntegrityAndZeroLeaks)
     ]);
   }

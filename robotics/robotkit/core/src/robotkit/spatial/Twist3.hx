@@ -13,7 +13,7 @@ class Twist3 {
     this.angular = Vec3.checked(angular, "Twist3 angular");
   }
 
-  public static function zero():Twist3 return new Twist3(Vec3.zero(), Vec3.zero());
+  public static function zero():Twist3 return Twist3(Vec3.zero(), Vec3.zero());
 
   /** Adjoint action: expresses this local-frame twist in `frame`'s parent frame. */
   public function transformedBy(frame:Transform3):Twist3 return SpatialOps.transformTwist(frame, this);

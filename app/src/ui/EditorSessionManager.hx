@@ -56,20 +56,20 @@ class EditorSessionManager {
     final number = app.nextTabId++;
     final tabId = "tab-" + number;
     final untitledLabel = "Untitled " + number;
-    var tabDocuments = new SceneDocumentController(tabSession, (save, path, complete) -> {
-      var chooser = app.files;
+    final tabDocuments = SceneDocumentController(tabSession, (save, path, complete) -> {
+      final chooser = app.files;
       if (chooser == null) complete(null, "File dialogs require the desktop host");
       else chooser.choose(save, path, complete);
     }, app.documentChanged, app.commitActiveDrag, app.cancelActiveDrag);
     #if !wasm
     if (app.files != null) tabDocuments.confirmUnsaved = app.files.confirmUnsaved;
     #end
-    var tabVariants = new ProjectVariantController(tabSession,
+    final tabVariants = ProjectVariantController(tabSession,
       app.simulation, tabDocuments.requestRun, app.invalidateView, () -> {
         app.documentChanged();
         app.commands.execute("scene.fit-all");
       }, () -> tabDocuments.blocked() || app.kinematicPreview != null, () -> app.hostContext?.events);
-    var tabMission = new MissionController(tabSession, app.simulation, app.invalidateView, id -> {
+    final tabMission = MissionController(tabSession, app.simulation, app.invalidateView, id -> {
       app.scene.selectTreeKey(tabSession.assemblySceneId(id));
       app.invalidateView();
     });
@@ -133,7 +133,7 @@ class EditorSessionManager {
   }
 
   public static function requestOpenInTab(app:ReferenceEditorApp):Void {
-    var chooser = app.files;
+    final chooser = app.files;
     if (isEmptyUntitledTab(app) || chooser == null) {
       app.documents.requestOpen();
       return;
@@ -330,7 +330,7 @@ class EditorSessionManager {
 
   /** Answers the question `requestTab` asked. */
   public static function resolvePendingTab(app:ReferenceEditorApp, switching:Bool):Void {
-    var id = app.pendingTab;
+    final id = app.pendingTab;
     app.pendingTab = null;
     if (switching) {
       for (i in 0...app.openTabs.length) {
@@ -356,7 +356,7 @@ class EditorSessionManager {
     app.cancelActiveDrag();
     app.projectLinkEditor.reset();
     app.activeTabIndex = index;
-    var tab = app.openTabs[index];
+    final tab = app.openTabs[index];
     app.session = tab.session;
     app.documents = tab.documents;
     app.projectVariants = tab.projectVariants;
@@ -381,9 +381,9 @@ class EditorSessionManager {
 
   /** Adds an empty tab and switches to it, leaving the panels as they are until it has its document. */
   public static function addTab(app:ReferenceEditorApp):Void {
-    var nextSession = app.createSession();
+    final nextSession = app.createSession();
     nextSession.beforeReplace = () -> SimulationSessionController.clear(app);
-    var tab = makeTab(app, nextSession);
+    final tab = makeTab(app, nextSession);
     app.openTabs.push(tab);
     activateTab(app, app.openTabs.length - 1);
   }
@@ -394,7 +394,7 @@ class EditorSessionManager {
       ExampleLoadController.showStartPage(app);
       return;
     }
-    var tab = app.openTabs[index];
+    final tab = app.openTabs[index];
     if (tab.session.isDirty()) {
       if (index != app.activeTabIndex) activateTab(app, index);
       app.documents.requestRun(() -> removeTab(app, tab.id));
@@ -415,11 +415,11 @@ class EditorSessionManager {
     // The editor always has a document: an empty one takes the place of the last, behind the Start page.
     final last = app.openTabs.length == 1;
     if (last) addTab(app);
-    var removed = app.openTabs.splice(idx, 1)[0];
+    final removed = app.openTabs.splice(idx, 1)[0];
     removed.projectVariants.cancel();
 
     if (idx == app.activeTabIndex) {
-      var nextIdx = idx >= app.openTabs.length ? app.openTabs.length - 1 : idx;
+      final nextIdx = idx >= app.openTabs.length ? app.openTabs.length - 1 : idx;
       activateTab(app, nextIdx);
     } else {
       if (idx < app.activeTabIndex) app.activeTabIndex--;
@@ -476,14 +476,14 @@ class EditorSessionManager {
   }
 
   public static function createWorkspaceModel():DockWorkspaceModel {
-    var result = new DockWorkspaceModel();
-    result.register(new DockPanelDescriptor("start", "Start", true, true, IconName.Grid));
-    result.register(new DockPanelDescriptor("design-documents", "Documents", true, true, IconName.Hierarchy));
-    result.register(new DockPanelDescriptor("hierarchy", "Hierarchy", false, true, IconName.Hierarchy));
-    result.register(new DockPanelDescriptor("perspective", "3D", false, true, IconName.Cube));
-    result.register(new DockPanelDescriptor("inspector", "Inspector", false, true, IconName.Sliders));
-    result.register(new DockPanelDescriptor("console", "Console", true, true, IconName.Terminal));
-    result.register(new DockPanelDescriptor("project", "Project", true, true, IconName.Activity));
+    final result = DockWorkspaceModel();
+    result.register(DockPanelDescriptor("start", "Start", true, true, IconName.Grid));
+    result.register(DockPanelDescriptor("design-documents", "Documents", true, true, IconName.Hierarchy));
+    result.register(DockPanelDescriptor("hierarchy", "Hierarchy", false, true, IconName.Hierarchy));
+    result.register(DockPanelDescriptor("perspective", "3D", false, true, IconName.Cube));
+    result.register(DockPanelDescriptor("inspector", "Inspector", false, true, IconName.Sliders));
+    result.register(DockPanelDescriptor("console", "Console", true, true, IconName.Terminal));
+    result.register(DockPanelDescriptor("project", "Project", true, true, IconName.Activity));
     BuiltinWorkbenches.standard().registerPanelDescriptors(result);
     result.setDefaultLayout(EditorWorkspaceLayout.defaultLayout());
     return result;
@@ -492,7 +492,7 @@ class EditorSessionManager {
   public static function buildWorkspacePanelContents(app:ReferenceEditorApp):Array<DockPanelContent> {
     return [DockPanelContent.observing("design-documents", context -> {
       final project = app.session.designProject;
-      if (project == null) return new Text("No document project open");
+      if (project == null) return Text("No document project open");
       final current:DesignProject = project;
       return ProjectBrowserPanel.documents(current, app.session.path,
         link -> openProjectLink(app, current, link),
@@ -513,42 +513,42 @@ class EditorSessionManager {
 
   /** Retained by what it observes; the log's text area observes its document. */
   public static function consolePanel(app:ReferenceEditorApp, _context:BuildContext):View {
-    var style = ReferenceEditorApp.fillStyle();
-    style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
+    final style = ReferenceEditorApp.fillStyle();
+    style.padding = Insets(12.0, 12.0, 12.0, 12.0);
     style.background = app.appearance.theme.tokens.surface;
-    var rows:Array<Keyed> = [];
-    var stale = app.session.staleEdits();
+    final rows:Array<Keyed> = [];
+    final stale = app.session.staleEdits();
     if (stale.length > 0) {
-      rows.push(new Keyed("stale-heading", new Text("Stale project edits: " + stale.length)));
-      for (index in 0...stale.length) rows.push(new Keyed("stale:" + index, new Text(stale[index])));
-      rows.push(new Keyed("stale-discard",
+      rows.push(Keyed("stale-heading", Text("Stale project edits: " + stale.length)));
+      for (index in 0...stale.length) rows.push(Keyed("stale:" + index, Text(stale[index])));
+      rows.push(Keyed("stale-discard",
         app.sceneAction("editor.discard-stale-edits", "Discard stale edits", IconName.Trash)));
     }
-    var logStyle = ReferenceEditorApp.fillStyle();
-    logStyle.padding = new Insets(4.0, 2.0, 4.0, 2.0);
+    final logStyle = ReferenceEditorApp.fillStyle();
+    logStyle.padding = Insets(4.0, 2.0, 4.0, 2.0);
     logStyle.background = app.appearance.theme.tokens.surface;
-    var logView = new TextField(style: logStyle, label: "Console output",
+    final logView = TextField(style: logStyle, label: "Console output",
       textColor: app.appearance.theme.tokens.textPrimary, multiline: true, document: app.consoleDocument,
       readOnly: true,
       followTail: true, classes: [EditorStyles.ConsoleLog]);
-    var copyAll = new CommandButton("console.copy-all", app.commands, displayLabel: "Copy all",
+    final copyAll = CommandButton("console.copy-all", app.commands, displayLabel: "Copy all",
       leadingIcon: IconName.Copy,
       classes: [EditorStyles.ToolbarButton]);
-    var headerStyle = new LayoutStyle {
+    final headerStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,
       childAlignY = LayoutAlignmentY.Center,
       childGap = 8.0
     };
-    rows.unshift(new Keyed("header",
-      new Row([
-        new Keyed("heading", app.sectionHeading("CONSOLE")),
-        new Keyed("space", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
-        new Keyed("copy-all", copyAll)
+    rows.unshift(Keyed("header",
+      Row([
+        Keyed("heading", app.sectionHeading("CONSOLE")),
+        Keyed("space", Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
+        Keyed("copy-all", copyAll)
       ],
       headerStyle)));
-    rows.push(new Keyed("log", logView));
-    return new Column(rows, style);
+    rows.push(Keyed("log", logView));
+    return Column(rows, style);
   }
 
   public static function openInspectionCamera(app:ReferenceEditorApp):Void {
@@ -556,7 +556,7 @@ class EditorSessionManager {
     app.inspectionCameraRequested = false;
     app.inspectionCamera.showDocked();
     if (!app.workspace.isOpen("inspection-camera")) {
-      var target = app.workspace.isOpen("inspector")
+      final target = app.workspace.isOpen("inspector")
         ? "inspector" : app.workspace.isOpen("sensors") ? "sensors" : "perspective";
       app.workspace.dock("inspection-camera",
         target,
@@ -571,8 +571,8 @@ class EditorSessionManager {
   public static function installCommands(app:ReferenceEditorApp):Void {
     DockWorkspaceCommands.install(app.workspace, app.commands, "workspace");
     for (entry in EditorWorkspaceLayout.GENERAL_PANELS) {
-      var panel = entry.panel;
-      app.commands.register(new Command("workspace.show." + entry.name,
+      final panel = entry.panel;
+      app.commands.register(Command("workspace.show." + entry.name,
         "Show " + (app.workspace.get(panel)?.title ?? panel),
         () -> {
           EditorWorkspaceLayout.showPanel(app.workspace, panel);
@@ -582,49 +582,49 @@ class EditorSessionManager {
     SceneObjectCommands.install(app);
     EditorDocumentCommands.install(app);
     for (domain in app.domains) domain.registerCommands(app.commands, app);
-    app.commands.register(new Command("workspace.save", "Save workspace", () -> {
+    app.commands.register(Command("workspace.save", "Save workspace", () -> {
       app.saveWorkspace();
       app.log("Workspace saved");
     }));
-    app.commands.register(new Command("editor.toggle-dark-theme", "Toggle dark theme", () -> {
-      var dark = !app.appearance.dark;
+    app.commands.register(Command("editor.toggle-dark-theme", "Toggle dark theme", () -> {
+      final dark = !app.appearance.dark;
       app.preferences.store.set(AppSettings.COLOR_SCHEME, PropertyValue.Enum(dark ? "dark" : "light"));
       // Also apply directly: a --dark launch can differ from the saved scheme, so the set may not change it.
       app.applyTheme(dark ? Theme.dark() : Theme.light());
     }, null, null, () -> app.appearance.dark));
-    var openPalette = new Command("editor.command-palette", "Open command palette", () -> {
+    final openPalette = Command("editor.command-palette", "Open command palette", () -> {
       app.paletteVisible = true;
       app.contextMenuVisible = false;
       app.invalidateView();
-    }, new Shortcut(UiKey.K, UiModifier.Control), () -> !app.documents.blocked());
-    openPalette.addShortcut(new Shortcut(UiKey.P, UiModifier.Control));
+    }, Shortcut(UiKey.K, UiModifier.Control), () -> !app.documents.blocked());
+    openPalette.addShortcut(Shortcut(UiKey.P, UiModifier.Control));
     app.commands.register(openPalette);
-    app.commands.register(new Command("editor.settings",
+    app.commands.register(Command("editor.settings",
       "Editor Settings...",
       app.openSettings,
-      new Shortcut(UiKey.Comma, UiModifier.Control),
+      Shortcut(UiKey.Comma, UiModifier.Control),
       () -> !app.documents.blocked()));
     SceneViewCommands.install(app);
-    app.commands.register(new Command("editor.new-tab", "New document tab", app.openNewTab,
-      new Shortcut(UiKey.T, UiModifier.Control), () -> !app.documents.blocked()));
-    app.commands.register(new Command("editor.close-tab", "Close document tab", () -> closeTab(app, app.activeTabIndex),
-      new Shortcut(UiKey.W, UiModifier.Control), () -> !app.documents.blocked()));
-    app.commands.register(new Command("editor.next-tab", "Next document tab", () -> cycleTab(app, 1),
-      new Shortcut(UiKey.Tab, UiModifier.Control), () -> app.openTabs.length > 1 && !app.documents.blocked()));
-    app.commands.register(new Command("editor.prev-tab", "Previous document tab", () -> cycleTab(app, -1),
-      new Shortcut(UiKey.Tab, UiModifier.Control | UiModifier.Shift),
+    app.commands.register(Command("editor.new-tab", "New document tab", app.openNewTab,
+      Shortcut(UiKey.T, UiModifier.Control), () -> !app.documents.blocked()));
+    app.commands.register(Command("editor.close-tab", "Close document tab", () -> closeTab(app, app.activeTabIndex),
+      Shortcut(UiKey.W, UiModifier.Control), () -> !app.documents.blocked()));
+    app.commands.register(Command("editor.next-tab", "Next document tab", () -> cycleTab(app, 1),
+      Shortcut(UiKey.Tab, UiModifier.Control), () -> app.openTabs.length > 1 && !app.documents.blocked()));
+    app.commands.register(Command("editor.prev-tab", "Previous document tab", () -> cycleTab(app, -1),
+      Shortcut(UiKey.Tab, UiModifier.Control | UiModifier.Shift),
       () -> app.openTabs.length > 1 && !app.documents.blocked()));
-    app.commands.register(new Command("start.show", "Show Start page", app.showStartPage));
-    app.commands.register(new Command("console.copy-all", "Copy console output", () -> {
+    app.commands.register(Command("start.show", "Show Start page", app.showStartPage));
+    app.commands.register(Command("console.copy-all", "Copy console output", () -> {
       app.ui.clipboard.writeText(app.consoleDocument.text);
       app.log("Console output copied");
     }));
     for (candidate in EditorMode.all()) {
-      var target = candidate;
-      app.commands.register(new Command("editor.mode." + target.id,
+      final target = candidate;
+      app.commands.register(Command("editor.mode." + target.id,
         target.label + " mode",
         () -> switchMode(app, target),
-        new Shortcut(target == EditorMode.Design ? UiKey.Value1 : UiKey.Value2, UiModifier.Control),
+        Shortcut(target == EditorMode.Design ? UiKey.Value1 : UiKey.Value2, UiModifier.Control),
         () -> !app.documents.blocked(),
         () -> app.mode == target));
     }
@@ -660,7 +660,7 @@ class EditorSessionManager {
       app.projectUiExtension = null;
       app.projectUiReference = null;
       app.projectUiError = null;
-      var ownership = app.session.scriptOwnership;
+      final ownership = app.session.scriptOwnership;
       if (ownership != null) {
         app.simulation.setBackend(ownership.backend());
         app.simulation.setTimestep(ownership.timestep());
@@ -673,7 +673,7 @@ class EditorSessionManager {
         if (!app.workspace.isOpen("machine-control")) app.workspace.open("machine-control", "inspector");
         app.workspace.activate("machine-control");
       }
-      app.treeModel = new EditorSceneTree(app.scene, app.session.projectAssemblyDefinition,
+      app.treeModel = EditorSceneTree(app.scene, app.session.projectAssemblyDefinition,
         app.domains.find(d -> d.isActive(app.session))?.hierarchyProvider(app.session));
       app.treeModel.canChangeVisibility = () -> !app.documents.blocked();
       app.treeModel.onVisibilityChanged = () -> {
@@ -682,7 +682,7 @@ class EditorSessionManager {
       app.treeModel.setFilter(app.hierarchySearch);
       app.inspectionCamera.dispose();
       app.perspectiveViewport?.dispose();
-      var nextViewport = app.hostContext == null ? null : new EditorPerspectiveViewport("scene-perspective",
+      final nextViewport = app.hostContext == null ? null : EditorPerspectiveViewport("scene-perspective",
         app.scene,
         app.hostContext);
       app.perspectiveViewport = nextViewport;
@@ -721,7 +721,7 @@ class EditorSessionManager {
     app.workspace.setDefaultLayout(next == EditorMode.Simulate
       ? EditorWorkspaceLayout.simulateLayout(app.session.missions != null,
       MachineControlModel.axes(app.session).length > 0) : next.layout());
-    var saved = app.modeSnapshots.get(next.id);
+    final saved = app.modeSnapshots.get(next.id);
     if (saved != null) app.workspace.restorePersisted(saved);
     if (next != EditorMode.Simulate) app.workspace.close("inspection-camera");
     else if (app.inspectionCameraRequested || (saved == null && app.session.hobbingScenario != null))
@@ -746,7 +746,7 @@ class EditorSessionManager {
   }
 
   public static function leaveSimulationMode(app:ReferenceEditorApp):Void {
-    var previous = app.modeBeforePlay;
+    final previous = app.modeBeforePlay;
     app.modeBeforePlay = null;
     if (previous == null || app.mode != EditorMode.Simulate) return;
     switchMode(app, previous);

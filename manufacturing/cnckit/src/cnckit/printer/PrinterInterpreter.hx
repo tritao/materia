@@ -33,8 +33,6 @@ private enum PendingMarker {
   layer, feature and object markers.
  **/
 class PrinterInterpreter {
-  public final controller:CncController;
-  public final start:Vec3;
   public private(set) var ops:Array<ToolpathOp> = [];
   public private(set) var diagnostics:Array<CncDiagnostic> = [];
   /** Did the program ask to home? */
@@ -65,12 +63,10 @@ class PrinterInterpreter {
     (Cura's `;LAYER:n` then `M106`) puts the marker where it belongs, and the first move or `;Z:` gives its height.
    **/
   var unplaced:Array<{op:Int, index:Int, span:Provenance}> = [];
-  var warned:Map<String, Bool> = new Map();
+  var warned:Map<String, Bool> = Map();
 
-  public function new(controller:CncController, start:Vec3) {
+  public function new(public final controller:CncController, public final start:Vec3) {
     if (controller.printer == null) throw "the printer interpreter needs a printer controller";
-    this.controller = controller;
-    this.start = start;
     settings = controller.printer;
     layerHeight = settings.defaultLayerHeight;
   }
@@ -82,7 +78,7 @@ class PrinterInterpreter {
     y = start.y;
     z = start.z;
     for (block in blocks) {
-      var count = ops.length;
+      final count = ops.length;
       try process(block) catch (error:CncDiagnostic) {
         // A refused line leaves nothing of itself behind.
         while (ops.length > count) ops.pop();
@@ -107,9 +103,11 @@ class PrinterInterpreter {
   // ---- lettered commands -------------------------------------------------------------
 
   function lettered(block:CncBlock):Void {
-    var words = block.words, line = block.span.line;
-    var values:Map<String, CncWord> = new Map();
-    var g:Array<CncWord> = [], m:Array<CncWord> = [];
+    final words = block.words;
+    final line = block.span.line;
+    final values:Map<String, CncWord> = Map();
+    final g:Array<CncWord> = [];
+    final m:Array<CncWord> = [];
     for (word in words) {
       switch word.letter {
         case "G":
@@ -132,14 +130,15 @@ class PrinterInterpreter {
   }
 
   function gCode(number:Int, word:CncWord, values:Map<String, CncWord>, block:CncBlock):Void {
-    var line = block.span.line;
+    final line = block.span.line;
     switch number {
       case 0, 1, 2, 3:
         motionMode = number;
         motion(number, values, block);
       case 4:
-        var p = values.get("P"), s = values.get("S");
-        var seconds = p != null ? p.value * 0.001 : s?.value ?? 0.0;
+        final p = values.get("P");
+        final s = values.get("S");
+        final seconds = p != null ? p.value * 0.001 : s?.value ?? 0.0;
         if (!(seconds > 0.0)) fail(line, word.column, "G4 needs a positive P (milliseconds) or S (seconds)");
         placeMarkers();
         ops.push(ToolpathOp.Dwell(seconds, block.span));
@@ -167,7 +166,7 @@ class PrinterInterpreter {
       case 91:
         absolute = false;
       case 92:
-        var extruder = values.get("E");
+        final extruder = values.get("E");
         if (extruder != null && !values.exists("X") && !values.exists("Y") && !values.exists("Z"))
           e = extruder.value * unitScale();
         else fail(line,
@@ -179,7 +178,7 @@ class PrinterInterpreter {
   }
 
   function mCode(number:Int, word:CncWord, values:Map<String, CncWord>, block:CncBlock):Void {
-    var line = block.span.line;
+    final line = block.span.line;
     switch number {
       case 0:
         placeMarkers();
@@ -196,29 +195,32 @@ class PrinterInterpreter {
       case 83:
         relativeE = true;
       case 104, 109:
-        var target = values.get("S");
-        var cooling = values.get("R");
-        var celsius = target != null ? target.value : cooling?.value ?? Math.NaN;
+        final target = values.get("S");
+        final cooling = values.get("R");
+        final celsius = target != null ? target.value : cooling?.value ?? Math.NaN;
         if (!Math.isFinite(celsius)) fail(line, word.column, 'M$number needs S (or R) temperature');
         heat(toolHeater(values.get("T")), celsius, number == 109, block);
       case 140, 190:
-        var target = values.get("S"), cooling = values.get("R");
-        var celsius = target != null ? target.value : cooling?.value ?? Math.NaN;
+        final target = values.get("S");
+        final cooling = values.get("R");
+        final celsius = target != null ? target.value : cooling?.value ?? Math.NaN;
         if (!Math.isFinite(celsius)) fail(line, word.column, 'M$number needs S (or R) temperature');
         heat("bed", celsius, number == 190, block);
       case 141, 191:
-        var target = values.get("S"), cooling = values.get("R");
-        var celsius = target != null ? target.value : cooling?.value ?? Math.NaN;
+        final target = values.get("S");
+        final cooling = values.get("R");
+        final celsius = target != null ? target.value : cooling?.value ?? Math.NaN;
         if (!Math.isFinite(celsius)) fail(line, word.column, 'M$number needs S (or R) temperature');
         heat("chamber", celsius, number == 191, block);
       case 106, 107:
-        var p = values.get("P"), s = values.get("S");
-        var duty = number == 107 ? 0.0 : s == null ? 1.0 : s.value / 255.0;
+        final p = values.get("P");
+        final s = values.get("S");
+        final duty = number == 107 ? 0.0 : s == null ? 1.0 : s.value / 255.0;
         if (!(duty >= 0.0 && duty <= 1.0)) fail(line, columnOf(s, word.column), "M106 S is 0 to 255");
         placeMarkers();
         ops.push(ToolpathOp.Fan(fanName(p?.value?.toInt() ?? 0), duty, block.span));
       case 220, 221:
-        var s = values.get("S");
+        final s = values.get("S");
         if (s != null && s.value > 0.0) {
           if (number == 220) speedFactor = s.value / 100.0;
           else flowFactor = s.value / 100.0;
@@ -252,7 +254,7 @@ class PrinterInterpreter {
   // ---- motion --------------------------------------------------------------------------
 
   function motion(mode:Int, values:Map<String, CncWord>, block:CncBlock):Void {
-    var line = block.span.line;
+    final line = block.span.line;
     for (letter => value in values) {
       if (!"XYZEFIJRKPS".contains(letter)) {
         fail(line,
@@ -260,34 +262,37 @@ class PrinterInterpreter {
           'unsupported $letter word');
       }
     }
-    var f = values.get("F");
+    final f = values.get("F");
     if (f != null) {
       if (!(f.value > 0.0)) fail(line, columnOf(f, 1), "F feed must be positive");
     }
-    var scale = unitScale();
-    var target = [x, y, z];
-    var axes = ["X", "Y", "Z"], hasAxis = false;
+    final scale = unitScale();
+    final target = [x, y, z];
+    final axes = ["X", "Y", "Z"];
+    var hasAxis = false;
     for (axis in 0...3) {
-      var word = values.get(axes[axis]);
+      final word = values.get(axes[axis]);
       if (word == null) continue;
       hasAxis = true;
       target[axis] = absolute ? word.value * scale : target[axis] + word.value * scale;
     }
-    var extruder = values.get("E");
-    var delta = 0.0, nextE = e;
+    final extruder = values.get("E");
+    var delta = 0.0;
+    var nextE = e;
     if (extruder != null) {
-      var amount = extruder.value * scale;
+      final amount = extruder.value * scale;
       delta = relativeE ? amount : amount - e;
       nextE = relativeE ? e + amount : amount;
     }
-    var from = new Vec3(x, y, z), to = new Vec3(target[0], target[1], target[2]);
-    var speed = f != null ? f.value * scale / 60.0 : feed;
-    var effective = speed * speedFactor;
-    var filament = delta * flowFactor;
+    final from = Vec3(x, y, z);
+    final to = Vec3(target[0], target[1], target[2]);
+    final speed = f != null ? f.value * scale / 60.0 : feed;
+    final effective = speed * speedFactor;
+    final filament = delta * flowFactor;
     var geometry:Null<PathGeometry> = null;
     if (mode >= 2) geometry = arc(mode, from, to, values, line, block);
     else if (hasAxis && from.distanceTo(to) > 1e-12) geometry = PathGeometry.Line(from, to);
-    var length = geometry == null ? 0.0 : GeometryTools.length(geometry);
+    final length = geometry == null ? 0.0 : GeometryTools.length(geometry);
     if (geometry == null && mode >= 2) {
       fail(line,
         block.words[0].column,
@@ -303,7 +308,7 @@ class PrinterInterpreter {
     if (f != null) feed = speed;
     e = nextE;
     flushMarkers(target[2]);
-    var span = block.span;
+    final span = block.span;
     if (geometry == null) {
       if (filament != 0.0) {
         depositOff(span);
@@ -311,7 +316,7 @@ class PrinterInterpreter {
       }
     } else {
       if (filament > 1e-12) {
-        var area = filament * settings.filamentArea() / length;
+        final area = filament * settings.filamentArea() / length;
         deposit(area, span);
         ops.push(ToolpathOp.Move(MoveKind.Cut, geometry, effective, settings.pathTolerance, span));
       } else {
@@ -330,12 +335,14 @@ class PrinterInterpreter {
 
   /** The XY arc of G2/G3 from the current point, with its centre from I/J or its radius from R. */
   function arc(mode:Int, from:Vec3, to:Vec3, values:Map<String, CncWord>, line:Int, block:CncBlock):PathGeometry {
-    var i = values.get("I"), j = values.get("J"), r = values.get("R");
+    final i = values.get("I");
+    final j = values.get("J");
+    final r = values.get("R");
     if (values.exists("K")) fail(line, columnOf(values.get("K"), 1), "G2/G3 arcs are in the XY plane: use I and J");
     if (r != null && (i != null || j != null)) fail(line, columnOf(r, 1), "R and arc-centre offsets conflict");
     if (r == null && i == null && j == null) fail(line, block.words[0].column, "G2/G3 need I and J, or R");
-    var scale = unitScale();
-    var center = r == null ? CncInterpreter.centerFromOffsets(from,
+    final scale = unitScale();
+    final center = r == null ? CncInterpreter.centerFromOffsets(from,
       17,
       i == null ? 0.0 : i.value * scale,
       j == null ? 0.0 : j.value * scale) : CncInterpreter.radiusCenter(from,
@@ -345,18 +352,19 @@ class PrinterInterpreter {
       17,
       line,
       r.column);
-    var origin = CncInterpreter.coordinates(from, 17), finish = CncInterpreter.coordinates(to, 17);
-    var c = CncInterpreter.coordinates(center, 17);
-    var radius = Math.sqrt(Math.pow(origin[0] - c[0], 2) + Math.pow(origin[1] - c[1], 2));
-    var endRadius = Math.sqrt(Math.pow(finish[0] - c[0], 2) + Math.pow(finish[1] - c[1], 2));
+    final origin = CncInterpreter.coordinates(from, 17);
+    final finish = CncInterpreter.coordinates(to, 17);
+    final c = CncInterpreter.coordinates(center, 17);
+    final radius = Math.sqrt(Math.pow(origin[0] - c[0], 2) + Math.pow(origin[1] - c[1], 2));
+    final endRadius = Math.sqrt(Math.pow(finish[0] - c[0], 2) + Math.pow(finish[1] - c[1], 2));
     if (radius <= 1e-12 || Math.abs(endRadius - radius) > Math.max(1e-8, radius * 1e-5)) {
       fail(line,
         block.words[0].column,
         "arc endpoint is not on its centre circle");
     }
-    var sweep = CncInterpreter.arcSweep(from, to, center, mode, 17);
-    var begin = Math.atan2(origin[1] - c[1], origin[0] - c[0]);
-    var rise = finish[2] - origin[2];
+    final sweep = CncInterpreter.arcSweep(from, to, center, mode, 17);
+    final begin = Math.atan2(origin[1] - c[1], origin[0] - c[0]);
+    final rise = finish[2] - origin[2];
     return Math.abs(rise) <= 1e-12 ? PathGeometry.Arc(center, radius, begin, sweep) : PathGeometry.Circular(center,
       radius,
       begin,
@@ -370,8 +378,8 @@ class PrinterInterpreter {
   function deposit(area:Float, span:Provenance):Void {
     if (depositArea > 0.0 && Math.abs(area / depositArea - 1.0) <= settings.ratioTolerance) return;
     // A rounded bead as tall as the layer: a stadium of area h(w - h) + pi h^2 / 4.
-    var height = toolpathkit.path.BeadSection.heightForArea(area, layerHeight);
-    var width = toolpathkit.path.BeadSection.width(area, height);
+    final height = toolpathkit.path.BeadSection.heightForArea(area, layerHeight);
+    final width = toolpathkit.path.BeadSection.width(area, height);
     ops.push(ToolpathOp.Deposit(area, width, height, span));
     depositArea = area;
   }
@@ -387,17 +395,17 @@ class PrinterInterpreter {
   static function afterColon(text:String):String return text.splitOnce(":")?.after ?? "";
 
   function markerFrom(comment:CncComment):Void {
-    var text = comment.text;
-    var upper = text.toUpperCase();
+    final text = comment.text;
+    final upper = text.toUpperCase();
     if (upper == "LAYER_CHANGE") pending.push(PendingLayer(layerCounter++, comment.span));
     else if (upper.startsWith("Z:")) {
-      var height = Float.parse(afterColon(text).trim()).unwrapOr(Float.NaN);
+      final height = Float.parse(afterColon(text).trim()).unwrapOr(Float.NaN);
       if (Math.isFinite(height)) flushMarkers(height * 0.001);
     } else if (upper.startsWith("HEIGHT:")) {
-      var height = Float.parse(afterColon(text).trim()).unwrapOr(Float.NaN);
+      final height = Float.parse(afterColon(text).trim()).unwrapOr(Float.NaN);
       if (Math.isFinite(height) && height > 0.0) layerHeight = height * 0.001;
     } else if (upper.startsWith("LAYER:")) {
-      var index = (switch Int.parse(afterColon(text).trim()) {
+      final index = (switch Int.parse(afterColon(text).trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -414,20 +422,21 @@ class PrinterInterpreter {
         comment.span));
     }
     else if (upper.startsWith("MESH:")) {
-      var name = afterColon(text).trim();
+      final name = afterColon(text).trim();
       if (name != "" && name != "NONMESH") startObject(name, comment.span);
     } else if (text.startsWith("printing object ")) {
-      var name = text.removePrefix("printing object ");
+      final name = text.removePrefix("printing object ");
       startObject(name.splitOnce(" id:")?.before ?? name, comment.span);
     } else if (text.startsWith("stop printing object ")) {
-      var name = text.removePrefix("stop printing object ");
+      final name = text.removePrefix("stop printing object ");
       endObject(name.splitOnce(" id:")?.before ?? name, comment.span);
     }
   }
 
   /** The label slicers give a feature, as the shared vocabulary. */
   public static function feature(label:String):PrintFeature {
-    var text = label.trim(), lower = text.toLowerCase();
+    final text = label.trim();
+    final lower = text.toLowerCase();
     function has(part:String):Bool return lower.contains(part);
     if (has("external perimeter")
       || has("outer wall") || has("wall-outer") || has("outer perimeter")) {
@@ -498,28 +507,29 @@ class PrinterInterpreter {
 
   /** Marlin's M486: S selects (and optionally names, with A"...") the object being printed; S-1 ends it. */
   function object(values:Map<String, CncWord>, _word:CncWord, block:CncBlock):Void {
-    var s = values.get("S");
+    final s = values.get("S");
     if (s == null) {
       ignored(block, "M486", "only object selection (S) is modelled");
       return;
     }
-    var index = s.value.toInt();
+    final index = s.value.toInt();
     if (index < 0) {
       if (activeObject != null) endObject(activeObject, block.span);
       return;
     }
-    var name = values.get("A");
+    final name = values.get("A");
     startObject(name != null && name.text != null ? name.text : "object" + index, block.span);
   }
 
   // ---- extended commands --------------------------------------------------------------------
 
   function extended(block:CncBlock):Void {
-    var name = block.command;
+    final name = block.command;
     if (name == null) return;
-    var args = block.arguments, line = block.span.line;
+    final args = block.arguments;
+    final line = block.span.line;
     function required(key:String):String {
-      var value = args.get(key);
+      final value = args.get(key);
       if (value == null) throw diagnostic(line, 1, '$name needs $key=');
       return value;
     }
@@ -532,12 +542,12 @@ class PrinterInterpreter {
       case "EXCLUDE_OBJECT":
         ignored(block, name, "excluding an object happens while printing");
       case "SET_HEATER_TEMPERATURE":
-        var target = Float.parse(required("TARGET").trim()).unwrapOr(Float.NaN);
+        final target = Float.parse(required("TARGET").trim()).unwrapOr(Float.NaN);
         if (!Math.isFinite(target)) fail(line, 1, "TARGET is not a number");
         heat(heaterName(required("HEATER")), target, false, block);
       case "TEMPERATURE_WAIT":
-        var heater = heaterName(required("SENSOR"));
-        var last = ops.length - 1;
+        final heater = heaterName(required("SENSOR"));
+        final last = ops.length - 1;
         var waited = false;
         if (last >= 0) {
           switch ops[last] {
@@ -549,7 +559,7 @@ class PrinterInterpreter {
         }
         if (!waited) ignored(block, name, "it waits for a heater the program did not just set");
       case "SET_FAN_SPEED":
-        var duty = Float.parse(required("SPEED").trim()).unwrapOr(Float.NaN);
+        final duty = Float.parse(required("SPEED").trim()).unwrapOr(Float.NaN);
         if (!(duty >= 0.0 && duty <= 1.0)) fail(line, 1, "SPEED is 0 to 1");
         placeMarkers();
         ops.push(ToolpathOp.Fan(required("FAN"), duty, block.span));
@@ -564,7 +574,7 @@ class PrinterInterpreter {
   static function heaterName(klipper:String):String {
     if (klipper == "extruder") return "hotend";
     if (klipper.startsWith("extruder")) {
-      var suffix = klipper.removePrefix("extruder");
+      final suffix = klipper.removePrefix("extruder");
       if (Int.parse(suffix.trim()).isOk()) return "hotend" + suffix;
     }
     if (klipper == "heater_bed") return "bed";
@@ -582,7 +592,7 @@ class PrinterInterpreter {
     warn(block, "CNC_PRINTER_IGNORED", '$name ignored: $reason');
   }
 
-  function warn(block:CncBlock, code:String, message:String):Void diagnostics.push(new CncDiagnostic(Warning,
+  function warn(block:CncBlock, code:String, message:String):Void diagnostics.push(CncDiagnostic(Warning,
     code,
     block.span,
     message));
@@ -598,9 +608,9 @@ class PrinterInterpreter {
     return word.value.toInt();
   }
 
-  static function diagnostic(line:Int, column:Int, message:String):CncDiagnostic return new CncDiagnostic(Error,
+  static function diagnostic(line:Int, column:Int, message:String):CncDiagnostic return CncDiagnostic(Error,
     "CNC_INTERPRET",
-    new Provenance(line, column, 1),
+    Provenance(line, column, 1),
     message);
 
   static function fail(line:Int, column:Int, message:String):Void throw diagnostic(line, column, message);

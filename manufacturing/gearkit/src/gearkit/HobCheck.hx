@@ -13,7 +13,7 @@ class HobCheck {
     }
     if (rack.hasRootFold) return "conjugate rack root folds; the hob tooth cannot be single-valued";
     try {
-      var hob = new HobDesign(rack, 1, hobOutsideDiameter, gashes);
+      final hob = HobDesign(rack, 1, hobOutsideDiameter, gashes);
       hob.rakeFaceRegion(0);
     } catch (e:Exception) {
       return '$e';

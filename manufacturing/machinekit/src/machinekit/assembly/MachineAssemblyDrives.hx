@@ -23,9 +23,9 @@ class MachineAssemblyDrives {
       source:Transmission,
       sense:Sense,
       leaderZero:Float = 0):Float {
-    var record:TransmissionRecord = {coupling: id, source: source, sense: sense, leaderZero: leaderZero};
-    var relation = DriveSystem.resolve(assembly.derived(), record, leader, false, follower);
-    var ratio = relation.ratio;
+    final record:TransmissionRecord = {coupling: id, source: source, sense: sense, leaderZero: leaderZero};
+    final relation = DriveSystem.resolve(assembly.derived(), record, leader, false, follower);
+    final ratio = relation.ratio;
     assembly.addCoupling(id, leader, follower, ratio, -ratio * leaderZero, relation.efficiency);
     DriveSystem.write(assembly.mechanical.couplings, assembly.mechanical.joints, record, relation);
     assembly.drives.transmissions.push(record);
@@ -34,7 +34,7 @@ class MachineAssemblyDrives {
   }
 
   static function replaceTransmission(assembly:MachineAssembly, updated:TransmissionRecord):Void {
-    var list = assembly.drives.transmissions;
+    final list = assembly.drives.transmissions;
     for (i in 0...list.length) {
       if (list[i].coupling == updated.coupling) {
         list[i] = updated;
@@ -49,7 +49,7 @@ class MachineAssemblyDrives {
       id:String,
       reducer:Null<String>,
       preload:Null<String>):Void {
-    var entry = ownTransmission(assembly, id);
+    final entry = ownTransmission(assembly, id);
     switch entry.source {
       case RackAndPinion(_, _):
       case _:
@@ -83,9 +83,9 @@ class MachineAssemblyDrives {
       backlash:AllowanceEdit = Leave,
       drag:AllowanceEdit = Leave,
       dampingRatio:AllowanceEdit = Leave):Void {
-    var entry = ownTransmission(assembly, id);
-    var copied = DriveSystem.copyTransmission(entry, same);
-    var proposed:TransmissionRecord = {
+    final entry = ownTransmission(assembly, id);
+    final copied = DriveSystem.copyTransmission(entry, same);
+    final proposed:TransmissionRecord = {
       coupling: copied.coupling,
       source: copied.source,
       sense: copied.sense,
@@ -101,8 +101,8 @@ class MachineAssemblyDrives {
       rackReducer: copied.rackReducer,
       rackPreload: copied.rackPreload
     };
-    var relation = DriveSystem.resolve(assembly.derived(), proposed, null, false);
-    var updated:TransmissionRecord = {
+    final relation = DriveSystem.resolve(assembly.derived(), proposed, null, false);
+    final updated:TransmissionRecord = {
       coupling: entry.coupling,
       source: entry.source,
       sense: entry.sense,
@@ -127,16 +127,16 @@ class MachineAssemblyDrives {
    * Preflight against complete geometry before mutation; callers receive a new derived snapshot on next use. */
   public static function calibrateBelts(assembly:MachineAssembly,
       values:Map<String, materia.assembly.BeltCalibration>):Void {
-    var proposals:Array<TransmissionRecord> = [];
-    var flat = assembly.derived();
+    final proposals:Array<TransmissionRecord> = [];
+    final flat = assembly.derived();
     flat.diagnostics.throwIfErrors();
     for (belt => calibration in values) {
       var found = false;
       for (entry in assembly.drives.transmissions) {
         switch entry.source {
           case TimingBelt(id, _) if (id == belt):
-            var copied = DriveSystem.copyTransmission(entry, same);
-            var proposed:TransmissionRecord = {
+            final copied = DriveSystem.copyTransmission(entry, same);
+            final proposed:TransmissionRecord = {
               coupling: copied.coupling,
               source: copied.source,
               sense: copied.sense,
@@ -162,7 +162,7 @@ class MachineAssemblyDrives {
     }
     if (proposals.length == 0) throw "Calibration needs at least one physical belt";
     for (proposed in proposals) {
-      var entry = ownTransmission(assembly, proposed.coupling);
+      final entry = ownTransmission(assembly, proposed.coupling);
       replaceTransmission(assembly, {
         coupling: entry.coupling,
         source: entry.source,
@@ -186,9 +186,9 @@ class MachineAssemblyDrives {
   /** Clear a measured property deliberately before authoring a competing override. */
   public static function clearBeltCalibration(assembly:MachineAssembly, belt:String):Void {
     var found = false;
-    var list = assembly.drives.transmissions;
+    final list = assembly.drives.transmissions;
     for (i in 0...list.length) {
-      var entry = list[i];
+      final entry = list[i];
       switch entry.source {
         case TimingBelt(id, _) if (id == belt):
           list[i] = {
@@ -235,7 +235,7 @@ class MachineAssemblyDrives {
       near:machinekit.motion.ScrewSupport,
       far:machinekit.motion.ScrewSupport,
       ?unsupported:Float):Float {
-    var entry = ownTransmission(assembly, id);
+    final entry = ownTransmission(assembly, id);
     if (!switch entry.source {
       case LeadScrew(_, _):
         true;
@@ -244,8 +244,8 @@ class MachineAssemblyDrives {
     }) {
       throw 'Transmission "$id" is not a lead screw';
     }
-    var copied = DriveSystem.copyTransmission(entry, same);
-    var proposed:TransmissionRecord = {
+    final copied = DriveSystem.copyTransmission(entry, same);
+    final proposed:TransmissionRecord = {
       coupling: copied.coupling,
       source: copied.source,
       sense: copied.sense,
@@ -261,8 +261,8 @@ class MachineAssemblyDrives {
       rackReducer: copied.rackReducer,
       rackPreload: copied.rackPreload
     };
-    var relation = DriveSystem.resolve(assembly.derived(), proposed, null, false);
-    var updated:TransmissionRecord = {
+    final relation = DriveSystem.resolve(assembly.derived(), proposed, null, false);
+    final updated:TransmissionRecord = {
       coupling: entry.coupling,
       source: entry.source,
       sense: entry.sense,
@@ -281,13 +281,13 @@ class MachineAssemblyDrives {
     replaceTransmission(assembly, updated);
     DriveSystem.write(assembly.mechanical.couplings, assembly.mechanical.joints, updated, relation);
     assembly.changed();
-    var cap = relation.followerSpeedCap;
+    final cap = relation.followerSpeedCap;
     if (cap == null) throw 'Transmission "$id" has no supports';
     return cap;
   }
 
   static function ownTransmission(assembly:MachineAssembly, id:String):TransmissionRecord {
-    var entry = assembly.drives.transmission(id);
+    final entry = assembly.drives.transmission(id);
     if (entry == null) throw 'No transmission "$id"';
     return entry;
   }
@@ -306,7 +306,7 @@ class MachineAssemblyDrives {
   /** State the belt's physical clamp and pulley centres, in path order. */
   public static function addBeltPath(assembly:MachineAssembly, path:BeltPathRecord):Void {
     assembly.requireMember(path.belt);
-    var clamp = path.clamp;
+    final clamp = path.clamp;
     if (clamp != null) assembly.requireConnector(clamp.instanceId, clamp.connectorName);
     for (wrap in path.wraps) assembly.requireConnector(wrap.instanceId, wrap.connectorName);
     for (existing in assembly.flat().beltPaths) {
@@ -334,7 +334,7 @@ class MachineAssemblyDrives {
   /** Resolve one motor binding from the current parts and power connections. */
   public static function actuatorFor(assembly:MachineAssembly,
       id:String):materia.assembly.AssemblyDefinition.AssemblyActuator {
-    var flat = assembly.flat();
+    final flat = assembly.flat();
     for (record in flat.motors) {
       if (record.actuator == id) return DriveSystem.resolveMotor(flat, record, true);
     }
@@ -344,9 +344,9 @@ class MachineAssemblyDrives {
   public static function addEncoderRecord(assembly:MachineAssembly, record:EncoderRecord):Void {
     DriveSystem.checkEncoder(assembly.flat(), record);
     if (record.actuator != null) {
-      var encoders = assembly.drives.encoders;
+      final encoders = assembly.drives.encoders;
       for (i in 0...encoders.length) {
-        var previous = encoders[i];
+        final previous = encoders[i];
         if (previous.actuator == record.actuator) {
           encoders[i] = {
             encoder: previous.encoder,
@@ -369,7 +369,7 @@ class MachineAssemblyDrives {
       releasedSensor:String,
       releaseTimeoutMs:Int,
       feedbackMaxAgeMs:Int):Void {
-    var spec = assembly.requireMember(part).motorBrakeSpec();
+    final spec = assembly.requireMember(part).motorBrakeSpec();
     if (spec == null) throw 'Brake "$part" has no typed physical specification';
     if (releaseChannel == null || releaseChannel == ""
       || releasedSensor == null || releasedSensor == "" || releaseTimeoutMs <= spec.releaseDelaySeconds() * 1000
@@ -377,7 +377,7 @@ class MachineAssemblyDrives {
       throw "Brake needs distinct output/contact names and valid timing policy";
     }
     for (record in assembly.drives.motors) {
-      var existing = record.brake;
+      final existing = record.brake;
       if (existing != null
         && (existing.part == part || existing.releaseChannel == releaseChannel || existing.releasedSensor
         == releasedSensor)) {
@@ -385,7 +385,7 @@ class MachineAssemblyDrives {
       }
     }
     for (i in 0...assembly.drives.motors.length) {
-      var record = assembly.drives.motors[i];
+      final record = assembly.drives.motors[i];
       if (record.actuator == actuator) {
         if (record.brake != null) throw 'Motor "$actuator" already has a brake';
         assembly.drives.motors[i] = {
@@ -421,7 +421,7 @@ class MachineAssemblyDrives {
       valveMember:String,
       ?phases:CylinderPhaseSpeeds):Void {
     assembly.requireOperationId(id);
-    var record:CylinderRecord = {
+    final record:CylinderRecord = {
       actuator: id,
       joint: joint,
       cylinder: cylinderMember,
@@ -453,17 +453,17 @@ class MachineAssemblyDrives {
       joint:String,
       cylinderMember:String):Void {
     assembly.requireOperationId(id);
-    var record:CounterbalanceRecord = {id: id, joint: joint, cylinder: cylinderMember};
+    final record:CounterbalanceRecord = {id: id, joint: joint, cylinder: cylinderMember};
     DriveSystem.checkCounterbalance(assembly.flat(), record);
     assembly.drives.counterbalances.push(DriveSystem.copyCounterbalance(record, same));
     assembly.changed();
   }
 
   public static function addCylinderRecord(assembly:MachineAssembly, record:CylinderRecord):Void {
-    var cylinder = assembly.requireMember(record.cylinder).cylinderSpec();
+    final cylinder = assembly.requireMember(record.cylinder).cylinderSpec();
     if (cylinder == null) throw "Cylinder binding lost its typed cylinder part";
-    var saved = record.phases;
-    var phases = saved == null ? null : new CylinderPhaseSpeeds(cylinder.strokeMm(),
+    final saved = record.phases;
+    final phases = saved == null ? null : CylinderPhaseSpeeds(cylinder.strokeMm(),
       saved.approach,
       saved.working,
       saved.returning,

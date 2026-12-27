@@ -32,7 +32,7 @@ class FoundationModelTests {
     * p.height;
 
   static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float,
-      ?z:Float):AssemblyFrame return new AssemblyFrame(x ?? f.x,
+      ?z:Float):AssemblyFrame return AssemblyFrame(x ?? f.x,
     y ?? f.y, z ?? f.z, f.qx, f.qy, f.qz, f.qw);
 
   static function withGeometry(g:materia.casting.CastingFeature.CastingGeometry,
@@ -121,7 +121,7 @@ class FoundationModelTests {
     threadRelief();
     solidFeatures();
     insertOrigin();
-    var body = CastingEnvelope.build(100, 80, 100);
+    final body = CastingEnvelope.build(100, 80, 100);
     var cut = P.box("pocket",
       Lightening,
       [P.face("body.z-min")],
@@ -133,9 +133,9 @@ class FoundationModelTests {
       0,
       null,
       [CastingDimension.Width, CastingDimension.Depth, CastingDimension.Height]);
-    var encoded = CastingFeatureCodec.encode([cut]);
+    final encoded = CastingFeatureCodec.encode([cut]);
     check(CastingFeatureCodec.encode(CastingFeatureCodec.decode(encoded)) == encoded, "typed feature codec roundtrip");
-    var derived = CastingCavities.derive(body, [cut])[0];
+    final derived = CastingCavities.derive(body, [cut])[0];
     check(BoxAlgebra.volume(CastingCavities.boxes(derived)) == 30000, "exact box cavity");
     cut = withFeature(cut, null, withGeometry(cut.geometry,
       materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Box(40, 30, 26)),
@@ -146,23 +146,23 @@ class FoundationModelTests {
     rejects(() -> CastingCavities.derive(body, [cut]), "Undeclared casting breakout: pocket");
     cut = withFeature(cut, null, null, [P.face("body.x-min")]);
     rejects(() -> CastingCavities.derive(body, [cut]), "Unreached declared opening: pocket");
-    var cells = [{x: 0.0, y: 0.0, z: 0.0, width: 100.0, depth: 60.0, height: 20.0}];
+    final cells = [{x: 0.0, y: 0.0, z: 0.0, width: 100.0, depth: 60.0, height: 20.0}];
     check(Math.abs(BoxAlgebra.minimumIy(cells, 0, 100) - 60 * 20 * 20 * 20 / 12) < 1e-8, "solid beam section inertia");
-    var removed = BoxAlgebra.remove(cells, {x: 40, y: 0, z: 0, width: 20, depth: 30, height: 20});
+    final removed = BoxAlgebra.remove(cells, {x: 40, y: 0, z: 0, width: 20, depth: 30, height: 20});
     check(BoxAlgebra.volume(removed) == 108000, "exact retained material volume");
     check(Math.abs(BoxAlgebra.minimumIy(removed, 0, 100) - 30 * 20 * 20 * 20 / 12) < 1e-8,
       "minimum section through cutout");
     check(BoxAlgebra.volume(BoxAlgebra.compact(removed)) == BoxAlgebra.volume(removed),
       "compaction preserves exact material");
-    var whole = {x: 0.0, y: 0.0, z: 0.0, width: 20.0, depth: 30.0, height: 40.0};
-    var almostWhole = {x: 0.0, y: 0.0, z: 0.0, width: 20.0 - 5e-14, depth: 30.0, height: 40.0};
+    final whole = {x: 0.0, y: 0.0, z: 0.0, width: 20.0, depth: 30.0, height: 40.0};
+    final almostWhole = {x: 0.0, y: 0.0, z: 0.0, width: 20.0 - 5e-14, depth: 30.0, height: 40.0};
     check(BoxAlgebra.difference(whole, almostWhole).length == 0,
       "coincident-plane roundoff does not become a degenerate collision sliver");
-    var clearance = BoxAlgebra.difference(whole,
+    final clearance = BoxAlgebra.difference(whole,
       {x: 0.0, y: 0.0, z: 0.0, width: 20.0 - 1e-5, depth: 30.0, height: 40.0});
     check(clearance.length == 1 && Math.abs(clearance[0].width - 1e-5) < 1e-12,
       "small intentional material thickness survives plane tolerance");
-    var nearPlanes = BoxAlgebra.compact([
+    final nearPlanes = BoxAlgebra.compact([
       {x: 0.0, y: 0.0, z: 0.0, width: 20.0, depth: 10.0, height: 10.0},
       {x: 20.0 - 5e-14, y: 10.0, z: 0.0, width: 20.0, depth: 10.0, height: 10.0},
       {x: 0.0, y: 20.0, z: 0.0, width: 40.0, depth: 10.0, height: 10.0}
@@ -173,7 +173,7 @@ class FoundationModelTests {
     }
     check(Math.abs(BoxAlgebra.volume(nearPlanes) - 8000) < 1e-8,
       "near-coincident partition planes preserve union volume");
-    var touchParent = P.box("touch-parent", Lightening, [], 10, 10, 10, 0, 0, 10);
+    final touchParent = P.box("touch-parent", Lightening, [], 10, 10, 10, 0, 0, 10);
     var touchAccess = P.box("touch-access", ServiceOpening, [P.feature(touchParent.id)], 10, 10, 10, 10, 10, 10);
     rejects(() -> CastingCavities.derive(body, [touchParent, touchAccess]),
       "Unreached feature opening: touch-access touch-parent");
@@ -182,7 +182,9 @@ class FoundationModelTests {
     check(CastingCavities.derive(body, [touchParent, touchAccess]).length == 2,
       "feature openings require positive area instead of edge-only contact");
     var tilted = P.box("almost-axis", Lightening, [], 10, 10, 10, 0, 0, 10);
-    var angle = 1e-5, cosine = Math.cos(angle), sine = Math.sin(angle);
+    final angle = 1e-5;
+    final cosine = Math.cos(angle);
+    final sine = Math.sin(angle);
     tilted = withFeature(tilted, null, withGeometry(tilted.geometry, null,
       materia.assembly.AssemblyFrames.fromRotationMatrix(0,
       0,
@@ -191,15 +193,15 @@ class FoundationModelTests {
     rejects(() -> CastingCavities.derive(body, [tilted]), "Unsupported casting feature: almost-axis");
     var drafted = P.box("drafted-intent", Lightening, [], 10, 10, 10, 0, 0, 10);
     drafted = withFeature(drafted, null, null, null, {degrees: 2, axis: drafted.draft.axis});
-    var draftIntent = CastingCavities.derive(body, [drafted])[0];
+    final draftIntent = CastingCavities.derive(body, [drafted])[0];
     check(!CastingCavities.supportsBoxes(draftIntent),
       "draft intent decodes without approximating its finished geometry");
     rejects(() -> CastingCavities.boxes(draftIntent), "Unsupported non-box finished cavity: drafted-intent");
-    var legacy = JsonEdit.set(materia.casting.CastingRecordCodec
+    final legacy = JsonEdit.set(materia.casting.CastingRecordCodec
       .parseJsonValue(CastingFeatureCodec.encode([touchParent])), "version", 1);
     rejects(() -> CastingFeatureCodec.decode(materia.project.CanonicalJson.write(legacy)),
       "Unsupported casting feature schema");
-    var holes = TestInsertHoles.through(6, 20);
+    final holes = TestInsertHoles.through(6, 20);
     holes[0] = withHole(holes[0], null, null,
       {
         designation: "M7",
@@ -216,7 +218,7 @@ class FoundationModelTests {
       7.5,
       null, false,
       withLimits(holes[0].limits, {minEngagement: 7, minTipGap: 1}, true));
-    var copied = materia.casting.InsertHole.InsertHoleCodec
+    final copied = materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue(holes));
     check(copied[0].thread != null && copied[0].thread.designation == "M7", "thread data has portable typed tokens");
     copied[0] = withHole(copied[0], 5);
@@ -225,8 +227,8 @@ class FoundationModelTests {
       withLimits(holes[0].limits, null, false, 0));
     rejects(() -> materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue(holes)), "Invalid insert hole limit: minWall");
-    var near = 20.000000000000057;
-    var sections:Array<materia.casting.Box3> = [
+    final near = 20.000000000000057;
+    final sections:Array<materia.casting.Box3> = [
       {x: 0, y: 0, z: 0, width: 40, depth: 10, height: 10},
       {x: 0, y: 0, z: 10, width: 20, depth: 10, height: 10},
       {x: near, y: 0, z: 10, width: 40 - near, depth: 10, height: 10}
@@ -247,10 +249,10 @@ class FoundationModelTests {
   }
 
   static function insertBodies():Void {
-    var box = CastingSolidCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
+    final box = CastingSolidCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
       kind: "box", width: 20, depth: 30, height: 40
     }));
-    var cylinder = CastingSolidCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
+    final cylinder = CastingSolidCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
       kind: "cylinder", diameter: 8, height: 40
     }));
     check(switch box {
@@ -284,10 +286,10 @@ class FoundationModelTests {
     rejects(() -> CastingFeatureCodec.copy([cut]), "Insert recess requires source insert geometry");
     var formed = CrimpedSocket(Cylinder(8, 25), {length: 15, width: 11, thickness: 2.2, wave: 1.4, blend: 0.5});
     for (body in [Primitive(box), Primitive(cylinder), formed]) {
-      var encoded = InsertBodyCodec.encode(body);
+      final encoded = InsertBodyCodec.encode(body);
       check(InsertBodyCodec.encode(InsertBodyCodec.decode(encoded)) == encoded, "strict insert exterior round trip");
       check(InsertBodyCodec.encode(InsertBodyCodec.copy(body)) == encoded, "typed insert exterior snapshot");
-      var spec:materia.casting.InsertSpec = {
+      final spec:materia.casting.InsertSpec = {
         body: body,
         holes: [],
         anchorage: materia.casting.InsertAnchorage.Undeclared,
@@ -296,12 +298,12 @@ class FoundationModelTests {
           .specification(materia.casting.InsertMaterial.C45Bright))),
         interfaces: []
       };
-      var copied =
+      final copied =
         materia.casting.InsertSpec.InsertSpecCodec.snapshot(materia.casting.InsertSpec.InsertSpecCodec.record(spec));
       check(copied.holes.length == 0 && InsertBodyCodec.encode(copied.body) == encoded,
         "one insert contract without invented holes");
     }
-    var copied = InsertBodyCodec.copy(formed);
+    final copied = InsertBodyCodec.copy(formed);
     formed = switch formed {
       case CrimpedSocket(mouth, tail):
         CrimpedSocket(mouth, {
@@ -349,13 +351,13 @@ class FoundationModelTests {
       holes: null,
       anchorage: {kind: "undeclared"},
       origin: {kind: "fabricated"},
-      interfaces: new Array<materia.casting.InterfaceRequirement>()
+      interfaces: Array<materia.casting.InterfaceRequirement>()
     })),
       "Invalid insert hole list");
   }
 
   static function threadRelief():Void {
-    var base = TestInsertHoles.through(5, 25)[0];
+    final base = TestInsertHoles.through(5, 25)[0];
     var hole = withHole(base, null, Blind,
       {
         designation: "M6",
@@ -372,7 +374,7 @@ class FoundationModelTests {
       6.6,
       {diameter: 6.2, start: 6.0}, true,
       withLimits(base.limits, {minEngagement: 6, minTipGap: 1}, true));
-    var copy = materia.casting.InsertHole.InsertHoleCodec
+    final copy = materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue([hole]))[0];
     check(copy.threadDepth == 6
       && copy.depth == 25 && copy.relief != null && copy.relief.start == 6 && copy.relief.diameter == 6.2,
@@ -395,9 +397,9 @@ class FoundationModelTests {
     var feature = P.box("round-port", ServiceOpening, [P.face("body.z-max")], 1, 1, 1, 0, 0, 80);
     feature = withFeature(feature, null, withGeometry(feature.geometry,
       materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Cylinder(8, 40))));
-    var encoded = CastingFeatureCodec.encode([feature]);
+    final encoded = CastingFeatureCodec.encode([feature]);
     check(CastingFeatureCodec.encode(CastingFeatureCodec.decode(encoded)) == encoded, "solid feature schema roundtrip");
-    var cavity = CastingCavities.derive(CastingEnvelope.build(100, 80, 100), [feature])[0];
+    final cavity = CastingCavities.derive(CastingEnvelope.build(100, 80, 100), [feature])[0];
     check(switch cavity.geometry {
       case SolidIntersection(body, cut, _):
         body.length == 1 && body[0].height == 100
@@ -407,13 +409,13 @@ class FoundationModelTests {
         false;
     }, "non-box derivation retains the exact cut/body expression without clipping the design cut");
     rejects(() -> CastingCavities.boxes(cavity), "Unsupported non-box finished cavity: round-port");
-    var previous = JsonEdit.set(materia.casting.CastingRecordCodec.parseJsonValue(encoded), "version", 2);
+    final previous = JsonEdit.set(materia.casting.CastingRecordCodec.parseJsonValue(encoded), "version", 2);
     rejects(() -> CastingFeatureCodec.decode(materia.project.CanonicalJson.write(previous)),
       "Unsupported casting feature schema");
   }
 
   static function insertOrigin():Void {
-    var body = Primitive(Box(20, 30, 40));
+    final body = Primitive(Box(20, 30, 40));
     var holes:Array<materia.casting.InsertHole> = [];
     var product:materia.casting.InsertOrigin.CatalogueInsert = {
       manufacturer: "test supplier",
@@ -426,7 +428,7 @@ class FoundationModelTests {
       evidence: []
     };
     var origin = Catalogue(product);
-    var nominal = InsertOriginCodec.copy(origin, body, holes);
+    final nominal = InsertOriginCodec.copy(origin, body, holes);
     check(switch nominal {
       case Catalogue(p):
         p.geometryBasis == NominalStudy;
@@ -453,7 +455,7 @@ class FoundationModelTests {
     product = withCatalogue(product, null, Measured);
     product = withCatalogue(product, null, null, InsertOriginCodec.geometryFingerprint(product, body, holes), true);
     origin = Catalogue(product);
-    var measured = InsertOriginCodec.copy(origin, body, holes);
+    final measured = InsertOriginCodec.copy(origin, body, holes);
     check(switch measured {
       case Catalogue(p):
         p.evidence.length == 1;

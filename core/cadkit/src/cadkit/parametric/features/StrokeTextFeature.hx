@@ -13,7 +13,6 @@ import cadkit.parametric.ParametricError;
  * (x, y) and turned by `rotation` about Z; `mirror` reads it from below. A raised label or the tool of an engraved one.
  */
 class StrokeTextFeature extends Feature {
-  public final text:String;
   public var height:Parameter {
     get return parameter("text.height");
   }
@@ -26,7 +25,6 @@ class StrokeTextFeature extends Feature {
   public var z1:Parameter {
     get return parameter("text.z1");
   }
-  public final mirror:Bool;
   public var x:Parameter {
     get return parameter("text.x");
   }
@@ -37,29 +35,28 @@ class StrokeTextFeature extends Feature {
     get return parameter("text.rotation");
   }
 
-  public function new(text:String, height:Float, stroke:Float, z0:Float, z1:Float, mirror:Bool = false, x:Float = 0,
+  public function new(public final text:String, height:Float, stroke:Float, z0:Float, z1:Float,
+      public final mirror:Bool = false, x:Float = 0,
       y:Float = 0, rotation:Float = 0) {
     super();
-    if (text == "") throw new ParametricError("stroke text needs characters");
-    this.text = text;
-    this.mirror = mirror;
-    new Parameter(this, "text.height", height, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "text.stroke", stroke, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "text.z0", z0, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "text.z1", z1, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "text.x", x, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "text.y", y, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "text.rotation", rotation, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    if (text == "") throw ParametricError("stroke text needs characters");
+    Parameter(this, "text.height", height, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "text.stroke", stroke, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "text.z0", z0, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "text.z1", z1, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "text.x", x, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "text.y", y, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "text.rotation", rotation, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Angle);
   }
 
   override public function serializationType():String return "stroke-text";
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var part = StrokeText.solid(text, height.value, stroke.value, z0.value, z1.value, mirror, x.value, y.value,
+    final part = StrokeText.solid(text, height.value, stroke.value, z0.value, z1.value, mirror, x.value, y.value,
       rotation.value);
     defer part.close();
-    var shape = part.shape.cloneShape();
+    final shape = part.shape.cloneShape();
     return EvaluationResult.fromShape(shape);
   }
 }

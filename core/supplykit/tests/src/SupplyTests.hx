@@ -65,9 +65,11 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   final catalog = example().unwrap();
   function price(product:String, index:Int, need:Float, perEuro:Float):DeliveredOffer {
     final entry = catalog.product(product);
-    if (entry == null) throw new Exception('No product $product');
-    final offer = entry.offer[index], quote = offer.price, supplier = catalog.supplier(offer.supplier);
-    if (quote == null || supplier == null) throw new Exception('No price $index for $product');
+    if (entry == null) throw Exception('No product $product');
+    final offer = entry.offer[index];
+    final quote = offer.price;
+    final supplier = catalog.supplier(offer.supplier);
+    if (quote == null || supplier == null) throw Exception('No price $index for $product');
     return DeliveredOffer.price(offer, supplier, quote, need, perEuro, 23, false);
   }
 
@@ -122,7 +124,7 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 @:test function supplyPlanChoosesOffersForTheDesign():Void {
   final today = DateTime.parseIso("2026-12-24").unwrap();
   function read(from:String, to:String):Result<SupplyPlan, String>
-    return SupplyPlan.read(example(from, to).unwrap(), new ExampleDesign(), today);
+    return SupplyPlan.read(example(from, to).unwrap(), ExampleDesign(), today);
   final plan = read("", "").unwrap();
 
   // The cheaper 2021 price loses to a current one but is used when nothing else is left.
@@ -163,7 +165,7 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 @:test function sheetsAreCountedWithTheirSize():Void {
   final today = DateTime.parseIso("2026-12-24").unwrap();
   function list(from:String, to:String):String
-    return SupplyPlan.read(example(from, to).unwrap(), new ExampleDesign(), today).unwrap().shoppingList();
+    return SupplyPlan.read(example(from, to).unwrap(), ExampleDesign(), today).unwrap().shoppingList();
 
   // 220 m² takes 74 boards of 3 m². They are shorter than the wall.
   final short = list("", "");
@@ -178,13 +180,13 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   Expect.that(!list("width = 1200mm\n      length = 2500mm", "pack = 3").contains("## Sheets to order"));
 
   Expect.that(SupplyPlan.read(example('cover = "wall_height_mm"', 'cover = "wall_height"').unwrap(),
-    new ExampleDesign(), today).isErr());
+    ExampleDesign(), today).isErr());
 }
 
 @:test function supplyPlanReportsWhatItDoesNotBuy():Void {
   final today = DateTime.parseIso("2026-12-24").unwrap();
   final plan = SupplyPlan.read(example('per = "window_tilt_and_turn_1200x1200"',
-    'per = "door_single_900x2100"').unwrap(), new ExampleDesign(), today).unwrap();
+    'per = "door_single_900x2100"').unwrap(), ExampleDesign(), today).unwrap();
   // Nothing buys either window, and the design has no such door.
   Expect.equal(plan.uncovered.join(", "), "4 × window_tilt_and_turn_1200x1200, 1 × window_fixed_600x600");
   Expect.equal(plan.unused.join(", "), "Room windows");
@@ -196,7 +198,7 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 @:test function shipmentsPayForWholeLoads():Void {
   final today = DateTime.parseIso("2026-12-24").unwrap();
   function read(from:String, to:String):ShipmentPlan
-    return ShipmentPlan.read(SupplyPlan.read(example(from, to).unwrap(), new ExampleDesign(),
+    return ShipmentPlan.read(SupplyPlan.read(example(from, to).unwrap(), ExampleDesign(),
       today).unwrap()).unwrap()[0];
   final orders = read("", "").orders;
 
@@ -238,63 +240,63 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 }
 
 @:test function quantityAccountingEnforcesSingleStatusAndBasis():Void {
-  final account = new QuantityAccount("R-test", "net-steel");
-  account.add(new AccountedItem("steel/wall", "Wall steel", new MeasuredQuantity(1500, "kg", QuantityBasis.Net),
+  final account = QuantityAccount("R-test", "net-steel");
+  account.add(AccountedItem("steel/wall", "Wall steel", MeasuredQuantity(1500, "kg", QuantityBasis.Net),
     SupplyStatus.Supplied("PT02"))).unwrap();
-  account.add(new AccountedItem("steel/loss", "Stock loss", new MeasuredQuantity(75, "kg", QuantityBasis.Net),
+  account.add(AccountedItem("steel/loss", "Stock loss", MeasuredQuantity(75, "kg", QuantityBasis.Net),
     SupplyStatus.Supplied("PT04"), true, "steel/wall")).unwrap();
-  account.add(new AccountedItem("fixings/rivets", "Rivets", new MeasuredQuantity(1000, "units", QuantityBasis.Net),
+  account.add(AccountedItem("fixings/rivets", "Rivets", MeasuredQuantity(1000, "units", QuantityBasis.Net),
     SupplyStatus.Included("PT05"))).unwrap();
-  account.add(new AccountedItem("cost/PT05", "Fixings lot", new MeasuredQuantity(1, "lot", QuantityBasis.Lot),
+  account.add(AccountedItem("cost/PT05", "Fixings lot", MeasuredQuantity(1, "lot", QuantityBasis.Lot),
     SupplyStatus.Supplied("PT05"))).unwrap();
-  account.add(new AccountedItem("cost/hired", "Hired crew", new MeasuredQuantity(1, "lot", QuantityBasis.Lot),
+  account.add(AccountedItem("cost/hired", "Hired crew", MeasuredQuantity(1, "lot", QuantityBasis.Lot),
     SupplyStatus.NotSupplied)).unwrap();
   Expect.that(account.verifyComplete().isOk());
   near(account.total("kg", QuantityBasis.Net), 1575);
   near(account.total("lot", QuantityBasis.Lot), 1);
 
   // Duplicate physical items are rejected.
-  Expect.that(account.add(new AccountedItem("steel/wall", "Wall steel again",
-    new MeasuredQuantity(10, "kg", QuantityBasis.Net), SupplyStatus.Supplied("PT02"))).isErr());
+  Expect.that(account.add(AccountedItem("steel/wall", "Wall steel again",
+    MeasuredQuantity(10, "kg", QuantityBasis.Net), SupplyStatus.Supplied("PT02"))).isErr());
   // Missing units, negative quantities and blank targets are rejected.
-  Expect.that(account.add(new AccountedItem("bad/unit", "No unit", new MeasuredQuantity(1, "", QuantityBasis.Net),
+  Expect.that(account.add(AccountedItem("bad/unit", "No unit", MeasuredQuantity(1, "", QuantityBasis.Net),
     SupplyStatus.Supplied("PT02"))).isErr());
-  Expect.that(account.add(new AccountedItem("bad/neg", "Negative", new MeasuredQuantity(-1, "kg", QuantityBasis.Net),
+  Expect.that(account.add(AccountedItem("bad/neg", "Negative", MeasuredQuantity(-1, "kg", QuantityBasis.Net),
     SupplyStatus.Supplied("PT02"))).isErr());
-  Expect.that(account.add(new AccountedItem("bad/line", "No line", new MeasuredQuantity(1, "kg", QuantityBasis.Net),
+  Expect.that(account.add(AccountedItem("bad/line", "No line", MeasuredQuantity(1, "kg", QuantityBasis.Net),
     SupplyStatus.Supplied(""))).isErr());
 }
 
 @:test function quantityAccountingRejectsLossAllowanceOnOrderedBasis():Void {
-  final doubled = new QuantityAccount("R-test", "bars");
-  doubled.add(new AccountedItem("steel/bars", "Ordered bars", new MeasuredQuantity(2800, "kg", QuantityBasis.Ordered),
+  final doubled = QuantityAccount("R-test", "bars");
+  doubled.add(AccountedItem("steel/bars", "Ordered bars", MeasuredQuantity(2800, "kg", QuantityBasis.Ordered),
     SupplyStatus.Supplied("shop-bars"))).unwrap();
-  doubled.add(new AccountedItem("steel/loss", "PT04 allowance", new MeasuredQuantity(130, "kg", QuantityBasis.Net),
+  doubled.add(AccountedItem("steel/loss", "PT04 allowance", MeasuredQuantity(130, "kg", QuantityBasis.Net),
     SupplyStatus.Supplied("PT04"), true, "steel/bars")).unwrap();
   Expect.that(doubled.verify().isErr());
 
   // Zeroing the loss allowance removes the conflict.
-  final clean = new QuantityAccount("R-test", "bars");
-  clean.add(new AccountedItem("steel/bars", "Ordered bars", new MeasuredQuantity(2800, "kg", QuantityBasis.Ordered),
+  final clean = QuantityAccount("R-test", "bars");
+  clean.add(AccountedItem("steel/bars", "Ordered bars", MeasuredQuantity(2800, "kg", QuantityBasis.Ordered),
     SupplyStatus.Supplied("shop-bars"))).unwrap();
-  clean.add(new AccountedItem("steel/member/1", "Stud 1", new MeasuredQuantity(9.4, "kg", QuantityBasis.Net),
+  clean.add(AccountedItem("steel/member/1", "Stud 1", MeasuredQuantity(9.4, "kg", QuantityBasis.Net),
     SupplyStatus.Included("shop-bars"))).unwrap();
-  clean.add(new AccountedItem("steel/loss", "PT04 allowance", new MeasuredQuantity(0, "kg", QuantityBasis.Net),
+  clean.add(AccountedItem("steel/loss", "PT04 allowance", MeasuredQuantity(0, "kg", QuantityBasis.Net),
     SupplyStatus.NotSupplied, true, "steel/bars")).unwrap();
   Expect.that(clean.verifyComplete().isOk());
   near(clean.total("kg", QuantityBasis.Ordered), 2800);
   near(clean.total("kg", QuantityBasis.Net), 0);
 
   // An Included item whose owner does not exist is rejected.
-  final orphan = new QuantityAccount("R-test", "orphan");
-  orphan.add(new AccountedItem("cabinet/1", "Base cabinet", new MeasuredQuantity(1, "unit", QuantityBasis.Net),
+  final orphan = QuantityAccount("R-test", "orphan");
+  orphan.add(AccountedItem("cabinet/1", "Base cabinet", MeasuredQuantity(1, "unit", QuantityBasis.Net),
     SupplyStatus.Included("PT99"))).unwrap();
   Expect.that(orphan.verify().isErr());
 }
 
 @:test function supplyPlanAccountingSurfacesUnresolvedItems():Void {
   final today = DateTime.parseIso("2026-12-24").unwrap();
-  final plan = SupplyPlan.read(example().unwrap(), new ExampleDesign(), today).unwrap();
+  final plan = SupplyPlan.read(example().unwrap(), ExampleDesign(), today).unwrap();
   final account = plan.accounting("R-ex", "default").unwrap();
   Expect.equal(account.unresolved().length, 1);
   Expect.equal(account.unresolved()[0].path, "uncovered/window_fixed_600x600");
@@ -303,47 +305,47 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 }
 
 @:test function quantityAccountingMergePreservesOwnersAndRejectsDuplicates():Void {
-  final a = new QuantityAccount("R-merge", "opt");
-  a.add(new AccountedItem("boards", "Boards", new MeasuredQuantity(30, "m²", QuantityBasis.Ordered),
+  final a = QuantityAccount("R-merge", "opt");
+  a.add(AccountedItem("boards", "Boards", MeasuredQuantity(30, "m²", QuantityBasis.Ordered),
     SupplyStatus.Supplied("LINE-B"))).unwrap();
-  a.add(new AccountedItem("room/r1", "Room 1", new MeasuredQuantity(26, "m²", QuantityBasis.Net),
+  a.add(AccountedItem("room/r1", "Room 1", MeasuredQuantity(26, "m²", QuantityBasis.Net),
     SupplyStatus.Included("boards"))).unwrap();
 
-  final b = new QuantityAccount("R-merge", "opt");
-  b.add(new AccountedItem("win/1", "Window 1", new MeasuredQuantity(1, "unit", QuantityBasis.Net),
+  final b = QuantityAccount("R-merge", "opt");
+  b.add(AccountedItem("win/1", "Window 1", MeasuredQuantity(1, "unit", QuantityBasis.Net),
     SupplyStatus.Supplied("LINE-W"))).unwrap();
 
-  final combined = new QuantityAccount("R-merge", "opt");
+  final combined = QuantityAccount("R-merge", "opt");
   combined.merge(a, "linings").unwrap();
   combined.merge(b, "openings").unwrap();
   Expect.that(combined.verifyComplete().isOk());
-  final roomEntry = combined.byPath("linings/room/r1") ?? throw new Exception("Missing linings/room/r1");
+  final roomEntry = combined.byPath("linings/room/r1") ?? throw Exception("Missing linings/room/r1");
   Expect.equal(roomEntry.status, SupplyStatus.Included("linings/boards"));
   Expect.that(combined.merge(b, "openings").isErr());
 }
 
 @:test function quantityAccountingMergeScopesLinePrefixesAndTargets():Void {
-  final sub = new QuantityAccount("R-sub", "opt");
-  sub.add(new AccountedItem("frame/steel", "Frame steel", new MeasuredQuantity(120, "kg", QuantityBasis.Net),
+  final sub = QuantityAccount("R-sub", "opt");
+  sub.add(AccountedItem("frame/steel", "Frame steel", MeasuredQuantity(120, "kg", QuantityBasis.Net),
     SupplyStatus.Supplied("STEEL"))).unwrap();
-  sub.add(new AccountedItem("frame/bolts", "Bolts", new MeasuredQuantity(40, "unit", QuantityBasis.Net),
+  sub.add(AccountedItem("frame/bolts", "Bolts", MeasuredQuantity(40, "unit", QuantityBasis.Net),
     SupplyStatus.Included("STEEL"))).unwrap();
-  sub.add(new AccountedItem("frame/loss", "Steel waste", new MeasuredQuantity(6, "kg", QuantityBasis.Net),
+  sub.add(AccountedItem("frame/loss", "Steel waste", MeasuredQuantity(6, "kg", QuantityBasis.Net),
     SupplyStatus.Supplied("LOSS"), true, "frame")).unwrap();
 
-  final root = new QuantityAccount("R-root", "opt");
+  final root = QuantityAccount("R-root", "opt");
   root.merge(sub, "unit/a", "a:").unwrap();
   root.merge(sub, "unit/b", "b:").unwrap();
   Expect.that(root.verifyComplete().isOk());
-  Expect.equal((root.byPath("unit/a/frame/steel") ?? throw new Exception("Missing a")).status,
+  Expect.equal((root.byPath("unit/a/frame/steel") ?? throw Exception("Missing a")).status,
     SupplyStatus.Supplied("a:STEEL"));
-  Expect.equal((root.byPath("unit/b/frame/bolts") ?? throw new Exception("Missing b")).status,
+  Expect.equal((root.byPath("unit/b/frame/bolts") ?? throw Exception("Missing b")).status,
     SupplyStatus.Included("b:STEEL"));
   near(root.total("kg", QuantityBasis.Net), 252.0);
 }
 
 @:test function supplyBudgetEngineHandlesNonAecWorkshopMaterialsWasteLabourAndSundries():Void {
-  final builder = new SupplyBudgetBuilder("R-bench-1", "workshop");
+  final builder = SupplyBudgetBuilder("R-bench-1", "workshop");
   builder.addOrderedLine("frame", "alu-extrusion", "4040 aluminium extrusion", "m", 12.0, 13.2, 18.5, 12.0, 23.0,
     "ALU-4040", "frame/ordered/alu", "frame/net/alu", "frame/labour/alu", 1.5, "frame/sundries/alu").unwrap();
   builder.addDirectLine("electronics", "stepper-kit", "NEMA23 stepper + driver", "unit", 4.0, QuantityBasis.Net,
@@ -369,7 +371,7 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   Expect.that(budget.summary("Workshop CNC Router").contains("Structural frame"));
 
   // Stacking an extra percentage loss allowance on top of an Ordered line fails build verification.
-  final bad = new SupplyBudgetBuilder("R-bench-bad", "workshop");
+  final bad = SupplyBudgetBuilder("R-bench-bad", "workshop");
   bad.addOrderedLine("frame", "alu", "Extrusion", "m", 10.0, 11.0, 10.0, 5.0, 23.0, "ALU", "frame/ordered",
     "frame/net", "frame/labour").unwrap();
   bad.addLossAllowance("frame/extra-loss", "Extra waste", 0.5, "m", "LOSS", "frame/ordered").unwrap();
@@ -379,25 +381,25 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 @:test function supplyBudgetOrdersSheetsAndComparesAllowances():Void {
   final today = DateTime.parseIso("2026-12-24").unwrap();
   final catalog = example().unwrap();
-  final boardProd = catalog.product("board") ?? throw new Exception("Missing board product");
+  final boardProd = catalog.product("board") ?? throw Exception("Missing board product");
   final match = SupplyBudget.bestCatalogOffer(catalog, boardProd, 0, today, true).unwrap()
-    ?? throw new Exception("Expected catalog sheet offer");
+    ?? throw Exception("Expected catalog sheet offer");
   final quote = SupplyBudget.orderCatalogSheets(match, 20.0, 10.0);
   Expect.that(quote.orderedSheets > 0);
   Expect.that(quote.orderedAreaM2 >= 22.0);
   Expect.that(quote.materialsIncVat > quote.materialsExVat);
 
-  final spec = new SheetOrderSpec("ply-18", "Birch plywood 18 mm", "1220x2440 sheet", "Local mill", 1220, 2440, 1,
+  final spec = SheetOrderSpec("ply-18", "Birch plywood 18 mm", "1220x2440 sheet", "Local mill", 1220, 2440, 1,
     42.0, 23.0, 15.0, 1);
   Expect.that(spec.valid());
   final explicit = SupplyBudget.orderSheets(spec, 8.0, 10.0);
   Expect.equal(explicit.orderedSheets, 3);
   near(explicit.materialsExVat, 141.0);
 
-  final plan = SupplyPlan.read(catalog, new ExampleDesign(), today).unwrap();
+  final plan = SupplyPlan.read(catalog, ExampleDesign(), today).unwrap();
   final targets:Map<String, AllowanceTarget> = [
-    "PT32" => new AllowanceTarget(200.0, "m²", 40.0, 8000.0),
-    "PT22" => new AllowanceTarget(5.0, "unit", 350.0, 1750.0)
+    "PT32" => AllowanceTarget(200.0, "m²", 40.0, 8000.0),
+    "PT22" => AllowanceTarget(5.0, "unit", 350.0, 1750.0)
   ];
   final compared = SupplyBudget.compareAllowances(plan, id -> targets.get(id)).unwrap();
   Expect.equal(compared.length, 2);
@@ -414,7 +416,8 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   Expect.equal(reparsed.root, "SupplyCatalog");
   Expect.equal(derived.kinds().join(","), reparsed.kinds().join(","));
   for (kind in derived.kinds()) {
-    final a = derived.rule(kind), b = reparsed.rule(kind);
+    final a = derived.rule(kind);
+    final b = reparsed.rule(kind);
     Expect.that(a != null && b != null, kind);
     if (a == null || b == null) continue;
     Expect.equal(a.labels, b.labels);

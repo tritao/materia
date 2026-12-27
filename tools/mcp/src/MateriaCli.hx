@@ -19,13 +19,13 @@ import materia.extensions.MateriaExtensions;
  */
 class MateriaCli {
   static final defaultHandlers:Array<CliDocumentHandler> = [
-    new PartCliHandler(),
-    new BlueprintAssemblyCliHandler(),
-    new LegacyAssemblyCliHandler(),
-    new DrawingCliHandler(),
-    new SceneCliHandler(),
-    new SiteCliHandler(),
-    new BuildingCliHandler()
+    PartCliHandler(),
+    BlueprintAssemblyCliHandler(),
+    LegacyAssemblyCliHandler(),
+    DrawingCliHandler(),
+    SceneCliHandler(),
+    SiteCliHandler(),
+    BuildingCliHandler()
   ];
   @:processWide("registered custom CLI document handlers, configured at startup or in tests")
   static final customHandlers:Array<CliDocumentHandler> = [];
@@ -33,7 +33,7 @@ class MateriaCli {
   /** Register built-in CLI document handlers as a `MateriaExtension` capability on `catalog` (idempotent). */
   public static function installBuiltinHandlers(?catalog:ExtensionCatalog):ExtensionCatalog {
     final target = catalog ?? MateriaExtensions.builtin();
-    target.register(new BuiltinCliExtension(defaultHandlers));
+    target.register(BuiltinCliExtension(defaultHandlers));
     return target;
   }
 
@@ -131,9 +131,9 @@ class MateriaCli {
     if (handler == null) {
       return Err('Unsupported file type for $verb: "$path" (expected .part.hxon, .assembly.hxon, .drawing.hxon, .site.hxon, or .hxon)');
     }
-    final session = new McpSession(catalog:);
+    final session = McpSession(catalog:);
     defer session.dispose();
-    return invoke(handler, new CliDocumentArgs(path, parsed.flags, parsed.params), session);
+    return invoke(handler, CliDocumentArgs(path, parsed.flags, parsed.params), session);
   }
 
   static function parseFlags(args:Array<String>):{
@@ -142,7 +142,7 @@ class MateriaCli {
     params:Array<String>
   } {
     final positional:Array<String> = [];
-    final flags = new Map<String, String>();
+    final flags = Map<String, String>();
     final params:Array<String> = [];
     var i = 0;
     while (i < args.length) {
@@ -176,13 +176,10 @@ class MateriaCli {
 }
 
 private class BuiltinCliExtension implements MateriaExtension {
-  final defaultHandlers:Array<CliDocumentHandler>;
 
-  public function new(defaultHandlers:Array<CliDocumentHandler>) {
-    this.defaultHandlers = defaultHandlers;
-  }
+  public function new(final defaultHandlers:Array<CliDocumentHandler>) {}
 
   public function id():String return "materia.cli.builtin";
 
-  public function capabilities():Array<ExtensionCapability> return [new CliHandlerCapability(defaultHandlers)];
+  public function capabilities():Array<ExtensionCapability> return [CliHandlerCapability(defaultHandlers)];
 }

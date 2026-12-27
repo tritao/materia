@@ -4,16 +4,13 @@ import NativeKitScene;
 
 /** The single scene transaction committed by one simulation step. */
 class SceneChanges implements std.Disposable {
-  final value:nkscene_change_set;
   var disposed:Bool = false;
 
-  @:allow(nativekit.sim.StepResult) private function new(value:nkscene_change_set) {
-    this.value = value;
-  }
+  @:allow(nativekit.sim.StepResult) private function new(final value:nkscene_change_set) {}
 
   public function revision():Int64 {
     ensureLive();
-    var result = NativeKitScene.nkscene_change_set_get_revision(value);
+    final result = NativeKitScene.nkscene_change_set_get_revision(value);
     if (result.status != NativeKitSceneConstants.NKS_OK)
       throw 'sceneChanges.revision failed with NativeKit scene status ${result.status}';
     return result.out_revision;

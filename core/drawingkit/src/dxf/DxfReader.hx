@@ -50,21 +50,22 @@ class DxfReader {
     return fallback;
   }
   static function number(e:Entity, code:Int, ?fallback:Float):Float {
-    var raw = value(e, code, fallback == null ? null : '$fallback');
+    final raw = value(e, code, fallback == null ? null : '$fallback');
     return numeric(raw, e.line);
   }
   static function isDigits(text:String):Bool {
     final bytes = text.utf8Bytes();
     if (bytes.length == 0) return false;
     for (i in 0...bytes.length) {
-      var c = bytes.get(i);
+      final c = bytes.get(i);
       if (c < 48 || c > 57) return false;
     }
     return true;
   }
   static function isDxfNumber(text:String):Bool {
     final bytes = text.utf8Bytes();
-    var i = 0, len = bytes.length;
+    var i = 0;
+    final len = bytes.length;
     if (len == 0) return false;
     var c = bytes.get(i);
     if (c == 43 || c == 45) i++;
@@ -109,21 +110,21 @@ class DxfReader {
     return i == len;
   }
   static function numeric(raw:String, line:Int):Float {
-    var trimmed = raw.trim();
-    var n = Float.parse(trimmed).unwrapOr(Float.NaN);
+    final trimmed = raw.trim();
+    final n = Float.parse(trimmed).unwrapOr(Float.NaN);
     if (!isDxfNumber(trimmed) || !Math.isFinite(n)) throw 'DXF invalid number at line $line';
     return n;
   }
   static function integer(e:Entity, code:Int, fallback:Int):Int {
-    var n = number(e, code, fallback);
+    final n = number(e, code, fallback);
     if (n != Math.floor(n) || Math.abs(n) > 2147483647) throw 'DXF invalid integer at line ${e.line}';
     return n.toInt();
   }
   static function point(e:Entity, base:Int):Vec2 {
     if (Math.abs(number(e, base + 20, 0)) > 1e-9) throw 'DXF nonplanar coordinate at line ${e.line}';
-    return new Vec2(number(e, base, 0), number(e, base + 10, 0));
+    return Vec2(number(e, base, 0), number(e, base + 10, 0));
   }
-  static function apply(t:Transform, p:Vec2):Vec2 return new Vec2(t.a * p.x + t.b * p.y + t.x,
+  static function apply(t:Transform, p:Vec2):Vec2 return Vec2(t.a * p.x + t.b * p.y + t.x,
     t.c * p.x + t.d * p.y + t.y);
   static function compose(t:Transform, s:Transform):Transform return {
     a: t.a * s.a + t.b * s.c,
@@ -144,28 +145,31 @@ class DxfReader {
   static function emit(out:DxfDocument, t:Transform, segment:Segment, layer:String, source:String):Void {
     function push(s:Segment):Void {
       if (out.curves.length >= 1000000) throw "DXF expanded curve limit exceeded";
-      out.curves.push(new DxfCurve(layer, s, source));
+      out.curves.push(DxfCurve(layer, s, source));
     }
     if (segment.isLine()) {
       push(Segment.line(apply(t, segment.start), apply(t, segment.end)));
       return;
     }
-    var u = t.a * t.a + t.c * t.c, v = t.b * t.b + t.d * t.d, dot = t.a * t.b + t.c * t.d;
+    final u = t.a * t.a + t.c * t.c;
+    final v = t.b * t.b + t.d * t.d;
+    final dot = t.a * t.b + t.c * t.d;
     if (Math.abs(u - v) <= 1e-12 * Math.max(u, v) && Math.abs(dot) <= 1e-12 * Math.max(u, v)) {
-      var center = apply(t, segment.arcCenter()), start = apply(t, segment.start);
+      final center = apply(t, segment.arcCenter());
+      final start = apply(t, segment.start);
       push(Segment.arc(center,
         segment.radius * Math.sqrt(u),
         Math.atan2(start.y - center.y, start.x - center.x),
         segment.sweep * (t.a * t.d - t.b * t.c < 0 ? -1 : 1)));
     } else {
       // ||C''|| <= radius * ||A||F; linear interpolation error <= bound * dt²/8.
-      var bound = segment.radius * Math.sqrt(u + v);
+      final bound = segment.radius * Math.sqrt(u + v);
       var count = Math.ceil(Math.abs(segment.sweep) * Math.sqrt(bound / (8 * out.tolerance)));
       count = Math.max(2, count).toInt();
       if (count > 1000000) throw "DXF ellipse subdivision limit exceeded";
       var previous = apply(t, segment.start);
       for (i in 1...count + 1) {
-        var next = apply(t, segment.point(i / count));
+        final next = apply(t, segment.point(i / count));
         push(Segment.line(previous, next));
         previous = next;
       }
@@ -173,18 +177,18 @@ class DxfReader {
   }
   static function bulge(a:Vec2, b:Vec2, value:Float):Segment {
     if (Math.abs(value) < 1e-14) return Segment.line(a, b);
-    var chord = a.distanceTo(b);
+    final chord = a.distanceTo(b);
     if (chord <= 1e-9) throw "DXF bulge has coincident vertices";
-    var offset = (1 - value * value) / (4 * value);
-    var center = new Vec2((a.x + b.x) / 2 - (b.y - a.y) * offset, (a.y + b.y) / 2 + (b.x - a.x) * offset);
+    final offset = (1 - value * value) / (4 * value);
+    final center = Vec2((a.x + b.x) / 2 - (b.y - a.y) * offset, (a.y + b.y) / 2 + (b.x - a.x) * offset);
     return Segment.arc(center,
       chord * (1 + value * value) / (4 * Math.abs(value)),
       Math.atan2(a.y - center.y, a.x - center.x),
       4 * Math.atan(value));
   }
   static function polyline(out:DxfDocument, e:Entity, t:Transform, layer:String):Void {
-    var vertices:Array<{p:Vec2, bulge:Float}> = [];
-    var flags = integer(e, 70, 0);
+    final vertices:Array<{p:Vec2, bulge:Float}> = [];
+    final flags = integer(e, 70, 0);
     if ((flags & ~129) != 0) throw 'DXF unsupported fitted/3D/polyface polyline at line ${e.line}';
     if (e.kind == "LWPOLYLINE") {
       if (Math.abs(number(e, 38, 0)) > 1e-9) throw "DXF nonzero polyline elevation";
@@ -211,9 +215,10 @@ class DxfReader {
       }
     }
     if (vertices.length < 2) throw "DXF polyline needs two vertices";
-    var closed = (flags & 1) != 0;
+    final closed = (flags & 1) != 0;
     for (i in 0...(closed ? vertices.length : vertices.length - 1)) {
-      var a = vertices[i], b = vertices[(i + 1) % vertices.length];
+      final a = vertices[i];
+      final b = vertices[(i + 1) % vertices.length];
       emit(out, t, bulge(a.p, b.p, a.bulge), layer, e.kind + ":" + e.line);
     }
   }
@@ -226,49 +231,51 @@ class DxfReader {
     for (e in entities) {
       var layer = value(e, 8, "0");
       if (layer == "0") layer = inherited;
-      var id = e.kind + ":" + e.line;
+      final id = e.kind + ":" + e.line;
       switch (e.kind) {
         case "LINE":
           emit(out, t, Segment.line(point(e, 10), point(e, 11)), layer, id);
         case "ARC", "CIRCLE":
-          var center = point(e,
-            10),
-            radius = number(e, 40),
-            start = e.kind == "CIRCLE" ? 0 : number(e, 50) * Math.PI / 180;
+          final center = point(e,
+            10);
+          final radius = number(e, 40);
+          final start = e.kind == "CIRCLE" ? 0 : number(e, 50) * Math.PI / 180;
           var sweep = e.kind == "CIRCLE" ? TAU : (number(e, 51) * Math.PI / 180 - start) % TAU;
           if (sweep <= 0) sweep += TAU;
           emit(out, compose(t, extrusion(e)), Segment.arc(center, radius, start, sweep), layer, id);
         case "LWPOLYLINE", "POLYLINE":
           polyline(out, e, compose(t, extrusion(e)), layer);
         case "INSERT":
-          var name = value(e, 2), block = blocks.get(name);
+          final name = value(e, 2);
+          final block = blocks.get(name);
           if (block == null || stack.contains(name)
             || stack.length >= 32) {
             throw 'DXF unresolved or recursive block "$name" at ${e.line}';
           }
-          var origin = point(e, 10),
-            angle = number(e, 50, 0) * Math.PI / 180,
-            sx = number(e, 41, 1),
-            sy = number(e,
-              42,
-              1);
+          final origin = point(e, 10);
+          final angle = number(e, 50, 0) * Math.PI / 180;
+          final sx = number(e, 41, 1);
+          final sy = number(e,
+            42,
+            1);
           if (sx == 0 || sy == 0) throw "DXF singular INSERT scale";
-          var columns = integer(e, 70, 1), rows = integer(e, 71, 1);
+          final columns = integer(e, 70, 1);
+          final rows = integer(e, 71, 1);
           if (columns < 1 || rows < 1 || columns * rows > 100000) throw "DXF INSERT array limit exceeded";
-          var c = Math.cos(angle),
-            s = Math.sin(angle),
-            base:Transform = {
-              a: c * sx,
-              b: -s * sy,
-              c: s * sx,
-              d: c * sy,
-              x: origin.x,
-              y: origin.y
-            };
+          final c = Math.cos(angle);
+          final s = Math.sin(angle);
+          final base:Transform = {
+            a: c * sx,
+            b: -s * sy,
+            c: s * sx,
+            d: c * sy,
+            x: origin.x,
+            y: origin.y
+          };
           for (row in 0...rows) {
             for (column in 0...columns) {
               // Array spacing is rotated with the insert, independent of its scale.
-              var item:Transform = {
+              final item:Transform = {
                 a: base.a,
                 b: base.b,
                 c: base.c,
@@ -282,10 +289,10 @@ class DxfReader {
             }
           }
         case "SPLINE":
-          var points:Array<Vec2> = [],
-            knots:Array<Float> = [],
-            weights:Array<Float> = [],
-            current:Null<Entity> = null;
+          final points:Array<Vec2> = [];
+          final knots:Array<Float> = [];
+          var weights:Array<Float> = [];
+          var current:Null<Entity> = null;
           for (p in e.fields) {
             if (p.code == 40) knots.push(numeric(p.value, p.line));
             if (p.code == 41) weights.push(numeric(p.value, p.line));
@@ -306,7 +313,7 @@ class DxfReader {
             throw "DXF spline control count mismatch";
           }
           if (weights.length == 0) weights = [for (_ in points) 1.0];
-          var norm = Math.sqrt(t.a * t.a + t.b * t.b + t.c * t.c + t.d * t.d);
+          final norm = Math.sqrt(t.a * t.a + t.b * t.b + t.c * t.c + t.d * t.d);
           for (segment in DxfSpline.sample(points, weights, knots, integer(e, 71, 3), out.tolerance / norm)) {
             emit(out,
               t,
@@ -315,9 +322,10 @@ class DxfReader {
               id);
           }
         case "TEXT":
-          var height = number(e, 40), angle = number(e, 50, 0) * Math.PI / 180;
-          var textFrame = compose(t, extrusion(e));
-          out.labels.push(new DxfLabel(layer:,
+          final height = number(e, 40);
+          final angle = number(e, 50, 0) * Math.PI / 180;
+          final textFrame = compose(t, extrusion(e));
+          out.labels.push(DxfLabel(layer:,
             position: apply(textFrame, point(e, 10)),
             height: height * Math.sqrt(textFrame.a * textFrame.a + textFrame.c * textFrame.c),
             text: value(e, 1, ""),
@@ -332,41 +340,43 @@ class DxfReader {
   }
   public static function tryRead(source:String, ?options:DxfReadOptions):Result<DxfDocument, DxfError> {
     if (source == null || source.byteLength() > 64000000) return Err(InvalidDocument("DXF input exceeds 64 MB"));
-    var lines = source.split("\n"), pairs:Array<Pair> = [];
+    final lines = source.split("\n");
+    final pairs:Array<Pair> = [];
     while (lines.length > 0 && lines[lines.length - 1].trim() == "") lines.pop();
     if (lines.length % 2 != 0) return Err(InvalidDocument("DXF must contain code/value pairs"));
     for (i in 0...(lines.length / 2).toInt()) {
-      var codeText = lines[i * 2].trim(), code = (switch Int.parse(codeText.trim()) {
+      final codeText = lines[i * 2].trim();
+      final code = (switch Int.parse(codeText.trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
       if (code == null || !isDigits(codeText)) return Err(InvalidDocument('Invalid DXF group at line ${i*2+1}'));
-      pairs.push(new Pair(code:, value: lines[i * 2 + 1].trim(), line: i * 2 + 1));
+      pairs.push(Pair(code:, value: lines[i * 2 + 1].trim(), line: i * 2 + 1));
     }
     var cursor = 0;
     function record():Entity {
-      var head = pairs[cursor++];
+      final head = pairs[cursor++];
       if (head.code != 0) throw 'DXF entity expected at line ${head.line}';
-      var fields:Array<Pair> = [];
+      final fields:Array<Pair> = [];
       while (cursor < pairs.length && pairs[cursor].code != 0) fields.push(pairs[cursor++]);
       return {kind: head.value, fields: fields, vertices: [], line: head.line};
     }
-    var entities:Array<Entity> = [],
-      blocks:Map<String, Block> = new Map(),
-      section = "",
-      blockName:Null<String> = null,
-      blockBase = new Vec2(0,
-        0),
-      blockEntities:Array<Entity> = [],
-      units = 0,
-      eof = false;
+    final entities:Array<Entity> = [];
+    final blocks:Map<String, Block> = Map();
+    var section = "";
+    var blockName:Null<String> = null;
+    var blockBase = Vec2(0,
+      0);
+    var blockEntities:Array<Entity> = [];
+    var units = 0;
+    var eof = false;
     try {
       while (cursor < pairs.length) {
         if (pairs[cursor].code == 9 && section == "HEADER") {
-          var variable = pairs[cursor++].value;
+          final variable = pairs[cursor++].value;
           if (variable == "$INSUNITS" && cursor < pairs.length) {
-            var raw = pairs[cursor++];
-            var n = (switch Int.parse(raw.value.trim()) {
+            final raw = pairs[cursor++];
+            final n = (switch Int.parse(raw.value.trim()) {
               case Ok(v): v;
               case Err(_): null;
             });
@@ -381,7 +391,7 @@ class DxfReader {
           cursor++;
           continue;
         }
-        var e = record();
+        final e = record();
         switch (e.kind) {
           case "SECTION":
             section = value(e, 2);
@@ -389,7 +399,8 @@ class DxfReader {
               for (i in 0...e.fields.length - 1) {
                 if (e.fields[i].code == 9
                   && e.fields[i].value == "$INSUNITS") {
-                  var raw = e.fields[i + 1], n = (switch Int.parse(raw.value.trim()) {
+                  final raw = e.fields[i + 1];
+                  final n = (switch Int.parse(raw.value.trim()) {
                     case Ok(v): v;
                     case Err(_): null;
                   });
@@ -426,7 +437,7 @@ class DxfReader {
         }
       }
       if (!eof || blockName != null) return Err(InvalidDocument("Incomplete DXF document"));
-      var scales:Map<Int, Float> = [
+      final scales:Map<Int, Float> = [
         1 => 25.4,
         2 => 304.8,
         3 => 1609344.0,
@@ -444,19 +455,19 @@ class DxfReader {
         15 => 10000.0,
         16 => 100000.0
       ];
-      var unitOverride = options?.millimetresPerUnit;
+      final unitOverride = options?.millimetresPerUnit;
       if (unitOverride == null && units != 0 && !scales.exists(units)) return Err(UnsupportedUnits(units));
       var scale:Float = 1.0;
       if (unitOverride != null) scale = unitOverride;
       else if (units != 0) {
-        var unitScale = scales.get(units);
+        final unitScale = scales.get(units);
         if (unitScale == null) return Err(UnsupportedUnits(units));
         scale = unitScale;
       }
-      var tolerance:Float = options == null || options.tolerance == null ? 0.01 : options.tolerance;
+      final tolerance:Float = options == null || options.tolerance == null ? 0.01 : options.tolerance;
       if (!Math.isFinite(scale) || scale <= 0 || !Math.isFinite(tolerance) || tolerance <= 0)
         return Err(InvalidDocument("Invalid DXF unit scale or tolerance"));
-      var out:DxfDocument = {
+      final out:DxfDocument = {
         curves: [],
         labels: [],
         warnings: [],
@@ -494,12 +505,12 @@ class DxfReader {
       case _:
         Process(name);
     };
-    var entities:Array<DrawingEntity> = [for (curve in document.curves) Curve(layer(curve.layer), curve.segment)];
+    final entities:Array<DrawingEntity> = [for (curve in document.curves) Curve(layer(curve.layer), curve.segment)];
     for (label in document.labels) {
       if (Math.abs(label.angle) > 1e-10) return Err(UnsupportedContent("Drawing2D cannot represent rotated DXF text"));
       entities.push(Label(layer(label.layer), label.position, label.height, label.text));
     }
-    return Ok(new Drawing2D(entities));
+    return Ok(Drawing2D(entities));
   }
   public static function drawing(document:DxfDocument):Drawing2D return switch tryDrawing(document) {
     case Ok(drawing): drawing;

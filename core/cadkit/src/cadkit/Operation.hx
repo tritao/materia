@@ -7,7 +7,6 @@ import cadkit.threads.Threads;
 /** Owning result and topology history for one modeling operation. */
 class Operation implements std.Disposable {
   private var threadSources:Array<{attribute:ThreadedFace, face:Shape}>;
-  private var native:CadKit.OwnedOperationHandle;
   private var resultKey:Null<String>;
   private var resultGap:String;
 
@@ -15,11 +14,10 @@ class Operation implements std.Disposable {
    * `key` is the construction key of the result (see `ShapeKey`), null when an input has none; `name` says what the operation
    * is, for coverage reports of unkeyed results.
    */
-  public function new(native:CadKit.OwnedOperationHandle,
+  public function new(private var native:CadKit.OwnedOperationHandle,
       inputs:Array<Shape> = null,
       key:Null<String> = null,
       name:Null<String> = null) {
-    this.native = native;
     resultKey = key;
     resultGap = key != null ? "" : inputs == null ? (name ?? "operation") : ShapeKey.gapOf(name ?? "operation", inputs);
     threadSources = [];
@@ -41,24 +39,24 @@ class Operation implements std.Disposable {
   }
 
   public function resultShape():Shape {
-    var result = Shape.fromOwnedHandle(CadKit.operationResultShapeChecked(native.borrow()));
+    final result = Shape.fromOwnedHandle(CadKit.operationResultShapeChecked(native.borrow()));
     try {
-      var attributes:Array<ThreadedFace> = [];
+      final attributes:Array<ThreadedFace> = [];
       for (source in threadSources) {
-        var named = Threads.namedIndices(result, source.attribute.faceName);
+        final named = Threads.namedIndices(result, source.attribute.faceName);
         if (named.length == 1) {
           attributes.push(source.attribute.renamed(result.elementName(CadKit.ShapeKind.Face, named[0])));
           continue;
         }
-        var targets:Array<Int> = [];
+        final targets:Array<Int> = [];
         for (index in 0...historyCount(CadKit.HistoryRelation.Modified)) {
-          var original = historySourceAt(CadKit.HistoryRelation.Modified, index);
+          final original = historySourceAt(CadKit.HistoryRelation.Modified, index);
           defer original.close();
           if (!original.sameAs(source.face)) continue;
-          var target = historyTargetAt(CadKit.HistoryRelation.Modified, index);
+          final target = historyTargetAt(CadKit.HistoryRelation.Modified, index);
           defer target.close();
           for (faceIndex in 0...result.subshapeCount(CadKit.ShapeKind.Face)) {
-            var face = result.subshape(CadKit.ShapeKind.Face, faceIndex);
+            final face = result.subshape(CadKit.ShapeKind.Face, faceIndex);
             defer face.close();
             if (face.sameAs(target) && !targets.contains(faceIndex)) targets.push(faceIndex);
           }
@@ -72,7 +70,7 @@ class Operation implements std.Disposable {
         }
         var deleted = false;
         for (index in 0...historyCount(CadKit.HistoryRelation.Deleted)) {
-          var original = historySourceAt(CadKit.HistoryRelation.Deleted, index);
+          final original = historySourceAt(CadKit.HistoryRelation.Deleted, index);
           defer original.close();
           if (original.sameAs(source.face)) deleted = true;
         }
@@ -96,7 +94,7 @@ class Operation implements std.Disposable {
   }
 
   public function history():OperationHistory {
-    return new OperationHistory(this);
+    return OperationHistory(this);
   }
 
   public function historyCount(relation:CadKit.HistoryRelation):Int {

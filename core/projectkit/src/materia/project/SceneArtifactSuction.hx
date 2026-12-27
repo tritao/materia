@@ -19,7 +19,7 @@ class SuctionModels {
 
   public static function ideal(sealedVacuumKpa:Float, graspThresholdKpa:Float = 40,
       pickupPressDepthMetres:Float = 0.003):SceneArtifactSuction {
-    var model = {
+    final model = {
       sealedVacuumKpa: sealedVacuumKpa,
       graspThresholdKpa: graspThresholdKpa,
       pickupPressDepthMetres: pickupPressDepthMetres
@@ -29,7 +29,7 @@ class SuctionModels {
   }
 
   public static function validate(model:Null<SceneArtifactSuction>):Void {
-    var gap = model?.holdGapMetres;
+    final gap = model?.holdGapMetres;
     if (gap != null && (!Math.isFinite(gap) || gap < 0)) throw "Suction hold gap must be finite and not negative";
     if (model == null || !Math.isFinite(model.sealedVacuumKpa) || !Math.isFinite(model.graspThresholdKpa)
       || !Math.isFinite(model.pickupPressDepthMetres) || model.pickupPressDepthMetres < 0

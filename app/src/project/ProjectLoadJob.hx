@@ -24,7 +24,7 @@ class WakingLoadControl extends ProjectLoadControl {
 
   public function new(?events:EventPump) {
     super();
-    wakeEvents = new Guarded(events);
+    wakeEvents = Guarded(events);
   }
 
   /**
@@ -53,7 +53,7 @@ class WakingLoadControl extends ProjectLoadControl {
 class ProjectLoadJob {
   public final control:WakingLoadControl;
   public final startedAt:Float;
-  final state = new Guarded(new ProjectLoadJobState());
+  final state = Guarded(ProjectLoadJobState());
 
   #if wasm
   var programReader:Null<(String) -> std.bytes.Bytes>;
@@ -63,7 +63,7 @@ class ProjectLoadJob {
   #end
 
   public function new(projectPath:String, ?variantId:String, ?loadControl:WakingLoadControl) {
-    control = loadControl ?? new WakingLoadControl();
+    control = loadControl ?? WakingLoadControl();
     startedAt = std.time.Clock.unixTime();
     var self = this;
     #if wasm
@@ -82,7 +82,7 @@ class ProjectLoadJob {
       var bytes = FileAccess.read(projectPath);
       artifactBytes = bytes;
       programReader = ProjectSourceLoader.programReader(projectPath);
-      var cachedScene = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).tryLoadCached(bytes,
+      var cachedScene = ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).tryLoadCached(bytes,
         control);
       if (cachedScene != null) {
         state.withVoid(s -> {
@@ -165,7 +165,7 @@ class ProjectLoadJob {
       control.throwIfCancelled();
       var bytes = artifactBytes;
       if (bytes == null) throw "Missing artifact input";
-      loaded = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).load(bytes,
+      loaded = ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).load(bytes,
         control,
         response.data,
         true);

@@ -17,7 +17,7 @@ class BlueprintHash {
     return Sha256.digest(Bytes.ofString(canonical(blueprint))).toHex();
 
   public static function canonical(blueprint:Blueprint):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("blueprint:v1|id=");
     appendText(out, blueprint.componentId);
     out.append("|ver=");
@@ -145,7 +145,7 @@ class BlueprintHash {
   }
 
   static function encodeFacet(facet:BlueprintFacet):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("{k=");
     appendText(out, facet.kind);
     out.append(",f=");

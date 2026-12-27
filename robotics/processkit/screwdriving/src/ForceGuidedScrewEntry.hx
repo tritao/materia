@@ -20,27 +20,13 @@ import std.Int64;
  * controller is made at `start`, when the measured approach pose fixes how deep the CAD entry plane lies.
  */
 class ForceGuidedScrewEntry implements ScrewEntrySearch {
-  public final servo:ServoSession;
-  public final limits:ScrewEntryLimits;
-  final admittance:CartesianAdmittance;
   /** The CAD entry pose in the robot root: x and y span the hole plane, z advances into the hole. */
   public final entry:Transform3;
-  public final depthTolerance:Float;
   public private(set) var controller:Null<ScrewEntryController> = null;
   /** The tool's compliant feed: its robot joint and its axis at the TCP; the measured tip includes its travel. */
   public final feed:Null<{joint:Int, axisAtTcp:Vec3}>;
-  public final sensorId:String;
-  public final sensorFrame:String;
-  public final tcpFromSensor:Transform3;
-  public final maximumAgeNs:Int64;
-  public final maximumForceN:Float;
-  public final maximumTorqueNm:Float;
-  public final maximumTravelMeters:Float;
-  public final maximumTravelRadians:Float;
-  public final maximumRunSeconds:Float;
   /** Lateral reach of the registered region around the approach axis. */
   public final regionHalfU:Float;
-  public final regionHalfV:Float;
   public private(set) var complete:Bool = false;
   public private(set) var failure:Null<String> = null;
   /** Peak measured force during this search, excluding later fastening loads. */
@@ -48,7 +34,6 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
   public private(set) var lastMeasurement:Null<ForceTorqueMeasurement> = null;
   /** The measured TCP at rest after a seated entry. */
   public private(set) var measuredEntry:Null<Transform3> = null;
-  final mappings:Null<ClockMappings>;
   var contactEntry:Null<Transform3> = null;
   var handoffEntry:Null<Transform3> = null;
   var active = false;
@@ -73,23 +58,23 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
     return linkFromTcp.inverse().compose(linkFromSensor);
   }
 
-  public function new(servo:ServoSession,
-      limits:ScrewEntryLimits,
-      admittance:CartesianAdmittance,
+  public function new(public final servo:ServoSession,
+      public final limits:ScrewEntryLimits,
+      final admittance:CartesianAdmittance,
       entry:Transform3,
-      depthTolerance:Float,
-      sensorId:String,
-      sensorFrame:String,
-      tcpFromSensor:Transform3,
-      maximumAgeNs:Int64,
-      maximumForceN:Float,
-      maximumTorqueNm:Float,
-      maximumTravelMeters:Float,
-      maximumTravelRadians:Float,
-      maximumRunSeconds:Float,
+      public final depthTolerance:Float,
+      public final sensorId:String,
+      public final sensorFrame:String,
+      public final tcpFromSensor:Transform3,
+      public final maximumAgeNs:Int64,
+      public final maximumForceN:Float,
+      public final maximumTorqueNm:Float,
+      public final maximumTravelMeters:Float,
+      public final maximumTravelRadians:Float,
+      public final maximumRunSeconds:Float,
       regionHalfU:Float,
-      regionHalfV:Float,
-      mappings:Null<ClockMappings>,
+      public final regionHalfV:Float,
+      final mappings:Null<ClockMappings>,
       ?feed:{joint:Int, axisAtTcp:Vec3}) {
     function positive(value:Float):Bool return Math.isFinite(value) && value > 0;
     if (servo == null || limits == null || admittance == null || entry == null || sensorId == null || sensorId
@@ -104,29 +89,14 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
     }
     if (servo.robot.snapshot().trajectoryActive)
       throw "Force-guided screw entry cannot take over an active motion program";
-    this.servo = servo;
-    this.limits = limits;
-    this.admittance = admittance;
     this.entry = entry;
-    this.depthTolerance = depthTolerance;
-    this.sensorId = sensorId;
-    this.sensorFrame = sensorFrame;
-    this.tcpFromSensor = tcpFromSensor;
-    this.maximumAgeNs = maximumAgeNs;
-    this.maximumForceN = maximumForceN;
-    this.maximumTorqueNm = maximumTorqueNm;
-    this.maximumTravelMeters = maximumTravelMeters;
-    this.maximumTravelRadians = maximumTravelRadians;
-    this.maximumRunSeconds = maximumRunSeconds;
     this.regionHalfU = regionHalfU;
-    this.regionHalfV = regionHalfV;
-    this.mappings = mappings;
     this.feed = feed;
   }
 
   public function start():Void {
     if (active || complete || failure != null) throw "Force-guided screw entry cannot be reused";
-    var snapshot = servo.robot.snapshot();
+    final snapshot = servo.robot.snapshot();
     if (snapshot.sourceClockId == null || snapshot.sourceClockId == "" || snapshot.sourceClockId
       == "unspecified") {
       throw "Force-guided screw entry needs the robot's identified monotonic source clock";
@@ -134,11 +104,11 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
     sourceClock = snapshot.sourceClockId;
     startNs = snapshot.sourceTimestampNs;
     previousUpdateNs = startNs;
-    var start = tip(snapshot);
-    var axisU = entry.transformVectorVec(new Vec3(1, 0, 0)).normalized();
-    var axisV = entry.transformVectorVec(new Vec3(0, 1, 0)).normalized();
-    var depth = entry.translation().sub(start.translation()).dot(axisU.cross(axisV));
-    controller = new ScrewEntryController(limits, axisU, axisV, depth, depthTolerance, admittance);
+    final start = tip(snapshot);
+    final axisU = entry.transformVectorVec(Vec3(1, 0, 0)).normalized();
+    final axisV = entry.transformVectorVec(Vec3(0, 1, 0)).normalized();
+    final depth = entry.translation().sub(start.translation()).dot(axisU.cross(axisV));
+    controller = ScrewEntryController(limits, axisU, axisV, depth, depthTolerance, admittance);
     origin = start;
     active = true;
   }
@@ -160,16 +130,16 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       || registered == null) {
       throw "Screw handoff needs insertion, stopped and registered poses";
     }
-    var normal = registered.transformVectorVec(new Vec3(0, 0, 1)).normalized();
-    var axial = stopped.translation().sub(contact.translation()).dot(normal);
+    final normal = registered.transformVectorVec(Vec3(0, 0, 1)).normalized();
+    final axial = stopped.translation().sub(contact.translation()).dot(normal);
     return Transform3.from(contact.translation().add(normal.scale(axial)), stopped.rotation());
   }
 
   /** Read one robot snapshot and, on a fresh force/torque sample, run one control step. */
   public function update(screwHeld:Bool):Void {
     if (!active) return;
-    var snapshot = servo.robot.snapshot();
-    var now = snapshot.sourceTimestampNs;
+    final snapshot = servo.robot.snapshot();
+    final now = snapshot.sourceTimestampNs;
     if (snapshot.sourceClockId != sourceClock) {
       // The joint observations no longer share the search's clock; stop with what the robot reports.
       requestStop("robot clock changed epoch during the screw entry");
@@ -183,7 +153,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       return;
     }
     if (now == previousUpdateNs) return;
-    var dt = Int64.toFloat(Int64.sub(now, previousUpdateNs)) * 1e-9;
+    final dt = Int64.toFloat(Int64.sub(now, previousUpdateNs)) * 1e-9;
     previousUpdateNs = now;
     if (Int64.toFloat(Int64.sub(now, startNs)) * 1e-9 > maximumRunSeconds) {
       requestStop('screw entry exceeded its ${maximumRunSeconds} s run bound in ${controller?.phase}');
@@ -200,47 +170,51 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       return;
     }
     try {
-      var measurement = freshSample(snapshot, now);
+      final measurement = freshSample(snapshot, now);
       if (measurement == null) {
         servo.update();
         return;
       }
-      var tcp = tip(snapshot);
-      var start = origin, control = controller;
+      final tcp = tip(snapshot);
+      final start = origin;
+      final control = controller;
       if (start == null || control == null) throw "screw entry lost its approach origin";
-      var displacement = tcp.translation().sub(start.translation());
-      var travel = displacement.norm();
+      final displacement = tcp.translation().sub(start.translation());
+      final travel = displacement.norm();
       if (travel
         > maximumTravelMeters) {
         throw 'screw entry exhausted its measured TCP travel: ${travel} m > ${maximumTravelMeters} m';
       }
-      var angle = tcp.rotation().angularDistance(start.rotation());
+      final angle = tcp.rotation().angularDistance(start.rotation());
       if (angle
         > maximumTravelRadians) {
         throw 'screw entry exhausted its measured TCP rotation: ${angle} rad > ${maximumTravelRadians} rad';
       }
-      var u = displacement.dot(control.axisU), v = displacement.dot(control.axisV);
+      final u = displacement.dot(control.axisU);
+      final v = displacement.dot(control.axisV);
       if (Math.abs(u) > regionHalfU
         || Math.abs(v) > regionHalfV) {
         throw 'screw TCP left the registered search region at ${u} m, ${v} m';
       }
-      var wrench = SpatialOps.transformWrench(Transform3.from(Vec3.zero(),
+      final wrench = SpatialOps.transformWrench(Transform3.from(Vec3.zero(),
         tcp.rotation()), SpatialOps.transformWrench(tcpFromSensor, measurement.wrench));
-      var force = wrench.force.norm(), torque = wrench.torque.norm();
+      final force = wrench.force.norm();
+      final torque = wrench.torque.norm();
       if (force > peakForceN) peakForceN = force;
       if (force > maximumForceN) {
-        var f = wrench.force, slide = feed;
+        final f = wrench.force;
+        final slide = feed;
         throw 'screw entry measured ${force} N, above its ${maximumForceN} N bound: '
           + 'u ${f.dot(control.axisU)} N, v ${f.dot(control.axisV)} N, n ${f.dot(control.axisN)} N at depth '
           + '${displacement.dot(control.axisN)} m, feed ${slide == null ? 0.0 : snapshot.positions.get(slide.joint)} m';
       }
       if (torque > maximumTorqueNm) throw 'screw entry measured ${torque} N m, above its ${maximumTorqueNm} N m bound';
       // Integrate over the sensor's acquisition period, the time the measured wrench actually covers.
-      var controlNs = measurement.robotTimestampNs;
-      var previous = previousControlNs;
-      var period = previous == null ? dt : Int64.toFloat(Int64.sub(controlNs, previous)) * 1e-9;
+      final controlNs = measurement.robotTimestampNs;
+      final previous = previousControlNs;
+      final period = previous == null ? dt : Int64.toFloat(Int64.sub(controlNs, previous)) * 1e-9;
       previousControlNs = controlNs;
-      var twist = control.step(displacement, wrench, period > 0 ? period : dt);
+      final twist = control.step(displacement, wrench, period > 0 ? period : dt);
       switch (control.phase) {
         case Seated:
           contactEntry = tcp;
@@ -254,7 +228,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
         case Approach, Search, Descend:
       }
       commandSequence++;
-      var rejected = servo.command(twist, commandSequence, now + maximumAgeNs);
+      final rejected = servo.command(twist, commandSequence, now + maximumAgeNs);
       if (rejected != null) throw 'screw entry servo command rejected: $rejected';
       servo.update();
     } catch (error:Exception) {
@@ -272,11 +246,11 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
   function freshSample(snapshot:robotkit.core.RobotSnapshot, now:Int64):Null<ForceTorqueMeasurement> {
     var frame:Null<SensorFrame> = null;
     for (index in 0...snapshot.sensors.length) {
-      var candidate = snapshot.sensors.get(index);
+      final candidate = snapshot.sensors.get(index);
       if (candidate.sensorId == sensorId) frame = candidate;
     }
     if (frame == null) throw 'force/torque sensor "$sensorId" has no sample frame';
-    var measurement = ForceTorqueMeasurement.fromFrame(frame,
+    final measurement = ForceTorqueMeasurement.fromFrame(frame,
       sensorId,
       sensorFrame,
       now,
@@ -288,15 +262,15 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       throw 'force/torque sensor "$sensorId" changed source clock during the screw entry';
     }
     sensorClock = measurement.sourceClockId;
-    var sequence = previousSequence;
-    var prevNs = previousSampleNs;
+    final sequence = previousSequence;
+    final prevNs = previousSampleNs;
     if (sequence != null) {
       if (measurement.sequence < sequence
         || (measurement.sequence > sequence && prevNs != null && measurement.sourceTimestampNs <= prevNs)) {
         throw 'force/torque sensor "$sensorId" sequence or source time moved backwards';
       }
       if (measurement.sequence == sequence) {
-        var last = lastMeasurement;
+        final last = lastMeasurement;
         if (last == null || measurement.sourceTimestampNs != last.sourceTimestampNs || !sameWrench(measurement.wrench,
           last.wrench)) {
           throw 'force/torque sensor "$sensorId" repeated a sequence with different data';
@@ -324,12 +298,13 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
   }
 
   function brake(snapshot:robotkit.core.RobotSnapshot):Void {
-    var tick = servo.update();
+    final tick = servo.update();
     if (!tick.atRest || snapshot.trajectoryActive || !atRest(snapshot)) return;
     active = false;
-    var stopped = tip(snapshot);
+    final stopped = tip(snapshot);
     measuredEntry = stopped;
-    var control = controller, contact = contactEntry;
+    final control = controller;
+    final contact = contactEntry;
     if (failure == null && control != null && control.phase == Seated && contact != null) {
       handoffEntry = handoffTarget(contact, stopped, entry);
       complete = true;
@@ -338,11 +313,11 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
 
   /** The measured bit tip: the arm's TCP, plus the feed's measured travel when the tool has one. */
   function tip(snapshot:robotkit.core.RobotSnapshot):Transform3 {
-    var tcp =
+    final tcp =
       servo.manipulator.tcpPose([for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
-    var slide = feed;
+    final slide = feed;
     if (slide == null) return tcp;
-    var travel = snapshot.positions.get(slide.joint);
+    final travel = snapshot.positions.get(slide.joint);
     return Transform3.from(tcp.translation().add(tcp.rotation().rotate(slide.axisAtTcp.scale(travel))), tcp.rotation());
   }
 

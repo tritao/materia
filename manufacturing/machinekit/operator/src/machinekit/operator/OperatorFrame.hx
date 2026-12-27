@@ -22,12 +22,8 @@ class OperatorFrame {
   public static inline final EVENT:Int = OperatorMessage.event;
   public static inline final HEADER_SIZE:Int = 8;
 
-  public final type:Int;
-  public final payload:Bytes;
-  public function new(type:Int, payload:Bytes) {
+  public function new(public final type:Int, public final payload:Bytes) {
     if (payloadSize(type) != payload.length) throw "Operator payload has the wrong size for its type";
-    this.type = type;
-    this.payload = payload;
   }
 
   public static function payloadSize(type:Int):Int {
@@ -40,7 +36,7 @@ class OperatorFrame {
   }
 
   public function encode():Bytes {
-    var out = Bytes.alloc(HEADER_SIZE + payload.length + 4);
+    final out = Bytes.alloc(HEADER_SIZE + payload.length + 4);
     out.set(0, 0x4F);
     out.set(1, 0x50);
     out.set(2, 0x52);
@@ -50,7 +46,7 @@ class OperatorFrame {
     out.set(6, payload.length & 0xFF);
     out.set(7, payload.length >> 8);
     out.blit(HEADER_SIZE, payload, 0, payload.length);
-    var crc = crc32(out, HEADER_SIZE + payload.length);
+    final crc = crc32(out, HEADER_SIZE + payload.length);
     for (i in 0...4) out.set(HEADER_SIZE + payload.length + i, (crc >> (i * 8)) & 0xFF);
     return out;
   }
@@ -62,14 +58,14 @@ class OperatorFrame {
       throw "Bad operator frame marker";
     }
     if (input.get(5) != 0) throw "Operator frame reserved byte is set";
-    var length = input.get(6) | (input.get(7) << 8);
+    final length = input.get(6) | (input.get(7) << 8);
     if (input.length != HEADER_SIZE + length + 4) throw "Operator frame length mismatch";
     var crc = 0;
     for (i in 0...4) crc |= input.get(HEADER_SIZE + length + i) << (i * 8);
     if (crc != crc32(input, HEADER_SIZE + length)) throw "Operator frame CRC mismatch";
-    var payload = Bytes.alloc(length);
+    final payload = Bytes.alloc(length);
     payload.blit(0, input, HEADER_SIZE, length);
-    return new OperatorFrame(input.get(4), payload);
+    return OperatorFrame(input.get(4), payload);
   }
 
   /** CRC-32/IEEE (reflected, polynomial 0xEDB88320), the same as the RKD6 frames. */

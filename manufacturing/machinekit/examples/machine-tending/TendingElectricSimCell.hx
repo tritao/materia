@@ -94,7 +94,6 @@ class TendingElectricSimCell implements std.Disposable {
   public final harness:SimulationHarness;
   public final solverOptions:SimWorldOptions;
   public final runtime:RobotRuntime;
-  public final scene:TendingElectricSimScene;
   public final names:Map<Int, String> = [];
   public final bodyNames:Map<Int, String> = [];
   public final stock:Map<Int, SimObject> = [];
@@ -105,7 +104,7 @@ class TendingElectricSimCell implements std.Disposable {
   public final driver:TendingElectricSimDriver;
   final doorStroke:Float;
   public final viseClosedPositionMm:Float;
-  final plc = new cnckit.controller.RobotInterface();
+  final plc = cnckit.controller.RobotInterface();
   final zone:TendingElectricZone;
   final doorClosedFrame:AssemblyFrame;
   final doorOpenFrame:AssemblyFrame;
@@ -137,7 +136,7 @@ class TendingElectricSimCell implements std.Disposable {
   var lastOutput:Null<cnckit.controller.RobotInterfaceOutputs> = null;
   var tickCount = 0;
   var releasing:Null<String> = null;
-  public function new(scene:TendingElectricSimScene,
+  public function new(public final scene:TendingElectricSimScene,
       fixturesScene:SceneArtifactData,
       park:Array<Float>,
       placement:AssemblyFrame,
@@ -145,8 +144,7 @@ class TendingElectricSimCell implements std.Disposable {
       backend:Int,
       ?initialOpenSide:String,
       initialDoorOpen:Bool = false) {
-    this.scene = scene;
-    scene.gravity.mount(new spatialkit.Transform3(placement.x * 0.001, placement.y * 0.001, placement.z * 0.001,
+    scene.gravity.mount(spatialkit.Transform3(placement.x * 0.001, placement.y * 0.001, placement.z * 0.001,
       placement.qx, placement.qy, placement.qz,
       placement.qw));
     solverOptions = {
@@ -157,23 +155,23 @@ class TendingElectricSimCell implements std.Disposable {
       solverTolerance: 1e-12,
       arenaMemoryBytes: 128 * 1024 * 1024
     };
-    harness = new SimulationHarness(0.01, 10, backend, solverOptions);
-    var fixtureDef = fixturesScene.assemblyDefinition;
+    harness = SimulationHarness(0.01, 10, backend, solverOptions);
+    final fixtureDef = fixturesScene.assemblyDefinition;
     if (fixtureDef == null) throw "Missing fixtures scene assembly definition";
-    fixtureState = new AssemblyState(fixtureDef);
+    fixtureState = AssemblyState(fixtureDef);
     // The authored default is the preset blank-contact position, not cylinder end travel.
     viseClosedPositionMm = fixtureState.joint("mill/mill/vise/jaw");
     if (!Math.isFinite(viseClosedPositionMm) || viseClosedPositionMm <= 0) throw "Missing authored vise grip position";
     for (i in 0...3) fixtureState.setJoint("mill/mill/" + ["x", "y", "z"][i], load[i]);
     fixtureState.setJoint("mill/door", 0);
     fixtureState.setJoint("mill/mill/vise/jaw", 0);
-    var definition:materia.assembly.AssemblyDefinition = fixturesScene.assemblyDefinition
-      ?? throw new Exception("Missing fixture assembly definition");
+    final definition:materia.assembly.AssemblyDefinition = fixturesScene.assemblyDefinition
+      ?? throw Exception("Missing fixture assembly definition");
     doorStroke = 0;
     for (j in definition.joints) {
       if (j.id == "mill/door") {
         doorStroke = j.limits.upper
-          ?? throw new Exception("Missing door travel limit");
+          ?? throw Exception("Missing door travel limit");
       }
     }
     doorClosedFrame = fixtureState.worldPose("mill/doorSlider");
@@ -184,14 +182,15 @@ class TendingElectricSimCell implements std.Disposable {
     fixtureState.setJoint("mill/mill/vise/jaw", viseClosedPositionMm);
     viseClosedFrame = fixtureState.worldPose("mill/mill/vise/movingJaw");
     fixtureState.setJoint("mill/mill/vise/jaw", 0);
-    var sensorDefinitions:Array<materia.assembly.AssemblyDefinition.AssemblySensor> = definition.sensors
-      ?? throw new Exception("Missing fixture sensors");
-    var sensor = [for (s in sensorDefinitions) if (s.id == "mill/stock-present") s][0];
-    var occurrence = sensor.occurrence, connector = sensor.connector;
+    final sensorDefinitions:Array<materia.assembly.AssemblyDefinition.AssemblySensor> = definition.sensors
+      ?? throw Exception("Missing fixture sensors");
+    final sensor = [for (s in sensorDefinitions) if (s.id == "mill/stock-present") s][0];
+    final occurrence = sensor.occurrence;
+    final connector = sensor.connector;
     if (occurrence == null || connector == null) throw "Stock-present sensor requires occurrence and connector";
-    var stockMount = fixtureState.worldConnector(occurrence, connector);
-    var centre = AssemblyFrames.transformPoint(stockMount, 0, 0, 12.5);
-    stockField = new spatialkit.Transform3(centre.x * 0.001,
+    final stockMount = fixtureState.worldConnector(occurrence, connector);
+    final centre = AssemblyFrames.transformPoint(stockMount, 0, 0, 12.5);
+    stockField = spatialkit.Transform3(centre.x * 0.001,
       centre.y * 0.001,
       centre.z * 0.001,
       stockMount.qx,
@@ -202,15 +201,15 @@ class TendingElectricSimCell implements std.Disposable {
       [placement.x * 0.001, placement.y * 0.001, placement.z * 0.001],
       [placement.qx, placement.qy, placement.qz, placement.qw]);
     harness.space.session.beginTopologyUpdate();
-    var physical = AssemblyPhysicalPartView.fromSceneArtifact(fixturesScene);
-    var moving:Map<String, Bool> = [];
-    var initial:Map<String, AssemblyFrame> = [];
+    final physical = AssemblyPhysicalPartView.fromSceneArtifact(fixturesScene);
+    final moving:Map<String, Bool> = [];
+    final initial:Map<String, AssemblyFrame> = [];
     for (o in fixtureState.definition.occurrences) initial.set(o.id, fixtureState.worldPose(o.id));
     for (joint in ["mill/door", "mill/mill/vise/jaw"]) {
       fixtureState.setJoint(joint, joint == "mill/door" ? doorStroke : viseClosedPositionMm);
       for (o in fixtureState.definition.occurrences) {
-        var a:AssemblyFrame = initial.get(o.id) ?? throw new Exception('Missing initial pose ${o.id}'),
-          b = fixtureState.worldPose(o.id);
+        final a:AssemblyFrame = initial.get(o.id) ?? throw Exception('Missing initial pose ${o.id}');
+        final b = fixtureState.worldPose(o.id);
         if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 0.000001) moving.set(o.id, true);
       }
       fixtureState.setJoint(joint, 0);
@@ -218,29 +217,31 @@ class TendingElectricSimCell implements std.Disposable {
     if (initialDoorOpen) fixtureState.setJoint("mill/door", doorStroke);
     for (o in fixtureState.definition.occurrences) {
       if (o.id.startsWith("outfeed/blank-")) continue;
-      var d = [for (d in definition.definitions) if (d.id == o.definition) d][0];
-      var part = [for (p in physical.parts) if (p.id == o.definition) p][0];
+      final d = [for (d in definition.definitions) if (d.id == o.definition) d][0];
+      final part = [for (p in physical.parts) if (p.id == o.definition) p][0];
       var pieces = materia.assembly.AssemblyPhysical.collisionPieces(o.id, d, part);
       if (d.collisionHulls == null) {
-        var rendered = [for (p in fixturesScene.parts) if (p.id == o.definition) p][0];
+        final rendered = [for (p in fixturesScene.parts) if (p.id == o.definition) p][0];
         pieces = [spatialkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
           rendered.vertexCount, 0.001, 0).vertices];
       }
       if (pieces.length == 0) continue;
-      var shape = SimShape.compoundConvex([for (piece in pieces) [for (v in piece) v * 0.001]]);
-      var blank = o.id.startsWith("infeed/blank-"), pose = pose(fixtureState.worldPose(o.id));
-      var surface = SimulatedContactSurfaces.environmentPart();
-      var properties = blank ? AssemblyPhysicalPartView.massProperties(part, physical.metresPerUnit) : null;
+      final shape = SimShape.compoundConvex([for (piece in pieces) [for (v in piece) v * 0.001]]);
+      final blank = o.id.startsWith("infeed/blank-");
+      final pose = pose(fixtureState.worldPose(o.id));
+      final surface = SimulatedContactSurfaces.environmentPart();
+      final properties = blank ? AssemblyPhysicalPartView.massProperties(part, physical.metresPerUnit) : null;
       var inertial:Null<SimInertialProperties> = null;
       if (properties != null) {
         if (properties.massKg <= 0
           || properties.inertia == null) {
           throw "Free stock needs positive CAD mass and inertia";
         }
-        var c = properties.centerOfMass, t:robotkit.spatial.Inertia3 = properties.inertia;
-        inertial = new SimInertialProperties([c.x, c.y, c.z], [t.xx, t.xy, t.xz, t.xy, t.yy, t.yz, t.xz, t.yz, t.zz]);
+        final c = properties.centerOfMass;
+        final t:robotkit.spatial.Inertia3 = properties.inertia;
+        inertial = SimInertialProperties([c.x, c.y, c.z], [t.xx, t.xy, t.xz, t.xy, t.yy, t.yz, t.xz, t.yz, t.zz]);
       }
-      var object = harness.space.session.createObject(blank ? MotionType.Dynamic : moving.exists(o.id)
+      final object = harness.space.session.createObject(blank ? MotionType.Dynamic : moving.exists(o.id)
         ? MotionType.Kinematic : MotionType.Static,
         shape,
         pose,
@@ -251,30 +252,30 @@ class TendingElectricSimCell implements std.Disposable {
       names.set(object.handle.rawValue, o.id);
       bodyNames.set(harness.simulation.objectBody(object).rawValue, o.id);
       if (blank) {
-        var slot = o.id.substr("infeed/blank-".length).split("-"),
-          index = Int.parse(slot[0].trim()).unwrap() * 3 + Int.parse(slot[1].trim()).unwrap();
+        final slot = o.id.substr("infeed/blank-".length).split("-");
+        final index = Int.parse(slot[0].trim()).unwrap() * 3 + Int.parse(slot[1].trim()).unwrap();
         stock.set(index, object);
         if (properties != null) stockMassProperties.set(index, properties);
       } else {
         fixtures.set(o.id, object);
       }
     }
-    var riser:SimObject = fixtures.get("armRiser") ?? throw new Exception("Missing arm riser");
+    final riser:SimObject = fixtures.get("armRiser") ?? throw Exception("Missing arm riser");
     harness.simulation.excludeContactPair(0, 0, riser);
     harness.space.session.endTopologyUpdate();
-    var q = [for (_ in 0...scene.blueprint.jointCount) 0.0];
+    final q = [for (_ in 0...scene.blueprint.jointCount) 0.0];
     for (i in 0...6) q[scene.armJoints[i]] = park[i];
     for (side in ["a", "b"]) {
-      var leader:Int = scene.jawJoints.get(side) ?? throw new Exception('Missing jaw joint $side');
+      final leader:Int = scene.jawJoints.get(side) ?? throw Exception('Missing jaw joint $side');
       q[leader] = scene.jawTarget(side, side == initialOpenSide ? 25 : 17);
       for (c in scene.blueprint.couplings) {
         if (c.leader == leader) q[c.follower] = c.ratio * q[leader] + c.offset;
       }
       grips.set(side,
-        new SimulatedElectricGripper(harness.simulation,
+        SimulatedElectricGripper(harness.simulation,
         0,
         leader,
-        scene.jawLinks.get(side) ?? throw new Exception('Missing jaw link $side'),
+        scene.jawLinks.get(side) ?? throw Exception('Missing jaw link $side'),
         scene.jawTarget(side, 25),
         scene.jawTarget(side, 0),
         70,
@@ -283,22 +284,22 @@ class TendingElectricSimCell implements std.Disposable {
     }
     harness.simulation.setJointPositions(0, q);
     scene.gravity.check(q, scene.armJoints);
-    var gravity = scene.gravity.torques(q);
+    final gravity = scene.gravity.torques(q);
     runtime.submitTargets([for (i in 0...6) {
-      var j = scene.armJoints[i], drive = scene.blueprint.joints[j];
+      final j = scene.armJoints[i], drive = scene.blueprint.joints[j];
       if (drive.servoStiffness <= 0) throw "Electric arm requires an explicit servo loop";
       JointTarget.servo(j, park[i], 0, drive.servoStiffness, drive.servoDamping, gravity[j]);
     }], 1);
     for (side in ["a", "b"]) {
-      var grip:SimulatedElectricGripper = grips.get(side) ?? throw new Exception('Missing grip $side');
+      final grip:SimulatedElectricGripper = grips.get(side) ?? throw Exception('Missing grip $side');
       grip.position(scene.jawTarget(side, side == initialOpenSide ? 25 : 17));
     }
-    driver = new TendingElectricSimDriver(harness, runtime, scene, names, [for (g in grips) g]);
+    driver = TendingElectricSimDriver(harness, runtime, scene, names, [for (g in grips) g]);
     driver.bodyNames = bodyNames;
-    zone = new TendingElectricZone(scene, harness.simulation, fixtureState, stock);
+    zone = TendingElectricZone(scene, harness.simulation, fixtureState, stock);
     tick();
   }
-  public static function pose(f:AssemblyFrame):spatialkit.Transform3 return new spatialkit.Transform3(f.x * 0.001,
+  public static function pose(f:AssemblyFrame):spatialkit.Transform3 return spatialkit.Transform3(f.x * 0.001,
     f.y * 0.001,
     f.z * 0.001,
     f.qx,
@@ -306,8 +307,8 @@ class TendingElectricSimCell implements std.Disposable {
     f.qz,
     f.qw);
   public function wristFrame():AssemblyFrame {
-    var p = harness.simulation.linkPose(0, scene.flangeLink);
-    return new AssemblyFrame(p.position[0], p.position[1], p.position[2], p.rotation[0], p.rotation[1], p.rotation[2],
+    final p = harness.simulation.linkPose(0, scene.flangeLink);
+    return AssemblyFrame(p.position[0], p.position[1], p.position[2], p.rotation[0], p.rotation[1], p.rotation[2],
       p.rotation[3]);
   }
   public function tick():Void {
@@ -328,16 +329,17 @@ class TendingElectricSimCell implements std.Disposable {
     tick();
   }
   function fixtureMotion(joint:String, target:Float, stepMm:Float):Void {
-    var from = fixtureState.joint(joint), steps = Math.ceil(Math.abs(target - from) / stepMm);
+    final from = fixtureState.joint(joint);
+    var steps = Math.ceil(Math.abs(target - from) / stepMm);
     if (steps < 1) steps = 1;
     for (i in 1...steps + 1) {
       fixtureState.setJoint(joint, from + (target - from) * i / steps);
       for (id => value in fixtures) {
-        var object:SimObject = value;
+        final object:SimObject = value;
         if (object.motion == MotionType.Kinematic) object.drive(pose(fixtureState.worldPose(id)));
       }
       tick();
-      var contacts = harness.simulation.robotContacts(runtime);
+      final contacts = harness.simulation.robotContacts(runtime);
       for (contact in contacts) {
         if (contact.active) {
           var intended = false;
@@ -363,13 +365,13 @@ class TendingElectricSimCell implements std.Disposable {
     tick();
   }
   function sideOf(profile:TendingRuntimeProfile):String {
-    var pieces = profile.caseReference.split("/");
+    final pieces = profile.caseReference.split("/");
     return pieces[pieces.length - 1];
   }
   function prepare(selected:String):Void {
     for (side in ["a", "b"]) {
       if (!driver.carrying(side)) {
-        var grip:SimulatedElectricGripper = grips.get(side) ?? throw new Exception('Missing grip $side');
+        final grip:SimulatedElectricGripper = grips.get(side) ?? throw Exception('Missing grip $side');
         grip.position(scene.jawTarget(side, side == selected ? 25 : 17));
       }
     }
@@ -378,11 +380,11 @@ class TendingElectricSimCell implements std.Disposable {
       var ready = true;
       for (side in ["a", "b"]) {
         if (!driver.carrying(side)) {
-          var grip:SimulatedElectricGripper = grips.get(side) ?? throw new Exception('Missing grip $side');
+          final grip:SimulatedElectricGripper = grips.get(side) ?? throw Exception('Missing grip $side');
           if (Math.abs(scene.jawOpeningMm(side, grip.opening()) - (side == selected ? 25 : 17)) > 0.01) ready = false;
         }
       }
-      var contacts = harness.simulation.robotContacts(runtime);
+      final contacts = harness.simulation.robotContacts(runtime);
       for (contact in contacts) {
         if (contact.active) {
           var intended = false;
@@ -413,27 +415,31 @@ class TendingElectricSimCell implements std.Disposable {
       extractRegistered(profile, slot);
       return;
     }
-    var placement = profile.placing;
-    var placing = !withdrawal && placement != null;
+    final placement = profile.placing;
+    final placing = !withdrawal && placement != null;
     var edges = TendingElectricRuntimeProfile.executable(placement == null ? (withdrawal ? profile.outgoing
       : profile.incoming) : withdrawal ? placement.outgoing : placement.incoming);
-    var search = withdrawal ? stoppedSearches.get(profile.caseReference) : null;
+    final search = withdrawal ? stoppedSearches.get(profile.caseReference) : null;
     if (search != null) {
-      var samples = search.samples, current = driver.joints();
+      final samples = search.samples;
+      final current = driver.joints();
       // A contact can stop anywhere on the certified search corridor. Reject a
       // measured posture outside its existing joint tracking allowance.
-      var segment = -1, bestError = Math.POSITIVE_INFINITY;
+      var segment = -1;
+      var bestError = Math.POSITIVE_INFINITY;
       for (i in 1...samples.length) {
-        var d = 0.0, t = 0.0;
+        var d = 0.0;
+        var t = 0.0;
         for (j in 0...6) {
-          var v = samples[i][j] - samples[i - 1][j];
+          final v = samples[i][j] - samples[i - 1][j];
           d += v * v;
           t += (current[j] - samples[i - 1][j]) * v;
         }
         t = d == 0 ? 0 : Math.max(0, Math.min(1, t / d));
-        var fits = true, error = 0.0;
+        var fits = true;
+        var error = 0.0;
         for (j in 0...6) {
-          var delta = current[j] - (samples[i - 1][j] + t * (samples[i][j] - samples[i - 1][j]));
+          final delta = current[j] - (samples[i - 1][j] + t * (samples[i][j] - samples[i - 1][j]));
           if (Math.abs(delta) > 0.00001) fits = false;
           error += delta * delta;
         }
@@ -446,9 +452,10 @@ class TendingElectricSimCell implements std.Disposable {
         != "reverse executed search samples") {
         throw "Measured locating stop is outside its certified reverse corridor";
       }
-      var returning:Array<TendingElectricEdge> = [], from = current;
+      final returning:Array<TendingElectricEdge> = [];
+      var from = current;
       for (reverse in 0...segment) {
-        var to = samples[segment - 1 - reverse];
+        final to = samples[segment - 1 - reverse];
         returning.push({
           kind: "jointEdge",
           from: from,
@@ -464,7 +471,7 @@ class TendingElectricSimCell implements std.Disposable {
     if (search != null) {
       releasedStockReturnChecks.push(TendingReleasedStockReturnCheck.run(scene,
         harness.simulation,
-        stock.get(slot) ?? throw new Exception('Missing stock $slot'),
+        stock.get(slot) ?? throw Exception('Missing stock $slot'),
         driver.carriedObjects(),
         edges));
     }
@@ -473,10 +480,10 @@ class TendingElectricSimCell implements std.Disposable {
   }
   function executeEdges(profile:TendingRuntimeProfile,
       withdrawal:Bool, edges:Array<TendingElectricEdge>, ?pointSpeedLimitMmPerSecond:Float):Void {
-    var pointLimit = pointSpeedLimitMmPerSecond ?? 0.0;
+    final pointLimit = pointSpeedLimitMmPerSecond ?? 0.0;
     if (!Math.isFinite(pointLimit) || pointLimit < 0) throw "Invalid carried point-speed limit";
     lastExecutionPointSpeed = 0;
-    var executor = new TendingElectricEdgeExecutor(edges, driver, 0.00001, driver.configure);
+    final executor = TendingElectricEdgeExecutor(edges, driver, 0.00001, driver.configure);
     // Tick first admits the edge, then the shared world advances before the next feedback observation.
     for (iteration in 0...900000) {
       routeObservation = {
@@ -487,12 +494,13 @@ class TendingElectricSimCell implements std.Disposable {
       };
       executor.tick(0.01);
       if (pointLimit > 0) {
-        var frame = harness.space.session.capture(), maximum = 0.0;
+        final frame = harness.space.session.capture();
+        var maximum = 0.0;
         for (object in driver.carriedObjects()) {
-          var body = frame.bodyState(harness.simulation.objectBody(object));
-          var linear = Math.sqrt(body.linearVelocityX * body.linearVelocityX
+          final body = frame.bodyState(harness.simulation.objectBody(object));
+          final linear = Math.sqrt(body.linearVelocityX * body.linearVelocityX
             + body.linearVelocityY * body.linearVelocityY + body.linearVelocityZ * body.linearVelocityZ);
-          var angular = Math.sqrt(body.angularVelocityX * body.angularVelocityX
+          final angular = Math.sqrt(body.angularVelocityX * body.angularVelocityX
             + body.angularVelocityY * body.angularVelocityY + body.angularVelocityZ * body.angularVelocityZ);
           maximum = Math.max(maximum, (linear + object.shape.boundingRadius() * angular) * 1000);
         }
@@ -523,24 +531,25 @@ class TendingElectricSimCell implements std.Disposable {
     throw "Electric route runner exhausted its tick budget";
   }
   function observedObjectFrame(object:SimObject):AssemblyFrame {
-    var p = harness.simulation.objectPose(object);
-    return new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw);
+    final p = harness.simulation.objectPose(object);
+    return AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw);
   }
   function extractRegistered(profile:TendingRuntimeProfile, slot:Int):Void {
-    var registration = profile.registration,
-      policy = registration?.extraction,
-      object:SimObject = stock.get(slot) ?? throw new Exception('Missing stock $slot');
+    final registration = profile.registration;
+    final policy = registration?.extraction;
+    final object:SimObject = stock.get(slot) ?? throw Exception('Missing stock $slot');
     if (policy == null || !driver.carryingObject(object)
       || fixtureState.joint("mill/mill/vise/jaw") != 0 || fixtureState.joint("mill/door")
       != doorStroke) {
       throw "Registered extraction needs an open vise, open door and confirmed grasp";
     }
-    var seat = fixtureState.worldConnector("mill/mill/vise/body", "seat"),
-      load = fixtureState.worldConnector("mill/mill/vise/body",
-        "load");
-    var x = AssemblyFrames.transformVector(seat, 1, 0, 0), up = AssemblyFrames.transformVector(seat, 0, 0, 1);
-    var clearance = policy.clearanceXmm;
-    var delta:Array<Float> = [
+    final seat = fixtureState.worldConnector("mill/mill/vise/body", "seat");
+    final load = fixtureState.worldConnector("mill/mill/vise/body",
+      "load");
+    final x = AssemblyFrames.transformVector(seat, 1, 0, 0);
+    final up = AssemblyFrames.transformVector(seat, 0, 0, 1);
+    final clearance = policy.clearanceXmm;
+    final delta:Array<Float> = [
       load.x - seat.x + x.x * clearance,
       load.y - seat.y + x.y * clearance,
       load.z - seat.z + x.z * clearance
@@ -548,23 +557,24 @@ class TendingElectricSimCell implements std.Disposable {
     var length = 0.0;
     for (v in delta) length += v * v;
     length = Math.sqrt(length);
-    var samples = TendingGraspRegistration.escape(scene,
-      harness.simulation, delta, policy.maximumStepMm),
-      step = length / (samples.length - 1);
+    final samples = TendingGraspRegistration.escape(scene,
+      harness.simulation, delta, policy.maximumStepMm);
+    final step = length / (samples.length - 1);
     var slowCount = Math.ceil(policy.slowSeparationDistanceMm / step);
     slowCount = Math.max(1, Math.min(samples.length - 1, slowCount)).toInt();
-    var nominal = profile.outgoing, departure = nominal[0].contactPolicy;
+    final nominal = profile.outgoing;
+    final departure = nominal[0].contactPolicy;
     if (departure == null) throw "Registered extraction needs its reviewed contact policy";
-    var contacts = departure.expectedContacts;
-    var slow = samples.slice(0, slowCount + 1),
-      workingProof = TendingGraspRegistration.checkPath(scene,
-        harness.simulation,
-        observedFixedObjects(),
-        driver.carriedGrasps(),
-        slow,
-        object.handle.rawValue,
-        contacts);
-    var guard:TendingContactPolicy = {
+    final contacts = departure.expectedContacts;
+    final slow = samples.slice(0, slowCount + 1);
+    final workingProof = TendingGraspRegistration.checkPath(scene,
+      harness.simulation,
+      observedFixedObjects(),
+      driver.carriedGrasps(),
+      slow,
+      object.handle.rawValue,
+      contacts);
+    final guard:TendingContactPolicy = {
       expectedContacts: contacts,
       approach: {maxTravelMm: slowCount * step + 0.12, requireContactAtArrival: false},
       withdrawal: {maxTravelMm: slowCount * step + 0.12},
@@ -585,42 +595,43 @@ class TendingElectricSimCell implements std.Disposable {
     driver.minimumMotionSeconds = 1.875 * step / policy.commandSpeedMmPerSecond;
     executeEdges(profile, true, edges, policy.totalPointSpeedLimitMmPerSecond);
     driver.minimumMotionSeconds = 0;
-    var peak = lastExecutionPointSpeed,
-      relative = AssemblyFrames.compose(AssemblyFrames.inverse(wristFrame()),
-        observedObjectFrame(object));
+    final peak = lastExecutionPointSpeed;
+    final relative = AssemblyFrames.compose(AssemblyFrames.inverse(wristFrame()),
+      observedObjectFrame(object));
     var top = Math.NEGATIVE_INFINITY;
     for (id => value in fixtures) {
       if (id.startsWith("mill/mill/vise/")) {
-        var fixture:SimObject = value ?? throw new Exception('Missing fixture $id'),
-          frame = observedObjectFrame(fixture),
-          vertices = fixture.shape.convexVertices();
+        final fixture:SimObject = value ?? throw Exception('Missing fixture $id');
+        final frame = observedObjectFrame(fixture);
+        final vertices = fixture.shape.convexVertices();
         for (i in 0...(vertices.length / 3).toInt()) {
-          var p = AssemblyFrames.transformPoint(frame, vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2]);
+          final p = AssemblyFrames.transformPoint(frame, vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2]);
           top = Math.max(top, p.x * up.x + p.y * up.y + p.z * up.z);
         }
       }
     }
     if (top < -1e90) throw "Missing physical vise height for extraction";
-    var rejoin = -1, vertices = object.shape.convexVertices();
+    var rejoin = -1;
+    final vertices = object.shape.convexVertices();
     for (i in 0...nominal.length) {
       if (rejoin < 0) {
-        var frame = AssemblyFrames.compose(TendingGraspRegistration.wristAt(scene, harness.simulation,
+        final frame = AssemblyFrames.compose(TendingGraspRegistration.wristAt(scene, harness.simulation,
           nominal[i].to),
-          relative),
-          bottom = Math.POSITIVE_INFINITY;
+          relative);
+        var bottom = Math.POSITIVE_INFINITY;
         for (j in 0...(vertices.length / 3).toInt()) {
-          var p = AssemblyFrames.transformPoint(frame, vertices[j * 3], vertices[j * 3 + 1], vertices[j * 3 + 2]);
+          final p = AssemblyFrames.transformPoint(frame, vertices[j * 3], vertices[j * 3 + 1], vertices[j * 3 + 2]);
           bottom = Math.min(bottom, p.x * up.x + p.y * up.y + p.z * up.z);
         }
         if (bottom >= top + policy.airRejoinClearanceMm * 0.001) rejoin = i;
       }
     }
     if (rejoin < 0) throw "No reviewed withdrawal waypoint clears the observed vise";
-    var path = [driver.joints()];
+    final path = [driver.joints()];
     for (i in slowCount + 1...samples.length) path.push(samples[i]);
     path.push(nominal[rejoin].to);
     for (i in rejoin + 1...nominal.length) path.push(nominal[i].to);
-    var freeProof = TendingGraspRegistration.checkPath(scene,
+    final freeProof = TendingGraspRegistration.checkPath(scene,
       harness.simulation,
       observedFixedObjects(),
       driver.carriedGrasps(),
@@ -651,15 +662,15 @@ class TendingElectricSimCell implements std.Disposable {
     executeEdges(profile, true, edges);
   }
   public function locate(profile:TendingRuntimeProfile, slot:Int, startIndex:Int = 0):Void {
-    var locating = profile.locating;
+    final locating = profile.locating;
     if (locating == null) throw "Contact locating requires its reviewed search corridor";
-    var samples = locating.samples;
+    final samples = locating.samples;
     if (startIndex < 0 || startIndex >= samples.length - 1) throw "Invalid seeded search entry";
-    var seat = fixtureState.worldConnector("mill/mill/vise/body", "seat"),
-      axis = AssemblyFrames.transformVector(seat,
-        1,
-        0,
-        0);
+    final seat = fixtureState.worldConnector("mill/mill/vise/body", "seat");
+    final axis = AssemblyFrames.transformVector(seat,
+      1,
+      0,
+      0);
     contactSearch(profile,
       slot,
       locating.limits,
@@ -670,25 +681,25 @@ class TendingElectricSimCell implements std.Disposable {
   }
   /** Seeded tests and production share exactly the same final support-search action. */
   public function placeAtEntry(profile:TendingRuntimeProfile, slot:Int):Void {
-    var placing = profile.placing;
+    final placing = profile.placing;
     if (placing == null) throw "Support placement requires its reviewed final approach";
-    var object:SimObject = stock.get(slot) ?? throw new Exception('Missing stock $slot'),
-      target = seatingTarget("outfeedTray", slot),
-      axis = AssemblyFrames.transformVector(target,
-        0,
-        0,
-        1);
-    var at = harness.simulation.objectPose(object),
-      vertices = object.shape.convexVertices(),
-      clearance = Math.POSITIVE_INFINITY;
-    var observed:AssemblyFrame = new AssemblyFrame(at.x, at.y, at.z, at.qx, at.qy, at.qz, at.qw);
+    final object:SimObject = stock.get(slot) ?? throw Exception('Missing stock $slot');
+    final target = seatingTarget("outfeedTray", slot);
+    final axis = AssemblyFrames.transformVector(target,
+      0,
+      0,
+      1);
+    final at = harness.simulation.objectPose(object);
+    final vertices = object.shape.convexVertices();
+    var clearance = Math.POSITIVE_INFINITY;
+    final observed:AssemblyFrame = AssemblyFrame(at.x, at.y, at.z, at.qx, at.qy, at.qz, at.qw);
     for (i in 0...(vertices.length / 3).toInt()) {
-      var world = AssemblyFrames.transformPoint(observed, vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2]);
+      final world = AssemblyFrames.transformPoint(observed, vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2]);
       clearance = Math.min(clearance,
         ((world.x - target.x
         * 0.001) * axis.x + (world.y - target.y * 0.001) * axis.y + (world.z - target.z * 0.001) * axis.z) * 1000);
     }
-    var required = placing.limits.minimumPresearchClearanceMm;
+    final required = placing.limits.minimumPresearchClearanceMm;
     if (required == null || vertices.length < 12
       || clearance < required) {
       throw "Measured stock lacks its required clearance before support search: "
@@ -709,9 +720,9 @@ class TendingElectricSimCell implements std.Disposable {
       axis:{x:Float, y:Float, z:Float},
       observations:Array<JsonValue>,
       returnSamples:Array<Array<Float>>):Void {
-    var action = new TendingContactSearchAction(policy),
-      object:SimObject = stock.get(slot) ?? throw new Exception('Missing stock $slot');
-    var expected = TendingContactSearchAction.contactNames(policy);
+    final action = TendingContactSearchAction(policy),
+      object:SimObject = stock.get(slot) ?? throw Exception('Missing stock $slot');
+    final expected = TendingContactSearchAction.contactNames(policy);
     function isExpected(name:Null<String>):Bool return name != null && expected.contains(name);
     if (!driver.carryingObject(object) || !TendingElectricRuntimeProfile.same(driver.joints(),
       samples[0], 0.00001)) {
@@ -722,15 +733,15 @@ class TendingElectricSimCell implements std.Disposable {
     driver.configure({kind: "guardedJointEdge", separating: false});
     // Quintic peak speed is 1.875 times average. Command rate and the
     // measured all-point bound are distinct: contact compliance can recoil.
-    var commandSpeed = policy.commandSpeedMmPerSecond;
+    final commandSpeed = policy.commandSpeedMmPerSecond;
     if (!Math.isFinite(commandSpeed) || commandSpeed <= 0
       || commandSpeed > policy.speedLimitMmPerSecond * 0.25) {
       throw "Contact search command lacks measured-speed margin";
     }
-    var sampleTravel = policy.sampleTravelMm, stepTravel = sampleTravel ?? 0.05;
+    final sampleTravel = policy.sampleTravelMm, stepTravel = sampleTravel ?? 0.05;
     if (!Math.isFinite(stepTravel) || stepTravel <= 0) throw "Contact search requires a bounded sample distance";
     driver.minimumMotionSeconds = 1.875 * stepTravel / commandSpeed;
-    var selectedHandle = harness.simulation.objectBody(object), selectedBody = selectedHandle.rawValue;
+    final selectedHandle = harness.simulation.objectBody(object), selectedBody = selectedHandle.rawValue;
     var stockStart = harness.simulation.objectPose(object), radius = 0.0, vertices = object.shape.convexVertices();
     for (i in 0...(vertices.length / 3).toInt()) {
       radius = Math.max(radius,
@@ -746,9 +757,9 @@ class TendingElectricSimCell implements std.Disposable {
         sampleIndex: index,
         holding: held
       };
-      var observed = driver.feedback(), at = wristFrame();
-      var dx = (at.x - start.x) * 1000, dy = (at.y - start.y) * 1000, dz = (at.z - start.z) * 1000;
-      var travel = -(dx * axis.x + dy * axis.y + dz * axis.z),
+      final observed = driver.feedback(), at = wristFrame();
+      final dx = (at.x - start.x) * 1000, dy = (at.y - start.y) * 1000, dz = (at.z - start.z) * 1000;
+      final travel = -(dx * axis.x + dy * axis.y + dz * axis.z),
         transverse = Math.sqrt(Math.max(0,
           dx * dx + dy * dy + dz * dz - travel * travel));
       if (travel < -0.001 || transverse > 0.12) {
@@ -762,7 +773,7 @@ class TendingElectricSimCell implements std.Disposable {
           throw "Robot/tool contacted a search fixture";
         }
       }
-      var selectedContacts:Array<SimContact> = [];
+      final selectedContacts:Array<SimContact> = [];
       for (contact in harness.space.session.contacts()) {
         if (contact.active
           && (contact.bodyA == selectedBody || contact.bodyB == selectedBody)
@@ -774,12 +785,12 @@ class TendingElectricSimCell implements std.Disposable {
           selectedContacts.push(contact);
         }
       }
-      var load = TendingContactSearchAction.contactLoad(selectedContacts, selectedBody, [axis.x, axis.y, axis.z]);
-      var force = load.axialN,
+      final load = TendingContactSearchAction.contactLoad(selectedContacts, selectedBody, [axis.x, axis.y, axis.z]);
+      final force = load.axialN,
         totalForce = load.resultantN,
         maximumContactForce = load.maximumContactN,
         sumContactMagnitudes = load.summedMagnitudesN;
-      var selectedStopContact = selectedContacts.length > 0;
+      final selectedStopContact = selectedContacts.length > 0;
       if (Math.max(totalForce, maximumContactForce) > policy.forceLimitN) {
         observations.push(CanonicalJson.toJsonValue({
           caseReference: profile.caseReference,
@@ -812,24 +823,24 @@ class TendingElectricSimCell implements std.Disposable {
           rest = false;
         }
       }
-      var observedSpeed = observed.speedMmPerSecond ?? throw "Contact search requires measured speed feedback";
-      var frame = harness.space.session.capture(), body = frame.bodyState(selectedHandle);
+      final observedSpeed = observed.speedMmPerSecond ?? throw "Contact search requires measured speed feedback";
+      final frame = harness.space.session.capture(), body = frame.bodyState(selectedHandle);
       frame.dispose();
-      var linear = Math.sqrt(body.linearVelocityX * body.linearVelocityX
+      final linear = Math.sqrt(body.linearVelocityX * body.linearVelocityX
         + body.linearVelocityY * body.linearVelocityY + body.linearVelocityZ * body.linearVelocityZ);
-      var angular = Math.sqrt(body.angularVelocityX * body.angularVelocityX
+      final angular = Math.sqrt(body.angularVelocityX * body.angularVelocityX
         + body.angularVelocityY * body.angularVelocityY + body.angularVelocityZ * body.angularVelocityZ);
       // Bound every stock point, including rotation about a stationary flange.
-      var pointSpeed = (linear + radius * angular) * 1000;
-      var closingSpeed = TendingContactSearchAction.closingPointSpeed(body.linearVelocityX * axis.x
+      final pointSpeed = (linear + radius * angular) * 1000;
+      final closingSpeed = TendingContactSearchAction.closingPointSpeed(body.linearVelocityX * axis.x
         + body.linearVelocityY * axis.y + body.linearVelocityZ * axis.z,
         angular,
         radius) * 1000;
-      var speed = Math.max(closingSpeed, observedSpeed);
+      final speed = Math.max(closingSpeed, observedSpeed);
       peakTotalPoint = Math.max(peakTotalPoint, pointSpeed);
       if (held) peakHeldPoint = Math.max(peakHeldPoint, pointSpeed);
       else peakApproachClosing = Math.max(peakApproachClosing, speed);
-      var stockTravel = -((body.pose.x - stockStart.x)
+      final stockTravel = -((body.pose.x - stockStart.x)
         * axis.x + (body.pose.y - stockStart.y) * axis.y + (body.pose.z - stockStart.z) * axis.z) * 1000;
       if (Math.max(pointSpeed, observedSpeed) > 0.001) rest = false;
       var gap:Null<Float> = null;
@@ -879,7 +890,7 @@ class TendingElectricSimCell implements std.Disposable {
         held = true;
       }
       if (action.complete) {
-        var execution = runtime.snapshot();
+        final execution = runtime.snapshot();
         if (execution.trajectoryActive
           || execution.trajectoryQueueDepth != 0 || execution.safety != RobotKitRuntimeConstants.RK_SAFETY_READY) {
           driver.stopAndHold();
@@ -945,12 +956,12 @@ class TendingElectricSimCell implements std.Disposable {
     throw "Contact search exhausted its bounded tick budget";
   }
   function observedFixedObjects():Array<{name:String, object:SimObject}> {
-    var result:Array<{name:String, object:SimObject}> = [];
+    final result:Array<{name:String, object:SimObject}> = [];
     for (id => value in fixtures) result.push({name: id, object: value});
     for (object in stock) {
       if (!driver.carryingObject(object)) {
         result.push({
-          name: names.get(object.handle.rawValue) ?? throw new Exception("Missing stock name"),
+          name: names.get(object.handle.rawValue) ?? throw Exception("Missing stock name"),
           object: object
         });
       }
@@ -962,26 +973,29 @@ class TendingElectricSimCell implements std.Disposable {
     observedFixedObjects(),
     driver.carriedGrasps());
   function registerGrasp(profile:TendingRuntimeProfile, slot:Int):Void {
-    var side = sideOf(profile),
-      policy = profile.registration,
-      object:SimObject = stock.get(slot) ?? throw new Exception('Missing stock $slot'),
-      grip:SimulatedElectricGripper = grips.get(side) ?? throw new Exception('Missing grip $side');
+    final side = sideOf(profile);
+    final policy = profile.registration;
+    final object:SimObject = stock.get(slot) ?? throw Exception('Missing stock $slot');
+    final grip:SimulatedElectricGripper = grips.get(side) ?? throw Exception('Missing grip $side');
     if (policy == null || driver.carryingObject(object)
       || Math.abs(fixtureState.joint("mill/mill/vise/jaw") - viseClosedPositionMm) > 1e-9
       || Math.abs(fixtureState.joint("mill/door") - doorStroke) > 1e-9 || scene.jawOpeningMm(side,
       grip.opening()) < 24.9) {
       throw "Observed vise grasp registration needs a clamped part, open door and open jaws";
     }
-    var observed = harness.simulation.objectPose(object), target = seatingTarget("vise", slot);
-    var dx = observed.x * 1000 - target.x, dy = observed.y * 1000 - target.y, dz = observed.z * 1000 - target.z;
-    var angle = TendingSeatPolicy.orientationError([observed.qx, observed.qy, observed.qz, observed.qw],
+    final observed = harness.simulation.objectPose(object);
+    final target = seatingTarget("vise", slot);
+    final dx = observed.x * 1000 - target.x;
+    final dy = observed.y * 1000 - target.y;
+    final dz = observed.z * 1000 - target.z;
+    final angle = TendingSeatPolicy.orientationError([observed.qx, observed.qy, observed.qz, observed.qw],
       [target.qx, target.qy, target.qz, target.qw],
       TendingSeatOrientation.FullPose);
     if (Math.sqrt(dx * dx + dy * dy + dz * dz) > policy.positionToleranceMm || angle
       > policy.orientationToleranceRad) {
       throw "Observed vise stock differs from its registered full-pose admission";
     }
-    var alignment = TendingGraspRegistration.plan(scene,
+    final alignment = TendingGraspRegistration.plan(scene,
       harness.simulation,
       object,
       side,
@@ -1006,13 +1020,13 @@ class TendingElectricSimCell implements std.Disposable {
   }
   public function grasp(side:String, slot:Int, ?registrationProfile:TendingRuntimeProfile):Void {
     if (registrationProfile != null) registerGrasp(registrationProfile, slot);
-    var grip:SimulatedElectricGripper = grips.get(side) ?? throw new Exception('Missing grip $side'),
-      object:SimObject = stock.get(slot) ?? throw new Exception('Missing stock $slot');
+    final grip:SimulatedElectricGripper = grips.get(side) ?? throw Exception('Missing grip $side');
+    final object:SimObject = stock.get(slot) ?? throw Exception('Missing stock $slot');
     grip.command(true);
     var stable = 0;
     for (_ in 0...1000) {
       tick();
-      var contacts = harness.simulation.robotContacts(runtime);
+      final contacts = harness.simulation.robotContacts(runtime);
       checkJawMotion(contacts, grip, object);
       if (_ % 100 == 0) {
         std.fs.Files.writeText(progressPath,
@@ -1046,7 +1060,7 @@ class TendingElectricSimCell implements std.Disposable {
           pose: harness.simulation.objectPose(object)
         });
         driver.expectPayload(side, object, grip,
-          stockMassProperties.get(slot) ?? throw new Exception('Missing mass properties for stock $slot'));
+          stockMassProperties.get(slot) ?? throw Exception('Missing mass properties for stock $slot'));
         return;
       }
     }
@@ -1054,13 +1068,13 @@ class TendingElectricSimCell implements std.Disposable {
     throw "Bilateral grasp confirmation timeout";
   }
   public function release(side:String, slot:Int):Void {
-    var grip:SimulatedElectricGripper = grips.get(side) ?? throw new Exception('Missing grip $side'),
-      object:SimObject = stock.get(slot) ?? throw new Exception('Missing stock $slot');
+    final grip:SimulatedElectricGripper = grips.get(side) ?? throw Exception('Missing grip $side');
+    final object:SimObject = stock.get(slot) ?? throw Exception('Missing stock $slot');
     releasing = side;
     grip.command(false);
     for (_ in 0...1000) {
       tick();
-      var contacts = harness.simulation.robotContacts(runtime);
+      final contacts = harness.simulation.robotContacts(runtime);
       checkJawMotion(contacts, grip, object);
       if (grip.released(contacts, object.handle.rawValue)) {
         driver.releasedPayload(side);
@@ -1072,12 +1086,13 @@ class TendingElectricSimCell implements std.Disposable {
     throw "Release confirmation timeout";
   }
   function at(id:String, target:AssemblyFrame):Bool {
-    var measured = harness.simulation.objectPose(fixtures.get(id) ?? throw new Exception('Missing fixture $id'));
+    final measured = harness.simulation.objectPose(fixtures.get(id) ?? throw Exception('Missing fixture $id'));
     return Math.abs(measured.x
       * 1000 - target.x) + Math.abs(measured.y * 1000 - target.y) + Math.abs(measured.z * 1000 - target.z) < 0.5;
   }
   function updatePlc():Void {
-    var contacts = harness.simulation.robotContacts(runtime), held:Array<Int> = [];
+    final contacts = harness.simulation.robotContacts(runtime);
+    final held:Array<Int> = [];
     for (grip in grips) {
       for (id in grip.grippedObjects(contacts)) held.push(id);
     }
@@ -1085,7 +1100,7 @@ class TendingElectricSimCell implements std.Disposable {
     for (object in stock) {
       if (object.overlapsVolume(stockField, [0.025, 0.025, 0.0125])) present = true;
     }
-    var output = plc.update(new cnckit.controller.RobotInterfaceInput(request == 1,
+    final output = plc.update(cnckit.controller.RobotInterfaceInput(request == 1,
       request == 2,
       request == 3,
       request == 4,
@@ -1112,7 +1127,7 @@ class TendingElectricSimCell implements std.Disposable {
   public function startCycle():Void {
     request = 5;
     tick();
-    var output:cnckit.controller.RobotInterfaceOutputs = lastOutput ?? throw new Exception("Missing last output");
+    final output:cnckit.controller.RobotInterfaceOutputs = lastOutput ?? throw Exception("Missing last output");
     if (!output.startCycle) throw "Physical PLC refused cycle start";
     running = true;
     request = 0;
@@ -1125,33 +1140,33 @@ class TendingElectricSimCell implements std.Disposable {
     tick();
     completePulse = false;
     tick();
-    var output:cnckit.controller.RobotInterfaceOutputs = lastOutput ?? throw new Exception("Missing last output");
+    final output:cnckit.controller.RobotInterfaceOutputs = lastOutput ?? throw Exception("Missing last output");
     if (!output.cycleComplete) throw "Physical PLC did not acknowledge cycle completion";
   }
   public function seatingTarget(station:String, slot:Int, datum:String = "seat"):AssemblyFrame {
-    var occurrence = station
+    final occurrence = station
       == "vise" ? "mill/mill/vise/body" : station + "/seat-r" + (slot / 3).toInt() + "-c" + (slot % 3) + "-x-1-y-1";
     var target = fixtureState.worldConnector(occurrence, "seat");
     if (station == "vise" && datum == "supported-load") {
-      var loading = fixtureState.worldConnector(occurrence, "load"),
-        up = AssemblyFrames.transformVector(target,
-          0,
-          0,
-          1);
-      var height = (loading.x - target.x) * up.x + (loading.y - target.y) * up.y + (loading.z - target.z) * up.z;
-      target = new AssemblyFrame(loading.x - height * up.x, loading.y - height * up.y, loading.z - height * up.z,
+      final loading = fixtureState.worldConnector(occurrence, "load");
+      final up = AssemblyFrames.transformVector(target,
+        0,
+        0,
+        1);
+      final height = (loading.x - target.x) * up.x + (loading.y - target.y) * up.y + (loading.z - target.z) * up.z;
+      target = AssemblyFrame(loading.x - height * up.x, loading.y - height * up.y, loading.z - height * up.z,
         target.qx, target.qy, target.qz, target.qw);
     }
     return target;
   }
   public function checkPlaced(station:String, slot:Int, ?policy:TendingSeatingPolicy):Void {
-    var object:SimObject = stock.get(slot) ?? throw new Exception('Missing stock $slot'),
-      datum = policy?.datum ?? "seat";
-    var target = seatingTarget(station, slot, datum);
+    final object:SimObject = stock.get(slot) ?? throw Exception('Missing stock $slot');
+    final datum = policy?.datum ?? "seat";
+    final target = seatingTarget(station, slot, datum);
     var orientation = TendingSeatOrientation.FullPose;
-    var constraint = policy?.orientationConstraint;
+    final constraint = policy?.orientationConstraint;
     if (constraint != null) orientation = TendingSeatPolicy.parseOrientation(constraint);
-    var requireSupport = policy == null || policy.requireSupportLoad != false;
+    final requireSupport = policy == null || policy.requireSupportLoad != false;
     if (driver.carryingObject(object)) throw "Support confirmation requires a confirmed release";
     var expected:Array<String> = [];
     if (station == "vise") expected = ["mill/mill/vise/parallel0", "mill/mill/vise/parallel1"];
@@ -1162,31 +1177,34 @@ class TendingElectricSimCell implements std.Disposable {
       }
     }
     if (policy != null) expected = policy.supportContacts;
-    var positionTolerance = policy?.positionToleranceMm ?? 1.0;
-    var orientationTolerance = policy?.orientationToleranceRad ?? 0.001;
-    var stableRequired = policy?.stableSamples ?? 10;
-    var ticks = policy == null ? 200 : (policy.timeoutSeconds / 0.01).toInt();
-    var minimumForce = policy?.minimumSupportForceN ?? 0.01;
+    final positionTolerance = policy?.positionToleranceMm ?? 1.0;
+    final orientationTolerance = policy?.orientationToleranceRad ?? 0.001;
+    final stableRequired = policy?.stableSamples ?? 10;
+    final ticks = policy == null ? 200 : (policy.timeoutSeconds / 0.01).toInt();
+    final minimumForce = policy?.minimumSupportForceN ?? 0.01;
     if (expected.length == 0 || stableRequired < 1 || ticks < stableRequired || !Math.isFinite(positionTolerance)
       || positionTolerance <= 0 || !Math.isFinite(orientationTolerance) || orientationTolerance <= 0
       || !Math.isFinite(minimumForce) || minimumForce <= 0) {
       throw "Invalid post-release support policy";
     }
-    var allowed = expected.copy();
+    final allowed = expected.copy();
     if (station == "vise") {
       for (member in ["fixedJaw",
         "movingJaw", "endStop"]) {
         allowed.push("mill/mill/vise/" + member);
       }
     }
-    var normal = AssemblyFrames.transformPoint(target, 0, 0, 1);
-    var n = [normal.x - target.x, normal.y - target.y, normal.z - target.z];
-    var bodyHandle = harness.simulation.objectBody(object), body = bodyHandle.rawValue, stable = 0;
+    final normal = AssemblyFrames.transformPoint(target, 0, 0, 1);
+    final n = [normal.x - target.x, normal.y - target.y, normal.z - target.z];
+    final bodyHandle = harness.simulation.objectBody(object);
+    final body = bodyHandle.rawValue;
+    var stable = 0;
     for (_ in 0...ticks) {
       tick();
-      var frame = harness.space.session.capture(), state = frame.bodyState(bodyHandle);
+      final frame = harness.space.session.capture();
+      final state = frame.bodyState(bodyHandle);
       frame.dispose();
-      var measured = state.pose;
+      final measured = state.pose;
       for (contact in harness.simulation.robotContacts(runtime)) {
         if (contact.active
           && contact.otherKind == RobotContactOtherKind.Object && contact.otherObject == object.handle.rawValue) {
@@ -1194,20 +1212,22 @@ class TendingElectricSimCell implements std.Disposable {
           throw "Seating confirmation found a workpiece still touching the robot/tool";
         }
       }
-      var dx = measured.x * 1000 - target.x, dy = measured.y * 1000 - target.y, dz = measured.z * 1000 - target.z;
-      var error = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      var angle = TendingSeatPolicy.orientationError([measured.qx, measured.qy, measured.qz, measured.qw],
+      final dx = measured.x * 1000 - target.x;
+      final dy = measured.y * 1000 - target.y;
+      final dz = measured.z * 1000 - target.z;
+      final error = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      final angle = TendingSeatPolicy.orientationError([measured.qx, measured.qy, measured.qz, measured.qw],
         [target.qx, target.qy, target.qz, target.qw],
         orientation);
       if (error > positionTolerance) {
         driver.stopAndHold();
         throw 'Released/present stock is outside its fixture datum: $error mm';
       }
-      var bearing:Array<String> = [];
+      final bearing:Array<String> = [];
       for (contact in harness.space.session.contacts()) {
         if (contact.active
           && (contact.bodyA == body || contact.bodyB == body)) {
-          var name = bodyNames.get(contact.bodyA == body ? contact.bodyB : contact.bodyA);
+          final name = bodyNames.get(contact.bodyA == body ? contact.bodyB : contact.bodyA);
           if (name == null) continue;
           if (!allowed.contains(name)) {
             driver.stopAndHold();
@@ -1221,11 +1241,11 @@ class TendingElectricSimCell implements std.Disposable {
           }
         }
       }
-      var speed = Math.sqrt(state.linearVelocityX * state.linearVelocityX
+      final speed = Math.sqrt(state.linearVelocityX * state.linearVelocityX
         + state.linearVelocityY * state.linearVelocityY + state.linearVelocityZ * state.linearVelocityZ);
-      var angularSpeed = Math.sqrt(state.angularVelocityX * state.angularVelocityX
+      final angularSpeed = Math.sqrt(state.angularVelocityX * state.angularVelocityX
         + state.angularVelocityY * state.angularVelocityY + state.angularVelocityZ * state.angularVelocityZ);
-      var atRest = speed <= 0.0001 && angularSpeed <= 0.001;
+      final atRest = speed <= 0.0001 && angularSpeed <= 0.001;
       if (_ % 10 == 0) {
         seatingTrace.push({
           station: station,
@@ -1287,7 +1307,8 @@ class TendingElectricSimCell implements std.Disposable {
   public function stopAndObserve():TendingStopObservation {
     driver.stopAndHold();
     running = false;
-    var stable = 0, failure:Null<String> = null;
+    var stable = 0;
+    var failure:Null<String> = null;
     try {
       for (_ in 0...300) {
         harness.step();
@@ -1303,7 +1324,8 @@ class TendingElectricSimCell implements std.Disposable {
         if (stable >= 10) break;
       }
     } catch (error:Exception) failure = '$error';
-    var contacts = harness.simulation.robotContacts(runtime), held:Array<Int> = [];
+    final contacts = harness.simulation.robotContacts(runtime);
+    final held:Array<Int> = [];
     for (grip in grips) {
       for (object in grip.grippedObjects(contacts)) held.push(object);
     }

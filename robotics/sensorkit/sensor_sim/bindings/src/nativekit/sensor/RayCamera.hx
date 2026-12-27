@@ -33,13 +33,11 @@ typedef RayCameraFrame = {rgb:Bytes, depth:Bytes};
  * camera convention: local +X forward, +Z up. Call dispose after use.
  */
 class RayCamera implements std.Disposable {
-  public final spec:RayCameraSpec;
   final owner:Ownednksensor_ray_camera;
   var disposed = false;
 
-  public function new(spec:RayCameraSpec) {
-    this.spec = spec;
-    var desc = new nksensor_ray_camera_desc();
+  public function new(public final spec:RayCameraSpec) {
+    final desc = new nksensor_ray_camera_desc();
     desc.set_struct_size(nksensor_ray_camera_desc.byteSize());
     desc.set_width(spec.width);
     desc.set_height(spec.height);
@@ -56,7 +54,7 @@ class RayCamera implements std.Disposable {
     desc.set_depth_stddev_quadratic(spec.depthNoiseQuadratic ?? 0.0);
     desc.set_depth_quantization(spec.depthQuantization ?? 0.0);
     desc.set_seed(Int64.ofInt(spec.seed ?? 0));
-    var created = NativeKitSensorSim.nksensor_ray_camera_create(desc);
+    final created = NativeKitSensorSim.nksensor_ray_camera_create(desc);
     if (created.status != NksensorResult.Ok)
       throw 'Ray camera creation failed with SensorKit error ${created.status}';
     owner = created.out_camera;
@@ -71,13 +69,13 @@ class RayCamera implements std.Disposable {
     if (disposed) throw "Ray camera has been disposed";
     if (position.length != 3 || orientation.length != 4)
       throw "Ray camera pose needs a position and a quaternion";
-    var pose = new nksensor_pose();
+    final pose = new nksensor_pose();
     for (axis in 0...3) pose.set_position(axis, position[axis]);
     for (axis in 0...4) pose.set_orientation(axis, orientation[axis]);
-    var pixels = spec.width * spec.height;
-    var rgb = Bytes.alloc(pixels * 3);
-    var depth = Bytes.alloc(pixels * 4);
-    var result = NativeKitSensorSim.nksensor_ray_camera_capture(owner.borrow(),
+    final pixels = spec.width * spec.height;
+    final rgb = Bytes.alloc(pixels * 3);
+    final depth = Bytes.alloc(pixels * 4);
+    final result = NativeKitSensorSim.nksensor_ray_camera_capture(owner.borrow(),
       snapshot.nativeHandle(),
       view?.nativeValue(),
       pose,

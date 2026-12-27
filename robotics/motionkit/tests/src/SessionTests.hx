@@ -44,29 +44,29 @@ class SessionTests extends MotionKitTestSupport {
   }
 
   public function testNormalAbortWaitsForRest():Void {
-    var axis = new LinearAxis(23, 10, 80);
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.05, 0.2);
-    var slower = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.01, 0.05);
-    var standardLimit = blueprint.model.joints[0].mechanicalLimits;
-    var slowerLimit = slower.model.joints[0].mechanicalLimits;
+    final axis = LinearAxis(23, 10, 80);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.05, 0.2);
+    final slower = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.01, 0.05);
+    final standardLimit = blueprint.model.joints[0].mechanicalLimits;
+    final slowerLimit = slower.model.joints[0].mechanicalLimits;
     if (blueprint.model.actuators[0].maxRate != slower.model.actuators[0].maxRate || standardLimit == null
       || slowerLimit == null || standardLimit.velocity != slowerLimit.velocity || !(slower.axes[0].maxVelocity
       < blueprint.axes[0].maxVelocity)) {
       throw "Requested planning limits must not rewrite motor or mechanical ceilings";
     }
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot("abort-replacement",
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = SimulatedRobot("abort-replacement",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var recording = new RobotRecording();
-    var instrumented = new RecordingRobot(robot, recording);
-    var machine = MotionSystem.fromBlueprint(instrumented, blueprint);
-    var options = new MotionOptions(0.05, 0.2);
-    machine.moveAxes([new AxisTarget("x", 0.07)], options);
+    final recording = RobotRecording();
+    final instrumented = RecordingRobot(robot, recording);
+    final machine = MotionSystem.fromBlueprint(instrumented, blueprint);
+    final options = MotionOptions(0.05, 0.2);
+    machine.moveAxes([AxisTarget("x", 0.07)], options);
 
     var tick = 0;
     for (_ in 0...5) {
@@ -85,15 +85,15 @@ class SessionTests extends MotionKitTestSupport {
       return count;
     }
     machine.abort();
-    var plansAtAbort = submittedPlans();
+    final plansAtAbort = submittedPlans();
     check(machine.isMoving(), "normal abort remains moving while the runtime stops");
-    var replacementTargets = [new AxisTarget("x", 0.01)];
+    final replacementTargets = [AxisTarget("x", 0.01)];
     check(machine.moveAxes(replacementTargets, options) == null,
       "move after abort is deferred until the runtime reaches rest");
-    replacementTargets[0] = new AxisTarget("x", 0.04);
-    var queuedTargets = [new AxisTarget("x", 0.025)];
+    replacementTargets[0] = AxisTarget("x", 0.04);
+    final queuedTargets = [AxisTarget("x", 0.025)];
     check(machine.queueAxes(queuedTargets, options) == null, "queued move waits behind the deferred replacement");
-    queuedTargets[0] = new AxisTarget("x", 0.05);
+    queuedTargets[0] = AxisTarget("x", 0.05);
     check(machine.isMoving(), "deferred move remains moving while the stop settles");
 
     var stopTicks = 0;
@@ -105,12 +105,12 @@ class SessionTests extends MotionKitTestSupport {
       if (stopTicks > 500) throw "normal abort did not settle";
     }
     check(machine.isMoving(), "deferred replacement remains visible at runtime rest");
-    var settledPosition = robot.snapshot().positions.get(0);
+    final settledPosition = robot.snapshot().positions.get(0);
     check(submittedPlans() == plansAtAbort,
       "no plan, the replacement or more of the aborted move, is submitted before the runtime reports rest");
 
     machine.update();
-    var replacement = machine.trajectory();
+    final replacement = machine.trajectory();
     check(replacement != null, "deferred replacement starts after the stop settles");
     if (replacement == null) throw "deferred replacement trajectory was null";
     near(replacement.evaluate(0.0).positions[0],
@@ -133,30 +133,30 @@ class SessionTests extends MotionKitTestSupport {
   public function testMotionSessionTransitions():Void {
     function expect(rig:SessionTransitionRig,
         label:String, expected:SessionState, commands:Int, action:() -> Void):Void {
-      var before = rig.robot.commands.length;
+      final before = rig.robot.commands.length;
       action();
       check(Equality.equals(rig.machine.sessionState(), expected), '$label transitions to ${expected}');
       check(rig.robot.commands.length - before == commands, '$label sends $commands command(s) to the runtime');
     }
 
-    var idleRig = new SessionTransitionRig("session-idle-hold");
+    final idleRig = SessionTransitionRig("session-idle-hold");
     expect(idleRig, "idle + hold", Held, 0, () -> idleRig.machine.hold());
     expect(idleRig,
       "held + queue",
       Held,
       0,
-      () -> idleRig.machine.queueAxes([new AxisTarget("x", 0.02)], idleRig.options));
+      () -> idleRig.machine.queueAxes([AxisTarget("x", 0.02)], idleRig.options));
     expect(idleRig, "held + resume", Running, 1, () -> idleRig.machine.resume());
     idleRig.dispose();
 
     // Running + abort -> Stopping(Discard); a new move replaces the discard
     // request without submitting a plan until runtime rest is observed.
-    var abortRig = new SessionTransitionRig("session-abort");
+    final abortRig = SessionTransitionRig("session-abort");
     abortRig.start();
     expect(abortRig, "running + abort", Stopping(Discard), 1, () -> abortRig.machine.abort());
-    var planCount = abortRig.robot.planCount();
+    final planCount = abortRig.robot.planCount();
     expect(abortRig, "stopping + move", Stopping(Replan), 0, () -> {
-      check(abortRig.machine.moveAxes([new AxisTarget("x", 0.02)], abortRig.options) == null,
+      check(abortRig.machine.moveAxes([AxisTarget("x", 0.02)], abortRig.options) == null,
         "move after abort is deferred");
     });
     check(abortRig.robot.planCount() == planCount, "deferred move sends no plan before rest");
@@ -168,7 +168,7 @@ class SessionTests extends MotionKitTestSupport {
       "stopping + rest starts the deferred plan");
     abortRig.dispose();
 
-    var stopRig = new SessionTransitionRig("session-stop-hold");
+    final stopRig = SessionTransitionRig("session-stop-hold");
     stopRig.start();
     stopRig.machine.abort();
     expect(stopRig, "stopping + hold", Stopping(Discard), 0, () -> stopRig.machine.hold());
@@ -180,7 +180,7 @@ class SessionTests extends MotionKitTestSupport {
     }), "stopping + rest discards aborted motion");
     stopRig.dispose();
 
-    var holdRig = new SessionTransitionRig("session-hold-resume");
+    final holdRig = SessionTransitionRig("session-hold-resume");
     holdRig.start();
     expect(holdRig, "running + hold", Holding, 1, () -> holdRig.machine.hold());
     expect(holdRig, "holding + resume", Holding, 0, () -> holdRig.machine.resume());
@@ -192,7 +192,7 @@ class SessionTests extends MotionKitTestSupport {
       "holding + rest sends one deferred resume");
     holdRig.dispose();
 
-    var heldRig = new SessionTransitionRig("session-held-resume");
+    final heldRig = SessionTransitionRig("session-held-resume");
     heldRig.start();
     heldRig.machine.hold();
     heldRig.settleHold();
@@ -204,10 +204,10 @@ class SessionTests extends MotionKitTestSupport {
     expect(heldRig, "held + resume", Running, 1, () -> heldRig.machine.resume());
     heldRig.dispose();
 
-    var jogRig = new SessionTransitionRig("session-jog");
+    final jogRig = SessionTransitionRig("session-jog");
     jogRig.machine.jog("x", 0.04, 2.0);
     jogRig.advance(10);
-    var beforeReplacement = jogRig.robot.planCount();
+    final beforeReplacement = jogRig.robot.planCount();
     expect(jogRig, "running + jog replacement", Running, 1, () -> {
       check(jogRig.machine.jog("x", 0.02, 1.0) != null,
         "running jog is replaced without stopping");
@@ -221,18 +221,18 @@ class SessionTests extends MotionKitTestSupport {
     check(jogRig.robot.stops == 0, "continued jog sends no stop to the runtime");
     jogRig.dispose();
 
-    var faultRig = new SessionTransitionRig("session-fault");
+    final faultRig = SessionTransitionRig("session-fault");
     faultRig.start();
     faultRig.machine.abort();
     faultRig.robot.faultOverride = 42;
-    var faultCommands = faultRig.robot.commands.length;
+    final faultCommands = faultRig.robot.commands.length;
     throws(() -> faultRig.machine.update(), "snapshot fault while stopping interrupts the update");
     check((switch (faultRig.machine.sessionState()) {
       case Faulted: true;
       default: false;
     }) && faultRig.robot.commands.length == faultCommands,
       "stopping + fault latches Faulted without another command");
-    throws(() -> faultRig.machine.moveAxes([new AxisTarget("x", 0.01)]), "faulted session rejects new motion");
+    throws(() -> faultRig.machine.moveAxes([AxisTarget("x", 0.01)]), "faulted session rejects new motion");
     faultRig.robot.faultOverride = 0;
     faultRig.machine.reset();
     check((switch (faultRig.machine.sessionState()) {
@@ -241,9 +241,9 @@ class SessionTests extends MotionKitTestSupport {
     }), "faulted + explicit reset returns to idle");
     faultRig.dispose();
 
-    var rejectRig = new SessionTransitionRig("session-rejection");
+    final rejectRig = SessionTransitionRig("session-rejection");
     rejectRig.robot.rejectNext = true;
-    throws(() -> rejectRig.machine.moveAxes([new AxisTarget("x", 0.07)], rejectRig.options),
+    throws(() -> rejectRig.machine.moveAxes([AxisTarget("x", 0.07)], rejectRig.options),
       "rejected initial plan reports an error");
     check((switch (rejectRig.machine.sessionState()) {
       case Faulted: true;
@@ -253,31 +253,31 @@ class SessionTests extends MotionKitTestSupport {
   }
 
   public function testRuntimeSynchronizedHolding():Void {
-    var axis = new LinearAxis(23, 10, 80);
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.08, 0.2);
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot("runtime-synchronized-hold",
+    final axis = LinearAxis(23, 10, 80);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.08, 0.2);
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = SimulatedRobot("runtime-synchronized-hold",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var machine = MotionSystem.fromBlueprint(robot, blueprint);
-    var options = new MotionOptions(0.05, 0.2);
+    final machine = MotionSystem.fromBlueprint(robot, blueprint);
+    final options = MotionOptions(0.05, 0.2);
     var tick = 0;
 
-    var move = planned(machine.moveAxes([new AxisTarget("x", 0.06)], options));
+    final move = planned(machine.moveAxes([AxisTarget("x", 0.06)], options));
     var previousProgress = machine.progress();
     for (_ in 0...8) {
       machine.update();
       simulationHarness.step(Int64.ofInt(tick++));
-      var progress = machine.progress();
+      final progress = machine.progress();
       check(progress + 1e-9 >= previousProgress, "runtime-synchronized progress never moves backwards");
       previousProgress = progress;
-      var snapshot = runtime.snapshot();
+      final snapshot = runtime.snapshot();
       if (Int64.compare(snapshot.trajectoryTag, Int64.ofInt(0)) != 0) {
-        var runtimeTime = Int64.toFloat(snapshot.trajectoryTagTimeNs) / 1000000000.0;
+        final runtimeTime = Int64.toFloat(snapshot.trajectoryTagTimeNs) / 1000000000.0;
         check(Math.abs(progress - Math.min(1.0, runtimeTime / move.durationSeconds())) < 1e-6,
           "progress follows the runtime trajectory tag clock");
       }
@@ -292,7 +292,7 @@ class SessionTests extends MotionKitTestSupport {
         stopTicks += 1;
         if (stopTicks > 200) throw "runtime stop did not settle";
       }
-      var heldPosition = robot.snapshot().positions.get(0);
+      final heldPosition = robot.snapshot().positions.get(0);
       machine.resume();
       while (machine.isHolding()) {
         machine.update();
@@ -308,7 +308,7 @@ class SessionTests extends MotionKitTestSupport {
       for (_ in 0...4) {
         machine.update();
         simulationHarness.step(Int64.ofInt(tick++));
-        var progress = machine.progress();
+        final progress = machine.progress();
         check(progress + 1e-9 >= previousProgress, "progress remains monotonic after resuming");
         previousProgress = progress;
       }
@@ -322,20 +322,20 @@ class SessionTests extends MotionKitTestSupport {
     near(robot.snapshot().positions.get(0), 0.06, "repeated hold/resume reaches the planned endpoint", 1e-5);
     simulationHarness.dispose();
 
-    var queuedBlueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.08, 0.2);
-    var queuedSimulationHarness = new SimulationHarness(0.01);
-    var queuedSimulation = queuedSimulationHarness.simulation;
-    var queuedRuntime = queuedSimulation.addRobot(queuedBlueprint.runtime);
-    var queuedRobot = new SimulatedRobot("queued-hold",
+    final queuedBlueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.08, 0.2);
+    final queuedSimulationHarness = SimulationHarness(0.01);
+    final queuedSimulation = queuedSimulationHarness.simulation;
+    final queuedRuntime = queuedSimulation.addRobot(queuedBlueprint.runtime);
+    final queuedRobot = SimulatedRobot("queued-hold",
       queuedRuntime,
       queuedBlueprint.model.name,
       [for (link in queuedBlueprint.model.links) link.name],
       [for (joint in queuedBlueprint.model.joints) joint.name]);
-    var recording = new RobotRecording();
-    var queuedMachine = MotionSystem.fromBlueprint(new RecordingRobot(queuedRobot, recording), queuedBlueprint);
-    queuedMachine.queueAxes([new AxisTarget("x", 0.02)], options);
-    queuedMachine.queueAxes([new AxisTarget("x", 0.05)], options);
-    var firstTag = switch (recording.commands[0]) {
+    final recording = RobotRecording();
+    final queuedMachine = MotionSystem.fromBlueprint(RecordingRobot(queuedRobot, recording), queuedBlueprint);
+    queuedMachine.queueAxes([AxisTarget("x", 0.02)], options);
+    queuedMachine.queueAxes([AxisTarget("x", 0.05)], options);
+    final firstTag = switch (recording.commands[0]) {
       case RobotCommand.ExecutionPlan(plan):
         plan.planId;
       case _:
@@ -355,7 +355,7 @@ class SessionTests extends MotionKitTestSupport {
       queuedSimulationHarness.step(Int64.ofInt(tick++));
       if (tick > 2200) throw "second queued trajectory did not stop";
     }
-    var queuedHoldPosition = queuedRobot.snapshot().positions.get(0);
+    final queuedHoldPosition = queuedRobot.snapshot().positions.get(0);
     queuedMachine.resume();
     while (queuedMachine.isMoving()) {
       queuedMachine.update();
@@ -367,37 +367,39 @@ class SessionTests extends MotionKitTestSupport {
     near(queuedRobot.snapshot().positions.get(0), 0.05, "hold during a queued trajectory preserves later motion", 1e-5);
     queuedSimulationHarness.dispose();
 
-    var squareBlueprint =
-      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(80, 80, 80)),
+    final squareBlueprint =
+      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(80, 80, 80)),
       0.08,
       0.2);
-    var squareSimulationHarness = new SimulationHarness(0.01);
-    var squareSimulation = squareSimulationHarness.simulation;
-    var squareRuntime = squareSimulation.addRobot(squareBlueprint.runtime);
-    var squareRobot = new SimulatedRobot("square-hold",
+    final squareSimulationHarness = SimulationHarness(0.01);
+    final squareSimulation = squareSimulationHarness.simulation;
+    final squareRuntime = squareSimulation.addRobot(squareBlueprint.runtime);
+    final squareRobot = SimulatedRobot("square-hold",
       squareRuntime,
       squareBlueprint.model.name,
       [for (link in squareBlueprint.model.links) link.name],
       [for (joint in squareBlueprint.model.joints) joint.name]);
-    var squareMachine = MotionSystem.fromBlueprint(squareRobot, squareBlueprint);
+    final squareMachine = MotionSystem.fromBlueprint(squareRobot, squareBlueprint);
     homeGantryFixture(squareBlueprint, squareRuntime, squareSimulationHarness, squareRobot, squareMachine);
-    var squareHome = squareRobot.snapshot().positions.toArray();
-    var squareX = squareMachine.axis("x"), squareY = squareMachine.axis("y"), squareZ = squareMachine.axis("z");
+    final squareHome = squareRobot.snapshot().positions.toArray();
+    final squareX = squareMachine.axis("x");
+    final squareY = squareMachine.axis("y");
+    final squareZ = squareMachine.axis("z");
     if (squareX == null) throw "Square-hold gantry has no X axis";
     if (squareY == null) throw "Square-hold gantry has no Y axis";
     if (squareZ == null) throw "Square-hold gantry has no Z axis";
-    var origin = new PathPoint(squareX.logicalPosition(squareHome),
+    final origin = PathPoint(squareX.logicalPosition(squareHome),
       squareY.logicalPosition(squareHome),
       squareZ.logicalPosition(squareHome));
-    var east = new PathPoint(origin.x + 0.02, origin.y, origin.z);
-    var northeast = new PathPoint(origin.x + 0.02, origin.y + 0.02, origin.z);
-    var north = new PathPoint(origin.x, origin.y + 0.02, origin.z);
-    var squarePath = squareMachine.movePath(GeometricPath.lines([origin, east, northeast, north, origin]),
+    final east = PathPoint(origin.x + 0.02, origin.y, origin.z);
+    final northeast = PathPoint(origin.x + 0.02, origin.y + 0.02, origin.z);
+    final north = PathPoint(origin.x, origin.y + 0.02, origin.z);
+    final squarePath = squareMachine.movePath(GeometricPath.lines([origin, east, northeast, north, origin]),
       PathPlanningOptions.exactStopMode(),
-      new MotionOptions(0.04, 0.2));
+      MotionOptions(0.04, 0.2));
     var cornerStops = 0;
     for (segment in squarePath.segments()) {
-      var state = squarePath.evaluate(Int64.toFloat(segment.timeFromStartNs) * 1e-9);
+      final state = squarePath.evaluate(Int64.toFloat(segment.timeFromStartNs) * 1e-9);
       for (corner in [east, northeast,
         north]) {
         if (Math.abs(state.positions[0] - corner.x) < 1e-8 && Math.abs(state.positions[1] - corner.y) < 1e-8
@@ -407,7 +409,7 @@ class SessionTests extends MotionKitTestSupport {
       }
     }
     check(cornerStops >= 3, "TOPP-RA square stops at every authored corner");
-    var squareReport = squareMachine.lastPathValidationReport;
+    final squareReport = squareMachine.lastPathValidationReport;
     if (squareReport == null) throw "TOPP-RA path did not record validation";
     check(squareReport.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE].status
       == TrajectoryCoreConstants.MK_CHECK_PASSED
@@ -418,8 +420,8 @@ class SessionTests extends MotionKitTestSupport {
       == TrajectoryCoreConstants.MK_CHECK_UNCHECKED,
       "TOPP-RA reports jerk as unchecked");
     var invalidPathRejected = false;
-    try squareMachine.queuePath(new GeometricPath([
-      new LineSegment(new PathPoint(0.0, 0.0, 0.0), new PathPoint(10.0, 0.0, 0.0))
+    try squareMachine.queuePath(GeometricPath([
+      LineSegment(PathPoint(0.0, 0.0, 0.0), PathPoint(10.0, 0.0, 0.0))
     ])) catch (_:Exception) invalidPathRejected = true;
     check(invalidPathRejected
       && squareMachine.lastPathValidationReport == null && squareMachine.lastPathPlanningDiagnostics.length == 0,
@@ -430,7 +432,7 @@ class SessionTests extends MotionKitTestSupport {
       squareMachine.update();
       squareSimulationHarness.step();
       tick++;
-      var position = squareRobot.snapshot().positions;
+      final position = squareRobot.snapshot().positions;
       if (position.get(1) > 0.019 && position.get(0) < 0.019) {
         reachedThirdLeg = true;
         break;
@@ -445,14 +447,14 @@ class SessionTests extends MotionKitTestSupport {
       tick++;
       if (tick > 3400) throw "square third-leg stop did not settle";
     }
-    var stopped = squareRobot.snapshot().positions;
+    final stopped = squareRobot.snapshot().positions;
     squareMachine.resume();
     var previousX = stopped.get(0);
     while (squareMachine.isMoving()) {
       squareMachine.update();
       squareSimulationHarness.step();
       tick++;
-      var position = squareRobot.snapshot().positions;
+      final position = squareRobot.snapshot().positions;
       if (previousX > 0.0001 && position.get(0) > 0.0001) {
         check(Math.abs(position.get(1) - north.y) < 0.001, "square resume stays on the third path leg");
         check(position.get(0) <= previousX + 1e-5, "square resume does not jump backwards along the third leg");
@@ -473,38 +475,38 @@ class SessionTests extends MotionKitTestSupport {
    * queued path.
    */
   public function testHoldDecelerationStaysWithinLimitsThroughoutMove():Void {
-    var limit = 0.4;
-    var target = 0.15;
+    final limit = 0.4;
+    final target = 0.15;
     var moveTicks = 0;
     var holdTick = 2;
     var worstAcceleration = 0.0;
     var worstTick = -1;
-    var blueprint =
-      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 150,
+    final blueprint =
+      MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 150,
       100)),
       0.1,
       limit);
-    var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, "x");
+    final load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, "x");
     if (load == null || !(load.stepResolution() > 0)) throw "Hold fixture needs an emitted-step resolution";
-    var halfStep = 0.5 * load.stepResolution();
+    final halfStep = 0.5 * load.stepResolution();
     while (moveTicks == 0 || holdTick < moveTicks) {
-      var simulationHarness = new SimulationHarness(0.01);
-      var simulation = simulationHarness.simulation;
-      var runtime = simulation.addRobot(blueprint.runtime);
-      var robot = new SimulatedRobot("hold-sweep",
+      final simulationHarness = SimulationHarness(0.01);
+      final simulation = simulationHarness.simulation;
+      final runtime = simulation.addRobot(blueprint.runtime);
+      final robot = SimulatedRobot("hold-sweep",
         runtime,
         blueprint.model.name,
         [for (link in blueprint.model.links) link.name],
         [for (joint in blueprint.model.joints) joint.name]);
-      var machine = MotionSystem.fromBlueprint(robot, blueprint);
+      final machine = MotionSystem.fromBlueprint(robot, blueprint);
       homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
-      var move = planned(machine.moveAxes([new AxisTarget("x", target)], new MotionOptions(0.05, limit)));
+      final move = planned(machine.moveAxes([AxisTarget("x", target)], MotionOptions(0.05, limit)));
       if (moveTicks == 0) moveTicks = Math.ceil(move.durationSeconds() / 0.01);
       var tick = 0;
-      var positions:Array<Float> = [];
-      var counters:Array<Float> = [];
+      final positions:Array<Float> = [];
+      final counters:Array<Float> = [];
       function sample():Void {
-        var observation = robot.snapshot();
+        final observation = robot.snapshot();
         positions.push(observation.setpointPositions.get(0));
         counters.push(observation.positions.get(0));
       }
@@ -535,9 +537,9 @@ class SessionTests extends MotionKitTestSupport {
         worstTick = holdTick;
       }
       check(!backwards, 'hold at tick $holdTick never reverses along the path');
-      var last = positions[positions.length - 1];
+      final last = positions[positions.length - 1];
       check(last <= target + 1e-9, 'hold at tick $holdTick commands a stop within the planned move');
-      var lastCounter = counters[counters.length - 1];
+      final lastCounter = counters[counters.length - 1];
       check(lastCounter <= target + halfStep + 1e-9,
         'hold at tick $holdTick keeps the emitted endpoint within its half-step bound');
       near(lastCounter, last, 'held counter follows its continuous stop reference at tick $holdTick', halfStep + 1e-9);
@@ -546,13 +548,13 @@ class SessionTests extends MotionKitTestSupport {
       for (index in 2...counters.length) {
         check(counters[index] >= counters[index - 1] - 1e-9, 'hold at tick $holdTick never reverses emitted steps');
         // Each position has at most half a step of error; weights 1,-2,1 sum to four halves.
-        var sampledAcceleration = Math.abs(counters[index] - 2 * counters[index - 1] + counters[index - 2])
+        final sampledAcceleration = Math.abs(counters[index] - 2 * counters[index - 1] + counters[index - 2])
           / (0.01 * 0.01);
         check(sampledAcceleration <= limit * 1.05 + 4 * halfStep / (0.01 * 0.01),
           'hold at tick $holdTick respects the derived counter acceleration envelope');
       }
       check(Math.abs(last - positions[positions.length - 2]) < 1e-9, 'hold at tick $holdTick comes to rest');
-      var session = runtime.snapshot().sessionState;
+      final session = runtime.snapshot().sessionState;
       check(session == RobotKitRuntimeConstants.RK_SESSION_HELD
         || (session == RobotKitRuntimeConstants.RK_SESSION_IDLE && Math.abs(last - target) < 1e-5),
         'hold at tick $holdTick pauses or completes its path');
@@ -564,23 +566,23 @@ class SessionTests extends MotionKitTestSupport {
   }
 
   public function testImmediateMotionReplacesNativeQueue():Void {
-    var axis = new LinearAxis(23, 10, 80);
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.08, 0.4);
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot("replace-queue",
+    final axis = LinearAxis(23, 10, 80);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.08, 0.4);
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = SimulatedRobot("replace-queue",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var recording = new RobotRecording();
-    var instrumented = new RecordingRobot(robot, recording);
-    var machine = MotionSystem.fromBlueprint(instrumented, blueprint);
-    var options = new MotionOptions(0.05, 0.2);
+    final recording = RobotRecording();
+    final instrumented = RecordingRobot(robot, recording);
+    final machine = MotionSystem.fromBlueprint(instrumented, blueprint);
+    final options = MotionOptions(0.05, 0.2);
 
-    machine.moveAxes([new AxisTarget("x", 0.06)], options);
-    machine.moveAxes([new AxisTarget("x", 0.01)], options);
+    machine.moveAxes([AxisTarget("x", 0.06)], options);
+    machine.moveAxes([AxisTarget("x", 0.01)], options);
     check(recording.commands.length == 2, 'immediate replacement submits the replacement plan: ${recording.commands}');
     switch recording.commands[1] {
       case ExecutionPlan(_):
@@ -596,37 +598,37 @@ class SessionTests extends MotionKitTestSupport {
   }
 
   public function testSmoothReplacementRetriesLateSubmission():Void {
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var base = new SimulatedRobot("retry-replacement",
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(LinearAxis(23, 10, 80), "x", 0.08, 0.4);
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final base = SimulatedRobot("retry-replacement",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var robot = new LaggingRobot(base);
-    var machine = MotionSystem.fromBlueprint(robot, blueprint);
-    var options = new MotionOptions(0.05, 0.2);
-    machine.moveAxes([new AxisTarget("x", 0.06)], options);
+    final robot = LaggingRobot(base);
+    final machine = MotionSystem.fromBlueprint(robot, blueprint);
+    final options = MotionOptions(0.05, 0.2);
+    machine.moveAxes([AxisTarget("x", 0.06)], options);
     for (tick in 0...5) {
       machine.update();
       simulationHarness.step(Int64.ofInt(tick));
     }
     // Exercise the same transaction with a certified source and a non-Trajectory
     // candidate. The callback needs the exact law clock, not an inverted joint q.
-    var source = @:privateAccess machine.activeTrajectory;
+    final source = @:privateAccess machine.activeTrajectory;
     if (source == null) throw "expected active trajectory for replacement test";
-    var stream = @:privateAccess machine.stream;
-    var initial = source.evaluate(0.0);
-    var limits = new ValidationLimits(source.jointCount(), Int64.ofInt(1), Int64.ofInt(0));
+    final stream = @:privateAccess machine.stream;
+    final initial = source.evaluate(0.0);
+    final limits = ValidationLimits(source.jointCount(), Int64.ofInt(1), Int64.ofInt(0));
     for (joint in 0...source.jointCount()) {
       // This fixture includes the geared screw in rad/s and rad/s².
       limits.velocity(joint, 200.0);
       limits.acceleration(joint, 1000.0);
     }
-    var tolerance = [for (_ in initial.positions) 1e-6];
-    var certified = ExecutionPlan.create(source,
+    final tolerance = [for (_ in initial.positions) 1e-6];
+    final certified = ExecutionPlan.create(source,
       limits,
       Int64.ofInt(987),
       initial.positions,
@@ -635,9 +637,11 @@ class SessionTests extends MotionKitTestSupport {
       tolerance,
       tolerance,
       tolerance);
-    var generated = 0, discarded = 0, submitted = 0;
-    var unrelatedStream = new motionkit.robot.TrajectoryStream(robot, true);
-    var wrongOwner = unrelatedStream.replaceTimedWithRetry(certified,
+    var generated = 0;
+    var discarded = 0;
+    var submitted = 0;
+    final unrelatedStream = motionkit.robot.TrajectoryStream(robot, true);
+    final wrongOwner = unrelatedStream.replaceTimedWithRetry(certified,
       () -> robot.snapshot(), 0.01, 2, (state, sourceNs) -> {
         generated++;
         return 1;
@@ -647,9 +651,9 @@ class SessionTests extends MotionKitTestSupport {
     }, planned -> discarded++, true);
     check(wrongOwner == null && generated == 0 && submitted == 0 && discarded == 0,
       "an unowned runtime publication refuses before deriving a replacement source state");
-    var candidate = stream.replaceTimedWithRetry(certified, () -> robot.snapshot(),
+    final candidate = stream.replaceTimedWithRetry(certified, () -> robot.snapshot(),
       0.01, 2, (state, sourceNs) -> {
-        var expected = certified.evaluate(Int64.toFloat(sourceNs) * 1e-9);
+        final expected = certified.evaluate(Int64.toFloat(sourceNs) * 1e-9);
         for (joint in 0...state.positions.length) {
           near(state.positions[joint],
             expected.positions[joint],
@@ -660,15 +664,15 @@ class SessionTests extends MotionKitTestSupport {
         return {sourceNs: sourceNs, ordinal: generated};
       }, (planned, state, observation, anchorNs) -> {
       submitted++;
-      var chunkStart = @:privateAccess stream.references.get(Int64.toStr(observation.trajectoryTag));
+      final chunkStart = @:privateAccess stream.references.get(Int64.toStr(observation.trajectoryTag));
       check(chunkStart != null, "replacement resolves the executing publication tag");
-      var origin = Int64.sub(observation.trajectoryTimeNs,
-        Int64.add(Trajectory.nanoseconds(chunkStart ?? throw new Exception("Missing chunk start")),
+      final origin = Int64.sub(observation.trajectoryTimeNs,
+        Int64.add(Trajectory.nanoseconds(chunkStart ?? throw Exception("Missing chunk start")),
         observation.trajectoryTagTimeNs));
       check(Int64.compare(planned.sourceNs, Int64.sub(anchorNs, origin)) == 0,
         "replacement preserves integer source clock and chunk offset");
       if (submitted == 1) {
-        throw new RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE,
+        throw RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE,
           "fixture.replacement");
       }
       return planned;
@@ -679,7 +683,7 @@ class SessionTests extends MotionKitTestSupport {
       "certified replacement retries once and releases only rejected candidate");
     certified.dispose();
     robot.lateRejections = 1;
-    var replacement = machine.moveAxes([new AxisTarget("x", 0.04)], options);
+    final replacement = machine.moveAxes([AxisTarget("x", 0.04)], options);
     check(replacement != null, "one late rejection is retried from a fresh snapshot");
     check(robot.replacementAttempts == 2, "late replacement submits exactly one retry");
     check(Int64.compare(robot.lastReplacementLeadNs, Int64.ofInt(20000000)) >= 0,
@@ -687,12 +691,12 @@ class SessionTests extends MotionKitTestSupport {
     runMotion(machine, simulationHarness);
     near(base.snapshot().positions.get(0), 0.04, "retried replacement reaches target", 1e-5);
     robot.lateRejections = 2;
-    machine.moveAxes([new AxisTarget("x", 0.06)], options);
+    machine.moveAxes([AxisTarget("x", 0.06)], options);
     for (tick in 0...5) {
       machine.update();
       simulationHarness.step(Int64.ofInt(tick + 500));
     }
-    var fallback = machine.moveAxes([new AxisTarget("x", 0.02)], options);
+    final fallback = machine.moveAxes([AxisTarget("x", 0.02)], options);
     check(fallback == null && machine.isMoving(), "two late rejections defer the target behind a stop");
     check(robot.lateRejections == 0, "stop-first fallback follows exactly two rejected attempts");
     runMotion(machine, simulationHarness);
@@ -702,38 +706,38 @@ class SessionTests extends MotionKitTestSupport {
 
   public function testPublishedClockSuccessorHold():Void {
     for (withSuccessor in [true, false]) {
-      var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
+      final blueprint = MachineKitRobotCompiler.compileLinearAxis(LinearAxis(23, 10, 80), "x", 0.08, 0.4);
       for (joint in blueprint.model.joints) {
         joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
           "Synthetic successor-clock fixture envelope, not a hardware rating");
       }
-      var deployment = RobotRuntimeCompiler.compile(blueprint.model,
-        new robotkit.profile.RobotProfile(),
+      final deployment = RobotRuntimeCompiler.compile(blueprint.model,
+        robotkit.profile.RobotProfile(),
         blueprint.runtime.revision,
         blueprint.runtime.calibrationRevision);
-      var harness = new SimulationHarness(0.001);
-      var runtime = harness.simulation.addRobot(deployment);
-      var robot = new SimulatedRobot("published-successor",
+      final harness = SimulationHarness(0.001);
+      final runtime = harness.simulation.addRobot(deployment);
+      final robot = SimulatedRobot("published-successor",
         runtime,
         blueprint.model.name,
         [for (link in blueprint.model.links) link.name],
         [for (joint in blueprint.model.joints) joint.name]);
-      var origin = robot.snapshot().setpointPositions.get(0);
-      var whole = Trajectory.fromSegments([{
+      final origin = robot.snapshot().setpointPositions.get(0);
+      final whole = Trajectory.fromSegments([{
         timeFromStartNs: Int64.ofInt(0),
         durationNs: Trajectory.nanoseconds(3.0),
         coefficients: [[origin, 0.0, 0.0, 0.1 / 27.0, -0.15 / 81.0, 0.06 / 243.0]]
       }]);
-      var firstMotion = whole.sliceTicks(Int64.ofInt(0), Trajectory.nanoseconds(1.5));
-      var nextMotion = whole.sliceTicks(Trajectory.nanoseconds(1.5), Trajectory.nanoseconds(3.0));
-      var limits = new ValidationLimits(1,
+      final firstMotion = whole.sliceTicks(Int64.ofInt(0), Trajectory.nanoseconds(1.5));
+      final nextMotion = whole.sliceTicks(Trajectory.nanoseconds(1.5), Trajectory.nanoseconds(3.0));
+      final limits = ValidationLimits(1,
         Int64.ofInt(blueprint.runtime.revision),
         Int64.ofInt(blueprint.runtime.calibrationRevision));
       limits.velocity(0, 0.08);
       limits.acceleration(0, 0.4);
       limits.jerk(0, 1.0);
       function plan(motion:Trajectory, id:Int):ExecutionPlan {
-        var state = motion.evaluate(0.0);
+        final state = motion.evaluate(0.0);
         return ExecutionPlan.create(motion,
           limits,
           Int64.ofInt(id),
@@ -744,12 +748,13 @@ class SessionTests extends MotionKitTestSupport {
           [1e-6],
           [1e-6]);
       }
-      var firstPlan = plan(firstMotion, 960), nextPlan = plan(nextMotion, 961);
+      final firstPlan = plan(firstMotion, 960);
+      final nextPlan = plan(nextMotion, 961);
       firstPlan.markContinuing();
-      var session = new motionkit.robot.MotionSession();
-      var settings = new motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001);
-      var first = new motionkit.robot.PlanExecutor(robot, [0], session, null, null, settings);
-      var next = new motionkit.robot.PlanExecutor(robot, [0], session, null, null, settings);
+      final session = motionkit.robot.MotionSession();
+      final settings = motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001);
+      final first = motionkit.robot.PlanExecutor(robot, [0], session, null, null, settings);
+      final next = motionkit.robot.PlanExecutor(robot, [0], session, null, null, settings);
       first.start(firstPlan, false);
       if (withSuccessor) next.start(nextPlan, true);
       var tick = 0;
@@ -758,7 +763,7 @@ class SessionTests extends MotionKitTestSupport {
           first.update();
           next.update();
         } catch (error:Exception) {
-          var observed = robot.snapshot();
+          final observed = robot.snapshot();
           throw 'Successor ownership withSuccessor=$withSuccessor tick=$tick fault=${observed.faultCode} '
             + 'native=${observed.sessionState} host=${session.state} active=${observed.trajectoryActive} '
             + 'tag=${Int64.toStr(observed.trajectoryTag)} tagNs=${Int64.toStr(observed.trajectoryTagTimeNs)} '
@@ -777,7 +782,7 @@ class SessionTests extends MotionKitTestSupport {
         check(first.completed, "a consumed predecessor retires while the shared session is Held");
         check(!next.completed, "the physically Held successor remains owned");
         check(first.heldSource() == null, "a retired predecessor cannot claim the Held source");
-        var owned = next.heldSource();
+        final owned = next.heldSource();
         check(owned != null && owned.plan == nextPlan,
           "the observed successor supplies its retained materialized source");
         if (owned == null) throw "Held successor lost its observed source";
@@ -789,7 +794,7 @@ class SessionTests extends MotionKitTestSupport {
         check(session.state == Held, "host adopts the automatic ready stop as Held");
         check(!first.completed, "automatic stop retains the unconsumed source");
         check(next.heldSource() == null, "an unpublished successor cannot claim physical Held");
-        var owned = first.heldSource();
+        final owned = first.heldSource();
         check(owned != null && owned.plan == firstPlan, "ready stop retains its actual materialized source");
         if (owned == null) throw "Ready stop lost its observed source";
         near(robot.snapshot().setpointPositions.get(0),
@@ -811,26 +816,26 @@ class SessionTests extends MotionKitTestSupport {
   public function testPublishedClockIdleHold():Void testPublishedClockCompletedHold(true);
 
   public function testPublishedClockCompletedHold(idleOwner:Bool = false):Void {
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(LinearAxis(23, 10, 80), "x", 0.08, 0.4);
     for (joint in blueprint.model.joints) {
       joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
         "Synthetic completed-clock fixture envelope, not a hardware rating");
     }
-    var deployment = RobotRuntimeCompiler.compile(blueprint.model,
-      new robotkit.profile.RobotProfile(),
+    final deployment = RobotRuntimeCompiler.compile(blueprint.model,
+      robotkit.profile.RobotProfile(),
       blueprint.runtime.revision,
       blueprint.runtime.calibrationRevision);
-    deployment.channels.push(new ProcessChannelDeclaration("clock.completed",
+    deployment.channels.push(ProcessChannelDeclaration("clock.completed",
       ProcessEventValue.Digital(false)));
-    var harness = new SimulationHarness(0.001);
-    var runtime = harness.simulation.addRobot(deployment);
-    var robot = new SimulatedRobot("published-completed",
+    final harness = SimulationHarness(0.001);
+    final runtime = harness.simulation.addRobot(deployment);
+    final robot = SimulatedRobot("published-completed",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var origin = robot.snapshot().setpointPositions.get(0);
-    var whole = Trajectory.fromSegments([{
+    final origin = robot.snapshot().setpointPositions.get(0);
+    final whole = Trajectory.fromSegments([{
       timeFromStartNs: Int64.ofInt(0),
       durationNs: Trajectory.nanoseconds(idleOwner ? 0.01 : 3.0),
       coefficients: [idleOwner ? [origin, 0.0, 0.0, 0.0, 0.0, 0.0] : [
@@ -845,20 +850,20 @@ class SessionTests extends MotionKitTestSupport {
     // Preserve the exact curve in short pieces, as production lowering does.
     // The unsplit three-second quintic's conservative Bernstein clock bound
     // exceeds this synthetic J=10 envelope; no drive limit is enlarged.
-    var pieces =
+    final pieces =
       [for (i in 0...(idleOwner ? 1 : 60)) whole.sliceTicks(Trajectory.nanoseconds(i * (idleOwner ? 0.01 : 0.05)),
       Trajectory.nanoseconds((i + 1) * (idleOwner ? 0.01 : 0.05)))];
-    var motion = Trajectory.concatenate(pieces);
+    final motion = Trajectory.concatenate(pieces);
     for (piece in pieces) piece.dispose();
     whole.dispose();
-    var limits = new ValidationLimits(1,
+    final limits = ValidationLimits(1,
       Int64.ofInt(blueprint.runtime.revision),
       Int64.ofInt(blueprint.runtime.calibrationRevision));
     limits.velocity(0, 0.08);
     limits.acceleration(0, 0.4);
     limits.jerk(0, 1.0);
-    var start = motion.evaluate(0.0);
-    var plan = ExecutionPlan.create(motion,
+    final start = motion.evaluate(0.0);
+    final plan = ExecutionPlan.create(motion,
       limits,
       Int64.ofInt(962),
       start.positions,
@@ -867,14 +872,14 @@ class SessionTests extends MotionKitTestSupport {
       [1e-6],
       [1e-6],
       [1e-6],
-      [new TimedEvent(Int64.ofInt(0), "clock.completed", EventValue.Digital(true), HoldPolicy.RestoreOnResume)]);
-    var session = new motionkit.robot.MotionSession();
-    var executor = new motionkit.robot.PlanExecutor(robot,
+      [TimedEvent(Int64.ofInt(0), "clock.completed", EventValue.Digital(true), HoldPolicy.RestoreOnResume)]);
+    final session = motionkit.robot.MotionSession();
+    final executor = motionkit.robot.PlanExecutor(robot,
       [0],
       session,
       null,
       null,
-      new motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001));
+      motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001));
     var tick = 0;
     function step():Void {
       executor.update();
@@ -892,7 +897,7 @@ class SessionTests extends MotionKitTestSupport {
       for (_ in 0...3) step();
       check(session.state == Held && executor.heldSource() == null,
         "idle owner has no native held-source token for the local hold");
-      var position = robot.snapshot().setpointPositions.get(0);
+      final position = robot.snapshot().setpointPositions.get(0);
       executor.resume();
       check(session.state == Running && !executor.completed,
         "local resume leaves completion to the ordinary feedback-settling check");
@@ -908,7 +913,7 @@ class SessionTests extends MotionKitTestSupport {
     }
     executor.hold();
     for (_ in 0...220) step();
-    var source = executor.heldSource();
+    final source = executor.heldSource();
     check(source != null && Int64.compare(source.timeNs, motion.durationNanoseconds()) == 0,
       "ready stop can consume the certified final rest before reaching Held");
     check(switch runtime.channelValue("clock.completed") {
@@ -917,7 +922,7 @@ class SessionTests extends MotionKitTestSupport {
       case _:
         false;
     }, "completed Held source retains safe process latches");
-    var heldPosition = robot.snapshot().setpointPositions.get(0);
+    final heldPosition = robot.snapshot().setpointPositions.get(0);
     executor.resume();
     for (_ in 0...3) {
       executor.update();
@@ -947,43 +952,43 @@ class SessionTests extends MotionKitTestSupport {
   }
 
   public function testPublishedClockStream():Void {
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(LinearAxis(23, 10, 80), "x", 0.08, 0.4);
     for (joint in blueprint.model.joints) {
       joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
         "Synthetic publication-clock fixture envelope, not a hardware rating");
     }
-    var deployment = RobotRuntimeCompiler.compile(blueprint.model,
-      new robotkit.profile.RobotProfile(),
+    final deployment = RobotRuntimeCompiler.compile(blueprint.model,
+      robotkit.profile.RobotProfile(),
       blueprint.runtime.revision,
       blueprint.runtime.calibrationRevision);
-    var harness = new SimulationHarness(0.001);
-    var runtime = new PendingRestartRuntime(harness.simulation.addRobot(deployment), deployment);
-    var base = new SimulatedRobot("published-clock",
+    final harness = SimulationHarness(0.001);
+    final runtime = PendingRestartRuntime(harness.simulation.addRobot(deployment), deployment);
+    final base = SimulatedRobot("published-clock",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var recording = new RobotRecording();
-    var robot = new RecordingRobot(base, recording);
-    var origin = base.snapshot().setpointPositions.get(0);
-    var whole = Trajectory.fromSegments([{
+    final recording = RobotRecording();
+    final robot = RecordingRobot(base, recording);
+    final origin = base.snapshot().setpointPositions.get(0);
+    final whole = Trajectory.fromSegments([{
       timeFromStartNs: Int64.ofInt(0),
       durationNs: Trajectory.nanoseconds(3.0),
       coefficients: [[origin, 0.0, 0.0, 0.1 / 27.0, -0.15 / 81.0, 0.06 / 243.0]]
     }]);
-    var pieces = [for (i in 0...60) whole.sliceTicks(Trajectory.nanoseconds(i * 0.05),
+    final pieces = [for (i in 0...60) whole.sliceTicks(Trajectory.nanoseconds(i * 0.05),
       Trajectory.nanoseconds((i + 1) * 0.05))];
-    var motion = Trajectory.concatenate(pieces);
+    final motion = Trajectory.concatenate(pieces);
     for (piece in pieces) piece.dispose();
     whole.dispose();
-    var limits = new ValidationLimits(1,
+    final limits = ValidationLimits(1,
       Int64.ofInt(blueprint.runtime.revision),
       Int64.ofInt(blueprint.runtime.calibrationRevision));
     limits.velocity(0, 0.08);
     limits.acceleration(0, 0.4);
     limits.jerk(0, 1.0);
-    var start = motion.evaluate(0.0);
-    var initial = ExecutionPlan.create(motion,
+    final start = motion.evaluate(0.0);
+    final initial = ExecutionPlan.create(motion,
       limits,
       Int64.ofInt(950),
       start.positions,
@@ -992,8 +997,8 @@ class SessionTests extends MotionKitTestSupport {
       [1e-6],
       [1e-6],
       [1e-6]);
-    var settings = new motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001);
-    var executor = new motionkit.robot.PlanExecutor(robot, [0], null, null, null, settings);
+    final settings = motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001);
+    final executor = motionkit.robot.PlanExecutor(robot, [0], null, null, null, settings);
     var tick = 0;
     function step():Void {
       executor.update();
@@ -1002,7 +1007,7 @@ class SessionTests extends MotionKitTestSupport {
     executor.setFeedOverride(0.5);
     executor.start(initial);
     for (_ in 0...200) step();
-    var idleFeedStart = runtime.snapshot().trajectoryTimeNs;
+    final idleFeedStart = runtime.snapshot().trajectoryTimeNs;
     for (_ in 0...20) step();
     check(Int64.compare(Int64.sub(runtime.snapshot().trajectoryTimeNs, idleFeedStart), Int64.ofInt(10000000)) == 0,
       "idle feed intent reaches the published owner and settles at half feed");
@@ -1017,7 +1022,7 @@ class SessionTests extends MotionKitTestSupport {
       }
     }
     check(capped, "published executor caps above-100-percent intent before dispatch");
-    var overrideStart = runtime.snapshot().trajectoryTimeNs;
+    final overrideStart = runtime.snapshot().trajectoryTimeNs;
     var overrideEffectTicks = 0;
     executor.setFeedOverride(0.5);
     for (i in 0...250) {
@@ -1033,13 +1038,14 @@ class SessionTests extends MotionKitTestSupport {
     for (_ in 0...20) step();
     check(Int64.compare(Int64.sub(runtime.snapshot().trajectoryTimeNs, before), Int64.ofInt(10000000)) == 0,
       "published stream executes settled half feed on its native clock");
-    var holdStart = runtime.snapshot().trajectoryTimeNs;
-    var holdOnsetTicks = 0, heldTicks = 0;
+    final holdStart = runtime.snapshot().trajectoryTimeNs;
+    var holdOnsetTicks = 0;
+    var heldTicks = 0;
     executor.hold();
     executor.resume(); // Early intent waits for a normal-planner rest start.
     for (i in 0...210) {
       step();
-      var state = runtime.snapshot();
+      final state = runtime.snapshot();
       if (holdOnsetTicks == 0 && Int64.compare(Int64.sub(state.trajectoryTimeNs, holdStart),
         Int64.ofInt((i + 1) * 500000)) < 0) {
         holdOnsetTicks = i + 1;
@@ -1049,18 +1055,18 @@ class SessionTests extends MotionKitTestSupport {
     check(holdOnsetTicks > 0 && holdOnsetTicks <= 10,
       "focused published HOLD changes the observed source clock within 10 owner ticks");
     println("PUBLISHED_CLOCK_STREAM " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-      new std.json.JsonField("ownerPeriodSeconds", std.json.JsonValue.Number(0.001)),
-      new std.json.JsonField("widthPeriods", std.json.JsonValue.Integer(Int64.ofInt(60))),
-      new std.json.JsonField("overrideEffectBoundSeconds", std.json.JsonValue.Number(overrideEffectTicks * 0.001)),
-      new std.json.JsonField("holdOnsetBoundSeconds", std.json.JsonValue.Number(holdOnsetTicks * 0.001)),
-      new std.json.JsonField("timeToHeldSeconds", std.json.JsonValue.Number(heldTicks * 0.001)),
-      new std.json.JsonField("dispatchIncluded", std.json.JsonValue.Bool(false)),
-      new std.json.JsonField("exhaustiveWindowPhases", std.json.JsonValue.Bool(false))
+      std.json.JsonField("ownerPeriodSeconds", std.json.JsonValue.Number(0.001)),
+      std.json.JsonField("widthPeriods", std.json.JsonValue.Integer(Int64.ofInt(60))),
+      std.json.JsonField("overrideEffectBoundSeconds", std.json.JsonValue.Number(overrideEffectTicks * 0.001)),
+      std.json.JsonField("holdOnsetBoundSeconds", std.json.JsonValue.Number(holdOnsetTicks * 0.001)),
+      std.json.JsonField("timeToHeldSeconds", std.json.JsonValue.Number(heldTicks * 0.001)),
+      std.json.JsonField("dispatchIncluded", std.json.JsonValue.Bool(false)),
+      std.json.JsonField("exhaustiveWindowPhases", std.json.JsonValue.Bool(false))
     ]))));
     check(runtime.snapshot().sessionState == RobotKitRuntimeConstants.RK_SESSION_HELD,
       "normal plan executor reaches Held using its published stop");
-    var held = runtime.snapshot().trajectoryTimeNs;
-    var position = base.snapshot().setpointPositions.get(0);
+    final held = runtime.snapshot().trajectoryTimeNs;
+    final position = base.snapshot().setpointPositions.get(0);
     near(position,
       initial.evaluate(Int64.toFloat(held) * 1e-9).positions[0],
       "published HOLD remains on the source polynomial",
@@ -1069,10 +1075,10 @@ class SessionTests extends MotionKitTestSupport {
     check(Int64.compare(runtime.snapshot().trajectoryTimeNs, held) == 0, "published HOLD keeps its source clock");
     for (command in recording.commands) {
       if (command is ExecutionPlan(value)) {
-        var clock = value.pathClock;
+        final clock = value.pathClock;
         check(clock != null, "every normal stream publication retains its clock policy");
         if (clock != null && !value.endsAtRest) {
-          var last = value.segments[value.segments.length - 1];
+          final last = value.segments[value.segments.length - 1];
           check(Int64.compare(Int64.sub(Int64.add(last.timeFromStartNs, last.durationNs), clock.primaryDurationNs),
             settings.guardNs) >= 0,
             "every moving stream window retains complete stop support");
@@ -1081,10 +1087,10 @@ class SessionTests extends MotionKitTestSupport {
     }
     // Resume the retained materialized polynomial itself, rather than a new
     // point-to-point approximation of its remaining geometry.
-    var retainedSource = initial.copyTrajectory();
-    var remaining = retainedSource.sliceTicks(held, retainedSource.durationNanoseconds());
+    final retainedSource = initial.copyTrajectory();
+    final remaining = retainedSource.sliceTicks(held, retainedSource.durationNanoseconds());
     retainedSource.dispose();
-    var clockMotion = Trajectory.generateStateToState([0.0],
+    final clockMotion = Trajectory.generateStateToState([0.0],
       [0.0],
       [0.0],
       [remaining.durationSeconds()],
@@ -1093,13 +1099,13 @@ class SessionTests extends MotionKitTestSupport {
       [100.0],
       false,
       [1.0]);
-    var sourceClock = PathTimeLaw.fromTrajectory(clockMotion);
-    var resumedMotion = remaining.retimed(sourceClock, 1e-10);
+    final sourceClock = PathTimeLaw.fromTrajectory(clockMotion);
+    final resumedMotion = remaining.retimed(sourceClock, 1e-10);
     sourceClock.dispose();
     clockMotion.dispose();
     remaining.dispose();
-    var resumedStart = resumedMotion.evaluate(0.0);
-    var resumed = ExecutionPlan.create(resumedMotion,
+    final resumedStart = resumedMotion.evaluate(0.0);
+    final resumed = ExecutionPlan.create(resumedMotion,
       limits,
       Int64.ofInt(951),
       resumedStart.positions,
@@ -1135,11 +1141,12 @@ class SessionTests extends MotionKitTestSupport {
     while (!executor.completed && tick < 20000) step();
     check(executor.completed, "resumed published stream completes");
     near(base.snapshot().setpointPositions.get(0), origin + 0.01, "resumed source reaches its original endpoint", 1e-8);
-    var typed = 0, oldResume = 0;
+    var typed = 0;
+    var oldResume = 0;
     for (command in recording.commands) {
       switch command {
         case ExecutionPlan(value):
-          var clock = value.pathClock;
+          final clock = value.pathClock;
           if (clock != null && clock.restartFromHeld) typed++;
         case Resume:
           oldResume++;
@@ -1156,25 +1163,25 @@ class SessionTests extends MotionKitTestSupport {
   }
 
   public function testFreeRunningSmoothReplacement():Void {
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(LinearAxis(23, 10, 80), "x", 0.08, 0.4);
     blueprint.replacementOwnerPeriodSeconds = 0.001;
-    var simulationHarness = new SimulationHarness(0.001);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot("free-running-replacement",
+    final simulationHarness = SimulationHarness(0.001);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = SimulatedRobot("free-running-replacement",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var machine = MotionSystem.fromBlueprint(robot, blueprint);
+    final machine = MotionSystem.fromBlueprint(robot, blueprint);
     simulationHarness.start();
     machine.jog("x", 0.03, 1.0, 0.2);
     for (index in 0...12) {
       std.time.Clock.sleep(0.004);
       machine.update();
-      var result = machine.jog("x", index % 2 == 0 ? 0.02 : 0.035, 0.5, 0.2);
+      final result = machine.jog("x", index % 2 == 0 ? 0.02 : 0.035, 0.5, 0.2);
       check(result != null || machine.isMoving(), "free-running jog applies a replacement or defers behind a stop");
-      var observation = robot.snapshot();
+      final observation = robot.snapshot();
       check(Math.abs(observation.velocities.get(0)) <= blueprint.axes[0].maxVelocity + 1e-5,
         "free-running replacement stays within velocity limit");
       check(observation.positions.get(0) >= -1e-6 && observation.positions.get(0) <= 0.08 + 1e-6,
@@ -1189,9 +1196,9 @@ class SessionTests extends MotionKitTestSupport {
    * within the requested joint acceleration limit on the execution path.
    */
   public function testMotionChangesStayWithinLimits():Void {
-    var limit = 0.4;
+    final limit = 0.4;
     for (queueSupport in [true]) {
-      var label = "buffered";
+      final label = "buffered";
       var worstReplace = 0.0;
       var worstJog = 0.0;
       var worstResume = 0.0;
@@ -1200,11 +1207,11 @@ class SessionTests extends MotionKitTestSupport {
       var worstResumeTick = -1;
       var eventTick = 4;
       while (eventTick < 330) {
-        var replaced = gantryReferenceTrial(queueSupport,
+        final replaced = gantryReferenceTrial(queueSupport,
           eventTick,
-          machine -> machine.moveAxes([new AxisTarget("x", 0.02)], new MotionOptions(0.05, limit)),
+          machine -> machine.moveAxes([AxisTarget("x", 0.02)], MotionOptions(0.05, limit)),
           false);
-        var replacePeak = peakSecondDifference(replaced);
+        final replacePeak = peakSecondDifference(replaced);
         if (replacePeak > worstReplace) {
           worstReplace = replacePeak;
           worstReplaceTick = eventTick;
@@ -1217,15 +1224,15 @@ class SessionTests extends MotionKitTestSupport {
         for (position in replaced) furthest = Math.max(furthest, position);
         check(furthest <= 0.15 + 1e-9, '$label move replaced at tick $eventTick stays within the first move');
 
-        var jogged = gantryReferenceTrial(queueSupport, eventTick, machine -> machine.jog("x", -0.04, 0.5), false);
-        var jogPeak = peakSecondDifference(jogged);
+        final jogged = gantryReferenceTrial(queueSupport, eventTick, machine -> machine.jog("x", -0.04, 0.5), false);
+        final jogPeak = peakSecondDifference(jogged);
         if (jogPeak > worstJog) {
           worstJog = jogPeak;
           worstJogTick = eventTick;
         }
 
-        var resumed = gantryReferenceTrial(queueSupport, eventTick, machine -> machine.hold(), true);
-        var resumePeak = peakSecondDifference(resumed);
+        final resumed = gantryReferenceTrial(queueSupport, eventTick, machine -> machine.hold(), true);
+        final resumePeak = peakSecondDifference(resumed);
         if (resumePeak > worstResume) {
           worstResume = resumePeak;
           worstResumeTick = eventTick;
@@ -1250,19 +1257,19 @@ class SessionTests extends MotionKitTestSupport {
    * without stopping first, within the requested acceleration limit, on the plan path.
    */
   public function testContinuousJog():Void {
-    var limit = 0.4;
+    final limit = 0.4;
     for (queueSupport in [true]) {
-      var label = "buffered";
+      final label = "buffered";
       for (secondVelocity in [0.043, 0.02, -0.04]) {
         var eventTick = 10;
         while (eventTick <= 150) {
           var continued = false;
-          var positions = gantryReferenceTrial(queueSupport, eventTick, machine -> {
+          final positions = gantryReferenceTrial(queueSupport, eventTick, machine -> {
             continued = machine.jog("x",
               secondVelocity,
               1.0) != null;
           }, false, machine -> machine.jog("x", 0.04, 2.0));
-          var context = '$label jog changed to $secondVelocity at tick $eventTick';
+          final context = '$label jog changed to $secondVelocity at tick $eventTick';
           check(continued, '$context continues without stopping first');
           check(peakSecondDifference(positions) <= limit * 1.05,
             '$context stays within the limit (peak ${peakSecondDifference(positions)})');
@@ -1289,26 +1296,26 @@ class SessionTests extends MotionKitTestSupport {
    * explicitly; the original jog remains safe and completes normally.
    */
   public function testLateJogReplacementRejectsLateArrival():Void {
-    var blueprint = gantryBlueprint();
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new LaggingRobot(new SimulatedRobot("late-splice",
+    final blueprint = gantryBlueprint();
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = LaggingRobot(SimulatedRobot("late-splice",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]));
-    var machine = MotionSystem.fromBlueprint(robot, blueprint);
+    final machine = MotionSystem.fromBlueprint(robot, blueprint);
     homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
-    var homeX = robot.snapshot().positions.get(0);
-    var originalJog = planned(machine.jog("x", 0.04, 2.5));
-    var positions:Array<Float> = [];
-    var counters:Array<Float> = [];
-    var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, "x");
+    final homeX = robot.snapshot().positions.get(0);
+    final originalJog = planned(machine.jog("x", 0.04, 2.5));
+    final positions:Array<Float> = [];
+    final counters:Array<Float> = [];
+    final load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, "x");
     if (load == null || !(load.stepResolution() > 0)) throw "Delayed jog needs an emitted-step resolution";
-    var halfStep = 0.5 * load.stepResolution();
+    final halfStep = 0.5 * load.stepResolution();
     function sample():Void {
-      var observation = robot.snapshot();
+      final observation = robot.snapshot();
       positions.push(observation.setpointPositions.get(0));
       counters.push(observation.positions.get(0));
     }
@@ -1353,27 +1360,27 @@ class SessionTests extends MotionKitTestSupport {
    * corner, stays on the path and within the joint limits.
    */
   public function testPathHoldsStayOnPathWithinLimits():Void {
-    var limit = 0.4;
-    var blueprint = gantryBlueprint();
+    final limit = 0.4;
+    final blueprint = gantryBlueprint();
     function home(id:String):Float {
       for (axis in blueprint.axes) {
         if (axis.id == id) return axis.homePosition;
       }
       throw 'Gantry blueprint has no "$id" axis';
     }
-    var origin = new PathPoint(home("x"), home("y"), home("z"));
+    final origin = PathPoint(home("x"), home("y"), home("z"));
     // A line, a quarter arc tangent to it, and a line tangent to the arc.
-    function arcPath():GeometricPath return new GeometricPath([
-      new LineSegment(origin, new PathPoint(origin.x + 0.05, origin.y, origin.z)),
-      new ArcSegment(new PathPoint(origin.x + 0.05, origin.y + 0.03, origin.z), 0.03, -Math.PI * 0.5, Math.PI * 0.5),
-      new LineSegment(new PathPoint(origin.x + 0.08, origin.y + 0.03, origin.z),
-        new PathPoint(origin.x + 0.08, origin.y + 0.05, origin.z))
+    function arcPath():GeometricPath return GeometricPath([
+      LineSegment(origin, PathPoint(origin.x + 0.05, origin.y, origin.z)),
+      ArcSegment(PathPoint(origin.x + 0.05, origin.y + 0.03, origin.z), 0.03, -Math.PI * 0.5, Math.PI * 0.5),
+      LineSegment(PathPoint(origin.x + 0.08, origin.y + 0.03, origin.z),
+        PathPoint(origin.x + 0.08, origin.y + 0.05, origin.z))
     ]);
     function arcDistance(x:Float, y:Float):Float {
-      var angle = Math.atan2(y - origin.y - 0.03, x - origin.x - 0.05);
-      var radial = Math.sqrt((x
+      final angle = Math.atan2(y - origin.y - 0.03, x - origin.x - 0.05);
+      final radial = Math.sqrt((x
         - origin.x - 0.05) * (x - origin.x - 0.05) + (y - origin.y - 0.03) * (y - origin.y - 0.03));
-      var onArc = angle >= -Math.PI * 0.5 && angle <= 0.0 ? Math.abs(radial - 0.03) : 1.0;
+      final onArc = angle >= -Math.PI * 0.5 && angle <= 0.0 ? Math.abs(radial - 0.03) : 1.0;
       return Math.min(onArc,
         Math.min(segmentDistance(x, y, origin.x, origin.y, origin.x + 0.05, origin.y),
         segmentDistance(x, y, origin.x + 0.08, origin.y + 0.03, origin.x + 0.08, origin.y + 0.05)));
@@ -1381,47 +1388,47 @@ class SessionTests extends MotionKitTestSupport {
     function cornerDistance(x:Float,
         y:Float):Float return Math.min(segmentDistance(x, y, origin.x, origin.y, origin.x + 0.05, origin.y),
       segmentDistance(x, y, origin.x + 0.05, origin.y, origin.x + 0.05, origin.y + 0.05));
-    var cases:Array<{label:String, begin:(MotionSystem) -> Void, distance:(Float, Float) -> Float}> = [
+    final cases:Array<{label:String, begin:(MotionSystem) -> Void, distance:(Float, Float) -> Float}> = [
       {
         label: "arc path",
         distance: arcDistance,
         begin: machine -> machine.movePath(arcPath(),
           PathPlanningOptions.exactStopMode(),
-          new MotionOptions(0.05, limit))
+          MotionOptions(0.05, limit))
       },
       {
         label: "exact-stop corner",
         distance: cornerDistance,
         begin: machine -> machine.movePath(GeometricPath.lines([
           origin,
-          new PathPoint(origin.x + 0.05, origin.y, origin.z),
-          new PathPoint(origin.x + 0.05, origin.y + 0.05, origin.z)
+          PathPoint(origin.x + 0.05, origin.y, origin.z),
+          PathPoint(origin.x + 0.05, origin.y + 0.05, origin.z)
         ]),
           PathPlanningOptions.exactStopMode(),
-          new MotionOptions(0.05, limit))
+          MotionOptions(0.05, limit))
       }
     ];
     for (queueSupport in [true]) {
-      var mode = "buffered";
+      final mode = "buffered";
       for (entry in cases) {
         // Blend mode changes velocity at a corner by design, so compare with
         // the uninterrupted move rather than the bare limit.
-        var baselineTrace = rigTrialTrace(gantryRig(queueSupport), 0, _ -> {}, false, entry.begin);
-        var baseline = baselineTrace.references;
-        var halfSteps = [for (id in ["x", "y"]) {
-          var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, id);
+        final baselineTrace = rigTrialTrace(gantryRig(queueSupport), 0, _ -> {}, false, entry.begin);
+        final baseline = baselineTrace.references;
+        final halfSteps = [for (id in ["x", "y"]) {
+          final load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, id);
           if (load == null || !(load.stepResolution() > 0)) throw "Path hold needs an emitted-step resolution";
           0.5 * load.stepResolution();
         }];
         // Time-warping changes which 10 ms sample straddles a blended corner;
         // keep a small absolute allowance on this discrete second difference.
-        var allowed = [for (joint in 0...2) Math.max(0.4, jointPeak(baseline, joint)) * 1.05 + 0.01];
-        var eventTicks = baseline.length;
+        final allowed = [for (joint in 0...2) Math.max(0.4, jointPeak(baseline, joint)) * 1.05 + 0.01];
+        final eventTicks = baseline.length;
         var eventTick = 3;
         while (eventTick < eventTicks) {
-          var trace = rigTrialTrace(gantryRig(queueSupport), eventTick, machine -> machine.hold(), true, entry.begin);
-          var positions = trace.references;
-          var context = '$mode ${entry.label} held at tick $eventTick';
+          final trace = rigTrialTrace(gantryRig(queueSupport), eventTick, machine -> machine.hold(), true, entry.begin);
+          final positions = trace.references;
+          final context = '$mode ${entry.label} held at tick $eventTick';
           for (joint in 0...2) {
             check(jointPeak(positions, joint) <= allowed[joint],
               '$context keeps joint $joint within its limit (peak ${jointPeak(positions, joint)})');
@@ -1437,8 +1444,8 @@ class SessionTests extends MotionKitTestSupport {
           var furthest = 0.0;
           for (position in trace.counters) furthest = Math.max(furthest, entry.distance(position[0], position[1]));
           check(furthest <= 2e-5, '$context stays on the path (off by $furthest)');
-          var end = trace.counters[trace.counters.length - 1];
-          var expectedEnd = baselineTrace.counters[baselineTrace.counters.length - 1];
+          final end = trace.counters[trace.counters.length - 1];
+          final expectedEnd = baselineTrace.counters[baselineTrace.counters.length - 1];
           check(Math.abs(end[0] - expectedEnd[0]) <= 1e-5 && Math.abs(end[1] - expectedEnd[1]) <= 1e-5,
             '$context reaches the path end');
           eventTick += 9;
@@ -1453,26 +1460,26 @@ class SessionTests extends MotionKitTestSupport {
    * resumes, and replacement moves.
    */
   public function testDualMotorAxisChangesStayWithinJointLimits():Void {
-    var limits = [0.4, 0.8];
-    var begin:(MotionSystem) -> Void = machine -> {
-      machine.moveAxes([new AxisTarget("x", 0.06)],
-        new MotionOptions(0.08, 0.4));
+    final limits = [0.4, 0.8];
+    final begin:(MotionSystem) -> Void = machine -> {
+      machine.moveAxes([AxisTarget("x", 0.06)],
+        MotionOptions(0.08, 0.4));
     };
     for (queueSupport in [true]) {
-      var mode = "buffered";
-      var baseline = rigTrial(dualMotorRig(queueSupport), 0, _ -> {}, false, begin);
+      final mode = "buffered";
+      final baseline = rigTrial(dualMotorRig(queueSupport), 0, _ -> {}, false, begin);
       var eventTick = 3;
       while (eventTick < baseline.length) {
-        var trials = [{label: "held", resume: true, event: (machine: MotionSystem) -> machine.hold()},
+        final trials = [{label: "held", resume: true, event: (machine: MotionSystem) -> machine.hold()},
           {label: "replaced", resume: false, event: (machine: MotionSystem) -> {
-            machine.moveAxes([new AxisTarget("x", 0.01)],
-              new MotionOptions(0.08, 0.4));
+            machine.moveAxes([AxisTarget("x", 0.01)],
+              MotionOptions(0.08, 0.4));
           }
         }];
         for (trial in trials) {
-          var rig = dualMotorRig(queueSupport);
-          var positions = rigTrial(rig, eventTick, trial.event, trial.resume, begin);
-          var context = '$mode dual-motor axis ${trial.label} at tick $eventTick';
+          final rig = dualMotorRig(queueSupport);
+          final positions = rigTrial(rig, eventTick, trial.event, trial.resume, begin);
+          final context = '$mode dual-motor axis ${trial.label} at tick $eventTick';
           for (joint in 0...2) {
             check(jointPeak(positions, joint) <= limits[joint] * 1.05,
               '$context keeps joint $joint within its limit (peak ${jointPeak(positions, joint)})');
@@ -1480,7 +1487,7 @@ class SessionTests extends MotionKitTestSupport {
           // The simulated motors track with different loads, so coordination
           // is checked on every commanded position rather than the measured one.
           var worstSkew = 0.0;
-          var recording = rig.recording;
+          final recording = rig.recording;
           if (recording != null) {
             for (command in recording.commands) {
               switch command {

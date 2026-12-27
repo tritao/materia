@@ -16,17 +16,17 @@ import materia.tooling.casting.InsertFixturePlanner.InsertPlateOptions;
 class HobberSocketFixtureSetup {
   public static function document(skeleton:HobberSkeleton, panelThicknessDelta:Float = 0.0,
       recipeRevision:Int = 1):ToolingDocument {
-    var placements:Array<CastInsertPlacement> = [for (i in 0...2) {
+    final placements:Array<CastInsertPlacement> = [for (i in 0...2) {
       id: "socket" + i, purpose: materia.casting.InsertSpec.InsertRole.TrayClampMount,
       part: skeleton.traySocket(),
       pose: F.translation(i == 0 ? -80 : 80, 0, 30), openings: [CastingPatterns.face("body.z-max")]
     }];
-    var foundation = new MineralFoundation(new ComponentValues().setNumber("width", 400).setNumber("depth",
+    final foundation = MineralFoundation(ComponentValues().setNumber("width", 400).setNumber("depth",
       240).setNumber("height", 70),
       placements);
-    var input = FoundationToolingAdapter.snapshot(foundation, "socket-coupon", 1);
-    var baseStock = materia.tooling.panel.PanelJoints.stock(18);
-    var stock:materia.tooling.panel.PanelStockSpec = {
+    final input = FoundationToolingAdapter.snapshot(foundation, "socket-coupon", 1);
+    final baseStock = materia.tooling.panel.PanelJoints.stock(18);
+    final stock:materia.tooling.panel.PanelStockSpec = {
       materialSpec: "melamine-faced particleboard; supplier and sealing qualification pending",
       nominalThickness: baseStock.nominalThickness,
       measuredThickness: baseStock.measuredThickness + panelThicknessDelta,
@@ -37,10 +37,10 @@ class HobberSocketFixtureSetup {
       allowedRotations: baseStock.allowedRotations,
       directionConstraint: baseStock.directionConstraint
     };
-    var formerStocks = [stock];
+    final formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var thickerBase = ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
-      var thicker:materia.tooling.panel.PanelStockSpec = {
+      final thickerBase = ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
+      final thicker:materia.tooling.panel.PanelStockSpec = {
         materialSpec: thickerBase.materialSpec,
         nominalThickness: 25,
         measuredThickness: 25,
@@ -154,9 +154,9 @@ class HobberSocketFixtureSetup {
   }
 
   public static function options(document:ToolingDocument, lengths:Array<Float>):InsertPlateOptions {
-    var hole = document.input.inserts[0].holes[0];
+    final hole = document.input.inserts[0].holes[0];
     if (hole.thread == null) throw "Socket coupon requires its declared source thread";
-    var thread = hole.thread;
+    final thread = hole.thread;
     return {
       id: "socket-fixture",
       insertIds: [for (insert in document.input.inserts) insert.id],
@@ -176,7 +176,7 @@ class HobberSocketFixtureSetup {
   }
 
   public static function plan(skeleton:HobberSkeleton):InsertPlatePlan {
-    var source = document(skeleton);
+    final source = document(skeleton);
     return InsertFixturePlanner.plate(source, options(source, [25, 30, 35]));
   }
 }

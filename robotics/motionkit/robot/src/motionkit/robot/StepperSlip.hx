@@ -16,26 +16,22 @@ import robotkit.core.CoupledJoint;
  */
 class StepperSlip {
   final couplings:Array<CoupledJoint>;
-  final jointOfAxis:Map<String, Int>;
-  final sink:(joint:Int, offset:Float) -> Void;
   /** Distance each axis is behind its command, with the running plan's share, by axis id. */
-  final lostNow = new Map<String, Float>();
-  final lostBefore = new Map<String, Float>();
-  final stepsBefore = new Map<String, Float>();
+  final lostNow = Map<String, Float>();
+  final lostBefore = Map<String, Float>();
+  final stepsBefore = Map<String, Float>();
   var running:Array<PlanSlip> = [];
-  var touched = new Map<Int, Float>();
-  var referenceOffsets = new Map<Int, Float>();
+  var touched = Map<Int, Float>();
+  var referenceOffsets = Map<Int, Float>();
 
   /**
    * `jointOfAxis` maps an axis id to its robot joint index; `couplings` are the robot's, to carry the
    * offset to coupled joints; `sink` sets one joint's offset in the simulation.
    */
   public function new(couplings:Array<CoupledJoint>,
-      jointOfAxis:Map<String, Int>,
-      sink:(joint:Int, offset:Float) -> Void) {
+      final jointOfAxis:Map<String, Int>,
+      final sink:(joint:Int, offset:Float) -> Void) {
     this.couplings = couplings.copy();
-    this.jointOfAxis = jointOfAxis;
-    this.sink = sink;
   }
 
   /** A plan starts: what the check found for it is carried out as it runs. */
@@ -47,7 +43,7 @@ class StepperSlip {
   /** The running plan is `elapsed` seconds in. */
   public function update(elapsed:Float):Void {
     for (slip in running) {
-      var before = lostBefore.get(slip.axis);
+      final before = lostBefore.get(slip.axis);
       lostNow.set(slip.axis, (before ?? 0.0) + slip.lostAt(elapsed));
     }
     apply();
@@ -56,7 +52,7 @@ class StepperSlip {
   /** The plan ended, completed or not: what was lost so far is kept. */
   public function settle():Void {
     for (slip in running) {
-      var now = lostNow.get(slip.axis);
+      final now = lostNow.get(slip.axis);
       lostBefore.set(slip.axis, now ?? 0.0);
     }
     running = [];
@@ -64,7 +60,7 @@ class StepperSlip {
 
   /** Distance axis `axis` is behind its command, in its units, since the last reset: signed along the motion. */
   public function lost(axis:String):Float {
-    var found = lostNow.get(axis);
+    final found = lostNow.get(axis);
     return found ?? 0.0;
   }
 
@@ -91,38 +87,40 @@ class StepperSlip {
     lostNow.clear();
     lostBefore.clear();
     stepsBefore.clear();
-    referenceOffsets = new Map<Int, Float>();
+    referenceOffsets = Map<Int, Float>();
     for (joint => value in touched) referenceOffsets.set(joint, value);
   }
 
   /** Writes each axis's offset (behind its command, so negative along the motion) to its joint and what couples to it. */
   function apply():Void {
-    var offsets = new Map<Int, Float>();
+    final offsets = Map<Int, Float>();
     for (axis => value in lostNow) {
-      var joint = jointOfAxis.get(axis);
+      final joint = jointOfAxis.get(axis);
       if (joint == null) continue;
       offsets.set(joint, -value);
     }
     // Followers move by their ratios times their leaders (summed over several), so offsets propagate down the couplings.
-    var followers:Array<Int> = [];
+    final followers:Array<Int> = [];
     for (coupling in couplings) {
       if (!followers.contains(coupling.follower)) followers.push(coupling.follower);
     }
-    var changed = true, passes = 0;
+    var changed = true;
+    var passes = 0;
     while (changed && passes++ <= couplings.length) {
       changed = false;
       for (follower in followers) {
-        var wanted = 0.0, any = false;
+        var wanted = 0.0;
+        var any = false;
         for (coupling in couplings) {
           if (coupling.follower == follower) {
-            var leader = offsets.get(coupling.leader);
+            final leader = offsets.get(coupling.leader);
             if (leader == null) continue;
             wanted += coupling.ratio * leader;
             any = true;
           }
         }
         if (!any) continue;
-        var current = offsets.get(follower);
+        final current = offsets.get(follower);
         if (current == null || current != wanted) {
           offsets.set(follower, wanted);
           changed = true;
@@ -130,12 +128,12 @@ class StepperSlip {
       }
     }
     for (joint => value in referenceOffsets) {
-      var loss = offsets.get(joint);
+      final loss = offsets.get(joint);
       offsets.set(joint, value + (loss ?? 0.0));
     }
     for (joint => value in offsets) {
-      var previous = touched.get(joint);
-      var offset = value;
+      final previous = touched.get(joint);
+      final offset = value;
       if (previous == null || previous != offset) sink(joint, offset);
     }
     for (joint in touched.keys()) {

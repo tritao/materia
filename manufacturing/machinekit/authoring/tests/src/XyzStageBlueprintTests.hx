@@ -18,22 +18,22 @@ import std.units.Power;
 import std.units.Volume;
 
 function fixturePartDescriptor():ComponentDescriptor {
-  return new ComponentDescriptor("user.work-fixture", "Workpiece Fixture", "1.0.0", HxonPart, [
-    new InputSpec("plateWidth", "quantity:length", Number(80.0, "length"), "mm",
-      new ParameterHints([], 20.0, 300.0)),
-    new InputSpec("clampCount", "Int", Number(2.0, ""), null, new ParameterHints([], 1.0, 8.0))
+  return ComponentDescriptor("user.work-fixture", "Workpiece Fixture", "1.0.0", HxonPart, [
+    InputSpec("plateWidth", "quantity:length", Number(80.0, "length"), "mm",
+      ParameterHints([], 20.0, 300.0)),
+    InputSpec("clampCount", "Int", Number(2.0, ""), null, ParameterHints([], 1.0, 8.0))
   ], [], (inputs, _) -> {
     final width = switch inputs.get("plateWidth") {
       case Number(n, _): n;
       default: 80.0;
     };
-    Ok(new Blueprint("user.work-fixture", "1.0.0",
+    Ok(Blueprint("user.work-fixture", "1.0.0",
       HxonPart("fixture-doc", 'part "Workpiece Fixture" {}', inputs), [
         BlueprintPort.datum("mount", "machinekit.tool-mount", BlueprintPose.identity(), [
           "plateWidth" => Number(width, "length")
         ])
       ], [
-        new BlueprintFacet("materialkit.material", ["id" => Text("aluminum-6061")])
+        BlueprintFacet("materialkit.material", ["id" => Text("aluminum-6061")])
       ], []));
   });
 }
@@ -134,7 +134,7 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
 @:test function subAssemblyChildrenPortsFacetsAndHashDeterminism():Void {
   final desc = XyzStageBlueprint.descriptor();
   final servoDesc = ServoBlueprint.descriptor();
-  final bp = desc.build(new Map()).unwrap();
+  final bp = desc.build(Map()).unwrap();
 
   Expect.equal(bp.componentId, XyzStageBlueprint.ID);
   Expect.equal(bp.version, XyzStageBlueprint.DEFAULT_VERSION);
@@ -218,16 +218,16 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
   Expect.that(braked.hash() != bp.hash());
 
   // Hash determinism and generator drift detection without version bump
-  final repeat = XyzStageBlueprint.descriptor().build(new Map()).unwrap();
+  final repeat = XyzStageBlueprint.descriptor().build(Map()).unwrap();
   Expect.equal(bp.hash().byteLength(), 64);
   Expect.equal(bp.hash(), repeat.hash());
-  final drifted = XyzStageBlueprint.descriptor("1.0.0", 5.0).build(new Map()).unwrap();
+  final drifted = XyzStageBlueprint.descriptor("1.0.0", 5.0).build(Map()).unwrap();
   Expect.equal(drifted.version, bp.version);
   Expect.that(drifted.hash() != bp.hash());
 }
 
 @:test function placedInFixedGrammarAssemblyWithFixtureMateAndZeroOverlay():Void {
-  final registry = new ComponentRegistry();
+  final registry = ComponentRegistry();
   registry.register(ServoBlueprint.descriptor()).unwrap();
   registry.register(XyzStageBlueprint.descriptor()).unwrap();
   registry.register(fixturePartDescriptor()).unwrap();
@@ -236,12 +236,12 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
 
   // Place coded XYZ stage as ONE occurrence inside the fixed-grammar .assembly.hxon
   final stageInsert = ComponentAssembly.insertComponent(source, registry, XyzStageBlueprint.ID, "Primary XYZ Stage",
-    new InsertComponentOptions("stage", "xyz_stage")).unwrap();
+    InsertComponentOptions("stage", "xyz_stage")).unwrap();
   source = stageInsert.source;
 
   // Place a user-added fixture part alongside it
   final fixtureInsert = ComponentAssembly.insertComponent(source, registry, "user.work-fixture", "Vacuum Fixture",
-    new InsertComponentOptions("fixture", "fixture", null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    InsertComponentOptions("fixture", "fixture", null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
     ["plateWidth" => Number(110.0, "length")])).unwrap();
   source = fixtureInsert.source;
 
@@ -261,14 +261,14 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
   Expect.equal(before.mates[0].from, "stage.tool_head");
   Expect.equal(before.mates[0].to, "fixture.mount");
 
-  final stageBefore = before.blueprint("stage") ?? throw new Exception("Missing stage blueprint");
-  final fixtureBefore = before.blueprint("fixture") ?? throw new Exception("Missing fixture blueprint");
+  final stageBefore = before.blueprint("stage") ?? throw Exception("Missing stage blueprint");
+  final fixtureBefore = before.blueprint("fixture") ?? throw Exception("Missing fixture blueprint");
   final stageHashBefore = stageBefore.hash();
   final fixtureHashBefore = fixtureBefore.hash();
   final headBefore = datumPose(before.blueprint("stage")?.port("tool_head"))
-    ?? throw new Exception("Missing tool_head datum pose");
-  final xDriveBefore = childById(stageBefore, "x_drive") ?? throw new Exception("Missing x_drive");
-  final zDriveBefore = childById(stageBefore, "z_drive") ?? throw new Exception("Missing z_drive");
+    ?? throw Exception("Missing tool_head datum pose");
+  final xDriveBefore = childById(stageBefore, "x_drive") ?? throw Exception("Missing x_drive");
+  final zDriveBefore = childById(stageBefore, "z_drive") ?? throw Exception("Missing z_drive");
   final footprintXBefore = facetNumber(stageBefore, "machinekit.stage-envelope", "footprintX") ?? 0.0;
 
   // Edit travelX via ComponentAssembly.setInput — no overlay reconciliation needed!
@@ -283,12 +283,12 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
   Expect.equal(after.mates[0].from, "stage.tool_head");
   Expect.equal(after.mates[0].to, "fixture.mount");
 
-  final stageAfter = after.blueprint("stage") ?? throw new Exception("Missing stage blueprint");
-  final fixtureAfter = after.blueprint("fixture") ?? throw new Exception("Missing fixture blueprint");
+  final stageAfter = after.blueprint("stage") ?? throw Exception("Missing stage blueprint");
+  final fixtureAfter = after.blueprint("fixture") ?? throw Exception("Missing fixture blueprint");
   final headAfter = datumPose(after.blueprint("stage")?.port("tool_head"))
-    ?? throw new Exception("Missing tool_head datum pose");
-  final xDriveAfter = childById(stageAfter, "x_drive") ?? throw new Exception("Missing x_drive");
-  final zDriveAfter = childById(stageAfter, "z_drive") ?? throw new Exception("Missing z_drive");
+    ?? throw Exception("Missing tool_head datum pose");
+  final xDriveAfter = childById(stageAfter, "x_drive") ?? throw Exception("Missing x_drive");
+  final zDriveAfter = childById(stageAfter, "z_drive") ?? throw Exception("Missing z_drive");
   final footprintXAfter = facetNumber(stageAfter, "machinekit.stage-envelope", "footprintX") ?? 0.0;
 
   // travelX grew by +250 mm: footprintX & x_drive grow by +250 mm; centered tool_head & z_drive move by +125 mm
@@ -321,10 +321,10 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
 class XyzStageBlueprintTests {
   public static function cases():Array<TestCase> {
     return [
-      new TestCase("singleSourceStructAndDescribeCatalogRules", singleSourceStructAndDescribeCatalogRules),
-      new TestCase("subAssemblyChildrenPortsFacetsAndHashDeterminism",
+      TestCase("singleSourceStructAndDescribeCatalogRules", singleSourceStructAndDescribeCatalogRules),
+      TestCase("subAssemblyChildrenPortsFacetsAndHashDeterminism",
         subAssemblyChildrenPortsFacetsAndHashDeterminism),
-      new TestCase("placedInFixedGrammarAssemblyWithFixtureMateAndZeroOverlay",
+      TestCase("placedInFixedGrammarAssemblyWithFixtureMateAndZeroOverlay",
         placedInFixedGrammarAssemblyWithFixtureMateAndZeroOverlay)
     ];
   }

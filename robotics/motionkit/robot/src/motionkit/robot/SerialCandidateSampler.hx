@@ -10,19 +10,17 @@ import spatialkit.Transform3;
 
 /** Combined native serial-arm sampling, including model-derived external transforms. */
 class SerialCandidateSampler {
-  final group:KinematicGroup;
   final model:SerialCellModel;
   final eaik:EaikAnalyticIk;
   final limits:mk_joint_lift_request;
-  public function new(group:KinematicGroup) {
-    this.group = group;
-    eaik = new EaikAnalyticIk(group);
-    model = new SerialCellModel(group, Transform3.identity(), group.flangeTTcp);
+  public function new(final group:KinematicGroup) {
+    eaik = EaikAnalyticIk(group);
+    model = SerialCellModel(group, Transform3.identity(), group.flangeTTcp);
     limits = new mk_joint_lift_request();
     limits.set_struct_size(mk_joint_lift_request.byteSize());
     limits.set_joint_count(group.group.count());
     for (i in 0...group.group.count()) {
-      var bound = group.group.limitsOf(i);
+      final bound = group.group.limitsOf(i);
       limits.set_lower(i, bound.lower);
       limits.set_upper(i, bound.upper);
       limits.set_periodic(i, group.external[i] ? 0 : 1);
@@ -42,7 +40,7 @@ class SerialCandidateSampler {
       ?maxJump:Array<Float>,
       ?jointBounds:{lower:Array<Float>, upper:Array<Float>}):Array<LatticeCandidate> {
     if (target == null) throw "Serial candidate sampling requires a target";
-    var planningSeed = ExternalAxisGrid.normalizeSeed(group, seed);
+    final planningSeed = ExternalAxisGrid.normalizeSeed(group, seed);
     var liftLimits = limits;
     if (maxJump != null || jointBounds != null) {
       if ((maxJump != null && maxJump.length != planningSeed.length) || (jointBounds != null
@@ -58,7 +56,7 @@ class SerialCandidateSampler {
           && (!Math.isFinite(maxJump[j]) || maxJump[j] <= 0)) {
           throw "Serial jump bounds must be finite and positive";
         }
-        var bound = group.group.limitsOf(j);
+        final bound = group.group.limitsOf(j);
         var lower = bound.lower, upper = bound.upper;
         if (maxJump != null) {
           lower = Math.max(lower, planningSeed[j] - maxJump[j] - 1e-12);
@@ -85,15 +83,15 @@ class SerialCandidateSampler {
         liftLimits.set_periodic(j, group.external[j] ? 0 : 1);
       }
     }
-    var external = ExternalAxisGrid.describe(group, planningSeed, ranges);
-    var orientation = OrientationLattice.describe(freedom, rollCount, tiltRings, azimuthCount);
-    var centre = OrientationLattice.centre(target, freedom);
-    var pose = new mk_analytic_pose();
+    final external = ExternalAxisGrid.describe(group, planningSeed, ranges);
+    final orientation = OrientationLattice.describe(freedom, rollCount, tiltRings, azimuthCount);
+    final centre = OrientationLattice.centre(target, freedom);
+    final pose = new mk_analytic_pose();
     pose.set_struct_size(mk_analytic_pose.byteSize());
-    var p = [centre.x, centre.y, centre.z], r = [centre.qx, centre.qy, centre.qz, centre.qw];
+    final p = [centre.x, centre.y, centre.z], r = [centre.qx, centre.qy, centre.qz, centre.qw];
     for (i in 0...3) pose.set_position(i, p[i]);
     for (i in 0...4) pose.set_quaternion(i, r[i]);
-    var result = MotionKitNative.mk_create_eaik_candidate_batch(eaik.chain.solver,
+    final result = MotionKitNative.mk_create_eaik_candidate_batch(eaik.chain.solver,
       eaik.configuration.native,
       model.native,
       external,

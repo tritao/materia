@@ -11,7 +11,7 @@ class RobotCompileException extends Exception {
 
   public function new(robotName:String, diagnostics:Array<RobotCompileDiagnostic>) {
     this.diagnostics = diagnostics.copy();
-    var details = [for (diagnostic in diagnostics) diagnostic.toString()];
+    final details = [for (diagnostic in diagnostics) diagnostic.toString()];
     super('Cannot compile robot "$robotName":\n' + details.join("\n"));
   }
 }

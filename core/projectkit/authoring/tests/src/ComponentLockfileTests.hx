@@ -16,9 +16,9 @@ import std.test.Expect;
 
 function lockServoDescriptor(version:String = "1.0.0", bodyLengthMm:Float = 120.0,
     maxPowerW:Float = 5000.0):ComponentDescriptor {
-  return new ComponentDescriptor("acme.servo", "Servo Motor", version, Code, [
-    new InputSpec("power", "quantity:power", Number(400.0, "power"), "W", new ParameterHints([], 50.0, maxPowerW)),
-    new InputSpec("shaft", "quantity:length", Number(14.0, "length"), "mm", new ParameterHints([], 6.0, 60.0))
+  return ComponentDescriptor("acme.servo", "Servo Motor", version, Code, [
+    InputSpec("power", "quantity:power", Number(400.0, "power"), "W", ParameterHints([], 50.0, maxPowerW)),
+    InputSpec("shaft", "quantity:length", Number(14.0, "length"), "mm", ParameterHints([], 6.0, 60.0))
   ], [], (inputs, _) -> {
     final power = switch inputs.get("power") {
       case Number(n, _): n;
@@ -28,13 +28,13 @@ function lockServoDescriptor(version:String = "1.0.0", bodyLengthMm:Float = 120.
       case Number(n, _): n;
       default: 14.0;
     };
-    Ok(new Blueprint("acme.servo", version, FeatureGraph([
-      new BlueprintFeature("body", "box", [
+    Ok(Blueprint("acme.servo", version, FeatureGraph([
+      BlueprintFeature("body", "box", [
         "x" => Number(60.0, "length"),
         "y" => Number(60.0, "length"),
         "z" => Number(bodyLengthMm, "length")
       ]),
-      new BlueprintFeature("shaft", "cylinder", ["diameter" => Number(shaft, "length")])
+      BlueprintFeature("shaft", "cylinder", ["diameter" => Number(shaft, "length")])
     ]), [
       BlueprintPort.datum("shaft", "machinekit.shaft", BlueprintPose.translate(0, 0, bodyLengthMm)),
       BlueprintPort.topology("flange", "machinekit.flange", "body", Face, "front"),
@@ -42,17 +42,17 @@ function lockServoDescriptor(version:String = "1.0.0", bodyLengthMm:Float = 120.
         "service" => Text("electrical.power")
       ])
     ], [
-      new BlueprintFacet("machinekit.motor-rating", ["power" => Number(power, "power")])
+      BlueprintFacet("machinekit.motor-rating", ["power" => Number(power, "power")])
     ], []));
   });
 }
 
 function lockLugDescriptor(version:String = "1.0.0", extraBoss:Bool = false):ComponentDescriptor {
-  return new ComponentDescriptor("acme.lug", "Pivot Lug", version, HxonPart, [
-    new InputSpec("width", "quantity:length", Number(40.0, "length"), "mm", new ParameterHints([], 10.0, 200.0))
+  return ComponentDescriptor("acme.lug", "Pivot Lug", version, HxonPart, [
+    InputSpec("width", "quantity:length", Number(40.0, "length"), "mm", ParameterHints([], 10.0, 200.0))
   ], [], (inputs, _) -> {
     final docSrc = extraBoss ? 'part "Lug" { boss = true }' : 'part "Lug" {}';
-    Ok(new Blueprint("acme.lug", version, HxonPart("lug-doc", docSrc, inputs), [
+    Ok(Blueprint("acme.lug", version, HxonPart("lug-doc", docSrc, inputs), [
       BlueprintPort.datum("base", "cadkit.mount", BlueprintPose.identity()),
       BlueprintPort.topology("bore", "cadkit.axis", "hole_pin", Axis, "center")
     ], [], []));
@@ -60,24 +60,24 @@ function lockLugDescriptor(version:String = "1.0.0", extraBoss:Bool = false):Com
 }
 
 function lockBearingDescriptor(version:String = "1.0.0", assetSha256:String = "deadbeef01234567"):ComponentDescriptor {
-  return new ComponentDescriptor("supplier.bearing", "608 Bearing", version, PinnedAsset, [
-    new InputSpec("lubrication", "String", Text("grease"), null, new ParameterHints(["grease", "oil", "dry"]))
+  return ComponentDescriptor("supplier.bearing", "608 Bearing", version, PinnedAsset, [
+    InputSpec("lubrication", "String", Text("grease"), null, ParameterHints(["grease", "oil", "dry"]))
   ], [], (inputs, _) -> {
     final lube = switch inputs.get("lubrication") {
       case Text(s): s;
       default: "grease";
     };
-    Ok(new Blueprint("supplier.bearing", version, PinnedAsset("assets/608.step", assetSha256, "step"), [
+    Ok(Blueprint("supplier.bearing", version, PinnedAsset("assets/608.step", assetSha256, "step"), [
       BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),
       BlueprintPort.datum("outer", "machinekit.housing", BlueprintPose.translate(0, 0, 7))
     ], [
-      new BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
+      BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
     ], []));
   });
 }
 
 function lockBaseRegistry():ComponentRegistry {
-  final reg = new ComponentRegistry();
+  final reg = ComponentRegistry();
   reg.register(lockServoDescriptor("1.0.0", 120.0)).unwrap();
   reg.register(lockLugDescriptor("1.0.0", false)).unwrap();
   reg.register(lockBearingDescriptor("1.0.0", "deadbeef01234567")).unwrap();
@@ -136,7 +136,7 @@ function lockBaseRegistry():ComponentRegistry {
   Expect.equal(verification.findings.length, 0);
 
   // Reject capturing an assembly with missing/unresolved occurrences or build errors.
-  final partialReg = new ComponentRegistry();
+  final partialReg = ComponentRegistry();
   partialReg.register(lockServoDescriptor("1.0.0")).unwrap();
   final partialEval = ComponentAssembly.open(sourceA, partialReg).unwrap();
   Expect.that(ComponentLockfile.capture(partialEval).isErr());
@@ -175,7 +175,7 @@ function lockBaseRegistry():ComponentRegistry {
   Expect.that(ComponentLockfile.verify(originalEval, lockSource).unwrap().clean);
 
   // Silent generator drift: acme.servo stays version "1.0.0", but bodyLengthMm silently changes 120 -> 135!
-  final driftedReg = new ComponentRegistry();
+  final driftedReg = ComponentRegistry();
   driftedReg.register(lockServoDescriptor("1.0.0", 135.0)).unwrap();
   driftedReg.register(lockLugDescriptor("1.0.0", false)).unwrap();
   driftedReg.register(lockBearingDescriptor("1.0.0", "deadbeef01234567")).unwrap();
@@ -214,7 +214,7 @@ function lockBaseRegistry():ComponentRegistry {
   Expect.that(ComponentLockfile.verify(cleanEval, lockSource).unwrap().clean);
 
   // Tamper with PinnedAsset SHA-256 while keeping component version at "1.0.0".
-  final tamperedReg = new ComponentRegistry();
+  final tamperedReg = ComponentRegistry();
   tamperedReg.register(lockServoDescriptor("1.0.0", 120.0)).unwrap();
   tamperedReg.register(lockBearingDescriptor("1.0.0", "tampered99999999")).unwrap();
 
@@ -347,7 +347,7 @@ assembly "Project A" {
   Expect.that(ComponentLockfile.verify(evalARolledBack, lockA1).unwrap().clean);
 
   // Rollback fails if the 1.0.0 generator silently drifted and can no longer reproduce lockA1's exact digests!
-  final driftedReg = new ComponentRegistry();
+  final driftedReg = ComponentRegistry();
   driftedReg.register(lockServoDescriptor("1.0.0", 999.0)).unwrap();
   driftedReg.register(lockServoDescriptor("2.0.0", 145.0)).unwrap();
   driftedReg.register(lockLugDescriptor("1.0.0", false)).unwrap();
@@ -455,7 +455,7 @@ assembly "Project A" {
   use "servo" { component = "acme.servo" version = "1.0.0" }
 }';
   final unusedLock = ComponentLockfile.capture(ComponentAssembly.open(unusedSource, reg).unwrap()).unwrap();
-  final emptyReg = new ComponentRegistry();
+  final emptyReg = ComponentRegistry();
   final missingUnused = ComponentLockfile.verify(ComponentAssembly.open(unusedSource, emptyReg).unwrap(),
     unusedLock).unwrap();
   Expect.that(!missingUnused.clean);
@@ -471,7 +471,8 @@ assembly "Project A" {
   Expect.equal(reparsed.root, "lockfile");
   Expect.equal(derived.kinds().join(","), reparsed.kinds().join(","));
   for (kind in derived.kinds()) {
-    final a = derived.rule(kind), b = reparsed.rule(kind);
+    final a = derived.rule(kind);
+    final b = reparsed.rule(kind);
     Expect.that(a != null && b != null, kind);
     if (a == null || b == null) continue;
     Expect.equal(a.labels, b.labels);
@@ -570,7 +571,7 @@ assembly "Project A" {
     blueprintSha256 = "cafebabe"
   }
 }';
-  final bound = Hxon.bind<LockfileSchemaInput>(sample, ComponentLockfile.schema(), new Context(),
+  final bound = Hxon.bind<LockfileSchemaInput>(sample, ComponentLockfile.schema(), Context(),
     b -> b.kind == "lockfile" ? "lockfile" : '${b.kind}.${b.start}').unwrap();
   Expect.equal(bound.value.version, 1);
   Expect.equal(bound.value.packages.length, 1);

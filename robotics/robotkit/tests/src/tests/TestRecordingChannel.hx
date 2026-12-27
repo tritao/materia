@@ -26,6 +26,6 @@ class TestRecordingChannel implements RecordingChannel<TestRecordingPayload> {
   public function encode(value:TestRecordingPayload):Bytes return MessagePack.encode(value);
   public function decode(bytes:Bytes):TestRecordingPayload return switch MessagePack.decode<TestRecordingPayload>(bytes) {
     case Ok(value): value;
-    case Err(error): throw new WireFailure(error);
+    case Err(error): throw WireFailure(error);
   };
 }

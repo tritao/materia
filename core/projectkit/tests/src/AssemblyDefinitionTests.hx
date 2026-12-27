@@ -185,7 +185,7 @@ class AssemblyDefinitionTests {
       [model.occurrences[0], withOcc(model.occurrences[1], "base")])), "duplicate occurrence ID");
     rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null, null,
       [withJoint(model.joints[0], null, null, null, null,
-      new AssemblyVector(model.joints[0].axis.x, model.joints[0].axis.y, 0))])),
+      AssemblyVector(model.joints[0].axis.x, model.joints[0].axis.y, 0))])),
       "zero joint axis");
     rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null, null,
       [withJoint(model.joints[0], null, null, null, null, null, withLimits(model.joints[0].limits, 2))])),
@@ -225,7 +225,7 @@ class AssemblyDefinitionTests {
           parentConnector: "pin",
           child: "tool",
           childConnector: "pin",
-          axis: new AssemblyVector(1.0, 0.0, 0.0),
+          axis: AssemblyVector(1.0, 0.0, 0.0),
           limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
           defaultValue: 0.0
         }
@@ -302,7 +302,7 @@ class AssemblyDefinitionTests {
   }
 
   public static function frames():Void {
-    final turn = AssemblyFrames.axisMotion(AssemblyJointType.Revolute, new AssemblyVector(0, 0, 1), Math.PI / 2);
+    final turn = AssemblyFrames.axisMotion(AssemblyJointType.Revolute, AssemblyVector(0, 0, 1), Math.PI / 2);
     near(turn.qz, Math.sin(Math.PI / 4), "quaternion z component");
     near(turn.qw, Math.cos(Math.PI / 4), "quaternion w component");
     near(turn.qx, 0, "quaternion x component");
@@ -377,7 +377,7 @@ class AssemblyDefinitionTests {
           parentConnector: "pin",
           child: child,
           childConnector: "pin",
-          axis: new AssemblyVector(0.0, 0.0, 1.0),
+          axis: AssemblyVector(0.0, 0.0, 1.0),
           limits: {lower: null, upper: null, velocity: null, effort: null},
           defaultValue: 0.0
         };
@@ -408,7 +408,7 @@ class AssemblyDefinitionTests {
     };
     final found = AssemblyBodies.of(chain);
     check(found.length == 3, "fixed joints merge occurrences into bodies");
-    final byId = new Map<String, materia.assembly.AssemblyBodies.AssemblyBody>();
+    final byId = Map<String, materia.assembly.AssemblyBodies.AssemblyBody>();
     for (body in found) byId.set(body.id, body);
     function named(id:String):materia.assembly.AssemblyBodies.AssemblyBody {
       final body = byId.get(id);
@@ -466,7 +466,7 @@ class AssemblyDefinitionTests {
         child: "carriage",
         parentConnector: "a",
         childConnector: "a",
-        axis: new AssemblyVector(1, 0, 0),
+        axis: AssemblyVector(1, 0, 0),
         limits: {lower: 0, upper: 100, velocity: null, effort: null},
         defaultValue: 0
       }],

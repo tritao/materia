@@ -11,7 +11,7 @@ class SketchRegionNames {
   /** Sets each piece's token and each region's name. Regions with the same bounding entities are numbered (`#2`). */
   public static function assign(regions:Array<SketchRegion>):Void {
     // Where along each entity the pieces lie (the same piece seen from the two regions it separates counts once).
-    var along = new Map<String, Array<Float>>();
+    final along = Map<String, Array<Float>>();
     for (region in regions) {
       for (piece in region.pieces) {
         var list = along.get(piece.entityId);
@@ -27,24 +27,24 @@ class SketchRegionNames {
       std.Comparison.sort(list);
     for (region in regions) {
       for (piece in region.pieces) {
-        var list = along.get(piece.entityId);
+        final list = along.get(piece.entityId);
         piece.token = (list == null
           || list.length <= 1) ? piece.entityId : piece.entityId + "." + (indexOf(list, piece.t) + 1);
       }
     }
-    var seen = new Map<String, Int>();
+    final seen = Map<String, Int>();
     for (region in regions) {
-      var loops = region.loops();
-      var parts:Array<String> = [];
+      final loops = region.loops();
+      final parts:Array<String> = [];
       for (loop in loops) {
-        var tokens = [for (piece in loop) piece.token];
+        final tokens = [for (piece in loop) piece.token];
         std.Comparison.sort(tokens);
         parts.push(tokens.join("+"));
       }
-      var holes = parts.slice(1);
+      final holes = parts.slice(1);
       std.Comparison.sort(holes);
-      var name = "r." + (parts.length == 0 ? "" : parts[0]) + (holes.length == 0 ? "" : "|" + holes.join("|"));
-      var count = seen.exists(name) ? seen.get(name) + 1 : 1;
+      final name = "r." + (parts.length == 0 ? "" : parts[0]) + (holes.length == 0 ? "" : "|" + holes.join("|"));
+      final count = seen.exists(name) ? seen.get(name) + 1 : 1;
       seen.set(name, count);
       region.name = count == 1 ? name : name + "#" + count;
     }

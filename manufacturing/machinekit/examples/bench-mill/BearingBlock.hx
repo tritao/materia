@@ -8,9 +8,6 @@ import machinekit.component.MachineComponent;
  * contour pocket. The stock and target share a bottom-centred frame, in millimetres.
  */
 class BearingBlock extends MachineComponent {
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
   /** Assumed minimum stock ligament between recesses and at the blank perimeter. */
   public static inline final MIN_WALL:Float = 3;
   public static inline final SEAT_DIAMETER:Float = 22;
@@ -26,22 +23,19 @@ class BearingBlock extends MachineComponent {
   public final pocketDepth:Float;
   public final pocketY:Float;
 
-  public function new(width:Float, depth:Float, height:Float) {
+  public function new(public final width:Float, public final depth:Float, public final height:Float) {
     if (width < 60 || depth < 60 || height <= SEAT_DEPTH) throw "Bearing-block stock is too small for its recesses";
     super('BEARING-BLOCK-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
       "608 bearing block, single-tool pocket exercise",
       "aluminium 6061",
       true);
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
     counterboreY = -depth * 0.3;
     counterboreX = width / 3;
     pocketWidth = width / 5;
     pocketDepth = depth / 5;
     pocketY = -depth / 2 + MIN_WALL + pocketDepth / 2;
     seatY = 0;
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(machinekit.component.ProcurementIntent(NotSupplied));
     if (seatY - SEAT_DIAMETER / 2 - pocketY - pocketDepth / 2
       < MIN_WALL) {
       throw "Bearing-block depth cannot leave its required recess walls";
@@ -49,9 +43,9 @@ class BearingBlock extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var block = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "blank");
+    final block = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "blank");
     if (detail == Envelope) return block;
-    var tools:Array<Feature> = [
+    final tools:Array<Feature> = [
       b.label(b.cylinderZ(SEAT_DIAMETER / 2, height - SEAT_DEPTH, height + 1, 0, seatY), "bearing-seat")
     ];
     for (side in [-1, 1]) {
@@ -62,8 +56,9 @@ class BearingBlock extends MachineComponent {
         counterboreY),
         side < 0 ? "counterbore-left" : "counterbore-right"));
     }
-    var bottom = height - POCKET_DEPTH, top = height + 1;
-    var pieces:Array<Feature> = [
+    final bottom = height - POCKET_DEPTH;
+    final top = height + 1;
+    final pieces:Array<Feature> = [
       b.boxBetween(-(pocketWidth / 2 - POCKET_RADIUS), pocketWidth / 2 - POCKET_RADIUS,
         pocketY - pocketDepth / 2, pocketY + pocketDepth / 2, bottom, top),
       b.boxBetween(-pocketWidth / 2, pocketWidth / 2,

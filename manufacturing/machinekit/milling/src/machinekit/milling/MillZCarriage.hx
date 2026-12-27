@@ -18,7 +18,7 @@ import materia.assembly.AssemblyFrames;
 class MillZCarriage extends MachineComponent {
   public static inline final GUSSET_HEIGHT:Float = 20;
   public static inline final SHELF_MARGIN:Float = 6;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.choice("nutModel", ["generic1605", "SFU2005"].concat(machinekit.motion.SfsFamilyData.models()), "generic1605"),
     P.length("width", 234),
@@ -34,13 +34,13 @@ class MillZCarriage extends MachineComponent {
     P.text("profile", "HGH15CA")
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.z-carriage",
+    return recipe.get(() -> ComponentType("machinekit.milling.z-carriage",
       parameters(),
-      v -> new MillZCarriage(v)).numbered(_ -> "MILL-Z-CARRIAGE"));
+      v -> MillZCarriage(v)).numbered(_ -> "MILL-Z-CARRIAGE"));
   }
   public static function selectedNut(model:String):machinekit.motion.LeadScrewNut return model
-    == "SFU2005" ? new machinekit.motion.SfuNut(model,
-    16) : model.startsWith("BSC-AAM-SFSR") ? new machinekit.motion.SfsNut(model) : new BallNut();
+    == "SFU2005" ? machinekit.motion.SfuNut(model,
+    16) : model.startsWith("BSC-AAM-SFSR") ? machinekit.motion.SfsNut(model) : BallNut();
   /** The `nutModel` input for an installed nut. */
   public static function nutModel(nut:machinekit.motion.LeadScrewNut):String {
     if (nut is machinekit.motion.SfuNut) return nut.spec.model;
@@ -52,8 +52,12 @@ class MillZCarriage extends MachineComponent {
     .metric(profile);
 
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values), block = guide(v.token("profile")), nut = selectedNut(v.token("nutModel"));
-    var width = v.number("width"), height = v.number("height"), t = v.number("thickness");
+    final v = P.resolve(parameters(), values);
+    final block = guide(v.token("profile"));
+    final nut = selectedNut(v.token("nutModel"));
+    final width = v.number("width");
+    final height = v.number("height");
+    final t = v.number("thickness");
     if (width <= v.number("railSpacing") + block.spec.blockWidth || height <= 2 * v.number("blockSpan")
       + block.spec.blockLength || t <= 0 || v.number("nutReach") <= nut.flangeDiameter / 2 || v.number("nutPlate") <= 0
       || v.number("nutCentreZ") + nut.bodyLength / 2 - nut.flangeOffset - nut.flangeThickness
@@ -70,46 +74,52 @@ class MillZCarriage extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var w = parameterNumber("width"), h = parameterNumber("height"), t = parameterNumber("thickness");
-    var nut = selectedNut(parameterToken("nutModel")),
-      reach = parameterNumber("nutReach"),
-      shelf = parameterNumber("nutPlate");
-    var face = parameterNumber("nutCentreZ") + nut.bodyLength / 2 - nut.flangeOffset - nut.flangeThickness;
-    var shelfWidth = nut.flangeDiameter + 2 * SHELF_MARGIN,
-      depth = reach + shelfWidth / 2,
-      gusset = Math.min(reach / 2, 25);
-    var parts:Array<Feature> = [
+    final w = parameterNumber("width");
+    final h = parameterNumber("height");
+    final t = parameterNumber("thickness");
+    final nut = selectedNut(parameterToken("nutModel"));
+    final reach = parameterNumber("nutReach");
+    final shelf = parameterNumber("nutPlate");
+    final face = parameterNumber("nutCentreZ") + nut.bodyLength / 2 - nut.flangeOffset - nut.flangeThickness;
+    final shelfWidth = nut.flangeDiameter + 2 * SHELF_MARGIN;
+    final depth = reach + shelfWidth / 2;
+    final gusset = Math.min(reach / 2, 25);
+    final parts:Array<Feature> = [
       b.label(b.boxBetween(-w / 2, w / 2, -t, 0, 0, h), "Plate"),
       b.label(b.boxBetween(-shelfWidth / 2, shelfWidth / 2, 0, depth, face - shelf, face), "Nut shelf")
     ];
     for (side in [-1, 1]) {
-      var x = side * (shelfWidth / 2 - 3);
+      final x = side * (shelfWidth / 2 - 3);
       parts.push(b.label(b.boxBetween(x - 3, x + 3, 0, gusset, face - shelf - GUSSET_HEIGHT, face - shelf),
         side < 0 ? "Gusset left" : "Gusset right"));
     }
-    var body = b.label(b.unionAll(parts), "Carriage");
-    var up = Vector.Z(), back = Vector.Y();
-    var tools:Array<Feature> = [b.cylinderAlong(new Vector(0, reach, 0), up, nut.bodyDiameter / 2 + 0.2,
+    final body = b.label(b.unionAll(parts), "Carriage");
+    final up = Vector.Z();
+    final back = Vector.Y();
+    final tools:Array<Feature> = [b.cylinderAlong(Vector(0, reach, 0), up, nut.bodyDiameter / 2 + 0.2,
       face - shelf - 1, face + 1)];
-    var labels = ["nut bore"], i = 0;
+    final labels = ["nut bore"];
+    var i = 0;
     for (point in nut.boltPattern()) {
-      tools.push(b.cylinderAlong(new Vector(point.x, reach + point.y, 0),
+      tools.push(b.cylinderAlong(Vector(point.x, reach + point.y, 0),
         up,
         nut.mountScrew == "M6" ? 3.35 : nut.mountScrew == "M8" ? 4.5 : 2.75,
         face - shelf - 1,
         face + 1));
       labels.push('nut screw ${++i}');
     }
-    var block = guide(parameterToken("profile")),
-      across = block.spec.blockHoleSpacingAcross / 2,
-      along = block.spec.blockHoleSpacingAlong / 2;
-    var blockTap = block.spec.blockMountThread == "M6" ? 3.3 : 2.25, span = parameterNumber("blockSpan");
+    final block = guide(parameterToken("profile"));
+    final across = block.spec.blockHoleSpacingAcross / 2;
+    final along = block.spec.blockHoleSpacingAlong / 2;
+    final blockTap = block.spec.blockMountThread == "M6" ? 3.3 : 2.25;
+    final span = parameterNumber("blockSpan");
     for (side in [-1, 1]) {
       for (s in [-1, 1]) {
         for (x in [-across, across]) {
           for (z in [-along, along]) {
-            var px = side * parameterNumber("railSpacing") / 2 + x, pz = parameterNumber("nutCentreZ") + s * span + z;
-            tools.push(b.cylinderAlong(new Vector(px, 0, pz), back, blockTap, -t - 1, 1));
+            final px = side * parameterNumber("railSpacing") / 2 + x;
+            final pz = parameterNumber("nutCentreZ") + s * span + z;
+            tools.push(b.cylinderAlong(Vector(px, 0, pz), back, blockTap, -t - 1, 1));
             labels.push('block screw ${side < 0 ? "left" : "right"} ${s < 0 ? "lower" : "upper"} ${x < 0 ? "inner" : "outer"} ${z < 0 ? "low" : "high"}');
           }
         }
@@ -121,7 +131,7 @@ class MillZCarriage extends MachineComponent {
         h / 2 - parameterNumber("headBoltZ"),
         h / 2 + parameterNumber("headBoltZ")
       ]) {
-        tools.push(b.cylinderAlong(new Vector(x, 0, z), back, 2.5, -t - 1, -t + 12));
+        tools.push(b.cylinderAlong(Vector(x, 0, z), back, 2.5, -t - 1, -t + 12));
         labels.push('head tap ${x < 0 ? "left" : "right"} ${z < h / 2 ? "low" : "high"}');
       }
     }

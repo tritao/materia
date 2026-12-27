@@ -16,17 +16,15 @@ struct HouseJoint {
 }
 
 class HouseManual {
-  public final plan:AssemblyPlan;
   public final joints:Array<HouseJoint> = [];
   public final walls:Array<WallGuide> = [];
   public private(set) var unlinked = 0;
 
-  public function new(plan:AssemblyPlan) {
-    this.plan = plan;
+  public function new(public final plan:AssemblyPlan) {
     final hardware = plan.frame.hardwareById();
     final seen:Map<String, HouseJoint> = [];
     for (host in plan.hosts) {
-      if (host.stage == "Exterior" || host.stage == "Interior") walls.push(new WallGuide(plan, host.id, host.level));
+      if (host.stage == "Exterior" || host.stage == "Interior") walls.push(WallGuide(plan, host.id, host.level));
       for (kit in host.kits) {
         for (i in 0...kit.pieces.length) {
           final tag = kit.tag(i);
@@ -38,8 +36,8 @@ class HouseManual {
             }
             var joint = seen.get(bore.id);
             if (joint == null) {
-              final point = plan.checks.borePoint(bore.id) ?? throw new Exception("Missing joint " + bore.id);
-              joint = new HouseJoint(bore.id, [], [], point, hardware.get(bore.id) ?? "Review");
+              final point = plan.checks.borePoint(bore.id) ?? throw Exception("Missing joint " + bore.id);
+              joint = HouseJoint(bore.id, [], [], point, hardware.get(bore.id) ?? "Review");
               seen.set(bore.id, joint);
               joints.push(joint);
             }
@@ -57,10 +55,11 @@ class HouseManual {
   static function mm(x:Float):Float return x.roundTo(3);
 
   public function csv():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("revision,ref,hosts,fastener,hardware,kit_tags,world_x_mm,world_y_mm,world_z_mm,checked\n");
     for (i in 0...joints.length) {
-      final j = joints[i], p = j.point;
+      final j = joints[i];
+      final p = j.point;
       out.append([plan.limits.revision, "J" + (i + 1), j.hosts.join(" "), j.id, j.code,
         j.tags.join(" ")].map(SteelFraming.quote).join(","));
       out.append(',${mm(p.x)},${mm(p.y)},${mm(p.z)},\n');
@@ -69,7 +68,7 @@ class HouseManual {
   }
 
   static function obj(fields:Array<JsonField>):JsonValue return Object(JsonObject.of(fields));
-  static function field(k:String, v:JsonValue):JsonField return new JsonField(k, v);
+  static function field(k:String, v:JsonValue):JsonField return JsonField(k, v);
   static function point(p:RoofVertex):JsonValue return List([Number(mm(p.x)), Number(mm(p.y)), Number(mm(p.z))]);
 
   static function direction(v:RoofVertex):JsonValue return List([Number(v.x), Number(v.y), Number(v.z)]);
@@ -83,7 +82,7 @@ class HouseManual {
 
   function floorPayload(floor:ResolvedFraming.ResolvedFloorFraming):JsonValue {
     final host = plan.hosts.find(h -> h.id == floor.panel.id && h.level == floor.storey.id)
-      ?? throw new Exception("Missing floor kits");
+      ?? throw Exception("Missing floor kits");
     final p = floor.panel;
     final kind = p.ceiling == null ? "floor" : "ceiling";
     final parts:Array<JsonValue> = [];
@@ -92,7 +91,7 @@ class HouseManual {
         final m = kit.pieces[i].part.entry.member;
         final c = m.component;
         final axis = plan.checks.memberAxis(host.id + "/" + c.id);
-        if (axis.length != 2) throw new Exception("Missing member axis " + c.id);
+        if (axis.length != 2) throw Exception("Missing member axis " + c.id);
         parts.push(obj([
           field("tag", Text(kit.tag(i))),
           field("panel", Text(kit.panel == "" ? kind : kit.panel)),
@@ -124,7 +123,7 @@ class HouseManual {
   }
 
   function cassettePayload(unit:RoofCassette):JsonValue {
-    final host = plan.hosts.find(h -> h.id == unit.id) ?? throw new Exception("Missing roof kits");
+    final host = plan.hosts.find(h -> h.id == unit.id) ?? throw Exception("Missing roof kits");
     final parts:Array<JsonValue> = [];
     for (kit in host.kits) {
       for (i in 0...kit.pieces.length) {
@@ -134,7 +133,7 @@ class HouseManual {
         final axis = m.role == "transverse-strap" ? [for (side in [-0.5, 0.5])
           unit.point(m.centerX(), c.offset + side * c.depth, m.centerZ() - unit.roof.spec.thickness)]
           : plan.checks.memberAxis(host.id + "/" + c.id);
-        if (axis.length != 2) throw new Exception("Missing member axis " + m.component.id);
+        if (axis.length != 2) throw Exception("Missing member axis " + m.component.id);
         parts.push(obj([
           field("tag", Text(kit.tag(i))), field("panel", Text(kit.panel)), field("mark", Text(m.mark())),
           field("id", Text(m.component.id)), field("length", Number(mm(m.length))),
@@ -154,9 +153,11 @@ class HouseManual {
 
   function generalRoofPayload(rf:GeneralRoofFraming):JsonValue {
     final host = plan.hosts.find(h -> h.id == rf.id && h.level == rf.roof.spec.level)
-      ?? throw new Exception("Missing general roof kits");
+      ?? throw Exception("Missing general roof kits");
     final byId:Map<String, GeneralRoofFraming.RoofFrameMember> = [];
-    var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var minZ = Math.POSITIVE_INFINITY;
     for (m in rf.members) {
       byId.set(m.id, m);
       for (pt in [m.start, m.end]) {
@@ -176,7 +177,7 @@ class HouseManual {
         final m = kit.pieces[i].part.entry.member;
         final c = m.component;
         final axis = plan.checks.memberAxis(host.id + "/" + c.id);
-        if (axis.length != 2) throw new Exception("Missing member axis " + c.id);
+        if (axis.length != 2) throw Exception("Missing member axis " + c.id);
         final roofMember = byId.get(c.id);
         final startCut = roofMember == null ? "SQUARE" : formatCut(roofMember.startCut);
         final endCut = roofMember == null ? "SQUARE" : formatCut(roofMember.endCut);

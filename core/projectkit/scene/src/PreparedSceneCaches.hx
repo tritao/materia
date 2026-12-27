@@ -11,17 +11,18 @@ class PreparedSceneCaches {
   static var browser:Null<PreparedSceneCacheContext>;
   public static function configureBrowser(buildIdentity:String):Void {
     if (buildIdentity == null || buildIdentity.byteLength() != 64) throw "Missing browser build identity";
-    browser = {store: new FilePreparedSceneStore("/cache/materia/prepared-scenes"), buildIdentity: buildIdentity};
+    browser = {store: FilePreparedSceneStore("/cache/materia/prepared-scenes"), buildIdentity: buildIdentity};
   }
   public static function current():Null<PreparedSceneCacheContext> {
     #if wasm
     return browser;
     #else
     // Prepared scenes are kept per build of the editor: another build may prepare them differently.
-    var identity = std.process.ProgramIdentity.current(), cache = std.process.Environment.cacheDirectory();
+    final identity = std.process.ProgramIdentity.current();
+    final cache = std.process.Environment.cacheDirectory();
     if (identity == null || cache == null) return null;
     return {
-      store: new FilePreparedSceneStore(cache.join("materia/prepared-scenes").toString()),
+      store: FilePreparedSceneStore(cache.join("materia/prepared-scenes").toString()),
       buildIdentity: identity
     };
     #end

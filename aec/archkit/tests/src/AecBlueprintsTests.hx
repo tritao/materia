@@ -16,28 +16,28 @@ function expectNumber(value:Null<Value>, expected:Float, dimension:String):Void 
       Expect.equal(n, expected);
       Expect.equal(dim, dimension);
     default:
-      throw new Exception('Expected Number($expected, "$dimension"), got $value');
+      throw Exception('Expected Number($expected, "$dimension"), got $value');
   }
 }
 
 function expectText(value:Null<Value>, expected:String):Void {
   switch value {
     case Text(s): Expect.equal(s, expected);
-    default: throw new Exception('Expected Text("$expected"), got $value');
+    default: throw Exception('Expected Text("$expected"), got $value');
   }
 }
 
 function expectBool(value:Null<Value>, expected:Bool):Void {
   switch value {
     case Boolean(b): Expect.equal(b, expected);
-    default: throw new Exception('Expected Boolean($expected), got $value');
+    default: throw Exception('Expected Boolean($expected), got $value');
   }
 }
 
 function expectPositiveNumber(value:Null<Value>):Float {
   return switch value {
     case Number(n, _) if (Math.isFinite(n) && n > 0.0): n;
-    default: throw new Exception('Expected positive number, got $value');
+    default: throw Exception('Expected positive number, got $value');
   };
 }
 
@@ -47,7 +47,7 @@ function facetField(bp:Blueprint, facetKind:String, fieldName:String):Null<Value
 }
 
 function portKind(bp:Blueprint, portName:String):String {
-  final port = bp.port(portName) ?? throw new Exception('Missing port "$portName"');
+  final port = bp.port(portName) ?? throw Exception('Missing port "$portName"');
   return port.kind;
 }
 
@@ -86,20 +86,20 @@ function expectAllPosesValid(bp:Blueprint):Void {
   }
 
   // Missing component ID and mismatched version return Err cleanly.
-  Expect.that(AecComponentRegistry.build("archkit.nonexistent", new Map()).isErr());
-  Expect.that(AecComponentRegistry.build(AecComponentRegistry.HVAC_UNIT, new Map(), null, "9.9").isErr());
+  Expect.that(AecComponentRegistry.build("archkit.nonexistent", Map()).isErr());
+  Expect.that(AecComponentRegistry.build(AecComponentRegistry.HVAC_UNIT, Map(), null, "9.9").isErr());
 
   // Window builds cleanly via registry when required host wallDepth is provided, and fails when omitted.
-  Expect.that(AecComponentRegistry.build(AecComponentRegistry.WINDOW, new Map()).isErr());
-  final winBp = AecComponentRegistry.build(AecComponentRegistry.WINDOW, new Map(), WindowBlueprint.host(220.0))
+  Expect.that(AecComponentRegistry.build(AecComponentRegistry.WINDOW, Map()).isErr());
+  final winBp = AecComponentRegistry.build(AecComponentRegistry.WINDOW, Map(), WindowBlueprint.host(220.0))
     .unwrap();
   Expect.equal(winBp.componentId, WindowBlueprint.ID);
   Expect.that(!winBp.hasErrors());
 
   // Scoped registry fork isolates project-local registrations.
   final forked = registry.fork();
-  final custom = new ComponentDescriptor("archkit.custom_probe", "Probe", "1.0", Code, [], [],
-    (_, _) -> Ok(new Blueprint("archkit.custom_probe", "1.0", FeatureGraph([]), [], [], [])));
+  final custom = ComponentDescriptor("archkit.custom_probe", "Probe", "1.0", Code, [], [],
+    (_, _) -> Ok(Blueprint("archkit.custom_probe", "1.0", FeatureGraph([]), [], [], [])));
   Expect.that(forked.register(custom).isOk());
   Expect.that(forked.has("archkit.custom_probe"));
   Expect.that(!registry.has("archkit.custom_probe"));
@@ -111,9 +111,9 @@ function expectAllPosesValid(bp:Blueprint):Void {
   Expect.equal(desc.hostInputs.length, 1);
   Expect.equal(desc.hostInputs[0].name, "wallDepth");
 
-  final kindSpec = desc.input("kind") ?? throw new Exception("Missing kind spec");
+  final kindSpec = desc.input("kind") ?? throw Exception("Missing kind spec");
   Expect.that(kindSpec.hints.choices.contains("indoor") && kindSpec.hints.choices.contains("outdoor"));
-  final capSpec = desc.input("capacityBtu") ?? throw new Exception("Missing capacityBtu spec");
+  final capSpec = desc.input("capacityBtu") ?? throw Exception("Missing capacityBtu spec");
   Expect.that(capSpec.hints.minimum == 6000.0 && capSpec.hints.maximum == 36000.0);
 
   final indoor = AecComponentRegistry.build(AecComponentRegistry.HVAC_UNIT, [
@@ -133,20 +133,20 @@ function expectAllPosesValid(bp:Blueprint):Void {
   Expect.equal(portKind(indoor, "condensate"), "archkit.mep.condensate");
 
   // Typed facets
-  final thermal = indoor.facet("archkit.thermal") ?? throw new Exception("Missing thermal facet");
+  final thermal = indoor.facet("archkit.thermal") ?? throw Exception("Missing thermal facet");
   expectText(thermal.fields.get("kind"), "indoor");
   expectNumber(thermal.fields.get("capacityBtu"), 12000.0, "");
   expectPositiveNumber(thermal.fields.get("coolingKw"));
 
-  final electrical = indoor.facet("archkit.electrical") ?? throw new Exception("Missing electrical facet");
+  final electrical = indoor.facet("archkit.electrical") ?? throw Exception("Missing electrical facet");
   expectNumber(electrical.fields.get("voltage"), 230.0, "voltage");
   expectBool(electrical.fields.get("dedicatedCircuit"), true);
 
-  final ifc = indoor.facet("archkit.ifc") ?? throw new Exception("Missing ifc facet");
+  final ifc = indoor.facet("archkit.ifc") ?? throw Exception("Missing ifc facet");
   expectText(ifc.fields.get("entity"), "IfcUnitaryEquipment");
   expectText(ifc.fields.get("predefinedType"), "SPLITSYSTEM");
 
-  final supply = indoor.facet("archkit.supply") ?? throw new Exception("Missing supply facet");
+  final supply = indoor.facet("archkit.supply") ?? throw Exception("Missing supply facet");
   expectText(supply.fields.get("category"), "hvac");
   expectText(supply.fields.get("unit"), "ea");
 
@@ -159,7 +159,7 @@ function expectAllPosesValid(bp:Blueprint):Void {
   expectText(facetField(outdoor, "archkit.ifc", "entity"), "IfcCondenser");
 
   // Invalid wallDepth fails cleanly; thin wall emits warning finding
-  Expect.that(AecComponentRegistry.build(AecComponentRegistry.HVAC_UNIT, new Map(), HvacUnitBlueprint.host(0.0))
+  Expect.that(AecComponentRegistry.build(AecComponentRegistry.HVAC_UNIT, Map(), HvacUnitBlueprint.host(0.0))
     .isErr());
   final thinWall = AecComponentRegistry.build(AecComponentRegistry.HVAC_UNIT, ["kind" => Text("indoor")],
     HvacUnitBlueprint.host(80.0)).unwrap();
@@ -283,7 +283,7 @@ function expectAllPosesValid(bp:Blueprint):Void {
 @:test function sanitaryFixtureBlueprintCoversAllKindsPortsFacetsAndHashes():Void {
   final desc = SanitaryFixtureBlueprint.descriptor();
   Expect.equal(desc.id, "archkit.sanitary_fixture");
-  final kindSpec = desc.input("kind") ?? throw new Exception("Missing kind spec");
+  final kindSpec = desc.input("kind") ?? throw Exception("Missing kind spec");
   Expect.equal(kindSpec.hints.choices.length, 6);
 
   final cases = [
@@ -295,7 +295,7 @@ function expectAllPosesValid(bp:Blueprint):Void {
     {kind: "water_heater", cold: true, hot: true, waste: true, power: true, ifc: "IfcBoiler"}
   ];
 
-  final seenHashes = new Map<String, Bool>();
+  final seenHashes = Map<String, Bool>();
   for (c in cases) {
     final bp = AecComponentRegistry.build(AecComponentRegistry.SANITARY_FIXTURE, ["kind" => Text(c.kind)]).unwrap();
     Expect.that(!bp.hasErrors());
@@ -306,14 +306,14 @@ function expectAllPosesValid(bp:Blueprint):Void {
     Expect.equal(bp.port("waste") != null, c.waste);
     Expect.equal(bp.port("power") != null, c.power);
 
-    final plumbing = bp.facet("archkit.plumbing") ?? throw new Exception("Missing plumbing facet");
+    final plumbing = bp.facet("archkit.plumbing") ?? throw Exception("Missing plumbing facet");
     expectText(plumbing.fields.get("kind"), c.kind);
     expectBool(plumbing.fields.get("needsColdWater"), c.cold);
     expectBool(plumbing.fields.get("needsHotWater"), c.hot);
     expectBool(plumbing.fields.get("needsWaste"), c.waste);
     expectBool(plumbing.fields.get("needsPower"), c.power);
 
-    final ifc = bp.facet("archkit.ifc") ?? throw new Exception("Missing ifc facet");
+    final ifc = bp.facet("archkit.ifc") ?? throw Exception("Missing ifc facet");
     expectText(ifc.fields.get("entity"), c.ifc);
     Expect.that(bp.facet("archkit.supply") != null);
 
@@ -355,13 +355,13 @@ function expectAllPosesValid(bp:Blueprint):Void {
     }
 
     // Aggregated facets
-    final prefab = bp.facet("archkit.prefab") ?? throw new Exception("Missing prefab facet");
+    final prefab = bp.facet("archkit.prefab") ?? throw Exception("Missing prefab facet");
     expectText(prefab.fields.get("layout"), layout);
     expectText(prefab.fields.get("assemblyMode"), "warehouse_prefab");
     expectPositiveNumber(prefab.fields.get("steelMassKg"));
     expectPositiveNumber(prefab.fields.get("coldPipeLengthM"));
 
-    final supply = bp.facet("archkit.supply") ?? throw new Exception("Missing supply facet");
+    final supply = bp.facet("archkit.supply") ?? throw Exception("Missing supply facet");
     expectText(supply.fields.get("category"), "prefab_service_frame");
     expectText(facetField(bp, "archkit.ifc", "entity"), "IfcElementAssembly");
 

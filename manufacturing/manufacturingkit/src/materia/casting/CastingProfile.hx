@@ -29,15 +29,15 @@ typedef CastingSegment = {
 /** Strict neutral records. The containing feature owns schema versioning. */
 class CastingProfileCodec {
   public static function snapshot(raw:JsonValue):Array<CastingSegment> {
-    var rows = raw.asList();
+    final rows = raw.asList();
     if (rows == null) throw "Invalid casting profile";
-    var result:Array<CastingSegment> = [];
+    final result:Array<CastingSegment> = [];
     for (rowValue in rows) {
-      var row = CastingRecordCodec.requireObject(rowValue, "casting profile segment");
+      final row = CastingRecordCodec.requireObject(rowValue, "casting profile segment");
       CastingRecordCodec.jsonFields(row, ["kind", "start", "end", "center", "sweep"]);
-      var c = CastingRecordCodec.jsonField(row, "center");
-      var start = CastingRecordCodec.jsonField(row, "start");
-      var end = CastingRecordCodec.jsonField(row, "end");
+      final c = CastingRecordCodec.jsonField(row, "center");
+      final start = CastingRecordCodec.jsonField(row, "start");
+      final end = CastingRecordCodec.jsonField(row, "end");
       result.push({
         kind: CastingCurveKinds.read(CastingRecordCodec.jsonString(row, "kind")),
         start: point(start ?? JsonValue.Null),
@@ -50,7 +50,7 @@ class CastingProfileCodec {
     return result;
   }
   static function point(raw:JsonValue):CastingPoint2 {
-    var obj = CastingRecordCodec.requireObject(raw, "casting profile point");
+    final obj = CastingRecordCodec.requireObject(raw, "casting profile point");
     CastingRecordCodec.jsonFields(obj, ["x", "y"]);
     return {x: CastingRecordCodec.jsonNumber(obj, "x"), y: CastingRecordCodec.jsonNumber(obj, "y")};
   }

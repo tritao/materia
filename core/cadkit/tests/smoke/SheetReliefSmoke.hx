@@ -34,27 +34,28 @@ class SheetReliefSmoke {
     check(Math.abs(actual - expected) < 1e-7, message);
   }
   static function sketch():ConstrainedSketch {
-    var result = new ConstrainedSketch();
-    var points = [[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]];
+    final result = ConstrainedSketch();
+    final points = [[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]];
     for (i in 0...4) {
-      result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      result.addPoint(SketchPoint("p" + i, points[i][0], points[i][1]));
       result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
       result.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     return result;
   }
   static function pick(base:SheetBaseFeature):SheetEdgeReference {
-    var face = sideFace(base), edge = SheetEdgeReference.fromFace(base.sheet(), face);
+    final face = sideFace(base);
+    final edge = SheetEdgeReference.fromFace(base.sheet(), face);
     face.close();
     return edge;
   }
   static function sideFace(base:SheetBaseFeature):Shape {
-    var graph = base.sheet();
-    var shape = SheetMetalSmoke.shapeOf(base);
+    final graph = base.sheet();
+    final shape = SheetMetalSmoke.shapeOf(base);
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = shape.subshape(CadKit.ShapeKind.Face, i);
+      final face = shape.subshape(CadKit.ShapeKind.Face, i);
       try {
-        var edge = SheetEdgeReference.fromFace(graph, face);
+        final edge = SheetEdgeReference.fromFace(graph, face);
         if (edge.identity == "sketch:edge0") return face;
       } catch (error:Exception) {
         if (!(error is SheetDiagnosis)) {
@@ -72,11 +73,11 @@ class SheetReliefSmoke {
         ReliefSizing.Absolute,
         ReliefSizing.ThicknessRatio
       ]) {
-        var document = new Document();
-        var source = document.add(new ConstrainedSketchFeature(sketch()));
-        var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA()));
+        final document = Document();
+        final source = document.add(ConstrainedSketchFeature(sketch()));
+        final base = document.add(SheetBaseFeature(source, SheetDemoParts.materialA()));
         document.recompute();
-        var flange = document.add(new SheetEdgeFlangeFeature(base,
+        final flange = document.add(SheetEdgeFlangeFeature(base,
           [pick(base)],
           10,
           Math.PI / 2,
@@ -96,9 +97,9 @@ class SheetReliefSmoke {
           sizing == Absolute ? 3 : 2));
         document.setOutput(flange);
         document.recompute();
-        var graph = flange.sheet();
-        var width = sizing == Absolute ? 2.0 : 1.5;
-        var removed = type == Rectangular ? 2 * width * 3 : 2 * width * (3 - width / 2) + Math.PI * width * width / 4;
+        final graph = flange.sheet();
+        final width = sizing == Absolute ? 2.0 : 1.5;
+        final removed = type == Rectangular ? 2 * width * 3 : 2 * width * (3 - width / 2) + Math.PI * width * width / 4;
         near(graph.wall(1).outline.area(), 200 - removed, "document derives exact parent relief area");
         near(graph.wall(flange.wallIds()[0]).outline.area(),
           130,
@@ -108,11 +109,11 @@ class SheetReliefSmoke {
           "reliefs trim bend ends explicitly");
         check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(flange).borrowHandle()) != 0,
           "relieved folded solid is valid");
-        var flat = SheetSolid.build(graph, graph.flat());
+        final flat = SheetSolid.build(graph, graph.flat());
         check(CadKit.shapeValidChecked(flat.borrowHandle()) != 0, "relieved flat solid is valid");
         flat.close();
-        var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-        var restored =
+        final loaded = DocumentCodec.decode(DocumentCodec.encode(document));
+        final restored =
           loaded.featureById(flange.id.toInt()) as? SheetEdgeFlangeFeature;
         if (restored == null) throw "unexpected restored relief feature";
         check(restored.reliefType == type && restored.reliefSizing == sizing, "typed relief enums round trip");
@@ -120,11 +121,11 @@ class SheetReliefSmoke {
         check(SheetMetalSmoke.shapeOf(restored).elementNames(CadKit.ShapeKind.Face).join("|")
           == SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|"),
           "relief native names round trip");
-        var originalNames = SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|");
+        final originalNames = SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|");
         if (sizing == ThicknessRatio) {
           base.thickness.set(3);
           document.recompute();
-          var changed = flange.sheet();
+          final changed = flange.sheet();
           near(changed.evaluate(changed.folded()).bend(changed.bends()[0].id).width,
             7,
             "ratio relief width follows thickness");
@@ -133,16 +134,16 @@ class SheetReliefSmoke {
           check(SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|") == originalNames,
             "relief names survive thickness-derived geometry edits");
         }
-        var volume = SheetMetalSmoke.shapeOf(flange).volume();
-        var parentArea = flange.sheet().wall(1).outline.area();
+        final volume = SheetMetalSmoke.shapeOf(flange).volume();
+        final parentArea = flange.sheet().wall(1).outline.area();
         flange.reliefWidth.set(100);
         var refused = false;
         try {
           document.recompute();
         } catch (error:Exception) {
-          var failure = error as? RecomputeError;
+          final failure = error as? RecomputeError;
           if (failure != null) {
-            var diagnosis = failure.cause as? SheetDiagnosis;
+            final diagnosis = failure.cause as? SheetDiagnosis;
             if (diagnosis != null) refused = diagnosis.code == "sheet.invalid-relief";
           }
         }
@@ -158,11 +159,11 @@ class SheetReliefSmoke {
   }
   public static function run():Int {
     assertions = 0;
-    var source = WallOutline.rectangle(20, 10);
-    var boundary = source.segment(0, 0);
-    var rectangle = ReliefGeometry.cut(source, boundary, 0, 0, Rectangular, 2, 3, "test");
+    final source = WallOutline.rectangle(20, 10);
+    final boundary = source.segment(0, 0);
+    final rectangle = ReliefGeometry.cut(source, boundary, 0, 0, Rectangular, 2, 3, "test");
     near(rectangle.area(), 188, "two rectangular reliefs remove width times depth");
-    var rounded = ReliefGeometry.cut(source, boundary, 0, 0, Obround, 2, 3, "test");
+    final rounded = ReliefGeometry.cut(source, boundary, 0, 0, Obround, 2, 3, "test");
     near(rounded.area(), 192 - Math.PI, "obround relief area retains exact semicircular caps");
     var arcs = 0;
     for (segment in rounded.loops()[0]) {
@@ -172,23 +173,23 @@ class SheetReliefSmoke {
       }
     }
     check(arcs == 2, "both round relief caps survive as arcs");
-    var internal = ReliefGeometry.cut(source, boundary, 3, 4, Rectangular, 2, 3, "internal");
+    final internal = ReliefGeometry.cut(source, boundary, 3, 4, Rectangular, 2, 3, "internal");
     near(internal.area(), 188, "internal relief slots retain material beyond the gaps");
     var invalid = false;
     try {
       ReliefGeometry.cut(source, boundary, 0, 0, Obround, 4, 1, "invalid");
     } catch (error:Exception) {
-      var diagnosis = error as? SheetDiagnosis;
+      final diagnosis = error as? SheetDiagnosis;
       if (diagnosis != null) invalid = diagnosis.code == "sheet.invalid-relief";
     }
     check(invalid, "round cap must fit the explicit depth");
-    var builder = new DocumentBuilder();
-    var length = builder.length("relief.leg", 10);
-    var angle = builder.angle("relief.angle", Math.PI / 2);
-    var sourceFeature = builder.constrainedSketch(sketch(), new Map());
-    var base = builder.sheetBase(sourceFeature, SheetDemoParts.materialA());
+    final builder = DocumentBuilder();
+    final length = builder.length("relief.leg", 10);
+    final angle = builder.angle("relief.angle", Math.PI / 2);
+    final sourceFeature = builder.constrainedSketch(sketch(), Map());
+    final base = builder.sheetBase(sourceFeature, SheetDemoParts.materialA());
     SheetMetalSmoke.docOf(base).recompute();
-    var output = builder.sheetEdgeFlange(base,
+    final output = builder.sheetEdgeFlange(base,
       [pick(base)],
       length,
       angle,
@@ -205,7 +206,7 @@ class SheetReliefSmoke {
       1,
       2);
     builder.output(output);
-    var built = builder.finish();
+    final built = builder.finish();
     check(output.reliefType == Obround && output.reliefSizing == ThicknessRatio, "builder keeps typed relief choices");
     near(output.sheet().evaluate(output.sheet().folded()).bend(output.bendIds()[0]).width,
       10,

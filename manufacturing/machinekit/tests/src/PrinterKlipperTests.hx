@@ -30,24 +30,24 @@ class PrinterKlipperTests {
 
   public static function run():Void {
     assertions = 0;
-    final printer = new CoreXyPrinterFixture();
-    final customFrontEnd = new machinekit.control.ThermistorInput(2200,
-      new machinekit.power.DcVoltage(5.0), 2, 30, 20, 4);
-    final material = new machinekit.printing.PrintMaterialSpec("Custom feedstock / calibrated setup",
+    final printer = CoreXyPrinterFixture();
+    final customFrontEnd = machinekit.control.ThermistorInput(2200,
+      machinekit.power.DcVoltage(5.0), 2, 30, 20, 4);
+    final material = machinekit.printing.PrintMaterialSpec("Custom feedstock / calibrated setup",
       0.00173, 180, 0.065);
-    final customPrinter = new CoreXyPrinterFixture(customFrontEnd, material);
+    final customPrinter = CoreXyPrinterFixture(customFrontEnd, material);
     final customJob = CoreXyPrinterJobFixture.job(customPrinter, "G90\n");
     near(customJob.filamentDiameter, 0.00173, "job uses the selected feedstock diameter");
     near(customJob.minExtrusionTemperature, 180, "job uses the material's cold-extrusion threshold");
     near(customJob.meltLag, 0.065, "job uses the material/setup response lag");
     near(customJob.pressureAdvance, 0.065, "default advance follows the selected response lag");
     final materialJob = CoreXyPrinterJobFixture.smallTab(customPrinter);
-    final materialController = new cnckit.CncController(Printer,
+    final materialController = cnckit.CncController(Printer,
       null,
-      new cnckit.PrinterSettings(material.filamentDiameter));
+      cnckit.PrinterSettings(material.filamentDiameter));
     final materialRead = cnckit.CncCompiler.compileDetailed(materialJob.source, materialController);
     final materialPart = camkit.additive.TestParts.smallTab();
-    final materialSlice = camkit.additive.Slicer.slice(materialPart, new camkit.additive.SlicerSettings());
+    final materialSlice = camkit.additive.Slicer.slice(materialPart, camkit.additive.SlicerSettings());
     materialPart.close();
     check(Math.abs(materialRead.program.depositedVolume() / materialSlice.program.depositedVolume() - 1) < 0.001,
       "Material-aware job G-code preserves the sliced volume");
@@ -67,7 +67,7 @@ class PrinterKlipperTests {
     final planning = DeviceBinding.planningModel(model, CoreXyPrinterFixture.STEP_TICK_HZ);
     final limits = [for (id in ["x", "y", "z"]) {
       // The motors' full rate (the plan bounds a move by both motors' rows, `MotorSpaceConstraints`).
-      final found = planning.coupledLimits(id, new SteadyLoads(), true);
+      final found = planning.coupledLimits(id, SteadyLoads(), true);
       {
         speed: found.requireVelocity(), acceleration: found.requireAcceleration()
       };
@@ -76,7 +76,7 @@ class PrinterKlipperTests {
     final rows = MotorSpaceConstraints.of(planning, ["x", "y"]);
     final cartesian = rows.inscribedSpeed();
     // And one acceleration: the motors' torques on the worst direction, from the axes' masses.
-    final masses = [for (load in robotkit.model.DriveLoads.of(planning, new SteadyLoads(), ["x", "y"])) load.mass];
+    final masses = [for (load in robotkit.model.DriveLoads.of(planning, SteadyLoads(), ["x", "y"])) load.mass];
     final inscribed = rows.inscribedAcceleration(masses);
     check(inscribed > 0 && inscribed < Math.POSITIVE_INFINITY,
       'the motors give an acceleration in the worst direction: $inscribed');
@@ -119,8 +119,8 @@ class PrinterKlipperTests {
       inscribed)));
     final customExtruder = customConfig.get("extruder");
     if (customExtruder == null) throw "Material config lost its extruder";
-    final materialDiameter = customExtruder.get("filament_diameter"),
-      materialThreshold = customExtruder.get("min_extrude_temp");
+    final materialDiameter = customExtruder.get("filament_diameter");
+    final materialThreshold = customExtruder.get("min_extrude_temp");
     if (materialDiameter == null || materialThreshold == null) throw "Material config lost feedstock properties";
     near(Float.parse(materialDiameter.trim()).unwrapOr(Float.NaN), 1.73,
       "Klipper filament diameter comes from the job in millimetres");
@@ -205,9 +205,9 @@ class PrinterKlipperTests {
       limits[0].speed / Math.sqrt(2.0),
       "a diagonal turns one motor at the rate both axes' sum asks: the axes' speed over the square root of two",
       1e-9);
-    final speed = Math.min(Math.min(limits[0].speed, limits[1].speed), cartesian) * 1000.0,
-      accel = Math.min(limits[0].acceleration,
-        limits[1].acceleration) * 1000.0;
+    final speed = Math.min(Math.min(limits[0].speed, limits[1].speed), cartesian) * 1000.0;
+    final accel = Math.min(limits[0].acceleration,
+      limits[1].acceleration) * 1000.0;
     near(value("printer", "max_velocity"), speed, "max_velocity is the motors' on the worst direction", 1e-5);
     near(value("printer", "max_accel"), accel, "max_accel is the weaker axis's", 1e-5);
     near(value("printer", "max_z_velocity"), limits[2].speed * 1000.0, "max_z_velocity is the bed's", 1e-5);
@@ -217,7 +217,8 @@ class PrinterKlipperTests {
       + 'max_velocity ${speed.roundTo(1)} mm/s, max_accel ${Math.round(accel)} mm/s^2, z ${Math.fround(limits[2].speed * 10000) / 10} mm/s ${Math.round(limits[2].acceleration * 1000)} mm/s^2');
 
     // The heaters' gains are the controller's, times 255; the extruder takes the job's pressure advance and minimum temperature.
-    final hotend = job.heaters[0], bed = job.heaters[1];
+    final hotend = job.heaters[0];
+    final bed = job.heaters[1];
     near(value("extruder", "pullup_resistor"), hotend.pullupOhm, "hotend pull-up follows the job");
     near(value("heater_bed", "pullup_resistor"), bed.pullupOhm, "bed pull-up follows the job");
     near(value("extruder", "pid_Kp"), hotend.kp * 255.0, "the hotend's proportional gain", 1e-5);
@@ -232,14 +233,14 @@ class PrinterKlipperTests {
 
     // The pins are placeholders, each of them in the report and each of them in the file.
     final pins = KlipperConfig.pins(klipper);
-    final used = new Map<String, Bool>();
+    final used = Map<String, Bool>();
     for (keys in config) {
       for (word in keys) {
         final pin = word.startsWith("!") ? word.substr(1) : word;
         if (pin.startsWith("PIN_")) used.set(pin, true);
       }
     }
-    final reported = new Map<String, Bool>();
+    final reported = Map<String, Bool>();
     for (entry in pins) reported.set(entry.pin, true);
     var count = 0;
     for (pin in used.keys()) {
@@ -274,7 +275,7 @@ class PrinterKlipperTests {
     }
     final gcode = std.fs.Files.readText(directory + "/" + CoreXyPrinterExportFixture.BRACKET).unwrap();
     final materialBracket = CoreXyPrinterExportFixture.bracketProgram(customJob);
-    final defaultBracket = cnckit.CncCompiler.compileDetailed(gcode, new cnckit.CncController(Printer));
+    final defaultBracket = cnckit.CncCompiler.compileDetailed(gcode, cnckit.CncController(Printer));
     final customBracket = cnckit.CncCompiler.compileDetailed(materialBracket, materialController);
     check(Math.abs(customBracket.program.depositedVolume() / defaultBracket.program.depositedVolume() - 1) < 0.001,
       "Bracket export uses the job material instead of a default filament");

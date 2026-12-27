@@ -15,7 +15,7 @@ class ToolpathChannels {
   public function new(scope:String, spindleName:String = "spindle") {
     if (scope == null || scope.endsWith("/")) throw "CNC channel scope must omit its trailing slash";
     if (spindleName == null || spindleName == "") throw "Spindle channels need a name";
-    var prefix = scope == "" ? "" : scope + "/";
+    final prefix = scope == "" ? "" : scope + "/";
     spindleDirection = prefix + spindleName + ".direction";
     spindleSpeed = prefix + spindleName + ".speed";
     spindleAtSpeed = prefix + spindleName + ".at_speed";

@@ -27,8 +27,8 @@ import std.test.Expect;
 function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) <= eps;
 
 @:test function viewportTransformMatchesStandardProjection():Void {
-  final sheet = new Sheet("S1", "Test", "Plan", "A101", "A3", false);
-  final vp = new Viewport("plan", "Ground Floor", 20, 20, 50, 1000, -500, 6000, 3500);
+  final sheet = Sheet("S1", "Test", "Plan", "A101", "A3", false);
+  final vp = Viewport("plan", "Ground Floor", 20, 20, 50, 1000, -500, 6000, 3500);
   sheet.views.push(vp);
 
   Expect.that(sheet.viewportById("plan") == vp);
@@ -58,13 +58,13 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
   }
 
   // Paper viewport without transform returns null; with transform maps accurately.
-  final noTr = Viewport.paper("notes", 180, 20, new PaperContent(50, 30, []));
+  final noTr = Viewport.paper("notes", 180, 20, PaperContent(50, 30, []));
   Expect.that(noTr.transform == null);
   Expect.that(noTr.modelToPaper(0, 0) == null);
   Expect.that(noTr.paperToModel(180, 20) == null);
 
-  final customTr = new ViewportTransform(0.5, -20.0, 40.0, 10.0, 8.0);
-  final mech = Viewport.paper("front", 200, 20, new PaperContent(80, 60, []), customTr);
+  final customTr = ViewportTransform(0.5, -20.0, 40.0, 10.0, 8.0);
+  final mech = Viewport.paper("front", 200, 20, PaperContent(80, 60, []), customTr);
   final mp = mech.modelToPaper(0.0, 20.0);
   Expect.that(mp != null);
   if (mp != null) {
@@ -80,23 +80,23 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
 }
 
 @:test function circleAndArcRenderConsistentlyAcrossSvgDxfAndPdf():Void {
-  final sheet = new Sheet("C1", "Drafting", "Circles and Arcs", "M101", "A4", false);
+  final sheet = Sheet("C1", "Drafting", "Circles and Arcs", "M101", "A4", false);
   // Circle on center layer
   sheet.addMark(Circle(60.0, 50.0, 12.0, Sheet.accent, 0.25),
-    new MarkStyle(dashArray: "4.0 1.0 0.8 1.0", styleName: "center"));
+    MarkStyle(dashArray: "4.0 1.0 0.8 1.0", styleName: "center"));
   // Positive 90 deg arc in paper space (0 deg +X to 90 deg +Y down -> DXF 270 deg CCW to 0 deg)
-  sheet.addMark(Arc(110.0, 50.0, 15.0, 0.0, 90.0, Sheet.dark, 0.3), new MarkStyle(styleName: "visible"));
+  sheet.addMark(Arc(110.0, 50.0, 15.0, 0.0, 90.0, Sheet.dark, 0.3), MarkStyle(styleName: "visible"));
   // Negative 90 deg arc in paper space (0 deg +X to -90 deg -Y up -> DXF 0 deg CCW to 90 deg)
-  sheet.addMark(Arc(160.0, 50.0, 15.0, 0.0, -90.0, Sheet.dark, 0.3), new MarkStyle(styleName: "hidden"));
+  sheet.addMark(Arc(160.0, 50.0, 15.0, 0.0, -90.0, Sheet.dark, 0.3), MarkStyle(styleName: "hidden"));
   // Large arc (> 180 deg)
   sheet.addMark(Arc(60.0, 100.0, 10.0, 30.0, 240.0, Sheet.dark, 0.25));
   // Full 360 deg arc rendered cleanly as circle in SVG and DXF
   sheet.addMark(Arc(110.0, 100.0, 8.0, 0.0, 360.0, Sheet.dark, 0.25));
   // Filled + stroked circle (e.g. round roof penetration) and fill-only dot (stroke=0)
   sheet.addMark(Circle(155.0, 100.0, 5.0, Sheet.dark, 0.25),
-    new MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
+    MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
   sheet.addMark(Circle(175.0, 100.0, 0.8, Sheet.accent, 0.0),
-    new MarkStyle(styleName: "note-dot", fill: Sheet.accent));
+    MarkStyle(styleName: "note-dot", fill: Sheet.accent));
 
   final svg = SheetSvg.render(sheet).unwrap();
   Expect.that(svg.contains('<circle cx="60" cy="50" r="12" fill="none" stroke="${Sheet.accent}" stroke-width="0.25"'));
@@ -152,23 +152,23 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
 }
 
 @:test function sheetPdfRendersPureHaxePdfA2bAcrossAllMarksUnicodeAndTargets():Void {
-  final a3 = new Sheet("P1", "Casa Pátio", "Planta T2 · 84.5 m²", "A101", "A3", false);
-  final a4 = new Sheet("P2", "Casa Pátio", "Corte A–A · ∅12 · 90°", "A201", "A4", true);
+  final a3 = Sheet("P1", "Casa Pátio", "Planta T2 · 84.5 m²", "A101", "A3", false);
+  final a4 = Sheet("P2", "Casa Pátio", "Corte A–A · ∅12 · 90°", "A201", "A4", true);
 
   // Exercise all 7 Mark variants + styles + Unicode symbols.
   a3.addMark(Line(20.0, 25.0, 120.0, 25.0, Sheet.dark, 0.35),
-    new MarkStyle(dashArray: "4.0 1.5", lineCap: "round", styleName: "center"));
-  a3.addMark(Box(20.0, 35.0, 45.0, 22.0, "#dbe4eb", 0.25), new MarkStyle(dashArray: "2.0 1.0"));
+    MarkStyle(dashArray: "4.0 1.5", lineCap: "round", styleName: "center"));
+  a3.addMark(Box(20.0, 35.0, 45.0, 22.0, "#dbe4eb", 0.25), MarkStyle(dashArray: "2.0 1.0"));
   a3.addMark(Polygon([{x: 80.0, y: 35.0}, {x: 115.0, y: 35.0}, {x: 97.5, y: 58.0}], "#f2e5d5", 0.3));
   a3.addMark(Circle(42.0, 82.0, 10.0, Sheet.accent, 0.25));
-  a3.addMark(Circle(72.0, 82.0, 6.0, Sheet.dark, 0.2), new MarkStyle(fill: "#c89262"));
-  a3.addMark(Circle(92.0, 82.0, 1.5, Sheet.accent, 0.0), new MarkStyle(fill: Sheet.accent));
+  a3.addMark(Circle(72.0, 82.0, 6.0, Sheet.dark, 0.2), MarkStyle(fill: "#c89262"));
+  a3.addMark(Circle(92.0, 82.0, 1.5, Sheet.accent, 0.0), MarkStyle(fill: Sheet.accent));
   a3.addMark(Arc(120.0, 82.0, 12.0, 0.0, 90.0, Sheet.dark, 0.25));
   a3.addMark(Arc(150.0, 82.0, 12.0, 30.0, 240.0, Sheet.accent, 0.25));
   a3.addMark(Label(30.0, 110.0, "Casa Pátio T2 · 84.5 m² · ∅12 · 90° · ⌖", 3.2, Sheet.dark),
-    new MarkStyle(textAnchor: "start"));
+    MarkStyle(textAnchor: "start"));
   a3.addMark(Label(180.0, 110.0, "ALINHADO À DIREITA", 3.0, Sheet.accent),
-    new MarkStyle(textAnchor: "end"));
+    MarkStyle(textAnchor: "end"));
   a3.addMark(VerticalLabel(18.0, 140.0, "EIXO VERTICAL 90°", 2.8, Sheet.dark));
 
   // Reject empty or invalid sheets cleanly.
@@ -204,9 +204,9 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
 }
 
 @:test function sheetPdfWritesValidZipWithSanitizedUniqueNames():Void {
-  final s1 = new Sheet("Z1", "Casa Pátio", "Planta", "A101", "A4", false);
-  final s2 = new Sheet("Z2", "Casa Pátio", "Corte", "A201", "A4", false);
-  final s3 = new Sheet("Z3", "Casa Pátio", "Alçado", "A301", "A4", false);
+  final s1 = Sheet("Z1", "Casa Pátio", "Planta", "A101", "A4", false);
+  final s2 = Sheet("Z2", "Casa Pátio", "Corte", "A201", "A4", false);
+  final s3 = Sheet("Z3", "Casa Pátio", "Alçado", "A301", "A4", false);
 
   final dir = TempDir.create("drawingkit-zip-").unwrap();
   defer dir.dispose();
@@ -239,18 +239,18 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
 }
 
 @:test function sheetSnapExtractsGeometrySkipsAnnotationsAndDetectsCircles():Void {
-  final sheet = new Sheet("S2", "Snap", "Test", "M102", "A3", false);
+  final sheet = Sheet("S2", "Snap", "Test", "M102", "A3", false);
   // 1:1 viewport in model mm: origin (10, 10) corresponds to model (0, 100)
-  final tr = new ViewportTransform(1.0, 0.0, 100.0, 10.0, 10.0);
-  final vp = Viewport.paper("Front", 20.0, 20.0, new PaperContent(120.0, 120.0, []), tr);
+  final tr = ViewportTransform(1.0, 0.0, 100.0, 10.0, 10.0);
+  final vp = Viewport.paper("Front", 20.0, 20.0, PaperContent(120.0, 120.0, []), tr);
 
   // Straight visible line (model (0,0) -> (40,0))
   vp.addMark(Line(tr.localX(0.0), tr.localY(0.0), tr.localX(40.0), tr.localY(0.0), Sheet.dark, 0.25),
-    new MarkStyle(styleName: "visible"));
+    MarkStyle(styleName: "visible"));
   // Architectural Box (model (50, 20) to (80, 50))
   vp.addMark(Box(tr.localX(50.0), tr.localY(50.0), 30.0, 30.0, "#ffffff", 0.2));
   // Native Circle (model center (20, 60), radius 8)
-  vp.addMark(Circle(tr.localX(20.0), tr.localY(60.0), 8.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+  vp.addMark(Circle(tr.localX(20.0), tr.localY(60.0), 8.0, Sheet.dark, 0.25), MarkStyle(styleName: "visible"));
   // Native Arc (model center (60, 75), radius 10, 0..90 paper deg)
   vp.addMark(Arc(tr.localX(60.0), tr.localY(75.0), 10.0, 0.0, 90.0, Sheet.dark, 0.25));
   // Tessellated HLR bore at model (85, 80), radius 6 (24 segments)
@@ -263,27 +263,27 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
     final x1 = 85.0 + Math.cos(a1) * 6.0;
     final y1 = 80.0 + Math.sin(a1) * 6.0;
     vp.addMark(Line(tr.localX(x0), tr.localY(y0), tr.localX(x1), tr.localY(y1), Sheet.dark, 0.25),
-      new MarkStyle(styleName: "visible"));
+      MarkStyle(styleName: "visible"));
   }
   // Skipped marks: hidden line, dimension line, caption rule, decorative markers & door swings
   vp.addMark(Line(tr.localX(5.0), tr.localY(5.0), tr.localX(15.0), tr.localY(5.0), Sheet.dark, 0.16),
-    new MarkStyle(styleName: "hidden"));
+    MarkStyle(styleName: "hidden"));
   vp.addMark(Line(tr.localX(1.0), tr.localY(95.0), tr.localX(10.0), tr.localY(95.0), Sheet.accent, 0.2),
-    new MarkStyle(styleName: "dimension"));
+    MarkStyle(styleName: "dimension"));
   vp.addMark(Line(0.0, vp.height - 10.0, vp.width, vp.height - 10.0, Sheet.accent, 0.35));
   vp.addMark(Arc(tr.localX(10.0), tr.localY(25.0), 8.0, 0.0, 90.0, Sheet.dark, 0.12),
-    new MarkStyle(styleName: "door-swing"));
+    MarkStyle(styleName: "door-swing"));
   vp.addMark(Circle(tr.localX(30.0), tr.localY(25.0), 2.0, Sheet.dark, 0.22),
-    new MarkStyle(styleName: "elevation-marker", fill: "#ffffff"));
+    MarkStyle(styleName: "elevation-marker", fill: "#ffffff"));
   vp.addMark(Circle(tr.localX(40.0), tr.localY(25.0), 0.75, Sheet.accent, 0.0),
-    new MarkStyle(styleName: "note-dot", fill: Sheet.accent));
+    MarkStyle(styleName: "note-dot", fill: Sheet.accent));
   vp.addMark(Circle(tr.localX(45.0), tr.localY(25.0), 0.6, Sheet.dark, 0.0),
-    new MarkStyle(styleName: "dim-dot", fill: Sheet.dark));
+    MarkStyle(styleName: "dim-dot", fill: Sheet.dark));
   // Kept structural/engineering circles: roof-penetration and thread-minor
   vp.addMark(Circle(tr.localX(25.0), tr.localY(85.0), 4.0, Sheet.dark, 0.25),
-    new MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
+    MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
   vp.addMark(Arc(tr.localX(42.0), tr.localY(85.0), 5.0, 45.0, 270.0, Sheet.dark, 0.18),
-    new MarkStyle(styleName: "thread-minor"));
+    MarkStyle(styleName: "thread-minor"));
 
   sheet.views.push(vp);
 
@@ -347,44 +347,44 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
 }
 
 @:test function sheetAnnotationsSectionCutsAndDetailViewportsWorkEndToEnd():Void {
-  final sheet = new Sheet("S3", "Assembly", "Unified Drafting", "M103", "A3", false);
-  final tr = new ViewportTransform(1.0, 0.0, 100.0, 10.0, 10.0);
-  final vp = Viewport.paper("Front", 20.0, 20.0, new PaperContent(120.0, 120.0, []), tr);
+  final sheet = Sheet("S3", "Assembly", "Unified Drafting", "M103", "A3", false);
+  final tr = ViewportTransform(1.0, 0.0, 100.0, 10.0, 10.0);
+  final vp = Viewport.paper("Front", 20.0, 20.0, PaperContent(120.0, 120.0, []), tr);
 
   // Add part outline, interior hole, filled circle, and intersecting arc
   vp.addMark(Box(tr.localX(0.0), tr.localY(100.0), 100.0, 100.0, "#ffffff", 0.3));
   vp.addMark(Line(tr.localX(0.0), tr.localY(50.0), tr.localX(100.0), tr.localY(50.0), Sheet.dark, 0.25),
-    new MarkStyle(styleName: "visible"));
-  vp.addMark(Circle(tr.localX(50.0), tr.localY(50.0), 6.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+    MarkStyle(styleName: "visible"));
+  vp.addMark(Circle(tr.localX(50.0), tr.localY(50.0), 6.0, Sheet.dark, 0.25), MarkStyle(styleName: "visible"));
   vp.addMark(Circle(tr.localX(44.0), tr.localY(54.0), 2.0, Sheet.dark, 0.2),
-    new MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
+    MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
   // Larger circle partially intersecting detail crop around (50, 50) r=15
-  vp.addMark(Circle(tr.localX(65.0), tr.localY(50.0), 10.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+  vp.addMark(Circle(tr.localX(65.0), tr.localY(50.0), 10.0, Sheet.dark, 0.25), MarkStyle(styleName: "visible"));
   vp.addMark(Arc(tr.localX(50.0), tr.localY(50.0), 12.0, 0.0, 180.0, Sheet.dark, 0.25));
   sheet.views.push(vp);
 
   // Linear, associative, and diameter dimensions
-  SheetAnnotations.appendLinearDim(sheet, new LinearDimSpec("ld1", 30.0, 160.0, 80.0, 160.0, 8.0), 0.5);
-  Expect.that(SheetAnnotations.appendAssocDim(sheet, new AssocDimSpec("ad1", "Front", 0.0, 0.0, 100.0, 0.0, 10.0)));
-  Expect.that(!SheetAnnotations.appendAssocDim(sheet, new AssocDimSpec("ad2", "Missing", 0.0, 0.0, 10.0, 0.0)));
-  Expect.that(SheetAnnotations.appendDiameterDim(sheet, new DiameterDimSpec("dd1", "Front", 50.0, 50.0, 6.0, true)));
-  Expect.that(SheetAnnotations.appendDiameterDim(sheet, new DiameterDimSpec("rd1", "Front", 50.0, 50.0, 12.0, false)));
+  SheetAnnotations.appendLinearDim(sheet, LinearDimSpec("ld1", 30.0, 160.0, 80.0, 160.0, 8.0), 0.5);
+  Expect.that(SheetAnnotations.appendAssocDim(sheet, AssocDimSpec("ad1", "Front", 0.0, 0.0, 100.0, 0.0, 10.0)));
+  Expect.that(!SheetAnnotations.appendAssocDim(sheet, AssocDimSpec("ad2", "Missing", 0.0, 0.0, 10.0, 0.0)));
+  Expect.that(SheetAnnotations.appendDiameterDim(sheet, DiameterDimSpec("dd1", "Front", 50.0, 50.0, 6.0, true)));
+  Expect.that(SheetAnnotations.appendDiameterDim(sheet, DiameterDimSpec("rd1", "Front", 50.0, 50.0, 12.0, false)));
 
   // Balloon (native Circle) & GD&T frame
-  SheetAnnotations.appendBalloon(sheet, new BalloonSpec("b1", "1", 155.0, 40.0, 120.0, 55.0));
-  SheetAnnotations.appendGdtFrame(sheet, new GdtSpec("g1", "⌖", "∅0.1", "A", "B", 155.0, 60.0, 120.0, 70.0));
+  SheetAnnotations.appendBalloon(sheet, BalloonSpec("b1", "1", 155.0, 40.0, 120.0, 55.0));
+  SheetAnnotations.appendGdtFrame(sheet, GdtSpec("g1", "⌖", "∅0.1", "A", "B", 155.0, 60.0, 120.0, 70.0));
 
   // Horizontal, vertical, and angled ISO 128-40 section cuts
   Expect.that(SheetAnnotations.appendSectionCut(sheet,
-    new SectionCutSpec("A", "Front", 0.0, 50.0, 100.0, 50.0, 0.0, 1.0)));
+    SectionCutSpec("A", "Front", 0.0, 50.0, 100.0, 50.0, 0.0, 1.0)));
   Expect.that(SheetAnnotations.appendSectionCut(sheet,
-    new SectionCutSpec("B", "Front", 50.0, 0.0, 50.0, 100.0, 1.0, 0.0)));
+    SectionCutSpec("B", "Front", 50.0, 0.0, 50.0, 100.0, 1.0, 0.0)));
   Expect.that(SheetAnnotations.appendSectionCut(sheet,
-    new SectionCutSpec("C", "Front", 10.0, 10.0, 90.0, 90.0, -1.0, 1.0)));
+    SectionCutSpec("C", "Front", 10.0, 10.0, 90.0, 90.0, -1.0, 1.0)));
 
   // Build detail viewport centered on (50, 50) radius 15 mm at 2.0x magnification
   final detailVp = SheetAnnotations.buildDetailViewport(sheet,
-    new DetailCalloutSpec("Detail D", "D", "Front", 50.0, 50.0, 15.0, 2.0), 4.0, 2.0);
+    DetailCalloutSpec("Detail D", "D", "Front", 50.0, 50.0, 15.0, 2.0), 4.0, 2.0);
   Expect.that(detailVp != null);
   if (detailVp != null) {
     Expect.that(detailVp.transform != null);
@@ -441,38 +441,38 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
 }
 
 @:test function sheetDxfRoundTripsThroughDxfReader():Void {
-  final sheet = new Sheet("RT1", "RoundTrip", "DXF Verification", "D101", "A3", false);
+  final sheet = Sheet("RT1", "RoundTrip", "DXF Verification", "D101", "A3", false);
   final h = sheet.height * 1.0; // 297.0 mm
-  final tr = new ViewportTransform(1.0, 0.0, 100.0, 10.0, 10.0);
-  final vp = Viewport.paper("Main", 20.0, 20.0, new PaperContent(120.0, 120.0, []), tr);
+  final tr = ViewportTransform(1.0, 0.0, 100.0, 10.0, 10.0);
+  final vp = Viewport.paper("Main", 20.0, 20.0, PaperContent(120.0, 120.0, []), tr);
 
   // Lines: solid visible, dashed hidden, section-cut, and unstyled custom-dashed fallback.
   vp.addMark(Line(tr.localX(0.0), tr.localY(0.0), tr.localX(60.0), tr.localY(0.0), Sheet.dark, 0.3),
-    new MarkStyle(styleName: "visible"));
+    MarkStyle(styleName: "visible"));
   vp.addMark(Line(tr.localX(0.0), tr.localY(20.0), tr.localX(60.0), tr.localY(20.0), Sheet.dark, 0.18),
-    new MarkStyle(dashArray: "3 2", styleName: "hidden"));
+    MarkStyle(dashArray: "3 2", styleName: "hidden"));
   vp.addMark(Line(tr.localX(10.0), tr.localY(80.0), tr.localX(90.0), tr.localY(80.0), Sheet.accent, 0.18),
-    new MarkStyle(dashArray: "3 2", styleName: "section-cut"));
+    MarkStyle(dashArray: "3 2", styleName: "section-cut"));
   vp.addMark(Line(tr.localX(10.0), tr.localY(85.0), tr.localX(50.0), tr.localY(85.0), Sheet.dark, 0.16),
-    new MarkStyle(dashArray: "2 1"));
+    MarkStyle(dashArray: "2 1"));
 
   // Box (4 edges) and Polygon (3 edges on SECTION layer).
-  vp.addMark(Box(75.0, 80.0, 20.0, 15.0, "#ffffff", 0.25), new MarkStyle(styleName: "visible"));
+  vp.addMark(Box(75.0, 80.0, 20.0, 15.0, "#ffffff", 0.25), MarkStyle(styleName: "visible"));
   vp.addMark(Polygon([{x: 75.0, y: 40.0}, {x: 95.0, y: 40.0}, {x: 85.0, y: 55.0}], "#dbe4eb", 0.3),
-    new MarkStyle(styleName: "section"));
+    MarkStyle(styleName: "section"));
 
   // Circles: stroked visible, filled + stroked, and fill-only dot (stroke == 0).
-  vp.addMark(Circle(tr.localX(45.0), tr.localY(50.0), 8.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+  vp.addMark(Circle(tr.localX(45.0), tr.localY(50.0), 8.0, Sheet.dark, 0.25), MarkStyle(styleName: "visible"));
   vp.addMark(Circle(tr.localX(35.0), tr.localY(55.0), 3.0, Sheet.dark, 0.2),
-    new MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
+    MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
   vp.addMark(Circle(tr.localX(25.0), tr.localY(55.0), 1.2, Sheet.accent, 0.0),
-    new MarkStyle(styleName: "note-dot", fill: Sheet.accent));
+    MarkStyle(styleName: "note-dot", fill: Sheet.accent));
 
   // Arcs: positive sweep +90°, negative sweep -90°, large sweep +240°.
-  vp.addMark(Arc(30.0, 65.0, 10.0, 0.0, 90.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+  vp.addMark(Arc(30.0, 65.0, 10.0, 0.0, 90.0, Sheet.dark, 0.25), MarkStyle(styleName: "visible"));
   vp.addMark(Arc(55.0, 25.0, 7.0, 0.0, -90.0, Sheet.dark, 0.2),
-    new MarkStyle(dashArray: "2 1", styleName: "hidden"));
-  vp.addMark(Arc(90.0, 25.0, 9.0, 30.0, 240.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+    MarkStyle(dashArray: "2 1", styleName: "hidden"));
+  vp.addMark(Arc(90.0, 25.0, 9.0, 30.0, 240.0, Sheet.dark, 0.25), MarkStyle(styleName: "visible"));
 
   // Horizontal Label (with R12 Unicode symbols) and VerticalLabel (90° rotation).
   vp.addMark(Label(25.0, 18.0, "∅16 ±0.2 45°", 2.8, Sheet.dark));
@@ -486,11 +486,11 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
   sheet.views.push(vp);
 
   // Annotations: associative dimension, ISO section cut, and circular detail viewport.
-  Expect.that(SheetAnnotations.appendAssocDim(sheet, new AssocDimSpec("ad1", "Main", 0.0, 0.0, 60.0, 0.0, 8.0)));
+  Expect.that(SheetAnnotations.appendAssocDim(sheet, AssocDimSpec("ad1", "Main", 0.0, 0.0, 60.0, 0.0, 8.0)));
   Expect.that(SheetAnnotations.appendSectionCut(sheet,
-    new SectionCutSpec("A", "Main", 0.0, 35.0, 60.0, 35.0, 0.0, 1.0)));
+    SectionCutSpec("A", "Main", 0.0, 35.0, 60.0, 35.0, 0.0, 1.0)));
   final detailVp = SheetAnnotations.buildDetailViewport(sheet,
-    new DetailCalloutSpec("DetA", "A", "Main", 45.0, 50.0, 14.0, 2.0));
+    DetailCalloutSpec("DetA", "A", "Main", 45.0, 50.0, 14.0, 2.0));
   Expect.that(detailVp != null);
   if (detailVp != null) sheet.views.push(detailVp);
 
@@ -504,7 +504,8 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
       final st = styles.get(i);
       switch marks[i] {
         case Line(x1, y1, x2, y2, _, _):
-          final dx = x2.roundTo(3) - x1.roundTo(3), dy = y2.roundTo(3) - y1.roundTo(3);
+          final dx = x2.roundTo(3) - x1.roundTo(3);
+          final dy = y2.roundTo(3) - y1.roundTo(3);
           if (dx * dx + dy * dy > 1e-10) expectedLines++;
         case Circle(_, _, r, _, stroke):
           final hasFill = st?.fill != null && st?.fill != "";
@@ -530,7 +531,7 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
   final dxfText = SheetDxf.render(sheet).unwrap();
   final doc = switch DxfReader.tryRead(dxfText) {
     case Ok(parsed): parsed;
-    case Err(err): throw new Exception('DxfReader.tryRead failed: $err');
+    case Err(err): throw Exception('DxfReader.tryRead failed: $err');
   };
 
   Expect.equal(doc.warnings.length, 0);
@@ -553,7 +554,8 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
   Expect.that(doc.labels.all(l -> l.layer == "TEXT"));
 
   function hasLine(layer:String, px1:Float, py1:Float, px2:Float, py2:Float):Bool {
-    final dy1 = h - py1, dy2 = h - py2;
+    final dy1 = h - py1;
+    final dy2 = h - py2;
     return lines.exists(c -> {
       if (c.layer != layer) return false;
       final s = c.segment;
@@ -598,9 +600,12 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
     final a0 = startDeg * Math.PI / 180.0;
     final a1 = (startDeg + sweepDeg) * Math.PI / 180.0;
     final am = (startDeg + sweepDeg * 0.5) * Math.PI / 180.0;
-    final sx = pcx + Math.cos(a0) * r, sy = h - (pcy + Math.sin(a0) * r);
-    final ex = pcx + Math.cos(a1) * r, ey = h - (pcy + Math.sin(a1) * r);
-    final mx = pcx + Math.cos(am) * r, my = h - (pcy + Math.sin(am) * r);
+    final sx = pcx + Math.cos(a0) * r;
+    final sy = h - (pcy + Math.sin(a0) * r);
+    final ex = pcx + Math.cos(a1) * r;
+    final ey = h - (pcy + Math.sin(a1) * r);
+    final mx = pcx + Math.cos(am) * r;
+    final my = h - (pcy + Math.sin(am) * r);
     final matched = arcs.exists(c -> {
       if (c.layer != layer) return false;
       final seg = c.segment;

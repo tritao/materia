@@ -26,17 +26,17 @@ class CadCommands {
   }
 
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
-    commands.register(new Command("scene.create-part", "Add empty CAD part", () -> {
+    commands.register(Command("scene.create-part", "Add empty CAD part", () -> {
       host.runSceneEdit("Could not add CAD part", () -> host.scene.createCadPart());
     }, null, () -> host.canEditObjects() && host.scene.canCreate()));
-    commands.register(new Command("scene.create-plate", "Add mounting plate", () -> {
+    commands.register(Command("scene.create-plate", "Add mounting plate", () -> {
       host.runSceneEdit("Could not add mounting plate", () -> host.scene.createMountingPlate());
     }, null, () -> host.canEditObjects() && host.scene.canCreate()));
-    commands.register(new Command("scene.create-bracket", "Add L bracket", () -> {
+    commands.register(Command("scene.create-bracket", "Add L bracket", () -> {
       host.runSceneEdit("Could not add L bracket", () -> host.scene.createBracket());
     }, null, () -> host.canEditObjects() && host.scene.canCreate()));
-    commands.register(new Command("scene.import-step", "Import STEP part", () -> {
-      var chooser = host.files;
+    commands.register(Command("scene.import-step", "Import STEP part", () -> {
+      final chooser = host.files;
       if (chooser == null) return;
       chooser.chooseImport("Import STEP part", (path, error) -> {
         if (error != null) {
@@ -52,13 +52,13 @@ class CadCommands {
 
       });
     }, null, () -> host.canEditObjects() && host.files != null && host.scene.canCreate()));
-    commands.register(new Command("scene.export-step", "Export STEP", () -> {
+    commands.register(Command("scene.export-step", "Export STEP", () -> {
       final bp = host.session.blueprintAssembly;
       if (bp != null && !bp.closed && bp.assembly != null) {
         AssemblyCommands.exportBlueprint(host, Step);
         return;
       }
-      var chooser = host.files;
+      final chooser = host.files;
       if (chooser == null) return;
       chooser.chooseExport("Export selected CAD part", exportName(host, ".step"), (path, error) -> {
         if (error != null) {
@@ -77,36 +77,36 @@ class CadCommands {
       if (host.documents.blocked() || host.files == null) return false;
       final bp = host.session.blueprintAssembly;
       if (bp != null && !bp.closed && bp.assembly != null) return true;
-      var selected = host.scene.object(host.scene.selectedId);
+      final selected = host.scene.object(host.scene.selectedId);
       return selected != null && host.scene.isCadPart(selected.id);
     }));
-    commands.register(new Command("scene.create-extrusion", "Extrude selected sketch", () -> {
+    commands.register(Command("scene.create-extrusion", "Extrude selected sketch", () -> {
       host.runSceneEdit("Could not create extrusion", () -> host.scene.createExtrusion());
     }, null, () -> host.canEditObjects() && host.scene.canCreateExtrusion()));
-    commands.register(new Command("scene.add-face-hole", "Add hole on selected face", () -> {
+    commands.register(Command("scene.add-face-hole", "Add hole on selected face", () -> {
       host.runSceneEdit("Could not add hole", () -> host.scene.addHoleOnSelectedFace());
     }, null, () -> host.canEditObjects() && host.scene.canAddHoleOnSelectedFace()));
-    commands.register(new Command("scene.create-pocket", "Pocket selected face sketch", () -> {
+    commands.register(Command("scene.create-pocket", "Pocket selected face sketch", () -> {
       host.runSceneEdit("Could not create pocket", () -> host.scene.createPocket());
     }, null, () -> host.canEditObjects() && host.scene.canCreatePocket()));
-    commands.register(new Command("scene.create-vertical-fillet", "Fillet vertical edges", () -> {
+    commands.register(Command("scene.create-vertical-fillet", "Fillet vertical edges", () -> {
       host.runSceneEdit("Could not fillet vertical edges", () -> host.scene.createVerticalFillet());
     }, null, () -> host.canEditObjects() && host.scene.canCreateVerticalFillet()));
-    commands.register(new Command("scene.create-sheet-base", "Create sheet base", () -> {
+    commands.register(Command("scene.create-sheet-base", "Create sheet base", () -> {
       host.runSceneEdit("Could not create sheet base",
         () -> SceneCadFeatures.createSheetBase(host.scene,
         host.scene.sheetAuthoring.stock(host.session.customMaterials)));
     }, null, () -> host.canEditObjects() && SceneCadFeatures.canCreateSheetBase(host.scene)));
-    commands.register(new Command("scene.create-sheet-flange", "Create edge flange", () -> {
-      var input = host.scene.sheetAuthoring;
+    commands.register(Command("scene.create-sheet-flange", "Create edge flange", () -> {
+      final input = host.scene.sheetAuthoring;
       host.runSceneEdit("Could not create sheet flange",
         () -> SceneCadFeatures.createSheetFlange(host.scene, input.flangeLength(), input.flangeAngle(),
         input.flangeRadius()));
     }, null, () -> host.canEditObjects() && SceneCadFeatures.canCreateSheetFlange(host.scene)));
-    final flatExports = new BackgroundExport();
+    final flatExports = BackgroundExport();
     for (format in ["dxf", "svg"]) {
-      var extension = format;
-      commands.register(new Command("scene.export-sheet-" + extension,
+      final extension = format;
+      commands.register(Command("scene.export-sheet-" + extension,
         "Export flat " + extension.toUpperCase(), () -> {
           final chooser = host.files;
           if (chooser == null) return;
@@ -132,22 +132,22 @@ class CadCommands {
           () -> host.files != null && !flatExports.running
           && SceneCadFeatures.selectedSheetFeature(host.scene) != null));
     }
-    commands.register(new Command("sheet.create-plan", "Create cutting plan", () -> {
+    commands.register(Command("sheet.create-plan", "Create cutting plan", () -> {
       if (host is ReferenceEditorApp) SheetWorkflowPanel.createPlan(host);
     }, null, () -> !host.documents.blocked()));
-    commands.register(new Command("scene.roll-back-to-feature", "Roll back to selected feature", () -> {
+    commands.register(Command("scene.roll-back-to-feature", "Roll back to selected feature", () -> {
       final step = selectedStep(host);
       host.runSceneEdit("Could not roll back", () -> {
-        var currentStep = step;
+        final currentStep = step;
         return (currentStep != null
           && host.scene.canRollBackToStep(currentStep)) ? host.scene.rollBackToStep(currentStep)
           : host.scene.rollBackToSelectedFeature();
       });
     }, null, () -> {
-      var step = selectedStep(host);
+      final step = selectedStep(host);
       return (step != null && host.scene.canRollBackToStep(step)) || host.scene.canRollBackToSelectedFeature();
     }));
-    commands.register(new Command("scene.roll-forward", "Roll forward to the end", () -> {
+    commands.register(Command("scene.roll-forward", "Roll forward to the end", () -> {
       host.runSceneEdit("Could not roll forward", () -> host.scene.isHistoryRolledBack(host.scene.selectedId)
         ? host.scene.rollHistoryForward(host.scene.selectedId) : host.scene.rollForward());
     }, null, () -> host.scene.isHistoryRolledBack(host.scene.selectedId) || host.scene.canRollForward()));

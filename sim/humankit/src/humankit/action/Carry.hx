@@ -6,16 +6,14 @@ import humankit.HumanLimb;
 
 /** Establishes a persistent carry posture for subsequent walking actions. */
 class Carry extends HumanActionBase {
-  public final posture:HumanCarryPosture;
 
-  public function new(posture:HumanCarryPosture) {
+  public function new(public final posture:HumanCarryPosture) {
     super();
-    this.posture = posture;
   }
 
   override public function start(worker:HumanBody):Void {
     super.start(worker);
-    var hands:Array<HumanLimb> = switch posture {
+    final hands:Array<HumanLimb> = switch posture {
       case HumanCarryPosture.None:
         [];
       case HumanCarryPosture.LeftHand:

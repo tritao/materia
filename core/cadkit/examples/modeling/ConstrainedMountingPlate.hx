@@ -19,7 +19,7 @@ class ConstrainedMountingPlate {
   public private(set) var finish:FilletFeature;
 
   public function new() {
-    var built = build();
+    final built = build();
     document = built.document;
     profile = built.profile;
     extrusion = built.extrusion;
@@ -32,22 +32,22 @@ class ConstrainedMountingPlate {
     extrusion:ExtrudeFeature,
     finish:FilletFeature
   } {
-    var builder = new DocumentBuilder();
+    final builder = DocumentBuilder();
     try {
-      var width = builder.dimension("plate.width", 80), height = builder.dimension("plate.height", 50);
-      var clearance = builder.dimension("holes.clearance", 10), radius = builder.dimension("holes.radius", 3);
-      var thickness = builder.dimension("plate.thickness", 6), fillet = builder.dimension("fillet.radius", 2);
-      var dimensions:Map<String, cadkit.parametric.NamedParameter> = new Map();
+      final width = builder.dimension("plate.width", 80), height = builder.dimension("plate.height", 50);
+      final clearance = builder.dimension("holes.clearance", 10), radius = builder.dimension("holes.radius", 3);
+      final thickness = builder.dimension("plate.thickness", 6), fillet = builder.dimension("fillet.radius", 2);
+      final dimensions:Map<String, cadkit.parametric.NamedParameter> = Map();
       dimensions.set("width", width);
       dimensions.set("height", height);
       dimensions.set("clearance.x", clearance);
       dimensions.set("clearance.y", clearance);
       dimensions.set("hole.radius", radius);
-      var profile = builder.constrainedSketch(makeSketch(width.value, height.value, clearance.value, radius.value),
+      final profile = builder.constrainedSketch(makeSketch(width.value, height.value, clearance.value, radius.value),
         dimensions);
-      var extrusion = builder.extrude(profile, thickness);
-      var finish = builder.fillet(extrusion,
-        fillet, new SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4));
+      final extrusion = builder.extrude(profile, thickness);
+      final finish = builder.fillet(extrusion,
+        fillet, SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4));
       builder.output(finish);
       return {
         document: builder.finish(),
@@ -62,22 +62,24 @@ class ConstrainedMountingPlate {
   }
 
   private static function makeSketch(width:Float, height:Float, clearance:Float, radius:Float):ConstrainedSketch {
-    var s = new ConstrainedSketch(), hw = width / 2, hh = height / 2;
+    final s = ConstrainedSketch();
+    final hw = width / 2;
+    final hh = height / 2;
     for (p in [
-      new SketchPoint("q0", -hw, -hh),
-      new SketchPoint("q1", hw, -hh),
-      new SketchPoint("q2", hw, hh),
-      new SketchPoint("q3", -hw, hh),
-      new SketchPoint("xa", -1, 0),
-      new SketchPoint("xb", 1, 0),
-      new SketchPoint("ya", 0, -1),
-      new SketchPoint("yb", 0, 1),
-      new SketchPoint("bl", -hw + clearance, -hh + clearance),
-      new SketchPoint("br", hw - clearance, -hh + clearance),
-      new SketchPoint("tl", -hw + clearance, hh - clearance),
-      new SketchPoint("tr", hw - clearance, hh - clearance),
-      new SketchPoint("leftAnchor", -hw, -hh + clearance),
-      new SketchPoint("bottomAnchor", -hw + clearance, -hh)
+      SketchPoint("q0", -hw, -hh),
+      SketchPoint("q1", hw, -hh),
+      SketchPoint("q2", hw, hh),
+      SketchPoint("q3", -hw, hh),
+      SketchPoint("xa", -1, 0),
+      SketchPoint("xb", 1, 0),
+      SketchPoint("ya", 0, -1),
+      SketchPoint("yb", 0, 1),
+      SketchPoint("bl", -hw + clearance, -hh + clearance),
+      SketchPoint("br", hw - clearance, -hh + clearance),
+      SketchPoint("tl", -hw + clearance, hh - clearance),
+      SketchPoint("tr", hw - clearance, hh - clearance),
+      SketchPoint("leftAnchor", -hw, -hh + clearance),
+      SketchPoint("bottomAnchor", -hw + clearance, -hh)
     ]) {
       s.addPoint(p);
     }
@@ -148,9 +150,9 @@ class ConstrainedMountingPlate {
   public function resize(width:Float, height:Float, clearance:Float, radius:Float):Void {
     if (width <= 2 * (clearance + radius) || height <= 2 * (clearance
       + radius)) {
-      throw new ParametricError("constraints width, height, clearance.x, clearance.y, and hole.radius conflict");
+      throw ParametricError("constraints width, height, clearance.x, clearance.y, and hole.radius conflict");
     }
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     try {
       document.parameter("plate.width").set(width);
       document.parameter("plate.height").set(height);

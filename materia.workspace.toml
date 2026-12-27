@@ -58,6 +58,10 @@ enable = [
   "consistent-control-braces",
   "sentinel-extrema-literal",
   "class-view",
+  "single-declarator-per-var",
+  "constructor-params",
+  "redundant-new",
+  "prefer-final",
 ]
 
 [dependencies]
@@ -319,6 +323,34 @@ shared-mutable-static = [
 ]
 no-wildcard-import = [
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
+]
+single-declarator-per-var = [
+  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
+  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
+  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
+]
+constructor-params = [
+  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
+  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
+  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
+]
+redundant-new = [
+  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
+  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
+  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
+]
+prefer-final = [
+  "manufacturing/camkit/src/camkit/CamSheetOrder.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfile.hx",
+  "manufacturing/camkit/src/camkit/CamSheetProfiles.hx",
+  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
+  "manufacturing/toolpathkit/motion/src/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 # Validation evidence records the hashes of the single files listed for these rules.
 import-order = [

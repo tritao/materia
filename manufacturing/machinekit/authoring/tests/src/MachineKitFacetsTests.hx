@@ -30,7 +30,7 @@ import std.units.Voltage;
   final voltage = Voltage.volts(230.0);
   final current = power / voltage;
 
-  final facet = new MotorDriveFacet("60mm", power, ratedTorque, peakTorque, ratedSpeed, maxSpeed, true, "IP67",
+  final facet = MotorDriveFacet("60mm", power, ratedTorque, peakTorque, ratedSpeed, maxSpeed, true, "IP67",
     voltage, current, "shaft", "flange");
   Expect.that(facet.validate().isOk());
   Expect.that(facet.shaftPower().approxEqual(power, Power.watts(0.01)));
@@ -40,7 +40,7 @@ import std.units.Voltage;
   Expect.that(wire.fields.get("series") == Value.Text("60mm"));
   Expect.that(wire.fields.get("brake") == Value.Boolean(true));
 
-  final bp = new Blueprint("test.motor", "1.0.0", FeatureGraph([]), [], [wire], []);
+  final bp = Blueprint("test.motor", "1.0.0", FeatureGraph([]), [], [wire], []);
   final decoded = MotorDriveFacet.fromBlueprint(bp).unwrap();
   Expect.that(decoded != null);
   if (decoded != null) {
@@ -59,7 +59,7 @@ import std.units.Voltage;
   }
 
   // Invalid motor drive (peak < rated torque) fails validation.
-  final bad = new MotorDriveFacet("60mm", power, Torque.nm(5.0), Torque.nm(2.0), ratedSpeed, maxSpeed, false, "IP65");
+  final bad = MotorDriveFacet("60mm", power, Torque.nm(5.0), Torque.nm(2.0), ratedSpeed, maxSpeed, false, "IP65");
   Expect.that(bad.validate().isErr());
   Expect.that(MotorDriveFacet.fromFacet(bad.toFacet()).isErr());
 }
@@ -71,10 +71,10 @@ import std.units.Voltage;
   final radius = Math.sqrt(holes[0].x.toMm() * holes[0].x.toMm() + holes[0].y.toMm() * holes[0].y.toMm());
   Expect.that(Math.abs(radius - 35.0) < 1e-4);
 
-  final clamped = new BoltedFaceFacet("flange", BlueprintPose.translate(0.0, 0.0, 10.0),
-    Clamped("M5", Length.mm(5.5), Length.mm(6.6), new BoltRecessSpec(Length.mm(9.5), Length.mm(5.4))), holes,
+  final clamped = BoltedFaceFacet("flange", BlueprintPose.translate(0.0, 0.0, 10.0),
+    Clamped("M5", Length.mm(5.5), Length.mm(6.6), BoltRecessSpec(Length.mm(9.5), Length.mm(5.4))), holes,
     Length.zero(), Length.zero(), true, true, "front", false, true,
-    new BoltSlotSpec(Length.mm(5.5), Length.mm(3.0), "x"), "flange_port");
+    BoltSlotSpec(Length.mm(5.5), Length.mm(3.0), "x"), "flange_port");
   Expect.that(clamped.validate().isOk());
   Expect.that(clamped.isClamped());
 
@@ -91,31 +91,31 @@ import std.units.Voltage;
   Expect.that(drilled.validate().isOk());
 
   final through = BoltedFaceFacet.through("bracket", BlueprintPose.translate(10.0, 20.0, 0.0),
-    [new BoltHole2D(Length.mm(-15.0), Length.zero()), new BoltHole2D(Length.mm(15.0), Length.zero())], Length.mm(6.6),
+    [BoltHole2D(Length.mm(-15.0), Length.zero()), BoltHole2D(Length.mm(15.0), Length.zero())], Length.mm(6.6),
     Length.mm(8.0), "M6");
   Expect.that(through.validate().isOk());
 
   // 2. PinnedFaceFacet: blind vs through usableDepth.
-  final pins = new PinnedFaceFacet("locating_pins", BlueprintPose.translate(0.0, 0.0, 5.0),
-    [new BoltHole2D(Length.mm(-20.0), Length.zero()), new BoltHole2D(Length.mm(20.0), Length.zero())], Length.mm(6.0),
+  final pins = PinnedFaceFacet("locating_pins", BlueprintPose.translate(0.0, 0.0, 5.0),
+    [BoltHole2D(Length.mm(-20.0), Length.zero()), BoltHole2D(Length.mm(20.0), Length.zero())], Length.mm(6.0),
     Length.mm(10.0), false, false, "H7", "base_port");
   Expect.that(pins.validate().isOk());
   Expect.that(pins.usableDepth().approxEqual(Length.mm(9.0), Length.mm(1e-6)));
   Expect.that(pins.minimumEngagement().approxEqual(Length.mm(6.0), Length.mm(1e-6)));
 
-  final throughPins = new PinnedFaceFacet("through_pins", BlueprintPose.identity(),
-    [new BoltHole2D(Length.zero(), Length.zero())], Length.mm(5.0), Length.mm(12.0), true, true, "H7");
+  final throughPins = PinnedFaceFacet("through_pins", BlueprintPose.identity(),
+    [BoltHole2D(Length.zero(), Length.zero())], Length.mm(5.0), Length.mm(12.0), true, true, "H7");
   Expect.that(throughPins.usableDepth().approxEqual(Length.mm(12.0), Length.mm(1e-6)));
 
   // 3. LocatingKeyFacet: bearingArea / rootShearArea / effectiveArea via std.units.
-  final key = new LocatingKeyFacet("base", Length.mm(4.0), Length.mm(40.0), Length.mm(6.0));
+  final key = LocatingKeyFacet("base", Length.mm(4.0), Length.mm(40.0), Length.mm(6.0));
   Expect.that(key.validate().isOk());
   Expect.that(key.bearingArea().approxEqual(Area.mm2(160.0), Area.mm2(1e-4)));
   Expect.that(key.rootShearArea().approxEqual(Area.mm2(240.0), Area.mm2(1e-4)));
   Expect.that(key.effectiveArea().approxEqual(Area.mm2(160.0), Area.mm2(1e-4)));
 
   // Round-trip all of them through one Blueprint.
-  final bp = new Blueprint("test.mounting", "1.0.0", FeatureGraph([]), [], [
+  final bp = Blueprint("test.mounting", "1.0.0", FeatureGraph([]), [], [
     clamped.toFacet(),
     tapped.toFacet(),
     drilled.toFacet(),
@@ -147,17 +147,17 @@ import std.units.Voltage;
 
   // Invalid bolted face (recess diameter <= clearance) rejected.
   final badClamped = BoltedFaceFacet.clamped("bad", BlueprintPose.identity(),
-    [new BoltHole2D(Length.zero(), Length.zero())], Length.mm(6.6), Length.mm(8.0), "M6",
-    new BoltRecessSpec(Length.mm(6.0), Length.mm(4.0)));
+    [BoltHole2D(Length.zero(), Length.zero())], Length.mm(6.6), Length.mm(8.0), "M6",
+    BoltRecessSpec(Length.mm(6.0), Length.mm(4.0)));
   Expect.that(badClamped.validate().isErr());
 }
 
 @:test function couplingPneumaticAndWeldingFacetsRoundTrip():Void {
   // 1. CouplingFacet
-  final motorHalf = new CouplingFacet("iso-9409-1-50", "shaft", Length.mm(14.0), Torque.nm(12.5),
+  final motorHalf = CouplingFacet("iso-9409-1-50", "shaft", Length.mm(14.0), Torque.nm(12.5),
     AngularVelocity.rpm(6000.0));
-  final reducerHalf = new CouplingFacet("iso-9409-1-50", "input_shaft");
-  final mismatchHalf = new CouplingFacet("jaw-d25", "shaft");
+  final reducerHalf = CouplingFacet("iso-9409-1-50", "input_shaft");
+  final mismatchHalf = CouplingFacet("jaw-d25", "shaft");
   Expect.that(motorHalf.validate().isOk());
   Expect.that(motorHalf.canMateWith(reducerHalf));
   Expect.that(!motorHalf.canMateWith(mismatchHalf));
@@ -183,7 +183,7 @@ import std.units.Voltage;
   final feeder = WeldingFacet.wireFeed(Length.mm(1.2), Speed.mps(0.3), 0.95, "integrated");
   final clamp = WeldingFacet.workReturn("ground_in", "clamp_jaw");
 
-  final bp = new Blueprint("test.subsystems", "1.0.0", FeatureGraph([]), [], [
+  final bp = Blueprint("test.subsystems", "1.0.0", FeatureGraph([]), [], [
     motorHalf.toFacet(),
     cup.toFacet(),
     pump.toFacet(),
@@ -255,9 +255,9 @@ import std.units.Voltage;
 class MachineKitFacetsTests {
   public static function cases():Array<TestCase> {
     return [
-      new TestCase("motorDriveFacetRoundTripAndValidation", motorDriveFacetRoundTripAndValidation),
-      new TestCase("boltedPinnedAndLocatingKeyFacetsRoundTrip", boltedPinnedAndLocatingKeyFacetsRoundTrip),
-      new TestCase("couplingPneumaticAndWeldingFacetsRoundTrip", couplingPneumaticAndWeldingFacetsRoundTrip)
+      TestCase("motorDriveFacetRoundTripAndValidation", motorDriveFacetRoundTripAndValidation),
+      TestCase("boltedPinnedAndLocatingKeyFacetsRoundTrip", boltedPinnedAndLocatingKeyFacetsRoundTrip),
+      TestCase("couplingPneumaticAndWeldingFacetsRoundTrip", couplingPneumaticAndWeldingFacetsRoundTrip)
     ];
   }
 }

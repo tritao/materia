@@ -48,13 +48,7 @@ typedef HxonFaceIndex = {
  * update only dirty CAD features in place and keep clean upstream/sibling OCCT shapes cached.
  */
 class DocumentHxon implements std.Disposable {
-  public final hxon:HxonDocument<HxonPart>;
   public final document:Document;
-  public final lastEvaluatedKeys:Array<String>;
-  public final lastReusedKeys:Array<String>;
-  public final lastDirtyFeatureBlockIds:Array<String>;
-  public final lastRecomputedFeatureCount:Int;
-  public final lastEditWasIncremental:Bool;
   final mmPerUnit:Float;
   final entriesByPath:Map<String, FeatureEntry>;
   final entriesByBlockId:Map<String, FeatureEntry>;
@@ -64,15 +58,14 @@ class DocumentHxon implements std.Disposable {
   final hasProjections:Bool;
   public final extensions:Array<PartHxonExtension>;
 
-  function new(hxon:HxonDocument<HxonPart>,
+  function new(public final hxon:HxonDocument<HxonPart>,
       compiled:CompileOutput,
-      lastEvaluatedKeys:Array<String>,
-      lastReusedKeys:Array<String>,
-      lastDirtyFeatureBlockIds:Array<String>,
-      lastRecomputedFeatureCount:Int,
-      lastEditWasIncremental:Bool,
+      public final lastEvaluatedKeys:Array<String>,
+      public final lastReusedKeys:Array<String>,
+      public final lastDirtyFeatureBlockIds:Array<String>,
+      public final lastRecomputedFeatureCount:Int,
+      public final lastEditWasIncremental:Bool,
       ?extensions:Array<PartHxonExtension>) {
-    this.hxon = hxon;
     this.document = compiled.document;
     this.hasProjections = compiled.hasProjections;
     this.mmPerUnit = compiled.mmPerUnit;
@@ -81,11 +74,6 @@ class DocumentHxon implements std.Disposable {
     this.elementsByBodyId = compiled.elementsByBodyId;
     this.datumPlanes = compiled.datumPlanes;
     this.datumAxes = compiled.datumAxes;
-    this.lastEvaluatedKeys = lastEvaluatedKeys;
-    this.lastReusedKeys = lastReusedKeys;
-    this.lastDirtyFeatureBlockIds = lastDirtyFeatureBlockIds;
-    this.lastRecomputedFeatureCount = lastRecomputedFeatureCount;
-    this.lastEditWasIncremental = lastEditWasIncremental;
     this.extensions = extensions ?? [];
   }
 
@@ -111,7 +99,7 @@ class DocumentHxon implements std.Disposable {
   public function datumAxis(id:String):Null<DatumAxisData> return datumAxes.get(id);
 
   public function timeline():Array<HxonTimelineStep> {
-    final outputs = new Map<Int, FeatureEntry>();
+    final outputs = Map<Int, FeatureEntry>();
     for (entry in entriesByPath) outputs.set(entry.outputFeature.id.toInt(), entry);
     final steps:Array<HxonTimelineStep> = [];
     for (index in 0...document.featureCount()) {
@@ -136,11 +124,11 @@ class DocumentHxon implements std.Disposable {
 
   /** A pick selects the consuming operation. An explicitly authored cutter can also show its contribution. */
   public function faceIndex():HxonFaceIndex {
-    final ids = new Map<Int, String>();
+    final ids = Map<Int, String>();
     for (entry in entriesByPath) ids.set(entry.outputFeature.id.toInt(), entry.blockId ?? entry.path);
-    final names = new Map<Int, String>();
-    final owners = new Map<Int, String>();
-    final byStep = new Map<String, Array<Int>>();
+    final names = Map<Int, String>();
+    final owners = Map<Int, String>();
+    final byStep = Map<String, Array<Int>>();
     function include(id:String, index:Int):Void {
       final faces = byStep.get(id) ?? [];
       faces.push(index);
@@ -244,7 +232,7 @@ class DocumentHxon implements std.Disposable {
       if (base == null) return staged.removeField(key, "output");
     }
     return staged.setField(key, "output",
-      Json.print(Text(base.blockId ?? throw new ParametricError("Assign a persistent feature ID first"))));
+      Json.print(Text(base.blockId ?? throw ParametricError("Assign a persistent feature ID first"))));
   }
 
   /**
@@ -273,8 +261,8 @@ class DocumentHxon implements std.Disposable {
   /** Follow the dragged feature's expression inputs or consumers once per gesture. */
   function relatedFields(block:Block, consumers:Bool):Map<Int, Bool> {
     final model = binding.model;
-    final reverse = new Map<String, Array<String>>();
-    final related = new Map<Int, Bool>();
+    final reverse = Map<String, Array<String>>();
+    final related = Map<Int, Bool>();
     function mark(node:Block):Void {
       related.set(node.start, true);
       for (child in node.children) mark(child);
@@ -292,7 +280,7 @@ class DocumentHxon implements std.Disposable {
         }
       }
     }
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     var cursor = 0;
     while (cursor < pending.length) {
       final key = pending[cursor++];
@@ -309,7 +297,7 @@ class DocumentHxon implements std.Disposable {
   /** Transitive authored consumers, including geometry, generated tools and formula inputs. */
   public function affectedSteps(id:String):Array<String> {
     final result:Array<String> = [];
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     final queue = [id];
     seen.set(id, true);
     var cursor = 0;
@@ -463,7 +451,7 @@ class DocumentHxon implements std.Disposable {
     final compiled = try DocumentHxonCompiler.compile(hxon.binding, onFailure, producer, extensions);
     final dirtyIds:Array<String> = [];
     for (id in compiled.entriesByBlockId.keys()) dirtyIds.push(id);
-    return Ok(new DocumentHxon(hxon,
+    return Ok(DocumentHxon(hxon,
       compiled,
       hxon.model.evaluatedKeys(),
       hxon.model.reusedKeys(),
@@ -585,7 +573,7 @@ class DocumentHxon implements std.Disposable {
       document.recompute();
       DocumentHxonCompiler.checkSolidOperations(entriesByPath);
       transaction.commit();
-      return Ok(new DocumentHxon(nextHxon, {
+      return Ok(DocumentHxon(nextHxon, {
         document: document,
         hasProjections: hasProjections,
         mmPerUnit: mmPerUnit,
@@ -610,7 +598,7 @@ class DocumentHxon implements std.Disposable {
   /** Generated feature numbers must not leak into a saved pick, even in a nested profile name. */
   public static function requireStableName(name:String):Void {
     if (!name.contains("hxon-") || Patterns.compile("(^|[^a-z0-9_-])f[0-9]+:").isMatch(name))
-      throw new ParametricError("Assign persistent IDs to the features creating the selected geometry");
+      throw ParametricError("Assign persistent IDs to the features creating the selected geometry");
   }
 
   public static function holeXDirection(normal:Vector):Vector {

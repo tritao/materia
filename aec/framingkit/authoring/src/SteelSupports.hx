@@ -31,7 +31,8 @@ class SteelSupports {
   /** Find aligned elements under a floor for review. Alignment alone cannot
       create a verified connection or a route to the foundation. */
   static function below(frame:ResolvedFraming, run:ResolvedWallFraming):String {
-    final level = run.storey, w = run.wall;
+    final level = run.storey;
+    final w = run.wall;
     function overlaps(x:Float, y:Float, right:Float, top:Float):Bool
       return x < w.right() && right > w.left() && y < w.top() && top > w.bottom();
     final ids:Array<String>= [];
@@ -53,7 +54,7 @@ class SteelSupports {
   }
 
   public function stage(plan:Plan):Result<Plan, String> {
-    final frame = new ResolvedFraming(plan.building);
+    final frame = ResolvedFraming(plan.building);
     final reserved = frame.anchors.copy();
     final inserts:Array<StructureEdit>= [];
     final fresh = Authoring.allocator(plan);
@@ -64,11 +65,11 @@ class SteelSupports {
       if (!selected.exists(w.id) || w.steelBase != "none") continue;
       final block = plan.wallBlock(w.id);
       if (block?.field("steelBase") != null) {
-        reviews.push(new SupportReview(w.id, "Explicit base setting retained"));
+        reviews.push(SupportReview(w.id, "Explicit base setting retained"));
         continue;
       }
       switch BaseAnchor.suggest(frame, run, reserved) {
-        case Err(reason): reviews.push(new SupportReview(w.id, reason + below(frame, run)));
+        case Err(reason): reviews.push(SupportReview(w.id, reason + below(frame, run)));
         case Ok(mode):
           final key = block?.id ?? fresh();
           if (key == null) return Err('Missing wall definition for #${w.id}');
@@ -89,7 +90,7 @@ class SteelSupports {
     }
     final staged = try FramingPipeline.load(doc.source);
     if (frame.floors.length == 0) return Ok(staged);
-    return seatFloors(staged, new ResolvedFraming(staged.building));
+    return seatFloors(staged, ResolvedFraming(staged.building));
   }
 
   /** Only propose a complete pair. The regular frameFixing resolver checks
@@ -100,7 +101,8 @@ class SteelSupports {
     var current = plan;
     final fresh = Authoring.allocator(plan);
     for (run in frame.floors) {
-      final level = run.storey, p = run.panel;
+      final level = run.storey;
+      final p = run.panel;
       if (onlyPanel != "" && onlyPanel != p.id) continue;
       if (p.ceiling != null || p.floorFoundation != 0 || p.latticePattern != ""
         || !frame.building.storeys.exists(l -> l.elevation < level.elevation)) {
@@ -111,7 +113,7 @@ class SteelSupports {
       if (proposedFloor ? level.id != floorLevel : attached.length == 0 || floors.contains(p.id)) continue;
       final edits:Array<StructureEdit> = [];
       final ids:Array<String> = [];
-      final block = current.binding.document.byId(level.id) ?? throw new Exception("Missing floor level");
+      final block = current.binding.document.byId(level.id) ?? throw Exception("Missing floor level");
       var problem = "";
       var failed = false;
       for (rim in ["start", "end"]) {
@@ -119,13 +121,15 @@ class SteelSupports {
         final targets = framingkit.RimLayout.supports(frame, run, rim, proposedFloor ? null : selected);
         final diagnostic = framingkit.RimDiagnostic.inspect(frame, run, rim, targets);
         if (diagnostic != null) {
-          reviews.push(new SupportReview(proposedFloor ? p.id : attached[0].run.wall.id,
+          reviews.push(SupportReview(proposedFloor ? p.id : attached[0].run.wall.id,
             'Floor #${p.id}: ' + diagnostic.issue.reason, diagnostic));
           failed = true;
           continue;
         }
         for (support in targets) {
-          final target = support.target, mode = support.mode, id = fresh();
+          final target = support.target;
+          final mode = support.mode;
+          final id = fresh();
           ids.push(id);
           edits.push(Insert(block,
             'frameFixing "Floor $rim" #$id { frame = "${p.id}" rim = "$rim" target = "$target" mode = "$mode" }'));
@@ -147,7 +151,7 @@ class SteelSupports {
         }
       }
       if (problem != "") {
-        reviews.push(new SupportReview(proposedFloor ? p.id : attached[0].run.wall.id,
+        reviews.push(SupportReview(proposedFloor ? p.id : attached[0].run.wall.id,
           'Floor #${p.id}: $problem'));
       }
     }

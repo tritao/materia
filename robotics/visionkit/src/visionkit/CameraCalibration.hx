@@ -10,55 +10,44 @@ import std.json.JsonValue;
 class CameraCalibration {
   public static inline final VERSION = 1;
 
-  public final model:CameraModel;
-  public final rmsReprojectionError:Float;
-  public final calibrationTime:String;
-  public final boardDescription:String;
-  public final source:String;
-
-  public function new(model:CameraModel,
-      rmsReprojectionError:Float,
-      calibrationTime:String,
-      boardDescription:String,
-      source:String) {
+  public function new(public final model:CameraModel,
+      public final rmsReprojectionError:Float,
+      public final calibrationTime:String,
+      public final boardDescription:String,
+      public final source:String) {
     if (model == null || !Math.isFinite(rmsReprojectionError)
       || rmsReprojectionError < 0 || calibrationTime == null || calibrationTime == "" || boardDescription == null
       || boardDescription == "" || source == null || source == "") {
       throw "Invalid camera calibration";
     }
-    this.model = model;
-    this.rmsReprojectionError = rmsReprojectionError;
-    this.calibrationTime = calibrationTime;
-    this.boardDescription = boardDescription;
-    this.source = source;
   }
 
   public function toJson():String {
     return Json.print(Object(JsonObject.of([
-      new JsonField("version", Integer(Int64.ofInt(VERSION))),
-      new JsonField("cameraModel", Object(JsonObject.of([
-        new JsonField("width", Integer(Int64.ofInt(model.width))),
-        new JsonField("height", Integer(Int64.ofInt(model.height))),
-        new JsonField("fx", Number(model.fx)),
-        new JsonField("fy", Number(model.fy)),
-        new JsonField("cx", Number(model.cx)),
-        new JsonField("cy", Number(model.cy)),
-        new JsonField("distortionModel", Integer(Int64.ofInt(model.distortionModel))),
-        new JsonField("k1", Number(model.k1)),
-        new JsonField("k2", Number(model.k2)),
-        new JsonField("p1", Number(model.p1)),
-        new JsonField("p2", Number(model.p2)),
-        new JsonField("k3", Number(model.k3))
+      JsonField("version", Integer(Int64.ofInt(VERSION))),
+      JsonField("cameraModel", Object(JsonObject.of([
+        JsonField("width", Integer(Int64.ofInt(model.width))),
+        JsonField("height", Integer(Int64.ofInt(model.height))),
+        JsonField("fx", Number(model.fx)),
+        JsonField("fy", Number(model.fy)),
+        JsonField("cx", Number(model.cx)),
+        JsonField("cy", Number(model.cy)),
+        JsonField("distortionModel", Integer(Int64.ofInt(model.distortionModel))),
+        JsonField("k1", Number(model.k1)),
+        JsonField("k2", Number(model.k2)),
+        JsonField("p1", Number(model.p1)),
+        JsonField("p2", Number(model.p2)),
+        JsonField("k3", Number(model.k3))
       ]))),
-      new JsonField("rmsReprojectionError", Number(rmsReprojectionError)),
-      new JsonField("calibrationTime", Text(calibrationTime)),
-      new JsonField("boardDescription", Text(boardDescription)),
-      new JsonField("source", Text(source))
+      JsonField("rmsReprojectionError", Number(rmsReprojectionError)),
+      JsonField("calibrationTime", Text(calibrationTime)),
+      JsonField("boardDescription", Text(boardDescription)),
+      JsonField("source", Text(source))
     ])));
   }
 
   static function number(value:JsonObject, field:String):Float {
-    var parsed = switch value.field(field) {
+    final parsed = switch value.field(field) {
       case Integer(v): v.toFloat();
       case Number(v): v;
       case _: throw 'Invalid numeric calibration field $field';
@@ -75,28 +64,28 @@ class CameraCalibration {
   }
 
   static function string(value:JsonObject, field:String):String {
-    var fieldValue = value.string(field);
+    final fieldValue = value.string(field);
     if (fieldValue == null || fieldValue == "") throw 'Invalid text calibration field $field';
     return fieldValue;
   }
 
   public static function fromJson(text:String):CameraCalibration {
-    var parsed = switch Json.parse(text) {
+    final parsed = switch Json.parse(text) {
       case Ok(v): v;
       case Err(error): throw 'Invalid camera calibration JSON: $error';
     };
-    var root = parsed.asObject();
+    final root = parsed.asObject();
     if (root == null) throw "Unsupported camera calibration version";
-    var version = switch root.field("version") {
+    final version = switch root.field("version") {
       case Integer(v): v.toInt();
       case _: -1;
     };
     if (version != VERSION) throw "Unsupported camera calibration version";
-    var m = switch root.field("cameraModel") {
+    final m = switch root.field("cameraModel") {
       case Object(v): v;
       case _: throw "Missing camera model";
     };
-    var model = new CameraModel(integer(m, "width"),
+    final model = CameraModel(integer(m, "width"),
       integer(m, "height"),
       number(m, "fx"),
       number(m, "fy"),
@@ -108,7 +97,7 @@ class CameraCalibration {
       number(m, "p1"),
       number(m, "p2"),
       number(m, "k3"));
-    return new CameraCalibration(model,
+    return CameraCalibration(model,
       number(root, "rmsReprojectionError"),
       string(root, "calibrationTime"),
       string(root, "boardDescription"),

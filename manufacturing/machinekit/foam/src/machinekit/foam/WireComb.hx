@@ -24,17 +24,15 @@ import materia.assembly.AssemblyFrames;
 class WireComb extends MachineComponent {
   /** Distance between neighbouring teeth, millimetres. */
   public final pitch:Float;
-  public final slots:Int;
   /** Height of slot 0 above the bar's foot, and the bar's width, thickness and height. */
   public final firstSlot:Float;
-  public final width:Float;
-  public final thickness:Float;
   public final height:Float;
   /** Height of a slit, millimetres. */
   public static inline final SLIT:Float = 1.0;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(pitch:Float = 10, slots:Int = 26, width:Float = 30, thickness:Float = 12) {
+  public function new(pitch:Float = 10, public final slots:Int = 26, public final width:Float = 30,
+      public final thickness:Float = 12) {
     if (!Math.isFinite(pitch) || pitch <= 2 * SLIT || slots < 1 || !Math.isFinite(width) || width <= 0
       || !Math.isFinite(thickness) || thickness <= 0) {
       throw "A wire comb needs a pitch wider than its slits, at least one slot and a positive section";
@@ -42,12 +40,9 @@ class WireComb extends MachineComponent {
     super(numberFor(pitch, slots, width, thickness),
       'Toothed copper wire bar, $slots slots at ${Dimension.format(pitch)} mm', "copper");
     this.pitch = pitch;
-    this.slots = slots;
-    this.width = width;
-    this.thickness = thickness;
     firstSlot = pitch;
     height = firstSlot + (slots - 1) * pitch + pitch;
-    addFacet(new EngineeringMetadata(new ComponentValues()
+    addFacet(EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     // A slot's +Y (a connector's axis) runs along the wire, out of the bar's front face.
@@ -65,12 +60,12 @@ class WireComb extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.foam.wire-comb", [
+    return recipe.get(() -> ComponentType("machinekit.foam.wire-comb", [
       ComponentRecipeSupport.length("pitch", 10),
       ComponentRecipeSupport.count("slots", 26),
       ComponentRecipeSupport.length("width", 30),
       ComponentRecipeSupport.length("thickness", 12)
-    ], v -> new WireComb(v.number("pitch"), v.integer("slots"), v.number("width"), v.number("thickness")))
+    ], v -> WireComb(v.number("pitch"), v.integer("slots"), v.number("width"), v.number("thickness")))
       .numbered(v -> numberFor(v.number("pitch"), v.integer("slots"), v.number("width"), v.number("thickness")))
       .procured(_ -> Make("CNC machining")));
   }
@@ -78,7 +73,7 @@ class WireComb extends MachineComponent {
   override public function componentType():Null<ComponentType>
     return isExactly(WireComb) ? recipeType() : null;
 
-  override public function values():ComponentValues return new ComponentValues()
+  override public function values():ComponentValues return ComponentValues()
     .setNumber("pitch", pitch)
     .setInteger("slots", slots)
     .setNumber("width", width)
@@ -88,10 +83,10 @@ class WireComb extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var bar = b.label(b.boxBetween(-width / 2, width / 2, 0, thickness, 0, height), "Bar");
+    final bar = b.label(b.boxBetween(-width / 2, width / 2, 0, thickness, 0, height), "Bar");
     if (detail == Envelope) return bar;
     // A slit through the bar at each slot, from its +X edge to just past its middle line, where the wire runs.
-    var slits:Array<Feature> = [for (k in 0...slots) b.label(b.boxBetween(-SLIT, width / 2 + 1, -1, thickness + 1,
+    final slits:Array<Feature> = [for (k in 0...slots) b.label(b.boxBetween(-SLIT, width / 2 + 1, -1, thickness + 1,
       slotHeight(k) - SLIT / 2, slotHeight(k) + SLIT / 2), 'Slit $k')];
     return b.label(b.cutAll(bar, slits), "Slits");
   }

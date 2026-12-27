@@ -11,11 +11,10 @@ import materia.assembly.AssemblyFrames;
  * they describe a preloaded nut, not an accuracy guarantee for an unpreloaded vendor assembly.
  */
 class BallNut extends LeadScrewNut {
-  public final preloaded:Bool;
   /** Radius (mm) from the screw axis to the grease nipple's tip: the fitting stands on the flange's rim toward the nut's +Y. */
   public static inline final GREASE_FITTING_TIP = 27.0;
 
-  public function new(preloaded:Bool = true) {
+  public function new(public final preloaded:Bool = true) {
     super(BallScrew.race(),
       6,
       true,
@@ -28,13 +27,13 @@ class BallNut extends LeadScrewNut {
         boltCircleDiameter: 38,
         mountScrew: "M5"
       });
-    this.preloaded = preloaded;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     setMaterial("steel");
     addConnector("lubricator",
       Mount,
       AssemblyFrames.alongY(0, flangeDiameter / 2, bodyLength + flangeThickness / 2, 0, 1, 0));
-    var holes:Array<machinekit.design.DesignInterfaces.HoleInterface> = [], i = 0;
+    final holes:Array<machinekit.design.DesignInterfaces.HoleInterface> = [];
+    var i = 0;
     for (p in boltPattern()) {
       holes.push({
         id: 'flange${i++}',
@@ -48,7 +47,7 @@ class BallNut extends LeadScrewNut {
         approach: null
       });
     }
-    addFacet(new machinekit.design.DesignInterfaces(holes,
+    addFacet(machinekit.design.DesignInterfaces(holes,
       [{
         id: "grease",
         kind: LubricationPort,
@@ -66,21 +65,24 @@ class BallNut extends LeadScrewNut {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var nut = super.record(b, detail), z = bodyLength + flangeThickness / 2;
+    final nut = super.record(b, detail);
+    final z = bodyLength + flangeThickness / 2;
     if (nut == null) throw "A ball nut records its lead-screw nut";
-    var up = Vector.Z(), across = Vector.Y();
-    function post(r:Float, z0:Float, z1:Float):cadkit.parametric.Feature return b.cylinderAlong(new Vector(0, 0, 0), up,
+    final up = Vector.Z();
+    final across = Vector.Y();
+    function post(r:Float, z0:Float, z1:Float):cadkit.parametric.Feature return b.cylinderAlong(Vector(0, 0, 0), up,
       r, z0, z1);
     function ring(outer:Float, inner:Float, z0:Float, z1:Float, slack:Float):cadkit.parametric.Feature
       return b.cutAll(post(outer, z0, z1), [post(inner, z0 - slack, z1 + slack)], ["inside"]);
     // Radial fitting on the flange between the two upper mounting holes.
-    var body = b.label(b.unionAll([
+    final body = b.label(b.unionAll([
       nut,
-      b.label(b.cylinderAlong(new Vector(0, 0, z), across, 2.8, 22.5, 25), "Grease fitting base"),
-      b.label(b.cylinderAlong(new Vector(0, 0, z), across, 1.6, 24.8, GREASE_FITTING_TIP), "Grease fitting nipple")
+      b.label(b.cylinderAlong(Vector(0, 0, z), across, 2.8, 22.5, 25), "Grease fitting base"),
+      b.label(b.cylinderAlong(Vector(0, 0, z), across, 1.6, 24.8, GREASE_FITTING_TIP), "Grease fitting nipple")
     ]), "Nut with grease fitting");
     if (detail == Envelope) return body;
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     // Two shallow annular seal seats; the screw bore stays at its original diameter.
     for (k => end in [0.0, bodyLength + flangeThickness - 0.45]) {
       tools.push(ring(11.2, 9.2, end - 0.01, end + 0.46, 0.09));
@@ -88,23 +90,23 @@ class BallNut extends LeadScrewNut {
     }
     // Flange flats leave all six mount holes and their face positions intact.
     for (k => side in [-1, 1]) {
-      var x = side * 27.5;
+      final x = side * 27.5;
       tools.push(b.boxBetween(x - 5, x + 5, -30, 30, bodyLength - 0.1, bodyLength + flangeThickness + 0.1));
       labels.push('flange flat ${k + 1}');
     }
     // Relief at the barrel/flange shoulder and a visible mouth in the grease nipple.
     tools.push(ring(14.1, 13.6, bodyLength - 0.8, bodyLength, 0.1));
     labels.push("shoulder relief");
-    tools.push(b.cylinderAlong(new Vector(0, 0, z), across, 0.65, 25.8, GREASE_FITTING_TIP + 0.1));
+    tools.push(b.cylinderAlong(Vector(0, 0, z), across, 0.65, 25.8, GREASE_FITTING_TIP + 0.1));
     labels.push("nipple mouth");
     return b.label(b.cutAll(body, tools, labels), "Seal seats, flats and shoulder relief");
   }
 
-  static final ballRecipe = new machinekit.cache.Once<ComponentType>();
+  static final ballRecipe = machinekit.cache.Once<ComponentType>();
   public static function ballRecipeType():ComponentType {
-    return ballRecipe.get(() -> new ComponentType("machinekit.motion.ball-nut",
+    return ballRecipe.get(() -> ComponentType("machinekit.motion.ball-nut",
       [ComponentRecipeSupport.flag("preloaded", true)],
-      v -> new BallNut(v.boolean("preloaded"))).numbered(v -> v.boolean("preloaded")
+      v -> BallNut(v.boolean("preloaded"))).numbered(v -> v.boolean("preloaded")
       ? "SFU1605-NUT-PRELOAD" : "SFU1605-NUT-NO-PRELOAD")
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("screwDiameter", "mm", null, null, 16),
@@ -113,7 +115,7 @@ class BallNut extends LeadScrewNut {
       ]));
   }
   override public function componentType():Null<ComponentType> return ballRecipeType();
-  override public function values():ComponentValues return new ComponentValues().setBoolean("preloaded",
+  override public function values():ComponentValues return ComponentValues().setBoolean("preloaded",
     preloaded).setToken("material",
     materialSpec());
 }

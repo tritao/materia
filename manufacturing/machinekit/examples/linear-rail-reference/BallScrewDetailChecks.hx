@@ -15,13 +15,16 @@ class BallScrewDetailChecks {
   public static function check(assembly:MachineAssembly,
       xy:machinekit.milling.MillXYStageLayout,
       zLayout:machinekit.milling.MillZAxisLayout):Void {
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    var state = new AssemblyState(model.definition("ball-screw-details"));
-    var members = assembly.components(), cache = new PosedParts();
-    var additions:Array<{id:String, component:MachineComponent}> = [];
-    var owned:Array<Part> = [];
-    var retainers = 0, genericNuts = 0, supplierNuts = 0;
+    final state = AssemblyState(model.definition("ball-screw-details"));
+    final members = assembly.components();
+    final cache = PosedParts();
+    final additions:Array<{id:String, component:MachineComponent}> = [];
+    final owned:Array<Part> = [];
+    var retainers = 0;
+    var genericNuts = 0;
+    var supplierNuts = 0;
     try {
       for (member in members) {
         if ((member.component is BallScrewRetainer)) {
@@ -30,8 +33,8 @@ class BallScrewDetailChecks {
         }
         else if ((member.component is BallNut)) {
           genericNuts++;
-          var nut = cast(member.component, BallNut);
-          var baseline = new LeadScrewNut(nut.thread,
+          final nut = cast(member.component, BallNut);
+          final baseline = LeadScrewNut(nut.thread,
             6,
             true,
             nut.kind,
@@ -43,11 +46,12 @@ class BallScrewDetailChecks {
               boltCircleDiameter: 38,
               mountScrew: "M5"
             }).geometry();
-          var detailed = nut.geometry(), added = detailed.subtract(baseline);
+          final detailed = nut.geometry();
+          final added = detailed.subtract(baseline);
           detailed.close();
           baseline.close();
           owned.push(added);
-          additions.push({id: member.id, component: new AddedMaterial(added, nut.designation)});
+          additions.push({id: member.id, component: AddedMaterial(added, nut.designation)});
         } else if ((member.component is SfuNut)) {
           // The integrated BK15 Z drive has no separate generic retainer or BallNut.
           // Check the complete supplier nut, including its flange and pilot, against every other member.
@@ -72,7 +76,7 @@ class BallScrewDetailChecks {
             for (added in additions) {
               for (other in members) {
                 if (other.id != added.id) {
-                  var volume = cache.overlap(added.component,
+                  final volume = cache.overlap(added.component,
                     state.worldPose(added.id),
                     other.component,
                     state.worldPose(other.id));
@@ -95,11 +99,9 @@ class BallScrewDetailChecks {
   }
 }
 private class AddedMaterial extends MachineComponent {
-  final part:Part;
-  public function new(part:Part, name:String) {
+  public function new(final part:Part, name:String) {
     super(machinekit.component.PartNumbers.bounded(name + "-ADDED-EXTERIOR"), "Added nut detail", "steel", true);
-    this.part = part;
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return new Part(part.shape.cloneShape());
+  override public function geometry(detail:ComponentDetail = Preview):Part return Part(part.shape.cloneShape());
 }

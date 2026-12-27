@@ -24,8 +24,8 @@ class OverheadArmFixture extends Gantry {
   public final ready:Array<Float>;
 
   public function new() {
-    var rack:GantryDrive = Rack(2, 20, 20);
-    super(new GantrySpec(TRAVEL_X,
+    final rack:GantryDrive = Rack(2, 20, 20);
+    super(GantrySpec(TRAVEL_X,
       TRAVEL_Y,
       300,
       rack,
@@ -39,19 +39,19 @@ class OverheadArmFixture extends Gantry {
       false,
       None,
       0.5,
-      new machinekit.power.DcVoltage(48),
+      machinekit.power.DcVoltage(48),
       16,
       800,
       200,
       1400,
       650), "OHA");
-    arm = new RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach900, true);
+    arm = RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach900, true);
     ready = [for (joint in arm.specs) joint.initial];
     workY = flangeZero.y - 550;
-    var flange = cast(component("flange"), machinekit.robotics.RobotFlange);
+    final flange = cast(component("flange"), machinekit.robotics.RobotFlange);
     group("Robot");
     attach("armAdapter",
-      new GantryBoredBracket("OHA-ARM-ADAPTER",
+      GantryBoredBracket("OHA-ARM-ADAPTER",
       "overhead arm adapter",
       360,
       360,
@@ -62,21 +62,21 @@ class OverheadArmFixture extends Gantry {
       "flange");
     addMemberConnector("armAdapter", "arm", AssemblyFrames.axial(0, 0, 30));
     include("arm", arm);
-    var floor = arm.connector("floor");
+    final floor = arm.connector("floor");
     addMate("arm-mount", "fixed", "armAdapter", "arm", "arm/" + floor.instanceId, floor.connectorName);
     for (name in arm.portNames()) {
-      var port = arm.port(name, "arm");
+      final port = arm.port(name, "arm");
       exposePort("arm/" + name, port.instanceId, port.portName);
     }
     group("Workholding");
     addComponent("table",
-      new ArmTable(TRAVEL_X + 200, TRAVEL_Y + 200, TABLE_TOP),
+      ArmTable(TRAVEL_X + 200, TRAVEL_Y + 200, TABLE_TOP),
       AssemblyFrames.translation(TRAVEL_X / 2, workY + TRAVEL_Y / 2, 0));
-    var pad = new ArmBlock(80, 80, RobotArmFixture.PAD_HEIGHT, "rubber", "overhead station", true);
+    final pad = ArmBlock(80, 80, RobotArmFixture.PAD_HEIGHT, "rubber", "overhead station", true);
     addComponent("padPick", pad, AssemblyFrames.translation(200, workY, TABLE_TOP));
     addComponent("padPlace", pad, AssemblyFrames.translation(2800, workY + TRAVEL_Y, TABLE_TOP));
     addComponent("workpiece",
-      new ArmBlock(RobotArmFixture.WORKPIECE_WIDTH,
+      ArmBlock(RobotArmFixture.WORKPIECE_WIDTH,
       RobotArmFixture.WORKPIECE_WIDTH,
       RobotArmFixture.WORKPIECE_HEIGHT,
       "birch plywood",
@@ -85,10 +85,10 @@ class OverheadArmFixture extends Gantry {
   }
 
   public static function cell():Bytes {
-    var cell = new OverheadArmFixture();
+    final cell = OverheadArmFixture();
     var scene = AssemblyPreview.scene(cell, "overhead-arm");
     function ready(x:Float, y:Float):SceneArtifactMissionStep {
-      var targets:Array<SceneArtifactJointTarget> = [
+      final targets:Array<SceneArtifactJointTarget> = [
         {joint: "x", position: x / 1000},
         {joint: "y", position: y / 1000},
         {joint: "z", position: 0.15}
@@ -140,19 +140,19 @@ class OverheadArmFixture extends Gantry {
 /** Smoke verification of the 9-axis inverted overhead arm assembly and mission scene. */
 class OverheadArmChecks {
   public static function run():Void {
-    var cell = new OverheadArmFixture();
-    var definition = cell.definition();
+    final cell = OverheadArmFixture();
+    final definition = cell.definition();
     cell.validate();
-    var state = new AssemblyState(definition);
-    var floor = state.worldPose("arm/pedestal");
-    var up = AssemblyFrames.transformVector(floor, 0, 0, 1);
+    final state = AssemblyState(definition);
+    final floor = state.worldPose("arm/pedestal");
+    final up = AssemblyFrames.transformVector(floor, 0, 0, 1);
     if (up.z > -0.999999) throw "The overhead arm must actually hang inverted";
-    var logical = ["x", "y", "z"].concat([for (index in 1...7) "arm/j" + index]);
+    final logical = ["x", "y", "z"].concat([for (index in 1...7) "arm/j" + index]);
     for (id in logical) {
       if ([for (joint in definition.joints) if (joint.id == id) joint].length != 1)
         throw 'The overhead arm lacks logical joint $id';
     }
-    var scene = SceneArtifact.decode(OverheadArmFixture.cell());
+    final scene = SceneArtifact.decode(OverheadArmFixture.cell());
     if (scene.missions == null || scene.missions[0].steps.length != 6 || scene.robotTools == null
       || scene.robotTools.length != 1) {
       throw "The overhead arm needs two stations and its sensed suction tool";

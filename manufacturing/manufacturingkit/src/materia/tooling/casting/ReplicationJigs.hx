@@ -21,10 +21,11 @@ class ReplicationJigs {
   public static function analyze(input:CastingToolingInput,
       authored:Array<ReplicationJig>,
       process:Array<CastingMoldPlan.PrecisionInterface>):Array<ToolingValidation> {
-    var jigs = ReplicationJigCodec.copy(authored),
-      result:Array<ToolingValidation> = [],
-      context = input.interfaceContext;
-    var coverage:Map<String, Array<String>> = [], sources:Map<String, InterfaceContextSource> = [];
+    final jigs = ReplicationJigCodec.copy(authored);
+    final result:Array<ToolingValidation> = [];
+    final context = input.interfaceContext;
+    final coverage:Map<String, Array<String>> = [];
+    final sources:Map<String, InterfaceContextSource> = [];
     if (context != null) {
       for (source in context.sources) {
         sources.set(CastingInterfaceContexts.sourceKey(source),
@@ -32,7 +33,9 @@ class ReplicationJigs {
       }
     }
     for (jig in jigs) {
-      var prefix = "tooling.replication.jig." + jig.id, affected = [input.id, jig.id], scheme = input.datumScheme;
+      final prefix = "tooling.replication.jig." + jig.id;
+      final affected = [input.id, jig.id];
+      final scheme = input.datumScheme;
       result.push(check(prefix + ".datum",
         affected,
         scheme == null ? ToolingCheckStatus.Pending
@@ -48,16 +51,18 @@ class ReplicationJigs {
         affected,
         ToolingCheckStatus.Unsupported,
         "Master stock is recorded; jack contact geometry and full removal/collision qualification are not implemented. Native planar coverage is reported separately."));
-      var keys:Array<String> = [];
+      final keys:Array<String> = [];
       for (master in jig.masters) {
-        var id = prefix + ".master." + master.id, ids = affected.concat([master.id]);
+        final id = prefix + ".master." + master.id;
+        final ids = affected.concat([master.id]);
         result.push(supports(id, ids, master));
         result.push(supportContacts(id, ids, master));
-        var missing:Array<String> = [], invalid:Array<String> = [];
+        final missing:Array<String> = [];
+        final invalid:Array<String> = [];
         for (member in master.members) {
-          var key = R.memberKey(member);
+          final key = R.memberKey(member);
           keys.push(key);
-          var source = sources.get(key);
+          final source = sources.get(key);
           if (source == null || context == null) {
             if (context == null) missing.push(key);
             else invalid.push("Unknown source member " + key);
@@ -101,16 +106,16 @@ class ReplicationJigs {
     }
     for (choice in process) {
       if (choice.jigReference != null) {
-        var found = jigs.filter(jig -> jig.id == choice.jigReference);
+        final found = jigs.filter(jig -> jig.id == choice.jigReference);
         if (found.length == 0) {
           result.push(ToolingReadiness.pending("tooling.replication.jig-reference." + choice.insertId,
             [choice.insertId],
             "Process references a jig whose authored inventory is missing: " + choice.jigReference));
         }
         else if (context != null) {
-          var bindings = context.inserts.filter(binding -> binding.id == choice.insertId);
-          var keys = coverage.get(found[0].id) ?? [],
-            insert = input.inserts.filter(insert -> insert.id == choice.insertId);
+          final bindings = context.inserts.filter(binding -> binding.id == choice.insertId);
+          final keys = coverage.get(found[0].id) ?? [];
+          final insert = input.inserts.filter(insert -> insert.id == choice.insertId);
           if (bindings.length != 1 || insert.length != 1)
             throw "Replication jig requires a unique source insert binding";
           for (requirement in insert[0].interfaces) {
@@ -130,26 +135,27 @@ class ReplicationJigs {
       for (instance in context.relationships) {
         var needsReplication = false;
         for (member in instance.relationship.members) {
-          var source = sources.get(R.memberKey(member));
+          final source = sources.get(R.memberKey(member));
           if (source != null) {
             if (source is Precision(_, requirement, _)) {
               if (requirement.route == InterfaceRoute.Replicated) needsReplication = true;
             }
           }
         }
-        var common:Array<String> = [];
+        final common:Array<String> = [];
         for (jig in jigs) {
-          var keys = coverage.get(jig.id) ?? [], complete = true;
+          final keys = coverage.get(jig.id) ?? [];
+          var complete = true;
           for (member in instance.relationship.members) {
             if (!keys.contains(R.memberKey(member))) complete = false;
-            var source = sources.get(R.memberKey(member));
+            final source = sources.get(R.memberKey(member));
             if (source != null) {
               if (source is Precision(owner, requirement, _)) {
                 if (requirement.route
                   == InterfaceRoute.Replicated) {
                   for (binding in context.inserts) {
                     if (binding.member == owner) {
-                      var choices = process.filter(choice -> choice.insertId == binding.id);
+                      final choices = process.filter(choice -> choice.insertId == binding.id);
                       if (choices.length != 1 || choices[0].jigReference != jig.id) complete = false;
                     }
                   }
@@ -161,10 +167,10 @@ class ReplicationJigs {
         }
         if (!needsReplication && common.length == 0) continue;
         for (id in common) {
-          var jig = jigs.filter(jig -> jig.id == id)[0];
+          final jig = jigs.filter(jig -> jig.id == id)[0];
           result.push(ReplicationRelationships.check(jig, instance.id, instance.relationship, context));
         }
-        var rule = "tooling.replication.relationship-frame."
+        final rule = "tooling.replication.relationship-frame."
           + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex();
         result.push(common.length == 0 ? ToolingReadiness.pending(rule,
           [input.id],
@@ -184,8 +190,8 @@ class ReplicationJigs {
       jigs:Array<ReplicationJig>,
       process:Array<CastingMoldPlan.PrecisionInterface>,
       actual:Array<ToolingValidation>):Void {
-    var expected = analyze(input, jigs, process);
-    var stored = actual.filter(check -> check.rule.startsWith("tooling.replication."));
+    final expected = analyze(input, jigs, process);
+    final stored = actual.filter(check -> check.rule.startsWith("tooling.replication."));
     stored.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     if (materia.tooling.ToolingCodec.canonical(expected) != materia.tooling.ToolingCodec
       .canonical(stored)) {
@@ -199,7 +205,7 @@ class ReplicationJigs {
    * actual screw/pad geometry must be qualified separately.
    */
   static function supportContacts(rule:String, ids:Array<String>, master:ReplicationMaster):ToolingValidation {
-    var invalid:Array<String> = [];
+    final invalid:Array<String> = [];
     for (jack in master.jacks) {
       if (!onBoundary(master.body, jack.position)) invalid.push(jack.id);
     }
@@ -217,15 +223,15 @@ class ReplicationJigs {
   }
 
   static function onBoundary(body:materia.casting.CastingSolid, p:{x:Float, y:Float, z:Float}):Bool {
-    var epsilon = 1e-8;
+    final epsilon = 1e-8;
     return switch body {
       case Box(width, depth, height):
-        var dx = width / 2 - Math.abs(p.x), dy = depth / 2 - Math.abs(p.y);
-        var bottom = p.z, top = height - p.z;
+        final dx = width / 2 - Math.abs(p.x), dy = depth / 2 - Math.abs(p.y);
+        final bottom = p.z, top = height - p.z;
         dx >= -epsilon && dy >= -epsilon && bottom >= -epsilon && top >= -epsilon && Math.min(Math.min(dx, dy),
           Math.min(bottom, top)) <= epsilon;
       case Cylinder(diameter, height):
-        var radial = diameter / 2 - Math.sqrt(p.x * p.x + p.y * p.y), bottom = p.z, top = height - p.z;
+        final radial = diameter / 2 - Math.sqrt(p.x * p.x + p.y * p.y), bottom = p.z, top = height - p.z;
         radial >= -epsilon && bottom >= -epsilon && top >= -epsilon && Math.min(radial,
           Math.min(bottom, top)) <= epsilon;
     };
@@ -238,10 +244,18 @@ class ReplicationJigs {
         ToolingCheckStatus.Fail,
         "Each master requires exactly three declared jack contacts.");
     }
-    var p = master.jacks[0].position, q = master.jacks[1].position, r = master.jacks[2].position;
-    var ax = q.x - p.x, ay = q.y - p.y, az = q.z - p.z, bx = r.x - p.x, by = r.y - p.y, bz = r.z - p.z;
-    var cross = {x: ay * bz - az * by, y: az * bx - ax * bz, z: ax * by - ay * bx};
-    var aa = ax * ax + ay * ay + az * az, bb = bx * bx + by * by + bz * bz;
+    final p = master.jacks[0].position;
+    final q = master.jacks[1].position;
+    final r = master.jacks[2].position;
+    final ax = q.x - p.x;
+    final ay = q.y - p.y;
+    final az = q.z - p.z;
+    final bx = r.x - p.x;
+    final by = r.y - p.y;
+    final bz = r.z - p.z;
+    final cross = {x: ay * bz - az * by, y: az * bx - ax * bz, z: ax * by - ay * bx};
+    final aa = ax * ax + ay * ay + az * az;
+    final bb = bx * bx + by * by + bz * bz;
     if (aa == 0
       || bb == 0
       || cross.x * cross.x + cross.y * cross.y + cross.z * cross.z <= 1e-16 * aa * bb) {

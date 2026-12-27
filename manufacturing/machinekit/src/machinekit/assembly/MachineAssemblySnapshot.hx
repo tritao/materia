@@ -10,13 +10,13 @@ class MachineAssemblySnapshot {
   public static function copyInto(source:MachineAssembly, target:MachineAssembly):Void {
     for (item in source.diagnostics.items) target.diagnostics.add(item.severity, item.code, item.subject, item.message);
     for (id in source.mechanical.order) {
-      var member = source.mechanical.member(id);
+      final member = source.mechanical.member(id);
       if (member != null) {
         target.mechanical.addMember(id, copyComponent(member.component), member.pose);
       }
       else {
         // Subassemblies are owned snapshots that nothing edits, so copies share them.
-        var entry = source.mechanical.requireSubassembly(id);
+        final entry = source.mechanical.requireSubassembly(id);
         target.mechanical.addSubassembly({
           id: entry.id,
           assembly: entry.assembly,
@@ -93,22 +93,22 @@ class MachineAssemblySnapshot {
   public static function same(id:String):String return id;
 
   public static function copyComponent(component:MachineComponent):MachineComponent {
-    var recipe = component.componentType();
+    final recipe = component.componentType();
     if (recipe == null) return component;
-    var result = recipe.create(component.values());
+    final result = recipe.create(component.values());
     result.setMaterial(component.materialSpec());
     // A snapshot retains the derived drilling in both its solid and its hole table.
-    var cuts = component.machinedCuts();
+    final cuts = component.machinedCuts();
     if (cuts.length > 0) result.machine(cuts);
-    var included = machinekit.component.IncludedInPurchase.of(component);
-    var copiedIncluded = machinekit.component.IncludedInPurchase.of(result);
+    final included = machinekit.component.IncludedInPurchase.of(component);
+    final copiedIncluded = machinekit.component.IncludedInPurchase.of(result);
     if (included != null && copiedIncluded == null) result.includedInPurchase(included.ownerPartNumber);
     else if (included != null && copiedIncluded != null && included.ownerPartNumber != copiedIncluded.ownerPartNumber)
       throw 'Conflicting purchase owner while copying "${component.designation}"';
-    var collision = machinekit.component.CollisionHullFacet.of(component);
+    final collision = machinekit.component.CollisionHullFacet.of(component);
     if (collision != null && machinekit.component.CollisionHullFacet.of(result)
       == null) {
-      result.attachFacet(new machinekit.component.CollisionHullFacet(collision.hulls));
+      result.attachFacet(machinekit.component.CollisionHullFacet(collision.hulls));
     }
     return result;
   }

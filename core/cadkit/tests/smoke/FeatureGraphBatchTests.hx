@@ -41,23 +41,23 @@ class FeatureGraphBatchTests {
   static inline final NO_INPUT = -1;
 
   static function check(condition:Bool, message:String):Void {
-    if (!condition) throw new Exception("FeatureGraphBatchTests failed: " + message);
+    if (!condition) throw Exception("FeatureGraphBatchTests failed: " + message);
   }
 
   static function expectOk<T>(res:std.Result<T, String>, label:String):T {
     return switch res {
       case Ok(v): v;
-      case Err(e): throw new Exception('FeatureGraphBatchTests failed ($label): $e');
+      case Err(e): throw Exception('FeatureGraphBatchTests failed ($label): $e');
     };
   }
 
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.05):Void {
     if (Math.abs(actual - expected) > tolerance)
-      throw new Exception('FeatureGraphBatchTests failed ($message): expected $expected, got $actual');
+      throw Exception('FeatureGraphBatchTests failed ($message): expected $expected, got $actual');
   }
 
   static function makeOp(opcode:Int, target:Int = NO_INPUT, tool:Int = NO_INPUT):CadKit.FeatureOp {
-    final op = new CadKit.FeatureOp();
+    final op = CadKit.FeatureOp();
     op.set_opcode(opcode);
     op.set_flags(0);
     op.set_target(target);
@@ -255,13 +255,13 @@ class FeatureGraphBatchTests {
     check(r4.status != CadKit.Result.Ok, "empty solid cut must fail");
 
     // BlueprintCompiler error paths
-    final unsupportedBp = new Blueprint("test/unsupported", "1.0.0", FeatureGraph([
-      new BlueprintFeature("bad", "torus_unknown", new Map())
+    final unsupportedBp = Blueprint("test/unsupported", "1.0.0", FeatureGraph([
+      BlueprintFeature("bad", "torus_unknown", Map())
     ]), [], [], []);
     check(BlueprintCompiler.compile(unsupportedBp).isErr(), "unsupported feature kind fails cleanly");
 
-    final badBoxBp = new Blueprint("test/bad-box", "1.0.0", FeatureGraph([
-      new BlueprintFeature("b", "box", [
+    final badBoxBp = Blueprint("test/bad-box", "1.0.0", FeatureGraph([
+      BlueprintFeature("b", "box", [
         "x" => Units.lengthMm(-5.0),
         "y" => Units.lengthMm(10.0),
         "z" => Units.lengthMm(10.0)
@@ -380,7 +380,7 @@ part "Drilled Adapter Plate" #plt1 {
     // 2. Compile via BlueprintCompiler (uses unified native batch executor!) and compare against DocumentHxon.
     {
       final desc = PartComponent.describe("test/drilled-plate", plateSource).unwrap();
-      final bp = desc.build(new Map()).unwrap();
+      final bp = desc.build(Map()).unwrap();
       final compiledBatch = BlueprintCompiler.compile(bp).unwrap();
       defer compiledBatch.close();
 
@@ -435,7 +435,7 @@ part "Boss Plate" #bp1 {
 ';
       final loweredBool = FeatureGraphLowerer.tryLowerSource(boolPart).unwrap();
       check(loweredBool != null && loweredBool.features.length == 3, "block+cylinder+boolean lowers cleanly");
-      final boolBp = PartComponent.describe("test/boss-plate", boolPart).unwrap().build(new Map()).unwrap();
+      final boolBp = PartComponent.describe("test/boss-plate", boolPart).unwrap().build(Map()).unwrap();
       final compiledBool = BlueprintCompiler.compile(boolBp).unwrap();
       defer compiledBool.close();
       final legacyBool = DocumentHxon.parse(boolPart).unwrap();
@@ -451,7 +451,7 @@ part "Boss Plate" #bp1 {
       final advancedPart = Embed.text("../../examples/lug.part.hxon");
       final loweredAdv = FeatureGraphLowerer.tryLowerSource(advancedPart).unwrap();
       check(loweredAdv == null, "constrained-sketch lug returns null from FeatureGraphLowerer (clean fallback)");
-      final advBp = PartComponent.describe("test/lug-fallback", advancedPart).unwrap().build(new Map()).unwrap();
+      final advBp = PartComponent.describe("test/lug-fallback", advancedPart).unwrap().build(Map()).unwrap();
       final compiledAdv = BlueprintCompiler.compile(advBp).unwrap();
       defer compiledAdv.close();
       check(compiledAdv.document != null, "fallback HxonPart uses DocumentHxon");
@@ -489,20 +489,20 @@ part "Boss Plate" #bp1 {
   static function testMultiFeatureBlueprintWithIntermediateAnchor():Void {
     final before = CadKit.resourceCountsGetChecked();
 
-    final servoLikeBp = new Blueprint("test/servo-like", "1.0.0", FeatureGraph([
-      new BlueprintFeature("flange", "box", [
+    final servoLikeBp = Blueprint("test/servo-like", "1.0.0", FeatureGraph([
+      BlueprintFeature("flange", "box", [
         "x" => Units.lengthMm(60.0),
         "y" => Units.lengthMm(60.0),
         "z" => Units.lengthMm(6.6),
         "zMin" => Units.lengthMm(-6.6)
       ]),
-      new BlueprintFeature("body", "box", [
+      BlueprintFeature("body", "box", [
         "x" => Units.lengthMm(60.0),
         "y" => Units.lengthMm(60.0),
         "z" => Units.lengthMm(88.0),
         "zMin" => Units.lengthMm(-94.6)
       ]),
-      new BlueprintFeature("shaft", "cylinder", [
+      BlueprintFeature("shaft", "cylinder", [
         "diameter" => Units.lengthMm(14.0),
         "length" => Units.lengthMm(30.0),
         "zMin" => Units.lengthMm(0.0)
@@ -568,7 +568,7 @@ part "Boss Plate" #bp1 {
       final lowered = FeatureGraphLowerer.tryLowerSource(source).unwrap();
       check(lowered != null, 'Expected $rel to lower into native C++ FeatureGraph batch');
 
-      final bp = PartComponent.describe("audit/" + rel, source).unwrap().build(new Map()).unwrap();
+      final bp = PartComponent.describe("audit/" + rel, source).unwrap().build(Map()).unwrap();
       final compiled = BlueprintCompiler.compile(bp).unwrap();
       defer compiled.close();
       check(compiled.document == null, 'Expected $rel to use native batch path (document == null)');
@@ -632,20 +632,20 @@ part "Boss Plate" #bp1 {
 
     // 2. BlueprintCompiler.compileFastPreviewMesh on multi-feature servo-like FeatureGraph.
     {
-      final servoBp = new Blueprint("test/servo-fast-preview", "1.0.0", FeatureGraph([
-        new BlueprintFeature("flange", "box", [
+      final servoBp = Blueprint("test/servo-fast-preview", "1.0.0", FeatureGraph([
+        BlueprintFeature("flange", "box", [
           "x" => Units.lengthMm(60.0),
           "y" => Units.lengthMm(60.0),
           "z" => Units.lengthMm(6.6),
           "zMin" => Units.lengthMm(-6.6)
         ]),
-        new BlueprintFeature("body", "box", [
+        BlueprintFeature("body", "box", [
           "x" => Units.lengthMm(60.0),
           "y" => Units.lengthMm(60.0),
           "z" => Units.lengthMm(88.0),
           "zMin" => Units.lengthMm(-94.6)
         ]),
-        new BlueprintFeature("shaft", "cylinder", [
+        BlueprintFeature("shaft", "cylinder", [
           "diameter" => Units.lengthMm(14.0),
           "length" => Units.lengthMm(30.0),
           "zMin" => Units.lengthMm(0.0)
@@ -679,13 +679,13 @@ part "Boss Plate" #bp1 {
 
     // 3. BlueprintCompiler.compileFastPreviewMesh on FeatureGraph with fillet (skip vs strict).
     {
-      final filletedBp = new Blueprint("test/filleted-block", "1.0.0", FeatureGraph([
-        new BlueprintFeature("body", "box", [
+      final filletedBp = Blueprint("test/filleted-block", "1.0.0", FeatureGraph([
+        BlueprintFeature("body", "box", [
           "x" => Units.lengthMm(40.0),
           "y" => Units.lengthMm(20.0),
           "z" => Units.lengthMm(10.0)
         ]),
-        new BlueprintFeature("edge_fillet", "fillet", [
+        BlueprintFeature("edge_fillet", "fillet", [
           "source" => Text("body"),
           "radius" => Units.lengthMm(1.5)
         ])
@@ -712,7 +712,7 @@ part "Fast Preview Plate" #fpp1 {
   hole "M4" #h4 { target = #h3 style = "plain" mode = "through-all" x = 35mm y = 18mm diameter = 6mm }
 }
 ';
-      final bp = PartComponent.describe("test/fast-preview-plate", plateSource).unwrap().build(new Map()).unwrap();
+      final bp = PartComponent.describe("test/fast-preview-plate", plateSource).unwrap().build(Map()).unwrap();
       final preview = BlueprintCompiler.compileFastPreviewMesh(bp, 48).unwrap();
       checkNoHandleLeaks(before, "drilled plate fast-preview leaves 0 live native handles");
       check(preview.watertight && preview.triangleCount > 0, "drilled plate preview is watertight");
@@ -731,7 +731,7 @@ part "Fast Preview Plate" #fpp1 {
 
       // Constrained-sketch `.part.hxon` (`lug.part.hxon`) now lowers cleanly via solved-sketch fast preview.
       final advancedPart = Embed.text("../../examples/lug.part.hxon");
-      final advBp = PartComponent.describe("test/lug-preview", advancedPart).unwrap().build(new Map()).unwrap();
+      final advBp = PartComponent.describe("test/lug-preview", advancedPart).unwrap().build(Map()).unwrap();
       final lugPreview = BlueprintCompiler.compileFastPreviewMesh(advBp, 48).unwrap();
       check(lugPreview.watertight && lugPreview.triangleCount > 0,
         "constrained-sketch lug.part.hxon lowers to watertight fast-preview mesh");
@@ -743,7 +743,7 @@ part "Fast Preview Plate" #fpp1 {
         + '  shell "Hollow" #s1 { source = #b1 thickness = 2mm face_name = "top_face" }\n'
         + '}\n';
       final nonLowerableBp = PartComponent.describe("test/non-lowerable",
-        namedFacePart).unwrap().build(new Map()).unwrap();
+        namedFacePart).unwrap().build(Map()).unwrap();
       check(BlueprintCompiler.compileFastPreviewMesh(nonLowerableBp).isErr(),
         "non-lowerable HxonPart returns Err on fast-preview path");
     }
@@ -782,7 +782,7 @@ part "Fast Preview Plate" #fpp1 {
     for (rel in machineParts) {
       final full = Path.of(root).join(rel).toString();
       final source = Files.readText(full).unwrap();
-      final bp = PartComponent.describe("manifold-audit/" + rel, source).unwrap().build(new Map()).unwrap();
+      final bp = PartComponent.describe("manifold-audit/" + rel, source).unwrap().build(Map()).unwrap();
 
       final preview = BlueprintCompiler.compileFastPreviewMesh(bp, 48).unwrap();
       check(preview.watertight && preview.triangleCount > 0, '$rel Manifold preview must be watertight');
@@ -818,8 +818,8 @@ part "Fast Preview Plate" #fpp1 {
 
     // 1. Procedural FeatureGraph "extrude": L-bracket with inner rectangular cutout hole + bolt hole.
     {
-      final lBracketBp = new Blueprint("test/extrude-l-bracket", "1.0.0", FeatureGraph([
-        new BlueprintFeature("gusset", "extrude", [
+      final lBracketBp = Blueprint("test/extrude-l-bracket", "1.0.0", FeatureGraph([
+        BlueprintFeature("gusset", "extrude", [
           "points" => List([
             pt2(0.0, 0.0),
             pt2(70.0, 0.0),
@@ -837,7 +837,7 @@ part "Fast Preview Plate" #fpp1 {
           "y" => Units.lengthMm(5.0),
           "z" => Units.lengthMm(2.0)
         ]),
-        new BlueprintFeature("bolt", "hole", [
+        BlueprintFeature("bolt", "hole", [
           "target" => Text("gusset"),
           "diameter" => Units.lengthMm(8.0),
           "x" => Units.lengthMm(45.0),
@@ -890,8 +890,8 @@ part "Fast Preview Plate" #fpp1 {
         pt2(5.0, 18.0)
       ]);
       for (angle in [360.0, 180.0, 270.0]) {
-        final pulleyBp = new Blueprint('test/revolve-pulley-$angle', "1.0.0", FeatureGraph([
-          new BlueprintFeature("pulley", "revolve", [
+        final pulleyBp = Blueprint('test/revolve-pulley-$angle', "1.0.0", FeatureGraph([
+          BlueprintFeature("pulley", "revolve", [
             "points" => pulleyPts,
             "angle" => Number(angle, ""),
             "axis" => List([Number(0.0, ""), Number(0.0, ""), Number(1.0, "")])
@@ -949,7 +949,7 @@ part "Polygon Gusset" #pg1 {
       check(loweredExt != null && loweredExt.features.length == 1 && loweredExt.features[0].kind == "extrude",
         "polygon profile + extrude .part.hxon lowers directly to FeatureGraph extrude");
       final extBp = PartComponent.describe("test/hxon-poly-extrude",
-        hxonExtrudeSource).unwrap().build(new Map()).unwrap();
+        hxonExtrudeSource).unwrap().build(Map()).unwrap();
       final occtExt = BlueprintCompiler.compile(extBp).unwrap();
       defer occtExt.close();
       check(occtExt.document == null, "lowered polygon extrude executes via native batch");
@@ -1004,7 +1004,7 @@ part "Window Plate" #wp1 {
       check(loweredCut != null && loweredCut.features.length == 1 && loweredCut.features[0].kind == "extrude",
         "unconstrained polygon sketch with inner cutout lowers directly to FeatureGraph extrude");
       final cutBp = PartComponent.describe("test/hxon-cutout-extrude",
-        hxonCutoutSource).unwrap().build(new Map()).unwrap();
+        hxonCutoutSource).unwrap().build(Map()).unwrap();
       final occtCut = BlueprintCompiler.compile(cutBp).unwrap();
       defer occtCut.close();
       check(occtCut.document == null, "lowered cutout extrude executes via native batch");
@@ -1054,7 +1054,7 @@ part "Turned Bushing" #tb1 {
       final loweredRev = FeatureGraphLowerer.tryLowerSource(hxonRevolveSource).unwrap();
       check(loweredRev != null && loweredRev.features.length == 3 && loweredRev.features[0].kind == "revolve",
         "profile + revolve + boolean .part.hxon lowers directly to FeatureGraph revolve");
-      final revBp = PartComponent.describe("test/hxon-revolve", hxonRevolveSource).unwrap().build(new Map()).unwrap();
+      final revBp = PartComponent.describe("test/hxon-revolve", hxonRevolveSource).unwrap().build(Map()).unwrap();
       final occtRev = BlueprintCompiler.compile(revBp).unwrap();
       defer occtRev.close();
       check(occtRev.document == null, "lowered revolve executes via native batch");
@@ -1089,7 +1089,7 @@ part "Half Ring" #hr1 {
       final loweredHalf = FeatureGraphLowerer.tryLowerSource(partialRevSource).unwrap();
       check(loweredHalf != null && loweredHalf.features.length == 1 && loweredHalf.features[0].kind == "revolve",
         "rectangle sketch + 180deg revolve lowers directly to FeatureGraph revolve");
-      final halfBp = PartComponent.describe("test/hxon-half-ring", partialRevSource).unwrap().build(new Map()).unwrap();
+      final halfBp = PartComponent.describe("test/hxon-half-ring", partialRevSource).unwrap().build(Map()).unwrap();
       final occtHalf = BlueprintCompiler.compile(halfBp).unwrap();
       defer occtHalf.close();
       check(occtHalf.document == null, "lowered 180deg revolve executes via native batch");
@@ -1112,8 +1112,8 @@ part "Half Ring" #hr1 {
 
     // 4. Error paths for invalid extrude / revolve features -> clean Err + 0 leaks!
     {
-      final badRevBp = new Blueprint("test/bad-revolve-neg-r", "1.0.0", FeatureGraph([
-        new BlueprintFeature("bad", "revolve", [
+      final badRevBp = Blueprint("test/bad-revolve-neg-r", "1.0.0", FeatureGraph([
+        BlueprintFeature("bad", "revolve", [
           "points" => List([pt2(-2.0, 0.0), pt2(10.0, 0.0), pt2(10.0, 10.0), pt2(-2.0, 10.0)]),
           "angle" => Number(360.0, "")
         ])
@@ -1121,8 +1121,8 @@ part "Half Ring" #hr1 {
       check(BlueprintCompiler.compile(badRevBp).isErr(), "negative-r revolve fails cleanly on OCCT");
       check(BlueprintCompiler.compileFastPreviewMesh(badRevBp).isErr(), "negative-r revolve fails cleanly on Manifold");
 
-      final badExtBp = new Blueprint("test/bad-extrude-zero-h", "1.0.0", FeatureGraph([
-        new BlueprintFeature("bad", "extrude", [
+      final badExtBp = Blueprint("test/bad-extrude-zero-h", "1.0.0", FeatureGraph([
+        BlueprintFeature("bad", "extrude", [
           "points" => List([pt2(0.0, 0.0), pt2(10.0, 0.0), pt2(10.0, 10.0)]),
           "height" => Units.lengthMm(0.0)
         ])
@@ -1146,8 +1146,8 @@ part "Half Ring" #hr1 {
 
     // 1. Procedural `rounded_rect` plate with circular & slot inner cutouts (OCCT vs Manifold exact parity!).
     {
-      final plateBp = new Blueprint("test/rounded-rect-slotted-plate", "1.0.0", FeatureGraph([
-        new BlueprintFeature("plate", "extrude", [
+      final plateBp = Blueprint("test/rounded-rect-slotted-plate", "1.0.0", FeatureGraph([
+        BlueprintFeature("plate", "extrude", [
           "shape" => Text("rounded_rect"),
           "width" => Units.lengthMm(120.0),
           "height" => Units.lengthMm(80.0),
@@ -1207,8 +1207,8 @@ part "Half Ring" #hr1 {
 
     // 2. Procedural `slot` extrude + bulge-arc polygon extrude (semicircle bulge = 1.0)
     {
-      final slotBp = new Blueprint("test/slot-extrude", "1.0.0", FeatureGraph([
-        new BlueprintFeature("link", "extrude", [
+      final slotBp = Blueprint("test/slot-extrude", "1.0.0", FeatureGraph([
+        BlueprintFeature("link", "extrude", [
           "shape" => Text("slot"),
           "length" => Units.lengthMm(60.0),
           "width" => Units.lengthMm(20.0),
@@ -1238,8 +1238,8 @@ part "Half Ring" #hr1 {
       near(preview.volume, occt.part.volume(), "slot link Manifold vs OCCT exact parity", occt.part.volume() * 1e-4);
 
       // Bulge-arc polygon: D-shaped lug (40x20 rectangle with a 180-deg semicircle arc on the right edge, bulge = 1.0)
-      final bulgeBp = new Blueprint("test/bulge-arc-lug", "1.0.0", FeatureGraph([
-        new BlueprintFeature("lug", "extrude", [
+      final bulgeBp = Blueprint("test/bulge-arc-lug", "1.0.0", FeatureGraph([
+        BlueprintFeature("lug", "extrude", [
           "points" => List([
             List([Number(0.0, "length"), Number(-10.0, "length")]),
             List([Number(30.0, "length"), Number(-10.0, "length"), Number(1.0, "")]),
@@ -1261,25 +1261,25 @@ part "Half Ring" #hr1 {
 
     // 3. Procedural `linear_pattern` (positive ribs fused onto plate) + `circular_pattern` (6 bolt holes cut from flange)
     {
-      final ribbedPlateBp = new Blueprint("test/linear-pattern-ribs", "1.0.0", FeatureGraph([
-        new BlueprintFeature("plate", "box", [
+      final ribbedPlateBp = Blueprint("test/linear-pattern-ribs", "1.0.0", FeatureGraph([
+        BlueprintFeature("plate", "box", [
           "x" => Units.lengthMm(140.0),
           "y" => Units.lengthMm(60.0),
           "z" => Units.lengthMm(8.0)
         ]),
-        new BlueprintFeature("rib", "box", [
+        BlueprintFeature("rib", "box", [
           "x" => Units.lengthMm(6.0),
           "y" => Units.lengthMm(44.0),
           "z" => Units.lengthMm(12.0),
           "oz" => Units.lengthMm(8.0)
         ]),
-        new BlueprintFeature("ribs", "linear_pattern", [
+        BlueprintFeature("ribs", "linear_pattern", [
           "source" => Text("rib"),
           "count" => Number(5.0, ""),
           "step" => List([Number(24.0, "length"), Number(0.0, "length"), Number(0.0, "length")]),
           "centered" => Boolean(true)
         ]),
-        new BlueprintFeature("body", "fuse", [
+        BlueprintFeature("body", "fuse", [
           "first" => Text("plate"),
           "second" => Text("ribs")
         ])
@@ -1292,25 +1292,25 @@ part "Half Ring" #hr1 {
       near(occt.part.volume(), expectedVol, "linear_pattern ribs OCCT volume", 0.05);
       near(preview.volume, expectedVol, "linear_pattern ribs Manifold volume", 0.05);
 
-      final flangeBp = new Blueprint("test/circular-pattern-flange", "1.0.0", FeatureGraph([
-        new BlueprintFeature("flange", "cylinder", [
+      final flangeBp = Blueprint("test/circular-pattern-flange", "1.0.0", FeatureGraph([
+        BlueprintFeature("flange", "cylinder", [
           "radius" => Units.lengthMm(36.0),
           "from" => Units.lengthMm(0.0),
           "to" => Units.lengthMm(8.0)
         ]),
-        new BlueprintFeature("drill", "cylinder", [
+        BlueprintFeature("drill", "cylinder", [
           "radius" => Units.lengthMm(3.0),
           "x" => Units.lengthMm(25.0),
           "from" => Units.lengthMm(-2.0),
           "to" => Units.lengthMm(10.0)
         ]),
-        new BlueprintFeature("bolt_circle", "circular_pattern", [
+        BlueprintFeature("bolt_circle", "circular_pattern", [
           "source" => Text("drill"),
           "count" => Number(6.0, ""),
           "angle" => Number(360.0, ""),
           "axis" => List([Number(0.0, ""), Number(0.0, ""), Number(1.0, "")])
         ]),
-        new BlueprintFeature("drilled", "cut", [
+        BlueprintFeature("drilled", "cut", [
           "first" => Text("flange"),
           "second" => Text("bolt_circle")
         ])
@@ -1336,7 +1336,7 @@ part "Half Ring" #hr1 {
       check(loweredBolt != null && loweredBolt.features.length == 4,
         "examples/bolt-circle.part.hxon must lower to native FeatureGraph IR");
       final boltBp = PartComponent.describe("test/hxon-bolt-circle",
-        boltCircleSource).unwrap().build(new Map()).unwrap();
+        boltCircleSource).unwrap().build(Map()).unwrap();
       final occtBolt = BlueprintCompiler.compile(boltBp).unwrap();
       defer occtBolt.close();
       check(occtBolt.document == null, "lowered bolt-circle executes via native batch");
@@ -1380,7 +1380,7 @@ part "Rounded Ribbed Plate" #rrp1 {
       check(loweredRR != null && loweredRR.features.length == 4,
         "rounded-rectangle + slot + linearPattern .part.hxon lowers natively");
       final rrBp = PartComponent.describe("test/hxon-rounded-ribs",
-        roundedRibsSource).unwrap().build(new Map()).unwrap();
+        roundedRibsSource).unwrap().build(Map()).unwrap();
       final occtRR = BlueprintCompiler.compile(rrBp).unwrap();
       defer occtRR.close();
       check(occtRR.document == null, "lowered rounded-ribs executes via native batch");
@@ -1419,7 +1419,7 @@ part "Partial Arc Lugs" #pal1 {
       final loweredPP = FeatureGraphLowerer.tryLowerSource(partialPatSource).unwrap();
       check(loweredPP != null && loweredPP.features.length == 2, "partial circularPattern lowers natively");
       final ppBp = PartComponent.describe("test/hxon-partial-pat",
-        partialPatSource).unwrap().build(new Map()).unwrap();
+        partialPatSource).unwrap().build(Map()).unwrap();
       final occtPP = BlueprintCompiler.compile(ppBp).unwrap();
       defer occtPP.close();
       final previewPP = BlueprintCompiler.compileFastPreviewMesh(ppBp, 64).unwrap();
@@ -1442,13 +1442,13 @@ part "Partial Arc Lugs" #pal1 {
 
     // 5. Invalid pattern & shape inputs fail cleanly on both OCCT and Manifold with 0 leaks.
     {
-      final badPatternBp = new Blueprint("test/bad-pattern-count", "1.0.0", FeatureGraph([
-        new BlueprintFeature("b", "box", [
+      final badPatternBp = Blueprint("test/bad-pattern-count", "1.0.0", FeatureGraph([
+        BlueprintFeature("b", "box", [
           "x" => Units.lengthMm(10.0),
           "y" => Units.lengthMm(10.0),
           "z" => Units.lengthMm(10.0)
         ]),
-        new BlueprintFeature("p", "linear_pattern", [
+        BlueprintFeature("p", "linear_pattern", [
           "source" => Text("b"),
           "count" => Number(0.0, ""),
           "step" => List([Number(20.0, "length"), Number(0.0, "length"), Number(0.0, "length")])
@@ -1457,8 +1457,8 @@ part "Partial Arc Lugs" #pal1 {
       check(BlueprintCompiler.compile(badPatternBp).isErr(), "count=0 linear_pattern fails on OCCT");
       check(BlueprintCompiler.compileFastPreviewMesh(badPatternBp).isErr(), "count=0 linear_pattern fails on Manifold");
 
-      final badRadiusBp = new Blueprint("test/bad-rounded-rect", "1.0.0", FeatureGraph([
-        new BlueprintFeature("p", "extrude", [
+      final badRadiusBp = Blueprint("test/bad-rounded-rect", "1.0.0", FeatureGraph([
+        BlueprintFeature("p", "extrude", [
           "shape" => Text("rounded_rect"),
           "width" => Units.lengthMm(20.0),
           "height" => Units.lengthMm(20.0),
@@ -1512,7 +1512,7 @@ part "Datum Reference Lowering" #drl1 {
 ';
     {
       final lowered = FeatureGraphLowerer.tryLowerSource(source).unwrap();
-      if (lowered == null) throw new Exception("datumPlane + datumAxis .part.hxon must lower natively");
+      if (lowered == null) throw Exception("datumPlane + datumAxis .part.hxon must lower natively");
       check(lowered.features.length == 3,
         "datumPlane + datumAxis .part.hxon lowers natively via HxonPartGraph");
       final preview = BlueprintCompiler.compileLoweredFastPreviewMesh("test/datum-lowered", lowered, 64).unwrap();
@@ -1598,7 +1598,7 @@ part "Live Pad" #lp1 {
 }
 ';
       final lowered = FeatureGraphLowerer.tryLowerSource(padSource).unwrap();
-      if (lowered == null) throw new Exception("Live Pad must lower");
+      if (lowered == null) throw Exception("Live Pad must lower");
       final prepLowered = BlueprintCompiler.prepareLoweredFastPreview("test/live-pad", lowered, 32).unwrap();
       final r1 = prepLowered.execute(32).unwrap();
       near(r1.volume, 2000.0, "Prepared lowered pad volume = 2000mm^3", 1.0);
@@ -1613,8 +1613,8 @@ part "Live Pad" #lp1 {
 
     // 1. Square-to-circle transition loft: OCCT vs Manifold parity (< 0.2mm bounds, < 1% volume)
     {
-      final loftBp = new Blueprint("test/square-to-circle-loft", "1.0.0", FeatureGraph([
-        new BlueprintFeature("duct", "loft", [
+      final loftBp = Blueprint("test/square-to-circle-loft", "1.0.0", FeatureGraph([
+        BlueprintFeature("duct", "loft", [
           "ruled" => Boolean(true),
           "sections" => List([
             Record([
@@ -1651,13 +1651,13 @@ part "Live Pad" #lp1 {
       final d = 40.0;
       final h = 20.0;
       final r = 3.0;
-      final vFilBp = new Blueprint("test/vertical-fillet", "1.0.0", FeatureGraph([
-        new BlueprintFeature("body", "box", [
+      final vFilBp = Blueprint("test/vertical-fillet", "1.0.0", FeatureGraph([
+        BlueprintFeature("body", "box", [
           "x" => Units.lengthMm(w),
           "y" => Units.lengthMm(d),
           "z" => Units.lengthMm(h)
         ]),
-        new BlueprintFeature("vfil", "fillet", [
+        BlueprintFeature("vfil", "fillet", [
           "source" => Text("body"),
           "radius" => Units.lengthMm(r),
           "edges" => Text("vertical")
@@ -1669,13 +1669,13 @@ part "Live Pad" #lp1 {
       near(occtV.part.volume(), expectedV, "VERTICAL fillet analytical volume", 1e-3);
 
       final c = 2.0;
-      final tChamBp = new Blueprint("test/top-chamfer", "1.0.0", FeatureGraph([
-        new BlueprintFeature("body", "box", [
+      final tChamBp = Blueprint("test/top-chamfer", "1.0.0", FeatureGraph([
+        BlueprintFeature("body", "box", [
           "x" => Units.lengthMm(w),
           "y" => Units.lengthMm(d),
           "z" => Units.lengthMm(h)
         ]),
-        new BlueprintFeature("tcham", "chamfer", [
+        BlueprintFeature("tcham", "chamfer", [
           "source" => Text("body"),
           "distance" => Units.lengthMm(c),
           "edges" => Text("top")
@@ -1687,19 +1687,19 @@ part "Live Pad" #lp1 {
       near(occtT.part.volume(), expectedT, "TOP chamfer analytical volume", 1e-3);
 
       // FEATURE_TAG + TOP chamfer on a through-hole (countersinks ONLY the hole top rim!)
-      final cskBp = new Blueprint("test/tag-countersink", "1.0.0", FeatureGraph([
-        new BlueprintFeature("base", "box", [
+      final cskBp = Blueprint("test/tag-countersink", "1.0.0", FeatureGraph([
+        BlueprintFeature("base", "box", [
           "x" => Units.lengthMm(60.0),
           "y" => Units.lengthMm(40.0),
           "z" => Units.lengthMm(10.0)
         ]),
-        new BlueprintFeature("bore", "hole", [
+        BlueprintFeature("bore", "hole", [
           "target" => Text("base"),
           "radius" => Units.lengthMm(5.0),
           "from" => Units.lengthMm(-2.0),
           "to" => Units.lengthMm(12.0)
         ]),
-        new BlueprintFeature("csk", "chamfer", [
+        BlueprintFeature("csk", "chamfer", [
           "source" => Text("bore"),
           "distance" => Units.lengthMm(1.0),
           "edges" => Text("top"),
@@ -1719,10 +1719,10 @@ part "Live Pad" #lp1 {
     {
       final transitionSource = Embed.text("../../examples/transition.part.hxon");
       final lowered = FeatureGraphLowerer.tryLowerSource(transitionSource).unwrap();
-      if (lowered == null) throw new Exception("transition.part.hxon must lower natively into LOFT");
+      if (lowered == null) throw Exception("transition.part.hxon must lower natively into LOFT");
       check(lowered.features.length == 1 && lowered.features[0].kind == "loft",
         "transition.part.hxon lowers to a single loft feature");
-      final bp = PartComponent.describe("test/hxon-transition", transitionSource).unwrap().build(new Map()).unwrap();
+      final bp = PartComponent.describe("test/hxon-transition", transitionSource).unwrap().build(Map()).unwrap();
       final occt = BlueprintCompiler.compile(bp).unwrap();
       defer occt.close();
       final preview = BlueprintCompiler.compileFastPreviewMesh(bp, 64).unwrap();
@@ -1751,8 +1751,8 @@ part "Live Pad" #lp1 {
 
     // 1. Hollow circular pipe Sweep (outer R=10, inner bore R=7) along 90-deg elbow: OCCT vs Manifold parity!
     {
-      final pipeBp = new Blueprint("test/hollow-pipe-sweep", "1.0.0", FeatureGraph([
-        new BlueprintFeature("pipe", "sweep", [
+      final pipeBp = Blueprint("test/hollow-pipe-sweep", "1.0.0", FeatureGraph([
+        BlueprintFeature("pipe", "sweep", [
           "shape" => Text("circle"),
           "radius" => Units.lengthMm(10.0),
           "segments" => Number(48.0, ""),
@@ -1782,8 +1782,8 @@ part "Live Pad" #lp1 {
 
     // 2. 3D dogleg & closed rectangular frame Sweep: OCCT vs Manifold parity (< 0.1%)
     {
-      final doglegBp = new Blueprint("test/dogleg-sweep", "1.0.0", FeatureGraph([
-        new BlueprintFeature("rail", "sweep", [
+      final doglegBp = Blueprint("test/dogleg-sweep", "1.0.0", FeatureGraph([
+        BlueprintFeature("rail", "sweep", [
           "shape" => Text("rect"),
           "width" => Units.lengthMm(8.0),
           "height" => Units.lengthMm(8.0),
@@ -1802,8 +1802,8 @@ part "Live Pad" #lp1 {
       near(occt.part.volume(), 64.0 * 105.0, "3D dogleg OCCT analytical volume", 1e-2);
       near(preview.volume, occt.part.volume(), "3D dogleg Manifold vs OCCT volume", 1e-2);
 
-      final closedBp = new Blueprint("test/closed-frame-sweep", "1.0.0", FeatureGraph([
-        new BlueprintFeature("frame", "sweep", [
+      final closedBp = Blueprint("test/closed-frame-sweep", "1.0.0", FeatureGraph([
+        BlueprintFeature("frame", "sweep", [
           "shape" => Text("rect"),
           "width" => Units.lengthMm(8.0),
           "height" => Units.lengthMm(8.0),
@@ -1826,13 +1826,13 @@ part "Live Pad" #lp1 {
 
     // 3. OCCT Shell analytical volumes via BlueprintCompiler + Manifold skip/strict behavior
     {
-      final enclosureBp = new Blueprint("test/shell-enclosure", "1.0.0", FeatureGraph([
-        new BlueprintFeature("body", "box", [
+      final enclosureBp = Blueprint("test/shell-enclosure", "1.0.0", FeatureGraph([
+        BlueprintFeature("body", "box", [
           "x" => Units.lengthMm(60.0),
           "y" => Units.lengthMm(40.0),
           "z" => Units.lengthMm(30.0)
         ]),
-        new BlueprintFeature("hollow", "shell", [
+        BlueprintFeature("hollow", "shell", [
           "source" => Text("body"),
           "thickness" => Units.lengthMm(3.0),
           "openFaces" => Text("top")
@@ -1867,7 +1867,7 @@ part "Bent Square Tube" #bst1 {
   sweep "Tube" #sw1 { profile = #sec1 path = #pth1 }
 }
 ';
-      final bpSw = PartComponent.describe("test/hxon-sweep", hxonSweep).unwrap().build(new Map()).unwrap();
+      final bpSw = PartComponent.describe("test/hxon-sweep", hxonSweep).unwrap().build(Map()).unwrap();
       final occtSw = BlueprintCompiler.compile(bpSw).unwrap();
       defer occtSw.close();
       check(occtSw.document == null, "lowered .part.hxon sweep executes via native batch");
@@ -1883,7 +1883,7 @@ part "Open Box Enclosure" #obe1 {
   shell "Tray" #sh1 { source = #b1 face_axis = [0, 0, 1] thickness = -3mm }
 }
 ';
-      final bpSh = PartComponent.describe("test/hxon-shell", hxonShell).unwrap().build(new Map()).unwrap();
+      final bpSh = PartComponent.describe("test/hxon-shell", hxonShell).unwrap().build(Map()).unwrap();
       final occtSh = BlueprintCompiler.compile(bpSh).unwrap();
       defer occtSh.close();
       check(occtSh.document == null, "lowered .part.hxon shell executes via native batch");
@@ -1901,14 +1901,14 @@ part "Open Box Enclosure" #obe1 {
 
     // 1. Asymmetric L-bracket Mirror (copy & keepOriginal) + 45-deg tilted plane: OCCT vs Manifold < 1e-4 rel vol!
     {
-      final mirJoinBp = new Blueprint("test/mirror-join-bracket", "1.0.0", FeatureGraph([
-        new BlueprintFeature("base", "box", [
+      final mirJoinBp = Blueprint("test/mirror-join-bracket", "1.0.0", FeatureGraph([
+        BlueprintFeature("base", "box", [
           "x" => Units.lengthMm(30.0),
           "y" => Units.lengthMm(12.0),
           "z" => Units.lengthMm(10.0),
           "align" => List([Text("min"), Text("min"), Text("min")])
         ]),
-        new BlueprintFeature("riser", "box", [
+        BlueprintFeature("riser", "box", [
           "x" => Units.lengthMm(12.0),
           "y" => Units.lengthMm(12.0),
           "z" => Units.lengthMm(20.0),
@@ -1916,8 +1916,8 @@ part "Open Box Enclosure" #obe1 {
           "oz" => Units.lengthMm(10.0),
           "align" => List([Text("min"), Text("min"), Text("min")])
         ]),
-        new BlueprintFeature("half", "fuse", ["first" => Text("base"), "second" => Text("riser")]),
-        new BlueprintFeature("full", "mirror", [
+        BlueprintFeature("half", "fuse", ["first" => Text("base"), "second" => Text("riser")]),
+        BlueprintFeature("full", "mirror", [
           "source" => Text("half"),
           "plane" => Text("YZ"),
           "keepOriginal" => Boolean(true)
@@ -1937,14 +1937,14 @@ part "Open Box Enclosure" #obe1 {
       near(pb.get_max().get_x(), ob.get_max().get_x(), "Mirror+Join max X", 1e-3);
 
       // 45-deg tilted mirror plane
-      final tiltedBp = new Blueprint("test/mirror-tilted-45", "1.0.0", FeatureGraph([
-        new BlueprintFeature("arm", "box", [
+      final tiltedBp = Blueprint("test/mirror-tilted-45", "1.0.0", FeatureGraph([
+        BlueprintFeature("arm", "box", [
           "x" => Units.lengthMm(30.0),
           "y" => Units.lengthMm(12.0),
           "z" => Units.lengthMm(10.0),
           "align" => List([Text("min"), Text("min"), Text("min")])
         ]),
-        new BlueprintFeature("mir", "mirror", [
+        BlueprintFeature("mir", "mirror", [
           "source" => Text("arm"),
           "normal" => List([Number(1.0, ""), Number(1.0, ""), Number(0.0, "")])
         ])
@@ -1970,8 +1970,8 @@ part "Open Box Enclosure" #obe1 {
       final a2Hole = (10.0 + 2.0 * t) * (10.0 + 2.0 * t);
       final vHole = (h / 3.0) * (a1Hole + a2Hole + Math.sqrt(a1Hole * a2Hole));
 
-      final holedDraftBp = new Blueprint("test/drafted-extrude-holed", "1.0.0", FeatureGraph([
-        new BlueprintFeature("housing", "extrude", [
+      final holedDraftBp = Blueprint("test/drafted-extrude-holed", "1.0.0", FeatureGraph([
+        BlueprintFeature("housing", "extrude", [
           "shape" => Text("rect"),
           "width" => Units.lengthMm(40.0),
           "height" => Units.lengthMm(40.0),
@@ -1999,13 +1999,13 @@ part "Open Box Enclosure" #obe1 {
     {
       final t = 20.0 * Math.tan(5.0 * (Math.PI / 180.0));
       final expectedBoxVol = 20.0 * (60.0 * 40.0 - t * 100.0 + (4.0 / 3.0) * t * t);
-      final draftBp = new Blueprint("test/draft-box", "1.0.0", FeatureGraph([
-        new BlueprintFeature("blank", "box", [
+      final draftBp = Blueprint("test/draft-box", "1.0.0", FeatureGraph([
+        BlueprintFeature("blank", "box", [
           "x" => Units.lengthMm(60.0),
           "y" => Units.lengthMm(40.0),
           "z" => Units.lengthMm(20.0)
         ]),
-        new BlueprintFeature("taper", "draft", [
+        BlueprintFeature("taper", "draft", [
           "source" => Text("blank"),
           "angle" => Number(5.0 * (Math.PI / 180.0), "angle"),
           "pull" => List([Number(0.0, ""), Number(0.0, ""), Number(1.0, "")])
@@ -2030,7 +2030,7 @@ part "Mirrored Block" #mb01 {
   mirror "Full" #m1 { source = #h1 normal = [1, 0, 0] offset = 0mm mode = "fuse" }
 }
 ';
-      final bpM = PartComponent.describe("test/hxon-mirror", hxonMirror).unwrap().build(new Map()).unwrap();
+      final bpM = PartComponent.describe("test/hxon-mirror", hxonMirror).unwrap().build(Map()).unwrap();
       final occtM = BlueprintCompiler.compile(bpM).unwrap();
       defer occtM.close();
       check(occtM.document == null, "lowered .part.hxon mirror executes via native batch");
@@ -2048,7 +2048,7 @@ part "Drafted Cup" #dc01 {
   extrude "Taper" #e1 { source = #s1 amount = 20mm draft = 10deg }
 }
 ';
-      final bpDE = PartComponent.describe("test/hxon-draft-ext", hxonDraftExt).unwrap().build(new Map()).unwrap();
+      final bpDE = PartComponent.describe("test/hxon-draft-ext", hxonDraftExt).unwrap().build(Map()).unwrap();
       final occtDE = BlueprintCompiler.compile(bpDE).unwrap();
       defer occtDE.close();
       check(occtDE.document == null, "lowered .part.hxon drafted extrude executes via native batch");
@@ -2063,7 +2063,7 @@ part "Drafted Housing" #dh01 {
   draft "Taper" #d1 { source = #b1 pull = [0, 0, 1] offset = 0mm angle = 5deg }
 }
 ';
-      final bpD = PartComponent.describe("test/hxon-draft", hxonDraft).unwrap().build(new Map()).unwrap();
+      final bpD = PartComponent.describe("test/hxon-draft", hxonDraft).unwrap().build(Map()).unwrap();
       final occtD = BlueprintCompiler.compile(bpD).unwrap();
       defer occtD.close();
       check(occtD.document == null, "lowered .part.hxon all-wall draft executes via native batch");
@@ -2104,8 +2104,8 @@ part "Drafted Housing" #dh01 {
 
     // 1. Multi-turn coil spring, tapered conical helix, left-handed helix, arbitrary-axis helix
     {
-      final springBp = new Blueprint("test/helix-spring", "1.0.0", FeatureGraph([
-        new BlueprintFeature("coil", "helix", [
+      final springBp = Blueprint("test/helix-spring", "1.0.0", FeatureGraph([
+        BlueprintFeature("coil", "helix", [
           "radius" => Units.lengthMm(15.0),
           "turns" => Number(3.0, ""),
           "pitch" => Units.lengthMm(10.0),
@@ -2130,8 +2130,8 @@ part "Drafted Housing" #dh01 {
       near(preview.bounds.get_max().get_z(), ob.get_max().get_z(), "helix spring max Z parity", 0.15);
 
       // Tapered left-handed arbitrary-axis helix
-      final taperedBp = new Blueprint("test/helix-tapered", "1.0.0", FeatureGraph([
-        new BlueprintFeature("cone", "helix", [
+      final taperedBp = Blueprint("test/helix-tapered", "1.0.0", FeatureGraph([
+        BlueprintFeature("cone", "helix", [
           "radius" => Units.lengthMm(18.0),
           "endRadius" => Units.lengthMm(8.0),
           "height" => Units.lengthMm(24.0),
@@ -2154,13 +2154,13 @@ part "Drafted Housing" #dh01 {
       near(prevT.volume, occtT.part.volume(), "tapered helix OCCT vs Manifold volume", occtT.part.volume() * 1.5e-2);
 
       // Subtracted helical thread groove on cylinder
-      final threadBp = new Blueprint("test/helix-thread", "1.0.0", FeatureGraph([
-        new BlueprintFeature("shaft", "cylinder", [
+      final threadBp = Blueprint("test/helix-thread", "1.0.0", FeatureGraph([
+        BlueprintFeature("shaft", "cylinder", [
           "radius" => Units.lengthMm(12.0),
           "from" => Units.lengthMm(-3.0),
           "to" => Units.lengthMm(23.0)
         ]),
-        new BlueprintFeature("groove", "helix", [
+        BlueprintFeature("groove", "helix", [
           "target" => Text("shaft"),
           "boolean" => Text("subtract"),
           "radius" => Units.lengthMm(12.0),
@@ -2185,22 +2185,22 @@ part "Drafted Housing" #dh01 {
 
     // 2. Structural Rib: closed triangular gusset (midplane & one-sided) + open-path straight & L-web with draft
     {
-      final gussetBp = new Blueprint("test/rib-gusset", "1.0.0", FeatureGraph([
-        new BlueprintFeature("base", "box", [
+      final gussetBp = Blueprint("test/rib-gusset", "1.0.0", FeatureGraph([
+        BlueprintFeature("base", "box", [
           "x" => Units.lengthMm(40.0),
           "y" => Units.lengthMm(30.0),
           "z" => Units.lengthMm(5.0),
           "align" => List([Text("min"), Text("centre"), Text("max")])
         ]),
-        new BlueprintFeature("wall", "box", [
+        BlueprintFeature("wall", "box", [
           "x" => Units.lengthMm(5.0),
           "y" => Units.lengthMm(30.0),
           "z" => Units.lengthMm(45.0),
           "oz" => Units.lengthMm(-5.0),
           "align" => List([Text("max"), Text("centre"), Text("min")])
         ]),
-        new BlueprintFeature("bracket", "fuse", ["first" => Text("base"), "second" => Text("wall")]),
-        new BlueprintFeature("gusset", "rib", [
+        BlueprintFeature("bracket", "fuse", ["first" => Text("base"), "second" => Text("wall")]),
+        BlueprintFeature("gusset", "rib", [
           "target" => Text("bracket"),
           "plane" => Text("XZ"),
           "points" => List([
@@ -2221,8 +2221,8 @@ part "Drafted Housing" #dh01 {
       near(prevG.volume, occtG.part.volume(), "gusset rib OCCT vs Manifold parity", occtG.part.volume() * 1e-4);
 
       // Open-path L-web rib with 3 deg draft fused to base plate
-      final webBp = new Blueprint("test/rib-lweb-draft", "1.0.0", FeatureGraph([
-        new BlueprintFeature("plate", "box", [
+      final webBp = Blueprint("test/rib-lweb-draft", "1.0.0", FeatureGraph([
+        BlueprintFeature("plate", "box", [
           "x" => Units.lengthMm(60.0),
           "y" => Units.lengthMm(50.0),
           "z" => Units.lengthMm(5.0),
@@ -2230,7 +2230,7 @@ part "Drafted Housing" #dh01 {
           "oy" => Units.lengthMm(15.0),
           "align" => List([Text("centre"), Text("centre"), Text("max")])
         ]),
-        new BlueprintFeature("web", "rib", [
+        BlueprintFeature("web", "rib", [
           "target" => Text("plate"),
           "path" => List([
             List([Number(0.0, "length"), Number(0.0, "length")]),
@@ -2376,7 +2376,7 @@ part "Drafted Housing" #dh01 {
 
       for (tc in hxonCases) {
         final desc = expectOk(PartComponent.describe(tc.id, tc.source), '${tc.id} PartComponent.describe');
-        final bp = expectOk(desc.build(new Map()), '${tc.id} build');
+        final bp = expectOk(desc.build(Map()), '${tc.id} build');
         final occt = expectOk(BlueprintCompiler.compile(bp), '${tc.id} BlueprintCompiler.compile OCCT');
         defer occt.close();
         check(occt.document == null, '${tc.id} lowered .part.hxon executes via native batch');

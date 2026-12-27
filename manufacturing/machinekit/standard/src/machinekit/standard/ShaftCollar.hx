@@ -22,9 +22,8 @@ import machinekit.component.MachineComponent;
  * `front`, `back` (faces) and `axis` (mid-width), all with +Y along +Z.
  */
 class ShaftCollar extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<ShaftCollarSpec>>();
+  static final table = machinekit.cache.Once<Catalog<ShaftCollarSpec>>();
 
-  public final spec:ShaftCollarSpec;
   public var boreDiameter:Float {
     get return spec.boreDiameter;
   }
@@ -45,7 +44,7 @@ class ShaftCollar extends MachineComponent {
   ];
 
   public static function catalog():Catalog<ShaftCollarSpec> {
-    return table.get(() -> new Catalog("shaft collar bore diameter",
+    return table.get(() -> Catalog("shaft collar bore diameter",
       spec -> Dimension.format(spec.boreDiameter),
       rows(),
       _ -> ({
@@ -58,23 +57,22 @@ class ShaftCollar extends MachineComponent {
   }
 
   /** Collar for exactly `boreDiameter`; throws when the catalog has no such size. */
-  public static function forShaft(boreDiameter:Float):ShaftCollar return new ShaftCollar(catalog()
+  public static function forShaft(boreDiameter:Float):ShaftCollar return ShaftCollar(catalog()
     .get(Dimension.format(boreDiameter)));
 
-  public static function custom(spec:ShaftCollarSpec):ShaftCollar return new ShaftCollar(spec, true);
+  public static function custom(spec:ShaftCollarSpec):ShaftCollar return ShaftCollar(spec, true);
 
-  private function new(spec:ShaftCollarSpec, codeOnly:Bool = false) {
+  private function new(public final spec:ShaftCollarSpec, codeOnly:Bool = false) {
     if (!(spec.boreDiameter > 0) || !(spec.outerDiameter > spec.boreDiameter) || !(spec.width
       > 0)) {
       throw 'Shaft collar for ${Dimension.format(spec.boreDiameter)} mm shaft has inconsistent dimensions';
     }
-    var bore = Dimension.format(spec.boreDiameter);
-    var designation = 'COLLAR-$bore';
+    final bore = Dimension.format(spec.boreDiameter);
+    final designation = 'COLLAR-$bore';
     super(codeOnly ? MachineComponent.customDesignation("SHAFT-COLLAR", spec) : designation,
       'Shaft collar for $bore mm shaft, ${spec.setScrew} set screw',
       "steel",
       codeOnly);
-    this.spec = spec;
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, spec.width / 2));
     addConnector("back", Face, AssemblyFrames.axial(0, 0, spec.width));
@@ -86,10 +84,10 @@ class ShaftCollar extends MachineComponent {
     return b.label(b.cutAll(b.label(b.cylinderZ(spec.outerDiameter / 2, 0, spec.width), "Body"),
       [b.cylinderZ(spec.boreDiameter / 2, -0.1, spec.width + 0.1)], ["Bore"]), "Collar");
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.shaft-collar",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.standard.shaft-collar",
       [ComponentRecipeSupport.catalog("bore", ShaftCollar.catalog(), "8")],
       v -> ShaftCollar.forShaft(Float.parse(v.token("bore").trim()).unwrapOr(Float.NaN)),
       true).procured(_ -> Buy(null, null, null)));
@@ -98,7 +96,7 @@ class ShaftCollar extends MachineComponent {
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("bore", Token(Dimension.format(this.spec.boreDiameter))).setToken("material",
+    return ComponentValues().set("bore", Token(Dimension.format(this.spec.boreDiameter))).setToken("material",
       materialSpec());
   }
 

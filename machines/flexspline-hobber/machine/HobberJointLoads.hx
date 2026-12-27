@@ -40,10 +40,11 @@ class HobberJointLoads {
 
   /** Mass of everything that rides on the guide block `first`: its members and all their descendants in the joint graph, kg. */
   public static function movingMass(machine:FlexsplineHobber, first:String):Float {
-    var moving = new Map<String, Bool>();
+    final moving = Map<String, Bool>();
     moving.set(first, true);
     // The definition is derived and copied on every call: take its joints once.
-    var joints = machine.definition().joints, changed = true;
+    final joints = machine.definition().joints;
+    var changed = true;
     while (changed) {
       changed = false;
       for (j in joints) {
@@ -61,10 +62,11 @@ class HobberJointLoads {
   }
 
   public static function of(machine:FlexsplineHobber):Array<JointLoad> {
-    var loads:Array<JointLoad> = [], g = 9.80665;
+    final loads:Array<JointLoad> = [];
+    final g = 9.80665;
     // Conservative column interface shear: the whole X-moving mass is charged
     // to this joint. Gravity is normal to this horizontal interface, not shear.
-    var xCrash = HobberCrashProtection.axis(machine, "X");
+    final xCrash = HobberCrashProtection.axis(machine, "X");
     for (pad in machine.skeleton.columnSolePads()) {
       loads.push({
         label: "Column sole pad " + pad.id + " on the X carriage (whole shear charged to each pad)",
@@ -76,16 +78,16 @@ class HobberJointLoads {
     // The A axis: the eRob's output torque passes the output flange, the adapter ring and the swivel plate, and its reaction the housing and the Z saddle.
     // Design peak and momentary (collision or emergency stop) torque are the maker's for the ratio; the flange M4 are tightened to the maker-table torque
     // of 12.9 M4 (4.95 N m, 6790 N, `FastenerTightening`: 80 % of proof) because 70 % leaves only 1.12 x on the momentary torque.
-    var row = ErobActuatorData.row(machine.swivel.housing.ratio);
-    var torque:LoadCase = {peak: row.peakTorque, momentary: row.momentaryTorque};
+    final row = ErobActuatorData.row(machine.swivel.housing.ratio);
+    final torque:LoadCase = {peak: row.peakTorque, momentary: row.momentaryTorque};
     loads.push({
       label: "A axis: housing reaction on the Z saddle",
       between: ["Zplate", "swivel/housing"],
       torque: torque
     });
-    var headKg = movingMass(machine, "Ymodule/base"),
-      headWeight = headKg * g,
-      radius = ErobActuatorData.OUTPUT_PITCH_CIRCLE / 2000;
+    final headKg = movingMass(machine, "Ymodule/base");
+    final headWeight = headKg * g;
+    final radius = ErobActuatorData.OUTPUT_PITCH_CIRCLE / 2000;
     // Same-radius flange bolts: T + W*r bounds the most loaded bolt when
     // direct gravity shear and torsion act together, without pin credit.
     loads.push({
@@ -104,11 +106,11 @@ class HobberJointLoads {
       {id: "X", carriage: "Xbridge", block: "XnutBlock", insert: "bed/driveSeat"},
       {id: "Z", carriage: "Zplate", block: "ZnutBlock", insert: "column/driveSeat"}
     ]) {
-      var crash = HobberCrashProtection.axis(machine, axis.id),
-        design = crash.limit.designThrust,
-        jam = crash.limit.thrust + crash.gravityN;
-      var fixed = hobber.HobberDrives.barMember(axis.id, "fixed"),
-        floating = hobber.HobberDrives.barMember(axis.id, "floating");
+      final crash = HobberCrashProtection.axis(machine, axis.id);
+      final design = crash.limit.designThrust;
+      final jam = crash.limit.thrust + crash.gravityN;
+      final fixed = hobber.HobberDrives.barMember(axis.id, "fixed");
+      final floating = hobber.HobberDrives.barMember(axis.id, "floating");
       loads.push({
         label: axis.id + " screw thrust on fixed support",
         between: [fixed, axis.id + "fixed"],
@@ -131,8 +133,11 @@ class HobberJointLoads {
         shear: {peak: design, momentary: jam}
       });
     }
-    var yCrash = HobberCrashProtection.axis(machine, "Y"), yg = yCrash.movingKg * g, ys = machine.yModule.spec;
-    var normal = yCrash.limit.designThrust, crash = yCrash.limit.thrust + yCrash.gravityN;
+    final yCrash = HobberCrashProtection.axis(machine, "Y");
+    final yg = yCrash.movingKg * g;
+    final ys = machine.yModule.spec;
+    final normal = yCrash.limit.designThrust;
+    final crash = yCrash.limit.thrust + yCrash.gravityN;
     loads.push({
       label: "Y fixed support",
       between: ["Ymodule/base", "Ymodule/motorMount"],
@@ -152,12 +157,14 @@ class HobberJointLoads {
     // passes through the nut/fixed support; a Y stop takes a Y-axis crash.
     // Charge the whole moving weight and the assumed100 N guide drag to EACH
     // rail, then add the100 N cutting bound in its worst direction.
-    var angle = machine.skeleton.swivelRange, along = yg * Math.sin(angle) + 100, across = yg * Math.cos(angle);
-    var fPeak = row.peakTorque / (ys.railSpacing / 1000) + along,
-      fCrash = row.momentaryTorque / (ys.railSpacing / 1000) + along;
-    var railPeak = Math.sqrt(fPeak * fPeak + across * across) + CUTTING_FORCE,
-      railCrash = Math.sqrt(fCrash * fCrash + across * across) + CUTTING_FORCE;
-    var railLoad:LoadCase = {peak: railPeak, momentary: railCrash};
+    final angle = machine.skeleton.swivelRange;
+    final along = yg * Math.sin(angle) + 100;
+    final across = yg * Math.cos(angle);
+    final fPeak = row.peakTorque / (ys.railSpacing / 1000) + along;
+    final fCrash = row.momentaryTorque / (ys.railSpacing / 1000) + along;
+    final railPeak = Math.sqrt(fPeak * fPeak + across * across) + CUTTING_FORCE;
+    final railCrash = Math.sqrt(fCrash * fCrash + across * across) + CUTTING_FORCE;
+    final railLoad:LoadCase = {peak: railPeak, momentary: railCrash};
     for (side in ["Left", "Right"]) {
       loads.push({label: "Y wall " + side, between: ["Ymodule/wall" + side, "Ymodule/base"], shear: railLoad});
       loads.push({
@@ -190,23 +197,23 @@ class HobberJointLoads {
     } // ASSUMED scale/cable drag.
     // The spindle seat on the Y saddle's plate carries the weight of the seat, cradle and spindle (with the Y axis's 0.5 m/s2) and the cutting force; a jammed
     // hob loads it with the tangential force the servo's peak torque makes at the hob's radius.
-    var mass = massOf(machine, ["spindleSeat", "motorCradle", "spindle"]);
-    var jam = machine.spindle.jointTorque(machine.spindle.motor.rating.peakTorque) / HOB_RADIUS;
-    var weight = mass * (g + 0.5);
+    final mass = massOf(machine, ["spindleSeat", "motorCradle", "spindle"]);
+    final jam = machine.spindle.jointTorque(machine.spindle.motor.rating.peakTorque) / HOB_RADIUS;
+    final weight = mass * (g + 0.5);
     loads.push({
       label: "Spindle seat on the Y saddle plate",
       between: ["Ymodule/carriage", "spindleSeat"],
       shear: {peak: weight + CUTTING_FORCE, momentary: weight + jam}
     });
     // The cradle on the seat carries the belt's pull on the servo at its peak torque (twice the pretension, `HobberFrameChecks.spindleDrive`) and the servo group's weight.
-    var pull = 2 * machinekit.hobbing.HobSpindle.pretension(machine.spindle.motor.rating.peakTorque,
+    final pull = 2 * machinekit.hobbing.HobSpindle.pretension(machine.spindle.motor.rating.peakTorque,
       machine.spindle.motorPulley.pitchDiameter);
     loads.push({
       label: "Motor cradle on the spindle seat",
       between: ["motorCradle", "spindleSeat"],
       shear: {peak: pull + massOf(machine, ["motorCradle", "spindle/motor"]) * g}
     });
-    var outboardWeight = massOf(machine, HobberBSpindle.outboardMembers().concat([
+    final outboardWeight = massOf(machine, HobberBSpindle.outboardMembers().concat([
       "outboardInnerSpacer",
       "outboardLocknut"
     ])) * (g + 0.5);
@@ -228,14 +235,15 @@ class HobberJointLoads {
     // Chip guards carry their own mass with the axis acceleration and an assumed
     // 2 N debris/handling force, not cutting thrust. Apply the whole fixed X
     // assembly weight to each foot conservatively; all loads remain joint-derived.
-    var fixedGuardWeight = massOf(machine, hobber.HobberChipCover.fixedMembers(machine.skeleton)) * (g + 0.5) + 2;
+    final fixedGuardWeight = massOf(machine, hobber.HobberChipCover.fixedMembers(machine.skeleton)) * (g + 0.5) + 2;
     for (r in hobber.HobberChipCover.installations(machine.skeleton)) {
-      var shear = r.parent == "bed/driveSeat" ? fixedGuardWeight : massOf(machine, [r.id]) * (g + 0.5) + 2;
+      final shear = r.parent == "bed/driveSeat" ? fixedGuardWeight : massOf(machine, [r.id]) * (g + 0.5) + 2;
       loads.push({label: "Chip guard " + r.id, between: [r.id, r.parent], shear: {peak: shear}});
     }
     for (cover in machine.zBellows) {
-      var load = massOf(machine, cover.members()) * (g + 0.5) + 10; // ASSUMED whole-cover weight and debris allowance at each end.
-      var moving = cover.id + "MovingMount", upper = cover.id.contains("Upper");
+      final load = massOf(machine, cover.members()) * (g + 0.5) + 10; // ASSUMED whole-cover weight and debris allowance at each end.
+      final moving = cover.id + "MovingMount";
+      final upper = cover.id.contains("Upper");
       loads.push({label: cover.id + " moving flange", between: [cover.movingMember, moving],
         shear: {peak: load}});
       loads.push({label: cover.id + " moving bracket", between: [moving, "Zplate"], shear: {peak: load}});
@@ -247,8 +255,9 @@ class HobberJointLoads {
         });
       }
       else {
-        var fixed = cover.id + "FixedMount", side = cover.id.contains("Left") ? -1 : 1;
-        var rail = machine.skeleton.rails("column",
+        final fixed = cover.id + "FixedMount";
+        final side = cover.id.contains("Left") ? -1 : 1;
+        final rail = machine.skeleton.rails("column",
           machine.skeleton.foundationPlacements("column")).filter(r -> side * r.contact.y > 0)[0];
         loads.push({label: cover.id + " fixed flange", between: [cover.fixedMember, fixed],
           shear: {peak: load}});

@@ -34,10 +34,11 @@ class SealedScaleStepTests {
     final cad = YuhengScaleCad.load(ml);
     if (cad == null) throw 'Sealed scale STEP: the file is the pinned one';
     check(cad.sha256 == YuhengScaleCad.sha256(ml), "the file is the pinned one");
-    final part = cad.geometry(), step = part.shape;
-    final housing = new SealedScalePart(new ComponentValues().setNumber("measuringLength", ml).setToken("variant",
+    final part = cad.geometry();
+    final step = part.shape;
+    final housing = SealedScalePart(ComponentValues().setNumber("measuringLength", ml).setToken("variant",
       "housing"));
-    final head = new SealedScalePart(new ComponentValues().setNumber("measuringLength", ml).setToken("variant",
+    final head = SealedScalePart(ComponentValues().setNumber("measuringLength", ml).setToken("variant",
       "head"));
     final solids = [for (i in 0...step.subshapeCount(CadKit.ShapeKind.Solid)) step.subshape(CadKit.ShapeKind.Solid, i)];
     // The housing's extrusion is the largest solid; solids centred above its reading face are the head's.
@@ -45,12 +46,17 @@ class SealedScaleStepTests {
     for (s in solids) {
       if (s.volume() > big.volume()) big = s;
     }
-    final bb = big.bounds(), readingY = bb.get_max().get_y(), flushX = bb.get_max().get_x();
+    final bb = big.bounds();
+    final readingY = bb.get_max().get_y();
+    final flushX = bb.get_max().get_x();
     final housingSolids =
       [for (s in solids) if ((s.bounds().get_min().get_y() + s.bounds().get_max().get_y()) / 2 < readingY) s];
     final headSolids =
       [for (s in solids) if ((s.bounds().get_min().get_y() + s.bounds().get_max().get_y()) / 2 >= readingY) s];
-    var z0 = 1e9, z1 = -1e9, y0 = 1e9, volume = 0.0;
+    var z0 = 1e9;
+    var z1 = -1e9;
+    var y0 = 1e9;
+    var volume = 0.0;
     for (s in housingSolids) {
       final b = s.bounds();
       z0 = Math.min(z0, b.get_min().get_z());
@@ -64,7 +70,8 @@ class SealedScaleStepTests {
     near(bb.get_max().get_y() - y0, m.housingWidth, 'ML $ml housing width across the travel');
     near(bb.get_max().get_x() - bb.get_min().get_x(), m.housingThickness, 'ML $ml extrusion thickness');
     // Fixing holes: cylinders along X of Ø9.6, 11.5 from each end, 13.5 above the bottom face, counterbores Ø15.
-    final holes = [], bores = [];
+    final holes = [];
+    final bores = [];
     for (s in housingSolids) {
       for (c in cylinders(s)) {
         if (Math.abs(Math.abs(c.d[0]) - 1) < 1e-6) {
@@ -88,7 +95,8 @@ class SealedScaleStepTests {
     }
     check(bores.length >= 4, 'ML $ml has a counterbore on each face of each hole');
     // Volume: the model's section is the envelope, so it bounds the STEP's solids from above, within a tenth.
-    final model = housing.geometry(), mv = model.volume();
+    final model = housing.geometry();
+    final mv = model.volume();
     check(mv >= volume && mv <= volume * 1.12,
       'ML $ml housing volume: model $mv against STEP $volume (the model is the envelope, up to 12 % above)');
     model.close();
@@ -102,7 +110,11 @@ class SealedScaleStepTests {
     near(hb.get_max().get_x() - hb.get_min().get_x(), m.headThickness, 'ML $ml head body thickness');
     near(hb.get_max().get_y() - readingY, housing.gap() + m.headWidth,
       'ML $ml head top above the reading face (gap + height)');
-    final slotsAt = [], slotWidth = [], boreWidth = [], slotY = [], boreTop:Array<Float> = [];
+    final slotsAt = [];
+    final slotWidth = [];
+    final boreWidth = [];
+    final slotY = [];
+    final boreTop:Array<Float> = [];
     for (c in cylinders(body)) {
       if (Math.abs(Math.abs(c.d[0]) - 1) < 1e-6) {
         if (Math.abs(c.r - 2.3) < 1e-6) {
@@ -138,7 +150,8 @@ class SealedScaleStepTests {
     for (y in slotY) near(y, m.headHoleHeight, 'ML $ml slot axis above the gap face', 0.01);
     for (w in boreWidth) near(w, (m.headCounterboreDepth ?? 0), 'ML $ml head counterbore depth', 0.2);
     // Strain relief (the head solid reaching furthest toward the start end besides the cable) and cable stub.
-    var boot:Null<Shape> = null, cable:Null<Shape> = null;
+    var boot:Null<Shape> = null;
+    var cable:Null<Shape> = null;
     for (s in headSolids) {
       final b = s.bounds();
       if (s != body && Math.abs(b.get_max().get_y() - b.get_min().get_y() - m.bootSize) < 0.05
@@ -183,9 +196,9 @@ class SealedScaleStepTests {
   /** An M5 plug: a 6 mm round solid, 5.5 mm long, flush with a housing end. */
   static function isPlug(s:Shape, readingY:Float):Bool {
     final b = s.bounds();
-    final w = b.get_max().get_x() - b.get_min().get_x(),
-      h = b.get_max().get_y() - b.get_min().get_y(),
-      l = b.get_max().get_z() - b.get_min().get_z();
+    final w = b.get_max().get_x() - b.get_min().get_x();
+    final h = b.get_max().get_y() - b.get_min().get_y();
+    final l = b.get_max().get_z() - b.get_min().get_z();
     return Math.abs(w - 6) < 0.1 && Math.abs(h - 6) < 0.1 && Math.abs(l - 5.5) < 0.1 && b.get_max().get_y() < readingY;
   }
 

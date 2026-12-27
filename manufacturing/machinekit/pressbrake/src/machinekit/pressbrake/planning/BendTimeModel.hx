@@ -5,56 +5,38 @@ import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Explicit nominal handling assumptions plus the authored hydraulic phase speeds. */
 class BendTimeModel {
-  public final dwellSec:Float;
-  final phases:CylinderPhaseSpeeds;
-  final handlingSec:Float;
-  final flipSec:Float;
-  final turnSec:Float;
-  final regripSec:Float;
-  final stationSec:Float;
-  final transferSpeed:Float;
-  final gaugeSpeed:Float;
-  public function new(phases:CylinderPhaseSpeeds,
-      handlingSec:Float,
-      flipSec:Float,
-      turnSec:Float,
-      regripSec:Float,
-      stationSec:Float,
-      transferSpeed:Float,
-      gaugeSpeed:Float,
-      dwellSec:Float) {
+  public function new(final phases:CylinderPhaseSpeeds,
+      final handlingSec:Float,
+      final flipSec:Float,
+      final turnSec:Float,
+      final regripSec:Float,
+      final stationSec:Float,
+      final transferSpeed:Float,
+      final gaugeSpeed:Float,
+      public final dwellSec:Float) {
     if (phases == null) {
-      throw new SheetDiagnosis("press.time-model",
+      throw SheetDiagnosis("press.time-model",
         "Bend timing needs authored hydraulic phase speeds");
     }
     for (value in [handlingSec, flipSec,
       turnSec, regripSec, stationSec, dwellSec]) {
       if (!Math.isFinite(value)
         || value < 0) {
-        throw new SheetDiagnosis("press.time-model",
+        throw SheetDiagnosis("press.time-model",
           "Handling and dwell times must be finite nonnegative seconds");
       }
     }
     if (!Math.isFinite(transferSpeed)
       || !Math.isFinite(gaugeSpeed) || transferSpeed <= 0
       || gaugeSpeed <= 0) {
-      throw new SheetDiagnosis("press.time-model",
+      throw SheetDiagnosis("press.time-model",
         "Handling and backgauge speeds must be finite positive mm/s");
     }
-    this.phases = phases;
-    this.handlingSec = handlingSec;
-    this.flipSec = flipSec;
-    this.turnSec = turnSec;
-    this.regripSec = regripSec;
-    this.stationSec = stationSec;
-    this.transferSpeed = transferSpeed;
-    this.gaugeSpeed = gaugeSpeed;
-    this.dwellSec = dwellSec;
   }
   public function cycleTime(travel:Float):Float {
     if (!Math.isFinite(travel) || travel < 0
       || travel > phases.stroke) {
-      throw new SheetDiagnosis("press.time-model-travel",
+      throw SheetDiagnosis("press.time-model-travel",
         "Bend travel exceeds the hydraulic timing profile");
     }
     return phases.extensionTime(0, travel) + phases.returnTime(travel, 0) + dwellSec;
@@ -70,15 +52,16 @@ class BendTimeModel {
       gauge:BackgaugeStroke,
       flip:Bool,
       regrip:Bool):BendTimeBreakdown {
-    var turn = previous != null && previous.setup.orientation.reverse != setup.orientation.reverse;
-    var previousCenter = previous?.setup?.orientation?.bedCenter ?? 0.0;
+    final turn = previous != null && previous.setup.orientation.reverse != setup.orientation.reverse;
+    final previousCenter = previous?.setup?.orientation?.bedCenter ?? 0.0;
     var station = Math.abs(setup.orientation.bedCenter - previousCenter) / transferSpeed;
     if (previous != null && previous.setup.station != setup.station) station += stationSec;
-    var x = previous?.gauge?.strokeX ?? 0.0, r = previous?.gauge?.r ?? 0.0;
-    var backgauge = (Math.abs(gauge.registeredX
+    final x = previous?.gauge?.strokeX ?? 0.0;
+    final r = previous?.gauge?.r ?? 0.0;
+    final backgauge = (Math.abs(gauge.registeredX
       - x) + Math.abs(gauge.r - r) + gauge.strokeX - gauge.registeredX) / gaugeSpeed;
-    var bend = cycleTime(setup.ramTravel);
-    return new BendTimeBreakdown(handlingSec + (turn ? turnSec : 0),
+    final bend = cycleTime(setup.ramTravel);
+    return BendTimeBreakdown(handlingSec + (turn ? turnSec : 0),
       flip ? flipSec : 0,
       regrip ? regripSec : 0,
       station,

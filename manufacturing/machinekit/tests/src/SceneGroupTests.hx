@@ -11,12 +11,12 @@ class SceneGroupTests {
   }
   public static function main():Void {
     HobberComponents.install();
-    var child = new MachineAssembly();
+    final child = MachineAssembly();
     child.group("Drive");
     child.addComponent("nut", HexNut.metric("M5"));
     child.group("Structure");
     child.addComponent("pin", DowelPin.metric("5", 16));
-    var parent = new MachineAssembly();
+    final parent = MachineAssembly();
     parent.group("X axis");
     parent.include("unit", child);
     parent.withGroup("Bed", () -> parent.addComponent("base", HexNut.metric("M5")));
@@ -26,7 +26,7 @@ class SceneGroupTests {
       "included path retains group and include identity");
     child.assignGroup("nut", "Changed");
     expect(parent.functionalGroups().get("unit/nut") == "X axis/unit/Drive", "include is an owned snapshot");
-    var restored = MachineAssembly.decode(parent.encode());
+    final restored = MachineAssembly.decode(parent.encode());
     expect(restored.functionalGroups().get("unit/pin") == "X axis/unit/Structure",
       "wire preserves nested group ownership");
     expect(restored.checkGroups().items.length == 0, "all members grouped");
@@ -34,34 +34,34 @@ class SceneGroupTests {
       + s.members.join(",")).join("|"), "derived set order survives description sorting");
     expect(std.wire.JsonWire.encode(parent.describe()) == std.wire.JsonWire.encode(restored.describe()),
       "description roundtrip is lossless");
-    var expanded = materia.assembly.AssemblyDefinitionFlattener.flattenView(parent.describe().mechanical);
+    final expanded = materia.assembly.AssemblyDefinitionFlattener.flattenView(parent.describe().mechanical);
     expect(expanded.occurrences.filter(o -> o.id == "unit/nut")[0].groupPath
       == parent.functionalGroups().get("unit/nut"), "nested and flat exports agree on ownership");
-    var fallback = new MachineAssembly();
+    final fallback = MachineAssembly();
     fallback.addComponent("nut", HexNut.metric("M5"));
     parent.include("fallback", fallback);
     expect(parent.functionalGroups().get("fallback/nut") == "X axis/fallback" && parent.checkGroups().items.length == 0,
       "include supplies ownership to ungrouped descendants");
     // An include that is its group: no second folder named after the include, through encode/decode and the flat export.
-    var unit = new MachineAssembly();
+    final unit = MachineAssembly();
     unit.group("Drive");
     unit.addComponent("nut", HexNut.metric("M5"));
-    var host = new MachineAssembly();
+    final host = MachineAssembly();
     host.includeAsGroup("Machine", "machine", unit);
     host.includeAsGroup("Shell", "shell", fallback);
     expect(host.functionalGroups().get("machine/nut") == "Machine/Drive",
       "include as group puts its groups directly under it");
     expect(host.functionalGroups().get("shell/nut") == "Shell", "include as group owns its ungrouped members");
-    var hostRestored = MachineAssembly.decode(host.encode());
+    final hostRestored = MachineAssembly.decode(host.encode());
     expect(hostRestored.functionalGroups().get("machine/nut") == "Machine/Drive",
       "include as group survives the description");
-    var hostFlat = materia.assembly.AssemblyDefinitionFlattener.flattenView(host.describe().mechanical);
+    final hostFlat = materia.assembly.AssemblyDefinitionFlattener.flattenView(host.describe().mechanical);
     expect(hostFlat.occurrences.filter(o -> o.id == "machine/nut")[0].groupPath == "Machine/Drive",
       "flat export agrees with include as group");
     expect(hostFlat.occurrences.filter(o -> o.id == "shell/nut")[0].groupPath == "Shell",
       "flat export gives ungrouped members the include's group");
-    var baseDefinition = restored.definition();
-    var definition:materia.assembly.AssemblyDefinition = {
+    final baseDefinition = restored.definition();
+    final definition:materia.assembly.AssemblyDefinition = {
       schemaVersion: baseDefinition.schemaVersion,
       id: baseDefinition.id,
       lengthUnit: baseDefinition.lengthUnit,
@@ -76,7 +76,7 @@ class SceneGroupTests {
           parentConnector: "front",
           child: "fixed",
           childConnector: "front",
-          axis: new AssemblyVector(1.0, 0.0, 0.0),
+          axis: AssemblyVector(1.0, 0.0, 0.0),
           limits: {lower: null, upper: null, velocity: null, effort: null},
           defaultValue: 0
         },
@@ -88,7 +88,7 @@ class SceneGroupTests {
           parentConnector: "front",
           child: "unit/nut",
           childConnector: "front",
-          axis: new AssemblyVector(1.0, 0.0, 0.0),
+          axis: AssemblyVector(1.0, 0.0, 0.0),
           limits: {lower: null, upper: null, velocity: null, effort: null},
           defaultValue: 0
         }
@@ -103,23 +103,23 @@ class SceneGroupTests {
       sensors: baseDefinition.sensors,
       switches: baseDefinition.switches
     };
-    var sets = AssemblySets.derive(definition);
-    var moving = sets.filter(s -> s.id == "moves:X")[0].members;
+    final sets = AssemblySets.derive(definition);
+    final moving = sets.filter(s -> s.id == "moves:X")[0].members;
     expect(moving.length == 2 && moving.contains("fixed") && moving.contains("unit/nut"),
       "moves-with follows fixed descendants only");
     expect(sets.filter(s -> s.id == "kind:Fasteners")[0].members.length == 3, "fasteners from BOM identity");
     expect(sets.filter(s -> s.id == "kind:Dowels")[0].members.join(",") == "unit/pin", "dowels from BOM identity");
     expect(sets.filter(s -> s.id == "kind:Purchased")[0].members.length == 4, "procurement category");
-    var categories = new MachineAssembly();
+    final categories = MachineAssembly();
     categories.group("Fixtures");
-    categories.addComponent("shield", new hobber.HobberChipCover(hobber.HobberSkeleton.reference()));
-    categories.addComponent("insert", new machinekit.structural.CastInsert(new machinekit.component.ComponentValues()
+    categories.addComponent("shield", hobber.HobberChipCover(hobber.HobberSkeleton.reference()));
+    categories.addComponent("insert", machinekit.structural.CastInsert(machinekit.component.ComponentValues()
       .setToken("role", materia.casting.InsertSpec.InsertRole.GenericMount)));
     categories.addComponent("motor", machinekit.motion.NemaStepper.frame(23));
-    categories.addComponent("nutMount", new machinekit.milling.MillYNutMount());
-    categories.addComponent("ballNut", new machinekit.motion.BallNut());
-    categories.addComponent("rotor", new machinekit.hobbing.HobSpindlePart());
-    var byKind = categories.sets();
+    categories.addComponent("nutMount", machinekit.milling.MillYNutMount());
+    categories.addComponent("ballNut", machinekit.motion.BallNut());
+    categories.addComponent("rotor", machinekit.hobbing.HobSpindlePart());
+    final byKind = categories.sets();
     expect(byKind.filter(s -> s.id == "kind:Purchased")[0].members.contains("rotor"),
       "bundled physical subparts inherit their explicit purchase ownership");
     expect(!byKind.any(s -> s.id == "kind:Fasteners"),
@@ -131,7 +131,7 @@ class SceneGroupTests {
       "castings and inserts from recipe metadata");
     expect(byKind.filter(s -> s.id == "kind:Electrical")[0].members.join(",") == "motor",
       "electrical from typed component interfaces");
-    var plain = new MachineAssembly();
+    final plain = MachineAssembly();
     plain.addComponent("nut", HexNut.metric("M5"));
     expect(plain.checkGroups().items.length == 1 && plain.functionalGroups().get("nut") == "Ungrouped",
       "migration warning");
@@ -139,8 +139,8 @@ class SceneGroupTests {
     try plain.group("bad//path") catch (_:Exception) rejected = true;
     expect(rejected, "invalid paths rejected");
     rejected = false;
-    var baseOld = parent.describe();
-    var old = {
+    final baseOld = parent.describe();
+    final old = {
       schemaVersion: baseOld.schemaVersion - 1,
       mechanical: baseOld.mechanical,
       machine: baseOld.machine,

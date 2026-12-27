@@ -39,7 +39,9 @@ class WallTools implements std.Observable {
   }
 
   public function point(editor:ArchitectureSession, frame:PlanFrame, px:Float, py:Float, click:Bool):Void {
-    final x = frame.view.worldX(px), y = frame.view.worldY(py), tolerance = 6 / frame.view.scale;
+    final x = frame.view.worldX(px);
+    final y = frame.view.worldY(py);
+    final tolerance = 6 / frame.view.scale;
     final first = source;
     if (first == null) {
       if (!click) return;
@@ -57,7 +59,7 @@ class WallTools implements std.Observable {
       editor.reportPreviewError("");
       return;
     }
-    final draft = new WallDraft(frame.level, first, mode, along, x, y, tolerance,
+    final draft = WallDraft(frame.level, first, mode, along, x, y, tolerance,
       archkit.DraftDistance.parse(distance.trim()));
     preview = draft;
     if (click) {

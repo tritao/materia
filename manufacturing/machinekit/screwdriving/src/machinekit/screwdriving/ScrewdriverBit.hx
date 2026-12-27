@@ -24,9 +24,6 @@ class ScrewdriverBit extends MachineComponent {
   static inline final STEM_RADIUS:Float = 3;
   static inline final SLEEVE_BORE:Float = 3.5;
   static inline final SLEEVE_FLOOR:Float = 3;
-  public final drive:ScrewDrive;
-  public final length:Float;
-  public final sleeveRadius:Float;
   /** Authored manufacturing clearance across flats; nominal drive identity stays unchanged. */
   public final fitClearance:Float;
   public final noseBoreRadius:Null<Float>;
@@ -46,17 +43,17 @@ class ScrewdriverBit extends MachineComponent {
       ?sleeveRadius:Float,
       fitClearance:Float = 0):ScrewdriverBit {
     if (screw == null) throw "A screw-specific bit needs its actual screw";
-    var head = screw.spec.headDiameter / 2;
-    return new ScrewdriverBit(screw.screwDrive(),
+    final head = screw.spec.headDiameter / 2;
+    return ScrewdriverBit(screw.screwDrive(),
       length,
       sleeveRadius ?? Math.max(4, head + 1),
       fitClearance,
       {boreRadius: head - 0.25, headRadius: head, socketDepth: screw.spec.socketDepth});
   }
 
-  public function new(drive:ScrewDrive,
-      length:Float = 45,
-      sleeveRadius:Float = 6,
+  public function new(public final drive:ScrewDrive,
+      public final length:Float = 45,
+      public final sleeveRadius:Float = 6,
       fitClearance:Float = 0,
       ?vacuumNose:ScrewdriverVacuumNose) {
     if (!Math.isFinite(fitClearance) || fitClearance < 0) throw "Bit fit clearance must be finite and non-negative";
@@ -79,7 +76,7 @@ class ScrewdriverBit extends MachineComponent {
           throw "Screw-specific vacuum nose needs a hex socket bit";
       }
     }
-    var readable = "CUSTOM-SCREWDRIVER-BIT-" + '$drive' + "-L" + machinekit.component.Dimension.format(length)
+    final readable = "CUSTOM-SCREWDRIVER-BIT-" + '$drive' + "-L" + machinekit.component.Dimension.format(length)
       + "-R" + machinekit.component.Dimension.format(sleeveRadius)
       + (fitClearance == 0 ? "" : "-C" + machinekit.component.Dimension.format(fitClearance))
       + (vacuumNose == null
@@ -88,17 +85,14 @@ class ScrewdriverBit extends MachineComponent {
       "Replaceable screwdriver bit and vacuum sleeve",
       "steel",
       true);
-    this.drive = drive;
-    this.length = length;
-    this.sleeveRadius = sleeveRadius;
     this.fitClearance = fitClearance;
     noseBoreRadius = vacuumNose?.boreRadius;
     noseHeadRadius = vacuumNose?.headRadius;
     noseSocketDepth = vacuumNose?.socketDepth;
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    var data = driveData();
+    final data = driveData();
     if (data.size == "") throw "Screwdriver bit needs a drive size";
     switch drive {
       case HexSocket(size), HexHead(size), Slot(size):
@@ -121,7 +115,8 @@ class ScrewdriverBit extends MachineComponent {
       machinekit.component.CollisionHullFacet.cylinder(STEM_RADIUS, 0, length - TIP_LENGTH),
       machinekit.component.CollisionHullFacet.cylinder(sleeveRadius, 0, SLEEVE_FLOOR)
     ];
-    var sleeve = PartRecordings.evaluate(recordSleeve), tip = PartRecordings.evaluate(recordTip);
+    final sleeve = PartRecordings.evaluate(recordSleeve);
+    final tip = PartRecordings.evaluate(recordTip);
     {
       defer {
         sleeve.close();
@@ -134,13 +129,13 @@ class ScrewdriverBit extends MachineComponent {
         length - TIP_LENGTH, length).hulls);
     }
     if (noseBoreRadius != null) {
-      var nose = PartRecordings.evaluate(recordNose);
+      final nose = PartRecordings.evaluate(recordNose);
       defer nose.close();
       pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(nose,
         length - TIP_LENGTH,
         sleeveEnd).hulls);
     }
-    addFacet(new machinekit.component.CollisionHullFacet(pieces));
+    addFacet(machinekit.component.CollisionHullFacet(pieces));
   }
   public function matches(other:ScrewDrive):Bool return switch drive {
     case HexSocket(a):
@@ -203,10 +198,10 @@ class ScrewdriverBit extends MachineComponent {
       + (exact ? machinekit.component.ComponentNumberKey.encode(size) : machinekit.component.Dimension.format(size));
   };
   override function get_bom():machinekit.component.BomItem {
-    var item = super.get_bom();
-    var nose = noseBoreRadius == null || noseHeadRadius == null || noseSocketDepth == null ? ""
+    final item = super.get_bom();
+    final nose = noseBoreRadius == null || noseHeadRadius == null || noseSocketDepth == null ? ""
       : '-N${machinekit.component.Dimension.format(noseBoreRadius)}x${machinekit.component.Dimension.format(noseHeadRadius)}x${machinekit.component.Dimension.format(noseSocketDepth)}';
-    var partNumber = machinekit.component.PartNumbers
+    final partNumber = machinekit.component.PartNumbers
       .bounded('BIT-${driveNumber(false)}-L${machinekit.component.Dimension.format(length)}-R${machinekit.component.Dimension.format(sleeveRadius)}'
       + (fitClearance == 0 ? "" : '-C${machinekit.component.Dimension.format(fitClearance)}') + nose);
     return {
@@ -229,7 +224,7 @@ class ScrewdriverBit extends MachineComponent {
     };
   }
   override public function revisionFingerprint():Null<String> {
-    var fields = [
+    final fields = [
       "screwdriver-bit",
       materialSpec(),
       driveNumber(true),
@@ -248,7 +243,7 @@ class ScrewdriverBit extends MachineComponent {
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // Hex socket bits retain their actual across-flats tip. Symbolic drives use
     // an envelope until their manufacturing profiles are specified.
-    var parts:Array<Feature> = [
+    final parts:Array<Feature> = [
       b.label(b.cylinderZ(STEM_RADIUS, 0, length - TIP_LENGTH), "Shank"),
       b.label(recordTip(b), "Bit"),
       b.label(recordSleeve(b), "Vacuum sleeve")
@@ -260,14 +255,14 @@ class ScrewdriverBit extends MachineComponent {
     case HexSocket(size):
       if (fitClearance >= size) throw "Bit fit clearance must leave a positive hex profile";
       b.extrude(b.polygon(Polygon.regular(6, size - fitClearance),
-        new Plane(new Vector(0, 0, length - TIP_LENGTH), Vector.X(), Vector.Z())), TIP_LENGTH);
+        Plane(Vector(0, 0, length - TIP_LENGTH), Vector.X(), Vector.Z())), TIP_LENGTH);
     case _:
       b.cylinderZ(STEM_RADIUS, length - TIP_LENGTH, length);
   };
   function recordSleeve(b:DocumentBuilder):Feature return b.cutAll(b.cylinderZ(sleeveRadius, 0, length - TIP_LENGTH),
     [b.cylinderZ(SLEEVE_BORE, SLEEVE_FLOOR, length - TIP_LENGTH + 0.1)], ["Sleeve bore"]);
   function recordNose(b:DocumentBuilder):Feature {
-    var bore = noseBoreRadius;
+    final bore = noseBoreRadius;
     if (bore == null) throw "Vacuum nose geometry needs a bore radius";
     return b.cutAll(b.cylinderZ(sleeveRadius, length - TIP_LENGTH, sleeveEnd),
       [b.cylinderZ(bore, length - TIP_LENGTH - 0.1, sleeveEnd + 0.1)], ["Nose bore"]);

@@ -5,7 +5,9 @@ class SavedPathValidation {
   public static function failure(space:PlannerSpace,
       path:Null<Array<Array<Float>>>, from:Array<Float>, to:Array<Float>):Null<String> {
     if (path == null || path.length < 2) return "missing complete route";
-    var n = space.dimension(), low = space.lower(), high = space.upper();
+    final n = space.dimension();
+    final low = space.lower();
+    final high = space.upper();
     for (q in path) {
       if (q == null || q.length != n) return "wrong route dimension";
       for (i in 0...n) {
@@ -17,15 +19,15 @@ class SavedPathValidation {
       if (path[0][i] != from[i] || path[path.length - 1][i] != to[i]) return "route endpoints changed";
     }
     for (q in path) {
-      var problem = space.invalid(q);
+      final problem = space.invalid(q);
       if (problem != null) return problem;
     }
-    var edges:Array<Float> = [];
+    final edges:Array<Float> = [];
     for (i in 1...path.length) {
       for (value in path[i - 1]) edges.push(value);
       for (value in path[i]) edges.push(value);
     }
-    var checked = space.edgesClear(edges, path.length - 1);
+    final checked = space.edgesClear(edges, path.length - 1);
     if (checked.length != path.length - 1) throw "Planner returned the wrong edge count";
     for (clear in checked) {
       if (!clear) return "route edge is not certified";

@@ -33,18 +33,23 @@ class WeldingEquipment {
    * clamp, and a wire feeder. `weldments` are the welded workpieces in the assembly's own ids.
    */
   public static function of(assembly:MachineAssembly, weldments:Array<Weldment>):WeldingEquipmentData {
-    var supply:Null<String> = null, maxCurrent = 0.0, efficiency = 1.0;
-    var feeder:Null<String> = null, wire = 0.0, wireSpeed = 0.0, deposited = 1.0;
-    var clamps:Array<{id:String, lead:String}> = [];
+    var supply:Null<String> = null;
+    var maxCurrent = 0.0;
+    var efficiency = 1.0;
+    var feeder:Null<String> = null;
+    var wire = 0.0;
+    var wireSpeed = 0.0;
+    var deposited = 1.0;
+    final clamps:Array<{id:String, lead:String}> = [];
     for (member in assembly.components()) {
-      var source = WeldingSupplyFacet.of(member.component);
+      final source = WeldingSupplyFacet.of(member.component);
       if (source != null) {
         if (supply != null) throw 'The assembly has two welding power sources, "$supply" and "${member.id}"';
         supply = member.id;
         maxCurrent = source.maxCurrentA;
         efficiency = source.efficiency;
       }
-      var feed = WireFeedFacet.of(member.component);
+      final feed = WireFeedFacet.of(member.component);
       if (feed != null) {
         if (feeder != null) throw 'The assembly has two wire feeders, "$feeder" and "${member.id}"';
         feeder = member.id;
@@ -52,17 +57,17 @@ class WeldingEquipment {
         wireSpeed = feed.maxSpeedMPerMin;
         deposited = feed.depositionEfficiency;
       }
-      var clamp = WorkReturnFacet.of(member.component);
+      final clamp = WorkReturnFacet.of(member.component);
       if (clamp != null) clamps.push({id: member.id, lead: clamp.leadPort});
     }
     if (supply == null) throw "The assembly has no welding power source";
     if (feeder == null) throw "The assembly has no wire feeder";
-    var returnEnd = supply + "/" + WeldingPowerSource.WORK_LEAD;
-    var grounded:Array<String> = [];
+    final returnEnd = supply + "/" + WeldingPowerSource.WORK_LEAD;
+    final grounded:Array<String> = [];
     var found = false;
     for (clamp in clamps) {
       // A clamp counts when its lead is supplied by the power source's work lead, however many connections lie between.
-      var chain = assembly.upstreamChain(clamp.id, clamp.lead);
+      final chain = assembly.upstreamChain(clamp.id, clamp.lead);
       if (chain[chain.length - 1] != returnEnd) continue;
       found = true;
       for (partner in assembly.matedMembers(clamp.id)) {

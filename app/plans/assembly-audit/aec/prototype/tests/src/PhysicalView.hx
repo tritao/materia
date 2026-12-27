@@ -43,7 +43,9 @@ class PhysicalView {
   }
 
   static function centred(c:WallComponent, columns:Array<Array<Float>>):AssemblyFrame {
-    final x = columns[0], y = columns[1], z = columns[2];
+    final x = columns[0];
+    final y = columns[1];
+    final z = columns[2];
     return AssemblyFrames.fromRotationMatrix(c.along + c.width / 2, c.offset, c.base + c.height / 2,
       [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]);
   }
@@ -67,18 +69,21 @@ class PhysicalView {
         }
       }
     }
-    if (fits.length != 1) throw new Exception('${c.id} matches its cut size in ${fits.length} orientations');
-    final x = axes[fits[0][0]], y = axes[fits[0][1]];
+    if (fits.length != 1) throw Exception('${c.id} matches its cut size in ${fits.length} orientations');
+    final x = axes[fits[0][0]];
+    final y = axes[fits[0][1]];
     return centred(c, [x, y, cross(x, y)]);
   }
 
-  public static function cabinet(part:CabinetPart, wall:Wall, storey:Storey):Piece return new Piece(storey.id, wall.id,
+  public static function cabinet(part:CabinetPart, wall:Wall, storey:Storey):Piece return Piece(storey.id, wall.id,
     part.component.id, 'panel/${part.material}/${part.length}x${part.width}x${part.thickness}',
     panelFrame(part.component, part.length, part.width, part.thickness));
 
   /** Null when the pose needs one of the role-specific rules in framingkit.geometry.MachinedProfile.placementFor. */
   public static function channel(entry:MemberSchedule, wall:Wall, storey:Storey):Null<Piece> {
-    final m = entry.member, c = m.component, section = c.section;
+    final m = entry.member;
+    final c = m.component;
+    final section = c.section;
     if (section == null || m.strap != null || m.sheetPiece != null || m.braceRise != 0 || m.trackSlope != 0
       || m.lattice || m.role == "opening-header" || m.role == "block-clip") {
       return null;
@@ -93,13 +98,13 @@ class PhysicalView {
     // Bores use the host axes, so a flipped piece with bores stays a separate part. Rake cuts do as well.
     final handed = m.headSlope != 0 || entry.operations.exists(op -> op.bore != null) ? '/${section.flipped}' : "";
     final flange = section.horizontal ? c.height : c.width;
-    return new Piece(storey.id, wall.id, c.id,
+    return Piece(storey.id, wall.id, c.id,
       'channel/${m.profile}/${c.depth}x${flange}x${section.lip}x${section.thickness}/${m.length}/${m.headSlope}$handed|'
       + operations.join(";"), centred(c, [cross(station, normal), station, normal]));
   }
 
   /** The pin has an axis and no recorded spin. AssemblyFrames.alongY picks one. */
-  public static function rivet(pin:Rivet, wall:Wall, storey:Storey):Piece return new Piece(storey.id, wall.id,
+  public static function rivet(pin:Rivet, wall:Wall, storey:Storey):Piece return Piece(storey.id, wall.id,
     pin.id.substr(wall.id.length + 1), pin.key(), AssemblyFrames.alongY(pin.x, pin.y, pin.z, pin.dx, pin.dy, pin.dz));
 
   /** Steel members and rivets of one wall, plus the members without a plain pose. */
@@ -172,7 +177,7 @@ class PhysicalView {
       for (i in 0...first.length) {
         if (other[i].component != first[i].component || other[i].part != first[i].part
           || !near(other[i].local, first[i].local)) {
-          throw new Exception('$cabinet differs from ${cabinets[0]}');
+          throw Exception('$cabinet differs from ${cabinets[0]}');
         }
       }
     }

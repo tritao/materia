@@ -16,13 +16,13 @@ class BackplateLayoutTests {
   }
   public static function main():Void {
     PartTray.PartTrayChecks.run();
-    check(new PartTray(1, 1, 92, 70, 120, 90).placeTarget(0, 0).connector == "seat",
+    check(PartTray(1, 1, 92, 70, 120, 90).placeTarget(0, 0).connector == "seat",
       "Existing controller placement trays must retain their original seat interface");
-    var layout = new CabinetBackplateLayout(),
-      product = layout.product,
-      work = product.moduleMountingAssembly(product.modules);
-    var state = new AssemblyState(work.definition());
-    var policies:Map<String, machinekit.screwdriving.FastenedAssembly.FasteningPolicy> = [];
+    final layout = CabinetBackplateLayout();
+    final product = layout.product;
+    final work = product.moduleMountingAssembly(product.modules);
+    final state = AssemblyState(work.definition());
+    final policies:Map<String, machinekit.screwdriving.FastenedAssembly.FasteningPolicy> = [];
     for (id in product.modules) {
       for (i in 1...3) {
         policies.set('$id-screw$i', {
@@ -32,7 +32,7 @@ class BackplateLayoutTests {
         });
       }
     }
-    var connections = machinekit.screwdriving.Fastenings.find(work, policies).require();
+    final connections = machinekit.screwdriving.Fastenings.find(work, policies).require();
     check(connections.length == 12, "All six actual CAD modules must expose both intended threaded fastenings");
     refuses(() -> product.moduleMountingAssembly(["controller", "controller"]));
     refuses(() -> product.moduleMountingAssembly(["unknown"]));
@@ -40,20 +40,21 @@ class BackplateLayoutTests {
     refuses(() -> product.moduleMountingAssembly(["controller"], [1, 1]));
     refuses(() -> layout.grip("terminals", "gripper"));
     check(layout.grip("terminals").tool == "terminals", "Terminals require the actual smaller gripper configuration");
-    var screw = machinekit.standard.SocketHeadCapScrew.metric("M3", 12);
-    var nest = new machinekit.screwdriving.ScrewPresenter(screw, false),
-      nestState = new AssemblyState(nest.definition());
+    final screw = machinekit.standard.SocketHeadCapScrew.metric("M3", 12);
+    final nest = machinekit.screwdriving.ScrewPresenter(screw, false);
+    final nestState = AssemblyState(nest.definition());
     for (selected in ["gripper", "terminals", "driver"]) {
-      var provider = new CabinetToolSet(selected, CabinetToolSet.backplateTools()),
-        arm = new CobotArm(Reach850, provider),
-        assembly = new MachineAssembly();
+      final provider = CabinetToolSet(selected, CabinetToolSet.backplateTools());
+      final arm = CobotArm(Reach850, provider);
+      final assembly = MachineAssembly();
       assembly.include("arm", arm, AssemblyFrames.translation(0, 0, CabinetPlacementCell.TABLE_Z - 20));
-      var definition = assembly.definition(), actual = new AssemblyState(definition);
+      final definition = assembly.definition();
+      final actual = AssemblyState(definition);
       for (i in 0...6) actual.setJoint('arm/j${i+1}', arm.ready()[i]);
-      var mountedTool = arm.tool;
+      final mountedTool = arm.tool;
       if (mountedTool == null) throw "Cabinet tool set arm needs a built tool";
-      var tools = machinekit.robot.RobotScene.robotTools(mountedTool, "arm/tool");
-      var scene:materia.project.SceneArtifact.SceneArtifactData = {
+      final tools = machinekit.robot.RobotScene.robotTools(mountedTool, "arm/tool");
+      final scene:materia.project.SceneArtifact.SceneArtifactData = {
         lengthUnit: "mm",
         metresPerUnit: 0.001,
         parts: [],
@@ -62,9 +63,10 @@ class BackplateLayoutTests {
         robotTools: tools
       };
       if (selected == "terminals") {
-        var design:machinekit.robotics.EndEffectorSet = provider.set ?? throw new Exception("Missing set");
-        var now = std.Int64.ofInt(0), lock = new robotkit.tool.SimulatedChangerLock("gripper", "backplate-tools");
-        var bundle = cadbridge.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(design, "contact", "gripper", now,
+        final design:machinekit.robotics.EndEffectorSet = provider.set ?? throw Exception("Missing set");
+        final now = std.Int64.ofInt(0);
+        final lock = robotkit.tool.SimulatedChangerLock("gripper", "backplate-tools");
+        final bundle = cadbridge.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(design, "contact", "gripper", now,
           std.Int64.ofInt(100000000), null, lock);
         bundle.transaction.begin("terminals", now, "backplate-tools");
         bundle.transaction.confirmUnlocked(now);
@@ -73,22 +75,23 @@ class BackplateLayoutTests {
         lock.attachTool("terminals", now);
         bundle.transaction.confirmAttached(now);
         bundle.transaction.confirmLocked(now);
-        var expected:cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle = bundle.tools.get("terminals")
-          ?? throw new Exception("Missing tool terminals");
+        final expected:cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle = bundle.tools.get("terminals")
+          ?? throw Exception("Missing tool terminals");
         check(bundle.selection.active() == expected.runtime,
           "The shared changer must select the actual smaller gripper runtime");
-        var air = mountedTool.upstream("tool/payload/valve", "P");
+        final air = mountedTool.upstream("tool/payload/valve", "P");
         check(air.external && air.port.instanceId == "robot/master" && air.port.portName == "airIn1",
           "Smaller gripper air must cross the declared changer service");
       }
-      var robot = new CabinetPlanningRobot(scene), targets:Array<materia.assembly.AssemblyRecord.AssemblyFrame> = [];
+      final robot = CabinetPlanningRobot(scene);
+      final targets:Array<materia.assembly.AssemblyRecord.AssemblyFrame> = [];
       if (selected == "driver") {
         for (connection in connections) {
           targets.push(AssemblyFrames.compose(layout.origin(),
             AssemblyFrames.compose(state.worldPose(connection.screw.member), screw.driveFrame())));
         }
         for (slot in 0...12) {
-          var pickup = AssemblyFrames.compose(layout.presenterOrigin(slot),
+          final pickup = AssemblyFrames.compose(layout.presenterOrigin(slot),
             AssemblyFrames.compose(nestState.worldPose("screw"), screw.driveFrame()));
           targets.push(pickup);
         }
@@ -103,14 +106,14 @@ class BackplateLayoutTests {
       for (target in targets) {
         check(robot.solveToolFrame(target),
           'Actual $selected kit/assembly frame must be reachable: ${target.x},${target.y},${target.z}');
-        var q = robot.coordinates();
+        final q = robot.coordinates();
         for (i in 0...6) actual.setJoint('arm/j${i+1}', q[i]);
-        var tcp = actual.worldConnector(tools[0].contact.occurrence, tools[0].contact.connector);
+        final tcp = actual.worldConnector(tools[0].contact.occurrence, tools[0].contact.connector);
         check(Math.sqrt(Math.pow(tcp.x - target.x, 2) + Math.pow(tcp.y - target.y, 2) + Math.pow(tcp.z - target.z, 2))
           < 0.005,
           "Independent source CAD FK must agree with every selected target");
-        check(new spatialkit.Quat(tcp.qx, tcp.qy, tcp.qz,
-          tcp.qw).angularDistance(new spatialkit.Quat(target.qx, target.qy, target.qz, target.qw)) < 0.00005,
+        check(spatialkit.Quat(tcp.qx, tcp.qy, tcp.qz,
+          tcp.qw).angularDistance(spatialkit.Quat(target.qx, target.qy, target.qz, target.qw)) < 0.00005,
           "Every selected target must preserve full tool attitude");
       }
     }

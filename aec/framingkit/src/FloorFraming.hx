@@ -24,14 +24,16 @@ class FloorFraming {
   public static function machining(panel:Slab):Array<MemberSchedule> {
     if (panel.floorProfile == "") return [];
     final error = problem(panel);
-    if (error != null) throw new Exception(error);
+    if (error != null) throw Exception(error);
     final system = SteelPreset.floors().find(p -> p.profile == panel.floorProfile)
-      ?? throw new Exception("Missing floor system");
+      ?? throw Exception("Missing floor system");
     if (panel.latticePattern != "") return LatticeJoist.floor(panel, system);
     final schedule = HorizontalFraming.machining(panel.across(), panel.span(), panel.joistSpacing, system);
     final p = panel.part;
     for (i in 0...schedule.length) {
-      final entry = schedule[i], m = entry.member, c = m.component;
+      final entry = schedule[i];
+      final m = entry.member;
+      final c = m.component;
       final joist = m.role == "joist";
       final x = p.x + panel.planX(m.centerX(), m.centerZ());
       final y = p.y + panel.planY(m.centerX(), m.centerZ());
@@ -44,7 +46,7 @@ class FloorFraming {
         && p.x < o.east() && o.x < p.east());
       if (opening == null) continue;
       final label = (joist ? "Trimmer" : "Opening header") + " #" + opening.id;
-      schedule[i] = new MemberSchedule(m.with(component: c.with(label:)), entry.operations);
+      schedule[i] = MemberSchedule(m.with(component: c.with(label:)), entry.operations);
     }
     return schedule;
   }

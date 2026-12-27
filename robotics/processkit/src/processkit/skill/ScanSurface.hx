@@ -20,19 +20,15 @@ import robotkit.perception.PointCloud;
  * wall-clock or hidden randomness), so this skill replays identically.
  */
 class ScanSurface implements Skill {
-  public final scan:() -> PointCloud;
-  public final dwellUpdates:Int;
   /** The captured cloud once this skill succeeds; null until then. */
   public private(set) var cloud:Null<PointCloud> = null;
 
-  final lifecycle:SkillLifecycle = new SkillLifecycle();
+  final lifecycle:SkillLifecycle = SkillLifecycle();
   var remaining:Int = 0;
 
-  public function new(scan:() -> PointCloud, dwellUpdates:Int = 1) {
+  public function new(public final scan:() -> PointCloud, public final dwellUpdates:Int = 1) {
     if (scan == null) throw "ScanSurface requires a scan callback";
     if (dwellUpdates < 0) throw "ScanSurface dwell updates cannot be negative";
-    this.scan = scan;
-    this.dwellUpdates = dwellUpdates;
   }
 
   public function start():Void {
@@ -63,7 +59,7 @@ class ScanSurface implements Skill {
 
   function complete():Void {
     try {
-      var value = scan();
+      final value = scan();
       if (value == null) throw "scan callback returned no point cloud";
       cloud = value;
       lifecycle.succeed('captured ${value.size()} points');

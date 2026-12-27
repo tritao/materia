@@ -24,16 +24,17 @@ class MillSpindleServo extends ServoMotor {
   public static inline final BORE:Float = 14;
   public static inline final HOLE_PITCH:Float = 141.4;
 
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.spindle-servo-study", [],
-      v -> new MillSpindleServo())
+    return recipe.get(() -> ComponentType("machinekit.milling.spindle-servo-study", [],
+      v -> MillSpindleServo())
       .numbered(_ -> "ASSUMED-SPINDLE-SERVO-3700W-12000-HOLLOW"));
   }
 
   public function new() {
-    var base = BASE_RPM * Math.PI / 30, torque = POWER / base;
+    final base = BASE_RPM * Math.PI / 30;
+    final torque = POWER / base;
     super({
       designation: "ASSUMED-SPINDLE-SERVO-3700W-12000-HOLLOW",
       ratedTorque: torque,
@@ -55,7 +56,7 @@ class MillSpindleServo extends ServoMotor {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setToken("material", materialSpec());
+  override public function values():ComponentValues return ComponentValues().setToken("material", materialSpec());
 
   override public function mounting():Null<machinekit.motion.MotorFlange> return {
     face: FRAME, flangeThickness: FLANGE, pilotDiameter: 114.3, pilotHeight: 4, holeDiameter: 13.5,
@@ -65,7 +66,9 @@ class MillSpindleServo extends ServoMotor {
   /** Constant power above base speed; the peak line keeps the same power ratio. */
   override public function actuator(id:String, joint:String, volts:Float, margin:Float,
       ?current:Float):AssemblyActuator {
-    var row = super.actuator(id, joint, volts, margin, current), top = rating.maxSpeed, base = rating.ratedSpeed;
+    final row = super.actuator(id, joint, volts, margin, current);
+    final top = rating.maxSpeed;
+    final base = rating.ratedSpeed;
     return {
       id: row.id,
       joint: row.joint,
@@ -111,9 +114,9 @@ class MillSpindleServo extends ServoMotor {
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var flange = mounting();
+    final flange = mounting();
     if (flange == null) throw "MillSpindleServo has no mounting flange";
-    var tools:Array<Feature> = [for (k => p in flange.holes)
+    final tools:Array<Feature> = [for (k => p in flange.holes)
       b.label(b.cylinderZ(6.75, -FLANGE - 1, 1, p.x, p.y), 'Flange hole ${k + 1}')];
     tools.push(b.label(b.cylinderZ(BORE / 2, -rating.bodyLength - 1, rating.shaftLength + 1), "Through bore"));
     return b.label(b.cutAll(b.label(b.unionAll(members(b, 0, 0, true)), "Motor"), tools), "Drilled motor");
@@ -121,8 +124,9 @@ class MillSpindleServo extends ServoMotor {
 
   /** Body, flange, pilot and (with `includeShaft`) shaft, each swept from `minOffset` to `maxOffset` along the motor axis. */
   function members(b:DocumentBuilder, minOffset:Float, maxOffset:Float, includeShaft:Bool):Array<Feature> {
-    var body = FRAME / 2 - 10, face = FRAME / 2;
-    var parts:Array<Feature> = [
+    final body = FRAME / 2 - 10;
+    final face = FRAME / 2;
+    final parts:Array<Feature> = [
       b.label(b.boxBetween(-body, body, -body, body, -rating.bodyLength + minOffset, -FLANGE + maxOffset), "Body"),
       b.label(b.boxBetween(-face, face, -face, face, -FLANGE + minOffset, maxOffset), "Flange"),
       b.label(b.cylinderZ(114.3 / 2, minOffset, 4 + maxOffset), "Pilot")

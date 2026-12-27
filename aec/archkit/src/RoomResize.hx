@@ -117,7 +117,7 @@ class RoomResize {
     if (offsets.length == 0) return Ok(plan);
     offsets.sort((a, b) -> std.Comparison.compare(a, b));
     final bytes = Bytes.ofString(plan.binding.document.source);
-    final out = new StringBuilder();
+    final out = StringBuilder();
     var start = 0;
     for (at in offsets) {
       out.append(bytes.getString(start, at - start));

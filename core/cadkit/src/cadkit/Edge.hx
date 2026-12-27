@@ -4,11 +4,8 @@ import CadKit;
 
 /** Semantic wrapper around an owning edge subshape handle. */
 class Edge implements std.Disposable {
-  private final shape:Shape;
 
-  public function new(shape:Shape) {
-    this.shape = shape;
-  }
+  public function new(private final shape:Shape) {}
 
   public function curveKind():CadKit.CurveKind {
     return shape.curveKind();
@@ -23,7 +20,7 @@ class Edge implements std.Disposable {
   }
 
   public function startPosition():CadKit.Vec3 {
-    var vertex = shape.subshape(CadKit.ShapeKind.Vertex, 0);
+    final vertex = shape.subshape(CadKit.ShapeKind.Vertex, 0);
     defer vertex.close();
     return vertex.position();
   }

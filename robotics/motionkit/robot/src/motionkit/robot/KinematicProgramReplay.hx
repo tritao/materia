@@ -20,7 +20,6 @@ class KinematicProgramReplay implements std.Disposable {
   public final modelLayers:SimulationModelLayers;
   public private(set) var completed:Bool = false;
   public private(set) var barrier:Null<ProgramBarrier> = null;
-  final planner:ProgramPlanner;
   final clock:KinematicSession<TrajectoryState>;
   var active:Null<ExecutionPlan> = null;
   var startNs:Int64 = Int64.ofInt(0);
@@ -37,7 +36,7 @@ class KinematicProgramReplay implements std.Disposable {
   var dwellEnd:Null<Int64> = null;
   var disposed = false;
 
-  public function new(planner:ProgramPlanner, initialPositions:Array<Float>) {
+  public function new(final planner:ProgramPlanner, initialPositions:Array<Float>) {
     if (planner == null || initialPositions == null
       || initialPositions.length == 0) {
       throw "Kinematic program replay needs a planner and initial joints";
@@ -45,13 +44,12 @@ class KinematicProgramReplay implements std.Disposable {
     for (value in initialPositions) {
       if (!Math.isFinite(value)) throw "Non-finite kinematic start";
     }
-    this.planner = planner;
-    last = new TrajectoryState(initialPositions.copy(),
+    last = TrajectoryState(initialPositions.copy(),
       zeros(initialPositions.length),
       zeros(initialPositions.length),
       zeros(initialPositions.length));
-    clock = new KinematicSession(time -> {
-      var plan = active;
+    clock = KinematicSession(time -> {
+      final plan = active;
       return plan?.evaluateNanoseconds(Int64.sub(time, startNs)) ?? last;
     });
     fidelity = clock.fidelity;
@@ -72,7 +70,7 @@ class KinematicProgramReplay implements std.Disposable {
     planner.poll();
     if (planner.failure != null) throw 'Kinematic planning failed: ${planner.failure}';
     if (finishedPlan) {
-      var finished = active;
+      final finished = active;
       if (finished == null) throw "Replay lost its consumed window";
       endedAtRest = finished.endsAtRest;
       planner.blocks.blocks[0].retireFirstPlan();
@@ -81,10 +79,10 @@ class KinematicProgramReplay implements std.Disposable {
       finishedPlan = false;
     }
     while (active == null) {
-      var stop = dwellEnd;
+      final stop = dwellEnd;
       if (stop != null) {
-        var next = Int64.add(simulationTimeNs(), minimum(stepNs, Int64.sub(stop, simulationTimeNs())));
-        var result = sample(next, Int64.ofInt(0), null, [], Int64.compare(next, stop) == 0);
+        final next = Int64.add(simulationTimeNs(), minimum(stepNs, Int64.sub(stop, simulationTimeNs())));
+        final result = sample(next, Int64.ofInt(0), null, [], Int64.compare(next, stop) == 0);
         if (Int64.compare(next, stop) == 0) {
           dwellEnd = null;
           barrier = null;
@@ -93,14 +91,14 @@ class KinematicProgramReplay implements std.Disposable {
         return result;
       }
       if (barrier != null) return null;
-      var blocks = planner.blocks.blocks;
+      final blocks = planner.blocks.blocks;
       if (blocks.length == 0) {
         completed = planner.blocks.done;
         return null;
       }
-      var block = blocks[0];
+      final block = blocks[0];
       if (block.plans.length > 0) {
-        var nextPlan = block.plans[0];
+        final nextPlan = block.plans[0];
         admit(nextPlan);
         active = nextPlan;
         startNs = simulationTimeNs();
@@ -113,7 +111,7 @@ class KinematicProgramReplay implements std.Disposable {
         break;
       }
       if (!block.complete) return null;
-      var nextBarrier = block.barrier;
+      final nextBarrier = block.barrier;
       if (nextBarrier == null) {
         planner.blocks.retireFirstBlock();
         continue;
@@ -122,7 +120,7 @@ class KinematicProgramReplay implements std.Disposable {
       barrier = nextBarrier;
       switch nextBarrier {
         case Dwell(seconds):
-          last = new TrajectoryState(last.positions.copy(),
+          last = TrajectoryState(last.positions.copy(),
             zeros(last.positions.length),
             zeros(last.positions.length),
             zeros(last.positions.length));
@@ -133,17 +131,17 @@ class KinematicProgramReplay implements std.Disposable {
           throw "Invalid replay barrier";
       }
     }
-    var plan = active;
+    final plan = active;
     if (plan == null) throw "Replay has no sampled window";
     var next = initialSample ? Int64.ofInt(0) : Int64.add(localNs,
       minimum(stepNs, Int64.sub(plan.durationNs, localNs)));
     if (eventCursor < events.length) next = minimum(next, events[eventCursor].timeNs);
-    var due:Array<TimedEvent> = [];
+    final due:Array<TimedEvent> = [];
     while (eventCursor < events.length && Int64.compare(events[eventCursor].timeNs, next) <= 0)
       due.push(events[eventCursor++]);
     initialSample = false;
     localNs = next;
-    var result = sample(Int64.add(startNs, next),
+    final result = sample(Int64.add(startNs, next),
       next,
       plan.planId,
       due,
@@ -158,22 +156,22 @@ class KinematicProgramReplay implements std.Disposable {
   public function provideInput(channel:String, value:EventValue, elapsedNs:Int64):Null<KinematicReplaySample> {
     ensureLive();
     if (Int64.compare(elapsedNs, Int64.ofInt(0)) < 0) throw "Negative input wait duration";
-    var current = barrier;
+    final current = barrier;
     if (current == null) throw "Kinematic replay is not waiting for input";
     switch current {
       case WaitInput(expected, predicate, timeout):
         if (timeout != null && Int64.compare(elapsedNs, Trajectory.nanoseconds(timeout)) > 0)
           throw "Kinematic input wait timed out";
         if (channel != expected) return null;
-        var matches = switch predicate {
+        final matches = switch predicate {
           case Equals(wanted): sameValue(wanted, value);
         };
         if (!matches) return null;
-        last = new TrajectoryState(last.positions.copy(),
+        last = TrajectoryState(last.positions.copy(),
           zeros(last.positions.length),
           zeros(last.positions.length),
           zeros(last.positions.length));
-        var held = sample(Int64.add(simulationTimeNs(), elapsedNs), Int64.ofInt(0), null, [], true);
+        final held = sample(Int64.add(simulationTimeNs(), elapsedNs), Int64.ofInt(0), null, [], true);
         barrier = null;
         planner.blocks.retireFirstBlock();
         return held;
@@ -191,12 +189,12 @@ class KinematicProgramReplay implements std.Disposable {
 
   function admit(plan:ExecutionPlan):Void {
     if (plan.jointCount != last.positions.length) throw "Kinematic plan joint count changed";
-    var p = plan.startPositions(),
-      v = plan.startVelocities(),
-      a = plan.startAccelerations();
-    var pt = plan.positionTolerances(),
-      vt = plan.velocityTolerances(),
-      at = plan.accelerationTolerances();
+    final p = plan.startPositions();
+    final v = plan.startVelocities();
+    final a = plan.startAccelerations();
+    final pt = plan.positionTolerances();
+    final vt = plan.velocityTolerances();
+    final at = plan.accelerationTolerances();
     for (joint in 0...plan.jointCount) {
       if (Math.abs(last.positions[joint] - p[joint]) > pt[joint]
         || Math.abs(last.velocities[joint] - v[joint]) > vt[joint]
@@ -208,17 +206,17 @@ class KinematicProgramReplay implements std.Disposable {
 
   function sample(time:Int64,
       local:Int64, id:Null<Int64>, due:Array<TimedEvent>, boundary:Bool = false):KinematicReplaySample {
-    var previous = simulationTimeNs();
-    var at = active == null ? distance : planner.blocks.blocks[0].distanceAt(0, Int64.toFloat(local) * 1e-9);
-    var evaluated = clock.seek(time);
+    final previous = simulationTimeNs();
+    final at = active == null ? distance : planner.blocks.blocks[0].distanceAt(0, Int64.toFloat(local) * 1e-9);
+    final evaluated = clock.seek(time);
     // The caller owns its sample arrays. Retain a separate cursor state for
     // admission and barriers, so rendering cannot change a later plan start.
-    last = new TrajectoryState(evaluated.positions.copy(),
+    last = TrajectoryState(evaluated.positions.copy(),
       evaluated.velocities.copy(),
       evaluated.accelerations.copy(),
       evaluated.jerks.copy());
     distance = at;
-    return new KinematicReplaySample(time, Int64.sub(time, previous), id, local, opIndex, distance, evaluated, due,
+    return KinematicReplaySample(time, Int64.sub(time, previous), id, local, opIndex, distance, evaluated, due,
       boundary);
   }
 

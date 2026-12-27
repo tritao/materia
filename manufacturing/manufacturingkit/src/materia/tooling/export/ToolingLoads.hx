@@ -41,7 +41,7 @@ typedef LoadReport = {
 /** Baseline liquid pressure; conservative peak-pressure structural demand, not paste flow. */
 class ToolingLoads {
   static function value(map:Map<String, Float>, id:String):Float {
-    var v = map.get(id);
+    final v = map.get(id);
     if (v == null) throw "Missing load estimate";
     return v;
   }
@@ -80,9 +80,9 @@ class ToolingLoads {
     var d = e * t * t * t / (12 * (1 - nu * nu)), w = 0.0, mx = 0.0, my = 0.0;
     for (i in 0...terms) {
       for (j in 0...terms) {
-        var m = 2 * i + 1, n = 2 * j + 1, aa = m * m / (a * a), bb = n * n / (b * b);
-        var sign = (i + j) % 2 == 0 ? 1.0 : -1.0;
-        var coeff = 16 * p * sign / (Math.pow(Math.PI, 6) * d * m * n * Math.pow(aa + bb, 2));
+        final m = 2 * i + 1, n = 2 * j + 1, aa = m * m / (a * a), bb = n * n / (b * b);
+        final sign = (i + j) % 2 == 0 ? 1.0 : -1.0;
+        final coeff = 16 * p * sign / (Math.pow(Math.PI, 6) * d * m * n * Math.pow(aa + bb, 2));
         w += coeff;
         mx += d * Math.PI * Math.PI * (aa + nu * bb) * coeff;
         my += d * Math.PI * Math.PI * (nu * aa + bb) * coeff;
@@ -98,7 +98,7 @@ class ToolingLoads {
   } {
     for (v in [span, tributary, width, depth, e]) positive(v);
     if (!Math.isFinite(p) || p < 0) throw "Invalid beam pressure";
-    var q = p * tributary, i = width * Math.pow(depth, 3) / 12;
+    final q = p * tributary, i = width * Math.pow(depth, 3) / 12;
     return {
       deflectionMm: 5 * q * Math.pow(span, 4) / (384 * e * i) * 1000,
       stressPa: q * span * span * depth / (16 * i)
@@ -108,8 +108,8 @@ class ToolingLoads {
   public static function report(p:CastingMoldPlan,
       s:FabricationSpec,
       ?formerPanels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement>):LoadReport {
-    var extraWalls:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = formerPanels ?? [];
-    var walls = p.panels.members.concat(extraWalls);
+    final extraWalls:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = formerPanels ?? [];
+    final walls = p.panels.members.concat(extraWalls);
     positive(s.gravityMps2);
     positive(s.loadFactor);
     if (s.loadFactor < 1) throw "Load factor must be at least one";
@@ -117,24 +117,25 @@ class ToolingLoads {
       && (!Math.isFinite(s.compactionPressurePa) || s.compactionPressurePa < 0)) {
       throw "Invalid compaction pressure";
     }
-    var r:LoadReport = {estimates: [], validation: []};
-    var declared = p.options.compaction.method != "undeclared";
-    var compact = declared
+    final r:LoadReport = {estimates: [], validation: []};
+    final declared = p.options.compaction.method != "undeclared";
+    final compact = declared
       && (p.options.compaction.method == "none" || (s.compactionPressurePa != null && s.compactionEvidence.length > 0));
     r.validation.push(check("fabrication.loads.compaction",
       [p.document.input.id],
       compact ? Pass : Pending,
       "Additional peak pressure requires a declared compaction method and evidence; hydrostatic alone does not qualify vibration.",
       s.compactionEvidence));
-    var extra = s.compactionPressurePa ?? 0.0;
-    var demands = new Map<String, LoadEstimate>();
-    var cores = p.cores.copy();
+    final extra = s.compactionPressurePa ?? 0.0;
+    final demands = Map<String, LoadEstimate>();
+    final cores = p.cores.copy();
     cores.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var occupied:Array<materia.casting.CastingRegion> = [];
-    var coreVolumes = new Map<String, Float>(), coreForces = new Map<String, Float>();
-    var bounds = materia.tooling.casting.CastingMoldPlanner.shellBounds(p.document);
+    final occupied:Array<materia.casting.CastingRegion> = [];
+    final coreVolumes = Map<String, Float>();
+    final coreForces = Map<String, Float>();
+    final bounds = materia.tooling.casting.CastingMoldPlanner.shellBounds(p.document);
     var fluid:materia.casting.CastingRegion = materia.tooling.casting.MoldRegions.envelope(p.document);
-    var fillHeight = Math.min(bounds.z + bounds.height, p.document.setup.fillHeightMm) - bounds.z;
+    final fillHeight = Math.min(bounds.z + bounds.height, p.document.setup.fillHeightMm) - bounds.z;
     fluid = fillHeight <= 0 ? materia.casting.CastingRegion.Union([]) : materia.casting.CastingRegion.Intersection([
       fluid,
       materia.tooling.casting.MoldRegions.box({
@@ -147,14 +148,14 @@ class ToolingLoads {
       })
     ]);
     for (c in cores) {
-      var displaced = materia.casting.CastingRegion.Difference(materia.casting.CastingRegion.Intersection([
+      final displaced = materia.casting.CastingRegion.Difference(materia.casting.CastingRegion.Intersection([
         c.cavity,
         fluid
       ]),
         occupied.copy());
-      var volume = materia.tooling.casting.MoldRegions.volume(displaced, c.id);
-      var footprint = volume > 0 ? MoldCores.stockBounds(displaced, c.id) : null;
-      var projectedArea = footprint == null ? 0.0 : footprint.width * footprint.depth;
+      final volume = materia.tooling.casting.MoldRegions.volume(displaced, c.id);
+      final footprint = volume > 0 ? MoldCores.stockBounds(displaced, c.id) : null;
+      final projectedArea = footprint == null ? 0.0 : footprint.width * footprint.depth;
       // Keep the original occupancy terms, not recursively nested remainders.
       // Within the common fluid domain their union is exactly the same.
       occupied.push(c.cavity);
@@ -164,21 +165,22 @@ class ToolingLoads {
         * s.loadFactor);
     }
     for (m in walls.concat(p.supportPanels)) {
-      var b = CastingProfileGeometry.bounds(PanelContours.outside(m.panel));
-      var zmin = Math.POSITIVE_INFINITY, zmax = Math.NEGATIVE_INFINITY;
+      final b = CastingProfileGeometry.bounds(PanelContours.outside(m.panel));
+      var zmin = Math.POSITIVE_INFINITY;
+      var zmax = Math.NEGATIVE_INFINITY;
       for (x in [b.x, b.x + b.width]) {
         for (y in [b.y, b.y + b.height]) {
-          var q = F.transformPoint(m.pose, x, y, 0);
+          final q = F.transformPoint(m.pose, x, y, 0);
           zmin = Math.min(zmin, q.z);
           zmax = Math.max(zmax, q.z);
         }
       }
-      var head = Math.max(0, p.document.setup.fillHeightMm - Math.max(p.cavity.z, zmin)) * 0.001;
+      final head = Math.max(0, p.document.setup.fillHeightMm - Math.max(p.cavity.z, zmin)) * 0.001;
       var pressure = p.document.recipe.mixDensityKgM3 * s.gravityMps2 * head;
       // Bounding face area and maximum pressure are conservative; external supports have zero fluid contact.
-      var isWall = walls.contains(m);
+      final isWall = walls.contains(m);
       if (!isWall) pressure = 0;
-      var design = (pressure + (isWall ? extra : 0)) * s.loadFactor;
+      final design = (pressure + (isWall ? extra : 0)) * s.loadFactor;
       var demandKind:LoadEstimateKind = PanelPeakBound;
       var demandForceN = design * b.width * b.height * 1e-6;
       var demandPressurePa = design;
@@ -203,11 +205,11 @@ class ToolingLoads {
       }
       var deflectionMm:Null<Float> = null;
       var stressPa:Null<Float> = null;
-      var outline = PanelContours.outside(m.panel);
-      var plain = m.panel.operations.length == 1 && outline.length == 4
+      final outline = PanelContours.outside(m.panel);
+      final plain = m.panel.operations.length == 1 && outline.length == 4
         && !outline.any(e -> e.center != null) && !outline.any(e -> Math.abs(e.end.x - e.start.x) > 1e-7
         && Math.abs(e.end.y - e.start.y) > 1e-7);
-      var isFormer = extraWalls.contains(m);
+      final isFormer = extraWalls.contains(m);
       if (!plain || !isWall || isFormer) {
         if (s.plates.any(v -> v.panelId
           == m.panel.id)) {
@@ -221,7 +223,7 @@ class ToolingLoads {
           : "This panel has rebates/holes/tabs, a nonrectangular boundary or local support loads. No structural model for its actual geometry is implemented; rectangular plate capacity is not credited.",
           []));
       } else {
-        var supports = s.plates.filter(v -> v.panelId == m.panel.id);
+        final supports = s.plates.filter(v -> v.panelId == m.panel.id);
         if (supports.length == 0) {
           r.validation.push(check("fabrication.plate." + m.panel.id,
             [m.panel.id],
@@ -230,10 +232,10 @@ class ToolingLoads {
             []));
         } else {
           if (supports.length != 1) throw "Duplicate plate support";
-          var v = supports[0];
+          final v = supports[0];
           for (n in [v.spanXmm, v.spanYmm, v.youngPa, v.allowableStressPa, v.maximumDeflectionMm]) positive(n);
           if (v.spanXmm > b.width || v.spanYmm > b.height) throw "Plate span exceeds panel blank";
-          var a = plate(design,
+          final a = plate(design,
             v.spanXmm * 0.001,
             v.spanYmm * 0.001,
             m.panel.stock.measuredThickness * 0.001,
@@ -241,7 +243,7 @@ class ToolingLoads {
             v.poisson);
           deflectionMm = a.deflectionMm;
           stressPa = a.stressPa;
-          var over = a.stressPa > v.allowableStressPa || a.deflectionMm > v.maximumDeflectionMm;
+          final over = a.stressPa > v.allowableStressPa || a.deflectionMm > v.maximumDeflectionMm;
           r.validation.push(check("fabrication.plate." + m.panel.id,
             [m.panel.id],
             over ? Fail : compact && v.evidence.length > 0 ? Pass : Pending,
@@ -249,7 +251,7 @@ class ToolingLoads {
             v.evidence));
         }
       }
-      var demand:LoadEstimate = {
+      final demand:LoadEstimate = {
         id: m.panel.id,
         kind: demandKind,
         pressurePa: demandPressurePa,
@@ -262,8 +264,9 @@ class ToolingLoads {
       r.estimates.push(demand);
     }
     for (c in cores) {
-      var volume = value(coreVolumes, c.id), design = value(coreForces, c.id);
-      var load:LoadEstimate = {
+      final volume = value(coreVolumes, c.id);
+      final design = value(coreForces, c.id);
+      final load:LoadEstimate = {
         id: c.id,
         kind: CoreGrossUplift,
         pressurePa: 0,
@@ -274,11 +277,12 @@ class ToolingLoads {
       };
       demands.set(c.id, load);
       r.estimates.push(load);
-      var matches = s.coreRestraints.filter(v -> v.coreId == c.id);
+      final matches = s.coreRestraints.filter(v -> v.coreId == c.id);
       if (matches.length > 1) throw "Duplicate core restraint";
-      var status:ToolingCheckStatus = Pending, evidence:Array<String> = [];
+      var status:ToolingCheckStatus = Pending;
+      var evidence:Array<String> = [];
       if (matches.length == 1) {
-        var v = matches[0];
+        final v = matches[0];
         for (n in [v.allowableN, v.bearingAreaMm2, v.allowableBearingPa]) positive(n);
         if (v.bearingAreaMm2 > (c.support.kind
           == materia.tooling.casting.CoreSupport.CoreSupportKind.RegisteredFlange ? c.support.clampBearingAreaMm2
@@ -295,14 +299,14 @@ class ToolingLoads {
         "Gross displaced mix uplift, without EPS weight credit; attachment and dimensional bearing limits require evidence.",
         evidence));
     }
-    var rigid = [for (former in p.formers) former.volume].concat(MoldFixtures.allVolumes(p));
+    final rigid = [for (former in p.formers) former.volume].concat(MoldFixtures.allVolumes(p));
     rigid.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (member in rigid) {
-      var clipped:Array<materia.tooling.casting.CastingMoldPlan.MoldBox> = [];
+      final clipped:Array<materia.tooling.casting.CastingMoldPlan.MoldBox> = [];
       for (box in materia.tooling.casting.MoldVolumeBounds.pieces(member)) {
-        var wet = BoxAlgebra.intersection(box, p.envelope);
+        final wet = BoxAlgebra.intersection(box, p.envelope);
         if (wet != null) {
-          var height = Math.min(wet.height, p.document.setup.fillHeightMm - wet.z);
+          final height = Math.min(wet.height, p.document.setup.fillHeightMm - wet.z);
           if (height > 1e-7) {
             clipped.push({
               x: wet.x,
@@ -315,26 +319,28 @@ class ToolingLoads {
           }
         }
       }
-      var volume = BoxAlgebra.volume(clipped), zmin = p.document.setup.fillHeightMm;
+      final volume = BoxAlgebra.volume(clipped);
+      var zmin = p.document.setup.fillHeightMm;
       for (box in clipped) zmin = Math.min(zmin, box.z);
       function projection(axis:Int):Float {
-        var footprints:Array<materia.tooling.casting.CastingMoldPlan.MoldBox> = [for (box in clipped) {
+        final footprints:Array<materia.tooling.casting.CastingMoldPlan.MoldBox> = [for (box in clipped) {
           x: axis == 0 ? box.y : box.x, y: axis == 2 ? box.y : box.z,
           z: 0, width: axis == 0 ? box.depth : box.width, depth: axis == 2 ? box.depth : box.height, height: 1
         }];
         return BoxAlgebra.volume(BoxAlgebra.subtract(footprints, []));
       }
-      var pressure = (p.document.recipe.mixDensityKgM3 * s.gravityMps2 * Math.max(0,
+      final pressure = (p.document.recipe.mixDensityKgM3 * s.gravityMps2 * Math.max(0,
         p.document.setup.fillHeightMm - zmin) * 0.001 + extra) * s.loadFactor;
-      var uplift = (p.document.recipe.mixDensityKgM3
+      final uplift = (p.document.recipe.mixDensityKgM3
         * s.gravityMps2 * volume * 1e-9 + extra * projection(2) * 1e-6) * s.loadFactor;
-      var lateralX = pressure * projection(0) * 1e-6, lateralY = pressure * projection(1) * 1e-6;
+      final lateralX = pressure * projection(0) * 1e-6;
+      final lateralY = pressure * projection(1) * 1e-6;
       for (demand in [
         {id: member.id, kind: RigidGrossUpliftBound, force: uplift},
         {id: materia.tooling.ToolingIds.derive("", member.id, "-lateral-x"), kind: RigidLateralXBound, force: lateralX},
         {id: materia.tooling.ToolingIds.derive("", member.id, "-lateral-y"), kind: RigidLateralYBound, force: lateralY}
       ]) {
-        var load:LoadEstimate = {
+        final load:LoadEstimate = {
           id: demand.id,
           kind: demand.kind,
           pressurePa: pressure,
@@ -347,11 +353,12 @@ class ToolingLoads {
         r.estimates.push(load);
         demands.set(load.id, load);
       }
-      var restraints = s.rigidRestraints.filter(v -> v.memberId == member.id);
+      final restraints = s.rigidRestraints.filter(v -> v.memberId == member.id);
       if (restraints.length > 1) throw "Duplicate rigid tooling restraint";
-      var status:ToolingCheckStatus = volume == 0 ? Pass : Pending, evidence:Array<String> = [];
+      var status:ToolingCheckStatus = volume == 0 ? Pass : Pending;
+      var evidence:Array<String> = [];
       if (restraints.length == 1) {
-        var restraint = restraints[0];
+        final restraint = restraints[0];
         for (n in [restraint.upliftCapacityN, restraint.lateralXCapacityN, restraint.lateralYCapacityN]) positive(n);
         evidence = restraint.evidence;
         status = (uplift > restraint.upliftCapacityN || lateralX > restraint.lateralXCapacityN
@@ -375,7 +382,7 @@ class ToolingLoads {
     for (v in s.coreRestraints) {
       if (cores.count(c -> c.id == v.coreId) != 1) throw "Unknown restraint core";
     }
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (v in s.braces) {
       materia.tooling.ToolingIds.validate(v.id);
       if (ids.exists(v.id)) throw "Duplicate brace ID";
@@ -391,7 +398,7 @@ class ToolingLoads {
         }
         pressure = Math.max(pressure, demands.get(id).pressurePa);
       }
-      var value = beam(pressure,
+      final value = beam(pressure,
         v.spanMm * 0.001,
         v.tributaryWidthMm * 0.001,
         v.widthMm * 0.001,
@@ -435,7 +442,8 @@ class ToolingLoads {
           throw "Unknown structural fastener hardware";
         }
       }
-      var force = 0.0, seen = new Map<String, Bool>();
+      var force = 0.0;
+      final seen = Map<String, Bool>();
       for (id in v.loadIds) {
         if (!demands.exists(id) || seen.exists(id)) throw "Invalid fastener load reference";
         seen.set(id, true);

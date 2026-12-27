@@ -25,16 +25,16 @@ class RouterControlPlacement {
       entry = "rapid-x";
       sourceSha256 = null;
     } else {
-      var text = Files.readText(path).unwrap();
-      var raw = Json.parse(text).unwrap().asObject();
+      final text = Files.readText(path).unwrap();
+      final raw = Json.parse(text).unwrap().asObject();
       if (raw == null) throw "Router placement must be a JSON object";
-      var values = raw.array("originM");
+      final values = raw.array("originM");
       if (values == null) throw "Router placement needs originM";
       if (values.length != 3) throw "Router placement needs three origin coordinates";
       origin = [for (value in values) finite(value)];
       xSign = finite(raw.field("xSign"));
       ySign = finite(raw.field("ySign"));
-      var value = raw.string("entry");
+      final value = raw.string("entry");
       if (value == null || (value != "none" && value != "rapid-x")) throw "Router placement needs an explicit entry";
       entry = value;
       sourceSha256 = Sha256.digest(Bytes.ofString(text)).toHex();
@@ -50,19 +50,20 @@ class RouterControlPlacement {
 
   public function xOffset():Float return origin[0] + xSign * (entry == "rapid-x" ? 0.29 : -0.01);
   public function onFirstArc(position:Array<Float>):Bool {
-    var x = (position[0] - xOffset()) * xSign, y = (position[1] - origin[1]) * ySign;
+    final x = (position[0] - xOffset()) * xSign;
+    final y = (position[1] - origin[1]) * ySign;
     return x > 0.29 && x < 0.301 && y > 0.002 && y < 0.01;
   }
   public function describe():JsonValue return JsonValue.Object(JsonObject.of([
-    new JsonField("originM", JsonValue.List([for (value in origin) JsonValue.Number(value)])),
-    new JsonField("xSign", JsonValue.Number(xSign)),
-    new JsonField("ySign", JsonValue.Number(ySign)),
-    new JsonField("entry", JsonValue.Text(entry)),
-    new JsonField("sourceSha256", sourceSha256 == null ? JsonValue.Null : JsonValue.Text(sourceSha256))
+    JsonField("originM", JsonValue.List([for (value in origin) JsonValue.Number(value)])),
+    JsonField("xSign", JsonValue.Number(xSign)),
+    JsonField("ySign", JsonValue.Number(ySign)),
+    JsonField("entry", JsonValue.Text(entry)),
+    JsonField("sourceSha256", sourceSha256 == null ? JsonValue.Null : JsonValue.Text(sourceSha256))
   ]));
 
   static function finite(value:Null<JsonValue>):Float {
-    var number = value?.asNumber();
+    final number = value?.asNumber();
     if (number == null || !Math.isFinite(number)) throw "Router placement needs finite numbers";
     return number;
   }

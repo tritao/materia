@@ -9,22 +9,20 @@ import materia.assembly.AssemblyFrames;
 
 /** Hand-loaded single-size presenter, with a sliding escapement and a physical presence volume. */
 class ScrewPresenter extends MachineAssembly {
-  public final screw:SocketHeadCapScrew;
 
   /** Hand-loaded nests may omit the escapement; `fieldHead` keeps main's argument position. */
-  public function new(screw:SocketHeadCapScrew, fieldHead:Bool = false, withEscapement:Bool = true) {
+  public function new(public final screw:SocketHeadCapScrew, fieldHead:Bool = false, withEscapement:Bool = true) {
     super();
-    this.screw = screw;
-    addComponent("nest", new PresenterNest(screw, "SCREW-PRESENTER-NEST"));
+    addComponent("nest", PresenterNest(screw, "SCREW-PRESENTER-NEST"));
     if (withEscapement) {
-      addComponent("escapement", new PresenterGate("SCREW-PRESENTER-GATE"));
+      addComponent("escapement", PresenterGate("SCREW-PRESENTER-GATE"));
       addMateOnAxis("escapement-slide",
         "prismatic",
         "nest",
         "gate",
         "escapement",
         "mount",
-        new AssemblyVector(1, 0, 0),
+        AssemblyVector(1, 0, 0),
         0,
         {lower: 0, upper: 15, velocity: 50, effort: 10});
       exposePort("escapement", "escapement", "control");
@@ -36,33 +34,31 @@ class ScrewPresenter extends MachineAssembly {
     addPresence("part-present", "nest/sense", screw.spec.headHeight + 2);
     if (fieldHead) {
       addComponent("part-present",
-        new machinekit.control.DigitalSensor("presence"),
+        machinekit.control.DigitalSensor("presence"),
         AssemblyFrames.translation(35, 0, screw.length + 5));
       exposePort("presence", "part-present", "signal");
     }
   }
 }
 private class PresenterNest extends MachineComponent {
-  final screw:SocketHeadCapScrew;
   static inline final BORE_FLOOR:Float = 14;
   final height:Float;
 
-  public function new(screw:SocketHeadCapScrew, drawing:String) {
+  public function new(final screw:SocketHeadCapScrew, drawing:String) {
     super("CUSTOM-SCREW-PRESENTER-NEST-" + screw.designation,
       "Hand-loaded screw presenter nest",
       "aluminium 6061",
       true);
-    this.screw = screw;
     height = screw.length + 15;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("gate", Mount, AssemblyFrames.translation(20, 0, 10));
     addConnector("seat", Mount, AssemblyFrames.axial(0, 0, screw.length + 15));
     addConnector("sense", Mount, AssemblyFrames.translation(0, 0, screw.length + 15));
-    var radius = boreRadius();
+    final radius = boreRadius();
     // Conservative solid supports outside the circular bore. Axis-aligned
     // boxes also retain the opening on the deterministic OBB backend.
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes([
@@ -91,8 +87,8 @@ private class PresenterGate extends MachineComponent {
   public function new(drawing:String) {
     super("CUSTOM-SCREW-PRESENTER-GATE", "Presenter escapement", "steel", true);
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.translation(0, 0, 0));
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewdrivingInterfaces.control(), required: true});

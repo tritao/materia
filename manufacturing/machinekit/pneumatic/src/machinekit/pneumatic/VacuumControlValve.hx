@@ -21,15 +21,15 @@ class VacuumControlValve extends MachineComponent {
     addPort({name: "vacuumOut", kind: Vacuum, role: Supply, iface: PushIn(tubeOdMm), required: false});
     addBridge("vacuumIn", "vacuumOut");
     addPort({name: "control", kind: Signal, role: Consumer, iface: Plug("digital-valve", 2), required: true});
-    addFacet(new VacuumValveFacet("control"));
+    addFacet(VacuumValveFacet("control"));
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.pneumatic.vacuum-control-valve",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.pneumatic.vacuum-control-valve",
       [ComponentRecipeSupport.length("tubeOdMm", 4)],
-      v -> new VacuumControlValve(v.number("tubeOdMm")),
+      v -> VacuumControlValve(v.number("tubeOdMm")),
       true));
   }
 
@@ -37,7 +37,7 @@ class VacuumControlValve extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(VacuumControlValve)
     ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setNumber("tubeOdMm", switch port("vacuumIn").iface {
       case PushIn(d):
         d;

@@ -425,7 +425,7 @@ class ExampleCatalog {
         case _:
       }
     }
-    var folder = std.fs.Path.of(projectPath).parent()?.name() ?? "";
+    final folder = std.fs.Path.of(projectPath).parent()?.name() ?? "";
     return folder != "" ? folder : projectPath;
   }
 
@@ -462,11 +462,11 @@ class ExampleCatalog {
    */
   public static function begin(app:ReferenceEditorApp, entry:ExampleEntry):Null<ExampleLoadJob> {
     #if wasm
-    if (BrowserExamples.has(entry.id)) return new ExampleLoadJob(entry);
+    if (BrowserExamples.has(entry.id)) return ExampleLoadJob(entry);
     #end
     switch (entry.kind) {
       case Project(_):
-        return new ExampleLoadJob(entry);
+        return ExampleLoadJob(entry);
       default:
         open(app, entry);
         return null;
@@ -513,7 +513,7 @@ class ExampleCatalog {
         app.documentChanged();
         showModel(app);
       case Script(reference):
-        var scripted = app.session.openScript(reference);
+        final scripted = app.session.openScript(reference);
         app.simulation.setBackend(scripted.backend);
         app.simulation.setTimestep(scripted.timestep);
         app.documentChanged();
@@ -531,7 +531,7 @@ class ExampleCatalog {
   }
 
   static function showModel(app:ReferenceEditorApp):Void {
-    var viewport = app.perspectiveViewport;
+    final viewport = app.perspectiveViewport;
     if (viewport == null) return;
     app.workspace.activate("perspective");
     app.scene.select("scene");

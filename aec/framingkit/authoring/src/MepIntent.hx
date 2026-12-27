@@ -42,7 +42,7 @@ struct MepWaypoint {
   public final level:String = "";
 
   public static function at(x:Float, y:Float, z:Float, id:String = "", level:String = ""):MepWaypoint
-    return new MepWaypoint(x, y, z, id, level);
+    return MepWaypoint(x, y, z, id, level);
 }
 
 /** Authored MEP device or termination endpoint. */
@@ -60,24 +60,24 @@ struct MepEndpoint {
   public static function onWall(id:String, system:String, device:String, wallId:String, alongMm:Float,
       heightMm:Float, side:Int = 0, offsetMm:Float = 0.0, ?spaceId:String, label:String = "", circuit:String = "",
       diameterMm:Float = 20.0, joint:String = "", fixture:String = ""):MepEndpoint
-    return new MepEndpoint(id, system, device, OnWall(wallId, alongMm, heightMm, side, offsetMm, spaceId),
+    return MepEndpoint(id, system, device, OnWall(wallId, alongMm, heightMm, side, offsetMm, spaceId),
       label == "" ? id : label, circuit, diameterMm, joint, fixture);
 
   public static function inSpace(id:String, system:String, device:String, spaceId:String, xMm:Float, yMm:Float,
       zMm:Float, fromCeiling:Bool = false, label:String = "", circuit:String = "", diameterMm:Float = 20.0,
       joint:String = "", fixture:String = ""):MepEndpoint
-    return new MepEndpoint(id, system, device, InSpace(spaceId, xMm, yMm, zMm, fromCeiling),
+    return MepEndpoint(id, system, device, InSpace(spaceId, xMm, yMm, zMm, fromCeiling),
       label == "" ? id : label, circuit, diameterMm, joint, fixture);
 
   public static function atPoint(id:String, system:String, device:String, levelId:String, xMm:Float, yMm:Float,
       zMm:Float, label:String = "", circuit:String = "", diameterMm:Float = 20.0, joint:String = "",
       fixture:String = ""):MepEndpoint
-    return new MepEndpoint(id, system, device, AtPoint(levelId, xMm, yMm, zMm), label == "" ? id : label, circuit,
+    return MepEndpoint(id, system, device, AtPoint(levelId, xMm, yMm, zMm), label == "" ? id : label, circuit,
       diameterMm, joint, fixture);
 
   public static function existing(id:String, system:String, device:String, servicePointId:String, label:String = "",
       circuit:String = "", diameterMm:Float = 20.0, joint:String = "", fixture:String = ""):MepEndpoint
-    return new MepEndpoint(id, system, device, ExistingPoint(servicePointId), label == "" ? id : label, circuit,
+    return MepEndpoint(id, system, device, ExistingPoint(servicePointId), label == "" ? id : label, circuit,
       diameterMm, joint, fixture);
 }
 
@@ -154,7 +154,7 @@ struct MepPlanIntent {
     final nextPipes = pipes.filter(p -> !dropped.exists(p.fromId) && !dropped.exists(p.toId));
     final nextManual = manualRuns.filter(m -> (m.startEndpointId == "" || !dropped.exists(m.startEndpointId))
       && (m.endEndpointId == "" || !dropped.exists(m.endEndpointId)));
-    return new MepPlanIntent(nextEndpoints, nextCircuits, nextPipes, nextManual);
+    return MepPlanIntent(nextEndpoints, nextCircuits, nextPipes, nextManual);
   }
 
   /** Return a copy with all endpoints hosted by `spaceId` removed (including wall endpoints facing `spaceId`). */

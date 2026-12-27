@@ -27,7 +27,7 @@ class LengthUnit {
 
   /** Scale factor converting `unit` to millimetres; throws on unsupported units. */
   public static function millimetresPerUnit(unit:String):Float {
-    var mm = tryMillimetresPerUnit(unit);
+    final mm = tryMillimetresPerUnit(unit);
     if (mm == null) throw 'Unsupported length unit "$unit"';
     return mm;
   }

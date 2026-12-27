@@ -19,7 +19,7 @@ class DhGripperJaws {
         id,
         id,
         "slide",
-        new AssemblyVector(id == "jaw-left" ? -1.0 : 1.0, 0, 0),
+        AssemblyVector(id == "jaw-left" ? -1.0 : 1.0, 0, 0),
         TOTAL_STROKE_MM / 2,
         {lower: 0, upper: TOTAL_STROKE_MM / 2, velocity: null, effort: null});
     }
@@ -36,16 +36,18 @@ class DhGripperJaws {
       padLeft:Shape,
       padRight:Shape,
       gapOffset:Float = 0):Void {
-    var state = model.initialState("dh-pgc-articulated-reference");
+    final state = model.initialState("dh-pgc-articulated-reference");
     for (sample in 0...11) {
-      var opening = sample * 5.0 + gapOffset, travel = (opening - gapOffset) / 2;
+      final opening = sample * 5.0 + gapOffset;
+      final travel = (opening - gapOffset) / 2;
       state.setJoint(MASTER, travel);
-      var a = state.worldPose("jaw-left"), b = state.worldPose("jaw-right");
+      final a = state.worldPose("jaw-left");
+      final b = state.worldPose("jaw-right");
       near(a.x, -travel, "Left jaw displacement");
       near(b.x, travel, "Right jaw displacement");
       if (gapOffset > 0) {
         for (id in ["finger-left", "finger-right"]) {
-          var pose = state.worldPose(id);
+          final pose = state.worldPose(id);
           near(pose.x, id == "finger-left" ? a.x : b.x, "Finger/jaw attachment");
           near(pose.y, 0, "Finger Y drift");
           near(pose.z, 0, "Finger Z drift");
@@ -56,10 +58,10 @@ class DhGripperJaws {
         near(pose.z, 0, "Jaw Z drift");
         near(pose.qw, 1, "Jaw rotation");
       }
-      var l = left.translate(new Vector(-travel, 0, 0).native());
-      var r = right.translate(new Vector(travel, 0, 0).native());
-      var pl = padLeft.translate(new Vector(-travel, 0, 0).native());
-      var pr = padRight.translate(new Vector(travel, 0, 0).native());
+      final l = left.translate(Vector(-travel, 0, 0).native());
+      final r = right.translate(Vector(travel, 0, 0).native());
+      final pl = padLeft.translate(Vector(-travel, 0, 0).native());
+      final pr = padRight.translate(Vector(travel, 0, 0).native());
       {
         defer {
           l.close();
@@ -69,14 +71,14 @@ class DhGripperJaws {
         }
         near(pr.bounds().get_min().get_x() - pl.bounds().get_max().get_x(), opening, "Pad gap");
         near(pl.distance(pr), opening, "Exact pad distance");
-        var overlap = l.common(r);
-        var volume = overlap.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : overlap.volume();
+        final overlap = l.common(r);
+        final volume = overlap.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : overlap.volume();
         overlap.close();
         if (volume > 0.001) throw 'Jaw interference at $opening mm: $volume mm3';
       }
-      var fixed = state.worldPose("pgc-140-50");
+      final fixed = state.worldPose("pgc-140-50");
       near(fixed.x, 0, "Housing movement");
-      var cable = state.worldPose("electrical-cable");
+      final cable = state.worldPose("electrical-cable");
       near(cable.x, 0, "Cable movement");
     }
     for (invalid in [-0.01, 25.01]) {

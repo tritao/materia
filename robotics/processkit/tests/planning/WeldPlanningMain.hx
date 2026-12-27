@@ -10,15 +10,15 @@
     }
     WeldPlanningTests.run();
     WeldPassPathTests.run();
-    var cell = WeldPlanningTests.cell(null);
-    var planning = processkit.WeldingPlanRunner.planning(cell.clearance.arm ?? throw new Exception("Missing arm"), 2.0,
+    final cell = WeldPlanningTests.cell(null);
+    final planning = processkit.WeldingPlanRunner.planning(cell.clearance.arm ?? throw Exception("Missing arm"), 2.0,
       cell.clearance);
-    var planned = planning.planner.plan(WeldPlanningTests.seam(), cell.start);
+    final planned = planning.planner.plan(WeldPlanningTests.seam(), cell.start);
     if (planned.checked == 0
       || planned.plan.length() < 0.099) {
       throw "Shared execution planner did not verify the full weld";
     }
-    var end = planning.compiler.solver.forward(planned.endJoints);
+    final end = planning.compiler.solver.forward(planned.endJoints);
     if (Math.sqrt(Math.pow(end.x - planned.retreat.x, 2) + Math.pow(end.y - planned.retreat.y,
       2) + Math.pow(end.z - planned.retreat.z,
       2)) > 0.0005) {

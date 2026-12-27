@@ -11,24 +11,15 @@ import NativeKitSceneRender;
  * renders the view.
  */
 class ScenePresentation implements std.Disposable {
-  public final interaction:SceneInteraction;
-  public final view:SceneView;
-  final selectionMaterial:Material;
-  final hoverMaterial:Material;
   var disposed:Bool = false;
 
-  private function new(interaction:SceneInteraction,
-      view:SceneView, selectionMaterial:Material, hoverMaterial:Material) {
-    this.interaction = interaction;
-    this.view = view;
-    this.selectionMaterial = selectionMaterial;
-    this.hoverMaterial = hoverMaterial;
-  }
+  private function new(public final interaction:SceneInteraction,
+      public final view:SceneView, final selectionMaterial:Material, final hoverMaterial:Material) {}
 
   /** Creates a presentation with its own asynchronous interaction state. */
   public static function create(view:SceneView,
       selectionMaterial:Material,
-      hoverMaterial:Material):ScenePresentation return new ScenePresentation(SceneInteraction.create(),
+      hoverMaterial:Material):ScenePresentation return ScenePresentation(SceneInteraction.create(),
     view,
     selectionMaterial,
     hoverMaterial);

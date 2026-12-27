@@ -49,10 +49,10 @@ class MillFemReference {
   public static function capture(assembly:MachineAssembly,
       frame:BenchMillFrame,
       ?extraPose:{x:Float, y:Float, z:Float}):MillPhysicalReference {
-    var xy = frame.xyAxis;
-    var z = frame.zAxis;
+    final xy = frame.xyAxis;
+    final z = frame.zAxis;
     if (xy == null || z == null) throw "FEM reference capture requires XY and Z axis layouts";
-    var poses = [{x: 0.0, y: 0.0, z: 0.0}, {x: 0.0, y: 0.0, z: z.lower / 2}];
+    final poses = [{x: 0.0, y: 0.0, z: 0.0}, {x: 0.0, y: 0.0, z: z.lower / 2}];
     for (x in [-xy.xHalfTravel, xy.xHalfTravel]) {
       for (y in [-xy.yHalfTravel, xy.yHalfTravel]) {
         for (height in [
@@ -68,7 +68,7 @@ class MillFemReference {
       }
     }
     if (extraPose != null) {
-      var requested:{x:Float, y:Float, z:Float} = extraPose;
+      final requested:{x:Float, y:Float, z:Float} = extraPose;
       var duplicate = false;
       for (pose in poses) {
         if (Math.abs(pose.x - requested.x) < 1e-6
@@ -78,27 +78,27 @@ class MillFemReference {
       }
       if (!duplicate) poses.push(requested);
     }
-    var members = assembly.components();
+    final members = assembly.components();
     members.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var records:Array<MillReferencePose> = [];
+    final records:Array<MillReferencePose> = [];
     // Physical preview records must build without importing the optional FEM exporter.
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    var definition = model.definition("mill-physical-reference");
+    final definition = model.definition("mill-physical-reference");
     PosedParts.scope(cache -> {
       for (pose in poses) {
-        var state = new AssemblyState(definition), parts:Array<MillReferencePart> = [];
+        final state = AssemblyState(definition), parts:Array<MillReferencePart> = [];
         state.setJoint("xyStage/x", pose.x);
         state.setJoint("xyStage/y", pose.y);
         state.setJoint("zAxis/z", pose.z);
         state.forwardKinematics();
         for (member in members) {
-          var world = state.worldPose(member.id),
+          final world = state.worldPose(member.id),
             physical = member.component.massProperties(),
             c = physical.centreOfMass;
-          var shape = cache.posed(member.component, world);
+          final shape = cache.posed(member.component, world);
           defer shape.close();
-          var b = PosedParts.boxOf(shape);
+          final b = PosedParts.boxOf(shape);
           parts.push({
             id: member.id,
             volumeMm3: shape.volume(),
@@ -107,8 +107,8 @@ class MillFemReference {
             boundsMm: {minX: b.minX, minY: b.minY, minZ: b.minZ, maxX: b.maxX, maxY: b.maxY, maxZ: b.maxZ}
           });
         }
-        var table = state.worldConnector("xyStage/table", "top");
-        var offset = F.transformVector(state.worldPose("xyStage/table"), 0, 0, 50);
+        final table = state.worldConnector("xyStage/table", "top");
+        final offset = F.transformVector(state.worldPose("xyStage/table"), 0, 0, 50);
         records.push({
           jointsMm: pose,
           parts: parts,

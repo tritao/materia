@@ -4,14 +4,9 @@ import NativeKitSim;
 
 /** Owns one simulation joint handle. */
 class Joint implements std.Disposable {
-  final world:SimWorld;
-  final value:nksim_joint;
   var disposed:Bool = false;
 
-  @:allow(nativekit.sim.SimWorld) private function new(world:SimWorld, value:nksim_joint) {
-    this.world = world;
-    this.value = value;
-  }
+  @:allow(nativekit.sim.SimWorld) private function new(final world:SimWorld, final value:nksim_joint) {}
 
   public function nativeHandle():nksim_joint {
     ensureLive();
@@ -20,9 +15,9 @@ class Joint implements std.Disposable {
 
   public function state():JointState {
     ensureLive();
-    var state = new nksim_joint_state();
+    final state = new nksim_joint_state();
     state.set_struct_size(nksim_joint_state.byteSize());
-    var result = NativeKitSim.nksim_joint_get_state(world.nativeHandle(), value, state);
+    final result = NativeKitSim.nksim_joint_get_state(world.nativeHandle(), value, state);
     SimWorld.check(result.status, "joint.state");
     return JointState.fromNative(state);
   }
@@ -30,7 +25,7 @@ class Joint implements std.Disposable {
   /** Places a one-DOF joint at `position` (SI: rad or m) and `velocity` (SI: rad/s or m/s), moving downstream bodies. */
   public function setState(position:Float, velocity:Float = 0.0):Void {
     ensureLive();
-    var result = NativeKitSim.nksim_joint_set_state(world.nativeHandle(), value, position, velocity);
+    final result = NativeKitSim.nksim_joint_set_state(world.nativeHandle(), value, position, velocity);
     SimWorld.check(result, "joint.setState");
   }
 
@@ -55,7 +50,7 @@ class Joint implements std.Disposable {
   /** Configures passive spring-applied friction and physical contact delays, in SI units. */
   public function configureBrake(holdingEffort:Float, releaseDelay:Float, applicationDelay:Float):Void {
     ensureLive();
-    var result = NativeKitSim.nksim_joint_configure_brake(world.nativeHandle(),
+    final result = NativeKitSim.nksim_joint_configure_brake(world.nativeHandle(),
       value,
       holdingEffort,
       releaseDelay,
@@ -66,14 +61,14 @@ class Joint implements std.Disposable {
   /** Writes the digital release coil; physical contact changes after its configured delay. */
   public function setBrakeRelease(energized:Bool):Void {
     ensureLive();
-    var result = NativeKitSim.nksim_joint_set_brake_release(world.nativeHandle(), value, energized ? 1 : 0);
+    final result = NativeKitSim.nksim_joint_set_brake_release(world.nativeHandle(), value, energized ? 1 : 0);
     SimWorld.check(result, "joint.setBrakeRelease");
   }
 
   /** Reads the physical released contact, independently of the coil command. */
   public function brakeReleased():Bool {
     ensureLive();
-    var sampled = state();
+    final sampled = state();
     if (!sampled.brakeConfigured) throw "joint.brakeReleased: joint has no brake";
     return sampled.brakeReleased;
   }

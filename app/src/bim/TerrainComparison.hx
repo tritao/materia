@@ -15,7 +15,7 @@ class TerrainComparison {
 
   public static function draw(canvas:Canvas, frame:DrawingFrame, work:Earthworks, ?alongX:Bool, offset:Float = 0):Void {
     for (remove in [true, false]) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       var count = 0;
       final opacity = alongX == null ? 0.32 : 0.48;
       final ink = remove ? cut(opacity) : fill(opacity);

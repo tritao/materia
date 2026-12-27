@@ -22,10 +22,10 @@ internal struct Run {
       if (Math.abs(dot) > 0.999999) continue;
       if ((Math.abs(p.x - r.a.x) < 1e-6 && Math.abs(p.y - r.a.y) < 1e-6)
         || (Math.abs(p.x - r.b.x) < 1e-6 && Math.abs(p.y - r.b.y) < 1e-6)) {
-        return new Corner("", "", p.x + depth * (nx + r.nx) / (1 + dot), p.y + depth * (ny + r.ny) / (1 + dot));
+        return Corner("", "", p.x + depth * (nx + r.nx) / (1 + dot), p.y + depth * (ny + r.ny) / (1 + dot));
       }
     }
-    return new Corner("", "", p.x + depth * nx, p.y + depth * ny);
+    return Corner("", "", p.x + depth * nx, p.y + depth * ny);
   }
 }
 
@@ -39,21 +39,24 @@ private struct Gap {
 internal class RoomFaces {
   static function gap(gaps:Array<Gap>, o:Opening, at:Float, side:Int, top:Float, bottom:Null<Float>):Void {
     if (bottom != null) {
-      final low = Math.max(bottom, o.cutBase()), high = Math.min(top, o.sill + o.height);
-      if (high > low) gaps.push(new Gap(at, at + o.width, low, high));
+      final low = Math.max(bottom, o.cutBase());
+      final high = Math.min(top, o.sill + o.height);
+      if (high > low) gaps.push(Gap(at, at + o.width, low, high));
       return;
     }
     if (o.kind != "door" && o.sill - o.sillThickness >= top) return;
     final trim = o.trim;
     final extra = trim != null && (side == o.inside ? trim.interior : trim.exterior) != "none" ? trim.overhang(o) : 0.0;
-    gaps.push(new Gap(at - extra, at + o.width + extra, 0, top));
+    gaps.push(Gap(at - extra, at + o.width + extra, 0, top));
   }
 
   static function face(runs:Array<Run>, a:Corner, b:Corner, nx:Float, ny:Float, gaps:Array<Gap>, bottom:Float,
       top:Float):Void {
-    final x = b.x - a.x, y = b.y - a.y, length = Math.sqrt(x * x + y * y);
+    final x = b.x - a.x;
+    final y = b.y - a.y;
+    final length = Math.sqrt(x * x + y * y);
     if (length < 1e-6) return;
-    function point(u:Float):Corner return new Corner("", "", a.x + x * u / length, a.y + y * u / length);
+    function point(u:Float):Corner return Corner("", "", a.x + x * u / length, a.y + y * u / length);
     gaps.sort((u, v) -> std.Comparison.compare(u.start, v.start));
     // Split only this face at opening heads and sills. Union overlapping cuts in each band.
     final heights = [bottom, top];
@@ -65,24 +68,30 @@ internal class RoomFaces {
     }
     heights.sort((u, v) -> std.Comparison.compare(u, v));
     for (i in 1...heights.length) {
-      final low = heights[i - 1], high = heights[i];
+      final low = heights[i - 1];
+      final high = heights[i];
       var start = 0.0;
       for (g in gaps) {
         if (g.start >= length) break;
         if (g.bottom >= high || g.top <= low) continue;
-        if (g.start > start + 1e-6) runs.push(new Run(point(start), point(g.start), nx, ny, low, high));
+        if (g.start > start + 1e-6) runs.push(Run(point(start), point(g.start), nx, ny, low, high));
         start = Math.max(start, g.end);
       }
-      if (start < length - 1e-6) runs.push(new Run(point(start), b, nx, ny, low, high));
+      if (start < length - 1e-6) runs.push(Run(point(start), b, nx, ny, low, high));
     }
   }
 
   static function angled(level:Storey, room:PolygonRoom, top:Float, bottom:Null<Float>, runs:Array<Run>):Void {
-    final ring = room.inner, sign = PolygonRoom.area(ring) > 0 ? 1 : -1;
+    final ring = room.inner;
+    final sign = PolygonRoom.area(ring) > 0 ? 1 : -1;
     for (i in 0...ring.length) {
-      final a = ring[i], b = ring[(i + 1) % ring.length];
-      final dx = b.x - a.x, dy = b.y - a.y, length = Math.sqrt(dx * dx + dy * dy);
-      final ux = dx / length, uy = dy / length;
+      final a = ring[i];
+      final b = ring[(i + 1) % ring.length];
+      final dx = b.x - a.x;
+      final dy = b.y - a.y;
+      final length = Math.sqrt(dx * dx + dy * dy);
+      final ux = dx / length;
+      final uy = dy / length;
       final gaps:Array<Gap> = [];
       // A shared edge may be physically owned by the other polygon.
       for (peer in level.polygons) {
@@ -123,11 +132,11 @@ internal class RoomFaces {
               for (o in w.openings) gap(gaps, o, (v ? w.y : w.x) + o.along - lo, side, top, bottom);
             }
             if (v) {
-              face(runs, new Corner("", "", cross, lo), new Corner("", "", cross, hi), -side, 0, gaps, bottom ?? 0,
+              face(runs, Corner("", "", cross, lo), Corner("", "", cross, hi), -side, 0, gaps, bottom ?? 0,
                 top);
             }
             else {
-              face(runs, new Corner("", "", lo, cross), new Corner("", "", hi, cross), 0, side, gaps, bottom ?? 0,
+              face(runs, Corner("", "", lo, cross), Corner("", "", hi, cross), 0, side, gaps, bottom ?? 0,
                 top);
             }
           }

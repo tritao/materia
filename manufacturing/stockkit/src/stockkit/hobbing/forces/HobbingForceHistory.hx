@@ -36,7 +36,7 @@ class HobbingForceHistory {
   }
   function prepare():Void {
     if (prepared) return;
-    var events:Array<{time:Float, delta:Float}> = [];
+    final events:Array<{time:Float, delta:Float}> = [];
     for (s in samples) {
       events.push({time: s.pass.start, delta: s.radialForce});
       events.push({time: s.pass.end, delta: -s.radialForce});
@@ -44,9 +44,10 @@ class HobbingForceHistory {
     events.sort((a, b) -> std.Comparison.compare(a.time, b.time));
     times = [];
     radial = [];
-    var i = 0, force = 0.0;
+    var i = 0;
+    var force = 0.0;
     while (i < events.length) {
-      var t = events[i].time;
+      final t = events[i].time;
       while (i < events.length && events[i].time == t) {
         force += events[i].delta;
         i++;
@@ -61,9 +62,10 @@ class HobbingForceHistory {
     prepare();
     if (!Math.isFinite(time)) throw "non-finite force lookup time";
     if (times.length == 0 || time >= times[times.length - 1]) return 0;
-    var lo = 0, hi = times.length;
+    var lo = 0;
+    var hi = times.length;
     while (lo < hi) {
-      var mid = (lo + hi) >> 1;
+      final mid = (lo + hi) >> 1;
       if (times[mid] <= time) lo = mid + 1;
       else hi = mid;
     }
@@ -72,12 +74,17 @@ class HobbingForceHistory {
   public function statistics(start:Float, end:Float):HobbingForceStatistics {
     if (!Math.isFinite(start) || !Math.isFinite(end) || start >= end) throw "invalid force history interval";
     prepare();
-    var integral = 0.0, square = 0.0, activeTime = 0.0, min = Math.POSITIVE_INFINITY, max = 0.0;
-    var t = start, f = radialAt(start);
+    var integral = 0.0;
+    var square = 0.0;
+    var activeTime = 0.0;
+    var min = Math.POSITIVE_INFINITY;
+    var max = 0.0;
+    var t = start;
+    var f = radialAt(start);
     for (i in 0...times.length) {
       if (times[i] <= start) continue;
       if (times[i] >= end) break;
-      var dt = times[i] - t;
+      final dt = times[i] - t;
       integral += f * dt;
       square += f * f * dt;
       if (f > 1e-9) activeTime += dt;
@@ -86,23 +93,23 @@ class HobbingForceHistory {
       t = times[i];
       f = radial[i];
     }
-    var dt = end - t;
+    final dt = end - t;
     integral += f * dt;
     square += f * f * dt;
     if (f > 1e-9) activeTime += dt;
     min = Math.min(min, f);
     max = Math.max(max, f);
-    var mean = integral / (end - start),
-      stepSquare = 0.0,
-      maxStep = 0.0,
-      passMin = Math.POSITIVE_INFINITY,
-      passMax = 0.0,
-      previous = 0.0,
-      count = 0;
+    final mean = integral / (end - start);
+    var stepSquare = 0.0;
+    var maxStep = 0.0;
+    var passMin = Math.POSITIVE_INFINITY;
+    var passMax = 0.0;
+    var previous = 0.0;
+    var count = 0;
     for (s in samples) {
       if (s.pass.start >= start && s.pass.start < end) {
         if (count > 0) {
-          var delta = s.radialForce - previous;
+          final delta = s.radialForce - previous;
           maxStep = Math.max(maxStep, Math.abs(delta));
           stepSquare += delta * delta;
         }
@@ -132,12 +139,12 @@ class HobbingForceHistory {
     };
   }
   public function writeCsv(path:String):Void {
-    var out = new StringBuilder();
+    final out = StringBuilder();
     out.append("start_s,end_s,gash,pass,radial_N,tangential_N,removed_mm3\n");
     for (s in samples)
       out.append('${s.pass.start},${s.pass.end},${s.pass.gash},${s.pass.pass},${s.radialForce},${s.tangentialForce},${s.removedVolume}\n');
     if (std.fs.Files.writeText(path, out.toString()) is Err(error)) {
-      throw new Exception('Could not write force history $path: ${error.describe()}');
+      throw Exception('Could not write force history $path: ${error.describe()}');
     }
   }
 }

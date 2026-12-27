@@ -41,12 +41,11 @@ class Simulation implements std.Disposable {
   final robots:Array<RobotRuntime> = [];
   final robotBlueprints:Array<RobotRuntimeBlueprint> = [];
   final stepObservers:Array<StepObserverEntry> = [];
-  final switchObservers:Map<Int, SimulatedSwitchSensorAdapter> = new Map();
-  final powerUpOffsets:Map<Int, Array<Float>> = new Map();
-  final powerUpSideDrives:Map<Int, Array<Int>> = new Map();
+  final switchObservers:Map<Int, SimulatedSwitchSensorAdapter> = Map();
+  final powerUpOffsets:Map<Int, Array<Float>> = Map();
+  final powerUpSideDrives:Map<Int, Array<Int>> = Map();
   var nextStepObserverId = 1;
   public final fixedTimestepSeconds:Float;
-  final session:SimSession;
   var sessionObserverId:Int = 0;
   var sessionResetObserverId:Int = 0;
   final fixedTimestepNs:Int64;
@@ -55,11 +54,10 @@ class Simulation implements std.Disposable {
   var space:Null<SimulationSpace> = null;
 
   /** Attaches robots to a stopped session the caller owns, steps, and outlives. */
-  public function new(session:SimSession) {
-    this.session = session;
+  public function new(final session:SimSession) {
     fixedTimestepSeconds = session.fixedTimestep();
     fixedTimestepNs = Math.max(1.0, (fixedTimestepSeconds * 1e9).round()).toInt64();
-    var attached = RobotKitSimKit.rk_simulation_create_in_session(session.nativeHandle());
+    final attached = RobotKitSimKit.rk_simulation_create_in_session(session.nativeHandle());
     check(attached.status, "simulation.createInSession");
     owner = attached.out_simulation;
     sessionObserverId = session.addStepObserver(afterStep);
@@ -70,20 +68,20 @@ class Simulation implements std.Disposable {
 
   /** Attaches robots and lets their drives configure the owned physics world. */
   public static function inSpace(space:SimulationSpace):Simulation {
-    var result = new Simulation(space.session);
+    final result = Simulation(space.session);
     result.space = space;
     return result;
   }
 
-  public static function inSession(session:SimSession):Simulation return new Simulation(session);
+  public static function inSession(session:SimSession):Simulation return Simulation(session);
 
   /** Robot poses from a frame captured from the session. */
   public function presentFrame(frame:SimFrame):SimulationPresentationSnapshot {
     ensureLive();
-    var result = RobotKitSimKit.rk_simulation_present_frame(owner.borrow(), frame.nativeHandle());
+    final result = RobotKitSimKit.rk_simulation_present_frame(owner.borrow(), frame.nativeHandle());
     check(result.status, "simulation.presentFrame");
     try {
-      return new SimulationPresentationSnapshot(result.out_presentation);
+      return SimulationPresentationSnapshot(result.out_presentation);
     } catch (error:Exception) {
       result.out_presentation.close();
       throw error;
@@ -159,7 +157,7 @@ class Simulation implements std.Disposable {
     ensureLive();
     if (blueprint == null) throw "Simulation requires a robot blueprint";
     if (virtualDevice == null && blueprint.switches.length > 0) SimulatedSwitchSensorAdapter.bindingIndices(blueprint);
-    var currentSpace = space;
+    final currentSpace = space;
     if (currentSpace != null) {
       currentSpace.requireDrives(blueprint);
       if (virtualDevice
@@ -168,21 +166,21 @@ class Simulation implements std.Disposable {
       }
       currentSpace.requireStops(blueprint);
       for (shape in blueprint.linkCollisionShapes) {
-        var surface = shape.shape.surface;
+        final surface = shape.shape.surface;
         if (surface != null) currentSpace.requireContact(surface);
       }
       for (pair in blueprint.contactPairs) currentSpace.requireContact(pair.surface);
     }
-    var interpolatePosition = currentSpace != null && currentSpace.backend == SimulationSpace.MUJOCO
+    final interpolatePosition = currentSpace != null && currentSpace.backend == SimulationSpace.MUJOCO
       && virtualDevice == null;
     SimulationRobotDescBuilder.validateCouplingLaws(blueprint);
     // A robot and its coupling laws compile once, together with whatever else the caller has in an open batch.
-    var batched = !session.isUpdatingTopology() && SimulationRobotDescBuilder.hasCouplingLaws(blueprint);
+    final batched = !session.isUpdatingTopology() && SimulationRobotDescBuilder.hasCouplingLaws(blueprint);
     if (batched) session.beginTopologyUpdate();
-    var result = try {
+    final result = try {
       SimulationRobotDescBuilder.acquireScratch();
-      var added = try {
-        var built = SimulationRobotDescBuilder.build(blueprint,
+      final added = try {
+        final built = SimulationRobotDescBuilder.build(blueprint,
           initialPose,
           virtualDevice,
           linkCollisionBoxes,
@@ -217,22 +215,22 @@ class Simulation implements std.Disposable {
     }
     if (batched) session.endTopologyUpdate();
     var runtime:Null<RobotRuntime> = null;
-    var capture = () -> {
-      var bound = runtime;
+    final capture = () -> {
+      final bound = runtime;
       return bound == null ? [] : robotContacts(bound);
     };
-    var endpoint = virtualDevice == null ? SimulationEndpoints.simulation(result.out_runtime,
+    final endpoint = virtualDevice == null ? SimulationEndpoints.simulation(result.out_runtime,
       capture) : SimulationEndpoints.virtualDevice(result.out_runtime,
       capture);
-    var createdRuntime = RobotRuntime.create(blueprint, endpoint);
+    final createdRuntime = RobotRuntime.create(blueprint, endpoint);
     runtime = createdRuntime;
     robots.push(createdRuntime);
     robotBlueprints.push(blueprint);
     // Native simulation samples actual physics coordinates, including applied slip.
     // Virtual-device inputs are supplied by the device protocol rather than host synthesis.
     if (virtualDevice == null && blueprint.switches.length > 0) {
-      var observedRuntime:RobotRuntime = createdRuntime;
-      var switches = new SimulatedSwitchSensorAdapter(blueprint,
+      final observedRuntime:RobotRuntime = createdRuntime;
+      final switches = SimulatedSwitchSensorAdapter(blueprint,
         observedRuntime,
         positions -> observedRuntime.copyPhysicalPositionsInto(positions));
       addStepObserver(switches);
@@ -263,8 +261,8 @@ class Simulation implements std.Disposable {
   public function addStepObserver(observer:SimulationStepObserver):Int {
     ensureLive();
     if (observer == null) throw "Simulation step observer is required";
-    var id = nextStepObserverId++;
-    stepObservers.push(new StepObserverEntry(id:, observer:));
+    final id = nextStepObserverId++;
+    stepObservers.push(StepObserverEntry(id:, observer:));
     return id;
   }
 
@@ -291,7 +289,7 @@ class Simulation implements std.Disposable {
   /** A virtual link is ready only after its device observation and clock qualification. */
   public function virtualDeviceReady(robotIndex:Int):Bool {
     ensureLive();
-    var call = RobotKitSimKit.rk_simulation_virtual_device_ready(owner.borrow(), robotIndex);
+    final call = RobotKitSimKit.rk_simulation_virtual_device_ready(owner.borrow(), robotIndex);
     check(call.status, "simulation.virtualDeviceReady");
     return call.out_ready != 0;
   }
@@ -312,7 +310,7 @@ class Simulation implements std.Disposable {
   /** Latest device sample; sequence zero means no observation has arrived yet. */
   public function virtualDeviceSensor(robotIndex:Int, slot:Int):rk_simulation_device_sensor {
     ensureLive();
-    var value = new rk_simulation_device_sensor();
+    final value = new rk_simulation_device_sensor();
     check(RobotKitSimKit.rk_simulation_get_virtual_device_sensor(owner.borrow(), robotIndex, slot, value).status,
       "simulation.virtualDeviceSensor");
     return value;
@@ -321,7 +319,7 @@ class Simulation implements std.Disposable {
   /** Actual physics joint sample, with its own completed-snapshot clock. */
   public function jointSample(robotIndex:Int, joint:Int):rk_simulation_joint_sample {
     ensureLive();
-    var value = new rk_simulation_joint_sample();
+    final value = new rk_simulation_joint_sample();
     check(RobotKitSimKit.rk_simulation_get_joint_sample(owner.borrow(), robotIndex, joint, value).status,
       "simulation.jointSample");
     return value;
@@ -330,7 +328,7 @@ class Simulation implements std.Disposable {
   /** GPIO/analog output already executed by the virtual board. */
   public function virtualDeviceChannel(robotIndex:Int, channel:Int):Float {
     ensureLive();
-    var call = RobotKitSimKit.rk_simulation_get_virtual_device_channel(owner.borrow(), robotIndex, channel);
+    final call = RobotKitSimKit.rk_simulation_get_virtual_device_channel(owner.borrow(), robotIndex, channel);
     check(call.status, "simulation.virtualDeviceChannel");
     return call.out_value;
   }
@@ -348,14 +346,14 @@ class Simulation implements std.Disposable {
     ensureLive();
     check(RobotKitSimKit.rk_simulation_reset_robot(owner.borrow(), robotIndex), "simulation.resetRobot");
     SimulationEndpoints.beginEpoch(robots[robotIndex].endpoint);
-    var offsets = powerUpOffsets.get(robotIndex);
+    final offsets = powerUpOffsets.get(robotIndex);
     if (offsets != null) {
-      var drives = powerUpSideDrives.get(robotIndex);
+      final drives = powerUpSideDrives.get(robotIndex);
       if (drives == null) setPowerUpOffsets(robotIndex, offsets);
       else setPowerUpSides(robotIndex, offsets, drives);
     }
     robots[robotIndex].afterNativeReset();
-    var switches = switchObservers.get(robotIndex);
+    final switches = switchObservers.get(robotIndex);
     switches?.reset();
   }
 
@@ -417,7 +415,7 @@ class Simulation implements std.Disposable {
   public function homingSides(robotIndex:Int):HomingSideControl {
     ensureLive();
     if (robotIndex < 0 || robotIndex >= robots.length) throw "Unknown homing robot index";
-    return new SimulatedHomingSides(this, robotIndex, robots[robotIndex], robotBlueprints[robotIndex]);
+    return SimulatedHomingSides(this, robotIndex, robots[robotIndex], robotBlueprints[robotIndex]);
   }
 
   public function teleportRobot(robotIndex:Int, position:Array<Float>, ?rotation:Array<Float>):Void {
@@ -524,7 +522,7 @@ class Simulation implements std.Disposable {
 
   public function linkBody(robotIndex:Int, linkIndex:Int):nksim_body {
     ensureLive();
-    var result = RobotKitSimKit.rk_simulation_get_link_body(owner.borrow(), robotIndex, linkIndex);
+    final result = RobotKitSimKit.rk_simulation_get_link_body(owner.borrow(), robotIndex, linkIndex);
     check(result.status, "simulation.linkBody");
     return result.out_body;
   }
@@ -550,7 +548,7 @@ class Simulation implements std.Disposable {
       || follower.motion != MotionType.Dynamic) {
       throw "Fixed object follower needs a dynamic session object";
     }
-    var result = RobotKitSimKit.rk_simulation_create_object_fixed_follower(owner.borrow(), robotIndex,
+    final result = RobotKitSimKit.rk_simulation_create_object_fixed_follower(owner.borrow(), robotIndex,
       parentLinkIndex, session.objectBody(follower));
     check(result.status, "simulation.createObjectFixedFollower");
     return result.out_joint;
@@ -574,7 +572,7 @@ class Simulation implements std.Disposable {
   public function createRobotFixedFollower(parentRobotIndex:Int, parentLinkIndex:Int, childRobotIndex:Int,
       childRootLinkIndex:Int):nksim_joint {
     ensureLive();
-    var result = RobotKitSimKit.rk_simulation_create_robot_fixed_follower(owner.borrow(), parentRobotIndex,
+    final result = RobotKitSimKit.rk_simulation_create_robot_fixed_follower(owner.borrow(), parentRobotIndex,
       parentLinkIndex, childRobotIndex, childRootLinkIndex);
     check(result.status, "simulation.createRobotFixedFollower");
     return result.out_joint;
@@ -584,7 +582,7 @@ class Simulation implements std.Disposable {
       childRootLinkIndex:Int):nksim_joint {
     ensureLive();
     if (parent == null) throw "Robot body follower needs a session object as its parent";
-    var result = RobotKitSimKit.rk_simulation_create_robot_body_fixed_follower(owner.borrow(),
+    final result = RobotKitSimKit.rk_simulation_create_robot_body_fixed_follower(owner.borrow(),
       session.objectBody(parent), childRobotIndex, childRootLinkIndex);
     check(result.status, "simulation.createRobotBodyFixedFollower");
     return result.out_joint;
@@ -607,7 +605,7 @@ class Simulation implements std.Disposable {
 
   public function objectPose(object:nativekit.sim.SimObject):Transform3 {
     ensureLive();
-    var frame = session.capture();
+    final frame = session.capture();
     defer frame.dispose();
     return frame.objectPose(object);
   }
@@ -650,17 +648,17 @@ class Simulation implements std.Disposable {
   public function excludeContactPair(robotIndex:Int, linkIndex:Int, object:nativekit.sim.SimObject):Void {
     ensureLive();
     if (object == null) throw "A contact exclusion needs a free object";
-    var result = RobotKitSimKit.rk_simulation_get_link_body(owner.borrow(), robotIndex, linkIndex);
+    final result = RobotKitSimKit.rk_simulation_get_link_body(owner.borrow(), robotIndex, linkIndex);
     check(result.status, "simulation.getLinkBodyForContactExclusion");
     session.excludeObjectContactPair(result.out_body, object);
   }
 
   public function capturePresentation():SimulationPresentationSnapshot {
     ensureLive();
-    var result = RobotKitSimKit.rk_simulation_capture_presentation(owner.borrow());
+    final result = RobotKitSimKit.rk_simulation_capture_presentation(owner.borrow());
     check(result.status, "simulation.capturePresentation");
     try {
-      return new SimulationPresentationSnapshot(result.out_presentation);
+      return SimulationPresentationSnapshot(result.out_presentation);
     } catch (error:Exception) {
       result.out_presentation.close();
       throw error;
@@ -692,16 +690,16 @@ class Simulation implements std.Disposable {
 
   public function rejection():Int {
     ensureLive();
-    var value = RobotKitSimKit.rk_simulation_get_rejection(owner.borrow());
+    final value = RobotKitSimKit.rk_simulation_get_rejection(owner.borrow());
     check(value.status, "simulation.rejection");
     return value.out_result;
   }
 
   function readClock():rk_simulation_clock {
     ensureLive();
-    var value = new rk_simulation_clock();
+    final value = new rk_simulation_clock();
     value.set_struct_size(rk_simulation_clock.byteSize());
-    var result = RobotKitSimKit.rk_simulation_get_clock(owner.borrow(), value);
+    final result = RobotKitSimKit.rk_simulation_get_clock(owner.borrow(), value);
     check(result.status, "simulation.getClock");
     return value;
   }

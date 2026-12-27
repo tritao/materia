@@ -16,7 +16,7 @@ private class ComponentRegistryState {
 /** Component recipes by stable id; loading a saved assembly rebuilds its members through one. */
 class ComponentRegistry {
   // Any number of threads may register into a registry and read it: each call is atomic, and a list it returns is a snapshot.
-  final state = new Guarded(new ComponentRegistryState());
+  final state = Guarded(ComponentRegistryState());
 
   public function new() {}
 
@@ -48,7 +48,7 @@ class ComponentRegistry {
 
   public function byId(id:String):ComponentType {
     return state.with(s -> {
-      var type = s.byKey.get(id);
+      final type = s.byKey.get(id);
       if (type == null) throw 'Unknown machine component type "$id"';
       type;
     });

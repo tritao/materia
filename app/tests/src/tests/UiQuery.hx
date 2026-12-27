@@ -12,7 +12,7 @@ class UiQuery {
 
   /** Like `find`, but a missing node fails with the labels the tree does have. */
   public static function require(root:RenderNode, label:String, ?role:AccessibilityRole):RenderNode {
-    var found = find(root, label, role);
+    final found = find(root, label, role);
     if (found == null) throw 'No control labelled "$label" among: ' + labels(root);
     return found;
   }
@@ -21,7 +21,7 @@ class UiQuery {
   public static function first(root:RenderNode, match:(RenderNode) -> Bool):Null<RenderNode> {
     if (match(root)) return root;
     for (child in root.children) {
-      var found = first(child, match);
+      final found = first(child, match);
       if (found != null) return found;
     }
     return null;
@@ -29,13 +29,13 @@ class UiQuery {
 
   /** Every node, in tree order, that `match` accepts. */
   public static function all(root:RenderNode, match:(RenderNode) -> Bool):Array<RenderNode> {
-    var result:Array<RenderNode> = [];
+    final result:Array<RenderNode> = [];
     root.walk(node -> if (match(node)) result.push(node));
     return result;
   }
 
   public static function labelled(node:RenderNode, label:String, ?role:AccessibilityRole):Bool {
-    var semantics = node.semantics;
+    final semantics = node.semantics;
     return semantics != null && semantics.label == label && (role == null || semantics.role == role);
   }
 
@@ -43,7 +43,7 @@ class UiQuery {
   public static function ancestor(node:RenderNode, role:AccessibilityRole):Null<RenderNode> {
     var current:Null<RenderNode> = node;
     while (current != null) {
-      var semantics = current.semantics;
+      final semantics = current.semantics;
       if (semantics != null && semantics.role == role) return current;
       current = current.parent;
     }
@@ -56,7 +56,7 @@ class UiQuery {
    */
   public static function near(anchor:RenderNode, role:AccessibilityRole, ?label:String):Null<RenderNode>
     return nearest(anchor, node -> {
-      var semantics = node.semantics;
+      final semantics = node.semantics;
       return semantics != null && semantics.role == role && (label == null || semantics.label == label);
     });
 
@@ -64,7 +64,7 @@ class UiQuery {
   public static function nearest(anchor:RenderNode, match:(RenderNode) -> Bool):Null<RenderNode> {
     var scope:Null<RenderNode> = anchor;
     while (scope != null) {
-      var found = first(scope, node -> node != anchor && match(node));
+      final found = first(scope, node -> node != anchor && match(node));
       if (found != null) return found;
       scope = scope.parent;
     }
@@ -74,33 +74,34 @@ class UiQuery {
   /** Whether `node` is laid out with some of it on screen. */
   public static function visible(node:Null<RenderNode>):Bool {
     if (node == null) return false;
-    var resolved = node.resolved;
+    final resolved = node.resolved;
     if (resolved == null) return false;
-    var bounds = resolved.clippedViewportBounds();
+    final bounds = resolved.clippedViewportBounds();
     return bounds.width > 0 && bounds.height > 0;
   }
 
   /** Presses and releases the primary button at the middle of the visible part of `node`. */
   public static function click(ui:UiContext, node:RenderNode):Void {
-    var resolved = node.resolved;
+    final resolved = node.resolved;
     if (resolved == null || !visible(node)) throw "Not visible: " + describe(node);
-    var bounds = resolved.clippedViewportBounds();
-    var x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+    final bounds = resolved.clippedViewportBounds();
+    final x = bounds.x + bounds.width / 2;
+    final y = bounds.y + bounds.height / 2;
     ui.pointerDown(x, y, 0);
     ui.pointerUp(x, y, 0);
   }
 
   /** The node's role and label, for failure messages. */
   public static function describe(node:RenderNode):String {
-    var semantics = node.semantics;
+    final semantics = node.semantics;
     return semantics == null ? "unlabelled node " + node.nodeId : semantics.role + " \"" + semantics.label + "\"";
   }
 
   /** The labels in the tree, for failure messages. */
   public static function labels(root:RenderNode):String {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     root.walk(node -> {
-      var semantics = node.semantics;
+      final semantics = node.semantics;
       if (semantics != null && semantics.label != null && semantics.label != "") result.push(semantics.label);
     });
     return result.join(" | ");
@@ -112,11 +113,9 @@ class UiQuery {
  * painters, and its paint revision, which a value its painters read moves.
  */
 class PaintMark {
-  public final node:RenderNode;
   public final revision:Int;
 
-  public function new(node:RenderNode) {
-    this.node = node;
+  public function new(public final node:RenderNode) {
     revision = node.paintRevision;
   }
 

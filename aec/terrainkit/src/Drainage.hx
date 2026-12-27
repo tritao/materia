@@ -41,13 +41,16 @@ class Drainage {
   public function route(sample:Earthworks.GradeSample, blocked:(Vertex, Vertex) -> Bool):Array<FlowNode> {
     final start = sample.point;
     var best:Array<FlowNode> = [];
-    var priority = -1, distance = Math.POSITIVE_INFINITY;
+    var priority = -1;
+    var distance = Math.POSITIVE_INFINITY;
     for (p in sample.corners) {
       if (p.z > start.z + 0.0001) continue;
       final index = indices.get(key(p) + "," + Math.fround(p.z * 10000));
       if (index == null) continue;
       final path:Array<FlowNode> = [];
-      var i:Int = index, last = start, channel = false;
+      var i:Int = index;
+      var last = start;
+      var channel = false;
       while (i >= 0) {
         final node = nodes[i];
         if (blocked(last, node.point)) break;
@@ -58,7 +61,9 @@ class Drainage {
       }
       if (i >= 0 || path.length == 0) continue;
       final end = path[path.length - 1];
-      final dx = start.x - p.x, dy = start.y - p.y, d = dx * dx + dy * dy;
+      final dx = start.x - p.x;
+      final dy = start.y - p.y;
+      final d = dx * dx + dy * dy;
       final rank = !end.outlet ? 0 : channel || end.assigned ? 2 : 1;
       if (d < 1e-8) return path;
       if (rank > priority || (rank == priority && d < distance)) {
@@ -75,7 +80,7 @@ class Drainage {
     final edges:Map<Int, Segment> = [];
     function edge(i:Int, j:Int):Void {
       final key = i < j ? i * site.vertices.length + j : j * site.vertices.length + i;
-      if (!edges.remove(key)) edges.set(key, new Segment(site.vertices[i], site.vertices[j]));
+      if (!edges.remove(key)) edges.set(key, Segment(site.vertices[i], site.vertices[j]));
     }
     for (f in site.faces) {
       edge(f.a, f.b);
@@ -86,7 +91,8 @@ class Drainage {
   }
 
   static function onEdge(p:Vertex, e:Segment):Bool {
-    final x = e.b.x - e.a.x, y = e.b.y - e.a.y;
+    final x = e.b.x - e.a.x;
+    final y = e.b.y - e.a.y;
     final t = Math.max(0, Math.min(1, ((p.x - e.a.x) * x + (p.y - e.a.y) * y) / (x * x + y * y)));
     return Math.abs(e.a.x + t * x - p.x) < 0.0001 && Math.abs(e.a.y + t * y - p.y) < 0.0001;
   }
@@ -95,14 +101,20 @@ class Drainage {
       Grading splits survey edges, even far from the platform whose outline cuts them, so a run
       can pass nodes that are not surveyed. */
   public function follow(from:Int, to:Int):Array<Int> {
-    final a = nodes[from].point, b = nodes[to].point;
-    final x = b.x - a.x, y = b.y - a.y, length = Math.sqrt(x * x + y * y);
+    final a = nodes[from].point;
+    final b = nodes[to].point;
+    final x = b.x - a.x;
+    final y = b.y - a.y;
+    final length = Math.sqrt(x * x + y * y);
     final run:Array<Int> = [];
-    var at = from, along = 0.0;
+    var at = from;
+    var along = 0.0;
     while (!nodes[at].neighbors.contains(to)) {
-      var next = -1, nearest = length;
+      var next = -1;
+      var nearest = length;
       for (i in nodes[at].neighbors) {
-        final p = nodes[i].point, u = ((p.x - a.x) * x + (p.y - a.y) * y) / length;
+        final p = nodes[i].point;
+        final u = ((p.x - a.x) * x + (p.y - a.y) * y) / length;
         if (nodes[i].surveyId != "" || u <= along || u >= nearest
           || Math.abs((p.x - a.x) * y - (p.y - a.y) * x) > length * 0.0001) {
           continue;
@@ -123,8 +135,11 @@ class Drainage {
   static function bends(run:Array<Vertex>):Array<Vertex> {
     final result = [run[0]];
     for (i in 1...run.length - 1) {
-      final a = result[result.length - 1], p = run[i], b = run[i + 1];
-      final x = b.x - a.x, y = b.y - a.y;
+      final a = result[result.length - 1];
+      final p = run[i];
+      final b = run[i + 1];
+      final x = b.x - a.x;
+      final y = b.y - a.y;
       final t = ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y);
       if (Math.abs(a.z + t * (b.z - a.z) - p.z) > 0.0001) result.push(p);
     }
@@ -135,7 +150,7 @@ class Drainage {
   static function key(p:Vertex):String return Math.fround(p.x * 10000) + "," + Math.fround(p.y * 10000);
 
   public static function create(site:Terrain, surface:Earthworks, spec:DrainSpec):Result<Drainage, String> {
-    final result = new Drainage();
+    final result = Drainage();
     final nodes = result.nodes;
     final positions:Map<String, Int> = [];
     final indices = result.indices;
@@ -145,7 +160,7 @@ class Drainage {
       final existing = indices.get(xyz);
       if (existing != null) return existing;
       final i = nodes.length;
-      nodes.push(new FlowNode(p));
+      nodes.push(FlowNode(p));
       indices.set(xyz, i);
       positions.set(xy, positions.exists(xy) ? -1 : i);
       return i;
@@ -157,11 +172,15 @@ class Drainage {
       }
     }
     for (f in surface.faces) {
-      final a = surface.vertices[f.a], b = surface.vertices[f.b], c = surface.vertices[f.c];
+      final a = surface.vertices[f.a];
+      final b = surface.vertices[f.b];
+      final c = surface.vertices[f.c];
       final area = Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / 2e6;
       // Vertical risers and retaining walls must not connect upper and lower surfaces.
       if (area < 1e-12) continue;
-      final i = index(a), j = index(b), k = index(c);
+      final i = index(a);
+      final j = index(b);
+      final k = index(c);
       link(i, j);
       link(j, k);
       link(k, i);
@@ -203,10 +222,11 @@ class Drainage {
               points.push(nodes[i].point);
             }
             else {
-              final from = nodes[last].point, to = nodes[i].point;
+              final from = nodes[last].point;
+              final to = nodes[i].point;
               final run = result.follow(last, i);
               if (run.length == 0) {
-                final leg = new Segment(from, to);
+                final leg = Segment(from, to);
                 return Err(nodes.exists(n -> positions.get(key(n.point)) == -1 && onEdge(n.point, leg))
                   ? 'Channel crosses a vertical grade edge before ${name(id)}'
                   : 'Channel must follow a finished terrain edge to ${name(id)}');
@@ -214,8 +234,12 @@ class Drainage {
               final length = Math.sqrt((to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y));
               var at = last;
               for (j in run) {
-                final n = nodes[at], p = n.point, q = nodes[j].point;
-                final x = p.x - q.x, y = p.y - q.y, z = p.z - q.z;
+                final n = nodes[at];
+                final p = n.point;
+                final q = nodes[j].point;
+                final x = p.x - q.x;
+                final y = p.y - q.y;
+                final z = p.z - q.z;
                 // Every part of the leg falls, in proportion to its share of the length.
                 if (z * length < 0.0001 * Math.sqrt(x * x + y * y))
                   return Err('Channel must fall downhill to ${name(id)}');
@@ -245,11 +269,14 @@ class Drainage {
     final routed = [for (_ in nodes) false];
     // Choose steepest descent, then spread routes back across level patches.
     for (i in 0...nodes.length) {
-      final n = nodes[i], p = n.point;
+      final n = nodes[i];
+      final p = n.point;
       if (!n.channel && !n.outlet) {
         var best = 0.0;
         for (j in n.neighbors) {
-          final q = nodes[j].point, x = p.x - q.x, y = p.y - q.y;
+          final q = nodes[j].point;
+          final x = p.x - q.x;
+          final y = p.y - q.y;
           if (Math.fround(p.z * 10000) <= Math.fround(q.z * 10000)) continue;
           final slope = (p.z - q.z) / Math.sqrt(x * x + y * y);
           if (slope > best) {

@@ -13,8 +13,6 @@ import spatialkit.Vec2;
  * simply falling outside the boundary.
  */
 class CoverageMap {
-  public final surface:WorkSurface;
-  public final cellSize:Float;
 
   final columns:Int;
   final rowsCount:Int;
@@ -24,24 +22,22 @@ class CoverageMap {
   final excludedFlag:Array<Bool>;
   final covered:Array<Bool>;
 
-  public function new(surface:WorkSurface, cellSize:Float) {
+  public function new(public final surface:WorkSurface, public final cellSize:Float) {
     if (surface == null) throw "Coverage map requires a work surface";
     if (!Math.isFinite(cellSize) || cellSize <= 0.0) throw "Coverage map cell size must be positive and finite";
-    this.surface = surface;
-    this.cellSize = cellSize;
-    var bounds = surface.boundary.bounds();
+    final bounds = surface.boundary.bounds();
     this.originX = bounds.minX;
     this.originY = bounds.minY;
     this.columns = Math.ceil((bounds.maxX - bounds.minX) / cellSize);
     this.rowsCount = Math.ceil((bounds.maxY - bounds.minY) / cellSize);
-    var total = columns * rowsCount;
+    final total = columns * rowsCount;
     allowedFlag = [for (_ in 0...total) false];
     excludedFlag = [for (_ in 0...total) false];
     covered = [for (_ in 0...total) false];
     for (row in 0...rowsCount) {
       for (col in 0...columns) {
-        var center = cellCenter(col, row);
-        var index = row * columns + col;
+        final center = cellCenter(col, row);
+        final index = row * columns + col;
         if (!surface.boundary.contains(center)) continue;
         var excluded = false;
         for (exclusion in surface.exclusions) {
@@ -56,7 +52,7 @@ class CoverageMap {
     }
   }
 
-  public function cellCenter(col:Int, row:Int):Vec2 return new Vec2(originX + (col + 0.5) * cellSize,
+  public function cellCenter(col:Int, row:Int):Vec2 return Vec2(originX + (col + 0.5) * cellSize,
     originY + (row + 0.5) * cellSize);
 
   /** Marks every cell whose center lies within `radius` of `center` as covered, regardless of classification. */
@@ -75,8 +71,9 @@ class CoverageMap {
     while (row <= maxRow) {
       var col = minCol;
       while (col <= maxCol) {
-        var cell = cellCenter(col, row);
-        var dx = cell.x - center.x, dy = cell.y - center.y;
+        final cell = cellCenter(col, row);
+        final dx = cell.x - center.x;
+        final dy = cell.y - center.y;
         if (dx * dx + dy * dy <= radius * radius) covered[row * columns + col] = true;
         col++;
       }
@@ -88,19 +85,21 @@ class CoverageMap {
   public function markSweep(from:Vec2, to:Vec2, radius:Float, stepSize:Float):Void {
     if (from == null || to == null) throw "Coverage sweep requires endpoints";
     if (!Math.isFinite(stepSize) || stepSize <= 0.0) throw "Coverage sweep step size must be positive and finite";
-    var dx = to.x - from.x, dy = to.y - from.y;
-    var distance = Math.sqrt(dx * dx + dy * dy);
-    var steps = distance <= stepSize ? 1 : Math.ceil(distance / stepSize);
+    final dx = to.x - from.x;
+    final dy = to.y - from.y;
+    final distance = Math.sqrt(dx * dx + dy * dy);
+    final steps = distance <= stepSize ? 1 : Math.ceil(distance / stepSize);
     var i = 0;
     while (i <= steps) {
-      var t = steps == 0 ? 0.0 : i / steps;
-      markFootprint(new Vec2(from.x + dx * t, from.y + dy * t), radius);
+      final t = steps == 0 ? 0.0 : i / steps;
+      markFootprint(Vec2(from.x + dx * t, from.y + dy * t), radius);
       i++;
     }
   }
 
   public function coverageFraction():Float {
-    var allowedCount = 0, coveredCount = 0;
+    var allowedCount = 0;
+    var coveredCount = 0;
     for (i in 0...allowedFlag.length) {
       if (allowedFlag[i]) {
         allowedCount++;
@@ -112,7 +111,8 @@ class CoverageMap {
 
   /** Fraction of excluded cells the process footprint nonetheless touched; should be zero. */
   public function exclusionCoverageFraction():Float {
-    var excludedCount = 0, coveredCount = 0;
+    var excludedCount = 0;
+    var coveredCount = 0;
     for (i in 0...excludedFlag.length) {
       if (excludedFlag[i]) {
         excludedCount++;
@@ -124,10 +124,10 @@ class CoverageMap {
 
   /** Excluded cell centers a footprint nonetheless touched; should be empty. */
   public function excludedCellsTouched():Array<Vec2> {
-    var result:Array<Vec2> = [];
+    final result:Array<Vec2> = [];
     for (row in 0...rowsCount) {
       for (col in 0...columns) {
-        var index = row * columns + col;
+        final index = row * columns + col;
         if (excludedFlag[index] && covered[index]) result.push(cellCenter(col, row));
       }
     }
@@ -136,10 +136,10 @@ class CoverageMap {
 
   /** Allowed cell centers that remain uncovered. */
   public function uncoveredCells():Array<Vec2> {
-    var result:Array<Vec2> = [];
+    final result:Array<Vec2> = [];
     for (row in 0...rowsCount) {
       for (col in 0...columns) {
-        var index = row * columns + col;
+        final index = row * columns + col;
         if (allowedFlag[index] && !covered[index]) result.push(cellCenter(col, row));
       }
     }

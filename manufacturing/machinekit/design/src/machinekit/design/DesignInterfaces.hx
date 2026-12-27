@@ -54,18 +54,12 @@ typedef DesignDatum = {
  * stored in metadata. The same hole descriptions can generate machining tools.
  */
 class DesignInterfaces implements ComponentFacet {
-  public final holes:Array<HoleInterface>;
-  public final datums:Array<DesignDatum>;
-  public final material:Array<DesignEnvelope>;
   final precision:Array<materia.casting.InterfaceRequirement>;
-  public function new(holes:Array<HoleInterface>,
-      datums:Array<DesignDatum>,
-      material:Array<DesignEnvelope>,
+  public function new(public final holes:Array<HoleInterface>,
+      public final datums:Array<DesignDatum>,
+      public final material:Array<DesignEnvelope>,
       ?precision:Array<materia.casting.InterfaceRequirement>) {
-    this.holes = holes;
-    this.datums = datums;
-    this.material = material;
-    var declarations:Array<materia.casting.InterfaceRequirement> = precision ?? [];
+    final declarations:Array<materia.casting.InterfaceRequirement> = precision ?? [];
     this.precision = materia.casting.InterfaceRequirement.InterfaceRequirements.copy(declarations);
   }
   public function precisionRequirements():Array<materia.casting.InterfaceRequirement> return materia.casting.InterfaceRequirement.InterfaceRequirements
@@ -79,7 +73,7 @@ class DesignInterfaces implements ComponentFacet {
   public function describe():String return 'Manufacturing interfaces: ${holes.length} holes, ${datums.length} datums, ${material.length} material regions';
   public function check(component:MachineComponent):Void {
     if (of(component) != null && of(component) != this) throw "Duplicate design interface facet";
-    var ids:Map<String, Bool> = [];
+    final ids:Map<String, Bool> = [];
     for (h in holes) {
       name(h.id, ids);
       validFrame(h.frame);
@@ -88,14 +82,14 @@ class DesignInterfaces implements ComponentFacet {
       positive(h.minWall);
       positive(h.minClearance);
       if (h.counterbore != null) {
-        var c = h.counterbore;
+        final c = h.counterbore;
         positive(c.bearingDepth);
         positive(c.radius);
         positive(c.depth);
         if (c.radius <= h.radius || c.depth <= 0 || c.depth >= h.depth) throw "Invalid counterbore";
       }
       if (h.thread != null) {
-        var t = h.thread;
+        final t = h.thread;
         for (v in [t.tapDrill,
           t.usableDepth, t.cylindricalDepth, t.stock, t.minEngagement, t.minTipGap, t.minBack]) {
           positive(v);
@@ -107,7 +101,7 @@ class DesignInterfaces implements ComponentFacet {
         }
       }
       if (h.relief != null) {
-        var r = h.relief;
+        final r = h.relief;
         positive(r.diameter);
         positive(r.start);
         if (h.thread == null || h.through == true
@@ -116,7 +110,7 @@ class DesignInterfaces implements ComponentFacet {
           throw "Invalid interface thread relief";
         }
       }
-      var approach = h.approach;
+      final approach = h.approach;
       if (approach != null) {
         positive(approach.radius);
         positive(approach.length);
@@ -129,7 +123,7 @@ class DesignInterfaces implements ComponentFacet {
     for (e in material) {
       name(e.id, ids);
       validFrame(e.frame);
-      var shape = DesignGeometry.envelope(e);
+      final shape = DesignGeometry.envelope(e);
       shape.close();
     }
     for (requirement in precision) {
@@ -170,7 +164,7 @@ class DesignInterfaces implements ComponentFacet {
   }
   /** The tools that drill every declared hole, each named `<hole id>-bore`, `-relief` or `-counterbore`, so the faces they cut are strong. */
   public function drillingTools():Array<Part> {
-    var tools:Array<Part> = [];
+    final tools:Array<Part> = [];
     try for (h in holes) {
       tools.push(drillingTool(h.radius, -1, h.depth + (h.through == true ? 1 : 0), h.frame, h.id + "-bore"));
       if (h.relief != null) {
@@ -196,11 +190,11 @@ class DesignInterfaces implements ComponentFacet {
     tools:Array<cadkit.parametric.Feature>,
     labels:Array<String>
   } {
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     function drill(frame:AssemblyFrame, radius:Float, from:Float, to:Float, label:String):Void {
-      var axis = materia.assembly.AssemblyFrames.transformVector(frame, 0, 0, 1);
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(frame.x, frame.y, frame.z),
-        new cadkit.modeling.Vector(axis.x, axis.y, axis.z), radius, from, to));
+      final axis = materia.assembly.AssemblyFrames.transformVector(frame, 0, 0, 1);
+      tools.push(b.cylinderAlong(cadkit.modeling.Vector(frame.x, frame.y, frame.z),
+        cadkit.modeling.Vector(axis.x, axis.y, axis.z), radius, from, to));
       labels.push(label);
     }
     for (h in holes) {
@@ -213,9 +207,9 @@ class DesignInterfaces implements ComponentFacet {
 
   /** Cylinder along `frame`'s +Z, placed and named `id`. */
   static function drillingTool(radius:Float, from:Float, to:Float, frame:AssemblyFrame, id:String):Part {
-    var placed = PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(radius, from, to), frame));
+    final placed = PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(radius, from, to), frame));
     defer placed.close();
-    var named = placed.named(id);
+    final named = placed.named(id);
     return named;
   }
 }

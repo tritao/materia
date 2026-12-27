@@ -40,7 +40,7 @@ class SerialDeployment {
   public final cameras:Map<String, CameraCalibration>;
   public final perception:Array<PerceptionPipelineConfig>;
 
-  public function openRobot(id:robotkit.core.RobotId):robotkit.serial.SerialRobot return new robotkit.serial.SerialRobot(id,
+  public function openRobot(id:robotkit.core.RobotId):robotkit.serial.SerialRobot return robotkit.serial.SerialRobot(id,
     robot,
     profile,
     serialPath,
@@ -56,49 +56,49 @@ class SerialDeployment {
     clockSyncBoundNs);
 
   public function new(path:String) {
-    var directory = ({var _p = std.fs.Path.of(path).parent();
+    final directory = ({final _p = std.fs.Path.of(path).parent();
     _p?.toString() ?? "";
     });
-    var config = (switch Json.parse(readText(path)) {
+    final config = (switch Json.parse(readText(path)) {
       case Ok(value): value.asObject();
-      case Err(error): throw new Exception('robotd: deployment $path is not valid JSON: $error');
+      case Err(error): throw Exception('robotd: deployment $path is not valid JSON: $error');
     });
     if (config == null || config.int("schemaVersion") != 6) throw "Unsupported robot deployment schema version";
-    var modelPath = std.fs.Path.of(directory).join(requiredString(config, "model")).toString();
+    final modelPath = std.fs.Path.of(directory).join(requiredString(config, "model")).toString();
     robot = RobotModelCodec.decode(readFile(modelPath));
     profile = robotkit.profile.RobotProfileCodec.fromJson(config.field("profile"));
-    cameras = new Map();
-    var cameraField = config.field("cameras");
+    cameras = Map();
+    final cameraField = config.field("cameras");
     if (cameraField != null && cameraField != JsonValue.Null) {
-      var cameraRows = cameraField.asList();
+      final cameraRows = cameraField.asList();
       if (cameraRows == null) throw "robotd: deployment cameras must be an array";
       for (rawEntry in cameraRows) {
-        var entry = rawEntry.asObject();
+        final entry = rawEntry.asObject();
         if (entry == null) throw "robotd: deployment camera cannot be null";
         exactKeys(entry, ["sensorId", "calibration", "sha256"], "camera");
-        var sensorId = requiredString(entry, "sensorId");
+        final sensorId = requiredString(entry, "sensorId");
         if (cameras.exists(sensorId)) throw 'robotd: duplicate camera $sensorId';
         var sensor:Null<robotkit.model.Sensor> = null;
         for (candidate in robot.sensors) {
           if (candidate.id == sensorId) sensor = candidate;
         }
         if (sensor == null || sensor.kind != "camera") throw 'robotd: camera $sensorId must name a camera sensor';
-        var hash = requiredString(entry, "sha256");
+        final hash = requiredString(entry, "sha256");
         if (!HexDigits.isLower(hash, 64))
           throw 'robotd: camera $sensorId requires lowercase SHA-256';
-        var calibrationName = requiredString(entry, "calibration");
-        var normalizedName = calibrationName.replace("\\", "/");
+        final calibrationName = requiredString(entry, "calibration");
+        final normalizedName = calibrationName.replace("\\", "/");
         if (normalizedName.startsWith("/") || hasDriveLetter(normalizedName)
           || normalizedName.split("/").contains("..")) {
           throw 'robotd: camera $sensorId calibration must stay within the deployment directory';
         }
-        var calibrationPath = std.fs.Path.of(directory).join(calibrationName).toString();
-        var deploymentDirectory = canonical(directory);
-        var resolvedCalibration = canonical(calibrationPath);
-        var directoryPrefix = deploymentDirectory.endsWith("/") ? deploymentDirectory : deploymentDirectory + "/";
+        final calibrationPath = std.fs.Path.of(directory).join(calibrationName).toString();
+        final deploymentDirectory = canonical(directory);
+        final resolvedCalibration = canonical(calibrationPath);
+        final directoryPrefix = deploymentDirectory.endsWith("/") ? deploymentDirectory : deploymentDirectory + "/";
         if (!resolvedCalibration.startsWith(directoryPrefix))
           throw 'robotd: camera $sensorId calibration resolves outside the deployment directory';
-        var bytes:std.bytes.Bytes = switch std.fs.Files.read(calibrationPath) {
+        final bytes:std.bytes.Bytes = switch std.fs.Files.read(calibrationPath) {
           case Ok(value): value;
           case Err(_): throw 'robotd: camera $sensorId calibration file cannot be read';
         };
@@ -110,21 +110,21 @@ class SerialDeployment {
       }
     }
     perception = [];
-    var configuredField = config.field("perception");
+    final configuredField = config.field("perception");
     if (configuredField != null && configuredField != JsonValue.Null) {
-      var rows = configuredField.asList();
+      final rows = configuredField.asList();
       if (rows == null) throw "robotd: perception must be an array";
       for (rawEntry in rows) {
-        var entry = rawEntry.asObject();
+        final entry = rawEntry.asObject();
         if (entry == null) throw "robotd: perception entry cannot be null";
         exactKeys(entry,
           ["id", "input", "pipeline", "model", "modelSha256", "host", "consumers", "options"],
           "perception");
-        var id = requiredString(entry, "id");
+        final id = requiredString(entry, "id");
         for (existing in perception) {
           if (existing.id == id) throw 'robotd: duplicate perception id $id';
         }
-        var input = requiredString(entry, "input");
+        final input = requiredString(entry, "input");
         var sensor:Null<robotkit.model.Sensor> = null;
         for (candidate in robot.sensors) {
           if (candidate.id == input) sensor = candidate;
@@ -133,23 +133,23 @@ class SerialDeployment {
           || sensor.frame == null) {
           throw 'robotd: perception input $input must name a camera with an existing frame';
         }
-        var pipeline = requiredString(entry, "pipeline");
+        final pipeline = requiredString(entry, "pipeline");
         if (!PerceptionPipelineRegistry.supports(pipeline)) throw 'robotd: unknown perception pipeline $pipeline';
-        var modelFile = std.fs.Path.of(directory).join(requiredString(entry, "model")).toString();
-        var digest = requiredString(entry, "modelSha256").toLowerCase();
+        final modelFile = std.fs.Path.of(directory).join(requiredString(entry, "model")).toString();
+        final digest = requiredString(entry, "modelSha256").toLowerCase();
         if (!HexDigits.isLower(digest, 64)
           || sha256Hex(readFile(modelFile))
           != digest) {
           throw 'robotd: perception model SHA-256 mismatch for $id';
         }
-        var host = requiredString(entry, "host");
+        final host = requiredString(entry, "host");
         if (host != "robotd" && host != "worldd") throw 'robotd: unsupported perception host $host';
-        var consumerRows = entry.array("consumers");
+        final consumerRows = entry.array("consumers");
         if (consumerRows == null) throw 'robotd: perception consumers for $id must be an array';
         if (consumerRows.length == 0) throw 'robotd: perception $id needs consumers';
-        var consumers:Array<String> = [];
+        final consumers:Array<String> = [];
         for (rawConsumer in consumerRows) {
-          var consumer = rawConsumer.asText();
+          final consumer = rawConsumer.asText();
           if (consumer == null || (consumer != "local" && consumer != "worldd"))
             throw 'robotd: unsupported perception consumer $consumer';
           if (consumers.contains(consumer)) throw 'robotd: duplicate perception consumer $consumer';
@@ -157,19 +157,19 @@ class SerialDeployment {
         }
         if (host == "worldd" && consumers.contains("local"))
           throw 'robotd: worldd perception cannot serve a local consumer without a network round trip';
-        var optionsField = entry.field("options");
-        var options = optionsField == null || optionsField == JsonValue.Null ? JsonObject.of([])
+        final optionsField = entry.field("options");
+        final options = optionsField == null || optionsField == JsonValue.Null ? JsonObject.of([])
           : optionsField.asObject();
         if (options == null) throw 'robotd: perception options for $id must be an object';
         exactKeys(options,
           ["scoreThreshold", "maxRateHz", "iouThreshold", "threads", "dynamicWidth", "dynamicHeight"],
           "perception options");
-        var score = optionalNumber(options, "scoreThreshold", 0.4);
-        var rate = optionalNumber(options, "maxRateHz", 0.0);
-        var iou = optionalNumber(options, "iouThreshold", 0.5);
-        var threads = optionalNumber(options, "threads", 1);
-        var dynamicWidth = optionalNumber(options, "dynamicWidth", 0);
-        var dynamicHeight = optionalNumber(options, "dynamicHeight", 0);
+        final score = optionalNumber(options, "scoreThreshold", 0.4);
+        final rate = optionalNumber(options, "maxRateHz", 0.0);
+        final iou = optionalNumber(options, "iouThreshold", 0.5);
+        final threads = optionalNumber(options, "threads", 1);
+        final dynamicWidth = optionalNumber(options, "dynamicWidth", 0);
+        final dynamicHeight = optionalNumber(options, "dynamicHeight", 0);
         if (score < 0
           || score > 1 || iou < 0 || iou > 1 || rate < 0) {
           throw 'robotd: perception options for $id are out of range';
@@ -179,7 +179,7 @@ class SerialDeployment {
           != Math.floor(dynamicHeight)) {
           throw 'robotd: inference dimensions or threads for $id are invalid';
         }
-        perception.push(new PerceptionPipelineConfig(id,
+        perception.push(PerceptionPipelineConfig(id,
           input,
           pipeline,
           modelFile,
@@ -195,64 +195,64 @@ class SerialDeployment {
       }
     }
     channels = [];
-    var declaredField = config.field("channels");
+    final declaredField = config.field("channels");
     if (declaredField != null && declaredField != JsonValue.Null) {
-      var channelRows = declaredField.asList();
+      final channelRows = declaredField.asList();
       if (channelRows == null) throw "robotd: deployment channels must be an array";
       for (rawEntry in channelRows) {
-        var entry = rawEntry.asObject();
+        final entry = rawEntry.asObject();
         if (entry == null) throw "robotd: deployment channel cannot be null";
-        var id = requiredString(entry, "id");
+        final id = requiredString(entry, "id");
         for (existing in channels) {
           if (existing.id == id) throw 'robotd: duplicate channel $id';
         }
-        var safe = entry.object("safeValue");
+        final safe = entry.object("safeValue");
         if (safe == null) throw 'robotd: channel $id needs a safe value';
-        var kind = requiredString(safe, "kind");
-        var value:ProcessEventValue = switch kind {
+        final kind = requiredString(safe, "kind");
+        final value:ProcessEventValue = switch kind {
           case "digital":
-            var digital = safe.bool("digital");
+            final digital = safe.bool("digital");
             if (digital == null) throw 'robotd: channel $id safe digital must be a bool';
             ProcessEventValue.Digital(digital);
           case "analog":
-            var analog = safe.number("analog");
+            final analog = safe.number("analog");
             if (analog == null) throw 'robotd: channel $id safe analog must be a number';
             ProcessEventValue.Analog(analog);
           case "process":
-            var argument = safe.number("argument");
+            final argument = safe.number("argument");
             if (argument == null) throw 'robotd: channel $id safe process argument must be a number';
             ProcessEventValue.Process(requiredString(safe, "command"), argument);
           default:
             throw 'robotd: unsupported channel kind $kind';
         };
-        var keepField = entry.field("keepOnStop");
+        final keepField = entry.field("keepOnStop");
         var keep = false;
         if (keepField != null && keepField != JsonValue.Null) {
-          var parsedKeep = keepField.asBool();
+          final parsedKeep = keepField.asBool();
           if (parsedKeep == null) throw 'robotd: channel $id keepOnStop must be a bool';
           keep = parsedKeep;
         }
-        channels.push(new ProcessChannelDeclaration(id, value, keep));
+        channels.push(ProcessChannelDeclaration(id, value, keep));
       }
     }
-    var device = config.object("device");
+    final device = config.object("device");
     if (device == null) throw "robotd: deployment requires device";
-    var protocolField = device.field("protocol");
+    final protocolField = device.field("protocol");
     if (protocolField != null
       && protocolField != JsonValue.Null) {
       throw "robotd: deployment must omit protocol (RKD6 is implied)";
     }
-    var fingerprintField = device.field("fingerprint");
+    final fingerprintField = device.field("fingerprint");
     if (fingerprintField != null && fingerprintField != JsonValue.Null)
       throw "robotd: device.fingerprint is gone; name the board with device.controller (see `robotd identify`)";
     protocol = "rkd6";
-    var stepRate = device.int("step_tick_hz");
+    final stepRate = device.int("step_tick_hz");
     if (stepRate == null || stepRate <= 0) throw "robotd: deployment step_tick_hz must be a positive integer";
     stepTickHz = stepRate;
     linkLossTimeoutNs = requiredNanoseconds(device, "link_loss_timeout_ns");
     clockSyncBoundNs = requiredNanoseconds(device, "clock_sync_bound_ns");
     serialPath = requiredString(device, "path");
-    var baudValue = device.int("baud");
+    final baudValue = device.int("baud");
     if (baudValue == null) throw "robotd: deployment baud must be an integer";
     baud = baudValue;
     if ((switch baud {
@@ -261,14 +261,14 @@ class SerialDeployment {
     })) {
       throw "robotd: deployment baud is unsupported";
     }
-    var declaredController = requiredString(device, "controller");
+    final declaredController = requiredString(device, "controller");
     if (!HexDigits.matches(declaredController, 32)
       || declaredController.toLowerCase()
       == "00000000000000000000000000000000") {
       throw "robotd: deployment requires a nonzero 32-digit controller id";
     }
     controller = declaredController.toLowerCase();
-    var errorValue = device.number("target_error");
+    final errorValue = device.number("target_error");
     if (errorValue == null) throw "robotd: deployment target_error must be a number";
     targetError = errorValue;
     if (!Math.isFinite(targetError)
@@ -278,49 +278,49 @@ class SerialDeployment {
     ownerPeriodNs = requiredNanoseconds(device, "owner_period_ns");
     processingAllowanceNs = requiredNanoseconds(device, "processing_allowance_ns");
 
-    var layoutPath = std.fs.Path.of(directory).join(requiredString(device, "layout")).toString();
+    final layoutPath = std.fs.Path.of(directory).join(requiredString(device, "layout")).toString();
     layout = DeviceLayout.decode(readFile(layoutPath));
     binding = DeviceBinding.bind(robot, layout, stepTickHz);
   }
 
   static function requiredString(value:JsonObject, field:String):String {
-    var result = value.string(field);
+    final result = value.string(field);
     if (result == null || result.trim() == "") throw 'robotd: deployment requires $field';
     return result;
   }
 
   static function readText(path:String):String return switch std.fs.Files.readText(path) {
     case Ok(text): text;
-    case Err(error): throw new Exception('robotd: could not read $path: ${error.describe()}');
+    case Err(error): throw Exception('robotd: could not read $path: ${error.describe()}');
   };
 
   static function readFile(path:String):std.bytes.Bytes return switch std.fs.Files.read(path) {
     case Ok(content): content;
-    case Err(error): throw new Exception('robotd: could not read $path: ${error.describe()}');
+    case Err(error): throw Exception('robotd: could not read $path: ${error.describe()}');
   };
 
   static function canonical(path:String):String return switch std.fs.Files.canonical(path) {
     case Ok(resolved): resolved.toString();
-    case Err(error): throw new Exception('robotd: could not resolve $path: ${error.describe()}');
+    case Err(error): throw Exception('robotd: could not resolve $path: ${error.describe()}');
   };
 
   /** Whether `path` starts with a Windows drive, such as `C:`. */
   static function hasDriveLetter(path:String):Bool {
-    var bytes = path.utf8Bytes();
+    final bytes = path.utf8Bytes();
     if (bytes.length < 2 || bytes.get(1) != ":".code) return false;
-    var letter = bytes.get(0);
+    final letter = bytes.get(0);
     return (letter >= "a".code && letter <= "z".code) || (letter >= "A".code && letter <= "Z".code);
   }
 
   static function sha256Hex(bytes:std.bytes.Bytes):String {
-    var digest = Sha256.digest(bytes);
-    var result = new StringBuilder();
+    final digest = Sha256.digest(bytes);
+    final result = StringBuilder();
     for (i in 0...digest.length) result.append(std.text.Format.hex(digest.get(i), 2));
     return result.toString();
   }
 
   static function requiredNanoseconds(value:JsonObject, field:String):Int64 {
-    var source = value.int(field);
+    final source = value.int(field);
     if (source == null || source <= 0) throw 'robotd: deployment $field must be a positive integer nanosecond count';
     return std.Int64.ofInt(source);
   }
@@ -332,9 +332,9 @@ class SerialDeployment {
   }
 
   static function optionalNumber(value:JsonObject, field:String, fallback:Float):Float {
-    var raw = value.field(field);
+    final raw = value.field(field);
     if (raw == null || raw == JsonValue.Null) return fallback;
-    var source = raw.asNumber();
+    final source = raw.asNumber();
     if (source == null || !Math.isFinite(source)) throw 'robotd: perception $field must be a finite number';
     return source;
   }

@@ -51,8 +51,11 @@ import std.bytes.Bytes;
   public static function main():Int return run(std.process.Environment.arguments());
 
   public static function run(cliArgs:Array<String>):Int {
-    var statePath:Null<String> = null, out:Null<String> = null, launch:Array<String> = [];
-    var focusLimit = DepthPrecision.FOCUS_STEP_PIXELS * 1.01, maxLimit = Math.POSITIVE_INFINITY;
+    var statePath:Null<String> = null;
+    var out:Null<String> = null;
+    final launch:Array<String> = [];
+    var focusLimit = DepthPrecision.FOCUS_STEP_PIXELS * 1.01;
+    var maxLimit = Math.POSITIVE_INFINITY;
     var crowdedLimit = MAX_CROWDED_LINES;
     var presentationCamera = false;
     final probes:Array<Array<Int>> = [];
@@ -79,7 +82,8 @@ import std.bytes.Bytes;
         final px = (switch Int.parse(xy[0].trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
-        }), py = (switch Int.parse(xy[1].trim()) {
+        });
+        final py = (switch Int.parse(xy[1].trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -96,9 +100,12 @@ import std.bytes.Bytes;
     final outDir:String = out;
     std.fs.Files.createDirectory(outDir).unwrap();
 
-    final live = app.Main.open(launch), started = std.time.Clock.unixTime();
+    final live = app.Main.open(launch);
+    final started = std.time.Clock.unixTime();
     var crowding = 0.0;
-    var phase = 0, settleFrames = 0, summary:Null<ViewportDepthSummary> = null;
+    var phase = 0;
+    var settleFrames = 0;
+    var summary:Null<ViewportDepthSummary> = null;
     while (live.tick()) {
       if (std.time.Clock.unixTime() - started > TIMEOUT_SECONDS) throw 'DepthCapture timed out in phase $phase';
       final editor = app.Main.liveEditor;
@@ -151,7 +158,9 @@ import std.bytes.Bytes;
             for (item in editor.scene.items()) {
               if (item.id.contains(filter)) {
                 final t = viewport.displayTransform(item);
-                final hx = Math.abs(item.width) / 2, hy = Math.abs(item.height) / 2, hz = Math.abs(item.depth) / 2;
+                final hx = Math.abs(item.width) / 2;
+                final hy = Math.abs(item.height) / 2;
+                final hz = Math.abs(item.depth) / 2;
                 final c = [t.element(12), t.element(13), t.element(14)];
                 final e = [for (r in 0...3) Math.abs(t.element(r)) * hx + Math.abs(t.element(4 + r)) * hy
                   + Math.abs(t.element(8 + r)) * hz];
@@ -171,7 +180,8 @@ import std.bytes.Bytes;
           final shaded = viewport.captureFrame(width, height);
           std.fs.Files.write(outDir + "/frame-shaded.png", materia.image.Png.rgba(width, height, shaded)).unwrap();
           editor.scene.setCadEdgeMode(edges);
-          final density = strokeDensity(editor, viewport, depth), ink = lineInk(drawn, shaded, width, height);
+          final density = strokeDensity(editor, viewport, depth);
+          final ink = lineInk(drawn, shaded, width, height);
           std.fs.Files.write(outDir + "/density.png", density.image).unwrap();
           std.fs.Files.writeText(outDir + "/density.json",
             std.json.Json.print(CanonicalJson.toJsonValue({
@@ -249,7 +259,8 @@ import std.bytes.Bytes;
 
   /** The view-projection the capture rendered with, at its own size, column-major. */
   static function captureViewProjection(viewport:app.ui.EditorPerspectiveViewport, depth:ViewportDepth):Array<Float> {
-    final shownWidth = viewport.viewportWidth, shownHeight = viewport.viewportHeight;
+    final shownWidth = viewport.viewportWidth;
+    final shownHeight = viewport.viewportHeight;
     viewport.updateViewportSize(depth.width, depth.height);
     viewport.fitCameraClipRange();
     final vp = viewport.camera.viewProjection(depth.width / depth.height);
@@ -297,7 +308,7 @@ import std.bytes.Bytes;
           tm[1] * x + tm[5] * y + tm[9] * z + tm[13],
           tm[2] * x + tm[6] * y + tm[10] * z + tm[14]
         ];
-      final edgeNumbers = new Map<Int, Int>();
+      final edgeNumbers = Map<Int, Int>();
       for (stroke in @:privateAccess entry.data.cadStrokes) {
         var known = edgeNumbers.get(stroke.id), number = 0;
         if (known == null) {
@@ -353,14 +364,20 @@ import std.bytes.Bytes;
   /** Projects every CAD stroke with the capture's camera and reports those near pixel (px, py). */
   static function probeStrokes(editor:app.Main.ReferenceEditorApp, viewport:app.ui.EditorPerspectiveViewport,
       depth:ViewportDepth, px:Int, py:Int):Void {
-    final width = depth.width, height = depth.height;
+    final width = depth.width;
+    final height = depth.height;
     final m = captureViewProjection(viewport, depth);
     function clip(p:Array<Float>):Array<Float> return [for (r in 0...4) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2]
       + m[12 + r]];
     final surface = depth.covered(px, py) ? depth.viewDepth(px, py) : Math.POSITIVE_INFINITY;
     println('probe ($px,$py): surface window ${depth.windowDepth(px, py)} view ${surface} m, object ${depth.objectAt(px, py)} face ${depth.faceAt(px, py)}');
     final scene = editor.scene;
-    var scanned = 0, withRuntime = 0, withCad = 0, strokes = 0, nearest = Math.POSITIVE_INFINITY, nearestId = "";
+    var scanned = 0;
+    var withRuntime = 0;
+    var withCad = 0;
+    var strokes = 0;
+    var nearest = Math.POSITIVE_INFINITY;
+    var nearestId = "";
     for (item in scene.items()) {
       scanned++;
       final runtime:Null<app.ui.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id)
@@ -380,14 +397,22 @@ import std.bytes.Bytes;
           tm[2] * x + tm[6] * y + tm[10] * z + tm[14]
         ];
       for (stroke in @:privateAccess entry.data.cadStrokes) {
-        final q = stroke.points, a = world(q[0], q[1], q[2]), b = world(q[3], q[4], q[5]);
-        final ca = clip(a), cb = clip(b);
+        final q = stroke.points;
+        final a = world(q[0], q[1], q[2]);
+        final b = world(q[3], q[4], q[5]);
+        final ca = clip(a);
+        final cb = clip(b);
         if (ca[3] <= 1e-6 || cb[3] <= 1e-6) continue;
-        final ax = (ca[0] / ca[3] + 1) * 0.5 * width, ay = (1 - ca[1] / ca[3]) * 0.5 * height;
-        final bx = (cb[0] / cb[3] + 1) * 0.5 * width, by = (1 - cb[1] / cb[3]) * 0.5 * height;
-        final dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+        final ax = (ca[0] / ca[3] + 1) * 0.5 * width;
+        final ay = (1 - ca[1] / ca[3]) * 0.5 * height;
+        final bx = (cb[0] / cb[3] + 1) * 0.5 * width;
+        final by = (1 - cb[1] / cb[3]) * 0.5 * height;
+        final dx = bx - ax;
+        final dy = by - ay;
+        final len2 = dx * dx + dy * dy;
         final u = len2 > 0 ? Math.max(0, Math.min(1, ((px + 0.5 - ax) * dx + (py + 0.5 - ay) * dy) / len2)) : 0.0;
-        final ex = ax + u * dx - (px + 0.5), ey = ay + u * dy - (py + 0.5);
+        final ex = ax + u * dx - (px + 0.5);
+        final ey = ay + u * dy - (py + 0.5);
         strokes++;
         if (Math.sqrt(ex * ex + ey * ey) < nearest) {
           nearest = Math.sqrt(ex * ex + ey * ey);
@@ -396,10 +421,11 @@ import std.bytes.Bytes;
         if (ex * ex + ey * ey > 2.5 * 2.5) continue;
         // Screen-linear u to the segment's own parameter, then its window depth there.
         final s = (u / cb[3]) / ((1 - u) / ca[3] + u / cb[3]);
-        final p = [for (k in 0...3) a[k] + s * (b[k] - a[k])], cp = clip(p);
+        final p = [for (k in 0...3) a[k] + s * (b[k] - a[k])];
+        final cp = clip(p);
         final window = (cp[2] / cp[3] + 1) * 0.5;
-        final ndc = window * 2 - 1,
-          view = 2 * depth.far * depth.near / ((depth.far + depth.near) - ndc * (depth.far - depth.near));
+        final ndc = window * 2 - 1;
+        final view = 2 * depth.far * depth.near / ((depth.far + depth.near) - ndc * (depth.far - depth.near));
         println('  ${item.id} edge ${stroke.id} feature ${stroke.feature} step ${stroke.step} '
           + 'from [${a.map(v -> v.roundTo(5))}] to [${b.map(v -> v.roundTo(5))}] '
           + 'off ${Math.sqrt(ex * ex + ey * ey).roundTo(2)} px, window ${window}, view gap ${Math.fround((view - surface) * 1e6) / 1e3} mm');
@@ -410,8 +436,8 @@ import std.bytes.Bytes;
 
   static function depthImage(depth:ViewportDepth):Bytes {
     final summary = depth.summary(DepthPrecision.FOCUS_STEP_PIXELS);
-    final nearest = Math.max(1e-12, summary.nearestSurface),
-      ratio = Math.max(1.0 + 1e-9, summary.farthestSurface / nearest);
+    final nearest = Math.max(1e-12, summary.nearestSurface);
+    final ratio = Math.max(1.0 + 1e-9, summary.farthestSurface / nearest);
     final pixels = Bytes.alloc(depth.width * depth.height * 4);
     for (y in 0...depth.height) {
       for (x in 0...depth.width) {
@@ -440,7 +466,8 @@ import std.bytes.Bytes;
         }
         final t = Math.max(0.0, Math.min(1.0, (Math.log(depth.stepPixels(x, y) / limit) / Math.log(10) + 1.0) / 2.0));
         // Green (0) -> yellow (0.5) -> red (1).
-        final red = t < 0.5 ? (510 * t).toInt() : 255, green = t < 0.5 ? 200 : (200 * (1.0 - t) * 2.0).toInt();
+        final red = t < 0.5 ? (510 * t).toInt() : 255;
+        final green = t < 0.5 ? 200 : (200 * (1.0 - t) * 2.0).toInt();
         put(pixels, index, red, green, 40);
       }
     }

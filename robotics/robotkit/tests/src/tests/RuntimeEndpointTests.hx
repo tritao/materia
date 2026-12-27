@@ -9,24 +9,24 @@ import robotkit.runtime.RobotRuntimeJointBlueprint;
 /** A transport supplied by the caller must receive every execution operation. */
 class RuntimeEndpointTests {
   public static function run():Int {
-    var blueprint = new RobotRuntimeBlueprint(1, 1, 2);
-    blueprint.addJoint(new RobotRuntimeJointBlueprint(0,
+    final blueprint = RobotRuntimeBlueprint(1, 1, 2);
+    blueprint.addJoint(RobotRuntimeJointBlueprint(0,
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       1,
       -1.0,
       1.0,
       1.0));
-    var result = RobotKitRuntime.rk_robot_runtime_create(blueprint.nativeValue());
+    final result = RobotKitRuntime.rk_robot_runtime_create(blueprint.nativeValue());
     RobotRuntime.check(result.status, "endpointTest.create");
-    var endpoint = new TrackingEndpoint(result.out_runtime);
-    var runtime = RobotRuntime.create(blueprint, endpoint);
+    final endpoint = TrackingEndpoint(result.out_runtime);
+    final runtime = RobotRuntime.create(blueprint, endpoint);
     runtime.start();
     runtime.submitPositions([0.25], 7);
     // Join the owner before comparing observations: a live worker can publish
     // another position or source timestamp between the reads below.
     runtime.stop();
-    var observation = runtime.snapshot();
+    final observation = runtime.snapshot();
     if (runtime.sourceClockId
       != endpoint.sourceClockId()) {
       throw "RobotRuntime did not expose its endpoint's current source-clock identity";
@@ -42,7 +42,7 @@ class RuntimeEndpointTests {
     }
     // stop joins the owner thread. Its final publication can be newer than
     // the snapshot taken while running; compare subsequent reads to that image.
-    var stoppedObservation = runtime.snapshot();
+    final stoppedObservation = runtime.snapshot();
     var sensorPolls = 0;
     runtime.installSensorPoller(_ -> sensorPolls++);
     if (runtime.status() != robotkit.core.RobotStatus.Ready
@@ -56,7 +56,7 @@ class RuntimeEndpointTests {
     if (runtime.status() != robotkit.core.RobotStatus.Fault) throw "Status lost safety faults";
     endpoint.forceSafetyFault = false;
     if (runtime.status() != robotkit.core.RobotStatus.Ready) throw "Status retained a stale fault";
-    var physical = runtime.physicalPositions();
+    final physical = runtime.physicalPositions();
     if (physical.length != stoppedObservation.q.length
       || physical[0] != stoppedObservation.q.get(0)) {
       throw "Physical position read changed endpoint coordinates";
@@ -66,7 +66,7 @@ class RuntimeEndpointTests {
       || sensorPolls != 0) {
       throw "Physical position reads must own their arrays and avoid device sensor polling";
     }
-    var tracking = runtime.physicalTrackingObservation();
+    final tracking = runtime.physicalTrackingObservation();
     if (tracking.positions[0] != stoppedObservation.q.get(0)
       || tracking.setpointPositions[0] != stoppedObservation.setpoint.get(0)
       || tracking.sourceTimestampNs != stoppedObservation.sourceTimestampNs || sensorPolls != 0) {
@@ -74,10 +74,10 @@ class RuntimeEndpointTests {
     }
     tracking.positions[0] = 12345.0;
     tracking.setpointPositions[0] = 12345.0;
-    var trackingAgain = runtime.physicalTrackingObservation();
+    final trackingAgain = runtime.physicalTrackingObservation();
     if (trackingAgain.positions[0] == 12345.0 || trackingAgain.setpointPositions[0] == 12345.0)
       throw "Physical tracking observations must own both coordinate arrays";
-    var joints = runtime.jointObservation();
+    final joints = runtime.jointObservation();
     if (joints.positions.length != stoppedObservation.q.length || joints.positions[0] != stoppedObservation.q.get(0)
       || joints.sourceTimestampNs != stoppedObservation.sourceTimestampNs || sensorPolls
       != 0) {
@@ -85,10 +85,10 @@ class RuntimeEndpointTests {
     }
     joints.positions[0] = 12345.0;
     if (runtime.jointObservation().positions[0] == 12345.0) throw "Joint observations must own their coordinates";
-    var authoredPosition = [1.0, 2.0, 3.0];
-    var mount = new robotkit.core.SensorMount(authoredPosition, [0.0, 0.0, 0.0, 1.0]);
-    var values = [0.25];
-    var firstFrame = new robotkit.core.SensorFrame("sensor",
+    final authoredPosition = [1.0, 2.0, 3.0];
+    final mount = robotkit.core.SensorMount(authoredPosition, [0.0, 0.0, 0.0, 1.0]);
+    final values = [0.25];
+    final firstFrame = robotkit.core.SensorFrame("sensor",
       "imu",
       "frame",
       std.Int64.ofInt(1),
@@ -102,7 +102,7 @@ class RuntimeEndpointTests {
       "received",
       null,
       mount);
-    var secondFrame = new robotkit.core.SensorFrame("sensor",
+    final secondFrame = robotkit.core.SensorFrame("sensor",
       "imu",
       "frame",
       std.Int64.ofInt(2),
@@ -118,7 +118,7 @@ class RuntimeEndpointTests {
       mount);
     authoredPosition[0] = 999.0;
     values[0] = 999.0;
-    var exposedMount = firstFrame.mountPosition.toArray();
+    final exposedMount = firstFrame.mountPosition.toArray();
     exposedMount[0] = 999.0;
     if (firstFrame.mountPosition != secondFrame.mountPosition || firstFrame.mountRotation
       != secondFrame.mountRotation) {
@@ -133,17 +133,17 @@ class RuntimeEndpointTests {
       == secondFrame.sourceTimestampNs) {
       throw "Sensor frames must retain independent observation identity";
     }
-    var capabilities = runtime.capabilities("test/endpoint");
+    final capabilities = runtime.capabilities("test/endpoint");
     if (!capabilities.accepts(robotkit.core.JointTargetMode.Servo)
       || capabilities.jointCount != 1 || !capabilities.execution.plans
       || capabilities.execution.maximumPolynomialDegree != 5 || capabilities.execution.maximumJoints != 64
       || !capabilities.timing.deadlines) {
       throw "Endpoint capabilities lost modes or bounded execution contracts";
     }
-    var encoded = robotkit.protocol.CapabilityCodec.encode(capabilities, std.Int64.ofInt(42));
-    var wire:robotkit.protocol.RobotCapabilities =
+    final encoded = robotkit.protocol.CapabilityCodec.encode(capabilities, std.Int64.ofInt(42));
+    final wire:robotkit.protocol.RobotCapabilities =
       std.wire.MessagePack.decode<robotkit.protocol.RobotCapabilities>(std.wire.MessagePack.encode(encoded)).unwrap();
-    var decoded = robotkit.protocol.CapabilityCodec.decode(wire, "test/remote");
+    final decoded = robotkit.protocol.CapabilityCodec.decode(wire, "test/remote");
     if (decoded.execution.maximumSegments != 4096 || !decoded.execution.holdResume
       || !decoded.execution.timedEvents || !decoded.execution.replacementBoundaries
       || !decoded.accepts(robotkit.core.JointTargetMode.Servo)) {
@@ -153,7 +153,7 @@ class RuntimeEndpointTests {
     var invalidModeRejected = false;
     try robotkit.protocol.CapabilityCodec.decode(encoded, "test/remote") catch (_:Exception) invalidModeRejected = true;
     if (!invalidModeRejected) throw "Unknown remote control mode was accepted";
-    var bounded = new robotkit.runtime.RuntimeRobotAdapter("test/bounded",
+    final bounded = robotkit.runtime.RuntimeRobotAdapter("test/bounded",
       runtime,
       "bounded",
       [],
@@ -161,7 +161,7 @@ class RuntimeEndpointTests {
       false,
       false,
       "bounded fault",
-      new robotkit.core.ExecutionCapabilities(true,
+      robotkit.core.ExecutionCapabilities(true,
       0,
       1,
       1,
@@ -169,19 +169,19 @@ class RuntimeEndpointTests {
       false,
       false,
       trajectorykit.validation.ValidationGuarantee.Unchecked));
-    var tooLarge = new robotkit.execution.ExecutionPlanSubmission(std.Int64.ofInt(1),
+    final tooLarge = robotkit.execution.ExecutionPlanSubmission(std.Int64.ofInt(1),
       std.Int64.ofInt(1),
       std.Int64.ofInt(1),
       0,
       [0.0],
       [0.0],
       [0.0],
-      [new robotkit.execution.TrajectorySegment(std.Int64.ofInt(0), std.Int64.ofInt(1000000), [[0.0, 0.1]])]);
+      [robotkit.execution.TrajectorySegment(std.Int64.ofInt(0), std.Int64.ofInt(1000000), [[0.0, 0.1]])]);
     var limitRejected = false;
     try bounded.submit(robotkit.core.RobotCommand.ExecutionPlan(tooLarge)) catch (_:Exception) limitRejected = true;
     if (!limitRejected) throw "Adapter accepted a plan above its advertised polynomial degree";
     var inflatedRejected = false;
-    try new robotkit.runtime.RuntimeRobotAdapter("test/inflated",
+    try robotkit.runtime.RuntimeRobotAdapter("test/inflated",
       runtime,
       "inflated",
       [],
@@ -189,7 +189,7 @@ class RuntimeEndpointTests {
       false,
       false,
       "inflated fault",
-      new robotkit.core.ExecutionCapabilities(true,
+      robotkit.core.ExecutionCapabilities(true,
       6,
       64,
       4096,
@@ -223,7 +223,7 @@ private class TrackingEndpoint extends NativeRuntimeEndpoint {
   public var stops:Int = 0;
   public var closes:Int = 0;
   public var sequence:Int = 0;
-  public function new(owner:Ownedrk_robot_runtime) super(owner, new robotkit.time.SourceClock("robotkit.test"));
+  public function new(owner:Ownedrk_robot_runtime) super(owner, robotkit.time.SourceClock("robotkit.test"));
   override public function start():Int {
     starts++;
     return super.start();
@@ -235,7 +235,7 @@ private class TrackingEndpoint extends NativeRuntimeEndpoint {
   }
   override public function observe(snapshot:rk_robot_snapshot):Int {
     observations++;
-    var result = super.observe(snapshot);
+    final result = super.observe(snapshot);
     if (forceEndpointFault) snapshot.set_endpoint(RobotKitRuntimeConstants.RK_ENDPOINT_FAULT);
     if (forceSafetyFault) snapshot.set_safety(RobotKitRuntimeConstants.RK_SAFETY_FAULT);
     return result;

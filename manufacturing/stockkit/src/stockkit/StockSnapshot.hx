@@ -7,17 +7,11 @@ import StockKitNative;
   Restoring it also restores the move history it had.
  **/
 class StockSnapshot implements std.Disposable {
-  public final lattice:StockLattice;
-  public final history:Array<CutMove>;
-  final owner:Ownedsk_snapshot_handle;
   var disposed = false;
 
   /** Made by `Stock.snapshot`. */
-  public function new(lattice:StockLattice, history:Array<CutMove>, owner:Ownedsk_snapshot_handle) {
-    this.lattice = lattice;
-    this.history = history;
-    this.owner = owner;
-  }
+  public function new(public final lattice:StockLattice, public final history:Array<CutMove>,
+      final owner:Ownedsk_snapshot_handle) {}
 
   public function borrow():sk_snapshot_handle {
     if (disposed) throw "stock snapshot has been disposed";

@@ -16,21 +16,16 @@ class OccurrencePattern {
   public static inline final CIRCULAR = "circularPattern";
   public static inline final MAX_COUNT = 100;
 
-  public final id:String;
-  public final seed:String;
   /** World steps pre-multiply the seed pose. Seed steps are constant local offsets. */
   public final space:String;
   /** Active copy slots in ascending order. */
   public final slots:Array<Int>;
   // The pattern transform for slot n in its declared space.
-  final step:(Int) -> AssemblyFrame;
 
-  function new(id:String, seed:String, space:String, slots:Array<Int>, step:(Int) -> AssemblyFrame) {
-    this.id = id;
-    this.seed = seed;
+  function new(public final id:String, public final seed:String, space:String, slots:Array<Int>,
+      final step:(Int) -> AssemblyFrame) {
     this.space = space;
     this.slots = slots;
-    this.step = step;
   }
 
   public static function isPattern(kind:String):Bool return kind == LINEAR || kind == CIRCULAR;
@@ -76,8 +71,8 @@ class OccurrencePattern {
   /** The draft and the accepted assembly resolve the same fields against their own candidate model. */
   internal static function read(block:Block, model:Evaluator):OccurrencePattern {
     function value(key:String):Value return RecipeDocument.resolveField(model, block, key);
-    final id = block.id ?? throw new Exception("Missing pattern ID");
-    function reject(message:String):RecipeFailure return new RecipeFailure("assembly.pattern", id,
+    final id = block.id ?? throw Exception("Missing pattern ID");
+    function reject(message:String):RecipeFailure return RecipeFailure("assembly.pattern", id,
       'Pattern #$id: $message');
     function number(key:String):Float return switch value(key) {
       case Number(n, _) if (Math.isFinite(n)): n;
@@ -91,7 +86,7 @@ class OccurrencePattern {
     if (space != "world" && space != "seed") throw reject('space must be "world" or "seed"');
     final count = number("count");
     if (count < 1 || count > MAX_COUNT) throw reject('count must be from 1 to $MAX_COUNT, including the seed');
-    final suppressed = new Map<Int, Bool>();
+    final suppressed = Map<Int, Bool>();
     if (block.field("suppress") != null) {
       switch value("suppress") {
         case List(items):
@@ -110,15 +105,17 @@ class OccurrencePattern {
     }
     final slots = [for (slot in 1...count.toInt()) if (!suppressed.exists(slot)) slot];
     final step = if (block.kind == LINEAR) {
-      final x = number("dx"), y = number("dy"), z = number("dz");
+      final x = number("dx");
+      final y = number("dy");
+      final z = number("dz");
       if (count > 1 && Math.abs(x) + Math.abs(y) + Math.abs(z) < 1e-9)
         throw reject("set a nonzero step with dx, dy or dz");
       (slot:Int) -> AssemblyFrames.translation(x * slot, y * slot, z * slot);
     } else {
       final axis = switch text("axis") {
-        case "x": new AssemblyVector(1, 0, 0);
-        case "y": new AssemblyVector(0, 1, 0);
-        case "z": new AssemblyVector(0, 0, 1);
+        case "x": AssemblyVector(1, 0, 0);
+        case "y": AssemblyVector(0, 1, 0);
+        case "z": AssemblyVector(0, 0, 1);
         default: throw reject('axis must be "x", "y" or "z"');
       };
       final angle = number("angle");
@@ -126,11 +123,13 @@ class OccurrencePattern {
         if (Math.abs(angle * slot - 360 * Math.round(angle * slot / 360)) < 1e-6)
           throw reject('slot $slot would land on the seed. Use a smaller angle or count.');
       }
-      final x = number("centerX"), y = number("centerY"), z = number("centerZ");
+      final x = number("centerX");
+      final y = number("centerY");
+      final z = number("centerZ");
       (slot:Int) -> AssemblyFrames.compose(AssemblyFrames.translation(x, y, z),
         AssemblyFrames.compose(AssemblyFrames.axisMotion("revolute", axis, angle * slot * Math.PI / 180),
         AssemblyFrames.translation(-x, -y, -z)));
     };
-    return new OccurrencePattern(id, text("seed"), space, slots, step);
+    return OccurrencePattern(id, text("seed"), space, slots, step);
   }
 }

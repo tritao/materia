@@ -81,24 +81,26 @@ class DrillTapAxisSizing {
 
   /** A screw and its nut row between bearing centres `span` apart: race root at nominal minus one ball, as for SFU. */
   static function screw(model:String, span:Float):LeadScrew {
-    var n = SfsFamilyData.nut(model);
-    return new LeadScrew(new LeadScrewThread(Ball, n.diameter, n.lead, 1, RightHand, n.diameter - n.ball),
+    final n = SfsFamilyData.nut(model);
+    return LeadScrew(LeadScrewThread(Ball, n.diameter, n.lead, 1, RightHand, n.diameter - n.ball),
       span + SCREW_ENDS, model);
   }
 
   /** Axial stiffness at the nut, N/µm: the shaft's root section over the whole bearing `span` (the nut at its far end,
    * conservatively), in series with the nut; the support bearings are not counted. */
   public static function axialStiffness(model:String, span:Float):Float {
-    var nut = SfsFamilyData.nut(model), root = Math.PI * Math.pow(nut.diameter - nut.ball, 2) / 4;
-    var shaft = root * LeadScrew.YOUNGS_MODULUS / 1e6 / span / 1000;
+    final nut = SfsFamilyData.nut(model);
+    final root = Math.PI * Math.pow(nut.diameter - nut.ball, 2) / 4;
+    final shaft = root * LeadScrew.YOUNGS_MODULUS / 1e6 / span / 1000;
     return 1 / (1 / shaft + 1 / nut.stiffness);
   }
 
   /** Bearing-centre spans of the placed X, Y and Z drives in the drill-tap assembly `a`. */
   public static function spans(a:MachineAssembly):{x:Float, y:Float, z:Float} {
-    var p = a.solvedPoses();
+    final p = a.solvedPoses();
     function between(fixed:String, floating:String, axis:String):Float {
-      var f = p.get(fixed), g = p.get(floating);
+      final f = p.get(fixed);
+      final g = p.get(floating);
       if (f == null || g == null) throw 'Drill-tap drive supports $fixed / $floating are not placed';
       return Math.abs(axis == "x" ? f.x - g.x : axis == "y" ? f.y - g.y : f.z - g.z);
     }
@@ -112,36 +114,44 @@ class DrillTapAxisSizing {
   /** `counterbalanced`: a cylinder carries the weight on a vertical axis, leaving its seal friction. */
   static function screen(axis:String, a:MachineAssembly, root:String, travel:Float, span:Float, vertical:Bool,
       counterbalanced:Bool = false):AxisDriveScreen {
-    var mass = MillAxisSizing.movingMass(a, root), rows:Array<ScrewCandidate> = [];
-    var gravity = vertical ? (counterbalanced ? COUNTERBALANCE_FRICTION : mass * G) : 0.0;
+    final mass = MillAxisSizing.movingMass(a, root);
+    final rows:Array<ScrewCandidate> = [];
+    final gravity = vertical ? (counterbalanced ? COUNTERBALANCE_FRICTION : mass * G) : 0.0;
     for (model in SfsFamilyData.models()) {
-      var nut = SfsFamilyData.nut(model), s = screw(model, span);
-      var q = nut.lead / 1000 / (2 * Math.PI), efficiency = LeadScrewThread.BALL_EFFICIENCY;
+      final nut = SfsFamilyData.nut(model);
+      final s = screw(model, span);
+      final q = nut.lead / 1000 / (2 * Math.PI);
+      final efficiency = LeadScrewThread.BALL_EFFICIENCY;
       // Solid steel shaft at the race root about its own axis, over its whole length.
-      var r = (nut.diameter - nut.ball) / 2000, length = s.totalLength / 1000;
-      var rotary = Math.PI * LeadScrew.DENSITY * r * r * r * r * length / 2;
-      var critical = s.criticalSpeed(Fixed, Simple, span) * 60 / (2 * Math.PI);
-      var screwRpm = DUTY.rapidMmMin / nut.lead, dn = nut.diameter * screwRpm;
+      final r = (nut.diameter - nut.ball) / 2000;
+      final length = s.totalLength / 1000;
+      final rotary = Math.PI * LeadScrew.DENSITY * r * r * r * r * length / 2;
+      final critical = s.criticalSpeed(Fixed, Simple, span) * 60 / (2 * Math.PI);
+      final screwRpm = DUTY.rapidMmMin / nut.lead;
+      final dn = nut.diameter * screwRpm;
       // Cubic-mean axial load over the cycle phases, for an L10 life at that load.
-      var probe = MillAxisSizing.demand(mass, q, efficiency, rotary, 1e-5, gravity, 0, STROKE, DUTY),
-        cubes = 0.0,
-        revs = 0.0;
+      final probe = MillAxisSizing.demand(mass, q, efficiency, rotary, 1e-5, gravity, 0, STROKE, DUTY);
+      var cubes = 0.0;
+      var revs = 0.0;
       for (p in probe.phases) {
-        var force = Math.max(1, (p.torqueUpperBoundNm) * efficiency / q), turns = p.motorRpm / 60 * p.seconds;
+        final force = Math.max(1, (p.torqueUpperBoundNm) * efficiency / q);
+        final turns = p.motorRpm / 60 * p.seconds;
         cubes += force * force * force * turns;
         revs += turns;
       }
       // Axial force is taken back from each phase's torque bound, so it is conservative (it carries the rotary inertia too).
-      var mean = revs > 0 ? Math.pow(cubes / revs, 1 / 3) : 1;
-      var life = Math.pow(nut.dynamicLoad / mean, 3) * 1e6 / (revs / probe.cycleSeconds) / 3600;
-      var stiffness = axialStiffness(model, span), deflection = DUTY.cuttingN / stiffness / 1000;
-      var screwOk = screwRpm <= critical && dn <= DN_LIMIT && life >= LIFE_HOURS && deflection <= DEFLECTION_LIMIT;
+      final mean = revs > 0 ? Math.pow(cubes / revs, 1 / 3) : 1;
+      final life = Math.pow(nut.dynamicLoad / mean, 3) * 1e6 / (revs / probe.cycleSeconds) / 3600;
+      final stiffness = axialStiffness(model, span);
+      final deflection = DUTY.cuttingN / stiffness / 1000;
+      final screwOk = screwRpm <= critical && dn <= DN_LIMIT && life >= LIFE_HOURS && deflection <= DEFLECTION_LIMIT;
       var best:Null<DriveMotorChoice> = null;
       for (name in LeadshineServo.catalog().designations()) {
-        var motor = LeadshineServo.model(name), rating = motor.rating;
+        final motor = LeadshineServo.model(name);
+        final rating = motor.rating;
         if (vertical && !motor.spec.brake) continue;
-        var d = MillAxisSizing.demand(mass, q, efficiency, rotary, rating.rotorInertia, gravity, 0, STROKE, DUTY);
-        var ok = d.rmsNm * MillAxisSizing.RESERVE <= rating.ratedTorque
+        final d = MillAxisSizing.demand(mass, q, efficiency, rotary, rating.rotorInertia, gravity, 0, STROKE, DUTY);
+        final ok = d.rmsNm * MillAxisSizing.RESERVE <= rating.ratedTorque
           && d.peakNm * MillAxisSizing.RESERVE <= rating.peakTorque
           && d.maximumRpm <= rating.ratedSpeed * 60 / (2 * Math.PI)
           && d.inertiaRatio <= MillAxisSizing.INERTIA_RATIO_TARGET;
@@ -173,9 +183,10 @@ class DrillTapAxisSizing {
         pass: screwOk && best != null
       });
     }
-    var chosen:Null<ScrewCandidate> = null, chosenWatts = 0;
+    var chosen:Null<ScrewCandidate> = null;
+    var chosenWatts = 0;
     for (row in rows) {
-      var motor = row.motor;
+      final motor = row.motor;
       if (!row.pass || motor == null) continue;
       if (chosen == null || motor.watts < chosenWatts
         || (motor.watts == chosenWatts && row.diameter > chosen.diameter)) {
@@ -198,15 +209,16 @@ class DrillTapAxisSizing {
 
   /** The screw and servo chosen for `screen`'s axis, or null when none passes. */
   public static function chosenDrive(screen:AxisDriveScreen):Null<{screw:ScrewCandidate, motor:DriveMotorChoice}> {
-    var screw = screen.chosen;
+    final screw = screen.chosen;
     if (screw == null) return null;
-    var motor = screw.motor;
+    final motor = screw.motor;
     return motor == null ? null : {screw: screw, motor: motor};
   }
 
   /** The X, Y and Z screens (Z counterbalanced) for the drill-tap assembly `a`. */
   public static function select(l:DrillTapLayout, a:MachineAssembly):Array<AxisDriveScreen> {
-    var c = l.capacity, s = spans(a);
+    final c = l.capacity;
+    final s = spans(a);
     return [
       screen("x", a, "xyStage/blockX0", c.xTravel, s.x, false),
       screen("y", a, "xyStage/blockY0", c.yTravel, s.y, false),
@@ -215,30 +227,35 @@ class DrillTapAxisSizing {
   }
 
   public static function main():Void {
-    var l = new DrillTapLayout(), c = l.capacity, a = DrillTapStudy.build(l);
-    var z = c.zTravel + l.toolChangeHeight;
-    var axes = select(l, a);
-    var unbalanced = screen("z", a, "zAxis/blockLeftLower", z, spans(a).z, true);
+    final l = DrillTapLayout();
+    final c = l.capacity;
+    final a = DrillTapStudy.build(l);
+    final z = c.zTravel + l.toolChangeHeight;
+    final axes = select(l, a);
+    final unbalanced = screen("z", a, "zAxis/blockLeftLower", z, spans(a).z, true);
     check(axes[1].movingMassKg > axes[0].movingMassKg, "Y carries the X stage and the 4th axis");
     check(axes[0].movingMassKg > l.indexer.number("mass"), "X carries the 4th axis");
     for (axis in axes) {
-      var drive = chosenDrive(axis), label = '${axis.axis}: some SFS screw and Leadshine servo meet 30 m/min at 5 m/s²';
+      final drive = chosenDrive(axis);
+      final label = '${axis.axis}: some SFS screw and Leadshine servo meet 30 m/min at 5 m/s²';
       check(drive != null, label);
       if (drive == null) throw label;
-      var chosen = drive.screw, motor = drive.motor;
+      final chosen = drive.screw;
+      final motor = drive.motor;
       println('${axis.axis.toUpperCase()}: ${Math.round(axis.movingMassKg)} kg moving; ${chosen.screw} (lead ${chosen.lead}) at '
         + '${Math.round(chosen.screwRpm)} rpm, critical ${Math.round(chosen.criticalRpm)}, L10 ${Math.round(chosen.l10Hours)} h, '
         + '${Math.round(chosen.deflectionMm * 1000)} um under the cut; '
         + '${motor.motor} RMS ${motor.rmsNm.roundTo(2)} N m, inertia ratio ${motor.inertiaRatio.roundTo(1)}');
     }
-    var heavy = chosenDrive(unbalanced), balanced = chosenDrive(axes[2]);
+    final heavy = chosenDrive(unbalanced);
+    final balanced = chosenDrive(axes[2]);
     if (heavy != null) {
       println('Z without a counterbalance: ${heavy.motor.motor}, RMS '
         + '${heavy.motor.rmsNm.roundTo(2)} N m');
     }
     check(heavy == null || (balanced != null && heavy.motor.watts > balanced.motor.watts),
       "The counterbalance lets Z use a smaller servo");
-    var dir = std.process.Environment.variable("MATERIA_ROOT")
+    final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/axis-sizing.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

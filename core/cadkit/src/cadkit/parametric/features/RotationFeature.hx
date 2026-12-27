@@ -13,17 +13,13 @@ import std.collections.ReadonlyArray;
 
 /** Rigid rotation around an arbitrary axis and pivot. */
 class RotationFeature extends Feature {
-  public final source:Feature;
-  public final pivot:Vector;
   public final axis:Vector;
   public final angle:Parameter;
 
-  public function new(source:Feature, pivot:Vector, axis:Vector, angleValue:Float) {
+  public function new(public final source:Feature, public final pivot:Vector, axis:Vector, angleValue:Float) {
     super();
-    this.source = source;
-    this.pivot = pivot;
     this.axis = axis.normalized();
-    angle = new Parameter(this, "rotation.angle", angleValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    angle = Parameter(this, "rotation.angle", angleValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Angle);
   }
 
@@ -40,7 +36,7 @@ class RotationFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var placement = Location.rotation(new Axis(pivot, axis), angle.value);
+    final placement = Location.rotation(Axis(pivot, axis), angle.value);
     return EvaluationResult.fromOperation(placement.applyOperation(context.shape(source)));
   }
 }

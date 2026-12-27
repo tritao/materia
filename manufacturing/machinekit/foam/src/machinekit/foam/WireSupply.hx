@@ -30,12 +30,12 @@ typedef WireSupplySpec = {
  * its only protection. All wires hang on it in parallel through the comb bars.
  */
 class WireSupply extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<WireSupplySpec>>();
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final table = machinekit.cache.Once<Catalog<WireSupplySpec>>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:WireSupplySpec;
 
   public static function catalog():Catalog<WireSupplySpec> {
-    return table.get(() -> new Catalog("hot wire supply", s -> s.designation, [
+    return table.get(() -> Catalog("hot wire supply", s -> s.designation, [
       {
         designation: "WIRE-TRANSFORMER-70V-15A",
         maxVolts: 70.0,
@@ -56,7 +56,7 @@ class WireSupply extends MachineComponent {
   }
 
   public function new(designation:String = "WIRE-TRANSFORMER-70V-15A") {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(designation,
       'Hot wire transformer, 0 to ${Math.round(row.maxVolts)} V, ${Math.round(row.ratedCurrent)} A', "painted steel");
     spec = row;
@@ -83,20 +83,20 @@ class WireSupply extends MachineComponent {
   public function setting(watts:Float, ohms:Float, wires:Int):{volts:Float, amps:Float} {
     if (!Math.isFinite(watts) || watts < 0 || !Math.isFinite(ohms) || ohms <= 0 || wires < 1)
       throw "A wire supply setting needs a non-negative power, a positive resistance and at least one wire";
-    var volts = Math.sqrt(watts * ohms), amps = wires * volts / ohms;
+    final volts = Math.sqrt(watts * ohms), amps = wires * volts / ohms;
     if (volts > spec.maxVolts) throw '${spec.designation} cannot reach $volts V';
     if (amps > spec.ratedCurrent) throw '${spec.designation} is rated for ${spec.ratedCurrent} A, not $amps A';
     return {volts: volts, amps: amps};
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.foam.wire-supply", [
+    return recipe.get(() -> ComponentType("machinekit.foam.wire-supply", [
       ComponentRecipeSupport.catalog("designation", catalog(), "WIRE-TRANSFORMER-70V-15A")
-    ], v -> new WireSupply(v.token("designation")))
+    ], v -> WireSupply(v.token("designation")))
       .numbered(v -> v.token("designation"))
       .procured(_ -> Buy(null, null, null))
       .requiring(v -> {
-        var row = catalog().get(v.token("designation"));
+        final row = catalog().get(v.token("designation"));
         return [
           ProcurementCodec.requirement("maxVolts", "V", row.maxVolts),
           ProcurementCodec.requirement("ratedCurrent", "A", row.ratedCurrent),
@@ -109,7 +109,7 @@ class WireSupply extends MachineComponent {
     return isExactly(WireSupply) ? recipeType() : null;
 
   override public function values():ComponentValues
-    return new ComponentValues().setToken("designation", designation).setToken("material", materialSpec());
+    return ComponentValues().setToken("designation", designation).setToken("material", materialSpec());
 
   override public function hasGeometry():Bool return true;
 

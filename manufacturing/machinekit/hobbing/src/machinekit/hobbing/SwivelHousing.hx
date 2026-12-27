@@ -18,11 +18,11 @@ class SwivelHousing extends MachineComponent {
     P.quantity("bore", 100, "mm"),
     P.quantity("height", 25, "mm")
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.swivel-housing",
+    return recipe.get(() -> ComponentType("machinekit.hobbing.swivel-housing",
       parameters(),
-      v -> new SwivelHousing(v)).numbered(_ -> "SWIVEL-HOUSING").procured(_ -> Make("CNC machining")).requiringInputs([
+      v -> SwivelHousing(v)).numbered(_ -> "SWIVEL-HOUSING").procured(_ -> Make("CNC machining")).requiringInputs([
         "outside",
         "bore",
         "height"
@@ -33,14 +33,14 @@ class SwivelHousing extends MachineComponent {
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("SWIVEL-HOUSING", "Swivel-head housing (reference envelope)", "cast iron", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, []));
 
   }

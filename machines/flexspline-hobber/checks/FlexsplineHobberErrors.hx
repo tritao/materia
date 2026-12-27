@@ -14,22 +14,25 @@ class FlexsplineHobberErrors {
       || Math.abs(wall.width - machine.spec.faceWidth) > 1e-8) {
       throw "wall compliance does not match blank geometry";
     }
-    var table = machine.tableSpec, arbor = machine.spindle.arbor, tool = machine.hob;
-    var pivotDepth = machine.mandrel.parameterNumber("workSeat") + table.number("pivotBelowFace");
-    var tablePart = "table/" + table.errorPart, encoderPart = "table/" + table.encoderPart;
-    var outboard = machine.components().filter(m -> m.id
+    final table = machine.tableSpec;
+    final arbor = machine.spindle.arbor;
+    final tool = machine.hob;
+    final pivotDepth = machine.mandrel.parameterNumber("workSeat") + table.number("pivotBelowFace");
+    final tablePart = "table/" + table.errorPart;
+    final encoderPart = "table/" + table.encoderPart;
+    final outboard = machine.components().filter(m -> m.id
       == "outboard")[0].component as? machinekit.hobbing.OutboardSupport
-      ?? throw new Exception("Expected OutboardSupport component for outboard");
-    var supportRadial = HobbingErrorSource.hobRadial("outboard", outboard.parameterNumber("radialRunout"));
-    var radial = HobbingErrorSource.hobRadial("spindle/arbor", arbor.parameterNumber("radialRunout"));
-    var toolRadial = HobbingErrorSource.hobRadial("hob", tool.parameterNumber("radialRunout"));
-    var axial = HobbingErrorSource.hobAxial("spindle/arbor", arbor.parameterNumber("axialRunout"));
-    var toolAxial = HobbingErrorSource.hobAxial("hob", tool.parameterNumber("axialRunout"));
+      ?? throw Exception("Expected OutboardSupport component for outboard");
+    final supportRadial = HobbingErrorSource.hobRadial("outboard", outboard.parameterNumber("radialRunout"));
+    final radial = HobbingErrorSource.hobRadial("spindle/arbor", arbor.parameterNumber("radialRunout"));
+    final toolRadial = HobbingErrorSource.hobRadial("hob", tool.parameterNumber("radialRunout"));
+    final axial = HobbingErrorSource.hobAxial("spindle/arbor", arbor.parameterNumber("axialRunout"));
+    final toolAxial = HobbingErrorSource.hobAxial("hob", tool.parameterNumber("axialRunout"));
     if (Math.abs(tool.design.rake) > 1e-12
       && tool.parameterNumber("profileError") > 0) {
       throw "assumed profile waveform supports zero rake only";
     }
-    var sources = [
+    final sources = [
       HobbingErrorSource.workEccentricity("mandrel",
         "mandrel", machine.mandrel.eccentricity),
       HobbingErrorSource.workEccentricity("table-radial",
@@ -49,11 +52,11 @@ class FlexsplineHobberErrors {
         table.number("absoluteAccuracy"), 4),
       radial,
       axial,
-      new HobbingErrorSource("tool-radial",
+      HobbingErrorSource("tool-radial",
         toolRadial.part,
         toolRadial.basis,
         toolRadial.apply),
-      new HobbingErrorSource("tool-axial",
+      HobbingErrorSource("tool-axial",
         toolAxial.part,
         toolAxial.basis,
         toolAxial.apply),
@@ -61,7 +64,7 @@ class FlexsplineHobberErrors {
         tool.parameterNumber("profileError"),
         tool.design.axialPitch),
       sync,
-      new HobbingErrorSource("outboard-radial",
+      HobbingErrorSource("outboard-radial",
         "outboard",
         supportRadial.basis + "; parallel-axis approximation, no shaft bending",
         supportRadial.apply),
@@ -70,12 +73,12 @@ class FlexsplineHobberErrors {
     ];
     // Additional purchased/built table disturbances retain their individual provenance.
     function angular(id:String, field:String, order:Float, amplitude:Float):Void {
-      sources.push(new HobbingErrorSource(id,
+      sources.push(HobbingErrorSource(id,
         tablePart,
         field + "="
         + table.number(field) + " " + table.basis(field) + "; " + table.reason(field) + "; assumed order "
         + order,
-        (t, a) -> new stockkit.hobbing.HobbingAxes(a.x,
+        (t, a) -> stockkit.hobbing.HobbingAxes(a.x,
         a.y,
         a.z,
         a.a,
@@ -90,12 +93,12 @@ class FlexsplineHobberErrors {
       "coggingTorque",
       48,
       table.number("coggingTorque") / table.number("servoTorsionalStiffness"));
-    sources.push(new HobbingErrorSource("table-seal-drag",
+    sources.push(HobbingErrorSource("table-seal-drag",
       tablePart,
       "Assumed closed-loop compliance: mean drag "
       + table.number("sealDrag") + " N m + twice-turn ripple " + table.number("sealDragRipple")
       + " N m, divided by " + table.number("servoTorsionalStiffness") + " N m/rad; " + table.reason("sealDrag"),
-      (t, a) -> new stockkit.hobbing.HobbingAxes(a.x,
+      (t, a) -> stockkit.hobbing.HobbingAxes(a.x,
       a.y,
       a.z,
       a.a,
@@ -103,32 +106,32 @@ class FlexsplineHobberErrors {
       a.c - (table.number("sealDrag")
       + table.number("sealDragRipple") * Math.cos(2 * a.c)) / table.number("servoTorsionalStiffness"),
       a.offset)));
-    sources.push(new HobbingErrorSource("table-nrro-radial", tablePart,
+    sources.push(HobbingErrorSource("table-nrro-radial", tablePart,
       "Assumed non-repeating quasiperiodic bounded radial surrogate; periodic share reduced to retain total TIR; "
       + table.reason("radialNrro"), (t,
       a) -> {
-        var offset = a.offset?.copy() ?? new stockkit.hobbing.HobbingPoseOffset();
+        final offset = a.offset?.copy() ?? stockkit.hobbing.HobbingPoseOffset();
         offset.workX += table.number("radialNrro") * Math.cos(a.c * 1.41421356237);
         offset.workY += table.number("radialNrro") * Math.sin(a.c * 1.41421356237);
-        return new stockkit.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
+        return stockkit.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
       }));
-    sources.push(new HobbingErrorSource("table-nrro-axial",
+    sources.push(HobbingErrorSource("table-nrro-axial",
       tablePart, "Assumed non-repeatable bounded axial sequence; " + table.reason("axialNrro"), (t,
       a) -> {
-        var offset = a.offset?.copy() ?? new stockkit.hobbing.HobbingPoseOffset();
+        final offset = a.offset?.copy() ?? stockkit.hobbing.HobbingPoseOffset();
         offset.workZ += table.number("axialNrro") * Math.sin(a.c * 1.41421356237);
-        return new stockkit.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
+        return stockkit.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
       }));
-    sources.push(new HobbingErrorSource("table-radial-compliance",
+    sources.push(HobbingErrorSource("table-radial-compliance",
       tablePart, "Assumed Fr/radialStiffness; " + table.reason("radialStiffness"), (t,
       a) -> {
-        var offset = a.offset?.copy() ?? new stockkit.hobbing.HobbingPoseOffset(),
+        final offset = a.offset?.copy() ?? stockkit.hobbing.HobbingPoseOffset(),
           d = radialForce(t) / table.number("radialStiffness");
         offset.workX += d * Math.cos(a.c);
         offset.workY -= d * Math.sin(a.c);
-        return new stockkit.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
+        return stockkit.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
       }));
-    var members = machine.components();
+    final members = machine.components();
     return [for (source in sources) {
       var basis = source.basis;
       if (source.id.startsWith("table-")
@@ -138,12 +141,12 @@ class FlexsplineHobberErrors {
       }
       for (member in members) {
         if (member.id == source.part) {
-          var part = machinekit.component.EngineeringMetadata.of(member.component);
+          final part = machinekit.component.EngineeringMetadata.of(member.component);
           if (part == null) continue;
           basis += '; part errors basis ${part.errorsBasis}; source ${part.source}';
         }
       }
-      new HobbingErrorSource(source.id, source.part, basis, source.apply, source.warp);
+      HobbingErrorSource(source.id, source.part, basis, source.apply, source.warp);
     }];
   }
   /** at() is the baseline motion. Provide measured C-minus-baseline sync once,
@@ -160,8 +163,8 @@ class FlexsplineHobberErrors {
       ?inspection:gearkit.GearInspection,
       ?motionKnots:Array<Float>,
       threads:Int = 8):gearkit.ErrorBudget {
-    var span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;
-    return new stockkit.hobbing.errors.HobbingErrorJob(machine.spec,
+    final span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;
+    return stockkit.hobbing.errors.HobbingErrorJob(machine.spec,
       machine.hob.design,
       at,
       passes,

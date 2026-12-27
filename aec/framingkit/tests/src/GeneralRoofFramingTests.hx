@@ -31,8 +31,8 @@ function assertPoseValid(m:RoofFrameMember):Void {
   near(pose.yDirection.dot(pose.normal), 0.0, 1e-9);
   nearVec(pose.xDirection.cross(pose.yDirection), pose.normal, 1e-9);
   nearVec(pose.toWorld(Vec3.ZERO), m.start, 1e-6);
-  nearVec(pose.toWorld(new Vec3(0, m.length, 0)), m.end, 1e-6);
-  final probe = new Vec3(14.5, m.length * 0.37, -8.25);
+  nearVec(pose.toWorld(Vec3(0, m.length, 0)), m.end, 1e-6);
+  final probe = Vec3(14.5, m.length * 0.37, -8.25);
   nearVec(pose.toLocal(pose.toWorld(probe)), probe, 1e-6);
 }
 
@@ -73,7 +73,7 @@ function assertSingleOwnerEdgesAndUniqueIds(rf:GeneralRoofFraming):Void {
 }
 
 function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFraming):ConnectionAudit {
-  final audit = new ConnectionAudit(frame);
+  final audit = ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.findings.count(f -> f.code == "DISCONNECTED_GROUP"), 0);
   Expect.equal(audit.findings.count(f -> f.code == "ISOLATED_MEMBER"), 0);
@@ -103,7 +103,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
     roof "Hip" #r1 { level = "10" form = "hip" ridge = "x" pitch = 30 thickness = 250mm overhang = 400mm }
   }')
     .unwrap();
-  final frame = new ResolvedFraming(plan.building);
+  final frame = ResolvedFraming(plan.building);
   Expect.equal(frame.cassettes.length, 0);
   Expect.equal(frame.generalRoofs.length, 1);
   final rf = frame.generalRoofs[0];
@@ -144,7 +144,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
   // Removing a connection must be caught by ConnectionAudit.
   final removed = rf.connections.pop();
   Expect.that(removed != null);
-  final broken = new ConnectionAudit(frame);
+  final broken = ConnectionAudit(frame);
   Expect.equal(broken.errors, 1);
   Expect.that(broken.findings.exists(f -> f.code == "MISSING_FASTENER"));
 }
@@ -159,7 +159,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
     roof "Pyramid" #r1 { level = "10" form = "hip" ridge = "x" pitch = 35 thickness = 200mm overhang = 300mm }
   }')
     .unwrap();
-  final frame = new ResolvedFraming(plan.building);
+  final frame = ResolvedFraming(plan.building);
   Expect.equal(frame.generalRoofs.length, 1);
   final rf = frame.generalRoofs[0];
   Expect.equal(rf.membersByRole(RidgeBeam).length, 0);
@@ -184,7 +184,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
     roof "L Hip" #r1 { level = "10" form = "hip" ridge = "x" pitch = 30 thickness = 250mm overhang = 300mm }
   }')
     .unwrap();
-  final frame = new ResolvedFraming(plan.building);
+  final frame = ResolvedFraming(plan.building);
   Expect.equal(frame.generalRoofs.length, 1);
   final rf = frame.generalRoofs[0];
   Expect.that(rf.membersByRole(RidgeBeam).length >= 2);
@@ -196,7 +196,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
   final valleyConns = rf.connections.filter(c -> c.kind == JackToValley);
   Expect.that(valleyConns.length >= 2);
   for (vc in valleyConns) {
-    final jack = rf.members.find(m -> m.id == vc.firstMember) ?? throw new Exception("Missing valley jack");
+    final jack = rf.members.find(m -> m.id == vc.firstMember) ?? throw Exception("Missing valley jack");
     Expect.equal(jack.role, JackRafter);
     Expect.that(jack.startCut.kind == CompoundBevel || jack.endCut.kind == CompoundBevel);
   }
@@ -220,7 +220,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
     }
   }';
   final plan = FramingPipeline.load(source).unwrap();
-  final frame = new ResolvedFraming(plan.building);
+  final frame = ResolvedFraming(plan.building);
   Expect.equal(frame.generalRoofs.length, 1);
   final rf = frame.generalRoofs[0];
   Expect.equal(rf.penetrations.length, 1);
@@ -238,10 +238,12 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
   final hostFace = rf.topology.face(pf.faceIndex);
   for (m in rf.membersOnFace(pf.faceIndex)) {
     if (m.role != CommonRafter && m.role != JackRafter) continue;
-    final ls = hostFace.toLocal(m.start), le = hostFace.toLocal(m.end);
+    final ls = hostFace.toLocal(m.start);
+    final le = hostFace.toLocal(m.end);
     final insideU = ls.x > pf.clearMinU + 1.0 && ls.x < pf.clearMaxU - 1.0;
     if (insideU) {
-      final minV = Math.min(ls.y, le.y), maxV = Math.max(ls.y, le.y);
+      final minV = Math.min(ls.y, le.y);
+      final maxV = Math.max(ls.y, le.y);
       Expect.that(maxV <= pf.clearMinV + 1e-3 || minV >= pf.clearMaxV - 1e-3);
     }
   }
@@ -253,14 +255,14 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
   assertCleanRoofConnectivity(frame, rf);
 
   // Displacing a connection bore station must be caught by ConnectionAudit as HOLE_MISMATCH.
-  final firstHeader = rf.members.find(m -> m.id == pf.headers[0]) ?? throw new Exception("Missing header");
+  final firstHeader = rf.members.find(m -> m.id == pf.headers[0]) ?? throw Exception("Missing header");
   final originalOp = firstHeader.operations[0];
   firstHeader.operations[0] = originalOp.with(station: originalOp.station + 2.0);
-  final displaced = new ConnectionAudit(frame);
+  final displaced = ConnectionAudit(frame);
   Expect.that(displaced.errors > 0);
   Expect.that(displaced.findings.exists(f -> f.code == "HOLE_MISMATCH"));
   firstHeader.operations[0] = originalOp;
-  Expect.equal(new ConnectionAudit(frame).errors, 0);
+  Expect.equal(ConnectionAudit(frame).errors, 0);
 
   // Circular penetration on a hip roof trapezoidal face also frames and connects cleanly.
   final hipVent =
@@ -275,7 +277,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
     }
   }')
     .unwrap();
-  final hipFrame = new ResolvedFraming(hipVent.building);
+  final hipFrame = ResolvedFraming(hipVent.building);
   Expect.equal(hipFrame.generalRoofs.length, 1);
   Expect.equal(hipFrame.generalRoofs[0].penetrations.length, 1);
   assertSingleOwnerEdgesAndUniqueIds(hipFrame.generalRoofs[0]);
@@ -283,7 +285,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
 
   // Rejected clearance case 1: penetration framing clearance below minimum 10 mm.
   final tooTight = GeneralRoofFraming.resolveResult(plan.building.roofs[0],
-    new GeneralRoofOptions(penetrationClearance: 5));
+    GeneralRoofOptions(penetrationClearance: 5));
   Expect.that(tooTight.isErr());
 
   // Rejected clearance case 2: circular penetration placed too close to eave for lower header clearance.
@@ -322,7 +324,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
   final results:Array<GeneralRoofFraming> = [];
   for (src in [northSource, southSource, eastSource]) {
     final plan = FramingPipeline.load(src).unwrap();
-    final frame = new ResolvedFraming(plan.building);
+    final frame = ResolvedFraming(plan.building);
     Expect.equal(frame.generalRoofs.length, 1);
     final rf = frame.generalRoofs[0];
     Expect.equal(rf.dormers.length, 1);
@@ -359,7 +361,9 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
   }
 
   // Mirrored south slope and 90-degree rotated east slope match north slope quantities identically.
-  final north = results[0], south = results[1], east = results[2];
+  final north = results[0];
+  final south = results[1];
+  final east = results[2];
   Expect.equal(south.members.length, north.members.length);
   Expect.equal(south.connections.length, north.connections.length);
   near(south.totalKg(), north.totalKg(), 1e-6);
@@ -383,25 +387,25 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
     {src: Embed.text("../../examples/roof-light.hxon"), cassettes: 1}
   ]) {
     final plan = FramingPipeline.load(spec.src).unwrap();
-    final frame = new ResolvedFraming(plan.building);
+    final frame = ResolvedFraming(plan.building);
     Expect.equal(frame.generalRoofs.length, 0);
     Expect.equal(frame.cassettes.length, spec.cassettes);
-    final audit = new ConnectionAudit(frame);
+    final audit = ConnectionAudit(frame);
     Expect.equal(audit.errors, 0);
   }
 
   // Casa Patio T2 (cassette gable roof)
   final t2Plan = HouseFiles.load("housing-t2.hxon");
-  final t2Frame = new ResolvedFraming(t2Plan.building);
+  final t2Frame = ResolvedFraming(t2Plan.building);
   Expect.equal(t2Frame.generalRoofs.length, 0);
   Expect.equal(t2Frame.cassettes.length, 2);
-  final t2Audit = new ConnectionAudit(t2Frame);
+  final t2Audit = ConnectionAudit(t2Frame);
   Expect.equal(t2Audit.errors, 0);
   final t2Mfg = ManufacturingAudit.resolve(t2Frame);
   Expect.equal(t2Mfg.pieceIds().length, t2Mfg.totalMembers());
 
   // Casa Patio T2 Z-purlin variant
-  final zFrame = new ResolvedFraming(HouseFiles.load("housing-t2-z-roof.hxon").building);
+  final zFrame = ResolvedFraming(HouseFiles.load("housing-t2-z-roof.hxon").building);
   Expect.equal(zFrame.generalRoofs.length, 0);
   Expect.equal(zFrame.purlins.length, 1);
   Expect.equal(zFrame.purlins[0].parts.length, 28);
@@ -410,9 +414,9 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
   Expect.that(Math.abs(zMfg.roofKg - 578.55) < 0.01);
 
   // Casa Patio T1
-  final t1Frame = new ResolvedFraming(HouseFiles.load("housing-t1.hxon").building);
+  final t1Frame = ResolvedFraming(HouseFiles.load("housing-t1.hxon").building);
   Expect.equal(t1Frame.generalRoofs.length, 0);
-  Expect.equal(new ConnectionAudit(t1Frame).errors, 0);
+  Expect.equal(ConnectionAudit(t1Frame).errors, 0);
 
   // Explicit GeneralRoofFraming.resolve also handles plain rectangular gable & mono roofs cleanly.
   final plainGable =

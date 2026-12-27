@@ -34,14 +34,14 @@ class BoxTopMeasurement {
       regionTCamera:Transform3, halfExtents:Vec3, floorClearance:Float, faceBand:Float, minimumPoints:Int,
       farPlane:Float):Null<BoxTop> {
     if (depth.length != width * height * 4) throw "Depth image size does not match its dimensions";
-    var floor = -halfExtents.z + floorClearance;
-    var candidates:Array<Vec3> = [];
+    final floor = -halfExtents.z + floorClearance;
+    final candidates:Array<Vec3> = [];
     var top = Math.NEGATIVE_INFINITY;
     for (v in 0...height) {
       for (u in 0...width) {
-        var z = depth.getFloat((v * width + u) * 4);
+        final z = depth.getFloat((v * width + u) * 4);
         if (!(z > 0) || !(z < farPlane)) continue;
-        var point = regionTCamera.transformPoint(z, -(u - k.principalPointXPixels) / k.focalLengthXPixels * z,
+        final point = regionTCamera.transformPoint(z, -(u - k.principalPointXPixels) / k.focalLengthXPixels * z,
           -(v - k.principalPointYPixels) / k.focalLengthYPixels * z);
         if (Math.abs(point.x) > halfExtents.x || Math.abs(point.y) > halfExtents.y || point.z > halfExtents.z
           || point.z < floor) {
@@ -51,12 +51,13 @@ class BoxTopMeasurement {
         if (point.z > top) top = point.z;
       }
     }
-    var face = [for (point in candidates) if (point.z >= top - faceBand) point];
+    final face = [for (point in candidates) if (point.z >= top - faceBand) point];
     if (face.length < minimumPoints) return null;
-    var plane = PlaneFit.fit(face, new Vec3(0, 0, 1));
+    final plane = PlaneFit.fit(face, Vec3(0, 0, 1));
     // Fit the outline rather than its covariance: a square has no unique
     // principal axis, and perspective sampling can turn it arbitrarily.
-    var mx = 0.0, my = 0.0;
+    var mx = 0.0;
+    var my = 0.0;
     for (point in face) {
       mx += point.x;
       my += point.y;
@@ -64,11 +65,15 @@ class BoxTopMeasurement {
     mx /= face.length;
     my /= face.length;
     function area(angle:Float):Float {
-      var c = Math.cos(angle), s = Math.sin(angle);
-      var loA = Math.POSITIVE_INFINITY, hiA = Math.NEGATIVE_INFINITY;
-      var loB = Math.POSITIVE_INFINITY, hiB = Math.NEGATIVE_INFINITY;
+      final c = Math.cos(angle);
+      final s = Math.sin(angle);
+      var loA = Math.POSITIVE_INFINITY;
+      var hiA = Math.NEGATIVE_INFINITY;
+      var loB = Math.POSITIVE_INFINITY;
+      var hiB = Math.NEGATIVE_INFINITY;
       for (point in face) {
-        var a = point.x * c + point.y * s, b = -point.x * s + point.y * c;
+        final a = point.x * c + point.y * s;
+        final b = -point.x * s + point.y * c;
         loA = Math.min(loA, a);
         hiA = Math.max(hiA, a);
         loB = Math.min(loB, b);
@@ -76,10 +81,12 @@ class BoxTopMeasurement {
       }
       return (hiA - loA) * (hiB - loB);
     }
-    var yaw = 0.0, bestArea = Math.POSITIVE_INFINITY;
+    var yaw = 0.0;
+    var bestArea = Math.POSITIVE_INFINITY;
     var angularStep = Math.PI / 180;
     for (index in 0...90) {
-      var angle = (index - 45) * angularStep, candidate = area(angle);
+      final angle = (index - 45) * angularStep;
+      final candidate = area(angle);
       if (candidate < bestArea) {
         yaw = angle;
         bestArea = candidate;
@@ -87,7 +94,8 @@ class BoxTopMeasurement {
     }
     for (_ in 0...12) {
       angularStep /= 2;
-      var left = area(yaw - angularStep), right = area(yaw + angularStep);
+      final left = area(yaw - angularStep);
+      final right = area(yaw + angularStep);
       if (left < bestArea && left <= right) {
         yaw -= angularStep;
         bestArea = left;
@@ -96,26 +104,30 @@ class BoxTopMeasurement {
         bestArea = right;
       }
     }
-    var c = Math.cos(yaw), s = Math.sin(yaw);
-    var minA = Math.POSITIVE_INFINITY,
-      maxA = Math.NEGATIVE_INFINITY,
-      minB = Math.POSITIVE_INFINITY,
-      maxB = Math.NEGATIVE_INFINITY;
+    final c = Math.cos(yaw);
+    final s = Math.sin(yaw);
+    var minA = Math.POSITIVE_INFINITY;
+    var maxA = Math.NEGATIVE_INFINITY;
+    var minB = Math.POSITIVE_INFINITY;
+    var maxB = Math.NEGATIVE_INFINITY;
     for (point in face) {
-      var a = (point.x - mx) * c + (point.y - my) * s, b = -(point.x - mx) * s + (point.y - my) * c;
+      final a = (point.x - mx) * c + (point.y - my) * s;
+      final b = -(point.x - mx) * s + (point.y - my) * c;
       if (a < minA) minA = a;
       if (a > maxA) maxA = a;
       if (b < minB) minB = b;
       if (b > maxB) maxB = b;
     }
-    var midA = (minA + maxA) / 2, midB = (minB + maxB) / 2;
-    var centreX = mx + midA * c - midB * s, centreY = my + midA * s + midB * c;
+    final midA = (minA + maxA) / 2;
+    final midB = (minB + maxB) / 2;
+    final centreX = mx + midA * c - midB * s;
+    final centreY = my + midA * s + midB * c;
     // The plane's height at the centre.
-    var n = plane.normal;
-    var faceHeight = Math.abs(n.z) > 1e-9 ? (plane.offset - n.x * centreX - n.y * centreY) / n.z : top;
+    final n = plane.normal;
+    final faceHeight = Math.abs(n.z) > 1e-9 ? (plane.offset - n.x * centreX - n.y * centreY) / n.z : top;
     if (maxB - minB > maxA - minA) yaw += Math.PI / 2;
     if (yaw > Math.PI / 2) yaw -= Math.PI;
-    return new BoxTop(x: centreX,
+    return BoxTop(x: centreX,
       y: centreY,
       yaw:,
       height: faceHeight,

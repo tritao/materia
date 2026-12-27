@@ -14,8 +14,8 @@ import std.reactive.Derived;
 
 class AssemblyDocumentsSmoke {
   public static function run():Void {
-    var frame = AssemblyFrames.identity();
-    var limits:materia.assembly.AssemblyDefinition.AssemblyJointLimits = {
+    final frame = AssemblyFrames.identity();
+    final limits:materia.assembly.AssemblyDefinition.AssemblyJointLimits = {
       lower: 0.0,
       upper: 100.0,
       velocity: null,
@@ -23,7 +23,7 @@ class AssemblyDocumentsSmoke {
       overtravel: 2.5,
       acceleration: 400.0
     };
-    var original:AssemblyDefinition = {
+    final original:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "document-assembly",
       definitions: [
@@ -44,7 +44,7 @@ class AssemblyDocumentsSmoke {
           parentConnector: "mount",
           child: "module",
           childConnector: "base",
-          axis: new AssemblyVector(0, 1, 0),
+          axis: AssemblyVector(0, 1, 0),
           limits: limits,
           defaultValue: 0
         },
@@ -56,7 +56,7 @@ class AssemblyDocumentsSmoke {
           parentConnector: "tip",
           child: "follower",
           childConnector: "base",
-          axis: new AssemblyVector(0, 1, 0),
+          axis: AssemblyVector(0, 1, 0),
           limits: limits,
           defaultValue: 0
         }
@@ -76,24 +76,24 @@ class AssemblyDocumentsSmoke {
     original.definitions.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     original.occurrences.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     original.joints.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var document = new Document();
-    var root = AssemblyDocuments.fromDefinition(document, original);
+    final document = Document();
+    final root = AssemblyDocuments.fromDefinition(document, original);
     if (!AssemblyDefinitionCodec.same(AssemblyDocuments.toDefinition(root),
       original)) {
       throw "Assembly document changed the mechanical definition";
     }
     checkMembership(document, root);
-    var savedText = DocumentCodec.encode(document);
+    final savedText = DocumentCodec.encode(document);
     // Keep the joint and its document reference, but remove one endpoint
     // from the assembly's set of recognized occurrences.
-    var damaged = DocumentCodec.decode(savedText, false, false);
+    final damaged = DocumentCodec.decode(savedText, false, false);
     for (element in damaged.allElements()) {
       if (element.name == "follower") {
         element.setProperty(TypedProperty.text("cadkit.assembly.kind",
           "damaged"));
       }
     }
-    var broken = DocumentCodec.decode(DocumentCodec.encode(damaged), false, false);
+    final broken = DocumentCodec.decode(DocumentCodec.encode(damaged), false, false);
     var caught = false;
     try AssemblyDocuments.toDefinition(broken.element(root.id)) catch (problem:AssemblyDocumentDiagnostic) {
       caught = problem.code == "assembly.missing-joint-endpoint" && problem.subject == "follow";
@@ -101,22 +101,23 @@ class AssemblyDocumentsSmoke {
     if (!caught) throw "Damaged owned joint endpoint did not produce its diagnostic";
     broken.close();
     damaged.close();
-    var cloned = DocumentCodec.decode(savedText, true, false);
+    final cloned = DocumentCodec.decode(savedText, true, false);
     if (!AssemblyDefinitionCodec.same(AssemblyDocuments.toDefinition(cloned.element(root.id)),
       original)) {
       throw "Cloning lost assembly ownership references";
     }
     cloned.close();
-    var reopened = DocumentCodec.decode(savedText, false, false);
-    var loadedRoot = reopened.element(root.id);
+    final reopened = DocumentCodec.decode(savedText, false, false);
+    final loadedRoot = reopened.element(root.id);
     var rebuilt = AssemblyDocuments.toDefinition(loadedRoot);
     if (!AssemblyDefinitionCodec.same(rebuilt, original))
       throw "Saved assembly document changed the mechanical definition";
-    var joints = 0, couplings = 0;
+    var joints = 0;
+    var couplings = 0;
     for (relationship in reopened.allRelationships()) {
       if (relationship.typeName == AssemblyDocuments.JOINT) {
         joints++;
-        var idProperty = relationship.property("cadkit.assembly.id");
+        final idProperty = relationship.property("cadkit.assembly.id");
         if (idProperty != null && idProperty.value == "slide") {
           relationship.setProperty(TypedProperty.quantity("cadkit.assembly.defaultValue",
             QuantityKind.Scalar,
@@ -127,13 +128,13 @@ class AssemblyDocumentsSmoke {
     }
     if (joints != 2 || couplings != 1) throw "Assembly relationships were not saved";
     rebuilt = AssemblyDocuments.toDefinition(loadedRoot);
-    if (Math.abs(new AssemblyState(rebuilt).worldPose("module/body").y - 25)
+    if (Math.abs(AssemblyState(rebuilt).worldPose("module/body").y - 25)
       > 1e-9) {
       throw "Editing a joint property did not change the solved pose";
     }
-    var edited = DocumentCodec.decode(DocumentCodec.encode(reopened), false, false);
-    var savedEdit = AssemblyDocuments.toDefinition(edited.element(root.id));
-    if (Math.abs(new AssemblyState(savedEdit).worldPose("module/body").y - 25)
+    final edited = DocumentCodec.decode(DocumentCodec.encode(reopened), false, false);
+    final savedEdit = AssemblyDocuments.toDefinition(edited.element(root.id));
+    if (Math.abs(AssemblyState(savedEdit).worldPose("module/body").y - 25)
       > 1e-9) {
       throw "The edited joint property was not saved";
     }
@@ -147,9 +148,9 @@ class AssemblyDocumentsSmoke {
     final relationships = document.allRelationships();
     final definitions = document.allDefinitions();
     final edge = relationships[0];
-    final hasRoot = new Derived(() -> document.findElement(root.id) == root);
-    final hasEdge = new Derived(() -> document.findRelationship(edge.id) == edge);
-    final definitionCount = new Derived(() -> document.allDefinitions().length);
+    final hasRoot = Derived(() -> document.findElement(root.id) == root);
+    final hasEdge = Derived(() -> document.findRelationship(edge.id) == edge);
+    final definitionCount = Derived(() -> document.allDefinitions().length);
     defer hasRoot.dispose();
     defer hasEdge.dispose();
     defer definitionCount.dispose();

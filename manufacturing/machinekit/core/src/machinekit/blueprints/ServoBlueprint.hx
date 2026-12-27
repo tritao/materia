@@ -74,17 +74,17 @@ class ServoBlueprint {
   public static inline final DEFAULT_VERSION = "1.0.0";
 
   static final FRAMES:Array<ServoFrameCatalogRow> = [
-    new ServoFrameCatalogRow("40mm", Length.mm(40.0), Length.mm(5.0), Length.mm(30.0), Length.mm(3.0), Length.mm(46.0),
+    ServoFrameCatalogRow("40mm", Length.mm(40.0), Length.mm(5.0), Length.mm(30.0), Length.mm(3.0), Length.mm(46.0),
       Length.mm(4.5), Power.watts(50.0), Power.watts(200.0), Power.watts(100.0), Length.mm(6.0), Length.mm(8.0),
       Length.mm(11.0), Length.mm(25.0), Length.mm(56.0), Length.mm(160.0), Length.mm(27.0),
       AngularVelocity.rpm(3000.0), AngularVelocity.rpm(5000.0), Voltage.volts(230.0), Mass.kg(0.55), Mass.kg(0.25),
       ["IP54", "IP65"]),
-    new ServoFrameCatalogRow("60mm", Length.mm(60.0), Length.mm(6.6), Length.mm(50.0), Length.mm(3.0), Length.mm(70.0),
+    ServoFrameCatalogRow("60mm", Length.mm(60.0), Length.mm(6.6), Length.mm(50.0), Length.mm(3.0), Length.mm(70.0),
       Length.mm(5.5), Power.watts(200.0), Power.watts(750.0), Power.watts(400.0), Length.mm(10.0), Length.mm(14.0),
       Length.mm(16.0), Length.mm(30.0), Length.mm(72.0), Length.mm(80.0), Length.mm(29.0),
       AngularVelocity.rpm(3000.0), AngularVelocity.rpm(5000.0), Voltage.volts(230.0), Mass.kg(1.45), Mass.kg(0.45),
       ["IP54", "IP65", "IP67"]),
-    new ServoFrameCatalogRow("80mm", Length.mm(80.0), Length.mm(8.1), Length.mm(70.0), Length.mm(3.0), Length.mm(90.0),
+    ServoFrameCatalogRow("80mm", Length.mm(80.0), Length.mm(8.1), Length.mm(70.0), Length.mm(3.0), Length.mm(90.0),
       Length.mm(6.5), Power.watts(750.0), Power.watts(2000.0), Power.watts(1000.0), Length.mm(14.0), Length.mm(19.0),
       Length.mm(22.0), Length.mm(35.0), Length.mm(91.0), Length.mm(50.0), Length.mm(31.0),
       AngularVelocity.rpm(3000.0), AngularVelocity.rpm(5000.0), Voltage.volts(230.0), Mass.kg(3.2), Mass.kg(0.75),
@@ -127,7 +127,7 @@ class ServoBlueprint {
       default: "M6";
     };
     // Flange plane lies at z = 0 with +Z pointing into the motor body (-Z of servo frame).
-    final flangePose = new BlueprintPose(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
+    final flangePose = BlueprintPose(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
     final holes = BoltedFaceFacet.boltCircleHoles(row.boltCircle, 4, Angle.deg(45.0));
     return BoltedFaceFacet.clamped("flange", flangePose, holes, row.holeDiameter, row.flangeThickness, boltSize, null,
       true, false, null, "flange");
@@ -144,9 +144,9 @@ class ServoBlueprint {
     final delta = Length.mm(lengthDeltaMm ?? 0.0);
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<ServoBlueprintParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid ServoBlueprintParams: $error');
+      case Err(error): throw Exception('Invalid ServoBlueprintParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, delta, resolved,
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, delta, resolved,
       host), (resolved, host) -> describe(resolved, host));
   }
 
@@ -157,22 +157,22 @@ class ServoBlueprint {
     };
     final row = frame(series);
     if (row == null) {
-      return new InterfaceState([
-        "series" => new FieldControl(new ParameterHints(seriesChoices(), null, null, true), true, true, Text("60mm"))
+      return InterfaceState([
+        "series" => FieldControl(ParameterHints(seriesChoices(), null, null, true), true, true, Text("60mm"))
       ], [
-        new ComponentDiagnostic("servo.series.unknown", "series", 'Unknown servo frame series "$series"', Error)
+        ComponentDiagnostic("servo.series.unknown", "series", 'Unknown servo frame series "$series"', Error)
       ]);
     }
 
     final controls:Map<String, FieldControl> = [
-      "series" => new FieldControl(new ParameterHints(seriesChoices(), null, null, true), true, true, Text("60mm")),
-      "power" => new FieldControl(new ParameterHints([], row.powerMin.toWatts(), row.powerMax.toWatts(), false), true,
+      "series" => FieldControl(ParameterHints(seriesChoices(), null, null, true), true, true, Text("60mm")),
+      "power" => FieldControl(ParameterHints([], row.powerMin.toWatts(), row.powerMax.toWatts(), false), true,
         true, Number(row.defaultPower.toWatts(), Power.DIMENSION)),
-      "shaft" => new FieldControl(new ParameterHints([], row.shaftMin.toMm(), row.shaftMax.toMm(), false), true, true,
+      "shaft" => FieldControl(ParameterHints([], row.shaftMin.toMm(), row.shaftMax.toMm(), false), true, true,
         Number(row.nominalShaft.toMm(), Length.DIMENSION)),
-      "sealing" => new FieldControl(new ParameterHints(row.sealingChoices.copy(), null, null, false), true, true,
+      "sealing" => FieldControl(ParameterHints(row.sealingChoices.copy(), null, null, false), true, true,
         Text("IP65")),
-      "brake" => new FieldControl(new ParameterHints(), true, true, Boolean(false))
+      "brake" => FieldControl(ParameterHints(), true, true, Boolean(false))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
@@ -180,7 +180,7 @@ class ServoBlueprint {
       final finding = shaftFinding(row, Length.mm(d));
       if (finding != null) findings.push(finding);
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, lengthDelta:Length, inputs:Map<String, Value>,
@@ -203,7 +203,7 @@ class ServoBlueprint {
     final faceMm = row.face.toMm();
 
     final features:Array<BlueprintFeature> = [
-      new BlueprintFeature("flange", "box", [
+      BlueprintFeature("flange", "box", [
         "x" => Number(faceMm, Length.DIMENSION),
         "y" => Number(faceMm, Length.DIMENSION),
         "z" => Number(row.flangeThickness.toMm(), Length.DIMENSION),
@@ -214,7 +214,7 @@ class ServoBlueprint {
         "holeDiameter" => Number(row.holeDiameter.toMm(), Length.DIMENSION),
         "holeCount" => Number(4.0, "")
       ]),
-      new BlueprintFeature("body", "box", [
+      BlueprintFeature("body", "box", [
         "x" => Number(faceMm, Length.DIMENSION),
         "y" => Number(faceMm, Length.DIMENSION),
         "z" => Number(bodyLenMm, Length.DIMENSION),
@@ -224,7 +224,7 @@ class ServoBlueprint {
 
     if (params.brake) {
       final brakeZMin = bodyZMin - row.brakeLength;
-      features.push(new BlueprintFeature("brake", "box", [
+      features.push(BlueprintFeature("brake", "box", [
         "x" => Number(faceMm, Length.DIMENSION),
         "y" => Number(faceMm, Length.DIMENSION),
         "z" => Number(row.brakeLength.toMm(), Length.DIMENSION),
@@ -232,7 +232,7 @@ class ServoBlueprint {
       ]));
     }
 
-    features.push(new BlueprintFeature("shaft", "cylinder", [
+    features.push(BlueprintFeature("shaft", "cylinder", [
       "diameter" => Number(shaftDia.toMm(), Length.DIMENSION),
       "length" => Number(row.shaftLength.toMm(), Length.DIMENSION),
       "zMin" => Number(0.0, Length.DIMENSION)
@@ -259,14 +259,14 @@ class ServoBlueprint {
     final mass = estimatedMass(row, params.brake);
     final sku = partNumber(row, params);
 
-    final motorFacet = new MotorDriveFacet(row.series, power, ratedT, peakT, row.ratedSpeed, row.maxSpeed,
+    final motorFacet = MotorDriveFacet(row.series, power, ratedT, peakT, row.ratedSpeed, row.maxSpeed,
       params.brake, params.sealing, row.busVoltage, current, "shaft", "flange");
     final boltedFlange = flangeBoltedFace(row);
 
     final facets:Array<BlueprintFacet> = [
       motorFacet.toFacet(),
       boltedFlange.toFacet(),
-      new BlueprintFacet("machinekit.purchasing", [
+      BlueprintFacet("machinekit.purchasing", [
         "policy" => Text("buy"),
         "manufacturer" => Text("MachineKit Standard"),
         "partNumber" => Text(sku),
@@ -276,7 +276,7 @@ class ServoBlueprint {
         "brake" => Boolean(params.brake),
         "mass" => Number(round3(mass.toKg()), Mass.DIMENSION)
       ]),
-      new BlueprintFacet("materialkit.material", [
+      BlueprintFacet("materialkit.material", [
         "id" => Text("aluminum-6061"),
         "housing" => Text("aluminum-6061"),
         "shaft" => Text("steel-4140"),
@@ -288,12 +288,12 @@ class ServoBlueprint {
     final shaftWarn = shaftFinding(row, shaftDia);
     if (shaftWarn != null) findings.push(shaftWarn);
 
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 
   static function shaftFinding(row:ServoFrameCatalogRow, shaft:Length):Null<ComponentDiagnostic> {
     if (shaft <= row.nominalShaft) return null;
-    return new ComponentDiagnostic("servo.shaft.exceeds-nominal", "shaft",
+    return ComponentDiagnostic("servo.shaft.exceeds-nominal", "shaft",
       'Shaft diameter ${shaft.toMm()} mm exceeds ${row.series} frame nominal limit (${row.nominalShaft.toMm()} mm)',
       Warning);
   }

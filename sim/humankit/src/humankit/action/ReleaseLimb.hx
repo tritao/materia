@@ -5,7 +5,6 @@ import humankit.HumanLimb;
 
 /** Ramps an active IK limb back onto its animation. */
 class ReleaseLimb extends HumanActionBase {
-  public final limb:HumanLimb;
   /** The shortest the release takes; it lasts longer when the hand has far to go, to keep its speed down. */
   public final ramp:Float;
   var duration:Float = 0.0;
@@ -16,9 +15,8 @@ class ReleaseLimb extends HumanActionBase {
   /** Set while the body is still rising from a crouch or a kneel: the release starts when it has stopped. */
   var waiting:Bool = false;
 
-  public function new(limb:HumanLimb, ramp:Float = 0.4) {
+  public function new(public final limb:HumanLimb, ramp:Float = 0.4) {
     super();
-    this.limb = limb;
     this.ramp = ramp;
   }
 
@@ -38,7 +36,7 @@ class ReleaseLimb extends HumanActionBase {
   }
 
   function begin():Void {
-    var worker = requireWorker();
+    final worker = requireWorker();
     waiting = false;
     target = worker.reachTargetWorld(limb);
     pole = worker.reachPole(limb);
@@ -52,7 +50,7 @@ class ReleaseLimb extends HumanActionBase {
   }
 
   override public function advance(seconds:Float):Void {
-    var worker = requireWorker();
+    final worker = requireWorker();
     if (done) return;
     if (waiting) {
       if (!worker.downReached()
@@ -63,13 +61,13 @@ class ReleaseLimb extends HumanActionBase {
       if (done) return;
     }
     elapsed += seconds;
-    var progress = Math.min(1.0, elapsed / duration);
-    var weight = fromWeight * (1.0 - HumanActionBase.smooth(progress));
+    final progress = Math.min(1.0, elapsed / duration);
+    final weight = fromWeight * (1.0 - HumanActionBase.smooth(progress));
     if (progress >= 1.0) {
       worker.clearReach(limb);
       done = true;
     } else {
-      var point = target;
+      final point = target;
       if (point != null) worker.setReachWorld(limb, point, weight, pole);
     }
   }

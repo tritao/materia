@@ -18,26 +18,26 @@ class MachineKitDocuments {
   public static function define(document:Document, type:ComponentType, ?values:ComponentValues):Definition {
     MachineKitRecipes.register();
     MachineKitRecipes.bind(document, type);
-    var resolved = type.resolve(values);
-    var component = type.create(resolved);
-    var inputs:Array<DefinitionInput> = [];
+    final resolved = type.resolve(values);
+    final component = type.create(resolved);
+    final inputs:Array<DefinitionInput> = [];
     for (parameter in type.parameters()) {
-      var value = resolved.get(parameter.name);
+      final value = resolved.get(parameter.name);
       if (value == null) throw 'Missing resolved component input "${parameter.name}"';
       inputs.push(definitionInput(parameter.name, parameter, value));
     }
     for (tool in component.toolSpecs()) {
-      var defaults = tool.defaults();
+      final defaults = tool.defaults();
       for (parameter in tool.parameters()) {
-        var defaultVal = defaults.get(parameter.name);
+        final defaultVal = defaults.get(parameter.name);
         if (defaultVal == null) throw 'Missing default tool input "${parameter.name}"';
         inputs.push(definitionInput(ToolSpec.inputName(tool.name, parameter.name), parameter, defaultVal));
       }
     }
     inputs.push(DefinitionInput.token("detail", "preview", ["preview", "envelope"]));
-    var outputs = [new DefinitionOutput("body", DefinitionOutput.Geometry)];
-    for (tool in component.toolSpecs()) outputs.push(new DefinitionOutput(tool.name, DefinitionOutput.Tool));
-    var definition = document.createDefinition(type.label(), type.id, inputs, outputs);
+    final outputs = [DefinitionOutput("body", DefinitionOutput.Geometry)];
+    for (tool in component.toolSpecs()) outputs.push(DefinitionOutput(tool.name, DefinitionOutput.Tool));
+    final definition = document.createDefinition(type.label(), type.id, inputs, outputs);
     definition.restoreProperty("machinekit.type", TypedProperty.text("machinekit.type", type.id));
     return definition;
   }
@@ -49,12 +49,12 @@ class MachineKitDocuments {
     .materialId;
 
   public static function catalogSource(instance:cadkit.parametric.InstanceElement):Null<String> {
-    var type = MachineKitRecipes.instanceType(instance);
+    final type = MachineKitRecipes.instanceType(instance);
     if (type == null) return null;
     for (parameter in type.parameters()) {
       if (parameter.type is CatalogDesignation(index)) {
-        var designation = instance.resolvedValue(parameter.name).toText();
-        var source = index.metadata(designation).source;
+        final designation = instance.resolvedValue(parameter.name).toText();
+        final source = index.metadata(designation).source;
         if (source != null) return source;
       }
     }
@@ -62,7 +62,7 @@ class MachineKitDocuments {
   }
 
   public static function bom(document:Document):Bom {
-    var result = new Bom();
+    final result = Bom();
     for (instance in document.allElements()) {
       if (instance is cadkit.parametric.InstanceElement) {
         if (MachineKitRecipes.instanceType(instance) != null)
@@ -100,7 +100,7 @@ class MachineKitDocuments {
   static function definitionInput(name:String,
       parameter:ComponentParameter, value:ComponentValue):DefinitionInput return switch parameter.type {
         case Optional(_):
-          new DefinitionInput(name, "text", "1", switch value {
+          DefinitionInput(name, "text", "1", switch value {
             case Unset:
               "null";
             case Number(number):
@@ -111,17 +111,17 @@ class MachineKitDocuments {
               throw 'Unsupported optional input "$name"';
           });
         case Scalar:
-          new DefinitionInput(name, "scalar", "1", number(value));
+          DefinitionInput(name, "scalar", "1", number(value));
         case Length:
-          new DefinitionInput(name, "length", parameter.unit ?? "mm", number(value));
+          DefinitionInput(name, "length", parameter.unit ?? "mm", number(value));
         case Angle:
-          new DefinitionInput(name, "angle", parameter.unit ?? "deg", number(value));
+          DefinitionInput(name, "angle", parameter.unit ?? "deg", number(value));
         case Count:
           DefinitionInput.integer(name, integer(value));
         case Bool:
           DefinitionInput.boolean(name, boolean(value));
         case Text:
-          new DefinitionInput(name, "text", "1", token(value));
+          DefinitionInput(name, "text", "1", token(value));
         case Choice(options):
           DefinitionInput.token(name, token(value), options);
         case CatalogDesignation(index):

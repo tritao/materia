@@ -16,18 +16,15 @@ import materia.assembly.AssemblyFrames;
  * These envelopes, steel mass allocation and ratings are reference values, not vendor data. */
 class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
   public final sectors:Int;
-  public final bore:Float;
-  public final role:String;
-  public final sector:Int;
   public final depth:Float = 10;
   public final discThickness:Float = 2;
   public final releaseClearance:Float = 0.1;
   public final hubRadius:Float;
   public final discRadius:Float;
   public final bodyRadius:Float;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(bore:Float, role:String, sector:Int = 0) {
+  public function new(public final bore:Float, public final role:String, public final sector:Int = 0) {
     if (!(bore > 0) || !Math.isFinite(bore) || (switch role {
       case "hub" | "disc" | "front" | "shell" | "back": false;
       default: true;
@@ -38,16 +35,13 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
     }
     super('SHAFT-BRAKE-4NM-$bore-$role-$sector', role == "hub" ? "Assumed spring-applied shaft brake"
       : "Assumed spring-applied shaft brake " + role, "steel");
-    this.bore = bore;
-    this.role = role;
-    this.sector = sector;
     sectors = sectorCount(bore, role);
     hubRadius = bore / 2 + 2;
     discRadius = bore / 2 + 8;
     bodyRadius = bore / 2 + 16;
-    if (role != "hub") addFacet(new IncludedInPurchase(purchaseNumber(bore)));
+    if (role != "hub") addFacet(IncludedInPurchase(purchaseNumber(bore)));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    var section = sectionGeometry();
+    final section = sectionGeometry();
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, section.start));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, (section.start + section.end) / 2));
     addConnector("end", Face, AssemblyFrames.axial(0, 0, section.end));
@@ -56,8 +50,8 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
   /** Fewest sectors whose convex inner chord clears the actual rotating radius. */
   public static function sectorCount(bore:Float, role:String):Int {
     if (role == "hub" || role == "disc") return 1;
-    var rotor = bore / 2 + (role == "shell" ? 8 : 2);
-    var inner = rotor + 1;
+    final rotor = bore / 2 + (role == "shell" ? 8 : 2);
+    final inner = rotor + 1;
     var count = 3;
     while (inner * Math.cos(Math.PI / count) <= rotor) {
       count++;
@@ -100,23 +94,23 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
   /** The ring turned from its section; a sector part turns only its share of the turn, from its first angle. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var s = sectionGeometry();
-    var section = new cadkit.parametric.recording.Outline(s.inner, s.start).line(s.outer, s.start).to("outside",
+    final s = sectionGeometry();
+    final section = cadkit.parametric.recording.Outline(s.inner, s.start).line(s.outer, s.start).to("outside",
       s.outer, s.end).line(s.inner, s.end)
       .close("bore");
     if (role == "hub" || role == "disc") return b.label(section.turned(b), "Ring");
-    var share = 2 * Math.PI / sectors;
-    return b.label(b.rotate(section.turned(b, null, share), new Vector(0, 0, 0), Vector.Z(), sector * share), "Sector");
+    final share = 2 * Math.PI / sectors;
+    return b.label(b.rotate(section.turned(b, null, share), Vector(0, 0, 0), Vector.Z(), sector * share), "Sector");
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.shaft-brake-part",
+    return recipe.get(() -> ComponentType("machinekit.motion.shaft-brake-part",
       [
         ComponentRecipeSupport.length("bore", 19),
         ComponentRecipeSupport.choice("role", ["hub", "disc", "front", "shell", "back"], "shell"),
         ComponentRecipeSupport.count("sector", 0)
       ],
-      values -> new ShaftBrakePart(values.number("bore"), values.token("role"),
+      values -> ShaftBrakePart(values.number("bore"), values.token("role"),
       values.integer("sector"))).numbered(v -> v.token("role") == "hub" ? purchaseNumber(v.number("bore"))
       : '${purchaseNumber(v.number("bore"))}-${v.token("role").toUpperCase()}-${v.integer("sector")}')
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
@@ -125,7 +119,7 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
       ]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("bore",
+  override public function values():ComponentValues return ComponentValues().setNumber("bore",
     bore).setToken("role",
     role).setInteger("sector",
     sector).setToken("material",

@@ -20,7 +20,7 @@ import std.units.Torque;
 import std.units.Voltage;
 
 function servoUnits():Context {
-  final ctx = new Context();
+  final ctx = Context();
   ctx.units.set("W", {factor: 1.0, dimension: "power"});
   ctx.units.set("mm", {factor: 1.0, dimension: "length"});
   return ctx;
@@ -170,7 +170,7 @@ function servoUnits():Context {
   final desc = ServoBlueprint.descriptor();
 
   // Default 60mm, 400W, 14mm shaft, IP65, no brake
-  final nominal = desc.build(new Map()).unwrap();
+  final nominal = desc.build(Map()).unwrap();
   Expect.equal(nominal.componentId, ServoBlueprint.ID);
   Expect.equal(nominal.version, ServoBlueprint.DEFAULT_VERSION);
   Expect.that(!nominal.hasErrors());
@@ -337,32 +337,32 @@ function servoUnits():Context {
   final v1Original = ServoBlueprint.descriptor("1.0.0", 0.0);
   final v1Drifted = ServoBlueprint.descriptor("1.0.0", 4.5);
 
-  final bpOriginal = v1Original.build(new Map()).unwrap();
-  final bpDrifted = v1Drifted.build(new Map()).unwrap();
+  final bpOriginal = v1Original.build(Map()).unwrap();
+  final bpDrifted = v1Drifted.build(Map()).unwrap();
 
   Expect.equal(bpOriginal.version, bpDrifted.version);
   Expect.equal(bpOriginal.hash().byteLength(), 64);
   Expect.that(bpOriginal.hash() != bpDrifted.hash());
 
   // Identical generator & inputs produce identical hash deterministically
-  final bpRepeat = ServoBlueprint.descriptor("1.0.0", 0.0).build(new Map()).unwrap();
+  final bpRepeat = ServoBlueprint.descriptor("1.0.0", 0.0).build(Map()).unwrap();
   Expect.equal(bpOriginal.hash(), bpRepeat.hash());
 
   // Works cleanly inside a scoped ComponentRegistry
-  final registry = new ComponentRegistry();
+  final registry = ComponentRegistry();
   Expect.that(registry.register(v1Original).isOk());
   final resolved = registry.resolve(ServoBlueprint.ID, "1.0.0").unwrap();
-  Expect.equal(resolved.build(new Map()).unwrap().hash(), bpOriginal.hash());
+  Expect.equal(resolved.build(Map()).unwrap().hash(), bpOriginal.hash());
 }
 
 function main():Int {
   final all = [
-    new TestCase("singleSourceStructDerivesContractAndTypeFamilyRoundTrip",
+    TestCase("singleSourceStructDerivesContractAndTypeFamilyRoundTrip",
       singleSourceStructDerivesContractAndTypeFamilyRoundTrip),
-    new TestCase("describeUpdatesCatalogBoundsAndBuildEnforcesThem", describeUpdatesCatalogBoundsAndBuildEnforcesThem),
-    new TestCase("buildEmitsFeatureGraphPortsFacetsAndFindingsWithoutCadKernel",
+    TestCase("describeUpdatesCatalogBoundsAndBuildEnforcesThem", describeUpdatesCatalogBoundsAndBuildEnforcesThem),
+    TestCase("buildEmitsFeatureGraphPortsFacetsAndFindingsWithoutCadKernel",
       buildEmitsFeatureGraphPortsFacetsAndFindingsWithoutCadKernel),
-    new TestCase("generatorGeometryChangeUpdatesBlueprintHashWithoutVersionBump",
+    TestCase("generatorGeometryChangeUpdatesBlueprintHashWithoutVersionBump",
       generatorGeometryChangeUpdatesBlueprintHashWithoutVersionBump)
   ].concat(XyzStageBlueprintTests.cases()).concat(MachineKitFacetsTests.cases()).concat(Tier1BlueprintsTests.cases());
   return TestRun.run(all);

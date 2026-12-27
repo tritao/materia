@@ -6,7 +6,7 @@ import std.thread.Guarded;
 /** Deployment metadata is independent of optional pipeline implementations. */
 class PerceptionPipelineRegistry {
   @:processWide("the pipelines the program links, guarded")
-  static final factories = new Guarded<Map<String, PerceptionPipelineConfig -> String -> PerceptionPipeline>>([]);
+  static final factories = Guarded<Map<String, PerceptionPipelineConfig -> String -> PerceptionPipeline>>([]);
 
   public static function supports(name:String):Bool return name == "object_detector" || factoryOf(name) != null;
 
@@ -16,7 +16,7 @@ class PerceptionPipelineRegistry {
   }
 
   public static function create(config:PerceptionPipelineConfig, producerId:String):PerceptionPipeline {
-    var factory = factoryOf(config.pipeline);
+    final factory = factoryOf(config.pipeline);
     if (factory == null) throw 'Perception pipeline ${config.pipeline} requires its optional implementation package';
     return factory(config, producerId);
   }

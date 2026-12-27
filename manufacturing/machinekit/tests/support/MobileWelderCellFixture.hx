@@ -21,42 +21,42 @@ class MobileWelderCellFixture extends MachineAssembly {
 
   public function new(tracking:Bool = false) {
     super();
-    robot = new MobileWeldingRobotFixture(null, null, null, tracking);
-    work = new WeldingWorkpieceFixture();
-    var carrierRadius = Math.sqrt(Math.pow(robot.length, 2) + Math.pow(robot.width, 2)) / 2;
-    var chargerRadius = Math.sqrt(Math.pow(BatteryCharger.DEFAULT_LENGTH,
+    robot = MobileWeldingRobotFixture(null, null, null, tracking);
+    work = WeldingWorkpieceFixture();
+    final carrierRadius = Math.sqrt(Math.pow(robot.length, 2) + Math.pow(robot.width, 2)) / 2;
+    final chargerRadius = Math.sqrt(Math.pow(BatteryCharger.DEFAULT_LENGTH,
       2) + Math.pow(BatteryCharger.DEFAULT_WIDTH, 2)) / 2;
-    var dockStandoff = carrierRadius + chargerRadius + 300;
-    charger = new BatteryCharger(robot.battery.nominalVolts, 3000, dockStandoff);
+    final dockStandoff = carrierRadius + chargerRadius + 300;
+    charger = BatteryCharger(robot.battery.nominalVolts, 3000, dockStandoff);
     tableTop = RobotArmFixture.TABLE_TOP + MobileBaseFixture.DECK_Z + MobileBaseFixture.DECK_THICKNESS;
     group("Robot");
     include("robot", robot, MobileBaseCellFixture.floorFrame(ORIGIN));
     group("Room");
     addComponent("floor",
-      new RoomBlock(8000, 6000, 50, "painted steel", "Floor"),
+      RoomBlock(8000, 6000, 50, "painted steel", "Floor"),
       AssemblyFrames.translation(0, 0, -50));
     group("Workholding");
-    addComponent("table", new ArmTable(300, 900, tableTop), AssemblyFrames.translation(2000, 0, 0));
+    addComponent("table", ArmTable(300, 900, tableTop), AssemblyFrames.translation(2000, 0, 0));
     group("Weldment");
     include("work", work);
     group("Charging");
     addComponent("charger", charger, AssemblyFrames.translation(ORIGIN.x, ORIGIN.y + dockStandoff, charger.height / 2));
-    var desired:AssemblyFrame = new AssemblyFrame(2000, -150, tableTop, 0, 0,
+    final desired:AssemblyFrame = AssemblyFrame(2000, -150, tableTop, 0, 0,
       Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
-    var tableFrame = solvedPoses().get("table");
+    final tableFrame = solvedPoses().get("table");
     if (tableFrame == null) throw "Mobile welder cell has no solved pose for table";
-    var seat = AssemblyFrames.compose(AssemblyFrames.inverse(tableFrame),
+    final seat = AssemblyFrames.compose(AssemblyFrames.inverse(tableFrame),
       AssemblyFrames.compose(desired, memberConnectorFrame("work/basePlate", "base")));
     addMemberConnector("table", "weldmentSeat", seat);
     addMate("work-mount", "fixed", "table", "weldmentSeat", "work/basePlate", "base");
-    addComponent("clamp", new WorkClamp());
+    addComponent("clamp", WorkClamp());
     addMemberConnector("work/basePlate",
       "clampSeat",
       AssemblyFrames.axial(WeldingCellFixture.CLAMP_X, WeldingCellFixture.CLAMP_Y,
       WeldingWorkpieceFixture.PLATE_THICKNESS));
     addMate("work-clamp", "fixed", "work/basePlate", "clampSeat", "clamp", "contact");
     connectPorts("work-lead", "robot", "workLead", "clamp", "lead");
-    var control = robot.port("control", "robot");
+    final control = robot.port("control", "robot");
     exposePort("control", control.instanceId, control.portName);
   }
 

@@ -15,14 +15,14 @@ class MountServiceScrews {
       hole:machinekit.design.DesignInterfaces.HoleInterface,
       holePose:AssemblyFrame,
       preferredLengths:Array<Float>):SocketHeadCapScrew {
-    var thread = hole.thread;
+    final thread = hole.thread;
     if (thread == null) throw "Element mounting needs a source steel thread: " + id;
-    var lengths = preferredLengths.copy();
+    final lengths = preferredLengths.copy();
     std.Comparison.sort(lengths);
     for (length in lengths) {
       if (!Math.isFinite(length) || length <= 0) throw "Invalid preferred service screw length";
-      var screw = SocketHeadCapScrew.metric(thread.spec.designation, length, PropertyClass.Steel88);
-      var geometry = element.bore;
+      final screw = SocketHeadCapScrew.metric(thread.spec.designation, length, PropertyClass.Steel88);
+      final geometry = element.bore;
       if (geometry == null || screw.spec.headDiameter > geometry.counterboreDiameter
         || screw.spec.headHeight > geometry.counterboreDepth || screw.diameter
         > geometry.diameter) {
@@ -32,12 +32,13 @@ class MountServiceScrews {
         || !screw.thread.matches(element.thread)) {
         throw "Element and receiver threads differ: " + id;
       }
-      var pose = F.compose(seat, F.inverse(screw.connector("head").frame));
-      var bearing = F.compose(pose, screw.bearingFrame()), axis = F.transformVector(bearing, 0, 0, 1);
-      var grip = (holePose.x
+      final pose = F.compose(seat, F.inverse(screw.connector("head").frame));
+      final bearing = F.compose(pose, screw.bearingFrame());
+      final axis = F.transformVector(bearing, 0, 0, 1);
+      final grip = (holePose.x
         - bearing.x) * axis.x + (holePose.y - bearing.y) * axis.y + (holePose.z - bearing.z) * axis.z;
       if (grip <= 0) throw "Element screw has no positive grip: " + id;
-      var checks = new Diagnostics();
+      final checks = Diagnostics();
       DesignChecks.coaxial(checks, id, bearing, holePose, 1e-6);
       DesignChecks.blindFastener(checks,
         id,

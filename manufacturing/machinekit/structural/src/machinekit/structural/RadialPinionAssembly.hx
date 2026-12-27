@@ -42,24 +42,27 @@ class RadialPinionAssembly {
       spec:PreloadedPinionMount,
       hostFace:AssemblyFrame,
       topMount:Bool):Void {
-    var shaft = F.transformVector(oldFace, 0, 0, 1), up = [0.0, 0, 1];
-    var face = AxisBuilder.orient(oldFace.x - 9 * shaft.x,
+    final shaft = F.transformVector(oldFace, 0, 0, 1);
+    final up = [0.0, 0, 1];
+    final face = AxisBuilder.orient(oldFace.x - 9 * shaft.x,
       oldFace.y - 9 * shaft.y,
       oldFace.z - 9 * shaft.z,
       up,
       [shaft.x, shaft.y, shaft.z]);
-    var along = F.transformVector(face, 1, 0, 0);
-    var frame = F.compose(F.translation(-ARM * along.x, -ARM * along.y, -ARM * along.z), face);
-    var inverse = F.inverse(frame), centre = F.transformPoint(inverse, pinionCentre.x, pinionCentre.y, pinionCentre.z);
+    final along = F.transformVector(face, 1, 0, 0);
+    final frame = F.compose(F.translation(-ARM * along.x, -ARM * along.y, -ARM * along.z), face);
+    final inverse = F.inverse(frame);
+    final centre = F.transformPoint(inverse, pinionCentre.x, pinionCentre.y, pinionCentre.z);
     if (Math.abs(centre.x - ARM) > 1e-6
       || Math.abs(centre.y) > 1e-6) {
       throw "Pivot carrier does not meet the pinion shaft";
     }
-    var contact = F.transformPoint(inverse, hostFace.x, hostFace.y, hostFace.z);
+    final contact = F.transformPoint(inverse, hostFace.x, hostFace.y, hostFace.z);
     if (topMount && Math.abs(contact.y - 24) > 1e-6) throw "Y anchor requires the declared foot top 24 mm above shaft";
-    var carrier = new RadialPinionCarrier(carrierPurchaseNumber, motor, spec, centre.z),
-      anchor = new PinionPivotAnchor(drawingNamespace + "-" + id.toUpperCase() + "-ANCHOR", contact.z, topMount);
-    var anchorId = id + "Anchor", carrierId = id + "Preload";
+    final carrier = RadialPinionCarrier(carrierPurchaseNumber, motor, spec, centre.z);
+    final anchor = PinionPivotAnchor(drawingNamespace + "-" + id.toUpperCase() + "-ANCHOR", contact.z, topMount);
+    final anchorId = id + "Anchor";
+    final carrierId = id + "Preload";
     builder.attach(anchorId, anchor, frame, hostId);
     builder.hang(carrierId, carrier, frame, anchorId);
     builder.addMateOnAxis(id + "-preload-pivot",
@@ -78,7 +81,7 @@ class RadialPinionAssembly {
       part,
       at(local),
       parent);
-    var pin = new SteppedShaft([{diameter: 10.0, length: 42.0}],
+    final pin = SteppedShaft([{diameter: 10.0, length: 42.0}],
       null,
       null,
       [{name: "ringA", z0: 2.0, width: 1.1, diameter: 9.6}, {name: "ringB", z0: 38.0, width: 1.1, diameter: 9.6}]);
@@ -87,13 +90,13 @@ class RadialPinionAssembly {
       "ringB"]) {
       builder.mount(id + name, RetainingRing.forShaft(10), "seat", id + "PivotPin", name);
     }
-    put("PivotBush", new Bushing(10.05, 14, 15), F.identity(), carrierId);
+    put("PivotBush", Bushing(10.05, 14, 15), F.identity(), carrierId);
     // Select/finish these bronze thrust shims against the measured clevis
     // gap: 0.01..0.02 mm total endplay, not the empty 1 mm gaps per side.
-    put("PivotThrustFront", new Bushing(10.1, 22, 0.99), F.translation(0, 0, -1), anchorId);
-    put("PivotThrustRear", new Bushing(10.1, 22, 0.99), F.translation(0, 0, 15.01), anchorId);
-    var springAxis = AxisBuilder.orient(-56, -29, 7.5, [1.0, 0, 0], [0.0, 1, 0]);
-    put("SpringAdjuster", new PinionPreloadAdjuster("PINION-SPRING-ADJUSTER"), springAxis, anchorId);
+    put("PivotThrustFront", Bushing(10.1, 22, 0.99), F.translation(0, 0, -1), anchorId);
+    put("PivotThrustRear", Bushing(10.1, 22, 0.99), F.translation(0, 0, 15.01), anchorId);
+    final springAxis = AxisBuilder.orient(-56, -29, 7.5, [1.0, 0, 0], [0.0, 1, 0]);
+    put("SpringAdjuster", PinionPreloadAdjuster("PINION-SPRING-ADJUSTER"), springAxis, anchorId);
     put("SpringAdjusterWasher",
       FlatWasher.metric("M10"),
       AxisBuilder.orient(-56, -43, 7.5, [1.0, 0, 0], [0.0, -1, 0]),
@@ -103,14 +106,15 @@ class RadialPinionAssembly {
       AxisBuilder.orient(-56, -45, 7.5, [1.0, 0, 0], [0.0, -1, 0]),
       anchorId);
     put("SpringPack",
-      new PinionDiscSpringPack(), AxisBuilder.orient(-56, -25, 7.5, [1.0, 0, 0], [0.0, 1, 0]), anchorId);
-    put("SpringCup", new PinionSpringCup("PINION-SPRING-CUP"), AxisBuilder.orient(-56, -13, 7.5, [1.0, 0, 0], [
+      PinionDiscSpringPack(), AxisBuilder.orient(-56, -25, 7.5, [1.0, 0, 0], [0.0, 1, 0]), anchorId);
+    put("SpringCup", PinionSpringCup("PINION-SPRING-CUP"), AxisBuilder.orient(-56, -13, 7.5, [1.0, 0, 0], [
       0.0,
       1,
       0
     ]), carrierId);
-    var upperTip = (10 - 56 * Math.sin(lowerAngle())) / Math.cos(lowerAngle()) + 3 * Math.abs(Math.tan(lowerAngle()));
-    var lowerTip = (-10 - 56 * Math.sin(upperAngle())) / Math.cos(upperAngle()) - 3 * Math.abs(Math.tan(upperAngle()));
+    final upperTip = (10 - 56 * Math.sin(lowerAngle())) / Math.cos(lowerAngle()) + 3 * Math.abs(Math.tan(lowerAngle()));
+    final lowerTip = (-10 - 56 * Math.sin(upperAngle())) / Math.cos(upperAngle())
+      - 3 * Math.abs(Math.tan(upperAngle()));
     put("UpperStop",
       SocketSetScrew.forThread(FastenerThreads.coarse(6), 35),
       AxisBuilder.orient(-56, upperTip + 35, -16, [1.0, 0, 0], [0.0, 1, 0]),
@@ -123,25 +127,29 @@ class RadialPinionAssembly {
     put("LowerStopNut", HexNut.metric("M6"), AxisBuilder.orient(-56, -35, -16, [1.0, 0, 0], [0.0, -1, 0]), anchorId);
     // Servo flange holes belong to the actual motor; no catalogue pitch is
     // repeated here. Through screws clamp flange and lever, clear of reducer.
-    var flange = machinekit.motion.AxisMotor.of(motor).flange;
+    final flange = machinekit.motion.AxisMotor.of(motor).flange;
     if (flange.thread != null
       || flange.holes.length != 4) {
       throw "This carrier requires a four-hole drilled motor flange";
     }
-    var sizes:Array<String> = [];
+    final sizes:Array<String> = [];
     for (size in ["M3", "M4", "M5", "M6"]) {
-      var data = SocketHeadCapScrew.catalog().get(size);
+      final data = SocketHeadCapScrew.catalog().get(size);
       if (flange.holeDiameter >= data.clearanceFine - 1e-6
         && flange.holeDiameter <= data.clearanceCoarse + 1e-6) {
         sizes.push(size);
       }
     }
     if (sizes.length != 1) throw "Motor flange needs an explicit compatible through-fastener selection";
-    var motorSize = sizes[0], motorFlat = FlatWasher.metric(motorSize), motorNut = HexNut.metric(motorSize);
-    var motorLength = 5 * Math.ceil((RadialPinionCarrier.THICKNESS
+    final motorSize = sizes[0];
+    final motorFlat = FlatWasher.metric(motorSize);
+    final motorNut = HexNut.metric(motorSize);
+    final motorLength = 5 * Math.ceil((RadialPinionCarrier.THICKNESS
       + flange.flangeThickness + 2 * motorFlat.thickness + motorNut.height + 2) / 5);
     for (i in 0...flange.holes.length) {
-      var h = flange.holes[i], x = ARM + h.x, y = h.y;
+      final h = flange.holes[i];
+      final x = ARM + h.x;
+      final y = h.y;
       put('MotorWasher$i', motorFlat, F.translation(x, y, 15), carrierId);
       put('MotorBolt$i',
         SocketHeadCapScrew.metric(motorSize, motorLength, Steel88),
@@ -158,24 +166,26 @@ class RadialPinionAssembly {
     }
     // Transfer-drilled host holes at the declared mounting face. Preserve
     // existing drilling and material, including the aluminium X carriage.
-    var host = builder.component(hostId) as? MachinedPlate
-      ?? throw new Exception('Expected MachinedPlate for "$hostId"');
+    final host = builder.component(hostId) as? MachinedPlate
+      ?? throw Exception('Expected MachinedPlate for "$hostId"');
     var drilling:Array<InsertHole> = [];
     if (host is MountDrilledPlate) drilling = host.holes();
-    var washer = FlatWasher.metric("M8");
+    final washer = FlatWasher.metric("M8");
     for (bore in anchor.bores) {
       if (bore.id.startsWith("host-")) {
-        var direction = F.transformVector(bore.frame, 0, 0, 1);
-        var hostEntry = F.compose(bore.frame, F.translation(0, 0, bore.depth));
-        var worldEntry = at(hostEntry), local = F.compose(F.inverse(builder.zeroPose(hostId)), worldEntry);
-        var record = MountHostThreads.blindM8(host.materialSpec(), host.height, local, id + "-" + bore.id);
+        final direction = F.transformVector(bore.frame, 0, 0, 1);
+        final hostEntry = F.compose(bore.frame, F.translation(0, 0, bore.depth));
+        final worldEntry = at(hostEntry);
+        final local = F.compose(F.inverse(builder.zeroPose(hostId)), worldEntry);
+        final record = MountHostThreads.blindM8(host.materialSpec(), host.height, local, id + "-" + bore.id);
         drilling.push(record);
-        var screw = SocketHeadCapScrew.metric("M8", topMount ? 25 : 35, Steel88);
-        var grip = bore.depth + washer.thickness, engagement = screw.length - grip;
-        var threadDepth = record.threadDepth;
+        final screw = SocketHeadCapScrew.metric("M8", topMount ? 25 : 35, Steel88);
+        final grip = bore.depth + washer.thickness;
+        final engagement = screw.length - grip;
+        final threadDepth = record.threadDepth;
         if (threadDepth == null) throw "Anchor host thread is missing thread depth";
-        var threadEnd:Float = threadDepth,
-          rules = materia.casting.InsertHole.InsertHoleCodec.threadLimits(record);
+        final threadEnd:Float = threadDepth;
+        final rules = materia.casting.InsertHole.InsertHoleCodec.threadLimits(record);
         if (engagement < MountHostThreads.minimumEngagement(host.materialSpec()) || threadEnd - engagement
           < rules.minTipGap || record.depth - engagement < 2.5) {
           throw "Anchor screw does not fit its blind host thread";
@@ -187,7 +197,7 @@ class RadialPinionAssembly {
           throw "Anchor host thread fails stripping screen";
         }
         // Head +Z points away from the contact; shank points into host.
-        var outward = AxisBuilder.orient(bore.frame.x,
+        final outward = AxisBuilder.orient(bore.frame.x,
           bore.frame.y,
           bore.frame.z,
           [direction.y == 0 ? 0.0 : 1.0, direction.y == 0 ? 1.0 : 0.0, 0],
@@ -198,7 +208,7 @@ class RadialPinionAssembly {
       }
     }
     builder.replaceComponent(hostId,
-      new MountDrilledPlate(new ComponentValues().setNumber("width",
+      MountDrilledPlate(ComponentValues().setNumber("width",
       host.width).setNumber("depth", host.depth).setNumber("height",
       host.height).setToken("hostMaterial",
       host.materialSpec()).setToken("holes",

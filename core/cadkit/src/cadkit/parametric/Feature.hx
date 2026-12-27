@@ -28,7 +28,7 @@ class Feature implements std.Disposable {
   private final scalarParameters:Array<Parameter>;
 
   public function new() {
-    id = new FeatureId(0);
+    id = FeatureId(0);
     dirty = true;
     active = true;
     shape = null;
@@ -44,7 +44,7 @@ class Feature implements std.Disposable {
     for (existing in scalarParameters) {
       if (existing.name
         == parameter.name) {
-        throw new ParametricError("duplicate feature parameter: " + parameter.name);
+        throw ParametricError("duplicate feature parameter: " + parameter.name);
       }
     }
     scalarParameters.push(parameter);
@@ -65,7 +65,7 @@ class Feature implements std.Disposable {
     for (value in scalarParameters) {
       if (value.name == name) return value;
     }
-    throw new ParametricError("unknown feature parameter: " + name);
+    throw ParametricError("unknown feature parameter: " + name);
   }
 
   public function registeredParameters():ReadonlyArray<Parameter> return scalarParameters;
@@ -94,7 +94,7 @@ class Feature implements std.Disposable {
   public function elementReferences():Array<ElementReference> return [];
 
   public function evaluate(context:EvaluationContext):EvaluationResult {
-    throw new ParametricError("feature has no evaluator");
+    throw ParametricError("feature has no evaluator");
   }
 
   /**
@@ -111,7 +111,7 @@ class Feature implements std.Disposable {
   }
 
   public function attach(owner:Document, featureId:FeatureId, documentToken:Int):Void {
-    if (document != null) throw new ParametricError("feature is already attached to a document");
+    if (document != null) throw ParametricError("feature is already attached to a document");
     document = owner;
     ownerToken = documentToken;
     id = featureId;
@@ -142,12 +142,12 @@ class Feature implements std.Disposable {
   }
 
   public function registerTopologyReference(reference:TopologyReference):Void {
-    if (document == null) throw new ParametricError("topology references require an attached feature");
+    if (document == null) throw ParametricError("topology references require an attached feature");
     topologyReferences.push(reference);
   }
 
   public function remapTopologyReferences():TopologyRemapReport {
-    final report = new TopologyRemapReport();
+    final report = TopologyRemapReport();
     for (reference in topologyReferences) report.add(reference.remap(), reference.resolvedBy());
     return report;
   }
@@ -172,7 +172,7 @@ class Feature implements std.Disposable {
 
   /** Reports reference states changed while a staged evaluation was attempted. */
   public function topologyReferenceReport(previous:Array<Int>):TopologyRemapReport {
-    final report = new TopologyRemapReport();
+    final report = TopologyRemapReport();
     for (index in 0...topologyReferences.length) {
       final reference = topologyReferences[index];
       if (previous[index] != reference.stateGeneration()) report.add(reference.state, reference.resolvedBy());
@@ -187,7 +187,7 @@ class Feature implements std.Disposable {
   @:borrowed public function topologyReferenceAt(index:Int):TopologyReference {
     if (index < 0
       || index >= topologyReferences.length) {
-      throw new ParametricError("topology reference index is out of range");
+      throw ParametricError("topology reference index is out of range");
     }
     return topologyReferences[index];
   }

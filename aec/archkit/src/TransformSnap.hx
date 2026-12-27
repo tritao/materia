@@ -24,7 +24,7 @@ class TransformSnap {
 
   public function new(level:Storey, ids:Array<String>, copy:Bool, mirror:String, turns:Int = 0, alignment:String = "",
       ?arrayPlan:Plan) {
-    final group = new PlanTransform(level, ids, 0, 0, copy, mirror, turns, alignment, arrayPlan == null ? 0 : 2,
+    final group = PlanTransform(level, ids, 0, 0, copy, mirror, turns, alignment, arrayPlan == null ? 0 : 2,
       arrayPlan);
     if (arrayPlan != null && ids.length == 1) {
       for (wall in level.walls) {
@@ -34,11 +34,14 @@ class TransformSnap {
     function collect(path:Array<PlanPoint>, targets:Array<Anchor>, stationary:Bool):Void {
       for (p in path) targets.push({x: p.x, y: p.y, middle: false});
       for (i in 0...(path.length == 2 ? 1 : path.length)) {
-        final a = path[i], b = path[(i + 1) % path.length];
-        final dx = b.x - a.x, dy = b.y - a.y;
+        final a = path[i];
+        final b = path[(i + 1) % path.length];
+        final dx = b.x - a.x;
+        final dy = b.y - a.y;
         if (dx % 2 == 0 && dy % 2 == 0) targets.push({x: a.x + dx / 2, y: a.y + dy / 2, middle: true});
         if (!stationary || dx == 0 || dy == 0) continue;
-        var n = Math.abs(dx), m = Math.abs(dy);
+        var n = Math.abs(dx);
+        var m = Math.abs(dy);
         while (m > 0) {
           final rest = n % m;
           n = m;
@@ -93,21 +96,27 @@ class TransformSnap {
           guide = {x: p.x + (horizontal ? delta : 0), y: p.y + (horizontal ? 0 : delta)};
         }
       }
-      return new TransformOffset(horizontal ? delta : 0, horizontal ? 0 : delta,
+      return TransformOffset(horizontal ? delta : 0, horizontal ? 0 : delta,
         horizontal ? guide : null, horizontal ? null : guide, axis + " locked");
     }
-    if (!snap) return new TransformOffset(Math.round(dx), Math.round(dy));
+    if (!snap) return TransformOffset(Math.round(dx), Math.round(dy));
     final radius = 8 / scale;
-    var u = Math.round(dx / 100) * 100, v = Math.round(dy / 100) * 100;
-    var gx:Null<Anchor> = null, gy:Null<Anchor> = null;
-    var bestX = radius, bestY = radius;
-    var acrossX = Math.POSITIVE_INFINITY, acrossY = Math.POSITIVE_INFINITY;
+    var u = Math.round(dx / 100) * 100;
+    var v = Math.round(dy / 100) * 100;
+    var gx:Null<Anchor> = null;
+    var gy:Null<Anchor> = null;
+    var bestX = radius;
+    var bestY = radius;
+    var acrossX = Math.POSITIVE_INFINITY;
+    var acrossY = Math.POSITIVE_INFINITY;
     var point:Null<TransformOffset> = null;
     var distance = radius * radius;
     for (p in moving) {
-      final x = p.x + dx, y = p.y + dy;
+      final x = p.x + dx;
+      final y = p.y + dy;
       for (q in fixed) {
-        final a = Math.abs(q.x - x), b = Math.abs(q.y - y);
+        final a = Math.abs(q.x - x);
+        final b = Math.abs(q.y - y);
         if (a > radius && b > radius) continue;
         if (a < bestX || (a == bestX && b < acrossX)) {
           bestX = a;
@@ -124,7 +133,7 @@ class TransformSnap {
         final d = a * a + b * b;
         if (d <= distance && (point == null || d < distance)) {
           distance = d;
-          point = new TransformOffset(Math.round(q.x - p.x), Math.round(q.y - p.y), q, q,
+          point = TransformOffset(Math.round(q.x - p.x), Math.round(q.y - p.y), q, q,
             q.junction == true ? "Intersection" : p.middle || q.middle ? "Midpoint" : "Endpoint");
         }
       }
@@ -132,7 +141,8 @@ class TransformSnap {
     if (point != null) return point;
     if (guides != null) {
       for (p in moving) {
-        final x = p.x + dx, y = p.y + dy;
+        final x = p.x + dx;
+        final y = p.y + dy;
         final a = PlanGuide.nearest(guides, x, y, bestX, true);
         final b = PlanGuide.nearest(guides, x, y, bestY, false);
         if (a != null) {
@@ -150,18 +160,20 @@ class TransformSnap {
     // A diagonal must capture both axes at once to remain exactly on its line.
     for (p in moving) {
       for (edge in slopes) {
-        final x = p.x + dx, y = p.y + dy;
+        final x = p.x + dx;
+        final y = p.y + dy;
         final t = ((x - edge.a.x) * edge.dx + (y - edge.a.y) * edge.dy) / (edge.dx * edge.dx + edge.dy * edge.dy);
         final k = Math.fround(t * edge.steps);
         if (k <= 0 || k >= edge.steps) continue;
-        final a = edge.a.x + k * (edge.dx / edge.steps), b = edge.a.y + k * (edge.dy / edge.steps);
+        final a = edge.a.x + k * (edge.dx / edge.steps);
+        final b = edge.a.y + k * (edge.dy / edge.steps);
         final d = (a - x) * (a - x) + (b - y) * (b - y);
         if (d > distance) continue;
         distance = d;
         final q = {x: a, y: b};
-        point = new TransformOffset(Math.round(a - p.x), Math.round(b - p.y), q, q, "Wall");
+        point = TransformOffset(Math.round(a - p.x), Math.round(b - p.y), q, q, "Wall");
       }
     }
-    return point ?? new TransformOffset(u, v, gx, gy, gx == null && gy == null ? "Grid" : "Align");
+    return point ?? TransformOffset(u, v, gx, gy, gx == null && gy == null ? "Grid" : "Align");
   }
 }

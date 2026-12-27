@@ -6,17 +6,15 @@ class SimulatedChangerLock implements ChangerLock {
   public final history:Array<{locked:Bool, timestampNs:Int64}> = [];
   var locked = true;
   var mountedToolId:Null<String>;
-  final sourceClockId:String;
   var sourceTimestampNs:Int64 = Int64.ofInt(0);
 
-  public function new(initialToolId:String, sourceClockId:String = "robotkit.monotonic") {
+  public function new(initialToolId:String, final sourceClockId:String = "robotkit.monotonic") {
     if (initialToolId == null
       || initialToolId == "") {
       throw "Simulated changer needs its initially mounted tool ID";
     }
     if (sourceClockId == null || sourceClockId == "") throw "Simulated changer needs a source clock ID";
     mountedToolId = initialToolId;
-    this.sourceClockId = sourceClockId;
   }
 
   public function lock(timestampNs:Int64):Void {

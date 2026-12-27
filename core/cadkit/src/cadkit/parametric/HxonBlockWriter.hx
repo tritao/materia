@@ -11,19 +11,17 @@ import std.json.JsonValue;
  * unique ID allocation, and span-validated block-kind retyping.
  */
 class HxonBlockWriter {
-  final kind:String;
   final label:Null<String>;
   final id:Null<String>;
   final entries:Array<String> = [];
 
-  public function new(kind:String, ?label:String, ?id:String) {
-    this.kind = kind;
+  public function new(final kind:String, ?label:String, ?id:String) {
     this.label = label;
     this.id = id;
   }
 
   public static function block(kind:String, ?label:String, ?id:String):HxonBlockWriter
-    return new HxonBlockWriter(kind, label, id);
+    return HxonBlockWriter(kind, label, id);
 
   public static function quote(value:String):String return Json.print(JsonValue.Text(value));
 

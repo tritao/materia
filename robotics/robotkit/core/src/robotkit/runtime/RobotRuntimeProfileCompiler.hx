@@ -20,11 +20,12 @@ class RobotRuntimeProfileCompiler {
       throw 'Validated robot configuration references missing joint "$id"';
     }
     var mobileConfig:Null<RobotRuntimeMobileConfiguration> = null;
-    var mobile = profile.mobileBase;
+    final mobile = profile.mobileBase;
     if (mobile != null) {
-      var drive:RobotRuntimeDriveConfiguration = switch mobile.drive {
+      final drive:RobotRuntimeDriveConfiguration = switch mobile.drive {
         case Differential(leftId, rightId, radius, trackWidth):
-          var leftIndex = jointIndex(leftId), rightIndex = jointIndex(rightId);
+          final leftIndex = jointIndex(leftId);
+          final rightIndex = jointIndex(rightId);
           RobotRuntimeDriveConfiguration.Differential(leftIndex,
             robot.joints[leftIndex].name,
             rightIndex,
@@ -34,7 +35,8 @@ class RobotRuntimeProfileCompiler {
             wheelDirection(robot, leftIndex),
             wheelDirection(robot, rightIndex));
         case Ackermann(steeringId, driveId, wheelBase, radius, maxAngle):
-          var steeringIndex = jointIndex(steeringId), driveIndex = jointIndex(driveId);
+          final steeringIndex = jointIndex(steeringId);
+          final driveIndex = jointIndex(driveId);
           RobotRuntimeDriveConfiguration.Ackermann(steeringIndex,
             robot.joints[steeringIndex].name,
             driveIndex,
@@ -43,13 +45,13 @@ class RobotRuntimeProfileCompiler {
             radius,
             maxAngle);
         case Holonomic(wheelIds, radius, baseRadius):
-          var indices = [for (id in wheelIds) jointIndex(id)];
-          var names = [for (index in indices) robot.joints[index].name];
+          final indices = [for (id in wheelIds) jointIndex(id)];
+          final names = [for (index in indices) robot.joints[index].name];
           RobotRuntimeDriveConfiguration.Holonomic(indices, names, radius, baseRadius);
         case null:
           throw "Validated robot configuration has no drive";
       };
-      mobileConfig = new RobotRuntimeMobileConfiguration(drive,
+      mobileConfig = RobotRuntimeMobileConfiguration(drive,
         mobile.maxLinearSpeed,
         mobile.maxAngularSpeed,
         mobile.maxLinearAcceleration,
@@ -58,20 +60,21 @@ class RobotRuntimeProfileCompiler {
         mobile.footprintWidth);
     }
     var forkConfig:Null<RobotRuntimeForkConfiguration> = null;
-    var forks = profile.forkMechanism;
+    final forks = profile.forkMechanism;
     if (forks != null) {
       function axis(id:String):RobotRuntimeForkAxisConfiguration {
-        var index = jointIndex(id), joint = robot.joints[index];
-        return new RobotRuntimeForkAxisConfiguration(index, joint.name, joint.limits.lower, joint.limits.upper);
+        final index = jointIndex(id);
+        final joint = robot.joints[index];
+        return RobotRuntimeForkAxisConfiguration(index, joint.name, joint.limits.lower, joint.limits.upper);
       }
-      forkConfig = new RobotRuntimeForkConfiguration(axis(forks.liftJointId),
+      forkConfig = RobotRuntimeForkConfiguration(axis(forks.liftJointId),
         forks.tiltJointId == null ? null : axis(forks.tiltJointId),
         forks.spreadJointId == null ? null : axis(forks.spreadJointId),
         forks.maxMassKg,
         forks.maxLoadMomentKgMeters,
         forks.maxLiftHeightMeters);
     }
-    return new RobotRuntimeConfiguration(mobileConfig, forkConfig);
+    return RobotRuntimeConfiguration(mobileConfig, forkConfig);
   }
 
   /**
@@ -80,7 +83,7 @@ class RobotRuntimeProfileCompiler {
    * it rolls along +X, -1 about -Y, and 0 when its axis is not lateral.
    */
   static function wheelDirection(robot:RobotModel, index:Int):Int {
-    var joint = robot.joints[index];
+    final joint = robot.joints[index];
     if (joint == null || joint.axis == null || joint.axis.length != 3) return 0;
     // Rotation from the joint frame to the root: child = parent · parentFrame · motion · childFrame⁻¹.
     var rotation = Quat.fromArray(joint.parentFrameRotation);
@@ -95,10 +98,10 @@ class RobotRuntimeProfileCompiler {
         .multiply(Quat.fromArray(above.childFrameRotation).conjugate()).multiply(rotation);
       link = above.parent;
     }
-    var axis = rotation.rotate(new Vec3(joint.axis[0], joint.axis[1], joint.axis[2]));
-    var length = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+    final axis = rotation.rotate(Vec3(joint.axis[0], joint.axis[1], joint.axis[2]));
+    final length = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
     if (!(length > 0)) return 0;
-    var lateral = axis.y / length;
+    final lateral = axis.y / length;
     return lateral > 0.999 ? 1 : lateral < -0.999 ? -1 : 0;
   }
 }

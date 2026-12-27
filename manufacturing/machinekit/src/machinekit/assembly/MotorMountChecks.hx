@@ -35,16 +35,16 @@ class MotorMountChecks {
   static inline final tolerance = 1e-6;
 
   public static function check(assembly:MachineAssembly):Diagnostics {
-    final out = new Diagnostics();
+    final out = Diagnostics();
     final flat = assembly.flat();
-    final plates = new Map<String, MotorPlate>();
+    final plates = Map<String, MotorPlate>();
     for (member in flat.members) {
       if (member.component is MotorPlate)
         plates.set(member.id, member.component);
     }
     if (!plates.keys().hasNext()) return out;
 
-    final mounts = new Map<String, MotorFlange>();
+    final mounts = Map<String, MotorFlange>();
     final joints = flat.definition.joints;
     // Normalize endpoint order. A fixed mate may use either member as its parent.
     final links = [for (joint in joints) if (joint.type == "fixed"
@@ -70,7 +70,7 @@ class MotorMountChecks {
         continue;
       }
       mounts.set(link.plate, motor.flange);
-      final plate = plates.get(link.plate) ?? throw new Exception("Missing plate");
+      final plate = plates.get(link.plate) ?? throw Exception("Missing plate");
       if (!samePattern(plate.flange, motor.flange)) {
         out.error("mount.pattern", link.id,
           "Motor " + link.member + " and plate " + link.plate + " have different hole patterns");
@@ -78,12 +78,12 @@ class MotorMountChecks {
       if (motor.flange.pilotDiameter > plate.pilotBoreDiameter() + tolerance)
         out.error("mount.pilot", link.id, "Motor pilot exceeds the plate bore");
     }
-    final occupied = new Map<String, String>();
+    final occupied = Map<String, String>();
     for (link in links) {
       final flange = mounts.get(link.plate);
       if (flange == null) continue;
       final part = flat.member(link.member);
-      final plate = plates.get(link.plate) ?? throw new Exception("Missing plate");
+      final plate = plates.get(link.plate) ?? throw Exception("Missing plate");
       if ((part is FlatWasher) && MotorBoltStack.drilled(flange) && link.seat.startsWith("bolt")) {
         // The head washer of a through bolt: its screw must still reach a nut after any later edit.
         for (joint in joints) {
@@ -130,7 +130,7 @@ class MotorMountChecks {
     if (size == null || flange.threadDepth == null)
       return Err("This motor flange is not tapped. It takes through bolts and nuts");
     final lengths = SocketHeadCapScrew.standardLengths().filter(length -> {
-      final out = new Diagnostics();
+      final out = Diagnostics();
       checkScrew(out, plateId, SocketHeadCapScrew.metric(size, length), plate, flange);
       return !out.hasErrors();
     });
@@ -146,11 +146,11 @@ class MotorMountChecks {
         if (joint.child == plateId && joint.childConnector == connector) occupant = joint.parent;
       }
       // A screw positioned over the hole by a placement or another mate occupies it too.
-      final seat = AssemblyFrames.compose(poses.get(plateId) ?? throw new Exception("Missing plate pose"),
+      final seat = AssemblyFrames.compose(poses.get(plateId) ?? throw Exception("Missing plate pose"),
         assembly.memberConnectorFrame(plateId, connector));
       if (occupant == null) {
         for (id in screws) {
-          final head = AssemblyFrames.compose(poses.get(id) ?? throw new Exception("Missing screw pose"),
+          final head = AssemblyFrames.compose(poses.get(id) ?? throw Exception("Missing screw pose"),
             assembly.memberConnectorFrame(id, "head"));
           final dx = head.x - seat.x, dy = head.y - seat.y, dz = head.z - seat.z;
           if (dx * dx + dy * dy + dz * dz < 0.01) occupant = id;
@@ -192,12 +192,12 @@ class MotorMountChecks {
     if (mountedFlange(assembly, plateId) == null) return Err("Mate the plate to its motor before placing bolts");
     final hardware = MotorBoltStack.derive(plate)?;
     final poses = assembly.solvedPoses();
-    final platePose = poses.get(plateId) ?? throw new Exception("Missing plate pose");
+    final platePose = poses.get(plateId) ?? throw Exception("Missing plate pose");
     final inverse = AssemblyFrames.inverse(platePose);
     // Hardware positioned on a bolt axis occupies the hole even without a mate to the plate.
     final loose = [for (member in flat.members) if ((member.component is ScrewFastener)
       || (member.component is FlatWasher) || (member.component is HexNut)) {
-        final pose = poses.get(member.id) ?? throw new Exception("Missing hardware pose");
+        final pose = poses.get(member.id) ?? throw Exception("Missing hardware pose");
         final local = AssemblyFrames.compose(inverse, pose);
         {id: member.id, x: local.x, y: local.y, z: local.z};
       }];

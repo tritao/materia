@@ -32,7 +32,7 @@ class DocumentHxonProjection {
   static function analyzeIncremental(entriesByPath:Map<String, FeatureEntry>,
       hasProjections:Bool, evaluator:Evaluator, ?extensions:Array<PartHxonExtension>):ProjectionResult {
     final evaluated = evaluator.evaluatedKeys();
-    final dirtyFieldsByPath = new Map<String, Map<String, Bool>>();
+    final dirtyFieldsByPath = Map<String, Map<String, Bool>>();
     // A changed solid can make a selector ambiguous. Resolve against the new
     // shape just as opening the edited file would, before publishing it.
     var canApplyInPlace = !hasProjections;
@@ -46,7 +46,7 @@ class DocumentHxonProjection {
       final fieldName = pair.after;
       var fieldSet = dirtyFieldsByPath.get(prefix);
       if (fieldSet == null) {
-        fieldSet = new Map<String, Bool>();
+        fieldSet = Map<String, Bool>();
         dirtyFieldsByPath.set(prefix, fieldSet);
       }
       fieldSet.set(fieldName, true);
@@ -104,37 +104,37 @@ class DocumentHxonProjection {
     final feature = entry.editableFeature;
     switch entry.kind {
       case "block":
-        final blockFeature = feature as? BlockFeature ?? throw new ParametricError("expected block feature: " + prefix);
+        final blockFeature = feature as? BlockFeature ?? throw ParametricError("expected block feature: " + prefix);
         blockFeature.x.set(requireLength(evaluator, prefix + ".x", mmPerUnit));
         blockFeature.y.set(requireLength(evaluator, prefix + ".y", mmPerUnit));
         blockFeature.z.set(requireLength(evaluator, prefix + ".z", mmPerUnit));
       case "sketch":
         final sketchFeature = feature as? SketchFeature
-          ?? throw new ParametricError("expected sketch feature: " + prefix);
+          ?? throw ParametricError("expected sketch feature: " + prefix);
         sketchFeature.width.set(requireLength(evaluator, prefix + ".width", mmPerUnit));
         sketchFeature.height.set(requireLength(evaluator, prefix + ".height", mmPerUnit));
         final radiusParam = sketchFeature.radius;
         radiusParam?.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
       case "cylinder":
         final cylFeature = feature as? CylinderAlongFeature
-          ?? throw new ParametricError("expected cylinder feature: " + prefix);
+          ?? throw ParametricError("expected cylinder feature: " + prefix);
         cylFeature.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
         cylFeature.from.set(requireLength(evaluator, prefix + ".from", mmPerUnit));
         cylFeature.to.set(requireLength(evaluator, prefix + ".to", mmPerUnit));
       case "extrude":
         final amt:Null<Parameter> = if (feature is PocketFeature) feature.depth
           else if (feature is ExtrudeFeature) feature.amount
-          else throw new ParametricError("expected extrude or pocket feature: " + prefix);
+          else throw ParametricError("expected extrude or pocket feature: " + prefix);
         amt?.set(requireLength(evaluator, prefix + ".amount", mmPerUnit));
       case "revolve":
         final revFeature = feature as? RevolveFeature
-          ?? throw new ParametricError("expected revolve feature: " + prefix);
+          ?? throw ParametricError("expected revolve feature: " + prefix);
         revFeature.angle.set(requireAngle(evaluator, prefix + ".angle"));
         revFeature.originX.set(requireLength(evaluator, prefix + ".origin_x", mmPerUnit));
         revFeature.originY.set(requireLength(evaluator, prefix + ".origin_y", mmPerUnit));
         revFeature.originZ.set(requireLength(evaluator, prefix + ".origin_z", mmPerUnit));
       case "hole":
-        final holeFeature = feature as? HoleFeature ?? throw new ParametricError("expected hole feature: " + prefix);
+        final holeFeature = feature as? HoleFeature ?? throw ParametricError("expected hole feature: " + prefix);
         holeFeature.x.set(requireLength(evaluator, prefix + ".x", mmPerUnit));
         holeFeature.y.set(requireLength(evaluator, prefix + ".y", mmPerUnit));
         holeFeature.diameter.set(requireLength(evaluator, prefix + ".diameter", mmPerUnit));
@@ -144,11 +144,11 @@ class DocumentHxonProjection {
         holeFeature.includedAngle.set(requireAngle(evaluator, prefix + ".included_angle"));
       case "fillet":
         final filletFeature = feature as? FilletFeature
-          ?? throw new ParametricError("expected fillet feature: " + prefix);
+          ?? throw ParametricError("expected fillet feature: " + prefix);
         filletFeature.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
       case "chamfer":
         final chamferFeature = feature as? ChamferFeature
-          ?? throw new ParametricError("expected chamfer feature: " + prefix);
+          ?? throw ParametricError("expected chamfer feature: " + prefix);
         chamferFeature.distance.set(requireLength(evaluator, prefix + ".distance", mmPerUnit));
       default:
         if (extensions != null) {
@@ -164,23 +164,23 @@ class DocumentHxonProjection {
 
   static function readQuantity(evaluator:Evaluator, key:String):Quantity {
     return switch evaluator.resolve(key) {
-      case Ok(Number(amount, dim)) if (dim != ""): new Quantity(amount, dim);
-      case Ok(_): throw new ParametricError('Expected dimensional quantity for $key');
-      case Err(message): throw new ParametricError(message);
+      case Ok(Number(amount, dim)) if (dim != ""): Quantity(amount, dim);
+      case Ok(_): throw ParametricError('Expected dimensional quantity for $key');
+      case Err(message): throw ParametricError(message);
     };
   }
 
   public static function requireLength(evaluator:Evaluator, key:String, mmPerUnit:Float):Float {
     final q = readQuantity(evaluator, key);
     if (q.dimension != Units.LENGTH)
-      throw new ParametricError('Expected length quantity for $key, got ${q.dimension}');
+      throw ParametricError('Expected length quantity for $key, got ${q.dimension}');
     return q.amount / mmPerUnit;
   }
 
   public static function requireAngle(evaluator:Evaluator, key:String):Float {
     final q = readQuantity(evaluator, key);
     if (q.dimension != Units.ANGLE)
-      throw new ParametricError('Expected angle quantity for $key, got ${q.dimension}');
+      throw ParametricError('Expected angle quantity for $key, got ${q.dimension}');
     return q.amount;
   }
 }

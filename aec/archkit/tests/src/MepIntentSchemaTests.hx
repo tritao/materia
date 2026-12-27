@@ -96,7 +96,7 @@ final baseShell = 'Building "MEP Intent Schema Test" #1 {
   // Pure archkit fallback resolves all 3 circuits (4 targets) + 3 pipes = 7 logical segments.
   Expect.equal(segs.length, 7);
   // Target devices inherit circuit codes ("01" and "02") from their declaring mepCircuit.
-  final board = BoardSchedule.resolve(plan).unwrap() ?? throw new Exception("Expected board schedule");
+  final board = BoardSchedule.resolve(plan).unwrap() ?? throw Exception("Expected board schedule");
   Expect.equal(board.circuits.length, 2);
   Expect.equal(board.circuits[0].code, "01");
   Expect.equal(board.circuits[0].points, 1);
@@ -105,7 +105,7 @@ final baseShell = 'Building "MEP Intent Schema Test" #1 {
 
   // Authored points expose wall hosting metadata cleanly.
   final authored = ServiceLayout.authoredPoints(plan).unwrap();
-  final s1 = authored.find(p -> p.point.id == "s1") ?? throw new Exception("Missing s1");
+  final s1 = authored.find(p -> p.point.id == "s1") ?? throw Exception("Missing s1");
   Expect.that(s1.wallId != null);
   Expect.equal(s1.spaceId ?? "", "a1");
 }

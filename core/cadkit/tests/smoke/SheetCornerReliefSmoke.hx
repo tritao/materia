@@ -34,22 +34,23 @@ class SheetCornerReliefSmoke {
   }
   public static function run():Int {
     checks = 0;
-    var center = new Vec2(80, 100);
-    var round = CornerReliefGeometry.tool(center, 1, 0, Round, 8);
+    final center = Vec2(80, 100);
+    final round = CornerReliefGeometry.tool(center, 1, 0, Round, 8);
     near(round.area(), Math.PI * 16, "round relief is an exact diameter-eight circle");
-    var square = CornerReliefGeometry.tool(center, Math.cos(0.7), Math.sin(0.7), Square, 8);
+    final square = CornerReliefGeometry.tool(center, Math.cos(0.7), Math.sin(0.7), Square, 8);
     near(square.area(), 64, "square retains its true area under rotation");
     diagnosis("sheet.invalid-corner-relief", () -> {
       CornerReliefGeometry.tool(center, 1, 0, Round, 0);
     });
-    var basePart = new SheetBuilder(SheetDemoParts.materialA()), base = basePart.sheet;
-    var wall = basePart.wall(WallOutline.rectangle(80, 100));
-    var first = SheetFlange.add(base, wall.id, new WallEdge(1), basePart.nextWall(), basePart.nextBend(), 25,
+    final basePart = SheetBuilder(SheetDemoParts.materialA());
+    final base = basePart.sheet;
+    final wall = basePart.wall(WallOutline.rectangle(80, 100));
+    final first = SheetFlange.add(base, wall.id, WallEdge(1), basePart.nextWall(), basePart.nextBend(), 25,
       Math.PI / 2, 1);
-    var source = SheetFlange.add(first, wall.id, new WallEdge(2), basePart.nextWall(), basePart.nextBend(), 25,
+    final source = SheetFlange.add(first, wall.id, WallEdge(2), basePart.nextWall(), basePart.nextBend(), 25,
       Math.PI / 2, 1);
     for (type in [CornerRelief.Round, CornerRelief.Square]) {
-      var result = CornerReliefGeometry.apply(source, 1, 2, type, 8, "corner-test");
+      final result = CornerReliefGeometry.apply(source, 1, 2, type, 8, "corner-test");
       near(source.wall(1).outline.area(), 8000, "relief leaves source wall unchanged");
       near(result.wall(1).outline.area(),
         8000 - (type == Round ? 4 * Math.PI : 16),
@@ -81,13 +82,13 @@ class SheetCornerReliefSmoke {
         }
       }
       check(wallReliefs > 0, "parent contour names corner relief");
-      var flat = FlatPattern.of(result);
+      final flat = FlatPattern.of(result);
       var domainArea = 0.0;
       for (domain in flat.domains()) domainArea += domain.outline.area();
       near(flat.area(), domainArea, "relieved developed domains join without material overlap");
       check(flat.regions().length == 1 && flat.bends().length == 2, "relief leaves one blank with both bend guides");
       for (state in [result.folded(), result.flat()]) {
-        var shape = SheetSolid.build(result, state);
+        final shape = SheetSolid.build(result, state);
         defer shape.close();
         check(CadKit.shapeValidChecked(shape.borrowHandle()) != 0, "relieved corner builds valid native geometry");
       }

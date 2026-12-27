@@ -2,7 +2,7 @@ package tests;
 
 class IntegrationMain {
   public static function main():Void {
-    var arguments = std.process.Environment.arguments();
+    final arguments = std.process.Environment.arguments();
     // Workspace tests invoke the entry without arguments. The TCP client
     // needs the managed robotd fixture; world-tcp.sh calls back with --port
     // and --camera-fixture so that invocation runs the client directly.
@@ -10,8 +10,8 @@ class IntegrationMain {
       runFixture();
       return;
     }
-    var port = parsePort(arguments);
-    var host = parseHost(arguments);
+    final port = parsePort(arguments);
+    final host = parseHost(arguments);
     if (arguments.contains("--outbound-scheduler")) OutboundSchedulerIntegration.run(port);
     else if (arguments.contains("--perception")) PerceptionTcpIntegration.run(host, port);
     else if (arguments.contains("--subscriptions")) SubscriptionIntegration.run(host, port);
@@ -27,11 +27,11 @@ class IntegrationMain {
   static function runFixture():Void {
     var directory = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (true) {
-      var script =
+      final script =
         std.fs.Path.of(directory).join("robotics").join("robotkit").join("tests").join("world-tcp.sh").toString();
       if (std.fs.Files.metadata(script).isOk()) {
         println("RobotKit TCP integration: starting the managed robotd fixture");
-        switch new std.process.Command("bash").args([script]).status() {
+        switch std.process.Command("bash").args([script]).status() {
           case Ok(Exited(0)):
           case Ok(Exited(code)): std.process.Environment.exit(code);
           case Ok(Signaled(signal)): std.process.Environment.exit(128 + signal);
@@ -39,7 +39,7 @@ class IntegrationMain {
         }
         return;
       }
-      var parent = ({var _p = std.fs.Path.of(directory).parent();
+      final parent = ({final _p = std.fs.Path.of(directory).parent();
       _p?.toString() ?? "";
       });
       if (parent == directory || parent == "")
@@ -51,7 +51,7 @@ class IntegrationMain {
   static function parseHost(arguments:Array<String>):String {
     for (argument in arguments) {
       if (argument.startsWith("--host=")) {
-        var value = argument.removePrefix("--host=");
+        final value = argument.removePrefix("--host=");
         if (value == "") throw "RobotKit integration test requires a nonempty --host";
         return value;
       }
@@ -62,7 +62,7 @@ class IntegrationMain {
   static function parsePort(arguments:Array<String>):Int {
     for (argument in arguments) {
       if (argument.startsWith("--port=")) {
-        var value = (switch Int.parse(argument.removePrefix("--port=").trim()) {
+        final value = (switch Int.parse(argument.removePrefix("--port=").trim()) {
           case Ok(v): v;
           case Err(_): null;
         });

@@ -16,25 +16,19 @@ class BridgeMassPart extends MachineComponent {
   public function new(withInertia:Bool) {
     super("BRIDGE-MASS", "declared bridge mass", "steel", true);
     declareMass(2,
-      new Vector(100, 0, 50),
-      withInertia ? new InertiaTensor(2000000, 250000, 0, 3000000, 0, 4000000) : null);
+      Vector(100, 0, 50),
+      withInertia ? InertiaTensor(2000000, 250000, 0, 3000000, 0, 4000000) : null);
   }
 }
 
 class BridgeCollisionBlock extends MachineComponent {
-  final width:Float;
-  final depth:Float;
-  final height:Float;
 
-  public function new(width:Float, depth:Float, height:Float, endX:Float) {
+  public function new(final width:Float, final depth:Float, final height:Float, endX:Float) {
     super("BRIDGE-COLLISION-BLOCK", "collision test block", "steel", true);
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
     addConnector("mount", Mount, AssemblyFrames.identity());
     addConnector("end", Mount, AssemblyFrames.translation(endX, 0, 0));
     addConnector("sensor", Mount, AssemblyFrames.translation(300, 0, 0));
-    declareMass(1, new Vector(), InertiaTensor.zero());
+    declareMass(1, Vector(), InertiaTensor.zero());
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(width, depth,
@@ -46,7 +40,7 @@ class BridgeEndEffectorPart extends MachineComponent {
     super("BRIDGE-EOAT", "bridge end effector", "steel", true);
     addConnector("mount", Mount, AssemblyFrames.axial(10, 0, 0));
     addConnector("contact", Face, AssemblyFrames.axial(10, 0, 30));
-    declareMass(2, new Vector(0, 0, 0), new InertiaTensor(2000000, 0, 0, 3000000, 0, 4000000));
+    declareMass(2, Vector(0, 0, 0), InertiaTensor(2000000, 0, 0, 3000000, 0, 4000000));
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(20, 10, 30);
@@ -68,7 +62,7 @@ class BridgeServiceSourcePart extends MachineComponent {
       });
     }
     addPort({name: "valveCommand", kind: Signal, role: Supply, iface: Plug("digital-valve", 2), required: false});
-    declareMass(1, new Vector(0, 0, 5), InertiaTensor.zero());
+    declareMass(1, Vector(0, 0, 5), InertiaTensor.zero());
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(10, 10, 10);
@@ -84,7 +78,7 @@ class BridgeWelderSourcePart extends MachineComponent {
     addPort({name: "gas", kind: Gas, role: Supply, iface: WeldingInterfaces.gas(), required: false});
     addPort({name: "wire", kind: Wire, role: Supply, iface: WeldingInterfaces.wireLiner(), required: false});
     addPort({name: "control", kind: Signal, role: Supply, iface: WeldingInterfaces.control(), required: false});
-    declareMass(1, new Vector(0, 0, 5), InertiaTensor.zero());
+    declareMass(1, Vector(0, 0, 5), InertiaTensor.zero());
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(10, 10, 10);
@@ -94,7 +88,7 @@ class BridgePayloadPart extends MachineComponent {
   public function new() {
     super("BRIDGE-PAYLOAD", "payload conversion fixture", "steel", true);
     addConnector("mount", Mount, AssemblyFrames.identity());
-    declareMass(2, new Vector(0, 100, 0), new InertiaTensor(1000000, 0, 0, 2000000, 0, 3000000));
+    declareMass(2, Vector(0, 100, 0), InertiaTensor(1000000, 0, 0, 2000000, 0, 3000000));
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(20, 20, 20);
@@ -158,8 +152,8 @@ class BridgeRuntimePart extends MachineComponent {
       });
     }
     declareMass(gripper && vacuum ? 4 : gripper ? 3 : 1,
-      new Vector(0, 0, length / 2),
-      new InertiaTensor(2000000, 0, 0, 3000000, 0, 4000000));
+      Vector(0, 0, length / 2),
+      InertiaTensor(2000000, 0, 0, 3000000, 0, 4000000));
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> return b.block(20, 10,

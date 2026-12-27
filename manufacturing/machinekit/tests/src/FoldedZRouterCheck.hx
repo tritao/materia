@@ -13,7 +13,7 @@ import robotkit.model.DriveLoads;
 class FoldedZRouterCheck {
   public static function main():Void {
     CncRouterChecks.withGeometry(runFoldedZ);
-    final combined = new CncRouterFixture(true, true);
+    final combined = CncRouterFixture(true, true);
     final networks = combined.definition().elasticNetworks;
     if (networks == null || networks.length != 1
       || combined.check().hasErrors()) {
@@ -41,7 +41,7 @@ class FoldedZRouterCheck {
   /** Compare the new shaft-belt Z stage with the existing direct Z on the same router. */
   public static function runFoldedZ():Void {
     final directScene = SceneArtifact.decode(CncRouterPreviewFixture.router());
-    final folded = new CncRouterFixture(false, true);
+    final folded = CncRouterFixture(false, true);
     final foldedScene = SceneArtifact.decode(CncRouterPreviewFixture.foldedZRouter());
     final directDefinition = directScene.assemblyDefinition;
     final foldedDefinition = foldedScene.assemblyDefinition;
@@ -79,7 +79,8 @@ class FoldedZRouterCheck {
     }) {
       throw "Folded Z must compile from its actual two pulleys";
     }
-    final directZ = direct.coupledLimits("z"), foldedZ = converted.coupledLimits("z");
+    final directZ = direct.coupledLimits("z");
+    final foldedZ = converted.coupledLimits("z");
     println('folded Z acceleration: direct ${directZ.requireAcceleration() * 1000}, folded ${foldedZ.requireAcceleration() * 1000} mm/s²');
     // AssemblyPreview now passes the authored CAD component mass and inertia into the
     // simulation, so the moving-carriage acceleration baseline reflects that physical model.
@@ -104,7 +105,8 @@ class FoldedZRouterCheck {
       < directZ.requireAcceleration())) {
       throw "The folded motor's inertia must tighten the Z acceleration bound";
     }
-    final directLoad = DriveLoads.forAxis(direct, "z"), foldedLoad = DriveLoads.forAxis(converted, "z");
+    final directLoad = DriveLoads.forAxis(direct, "z");
+    final foldedLoad = DriveLoads.forAxis(converted, "z");
     if (directLoad == null || foldedLoad == null || foldedLoad.stiffness <= 0
       || directLoad.stiffness != 0) {
       throw "Folded Z must add the belt's elastic compliance to the direct screw";
@@ -117,7 +119,7 @@ class FoldedZRouterCheck {
     // mounting plates were.
     // Its power supply and controller weigh as housings at sourced effective densities, no longer as solid blocks,
     // and its MGN rails and carriages at their HIWIN datasheet masses.
-    CncRouterChecks.near(new CncRouterFixture().massProperties().mass,
+    CncRouterChecks.near(CncRouterFixture().massProperties().mass,
       35.832133110454485, "direct router mass baseline", 1e-6);
     CncRouterChecks.near(folded.massProperties().mass, 35.97459870203175, "folded router mass baseline", 1e-6);
     if (CncRouterFixture.FoldedZMotorPlate.TENSION_TRAVEL
@@ -133,7 +135,7 @@ class FoldedZRouterCheck {
       throw "Folded Z slot cannot reach the stated installed pretension";
     }
     belt.checkTension(1.26 / (20 * 2 / (2 * Math.PI) / 1000), belt.assumedPretension());
-    final state = new AssemblyState(foldedDefinition);
+    final state = AssemblyState(foldedDefinition);
     for (position in [[150.0, 150, 0], [0.0, 0, -80], [300.0, 300, -80]]) {
       state.setJoint("x", position[0]);
       state.setJoint("y", position[1]);

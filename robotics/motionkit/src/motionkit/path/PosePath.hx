@@ -6,7 +6,6 @@ import spatialkit.Transform3;
 
 /** Ordered path in one explicit frame, measured in metres of path progress. */
 class PosePath implements MotionPath {
-  public final frameId:String;
   public final primitives:Array<PosePrimitive>;
   public final events:Array<PathEvent>;
   /** Original geometry for paths that replace corners with tolerance blends. */
@@ -22,25 +21,26 @@ class PosePath implements MotionPath {
   /** Where each primitive ends along the path, summed in order. */
   final ends:Array<Float> = [];
 
-  public function new(frameId:String, primitives:Array<PosePrimitive>, ?events:Array<PathEvent>) {
+  public function new(public final frameId:String, primitives:Array<PosePrimitive>, ?events:Array<PathEvent>) {
     if (frameId == null || frameId.trim() == "") throw "Pose path needs a frame";
     if (primitives == null || primitives.length == 0) throw "Pose path needs primitives";
-    this.frameId = frameId;
     this.primitives = primitives.copy();
     var sum = 0.0;
     for (i in 0...this.primitives.length) {
-      var primitive = this.primitives[i];
+      final primitive = this.primitives[i];
       if (primitive == null) throw "Pose path contains a null primitive";
       if (i > 0 && PoseMath.distance(this.primitives[i - 1].endWaypoint().pose,
         primitive.startWaypoint().pose) > 1e-8) {
         throw "Pose path has disconnected primitives";
       }
       if (i > 0) {
-        var before = this.primitives[i - 1], wireBefore = (before is RuledPathPrimitive);
+        final before = this.primitives[i - 1];
+        final wireBefore = (before is RuledPathPrimitive);
         if (wireBefore != (primitive is RuledPathPrimitive))
           throw "Pose path cannot mix tool-point and ruled-station coordinates";
         if (before is RuledPathPrimitive && primitive is RuledPathPrimitive) {
-          var end = before.stationCoordinatesAt(before.length()), start = primitive.stationCoordinatesAt(0);
+          final end = before.stationCoordinatesAt(before.length());
+          final start = primitive.stationCoordinatesAt(0);
           if (end == null || start == null || end.length != 6 || start.length != 6)
             throw "Pose path needs both wire station points";
           for (axis in 0...6) {
@@ -83,9 +83,10 @@ class PosePath implements MotionPath {
   }
 
   public function requiresRestBefore(index:Int):Bool {
-    var low = 0, high = restBoundaries.length;
+    var low = 0;
+    var high = restBoundaries.length;
     while (low < high) {
-      var middle = (low + high) >> 1;
+      final middle = (low + high) >> 1;
       if (restBoundaries[middle] < index) low = middle + 1;
       else high = middle;
     }
@@ -118,18 +119,19 @@ class PosePath implements MotionPath {
   /** The primitives from `first` up to (not including) `last` as a path of their own, with the geometry and drive that belong to them. */
   public function sub(first:Int, last:Int):PosePath {
     if (first < 0 || last > primitives.length || first >= last) throw "Path slice is out of range";
-    var result = new PosePath(frameId, primitives.slice(first, last));
+    final result = PosePath(frameId, primitives.slice(first, last));
     result.withRestBoundaries([for (index in restBoundaries) if (index > first && index < last) index - first]);
     if (authoredGeometry != null) result.withAuthoredGeometry(authoredGeometry, blendTolerance, geometryDeviationBound);
-    var currentDrive = drive;
+    final currentDrive = drive;
     if (currentDrive != null) {
-      var from = startOf(first), to = ends[last - 1];
-      var driven = currentDrive.slice(from, to);
+      final from = startOf(first);
+      final to = ends[last - 1];
+      final driven = currentDrive.slice(from, to);
       // The slice spans the pieces' lengths as summed from zero; keep the path's own.
       if (driven
         != null) {
         result.drive = Math.abs(driven.pathLength - result.length()) <= 1e-9
-          ? driven : new DistanceDrive(driven.joint,
+          ? driven : DistanceDrive(driven.joint,
           driven.intervals,
           result.length(),
           driven.ramp);
@@ -142,9 +144,10 @@ class PosePath implements MotionPath {
 
   /** The first primitive that ends at or after `distance` (the last one past the end), by bisection. */
   public function indexAt(distance:Float):Int {
-    var low = 0, high = primitives.length - 1;
+    var low = 0;
+    var high = primitives.length - 1;
     while (low < high) {
-      var middle = (low + high) >> 1;
+      final middle = (low + high) >> 1;
       if (distance <= ends[middle]) high = middle;
       else low = middle + 1;
     }
@@ -153,9 +156,10 @@ class PosePath implements MotionPath {
 
   /** The first primitive that ends after `distance` (the last one past the end). */
   public function indexAfter(distance:Float):Int {
-    var low = 0, high = primitives.length - 1;
+    var low = 0;
+    var high = primitives.length - 1;
     while (low < high) {
-      var middle = (low + high) >> 1;
+      final middle = (low + high) >> 1;
       if (distance < ends[middle]) high = middle;
       else low = middle + 1;
     }
@@ -180,7 +184,8 @@ class PosePath implements MotionPath {
       throw "Pose-path distance outside path";
     }
     distance = Math.min(totalLength, Math.max(0.0, distance));
-    var index = indexAt(distance), primitive = primitives[index];
+    final index = indexAt(distance);
+    final primitive = primitives[index];
     return primitive.waypointAt(Math.min(primitive.length(), Math.max(0.0, distance - startOf(index))));
   }
 }

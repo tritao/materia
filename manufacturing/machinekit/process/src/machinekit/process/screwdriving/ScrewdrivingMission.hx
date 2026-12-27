@@ -17,15 +17,9 @@ interface ScrewAccess {
 
 /** Fresh connections become presenter trips; a proved bolt circle is driven in cross order. */
 class ScrewdrivingMission {
-  public final steps:Array<SceneArtifactMissionStep>;
-  public final fastenings:Array<Fastening>;
-  public final diagnostics:Diagnostics;
 
-  function new(steps:Array<SceneArtifactMissionStep>, fastenings:Array<Fastening>, diagnostics:Diagnostics) {
-    this.steps = steps;
-    this.fastenings = fastenings;
-    this.diagnostics = diagnostics;
-  }
+  function new(public final steps:Array<SceneArtifactMissionStep>, public final fastenings:Array<Fastening>,
+      public final diagnostics:Diagnostics) {}
   public function require():Array<SceneArtifactMissionStep> {
     diagnostics.throwIfErrors();
     return steps;
@@ -37,12 +31,14 @@ class ScrewdrivingMission {
       ?access:ScrewAccess,
       ?snugSlot:(Fastening) -> Int):ScrewdrivingMission {
     if (found == null || job == null) throw "Screw mission needs current CAD connections and a qualified job author";
-    var diagnostics = new Diagnostics();
+    final diagnostics = Diagnostics();
     for (item in found.diagnostics.items) diagnostics.add(item.severity, item.code, item.subject, item.message);
-    var ordered = order(found.fastenings), steps:Array<SceneArtifactMissionStep> = [];
-    var identities:Map<String, Bool> = [], screws:Map<String, Bool> = [];
+    final ordered = order(found.fastenings);
+    final steps:Array<SceneArtifactMissionStep> = [];
+    final identities:Map<String, Bool> = [];
+    final screws:Map<String, Bool> = [];
     for (fastening in ordered) {
-      var name = fastening.name();
+      final name = fastening.name();
       if (identities.exists(name)) {
         diagnostics.error("screw.duplicate",
           name, 'Fastening "$name" occurs more than once');
@@ -50,7 +46,7 @@ class ScrewdrivingMission {
       identities.set(name, true);
       if (access != null) {
         try {
-          var problem = access.problem(fastening);
+          final problem = access.problem(fastening);
           if (problem != null) {
             diagnostics.error("screw.inaccessible",
               name,
@@ -60,9 +56,10 @@ class ScrewdrivingMission {
           name, 'Fastening "$name" access check failed: $error');
       }
       try {
-        var request = job(fastening);
+        final request = job(fastening);
         if (request == null || request.fastening != name) throw "Qualified job does not identify its source fastening";
-        var supplies = [request.screw], recovery = request.recovery;
+        final supplies = [request.screw];
+        final recovery = request.recovery;
         if (recovery != null) supplies.push(recovery.replacement.screw);
         for (body in supplies) {
           if (screws.exists(body)) throw 'Screw occurrence "$body" supplies more than one attempt or fastening';
@@ -73,7 +70,7 @@ class ScrewdrivingMission {
         }
         else {
           if (recovery == null) throw "Staged fastening needs an explicit replacement and reject policy";
-          var slot = snugSlot(fastening);
+          final slot = snugSlot(fastening);
           if (slot <= 0 || slot == request.slot) throw "Snug and final need distinct positive program slots";
           steps.push({kind: "screw", screw: Snug(request, slot)});
         }
@@ -94,14 +91,14 @@ class ScrewdrivingMission {
         });
       }
     }
-    return new ScrewdrivingMission(diagnostics.hasErrors() ? [] : steps, ordered, diagnostics);
+    return ScrewdrivingMission(diagnostics.hasErrors() ? [] : steps, ordered, diagnostics);
   }
 
   /** Stable source order outside circles; group only common members, direction and seat plane. */
   public static function order(found:Array<Fastening>):Array<Fastening> {
-    var sorted = found.copy();
+    final sorted = found.copy();
     sorted.sort((a, b) -> std.Comparison.compare(a.screw.member, b.screw.member));
-    var groups:Array<Array<Fastening>> = [];
+    final groups:Array<Array<Fastening>> = [];
     for (fastening in sorted) {
       var group:Null<Array<Fastening>> = null;
       for (candidate in groups) {
@@ -116,7 +113,7 @@ class ScrewdrivingMission {
       }
       group.push(fastening);
     }
-    var result:Array<Fastening> = [];
+    final result:Array<Fastening> = [];
     for (group in groups) {
       for (fastening in crossOrder(group)) result.push(fastening);
     }
@@ -129,10 +126,10 @@ class ScrewdrivingMission {
   }
   static function crossOrder(group:Array<Fastening>):Array<Fastening> {
     if (group.length < 4 || group.length % 2 != 0) return group;
-    var center = new Vector();
+    var center = Vector();
     for (fastening in group) center = center.add(fastening.frame.origin);
     center = center.scale(1.0 / group.length);
-    var radius = group[0].frame.origin.subtract(center).length();
+    final radius = group[0].frame.origin.subtract(center).length();
     if (radius <= Fastenings.TOLERANCE) return group;
     for (fastening in group) {
       if (Math.abs(fastening.frame.origin.subtract(center).length() - radius)
@@ -142,12 +139,13 @@ class ScrewdrivingMission {
     }
     // Prove one opposite partner for every point. Equal radii alone do not
     // establish a cross pattern, and repeated points do not form a circle.
-    var partners:Array<Int> = [];
+    final partners:Array<Int> = [];
     for (i in 0...group.length) {
-      var a = group[i].frame.origin.subtract(center), partner = -1;
+      final a = group[i].frame.origin.subtract(center);
+      var partner = -1;
       for (j in 0...group.length) {
         if (i != j) {
-          var b = group[j].frame.origin.subtract(center);
+          final b = group[j].frame.origin.subtract(center);
           if (a.subtract(b).length() <= Fastenings.TOLERANCE) return group;
           if (a.add(b).length() <= Fastenings.TOLERANCE) {
             if (partner >= 0) return group;
@@ -160,10 +158,11 @@ class ScrewdrivingMission {
     }
     // Choose the lowest remaining member, then its proved opposite. Face
     // orientation cannot reverse this stable convention between rebuilds.
-    var visited:Array<Bool> = [for (_ in group) false], result:Array<Fastening> = [];
+    final visited:Array<Bool> = [for (_ in group) false];
+    final result:Array<Fastening> = [];
     for (i in 0...group.length) {
       if (!visited[i]) {
-        var partner = partners[i];
+        final partner = partners[i];
         result.push(group[i]);
         result.push(group[partner]);
         visited[i] = true;

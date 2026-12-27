@@ -17,22 +17,19 @@ import materia.assembly.AssemblyFrames as F;
 class ScrewAxisPart extends MachineComponent {
   public static inline final RISER_BOLT_OFFSET:Float = 14;
   public static function riserBoltSeat():Float return 37 - SocketHeadCapScrew.catalog().get("M6").counterboreDepth;
-  public final kind:String;
-  public final revision:String;
   public final layout:ScrewAxisLayout;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function kinds():Array<String> return ["base", "riserLeft", "riserRight", "nutBracket", "carriage"];
-  public function new(kind:String = "base", revision:String = "v2-tapped", ?layout:ScrewAxisLayout) {
-    if (layout == null) layout = new ScrewAxisLayout();
+  public function new(public final kind:String = "base", public final revision:String = "v2-tapped",
+      ?layout:ScrewAxisLayout) {
+    if (layout == null) layout = ScrewAxisLayout();
     if (!kinds().contains(kind)) throw "Unknown axis fabrication part";
     if (revision != "v2-tapped") throw "Unknown fabrication revision";
     super(numberFor(kind, revision, layout),
       "Twin rail screw axis " + kind,
       "aluminium 6061");
-    this.kind = kind;
-    this.revision = revision;
     this.layout = layout;
-    addFacet(new EngineeringMetadata(new ComponentValues()
+    addFacet(EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("base", Mount, F.identity());
     switch kind {
@@ -57,7 +54,7 @@ class ScrewAxisPart extends MachineComponent {
     }
   }
   static function numberFor(kind:String, revision:String, layout:ScrewAxisLayout):String {
-    var key = revision + ":" + ComponentNumberKey.encode(layout.screwLength) + ":"
+    final key = revision + ":" + ComponentNumberKey.encode(layout.screwLength) + ":"
       + ComponentNumberKey.encode(layout.railLength) + ":" + ComponentNumberKey.encode(layout.railSpacing);
     return PartNumbers.geometry("TWIN-RAIL-SCREW", kind, key);
   }
@@ -66,12 +63,12 @@ class ScrewAxisPart extends MachineComponent {
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
-    var body:cadkit.parametric.Feature,
-      tools:Array<cadkit.parametric.Feature> = [],
-      labels:Array<String> = [],
-      holes:Array<cadkit.parametric.HoleSpec> = [];
+    var body:cadkit.parametric.Feature;
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
+    final holes:Array<cadkit.parametric.HoleSpec> = [];
     function bore(radius:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
-      tools.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), radius, y0, y1));
+      tools.push(b.cylinderAlong(Vector(x, 0, z), Vector.Y(), radius, y0, y1));
       labels.push(label);
     }
     function tapped(size:String, depth:Float, x:Float, y:Float, z:Float, alongY:Bool = true):Void
@@ -84,13 +81,13 @@ class ScrewAxisPart extends MachineComponent {
           for (x in [-23.0, 23]) tapped("M6", 12, x, 0, z);
         }
         for (x in [-23.0, 23]) tapped("M6", 12, x, 0, layout.floatingZ());
-        var outer = layout.halfSpacing() + RISER_BOLT_OFFSET;
+        final outer = layout.halfSpacing() + RISER_BOLT_OFFSET;
         for (x in [-outer, outer]) {
           for (z in layout.riserBolts()) tapped("M6", 12, x, 0, z);
         }
       case "riserLeft", "riserRight":
         body = box(44, 37, layout.railLength, 0, 18.5, 0, "Riser");
-        var x = kind == "riserLeft" ? -RISER_BOLT_OFFSET : RISER_BOLT_OFFSET;
+        final x = kind == "riserLeft" ? -RISER_BOLT_OFFSET : RISER_BOLT_OFFSET;
         for (k => z in [10.0, layout.railLength - 10]) {
           bore(3.3, -0.1, 37.1, x, z, 'Riser bolt ${k + 1}');
           bore(SocketHeadCapScrew.catalog().get("M6").counterboreDiameter / 2, riserBoltSeat(), 37.1, x, z,
@@ -125,11 +122,11 @@ class ScrewAxisPart extends MachineComponent {
       default:
         throw "Unknown fabrication part";
     }
-    var result = tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Bores");
+    final result = tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Bores");
     return holes.length == 0 ? result : b.label(b.holes(result, holes), "Tapped holes");
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.assembly.twin-rail-screw-part",
+    return recipe.get(() -> ComponentType("machinekit.assembly.twin-rail-screw-part",
       [
         P.choice("kind", kinds(), "base"),
         P.choice("revision", ["v2-tapped"], "v2-tapped"),
@@ -138,18 +135,18 @@ class ScrewAxisPart extends MachineComponent {
         P.length("railSpacing", 134),
         P.length("travel", 200)
       ],
-      v -> new ScrewAxisPart(v.token("kind"),
+      v -> ScrewAxisPart(v.token("kind"),
       v.token("revision"),
-      new ScrewAxisLayout(v.number("travel"),
+      ScrewAxisLayout(v.number("travel"),
       v.number("screwLength"),
       v.number("railLength"),
       v.number("railSpacing"))),
-      true).numbered(v -> numberFor(v.token("kind"), v.token("revision"), new ScrewAxisLayout(v.number("travel"),
+      true).numbered(v -> numberFor(v.token("kind"), v.token("revision"), ScrewAxisLayout(v.number("travel"),
       v.number("screwLength"), v.number("railLength"), v.number("railSpacing"))))
       .procured(_ -> Make("CNC machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("kind",
+  override public function values():ComponentValues return ComponentValues().setToken("kind",
     kind).setToken("revision",
     revision).setToken("material",
     materialSpec()).setNumber("screwLength",

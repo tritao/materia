@@ -39,7 +39,7 @@ class ChainFixtures {
     shards. Together they are what `run` does.
    **/
   public static function groups():Array<TestGroup> {
-    var result:Array<TestGroup> = [for (tool in tools()) toolGroup(tool)];
+    final result:Array<TestGroup> = [for (tool in tools()) toolGroup(tool)];
     result.push({name: "ChainFixtures ball arc refused", run: ballArcRefused, weight: 0.1});
     return result;
   }
@@ -51,7 +51,7 @@ class ChainFixtures {
   };
 
   static function tools():Array<ChainTool> {
-    var r = RADIUS;
+    final r = RADIUS;
     // Corners at exactly the tool radius are CamKit's outside corners. The
     // oracle refuses them for tools with a curved edge at that radius, so
     // those tools use the smallest corners it accepts.
@@ -76,16 +76,16 @@ class ChainFixtures {
   }
 
   static function origins():Array<Vector> return [
-    new Vector(0, 0, 0),
-    new Vector(0.0137, -0.0213, 0.0041),
-    new Vector(0.25, 0.1, -0.05)
+    Vector(0, 0, 0),
+    Vector(0.0137, -0.0213, 0.0041),
+    Vector(0.25, 0.1, -0.05)
   ];
 
   static function runTool(tool:ChainTool):Void {
-    var origins = origins();
+    final origins = origins();
     for (corner in tool.corners) {
       for (origin in origins) {
-        var label = '${tool.name} corner ${corner} at (${origin.x}, ${origin.y}, ${origin.z})';
+        final label = '${tool.name} corner ${corner} at (${origin.x}, ${origin.y}, ${origin.z})';
         roundedRectangle(tool.profile, tool.depth, corner, origin, label);
       }
     }
@@ -95,16 +95,19 @@ class ChainFixtures {
   static function ballArcRefused():Void {
     var refused = false;
     try ExactOracle.sweptSolid(CutterProfile.ball(2 * RADIUS,
-      0.02), Arc(new Vec3(0, 0, 0), RADIUS, 0, Math.PI / 2)).close() catch (_:Exception) refused = true;
+      0.02), Arc(Vec3(0, 0, 0), RADIUS, 0, Math.PI / 2)).close() catch (_:Exception) refused = true;
     Assert.check(refused, "a ball-mill arc of the ball's own radius is refused");
   }
 
   /** A closed loop of four lines and four quarter arcs, cut at one depth. */
   static function roundedRectangle(profile:CutterProfile, depth:Float, corner:Float, origin:Vector, label:String):Void {
-    var a = 0.012, b = 0.007, z = origin.z - depth;
-    var x0 = origin.x + 0.005, y0 = origin.y + 0.005;
-    function p(x:Float, y:Float):Vec3 return new Vec3(x0 + x, y0 + y, z);
-    var moves:Array<PathGeometry> = [
+    final a = 0.012;
+    final b = 0.007;
+    final z = origin.z - depth;
+    final x0 = origin.x + 0.005;
+    final y0 = origin.y + 0.005;
+    function p(x:Float, y:Float):Vec3 return Vec3(x0 + x, y0 + y, z);
+    final moves:Array<PathGeometry> = [
       Line(p(corner, 0), p(corner + a, 0)),
       Arc(p(corner + a, corner), corner, -Math.PI / 2, Math.PI / 2),
       Line(p(2 * corner + a, corner), p(2 * corner + a, corner + b)),
@@ -114,37 +117,41 @@ class ChainFixtures {
       Line(p(0, corner + b), p(0, corner)),
       Arc(p(corner, corner), corner, Math.PI, Math.PI / 2)
     ];
-    var length = 2 * a + 2 * b + 2 * Math.PI * corner;
-    var cut = profile.below(depth);
+    final length = 2 * a + 2 * b + 2 * Math.PI * corner;
+    final cut = profile.below(depth);
     check(profile, moves, origin, 2 * cut.halfSectionArea() * length, label);
   }
 
   /** Line, left turn, right turn, line: open, with tangent joins throughout. */
   static function sCurve(profile:CutterProfile, depth:Float, corner:Float, origin:Vector, label:String):Void {
-    var a = 0.008, z = origin.z - depth;
-    var x0 = origin.x + 0.005, y0 = origin.y + 0.005;
-    function p(x:Float, y:Float):Vec3 return new Vec3(x0 + x, y0 + y, z);
-    var moves:Array<PathGeometry> = [
+    final a = 0.008;
+    final z = origin.z - depth;
+    final x0 = origin.x + 0.005;
+    final y0 = origin.y + 0.005;
+    function p(x:Float, y:Float):Vec3 return Vec3(x0 + x, y0 + y, z);
+    final moves:Array<PathGeometry> = [
       Line(p(0, 0), p(a, 0)),
       Arc(p(a, corner), corner, -Math.PI / 2, Math.PI / 2),
       Arc(p(a + 2 * corner, corner), corner, Math.PI, -Math.PI / 2),
       Line(p(a + 2 * corner, 2 * corner), p(2 * a + 2 * corner, 2 * corner))
     ];
-    var length = 2 * a + Math.PI * corner;
-    var cut = profile.below(depth);
+    final length = 2 * a + Math.PI * corner;
+    final cut = profile.below(depth);
     check(profile, moves, origin, 2 * cut.halfSectionArea() * length + cut.volume(), label);
   }
 
   static function check(profile:CutterProfile,
       moves:Array<PathGeometry>, origin:Vector, expected:Float, label:String):Void {
-    var width = 0.04, height = 0.03, thickness = 0.01;
-    var box = Part.box(width, height, thickness, Min, Min, Max);
-    var stock = box.translated(origin);
+    final width = 0.04;
+    final height = 0.03;
+    final thickness = 0.01;
+    final box = Part.box(width, height, thickness, Min, Min, Max);
+    final stock = box.translated(origin);
     box.close();
     try {
-      var cutMoves = ExactOracle.pathMoves(profile, moves);
-      var result = ExactOracle.cut(stock, cutMoves);
-      var removed = stock.volume() - result.volume();
+      final cutMoves = ExactOracle.pathMoves(profile, moves);
+      final result = ExactOracle.cut(stock, cutMoves);
+      final removed = stock.volume() - result.volume();
       CoreComparison.againstOracle(result,
         cutMoves,
         origin.x,

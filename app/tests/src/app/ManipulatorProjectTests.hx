@@ -47,7 +47,7 @@ class ManipulatorProjectTests {
    * workholding) rather than its 20-deep joint tree, and the derived sets beside it.
    */
   static function checkArmHierarchy(session:ProjectDocumentSession):Void {
-    final tree = new EditorSceneTree(session.scene, session.projectAssemblyDefinition);
+    final tree = EditorSceneTree(session.scene, session.projectAssemblyDefinition);
     function children(key:String):Array<String> return [for (index in 0...tree.childCount(key)) tree.childKeyAt(key,
       index)];
     final top = children("scene");
@@ -98,7 +98,7 @@ class ManipulatorProjectTests {
     final definition = session.projectAssemblyDefinition;
     final before = session.projectAssemblyState;
     if (definition == null || before == null) throw "robot arm has no assembly state";
-    final cup = new AssemblyState(definition, before).worldPose("tool/cup");
+    final cup = AssemblyState(definition, before).worldPose("tool/cup");
     final start = [cup.x * metresPerUnit, cup.y * metresPerUnit, cup.z * metresPerUnit];
     final drag = session.beginAssemblyDrag("project:tool/cup", start);
     check(drag != null, "pressing the suction cup starts an IK drag");
@@ -111,10 +111,10 @@ class ManipulatorProjectTests {
       && Math.abs(held[1] - start[1]) < 1e-5 && Math.abs(held[2] - start[2]) < 1e-5,
       'the cup ends 3 cm along x ($held)');
     check(Present.of(drag).commit(), "releasing records the dragged pose");
-    final moved = new AssemblyState(definition, session.projectAssemblyState).worldPose("tool/cup");
+    final moved = AssemblyState(definition, session.projectAssemblyState).worldPose("tool/cup");
     check(Math.abs(moved.x * metresPerUnit - (start[0] + 0.03)) < 1e-5, "the committed state holds the dragged pose");
     session.document.undo();
-    final restored = new AssemblyState(definition, session.projectAssemblyState).worldPose("tool/cup");
+    final restored = AssemblyState(definition, session.projectAssemblyState).worldPose("tool/cup");
     check(Math.abs(restored.x - cup.x) < 1e-9 && Math.abs(restored.z - cup.z) < 1e-9, "undo puts the cup back");
 
     final far = Present.of(session.beginAssemblyDrag("project:tool/cup", start));
@@ -122,10 +122,10 @@ class ManipulatorProjectTests {
     check(!Present.of(far).following() && Present.of(far).message().contains("reach"),
       'a target 5 m away is reported (${Present.of(far).message()})');
     far.cancel();
-    final untouched = new AssemblyState(definition, session.projectAssemblyState).worldPose("tool/cup");
+    final untouched = AssemblyState(definition, session.projectAssemblyState).worldPose("tool/cup");
     check(Math.abs(untouched.x - cup.x) < 1e-9, "cancelling leaves the state as it was");
 
-    final driven = new Map<String, Bool>();
+    final driven = Map<String, Bool>();
     for (joint in definition.joints) {
       if (joint.role
         == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) {
@@ -162,12 +162,12 @@ class ManipulatorProjectTests {
       final generated = CobotArmFixture.load(CobotArmFixture.sizeClass(size));
       check(generated.robotMotions == null || generated.robotMotions.length == 0,
         "the cobot runs its declared mission through the planner");
-      final session = new ProjectDocumentSession(false);
+      final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
       final joints = ["j1", "j2", "j3", "j4", "j5", "j6"];
       checkLimitsFromDrives(session, joints, "the cobot");
-      final world = new RobotWorld();
-      final simulation = new ApplicationSimulation(world);
+      final world = RobotWorld();
+      final simulation = ApplicationSimulation(world);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       check(simulation.rebuild(session.sensors, session.scene, session), "cobot builds: " + simulation.error);
       final mission = processkit.session.MissionSessionProvider.player(simulation);
@@ -181,7 +181,8 @@ class ManipulatorProjectTests {
         check(found >= 0, 'the cobot has joint $name');
         indexes.push(found);
       }
-      var worst = 0.0, ticks = 0;
+      var worst = 0.0;
+      var ticks = 0;
       final peak = [0.0, 0, 0, 0, 0, 0];
       while (mission.completed < 3 && Present.of(simulation.activeSession()).simulationTime() < 90) {
         simulation.step();
@@ -245,7 +246,7 @@ class ManipulatorProjectTests {
     if (startup == "far") {
       // A displaced authored pose retains known counter coordinates. Unknown-origin
       // cold starts outside the runtime search window are checked separately below.
-      final displaced = new AssemblyState(definition, generated.assemblyState);
+      final displaced = AssemblyState(definition, generated.assemblyState);
       displaced.setJoint("x", 300);
       displaced.setJoint("y", 200);
       generated.assemblyState = displaced.record();
@@ -253,9 +254,9 @@ class ManipulatorProjectTests {
       if (generated.missions == null) throw "Picker startup test needs a mission";
       generated.missions[0].powerUpOffsets = [{joint: "x", offset: 0.3}, {joint: "y", offset: 0.2}];
     }
-    final placement = new AssemblyState(definition, generated.assemblyState);
-    final session = new ProjectDocumentSession(false);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final placement = AssemblyState(definition, generated.assemblyState);
+    final session = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld());
     session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
@@ -287,7 +288,7 @@ class ManipulatorProjectTests {
       }
       for (index in 0...motion.jointIndices.length) {
         final joint = model.joints[motion.jointIndices[index]];
-        final coupled = model.coupledLimits(joint.id, new SteadyLoads());
+        final coupled = model.coupledLimits(joint.id, SteadyLoads());
         check(motion.compiler.maxVelocity[index] <= coupled.requireVelocity() + 1e-9,
           "picker planner respects coupled speed on " + joint.id);
         if (coupled.maxAcceleration != null) {
@@ -309,9 +310,11 @@ class ManipulatorProjectTests {
       check(mission.statusLabel() == "Waiting for home switches", "picker explains its startup wait");
       if (paced) simulation.start();
       var lastReport = std.time.Clock.unixTime();
-      final homingPhases = new Map<String, Float>();
-      var lastDone = 0, placed = 0;
-      var bytes = 0.0, measuredTicks = 0;
+      final homingPhases = Map<String, Float>();
+      var lastDone = 0;
+      var placed = 0;
+      var bytes = 0.0;
+      var measuredTicks = 0;
       var previousPlan:Null<motionkit.trajectory.ExecutionPlan> = null;
       var planned = 0;
       final supports:Array<{object:Int, x:Float, y:Float, z:Float}> = [];
@@ -471,9 +474,9 @@ class ManipulatorProjectTests {
             2));
           check(error <= 0.002, "picker carton is within 2 mm of its slot: " + error);
           final targetYaw:Float = step.yaw ?? 0.0;
-          final angle = new spatialkit.Quat(box.rotation[0],
+          final angle = spatialkit.Quat(box.rotation[0],
             box.rotation[1], box.rotation[2],
-            box.rotation[3]).angularDistance(spatialkit.Quat.fromAxisAngle(new spatialkit.Vec3(0, 0, 1),
+            box.rotation[3]).angularDistance(spatialkit.Quat.fromAxisAngle(spatialkit.Vec3(0, 0, 1),
             targetYaw));
           check(angle <= 2 * Math.PI / 180, "picker carton is within 2 degrees of its slot");
           placed++;
@@ -543,7 +546,8 @@ class ManipulatorProjectTests {
   static function analyticTool(generated:GeneratedAssemblyScene):robotkit.manipulation.Manipulator {
     final tools = generated.robotTools;
     if (tools == null || tools.length != 1) throw "Analytic fixture requires one authored tool";
-    final definition = generated.assemblyDefinition, physical = generated.physical;
+    final definition = generated.assemblyDefinition;
+    final physical = generated.physical;
     if (definition == null || physical == null) throw "Analytic fixture requires assembly definition and physical data";
     final converted = AssemblySimulationBridge.toRobotModel(definition, physical, generated.assemblyState);
     final frame = AssemblyRobotBuilder.mountModelFrame(converted,
@@ -551,7 +555,7 @@ class ManipulatorProjectTests {
       physical.metresPerUnit,
       "analytic mounted TCP",
       tools[0].contact);
-    return new robotkit.manipulation.Manipulator(converted.model, converted.model.links[0].id, frame.id);
+    return robotkit.manipulation.Manipulator(converted.model, converted.model.links[0].id, frame.id);
   }
 
   public static function checkCartesianAnalyticExamples(_root:String):Void {
@@ -566,9 +570,9 @@ class ManipulatorProjectTests {
         GantryPickerSceneFixture.load(fixture.yaw);
       };
       final group = analyticTool(generated);
-      final numeric = new motionkit.robot.ManipulatorKinematics(group);
-      final analytic:motionkit.robot.AnalyticIk = new motionkit.robot.CartesianAnalyticIk(group);
-      final sampler = new motionkit.robot.CartesianCandidateSampler(group);
+      final numeric = motionkit.robot.ManipulatorKinematics(group);
+      final analytic:motionkit.robot.AnalyticIk = motionkit.robot.CartesianAnalyticIk(group);
+      final sampler = motionkit.robot.CartesianCandidateSampler(group);
       final before = group.numericSolveCount();
       for (sample in 0...100) {
         final q = [for (joint in 0...analytic.jointCount()) {
@@ -578,7 +582,7 @@ class ManipulatorProjectTests {
         }];
         final target = numeric.forward(q);
         if (sample % 10 == 0) {
-          final axis = group.tcpPose(q).transformVectorVec(new spatialkit.Vec3(0, 0, 1)).toArray();
+          final axis = group.tcpPose(q).transformVectorVec(spatialkit.Vec3(0, 0, 1)).toArray();
           for (policy in [
             motionkit.path.OrientationPolicy.Fixed,
             motionkit.path.OrientationPolicy.FreeAboutTool,
@@ -626,7 +630,7 @@ class ManipulatorProjectTests {
       var arm:Null<robotkit.manipulation.Manipulator> = null;
       for (frame in model.frames) {
         if (frame.name == "toolFlange robot flange") {
-          final candidate = new robotkit.manipulation.Manipulator(model, model.links[0].id, frame.id);
+          final candidate = robotkit.manipulation.Manipulator(model, model.links[0].id, frame.id);
           if (candidate.group.count() == 6) {
             arm = candidate;
             break;
@@ -635,9 +639,9 @@ class ManipulatorProjectTests {
       }
       if (arm == null) throw "analytic cobot has no six-joint tool chain";
       final group = arm;
-      final numeric = new motionkit.robot.ManipulatorKinematics(arm);
-      final analytic = new motionkit.robot.EaikAnalyticIk(arm);
-      final sampler = new motionkit.robot.SerialCandidateSampler(group);
+      final numeric = motionkit.robot.ManipulatorKinematics(arm);
+      final analytic = motionkit.robot.EaikAnalyticIk(arm);
+      final sampler = motionkit.robot.SerialCandidateSampler(group);
       final before = group.numericSolveCount();
       for (sample in 0...200) {
         final q = [for (joint in 0...6) {
@@ -645,9 +649,10 @@ class ManipulatorProjectTests {
           final fraction = 0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875);
           bounds.lower + fraction * (bounds.upper - bounds.lower);
         }];
-        final target = numeric.forward(q), predicted = analytic.forward(q);
+        final target = numeric.forward(q);
+        final predicted = analytic.forward(q);
         if (sample % 10 == 0) {
-          final axis = group.tcpPose(q).transformVectorVec(new spatialkit.Vec3(0, 0, 1)).toArray();
+          final axis = group.tcpPose(q).transformVectorVec(spatialkit.Vec3(0, 0, 1)).toArray();
           for (policy in [
             motionkit.path.OrientationPolicy.Fixed,
             motionkit.path.OrientationPolicy.FreeAboutTool,
@@ -683,7 +688,7 @@ class ManipulatorProjectTests {
   public static function checkRobotArmAnalytic(_root:String):Void {
     final generated = RobotArmSceneFixture.load();
     final arm = analyticTool(generated);
-    final numeric = new motionkit.robot.ManipulatorKinematics(arm);
+    final numeric = motionkit.robot.ManipulatorKinematics(arm);
     var at = spatialkit.Transform3.identity();
     final geometry:Array<{id:String, origin:Array<Float>, axis:Array<Float>}> = [];
     for (joint in arm.pathJoints()) {
@@ -700,8 +705,8 @@ class ManipulatorProjectTests {
         joint.childFrameRotation).inverse());
     }
     println("Authored RobotArm joint geometry " + materia.project.CanonicalJson.write(geometry));
-    final analytic = new motionkit.robot.EaikKinematics(arm);
-    final tolerance = new motionkit.kinematics.IkTolerance(1e-6, 1e-6);
+    final analytic = motionkit.robot.EaikKinematics(arm);
+    final tolerance = motionkit.kinematics.IkTolerance(1e-6, 1e-6);
     for (sample in 0...100) {
       final q = [for (joint in 0...6) {
         final bounds = arm.group.limitsOf(joint);
@@ -730,9 +735,9 @@ class ManipulatorProjectTests {
     _ = root;
     final generated = CobotArmFixture.load(CobotClass.Reach850);
     final definition = requiredAssemblyDefinition(generated.assemblyDefinition);
-    final placement = new AssemblyState(definition, generated.assemblyState);
+    final placement = AssemblyState(definition, generated.assemblyState);
     final flange = placement.worldPose("toolFlange");
-    generated.objects.push(new SceneObjectData {
+    generated.objects.push(SceneObjectData {
       id = "joint-plan-obstacle",
       label = "Independent scene obstacle",
       type = "rectangle",
@@ -750,9 +755,9 @@ class ManipulatorProjectTests {
       blue = 0.0,
       visible = true
     });
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "scene-clearance fixture builds: " + simulation.error);
@@ -776,8 +781,8 @@ class ManipulatorProjectTests {
     _ = root;
     final generated = CobotArmFixture.load(CobotClass.Reach850);
     final definition = requiredAssemblyDefinition(generated.assemblyDefinition);
-    final initial = new AssemblyState(definition, generated.assemblyState);
-    final ending = new AssemblyState(definition, generated.assemblyState);
+    final initial = AssemblyState(definition, generated.assemblyState);
+    final ending = AssemblyState(definition, generated.assemblyState);
     final task = Present.of(generated.missions)[0];
     if (task == null) throw "Held-clearance fixture needs its joint mission";
     final targets = task.steps[0].joints;
@@ -791,7 +796,7 @@ class ManipulatorProjectTests {
       AssemblyFrames.translation(0, 0, 150));
     for (held in [true, false]) {
       final point = held ? start : finish;
-      generated.objects.push(new SceneObjectData {
+      generated.objects.push(SceneObjectData {
         id = held ? "held-clearance-probe" : "held-plan-obstacle",
         label = "Held clearance fixture",
         type = "rectangle",
@@ -811,7 +816,7 @@ class ManipulatorProjectTests {
       });
     }
     if (nested) {
-      generated.objects.push(new SceneObjectData {
+      generated.objects.push(SceneObjectData {
         id = "held-clearance-carrier",
         label = "Retained assembly carrier",
         type = "rectangle",
@@ -830,29 +835,30 @@ class ManipulatorProjectTests {
         visible = true
       });
     }
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "held-clearance fixture builds: " + simulation.error);
-    final mission = processkit.session.MissionSessionProvider.player(simulation),
-      object = simulation.environmentObject("held-clearance-probe");
+    final mission = processkit.session.MissionSessionProvider.player(simulation);
+    final object = simulation.environmentObject("held-clearance-probe");
     if (mission == null || object == null) throw "Held-clearance fixture needs its robot and loose object";
     final flange = [for (hull in mission.robot.shapes) if (hull.shape.name == "toolFlange") hull];
     if (flange.length != 1) throw "Held-clearance fixture needs one flange hull";
-    final link = flange[0].link, pose = mission.simulation.linkPose(mission.robotIndex, link);
-    final carrier = spatialkit.Transform3.from(new spatialkit.Vec3(pose.position[0], pose.position[1],
+    final link = flange[0].link;
+    final pose = mission.simulation.linkPose(mission.robotIndex, link);
+    final carrier = spatialkit.Transform3.from(spatialkit.Vec3(pose.position[0], pose.position[1],
       pose.position[2]),
-      new spatialkit.Quat(pose.rotation[0], pose.rotation[1], pose.rotation[2], pose.rotation[3]));
-    final relative = carrier.inverse().compose(spatialkit.Transform3.from(new spatialkit.Vec3(start.x * 0.001,
+      spatialkit.Quat(pose.rotation[0], pose.rotation[1], pose.rotation[2], pose.rotation[3]));
+    final relative = carrier.inverse().compose(spatialkit.Transform3.from(spatialkit.Vec3(start.x * 0.001,
       start.y * 0.001, start.z * 0.001),
       spatialkit.Quat.identity()));
     if (nested) {
       final parent = simulation.environmentObject("held-clearance-carrier");
       if (parent == null) throw "Retained clearance fixture lost its independent carrier";
-      mission.simulation.holdObjectOnObject(object, parent, new spatialkit.Transform3(0.08, 0, 0));
-      final forced = new Map<String, String>();
+      mission.simulation.holdObjectOnObject(object, parent, spatialkit.Transform3(0.08, 0, 0));
+      final forced = Map<String, String>();
       forced.set("held-clearance-carrier", mission.robot.model.links[link].id);
       function checkLeaf(snapshot:cadbridge.CellCollisionSnapshot):Void {
         final leaf = [for (hull in snapshot.hulls) if (hull.member == "held-clearance-probe") hull];
@@ -867,13 +873,13 @@ class ManipulatorProjectTests {
         }
       }
       checkLeaf(heldSnapshot(mission.cellCollisionSnapshot([], forced)));
-      final parentRelative = carrier.inverse().compose(spatialkit.Transform3.from(new spatialkit.Vec3(start.x * 0.001
+      final parentRelative = carrier.inverse().compose(spatialkit.Transform3.from(spatialkit.Vec3(start.x * 0.001
         - 0.08, start.y * 0.001, start.z * 0.001),
         spatialkit.Quat.identity()));
       mission.simulation.holdObjectOnLink(parent,
         mission.robotIndex,
         link,
-        new spatialkit.Transform3(parentRelative.translation().x,
+        spatialkit.Transform3(parentRelative.translation().x,
         parentRelative.translation().y,
         parentRelative.translation().z,
         parentRelative.rotation().x,
@@ -887,7 +893,7 @@ class ManipulatorProjectTests {
       mission.simulation.holdObjectOnLink(object,
         mission.robotIndex,
         link,
-        new spatialkit.Transform3(relative.translation().x,
+        spatialkit.Transform3(relative.translation().x,
         relative.translation().y,
         relative.translation().z,
         relative.rotation().x,
@@ -913,7 +919,7 @@ class ManipulatorProjectTests {
   public static function checkRobotArm(_root:String):Void {
     final generated = RobotArmSceneFixture.load();
     final definition:AssemblyDefinition = cast(Present.of(generated.assemblyDefinition), AssemblyDefinition);
-    final placement = new AssemblyState(definition, generated.assemblyState);
+    final placement = AssemblyState(definition, generated.assemblyState);
     check(generated.robotMotions == null || generated.robotMotions.length == 0,
       "the arm project ships no joint tracks");
     final tools = generated.robotTools;
@@ -924,18 +930,19 @@ class ManipulatorProjectTests {
       && [for (step in work.steps) step.kind].join(",") == "pick,place,pick,place",
       "the arm project carries the workpiece to the other pad and back, on repeat");
     final steps = work.steps;
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     checkArmHierarchy(session);
     final armLimits = checkLimitsFromDrives(session, ["j1", "j2", "j3", "j4", "j5", "j6"], "the arm");
-    final j1 = armLimits.get("j1"), j6 = armLimits.get("j6");
+    final j1 = armLimits.get("j1");
+    final j6 = armLimits.get("j6");
     // The 200 W servo (1.91 N m peak, 5000 rpm) through a 250:1 gearbox at 0.85; the 50 W one through 130:1.
     check(j1 != null && j6 != null && Math.abs(j1[0] - 2.094) < 0.001
       && Math.abs(j1[1] - 405.9) < 0.5 && Math.abs(j6[0] - 4.028) < 0.001 && Math.abs(j6[1] - 52.7) < 0.2,
       'the arm joints run to ${j1} and ${j6}');
     checkArmDrag(session, generated.metresPerUnit);
     checkFreeParts(definition, generated.physical);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "robot arm builds in the shared simulation: " + simulation.error);
@@ -952,8 +959,11 @@ class ManipulatorProjectTests {
       == definition.occurrences.length,
       "robot arm publishes a pose for every part, tool and free workpiece included");
     final startWork = pose("project:workpiece").position.copy();
-    var lift = 0.0, lastDone = 0, log:Array<String> = [];
-    var previousPlanningSeconds = 0.0, previousIkSolves = 0;
+    var lift = 0.0;
+    var lastDone = 0;
+    final log:Array<String> = [];
+    var previousPlanningSeconds = 0.0;
+    var previousIkSolves = 0;
     while (mission.completed < steps.length && Present.of(simulation.activeSession()).simulationTime() < 120) {
       simulation.step();
       final failure = mission.failure;
@@ -1046,9 +1056,9 @@ class ManipulatorProjectTests {
    */
   public static function checkTrackArm(root:String):Void {
     final generated = TrackArmSceneFixture.loadArm();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     {
       defer {
@@ -1062,7 +1072,8 @@ class ManipulatorProjectTests {
       final indices = handlingRunner(mission, handlingChannel).motion.jointIndices;
       check(indices.length == 7 && mission.robot.model.joints[indices[0]].name == "track",
         "track leads six logical arm joints");
-      var travel = 0.0, lastDone = 0;
+      var travel = 0.0;
+      var lastDone = 0;
       while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < 180) {
         simulation.step();
         check(mission.failure == null, "track positioning mission: " + mission.failure);
@@ -1094,8 +1105,8 @@ class ManipulatorProjectTests {
     final handlingChannel = singleHandlingChannel(mission);
     final solver = motion.compiler.solver;
     final entry = [0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
-    motion.run(new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(entry),
-      new motionkit.MotionOptions(),
+    motion.run(motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(entry),
+      motionkit.MotionOptions(),
       motionkit.program.Blend.ExactStop)]));
     var limit = Present.of(simulation.activeSession()).simulationTime() + 60;
     while (!motion.completed && motion.failure == null
@@ -1105,10 +1116,10 @@ class ManipulatorProjectTests {
     }
     check(motion.completed && motion.failure == null, "track coordinated entry: " + motion.failure);
     final start = solver.forward(entry);
-    final stop = new spatialkit.Transform3(start.x + 2.6, start.y, start.z, start.qx, start.qy, start.qz, start.qw);
-    final path = new motionkit.path.PosePath(motionkit.robot.HandlingPlanRunner.FRAME,
-      [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(start, 0.002, 0.02),
-      new motionkit.path.PoseWaypoint(stop, 0.002, 0.02),
+    final stop = spatialkit.Transform3(start.x + 2.6, start.y, start.z, start.qx, start.qy, start.qz, start.qw);
+    final path = motionkit.path.PosePath(motionkit.robot.HandlingPlanRunner.FRAME,
+      [motionkit.path.PoseLine(motionkit.path.PoseWaypoint(start, 0.002, 0.02),
+      motionkit.path.PoseWaypoint(stop, 0.002, 0.02),
       motionkit.path.OrientationPolicy.FreeAboutTool,
       0.1,
       0.08)]);
@@ -1122,13 +1133,13 @@ class ManipulatorProjectTests {
     // default holds station axes while it picks and places at each station.
     final rail = kinematics.manipulator.group.limitsOf(0);
     final cells = Math.ceil((rail.upper - rail.lower) / (motion.compiler.perJointMaxJump[0] * 0.5)) + 1;
-    final sampling = new motionkit.robot.CandidateProblem.CandidateSamplingOptions(8,
+    final sampling = motionkit.robot.CandidateProblem.CandidateSamplingOptions(8,
       3,
       8,
       true,
-      [new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, rail.lower, rail.upper, cells)]);
+      [motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, rail.lower, rail.upper, cells)]);
     final coordinated =
-      motion.compiler.withJointPathPlanner(new motionkit.robot.StructuredJointPathPlanner(kinematics.manipulator,
+      motion.compiler.withJointPathPlanner(motionkit.robot.StructuredJointPathPlanner(kinematics.manipulator,
       sampling,
       null,
       null,
@@ -1139,16 +1150,20 @@ class ManipulatorProjectTests {
       null,
       0,
       kinematics));
-    motion = new motionkit.robot.ManipulatorMotion(motion.robot,
+    motion = motionkit.robot.ManipulatorMotion(motion.robot,
       coordinated,
       _ -> null,
       () -> ({events: [], overflow: false}),
       motion.jointIndices);
-    motion.run(new motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(path,
+    motion.run(motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(path,
       motionkit.robot.HandlingPlanRunner.FRAME,
       0.08,
       [])]));
-    var worst = 0.0, margin = Math.POSITIVE_INFINITY, jump = 0.0, previous = entry.copy(), last = entry.copy();
+    var worst = 0.0;
+    var margin = Math.POSITIVE_INFINITY;
+    var jump = 0.0;
+    var previous = entry.copy();
+    var last = entry.copy();
     limit = Present.of(simulation.activeSession()).simulationTime() + 120;
     while (!motion.completed && motion.failure == null
       && Present.of(simulation.activeSession()).simulationTime() < limit) {

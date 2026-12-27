@@ -26,7 +26,7 @@ class PlanHandles {
     final at = RoomResize.coordinate(room, face);
     final cx = vertical ? frame.x(at) : frame.x(room.x + room.width / 2);
     final cy = vertical ? frame.y(room.y + room.depth / 2) : frame.y(at);
-    return vertical ? new Rect(cx - 6, cy - 12, 12, 24) : new Rect(cx - 12, cy - 6, 24, 12);
+    return vertical ? Rect(cx - 6, cy - 12, 12, 24) : Rect(cx - 12, cy - 6, 24, 12);
   }
 
   /** Inset grips leave hosted windows and doors available for picking. */
@@ -53,7 +53,7 @@ class PlanHandles {
           : frame.x(anchor.centreX());
         final cy = horizontal ? frame.y(anchor.centreY())
           : (face == North ? frame.y(span.north) + 8 : frame.y(span.south) - 8);
-        final rect = horizontal ? new Rect(cx - 6, cy - 12, 12, 24) : new Rect(cx - 12, cy - 6, 24, 12);
+        final rect = horizontal ? Rect(cx - 6, cy - 12, 12, 24) : Rect(cx - 12, cy - 6, 24, 12);
         grips.push({rect: rect, wall: wall});
       }
     }
@@ -65,7 +65,8 @@ class PlanHandles {
     var distance = Math.POSITIVE_INFINITY;
     for (face in faces) {
       final r = handle(frame, room, face);
-      final dx = Math.abs(x - r.x - r.width / 2), dy = Math.abs(y - r.y - r.height / 2);
+      final dx = Math.abs(x - r.x - r.width / 2);
+      final dy = Math.abs(y - r.y - r.height / 2);
       if (dx <= r.width / 2 + 3 && dy <= r.height / 2 + 3 && dx * dx + dy * dy < distance) {
         best = face;
         distance = dx * dx + dy * dy;

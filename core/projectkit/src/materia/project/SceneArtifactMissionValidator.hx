@@ -21,9 +21,9 @@ class SceneArtifactMissionValidator {
     if (search == null) return;
     if (!hasScrews) fail("has a screw entry-search profile but no screw steps");
     if (search.sensor == null || search.sensor == "") fail("entry search needs a force/torque sensor ID");
-    var drivers = data.robotTools == null ? [] : [for (tool in data.robotTools) if (tool.kind == "screwdriver") tool];
+    final drivers = data.robotTools == null ? [] : [for (tool in data.robotTools) if (tool.kind == "screwdriver") tool];
     if (drivers.length != 1) fail("entry search needs exactly one screwdriver tool");
-    var sensor = data.robotSensors == null ? [] : [for (item in data.robotSensors) if (item.id == search.sensor
+    final sensor = data.robotSensors == null ? [] : [for (item in data.robotSensors) if (item.id == search.sensor
       && item.kind == "force_torque") item];
     if (sensor.length != 1) fail('entry search sensor "${search.sensor}" must name one force/torque sensor');
     if (drivers.length == 1 && sensor.length == 1 && sensor[0].mount.occurrence != drivers[0]
@@ -72,7 +72,8 @@ class SceneArtifactMissionValidator {
     }
     else {
       for (axis in 0...6) {
-        var mass = search.virtualMass[axis], damping = search.damping[axis];
+        final mass = search.virtualMass[axis];
+        final damping = search.damping[axis];
         if (!SceneArtifactValidator.finite(mass) || mass <= 0 || !SceneArtifactValidator.finite(damping)
           || damping <= 0) {
           fail('entry-search axis $axis needs positive finite virtual mass and damping');
@@ -126,17 +127,17 @@ class SceneArtifactMissionValidator {
       return;
     }
     if (!hasScrews) fail("physical screw engagement needs screw steps");
-    var force = engagement.maximumAxialForceN;
+    final force = engagement.maximumAxialForceN;
     if (force == null) {
       fail("physical screw engagement needs an explicit positive axial-force cap");
       return;
     }
-    var forceN:Float = force;
+    final forceN:Float = force;
     if (!SceneArtifactValidator.finite(forceN)
       || forceN <= 0) {
       fail("physical screw engagement needs an explicit positive axial-force cap");
     }
-    var stiffness = engagement.threadStiffnessNPerM;
+    final stiffness = engagement.threadStiffnessNPerM;
     if (stiffness == null || !SceneArtifactValidator.finite(stiffness)
       || stiffness <= 0) {
       fail("physical screw engagement needs an explicit positive thread stiffness");
@@ -156,17 +157,17 @@ class SceneArtifactMissionValidator {
     }
     function fail(detail:String):Void throw 'Scene artifact mission $detail';
     // A program works only with its own controller's tools.
-    var ownedTools = data.robotTools
+    final ownedTools = data.robotTools
       == null ? [] : [for (tool in data.robotTools) if (tool.controller == mission.controllerId) tool];
     SceneArtifactValidator.validatePowerUpOffsets(mission.powerUpOffsets, data.assemblyDefinition);
     SceneArtifactValidator.validatePowerUpSideOffsets(mission.powerUpSideOffsets, data.assemblyDefinition);
     if (mission.steps == null || mission.steps.length == 0) fail("has no steps");
     SceneScrewInvocation.validate(mission.steps);
-    var expectedDuration = mission.expectedDurationSeconds;
+    final expectedDuration = mission.expectedDurationSeconds;
     if (expectedDuration != null && (!SceneArtifactValidator.finite(expectedDuration) || expectedDuration <= 0))
       fail("expected duration must be finite positive seconds");
-    var definition = data.assemblyDefinition;
-    var flat = definition == null ? null : AssemblyDefinitionFlattener.flattenView(definition);
+    final definition = data.assemblyDefinition;
+    final flat = definition == null ? null : AssemblyDefinitionFlattener.flattenView(definition);
     var missionController:Null<SceneArtifactCellController> = null;
     if (mission.controllerId != null && data.controllers != null) {
       for (controller in data.controllers) {
@@ -177,7 +178,7 @@ class SceneArtifactMissionValidator {
       }
     }
     function requiresRobotController(index:Int):Void {
-      var mc = missionController;
+      final mc = missionController;
       if (mission.controllerId == null || mc == null
         || mc.kind != Robot) {
         fail('step $index needs a robot mission controller');
@@ -196,13 +197,13 @@ class SceneArtifactMissionValidator {
     function hasInput(name:String):Bool {
       // A wait can observe either a local field sensor or a signal routed from
       // another controller. Both are inputs owned by this controller.
-      var mc = missionController;
+      final mc = missionController;
       return (mc != null && mc.sensors.contains(name)) || hasSignal(name, false);
     }
     function hasDigitalInput(name:String):Bool {
-      var mc = missionController;
-      var flatDef = flat;
-      var sensors = flatDef?.sensors;
+      final mc = missionController;
+      final flatDef = flat;
+      final sensors = flatDef?.sensors;
       if (mc != null && mc.sensors.contains(name) && sensors != null) {
         for (sensor in sensors) {
           if (sensor.id == name
@@ -216,9 +217,9 @@ class SceneArtifactMissionValidator {
     }
     /** Whether `place` names an existing connector of an existing occurrence. */
     function exists(place:Null<SceneArtifactPlace>):Bool {
-      var flatDef = flat;
+      final flatDef = flat;
       if (place == null || flatDef == null) return false;
-      var occurrence = [for (item in flatDef.occurrences) if (item.id == place.occurrence) item];
+      final occurrence = [for (item in flatDef.occurrences) if (item.id == place.occurrence) item];
       if (occurrence.length != 1) return false;
       for (component in flatDef.definitions) {
         if (component.id
@@ -233,8 +234,9 @@ class SceneArtifactMissionValidator {
       }
       return false;
     }
-    var changer = mission.toolChanger;
-    var changerHasHandlingTool = false, changerHasScrewdriverTool = false;
+    final changer = mission.toolChanger;
+    var changerHasHandlingTool = false;
+    var changerHasScrewdriverTool = false;
     if (changer != null) {
       if (!exists(changer.master)) fail("tool changer names no CAD master connector");
       if (changer.lockOutput == null || changer.lockOutput == "" || !hasSignal(changer.lockOutput,
@@ -252,7 +254,7 @@ class SceneArtifactMissionValidator {
         || changer.identityInputs.length > 16) {
         fail("tool changer needs between one and 16 identity inputs");
       }
-      var inputNames = new Map<String, Bool>();
+      final inputNames = Map<String, Bool>();
       if (changer.lockedInput != null) inputNames.set(changer.lockedInput, true);
       if (changer.identityInputs != null) {
         for (input in changer.identityInputs) {
@@ -269,10 +271,12 @@ class SceneArtifactMissionValidator {
         || changer.tools.length > 16) {
         fail("tool changer needs between two and 16 physical tools");
       }
-      var maxCode = (changer.identityInputs == null || changer.identityInputs.length < 1
+      final maxCode = (changer.identityInputs == null || changer.identityInputs.length < 1
         || changer.identityInputs.length > 16) ? 0x7fffffff : (1 << changer.identityInputs.length) - 1;
-      var toolIds = new Map<String, Bool>(), toolChannels = new Map<String, Bool>();
-      var identityCodes = new Map<Int, Bool>(), docks = new Map<String, Bool>();
+      final toolIds = Map<String, Bool>();
+      final toolChannels = Map<String, Bool>();
+      final identityCodes = Map<Int, Bool>();
+      final docks = Map<String, Bool>();
       if (changer.tools != null) {
         for (tool in changer.tools) {
           if (tool == null || tool.id == null || tool.id == "" || toolIds.exists(tool.id)) {
@@ -297,18 +301,18 @@ class SceneArtifactMissionValidator {
             fail('tool changer tool "${tool.id}" names no CAD dock connector');
           }
           else {
-            var dockKey = tool.dock.occurrence + "/" + tool.dock.connector;
+            final dockKey = tool.dock.occurrence + "/" + tool.dock.connector;
             if (docks.exists(dockKey)) fail('tool changer tools share dock connector "$dockKey"');
             docks.set(dockKey, true);
           }
-          var matching = ownedTools
+          final matching = ownedTools
             == null ? [] : [for (candidate in ownedTools) if (candidate.channel == tool.channel) candidate];
           if (matching.length
             != 1) {
             fail('tool changer tool "${tool.id}" names no unique robot tool channel "${tool.channel}"');
           }
           else {
-            var robotTool = matching[0];
+            final robotTool = matching[0];
             if (robotTool.kind != "gripper" && robotTool.kind != "suction" && robotTool.kind
               != "screwdriver") {
               fail('tool changer tool "${tool.id}" has unsupported robot tool kind "${robotTool.kind}"');
@@ -328,8 +332,8 @@ class SceneArtifactMissionValidator {
         fail("tool changer initial identity does not name one of its physical tools");
     }
     function changerToolById(id:Null<String>):Null<SceneArtifactToolChangerTool> {
-      var activeChanger = changer;
-      var tools = activeChanger?.tools;
+      final activeChanger = changer;
+      final tools = activeChanger?.tools;
       if (id == null || tools == null) return null;
       for (tool in tools) {
         if (tool != null && tool.id == id) return tool;
@@ -337,46 +341,51 @@ class SceneArtifactMissionValidator {
       return null;
     }
     function changerRobotTool(id:Null<String>):Null<SceneArtifactRobotTool> {
-      var configured = changerToolById(id);
+      final configured = changerToolById(id);
       if (configured == null || ownedTools == null) return null;
       for (tool in ownedTools) {
         if (tool.channel == configured.channel) return tool;
       }
       return null;
     }
-    var handles = false, welds = false, screws = false, registrations = false, screwdriverRegistrations = false;
+    var handles = false;
+    var welds = false;
+    var screws = false;
+    var registrations = false;
+    var screwdriverRegistrations = false;
     var activeToolId:Null<String> = changer?.initialToolId;
     var hasToolChanges = false;
-    var registrationOccurrence:Null<String> = null,
-      registrationConnector:Null<String> = null,
-      registrationToolKind:Null<String> = null;
-    var handlingTools:Array<SceneArtifactRobotTool> = ownedTools
+    var registrationOccurrence:Null<String> = null;
+    var registrationConnector:Null<String> = null;
+    var registrationToolKind:Null<String> = null;
+    final handlingTools:Array<SceneArtifactRobotTool> = ownedTools
       == null ? [] : [for (tool in ownedTools) if (tool.kind == "gripper" || tool.kind == "suction") tool];
     function validateJointWaypoints(index:Int, targets:Null<Array<SceneArtifactJointTarget>>):Void {
       if (targets == null || targets.length == 0 || targets.length > 64) {
         fail('step $index joint via-point needs between one and 64 targets');
         return;
       }
-      var seen = new Map<String, Bool>();
+      final seen = Map<String, Bool>();
       for (target in targets) {
         if (target == null || target.joint == null || !SceneArtifactValidator.finite(target.position)
           || seen.exists(target.joint)) {
           fail('step $index has an invalid or repeated via-point joint');
         }
         seen.set(target.joint, true);
-        var mc = missionController;
+        final mc = missionController;
         if (mc == null || !mc.joints.contains(target.joint)) {
           fail('step $index targets joint "${target.joint}" outside its controller');
         }
-        var flatDef = flat;
-        var found = flatDef == null ? [] : [for (joint in flatDef.joints) if (joint.id == target.joint) joint];
+        final flatDef = flat;
+        final found = flatDef == null ? [] : [for (joint in flatDef.joints) if (joint.id == target.joint) joint];
         if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
           && '${found[0].type}' != "continuous" && '${found[0].type}'
           != "prismatic")) {
           fail('step $index names no movable joint "${target.joint}"');
         }
         else {
-          var joint = found[0], scale = '${joint.type}' == "prismatic" ? data.metresPerUnit : 1.0;
+          final joint = found[0];
+          final scale = '${joint.type}' == "prismatic" ? data.metresPerUnit : 1.0;
           if ((joint.limits.lower != null
             && target.position < joint.limits.lower * scale) || (joint.limits.upper != null && target.position
             > joint.limits.upper * scale)) {
@@ -386,13 +395,13 @@ class SceneArtifactMissionValidator {
       }
     }
     for (index in 0...mission.steps.length) {
-      var step = mission.steps[index];
+      final step = mission.steps[index];
       if (step == null) fail('step $index is empty');
       if ((step.toolRotation != null || step.approachAxis != null) && step.kind != "pick" && step.kind != "place"
         && step.kind != "regrip") {
         fail('step $index has handling orientation on another step kind');
       }
-      var rotation = step.toolRotation;
+      final rotation = step.toolRotation;
       if (rotation != null) {
         if (rotation.length != 4 || step.yaw != null || step.toolYaw != null)
           fail('step $index needs one explicit handling quaternion without yaw overrides');
@@ -403,7 +412,7 @@ class SceneArtifactMissionValidator {
         }
         if (Math.abs(Math.sqrt(norm) - 1) > 1e-3) fail('step $index has a non-unit handling quaternion');
       }
-      var axis = step.approachAxis;
+      final axis = step.approachAxis;
       if (axis != null) {
         if (axis.length != 3) fail('step $index needs three handling approach values');
         var norm = 0.0;
@@ -414,7 +423,7 @@ class SceneArtifactMissionValidator {
         if (Math.abs(Math.sqrt(norm) - 1) > 1e-3) fail('step $index has a non-unit handling approach');
       }
       if (step.configuration != null) {
-        var pin:SceneArtifactArmConfiguration = step.configuration;
+        final pin:SceneArtifactArmConfiguration = step.configuration;
         if (step.kind != "pick" && step.kind != "place"
           && step.kind != "weld" && step.kind != "screw" && step.kind != "moveJoints" && step.kind != "moveVia"
           && step.kind != "changeTool") {
@@ -426,12 +435,12 @@ class SceneArtifactMissionValidator {
         }
         if (pin.turns != null && pin.turns.length != 6) fail('step $index configuration turns need six arm joints');
       }
-      var timeoutSeconds = step.timeoutSeconds;
+      final timeoutSeconds = step.timeoutSeconds;
       if (timeoutSeconds != null && (!SceneArtifactValidator.finite(timeoutSeconds) || timeoutSeconds <= 0
         || timeoutSeconds > 3600)) {
         fail('step $index needs a finite timeout between 0 and 3600 seconds');
       }
-      var approachDistance = step.approachDistance;
+      final approachDistance = step.approachDistance;
       if (approachDistance != null && step.kind != "pick" && step.kind != "place"
         && step.kind != "regrip") {
         fail('step $index can set a handling approach only for pick or place');
@@ -454,10 +463,10 @@ class SceneArtifactMissionValidator {
       }
       if (step.bend != null && step.kind != "bend") fail('step $index has bend data on another step kind');
       if (step.regrip != null && step.kind != "regrip") fail('step $index has regrip data on another step kind');
-      var grasp = step.grasp;
+      final grasp = step.grasp;
       if (grasp != null) {
         if (step.kind != "pick") fail('step $index can declare a certified grasp only for pick');
-        var norm = Math.sqrt(grasp.qx * grasp.qx + grasp.qy * grasp.qy + grasp.qz * grasp.qz + grasp.qw * grasp.qw);
+        final norm = Math.sqrt(grasp.qx * grasp.qx + grasp.qy * grasp.qy + grasp.qz * grasp.qz + grasp.qw * grasp.qw);
         if (!SceneArtifactValidator.finite(grasp.x) || !SceneArtifactValidator.finite(grasp.y)
           || !SceneArtifactValidator.finite(grasp.z) || !SceneArtifactValidator.finite(norm)
           || Math.abs(norm - 1) > 1e-6) {
@@ -486,7 +495,7 @@ class SceneArtifactMissionValidator {
             fail('step $index names no unique handling tool channel "${step.tool}"');
           }
           if (changer != null) {
-            var selected = changerRobotTool(activeToolId);
+            final selected = changerRobotTool(activeToolId);
             if (selected == null || (selected.kind != "gripper"
               && selected.kind != "suction")) {
               fail('step $index needs an active changer tool that can handle parts');
@@ -495,19 +504,20 @@ class SceneArtifactMissionValidator {
               fail('step $index selects handling channel "${step.tool}" while physical tool "${activeToolId}" exposes "${selected.channel}"');
           }
           if (step.kind == "regrip") {
-            var regrip = step.regrip, sheets = data.sheets;
+            final regrip = step.regrip;
+            final sheets = data.sheets;
             if (regrip == null || sheets == null) {
               fail('step $index needs a physical stock regrip definition');
             }
             else {
               if (!exists(regrip.toolFrame)) fail('step $index names no mounted regrip datum');
-              var selected = [for (tool in handlingTools) if (step.tool == null || tool.channel == step.tool) tool];
+              final selected = [for (tool in handlingTools) if (step.tool == null || tool.channel == step.tool) tool];
               if (selected.length != 1 || regrip.toolFrame.occurrence != selected[0].contact.occurrence)
                 fail('step $index regrip datum must belong to one selected tool contact carrier');
-              var stocks = [for (stock in sheets) if (stock.occurrence == regrip.stock) stock];
+              final stocks = [for (stock in sheets) if (stock.occurrence == regrip.stock) stock];
               if (stocks.length != 1) fail('step $index names no unique regrip stock');
               else SceneBending.validateRegrip(regrip, stocks[0]);
-              var approach = regrip.approach;
+              final approach = regrip.approach;
               if (approach != null) {
                 if (approach.length == 0 || approach.length > 64) fail('step $index needs a bounded regrip approach');
                 for (waypoint in approach) {
@@ -521,23 +531,25 @@ class SceneArtifactMissionValidator {
         case "bend":
           handles = true;
           requiresRobotController(index);
-          var bend = step.bend, motion = data.machineMotion, sheets = data.sheets;
-          var press = motion?.pressBrake;
+          final bend = step.bend;
+          final motion = data.machineMotion;
+          final sheets = data.sheets;
+          final press = motion?.pressBrake;
           if (bend == null || sheets == null || press == null || press.bending == null) {
             fail('step $index needs physical stock and an installed press process binding');
           }
           else {
             if (!exists(step.at)) fail('step $index names no mounted bend tool frame');
-            var tools = [for (tool in handlingTools) if (step.tool == null || tool.channel == step.tool) tool];
+            final tools = [for (tool in handlingTools) if (step.tool == null || tool.channel == step.tool) tool];
             if (tools.length != 1) fail('step $index needs one selected handling tool');
             else if (step.at != null && step.at.occurrence != tools[0].contact.occurrence)
               fail('step $index bend frame must belong to its selected tool contact carrier');
             if (press.controllerId == null || press.controllerId == mission.controllerId)
               fail('step $index needs a distinct press controller');
-            var stocks = [for (stock in sheets) if (stock.occurrence == bend.stock) stock];
+            final stocks = [for (stock in sheets) if (stock.occurrence == bend.stock) stock];
             if (stocks.length != 1) fail('step $index names no unique physical bend stock');
             else SceneBending.validateBend(bend, stocks[0], press.steps.length);
-            var clampApproach = bend.clampApproach;
+            final clampApproach = bend.clampApproach;
             if (clampApproach != null) {
               if (bend.clampRegrip == null) fail('step $index has a clamp approach without a material grip handoff');
               validateJointWaypoints(index, clampApproach);
@@ -545,27 +557,27 @@ class SceneArtifactMissionValidator {
           }
         case "moveJoints":
           if (!exists(step.at)) fail('step $index names no connector of an occurrence in the assembly');
-          var stepJoints = step.joints;
+          final stepJoints = step.joints;
           if (stepJoints == null || stepJoints.length == 0
             || stepJoints.length > 64) {
             fail('step $index needs between one and 64 joint targets');
             continue;
           }
-          var seen = new Map<String, Bool>();
+          final seen = Map<String, Bool>();
           for (target in stepJoints) {
             if (target == null || !SceneArtifactValidator.finite(target.position)
               || seen.exists(target.joint)) {
               fail('step $index has an invalid or repeated joint target');
             }
             seen.set(target.joint, true);
-            var found = flat == null ? [] : [for (joint in flat.joints) if (joint.id == target.joint) joint];
+            final found = flat == null ? [] : [for (joint in flat.joints) if (joint.id == target.joint) joint];
             if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
               && '${found[0].type}' != "continuous" && '${found[0].type}'
               != "prismatic")) {
               fail('step $index names no movable joint "${target.joint}"');
             }
-            var joint = found[0];
-            var scale = '${joint.type}' == "prismatic" ? data.metresPerUnit : 1.0;
+            final joint = found[0];
+            final scale = '${joint.type}' == "prismatic" ? data.metresPerUnit : 1.0;
             if ((joint.limits.lower != null
               && target.position < joint.limits.lower * scale) || (joint.limits.upper != null && target.position
               > joint.limits.upper * scale)) {
@@ -584,7 +596,7 @@ class SceneArtifactMissionValidator {
           }
         case "waitFor":
           requiresRobotController(index);
-          var condition = step.waitFor;
+          final condition = step.waitFor;
           if (condition == null
             || condition.name == null || condition.name == "") {
             fail('step $index needs a named digital input');
@@ -597,8 +609,8 @@ class SceneArtifactMissionValidator {
               fail('step $index needs a finite timeout between 0 and 3600 seconds');
             }
             if (condition.retryStep != null) {
-              var retry = condition.retryStep;
-              var retryCommand = retry >= 0 && retry < mission.steps.length ? mission.steps[retry] : null;
+              final retry = condition.retryStep;
+              final retryCommand = retry >= 0 && retry < mission.steps.length ? mission.steps[retry] : null;
               if (retry < 0
                 || retry >= index || retryCommand == null || retryCommand.kind != "signal" || retryCommand.signal
                 == null) {
@@ -617,7 +629,7 @@ class SceneArtifactMissionValidator {
         case "moveVia":
           requiresRobotController(index);
           if (!exists(step.at)) fail('step $index names no connector of an occurrence in the assembly');
-          var stepPoses = step.poses;
+          final stepPoses = step.poses;
           if (stepPoses == null || stepPoses.length == 0
             || stepPoses.length > 64) {
             fail('step $index needs between one and 64 via-points');
@@ -629,7 +641,7 @@ class SceneArtifactMissionValidator {
               fail('step $index via-points need exactly one joint or pose target');
               continue;
             }
-            var usesJoints = waypoint.joints != null;
+            final usesJoints = waypoint.joints != null;
             if (jointSpace != null
               && jointSpace != usesJoints) {
               fail('step $index cannot mix joint and pose via-points');
@@ -638,7 +650,7 @@ class SceneArtifactMissionValidator {
             if (usesJoints) {
               validateJointWaypoints(index, waypoint.joints);
             } else {
-              var pose = waypoint.pose;
+              final pose = waypoint.pose;
               if (pose == null
                 || pose.position == null || pose.position.length != 3 || pose.rotation == null || pose.rotation.length
                 != 4) {
@@ -649,7 +661,7 @@ class SceneArtifactMissionValidator {
                   if (!SceneArtifactValidator.finite(value))
                     fail('step $index has a non-finite via pose');
                 }
-                var norm = Math.sqrt(pose.rotation[0] * pose.rotation[0] + pose.rotation[1]
+                final norm = Math.sqrt(pose.rotation[0] * pose.rotation[0] + pose.rotation[1]
                   * pose.rotation[1] + pose.rotation[2] * pose.rotation[2] + pose.rotation[3] * pose.rotation[3]);
                 if (Math.abs(norm - 1)
                   > 1e-3) {
@@ -661,13 +673,13 @@ class SceneArtifactMissionValidator {
         case "screw":
           screws = true;
           if (changer != null) {
-            var selected = changerRobotTool(activeToolId);
+            final selected = changerRobotTool(activeToolId);
             if (selected == null
               || selected.kind != "screwdriver") {
               fail('step $index needs the active changer tool to be a screwdriver');
             }
           }
-          var screw = SceneScrewInvocation.job(step.screw, mission.steps);
+          final screw = SceneScrewInvocation.job(step.screw, mission.steps);
           if (screw == null || flat == null) fail('step $index needs a screw definition and assembly');
           else SceneScrewDefinition.validateScene(screw, flat, data);
 
@@ -696,22 +708,22 @@ class SceneArtifactMissionValidator {
           welds = true;
           validateWeld(step.weld, index, flat, fail);
           if (step.weld != null && step.weld.trackingSensor != null) {
-            var id = step.weld.trackingSensor;
-            var matching = data.robotSensors == null ? [] : [for (sensor in data.robotSensors)
+            final id = step.weld.trackingSensor;
+            final matching = data.robotSensors == null ? [] : [for (sensor in data.robotSensors)
               if (sensor.id == id && sensor.kind == "laser") sensor];
             if (id == "" || matching.length != 1) fail('step $index names no laser tracking sensor "$id"');
           }
         case "findWork":
           registrations = true;
           if (!exists(step.at)) fail('step $index names no contact connector');
-          var contactTools = ownedTools == null ? [] : [for (tool in ownedTools) if ((tool.kind == "torch"
+          final contactTools = ownedTools == null ? [] : [for (tool in ownedTools) if ((tool.kind == "torch"
             || tool.kind == "screwdriver") && step.at != null
             && tool.contact.occurrence == step.at.occurrence && tool.contact.connector == step.at.connector) tool];
           if (contactTools.length != 1) {
             fail('step $index needs one torch or screwdriver contact connector');
           }
           else {
-            var selected = contactTools[0];
+            final selected = contactTools[0];
             if (registrationOccurrence != null && (registrationOccurrence != selected.contact.occurrence
               || registrationConnector != selected.contact.connector || registrationToolKind
               != selected.kind)) {
@@ -721,13 +733,13 @@ class SceneArtifactMissionValidator {
             registrationConnector = selected.contact.connector;
             registrationToolKind = selected.kind;
             if (changer != null) {
-              var selectedChangerTool = changerRobotTool(activeToolId);
+              final selectedChangerTool = changerRobotTool(activeToolId);
               if (selectedChangerTool == null || selectedChangerTool.channel != selected.channel)
                 fail('step $index probes with a tool that is not the measured active changer identity');
             }
             if (selected.kind == "screwdriver") {
               screwdriverRegistrations = true;
-              var sensor = (data.robotSensors == null
+              final sensor = (data.robotSensors == null
                 || step.at == null) ? [] : [for (item in data.robotSensors) if (item.kind == "tool_contact"
                 && item.mount.occurrence == step.at.occurrence && item.mount.connector == step.at.connector) item];
               if (sensor.length
@@ -736,35 +748,35 @@ class SceneArtifactMissionValidator {
               }
             }
           }
-          var contactWork = step.contactWork;
+          final contactWork = step.contactWork;
           if (contactWork == null) fail('step $index needs contactWork registration data');
           else SceneContactRegistration.validate(contactWork,
             flat == null ? [] : [for (item in flat.occurrences) item.id]);
         case "stow":
           welds = true;
         case "look" | "solveCamera":
-          var look:Null<SceneArtifactLook> = step.look;
+          final look:Null<SceneArtifactLook> = step.look;
           if (look == null) fail('step $index needs its camera view');
           else validateLook(step.kind, look, index, data, flat, exists, fail);
         default:
           fail('step $index has unknown kind "${step.kind}"');
       }
     }
-    var suctions = ownedTools == null ? 0 : [for (tool in ownedTools) if (tool.kind == "suction") tool].length;
-    var grippers = ownedTools == null ? 0 : [for (tool in ownedTools) if (tool.kind == "gripper") tool].length;
+    final suctions = ownedTools == null ? 0 : [for (tool in ownedTools) if (tool.kind == "suction") tool].length;
+    final grippers = ownedTools == null ? 0 : [for (tool in ownedTools) if (tool.kind == "gripper") tool].length;
     if (handles && suctions + grippers == 0) fail("picks and places, but the robot has no suction or gripper tool");
     if (handles && suctions > 0 && grippers > 0 && changer
       == null) {
       fail("picks and places with both suction and gripper tools; the robot must use one handling tool type");
     }
-    var torches = ownedTools == null ? 0 : [for (tool in ownedTools) if (tool.kind == "torch") tool].length;
+    final torches = ownedTools == null ? 0 : [for (tool in ownedTools) if (tool.kind == "torch") tool].length;
     if (welds && torches != 1) fail('welds, but the robot has $torches torches, not one');
-    var tools = ownedTools;
+    final tools = ownedTools;
     if (welds && torches == 1 && tools != null) {
-      var feeder = [for (tool in tools) if (tool.kind == "torch") tool][0].torch;
+      final feeder = [for (tool in tools) if (tool.kind == "torch") tool][0].torch;
       if (feeder != null) {
         for (index in 0...mission.steps.length) {
-          var weld = mission.steps[index].weld;
+          final weld = mission.steps[index].weld;
           if (weld != null
             && weld.passes != null) {
             for (pass in weld.passes) {
@@ -778,11 +790,11 @@ class SceneArtifactMissionValidator {
     var maximumApproachMeters = 0.0;
     for (step in mission.steps) {
       if (step.kind == "screw") {
-        var job = SceneScrewInvocation.job(step.screw, mission.steps);
+        final job = SceneScrewInvocation.job(step.screw, mission.steps);
         if (job != null) maximumApproachMeters = Math.max(maximumApproachMeters, job.approach);
       }
     }
-    var drivers = ownedTools == null ? [] : [for (tool in ownedTools) if (tool.kind == "screwdriver") tool];
+    final drivers = ownedTools == null ? [] : [for (tool in ownedTools) if (tool.kind == "screwdriver") tool];
     if (screws && (drivers.length != 1 || (handles && changer == null)
       || welds)) {
       fail("screwdriving needs one screwdriver and a commissioned changer to share a handling mission");
@@ -806,10 +818,10 @@ class SceneArtifactMissionValidator {
       fail("a named screw mission needs screwdriver touch registration at its selected tool TCP");
     }
     if (screws && drivers.length == 1) {
-      var capacity = drivers[0].screwdriver;
+      final capacity = drivers[0].screwdriver;
       if (capacity == null) fail("screwdriver capacity is missing");
       else for (step in mission.steps) {
-        var screw = SceneScrewInvocation.job(step.screw, mission.steps);
+        final screw = SceneScrewInvocation.job(step.screw, mission.steps);
         if (screw != null && (screw.program.finalTorqueLimit > capacity.maxTorque || screw.program.runDownSpeed
           > capacity.maxSpeed || screw.program.finalSpeed > capacity.maxSpeed || screw.program.maximumStroke
           > capacity.strokeMm)) {
@@ -835,19 +847,21 @@ class SceneArtifactMissionValidator {
       flat:Null<AssemblyDefinition>,
       exists:(Null<SceneArtifactPlace>) -> Bool,
       fail:(String) -> Void):Void {
-    var cameraId = look.camera, targetId = look.target;
-    var cameras = data.robotSensors == null ? [] : [for (sensor in data.robotSensors) if (sensor.kind == "camera"
+    final cameraId = look.camera;
+    final targetId = look.target;
+    final cameras = data.robotSensors == null ? [] : [for (sensor in data.robotSensors) if (sensor.kind == "camera"
       && sensor.id == cameraId) sensor];
     if (cameras.length != 1) fail('step $index names no robot camera "$cameraId"');
     if (flat == null || [for (item in flat.occurrences) if (item.id == targetId) item].length != 1)
       fail('step $index views no occurrence "$targetId"');
-    var sites = look.sites, markers = look.markers;
+    final sites = look.sites;
+    final markers = look.markers;
     if (kind == "solveCamera") {
       if (look.purpose != "solve" || sites != null || markers != null)
         fail('step $index solves a camera and views nothing');
       return;
     }
-    var printed = data.machineMotion?.printedPatterns;
+    final printed = data.machineMotion?.printedPatterns;
     if (markers == null || markers.length == 0) {
       fail('step $index views no markers');
       return;
@@ -867,12 +881,12 @@ class SceneArtifactMissionValidator {
       }
       for (site in sites) {
         if (!exists(site.at)) fail('step $index measures a place the assembly lacks');
-        var region = site.regionMm;
+        final region = site.regionMm;
         if (region == null || region.length != 3
           || [for (size in region) if (!SceneArtifactValidator.finite(size) || size <= 0) size].length > 0) {
           fail('step $index measures a site with no positive search volume');
         }
-        var part = site.part;
+        final part = site.part;
         if (part != null && (flat == null || [for (item in flat.occurrences) if (item.id == part) item].length != 1))
           fail('step $index expects an unknown part "$part"');
       }
@@ -913,18 +927,18 @@ class SceneArtifactMissionValidator {
         if (!SceneArtifactValidator.finite(number))
           fail('step $index has a $label pose that is not finite');
       }
-      var norm = Math.sqrt(value.rotation[0] * value.rotation[0] + value.rotation[1]
+      final norm = Math.sqrt(value.rotation[0] * value.rotation[0] + value.rotation[1]
         * value.rotation[1] + value.rotation[2] * value.rotation[2] + value.rotation[3] * value.rotation[3]);
       if (Math.abs(norm - 1) > 1e-3) fail('step $index has a $label rotation that is not a unit quaternion');
     }
     var previous:Null<SceneArtifactWeldSegment> = null;
     for (number in 0...weld.path.length) {
-      var segment = weld.path[number];
+      final segment = weld.path[number];
       if (segment == null) {
         fail('step $index has an empty segment');
         return;
       }
-      var label = weld.path.length == 1 ? "" : ' segment $number';
+      final label = weld.path.length == 1 ? "" : ' segment $number';
       if (segment.kind != "line") fail('step $index$label is a "${segment.kind}", and only lines are welded');
       if (segment.seam == null || segment.seam == "") fail('step $index$label needs a seam name');
       if (segment.faces == null || segment.faces.length != 2) {
@@ -936,7 +950,7 @@ class SceneArtifactMissionValidator {
           fail('step $index$label needs a named CAD face');
           return;
         }
-        var member = face.member;
+        final member = face.member;
         if (flat == null || [for (item in flat.occurrences) if (item.id == member) item].length
           != 1) {
           fail('step $index$label welds a seam of "$member", which is not an occurrence of the assembly');
@@ -983,16 +997,17 @@ class SceneArtifactMissionValidator {
             fail('step $index$label has a face normal that is not a unit vector');
         }
       }
-      var a = segment.normals[0], b = segment.normals[1];
-      var cosine = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      final a = segment.normals[0];
+      final b = segment.normals[1];
+      final cosine = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       if (Math.abs(cosine)
         > 1 - 1e-6) {
         fail('step $index$label has faces that are parallel, which make no corner to fill');
       }
       // The wire (+Z of the tip pose) points into the corner from its open side: against the sum of the outward normals.
       for (end in [segment.start, segment.stop]) {
-        var q = end.rotation;
-        var wire = [
+        final q = end.rotation;
+        final wire = [
           2 * (q[0] * q[2] + q[3] * q[1]),
           2 * (q[1] * q[2] - q[3] * q[0]),
           1 - 2 * (q[0] * q[0] + q[1] * q[1])
@@ -1031,7 +1046,7 @@ class SceneArtifactMissionValidator {
         && pass.interpassDwell <= 10)) {
         fail('step $index needs interpass dwell between 0 and 10 s');
       }
-      var weave = pass.weave;
+      final weave = pass.weave;
       if (weave != null) {
         if (weave.pattern != "sine"
           && weave.pattern != "triangle" && weave.pattern != "zigzag") {
@@ -1050,7 +1065,7 @@ class SceneArtifactMissionValidator {
           fail('step $index needs edge dwell between 0 and 10 s');
         }
       }
-      var process = pass.process;
+      final process = pass.process;
       if (process == null) {
         fail('step $index has no process');
         return;

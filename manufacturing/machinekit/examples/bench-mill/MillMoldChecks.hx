@@ -29,12 +29,12 @@ class MillMoldChecks {
   }
 
   static function equivalent(frame:BenchMillFrame, p:CastingMoldPlan):Void {
-    var cache = new PosedParts();
+    final cache = PosedParts();
     defer cache.close();
-    var original = cache.posed(frame.base.body, p.document.setup.sourceToMold);
-    var rebuilt = CastingMoldCad.reconstructed(p),
-      a = original.subtractAll([rebuilt]),
-      b = rebuilt.subtractAll([original]);
+    final original = cache.posed(frame.base.body, p.document.setup.sourceToMold);
+    final rebuilt = CastingMoldCad.reconstructed(p);
+    final a = original.subtractAll([rebuilt]);
+    final b = rebuilt.subtractAll([original]);
     check(a.volume() + b.volume() < 1e-3, "actual foundation CAD symmetric difference");
     a.close();
     b.close();
@@ -43,7 +43,7 @@ class MillMoldChecks {
   }
 
   static function junctionGeometry(frame:BenchMillFrame, p:CastingMoldPlan):Void {
-    var support = materia.tooling.casting.CastingBoxSupport.check(p.document.input, "process.junction.box-geometry");
+    final support = materia.tooling.casting.CastingBoxSupport.check(p.document.input, "process.junction.box-geometry");
     if (support.any(item -> item.status
       == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported)) {
       for (insert in p.document.input.inserts) {
@@ -56,41 +56,41 @@ class MillMoldChecks {
       return;
     }
 
-    var boundaries:Array<materia.tooling.process.FillAnalysis.FillBoundary> =
+    final boundaries:Array<materia.tooling.process.FillAnalysis.FillBoundary> =
       [for (feature in p.document.input.features) {
         id: feature.id, box: CastingMoldPlanner.featureBox(p.document, feature)
       }];
-    var resin = BoxAlgebra.subtract([p.envelope], [for (boundary in boundaries) boundary.box]);
-    var report = materia.tooling.process.JunctionThickness.analyze(p.document.input.id,
+    final resin = BoxAlgebra.subtract([p.envelope], [for (boundary in boundaries) boundary.box]);
+    final report = materia.tooling.process.JunctionThickness.analyze(p.document.input.id,
       CastingMoldPlanner.fingerprint(p),
       resin,
       boundaries);
     check(report.converged, "actual mill junction diameter reaches its declared numerical tolerance");
-    var owned:Array<cadkit.modeling.Part> = [];
+    final owned:Array<cadkit.modeling.Part> = [];
     defer {
       for (part in owned) {
         if (!part.shape.isClosed()) part.close();
       }
     }
-    var cache = new PosedParts();
+    final cache = PosedParts();
     defer cache.close();
-    var source = cache.posed(frame.base.body, p.document.setup.sourceToMold);
+    final source = cache.posed(frame.base.body, p.document.setup.sourceToMold);
     owned.push(source);
     var area = 0.0;
     for (face in report.faces) {
-      var b = face.region;
+      final b = face.region;
       area += face.axis
         == SectionAxis.X ? b.depth * b.height : face.axis == SectionAxis.Y ? b.width * b.height : b.width * b.depth;
     }
     check(Math.abs(area - source.shape.area()) < 1e-3,
       "mill exposed rectangles agree with actual foundation BREP area");
     for (extra in [-1e-5, 0.05]) {
-      var ball = new cadkit.modeling.Part(cadkit.Shape.sphere((extra
+      final ball = cadkit.modeling.Part(cadkit.Shape.sphere((extra
         < 0 ? report.lowerDiameterMm : report.upperDiameterMm) / 2 + extra));
       owned.push(ball);
-      var placed = ball.translated(new Vector(report.witness.x, report.witness.y, report.witness.z));
+      final placed = ball.translated(Vector(report.witness.x, report.witness.y, report.witness.z));
       owned.push(placed);
-      var outside = placed.subtract(source);
+      final outside = placed.subtract(source);
       owned.push(outside);
       check(extra < 0 ? outside.volume() < 1e-3 : outside.volume() > 1e-3,
         extra < 0 ? "mill witness sphere lies inside actual foundation CAD"
@@ -105,13 +105,13 @@ class MillMoldChecks {
       count++;
       if (!ok) throw message;
     }
-    var plan = CastingMoldCad.plan(MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, Column),
+    final plan = CastingMoldCad.plan(MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, Column),
       MillMoldSetup.options(frame, Column));
     for (source in plan.document.input.features) {
       if (source.kind
         != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess) {
-        var id = source.id;
-        var records = plan.features.filter(feature -> feature.featureId == id);
+        final id = source.id;
+        final records = plan.features.filter(feature -> feature.featureId == id);
         verify(records.length == 1 && records[0].kind == FeatureToolingKind.EPSFeature,
           "Column source cavity uses declared sacrificial EPS: " + id);
         verify(!plan.formers.any(former -> former.featureIds.contains(id)),
@@ -124,8 +124,10 @@ class MillMoldChecks {
     verify(!plan.validation.any(record -> record.rule == "tooling.feature.box-geometry"
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported),
       "Column curved step cavities have exact supported tooling");
-    var source = CastingMoldCad.source(plan), reconstructed = CastingMoldCad.reconstructed(plan);
-    var missing:Null<cadkit.modeling.Part> = null, extra:Null<cadkit.modeling.Part> = null;
+    final source = CastingMoldCad.source(plan);
+    final reconstructed = CastingMoldCad.reconstructed(plan);
+    var missing:Null<cadkit.modeling.Part> = null;
+    var extra:Null<cadkit.modeling.Part> = null;
     try {
       missing = source.subtract(reconstructed);
       extra = reconstructed.subtract(source);
@@ -164,7 +166,7 @@ class MillMoldChecks {
       p.document) catch (error:Exception) missingContext = '$error';
     check(missingContext.contains("Foundation casting review source differs from document"),
       "design review cannot silently trust the mold document's assembly context");
-    var design = machinekit.tooling.FoundationToolingAdapter.castingReview(frame.base,
+    final design = machinekit.tooling.FoundationToolingAdapter.castingReview(frame.base,
       p.document,
       MillMoldSetup.input(frame).interfaceContext);
     check(design.validation.length > 0 && design.metrics.liftingPointCount
@@ -172,11 +174,11 @@ class MillMoldChecks {
       "source-level design metrics map into foundation integrity");
     check(report.symmetricDifferenceMm3 < 1e-3 && !report.fabrication.ready,
       "review geometry passes without fabricating readiness");
-    var rowGroups = report.assemblyGroups.filter(group -> group.members.any(id -> p.cores.count(core -> core.id
+    final rowGroups = report.assemblyGroups.filter(group -> group.members.any(id -> p.cores.count(core -> core.id
       == id) == 1));
     check(rowGroups.length == 2 && report.permanentGroups.length == 3,
       "two shared row fixtures and the bed-attached closures");
-    var anchored = p.document.input.inserts.filter(insert -> switch insert.anchorage {
+    final anchored = p.document.input.inserts.filter(insert -> switch insert.anchorage {
       case Bolted(_, _):
         true;
       default:
@@ -184,7 +186,7 @@ class MillMoldChecks {
     });
     check(report.assemblyGroups.length == rowGroups.length + anchored.length,
       "each anchored insert has its own rigid insertion group alongside the core rows");
-    var first = report.assembly.assemblyOrder[0];
+    final first = report.assembly.assemblyOrder[0];
     check(first == "bed"
       || report.permanentGroups.count(group -> group.id == first && group.members.contains("bed")) == 1,
       "the bed, with its cured closures, installs first");
@@ -198,10 +200,10 @@ class MillMoldChecks {
     check(!p.changeRequests.any(request -> request.kind
       == materia.tooling.casting.CastingMoldPlan.DesignChangeKind.FoundationJointDefinition),
       "the declared source joint clears its definition request");
-    var rawWithoutJoint = materia.tooling.ToolingCodec.copyInput(p.document.input);
-    var origContext = rawWithoutJoint.interfaceContext;
+    final rawWithoutJoint = materia.tooling.ToolingCodec.copyInput(p.document.input);
+    final origContext = rawWithoutJoint.interfaceContext;
     if (origContext == null) throw "Mill source joint requires assembly context";
-    var withoutJoint:materia.tooling.casting.CastingToolingInput = {
+    final withoutJoint:materia.tooling.casting.CastingToolingInput = {
       id: rawWithoutJoint.id,
       revision: rawWithoutJoint.revision,
       lengthUnit: rawWithoutJoint.lengthUnit,
@@ -221,7 +223,7 @@ class MillMoldChecks {
       inserts: rawWithoutJoint.inserts,
       liftingPoints: rawWithoutJoint.liftingPoints
     };
-    var missingJoint = materia.tooling.casting.FoundationJointQualification.missingSource(withoutJoint);
+    final missingJoint = materia.tooling.casting.FoundationJointQualification.missingSource(withoutJoint);
     check(missingJoint != null && missingJoint.affectedIds.length == 4,
       "removing the source joint restores the four mounting-interface requests");
     check(!p.formers.any(former -> former.volume.id.startsWith("bed-backing-")),
@@ -240,28 +242,28 @@ class MillMoldChecks {
           "EPS layers fit the declared stock dimensions");
       }
       MoldCores.singleBox(MoldCores.layerRegion(c.layers[0]), c.id);
-      var last = MoldCores.singleBox(MoldCores.layerRegion(c.layers[c.layers.length - 1]), c.id);
-      var cavity = MoldCores.singleBox(c.cavity, c.id);
+      final last = MoldCores.singleBox(MoldCores.layerRegion(c.layers[c.layers.length - 1]), c.id);
+      final cavity = MoldCores.singleBox(c.cavity, c.id);
       check(Math.abs(last.z + last.height + c.support.adhesiveThickness - cavity.z - cavity.height) < 1e-7,
         "glue line included in foam height");
       for (index in 1...c.layers.length) {
-        var before = MoldCores.singleBox(MoldCores.layerRegion(c.layers[index - 1]), c.id);
-        var after = MoldCores.singleBox(MoldCores.layerRegion(c.layers[index]), c.id);
+        final before = MoldCores.singleBox(MoldCores.layerRegion(c.layers[index - 1]), c.id);
+        final after = MoldCores.singleBox(MoldCores.layerRegion(c.layers[index]), c.id);
         check(Math.abs(after.z - before.z - before.height - c.support.adhesiveThickness) < 1e-7,
           "interlayer glue line included");
       }
     }
     for (f in p.formers) {
-      var solid = ToolingVolume.geometryOf(f.volume);
+      final solid = ToolingVolume.geometryOf(f.volume);
       check(solid.valid() && solid.shape.subshapeCount(CadKit.ShapeKind.Solid) == 1,
         "each former is one physical connected solid");
       solid.close();
     }
     check(p.cores.count(c -> c.support.registrationProfiles.length == 1) == 4,
       "all access EPS cores retain exact router-relief sealing profiles");
-    var mismatched = CastingMoldPlanner.plan(p.document, p.options);
-    var profiled = mismatched.cores.filter(c -> c.support.registrationProfiles.length > 0)[0];
-    var rp0 = profiled.support.registrationProfiles[0];
+    final mismatched = CastingMoldPlanner.plan(p.document, p.options);
+    final profiled = mismatched.cores.filter(c -> c.support.registrationProfiles.length > 0)[0];
+    final rp0 = profiled.support.registrationProfiles[0];
     profiled.support.registrationProfiles[0] = {
       panelId: rp0.panelId,
       operationId: rp0.operationId,
@@ -284,19 +286,19 @@ class MillMoldChecks {
       && report.demoldingSteps[report.demoldingSteps.length - 1].kind == "flip-to-service",
       "mass/CoM and flip appear in demolding sequence");
     for (corner in ["LeftFront", "LeftRear", "RightFront", "RightRear"]) {
-      var stems = p.document.input.features.filter(feature -> feature.id == "foot-stem-" + corner);
+      final stems = p.document.input.features.filter(feature -> feature.id == "foot-stem-" + corner);
       check(stems.length == 1 && stems[0].geometry.pose.z + materia.casting.CastingFeature.CastingGeometrySolids
         .height(stems[0].geometry.solid) == frame.casting.footAccessFloor,
         "foot stem ends at its authored access-floor contact");
     }
 
-    var sourceFixings = [for (fixture in p.fixtures) for (fixing in fixture.fixings) fixing];
+    final sourceFixings = [for (fixture in p.fixtures) for (fixing in fixture.fixings) fixing];
     check(sourceFixings.length == 8, "column anchors and lifting connections get source-thread fixture screws");
     for (fixture in p.fixtures) {
       for (fixing in fixture.fixings) {
-        var insert = p.document.input.inserts.filter(i -> i.id == fixture.insertId)[0];
-        var hole = insert.holes.filter(h -> h.id == fixing.sourceHoleId)[0];
-        var penetration = materia.tooling.casting.CastingMoldPlan.MoldOpenings.records(p,
+        final insert = p.document.input.inserts.filter(i -> i.id == fixture.insertId)[0];
+        final hole = insert.holes.filter(h -> h.id == fixing.sourceHoleId)[0];
+        final penetration = materia.tooling.casting.CastingMoldPlan.MoldOpenings.records(p,
           fixture.insertId).filter(pen -> pen.sourceHoleId == hole.id)[0];
         check(hole.thread != null && hole.extent == materia.casting.InsertHole.HoleExtent.Blind
           && penetration.plug == null
@@ -306,11 +308,11 @@ class MillMoldChecks {
       }
     }
     for (f in p.fixtures.filter(fixture -> MoldFixtures.volumes(fixture).length > 0)) {
-      var volume = MoldFixtures.datum(f);
+      final volume = MoldFixtures.datum(f);
       check(p.seals.count(seal -> seal.volume.id == "receiver-seal-" + volume.id
         && seal.insertId == f.insertId) == 1,
         "datum receiver relief has its actual cured closure");
-      var datum = ToolingVolume.geometryOf(volume);
+      final datum = ToolingVolume.geometryOf(volume);
       check(datum.valid() && datum.solidCount() == 1, "bored datum support remains one valid connected solid");
       datum.close();
       check(MoldFixtures.lateral(f).baselineMm >= p.document.recipe.hardware.fixturePinSpacing
@@ -330,16 +332,16 @@ class MillMoldChecks {
           "datum supports seat before pins enter from below");
       }
     }
-    var savedAssembly = CastingMoldCad.assembly(p).encode();
-    var moldRegistry = machinekit.milling.MillingComponents.registry();
+    final savedAssembly = CastingMoldCad.assembly(p).encode();
+    final moldRegistry = machinekit.milling.MillingComponents.registry();
     machinekit.tooling.ToolingComponents.register(moldRegistry);
-    var restoredAssembly = machinekit.assembly.MachineAssembly.decode(savedAssembly, moldRegistry);
+    final restoredAssembly = machinekit.assembly.MachineAssembly.decode(savedAssembly, moldRegistry);
     restoredAssembly.validate();
     check(restoredAssembly.encode() == savedAssembly, "full hardware assembly round-trips within connector limits");
     var unknown = "";
     try {
-      var invalid = materia.tooling.ToolingCodec.copyInput(p.document.input);
-      var f0 = invalid.features[0];
+      final invalid = materia.tooling.ToolingCodec.copyInput(p.document.input);
+      final f0 = invalid.features[0];
       invalid.features[0] = {
         id: f0.id,
         kind: cast("future-feature", materia.casting.CastingFeature.CastingFeatureKind),
@@ -355,22 +357,22 @@ class MillMoldChecks {
       unknown = '$e';
     }
     check(unknown.contains("Unknown casting feature kind"), "unknown feature kinds cannot inherit a strategy");
-    var permuted = p.document.input.features.copy();
+    final permuted = p.document.input.features.copy();
     permuted.reverse();
-    var strategies = materia.tooling.casting.CastingStrategies.resolve(p.document);
+    final strategies = materia.tooling.casting.CastingStrategies.resolve(p.document);
     check(materia.tooling.ToolingCodec.canonical(CastingMoldPlanner.ownershipOrder(permuted,
       strategies))
       == materia.tooling.ToolingCodec.canonical(CastingMoldPlanner.ownershipOrder(p.document.input.features,
       strategies)),
       "raw feature permutation preserves the actual ownership ordering before codec sorting");
-    var unsupported = materia.tooling.ToolingCodec.copy(p.document);
-    var unsupportedStrategies = materia.tooling.casting.CastingStrategies.resolve(unsupported);
-    var unsupportedChoice = unsupportedStrategies[0];
-    var unsupportedStrategy = materia.tooling.casting.CastingSetup.CoreStrategy.Unsupported;
-    var unsupportedKind = unsupported.input.features.filter(feature -> feature.id
+    final unsupported = materia.tooling.ToolingCodec.copy(p.document);
+    final unsupportedStrategies = materia.tooling.casting.CastingStrategies.resolve(unsupported);
+    final unsupportedChoice = unsupportedStrategies[0];
+    final unsupportedStrategy = materia.tooling.casting.CastingSetup.CoreStrategy.Unsupported;
+    final unsupportedKind = unsupported.input.features.filter(feature -> feature.id
       == unsupportedChoice.featureId)[0].kind;
     for (i in 0...unsupported.recipe.featureRules.length) {
-      var rule = unsupported.recipe.featureRules[i];
+      final rule = unsupported.recipe.featureRules[i];
       if (rule.kind == unsupportedKind) {
         unsupported.recipe.featureRules[i] = {
           kind: rule.kind,
@@ -382,31 +384,32 @@ class MillMoldChecks {
         };
       }
     }
-    var partial = CastingMoldPlanner.plan(unsupported, p.options), assessment = CastingMoldCad.assess(partial);
+    final partial = CastingMoldPlanner.plan(unsupported, p.options);
+    final assessment = CastingMoldCad.assess(partial);
     check(assessment.geometry == null && assessment.diagnostics.hasErrors() && !partial.fabrication.ready,
       "unsupported feature reports through shared Diagnostics without CAD fabrication claims");
-    var maskCache = new PosedParts();
+    final maskCache = PosedParts();
     defer maskCache.close();
     for (i in p.document.input.inserts) {
-      var steel = CastingMoldCad.steel(p, i.id);
+      final steel = CastingMoldCad.steel(p, i.id);
       for (protection in p.fixtures.filter(f -> f.insertId == i.id)[0].boreMasks) {
-        var hole = i.holes.filter(h -> h.id == protection.sourceHoleId)[0];
-        var hardware = p.hardware.filter(h -> h.id == protection.hardwareId)[0];
-        var world = maskCache.posed(machinekit.tooling.ToolingPin.boreMask(hole), hardware.pose);
-        var overlap = steel.intersect(world);
+        final hole = i.holes.filter(h -> h.id == protection.sourceHoleId)[0];
+        final hardware = p.hardware.filter(h -> h.id == protection.hardwareId)[0];
+        final world = maskCache.posed(machinekit.tooling.ToolingPin.boreMask(hole), hardware.pose);
+        final overlap = steel.intersect(world);
         check(overlap.volume() < 1e-5, "each bore mask follows its actual source hole and frame");
         overlap.close();
         world.close();
       }
       steel.close();
     }
-    var changed = CastingMoldPlanner.plan(MillMoldSetup.document(frame, 17.8), MillMoldSetup.options(frame));
+    final changed = CastingMoldPlanner.plan(MillMoldSetup.document(frame, 17.8), MillMoldSetup.options(frame));
     check(CastingMoldPlanner.fingerprint(changed) != CastingMoldPlanner.fingerprint(p),
       "measured stock invalidates package");
     equivalent(frame, changed);
-    var bare = BenchMillFrame.create(frame.layout, null, null, frame.casting),
-      simple = CastingMoldPlanner.plan(MillMoldSetup.document(bare),
-        MillMoldSetup.options(bare));
+    final bare = BenchMillFrame.create(frame.layout, null, null, frame.casting);
+    final simple = CastingMoldPlanner.plan(MillMoldSetup.document(bare),
+      MillMoldSetup.options(bare));
     check(simple.features.length < p.features.length
       && p.features.count(f -> f.featureId == "rear-y-drive-seat") == 1,
       "optional XY interfaces come from full source instance");
@@ -415,8 +418,8 @@ class MillMoldChecks {
     restored.openings.pop();
     rejects(() -> CastingMoldPlanner.validate(restored), "unclassified contact opening");
     restored = CastingMoldPlanner.plan(p.document, p.options);
-    var c0 = restored.cores[0];
-    var smaller = MoldCores.singleBox(c0.cavity, c0.id);
+    final c0 = restored.cores[0];
+    final smaller = MoldCores.singleBox(c0.cavity, c0.id);
     restored.cores[0] = {
       id: c0.id,
       featureId: c0.featureId,
@@ -435,8 +438,8 @@ class MillMoldChecks {
     };
     rejects(() -> CastingMoldCad.review(restored), "missing pocket geometry");
     restored = CastingMoldPlanner.plan(p.document, p.options);
-    var datum0 = MoldFixtures.datum(restored.fixtures[0]);
-    var piece0 = datum0.pieces[0];
+    final datum0 = MoldFixtures.datum(restored.fixtures[0]);
+    final piece0 = datum0.pieces[0];
     datum0.pieces[0] = {
       x: piece0.x,
       y: piece0.y,
@@ -446,21 +449,22 @@ class MillMoldChecks {
       height: piece0.height
     };
     rejects(() -> CastingMoldCad.review(restored), "displaced insert datum fixture");
-    var core = p.cores.filter(c -> c.featureId.startsWith("foot-access-"))[0];
-    var direction = MoldCores.withdrawal(core, p.panels.members.concat(p.supportPanels));
-    var access = machinekit.structural.CastingRegionCad.part(core.cavity), castingPart = CastingMoldCad.source(p);
+    final core = p.cores.filter(c -> c.featureId.startsWith("foot-access-"))[0];
+    final direction = MoldCores.withdrawal(core, p.panels.members.concat(p.supportPanels));
+    final access = machinekit.structural.CastingRegionCad.part(core.cavity);
+    final castingPart = CastingMoldCad.source(p);
     rejects(() -> SweptRemoval.analyze([
-      {id: core.id, part: access, direction: new Vector(-direction.x, -direction.y, -direction.z)},
-      {id: "casting", part: castingPart, direction: new Vector(0, 0, 1)}
+      {id: core.id, part: access, direction: Vector(-direction.x, -direction.y, -direction.z)},
+      {id: "casting", part: castingPart, direction: Vector(0, 0, 1)}
     ]),
       "inward foot access tooling trapped against actual casting");
     access.close();
     castingPart.close();
-    var review = report;
-    var memberIds = [for (m in CastingMoldCad.assembly(p).components()) m.id];
-    var playback = machinekit.tooling.MoldPlayback.frames(p, review, memberIds);
-    var install = playback.filter(f -> f.phase == machinekit.tooling.MoldPlayback.MoldPlaybackPhase.Assembly);
-    var demold = playback.filter(f -> f.phase == machinekit.tooling.MoldPlayback.MoldPlaybackPhase.Demolding);
+    final review = report;
+    final memberIds = [for (m in CastingMoldCad.assembly(p).components()) m.id];
+    final playback = machinekit.tooling.MoldPlayback.frames(p, review, memberIds);
+    final install = playback.filter(f -> f.phase == machinekit.tooling.MoldPlayback.MoldPlaybackPhase.Assembly);
+    final demold = playback.filter(f -> f.phase == machinekit.tooling.MoldPlayback.MoldPlaybackPhase.Demolding);
     check(install.length == review.assemblyPlan.steps.length, "one playback snapshot per planned assembly operation");
     for (i in 0...review.assemblyPlan.steps.length) {
       check(install[i].stepId == review.assemblyPlan.steps[i].id,
@@ -480,7 +484,7 @@ class MillMoldChecks {
       review,
       memberIds)),
       "playback deterministic under member permutation");
-    var staleReview:machinekit.tooling.CastingMoldCad.CastingMoldReview = {
+    final staleReview:machinekit.tooling.CastingMoldCad.CastingMoldReview = {
       fingerprint: "stale",
       handling: review.handling,
       demoldingSteps: review.demoldingSteps,
@@ -505,7 +509,8 @@ class MillMoldChecks {
     try machinekit.tooling.MoldPlayback.frames(p,
       review, memberIds.filter(id -> id != "bed")) catch (error:Exception) missingError = '$error';
     check(missingError.contains("Unknown playback member: bed"), "playback cannot silently omit a checked member");
-    var group = review.assemblyGroups[0], cycleError = "";
+    final group = review.assemblyGroups[0];
+    var cycleError = "";
     group.members.push(group.id);
     try machinekit.tooling.MoldPlayback.frames(p,
       review, memberIds) catch (error:Exception) cycleError = '$error';

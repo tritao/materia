@@ -26,7 +26,7 @@ class SheetDxf {
     final issue = sheet.problem();
     if (issue != "") return Err(issue);
 
-    final out = new StringBuilder();
+    final out = StringBuilder();
     final h = sheet.height * 1.0;
 
     DxfR12.pair(out, 0, "SECTION");
@@ -68,9 +68,12 @@ class SheetDxf {
 
     function emitLine(layer:String, x1:Float, y1:Float, x2:Float, y2:Float):Void {
       if (!Math.isFinite(x1) || !Math.isFinite(y1) || !Math.isFinite(x2) || !Math.isFinite(y2)) return;
-      final rx1 = x1.roundTo(3), ry1 = (h - y1).roundTo(3);
-      final rx2 = x2.roundTo(3), ry2 = (h - y2).roundTo(3);
-      final dx = rx2 - rx1, dy = ry2 - ry1;
+      final rx1 = x1.roundTo(3);
+      final ry1 = (h - y1).roundTo(3);
+      final rx2 = x2.roundTo(3);
+      final ry2 = (h - y2).roundTo(3);
+      final dx = rx2 - rx1;
+      final dy = ry2 - ry1;
       if (dx * dx + dy * dy <= 1e-10) return;
       DxfR12.pair(out, 0, "LINE");
       DxfR12.pair(out, 8, layer);

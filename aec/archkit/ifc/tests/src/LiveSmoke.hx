@@ -3,7 +3,7 @@ import bimkit.geometry.LiveModel;
 
 class LiveSmoke {
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception(message);
+    if (!ok) throw Exception(message);
   }
   public static function identities(data:String):Array<String> {
     final ids:Array<String>= [];
@@ -45,7 +45,7 @@ class LiveSmoke {
     final hook = live.cad.addBeforeRecomputeHook(() -> {
       if (fail) {
         fail = false;
-        throw new Exception("Injected failure");
+        throw Exception("Injected failure");
       }
     });
     var rolledBack = false;
@@ -57,7 +57,7 @@ class LiveSmoke {
     live.apply(revised.building);
     final after = live.exportIfc();
     final current = identities(after);
-    final reopened = new LiveModel(Plan.load(revised.binding.document.source).unwrap().building);
+    final reopened = LiveModel(Plan.load(revised.binding.document.source).unwrap().building);
     check(identities(reopened.exportIfc()).join("|") == current.join("|"), "Reopened IFC identities");
     reopened.close();
     for (id in identities(before)) check(current.contains(id), "IFC identity changed " + id);
@@ -71,7 +71,7 @@ class LiveSmoke {
     check(live.element("d1") == door, "Undo did not restore original door");
     var cancelled = false;
     try live.apply(revised.building, _ -> {
-      throw new Exception("Rejected projection");
+      throw Exception("Rejected projection");
     })
     catch (error:Exception) cancelled = error.message == "Rejected projection";
     check(cancelled && live.building == p.building && live.element("c1") == front && live.exportIfc() == before,

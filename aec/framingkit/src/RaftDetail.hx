@@ -7,10 +7,11 @@ import std.text.StringBuilder;
 /** Local transverse cut at a real anchor, viewed with the room on the right. */
 class RaftDetail {
   public static function svg(frame:ResolvedFraming, wallId:String):String {
-    final raft = frame.building.raft ?? throw new Exception("Choose a building with a raft");
+    final raft = frame.building.raft ?? throw Exception("Choose a building with a raft");
     final pins = frame.anchors.filter(a -> a.run.wall.id == wallId && a.supportId == raft.id);
-    if (pins.length == 0) throw new Exception("Choose a raft-anchored wall");
-    final wall = pins[0].run.wall, track = SteelFraming.track(wall);
+    if (pins.length == 0) throw Exception("Choose a raft-anchored wall");
+    final wall = pins[0].run.wall;
+    final track = SteelFraming.track(wall);
     final scale = Math.min(0.78, Math.min(395 / (raft.top - raft.bottom), 236 / Math.max(1, raft.spec.projection)));
     // Prefer a solid wall. A high window is also valid if its entire cut is above the clipped view.
     final viewTop = raft.top + (450 - 130) / scale;
@@ -23,18 +24,18 @@ class RaftDetail {
         && !(allowWindow && o.kind == "window" && a.run.storey.elevation + o.cutBase() > viewTop));
     }
     final pin = candidates.find(a -> clear(a, false)) ?? candidates.find(a -> clear(a, true))
-      ?? throw new Exception("No clear anchor away from corners and low openings");
+      ?? throw Exception("No clear anchor away from corners and low openings");
     if (wall.neighbor != "" || wall.independent() || track.lipped())
-      throw new Exception("Choose an exterior wall with a U track");
-    final cut = new Orthographic(frame.building, Cut(wall.vertical, wall.vertical ? pin.y : pin.x));
+      throw Exception("Choose an exterior wall with a U track");
+    final cut = Orthographic(frame.building, Cut(wall.vertical, wall.vertical ? pin.y : pin.x));
     final origin = wall.vertical ? wall.x : wall.y;
     final sign = wall.exteriorPositive == wall.vertical ? 1 : -1;
     final base = raft.top;
     final floors = cut.faces.filter(f -> f.id.startsWith(wall.owner + ":derived:finish-"));
-    if (floors.length == 0) throw new Exception("No room floor at the anchor");
+    if (floors.length == 0) throw Exception("No room floor at the anchor");
     function x(u:Float):Float return 286 + (u - origin) * scale * sign;
     function y(z:Float):Float return 450 - (z - base) * scale;
-    final svg = new StringBuilder();
+    final svg = StringBuilder();
     svg.append('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="940" viewBox="0 0 1280 940" font-family="DejaVu Sans,sans-serif" fill="#163544">');
     function rect(l:Float, t:Float, w:Float, h:Float, color:String):Void
       svg.append('<rect x="$l" y="$t" width="$w" height="$h" fill="$color"/>');
@@ -78,7 +79,9 @@ class RaftDetail {
       if (f.id.startsWith(wall.owner + ":derived:skirting-")) draw(f, "#c68b56");
       if (f.id.startsWith(wall.owner + ":derived:finish-")) draw(f, colors[f.layerIndex % colors.length]);
     }
-    final steel = "#163544", w = track.web * scale, t = track.thickness * scale;
+    final steel = "#163544";
+    final w = track.web * scale;
+    final t = track.thickness * scale;
     rect(286 - w / 2, 450 - t, w, t, steel);
     for (u in [286 - w / 2, 286 + w / 2 - t]) rect(u, 450 - track.flange * scale, t, track.flange * scale, steel);
     final axis = x(wall.vertical ? pin.x : pin.y);
@@ -97,11 +100,12 @@ class RaftDetail {
           }
         }
       }
-      final level = 450 + raft.spec.exposure * scale, end = 286 - reach * scale;
+      final level = 450 + raft.spec.exposure * scale;
+      final end = 286 - reach * scale;
       svg.append('<path d="M36 $level H$end" stroke="#6b4f2c" stroke-width="3"/>');
       label(46, level - 10, 'Ground   −${raft.spec.exposure}', 15);
     }
-    final finish = frame.building.floorFinishes.get(wall.owner) ?? throw new Exception("Missing floor");
+    final finish = frame.building.floorFinishes.get(wall.owner) ?? throw Exception("Missing floor");
     label(57, 171, "OUTSIDE", 15);
     label(606, 171, "ROOM", 15);
     label(530, 430 - finish[0].height * scale, "Finished floor");
@@ -110,7 +114,8 @@ class RaftDetail {
     final skirt = cut.faces.find(f -> f.id.startsWith(wall.owner + ":derived:skirting-")
       && Math.min(x(f.left), x(f.right)) < 500);
     if (skirt != null) {
-      final l = Math.max(x(skirt.left), x(skirt.right)), h = y(skirt.top);
+      final l = Math.max(x(skirt.left), x(skirt.right));
+      final h = y(skirt.top);
       svg.append('<path d="M$l $h l34 -34 h22" stroke="#163544" fill="none"/>');
       label(l + 64, h - 29, 'Skirting   ${skirt.top-skirt.bottom} mm', 15);
     }
@@ -120,7 +125,7 @@ class RaftDetail {
     var row = 207;
     final seen:Map<String, Bool> = [];
     for (f in floors) {
-      final layer = f.layer ?? throw new Exception("Missing layer");
+      final layer = f.layer ?? throw Exception("Missing layer");
       if (seen.exists(layer.id)) continue;
       seen.set(layer.id, true);
       rect(848, row - 15, 18, 18, colors[f.layerIndex % colors.length]);
@@ -128,7 +133,7 @@ class RaftDetail {
       label(1188, row, '${layer.thickness}');
       row += 39;
     }
-    if (row > 490) throw new Exception("Too many courses for the detail sheet");
+    if (row > 490) throw Exception("Too many courses for the detail sheet");
     label(846, row + 8, 'Finished level   +${finish[0].height} mm', 21);
     label(846, row + 85, "Base connection", 23);
     label(846, row + 127, '${track.profile}    ·    ${track.web} × ${track.flange} × ${track.thickness}');

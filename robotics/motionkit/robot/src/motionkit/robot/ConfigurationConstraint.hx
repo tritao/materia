@@ -16,7 +16,7 @@ class ConfigurationConstraint {
     else throw "Configuration pin requires compiled labelled six-axis kinematics";
     if (resolved.family() != "EAIK") throw "Configuration pin requires a labelled six-axis geometric backend";
     backend = resolved;
-    this.configuration = new SixAxisConfiguration(configuration.shoulder,
+    this.configuration = SixAxisConfiguration(configuration.shoulder,
       configuration.elbow,
       configuration.wrist,
       configuration.turns);
@@ -42,7 +42,8 @@ class ConfigurationConstraint {
   /** Check the generated execution states at controller ticks and segment boundaries.
    * This is a sampled geometric check, not a continuous branch certificate. */
   public function checkTrajectory(trajectory:motionkit.trajectory.Trajectory, period:Float):Void {
-    var duration = trajectory.durationSeconds(), ticks = Math.ceil(duration / period);
+    final duration = trajectory.durationSeconds();
+    final ticks = Math.ceil(duration / period);
     for (index in 0...(ticks + 1)) require(trajectory.evaluate(Math.min(duration, index * period)).positions);
     for (segment in trajectory.segments()) {
       require(trajectory.evaluate(std.Int64.toFloat(segment.timeFromStartNs) * 1e-9).positions);

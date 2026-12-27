@@ -30,7 +30,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
   public final buildSeconds:Float;
   public final rigidQualifications:Array<TendingRigidQualification> = [];
 
-  static function pose(f:AssemblyFrame, scale:Float):Transform3 return new Transform3(f.x * scale,
+  static function pose(f:AssemblyFrame, scale:Float):Transform3 return Transform3(f.x * scale,
     f.y * scale,
     f.z * scale,
     f.qx,
@@ -59,9 +59,11 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       != "mill/mill/vise/endStop")) {
       throw "Only the active stock/end-stop search pair can have a command envelope";
     }
-    var started = std.time.Clock.unixTime(), description = new CollisionDescription(AIR);
-    var reference = arm.stateOf([for (_ in 0...arm.dofCount()) 0.0]), model = arm.model;
-    var root = new Transform3(placement.x / 1000,
+    final started = std.time.Clock.unixTime();
+    final description = CollisionDescription(AIR);
+    final reference = arm.stateOf([for (_ in 0...arm.dofCount()) 0.0]);
+    final model = arm.model;
+    final root = Transform3(placement.x / 1000,
       placement.y / 1000,
       placement.z / 1000,
       placement.qx,
@@ -75,30 +77,32 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       }
     }
     // Validate metre conversion and every CAD-to-link carrier against independent assembly FK.
-    var zero = new AssemblyState(armState.definition);
+    final zero = AssemblyState(armState.definition);
     for (i in 0...arm.dofCount()) zero.setJoint("j" + (i + 1), 0);
-    var snapshot = kinematicskit.KinematicSnapshot.of(reference);
+    final snapshot = kinematicskit.KinematicSnapshot.of(reference);
     for (id => value in converted.partLinks) {
-      var mapping:cadbridge.AssemblySimulationBridge.AssemblyPartLink = value;
+      final mapping:cadbridge.AssemblySimulationBridge.AssemblyPartLink = value;
       if (mapping == null) throw 'Missing arm mapping $id';
-      var actual = snapshot.bodyPose(model.bodyIndex(converted.model.links[mapping.link].id))
-        .compose(new Transform3(mapping.offset.x,
+      final actual = snapshot.bodyPose(model.bodyIndex(converted.model.links[mapping.link].id))
+        .compose(Transform3(mapping.offset.x,
         mapping.offset.y,
         mapping.offset.z,
         mapping.offset.qx,
         mapping.offset.qy,
         mapping.offset.qz,
         mapping.offset.qw));
-      var expected = AssemblyFrames.compose(placement, zero.worldPose(id));
-      var dx = actual.x - expected.x / 1000, dy = actual.y - expected.y / 1000, dz = actual.z - expected.z / 1000;
-      var dot = Math.abs(actual.qx
+      final expected = AssemblyFrames.compose(placement, zero.worldPose(id));
+      final dx = actual.x - expected.x / 1000;
+      final dy = actual.y - expected.y / 1000;
+      final dz = actual.z - expected.z / 1000;
+      final dot = Math.abs(actual.qx
         * expected.qx + actual.qy * expected.qy + actual.qz * expected.qz + actual.qw * expected.qw);
       if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 0.000001 || 2 * Math.acos(Math.min(1,
         dot)) > 0.00001) {
         throw 'Planner/assembly carrier mismatch for $id';
       }
     }
-    var bodies = ModelBodies.describe(description, model, "electric-arm", 1, reference, "fixed cell placement", true);
+    final bodies = ModelBodies.describe(description, model, "electric-arm", 1, reference, "fixed cell placement", true);
     // Do not convert a coarse overlap at the zero pose into a permanent exemption.
     for (i in 0...bodies.bodies.length) {
       for (j in i + 1...bodies.bodies.length) {
@@ -111,19 +115,20 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
         }
       }
     }
-    var flange = converted.partLinks.get("toolFlange");
+    final flange = converted.partLinks.get("toolFlange");
     if (flange == null) throw "Missing tool flange carrier";
-    var carrier = model.bodyIndex(converted.model.links[flange.link].id);
-    var toolBody = bodies.carry(carrier, "complete-electric-tool", 2);
-    var toolObjects:Map<String, Int> = [],
-      armObjects:Map<String, Array<Int>> = [],
-      fixtureObjects:Map<String, Array<Int>> = [];
+    final carrier = model.bodyIndex(converted.model.links[flange.link].id);
+    final toolBody = bodies.carry(carrier, "complete-electric-tool", 2);
+    final toolObjects:Map<String, Int> = [];
+    final armObjects:Map<String, Array<Int>> = [];
+    final fixtureObjects:Map<String, Array<Int>> = [];
     for (o in armState.definition.occurrences) {
-      var pieces = hulls.get("arm:" + o.definition);
+      final pieces = hulls.get("arm:" + o.definition);
       if (pieces == null || pieces.length == 0) continue;
-      var link = converted.partLinks.get(o.id);
+      final link = converted.partLinks.get(o.id);
       if (link == null) throw 'No robot carrier for ${o.id}';
-      var body = model.bodyIndex(converted.model.links[link.link].id), objects = [];
+      final body = model.bodyIndex(converted.model.links[link.link].id);
+      final objects = [];
       for (piece in pieces) {
         objects.push(description.addObject("arm/" + o.id,
           bodies.bodies[body],
@@ -136,21 +141,22 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
     // is shared by pickup and placement cases with the same door state.
     var closed:Null<AssemblyState> = null;
     if (work.isTransport) {
-      fixtures = new AssemblyState(fixtures.definition, fixtures.record());
+      fixtures = AssemblyState(fixtures.definition, fixtures.record());
       fixtures.setJoint("mill/mill/vise/jaw", 0);
-      closed = new AssemblyState(fixtures.definition, fixtures.record());
+      closed = AssemblyState(fixtures.definition, fixtures.record());
       closed.setJoint("mill/mill/vise/jaw", 6);
     }
     for (o in fixtures.definition.occurrences) {
       if (o.id == hidden) continue;
-      var pieces = hulls.get("cell:" + o.definition);
+      final pieces = hulls.get("cell:" + o.definition);
       if (pieces == null || pieces.length == 0) continue;
-      var body = description.addBody("cell/" + o.id, 0, true, pose(fixtures.worldPose(o.id), 0.001)), objects = [];
-      var delta = closed == null
+      final body = description.addBody("cell/" + o.id, 0, true, pose(fixtures.worldPose(o.id), 0.001));
+      final objects = [];
+      final delta = closed == null
         ? AssemblyFrames.identity() : AssemblyFrames.compose(AssemblyFrames.inverse(fixtures.worldPose(o.id)),
         closed.worldPose(o.id));
       for (piece in pieces) {
-        var vertices = [for (v in piece) v / 1000];
+        final vertices = [for (v in piece) v / 1000];
         if (Math.abs(delta.x) + Math.abs(delta.y) + Math.abs(delta.z) > 0.000001) {
           // A prismatic translation's endpoint convex hull is its exact sweep.
           for (i in 0...(piece.length / 3).toInt()) {
@@ -164,7 +170,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       fixtureObjects.set(o.id, objects);
     }
     if (work.isTransport) {
-      var stock = description.addBody("stock/vise-envelope",
+      final stock = description.addBody("stock/vise-envelope",
         0,
         true,
         pose(fixtures.worldConnector("mill/mill/vise/body", "seat"), 0.001));
@@ -173,23 +179,25 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
     }
     var openState:Null<AssemblyState> = null;
     if (work.isTransport) {
-      openState = new AssemblyState(ts.definition, ts.record());
+      openState = AssemblyState(ts.definition, ts.record());
       openState.setJoint("a-jaw-opening", 25);
       openState.setJoint("b-jaw-opening", 25);
     }
     // Surface meshes preserve the cable loops; a convex hull would fill their empty interiors.
     // They remain a surface-model limitation, not a claim of exact solid penetration testing.
     for (o in ts.definition.occurrences) {
-      var rendered = [for (p in tool.parts) if (p.id == o.definition) p][0];
-      var vertices = [for (i in 0...rendered.vertexCount * 3) rendered.vertices.getDouble(i * 8) / 1000];
-      var geometry:CollisionGeometry = o.id.endsWith("blank-60")
+      final rendered = [for (p in tool.parts) if (p.id == o.definition) p][0];
+      final vertices = [for (i in 0...rendered.vertexCount * 3) rendered.vertices.getDouble(i * 8) / 1000];
+      final geometry:CollisionGeometry = o.id.endsWith("blank-60")
         ? Convex([for (v in spatialkit.ConvexHullVertices.fromMesh(rendered.vertices,
         rendered.vertexCount)) v / 1000]) : Mesh(vertices,
         [for (i in 0...rendered.indexCount) rendered.indices.getInt32(i * 4)]);
-      var local = AssemblyFrames.compose(flange.offset,
-        new AssemblyFrame(ts.worldPose(o.id).x / 1000, ts.worldPose(o.id).y / 1000, ts.worldPose(o.id).z / 1000,
+      final local = AssemblyFrames.compose(flange.offset,
+        AssemblyFrame(ts.worldPose(o.id).x / 1000, ts.worldPose(o.id).y / 1000, ts.worldPose(o.id).z / 1000,
         ts.worldPose(o.id).qx, ts.worldPose(o.id).qy, ts.worldPose(o.id).qz, ts.worldPose(o.id).qw));
-      var owner = toolBody, offset = pose(local, 1), name = "tool/" + o.id;
+      var owner = toolBody;
+      var offset = pose(local, 1);
+      var name = "tool/" + o.id;
       if (work.stockFixed() && o.id == side + "-blank-60") {
         owner = description.addBody("stock/" + work.station, 0, true, pose(work.stockPose(ts), 0.001));
         offset = Transform3.identity();
@@ -198,9 +206,9 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       toolObjects.set(o.id, description.addObject(name, owner, offset, geometry, 0, "CAD tessellation", o.id, true));
       if (openState != null && (o.id.endsWith("jaw-left") || o.id.endsWith("jaw-right") || o.id.endsWith("finger-left")
         || o.id.endsWith("finger-right"))) {
-        var at = openState.worldPose(o.id);
-        var opened = AssemblyFrames.compose(flange.offset,
-          new AssemblyFrame(at.x / 1000, at.y / 1000, at.z / 1000, at.qx, at.qy, at.qz, at.qw));
+        final at = openState.worldPose(o.id);
+        final opened = AssemblyFrames.compose(flange.offset,
+          AssemblyFrame(at.x / 1000, at.y / 1000, at.z / 1000, at.qx, at.qy, at.qz, at.qw));
         toolObjects.set(o.id + "/open-envelope",
           description.addObject("tool/" + o.id + "/open-envelope",
           toolBody,
@@ -213,7 +221,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       }
     }
     function toolObject(id:String):Int {
-      var value = toolObjects.get(id);
+      final value = toolObjects.get(id);
       if (value == null) throw 'Missing tool object $id';
       return value;
     }
@@ -233,7 +241,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
         }
       }
     }
-    var toolFlangeObjects = armObjects.get("toolFlange");
+    final toolFlangeObjects = armObjects.get("toolFlange");
     if (toolFlangeObjects != null) {
       for (object in toolFlangeObjects) {
         description.setObjectRule(toolObject("adapter"),
@@ -242,7 +250,8 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
           DeclaredContact);
       }
     }
-    var baseFlangeObjects = armObjects.get("baseFlange"), riserObjects = fixtureObjects.get("armRiser");
+    final baseFlangeObjects = armObjects.get("baseFlange");
+    final riserObjects = fixtureObjects.get("armRiser");
     if (baseFlangeObjects != null && riserObjects != null) {
       for (a in baseFlangeObjects) {
         for (b in riserObjects) description.setObjectRule(a, b, Allow, DeclaredContact);
@@ -250,7 +259,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
     }
     if (working) {
       for (id in toolObjects.keys()) {
-        var member = id.startsWith(side + "-") ? id.substr(2) : "";
+        final member = id.startsWith(side + "-") ? id.substr(2) : "";
         if ((switch member {
           case "pgc-140-50" | "jaw-left" | "jaw-right" | "finger-left" | "finger-right" | "blank-60": false;
           default: true;
@@ -258,8 +267,8 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
           continue;
         }
         for (fixture => value in fixtureObjects) {
-          var selected = fixture.startsWith(workingPrefix);
-          var others = value;
+          final selected = fixture.startsWith(workingPrefix);
+          final others = value;
           if (selected && others != null) {
             for (other in others) {
               description.setObjectMargins(toolObject(id),
@@ -294,30 +303,31 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
     // Tool and carrier share one rigid transform. Qualify only pairs whose
     // enclosing boxes in that common frame already prove the required gap.
     // No adjacency inheritance and no surface-mesh containment assumption.
-    var bounds:Map<Int, collisionkit.CollisionBounds> = [];
+    final bounds:Map<Int, collisionkit.CollisionBounds> = [];
     function box(id:Int):collisionkit.CollisionBounds {
       var value = bounds.get(id);
       if (value == null) {
-        var object = description.objects[id];
+        final object = description.objects[id];
         value = collisionkit.CollisionBounds.of(object.geometry, object.offset, object.inflation);
         bounds.set(id, value);
       }
       return value;
     }
-    var carrierObjects = [for (i in 0...description.objects.length) if (description.objects[i].body
+    final carrierObjects = [for (i in 0...description.objects.length) if (description.objects[i].body
       == bodies.bodies[carrier]) i];
     for (id in toolObjects.keys()) {
-      var first = toolObject(id);
+      final first = toolObject(id);
       if (description.objects[first].body != toolBody) continue;
-      var a = box(first), required = AIR + (id.endsWith("blank-60") ? 0 : MESH_RESERVE);
+      final a = box(first);
+      final required = AIR + (id.endsWith("blank-60") ? 0 : MESH_RESERVE);
       for (second in carrierObjects) {
-        var rule = description.objectRule(first, second);
+        final rule = description.objectRule(first, second);
         if (rule != null && rule.rule == Allow) continue;
-        var b = box(second);
-        var x = Math.max(0, Math.abs(a.centre.x - b.centre.x) - a.halfExtents.x - b.halfExtents.x);
-        var y = Math.max(0, Math.abs(a.centre.y - b.centre.y) - a.halfExtents.y - b.halfExtents.y);
-        var z = Math.max(0, Math.abs(a.centre.z - b.centre.z) - a.halfExtents.z - b.halfExtents.z);
-        var gap = Math.sqrt(x * x + y * y + z * z);
+        final b = box(second);
+        final x = Math.max(0, Math.abs(a.centre.x - b.centre.x) - a.halfExtents.x - b.halfExtents.x);
+        final y = Math.max(0, Math.abs(a.centre.y - b.centre.y) - a.halfExtents.y - b.halfExtents.y);
+        final z = Math.max(0, Math.abs(a.centre.z - b.centre.z) - a.halfExtents.z - b.halfExtents.z);
+        final gap = Math.sqrt(x * x + y * y + z * z);
         if (gap >= required) {
           description.setObjectRule(first, second, Allow, Rigid);
           rigidQualifications.push({
@@ -330,22 +340,23 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       }
     }
     bodies.declare();
-    native = new NativeCollisionWorld();
-    var build = description.build(native);
+    native = NativeCollisionWorld();
+    final build = description.build(native);
     if (build.overlapsAtReference != 0) throw "Electric planning must not inherit reference-overlap exemptions";
     for (rule in description.objectRules) {
       if (rule.rule == Touch) {
-        var a = description.objects[rule.a], b = description.objects[rule.b];
+        final a = description.objects[rule.a];
+        final b = description.objects[rule.b];
         if (description.bodies[a.body].fixed && description.bodies[b.body].fixed) continue;
-        contactPairs.push(new collisionkit.CollisionPair(build.objects[rule.a],
+        contactPairs.push(collisionkit.CollisionPair(build.objects[rule.a],
           build.objects[rule.b],
           build.bodies[a.body],
           build.bodies[b.body]));
         contactNames.push(a.name + " / " + b.name);
       }
     }
-    continuous = new CollisionPlannerSpace(description, build, bodies, description.margins);
-    space = new CachedPlannerSpace(new ManipulatorPlannerSpace(continuous,
+    continuous = CollisionPlannerSpace(description, build, bodies, description.margins);
+    space = CachedPlannerSpace(ManipulatorPlannerSpace(continuous,
       arm,
       [for (_ in 0...arm.dofCount()) 0.0],
       reference.q));
@@ -356,12 +367,12 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       goal:Array<Float>,
       other:TendingElectricPlanner,
       ?proposals:Array<Array<Array<Float>>>):TendingTransferPlan {
-    var combined = new ElectricJawStates(space, other.space),
-      started = std.time.Clock.unixTime(),
-      rejected:Array<String> = [];
+    final combined = ElectricJawStates(space, other.space);
+    final started = std.time.Clock.unixTime();
+    final rejected:Array<String> = [];
     if (proposals != null) {
       for (path in proposals) {
-        var failure = motionkit.planner.SavedPathValidation.failure(combined, path, start, goal);
+        final failure = motionkit.planner.SavedPathValidation.failure(combined, path, start, goal);
         if (failure == null) {
           return {
             found: true,
@@ -381,8 +392,8 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
         rejected.push(failure);
       }
     }
-    var planner = new RrtConnect(combined, 17) {maxIterations = 1000, shortcutRounds = 16, visibilityCheckLimit = 128};
-    var result = planner.plan(start, goal);
+    final planner = RrtConnect(combined, 17) {maxIterations = 1000, shortcutRounds = 16, visibilityCheckLimit = 128};
+    final result = planner.plan(start, goal);
     return {
       found: result.found(),
       failure: result.failure,
@@ -408,7 +419,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
   function touching(q:Array<Float>):Null<String> {
     if (contactPairs.length == 0) return null;
     continuous.bodies.place(continuous.build, continuous.bodies.state(manipulator.stateOf(q).q));
-    var distances = native.pairDistances(contactPairs);
+    final distances = native.pairDistances(contactPairs);
     // Up to one micron of numerical penetration is classified as guarded
     // contact, never accepted. Larger penetration retains its collision error.
     for (i in 0...distances.length) {
@@ -442,11 +453,12 @@ private class ElectricJawStates implements motionkit.planner.PlannerSpace {
   public function lower():Array<Float> return first.lower();
   public function upper():Array<Float> return first.upper();
   public function invalid(q:Array<Float>):Null<String> {
-    var found = first.invalid(q);
+    final found = first.invalid(q);
     return found ?? second.invalid(q);
   }
   public function edgesClear(edges:Array<Float>, count:Int):Array<Bool> {
-    var a = first.edgesClear(edges, count), b = second.edgesClear(edges, count);
+    final a = first.edgesClear(edges, count);
+    final b = second.edgesClear(edges, count);
     return [for (i in 0...count) a[i] && b[i]];
   }
 }

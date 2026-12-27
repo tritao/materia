@@ -24,34 +24,34 @@ class TendingGeometryCache {
       return null;
     }
     try {
-      var program = std.process.Environment.programPath().toString();
+      final program = std.process.Environment.programPath().toString();
       if (!program.endsWith(".hl") || !std.fs.Files.metadata(program).isOk()) throw 'No stable bytecode file: $program';
-      var canonicalProgram = switch std.fs.Files.canonical(program) {
+      final canonicalProgram = switch std.fs.Files.canonical(program) {
         case Ok(p): p.toString();
         case Err(e): throw 'Cannot canonicalize bytecode file "$program": $e';
       };
-      var canonicalExec = switch std.fs.Files.canonical(std.process.Environment.executablePath().toString()) {
+      final canonicalExec = switch std.fs.Files.canonical(std.process.Environment.executablePath().toString()) {
         case Ok(p): p.toString();
         case Err(e): throw 'Cannot canonicalize executable path: $e';
       };
-      var paths = [canonicalProgram, canonicalExec];
+      final paths = [canonicalProgram, canonicalExec];
       // Some supported runtimes treat procfs's reported zero size as an empty
       // file. Resolve "self" in this process before the streaming reader starts.
-      var mapsPath = switch std.fs.Files.canonical("/proc/self/maps") {
+      final mapsPath = switch std.fs.Files.canonical("/proc/self/maps") {
         case Ok(p): p.toString();
         case Err(e): throw 'Cannot resolve /proc/self/maps: $e';
       };
       if (mapsPath.contains("/proc/self/")) throw "Cannot resolve process identity";
-      var reader = switch new std.process.Command("cat").arg(mapsPath).output() {
+      final reader = switch std.process.Command("cat").arg(mapsPath).output() {
         case Ok(o): o;
         case Err(e): throw 'Cannot read loaded native libraries: $e';
       };
       if (!reader.succeeded()) throw "Cannot read loaded native libraries";
-      var maps = reader.stdoutText();
+      final maps = reader.stdoutText();
       for (line in maps.split("\n")) {
-        var start = line.find("/");
+        final start = line.find("/");
         if (start == null) continue;
-        var path = line.slice(start);
+        final path = line.slice(start);
         if (!path.contains(".so") && !path.contains(".hdll") && !line.contains(" r-x")) continue;
         if (!std.fs.Files.metadata(path).isOk()) throw 'Mapped library is unavailable: $path';
         if (!paths.contains(path)) paths.push(path);
@@ -59,10 +59,10 @@ class TendingGeometryCache {
       if (paths.length <= 2) throw "Cannot discover loaded native libraries";
       paths.sort((a, b) -> std.Comparison.compare(a, b));
       // Native hashing avoids copying hundreds of megabytes through the VM.
-      var key = contentKey(paths);
+      final key = contentKey(paths);
       var root = std.process.Environment.variable("XDG_CACHE_HOME");
       if (root == null || root == "") {
-        var home = std.process.Environment.variable("HOME");
+        final home = std.process.Environment.variable("HOME");
         if (home == null || home == "") return null;
         root = home + "/.cache";
       }
@@ -74,15 +74,15 @@ class TendingGeometryCache {
   }
 
   static function contentKey(paths:Array<String>):String {
-    var hash = new std.process.Command("sha256sum").args(paths).output().unwrap();
-    var identity = hash.stdoutText();
+    final hash = std.process.Command("sha256sum").args(paths).output().unwrap();
+    final identity = hash.stdoutText();
     if (!hash.succeeded() || identity.split("\n").length != paths.length + 1) throw "Cannot hash loaded code";
     return Sha256.digest(Bytes.ofString(identity)).toHex();
   }
 
   static function ensureDirectory(path:String):Void {
     if (std.fs.Files.metadata(path).isOk()) return;
-    var parent = ({var _p = std.fs.Path.of(path).parent();
+    final parent = ({final _p = std.fs.Path.of(path).parent();
     _p?.toString() ?? "";
     });
     if (parent != "" && parent != path) ensureDirectory(parent);
@@ -91,7 +91,7 @@ class TendingGeometryCache {
   }
 
   public function scene(name:String, build:() -> SceneArtifactData):{data:SceneArtifactData, bytes:Bytes} {
-    var path = directory == null ? null : directory + "/" + name + ".scene";
+    final path = directory == null ? null : directory + "/" + name + ".scene";
     return artifact(path, build);
   }
 
@@ -99,29 +99,29 @@ class TendingGeometryCache {
       build:() -> SceneArtifactData):{data:SceneArtifactData, bytes:Bytes} {
     if (path != null && std.fs.Files.metadata(path).isOk()) {
       try {
-        var packed = switch std.fs.Files.read(path) {
+        final packed = switch std.fs.Files.read(path) {
           case Ok(bytes): bytes;
           case Err(e): throw 'Cannot read cached scene: $e';
         };
         if (packed.length < 32 || packed.length > SceneArtifact.MAX_BYTES + 32) throw "Invalid cached scene length";
-        var bytes = packed.sub(32, packed.length - 32), digest = Sha256.digest(bytes);
+        final bytes = packed.sub(32, packed.length - 32), digest = Sha256.digest(bytes);
         for (i in 0...32) {
           if (packed.get(i) != digest.get(i)) throw "Cached scene digest mismatch";
         }
-        var data = SceneArtifact.decode(bytes);
+        final data = SceneArtifact.decode(bytes);
         println('Reach geometry: reused ${std.fs.Path.of(path).name()}');
         return {data: data, bytes: bytes};
       } catch (_:Exception) {
         // Corrupt/truncated cache entries are disposable; regenerate from source.
       }
     }
-    var data = build(), bytes = SceneArtifact.encode(data);
+    final data = build(), bytes = SceneArtifact.encode(data);
     if (path != null) {
       try {
-        ensureDirectory(({var _p = std.fs.Path.of(path).parent();
+        ensureDirectory(({final _p = std.fs.Path.of(path).parent();
         _p?.toString() ?? "";
         }));
-        var packed = Bytes.alloc(32 + bytes.length), digest = Sha256.digest(bytes);
+        final packed = Bytes.alloc(32 + bytes.length), digest = Sha256.digest(bytes);
         packed.blit(0, digest, 0, 32);
         packed.blit(32, bytes, 0, bytes.length);
         // A partially written entry is detected by its digest by any other reader.

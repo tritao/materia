@@ -16,10 +16,10 @@ class WallFinishingMuJoCoRunner {
     Shards.run([{name: "WallFinishingMuJoCo",
       run: () -> {
         SimulationPoseResetTests.run(1);
-        var passiveAssertions = PassiveJointRuntimeTests.run(1);
+        final passiveAssertions = PassiveJointRuntimeTests.run(1);
         println('Passive MuJoCo runtime tests passed ($passiveAssertions assertions)');
-        var strokeAssertions = HydraulicRuntimeTests.run(1);
-        var pressureAssertions = HydraulicRuntimeTests.pressureLoss(1);
+        final strokeAssertions = HydraulicRuntimeTests.run(1);
+        final pressureAssertions = HydraulicRuntimeTests.pressureLoss(1);
         println('Hydraulic MuJoCo runtime tests passed (${strokeAssertions + pressureAssertions} assertions)');
         PneumaticLoadCheckTests.run();
         println("Pneumatic load-check MuJoCo test passed");

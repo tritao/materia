@@ -22,28 +22,25 @@ import spatialkit.Vec3;
  * Lengths stay in the definition's unit.
  */
 class AssemblyKinematics {
-  public final model:KinematicModel;
 
-  function new(model:KinematicModel) {
-    this.model = model;
-  }
+  function new(public final model:KinematicModel) {}
 
   /**
    * `definition` must already be flattened (see `AssemblyDefinitionFlattener`). With `withMates`, its mates
    * become closures too (only the mate solver wants them: they place parts, so loop solves ignore them).
    */
   public static function compile(definition:AssemblyDefinition, withMates:Bool = false):AssemblyKinematics {
-    var builder = new KinematicModelBuilder();
-    var components = new Map<String, AssemblyComponentDefinition>();
+    final builder = KinematicModelBuilder();
+    final components = Map<String, AssemblyComponentDefinition>();
     for (component in definition.definitions) components.set(component.id, component);
-    var bodies = new Map<String, Int>();
+    final bodies = Map<String, Int>();
     for (occurrence in definition.occurrences) bodies.set(occurrence.id, builder.addBody(occurrence.id));
 
-    var connectorFrames = new Map<String, AssemblyFrame>();
+    final connectorFrames = Map<String, AssemblyFrame>();
     for (occurrence in definition.occurrences) {
-      var component = components.get(occurrence.definition);
+      final component = components.get(occurrence.definition);
       if (component == null) throw 'Missing assembly component "${occurrence.definition}"';
-      var body = bodyOf(bodies, occurrence.id);
+      final body = bodyOf(bodies, occurrence.id);
       for (connector in component.connectors) {
         builder.addFrame(connectorKey(occurrence.id, connector.name), body,
           AssemblyFrames.toTransform(connector.frame));
@@ -51,15 +48,15 @@ class AssemblyKinematics {
       }
     }
 
-    var hasParent = new Map<String, Bool>();
+    final hasParent = Map<String, Bool>();
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Tree) {
         hasParent.set(joint.child, true);
-        var parentFrame = connectorFrames.get(connectorKey(joint.parent, joint.parentConnector));
-        var childFrame = connectorFrames.get(connectorKey(joint.child, joint.childConnector));
+        final parentFrame = connectorFrames.get(connectorKey(joint.parent, joint.parentConnector));
+        final childFrame = connectorFrames.get(connectorKey(joint.child, joint.childConnector));
         if (parentFrame == null) throw 'Missing assembly connector "${joint.parent}/${joint.parentConnector}"';
         if (childFrame == null) throw 'Missing assembly connector "${joint.child}/${joint.childConnector}"';
-        var kind = switch joint.type {
+        final kind = switch joint.type {
           case AssemblyJointType.Fixed:
             JointKind.Fixed;
           case AssemblyJointType.Prismatic:
@@ -69,8 +66,9 @@ class AssemblyKinematics {
           default:
             throw 'Unsupported assembly joint type "${joint.type}"';
         };
-        var axis = joint.axis == null ? null : new Vec3(joint.axis.x, joint.axis.y, joint.axis.z);
-        var lower:Null<Float> = null, upper:Null<Float> = null;
+        final axis = joint.axis == null ? null : Vec3(joint.axis.x, joint.axis.y, joint.axis.z);
+        var lower:Null<Float> = null;
+        var upper:Null<Float> = null;
         if (joint.limits != null) {
           lower = joint.limits.lower;
           upper = joint.limits.upper;
@@ -106,7 +104,7 @@ class AssemblyKinematics {
 
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Closure) {
-        var kind = switch joint.type {
+        final kind = switch joint.type {
           case AssemblyJointType.Fixed:
             ClosureKind.Fixed;
           case AssemblyJointType.Prismatic:
@@ -122,7 +120,7 @@ class AssemblyKinematics {
           default:
             throw 'Unsupported assembly closure type "${joint.type}"';
         };
-        var axis = joint.axis == null ? null : new Vec3(joint.axis.x, joint.axis.y, joint.axis.z);
+        final axis = joint.axis == null ? null : Vec3(joint.axis.x, joint.axis.y, joint.axis.z);
         builder.addClosure(joint.id,
           kind,
           frameIndexIn(builder, joint.parent, joint.parentConnector),
@@ -133,7 +131,7 @@ class AssemblyKinematics {
     }
     if (withMates && definition.mates != null) {
       for (mate in definition.mates) {
-        var kind = switch mate.kind {
+        final kind = switch mate.kind {
           case AssemblyMateKind.Coincident:
             ClosureKind.Spherical;
           case AssemblyMateKind.Coaxial:
@@ -157,22 +155,22 @@ class AssemblyKinematics {
           kind,
           frameIndexIn(builder, mate.first, mate.firstConnector),
           frameIndexIn(builder, mate.second, mate.secondConnector),
-          new Vec3(mate.axis.x, mate.axis.y, mate.axis.z),
+          Vec3(mate.axis.x, mate.axis.y, mate.axis.z),
           null,
           mate.value ?? 0.0);
       }
     }
-    return new AssemblyKinematics(builder.build());
+    return AssemblyKinematics(builder.build());
   }
 
   public function body(occurrenceId:String):Int {
-    var index = model.bodyIndex(occurrenceId);
+    final index = model.bodyIndex(occurrenceId);
     if (index < 0) throw 'Missing assembly occurrence "$occurrenceId"';
     return index;
   }
 
   public function connectorFrame(occurrenceId:String, connector:String):Int {
-    var index = model.frameIndex(connectorKey(occurrenceId, connector));
+    final index = model.frameIndex(connectorKey(occurrenceId, connector));
     if (index < 0) throw 'Missing assembly connector "$occurrenceId/$connector"';
     return index;
   }
@@ -182,13 +180,13 @@ class AssemblyKinematics {
       connector:String):String return occurrence + String.fromCharCode(31) + connector;
 
   static function frameIndexIn(builder:KinematicModelBuilder, occurrence:String, connector:String):Int {
-    var index = builder.frameIndex(connectorKey(occurrence, connector));
+    final index = builder.frameIndex(connectorKey(occurrence, connector));
     if (index < 0) throw 'Missing assembly connector "$occurrence/$connector"';
     return index;
   }
 
   static function bodyOf(bodies:Map<String, Int>, id:String):Int {
-    var body = bodies.get(id);
+    final body = bodies.get(id);
     if (body == null) throw 'Missing assembly occurrence "$id"';
     return body;
   }

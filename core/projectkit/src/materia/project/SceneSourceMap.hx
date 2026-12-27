@@ -36,7 +36,7 @@ class SceneSourceMaps {
   public static function decodeNavigation(raw:JsonValue):Array<SceneNavigation> return decodeNavigationJson(raw);
 
   static function jsonFields(raw:Null<JsonValue>, names:Array<String>):JsonObject {
-    var obj = raw?.asObject();
+    final obj = raw?.asObject();
     if (obj == null) throw "Invalid scene source record";
     for (entry in obj) {
       if (!names.contains(entry.name)) throw "Unknown scene source field: " + entry.name;
@@ -48,26 +48,26 @@ class SceneSourceMaps {
   }
 
   static function jsonArray(raw:Null<JsonValue>):Array<JsonValue> {
-    var values = raw?.asList();
+    final values = raw?.asList();
     if (values == null) throw "Scene source field must be an array";
     if (values.length > 100000) throw "Scene source array is too large";
     return values;
   }
 
   static function jsonString(raw:Null<JsonValue>):String {
-    var value = raw?.asText();
+    final value = raw?.asText();
     if (value == null) throw "Scene source field must be text";
     text(value);
     return value;
   }
 
   public static function decodeJson(raw:JsonValue):SceneSourceMap {
-    var obj = jsonFields(raw, ["features", "members"]);
+    final obj = jsonFields(raw, ["features", "members"]);
     return {features: [for (featureValue in jsonArray(obj.field("features"))) {
-      var feature = jsonFields(featureValue, ["id", "label", "occurrence", "faces", "whole"]);
-      var whole = feature.bool("whole");
+      final feature = jsonFields(featureValue, ["id", "label", "occurrence", "faces", "whole"]);
+      final whole = feature.bool("whole");
       if (whole == null) throw "Whole source flag must be boolean";
-      var faces:Array<Int> = [];
+      final faces:Array<Int> = [];
       for (face in jsonArray(feature.field("faces"))) {
         switch face {
           case Integer(v) if (v >= -2147483648 && v <= 2147483647): faces.push(v.toInt());
@@ -84,8 +84,8 @@ class SceneSourceMaps {
       };
     }],
       members: [for (memberValue in jsonArray(obj.field("members"))) {
-      var member = jsonFields(memberValue, ["occurrence", "sources", "shared"]);
-      var shared = member.bool("shared");
+      final member = jsonFields(memberValue, ["occurrence", "sources", "shared"]);
+      final shared = member.bool("shared");
       if (shared == null) throw "Shared source flag must be boolean";
       {
         occurrence: jsonString(member.field("occurrence")),
@@ -97,7 +97,7 @@ class SceneSourceMaps {
 
   public static function decodeNavigationJson(raw:JsonValue):Array<SceneNavigation> {
     return [for (linkValue in jsonArray(raw)) {
-      var link = jsonFields(linkValue, ["occurrence", "label", "variant", "target"]);
+      final link = jsonFields(linkValue, ["occurrence", "label", "variant", "target"]);
       {
         occurrence: jsonString(link.field("occurrence")),
         label: jsonString(link.field("label")),
@@ -109,26 +109,27 @@ class SceneSourceMaps {
 
   public static function validate(map:SceneSourceMap, data:SceneArtifactData):Void {
     if (data.assemblyDefinition == null) throw "Source links require assembly occurrences";
-    var flat = AssemblyDefinitionFlattener.flattenView(data.assemblyDefinition);
-    var occurrences = [for (item in flat.occurrences) item.id => item.definition];
-    var parts = [for (part in data.parts) part.id => part];
-    var sources = new Map<String, Bool>();
+    final flat = AssemblyDefinitionFlattener.flattenView(data.assemblyDefinition);
+    final occurrences = [for (item in flat.occurrences) item.id => item.definition];
+    final parts = [for (part in data.parts) part.id => part];
+    final sources = Map<String, Bool>();
     for (feature in map.features) {
       text(feature.id);
       text(feature.label);
       if (sources.exists(feature.id)) throw "Duplicate scene source: " + feature.id;
       sources.set(feature.id, true);
-      var defId = occurrences.get(feature.occurrence);
-      var part = defId == null ? null : parts.get(defId);
+      final defId = occurrences.get(feature.occurrence);
+      final part = defId == null ? null : parts.get(defId);
       if (part == null) throw "Unknown scene source occurrence: " + feature.occurrence;
       if (feature.whole && feature.faces.length > 0) throw "Whole source surface cannot also name faces";
-      var faces = [for (range in part.faceRanges) range.faceIndex => true], seen = new Map<Int, Bool>();
+      final faces = [for (range in part.faceRanges) range.faceIndex => true];
+      final seen = Map<Int, Bool>();
       for (face in feature.faces) {
         if (!faces.exists(face) || seen.exists(face)) throw "Invalid source face: " + feature.id;
         seen.set(face, true);
       }
     }
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (member in map.members) {
       if (!occurrences.exists(member.occurrence)
         || seen.exists(member.occurrence)) {
@@ -139,7 +140,7 @@ class SceneSourceMaps {
         == 0) != member.shared) {
         throw "Source member needs source IDs or shared-hardware declaration";
       }
-      var ids = new Map<String, Bool>();
+      final ids = Map<String, Bool>();
       for (id in member.sources) {
         if (!sources.exists(id) || ids.exists(id)) throw "Invalid member source: " + id;
         ids.set(id, true);

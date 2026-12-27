@@ -6,24 +6,19 @@ package motionkit.axis;
  * public MotionSystem API later.
  */
 class MotionAxisBlueprint {
-  public final id:String;
   public final jointIds:Array<String>;
-  public final lowerLimit:Float;
-  public final upperLimit:Float;
-  public final maxVelocity:Float;
-  public final maxAcceleration:Float;
   public final homePosition:Float;
   public final jointScales:Array<Float>;
   public final jointOffsets:Array<Float>;
   /** Explicit task-to-joint maps override model transmissions; deprecated. */
   public final hasExplicitMapping:Bool;
 
-  public function new(id:String,
+  public function new(public final id:String,
       jointIds:Array<String>,
-      lowerLimit:Float,
-      upperLimit:Float,
-      maxVelocity:Float = 0.0,
-      maxAcceleration:Float = 0.0,
+      public final lowerLimit:Float,
+      public final upperLimit:Float,
+      public final maxVelocity:Float = 0.0,
+      public final maxAcceleration:Float = 0.0,
       ?homePosition:Float,
       ?jointScales:Array<Float>,
       ?jointOffsets:Array<Float>) {
@@ -35,8 +30,8 @@ class MotionAxisBlueprint {
     }
     requireNonnegative(maxVelocity, "maximum velocity", id);
     requireNonnegative(maxAcceleration, "maximum acceleration", id);
-    var scales = jointScales?.copy() ?? [for (_ in jointIds) 1.0];
-    var offsets = jointOffsets?.copy() ?? [for (_ in jointIds) 0.0];
+    final scales = jointScales?.copy() ?? [for (_ in jointIds) 1.0];
+    final offsets = jointOffsets?.copy() ?? [for (_ in jointIds) 0.0];
     if (scales.length != jointIds.length
       || offsets.length != jointIds.length) {
       throw 'Motion axis "$id" joint mapping lengths do not match';
@@ -50,17 +45,12 @@ class MotionAxisBlueprint {
     for (offset in offsets) {
       if (!Math.isFinite(offset)) throw 'Motion axis "$id" has an invalid joint offset';
     }
-    var chosenHome = homePosition ?? lowerLimit;
+    final chosenHome = homePosition ?? lowerLimit;
     if (!Math.isFinite(chosenHome) || chosenHome < lowerLimit
       || chosenHome > upperLimit) {
       throw 'Motion axis "$id" home position is outside its limits';
     }
-    this.id = id;
     this.jointIds = jointIds.copy();
-    this.lowerLimit = lowerLimit;
-    this.upperLimit = upperLimit;
-    this.maxVelocity = maxVelocity;
-    this.maxAcceleration = maxAcceleration;
     this.homePosition = chosenHome;
     this.jointScales = scales;
     this.jointOffsets = offsets;

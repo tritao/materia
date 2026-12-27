@@ -18,47 +18,28 @@ import std.collections.ReadonlyArray;
   user can say which element the reference means and apply the edit with that choice (plans/TOPOLOGICAL_NAMING.md, TN7).
  */
 class PendingReferenceChoice {
-  public final id:String;
-  public final label:String;
-  public final redo:(CadDocumentSession) -> Void;
-  public final undo:(CadDocumentSession) -> Void;
-  public final featureId:Int;
-  public final referenceIndex:Int;
-  public final before:TopologyFingerprint;
-  public final candidates:ReadonlyArray<TopologyFingerprint>;
-  public final message:String;
 
-  public function new(id:String,
-      label:String,
-      redo:(CadDocumentSession) -> Void,
-      undo:(CadDocumentSession) -> Void,
-      featureId:Int,
-      referenceIndex:Int,
-      before:TopologyFingerprint,
-      candidates:ReadonlyArray<TopologyFingerprint>,
-      message:String) {
-    this.id = id;
-    this.label = label;
-    this.redo = redo;
-    this.undo = undo;
-    this.featureId = featureId;
-    this.referenceIndex = referenceIndex;
-    this.before = before;
-    this.candidates = candidates;
-    this.message = message;
-  }
+  public function new(public final id:String,
+      public final label:String,
+      public final redo:(CadDocumentSession) -> Void,
+      public final undo:(CadDocumentSession) -> Void,
+      public final featureId:Int,
+      public final referenceIndex:Int,
+      public final before:TopologyFingerprint,
+      public final candidates:ReadonlyArray<TopologyFingerprint>,
+      public final message:String) {}
 }
 
 /** Names topology references, and repairs the ones an edit broke or made ambiguous. */
 class SceneReferenceRepair {
   public static function selectedReferenceIssues(scene:EditorScene):Array<CadReferenceIssue> {
-    var issues:Array<CadReferenceIssue> = [];
-    var feature = scene.activeSketchEdit != null ? null : scene.selectedCadFeature(scene.selectedId);
+    final issues:Array<CadReferenceIssue> = [];
+    final feature = scene.activeSketchEdit != null ? null : scene.selectedCadFeature(scene.selectedId);
     if (feature == null) return issues;
     for (index in 0...feature.topologyReferenceCount()) {
-      var reference = feature.topologyReferenceAt(index);
-      var what = referenceLabel(feature, reference, index);
-      var candidates = [for (candidate in reference.candidates()) candidateText(scene, scene.selectedId, candidate)];
+      final reference = feature.topologyReferenceAt(index);
+      final what = referenceLabel(feature, reference, index);
+      final candidates = [for (candidate in reference.candidates()) candidateText(scene, scene.selectedId, candidate)];
       var message:Null<String> = null;
       var broken = true;
       if (reference.state == ReferenceState.Ambiguous) {
@@ -96,24 +77,24 @@ class SceneReferenceRepair {
   static function referenceLabel(feature:Feature, reference:TopologyReference, index:Int):String {
     if ((feature is ConstrainedSketchFeature) && feature.supportFaceReference == reference)
       return "The sketch's support face";
-    var kind = reference.kind
+    final kind = reference.kind
       == CadKit.ShapeKind.Edge ? "edge" : reference.kind == CadKit.ShapeKind.Face ? "face" : "vertex";
     return feature.topologyReferenceCount() == 1 ? 'The selected $kind' : 'Selected $kind ${index + 1}';
   }
 
   public static function repairSelectedReference(scene:EditorScene, referenceIndex:Int, candidateIndex:Int):Bool {
-    var feature = scene.selectedCadFeature(scene.selectedId);
+    final feature = scene.selectedCadFeature(scene.selectedId);
     if (feature == null || scene.activeSketchEdit != null
       || referenceIndex < 0 || referenceIndex >= feature.topologyReferenceCount()) {
       return false;
     }
-    var candidates = feature.topologyReferenceAt(referenceIndex).candidates();
+    final candidates = feature.topologyReferenceAt(referenceIndex).candidates();
     if (candidateIndex < 0 || candidateIndex >= candidates.length) return false;
     return applyReferenceRepair(scene, referenceIndex, candidates[candidateIndex]);
   }
 
   public static function repairSelectedReferenceWithPick(scene:EditorScene, referenceIndex:Int):Bool {
-    var replacement = pickedReplacement(scene, referenceIndex);
+    final replacement = pickedReplacement(scene, referenceIndex);
     return replacement != null && applyReferenceRepair(scene, referenceIndex, replacement);
   }
 
@@ -123,41 +104,41 @@ class SceneReferenceRepair {
     is not on the producer.
    */
   static function pickedReplacement(scene:EditorScene, referenceIndex:Int):Null<TopologyFingerprint> {
-    var feature = scene.activeSketchEdit != null ? null : scene.selectedCadFeature(scene.selectedId);
+    final feature = scene.activeSketchEdit != null ? null : scene.selectedCadFeature(scene.selectedId);
     if (feature == null || referenceIndex < 0 || referenceIndex >= feature.topologyReferenceCount()) return null;
-    var reference = feature.topologyReferenceAt(referenceIndex);
+    final reference = feature.topologyReferenceAt(referenceIndex);
     var picked:Null<TopologyFingerprint> = null;
     if (reference.kind == CadKit.ShapeKind.Face) picked = scene.selectedCadFaceFingerprint;
     else if (reference.kind == CadKit.ShapeKind.Edge && scene.selectedCadEdgeIndex >= 0) {
-      var output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
-      var shape = output?.currentShape();
+      final output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
+      final shape = output?.currentShape();
       if (shape != null && scene.selectedCadEdgeIndex < shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-        var edge = shape.subshape(CadKit.ShapeKind.Edge, scene.selectedCadEdgeIndex);
+        final edge = shape.subshape(CadKit.ShapeKind.Edge, scene.selectedCadEdgeIndex);
         picked = TopologyFingerprint.capture(edge);
         edge.close();
       }
     }
-    var producer = reference.remapTargetFeature().currentShape();
+    final producer = reference.remapTargetFeature().currentShape();
     if (picked == null || producer == null) return null;
-    var resolution = TopologyResolver.resolve(producer, picked, reference.kind);
+    final resolution = TopologyResolver.resolve(producer, picked, reference.kind);
     if (resolution.state != ReferenceState.Resolved) return null;
-    var element = producer.subshape(reference.kind, resolution.index);
-    var replacement = TopologyFingerprint.capture(element);
+    final element = producer.subshape(reference.kind, resolution.index);
+    final replacement = TopologyFingerprint.capture(element);
     element.close();
     return replacement;
   }
 
   /** Retarget the selected feature's reference `referenceIndex` to `replacement`, as one undoable edit. */
   static function applyReferenceRepair(scene:EditorScene, referenceIndex:Int, replacement:TopologyFingerprint):Bool {
-    var id = scene.selectedId;
-    var feature = scene.selectedCadFeature(id);
+    final id = scene.selectedId;
+    final feature = scene.selectedCadFeature(id);
     if (feature == null) return false;
-    var reference = feature.topologyReferenceAt(referenceIndex);
-    var beforeFingerprint = reference.fingerprintData();
-    var beforeState = reference.state;
-    var featureId = feature.id.toInt();
+    final reference = feature.topologyReferenceAt(referenceIndex);
+    final beforeFingerprint = reference.fingerprintData();
+    final beforeState = reference.state;
+    final featureId = feature.id.toInt();
     function referenceIn(owner:CadDocumentSession):TopologyReference {
-      var current = owner.document.featureById(featureId);
+      final current = owner.document.featureById(featureId);
       if (current == null
         || referenceIndex >= current.topologyReferenceCount()) {
         throw "the repaired feature is no longer available";
@@ -181,27 +162,27 @@ class SceneReferenceRepair {
 
   public static function elementLabel(scene:EditorScene, id:String, name:String):String {
     var text = cadkit.ElementNames.label(name);
-    var item = scene.object(id);
+    final item = scene.object(id);
     if (item == null || !EditorScene.isCadKind(item.kind)) return text;
-    var document = scene.requireCadSession(id).document;
-    var counts:Map<String, Int> = [];
+    final document = scene.requireCadSession(id).document;
+    final counts:Map<String, Int> = [];
     for (index in 0...document.featureCount()) {
-      var feature = document.featureAt(index);
-      var type = feature.serializationType();
-      var seen:Null<Int> = counts.get(type);
-      var ordinal:Int = seen == null ? 1 : seen + 1;
+      final feature = document.featureAt(index);
+      final type = feature.serializationType();
+      final seen:Null<Int> = counts.get(type);
+      final ordinal:Int = seen == null ? 1 : seen + 1;
       counts.set(type, ordinal);
-      var shown = feature.name != "" && feature.label != "" ? feature.label : type + " " + ordinal;
+      final shown = feature.name != "" && feature.label != "" ? feature.label : type + " " + ordinal;
       text = text.replace(cadkit.parametric.Document.tagOf(feature) + " \u203A ", shown + " \u203A ");
     }
     return text;
   }
 
   public static function selectedElementLabel(scene:EditorScene):Null<String> {
-    var item = scene.object(scene.selectedId);
+    final item = scene.object(scene.selectedId);
     if (item == null || !EditorScene.isCadKind(item.kind)) return null;
-    var output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
-    var shape = output?.currentShape();
+    final output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
+    final shape = output?.currentShape();
     if (shape == null) return null;
     if (scene.selectedCadEdgeIndex >= 0
       && scene.selectedCadEdgeIndex < shape.subshapeCount(CadKit.ShapeKind.Edge)) {
@@ -219,9 +200,9 @@ class SceneReferenceRepair {
   }
 
   public static function selectedSketchSupportStatus(scene:EditorScene):Null<String> {
-    var sketch = scene.selectedCadFeature(scene.selectedId) as? ConstrainedSketchFeature;
+    final sketch = scene.selectedCadFeature(scene.selectedId) as? ConstrainedSketchFeature;
     if (sketch == null) return null;
-    var reference:Null<TopologyReference> = sketch.supportFaceReference;
+    final reference:Null<TopologyReference> = sketch.supportFaceReference;
     if (reference == null) return null;
     return switch (reference.state) {
       case ReferenceState.Deleted:
@@ -236,19 +217,19 @@ class SceneReferenceRepair {
   }
 
   public static function canRepairSelectedSketchSupportFace(scene:EditorScene):Bool {
-    var face = scene.selectedCadFace;
+    final face = scene.selectedCadFace;
     if (scene.activeSketchEdit != null
       || face == null || face.surfaceKind() != CadKit.SurfaceKind.Plane) {
       return false;
     }
-    var sketch = scene.selectedCadFeature(scene.selectedId) as? ConstrainedSketchFeature;
+    final sketch = scene.selectedCadFeature(scene.selectedId) as? ConstrainedSketchFeature;
     if (sketch == null) return false;
-    var reference:Null<TopologyReference> = sketch.supportFaceReference;
+    final reference:Null<TopologyReference> = sketch.supportFaceReference;
     if (reference == null || (reference.state != ReferenceState.Deleted
       && reference.state != ReferenceState.Ambiguous && reference.state != ReferenceState.Unresolved)) {
       return false;
     }
-    var fingerprint = scene.selectedCadFaceFingerprint;
+    final fingerprint = scene.selectedCadFaceFingerprint;
     if (fingerprint == null) return false;
     var replacement:Null<Shape> = null;
     var resolved = false;
@@ -264,27 +245,27 @@ class SceneReferenceRepair {
 
   public static function repairSelectedSketchSupportFace(scene:EditorScene):Bool {
     if (!canRepairSelectedSketchSupportFace(scene)) return false;
-    var id = scene.selectedId;
-    var sketch = scene.selectedCadFeature(id) as? ConstrainedSketchFeature;
+    final id = scene.selectedId;
+    final sketch = scene.selectedCadFeature(id) as? ConstrainedSketchFeature;
     if (sketch == null) return false;
-    var replacement:Null<TopologyFingerprint> = scene.selectedCadFaceFingerprint;
+    final replacement:Null<TopologyFingerprint> = scene.selectedCadFaceFingerprint;
     if (replacement == null) return false;
     final replacementFace = replacement;
-    var reference:Null<TopologyReference> = sketch.supportFaceReference;
+    final reference:Null<TopologyReference> = sketch.supportFaceReference;
     if (reference == null) return false;
-    var beforeFingerprint = reference.fingerprintData();
-    var beforeState = reference.state;
-    var featureId = sketch.id.toInt();
+    final beforeFingerprint = reference.fingerprintData();
+    final beforeState = reference.state;
+    final featureId = sketch.id.toInt();
     return scene.applyCadEdit(id, "Repair sketch support face", owner -> {
-      var current = owner.document.featureById(featureId);
-      var currentSketch = current as? ConstrainedSketchFeature
-        ?? throw new Exception("selected constrained sketch is no longer available");
+      final current = owner.document.featureById(featureId);
+      final currentSketch = current as? ConstrainedSketchFeature
+        ?? throw Exception("selected constrained sketch is no longer available");
       currentSketch.repairSupportFace(replacementFace);
       owner.document.recompute();
     }, owner -> {
-      var current = owner.document.featureById(featureId);
-      var currentSketch = current as? ConstrainedSketchFeature
-        ?? throw new Exception("selected constrained sketch is no longer available");
+      final current = owner.document.featureById(featureId);
+      final currentSketch = current as? ConstrainedSketchFeature
+        ?? throw Exception("selected constrained sketch is no longer available");
       // Undo may restore an unresolved authored reference. Keep the prior published
       // result visible and leave recomputation to an explicit repair or later edit.
       currentSketch.restoreSupportFaceReference(beforeFingerprint, beforeState);
@@ -294,7 +275,7 @@ class SceneReferenceRepair {
   public static function offeringChoice(scene:EditorScene, id:String,
       label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):(CadDocumentSession) -> Void {
     return (owner:CadDocumentSession) -> {
-      var brokenBefore = owner.document.brokenReferences();
+      final brokenBefore = owner.document.brokenReferences();
       try {
         redo(owner);
       } catch (error:Exception) {
@@ -303,7 +284,7 @@ class SceneReferenceRepair {
             || reference.candidates().length == 0 || brokenBefore.contains(reference)) {
             continue;
           }
-          var feature = reference.feature;
+          final feature = reference.feature;
           var index = -1;
           for (candidate in 0...feature.topologyReferenceCount()) {
             if (feature.topologyReferenceAt(candidate)
@@ -311,11 +292,11 @@ class SceneReferenceRepair {
               index = candidate;
             }
           }
-          var what = referenceLabel(feature, reference, index);
-          var lowerWhat = what == "" ? "" : {final next = what.indexAfter(what.startIndex());
+          final what = referenceLabel(feature, reference, index);
+          final lowerWhat = what == "" ? "" : {final next = what.indexAfter(what.startIndex());
           what.slice(what.startIndex(), next).toLowerCase() + what.slice(next);
           };
-          scene.pendingChoice = new PendingReferenceChoice(id,
+          scene.pendingChoice = PendingReferenceChoice(id,
             label,
             redo,
             undo,
@@ -332,7 +313,7 @@ class SceneReferenceRepair {
   }
 
   public static function pendingReferenceChoice(scene:EditorScene):Null<{message:String, candidates:Array<String>}> {
-    var choice = scene.pendingChoice;
+    final choice = scene.pendingChoice;
     if (choice == null) return null;
     return {
       message: choice.message,
@@ -341,13 +322,13 @@ class SceneReferenceRepair {
   }
 
   public static function resolvePendingReferenceChoice(scene:EditorScene, candidate:Int):Bool {
-    var choice = scene.pendingChoice;
+    final choice = scene.pendingChoice;
     if (choice == null || candidate < 0 || candidate >= choice.candidates.length) return false;
     final activeChoice = choice;
     scene.pendingChoice = null;
-    var replacement = activeChoice.candidates[candidate];
+    final replacement = activeChoice.candidates[candidate];
     function referenceIn(owner:CadDocumentSession):TopologyReference {
-      var feature = owner.document.featureById(activeChoice.featureId);
+      final feature = owner.document.featureById(activeChoice.featureId);
       if (feature == null || activeChoice.referenceIndex < 0
         || activeChoice.referenceIndex >= feature.topologyReferenceCount()) {
         throw "the edited feature is no longer available";
@@ -362,7 +343,7 @@ class SceneReferenceRepair {
       try {
         activeChoice.redo(owner);
       } catch (error:Exception) {
-        var reference = referenceIn(owner);
+        final reference = referenceIn(owner);
         if (reference.state != ReferenceState.Ambiguous) throw error;
         reference.retarget(replacement);
         owner.document.recompute();
@@ -374,7 +355,7 @@ class SceneReferenceRepair {
   }
 
   public static function cancelPendingReferenceChoice(scene:EditorScene):Void {
-    var choice = scene.pendingChoice;
+    final choice = scene.pendingChoice;
     scene.pendingChoice = null;
     if (choice == null) return;
     try {

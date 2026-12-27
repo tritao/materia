@@ -13,30 +13,31 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 /** Brake recipes and bindings survive saved and nested mechanical assemblies. */
 class MotorBrakeTests {
   static function fixture():MachineAssembly {
-    var assembly = new MachineAssembly();
-    assembly.addComponent("base", new RobotFlange(50));
+    final assembly = MachineAssembly();
+    assembly.addComponent("base", RobotFlange(50));
     assembly.addComponent("servo", ServoMotor.model("GENERIC-SERVO-750W"));
-    assembly.addComponent("driver", new MotorDriver("GENERIC-AC-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(20)));
+    assembly.addComponent("driver", MotorDriver("GENERIC-AC-SERVO-AMP", machinekit.power.PhaseRmsCurrent(20)));
     assembly.addComponent("supply",
-      new PowerSupply(new machinekit.power.DcVoltage(310), new machinekit.power.DcCurrent(20), 1, 120, 60, 30, 4000));
-    assembly.addComponent("brake", new ShaftBrakePart(19, "shell"));
+      PowerSupply(machinekit.power.DcVoltage(310), machinekit.power.DcCurrent(20), 1, 120, 60, 30, 4000));
+    assembly.addComponent("brake", ShaftBrakePart(19, "shell"));
     // The shell is bought as part of the brake whose purchase line is its hub.
-    assembly.addComponent("brakeHub", new ShaftBrakePart(19, "hub"));
+    assembly.addComponent("brakeHub", ShaftBrakePart(19, "hub"));
     assembly.connectPorts("power", "supply", "power1", "driver", "power");
-    assembly.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaftAxis", new AssemblyVector(0, 1, 0));
+    assembly.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaftAxis", AssemblyVector(0, 1, 0));
     assembly.addMotor("motor", "turn", "servo", "driver");
     assembly.bindMotorBrake("motor", "brake", "brake.release", "brake.released", 250, 30);
     return assembly;
   }
 
   static function checkBinding(assembly:MachineAssembly, prefix:String):Void {
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    var definition = model.definition("brake-test");
-    var found = false, contact = false;
+    final definition = model.definition("brake-test");
+    var found = false;
+    var contact = false;
     if (definition.actuators != null) {
       for (actuator in definition.actuators) {
-        var brake = actuator.brake;
+        final brake = actuator.brake;
         if (actuator.id == prefix + "motor" && brake != null && brake.id == prefix + "brake"
           && brake.releaseChannel == prefix + "brake.release" && brake.releasedSensor == prefix + "brake.released"
           && brake.holdingEffort == 4 && brake.releaseDelay == 0.05 && brake.applicationDelay == 0.03
@@ -58,34 +59,35 @@ class MotorBrakeTests {
 
   public static function run():Void {
     machinekit.robotics.RoboticsComponents.registerDefault();
-    var assembly = fixture();
+    final assembly = fixture();
     checkBinding(assembly, "");
     MachineAssemblyDescriptionTests.roundTrip(assembly, "braked servo");
-    var outer = new MachineAssembly();
+    final outer = MachineAssembly();
     outer.include("mill", assembly);
-    var rebuilt = MachineAssembly.decode(outer.encode());
+    final rebuilt = MachineAssembly.decode(outer.encode());
     checkBinding(rebuilt, "mill/");
     checkBinding(rebuilt.subassemblies()[0].assembly, "");
-    var document = new Document();
-    var root = MachineAssemblyDocuments.defineAssembly(document, outer);
-    var reopened = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
+    final document = Document();
+    final root = MachineAssemblyDocuments.defineAssembly(document, outer);
+    final reopened = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
     checkBinding(MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id)), "mill/");
     reopened.close();
     document.close();
-    var pair = new MachineAssembly();
+    final pair = MachineAssembly();
     pair.include("first", assembly);
     pair.include("second", assembly);
     checkBinding(pair, "first/");
     checkBinding(pair, "second/");
     for (role in ["hub", "disc", "front", "shell", "back"]) {
-      var pieces = ShaftBrakePart.sectorCount(19, role);
+      final pieces = ShaftBrakePart.sectorCount(19, role);
       for (sector in 0...pieces) {
-        var part = new ShaftBrakePart(19, role, sector);
-        var recipe = part.componentType();
+        final part = ShaftBrakePart(19, role, sector);
+        final recipe = part.componentType();
         if (recipe == null) throw "Brake part has no rebuild recipe";
-        var restored = recipe.create(part.values());
-        var originalSolid = part.geometry(), restoredSolid = restored.geometry();
-        var volume = originalSolid.volume();
+        final restored = recipe.create(part.values());
+        final originalSolid = part.geometry();
+        final restoredSolid = restored.geometry();
+        final volume = originalSolid.volume();
         if (!(volume > 0) || Math.abs(restoredSolid.volume() - volume)
           > 1e-7) {
           throw "Brake sector or rotor solid changed after recipe rebuild";

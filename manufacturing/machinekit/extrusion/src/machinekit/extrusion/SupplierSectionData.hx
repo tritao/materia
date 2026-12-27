@@ -32,17 +32,17 @@ private typedef SupplierSectionTables = {
  * Each segment is [startXY,endXY] or [startXY,midXY,endXY] for a circular arc.
  */
 class SupplierSectionData {
-  static final CACHE = new Once<SupplierSectionTables>();
+  static final CACHE = Once<SupplierSectionTables>();
 
   static function tables():SupplierSectionTables return CACHE.get(() -> {
-    var root = requireObject(JsonText.parse(Embed.text("supplier-section-data.json"), "supplier-section-data.json"),
+    final root = requireObject(JsonText.parse(Embed.text("supplier-section-data.json"), "supplier-section-data.json"),
       "supplier-section-data.json");
-    var entriesObj = requireObject(root.field("entries"), "entries");
-    var entries = new Map<String, SupplierSectionEntry>();
+    final entriesObj = requireObject(root.field("entries"), "entries");
+    final entries = Map<String, SupplierSectionEntry>();
     for (field in entriesObj) {
-      var item = requireObject(field.value, field.name);
-      var infoObj = requireObject(item.field("info"), "info");
-      var loops:Array<Array<Array<Float>>> = [for (loopVal in requireArray(item.field("loops"), "loops"))
+      final item = requireObject(field.value, field.name);
+      final infoObj = requireObject(item.field("info"), "info");
+      final loops:Array<Array<Array<Float>>> = [for (loopVal in requireArray(item.field("loops"), "loops"))
         [for (curveVal in requireArray(loopVal, "loop"))
         [for (coordVal in requireArray(curveVal, "curve")) requireNumber(coordVal, "coord")]]];
       entries.set(field.name, {
@@ -65,7 +65,7 @@ class SupplierSectionData {
   });
 
   static function entry(id:String):SupplierSectionEntry {
-    var found = tables().entries.get(id);
+    final found = tables().entries.get(id);
     if (found == null) throw "Unknown supplier section: " + id;
     return found;
   }
@@ -76,7 +76,7 @@ class SupplierSectionData {
   public static function ids():Array<String> return tables().ids.copy();
 
   public static function info(id:String):SupplierSectionInfo {
-    var s = entry(id).info;
+    final s = entry(id).info;
     return {
       cadUrl: s.cadUrl,
       productUrl: s.productUrl,
@@ -89,31 +89,31 @@ class SupplierSectionData {
   }
 
   static function requireObject(value:Null<JsonValue>, label:String):JsonObject {
-    var obj = value?.asObject();
+    final obj = value?.asObject();
     if (obj == null) throw "Invalid supplier section data: expected object for " + label;
     return obj;
   }
 
   static function requireArray(value:Null<JsonValue>, label:String):Array<JsonValue> {
-    var items = value?.asList();
+    final items = value?.asList();
     if (items == null) throw "Invalid supplier section data: expected array for " + label;
     return items;
   }
 
   static function requireString(value:Null<JsonValue>, label:String):String {
-    var text = value?.asText();
+    final text = value?.asText();
     if (text == null) throw "Invalid supplier section data: expected string for " + label;
     return text;
   }
 
   static function requireNumber(value:Null<JsonValue>, label:String):Float {
-    var number = value?.asNumber();
+    final number = value?.asNumber();
     if (number == null) throw "Invalid supplier section data: expected number for " + label;
     return number;
   }
 
   static function requireInt(value:Null<JsonValue>, label:String):Int {
-    var number = value?.asNumber();
+    final number = value?.asNumber();
     if (number == null) throw "Invalid supplier section data: expected int for " + label;
     return number.truncate().toInt();
   }

@@ -6,9 +6,6 @@ import framingkit.RoofTopology.RoofFaceNode;
 
 /** Right-handed axes of one rectangular slope. X follows the eave and Y climbs from the outer eave. */
 class RoofFace {
-  public final roof:Roof;
-  public final index:Int;
-  public final id:String;
   public final node:RoofFaceNode;
   public private(set) var origin:RoofVertex;
   public final x:RoofVertex;
@@ -17,10 +14,7 @@ class RoofFace {
   public final length:Float;
   public final width:Float;
 
-  public function new(roof:Roof, index:Int, id:String, ?faceNode:RoofFaceNode) {
-    this.roof = roof;
-    this.index = index;
-    this.id = id;
+  public function new(public final roof:Roof, public final index:Int, public final id:String, ?faceNode:RoofFaceNode) {
     node = faceNode ?? RoofTopology.from(roof).face(index);
     length = node.length;
     width = node.width;
@@ -41,7 +35,9 @@ class RoofFace {
   }
 
   public static function distance(a:RoofVertex, b:RoofVertex):Float {
-    final dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
+    final dz = b.z - a.z;
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 

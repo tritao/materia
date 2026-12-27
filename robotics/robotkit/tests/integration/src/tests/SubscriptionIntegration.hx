@@ -6,10 +6,10 @@ import robotkit.client.RobotClient;
 /** Two observers request different RKF1 families from one real robotd. */
 class SubscriptionIntegration {
   public static function run(host:String, port:Int):Void {
-    var runtime = Runtime.start();
-    var numeric = new RobotClient("numeric-only", "observer", IntegrationCredentials.observer());
+    final runtime = Runtime.start();
+    final numeric = RobotClient("numeric-only", "observer", IntegrationCredentials.observer());
     numeric.subscribeCamera = false;
-    var images = new RobotClient("camera-reader", "observer", IntegrationCredentials.observer());
+    final images = RobotClient("camera-reader", "observer", IntegrationCredentials.observer());
     images.subscribeCamera = true;
     var numericFrames = 0;
     var numericCameras = 0;
@@ -21,7 +21,7 @@ class SubscriptionIntegration {
     try {
       numeric.connectWithEvents(host, port, runtime.events);
       images.connectWithEvents(host, port, runtime.events);
-      var deadline = std.time.Clock.unixTime() + 5.0;
+      final deadline = std.time.Clock.unixTime() + 5.0;
       while (std.time.Clock.unixTime() < deadline && (numericFrames == 0 || imageCameras == 0)) {
         numeric.poll();
         images.poll();
@@ -30,7 +30,7 @@ class SubscriptionIntegration {
       }
       // Continue polling so an incorrectly delivered camera frame cannot hide
       // behind the first numeric frame.
-      var settle = std.time.Clock.unixTime() + 0.2;
+      final settle = std.time.Clock.unixTime() + 0.2;
       while (std.time.Clock.unixTime() < settle) {
         numeric.poll();
         images.poll();
@@ -40,7 +40,7 @@ class SubscriptionIntegration {
         != 0) {
         throw 'RKF1 subscription filtering failed: numeric=$numericFrames camera=$imageCameras filtered=$numericCameras';
       }
-      var welcome = numeric.welcome;
+      final welcome = numeric.welcome;
       if (welcome == null || !welcome.capabilities.contains("essential") || !welcome.capabilities.contains("sensor")
         || !welcome.capabilities.contains("camera")) {
         throw "RKF1 Welcome stream capabilities are incomplete";

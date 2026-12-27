@@ -60,7 +60,7 @@ class FramingMachining {
         for (run in studRuns) {
           if (run.elevation >= piece.elevation && run.elevation <= piece.elevation + piece.length
             && run.start <= low + flange && run.finish >= low) {
-            addUnique(entry, new MachiningOperation(ServiceHole, run.elevation - piece.elevation, diameter: 120));
+            addUnique(entry, MachiningOperation(ServiceHole, run.elevation - piece.elevation, diameter: 120));
           }
         }
       } else {
@@ -70,7 +70,7 @@ class FramingMachining {
           final factor = piece.trackFactor();
           if (run.along >= along && run.along <= along + piece.component.width
             && run.bottom <= base + flange * factor && run.top >= base) {
-            addUnique(entry, new MachiningOperation(ServiceHole, (run.along - along) * factor, diameter: 120));
+            addUnique(entry, MachiningOperation(ServiceHole, (run.along - along) * factor, diameter: 120));
           }
         }
       }
@@ -79,21 +79,21 @@ class FramingMachining {
     for (rule in program.chamfers) {
       final entry = schedule.find(e -> e.member.component.id == rule.member);
       if (entry == null)
-        throw new Exception('Chamfer #${rule.id} targets unknown member "${rule.member}" on wall #${wall.id}');
+        throw Exception('Chamfer #${rule.id} targets unknown member "${rule.member}" on wall #${wall.id}');
       if (entry.member.component.section?.lip == 0)
-        throw new Exception('Chamfer #${rule.id} requires a lipped channel');
+        throw Exception('Chamfer #${rule.id} requires a lipped channel');
       if (entry.member.length < length * (rule.start && rule.end ? 2 : 1))
-        throw new Exception('Chamfer #${rule.id} does not fit "${rule.member}"');
-      if (rule.start) addUnique(entry, new MachiningOperation(Chamfer, 0, length:));
+        throw Exception('Chamfer #${rule.id} does not fit "${rule.member}"');
+      if (rule.start) addUnique(entry, MachiningOperation(Chamfer, 0, length:));
       if (rule.end) {
-        addUnique(entry, new MachiningOperation(Chamfer, entry.member.length - length,
+        addUnique(entry, MachiningOperation(Chamfer, entry.member.length - length,
           length:, reversed: true));
       }
     }
   }
 
   public static function resolve(members:Array<CutMember>, flange:Float, thickness:Float):Array<MemberSchedule> {
-    final schedule = [for (member in members) new MemberSchedule(member, [])];
+    final schedule = [for (member in members) MemberSchedule(member, [])];
     final studs = schedule.filter(entry -> entry.member.role == "stud" || entry.member.role == "joist");
     final tracks = schedule.filter(entry -> entry.member.role == "bottom-track" || entry.member.role == "rim-track")
       .concat(schedule.filter(entry -> entry.member.role == "top-track"))
@@ -107,8 +107,8 @@ class FramingMachining {
       final paired = track.role == "header-seat" || (track.role == "header"
         && schedule.exists(e -> e.member.component.id == track.component.id + "-seat"));
       if ((track.role == "header" && !paired) || track.role == "sill") {
-        entry.operations.push(new MachiningOperation(WebNotch, 0, length: notchLength));
-        entry.operations.push(new MachiningOperation(WebNotch, track.length - flange, length: notchLength));
+        entry.operations.push(MachiningOperation(WebNotch, 0, length: notchLength));
+        entry.operations.push(MachiningOperation(WebNotch, track.length - flange, length: notchLength));
       }
       for (studEntry in studs) {
         final stud = studEntry.member;
@@ -140,16 +140,16 @@ class FramingMachining {
         // Cover the full width of the plumb stud, including the low corner of its cut head.
         final swage = studStation + Math.min(0, rake * flange);
         if (!nested) {
-          entry.operations.push(new MachiningOperation(LipNotch, trackStation - rake * flange,
+          entry.operations.push(MachiningOperation(LipNotch, trackStation - rake * flange,
             length: notchLength * track.trackFactor(), step: 3));
         }
-        entry.operations.push(new MachiningOperation(FlangeDimple, punch, diameter: 5.1, mate: stud.component.id));
+        entry.operations.push(MachiningOperation(FlangeDimple, punch, diameter: 5.1, mate: stud.component.id));
         if (!nested) {
-          studEntry.operations.push(new MachiningOperation(Swage, swage,
+          studEntry.operations.push(MachiningOperation(Swage, swage,
             length: rake == 0 ? notchLength : stud.length - swage,
             step: thickness * 3, lead: 2));
         }
-        studEntry.operations.push(new MachiningOperation(FlangeDimple, height, diameter: 5.1,
+        studEntry.operations.push(MachiningOperation(FlangeDimple, height, diameter: 5.1,
           mate: track.component.id));
       }
     }

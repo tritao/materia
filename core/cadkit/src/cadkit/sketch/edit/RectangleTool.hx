@@ -27,7 +27,7 @@ class RectangleTool implements SketchHudTool {
   public function name():String return "rectangle";
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
+    final snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
     current = snap;
     final first = corner;
     if (first == null) {
@@ -54,9 +54,9 @@ class RectangleTool implements SketchHudTool {
     final first = corner;
     if (first == null || (lockedWidth == null && lockedHeight == null))
       return snap;
-    var x = lockedWidth == null ? snap.x : first.x + (snap.x < first.x ? -1.0 : 1.0) * lockedWidth;
-    var y = lockedHeight == null ? snap.y : first.y + (snap.y < first.y ? -1.0 : 1.0) * lockedHeight;
-    return new SketchSnap("free", x, y);
+    final x = lockedWidth == null ? snap.x : first.x + (snap.x < first.x ? -1.0 : 1.0) * lockedWidth;
+    final y = lockedHeight == null ? snap.y : first.y + (snap.y < first.y ? -1.0 : 1.0) * lockedHeight;
+    return SketchSnap("free", x, y);
   }
 
   public function hudFields(editor:SketchEditor):Array<HudField> {
@@ -64,10 +64,10 @@ class RectangleTool implements SketchHudTool {
     final currentSnap = current;
     if (first == null || currentSnap == null)
       return [];
-    var far = opposite(currentSnap);
+    final far = opposite(currentSnap);
     return [
-      new HudField("width", "Width", ParameterKind.Length, Math.abs(far.x - first.x), lockedWidth != null),
-      new HudField("height", "Height", ParameterKind.Length, Math.abs(far.y - first.y), lockedHeight != null),
+      HudField("width", "Width", ParameterKind.Length, Math.abs(far.x - first.x), lockedWidth != null),
+      HudField("height", "Height", ParameterKind.Length, Math.abs(far.y - first.y), lockedHeight != null),
     ];
   }
 
@@ -92,7 +92,7 @@ class RectangleTool implements SketchHudTool {
     final currentSnap = current;
     if (first == null || currentSnap == null)
       return false;
-    var far = opposite(currentSnap);
+    final far = opposite(currentSnap);
     if (Math.abs(far.x - first.x) < 1e-9 || Math.abs(far.y - first.y) < 1e-9)
       return false;
     create(editor, first, far);
@@ -120,7 +120,7 @@ class RectangleTool implements SketchHudTool {
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     result.snap = current;
     final now = current;
     final first = corner;
@@ -130,8 +130,11 @@ class RectangleTool implements SketchHudTool {
       result.hint = first != null ? "click the opposite corner" : now.hint();
     }
     if (first != null && now != null) {
-      var far = opposite(now);
-      var x0 = first.x, y0 = first.y, x1 = far.x, y1 = far.y;
+      final far = opposite(now);
+      final x0 = first.x;
+      final y0 = first.y;
+      final x1 = far.x;
+      final y1 = far.y;
       result.line(x0, y0, x1, y0);
       result.line(x1, y0, x1, y1);
       result.line(x1, y1, x0, y1);
@@ -141,7 +144,8 @@ class RectangleTool implements SketchHudTool {
   }
 
   private function create(editor:SketchEditor, first:SketchSnap, opposite:SketchSnap):Void {
-    var widthLock = lockedWidth, heightLock = lockedHeight;
+    final widthLock = lockedWidth;
+    final heightLock = lockedHeight;
     lockedWidth = null;
     lockedHeight = null;
     editor.hud.reset();
@@ -150,15 +154,15 @@ class RectangleTool implements SketchHudTool {
     moved = false;
     if (Math.abs(opposite.x - first.x) < 1e-9 || Math.abs(opposite.y - first.y) < 1e-9)
       return;
-    var lines:Array<String> = [];
+    final lines:Array<String> = [];
     editor.edit("Rectangle", function(draft:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(draft);
+      final w = SketchDraftWriter(draft);
       // Corners in order round the rectangle, so their ids run p0, p1, p2, p3 in that order.
-      var a = w.snapped(first);
-      var b = w.point(opposite.x, first.y);
-      var c = w.snapped(opposite);
-      var d = w.point(first.x, opposite.y);
-      var bottom = w.line(a, b), right = w.line(b, c), top = w.line(c, d), left = w.line(d, a);
+      final a = w.snapped(first);
+      final b = w.point(opposite.x, first.y);
+      final c = w.snapped(opposite);
+      final d = w.point(first.x, opposite.y);
+      final bottom = w.line(a, b), right = w.line(b, c), top = w.line(c, d), left = w.line(d, a);
       if (dimensioned) {
         if (!SketchDraftWriter.attached(opposite)) w.fixFree(a, first);
         if (!SketchDraftWriter.attached(first) || !SketchDraftWriter.attached(opposite)) {

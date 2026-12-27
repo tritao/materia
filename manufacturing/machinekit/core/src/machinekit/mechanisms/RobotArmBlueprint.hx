@@ -124,12 +124,12 @@ class RobotArmBlueprint {
   public static function isoFlangeSpec(payload:Mass):IsoFlangeSpec {
     final kg = payload.toKg();
     if (kg <= 10.0) {
-      return new IsoFlangeSpec(Length.mm(50.0), 4, "M6", Length.mm(6.6));
+      return IsoFlangeSpec(Length.mm(50.0), 4, "M6", Length.mm(6.6));
     }
     if (kg <= 25.0) {
-      return new IsoFlangeSpec(Length.mm(63.0), 4, "M6", Length.mm(6.6));
+      return IsoFlangeSpec(Length.mm(63.0), 4, "M6", Length.mm(6.6));
     }
-    return new IsoFlangeSpec(Length.mm(80.0), 6, "M8", Length.mm(9.0));
+    return IsoFlangeSpec(Length.mm(80.0), 6, "M8", Length.mm(9.0));
   }
 
   /** Compute exact link geometry and analytical 6-DOF forward kinematics. */
@@ -170,7 +170,7 @@ class RobotArmBlueprint {
     final wristFrame = wristPrePitch.rotateLocalY(params.j5Deg);
     final flangeFrame = wristFrame.translateLocal(0.0, 0.0, wristLen).rotateLocalZ(params.j6Deg);
 
-    return new RobotArmKinematics(baseH, shoulderZ, upperLen, forearmLen, forearmSplit, wristLen, flangeH, rBase,
+    return RobotArmKinematics(baseH, shoulderZ, upperLen, forearmLen, forearmSplit, wristLen, flangeH, rBase,
       rTurret, rJ2, rUpper, rJ3, rForearm, rW4, rJ5, rW6, rFlange, baseFrame, shoulderFrame, upperFrame, elbowFrame,
       forearmRollFrame, wristFrame, flangeFrame);
   }
@@ -179,9 +179,9 @@ class RobotArmBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<RobotArmParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid RobotArmParams: $error');
+      case Err(error): throw Exception('Invalid RobotArmParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -196,28 +196,28 @@ class RobotArmBlueprint {
     final maxPayload = isCobot ? 25.0 : 80.0;
 
     final controls:Map<String, FieldControl> = [
-      "armClass" => new FieldControl(new ParameterHints(armClasses(), null, null, false), true, true, Text("cobot")),
-      "reachMm" => new FieldControl(new ParameterHints([], minReach, maxReach, false), true, true,
+      "armClass" => FieldControl(ParameterHints(armClasses(), null, null, false), true, true, Text("cobot")),
+      "reachMm" => FieldControl(ParameterHints([], minReach, maxReach, false), true, true,
         Number(isCobot ? 850.0 : 1200.0, Length.DIMENSION)),
-      "payloadKg" => new FieldControl(new ParameterHints([], 1.0, maxPayload, false), true, true,
+      "payloadKg" => FieldControl(ParameterHints([], 1.0, maxPayload, false), true, true,
         Number(isCobot ? 5.0 : 12.0, Mass.DIMENSION))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (!armClasses().contains(armClass)) {
-      findings.push(new ComponentDiagnostic("robot-arm.class.unknown", "armClass",
+      findings.push(ComponentDiagnostic("robot-arm.class.unknown", "armClass",
         'Unknown robot arm class "$armClass"', Error));
     }
     if (isCobot && payloadKg > 20.0) {
-      findings.push(new ComponentDiagnostic("robot-arm.cobot.high-payload", "payloadKg",
+      findings.push(ComponentDiagnostic("robot-arm.cobot.high-payload", "payloadKg",
         'Cobot payload ${payloadKg} kg approaches ISO/TS 15066 collaborative force envelope', Warning));
     }
     if (reachMm > 1400.0 && payloadKg > 40.0) {
-      findings.push(new ComponentDiagnostic("robot-arm.moment.heavy-floor", "payloadKg",
+      findings.push(ComponentDiagnostic("robot-arm.moment.heavy-floor", "payloadKg",
         'High static base moment (${MechanismHelpers.round3(ratedJointTorque(Length.mm(reachMm), Mass.kg(payloadKg), armClass).toNm())} Nm): verify floor anchors',
         Warning));
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -321,7 +321,7 @@ class RobotArmBlueprint {
     final flangeBoltFace = BoltedFaceFacet.tapped("flange", flangePose,
       BoltedFaceFacet.boltCircleHoles(iso.pcd, iso.boltCount, Angle.deg(45.0)), iso.boltSize, Length.mm(10.0),
       Length.mm(kin.flangeH), false, Steel, true, "flange");
-    final motorFacet = new MotorDriveFacet('robot-${params.armClass}-6dof', drivePower, ratedTorque, peakTorque,
+    final motorFacet = MotorDriveFacet('robot-${params.armClass}-6dof', drivePower, ratedTorque, peakTorque,
       ratedSpeed, maxSpeed, true, params.armClass == "serial" ? "IP67" : "IP54", busVoltage, ratedCurrent, "flange",
       "base_mount");
 
@@ -340,7 +340,7 @@ class RobotArmBlueprint {
       motorFacet.toFacet(),
       baseBoltFace.toFacet(),
       flangeBoltFace.toFacet(),
-      new BlueprintFacet("machinekit.robot-kinematics", [
+      BlueprintFacet("machinekit.robot-kinematics", [
         "armClass" => Text(params.armClass),
         "reachMm" => Number(reachMmVal, Length.DIMENSION),
         "payloadKg" => Number(payloadKgVal, Mass.DIMENSION),
@@ -352,7 +352,7 @@ class RobotArmBlueprint {
         "flangeY" => Number(flangePose.oy, Length.DIMENSION),
         "flangeZ" => Number(flangePose.oz, Length.DIMENSION)
       ]),
-      new BlueprintFacet("materialkit.material", [
+      BlueprintFacet("materialkit.material", [
         "id" => Text(params.armClass == "serial" ? "cast-aluminum-a356" : "aluminum-6061"),
         "flange" => Text("steel-4140")
       ])
@@ -361,6 +361,6 @@ class RobotArmBlueprint {
       "MachineKit Robotics", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 }

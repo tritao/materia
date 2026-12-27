@@ -8,25 +8,23 @@ import motionkit.path.PosePath;
 
 /** Immutable authored piece identity and its circular angular rate per metre. */
 class PathPieceMetadata {
-  public final id:Int;
   /** Zero for non-circular pieces; the native closure residual still bounds every path term. */
   public final angularRate:Float;
-  public function new(id:Int, angularRate:Float = 0.0) {
+  public function new(public final id:Int, angularRate:Float = 0.0) {
     if (id <= 0 || !Math.isFinite(angularRate)
       || angularRate < 0) {
       throw "Path piece metadata needs a positive identity and finite nonnegative angular rate";
     }
-    this.id = id;
     this.angularRate = angularRate;
   }
   public static function of(path:PosePath, distances:Array<Float>):Array<Null<PathPieceMetadata>> {
-    var pieces:Array<PathPieceMetadata> = [];
+    final pieces:Array<PathPieceMetadata> = [];
     for (index in 0...path.primitives.length) {
-      var primitive = path.primitives[index];
+      final primitive = path.primitives[index];
       var rate = 0.0;
       if ((primitive is PoseArc)) rate = 1 / primitive.radius;
       else if ((primitive is PoseGeometry)) {
-        var geometry = primitive.geometry;
+        final geometry = primitive.geometry;
         switch geometry {
           case arc is ArcSegment:
             rate = 1 / arc.radius;
@@ -35,7 +33,7 @@ class PathPieceMetadata {
           case _:
         }
       }
-      pieces.push(new PathPieceMetadata(index + 1, rate));
+      pieces.push(PathPieceMetadata(index + 1, rate));
     }
     return [for (span in 0...distances.length - 1) pieces[path.indexAt((distances[span] + distances[span + 1]) * 0.5)]];
   }

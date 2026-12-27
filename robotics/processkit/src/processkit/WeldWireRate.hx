@@ -14,7 +14,7 @@ class WeldWireRate {
       throw "Weld deposition rate needs ordered progress, a positive interval and a sustainable recipe";
     }
     if ((from + to) / 2 < overlapEnd) return WeldArcModel.MIN_WIRE_SPEED;
-    var rate = parameters.wireSpeed * (to - from) / (seconds * parameters.travelSpeed);
+    final rate = parameters.wireSpeed * (to - from) / (seconds * parameters.travelSpeed);
     return Math.max(WeldArcModel.MIN_WIRE_SPEED, Math.min(parameters.wireSpeed, rate));
   }
 }

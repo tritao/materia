@@ -9,24 +9,22 @@ import spatialkit.Pose2;
 
 /** Resolves facility IDs into positions in their shared facility frame. */
 class FacilityTargets {
-  public final facility:Facility;
   final router:FacilityRouter;
 
-  public function new(facility:Facility) {
-    this.facility = facility;
-    router = new FacilityRouter(facility);
+  public function new(public final facility:Facility) {
+    router = FacilityRouter(facility);
   }
 
   public function stationStandPose(stationId:String):Pose2 {
-    var station = facility.station(stationId);
+    final station = facility.station(stationId);
     if (station == null) throw 'Unknown station "$stationId"';
-    return new Pose2(station.pose.x, station.pose.y, station.pose.yaw);
+    return Pose2(station.pose.x, station.pose.y, station.pose.yaw);
   }
 
   public function rackSlotPoint(rackId:String, slotId:String):Array<Float> {
-    var rack = facility.rack(rackId);
+    final rack = facility.rack(rackId);
     if (rack == null) throw 'Unknown rack "$rackId"';
-    var pose = rack.slotPose(slotId);
+    final pose = rack.slotPose(slotId);
     return [pose.x, pose.y, pose.z];
   }
 
@@ -35,11 +33,11 @@ class FacilityTargets {
     var station:Null<Station> = facility.station(stationId);
     if (station == null) station = facility.rack(stationId);
     if (station == null) throw 'Unknown station "$stationId"';
-    var surface = station.surface;
+    final surface = station.surface;
     if (surface == null) return null;
-    var center = surface.centerIn(station.pose);
+    final center = surface.centerIn(station.pose);
     // The box is the slab under the top, so its top face is at the surface height.
-    var slab = Math.min(0.05, surface.top);
+    final slab = Math.min(0.05, surface.top);
     return {
       center: [center.x, center.y, surface.top - slab],
       halfExtents: [surface.halfWidth, surface.halfDepth, slab],
@@ -49,13 +47,13 @@ class FacilityTargets {
 
   /** The box of the item a rack slot holds, in the facility frame, or null when the facility does not say. */
   public function slotItemBox(rackId:String, slotId:String):Null<HumanTargetBox> {
-    var rack = facility.rack(rackId);
+    final rack = facility.rack(rackId);
     if (rack == null) throw 'Unknown rack "$rackId"';
-    var slot = rack.slot(slotId);
+    final slot = rack.slot(slotId);
     if (slot == null) throw 'Rack has no slot "$slotId"';
-    var extents = slot.itemHalfExtents;
+    final extents = slot.itemHalfExtents;
     if (extents == null) return null;
-    var pose = rack.slotPose(slotId);
+    final pose = rack.slotPose(slotId);
     return {center: [pose.x, pose.y, pose.z], halfExtents: extents.copy(), yaw: pose.yaw};
   }
 

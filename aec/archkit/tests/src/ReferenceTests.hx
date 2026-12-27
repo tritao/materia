@@ -29,7 +29,7 @@ function problem(source:String):String return switch Plan.load(source) {
 function field(plan:Plan, id:String, name:String):String
   return plan.binding.document.byId(id)?.field(name)?.text() ?? "";
 
-function door(plan:Plan):Block return plan.binding.document.byId("d1") ?? throw new Exception("Missing door");
+function door(plan:Plan):Block return plan.binding.document.byId("d1") ?? throw Exception("Missing door");
 
 @:test function bothSpellingsNameABlock():Void {
   final quoted = Plan.load(HOUSE.replace("floorFinish = #e2", 'floorFinish = "e2"')).unwrap();

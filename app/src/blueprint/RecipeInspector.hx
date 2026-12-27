@@ -10,12 +10,10 @@ import std.expression.Value;
 
 /** One component draft. Rebuild rows after staging, regenerate the assembly only on Apply. */
 class RecipeInspector implements std.Observable {
-  final project:RecipeProject;
   final base:RecipeDocument;
   final revision:Int;
-  final id:String;
   final contract:ComponentContract;
-  final pending = new Map<String, Null<Value>>();
+  final pending = Map<String, Null<Value>>();
   @:unobservable var closed = false;
   var changes = 0;
 
@@ -27,14 +25,12 @@ class RecipeInspector implements std.Observable {
     return pending.keys().hasNext();
   }
 
-  public function new(project:RecipeProject, id:String) {
-    this.project = project;
-    this.id = id;
+  public function new(final project:RecipeProject, final id:String) {
     base = project.current.source;
     revision = project.document.revision;
     contract = (switch base.family(id) {
       case Ok(family): family;
-      case Err(reason): throw new Exception('Could not find the recipe of #$id: $reason');
+      case Err(reason): throw Exception('Could not find the recipe of #$id: $reason');
     }).contract;
   }
 
@@ -50,13 +46,13 @@ class RecipeInspector implements std.Observable {
 
   public function rows():Array<PropertyDescriptor> {
     final result:Array<PropertyDescriptor> = [];
-    final block = base.document.byId(id) ?? throw new Exception("Missing component #" + id);
+    final block = base.document.byId(id) ?? throw Exception("Missing component #" + id);
     final prefix = ComponentContract.path(block) + ".";
     for (spec in contract.parameters) {
       final key = spec.key;
       final original = switch base.inspect(id, key) {
         case Ok(found): found;
-        case Err(reason): throw new Exception('Could not read $key of #$id: $reason');
+        case Err(reason): throw Exception('Could not read $key of #$id: $reason');
       };
       final value = pending.get(key);
       final reset = pending.exists(key) && value == null;
@@ -64,7 +60,7 @@ class RecipeInspector implements std.Observable {
         case Inherited(_): true;
         default: false;
       };
-      final field = value == null ? original : new ParameterState(spec, value, Authored, false,
+      final field = value == null ? original : ParameterState(spec, value, Authored, false,
         inherited || original.canReset || spec.fallback != null);
       final label = key + (reset ? " (reset on Apply)" : "");
       result.push(ComponentInspector.scalar(contract, field, prefix + key, label, block.kind,

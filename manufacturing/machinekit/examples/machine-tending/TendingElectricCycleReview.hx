@@ -12,13 +12,18 @@ class TendingElectricCycleReview {
     throw "Unknown production tool";
   }
   static function distance(a:AssemblyFrame, b:AssemblyFrame):Float {
-    var x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    final x = a.x - b.x;
+    final y = a.y - b.y;
+    final z = a.z - b.z;
     return Math.sqrt(x * x + y * y + z * z);
   }
   static function guardLimits(plan:TendingPlannedRoute,
       raw:TendingAccessRow,
       clearanceFirst:Bool = false):TendingGuardLimits {
-    var path = raw.path, approach = 0.0, withdrawal = 0.0, exit = plan.withdrawal;
+    final path = raw.path;
+    var approach = 0.0;
+    var withdrawal = 0.0;
+    final exit = plan.withdrawal;
     if (exit == null) throw "Cycle review requires checked withdrawals";
     if (plan.requiresGuardedContact) {
       for (i in plan.failedApproachEdge + 1...path.length) {
@@ -28,7 +33,7 @@ class TendingElectricCycleReview {
       }
     }
     for (i in exit.guardedEdges) withdrawal += distance(path[i - 1], path[i]);
-    var expected:Array<String> = [];
+    final expected:Array<String> = [];
     if (plan.station.startsWith("vise-")) {
       for (member in [
         "fixedJaw",
@@ -41,7 +46,7 @@ class TendingElectricCycleReview {
       }
     }
     else {
-      var pieces = plan.station.split("-");
+      final pieces = plan.station.split("-");
       for (x in [-1, 1]) {
         for (y in [-1,
           1]) {
@@ -49,16 +54,16 @@ class TendingElectricCycleReview {
         }
       }
     }
-    var supports = plan.station.startsWith("vise-") ? [
+    final supports = plan.station.startsWith("vise-") ? [
       "mill/mill/vise/parallel0",
       "mill/mill/vise/parallel1"
     ] : expected.copy();
     var supportSearch:Null<TendingContactSearchPolicy> = null;
     if (clearanceFirst && plan.station.startsWith("outfeedTray-") && plan.activeStockOwner == "tool") {
       if (path.length < 2) throw "Support placement requires a final approach segment";
-      var finalTravel = distance(path[path.length - 2], path[path.length - 1]);
+      final finalTravel = distance(path[path.length - 2], path[path.length - 1]);
       if (!Math.isFinite(finalTravel) || finalTravel <= 0) throw "Invalid final support approach distance";
-      var searchTravel = Math.min(3.0, finalTravel);
+      final searchTravel = Math.min(3.0, finalTravel);
       supportSearch = {
         expectedContacts: supports.copy(),
         entryFraction: 1 - searchTravel / finalTravel,
@@ -140,50 +145,51 @@ class TendingElectricCycleReview {
   }
   public static function main():Void {
     TendingCyclePlan.TendingCyclePlanChecks.run();
-    var root = DhGripperPreview.directory() + "/../machine-tending/build/";
-    var clearanceFirst = std.process.Environment.arguments().contains("--clearance-first");
-    var files = [
+    final root = DhGripperPreview.directory() + "/../machine-tending/build/";
+    final clearanceFirst = std.process.Environment.arguments().contains("--clearance-first");
+    final files = [
       root + "electric-expert-vise-setback-50" + (clearanceFirst ? "-clearance-first" : "") + "/planner-report.json",
       root + "electric-expert-access-setback-50-trays/planner-report.json"
     ];
-    var cases:Map<String, TendingReviewedCase> = [],
-      sources:Array<TendingReportSource> = [],
-      geometry:Null<String> = null,
-      park:Array<Float> = [];
+    final cases:Map<String, TendingReviewedCase> = [];
+    final sources:Array<TendingReportSource> = [];
+    var geometry:Null<String> = null;
+    var park:Array<Float> = [];
     for (file in files) {
-      var text = std.fs.Files.readText(file).unwrap(), report = TendingRecordReader.parse(text, "Planner report");
-      var key = materia.project.CanonicalJson.write(TendingElectricReports.provenance(report));
+      final text = std.fs.Files.readText(file).unwrap();
+      final report = TendingRecordReader.parse(text, "Planner report");
+      final key = materia.project.CanonicalJson.write(TendingElectricReports.provenance(report));
       if (geometry != null && geometry != key) throw "Cycle review requires one current collision geometry";
       geometry = key;
       if (report.number("traySetbackMm") != 50) throw "Cycle review requires the common 50 mm layout";
-      var proposal = std.fs.Files.readText(report.text("sourceReport")).unwrap(),
-        proposalSha256 = report.text("sourceReportSha256");
+      final proposal = std.fs.Files.readText(report.text("sourceReport")).unwrap();
+      final proposalSha256 = report.text("sourceReportSha256");
       if (std.crypto.Sha256.digest(std.bytes.Bytes.ofString(proposal)).toHex()
         != proposalSha256) {
         throw "Proposal report changed after validation";
       }
       sources.push({path: file, sha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex()});
-      var rawRows = TendingElectricReports.accessRows(TendingRecordReader.parse(proposal, "Access proposals"));
-      var processFile = ({var _p = std.fs.Path.of(file).parent();
+      final rawRows = TendingElectricReports.accessRows(TendingRecordReader.parse(proposal, "Access proposals"));
+      final processFile = ({final _p = std.fs.Path.of(file).parent();
       _p?.toString() ?? "";
-      }) + "/process-report.json",
-        processText = std.fs.Files.readText(processFile).unwrap(),
-        process = TendingRecordReader.parse(processText, "Process report");
+      }) + "/process-report.json";
+      final processText = std.fs.Files.readText(processFile).unwrap();
+      final process = TendingRecordReader.parse(processText, "Process report");
       if (materia.project.CanonicalJson.write(TendingElectricReports.provenance(process)) != geometry
         || process.text("sourceReportSha256") != proposalSha256) {
         throw "Process checks and route checks do not share geometry/proposals";
       }
       sources.push({path: processFile,
         sha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(processText)).toHex()});
-      var jawStrokes:Map<String, Bool> = [];
+      final jawStrokes:Map<String, Bool> = [];
       for (value in process.records("results")) {
         jawStrokes.set(value.text("station") + "/" + value.text("side"),
           value.record("jawStroke").flag("clear"));
       }
-      var doorSweep = process.record("doorSweep");
+      final doorSweep = process.record("doorSweep");
       if (!doorSweep.flag("clear")) throw "Door stroke collides with parked robot/tool";
       for (plan in TendingElectricReports.plannedRoutes(report)) {
-        var reference = plan.station + "/" + plan.side;
+        final reference = plan.station + "/" + plan.side;
         if (jawStrokes.get(reference) != true) throw "Full jaw stroke is blocked: " + reference;
         var input:Null<TendingAccessRow> = null;
         for (value in rawRows) {
@@ -195,17 +201,17 @@ class TendingElectricCycleReview {
         if (input == null) throw "Missing guarded path source";
         // Pickup starts with real stock resting on its named support faces. A clear
         // geometric edge still needs bounded contact separation at its first step.
-        var withdrawal = plan.withdrawal;
+        final withdrawal = plan.withdrawal;
         if (withdrawal != null && withdrawal.stockOwner == "tool") {
-          var guards = withdrawal.guardedEdges;
-          var terminal = input.path.length - 1;
+          final guards = withdrawal.guardedEdges;
+          final terminal = input.path.length - 1;
           if (terminal < 1) throw "Pickup needs a departure edge";
           if (!guards.contains(terminal)) guards.unshift(terminal);
         }
-        var locating = plan.locating;
+        final locating = plan.locating;
         if (clearanceFirst && plan.station == "vise-load" && locating != null) locating.restGapLimitMm = 0.01;
-        var limits = guardLimits(plan, input, clearanceFirst);
-        var runtimeProfile = TendingElectricRuntimeProfile.bind(plan, true, limits, input);
+        final limits = guardLimits(plan, input, clearanceFirst);
+        final runtimeProfile = TendingElectricRuntimeProfile.bind(plan, true, limits, input);
         if (clearanceFirst && plan.station == "vise-load"
           && runtimeProfile.locating == null) {
           throw "Clearance-first review requires both locating corridors";
@@ -216,11 +222,11 @@ class TendingElectricCycleReview {
           guardLimits: limits,
           runtimeProfile: runtimeProfile
         });
-        var path = plan.transfer.waypoints;
+        final path = plan.transfer.waypoints;
         if (plan.transfer.found) {
           if (path == null || path.length < 2) throw "Transfer needs entry and park";
           if (park.length == 0) park = path[0].copy();
-          var doorPark = doorSweep.numbers("park");
+          final doorPark = doorSweep.numbers("park");
           if (path[0].length != 6 || doorPark.length != 6) throw "Park needs six finite coordinates";
           for (j in 0...6) {
             if (!Math.isFinite(path[0][j])
@@ -235,7 +241,7 @@ class TendingElectricCycleReview {
         }
       }
     }
-    var stations = ["vise-seat", "vise-load"];
+    final stations = ["vise-seat", "vise-load"];
     for (tray in ["infeedTray",
       "outfeedTray"]) {
       for (r in 0...2) {
@@ -248,19 +254,21 @@ class TendingElectricCycleReview {
         if (!cases.exists(station + "/" + side)) throw "Full 28-case coverage is required";
       }
     }
-    var production = TendingCyclePlan.electricBearingBlocks(),
-      steps:Array<{
-        index:Int,
-        operation:String,
-        caseReference:Null<String>,
-        phase:String,
-        guardedContact:Bool,
-        guardedWithdrawal:Null<Array<Int>>
-      }> = [],
-      blocked:Array<String> = [],
-      cuts = 0;
+    final production = TendingCyclePlan.electricBearingBlocks();
+    final steps:Array<{
+      index:Int,
+      operation:String,
+      caseReference:Null<String>,
+      phase:String,
+      guardedContact:Bool,
+      guardedWithdrawal:Null<Array<Int>>
+    }> = [];
+    final blocked:Array<String> = [];
+    var cuts = 0;
     for (operation in production.operations()) {
-      var station:Null<String> = null, tool:Null<String> = null, withdrawal = false;
+      var station:Null<String> = null;
+      var tool:Null<String> = null;
+      var withdrawal = false;
       switch (operation) {
         case Collect(slot, selected, _, _):
           station = "infeedTray-" + (slot / production.columns).toInt() + "-" + (slot % production.columns);
@@ -287,17 +295,18 @@ class TendingElectricCycleReview {
         case _:
           {}
       }
-      var reference:Null<String> = null, plan:Null<TendingPlannedRoute> = null;
+      var reference:Null<String> = null;
+      var plan:Null<TendingPlannedRoute> = null;
       if (station != null) {
         if (tool == null) throw "Missing gripper side for " + station;
         reference = station + "/" + side(tool);
-        var row = cases.get(reference);
+        final row = cases.get(reference);
         if (row == null) {
           blocked.push("Missing case " + reference);
         }
         else {
           plan = row.plan;
-          var exit = plan.withdrawal;
+          final exit = plan.withdrawal;
           if (withdrawal) {
             if (exit == null || !exit.freeEdgesClear) blocked.push("Withdrawal blocked: " + reference);
           } else {
@@ -314,7 +323,7 @@ class TendingElectricCycleReview {
           }
         }
       }
-      var checkedExit = plan?.withdrawal;
+      final checkedExit = plan?.withdrawal;
       steps.push({
         index: steps.length,
         operation: '$operation',
@@ -325,20 +334,20 @@ class TendingElectricCycleReview {
       });
     }
     if (cuts != 4) throw "Production review lost a machining cycle";
-    var fingerEnvelopeChecks = TendingJawStrokeAudit.checkConstruction();
-    var simulation:TendingCycleSimulationResult = blocked.length == 0 ? new TendingElectricCycleSimulation(cases,
+    final fingerEnvelopeChecks = TendingJawStrokeAudit.checkConstruction();
+    final simulation:TendingCycleSimulationResult = blocked.length == 0 ? TendingElectricCycleSimulation(cases,
       true).run() : {passed: false};
-    var guardedFaultChecks = TendingGuardedAction.checks();
-    var faultSimulation:TendingCycleSimulationResult = blocked.length == 0 ? new TendingElectricCycleSimulation(cases,
+    final guardedFaultChecks = TendingGuardedAction.checks();
+    final faultSimulation:TendingCycleSimulationResult = blocked.length == 0 ? TendingElectricCycleSimulation(cases,
       true).run(true) : {passed: false};
-    var graspFaultSimulation:TendingCycleSimulationResult = blocked.length == 0
-      ? new TendingElectricCycleSimulation(cases, true).run(false,
+    final graspFaultSimulation:TendingCycleSimulationResult = blocked.length == 0
+      ? TendingElectricCycleSimulation(cases, true).run(false,
       true) : {passed: false};
-    var policies:Array<{caseReference:String, limits:TendingGuardLimits}> = [for (key => row in cases) {
+    final policies:Array<{caseReference:String, limits:TendingGuardLimits}> = [for (key => row in cases) {
       caseReference: key, limits: row.guardLimits
     }];
-    var runtimeProfiles = [for (row in cases) row.runtimeProfile];
-    var runtimeChecks = TendingElectricRuntimeChecks.run(runtimeProfiles);
+    final runtimeProfiles = [for (row in cases) row.runtimeProfile];
+    final runtimeChecks = TendingElectricRuntimeChecks.run(runtimeProfiles);
     var guardedRejections = 0;
     for (profile in runtimeProfiles) {
       var guarded = false;
@@ -352,7 +361,7 @@ class TendingElectricCycleReview {
         guardedRejections++;
       }
     }
-    var report = {
+    final report = {
       programReady: false,
       placementStrategy: clearanceFirst ? "clearance-first and guarded locating" : "legacy zero-clearance loading",
       runtimeProfiles: runtimeProfiles,

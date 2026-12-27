@@ -8,11 +8,10 @@ package kinematicskit;
  * Contributes nothing when the root does not move in the solve.
  */
 class RootDampingTask implements KinematicTask {
-  public final body:Int;
-  public var linearWeight:Float;
   public var angularWeight:Float;
 
-  public function new(model:KinematicModel, body:Int, linearWeight:Float, ?angularWeight:Float) {
+  public function new(model:KinematicModel, public final body:Int, public var linearWeight:Float,
+      ?angularWeight:Float) {
     if (model == null || body < 0 || body >= model.bodyCount()
       || model.bodyParentJoint[body] >= 0) {
       throw "Root damping task requires a root body of the model";
@@ -21,8 +20,6 @@ class RootDampingTask implements KinematicTask {
       || (angularWeight != null && !(angularWeight >= 0.0))) {
       throw "Root damping weights must be non-negative";
     }
-    this.body = body;
-    this.linearWeight = linearWeight;
     this.angularWeight = angularWeight ?? linearWeight;
   }
 
@@ -40,14 +37,14 @@ class RootDampingTask implements KinematicTask {
       residual:Array<Float>,
       jacobian:Array<Float>,
       row:Int):Void {
-    var w = layout.width;
+    final w = layout.width;
     for (r in 0...6) {
       residual[row + r] = 0.0;
       for (c in 0...w) jacobian[(row + r) * w + c] = 0.0;
     }
-    var block = layout.blockOfRoot[body];
+    final block = layout.blockOfRoot[body];
     if (block < 0) return;
-    var c = layout.rootColumns[block];
+    final c = layout.rootColumns[block];
     if (layout.rootModes[block] == RootMotion.Planar) {
       jacobian[row * w + c] = linearWeight;
       jacobian[(row + 1) * w + c + 1] = linearWeight;

@@ -18,13 +18,13 @@ class BuildPart implements std.Disposable {
 
   public function add(part:Part, mode:Mode = Add):Void {
     check();
-    var prev = current;
+    final prev = current;
     if (prev == null) {
       if (mode != Add) throw "first part operation must add";
-      current = new Part(part.shape.cloneShape());
+      current = Part(part.shape.cloneShape());
       return;
     }
-    var next = prev.combine(part, mode);
+    final next = prev.combine(part, mode);
     prev.close();
     current = next;
   }
@@ -40,7 +40,7 @@ class BuildPart implements std.Disposable {
 
   public function extrude(sketch:Sketch, amount:Float, mode:Mode = Add):Void {
     check();
-    var part = sketch.extrude(amount);
+    final part = sketch.extrude(amount);
     // Preserve extrusion history when it is the first operation.
     if (current == null && mode == Add) {
       current = part;
@@ -55,44 +55,44 @@ class BuildPart implements std.Disposable {
 
   public function edges():Selection {
     check();
-    if (current == null) return new Selection([]);
+    if (current == null) return Selection([]);
     return current.edges();
   }
 
   public function faces():Selection {
     check();
-    if (current == null) return new Selection([]);
+    if (current == null) return Selection([]);
     return current.faces();
   }
 
   public function generated(kind:CadKit.ShapeKind):Selection {
     check();
-    if (current == null) return new Selection([]);
+    if (current == null) return Selection([]);
     return current.generated(kind);
   }
 
   public function fillet(selection:Selection, radius:Float):Void {
     check();
-    var prev = current;
+    final prev = current;
     if (prev == null) throw "fillet requires a part";
-    var next = prev.fillet(selection, radius);
+    final next = prev.fillet(selection, radius);
     prev.close();
     current = next;
   }
 
   public function chamfer(selection:Selection, distance:Float):Void {
     check();
-    var prev = current;
+    final prev = current;
     if (prev == null) throw "chamfer requires a part";
-    var next = prev.chamfer(selection, distance);
+    final next = prev.chamfer(selection, distance);
     prev.close();
     current = next;
   }
 
   public function finish():Part {
     check();
-    if (current == null) return new Part(Shape.fromOwnedHandle(CadKit.compoundChecked([])));
-    var result = current;
+    if (current == null) return Part(Shape.fromOwnedHandle(CadKit.compoundChecked([])));
+    final result = current;
     current = null;
     return result;
   }
@@ -109,10 +109,10 @@ class BuildPart implements std.Disposable {
   }
 
   public static function build(callback:(BuildPart) -> Void):Part {
-    var builder = new BuildPart();
+    final builder = BuildPart();
     defer builder.close();
     callback(builder);
-    var result = builder.finish();
+    final result = builder.finish();
     return result;
   }
 }

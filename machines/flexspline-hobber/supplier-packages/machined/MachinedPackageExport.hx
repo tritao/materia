@@ -27,8 +27,8 @@ class MachinedPackageExport {
 
   static function cylinderAlong(position:Array<Float>, direction:Array<Float>, radius:Float, from:Float,
       to:Float):Part return machinekit.component.PartRecordings
-    .evaluate(b -> b.cylinderAlong(new Vector(position[0], position[1], position[2]),
-    new Vector(direction[0], direction[1], direction[2]),
+    .evaluate(b -> b.cylinderAlong(Vector(position[0], position[1], position[2]),
+    Vector(direction[0], direction[1], direction[2]),
     radius,
     from,
     to));
@@ -37,9 +37,12 @@ class MachinedPackageExport {
   static function stadiumAlong(hole:RouteHole, radius:Float, from:Float, to:Float):Part {
     final a = hole.slotAxis;
     if (a == null) throw 'Slot hole ${hole.id} is missing slotAxis';
-    final d = hole.direction, half = (hole.slotLength ?? 0.0) / 2, p = hole.position;
+    final d = hole.direction;
+    final half = (hole.slotLength ?? 0.0) / 2;
+    final p = hole.position;
     final w = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]];
-    final lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    final lo = [1e9, 1e9, 1e9];
+    final hi = [-1e9, -1e9, -1e9];
     for (sa in [-1.0, 1.0]) {
       for (sw in [-1.0, 1.0]) {
         for (sd in [from, to]) {
@@ -51,11 +54,11 @@ class MachinedPackageExport {
         }
       }
     }
-    final dir = new Vector(d[0], d[1], d[2]);
+    final dir = Vector(d[0], d[1], d[2]);
     return machinekit.component.PartRecordings.evaluate(b -> {
       final parts:Array<cadkit.parametric.Feature> = [b.boxBetween(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2])];
       for (s in [-1.0, 1.0]) {
-        parts.push(b.cylinderAlong(new Vector(p[0] + s * half * a[0], p[1] + s * half * a[1], p[2] + s * half * a[2]),
+        parts.push(b.cylinderAlong(Vector(p[0] + s * half * a[0], p[1] + s * half * a[1], p[2] + s * half * a[2]),
           dir, radius, from, to));
       }
       b.unionAll(parts);
@@ -77,13 +80,14 @@ class MachinedPackageExport {
   }
 
   static function holeJson(body:Part, hole:RouteHole):Any {
-    final depth = hole.depth,
-      r0 = hole.diameter / 2,
-      k = 1.02,
-      slotExtra = hole.slotLength != null && hole.slotLength > 0 ? 2 * r0 * (hole.slotLength ?? 0.0) : 0.0;
+    final depth = hole.depth;
+    final r0 = hole.diameter / 2;
+    final k = 1.02;
+    final slotExtra = hole.slotLength != null && hole.slotLength > 0 ? 2 * r0 * (hole.slotLength ?? 0.0) : 0.0;
     // Empty bore at 0.98 r; the material in a 1.02 r probe is the wall ring, so its volume gives the length of wall the hole runs
     // through: L = V / (pi r^2 (k^2 - 1)). A hole that is missing gives 25 times that, a wider one gives none.
-    final inner = probe(body, hole, r0 * 0.98, 0.05, depth - 0.05), outer = probe(body, hole, r0 * k, 0, depth);
+    final inner = probe(body, hole, r0 * 0.98, 0.05, depth - 0.05);
+    final outer = probe(body, hole, r0 * k, 0, depth);
     final emptyBore = inner.inside < 0.005 * inner.whole;
     // A slot's ring area is that of the offset stadium: pi r^2 (k^2 - 1) + 2 r L (k - 1).
     final wall = outer.inside / (Math.PI * r0 * r0 * (k * k - 1) + (slotExtra > 0 ? slotExtra * (k - 1) : 0.0));
@@ -143,7 +147,8 @@ class MachinedPackageExport {
     if (route == null) throw 'No manufacturing route on ${component.designation}';
     final authored = component.geometry();
     final box = PosedParts.boxOf(authored);
-    final lo = [box.minX, box.minY, box.minZ], hi = [box.maxX, box.maxY, box.maxZ];
+    final lo = [box.minX, box.minY, box.minZ];
+    final hi = [box.maxX, box.maxY, box.maxZ];
     final dims = [for (i in 0...3) hi[i] - lo[i]];
     // Old axis o0 (longest) becomes X, o1 Y, o2 Z; an odd permutation flips Z so the move stays a rotation.
     final order = [0, 1, 2];
@@ -161,11 +166,12 @@ class MachinedPackageExport {
     function image(p:Array<Float>):Array<Float> return [for (k in 0...3) p[0] * images[0][k] + p[1] * images[1][k]
       + p[2] * images[2][k]];
     final rotated =
-      authored.placed(new Location(new Plane(new Vector(0, 0, 0), new Vector(images[0][0], images[0][1], images[0][2]),
-      new Vector(images[2][0], images[2][1], images[2][2]))));
+      authored.placed(Location(Plane(Vector(0, 0, 0), Vector(images[0][0], images[0][1], images[0][2]),
+      Vector(images[2][0], images[2][1], images[2][2]))));
     authored.close();
-    final rb = PosedParts.boxOf(rotated), shift = [-rb.minX, -rb.minY, -rb.minZ];
-    final part = rotated.translated(new Vector(shift[0], shift[1], shift[2]));
+    final rb = PosedParts.boxOf(rotated);
+    final shift = [-rb.minX, -rb.minY, -rb.minZ];
+    final part = rotated.translated(Vector(shift[0], shift[1], shift[2]));
     rotated.close();
     function local(p:Array<Float>):Array<Float> {
       final q = image(p);
@@ -178,7 +184,8 @@ class MachinedPackageExport {
       position: local(h.position), direction: turn(h.direction), slotLength: h.slotLength,
       slotAxis: h.slotAxis == null ? null : turn(h.slotAxis)
     }];
-    final id = component.designation, volume = part.volume();
+    final id = component.designation;
+    final volume = part.volume();
     final physical = materialkit.MaterialLibrary.require(component.materialId).physical;
     final mass = volume * 1e-9 * physical.density;
     final stepPath = '$dir/$id.step';
@@ -188,10 +195,12 @@ class MachinedPackageExport {
     back.close();
     final holeData = [for (h in moved) holeJson(part, h)];
     final mesh = part.shape.tessellate(0.05, 0.3);
-    final vertexCount = mesh.vertexCount, indexCount = mesh.indexCount;
+    final vertexCount = mesh.vertexCount;
+    final indexCount = mesh.indexCount;
     final vertices = [for (i in 0...vertexCount * 3) r(mesh.vertices.getDouble(i * 8), 3)];
     final triangles = [for (i in 0...indexCount) mesh.indices.getInt32(i * 4)];
-    final flags = MeshFeatureEdges.ofMesh(mesh), edges:Array<Float> = [];
+    final flags = MeshFeatureEdges.ofMesh(mesh);
+    final edges:Array<Float> = [];
     for (i in 0...flags.length) {
       if (flags[i]) {
         for (k in 0...6) {
@@ -235,17 +244,18 @@ class MachinedPackageExport {
     FileAccess.createDirectory(dir + "/step");
     final parts:Array<Any> = [];
     // The parts of the built machine: the holes its bolted joints derive (BOM_PLAN F1) are cut into them.
-    final machine = new FlexsplineHobber();
+    final machine = FlexsplineHobber();
     HobberAssemblyTooling.writeCsv(dir + "/assembly-tooling.csv", machine);
     // The installed assembly is the inventory. A new routed member cannot be
     // forgotten by a second hand-maintained design list. BOM revision checking
     // also prevents two different finished parts sharing one drawing number.
     machine.billOfMaterials();
-    final grouped = new Map<String, {component:MachineComponent, quantity:Int, instance:String}>(),
-      order:Array<String>= [];
+    final grouped = Map<String, {component:MachineComponent, quantity:Int, instance:String}>();
+    final order:Array<String>= [];
     for (entry in machine.components()) {
       if (ManufacturingRoute.of(entry.component) != null) {
-        final key = entry.component.bom.partNumber, existing = grouped.get(key);
+        final key = entry.component.bom.partNumber;
+        final existing = grouped.get(key);
         if (existing == null) {
           grouped.set(key, {component: entry.component, quantity: 1, instance: entry.id});
           order.push(key);
@@ -257,14 +267,16 @@ class MachinedPackageExport {
     for (key in order) {
       final item = grouped.get(key);
       if (item == null) throw "Missing routed part: " + key;
-      var part = item.component, holes = part.derivedRouteHoles();
+      final part = item.component;
+      var holes = part.derivedRouteHoles();
       if (part is HobberMadePart) holes = part.holes();
       else if (part is NutBlock) holes = part.holes();
       else if (part is hobber.HobberChipCover) holes = holes.concat(part.toolHoles());
       else if ((part is machinekit.motion.ScrewLinearModulePart)) {
-        final modulePart = part, s = modulePart.spec;
+        final modulePart = part;
+        final s = modulePart.spec;
         if (modulePart.role == "nutCarrier") {
-          final diameter = new BallNut().screwDiameter + 2 * (machinekit.motion.ScrewLinearModuleSpec.GAP + 0.2);
+          final diameter = BallNut().screwDiameter + 2 * (machinekit.motion.ScrewLinearModuleSpec.GAP + 0.2);
           holes.push({
             id: "screw-clearance",
             kind: "bore",

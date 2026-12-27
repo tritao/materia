@@ -21,14 +21,16 @@ class LatticeConnections {
       final m = entry.member;
       if (m.braceRise == 0) continue;
       final c = m.component;
-      final section = c.section ?? throw new Exception("Missing brace section");
-      final t = section.thickness, f = c.width;
-      final dx = m.braceRun() / m.length, dz = m.braceRise / m.length;
+      final section = c.section ?? throw Exception("Missing brace section");
+      final t = section.thickness;
+      final f = c.width;
+      final dx = m.braceRun() / m.length;
+      final dz = m.braceRise / m.length;
       final y = c.offset - c.depth / 2 + t;
       for (start in [true, false]) {
         final low = start == (dz > 0);
         final chord = chords.get(m.panel + (low ? "/bottom-track" : "/top-track"))
-          ?? throw new Exception("Missing lattice chord");
+          ?? throw Exception("Missing lattice chord");
         final track = chord.member;
         // Search the overlap of the two flat flange faces, clear of the web,
         // lip, 45 degree tip cuts, post dimples and other fasteners.
@@ -39,7 +41,8 @@ class LatticeConnections {
           final s = start ? distance : m.length - distance;
           for (h in [20, 16, 24, 12, 28, 10, 30]) {
             if (distance + Math.min(h, f - h) < f / 3 + 10) continue;
-            final x = c.along + dx * s + dz * h, z = c.base + dz * s - dx * h;
+            final x = c.along + dx * s + dz * h;
+            final z = c.base + dz * s - dx * h;
             final height = z - track.component.base;
             final station = x - track.component.along;
             if (height < 9 || height > f - 9 || station < 9 || station > track.length - 9) continue;
@@ -48,11 +51,11 @@ class LatticeConnections {
               continue;
             }
             final id = host + "/fastener/" + c.id + (start ? "/start" : "/end");
-            pins.push(new Rivet(id, x, y, z, 1, 0, t, t, c.id, track.component.id));
-            entry.operations.push(new MachiningOperation(ConnectionHole, s, diameter: ConnectionPattern.hole,
-              bore: new Bore(id, y - c.offset, h - f / 2, 1, 0)));
-            chord.operations.push(new MachiningOperation(ConnectionHole, station, diameter: ConnectionPattern.hole,
-              bore: new Bore(id, y - track.component.offset, z - track.centerZ(), 1, 0)));
+            pins.push(Rivet(id, x, y, z, 1, 0, t, t, c.id, track.component.id));
+            entry.operations.push(MachiningOperation(ConnectionHole, s, diameter: ConnectionPattern.hole,
+              bore: Bore(id, y - c.offset, h - f / 2, 1, 0)));
+            chord.operations.push(MachiningOperation(ConnectionHole, station, diameter: ConnectionPattern.hole,
+              bore: Bore(id, y - track.component.offset, z - track.centerZ(), 1, 0)));
             found = true;
             break;
           }
@@ -61,7 +64,7 @@ class LatticeConnections {
         // Leave an unresolved end visible to the audit when there is no clear seat.
         if (found) {
           final length = Math.min(65.0, m.length / 2 - 2);
-          entry.operations.push(new MachiningOperation(Swage, start ? 0 : m.length - length,
+          entry.operations.push(MachiningOperation(Swage, start ? 0 : m.length - length,
             length:, step: t, lead: 2, reversed: !start));
         }
       }
@@ -71,16 +74,19 @@ class LatticeConnections {
   public static function straps(unit:RoofCassette):Void {
     final chords = unit.schedule.filter(e -> e.member.role == "bottom-track");
     chords.sort((a, b) -> std.Comparison.compare(a.member.component.offset, b.member.component.offset));
-    final first = chords[0].member.component, last = chords[chords.length - 1].member.component;
-    final lo = first.offset - first.depth / 2, hi = last.offset + last.depth / 2;
-    final t = unit.joint.gauge, width = 30.0;
+    final first = chords[0].member.component;
+    final last = chords[chords.length - 1].member.component;
+    final lo = first.offset - first.depth / 2;
+    final hi = last.offset + last.depth / 2;
+    final t = unit.joint.gauge;
+    final width = 30.0;
     final tips = lowerTips(unit.schedule, t);
     // Each strap runs on one side of every opening and only drills the segments it meets.
-    final piece = new SheetPiece([
-      new SectionPoint(lo, -t),
-      new SectionPoint(hi, -t),
-      new SectionPoint(hi, 0.0),
-      new SectionPoint(lo, 0.0)
+    final piece = SheetPiece([
+      SectionPoint(lo, -t),
+      SectionPoint(hi, -t),
+      SectionPoint(hi, 0.0),
+      SectionPoint(lo, 0.0)
     ], 0, hi - lo);
     for (side in ["start", "end"]) {
       for (i in 0...Math.floor(unit.length / 10)) {
@@ -101,20 +107,21 @@ class LatticeConnections {
           continue;
         }
         final name = "transverse-strap/" + side;
-        final item = new WallComponent(name, "Transverse strap", x - width / 2, -t, width, t, hi - lo,
-          new WallSection(t, 0, true, false), piece.centerY);
-        final strap = new MemberSchedule(new CutMember(item, "Flat strap", width,
+        final item = WallComponent(name, "Transverse strap", x - width / 2, -t, width, t, hi - lo,
+          WallSection(t, 0, true, false), piece.centerY);
+        final strap = MemberSchedule(CutMember(item, "Flat strap", width,
           "transverse-strap", -t, false, "transverse", lattice: true, sheetPiece: piece), []);
         unit.schedule.push(strap);
         for (e in covered) {
-          final m = e.member, y = m.component.offset;
+          final m = e.member;
+          final y = m.component.offset;
           final id = unit.id + "/fastener/" + name + "/" + m.panel;
-          unit.rivets.push(new Rivet(id, x, y, 0, 0, -1, t, t, name, m.component.id));
-          strap.operations.push(new MachiningOperation(ConnectionHole, width / 2, diameter: ConnectionPattern.hole,
-            bore: new Bore(id, y - piece.centerY, t / 2, 0, -1)));
-          e.operations.push(new MachiningOperation(ConnectionHole, x - m.component.along,
+          unit.rivets.push(Rivet(id, x, y, 0, 0, -1, t, t, name, m.component.id));
+          strap.operations.push(MachiningOperation(ConnectionHole, width / 2, diameter: ConnectionPattern.hole,
+            bore: Bore(id, y - piece.centerY, t / 2, 0, -1)));
+          e.operations.push(MachiningOperation(ConnectionHole, x - m.component.along,
             diameter: ConnectionPattern.hole,
-            bore: new Bore(id, 0, -m.centerZ(), 0, -1)));
+            bore: Bore(id, 0, -m.centerZ(), 0, -1)));
         }
         break;
       }

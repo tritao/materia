@@ -4,23 +4,23 @@ import materia.tooling.casting.CastingMoldPlanner;
 /** Phase 4 acceptance is a test suite, independent of full artifact export. */
 class MillMoldSuite {
   public static function main():Void {
-    var small = std.process.Environment.arguments().contains("--small");
-    var frame = MillProject.smallFrame();
+    final small = std.process.Environment.arguments().contains("--small");
+    final frame = MillProject.smallFrame();
     if (std.process.Environment.arguments().contains("--column-plan")) {
       MillMoldChecks.columnPlan(frame);
       return;
     }
-    var p = small ? CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document())
+    final p = small ? CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document())
       : CastingMoldCad.plan(MillMoldSetup.document(frame),
       MillMoldSetup.options(frame));
-    var review = CastingMoldCad.review(p);
+    final review = CastingMoldCad.review(p);
     if (!small && !std.process.Environment.arguments().contains("--assembly-only")) {
       MillMoldChecks.run(frame, p,
         review);
     }
-    var baseScene = machinekit.assembly.AssemblyPreview.scene(CastingMoldCad.assembly(p), "casting-presentation");
-    var presentation = machinekit.tooling.ToolingPresentation.casting(p, baseScene, review);
-    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+    final baseScene = machinekit.assembly.AssemblyPreview.scene(CastingMoldCad.assembly(p), "casting-presentation");
+    final presentation = machinekit.tooling.ToolingPresentation.casting(p, baseScene, review);
+    final scene:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: baseScene.sheets,
       lengthUnit: baseScene.lengthUnit,
       metresPerUnit: baseScene.metresPerUnit,
@@ -42,7 +42,7 @@ class MillMoldSuite {
       printing: baseScene.printing,
       wireCutting: baseScene.wireCutting
     };
-    var steps = presentation.procedures[0].steps;
+    final steps = presentation.procedures[0].steps;
     if (steps.length != review.demoldingSteps.length) throw "Casting presentation omitted planned steps";
     for (index in 0...steps.length) {
       if (steps[index].id
@@ -50,11 +50,12 @@ class MillMoldSuite {
         throw "Casting presentation reordered planned steps";
       }
     }
-    var assembly = presentation.procedures[1];
-    var planned = review.assemblyPlan.steps, byStep = new Map<String, Int>();
+    final assembly = presentation.procedures[1];
+    final planned = review.assemblyPlan.steps;
+    final byStep = Map<String, Int>();
     if (assembly.steps.length != planned.length) throw "Presentation changed the assembly operation count";
     for (index in 0...planned.length) {
-      var step = planned[index];
+      final step = planned[index];
       if (assembly.steps[index].id != step.id) throw "Presentation reordered the manufacturing plan";
       for (dependency in step.dependsOn) {
         if (!byStep.exists(dependency)) throw "Unmet planned assembly dependency";
@@ -82,7 +83,7 @@ class MillMoldSuite {
       case SharedBridges:
         materia.tooling.ToolingIds.derive("insert-", id);
     };
-    var installed = new Map<String, Int>();
+    final installed = Map<String, Int>();
     for (index in 0
       ...assembly.steps.length) {
       for (member in materia.presentation.StepMotions.members(assembly.steps[index].action)) {
@@ -91,15 +92,15 @@ class MillMoldSuite {
       }
     }
     function indexOf(id:String):Int {
-      var index = installed.get(id);
+      final index = installed.get(id);
       if (index == null) throw "Missing installation: " + id;
       return index;
     }
-    var base = p.panels.members[0].panel.id;
+    final base = p.panels.members[0].panel.id;
     if (indexOf(base) != 0) throw "Assembly must begin with the base";
     for (fixture in p.fixtures) {
-      var insert = steelId(fixture.insertId);
-      var support = switch fixture.support {
+      final insert = steelId(fixture.insertId);
+      final support = switch fixture.support {
         case OnPanel(id):
           id;
         case OnDatum(volume, _, _):
@@ -116,21 +117,21 @@ class MillMoldSuite {
         }
       }
     }
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing mold assembly definition";
-    var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
-    var poses = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
+    final flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
+    final poses = Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
     for (part in flat.occurrences) {
       if (!installed.exists(part.id)) throw "Assembly omitted occurrence: " + part.id;
       poses.set(part.id, part.initialPose);
     }
-    var scenePresentation = scene.presentation;
+    final scenePresentation = scene.presentation;
     if (scenePresentation == null) throw "Missing mold presentation";
     var cursor = projectkit.presentation.PresentationEvaluator.reset(scenePresentation);
-    cursor = new projectkit.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode,
+    cursor = projectkit.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode,
       assembly.id,
       cursor.step, cursor.progress);
-    var initial = projectkit.presentation.PresentationEvaluator.evaluate(definition,
+    final initial = projectkit.presentation.PresentationEvaluator.evaluate(definition,
       poses,
       scenePresentation,
       cursor,
@@ -141,9 +142,9 @@ class MillMoldSuite {
         throw "Unplaced steel must be hidden";
       }
     }
-    cursor = new projectkit.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode,
+    cursor = projectkit.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode,
       cursor.procedure, assembly.steps.length, cursor.progress);
-    var complete = projectkit.presentation.PresentationEvaluator.evaluate(definition,
+    final complete = projectkit.presentation.PresentationEvaluator.evaluate(definition,
       poses,
       scenePresentation,
       cursor,
@@ -154,8 +155,8 @@ class MillMoldSuite {
       }
     }
     materia.project.SceneArtifact.encode(scene);
-    var playback = machinekit.tooling.MoldPlayback.frames(p, review, [for (part in flat.occurrences) part.id]);
-    var assemblyFrames = playback.filter(entry -> entry.phase
+    final playback = machinekit.tooling.MoldPlayback.frames(p, review, [for (part in flat.occurrences) part.id]);
+    final assemblyFrames = playback.filter(entry -> entry.phase
       == machinekit.tooling.MoldPlayback.MoldPlaybackPhase.Assembly);
     if (assemblyFrames.length != planned.length) throw "Playback changed the manufacturing operation count";
     for (index in 0...planned.length) {
@@ -164,7 +165,7 @@ class MillMoldSuite {
         throw "Playback reordered the manufacturing assembly plan";
       }
     }
-    var orphan:materia.tooling.casting.CoreSupport.SupportHardware = {
+    final orphan:materia.tooling.casting.CoreSupport.SupportHardware = {
       id: "orphan-fastener",
       kind: LocatingPin,
       pose: materia.assembly.AssemblyFrames.identity(),

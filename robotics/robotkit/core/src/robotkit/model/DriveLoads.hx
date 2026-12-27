@@ -4,7 +4,6 @@ import robotkit.model.EngineeringAssumptions.QuantityAssumption;
 
 /** One motor's place in the drive of an axis: how the axis's motion and force reach its rotor. */
 class MotorLoad {
-  public final actuator:Actuator;
   /** The joint the motor's transmission drives. */
   public final joint:JointId;
   /** Motor coordinate (rotor radians for a stepper or servo) per unit of the axis, signed. */
@@ -23,8 +22,8 @@ class MotorLoad {
   public var assumed:Array<String> = [];
   public var assumptions:Array<QuantityAssumption> = [];
 
-  public function new(actuator:Actuator, joint:JointId, ratio:Float, efficiency:Float, rotorInertia:Float, drag:Float) {
-    this.actuator = actuator;
+  public function new(public final actuator:Actuator, joint:JointId, ratio:Float, efficiency:Float, rotorInertia:Float,
+      drag:Float) {
     this.joint = joint;
     this.ratio = ratio;
     this.efficiency = efficiency;
@@ -39,7 +38,6 @@ class MotorLoad {
  * `DriveLoads.of`; the plan check turns it into torque along a plan.
  */
 class AxisLoad {
-  public final axis:JointId;
   /** True for a sliding axis, whose force is in N and acceleration in m/s². */
   public final sliding:Bool;
   /**
@@ -69,9 +67,8 @@ class AxisLoad {
   /** Running friction of the axis, in N: the joint's own dry friction, or the assumed rail drag of a sliding axis. */
   public final friction:Float;
 
-  public function new(axis:JointId,
+  public function new(public final axis:JointId,
       sliding:Bool, mass:Float, gravityForce:Float, gravityWorstCase:Bool, friction:Float) {
-    this.axis = axis;
     this.sliding = sliding;
     this.mass = mass;
     this.gravityForce = gravityForce;
@@ -90,7 +87,7 @@ class AxisLoad {
   public function stepResolution():Float {
     var resolution = 0.0;
     for (motor in motors) {
-      var actuator = motor.actuator;
+      final actuator = motor.actuator;
       final microsteps = actuator.microsteps;
       if (actuator.fullStepsPerRevolution > 0.0
         && microsteps != null && microsteps > 0) {
@@ -107,7 +104,7 @@ class AxisLoad {
    * Values beyond the cell are returned unchanged so normal travel checks reject
    * them. An axis without declared steps has no admission cell. */
   public function planningStartAtStop(value:Float, lower:Float, upper:Float):Float {
-    var halfStep = 0.5 * stepResolution();
+    final halfStep = 0.5 * stepResolution();
     if (value < lower && lower - value <= halfStep) return lower;
     if (value > upper && value - upper <= halfStep) return upper;
     return value;
@@ -118,9 +115,9 @@ class AxisLoad {
    * `resisting` (friction, cutting), which oppose `velocity`.
    */
   public function force(velocity:Float, acceleration:Float, resisting:Float):Float {
-    var held = gravityForce;
+    final held = gravityForce;
     var push = mass * acceleration + held - biasForce;
-    var direction = velocity > 1e-12 ? 1.0 : velocity < -1e-12 ? -1.0 : (acceleration >= 0.0 ? 1.0 : -1.0);
+    final direction = velocity > 1e-12 ? 1.0 : velocity < -1e-12 ? -1.0 : (acceleration >= 0.0 ? 1.0 : -1.0);
     // With no known direction for gravity, take it in the sense that asks most of the drive.
     if (gravityWorstCase) push = mass * acceleration - biasForce + (push >= 0.0 ? Math.abs(held) : -Math.abs(held));
     return push + direction * resisting;
@@ -133,8 +130,8 @@ class AxisLoad {
    * efficiency the other way.
    */
   public function motorTorque(motor:MotorLoad, velocity:Float, acceleration:Float, resisting:Float):Float {
-    var speed = motor.ratio * velocity;
-    var drag = speed > 1e-12 ? motor.drag : speed < -1e-12 ? -motor.drag : 0.0;
+    final speed = motor.ratio * velocity;
+    final drag = speed > 1e-12 ? motor.drag : speed < -1e-12 ? -motor.drag : 0.0;
     return motorTorqueWithoutDrag(motor, velocity, acceleration, resisting) + drag;
   }
 
@@ -143,10 +140,10 @@ class AxisLoad {
    * over its axes, and one drag in the direction of its total motion.
    */
   public function motorTorqueWithoutDrag(motor:MotorLoad, velocity:Float, acceleration:Float, resisting:Float):Float {
-    var load = force(velocity, acceleration, resisting);
-    var perUnit = motor.share * load / motor.ratio;
-    var motoring = load * velocity >= 0.0;
-    var transmitted = motoring ? perUnit / motor.efficiency : perUnit * motor.efficiency;
+    final load = force(velocity, acceleration, resisting);
+    final perUnit = motor.share * load / motor.ratio;
+    final motoring = load * velocity >= 0.0;
+    final transmitted = motoring ? perUnit / motor.efficiency : perUnit * motor.efficiency;
     return motor.rotorInertia * motor.ratio * acceleration + transmitted;
   }
 }
@@ -174,8 +171,8 @@ class DriveLoads {
    * repeated bounded acceleration reversals. Motor holds add their series displacement; a pulse adds its resolution.
    */
   public static function rapidDisplacement(model:RobotModel, axes:Array<String>, ?steady:SteadyLoads):Array<Float> {
-    var loads = of(model, steady, axes);
-    var connected = new Map<String, Bool>();
+    final loads = of(model, steady, axes);
+    final connected = Map<String, Bool>();
     for (axis in axes) connected.set(axis, true);
     var changed = true;
     while (changed) {
@@ -197,11 +194,11 @@ class DriveLoads {
       }
     }
     if (!(damping > 0.0)) throw "An undamped compliant drive has no finite rapid displacement bound";
-    var decay = damping < 1.0 ? Math.exp(-Math.PI * damping / Math.sqrt(1.0 - damping * damping)) : 0.0;
-    var gain = (1.0 + decay) / (1.0 - decay);
-    var forces = [for (load in loads) load.mass * model.coupledLimits(load.axis,
+    final decay = damping < 1.0 ? Math.exp(-Math.PI * damping / Math.sqrt(1.0 - damping * damping)) : 0.0;
+    final gain = (1.0 + decay) / (1.0 - decay);
+    final forces = [for (load in loads) load.mass * model.coupledLimits(load.axis,
       steady).requireAcceleration() + load.holdingForce() + load.friction];
-    var holds = new Map<String, Null<MotorHold>>();
+    final holds = Map<String, Null<MotorHold>>();
     for (load in loads) {
       for (motor in load.motors) {
         if (!holds.exists(motor.actuator.id))
@@ -214,9 +211,12 @@ class DriveLoads {
         if (loads[i].axis == id) index = i;
       }
       if (index < 0) throw 'Rapid axis "$id" has no motor load';
-      var load = loads[index], displacement = load.backlash + load.stepResolution(), hold = 0.0;
-      var holdForce = forces[index], acceleration = model.coupledLimits(load.axis, steady).requireAcceleration();
-      var elastic = load.elastic;
+      final load = loads[index];
+      var displacement = load.backlash + load.stepResolution();
+      var hold = 0.0;
+      var holdForce = forces[index];
+      final acceleration = model.coupledLimits(load.axis, steady).requireAcceleration();
+      final elastic = load.elastic;
       if (elastic != null) {
         for (column in 0...loads.length) {
           displacement += gain
@@ -224,14 +224,14 @@ class DriveLoads {
         }
       }
       for (motor in load.motors) {
-        var spring = holds.get(motor.actuator.id);
+        final spring = holds.get(motor.actuator.id);
         if (spring == null) continue;
         // MotorHold is already in shaft-joint coordinates, including the actuator
         // gearbox and its declared series spring. Reflect only the remaining path.
-        var transmissionRatio = switch motor.actuator.transmission {
+        final transmissionRatio = switch motor.actuator.transmission {
           case SimpleTransmission(_, ratio, _): ratio;
         };
-        var ratio = motor.ratio / transmissionRatio;
+        final ratio = motor.ratio / transmissionRatio;
         hold += spring.stiffness * ratio * ratio;
         // A directly actuated axis already includes its rotor in load.mass.
         if (motor.joint != load.axis)
@@ -249,7 +249,7 @@ class DriveLoads {
       if (joint.id == id) {
         return axisLoad(model,
           joint,
-          steady ?? new SteadyLoads());
+          steady ?? SteadyLoads());
       }
     }
     return null;
@@ -259,11 +259,11 @@ class DriveLoads {
       ?steady:SteadyLoads,
       ?axisIds:Array<String>,
       ?stiffness:(JointCoupling) -> Float):Array<AxisLoad> {
-    var result = basic(model, steady, stiffness);
+    final result = basic(model, steady, stiffness);
     if (result.length > 0) {
-      var elastic = new DriveCompliance(result, model, null, stiffness);
+      final elastic = DriveCompliance(result, model, null, stiffness);
       if (axisIds != null) {
-        var selected = [for (load in result) if (axisIds.contains(load.axis)) load];
+        final selected = [for (load in result) if (axisIds.contains(load.axis)) load];
         DriveCompliance.project(elastic, result, selected);
         return selected;
       }
@@ -282,10 +282,10 @@ class DriveLoads {
 
   /** Stiffest envelope, paired with of()'s softest envelope when validating a fixed shaper over travel. */
   public static function stiffest(model:RobotModel, ?steady:SteadyLoads, ?axes:Array<String>):Array<AxisLoad> {
-    var maxima = new Map<String, Float>();
+    final maxima = Map<String, Float>();
     for (coupling in model.couplings) {
       if (coupling.stiffnessLaw != null) {
-        var range = coupling.stiffnessLaw.range(id -> {
+        final range = coupling.stiffnessLaw.range(id -> {
           for (joint in model.joints) {
             if (joint.id == id) {
               return {
@@ -308,13 +308,13 @@ class DriveLoads {
   /** Build force loads and their motor Jacobian without solving elasticity. */
   public static function basic(model:RobotModel,
       ?steady:SteadyLoads, ?stiffness:(JointCoupling) -> Float):Array<AxisLoad> {
-    var loads = steady ?? new SteadyLoads();
-    var followers = new Map<String, Bool>();
+    final loads = steady ?? SteadyLoads();
+    final followers = Map<String, Bool>();
     for (coupling in model.couplings) followers.set(coupling.follower, true);
-    var result:Array<AxisLoad> = [];
+    final result:Array<AxisLoad> = [];
     for (joint in model.joints) {
       if (followers.exists(joint.id)) continue;
-      var load = axisLoad(model, joint, loads, stiffness);
+      final load = axisLoad(model, joint, loads, stiffness);
       if (load != null) result.push(load);
     }
     return result;
@@ -322,17 +322,17 @@ class DriveLoads {
 
   /** Structural controllability needs ratios alone, never force ratings or an elastic inversion. */
   public static function uncontrolledModelAxes(model:RobotModel):Array<String> {
-    var followers = new Map<String, Bool>();
+    final followers = Map<String, Bool>();
     for (coupling in model.couplings) followers.set(coupling.follower, true);
-    var axes:Array<AxisLoad> = [];
+    final axes:Array<AxisLoad> = [];
     for (joint in model.joints) {
       if (!followers.exists(joint.id)) {
-        var load = new AxisLoad(joint.id, joint.type == JointType.Prismatic, 0, 0, false, 0);
+        final load = AxisLoad(joint.id, joint.type == JointType.Prismatic, 0, 0, false, 0);
         for (actuator in model.actuators) {
           switch actuator.transmission {
             case SimpleTransmission(target, transmissionRatio, _):
-              var ratio = transmissionRatio * derivative(model, target, joint.id);
-              if (ratio != 0.0) load.motors.push(new MotorLoad(actuator, target, ratio, 1, 0, 0));
+              final ratio = transmissionRatio * derivative(model, target, joint.id);
+              if (ratio != 0.0) load.motors.push(MotorLoad(actuator, target, ratio, 1, 0, 0));
           }
         }
         if (load.motors.length > 0) axes.push(load);
@@ -343,7 +343,8 @@ class DriveLoads {
 
   /** Axes whose motor-coordinate Jacobian has insufficient independent rows. */
   public static function uncontrolledAxes(loads:Array<AxisLoad>):Array<String> {
-    var rows:Array<Array<Float>> = [], motors:Array<String> = [];
+    final rows:Array<Array<Float>> = [];
+    final motors:Array<String> = [];
     for (load in loads) {
       for (motor in load.motors) {
         if (!motors.contains(motor.actuator.id)) {
@@ -352,7 +353,7 @@ class DriveLoads {
       }
     }
     for (id in motors) {
-      var row = [for (_ in loads) 0.0];
+      final row = [for (_ in loads) 0.0];
       for (axis in 0...loads.length) {
         for (motor in loads[axis].motors) {
           if (motor.actuator.id
@@ -363,7 +364,8 @@ class DriveLoads {
       }
       rows.push(row);
     }
-    var pivoted:Array<Bool> = [for (_ in loads) false], rank = 0;
+    final pivoted:Array<Bool> = [for (_ in loads) false];
+    var rank = 0;
     for (column in 0...loads.length) {
       var pivot = -1;
       for (row in rank...rows.length) {
@@ -373,13 +375,13 @@ class DriveLoads {
         }
       }
       if (pivot < 0) continue;
-      var swap = rows[rank];
+      final swap = rows[rank];
       rows[rank] = rows[pivot];
       rows[pivot] = swap;
-      var scale = rows[rank][column];
+      final scale = rows[rank][column];
       for (at in column...loads.length) rows[rank][at] /= scale;
       for (row in rank + 1...rows.length) {
-        var factor = rows[row][column];
+        final factor = rows[row][column];
         for (at in column...loads.length) rows[row][at] -= factor * rows[rank][at];
       }
       pivoted[column] = true;
@@ -405,19 +407,20 @@ class DriveLoads {
 
   static function axisLoad(model:RobotModel,
       axis:Joint, steady:SteadyLoads, ?stiffness:(JointCoupling) -> Float):Null<AxisLoad> {
-    var reached:Array<Joint> = [axis];
-    var ratios:Array<Float> = [1.0];
-    var efficiencies:Array<Float> = [1.0];
+    final reached:Array<Joint> = [axis];
+    final ratios:Array<Float> = [1.0];
+    final efficiencies:Array<Float> = [1.0];
     // Compliance at the axis, axis units per N, and backlash in axis units, accumulated along the path.
-    var compliance:Array<Float> = [0.0];
-    var backlash:Array<Float> = [0.0];
-    var drag:Array<Float> = [0.0];
-    var assumed:Array<Array<String>> = [[]];
-    var quantities:Array<Array<QuantityAssumption>> = [[]];
+    final compliance:Array<Float> = [0.0];
+    final backlash:Array<Float> = [0.0];
+    final drag:Array<Float> = [0.0];
+    final assumed:Array<Array<String>> = [[]];
+    final quantities:Array<Array<QuantityAssumption>> = [[]];
     var next = 0;
     while (next < reached.length) {
-      var leader = reached[next], leaderRatio = ratios[next];
-      var at = next++;
+      final leader = reached[next];
+      final leaderRatio = ratios[next];
+      final at = next++;
       for (coupling in model.couplings) {
         if (coupling.leader == leader.id) {
           var follower:Null<Joint> = null;
@@ -425,23 +428,23 @@ class DriveLoads {
             if (candidate.id == coupling.follower) follower = candidate;
           }
           if (follower == null || reached.contains(follower)) continue;
-          var ratio = derivative(model, follower.id, axis.id);
+          final ratio = derivative(model, follower.id, axis.id);
           if (ratio == 0.0) continue;
           reached.push(follower);
-          var labels = assumed[at].copy();
+          final labels = assumed[at].copy();
           for (label in coupling.assumed) {
             if (!labels.contains(label)) labels.push(label);
           }
           assumed.push(labels);
-          var fields = quantities[at].copy();
+          final fields = quantities[at].copy();
           EngineeringAssumptions.merge(fields, coupling.assumptions);
           quantities.push(fields);
           ratios.push(ratio);
           efficiencies.push(efficiencies[at] * coupling.efficiency);
           // Stiffness is at the coupling's leader, which moves |leaderRatio| per unit of the axis.
-          var leaderScale = Math.abs(leaderRatio);
-          var value = stiffness == null ? coupling.stiffness : stiffness(coupling);
-          var soft = value > 0.0;
+          final leaderScale = Math.abs(leaderRatio);
+          final value = stiffness == null ? coupling.stiffness : stiffness(coupling);
+          final soft = value > 0.0;
           compliance.push(compliance[at] + (soft ? 1.0 / (value * leaderScale * leaderScale) : 0.0));
           backlash.push(backlash[at] + coupling.backlash / leaderScale);
           // Drag is in the follower's units; further down the chain it reaches the motor through the ratios.
@@ -449,8 +452,8 @@ class DriveLoads {
         }
       }
     }
-    var motors:Array<MotorLoad> = [];
-    var motorJoints:Array<Joint> = [];
+    final motors:Array<MotorLoad> = [];
+    final motorJoints:Array<Joint> = [];
     var total = 0.0;
     for (actuator in model.actuators) {
       // Process-owned axes receive effort from a valve or spindle channel, not
@@ -463,14 +466,14 @@ class DriveLoads {
             if (reached[candidate].id == target) index = candidate;
           }
           if (index < 0) continue;
-          var motorRatio = transmissionRatio * ratios[index];
+          final motorRatio = transmissionRatio * ratios[index];
           if (motorRatio == 0.0) continue;
           // The axis already carries its output link and reflected armature.
           // Only a separately coupled shaft contributes additional inertia here,
           // converted from shaft coordinates to the actuator's coordinates.
-          var rotorInertia = index == 0
+          final rotorInertia = index == 0
             ? 0.0 : model.turningInertia(reached[index]) / (transmissionRatio * transmissionRatio);
-          var motor = new MotorLoad(actuator,
+          final motor = MotorLoad(actuator,
             target,
             motorRatio,
             efficiencies[index] * actuator.efficiency,
@@ -495,7 +498,7 @@ class DriveLoads {
       motor.share = total
         > 0.0 ? motor.efficiency * motor.actuator.requireEffort() * Math.abs(motor.ratio) / total : 1.0 / motors.length;
     }
-    var sliding = axis.type == JointType.Prismatic;
+    final sliding = axis.type == JointType.Prismatic;
     var mass = sliding ? model.carriedMass(axis) + axis.armature : model.turningInertia(axis);
     // Coupled joints that no motor turns are inertia on the axis, through their own couplings.
     for (index in 1...reached.length) {
@@ -503,10 +506,11 @@ class DriveLoads {
         mass += efficiencies[index] * model.turningInertia(reached[index]) * ratios[index] * ratios[index];
       }
     }
-    var gravityForce = 0.0, worst = false;
+    var gravityForce = 0.0;
+    var worst = false;
     if (sliding) {
-      var along = gravityAlong(model, axis);
-      var carried = model.carriedMass(axis);
+      final along = gravityAlong(model, axis);
+      final carried = model.carriedMass(axis);
       if (along == null) {
         worst = true;
         gravityForce = carried * steady.gravity;
@@ -527,7 +531,7 @@ class DriveLoads {
         passiveDrag += jointDrag * Math.abs(ratios[index]);
       }
     }
-    var load = new AxisLoad(axis.id, sliding, mass, gravityForce, worst, steady.friction(axis) + passiveDrag);
+    final load = AxisLoad(axis.id, sliding, mass, gravityForce, worst, steady.friction(axis) + passiveDrag);
     // A bias force on a coupled joint reaches the axis through its ratio (virtual work: F = sum f_j dq_j/dq).
     for (index in 0...reached.length) load.biasForce += reached[index].biasForce * ratios[index];
     for (index in 1...reached.length) {
@@ -564,7 +568,7 @@ class DriveLoads {
    * orientation (fixed or sliding); null when a turning joint makes it unknown.
    */
   static function gravityAlong(model:RobotModel, axis:Joint):Null<Float> {
-    var path:Array<Joint> = [];
+    final path:Array<Joint> = [];
     var link = axis.parent;
     var guard = 0;
     while (guard++ < 4096) {
@@ -581,12 +585,12 @@ class DriveLoads {
     var rotation = [0.0, 0.0, 0.0, 1.0];
     var index = path.length - 1;
     while (index >= 0) {
-      var joint = path[index--];
+      final joint = path[index--];
       if (joint.type != JointType.Prismatic && joint.type != JointType.Fixed) return null;
       rotation = multiply(multiply(rotation, joint.parentFrameRotation), conjugate(joint.childFrameRotation));
     }
-    var direction = rotate(multiply(rotation, axis.parentFrameRotation), axis.axis);
-    var length = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
+    final direction = rotate(multiply(rotation, axis.parentFrameRotation), axis.axis);
+    final length = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
     return length > 0.0 ? direction[2] / length : null;
   }
 
@@ -600,8 +604,13 @@ class DriveLoads {
   static function conjugate(q:Array<Float>):Array<Float> return [-q[0], -q[1], -q[2], q[3]];
 
   static function rotate(q:Array<Float>, v:Array<Float>):Array<Float> {
-    var x = q[0], y = q[1], z = q[2], w = q[3];
-    var tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+    final x = q[0];
+    final y = q[1];
+    final z = q[2];
+    final w = q[3];
+    final tx = 2 * (y * v[2] - z * v[1]);
+    final ty = 2 * (z * v[0] - x * v[2]);
+    final tz = 2 * (x * v[1] - y * v[0]);
     return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
   }
 }

@@ -61,20 +61,10 @@ class MissionWelding {
   final makeTracked:(SceneArtifactWeld) -> TrackedWeldingRunner;
   final makeRegistration:(SceneContactWork) -> ContactRegistrationRunner;
   final sensor:String;
-  final mission:SceneArtifactMission;
-  final robot:AssemblyRobot;
-  final arm:Manipulator;
   final torch:String;
   final metal:Array<String>;
-  final acceleration:Float;
-  final localization:Localization;
-  final wheels:Null<WheelOdometryLocalization>;
-  final assemblyParts:SimulationAssemblyParts;
-  final project:SessionBuildContext;
-  final rootEstimate:(RobotSnapshot) -> Null<Transform3>;
-  final scene:(Manipulator, Array<String>) -> CollisionSceneBuilder;
   /** Contact-registered work frames in the map frame, retained across dock excursions. */
-  final registered = new Map<String, Transform3>();
+  final registered = Map<String, Transform3>();
   /** What welds are planned clear of, and where the arm's joints are among the robot's. */
   var clearance:Null<CollisionClearance> = null;
 
@@ -83,54 +73,44 @@ class MissionWelding {
    * bodies for an arm, without the occurrences it is given.
    */
   public function new(tool:SceneArtifactRobotTool,
-      mission:SceneArtifactMission,
-      robot:AssemblyRobot,
-      arm:Manipulator,
+      final mission:SceneArtifactMission,
+      final robot:AssemblyRobot,
+      final arm:Manipulator,
       kinematics:HandlingToolKinematics,
-      acceleration:Float,
-      localization:Localization,
-      wheels:Null<WheelOdometryLocalization>,
-      assemblyParts:SimulationAssemblyParts,
-      project:SessionBuildContext,
-      rootEstimate:(RobotSnapshot) -> Null<Transform3>,
+      final acceleration:Float,
+      final localization:Localization,
+      final wheels:Null<WheelOdometryLocalization>,
+      final assemblyParts:SimulationAssemblyParts,
+      final project:SessionBuildContext,
+      final rootEstimate:(RobotSnapshot) -> Null<Transform3>,
       services:MissionCellServices,
-      scene:(Manipulator, Array<String>) -> CollisionSceneBuilder) {
-    var torchProcess = tool.torch;
-    var sensorId = tool.sensor;
+      final scene:(Manipulator, Array<String>) -> CollisionSceneBuilder) {
+    final torchProcess = tool.torch;
+    final sensorId = tool.sensor;
     if (torchProcess == null || sensorId == null) throw "The robot's torch needs its welder and weld sensor";
     this.sensor = sensorId;
-    this.mission = mission;
-    this.robot = robot;
-    this.arm = arm;
     this.torch = tool.contact.occurrence;
-    this.acceleration = acceleration;
-    this.localization = localization;
-    this.wheels = wheels;
-    this.assemblyParts = assemblyParts;
-    this.project = project;
-    this.rootEstimate = rootEstimate;
-    this.scene = scene;
     metal = [for (step in mission.steps) if (step.kind == "weld") {
-      var weld = step.weld;
+      final weld = step.weld;
       if (weld == null) throw "Weld mission step has no weld definition";
       weld.metal;
     }];
     final activeTorchProcess = torchProcess;
     final activeSensorId = sensorId;
-    var channels = {
+    final channels = {
       arc: tool.channel,
       wireSpeed: activeTorchProcess.wireSpeedChannel,
       voltage: activeTorchProcess.voltageChannel
     };
     makeRunner = () -> {
-      var state = robot.runtime.snapshot();
-      var planned = plannedClearance();
+      final state = robot.runtime.snapshot();
+      final planned = plannedClearance();
       return WeldingPlanRunner.create(robot.robot,
         arm,
         () -> robot.runtime.pollEvents(),
         channels,
         PlanningLimits.ofGroup(arm,
-        new SteadyLoads(),
+        SteadyLoads(),
         acceleration,
         null,
         state.modelRevision,
@@ -140,51 +120,51 @@ class MissionWelding {
     };
     runner = makeRunner();
     makeTracked = (weld) -> {
-      var trackingSensor = weld.trackingSensor;
+      final trackingSensor = weld.trackingSensor;
       if (trackingSensor == null) throw "Tracked welding requires a tracking sensor";
       final activeTrackingSensor = trackingSensor;
       if (wheels == null) throw "Tracked welding requires wheel localization";
       if (robot.sensorFrames.get(trackingSensor) == null) throw 'The robot has no tracking sensor "$trackingSensor"';
-      var sensors = [
+      final sensors = [
         for (candidate in project.robotSensors()) if (candidate.id == trackingSensor && candidate.kind == "laser")
           candidate
       ];
-      var assembly = project.assemblyDefinition();
-      var placed = project.placement();
+      final assembly = project.assemblyDefinition();
+      final placed = project.placement();
       if (sensors.length != 1 || assembly == null || placed == null)
         throw "Tracked welding requires its CAD optical mount";
-      var configured = sensors[0];
-      var calibration = configured.laser;
+      final configured = sensors[0];
+      final calibration = configured.laser;
       if (calibration == null) throw "Tracked welding requires laser calibration";
-      var metres = project.assemblyUnitMetres();
-      var torchWorld = AssemblyFrames.compose(placed.worldPose(tool.contact.occurrence),
+      final metres = project.assemblyUnitMetres();
+      final torchWorld = AssemblyFrames.compose(placed.worldPose(tool.contact.occurrence),
         AssemblyRobot.connectorFrame(assembly, tool.contact));
-      var sensorWorld = AssemblyFrames.compose(placed.worldPose(configured.mount.occurrence),
+      final sensorWorld = AssemblyFrames.compose(placed.worldPose(configured.mount.occurrence),
         AssemblyRobot.connectorFrame(assembly, configured.mount));
-      var camera = AssemblyFrames.compose(AssemblyFrames.inverse(torchWorld), sensorWorld);
-      var tcpCamera = Transform3.from(new Vec3(camera.x * metres, camera.y * metres, camera.z * metres),
-        new Quat(camera.qx, camera.qy, camera.qz, camera.qw));
-      var viewRolls = WeldLaserView.rolls(tcpCamera,
+      final camera = AssemblyFrames.compose(AssemblyFrames.inverse(torchWorld), sensorWorld);
+      final tcpCamera = Transform3.from(Vec3(camera.x * metres, camera.y * metres, camera.z * metres),
+        Quat(camera.qx, camera.qy, camera.qz, camera.qw));
+      final viewRolls = WeldLaserView.rolls(tcpCamera,
         Vec3.fromArray(calibration.sheetNormal),
         calibration.sheetOffsetMeters);
-      var state = robot.runtime.snapshot();
-      var planned = plannedClearance();
-      var source = laserHost;
+      final state = robot.runtime.snapshot();
+      final planned = plannedClearance();
+      final source = laserHost;
       if (source == null) throw "Tracked welding has no laser source";
-      var activeTracked = new TrackedWeldingRunner(robot.robot,
+      final activeTracked = TrackedWeldingRunner(robot.robot,
         arm,
         trackingSensor,
         () -> {
-          var host = laserHost;
+          final host = laserHost;
           if (host == null) throw "Tracked welding has no laser source";
-          var estimate = rootEstimate(robot.robot.snapshot());
+          final estimate = rootEstimate(robot.robot.snapshot());
           if (estimate == null) throw "Tracked welding has no synchronized wheel estimate";
           return host.latestObservation(activeTrackingSensor, WeldingPlanRunner.FRAME, estimate);
         },
           () -> robot.runtime.pollEvents(),
           channels,
           PlanningLimits.ofGroup(arm,
-          new SteadyLoads(),
+          SteadyLoads(),
           acceleration,
           null,
           state.modelRevision,
@@ -198,51 +178,51 @@ class MissionWelding {
       return activeTracked;
     };
     makeRegistration = (job) -> {
-      var activeWheels = wheels;
-      var observed = activeWheels != null ? activeWheels.state() : localization.state();
+      final activeWheels = wheels;
+      final observed = activeWheels != null ? activeWheels.state() : localization.state();
       if (observed == null) throw "Contact registration requires an initialized map pose estimate";
-      var nominal = job.nominal;
-      var rootWork = SpatialOps.fromPose2(observed.pose).inverse()
-        .compose(new Transform3(nominal.x, nominal.y, nominal.z, nominal.qx, nominal.qy, nominal.qz, nominal.qw));
-      var described = collisionScene();
-      var tip = kinematics.tip;
-      var wire = ProbeWire.describe(described,
+      final nominal = job.nominal;
+      final rootWork = SpatialOps.fromPose2(observed.pose).inverse()
+        .compose(Transform3(nominal.x, nominal.y, nominal.z, nominal.qx, nominal.qy, nominal.qz, nominal.qw));
+      final described = collisionScene();
+      final tip = kinematics.tip;
+      final wire = ProbeWire.describe(described,
         arm,
         robot.model.links[kinematics.link].id,
-        new Transform3(tip.x, tip.y, tip.z, tip.qx, tip.qy, tip.qz, tip.qw),
+        Transform3(tip.x, tip.y, tip.z, tip.qx, tip.qy, tip.qz, tip.qw),
         activeTorchProcess.wireDiameterMm * 0.001,
         activeTorchProcess.stickoutMm * 0.001,
         described.memberObjects(tool.members),
         described.memberObjects(members(mission)));
-      var planned = described.clearance(() -> new NativeCollisionWorld());
+      final planned = described.clearance(() -> NativeCollisionWorld());
       clearance = planned;
-      var planning = WeldingPlanRunner.planning(arm, acceleration, planned);
-      var indices = arm.jointIndices();
-      var motion = new ManipulatorMotion(robot.robot,
+      final planning = WeldingPlanRunner.planning(arm, acceleration, planned);
+      final indices = arm.jointIndices();
+      final motion = ManipulatorMotion(robot.robot,
         planning.compiler,
         (_) -> null,
         () -> robot.runtime.pollEvents(),
         indices);
-      var probes = new ProbeMotionPlanner(arm, planning.compiler, planned, wire);
-      var selection = new MissionContactSelection(services, job, probes, () -> {
-        var snapshot = robot.robot.snapshot();
+      final probes = ProbeMotionPlanner(arm, planning.compiler, planned, wire);
+      final selection = MissionContactSelection(services, job, probes, () -> {
+        final snapshot = robot.robot.snapshot();
         return [for (index in indices) snapshot.positions.get(index)];
       }, tool.contact.occurrence);
-      var probe = new ContactProbeRunner(motion,
+      final probe = ContactProbeRunner(motion,
         probes,
         channels,
         activeSensorId,
-        () -> new ServoSession(robot.robot, arm),
+        () -> ServoSession(robot.robot, arm),
         null,
         WeldSensor.KIND,
         robot.rootLink);
-      return new ContactRegistrationRunner(probe, selection.sequence(rootWork));
+      return ContactRegistrationRunner(probe, selection.sequence(rootWork));
     };
   }
 
   /** The occurrences a mission welds or registers: its seams' and contact work's faces. */
   public static function members(mission:SceneArtifactMission):Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (step in mission.steps) {
       if (step.weld != null) {
         for (segment in step.weld.path) {
@@ -274,7 +254,7 @@ class MissionWelding {
 
   /** Releases any active tracked servo runner and its optical subscription. */
   public function releaseTracked():Void {
-    var active = tracked;
+    final active = tracked;
     active?.dispose();
     releaseLaser();
     tracked = null;
@@ -282,7 +262,7 @@ class MissionWelding {
 
   /** Stops acquiring rendered laser profiles while preserving any finished tracked telemetry. */
   public function releaseLaser():Void {
-    var subscription = laserSubscription;
+    final subscription = laserSubscription;
     if (subscription != null) {
       subscription.dispose();
       laserSubscription = null;
@@ -307,17 +287,17 @@ class MissionWelding {
       pass:SceneArtifactWeldPass,
       ?configuration:SixAxisConfiguration):Skill {
     releaseTracked();
-    var activeWheels = wheels;
+    final activeWheels = wheels;
     if (requiresRegistration(weld) && activeWheels == null) throw "Registered welding has no wheel pose estimate";
     if (weld.trackingSensor != null) {
       if (activeWheels == null) throw "Tracked welding requires wheel localization";
-      var activeTracked = makeTracked(weld);
+      final activeTracked = makeTracked(weld);
       activeTracked.configuration = configuration;
       tracked = activeTracked;
       runner = activeTracked;
-      return new WeldSeam(activeTracked, activeWheels, () -> plan(weld, pass), sensor);
+      return WeldSeam(activeTracked, activeWheels, () -> plan(weld, pass), sensor);
     }
-    var planned = makeRunner();
+    final planned = makeRunner();
     planned.configuration = configuration;
     runner = planned;
     var locator:Localization = localization;
@@ -325,25 +305,25 @@ class MissionWelding {
       if (activeWheels == null) throw "Registered welding has no wheel pose estimate";
       locator = activeWheels;
     }
-    return new WeldSeam(planned, locator, () -> plan(weld, pass), sensor);
+    return WeldSeam(planned, locator, () -> plan(weld, pass), sensor);
   }
 
   /** Plans the stow from measured joints against the live work and deposited bead geometry. */
   public function stow():Skill {
-    var planned = plannedClearance();
-    var planning = WeldingPlanRunner.planning(arm, acceleration, planned);
-    var indices = arm.jointIndices();
-    var observed = robot.robot.snapshot().positions;
-    var from = [for (index in indices) observed.get(index)];
+    final planned = plannedClearance();
+    final planning = WeldingPlanRunner.planning(arm, acceleration, planned);
+    final indices = arm.jointIndices();
+    final observed = robot.robot.snapshot().positions;
+    final from = [for (index in indices) observed.get(index)];
     // CadBridge bakes the assembly's authored home joints into the model; zero is its CAD ready posture.
-    var ready = [for (_ in indices) 0.0];
-    var program = WeldStowPlanner.plan(arm, planning.compiler, planned, from, ready);
-    var motion = new ManipulatorMotion(robot.robot,
+    final ready = [for (_ in indices) 0.0];
+    final program = WeldStowPlanner.plan(arm, planning.compiler, planned, from, ready);
+    final motion = ManipulatorMotion(robot.robot,
       planning.compiler,
       (_) -> null,
       () -> robot.runtime.pollEvents(),
       indices);
-    return new MotionProgramSkill(motion, program);
+    return MotionProgramSkill(motion, program);
   }
 
   /**
@@ -351,22 +331,22 @@ class MissionWelding {
    * `contact` the torch is where it works, and may come as close as the contact margin.
    */
   public function clearanceViolation(contact:Bool):Null<ClearanceViolation> {
-    var checked = clearance;
+    final checked = clearance;
     if (checked == null) return null;
-    var positions = robot.robot.snapshot().positions;
+    final positions = robot.robot.snapshot().positions;
     return checked.violation([for (index in arm.jointIndices()) positions.get(index)], contact);
   }
 
   /** The last weld planned: how long it took, and how the torch comes in. */
   public function planReport():String {
-    var activeTracked = tracked;
+    final activeTracked = tracked;
     if (activeTracked != null) {
       return '${activeTracked.planningSeconds.roundTo(2)} s, tracked ${activeTracked.phaseName()} '
         + '${activeTracked.runIndex}/${activeTracked.runCount}, ${activeTracked.planningIkSolves} IK solves';
     }
     final active = runner as? WeldingPlanRunner;
     if (active == null) return "";
-    var plan = active.lastPlan();
+    final plan = active.lastPlan();
     if (plan == null) return "";
     if (plan.selected)
       return '${active.planningSeconds.roundTo(2)} s, ${plan.checked} poses, globally selected joint path';
@@ -384,7 +364,7 @@ class MissionWelding {
    * The arm's installed gearheads have 4.5 mm designed clearance to the next tube.
    */
   function plannedClearance():CollisionClearance {
-    var planned = collisionScene().clearance(() -> new NativeCollisionWorld());
+    final planned = collisionScene().clearance(() -> NativeCollisionWorld());
     clearance = planned;
     return planned;
   }
@@ -400,14 +380,14 @@ class MissionWelding {
 
   /** The world pose of a weld's reference member now, or the world's own when the weld names none. */
   function referenceFrame(weld:SceneArtifactWeld):Transform3 {
-    var frameName = weld.frame;
+    final frameName = weld.frame;
     if (frameName == null || frameName == "") return Transform3.identity();
     if (requiresRegistration(weld)) {
-      var measured = registered.get(frameName);
+      final measured = registered.get(frameName);
       if (measured == null) throw "Weld work has no accepted map-frame registration at this station";
       return measured;
     }
-    var live = assemblyParts.get("project:" + frameName).pose();
+    final live = assemblyParts.get("project:" + frameName).pose();
     return Transform3.fromArrays(live.position, live.rotation);
   }
 

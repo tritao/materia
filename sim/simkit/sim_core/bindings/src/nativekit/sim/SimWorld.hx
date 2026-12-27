@@ -8,7 +8,6 @@ import spatialkit.Transform3;
 
 /** Thin typed Haxeon façade over an explicitly stepped simulation world. */
 class SimWorld implements std.Disposable {
-  final scene:Scene;
   final owner:Ownednksim_world;
   final resources:Array<() -> Void> = [];
   var pendingJointTargets:Array<nksim_joint_target> = [];
@@ -20,13 +19,12 @@ class SimWorld implements std.Disposable {
       "world.configureIntegration");
   }
 
-  public function new(scene:Scene, ?options:SimWorldOptions, ?nativeOwner:Ownednksim_world) {
-    this.scene = scene;
+  public function new(final scene:Scene, ?options:SimWorldOptions, ?nativeOwner:Ownednksim_world) {
     this.owner = if (nativeOwner != null) {
       nativeOwner;
     } else {
-      var desc = makeDescription(scene, options);
-      var result = NativeKitSim.nksim_world_create(desc);
+      final desc = makeDescription(scene, options);
+      final result = NativeKitSim.nksim_world_create(desc);
       check(result.status, "world.create");
       // Successful core construction resolves to the diagnostic Test backend.
       try SimulationAcceptance.observe(SimulationFidelity.Test) catch (error:Exception) {
@@ -39,12 +37,12 @@ class SimWorld implements std.Disposable {
 
   @:allow(nativekit.sim.MujocoSimWorld) static function makeDescription(scene:Scene,
       ?options:SimWorldOptions):nksim_world_desc {
-    var desc = new nksim_world_desc();
+    final desc = new nksim_world_desc();
     desc.set_struct_size(nksim_world_desc.byteSize());
     desc.set_scene(scene.nativeHandle());
     desc.set_fixed_timestep(options != null && options.timestep != null ? options.timestep : 0.001);
     desc.set_physics_substeps(options != null && options.physicsSubsteps != null ? options.physicsSubsteps : 1);
-    var gravity = options != null && options.gravity != null ? options.gravity : [0.0, 0.0, -9.81];
+    final gravity = options != null && options.gravity != null ? options.gravity : [0.0, 0.0, -9.81];
     if (gravity.length != 3) throw "Simulation gravity must contain three values";
     for (index in 0...3) desc.set_gravity(index, gravity[index]);
     if (options != null) {
@@ -65,7 +63,7 @@ class SimWorld implements std.Disposable {
   }
 
   @:allow(nativekit.sim.MujocoSimWorld) static function fromNativeOwner(scene:Scene,
-      owner:Ownednksim_world):SimWorld return new SimWorld(scene,
+      owner:Ownednksim_world):SimWorld return SimWorld(scene,
     null,
     owner);
 
@@ -83,33 +81,33 @@ class SimWorld implements std.Disposable {
 
   public function createShapeBox(x:Float, y:Float, z:Float):Shape {
     ensureLive();
-    var desc = new nksim_shape_desc();
+    final desc = new nksim_shape_desc();
     desc.set_struct_size(nksim_shape_desc.byteSize());
     desc.set_type(NativeKitSimConstants.NKSIM_SHAPE_BOX);
     desc.set_parameters(0, x);
     desc.set_parameters(1, y);
     desc.set_parameters(2, z);
-    var result = NativeKitSim.nksim_shape_create(owner.borrow(), desc);
+    final result = NativeKitSim.nksim_shape_create(owner.borrow(), desc);
     check(result.status, "world.createShapeBox");
-    var shape = new Shape(this, result.out_shape);
+    final shape = Shape(this, result.out_shape);
     resources.push(shape.dispose);
     return shape;
   }
 
   public function createShapeSphere(radius:Float):Shape {
     ensureLive();
-    var result = NativeKitSim.nksim_shape_create_sphere(owner.borrow(), radius);
+    final result = NativeKitSim.nksim_shape_create_sphere(owner.borrow(), radius);
     check(result.status, "world.createShapeSphere");
-    var shape = new Shape(this, result.out_shape);
+    final shape = Shape(this, result.out_shape);
     resources.push(shape.dispose);
     return shape;
   }
 
   public function createShapeCapsule(radius:Float, height:Float):Shape {
     ensureLive();
-    var result = NativeKitSim.nksim_shape_create_capsule(owner.borrow(), radius, height);
+    final result = NativeKitSim.nksim_shape_create_capsule(owner.borrow(), radius, height);
     check(result.status, "world.createShapeCapsule");
-    var shape = new Shape(this, result.out_shape);
+    final shape = Shape(this, result.out_shape);
     resources.push(shape.dispose);
     return shape;
   }
@@ -117,16 +115,16 @@ class SimWorld implements std.Disposable {
   /** Creates a plane in the shape's local frame. */
   public function createShapePlane(normalX:Float, normalY:Float, normalZ:Float, offset:Float):Shape {
     ensureLive();
-    var desc = new nksim_shape_desc();
+    final desc = new nksim_shape_desc();
     desc.set_struct_size(nksim_shape_desc.byteSize());
     desc.set_type(NativeKitSimConstants.NKSIM_SHAPE_PLANE);
     desc.set_parameters(0, normalX);
     desc.set_parameters(1, normalY);
     desc.set_parameters(2, normalZ);
     desc.set_parameters(3, offset);
-    var result = NativeKitSim.nksim_shape_create(owner.borrow(), desc);
+    final result = NativeKitSim.nksim_shape_create(owner.borrow(), desc);
     check(result.status, "world.createShapePlane");
-    var shape = new Shape(this, result.out_shape);
+    final shape = Shape(this, result.out_shape);
     resources.push(shape.dispose);
     return shape;
   }
@@ -157,9 +155,9 @@ class SimWorld implements std.Disposable {
   public function createBodyWithOptions(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape,
       ?options:SimBodyOptions):Body {
     ensureLive();
-    var desc = new nksim_body_desc();
+    final desc = new nksim_body_desc();
     desc.set_struct_size(nksim_body_desc.byteSize());
-    var nodeValue = new nkscene_node_id();
+    final nodeValue = new nkscene_node_id();
     nodeValue.set_value(node.stableValue());
     desc.set_node(nodeValue);
     desc.set_motion_type(motion);
@@ -174,9 +172,9 @@ class SimWorld implements std.Disposable {
       desc.set_rest_contact_group(std.Int64.ofInt(options.restContactGroup));
     }
     if (options != null && options.inertial != null) options.inertial.writeBodyNative(desc);
-    var result = NativeKitSim.nksim_body_create(owner.borrow(), desc);
+    final result = NativeKitSim.nksim_body_create(owner.borrow(), desc);
     check(result.status, "world.createBody");
-    var body = new Body(this, result.out_body);
+    final body = Body(this, result.out_body);
     resources.push(body.dispose);
     return body;
   }
@@ -192,13 +190,13 @@ class SimWorld implements std.Disposable {
       ?options:SimJointOptions):Joint {
     ensureLive();
     if (frameA == null || frameB == null) throw "Joint creation requires both local rest frames";
-    var desc = new nksim_joint_desc();
+    final desc = new nksim_joint_desc();
     desc.set_struct_size(nksim_joint_desc.byteSize());
     desc.set_type(type);
     desc.set_body_a(bodyA.nativeHandle());
     desc.set_body_b(bodyB.nativeHandle());
-    var a = SimPoseNative.toNative(frameA);
-    var b = SimPoseNative.toNative(frameB);
+    final a = SimPoseNative.toNative(frameA);
+    final b = SimPoseNative.toNative(frameB);
     for (index in 0...3) {
       desc.set_anchor_a(index, a.get_position(index));
       desc.set_anchor_b(index, b.get_position(index));
@@ -207,9 +205,9 @@ class SimWorld implements std.Disposable {
       desc.set_rotation_a(index, a.get_rotation(index));
       desc.set_rotation_b(index, b.get_rotation(index));
     }
-    var axis = options != null && options.axisA != null ? options.axisA : [0.0, 0.0, 1.0];
+    final axis = options != null && options.axisA != null ? options.axisA : [0.0, 0.0, 1.0];
     if (axis.length != 3) throw "Joint axisA requires three components";
-    var axisLen = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+    final axisLen = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
     if (!Math.isFinite(axisLen) || axisLen <= 1e-12) throw "Joint axisA must be a finite nonzero vector";
     desc.set_axis_a(0, axis[0] / axisLen);
     desc.set_axis_a(1, axis[1] / axisLen);
@@ -230,9 +228,9 @@ class SimWorld implements std.Disposable {
       final frictionLoss = options.frictionLoss;
       if (frictionLoss != null) desc.set_friction_loss(frictionLoss);
     }
-    var result = NativeKitSim.nksim_joint_create(owner.borrow(), desc);
+    final result = NativeKitSim.nksim_joint_create(owner.borrow(), desc);
     check(result.status, "world.createJoint");
-    var joint = new Joint(this, result.out_joint);
+    final joint = Joint(this, result.out_joint);
     resources.push(joint.dispose);
     return joint;
   }
@@ -240,22 +238,22 @@ class SimWorld implements std.Disposable {
   public function step():StepResult {
     ensureLive();
     if (pendingJointTargets.length > 0) {
-      var targetStatus = NativeKitSim.nksim_world_set_joint_targets(owner.borrow(), pendingJointTargets);
+      final targetStatus = NativeKitSim.nksim_world_set_joint_targets(owner.borrow(), pendingJointTargets);
       check(targetStatus, "world.setJointTargets");
       pendingJointTargets = [];
     }
-    var value = new nksim_step_result();
+    final value = new nksim_step_result();
     value.set_struct_size(nksim_step_result.byteSize());
-    var result = NativeKitSim.nksim_world_step(owner.borrow(), value);
+    final result = NativeKitSim.nksim_world_step(owner.borrow(), value);
     check(result.status, "world.step");
-    return new StepResult(value);
+    return StepResult(value);
   }
 
   public function snapshot():SimSnapshot {
     ensureLive();
-    var result = NativeKitSim.nksim_world_snapshot(owner.borrow());
+    final result = NativeKitSim.nksim_world_snapshot(owner.borrow());
     check(result.status, "world.snapshot");
-    return new SimSnapshot(result.out_snapshot);
+    return SimSnapshot(result.out_snapshot);
   }
 
   public function dispose():Void {
@@ -275,7 +273,7 @@ class SimWorld implements std.Disposable {
   @:allow(nativekit.sim.Joint) function stageJointTarget(joint:Joint, mode:JointTargetMode, target:Float,
       maxForce:Float):Void {
     ensureLive();
-    var value = new nksim_joint_target();
+    final value = new nksim_joint_target();
     value.set_struct_size(nksim_joint_target.byteSize());
     value.set_joint(joint.nativeHandle());
     value.set_mode(mode);

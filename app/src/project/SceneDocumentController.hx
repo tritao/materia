@@ -5,9 +5,6 @@ import std.Observable;
 
 /** Document workflow shared by commands, native close requests and confirmation UI. */
 class SceneDocumentController implements Observable {
-  public final session:ProjectDocumentSession;
-  final choosePath:(Bool, Null<String>, (Null<String> -> Null<String> -> Void)) -> Void;
-  final changed:() -> Void;
   final commitPendingEdit:() -> Void;
   /** Abandons a pointer gesture in progress. It must not discard anything `isDirty` counts, such as an open sketch. */
   final cancelPendingEdit:() -> Void;
@@ -37,14 +34,11 @@ class SceneDocumentController implements Observable {
   /** Called after Save or Save As has written the document, before anything that was waiting for the save goes on. */
   public var saved:Null<() -> Void> = null;
 
-  public function new(session:ProjectDocumentSession,
-      choosePath:(Bool, Null<String>, (Null<String> -> Null<String> -> Void)) -> Void,
-      changed:() -> Void,
+  public function new(public final session:ProjectDocumentSession,
+      final choosePath:(Bool, Null<String>, (Null<String> -> Null<String> -> Void)) -> Void,
+      final changed:() -> Void,
       ?commitPendingEdit:() -> Void,
       ?cancelPendingEdit:() -> Void) {
-    this.session = session;
-    this.choosePath = choosePath;
-    this.changed = changed;
     this.commitPendingEdit = commitPendingEdit ?? (() -> {});
     this.cancelPendingEdit = cancelPendingEdit ?? (() -> {});
   }
@@ -145,7 +139,7 @@ class SceneDocumentController implements Observable {
         return;
       }
       if (path.endsWith(".project.hxon")) {
-        final manifest = new ProjectManifestSnapshot(path);
+        final manifest = ProjectManifestSnapshot(path);
         trustReference = manifest.describe();
         trustedOpen = () -> {
           manifest.verify(path);
@@ -170,15 +164,15 @@ class SceneDocumentController implements Observable {
       if ((project != null && !ProjectSourceLoader.isPrebuilt(project.reference)) || script != null) {
         final reference = project == null ? null : ProjectDocumentSession.projectFile(absolute, project.reference);
         final manifest = reference != null && std.fs.Files.metadata(reference).isOk()
-          ? new ProjectManifestSnapshot(reference) : null;
+          ? ProjectManifestSnapshot(reference) : null;
         trustReference = project != null ? (manifest?.describe(project.variantId) ?? project.reference)
           : script?.reference;
         trustedOpen = () -> {
           if (FileAccess.readText(absolute) != source)
-            throw new Exception("Scene changed. Open the scene again to review it.");
+            throw Exception("Scene changed. Open the scene again to review it.");
           if (reference != null
             && manifest == null) {
-            throw new Exception("Project was unavailable. Open the scene again.");
+            throw Exception("Project was unavailable. Open the scene again.");
           }
           install(target -> target.openContent(absolute, source, manifest));
           installed();
@@ -273,7 +267,7 @@ class SceneDocumentController implements Observable {
   }
 
   public function resolve(choice:String):Void {
-    var action = pending;
+    final action = pending;
     if (action == null) return;
     final as = pendingSaveAs == true;
     nativeConfirmation = false;
@@ -306,7 +300,7 @@ class SceneDocumentController implements Observable {
       pending = action;
       codeProblem = invalidCode();
       // The native prompt has no room for the choices an unfinished edit or invalid code needs.
-      var confirm = unfinishedEdit() == null && codeProblem == null ? confirmUnsaved : null;
+      final confirm = unfinishedEdit() == null && codeProblem == null ? confirmUnsaved : null;
       if (confirm != null) {
         nativeConfirmation = true;
         try confirm(session.label(), choice -> {
@@ -332,7 +326,7 @@ class SceneDocumentController implements Observable {
 
   function saveThen(as:Bool, after:Null<() -> Void>, lastValid:Bool = false):Void {
     final afterSave = after;
-    var write = (path:String) -> {
+    final write = (path:String) -> {
       try {
         if (lastValid) saveLastValid(path);
         else session.save(path);
@@ -343,10 +337,10 @@ class SceneDocumentController implements Observable {
       final report = saved;
       if (report != null) report();
       changed();
-      var next = afterSave;
+      final next = afterSave;
       if (next != null) next();
     };
-    var path = session.path;
+    final path = session.path;
     if (!as && path != null) write(path);
     else choose(true, write);
   }

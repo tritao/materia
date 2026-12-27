@@ -71,19 +71,19 @@ class LinearStageBlueprint {
   static final BALLSCREW_WHIP_THRESHOLD:Length = Length.mm(1200.0);
 
   static final SERIES:Array<LinearStageSeriesRow> = [
-    new LinearStageSeriesRow("nema17", Length.mm(42.0), Length.mm(48.0), Length.mm(50.0), Length.mm(26.0),
+    LinearStageSeriesRow("nema17", Length.mm(42.0), Length.mm(48.0), Length.mm(50.0), Length.mm(26.0),
       Length.mm(70.0), Length.mm(18.0), Length.mm(32.0), Length.mm(12.0), Length.mm(5.0), Length.mm(40.0),
       Power.watts(60.0), AngularVelocity.rpm(1000.0), AngularVelocity.rpm(2500.0), Voltage.volts(24.0),
       Mass.kg(5.0), Mass.kg(1.8), Mass.kg(3.2), "M4", Length.mm(4.5)),
-    new LinearStageSeriesRow("nema23", Length.mm(57.0), Length.mm(76.0), Length.mm(65.0), Length.mm(34.0),
+    LinearStageSeriesRow("nema23", Length.mm(57.0), Length.mm(76.0), Length.mm(65.0), Length.mm(34.0),
       Length.mm(90.0), Length.mm(24.0), Length.mm(40.0), Length.mm(16.0), Length.mm(10.0), Length.mm(60.0),
       Power.watts(180.0), AngularVelocity.rpm(1500.0), AngularVelocity.rpm(3000.0), Voltage.volts(48.0),
       Mass.kg(20.0), Mass.kg(3.4), Mass.kg(4.8), "M5", Length.mm(5.5)),
-    new LinearStageSeriesRow("60mm", Length.mm(60.0), Length.mm(88.0), Length.mm(80.0), Length.mm(38.0),
+    LinearStageSeriesRow("60mm", Length.mm(60.0), Length.mm(88.0), Length.mm(80.0), Length.mm(38.0),
       Length.mm(110.0), Length.mm(24.0), Length.mm(46.0), Length.mm(16.0), Length.mm(10.0), Length.mm(75.0),
       Power.watts(400.0), AngularVelocity.rpm(3000.0), AngularVelocity.rpm(5000.0), Voltage.volts(230.0),
       Mass.kg(45.0), Mass.kg(5.2), Mass.kg(6.5), "M6", Length.mm(6.6)),
-    new LinearStageSeriesRow("80mm", Length.mm(80.0), Length.mm(105.0), Length.mm(100.0), Length.mm(48.0),
+    LinearStageSeriesRow("80mm", Length.mm(80.0), Length.mm(105.0), Length.mm(100.0), Length.mm(48.0),
       Length.mm(130.0), Length.mm(34.0), Length.mm(54.0), Length.mm(20.0), Length.mm(20.0), Length.mm(90.0),
       Power.watts(1000.0), AngularVelocity.rpm(3000.0), AngularVelocity.rpm(5000.0), Voltage.volts(230.0),
       Mass.kg(100.0), Mass.kg(8.5), Mass.kg(9.2), "M8", Length.mm(9.0))
@@ -131,9 +131,9 @@ class LinearStageBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<LinearStageParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid LinearStageParams: $error');
+      case Err(error): throw Exception('Invalid LinearStageParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -151,25 +151,25 @@ class LinearStageBlueprint {
     final row = seriesRow(series);
 
     final controls:Map<String, FieldControl> = [
-      "travel" => new FieldControl(new ParameterHints([], 50.0, 2000.0, false), true, true,
+      "travel" => FieldControl(ParameterHints([], 50.0, 2000.0, false), true, true,
         Number(500.0, Length.DIMENSION)),
-      "drive" => new FieldControl(new ParameterHints(driveChoices(), null, null, false), true, true,
+      "drive" => FieldControl(ParameterHints(driveChoices(), null, null, false), true, true,
         Text("ballscrew")),
-      "series" => new FieldControl(new ParameterHints(seriesChoices(), null, null, true), true, true,
+      "series" => FieldControl(ParameterHints(seriesChoices(), null, null, true), true, true,
         Text("nema23")),
-      "payloadKg" => new FieldControl(new ParameterHints([], 0.5, 100.0, false), true, true,
+      "payloadKg" => FieldControl(ParameterHints([], 0.5, 100.0, false), true, true,
         Number(8.0, Mass.DIMENSION)),
-      "position" => new FieldControl(new ParameterHints([], 0.0, travel, false), true, true,
+      "position" => FieldControl(ParameterHints([], 0.0, travel, false), true, true,
         Number(0.0, Length.DIMENSION))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (!driveChoices().contains(drive)) {
-      findings.push(new ComponentDiagnostic("linear-stage.drive.unknown", "drive",
+      findings.push(ComponentDiagnostic("linear-stage.drive.unknown", "drive",
         'Unknown linear stage drive "$drive"', Error));
     }
     if (row == null) {
-      findings.push(new ComponentDiagnostic("linear-stage.series.unknown", "series",
+      findings.push(ComponentDiagnostic("linear-stage.series.unknown", "series",
         'Unknown linear stage motor series "$series"', Error));
     } else {
       final payloadWarn = payloadFinding(Mass.kg(payloadKg), row);
@@ -177,7 +177,7 @@ class LinearStageBlueprint {
       final whipWarn = ballscrewWhipFinding(Length.mm(travel), drive);
       if (whipWarn != null) findings.push(whipWarn);
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -260,11 +260,11 @@ class LinearStageBlueprint {
     // Named DatumFrame ports (exact outer faces; carriage moves with `position`).
     final baseMountPose = BlueprintPose.identity();
     final carriagePose = BlueprintPose.translate(carriageCenterX, 0.0, round3(topHeight));
-    final leftEndPose = new BlueprintPose(round3(-totalBaseLen * 0.5), 0.0, round3(topHeight * 0.5), 0.0, -1.0, 0.0,
+    final leftEndPose = BlueprintPose(round3(-totalBaseLen * 0.5), 0.0, round3(topHeight * 0.5), 0.0, -1.0, 0.0,
       0.0, 0.0, 1.0, -1.0, 0.0, 0.0);
-    final rightEndPose = new BlueprintPose(round3(totalBaseLen * 0.5), 0.0, round3(topHeight * 0.5), 0.0, 1.0, 0.0,
+    final rightEndPose = BlueprintPose(round3(totalBaseLen * 0.5), 0.0, round3(topHeight * 0.5), 0.0, 1.0, 0.0,
       0.0, 0.0, 1.0, 1.0, 0.0, 0.0);
-    final motorPowerPose = new BlueprintPose(round3(totalBaseLen * 0.5 + motorLen), 0.0,
+    final motorPowerPose = BlueprintPose(round3(totalBaseLen * 0.5 + motorLen), 0.0,
       round3(motorOz + motorFace * 0.5), 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0);
 
     final ratedT = ratedTorque(row);
@@ -300,7 +300,7 @@ class LinearStageBlueprint {
       ])
     ];
 
-    final motorFacet = new MotorDriveFacet(row.series, row.ratedPower, ratedT, peakT, row.ratedSpeed, row.maxSpeed,
+    final motorFacet = MotorDriveFacet(row.series, row.ratedPower, ratedT, peakT, row.ratedSpeed, row.maxSpeed,
       false, "IP54", row.busVoltage, current, "carriage", "right_end");
 
     final baseBoltSpanX = Length.mm(Math.max(40.0, innerSpan * 0.8));
@@ -319,7 +319,7 @@ class LinearStageBlueprint {
       motorFacet.toFacet(),
       baseBoltedFace.toFacet(),
       carriageBoltedFace.toFacet(),
-      new BlueprintFacet("machinekit.linear-stage-spec", [
+      BlueprintFacet("machinekit.linear-stage-spec", [
         "travel" => Number(round3(travelMm), Length.DIMENSION),
         "position" => Number(round3(positionMm), Length.DIMENSION),
         "drive" => Text(params.drive),
@@ -331,7 +331,7 @@ class LinearStageBlueprint {
         "maxLinearSpeed" => Number(round3(maxLinSpeed.toMps()), Speed.DIMENSION),
         "estimatedMass" => Number(round3(mass.toKg()), Mass.DIMENSION)
       ]),
-      new BlueprintFacet("machinekit.purchasing", [
+      BlueprintFacet("machinekit.purchasing", [
         "policy" => Text("buy"),
         "category" => Text("linear-actuator"),
         "manufacturer" => Text("MachineKit Motion"),
@@ -341,7 +341,7 @@ class LinearStageBlueprint {
         "series" => Text(row.series),
         "mass" => Number(round3(mass.toKg()), Mass.DIMENSION)
       ]),
-      new BlueprintFacet("materialkit.material", [
+      BlueprintFacet("materialkit.material", [
         "id" => Text("aluminum-6061"),
         "rail" => Text("aluminum-6061"),
         "driveElement" => Text(params.drive == "ballscrew" ? "steel-52100" : "polyurethane-steel-cord")
@@ -354,19 +354,19 @@ class LinearStageBlueprint {
     final whipWarn = ballscrewWhipFinding(travel, params.drive);
     if (whipWarn != null) findings.push(whipWarn);
 
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 
   static function payloadFinding(payload:Mass, row:LinearStageSeriesRow):Null<ComponentDiagnostic> {
     if (payload <= row.maxPayload) return null;
-    return new ComponentDiagnostic("linear-stage.payload.exceeds-series", "payloadKg",
+    return ComponentDiagnostic("linear-stage.payload.exceeds-series", "payloadKg",
       'Payload ${payload.toKg()} kg exceeds ${row.series} recommended limit (${row.maxPayload.toKg()} kg)',
       Warning);
   }
 
   static function ballscrewWhipFinding(travel:Length, drive:String):Null<ComponentDiagnostic> {
     if (drive != "ballscrew" || travel <= BALLSCREW_WHIP_THRESHOLD) return null;
-    return new ComponentDiagnostic("linear-stage.ballscrew.whip-risk", "drive",
+    return ComponentDiagnostic("linear-stage.ballscrew.whip-risk", "drive",
       'Ballscrew travel ${travel.toMm()} mm > 1200 mm risks critical-speed whip; consider "belt" drive', Warning);
   }
 
@@ -377,7 +377,7 @@ class LinearStageBlueprint {
   }
 
   static function box(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature {
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(round3(x), Length.DIMENSION),
       "y" => Number(round3(y), Length.DIMENSION),
       "z" => Number(round3(z), Length.DIMENSION),
@@ -389,7 +389,7 @@ class LinearStageBlueprint {
 
   static function cylinderX(id:String, fromX:Float, toX:Float, oy:Float, oz:Float,
       diameter:Float):BlueprintFeature {
-    return new BlueprintFeature(id, "cylinder", [
+    return BlueprintFeature(id, "cylinder", [
       "diameter" => Number(round3(diameter), Length.DIMENSION),
       "ox" => Number(0.0, Length.DIMENSION),
       "oy" => Number(round3(oy), Length.DIMENSION),

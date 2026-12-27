@@ -15,21 +15,22 @@ struct RoomPreset {
   /** The name for a new room on `level`: numbered from 2 when the level already has one. */
   public function nameOn(level:Storey):String {
     final used = [for (room in level.spaces) room.label.trim().toLowerCase()];
-    var result = name, number = 2;
+    var result = name;
+    var number = 2;
     while (used.contains(result.toLowerCase())) result = name + " " + number++;
     return result;
   }
 }
 
 class RoomPresets {
-  public static final CUSTOM = new RoomPreset("Custom", "room", 0, 0);
+  public static final CUSTOM = RoomPreset("Custom", "room", 0, 0);
 
   public static final ALL:Array<RoomPreset> = [
     CUSTOM,
-    new RoomPreset("Living", "living", 5000, 4000),
-    new RoomPreset("Bedroom", "bedroom", 4000, 3500),
-    new RoomPreset("Kitchen", "kitchen", 3500, 3000),
-    new RoomPreset("Bath", "bath", 2500, 2000),
-    new RoomPreset("Hall", "hall", 3000, 1500)
+    RoomPreset("Living", "living", 5000, 4000),
+    RoomPreset("Bedroom", "bedroom", 4000, 3500),
+    RoomPreset("Kitchen", "kitchen", 3500, 3000),
+    RoomPreset("Bath", "bath", 2500, 2000),
+    RoomPreset("Hall", "hall", 3000, 1500)
   ];
 }

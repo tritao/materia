@@ -18,7 +18,7 @@ class SourceSteel implements std.Disposable {
   final solids:Array<Null<Part>> = [];
   final bounds:Array<PartBox> = [];
   /** Anchor screws by recipe: neighbours repeat a few screw sizes, so each solid is built once. */
-  final screws = new PosedParts();
+  final screws = PosedParts();
 
   public function new(rows:Array<CastInsertPlacement>) {
     try {
@@ -31,14 +31,15 @@ class SourceSteel implements std.Disposable {
 
   /** A neighbour placed after construction, such as a lifting insert just chosen. */
   public function add(row:CastInsertPlacement):Void {
-    var blank = machinekit.structural.InsertBodies.part(row.part.bodySpec()), own:PartBox;
+    final blank = machinekit.structural.InsertBodies.part(row.part.bodySpec());
+    var own:PartBox;
     {
       defer blank.close();
       own = PosedParts.carried(PosedParts.boxOf(blank), row.pose);
     }
     for (hardware in InsertAnchorGeometry.components(row.part.insertSpec())) {
-      var screw = screws.box(hardware.part, materia.assembly.AssemblyFrames.compose(row.pose, hardware.pose));
-      own = new PartBox(Math.min(own.minX, screw.minX), Math.min(own.minY, screw.minY),
+      final screw = screws.box(hardware.part, materia.assembly.AssemblyFrames.compose(row.pose, hardware.pose));
+      own = PartBox(Math.min(own.minX, screw.minX), Math.min(own.minY, screw.minY),
         Math.min(own.minZ, screw.minZ), Math.max(own.maxX, screw.maxX), Math.max(own.maxY, screw.maxY),
         Math.max(own.maxZ, screw.maxZ));
     }
@@ -48,7 +49,7 @@ class SourceSteel implements std.Disposable {
   }
 
   function build(row:CastInsertPlacement):Part {
-    var owned:Array<Part> = [];
+    final owned:Array<Part> = [];
     function own(part:Part):Part {
       owned.push(part);
       return part;
@@ -58,12 +59,13 @@ class SourceSteel implements std.Disposable {
       defer {
         for (part in owned) part.close();
       }
-      var blanks = [
+      final blanks = [
         own(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(machinekit.structural.InsertBodies.record(b,
           row.part.bodySpec()), row.pose)))
       ];
       for (hardware in InsertAnchorGeometry.components(row.part.insertSpec())) {
-        var screw = own(screws.posed(hardware.part, materia.assembly.AssemblyFrames.compose(row.pose, hardware.pose)));
+        final screw = own(screws.posed(hardware.part,
+          materia.assembly.AssemblyFrames.compose(row.pose, hardware.pose)));
         screw.shape.setThreadedFaces([]);
         blanks.push(screw);
       }

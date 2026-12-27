@@ -11,13 +11,8 @@ enum abstract CastingCollisionStatus(String) to String {
 
 /** Explicit qualification of the exact collision model, separate from CAD availability. */
 class CastingCollisionQualification implements ComponentFacet {
-  public final status:CastingCollisionStatus;
-  public final reason:String;
 
-  public function new(status:CastingCollisionStatus, reason:String) {
-    this.status = status;
-    this.reason = reason;
-  }
+  public function new(public final status:CastingCollisionStatus, public final reason:String) {}
 
   public function check(component:MachineComponent):Void {
     if (!component.hasGeometry() || reason == ""
@@ -31,7 +26,7 @@ class CastingCollisionQualification implements ComponentFacet {
   }
 
   public function diagnostics(subject:String):Diagnostics {
-    var result = new Diagnostics();
+    final result = Diagnostics();
     if (status == Unsupported) result.error("casting.collision-hull.unsupported", subject, describe());
     return result;
   }

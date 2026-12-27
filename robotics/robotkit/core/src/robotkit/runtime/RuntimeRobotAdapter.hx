@@ -24,11 +24,8 @@ import std.Int64;
 class RuntimeRobotAdapter implements Robot implements std.Disposable {
   public final logicalId:RobotId;
 
-  final runtime:RobotRuntime;
   final robotDescription:RobotDescription;
   final robotCapabilities:RobotCapabilities;
-  final ownsRuntime:Bool;
-  final faultMessage:String;
   var changeListener:Null<(RobotId) -> Void> = null;
   var observationOwner:RobotThreadToken;
   var commandSequence:Int = 0;
@@ -39,29 +36,26 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
   var currentSensors:Array<SensorFrame> = [];
   var cachedRuntimeSnapshot:Null<robotkit.runtime.RobotSnapshot> = null;
   var cachedCoreSnapshot:Null<RobotSnapshot> = null;
-  final eventRing = new RobotEventRing();
-  final sensorStreams = new robotkit.streams.SensorStreams();
+  final eventRing = RobotEventRing();
+  final sensorStreams = robotkit.streams.SensorStreams();
   var closed:Bool = false;
 
   public function new(id:RobotId,
-      runtime:RobotRuntime,
+      final runtime:RobotRuntime,
       name:String,
       links:Array<String>,
       joints:Array<String>,
-      ownsRuntime:Bool = false,
+      final ownsRuntime:Bool = false,
       startRuntime:Bool = false,
-      faultMessage:String = "robot runtime fault",
+      final faultMessage:String = "robot runtime fault",
       ?executionPolicy:ExecutionCapabilities) {
     if (id == null || id == "") throw "RuntimeRobotAdapter requires a non-empty logical ID";
     if (runtime == null) throw "RuntimeRobotAdapter requires a runtime";
     logicalId = id;
     observationOwner = RobotThreadToken.current();
-    this.runtime = runtime;
-    this.ownsRuntime = ownsRuntime;
-    this.faultMessage = faultMessage;
-    robotDescription = new RobotDescription(id, name, links, joints, runtime.channels, runtime.couplings);
-    var actual = runtime.capabilities(id);
-    var policy = executionPolicy;
+    robotDescription = RobotDescription(id, name, links, joints, runtime.channels, runtime.couplings);
+    final actual = runtime.capabilities(id);
+    final policy = executionPolicy;
     var execution = actual.execution;
     if (policy != null) {
       if ((policy.plans && !execution.plans) || policy.maximumPolynomialDegree > execution.maximumPolynomialDegree
@@ -71,7 +65,7 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
         || (policy.holdResume && !execution.holdResume)) {
         throw "Execution policy exceeds endpoint capabilities";
       }
-      execution = policy.plans ? new ExecutionCapabilities(true,
+      execution = policy.plans ? ExecutionCapabilities(true,
         policy.maximumPolynomialDegree,
         policy.maximumJoints,
         policy.maximumSegments,
@@ -80,7 +74,7 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
         policy.holdResume,
         actual.execution.polynomialLimits) : ExecutionCapabilities.unavailable();
     }
-    robotCapabilities = new RobotCapabilities(id,
+    robotCapabilities = RobotCapabilities(id,
       actual.jointCount,
       actual.controlModes,
       execution,
@@ -106,17 +100,17 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
 
   public function snapshot():RobotSnapshot {
     ensureOpen();
-    var value = runtime.snapshot();
-    var owner = RobotThreadToken.current() == observationOwner;
+    final value = runtime.snapshot();
+    final owner = RobotThreadToken.current() == observationOwner;
     if (owner && value == cachedRuntimeSnapshot && cachedCoreSnapshot != null) return cachedCoreSnapshot;
     if (owner) observe(value);
-    var sensors = owner ? currentSensors : sensorFrames(value);
-    var sequences = owner
-      ? sensorStreams.sequences() : [for (frame in sensors) new robotkit.streams.StreamSequence(frame.sensorId,
+    final sensors = owner ? currentSensors : sensorFrames(value);
+    final sequences = owner
+      ? sensorStreams.sequences() : [for (frame in sensors) robotkit.streams.StreamSequence(frame.sensorId,
       frame.kind,
       frame.sequence,
       frame.sourceClockId)];
-    var snap = new RobotSnapshot(logicalId,
+    final snap = RobotSnapshot(logicalId,
       value.sequence,
       value.sourceTimestampNs,
       [],
@@ -154,27 +148,27 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
 
   public function fault():Null<RobotFault> {
     if (closed) return null;
-    var value = runtime.snapshot();
+    final value = runtime.snapshot();
     if (value.faultCode == 0 && value.safety != RobotKitRuntimeConstants.RK_SAFETY_FAULT) return null;
     if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_TRAJECTORY_UNDERFLOW) {
-      return new RobotFault(logicalId,
+      return RobotFault(logicalId,
         value.faultCode,
         "trajectory_underflow",
         false);
     }
     if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_LIMIT_SWITCH) {
-      return new RobotFault(logicalId,
+      return RobotFault(logicalId,
         value.faultCode,
         "limit_switch",
         true);
     }
     if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_RAMP_LIMIT) {
-      return new RobotFault(logicalId,
+      return RobotFault(logicalId,
         value.faultCode,
         "ramp_limit",
         true);
     }
-    return new RobotFault(logicalId, value.faultCode, faultMessage, true);
+    return RobotFault(logicalId, value.faultCode, faultMessage, true);
   }
 
   public function events(afterOrdinal:Int64, max:Int):Array<RobotEvent> return eventRing.events(afterOrdinal, max);
@@ -196,9 +190,9 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
           expiryNs == null || Int64.compare(expiryNs, Int64.ofInt(0)) == 0 ? null : expiryNs);
       case ExecutionPlan(plan):
         if (!robotCapabilities.execution.plans) throw "Runtime endpoint does not support execution plans";
-        var contract = robotCapabilities.execution;
-        var payload = plan.arrays;
-        var count = payload?.count() ?? plan.segments.length;
+        final contract = robotCapabilities.execution;
+        final payload = plan.arrays;
+        final count = payload?.count() ?? plan.segments.length;
         if (plan.startPosition.length > contract.maximumJoints
           || count > contract.maximumSegments || (plan.events.length > 0 && !contract.timedEvents)
           || (Int64.compare(plan.replaceAfterPlanId,
@@ -206,10 +200,10 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
           throw "Plan exceeds endpoint execution capabilities";
         }
         for (index in 0...count) {
-          var degree = payload?.degrees?.get(index) ?? plan.segments[index].degree;
+          final degree = payload?.degrees?.get(index) ?? plan.segments[index].degree;
           if (degree > contract.maximumPolynomialDegree) throw "Plan exceeds endpoint polynomial degree";
         }
-        var pending = pendingPlanSequence;
+        final pending = pendingPlanSequence;
         var sequence:Int;
         if (pending != null
           && pending.sequence == commandSequence && pending.planId == plan.planId) {
@@ -264,7 +258,7 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
     ensureOpen();
     // Playback reads immutable samples; owner-thread subscribers are only notified by their owner.
     if (RobotThreadToken.current() != observationOwner) {
-      var snapshot = new robotkit.streams.SensorStreams();
+      final snapshot = robotkit.streams.SensorStreams();
       snapshot.publishFrames(sensorFrames(runtime.snapshot()));
       return snapshot;
     }
@@ -291,7 +285,7 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
   function sensorFrames(value:robotkit.runtime.RobotSnapshot):Array<SensorFrame> {
     // Externally published sensors (cameras, GNSS) update without a native
     // state change, so compare the sensor frames as well as the sequence.
-    var sensors = RobotSensorFrames.fromRuntimeSnapshot(value);
+    final sensors = RobotSensorFrames.fromRuntimeSnapshot(value);
     // Native slots are sampled by the endpoint on its joint clock. External frames retain
     // their publisher's domain; an unspecified external clock must remain unresolved.
     var needsRewrite = false;
@@ -302,11 +296,11 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
       }
     }
     if (!needsRewrite) return sensors;
-    var clockId = runtime.endpoint.sourceClockId();
+    final clockId = runtime.endpoint.sourceClockId();
     for (i in 0...sensors.length) {
-      var frame = sensors[i];
+      final frame = sensors[i];
       if (frame.sourceClockId == "unspecified" && RobotRuntimeSensorBlueprint.isNativeKind(frame.kind)) {
-        sensors[i] = new SensorFrame(frame.sensorId,
+        sensors[i] = SensorFrame(frame.sensorId,
           frame.kind,
           frame.frameId,
           frame.sequence,
@@ -329,8 +323,8 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
   }
 
   function observe(value:robotkit.runtime.RobotSnapshot):Void {
-    var sensors = sensorFrames(value);
-    var clock = runtime.endpoint.sourceClockId();
+    final sensors = sensorFrames(value);
+    final clock = runtime.endpoint.sourceClockId();
     if (clock == observedClock
       && value.sequence == observedSequence && value.receivedTimestampNs == observedReceipt
       && sameSensors(currentSensors,
@@ -342,14 +336,15 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
     observedClock = clock;
     currentSensors = sensors;
     sensorStreams.publishFrames(sensors);
-    var listener = changeListener;
+    final listener = changeListener;
     if (listener != null) listener(logicalId);
   }
 
   static function sameSensors(left:Array<SensorFrame>, right:Array<SensorFrame>):Bool {
     if (left == null || left.length != right.length) return false;
     for (index in 0...left.length) {
-      var a = left[index], b = right[index];
+      final a = left[index];
+      final b = right[index];
       if (a.sensorId != b.sensorId || a.sequence != b.sequence || a.sourceClockId != b.sourceClockId
         || a.sourceTimestampNs != b.sourceTimestampNs || a.receivedTimestampNs != b.receivedTimestampNs) {
         return false;

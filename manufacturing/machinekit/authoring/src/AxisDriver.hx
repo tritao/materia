@@ -9,30 +9,20 @@ import materia.assembly.AssemblyFrames;
 
 /** One world-space coordinate in the assembly dependency graph. */
 internal class AxisDriver {
-  public final id:String;
-  public final parent:String;
-  public final child:String;
-  public final axis:String;
-  final translation:(Shape, Shape, Int) -> Float;
 
-  public function new(id:String, parent:String, child:String, axis:String, translation:(Shape, Shape, Int) -> Float) {
-    this.id = id;
-    this.parent = parent;
-    this.child = child;
-    this.axis = axis;
-    this.translation = translation;
-  }
+  public function new(public final id:String, public final parent:String, public final child:String,
+      public final axis:String, final translation:(Shape, Shape, Int) -> Float) {}
 
   /** A tilted line also depends on the independent coordinate of both occurrences. */
   internal static function ordered(mates:Array<AxisDriver>, ?travel:Map<String, String>):Array<AxisDriver> {
-    final drivers = new Map<String, AxisDriver>();
-    final waiting = new Map<String, Array<String>>();
-    final children = new Map<String, Array<String>>();
+    final drivers = Map<String, AxisDriver>();
+    final waiting = Map<String, Array<String>>();
+    final children = Map<String, Array<String>>();
     for (mate in mates) {
       final key = mate.child + "." + mate.axis;
       final other = drivers.get(key);
       if (other != null) {
-        throw new RecipeFailure("directed.driver", mate.id,
+        throw RecipeFailure("directed.driver", mate.id,
           '#$key is already driven by mate #${other.id}. Release it first.');
       }
       drivers.set(key, mate);
@@ -58,9 +48,9 @@ internal class AxisDriver {
         list.push(key);
       }
     }
-    function driver(key:String):AxisDriver return drivers.get(key) ?? throw new Exception("Missing driver " + key);
+    function driver(key:String):AxisDriver return drivers.get(key) ?? throw Exception("Missing driver " + key);
     function inputsFor(key:String):Array<String> return waiting.get(key)
-      ?? throw new Exception("Missing inputs " + key);
+      ?? throw Exception("Missing inputs " + key);
     var index = 0;
     while (index < queue.length) {
       final next = queue[index++];
@@ -83,7 +73,7 @@ internal class AxisDriver {
       final mate = driver(cursor);
       final loop = [for (key in path.slice(path.indexOf(cursor))) driver(key).id];
       loop.push(mate.id);
-      throw new RecipeFailure("directed.cycle", mate.id,
+      throw RecipeFailure("directed.cycle", mate.id,
         "Cycle on " + mate.axis.toUpperCase() + " through #" + loop.join(" → #"));
     }
     return [for (key in queue) driver(key)];
@@ -92,7 +82,7 @@ internal class AxisDriver {
   internal static function solve(cad:Document, mates:Array<AxisDriver>, cylinders:Array<CoaxialMate>,
       joints:Array<PrismaticJoint>, turns:Array<RevoluteJoint>):Void {
     if (mates.length == 0) return;
-    final instances = new Map<String, InstanceElement>();
+    final instances = Map<String, InstanceElement>();
     for (element in cad.allElements()) {
       if (element is InstanceElement) {
         final key = element.property(RecipeDocument.occurrenceProperty);
@@ -100,15 +90,15 @@ internal class AxisDriver {
       }
     }
     function instance(id:String):InstanceElement return instances.get(id)
-      ?? throw new Exception("Missing mate occurrence #" + id);
+      ?? throw Exception("Missing mate occurrence #" + id);
     // Establish orientations upstream first, before measuring any face supports.
-    final travel = new Map<String, String>();
+    final travel = Map<String, String>();
     final pending = [for (mate in cylinders) mate.child => mate];
     for (mate in cylinders) {
       final chain:Array<CoaxialMate> = [];
       var next = pending.get(mate.child);
       while (next != null) {
-        if (chain.contains(next)) throw new RecipeFailure("directed.cycle", next.id, "Cycle in cylinder orientations");
+        if (chain.contains(next)) throw RecipeFailure("directed.cycle", next.id, "Cycle in cylinder orientations");
         chain.push(next);
         next = pending.get(next.parent);
       }
@@ -134,7 +124,7 @@ internal class AxisDriver {
     for (joint in turns) {
       final child = instance(joint.mate.child);
       final direction = joint.mate.travelDirection(instance(joint.mate.parent).shape());
-      final turn = AssemblyFrames.axisMotion("revolute", new AssemblyVector(direction.x, direction.y, direction.z),
+      final turn = AssemblyFrames.axisMotion("revolute", AssemblyVector(direction.x, direction.y, direction.z),
         (joint.angle % 360) * Math.PI / 180);
       child.setPlacement(PlacementFrames.fromAssemblyFrame(turn).compose(child.localPlacement));
     }

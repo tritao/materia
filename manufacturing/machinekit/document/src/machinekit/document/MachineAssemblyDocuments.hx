@@ -47,10 +47,10 @@ class MachineAssemblyDocuments {
   static inline final PREFIX:String = "machinekit.assembly.";
 
   public static function defineAssembly(document:Document, assembly:MachineAssembly):Element {
-    var ownTransaction = !document.hasActiveTransaction();
-    var transaction = ownTransaction ? document.beginTransaction() : null;
+    final ownTransaction = !document.hasActiveTransaction();
+    final transaction = ownTransaction ? document.beginTransaction() : null;
     try {
-      var root = writeAssembly(document, assembly);
+      final root = writeAssembly(document, assembly);
       transaction?.commit();
       return root;
     } catch (error:Exception) {
@@ -62,7 +62,7 @@ class MachineAssemblyDocuments {
   public static function describeDocument(assembly:MachineAssembly, ?live:ComponentRegistry):MachineDocumentRecord {
     final set = assembly as? EndEffectorSet;
     if (set != null) {
-      var description = set.describeSet(live);
+      final description = set.describeSet(live);
       return {
         assembly: description.base.assembly,
         kind: MachineDocumentKind.EffectorSet(description.base.endEffector, description.changer, description.tools)
@@ -70,7 +70,7 @@ class MachineAssemblyDocuments {
     }
     final effector = assembly as? EndEffector;
     if (effector != null) {
-      var description = effector.describeEndEffector(live);
+      final description = effector.describeEndEffector(live);
       return {assembly: description.assembly, kind: MachineDocumentKind.Effector(description.endEffector)};
     }
     return {assembly: MachineAssemblyCodec.describe(assembly, live), kind: MachineDocumentKind.Assembly};
@@ -78,15 +78,15 @@ class MachineAssemblyDocuments {
 
   static function writeAssembly(document:Document, assembly:MachineAssembly):Element {
     // The generated codec checks all members, including tools, before creating document objects.
-    final registry = new ComponentRegistry();
-    var record:MachineDocumentRecord =
+    final registry = ComponentRegistry();
+    final record:MachineDocumentRecord =
       switch JsonWire.decode<MachineDocumentRecord>(JsonWire.encode(describeDocument(assembly, registry))) {
         case Ok(copied): copied;
-        case Err(error): throw new WireFailure(error);
+        case Err(error): throw WireFailure(error);
       };
-    var description = record.assembly;
+    final description = record.assembly;
     MachineAssemblyCodec.encode(description);
-    var tools = toolsOf(record.kind);
+    final tools = toolsOf(record.kind);
     for (tool in tools) MachineAssemblyCodec.encode(tool.tool.assembly);
     rebuild(record, registry);
     for (existing in document.allElements()) {
@@ -97,16 +97,16 @@ class MachineAssemblyDocuments {
           existing);
       }
     }
-    var members = membersByPath(description);
-    var recipes:Map<String, Definition> = [];
-    var root = AssemblyDocuments.fromDefinition(document,
+    final members = membersByPath(description);
+    final recipes:Map<String, Definition> = [];
+    final root = AssemblyDocuments.fromDefinition(document,
       description.mechanical, (scope, occurrence, component) -> {
         if (component == null) return null;
-        var member = members.get(scope + occurrence.id);
+        final member = members.get(scope + occurrence.id);
         if (member == null) return null;
         return recipeDefinition(document, member, registry, recipes);
       });
-    var stored:MachineDocumentRecord = {assembly: stripped(description), kind: switch record.kind {
+    final stored:MachineDocumentRecord = {assembly: stripped(description), kind: switch record.kind {
       case EffectorSet(effector, changer, toolEntries):
         MachineDocumentKind.EffectorSet(effector, changer, [for (tool in toolEntries) {
           id: tool.id, tool: {
@@ -120,10 +120,10 @@ class MachineAssemblyDocuments {
     };
     root.setProperty(TypedProperty.text(PREFIX + "schemaVersion", '${MachineAssembly.SCHEMA_VERSION}'));
     root.setProperty(TypedProperty.text(PREFIX + "side", JsonWire.encode(stored)));
-    var endpoints = new Map<String, Element>();
+    final endpoints = Map<String, Element>();
     for (element in document.allElements()) {
       if (element.kind == "instance" && belongsToCadKit(element, root)) {
-        var path = propertyText(element, "cadkit.assembly.path");
+        final path = propertyText(element, "cadkit.assembly.path");
         if (path != null && members.exists(path)) {
           element.setProperty(TypedProperty.text(PREFIX + "occurrence", path));
           element.setProperty(TypedProperty.text("machinekit.occurrence", path));
@@ -141,14 +141,14 @@ class MachineAssemblyDocuments {
       }
     }
     for (tool in tools) {
-      var toolEndpoints:Map<String, Element> = [];
-      var flatTool = AssemblyDefinitionFlattener.flatten(tool.tool.assembly.mechanical);
-      var toolMembers = membersByPath(tool.tool.assembly);
+      final toolEndpoints:Map<String, Element> = [];
+      final flatTool = AssemblyDefinitionFlattener.flatten(tool.tool.assembly.mechanical);
+      final toolMembers = membersByPath(tool.tool.assembly);
       for (path => value in toolMembers) {
-        var member = value;
-        var definition = recipeDefinition(document, member, registry, recipes);
+        final member = value;
+        final definition = recipeDefinition(document, member, registry, recipes);
         if (definition == null) throw 'Tool member "${tool.id}/$path" has no recipe';
-        var instance = document.createInstance(tool.id + "/" + path, definition);
+        final instance = document.createInstance(tool.id + "/" + path, definition);
         for (occurrence in flatTool.occurrences) {
           if (occurrence.id
             == path) {
@@ -156,7 +156,7 @@ class MachineAssemblyDocuments {
           }
         }
         instance.setProperty(TypedProperty.elementReference(PREFIX + "owner",
-          new ElementReference(document.id, root.id)));
+          ElementReference(document.id, root.id)));
         instance.setProperty(TypedProperty.text(PREFIX + "tool", tool.id));
         instance.setProperty(TypedProperty.text(PREFIX + "occurrence", path));
         instance.setProperty(TypedProperty.text("machinekit.occurrence", tool.id + "/" + path));
@@ -180,16 +180,16 @@ class MachineAssemblyDocuments {
       level:String,
       tool:Null<String>,
       endpoints:Map<String, Element>):Void {
-    var source = endpoints.get(join(level, connection.fromInstance));
-    var target = endpoints.get(join(level, connection.toInstance));
-    var scope = tool == null ? "" : '$tool/';
+    final source = endpoints.get(join(level, connection.fromInstance));
+    final target = endpoints.get(join(level, connection.toInstance));
+    final scope = tool == null ? "" : '$tool/';
     if (source == null
       || target == null) {
       throw 'Port connection "$scope${join(level, connection.id)}" references a missing member';
     }
-    var relationship = document.createRelationship(PORT_CONNECTION,
-      new ElementReference(document.id, source.id),
-      new ElementReference(document.id, target.id));
+    final relationship = document.createRelationship(PORT_CONNECTION,
+      ElementReference(document.id, source.id),
+      ElementReference(document.id, target.id));
     if (tool != null) put(relationship, "tool", tool);
     if (level != "") put(relationship, "level", level);
     put(relationship, "id", connection.id);
@@ -225,10 +225,10 @@ class MachineAssemblyDocuments {
 
   /** A copy with no members or port connections; the document holds those. */
   static function stripped(description:MachineAssemblyDescription):MachineAssemblyDescription {
-    var copy:MachineAssemblyDescription =
+    final copy:MachineAssemblyDescription =
       switch JsonWire.decode<MachineAssemblyDescription>(JsonWire.encode(description)) {
         case Ok(copied): copied;
-        case Err(error): throw new WireFailure(error);
+        case Err(error): throw WireFailure(error);
       };
     return {
       schemaVersion: copy.schemaVersion,
@@ -243,13 +243,13 @@ class MachineAssemblyDocuments {
   }
 
   static function levels(description:MachineAssemblyDescription):Array<DocumentLevel> {
-    var result:Array<DocumentLevel> = [{path: "", machine: description.machine}];
+    final result:Array<DocumentLevel> = [{path: "", machine: description.machine}];
     for (record in description.subassemblies) result.push({path: record.path, machine: record.machine});
     return result;
   }
 
   static function membersByPath(description:MachineAssemblyDescription):Map<String, MemberRecord> {
-    var result = new Map<String, MemberRecord>();
+    final result = Map<String, MemberRecord>();
     for (level in levels(description)) {
       for (member in level.machine.members) {
         result.set(join(level.path,
@@ -262,9 +262,9 @@ class MachineAssemblyDocuments {
 
   /** Each member path of the nested definition, with the level that owns it and its local name. */
   static function memberLevels(description:MachineAssemblyDescription):Map<String, {level:String, local:String}> {
-    var result = new Map<String, {level:String, local:String}>();
-    var table = new Map<String, materia.assembly.AssemblyDefinition.AssemblySubdefinition>();
-    var mechanical = description.mechanical;
+    final result = Map<String, {level:String, local:String}>();
+    final table = Map<String, materia.assembly.AssemblyDefinition.AssemblySubdefinition>();
+    final mechanical = description.mechanical;
     if (mechanical.assemblies != null) {
       for (entry in mechanical.assemblies) table.set(entry.id, entry);
     }
@@ -276,12 +276,12 @@ class MachineAssemblyDocuments {
       level:String,
       table:Map<String, materia.assembly.AssemblyDefinition.AssemblySubdefinition>,
       result:Map<String, {level:String, local:String}>):Void for (occurrence in occurrences) {
-    var path = join(level, occurrence.id);
+    final path = join(level, occurrence.id);
     if (occurrence.assembly == null) {
       result.set(path, {level: level, local: occurrence.id});
     }
     else {
-      var entry = table.get(occurrence.assembly);
+      final entry = table.get(occurrence.assembly);
       if (entry == null) throw 'Unknown nested assembly "${occurrence.assembly}"';
       walkMembers(entry.occurrences, path, table, result);
     }
@@ -290,8 +290,8 @@ class MachineAssemblyDocuments {
   static function join(level:String, id:String):String return level == "" ? id : level + "/" + id;
 
   static function removeToolInstances(document:Document, root:Element):Void {
-    var owned = [for (element in document.allElements()) if (belongsToMachineKit(element, root)) element];
-    var ids:Map<String, Bool> = [];
+    final owned = [for (element in document.allElements()) if (belongsToMachineKit(element, root)) element];
+    final ids:Map<String, Bool> = [];
     for (element in owned) ids.set(element.id.value, true);
     for (relationship in document.allRelationships()) {
       if (ids.exists(relationship.source.elementId.value)
@@ -307,7 +307,7 @@ class MachineAssemblyDocuments {
       registry:ComponentRegistry,
       cache:Map<String, Definition>):Null<Definition> {
     var type:ComponentType;
-    var values = new machinekit.component.ComponentValues();
+    final values = machinekit.component.ComponentValues();
     switch member.source {
       case Code(_):
         return null;
@@ -315,7 +315,7 @@ class MachineAssemblyDocuments {
         type = registry.byId(id);
         for (entry in saved) values.set(entry.name, MachineAssemblyCodec.componentValue(entry.value));
     }
-    var key = type.key(values);
+    final key = type.key(values);
     var definition = cache.get(key);
     if (definition == null) {
       definition = MachineKitDocuments.define(document, type, values);
@@ -325,26 +325,26 @@ class MachineAssemblyDocuments {
   }
 
   static function propertyText(element:Element, name:String):Null<String> {
-    var property = element.property(name);
+    final property = element.property(name);
     return property?.value?.asString();
   }
 
   static function belongsToCadKit(element:Element, root:Element):Bool {
-    var owner = element.property("cadkit.assembly.owner");
+    final owner = element.property("cadkit.assembly.owner");
     if (owner == null || owner.type != TypedProperty.TypeElementReference) return false;
-    var reference = owner.value.asReference();
+    final reference = owner.value.asReference();
     return reference.documentId == root.document.id.value && reference.targetId == root.id.value;
   }
 
   static function belongsToMachineKit(element:Element, root:Element):Bool {
-    var owner = element.property(PREFIX + "owner");
+    final owner = element.property(PREFIX + "owner");
     if (owner == null || owner.type != TypedProperty.TypeElementReference) return false;
-    var reference = owner.value.asReference();
+    final reference = owner.value.asReference();
     return reference.documentId == root.document.id.value && reference.targetId == root.id.value;
   }
 
   static function memberRecord(element:InstanceElement, local:String, live:Null<ComponentRegistry>):MemberRecord {
-    var component = MachineKitRecipes.component(element);
+    final component = MachineKitRecipes.component(element);
     final type = component.componentType();
     if (type == null) throw 'Saved member "$local" has no recipe';
     live?.include(type);
@@ -353,60 +353,61 @@ class MachineAssemblyDocuments {
 
   /** The document's assembly as data, with members and port connections read from the document. */
   public static function describeAssembly(root:Element, ?live:ComponentRegistry):MachineDocumentRecord {
-    var version = propertyText(root, PREFIX + "schemaVersion");
+    final version = propertyText(root, PREFIX + "schemaVersion");
     if (version != '${MachineAssembly.SCHEMA_VERSION}')
       throw 'schema v$version is unsupported; expected v${MachineAssembly.SCHEMA_VERSION}';
-    var property = root.property(PREFIX + "side");
+    final property = root.property(PREFIX + "side");
     if (property == null) throw "Assembly document has no MachineKit side record";
-    var savedText = property.value.asString();
-    var saved:MachineDocumentRecord = switch JsonWire.decode<MachineDocumentRecord>(savedText) {
+    final savedText = property.value.asString();
+    final saved:MachineDocumentRecord = switch JsonWire.decode<MachineDocumentRecord>(savedText) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    var description:MachineAssemblyDescription = {
+    final description:MachineAssemblyDescription = {
       schemaVersion: saved.assembly.schemaVersion,
       mechanical: AssemblyDocuments.toDefinition(root),
       machine: saved.assembly.machine,
       subassemblies: saved.assembly.subassemblies
     };
-    var record:MachineDocumentRecord = {assembly: description, kind: saved.kind};
-    var owners = memberLevels(description);
-    var levelByPath = new Map<String, MachineLevelRecord>();
+    final record:MachineDocumentRecord = {assembly: description, kind: saved.kind};
+    final owners = memberLevels(description);
+    final levelByPath = Map<String, MachineLevelRecord>();
     for (level in levels(description)) levelByPath.set(level.path, level.machine);
-    var tools = new Map<String, MachineAssemblyDescription>();
+    final tools = Map<String, MachineAssemblyDescription>();
     for (tool in toolsOf(record.kind)) tools.set(tool.id, tool.tool.assembly);
-    var toolOwners = new Map<String, Map<String, {level:String, local:String}>>();
-    var toolLevels = new Map<String, Map<String, MachineLevelRecord>>();
+    final toolOwners = Map<String, Map<String, {level:String, local:String}>>();
+    final toolLevels = Map<String, Map<String, MachineLevelRecord>>();
     for (id => value in tools) {
-      var tool = value;
+      final tool = value;
       toolOwners.set(id, memberLevels(tool));
-      var byPath = new Map<String, MachineLevelRecord>();
+      final byPath = Map<String, MachineLevelRecord>();
       for (level in levels(tool)) byPath.set(level.path, level.machine);
       toolLevels.set(id, byPath);
     }
-    var endpoints = new Map<String, String>();
-    var toolEndpoints:Map<String, {tool:String, occurrence:String}> = [];
+    final endpoints = Map<String, String>();
+    final toolEndpoints:Map<String, {tool:String, occurrence:String}> = [];
     for (element in root.document.allElements()) {
-      var path = propertyText(element, PREFIX + "occurrence");
+      final path = propertyText(element, PREFIX + "occurrence");
       if (path == null) continue;
-      var toolId = propertyText(element, PREFIX + "tool");
+      final toolId = propertyText(element, PREFIX + "tool");
       if (toolId != null && belongsToMachineKit(element, root)) {
-        var ownersOfTool = toolOwners.get(toolId), levelsOfTool = toolLevels.get(toolId);
-        var owner = ownersOfTool?.get(path);
+        final ownersOfTool = toolOwners.get(toolId);
+        final levelsOfTool = toolLevels.get(toolId);
+        final owner = ownersOfTool?.get(path);
         if (owner == null || levelsOfTool == null) throw 'Tool instance "$toolId/$path" is not a tool member';
         toolEndpoints.set(element.id.value, {tool: toolId, occurrence: path});
-        var toolInstance = element as? InstanceElement
-          ?? throw new Exception('Expected InstanceElement for tool occurrence "$path"');
+        final toolInstance = element as? InstanceElement
+          ?? throw Exception('Expected InstanceElement for tool occurrence "$path"');
         requireLevel(levelsOfTool,
           owner.level).members.push(memberRecord(toolInstance, owner.local, live));
         continue;
       }
       if (!belongsToCadKit(element, root)) continue;
-      var owner = owners.get(path);
+      final owner = owners.get(path);
       if (owner == null) throw 'Instance "$path" is not an assembly member';
       endpoints.set(element.id.value, path);
-      var memberInstance = element as? InstanceElement
-        ?? throw new Exception('Expected InstanceElement for occurrence "$path"');
+      final memberInstance = element as? InstanceElement
+        ?? throw Exception('Expected InstanceElement for occurrence "$path"');
       requireLevel(levelByPath,
         owner.level).members.push(memberRecord(memberInstance, owner.local, live));
     }
@@ -414,11 +415,13 @@ class MachineAssemblyDocuments {
       if (relationship.typeName == PORT_CONNECTION) {
         var level = propertyTextRelationship(relationship, "level");
         if (level == null) level = "";
-        var toolId = propertyTextRelationship(relationship, "tool");
-        var from:Null<String>, to:Null<String>, target:Null<MachineLevelRecord>;
+        final toolId = propertyTextRelationship(relationship, "tool");
+        var from:Null<String>;
+        var to:Null<String>;
+        var target:Null<MachineLevelRecord>;
         if (toolId != null) {
-          var fromTool = toolEndpoints.get(relationship.source.elementId.value);
-          var toTool = toolEndpoints.get(relationship.target.elementId.value);
+          final fromTool = toolEndpoints.get(relationship.source.elementId.value);
+          final toTool = toolEndpoints.get(relationship.target.elementId.value);
           if (fromTool == null || toTool == null) continue;
           if (fromTool.tool != toolId
             || toTool.tool != toolId) {
@@ -426,7 +429,7 @@ class MachineAssemblyDocuments {
           }
           from = fromTool.occurrence;
           to = toTool.occurrence;
-          var levelsOfTool = toolLevels.get(toolId);
+          final levelsOfTool = toolLevels.get(toolId);
           target = levelsOfTool?.get(level);
         } else {
           from = endpoints.get(relationship.source.elementId.value);
@@ -436,7 +439,7 @@ class MachineAssemblyDocuments {
           target = levelByPath.get(level);
         }
         if (target == null) throw 'Port connection names unknown level "$level"';
-        var prefix = level == "" ? "" : level + "/";
+        final prefix = level == "" ? "" : level + "/";
         if (!from.startsWith(prefix) || !to.startsWith(prefix)) throw 'Port connection leaves its level "$level"';
         target.portConnections.push({
           id: read(relationship, "id"),
@@ -453,7 +456,7 @@ class MachineAssemblyDocuments {
   }
 
   static function requireLevel(levels:Map<String, MachineLevelRecord>, path:String):MachineLevelRecord {
-    var level = levels.get(path);
+    final level = levels.get(path);
     if (level == null) throw 'Unknown assembly level "$path"';
     return level;
   }
@@ -465,7 +468,7 @@ class MachineAssemblyDocuments {
 
   public static function rebuildAssembly(root:Element,
       ?registry:ComponentRegistry):MachineAssembly {
-    final live = new ComponentRegistry();
+    final live = ComponentRegistry();
     final record = describeAssembly(root, live);
     if (registry != null) {
       for (type in live.all()) {
@@ -496,13 +499,13 @@ class MachineAssemblyDocuments {
     value));
 
   static function read(relationship:cadkit.parametric.Relationship, name:String):String {
-    var property = relationship.property(PREFIX + name);
+    final property = relationship.property(PREFIX + name);
     if (property == null) throw 'Port connection is missing "$name"';
     return property.value.asString();
   }
 
   static function propertyTextRelationship(relationship:cadkit.parametric.Relationship, name:String):Null<String> {
-    var property = relationship.property(PREFIX + name);
+    final property = relationship.property(PREFIX + name);
     return property?.value?.asString();
   }
 }

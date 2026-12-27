@@ -35,23 +35,23 @@ class RecipeContractTests {
       'RecipeContractTests (${type.id})');
 
   public static function run():Void {
-    check(new UnregisteredCup().componentType() == null, "Unregistered cup subclass must remain code-only");
-    final hoseBom = new Bom();
-    hoseBom.addComponent(new RoutedHose("STOCK-L100", [new Vector(), new Vector(0, 0, 100)], 4, 2, 0.011));
-    hoseBom.addComponent(new RoutedHose("STOCK-L100",
-      [new Vector(), new Vector(50, 0, 0), new Vector(50, 50, 0)],
+    check(UnregisteredCup().componentType() == null, "Unregistered cup subclass must remain code-only");
+    final hoseBom = Bom();
+    hoseBom.addComponent(RoutedHose("STOCK-L100", [Vector(), Vector(0, 0, 100)], 4, 2, 0.011));
+    hoseBom.addComponent(RoutedHose("STOCK-L100",
+      [Vector(), Vector(50, 0, 0), Vector(50, 50, 0)],
       4,
       2,
       0.011));
     check(hoseBom.lines().length == 1 && hoseBom.lines()[0].quantity == 2,
       "Equal-length hose routes must share one BOM line");
-    final cupBom = new Bom();
-    cupBom.addComponent(new SuctionCup(40, 18));
-    cupBom.addComponent(new SuctionCup(40, 18, null, null, PushIn(4)));
+    final cupBom = Bom();
+    cupBom.addComponent(SuctionCup(40, 18));
+    cupBom.addComponent(SuctionCup(40, 18, null, null, PushIn(4)));
     check(cupBom.lines().length == 2, "Different cup fittings must have different BOM identities");
-    checkRebuild(new SuctionCup(40, 18, 900, 0.2, Thread("G1/8")));
+    checkRebuild(SuctionCup(40, 18, 900, 0.2, Thread("G1/8")));
     checkRebuild(SuctionCup.model("10.01.01.11401"));
-    checkRebuild(new VacuumGenerator(80, PushIn(4), Thread("G1/4")));
+    checkRebuild(VacuumGenerator(80, PushIn(4), Thread("G1/4")));
     checkRebuild(VacuumGenerator.model("10.02.01.00563"));
     // Only MachineKit's own recipes (plus extracted leaf domains): applications may register unclassified ones into the default registry.
     final builtIn = MachineKitComponents.standard();
@@ -100,8 +100,10 @@ class RecipeContractTests {
       try component = type.create(fixtureValues(type)) catch (_:Exception) continue;
       if (!component.hasGeometry()) continue;
       if (!hasCad(type, component)) continue;
-      final preview = component.geometry(Preview), envelope = component.geometry(Envelope);
-      final inner = preview.shape.bounds(), outer = envelope.shape.bounds();
+      final preview = component.geometry(Preview);
+      final envelope = component.geometry(Envelope);
+      final inner = preview.shape.bounds();
+      final outer = envelope.shape.bounds();
       // A threaded part's envelope is its thread root, so its crests may enter a mating thread; a thread is
       // never deeper than its pitch (metric about 0.61 P, trapezoidal about 0.5 P plus clearance).
       var tolerance = 1e-3;
@@ -187,18 +189,18 @@ class RecipeContractTests {
         check(variant.bom.partNumber != baseline.bom.partNumber,
           '${type.id}: material variants alias the same part number');
       }
-      checkRebuild(new RoutedHose("TEST-ROUTE",
-        [new Vector(), new Vector(0, 0, 100), new Vector(100, 0, 100)],
+      checkRebuild(RoutedHose("TEST-ROUTE",
+        [Vector(), Vector(0, 0, 100), Vector(100, 0, 100)],
         4,
         2,
         0.011));
-      checkRebuild(RoutedHose.stock("10.07.09.00001", [new Vector(), new Vector(0, 0, 100), new Vector(100, 0, 100)]));
-      checkRebuild(new ShaftCoupling(5, 8, null, null, [{z: 6, angle: 0}]));
-      checkRebuild(new SteppedShaft([{diameter: 8, length: 51.5}, {diameter: 6, length: 8.5}],
+      checkRebuild(RoutedHose.stock("10.07.09.00001", [Vector(), Vector(0, 0, 100), Vector(100, 0, 100)]));
+      checkRebuild(ShaftCoupling(5, 8, null, null, [{z: 6, angle: 0}]));
+      checkRebuild(SteppedShaft([{diameter: 8, length: 51.5}, {diameter: 6, length: 8.5}],
         [{name: "bearing", z: 10}],
         [{name: "key", z0: 52, key: ParallelKey.forShaft(6, 6)}],
         [{name: "ring", z0: 50, width: 1.2, diameter: 7.6}]));
-      checkRebuild(new SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}],
+      checkRebuild(SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}],
         null,
         null,
         null,
@@ -207,7 +209,7 @@ class RecipeContractTests {
   }
 
   static function checkRebuild(component:MachineComponent):Void {
-    final type:ComponentType = component.type ?? throw new Exception("Missing type");
+    final type:ComponentType = component.type ?? throw Exception("Missing type");
     check(type != null, '${component.designation}: recipe is missing');
     final rebuilt = type.create(component.values());
     check(component.designation == rebuilt.designation, '${component.designation}: custom designation changed');

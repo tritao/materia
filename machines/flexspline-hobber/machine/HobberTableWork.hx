@@ -20,12 +20,13 @@ class HobberTableWork extends HobberUnit {
   public final workOrigin:AssemblyFrame;
   public function new(skeleton:HobberSkeleton, spec:GearSpec, ?rotaryAxis:PrecisionRotaryAxis) {
     super("tableWork", skeleton);
-    var installed:PrecisionRotaryAxis = rotaryAxis
-      ?? new machinekit.assembly.PurchasedRotaryTable();
+    final installed:PrecisionRotaryAxis = rotaryAxis
+      ?? machinekit.assembly.PurchasedRotaryTable();
     table = installed.assembly();
     tableSpec = installed.specification();
-    var diameter = 2 * (spec.rootRadius() - 0.6), workSeat = layout.nativeHobCentreZ - layout.nativeTableFace;
-    mandrel = new ExpandingMandrel(new ComponentValues().setNumber("outside",
+    final diameter = 2 * (spec.rootRadius() - 0.6);
+    final workSeat = layout.nativeHobCentreZ - layout.nativeTableFace;
+    mandrel = ExpandingMandrel(ComponentValues().setNumber("outside",
       diameter - FlexsplineHobber.LOADING_CLEARANCE).setNumber("radialFitGap",
       FlexsplineHobber.LOADING_CLEARANCE / 2).setNumber("pressedMargin",
       FlexsplineHobber.PRESSED_MARGIN).setNumber("workSeat",
@@ -43,7 +44,8 @@ class HobberTableWork extends HobberUnit {
       tableSpec.number("centeringDiameter") > 0 ? 3 : 0).setNumber("baseBoltPcd",
       tableSpec.number("facePcd")));
     workOrigin = layout.alignedAt(0, 0, heights.hobCentreZ);
-    var tableBase = layout.nativeTableFace - tableSpec.number("height"), seat = layout.nativeTableSeat;
+    final tableBase = layout.nativeTableFace - tableSpec.number("height");
+    final seat = layout.nativeTableSeat;
     if (tableBase
       < seat) {
       throw "Rotary-axis height exceeds reserved table well; resize foundation seat before installation";
@@ -51,7 +53,7 @@ class HobberTableWork extends HobberUnit {
     var tableParent = "bed/tablePlate";
     if (tableBase > seat) {
       externalPart("tableAdapter",
-        new machinekit.motion.PurchasedRotaryPart(new ComponentValues().setToken("variant",
+        machinekit.motion.PurchasedRotaryPart(ComponentValues().setToken("variant",
         "adapter").setNumber("adapterHeight",
         tableBase - seat).setNumber("adapterOutside",
         tableSpec.number("housingDiameter"))),
@@ -69,7 +71,7 @@ class HobberTableWork extends HobberUnit {
         true);
     }
     for (name in table.portNames()) {
-      var port = table.port(name, "table");
+      final port = table.port(name, "table");
       exposePort("table." + name, port.instanceId, port.portName);
     }
     fixedPart("mandrel",
@@ -78,21 +80,21 @@ class HobberTableWork extends HobberUnit {
       "table/" + tableSpec.workPart,
       F.alongY(-20, 0, layout.workDatumZ + layout.nativeTableFace, 0, 0, 1));
     fixedPart("mandrelSleeve",
-      new MandrelSleeve(new ComponentValues().setNumber("outside",
+      MandrelSleeve(ComponentValues().setNumber("outside",
       diameter - FlexsplineHobber.LOADING_CLEARANCE).setNumber("wall",
       mandrel.parameterNumber("sleeveWall")).setNumber("height",
       mandrel.parameterNumber("sleeveLength"))),
       layout.alignedAt(0, 0,
       layout.workDatumZ + (layout.nativeTableFace + mandrel.parameterNumber("sleeveStart"))),
       "mandrel");
-    var blank = new FlexsplineCupBlank(new ComponentValues().setNumber("outside",
+    final blank = FlexsplineCupBlank(ComponentValues().setNumber("outside",
       2 * spec.tipRadius()).setNumber("bore",
       diameter).setNumber("bodyOutside",
       2 * spec.rootRadius()).setNumber("bandWidth",
       spec.faceWidth));
     fixedPart("blank", blank, layout.alignedAt(0, 0, heights.hobCentreZ), "mandrel");
     externalPart("chipTray",
-      new HobberChipTray(new ComponentValues().setNumber("tableFaceDiameter",
+      HobberChipTray(ComponentValues().setNumber("tableFaceDiameter",
       tableSpec.number("faceDiameter")).setNumber("tableHousingDiameter",
       tableSpec.number("housingDiameter")).setNumber("tableFaceHeight",
       layout.nativeTableFace).setNumber("tableSeatHeight",

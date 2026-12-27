@@ -58,13 +58,15 @@ class JunctionThickness {
 
   public static function boundary(sourceId:String,
       boxes:Array<MoldBox>, owners:Array<FillBoundary>):Array<ThicknessFace> {
-    var faces:Array<ThicknessFace> = [];
+    final faces:Array<ThicknessFace> = [];
     for (b in boxes) {
       for (axis in 0...3) {
         for (side in 0...2) {
-          var plane = lo(b, axis) + (side == 0 ? 0 : size(b, axis)), u = (axis + 1) % 3, v = (axis + 2) % 3;
-          var footprint:MoldBox = {x: lo(b, u), y: lo(b, v), z: 0, width: size(b, u), depth: size(b, v), height: 1};
-          var cover:Array<MoldBox> = [];
+          final plane = lo(b, axis) + (side == 0 ? 0 : size(b, axis));
+          final u = (axis + 1) % 3;
+          final v = (axis + 2) % 3;
+          final footprint:MoldBox = {x: lo(b, u), y: lo(b, v), z: 0, width: size(b, u), depth: size(b, v), height: 1};
+          final cover:Array<MoldBox> = [];
           for (c in boxes) {
             if (side == 0 ? lo(c, axis) < plane - EPS && lo(c, axis) + size(c, axis) >= plane - EPS : lo(c,
               axis) <= plane + EPS && lo(c,
@@ -82,11 +84,11 @@ class JunctionThickness {
           }
           for (f in BoxAlgebra.subtract([footprint], cover)) {
             // Split by owner footprints so no face receives an adjacent feature's ID.
-            var pieces = [{box: f, ids: new Array<String>()}];
+            var pieces = [{box: f, ids: Array<String>()}];
             for (owner in owners) {
-              var ownerPlane = lo(owner.box, axis) + (side == 0 ? size(owner.box, axis) : 0);
+              final ownerPlane = lo(owner.box, axis) + (side == 0 ? size(owner.box, axis) : 0);
               if (Math.abs(ownerPlane - plane) > EPS) continue;
-              var mask:MoldBox = {
+              final mask:MoldBox = {
                 x: lo(owner.box, u),
                 y: lo(owner.box, v),
                 z: 0,
@@ -94,12 +96,12 @@ class JunctionThickness {
                 depth: size(owner.box, v),
                 height: 1
               };
-              var next = [];
+              final next = [];
               for (piece in pieces) {
                 for (rest in BoxAlgebra.difference(piece.box, mask)) next.push({box: rest, ids: piece.ids.copy()});
-                var hit = BoxAlgebra.intersection(piece.box, mask);
+                final hit = BoxAlgebra.intersection(piece.box, mask);
                 if (hit != null) {
-                  var ids = piece.ids.copy();
+                  final ids = piece.ids.copy();
                   if (!ids.contains(owner.id)) ids.push(owner.id);
                   next.push({box: hit, ids: ids});
                 }
@@ -107,7 +109,8 @@ class JunctionThickness {
               pieces = next;
             }
             for (piece in pieces) {
-              var origin = [0.0, 0.0, 0.0], extent = [0.0, 0.0, 0.0];
+              final origin = [0.0, 0.0, 0.0];
+              final extent = [0.0, 0.0, 0.0];
               origin[axis] = plane;
               origin[u] = piece.box.x;
               origin[v] = piece.box.y;
@@ -140,24 +143,27 @@ class JunctionThickness {
   public static function distance(p:ThicknessPoint, f:ThicknessFace):Float {
     var squared = 0.0;
     for (a in 0...3) {
-      var x = point(p, a), low = lo(f.region, a), high = low + size(f.region, a);
-      var d = x < low ? low - x : x > high ? x - high : 0;
+      final x = point(p, a);
+      final low = lo(f.region, a);
+      final high = low + size(f.region, a);
+      final d = x < low ? low - x : x > high ? x - high : 0;
       squared += d * d;
     }
     return Math.sqrt(squared);
   }
 
   static function cell(b:MoldBox, faces:Array<ThicknessFace>, cap:Float):SearchCell {
-    var p:ThicknessPoint = {x: b.x + b.width / 2, y: b.y + b.depth / 2, z: b.z + b.height / 2};
-    var radius = Math.POSITIVE_INFINITY, nearest = faces[0];
+    final p:ThicknessPoint = {x: b.x + b.width / 2, y: b.y + b.depth / 2, z: b.z + b.height / 2};
+    var radius = Math.POSITIVE_INFINITY;
+    var nearest = faces[0];
     for (f in faces) {
-      var d = distance(p, f);
+      final d = distance(p, f);
       if (d < radius) {
         radius = d;
         nearest = f;
       }
     }
-    var diagonal = Math.sqrt(b.width * b.width + b.depth * b.depth + b.height * b.height) / 2;
+    final diagonal = Math.sqrt(b.width * b.width + b.depth * b.depth + b.height * b.height) / 2;
     // Distance to a fixed convex rectangle is convex: its maximum over a box
     // occurs at a vertex. This tightens, but never replaces, the Lipschitz bound.
     var faceUpper = 0.0;
@@ -169,7 +175,7 @@ class JunctionThickness {
         }
       }
     }
-    return new SearchCell(box: b,
+    return SearchCell(box: b,
       radius:,
       upper: Math.max(radius, Math.min(cap, Math.min(radius + diagonal, faceUpper)) + 1e-9),
       point: p);
@@ -178,7 +184,7 @@ class JunctionThickness {
   static function better(a:SearchCell, b:SearchCell):Bool {
     if (a.upper != b.upper) return a.upper > b.upper;
     for (axis in 0...3) {
-      var order = std.Comparison.compare(lo(a.box, axis), lo(b.box, axis));
+      final order = std.Comparison.compare(lo(a.box, axis), lo(b.box, axis));
       if (order != 0) return order < 0;
     }
     return ToolingCodec.canonical(a.box) < ToolingCodec.canonical(b.box);
@@ -188,9 +194,9 @@ class JunctionThickness {
     heap.push(c);
     var i = heap.length - 1;
     while (i > 0) {
-      var parent = ((i - 1) / 2).toInt();
+      final parent = ((i - 1) / 2).toInt();
       if (!better(heap[i], heap[parent])) break;
-      var temp = heap[i];
+      final temp = heap[i];
       heap[i] = heap[parent];
       heap[parent] = temp;
       i = parent;
@@ -198,7 +204,8 @@ class JunctionThickness {
   }
 
   static function pop(heap:Array<SearchCell>):SearchCell {
-    var top = heap[0], last = heap.pop();
+    final top = heap[0];
+    final last = heap.pop();
     if (heap.length == 0 || last == null) return top;
     heap[0] = last;
     var i = 0;
@@ -206,7 +213,7 @@ class JunctionThickness {
       var child = 2 * i + 1;
       if (child + 1 < heap.length && better(heap[child + 1], heap[child])) child++;
       if (!better(heap[child], heap[i])) break;
-      var temp = heap[i];
+      final temp = heap[i];
       heap[i] = heap[child];
       heap[child] = temp;
       i = child;
@@ -233,22 +240,22 @@ class JunctionThickness {
       }
       if (b.width <= EPS || b.depth <= EPS || b.height <= EPS) throw "Invalid junction box";
     }
-    var ordered = [for (b in region) BoxAlgebra.copy(b)];
+    final ordered = [for (b in region) BoxAlgebra.copy(b)];
     ordered.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
-    var sortedOwners = owners.copy();
+    final sortedOwners = owners.copy();
     sortedOwners.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (o in sortedOwners) ToolingIds.validate(o.id);
-    var boxes = BoxAlgebra.subtract(ordered,
-      []),
-      faces = heatFaces ?? boundary(sourceId, boxes, sortedOwners);
+    final boxes = BoxAlgebra.subtract(ordered,
+      []);
+    final faces = heatFaces ?? boundary(sourceId, boxes, sortedOwners);
     if (faces.length == 0) throw "Thermal thickness needs at least one heat-removing face";
     if (boxes.length > settings.maximumCells) throw "Junction search budget below initial cell count";
-    var lower = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-      upper = [
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY
-      ];
+    final lower = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final upper = [
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY
+    ];
     for (b in boxes) {
       for (a in 0...3) {
         lower[a] = Math.min(lower[a], lo(b, a));
@@ -266,9 +273,11 @@ class JunctionThickness {
         },
         faces[0]);
     }
-    var heap:Array<SearchCell> = [], initialBest:Null<SearchCell> = null, count = 0;
+    final heap:Array<SearchCell> = [];
+    var initialBest:Null<SearchCell> = null;
+    var count = 0;
     for (b in boxes) {
-      var c = cell(b, faces, cap);
+      final c = cell(b, faces, cap);
       push(heap, c);
       count++;
       var currentBest:SearchCell = initialBest == null || c.radius > initialBest.radius ? c : initialBest;
@@ -279,10 +288,11 @@ class JunctionThickness {
               b.z,
               b.z + b.height
             ]) {
-              var point = {x: x, y: y, z: z}, radius = Math.POSITIVE_INFINITY;
+              final point = {x: x, y: y, z: z};
+              var radius = Math.POSITIVE_INFINITY;
               for (face in faces) radius = Math.min(radius, distance(point, face));
               if (radius > currentBest.radius) {
-                currentBest = new SearchCell(box: b, radius:, upper: c.upper,
+                currentBest = SearchCell(box: b, radius:, upper: c.upper,
                   point:);
               }
             }
@@ -295,35 +305,37 @@ class JunctionThickness {
     var best:SearchCell = initialBest;
     while (heap.length > 0
       && 2 * (heap[0].upper - best.radius) > settings.diameterToleranceMm && count + 2 <= settings.maximumCells) {
-      var current = pop(heap);
+      final current = pop(heap);
       if (current.upper <= best.radius) continue;
       var axis = 0;
       for (a in 1...3) {
         if (size(current.box, a) > size(current.box, axis)) axis = a;
       }
-      var box = current.box;
-      var a:MoldBox, b:MoldBox;
+      final box = current.box;
+      var a:MoldBox;
+      var b:MoldBox;
       if (axis == 0) {
-        var half = box.width / 2;
+        final half = box.width / 2;
         a = {x: box.x, y: box.y, z: box.z, width: half, depth: box.depth, height: box.height};
         b = {x: box.x + half, y: box.y, z: box.z, width: half, depth: box.depth, height: box.height};
       } else if (axis == 1) {
-        var half = box.depth / 2;
+        final half = box.depth / 2;
         a = {x: box.x, y: box.y, z: box.z, width: box.width, depth: half, height: box.height};
         b = {x: box.x, y: box.y + half, z: box.z, width: box.width, depth: half, height: box.height};
       } else {
-        var half = box.height / 2;
+        final half = box.height / 2;
         a = {x: box.x, y: box.y, z: box.z, width: box.width, depth: box.depth, height: half};
         b = {x: box.x, y: box.y, z: box.z + half, width: box.width, depth: box.depth, height: half};
       }
       for (part in [a, b]) {
-        var c = cell(part, faces, cap);
+        final c = cell(part, faces, cap);
         count++;
         if (c.radius > best.radius) best = c;
         if (c.upper > best.radius) push(heap, c);
       }
     }
-    var maxRadius = heap.length == 0 ? best.radius : Math.max(best.radius, heap[0].upper), ids:Array<String> = [];
+    final maxRadius = heap.length == 0 ? best.radius : Math.max(best.radius, heap[0].upper);
+    final ids:Array<String> = [];
     for (f in faces) {
       if (distance(best.point, f)
         <= best.radius + settings.diameterToleranceMm / 2) {

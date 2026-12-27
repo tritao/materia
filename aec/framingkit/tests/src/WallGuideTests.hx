@@ -8,12 +8,12 @@ import std.test.Expect;
 
 function assembly(count:Int):AssemblyPlan {
   final frame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
-  return new AssemblyPlan(frame, new KitLimits(count:, revision: "M2-A01"), new ProductionLimits());
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
+  return AssemblyPlan(frame, KitLimits(count:, revision: "M2-A01"), ProductionLimits());
 }
 
 @:test function wallGuideMatchesMatingPartsOnce():Void {
-  final guide = new WallGuide(assembly(24), "b1");
+  final guide = WallGuide(assembly(24), "b1");
   Expect.equal(guide.members.length, 38);
   Expect.equal(guide.unlinked, 0);
   Expect.equal(guide.fixings.length, 141);
@@ -36,16 +36,16 @@ function assembly(count:Int):AssemblyPlan {
 
 @:test function wallGuideUsesLocalAxesAndCurrentKits():Void {
   final plan = assembly(1);
-  final guide = new WallGuide(plan, "b2");
+  final guide = WallGuide(plan, "b2");
   Expect.equal(guide.host.kits.length, guide.members.length);
   Expect.that(guide.wall.vertical && guide.fixings.length > 0);
   for (f in guide.fixings) {
-    final p = plan.checks.borePoint(f.id) ?? throw new Exception(f.id);
+    final p = plan.checks.borePoint(f.id) ?? throw Exception(f.id);
     Expect.equal(f.along, p.y - guide.wall.bottom());
     Expect.equal(f.across, guide.wall.x - p.x);
     for (tag in f.tags) Expect.that(tag.endsWith("-1"));
   }
   var failed = false;
-  try new WallGuide(plan, "missing") catch (_:Exception) failed = true;
+  try WallGuide(plan, "missing") catch (_:Exception) failed = true;
   Expect.that(failed);
 }

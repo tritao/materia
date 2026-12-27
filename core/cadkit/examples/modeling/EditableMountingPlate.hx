@@ -19,7 +19,7 @@ class EditableMountingPlate {
   public private(set) var finish:FilletFeature;
 
   public function new() {
-    var built = build();
+    final built = build();
     document = built.document;
     outline = built.outline;
     hole = built.hole;
@@ -36,24 +36,24 @@ class EditableMountingPlate {
     extrusion:ExtrudeFeature,
     finish:FilletFeature
   } {
-    var builder = new DocumentBuilder();
+    final builder = DocumentBuilder();
     try {
-      var width = builder.dimension("plate.width", 80);
-      var depth = builder.dimension("plate.depth", 50);
-      var holeRadius = builder.dimension("holes.radius", 3);
-      var spacingX = builder.dimension("holes.spacingX", 60);
-      var spacingY = builder.dimension("holes.spacingY", 30);
-      var thickness = builder.dimension("plate.thickness", 6);
-      var filletRadius = builder.dimension("fillet.radius", 2);
+      final width = builder.dimension("plate.width", 80);
+      final depth = builder.dimension("plate.depth", 50);
+      final holeRadius = builder.dimension("holes.radius", 3);
+      final spacingX = builder.dimension("holes.spacingX", 60);
+      final spacingY = builder.dimension("holes.spacingY", 30);
+      final thickness = builder.dimension("plate.thickness", 6);
+      final filletRadius = builder.dimension("fillet.radius", 2);
 
-      var outline = builder.rectangle(width, depth);
-      var hole = builder.circle(holeRadius);
-      var holes = builder.grid(hole, 2, 2, spacingX, spacingY);
-      var profile = builder.subtract(outline, holes);
-      var extrusion = builder.extrude(profile, thickness);
-      var finish = builder.fillet(extrusion,
+      final outline = builder.rectangle(width, depth);
+      final hole = builder.circle(holeRadius);
+      final holes = builder.grid(hole, 2, 2, spacingX, spacingY);
+      final profile = builder.subtract(outline, holes);
+      final extrusion = builder.extrude(profile, thickness);
+      final finish = builder.fillet(extrusion,
         filletRadius,
-        new SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4));
+        SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4));
       builder.output(finish);
       return {
         document: builder.finish(),
@@ -75,9 +75,9 @@ class EditableMountingPlate {
       || !Math.isFinite(spacingY) || spacingX <= 2 * hole.width.value || spacingY <= 2 * hole.width.value || width
       <= spacingX + 2 * (hole.width.value + finish.radius.value)
       || depth <= spacingY + 2 * (hole.width.value + finish.radius.value)) {
-      throw new ParametricError("holes must be separated and clear of the rounded plate boundary");
+      throw ParametricError("holes must be separated and clear of the rounded plate boundary");
     }
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     try {
       document.parameter("plate.width").set(width);
       document.parameter("plate.depth").set(depth);
@@ -96,22 +96,22 @@ class EditableMountingPlate {
   }
 
   static function main():Int {
-    var model = new EditableMountingPlate();
+    final model = EditableMountingPlate();
     defer model.close();
     model.resize(100, 60, 70, 40);
     std.fs.Files.writeText("editable-mounting-plate.json", DocumentCodec.encode(model.document)).unwrap();
-    var finishShape = model.finish.currentShape();
-    if (finishShape == null) throw new ParametricError("mounting plate finish feature did not produce a shape");
+    final finishShape = model.finish.currentShape();
+    if (finishShape == null) throw ParametricError("mounting plate finish feature did not produce a shape");
     finishShape.exportStep("editable-mounting-plate.step");
     model.document.undo();
     model.document.recompute();
     model.document.redo();
     model.document.recompute();
-    var loaded = DocumentCodec.decode(std.fs.Files.readText("editable-mounting-plate.json").unwrap());
+    final loaded = DocumentCodec.decode(std.fs.Files.readText("editable-mounting-plate.json").unwrap());
     {
       defer loaded.close();
-      var loadedShape = loaded.featureAt(loaded.featureCount() - 1).currentShape();
-      if (loadedShape == null) throw new ParametricError("reloaded mounting plate did not produce a shape");
+      final loadedShape = loaded.featureAt(loaded.featureCount() - 1).currentShape();
+      if (loadedShape == null) throw ParametricError("reloaded mounting plate did not produce a shape");
       loadedShape.exportStep("editable-mounting-plate-reloaded.step");
     }
     return 0;

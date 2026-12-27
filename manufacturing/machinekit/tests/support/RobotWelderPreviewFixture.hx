@@ -26,19 +26,19 @@ class RobotWelderPreviewFixture {
   public static inline final WELD_SEAM:String = "work/basePlate:block:box.+z|work/upright:block:box.+y";
   public static final JOINTS:Array<String> = ["arm/j1", "arm/j2", "arm/j3", "arm/j4", "arm/j5", "arm/j6"];
 
-  public static function cell():Bytes return encode(new WeldingCellFixture(),
+  public static function cell():Bytes return encode(WeldingCellFixture(),
     (cell, scene) -> mission(cell, scene.metresPerUnit).require());
 
-  public static function seamCell():Bytes return encode(new WeldingCellFixture(),
+  public static function seamCell():Bytes return encode(WeldingCellFixture(),
     (cell, scene) -> [weldStep(cell, scene.metresPerUnit)]);
 
-  public static function wovenCell():Bytes return encode(new WeldingCellFixture(),
+  public static function wovenCell():Bytes return encode(WeldingCellFixture(),
     (cell, scene) -> [weldStep(cell, scene.metresPerUnit, null, 7)]);
 
-  public static function multipassCell():Bytes return encode(new WeldingCellFixture(),
+  public static function multipassCell():Bytes return encode(WeldingCellFixture(),
     (cell, scene) -> [weldStep(cell, scene.metresPerUnit, null, 10)]);
 
-  public static function postCell():Bytes return encode(new WeldingCellFixture(),
+  public static function postCell():Bytes return encode(WeldingCellFixture(),
     (cell, scene) -> [postStep(cell, scene.metresPerUnit)]);
 
   static function encode(cell:WeldingCellFixture,
@@ -82,9 +82,9 @@ class RobotWelderPreviewFixture {
   }
 
   public static function readyState(cell:WeldingCellFixture):AssemblyState {
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     cell.addTo(model, "");
-    var state = new AssemblyState(model.definition(ASSEMBLY_ID));
+    final state = AssemblyState(model.definition(ASSEMBLY_ID));
     pose(state, cell.readyPose());
     return state;
   }
@@ -94,18 +94,18 @@ class RobotWelderPreviewFixture {
     cell.solvedPoses(readyState(cell)));
 
   public static function readyPlace(cell:WeldingCellFixture):TorchPlace {
-    var state = readyState(cell);
-    var arc = EndEffectorControls.derive(cell.arm.tool, TOOL_PREFIX).arcs[0];
-    var tip = state.worldConnector(TOOL_PREFIX + "/" + arc.member, arc.tcpConnector);
-    var work = AssemblyFrames.inverse(state.worldPose(cell.weldment().reference));
-    var at = AssemblyFrames.transformPoint(work, tip.x, tip.y, tip.z);
-    var wire = AssemblyFrames.transformVector(AssemblyFrames.compose(work, tip), 0, 0, 1);
-    return {position: new Vector(at.x, at.y, at.z), wire: new Vector(wire.x, wire.y, wire.z)};
+    final state = readyState(cell);
+    final arc = EndEffectorControls.derive(cell.arm.tool, TOOL_PREFIX).arcs[0];
+    final tip = state.worldConnector(TOOL_PREFIX + "/" + arc.member, arc.tcpConnector);
+    final work = AssemblyFrames.inverse(state.worldPose(cell.weldment().reference));
+    final at = AssemblyFrames.transformPoint(work, tip.x, tip.y, tip.z);
+    final wire = AssemblyFrames.transformVector(AssemblyFrames.compose(work, tip), 0, 0, 1);
+    return {position: Vector(at.x, at.y, at.z), wire: Vector(wire.x, wire.y, wire.z)};
   }
 
   public static function mission(cell:WeldingCellFixture,
       metresPerUnit:Float, ?access:WeldAccess, ?declared:Weldment):WeldingMission {
-    var weldment = declared ?? cell.weldment();
+    final weldment = declared ?? cell.weldment();
     return WeldingMission.generate(weldment,
       seamsOf(cell, weldment),
       wireOf(cell),
@@ -117,11 +117,11 @@ class RobotWelderPreviewFixture {
 
   public static function weldStep(cell:WeldingCellFixture,
       metresPerUnit:Float, ?name:String, ?leg:Float):materia.project.SceneArtifact.SceneArtifactMissionStep {
-    var wanted = name ?? WELD_SEAM;
-    var found = [for (item in seamsOf(cell).require()) if (item.name() == wanted) item];
+    final wanted = name ?? WELD_SEAM;
+    final found = [for (item in seamsOf(cell).require()) if (item.name() == wanted) item];
     if (found.length != 1) throw 'The cell has no seam "$wanted"';
-    var weldment = cell.weldment();
-    var seam = leg == null ? found[0] : found[0].configured(leg);
+    final weldment = cell.weldment();
+    final seam = leg == null ? found[0] : found[0].configured(leg);
     return WeldingRecipe.passStep(seam.legSize,
       wireOf(cell),
       [seam],
@@ -132,10 +132,10 @@ class RobotWelderPreviewFixture {
 
   public static function postStep(cell:WeldingCellFixture,
       metresPerUnit:Float, post:Int = 0):materia.project.SceneArtifact.SceneArtifactMissionStep {
-    var loops = [for (chain in WeldSeams.chains(seamsOf(cell).require())) if (chain.closed) chain];
+    final loops = [for (chain in WeldSeams.chains(seamsOf(cell).require())) if (chain.closed) chain];
     if (post >= loops.length) throw 'The cell has ${loops.length} posts to weld, not ${post + 1}';
-    var seams = loops[post].seams;
-    var weldment = cell.weldment();
+    final seams = loops[post].seams;
+    final weldment = cell.weldment();
     return WeldingRecipe.fillet(seams[0].legSize, wireOf(cell)).step(seams,
       weldment.reference,
       WeldMetal.carrierOf(cell, weldment),

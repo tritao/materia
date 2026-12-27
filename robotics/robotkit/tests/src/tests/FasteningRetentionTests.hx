@@ -21,7 +21,7 @@ class FasteningRetentionTests {
   }
 
   static function accepted(timeout:Float = 10):FasteningEvidence {
-    var policy = new FasteningPolicy({
+    final policy = FasteningPolicy({
       pitchM: 0.001,
       advanceM: 0.001,
       depthToleranceM: 0.0001,
@@ -40,9 +40,9 @@ class FasteningRetentionTests {
       restAxialSpeedMps: 0.00001,
       reverseToleranceRad: 0.1
     });
-    var result = new FasteningEvidence(policy, "screw", Actuator, "simulation");
+    final result = FasteningEvidence(policy, "screw", Actuator, "simulation");
     for (i in 0...100) {
-      var s:FasteningAcquisition = {
+      final s:FasteningAcquisition = {
         domain: "simulation",
         sequence: Int64.toStr(Int64.parseString("9007199254740993") + Int64.ofInt(i)),
         receivedClock: "clock",
@@ -111,9 +111,10 @@ class FasteningRetentionTests {
       };
 
   static function sample(base:FasteningEvidence, index:Int):FasteningRetentionAcquisition {
-    var all = base.snapshot(), last = FasteningEvidence.copy(all[all.length - 1]);
-    var nextTime = last.observation.timeSeconds + index * 0.005;
-    var a = withAcq(last, Int64.toStr(Int64.parseString(last.sequence) + Int64.ofInt(index)), null, null, nextTime,
+    final all = base.snapshot();
+    final last = FasteningEvidence.copy(all[all.length - 1]);
+    final nextTime = last.observation.timeSeconds + index * 0.005;
+    final a = withAcq(last, Int64.toStr(Int64.parseString(last.sequence) + Int64.ofInt(index)), null, null, nextTime,
       null, withObs(last.observation, null, null, nextTime));
     return {
       acquisition: a,
@@ -130,7 +131,8 @@ class FasteningRetentionTests {
   }
 
   public static function run():Void {
-    var base = accepted(), retained = new FasteningRetentionEvidence(base, "driver", 0.02);
+    final base = accepted();
+    final retained = FasteningRetentionEvidence(base, "driver", 0.02);
     for (i in 1...80) {
       var s = sample(base, i);
       if (i <= 25) {
@@ -153,7 +155,8 @@ class FasteningRetentionTests {
     }
     check(retained.phase == Complete && base.phase == Complete,
       "Withdrawal needs its own fresh stable interval without changing accepted drive evidence");
-    var trace = retained.snapshot(), changed = retained.snapshot();
+    final trace = retained.snapshot();
+    final changed = retained.snapshot();
     changed[0] = {
       acquisition: withAcq(changed[0].acquisition, null, null, null, null, null,
         withObs(changed[0].acquisition.observation, null, null, null, null, null, null, 0)),
@@ -164,7 +167,7 @@ class FasteningRetentionTests {
       "Withdrawal snapshots must detach both tool and screw observations");
     check(FasteningRetentionEvidence.replay(base, "driver", 0.02, trace).phase == Complete,
       "Withdrawal live and replay gates must agree");
-    var trailing = retained.snapshot();
+    final trailing = retained.snapshot();
     trailing.push(sample(base, 90));
     rejects(() -> {
       FasteningRetentionEvidence.replay(base, "driver", 0.02, trailing);
@@ -188,7 +191,8 @@ class FasteningRetentionTests {
       "rebase",
       "reversal"
     ]) {
-      var gate = new FasteningRetentionEvidence(base, "driver", 0.02), s = sample(base, 1);
+      final gate = FasteningRetentionEvidence(base, "driver", 0.02);
+      var s = sample(base, 1);
       switch fault {
         case "gap": s = sample(base, 10);
         case "sequence": s = {
@@ -264,7 +268,7 @@ class FasteningRetentionTests {
       check(gate.observe(s) == Failed && gate.observe(sample(base, 2)) == Failed,
         'Withdrawal must latch refusal for $fault');
     }
-    var pending = new FasteningEvidence(new FasteningPolicy({
+    final pending = FasteningEvidence(FasteningPolicy({
       pitchM: 0.001,
       advanceM: 0.001,
       depthToleranceM: 0.0001,
@@ -284,12 +288,13 @@ class FasteningRetentionTests {
       reverseToleranceRad: 0.1
     }), "screw", Actuator, "simulation");
     rejects(() -> {
-      new FasteningRetentionEvidence(pending, "driver", 0.02);
+      FasteningRetentionEvidence(pending, "driver", 0.02);
     });
     rejects(() -> {
-      new FasteningRetentionEvidence(base, "driver", 0);
+      FasteningRetentionEvidence(base, "driver", 0);
     });
-    var short = accepted(0.3), deadline = new FasteningRetentionEvidence(short, "driver", 0.02);
+    final short = accepted(0.3);
+    final deadline = FasteningRetentionEvidence(short, "driver", 0.02);
     for (i in 1...30) {
       deadline.observe(sample(short, i));
       if (deadline.phase == Failed) break;

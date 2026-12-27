@@ -8,7 +8,7 @@ import std.test.Expect;
 @:test function titleBlock():Void {
   final house = Plan.load(Embed.text("../../examples/house.hxon")).unwrap();
   final before = Sheets.compose(house, "f10").unwrap();
-  final details = new SheetDetails('M "J"', "AB", "Design & review");
+  final details = SheetDetails('M "J"', "AB", "Design & review");
   final changed = SheetEdit.update(house, "f10", "A102", "Plans", "A3", false, details).unwrap();
   final saved = Plan.load(changed.binding.document.source).unwrap();
   final page = Sheets.compose(saved, "f10").unwrap();
@@ -19,7 +19,7 @@ import std.test.Expect;
   Expect.equal(saved.binding.value.sheet[0].drawnBy, details.drawnBy);
   final copy = SheetEdit.create(saved, "f10").unwrap();
   Expect.equal(copy.binding.value.sheet[2].status, details.status);
-  final removed = SheetEdit.update(saved, "f10", "A102", "Plans", "A3", false, new SheetDetails()).unwrap();
+  final removed = SheetEdit.update(saved, "f10", "A102", "Plans", "A3", false, SheetDetails()).unwrap();
   Expect.that(!SheetSvg.render(Sheets.compose(removed, "f10").unwrap()).unwrap().contains("DRAWN BY"));
   Expect.equal(house.binding.value.sheet[0].status, "");
 }
@@ -55,7 +55,7 @@ import std.test.Expect;
   final sheet = SheetEdit.create(house).unwrap();
   final id = sheet.binding.value.sheet[2].header.id ?? "";
   final small = SheetEdit.update(sheet, id, "D4", "Details", "A4", true,
-    new SheetDetails("JS", "AM", "For review")).unwrap();
+    SheetDetails("JS", "AM", "For review")).unwrap();
   final text = "Updated entrance and window details";
   final issue = SheetEdit.revise(small, id, "R1", "2026-03-07", text).unwrap();
   final page = Sheets.compose(issue, id).unwrap();

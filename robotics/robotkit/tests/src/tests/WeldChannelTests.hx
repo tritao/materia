@@ -43,22 +43,22 @@ class WeldChannelTests {
 
   /** A one-joint robot with the welder's channels and a suction tool's, and a plan that switches all of them on. */
   static function rig(plan:Int):{harness:SimulationHarness, runtime:RobotRuntime} {
-    var model = new RobotModel("welder-channels");
-    var base = model.addLink(new Link("base"));
-    var tool = model.addLink(new Link("tool"));
-    var joint = model.addJoint(new Joint("axis", JointType.Revolute, base, tool));
+    final model = RobotModel("welder-channels");
+    final base = model.addLink(Link("base"));
+    final tool = model.addLink(Link("tool"));
+    final joint = model.addJoint(Joint("axis", JointType.Revolute, base, tool));
     joint.limits.lower = -1.0;
     joint.limits.upper = 1.0;
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     // The robot is set up with its tools and nothing else: the stop policy comes with each tool.
-    blueprint.addTool(new WeldChannels(ARC, WIRE, VOLTAGE));
-    blueprint.addTool(new GripperChannels(GRIPPER));
-    blueprint.addTool(new SuctionChannels(SUCTION));
-    var harness = new SimulationHarness();
-    var runtime = harness.simulation.addRobot(blueprint);
-    var segment = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(500000000), [[0.0, 0.0]]);
-    var at = Int64.ofInt(50000000);
-    runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(plan),
+    blueprint.addTool(WeldChannels(ARC, WIRE, VOLTAGE));
+    blueprint.addTool(GripperChannels(GRIPPER));
+    blueprint.addTool(SuctionChannels(SUCTION));
+    final harness = SimulationHarness();
+    final runtime = harness.simulation.addRobot(blueprint);
+    final segment = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(500000000), [[0.0, 0.0]]);
+    final at = Int64.ofInt(50000000);
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(plan),
       Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
@@ -73,11 +73,11 @@ class WeldChannelTests {
       null,
       true,
       [
-        new ProcessTimedEvent(at, VOLTAGE, ProcessEventValue.Analog(24.0)),
-        new ProcessTimedEvent(at, WIRE, ProcessEventValue.Analog(8.0)),
-        new ProcessTimedEvent(at, ARC, ProcessEventValue.Digital(true)),
-        new ProcessTimedEvent(at, GRIPPER, ProcessEventValue.Digital(true)),
-        new ProcessTimedEvent(at, SUCTION, ProcessEventValue.Digital(true))
+        ProcessTimedEvent(at, VOLTAGE, ProcessEventValue.Analog(24.0)),
+        ProcessTimedEvent(at, WIRE, ProcessEventValue.Analog(8.0)),
+        ProcessTimedEvent(at, ARC, ProcessEventValue.Digital(true)),
+        ProcessTimedEvent(at, GRIPPER, ProcessEventValue.Digital(true)),
+        ProcessTimedEvent(at, SUCTION, ProcessEventValue.Digital(true))
       ]),
       1);
     for (tick in 1...11) harness.step(Int64.ofInt(tick * TICK));
@@ -112,7 +112,7 @@ class WeldChannelTests {
       {label: "a commanded stop", abort: false, emergency: false},
       {label: "an abort", abort: true, emergency: false}
     ]) {
-      var rig = rig(900);
+      final rig = rig(900);
       check(running(rig.runtime), 'before ${case_.label} the arc burns, the wire feeds and the vacuum is on');
       if (case_.abort) rig.runtime.submitAbort(2);
       else rig.runtime.submitStop(2, false);
@@ -125,7 +125,7 @@ class WeldChannelTests {
       rig.harness.dispose();
     }
     // An emergency stop takes every channel to its safe value, the setpoint and the vacuum too.
-    var emergency = rig(901);
+    final emergency = rig(901);
     emergency.runtime.submitStop(2, true);
     for (tick in 11...20) emergency.harness.step(Int64.ofInt(tick * TICK));
     check(!digital(emergency.runtime, ARC) && analog(emergency.runtime, WIRE) == 0.0,
@@ -136,7 +136,7 @@ class WeldChannelTests {
       "an emergency stop takes every tool channel to its safe value");
     emergency.harness.dispose();
     // A robot fault does the same: here a position target beyond the joint's limit, which the runtime refuses and latches.
-    var faulted = rig(902);
+    final faulted = rig(902);
     faulted.runtime.submitPositions([5.0], 2);
     for (tick in 11...20) faulted.harness.step(Int64.ofInt(tick * TICK));
     check(faulted.runtime.snapshot().safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT,
@@ -151,7 +151,7 @@ class WeldChannelTests {
 
   /** The control: the channels hold their values while the robot runs and nothing stops it. */
   static function testNothingChangesWithoutAStop():Void {
-    var rig = rig(903);
+    final rig = rig(903);
     for (tick in 11...40) rig.harness.step(Int64.ofInt(tick * TICK));
     check(running(rig.runtime), "without a stop the arc keeps burning");
     rig.harness.dispose();
@@ -160,35 +160,35 @@ class WeldChannelTests {
   /** A setup that declared the arc to keep its output through a stop is refused by the torch, and one that agrees is accepted. */
   static function testSetupCannotOverrideThePolicy():Void {
     function blueprint():robotkit.runtime.RobotRuntimeBlueprint {
-      var model = new RobotModel("policy");
-      var base = model.addLink(new Link("base"));
-      var tool = model.addLink(new Link("tool"));
-      var joint = model.addJoint(new Joint("axis", JointType.Revolute, base, tool));
+      final model = RobotModel("policy");
+      final base = model.addLink(Link("base"));
+      final tool = model.addLink(Link("tool"));
+      final joint = model.addJoint(Joint("axis", JointType.Revolute, base, tool));
       joint.limits.lower = -1.0;
       joint.limits.upper = 1.0;
-      return RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+      return RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     }
-    var wrong = blueprint();
-    wrong.channels.push(new robotkit.execution.ProcessChannelDeclaration(ARC, ProcessEventValue.Digital(false), true));
+    final wrong = blueprint();
+    wrong.channels.push(robotkit.execution.ProcessChannelDeclaration(ARC, ProcessEventValue.Digital(false), true));
     var refused = false;
-    try wrong.addTool(new WeldChannels(ARC, WIRE, VOLTAGE)) catch (_:Exception) refused = true;
+    try wrong.addTool(WeldChannels(ARC, WIRE, VOLTAGE)) catch (_:Exception) refused = true;
     check(refused, "an arc declared to keep its output on a stop is refused by the torch that needs it off");
-    var wrongSafe = blueprint();
-    wrongSafe.channels.push(new robotkit.execution.ProcessChannelDeclaration(WIRE,
+    final wrongSafe = blueprint();
+    wrongSafe.channels.push(robotkit.execution.ProcessChannelDeclaration(WIRE,
       ProcessEventValue.Analog(4.0), false));
     refused = false;
-    try wrongSafe.addTool(new WeldChannels(ARC, WIRE, VOLTAGE)) catch (_:Exception) refused = true;
+    try wrongSafe.addTool(WeldChannels(ARC, WIRE, VOLTAGE)) catch (_:Exception) refused = true;
     check(refused, "a wire speed declared with another safe value is refused");
-    var agreeing = blueprint();
-    agreeing.channels.push(new robotkit.execution.ProcessChannelDeclaration(ARC,
+    final agreeing = blueprint();
+    agreeing.channels.push(robotkit.execution.ProcessChannelDeclaration(ARC,
       ProcessEventValue.Digital(false),
       false));
-    agreeing.addTool(new WeldChannels(ARC, WIRE, VOLTAGE));
+    agreeing.addTool(WeldChannels(ARC, WIRE, VOLTAGE));
     check(agreeing.channels.length == 3, "a declaration that agrees with the tool is not doubled");
-    var plain = blueprint();
-    plain.addTool(new WeldChannels(ARC, WIRE, VOLTAGE));
-    plain.addTool(new GripperChannels(GRIPPER));
-    var kept = [for (channel in plain.channels) if (channel.keepOnStop) channel.id];
+    final plain = blueprint();
+    plain.addTool(WeldChannels(ARC, WIRE, VOLTAGE));
+    plain.addTool(GripperChannels(GRIPPER));
+    final kept = [for (channel in plain.channels) if (channel.keepOnStop) channel.id];
     check(kept.contains(VOLTAGE) && kept.contains(GRIPPER) && kept.length == 2,
       'only the voltage setpoint and gripper command keep their outputs on a normal stop, got ${kept.join(",")}');
   }

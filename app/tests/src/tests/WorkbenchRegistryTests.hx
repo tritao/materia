@@ -45,7 +45,7 @@ import std.fs.Files;
 
 /** The workbench registry, the built-in workbenches, and the architecture workbenches reached through it. */
 class WorkbenchRegistryTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function refused(action:() -> Void):Bool {
     try action() catch (_:Exception) return true;
@@ -58,7 +58,7 @@ class WorkbenchRegistryTests {
   public static function run():Void {
     final directory = "build/workbench-registry-tests";
     Files.createDirectory(directory).unwrap();
-    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
     registration();
     domains();
@@ -72,27 +72,27 @@ class WorkbenchRegistryTests {
   }
 
   static function registration():Void {
-    final registry = new WorkbenchRegistry();
-    for (id in ["c", "a", "b"]) registry.register(new PlainWorkbench(id, Cad));
+    final registry = WorkbenchRegistry();
+    for (id in ["c", "a", "b"]) registry.register(PlainWorkbench(id, Cad));
     check(ids(registry.all()) == "c,a,b", "Registration order lost");
     check([for (d in registry.descriptors()) d.title].join(",") == "C,A,B",
       "Descriptors do not follow the workbenches");
-    check(refused(() -> registry.register(new PlainWorkbench("a", Sketch))), "Duplicate id accepted");
-    check(refused(() -> registry.register(new PlainWorkbench("", Cad))), "Empty id accepted");
+    check(refused(() -> registry.register(PlainWorkbench("a", Sketch))), "Duplicate id accepted");
+    check(refused(() -> registry.register(PlainWorkbench("", Cad))), "Empty id accepted");
     check(ids(registry.all()) == "c,a,b" && registry.byId("a")?.descriptor()?.domain == Cad,
       "A refused workbench changed the registry");
     check(registry.unregister("a") && !registry.unregister("a") && registry.byId("a") == null, "Unregister failed");
-    registry.register(new PlainWorkbench("a", Cad));
+    registry.register(PlainWorkbench("a", Cad));
     check(ids(registry.all()) == "c,b,a", "A workbench registered again keeps its old place");
   }
 
   static function domains():Void {
-    final registry = new WorkbenchRegistry();
-    registry.register(new PlainWorkbench("cad", Cad));
-    registry.register(new PlainWorkbench("any", All));
-    registry.register(new PlainWorkbench("arch", Architecture));
-    registry.register(new PlainWorkbench("asm", Assembly));
-    registry.register(new PlainWorkbench("sim", Simulation));
+    final registry = WorkbenchRegistry();
+    registry.register(PlainWorkbench("cad", Cad));
+    registry.register(PlainWorkbench("any", All));
+    registry.register(PlainWorkbench("arch", Architecture));
+    registry.register(PlainWorkbench("asm", Assembly));
+    registry.register(PlainWorkbench("sim", Simulation));
     check(ids(registry.forDomain(Cad)) == "cad,any", "Cad documents");
     check(ids(registry.forDomain(Architecture)) == "any,arch", "Architecture documents");
     check(ids(registry.forDomain(Assembly)) == "any,asm", "Assembly documents");
@@ -109,14 +109,15 @@ class WorkbenchRegistryTests {
   }
 
   static function collections(host:WorkbenchHost):Void {
-    final registry = new WorkbenchRegistry();
-    final first = new FullWorkbench("first", Cad), second = new FullWorkbench("second", All);
+    final registry = WorkbenchRegistry();
+    final first = FullWorkbench("first", Cad);
+    final second = FullWorkbench("second", All);
     registry.register(first);
-    registry.register(new PlainWorkbench("plain", All));
+    registry.register(PlainWorkbench("plain", All));
     registry.register(second);
-    final cad = new WorkbenchContext(Cad);
+    final cad = WorkbenchContext(Cad);
     check([for (tab in registry.collectRibbonTabs(cad)) tab.id].join(",") == "first,second", "Ribbon tabs");
-    check([for (tab in registry.collectRibbonTabs(new WorkbenchContext(Sketch))) tab.id].join(",") == "second",
+    check([for (tab in registry.collectRibbonTabs(WorkbenchContext(Sketch))) tab.id].join(",") == "second",
       "A tab of another domain was collected");
     final rows:Array<PropertyDescriptor> = [];
     registry.collectInspectorProperties(cad, "object", rows);
@@ -124,8 +125,8 @@ class WorkbenchRegistryTests {
     check([for (h in registry.collectViewportHandles(cad)) h.key()].join(",") == "first,second", "Viewport handles");
     check(registry.byId("plain")?.ribbonControls(cad)?.length == 0, "Default controls are not empty");
 
-    final commands = new CommandRegistry();
-    commands.register(new Command("editor.own", "Own", () -> {}));
+    final commands = CommandRegistry();
+    commands.register(Command("editor.own", "Own", () -> {}));
     check(registry.registerCommands(commands, host).join(",") == "first.run,second.run"
       && commands.ids().join(",") == "editor.own,first.run,second.run", "Commands");
 
@@ -144,35 +145,36 @@ class WorkbenchRegistryTests {
   static function objectKinds():Void {
     final count = ObjectKindRegistry.all().length;
     ObjectKindRegistry.contribute([ObjectKindRegistry.require("rectangle")]);
-    check(refused(() -> ObjectKindRegistry.contribute([new StubKind("stub-kind"), new StubKind("rectangle")]))
+    check(refused(() -> ObjectKindRegistry.contribute([StubKind("stub-kind"), StubKind("rectangle")]))
       && ObjectKindRegistry.all().length == count, "A workbench replaced one of the editor's kinds");
 
     // Every building has workbenches of its own, and the first one's kind serves them all.
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.newBuilding("House");
-    final firstState = session.architecture ?? throw new Exception("No building session");
-    final first = new StubArchitectureWorkbench(firstState);
+    final firstState = session.architecture ?? throw Exception("No building session");
+    final first = StubArchitectureWorkbench(firstState);
     firstState.registerWorkbench(first);
     check(ObjectKindRegistry.find("stub-kind") == first.kind, "The building's kind is unknown to the editor");
     session.newBuilding("House");
-    final secondState = session.architecture ?? throw new Exception("No building session");
-    secondState.registerWorkbench(new StubArchitectureWorkbench(secondState));
+    final secondState = session.architecture ?? throw Exception("No building session");
+    secondState.registerWorkbench(StubArchitectureWorkbench(secondState));
     check(ObjectKindRegistry.find("stub-kind") == first.kind && ObjectKindRegistry.all().length == count + 1,
       "A second building added the kind again");
   }
 
   /** The editor builds a simulation with the providers of the open document's active workbenches. */
   static function simulation():Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
-    final bench = new FullWorkbench("bench", All), recorder = new RecordingProvider();
+    final bench = FullWorkbench("bench", All);
+    final recorder = RecordingProvider();
     bench.provider = recorder;
     session.workbenches().register(bench);
     final worker = ObjectKindRegistry.require("human-worker").createDefaultRecord("worker");
-    final scene = new EditorScene([worker]);
+    final scene = EditorScene([worker]);
     defer scene.dispose();
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     defer simulation.dispose();
     _ = simulation.rebuild(session.sensors, scene, session);
     check(recorder.phases == "", "An inactive workbench joined the simulation");
@@ -183,24 +185,25 @@ class WorkbenchRegistryTests {
   }
 
   static function building(host:WorkbenchHost):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     final standard = session.workbenches();
     check(session.workbenchContext().documentDomain == Cad && standard.byId("lgs") == null,
       "A scene document has building workbenches");
     session.newBuilding("House");
-    final state = session.architecture ?? throw new Exception("No building session");
-    final registry = session.workbenches(), context = session.workbenchContext();
+    final state = session.architecture ?? throw Exception("No building session");
+    final registry = session.workbenches();
+    final context = session.workbenchContext();
     check(registry == state.workbenches && registry != standard, "The building's workbenches are not the document's");
     check(context.documentDomain == Architecture && context.scene == session.scene
       && context.architectureSession == state, "Building context");
     check(ids(registry.forDomain(Architecture)) == "bim,lgs", "Building workbenches");
 
-    final lgs = registry.byId("lgs") ?? throw new Exception("LGS is not registered");
+    final lgs = registry.byId("lgs") ?? throw Exception("LGS is not registered");
     check(lgs.descriptor().title == "LGS" && lgs.descriptor().domain == Architecture
       && !lgs.descriptor().defaultEnabled,
       "LGS descriptor");
-    final commands = new CommandRegistry();
+    final commands = CommandRegistry();
     lgs.registerCommands(commands, host);
     final named = commands.ids();
     check(named.contains("lgs.toggle") && named.contains("lgs.view-steel")
@@ -221,11 +224,11 @@ class WorkbenchRegistryTests {
     lgs.setActive(false);
     check(!lgs.active(), "LGS did not turn off");
 
-    final stub = new StubArchitectureWorkbench(state);
+    final stub = StubArchitectureWorkbench(state);
     state.registerWorkbench(stub);
-    check(refused(() -> state.registerWorkbench(new StubArchitectureWorkbench(state))), "Duplicate building workbench");
+    check(refused(() -> state.registerWorkbench(StubArchitectureWorkbench(state))), "Duplicate building workbench");
     check(ids(registry.forDomain(Architecture)) == "bim,lgs,stub", "The stub is not a workbench");
-    final bench = registry.byId("stub") ?? throw new Exception("Missing stub");
+    final bench = registry.byId("stub") ?? throw Exception("Missing stub");
     check(bench == stub, "The stub was wrapped unnecessarily");
     final tabs = registry.collectRibbonTabs(context);
     check(tabs.length == 2 && tabs[1].id == "stub-tab", "Stub tab");
@@ -243,7 +246,7 @@ class WorkbenchRegistryTests {
     check(registry.unregister("stub") && state.refreshView() && stub.projections == 1,
       "An unregistered workbench still projects");
 
-    final elsewhere = new WorkbenchContext(Architecture, session.scene);
+    final elsewhere = WorkbenchContext(Architecture, session.scene);
     final none:Array<PropertyDescriptor> = [];
     bench.inspectorProperties(elsewhere, "wall", none);
     check(bench.ribbonTabs(elsewhere).length == 0 && bench.ribbonControls(elsewhere).length == 0
@@ -270,7 +273,7 @@ class WorkbenchRegistryTests {
     ]) {
       check(ids(registry.forDomain(domain)) == expected, 'Built-in workbenches for $domain');
     }
-    final named = new Map<String, String>();
+    final named = Map<String, String>();
     for (about in registry.descriptors()) {
       for (id in about.commandIds) {
         check(!named.exists(id), 'Command $id is in the workbenches ${named.get(id)} and ${about.id}');
@@ -299,10 +302,10 @@ class WorkbenchRegistryTests {
     check([for (provider in registry.collectSessionProviders()) provider.id()][0] == "robot-motions",
       "An inactive CNC workbench still joins the simulation");
     registry.byId("cnc")?.setActive(true);
-    final buildingSession = new ProjectDocumentSession(false);
+    final buildingSession = ProjectDocumentSession(false);
     defer buildingSession.dispose();
     buildingSession.newBuilding("House");
-    final buildingState = buildingSession.architecture ?? throw new Exception("No building session");
+    final buildingState = buildingSession.architecture ?? throw Exception("No building session");
     check([for (bench in BuiltinWorkbenches.architecture(buildingState)) bench.descriptor().id].join(",") == "lgs",
       "Built-in building workbenches");
     for (bench in registry.all()) {
@@ -322,9 +325,11 @@ class WorkbenchRegistryTests {
 
   /** Each built-in workbench brings the commands it names, and the editor has them for as long as the document is open. */
   static function commands(editor:ReferenceEditorApp):Void {
-    final registry = BuiltinWorkbenches.standard(), owners = new Map<String, String>();
+    final registry = BuiltinWorkbenches.standard();
+    final owners = Map<String, String>();
     for (bench in registry.all()) {
-      final about = bench.descriptor(), own = new CommandRegistry();
+      final about = bench.descriptor();
+      final own = CommandRegistry();
       bench.registerCommands(own, editor);
       check(sorted(own.ids()) == sorted(about.commandIds),
         'Workbench ${about.id} names ${sorted(about.commandIds)} but registers ${sorted(own.ids())}');
@@ -335,7 +340,7 @@ class WorkbenchRegistryTests {
       check(refused(() -> bench.registerCommands(own, editor)), 'Workbench ${about.id} registered its commands twice');
       // Turning a workbench off leaves its commands: a document may hold what they act on.
       bench.setActive(false);
-      final inactive = new CommandRegistry();
+      final inactive = CommandRegistry();
       bench.registerCommands(inactive, editor);
       check(inactive.ids().join(",") == own.ids().join(","), 'Workbench ${about.id} lost commands when turned off');
       bench.setActive(true);
@@ -353,13 +358,14 @@ class WorkbenchRegistryTests {
           check(owners.get(id) == bench, 'The $bench workbench does not name $id');
       }
     }
-    final shared = new CommandRegistry();
+    final shared = CommandRegistry();
     check(sorted(registry.registerCommands(shared, editor)) == sorted([for (id in owners.keys()) id]),
       "The registry registers other commands than its workbenches name");
 
     // Each document has workbenches of its own: theirs replace those of the one before, and act on what is open now.
-    final standard = editor.commands.ids(), play = editor.commands.get("sim.play");
-    final rebound = new Shortcut(UiKey.F9);
+    final standard = editor.commands.ids();
+    final play = editor.commands.get("sim.play");
+    final rebound = Shortcut(UiKey.F9);
     editor.commands.setShortcuts("sim.play", [rebound]);
     editor.session.newBuilding("House");
     editor.documentChanged();
@@ -377,7 +383,7 @@ class WorkbenchRegistryTests {
   }
 
   static function extensionHooks():Void {
-    BuiltinWorkbenches.registerPluginFactory(() -> new PlainWorkbench("plugin-bench", All));
+    BuiltinWorkbenches.registerPluginFactory(() -> PlainWorkbench("plugin-bench", All));
     try {
       final standard = BuiltinWorkbenches.standard();
       check(standard.byId("plugin-bench") != null, "Registered plugin workbench factory missing from standard()");
@@ -388,14 +394,14 @@ class WorkbenchRegistryTests {
     BuiltinWorkbenches.resetPluginFactories();
     check(BuiltinWorkbenches.standard().byId("plugin-bench") == null, "resetPluginFactories() did not clear plugin");
 
-    final opener = new StubDocumentOpener();
+    final opener = StubDocumentOpener();
     app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry.register(opener);
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     try {
       final parsed = std.document.Document.parse('StubCustom "Demo" {}').unwrap();
       app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry
-        .open(new app.project.HxonDocumentOpener.HxonOpenContext(session, null, 'StubCustom "Demo" {}', parsed,
+        .open(app.project.HxonDocumentOpener.HxonOpenContext(session, null, 'StubCustom "Demo" {}', parsed,
         "StubCustom", null, null, null));
       check(opener.openedRoot == "StubCustom", "Custom HxonDocumentOpener did not intercept matching root");
     } catch (error:Exception) {
@@ -416,7 +422,7 @@ private class PlainWorkbench implements Workbench {
   var enabled = false;
 
   public function new(id:String, domain:WorkbenchDomain)
-    description = new WorkbenchDescriptor(id, id.toUpperCase(), domain, "", false, []);
+    description = WorkbenchDescriptor(id, id.toUpperCase(), domain, "", false, []);
 
   public function descriptor():WorkbenchDescriptor return description;
   public function active():Bool return enabled;
@@ -425,41 +431,34 @@ private class PlainWorkbench implements Workbench {
 
 /** Contributes through every hook. */
 private class FullWorkbench implements Workbench {
-  public var provider:SessionProvider = new SimulatedToolsSessionProvider();
-  final id:String;
-  final domain:WorkbenchDomain;
+  public var provider:SessionProvider = SimulatedToolsSessionProvider();
   var enabled = false;
 
-  public function new(id:String, domain:WorkbenchDomain) {
-    this.id = id;
-    this.domain = domain;
-  }
+  public function new(final id:String, final domain:WorkbenchDomain) {}
 
   public function descriptor():WorkbenchDescriptor
-    return new WorkbenchDescriptor(id, id, domain, "", false, [id + ".run"]);
+    return WorkbenchDescriptor(id, id, domain, "", false, [id + ".run"]);
   public function active():Bool return enabled;
   public function setActive(enabled:Bool):Void this.enabled = enabled;
   public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void
-    commands.register(new Command(id + ".run", id, () -> {}));
+    commands.register(Command(id + ".run", id, () -> {}));
   public function ribbonTabs(context:WorkbenchContext):Array<RibbonTab> return [{id: id, label: id, groups: []}];
   public function inspectorProperties(context:WorkbenchContext, selectedId:String,
       rows:Array<PropertyDescriptor>):Void rows.push(StubHandles.reading(id + "." + selectedId));
-  public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters> return new StubHandles(id);
+  public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters> return StubHandles(id);
   public function sessionProviders():ReadonlyArray<SessionProvider> return [provider];
   public function objectKindProviders():Array<ObjectKindProvider> return [ObjectKindRegistry.require("rectangle")];
 }
 
 private class StubArchitectureWorkbench implements Workbench {
-  final owner:ArchitectureSession;
   final description:WorkbenchDescriptor;
   public var enabled = false;
   public var projections = 0;
-  public final provider = new RecordingProvider();
-  public final kind = new StubKind("stub-kind");
+  public final provider = RecordingProvider();
+  public final kind = StubKind("stub-kind");
 
-  public function new(owner:ArchitectureSession) {
-    this.owner = owner;
-    description = new WorkbenchDescriptor("stub", "Stub", Architecture, "Stub tools for building documents", false,
+  public function new(final owner:ArchitectureSession) {
+    description = WorkbenchDescriptor("stub", "Stub", Architecture, "Stub tools for building documents", false,
       ["stub.run"]);
   }
 
@@ -468,7 +467,7 @@ private class StubArchitectureWorkbench implements Workbench {
   public function setActive(next:Bool):Void enabled = next;
 
   public function registerCommands(commands:CommandRegistry, _host:WorkbenchHost):Void
-    commands.register(new Command("stub.run", "Run the stub", () -> {}));
+    commands.register(Command("stub.run", "Run the stub", () -> {}));
 
   public function ribbonTabs(context:WorkbenchContext):Array<RibbonTab>
     return context.scene == null || context.architectureSession != owner ? [] : [{
@@ -478,14 +477,14 @@ private class StubArchitectureWorkbench implements Workbench {
     }];
 
   public function ribbonControls(context:WorkbenchContext):Array<Array<Keyed>>
-    return context.scene == null || context.architectureSession != owner ? [] : [[new Keyed("stub", new Text("Stub"))]];
+    return context.scene == null || context.architectureSession != owner ? [] : [[Keyed("stub", Text("Stub"))]];
 
   public function inspectorProperties(context:WorkbenchContext, selected:String, rows:Array<PropertyDescriptor>):Void {
     if (context.architectureSession == owner) rows.push(StubHandles.reading("stub." + selected));
   }
 
   public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters>
-    return context.scene == null || context.architectureSession != owner ? null : new StubHandles("stub");
+    return context.scene == null || context.architectureSession != owner ? null : StubHandles("stub");
 
   public function projectArchitecture(_geometry:ArchitectureGeometry, _records:Array<SceneObjectData>):Void
     projections++;
@@ -508,10 +507,10 @@ private final class WrongTypeSlot {
 
 /** Writes down the phases it is asked in, and verifies typed `SessionKey` round-trips on `SessionBuild`. */
 private class RecordingProvider implements SessionProvider {
-  static final TAGS = new SessionKey<Array<String>>("recorder.tags", raw -> (raw as? RecordedTagsSlot)?.value,
-    value -> new RecordedTagsSlot(value));
-  static final WRONG_TYPE = new SessionKey<Int>("recorder.tags", raw -> (raw as? WrongTypeSlot)?.value,
-    value -> new WrongTypeSlot(value));
+  static final TAGS = SessionKey<Array<String>>("recorder.tags", raw -> (raw as? RecordedTagsSlot)?.value,
+    value -> RecordedTagsSlot(value));
+  static final WRONG_TYPE = SessionKey<Int>("recorder.tags", raw -> (raw as? WrongTypeSlot)?.value,
+    value -> WrongTypeSlot(value));
   public var phases = "";
   public var typedKeysVerified = false;
 
@@ -543,7 +542,7 @@ private class StubKind implements ObjectKindProvider {
   public function addSection():String return "";
   public function addLabel():String return kind;
   public function addCommand():String return "";
-  public function createDefaultRecord(id:String):SceneObjectData throw new Exception("A stub has no records");
+  public function createDefaultRecord(id:String):SceneObjectData throw Exception("A stub has no records");
   public function createCadSession(graph:Null<String>, width:Float, height:Float,
       depth:Float):Null<CadDocumentSession> return null;
   public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> return [];
@@ -561,7 +560,7 @@ private class StubHandles implements ViewportParameters implements std.Disposabl
 
   /** A read-only inspector row. */
   public static function reading(id:String):PropertyDescriptor
-    return new PropertyDescriptor(id, id, PropertyType.Text, () -> PropertyValue.Text(id), (_, _) -> {});
+    return PropertyDescriptor(id, id, PropertyType.Text, () -> PropertyValue.Text(id), (_, _) -> {});
 
   public function new(name:String) this.name = name;
   public function key():String return name;

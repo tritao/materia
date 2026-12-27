@@ -57,15 +57,15 @@ class PartInspector {
       : shown >= 0 && shown < project.timeline.length ? project.timeline[shown].id : null;
 
     // Scene nodes are in preorder. Inherit visibility through nested sketch constraints.
-    final included = new Map<String, Bool>();
+    final included = Map<String, Bool>();
     if (project.rolledBack) {
       for (index in (project.shownIndex + 1)...project.timeline.length) included.set(project.timeline[index].id, false);
     }
 
     final visible:Array<Block> = [];
-    final nodeIds = new Map<String, String>();
-    final nodeCategories = new Map<String, String>();
-    final uses = new Map<String, Int>();
+    final nodeIds = Map<String, String>();
+    final nodeCategories = Map<String, String>();
+    final uses = Map<String, Int>();
     for (node in session.sceneTree()) {
       final parent = node.parentId;
       final isVisible = focus?.id == node.id || (included.get(node.id) != false
@@ -94,7 +94,7 @@ class PartInspector {
       }
     }
 
-    final policy = new HxonSchemaFieldPolicy(hxon.schema, hxon.document, hxon.model, hxon.context, hxon.blockPath,
+    final policy = HxonSchemaFieldPolicy(hxon.schema, hxon.document, hxon.model, hxon.context, hxon.blockPath,
       (block, field, _, value) -> {
         final angular = includedDimension(hxon, block, field) == Units.ANGLE;
         final nodeId = nodeIds.get(hxon.blockPath(block)) ?? block.id ?? "";

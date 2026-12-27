@@ -17,14 +17,12 @@ class HumanTurn {
   /** The angle from which the body counts as done turning, in radians (about a degree and a half). */
   static inline final SETTLED:Float = 0.026;
 
-  public final clip:Int;
   /** Radians turned, positive to the left (counter-clockwise from above). */
   public final angle:Float;
   /** Seconds of the clip until the turn is done; the rest of it only holds the pose. */
   public final seconds:Float;
 
-  function new(clip:Int, angle:Float, seconds:Float) {
-    this.clip = clip;
+  function new(public final clip:Int, angle:Float, seconds:Float) {
     this.angle = angle;
     this.seconds = seconds;
   }
@@ -32,17 +30,18 @@ class HumanTurn {
   /** Measures a clip, or null when it does not turn the body by roughly a right angle. */
   public static function measure(asset:AnimationAsset, rig:HumanoidRig, clip:Int):Null<HumanTurn> {
     if (clip < 0 || clip >= asset.clipNames.length) return null;
-    var duration = asset.clipDurations[clip];
-    var instance = new AnimationInstance(asset);
-    var pose = new HumanPose(rig, instance.readJointMatrices());
-    var yaws:Array<Float> = [];
+    final duration = asset.clipDurations[clip];
+    final instance = AnimationInstance(asset);
+    final pose = HumanPose(rig, instance.readJointMatrices());
+    final yaws:Array<Float> = [];
     var usable = true;
     for (sample in 0...SAMPLES) {
       instance.setLayer(0, clip, duration * sample / SAMPLES, 1.0, false);
       instance.setLayer(1, -1, 0.0, 0.0);
       instance.evaluate();
       pose.update(instance.readJointMatrices());
-      var left = pose.bonePosition(UpperArmL), right = pose.bonePosition(UpperArmR);
+      final left = pose.bonePosition(UpperArmL);
+      final right = pose.bonePosition(UpperArmR);
       if (left == null || right == null) {
         usable = false;
         break;
@@ -52,7 +51,7 @@ class HumanTurn {
     instance.dispose();
     if (!usable) return null;
     // Unwrapped, relative to the first sample.
-    var turned:Array<Float> = [];
+    final turned:Array<Float> = [];
     var previous = 0.0;
     for (yaw in yaws) {
       var step = yaw - yaws[0] - previous;
@@ -61,7 +60,7 @@ class HumanTurn {
       previous += step;
       turned.push(previous);
     }
-    var total = turned[(SAMPLES * 0.95).toInt()];
+    final total = turned[(SAMPLES * 0.95).toInt()];
     if (Math.abs(total) < 1.0 || Math.abs(total) > 2.1) return null;
     var done = SAMPLES - 1;
     for (sample in 0...SAMPLES) {
@@ -70,6 +69,6 @@ class HumanTurn {
         break;
       }
     }
-    return new HumanTurn(clip, total, duration * done / SAMPLES);
+    return HumanTurn(clip, total, duration * done / SAMPLES);
   }
 }

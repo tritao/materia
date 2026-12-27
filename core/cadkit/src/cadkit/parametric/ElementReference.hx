@@ -9,13 +9,7 @@ class ElementReference {
   public static inline final UnresolvedElement:String = "unresolved-element";
   public static inline final IncompatibleKind:String = "incompatible-kind";
 
-  public final documentId:DocumentId;
-  public final elementId:ElementId;
-
-  public function new(documentId:DocumentId, elementId:ElementId) {
-    this.documentId = documentId;
-    this.elementId = elementId;
-  }
+  public function new(public final documentId:DocumentId, public final elementId:ElementId) {}
 
   public function state(document:Document, ?expectedKind:String):String {
     var result:String;

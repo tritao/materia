@@ -10,8 +10,8 @@ import std.test.Expect;
   Expect.equal(plan.label, "Casa Pátio T1");
   Expect.equal([for (s in plan.levels[0].spaces) s.id].join(" "), "a1 a2 a3 a4 a5");
   Expect.equal(ServiceReview.clashes(plan).unwrap().length, 0);
-  final frame = new framingkit.ResolvedFraming(plan.building);
-  Expect.that(!new framingkit.ConnectionAudit(frame).findings.exists(f -> f.severity == "error"));
+  final frame = framingkit.ResolvedFraming(plan.building);
+  Expect.that(!framingkit.ConnectionAudit(frame).findings.exists(f -> f.severity == "error"));
   Expect.that(!RuleResult.all(plan).unwrap().exists(r -> r.status == RuleStatus.Fail));
 }
 
@@ -20,7 +20,7 @@ import std.test.Expect;
   // Resizing living room depth moves the rooms behind it via #a1.depth without clashes.
   final deeper = FramingPipeline.loadFile("../examples/housing-t1.hxon").unwrap().setLength("a1", "depth",
     4500).unwrap();
-  final bath = deeper.levels[0].spaces.find(s -> s.id == "a4") ?? throw new Exception("Missing bathroom");
+  final bath = deeper.levels[0].spaces.find(s -> s.id == "a4") ?? throw Exception("Missing bathroom");
   Expect.equal(bath.y, 6000);
   Expect.equal(ServiceReview.clashes(deeper).unwrap().length, 0);
 
@@ -33,6 +33,6 @@ import std.test.Expect;
     default: Err('Missing $path');
   }).unwrap();
   final extWall = t1Thicker.building.storeys[0].walls.find(w -> w.assembly.id == "c2")
-    ?? throw new Exception("Missing exterior wall");
+    ?? throw Exception("Missing exterior wall");
   Expect.that(extWall.assembly.layers.exists(l -> l.id == "cb3" && l.thickness == 100));
 }

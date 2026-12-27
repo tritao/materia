@@ -87,8 +87,6 @@ private enum SessionBackend {
 class HxonDocumentSession implements std.Disposable {
   public static inline final DEFAULT_MAX_HISTORY:Int = HxonSession.DEFAULT_MAX_HISTORY;
 
-  public final kind:HxonDocumentKind;
-  final backend:SessionBackend;
   /** The files behind a composed document, or null for an ordinary one. */
   public private(set) var variant:Null<DocumentVariant> = null;
 
@@ -110,10 +108,7 @@ class HxonDocumentSession implements std.Disposable {
     }
   }
 
-  function new(kind:HxonDocumentKind, backend:SessionBackend) {
-    this.kind = kind;
-    this.backend = backend;
-  }
+  function new(public final kind:HxonDocumentKind, final backend:SessionBackend) {}
 
   public var path:Null<String> {
     get {
@@ -298,7 +293,7 @@ class HxonDocumentSession implements std.Disposable {
 
   @:allow(app.cad.HxonPartProject)
   static function adoptPart(initial:DocumentHxon, ?path:String):HxonDocumentSession {
-    final state = new PartState(initial);
+    final state = PartState(initial);
     final hooks:HxonSessionHooks<HxonPart> = {onEditField: (current: HxonDocument<HxonPart>, blockId: String,
       fieldName: String, value: Value) -> {
         final updated = try state.live.editField(blockId, fieldName, value);
@@ -333,8 +328,8 @@ class HxonDocumentSession implements std.Disposable {
       }
     },
       onDispose: (_: HxonDocument<HxonPart>) -> state.dispose()};
-    final session = new HxonSession<HxonPart>(initial.hxon, path, hooks, DEFAULT_MAX_HISTORY);
-    return new HxonDocumentSession(HxonDocumentKind.Part, SessionBackend.Part(session, state));
+    final session = HxonSession<HxonPart>(initial.hxon, path, hooks, DEFAULT_MAX_HISTORY);
+    return HxonDocumentSession(HxonDocumentKind.Part, SessionBackend.Part(session, state));
   }
 
   /** Open an `.assembly.hxon` kinematic assembly document from source text. */
@@ -347,7 +342,7 @@ class HxonDocumentSession implements std.Disposable {
     if ((try AssemblyContract.resolve(parsed)) == Recipe)
       return Err("This is a recipe assembly. Open it through its project, not the structural editor.");
     final initial = try AssemblyHxon.parse(source);
-    final state = new AssemblyState(initial);
+    final state = AssemblyState(initial);
     final hooks:HxonSessionHooks<HxonAssembly> = {onValidate: (_: HxonDocument<HxonAssembly>,
       candidate: HxonDocument<HxonAssembly>, _: Bool) -> {
         if (state.live.document == candidate) return Ok();
@@ -370,8 +365,8 @@ class HxonDocumentSession implements std.Disposable {
       }
     }
     };
-    final session = new HxonSession<HxonAssembly>(initial.document, path, hooks, DEFAULT_MAX_HISTORY);
-    return Ok(new HxonDocumentSession(HxonDocumentKind.Assembly, SessionBackend.Assembly(session, state)));
+    final session = HxonSession<HxonAssembly>(initial.document, path, hooks, DEFAULT_MAX_HISTORY);
+    return Ok(HxonDocumentSession(HxonDocumentKind.Assembly, SessionBackend.Assembly(session, state)));
   }
 
   /** Open any supported HXON document from source text, dispatching by filename suffix or root block header. */

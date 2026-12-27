@@ -27,14 +27,14 @@ class ScrewdrivingEquipmentTests {
   }
   public static function run():Void {
     count = 0;
-    var cell = new ScrewdrivingCellFixture();
+    final cell = ScrewdrivingCellFixture();
     ScrewdrivingChecksFixture.check(cell);
     check(cell.work.fastenings().require().length == 4, "All four CAD connections are accessible");
-    var controls = EndEffectorControls.derive(cell.arm.tool, "arm/tool");
+    final controls = EndEffectorControls.derive(cell.arm.tool, "arm/tool");
     check(controls.drivers.length == 1
       && controls.controls.length == 1 && controls.arcs.length == 0 && controls.suctions.length == 0,
       "The driver owns one control and is not a suction or torch tool");
-    var driver = controls.drivers[0];
+    final driver = controls.drivers[0];
     check(driver.channel == "arm/tool/driver/carrier.drive"
       && driver.directionChannel == "arm/tool/driver/carrier.direction" && driver.programChannel
       == "arm/tool/driver/carrier.program" && driver.vacuumChannel == "arm/tool/driver/carrier.vacuum",
@@ -42,16 +42,16 @@ class ScrewdrivingEquipmentTests {
     check(driver.feedJoint == "arm/tool/driver/feed"
       && driver.spindleJoint == "arm/tool/driver/spindle" && driver.strokeEncoder == "arm/tool/driver/stroke",
       "The real joints and encoder are named within the driver scope");
-    var state = ScrewdrivingPreviewFixture.state(cell);
-    var initial = state.worldConnector("arm/tool/driver/carrier", "tcp");
+    final state = ScrewdrivingPreviewFixture.state(cell);
+    final initial = state.worldConnector("arm/tool/driver/carrier", "tcp");
     state.setJoint(driver.feedJoint, -10);
-    var retracted = state.worldConnector("arm/tool/driver/carrier", "tcp");
-    var axis = AssemblyFrames.transformVector(initial, 0, 0, 1);
+    final retracted = state.worldConnector("arm/tool/driver/carrier", "tcp");
+    final axis = AssemblyFrames.transformVector(initial, 0, 0, 1);
     check(Math.abs((retracted.x
       - initial.x) * axis.x + (retracted.y - initial.y) * axis.y + (retracted.z - initial.z) * axis.z + 10) < 1e-6,
       "The feed moves the TCP ten mm backward on its own axis");
     state.setJoint(driver.spindleJoint, Math.PI / 2);
-    var turned = state.worldConnector("arm/tool/driver/carrier", "tcp");
+    final turned = state.worldConnector("arm/tool/driver/carrier", "tcp");
     check(Math.abs(turned.x - retracted.x) + Math.abs(turned.y - retracted.y) + Math.abs(turned.z - retracted.z) < 1e-6,
       "Spindle rotation retains the axial TCP");
     function withRobotTools(s:materia.project.SceneArtifact.SceneArtifactData,
@@ -131,12 +131,14 @@ class ScrewdrivingEquipmentTests {
           strokeMm: strokeMm ?? d.strokeMm,
           springRate: springRate ?? d.springRate
         };
-    var scene = withRobotTools(AssemblyPreview.scene(cell, "screwdriver-test"),
+    final scene = withRobotTools(AssemblyPreview.scene(cell, "screwdriver-test"),
       RobotScene.robotTools(cell.arm.tool, "arm/tool"));
-    var encoded = SceneArtifact.encode(scene);
-    var restored = SceneArtifact.decode(encoded), tools = restored.robotTools;
+    final encoded = SceneArtifact.encode(scene);
+    final restored = SceneArtifact.decode(encoded);
+    final tools = restored.robotTools;
     if (tools == null || tools.length != 1) throw "Missing driver after artifact round trip";
-    var tool = tools[0], data = tool.screwdriver;
+    final tool = tools[0];
+    final data = tool.screwdriver;
     if (data == null) throw "Missing driver capability after artifact round trip";
     check(tool.kind == "screwdriver" && tool.sensor == driver.sensor
       && data.springRate == driver.springRate && data.strokeMm == driver.strokeMm && data.bit.kind == driver.bit.kind
@@ -144,9 +146,9 @@ class ScrewdrivingEquipmentTests {
       "Driver, exact CAD bit member, spring and sensed stroke survive the current artifact format");
     // A portable stroke is in mm even when its mechanical joint uses metres.
     var metric = SceneArtifact.decode(encoded);
-    var flatDef = AssemblyDefinitionFlattener.flatten(metric.assemblyDefinition
-      ?? throw new Exception("Missing assembly definition"));
-    var metricJoints = [for (joint in flatDef.joints) joint.id != driver.feedJoint ? joint : {var l = joint.limits;
+    final flatDef = AssemblyDefinitionFlattener.flatten(metric.assemblyDefinition
+      ?? throw Exception("Missing assembly definition"));
+    final metricJoints = [for (joint in flatDef.joints) joint.id != driver.feedJoint ? joint : {final l = joint.limits;
     {
       id: joint.id,
       type: joint.type,
@@ -178,7 +180,7 @@ class ScrewdrivingEquipmentTests {
       biasForce: joint.biasForce
     };
     }];
-    var metricDefinition:materia.assembly.AssemblyDefinition = {
+    final metricDefinition:materia.assembly.AssemblyDefinition = {
       schemaVersion: flatDef.schemaVersion,
       id: flatDef.id,
       lengthUnit: "m",
@@ -196,24 +198,25 @@ class ScrewdrivingEquipmentTests {
       switches: flatDef.switches
     };
     metric = withDef(metric, metricDefinition);
-    var metricCopy = SceneArtifact.decode(SceneArtifact.encode(metric));
-    var metricTools = metricCopy.robotTools;
+    final metricCopy = SceneArtifact.decode(SceneArtifact.encode(metric));
+    final metricTools = metricCopy.robotTools;
     if (metricTools == null || metricTools.length != 1) throw "Missing metre fixture tool";
-    var metricDriver = metricTools[0].screwdriver;
+    final metricDriver = metricTools[0].screwdriver;
     if (metricDriver == null) throw "Missing metre fixture driver";
     check(metricDriver.strokeMm == driver.strokeMm,
       "Feed limits use the assembly's length unit while the capability retains mm");
-    var previous = encoded.sub(0, encoded.length);
+    final previous = encoded.sub(0, encoded.length);
     previous.setInt32(4, 28);
     rejects(() -> {
       SceneArtifact.decode(previous);
     }, "schema v28 is unsupported");
-    var robotTools = scene.robotTools;
+    final robotTools = scene.robotTools;
     if (robotTools == null) throw "Missing fixture robot tools";
-    var badTool = robotTools[0], rawBad = badTool.screwdriver;
+    final badTool = robotTools[0];
+    final rawBad = badTool.screwdriver;
     if (rawBad == null) throw "Missing fixture driver";
-    var bad:materia.project.SceneArtifact.SceneArtifactScrewdriver = rawBad;
-    var refData:materia.project.SceneArtifact.SceneArtifactScrewdriver = data;
+    final bad:materia.project.SceneArtifact.SceneArtifactScrewdriver = rawBad;
+    final refData:materia.project.SceneArtifact.SceneArtifactScrewdriver = data;
     function sceneWith(d:materia.project.SceneArtifact.SceneArtifactScrewdriver, keepSensor:Bool = true)
       return withRobotTools(scene, [withDriver(badTool, d, keepSensor)]);
     rejects(() -> {
@@ -247,29 +250,29 @@ class ScrewdrivingEquipmentTests {
     rejects(() -> {
       SceneArtifact.encode(sceneWith(bad, false));
     }, "needs one screwdriver");
-    var supply = TighteningSupplyFacet.of(cell.controller);
+    final supply = TighteningSupplyFacet.of(cell.controller);
     check(supply != null && supply.programs.length == 4, "Controller supplies four named program slots");
     rejects(() -> {
-      new TighteningController([1, 1]);
+      TighteningController([1, 1]);
     }, "duplicate program");
     rejects(() -> {
-      new TighteningController([]);
+      TighteningController([]);
     }, "needs programs");
     rejects(() -> {
-      new ScrewdriverBit(HexSocket(0));
+      ScrewdriverBit(HexSocket(0));
     }, "positive drive size");
-    check(new ScrewdriverBit(HexSocket(5)).matches(HexSocket(5))
-      && !new ScrewdriverBit(HexSocket(5)).matches(HexHead(5)),
+    check(ScrewdriverBit(HexSocket(5)).matches(HexSocket(5))
+      && !ScrewdriverBit(HexSocket(5)).matches(HexHead(5)),
       "Drive kind and size both determine bit fit");
-    rejects(() -> ScrewdrivingChecksFixture.check(new ScrewdrivingCellFixture(new ScrewdriverBit(HexSocket(99)))),
+    rejects(() -> ScrewdrivingChecksFixture.check(ScrewdrivingCellFixture(ScrewdriverBit(HexSocket(99)))),
       "Bit does not match fastening:");
-    rejects(() -> ScrewdrivingChecksFixture.check(new ScrewdrivingCellFixture(null, 2000)), "unreachable");
-    var declarations = new robotkit.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum").declarations();
+    rejects(() -> ScrewdrivingChecksFixture.check(ScrewdrivingCellFixture(null, 2000)), "unreachable");
+    final declarations = robotkit.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum").declarations();
     check(declarations.length == 4 && !declarations[0].keepOnStop
       && !declarations[1].keepOnStop && !declarations[2].keepOnStop && declarations[3].keepOnStop,
       "Stops disable the spindle while commanded stops retain vacuum");
-    var set = new EndEffectorSet();
-    set.addComponent("base", new DriverServiceSource());
+    final set = EndEffectorSet();
+    set.addComponent("base", DriverServiceSource());
     set.mount("base", "mount");
     set.exposePort("power", "base", "power");
     set.exposePort("control", "base", "control");
@@ -279,7 +282,7 @@ class ScrewdrivingEquipmentTests {
       "mount",
       [{robot: "power", tool: "power"}, {robot: "control", tool: "control"}, {robot: "vacuum", tool: "vacuum"}]);
     set.addTool("driver", cell.arm.tool);
-    var bundle = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "driver", "tcp");
+    final bundle = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "driver", "tcp");
     check(bundle.bindings.controls.length == 1 && bundle.runtime.vacuum == null,
       "The bridge preserves the driver binding without creating a suction runtime");
     switch bundle.bindings.controls[0] {

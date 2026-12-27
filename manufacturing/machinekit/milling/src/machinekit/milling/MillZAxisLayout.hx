@@ -33,7 +33,6 @@ typedef MillZAxisOptions = {
  * The drive's supplier interfaces are pinned; adapter dimensions and loads remain design assumptions.
  */
 class MillZAxisLayout {
-  public final frame:MillFrameLayout;
   public final block:LinearRailBlock;
   public final drive:MillZDrive;
   public final spindle:MillSpindlePackage;
@@ -43,11 +42,7 @@ class MillZAxisLayout {
   public final motor:LeadshineServo;
   public final coupling:ShaftCoupling;
   public final screw:LeadScrew;
-  public final lower:Float;
-  public final headBottom:Float;
-  public final headHeight:Float;
   public final headRootExtension:Float = 30;
-  public final spindleY:Float;
   public final blockSpan:Float;
   public final carriageWidth:Float;
   public final carriageHeight:Float;
@@ -65,7 +60,6 @@ class MillZAxisLayout {
   public final upperBottom:Float;
   public final upperHeight:Float;
   public final lowerHeight:Float;
-  public final crossDriveZ:Null<Float>;
   public final motorFace:Float;
   public final mountThickness:Float = 20;
   public final nutPlateThickness:Float = 10;
@@ -75,7 +69,6 @@ class MillZAxisLayout {
   public final overtravel:Float;
   public final axisMotion:Null<machinekit.assembly.AxisBuilder.AxisMotion>;
   public final clearance:Float = 3;
-  public final profile:String;
   /** Counterbalance barrel and rod recipes and where they sit (X either side, Y of the rods, Z of barrel and lug). */
   public final counterbalanceBarrel:Null<ComponentValues>;
   public final counterbalanceRod:Null<ComponentValues>;
@@ -84,14 +77,14 @@ class MillZAxisLayout {
   public final barrelBottom:Float;
   public final lugBottom:Float;
 
-  public function new(frame:MillFrameLayout,
-      headBottom:Float,
-      headHeight:Float,
-      spindleY:Float,
-      lower:Float = -250,
-      profile:String = "HGH15CA",
+  public function new(public final frame:MillFrameLayout,
+      public final headBottom:Float,
+      public final headHeight:Float,
+      public final spindleY:Float,
+      public final lower:Float = -250,
+      public final profile:String = "HGH15CA",
       guideBlock:Null<LinearRailBlock> = null,
-      crossDriveZ:Null<Float> = null,
+      public final crossDriveZ:Null<Float> = null,
       ?options:MillZAxisOptions) {
     if (options == null) options = {};
     if (frame == null) throw "Z axis needs frame datums";
@@ -99,16 +92,9 @@ class MillZAxisLayout {
       if (!Math.isFinite(v)) throw "Z datums must be finite";
     }
     if (headHeight <= 0 || lower >= 0) throw "Z needs positive head height and negative lower stop";
-    this.crossDriveZ = crossDriveZ;
-    this.frame = frame;
-    this.headBottom = headBottom;
-    this.headHeight = headHeight;
-    this.spindleY = spindleY;
-    this.lower = lower;
-    this.profile = profile;
     drive = options.drive ?? MillScrewDrive.m80eBk15();
     nut = options.nut ?? drive.defaultNut();
-    spindle = options.spindle ?? new MillBeltSpindle();
+    spindle = options.spindle ?? MillBeltSpindle();
     fixed = drive.fixedSupport();
     floating = drive.floatingSupport();
     motor = drive.servo();
@@ -131,7 +117,7 @@ class MillZAxisLayout {
     carriageBack = frame.columnFront - block.spec.blockHeight;
     headBack = carriageBack - carriageThickness;
     headCentre = headBottom + headHeight / 2;
-    headValues = new ComponentValues().setNumber("width",
+    headValues = ComponentValues().setNumber("width",
       180).setNumber("spindleDiameter", spindle.diameter()).setBoolean("bt30Mounts",
       true).setNumber("height",
       headHeight).setNumber("rootExtension",
@@ -140,20 +126,20 @@ class MillZAxisLayout {
       carriageWidth / 2 - 12).setNumber("reach",
       headBack - spindleY + spindle.diameter() / 2 + 10).setNumber("spindleReach",
       headBack - spindleY);
-    var headOverrides = options.head;
+    final headOverrides = options.head;
     if (headOverrides != null) {
       for (name in headOverrides.names()) {
-        var val = headOverrides.get(name);
+        final val = headOverrides.get(name);
         if (val != null) headValues.set(name, val);
       }
     }
-    var resolvedHead = new MillZHead(headValues);
+    final resolvedHead = MillZHead(headValues);
     if (resolvedHead.parameterNumber("height") != headHeight || resolvedHead.parameterNumber("spindleReach")
       != headBack - spindleY || resolvedHead.parameterNumber("rearWidth")
       > carriageWidth) {
       throw "Z head geometry must retain the layout mounting and spindle datums";
     }
-    var engagement = headBoltLength - (resolvedHead.parameterNumber("rearPlate") - MillZHead.COUNTERBORE_DEPTH);
+    final engagement = headBoltLength - (resolvedHead.parameterNumber("rearPlate") - MillZHead.COUNTERBORE_DEPTH);
     if (engagement < 9 || engagement > 12) throw "Z head bolts need 9 to 12 mm engagement in the carriage taps";
     // The bearing feet point forward. Their mounting plane coincides with
     // the finished front-facing steel pads on the column.
@@ -177,10 +163,10 @@ class MillZAxisLayout {
       <= crossDriveZ + 12 + clearance)) {
       throw "Z screw end enters the crossing Y shaft clearance";
     }
-    var couplingLength = coupling.length;
-    var railLow = frame.columnMountPlane + frame.zRailStart + block.spec.railEndMargin;
-    var railHigh = upperBottom - block.spec.railEndMargin;
-    var reach = blockSpan + block.spec.blockLength / 2;
+    final couplingLength = coupling.length;
+    final railLow = frame.columnMountPlane + frame.zRailStart + block.spec.railEndMargin;
+    final railHigh = upperBottom - block.spec.railEndMargin;
+    final reach = blockSpan + block.spec.blockLength / 2;
     overtravel = Math.min(Math.min(headCentre + lower - reach - railLow, railHigh - headCentre - reach),
       options.overtravelLimit ?? Math.POSITIVE_INFINITY);
     axisMotion = options.axisMotion;
@@ -203,7 +189,7 @@ class MillZAxisLayout {
     }
     // Counterbalance: rods on lugs at the carriage's top front corners, barrels just above the carriage's top stop,
     // footed on the drive's fixed mount; the stroke covers the whole Z stroke.
-    var cb = options.counterbalance;
+    final cb = options.counterbalance;
     if (cb == null) {
       counterbalanceBarrel = null;
       counterbalanceRod = null;
@@ -212,13 +198,15 @@ class MillZAxisLayout {
       barrelBottom = 0;
       lugBottom = 0;
     } else {
-      var side = cb.bore + 2 * MillZCounterbalance.WALL, carriageTop = headCentre + carriageHeight / 2;
-      var stroke = Math.ceil((-lower + overtravel) / 50) * 50, front = carriageBack - carriageThickness;
+      final side = cb.bore + 2 * MillZCounterbalance.WALL;
+      final carriageTop = headCentre + carriageHeight / 2;
+      final stroke = Math.ceil((-lower + overtravel) / 50) * 50;
+      final front = carriageBack - carriageThickness;
       counterbalanceX = carriageWidth / 2 - side / 2 - 5;
       counterbalanceY = front - side / 2 - 5;
       lugBottom = carriageTop - MillZCounterbalance.LUG;
       barrelBottom = carriageTop + overtravel + 10;
-      counterbalanceBarrel = new ComponentValues().setToken("role", "barrel").setNumber("bore",
+      counterbalanceBarrel = ComponentValues().setToken("role", "barrel").setNumber("bore",
         cb.bore).setNumber("rod",
         cb.rod).setNumber("stroke", stroke).setNumber("footY", frame.columnFront - mountThickness - counterbalanceY)
         .setNumber("footZ", Math.max(0, upperBottom - barrelBottom)).setNumber("lugY", front - counterbalanceY)
@@ -226,9 +214,9 @@ class MillZAxisLayout {
       counterbalanceRod = counterbalanceBarrel.copy().setToken("role", "rod");
     }
     // Both ends of the complete nut must remain on the threaded race.
-    var raceReserve = options.overtravelLimit ?? 0;
-    var nutTop = headCentre + raceReserve + nut.bodyLength / 2;
-    var nutBottom = headCentre + lower - raceReserve + nut.bodyLength / 2 - nut.overallLength;
+    final raceReserve = options.overtravelLimit ?? 0;
+    final nutTop = headCentre + raceReserve + nut.bodyLength / 2;
+    final nutBottom = headCentre + lower - raceReserve + nut.bodyLength / 2 - nut.overallLength;
     if (screwTop - nutTop < drive.raceStart() + clearance || screwTop - nutBottom
       > screw.totalLength - drive.raceEndReserve() - clearance) {
       throw "Z travel reaches a ball screw journal";

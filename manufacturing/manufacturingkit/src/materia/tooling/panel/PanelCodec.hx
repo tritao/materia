@@ -22,7 +22,7 @@ class PanelCodec {
   public static inline final LABEL_HEIGHT_MM = 8.0;
 
   public static function encode(panel:PanelPlan):String {
-    var text = ToolingCodec.canonical({format: "materia.tooling-panel", version: 3, panel: copy(panel)}) + "\n";
+    final text = ToolingCodec.canonical({format: "materia.tooling-panel", version: 3, panel: copy(panel)}) + "\n";
     if (std.bytes.Bytes.ofString(text).length > 262144) throw "Panel record exceeds size limit";
     return text;
   }
@@ -32,12 +32,12 @@ class PanelCodec {
 
   public static function decode(text:String):PanelPlan {
     if (text == null || std.bytes.Bytes.ofString(text).length > 262144) throw "Panel record exceeds size limit";
-    var r = CastingRecordCodec.parseJsonValue(text).asObject();
+    final r = CastingRecordCodec.parseJsonValue(text).asObject();
     if (r == null) throw "Expected panel object";
     obj(r, ["format", "version", "panel"]);
     if (s(r, "format") != "materia.tooling-panel" || n(r, "version") != 3) throw "Unsupported panel format/version";
-    var panelVal = CastingRecordCodec.jsonField(r, "panel");
-    var panel = panelVal?.asObject();
+    final panelVal = CastingRecordCodec.jsonField(r, "panel");
+    final panel = panelVal?.asObject();
     if (panel == null) throw "Expected panel object";
     if (panel.array("contactOpenings") == null) throw "Missing/invalid panel contactOpenings";
     return read(panel);
@@ -98,16 +98,16 @@ class PanelCodec {
         "labelX",
         "labelY"
       ]);
-    var openings:Array<String> = [];
+    final openings:Array<String> = [];
     for (v in arr(r, "contactOpenings", 128)) {
-      var id = v.asText();
+      final id = v.asText();
       if (id == null) throw "Invalid contact opening";
       identifier(id);
       if (openings.contains(id)) throw "Duplicate contact opening";
       openings.push(id);
     }
     std.Comparison.sort(openings);
-    var raw = requireObj(r, "stock");
+    final raw = requireObj(r, "stock");
     obj(raw,
       [
         "materialSpec",
@@ -120,25 +120,26 @@ class PanelCodec {
         "allowedRotations",
         "directionConstraint"
       ]);
-    var rotations:Array<Int> = [];
+    final rotations:Array<Int> = [];
     for (v in arr(raw, "allowedRotations", 2)) {
-      var a = numberValue(v, "v");
+      final a = numberValue(v, "v");
       if (a != 0 && a != 90) throw "Invalid panel rotation";
       if (rotations.contains(a.toInt())) throw "Duplicate panel rotation";
       rotations.push(a.toInt());
     }
     std.Comparison.sort(rotations);
-    var t = pos(raw, "measuredThickness"), variation = nonneg(raw, "thicknessVariation");
-    var coating = ToolingCodec.coatedFace(s(raw, "coatedFace")),
-      direction = ToolingCodec.stockDirection(s(raw,
-        "directionConstraint"));
+    final t = pos(raw, "measuredThickness");
+    final variation = nonneg(raw, "thicknessVariation");
+    final coating = ToolingCodec.coatedFace(s(raw, "coatedFace"));
+    final direction = ToolingCodec.stockDirection(s(raw,
+      "directionConstraint"));
     if (variation >= t || rotations.length == 0
       || (direction == StockDirection.WidthAligned && rotations.contains(90))) {
       throw "Invalid panel stock";
     }
-    var revision = pos(r, "revision");
+    final revision = pos(r, "revision");
     if (revision != Math.floor(revision) || revision > 1000000000) throw "Invalid panel revision";
-    var p:PanelPlan = {
+    final p:PanelPlan = {
       id: s(r, "id"),
       revision: revision.toInt(),
       stock: {
@@ -165,9 +166,10 @@ class PanelCodec {
       && coating != CoatedFace.Both && (p.contactFace:String) != (coating:String)) {
       throw "Uncoated contact face";
     }
-    var ids = new Map<String, Bool>(), setups = new Map<String, String>();
+    final ids = Map<String, Bool>();
+    final setups = Map<String, String>();
     for (item in arr(r, "operations", 128)) {
-      var op = readOperation(CastingRecordCodec.requireObject(item, "panel"));
+      final op = readOperation(CastingRecordCodec.requireObject(item, "panel"));
       identifier(op.id);
       identifier(op.setupId);
       if (setups.exists(op.setupId)
@@ -199,9 +201,10 @@ class PanelCodec {
     }
     for (op in p.operations) {
       if (op.accessVia != null) {
-        var parents = p.operations.filter(v -> v.id == op.accessVia);
+        final parents = p.operations.filter(v -> v.id == op.accessVia);
         if (parents.length != 1) throw "Unknown operation access pocket";
-        var parent = parents[0], bounds = CastingProfileGeometry.bounds(op.contour);
+        final parent = parents[0];
+        final bounds = CastingProfileGeometry.bounds(op.contour);
         if ((parent.kind != Pocket && parent.kind != Rebate)
           || parent.through || parent.side != op.side || op.depth <= parent.depth
           || !CastingProfileGeometry.containsRect(parent.contour,
@@ -220,7 +223,8 @@ class PanelCodec {
       }
     }
     p.operations.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var outline = PanelContours.outside(p), b = CastingProfileGeometry.bounds(outline);
+    final outline = PanelContours.outside(p);
+    final b = CastingProfileGeometry.bounds(outline);
     if (Math.abs(b.x) > 1e-7 || Math.abs(b.y) > 1e-7) throw "Panel blank origin must be lower-left";
     if (!((b.width <= p.stock.width && b.height <= p.stock.height && rotations.contains(0)) || (b.width
       <= p.stock.height && b.height <= p.stock.width && rotations.contains(90)))) {
@@ -228,7 +232,8 @@ class PanelCodec {
     }
     for (op in p.operations) {
       if (op.kind != OutsideProfile) {
-        var q = CastingProfileGeometry.bounds(op.contour), m = p.minimumLigament;
+        final q = CastingProfileGeometry.bounds(op.contour);
+        final m = p.minimumLigament;
         if (op.kind == InsideProfile || op.kind == Pocket || op.kind == Rebate) cutterFit(op, outline);
         if (op.kind == Rebate) {
           var meets = false;
@@ -248,10 +253,10 @@ class PanelCodec {
         for (other in p.operations) {
           if (other.id < op.id
             && other.kind != OutsideProfile && op.accessVia != other.id && other.accessVia != op.id) {
-            var a = CastingProfileGeometry.bounds(other.contour),
-              dx = Math.max(0,
-                Math.max(a.x - q.x - q.width, q.x - a.x - a.width));
-            var dy = Math.max(0, Math.max(a.y - q.y - q.height, q.y - a.y - a.height));
+            final a = CastingProfileGeometry.bounds(other.contour);
+            final dx = Math.max(0,
+              Math.max(a.x - q.x - q.width, q.x - a.x - a.width));
+            final dy = Math.max(0, Math.max(a.y - q.y - q.height, q.y - a.y - a.height));
             if (Math.sqrt(dx * dx + dy * dy) < m && CastingProfileGeometry.distanceBetween(op.contour, other.contour)
               < m - 1e-7) {
               throw "Insufficient ligament between cuts: " + p.id + "/" + other.id + ", " + op.id;
@@ -273,7 +278,7 @@ class PanelCodec {
     }
     for (op in p.operations) {
       if (op.kind != OutsideProfile) {
-        var q = CastingProfileGeometry.bounds(op.contour);
+        final q = CastingProfileGeometry.bounds(op.contour);
         if (q.x < p.labelX + LABEL_WIDTH_MM / 2 && q.x + q.width > p.labelX - LABEL_WIDTH_MM / 2 && q.y < p.labelY
           + LABEL_HEIGHT_MM / 2 && q.y + q.height > p.labelY - LABEL_HEIGHT_MM / 2) {
           throw "Label zone intersects cut";
@@ -287,20 +292,23 @@ class PanelCodec {
    * Rebate corners on/outside the blank are open approach boundaries.
    */
   public static function cutterFit(op:PanelOperation, outline:Array<CastingSegment>):Void {
-    var bounds = CastingProfileGeometry.bounds(op.contour);
-    var sign = op.kind == OutsideProfile ? -1 : 1;
+    final bounds = CastingProfileGeometry.bounds(op.contour);
+    final sign = op.kind == OutsideProfile ? -1 : 1;
     if (op.kind != OutsideProfile && Math.min(bounds.width,
       bounds.height) + 1e-7 < op.toolDiameter) {
       throw "Cutter does not fit slot: " + op.id;
     }
     for (i in 0...op.contour.length) {
-      var seg = op.contour[i], next = op.contour[(i + 1) % op.contour.length], c = seg.center;
+      final seg = op.contour[i];
+      final next = op.contour[(i + 1) % op.contour.length];
+      final c = seg.center;
       if (c != null && seg.sweep * sign > 0 && 2 * PanelContours.distance(c,
         seg.start) + 1e-7 < op.toolDiameter) {
         throw "Cutter exceeds internal radius: " + op.id;
       }
-      var a = CastingProfileGeometry.tangent(seg, true), b = CastingProfileGeometry.tangent(next, false);
-      var cross = a.x * b.y - a.y * b.x;
+      final a = CastingProfileGeometry.tangent(seg, true);
+      final b = CastingProfileGeometry.tangent(next, false);
+      final cross = a.x * b.y - a.y * b.x;
       if (cross * sign <= 1e-8 * Math.sqrt((a.x * a.x + a.y * a.y) * (b.x * b.x + b.y * b.y))) continue;
       var open = false;
       if (op.kind == Rebate) {
@@ -330,10 +338,10 @@ class PanelCodec {
         "reliefToolDiameter",
         "accessVia"
       ]);
-    var rawContour = CastingRecordCodec.jsonField(o, "contour");
-    var contour = readContour(rawContour ?? JsonValue.Null);
-    var relief = CastingRecordCodec.jsonField(o, "reliefToolDiameter");
-    var op:PanelOperation = {
+    final rawContour = CastingRecordCodec.jsonField(o, "contour");
+    final contour = readContour(rawContour ?? JsonValue.Null);
+    final relief = CastingRecordCodec.jsonField(o, "reliefToolDiameter");
+    final op:PanelOperation = {
       id: s(o, "id"),
       kind: kind(s(o, "kind")),
       contour: contour,
@@ -353,11 +361,11 @@ class PanelCodec {
   }
 
   static function validateToolGeometry(op:PanelOperation):Void {
-    var contour = op.contour;
+    final contour = op.contour;
     if (op.reliefToolDiameter != null) {
       if (op.reliefToolDiameter != op.toolDiameter) throw "Relief cutter must match operation tool";
       for (seg in contour) {
-        var c = seg.center;
+        final c = seg.center;
         if (c != null && Math.abs(2 * PanelContours.distance(c,
           seg.start) - op.toolDiameter) > 1e-7) {
           throw "Relief radius does not match cutter";
@@ -365,11 +373,12 @@ class PanelCodec {
       }
     }
     if (op.kind == Drill) {
-      var first = contour[0], c = first.center;
+      final first = contour[0];
+      final c = first.center;
       if (c == null) throw "Drill needs an exact circle";
-      var diameter = 2 * PanelContours.distance(c, first.start);
+      final diameter = 2 * PanelContours.distance(c, first.start);
       for (seg in contour) {
-        var center = seg.center;
+        final center = seg.center;
         if (center == null || PanelContours.distance(center, c) > 1e-7 || Math.abs(2 * PanelContours.distance(center,
           seg.start) - diameter) > 1e-7) {
           throw "Drill needs an exact circle";
@@ -386,14 +395,14 @@ class PanelCodec {
     return readContour(raw);
 
   static function readContour(raw:JsonValue):Array<CastingSegment> {
-    var list = raw.asList();
+    final list = raw.asList();
     if (list == null) throw "Expected panel array contour";
     if (list.length > 512) throw "Panel record count exceeded";
-    var result:Array<CastingSegment> = [];
+    final result:Array<CastingSegment> = [];
     for (item in list) {
-      var seg = CastingRecordCodec.requireObject(item, "panel");
+      final seg = CastingRecordCodec.requireObject(item, "panel");
       obj(seg, ["kind", "start", "end", "center", "sweep"]);
-      var curve:CastingCurveKind = switch s(seg, "kind") {
+      final curve:CastingCurveKind = switch s(seg, "kind") {
         case "line":
           CastingCurveKind.Line;
         case "arc":
@@ -401,9 +410,9 @@ class PanelCodec {
         default:
           throw "Unsupported panel curve kind";
       };
-      var c = CastingRecordCodec.jsonField(seg, "center");
-      var start = CastingRecordCodec.jsonField(seg, "start");
-      var end = CastingRecordCodec.jsonField(seg, "end");
+      final c = CastingRecordCodec.jsonField(seg, "center");
+      final start = CastingRecordCodec.jsonField(seg, "start");
+      final end = CastingRecordCodec.jsonField(seg, "end");
       result.push({
         kind: curve,
         start: point(start ?? JsonValue.Null),
@@ -417,7 +426,7 @@ class PanelCodec {
   }
 
   static function point(v:JsonValue):CastingPoint2 {
-    var o = CastingRecordCodec.requireObject(v, "panel");
+    final o = CastingRecordCodec.requireObject(v, "panel");
     obj(o, ["x", "y"]);
     return {x: n(o, "x"), y: n(o, "y")};
   }
@@ -425,8 +434,8 @@ class PanelCodec {
   public static function identifier(v:String):Void materia.tooling.ToolingIds.validate(v);
 
   static function requireObj(r:JsonObject, k:String):JsonObject {
-    var v = CastingRecordCodec.jsonField(r, k);
-    var o = v?.asObject();
+    final v = CastingRecordCodec.jsonField(r, k);
+    final o = v?.asObject();
     if (o == null) throw "Expected panel object";
     return o;
   }
@@ -441,7 +450,7 @@ class PanelCodec {
   }
 
   static function s(r:JsonObject, k:String):String {
-    var value = r.string(k);
+    final value = r.string(k);
     if (value == null) throw 'Expected panel text $k';
     if (value.trim() == ""
       || value.byteLength() > 2048 || materia.assembly.AssemblyCodec.containsNul(value)) {
@@ -451,37 +460,37 @@ class PanelCodec {
   }
 
   static function numberValue(v:JsonValue, k:String):Float {
-    var num = v.asNumber();
+    final num = v.asNumber();
     if (num == null || !Math.isFinite(num)) throw 'Expected finite panel number $k';
     return num;
   }
 
   static function n(r:JsonObject, k:String):Float {
-    var v = r.number(k);
+    final v = r.number(k);
     if (v == null || !Math.isFinite(v)) throw 'Expected finite panel number $k';
     return v;
   }
 
   static function pos(r:JsonObject, k:String):Float {
-    var v = n(r, k);
+    final v = n(r, k);
     if (v <= 0) throw 'Expected positive panel number $k';
     return v;
   }
 
   static function nonneg(r:JsonObject, k:String):Float {
-    var v = n(r, k);
+    final v = n(r, k);
     if (v < 0) throw 'Expected nonnegative panel number $k';
     return v;
   }
 
   static function flag(r:JsonObject, k:String):Bool {
-    var v = r.bool(k);
+    final v = r.bool(k);
     if (v == null) throw 'Expected panel flag $k';
     return v;
   }
 
   static function arr(r:JsonObject, k:String, limit:Int):Array<JsonValue> {
-    var a = r.array(k);
+    final a = r.array(k);
     if (a == null) throw 'Expected panel array $k';
     if (a.length > limit) throw "Panel record count exceeded";
     return a;

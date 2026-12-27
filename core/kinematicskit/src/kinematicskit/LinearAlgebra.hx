@@ -18,11 +18,11 @@ class LinearAlgebra {
       residual:Array<Float>,
       normal:Array<Float>,
       rhs:Array<Float>):Void {
-    var n = columns.length;
+    final n = columns.length;
     for (i in 0...n) {
-      var ci = columns[i];
+      final ci = columns[i];
       for (j in 0...n) {
-        var cj = columns[j];
+        final cj = columns[j];
         var sum = 0.0;
         for (k in 0...rows) sum += jacobian[k * stride + ci] * jacobian[k * stride + cj];
         normal[i * n + j] = sum;
@@ -70,17 +70,17 @@ class LinearAlgebra {
       if (!Math.isFinite(pivotValue) || pivotValue < pivotTolerance) return false;
       if (pivotRow != col) {
         for (k in 0...n) {
-          var swap = a[col * n + k];
+          final swap = a[col * n + k];
           a[col * n + k] = a[pivotRow * n + k];
           a[pivotRow * n + k] = swap;
         }
-        var swapValue = b[col];
+        final swapValue = b[col];
         b[col] = b[pivotRow];
         b[pivotRow] = swapValue;
       }
-      var pivot = a[col * n + col];
+      final pivot = a[col * n + col];
       for (row in (col + 1)...n) {
-        var factor = a[row * n + col] / pivot;
+        final factor = a[row * n + col] / pivot;
         if (factor == 0.0) continue;
         for (k in col...n) a[row * n + k] -= factor * a[col * n + k];
         b[row] -= factor * b[col];
@@ -104,7 +104,7 @@ class LinearAlgebra {
    */
   public static function solve(a:Array<Float>,
       b:Array<Float>, n:Int, pivotTolerance:Float = 1e-15):Null<Array<Float>> {
-    var x = [for (_ in 0...n) 0.0];
+    final x = [for (_ in 0...n) 0.0];
     return solveInPlace(a.copy(), b.copy(), n, x, pivotTolerance) ? x : null;
   }
 
@@ -118,9 +118,9 @@ class LinearAlgebra {
       columns:Array<Int>,
       residual:Array<Float>,
       damping:Float):Null<Array<Float>> {
-    var n = columns.length;
-    var normal = [for (_ in 0...n * n) 0.0];
-    var rhs = [for (_ in 0...n) 0.0];
+    final n = columns.length;
+    final normal = [for (_ in 0...n * n) 0.0];
+    final rhs = [for (_ in 0...n) 0.0];
     normalEquations(jacobian, rows, stride, columns, residual, normal, rhs);
     for (i in 0...n) normal[i * n + i] += damping * damping;
     return solve(normal, rhs, n);
@@ -137,7 +137,7 @@ class LinearAlgebra {
       columns:Array<Int>,
       residual:Array<Float>,
       damping:Float):Null<Array<Float>> {
-    var gram = [for (_ in 0...rows * rows) 0.0];
+    final gram = [for (_ in 0...rows * rows) 0.0];
     for (a in 0...rows) {
       for (b in 0...rows) {
         var sum = 0.0;
@@ -145,7 +145,7 @@ class LinearAlgebra {
         gram[a * rows + b] = a == b ? sum + damping * damping : sum;
       }
     }
-    var y = solve(gram, residual, rows);
+    final y = solve(gram, residual, rows);
     if (y == null) return null;
     return [for (column in columns) {
       var sum = 0.0;
@@ -157,11 +157,11 @@ class LinearAlgebra {
   /** Numerical rank by Gauss-Jordan elimination, with pivots at or below `tolerance` x max |entry| treated as zero. */
   public static function rank(matrix:Array<Float>, rows:Int, cols:Int, tolerance:Float):Int {
     if (rows == 0 || cols == 0) return 0;
-    var m = matrix.copy();
+    final m = matrix.copy();
     var maxValue = 0.0;
     for (value in m) maxValue = Math.max(maxValue, Math.abs(value));
     if (maxValue == 0.0) return 0;
-    var threshold = maxValue * tolerance;
+    final threshold = maxValue * tolerance;
     var row = 0;
     var col = 0;
     while (row < rows && col < cols) {
@@ -178,16 +178,16 @@ class LinearAlgebra {
       }
       if (pivot != row) {
         for (k in 0...cols) {
-          var swap = m[row * cols + k];
+          final swap = m[row * cols + k];
           m[row * cols + k] = m[pivot * cols + k];
           m[pivot * cols + k] = swap;
         }
       }
-      var divisor = m[row * cols + col];
+      final divisor = m[row * cols + col];
       for (k in col...cols) m[row * cols + k] /= divisor;
       for (candidate in 0...rows) {
         if (candidate != row) {
-          var factor = m[candidate * cols + col];
+          final factor = m[candidate * cols + col];
           for (k in col...cols) m[candidate * cols + k] -= factor * m[row * cols + k];
         }
       }

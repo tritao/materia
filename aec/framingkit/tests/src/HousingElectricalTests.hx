@@ -49,7 +49,7 @@ function clashes(text:String):Array<String>
 
 @:test function boardHoldsEveryCircuitWithRoomToSpare():Void {
   final board = BoardSchedule.resolve(HouseFiles.load("housing-t2.hxon")).unwrap()
-    ?? throw new Exception("Missing board");
+    ?? throw Exception("Missing board");
   Expect.equal(board.circuits.length, 4);
   Expect.that(board.spare() >= 2);
   rejects("spaces = 36", "spaces = 4", "spare");
@@ -67,7 +67,8 @@ function clashes(text:String):Array<String>
 
 @:test function servicesFollowTheRooms():Void {
   final text = source();
-  final wall = "    height = 3000mm\n", ceiling = "ceilingHeight = 2650mm";
+  final wall = "    height = 3000mm\n";
+  final ceiling = "ceilingHeight = 2650mm";
   Expect.that(text.contains(wall) && text.contains(ceiling));
   final taller = text.replace(wall, "    height = 3200mm\n").replace(ceiling, "ceilingHeight = 2850mm");
   Expect.equal(clashes(taller).join(", "), "");
@@ -77,7 +78,7 @@ function clashes(text:String):Array<String>
     return [for (c in ServiceReview.clashes(house).unwrap()) '${c.run} ${c.other}'].join(", ");
   function at(house:Plan,
       id:String):ServicePoint return ServiceLayout.routes(house).unwrap().points.find(p -> p.id == id)
-    ?? throw new Exception('Missing $id');
+    ?? throw Exception('Missing $id');
   final deeper = plan.setLength("a1", "depth", 4500).unwrap();
   Expect.equal(clashText(deeper), "");
   Expect.equal(at(deeper, "s_b2_1").y - at(plan, "s_b2_1").y, 300.0);
@@ -89,7 +90,7 @@ function clashes(text:String):Array<String>
 @:test function roomsKeepTheirFormulasWhenDragged():Void {
   final plan = HouseFiles.load("housing-t2.hxon");
   function room(house:Plan, id:String):bimkit.core.Space
-    return house.levels[0].spaces.find(s -> s.id == id) ?? throw new Exception('Missing $id');
+    return house.levels[0].spaces.find(s -> s.id == id) ?? throw Exception('Missing $id');
   final deeper = RoomResize.move(plan, "a1", North, 4500).unwrap();
   Expect.equal(room(deeper, "a5").y, 6000);
   Expect.equal(room(deeper, "a6").north(), 8700);
@@ -104,7 +105,9 @@ function clashes(text:String):Array<String>
 
 @:test function wallDevicesStandBetweenTheFaces():Void {
   for (row in ElectricalLayout.csv(HouseFiles.load("housing-t2.hxon")).trim().split("\r\n").slice(1)) {
-    final fields = row.split(","), x = Float.parse(fields[7]).unwrap(), y = Float.parse(fields[8]).unwrap();
+    final fields = row.split(",");
+    final x = Float.parse(fields[7]).unwrap();
+    final y = Float.parse(fields[8]).unwrap();
     final z = Float.parse(fields[9]).unwrap();
     if (z >= 2800 || y < 0) continue;
     // Outside walls have 89 mm on the room side of the grid line, inside walls 59 mm on both.
@@ -115,7 +118,8 @@ function clashes(text:String):Array<String>
 }
 
 @:test function livingRoomHasAirConditionerWithDescendingCondensate():Void {
-  final plan = HouseFiles.load("housing-t2.hxon"), routes = ServiceLayout.routes(plan).unwrap();
+  final plan = HouseFiles.load("housing-t2.hxon");
+  final routes = ServiceLayout.routes(plan).unwrap();
   final units = routes.points.filter(p -> p.device == "outdoor-unit");
   Expect.equal(units.length, 1);
   Expect.equal(routes.segments.count(s -> s.system == "condensate" && s.b.z < 0), 1);

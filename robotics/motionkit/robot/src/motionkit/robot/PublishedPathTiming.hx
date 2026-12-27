@@ -13,19 +13,13 @@ import motionkit.trajectory.ValidationLimits;
  * Source geometry and the normal backend/certification/lowering stay unchanged.
  */
 class PublishedPathTiming implements StreamingPathTimingBackend {
-  final backend:StreamingPathTimingBackend;
-  final physical:ValidationLimits;
-  final settings:PublishedPathClockSettings;
-  public function new(backend:StreamingPathTimingBackend,
-      physical:ValidationLimits,
-      settings:PublishedPathClockSettings) {
+  public function new(final backend:StreamingPathTimingBackend,
+      final physical:ValidationLimits,
+      final settings:PublishedPathClockSettings) {
     if (backend == null || physical == null || settings == null
       || !backend.boundsJerk()) {
       throw "Publication timing needs a jerk-limited backend and explicit physical claims";
     }
-    this.backend = backend;
-    this.physical = physical;
-    this.settings = settings;
   }
   public function boundsJerk():Bool return true;
   public function loweringJointTolerances(count:Int):Array<Float> return [for (value in backend.loweringJointTolerances(count))
@@ -47,9 +41,9 @@ class PublishedPathTiming implements StreamingPathTimingBackend {
       throw "Publication timing needs every joint and augmented motor row";
     }
     if (limits.clockReserve != null) throw "Publication reserve must be applied once after motor augmentation";
-    var rate = settings.planningDerivativeBounds();
-    var reserve = new PathTimingClockReserve(physical, limits, rate.first, rate.second, settings.derivativeMargin);
-    return new PathTimingLimits(limits.maxVelocity,
+    final rate = settings.planningDerivativeBounds();
+    final reserve = PathTimingClockReserve(physical, limits, rate.first, rate.second, settings.derivativeMargin);
+    return PathTimingLimits(limits.maxVelocity,
       limits.maxAcceleration,
       limits.speedCaps,
       limits.startPathSpeed,

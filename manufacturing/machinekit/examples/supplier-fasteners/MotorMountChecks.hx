@@ -21,13 +21,16 @@ class MotorMountChecks {
     return false;
   }
   public static function main():Void {
-    var registry = MachineKitComponents.defaultRegistry(), type = MotorPlate.recipeType();
+    final registry = MachineKitComponents.defaultRegistry();
+    final type = MotorPlate.recipeType();
     check(registry.has(type.id), "Motor plate registered by default");
-    var assembly = new MachineAssembly();
+    final assembly = MachineAssembly();
     for (frame in [17, 23, 34]) {
-      var motor = NemaStepper.frame(frame), plate = new MotorPlate(motor, 6);
-      var part = plate.geometry(), holeRadius = motor.mountScrew(10).clearanceDiameter(Medium) / 2;
-      var expected = (plate.size * plate.size - Math.PI * (Math.pow((motor.spec.pilotDiameter + 0.2) / 2,
+      final motor = NemaStepper.frame(frame);
+      final plate = MotorPlate(motor, 6);
+      final part = plate.geometry();
+      final holeRadius = motor.mountScrew(10).clearanceDiameter(Medium) / 2;
+      final expected = (plate.size * plate.size - Math.PI * (Math.pow((motor.spec.pilotDiameter + 0.2) / 2,
         2) + 4 * holeRadius * holeRadius)) * 6;
       check(part.valid() && part.solidCount() == 1 && Math.abs(part.volume() - expected) < 0.001,
         "Legacy plate keeps exact pilot/bolt geometry");
@@ -36,24 +39,25 @@ class MotorMountChecks {
         plate,
         AssemblyFrames.translation(frame == 17 ? 0 : frame == 23 ? 160 : 320, 0, 0));
     }
-    var motor = NemaStepper.frame(23);
+    final motor = NemaStepper.frame(23);
     for (system in ["TSLOT-30-SLOT8", "TSLOT-40-SLOT8"]) {
-      var spacing = system == "TSLOT-30-SLOT8" ? 90.0 : 80.0;
-      var plate = new MotorPlate(motor,
+      final spacing = system == "TSLOT-30-SLOT8" ? 90.0 : 80.0;
+      final plate = MotorPlate(motor,
         8,
         30,
         {systemId: system, railSpacing: spacing, alongPitch: 40, holeDiameter: 6.6});
-      var part = plate.geometry(), plain = new MotorPlate(motor, 8, 30).geometry();
+      final part = plate.geometry();
+      final plain = MotorPlate(motor, 8, 30).geometry();
       check(part.valid() && part.solidCount() == 1, "Profile plate is one valid solid");
       check(Math.abs(plain.volume() - part.volume() - 4 * Math.PI * 3.3 * 3.3 * 8) < 0.001,
         "Four profile bores remove the specified volume");
       check(plate.profileHolePositions().length == 4 && plate.connector("profileBolt4").frame.z == 8,
         "Four explicit profile-side connector frames");
-      var holePositions = plate.profileHolePositions();
+      final holePositions = plate.profileHolePositions();
       holePositions[0] = {x: 999, y: holePositions[0].y};
       check(plate.profileHolePositions()[0].x != 999, "Profile hole positions are defensive copies");
-      var probe = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(3.2, -0.1, 8.1, -spacing / 2, -20)),
-        intersection = part.intersect(probe);
+      final probe = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(3.2, -0.1, 8.1, -spacing / 2, -20));
+      final intersection = part.intersect(probe);
       check(intersection.volume() < 0.000001, "Profile bolt axis actually passes through a hole");
       intersection.close();
       probe.close();
@@ -61,50 +65,56 @@ class MotorMountChecks {
       plain.close();
       assembly.addComponent(system, plate, AssemblyFrames.translation(0, system == "TSLOT-30-SLOT8" ? 150 : 300, 0));
     }
-    var saved = assembly.encode(), loaded = MachineAssembly.decode(saved);
-    var originalLines = assembly.billOfMaterials().lines(), restoredLines = loaded.billOfMaterials().lines();
+    final saved = assembly.encode();
+    final loaded = MachineAssembly.decode(saved);
+    final originalLines = assembly.billOfMaterials().lines();
+    final restoredLines = loaded.billOfMaterials().lines();
     originalLines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     restoredLines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
-    var originalBom = materia.project.CanonicalJson.write(originalLines),
-      restoredBom = materia.project.CanonicalJson.write(restoredLines);
+    final originalBom = materia.project.CanonicalJson.write(originalLines);
+    final restoredBom = materia.project.CanonicalJson.write(restoredLines);
     check(originalBom == restoredBom, "Motor plate BOM survives assembly reload");
-    var before = assembly.components(), after = loaded.components();
+    final before = assembly.components();
+    final after = loaded.components();
     before.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     after.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (i in 0...before.length) {
-      var a = before[i].component, b = after[i].component;
+      final a = before[i].component;
+      final b = after[i].component;
       check(a.geometryKey() == b.geometryKey(), "Mount geometry identity survives reload");
-      var sa = a.geometry(), sb = b.geometry();
+      final sa = a.geometry();
+      final sb = b.geometry();
       check(sb.valid() && Math.abs(sa.volume() - sb.volume()) < 0.001, "Reload reconstructs matching mount geometry");
       sa.close();
       sb.close();
     }
-    check(rejected(() -> new MotorPlate(motor,
+    check(rejected(() -> MotorPlate(motor,
       8,
       30,
       {systemId: "TSLOT-40-SLOT8", railSpacing: 81, alongPitch: 40, holeDiameter: 6.6})),
       "Off-grid rail spacing rejected");
-    check(rejected(() -> new MotorPlate(motor,
+    check(rejected(() -> MotorPlate(motor,
       8,
       10,
       {systemId: "TSLOT-40-SLOT8", railSpacing: 80, alongPitch: 40, holeDiameter: 6.6})),
       "Insufficient plate edge rejected");
-    check(rejected(() -> new MotorPlate(motor,
+    check(rejected(() -> MotorPlate(motor,
       8,
       30,
       {systemId: "TSLOT-40-SLOT8", railSpacing: 40, alongPitch: 40, holeDiameter: 6.6})),
       "Obstructed pilot passage rejected");
-    check(rejected(() -> type.create(new ComponentValues().setNumber("railSpacing", 80))),
+    check(rejected(() -> type.create(ComponentValues().setNumber("railSpacing", 80))),
       "Inactive hole parameters cannot silently change identity");
-    check(new MotorPlate(NemaStepper.frame(17, 55), 6).componentType() == null,
+    check(MotorPlate(NemaStepper.frame(17, 55), 6).componentType() == null,
       "Custom motor interfaces cannot silently rebuild as named motors");
-    check(new machinekit.screwdriving.NemaMotorMount().fastenings().require().length == 4,
+    check(machinekit.screwdriving.NemaMotorMount().fastenings().require().length == 4,
       "Existing NEMA 17 plate assembly retains four valid screw connections");
-    var document = new Document(), plate = new MotorPlate(NemaStepper.frame(17), 6);
-    var instance = document.createInstance("Mount", MachineKitDocuments.define(document, type, plate.values()));
-    var volume = instance.shape().volume();
-    var restored = DocumentCodec.decode(DocumentCodec.encode(document));
-    var editable = cast(restored.element(instance.id), cadkit.parametric.InstanceElement);
+    final document = Document();
+    final plate = MotorPlate(NemaStepper.frame(17), 6);
+    final instance = document.createInstance("Mount", MachineKitDocuments.define(document, type, plate.values()));
+    final volume = instance.shape().volume();
+    final restored = DocumentCodec.decode(DocumentCodec.encode(document));
+    final editable = cast(restored.element(instance.id), cadkit.parametric.InstanceElement);
     editable.setTypedOverride("thickness", 9);
     check(Math.abs(editable.shape().volume() / volume - 1.5) < 0.000001
       && editable.connector("bolt1").location.plane.origin.z == 9,
@@ -113,7 +123,7 @@ class MotorMountChecks {
     MachineKitRecipes.forget(restored);
     document.close();
     restored.close();
-    var root = std.process.Environment.variable("MATERIA_ROOT");
+    final root = std.process.Environment.variable("MATERIA_ROOT");
     if (root != null) {
       std.fs.Files.writeText(root + "/build/suppliers/vallder/motor-mounts.assembly.json", saved).unwrap();
       std.fs.Files.writeText(root + "/build/suppliers/vallder/motor-mounts.bom.json",
@@ -126,24 +136,28 @@ class MotorMountChecks {
 
   /** Purchased RBK geometry remains a separate engineering requirement from the custom plate. */
   static function supplierCad(dir:String):Void {
-    var bindings = SupplierJson.rows(SupplierJson.read(dir + "motor-mounts.json"), "bindings"),
-      variants = SupplierJson.rows(SupplierJson.read(dir + "catalog.json"), "variants");
-    var assembly = new MachineAssembly(), plan = new SourcingPlan(), count = 0;
+    final bindings = SupplierJson.rows(SupplierJson.read(dir + "motor-mounts.json"), "bindings");
+    final variants = SupplierJson.rows(SupplierJson.read(dir + "catalog.json"), "variants");
+    final assembly = MachineAssembly();
+    final plan = SourcingPlan();
+    var count = 0;
     machinekit.catalog.SupplierLibraries.setVallderDirectory(dir);
-    var library = new SupplierRecipeLibrary(std.fs.Files.readText(dir + "recipes.json").unwrap(),
+    final library = SupplierRecipeLibrary(std.fs.Files.readText(dir + "recipes.json").unwrap(),
       MachineKitComponents.defaultRegistry());
     for (binding in bindings) {
       if (binding.string("geometry_kind") == "supplier_cad") {
-        var assets = SupplierJson.rows(binding, "cad"), sku = SupplierJson.text(binding, "sku");
+        final assets = SupplierJson.rows(binding, "cad");
+        final sku = SupplierJson.text(binding, "sku");
         check(assets.length == 1, "RBK binding has exactly one validated STEP asset");
-        var part = library.create("vallder", sku);
-        var shape = part.geometry();
+        final part = library.create("vallder", sku);
+        final shape = part.geometry();
         check(shape.valid() && shape.volume() > 0, "Bound supplier CAD loads correctly");
         shape.close();
         assembly.addComponent("rbk-" + sku, part, AssemblyFrames.translation(count * 180, 0, 0));
         check(part.connector("motor") != null && part.connector("base") != null,
           "Supplier recipe has named mounting frames");
-        var productId = SupplierJson.int(binding, "supplier_product_id"), variant:Null<JsonObject> = null;
+        final productId = SupplierJson.int(binding, "supplier_product_id");
+        var variant:Null<JsonObject> = null;
         for (v in variants) {
           if (v.int("supplier_product_id") == productId) variant = v;
         }
@@ -155,7 +169,7 @@ class MotorMountChecks {
       }
     }
     check(count == 4, "Four RBK variant bindings checked");
-    var lines = plan.lines(SourcingDocuments.procurement(assembly));
+    final lines = plan.lines(SourcingDocuments.procurement(assembly));
     for (line in lines) check(line.selected == null && line.offers.length == 1, "Supplier choice remains optional");
     std.fs.Files.writeText(dir + "supplier-motor-mounts.bom.json",
       std.json.Json.print(DocumentCodec.toJsonValue(lines), "  ")).unwrap();

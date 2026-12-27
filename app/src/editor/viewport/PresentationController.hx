@@ -33,7 +33,7 @@ class PresentationController implements Observable {
   public function new(definition:AssemblyDefinition, record:AssemblyPresentation) {
     sourceDefinition = definition;
     sourceRecord = record;
-    compiled = new projectkit.presentation.CompiledPresentation(definition, record);
+    compiled = projectkit.presentation.CompiledPresentation(definition, record);
     this.definition = compiled.definition;
     this.record = compiled.record;
     cursor = PresentationEvaluator.reset(this.record);
@@ -54,7 +54,7 @@ class PresentationController implements Observable {
       && !record.procedures.any(p -> p.id == next.procedure && p.steps.length >= next.step)) {
       return false;
     }
-    cursor = new PresentationCursor(next.view, next.explode, next.procedure, next.step, next.progress);
+    cursor = PresentationCursor(next.view, next.explode, next.procedure, next.step, next.progress);
     return true;
   }
   /**
@@ -62,12 +62,14 @@ class PresentationController implements Observable {
    * chosen. `camera` is the state before the inspection moved it; moving to another cut keeps the first one.
    */
   public function showInspection(planes:Array<SectionPlane>, ?camera:Array<Float>):Void {
-    var current = inspection, returnTo = current?.camera;
+    final current = inspection;
+    final returnTo = current?.camera;
     inspection = {planes: planes, camera: returnTo ?? camera};
   }
   /** Ends an inspection and returns the camera to restore. Without one, hides the view's own sections until it is chosen again. */
   public function closeInspection():Null<Array<Float>> {
-    var current = inspection, camera = current?.camera;
+    final current = inspection;
+    final camera = current?.camera;
     inspection = camera == null ? {planes: [], camera: null} : null;
     return camera;
   }
@@ -81,7 +83,7 @@ class PresentationController implements Observable {
       if (view.id == id) {
         animating = false;
         inspection = null;
-        cursor = new PresentationCursor(id, view.explode, null, 0, 0);
+        cursor = PresentationCursor(id, view.explode, null, 0, 0);
         return;
       }
     }
@@ -90,7 +92,7 @@ class PresentationController implements Observable {
   public function setExplode(value:Float):Void {
     if (!Math.isFinite(value) || value < 0 || value > 1) throw "Explode must be in 0..1";
     if (cursor.explode != value) {
-      cursor = new PresentationCursor(cursor.view, value, cursor.procedure, cursor.step, cursor.progress);
+      cursor = PresentationCursor(cursor.view, value, cursor.procedure, cursor.step, cursor.progress);
     }
   }
   public function selectedProcedure():Null<Procedure> {
@@ -102,62 +104,64 @@ class PresentationController implements Observable {
   public function selectProcedure(id:Null<String>):Void {
     if (id != null && !record.procedures.any(p -> p.id == id)) throw 'Unknown procedure "$id"';
     animating = false;
-    cursor = new PresentationCursor(cursor.view, 0, id, 0, 0);
+    cursor = PresentationCursor(cursor.view, 0, id, 0, 0);
   }
   public function restart():Void {
     animating = false;
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, 0);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, 0);
   }
   public function previous():Void {
     animating = false;
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure,
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure,
       Math.max(0, cursor.step - 1).toInt(), 0);
   }
   public function failedMovement():Bool {
-    var procedure = selectedProcedure();
+    final procedure = selectedProcedure();
     if (procedure == null || cursor.step >= procedure.steps.length) return false;
     return materia.presentation.StepMotions.failed(procedure.steps[cursor.step].action);
   }
   public function next(animate:Bool = true):Void {
-    var procedure = selectedProcedure();
+    final procedure = selectedProcedure();
     if (procedure == null || cursor.step >= procedure.steps.length || animating || failedMovement()) return;
-    var moving = materia.presentation.StepMotions.members(procedure.steps[cursor.step].action).length > 0;
+    final moving = materia.presentation.StepMotions.members(procedure.steps[cursor.step].action).length > 0;
     if (animate && moving) {
       animating = true;
-      cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 0);
+      cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 0);
     } else {
-      cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step + 1, 0);
+      cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step + 1, 0);
     }
   }
   /** Host time is explicit so transport and animation are reproducible in tests. */
   public function advance(seconds:Float):Bool {
     if (!animating) return false;
     if (!Math.isFinite(seconds) || seconds < 0) throw "Invalid procedure frame duration";
-    var progress = Math.min(1, cursor.progress + seconds / MOTION_SECONDS), step = cursor.step;
+    var progress = Math.min(1, cursor.progress + seconds / MOTION_SECONDS);
+    var step = cursor.step;
     if (progress >= 1) {
       step++;
       progress = 0;
       animating = false;
     }
-    cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, step, progress);
+    cursor = PresentationCursor(cursor.view, cursor.explode, cursor.procedure, step, progress);
     return true;
   }
   public function evaluate(solved:Map<String, AssemblyFrame>, fingerprint:String,
       playing:Bool = false):PresentationFrame {
-    var frame = compiled.evaluate(solved, cursor, fingerprint, playing), cut = inspection;
+    final frame = compiled.evaluate(solved, cursor, fingerprint, playing);
+    final cut = inspection;
     if (cut == null) return frame;
     var display:Null<AssemblyFrame> = null;
     for (view in record.views) {
       if (view.id == frame.view) display = view.displayTransform;
     }
-    var shown = display ?? AssemblyFrames.identity();
-    var sections = [for (plane in cut.planes) {
-      var p = AssemblyFrames.transformPoint(shown, plane.point.x, plane.point.y, plane.point.z);
-      var n = AssemblyFrames.transformVector(shown, plane.normal.x, plane.normal.y, plane.normal.z);
+    final shown = display ?? AssemblyFrames.identity();
+    final sections = [for (plane in cut.planes) {
+      final p = AssemblyFrames.transformPoint(shown, plane.point.x, plane.point.y, plane.point.z);
+      final n = AssemblyFrames.transformVector(shown, plane.normal.x, plane.normal.y, plane.normal.z);
       {
         occurrence: null,
-        point: new AssemblyVector(p.x, p.y, p.z),
-        normal: new AssemblyVector(n.x, n.y, n.z)
+        point: AssemblyVector(p.x, p.y, p.z),
+        normal: AssemblyVector(n.x, n.y, n.z)
       };
     }];
     return {

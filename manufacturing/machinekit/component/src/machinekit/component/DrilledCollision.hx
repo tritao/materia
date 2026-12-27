@@ -1,15 +1,8 @@
 package machinekit.component;
 
 struct CollisionBore implements Hashable {
-  public final x:Float;
-  public final y:Float;
-  public final radius:Float;
 
-  public function new(x:Float, y:Float, radius:Float) {
-    this.x = x;
-    this.y = y;
-    this.radius = radius;
-  }
+  public function new(public final x:Float, public final y:Float, public final radius:Float) {}
 }
 
 private typedef Point2 = {
@@ -41,9 +34,10 @@ class DrilledCollision {
     }
     var polygons = boreCells(width, depth, bores);
     for (bore in bores) {
-      var n = segments(bore.radius, error), hole = circle(bore.x, bore.y, bore.radius, n);
-      var centre:Point2 = {x: bore.x, y: bore.y};
-      var next:Array<Array<Point2>> = [];
+      final n = segments(bore.radius, error);
+      final hole = circle(bore.x, bore.y, bore.radius, n);
+      final centre:Point2 = {x: bore.x, y: bore.y};
+      final next:Array<Array<Point2>> = [];
       for (polygon in polygons) {
         if (!overlaps(polygon, bore)) {
           next.push(polygon);
@@ -63,14 +57,15 @@ class DrilledCollision {
         // each with the outside of its hole edge gives convex pieces whose
         // union removes exactly the same inscribed polygon as before.
         for (i in 0...n) {
-          var a = hole[i], b = hole[(i + 1) % n];
-          var wedge = clip(clip(clip(polygon, centre, a, true), centre, b, false), a, b, false);
+          final a = hole[i];
+          final b = hole[(i + 1) % n];
+          final wedge = clip(clip(clip(polygon, centre, a, true), centre, b, false), a, b, false);
           if (area(wedge) > 1e-12) next.push(wedge);
         }
       }
       polygons = next;
     }
-    var result:Array<Array<Float>> = [];
+    final result:Array<Array<Float>> = [];
     for (polygon in polygons) {
       // Native convex shapes support at most 64 vertices, including both end faces.
       if (polygon.length <= 32) result.push(extrude(polygon, z0, z1));
@@ -86,19 +81,20 @@ class DrilledCollision {
    * partition does not assume that holes are separate or have equal radii.
    */
   static function boreCells(width:Float, depth:Float, bores:Array<CollisionBore>):Array<Array<Point2>> {
-    var stock:Array<Point2> = [
+    final stock:Array<Point2> = [
       {x: -width / 2, y: -depth / 2},
       {x: width / 2, y: -depth / 2},
       {x: width / 2, y: depth / 2},
       {x: -width / 2, y: depth / 2}
     ];
     if (bores.length == 0) return [stock];
-    var result:Array<Array<Point2>> = [];
+    final result:Array<Array<Point2>> = [];
     for (i in 0...bores.length) {
-      var cell = stock, own = bores[i];
+      var cell = stock;
+      final own = bores[i];
       for (j in 0...bores.length) {
         if (i == j) continue;
-        var other = bores[j];
+        final other = bores[j];
         if (own.x == other.x && own.y == other.y) {
           if (j < i) {
             cell = [];
@@ -106,19 +102,22 @@ class DrilledCollision {
           }
           continue;
         }
-        var dx = other.x / 2 - own.x / 2, dy = other.y / 2 - own.y / 2;
-        var scale = Math.max(Math.abs(dx), Math.abs(dy));
+        var dx = other.x / 2 - own.x / 2;
+        var dy = other.y / 2 - own.y / 2;
+        final scale = Math.max(Math.abs(dx), Math.abs(dy));
         if (!(scale > 0)) throw "Collision bore centres are too close to partition";
         dx /= scale;
         dy /= scale;
-        var mx = own.x / 2 + other.x / 2, my = own.y / 2 + other.y / 2;
-        var clipped:Array<Point2> = [];
+        final mx = own.x / 2 + other.x / 2;
+        final my = own.y / 2 + other.y / 2;
+        final clipped:Array<Point2> = [];
         if (cell.length == 0) break;
-        var p = cell[cell.length - 1], pd = dx * (mx - p.x) + dy * (my - p.y);
+        var p = cell[cell.length - 1];
+        var pd = dx * (mx - p.x) + dy * (my - p.y);
         for (q in cell) {
-          var qd = dx * (mx - q.x) + dy * (my - q.y);
+          final qd = dx * (mx - q.x) + dy * (my - q.y);
           if ((pd >= 0) != (qd >= 0)) {
-            var t = pd / (pd - qd);
+            final t = pd / (pd - qd);
             pushDistinct(clipped, {x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y)});
           }
           if (qd >= 0) pushDistinct(clipped, q);
@@ -143,14 +142,16 @@ class DrilledCollision {
     positive(error);
     interval(z0, z1);
     if (inner >= outer) throw "Collision tube needs positive wall thickness";
-    var n = segments(outer, error), radius = outer / Math.cos(Math.PI / n);
-    var outside = circle(0, 0, radius, n), inside = circle(0, 0, inner, n);
+    final n = segments(outer, error);
+    final radius = outer / Math.cos(Math.PI / n);
+    final outside = circle(0, 0, radius, n);
+    final inside = circle(0, 0, inner, n);
     return [for (i in 0...n) extrude([inside[i], outside[i], outside[(i + 1) % n], inside[(i + 1) % n]], z0, z1)];
   }
 
   static function segments(radius:Float, error:Float):Int {
     // Bound both the inscribed hole's deficit and a circumscribed cylinder's excess.
-    var raw = Math.PI / Math.acos(radius / (radius + error));
+    final raw = Math.PI / Math.acos(radius / (radius + error));
     if (!Math.isFinite(raw) || raw > 4096) throw "Collision radial error requires more than 4096 segments";
     var n = Math.ceil(raw);
     if (n < 8) n = 8;
@@ -164,7 +165,7 @@ class DrilledCollision {
   }];
 
   static function extrude(polygon:Array<Point2>, z0:Float, z1:Float):Array<Float> {
-    var result:Array<Float> = [];
+    final result:Array<Float> = [];
     for (z in [z0, z1]) {
       for (p in polygon) {
         result.push(p.x);
@@ -176,13 +177,14 @@ class DrilledCollision {
   }
 
   static function clip(polygon:Array<Point2>, a:Point2, b:Point2, left:Bool):Array<Point2> {
-    var result:Array<Point2> = [];
+    final result:Array<Point2> = [];
     if (polygon.length == 0) return result;
-    var p = polygon[polygon.length - 1], pd = cross(a, b, p) * (left ? 1 : -1);
+    var p = polygon[polygon.length - 1];
+    var pd = cross(a, b, p) * (left ? 1 : -1);
     for (q in polygon) {
-      var qd = cross(a, b, q) * (left ? 1 : -1);
+      final qd = cross(a, b, q) * (left ? 1 : -1);
       if ((pd >= 0) != (qd >= 0)) {
-        var t = pd / (pd - qd);
+        final t = pd / (pd - qd);
         pushDistinct(result, {x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y)});
       }
       if (qd >= 0) pushDistinct(result, q);
@@ -204,14 +206,18 @@ class DrilledCollision {
   static function area(polygon:Array<Point2>):Float {
     var sum = 0.0;
     for (i in 0...polygon.length) {
-      var p = polygon[i], q = polygon[(i + 1) % polygon.length];
+      final p = polygon[i];
+      final q = polygon[(i + 1) % polygon.length];
       sum += p.x * q.y - p.y * q.x;
     }
     return Math.abs(sum) / 2;
   }
 
   static function overlaps(points:Array<Point2>, bore:CollisionBore):Bool {
-    var xmin = Math.POSITIVE_INFINITY, ymin = xmin, xmax = Math.NEGATIVE_INFINITY, ymax = xmax;
+    var xmin = Math.POSITIVE_INFINITY;
+    var ymin = xmin;
+    var xmax = Math.NEGATIVE_INFINITY;
+    var ymax = xmax;
     for (p in points) {
       xmin = Math.min(xmin, p.x);
       xmax = Math.max(xmax, p.x);

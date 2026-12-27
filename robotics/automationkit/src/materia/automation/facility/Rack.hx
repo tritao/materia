@@ -17,11 +17,11 @@ class Rack extends Station {
     super(id, name, zoneId, frameId, pose, surface);
     if (slots == null || slots.length == 0) throw "Rack requires at least one slot";
     slotValues = [];
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (slot in slots) {
       if (slot == null || seen.exists(slot.id)) throw "Rack slot IDs must be non-empty and unique";
       seen.set(slot.id, true);
-      slotValues.push(new RackSlot(slot.id, slot.pose, slot.itemHalfExtents));
+      slotValues.push(RackSlot(slot.id, slot.pose, slot.itemHalfExtents));
     }
   }
 
@@ -38,11 +38,12 @@ class Rack extends Station {
 
   /** Slot pose in the rack's facility frame, including rack yaw. */
   public function slotPose(slotId:String):RackSlotPose {
-    var found = slot(slotId);
+    final found = slot(slotId);
     if (found == null) throw 'Rack has no slot "$slotId"';
-    var relative = found.pose;
-    var c = Math.cos(pose.yaw), s = Math.sin(pose.yaw);
-    return new RackSlotPose(pose.x + c * relative.x - s * relative.y,
+    final relative = found.pose;
+    final c = Math.cos(pose.yaw);
+    final s = Math.sin(pose.yaw);
+    return RackSlotPose(pose.x + c * relative.x - s * relative.y,
       pose.y + s * relative.x + c * relative.y,
       relative.z,
       Pose2.wrapAngle(pose.yaw + relative.yaw));

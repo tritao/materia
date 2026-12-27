@@ -71,15 +71,16 @@ class FoundationJointTests {
         through: through
       };
   public static function run():Void {
-    var jv = materia.project.CanonicalJson.toJsonValue;
-    var source = example(), saved = materia.project.CanonicalJson.write(J.snapshot(jv(source)));
+    final jv = materia.project.CanonicalJson.toJsonValue;
+    var source = example();
+    final saved = materia.project.CanonicalJson.write(J.snapshot(jv(source)));
     check(materia.project.CanonicalJson.write(J.snapshot(materia.casting.CastingRecordCodec.parseJsonValue(saved)))
       == saved,
       "joint records round trip without physical evidence placeholders");
-    var copy = J.snapshot(jv(source));
+    final copy = J.snapshot(jv(source));
     copy.seats[0] = withSeatLower(copy.seats[0], {member: "changed", feature: copy.seats[0].lower.feature});
     check(source.seats[0].lower.member == "base/seat", "joint snapshots own nested references");
-    var mapped = J.remap(source, s -> "machine/" + s);
+    final mapped = J.remap(source, s -> "machine/" + s);
     check(mapped.id == source.id, "joint definition IDs are not instance paths");
     check(mapped.lowerBody == "machine/base/casting" && mapped.upperBody == "machine/column/casting",
       "both body paths are remapped");
@@ -91,10 +92,11 @@ class FoundationJointTests {
     check(mapped.anchors[0].screw == "machine/anchor" && mapped.anchors[0].target.member == "machine/base/seat"
       && mapped.anchors[0].through[0].member == "machine/column/seat",
       "anchor and every hole path are remapped");
-    var ordered = example(), other = example();
+    final ordered = example();
+    final other = example();
     other.jacks[0] = withJack(other.jacks[0], "rear", "rear-jack");
     ordered.jacks.push(other.jacks[0]);
-    var canonical = materia.project.CanonicalJson.write(J.snapshot(jv(ordered)));
+    final canonical = materia.project.CanonicalJson.write(J.snapshot(jv(ordered)));
     ordered.jacks.reverse();
     check(materia.project.CanonicalJson.write(J.snapshot(jv(ordered))) == canonical,
       "jack array order does not change the source encoding");

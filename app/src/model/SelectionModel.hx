@@ -26,7 +26,7 @@ class SelectionModel implements Observable {
   public function changed(scene:EditorScene):Void {
     revision++;
     scene.markVisualChanged();
-    var listener = scene.onSelectionChanged;
+    final listener = scene.onSelectionChanged;
     if (listener != null) listener();
   }
 
@@ -46,9 +46,10 @@ class SelectionModel implements Observable {
 
   public function selectTreeKey(scene:EditorScene, key:String):Bool {
     if (key == "scene" || scene.object(key) != null) return select(scene, key);
-    var pair = key.splitOnce(":feature:");
+    final pair = key.splitOnce(":feature:");
     if (pair == null) return select(scene, key);
-    var id = pair.before, item = scene.object(id);
+    final id = pair.before;
+    final item = scene.object(id);
     if (item == null || !EditorScene.isCadKind(item.kind)) return false;
     if (scene.activeSketchEdit != null
       && (id != scene.activeSketchObjectId || key != selectedFeatureKey)) {

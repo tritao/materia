@@ -17,12 +17,12 @@ import std.json.JsonValue;
 
 private class Link {
   public final transport:TransportHandle;
-  public final http = new HttpFrameStream();
+  public final http = HttpFrameStream();
   public var socket:Null<WebSocketReader> = null;
   /** What this connection subscribed to: object to fields (empty for all of them). */
   public var subscription:Null<Map<String, Array<String>>> = null;
   /** The last value sent for each `object.field`, as JSON, so that an update carries only what changed. */
-  public final sent = new Map<String, String>();
+  public final sent = Map<String, String>();
   public var dropped = false;
   public function new(transport:TransportHandle) this.transport = transport;
 }
@@ -41,12 +41,10 @@ private class Link {
  * with `deviations` replacing values the way Klipper's own rounding or limits might and `warnings` as it would warn.
  */
 class FakeMoonrakerServer {
-  final listener:OwnedListenerHandle;
-  final subscription:EventSubscription;
   final links:Array<Link> = [];
   /** Uploaded G-code by name, and the config root's files by name. */
-  public final files = new Map<String, String>();
-  public final configFiles = new Map<String, String>();
+  public final files = Map<String, String>();
+  public final configFiles = Map<String, String>();
   public private(set) var requests = 0;
   public var state = "standby";
   public var filename = "";
@@ -62,23 +60,23 @@ class FakeMoonrakerServer {
   /** How far ahead of the nozzle the queued moves end, millimetres of route, while printing. */
   public var lookahead = 8.0;
   public var position = [0.0, 0.0, 0.0, 0.0];
-  public var extruder:MoonrakerHeater = new MoonrakerHeater(temperature: 22.0, target: 0.0);
-  public var bed:MoonrakerHeater = new MoonrakerHeater(temperature: 22.0, target: 0.0);
+  public var extruder:MoonrakerHeater = MoonrakerHeater(temperature: 22.0, target: 0.0);
+  public var bed:MoonrakerHeater = MoonrakerHeater(temperature: 22.0, target: 0.0);
   /** Klippy's state (`startup`, `ready`, `error`) and its message. */
   public var klippyState = "ready";
   public var stateMessage = "";
   /** How many `server/info` answers say `startup` after a restart before Klippy is ready. */
   public var startupAnswers = 2;
   /** Values the running configuration reports instead of the file's: `section/key` to text. */
-  public final deviations = new Map<String, String>();
+  public final deviations = Map<String, String>();
   public final warnings:Array<String> = [];
   public final scripts:Array<String> = [];
   public private(set) var restarts = 0;
   public var fragmentedSocketMessages = false;
   /** Requests to these paths are refused with status 400 and this message. */
-  public final refusals = new Map<String, String>();
+  public final refusals = Map<String, String>();
   /** Requests to these paths are received and never answered. */
-  public final unanswered = new Map<String, Bool>();
+  public final unanswered = Map<String, Bool>();
   /** Why `printer.objects.subscribe` is refused; null when it is not. */
   public var subscriptionRefusal:Null<String> = null;
   /** The paths of the requests received, in order. */
@@ -88,27 +86,24 @@ class FakeMoonrakerServer {
   var startupLeft = 0;
   var travelled = 0.0;
 
-  function new(listener:OwnedListenerHandle, subscription:EventSubscription) {
-    this.listener = listener;
-    this.subscription = subscription;
-  }
+  function new(final listener:OwnedListenerHandle, final subscription:EventSubscription) {}
 
   /** Listens on `port`; connections are accepted as the runtime's events are polled. */
   public static function start(runtime:Runtime, port:Int):FakeMoonrakerServer {
-    var listener = TransportInterop.listen(port);
-    var holder:Array<FakeMoonrakerServer> = [];
-    var token = runtime.events.listen((event:PlatformEvent) -> {
+    final listener = TransportInterop.listen(port);
+    final holder:Array<FakeMoonrakerServer> = [];
+    final token = runtime.events.listen((event:PlatformEvent) -> {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue == listener.borrow().rawValue
             && holder.length == 1) {
-            holder[0].links.push(new Link(new TransportHandle(data.getInt32(4))));
+            holder[0].links.push(Link(TransportHandle(data.getInt32(4))));
           }
         case _:
           return;
       }
     });
-    var server = new FakeMoonrakerServer(listener, token);
+    final server = FakeMoonrakerServer(listener, token);
     holder.push(server);
     return server;
   }
@@ -144,7 +139,7 @@ class FakeMoonrakerServer {
     2));
 
   function progress():Float {
-    var total = length();
+    final total = length();
     return total <= 0.0 ? 0.0 : Math.min(1.0, travelled / total);
   }
 
@@ -152,9 +147,9 @@ class FakeMoonrakerServer {
   function routeAt(along:Float):{point:Array<Float>, feed:Float} {
     var left = Math.max(0.0, along);
     for (index in 1...route.length) {
-      var span = distance(route[index - 1], route[index]);
+      final span = distance(route[index - 1], route[index]);
       if (left <= span) {
-        var fraction = span <= 0.0 ? 0.0 : left / span;
+        final fraction = span <= 0.0 ? 0.0 : left / span;
         return {
           point: [for (axis in 0...4) route[index
             - 1][axis] + fraction * (route[index][axis] - route[index - 1][axis])],
@@ -169,9 +164,9 @@ class FakeMoonrakerServer {
   /** Lets `seconds` pass: heaters move 5 degrees a second towards their targets, and a printing toolhead moves along the route; subscribers are told what changed. */
   public function advance(seconds:Float):Void {
     function approach(heater:MoonrakerHeater):MoonrakerHeater {
-      var goal = heater.target > 0.0 ? heater.target : 22.0;
-      var step = 5.0 * seconds;
-      var temp = Math.abs(goal - heater.temperature)
+      final goal = heater.target > 0.0 ? heater.target : 22.0;
+      final step = 5.0 * seconds;
+      final temp = Math.abs(goal - heater.temperature)
         <= step ? goal : heater.temperature + (goal > heater.temperature ? step : -step);
       return heater with {temperature: temp};
     }
@@ -193,43 +188,43 @@ class FakeMoonrakerServer {
 
   /** Every object Klipper reports, as the fake models them. */
   function objects():Map<String, Map<String, JsonValue>> {
-    var here = routeAt(travelled);
-    var queued = printing() ? routeAt(travelled + lookahead).point : position.copy();
-    var table = new Map<String, Map<String, JsonValue>>();
+    final here = routeAt(travelled);
+    final queued = printing() ? routeAt(travelled + lookahead).point : position.copy();
+    final table = Map<String, Map<String, JsonValue>>();
     function put(name:String, fields:Array<JsonField>):Void {
-      var map = new Map<String, JsonValue>();
+      final map = Map<String, JsonValue>();
       for (field in fields) map.set(field.name, field.value);
       table.set(name, map);
     }
     put("motion_report", [
-      new JsonField("live_position", numbers(position)),
-      new JsonField("live_velocity", Number(printing() ? speed : 0.0)),
-      new JsonField("live_extruder_velocity", Number(printing() ? here.feed * speed : 0.0))
+      JsonField("live_position", numbers(position)),
+      JsonField("live_velocity", Number(printing() ? speed : 0.0)),
+      JsonField("live_extruder_velocity", Number(printing() ? here.feed * speed : 0.0))
     ]);
-    put("toolhead", [new JsonField("position", numbers(queued))]);
+    put("toolhead", [JsonField("position", numbers(queued))]);
     put("extruder", [
-      new JsonField("temperature", Number(extruder.temperature)),
-      new JsonField("target", Number(extruder.target))
+      JsonField("temperature", Number(extruder.temperature)),
+      JsonField("target", Number(extruder.target))
     ]);
     put("heater_bed", [
-      new JsonField("temperature", Number(bed.temperature)),
-      new JsonField("target", Number(bed.target))
+      JsonField("temperature", Number(bed.temperature)),
+      JsonField("target", Number(bed.target))
     ]);
     put("print_stats", [
-      new JsonField("state", Text(state)),
-      new JsonField("filename", Text(filename)),
-      new JsonField("message", Text(message))
+      JsonField("state", Text(state)),
+      JsonField("filename", Text(filename)),
+      JsonField("message", Text(message))
     ]);
     put("webhooks", [
-      new JsonField("state", Text(klippyState)),
-      new JsonField("state_message", Text(stateMessage))
+      JsonField("state", Text(klippyState)),
+      JsonField("state_message", Text(stateMessage))
     ]);
-    put("virtual_sdcard", [new JsonField("progress", Number(progress()))]);
+    put("virtual_sdcard", [JsonField("progress", Number(progress()))]);
     put("configfile", [
-      new JsonField("settings", settings),
-      new JsonField("warnings",
+      JsonField("settings", settings),
+      JsonField("warnings",
         List([
-          for (text in warnings) object([new JsonField("type", Text("warning")), new JsonField("message", Text(text))])
+          for (text in warnings) object([JsonField("type", Text("warning")), JsonField("message", Text(text))])
         ]))
     ]);
     return table;
@@ -237,20 +232,20 @@ class FakeMoonrakerServer {
 
   /** The objects and fields asked for (all fields of an object when its list is empty), as the JSON object Moonraker sends. */
   function select(asked:Map<String, Array<String>>):JsonObject {
-    var all = objects();
-    var result:Array<JsonField> = [];
+    final all = objects();
+    final result:Array<JsonField> = [];
     for (name => entry in asked) {
-      var own = all.get(name);
+      final own = all.get(name);
       if (own == null) continue;
-      var fields:Array<JsonField> = [];
-      var wanted = entry;
+      final fields:Array<JsonField> = [];
+      final wanted = entry;
       for (field => value in own) {
         if (wanted.length == 0 || wanted.contains(field)) {
-          fields.push(new JsonField(field,
+          fields.push(JsonField(field,
             value));
         }
       }
-      result.push(new JsonField(name, Object(JsonObject.of(fields))));
+      result.push(JsonField(name, Object(JsonObject.of(fields))));
     }
     return JsonObject.of(result);
   }
@@ -259,14 +254,14 @@ class FakeMoonrakerServer {
     FakeHttpResponse.encode(status, reason, "application/json", Bytes.ofString(Json.print(value))));
 
   function sendSocket(link:Link, value:JsonValue):Void {
-    var payload = Bytes.ofString(Json.print(value));
+    final payload = Bytes.ofString(Json.print(value));
     if (!fragmentedSocketMessages) {
       TransportInterop.send(link.transport, WebSocketFrames.encode(WebSocketMessage.TEXT, payload));
       return;
     }
-    var first = WebSocketFrames.encode(WebSocketMessage.TEXT, payload.sub(0, 3));
+    final first = WebSocketFrames.encode(WebSocketMessage.TEXT, payload.sub(0, 3));
     first.set(0, WebSocketMessage.TEXT); // FIN clear, followed by a control frame and a continuation.
-    var wire = new std.bytes.BytesBuffer();
+    final wire = std.bytes.BytesBuffer();
     wire.add(first);
     wire.add(WebSocketFrames.encode(WebSocketMessage.PING, Bytes.ofString("alive")));
     wire.add(WebSocketFrames.encode(0, payload.sub(3, payload.length - 3)));
@@ -278,7 +273,7 @@ class FakeMoonrakerServer {
     for (link in links) {
       if (!link.dropped && link.socket != null) {
         sendSocket(link,
-          object([new JsonField("jsonrpc", Text("2.0")), new JsonField("method", Text(method))]));
+          object([JsonField("jsonrpc", Text("2.0")), JsonField("method", Text(method))]));
       }
     }
   }
@@ -292,28 +287,30 @@ class FakeMoonrakerServer {
   /** Tells each subscriber the fields that changed since it was last told. */
   function push():Void {
     for (link in links) {
-      var asked = link.subscription;
+      final asked = link.subscription;
       if (link.dropped || asked == null) continue;
-      var current = select(asked), changes:Array<JsonField> = [], any = false;
+      final current = select(asked);
+      final changes:Array<JsonField> = [];
+      var any = false;
       for (section in current) {
-        var fields = section.value.asObject();
+        final fields = section.value.asObject();
         if (fields == null) continue;
-        var delta:Array<JsonField> = [];
+        final delta:Array<JsonField> = [];
         for (field in fields) {
-          var encoded = Json.print(field.value);
+          final encoded = Json.print(field.value);
           if (link.sent.get(section.name + "." + field.name) == encoded) continue;
           link.sent.set(section.name + "." + field.name, encoded);
           delta.push(field);
           any = true;
         }
-        if (delta.length > 0) changes.push(new JsonField(section.name, Object(JsonObject.of(delta))));
+        if (delta.length > 0) changes.push(JsonField(section.name, Object(JsonObject.of(delta))));
       }
       if (any) {
         sendSocket(link,
           object([
-            new JsonField("jsonrpc", Text("2.0")),
-            new JsonField("method", Text("notify_status_update")),
-            new JsonField("params", List([Object(JsonObject.of(changes)), Number(0.0)]))
+            JsonField("jsonrpc", Text("2.0")),
+            JsonField("method", Text("notify_status_update")),
+            JsonField("params", List([Object(JsonObject.of(changes)), Number(0.0)]))
           ]));
       }
     }
@@ -336,8 +333,8 @@ class FakeMoonrakerServer {
   public function poll():Void {
     for (link in links.copy()) {
       if (link.dropped) continue;
-      var buffer = Bytes.alloc(65536);
-      var received = nativekit.ffi.NativeKit.nk_transport_receive(link.transport, buffer);
+      final buffer = Bytes.alloc(65536);
+      final received = nativekit.ffi.NativeKit.nk_transport_receive(link.transport, buffer);
       if (received.status == Result.TransportWouldBlock) continue;
       if (received.status == Result.TransportClosed) {
         TransportInterop.close(link.transport);
@@ -345,12 +342,12 @@ class FakeMoonrakerServer {
         continue;
       }
       if (received.status != Result.Ok) throw 'Fake Moonraker receive failed: ${received.status}';
-      var bytes = Bytes.view(buffer, 0, Int64.toInt(received.out_received));
-      var socket = link.socket;
+      final bytes = Bytes.view(buffer, 0, Int64.toInt(received.out_received));
+      final socket = link.socket;
       if (socket != null) {
         socket.feed(bytes);
         while (true) {
-          var message = socket.next();
+          final message = socket.next();
           if (message == null) break;
           if (message.opcode == WebSocketMessage.TEXT) rpc(link, Json.parse(message.text()).unwrap());
           else if (message.opcode == WebSocketMessage.PING) {
@@ -368,7 +365,7 @@ class FakeMoonrakerServer {
       }
       if (bytes.length > 0) link.http.feed(bytes);
       while (link.socket == null && !link.dropped) {
-        var request = link.http.nextRequest();
+        final request = link.http.nextRequest();
         if (request == null) break;
         requests++;
         handle(link, request);
@@ -378,32 +375,32 @@ class FakeMoonrakerServer {
   }
 
   function rpc(link:Link, rawCall:JsonValue):Void {
-    var call = rawCall.asObject();
+    final call = rawCall.asObject();
     if (call == null) return;
-    var id = call.field("id");
-    var idValue = id ?? Null;
-    var method = call.string("method");
-    var params = call.object("params");
-    var refusal = subscriptionRefusal;
+    final id = call.field("id");
+    final idValue = id ?? Null;
+    final method = call.string("method");
+    final params = call.object("params");
+    final refusal = subscriptionRefusal;
     if (method == "printer.objects.subscribe" && refusal != null) {
       sendSocket(link,
         object([
-          new JsonField("jsonrpc", Text("2.0")),
-          new JsonField("error",
-            object([new JsonField("code", Integer(Int64.ofInt(503))), new JsonField("message", Text(refusal))])),
-          new JsonField("id", idValue)
+          JsonField("jsonrpc", Text("2.0")),
+          JsonField("error",
+            object([JsonField("code", Integer(Int64.ofInt(503))), JsonField("message", Text(refusal))])),
+          JsonField("id", idValue)
         ]));
     }
     else if (method == "printer.objects.subscribe") {
-      var asked = new Map<String, Array<String>>();
-      var wanted = params?.object("objects");
+      final asked = Map<String, Array<String>>();
+      final wanted = params?.object("objects");
       if (wanted != null) {
         for (entry in wanted) {
-          var list = entry.value.asList();
-          var names:Array<String> = [];
+          final list = entry.value.asList();
+          final names:Array<String> = [];
           if (list != null) {
             for (item in list) {
-              var name = item.asText();
+              final name = item.asText();
               if (name != null) names.push(name);
             }
           }
@@ -412,54 +409,54 @@ class FakeMoonrakerServer {
       }
       link.subscription = asked;
       link.sent.clear();
-      var status = select(asked);
+      final status = select(asked);
       for (section in status) {
-        var fields = section.value.asObject();
+        final fields = section.value.asObject();
         if (fields == null) continue;
         for (field in fields) link.sent.set(section.name + "." + field.name, Json.print(field.value));
       }
       sendSocket(link,
         object([
-          new JsonField("jsonrpc", Text("2.0")),
-          new JsonField("result",
-            object([new JsonField("eventtime", Number(0.0)), new JsonField("status", Object(status))])),
-          new JsonField("id", idValue)
+          JsonField("jsonrpc", Text("2.0")),
+          JsonField("result",
+            object([JsonField("eventtime", Number(0.0)), JsonField("status", Object(status))])),
+          JsonField("id", idValue)
         ]));
     } else {
       sendSocket(link,
         object([
-          new JsonField("jsonrpc", Text("2.0")),
-          new JsonField("error",
+          JsonField("jsonrpc", Text("2.0")),
+          JsonField("error",
             object([
-              new JsonField("code", Integer(Int64.ofInt(-32601))),
-              new JsonField("message", Text("Method not found"))
+              JsonField("code", Integer(Int64.ofInt(-32601))),
+              JsonField("message", Text("Method not found"))
             ])),
-          new JsonField("id", idValue)
+          JsonField("id", idValue)
         ]));
     }
   }
 
   function handle(link:Link, request:HttpRequest):Void {
-    var targetParts = request.target.splitOnce("?");
-    var path = targetParts?.before ?? request.target;
-    var query = new Map<String, String>();
+    final targetParts = request.target.splitOnce("?");
+    final path = targetParts?.before ?? request.target;
+    final query = Map<String, String>();
     if (targetParts != null) {
       for (pair in targetParts.after.split("&")) {
-        var kv = pair.splitOnce("=");
+        final kv = pair.splitOnce("=");
         query.set(kv?.before ?? pair, kv == null ? "" : percentDecode(kv.after));
       }
     }
     received.push(path);
     if (unanswered.exists(path)) return;
-    var refusal = refusals.get(path);
+    final refusal = refusals.get(path);
     if (refusal != null) {
       sendHttp(link,
         400,
         "Bad Request",
         object([
-          new JsonField("error", object([
-            new JsonField("code", Integer(Int64.ofInt(400))),
-            new JsonField("message", Text(refusal))
+          JsonField("error", object([
+            JsonField("code", Integer(Int64.ofInt(400))),
+            JsonField("message", Text(refusal))
           ]))
         ]));
       return;
@@ -481,62 +478,62 @@ class FakeMoonrakerServer {
           200,
           "OK",
           object([
-            new JsonField("result",
+            JsonField("result",
               object([
-                new JsonField("klippy_state", Text(answer)),
-                new JsonField("klippy_connected", Bool(answer != "error")),
-                new JsonField("state_message", Text(stateMessage)),
-                new JsonField("moonraker_version", Text("fake"))
+                JsonField("klippy_state", Text(answer)),
+                JsonField("klippy_connected", Bool(answer != "error")),
+                JsonField("state_message", Text(stateMessage)),
+                JsonField("moonraker_version", Text("fake"))
               ]))
           ]));
       case ["GET", "/printer/objects/query"]:
-        var asked = new Map<String, Array<String>>();
+        final asked = Map<String, Array<String>>();
         for (name => entry in query) {
-          var value = entry;
+          final value = entry;
           asked.set(name, value == null || value == "" ? [] : value.split(","));
         }
         sendHttp(link,
           200,
           "OK",
           object([
-            new JsonField("result",
-              object([new JsonField("eventtime", Number(0.0)), new JsonField("status", Object(select(asked)))]))
+            JsonField("result",
+              object([JsonField("eventtime", Number(0.0)), JsonField("status", Object(select(asked)))]))
           ]));
       case ["POST", "/server/files/upload"]:
         upload(link, request);
       case ["POST", "/printer/gcode/script"]:
-        var script = query.get("script");
+        final script = query.get("script");
         if (script != null) scripts.push(script);
         if (script == "FIRMWARE_RESTART") {
           restart();
           sendHttp(link,
             503,
             "Service Unavailable",
-            object([new JsonField("error", object([new JsonField("message", Text("Klippy Disconnected"))]))]));
+            object([JsonField("error", object([JsonField("message", Text("Klippy Disconnected"))]))]));
         } else {
-          sendHttp(link, 200, "OK", object([new JsonField("result", Text("ok"))]));
+          sendHttp(link, 200, "OK", object([JsonField("result", Text("ok"))]));
         }
       case ["POST", "/printer/firmware_restart"]:
         restart();
-        sendHttp(link, 200, "OK", object([new JsonField("result", Text("ok"))]));
+        sendHttp(link, 200, "OK", object([JsonField("result", Text("ok"))]));
       case ["POST", "/printer/print/start"]:
-        var filename = query.get("filename");
+        final filename = query.get("filename");
         if (filename != null && begin(filename)) {
-          sendHttp(link, 200, "OK", object([new JsonField("result", Text("ok"))]));
+          sendHttp(link, 200, "OK", object([JsonField("result", Text("ok"))]));
           push();
         } else {
           sendHttp(link,
             404,
             "Not Found",
-            object([new JsonField("error", object([new JsonField("message", Text("file not found"))]))]));
+            object([JsonField("error", object([JsonField("message", Text("file not found"))]))]));
         }
       case ["POST", "/printer/print/pause"]:
         if (state == "printing") state = "paused";
-        sendHttp(link, 200, "OK", object([new JsonField("result", Text("ok"))]));
+        sendHttp(link, 200, "OK", object([JsonField("result", Text("ok"))]));
         push();
       case ["POST", "/printer/print/resume"]:
         if (state == "paused") state = "printing";
-        sendHttp(link, 200, "OK", object([new JsonField("result", Text("ok"))]));
+        sendHttp(link, 200, "OK", object([JsonField("result", Text("ok"))]));
         push();
       case ["POST", "/printer/print/cancel"]:
         if (state == "printing" || state == "paused") {
@@ -544,18 +541,19 @@ class FakeMoonrakerServer {
           extruder = extruder with {target: 0.0};
           bed = bed with {target: 0.0};
         }
-        sendHttp(link, 200, "OK", object([new JsonField("result", Text("ok"))]));
+        sendHttp(link, 200, "OK", object([JsonField("result", Text("ok"))]));
         push();
       case _:
         if (request.method == "GET" && path.startsWith("/server/files/")) {
-          var parts = path.removePrefix("/server/files/").split("/"), root = parts.shift();
-          var name = [for (part in parts) percentDecode(part)].join("/");
-          var content = root == "config" ? configFiles.get(name) : root == "gcodes" ? files.get(name) : null;
+          final parts = path.removePrefix("/server/files/").split("/");
+          final root = parts.shift();
+          final name = [for (part in parts) percentDecode(part)].join("/");
+          final content = root == "config" ? configFiles.get(name) : root == "gcodes" ? files.get(name) : null;
           if (content == null) {
             sendHttp(link,
               404,
               "Not Found",
-              object([new JsonField("error", object([new JsonField("message", Text("file not found"))]))]));
+              object([JsonField("error", object([JsonField("message", Text("file not found"))]))]));
           }
           else {
             TransportInterop.send(link.transport,
@@ -565,31 +563,31 @@ class FakeMoonrakerServer {
           sendHttp(link,
             404,
             "Not Found",
-            object([new JsonField("error", object([new JsonField("message", Text("no such endpoint"))]))]));
+            object([JsonField("error", object([JsonField("message", Text("no such endpoint"))]))]));
         }
     }
   }
 
   function upgrade(link:Link, request:HttpRequest):Void {
-    var key = request.header("Sec-WebSocket-Key");
+    final key = request.header("Sec-WebSocket-Key");
     if (key == null || request.header("Upgrade") == null) {
       sendHttp(link,
         400,
         "Bad Request",
-        object([new JsonField("error", object([new JsonField("message", Text("not an upgrade"))]))]));
+        object([JsonField("error", object([JsonField("message", Text("not an upgrade"))]))]));
       return;
     }
     TransportInterop.send(link.transport,
       Bytes.ofString("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
       + "Sec-WebSocket-Accept: " + WebSocketFrames.acceptFor(key) + "\r\n\r\n"));
-    link.socket = new WebSocketReader();
+    link.socket = WebSocketReader();
   }
 
   /** Klipper's restart: the config root's `printer.cfg` is read, and Klippy is back after `startupAnswers` answers of `startup`. */
   function restart():Void {
     restarts++;
     loseKlippy();
-    var text = configFiles.get("printer.cfg");
+    final text = configFiles.get("printer.cfg");
     if (text == null) {
       klippyState = "error";
       stateMessage = "Unable to open config file printer.cfg";
@@ -611,42 +609,43 @@ class FakeMoonrakerServer {
         return null;
       }
     }
-    var value = Float.parse(text.trim()).unwrapOr(Float.NaN);
+    final value = Float.parse(text.trim()).unwrapOr(Float.NaN);
     return Math.isFinite(value) ? value : null;
   }
 
   /** `configfile.settings` for a config's text: sections and keys lower-cased, numbers and booleans as such, `deviations` applied. */
   function typed(text:String):JsonValue {
-    var result = new Map<String, Map<String, JsonValue>>();
+    final result = Map<String, Map<String, JsonValue>>();
     var section:Null<Map<String, JsonValue>> = null;
     var sectionName = "";
     for (raw in text.split("\n")) {
-      var line = raw.trim();
+      final line = raw.trim();
       if (line == "" || line.startsWith("#") || line.startsWith(";")) continue;
       if (line.startsWith("[")) {
         sectionName = line.removePrefix("[").removeSuffix("]");
-        var lower = sectionName.toLowerCase();
+        final lower = sectionName.toLowerCase();
         var existing = result.get(lower);
         if (existing == null) {
-          existing = new Map();
+          existing = Map();
           result.set(lower, existing);
         }
         section = existing;
         continue;
       }
-      var colon = line.find(":"), equals = line.find("=");
-      var at = colon == null ? equals : (equals == null ? colon : (colon.isBefore(equals) ? colon : equals));
-      var own = section;
+      final colon = line.find(":");
+      final equals = line.find("=");
+      final at = colon == null ? equals : (equals == null ? colon : (colon.isBefore(equals) ? colon : equals));
+      final own = section;
       if (own == null || at == null || at.equals(line.startIndex())) continue;
-      var key = line.slice(line.startIndex(), at).trim().toLowerCase();
+      final key = line.slice(line.startIndex(), at).trim().toLowerCase();
       var value = line.slice(line.indexAfter(at)).trim();
-      var deviation = deviations.get(sectionName + "/" + key);
+      final deviation = deviations.get(sectionName + "/" + key);
       if (deviation != null) value = deviation;
-      var parsed = number(value);
+      final parsed = number(value);
       var typedValue:JsonValue = Text(value);
       // Klipper parses a ratio list (`gear_ratio: 54:18`) into lists of numbers.
-      var ratios = [for (pair in value.split(",")) [for (part in pair.split(":")) number(part.trim())]];
-      var isList = value.contains(":")
+      final ratios = [for (pair in value.split(",")) [for (part in pair.split(":")) number(part.trim())]];
+      final isList = value.contains(":")
         && [for (pair in ratios) for (part in pair) if (part == null) part].length == 0;
       if (isList) {
         typedValue = List([
@@ -658,23 +657,24 @@ class FakeMoonrakerServer {
       else if (value.toLowerCase() == "false") typedValue = Bool(false);
       own.set(key, typedValue);
     }
-    var sections:Array<JsonField> = [];
+    final sections:Array<JsonField> = [];
     for (name => value in result) {
-      var own = value;
-      sections.push(new JsonField(name,
-        Object(JsonObject.of([for (k in own.keys()) new JsonField(k, own.get(k))]))));
+      final own = value;
+      sections.push(JsonField(name,
+        Object(JsonObject.of([for (k in own.keys()) JsonField(k, own.get(k))]))));
     }
     return Object(JsonObject.of(sections));
   }
 
   /** A query value with its %XX escapes undone (UTF-8). */
   static function percentDecode(text:String):String {
-    var out = new std.bytes.BytesBuffer(), index = 0;
-    var bytes = Bytes.ofString(text);
+    final out = std.bytes.BytesBuffer();
+    var index = 0;
+    final bytes = Bytes.ofString(text);
     while (index < bytes.length) {
-      var code = bytes.get(index);
+      final code = bytes.get(index);
       if (code == 37 && index + 2 < bytes.length + 0) {
-        var decodedByte = (switch Int.parse(bytes.getString(index + 1, 2).trim(), 16) {
+        final decodedByte = (switch Int.parse(bytes.getString(index + 1, 2).trim(), 16) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -691,42 +691,44 @@ class FakeMoonrakerServer {
 
   /** A multipart form: the fields `root` and `print`, and the file part. */
   function upload(link:Link, request:HttpRequest):Void {
-    var type = request.header("Content-Type");
-    var boundaryParts = type?.splitOnce("boundary=");
+    final type = request.header("Content-Type");
+    final boundaryParts = type?.splitOnce("boundary=");
     if (boundaryParts == null) {
       sendHttp(link,
         400,
         "Bad Request",
-        object([new JsonField("error", object([new JsonField("message", Text("not multipart"))]))]));
+        object([JsonField("error", object([JsonField("message", Text("not multipart"))]))]));
       return;
     }
-    var boundary = "--" + boundaryParts.after;
-    var fields = new Map<String, String>();
-    var name = "", content = "";
+    final boundary = "--" + boundaryParts.after;
+    final fields = Map<String, String>();
+    var name = "";
+    var content = "";
     for (part in request.body.toString().split(boundary)) {
-      var split = part.splitOnce("\r\n\r\n");
+      final split = part.splitOnce("\r\n\r\n");
       if (split == null) continue;
-      var head = split.before, value = split.after.removeSuffix("\r\n");
-      var nameParts = head.splitOnce('name="');
+      final head = split.before;
+      final value = split.after.removeSuffix("\r\n");
+      final nameParts = head.splitOnce('name="');
       if (nameParts == null) continue;
-      var nameEnd = nameParts.after.splitOnce('"');
+      final nameEnd = nameParts.after.splitOnce('"');
       if (nameEnd == null) continue;
-      var field = nameEnd.before;
-      var fileParts = head.splitOnce('filename="');
+      final field = nameEnd.before;
+      final fileParts = head.splitOnce('filename="');
       if (fileParts != null) {
-        var fileEnd = fileParts.after.splitOnce('"');
+        final fileEnd = fileParts.after.splitOnce('"');
         if (fileEnd != null) name = fileEnd.before;
         content = value;
       } else {
         fields.set(field, value);
       }
     }
-    var root = fields.get("root");
+    final root = fields.get("root");
     if (name == "" || root == null || (root != "gcodes" && root != "config")) {
       sendHttp(link,
         400,
         "Bad Request",
-        object([new JsonField("error", object([new JsonField("message", Text("no file"))]))]));
+        object([JsonField("error", object([JsonField("message", Text("no file"))]))]));
       return;
     }
     var started = false;
@@ -741,9 +743,9 @@ class FakeMoonrakerServer {
       201,
       "Created",
       object([
-        new JsonField("item", object([new JsonField("path", Text(name)), new JsonField("root", Text(root))])),
-        new JsonField("print_queued", Bool(false)),
-        new JsonField("print_started", Bool(started))
+        JsonField("item", object([JsonField("path", Text(name)), JsonField("root", Text(root))])),
+        JsonField("print_queued", Bool(false)),
+        JsonField("print_started", Bool(started))
       ]));
     push();
   }

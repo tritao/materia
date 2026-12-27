@@ -47,10 +47,10 @@ class MotionKitTestSupport {
   public function new() {}
 
   public function buildContractArmFixture():{model:RobotModel, arm:Manipulator} {
-    var model = new RobotModel("motionkit-contract-arm");
-    var links = [for (name in ["base",
-      "shoulder", "upper-arm", "forearm", "wrist-1", "wrist-2", "wrist-3"]) model.addLink(new Link(name))];
-    var offsets = [
+    final model = RobotModel("motionkit-contract-arm");
+    final links = [for (name in ["base",
+      "shoulder", "upper-arm", "forearm", "wrist-1", "wrist-2", "wrist-3"]) model.addLink(Link(name))];
+    final offsets = [
       [0.0, 0.0, 0.089159],
       [0.0, 0.13585, 0.0],
       [0.0, -0.1197, 0.425],
@@ -58,26 +58,26 @@ class MotionKitTestSupport {
       [0.0, 0.10915, 0.0],
       [0.0, 0.0, 0.09465]
     ];
-    var axes = [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]];
+    final axes = [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]];
     for (joint in 0...6) {
-      var value = model.addJoint(new Joint('joint-$joint', JointType.Revolute, links[joint], links[joint + 1]));
+      final value = model.addJoint(Joint('joint-$joint', JointType.Revolute, links[joint], links[joint + 1]));
       value.parentFramePosition = offsets[joint];
       value.axis = axes[joint];
       value.limits.lower = -2.0 * Math.PI;
       value.limits.upper = 2.0 * Math.PI;
     }
-    var flange = model.addFrame(new Frame("flange", links[6]));
+    final flange = model.addFrame(Frame("flange", links[6]));
     flange.position = [0.0, 0.0823, 0.0];
-    return {model: model, arm: new Manipulator(model, links[0].id, flange.id)};
+    return {model: model, arm: Manipulator(model, links[0].id, flange.id)};
   }
 
   /** A 7-axis arm with alternating Z/Y axes (the layout of common collaborative arms), limits ±2.9 rad. */
   public function buildSevenAxisArmFixture():{model:RobotModel, arm:Manipulator} {
-    var model = new RobotModel("motionkit-seven-axis-arm");
-    var links = [for (i in 0...8) model.addLink(new Link(i == 0 ? "base" : 'link-$i'))];
-    var offsets = [0.0, 0.34, 0.0, 0.4, 0.0, 0.4, 0.0];
+    final model = RobotModel("motionkit-seven-axis-arm");
+    final links = [for (i in 0...8) model.addLink(Link(i == 0 ? "base" : 'link-$i'))];
+    final offsets = [0.0, 0.34, 0.0, 0.4, 0.0, 0.4, 0.0];
     for (joint in 0...7) {
-      var value = model.addJoint(new Joint('joint-$joint', JointType.Revolute, links[joint], links[joint + 1]));
+      final value = model.addJoint(Joint('joint-$joint', JointType.Revolute, links[joint], links[joint + 1]));
       value.parentFramePosition = [0.0, 0.0, offsets[joint]];
       value.axis = joint % 2 == 0 ? [0.0, 0.0, 1.0] : [0.0, 1.0, 0.0];
       value.limits.lower = -2.9;
@@ -85,9 +85,9 @@ class MotionKitTestSupport {
       value.limits.velocity = 2.0;
       value.limits.maxAcceleration = 4.0;
     }
-    var flange = model.addFrame(new Frame("flange", links[7]));
+    final flange = model.addFrame(Frame("flange", links[7]));
     flange.position = [0.0, 0.0, 0.126];
-    return {model: model, arm: new Manipulator(model, links[0].id, flange.id)};
+    return {model: model, arm: Manipulator(model, links[0].id, flange.id)};
   }
 
   /**
@@ -97,17 +97,17 @@ class MotionKitTestSupport {
    * Joints in model order: rail, the arm's six, the turntable.
    */
   public function buildWorkcellFixture():{model:RobotModel, group:robotkit.manipulation.KinematicGroup} {
-    var model = new RobotModel("motionkit-workcell");
-    var floor = model.addLink(new Link("floor"));
-    var carriage = model.addLink(new Link("carriage"));
-    var rail = model.addJoint(new Joint("rail", JointType.Prismatic, floor, carriage));
+    final model = RobotModel("motionkit-workcell");
+    final floor = model.addLink(Link("floor"));
+    final carriage = model.addLink(Link("carriage"));
+    final rail = model.addJoint(Joint("rail", JointType.Prismatic, floor, carriage));
     rail.axis = [1.0, 0.0, 0.0];
     rail.includePath = "";
     rail.limits.lower = 0.0;
     rail.limits.upper = 2.0;
-    var links = [carriage].concat([for (name in ["shoulder",
-      "upper-arm", "forearm", "wrist-1", "wrist-2", "wrist-3"]) model.addLink(new Link(name))]);
-    var offsets = [
+    final links = [carriage].concat([for (name in ["shoulder",
+      "upper-arm", "forearm", "wrist-1", "wrist-2", "wrist-3"]) model.addLink(Link(name))]);
+    final offsets = [
       [0.0, 0.0, 0.089159],
       [0.0, 0.13585, 0.0],
       [0.0, -0.1197, 0.425],
@@ -115,26 +115,26 @@ class MotionKitTestSupport {
       [0.0, 0.10915, 0.0],
       [0.0, 0.0, 0.09465]
     ];
-    var axes = [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]];
+    final axes = [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]];
     for (joint in 0...6) {
-      var value = model.addJoint(new Joint('joint-$joint', JointType.Revolute, links[joint], links[joint + 1]));
+      final value = model.addJoint(Joint('joint-$joint', JointType.Revolute, links[joint], links[joint + 1]));
       value.includePath = "arm";
       value.parentFramePosition = offsets[joint];
       value.axis = axes[joint];
       value.limits.lower = -Math.PI;
       value.limits.upper = Math.PI;
     }
-    var flange = model.addFrame(new Frame("flange", links[6]));
+    final flange = model.addFrame(Frame("flange", links[6]));
     flange.position = [0.0, 0.0823, 0.0];
     flange.flangeIncludePath = "arm";
-    var table = model.addLink(new Link("table"));
-    var turntable = model.addJoint(new Joint("turntable", JointType.Revolute, floor, table));
+    final table = model.addLink(Link("table"));
+    final turntable = model.addJoint(Joint("turntable", JointType.Revolute, floor, table));
     // Two turns either way: a positioner turns the workpiece round and round.
     turntable.parentFramePosition = [0.75, 0.75, 0.1];
     turntable.axis = [0.0, 0.0, 1.0];
     turntable.limits.lower = -4.0 * Math.PI;
     turntable.limits.upper = 4.0 * Math.PI;
-    var work = model.addFrame(new Frame("work", table));
+    final work = model.addFrame(Frame("work", table));
     work.position = [0.0, 0.0, 0.05];
     for (joint in model.joints) {
       joint.limits.velocity = 1.0;
@@ -142,7 +142,7 @@ class MotionKitTestSupport {
     }
     return {
       model: model,
-      group: new robotkit.manipulation.KinematicGroup(model, floor.id, flange.id, work.id, null, null, null)
+      group: robotkit.manipulation.KinematicGroup(model, floor.id, flange.id, work.id, null, null, null)
     };
   }
 
@@ -157,22 +157,22 @@ class MotionKitTestSupport {
       z = -z;
       w = -w;
     }
-    var sinHalf = Math.sqrt(x * x + y * y + z * z);
+    final sinHalf = Math.sqrt(x * x + y * y + z * z);
     if (sinHalf < 1e-12) return [0.0, 0.0, 0.0];
-    var angleScale = 2.0 * Math.atan2(sinHalf, w) * scale / sinHalf;
+    final angleScale = 2.0 * Math.atan2(sinHalf, w) * scale / sinHalf;
     return [x * angleScale, y * angleScale, z * angleScale];
   }
 
   public function runMotion(machine:MotionSystem, harness:SimulationHarness):Void {
     var tick = 0;
-    var homeStatus = machine.homingStatus();
-    var maximumTicks = homeStatus != "Idle" && homeStatus != "Complete" && homeStatus != "Fault" ? 60000 : 2000;
+    final homeStatus = machine.homingStatus();
+    final maximumTicks = homeStatus != "Idle" && homeStatus != "Complete" && homeStatus != "Fault" ? 60000 : 2000;
     while (machine.isMoving()) {
       harness.step();
       machine.update();
       tick++;
       if (tick > maximumTicks) {
-        var snapshot = machine.robot.snapshot();
+        final snapshot = machine.robot.snapshot();
         throw 'MotionKit trajectory did not complete: safety=${snapshot.safety} fault=${snapshot.faultCode} session=${snapshot.sessionState} active=${snapshot.trajectoryActive} queue=${snapshot.trajectoryQueueDepth} time=${snapshot.trajectoryTimeNs} duration=${snapshot.trajectoryDurationNs} committed=${snapshot.committedUntilNs}';
       }
     }
@@ -186,7 +186,7 @@ class MotionKitTestSupport {
     var compiled = gantryBlueprint_;
     if (compiled == null) {
       compiled =
-        MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 60,
+        MachineKitRobotCompiler.compileGantry(machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(200, 60,
         40)),
         0.1,
         0.4);
@@ -201,13 +201,13 @@ class MotionKitTestSupport {
       harness:SimulationHarness,
       ?fixtureRobot:Robot,
       ?fixtureMotion:MotionSystem):Int {
-    var model = blueprint.model;
-    var robot:Robot = fixtureRobot ?? new SimulatedRobot("homing-fixture",
+    final model = blueprint.model;
+    final robot:Robot = fixtureRobot ?? SimulatedRobot("homing-fixture",
       runtime,
       model.name,
       [for (link in model.links) link.name],
       [for (joint in model.joints) joint.name]);
-    var homing = fixtureMotion ?? new MotionSystem(robot, blueprint);
+    final homing = fixtureMotion ?? MotionSystem(robot, blueprint);
     homing.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
     var tick = 1;
     harness.step(Int64.ofInt(tick));
@@ -230,11 +230,11 @@ class MotionKitTestSupport {
       event:(MotionSystem) -> Void,
       resumeAfterStop:Bool,
       ?begin:(MotionSystem) -> Void):Array<Float> {
-    var blueprint = gantryBlueprint();
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new RuntimeRobotAdapter("limits",
+    final blueprint = gantryBlueprint();
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = RuntimeRobotAdapter("limits",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
@@ -243,15 +243,15 @@ class MotionKitTestSupport {
       false,
       "simulated runtime fault",
       queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable());
-    var machine = MotionSystem.fromBlueprint(robot, blueprint);
+    final machine = MotionSystem.fromBlueprint(robot, blueprint);
     if (queueSupport) homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
-    if (begin == null) machine.moveAxes([new AxisTarget("x", 0.15)], new MotionOptions(0.05, 0.4));
+    if (begin == null) machine.moveAxes([AxisTarget("x", 0.15)], MotionOptions(0.05, 0.4));
     else begin(machine);
-    var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, "x");
+    final load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, "x");
     if (load == null || !(load.stepResolution() > 0)) throw "Gantry trial needs an emitted-step resolution";
-    var halfStep = 0.5 * load.stepResolution();
-    var positions:Array<Float> = [];
-    var counters:Array<Float> = [];
+    final halfStep = 0.5 * load.stepResolution();
+    final positions:Array<Float> = [];
+    final counters:Array<Float> = [];
     var previousReference = robot.snapshot().setpointPositions.get(0);
     var tick = 0;
     var stillTicks = 0;
@@ -260,8 +260,9 @@ class MotionKitTestSupport {
       tick++;
       try simulationHarness.step() catch (error:Exception)
         throw 'gantry trial (queue $queueSupport, event at $eventTick) failed at tick $tick: $error';
-      var observation = robot.snapshot();
-      var position = observation.setpointPositions.get(0), counter = observation.positions.get(0);
+      final observation = robot.snapshot();
+      final position = observation.setpointPositions.get(0);
+      final counter = observation.positions.get(0);
       // The simulation samples emitted counters before staging the next owner-cycle reference.
       check(counter >= Math.min(previousReference, position) - halfStep - 1e-9
         && counter <= Math.max(previousReference, position) + halfStep + 1e-9,
@@ -323,18 +324,19 @@ class MotionKitTestSupport {
         references:Array<Array<Float>>,
         counters:Array<Array<Float>>
       } {
-    var machine = rig.machine;
+    final machine = rig.machine;
     begin(machine);
-    var positions:Array<Array<Float>> = [];
-    var references:Array<Array<Float>> = [];
+    final positions:Array<Array<Float>> = [];
+    final references:Array<Array<Float>> = [];
     var tick = 0;
     var stillTicks = 0;
     function step():Void {
       machine.update();
       rig.harness.step();
       tick++;
-      var snapshot = rig.robot.snapshot();
-      var current = snapshot.positions.toArray(), reference = snapshot.setpointPositions.toArray();
+      final snapshot = rig.robot.snapshot();
+      final current = snapshot.positions.toArray();
+      final reference = snapshot.setpointPositions.toArray();
       var still = positions.length > 0;
       if (still) {
         for (joint in 0...current.length) {
@@ -373,10 +375,10 @@ class MotionKitTestSupport {
   }
 
   public function gantryRig(queueSupport:Bool):TrialRig {
-    var blueprint = gantryBlueprint();
-    var simulationHarness = new SimulationHarness(0.01);
-    var runtime = simulationHarness.simulation.addRobot(blueprint.runtime);
-    var robot = new RuntimeRobotAdapter("rig",
+    final blueprint = gantryBlueprint();
+    final simulationHarness = SimulationHarness(0.01);
+    final runtime = simulationHarness.simulation.addRobot(blueprint.runtime);
+    final robot = RuntimeRobotAdapter("rig",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
@@ -385,27 +387,29 @@ class MotionKitTestSupport {
       false,
       "simulated runtime fault",
       queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable());
-    var machine = MotionSystem.fromBlueprint(robot, blueprint);
+    final machine = MotionSystem.fromBlueprint(robot, blueprint);
     if (queueSupport) homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
-    return new TrialRig(machine, simulationHarness, robot);
+    return TrialRig(machine, simulationHarness, robot);
   }
 
   public function segmentDistance(x:Float, y:Float, ax:Float, ay:Float, bx:Float, by:Float):Float {
-    var dx = bx - ax, dy = by - ay;
-    var alpha = Math.max(0.0, Math.min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-    var px = ax + alpha * dx - x, py = ay + alpha * dy - y;
+    final dx = bx - ax;
+    final dy = by - ay;
+    final alpha = Math.max(0.0, Math.min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    final px = ax + alpha * dx - x;
+    final py = ay + alpha * dy - y;
     return Math.sqrt(px * px + py * py);
   }
 
   public function dualMotorRig(queueSupport:Bool):TrialRig {
     // The second motor is geared 2:1 and mounted reversed, so its joint moves
     // twice as far, the other way, with twice the speed and acceleration.
-    var model = new RobotModel("dual-motor-geared");
-    var base = model.addLink(new Link("gantry.base"));
-    var left = model.addLink(new Link("gantry.left"));
-    var right = model.addLink(new Link("gantry.right"));
-    var leftJoint = model.addJoint(new Joint("x.left", JointType.Prismatic, base, left, "x.left"));
-    var rightJoint = model.addJoint(new Joint("x.right", JointType.Prismatic, left, right, "x.right"));
+    final model = RobotModel("dual-motor-geared");
+    final base = model.addLink(Link("gantry.base"));
+    final left = model.addLink(Link("gantry.left"));
+    final right = model.addLink(Link("gantry.right"));
+    final leftJoint = model.addJoint(Joint("x.left", JointType.Prismatic, base, left, "x.left"));
+    final rightJoint = model.addJoint(Joint("x.right", JointType.Prismatic, left, right, "x.right"));
     leftJoint.limits.lower = 0.0;
     leftJoint.limits.upper = 0.08;
     leftJoint.limits.velocity = 0.1;
@@ -414,12 +418,12 @@ class MotionKitTestSupport {
     rightJoint.limits.upper = 0.0;
     rightJoint.limits.velocity = 0.2;
     rightJoint.limits.maxAcceleration = 0.8;
-    var blueprint = MotionSystemBlueprint.fromRobotModel(model,
-      [new MotionAxisBlueprint("x", ["x.left", "x.right"], 0.0, 0.08, 0.08, 0.4, 0.0, [1.0, -2.0], [0.0, 0.0])]);
-    var simulationHarness = new SimulationHarness(0.01);
-    var runtime = simulationHarness.simulation.addRobot(blueprint.runtime);
-    var recording = new RobotRecording();
-    var robot = new RecordingRobot(new RuntimeRobotAdapter("dual-motor-geared",
+    final blueprint = MotionSystemBlueprint.fromRobotModel(model,
+      [MotionAxisBlueprint("x", ["x.left", "x.right"], 0.0, 0.08, 0.08, 0.4, 0.0, [1.0, -2.0], [0.0, 0.0])]);
+    final simulationHarness = SimulationHarness(0.01);
+    final runtime = simulationHarness.simulation.addRobot(blueprint.runtime);
+    final recording = RobotRecording();
+    final robot = RecordingRobot(RuntimeRobotAdapter("dual-motor-geared",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
@@ -429,7 +433,7 @@ class MotionKitTestSupport {
       "simulated runtime fault",
       queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable()),
       recording);
-    return new TrialRig(MotionSystem.fromBlueprint(robot, blueprint), simulationHarness, robot, recording);
+    return TrialRig(MotionSystem.fromBlueprint(robot, blueprint), simulationHarness, robot, recording);
   }
 
   /** Unwraps a move that started at once because the machine was at rest. */
@@ -439,8 +443,8 @@ class MotionKitTestSupport {
   }
 
   public function trajectoryStates(value:Trajectory):Array<motionkit.trajectory.TrajectoryState> {
-    var result = [];
-    var duration = value.durationSeconds();
+    final result = [];
+    final duration = value.durationSeconds();
     for (index in 0...101) result.push(value.evaluate(duration * index / 100.0));
     return result;
   }
@@ -479,17 +483,17 @@ class WristBranchSolver implements KinematicsSolver {
   final jump:Bool;
   public function new(jump:Bool = true) this.jump = jump;
   public function jointCount():Int return 6;
-  public function forward(q:Array<Float>):Transform3 return new Transform3(q[0]);
+  public function forward(q:Array<Float>):Transform3 return Transform3(q[0]);
   public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
-    var q = seed.copy();
+    final q = seed.copy();
     q[0] = target.x;
     q[4] = !jump || target.x < 0.5 ? 0.1 : -2.0;
     return q;
   }
   public function sampleCandidates(target:Transform3,
       maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
-    var q = solvePose(target, [for (_ in 0...6) 0.0], tolerance);
+    final q = solvePose(target, [for (_ in 0...6) 0.0], tolerance);
     return q == null ? [] : [q];
   }
   public function solvePath(request:motionkit.kinematics.PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
@@ -512,17 +516,17 @@ class PlanarSolver implements KinematicsSolver {
 
   public function new() {}
   public function jointCount():Int return 6;
-  public function forward(q:Array<Float>):Transform3 return new Transform3(q[0], q[1]);
+  public function forward(q:Array<Float>):Transform3 return Transform3(q[0], q[1]);
   public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
-    var q = seed.copy();
+    final q = seed.copy();
     q[0] = target.x;
     q[1] = target.y;
     return q;
   }
   public function sampleCandidates(target:Transform3,
       maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
-    var q = solvePose(target, [for (_ in 0...6) 0.0], tolerance);
+    final q = solvePose(target, [for (_ in 0...6) 0.0], tolerance);
     return q == null ? [] : [q];
   }
   public function solvePath(request:motionkit.kinematics.PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
@@ -554,9 +558,9 @@ class SessionTransitionRobot implements Robot {
   public function description():RobotDescription return inner.description();
   public function capabilities():RobotCapabilities return inner.capabilities();
   public function snapshot():RobotSnapshot {
-    var value = inner.snapshot();
+    final value = inner.snapshot();
     if (faultOverride == 0 && tagOverride == null) return value;
-    return new RobotSnapshot(value.id,
+    return RobotSnapshot(value.id,
       value.sourceSequence,
       value.sourceTimestampNs,
       value.positions.toArray(),
@@ -588,7 +592,7 @@ class SessionTransitionRobot implements Robot {
   public function submit(command:RobotCommand):Void {
     if (rejectNext) {
       rejectNext = false;
-      throw new RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE, "runtime.submitPlan");
+      throw RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE, "runtime.submitPlan");
     }
     inner.submit(command);
     commands.push(command);
@@ -626,15 +630,15 @@ class SessionTransitionRig implements std.Disposable {
   public final simulation:Simulation;
   public final robot:SessionTransitionRobot;
   public final machine:MotionSystem;
-  public final options:MotionOptions = new MotionOptions(0.05, 0.2);
+  public final options:MotionOptions = MotionOptions(0.05, 0.2);
   var tick:Int = 0;
 
   public function new(id:String) {
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
-    harness = new SimulationHarness(0.01);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(LinearAxis(23, 10, 80), "x", 0.08, 0.4);
+    harness = SimulationHarness(0.01);
     simulation = harness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    robot = new SessionTransitionRobot(new SimulatedRobot(id,
+    final runtime = simulation.addRobot(blueprint.runtime);
+    robot = SessionTransitionRobot(SimulatedRobot(id,
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
@@ -643,7 +647,7 @@ class SessionTransitionRig implements std.Disposable {
   }
 
   public function start():Void {
-    machine.moveAxes([new AxisTarget("x", 0.07)], options);
+    machine.moveAxes([AxisTarget("x", 0.07)], options);
     advance(5);
   }
 
@@ -715,7 +719,7 @@ class LaggingRobot implements Robot {
         lastReplacementLeadNs = Int64.sub(plan.replaceAfterTimeNs, inner.snapshot().committedUntilNs);
         if (lateRejections > 0) {
           lateRejections--;
-          throw new RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE, "runtime.submitPlan");
+          throw RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE, "runtime.submitPlan");
         }
       }
     }
@@ -770,9 +774,9 @@ class FaultingArmRobot extends SimulatedRobot {
   }
 
   override public function snapshot():RobotSnapshot {
-    var value = super.snapshot();
+    final value = super.snapshot();
     if (faultOverride == 0) return value;
-    return new RobotSnapshot(value.id,
+    return RobotSnapshot(value.id,
       value.sourceSequence,
       value.sourceTimestampNs,
       value.positions.toArray(),
@@ -804,10 +808,10 @@ class SaggingArmRobot extends SimulatedRobot {
   public var sag:Float = 0.0;
 
   override public function snapshot():RobotSnapshot {
-    var value = super.snapshot();
-    var positions = value.positions.toArray();
+    final value = super.snapshot();
+    final positions = value.positions.toArray();
     positions[0] += sag;
-    return new RobotSnapshot(value.id,
+    return RobotSnapshot(value.id,
       value.sourceSequence,
       value.sourceTimestampNs,
       positions,
@@ -836,15 +840,10 @@ class SaggingArmRobot extends SimulatedRobot {
 
 /** A simulated machine for sweep trials. */
 class TrialRig {
-  public final machine:MotionSystem;
-  public final harness:SimulationHarness;
-  public final robot:Robot;
   public final recording:Null<RobotRecording>;
 
-  public function new(machine:MotionSystem, harness:SimulationHarness, robot:Robot, ?recording:RobotRecording) {
-    this.machine = machine;
-    this.harness = harness;
-    this.robot = robot;
+  public function new(public final machine:MotionSystem, public final harness:SimulationHarness,
+      public final robot:Robot, ?recording:RobotRecording) {
     this.recording = recording;
   }
 }
@@ -861,7 +860,7 @@ class TrialRig {
       restartSequences.push(sequence);
       if (queueFull > 0) {
         queueFull--;
-        throw new RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_QUEUE_FULL, "runtime.submitPlan");
+        throw RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_QUEUE_FULL, "runtime.submitPlan");
       }
     }
     super.submitPlan(plan, sequence);

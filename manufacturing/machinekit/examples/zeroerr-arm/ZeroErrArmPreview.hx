@@ -35,7 +35,7 @@ class ZeroErrArmPreview {
     ? "/build/straight" : revised() ? "/build/revised" : "/build");
   static function layoutPath():String return straight() ? StraightArmPreparation.paths().layoutPath
     : DIRECTORY + (revised() ? "/revised-layout.json" : "/reference-layout.json");
-  public static function make():ZeroErrReferenceArm return new ZeroErrReferenceArm(layoutPath(),
+  public static function make():ZeroErrReferenceArm return ZeroErrReferenceArm(layoutPath(),
     straight() ? StraightArmPreparation.paths().vendorDirectory : buildDirectory() + "/vendor");
 
   /** Independent world-axis product of exponentials, using Rodrigues rotations. */
@@ -43,14 +43,15 @@ class ZeroErrArmPreview {
       id:String,
       q:Array<Float>,
       definition:materia.assembly.AssemblyDefinition):Array<Float> {
-    var frame = arm.referencePoses.get(id);
+    final frame = arm.referencePoses.get(id);
     if (frame == null) throw "Missing reference pose: " + id;
     // An off-axis local point also detects an incorrect wrist roll or orientation.
-    var point = AssemblyFrames.transformPoint(frame, 17, -11, 7);
+    final point = AssemblyFrames.transformPoint(frame, 17, -11, 7);
     var out = [point.x, point.y, point.z];
     // Only the tree ancestors of this member act on its reference point.
-    var joints = definition.joints;
-    var active:Map<String, Bool> = [], cursor = id;
+    final joints = definition.joints;
+    final active:Map<String, Bool> = [];
+    var cursor = id;
     while (cursor != "base") {
       var found = false;
       for (joint in joints) {
@@ -64,13 +65,18 @@ class ZeroErrArmPreview {
       if (!found) throw "Reference arm has a disconnected tree";
     }
     for (reverse in 0...6) {
-      var i = 5 - reverse, name = 'j${i + 1}';
+      final i = 5 - reverse;
+      final name = 'j${i + 1}';
       if (!active.exists(name)) continue;
-      var f = arm.jointFrames.get(name);
+      final f = arm.jointFrames.get(name);
       if (f == null) throw "Missing joint frame: " + name;
-      var a = AssemblyFrames.transformVector(f, 0, 1, 0);
-      var x = out[0] - f.x, y = out[1] - f.y, z = out[2] - f.z;
-      var c = Math.cos(q[i]), s = Math.sin(q[i]), d = a.x * x + a.y * y + a.z * z;
+      final a = AssemblyFrames.transformVector(f, 0, 1, 0);
+      final x = out[0] - f.x;
+      final y = out[1] - f.y;
+      final z = out[2] - f.z;
+      final c = Math.cos(q[i]);
+      final s = Math.sin(q[i]);
+      final d = a.x * x + a.y * y + a.z * z;
       out = [
         f.x + x * c + (a.y * z - a.z * y) * s + a.x * d * (1 - c),
         f.y + y * c + (a.z * x - a.x * z) * s + a.y * d * (1 - c),
@@ -87,10 +93,10 @@ class ZeroErrArmPreview {
     println("Checking reference assembly and supplier solids");
     _ = std.io.Stdio.stdout().flush();
     arm.validate();
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     arm.addTo(model, "");
-    var definition = model.definition("zeroerr-5kg");
-    var moving = [for (j in definition.joints) if (j.type == "revolute") j];
+    final definition = model.definition("zeroerr-5kg");
+    final moving = [for (j in definition.joints) if (j.type == "revolute") j];
     if (moving.length != 6) throw "ZeroErr arm must have six revolute joints";
     for (j in moving) {
       if (j.passive != true
@@ -98,38 +104,39 @@ class ZeroErrArmPreview {
         throw "Uncommissioned reference joints must be passive";
       }
     }
-    var state = new AssemblyState(definition);
+    final state = AssemblyState(definition);
     for (entry in arm.components()) {
-      var actual = state.worldPose(entry.id);
-      var ref = arm.referencePoses.get(entry.id);
+      final actual = state.worldPose(entry.id);
+      final ref = arm.referencePoses.get(entry.id);
       if (ref == null) throw "Missing reference pose: " + entry.id;
       near(actual.x, ref.x, entry.id + " zero x");
       near(actual.y, ref.y, entry.id + " zero y");
       near(actual.z, ref.z, entry.id + " zero z");
-      var a = AssemblyFrames.toRotationMatrix(actual), b = AssemblyFrames.toRotationMatrix(ref);
+      final a = AssemblyFrames.toRotationMatrix(actual);
+      final b = AssemblyFrames.toRotationMatrix(ref);
       for (i in 0...9) near(a[i], b[i], entry.id + " zero orientation");
     }
     PosedParts.scope(parts -> {
-      var checked:Array<machinekit.component.MachineComponent> = [];
+      final checked:Array<machinekit.component.MachineComponent> = [];
       for (entry in arm.components()) {
         if (!checked.contains(entry.component)) {
-          var part = parts.local(entry.component);
+          final part = parts.local(entry.component);
           if (!part.valid() || part.solidCount() != 1) throw 'Invalid supplier solid: ${entry.id}';
           checked.push(entry.component);
         }
       }
       if (!revised()) {
         // Actual supplier geometry must reproduce the complete supplier assembly bounds.
-        var whole = new Part(cadkit.Shape.importStep(DIRECTORY + "/build/vendor/assembly.STEP"));
-        var supplied = PosedParts.boxOf(whole);
+        final whole = Part(cadkit.Shape.importStep(DIRECTORY + "/build/vendor/assembly.STEP"));
+        final supplied = PosedParts.boxOf(whole);
         whole.close();
-        var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-        var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+        final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+        final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
         for (entry in arm.components()) {
-          var placed = parts.posed(entry.component, state.worldPose(entry.id));
-          var box = PosedParts.boxOf(placed);
+          final placed = parts.posed(entry.component, state.worldPose(entry.id));
+          final box = PosedParts.boxOf(placed);
           placed.close();
-          var l = [box.minX, box.minY, box.minZ], h = [box.maxX, box.maxY, box.maxZ];
+          final l = [box.minX, box.minY, box.minZ], h = [box.maxX, box.maxY, box.maxZ];
           for (i in 0...3) {
             low[i] = Math.min(low[i], l[i]);
             high[i] = Math.max(high[i], h[i]);
@@ -141,15 +148,15 @@ class ZeroErrArmPreview {
         }
       }
     });
-    var poses:Array<Array<Float>> = [[0, 0, 0, 0, 0, 0], ready(), [0.2, -0.4, 0.7, 0.2, -0.3, 0.4]];
+    final poses:Array<Array<Float>> = [[0, 0, 0, 0, 0, 0], ready(), [0.2, -0.4, 0.7, 0.2, -0.3, 0.4]];
     println("Checking independent six-axis kinematics");
     _ = std.io.Stdio.stdout().flush();
     for (i in 0...6) {
-      var q = [0.0, 0, 0, 0, 0, 0];
+      final q = [0.0, 0, 0, 0, 0, 0];
       q[i] = 0.3;
       poses.push(q);
     }
-    var probes = [
+    final probes = [
       "toolFlange",
       "joint1-stator",
       "joint1-rotor",
@@ -179,11 +186,11 @@ class ZeroErrArmPreview {
     for (q in poses) {
       for (i in 0...6) state.setJoint('j${i+1}', q[i]);
       for (id in probes) {
-        var actual = AssemblyFrames.transformPoint(state.worldPose(id), 17, -11, 7),
-          wanted = expected(arm,
-            id,
-            q,
-            definition);
+        final actual = AssemblyFrames.transformPoint(state.worldPose(id), 17, -11, 7);
+        final wanted = expected(arm,
+          id,
+          q,
+          definition);
         near(actual.x, wanted[0], id + " FK x");
         near(actual.y, wanted[1], id + " FK y");
         near(actual.z, wanted[2], id + " FK z");
@@ -196,12 +203,12 @@ class ZeroErrArmPreview {
 
   /** Exact overlap observations; positive volumes are reported, never silently exempted. */
   static function clearance(arm:ZeroErrReferenceArm, screen:Bool = false):Void {
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     arm.addTo(model, "");
-    var state = new AssemblyState(model.definition("zeroerr-clearance"));
+    final state = AssemblyState(model.definition("zeroerr-clearance"));
     // Structural solids and output flanges; supplier fasteners are separately
     // retained in the model but are not a thread-fit validation by this report.
-    var ids = [
+    final ids = [
       "base",
       "joint1-stator",
       "joint1-rotor",
@@ -237,16 +244,18 @@ class ZeroErrArmPreview {
         ids.push(id);
       }
     }
-    var entries = [for (id in ids) [for (e in arm.components()) if (e.id == id) e][0]];
-    var report:Array<ClearanceObservation> = [];
+    final entries = [for (id in ids) [for (e in arm.components()) if (e.id == id) e][0]];
+    final report:Array<ClearanceObservation> = [];
     var samples:Array<Array<Float>> = [[0.0, 0, 0, 0, 0, 0], ready()];
     if (screen) {
       // Synthetic +/-90 degree exploration, explicitly not commissioned limits.
-      var primes = [2, 3, 5, 7, 11, 13];
+      final primes = [2, 3, 5, 7, 11, 13];
       for (n in 1...25) {
-        var q:Array<Float> = [];
+        final q:Array<Float> = [];
         for (b in primes) {
-          var index = n, factor = 1.0, h = 0.0;
+          var index = n;
+          var factor = 1.0;
+          var h = 0.0;
           while (index > 0) {
             factor /= b;
             h += factor * (index % b);
@@ -258,7 +267,7 @@ class ZeroErrArmPreview {
       }
       for (j in 0...6) {
         for (sign in [-1, 1]) {
-          var q = ready();
+          final q = ready();
           q[j] = sign * Math.PI / 2;
           samples.push(q);
         }
@@ -269,9 +278,11 @@ class ZeroErrArmPreview {
       // supplier limits, cell registration or IK feasibility is claimed.
       samples = [[0.0, 0, 0, 0, 0, 0], ready()];
       for (n in 1...13) {
-        var q:Array<Float> = [];
+        final q:Array<Float> = [];
         for (b in [2, 3, 5, 7, 11, 13]) {
-          var index = n, factor = 1.0, h = 0.0;
+          var index = n;
+          var factor = 1.0;
+          var h = 0.0;
           while (index > 0) {
             factor /= b;
             h += factor * (index % b);
@@ -283,7 +294,7 @@ class ZeroErrArmPreview {
       }
       for (j in 0...6) {
         for (sign in [-1, 1]) {
-          var q = ready();
+          final q = ready();
           q[j] = sign * 170 * Math.PI / 180;
           samples.push(q);
         }
@@ -300,26 +311,29 @@ class ZeroErrArmPreview {
         samples.push(q);
       }
     }
-    var shard = 0, shards = 1;
+    var shard = 0;
+    var shards = 1;
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--shard=")) shard = Int.parse(arg.substr(8).trim()).unwrapOr(-1);
       if (arg.startsWith("--shards=")) shards = Int.parse(arg.substr(9).trim()).unwrapOr(-1);
     }
     if (shards < 1 || shard < 0 || shard >= shards) throw "Invalid motion screen shard";
     samples = [for (i in 0...samples.length) if (i % shards == shard) samples[i]];
-    var custom = false, poseFile:Null<String> = null;
+    var custom = false;
+    var poseFile:Null<String> = null;
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--pose-file=")) {
         poseFile = arg.substr(12);
-        var rows = cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(poseFile).unwrap()).asList();
+        final rows = cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(poseFile).unwrap()).asList();
         if (rows == null) throw "Motion probes must be a list of poses";
         custom = true;
         samples = [];
         for (row in rows) {
-          var values = row.asList(), q:Array<Float> = [];
+          final values = row.asList();
+          final q:Array<Float> = [];
           if (values == null || values.length != 6) throw "A motion probe needs six coordinates";
           for (v in values) {
-            var coordinate = v.asNumber();
+            final coordinate = v.asNumber();
             if (coordinate == null || !Math.isFinite(coordinate)) throw "Nonfinite motion probe";
             q.push(coordinate);
           }
@@ -329,36 +343,37 @@ class ZeroErrArmPreview {
     }
     var reportPath = buildDirectory() + "/" + (screen ? (custom ? 'motion-screen-custom-$shard.json'
       : (shards > 1 ? 'motion-screen-$shard.json' : "motion-screen.json")) : "clearance-report.json");
-    var coversOnly = std.process.Environment.arguments().contains("--cover-regression");
+    final coversOnly = std.process.Environment.arguments().contains("--cover-regression");
     if (coversOnly) {
       if (!straight() || !screen || !custom) throw "Cover regression requires straight custom motion probes";
       reportPath = buildDirectory() + '/cover-motion-$shard.json';
     }
     var provenance:Array<JsonField> = [];
     if (coversOnly) {
-      var customPoseFile = poseFile;
+      final customPoseFile = poseFile;
       if (customPoseFile == null) throw "Cover regression requires --pose-file";
       provenance = [
-        new JsonField("layoutSha256", JsonValue.Text(std.crypto.Sha256
+        JsonField("layoutSha256", JsonValue.Text(std.crypto.Sha256
           .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
           .toHex())),
-        new JsonField("poseFileSha256", JsonValue.Text(std.crypto.Sha256
+        JsonField("poseFileSha256", JsonValue.Text(std.crypto.Sha256
           .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(customPoseFile).unwrap()))
           .toHex())),
-        new JsonField("producerSha256", JsonValue.Text(std.crypto.Sha256.digest(std.bytes.Bytes
+        JsonField("producerSha256", JsonValue.Text(std.crypto.Sha256.digest(std.bytes.Bytes
           .ofString(std.fs.Files.readText(DIRECTORY + "/ZeroErrArmPreview.hx").unwrap())).toHex())),
-        new JsonField("scope",
+        JsonField("scope",
           JsonValue.Text("Every pair involving either service cover among the 29 structural solids")),
-        new JsonField("poses", JsonValue.Integer(Int64.ofInt(samples.length)))
+        JsonField("poses", JsonValue.Integer(Int64.ofInt(samples.length)))
       ];
       std.fs.Files.writeText(reportPath, "[]\n").unwrap();
       writeCoverProvenance(reportPath, "incomplete", provenance);
     }
     // Cache fixed-body pair results; moving pairs remain checked at every pose.
-    var roots:Map<String, String> = [];
-    var joints = model.definition("clearance-roots").joints;
+    final roots:Map<String, String> = [];
+    final joints = model.definition("clearance-roots").joints;
     for (id in ids) {
-      var cursor = id, searching = true;
+      var cursor = id;
+      var searching = true;
       while (searching) {
         searching = false;
         for (j in joints) {
@@ -371,16 +386,16 @@ class ZeroErrArmPreview {
       }
       roots.set(id, cursor);
     }
-    var fixedVolumes:Map<String, Float> = [];
+    final fixedVolumes:Map<String, Float> = [];
     PosedParts.scope(parts -> {
       for (q in samples) {
         println('Checking structural overlap at $q');
         _ = std.io.Stdio.stdout().flush();
         for (i in 0...6) state.setJoint('j${i+1}', q[i]);
-        var overlaps:Array<PairOverlap> = [], indeterminate:Array<PairFailure> = [];
-        var poses = [for (e in entries) state.worldPose(e.id)];
-        var boxes = [for (i in 0...entries.length) parts.box(entries[i].component, poses[i])];
-        var placed:Array<Null<Part>> = [for (_ in entries) null];
+        final overlaps:Array<PairOverlap> = [], indeterminate:Array<PairFailure> = [];
+        final poses = [for (e in entries) state.worldPose(e.id)];
+        final boxes = [for (i in 0...entries.length) parts.box(entries[i].component, poses[i])];
+        final placed:Array<Null<Part>> = [for (_ in entries) null];
         {
           defer {
             for (p in placed) p?.close();
@@ -388,10 +403,10 @@ class ZeroErrArmPreview {
           for (i in 0...entries.length) {
             for (j in i + 1...entries.length) {
               if (coversOnly && !entries[i].id.endsWith("-cover") && !entries[j].id.endsWith("-cover")) continue;
-              var key = entries[i].id + "/" + entries[j].id;
-              var fixedPair = roots.get(entries[i].id) == roots.get(entries[j].id);
+              final key = entries[i].id + "/" + entries[j].id;
+              final fixedPair = roots.get(entries[i].id) == roots.get(entries[j].id);
               if (fixedPair && fixedVolumes.exists(key)) {
-                var v:Float = fixedVolumes.get(key);
+                final v:Float = fixedVolumes.get(key);
                 if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
                 continue;
               }
@@ -401,12 +416,12 @@ class ZeroErrArmPreview {
               }
               if (placed[i] == null) placed[i] = parts.posed(entries[i].component, poses[i]);
               if (placed[j] == null) placed[j] = parts.posed(entries[j].component, poses[j]);
-              var first:Part = placed[i] ?? throw new Exception('Missing placed part ${entries[i].id}'),
-                second:Part = placed[j] ?? throw new Exception('Missing placed part ${entries[j].id}');
+              final first:Part = placed[i] ?? throw Exception('Missing placed part ${entries[i].id}'),
+                second:Part = placed[j] ?? throw Exception('Missing placed part ${entries[j].id}');
               // Face-only contact is legal; it need not construct a solid Part.
               var v:Float;
               try {
-                var common = first.shape.common(second.shape);
+                final common = first.shape.common(second.shape);
                 defer common.close();
                 v = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : common.volume(1e-8);
               } catch (error:Exception) {
@@ -429,7 +444,7 @@ class ZeroErrArmPreview {
     std.fs.Files.writeText(reportPath,
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     if (coversOnly) {
-      provenance.push(new JsonField("observationsSha256", JsonValue.Text(std.crypto.Sha256
+      provenance.push(JsonField("observationsSha256", JsonValue.Text(std.crypto.Sha256
         .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(reportPath).unwrap())).toHex())));
       writeCoverProvenance(reportPath, "complete", provenance);
     }
@@ -437,21 +452,21 @@ class ZeroErrArmPreview {
 
   static function writeCoverProvenance(reportPath:String, status:String, fields:Array<JsonField>):Void
     std.fs.Files.writeText(reportPath + ".provenance.json",
-      std.json.Json.print(JsonValue.Object(JsonObject.of([new JsonField("status", JsonValue.Text(status))]
+      std.json.Json.print(JsonValue.Object(JsonObject.of([JsonField("status", JsonValue.Text(status))]
       .concat(fields))), "  ")).unwrap();
 
   /** Exterior properties for an explicitly estimated engineering mass model. */
   static function engineering(arm:ZeroErrReferenceArm):Void {
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     arm.addTo(model, "");
-    var definition = model.definition("engineering-input");
-    var records:Array<SolidProperties> = [];
+    final definition = model.definition("engineering-input");
+    final records:Array<SolidProperties> = [];
     PosedParts.scope(parts -> {
       for (entry in arm.components()) {
-        var refPose = arm.referencePoses.get(entry.id);
+        final refPose = arm.referencePoses.get(entry.id);
         if (refPose == null) throw "Missing reference pose: " + entry.id;
-        var p = parts.posed(entry.component, refPose);
-        var props = p.massProperties(), c = props.centerOfMass, t = props.inertia;
+        final p = parts.posed(entry.component, refPose);
+        final props = p.massProperties(), c = props.centerOfMass, t = props.inertia;
         records.push({
           id: entry.id,
           volumeMm3: props.volume,
@@ -461,16 +476,17 @@ class ZeroErrArmPreview {
         p.close();
       }
     });
-    var axes:Array<{id:String, originMm:Array<Float>, axis:Array<Float>}> = [];
+    final axes:Array<{id:String, originMm:Array<Float>, axis:Array<Float>}> = [];
     for (i in 0...6) {
-      var id = 'j${i+1}', f = arm.jointFrames.get(id);
+      final id = 'j${i+1}';
+      final f = arm.jointFrames.get(id);
       if (f == null) throw "Missing joint frame: " + id;
-      var a = AssemblyFrames.transformVector(f, 0, 1, 0);
+      final a = AssemblyFrames.transformVector(f, 0, 1, 0);
       axes.push({id: id, originMm: [f.x, f.y, f.z], axis: [a.x, a.y, a.z]});
     }
-    var tool = arm.referencePoses.get("toolFlange");
+    final tool = arm.referencePoses.get("toolFlange");
     if (tool == null) throw "Missing toolFlange reference pose";
-    var normal = AssemblyFrames.transformVector(tool, 0, -1, 0);
+    final normal = AssemblyFrames.transformVector(tool, 0, -1, 0);
     std.fs.Files.writeText(buildDirectory() + "/engineering-input.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         layoutSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
@@ -494,7 +510,7 @@ class ZeroErrArmPreview {
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "ZeroErr review scene lost its assembly definition";
     var planningHash:Null<String> = null;
-    var geometryReview = std.process.Environment.arguments().contains("--geometry-review-export");
+    final geometryReview = std.process.Environment.arguments().contains("--geometry-review-export");
     if (geometryReview && !straight()) throw "Geometry review export requires --straight";
     var diagnostics = scene.recipeDiagnostics;
     if (straight() && !geometryReview) {
@@ -502,13 +518,13 @@ class ZeroErrArmPreview {
       if (diagnostics == null) diagnostics = [];
       diagnostics.push("J3/J4 carry additional simulation planning restrictions from conditional hull slices. Collision checks remain required; these are not commissioned physical stops.");
     }
-    var state = new AssemblyState(definition);
+    final state = AssemblyState(definition);
     for (i in 0...6) state.setJoint('j${i+1}', ready()[i]);
     // Source tool face normal is -Y; RobotKit's flange approach axis is +Z.
-    var terminal = [for (o in definition.occurrences) if (o.id == "toolFlange") o][0];
-    var updatedDefinitions = [for (component in definition.definitions) {
+    final terminal = [for (o in definition.occurrences) if (o.id == "toolFlange") o][0];
+    final updatedDefinitions = [for (component in definition.definitions) {
       if (component.id == terminal.definition) {
-        var connectors = component.connectors.copy();
+        final connectors = component.connectors.copy();
         connectors.push({
           name: "flangeZ",
           frame: AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0])
@@ -562,12 +578,13 @@ class ZeroErrArmPreview {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    var stem = buildDirectory() + (straight()
+    final stem = buildDirectory() + (straight()
       ? "/zeroerr5-straight80" : revised() ? "/zeroerr5-wrist80" : "/zeroerr5") + (geometryReview ? "-geometry" : "");
-    var artifact = SceneArtifact.encode(scene);
+    final artifact = SceneArtifact.encode(scene);
     std.fs.Files.write(stem + ".scene", artifact).unwrap();
     std.fs.Files.write(stem + ".mtrg", artifact).unwrap();
-    var hash = std.crypto.Sha256.digest(artifact), hex = new StringBuilder();
+    final hash = std.crypto.Sha256.digest(artifact);
+    final hex = StringBuilder();
     for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
     std.fs.Files.writeText(stem + ".provenance.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
@@ -579,14 +596,14 @@ class ZeroErrArmPreview {
           .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/ZeroErrArmPreview.hx").unwrap())).toHex()
       }),
       "  ")).unwrap();
-    var meshes:Array<OccurrenceMesh> = [];
+    final meshes:Array<OccurrenceMesh> = [];
     for (occurrence in definition.occurrences) {
-      var pose = state.worldPose(occurrence.id);
+      final pose = state.worldPose(occurrence.id);
       for (part in scene.parts) {
         if (part.id == occurrence.definition) {
-          var v:Array<Float> = [];
+          final v:Array<Float> = [];
           for (i in 0...part.vertexCount) {
-            var p = AssemblyFrames.transformPoint(pose,
+            final p = AssemblyFrames.transformPoint(pose,
               part.vertices.getDouble(i * 24),
               part.vertices.getDouble(i * 24 + 8),
               part.vertices.getDouble(i * 24 + 16));
@@ -609,14 +626,16 @@ class ZeroErrArmPreview {
 
   /** Apply reviewed simulation restrictions without rebuilding unchanged CAD meshes. */
   static function applyPlanningWindow():Void {
-    var directory = DIRECTORY + "/build/straight/zeroerr5-straight80";
+    final directory = DIRECTORY + "/build/straight/zeroerr5-straight80";
     var bytes = std.fs.Files.read(directory + "-geometry.mtrg").unwrap();
-    var record = cadkit.parametric.DocumentCodec
+    final record = cadkit.parametric.DocumentCodec
       .parseJsonObject(std.fs.Files.readText(directory + "-geometry.provenance.json").unwrap());
-    var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+    var hash = std.crypto.Sha256.digest(bytes);
+    var hex = StringBuilder();
     for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
-    var layout = StraightArmPreparation.paths().layoutPath;
-    var layoutSha256 = record.string("layoutSha256"), exporterSha256 = record.string("exporterSha256");
+    final layout = StraightArmPreparation.paths().layoutPath;
+    final layoutSha256 = record.string("layoutSha256");
+    final exporterSha256 = record.string("exporterSha256");
     if (record.string("artifactSha256") != hex.toString() || layoutSha256
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layout).unwrap())).toHex()
       || exporterSha256
@@ -625,11 +644,11 @@ class ZeroErrArmPreview {
       throw "Geometry review export is stale";
     }
     var scene = SceneArtifact.decode(bytes);
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Geometry review export lost its assembly definition";
-    var planningHash = StraightPlanningWindow.apply(definition, layout);
+    final planningHash = StraightPlanningWindow.apply(definition, layout);
     // Validate that the saved review configuration also respects the window.
-    _ = new AssemblyState(definition, scene.assemblyState);
+    _ = AssemblyState(definition, scene.assemblyState);
     var diagnostics = scene.recipeDiagnostics;
     if (diagnostics == null) diagnostics = [];
     diagnostics.push("J3/J4 simulation planning restrictions from conditional hull slices; pose and continuous collision checks remain required. Physical travel is uncommissioned.");
@@ -657,7 +676,7 @@ class ZeroErrArmPreview {
     };
     bytes = SceneArtifact.encode(scene);
     hash = std.crypto.Sha256.digest(bytes);
-    hex = new StringBuilder();
+    hex = StringBuilder();
     for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
     std.fs.Files.write(directory + ".mtrg", bytes).unwrap();
     std.fs.Files.write(directory + ".scene", bytes).unwrap();
@@ -681,7 +700,7 @@ class ZeroErrArmPreview {
     }
     println("Loading pinned ZeroErr reference CAD");
     _ = std.io.Stdio.stdout().flush();
-    var arm = make();
+    final arm = make();
     defer arm.close();
     if (!std.process.Environment.arguments().contains("--cover-regression")
       || std.process.Environment.arguments().contains("--export")) {

@@ -18,10 +18,10 @@ struct BlueprintPose {
   public final zy:Float = 0.0;
   public final zz:Float = 1.0;
 
-  public static function identity():BlueprintPose return new BlueprintPose();
+  public static function identity():BlueprintPose return BlueprintPose();
 
   public static function translate(x:Float, y:Float, z:Float):BlueprintPose
-    return new BlueprintPose(x, y, z);
+    return BlueprintPose(x, y, z);
 
   /** Construct a pose from translation (mm) and intrinsic Z-Y-X Euler angles in degrees (yaw, pitch, roll). */
   public static function fromEulerDeg(x:Float, y:Float, z:Float, yawDeg:Float, pitchDeg:Float,
@@ -34,7 +34,7 @@ struct BlueprintPose {
     final sp = Math.sin(pitchDeg * degToRad);
     final cr = Math.cos(rollDeg * degToRad);
     final sr = Math.sin(rollDeg * degToRad);
-    return new BlueprintPose(x, y, z, cy * cp, sy * cp, -sp, cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr,
+    return BlueprintPose(x, y, z, cy * cp, sy * cp, -sp, cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr,
       cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr);
   }
 
@@ -90,7 +90,7 @@ struct BlueprintPose {
     final rpx = rxx * px + ryx * py + rzx * pz;
     final rpy = rxy * px + ryy * py + rzy * pz;
     final rpz = rxz * px + ryz * py + rzz * pz;
-    return new BlueprintPose(px - rpx, py - rpy, pz - rpz, rxx, rxy, rxz, ryx, ryy, ryz, rzx, rzy, rzz);
+    return BlueprintPose(px - rpx, py - rpy, pz - rpz, rxx, rxy, rxz, ryx, ryy, ryz, rzx, rzy, rzz);
   }
 
   /** Compose this SE(3) frame with `child` (`this * child`). */
@@ -107,7 +107,7 @@ struct BlueprintPose {
     final nzx = xx * child.zx + yx * child.zy + zx * child.zz;
     final nzy = xy * child.zx + yy * child.zy + zy * child.zz;
     final nzz = xz * child.zx + yz * child.zy + zz * child.zz;
-    return new BlueprintPose(nox, noy, noz, nxx, nxy, nxz, nyx, nyy, nyz, nzx, nzy, nzz);
+    return BlueprintPose(nox, noy, noz, nxx, nxy, nxz, nyx, nyy, nyz, nzx, nzy, nzz);
   }
 
   /** Rigid SE(3) inverse (`R^T`, `-R^T * o`). */
@@ -115,7 +115,7 @@ struct BlueprintPose {
     final iox = -(xx * ox + xy * oy + xz * oz);
     final ioy = -(yx * ox + yy * oy + yz * oz);
     final ioz = -(zx * ox + zy * oy + zz * oz);
-    return new BlueprintPose(iox, ioy, ioz, xx, yx, zx, xy, yy, zy, xz, yz, zz);
+    return BlueprintPose(iox, ioy, ioz, xx, yx, zx, xy, yy, zy, xz, yz, zz);
   }
 
   /** Transform a 3D point `(x, y, z)` from this frame into world coordinates (`o + R * p`). */
@@ -208,12 +208,12 @@ struct BlueprintPort {
 
   public static function datum(name:String, kind:String, pose:BlueprintPose,
       ?metadata:Map<String, Value>):BlueprintPort
-    return new BlueprintPort(name, kind, DatumFrame(pose), metadata ?? new Map());
+    return BlueprintPort(name, kind, DatumFrame(pose), metadata ?? Map());
 
   public static function topology(name:String, kind:String, feature:String, topoKind:TopologyKind,
       selector:String, ?metadata:Map<String, Value>):BlueprintPort
-    return new BlueprintPort(name, kind, TopologyAnchor(new TopologySelector(feature, topoKind, selector)),
-      metadata ?? new Map());
+    return BlueprintPort(name, kind, TopologyAnchor(TopologySelector(feature, topoKind, selector)),
+      metadata ?? Map());
 }
 
 /** Typed domain data attached to a blueprint (e.g. motor rating, purchasing, schedule). */

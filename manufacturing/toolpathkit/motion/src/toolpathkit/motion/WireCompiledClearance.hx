@@ -22,23 +22,24 @@ class WireCompiledClearance {
       radius:Float, maxDepth:Int = 24, maxCells:Int = 100000):Int {
     if (boxes == null || !Math.isFinite(radius) || radius < 0 || maxDepth < 0 || maxDepth > 40 || maxCells < 1)
       throw "Cold wire clearance needs geometry and bounded certificate budgets";
-    var mechanics = WireTrajectoryChecks.logicalSegment(power, binding, maxDepth, maxCells);
-    var failure = mechanics.failure;
+    final mechanics = WireTrajectoryChecks.logicalSegment(power, binding, maxDepth, maxCells);
+    final failure = mechanics.failure;
     if (failure != null) throw failure.code + ": " + failure.message;
-    var rows = [for (row in power) [for (i in 0...6) i < row.length ? row[i] : 0.0]];
-    var control = JointPathPolynomial.bernstein(rows), cells = mechanics.cells;
+    final rows = [for (row in power) [for (i in 0...6) i < row.length ? row[i] : 0.0]];
+    final control = JointPathPolynomial.bernstein(rows);
+    var cells = mechanics.cells;
     for (wire in WireTrajectoryChecks.installedWires(binding)) {
       for (box in boxes) {
         if (box == null) throw "Cold wire clearance has a null obstacle";
-        var stack = [{control: control, depth: 0}];
+        final stack = [{control: control, depth: 0}];
         while (stack.length > 0) {
-          var cell = stack.pop();
+          final cell = stack.pop();
           if (cell == null) break;
           if (++cells > maxCells) throw "WIRE_CLEARANCE_BUDGET: cold wire certificate exhausted its cell budget";
           if (clear(cell.control, wire, box, radius)) continue;
           if (cell.depth >= maxDepth)
             throw 'WIRE_COLD_CLEARANCE: wire ${wire.springId} cannot be certified clear of "${box.name}"';
-          var split = JointPathPolynomial.split(cell.control);
+          final split = JointPathPolynomial.split(cell.control);
           stack.push({control: split[1], depth: cell.depth + 1});
           stack.push({control: split[0], depth: cell.depth + 1});
         }
@@ -49,24 +50,28 @@ class WireCompiledClearance {
 
   public static function validate(compiled:CompiledProgram, solver:WireAxisKinematics, binding:WireBinding,
       sources:ToolpathSourceMap, ?initialJoints:Array<Float>):Int {
-    var process = binding.process;
+    final process = binding.process;
     if (process == null) throw "Compiled wire clearance needs its process envelope";
-    var wires = WireTrajectoryChecks.installedWires(binding);
+    final wires = WireTrajectoryChecks.installedWires(binding);
     var cells = validateDwells(compiled, solver, binding, sources, initialJoints);
     // Motion-only clock: explicit dwells were already credited in each
     // context, and waited output readiness is a runtime barrier guarantee.
-    var epochs:Map<Int, Float> = new Map(), elapsed = 0.0;
+    final epochs:Map<Int, Float> = Map();
+    var elapsed = 0.0;
     for (block in compiled.blocks) {
       for (i in 0...block.plans.length) {
-        var plan = block.plans[i], times = block.pathTimes[i], distances = block.pathDistances[i];
+        final plan = block.plans[i];
+        final times = block.pathTimes[i];
+        final distances = block.pathDistances[i];
         if (times.length > 0 && times.length == distances.length) {
           for (entry in sources.entries) {
-            var context = entry.wire;
+            final context = entry.wire;
             if (context == null || context.stationary() || entry.opIndex != block.opIndices[i]) continue;
-            var a = timeAt(times, distances, entry.startDistance, plan.durationSeconds);
-            var b = timeAt(times, distances, entry.endDistance, plan.durationSeconds);
+            final a = timeAt(times, distances, entry.startDistance, plan.durationSeconds);
+            final b = timeAt(times, distances, entry.endDistance, plan.durationSeconds);
             if (b <= a) continue;
-            var old = epochs.get(context.heatEpoch), now = elapsed + a;
+            final old = epochs.get(context.heatEpoch);
+            final now = elapsed + a;
             if (old == null || now < old) epochs.set(context.heatEpoch, now);
           }
         }
@@ -76,25 +81,27 @@ class WireCompiledClearance {
     elapsed = 0;
     for (block in compiled.blocks) {
       for (i in 0...block.plans.length) {
-        var plan = block.plans[i], op = block.opIndices[i], times = block.pathTimes[i];
-        var distances = block.pathDistances[i];
-        var segments = plan.segments();
-        var controls = [
+        final plan = block.plans[i];
+        final op = block.opIndices[i];
+        final times = block.pathTimes[i];
+        final distances = block.pathDistances[i];
+        final segments = plan.segments();
+        final controls = [
           for (segment in segments)
             JointPathPolynomial.bernstein(WireTrajectoryChecks.normalizedPower(segment.coefficients,
             Int64.toFloat(segment.durationNs) * 1e-9, solver))
         ];
-        var envelopes = [for (wire in wires) envelope(controls, wire)];
-        var covered:Array<{from:Float, to:Float}> = [];
+        final envelopes = [for (wire in wires) envelope(controls, wire)];
+        final covered:Array<{from:Float, to:Float}> = [];
         for (entry in sources.entries) {
-          var context = entry.wire;
+          final context = entry.wire;
           if (entry.opIndex != op || context == null) continue;
           if (context.stationary()) {
             for (segment in segments) {
               for (row in segment.coefficients) {
                 for (degree in 1...row.length) {
                   if (row[degree] != 0) {
-                    throw new WireProcessError("WIRE_STATIONARY_PHASE", context.source,
+                    throw WireProcessError("WIRE_STATIONARY_PHASE", context.source,
                       "Stationary process metadata covers a moving polynomial");
                   }
                 }
@@ -102,23 +109,23 @@ class WireCompiledClearance {
             }
           }
           if (!context.stationary() && (times.length == 0 || distances.length != times.length))
-            throw new WireProcessError("WIRE_TIME_MAP", context.source, "Compiled wire phase has no path/time map");
-          var from = context.stationary() ? 0.0 : timeAt(times, distances, entry.startDistance, plan.durationSeconds);
-          var to = context.stationary() ? plan.durationSeconds : timeAt(times, distances, entry.endDistance,
+            throw WireProcessError("WIRE_TIME_MAP", context.source, "Compiled wire phase has no path/time map");
+          final from = context.stationary() ? 0.0 : timeAt(times, distances, entry.startDistance, plan.durationSeconds);
+          final to = context.stationary() ? plan.durationSeconds : timeAt(times, distances, entry.endDistance,
             plan.durationSeconds);
           if (to <= from) continue;
           covered.push({from: from, to: to});
           if (!context.stationary() && context.ready && !context.rapid() && context.fixtures.length == 0) continue;
-          var boxes = [for (box in context.fixtures) {box: box, from: from, to: to}];
+          final boxes = [for (box in context.fixtures) {box: box, from: from, to: to}];
           var stockUntil = context.outputOnly && context.watts == 0 ? from : to;
           if (!context.stationary() && !context.rapid() && context.watts > 0) {
             if (context.ready) {
               stockUntil = from;
             }
             else {
-              var epochStart = epochs.get(context.heatEpoch);
+              final epochStart = epochs.get(context.heatEpoch);
               if (epochStart == null)
-                throw new WireProcessError("WIRE_TIME_MAP", context.source, "Wire heat epoch has no compiled time");
+                throw WireProcessError("WIRE_TIME_MAP", context.source, "Wire heat epoch has no compiled time");
               stockUntil = Math.min(to, epochStart + context.settlingRemaining - elapsed);
             }
           }
@@ -126,12 +133,12 @@ class WireCompiledClearance {
           // A whole-plan Bernstein enclosure can reject a distant obstacle
           // once, independent of the number of short timing polynomials. It
           // includes all phases, so restricting it could only tighten the proof.
-          var pending:Array<Array<{box:Fixture, from:Float, to:Float}>> = [];
+          final pending:Array<Array<{box:Fixture, from:Float, to:Float}>> = [];
           for (w in 0...wires.length) {
-            var remaining:Array<{box:Fixture, from:Float, to:Float}> = [];
+            final remaining:Array<{box:Fixture, from:Float, to:Float}> = [];
             for (target in boxes) {
               if (++cells > process.maxCells) {
-                throw new WireProcessError("WIRE_CLEARANCE_BUDGET", context.source,
+                throw WireProcessError("WIRE_CLEARANCE_BUDGET", context.source,
                   "Compiled clearance cell budget exhausted", from);
               }
               if (!envelopeClear(envelopes[w], target.box, process.maxKerf / 2)) remaining.push(target);
@@ -139,39 +146,42 @@ class WireCompiledClearance {
             pending.push(remaining);
           }
           for (s in 0...segments.length) {
-            var segment = segments[s];
-            var start = Int64.toFloat(segment.timeFromStartNs) * 1e-9;
-            var duration = Int64.toFloat(segment.durationNs) * 1e-9;
+            final segment = segments[s];
+            final start = Int64.toFloat(segment.timeFromStartNs) * 1e-9;
+            final duration = Int64.toFloat(segment.durationNs) * 1e-9;
             for (w in 0...wires.length) {
-              var wire = wires[w];
+              final wire = wires[w];
               for (target in pending[w]) {
-                var interval = clipTimes(start, duration, target.from, target.to), box = target.box;
+                final interval = clipTimes(start, duration, target.from, target.to);
+                final box = target.box;
                 if (interval == null) continue;
-                var low = start + interval.from * duration, high = start + interval.to * duration;
-                var control = restrict(controls[s], interval.from, interval.to);
-                var stack = [{control: control, from: low, to: high, depth: 0}];
+                final low = start + interval.from * duration;
+                final high = start + interval.to * duration;
+                final control = restrict(controls[s], interval.from, interval.to);
+                final stack = [{control: control, from: low, to: high, depth: 0}];
                 while (stack.length > 0) {
-                  var cell = stack.pop();
+                  final cell = stack.pop();
                   if (cell == null) break;
                   cells++;
                   if (cells > process.maxCells) {
-                    throw new WireProcessError("WIRE_CLEARANCE_BUDGET", context.source,
+                    throw WireProcessError("WIRE_CLEARANCE_BUDGET", context.source,
                       "Compiled clearance cell budget exhausted", cell.from);
                   }
                   var certified:Bool;
                   try certified = clear(cell.control, wire, box, process.maxKerf / 2)
                   catch (error:Exception)
-                    throw new WireProcessError("WIRE_CLEARANCE_NUMERIC", context.source, '$error', cell.from);
+                    throw WireProcessError("WIRE_CLEARANCE_NUMERIC", context.source, '$error', cell.from);
                   if (certified) continue;
                   if (cell.depth >= process.maxDepth) {
-                    var code = box == context.stock ? (context.dwell ? "WIRE_DWELL_STOCK" : context.outputOnly
+                    final code = box == context.stock ? (context.dwell ? "WIRE_DWELL_STOCK" : context.outputOnly
                       ? "WIRE_STATIONARY_HEAT" : context.rapid() ? "WIRE_RAPID_STOCK" : context.watts > 0
                       ? "WIRE_HEAT_UNSETTLED" : "WIRE_HEAT_OFF") : "WIRE_FIXTURE";
-                    throw new WireProcessError(code, context.source,
+                    throw WireProcessError(code, context.source,
                       'Compiled wire ${wire.springId} cannot be certified clear of "${box.name}"',
                       (cell.from + cell.to) / 2);
                   }
-                  var split = JointPathPolynomial.split(cell.control), middle = (cell.from + cell.to) / 2;
+                  final split = JointPathPolynomial.split(cell.control);
+                  final middle = (cell.from + cell.to) / 2;
                   stack.push({control: split[1], from: middle, to: cell.to, depth: cell.depth + 1});
                   stack.push({control: split[0], from: cell.from, to: middle, depth: cell.depth + 1});
                 }
@@ -180,17 +190,18 @@ class WireCompiledClearance {
           }
         }
         covered.sort((a, b) -> std.Comparison.compare(a.from, b.from));
-        var through = 0.0, source = sources.provenanceAt(op, distances.length == 0 ? 0 : distances[0]);
-        if (source == null) source = new toolpathkit.path.Provenance(0, 0, 0);
+        var through = 0.0;
+        var source = sources.provenanceAt(op, distances.length == 0 ? 0 : distances[0]);
+        if (source == null) source = toolpathkit.path.Provenance(0, 0, 0);
         for (interval in covered) {
           if (interval.from > through + 1e-12) {
-            throw new WireProcessError("WIRE_PROCESS_COVERAGE", source,
+            throw WireProcessError("WIRE_PROCESS_COVERAGE", source,
               "Compiled motion has an uncovered process phase", through);
           }
           through = Math.max(through, interval.to);
         }
         if (through < plan.durationSeconds - 1e-12) {
-          throw new WireProcessError("WIRE_PROCESS_COVERAGE", source,
+          throw WireProcessError("WIRE_PROCESS_COVERAGE", source,
             "Compiled motion has no complete process phase coverage", through);
         }
         if (!isStationary(sources, op)) elapsed += plan.durationSeconds;
@@ -203,11 +214,11 @@ class WireCompiledClearance {
       Certify its exact held pose as well as any output packet before it. */
   public static function validateDwells(compiled:CompiledProgram, solver:WireAxisKinematics, binding:WireBinding,
       sources:ToolpathSourceMap, initialJoints:Null<Array<Float>>):Int {
-    var process = binding.process;
+    final process = binding.process;
     if (process == null) throw "Dwell clearance needs a wire process envelope";
     var cells = 0;
     for (entry in sources.entries) {
-      var context = entry.wire;
+      final context = entry.wire;
       if (context == null || !context.dwell) continue;
       var q = initialJoints;
       for (block in compiled.blocks) {
@@ -217,28 +228,29 @@ class WireCompiledClearance {
         }
       }
       if (q == null) {
-        throw new WireProcessError("WIRE_DWELL_POSE", context.source,
+        throw WireProcessError("WIRE_DWELL_POSE", context.source,
           "Dwell certification needs its initial held joint configuration");
       }
-      var logical = solver.logical(q), power = [for (value in logical) [value]];
-      var mechanical = WireTrajectoryChecks.logicalSegment(power, binding, process.maxDepth, process.maxCells);
+      final logical = solver.logical(q);
+      final power = [for (value in logical) [value]];
+      final mechanical = WireTrajectoryChecks.logicalSegment(power, binding, process.maxDepth, process.maxCells);
       cells += mechanical.cells;
       if (cells > process.maxCells) {
-        throw new WireProcessError("WIRE_CLEARANCE_BUDGET", context.source,
+        throw WireProcessError("WIRE_CLEARANCE_BUDGET", context.source,
           "Dwell certificate cell budget exhausted", 0);
       }
-      var failure = mechanical.failure;
-      if (failure != null) throw new WireProcessError(failure.code, context.source, failure.message, 0);
-      var control = JointPathPolynomial.bernstein([for (value in logical) [value, 0.0, 0.0, 0.0, 0.0, 0.0]]);
+      final failure = mechanical.failure;
+      if (failure != null) throw WireProcessError(failure.code, context.source, failure.message, 0);
+      final control = JointPathPolynomial.bernstein([for (value in logical) [value, 0.0, 0.0, 0.0, 0.0, 0.0]]);
       for (wire in WireTrajectoryChecks.installedWires(binding)) {
         for (fixture in context.fixtures) {
           if (!clear(control, wire, fixture, process.maxKerf / 2)) {
-            throw new WireProcessError("WIRE_FIXTURE", context.source,
+            throw WireProcessError("WIRE_FIXTURE", context.source,
               'Stationary wire ${wire.springId} intersects fixture "${fixture.name}"', 0);
           }
         }
         if (!clear(control, wire, context.stock, process.maxKerf / 2)) {
-          throw new WireProcessError("WIRE_DWELL_STOCK", context.source,
+          throw WireProcessError("WIRE_DWELL_STOCK", context.source,
             "Dwell inside stock needs a qualified transient melt-back model", 0);
         }
       }
@@ -248,7 +260,7 @@ class WireCompiledClearance {
 
   public static function isStationary(sources:ToolpathSourceMap, op:Int):Bool {
     for (entry in sources.entries) {
-      var wire = entry.wire;
+      final wire = entry.wire;
       if (entry.opIndex == op && wire != null && wire.stationary()) return true;
     }
     return false;
@@ -258,7 +270,7 @@ class WireCompiledClearance {
       interpolation of its two guides. The union's AABB encloses the complete
       physical wire for every polynomial, including extrema between samples. */
   static function envelope(controls:Array<Array<Array<Float>>>, wire:WireKinematics):Array<Float> {
-    var bounds = [
+    final bounds = [
       Math.POSITIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.POSITIVE_INFINITY, Math.NEGATIVE_INFINITY,
       Math.min(wire.left.plane, wire.right.plane), Math.max(wire.left.plane, wire.right.plane), 1.0
     ];
@@ -283,14 +295,15 @@ class WireCompiledClearance {
   }
 
   static function envelopeClear(bounds:Array<Float>, box:Fixture, radius:Float):Bool {
-    var coordinates = [box.minX, box.maxX, box.minZ, box.maxZ, box.minY, box.maxY], scale = 1.0;
+    final coordinates = [box.minX, box.maxX, box.minZ, box.maxZ, box.minY, box.maxY];
+    var scale = 1.0;
     for (value in bounds.concat(coordinates)) {
       if (!Math.isFinite(value)) return false;
       scale = Math.max(scale, Math.abs(value));
     }
     // Inflate for arithmetic uncertainty; this only makes the broad-phase
     // refusal more conservative and never expands cutting permission.
-    var margin = radius + 64 * 2.220446049250313e-16 * scale;
+    final margin = radius + 64 * 2.220446049250313e-16 * scale;
     for (axis in 0...3) {
       if (bounds[2 * axis + 1] + margin < coordinates[2 * axis]
         || bounds[2 * axis] - margin > coordinates[2 * axis + 1]) {
@@ -301,23 +314,28 @@ class WireCompiledClearance {
   }
 
   static function clear(control:Array<Array<Float>>, wire:WireKinematics, box:Fixture, radius:Float):Bool {
-    var dy = wire.right.plane - wire.left.plane, curves:Array<Array<Vec3>> = [];
-    var low = Math.max(box.minY - radius, Math.min(wire.left.plane, wire.right.plane));
-    var high = Math.min(box.maxY + radius, Math.max(wire.left.plane, wire.right.plane));
+    final dy = wire.right.plane - wire.left.plane;
+    final curves:Array<Array<Vec3>> = [];
+    final low = Math.max(box.minY - radius, Math.min(wire.left.plane, wire.right.plane));
+    final high = Math.min(box.maxY + radius, Math.max(wire.left.plane, wire.right.plane));
     if (low > high) return true;
     for (y in [low, high]) {
-      var t = (y - wire.left.plane) / dy;
+      final t = (y - wire.left.plane) / dy;
       curves.push([
         for (i in 0...6)
-          new Vec3((1 - t) * (wire.left.x0 + control[0][i]) + t * (wire.right.x0 + control[2][i]), y,
+          Vec3((1 - t) * (wire.left.x0 + control[0][i]) + t * (wire.right.x0 + control[2][i]), y,
           (1 - t) * (wire.left.z0 + control[1][i]) + t * (wire.right.z0 + control[3][i]))
       ]);
     }
     var deviation = 0.0;
     for (curve in curves) {
-      var a = curve[0], b = curve[5], dx = b.x - a.x, dz = b.z - a.z, squared = dx * dx + dz * dz;
+      final a = curve[0];
+      final b = curve[5];
+      final dx = b.x - a.x;
+      final dz = b.z - a.z;
+      final squared = dx * dx + dz * dz;
       for (point in curve) {
-        var t = squared > 0 ? Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.z - a.z) * dz) / squared)) : 0;
+        final t = squared > 0 ? Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.z - a.z) * dz) / squared)) : 0;
         deviation = Math.max(deviation,
           Math.sqrt(Math.pow(point.x - a.x - t * dx, 2) + Math.pow(point.z - a.z - t * dz, 2)));
       }
@@ -327,9 +345,12 @@ class WireCompiledClearance {
   }
 
   static function splitAt(control:Array<Array<Float>>, fraction:Float):Array<Array<Array<Float>>> {
-    var left:Array<Array<Float>> = [], right:Array<Array<Float>> = [];
+    final left:Array<Array<Float>> = [];
+    final right:Array<Array<Float>> = [];
     for (row in control) {
-      var level = row.copy(), a = [level[0]], b = [level[5]];
+      var level = row.copy();
+      final a = [level[0]];
+      final b = [level[5]];
       for (_ in 1...6) {
         level = [for (i in 0...level.length - 1)(1 - fraction) * level[i] + fraction * level[i + 1]];
         a.push(level[0]);
@@ -350,15 +371,16 @@ class WireCompiledClearance {
       || !Math.isFinite(to) || to < from) {
       throw "Compiled wire time interval is invalid";
     }
-    var low = Math.max(0, (from - start) / duration), high = Math.min(1, (to - start) / duration);
+    final low = Math.max(0, (from - start) / duration), high = Math.min(1, (to - start) / duration);
     return high <= low ? null : {from: low, to: high};
   }
 
   public static function restrict(control:Array<Array<Float>>, from:Float, to:Float):Array<Array<Float>> {
     if (!Math.isFinite(from) || !Math.isFinite(to) || from < -1e-12 || to > 1 + 1e-12 || to < from - 1e-12)
       throw "Compiled wire polynomial interval is invalid";
-    var a = Math.max(0, Math.min(1, from)), b = Math.max(a, Math.min(1, to));
-    var left = b < 1 ? splitAt(control, b)[0] : control;
+    final a = Math.max(0, Math.min(1, from));
+    final b = Math.max(a, Math.min(1, to));
+    final left = b < 1 ? splitAt(control, b)[0] : control;
     return a > 0 && b > 0 ? splitAt(left, a / b)[1] : left;
   }
 
@@ -367,7 +389,8 @@ class WireCompiledClearance {
     if (distance >= distances[distances.length - 1]) return duration;
     for (i in 1...distances.length) {
       if (distance <= distances[i]) {
-        var length = distances[i] - distances[i - 1], f = length > 0 ? (distance - distances[i - 1]) / length : 0;
+        final length = distances[i] - distances[i - 1];
+        final f = length > 0 ? (distance - distances[i - 1]) / length : 0;
         return times[i - 1] + f * (times[i] - times[i - 1]);
       }
     }

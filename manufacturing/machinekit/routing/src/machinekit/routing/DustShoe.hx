@@ -17,7 +17,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Assumed catalogue-class lifting dust shoe. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class DustShoe extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("diameter", 180),
     P.length("spindleClearance", 130),
@@ -60,7 +60,7 @@ class DustShoe extends AssumedCatalogComponent {
     addPort({name: "lift_air", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.routing.dust-shoe", inputs(), v -> new DustShoe(v))
+    return recipe.get(() -> ComponentType("machinekit.routing.dust-shoe", inputs(), v -> DustShoe(v))
       .numbered(_ -> "ROUTER-DUST-SHOE").procured(_ -> Buy(null, null, null)).requiringInputs([
         "spindleClearance",
         "hoseDiameter"
@@ -73,9 +73,11 @@ class DustShoe extends AssumedCatalogComponent {
    */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     if (detail == Envelope) return envelope(b);
-    var outer = n("diameter") / 2, inner = n("spindleClearance") / 2, skirt = Math.min(6.0, 0.5 * (outer - inner));
-    var bottom = -n("brushLength") - 0.1;
-    var gap = new Outline(inner - 0.1, bottom).line(outer - skirt, bottom).line(outer - skirt, 0).line(inner - 0.1, 0)
+    final outer = n("diameter") / 2;
+    final inner = n("spindleClearance") / 2;
+    final skirt = Math.min(6.0, 0.5 * (outer - inner));
+    final bottom = -n("brushLength") - 0.1;
+    final gap = Outline(inner - 0.1, bottom).line(outer - skirt, bottom).line(outer - skirt, 0).line(inner - 0.1, 0)
       .close().turned(b);
     return b.label(b.cutAll(envelope(b), [gap], ["Brush gap"]), "Shoe and brush");
   }
@@ -83,20 +85,20 @@ class DustShoe extends AssumedCatalogComponent {
   override public function massGeometry():Null<Part> return PartRecordings.evaluate(envelope);
 
   function envelope(b:DocumentBuilder):Feature {
-    var low = -n("brushLength"),
-      high = n("height"),
-      hose = n("hoseDiameter") / 2,
-      hoseLow = high / 2,
-      hoseHigh = high + n("hoseRise"),
-      hoseX = n("hoseOffset") * Math.cos(n("hoseAngle")),
-      hoseY = n("hoseOffset") * Math.sin(n("hoseAngle"));
-    var ring = b.cutAll(b.label(b.cylinderZ(n("diameter") / 2, low, high), "Shoe brush envelope"),
+    final low = -n("brushLength");
+    final high = n("height");
+    final hose = n("hoseDiameter") / 2;
+    final hoseLow = high / 2;
+    final hoseHigh = high + n("hoseRise");
+    final hoseX = n("hoseOffset") * Math.cos(n("hoseAngle"));
+    final hoseY = n("hoseOffset") * Math.sin(n("hoseAngle"));
+    final ring = b.cutAll(b.label(b.cylinderZ(n("diameter") / 2, low, high), "Shoe brush envelope"),
       [b.cylinderZ(n("spindleClearance") / 2, low - 1, high + 1)], ["Spindle clearance"]);
-    var neck = b.cutAll(b.label(b.cylinderZ(hose, hoseLow, hoseHigh, hoseX, hoseY), "Hose neck"),
+    final neck = b.cutAll(b.label(b.cylinderZ(hose, hoseLow, hoseHigh, hoseX, hoseY), "Hose neck"),
       [b.cylinderZ(hose - 3, hoseLow - 1, hoseHigh + 1, hoseX, hoseY)], ["Hose bore"]);
     return b.label(b.unionAll([b.label(ring, "Shoe ring"), b.label(neck, "Hose tube")]), "Shoe");
   }
-  public function liftCylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic.PneumaticCylinder("ISO6432",
+  public function liftCylinder():machinekit.pneumatic.PneumaticCylinder return machinekit.pneumatic.PneumaticCylinder("ISO6432",
     n("liftBore"),
     n("liftStroke"),
     200);

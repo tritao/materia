@@ -23,7 +23,6 @@ import std.collections.ReadonlyArray;
  * trip would put floating-point error into geometry that must match its source exactly.
  */
 class PlaceFeature extends Feature {
-  public final source:Feature;
   public var x:Parameter {
     get return parameter("place.x");
   }
@@ -37,24 +36,23 @@ class PlaceFeature extends Feature {
   public final normal:Vector;
   public final datum:Null<ElementReference>;
 
-  public function new(source:Feature, frame:Plane, ?datum:ElementReference) {
+  public function new(public final source:Feature, frame:Plane, ?datum:ElementReference) {
     super();
-    this.source = source;
     // Plane has normalised the axes and checked they are perpendicular.
     xDirection = frame.xDirection;
     normal = frame.normal;
     this.datum = datum;
-    new Parameter(this, "place.x", frame.origin.x, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    Parameter(this, "place.x", frame.origin.x, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    new Parameter(this, "place.y", frame.origin.y, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    Parameter(this, "place.y", frame.origin.y, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    new Parameter(this, "place.z", frame.origin.z, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    Parameter(this, "place.z", frame.origin.z, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
   }
 
   /** `source` moved by (`x`, `y`, `z`) without turning. */
   public static function offset(source:Feature, x:Float, y:Float, z:Float):PlaceFeature
-    return new PlaceFeature(source, new Plane(new Vector(x, y, z), Vector.X(), Vector.Z()));
+    return PlaceFeature(source, Plane(Vector(x, y, z), Vector.X(), Vector.Z()));
 
   override public function serializationType():String return "place";
 
@@ -67,18 +65,18 @@ class PlaceFeature extends Feature {
   override public function elementReferences():Array<ElementReference> return datum == null ? [] : [datum];
 
   /** The frame relative to the datum (or the document when there is none). */
-  public function frame():Plane return new Plane(new Vector(x.value, y.value, z.value), xDirection, normal);
+  public function frame():Plane return Plane(Vector(x.value, y.value, z.value), xDirection, normal);
 
   /** The frame in document coordinates. */
   public function worldFrame(context:EvaluationContext):Plane {
-    var local = new Location(frame());
+    final local = Location(frame());
     if (datum == null) return local.plane;
-    var element = context.owner().resolveElement(datum, "reference-plane");
-    var reference = element as? ReferencePlaneElement;
-    if (reference == null) throw new ParametricError("place datum must be a reference plane");
-    return new Location(reference.plane).compose(local).plane;
+    final element = context.owner().resolveElement(datum, "reference-plane");
+    final reference = element as? ReferencePlaneElement;
+    if (reference == null) throw ParametricError("place datum must be a reference plane");
+    return Location(reference.plane).compose(local).plane;
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult
-    return EvaluationResult.fromOperation(new Location(worldFrame(context)).applyOperation(context.shape(source)));
+    return EvaluationResult.fromOperation(Location(worldFrame(context)).applyOperation(context.shape(source)));
 }

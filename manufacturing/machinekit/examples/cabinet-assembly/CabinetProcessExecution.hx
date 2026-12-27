@@ -10,13 +10,9 @@ typedef CabinetProcessReceipt = {
  * planning clock. Live geometry/ownership corroborates external process inputs.
  */
 class CabinetProcessExecution {
-  public final program:CabinetProcessProgram;
-  final assembly:CabinetBackplateAssembly;
   final receipts:Array<CabinetProcessReceipt> = [];
-  public function new(assembly:CabinetBackplateAssembly, program:CabinetProcessProgram) {
+  public function new(final assembly:CabinetBackplateAssembly, public final program:CabinetProcessProgram) {
     if (assembly == null || program == null) throw "Process execution needs its live assembly and program";
-    this.assembly = assembly;
-    this.program = program;
   }
   /** Detached process results, including measured failures. They describe this
    * planning run and cannot qualify electrical behavior on hardware.
@@ -33,20 +29,21 @@ class CabinetProcessExecution {
       failed: r.failed.copy()
     }];
   function retained(module:String):Void {
-    var owner = assembly.owner;
+    final owner = assembly.owner;
     owner.requireSeatedModule("work/" + module);
-    var missions = owner.assets.scene.missions;
+    final missions = owner.assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Inspection needs its authored fastening mission";
     for (step in missions[0].steps) {
-      var job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
       if (job != null && job.clamped == "work/" + module && owner.cell.parent(job.screw) != job.frame)
         throw "Inspection needs every actual named screw attachment";
     }
   }
   public function execute(operation:String, sample:CabinetProcessSample):Void {
-    var owner = assembly.owner, recipe = assembly.recipe;
+    final owner = assembly.owner;
+    final recipe = assembly.recipe;
     recipe.requireReady(operation);
-    var result = program.evaluate(operation, sample, owner.cell.timeSeconds, recipe.run.generation);
+    final result = program.evaluate(operation, sample, owner.cell.timeSeconds, recipe.run.generation);
     for (id in assembly.layout.product.modules) retained(id);
     // Plug access is a pre-closure operation. A closed cover intentionally
     // prevents access; final acceptance checks retained endpoints instead.
@@ -54,10 +51,10 @@ class CabinetProcessExecution {
     else for (c in assembly.layout.product.connections) {
       if (owner.cell.parent("work/" + c.harness) != "work/backplate") throw "Final test needs every retained harness";
       for (end in ["from", "to"]) {
-        var named = end == "from" ? c.from : c.to;
-        var actual = owner.worldPose("work/" + c.harness).compose(CabinetToolExchange.metric(assembly.layout.product
+        final named = end == "from" ? c.from : c.to;
+        final actual = owner.worldPose("work/" + c.harness).compose(CabinetToolExchange.metric(assembly.layout.product
           .member(c.harness).component.connector(end).frame));
-        var expected = owner.worldPose("work/" + named.part).compose(owner.metricConnector("work/" + named.part,
+        final expected = owner.worldPose("work/" + named.part).compose(owner.metricConnector("work/" + named.part,
           named.connector));
         if (actual.translation().sub(expected.translation()).norm() > 0.0005
           || actual.rotation().angularDistance(expected.rotation()) > 0.02) {

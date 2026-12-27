@@ -8,26 +8,18 @@ package stockkit;
   gouged sideways shows on them.
  **/
 class StockComparison {
-  public final grid:StockGrid;
   /** Per ray, i fastest. */
   public final leftover:Array<Float>;
-  public final gouge:Array<Float>;
-  public final largestLeftover:Array<Float>;
-  public final largestGouge:Array<Float>;
   /** Source (history index) of the move that cut the largest gouge on each ray, or -1. */
   public final gougeSource:Array<Int>;
 
-  public function new(grid:StockGrid,
+  public function new(public final grid:StockGrid,
       leftover:Array<Float>,
-      gouge:Array<Float>,
-      largestLeftover:Array<Float>,
-      largestGouge:Array<Float>,
+      public final gouge:Array<Float>,
+      public final largestLeftover:Array<Float>,
+      public final largestGouge:Array<Float>,
       gougeSource:Array<Int>) {
-    this.grid = grid;
     this.leftover = leftover;
-    this.gouge = gouge;
-    this.largestLeftover = largestLeftover;
-    this.largestGouge = largestGouge;
     this.gougeSource = gougeSource;
   }
 
@@ -51,7 +43,7 @@ class StockComparison {
 
   /** Sources of moves whose gouges exceed `tolerance` somewhere, each once, in increasing order. */
   public function gougingMoves(tolerance:Float):Array<Int> {
-    var sources:Array<Int> = [];
+    final sources:Array<Int> = [];
     for (index in 0...gougeSource.length) {
       if (largestGouge[index] > tolerance
         && gougeSource[index] >= 0 && !sources.contains(gougeSource[index])) {

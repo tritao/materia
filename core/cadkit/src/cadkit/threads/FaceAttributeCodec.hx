@@ -16,12 +16,12 @@ class FaceAttributeCodec {
   static final version = 1;
 
   public static function encode(attributes:ReadonlyArray<ThreadedFace>):Bytes {
-    var out = new BytesBuffer();
+    final out = BytesBuffer();
     out.addInt32(version);
     out.addInt32(attributes.length);
     for (attribute in attributes) {
       text(out, attribute.faceName);
-      var spec = attribute.spec;
+      final spec = attribute.spec;
       text(out, spec.designation);
       out.addDouble(spec.majorDiameter);
       out.addDouble(spec.pitch);
@@ -46,10 +46,10 @@ class FaceAttributeCodec {
       });
       out.addDouble(attribute.start);
       out.addInt32(attribute.direction);
-      var length = attribute.length;
+      final length = attribute.length;
       out.addByte(length == null ? 0 : 1);
       if (length != null) out.addDouble(length);
-      var detail = attribute.detail;
+      final detail = attribute.detail;
       if (detail == null) out.addByte(0) else switch detail {
         case Knurl(teeth, depth):
           out.addByte(1);
@@ -84,31 +84,31 @@ class FaceAttributeCodec {
   public static function decode(bytes:Bytes):Array<ThreadedFace> {
     return switch tryDecode(bytes) {
       case Ok(attributes): attributes;
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
     };
   }
 
   /** Non-throwing decode for cache/persistence boundaries. */
   public static function tryDecode(bytes:Bytes):Result<Array<ThreadedFace>, String> {
-    var input = new ByteCursor(bytes);
-    var header = input.tryReadInt32();
+    final input = ByteCursor(bytes);
+    final header = input.tryReadInt32();
     if (header == null) return Err("Damaged face attribute bytes");
     if (header != version) return Err("Unsupported face attribute bytes");
-    var count = input.tryReadInt32();
+    final count = input.tryReadInt32();
     if (count == null || count < 0 || count > bytes.length) return Err("Damaged face attribute bytes");
-    var result:Array<ThreadedFace> = [];
+    final result:Array<ThreadedFace> = [];
     for (_ in 0...count) {
-      var faceName = tryReadText(input, bytes);
-      var designation = tryReadText(input, bytes);
-      var majorDiameter = input.tryReadDouble();
-      var pitch = input.tryReadDouble();
-      var starts = input.tryReadInt32();
-      var handTag = input.tryReadByte();
+      final faceName = tryReadText(input, bytes);
+      final designation = tryReadText(input, bytes);
+      final majorDiameter = input.tryReadDouble();
+      final pitch = input.tryReadDouble();
+      final starts = input.tryReadInt32();
+      final handTag = input.tryReadByte();
       if (faceName == null || designation == null || majorDiameter == null || pitch == null || starts == null
         || handTag == null) {
         return Err("Damaged face attribute bytes");
       }
-      var hand = switch handTag {
+      final hand = switch handTag {
         case 1:
           ThreadHand.RightHand;
         case 2:
@@ -116,11 +116,11 @@ class FaceAttributeCodec {
         default:
           return Err("Damaged face attribute bytes");
       };
-      var internal = tryFlag(input);
-      var toleranceClass = tryReadText(input, bytes);
-      var profileTag = input.tryReadByte();
+      final internal = tryFlag(input);
+      final toleranceClass = tryReadText(input, bytes);
+      final profileTag = input.tryReadByte();
       if (internal == null || toleranceClass == null || profileTag == null) return Err("Damaged face attribute bytes");
-      var profile = switch profileTag {
+      final profile = switch profileTag {
         case 1:
           ThreadProfile.Metric;
         case 2:
@@ -132,58 +132,64 @@ class FaceAttributeCodec {
         default:
           return Err("Damaged face attribute bytes");
       };
-      var spec = new ThreadSpec(designation, majorDiameter, pitch, starts, hand, internal, toleranceClass, profile);
-      var start = input.tryReadDouble();
-      var direction = input.tryReadInt32();
-      var hasLength = tryFlag(input);
+      final spec = ThreadSpec(designation, majorDiameter, pitch, starts, hand, internal, toleranceClass, profile);
+      final start = input.tryReadDouble();
+      final direction = input.tryReadInt32();
+      final hasLength = tryFlag(input);
       if (start == null || direction == null || hasLength == null) return Err("Damaged face attribute bytes");
       var length:Null<Float> = null;
       if (hasLength) {
         length = input.tryReadDouble();
         if (length == null) return Err("Damaged face attribute bytes");
       }
-      var detailTag = input.tryReadByte();
+      final detailTag = input.tryReadByte();
       if (detailTag == null) return Err("Damaged face attribute bytes");
-      var detail:Null<SurfaceDetail> = switch detailTag {
+      final detail:Null<SurfaceDetail> = switch detailTag {
         case 0:
           null;
         case 1:
-          var teeth = input.tryReadInt32(), depth = input.tryReadDouble();
+          final teeth = input.tryReadInt32();
+          final depth = input.tryReadDouble();
           if (teeth == null || depth == null) return Err("Damaged face attribute bytes");
           Knurl(teeth, depth);
         case 2:
-          var divisions = input.tryReadInt32(), numberedEvery = input.tryReadInt32();
-          var slant = input.tryReadDouble(), endRadius = input.tryReadDouble();
+          final divisions = input.tryReadInt32();
+          final numberedEvery = input.tryReadInt32();
+          final slant = input.tryReadDouble();
+          final endRadius = input.tryReadDouble();
           if (divisions == null || numberedEvery == null || slant == null
             || endRadius == null) {
             return Err("Damaged face attribute bytes");
           }
           Graduation(divisions, numberedEvery, slant, endRadius);
         case 3:
-          var width = input.tryReadDouble(), height = input.tryReadDouble();
-          var offsetX = input.tryReadDouble(), offsetY = input.tryReadDouble();
-          var source = tryReadText(input, bytes), profileName = tryReadText(input, bytes);
-          var bindingCount = input.tryReadInt32();
+          final width = input.tryReadDouble();
+          final height = input.tryReadDouble();
+          final offsetX = input.tryReadDouble();
+          final offsetY = input.tryReadDouble();
+          final source = tryReadText(input, bytes);
+          final profileName = tryReadText(input, bytes);
+          final bindingCount = input.tryReadInt32();
           if (width == null || height == null || offsetX == null || offsetY == null || source == null
             || profileName == null || bindingCount == null || bindingCount < 0
             || bindingCount > bytes.length) {
             return Err("Damaged face attribute bytes");
           }
-          var bindings:Array<DisplayBinding> = [];
+          final bindings:Array<DisplayBinding> = [];
           for (_ in 0...bindingCount) {
-            var signal = tryReadText(input, bytes);
-            var joint = tryReadText(input, bytes);
+            final signal = tryReadText(input, bytes);
+            final joint = tryReadText(input, bytes);
             if (signal == null || joint == null) return Err("Damaged face attribute bytes");
-            bindings.push(new DisplayBinding(signal, joint));
+            bindings.push(DisplayBinding(signal, joint));
           }
-          var channel = tryReadText(input, bytes);
-          var round = tryFlag(input);
+          final channel = tryReadText(input, bytes);
+          final round = tryFlag(input);
           if (channel == null || round == null) return Err("Damaged face attribute bytes");
-          Display(new DisplaySpec(width, height, offsetX, offsetY, source, profileName, bindings, channel, round));
+          Display(DisplaySpec(width, height, offsetX, offsetY, source, profileName, bindings, channel, round));
         default:
           return Err("Damaged face attribute bytes");
       };
-      result.push(new ThreadedFace(faceName, spec, start, direction, length, detail));
+      result.push(ThreadedFace(faceName, spec, start, direction, length, detail));
     }
     if (!input.atEnd()) return Err("Trailing face attribute bytes");
     return Ok(result);
@@ -195,13 +201,13 @@ class FaceAttributeCodec {
   }
 
   static function tryReadText(input:ByteCursor, bytes:Bytes):Null<String> {
-    var length = input.tryReadInt32();
+    final length = input.tryReadInt32();
     if (length == null || length < 0 || length > bytes.length) return null;
     return input.tryReadString(length);
   }
 
   static function tryFlag(input:ByteCursor):Null<Bool> {
-    var value = input.tryReadByte();
+    final value = input.tryReadByte();
     if (value == null) return null;
     return switch value {
       case 0:
@@ -229,21 +235,21 @@ private class ByteCursor {
 
   public function tryReadInt32():Null<Int> {
     if (pos + 4 > bytes.length) return null;
-    var value = bytes.getInt32(pos);
+    final value = bytes.getInt32(pos);
     pos += 4;
     return value;
   }
 
   public function tryReadDouble():Null<Float> {
     if (pos + 8 > bytes.length) return null;
-    var value = bytes.getDouble(pos);
+    final value = bytes.getDouble(pos);
     pos += 8;
     return value;
   }
 
   public function tryReadString(length:Int):Null<String> {
     if (length < 0 || pos + length > bytes.length) return null;
-    var value = bytes.getString(pos, length);
+    final value = bytes.getString(pos, length);
     pos += length;
     return value;
   }

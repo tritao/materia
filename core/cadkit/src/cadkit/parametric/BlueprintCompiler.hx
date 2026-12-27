@@ -36,26 +36,14 @@ struct ResolvedPort {
 
 /** Materialized CadKit solid and resolved 3D port frames for a compiled `Blueprint`. */
 class CompiledBlueprint implements std.Disposable {
-  public final componentId:String;
-  public final version:String;
-  public final blueprintHash:String;
-  public final part:Part;
-  public final document:Null<Document>;
-  public final ports:Map<String, ResolvedPort>;
-  public final facets:ReadonlyArray<BlueprintFacet>;
   public final children:Map<String, CompiledBlueprint>;
 
-  public function new(componentId:String, version:String, blueprintHash:String, part:Part,
-      document:Null<Document>, ports:Map<String, ResolvedPort>, facets:ReadonlyArray<BlueprintFacet>,
+  public function new(public final componentId:String, public final version:String, public final blueprintHash:String,
+      public final part:Part,
+      public final document:Null<Document>, public final ports:Map<String, ResolvedPort>,
+      public final facets:ReadonlyArray<BlueprintFacet>,
       ?children:Map<String, CompiledBlueprint>) {
-    this.componentId = componentId;
-    this.version = version;
-    this.blueprintHash = blueprintHash;
-    this.part = part;
-    this.document = document;
-    this.ports = ports;
-    this.facets = facets;
-    this.children = children ?? new Map();
+    this.children = children ?? Map();
   }
 
   public function port(name:String):Null<ResolvedPort> return ports.get(name);
@@ -104,7 +92,7 @@ class BlueprintCompiler {
   /** Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames. */
   public static function compile(blueprint:Blueprint,
       ?assetResolver:(String) -> Result<String, String>):Result<CompiledBlueprint, String> {
-    return compileInternal(blueprint, null, assetResolver, 16, [], new Map(), null);
+    return compileInternal(blueprint, null, assetResolver, 16, [], Map(), null);
   }
 
   /**
@@ -118,7 +106,7 @@ class BlueprintCompiler {
    */
   public static function compileFastPreviewMesh(blueprint:Blueprint, circularSegments:Int = 0,
       strictBrepOps:Bool = false):Result<FastPreviewMesh, String> {
-    return compileFastPreviewInternal(blueprint, null, circularSegments, strictBrepOps, 16, [], new Map());
+    return compileFastPreviewInternal(blueprint, null, circularSegments, strictBrepOps, 16, [], Map());
   }
 
   /**
@@ -129,7 +117,7 @@ class BlueprintCompiler {
    */
   public static function compileFastPreviewMeshWithRegistry(blueprint:Blueprint, registry:ComponentRegistry,
       circularSegments:Int = 0, strictBrepOps:Bool = false, maxDepth:Int = 16):Result<FastPreviewMesh, String> {
-    return compileFastPreviewInternal(blueprint, registry, circularSegments, strictBrepOps, maxDepth, [], new Map());
+    return compileFastPreviewInternal(blueprint, registry, circularSegments, strictBrepOps, maxDepth, [], Map());
   }
 
   static function compileFastPreviewInternal(blueprint:Blueprint, registry:Null<ComponentRegistry>,
@@ -183,7 +171,7 @@ class BlueprintCompiler {
           return Err('SubAssembly blueprint "${blueprint.componentId}" has no children');
         }
         final nextStack = activeStack.concat([componentKey]);
-        final seenChildIds = new Map<String, Bool>();
+        final seenChildIds = Map<String, Bool>();
         final items:Array<{
           mesh:Mesh,
           ox:Float,
@@ -248,7 +236,7 @@ class BlueprintCompiler {
         }
 
         final merged = Mesh.mergeTransformed(items);
-        final combined = new FastPreviewMesh(blueprint.componentId, blueprint.version, hash, merged.mesh,
+        final combined = FastPreviewMesh(blueprint.componentId, blueprint.version, hash, merged.mesh,
           merged.bounds, totalVolume, totalTriangles, totalSkipped, allWatertight);
         inPassCache.set(hash, combined);
         return Ok(combined);
@@ -279,7 +267,7 @@ class BlueprintCompiler {
     final built = try buildFeatureGraphOps(componentId, lowered.features, lowered.tagPrefix, lowered.outputFeatureId,
       circularSegments);
     final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
-    return Ok(new PreparedManifoldGraph(componentId, "preview", componentId, built.ops, built.idToOpIndex,
+    return Ok(PreparedManifoldGraph(componentId, "preview", componentId, built.ops, built.idToOpIndex,
       built.profileXy, built.profileLoops, built.pathXyz, [], [], built.outputOpIndex, flags));
   }
 
@@ -296,7 +284,7 @@ class BlueprintCompiler {
         defer out.out_mesh.close();
         final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
         final summary = out.out_summary;
-        return Ok(new FastPreviewMesh(componentId, version, hash, mesh, summary.get_bounds(),
+        return Ok(FastPreviewMesh(componentId, version, hash, mesh, summary.get_bounds(),
           summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
           summary.get_watertight() != 0));
       }
@@ -305,7 +293,7 @@ class BlueprintCompiler {
       defer out.out_mesh.close();
       final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
       final summary = out.out_summary;
-      return Ok(new FastPreviewMesh(componentId, version, hash, mesh, summary.get_bounds(),
+      return Ok(FastPreviewMesh(componentId, version, hash, mesh, summary.get_bounds(),
         summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
         summary.get_watertight() != 0));
     } catch (error:Exception) {
@@ -320,7 +308,7 @@ class BlueprintCompiler {
   public static function compileWithRegistry(blueprint:Blueprint, registry:ComponentRegistry,
       ?assetResolver:(String) -> Result<String, String>, maxDepth:Int = 16,
       ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String> {
-    return compileInternal(blueprint, registry, assetResolver, maxDepth, [], new Map(), cache);
+    return compileInternal(blueprint, registry, assetResolver, maxDepth, [], Map(), cache);
   }
 
   static function compileInternal(blueprint:Blueprint, registry:Null<ComponentRegistry>,
@@ -343,13 +331,13 @@ class BlueprintCompiler {
     var compiledPart:Null<Part> = null;
     var compiledDoc:Null<Document> = null;
     var mmPerUnit = 1.0;
-    final featuresById = new Map<String, Feature>();
-    final exportedFeatureShapes = new Map<String, Shape>();
-    final finalFeatureIds = new Map<String, Bool>();
-    final compiledChildren = new Map<String, CompiledBlueprint>();
-    final resolvedPorts = new Map<String, ResolvedPort>();
+    final featuresById = Map<String, Feature>();
+    final exportedFeatureShapes = Map<String, Shape>();
+    final finalFeatureIds = Map<String, Bool>();
+    final compiledChildren = Map<String, CompiledBlueprint>();
+    final resolvedPorts = Map<String, ResolvedPort>();
     final transformedShapes:Array<Shape> = [];
-    final transformedByChild = new Map<String, Shape>();
+    final transformedByChild = Map<String, Shape>();
 
     function closeOwned():Void {
       final p = compiledPart;
@@ -392,7 +380,7 @@ class BlueprintCompiler {
               final feat = docHxon.featureByBlockId(step.id);
               if (feat != null) featuresById.set(step.id, feat);
             }
-            compiledPart = new Part(docHxon.result().cloneShape());
+            compiledPart = Part(docHxon.result().cloneShape());
           }
 
         case FeatureGraph(features):
@@ -482,11 +470,11 @@ class BlueprintCompiler {
               final worldPose = frameToPose(worldFrame);
               final qualifiedName = child.id + "." + portName;
               resolvedPorts.set(qualifiedName,
-                new ResolvedPort(qualifiedName, childPort.kind, worldPose, worldFrame, childPort.metadata));
+                ResolvedPort(qualifiedName, childPort.kind, worldPose, worldFrame, childPort.metadata));
             }
           }
 
-          compiledPart = new Part(Shape.compound(transformedShapes));
+          compiledPart = Part(Shape.compound(transformedShapes));
       }
 
       final part = compiledPart;
@@ -506,7 +494,7 @@ class BlueprintCompiler {
         resolvedPorts.set(bpPort.name, resolved);
       }
 
-      return Ok(new CompiledBlueprint(blueprint.componentId, blueprint.version, hash, part, compiledDoc,
+      return Ok(CompiledBlueprint(blueprint.componentId, blueprint.version, hash, part, compiledDoc,
         resolvedPorts, blueprint.facets, compiledChildren));
     } catch (error:Exception) {
       closeOwned();
@@ -516,7 +504,7 @@ class BlueprintCompiler {
 
   /** Convert a kernel-free `BlueprintPose` into a CadKit/ProjectKit `AssemblyFrame`. */
   public static function poseToFrame(pose:BlueprintPose):AssemblyFrame {
-    if (!pose.isValid()) throw new ParametricError("Invalid BlueprintPose");
+    if (!pose.isValid()) throw ParametricError("Invalid BlueprintPose");
     return AssemblyFrames.fromRotationMatrix(pose.ox, pose.oy, pose.oz,
       [pose.xx, pose.yx, pose.zx, pose.xy, pose.yy, pose.zy, pose.xz, pose.yz, pose.zz]);
   }
@@ -524,7 +512,7 @@ class BlueprintCompiler {
   /** Convert an `AssemblyFrame` into a `BlueprintPose`. */
   public static function frameToPose(frame:AssemblyFrame):BlueprintPose {
     final m = AssemblyFrames.toRotationMatrix(frame);
-    return new BlueprintPose(frame.x, frame.y, frame.z, m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
+    return BlueprintPose(frame.x, frame.y, frame.z, m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
   }
 
   static function compilePinnedAsset(assetPath:String, sha256:String, format:String,
@@ -566,7 +554,7 @@ class BlueprintCompiler {
       shape.close();
       return Err('Pinned asset "$assetPath" ($expectedSha) contains no valid solid');
     }
-    return Ok(new Part(shape));
+    return Ok(Part(shape));
   }
 
   static function marshalFeatureGraphOps(program:FeatureGraphProgramData):{
@@ -582,7 +570,7 @@ class BlueprintCompiler {
     final ops:Array<CadKit.FeatureOp> = [];
     final tags:Array<String> = [];
     for (opData in program.ops) {
-      final op = new CadKit.FeatureOp();
+      final op = CadKit.FeatureOp();
       op.set_opcode(opData.opcode);
       op.set_flags(opData.flags);
       op.set_target(opData.target);
@@ -602,7 +590,7 @@ class BlueprintCompiler {
     final profileXy = [for (v in program.profileXy) v];
     final profileLoops:Array<CadKit.FeatureProfileLoop> = [];
     for (k in 0...program.profileLoopCounts.length) {
-      final loop = new CadKit.FeatureProfileLoop();
+      final loop = CadKit.FeatureProfileLoop();
       loop.set_vertexCount(program.profileLoopCounts[k]);
       loop.set_reserved(0);
       loop.set_stationZ(k < program.profileLoopZ.length ? program.profileLoopZ[k] : 0.0);
@@ -685,8 +673,8 @@ class BlueprintCompiler {
     // Collect only the unique non-final feature indices needed for TopologyAnchor ports.
     final exportIds:Array<String> = [];
     final exportIndices:Array<Int> = [];
-    final seenExports = new Map<String, Bool>();
-    final finalFeatureIds = new Map<String, Bool>();
+    final seenExports = Map<String, Bool>();
+    final finalFeatureIds = Map<String, Bool>();
     for (bpPort in ports) {
       if (bpPort.anchor is TopologyAnchor(target)) {
         if (target.feature != "") {
@@ -715,8 +703,8 @@ class BlueprintCompiler {
           CadKit.featureGraphExecuteChecked(ops, featureTags, outputOpIndex, 0);
         };
         return Ok({
-          part: new Part(Shape.fromOwnedHandle(handle)),
-          exportedById: new Map(),
+          part: Part(Shape.fromOwnedHandle(handle)),
+          exportedById: Map(),
           finalFeatureIds: finalFeatureIds
         });
       }
@@ -729,14 +717,14 @@ class BlueprintCompiler {
       };
       defer batch.close();
       final resultShape = Shape.fromOwnedHandle(CadKit.featureBatchResultShapeChecked(batch.borrow()));
-      final exportedById = new Map<String, Shape>();
+      final exportedById = Map<String, Shape>();
       try {
         for (i in 0...exportIds.length) {
           final expHandle = CadKit.featureBatchExportShapeAtChecked(batch.borrow(), i);
           exportedById.set(exportIds[i], Shape.fromOwnedHandle(expHandle));
         }
         return Ok({
-          part: new Part(resultShape),
+          part: Part(resultShape),
           exportedById: exportedById,
           finalFeatureIds: finalFeatureIds
         });
@@ -757,7 +745,7 @@ class BlueprintCompiler {
       case DatumFrame(pose):
         if (!pose.isValid()) return Err("datum pose is invalid");
         final frame = poseToFrame(pose);
-        Ok(new ResolvedPort(bpPort.name, bpPort.kind, pose, frame, bpPort.metadata));
+        Ok(ResolvedPort(bpPort.name, bpPort.kind, pose, frame, bpPort.metadata));
 
       case TopologyAnchor(target):
         final sourceShape = if (target.feature != "") {
@@ -786,11 +774,11 @@ class BlueprintCompiler {
         final rawFrame = try resolveTopologyFrame(sourceShape, target);
         final frame = mmPerUnit == 1.0
           ? rawFrame
-          : new AssemblyFrame(rawFrame.x * mmPerUnit, rawFrame.y * mmPerUnit, rawFrame.z * mmPerUnit,
+          : AssemblyFrame(rawFrame.x * mmPerUnit, rawFrame.y * mmPerUnit, rawFrame.z * mmPerUnit,
           rawFrame.qx, rawFrame.qy, rawFrame.qz, rawFrame.qw);
         final pose = frameToPose(frame);
         if (!pose.isValid()) return Err("resolved topology frame is invalid");
-        Ok(new ResolvedPort(bpPort.name, bpPort.kind, pose, frame, bpPort.metadata));
+        Ok(ResolvedPort(bpPort.name, bpPort.kind, pose, frame, bpPort.metadata));
     };
   }
 
@@ -1097,18 +1085,18 @@ class BlueprintCompiler {
   }
 
   static function stripPrefix(text:String, prefix:String):Null<String> {
-    final cursor = new std.text.TextCursor(text);
+    final cursor = std.text.TextCursor(text);
     return cursor.skipText(prefix) ? text.slice(cursor.index()) : null;
   }
 
   static function parseSignedAxis(text:String):Null<Vector> {
     return switch text.trim().toLowerCase() {
       case "+x", "x": Vector.X();
-      case "-x": new Vector(-1, 0, 0);
+      case "-x": Vector(-1, 0, 0);
       case "+y", "y": Vector.Y();
-      case "-y": new Vector(0, -1, 0);
+      case "-y": Vector(0, -1, 0);
       case "+z", "z": Vector.Z();
-      case "-z": new Vector(0, 0, -1);
+      case "-z": Vector(0, 0, -1);
       default: null;
     };
   }

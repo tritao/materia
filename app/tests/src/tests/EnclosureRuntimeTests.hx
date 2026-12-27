@@ -24,7 +24,7 @@ class EnclosureRuntimeTests {
   }
   public static function main():Int {
     try {
-      var runtime = haxeon.platform.app.Runtime.start();
+      final runtime = haxeon.platform.app.Runtime.start();
       defer runtime.dispose();
       run(runtime.events);
       println('Live enclosure runtime: $checks checks passed');
@@ -38,26 +38,26 @@ class EnclosureRuntimeTests {
     EnclosureGuardStatusTests.run();
     println("Building fitted guarded hobber");
     _ = std.io.Stdio.stdout().flush();
-    var machine = new FlexsplineHobber(new gearkit.GearSpec(1, 40, 4, new gearkit.Involute(20 * Math.PI / 180)), 4);
-    var fitted = HobberCell.build(machine);
-    var data = HobberScenePresentation.build(fitted.assembly, machine, fitted.shell.layout.stroke);
-    var artifact = SceneArtifact.decode(SceneArtifact.encode(data));
-    var loaded = new ProjectArtifactLoader().load(SceneArtifact.encode(artifact));
-    var physical = loaded.physical;
+    final machine = FlexsplineHobber(gearkit.GearSpec(1, 40, 4, gearkit.Involute(20 * Math.PI / 180)), 4);
+    final fitted = HobberCell.build(machine);
+    final data = HobberScenePresentation.build(fitted.assembly, machine, fitted.shell.layout.stroke);
+    final artifact = SceneArtifact.decode(SceneArtifact.encode(data));
+    final loaded = ProjectArtifactLoader().load(SceneArtifact.encode(artifact));
+    final physical = loaded.physical;
     if (physical == null) throw "Missing fitted physical data";
-    var assemblyDefinition = artifact.assemblyDefinition;
+    final assemblyDefinition = artifact.assemblyDefinition;
     if (assemblyDefinition == null) throw "Missing fitted assembly";
     check(assemblyDefinition.joints.any(j -> j.role
       == materia.assembly.AssemblyDefinition.AssemblyJointRole.Closure),
       "Enclosure mounting constraints remain authored");
-    var bridge = cadbridge.AssemblySimulationBridge.toRobotModel(assemblyDefinition, physical);
+    final bridge = cadbridge.AssemblySimulationBridge.toRobotModel(assemblyDefinition, physical);
     check(!bridge.closures.any(c -> c.parent == c.child),
       "Rigid mounting closures do not create physics constraints from a body to itself");
-    var badMountArtifact = SceneArtifact.decode(SceneArtifact.encode(data));
-    var badMountDefinition = badMountArtifact.assemblyDefinition;
+    final badMountArtifact = SceneArtifact.decode(SceneArtifact.encode(data));
+    final badMountDefinition = badMountArtifact.assemblyDefinition;
     if (badMountDefinition == null) throw "Missing mounting test assembly";
     // An enclosure post mounted at a second base connector of the same post: the closure disagrees with the rigid body.
-    var badMount = badMountDefinition.joints.filter(j -> j.role
+    final badMount = badMountDefinition.joints.filter(j -> j.role
       == materia.assembly.AssemblyDefinition.AssemblyJointRole.Closure
       && j.child.startsWith("enclosure/") && j.childConnector != "baseMount0"
       && j.childConnector.startsWith("baseMount"))[0];
@@ -69,13 +69,13 @@ class EnclosureRuntimeTests {
       badMountRejected = '$e'.contains("Inconsistent rigid assembly closure");
     }
     check(badMountRejected, "Inconsistent mounts inside one rigid body are rejected before physics");
-    var cameraProject = artifact.presentation;
+    final cameraProject = artifact.presentation;
     check(cameraProject != null && cameraProject.views.length == 6, "Presentation views survive artifact roundtrip");
-    var badCamera = SceneArtifact.decode(SceneArtifact.encode(data));
-    var badProject = badCamera.presentation;
+    final badCamera = SceneArtifact.decode(SceneArtifact.encode(data));
+    final badProject = badCamera.presentation;
     if (badProject == null) throw "Missing presentation";
     badProject.views[1].camera = Anchored({occurrence: "missing-camera-target", subtree: false},
-      new AssemblyVector(0, 0, 0),
+      AssemblyVector(0, 0, 0),
       40,
       0,
       0);
@@ -86,7 +86,7 @@ class EnclosureRuntimeTests {
       cameraRejected = true;
     }
     check(cameraRejected, "Artifact rejects missing camera anchors");
-    badProject.views[1].camera = Anchored({occurrence: "machine/blank", subtree: false}, new AssemblyVector(0, 0, 0),
+    badProject.views[1].camera = Anchored({occurrence: "machine/blank", subtree: false}, AssemblyVector(0, 0, 0),
       -1, 0, 0);
     cameraRejected = false;
     try {
@@ -97,10 +97,10 @@ class EnclosureRuntimeTests {
     check(cameraRejected, "Artifact rejects invalid camera scale");
     check(artifact.machineMotion != null && artifact.machineMotion.enclosureGuard != null,
       "Guard policy survives artifact roundtrip");
-    var invalid = SceneArtifact.decode(SceneArtifact.encode(data));
-    var invalidMotion = invalid.machineMotion;
+    final invalid = SceneArtifact.decode(SceneArtifact.encode(data));
+    final invalidMotion = invalid.machineMotion;
     if (invalidMotion == null) throw "Missing test motion";
-    var invalidGuard = invalidMotion.enclosureGuard;
+    final invalidGuard = invalidMotion.enclosureGuard;
     if (invalidGuard == null) throw "Missing test guard";
     invalidGuard.spindleJoints.push(invalidGuard.doorJoint);
     var rejected = false;
@@ -110,15 +110,15 @@ class EnclosureRuntimeTests {
       rejected = true;
     }
     check(rejected, "Artifact rejects hazardous-motion feedback bound to the door itself");
-    var project = new ProjectDocumentSession(false),
-      simulation = new ApplicationSimulation(new RobotWorld(),
-        ApplicationSimulation.MUJOCO);
+    final project = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(RobotWorld(),
+      ApplicationSimulation.MUJOCO);
     project.openGeneratedProject(loaded, "guard-runtime-test");
     defer {
       simulation.dispose();
       project.dispose();
     }
-    var fullScene = new ApplicationSimulation(new RobotWorld(), ApplicationSimulation.MUJOCO);
+    final fullScene = ApplicationSimulation(RobotWorld(), ApplicationSimulation.MUJOCO);
     {
       defer fullScene.dispose();
       check(fullScene.rebuild(project.sensors, project.scene, project),
@@ -133,14 +133,14 @@ class EnclosureRuntimeTests {
     check(simulation.rebuild(project.sensors, project.scene, project), "Runtime builds: " + simulation.error);
     println("Guarded native runtime built");
     _ = std.io.Stdio.stdout().flush();
-    var guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation),
-      cut = hobber.session.HobbingSessionProvider.player(simulation);
+    final guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation);
+    final cut = hobber.session.HobbingSessionProvider.player(simulation);
     if (guard == null || cut == null) throw "Guarded cutting player missing";
     check(guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
       && !guard.status().feedbackSampled && !guard.status().initialized,
       "Prepared controller publishes paused, unsampled status");
-    var observedRobot = @:privateAccess guard.robot;
-    var hobIndex = @:privateAccess guard.spindleIndices[0];
+    final observedRobot = @:privateAccess guard.robot;
+    final hobIndex = @:privateAccess guard.spindleIndices[0];
     function hobTurning():Bool return Math.abs(observedRobot.robot.snapshot().velocities.get(hobIndex)) > 1;
     function tick():Void {
       simulation.step();
@@ -164,7 +164,7 @@ class EnclosureRuntimeTests {
       && !guard.status().canStartCut,
       "Stepping while paused does not enable playback actions");
     simulation.start();
-    var runningStatus = guard.status();
+    final runningStatus = guard.status();
     check(runningStatus.state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Ready
       && runningStatus.canOpen,
       "Transport start publishes ready actions immediately");
@@ -190,10 +190,11 @@ class EnclosureRuntimeTests {
     tick();
     check(!guard.status().allowCut && guard.status().locked,
       "Open request removes cut permission but retains the lock");
-    var sawStopping = false, n = 0;
+    var sawStopping = false;
+    var n = 0;
     while (!guard.status().open && n < 50000 && !guard.status().fault && cut.failure == null) {
       tick();
-      var s = guard.status();
+      final s = guard.status();
       if (!s.spindleStandstill || !s.axesStandstill) {
         check(s.locked, "Door stays locked until measured hazardous motion stops");
         sawStopping = true;
@@ -227,9 +228,9 @@ class EnclosureRuntimeTests {
     until(() -> Present.of(guard).status().fault, 100, "Native E-stop feedback reaches the guard");
     check(!guard.status().allowCut && guard.status().locked,
       "Native E-stop removes cutting permission and keeps the door locked");
-    var fonts = haxeon.ui.FontCollection.create();
+    final fonts = haxeon.ui.FontCollection.create();
     fonts.add(projectkit.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
-    var editor = new app.Main.ReferenceEditorApp(fonts,
+    final editor = app.Main.ReferenceEditorApp(fonts,
       projectkit.scene.RepositoryFiles.resolve("build/enclosure-ui.json"),
       null,
       null,
@@ -238,13 +239,13 @@ class EnclosureRuntimeTests {
       null,
       null,
       true);
-    var panel = app.editor.extrusion.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
+    final panel = app.editor.extrusion.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
     check(panel != null, "Runtime exposes operator guard controls");
-    var tree = editor.ui.submit(Present.of(panel), new haxeon.ui.LayoutFrame(900, 600));
+    var tree = editor.ui.submit(Present.of(panel), haxeon.ui.LayoutFrame(900, 600));
     check(has(tree, "Open door") && has(tree, "Close door") && has(tree, "Start cut") && has(tree, "Reset guard"),
       "Operator panel contains door and cutting actions");
     editor.session.openGeneratedProject(loaded, "door-design-preview");
-    var installedPresentation = editor.session.presentation;
+    final installedPresentation = editor.session.presentation;
     check(installedPresentation != null && installedPresentation.views.length == 6,
       "Project installation retains presentation views");
     editor.switchMode(app.ui.EditorMode.Design);
@@ -261,7 +262,7 @@ class EnclosureRuntimeTests {
       "cnc",
       "inspection-camera"),
       "Inspection defaults below the Sensors/CNC tab group in Simulate");
-    var layout = editor.workspace.snapshotJson();
+    final layout = editor.workspace.snapshotJson();
     editor.workspace.close("inspection-camera");
     check(editor.workspace.restoreJson(layout) && editor.workspace.isOpen("inspection-camera"),
       "Inspection pane placement survives workspace roundtrip");
@@ -273,11 +274,11 @@ class EnclosureRuntimeTests {
       "inspection-camera"),
       "Returning to Simulate restores the inspection dock");
     editor.switchMode(app.ui.EditorMode.Design);
-    var cameraHost = haxeon.ui.host.UiHostContext.detached(fonts, events);
-    var closeup = new app.ui.EditorPerspectiveViewport("inspection-test", editor.session.scene, cameraHost);
-    var editorPresentation = editor.session.presentation;
+    final cameraHost = haxeon.ui.host.UiHostContext.detached(fonts, events);
+    final closeup = app.ui.EditorPerspectiveViewport("inspection-test", editor.session.scene, cameraHost);
+    final editorPresentation = editor.session.presentation;
     if (editorPresentation == null) throw "Missing editor presentation";
-    var preset = editorPresentation.views[1];
+    final preset = editorPresentation.views[1];
     closeup.setPresentation(editor.session.presentation,
       editor.session.projectAssemblyDefinition,
       editor.session.presentationCenters(),
@@ -285,18 +286,21 @@ class EnclosureRuntimeTests {
       true);
     closeup.selectPresentationView("cutting");
     closeup.preparePresentationFrame();
-    var beforeVisibility = editor.session.scene.records().map(r -> r.visible).join(","),
-      beforeHistory = editor.session.document.history.undoCount;
-    var filtered = new nativekit.scene.SceneView();
+    final beforeVisibility = editor.session.scene.records().map(r -> r.visible).join(",");
+    final beforeHistory = editor.session.document.history.undoCount;
+    final filtered = nativekit.scene.SceneView();
     @:privateAccess closeup.applyPresentation(filtered);
 
     check(filtered.visibilityOverrideCount() > 0, "Inspection camera applies its own enclosure visibility overrides");
-    check(new nativekit.scene.SceneView().visibilityOverrideCount() == 0,
+    check(nativekit.scene.SceneView().visibilityOverrideCount() == 0,
       "Another camera inherits no inspection visibility overrides");
     check(beforeVisibility == editor.session.scene.records().map(r -> r.visible).join(",")
       && editor.session.document.history.undoCount == beforeHistory,
       "Inspection visibility does not edit the scene or history");
-    var anchor = "", offset:Array<Float> = [], yaw = 0.0, pitch = 0.0;
+    var anchor = "";
+    var offset:Array<Float> = [];
+    var yaw = 0.0;
+    var pitch = 0.0;
     switch preset.camera {
       case Anchored(select, delta, _, y, p):
         anchor = select.occurrence;
@@ -306,11 +310,12 @@ class EnclosureRuntimeTests {
       case _:
         throw "Expected anchored cutting view";
     }
-    var sceneId = "project:" + anchor;
+    final sceneId = "project:" + anchor;
     closeup.setSimulationState(true, [{id: sceneId, position: [0.1, 0.2, 1.0], rotation: [0, 0, 0, 1]}], 1);
     closeup.preparePresentationFrame();
-    var camera = @:privateAccess closeup.camera;
-    var target = [camera.targetX, camera.targetY, camera.targetZ], angle = [camera.yaw, camera.pitch];
+    final camera = @:privateAccess closeup.camera;
+    final target = [camera.targetX, camera.targetY, camera.targetZ];
+    final angle = [camera.yaw, camera.pitch];
     closeup.setSimulationState(true, [{id: sceneId, position: [0.1, 0.2, 1.0], rotation: [0, 0, 1, 0]}], 2);
     closeup.preparePresentationFrame();
     check(camera.targetX == target[0] && camera.targetY == target[1]
@@ -320,20 +325,20 @@ class EnclosureRuntimeTests {
     closeup.preparePresentationFrame();
     check(Math.abs(camera.targetX - target[0] - 0.05) < 1e-9 && Math.abs(camera.targetZ - target[2] - 0.02) < 1e-9,
       "Inspection target follows live translation");
-    var distance = camera.distance;
+    final distance = camera.distance;
     closeup.setPresentationZoom(0.5);
     closeup.preparePresentationFrame();
     check(camera.distance == distance,
       "Optical zoom keeps the camera outside the cutter instead of moving it into the geometry");
-    var wheelRoot = editor.ui.submit(closeup.view(), new haxeon.ui.LayoutFrame(400, 300));
-    var imageNode = find(wheelRoot, "Scene perspective GPU view");
+    final wheelRoot = editor.ui.submit(closeup.view(), haxeon.ui.LayoutFrame(400, 300));
+    final imageNode = find(wheelRoot, "Scene perspective GPU view");
     if (imageNode == null) throw "Missing inspection image";
     var lens = 0.5;
     closeup.onInspectionZoom = value -> {
       lens = value;
     };
     function wheel(delta:Float):haxeon.ui.core.UiEvent {
-      var event = new haxeon.ui.core.UiEvent(haxeon.ui.core.UiEvent.UiEventKind.Scroll, Present.of(imageNode).id, 200,
+      final event = haxeon.ui.core.UiEvent(haxeon.ui.core.UiEvent.UiEventKind.Scroll, Present.of(imageNode).id, 200,
         150, 0,
         delta);
       @:privateAccess Present.of(imageNode).invokePhase(event, UiEventPhase.Bubble);
@@ -355,32 +360,32 @@ class EnclosureRuntimeTests {
       "Wheel zoom preserves camera position and orientation");
     function pointer(kind:haxeon.ui.core.UiEvent.UiEventKind, x:Float, y:Float,
         ?modifiers:haxeon.ui.core.UiEvent.UiModifier, button:Int = 2):haxeon.ui.core.UiEvent {
-      var event = new haxeon.ui.core.UiEvent(kind, Present.of(imageNode).id, x, y, 0, 0, button,
+      final event = haxeon.ui.core.UiEvent(kind, Present.of(imageNode).id, x, y, 0, 0, button,
         modifiers: modifiers ?? haxeon.ui.core.UiEvent.UiModifier.empty());
       @:privateAccess Present.of(imageNode).invokePhase(event, UiEventPhase.Bubble);
       return event;
     }
-    var oldYaw = camera.yaw;
+    final oldYaw = camera.yaw;
     pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerDown, 200, 150);
     pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerMove, 240, 170);
     pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerUp, 240, 170);
     check(camera.yaw != oldYaw, "Inspection uses regular viewport orbit navigation");
-    var orbited = camera.yaw;
+    final orbited = camera.yaw;
     closeup.setPresentationZoom(0.2);
     closeup.preparePresentationFrame();
     check(camera.yaw == orbited, "Rebuilding the inspection pane preserves a user orbit");
-    var beforePan = [camera.targetX, camera.targetY, camera.targetZ];
+    final beforePan = [camera.targetX, camera.targetY, camera.targetZ];
     pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerDown, 200, 150, haxeon.ui.core.UiEvent.UiModifier.Shift);
     pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerMove, 240, 170, haxeon.ui.core.UiEvent.UiModifier.Shift);
     pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerUp, 240, 170, haxeon.ui.core.UiEvent.UiModifier.Shift);
     check(camera.targetX != beforePan[0] || camera.targetY != beforePan[1] || camera.targetZ != beforePan[2],
       "Inspection uses regular viewport pan navigation");
-    var panned = [camera.targetX, camera.targetY, camera.targetZ];
+    final panned = [camera.targetX, camera.targetY, camera.targetZ];
     closeup.setSimulationState(true, [{id: sceneId, position: [0.25, 0.2, 1.02], rotation: [0, 0, 0, 1]}], 4);
     closeup.preparePresentationFrame();
     check(Math.abs(camera.targetX - panned[0] - 0.1) < 1e-9 && camera.yaw == orbited,
       "Live target motion preserves the user's pan and orbit");
-    var selection = editor.session.scene.selectedId;
+    final selection = editor.session.scene.selectedId;
     pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerDown, 200, 150, haxeon.ui.core.UiEvent.UiModifier.empty(), 0);
     pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerMove, 240, 170, haxeon.ui.core.UiEvent.UiModifier.empty(), 0);
     pointer(haxeon.ui.core.UiEvent.UiEventKind.PointerUp, 240, 170, haxeon.ui.core.UiEvent.UiModifier.empty(), 0);
@@ -388,7 +393,7 @@ class EnclosureRuntimeTests {
       "Inspection navigation cannot select or edit the scene");
     closeup.resetPresentation();
     closeup.preparePresentationFrame();
-    var closeupController = closeup.presentation;
+    final closeupController = closeup.presentation;
     if (closeupController == null) throw "Missing controller";
     check(closeupController.cursor.view == "assembled" && closeupController.cursor.procedure == null,
       "Reset restores the default view and cursor");
@@ -397,14 +402,14 @@ class EnclosureRuntimeTests {
     check(camera.yaw == yaw && camera.pitch == pitch && Math.abs(camera.targetX - 0.25 - offset[0]) < 1e-9,
       "Selecting a view restores framing at the current target position");
     closeup.dispose();
-    var enclosureParts = [for (rule in editorPresentation.views.filter(v -> v.id
+    final enclosureParts = [for (rule in editorPresentation.views.filter(v -> v.id
       == "enclosure-hidden")[0].visibility) if (rule.select.occurrence.startsWith("enclosure/"))
       rule.select.occurrence];
-    var externalIds = [for (rule in editorPresentation.views[0].visibility) rule.select.occurrence];
+    final externalIds = [for (rule in editorPresentation.views[0].visibility) rule.select.occurrence];
     function nodeCount(ids:Array<String>):Int {
-      var nodes = new Map<String, Bool>();
+      final nodes = Map<String, Bool>();
       for (id in ids) {
-        var root = editor.session.scene.info("project:" + id).node();
+        final root = editor.session.scene.info("project:" + id).node();
         nodes.set('${root.stableValue()}', true);
         for (node in editor.session.scene.runtimePartNodes("project:" + id)) {
           nodes.set('${node.stableValue()}',
@@ -413,27 +418,28 @@ class EnclosureRuntimeTests {
       }
       return [for (id in nodes.keys()) id].length;
     }
-    var externalCount = nodeCount(externalIds), enclosureCount = nodeCount(enclosureParts);
-    var mainCamera = new app.ui.EditorPerspectiveViewport("main-presentation-test", editor.session.scene, cameraHost);
+    final externalCount = nodeCount(externalIds);
+    final enclosureCount = nodeCount(enclosureParts);
+    final mainCamera = app.ui.EditorPerspectiveViewport("main-presentation-test", editor.session.scene, cameraHost);
     mainCamera.setPresentation(editor.session.presentation,
       editor.session.projectAssemblyDefinition,
       editor.session.presentationCenters(),
       editor.session.assemblyUnitMetres());
     mainCamera.selectPresentationView("enclosure-hidden");
     mainCamera.preparePresentationFrame();
-    var hiddenView = new nativekit.scene.SceneView();
+    final hiddenView = nativekit.scene.SceneView();
     @:privateAccess mainCamera.applyPresentation(hiddenView);
     check(hiddenView.visibilityOverrideCount() == enclosureCount + externalCount,
       "Enclosure hiding applies only view overrides for authored enclosure parts");
     mainCamera.selectPresentationView("enclosure-transparent");
     mainCamera.preparePresentationFrame();
-    var ghostView = new nativekit.scene.SceneView();
+    final ghostView = nativekit.scene.SceneView();
     @:privateAccess mainCamera.applyPresentation(ghostView);
     check(ghostView.materialOverrideCount() == enclosureCount && ghostView.visibilityOverrideCount() == externalCount,
       "Transparent enclosure keeps every part in the view with translucent material overrides");
     mainCamera.selectPresentationView("assembled");
     mainCamera.preparePresentationFrame();
-    var restoredView = new nativekit.scene.SceneView();
+    final restoredView = nativekit.scene.SceneView();
     @:privateAccess mainCamera.applyPresentation(restoredView);
     check(restoredView.materialOverrideCount() == 0 && restoredView.visibilityOverrideCount() == externalCount,
       "Visible restores authored presentation without document edits");
@@ -441,17 +447,19 @@ class EnclosureRuntimeTests {
       && beforeHistory == editor.session.document.history.undoCount,
       "Enclosure presentation never changes document visibility or history");
     mainCamera.dispose();
-    var machinePanel = new app.editor.machine.MachineControlPanel(), frame = new haxeon.ui.LayoutFrame(900, 1600);
+    final machinePanel = app.editor.machine.MachineControlPanel();
+    final frame = haxeon.ui.LayoutFrame(900, 1600);
     tree = editor.ui.submit(panelView(machinePanel, editor), frame);
     check(has(tree, "ENCLOSURE · DESIGN PREVIEW") && has(tree, "Open door") && has(tree, "Close door"),
       "Door controls exist before Play");
     check(!has(tree, "Start cut") && !editor.simulation.isActive(),
       "Design preview does not expose cutting or initialize simulation");
-    var history = editor.session.document.history.undoCount;
+    final history = editor.session.document.history.undoCount;
     function click(label:String):Void {
-      var root = editor.ui.submit(panelView(machinePanel, editor), frame), node = find(root, label);
+      final root = editor.ui.submit(panelView(machinePanel, editor), frame);
+      final node = find(root, label);
       if (node == null) throw 'Missing preview action $label';
-      var b = node.globalBounds();
+      final b = node.globalBounds();
       editor.ui.pointerDown(b.x + b.width / 2, b.y + b.height / 2, 0);
       editor.ui.pointerUp(b.x + b.width / 2, b.y + b.height / 2, 0);
     }
@@ -466,12 +474,12 @@ class EnclosureRuntimeTests {
     editor.session.document.undo();
     check(Math.abs(position("enclosure/door/slide")) < 1e-6, "Undo restores closed doors");
     editor.session.document.redo();
-    var previewSimulation = editor.simulation;
+    final previewSimulation = editor.simulation;
     check(previewSimulation.rebuild(editor.session.sensors, editor.session.scene, editor.session),
       "Simulation builds from open design preview");
-    var previewGuard = machinekit.process.guard.EnclosureGuardSessionProvider.player(previewSimulation);
+    final previewGuard = machinekit.process.guard.EnclosureGuardSessionProvider.player(previewSimulation);
     if (previewGuard == null) throw "Missing preview-transition guard";
-    var paused = app.editor.extrusion.EnclosureGuardPanel.build(previewSimulation, editor.ui.buildContext);
+    final paused = app.editor.extrusion.EnclosureGuardPanel.build(previewSimulation, editor.ui.buildContext);
     if (paused == null) throw "Missing paused controls";
     check(has(editor.ui.submit(paused, frame), "Resume simulation"),
       "Prepared paused simulation offers Resume beside the doors");
@@ -506,15 +514,15 @@ class EnclosureRuntimeTests {
     fonts.dispose();
   }
   static function checkPacking():Void {
-    var shapes:Array<robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> = [];
-    var points = [for (x in [-1.0, 1.0]) for (y in [-1.0, 1.0]) for (z in [-1.0, 1.0]) for (v in [x, y, z]) v];
+    final shapes:Array<robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> = [];
+    final points = [for (x in [-1.0, 1.0]) for (y in [-1.0, 1.0]) for (z in [-1.0, 1.0]) for (v in [x, y, z]) v];
     for (i in 0...4) {
-      shapes.push(new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(i,
-        new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(points))));
+      shapes.push(robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(i,
+        robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(points))));
     }
-    var surface = machinekit.process.SimulationContactSurfaces.robotPart();
-    var pairs = [new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair(0, 2, surface)];
-    var packed = robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
+    final surface = machinekit.process.SimulationContactSurfaces.robotPart();
+    final pairs = [robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair(0, 2, surface)];
+    final packed = robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
     check(packed.hulls.length == 1 && packed.hulls[0] == 1 && packed.shapes.length == 3,
       "Overflow uses an unpaired convex hull slot");
     check(packed.shapeMap[0] == 0 && packed.shapeMap[2] == 1 && packed.shapeMap[3] == 2,
@@ -552,7 +560,7 @@ class EnclosureRuntimeTests {
   static function find(n:haxeon.ui.core.RenderNode, label:String):Null<haxeon.ui.core.RenderNode> {
     if (n.semantics != null && n.semantics.label == label) return n;
     for (child in n.children) {
-      var result = find(child, label);
+      final result = find(child, label);
       if (result != null) return result;
     }
     return null;

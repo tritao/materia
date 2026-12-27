@@ -17,7 +17,7 @@ class EngineeringAssumptions {
     value.label);
 
   public static function labels(values:Array<QuantityAssumption>, quantities:Array<String>):Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (value in values) {
       if (quantities.contains(value.quantity)
         && !result.contains(value.label)) {

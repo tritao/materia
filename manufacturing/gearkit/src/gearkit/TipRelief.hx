@@ -5,17 +5,11 @@ package gearkit;
     (1 linear, 2 near-circular, tangent at the start). Applies to external and internal teeth alike (the tooth is
     thinned either way). A general form parameter, not specific to any study. */
 struct TipRelief implements Hashable {
-  public final amount:Float;
-  public final length:Float;
-  public final exponent:Float;
 
-  public function new(amount:Float, length:Float, exponent:Float = 1.0) {
+  public function new(public final amount:Float, public final length:Float, public final exponent:Float = 1.0) {
     if (!Math.isFinite(amount) || amount <= 0) throw "tip relief amount must be finite and positive";
     if (!Math.isFinite(length) || length <= 0) throw "tip relief length must be finite and positive";
     if (!Math.isFinite(exponent) || exponent < 1) throw "tip relief exponent must be finite and at least one";
-    this.amount = amount;
-    this.length = length;
-    this.exponent = exponent;
   }
 
   /** Material removed (mm along the flank normal) at distance `s` (radial mm, from the relief start towards the tip). */

@@ -17,22 +17,22 @@ import std.units.Power;
 import std.units.Volume;
 
 function weldingTableDescriptor():ComponentDescriptor {
-  return new ComponentDescriptor("user.welding-table", "Welding Table", "1.0.0", HxonPart, [
-    new InputSpec("length", "quantity:length", Number(900.0, "length"), "mm", new ParameterHints([], 400.0, 2400.0)),
-    new InputSpec("width", "quantity:length", Number(500.0, "length"), "mm", new ParameterHints([], 300.0, 1500.0)),
-    new InputSpec("height", "quantity:length", Number(800.0, "length"), "mm", new ParameterHints([], 600.0, 1100.0))
+  return ComponentDescriptor("user.welding-table", "Welding Table", "1.0.0", HxonPart, [
+    InputSpec("length", "quantity:length", Number(900.0, "length"), "mm", ParameterHints([], 400.0, 2400.0)),
+    InputSpec("width", "quantity:length", Number(500.0, "length"), "mm", ParameterHints([], 300.0, 1500.0)),
+    InputSpec("height", "quantity:length", Number(800.0, "length"), "mm", ParameterHints([], 600.0, 1100.0))
   ], [], (inputs, _) -> {
     final len = readFloat(inputs, "length", 900.0);
     final wid = readFloat(inputs, "width", 500.0);
     final h = readFloat(inputs, "height", 800.0);
-    Ok(new Blueprint("user.welding-table", "1.0.0", HxonPart("table-doc", 'part "Welding Table" {}', inputs), [
+    Ok(Blueprint("user.welding-table", "1.0.0", HxonPart("table-doc", 'part "Welding Table" {}', inputs), [
       BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity()),
       BlueprintPort.datum("top_surface", "machinekit.mount", BlueprintPose.translate(0.0, 0.0, h), [
         "length" => Number(len, "length"),
         "width" => Number(wid, "length")
       ])
     ], [
-      new BlueprintFacet("machinekit.purchasing", [
+      BlueprintFacet("machinekit.purchasing", [
         "partNumber" => Text("CELL-TBL-900X500"),
         "description" => Text("Steel Welding Table 900x500"),
         "quantity" => Number(1.0, ""),
@@ -45,13 +45,13 @@ function weldingTableDescriptor():ComponentDescriptor {
 }
 
 function fixtureClampDescriptor():ComponentDescriptor {
-  return new ComponentDescriptor("user.plate-fixture", "Workpiece Edge Fixture", "1.0.0", HxonPart, [
-    new InputSpec("length", "quantity:length", Number(240.0, "length"), "mm", new ParameterHints([], 50.0, 600.0))
+  return ComponentDescriptor("user.plate-fixture", "Workpiece Edge Fixture", "1.0.0", HxonPart, [
+    InputSpec("length", "quantity:length", Number(240.0, "length"), "mm", ParameterHints([], 50.0, 600.0))
   ], [], (inputs, _) -> {
-    Ok(new Blueprint("user.plate-fixture", "1.0.0", HxonPart("fixture-doc", 'part "Edge Fixture" {}', inputs), [
+    Ok(Blueprint("user.plate-fixture", "1.0.0", HxonPart("fixture-doc", 'part "Edge Fixture" {}', inputs), [
       BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity())
     ], [
-      new BlueprintFacet("machinekit.purchasing", [
+      BlueprintFacet("machinekit.purchasing", [
         "partNumber" => Text("CELL-FIX-STOP-240"),
         "description" => Text("Workpiece Edge Stop Fixture"),
         "quantity" => Number(1.0, ""),
@@ -64,15 +64,15 @@ function fixtureClampDescriptor():ComponentDescriptor {
 }
 
 function gasCylinderDescriptor():ComponentDescriptor {
-  return new ComponentDescriptor("supplier.gas-cylinder", "Shielding Gas Cylinder", "1.0.0", PinnedAsset, [
-    new InputSpec("mixture", "String", Text("Ar/CO2 82/18"), null,
-      new ParameterHints(["Ar/CO2 82/18", "Ar/CO2 92/8", "100% Ar"]))
+  return ComponentDescriptor("supplier.gas-cylinder", "Shielding Gas Cylinder", "1.0.0", PinnedAsset, [
+    InputSpec("mixture", "String", Text("Ar/CO2 82/18"), null,
+      ParameterHints(["Ar/CO2 82/18", "Ar/CO2 92/8", "100% Ar"]))
   ], [], (inputs, _) -> {
     final mix = switch inputs.get("mixture") {
       case Text(s): s;
       default: "Ar/CO2 82/18";
     };
-    Ok(new Blueprint("supplier.gas-cylinder", "1.0.0",
+    Ok(Blueprint("supplier.gas-cylinder", "1.0.0",
       PinnedAsset("assets/gas_cylinder_50l.step", "c0ffee1234567890", "step"), [
         BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity()),
         BlueprintPort.datum("outlet", "fluid.gas", BlueprintPose.translate(0.0, 0.0, 1200.0), [
@@ -80,7 +80,7 @@ function gasCylinderDescriptor():ComponentDescriptor {
           "mixture" => Text(mix)
         ])
       ], [
-        new BlueprintFacet("supplykit.item", [
+        BlueprintFacet("supplykit.item", [
           "partNumber" => Text("GAS-CYL-50L-ARCO2"),
           "description" => Text('50L Shielding Gas Cylinder ($mix)'),
           "quantity" => Number(1.0, ""),
@@ -93,12 +93,12 @@ function gasCylinderDescriptor():ComponentDescriptor {
 }
 
 function powerSourceDescriptor():ComponentDescriptor {
-  return new ComponentDescriptor("supplier.mig-power-source", "MIG Welding Power Source", "1.0.0", PinnedAsset, [
-    new InputSpec("maxCurrent", "quantity:current", Number(350.0, "current"), "A",
-      new ParameterHints([], 200.0, 500.0))
+  return ComponentDescriptor("supplier.mig-power-source", "MIG Welding Power Source", "1.0.0", PinnedAsset, [
+    InputSpec("maxCurrent", "quantity:current", Number(350.0, "current"), "A",
+      ParameterHints([], 200.0, 500.0))
   ], [], (inputs, _) -> {
     final amps = readFloat(inputs, "maxCurrent", 350.0);
-    Ok(new Blueprint("supplier.mig-power-source", "1.0.0",
+    Ok(Blueprint("supplier.mig-power-source", "1.0.0",
       PinnedAsset("assets/mig_psu_350a.step", "feedface87654321", "step"), [
         BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity()),
         BlueprintPort.datum("weld_out", "electrical.power", BlueprintPose.translate(0.0, 150.0, 225.0), [
@@ -106,7 +106,7 @@ function powerSourceDescriptor():ComponentDescriptor {
           "maxCurrent" => Number(amps, "current")
         ])
       ], [
-        new BlueprintFacet("machinekit.purchasing", [
+        BlueprintFacet("machinekit.purchasing", [
           "partNumber" => Text('WLD-PSU-${Math.round(amps)}A'),
           "description" => Text('MIG/MAG Inverter Power Source (${Math.round(amps)}A)'),
           "quantity" => Number(1.0, ""),
@@ -135,13 +135,13 @@ function datumPose(port:Null<BlueprintPort>):Null<BlueprintPose> {
 
 function requireBlueprint(eval:EvaluatedAssembly, id:String):Blueprint {
   final bp = eval.blueprint(id);
-  if (bp == null) throw new Exception('Missing blueprint for #$id');
+  if (bp == null) throw Exception('Missing blueprint for #$id');
   return bp;
 }
 
 function requirePose(port:Null<BlueprintPort>):BlueprintPose {
   final pose = datumPose(port);
-  if (pose == null) throw new Exception("Missing datum pose");
+  if (pose == null) throw Exception("Missing datum pose");
   return pose;
 }
 
@@ -159,7 +159,7 @@ function findBomLine(bom:Array<BomLine>, partNumber:String):Null<BomLine> {
   Expect.that(desc.sourceKind.match(Assembly));
   Expect.equal(desc.inputs.length, 5);
 
-  final bp = desc.build(new Map()).unwrap();
+  final bp = desc.build(Map()).unwrap();
   Expect.that(!bp.hasErrors());
   Expect.equal(bp.findings.length, 0);
 
@@ -220,16 +220,16 @@ function findBomLine(bom:Array<BomLine>, partNumber:String):Null<BomLine> {
   Expect.that(heavyWelding[0].role.match(ArcTorch(_, _, _, _, _)));
 
   // Deterministic hash & generator drift detection without version bump.
-  final repeat = GantryWelderBlueprint.descriptor().build(new Map()).unwrap();
+  final repeat = GantryWelderBlueprint.descriptor().build(Map()).unwrap();
   Expect.equal(bp.hash().byteLength(), 64);
   Expect.equal(bp.hash(), repeat.hash());
-  final drifted = GantryWelderBlueprint.descriptor("1.0.0", 10.0).build(new Map()).unwrap();
+  final drifted = GantryWelderBlueprint.descriptor("1.0.0", 10.0).build(Map()).unwrap();
   Expect.equal(drifted.version, bp.version);
   Expect.that(drifted.hash() != bp.hash());
 }
 
 @:test function gantryWelderSplitInFixedGrammarAssembly():Void {
-  final reg = new ComponentRegistry();
+  final reg = ComponentRegistry();
   reg.register(GantryWelderBlueprint.descriptor()).unwrap();
   reg.register(weldingTableDescriptor()).unwrap();
   reg.register(fixtureClampDescriptor()).unwrap();
@@ -241,19 +241,19 @@ function findBomLine(bom:Array<BomLine>, partNumber:String):Null<BomLine> {
 
   // 1. Place coded GantryWelderBlueprint as ONE occurrence.
   source = ComponentAssembly.insertComponent(source, reg, GantryWelderBlueprint.ID, "Welding Gantry",
-    new InsertComponentOptions("gantry", "gantry_welder")).unwrap().source;
+    InsertComponentOptions("gantry", "gantry_welder")).unwrap().source;
 
   // 2. Place user-authored table, two fixtures, gas cylinder, and power source alongside it in HXON.
   source = ComponentAssembly.insertComponent(source, reg, "user.welding-table", "Welding Table",
-    new InsertComponentOptions("table", "table", null, null, null, 600.0, 200.0, 0.0)).unwrap().source;
+    InsertComponentOptions("table", "table", null, null, null, 600.0, 200.0, 0.0)).unwrap().source;
   source = ComponentAssembly.insertComponent(source, reg, "user.plate-fixture", "Near Edge Fixture",
-    new InsertComponentOptions("fixture_near", "fixture", null, null, null, 450.0, 120.0, 800.0)).unwrap().source;
+    InsertComponentOptions("fixture_near", "fixture", null, null, null, 450.0, 120.0, 800.0)).unwrap().source;
   source = ComponentAssembly.insertComponent(source, reg, "user.plate-fixture", "Far Edge Fixture",
-    new InsertComponentOptions("fixture_far", "fixture", null, null, null, 450.0, 280.0, 800.0)).unwrap().source;
+    InsertComponentOptions("fixture_far", "fixture", null, null, null, 450.0, 280.0, 800.0)).unwrap().source;
   source = ComponentAssembly.insertComponent(source, reg, "supplier.gas-cylinder", "Shielding Gas Bottle",
-    new InsertComponentOptions("gas", "gas_cylinder", null, null, null, -800.0, 500.0, 0.0)).unwrap().source;
+    InsertComponentOptions("gas", "gas_cylinder", null, null, null, -800.0, 500.0, 0.0)).unwrap().source;
   source = ComponentAssembly.insertComponent(source, reg, "supplier.mig-power-source", "MIG Power Source",
-    new InsertComponentOptions("psu", "power_source", null, null, null, -800.0, 100.0, 0.0)).unwrap().source;
+    InsertComponentOptions("psu", "power_source", null, null, null, -800.0, 100.0, 0.0)).unwrap().source;
 
   // 3. Route service connections (shielding gas hose & weld power cable).
   source = ComponentAssembly.addConnection(source, "Shielding Gas Hose", "fluid.gas", "gas.outlet", "gantry.gas_in",
@@ -345,8 +345,8 @@ function findBomLine(bom:Array<BomLine>, partNumber:String):Null<BomLine> {
 
 function main():Int {
   return TestRun.run([
-    new TestCase("gantryWelderBlueprintPortsFacetsWarningsAndHashDrift",
+    TestCase("gantryWelderBlueprintPortsFacetsWarningsAndHashDrift",
       gantryWelderBlueprintPortsFacetsWarningsAndHashDrift),
-    new TestCase("gantryWelderSplitInFixedGrammarAssembly", gantryWelderSplitInFixedGrammarAssembly)
+    TestCase("gantryWelderSplitInFixedGrammarAssembly", gantryWelderSplitInFixedGrammarAssembly)
   ]);
 }

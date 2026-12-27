@@ -15,51 +15,51 @@ import machinekit.testing.WeldingCellFixture;
 class BomExampleTests {
   public static function main():Void run();
   public static function run():Void {
-    var bracket = new BenchMill.MillDriveBox("MILL-TEST-BRACKET", 20, 30, 10);
-    var revised = new BenchMill.MillDriveBox("MILL-TEST-BRACKET", 20, 30, 10.001);
+    final bracket = BenchMill.MillDriveBox("MILL-TEST-BRACKET", 20, 30, 10);
+    final revised = BenchMill.MillDriveBox("MILL-TEST-BRACKET", 20, 30, 10.001);
     if (bracket.bom.partNumber != revised.bom.partNumber || bracket.bom.fingerprint == null
       || bracket.bom.fingerprint == revised.bom.fingerprint) {
       throw "A bracket geometry change must preserve its drawing number and change its fingerprint";
     }
-    var lidar = new LidarPuck().bom;
+    final lidar = LidarPuck().bom;
     if (lidar.maturity != "Assumed" || lidar.requirements == null
       || [for (term in lidar.requirements) if (term.name == "range" && term.min == "6") term].length != 1) {
       throw "The mobile lidar must carry its assumed range";
     }
     for (recipe in PickingStationRecipesFixture.all()) {
-      var item = recipe.create().bom;
+      final item = recipe.create().bom;
       if (item.procurement == null || item.maturity == null)
         throw 'Picking station recipe is missing procurement intent: ${recipe.id}';
     }
-    var weldingLead = machinekit.welding.WeldingServiceStock.powerLead(false, 3, 35);
-    var revisedLead = machinekit.welding.WeldingServiceStock.powerLead(false, 4, 35);
-    var weldingTerms = weldingLead.requirements;
+    final weldingLead = machinekit.welding.WeldingServiceStock.powerLead(false, 3, 35);
+    final revisedLead = machinekit.welding.WeldingServiceStock.powerLead(false, 4, 35);
+    final weldingTerms = weldingLead.requirements;
     if (weldingLead.maturity != "Assumed" || weldingTerms == null || weldingTerms.length != 2
       || weldingLead.fingerprint == null || weldingLead.fingerprint == revisedLead.fingerprint) {
       throw "Welding leads need structured selection dimensions and a fingerprint";
     }
-    var pack = machinekit.welding.WeldingServiceStock.torchPack("ROBOT", 1.5);
-    var packTerms = pack.requirements;
+    final pack = machinekit.welding.WeldingServiceStock.torchPack("ROBOT", 1.5);
+    final packTerms = pack.requirements;
     if (packTerms == null || packTerms.length != 5)
       throw "A torch pack must declare each modeled service separately";
-    var pressBlock = new PressBrake.PressBlock("TEST-PRESS-BED", "test bed", 100, 80, 60).bom;
-    var curtain = new PressBrake.PressLightCurtain().bom;
+    final pressBlock = PressBrake.PressBlock("TEST-PRESS-BED", "test bed", 100, 80, 60).bom;
+    final curtain = PressBrake.PressLightCurtain().bom;
     if (pressBlock.procurement == null || pressBlock.maturity != "Assumed" || pressBlock.requirements == null
       || pressBlock.requirements.length != 3 || curtain.procurement == null || curtain.maturity != "Assumed") {
       throw "Press-brake reference parts must declare their selection inputs";
     }
-    check("bench-mill", new BenchMill());
-    check("cnc-router", new CncRouterFixture());
-    check("cnc-router-belt", new CncRouterFixture(true));
-    check("cnc-router-folded-z", new CncRouterFixture(false, true));
-    check("robot-welder", new WeldingCellFixture());
-    check("cobot-arm", new machinekit.robotics.CobotArm(machinekit.robotics.CobotClass.Reach850));
-    check("press-brake", new PressBrake());
-    check("robot-screwdriver", new ScrewdrivingCellFixture());
-    check("enclosed-bench-mill", new EnclosedBenchMill());
-    check("mobile-welder", new MobileWelderCellFixture());
-    check("mobile-base", new MobileBaseFixture());
-    check("mobile-base-cell", new MobileBaseCellFixture());
+    check("bench-mill", BenchMill());
+    check("cnc-router", CncRouterFixture());
+    check("cnc-router-belt", CncRouterFixture(true));
+    check("cnc-router-folded-z", CncRouterFixture(false, true));
+    check("robot-welder", WeldingCellFixture());
+    check("cobot-arm", machinekit.robotics.CobotArm(machinekit.robotics.CobotClass.Reach850));
+    check("press-brake", PressBrake());
+    check("robot-screwdriver", ScrewdrivingCellFixture());
+    check("enclosed-bench-mill", EnclosedBenchMill());
+    check("mobile-welder", MobileWelderCellFixture());
+    check("mobile-base", MobileBaseFixture());
+    check("mobile-base-cell", MobileBaseCellFixture());
     checkBlueprint("xyz-stage", "machines/xyz-stage/xyz-stage.assembly.hxon", [
       "MK-FRM-4040-600X500X400-FT-CB",
       "MK-LIN-BS-NEMA17-200",
@@ -93,15 +93,15 @@ class BomExampleTests {
       checkBlueprint(machine, 'machines/$machine/$machine.assembly.hxon', []);
     }
     check("linear-stage", machinekit.structural.LinearAxis.forRailProfile("MGN12C", 23, 10, 200));
-    check("picking-station", new PickingStationFixture().assembly());
-    check("flexspline-hobber", new FlexsplineHobber());
+    check("picking-station", PickingStationFixture().assembly());
+    check("flexspline-hobber", FlexsplineHobber());
   }
 
   static function checkNumbers(machine:String, node:machinekit.assembly.BomDocument.BomAssemblyNode):Void {
     for (line in node.lines) {
       if (line.item.fingerprint == null)
         throw '$machine BOM at ${line.uses[0].path}: missing fingerprint for ${line.item.partNumber}';
-      var problems = machinekit.component.PartNumberLint.problems(line.item.partNumber);
+      final problems = machinekit.component.PartNumberLint.problems(line.item.partNumber);
       if (problems.length != 0)
         throw '$machine BOM at ${line.uses[0].path}: ${line.item.partNumber}: ${problems.join(", ")}';
     }
@@ -109,9 +109,9 @@ class BomExampleTests {
   }
 
   static function checkBlueprint(name:String, assemblyPath:String, expectedPartNumbers:Array<String>):Void {
-    var document = BlueprintBom.fromAssemblyFile(name, assemblyPath, "test-commit", "2026-01-01T00:00:00Z");
+    final document = BlueprintBom.fromAssemblyFile(name, assemblyPath, "test-commit", "2026-01-01T00:00:00Z");
     checkDocument(name, document);
-    var present = [for (line in document.procurement) line.item.partNumber => true];
+    final present = [for (line in document.procurement) line.item.partNumber => true];
     for (partNumber in expectedPartNumbers) {
       if (!present.exists(partNumber))
         throw '$name blueprint BOM missing expected part number $partNumber';
@@ -120,10 +120,10 @@ class BomExampleTests {
 
   static function checkDocument(name:String, document:BomDocument):Void {
     checkNumbers(name, document.assembly);
-    var encoded = materia.project.CanonicalJson.write(document);
-    var parsed = machinekit.component.BomJson.parse(encoded);
+    final encoded = materia.project.CanonicalJson.write(document);
+    final parsed = machinekit.component.BomJson.parse(encoded);
     if (parsed.schema != "machinekit.bom" || parsed.version != 1) throw 'Invalid $name BOM envelope';
-    var json = cadkit.parametric.DocumentCodec.parseJsonObject(encoded);
+    final json = cadkit.parametric.DocumentCodec.parseJsonObject(encoded);
     if (json.string("schema") != "machinekit.bom" || json.int("version") != 1 || json.string("machineId") != name
       || json.string("sourceCommit") != "test-commit"
       || json.object("assembly")?.string("path") != "") {
@@ -143,19 +143,20 @@ class BomExampleTests {
   static function check(name:String, machine:MachineAssembly):Void {
     machinekit.assembly.OccurrenceNames
       .requireReadable([for (occurrence in machine.definition().occurrences) occurrence.id]);
-    var document = machine.bomDocument(name, "test-commit", "2026-01-01T00:00:00Z");
+    final document = machine.bomDocument(name, "test-commit", "2026-01-01T00:00:00Z");
     checkDocument(name, document);
     if (name == "bench-mill") {
-      var brakes = [for (line in document.procurement) if (line.item.partNumber.startsWith("BRAKE-ASSUMED-4NM-")) line];
+      final brakes =
+        [for (line in document.procurement) if (line.item.partNumber.startsWith("BRAKE-ASSUMED-4NM-")) line];
       if (brakes.length != 1 || brakes[0].item.quantity.value != 1)
         throw "The bench mill shaft brake must be one purchased unit";
-      var owner = brakes[0].item.partNumber;
-      var included = countIncluded(document.assembly, owner);
+      final owner = brakes[0].item.partNumber;
+      final included = countIncluded(document.assembly, owner);
       if (included != 27) throw 'The brake engineering tree must retain its disc and sectors, got $included';
       var railHoles = 0;
       for (entry in machine.components()) {
         if ((entry.component is machinekit.motion.LinearRail)) {
-          var rail = cast(entry.component, machinekit.motion.LinearRail);
+          final rail = cast(entry.component, machinekit.motion.LinearRail);
           railHoles += rail.holePositions.length;
         }
       }
@@ -173,23 +174,24 @@ class BomExampleTests {
         || quantity(document, "ISO8734-4x8") != 16) {
         throw "Bench mill fasteners must match the rail, motor and cover flange patterns";
       }
-      var mill = cast(machine, BenchMill);
+      final mill = cast(machine, BenchMill);
       for (drive in mill.axisDrives) {
-        var id = 'motor${drive.spec.id.toUpperCase()}Plate';
-        var matches = [for (entry in machine.components()) if (entry.id == id) entry.component];
+        final id = 'motor${drive.spec.id.toUpperCase()}Plate';
+        final matches = [for (entry in machine.components()) if (entry.id == id) entry.component];
         if (matches.length != 1 || !(matches[0] is BenchMill.MillMotorPlate)) throw 'Missing $id';
-        var plate = cast(matches[0], BenchMill.MillMotorPlate);
-        var motorFlange = drive.motor.mounting();
+        final plate = cast(matches[0], BenchMill.MillMotorPlate);
+        final motorFlange = drive.motor.mounting();
         if (plate.flange == null || motorFlange == null || plate.flange.holeDiameter != motorFlange.holeDiameter
           || materia.project.CanonicalJson.write(plate.flange.holes)
           != materia.project.CanonicalJson.write(motorFlange.holes)) {
           throw 'Motor plate $id must use its motor flange pattern';
         }
       }
-      var power =
+      final power =
         [for (line in document.procurement) if (line.item.partNumber == "MILL-POWER-CABLE-4C-400V-ASSUMED") line];
-      var encoder = [for (line in document.procurement) if (line.item.partNumber == "MILL-ENCODER-CABLE-ASSUMED") line];
-      var chains =
+      final encoder =
+        [for (line in document.procurement) if (line.item.partNumber == "MILL-ENCODER-CABLE-ASSUMED") line];
+      final chains =
         [for (line in document.procurement) if (line.item.partNumber.startsWith("CHAIN-ASSUMED-")) line];
       var chainCuts = 0;
       for (line in chains) {
@@ -202,7 +204,7 @@ class BomExampleTests {
       }
     }
     if (name == "robot-welder") {
-      var workpiece = findUse(document.assembly, "work/basePlate");
+      final workpiece = findUse(document.assembly, "work/basePlate");
       if (workpiece == null || workpiece.procurement == null || workpiece.procurement.kind != "NotSupplied")
         throw "The weldment workpiece must remain in the engineering BOM as not supplied";
       for (line in document.procurement) {
@@ -217,9 +219,9 @@ class BomExampleTests {
     if (name == "press-brake" && countIncludedPrefix(document.assembly, "HYD-CYL-") != 2)
       throw "The hydraulic cylinder rods must be included in their cylinder purchases";
     if (name == "robot-screwdriver") {
-      var body = findUse(document.assembly, "arm/tool/driver/body");
-      var slide = findUse(document.assembly, "arm/tool/driver/slide");
-      var carrier = findUse(document.assembly, "arm/tool/driver/carrier");
+      final body = findUse(document.assembly, "arm/tool/driver/body");
+      final slide = findUse(document.assembly, "arm/tool/driver/slide");
+      final carrier = findUse(document.assembly, "arm/tool/driver/carrier");
       if (body == null || slide == null || carrier == null) throw "Missing screwdriver body, slide or carrier";
       if (slide.includedIn != body.partNumber || carrier.includedIn != body.partNumber
         || countIncludedPrefix(document.assembly, body.partNumber) != 2) {
@@ -227,7 +229,7 @@ class BomExampleTests {
       }
     }
     if (name == "cnc-router") {
-      var yBracket = [for (line in document.procurement)
+      final yBracket = [for (line in document.procurement)
         if (line.item.typeId == "machinekit.structural.block-bracket"
         && line.item.description == "Home switch bracket y") line];
       if (yBracket.length != 1 || yBracket[0].item.quantity.value != 2)
@@ -243,7 +245,7 @@ class BomExampleTests {
       }
     }
     for (child in node.children) {
-      var found = findUse(child, path);
+      final found = findUse(child, path);
       if (found != null) return found;
     }
     return null;

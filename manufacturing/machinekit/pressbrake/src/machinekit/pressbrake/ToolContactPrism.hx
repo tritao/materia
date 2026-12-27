@@ -6,24 +6,18 @@ import spatialkit.Vec2;
 
 /** Exact line/arc section extruded along a finite bed interval, for contact refinement. */
 class ToolContactPrism {
-  public final section:WallOutline;
-  public final start:Float;
-  public final end:Float;
-  public function new(section:WallOutline, start:Float, end:Float) {
+  public function new(public final section:WallOutline, public final start:Float, public final end:Float) {
     if (section == null || !Math.isFinite(start)
       || !Math.isFinite(end) || end <= start) {
       throw "Contact prism needs a section and a finite positive bed interval";
     }
-    this.section = section;
-    this.start = start;
-    this.end = end;
   }
 
   /** Press-frame bounds [lowX, lowY, lowZ, highX, highY, highZ]: the bed interval, and the section's Y/Z extent. */
   public function bounds():Array<Float> {
-    var cached = extent;
+    final cached = extent;
     if (cached != null) return cached;
-    var b = [
+    final b = [
       start,
       Math.POSITIVE_INFINITY,
       Math.POSITIVE_INFINITY,
@@ -47,19 +41,19 @@ class ToolContactPrism {
 
   var extent:Null<Array<Float>> = null;
   public function placed(x:Float, y:Float, z:Float):ToolContactPrism {
-    var loops:Array<Array<Segment>> = [];
+    final loops:Array<Array<Segment>> = [];
     for (loop in section.loops()) {
-      var edges:Array<Segment> = [];
+      final edges:Array<Segment> = [];
       for (edge in loop) {
-        edges.push(edge.isLine() ? Segment.line(new Vec2(edge.start.x + y, edge.start.y + z),
-          new Vec2(edge.end.x + y, edge.end.y + z))
-          : Segment.arc(new Vec2(edge.arcCenter().x + y, edge.arcCenter().y + z),
+        edges.push(edge.isLine() ? Segment.line(Vec2(edge.start.x + y, edge.start.y + z),
+          Vec2(edge.end.x + y, edge.end.y + z))
+          : Segment.arc(Vec2(edge.arcCenter().x + y, edge.arcCenter().y + z),
           edge.radius,
           edge.startAngle,
           edge.sweep));
       }
       loops.push(edges);
     }
-    return new ToolContactPrism(new WallOutline(loops[0], loops.slice(1)), start + x, end + x);
+    return ToolContactPrism(WallOutline(loops[0], loops.slice(1)), start + x, end + x);
   }
 }

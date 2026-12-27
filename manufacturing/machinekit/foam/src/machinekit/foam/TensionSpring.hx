@@ -35,12 +35,12 @@ typedef TensionSpringSpec = {
  * that up; its pull at an extension is `tension(extension)`.
  */
 class TensionSpring extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<TensionSpringSpec>>();
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final table = machinekit.cache.Once<Catalog<TensionSpringSpec>>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:TensionSpringSpec;
 
   public static function catalog():Catalog<TensionSpringSpec> {
-    return table.get(() -> new Catalog("tension spring", s -> s.designation, [
+    return table.get(() -> Catalog("tension spring", s -> s.designation, [
       {
         designation: "EXT-SPRING-12x80-0.35",
         rate: 0.35,
@@ -62,7 +62,7 @@ class TensionSpring extends MachineComponent {
   }
 
   public function new(designation:String = "EXT-SPRING-12x80-0.35") {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(designation, 'Extension spring, ${row.rate} N/mm, ${row.preload} N initial tension', "spring steel");
     spec = row;
     addFacet(EngineeringMetadata.assumed(""));
@@ -81,13 +81,13 @@ class TensionSpring extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.foam.tension-spring", [
+    return recipe.get(() -> ComponentType("machinekit.foam.tension-spring", [
       ComponentRecipeSupport.catalog("designation", catalog(), "EXT-SPRING-12x80-0.35")
-    ], v -> new TensionSpring(v.token("designation")))
+    ], v -> TensionSpring(v.token("designation")))
       .numbered(v -> v.token("designation"))
       .procured(_ -> Buy(null, null, null))
       .requiring(v -> {
-        var row = catalog().get(v.token("designation"));
+        final row = catalog().get(v.token("designation"));
         return [
           ProcurementCodec.requirement("rate", "N/mm", null, null, row.rate),
           ProcurementCodec.requirement("preload", "N", null, null, row.preload),
@@ -101,24 +101,26 @@ class TensionSpring extends MachineComponent {
     return isExactly(TensionSpring) ? recipeType() : null;
 
   override public function values():ComponentValues
-    return new ComponentValues().setToken("designation", designation).setToken("material", materialSpec());
+    return ComponentValues().setToken("designation", designation).setToken("material", materialSpec());
 
   override public function hasGeometry():Bool return true;
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
-    var r = spec.outerDiameter / 2, loop = spec.loopLength, wire = spec.wireDiameter;
+    final r = spec.outerDiameter / 2;
+    final loop = spec.loopLength;
+    final wire = spec.wireDiameter;
     return PartRecordings.evaluate(b -> {
       if (detail == Envelope) return b.label(b.cylinderZ(r, 0, length()), "envelope");
-      var body = b.label(b.cylinderZ(r, loop, loop + spec.bodyLength), "coil");
+      final body = b.label(b.cylinderZ(r, loop, loop + spec.bodyLength), "coil");
       // Each end loop is a turn of wire bent up into a plane through the axis, from the loop's tip to half a wire's
       // thickness into the coil (drawn as its envelope), where it leaves the last turn; its eye stays clear of the coil.
       // A ring is a cylinder across the plane whose seam (its local +X) is turned towards the coil, into the cap the coil
       // takes off, so the ring's outer side stays one face.
-      var ring = (loop + wire / 2) / 2;
+      final ring = (loop + wire / 2) / 2;
       function endLoop(centre:Float, towardCoil:Float, tag:String):Feature {
         function cylinder(radius:Float, width:Float, name:String):Feature
           return b.label(b.placeIn(b.cylinder(radius, width),
-            new Plane(new Vector(0, width / 2, centre), new Vector(0, 0, towardCoil), new Vector(0, -1, 0))), name);
+            Plane(Vector(0, width / 2, centre), Vector(0, 0, towardCoil), Vector(0, -1, 0))), name);
         return b.cutAll(cylinder(ring, wire, tag), [cylinder(ring - wire, 2 * wire, tag + "-eye")]);
       }
       return b.unionAll([body, endLoop(ring, 1, "anchor-loop"), endLoop(length() - ring, -1, "hook-loop")]);

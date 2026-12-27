@@ -1,9 +1,10 @@
 /** Extra simulation restrictions; physical stops and clearance remain unqualified. */
 class StraightPlanningWindow {
   public static function apply(definition:materia.assembly.AssemblyDefinition, layoutPath:String):String {
-    var directory = ZeroErrArmPreview.DIRECTORY;
-    var path = directory + "/straight-planning-window.json";
-    var text = std.fs.Files.readText(path).unwrap(), config = cadkit.parametric.DocumentCodec.parseJsonObject(text);
+    final directory = ZeroErrArmPreview.DIRECTORY;
+    final path = directory + "/straight-planning-window.json";
+    final text = std.fs.Files.readText(path).unwrap();
+    final config = cadkit.parametric.DocumentCodec.parseJsonObject(text);
     if (config.int("schema") != 1 || config.string("status") != "simulation_planning_restriction_only"
       || config.bool("hardwareQualified") != false || config.bool("requiresPoseAndContinuousCollisionChecks") != true
       || config.string("layoutSha256")
@@ -13,23 +14,23 @@ class StraightPlanningWindow {
       + "/clearance-review-config.json").unwrap())).toHex()) {
       throw "Straight planning restriction needs review for the current geometry";
     }
-    var limits = config.object("limitsDeg");
-    var ids = limits == null ? [] : [for (entry in limits) entry.name];
+    final limits = config.object("limitsDeg");
+    final ids = limits == null ? [] : [for (entry in limits) entry.name];
     if (limits == null || ids.length != 2 || !ids.contains("j3")
       || !ids.contains("j4")) {
       throw "Expected J3/J4 planning restrictions";
     }
     for (id in ids) {
-      var range = [for (bound in limits.array(id) ?? []) bound.asNumber() ?? Math.NaN];
+      final range = [for (bound in limits.array(id) ?? []) bound.asNumber() ?? Math.NaN];
       if (range.length != 2 || !Math.isFinite(range[0]) || !Math.isFinite(range[1]) || range[0] >= 0
         || range[1] <= 0 || range[0] < -180 || range[1] > 180) {
         throw "Invalid simulation planning restriction";
       }
       var matched = 0;
       for (j in 0...definition.joints.length) {
-        var joint = definition.joints[j];
+        final joint = definition.joints[j];
         if (joint.id == id && joint.type == "revolute") {
-          var l = joint.limits;
+          final l = joint.limits;
           definition.joints[j] = {
             id: joint.id,
             type: joint.type,

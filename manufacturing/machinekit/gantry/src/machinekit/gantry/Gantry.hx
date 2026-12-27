@@ -13,8 +13,6 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 @:allow(machinekit.gantry) class Gantry extends AxisBuilder {
   static inline final MOTOR_PLATE_THICKNESS:Float = 6;
   static inline final DRIVE_CLEARANCE:Float = 3;
-  public final spec:GantrySpec;
-  public final drawingNamespace:String;
   public final axes:Array<AxisSpec>;
   public private(set) var flangeZero:AssemblyFrame = AssemblyFrames.identity();
   public final railMargin:Float;
@@ -34,28 +32,26 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
     positionOffset:Float
   }> = [];
 
-  public function new(spec:GantrySpec, drawingNamespace:String = "GANTRY") {
+  public function new(public final spec:GantrySpec, public final drawingNamespace:String = "GANTRY") {
     super();
-    this.spec = spec;
-    this.drawingNamespace = drawingNamespace;
     head = switch spec.head {
       case None:
         null;
       case C:
-        new CHead();
+        CHead();
       case CA:
-        new CaHead();
+        CaHead();
     };
-    var headDepth = head?.flangeZero?.z ?? 0.0;
-    var headRadius = head?.radialEnvelopeMm ?? 0.0;
+    final headDepth = head?.flangeZero?.z ?? 0.0;
+    final headRadius = head?.radialEnvelopeMm ?? 0.0;
     axes = [
       {id: "x", lower: 0.0, upper: spec.travelX, initial: 0.0},
       {id: "y", lower: 0.0, upper: spec.travelY, initial: 0.0, rackingTolerance: spec.dualY ? spec.racking : null},
       {id: "z", lower: 0.0, upper: spec.travelZ, initial: 0.0}
     ];
-    var frame = spec.frameSection();
-    var guide = LinearRailBlock.metric(spec.railProfile).spec;
-    var guideY = spec.railProfileY == spec.railProfile ? guide : LinearRailBlock.metric(spec.railProfileY).spec;
+    final frame = spec.frameSection();
+    final guide = LinearRailBlock.metric(spec.railProfile).spec;
+    final guideY = spec.railProfileY == spec.railProfile ? guide : LinearRailBlock.metric(spec.railProfileY).spec;
     if (spec.yBlockSpacing > 0
       && spec.yBlockSpacing < guideY.blockLength + 3) {
       throw "Y guide blocks need physical separation";
@@ -71,7 +67,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
   public function cableChainEnd(axis:String, position:Float):AssemblyFrame {
     for (binding in cableChainBindings) {
       if (binding.axis == axis) {
-        var chain = binding.chain;
+        final chain = binding.chain;
         return AssemblyFrames.compose(binding.pose, chain.movingFrame(position + binding.positionOffset));
       }
     }
@@ -89,7 +85,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
   }
 
   public function rackMountFor(axis:AxisSpec, rack:MachineComponent, fixed:String):machinekit.assembly.RackMount {
-    var mount = rackMounts.get(fixed);
+    final mount = rackMounts.get(fixed);
     if (mount == null) throw 'Axis ${axis.id} has no built rack mount on $fixed';
     return mount;
   }

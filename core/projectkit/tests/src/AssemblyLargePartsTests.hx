@@ -40,7 +40,7 @@ class AssemblyLargePartsTests {
       };
   /** Each level includes the next twice; the last holds `leaves`. */
   static function fanOut(levels:Int, leaves:Array<AssemblyComponentOccurrence>):AssemblyDefinition {
-    var assemblies:Array<AssemblySubdefinition> = [for (i in 0...levels) {
+    final assemblies:Array<AssemblySubdefinition> = [for (i in 0...levels) {
       id: "level" + i,
       definitions: [],
       occurrences: [include("a", "level" + (i + 1)), include("b", "level" + (i + 1))],
@@ -55,7 +55,7 @@ class AssemblyLargePartsTests {
     return nested([include("top", "level0")], assemblies);
   }
   static function expansionBudget():Void {
-    var leaf = fixture(1);
+    final leaf = fixture(1);
     for (leaves in [leaf.occurrences, []]) {
       var message = "";
       try AssemblyDefinitionCodec.validate(fanOut(20,
@@ -63,24 +63,25 @@ class AssemblyLargePartsTests {
       check(message.contains("Assembly expansion exceeds"), 'branching references stop early, got "$message"');
     }
     // 4,096 components behind one wrapper each: twice the part limit in visits, and still valid.
-    var full = nested([for (i in 0...AssemblyDefinitionCodec.MAX_PARTS) include("use" + i, "wrapper")],
+    final full = nested([for (i in 0...AssemblyDefinitionCodec.MAX_PARTS) include("use" + i, "wrapper")],
       [{id: "wrapper", definitions: leaf.definitions, occurrences: leaf.occurrences, joints: []}]);
     AssemblyDefinitionCodec.validate(full);
   }
   public static function main():Void {
     expansionBudget();
-    var model = fixture(1001), roundtrip = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
+    final model = fixture(1001);
+    final roundtrip = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
     check(roundtrip.occurrences.length == 1001, "complete hardware survives codec round trip");
     AssemblyDefinitionCodec.validate(fixture(AssemblyDefinitionCodec.MAX_PARTS));
     var rejected = false;
     try AssemblyDefinitionCodec.validate(fixture(AssemblyDefinitionCodec.MAX_PARTS
       + 1)) catch (_:Exception) rejected = true;
     check(rejected, "oversize occurrence payload remains bounded");
-    var baseMany = fixture(1);
-    var manyDefs = [for (i in 0...AssemblyDefinitionCodec.MAX_PARTS) {
+    final baseMany = fixture(1);
+    final manyDefs = [for (i in 0...AssemblyDefinitionCodec.MAX_PARTS) {
       id: "definition" + i, connectors: []
     }];
-    var many:AssemblyDefinition = {
+    final many:AssemblyDefinition = {
       schemaVersion: baseMany.schemaVersion,
       id: baseMany.id,
       lengthUnit: baseMany.lengthUnit,
@@ -97,11 +98,11 @@ class AssemblyLargePartsTests {
     rejected = false;
     try AssemblyDefinitionCodec.validate(many) catch (_:Exception) rejected = true;
     check(rejected, "oversize definition payload remains bounded");
-    var baseConnected = fixture(1);
-    var connectedPorts = [for (i in 0...AssemblyDefinitionCodec.MAX_CONNECTORS) {
+    final baseConnected = fixture(1);
+    final connectedPorts = [for (i in 0...AssemblyDefinitionCodec.MAX_CONNECTORS) {
       name: "mount" + i, frame: AssemblyFrames.identity()
     }];
-    var connected:AssemblyDefinition = {
+    final connected:AssemblyDefinition = {
       schemaVersion: baseConnected.schemaVersion,
       id: baseConnected.id,
       lengthUnit: baseConnected.lengthUnit,

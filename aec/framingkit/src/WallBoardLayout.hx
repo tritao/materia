@@ -14,7 +14,7 @@ struct WallBoardBlank {
     // Reveals turn through the wall core. A head or sill runs along the opening.
     final horizontal = p.face == "opening" && (c.id.contains("/head") || c.id.contains("/sill"));
     final across = p.face == "opening" || p.face == "cap" || p.face == "wrap-return";
-    return new WallBoardBlank(mark, across ? c.depth : c.width, horizontal ? c.width : c.height, p.area());
+    return WallBoardBlank(mark, across ? c.depth : c.width, horizontal ? c.width : c.height, p.area());
   }
 }
 
@@ -37,8 +37,6 @@ struct BoardPlacement {
 class WallBoardLayout {
   public final cuts:Array<BoardPlacement> = [];
   public final used:Array<Float> = [];
-  public final width:Float;
-  public final length:Float;
 
   public function stockLength(sheet:Int, short:Float):Float
     return used[sheet] <= short + 1e-6 ? short : length;
@@ -49,10 +47,7 @@ class WallBoardLayout {
     return sum;
   }
 
-  public function new(width:Float, length:Float) {
-    this.width = width;
-    this.length = length;
-  }
+  public function new(public final width:Float, public final length:Float) {}
 
   /** Split blanks taller than `maxLength` vertically into stacked courses, conserving exact net area. */
   public static function stack(parts:Array<WallBoardBlank>, maxLength:Float):Array<WallBoardBlank> {
@@ -76,7 +71,7 @@ class WallBoardLayout {
       while (remaining > 1e-6) {
         final h = remaining > maxLength + 1e-6 ? maxLength : remaining;
         final net = p.height > 0 ? p.net * (h / p.height) : 0.0;
-        result.push(new WallBoardBlank('${p.mark}#$course', p.width, h, net));
+        result.push(WallBoardBlank('${p.mark}#$course', p.width, h, net));
         remaining -= h;
         course++;
       }
@@ -119,7 +114,7 @@ class WallBoardLayout {
 
   static function arrange(parts:Array<WallBoardBlank>, width:Float, length:Float, gap:Float,
       order:Int):Result<WallBoardLayout, String> {
-    final layout = new WallBoardLayout(width, length);
+    final layout = WallBoardLayout(width, length);
     final slots:Array<BoardSlot> = [];
     final ordered = parts.copy();
     function rank(p:WallBoardBlank):Float return switch (order % 3) {
@@ -143,19 +138,20 @@ class WallBoardLayout {
       }
       if (best < 0) {
         best = slots.length;
-        slots.push(new BoardSlot(layout.used.length, 0, 0, width, length));
+        slots.push(BoardSlot(layout.used.length, 0, 0, width, length));
         layout.used.push(0);
       }
       final s = slots.splice(best, 1)[0];
-      layout.cuts.push(new BoardPlacement(p, s.sheet, s.x, s.y));
+      layout.cuts.push(BoardPlacement(p, s.sheet, s.x, s.y));
       layout.used[s.sheet] = Math.max(layout.used[s.sheet], s.y + p.height);
-      final dx = p.width + gap, dy = p.height + gap;
+      final dx = p.width + gap;
+      final dy = p.height + gap;
       if (s.height > dy) {
-        slots.push(new BoardSlot(s.sheet, s.x, s.y + dy, order < 3 ? s.width : p.width,
+        slots.push(BoardSlot(s.sheet, s.x, s.y + dy, order < 3 ? s.width : p.width,
           s.height - dy));
       }
       if (s.width > dx) {
-        slots.push(new BoardSlot(s.sheet, s.x + dx, s.y, s.width - dx,
+        slots.push(BoardSlot(s.sheet, s.x + dx, s.y, s.width - dx,
           order < 3 ? p.height : s.height));
       }
     }

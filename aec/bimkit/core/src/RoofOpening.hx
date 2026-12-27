@@ -29,7 +29,10 @@ struct RoofOpening {
         };
       }];
     }
-    final l = x - width / 2, h = x + width / 2, b = y - depth / 2, n = y + depth / 2;
+    final l = x - width / 2;
+    final h = x + width / 2;
+    final b = y - depth / 2;
+    final n = y + depth / 2;
     return [{x: l, y: b, z: 0.0}, {x: h, y: b, z: 0.0}, {x: h, y: n, z: 0.0}, {x: l, y: n, z: 0.0}];
   }
   function bounds(horizontal:Bool, high:Bool):Float {
@@ -45,7 +48,7 @@ struct RoofOpening {
   public function south():Float return bounds(false, false);
   public function north():Float return bounds(false, true);
   public function area():Float return round ? Math.PI * (width / 2) * (width / 2) : outline.length == 0
-    ? width * 1.0 * depth : new RoofPanels([outline]).area;
+    ? width * 1.0 * depth : RoofPanels([outline]).area;
   public function envelope():Array<RoofVertex> return clearance.length == 0 ? polygon() : clearance;
 
   static function side(a:RoofVertex, b:RoofVertex, u:Float, v:Float):Float
@@ -72,16 +75,19 @@ struct RoofOpening {
   }
 
   public function overlaps(other:RoofOpening):Bool {
-    final a = envelope(), b = other.envelope();
+    final a = envelope();
+    final b = other.envelope();
     return !separated(a, b) && !separated(b, a);
   }
 
   // Clip a fold or perimeter segment against every inward half-plane.
   function crosses(points:Array<RoofVertex>, p:RoofVertex, q:RoofVertex):Bool {
-    var lo = 0.0, hi = 1.0;
+    var lo = 0.0;
+    var hi = 1.0;
     var a = points[points.length - 1];
     for (b in points) {
-      final l = side(a, b, p.x, p.y), h = side(a, b, q.x, q.y);
+      final l = side(a, b, p.x, p.y);
+      final h = side(a, b, q.x, q.y);
       if (l < 0 && h < 0) return false;
       if (l < 0) lo = Math.max(lo, l / (l - h));
       if (h < 0) hi = Math.min(hi, l / (l - h));
@@ -105,7 +111,8 @@ struct RoofOpening {
   public static function plane(surface:RoofSurface, x:Int, y:Int):Result<HostPlane, String> {
     for (face in surface.faces) {
       final points = surface.vertices;
-      var a = points[face[face.length - 1]], inside = false;
+      var a = points[face[face.length - 1]];
+      var inside = false;
       for (index in face) {
         final b = points[index];
         if ((a.y > y) != (b.y > y) && x < a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y)) inside = !inside;
@@ -114,7 +121,8 @@ struct RoofOpening {
       if (!inside) continue;
       final p = points[face[0]];
       for (i in 2...face.length) {
-        final q = points[face[i - 1]], r = points[face[i]];
+        final q = points[face[i - 1]];
+        final r = points[face[i]];
         final det = (q.x - p.x) * (r.y - p.y) - (r.x - p.x) * (q.y - p.y);
         if (Math.abs(det) < 1e-8) continue;
         final dx = ((q.z - p.z) * (r.y - p.y) - (r.z - p.z) * (q.y - p.y)) / det;
@@ -126,7 +134,8 @@ struct RoofOpening {
   }
 
   public function cut(paths:Array<Array<ProfilePoint>>, alongX:Bool, offset:Float):Array<Array<ProfilePoint>> {
-    var l:Float, h:Float;
+    var l:Float;
+    var h:Float;
     if (round) {
       final delta = offset - (alongX ? y : x);
       final chord = (width / 2) * (width / 2) - delta * delta;
@@ -135,7 +144,7 @@ struct RoofOpening {
       l = (alongX ? x : y) - half;
       h = l + 2 * half;
     } else {
-      final spans = new RoofPanels([polygon()]).profiles(alongX, offset);
+      final spans = RoofPanels([polygon()]).profiles(alongX, offset);
       if (spans.length == 0) return paths;
       final span = spans[0];
       l = span[0].u;
@@ -143,7 +152,8 @@ struct RoofOpening {
     }
     final result:Array<Array<ProfilePoint>> = [];
     for (path in paths) {
-      final before:Array<ProfilePoint> = [], after:Array<ProfilePoint> = [];
+      final before:Array<ProfilePoint> = [];
+      final after:Array<ProfilePoint> = [];
       var a = path[0];
       for (b in path) {
         function at(u:Float):ProfilePoint return {u: u, z: a.z + (u - a.u) * (b.z - a.z) / (b.u - a.u)};

@@ -28,12 +28,11 @@ typedef TendingCycleSimulationResult = {
 
 /** Discrete process simulation consuming geometric certificates and the real CNC PLC. No hardware I/O. */
 class TendingElectricCycleSimulation {
-  final cases:Map<String, TendingReviewedCase>;
   final held:Map<String, Int> = [];
   final delivered:Map<Int, Bool> = [];
   final finished:Map<Int, Bool> = [];
   final collected:Map<Int, Bool> = [];
-  final plc = new RobotInterface();
+  final plc = RobotInterface();
   final events:Array<JsonValue> = [];
   var part:Null<Int> = null;
   var doorOpen = false;
@@ -45,9 +44,8 @@ class TendingElectricCycleSimulation {
   var cuts = 0;
   var guards = 0;
   var injected = false;
-  public function new(cases:Map<String, TendingReviewedCase>, doorCertified:Bool) {
+  public function new(final cases:Map<String, TendingReviewedCase>, doorCertified:Bool) {
     if (!doorCertified) throw "Door sweep certificate is required";
-    this.cases = cases;
   }
   static function side(tool:String):String return tool
     == DualArmGripperTool.TOOL_CHANNEL_A ? "a" : tool == DualArmGripperTool.TOOL_CHANNEL_B ? "b" : throw "Unknown tool";
@@ -55,7 +53,7 @@ class TendingElectricCycleSimulation {
     if (!value) throw message;
   }
   function tick(request:Int = 0, complete:Bool = false):RobotInterfaceOutputs {
-    var output = plc.update(new RobotInterfaceInput(request == 1,
+    final output = plc.update(RobotInterfaceInput(request == 1,
       request == 2,
       request == 3,
       request == 4,
@@ -76,9 +74,10 @@ class TendingElectricCycleSimulation {
     return output;
   }
   function route(station:String, tool:String):TendingReviewedCase {
-    var row = cases.get(station + "/" + side(tool));
+    final row = cases.get(station + "/" + side(tool));
     if (row == null) throw "Missing route";
-    var plan = row.plan, withdrawal = plan.withdrawal;
+    final plan = row.plan;
+    final withdrawal = plan.withdrawal;
     require(plan.transfer.found && plan.approachStateTransferClear, "Uncertified transfer");
     require(plan.constrainedApproachClear || plan.requiresGuardedContact, "Blocked approach");
     require(withdrawal != null && withdrawal.freeEdgesClear, "Blocked withdrawal");
@@ -86,14 +85,14 @@ class TendingElectricCycleSimulation {
     return row;
   }
   function guard(row:TendingReviewedCase, separating:Bool, inject:Bool = false):Void {
-    var withdrawal = row.plan.withdrawal;
+    final withdrawal = row.plan.withdrawal;
     if (withdrawal == null) throw "Blocked withdrawal";
-    var needed = separating ? withdrawal.guardedEdges.length > 0 : row.plan.requiresGuardedContact;
+    final needed = separating ? withdrawal.guardedEdges.length > 0 : row.plan.requiresGuardedContact;
     if (!needed && !inject) return;
-    var limits = row.guardLimits,
-      maxTravelMm = separating ? limits.withdrawal.maxTravelMm : limits.approach.maxTravelMm;
-    var expected = limits.expectedContacts;
-    var action = new TendingGuardedAction(expected,
+    final limits = row.guardLimits;
+    final maxTravelMm = separating ? limits.withdrawal.maxTravelMm : limits.approach.maxTravelMm;
+    final expected = limits.expectedContacts;
+    final action = TendingGuardedAction(expected,
       Math.max(0.12, maxTravelMm),
       90,
       null,
@@ -124,7 +123,7 @@ class TendingElectricCycleSimulation {
     tick();
   }
   public function run(injectLoadFailure:Bool = false, injectGraspFailure:Bool = false):TendingCycleSimulationResult {
-    var production = TendingCyclePlan.electricBearingBlocks();
+    final production = TendingCyclePlan.electricBearingBlocks();
     tick();
     try {
       for (operation in production.operations()) {
@@ -132,7 +131,7 @@ class TendingElectricCycleSimulation {
           case Collect(slot, tool, _, _):
             require(parked && !closing && !doorOpen && !held.exists(side(tool)) && !collected.exists(slot),
               "Invalid collect state");
-            var row = route('infeedTray-${production.rowOf(slot)}-${production.columnOf(slot)}', tool);
+            final row = route('infeedTray-${production.rowOf(slot)}-${production.columnOf(slot)}', tool);
             guard(row, false);
             held.set(side(tool), slot);
             collected.set(slot, true);
@@ -151,7 +150,7 @@ class TendingElectricCycleSimulation {
             require(parked && doorOpen && !closing && !clamped && part == null && held.exists(side(tool))
               && fromTool == null,
               "Invalid electric load state");
-            var row = route("vise-load", tool);
+            final row = route("vise-load", tool);
             inside = true;
             parked = false;
             tick();
@@ -185,7 +184,7 @@ class TendingElectricCycleSimulation {
             tick();
           case CycleReady:
             require(running && clamped && part != null, "Cycle completion without stock");
-            finished.set(part ?? throw new Exception("Cycle completion without stock"), true);
+            finished.set(part ?? throw Exception("Cycle completion without stock"), true);
             running = false;
             require(tick(0, true).cycleComplete, "PLC did not acknowledge cut completion");
             tick();
@@ -193,7 +192,7 @@ class TendingElectricCycleSimulation {
             require(parked
               && doorOpen && !running && clamped && part == slot && finished.exists(slot) && !held.exists(side(tool)),
               "Invalid unload state");
-            var row = route("vise-seat", tool);
+            final row = route("vise-seat", tool);
             inside = true;
             parked = false;
             tick();
@@ -221,7 +220,7 @@ class TendingElectricCycleSimulation {
             require(parked && !closing && !doorOpen && held.get(side(tool)) == slot
               && held.exists(side(tool)) && finished.exists(slot) && !delivered.exists(slot) && returnToPark,
               "Invalid delivery state");
-            var row = route('outfeedTray-${production.rowOf(slot)}-${production.columnOf(slot)}', tool);
+            final row = route('outfeedTray-${production.rowOf(slot)}-${production.columnOf(slot)}', tool);
             guard(row, false);
             held.remove(side(tool));
             delivered.set(slot, true);

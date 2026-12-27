@@ -29,7 +29,7 @@ import std.schema.Schema;
 
 /** Sheet-metal `.part.hxon` extension and flat-pattern helpers layered above `cadkit`. */
 class SheetHxon implements PartHxonExtension {
-  static final instance = new SheetHxon();
+  static final instance = SheetHxon();
   static final KINDS = ["sheetBase", "sheetFlange", "sheetHem", "sheetRip", "sheetCorner"];
 
   function new() {}
@@ -69,7 +69,7 @@ class SheetHxon implements PartHxonExtension {
 
   /** Export the developed flat pattern as DXF or SVG text. */
   public static function exportFlat(doc:DocumentHxon, svg:Bool = false):String {
-    final pattern = flatPattern(doc) ?? throw new ParametricError("Part output is not a sheet-metal feature");
+    final pattern = flatPattern(doc) ?? throw ParametricError("Part output is not a sheet-metal feature");
     final drawing = SheetDrawing.of(pattern);
     return svg ? Svg.write(drawing) : Dxf.write(drawing);
   }
@@ -82,23 +82,23 @@ class SheetHxon implements PartHxonExtension {
     return switch kind {
       case "sheetBase":
         final data = findByPath(part.sheetBase, part.body, b -> b.sheetBase, item -> item.header, path)
-          ?? throw new ParametricError('Missing sheetBase at $path');
+          ?? throw ParametricError('Missing sheetBase at $path');
         compileSheetBase(path, data, doc, mmPerUnit, compileRef);
       case "sheetFlange":
         final data = findByPath(part.sheetFlange, part.body, b -> b.sheetFlange, item -> item.header, path)
-          ?? throw new ParametricError('Missing sheetFlange at $path');
+          ?? throw ParametricError('Missing sheetFlange at $path');
         compileSheetFlange(path, data, doc, mmPerUnit, compileRef);
       case "sheetHem":
         final data = findByPath(part.sheetHem, part.body, b -> b.sheetHem, item -> item.header, path)
-          ?? throw new ParametricError('Missing sheetHem at $path');
+          ?? throw ParametricError('Missing sheetHem at $path');
         compileSheetHem(path, data, doc, mmPerUnit, compileRef);
       case "sheetRip":
         final data = findByPath(part.sheetRip, part.body, b -> b.sheetRip, item -> item.header, path)
-          ?? throw new ParametricError('Missing sheetRip at $path');
+          ?? throw ParametricError('Missing sheetRip at $path');
         compileSheetRip(path, data, doc, mmPerUnit, compileRef);
       case "sheetCorner":
         final data = findByPath(part.sheetCorner, part.body, b -> b.sheetCorner, item -> item.header, path)
-          ?? throw new ParametricError('Missing sheetCorner at $path');
+          ?? throw ParametricError('Missing sheetCorner at $path');
         compileSheetCorner(path, data, doc, mmPerUnit, compileRef);
       default:
         null;
@@ -123,11 +123,11 @@ class SheetHxon implements PartHxonExtension {
   function compileSheetBase(path:String, data:HxonPartSheetBase, doc:Document, mmPerUnit:Float,
       compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final sketch = compileRef(data.source, 'sheetBase "$path" source') as? ConstrainedSketchFeature
-      ?? throw new ParametricError('sheetBase "$path" requires a constrained sketch source');
+      ?? throw ParametricError('sheetBase "$path" requires a constrained sketch source');
     final stock = buildSheetMaterial(data.material, data.thickness.value / mmPerUnit, data.k_factor,
       data.grain_angle?.value);
     final side = data.side == "B" ? SheetSide.B : SheetSide.A;
-    final feat = doc.add(new SheetBaseFeature(sketch, stock, side));
+    final feat = doc.add(SheetBaseFeature(sketch, stock, side));
     return {
       header: data.header,
       outputFeature: feat,
@@ -140,9 +140,9 @@ class SheetHxon implements PartHxonExtension {
   function compileSheetFlange(path:String, data:HxonPartSheetFlange, doc:Document, mmPerUnit:Float,
       compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final source = sheetInput(compileRef, data.source, 'sheetFlange "$path" source');
-    final ref = new SheetEdgeReference(data.wall, data.edge_id);
+    final ref = SheetEdgeReference(data.wall, data.edge_id);
     final radiusVal:Null<Float> = data.radius == null ? null : data.radius.value / mmPerUnit;
-    final feat = doc.add(new SheetEdgeFlangeFeature(source, [ref],
+    final feat = doc.add(SheetEdgeFlangeFeature(source, [ref],
       data.length.value / mmPerUnit,
       data.angle.value,
       radiusVal,
@@ -165,16 +165,16 @@ class SheetHxon implements PartHxonExtension {
   function compileSheetHem(path:String, data:HxonPartSheetHem, doc:Document, mmPerUnit:Float,
       compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final source = sheetInput(compileRef, data.source, 'sheetHem "$path" source');
-    final ref = new SheetEdgeReference(data.wall, data.edge_id);
+    final ref = SheetEdgeReference(data.wall, data.edge_id);
     final hemSpec:HemSpec = switch data.type {
       case "closed": HemSpec.Closed;
       case "open": HemSpec.Open(data.gap.value / mmPerUnit);
       case "teardrop": HemSpec.Teardrop(data.gap.value / mmPerUnit,
         data.radius == null ? null : data.radius.value / mmPerUnit);
-      case other: throw new ParametricError('Unknown hem type "$other"');
+      case other: throw ParametricError('Unknown hem type "$other"');
     };
     final side = data.side == "B" ? SheetSide.B : SheetSide.A;
-    final feat = doc.add(new SheetHemFeature(source, [ref], hemSpec, data.length.value / mmPerUnit, side));
+    final feat = doc.add(SheetHemFeature(source, [ref], hemSpec, data.length.value / mmPerUnit, side));
     return {
       header: data.header,
       outputFeature: feat,
@@ -187,7 +187,7 @@ class SheetHxon implements PartHxonExtension {
   function compileSheetRip(path:String, data:HxonPartSheetRip, doc:Document, _mmPerUnit:Float,
       compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final source = sheetInput(compileRef, data.source, 'sheetRip "$path" source');
-    final feat = doc.add(new SheetRipFeature(source, data.bend));
+    final feat = doc.add(SheetRipFeature(source, data.bend));
     return {
       header: data.header,
       outputFeature: feat,
@@ -200,9 +200,9 @@ class SheetHxon implements PartHxonExtension {
   function compileSheetCorner(path:String, data:HxonPartSheetCorner, doc:Document, mmPerUnit:Float,
       compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final source = sheetInput(compileRef, data.source, 'sheetCorner "$path" source');
-    final first = new SheetEdgeReference(data.first_wall, data.first_edge);
-    final second = new SheetEdgeReference(data.second_wall, data.second_edge);
-    final feat = doc.add(new SheetCornerFeature(source, first, second,
+    final first = SheetEdgeReference(data.first_wall, data.first_edge);
+    final second = SheetEdgeReference(data.second_wall, data.second_edge);
+    final feat = doc.add(SheetCornerFeature(source, first, second,
       parseCornerJoin(data.join),
       data.gap.value / mmPerUnit,
       data.overlap.value / mmPerUnit,
@@ -238,11 +238,11 @@ class SheetHxon implements PartHxonExtension {
       mmPerUnit:Float):Void {
     switch kind {
       case "sheetBase":
-        final sb = feature as? SheetBaseFeature ?? throw new ParametricError("expected sheetBase feature: " + prefix);
+        final sb = feature as? SheetBaseFeature ?? throw ParametricError("expected sheetBase feature: " + prefix);
         sb.thickness.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".thickness", mmPerUnit));
       case "sheetFlange":
         final sf = feature as? SheetEdgeFlangeFeature
-          ?? throw new ParametricError("expected sheetFlange feature: " + prefix);
+          ?? throw ParametricError("expected sheetFlange feature: " + prefix);
         sf.length.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".length", mmPerUnit));
         sf.angle.set(DocumentHxonProjection.requireAngle(evaluator, prefix + ".angle"));
         if (!sf.useMaterialRadius)
@@ -253,13 +253,13 @@ class SheetHxon implements PartHxonExtension {
         sf.extend1.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".extend1", mmPerUnit));
         sf.extend2.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".extend2", mmPerUnit));
       case "sheetHem":
-        final sh = feature as? SheetHemFeature ?? throw new ParametricError("expected sheetHem feature: " + prefix);
+        final sh = feature as? SheetHemFeature ?? throw ParametricError("expected sheetHem feature: " + prefix);
         sh.length.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".length", mmPerUnit));
         sh.gap?.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".gap", mmPerUnit));
         sh.radius?.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".radius", mmPerUnit));
       case "sheetCorner":
         final sc = feature as? SheetCornerFeature
-          ?? throw new ParametricError("expected sheetCorner feature: " + prefix);
+          ?? throw ParametricError("expected sheetCorner feature: " + prefix);
         sc.gap.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".gap", mmPerUnit));
         sc.overlap.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".overlap", mmPerUnit));
         sc.reliefSize.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".relief_size", mmPerUnit));
@@ -271,7 +271,7 @@ class SheetHxon implements PartHxonExtension {
       owner:String):SheetFeature {
     final source = compileRef(key, owner);
     final sheet = source as? SheetFeature;
-    if (sheet == null) throw new ParametricError('$owner requires a sheet feature source');
+    if (sheet == null) throw ParametricError('$owner requires a sheet feature source');
     return sheet;
   }
 
@@ -281,11 +281,11 @@ class SheetHxon implements PartHxonExtension {
     if (def != null && def.sheet != null) {
       final stock = SheetMaterial.fromDefinition(def, thickness, def.sheet.grain ? (grainAngle ?? 0.0) : null);
       if (kFactor == null) return stock;
-      return new SheetMaterial(stock.id, thickness, new KFactorTable([0], [kFactor]), null, stock.mechanical,
+      return SheetMaterial(stock.id, thickness, KFactorTable([0], [kFactor]), null, stock.mechanical,
         stock.defaultRadiusRatio, stock.minRadiusRatio, stock.grainAngle);
     }
     final k = kFactor ?? 0.44;
-    return new SheetMaterial(materialId, thickness, new KFactorTable([0], [k]), null,
+    return SheetMaterial(materialId, thickness, KFactorTable([0], [k]), null,
       def?.mechanical, 1.0, 0.5, grainAngle);
   }
 

@@ -14,35 +14,35 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     if (!value) throw message;
   }
   static function find(root:RenderNode, label:String):RenderNode {
-    var found = search(root, label);
+    final found = search(root, label);
     if (found == null) throw "Missing " + label;
     return found;
   }
   /** What layout draws of a label: its text, or the shortened text when it did not fit. */
   static function shown(node:RenderNode):Null<String> {
-    var placed = node.resolved;
+    final placed = node.resolved;
     return placed == null || placed.shownText == null ? node.text : placed.shownText;
   }
   static function search(root:RenderNode, label:String):Null<RenderNode> {
     if (root.semantics != null && root.semantics.label == label) return root;
     for (child in root.children) {
-      var found = search(child, label);
+      final found = search(child, label);
       if (found != null) return found;
     }
     return null;
   }
   static function toolbarLayout(fonts:haxeon.ui.FontCollection):Void {
-    var editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final editor = app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
     defer editor.dispose();
-    var source = "/home/user/work/machines/hobber/no-guards-mechanical-preview.mtrg";
+    final source = "/home/user/work/machines/hobber/no-guards-mechanical-preview.mtrg";
     editor.session.projectReference = source;
     check(DocumentPathLabel.documentPath(editor.session) == source, "generated scenes display their source path");
     function bar(width:Float):RenderNode
-      return editor.ui.submit(editor.fileBar(editor.ui.buildContext, width < 1000), new LayoutFrame(width, 36));
+      return editor.ui.submit(editor.fileBar(editor.ui.buildContext, width < 1000), LayoutFrame(width, 36));
     function button(root:RenderNode, label:String):RenderNode
       return UiQuery.require(root, label, AccessibilityRole.Button);
     function fits(root:RenderNode, label:String, width:Float):Bool {
-      var bounds = find(root, label).globalBounds();
+      final bounds = find(root, label).globalBounds();
       return bounds.width > 0 && bounds.x + bounds.width <= width + 0.1;
     }
     var root = bar(1600);
@@ -66,7 +66,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     for (title in ["saved/frame.part.hxon", "other/frame.part.hxon", "lid.part.hxon"])
       check(shown(find(root, title)) == title, 'tab "$title" is told from the others');
     check(button(root, "/home/user/other/lid.part.hxon").semantics != null, "a saved tab is named by its path");
-    check(editor.session.document.apply(new haxeon.ui.editing.EditHistory.EditOperation("Edit", () -> {}, () -> {})),
+    check(editor.session.document.apply(haxeon.ui.editing.EditHistory.EditOperation("Edit", () -> {}, () -> {})),
       "edit the document");
     _ = button(bar(1600), "/home/user/other/lid.part.hxon (unsaved)");
 
@@ -76,26 +76,26 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     }
     for (width in [1600.0, 1000.0, 600.0]) {
       root = bar(width);
-      var long = button(root, editor.session.path ?? "").globalBounds();
+      final long = button(root, editor.session.path ?? "").globalBounds();
       check(long.width <= 200.1, "a long title does not widen its tab without limit");
       check(fits(root, "More editor actions", width), 'More stays inside a $width px window');
       check(fits(root, "New tab (Ctrl+T)", width), 'New tab stays inside a $width px window');
     }
     editor.startLoading = app.editor.chrome.ExampleCatalog.launchEntry(source);
     editor.startLoadingPhase = "Fingerprinting the project and checking cached build dependencies";
-    var statusMessage = editor.statusSelectionLabel();
+    final statusMessage = editor.statusSelectionLabel();
     check(statusMessage.codePointCount() > 48, "loading fixture exceeds the former character limit");
     function status(width:Float):RenderNode {
       editor.viewportWidth = width;
-      return editor.ui.submit(editor.statusBar(editor.ui.buildContext), new LayoutFrame(width, 28));
+      return editor.ui.submit(editor.statusBar(editor.ui.buildContext), LayoutFrame(width, 28));
     }
     root = status(1600);
     check(shown(find(root, statusMessage)) == statusMessage, "wide status bar shows the full loading message");
     root = status(400);
-    var statusText = shown(find(root, statusMessage));
+    final statusText = shown(find(root, statusMessage));
     check(statusText != null && statusText != statusMessage && statusText.contains("…"),
       "narrow status bar ellipsizes by available width");
-    var runtime = find(root, editor.statusRuntimeLabel()).globalBounds();
+    final runtime = find(root, editor.statusRuntimeLabel()).globalBounds();
     check(runtime.x + runtime.width <= 400.1, "long loading messages leave runtime status inside the window");
     root = status(1600);
     check(shown(find(root, statusMessage)) == statusMessage,
@@ -103,14 +103,14 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     editor.startLoading = null;
   }
   public static function main():Int {
-    var fonts = haxeon.ui.FontCollection.create();
+    final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    var ui = new UiContext(null, fonts);
-    var value = "/home/user/work/machines/hobber/no-guards-mechanical-preview.mtrg";
-    var label = new DocumentPathLabel(value);
+    final ui = UiContext(null, fonts);
+    final value = "/home/user/work/machines/hobber/no-guards-mechanical-preview.mtrg";
+    var label = DocumentPathLabel(value);
     function submit(width:Float):RenderNode {
-      label = new DocumentPathLabel(value);
-      return ui.submit(label, new LayoutFrame(width, 200));
+      label = DocumentPathLabel(value);
+      return ui.submit(label, LayoutFrame(width, 200));
     }
     defer {
       ui.dispose();
@@ -122,7 +122,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(node.resolved == null || Present.of(node.resolved).shownText == null, "a fitting path offers no tooltip");
     root = submit(230);
     node = find(root, value);
-    var text = shown(node);
+    final text = shown(node);
     check(text != null && text.startsWith("/home"), "narrow paths keep their start");
     final ellipsisAt = text?.find("…");
     check(text != null && ellipsisAt != null && !ellipsisAt.equals(text.startIndex()),
@@ -134,7 +134,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     node = find(root, value);
     check(shown(node) == value && (node.resolved == null || Present.of(node.resolved).shownText == null),
       "widening restores the complete inline path");
-    var session = new app.project.ProjectDocumentSession(false);
+    final session = app.project.ProjectDocumentSession(false);
     check(DocumentPathLabel.documentPath(session) == "Untitled", "new documents retain their untitled label");
     session.dispose();
     toolbarLayout(fonts);

@@ -68,9 +68,9 @@ class PrintProgramPlayer extends ToolpathPlayer {
   /** The virtual heaters a job asks for, with the extruder's motor on the device as `extruder` says. */
   public static function heaterSetups(job:SceneArtifactPrinting,
       extruder:robotkit.simulation.VirtualHeaters.HeaterExtruder):Array<HeaterSetup> {
-    var result:Array<HeaterSetup> = [];
+    final result:Array<HeaterSetup> = [];
     for (heater in job.heaters) {
-      var setup = new HeaterSetup(heater.name,
+      final setup = HeaterSetup(heater.name,
         heater.sensor,
         heater.slot,
         heater.target,
@@ -107,12 +107,10 @@ class PrintProgramPlayer extends ToolpathPlayer {
     return result;
   }
 
-  final job:SceneArtifactPrinting;
-  final project:SessionBuildContext;
   final heaters:VirtualHeaters;
   /** The printer's controller channels: a printer is a machine of its own, in the scene's unscoped namespace. */
   final channels:ToolpathChannels;
-  final readings = new Map<String, HeaterReading>();
+  final readings = Map<String, HeaterReading>();
   /** Each layer's first G-code line, in order, and the layer count. */
   var layerLines:Array<Int> = [];
   var readyAt:Float;
@@ -160,29 +158,28 @@ class PrintProgramPlayer extends ToolpathPlayer {
   public private(set) var layer:Int = 0;
   public private(set) var layerCount:Int = 0;
 
-  public function new(job:SceneArtifactPrinting,
+  public function new(final job:SceneArtifactPrinting,
       robot:AssemblyRobot,
       simulation:Simulation,
-      project:SessionBuildContext,
+      final project:SessionBuildContext,
       session:SimSession,
       ?check:PlanCheckOptions) {
-    var definition = project.assemblyDefinition(), physical = project.physical();
-    var heaters = robot.heaters;
+    final definition = project.assemblyDefinition();
+    final physical = project.physical();
+    final heaters = robot.heaters;
     if (definition == null || physical == null) throw "A print job needs the project's printer";
     if (heaters == null) throw "A print job needs the heaters of the printer's virtual device";
-    var resolvedCheck = check?.copy() ?? new PlanCheckOptions();
-    this.job = job;
-    this.project = project;
+    final resolvedCheck = check?.copy() ?? PlanCheckOptions();
     this.heaters = heaters;
-    channels = new ToolpathChannels("");
+    channels = ToolpathChannels("");
     readyAt = session.simulationTime() + SYNC_DELAY;
-    var metresPerUnit = physical.metresPerUnit;
-    var placement = project.placement();
+    final metresPerUnit = physical.metresPerUnit;
+    final placement = project.placement();
     if (placement == null) throw "A print job needs the printer's saved placement";
-    var steady = resolvedCheck.steady;
+    final steady = resolvedCheck.steady;
     // The controller's step tick caps the stepper axes; the planner holds each joint to its own limits.
-    var machineModel = DeviceBinding.planningModel(robot.model, job.controller.stepTickHz);
-    var configured = new toolpathkit.motion.PrintingMotionBinding(job,
+    final machineModel = DeviceBinding.planningModel(robot.model, job.controller.stepTickHz);
+    final configured = toolpathkit.motion.PrintingMotionBinding(job,
       {
         definition: definition,
         initialPositions: [for (id in job.axes) placement.joint(id)],
@@ -195,21 +192,22 @@ class PrintProgramPlayer extends ToolpathPlayer {
       },
       null,
       true,
-      new motionkit.planner.ToppraPathTiming());
-    var machine = configured.machine, printer = configured.printer;
-    var binding = configured.binding;
-    var start = configured.initialPositions;
+      motionkit.planner.ToppraPathTiming());
+    final machine = configured.machine;
+    final printer = configured.printer;
+    final binding = configured.binding;
+    final start = configured.initialPositions;
     // Every plan is checked against the drives: the plan's joints are all of the machine's, the axes' and the extruder's motors are loaded.
-    binding.compiler.planCheck = new PlanCheck(machineModel,
+    binding.compiler.planCheck = PlanCheck(machineModel,
       [for (joint in machineModel.joints) joint.id],
       resolvedCheck);
-    var definitionMotion = new PrintMotionDefinition(job, configured);
-    var joints = machineModel.joints.length;
-    var localAxisJoints = [for (index in 0...joints) index];
+    final definitionMotion = PrintMotionDefinition(job, configured);
+    final joints = machineModel.joints.length;
+    final localAxisJoints = [for (index in 0...joints) index];
     // Compiling from the starting pose now reports a bad program before the simulation starts.
-    var initialCompiled = definitionMotion.compile(new Vec3(start[0], start[1], start[2]));
-    var compiled = initialCompiled.toolpath;
-    var lines:Array<Int> = [];
+    final initialCompiled = definitionMotion.compile(Vec3(start[0], start[1], start[2]));
+    final compiled = initialCompiled.toolpath;
+    final lines:Array<Int> = [];
     for (op in compiled.ops) {
       if (op is Layer(_, _, provenance)) {
         lines.push(provenance.line);
@@ -217,28 +215,29 @@ class PrintProgramPlayer extends ToolpathPlayer {
     }
     layerLines = lines;
     layerCount = lines.length;
-    var extent = new PrintProgramGeometry(compiled);
+    final extent = PrintProgramGeometry(compiled);
     printGeometry = extent;
     extruderIndex = printer.extruderIndex;
     gearRadius = job.gearRadius;
-    var shown = job.deposit;
+    final shown = job.deposit;
     if (shown == null) {
       newStock = null;
       stockObject = null;
     } else {
-      var occurrence = [for (item in definition.occurrences) if (item.id == shown) item];
-      var center = occurrence.length == 1 ? project.assemblyPreviewCenter(occurrence[0].definition) : null;
+      final occurrence = [for (item in definition.occurrences) if (item.id == shown) item];
+      final center = occurrence.length == 1 ? project.assemblyPreviewCenter(occurrence[0].definition) : null;
       if (center == null) throw 'The print is shown on "$shown", which is not a part of the printer';
-      var centerMetres = [for (coordinate in center) coordinate * metresPerUnit];
-      var filament = job.filamentDiameter, lag = job.meltLag;
+      final centerMetres = [for (coordinate in center) coordinate * metresPerUnit];
+      final filament = job.filamentDiameter;
+      final lag = job.meltLag;
       newStock = () -> extent.createStock(centerMetres, filament, lag, stockSpacing);
       stockObject = "project:" + shown;
     }
-    var robotIndex = robot.parts[0].robotIndex;
-    var wanted = job.axes.concat([job.extruder]);
+    final robotIndex = robot.parts[0].robotIndex;
+    final wanted = job.axes.concat([job.extruder]);
     function indexOf(id:String):Int return [for (index in 0
       ...robot.model.joints.length) if (robot.model.joints[index].id == id) index][0];
-    var springs = new Map<String, Int>();
+    final springs = Map<String, Int>();
     for (coupling in robot.model.couplings) {
       if (coupling.stiffness > 0.0) {
         var at = springs.get(coupling.follower);
@@ -258,9 +257,9 @@ class PrintProgramPlayer extends ToolpathPlayer {
       }
     }
     physicalSlots = [for (id in wanted) indexOf(id)];
-    physicalJoints = new PhysicalJoints(simulation, robotIndex, robot.model, physicalSlots);
+    physicalJoints = PhysicalJoints(simulation, robotIndex, robot.model, physicalSlots);
     deviceReady = () -> simulation.virtualDeviceReady(robotIndex);
-    var axisJoint = new Map<String, Int>();
+    final axisJoint = Map<String, Int>();
     for (index in 0...job.axes.length) {
       for (joint in 0...joints) {
         if (machineModel.joints[joint].id
@@ -270,34 +269,34 @@ class PrintProgramPlayer extends ToolpathPlayer {
         }
       }
     }
-    var localEncoders = new EncoderMonitor(robot.model, [for (_ in robot.model.joints) 0.0]);
-    var localSlip = new StepperSlip(robot.robot.description().couplings,
+    final localEncoders = EncoderMonitor(robot.model, [for (_ in robot.model.joints) 0.0]);
+    final localSlip = StepperSlip(robot.robot.description().couplings,
       axisJoint,
       (joint, offset) -> simulation.setJointSlip(robotIndex, joint, offset));
-    var tolerances = completionTolerances(machineModel, job);
-    var frequencies = springFrequencies(machineModel);
+    final tolerances = completionTolerances(machineModel, job);
+    final frequencies = springFrequencies(machineModel);
     // The printer starts referenced: there is no homing to run.
     super(robot, session, job.source, false, check, {solver: binding.solver,
       axisJoints: localAxisJoints,
       program: initialCompiled.program,
       sourceMap: initialCompiled.sourceMap,
       compileFrom: position -> {
-        var next = definitionMotion.compile(position);
+        final next = definitionMotion.compile(position);
         program = next.program;
         sourceMap = next.sourceMap;
         return next.toolpath;
       },
         newHoming: () -> null,
         newMotion: () -> {
-      var state = robot.runtime.snapshot();
-      var currentBinding = new ToolpathMotionBinding(machine,
+      final state = robot.runtime.snapshot();
+      final currentBinding = ToolpathMotionBinding(machine,
         binding.blueprint,
         state.modelRevision,
         state.calibrationRevision,
         null,
         binding.compiler.timing);
       currentBinding.compiler.planCheck = binding.compiler.planCheck;
-      var made = new ManipulatorMotion(robot.robot,
+      final made = ManipulatorMotion(robot.robot,
         currentBinding.compiler,
         channel -> input(channel),
         () -> robot.runtime.pollEvents(),
@@ -317,18 +316,20 @@ class PrintProgramPlayer extends ToolpathPlayer {
    * couplings of the coupling's ratio times its leader's) and on the extruder (the same length of filament).
    */
   static function completionTolerances(model:robotkit.model.RobotModel, job:SceneArtifactPrinting):Array<Float> {
-    var ids = [for (joint in model.joints) joint.id];
-    var known = [for (_ in ids) -1.0];
+    final ids = [for (joint in model.joints) joint.id];
+    final known = [for (_ in ids) -1.0];
     for (id in job.axes) known[ids.indexOf(id)] = POSITION_TOLERANCE;
     known[ids.indexOf(job.extruder)] = POSITION_TOLERANCE / job.gearRadius;
     for (_ in ids) {
       for (joint in 0...ids.length) {
         if (known[joint] < 0) {
-          var sum = 0.0, ready = true, any = false;
+          var sum = 0.0;
+          var ready = true;
+          var any = false;
           for (coupling in model.couplings) {
             if (coupling.follower == ids[joint]) {
               any = true;
-              var leader = known[ids.indexOf(coupling.leader)];
+              final leader = known[ids.indexOf(coupling.leader)];
               if (leader < 0) ready = false;
               else sum += Math.abs(coupling.ratio) * leader;
             }
@@ -350,8 +351,8 @@ class PrintProgramPlayer extends ToolpathPlayer {
 
   /** The frequency (rad/s) each joint hangs on its drive's spring at, sqrt(K / m) of the axis it is, or 0 for a joint with none. */
   static function springFrequencies(model:robotkit.model.RobotModel):Array<Float> {
-    var frequencies = [for (_ in model.joints) 0.0];
-    for (load in robotkit.model.DriveLoads.of(model, new robotkit.model.SteadyLoads())) {
+    final frequencies = [for (_ in model.joints) 0.0];
+    for (load in robotkit.model.DriveLoads.of(model, robotkit.model.SteadyLoads())) {
       if (load.stiffness > 0.0
         && load.mass > 0.0) {
         for (index in 0...model.joints.length) {
@@ -369,9 +370,9 @@ class PrintProgramPlayer extends ToolpathPlayer {
   function input(channel:String):Null<EventValue> {
     for (heater in job.heaters) {
       if (channel == channels.heaterAtTemperature(heater.name)) {
-        var frames = robot.robot.snapshot().sensors;
+        final frames = robot.robot.snapshot().sensors;
         for (index in 0...frames.length) {
-          var frame = frames.get(index);
+          final frame = frames.get(index);
           if (frame.sensorId == heater.sensor) {
             return EventValue.Digital(frame.values.length > HeaterSensor.AT_TARGET
               && frame.values.get(HeaterSensor.AT_TARGET) >= 0.5);
@@ -399,40 +400,40 @@ class PrintProgramPlayer extends ToolpathPlayer {
 
   override function beforeStep():Void {
     // The device's reports reach the runtime's sensors before the program reads them.
-    var seen = heaters.observe();
+    final seen = heaters.observe();
     for (index in 0...job.heaters.length) {
       readings.set(job.heaters[index].name, seen[index]);
-      var message = HeaterSensor.faultMessage(seen[index].fault);
+      final message = HeaterSensor.faultMessage(seen[index].fault);
       if (message != null) fail('$message (${job.heaters[index].name})');
     }
   }
 
   override function afterStep(at:{op:Int, distance:Float}, provenance:Null<Provenance>, passFinished:Bool):Void {
     layer = PrintProgramGeometry.countThrough(layerLines, currentLine);
-    var makeStock = newStock;
+    final makeStock = newStock;
     if (makeStock == null || extruderIndex < 0) return;
     var activeStock = stock;
     if (activeStock == null) {
       activeStock = makeStock();
       stock = activeStock;
     }
-    var clock = std.time.Clock.unixTime();
+    final clock = std.time.Clock.unixTime();
     // What the machine did, not what was asked, and not what the controller believes: the axes and the extruder where
     // physics has them (the links), so a belt's stretch or a carriage's swing reaches the deposit.
-    var snapshot = robot.robot.snapshot();
-    var reported = [for (index in axisJoints) snapshot.positions.get(index)];
-    var actual = reported.copy();
-    var values = physicalJoints.read([for (slot in physicalSlots) reported[slot]]);
+    final snapshot = robot.robot.snapshot();
+    final reported = [for (index in axisJoints) snapshot.positions.get(index)];
+    final actual = reported.copy();
+    final values = physicalJoints.read([for (slot in physicalSlots) reported[slot]]);
     for (slot in 0...physicalSlots.length) actual[physicalSlots[slot]] = values[slot];
-    var pose = solver.forward(actual);
-    var fed = actual[extruderIndex] * gearRadius;
+    final pose = solver.forward(actual);
+    final fed = actual[extruderIndex] * gearRadius;
     for (spring in 0...springFollowers.length) {
       var put = springOffsets[spring], scale = 0.0;
       for (leader in 0...springLeaders[spring].length) {
         put += springRatios[spring][leader] * actual[springLeaders[spring][leader]];
         scale = Math.max(scale, Math.abs(springRatios[spring][leader]));
       }
-      var stretch = Math.abs(actual[springFollowers[spring]] - put) / scale;
+      final stretch = Math.abs(actual[springFollowers[spring]] - put) / scale;
       if (stretch > nozzleDeviation) {
         nozzleDeviation = stretch;
         nozzleDeviationAt = session.simulationTime();
@@ -449,23 +450,24 @@ class PrintProgramPlayer extends ToolpathPlayer {
           + [for (axis in job.axes) Math.round(snapshot.velocities.get(indexOfJoint(axis)) * 1e3) + " mm/s"].join(" ");
       }
     }
-    activeStock.follow(new Vec3(pose.x, pose.y, pose.z),
+    activeStock.follow(Vec3(pose.x, pose.y, pose.z),
       fed,
       lastHeight = printGeometry.heightAt(currentLine, lastHeight),
       session.fixedTimestep(),
       at.op,
-      provenance ?? new Provenance(0, 0, 0));
+      provenance ?? Provenance(0, 0, 0));
     depositSeconds += std.time.Clock.unixTime() - clock;
   }
 
   /** Shows the printed material as it grows: a few times a second it is contoured on its own thread and the chunks that changed are shown. */
   override public function present():Void {
-    var laid = stock, id = stockObject;
+    final laid = stock;
+    final id = stockObject;
     if (laid == null || id == null || !showPrint) return;
-    var clock = std.time.Clock.unixTime();
-    var chunks = laid.takePreview();
+    final clock = std.time.Clock.unixTime();
+    final chunks = laid.takePreview();
     if (chunks != null) project.runtimeGeometry().setRuntimeGeometryParts(id, laid.previewChunks(), chunks);
-    var now = session.simulationTime();
+    final now = session.simulationTime();
     if (laid.hasChanged()
       && (now - stockShownAt >= STOCK_REFRESH || now < stockShownAt) && laid.refreshPreview()) {
       stockShownAt = now;
@@ -475,7 +477,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
 
   /** Stops printing and gives the printed part's object its own geometry back. */
   override public function dispose(?releases:Array<() -> Void>):Void {
-    var retiredStock = stock;
+    final retiredStock = stock;
     if (retiredStock != null) {
       if (releases == null) retiredStock.dispose();
       else releases.push(() -> retiredStock.dispose());
@@ -486,8 +488,8 @@ class PrintProgramPlayer extends ToolpathPlayer {
 
   /** A robot that faults while the print runs is told with the heaters' last reports: the controller's fault shows there first. */
   override function failureReason(reason:String):String {
-    var seen = [for (name in heaterNames()) {
-      var reading = readings.get(name);
+    final seen = [for (name in heaterNames()) {
+      final reading = readings.get(name);
       reading == null ? '$name (no report)'
         : '$name ${Math.round(reading.celsius)}/${Math.round(reading.targetCelsius)} C duty ${Math.round(reading.duty * 100)} % fault ${reading.fault}';
     }];
@@ -524,9 +526,9 @@ class PrintProgramPlayer extends ToolpathPlayer {
   override public function statusDetail():String {
     var changed = shownLayer != layer;
     for (index in 0...job.heaters.length) {
-      var reading = readings.get(job.heaters[index].name);
-      var temperature = reading == null ? -2147483648 : Math.round(reading.celsius);
-      var target = reading == null ? -2147483648 : Math.round(reading.targetCelsius);
+      final reading = readings.get(job.heaters[index].name);
+      final temperature = reading == null ? -2147483648 : Math.round(reading.celsius);
+      final target = reading == null ? -2147483648 : Math.round(reading.targetCelsius);
       if (index >= shownTemperatures.length) {
         shownTemperatures.push(temperature);
         shownTargets.push(target);
@@ -542,7 +544,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
       var text = ' · layer $layer/$layerCount';
       for (index in 0...job.heaters.length) {
         if (shownTemperatures[index] != -2147483648) {
-          var name = job.heaters[index].name;
+          final name = job.heaters[index].name;
           text += ' · $name ${shownTemperatures[index]}/${shownTargets[index]} °C';
         }
       }

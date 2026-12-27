@@ -8,19 +8,20 @@ import framingkit.geometry.SolidInterference;
 import std.test.Expect;
 
 @:test function blockingFitsBetweenStudWebsAndClearsOtherClips():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/wall-blocking.hxon")).unwrap().building);
+  final frame = ResolvedFraming(Plan.load(Embed.text("../../../examples/wall-blocking.hxon")).unwrap().building);
   for (run in frame.walls) {
-    final check = new SolidInterference();
+    final check = SolidInterference();
     defer check.close();
     for (entry in run.schedule) {
-      final m = entry.member, item = m.component;
+      final m = entry.member;
+      final item = m.component;
       final stock = MachinedProfile.forMember(entry);
       defer stock.close();
       final placement = MachinedProfile.placementFor(m, false);
-      final center = new Vector(m.centerX(), item.offset, m.centerZ());
+      final center = Vector(m.centerX(), item.offset, m.centerZ());
       final block = m.role == "blocking" || m.role == "block-clip";
       check.add(item.id, block ? item.id : "frame", stock,
-        new Plane(center.add(placement.origin), placement.xDirection, placement.normal));
+        Plane(center.add(placement.origin), placement.xDirection, placement.normal));
       if (block) {
         Expect.equal(stock.solidCount(), 1);
         var area = m.length * (m.role == "blocking" ? 126 : 90.5);
@@ -29,10 +30,11 @@ import std.test.Expect;
       }
     }
     for (fix in run.blockFixings) {
-      final pin = fix.pin, part = CassetteGeometry.rivet(pin);
+      final pin = fix.pin;
+      final part = CassetteGeometry.rivet(pin);
       defer part.close();
       final axes = CassetteGeometry.rivetAxes(pin);
-      check.add(pin.id, pin.id, part, new Plane(new Vector(pin.x, pin.y, pin.z), axes.xDirection, axes.normal));
+      check.add(pin.id, pin.id, part, Plane(Vector(pin.x, pin.y, pin.z), axes.xDirection, axes.normal));
     }
   }
 }

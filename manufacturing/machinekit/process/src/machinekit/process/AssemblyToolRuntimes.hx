@@ -21,21 +21,14 @@ import projectkit.scene.ProjectSceneId;
 import robotkit.simulation.Simulation;
 
 class AssemblyToolRuntime {
-  public final program:SceneArtifactMission;
-  public final tool:SceneArtifactToolChangerTool;
-  public final source:AssemblySimulationSubtree;
   public var robot:Null<AssemblyRobot> = null;
   public var robotIndex:Int = -1;
   public var mount:Null<nksim_joint> = null;
   public var atMaster:Bool = false;
 
-  public function new(program:SceneArtifactMission,
-      tool:SceneArtifactToolChangerTool,
-      source:AssemblySimulationSubtree) {
-    this.program = program;
-    this.tool = tool;
-    this.source = source;
-  }
+  public function new(public final program:SceneArtifactMission,
+      public final tool:SceneArtifactToolChangerTool,
+      public final source:AssemblySimulationSubtree) {}
 }
 
 /** Physical ownership and initial placement; mission selection is a separate measured operation. */
@@ -49,9 +42,9 @@ class AssemblyToolRuntimes implements SessionMember {
   public function new(definition:AssemblyDefinition,
       state:Null<AssemblyStateRecord>,
       programs:Array<SceneArtifactMission>) {
-    var roots:Array<String> = [];
+    final roots:Array<String> = [];
     for (program in programs) {
-      var changer = program.toolChanger;
+      final changer = program.toolChanger;
       if (changer != null) {
         for (tool in changer.tools) roots.push(tool.occurrence);
       }
@@ -59,10 +52,10 @@ class AssemblyToolRuntimes implements SessionMember {
     partition = AssemblyToolPartition.split(definition, roots, state);
     var index = 0;
     for (program in programs) {
-      var changer = program.toolChanger;
+      final changer = program.toolChanger;
       if (changer != null) {
         for (tool in changer.tools) {
-          tools.push(new AssemblyToolRuntime(program, tool,
+          tools.push(AssemblyToolRuntime(program, tool,
             partition.tools[index++]));
         }
       }
@@ -80,7 +73,7 @@ class AssemblyToolRuntimes implements SessionMember {
   public function input(controller:String, channel:String):Null<CellSignalInputOverride> {
     for (source in feedback) {
       if (source.program.controllerId == controller) {
-        var value = source.input(channel);
+        final value = source.input(channel);
         if (value != null) return value;
       }
     }
@@ -95,26 +88,26 @@ class AssemblyToolRuntimes implements SessionMember {
       objects:Map<String, SimObject>,
       center:(String) -> Null<Array<Float>>,
       simulationTime:() -> Float):Void {
-    var centers = new Map<String, Array<Float>>();
+    final centers = Map<String, Array<Float>>();
     for (part in AssemblyDefinitionFlattener.flattenView(definition).occurrences) {
-      var value = center(part.id);
+      final value = center(part.id);
       if (value != null) centers.set(part.id, value.copy());
     }
     restoreMounts = () -> createInitial(simulation, definition, metres, robots, objects, id -> centers.get(id));
     createInitial(simulation, definition, metres, robots, objects, id -> centers.get(id));
-    var programs:Array<SceneArtifactMission> = [];
+    final programs:Array<SceneArtifactMission> = [];
     for (entry in tools) {
       if (!programs.contains(entry.program)) programs.push(entry.program);
     }
     for (program in programs) {
-      var changer = program.toolChanger;
+      final changer = program.toolChanger;
       if (changer == null) continue;
-      var owners = [
+      final owners = [
         for (robot in robots) for (part in robot.parts)
           if (part.id == ProjectSceneId.of(changer.master.occurrence)) robot
       ];
       if (owners.length != 1) throw "Changer master needs exactly one physical runtime owner";
-      var source = new AssemblyChangerFeedback(program,
+      final source = AssemblyChangerFeedback(program,
         owners[0].runtime,
         simulation,
         [for (entry in tools) if (entry.program == program) entry],
@@ -124,7 +117,7 @@ class AssemblyToolRuntimes implements SessionMember {
     }
     releaseMounts = () -> {
       for (entry in tools) {
-        var mount = entry.mount;
+        final mount = entry.mount;
         if (mount != null) {
           simulation.destroyRobotJoint(mount);
           entry.mount = null;
@@ -138,12 +131,12 @@ class AssemblyToolRuntimes implements SessionMember {
   public function present():Void {}
 
   public function beforeReset():Void {
-    var release = releaseMounts;
+    final release = releaseMounts;
     if (release != null) release();
   }
 
   public function reset():Void {
-    var restore = restoreMounts;
+    final restore = restoreMounts;
     if (restore != null) restore();
     for (source in feedback) source.reset();
   }
@@ -157,17 +150,18 @@ class AssemblyToolRuntimes implements SessionMember {
       objects:Map<String, SimObject>,
       center:(String) -> Null<Array<Float>>):Void {
     function local(at:SceneArtifactPlace):AssemblyFrame {
-      var frame = AssemblyRobot.connectorFrame(definition, at);
-      return new AssemblyFrame(frame.x * metres, frame.y * metres, frame.z * metres, frame.qx, frame.qy, frame.qz,
+      final frame = AssemblyRobot.connectorFrame(definition, at);
+      return AssemblyFrame(frame.x * metres, frame.y * metres, frame.z * metres, frame.qx, frame.qy, frame.qz,
         frame.qw);
     }
     for (entry in tools) {
-      var robot = entry.robot, changer = entry.program.toolChanger;
+      final robot = entry.robot;
+      final changer = entry.program.toolChanger;
       if (robot == null || changer == null
         || entry.robotIndex < 0) {
         throw "Tool runtime must be built before attachment";
       }
-      var at = entry.tool.id == changer.initialToolId ? changer.master : entry.tool.dock;
+      final at = entry.tool.id == changer.initialToolId ? changer.master : entry.tool.dock;
       entry.atMaster = entry.tool.id == changer.initialToolId;
       var carrier:Null<AssemblyPart> = null;
       for (owner in robots) {
@@ -178,26 +172,27 @@ class AssemblyToolRuntimes implements SessionMember {
           }
         }
       }
-      var body = objects.get(ProjectSceneId.of(at.occurrence));
+      final body = objects.get(ProjectSceneId.of(at.occurrence));
       var world:AssemblyFrame;
       if (carrier != null) {
-        var pose = AssemblyRobot.partPose(simulation, carrier);
-        world = new AssemblyFrame(pose.position[0], pose.position[1], pose.position[2], pose.rotation[0],
+        final pose = AssemblyRobot.partPose(simulation, carrier);
+        world = AssemblyFrame(pose.position[0], pose.position[1], pose.position[2], pose.rotation[0],
           pose.rotation[1], pose.rotation[2], pose.rotation[3]);
       } else if (body != null) {
-        var pose = simulation.objectPose(body), offset = center(at.occurrence);
+        final pose = simulation.objectPose(body);
+        final offset = center(at.occurrence);
         if (offset == null) throw 'Tool dock "${at.occurrence}" has no CAD preview centre';
-        world = AssemblyFrames.compose(new AssemblyFrame(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw),
+        world = AssemblyFrames.compose(AssemblyFrame(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw),
           AssemblyFrames.translation(-offset[0] * metres, -offset[1] * metres, -offset[2] * metres));
       } else {
         throw 'Tool support "${at.occurrence}" has no physical body';
       }
-      var root = robot.part(ProjectSceneId.of(entry.tool.occurrence));
-      var mount = AssemblyFrames.compose(root.offset,
+      final root = robot.part(ProjectSceneId.of(entry.tool.occurrence));
+      final mount = AssemblyFrames.compose(root.offset,
         local({occurrence: entry.tool.occurrence, connector: entry.tool.connector}));
-      var base = AssemblyFrames.compose(AssemblyFrames.compose(world, local(at)), AssemblyFrames.inverse(mount));
+      final base = AssemblyFrames.compose(AssemblyFrames.compose(world, local(at)), AssemblyFrames.inverse(mount));
       simulation.teleportRobot(entry.robotIndex, [base.x, base.y, base.z], [base.qx, base.qy, base.qz, base.qw]);
-      var rootIndex = [for (link in robot.model.links) link.id].indexOf(robot.rootLink);
+      final rootIndex = [for (link in robot.model.links) link.id].indexOf(robot.rootLink);
       if (carrier != null) {
         entry.mount = simulation.createRobotFixedFollower(carrier.robotIndex,
           carrier.linkIndex,

@@ -24,7 +24,7 @@ class HxonPartGraph {
 
   public static function featureIndex<T>(root:Array<T>, bodies:Array<HxonPartBody>,
       children:(HxonPartBody) -> Array<T>, header:(T) -> BlockHeader):Map<String, T> {
-    final result = new Map<String, T>();
+    final result = Map<String, T>();
     function add(items:Array<T>):Void {
       for (item in items) result.set(headerPath(header(item)), item);
     }
@@ -36,14 +36,14 @@ class HxonPartGraph {
   public static function normalizeVector(values:Array<Float>):Null<Vector> {
     if (values.length != 3) return null;
     if (!Math.isFinite(values[0]) || !Math.isFinite(values[1]) || !Math.isFinite(values[2])) return null;
-    final vec = new Vector(values[0], values[1], values[2]);
+    final vec = Vector(values[0], values[1], values[2]);
     if (vec.length() < 1e-12) return null;
     return vec.normalized();
   }
 
   public static function requireVector(values:Array<Float>, owner:String):Vector {
     final v = normalizeVector(values);
-    if (v == null) throw new ParametricError('$owner requires 3 finite non-zero vector components');
+    if (v == null) throw ParametricError('$owner requires 3 finite non-zero vector components');
     return v;
   }
 
@@ -55,16 +55,17 @@ class HxonPartGraph {
       case "YZ": Plane.YZ();
       default: return null;
     };
-    return (x == 0.0 && y == 0.0 && z == 0.0) ? base : new Plane(new Vector(x, y, z), base.xDirection, base.normal);
+    return (x == 0.0 && y == 0.0 && z == 0.0) ? base : Plane(Vector(x, y, z), base.xDirection, base.normal);
   }
 
   public static function offsetPlane(base:Plane, x:Float, y:Float, z:Float):Plane {
     if (x == 0.0 && y == 0.0 && z == 0.0) return base;
-    return new Plane(base.origin.add(new Vector(x, y, z)), base.xDirection, base.normal);
+    return Plane(base.origin.add(Vector(x, y, z)), base.xDirection, base.normal);
   }
 
   public static function rotateAround(v:Vector, axis:Vector, angle:Float):Vector {
-    final c = Math.cos(angle), s = Math.sin(angle);
+    final c = Math.cos(angle);
+    final s = Math.sin(angle);
     return v.scale(c).add(axis.cross(v).scale(s)).add(axis.scale(axis.dot(v) * (1.0 - c)));
   }
 
@@ -83,14 +84,14 @@ class HxonPartGraph {
       final xp = data.x_point;
       final yp = data.y_point;
       if (o == null || xp == null || yp == null || o.length != 3 || xp.length != 3 || yp.length != 3) return null;
-      final p0 = new Vector(o[0] / mmPerUnit, o[1] / mmPerUnit, o[2] / mmPerUnit);
-      final p1 = new Vector(xp[0] / mmPerUnit, xp[1] / mmPerUnit, xp[2] / mmPerUnit);
-      final p2 = new Vector(yp[0] / mmPerUnit, yp[1] / mmPerUnit, yp[2] / mmPerUnit);
+      final p0 = Vector(o[0] / mmPerUnit, o[1] / mmPerUnit, o[2] / mmPerUnit);
+      final p1 = Vector(xp[0] / mmPerUnit, xp[1] / mmPerUnit, xp[2] / mmPerUnit);
+      final p2 = Vector(yp[0] / mmPerUnit, yp[1] / mmPerUnit, yp[2] / mmPerUnit);
       final vx = p1.subtract(p0);
       final vy = p2.subtract(p0);
       final normal = vx.cross(vy);
       if (vx.length() < 1e-12 || normal.length() < 1e-12) return null;
-      result = new Plane(p0, vx.normalized(), normal.normalized());
+      result = Plane(p0, vx.normalized(), normal.normalized());
     } else {
       final base:Null<Plane> = if (data.support != null) {
         supportResolver == null ? null : supportResolver(data);
@@ -117,12 +118,12 @@ class HxonPartGraph {
           if (!Math.isFinite(theta)) return null;
           final newNormal = rotateAround(shifted.normal, rotAxis, theta).normalized();
           final newX = rotateAround(shifted.xDirection, rotAxis, theta).normalized();
-          new Plane(shifted.origin, newX, newNormal);
+          Plane(shifted.origin, newX, newNormal);
         default:
           return null;
       };
     }
-    return data.flipped ? new Plane(result.origin, result.xDirection, result.normal.scale(-1)) : result;
+    return data.flipped ? Plane(result.origin, result.xDirection, result.normal.scale(-1)) : result;
   }
 
   /** Resolve a `datumAxis` block into origin + unit direction, or `null` when invalid. */
@@ -133,6 +134,6 @@ class HxonPartGraph {
     final oy = data.origin_y.value / mmPerUnit;
     final oz = data.origin_z.value / mmPerUnit;
     if (!Math.isFinite(ox) || !Math.isFinite(oy) || !Math.isFinite(oz)) return null;
-    return {origin: new Vector(ox, oy, oz), direction: dir};
+    return {origin: Vector(ox, oy, oz), direction: dir};
   }
 }

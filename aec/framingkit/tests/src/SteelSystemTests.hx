@@ -6,7 +6,7 @@ import std.test.Expect;
 
 function systems():String return Embed.text("../../examples/wall-systems.hxon");
 function panel(plan:Plan, id:String):bimkit.core.Wall
-  return plan.levels[0].walls.find(w -> w.id == id) ?? throw new Exception("Missing wall");
+  return plan.levels[0].walls.find(w -> w.id == id) ?? throw Exception("Missing wall");
 
 @:test function linkedSteelDefaults():Void {
   final plan = FramingPipeline.load(systems()).unwrap();
@@ -25,7 +25,7 @@ function panel(plan:Plan, id:String):bimkit.core.Wall
   Expect.equal(local.wallBlock("a2")?.field("steelPreset") == null, true);
   Expect.equal(panel(local, "a3").studSpacing, 450);
   final batch = SteelTemplates.apply(local, ["a2", "a3"], "c2").unwrap();
-  final frame = new ResolvedFraming(FramingPipeline.load(batch.binding.document.source).unwrap().building);
+  final frame = ResolvedFraming(FramingPipeline.load(batch.binding.document.source).unwrap().building);
   Expect.equal(frame.walls.length, 2);
   for (run in frame.walls) {
     Expect.equal(run.wall.steelTrack, "U153S41");
@@ -61,7 +61,7 @@ function panel(plan:Plan, id:String):bimkit.core.Wall
     'assembly "Standard wall" #e0 { steelPreset = "C150S41" studSpacing = 600mm wallContribution = "lgs-90"');
   final plan = FramingPipeline.load(source).unwrap();
   for (w in plan.levels[0].walls) Expect.equal(w.studSpacing, 600);
-  final north = plan.levels[0].walls.find(w -> w.face == "north") ?? throw new Exception("Missing north");
+  final north = plan.levels[0].walls.find(w -> w.face == "north") ?? throw Exception("Missing north");
   final changed = SteelTemplates.spacing(plan, north.id, 400).unwrap();
   Expect.equal(panel(changed, north.id).studSpacing, 400);
   Expect.equal(panel(changed, "a2").studSpacing, 600);
@@ -74,12 +74,12 @@ function panel(plan:Plan, id:String):bimkit.core.Wall
   Expect.equal(systems.length, 2);
   Expect.equal(SteelTemplates.addStarters(added).isErr(), true);
   Expect.equal(panel(added, "a2").assembly.id, "e0");
-  final north = added.levels[0].walls.find(w -> w.face == "north") ?? throw new Exception("Missing north");
+  final north = added.levels[0].walls.find(w -> w.face == "north") ?? throw Exception("Missing north");
   final changed = SteelTemplates.apply(added, [north.id, "a2", "b1"], systems[0].id).unwrap();
   Expect.equal(panel(changed, "a2").studSpacing, 600);
   Expect.equal(panel(changed, "b1").openings.length, 1);
   Expect.equal(panel(changed, north.id).assembly.id, systems[0].id);
-  Expect.equal(new ResolvedFraming(changed.building).walls.length, 3);
+  Expect.equal(ResolvedFraming(changed.building).walls.length, 3);
   final copy = SteelTemplates.capture(changed, panel(changed, "a2"), "Copy").unwrap();
   final cloned = SteelTemplates.apply(copy, ["a2"], SteelTemplates.list(copy)[2].id).unwrap();
   Expect.equal(panel(cloned, "a2").assembly.thickness, panel(changed, "a2").assembly.thickness);

@@ -10,11 +10,11 @@ import machinekit.robotics.RobotFlange;
 class ArmScrewdrivingTool implements ArmTool {
   public final spindle:ScrewdriverSpindle;
 
-  public function new(bit:ScrewdriverBit) spindle = new ScrewdriverSpindle(bit);
+  public function new(bit:ScrewdriverBit) spindle = ScrewdriverSpindle(bit);
 
   public function build(flange:RobotFlange):EndEffector {
-    var result = new EndEffector();
-    result.addComponent("plate", new EndEffectorPlate(flange));
+    final result = EndEffector();
+    result.addComponent("plate", EndEffectorPlate(flange));
     result.include("driver", spindle);
     result.mount("plate", "robot");
     result.addMate("driver-mount", "fixed", "plate", "tool", "driver/body", "mount");

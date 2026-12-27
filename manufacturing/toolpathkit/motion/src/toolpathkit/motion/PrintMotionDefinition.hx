@@ -10,13 +10,9 @@ import toolpathkit.path.ToolpathProgram;
 
 /** Shared parser/lowering for device execution and geometry preview. No runtime owner. */
 class PrintMotionDefinition {
-  final job:SceneArtifactPrinting;
-  final configured:PrintingMotionBinding;
   final controller:CncController;
 
-  public function new(job:SceneArtifactPrinting, configured:PrintingMotionBinding) {
-    this.job = job;
-    this.configured = configured;
+  public function new(final job:SceneArtifactPrinting, final configured:PrintingMotionBinding) {
     controller = configured.gcodeController();
   }
 
@@ -25,12 +21,12 @@ class PrintMotionDefinition {
     sourceMap:ToolpathSourceMap,
     toolpath:ToolpathProgram
   } {
-    var compiled = CncCompiler.compileDetailed(job.source, controller, position, configured.machine.travel);
-    var errors = [for (diagnostic in compiled.diagnostics) if (diagnostic.severity
+    final compiled = CncCompiler.compileDetailed(job.source, controller, position, configured.machine.travel);
+    final errors = [for (diagnostic in compiled.diagnostics) if (diagnostic.severity
       == CncSeverity.Error) diagnostic.toString()];
     if (errors.length > 0) throw 'The print program: ${errors.join("; ")}';
-    var lowered = ToolpathMotion.lower(compiled.program, configured.machine);
-    var loweredProgram = lowered.program;
+    final lowered = ToolpathMotion.lower(compiled.program, configured.machine);
+    final loweredProgram = lowered.program;
     if (loweredProgram
       == null) {
       throw 'The print program: ${[for (diagnostic in lowered.diagnostics) diagnostic.message].join("; ")}';

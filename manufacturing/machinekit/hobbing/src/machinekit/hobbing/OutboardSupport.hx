@@ -51,14 +51,14 @@ class OutboardSupport extends MachineComponent {
     OutboardSupport.housingMountFrame(),
     [for (y in [-22.0, 22.0]) {x: -30.0, y: y, z: 15.0}], 4, 6, false);
 
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters().concat([
     P.quantity("radialRunout", OutboardSupport.RADIAL_BUDGET, "mm"),
     P.quantity("radialStiffness", 100000000, "N/m")
   ]);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.outboard-support", parameters(),
-      v -> new OutboardSupport(v), false, false, null, false)
+    return recipe.get(() -> ComponentType("machinekit.hobbing.outboard-support", parameters(),
+      v -> OutboardSupport(v), false, false, null, false)
       .versioned(2).numbered(_ -> "HOB-OUTBOARD-HOUSING-D40-DB7002")
       .procured(_ -> Make("CNC milling and bore finishing")).requiring(_ -> route().requirements()));
   }
@@ -69,10 +69,10 @@ class OutboardSupport extends MachineComponent {
     {name: "rear cap face, square to sliding bore", tolerance: 0.01, roughnessRa: 1.6}
   ], OutboardSupport.WIDTH);
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("HOB-OUTBOARD-HOUSING-D40-DB7002", "Indicated and pinned housing for floating DB7002 sleeve", "steel", false,
       v);
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(machinekit.motion.PrecisionErrors.fromValues(v, [{name: "radialRunout", unit: "mm"}]));
     addFacet(route());
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -89,8 +89,8 @@ class OutboardSupport extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var w = OutboardSupport.WIDTH / 2;
-    var body = b.label(b.boxBetween(-w, w, -w, w, 0, OutboardSupport.BODY_LENGTH), "Body");
+    final w = OutboardSupport.WIDTH / 2;
+    final body = b.label(b.boxBetween(-w, w, -w, w, 0, OutboardSupport.BODY_LENGTH), "Body");
     return b.label(b.cutAll(body, [
       b.cylinderZ(OutboardSupport.SLEEVE_DIAMETER / 2, OutboardSupport.FRONT_STOP, OutboardSupport.BODY_LENGTH + 1),
       b.cylinderZ(OutboardSupport.GLAND_BORE / 2, -1, OutboardSupport.FRONT_STOP + 1)

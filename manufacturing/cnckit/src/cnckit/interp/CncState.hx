@@ -5,7 +5,6 @@ import toolpathkit.path.Provenance;
 
 /** Modal state. A block is committed only after its interpretation succeeds. */
 class CncState {
-  public final start:Vec3;
   public var metric:Bool = true;
   public var absolute:Bool = true;
   public var wcs:Int = 54;
@@ -34,13 +33,12 @@ class CncState {
   public var rotary:Float = 0.0;
   public var ended:Bool = false;
 
-  public function new(start:Vec3) {
-    this.start = start;
+  public function new(public final start:Vec3) {
     position = [start.x, start.y, start.z];
   }
 
   public function copy():CncState {
-    var result = new CncState(start) {
+    final result = CncState(start) {
       metric,
       absolute,
       wcs,

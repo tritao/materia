@@ -22,7 +22,7 @@ class EditorDocumentCommands {
   }
 
   public static function install(app:ReferenceEditorApp):Void {
-    app.commands.register(new Command("editor.undo", "Undo", () -> {
+    app.commands.register(Command("editor.undo", "Undo", () -> {
       if (sketching(app)) {
         app.scene.sketchUndo();
         app.invalidateView();
@@ -36,10 +36,10 @@ class EditorDocumentCommands {
       app.runSceneEdit("Could not undo", () -> app.session.undo());
       app.retryPendingRefresh();
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override undone");
-    }, new Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && historyBlock(app) == null
+    }, Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && historyBlock(app) == null
       && (sketching(app) ? app.scene.sketchEditor()?.canUndo() == true
       : app.session.canUndo() || app.machineControlPanel.dragging())));
-    app.commands.register(new Command("editor.redo", "Redo", () -> {
+    app.commands.register(Command("editor.redo", "Redo", () -> {
       if (sketching(app)) {
         app.scene.sketchRedo();
         app.invalidateView();
@@ -49,37 +49,37 @@ class EditorDocumentCommands {
       app.runSceneEdit("Could not redo", () -> app.session.redo());
       app.retryPendingRefresh();
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");
-    }, new Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
+    }, Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
       () -> !app.documents.blocked() && historyBlock(app) == null && (sketching(app)
       ? app.scene.sketchEditor()?.canRedo() == true : app.session.canRedo())));
-    app.commands.register(new Command("editor.new",
+    app.commands.register(Command("editor.new",
       "New",
       () -> app.requestNewInTab(),
-      new Shortcut(UiKey.N, UiModifier.Control),
+      Shortcut(UiKey.N, UiModifier.Control),
       () -> !app.documents.blocked()));
-    app.commands.register(new Command("editor.new-part", "New part", () -> app.requestNewPartInTab(), null,
+    app.commands.register(Command("editor.new-part", "New part", () -> app.requestNewPartInTab(), null,
       () -> !app.documents.blocked()));
-    app.commands.register(new Command("editor.open",
+    app.commands.register(Command("editor.open",
       "Open",
       () -> app.requestOpenInTab(),
-      new Shortcut(UiKey.O, UiModifier.Control),
+      Shortcut(UiKey.O, UiModifier.Control),
       () -> !app.documents.blocked()));
     #if wasm
-    app.commands.register(new Command("editor.open-folder", "Open folder", () -> MateriaWebFiles.materia_pick_folder(),
+    app.commands.register(Command("editor.open-folder", "Open folder", () -> MateriaWebFiles.materia_pick_folder(),
       null,
       () -> !app.documents.blocked()));
     #end
-    app.commands.register(new Command("editor.save",
+    app.commands.register(Command("editor.save",
       "Save",
       () -> app.documents.save(),
-      new Shortcut(UiKey.S, UiModifier.Control),
+      Shortcut(UiKey.S, UiModifier.Control),
       () -> app.activeDomain()?.canSave(app.session) != false && !app.documents.blocked()));
-    app.commands.register(new Command("editor.save-as",
+    app.commands.register(Command("editor.save-as",
       "Save As",
       () -> app.documents.save(true),
-      new Shortcut(UiKey.S, UiModifier.Control | UiModifier.Shift),
+      Shortcut(UiKey.S, UiModifier.Control | UiModifier.Shift),
       () -> app.activeDomain()?.canSaveAs(app.session) != false && !app.documents.blocked()));
-    app.commands.register(new Command("editor.discard-stale-edits", "Discard stale edits", () -> {
+    app.commands.register(Command("editor.discard-stale-edits", "Discard stale edits", () -> {
       if (app.session.discardStaleEdits()) {
         app.log("Discarded stale project edits");
 

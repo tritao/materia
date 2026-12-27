@@ -24,19 +24,22 @@ class HobbingMotion {
       || time < frames[0].time || time > frames[frames.length - 1].time) {
       throw "sample time outside hobbing motion";
     }
-    var i = 0, j = frames.length - 1;
+    var i = 0;
+    var j = frames.length - 1;
     while (j - i > 1) {
-      var middle = (i + j) >> 1;
+      final middle = (i + j) >> 1;
       if (frames[middle].time <= time) i = middle;
       else j = middle;
     }
-    var a = frames[i], b = frames[j], t = (time - a.time) / (b.time - a.time);
+    final a = frames[i];
+    final b = frames[j];
+    final t = (time - a.time) / (b.time - a.time);
     function mix(x:Float, y:Float):Float return x + (y - x) * t;
     var offset:Null<HobbingPoseOffset> = null;
     if (a.axes.offset != null || b.axes.offset != null) {
-      var oa = a.axes.offset ?? new HobbingPoseOffset();
-      var ob = b.axes.offset ?? new HobbingPoseOffset();
-      offset = new HobbingPoseOffset();
+      final oa = a.axes.offset ?? HobbingPoseOffset();
+      final ob = b.axes.offset ?? HobbingPoseOffset();
+      offset = HobbingPoseOffset();
       offset.workX = mix(oa.workX, ob.workX);
       offset.workY = mix(oa.workY, ob.workY);
       offset.workZ = mix(oa.workZ, ob.workZ);
@@ -47,7 +50,7 @@ class HobbingMotion {
       offset.toolY = mix(oa.toolY, ob.toolY);
       offset.toolZ = mix(oa.toolZ, ob.toolZ);
     }
-    return new HobbingAxes(mix(a.axes.x, b.axes.x),
+    return HobbingAxes(mix(a.axes.x, b.axes.x),
       mix(a.axes.y, b.axes.y),
       mix(a.axes.z, b.axes.z),
       mix(a.axes.a, b.axes.a),
@@ -66,7 +69,8 @@ class HobbingMotion {
       }
     }
     while (i + 1 < frames.length - 1 && frames[i + 1].axes.b < phase) i++;
-    var a = frames[i], b = frames[i + 1];
+    final a = frames[i];
+    final b = frames[i + 1];
     return a.time + (phase - a.axes.b) * (b.time - a.time) / (b.axes.b - a.axes.b);
   }
 }

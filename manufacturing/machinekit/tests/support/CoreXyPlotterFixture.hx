@@ -20,22 +20,17 @@ import std.bytes.Bytes;
 
 /** A rectangular plate or block standing on its base (z=0), centred on its origin. */
 private class PlotterBlock extends MachineComponent {
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
 
-  public function new(drawing:String, width:Float, depth:Float, height:Float, material:String, name:String) {
+  public function new(drawing:String, public final width:Float, public final depth:Float, public final height:Float,
+      material:String, name:String) {
     if (!(width > 0) || !(depth > 0) || !(height > 0)) throw "Plotter block needs positive dimensions";
     super('${name.toUpperCase()}-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
       name,
       material,
       true);
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
@@ -59,21 +54,18 @@ private class PlotterBlock extends MachineComponent {
 
 /** A round pin standing on its base (z=0): an idler's axle, or the pen, whose `tip` is the pin's far end. */
 private class PlotterPin extends MachineComponent {
-  public final diameter:Float;
-  public final length:Float;
 
-  public function new(drawing:Null<String>, diameter:Float, length:Float, name:String, material:String = "steel",
+  public function new(drawing:Null<String>, public final diameter:Float, public final length:Float, name:String,
+      material:String = "steel",
       notSupplied:Bool = false) {
     if (!(diameter > 0) || !(length > 0)) throw "Plotter pin needs a positive diameter and length";
     super('${name.toUpperCase().split(" ").join("-")}-D${Dimension.format(diameter)}-L${Dimension.format(length)}',
       name,
       material,
       true);
-    this.diameter = diameter;
-    this.length = length;
     if (drawing != null) declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(notSupplied ? NotSupplied : Make("turning")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(notSupplied ? NotSupplied : Make("turning")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("tip", ConnectorRole.Axis, AssemblyFrames.axial(0, 0, 0));
   }
@@ -133,23 +125,26 @@ class CoreXyPlotterFixture extends AxisBuilder {
   public function new() {
     super();
     motor = NemaStepper.frame(17);
-    var shaft = motor.variant.shaftLength;
+    final shaft = motor.variant.shaftLength;
     pulleyRadius = TimingPulley.profileDimensions(GT2).pitch * TEETH / (2 * Math.PI);
-    var up = [0.0, 0, 1], alongY = [0.0, 1, 0], front = [0.0, -1, 0], alongX = [1.0, 0, 0];
-    var railSpec = LinearRailBlock.metric(RAIL).spec;
-    var motorFace = BASE_TOP + motor.bodyLength;
+    final up = [0.0, 0, 1];
+    final alongY = [0.0, 1, 0];
+    final front = [0.0, -1, 0];
+    final alongX = [1.0, 0, 0];
+    final railSpec = LinearRailBlock.metric(RAIL).spec;
+    final motorFace = BASE_TOP + motor.bodyLength;
     levelA = motorFace + shaft - BELT_WIDTH - 1;
     levelB = levelA - BELT_WIDTH - 1;
-    var R = pulleyRadius;
+    final R = pulleyRadius;
     group("Frame");
 
     place("base",
-      new PlotterBlock("PLOTTER-BASE", BASE_WIDTH, BASE_DEPTH, BASE_TOP, "aluminium 6061", "Base plate"),
+      PlotterBlock("PLOTTER-BASE", BASE_WIDTH, BASE_DEPTH, BASE_TOP, "aluminium 6061", "Base plate"),
       AssemblyFrames.translation(0, 0, 0));
-    var railTop = BASE_TOP + railSpec.railHeight;
-    var blockTop = BASE_TOP + railSpec.blockHeight;
+    final railTop = BASE_TOP + railSpec.railHeight;
+    final blockTop = BASE_TOP + railSpec.blockHeight;
     for (side in [-1, 1]) {
-      var name = side < 0 ? "Left" : "Right";
+      final name = side < 0 ? "Left" : "Right";
       attach('railY$name',
         LinearRail.metric(RAIL, RAIL_LENGTH),
         AxisBuilder.orient(side * RAIL_X, -RAIL_LENGTH / 2, railTop, up, alongY),
@@ -157,23 +152,23 @@ class CoreXyPlotterFixture extends AxisBuilder {
     }
 
     // The belts' loops in their plane, with the gantry's idlers at y = 0, where the gantry starts.
-    var beltA = new TimingBelt(GT2,
+    final beltA = TimingBelt(GT2,
       BELT_WIDTH,
       [
-        new BeltWrap(-INNER_X, 0, R, 1),
-        new BeltWrap(COLUMN_X - 2 * R, -2 * R, R, -1),
-        new BeltWrap(COLUMN_X, -CORNER_Y, R, 1),
-        new BeltWrap(COLUMN_X, CORNER_Y, R, 1),
-        new BeltWrap(-INNER_X, CORNER_Y, R, 1)
+        BeltWrap(-INNER_X, 0, R, 1),
+        BeltWrap(COLUMN_X - 2 * R, -2 * R, R, -1),
+        BeltWrap(COLUMN_X, -CORNER_Y, R, 1),
+        BeltWrap(COLUMN_X, CORNER_Y, R, 1),
+        BeltWrap(-INNER_X, CORNER_Y, R, 1)
       ]);
-    var beltB = new TimingBelt(GT2,
+    final beltB = TimingBelt(GT2,
       BELT_WIDTH,
       [
-        new BeltWrap(INNER_X, 0, R, -1),
-        new BeltWrap(-(COLUMN_X - 2 * R), -2 * R, R, 1),
-        new BeltWrap(-COLUMN_X, -CORNER_Y, R, -1),
-        new BeltWrap(-COLUMN_X, CORNER_Y, R, -1),
-        new BeltWrap(INNER_X, CORNER_Y, R, -1)
+        BeltWrap(INNER_X, 0, R, -1),
+        BeltWrap(-(COLUMN_X - 2 * R), -2 * R, R, 1),
+        BeltWrap(-COLUMN_X, -CORNER_Y, R, -1),
+        BeltWrap(-COLUMN_X, CORNER_Y, R, -1),
+        BeltWrap(INNER_X, CORNER_Y, R, -1)
       ]);
     group("XY motion");
     attach("beltA", beltA, AssemblyFrames.translation(0, 0, levelA), "base");
@@ -183,21 +178,26 @@ class CoreXyPlotterFixture extends AxisBuilder {
     attach("motorA", motor, AxisBuilder.orient(COLUMN_X, CORNER_Y, motorFace, [0.0, 1, 0], up), "base");
     attach("motorB",
       NemaStepper.frame(17), AxisBuilder.orient(-COLUMN_X, CORNER_Y, motorFace, [0.0, 1, 0], up), "base");
-    var pinLength = levelA + BELT_WIDTH + 2 - BASE_TOP;
-    var wraps = [beltA.wraps(), beltB.wraps()];
-    var beltIds = ["A", "B"], belts = [beltA, beltB], levels = [levelA, levelB];
-    var frameWraps = [[2, 3, 4], [2, 3, 4]];
+    final pinLength = levelA + BELT_WIDTH + 2 - BASE_TOP;
+    final wraps = [beltA.wraps(), beltB.wraps()];
+    final beltIds = ["A", "B"];
+    final belts = [beltA, beltB];
+    final levels = [levelA, levelB];
+    final frameWraps = [[2, 3, 4], [2, 3, 4]];
     for (b in 0...2) {
-      var letter = beltIds[b], belt = belts[b], level = levels[b], loop = wraps[b];
+      final letter = beltIds[b];
+      final belt = belts[b];
+      final level = levels[b];
+      final loop = wraps[b];
       for (w in frameWraps[b]) {
-        var wrap = loop[w];
-        var id = w == 3 ? 'pulley$letter' : 'idler$letter${w == 2 ? "Front" : "Rear"}';
-        var pose = AssemblyFrames.translation(wrap.x, wrap.y, level);
+        final wrap = loop[w];
+        final id = w == 3 ? 'pulley$letter' : 'idler$letter${w == 2 ? "Front" : "Rear"}';
+        final pose = AssemblyFrames.translation(wrap.x, wrap.y, level);
         var parent = 'motor$letter';
         if (w != 3) {
           parent = '${id}Pin';
           attach(parent,
-            new PlotterPin("PLOTTER-FRAME-IDLER-PIN", motor.variant.shaftDiameter, pinLength, "Idler pin"),
+            PlotterPin("PLOTTER-FRAME-IDLER-PIN", motor.variant.shaftDiameter, pinLength, "Idler pin"),
             AssemblyFrames.translation(wrap.x, wrap.y, BASE_TOP),
             "base");
         }
@@ -208,8 +208,9 @@ class CoreXyPlotterFixture extends AxisBuilder {
 
     // Gantry: a bracket on each rail block carrying the idlers of both belts at that end, and the crossbar
     // between them. Only the left block's joint is the axis: the right block is bolted to the gantry.
-    var ySpec = specs[1], xSpec = specs[0];
-    var bracketBase = blockTop;
+    final ySpec = specs[1];
+    final xSpec = specs[0];
+    final bracketBase = blockTop;
     slide(ySpec,
       "railYLeft",
       "blockYLeft",
@@ -217,16 +218,16 @@ class CoreXyPlotterFixture extends AxisBuilder {
       AxisBuilder.orient(-RAIL_X, 0, railTop, up, alongY),
       {x: 0, y: 1, z: 0});
     attach("bracketLeft",
-      new PlotterBlock("PLOTTER-GANTRY-BRACKET", 80, 36, 6, "aluminium 6061", "Gantry bracket"),
+      PlotterBlock("PLOTTER-GANTRY-BRACKET", 80, 36, 6, "aluminium 6061", "Gantry bracket"),
       AssemblyFrames.translation(-95, 0, bracketBase),
       "blockYLeft");
-    var barHeight = 20.0;
+    final barHeight = 20.0;
     attach("crossbar",
-      new PlotterBlock("PLOTTER-GANTRY-CROSSBAR", 190, 20, barHeight, "aluminium 6061", "Gantry crossbar"),
+      PlotterBlock("PLOTTER-GANTRY-CROSSBAR", 190, 20, barHeight, "aluminium 6061", "Gantry crossbar"),
       AssemblyFrames.translation(0, 20, bracketBase),
       "bracketLeft");
     attach("bracketRight",
-      new PlotterBlock("PLOTTER-GANTRY-BRACKET", 80, 36, 6, "aluminium 6061", "Gantry bracket"),
+      PlotterBlock("PLOTTER-GANTRY-BRACKET", 80, 36, 6, "aluminium 6061", "Gantry bracket"),
       AssemblyFrames.translation(95, 0, bracketBase),
       "crossbar");
     attach("blockYRight",
@@ -234,13 +235,15 @@ class CoreXyPlotterFixture extends AxisBuilder {
       AxisBuilder.orient(RAIL_X, 0, railTop, up, alongY),
       "bracketRight");
     for (b in 0...2) {
-      var letter = beltIds[b], loop = wraps[b], level = levels[b];
+      final letter = beltIds[b];
+      final loop = wraps[b];
+      final level = levels[b];
       for (w in 0...2) {
-        var wrap = loop[w];
-        var id = 'idler$letter${w == 0 ? "Start" : "End"}';
-        var pin = '${id}Pin';
+        final wrap = loop[w];
+        final id = 'idler$letter${w == 0 ? "Start" : "End"}';
+        final pin = '${id}Pin';
         attach(pin,
-          new PlotterPin("PLOTTER-GANTRY-IDLER-PIN", motor.variant.shaftDiameter,
+          PlotterPin("PLOTTER-GANTRY-IDLER-PIN", motor.variant.shaftDiameter,
           pinLength - (bracketBase + 6 - BASE_TOP), "Idler pin"),
           AssemblyFrames.translation(wrap.x, wrap.y, bracketBase + 6),
           wrap.x < 0 ? "bracketLeft" : "bracketRight");
@@ -250,8 +253,9 @@ class CoreXyPlotterFixture extends AxisBuilder {
     }
 
     // Carriage on a rail along the crossbar's front face (y = 10), clamping both belts' gantry strands.
-    var railXFace = 10 - railSpec.railHeight;
-    var railLength = 160.0, railZ = bracketBase + barHeight / 2;
+    final railXFace = 10 - railSpec.railHeight;
+    final railLength = 160.0;
+    final railZ = bracketBase + barHeight / 2;
     attach("railX",
       LinearRail.metric(RAIL, railLength),
       AxisBuilder.orient(-railLength / 2, railXFace, railZ, front, alongX),
@@ -262,21 +266,22 @@ class CoreXyPlotterFixture extends AxisBuilder {
       LinearRailBlock.metric(RAIL),
       AxisBuilder.orient(0, railXFace, railZ, front, alongX),
       {x: 1, y: 0, z: 0});
-    var blockFront = railXFace - (railSpec.blockHeight - railSpec.railHeight);
-    var plateBase = bracketBase - 2, plateHeight = levelB - 3 - plateBase;
+    final blockFront = railXFace - (railSpec.blockHeight - railSpec.railHeight);
+    final plateBase = bracketBase - 2;
+    final plateHeight = levelB - 3 - plateBase;
     attach("carriagePlate",
-      new PlotterBlock("PLOTTER-CARRIAGE", 40, 6, plateHeight, "aluminium 6061", "Carriage plate"),
+      PlotterBlock("PLOTTER-CARRIAGE", 40, 6, plateHeight, "aluminium 6061", "Carriage plate"),
       AssemblyFrames.translation(0, blockFront - 3, plateBase),
       "blockX");
-    var padBase = plateBase + plateHeight;
-    var padTop = levelA + BELT_WIDTH + 2;
+    final padBase = plateBase + plateHeight;
+    final padTop = levelA + BELT_WIDTH + 2;
     attach("clamp",
-      new PlotterBlock("PLOTTER-BELT-CLAMP", 24, 9, padTop - padBase, "aluminium 6061", "Belt clamp"),
+      PlotterBlock("PLOTTER-BELT-CLAMP", 24, 9, padTop - padBase, "aluminium 6061", "Belt clamp"),
       AssemblyFrames.translation(0, blockFront - 4.5, padBase),
       "carriagePlate");
     for (b in 0...2) {
-      var letter = b == 0 ? "A" : "B";
-      var clampPose = zeroPoses.get("clamp");
+      final letter = b == 0 ? "A" : "B";
+      final clampPose = zeroPoses.get("clamp");
       if (clampPose == null) throw "CoreXY plotter has no zero pose for clamp";
       addMemberConnector("clamp",
         "belt" + letter,
@@ -296,9 +301,9 @@ class CoreXyPlotterFixture extends AxisBuilder {
         }]
       });
     }
-    var penLength = padBase - PEN_BASE;
+    final penLength = padBase - PEN_BASE;
     attach("pen",
-      new PlotterPin(null, 8, penLength, "Pen", "plastic", true),
+      PlotterPin(null, 8, penLength, "Pen", "plastic", true),
       AssemblyFrames.translation(0, blockFront - 6 - 4, PEN_BASE),
       "carriagePlate");
     exposeConnector("penTip", "pen", "tip");
@@ -306,13 +311,13 @@ class CoreXyPlotterFixture extends AxisBuilder {
     // Supply and drivers stay on the fixed frame; the supply's service port sets their voltage.
     group("Electrical");
     attach("powerSupply",
-      new PowerSupply(new machinekit.power.DcVoltage(SUPPLY_VOLTS), new machinekit.power.DcCurrent(10), 2),
+      PowerSupply(machinekit.power.DcVoltage(SUPPLY_VOLTS), machinekit.power.DcCurrent(10), 2),
       AssemblyFrames.translation(BASE_WIDTH / 2 + 70, 0, BASE_TOP),
       "base");
     for (entry in [{id: "A", x: -30.0}, {id: "B", x: 30.0}]) {
-      var driver = 'driver${entry.id}';
+      final driver = 'driver${entry.id}';
       attach(driver,
-        new MotorDriver("GENERIC-TMC2209", new machinekit.power.PhaseRmsCurrent(1.68), 16),
+        MotorDriver("GENERIC-TMC2209", machinekit.power.PhaseRmsCurrent(1.68), 16),
         AssemblyFrames.translation(entry.x, -BASE_DEPTH / 2 + 20, BASE_TOP),
         "base");
       connectPorts('$driver-power', "powerSupply", entry.id == "A" ? "power1" : "power2", driver, "power");
@@ -326,14 +331,14 @@ class CoreXyPlotterFixture extends AxisBuilder {
   }
 
   /** A GT2 pulley of the plotter's size, bored for the motor shaft. */
-  function beltPulley():TimingPulley return new TimingPulley(GT2, TEETH, motor.variant.shaftDiameter, BELT_WIDTH);
+  function beltPulley():TimingPulley return TimingPulley(GT2, TEETH, motor.variant.shaftDiameter, BELT_WIDTH);
 
   /** Geometry, joints and initial pose of the plotter with its square-and-diagonal program. */
   public static function plotter():Bytes {
-    var baseScene = AssemblyPreview.scene(new CoreXyPlotterFixture(), ASSEMBLY_ID);
-    var machine = baseScene.machineMotion;
+    final baseScene = AssemblyPreview.scene(CoreXyPlotterFixture(), ASSEMBLY_ID);
+    final machine = baseScene.machineMotion;
     if (machine == null) throw "CoreXY plotter preview has no machine motion";
-    var updatedMachine:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+    final updatedMachine:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
       belts: machine.belts,
       program: {
         positionTolerance: 2.5e-5,
@@ -350,7 +355,7 @@ class CoreXyPlotterFixture extends AxisBuilder {
       cableChains: machine.cableChains,
       printedPatterns: machine.printedPatterns
     };
-    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+    final scene:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: baseScene.sheets,
       lengthUnit: baseScene.lengthUnit,
       metresPerUnit: baseScene.metresPerUnit,

@@ -8,8 +8,6 @@ import processkit.tool.WeldFault;
 
 /** Async supply adapter. The process owner polls it even while awaiting engagement or stopping. */
 class ModbusWelder implements WelderOutputs implements WelderFeedback implements processkit.PolledWelderDevice implements std.Disposable {
-  public final client:ModbusTcpClient;
-  public final map:ModbusWelderMap;
   public private(set) var faultMessage:Null<String> = null;
   public private(set) var initialized = false;
   final outputStart:Int;
@@ -25,13 +23,12 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
   var nextPoll = 0.0;
   var latest:WeldReading = WeldSensor.idle();
 
-  public function new(client:ModbusTcpClient, map:ModbusWelderMap) {
+  public function new(public final client:ModbusTcpClient, public final map:ModbusWelderMap) {
     if (client == null || map == null || client.unit != map.unit) throw "Modbus welder needs matching client and map";
-    this.client = client;
-    this.map = map;
-    var outputs = [map.arcAddress, map.wire.address, map.voltage.address, map.leaseAddress];
+    final outputs = [map.arcAddress, map.wire.address, map.voltage.address, map.leaseAddress];
     if (map.job != null) outputs.push(map.job.address);
-    var first = outputs[0], last = outputs[0];
+    var first = outputs[0];
+    var last = outputs[0];
     for (address in outputs) {
       first = Math.min(first, address).toInt();
       last = Math.max(last, address).toInt();
@@ -40,7 +37,7 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
     if (last - first + 1 != outputs.length) throw "Modbus welder outputs and lease must form one atomic register block";
     outputStart = first;
     outputCount = outputs.length;
-    var inputs = [map.statusAddress, map.current.address, map.measuredVoltage.address, map.power.address];
+    final inputs = [map.statusAddress, map.current.address, map.measuredVoltage.address, map.power.address];
     first = inputs[0];
     last = inputs[0];
     for (address in inputs) {
@@ -93,7 +90,7 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
     dirty = true;
   }
   public function setJob(value:Int):Void {
-    var register = map.job;
+    final register = map.job;
     if (register == null || value < 0) throw "Modbus job is unsupported or negative";
     register.encode(value);
     job = value;
@@ -122,21 +119,21 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
     if (faultMessage != null || !client.idle() || (!dirty && now < nextPoll)) return;
     dirty = false;
     nextPoll = now + Math.min(0.05, map.leaseMs / 4000.0);
-    var values:Array<Int> = [];
+    final values:Array<Int> = [];
     for (_ in 0...outputCount) values.push(0);
     values[map.arcAddress - outputStart] = arc ? map.arcMask : 0;
     values[map.wire.address - outputStart] = map.wire.encode(wire);
     values[map.voltage.address - outputStart] = map.voltage.encode(voltage);
     values[map.leaseAddress - outputStart] = arc ? map.leaseMs : 0;
-    var jobRegister = map.job;
+    final jobRegister = map.job;
     if (jobRegister != null) values[jobRegister.address - outputStart] = jobRegister.encode(job);
-    var sendingSafe = !arc && wire == 0.0;
+    final sendingSafe = !arc && wire == 0.0;
     client.writeMultiple(outputStart, values, () -> {
       offAcknowledged = sendingSafe;
     });
     client.read(inputStart, inputCount, (registers:Array<Int>) -> {
-      var status = registers[map.statusAddress - inputStart];
-      var reading:WeldReading = new WeldReading(arc: (status & map.establishedMask) != 0,
+      final status = registers[map.statusAddress - inputStart];
+      final reading:WeldReading = WeldReading(arc: (status & map.establishedMask) != 0,
         currentA: map.current.decode(registers[map.current.address - inputStart]),
         voltageV: map.measuredVoltage.decode(registers[map.measuredVoltage.address - inputStart]),
         touch: (status & map.touchMask) != 0,

@@ -10,15 +10,13 @@ import machinekit.structural.ProfileMember;
  */
 class ExtrusionMember extends ProfileMember {
   public final section:ExtrusionProfile;
-  public final station:Float;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(profile:String = "I5-1x1", length:Float = 100, station:Float = 0.5) {
+  public function new(profile:String = "I5-1x1", length:Float = 100, public final station:Float = 0.5) {
     if (!Math.isFinite(station) || station < 0 || station > 1) throw "Extrusion station must be in [0,1]";
-    var section = new ExtrusionProfile(profile);
+    final section = ExtrusionProfile(profile);
     super(section, length, "aluminium 6061");
     this.section = section;
-    this.station = station;
     addConnector("cap-end", Mount, materia.assembly.AssemblyFrames.alongY(0, 0, length, 0, 0, -1));
     for (face in 0...4) {
       if (section.isOpen(face)) {
@@ -29,16 +27,16 @@ class ExtrusionMember extends ProfileMember {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.extrusion.member", [
+    return recipe.get(() -> ComponentType("machinekit.extrusion.member", [
       ComponentRecipeSupport.catalog("profile", ExtrusionCatalog.catalog(), "I5-1x1"),
       ComponentRecipeSupport.length("length", 100),
       ComponentRecipeSupport.scalar("station", 0.5, 0, 1)
-    ], v -> new ExtrusionMember(v.token("profile"), v.number("length"), v.number("station")), true, false,
+    ], v -> ExtrusionMember(v.token("profile"), v.number("length"), v.number("station")), true, false,
       ["station"]));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues()
+  override public function values():ComponentValues return ComponentValues()
     .setToken("profile", section.spec.designation)
     .setNumber("length", length)
     .setNumber("station", station)

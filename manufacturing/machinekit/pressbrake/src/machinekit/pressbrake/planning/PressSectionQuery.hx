@@ -8,14 +8,13 @@ import spatialkit.Vec2;
 
 /** Exact line/arc material overlap in a section. Boundary contact alone has no material area. */
 class PressSectionQuery {
-  public final tolerance:Float;
-  public function new(tolerance:Float = 1e-8) {
+  public function new(public final tolerance:Float = 1e-8) {
     if (!Math.isFinite(tolerance) || tolerance < 0) throw "Section tolerance must be finite nonnegative mm";
-    this.tolerance = tolerance;
   }
   public function overlap(a:WallOutline, b:WallOutline):Bool {
-    var events:Array<Float> = [];
-    var edgesA = edges(a), edgesB = edges(b);
+    final events:Array<Float> = [];
+    final edgesA = edges(a);
+    final edgesB = edges(b);
     for (edge in edgesA) {
       for (point in edge.extrema()) events.push(point.x);
     }
@@ -33,8 +32,9 @@ class PressSectionQuery {
     events.sort(compare);
     for (i in 0...(events.length - 1)) {
       if (events[i + 1] - events[i] <= tolerance) continue;
-      var x = events[i] + (events[i + 1] - events[i]) / 2;
-      var first = intervals(a, x), second = intervals(b, x);
+      final x = events[i] + (events[i + 1] - events[i]) / 2;
+      final first = intervals(a, x);
+      final second = intervals(b, x);
       for (j in 0...(first.length / 2).toInt()) {
         for (k in 0...(second.length / 2).toInt()) {
           if (Math.min(first[2 * j + 1],
@@ -50,19 +50,20 @@ class PressSectionQuery {
 
   /** Alternating lower/upper material crossings; called strictly between curve events. */
   public function intervals(outline:WallOutline, x:Float):Array<Float> {
-    var crossings:Array<Float> = [];
+    final crossings:Array<Float> = [];
     for (loop in outline.loops()) {
       for (edge in loop) {
         if (edge.isLine()) {
           if (x <= Math.min(edge.start.x, edge.end.x) || x >= Math.max(edge.start.x, edge.end.x)) continue;
-          var fraction = (x - edge.start.x) / (edge.end.x - edge.start.x);
+          final fraction = (x - edge.start.x) / (edge.end.x - edge.start.x);
           crossings.push(edge.start.y + fraction * (edge.end.y - edge.start.y));
         } else {
-          var center = edge.arcCenter(), distance = Math.abs(x - center.x);
+          final center = edge.arcCenter();
+          final distance = Math.abs(x - center.x);
           if (distance >= edge.radius) continue;
-          var height = Math.sqrt((edge.radius - distance) * (edge.radius + distance));
+          final height = Math.sqrt((edge.radius - distance) * (edge.radius + distance));
           for (y in [center.y - height, center.y + height]) {
-            var fraction = edge.fractionAt(new Vec2(x, y));
+            final fraction = edge.fractionAt(Vec2(x, y));
             if (fraction >= 0 && fraction <= 1 + 1e-10) crossings.push(y);
           }
         }
@@ -70,7 +71,7 @@ class PressSectionQuery {
     }
     crossings.sort(compare);
     if (crossings.length % 2 != 0) {
-      throw new SheetDiagnosis("press.section-crossings",
+      throw SheetDiagnosis("press.section-crossings",
         "Exact section has an odd material crossing count at " + x);
     }
     return crossings;
@@ -78,23 +79,26 @@ class PressSectionQuery {
   /** Material projection onto X inside an open Y strip; holes are filled only if material exists elsewhere in that strip. */
   public function projection(outline:WallOutline, low:Float, high:Float):Array<Float> {
     if (!Math.isFinite(low) || !Math.isFinite(high) || high - low <= tolerance) return [];
-    var source = edges(outline), events:Array<Float> = [];
+    final source = edges(outline);
+    final events:Array<Float> = [];
     for (edge in source) {
       for (point in edge.extrema()) events.push(point.x);
     }
     events.sort(compare);
-    var left = events[0] - 1, right = events[events.length - 1] + 1;
+    final left = events[0] - 1;
+    final right = events[events.length - 1] + 1;
     for (y in [low, high]) {
-      var crossing = Segment.line(new Vec2(left, y), new Vec2(right, y));
+      final crossing = Segment.line(Vec2(left, y), Vec2(right, y));
       for (edge in source) {
         for (point in OutlineGeometry.intersections(edge, crossing)) events.push(point.x);
       }
     }
     events.sort(compare);
-    var result:Array<Float> = [];
+    final result:Array<Float> = [];
     for (i in 0...(events.length - 1)) {
       if (events[i + 1] - events[i] <= tolerance) continue;
-      var crossings = intervals(outline, events[i] + (events[i + 1] - events[i]) / 2), material = false;
+      final crossings = intervals(outline, events[i] + (events[i + 1] - events[i]) / 2);
+      var material = false;
       for (j in 0...(crossings.length / 2).toInt()) {
         if (Math.min(crossings[2 * j + 1],
           high) - Math.max(crossings[2 * j],
@@ -115,7 +119,7 @@ class PressSectionQuery {
     return result;
   }
   static function edges(outline:WallOutline):Array<Segment> {
-    var result:Array<Segment> = [];
+    final result:Array<Segment> = [];
     for (loop in outline.loops()) {
       for (edge in loop) result.push(edge);
     }

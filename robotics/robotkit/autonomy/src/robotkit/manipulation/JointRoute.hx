@@ -10,7 +10,8 @@ class JointRoute {
   static final PRIMES:Array<Int> = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
 
   static function halton(index:Int, base:Int):Float {
-    var value = 0.0, fraction = 1.0;
+    var value = 0.0;
+    var fraction = 1.0;
     while (index > 0) {
       fraction /= base;
       value += fraction * (index % base);
@@ -22,16 +23,17 @@ class JointRoute {
   static function distance(a:Array<Float>, b:Array<Float>, spans:Array<Float>):Float {
     var sum = 0.0;
     for (i in 0...a.length) {
-      var d = (a[i] - b[i]) / spans[i];
+      final d = (a[i] - b[i]) / spans[i];
       sum += d * d;
     }
     return Math.sqrt(sum);
   }
 
   static function nearest(tree:Array<RouteNode>, q:Array<Float>, spans:Array<Float>):Int {
-    var best = 0, cost = Math.POSITIVE_INFINITY;
+    var best = 0;
+    var cost = Math.POSITIVE_INFINITY;
     for (i in 0...tree.length) {
-      var found = distance(tree[i].q, q, spans);
+      final found = distance(tree[i].q, q, spans);
       if (found < cost) {
         cost = found;
         best = i;
@@ -41,7 +43,7 @@ class JointRoute {
   }
 
   static function branch(tree:Array<RouteNode>, index:Int):Array<Array<Float>> {
-    var result:Array<Array<Float>> = [];
+    final result:Array<Array<Float>> = [];
     while (index >= 0) {
       result.push(tree[index].q.copy());
       index = tree[index].parent;
@@ -63,7 +65,7 @@ class JointRoute {
       || iterations < 1 || !(step > 0)) {
       throw "Joint route needs matching finite bounds and a positive search budget";
     }
-    var spans:Array<Float> = [];
+    final spans:Array<Float> = [];
     for (i in 0...from.length) {
       if (!Math.isFinite(lower[i]) || !Math.isFinite(upper[i]) || !(upper[i] > lower[i])
         || !Math.isFinite(from[i]) || !Math.isFinite(to[i]) || from[i] < lower[i] || from[i] > upper[i]
@@ -74,29 +76,31 @@ class JointRoute {
     }
     if (!clear(from, from) || !clear(to, to)) throw "Joint route endpoint is blocked";
     if (clear(from, to)) return [from.copy(), to.copy()];
-    var starts:Array<RouteNode> = [new RouteNode(q: from.copy(), parent: -1)];
-    var goals:Array<RouteNode> = [new RouteNode(q: to.copy(), parent: -1)];
+    final starts:Array<RouteNode> = [RouteNode(q: from.copy(), parent: -1)];
+    final goals:Array<RouteNode> = [RouteNode(q: to.copy(), parent: -1)];
     for (iteration in 0...iterations) {
-      var forward = iteration % 2 == 0;
-      var tree = forward ? starts : goals, other = forward ? goals : starts;
+      final forward = iteration % 2 == 0;
+      final tree = forward ? starts : goals;
+      final other = forward ? goals : starts;
       // Both trees see the complete low-discrepancy sequence; parity must not partition base-two samples.
-      var sampleIndex = (iteration / 2).toInt() + 1;
-      var sample = [for (i in 0...from.length) lower[i] + spans[i] * halton(sampleIndex, PRIMES[i])];
-      var parent = nearest(tree, sample, spans);
-      var length = distance(tree[parent].q, sample, spans);
+      final sampleIndex = (iteration / 2).toInt() + 1;
+      final sample = [for (i in 0...from.length) lower[i] + spans[i] * halton(sampleIndex, PRIMES[i])];
+      final parent = nearest(tree, sample, spans);
+      final length = distance(tree[parent].q, sample, spans);
       if (length < 1e-12) continue;
-      var fraction = Math.min(1.0, step / length);
-      var q = [for (i in 0...from.length) tree[parent].q[i] + (sample[i] - tree[parent].q[i]) * fraction];
+      final fraction = Math.min(1.0, step / length);
+      final q = [for (i in 0...from.length) tree[parent].q[i] + (sample[i] - tree[parent].q[i]) * fraction];
       if (!(forward ? clear(tree[parent].q, q) : clear(q, tree[parent].q))) continue;
-      tree.push(new RouteNode(q:, parent:));
-      var connection = nearest(other, q, spans);
+      tree.push(RouteNode(q:, parent:));
+      final connection = nearest(other, q, spans);
       if (!(forward ? clear(q, other[connection].q) : clear(other[connection].q, q))) continue;
-      var first = branch(starts, forward ? starts.length - 1 : connection);
-      var last = branch(goals, forward ? connection : goals.length - 1);
+      final first = branch(starts, forward ? starts.length - 1 : connection);
+      final last = branch(goals, forward ? connection : goals.length - 1);
       last.reverse();
-      var route = first.concat(last);
+      final route = first.concat(last);
       // Shortcut only through checked directed edges; keep the exact endpoint configurations.
-      var result = [route[0]], index = 0;
+      final result = [route[0]];
+      var index = 0;
       while (index < route.length - 1) {
         var next = route.length - 1;
         while (next > index + 1 && !clear(route[index], route[next])) next--;

@@ -18,23 +18,23 @@ import spatialkit.Vec3;
 @:allow(robotkit.simulation.Simulation)
 class SimulationAttachments {
   static function robotContacts(owner:Ownedrk_simulation, runtime:RobotRuntime):Array<RobotContact> {
-    var native = runtime.endpoint as? NativeRuntimeEndpoint
-      ?? throw new Exception("Simulation contacts require NativeRuntimeEndpoint");
-    var capture = RobotKitSimKit.rk_simulation_capture_robot_contacts(owner.borrow(),
+    final native = runtime.endpoint as? NativeRuntimeEndpoint
+      ?? throw Exception("Simulation contacts require NativeRuntimeEndpoint");
+    final capture = RobotKitSimKit.rk_simulation_capture_robot_contacts(owner.borrow(),
       native.nativeHandle());
     Simulation.check(capture.status, "simulation.robotContacts");
-    var contacts:Array<RobotContact> = [];
-    var list = capture.out_list;
+    final contacts:Array<RobotContact> = [];
+    final list = capture.out_list;
     {
       defer list.close();
-      var countResult = RobotKitSimKit.rk_robot_contact_list_count(list.borrow());
+      final countResult = RobotKitSimKit.rk_robot_contact_list_count(list.borrow());
       Simulation.check(countResult.status, "simulation.robotContacts.count");
-      var stepResult = RobotKitSimKit.rk_robot_contact_list_step_index(list.borrow());
+      final stepResult = RobotKitSimKit.rk_robot_contact_list_step_index(list.borrow());
       Simulation.check(stepResult.status, "simulation.robotContacts.stepIndex");
       for (index in 0...countResult.out_count) {
         var value = new rk_robot_contact();
         value.set_struct_size(rk_robot_contact.byteSize());
-        var result = RobotKitSimKit.rk_robot_contact_list_get(list.borrow(), index, value);
+        final result = RobotKitSimKit.rk_robot_contact_list_get(list.borrow(), index, value);
         Simulation.check(result.status, "simulation.robotContact");
         value = result.out_contact;
         contacts.push({
@@ -43,11 +43,11 @@ class SimulationAttachments {
           otherPieceIndex: value.get_other_piece_index(),
           otherObject: value.get_other_object().rawValue,
           distance: value.get_distance(),
-          position: new Vec3(value.get_position(0), value.get_position(1), value.get_position(2)),
-          normal: new Vec3(value.get_normal(0), value.get_normal(1), value.get_normal(2)),
+          position: Vec3(value.get_position(0), value.get_position(1), value.get_position(2)),
+          normal: Vec3(value.get_normal(0), value.get_normal(1), value.get_normal(2)),
           wrenchValid: value.get_wrench_valid() != 0,
-          force: new Vec3(value.get_force_on_link(0), value.get_force_on_link(1), value.get_force_on_link(2)),
-          torque: new Vec3(value.get_torque_on_link(0), value.get_torque_on_link(1), value.get_torque_on_link(2)),
+          force: Vec3(value.get_force_on_link(0), value.get_force_on_link(1), value.get_force_on_link(2)),
+          torque: Vec3(value.get_torque_on_link(0), value.get_torque_on_link(1), value.get_torque_on_link(2)),
           carriedObject: value.get_carried_object().rawValue,
           active: value.get_active() != 0,
           stepIndex: stepResult.out_step_index,
@@ -79,7 +79,7 @@ class SimulationAttachments {
       || axis == null || axis.length != 3) {
       throw "Screw joint needs a dynamic session screw and a world thread axis";
     }
-    var desc = new rk_simulation_object_screw_desc();
+    final desc = new rk_simulation_object_screw_desc();
     desc.set_struct_size(rk_simulation_object_screw_desc.byteSize());
     desc.set_robot_index(robotIndex);
     desc.set_spindle_joint_index(spindleJointIndex);
@@ -96,20 +96,20 @@ class SimulationAttachments {
     desc.set_thread_stiffness(threadStiffness);
     desc.set_thread_damping_ratio(threadDampingRatio);
     desc.set_advance_armature(advanceArmature);
-    var result = RobotKitSimKit.rk_simulation_create_object_screw_joint(owner.borrow(), desc);
+    final result = RobotKitSimKit.rk_simulation_create_object_screw_joint(owner.borrow(), desc);
     Simulation.check(result.status, "simulation.createObjectScrewJoint");
     return result.out_joint;
   }
 
   static function observeRobotMount(owner:Ownedrk_simulation, childRobotIndex:Int):RobotMountObservation {
-    var observed = new rk_simulation_robot_mount_observation();
+    final observed = new rk_simulation_robot_mount_observation();
     observed.set_struct_size(rk_simulation_robot_mount_observation.byteSize());
     Simulation.check(RobotKitSimKit.rk_simulation_observe_robot_mount(owner.borrow(), childRobotIndex, observed).status,
       "simulation.observeRobotMount");
-    var parent = observed.get_parent_pose();
-    var root = observed.get_root_pose();
-    var rawParentRobotIndex = observed.get_parent_robot_index();
-    var parentRobotIndex:Null<Int> = rawParentRobotIndex == 0xffffffff
+    final parent = observed.get_parent_pose();
+    final root = observed.get_root_pose();
+    final rawParentRobotIndex = observed.get_parent_robot_index();
+    final parentRobotIndex:Null<Int> = rawParentRobotIndex == 0xffffffff
       ? null : rawParentRobotIndex;
     return {
       mounted: observed.get_mounted() != 0,

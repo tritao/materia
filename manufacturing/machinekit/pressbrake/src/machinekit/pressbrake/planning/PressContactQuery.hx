@@ -9,7 +9,7 @@ class PressContactQuery {
   final sections:PressSectionQuery;
 
   public function new() {
-    sections = new PressSectionQuery();
+    sections = PressSectionQuery();
   }
 
   /** Null requests the general error-aware query; false proves no positive material overlap for this pair. */
@@ -19,10 +19,10 @@ class PressContactQuery {
         if (body.error != 0) return null;
         return exactPrisms(body.pieces(), tool);
       case SheetBend(id):
-        var material = body.materialBounds();
+        final material = body.materialBounds();
         for (contact in tool.prisms()) {
           if (PressCollisionBody.apart(material, contact.bounds())) continue;
-          var sections = PressBendSection.of(sheet.bend(id),
+          final sections = PressBendSection.of(sheet.bend(id),
             pose.evaluation.bend(id),
             pose.placement,
             contact.start,
@@ -37,17 +37,17 @@ class PressContactQuery {
         }
         return false;
       case _:
-        throw new SheetDiagnosis("press.contact-body", "Tool contact refinement requires evaluated sheet material");
+        throw SheetDiagnosis("press.contact-body", "Tool contact refinement requires evaluated sheet material");
     }
   }
 
   /** Any exact convex material, including a gripper box, against the authored tool sections. */
   public function exactPrisms(prisms:ReadonlyArray<ConvexPrism>, tool:PressToolContact):Bool {
     for (prism in prisms) {
-      var bounds = prismBounds(prism);
+      final bounds = prismBounds(prism);
       for (contact in tool.prisms()) {
         if (PressCollisionBody.apart(bounds, contact.bounds())) continue;
-        var section = PressPrismSection.of(prism, contact.start, contact.end);
+        final section = PressPrismSection.of(prism, contact.start, contact.end);
         if (section != null && sections.overlap(section, contact.section)) return true;
       }
     }
@@ -55,7 +55,7 @@ class PressContactQuery {
   }
 
   static function prismBounds(prism:ConvexPrism):Array<Float> {
-    var b = [
+    final b = [
       Math.POSITIVE_INFINITY,
       Math.POSITIVE_INFINITY,
       Math.POSITIVE_INFINITY,

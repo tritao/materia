@@ -10,24 +10,20 @@ import materia.assembly.AssemblyFrames;
 /** Passive power/data passage. Two logical services share each physical connector.
     Socket dimensions are planning envelopes; this is not an M8/M12 or DH pinout. */
 class ToolServiceModule extends MachineComponent {
-  public final spec:ToolServiceSpec;
-  public final outlets:Int;
   public final outletCurrent:Float;
   public final width:Float;
   public final depth:Float;
   public final height:Float = 18;
-  public function new(spec:ToolServiceSpec, outlets:Int = 1) {
+  public function new(public final spec:ToolServiceSpec, public final outlets:Int = 1) {
     if (spec == null || outlets < 1 || outlets > 2) throw "Tool service module needs a contract and one or two outlets";
     super(numberFor(spec, outlets),
       outlets == 1 ? "Provisional wrist power/data socket" : "Provisional passive dual-gripper junction",
       "aluminium 6061",
       true);
-    this.spec = spec;
-    this.outlets = outlets;
     outletCurrent = outlets == 1 ? spec.totalCurrent : spec.branchCurrent;
     width = outlets == 1 ? 32 : 48;
     depth = outlets == 1 ? 28 : 44;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addConnector("mount", Mount, AssemblyFrames.identity());
     addConnector("inlet", Mount, AssemblyFrames.fromRotationMatrix(-width / 2, 0, 10, [0, 0, -1, 1, 0, 0, 0, -1, 0]));
     addPort({
@@ -47,7 +43,7 @@ class ToolServiceModule extends MachineComponent {
       connector: "inlet"
     });
     for (i in 1...outlets + 1) {
-      var y = outlets == 1 ? 0.0 : (i == 1 ? -11.0 : 11.0);
+      final y = outlets == 1 ? 0.0 : (i == 1 ? -11.0 : 11.0);
       addConnector('outlet$i',
         Mount,
         AssemblyFrames.fromRotationMatrix(width / 2, y, 10, [0, 0, 1, -1, 0, 0, 0, -1, 0]));
@@ -72,7 +68,7 @@ class ToolServiceModule extends MachineComponent {
     }
   }
   static function numberFor(spec:ToolServiceSpec, outlets:Int):String {
-    var key = materia.project.CanonicalJson.write([
+    final key = materia.project.CanonicalJson.write([
       spec.connectorKey,
       spec.protocol,
       machinekit.component.ComponentNumberKey.encode(spec.voltage),
@@ -87,7 +83,7 @@ class ToolServiceModule extends MachineComponent {
   public function checkLoads(sourceVoltage:Float,
       sourceCurrent:Float, loads:Array<ToolServiceSpec.ToolServiceLoad>):Float {
     if (loads == null || loads.length > outlets) throw "More tool loads than module outlets";
-    return new ToolServiceSpec(spec.voltage,
+    return ToolServiceSpec(spec.voltage,
       spec.totalCurrent,
       outletCurrent,
       spec.protocol,
@@ -102,7 +98,7 @@ class ToolServiceModule extends MachineComponent {
       sourceCurrent:Float,
       loads:Array<ToolServiceSpec.ToolServiceLoad>):Float {
     if (outlets != 1) throw "Pass-through budget is for the single wrist outlet";
-    return new ToolServiceSpec(spec.voltage,
+    return ToolServiceSpec(spec.voltage,
       spec.totalCurrent,
       outletCurrent,
       spec.protocol,
@@ -117,7 +113,7 @@ class ToolServiceModule extends MachineComponent {
   public function checkWiredLoads(assembly:machinekit.assembly.MachineAssembly,
       instance:String,
       loads:Array<ToolServiceSpec.ToolServiceLoad>):Float {
-    var upstream = assembly.upstream(instance, "powerIn");
+    final upstream = assembly.upstream(instance, "powerIn");
     if (upstream.external) throw "Tool circuit has an unrated external power boundary";
     var source:Null<machinekit.motion.ElectricalSource> = null;
     for (entry in assembly.components()) {
@@ -127,9 +123,9 @@ class ToolServiceModule extends MachineComponent {
       }
     }
     if (source == null) throw "Tool circuit needs a rated electrical source";
-    var rating = source.outputRating(upstream.port.portName);
-    var current = checkLoads(rating.voltage.volts(), rating.current.amps(), loads);
-    var path = assembly.upstreamChain(instance, "powerIn");
+    final rating = source.outputRating(upstream.port.portName);
+    final current = checkLoads(rating.voltage.volts(), rating.current.amps(), loads);
+    final path = assembly.upstreamChain(instance, "powerIn");
     for (entry in assembly.components()) {
       if ((entry.component is ToolServiceModule)) {
         final module:ToolServiceModule = entry.component;
@@ -148,9 +144,9 @@ class ToolServiceModule extends MachineComponent {
     }
     return current;
   }
-  static final recipe = new machinekit.cache.Once<machinekit.component.ComponentType>();
+  static final recipe = machinekit.cache.Once<machinekit.component.ComponentType>();
   public static function recipeType():machinekit.component.ComponentType {
-    return recipe.get(() -> new machinekit.component.ComponentType("machinekit.robotics.tool-service-module",
+    return recipe.get(() -> machinekit.component.ComponentType("machinekit.robotics.tool-service-module",
       [
         machinekit.component.ComponentRecipeSupport.scalar("voltage", 24, 0.001),
         machinekit.component.ComponentRecipeSupport.scalar("totalCurrent", 5, 0.001),
@@ -164,7 +160,7 @@ class ToolServiceModule extends MachineComponent {
       true).numbered(v -> fromRecipe(v).designation));
   }
   static function fromRecipe(v:machinekit.component.ComponentValues):ToolServiceModule {
-    return new ToolServiceModule(new ToolServiceSpec(v.number("voltage"),
+    return ToolServiceModule(ToolServiceSpec(v.number("voltage"),
       v.number("totalCurrent"),
       v.number("branchCurrent"),
       v.token("protocol"),
@@ -173,7 +169,7 @@ class ToolServiceModule extends MachineComponent {
       v.integer("outlets"));
   }
   override public function componentType():Null<machinekit.component.ComponentType> return recipeType();
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setNumber("voltage",
     spec.voltage).setNumber("totalCurrent",
     spec.totalCurrent).setNumber("branchCurrent",
@@ -185,18 +181,19 @@ class ToolServiceModule extends MachineComponent {
     materialSpec());
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var x = width / 2;
+    final x = width / 2;
     // The centres of the outlets across the module's outlet face.
-    var outletYs = outlets == 1 ? [0.0] : [-11.0, 11.0];
-    var parts:Array<Feature> = [
+    final outletYs = outlets == 1 ? [0.0] : [-11.0, 11.0];
+    final parts:Array<Feature> = [
       b.label(b.boxBetween(-x, x, -depth / 2, depth / 2, 0, height), "Body"),
-      b.label(b.cylinderAlong(new Vector(0, 0, 10), Vector.X(), 6, -x - 8, -x + 1), "Inlet")
+      b.label(b.cylinderAlong(Vector(0, 0, 10), Vector.X(), 6, -x - 8, -x + 1), "Inlet")
     ];
     for (k => y in outletYs) {
-      parts.push(b.label(b.cylinderAlong(new Vector(0, y, 10), Vector.X(), 6, x - 1, x + 8),
+      parts.push(b.label(b.cylinderAlong(Vector(0, y, 10), Vector.X(), 6, x - 1, x + 8),
         'Outlet ${k + 1}'));
     }
-    var tools:Array<Feature> = [], bolt = 0;
+    final tools:Array<Feature> = [];
+    var bolt = 0;
     for (bx in [-10.0, 10.0]) {
       for (by in [-9.0, 9.0]) {
         bolt++;
@@ -205,9 +202,9 @@ class ToolServiceModule extends MachineComponent {
       }
     }
     // Visible connector bores distinguish socket envelopes from solid cable ends.
-    tools.push(b.label(b.cylinderAlong(new Vector(0, 0, 10), Vector.X(), 4, -x - 8.1, -x - 3.1), "Inlet bore"));
+    tools.push(b.label(b.cylinderAlong(Vector(0, 0, 10), Vector.X(), 4, -x - 8.1, -x - 3.1), "Inlet bore"));
     for (k => y in outletYs) {
-      tools.push(b.label(b.cylinderAlong(new Vector(0, y, 10), Vector.X(), 4, x + 3, x + 8.1),
+      tools.push(b.label(b.cylinderAlong(Vector(0, y, 10), Vector.X(), 4, x + 3, x + 8.1),
         'Outlet ${k + 1} bore'));
     }
     return b.label(b.cutAll(b.label(b.unionAll(parts), "Module"), tools), "Drilled module");

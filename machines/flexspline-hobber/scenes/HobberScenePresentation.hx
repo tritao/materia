@@ -7,10 +7,10 @@ class HobberScenePresentation {
       machine:FlexsplineHobber,
       stroke:Float,
       scenarios:Bool = false):materia.project.SceneArtifact.SceneArtifactData {
-    var scene = AssemblyPreview.scene(assembly, "hobber-enclosed");
-    var pressureAngle = machine.spec.form.pressureAngle();
-    var existingMotion = scene.machineMotion;
-    var axes = [
+    final scene = AssemblyPreview.scene(assembly, "hobber-enclosed");
+    final pressureAngle = machine.spec.form.pressureAngle();
+    final existingMotion = scene.machineMotion;
+    final axes = [
       "machine/X",
       "machine/" + FlexsplineHobber.Y,
       "machine/Z",
@@ -18,7 +18,7 @@ class HobberScenePresentation {
       "machine/spindle/B",
       "machine/table/C"
     ];
-    var handling:Null<materia.project.SceneArtifact.SceneArtifactHobbingHandling> = scenarios ? {
+    final handling:Null<materia.project.SceneArtifact.SceneArtifactHobbingHandling> = scenarios ? {
       sleeve: "machine/mandrelSleeve",
       outside: machine.mandrel.parameterNumber("outside"),
       wall: machine.mandrel.parameterNumber("sleeveWall"),
@@ -28,7 +28,7 @@ class HobberScenePresentation {
       frontApproachMm: hobber.HobberSkeleton.reference().frontApproach,
       liftMm: hobber.HobberSkeleton.reference().frontLift
     } : null;
-    var hobbing:materia.project.SceneArtifact.SceneArtifactHobbing = {
+    final hobbing:materia.project.SceneArtifact.SceneArtifactHobbing = {
       module: machine.spec.module,
       teeth: machine.spec.teeth,
       width: machine.spec.faceWidth,
@@ -51,7 +51,7 @@ class HobberScenePresentation {
       handling: handling,
       scenario: scenarios ? "cutting" : null
     };
-    var enclosureGuard:materia.project.SceneArtifact.SceneArtifactEnclosureGuard = {
+    final enclosureGuard:materia.project.SceneArtifact.SceneArtifactEnclosureGuard = {
       doorJoint: "enclosure/door/slide",
       closedSensor: "enclosure/door/closed",
       openSensor: "enclosure/door/open",
@@ -65,10 +65,10 @@ class HobberScenePresentation {
       rotaryStandstillTolerance: 1e-4,
       standstillConfirmationSeconds: 0.25
     };
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Unified scene needs its assembly";
     stateDriveJerk(scene, assembly, definition);
-    var motion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+    final motion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
       belts: existingMotion?.belts ?? [],
       program: existingMotion?.program,
       virtualDevice: existingMotion?.virtualDevice,
@@ -80,8 +80,8 @@ class HobberScenePresentation {
       cableChains: existingMotion?.cableChains,
       printedPatterns: existingMotion?.printedPatterns
     };
-    var existingProject = scene.project;
-    var project:materia.project.SceneArtifact.SceneArtifactProject = {
+    final existingProject = scene.project;
+    final project:materia.project.SceneArtifact.SceneArtifactProject = {
       sources: existingProject?.sources,
       histories: existingProject?.histories,
       navigation: [
@@ -133,14 +133,14 @@ class HobberScenePresentation {
   static function stateDriveJerk(scene:materia.project.SceneArtifact.SceneArtifactData,
       assembly:MachineAssembly,
       definition:materia.assembly.AssemblyDefinition):Void {
-    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
-    var drives = ["machine/Xdrive", "machine/Ydrive", "machine/Zdrive", "machine/table-drive"];
-    var drivers = new Map<String, machinekit.motion.MotorDriver>();
+    final physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
+    final model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
+    final drives = ["machine/Xdrive", "machine/Ydrive", "machine/Zdrive", "machine/table-drive"];
+    final drivers = Map<String, machinekit.motion.MotorDriver>();
     for (entry in assembly.components()) {
       for (drive in drives) {
         if (entry.id == drive + "-driver") {
-          var driver = entry.component.motorDriver();
+          final driver = entry.component.motorDriver();
           if (driver != null) drivers.set(drive, driver);
         }
       }

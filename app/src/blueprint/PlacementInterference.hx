@@ -20,15 +20,12 @@ import spatialkit.Transform3;
 class PlacementInterference {
   /** Detached boxes belong to a single placement gesture on one accepted projection. */
   final boxes:Map<String, PartBox> = [];
-  public final current:RecipeProjection;
 
-  public function new(current:RecipeProjection) {
-    this.current = current;
-  }
+  public function new(public final current:RecipeProjection) {}
 
   /** The new part at the draft's current pose. Its ID in the report is `draft.id`. */
   public function insertion(draft:PartInsertion):InterferenceReport {
-    if (!draft.isOn(current)) throw new Exception("Stale part insertion");
+    if (!draft.isOn(current)) throw Exception("Stale part insertion");
     var placed:Null<Shape> = null;
     function release():Void placed?.close();
     defer release();
@@ -48,13 +45,13 @@ class PlacementInterference {
    * all measured solids. Only detached relative transforms and the report reach the viewport.
    */
   public function group(id:String, source:RecipeDocument):{motions:Map<String, Transform3>, report:InterferenceReport} {
-    if (current.isClosed() || current.assembly == null) throw new Exception("No assembly to check");
+    if (current.isClosed() || current.assembly == null) throw Exception("No assembly to check");
     final candidate = RecipeProjection.prepare(source, null);
     defer candidate.dispose();
-    final assembly = candidate.assembly ?? throw new Exception("No preview assembly");
-    final motions = new Map<String, Transform3>();
+    final assembly = candidate.assembly ?? throw Exception("No preview assembly");
+    final motions = Map<String, Transform3>();
     final moving:Array<BoundedSolid> = [], stationary:Array<BoundedSolid> = [];
-    final ids = new Map<String, String>();
+    final ids = Map<String, String>();
     for (entry in assembly.occurrences()) {
       final path = entry.path;
       ids.set(path, entry.occurrenceId);
@@ -70,7 +67,7 @@ class PlacementInterference {
       else stationary.push(solid);
     }
     if (!ids.exists(id) || current.assembly.occurrences().exists(item -> !ids.exists(item.path)))
-      throw new Exception("Placement changed assembly membership");
+      throw Exception("Placement changed assembly membership");
     final report = InterferenceCheck.movingGroup(moving, stationary,
       (a, b) -> assembly.engagementAllowance(ids.get(a) ?? a, ids.get(b) ?? b));
     return {motions: motions, report: report};
@@ -79,7 +76,7 @@ class PlacementInterference {
   /** Fast path for a placement with no downstream occurrences. */
   public function move(id:String, motion:Transform3):InterferenceReport {
     final assembly = current.assembly;
-    if (current.isClosed() || assembly == null) throw new Exception("No assembly to check");
+    if (current.isClosed() || assembly == null) throw Exception("No assembly to check");
     final frame = AssemblyFrames.fromTransform(Transform3.checked(motion));
     final member = assembly.occurrence(id);
     var placed:Null<Shape> = null;
@@ -99,7 +96,7 @@ class PlacementInterference {
   }
 
   function others(moving:Null<String>):Array<BoundedSolid> {
-    final assembly = current.assembly ?? throw new Exception("No assembly to check");
+    final assembly = current.assembly ?? throw Exception("No assembly to check");
     return [for (entry in assembly.occurrences()) if (entry.path != moving) {
       id: entry.path,
       box: () -> box(entry.path),

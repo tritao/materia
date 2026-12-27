@@ -10,8 +10,15 @@ class ScenarioSweepTests {
   static var yaws:Array<Float> = [0.0, 0.7, -1.1];
 
   public static function run():Void {
-    var worstClearance = Math.POSITIVE_INFINITY, worstTurn = 0.0, worstSpeed = 0.0, worstAccel = 0.0, runs = 0;
-    var skate = 0.0, margin = Math.POSITIVE_INFINITY, pelvisJerk = 0.0, wristJerk = 0.0;
+    var worstClearance = Math.POSITIVE_INFINITY;
+    var worstTurn = 0.0;
+    var worstSpeed = 0.0;
+    var worstAccel = 0.0;
+    var runs = 0;
+    var skate = 0.0;
+    var margin = Math.POSITIVE_INFINITY;
+    var pelvisJerk = 0.0;
+    var wristJerk = 0.0;
     final failures:Array<String> = [];
     for (hand in hands) {
       for (surface in surfaces) {
@@ -19,7 +26,7 @@ class ScenarioSweepTests {
           final label = 'hand=$hand surface=$surface yaw=$yaw';
           final scenario = RackScenario.build(true, {hand: hand, surface: surface, yaw: yaw});
           final worker = scenario.worker;
-          final gate = new JobGate(worker, scenario.session, scenario.limbs(), [scenario.rack, scenario.table]);
+          final gate = JobGate(worker, scenario.session, scenario.limbs(), [scenario.rack, scenario.table]);
           var ticks = 0;
           while (!worker.currentJobDone() && ticks++ < 1200) {
             scenario.tick();

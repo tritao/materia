@@ -56,9 +56,9 @@ class Hob extends MachineComponent {
     P.length("axialRunout", 0.002),
     P.length("profileError", 0.001)
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.hob", parameters(), v -> new Hob(v))
+    return recipe.get(() -> ComponentType("machinekit.hobbing.hob", parameters(), v -> Hob(v))
       .numbered(v -> 'HOB-ASSUMED-M${Dimension.format(v.number("module"))}-D${Dimension.format(v.number("outside"))}-B${Dimension.format(v.number("bore"))}-${v.integer("starts")}S-${v.integer("gashes")}G')
       .procured(_ -> NotSupplied).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("module", "mm", null, null, v.number("module")),
@@ -69,21 +69,21 @@ class Hob extends MachineComponent {
       ]));
   }
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("HOB-" + Dimension.format(v.number("outside")) + "-" + v.integer("gashes") + "-" + v.integer("starts"),
       "Conjugate rack hob; optional detailed relieved teeth",
       "carbide",
       false,
       v);
-    target = new GearSpec(v.number("module"),
+    target = GearSpec(v.number("module"),
       v.integer("teeth"),
       v.number("faceWidth"),
-      new Involute(v.number("pressureAngle")),
+      Involute(v.number("pressureAngle")),
       false,
       v.number("profileShift"),
       v.number("cutterTipRadius"),
       v.number("tipFilletRadius"));
-    design = new HobDesign(ConjugateRack.of(target.profile()),
+    design = HobDesign(ConjugateRack.of(target.profile()),
       v.integer("starts"),
       v.number("outside"),
       v.integer("gashes"),
@@ -94,7 +94,7 @@ class Hob extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v,
       [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}, {name: "profileError", unit: "mm"}]));
     if (parameterNumber("bore")
@@ -112,7 +112,7 @@ class Hob extends MachineComponent {
       throw "hob keyway breaks into cutter roots";
     }
     if (v.boolean("detailed") || v.boolean("renderTeeth")) {
-      var core = design.pitchDiameter / 2 - design.rootHeight - parameterNumber("fluteExtraDepth");
+      final core = design.pitchDiameter / 2 - design.rootHeight - parameterNumber("fluteExtraDepth");
       if (parameterNumber("bore") / 2 >= core) throw "hob flutes break into bore";
       if (core
         <= design.outsideDiameter / 2 * Math.abs(Math.sin(design.rake))) {
@@ -122,7 +122,7 @@ class Hob extends MachineComponent {
     }
     if (v.boolean("renderTeeth")
       && !v.boolean("detailed")) {
-      addFacet(new ComponentDisplayMesh(() -> HobMesh.build(this)));
+      addFacet(ComponentDisplayMesh(() -> HobMesh.build(this)));
     }
     addConnector("centre", Axis, AssemblyFrames.axial(0, 0, parameterNumber("height") / 2));
   }
@@ -134,7 +134,7 @@ class Hob extends MachineComponent {
       detailed:Bool = false,
       renderTeeth:Bool = false):Hob {
     if (target.internal) throw "hob tool part requires an external generating target";
-    var v = new ComponentValues().setBoolean("detailed", detailed).setBoolean("renderTeeth",
+    final v = ComponentValues().setBoolean("detailed", detailed).setBoolean("renderTeeth",
       renderTeeth).setNumber("outside",
       design.outsideDiameter).setNumber("height",
       length).setNumber("bore",
@@ -150,10 +150,11 @@ class Hob extends MachineComponent {
       design.gashes).setNumber("rake",
       design.rake).setNumber("rootHeight",
       design.rootHeight);
-    var result = new Hob(v);
+    final result = Hob(v);
     // Reject a target that happens to share module/angle but has a different recovered rack.
     for (g in 0...design.gashes) {
-      var a = design.rakeFaceRegion(g), b = result.design.rakeFaceRegion(g);
+      final a = design.rakeFaceRegion(g);
+      final b = result.design.rakeFaceRegion(g);
       if (a.length != b.length) throw "hob design and target rack differ";
       for (i in 0...a.length) {
         if (Math.abs(a[i].x - b[i].x) + Math.abs(a[i].y - b[i].y) + Math.abs(a[i].z - b[i].z)
@@ -172,7 +173,7 @@ class Hob extends MachineComponent {
     ? null : recordEnvelope(b);
 
   function recordEnvelope(b:DocumentBuilder):Feature {
-    var body = ComponentEnvelopes.recordAnnular(b, values());
+    final body = ComponentEnvelopes.recordAnnular(b, values());
     return parameterNumber("faceKeyWidth") == 0 ? body : b.label(b.cutAll(body, [recordFaceKey(b)], ["Face key"]),
       "Keyed body");
   }
@@ -180,7 +181,7 @@ class Hob extends MachineComponent {
   /** End-face key, outside the plain centring bore; one slot, as specified for
       the hob purchase. Width/depth are assumed pending the tool maker's sheet. */
   function recordFaceKey(b:DocumentBuilder):Feature {
-    var half = parameterNumber("faceKeyWidth") / 2;
+    final half = parameterNumber("faceKeyWidth") / 2;
     return b.boxBetween(0, parameterNumber("outside") / 2, -half, half, -0.1, parameterNumber("faceKeyDepth"));
   }
 
@@ -189,15 +190,15 @@ class Hob extends MachineComponent {
   override public function geometry(detail:ComponentDetail = Preview):Part {
     if (isRecorded()) return super.geometry(detail);
     if (detail == Envelope) return PartRecordings.evaluate(recordEnvelope);
-    var body = HobSolid.build(this);
+    final body = HobSolid.build(this);
     if (parameterNumber("faceKeyWidth") == 0) return body;
     defer body.close();
     // The detailed solid carries no names (HobSolid); its slot cut stays unnamed with it.
-    var key = PartRecordings.evaluate(recordFaceKey);
+    final key = PartRecordings.evaluate(recordFaceKey);
     defer key.close();
-    var bare = key.withoutNames();
+    final bare = key.withoutNames();
     defer bare.close();
-    var keyed = body.subtractAll([bare]);
+    final keyed = body.subtractAll([bare]);
     return keyed;
   }
 }

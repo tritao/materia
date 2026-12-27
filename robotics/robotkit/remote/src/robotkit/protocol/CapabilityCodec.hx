@@ -4,7 +4,7 @@ import trajectorykit.validation.ValidationGuarantee;
 /** One conversion for local and remote capability records; unknown modes are rejected. */
 class CapabilityCodec {
   public static function encode(value:robotkit.core.RobotCapabilities, robotId:Int64):RobotCapabilities {
-    var result = new RobotCapabilities {robotId, jointCount = value.jointCount,
+    final result = RobotCapabilities {robotId, jointCount = value.jointCount,
       controlModes = [for (mode in value.controlModes) switch mode {
         case Position:
           "position";
@@ -15,8 +15,8 @@ class CapabilityCodec {
         case Servo:
           "servo";
       }], streams = value.streams.copy()};
-    var source = value.execution;
-    var execution = new ExecutionCapabilitiesMsg {
+    final source = value.execution;
+    final execution = ExecutionCapabilitiesMsg {
       plans = source.plans,
       maximumPolynomialDegree = source.maximumPolynomialDegree,
       maximumJoints = source.maximumJoints,
@@ -28,7 +28,7 @@ class CapabilityCodec {
       samplingResolutionNs = resolution(source.polynomialLimits)
     };
     result.execution = execution;
-    var timing = new TimingCapabilitiesMsg {
+    final timing = TimingCapabilitiesMsg {
       deadlines = value.timing.deadlines,
       clockMapping = value.timing.clockMapping,
       prediction = label(value.timing.prediction),
@@ -42,7 +42,7 @@ class CapabilityCodec {
       || value.execution == null || value.timing == null || value.streams == null) {
       throw "Invalid robot capabilities";
     }
-    var modes:Array<robotkit.core.JointTargetMode> = [for (mode in value.controlModes) switch mode {
+    final modes:Array<robotkit.core.JointTargetMode> = [for (mode in value.controlModes) switch mode {
       case "position":
         Position;
       case "velocity":
@@ -54,12 +54,12 @@ class CapabilityCodec {
       case _:
         throw "Invalid robot capabilities";
     }];
-    var e = value.execution;
-    var t = value.timing;
-    return new robotkit.core.RobotCapabilities(id,
+    final e = value.execution;
+    final t = value.timing;
+    return robotkit.core.RobotCapabilities(id,
       value.jointCount,
       modes,
-      new robotkit.core.ExecutionCapabilities(e.plans,
+      robotkit.core.ExecutionCapabilities(e.plans,
       e.maximumPolynomialDegree,
       e.maximumJoints,
       e.maximumSegments,
@@ -67,7 +67,7 @@ class CapabilityCodec {
       e.replacementBoundaries,
       e.holdResume,
       guarantee(e.polynomialLimits, e.samplingResolutionNs)),
-      new robotkit.core.TimingCapabilities(t.deadlines,
+      robotkit.core.TimingCapabilities(t.deadlines,
       t.clockMapping, guarantee(t.prediction, t.samplingResolutionNs)),
       value.streams);
   }

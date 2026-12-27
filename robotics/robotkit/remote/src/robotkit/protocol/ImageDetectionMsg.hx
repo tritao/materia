@@ -24,12 +24,12 @@ import robotkit.streams.ImageDetection;
     this.height = height;
   }
 
-  public static function fromDetection(value:ImageDetection):ImageDetectionMsg return new ImageDetectionMsg(value.label,
+  public static function fromDetection(value:ImageDetection):ImageDetectionMsg return ImageDetectionMsg(value.label,
     value.score,
     value.x,
     value.y,
     value.width,
     value.height);
 
-  public function toDetection():ImageDetection return new ImageDetection(label, score, x, y, width, height);
+  public function toDetection():ImageDetection return ImageDetection(label, score, x, y, width, height);
 }

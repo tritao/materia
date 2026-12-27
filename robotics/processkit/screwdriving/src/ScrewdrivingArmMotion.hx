@@ -9,23 +9,17 @@ import spatialkit.Transform3;
 
 /** Executes checked position programs with a TCP at the uncompressed bit. */
 class ScrewdrivingArmMotion implements ScrewdrivingMotion {
-  public final motion:ManipulatorMotion;
   /** A mission may pin one arm configuration through pickup, driving and retract. */
   public var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
-  final travelSpeed:Float;
-  final contactSpeed:Float;
   final prepareTravel:Null<() -> Null<String>>;
-  public function new(motion:ManipulatorMotion,
-      travelSpeed:Float = 0.08,
-      contactSpeed:Float = 0.01,
+  public function new(public final motion:ManipulatorMotion,
+      final travelSpeed:Float = 0.08,
+      final contactSpeed:Float = 0.01,
       ?prepareTravel:() -> Null<String>) {
     if (motion == null || !Math.isFinite(travelSpeed) || travelSpeed <= 0 || !Math.isFinite(contactSpeed)
       || contactSpeed <= 0) {
       throw "Screwdriving arm motion needs checked motion and positive speeds";
     }
-    this.motion = motion;
-    this.travelSpeed = travelSpeed;
-    this.contactSpeed = contactSpeed;
     this.prepareTravel = prepareTravel;
   }
   var pending:Null<Transform3> = null;
@@ -35,10 +29,10 @@ class ScrewdrivingArmMotion implements ScrewdrivingMotion {
     startMove(target, contact);
   }
   function startMove(target:Transform3, contact:Bool):Void {
-    var pose = target;
-    var prepare = prepareTravel;
+    final pose = target;
+    final prepare = prepareTravel;
     if (!contact && prepare != null) {
-      var problem = prepare();
+      final problem = prepare();
       if (problem != null) {
         pending = target;
         waitProblem = problem;
@@ -46,14 +40,14 @@ class ScrewdrivingArmMotion implements ScrewdrivingMotion {
       }
       pending = null;
       waiting = 0;
-      motion.run(new MotionProgram([MotionOp.MoveJ(motionkit.program.MoveTarget.PoseTarget(pose,
+      motion.run(MotionProgram([MotionOp.MoveJ(motionkit.program.MoveTarget.PoseTarget(pose,
         motion.compiler.frameId, null),
-        new motionkit.MotionOptions(0.4, 0, 0, true),
+        motionkit.MotionOptions(0.4, 0, 0, true),
         Blend.ExactStop)],
         configuration));
       return;
     }
-    motion.run(new MotionProgram([MotionOp.MoveL(target,
+    motion.run(MotionProgram([MotionOp.MoveL(target,
       motion.compiler.frameId,
       contact ? contactSpeed : travelSpeed,
       Blend.ExactStop,
@@ -62,7 +56,7 @@ class ScrewdrivingArmMotion implements ScrewdrivingMotion {
   }
   public function update(durationSeconds:Float):Void {
     motion.update(durationSeconds);
-    var target = pending;
+    final target = pending;
     if (target != null && motion.failure == null) {
       waiting += durationSeconds;
       if (waiting > 2) throw 'Lost-screw escape clearance did not become available: $waitProblem';

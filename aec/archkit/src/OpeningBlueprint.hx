@@ -120,7 +120,7 @@ class OpeningBlueprint {
         final sillThickness = Math.round(readNumber(fields, "sillThickness") ?? 0.0);
         final sillProjection = Math.round(readNumber(fields, "sillProjection") ?? 0.0);
         final lintelHeight = Math.round(readNumber(fields, "lintelHeight") ?? 0.0);
-        Ok(new Opening(id, effectiveLabel, "window", along, Math.round(width), Math.round(height), sill, frameWidth,
+        Ok(Opening(id, effectiveLabel, "window", along, Math.round(width), Math.round(height), sill, frameWidth,
           mullions, transoms, operation, frameFinish:, frameDepth:,
           framePosition:, setback:, lintelHeight:,
           sillThickness:, sillProjection:));
@@ -132,8 +132,8 @@ class OpeningBlueprint {
         final finish = readText(fields, "finish") ?? "timber";
         final leafThickness = Math.round(readNumber(fields, "leafThickness") ?? 0.0);
         final thresholdHeight = Math.round(readNumber(fields, "thresholdHeight") ?? 0.0);
-        final trim = thresholdHeight > 0 ? new DoorTrim(threshold: "raised", thickness: thresholdHeight) : null;
-        Ok(new Opening(id, effectiveLabel, "door", along, Math.round(width), Math.round(height), 0, frameWidth, 0, 0,
+        final trim = thresholdHeight > 0 ? DoorTrim(threshold: "raised", thickness: thresholdHeight) : null;
+        Ok(Opening(id, effectiveLabel, "door", along, Math.round(width), Math.round(height), 0, frameWidth, 0, 0,
           op, frameFinish: finish, hinge: hingeSide == "right" ? "end" : "start",
           inside: swing == "outward" ? -1 : 1, frameDepth:, framePosition:,
           setback:, trim:, panelThickness: leafThickness));

@@ -7,21 +7,14 @@ import sensorkit.LaserCalibration;
 
 /** Hardware optical calibration and capture timing at a CAD camera connector. */
 class LaserLineProfilerFacet implements ComponentFacet {
-  public final cameraConnector:String;
-  public final calibration:LaserCalibration;
-  public final rateHz:Float;
-  public final deliveryLatencySeconds:Float;
 
-  public function new(cameraConnector:String, calibration:LaserCalibration, rateHz:Float,
-      deliveryLatencySeconds:Float) {
+  public function new(public final cameraConnector:String, public final calibration:LaserCalibration,
+      public final rateHz:Float,
+      public final deliveryLatencySeconds:Float) {
     if (cameraConnector == null || cameraConnector == "" || calibration == null || !Math.isFinite(rateHz)
       || rateHz <= 0 || !Math.isFinite(deliveryLatencySeconds) || deliveryLatencySeconds < 0) {
       throw "Laser profiler needs a connector, calibration, rate and delivery latency";
     }
-    this.cameraConnector = cameraConnector;
-    this.calibration = calibration;
-    this.rateHz = rateHz;
-    this.deliveryLatencySeconds = deliveryLatencySeconds;
   }
 
   public function check(component:MachineComponent):Void component.connector(cameraConnector);
@@ -30,7 +23,7 @@ class LaserLineProfilerFacet implements ComponentFacet {
     return 'laser profiler $cameraConnector ${calibration.width}x${calibration.height} $rateHz Hz';
 
   public function configuration():SceneArtifactLaser {
-    var c = calibration;
+    final c = calibration;
     return {
       width: c.width,
       height: c.height,

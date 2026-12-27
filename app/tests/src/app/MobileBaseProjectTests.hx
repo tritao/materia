@@ -27,7 +27,7 @@ import robotkit.world.RobotWorld;
 class MobileBaseProjectTests {
   public static function checkMobileBase(_root:String):Void {
     final generated = MobileBaseSceneFixture.loadCell();
-    final limitSession = new ProjectDocumentSession(false);
+    final limitSession = ProjectDocumentSession(false);
     limitSession.openGeneratedProject(generated, null);
     final wheelSection = limitSession.mobileBase;
     if (wheelSection == null) throw "the mobile base project should declare its drive";
@@ -62,11 +62,11 @@ class MobileBaseProjectTests {
       1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]));
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       final label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
-      final session = new ProjectDocumentSession(false);
+      final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
       check(session.mobileBase != null, "opening the mobile base project installs its drive");
-      final world = new RobotWorld();
-      final simulation = new ApplicationSimulation(world);
+      final world = RobotWorld();
+      final simulation = ApplicationSimulation(world);
       simulation.setBackend(backend);
       check(simulation.rebuild(session.sensors, session.scene, session),
         'mobile base builds on the $label backend: ${simulation.error}');
@@ -85,14 +85,15 @@ class MobileBaseProjectTests {
       }
       step(0.1);
       final startPlate = pose(simulation,
-        "project:robot/basePlate"),
-        startLidar = pose(simulation, "project:robot/lidar");
+        "project:robot/basePlate");
+      final startLidar = pose(simulation, "project:robot/lidar");
       // One second straight ahead at 0.4 m/s.
-      base.command(new robotkit.mobile.Twist2(0.4, 0.0));
+      base.command(robotkit.mobile.Twist2(0.4, 0.0));
       var t0 = Present.of(simulation.activeSession()).simulationTime();
       step(1.0);
       final travelled = Present.of(simulation.activeSession()).simulationTime() - t0;
-      final plate = pose(simulation, "project:robot/basePlate"), lidar = pose(simulation, "project:robot/lidar");
+      final plate = pose(simulation, "project:robot/basePlate");
+      final lidar = pose(simulation, "project:robot/lidar");
       final dx = plate.position[0] - startPlate.position[0];
       check(Math.abs(dx - 0.4 * travelled) < 0.02 && Math.abs(plate.position[1] - startPlate.position[1]) < 1e-3
         && Math.abs(plate.position[2] - startPlate.position[2]) < 1e-3,
@@ -112,7 +113,7 @@ class MobileBaseProjectTests {
         + 'CAD joint indices ${odometry.leftWheelJoint}, ${odometry.rightWheelJoint})');
       // Half a second turning in place at 1 rad/s.
       final startYaw = yaw(plate.rotation);
-      base.command(new robotkit.mobile.Twist2(0.0, 1.0));
+      base.command(robotkit.mobile.Twist2(0.0, 1.0));
       t0 = Present.of(simulation.activeSession()).simulationTime();
       step(0.5);
       final turned = Present.of(simulation.activeSession()).simulationTime() - t0;
@@ -144,8 +145,9 @@ class MobileBaseProjectTests {
     final work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     final steps = work.steps;
     final definition = requiredAssemblyDefinition(generated.assemblyDefinition);
-    final placement = new AssemblyState(definition, generated.assemblyState);
-    var halfLength:Float = Present.of(section.footprintLength), halfWidth:Float = Present.of(section.footprintWidth);
+    final placement = AssemblyState(definition, generated.assemblyState);
+    var halfLength:Float = Present.of(section.footprintLength);
+    var halfWidth:Float = Present.of(section.footprintWidth);
     halfLength /= 2;
     halfWidth /= 2;
     function yaw(rotation:Array<Float>):Float return Math.atan2(2
@@ -163,7 +165,8 @@ class MobileBaseProjectTests {
         bhy:Float,
         byaw:Float):Bool {
       for (angle in [ayaw, ayaw + Math.PI / 2, byaw, byaw + Math.PI / 2]) {
-        final ux = Math.cos(angle), uy = Math.sin(angle);
+        final ux = Math.cos(angle);
+        final uy = Math.sin(angle);
         function reach(hx:Float, hy:Float, heading:Float):Float return hx * Math.abs(Math.cos(heading)
           * ux + Math.sin(heading) * uy) + hy * Math.abs(-Math.sin(heading) * ux + Math.cos(heading) * uy);
         final gap = Math.abs((bx - ax) * ux + (by - ay) * uy);
@@ -173,9 +176,9 @@ class MobileBaseProjectTests {
     }
     for (backend in [ApplicationSimulation.MUJOCO]) {
       final label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
-      final session = new ProjectDocumentSession(false);
+      final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = new ApplicationSimulation(new RobotWorld());
+      final simulation = ApplicationSimulation(RobotWorld());
       simulation.setBackend(backend);
       check(simulation.rebuild(session.sensors, session.scene, session),
         'mobile base cell builds on the $label backend: ${simulation.error}');
@@ -265,14 +268,15 @@ class MobileBaseProjectTests {
     final generated = MobileBaseSceneFixture.loadCell();
     final section:materia.project.SceneArtifact.SceneArtifactMobileBase = Present.of(generated.mobileBase);
     final work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
-    var halfLength:Float = Present.of(section.footprintLength), halfWidth:Float = Present.of(section.footprintWidth);
+    var halfLength:Float = Present.of(section.footprintLength);
+    var halfWidth:Float = Present.of(section.footprintWidth);
     halfLength /= 2;
     halfWidth /= 2;
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     check(session.robotSensors.length == 1 && session.robotSensors[0].kind == "lidar",
       "the mobile base cell mounts one lidar on the robot");
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), 'mobile base cell builds: ${simulation.error}');
     final mission = processkit.session.MissionSessionProvider.player(simulation);
@@ -294,7 +298,8 @@ class MobileBaseProjectTests {
     function gap(a:Array<Float>, ahx:Float, ahy:Float, b:Array<Float>, bhx:Float, bhy:Float):Float {
       var worst = Math.NEGATIVE_INFINITY;
       for (angle in [a[2], a[2] + Math.PI / 2, b[2], b[2] + Math.PI / 2]) {
-        final ux = Math.cos(angle), uy = Math.sin(angle);
+        final ux = Math.cos(angle);
+        final uy = Math.sin(angle);
         function reach(hx:Float, hy:Float, heading:Float):Float return hx * Math.abs(Math.cos(heading)
           * ux + Math.sin(heading) * uy) + hy * Math.abs(-Math.sin(heading) * ux + Math.cos(heading) * uy);
         final separation = Math.abs((b[0] - a[0]) * ux + (b[1] - a[1]) * uy) - reach(ahx, ahy, a[2]) - reach(bhx,
@@ -332,7 +337,8 @@ class MobileBaseProjectTests {
       final near = Math.pow(route[nearest].x - before[0], 2) + Math.pow(route[nearest].y - before[1], 2);
       if (Math.pow(route[index].x - before[0], 2) + Math.pow(route[index].y - before[1], 2) < near) nearest = index;
     }
-    var travelled = 0.0, spot = route[nearest];
+    var travelled = 0.0;
+    var spot = route[nearest];
     for (index in nearest + 1...route.length) {
       travelled += Math.sqrt(Math.pow(route[index].x - route[index - 1].x,
         2) + Math.pow(route[index].y - route[index - 1].y,
@@ -345,7 +351,7 @@ class MobileBaseProjectTests {
     active.stop();
     final box = active.createObject(nativekit.sim.MotionType.Dynamic,
       nativekit.sim.SimShape.box(half[0], half[1], half[2]),
-      new spatialkit.Transform3(spot.x, spot.y, half[2] + 0.05, 0, 0, 0, 1),
+      spatialkit.Transform3(spot.x, spot.y, half[2] + 0.05, 0, 0, 0, 1),
       2.0);
     final dropped = active.simulationTime();
     function boxFloorPose():Array<Float> {
@@ -355,7 +361,11 @@ class MobileBaseProjectTests {
       return [pose.x, pose.y, yaw([pose.qx, pose.qy, pose.qz, pose.qw])];
     }
     var landed:Null<Array<Float>> = null;
-    var slowest = cruise, stopped = false, approached = false, replans = 0, closest = Math.POSITIVE_INFINITY;
+    var slowest = cruise;
+    var stopped = false;
+    var approached = false;
+    var replans = 0;
+    var closest = Math.POSITIVE_INFINITY;
     var seen = 0;
     var position = chassis();
     final steps = work.steps.length;
@@ -403,10 +413,12 @@ class MobileBaseProjectTests {
       throw "the overlay carries the odometry ghost";
     }
     // Odometry from the wheel joints follows the base's drive to within a few centimetres over the round.
-    final believed:spatialkit.Pose2 = ghost.odometry, truth = chassis();
+    final believed:spatialkit.Pose2 = ghost.odometry;
+    final truth = chassis();
     check(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) < 0.05,
       'the odometry ghost follows the base (${Math.round(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) * 1000)} mm off)');
-    final rest = boxFloorPose(), settled:Array<Float> = Present.of(landed);
+    final rest = boxFloorPose();
+    final settled:Array<Float> = Present.of(landed);
     check(Math.abs(rest[0] - settled[0]) < 0.03 && Math.abs(rest[1] - settled[1]) < 0.03,
       'the base never pushes the box (${Math.round(Math.sqrt(Math.pow(rest[0] - settled[0], 2) + Math.pow(rest[1] - settled[1], 2)) * 1000)} mm)');
     println('mobile obstacle: cruise ${cruise.roundTo(2)} m/s, slowest ${slowest.roundTo(3)} m/s, '
@@ -416,8 +428,8 @@ class MobileBaseProjectTests {
 
   /** The overlay outlines the costmap's blocked area as runs: a 2 x 2 block, a cell of margin all round, is four sides of 2 m. */
   public static function checkMissionOverlayEdge():Void {
-    final grid = new robotkit.navigation.OccupancyGrid2(0.5,
-      new spatialkit.Pose2(1.0, 2.0),
+    final grid = robotkit.navigation.OccupancyGrid2(0.5,
+      spatialkit.Pose2(1.0, 2.0),
       6,
       5,
       "map",
@@ -425,11 +437,14 @@ class MobileBaseProjectTests {
     for (x in 2...4) {
       for (y in 1...3) grid.setCell(x, y, robotkit.navigation.OccupancyCell.Occupied);
     }
-    final edge = MissionOverlayView.blockedEdge(new robotkit.navigation.Costmap2(grid, 0.0, false, 0.0, 0.0));
+    final edge = MissionOverlayView.blockedEdge(robotkit.navigation.Costmap2(grid, 0.0, false, 0.0, 0.0));
     check(edge.length == 16, 'the blocked area has four edge runs (${edge.length / 4})');
-    var total = 0.0, low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
+    var total = 0.0;
+    var low = Math.POSITIVE_INFINITY;
+    var high = Math.NEGATIVE_INFINITY;
     for (run in 0...4) {
-      final dx = edge[run * 4 + 2] - edge[run * 4], dy = edge[run * 4 + 3] - edge[run * 4 + 1];
+      final dx = edge[run * 4 + 2] - edge[run * 4];
+      final dy = edge[run * 4 + 3] - edge[run * 4 + 1];
       total += Math.sqrt(dx * dx + dy * dy);
       low = Math.min(low, Math.min(edge[run * 4], edge[run * 4 + 2]));
       high = Math.max(high, Math.max(edge[run * 4], edge[run * 4 + 2]));

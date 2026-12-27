@@ -14,18 +14,10 @@ class TelescopicCover {
   /** What each section keeps inside the next at full extension. */
   public static inline final OVERLAP:Float = 30;
 
-  public final sections:Int;
-  public final sectionLength:Float;
-  public final width:Float;
-  public final height:Float;
-
-  public function new(sections:Int, sectionLength:Float, width:Float, height:Float) {
+  public function new(public final sections:Int, public final sectionLength:Float, public final width:Float,
+      public final height:Float) {
     if (sections < 1 || !(sectionLength > OVERLAP) || !(width > 0) || !(height > 0))
       throw "Telescopic cover needs a section longer than its overlap and a positive cross-section";
-    this.sections = sections;
-    this.sectionLength = sectionLength;
-    this.width = width;
-    this.height = height;
   }
 
   public function compressed():Float return sectionLength + (sections - 1) * WALL;
@@ -45,9 +37,9 @@ class TelescopicCover {
       maxSections:Int = 12):Null<TelescopicCover> {
     if (!(longest > shortest) || !(shortest > 0)) throw "A way cover spans a positive, growing length";
     for (n in 1...maxSections + 1) {
-      var section = shortest - (n - 1) * WALL;
+      final section = shortest - (n - 1) * WALL;
       if (section <= OVERLAP) break;
-      var cover = new TelescopicCover(n, section, width, height);
+      final cover = TelescopicCover(n, section, width, height);
       if (cover.extended() >= longest - 1e-9) return cover;
     }
     return null;
@@ -58,7 +50,7 @@ class TelescopicCover {
     var best = Math.POSITIVE_INFINITY;
     for (n in 1...maxSections + 1) {
       // n sections reaching `longest`: section = (longest + (n - 1) overlap) / n.
-      var section = (longest + (n - 1) * OVERLAP) / n;
+      final section = (longest + (n - 1) * OVERLAP) / n;
       if (section <= OVERLAP) break;
       best = Math.min(best, section + (n - 1) * WALL);
     }

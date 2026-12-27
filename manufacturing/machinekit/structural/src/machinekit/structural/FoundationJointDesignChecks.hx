@@ -15,8 +15,8 @@ class FoundationJointDesignChecks {
       authored:FoundationJoint,
       members:Map<String, MachineComponent>,
       state:AssemblyState):Void {
-    var joint = FoundationJoints.snapshot(materia.project.CanonicalJson.toJsonValue(authored));
-    var source = FoundationJointSourceSupport.capture([{id: id, joint: joint}], members, state, F.identity());
+    final joint = FoundationJoints.snapshot(materia.project.CanonicalJson.toJsonValue(authored));
+    final source = FoundationJointSourceSupport.capture([{id: id, joint: joint}], members, state, F.identity());
     for (finding in FoundationJointAnalysis.check(source, joint)) {
       if (!finding.passed) {
         out.error("design.foundation-joint." + finding.code,
@@ -26,7 +26,7 @@ class FoundationJointDesignChecks {
     }
     for (contact in machinekit.structural.FoundationJointContacts.contacts(source,
       joint, member -> {
-        var part = members.get(member);
+        final part = members.get(member);
         if (part == null) throw "Missing joint component: " + member;
         return part.geometry();
       }, member -> state.worldPose(member))) {

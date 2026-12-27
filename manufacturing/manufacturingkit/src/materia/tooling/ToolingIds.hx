@@ -6,7 +6,7 @@ class ToolingIds {
   public static function validate(value:String):Void {
     if (value == null || value == "" || value.byteLength() > 128) throw "Invalid tooling identifier";
     for (code in value.codePoints()) {
-      var ok = (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
+      final ok = (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
         || (code >= 48 && code <= 57) || code == 95 || code == 45;
       if (!ok) throw "Invalid tooling identifier";
     }
@@ -16,7 +16,7 @@ class ToolingIds {
   public static function derive(prefix:String, source:String, suffix:String = ""):String {
     validate(source);
     var result = prefix + source + suffix;
-    var bytes = result.utf8Bytes();
+    final bytes = result.utf8Bytes();
     if (bytes.length > 128) {
       result = result.slice(result.startIndex(),
         bytes.textIndex(63)) + "-" + Sha256.digest(std.bytes.Bytes.ofString(result)).toHex();

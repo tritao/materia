@@ -36,7 +36,7 @@ class AssemblyPhysical {
   public static function collisionPieces(occurrence:String,
       component:AssemblyComponentDefinition,
       part:Null<AssemblyPhysicalPart>):Array<Array<Float>> {
-    var pieces = component.collisionHulls ?? ((part != null
+    final pieces = component.collisionHulls ?? ((part != null
       && part.collisionHull != null) ? [part.collisionHull] : []);
     for (hull in pieces) {
       if (hull.length < 12 || hull.length > 64 * 3

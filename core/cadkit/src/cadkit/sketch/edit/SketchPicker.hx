@@ -14,34 +14,27 @@ class SketchPicker {
   /** How close, in pixels, the pointer must be to pick. */
   public static inline final TOLERANCE_PIXELS:Float = 8.0;
 
-  private final sketch:ConstrainedSketch;
-  private final solved:SolvedSketch;
-  private final geometry:SketchGeometry;
-
-  public function new(sketch:ConstrainedSketch, solved:SolvedSketch, geometry:SketchGeometry) {
-    this.sketch = sketch;
-    this.solved = solved;
-    this.geometry = geometry;
-  }
+  public function new(private final sketch:ConstrainedSketch, private final solved:SolvedSketch,
+      private final geometry:SketchGeometry) {}
 
   public function pick(x:Float, y:Float, pixel:Float, tolerancePixels:Float = TOLERANCE_PIXELS):Null<SketchPick> {
-    var reach = tolerancePixels * pixel;
+    final reach = tolerancePixels * pixel;
     var best:Null<SketchPick> = null;
     for (point in sketch.viewPoints()) {
-      var at = solved.viewPoint(point.id);
-      var distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
+      final at = solved.viewPoint(point.id);
+      final distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
       if (distance > reach)
         continue;
       // A free point beats a fixed one within a pixel of the same distance.
-      var better = best == null || distance < best.distance - pixel
+      final better = best == null || distance < best.distance - pixel
         || (distance < best.distance + pixel && isFree(point.id) && !isFree(best.id));
       if (better)
-        best = new SketchPick("point", point.id, at[0], at[1], distance);
+        best = SketchPick("point", point.id, at[0], at[1], distance);
     }
     if (best != null)
       return best;
-    var near = geometry.nearest(x, y, reach);
-    return near == null ? null : new SketchPick("entity", near.entity, near.x, near.y, near.distance);
+    final near = geometry.nearest(x, y, reach);
+    return near == null ? null : SketchPick("entity", near.entity, near.x, near.y, near.distance);
   }
 
   /**
@@ -49,19 +42,25 @@ class SketchPicker {
     touches. The box is given by any two opposite corners.
    */
   public function box(x0:Float, y0:Float, x1:Float, y1:Float, crossing:Bool, pixel:Float):SketchPickBox {
-    var left = Math.min(x0, x1), right = Math.max(x0, x1), bottom = Math.min(y0, y1), top = Math.max(y0, y1);
-    var result = new SketchPickBox();
+    final left = Math.min(x0, x1);
+    final right = Math.max(x0, x1);
+    final bottom = Math.min(y0, y1);
+    final top = Math.max(y0, y1);
+    final result = SketchPickBox();
     for (point in sketch.viewPoints()) {
-      var at = solved.viewPoint(point.id);
+      final at = solved.viewPoint(point.id);
       if (at[0] >= left && at[0] <= right && at[1] >= bottom && at[1] <= top)
         result.points.push(point.id);
     }
-    var lines = geometry.polylines(Math.max(pixel * 0.25, 1e-9));
+    final lines = geometry.polylines(Math.max(pixel * 0.25, 1e-9));
     for (index in 0...geometry.entityIds.length) {
-      var line = lines[index];
-      var inside = 0, count = (line.length / 2).toInt(), touches = false;
+      final line = lines[index];
+      var inside = 0;
+      final count = (line.length / 2).toInt();
+      var touches = false;
       for (k in 0...count) {
-        var px = line[2 * k], py = line[2 * k + 1];
+        final px = line[2 * k];
+        final py = line[2 * k + 1];
         if (px >= left && px <= right && py >= bottom && py <= top)
           inside++;
         if (k > 0 && !touches && segmentMeetsBox(line[2 * k - 2], line[2 * k - 1], px, py, left, bottom, right, top))
@@ -78,15 +77,16 @@ class SketchPicker {
     are the same point or are made one by a coincident constraint; a circle joins nothing.
    */
   public function chain(entityId:String):Array<String> {
-    var parent = new Map<String, String>();
+    final parent = Map<String, String>();
     for (constraint in sketch.constraints()) {
       if (constraint.kind == "coincident" && !constraint.inactive && constraint.second != null)
         parent.set(root(parent, constraint.first), root(parent, constraint.second));
     }
-    var ends = new Map<String, Array<String>>();
-    var endsOf = new Map<String, Array<String>>();
+    final ends = Map<String, Array<String>>();
+    final endsOf = Map<String, Array<String>>();
     for (entity in sketch.entities()) {
-      var points = entity.kind == "line" ? [entity.first, entity.second ?? throw "line missing end point"] : entity.kind
+      final points = entity.kind == "line"
+        ? [entity.first, entity.second ?? throw "line missing end point"] : entity.kind
         == "arc" ? [
           entity.second ?? throw "arc missing start point",
           entity.third ?? throw "arc missing end point"
@@ -99,7 +99,7 @@ class SketchPicker {
         ] : [];
       endsOf.set(entity.id, [for (point in points) root(parent, point)]);
       for (point in points) {
-        var key = root(parent, point);
+        final key = root(parent, point);
         var list = ends.get(key);
         if (list == null) {
           list = [];
@@ -108,17 +108,17 @@ class SketchPicker {
         list.push(entity.id);
       }
     }
-    var found:Array<String> = [];
-    var queue = [entityId];
+    final found:Array<String> = [];
+    final queue = [entityId];
     while (queue.length > 0) {
-      var id = queue.shift();
+      final id = queue.shift();
       if (id == null || found.contains(id))
         continue;
       found.push(id);
-      var keys = endsOf.get(id);
+      final keys = endsOf.get(id);
       if (keys != null) {
         for (key in keys) {
-          var adjacent = ends.get(key);
+          final adjacent = ends.get(key);
           if (adjacent != null) {
             for (other in adjacent) {
               if (!found.contains(other))
@@ -134,7 +134,7 @@ class SketchPicker {
   private static function root(parent:Map<String, String>, id:String):String {
     var current = id;
     while (true) {
-      var up = parent.get(current);
+      final up = parent.get(current);
       if (up == null || up == current)
         break;
       current = up;
@@ -157,11 +157,11 @@ class SketchPicker {
   }
 
   private static function crosses(ax:Float, ay:Float, bx:Float, by:Float, cx:Float, cy:Float, dx:Float, dy:Float):Bool {
-    var denominator = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx);
+    final denominator = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx);
     if (Math.abs(denominator) < 1e-18)
       return false;
-    var t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / denominator;
-    var u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / denominator;
+    final t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / denominator;
+    final u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / denominator;
     return t >= 0 && t <= 1 && u >= 0 && u <= 1;
   }
 }

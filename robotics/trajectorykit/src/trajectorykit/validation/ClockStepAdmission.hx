@@ -7,18 +7,18 @@ import std.collections.ReadonlyArray;
  * Physical V/A/J limits stay separate; sustained spans use pointwise jerk.
  */
 class ClockStepAdmission {
-  public final windowNs:Int64;
-  public final resolutionNs:Int64;
   public final jointCount:Int;
   public final source:String;
   final rows:Array<Null<ClockStepCoordinate>>;
 
-  public function new(windowNs:Int64, resolutionNs:Int64, coordinates:ReadonlyArray<Null<ClockStepCoordinate>>) {
+  public function new(public final windowNs:Int64, public final resolutionNs:Int64,
+      coordinates:ReadonlyArray<Null<ClockStepCoordinate>>) {
     if (Int64.compare(windowNs, Int64.ofInt(0)) <= 0 || Int64.compare(resolutionNs,
       Int64.ofInt(0)) <= 0) {
       throw "Clock-step jerk admission needs positive clock intervals";
     }
-    var remaining = windowNs, fits = false;
+    var remaining = windowNs;
+    var fits = false;
     for (_ in 0...4) {
       if (Int64.compare(remaining, resolutionNs) <= 0) {
         fits = true;
@@ -31,17 +31,16 @@ class ClockStepAdmission {
       || coordinates.length == 0) {
       throw "Clock-step admission needs its indexed coordinate claims";
     }
-    var descriptions:Array<String> = [], ids = new Map<String, Bool>();
+    final descriptions:Array<String> = [];
+    final ids = Map<String, Bool>();
     for (index in 0...coordinates.length) {
-      var row = coordinates[index];
+      final row = coordinates[index];
       if (row == null) continue;
       if (ids.exists(row.id)) throw "Clock-step coordinate identities must be unique";
       ids.set(row.id, true);
       descriptions.push('$index:${row.id} [${row.unit}/s2]: ${row.source}');
     }
     if (descriptions.length == 0) throw "Clock-step admission needs at least one sourced allocation";
-    this.windowNs = windowNs;
-    this.resolutionNs = resolutionNs;
     this.jointCount = coordinates.length;
     this.rows = coordinates.copy();
     this.source = descriptions.join("; ");
@@ -60,7 +59,7 @@ class ClockStepAdmission {
       throw "Clock-step admission needs the machine's indexed joint identities";
     }
     for (joint in 0...jointCount) {
-      var row = rows[joint];
+      final row = rows[joint];
       if (row != null
         && row.id != ids[joint]) {
         throw 'Clock-step coordinate ${row.id} does not match joint ${ids[joint]} at $joint';

@@ -29,12 +29,12 @@ class RouterControlFixture {
   public final placement:RouterControlPlacement;
 
   public function new(configPath:String) {
-    var contents = Files.readText(configPath).unwrap();
-    var raw = Json.parse(contents).unwrap().asObject();
+    final contents = Files.readText(configPath).unwrap();
+    final raw = Json.parse(contents).unwrap().asObject();
     if (raw == null) throw "Curved runner configuration must be a JSON object";
     configSha256 = Sha256.digest(Bytes.ofString(contents)).toHex();
-    placement = new RouterControlPlacement(std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_PLACEMENT"));
-    var control = raw.field("control");
+    placement = RouterControlPlacement(std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_PLACEMENT"));
+    final control = raw.field("control");
     if (raw.string("backend") != "affine" || raw.string("entry") != "rapid-x" || (control != null
       && control != std.json.JsonValue.Null)) {
       throw "Curved runner requires a nominal affine rapid-entry configuration";
@@ -46,7 +46,8 @@ class RouterControlFixture {
     for (value in driveJerks) {
       if (value <= 0) throw "Curved runner needs explicit positive drive jerk assumptions";
     }
-    var shape = raw.object("shaping"), clock = raw.object("clockAdmission");
+    final shape = raw.object("shaping");
+    final clock = raw.object("clockAdmission");
     shapeKind = text(shape, "kind");
     frequencyHz = number(shape, "frequencyHz");
     dampingRatio = number(shape, "dampingRatio");
@@ -60,21 +61,22 @@ class RouterControlFixture {
   }
 
   public function blueprint():MotionSystemBlueprint {
-    var model = new RobotModel("unmeasured-router-runtime-timing-fixture");
-    var links = [for (i in 0...4) model.addLink(new Link('link-$i'))];
-    var axes:Array<MotionAxisBlueprint> = [], ids = ["x", "y", "z"];
+    final model = RobotModel("unmeasured-router-runtime-timing-fixture");
+    final links = [for (i in 0...4) model.addLink(Link('link-$i'))];
+    final axes:Array<MotionAxisBlueprint> = [];
+    final ids = ["x", "y", "z"];
     for (i in 0...3) {
       if (jerks[i] <= 0) throw "Curved runner requires explicit positive axis jerk";
-      var joint = model.addJoint(new Joint(ids[i], JointType.Prismatic, links[i], links[i + 1]));
+      final joint = model.addJoint(Joint(ids[i], JointType.Prismatic, links[i], links[i + 1]));
       joint.axis = [i == 0 ? 1.0 : 0.0, i == 1 ? 1.0 : 0.0, i == 2 ? 1.0 : 0.0];
       joint.limits.lower = -0.5;
       joint.limits.upper = 3.5;
       joint.limits.velocity = 40 / 60;
       joint.limits.maxAcceleration = 3;
       joint.limits.setJerk(driveJerks[i], driveSource);
-      axes.push(new MotionAxisBlueprint(ids[i], [ids[i]], -0.5, 3.5, 40 / 60, 3));
+      axes.push(MotionAxisBlueprint(ids[i], [ids[i]], -0.5, 3.5, 40 / 60, 3));
     }
-    var blueprint = MotionSystemBlueprint.fromRobotModel(model, axes, 1, 0.001);
+    final blueprint = MotionSystemBlueprint.fromRobotModel(model, axes, 1, 0.001);
     blueprint.runtime.ownerPeriodNs = Int64.ofInt(1000000);
     blueprint.runtime.clockAdmission = clockAdmission();
     return blueprint;
@@ -89,9 +91,9 @@ class RouterControlFixture {
   }
 
   public function clockAdmission():trajectorykit.validation.ClockStepAdmission {
-    return new trajectorykit.validation.ClockStepAdmission(Int64.ofInt(4),
+    return trajectorykit.validation.ClockStepAdmission(Int64.ofInt(4),
       Int64.ofInt(1),
-      [for (id in ["x", "y", "z"]) id == "z" ? null : new trajectorykit.validation.ClockStepCoordinate(id,
+      [for (id in ["x", "y", "z"]) id == "z" ? null : trajectorykit.validation.ClockStepCoordinate(id,
       "m",
       accelerationStep,
       2.384185791015625e-7,
@@ -100,13 +102,13 @@ class RouterControlFixture {
   }
 
   static function number(raw:Null<JsonObject>, name:String):Float {
-    var value = raw?.number(name);
+    final value = raw?.number(name);
     if (value == null) throw 'Missing numeric curved runner field $name';
     if (!Math.isFinite(value)) throw 'Non-finite curved runner field $name';
     return value;
   }
   static function text(raw:Null<JsonObject>, name:String):String {
-    var value = raw?.string(name);
+    final value = raw?.string(name);
     if (value == null) throw 'Missing text curved runner field $name';
     if (value.trim() == "") throw 'Empty curved runner field $name';
     return value;

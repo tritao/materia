@@ -34,9 +34,9 @@ class PerceptionInferenceTests {
     return root + name;
   }
   static function frame(sequence:Int):SensorFrame {
-    var pixels = Bytes.alloc(8 * 4 * 3);
+    final pixels = Bytes.alloc(8 * 4 * 3);
     for (i in 0...pixels.length) pixels.set(i, 51);
-    return new SensorFrame("front_camera",
+    return SensorFrame("front_camera",
       "camera",
       "frame/front-camera",
       Int64.ofInt(sequence),
@@ -48,11 +48,11 @@ class PerceptionInferenceTests {
       null,
       "camera.clock",
       "host.monotonic",
-      new CameraImage(8, 4, "rgb8", pixels));
+      CameraImage(8, 4, "rgb8", pixels));
   }
   static function wait(host:PerceptionHost):ImageDetectionObservation {
     for (_ in 0...500) {
-      var found = host.poll();
+      final found = host.poll();
       if (found.length > 0) return found[0];
       std.time.Clock.sleep(0.005);
     }
@@ -60,7 +60,7 @@ class PerceptionInferenceTests {
   }
   public static function run():Int {
     ObjectDetectorPipeline.install();
-    var deployment = new SerialDeployment(fixture("perception-valid.json"));
+    final deployment = SerialDeployment(fixture("perception-valid.json"));
     check(deployment.perception.length == 1, "v5 deployment loads perception");
     check(deployment.perception[0].host == "robotd" && deployment.perception[0].consumers.length == 2,
       "host and consumers stay independent");
@@ -76,7 +76,7 @@ class PerceptionInferenceTests {
       "unknown-pipeline",
       "bad-consumer"
     ]) {
-      throws(() -> new SerialDeployment(fixture('perception-$name.json')), switch name {
+      throws(() -> SerialDeployment(fixture('perception-$name.json')), switch name {
         case "unknown-key":
           "unknown perception key";
         case "unknown-option":
@@ -95,25 +95,25 @@ class PerceptionInferenceTests {
           "unsupported perception consumer";
       });
     }
-    var plain = new SerialDeployment(fixture("deployment.json"));
+    final plain = SerialDeployment(fixture("deployment.json"));
     check(plain.perception.length == 0, "a deployment without perception loads");
     check(plain.controller == deployment.controller, "perception section stays outside the device configuration");
-    var dynamicDeployment = new SerialDeployment(fixture("perception-dynamic.json"));
-    var dynamicConfig = dynamicDeployment.perception[0];
+    final dynamicDeployment = SerialDeployment(fixture("perception-dynamic.json"));
+    final dynamicConfig = dynamicDeployment.perception[0];
     check(dynamicConfig.threads == 2 && dynamicConfig.dynamicWidth == 4 && dynamicConfig.dynamicHeight == 4,
       "deployment carries worker thread count and dynamic input dimensions");
-    var dynamicHost = new PerceptionHost([PerceptionPipelineRegistry.create(dynamicConfig, "robotd/dynamic")]);
+    final dynamicHost = PerceptionHost([PerceptionPipelineRegistry.create(dynamicConfig, "robotd/dynamic")]);
     dynamicHost.submit(frame(6));
     check(wait(dynamicHost).detections.length == 1,
       "dynamic-height and dynamic-width ONNX model runs through deployment");
     dynamicHost.dispose();
-    var config = deployment.perception[0];
-    var direct = new PerceptionHost([PerceptionPipelineRegistry.create(config, "robotd/front_objects")]);
-    var source = frame(7);
+    final config = deployment.perception[0];
+    final direct = PerceptionHost([PerceptionPipelineRegistry.create(config, "robotd/front_objects")]);
+    final source = frame(7);
     direct.submit(source);
-    var observation = wait(direct);
+    final observation = wait(direct);
     check(observation.detections.length == 1, "NMS removes the lower-scoring overlap");
-    var box = observation.detections[0];
+    final box = observation.detections[0];
     check(Math.abs(box.x - 2) < 0.01
       && Math.abs(box.width - 4) < 0.01 && Math.abs(box.y) < 0.01 && Math.abs(box.height - 4) < 0.01,
       "letterbox output maps to source-image pixels");
@@ -125,11 +125,11 @@ class PerceptionInferenceTests {
       "observation retains provenance and separate clocks");
     check(observation.modelDigest == InferenceSession.modelDigest(config.modelPath),
       "model digest is actual file digest");
-    var modelDir = config.modelPath.splitOnceLast("/");
-    var nhwcPath = (modelDir == null ? "" : modelDir.before + "/") + "detector_nhwc.onnx";
-    var nhwc = new InferenceSession(nhwcPath);
-    var stride = 8 * 3 + 5;
-    var padded = Bytes.alloc(stride * 4);
+    final modelDir = config.modelPath.splitOnceLast("/");
+    final nhwcPath = (modelDir == null ? "" : modelDir.before + "/") + "detector_nhwc.onnx";
+    final nhwc = InferenceSession(nhwcPath);
+    final stride = 8 * 3 + 5;
+    final padded = Bytes.alloc(stride * 4);
     for (row in 0...4) {
       for (column in 0...24) padded.set(row * stride + column, 51);
     }
@@ -146,25 +146,25 @@ class PerceptionInferenceTests {
     nhwc.dispose();
     direct.dispose();
 
-    var high = new ObjectDetectorPipeline("robotd/high",
+    final high = ObjectDetectorPipeline("robotd/high",
       "high",
       "front_camera",
       "model",
       config.modelPath,
       config.modelSha256,
       0.95);
-    var highHost = new PerceptionHost([high]);
+    final highHost = PerceptionHost([high]);
     highHost.submit(frame(8));
     check(wait(highHost).detections.length == 0, "threshold produces an empty result");
     highHost.dispose();
 
-    var bad = new ObjectDetectorPipeline("robotd/bad",
+    final bad = ObjectDetectorPipeline("robotd/bad",
       "bad",
       "front_camera",
       "model",
       config.modelPath,
       config.modelSha256);
-    var jpeg = new SensorFrame("front_camera",
+    final jpeg = SensorFrame("front_camera",
       "camera",
       "frame/front-camera",
       Int64.ofInt(1),
@@ -176,15 +176,15 @@ class PerceptionInferenceTests {
       null,
       "camera.clock",
       "host.monotonic",
-      new CameraImage(8, 4, "jpeg", Bytes.ofString("jpeg")));
+      CameraImage(8, 4, "jpeg", Bytes.ofString("jpeg")));
     throws(() -> bad.submit(jpeg), "rgb8");
     bad.dispose();
 
-    var recording = new RobotRecording();
+    final recording = RobotRecording();
     for (sequence in 7...10) {
-      var recordedFrame = frame(sequence);
+      final recordedFrame = frame(sequence);
       recording.recordSensor("robot-a", recordedFrame);
-      recording.recordSnapshot(new RobotSnapshot("robot-a",
+      recording.recordSnapshot(RobotSnapshot("robot-a",
         Int64.ofInt(sequence),
         Int64.ofInt(100 + sequence),
         [],
@@ -197,16 +197,16 @@ class PerceptionInferenceTests {
         "robot.clock",
         "host.monotonic"));
     }
-    var replay = new ReplayRobot("robot-a", recording);
-    var replayHost = new PerceptionHost([PerceptionPipelineRegistry.create(config, "robotd/front_objects")]);
-    var directReplay = new PerceptionHost([PerceptionPipelineRegistry.create(config, "robotd/front_objects")]);
+    final replay = ReplayRobot("robot-a", recording);
+    final replayHost = PerceptionHost([PerceptionPipelineRegistry.create(config, "robotd/front_objects")]);
+    final directReplay = PerceptionHost([PerceptionPipelineRegistry.create(config, "robotd/front_objects")]);
     for (sequence in 7...10) {
       if (sequence > 7) check(replay.advance(), "replay advances to the next recorded frame");
-      var replayFrame = replay.streams().latestFrames()[0];
+      final replayFrame = replay.streams().latestFrames()[0];
       replayHost.submit(replayFrame);
       directReplay.submit(frame(sequence));
-      var replayed = wait(replayHost);
-      var expected = wait(directReplay);
+      final replayed = wait(replayHost);
+      final expected = wait(directReplay);
       check(replayed.producerId == expected.producerId && replayed.pipelineId == expected.pipelineId
         && replayed.sensorId == expected.sensorId && replayed.modelId == expected.modelId
         && replayed.modelDigest == expected.modelDigest && replayed.sourceFrameId == expected.sourceFrameId

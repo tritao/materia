@@ -37,20 +37,20 @@ class BlockFeature extends Feature {
   public function new(x:Float, y:Float, z:Float, ?align:Array<String>) {
     super();
     this.align = align?.copy() ?? [CENTRE, CENTRE, MIN];
-    if (this.align.length != 3) throw new ParametricError("a block needs one alignment per axis");
+    if (this.align.length != 3) throw ParametricError("a block needs one alignment per axis");
     for (a in this.align) {
       if (a != MIN && a != CENTRE
         && a != MAX) {
-        throw new ParametricError("unknown block alignment: " + a);
+        throw ParametricError("unknown block alignment: " + a);
       }
     }
-    new Parameter(this, "block.x", x, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "block.y", y, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    new Parameter(this, "block.z", z, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "block.x", x, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "block.y", y, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "block.z", z, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
 
   /** A block from the origin to (`x`, `y`, `z`): every axis starts at the origin. */
-  public static function corner(x:Float, y:Float, z:Float):BlockFeature return new BlockFeature(x, y, z,
+  public static function corner(x:Float, y:Float, z:Float):BlockFeature return BlockFeature(x, y, z,
     [MIN, MIN, MIN]);
 
   override public function serializationType():String return "block";
@@ -59,11 +59,11 @@ class BlockFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     if (!(x.value > 0 && y.value > 0 && z.value > 0))
-      throw new ParametricError('block needs positive sizes: ${x.value} x ${y.value} x ${z.value}');
-    var box = Shape.box(x.value, y.value, z.value);
+      throw ParametricError('block needs positive sizes: ${x.value} x ${y.value} x ${z.value}');
+    final box = Shape.box(x.value, y.value, z.value);
     defer box.close();
-    var corner = new Vector(start(x.value, align[0]), start(y.value, align[1]), start(z.value, align[2]));
-    var placed = new Location(new Plane(corner, Vector.X(), Vector.Z())).apply(box);
+    final corner = Vector(start(x.value, align[0]), start(y.value, align[1]), start(z.value, align[2]));
+    final placed = Location(Plane(corner, Vector.X(), Vector.Z())).apply(box);
     return EvaluationResult.fromShape(placed);
   }
 }

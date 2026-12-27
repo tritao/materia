@@ -21,7 +21,6 @@ class MillXYStageLayout {
   public static inline final SADDLE_HEIGHT:Float = 80;
   public static inline final RISER_HEIGHT:Float = 48;
   public static inline final TABLE_HEIGHT:Float = 40;
-  public final frame:MillFrameLayout;
   /** HZMotion-supported Y drive; null when Y uses the same BK12 set as X. */
   public final yDrive:Null<SupportedScrewDrive>;
   public final supplierY:Bool;
@@ -29,8 +28,6 @@ class MillXYStageLayout {
   public final yDriveScrew:LeadScrew;
   public final yFixedDepth:Float;
   public final yFloatingDepth:Float;
-  public final centreY:Float;
-  public final profile:String;
   public final block:LinearRailBlock;
   public final drive:MillXYDrive;
   public final nut:BallNut;
@@ -38,7 +35,7 @@ class MillXYStageLayout {
   public final floating:ScrewSupportUnit;
   public final motor:LeadshineServo;
   public final coupling:ShaftCoupling;
-  public final xScrew = new BallScrew(455);
+  public final xScrew = BallScrew(455);
   public final yScrew:BallScrew;
   public final xHalfTravel:Float = 125;
   public final yHalfTravel:Float;
@@ -77,14 +74,13 @@ class MillXYStageLayout {
     * LinearRailBlock.metric(profile).spec.blockHeight + SADDLE_HEIGHT + RISER_HEIGHT + TABLE_HEIGHT;
 
   /** `drive` defaults to `MillXYDrive.bk12()`; `yDrive` replaces it on Y with an HZMotion-supported screw. */
-  public function new(frame:MillFrameLayout,
-      centreY:Float,
-      profile:String = "HGH15CA",
+  public function new(public final frame:MillFrameLayout,
+      public final centreY:Float,
+      public final profile:String = "HGH15CA",
       guideBlock:Null<LinearRailBlock> = null,
       ?yDrive:SupportedScrewDrive,
       ?drive:MillXYDrive) {
     if (frame == null || !Math.isFinite(centreY)) throw "XY stage needs finite matching frame datums";
-    this.frame = frame;
     this.drive = drive ?? MillXYDrive.bk12();
     nut = this.drive.nut;
     fixed = this.drive.fixed;
@@ -99,8 +95,6 @@ class MillXYStageLayout {
     yMotor = yDrive?.motor ?? motor;
     yFixedDepth = yDrive?.fixed?.spec?.length ?? fixed.length;
     yFloatingDepth = yDrive?.floating?.spec?.length ?? floating.length;
-    this.centreY = centreY;
-    this.profile = profile;
     if (guideBlock != null
       && guideBlock.spec.designation != profile) {
       throw "Guide block must match the selected rail profile";
@@ -133,24 +127,24 @@ class MillXYStageLayout {
       yFixedY = yScrewStart - BallScrew.INPUT_JOURNAL_LENGTH + fixed.length / 2;
       yFloatingY = frame.yRailStart + BallScrew.JOURNAL_LENGTH / 2;
     } else {
-      var shoulder = yDrive.fixed.spec.shoulderZ;
+      final shoulder = yDrive.fixed.spec.shoulderZ;
       if (shoulder == null) throw "Y drive mount needs a screw shoulder datum";
       yScrewStart = yMotorFace - (shoulder - yDrive.fixedEnd);
       yFixedY = yMotorFace - yDrive.fixed.spec.length / 2;
       yFloatingY = frame.yRailStart + yDrive.floatingEnd;
     }
-    yScrew = new BallScrew(yScrewStart - frame.yRailStart);
-    yDriveScrew = yDrive == null ? yScrew : new HzMotionDrawingScrew(yScrew.totalLength, yDrive.endProfile);
+    yScrew = BallScrew(yScrewStart - frame.yRailStart);
+    yDriveScrew = yDrive == null ? yScrew : HzMotionDrawingScrew(yScrew.totalLength, yDrive.endProfile);
     if (centreY + yHalfTravel + tableDepth / 2 + clearance > frame.columnFront - block.spec
       .railHeight) {
       throw "Y travel/table depth exceeds spindle reach: increase column-to-spindle clearance before increasing Y stroke";
     }
-    var xReach = xBlockSpan + block.spec.blockLength / 2 + block.spec.railEndMargin;
-    var yReach = yBlockSpan + block.spec.blockLength / 2 + block.spec.railEndMargin;
-    var yRailRoom = Math.min(centreY - yHalfTravel - yReach - frame.yRailStart,
+    final xReach = xBlockSpan + block.spec.blockLength / 2 + block.spec.railEndMargin;
+    final yReach = yBlockSpan + block.spec.blockLength / 2 + block.spec.railEndMargin;
+    final yRailRoom = Math.min(centreY - yHalfTravel - yReach - frame.yRailStart,
       frame.yRailStart + frame.yRailLength - centreY - yHalfTravel - yReach);
     // Hardware, not merely rail length, limits overrun. Keep 3 mm before the nut bracket or saddle reaches an end bearing.
-    var yRoom = Math.min(yRailRoom,
+    final yRoom = Math.min(yRailRoom,
       Math.min(centreY - yHalfTravel - saddleDepth / 2 - 12 - (yFloatingY + yFloatingDepth / 2) - clearance,
       yFixedY - yFixedDepth / 2 - (centreY + yHalfTravel + saddleDepth / 2) - clearance));
     // Retain 1 mm geometric separation at the overrun boundary; nominal separation is 3 mm.
@@ -171,8 +165,8 @@ class MillXYStageLayout {
       + RISER_HEIGHT < 76) {
       throw "XY stage cannot fit its guides, rear direct drive and full table envelope";
     }
-    var flangeLow = centreY - yHalfTravel - saddleDepth / 2;
-    var flangeHigh = centreY + yHalfTravel - saddleDepth / 2;
+    final flangeLow = centreY - yHalfTravel - saddleDepth / 2;
+    final flangeHigh = centreY + yHalfTravel - saddleDepth / 2;
     checkRace(yScrew, yScrewStart - flangeHigh - nut.bodyLength - nut.flangeThickness, yScrewStart - flangeLow);
     checkRace(xScrew, -xHalfTravel - nut.bodyLength - nut.flangeThickness - xScrewStart, xHalfTravel - xScrewStart);
   }

@@ -45,8 +45,9 @@ class TendingReachLayout {
 
   /** The stored layout for `production`, after checking that the study's inputs are unchanged. */
   public static function certified(production:TendingCyclePlan):TendingReachResult {
-    var root = cadkit.parametric.DocumentCodec.parseJsonObject(TendingReachCertificate.JSON);
-    var storedFingerprint = text(root, "fingerprint"), current = fingerprint(production);
+    final root = cadkit.parametric.DocumentCodec.parseJsonObject(TendingReachCertificate.JSON);
+    final storedFingerprint = text(root, "fingerprint");
+    final current = fingerprint(production);
     if (storedFingerprint != current) {
       throw 'The tending reach layout was certified for other cell inputs ($storedFingerprint, now $current); '
         + 'solve and store it again with `$REGENERATE`';
@@ -56,10 +57,10 @@ class TendingReachLayout {
 
   /** A digest of every input `TendingReach.study` reads for `production`. */
   public static function fingerprint(production:TendingCyclePlan, ?inputs:TendingReachInputs):String {
-    if (inputs == null) inputs = new TendingReachInputs(null, true);
-    var buffer = new BytesBuffer();
+    if (inputs == null) inputs = TendingReachInputs(null, true);
+    final buffer = BytesBuffer();
     function text(value:String):Void {
-      var bytes = Bytes.ofString(value);
+      final bytes = Bytes.ofString(value);
       buffer.addInt32(bytes.length);
       buffer.add(bytes);
     }
@@ -71,13 +72,14 @@ class TendingReachLayout {
     text('${production.rows}x${production.columns}@${production.firstSlot}');
     for (request in production.transferRequests()) text(requestKey(request));
     text('margin=${CollisionClearance.MARGIN} ' + TendingReach.studyConstants());
-    var digest = Sha256.digest(buffer.getBytes()), hex = new StringBuilder();
+    final digest = Sha256.digest(buffer.getBytes());
+    final hex = StringBuilder();
     for (index in 0...digest.length) hex.append(std.text.Format.hex(digest.get(index), 2));
     return hex.toString();
   }
 
   public static function encode(result:TendingReachResult, fingerprint:String):String {
-    var document = {
+    final document = {
       format: FORMAT,
       fingerprint: fingerprint,
       cls: '${result.cls}',
@@ -138,9 +140,9 @@ class TendingReachLayout {
   }
 
   public static function decode(json:String):{fingerprint:String, result:TendingReachResult} {
-    var root = cadkit.parametric.DocumentCodec.parseJsonObject(json);
+    final root = cadkit.parametric.DocumentCodec.parseJsonObject(json);
     if (text(root, "format") != FORMAT) throw "Tending reach certificate has the wrong format";
-    var result:TendingReachResult = {cls: cobotClass(text(root, "cls")),
+    final result:TendingReachResult = {cls: cobotClass(text(root, "cls")),
       riser: number(root, "riser"),
       armPlacement: frameOf(field(root, "armPlacement")),
       armBaseFlange: frameOf(field(root, "armBaseFlange")),
@@ -151,8 +153,8 @@ class TendingReachLayout {
       trayClearanceMm: number(root, "trayClearanceMm"),
       grasp: frameOf(field(root, "grasp")),
       poses: [for (entry in list(root, "poses")) {
-        var pose = asObject(entry, "pose");
-        var parsedPose = TendingPoses.parse(text(pose, "name"));
+        final pose = asObject(entry, "pose");
+        final parsedPose = TendingPoses.parse(text(pose, "name"));
         ({
           pose: parsedPose,
           name: TendingPoses.name(parsedPose),
@@ -163,7 +165,7 @@ class TendingReachLayout {
         }:TendingReachPose);
       }],
         transfers: [for (entry in list(root, "transfers")) {
-      var transfer = asObject(entry, "transfer");
+      final transfer = asObject(entry, "transfer");
       ({
         request: {
           role: role(text(transfer, "role")),
@@ -178,12 +180,12 @@ class TendingReachLayout {
       }:TendingReachTransfer);
     }],
       trays: [for (entry in list(root, "trays")) {
-      var tray = asObject(entry, "tray");
+      final tray = asObject(entry, "tray");
       ({id: text(tray, "id"),
         frame: frameOf(field(tray, "frame")),
         slots: [for (slotEntry in list(tray, "slots")) {
-          var slot = asObject(slotEntry, "slot");
-          var row = integer(slot, "row"), column = integer(slot, "column");
+          final slot = asObject(slotEntry, "slot");
+          final row = integer(slot, "row"), column = integer(slot, "column");
           {
             name: 'slot-$row-$column',
             row: row,
@@ -201,7 +203,7 @@ class TendingReachLayout {
       tableWidth: number(root, "tableWidth"),
       tableDepth: number(root, "tableDepth"),
       tableTop: number(root, "tableTop")};
-    var fingerprint = text(root, "fingerprint");
+    final fingerprint = text(root, "fingerprint");
     return {fingerprint: fingerprint, result: result};
   }
 
@@ -210,10 +212,12 @@ class TendingReachLayout {
    * layout in. The certificate joins its own text with the poses and transfers, which have modules of their own.
    */
   public static function certificateSources(result:TendingReachResult, fingerprint:String):Array<TendingReachModule> {
-    var json = encode(result, fingerprint);
+    final json = encode(result, fingerprint);
     if (json.contains("'") || json.contains("$")) throw "Tending reach certificate cannot quote its JSON";
-    var poses = after(json, '\n\t"poses": [', json.startIndex()), posesEnd = before(json, "\n\t]", poses);
-    var transfers = after(json, '\n\t"transfers": [', posesEnd), transfersEnd = before(json, "\n\t]", transfers);
+    final poses = after(json, '\n\t"poses": [', json.startIndex());
+    final posesEnd = before(json, "\n\t]", poses);
+    final transfers = after(json, '\n\t"transfers": [', posesEnd);
+    final transfersEnd = before(json, "\n\t]", transfers);
     var otherTools = poses;
     for (pose in result.poses) {
       if (pose.tool != result.poses[0].tool) break;
@@ -243,7 +247,7 @@ class TendingReachLayout {
   };
 
   static function before(json:String, marker:String, from:std.text.TextIndex):std.text.TextIndex {
-    var at = json.find(marker, from);
+    final at = json.find(marker, from);
     if (at == null) throw 'Tending reach certificate JSON has no "$marker"';
     return at;
   }
@@ -274,9 +278,9 @@ class TendingReachLayout {
   ];
 
   static function frameOf(value:JsonValue):AssemblyFrame {
-    var values = numbers(value);
+    final values = numbers(value);
     if (values.length != 7) throw "Tending reach certificate has a malformed frame";
-    return new AssemblyFrame(values[0], values[1], values[2], values[3], values[4], values[5], values[6]);
+    return AssemblyFrame(values[0], values[1], values[2], values[3], values[4], values[5], values[6]);
   }
 
   static function cobotClass(name:String):CobotClass {
@@ -301,13 +305,13 @@ class TendingReachLayout {
   }
 
   static function asObject(value:JsonValue, what:String):JsonObject {
-    var obj = value.asObject();
+    final obj = value.asObject();
     if (obj == null) throw 'Tending reach certificate $what is not an object';
     return obj;
   }
 
   static function field(record:JsonObject, name:String):JsonValue {
-    var value = record.field(name);
+    final value = record.field(name);
     if (value == null) throw 'Tending reach certificate lacks "$name"';
     return value;
   }

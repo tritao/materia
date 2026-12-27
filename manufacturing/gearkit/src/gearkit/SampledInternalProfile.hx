@@ -13,8 +13,6 @@ import spatialkit.Vec2;
     wall beyond `sampledReach()` carries no bound. */
 class SampledInternalProfile implements ToothProfile {
   static final TABLE = 400;
-  final spec:GearSpec;
-  final form:SampledInternalForm;
   final space:SweptSpace;
   final half:Float;
   final tipR:Float;
@@ -22,9 +20,7 @@ class SampledInternalProfile implements ToothProfile {
   final rootR:Float;
   final arc:Array<Float> = [];
 
-  public function new(spec:GearSpec, form:SampledInternalForm) {
-    this.spec = spec;
-    this.form = form;
+  public function new(final spec:GearSpec, final form:SampledInternalForm) {
     space = form.space;
     half = Math.PI / space.teeth;
     tipR = form.tipRadius;
@@ -35,7 +31,7 @@ class SampledInternalProfile implements ToothProfile {
     arc.push(0.0);
     var prev = flankAtRadius(tipR);
     for (k in 1...TABLE + 1) {
-      var q = flankAtRadius(tipR + (reachR - tipR) * k / TABLE);
+      final q = flankAtRadius(tipR + (reachR - tipR) * k / TABLE);
       arc.push(arc[k - 1] + q.distanceTo(prev));
       prev = q;
     }
@@ -53,8 +49,9 @@ class SampledInternalProfile implements ToothProfile {
 
   public function flankAtRadius(radius:Float):Vec2 {
     if (!(radius >= tipR - 1e-12 && radius <= reachR + 1e-12)) throw "radius is outside the sampled flank";
-    var r = Math.max(tipR, Math.min(reachR, radius)), h = toothHalf(r);
-    return new Vec2(r * Math.sin(h), r * Math.cos(h));
+    final r = Math.max(tipR, Math.min(reachR, radius));
+    final h = toothHalf(r);
+    return Vec2(r * Math.sin(h), r * Math.cos(h));
   }
 
   public function flank(t:Float):Vec2 {
@@ -63,22 +60,27 @@ class SampledInternalProfile implements ToothProfile {
   }
 
   public function flankDerivative(t:Float):Vec2 {
-    var p = flank(t), r = p.norm(), d = 1e-5 * (reachR - tipR);
-    var r0 = Math.max(tipR, r - d), r1 = Math.min(reachR, r + d);
-    var a = flankAtRadius(r0), b = flankAtRadius(r1);
-    return new Vec2((b.x - a.x) / (r1 - r0), (b.y - a.y) / (r1 - r0));
+    final p = flank(t);
+    final r = p.norm();
+    final d = 1e-5 * (reachR - tipR);
+    final r0 = Math.max(tipR, r - d);
+    final r1 = Math.min(reachR, r + d);
+    final a = flankAtRadius(r0);
+    final b = flankAtRadius(r1);
+    return Vec2((b.x - a.x) / (r1 - r0), (b.y - a.y) / (r1 - r0));
   }
 
   public function rootFillet(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
-    var r = reachR + t * (rootR - reachR), h = toothHalf(reachR);
-    return new Vec2(r * Math.sin(h), r * Math.cos(h));
+    final r = reachR + t * (rootR - reachR);
+    final h = toothHalf(reachR);
+    return Vec2(r * Math.sin(h), r * Math.cos(h));
   }
 
   public function rootDerivative(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
-    var h = toothHalf(reachR);
-    return new Vec2(Math.sin(h), Math.cos(h)).scale(rootR - reachR);
+    final h = toothHalf(reachR);
+    return Vec2(Math.sin(h), Math.cos(h)).scale(rootR - reachR);
   }
 
   public function tipFillet(t:Float):Vec2 {
@@ -88,7 +90,7 @@ class SampledInternalProfile implements ToothProfile {
 
   public function tipDerivative(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
-    return new Vec2(0, 0);
+    return Vec2(0, 0);
   }
 
   public function regionAt(radius:Float):ToothRegion return ToothOutline.regionAt(this, radius);
@@ -99,28 +101,29 @@ class SampledInternalProfile implements ToothProfile {
   /** Arc length along the flank from the tip join, increasing with radius. */
   public function profileCoordinate(radius:Float):Float {
     if (!(radius >= tipR - 1e-12 && radius <= reachR + 1e-12)) throw "radius is outside the sampled flank";
-    var x = (Math.max(tipR, Math.min(reachR, radius)) - tipR) / (reachR - tipR) * TABLE;
-    var k = Math.min(TABLE - 1, Math.floor(x)).toInt();
+    final x = (Math.max(tipR, Math.min(reachR, radius)) - tipR) / (reachR - tipR) * TABLE;
+    final k = Math.min(TABLE - 1, Math.floor(x)).toInt();
     return arc[k] + (x - k) * (arc[k + 1] - arc[k]);
   }
 
   public function radiusAtCoordinate(coordinate:Float):Float {
     if (!(coordinate >= -1e-12 && coordinate <= arc[TABLE] + 1e-12)) throw "coordinate is outside the sampled flank";
-    var lo = 0, hi = TABLE;
+    var lo = 0;
+    var hi = TABLE;
     while (hi - lo > 1) {
-      var mid = (lo + hi) >> 1;
+      final mid = (lo + hi) >> 1;
       if (arc[mid] <= coordinate) lo = mid;
       else hi = mid;
     }
-    var f = (coordinate - arc[lo]) / (arc[lo + 1] - arc[lo]);
+    final f = (coordinate - arc[lo]) / (arc[lo + 1] - arc[lo]);
     return tipR + (reachR - tipR) * (lo + f) / TABLE;
   }
 
   /** Distance from the centre to the flank normal at `radius`. */
   public function normalLever(radius:Float):Float {
-    var r = Math.max(tipR, Math.min(reachR, radius)),
-      p = flankAtRadius(r),
-      t = flankDerivative(1 - (r - tipR) / (reachR - tipR));
+    final r = Math.max(tipR, Math.min(reachR, radius));
+    final p = flankAtRadius(r);
+    final t = flankDerivative(1 - (r - tipR) / (reachR - tipR));
     return Math.abs(p.x * t.x + p.y * t.y) / Math.sqrt(t.x * t.x + t.y * t.y);
   }
 }

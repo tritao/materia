@@ -2,7 +2,7 @@ import humankit.HumanTargetBox;
 import humankit.job.HumanJobTargets;
 
 class JobTargets implements HumanJobTargets {
-  public final boxes:Map<String, HumanTargetBox> = new Map();
+  public final boxes:Map<String, HumanTargetBox> = Map();
   /** Boxes the worker must walk round. */
   public final blocking:Array<HumanTargetBox> = [];
   public function new() {}

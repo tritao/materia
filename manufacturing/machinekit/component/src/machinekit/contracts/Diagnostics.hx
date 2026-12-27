@@ -20,7 +20,7 @@ class Diagnostics {
   public function hasErrors():Bool return items.any(item -> item.severity == Error);
   public function warnings():Array<String> return [for (item in items) if (item.severity == Warning) item.message];
   public function throwIfErrors():Void {
-    var errors = [for (item in items) if (item.severity == Error) item.message];
+    final errors = [for (item in items) if (item.severity == Error) item.message];
     if (errors.length > 0) throw errors.join("\n");
   }
 }

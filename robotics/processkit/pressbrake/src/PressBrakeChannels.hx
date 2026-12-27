@@ -29,7 +29,7 @@ class PressBrakeChannels {
 
   /** The robot requests a stroke; only the press controller commands the hydraulic valve. */
   public static function requestDeclarations():Array<ProcessChannelDeclaration> {
-    var result = [
+    final result = [
       for (id in [
         REQUEST_STROKE,
         REQUEST_CLAMP_ONLY,
@@ -38,9 +38,9 @@ class PressBrakeChannels {
         HOLDING,
         FAULT_RESET,
         SAFETY_READY
-      ]) new ProcessChannelDeclaration(id, Digital(false), true)
+      ]) ProcessChannelDeclaration(id, Digital(false), true)
     ];
-    result.push(new ProcessChannelDeclaration(PROGRAM_STEP, Analog(0), true));
+    result.push(ProcessChannelDeclaration(PROGRAM_STEP, Analog(0), true));
     return result;
   }
 
@@ -105,7 +105,7 @@ class PressBrakeChannels {
   };
 
   public static function declarations(extraction:Bool = false):Array<ProcessChannelDeclaration> {
-    var result = [
+    final result = [
       for (id in [
         READY,
         BACKGAUGE_IN_POSITION,
@@ -115,16 +115,17 @@ class PressBrakeChannels {
         DECOMPRESSED,
         FINGER_LEFT,
         FINGER_RIGHT
-      ]) new ProcessChannelDeclaration(id, Digital(false), true)
+      ]) ProcessChannelDeclaration(id, Digital(false), true)
     ];
     // A stopped controller reports a runtime alarm through the native safe-output image.
-    result.push(new ProcessChannelDeclaration(ALARM, Digital(true), true));
-    var stopped = alarmCode(RuntimeFailure), bits = alarmCodeBits();
+    result.push(ProcessChannelDeclaration(ALARM, Digital(true), true));
+    final stopped = alarmCode(RuntimeFailure);
+    final bits = alarmCodeBits();
     for (index in 0...bits.length)
-      result.push(new ProcessChannelDeclaration(bits[index], Digital(alarmCodeBit(stopped, index)), true));
-    result.push(new ProcessChannelDeclaration(RAM_POSITION_MM, Analog(0), true));
-    result.push(new ProcessChannelDeclaration(CONFIGURED_STEP, Analog(-1), true));
-    if (extraction) result.push(new ProcessChannelDeclaration(EXTRACTION_READY, Digital(false), true));
+      result.push(ProcessChannelDeclaration(bits[index], Digital(alarmCodeBit(stopped, index)), true));
+    result.push(ProcessChannelDeclaration(RAM_POSITION_MM, Analog(0), true));
+    result.push(ProcessChannelDeclaration(CONFIGURED_STEP, Analog(-1), true));
+    if (extraction) result.push(ProcessChannelDeclaration(EXTRACTION_READY, Digital(false), true));
     return result;
   }
 

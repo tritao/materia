@@ -50,7 +50,7 @@ class SheetMaterialIntegrationTests {
     near(mechanical.uts, 400, "stock isolates mutable library properties");
     near(BendDimensions.allowance(stock,
       1.5, Math.PI / 2), Math.PI / 2 * 2.07, "stock isolates mutable library K rows");
-    final form = new SheetMetalAuthoring {materialId = "aluminium-5052-h32", thickness = "1", grainDegrees = "30"};
+    final form = SheetMetalAuthoring {materialId = "aluminium-5052-h32", thickness = "1", grainDegrees = "30"};
     final aluminium = form.stock();
     final aluminiumMechanical = aluminium.mechanical;
     if (aluminiumMechanical == null) throw "missing aluminium properties";
@@ -65,7 +65,7 @@ class SheetMaterialIntegrationTests {
       JsonWire.decode<MaterialDef>(JsonWire.encode(MaterialLibrary.require("mild-steel"))).unwrap();
     custom.id = "custom-sheet-lot";
     custom.name = "Custom sheet lot";
-    final scene = new EditorScene([]);
+    final scene = EditorScene([]);
     defer scene.dispose();
     final encoded = SceneCodec.encode(scene, null, null, null, null, [custom]);
     final restored = SceneCodec.decodeCustomMaterialsRoot(SceneCodec.parse(encoded));

@@ -4,7 +4,7 @@ import framingkit.authoring.SteelLayout.SteelRules;
 import std.test.Expect;
 
 function source():String return Embed.text("../../examples/automatic-floor.hxon");
-function rules():SteelRules return new SteelRules("c2", "c1", "c3", "", true, true, "C90S41");
+function rules():SteelRules return SteelRules("c2", "c1", "c3", "", true, true, "C90S41");
 function layout(text:String, settings:SteelRules):SteelLayout
   return SteelLayout.preview(FramingPipeline.load(text).unwrap(), settings).unwrap();
 
@@ -18,7 +18,7 @@ function layout(text:String, settings:SteelRules):SteelLayout
   Expect.equal(p.audit.steps("a3/bottom-track-end").length > 3, true);
 }
 
-function onlyFloor():SteelRules return new SteelRules("", "", "", "20", false, true, "C90S41");
+function onlyFloor():SteelRules return SteelRules("", "", "", "20", false, true, "C90S41");
 
 @:test function deckControlsAndScope():Void {
   final opts = onlyFloor().with(floorProfile: "C150S41", joistAxis: "x", joistSpacing: 450);

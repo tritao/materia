@@ -9,11 +9,8 @@ import materia.assembly.AssemblyFrames;
 
 /** Simple rectangular robot tooling bar along local +Z. */
 class FrameBar extends MachineComponent {
-  public final width:Float;
-  public final depth:Float;
-  public final length:Float;
 
-  public function new(width:Float, depth:Float, length:Float) {
+  public function new(public final width:Float, public final depth:Float, public final length:Float) {
     if (!Math.isFinite(width) || width <= 0 || !Math.isFinite(depth)
       || depth <= 0 || !Math.isFinite(length) || length <= 0) {
       throw "Frame bar needs positive dimensions";
@@ -22,34 +19,31 @@ class FrameBar extends MachineComponent {
       "Generic end-effector frame bar",
       "aluminium 6061",
       true);
-    this.width = width;
-    this.depth = depth;
-    this.length = length;
     if (isExactly(FrameBar)) {
-      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     }
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.robotics.frame-bar",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.frame-bar",
       [
         ComponentRecipeSupport.length("width", 20),
         ComponentRecipeSupport.length("depth", 20),
         ComponentRecipeSupport.length("length", 100)
       ],
-      v -> new FrameBar(v.number("width"), v.number("depth"), v.number("length")),
+      v -> FrameBar(v.number("width"), v.number("depth"), v.number("length")),
       true).procured(_ -> Make("cutting and machining")));
   }
 
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return isExactly(FrameBar) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setNumber("width",
     width).setNumber("depth",
     depth).setNumber("length",

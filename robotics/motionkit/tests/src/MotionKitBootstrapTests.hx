@@ -4,21 +4,21 @@ import std.test.Shards;
 class MotionKitBootstrapTests {
   public static function main():Void {
     if (std.process.Environment.variable("MOTIONKIT_SERVO_ONLY") == "1") {
-      var kinematicsTests = new KinematicsTests();
+      final kinematicsTests = KinematicsTests();
       kinematicsTests.testServoPlans();
       kinematicsTests.testServoSession();
       println('Servo stream tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
     if (std.process.Environment.variable("MOTIONKIT_SERIAL_RAPID_ONLY") == "1") {
-      new SerialPublishedProgramTests().testRapidDerivativeReserve();
-      new SerialPublishedProgramTests().testRapidHoldResume();
+      SerialPublishedProgramTests().testRapidDerivativeReserve();
+      SerialPublishedProgramTests().testRapidHoldResume();
       println('Serial published rapid tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
     if (std.process.Environment.variable("MOTIONKIT_SERIAL_PUBLISHED_ONLY") == "1") {
-      new SerialPublishedProgramTests().testShapedHistoryThroughSerialRestart();
-      new SerialPublishedProgramTests().testOverrideDuringSerialRestart();
+      SerialPublishedProgramTests().testShapedHistoryThroughSerialRestart();
+      SerialPublishedProgramTests().testOverrideDuringSerialRestart();
       println('Serial published program tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
@@ -31,36 +31,36 @@ class MotionKitBootstrapTests {
       return;
     }
     if (std.process.Environment.variable("MOTIONKIT_ENDPOINT_HOLD_ONLY") == "1") {
-      new ProgramTests().testProgramEndpointHoldResume();
+      ProgramTests().testProgramEndpointHoldResume();
       println('Program endpoint hold/resume tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
     if (std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_ONLY") == "1") {
-      new ProgramTests().testProgramPathControl();
+      ProgramTests().testProgramPathControl();
       println('Program path-control tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
     if (std.process.Environment.variable("MOTIONKIT_TIME_LAW_ONLY") == "1") {
-      new PlannerTests().testClockStepCoordinateAdmission();
-      new PlannerTests().testNativePathLowering();
-      new PlannerTests().testRetainedCurvedPathLowering();
-      new PlannerTests().testRetainedTimingSnapshot();
-      new PlannerTests().testRetainedAffineSource();
-      new ProgramTests().testRetimingErrorBudget();
-      new ProgramTests().testCertifiedPathContext();
-      new ProgramTests().testProgramCompiler();
-      new PlanCheckTests().testCheckHistory();
-      new PathTimingStreamTests().testFilterBuffer();
-      new PlannerTests().testPolynomialRestrictions();
+      PlannerTests().testClockStepCoordinateAdmission();
+      PlannerTests().testNativePathLowering();
+      PlannerTests().testRetainedCurvedPathLowering();
+      PlannerTests().testRetainedTimingSnapshot();
+      PlannerTests().testRetainedAffineSource();
+      ProgramTests().testRetimingErrorBudget();
+      ProgramTests().testCertifiedPathContext();
+      ProgramTests().testProgramCompiler();
+      PlanCheckTests().testCheckHistory();
+      PathTimingStreamTests().testFilterBuffer();
+      PlannerTests().testPolynomialRestrictions();
       println('Polynomial time-law tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
     if (std.process.Environment.variable("MOTIONKIT_PUBLISHED_CLOCK_ONLY") == "1") {
-      new SessionTests().testPublishedClockStream();
-      new SessionTests().testPublishedClockSuccessorHold();
-      new SessionTests().testPublishedClockCompletedHold();
-      new SessionTests().testPublishedClockIdleHold();
-      new PublishedProgramTests().testHeldSuccessorRetiresProgramPrefix();
+      SessionTests().testPublishedClockStream();
+      SessionTests().testPublishedClockSuccessorHold();
+      SessionTests().testPublishedClockCompletedHold();
+      SessionTests().testPublishedClockIdleHold();
+      PublishedProgramTests().testHeldSuccessorRetiresProgramPrefix();
       println('Published clock stream tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
@@ -72,8 +72,8 @@ class MotionKitBootstrapTests {
       HomingTests.run();
       return;
     }
-    var plannerTests:PlannerTests = new PlannerTests();
-    var visibilityTests = new RrtVisibilityTests();
+    final plannerTests:PlannerTests = PlannerTests();
+    final visibilityTests = RrtVisibilityTests();
     visibilityTests.testVisibility();
     visibilityTests.testBlockedConnection();
     visibilityTests.testTimedRefinement();
@@ -83,11 +83,11 @@ class MotionKitBootstrapTests {
       println('Joint path visibility and timing tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    var streamTests:StreamTests = new StreamTests();
-    var sessionTests:SessionTests = new SessionTests();
-    var programTests:ProgramTests = new ProgramTests();
-    var kinematicsTests:KinematicsTests = new KinematicsTests();
-    var processTests:ProcessTests = new ProcessTests();
+    final streamTests:StreamTests = StreamTests();
+    final sessionTests:SessionTests = SessionTests();
+    final programTests:ProgramTests = ProgramTests();
+    final kinematicsTests:KinematicsTests = KinematicsTests();
+    final processTests:ProcessTests = ProcessTests();
 
     if (std.process.Environment.variable("MOTIONKIT_SHAPING_ONLY") == "1") {
       plannerTests.testShapingUsesOnlyMovingAxes();
@@ -114,7 +114,7 @@ class MotionKitBootstrapTests {
       return;
     }
     if (std.process.Environment.variable("MOTIONKIT_FREEDOM_ONLY") == "1") {
-      var tests = new ToolFreedomTests();
+      final tests = ToolFreedomTests();
       tests.testFreeSpinPath();
       tests.testNumericalZeroMove();
       tests.testUnreachableTilt();
@@ -185,16 +185,16 @@ class MotionKitBootstrapTests {
       return;
     }
     if (std.process.Environment.variable("MOTIONKIT_PLANCHECK_ONLY") == "1") {
-      new PlanCheckTests().testPlanningLimits();
-      new PlanCheckTests().testHandlingUsesCoupledLimits();
-      new PlanCheckTests().testPlanCheck();
-      new PlanCheckTests().testCheckHistory();
-      new PlanCheckTests().testStepperSlip();
-      new PlanCheckTests().testEncoderSeesStepperSlip();
-      new PlanCheckTests().testLoadSideEncoderReportsPathError();
-      new PlanCheckTests().testCompilerRunsPlanCheck();
-      new PlanCheckTests().testDirectMotionRunsPlanCheck();
-      new PlanCheckTests().testServoStreamRunsPlanCheck();
+      PlanCheckTests().testPlanningLimits();
+      PlanCheckTests().testHandlingUsesCoupledLimits();
+      PlanCheckTests().testPlanCheck();
+      PlanCheckTests().testCheckHistory();
+      PlanCheckTests().testStepperSlip();
+      PlanCheckTests().testEncoderSeesStepperSlip();
+      PlanCheckTests().testLoadSideEncoderReportsPathError();
+      PlanCheckTests().testCompilerRunsPlanCheck();
+      PlanCheckTests().testDirectMotionRunsPlanCheck();
+      PlanCheckTests().testServoStreamRunsPlanCheck();
       println('Plan check tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
@@ -211,12 +211,12 @@ class MotionKitBootstrapTests {
       return;
     }
     if (std.process.Environment.variable("MOTIONKIT_COREXY_ONLY") == "1") {
-      new CoreXyTests().testTwoBeltCompliance();
-      new CoreXyTests().testMotorSpaceTiming();
-      new CoreXyTests().testBeltDisplay();
-      new CoreXyTests().testPlotterDrawsASquare();
-      new CoreXyTests().testDerivedPulleysFollowBothAxes();
-      new CoreXyTests().testPlanCheckAddsTheAxesOnASharedMotor();
+      CoreXyTests().testTwoBeltCompliance();
+      CoreXyTests().testMotorSpaceTiming();
+      CoreXyTests().testBeltDisplay();
+      CoreXyTests().testPlotterDrawsASquare();
+      CoreXyTests().testDerivedPulleysFollowBothAxes();
+      CoreXyTests().testPlanCheckAddsTheAxesOnASharedMotor();
       println('CoreXY tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
@@ -251,9 +251,9 @@ class MotionKitBootstrapTests {
       println('C4 focused tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    var freedomTests = new ToolFreedomTests();
+    final freedomTests = ToolFreedomTests();
     // Each group is independent of the others, so that the workspace can run them as parallel shards.
-    var everything = Shards.run([
+    final everything = Shards.run([
       {name: "KinematicReplayTests.run", run: () -> KinematicReplayTests.run(), weight: 0.05},
       {name: "ExternalAxisAdmissionTests.run", run: () -> ExternalAxisAdmissionTests.run(), weight: 0.05},
       {name: "PathTimingStreamTests.run", run: () -> PathTimingStreamTests.run(), weight: 0.1},
@@ -273,54 +273,54 @@ class MotionKitBootstrapTests {
         weight: 1.0
       },
       {name: "freedomTests.testCaNearCableLimit", run: () -> freedomTests.testCaNearCableLimit(), weight: 1.0},
-      {name: "PlanCheckTests.testPlanningLimits", run: () -> new PlanCheckTests().testPlanningLimits(), weight: 1.0},
+      {name: "PlanCheckTests.testPlanningLimits", run: () -> PlanCheckTests().testPlanningLimits(), weight: 1.0},
       {
         name: "PlanCheckTests.testHandlingUsesCoupledLimits",
-        run: () -> new PlanCheckTests().testHandlingUsesCoupledLimits(),
+        run: () -> PlanCheckTests().testHandlingUsesCoupledLimits(),
         weight: 1.0
       },
       {
         name: "PlanCheckTests.testDirectMotionRunsPlanCheck",
-        run: () -> new PlanCheckTests().testDirectMotionRunsPlanCheck(),
+        run: () -> PlanCheckTests().testDirectMotionRunsPlanCheck(),
         weight: 1.0
       },
       {
         name: "PlanCheckTests.testServoStreamRunsPlanCheck",
-        run: () -> new PlanCheckTests().testServoStreamRunsPlanCheck(),
+        run: () -> PlanCheckTests().testServoStreamRunsPlanCheck(),
         weight: 1.0
       },
-      {name: "CoreXyTests.testMotorSpaceTiming", run: () -> new CoreXyTests().testMotorSpaceTiming(), weight: 1.0},
-      {name: "CoreXyTests.testBeltDisplay", run: () -> new CoreXyTests().testBeltDisplay(), weight: 1.0},
+      {name: "CoreXyTests.testMotorSpaceTiming", run: () -> CoreXyTests().testMotorSpaceTiming(), weight: 1.0},
+      {name: "CoreXyTests.testBeltDisplay", run: () -> CoreXyTests().testBeltDisplay(), weight: 1.0},
       {name: "programTests.testExternalPathPosture", run: () -> programTests.testExternalPathPosture(), weight: 1.0},
-      {name: "PlanCheckTests.testCheckHistory", run: () -> new PlanCheckTests().testCheckHistory(), weight: 0.05},
-      {name: "PlanCheckTests.testPlanCheck", run: () -> new PlanCheckTests().testPlanCheck(), weight: 0.05},
-      {name: "PlanCheckTests.testStepperSlip", run: () -> new PlanCheckTests().testStepperSlip(), weight: 0.05},
+      {name: "PlanCheckTests.testCheckHistory", run: () -> PlanCheckTests().testCheckHistory(), weight: 0.05},
+      {name: "PlanCheckTests.testPlanCheck", run: () -> PlanCheckTests().testPlanCheck(), weight: 0.05},
+      {name: "PlanCheckTests.testStepperSlip", run: () -> PlanCheckTests().testStepperSlip(), weight: 0.05},
       {
         name: "PlanCheckTests.testEncoderSeesStepperSlip",
-        run: () -> new PlanCheckTests().testEncoderSeesStepperSlip(),
+        run: () -> PlanCheckTests().testEncoderSeesStepperSlip(),
         weight: 0.3
       },
       {
         name: "PlanCheckTests.testLoadSideEncoderReportsPathError",
-        run: () -> new PlanCheckTests().testLoadSideEncoderReportsPathError(),
+        run: () -> PlanCheckTests().testLoadSideEncoderReportsPathError(),
         weight: 0.05
       },
       {
         name: "PlanCheckTests.testCompilerRunsPlanCheck",
-        run: () -> new PlanCheckTests().testCompilerRunsPlanCheck(),
+        run: () -> PlanCheckTests().testCompilerRunsPlanCheck(),
         weight: 0.1
       },
-      {name: "CoreXyTests.testTwoBeltCompliance", run: () -> new CoreXyTests().testTwoBeltCompliance(), weight: 0.05},
+      {name: "CoreXyTests.testTwoBeltCompliance", run: () -> CoreXyTests().testTwoBeltCompliance(), weight: 0.05},
       {name: "CoreXyTests.testPlotterDrawsASquare",
-        run: () -> new CoreXyTests().testPlotterDrawsASquare(), weight: 0.5},
+        run: () -> CoreXyTests().testPlotterDrawsASquare(), weight: 0.5},
       {
         name: "CoreXyTests.testDerivedPulleysFollowBothAxes",
-        run: () -> new CoreXyTests().testDerivedPulleysFollowBothAxes(),
+        run: () -> CoreXyTests().testDerivedPulleysFollowBothAxes(),
         weight: 0.1
       },
       {
         name: "CoreXyTests.testPlanCheckAddsTheAxesOnASharedMotor",
-        run: () -> new CoreXyTests().testPlanCheckAddsTheAxesOnASharedMotor(),
+        run: () -> CoreXyTests().testPlanCheckAddsTheAxesOnASharedMotor(),
         weight: 0.5
       },
       {name: "processTests.testPoseProcessPath", run: () -> processTests.testPoseProcessPath(), weight: 0.05},
@@ -585,27 +585,27 @@ class MotionKitBootstrapTests {
       },
       {
         name: "publishedProgramTests.testHeldSuccessorRetiresProgramPrefix",
-        run: () -> new PublishedProgramTests().testHeldSuccessorRetiresProgramPrefix(),
+        run: () -> PublishedProgramTests().testHeldSuccessorRetiresProgramPrefix(),
         weight: 0.05
       },
       {
         name: "serialPublishedProgramTests.testShapedHistoryThroughSerialRestart",
-        run: () -> new SerialPublishedProgramTests().testShapedHistoryThroughSerialRestart(),
+        run: () -> SerialPublishedProgramTests().testShapedHistoryThroughSerialRestart(),
         weight: 0.1
       },
       {
         name: "serialPublishedProgramTests.testOverrideDuringSerialRestart",
-        run: () -> new SerialPublishedProgramTests().testOverrideDuringSerialRestart(),
+        run: () -> SerialPublishedProgramTests().testOverrideDuringSerialRestart(),
         weight: 0.1
       },
       {
         name: "serialPublishedProgramTests.testRapidDerivativeReserve",
-        run: () -> new SerialPublishedProgramTests().testRapidDerivativeReserve(),
+        run: () -> SerialPublishedProgramTests().testRapidDerivativeReserve(),
         weight: 0.1
       },
       {
         name: "serialPublishedProgramTests.testRapidHoldResume",
-        run: () -> new SerialPublishedProgramTests().testRapidHoldResume(),
+        run: () -> SerialPublishedProgramTests().testRapidHoldResume(),
         weight: 0.1
       },
       {
@@ -645,7 +645,7 @@ class MotionKitBootstrapTests {
       {name: "WeaveTests", run: WeaveTests.main, weight: 0.2},
       {
         name: "coreXyTests.testCompiledExactStopClock",
-        run: () -> new CoreXyTests().testCompiledExactStopClock(),
+        run: () -> CoreXyTests().testCompiledExactStopClock(),
         weight: 0.5
       }
     ]);

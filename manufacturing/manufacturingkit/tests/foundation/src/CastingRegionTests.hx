@@ -15,15 +15,16 @@ class CastingRegionTests {
     check(message.contains(expected), "Expected " + expected + ", got " + message);
   }
   public static function run():Void {
-    var a = CastingRegion.Placed({
+    final a = CastingRegion.Placed({
       solid: CastingGeometrySolid.Cut(materia.casting.CastingSolid.Box(20, 30, 40)),
       pose: F.identity()
     });
-    var b = CastingRegion.Placed({
+    final b = CastingRegion.Placed({
       solid: CastingGeometrySolid.Cut(materia.casting.CastingSolid.Cylinder(10, 40)),
       pose: F.translation(1, 2, 3)
     });
-    var one = CastingRegion.Union([a, b]), two = CastingRegion.Union([b, a]);
+    final one = CastingRegion.Union([a, b]);
+    final two = CastingRegion.Union([b, a]);
     check(materia.project.CanonicalJson.write(C.record(one)) == materia.project.CanonicalJson.write(C.record(two)),
       "union encoding is independent of operand order");
     check(materia.project.CanonicalJson.write(C.record(CastingRegion.Intersection([a,
@@ -32,13 +33,13 @@ class CastingRegionTests {
         a
       ]))),
       "intersection encoding is independent of operand order");
-    var difference = CastingRegion.Difference(a, [b]);
-    var restored = C.snapshot(materia.casting.CastingRecordCodec
+    final difference = CastingRegion.Difference(a, [b]);
+    final restored = C.snapshot(materia.casting.CastingRecordCodec
       .parseJsonValue(materia.project.CanonicalJson.write(C.record(difference))));
     check(materia.project.CanonicalJson.write(C.record(restored))
       == materia.project.CanonicalJson.write(C.record(difference)),
       "boolean expression round-trips through strict neutral records");
-    var draft = CastingRegion.Drafted("former",
+    final draft = CastingRegion.Drafted("former",
       materia.casting.CastingProfiles.rectangle(-20, -15, 40, 30),
       F.identity(),
       60,
@@ -50,11 +51,11 @@ class CastingRegionTests {
         false;
     }, "drafted expression keeps source identity, opening, depth and angle");
     rejects(() -> C.snapshot(materia.project.CanonicalJson.toJsonValue(a)), "Invalid casting text: kind");
-    var raw = materia.casting.CastingRecordCodec.withField(C.record(a), "bounds", {});
+    final raw = materia.casting.CastingRecordCodec.withField(C.record(a), "bounds", {});
     rejects(() -> C.snapshot(raw), "Unexpected casting record fields");
     rejects(() -> C.snapshot(materia.project.CanonicalJson.toJsonValue({kind: "bounds", box: {}})),
       "Unknown casting region kind");
-    rejects(() -> C.snapshot(materia.project.CanonicalJson.toJsonValue({kind: "union", regions: new Array<Any>()})),
+    rejects(() -> C.snapshot(materia.project.CanonicalJson.toJsonValue({kind: "union", regions: Array<Any>()})),
       "Invalid casting region operand count");
     rejects(() -> C.copy(CastingRegion.Drafted("bad-former",
       materia.casting.CastingProfiles.roundedRectangle(-20, -15, 40, 30, 1),
@@ -62,7 +63,8 @@ class CastingRegionTests {
       60,
       2)),
       "Casting feature bad-former");
-    var children:Array<CastingRegion> = [], cycle = CastingRegion.Union(children);
+    final children:Array<CastingRegion> = [];
+    final cycle = CastingRegion.Union(children);
     children.push(cycle);
     rejects(() -> C.copy(cycle), "Casting region expression exceeds limit");
     check(switch C.copy(CastingRegion.Difference(a, [])) {

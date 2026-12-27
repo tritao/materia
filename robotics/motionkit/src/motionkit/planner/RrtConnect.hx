@@ -50,8 +50,8 @@ class RrtConnect implements MotionPlanner {
   public function plan(start:Array<Float>, goal:Array<Float>):MotionPlan {
     // Never retain answers across plans: roots, geometry, attachments or
     // policy may have changed since the previous motion.
-    checking = cacheQueries ? new CachedPlannerSpace(space) : space;
-    var began = std.time.Clock.unixTime();
+    checking = cacheQueries ? CachedPlannerSpace(space) : space;
+    final began = std.time.Clock.unixTime();
     checkSeconds = 0.0;
     edgeChecks = 0;
     profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1";
@@ -60,12 +60,13 @@ class RrtConnect implements MotionPlanner {
     iterations = 0;
     nodes = 0;
     progress("endpoints", true);
-    var n = space.dimension();
+    final n = space.dimension();
     if (start == null || goal == null
       || start.length != n || goal.length != n) {
       throw 'RRT-Connect needs a start and a goal of $n joints';
     }
-    var lower = space.lower(), upper = space.upper();
+    final lower = space.lower();
+    final upper = space.upper();
     // Runtime setpoints can land one ULP outside an exact stop after coupled
     // coordinates are reconstructed. Snap residue before collision checks;
     // keep the caller's arrays intact and reject physical overtravel.
@@ -74,7 +75,7 @@ class RrtConnect implements MotionPlanner {
     for (q in [start, goal]) {
       for (k in 0...n) {
         if (!(q[k] >= lower[k] && q[k] <= upper[k])) {
-          var tolerance = 1e-12 * Math.max(1.0,
+          final tolerance = 1e-12 * Math.max(1.0,
             Math.max(Math.isFinite(lower[k]) ? Math.abs(lower[k]) : 0.0,
             Math.isFinite(upper[k]) ? Math.abs(upper[k]) : 0.0));
           if (Math.isFinite(q[k]) && q[k] < lower[k] && lower[k] - q[k] <= tolerance) q[k] = lower[k];
@@ -86,14 +87,14 @@ class RrtConnect implements MotionPlanner {
         }
       }
     }
-    var startProblem = timed(() -> checking.invalid(start));
+    final startProblem = timed(() -> checking.invalid(start));
     if (startProblem != null) return failed('start in collision: $startProblem', 0, 0, began);
-    var goalProblem = timed(() -> checking.invalid(goal));
+    final goalProblem = timed(() -> checking.invalid(goal));
     if (goalProblem != null) return failed('goal in collision: $goalProblem', 0, 0, began);
     nodes = 2;
     progress("direct", true);
     if (clear([start, goal])[0]) return done([start.copy(), goal.copy()], 0, 2, began);
-    var guided:Array<Array<Float>> = [];
+    final guided:Array<Array<Float>> = [];
     for (hint in hints) {
       var valid = hint != null && hint.length == n;
       if (valid) {
@@ -103,12 +104,14 @@ class RrtConnect implements MotionPlanner {
       }
       if (valid && timed(() -> checking.invalid(hint)) == null) guided.push(hint.copy());
     }
-    var rng = new PlannerRandom(seed);
+    final rng = PlannerRandom(seed);
     if (guided.length > 0) {
       // At most 32 vertices bound this optional visibility pass to 496 edges.
       // Guides are proposals, not mandatory stops or cached collision answers.
-      var vertices = [start, goal].concat(guided.slice(0, 30));
-      var edges:Array<Float> = [], first:Array<Int> = [], second:Array<Int> = [];
+      final vertices = [start, goal].concat(guided.slice(0, 30));
+      final edges:Array<Float> = [];
+      final first:Array<Int> = [];
+      final second:Array<Int> = [];
       for (i in 0...vertices.length) {
         for (j in i + 1...vertices.length) {
           for (value in vertices[i]) edges.push(value);
@@ -118,22 +121,24 @@ class RrtConnect implements MotionPlanner {
         }
       }
       edgeChecks += first.length;
-      var checkBegan = std.time.Clock.unixTime();
-      var checked = checking.edgesClear(edges, first.length);
+      final checkBegan = std.time.Clock.unixTime();
+      final checked = checking.edgesClear(edges, first.length);
       checkSeconds += std.time.Clock.unixTime() - checkBegan;
-      var neighbours = [for (_ in vertices) new Array<Int>()];
+      final neighbours = [for (_ in vertices) Array<Int>()];
       for (i in 0...checked.length) {
         if (checked[i]) {
           neighbours[first[i]].push(second[i]);
           neighbours[second[i]].push(first[i]);
         }
       }
-      var parent = [for (_ in vertices) -1], cost = [for (_ in vertices) Math.POSITIVE_INFINITY];
-      var visited = [for (_ in vertices) false];
+      final parent = [for (_ in vertices) -1];
+      final cost = [for (_ in vertices) Math.POSITIVE_INFINITY];
+      final visited = [for (_ in vertices) false];
       parent[0] = 0;
       cost[0] = 0.0;
       for (_ in 0...vertices.length) {
-        var at = -1, nearest = Math.POSITIVE_INFINITY;
+        var at = -1;
+        var nearest = Math.POSITIVE_INFINITY;
         for (i in 0...vertices.length) {
           if (!visited[i] && cost[i] < nearest) {
             at = i;
@@ -144,7 +149,7 @@ class RrtConnect implements MotionPlanner {
         visited[at] = true;
         for (neighbour in neighbours[at]) {
           if (!visited[neighbour]) {
-            var proposed = cost[at] + PlannerTree.distance(vertices[at], vertices[neighbour]);
+            final proposed = cost[at] + PlannerTree.distance(vertices[at], vertices[neighbour]);
             if (proposed < cost[neighbour]) {
               parent[neighbour] = at;
               cost[neighbour] = proposed;
@@ -153,7 +158,8 @@ class RrtConnect implements MotionPlanner {
         }
       }
       if (parent[1] >= 0) {
-        var proposal = [goal.copy()], at = 1;
+        final proposal = [goal.copy()];
+        var at = 1;
         while (at != 0) {
           at = parent[at];
           proposal.push(vertices[at].copy());
@@ -162,7 +168,8 @@ class RrtConnect implements MotionPlanner {
         return done(shortcut(proposal, rng), 0, vertices.length, began);
       }
     }
-    var a = new PlannerTree(n, kdThreshold), b = new PlannerTree(n, kdThreshold);
+    var a = PlannerTree(n, kdThreshold);
+    var b = PlannerTree(n, kdThreshold);
     a.add(start, -1);
     b.add(goal, -1);
     var aIsStart = true;
@@ -170,53 +177,53 @@ class RrtConnect implements MotionPlanner {
     for (iteration in 0...maxIterations) {
       iterations = iteration + 1;
       progress("search");
-      var sample = guided.length > 0 && iteration % 4 == 0
+      final sample = guided.length > 0 && iteration % 4 == 0
         ? guided[(iteration / 4).toInt() % guided.length]
         : [for (k in 0...n) lower[k] + (upper[k] - lower[k]) * rng.next()];
-      var near = a.nearest(sample);
-      var from = a.node(near);
-      var to = steer(from, sample);
+      final near = a.nearest(sample);
+      final from = a.node(near);
+      final to = steer(from, sample);
       if (clear([from, to])[0]) {
-        var added = a.add(to, near);
+        final added = a.add(to, near);
         nodes++;
-        var reached = connect(b, to);
+        final reached = connect(b, to);
         if (reached >= 0) {
-          var path = a.pathTo(added);
-          var other = b.pathTo(reached);
+          final path = a.pathTo(added);
+          final other = b.pathTo(reached);
           other.reverse();
-          var joined = path.concat(other);
+          final joined = path.concat(other);
           if (!aIsStart) joined.reverse();
           return done(shortcut(joined, rng), iteration + 1, a.count + b.count, began);
         }
       }
-      var swap = a;
+      final swap = a;
       a = b;
       b = swap;
       aIsStart = !aIsStart;
     }
-    var middle = [for (k in 0...n) 0.5 * (start[k] + goal[k])];
-    var obstruction = timed(() -> checking.invalid(middle));
-    var detail = obstruction == null ? "direct edge could not be certified" : 'direct midpoint: $obstruction';
+    final middle = [for (k in 0...n) 0.5 * (start[k] + goal[k])];
+    final obstruction = timed(() -> checking.invalid(middle));
+    final detail = obstruction == null ? "direct edge could not be certified" : 'direct midpoint: $obstruction';
     return failed('no path found in $maxIterations iterations ($detail)', maxIterations, a.count + b.count, began);
   }
 
   /** Grows `tree` from its node nearest `target` toward it in straight steps; returns the node reaching it, or -1. */
   function connect(tree:PlannerTree, target:Array<Float>):Int {
-    var near = tree.nearest(target);
-    var from = tree.node(near);
-    var total = PlannerTree.distance(from, target);
-    var steps = Math.max(1, Math.ceil(total / step)).toInt();
+    final near = tree.nearest(target);
+    final from = tree.node(near);
+    final total = PlannerTree.distance(from, target);
+    final steps = Math.max(1, Math.ceil(total / step)).toInt();
     var parent = near;
     var advanced = 0;
     while (advanced < steps) {
-      var end = Math.min(steps, advanced + 8).toInt();
-      var points = [tree.node(parent)];
+      final end = Math.min(steps, advanced + 8).toInt();
+      final points = [tree.node(parent)];
       // Keep the original interpolation so batching changes neither nodes nor rounding.
       for (i in advanced + 1...end + 1) {
-        var t = i / steps;
+        final t = i / steps;
         points.push([for (k in 0...from.length) from[k] + (target[k] - from[k]) * t]);
       }
-      var flags = clear(points);
+      final flags = clear(points);
       for (i in 0...end - advanced) {
         if (!flags[i]) return -1;
         parent = tree.add(points[i + 1], parent);
@@ -229,31 +236,31 @@ class RrtConnect implements MotionPlanner {
 
   /** Whether each consecutive edge of `points` is clear, in one batch. */
   function clear(points:Array<Array<Float>>):Array<Bool> {
-    var edges:Array<Float> = [];
+    final edges:Array<Float> = [];
     for (i in 1...points.length) {
       for (value in points[i - 1]) edges.push(value);
       for (value in points[i]) edges.push(value);
     }
     edgeChecks += points.length - 1;
-    var began = std.time.Clock.unixTime();
+    final began = std.time.Clock.unixTime();
     progress(phase);
-    var flags = checking.edgesClear(edges, points.length - 1);
+    final flags = checking.edgesClear(edges, points.length - 1);
     checkSeconds += std.time.Clock.unixTime() - began;
     return flags;
   }
 
   function timed(check:() -> Null<String>):Null<String> {
-    var began = std.time.Clock.unixTime();
+    final began = std.time.Clock.unixTime();
     progress(phase);
-    var result = check();
+    final result = check();
     checkSeconds += std.time.Clock.unixTime() - began;
     return result;
   }
 
   function steer(from:Array<Float>, to:Array<Float>):Array<Float> {
-    var d = PlannerTree.distance(from, to);
+    final d = PlannerTree.distance(from, to);
     if (d <= step) return to.copy();
-    var t = step / d;
+    final t = step / d;
     return [for (k in 0...from.length) from[k] + (to[k] - from[k]) * t];
   }
 
@@ -262,28 +269,29 @@ class RrtConnect implements MotionPlanner {
     progress("shortcut", true);
     var rounds = 0;
     while (rounds < shortcutRounds && path.length > 2) {
-      var tries:Array<Array<Int>> = [];
+      final tries:Array<Array<Int>> = [];
       for (_ in 0...8) {
-        var i = (rng.next() * (path.length - 2)).toInt();
+        final i = (rng.next() * (path.length - 2)).toInt();
         var j = i + 2 + (rng.next() * (path.length - i - 2)).toInt();
         if (j >= path.length) j = path.length - 1;
         tries.push([i, j]);
       }
       rounds += tries.length;
-      var edges:Array<Float> = [];
+      final edges:Array<Float> = [];
       for (t in tries) {
         for (value in path[t[0]]) edges.push(value);
         for (value in path[t[1]]) edges.push(value);
       }
       edgeChecks += tries.length;
-      var began = std.time.Clock.unixTime();
+      final began = std.time.Clock.unixTime();
       progress(phase);
-      var flags = checking.edgesClear(edges, tries.length);
+      final flags = checking.edgesClear(edges, tries.length);
       checkSeconds += std.time.Clock.unixTime() - began;
       // Apply the first clear one (later ones may index a changed path).
       for (k in 0...tries.length) {
         if (flags[k]) {
-          var i = tries[k][0], j = tries[k][1];
+          final i = tries[k][0];
+          final j = tries[k][1];
           path = path.slice(0, i + 1).concat(path.slice(j));
           break;
         }
@@ -291,13 +299,16 @@ class RrtConnect implements MotionPlanner {
     }
     if (shortcutRounds <= 0 || visibilityCheckLimit <= 0 || path.length <= 2) return path;
     progress("visibility", true);
-    var reduced = [path[0]], from = 0;
+    final reduced = [path[0]];
+    var from = 0;
     var remaining = visibilityCheckLimit;
     while (from < path.length - 1) {
-      var next = from + 1, candidate = path.length - 1;
+      var next = from + 1;
+      var candidate = path.length - 1;
       while (candidate > next && remaining > 0) {
         // Bound each native batch while checking farthest successors first.
-        var indices:Array<Int> = [], edges:Array<Float> = [];
+        final indices:Array<Int> = [];
+        final edges:Array<Float> = [];
         while (candidate > next && indices.length < 64 && indices.length < remaining) {
           indices.push(candidate);
           for (value in path[from]) edges.push(value);
@@ -306,9 +317,9 @@ class RrtConnect implements MotionPlanner {
         }
         edgeChecks += indices.length;
         remaining -= indices.length;
-        var began = std.time.Clock.unixTime();
+        final began = std.time.Clock.unixTime();
         progress(phase);
-        var flags = checking.edgesClear(edges, indices.length);
+        final flags = checking.edgesClear(edges, indices.length);
         checkSeconds += std.time.Clock.unixTime() - began;
         var found = false;
         for (index in 0...indices.length) {
@@ -330,17 +341,17 @@ class RrtConnect implements MotionPlanner {
   function progress(nextPhase:String, force:Bool = false):Void {
     phase = nextPhase;
     if (!profile) return;
-    var now = std.time.Clock.unixTime();
+    final now = std.time.Clock.unixTime();
     if (!force && now - lastReport < 5.0) return;
     lastReport = now;
     println("RRT_PROGRESS " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-      new std.json.JsonField("phase", std.json.JsonValue.Text(phase)),
-      new std.json.JsonField("iterations", std.json.JsonValue.Integer(std.Int64.ofInt(iterations))),
-      new std.json.JsonField("maxIterations", std.json.JsonValue.Integer(std.Int64.ofInt(maxIterations))),
-      new std.json.JsonField("nodes", std.json.JsonValue.Integer(std.Int64.ofInt(nodes))),
-      new std.json.JsonField("edges", std.json.JsonValue.Integer(std.Int64.ofInt(edgeChecks))),
-      new std.json.JsonField("collisionSeconds", std.json.JsonValue.Number(checkSeconds)),
-      new std.json.JsonField("seconds", std.json.JsonValue.Number(now - profileBegan))
+      std.json.JsonField("phase", std.json.JsonValue.Text(phase)),
+      std.json.JsonField("iterations", std.json.JsonValue.Integer(std.Int64.ofInt(iterations))),
+      std.json.JsonField("maxIterations", std.json.JsonValue.Integer(std.Int64.ofInt(maxIterations))),
+      std.json.JsonField("nodes", std.json.JsonValue.Integer(std.Int64.ofInt(nodes))),
+      std.json.JsonField("edges", std.json.JsonValue.Integer(std.Int64.ofInt(edgeChecks))),
+      std.json.JsonField("collisionSeconds", std.json.JsonValue.Number(checkSeconds)),
+      std.json.JsonField("seconds", std.json.JsonValue.Number(now - profileBegan))
     ]))));
   }
 
@@ -348,14 +359,14 @@ class RrtConnect implements MotionPlanner {
     this.iterations = iterations;
     this.nodes = nodes;
     progress("complete", true);
-    return new MotionPlan(path, "", iterations, nodes, edgeChecks, checkSeconds, std.time.Clock.unixTime() - began);
+    return MotionPlan(path, "", iterations, nodes, edgeChecks, checkSeconds, std.time.Clock.unixTime() - began);
   }
 
   function failed(why:String, iterations:Int, nodes:Int, began:Float):MotionPlan {
     this.iterations = iterations;
     this.nodes = nodes;
     progress("failed", true);
-    return new MotionPlan(null, why, iterations, nodes, edgeChecks, checkSeconds, std.time.Clock.unixTime() - began);
+    return MotionPlan(null, why, iterations, nodes, edgeChecks, checkSeconds, std.time.Clock.unixTime() - began);
   }
 }
 

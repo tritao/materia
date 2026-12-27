@@ -69,16 +69,17 @@ class ComponentCatalogTests {
     for (recipe in MachineKitComponents.defaultRegistry().all()) {
       // A recipe with a required input and no fixture is only made from given values (its source part's).
       if (!recipe.hasDefaultPart() && !ComponentRecipeFixtures.hasFixture(recipe)) continue;
-      var fixture = ComponentRecipeFixtures.hasFixture(recipe) ? ComponentRecipeFixtures.values(recipe) : null;
-      var original = try recipe.create(fixture) catch (error:Exception)
+      final fixture = ComponentRecipeFixtures.hasFixture(recipe) ? ComponentRecipeFixtures.values(recipe) : null;
+      final original = try recipe.create(fixture) catch (error:Exception)
         throw '${recipe.id}: creating with its defaults: $error';
       check(original.type == recipe, 'recipe type mismatch ${recipe.id}');
-      var values = original.values();
-      var restored = try recipe.create(values) catch (error:Exception)
+      final values = original.values();
+      final restored = try recipe.create(values) catch (error:Exception)
         throw '${recipe.id}: rebuilding from its own values: $error';
       check(recipe.key(values) == recipe.key(restored.values()), 'recipe values mismatch ${recipe.id}');
       check(original.designation == restored.designation, 'recipe designation mismatch ${recipe.id}');
-      var a = original.connectors(), b = restored.connectors();
+      final a = original.connectors();
+      final b = restored.connectors();
       check(a.length == b.length, 'recipe connector count mismatch ${recipe.id}');
       for (i in 0...a.length) {
         check(a[i].name == b[i].name && a[i].role == b[i].role, 'recipe connector mismatch ${recipe.id}');
@@ -87,42 +88,43 @@ class ComponentCatalogTests {
           && a[i].frame.qy == b[i].frame.qy && a[i].frame.qz == b[i].frame.qz && a[i].frame.qw == b[i].frame.qw,
           'recipe connector frame mismatch ${recipe.id}');
       }
-      var first = original.geometry(), second = restored.geometry();
+      final first = original.geometry();
+      final second = restored.geometry();
       near(first.massProperties().volume, second.massProperties().volume, 'recipe volume mismatch ${recipe.id}');
       check(first.solidCount() == second.solidCount(), 'recipe solids mismatch ${recipe.id}');
       first.close();
       second.close();
     }
-    var bearing = MachineKitComponents.defaultRegistry().byId("machinekit.standard.deep-groove-bearing");
-    throws(() -> bearing.create(new ComponentValues().setToken("designation", "NO-BEARING")),
+    final bearing = MachineKitComponents.defaultRegistry().byId("machinekit.standard.deep-groove-bearing");
+    throws(() -> bearing.create(ComponentValues().setToken("designation", "NO-BEARING")),
       "Unknown catalog designation");
-    var pulley = MachineKitComponents.defaultRegistry().byId("machinekit.transmission.timing-pulley");
-    throws(() -> pulley.create(new ComponentValues().setToken("profile", "UNKNOWN")), "Invalid choice");
-    var angleType = new ComponentType("test.angle",
-      [new ComponentParameter("angle", ComponentParameterType.Angle, ComponentValue.Number(3))],
+    final pulley = MachineKitComponents.defaultRegistry().byId("machinekit.transmission.timing-pulley");
+    throws(() -> pulley.create(ComponentValues().setToken("profile", "UNKNOWN")), "Invalid choice");
+    final angleType = ComponentType("test.angle",
+      [ComponentParameter("angle", ComponentParameterType.Angle, ComponentValue.Number(3))],
       (_:ComponentValues) -> DeepGrooveBearing.metric("608"));
     // Numbers are keyed by their exact 64-bit pattern, so an angle never overflows or rounds into another one.
-    var angleKey = machinekit.component.ComponentNumberKey.encode(3);
-    check(angleType.key(new ComponentValues()).contains('angle:${angleKey.length}:$angleKey'),
-      "angle keys are exact 64-bit values: " + angleType.key(new ComponentValues()));
-    var scalarType = new ComponentType("test.scalar",
-      [new ComponentParameter("scalar", ComponentParameterType.Scalar, ComponentValue.Number(3))],
+    final angleKey = machinekit.component.ComponentNumberKey.encode(3);
+    check(angleType.key(ComponentValues()).contains('angle:${angleKey.length}:$angleKey'),
+      "angle keys are exact 64-bit values: " + angleType.key(ComponentValues()));
+    final scalarType = ComponentType("test.scalar",
+      [ComponentParameter("scalar", ComponentParameterType.Scalar, ComponentValue.Number(3))],
       (_:ComponentValues) -> DeepGrooveBearing.metric("608"));
-    check(scalarType.key(new ComponentValues()).contains('scalar:${angleKey.length}:$angleKey'),
-      "scalar keys are exact 64-bit values: " + scalarType.key(new ComponentValues()));
-    var screwRecipe = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");
-    var steelScrew = screwRecipe.create(new ComponentValues().setToken("propertyClass", "8.8"));
+    check(scalarType.key(ComponentValues()).contains('scalar:${angleKey.length}:$angleKey'),
+      "scalar keys are exact 64-bit values: " + scalarType.key(ComponentValues()));
+    final screwRecipe = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");
+    final steelScrew = screwRecipe.create(ComponentValues().setToken("propertyClass", "8.8"));
     check(steelScrew.bom.material == "steel 8.8", "non-default screw class supplies the BOM material");
     check(steelScrew.designation == "ISO4762-M5x20-8.8"
       && steelScrew.bom.partNumber != screwRecipe.create().bom.partNumber,
       "non-default screw class has its own designation and BOM identity");
-    var customBearing = DeepGrooveBearing.custom({designation: "608", bore: 8, outside: 22, width: 7, chamfer: 0.3},
+    final customBearing = DeepGrooveBearing.custom({designation: "608", bore: 8, outside: 22, width: 7, chamfer: 0.3},
       false);
     check(customBearing.componentType() == null && customBearing.designation.startsWith("CUSTOM-BEARING-608-")
       && customBearing.bom.partNumber == customBearing.designation
       && customBearing.bom.typeId == null,
       "custom catalog dimensions produce a code-only, prefixed component");
-    var customBearingVariant = DeepGrooveBearing.custom({
+    final customBearingVariant = DeepGrooveBearing.custom({
       designation: "608",
       bore: 8.2,
       outside: 22,
@@ -132,7 +134,7 @@ class ComponentCatalogTests {
       false);
     check(customBearingVariant.bom.partNumber != customBearing.bom.partNumber,
       "custom bearing dimensions retain distinct BOM identities");
-    var customMotor = NemaStepper.custom(NemaStepper.catalog().get("17"),
+    final customMotor = NemaStepper.custom(NemaStepper.catalog().get("17"),
       {
         designation: "17HS19-custom",
         frame: 17,
@@ -159,11 +161,11 @@ class ComponentCatalogTests {
     customCodeOnly(PillowBlock.custom(PillowBlock.catalog().get("UCP204")), "pillow block");
     customCodeOnly(LinearRail.custom(LinearRailSystem.catalog().get("MGN12C"), 100), "profile rail");
     customCodeOnly(LinearRailBlock.custom(LinearRailSystem.catalog().get("MGN12C")), "rail block");
-    var firstLength = screwRecipe.defaults().setNumber("length", 20.0001);
-    var secondLength = screwRecipe.defaults().setNumber("length", 20.0002);
+    final firstLength = screwRecipe.defaults().setNumber("length", 20.0001);
+    final secondLength = screwRecipe.defaults().setNumber("length", 20.0002);
     // Keys are exact: two different lengths, however close, are two different parts.
     check(screwRecipe.key(firstLength) != screwRecipe.key(secondLength), "length keys are exact");
-    var conflicted = new Bom();
+    final conflicted = Bom();
     conflicted.add({
       partNumber: "X",
       description: "same",
@@ -199,14 +201,15 @@ class ComponentCatalogTests {
     machinekit.vision.VisionComponents.registerDefault();
     MachineKitRecipes.register();
     MachineKitRecipes.register();
-    var registryDocument = new Document();
+    final registryDocument = Document();
     for (registered in MachineKitComponents.defaultRegistry().all()) {
       check(DefinitionEvaluatorRegistry.isRegistered(registered.id), "MachineKit evaluator registration");
       // A recipe with a required input and no fixture has no default part to define a document from.
       if (!registered.hasDefaultPart() && !ComponentRecipeFixtures.hasFixture(registered)) continue;
-      var fixture = ComponentRecipeFixtures.hasFixture(registered) ? ComponentRecipeFixtures.values(registered) : null;
-      var recipeDefinition = MachineKitDocuments.define(registryDocument, registered, fixture);
-      var defaultComponent = registered.create(fixture);
+      final fixture = ComponentRecipeFixtures.hasFixture(registered)
+        ? ComponentRecipeFixtures.values(registered) : null;
+      final recipeDefinition = MachineKitDocuments.define(registryDocument, registered, fixture);
+      final defaultComponent = registered.create(fixture);
       var toolInputCount = 0;
       for (tool in defaultComponent.toolSpecs()) toolInputCount += tool.parameters().length;
       check(recipeDefinition.output("body").purpose == DefinitionOutput.Geometry, "MachineKit recipe geometry output");
@@ -216,37 +219,37 @@ class ComponentCatalogTests {
         "MachineKit defines typed tool inputs with defaults");
     }
     registryDocument.close();
-    var routeDocument = new Document();
-    var routeType = MachineKitComponents.defaultRegistry().byId("machinekit.pneumatic.routed-hose");
-    var routeDefinition = MachineKitDocuments.define(routeDocument,
+    final routeDocument = Document();
+    final routeType = MachineKitComponents.defaultRegistry().byId("machinekit.pneumatic.routed-hose");
+    final routeDefinition = MachineKitDocuments.define(routeDocument,
       routeType,
       routeType.defaults().setToken("route", '[{"x":0,"y":0,"z":0},{"x":0,"y":0,"z":80},{"x":30,"y":0,"z":80}]'));
-    var routeInstance = routeDocument.createInstance("Hose", routeDefinition);
+    final routeInstance = routeDocument.createInstance("Hose", routeDefinition);
     check(MachineKitRecipes.component(routeInstance).connector("end").frame.x == 30,
       "text route input builds the saved connector frame");
-    var reloadedRoute = DocumentCodec.decode(DocumentCodec.encode(routeDocument));
-    var reloadedInstance = cast(reloadedRoute.element(routeInstance.id), cadkit.parametric.InstanceElement);
+    final reloadedRoute = DocumentCodec.decode(DocumentCodec.encode(routeDocument));
+    final reloadedInstance = cast(reloadedRoute.element(routeInstance.id), cadkit.parametric.InstanceElement);
     check(MachineKitRecipes.component(reloadedInstance).connector("end").frame.x == 30,
       "text route input survives document save and reload");
     reloadedRoute.close();
     routeDocument.close();
-    var document = new Document();
-    var type = MachineKitComponents.defaultRegistry().byId("machinekit.standard.deep-groove-bearing");
-    var definition = MachineKitDocuments.define(document, type);
+    final document = Document();
+    final type = MachineKitComponents.defaultRegistry().byId("machinekit.standard.deep-groove-bearing");
+    final definition = MachineKitDocuments.define(document, type);
     check(definition.property("machinekit.type") != null && definition.properties().length == 1,
       "only recipe identity is stored");
-    var first = document.createInstance("Bearing A", definition);
-    var second = document.createInstance("Bearing B", definition);
+    final first = document.createInstance("Bearing A", definition);
+    final second = document.createInstance("Bearing B", definition);
     check(MachineKitDocuments.partNumber(first) == "608-2Z" && MachineKitDocuments.catalogSource(first) != null,
       "recipe metadata is computed from the instance");
-    var firstVolume = first.shape().volume();
-    var secondVolume = second.shape().volume();
+    final firstVolume = first.shape().volume();
+    final secondVolume = second.shape().volume();
     check(firstVolume == secondVolume, "shared bearing geometry");
     first.setTypedOverride("detail", "envelope");
     check(first.shape().volume() != firstVolume && second.shape().volume() == secondVolume,
       "detail input selects geometry fidelity per instance");
     first.removeOverride("detail");
-    var bearingSeat = document.definitionOutput(first, "bearingSeat").volume();
+    final bearingSeat = document.definitionOutput(first, "bearingSeat").volume();
     check(bearingSeat > 0, "bearing seat tool output");
     check(definition.input("tool_bearingSeat_fit").defaultValue == "Slip",
       "bearing seat fit has a typed definition default");
@@ -260,9 +263,9 @@ class ComponentCatalogTests {
     check(document.definitionOutput(first, "bearingSeat").volume() != bearingSeat,
       "bearing seat depth override changes tool geometry");
     first.removeOverride("tool_bearingSeat_depth");
-    var firstBack = first.connector("back").location.plane.origin.z;
-    document.setElementPlacement(first, new Placement(new Plane(new Vector(10, 20, 30), Vector.X(), Vector.Z())));
-    var assembly = new AssemblyModel();
+    final firstBack = first.connector("back").location.plane.origin.z;
+    document.setElementPlacement(first, Placement(Plane(Vector(10, 20, 30), Vector.X(), Vector.Z())));
+    final assembly = AssemblyModel();
     MachineKitDocumentAssembly.add(assembly, "bearingA", first);
     MachineKitDocumentAssembly.add(assembly, "bearingB", second);
     assembly.mate("bearing-seat", "fixed", "bearingA", "back", "bearingB", "front");
@@ -276,57 +279,57 @@ class ComponentCatalogTests {
     check(second.connector("back").location.plane.origin.z != firstBack
       && first.connector("back").location.plane.origin.z == firstBack + 30,
       "bearing override updates one connector set");
-    var bom = MachineKitDocuments.bom(document);
+    final bom = MachineKitDocuments.bom(document);
     check(bom.quantity("608-2Z") == 1 && bom.quantity("6000-2Z") == 1,
       "document BOM groups recipe instances by values");
-    var saved = DocumentCodec.encode(document);
+    final saved = DocumentCodec.encode(document);
     check(DocumentCodec.VERSION == 19, "document version 19");
-    var loaded = DocumentCodec.decode(saved);
+    final loaded = DocumentCodec.decode(saved);
     check(MachineKitDocuments.bom(loaded).lines().length == 2, "recipe BOM survives save and reload");
     loaded.close();
     check(document.undo() && second.resolvedToken("designation") == "608", "recipe override undo");
     check(MachineKitDocuments.bom(document).quantity("608-2Z") == 2, "BOM follows undo");
     check(document.redo() && second.resolvedToken("designation") == "6000", "recipe override redo");
-    var unique = second.makeUnique();
+    final unique = second.makeUnique();
     check(unique.id.value != definition.id.value && first.definitionId.value == definition.id.value,
       "makeUnique isolates one recipe instance");
-    var uniqueSaved = DocumentCodec.decode(DocumentCodec.encode(document));
+    final uniqueSaved = DocumentCodec.decode(DocumentCodec.encode(document));
     check(MachineKitDocuments.bom(uniqueSaved).lines().length == 2, "unique recipe survives reload");
     uniqueSaved.close();
     document.close();
 
-    var tools = new Document();
-    var screwType = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");
-    var screw = tools.createInstance("Screw", MachineKitDocuments.define(tools, screwType));
+    final tools = Document();
+    final screwType = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");
+    final screw = tools.createInstance("Screw", MachineKitDocuments.define(tools, screwType));
     for (name in ["clearanceHole", "tapHole", "counterboreHole"]) {
       check(tools.definitionOutput(screw, name).volume()
         > 0,
         "screw tool output " + name);
     }
-    var mediumClearance = tools.definitionOutput(screw, "clearanceHole").volume();
+    final mediumClearance = tools.definitionOutput(screw, "clearanceHole").volume();
     screw.setTypedOverride("tool_clearanceHole_fit", "Coarse");
     check(tools.definitionOutput(screw, "clearanceHole").volume() != mediumClearance,
       "screw clearance fit override changes tool geometry");
-    var screwComponent = SocketHeadCapScrew.metric("M5", 2);
+    final screwComponent = SocketHeadCapScrew.metric("M5", 2);
     var counterbore:Null<machinekit.component.ToolSpec> = null;
     for (tool in screwComponent.toolSpecs()) {
       if (tool.name == "counterboreHole") counterbore = tool;
     }
     check(counterbore != null && counterbore.defaults().number("depth") > screwComponent.spec.counterboreDepth,
       "counterbore default depth covers the screw head");
-    var nutType = MachineKitComponents.defaultRegistry().byId("machinekit.standard.hex-nut");
-    var nut = tools.createInstance("Nut", MachineKitDocuments.define(tools, nutType));
+    final nutType = MachineKitComponents.defaultRegistry().byId("machinekit.standard.hex-nut");
+    final nut = tools.createInstance("Nut", MachineKitDocuments.define(tools, nutType));
     check(tools.definitionOutput(nut, "pocket").volume() > 0, "HexNut exposes a valid pocket tool output");
-    var slipHousing = new FlangeBearingHousing(DeepGrooveBearing.metric("608"), BearingHousingFit.Slip);
-    var interferenceHousing = new FlangeBearingHousing(DeepGrooveBearing.metric("608"), BearingHousingFit.Interference);
-    check(slipHousing.tool("bearingSeat", new ComponentValues()).volume() != interferenceHousing.tool("bearingSeat",
-      new ComponentValues()).volume(),
+    final slipHousing = FlangeBearingHousing(DeepGrooveBearing.metric("608"), BearingHousingFit.Slip);
+    final interferenceHousing = FlangeBearingHousing(DeepGrooveBearing.metric("608"), BearingHousingFit.Interference);
+    check(slipHousing.tool("bearingSeat", ComponentValues()).volume() != interferenceHousing.tool("bearingSeat",
+      ComponentValues()).volume(),
       "flange bearing housing tool uses its selected fit");
-    var motorType = MachineKitComponents.defaultRegistry().byId("machinekit.motion.nema-stepper");
-    var motor = tools.createInstance("Motor", MachineKitDocuments.define(tools, motorType));
+    final motorType = MachineKitComponents.defaultRegistry().byId("machinekit.motion.nema-stepper");
+    final motor = tools.createInstance("Motor", MachineKitDocuments.define(tools, motorType));
     check(tools.definitionOutput(motor, "mountingCutout").volume() > 0, "motor cutout output");
-    var flangeType = MachineKitComponents.defaultRegistry().byId("machinekit.robotics.robot-flange");
-    var flange = tools.createInstance("Flange", MachineKitDocuments.define(tools, flangeType));
+    final flangeType = MachineKitComponents.defaultRegistry().byId("machinekit.robotics.robot-flange");
+    final flange = tools.createInstance("Flange", MachineKitDocuments.define(tools, flangeType));
     check(flange.connectorNames().contains("bolt4") && !flange.connectorNames().contains("bolt5"),
       "flange starts with four bolt connectors");
     flange.setTypedOverride("boltCount", 6);
@@ -335,22 +338,22 @@ class ComponentCatalogTests {
     flange.setTypedOverride("boltCount", 3);
     check(flange.connectorNames().contains("bolt3") && !flange.connectorNames().contains("bolt4"),
       "flange shrinks its connector set");
-    var railType = MachineKitComponents.defaultRegistry().byId("machinekit.motion.linear-rail");
-    var rail = tools.createInstance("Rail", MachineKitDocuments.define(tools, railType));
-    var shortMounts = rail.connectorNames().length;
+    final railType = MachineKitComponents.defaultRegistry().byId("machinekit.motion.linear-rail");
+    final rail = tools.createInstance("Rail", MachineKitDocuments.define(tools, railType));
+    final shortMounts = rail.connectorNames().length;
     rail.setOverride("length", 200);
     check(rail.connectorNames().length > shortMounts, "rail length changes mount connectors");
-    var firstPartNumber = MachineKitDocuments.partNumber(flange);
-    var flangeDefinition = tools.definition(flange.definitionId);
+    final firstPartNumber = MachineKitDocuments.partNumber(flange);
+    final flangeDefinition = tools.definition(flange.definitionId);
     flangeDefinition.setDefault("pitchCircleDiameter", 50);
     check(MachineKitDocuments.partNumber(flange) != firstPartNumber, "definition default changes computed part number");
     tools.close();
   }
 
   public static function documentPreview():Void {
-    var editable = MotorShaftBearingsPreview.document();
-    var saved = DocumentCodec.encode(editable);
-    var baseline = SceneArtifact.decode(MotorShaftBearingsPreview.preview(saved));
+    final editable = MotorShaftBearingsPreview.document();
+    final saved = DocumentCodec.encode(editable);
+    final baseline = SceneArtifact.decode(MotorShaftBearingsPreview.preview(saved));
     check(baseline.parts.length == 8, "document preview retains shared part geometry");
     var changed:Null<cadkit.parametric.InstanceElement> = null;
     for (element in editable.allElements()) {
@@ -361,7 +364,7 @@ class ComponentCatalogTests {
     }
     if (changed == null) throw "document preview exposes bearing instance";
     changed.setTypedOverride("designation", "6000");
-    var edited = SceneArtifact.decode(MotorShaftBearingsPreview.preview(DocumentCodec.encode(editable)));
+    final edited = SceneArtifact.decode(MotorShaftBearingsPreview.preview(DocumentCodec.encode(editable)));
     check(edited.parts.length == 9, "saved bearing dimensions rebuild one preview definition");
     editable.close();
   }
@@ -406,7 +409,7 @@ class ComponentCatalogTests {
 
   static function metadataComplete<T>(catalog:Catalog<T>):Void {
     for (designation in catalog.designations()) {
-      var metadata = catalog.metadata(designation);
+      final metadata = catalog.metadata(designation);
       check(metadata.source != null && metadata.source.length > 0, 'catalog metadata source missing for $designation');
       if (metadata.sources != null) {
         for (source in metadata.sources) {
@@ -419,26 +422,28 @@ class ComponentCatalogTests {
 
   /** A recorded part names its faces by the steps that made them: a face picked on it follows edits. */
   public static function namedStepperFaces():Void {
-    var motor = NemaStepper.frame(17), short = motor.geometry();
-    var faces = short.shape.elementNames(CadKit.ShapeKind.Face);
+    final motor = NemaStepper.frame(17);
+    final short = motor.geometry();
+    final faces = short.shape.elementNames(CadKit.ShapeKind.Face);
     // The shaft's side is named by the recording's "Shaft" step.
-    var document = motor.recording(), shaftTag:Null<String> = null;
+    final document = motor.recording();
+    var shaftTag:Null<String> = null;
     if (document == null) throw "stepper has no recording";
     for (id in 0...document.featureCount() + 64) {
-      var feature = document.featureById(id);
+      final feature = document.featureById(id);
       if (feature != null && feature.label == "Shaft") shaftTag = Document.tagOf(feature);
     }
     document.close();
     check(shaftTag != null, "the stepper records a Shaft step");
-    var shaftFace = '$shaftTag:cyl.side';
+    final shaftFace = '$shaftTag:cyl.side';
     check(faces.contains(shaftFace) && faces.count(name -> name == shaftFace) == 1,
       "stepper faces are named by the steps that made them: " + faces.join(", "));
-    var shaft = faces.indexOf(shaftFace);
-    var connector = cadkit.parametric.GeometricConnectors.capture("shaft", short.shape, CadKit.ShapeKind.Face, shaft);
+    final shaft = faces.indexOf(shaftFace);
+    final connector = cadkit.parametric.GeometricConnectors.capture("shaft", short.shape, CadKit.ShapeKind.Face, shaft);
     // A thicker shaft: only its name finds it. The NEMA 23 variants are drawn from supplier models whose faces are not
     // named by body, so the larger frame is the NEMA 34, which uses the generic geometry.
-    var long = NemaStepper.frame(34).geometry();
-    var frame = cadkit.parametric.GeometricConnectors.frame(long.shape, connector);
+    final long = NemaStepper.frame(34).geometry();
+    final frame = cadkit.parametric.GeometricConnectors.frame(long.shape, connector);
     near(frame.x, 0, "a connector on the shaft is found on a NEMA 34");
     near(frame.y, 0, "a connector on the shaft is found on a NEMA 34");
     short.close();

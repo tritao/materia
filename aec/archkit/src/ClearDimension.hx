@@ -18,22 +18,13 @@ private typedef End = {
 /** A clear dimension bound to the displayed section of one immutable plan. */
 class ClearDimension {
   public final base:Plan;
-  public final index:Int;
-  public final roomId:Null<String>;
-  public final horizontal:Bool;
   public final length:Float;
   public final centre:Float;
   public final preferred:Face;
-  final low:End;
-  final high:End;
 
-  function new(plan:Plan, index:Int, roomId:Null<String>, horizontal:Bool, low:End, high:End) {
+  function new(plan:Plan, public final index:Int, public final roomId:Null<String>, public final horizontal:Bool,
+      final low:End, final high:End) {
     base = plan;
-    this.index = index;
-    this.roomId = roomId;
-    this.horizontal = horizontal;
-    this.low = low;
-    this.high = high;
     length = high.at - low.at;
     centre = (high.at + low.at) / 2;
     preferred = low.editable && (!high.editable || (low.shared && !high.shared)) ? low.face : high.face;
@@ -50,12 +41,13 @@ class ClearDimension {
         return Err("Select a room to edit its clear dimensions");
       plan.enclosureMeasure(level, plan.enclosures(index)[0]);
     };
-    final spans = measure.clear, anchor = measure.anchor;
+    final spans = measure.clear;
+    final anchor = measure.anchor;
     if (spans == null || anchor == null) return Err("No clear floor");
     final cross = horizontal ? anchor.centreY() : anchor.centreX();
     final a = endpoint(plan, index, room, horizontal ? West : South, horizontal ? spans.west : spans.south, cross);
     final b = endpoint(plan, index, room, horizontal ? East : North, horizontal ? spans.east : spans.north, cross);
-    return Ok(new ClearDimension(plan, index, roomId, horizontal, a, b));
+    return Ok(ClearDimension(plan, index, roomId, horizontal, a, b));
   }
 
   static function endpoint(plan:Plan, index:Int, room:Null<Space>, face:Face, at:Float, cross:Float):End {
@@ -72,7 +64,8 @@ class ClearDimension {
         }
         final axis = horizontal ? w.x : w.y;
         final beyond = axis + (positive ? 0.5 : -0.5);
-        final x = horizontal ? beyond : cross, y = horizontal ? cross : beyond;
+        final x = horizontal ? beyond : cross;
+        final y = horizontal ? cross : beyond;
         final shared = level.spaces.exists(s -> s.parts.exists(p -> p.contains(x, y)))
           || plan.enclosures(index).exists(f -> f.parts.exists(p -> x > p.west && x < p.east && y >= p.south
           && y <= p.north));

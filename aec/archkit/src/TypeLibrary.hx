@@ -10,12 +10,10 @@ typedef TypeEntry = componentkit.TypeIndex.TypeEntry;
 /** ArchKit owns ID allocation, naming and publication of building edits. */
 class TypeLibrary {
   public final entries:Array<TypeEntry>;
-  final plan:Plan;
   final index:componentkit.TypeIndex;
 
-  internal function new(plan:Plan, families:Array<TypeFamily>) {
-    this.plan = plan;
-    index = new componentkit.TypeIndex(plan.binding.document.roots[0], families);
+  internal function new(final plan:Plan, families:Array<TypeFamily>) {
+    index = componentkit.TypeIndex(plan.binding.document.roots[0], families);
     entries = index.entries;
   }
 

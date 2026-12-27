@@ -34,7 +34,8 @@ function rejects(from:String, to:String, reason:String):Void {
 
 @:test function variantSwapsOnlyTheRoofSteel():Void {
   final before = HousingMeasures.read(HouseFiles.load("housing-t2.hxon")).unwrap();
-  final plan = house().unwrap(), after = HousingMeasures.read(plan).unwrap();
+  final plan = house().unwrap();
+  final after = HousingMeasures.read(plan).unwrap();
   Expect.equal(plan.label, "Casa Pátio T2 · Z purlin roof");
   for (key in [
     "wall_kg",
@@ -51,8 +52,8 @@ function rejects(from:String, to:String, reason:String):Void {
   }
   Expect.equal(after.get("roof_kg"), 0.0);
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  final beforeCost = new HousingCost(before, prices);
-  final afterCost = new HousingCost(after, prices);
+  final beforeCost = HousingCost(before, prices);
+  final afterCost = HousingCost(after, prices);
   Expect.that(afterCost.get("self_house") < beforeCost.get("self_house"));
   Expect.that(afterCost.get("hired_house") < beforeCost.get("hired_house"));
 }
@@ -74,8 +75,9 @@ function rejects(from:String, to:String, reason:String):Void {
     }
   }
   // Beam ends stay below the panel, whose underside is one purlin depth above the roof plane.
-  final beam = steel.parts.find(p -> p.role == "girder") ?? throw new Exception("Missing beam");
-  final face = steel.faces[0], c = face.normal.z;
+  final beam = steel.parts.find(p -> p.role == "girder") ?? throw Exception("Missing beam");
+  final face = steel.faces[0];
+  final c = face.normal.z;
   final panel = face.origin.z + (beam.origin.y - face.origin.y) * face.y.z / c + 150 / c;
   Expect.that(beam.origin.z + 160 < panel);
 }
@@ -127,10 +129,11 @@ final panels =
     base = "housing-t2.hxon"
     overlays = ["z-roof.hxon", "panels.hxon"]
   }'])
-    .unwrap() ?? throw new Exception("Expected a variant");
+    .unwrap() ?? throw Exception("Expected a variant");
   Expect.equal(both.summary(),
     "Casa Pátio T2 + Shared Z roof settings + Z purlin roof + Workshop panels + Shop-built, Z roof");
-  final plan = FramingPipeline.load(both.source).unwrap(), document = plan.binding.document;
+  final plan = FramingPipeline.load(both.source).unwrap();
+  final document = plan.binding.document;
   Expect.equal(PurlinRoof.resolve(plan.building).length, 1);
   for (wall => part in ["w_south" => "ee1", "g_b1_w" => "ee2"])
     Expect.that(document.byId(wall)?.children?.exists(child -> child.id == part) == true);

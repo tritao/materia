@@ -8,31 +8,23 @@ package gearkit;
 class StrainWaveInput {
   public static final FORMS = ["involute", "double-circular-arc"];
 
-  public final name:String;
-  public final form:String;
-  public final module:Float;
-  public final flexTeeth:Int;
-  public final circularTeeth:Int;
-  public final kappa:Float;
-  public final cam:String;
   /** Involute pressure angle; null for forms that define their own flank. */
   public final pressureAngle:Null<Float>;
   /** Involute flexspline tooth variants (defaults: full-depth, unshifted, no relief): addendum in modules, profile shift in
       modules, tip relief. Only the involute form takes them. */
   public final addendumFactor:Float;
-  public final profileShift:Float;
   public final tipRelief:Null<TipRelief>;
 
-  public function new(name:String,
-      form:String,
-      module:Float,
-      flexTeeth:Int,
-      circularTeeth:Int,
-      kappa:Float,
-      cam:String,
+  public function new(public final name:String,
+      public final form:String,
+      public final module:Float,
+      public final flexTeeth:Int,
+      public final circularTeeth:Int,
+      public final kappa:Float,
+      public final cam:String,
       ?pressureAngle:Float,
       addendumFactor:Float = 1.0,
-      profileShift:Float = 0,
+      public final profileShift:Float = 0,
       ?tipRelief:TipRelief) {
     if (!FORMS.contains(form)) throw 'tooth form "$form" is not one of ${FORMS.join(", ")}';
     if (!Math.isFinite(module) || module <= 0) throw "module must be finite and positive";
@@ -50,16 +42,8 @@ class StrainWaveInput {
       || tipRelief != null)) {
       throw 'tooth form "$form" defines its own tooth height, shift and tip; they are not inputs';
     }
-    this.name = name;
-    this.form = form;
-    this.module = module;
-    this.flexTeeth = flexTeeth;
-    this.circularTeeth = circularTeeth;
-    this.kappa = kappa;
-    this.cam = cam;
     this.pressureAngle = pressureAngle;
     this.addendumFactor = addendumFactor;
-    this.profileShift = profileShift;
     this.tipRelief = tipRelief;
   }
 

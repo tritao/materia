@@ -8,15 +8,8 @@ import haxeon.ui.core.UiKey;
 
 /** Where a viewport point is on the sketch plane, and how big a screen pixel is there (both in sketch units). */
 class SketchViewportPoint {
-  public final x:Float;
-  public final y:Float;
-  public final pixel:Float;
 
-  public function new(x:Float, y:Float, pixel:Float) {
-    this.x = x;
-    this.y = y;
-    this.pixel = pixel;
-  }
+  public function new(public final x:Float, public final y:Float, public final pixel:Float) {}
 }
 
 /** Turning viewport events into what the sketch editor takes: sketch coordinates and key names. */
@@ -31,10 +24,10 @@ class SketchViewportInput {
    */
   public static function toSketch(space:SketchSpace, camera:PerspectiveCamera, localX:Float, localY:Float, width:Float,
       height:Float):Null<SketchViewportPoint> {
-    var here = hit(space, camera, localX, localY, width, height);
+    final here = hit(space, camera, localX, localY, width, height);
     if (here == null) return null;
-    var aside = hit(space, camera, localX + 1.0, localY, width, height);
-    var below = hit(space, camera, localX, localY + 1.0, width, height);
+    final aside = hit(space, camera, localX + 1.0, localY, width, height);
+    final below = hit(space, camera, localX, localY + 1.0, width, height);
     var size = 0.0;
     if (aside != null) {
       size = Math.max(size,
@@ -45,7 +38,7 @@ class SketchViewportInput {
         Math.sqrt((below.x - here.x) * (below.x - here.x) + (below.y - here.y) * (below.y - here.y)));
     }
     if (!(size > 0) || !Math.isFinite(size)) return null;
-    return new SketchViewportPoint(here.x, here.y, size);
+    return SketchViewportPoint(here.x, here.y, size);
   }
 
   static function hit(space:SketchSpace, camera:PerspectiveCamera, localX:Float, localY:Float, width:Float,
@@ -53,9 +46,9 @@ class SketchViewportInput {
         x:Float,
         y:Float
       }> {
-    var ray = camera.screenRay(localX, localY, Math.max(1.0, width), Math.max(1.0, height));
-    return space.rayToLocal(new Vector(ray.originX, ray.originY, ray.originZ),
-      new Vector(ray.directionX, ray.directionY, ray.directionZ));
+    final ray = camera.screenRay(localX, localY, Math.max(1.0, width), Math.max(1.0, height));
+    return space.rayToLocal(Vector(ray.originX, ray.originY, ray.originZ),
+      Vector(ray.directionX, ray.directionY, ray.directionZ));
   }
 
   /**
@@ -63,7 +56,7 @@ class SketchViewportInput {
    * main-row counterparts, and a comma is a decimal point.
    */
   public static function keyName(key:UiKey, modifiers:UiModifier):Null<String> {
-    var code = key.rawValue;
+    final code = key.rawValue;
     final keypad = UiKey.Kp0.rawValue;
     var name:Null<String> = null;
     if (code >= 65 && code <= 90) name = String.fromCharCode(code + 32);
@@ -77,8 +70,8 @@ class SketchViewportInput {
     else if (key == UiKey.Backspace) name = "Backspace";
     else if (key == UiKey.Tab) name = "Tab";
     if (name == null) return null;
-    var control = modifiers.contains(UiModifier.Control) || modifiers.contains(UiModifier.Super);
-    var shift = modifiers.contains(UiModifier.Shift);
+    final control = modifiers.contains(UiModifier.Control) || modifiers.contains(UiModifier.Super);
+    final shift = modifiers.contains(UiModifier.Shift);
     if (control) return "ctrl+" + (shift ? "shift+" : "") + name;
     if (shift && name.codePointCount() == 1 && code >= 65 && code <= 90) return name.toUpperCase();
     return name;

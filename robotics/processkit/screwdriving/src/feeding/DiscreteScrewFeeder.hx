@@ -5,7 +5,6 @@ import std.Int64;
 
 /** Latched acquisition faults stop feeding; a new owner is required to recover. */
 class DiscreteScrewFeeder implements ScrewFeederDevice {
-  final io:ScrewFeederIo;
   final profile:ScrewFeederIoProfile;
   var latest:Null<ScrewFeederReading> = null;
   var inputs:Array<Bool> = [];
@@ -17,15 +16,14 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
   var enabledAfter = Int64.ofInt(0);
   var requestedAfter = Int64.ofInt(0);
   var fault:Null<String> = null;
-  public function new(io:ScrewFeederIo, profile:ScrewFeederIoProfile) {
+  public function new(final io:ScrewFeederIo, profile:ScrewFeederIoProfile) {
     if (io == null || profile == null) throw "Screw feeder needs I/O and a commissioned profile";
-    this.io = io;
     this.profile = profile.copy();
     safe();
   }
   public function faultDetail():Null<String> return fault;
   public function reading():Null<ScrewFeederReading> {
-    var value = latest;
+    final value = latest;
     return value == null ? null : {
       sequence: value.sequence,
       acquiredAt: value.acquiredAt,
@@ -51,11 +49,11 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
       throw error;
     }
     enabled = true;
-    var value = latest;
+    final value = latest;
     enabledAfter = value?.sequence ?? Int64.ofInt(0);
   }
   public function request():Void {
-    var value = reading();
+    final value = reading();
     if (value == null || !value.ready || now < 0 || now - value.acquiredAt
       > profile.maximumAge) {
       throw "Screw feeder request needs fresh ready feedback and an empty pickup nest";
@@ -89,7 +87,7 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
       if (!Math.isFinite(time) || time < 0 || time < now) throw "Screw feeder owner clock moved backwards";
       now = time;
       if (firstPoll < 0) firstPoll = time;
-      var sample = io.sample();
+      final sample = io.sample();
       if (sample != null) {
         if (sample.clockId != profile.clockId
           || !Math.isFinite(sample.acquiredAt) || sample.acquiredAt < 0 || sample.acquiredAt > time
@@ -98,8 +96,9 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
           || sample.inputs == null) {
           throw "Screw feeder acquisition has invalid source clock, time or sequence";
         }
-        var pins = [profile.readyPin, profile.presentPin];
-        var emptyPin = profile.emptyPin, jamPin = profile.jamPin;
+        final pins = [profile.readyPin, profile.presentPin];
+        final emptyPin = profile.emptyPin;
+        final jamPin = profile.jamPin;
         if (emptyPin != null) pins.push(emptyPin);
         if (jamPin != null) pins.push(jamPin);
         for (pin in pins) {
@@ -108,7 +107,7 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
             throw "Screw feeder acquisition omitted a commissioned input";
           }
         }
-        var prior = latest;
+        final prior = latest;
         if (prior != null && Int64.compare(sample.sequence,
           prior.sequence) < 0) {
           throw "Screw feeder source sequence moved backwards";
@@ -141,7 +140,7 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
           }
         }
       }
-      var value = latest;
+      final value = latest;
       if (time - (value?.acquiredAt ?? firstPoll) > profile.maximumAge) throw "Screw feeder feedback is stale";
       if (value != null && value.jammed == true) throw "Screw feeder jam input is active";
       if (pending && value != null && value.present && Int64.compare(value.sequence, requestedAfter) > 0) {

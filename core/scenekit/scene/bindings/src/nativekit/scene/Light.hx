@@ -4,13 +4,9 @@ import NativeKitScene;
 
 /** Owns one scene light asset. */
 class Light implements std.Disposable {
-  final scene:Scene;
-  final value:nkscene_light_id;
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.Scene) private function new(scene:Scene, value:nkscene_light_id) {
-    this.scene = scene;
-    this.value = value;
+  @:allow(nativekit.scene.Scene) private function new(final scene:Scene, final value:nkscene_light_id) {
     scene.registerResource(dispose);
   }
 

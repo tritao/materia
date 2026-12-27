@@ -14,27 +14,23 @@ import std.Int64;
 
 /** A simulated assembly's press through its joints, measured switches, hydraulic ram and axis drives. */
 class AssemblyPressBrakeMachine implements PressBrakeMachine {
-  final robot:AssemblyRobot;
-  final session:SimSession;
   final ram:Int;
   final axes:Map<PressAxis, String> = [];
   final cylinders:Array<RobotRuntimeCylinderDriveBlueprint> = [];
   var move:Null<MachineProgramPlayer> = null;
   var measured:Null<robotkit.core.RobotSnapshot> = null;
 
-  public function new(authored:SceneArtifactPressBrake, robot:AssemblyRobot, session:SimSession) {
-    this.robot = robot;
-    this.session = session;
+  public function new(authored:SceneArtifactPressBrake, final robot:AssemblyRobot, final session:SimSession) {
     ram = joint(authored.ramJoint);
     axes.set(Depth, authored.depthAxis);
     axes.set(GaugeX, authored.gaugeX);
-    var gaugeR = authored.gaugeR;
+    final gaugeR = authored.gaugeR;
     if (gaugeR != null) axes.set(GaugeR, gaugeR);
     for (id in axes) {
       joint(id);
     }
     for (drive in robot.blueprint.cylinderDrives) {
-      var followsRam = [
+      final followsRam = [
         for (coupling in robot.blueprint.couplings) if (coupling.leader == ram && coupling.follower == drive.joint)
           coupling
       ].length > 0;
@@ -71,7 +67,7 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
   }
 
   function axisJoint(axis:PressAxis):Int {
-    var id = axes.get(axis);
+    final id = axes.get(axis);
     if (id == null) throw 'Press has no $axis axis';
     return joint(id);
   }
@@ -82,13 +78,13 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
   public function sample():Void measured = robot.robot.snapshot();
 
   function snapshot():robotkit.core.RobotSnapshot {
-    var value = measured;
+    final value = measured;
     if (value == null) throw "Press machine has no measured sample";
     return value;
   }
 
   public function runtimeFault():Null<String> {
-    var current = snapshot();
+    final current = snapshot();
     return current.faultCode != 0 || current.safety != RobotKitRuntimeConstants.RK_SAFETY_READY
       ? 'fault ${current.faultCode}, safety ${current.safety}' : null;
   }
@@ -111,9 +107,9 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
   public function strokeMm():Float return cylinders[0].stroke * 1000;
 
   public function switchClosed(id:String):Null<Bool> {
-    var current = snapshot();
+    final current = snapshot();
     for (i in 0...current.sensors.length) {
-      var frame = current.sensors.get(i);
+      final frame = current.sensors.get(i);
       if (frame.sensorId == id)
         return frame.values.length == 1 && Math.isFinite(frame.values.get(0)) ? frame.values.get(0) >= 0.5 : null;
     }
@@ -121,7 +117,8 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
   }
 
   public function closingForceN():Float {
-    var current = snapshot(), force = 0.0;
+    final current = snapshot();
+    var force = 0.0;
     for (cylinder in cylinders) force += current.efforts.get(cylinder.joint) * cylinder.extendSign;
     return force;
   }
@@ -129,13 +126,13 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
   public function drainEvents():Bool return !robot.runtime.pollEvents().overflow;
 
   public function moveAxes(targets:Array<PressAxisTarget>, toleranceMm:Float):Void {
-    var axisIds:Array<String> = [];
+    final axisIds:Array<String> = [];
     for (target in targets) {
-      var id = axes.get(target.axis);
+      final id = axes.get(target.axis);
       if (id == null) throw 'Press has no ${target.axis} axis';
       axisIds.push(id);
     }
-    move = new MachineProgramPlayer({
+    move = MachineProgramPlayer({
       axes: axisIds,
       waypoints: [[for (target in targets) target.mm * 0.001]],
       loop: false,
@@ -144,31 +141,31 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
   }
 
   public function feedAxes():Null<String> {
-    var active = move;
+    final active = move;
     if (active == null) return null;
     active.feed();
     return active.failure;
   }
 
   public function axesReached():Bool {
-    var active = move;
+    final active = move;
     return active != null && active.passes > 0;
   }
 
   public function axesRunning():Bool {
-    var active = move;
+    final active = move;
     return active != null && active.motion.running;
   }
 
   public function stop():Void {
-    var active = move;
+    final active = move;
     active?.beforeReset();
     robot.robot.stop(robotkit.core.StopMode.Normal);
   }
 
   public function setValves(extend:Bool, retract:Bool):Void {
     robot.runtime.writeDigitalOutput(cylinders[0].channelA, extend);
-    var channelB = cylinders[0].channelB;
+    final channelB = cylinders[0].channelB;
     if (channelB == null) throw "Press return coil disappeared";
     robot.runtime.writeDigitalOutput(channelB, retract);
   }

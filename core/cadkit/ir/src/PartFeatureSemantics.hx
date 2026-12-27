@@ -248,7 +248,7 @@ class PartFeatureSemantics {
       || resolvedTurns <= 1e-6 || resolvedPitch <= 1e-6 || resolvedHeight <= 1e-6) {
       return Err("helix requires strictly positive finite turns, pitch, and height");
     }
-    return Ok(new ResolvedHelixDims(radius, effEndRadius, resolvedTurns, resolvedPitch, resolvedHeight));
+    return Ok(ResolvedHelixDims(radius, effEndRadius, resolvedTurns, resolvedPitch, resolvedHeight));
   }
 
   /** Validate mutual exclusion and positivity of helix `profile`, `wire_radius`, and `wire_diameter`. */
@@ -326,7 +326,7 @@ class PartFeatureSemantics {
     final leftHanded = try resolveHelixLeftHanded(explicitLeftHanded, handedness);
     final segs = try resolveHelixSegmentsPerTurn(segmentsPerTurn);
     final op = try resolveHelixOperation(operation, hasTarget, allowOpAliases);
-    return Ok(new ResolvedHelixSpec(dims, section, startAngleDeg, leftHanded, segs, op));
+    return Ok(ResolvedHelixSpec(dims, section, startAngleDeg, leftHanded, segs, op));
   }
 
   // ── Rib Semantics ──────────────────────────────────────────────────────────────────────────
@@ -390,10 +390,10 @@ class PartFeatureSemantics {
         return Err("open-path rib requires nonzero depth");
       }
       final signedDepth = reversed ? -depth : depth;
-      return Ok(new ResolvedRibSpec(true, thickness, signedDepth, draftDeg, parsedSide));
+      return Ok(ResolvedRibSpec(true, thickness, signedDepth, draftDeg, parsedSide));
     }
     final effectiveSide = reversed ? flipRibSide(parsedSide) : parsedSide;
-    return Ok(new ResolvedRibSpec(false, thickness, 0.0, draftDeg, effectiveSide));
+    return Ok(ResolvedRibSpec(false, thickness, 0.0, draftDeg, effectiveSide));
   }
 
   // ── Shell Semantics ────────────────────────────────────────────────────────────────────────
@@ -430,7 +430,7 @@ class PartFeatureSemantics {
     final outward = isShellOutward(rawThickness, explicitOutward, hasOpenFaces);
     final mag = Math.abs(rawThickness);
     final signed = outward ? mag : -mag;
-    return Ok(new ResolvedShellThickness(mag, signed, outward));
+    return Ok(ResolvedShellThickness(mag, signed, outward));
   }
 
   /** Parse a single `shell.open_faces` selector token into a `ShellFaceDirection`. */
@@ -647,12 +647,12 @@ class PartFeatureSemantics {
 
   /** Return the right-handed orthonormal `(x, y, normal)` basis for a `PlanePreset`. */
   public static function planePresetBasis(preset:PlanePreset):PlanePresetBasis return switch preset {
-    case PlaneXY: new PlanePresetBasis(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
-    case PlaneXZ: new PlanePresetBasis(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0);
-    case PlaneYZ: new PlanePresetBasis(0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0);
-    case PlaneYX: new PlanePresetBasis(0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, -1.0);
-    case PlaneZX: new PlanePresetBasis(0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0);
-    case PlaneZY: new PlanePresetBasis(0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0);
+    case PlaneXY: PlanePresetBasis(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
+    case PlaneXZ: PlanePresetBasis(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0);
+    case PlaneYZ: PlanePresetBasis(0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0);
+    case PlaneYX: PlanePresetBasis(0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, -1.0);
+    case PlaneZX: PlanePresetBasis(0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+    case PlaneZY: PlanePresetBasis(0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0);
   };
 
   /** Parse a plane preset token directly into its right-handed orthonormal basis. */

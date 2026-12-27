@@ -21,14 +21,15 @@ class LevelingFootTests {
     check(caught.contains(message), 'Expected "$message", got "$caught"');
   }
   static function equivalent(label:String, spec:LevelingFootSpec, expected:Part):Void {
-    var part = LevelingFoot.of(spec), actual = part.geometry();
+    final part = LevelingFoot.of(spec);
+    final actual = part.geometry();
     defer {
       actual.close();
       expected.close();
     }
     check(actual.valid(), label + " valid");
     check(actual.solidCount() == 1, label + " one connected nominal body");
-    var threads = cadkit.threads.Threads.of(actual);
+    final threads = cadkit.threads.Threads.of(actual);
     switch spec {
       case Foot(_, _, thread, _, top, mount, _, _):
         check(threads.length > 0, label + " source thread reaches CAD");
@@ -47,21 +48,22 @@ class LevelingFootTests {
       case Pad(_, _), Plate(_, _, _, _):
         check(threads.length == 0, label + " clearance hardware unthreaded");
     }
-    var missing = expected.subtract(actual), extra = actual.subtract(expected);
-    var difference = missing.volume() + extra.volume();
+    final missing = expected.subtract(actual);
+    final extra = actual.subtract(expected);
+    final difference = missing.volume() + extra.volume();
     missing.close();
     extra.close();
     check(difference < 1e-5, label + " zero symmetric difference: " + difference);
-    var saved = LevelingFootCodec.encode(spec);
+    final saved = LevelingFootCodec.encode(spec);
     check(LevelingFootCodec.encode(LevelingFootCodec.decode(saved)) == saved, label + " strict round trip");
-    var assembly = new MachineAssembly();
+    final assembly = MachineAssembly();
     assembly.addComponent("part", part);
-    var copy = MachineAssembly.decode(assembly.encode(), machinekit.structural.StructuralComponents.registry());
+    final copy = MachineAssembly.decode(assembly.encode(), machinekit.structural.StructuralComponents.registry());
     check(copy.components()[0].component.values().token("part") == saved, label + " assembly source preserved");
     check(part.ratingsBasis == Assumed, label + " no supplier qualification inferred");
   }
   static function installedMillFeet():Void {
-    var layout = new machinekit.milling.MillFrameLayout({
+    final layout = machinekit.milling.MillFrameLayout({
       yRailSpacing: 220,
       yRailStart: -270,
       yRailLength: 410,
@@ -72,28 +74,29 @@ class LevelingFootTests {
       zRailLength: 400
     },
       {footPockets: true, columnFootWidth: 440});
-    var frame = BenchMillFrame.create(layout);
+    final frame = BenchMillFrame.create(layout);
     frame.validate();
-    var poses = frame.solvedPoses();
-    var feet = frame.components().filter(row -> row.id.startsWith("levelingFoot"));
+    final poses = frame.solvedPoses();
+    final feet = frame.components().filter(row -> row.id.startsWith("levelingFoot"));
     check(feet.length == 4, "mill installs four shared feet");
-    var cache = new PosedParts();
+    final cache = PosedParts();
     defer cache.close();
     for (row in feet) {
-      var pose = poses.get(row.id);
+      final pose = poses.get(row.id);
       if (pose == null) throw 'Missing pose for ${row.id}';
       final footPose = pose;
-      var floor = materia.assembly.AssemblyFrames.compose(footPose, row.component.connector("floor").frame);
-      var mount = materia.assembly.AssemblyFrames.compose(footPose, row.component.connector("mount").frame);
+      final floor = materia.assembly.AssemblyFrames.compose(footPose, row.component.connector("floor").frame);
+      final mount = materia.assembly.AssemblyFrames.compose(footPose, row.component.connector("mount").frame);
       check(Math.abs(floor.z + 50) < 1e-6, "installed mill floor remains -50 mm");
       // The complete foot hangs from the removable roof plate's underside, which is the source steel seat.
-      var seat = frame.casting.footRoof - frame.casting.footPlateThickness;
+      final seat = frame.casting.footRoof - frame.casting.footPlateThickness;
       check(Math.abs(mount.z - seat) < 1e-6, "foot mount follows its source steel seat: " + mount.z + " vs " + seat);
-      var actual = cache.posed(row.component, footPose);
+      final actual = cache.posed(row.component, footPose);
       // Pad on the floor, threaded stem to the roof less its end clearance, no collar.
-      var casting = frame.casting, padTop = -casting.footGroundClearance + casting.levelingPadHeight;
-      var stemTop = casting.footRoof - casting.footStemEndClearance;
-      var old = PartRecordings.evaluate(b -> b.unionAll([
+      final casting = frame.casting;
+      final padTop = -casting.footGroundClearance + casting.levelingPadHeight;
+      final stemTop = casting.footRoof - casting.footStemEndClearance;
+      final old = PartRecordings.evaluate(b -> b.unionAll([
         b.cylinderZ(casting.levelingPadDiameter / 2, -casting.footGroundClearance, padTop, footPose.x, footPose.y),
         b.cylinderZ(casting.levelingThread.majorDiameter / 2, padTop, stemTop, footPose.x, footPose.y)
       ]));
@@ -101,15 +104,17 @@ class LevelingFootTests {
         actual.close();
         old.close();
       }
-      var a = actual.subtract(old), b = old.subtract(actual);
-      var difference = a.volume() + b.volume();
+      final a = actual.subtract(old);
+      final b = old.subtract(actual);
+      final difference = a.volume() + b.volume();
       a.close();
       b.close();
       check(difference < 1e-5, "installed foot zero symmetric difference " + row.id);
     }
   }
   public static function main():Void {
-    var m16 = FastenerThreads.metric(16, 2), m24 = FastenerThreads.metric(24, 3);
+    final m16 = FastenerThreads.metric(16, 2);
+    final m24 = FastenerThreads.metric(24, 3);
     equivalent("mill foot in floor frame",
       Foot(70, 20, m16, 20, 115, 90, Nominal, RoundCollar(28, 10, 90)),
       PartRecordings.evaluate(b -> b.unionAll([
@@ -131,8 +136,9 @@ class LevelingFootTests {
       machinekit.structural.TSlotExtrusion.forProfile("HFS5-2020"),
       machinekit.structural.TSlotExtrusion.forProfile("HFS5-4040")
     ]) {
-      var hardware = machinekit.structural.TSlotTableHardware.forProfile(s), thread = hardware.footSpec();
-      var t = FastenerThreads.metric(thread.diameter, thread.pitch);
+      final hardware = machinekit.structural.TSlotTableHardware.forProfile(s);
+      final thread = hardware.footSpec();
+      final t = FastenerThreads.metric(thread.diameter, thread.pitch);
       equivalent("table foot " + s.designation,
         Foot(s.size, 8, t, 7, 40 + hardware.footEngagement, 40, ThreadRoot, NoCollar),
         PartRecordings.evaluate(b -> b.unionAll([
@@ -167,9 +173,9 @@ class LevelingFootTests {
     rejects(() -> LevelingFootCodec.encode(Nut(Hexagon(12), 19, m24)), "around its thread");
     rejects(() -> LevelingFootCodec.decode('{"version":"1","part":{}}'), "finite number");
     rejects(() -> LevelingFootCodec.encode(Screw(FastenerThreads.metric(1, 2), 95, Nominal)), "root diameter");
-    rejects(() -> new LevelingFoot(new machinekit.component.ComponentValues().setNumber("recessDepth", 160)),
+    rejects(() -> LevelingFoot(machinekit.component.ComponentValues().setNumber("recessDepth", 160)),
       "Unknown component input");
-    var registry = machinekit.structural.StructuralComponents.registry();
+    final registry = machinekit.structural.StructuralComponents.registry();
     check(!registry.has("machinekit.structural.levelling-foot"), "old router recipe removed");
     check(!registry.has("machinekit.structural.leveling-seat"), "old seat recipe removed");
     check(!registry.has("machinekit.milling.leveling-foot"), "old mill recipe removed");

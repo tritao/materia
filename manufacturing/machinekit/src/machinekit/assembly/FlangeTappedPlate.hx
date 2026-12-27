@@ -14,19 +14,14 @@ import materia.assembly.AssemblyFrames;
 
 /** Aluminium fixture plate with four independently named taps on the housing's bolt square. */
 class FlangeTappedPlate extends MachineComponent {
-  public final housing:FlangeBearingHousing;
-  public final screw:SocketHeadCapScrew;
-  public final thickness:Float;
   public final width:Float;
-  public final tapDepth:Float;
-  public final holeShift:Float;
   public final thread:ThreadSpec;
 
-  public function new(housing:FlangeBearingHousing,
-      screw:SocketHeadCapScrew,
-      thickness:Float = 20,
-      tapDepth:Float = 16,
-      holeShift:Float = 0,
+  public function new(public final housing:FlangeBearingHousing,
+      public final screw:SocketHeadCapScrew,
+      public final thickness:Float = 20,
+      public final tapDepth:Float = 16,
+      public final holeShift:Float = 0,
       thread:Null<ThreadSpec> = null,
       edgeMargin:Float = 10) {
     if (!Math.isFinite(thickness) || !Math.isFinite(tapDepth)
@@ -34,9 +29,9 @@ class FlangeTappedPlate extends MachineComponent {
       || tapDepth > thickness || edgeMargin < 10) {
       throw "Fixture tap depth and edge margin must fit its plate";
     }
-    var nominal = thread ?? screw.thread.mating();
+    final nominal = thread ?? screw.thread.mating();
     if (!nominal.internal) throw "Fixture plate requires an internal thread";
-    var key = materia.project.CanonicalJson.write([
+    final key = materia.project.CanonicalJson.write([
       housing.designation,
       screw.designation,
       nominal.designation,
@@ -59,26 +54,21 @@ class FlangeTappedPlate extends MachineComponent {
       "Tapped flange fixture plate",
       "aluminium 6061",
       true);
-    this.housing = housing;
-    this.screw = screw;
-    this.thickness = thickness;
     this.width = housing.face + 2 * edgeMargin;
-    this.tapDepth = tapDepth;
-    this.holeShift = holeShift;
     this.thread = nominal;
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, thickness));
     // Keep each tapped opening clear of the simulation hull. Circumscribed
     // square cutouts are a compact proxy that slightly enlarges each round
     // drill opening; the lower unthreaded web remains a solid box.
-    var radialClearance = (screw.spec.tapDrill - screw.thread.externalMinorDiameter()) / 2;
+    final radialClearance = (screw.spec.tapDrill - screw.thread.externalMinorDiameter()) / 2;
     if (!Math.isFinite(radialClearance)
       || radialClearance <= 0) {
       throw "Tapped-plate collision needs positive screw-to-bore clearance";
     }
-    var centers = [for (point in housing.boltPattern()) new Vector(point.x + holeShift, point.y)];
+    final centers = [for (point in housing.boltPattern()) Vector(point.x + holeShift, point.y)];
     var pieces = machinekit.component.CollisionHullFacet.aroundCircularOpenings(width,
       width,
       thickness - tapDepth,
@@ -95,11 +85,11 @@ class FlangeTappedPlate extends MachineComponent {
         thickness - tapDepth
       ]]).hulls.concat(pieces);
     }
-    addFacet(new machinekit.component.CollisionHullFacet(pieces));
+    addFacet(machinekit.component.CollisionHullFacet(pieces));
   }
 
   override function get_bom():machinekit.component.BomItem {
-    var item = super.get_bom();
+    final item = super.get_bom();
     return {
       partNumber: "FIX-TAP-" + thread.designation.toUpperCase() + "-W" + Dimension.format(width)
         + "-T" + Dimension.format(thickness) + "-D" + Dimension.format(tapDepth) + "-X" + Dimension.format(holeShift),
@@ -121,9 +111,10 @@ class FlangeTappedPlate extends MachineComponent {
     };
   }
   override public function revisionFingerprint():Null<String> {
-    var housingRevision = housing.bom.fingerprint, screwRevision = screw.bom.fingerprint;
+    final housingRevision = housing.bom.fingerprint;
+    final screwRevision = screw.bom.fingerprint;
     if (housingRevision == null || screwRevision == null) return null;
-    var number = machinekit.component.ComponentNumberKey.encode;
+    final number = machinekit.component.ComponentNumberKey.encode;
     return machinekit.component.BomRevision.fingerprint([
       "FlangeTappedPlate",
       materialSpec(),
@@ -145,11 +136,11 @@ class FlangeTappedPlate extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var half = width / 2;
-    var body = b.label(b.boxBetween(-half, half, -half, half, 0, thickness), "Plate");
+    final half = width / 2;
+    final body = b.label(b.boxBetween(-half, half, -half, half, 0, thickness), "Plate");
     if (detail == Envelope) return body;
-    var taps:Array<Feature> = [for (k => point in housing.boltPattern()) {
-      var bore = b.label(b.cylinderZ(screw.spec.tapDrill / 2, thickness - tapDepth, thickness, point.x + holeShift,
+    final taps:Array<Feature> = [for (k => point in housing.boltPattern()) {
+      final bore = b.label(b.cylinderZ(screw.spec.tapDrill / 2, thickness - tapDepth, thickness, point.x + holeShift,
         point.y), 'Bolt ${k + 1}');
       b.thread(bore, "cyl.side", thread, AxisMaximum, tapDepth);
     }];

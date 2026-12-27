@@ -9,8 +9,6 @@ import framingkit.RimLayout.RimSupport;
 class RimDiagnostic {
   public final panel:String;
   public final level:String;
-  public final rim:String;
-  public final issue:RimIssue;
   public final a:RoofVertex;
   public final b:RoofVertex;
   public final marks:Array<{point:RoofVertex, member:String}> = [];
@@ -26,17 +24,19 @@ class RimDiagnostic {
     }
     return switch RimLayout.assess(frame, run, rim, targets, reject) {
       case Ok(_): null;
-      case Err(issue): new RimDiagnostic(run, rim, issue, zones);
+      case Err(issue): RimDiagnostic(run, rim, issue, zones);
     };
   }
 
-  function new(run:ResolvedFloorFraming, rim:String, issue:RimIssue, zones:Array<{lo:Float, hi:Float, member:String}>) {
+  function new(run:ResolvedFloorFraming, public final rim:String, public final issue:RimIssue, zones:Array<{
+    lo:Float,
+    hi:Float,
+    member:String
+  }>) {
     final p = run.panel;
     this.panel = p.id;
     this.level = run.storey.id;
-    this.rim = rim;
-    this.issue = issue;
-    final rail = run.schedule.find(e -> e.member.component.id == "rim/" + rim) ?? throw new Exception("Missing rim");
+    final rail = run.schedule.find(e -> e.member.component.id == "rim/" + rim) ?? throw Exception("Missing rim");
     final v = rail.member.centerZ();
     function point(u:Float):RoofVertex return {
       x: p.part.x + p.planX(u, v),

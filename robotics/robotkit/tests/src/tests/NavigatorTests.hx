@@ -57,11 +57,11 @@ class NavigatorTests {
   }
 
   static function testNavigator():Void {
-    var recoveryRobot = new FakeRobot("navigator-recovery");
+    final recoveryRobot = FakeRobot("navigator-recovery");
     recoveryRobot.positions = [0.0, 0.0];
-    var recoveryBase = new MobileBase(recoveryRobot, new DifferentialDrive(0, 1, 0.1, 0.5), new MotionLimits(1.0, 1.0));
-    var recoveryLocalization = new FixedLocalization(new LocalizationState(Int64.ofInt(0),
-      new Pose2(0.5, 0.5),
+    final recoveryBase = MobileBase(recoveryRobot, DifferentialDrive(0, 1, 0.1, 0.5), MotionLimits(1.0, 1.0));
+    final recoveryLocalization = FixedLocalization(LocalizationState(Int64.ofInt(0),
+      Pose2(0.5, 0.5),
       "map",
       "base",
       PoseCovariance2.zero(),
@@ -70,13 +70,13 @@ class NavigatorTests {
       Int64.ofInt(0),
       "recovery-clock",
       "host-clock"));
-    var recoveryNavigation = new Navigation(recoveryBase, recoveryLocalization);
-    var recoveryGrid = new OccupancyGrid2(1.0, new Pose2(), 7, 1, "map", OccupancyCell.Free);
-    var recoveryCostmap = new Costmap2(recoveryGrid, 0.0, false, 0.0, 0.0);
-    var recoveryNavigator = new Navigator(recoveryNavigation, new AStarPlanner(recoveryCostmap), recoveryCostmap, 0.1);
-    var recoveryGoal = new NavigationGoal(recoveryGrid.cellCenter(6, 0), "map");
+    final recoveryNavigation = Navigation(recoveryBase, recoveryLocalization);
+    final recoveryGrid = OccupancyGrid2(1.0, Pose2(), 7, 1, "map", OccupancyCell.Free);
+    final recoveryCostmap = Costmap2(recoveryGrid, 0.0, false, 0.0, 0.0);
+    final recoveryNavigator = Navigator(recoveryNavigation, AStarPlanner(recoveryCostmap), recoveryCostmap, 0.1);
+    final recoveryGoal = NavigationGoal(recoveryGrid.cellCenter(6, 0), "map");
     recoveryNavigator.navigateTo(recoveryGoal);
-    var blockingObstacle = new Obstacle(new Detection("recovery-blocker",
+    final blockingObstacle = Obstacle(Detection("recovery-blocker",
       "obstacle",
       1.0,
       recoveryGrid.cellCenter(3, 0),
@@ -87,7 +87,7 @@ class NavigatorTests {
       "recovery-clock",
       "host-clock"),
       0.1);
-    var blockedStatus = recoveryNavigator.update(new PerceptionSnapshot([], [blockingObstacle]), 0.1);
+    final blockedStatus = recoveryNavigator.update(PerceptionSnapshot([], [blockingObstacle]), 0.1);
     check(switch blockedStatus {
       case NavigatorStatus.Blocked(_):
         true;
@@ -100,7 +100,7 @@ class NavigatorTests {
       case _:
         false;
     }, "Navigator stops and reports blocked when no route exists");
-    var recoveredStatus = recoveryNavigator.update(new PerceptionSnapshot(), 0.1);
+    final recoveredStatus = recoveryNavigator.update(PerceptionSnapshot(), 0.1);
     check((switch (recoveredStatus) {
       case NavigatorStatus.Navigating: true;
       default: false;
@@ -111,11 +111,11 @@ class NavigatorTests {
     // A robot that has cut into an obstacle's blocked margin, touching
     // nothing, keeps navigating out of it instead of deadlocking on its own
     // cell; the route ahead of the escape stays checked as usual.
-    var marginRobot = new FakeRobot("navigator-margin");
+    final marginRobot = FakeRobot("navigator-margin");
     marginRobot.positions = [0.0, 0.0];
-    var marginBase = new MobileBase(marginRobot, new DifferentialDrive(0, 1, 0.1, 0.5), new MotionLimits(1.0, 1.0));
-    var marginLocalization = new FixedLocalization(new LocalizationState(Int64.ofInt(0),
-      new Pose2(2.47, 1.0),
+    final marginBase = MobileBase(marginRobot, DifferentialDrive(0, 1, 0.1, 0.5), MotionLimits(1.0, 1.0));
+    final marginLocalization = FixedLocalization(LocalizationState(Int64.ofInt(0),
+      Pose2(2.47, 1.0),
       "map",
       "base",
       PoseCovariance2.zero(),
@@ -124,13 +124,13 @@ class NavigatorTests {
       Int64.ofInt(0),
       "margin-clock",
       "host-clock"));
-    var marginNavigation = new Navigation(marginBase, marginLocalization);
-    var marginGrid = new OccupancyGrid2(0.2, new Pose2(), 30, 10, "map", OccupancyCell.Free);
-    var marginCostmap = new Costmap2(marginGrid, 0.3, false, 0.0, 0.0);
-    var marginObstacle = new Obstacle(new Detection("margin-obstacle",
+    final marginNavigation = Navigation(marginBase, marginLocalization);
+    final marginGrid = OccupancyGrid2(0.2, Pose2(), 30, 10, "map", OccupancyCell.Free);
+    final marginCostmap = Costmap2(marginGrid, 0.3, false, 0.0, 0.0);
+    final marginObstacle = Obstacle(Detection("margin-obstacle",
       "obstacle",
       1.0,
-      new Pose2(2.0, 1.0),
+      Pose2(2.0, 1.0),
       "map",
       Int64.ofInt(1),
       Int64.ofInt(1),
@@ -139,18 +139,18 @@ class NavigatorTests {
       "host-clock"),
       0.1);
     marginCostmap.setDynamicObstacles([marginObstacle]);
-    var marginNavigator = new Navigator(marginNavigation, new AStarPlanner(marginCostmap), marginCostmap, 0.1);
-    var marginStatus = marginNavigator.navigateTo(new NavigationGoal(new Pose2(5.0, 1.0), "map"));
-    for (_ in 0...5) marginStatus = marginNavigator.update(new PerceptionSnapshot([], [marginObstacle]), 0.1);
+    final marginNavigator = Navigator(marginNavigation, AStarPlanner(marginCostmap), marginCostmap, 0.1);
+    var marginStatus = marginNavigator.navigateTo(NavigationGoal(Pose2(5.0, 1.0), "map"));
+    for (_ in 0...5) marginStatus = marginNavigator.update(PerceptionSnapshot([], [marginObstacle]), 0.1);
     check((switch (marginStatus) {
       case NavigatorStatus.Navigating: true;
       default: false;
     }) && marginNavigator.replanCount == 0,
       'Navigator escapes a blocked margin without deadlocking or replanning ($marginStatus)');
-    var wall = new Obstacle(new Detection("margin-wall",
+    final wall = Obstacle(Detection("margin-wall",
       "obstacle",
       1.0,
-      new Pose2(4.0, 1.0),
+      Pose2(4.0, 1.0),
       "map",
       Int64.ofInt(1),
       Int64.ofInt(1),
@@ -158,7 +158,7 @@ class NavigatorTests {
       "margin-clock",
       "host-clock"),
       0.9);
-    marginStatus = marginNavigator.update(new PerceptionSnapshot([], [marginObstacle, wall]), 0.1);
+    marginStatus = marginNavigator.update(PerceptionSnapshot([], [marginObstacle, wall]), 0.1);
     check(switch marginStatus {
       case NavigatorStatus.Blocked(_):
         true;
@@ -168,22 +168,22 @@ class NavigatorTests {
       && marginNavigator.replanCount == 1, "Navigator still replans when the route ahead of an escape becomes blocked");
     marginNavigator.cancel();
 
-    var profile = new robotkit.profile.RobotProfile();
-    var model = new RobotModel("navigator-sim");
-    var baseLink = model.addLink(new Link("base", "link/base"));
-    var leftLink = model.addLink(new Link("left wheel", "link/left-wheel"));
-    var rightLink = model.addLink(new Link("right wheel", "link/right-wheel"));
-    var left = new Joint("left wheel", JointType.Continuous, baseLink, leftLink, "joint/left-wheel") {
+    final profile = robotkit.profile.RobotProfile();
+    final model = RobotModel("navigator-sim");
+    final baseLink = model.addLink(Link("base", "link/base"));
+    final leftLink = model.addLink(Link("left wheel", "link/left-wheel"));
+    final rightLink = model.addLink(Link("right wheel", "link/right-wheel"));
+    final left = Joint("left wheel", JointType.Continuous, baseLink, leftLink, "joint/left-wheel") {
       axis = [0.0, 1.0, 0.0],
-      limits = new JointLimits(-100.0, 100.0, 20.0, 100.0)
+      limits = JointLimits(-100.0, 100.0, 20.0, 100.0)
     };
     model.addJoint(left);
-    var right = new Joint("right wheel", JointType.Continuous, baseLink, rightLink, "joint/right-wheel") {
+    final right = Joint("right wheel", JointType.Continuous, baseLink, rightLink, "joint/right-wheel") {
       axis = [0.0, 1.0, 0.0],
-      limits = new JointLimits(-100.0, 100.0, 20.0, 100.0)
+      limits = JointLimits(-100.0, 100.0, 20.0, 100.0)
     };
     model.addJoint(right);
-    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+    profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
       "joint/right-wheel", 0.1, 0.5),
       0.8,
       1.5,
@@ -191,41 +191,42 @@ class NavigatorTests {
       2.0,
       0.6,
       0.4);
-    var lidarFrame = model.addFrame(new Frame("lidar mount", baseLink, "frame/lidar"));
+    final lidarFrame = model.addFrame(Frame("lidar mount", baseLink, "frame/lidar"));
     lidarFrame.position = [0.3, 0.0, 0.2];
-    var lidar = model.addSensor(new Sensor("front lidar", "lidar", 0.0, "sensor/front-lidar"));
+    final lidar = model.addSensor(Sensor("front lidar", "lidar", 0.0, "sensor/front-lidar"));
     lidar.frame = lidarFrame;
     lidar.rayCount = 64;
     lidar.maxRange = 4.0;
 
-    var blueprint = RobotRuntimeCompiler.compile(model, profile);
-    var simulationHarness = new SimulationHarness(0.02);
+    final blueprint = RobotRuntimeCompiler.compile(model, profile);
+    final simulationHarness = SimulationHarness(0.02);
 
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot("navigator-sim",
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint);
+    final robot = SimulatedRobot("navigator-sim",
       runtime,
       model.name,
       [for (link in model.links) link.name],
       [for (joint in model.joints) joint.name]);
-    var base = MobileBase.fromBlueprint(robot, blueprint);
-    var localization = new SimulationTruthLocalization(simulation, 0, "map", baseLink.id);
-    var scenarioLocalization = new QualityOverrideLocalization(localization);
-    var lidarPerception = LidarObstaclePerception.fromBlueprint(blueprint, "sensor/front-lidar", 0.12, 0.05, 0.25, 0.4);
-    var framedPerception = new FrameAwarePerception(lidarPerception, localization);
-    var navigation = new Navigation(base, scenarioLocalization, 0.25, 0.55, 1.2);
-    var grid = new OccupancyGrid2(0.2, new Pose2(-2.0, -2.5), 50, 25, "map", OccupancyCell.Free);
-    var footprint = base.footprint;
+    final base = MobileBase.fromBlueprint(robot, blueprint);
+    final localization = SimulationTruthLocalization(simulation, 0, "map", baseLink.id);
+    final scenarioLocalization = QualityOverrideLocalization(localization);
+    final lidarPerception = LidarObstaclePerception.fromBlueprint(blueprint, "sensor/front-lidar", 0.12, 0.05, 0.25,
+      0.4);
+    final framedPerception = FrameAwarePerception(lidarPerception, localization);
+    final navigation = Navigation(base, scenarioLocalization, 0.25, 0.55, 1.2);
+    final grid = OccupancyGrid2(0.2, Pose2(-2.0, -2.5), 50, 25, "map", OccupancyCell.Free);
+    final footprint = base.footprint;
     if (footprint == null) throw "Simulation scenario requires a robot footprint";
-    var costmap = new Costmap2(grid, footprint.radius, true, 0.3, 1.5);
-    var planner = new AStarPlanner(costmap);
-    var guard = new MotionGuard(navigation, footprint, 0.2, 1.5, 0.1, 0.4);
-    var navigator = new Navigator(navigation, planner, costmap, 0.2, guard);
+    final costmap = Costmap2(grid, footprint.radius, true, 0.3, 1.5);
+    final planner = AStarPlanner(costmap);
+    final guard = MotionGuard(navigation, footprint, 0.2, 1.5, 0.1, 0.4);
+    final navigator = Navigator(navigation, planner, costmap, 0.2, guard);
 
     // The articulated physics backend does not model wheel traction, so an ideal
     // differential-drive plant couples commanded wheel rates to the chassis.
-    var plant = new DifferentialDrivePlant(simulationHarness, 0, base);
-    var lastPerception = new PerceptionSnapshot();
+    final plant = DifferentialDrivePlant(simulationHarness, 0, base);
+    var lastPerception = PerceptionSnapshot();
     function robotObservation(tick:Int):RobotSnapshot return plant.step(Int64.ofInt(tick));
     function perceive(snapshot:RobotSnapshot):PerceptionSnapshot {
       lastPerception = framedPerception.observeRobotSnapshot(snapshot,
@@ -236,13 +237,13 @@ class NavigatorTests {
       return lastPerception;
     }
     function observe(tick:Int):PerceptionSnapshot return perceive(robotObservation(tick));
-    var initialPerception = observe(1);
+    final initialPerception = observe(1);
     equal(initialPerception.obstacles().length, 0, "simulated navigation starts with a clear LiDAR observation");
-    var initialState = requireLocalizationState(localization);
-    var offPathGoalPose = new Pose2(initialState.pose.x + 1.0, initialState.pose.y, initialState.pose.yaw);
-    var offPathGoal = new NavigationGoal(offPathGoalPose, "map", 0.12, 0.15);
-    var goalRunner = new SkillRunner();
-    var goalSkill = new GoTo(navigator, offPathGoal, perceive);
+    final initialState = requireLocalizationState(localization);
+    final offPathGoalPose = Pose2(initialState.pose.x + 1.0, initialState.pose.y, initialState.pose.yaw);
+    final offPathGoal = NavigationGoal(offPathGoalPose, "map", 0.12, 0.15);
+    final goalRunner = SkillRunner();
+    final goalSkill = GoTo(navigator, offPathGoal, perceive);
     check((switch (goalRunner.start(goalSkill)) {
       case SkillStatus.Running: true;
       default: false;
@@ -252,11 +253,11 @@ class NavigatorTests {
     }),
       "GoTo plans and starts a goal through SkillRunner");
 
-    plant.teleport(new Pose2(plant.pose.x, plant.pose.y + 0.6, plant.pose.yaw));
+    plant.teleport(Pose2(plant.pose.x, plant.pose.y + 0.6, plant.pose.yaw));
     var tick = 2;
     var goalStatus = goalRunner.update(robotObservation(tick++), 0.02);
     var status = navigator.status;
-    var initialOffPathError = Math.abs(navigation.crossTrackError);
+    final initialOffPathError = Math.abs(navigation.crossTrackError);
     while (tick < 1000 && (switch (goalStatus) {
       case SkillStatus.Running: true;
       default: false;
@@ -264,7 +265,7 @@ class NavigatorTests {
       goalStatus = goalRunner.update(robotObservation(tick++), 0.02);
       status = navigator.status;
     }
-    var offPathFinal = requireLocalizationState(localization);
+    final offPathFinal = requireLocalizationState(localization);
     check(initialOffPathError >= 0.45 && (switch (goalStatus) {
       case SkillStatus.Succeeded: true;
       default: false;
@@ -276,9 +277,9 @@ class NavigatorTests {
       && Math.abs(offPathFinal.pose.y - offPathGoalPose.y) <= 0.16,
       "SkillRunner GoTo reaches its goal after starting off the planned path");
 
-    var goalPose = new Pose2(initialState.pose.x + 4.0, initialState.pose.y, initialState.pose.yaw);
-    var goal = new NavigationGoal(goalPose, "map", 0.12, 0.15);
-    var obstacleGoalSkill = new GoTo(navigator, goal, perceive);
+    final goalPose = Pose2(initialState.pose.x + 4.0, initialState.pose.y, initialState.pose.yaw);
+    final goal = NavigationGoal(goalPose, "map", 0.12, 0.15);
+    final obstacleGoalSkill = GoTo(navigator, goal, perceive);
     var obstacleGoalStatus = goalRunner.start(obstacleGoalSkill);
     check((switch (obstacleGoalStatus) {
       case SkillStatus.Running: true;
@@ -292,10 +293,10 @@ class NavigatorTests {
       obstacleGoalStatus = goalRunner.update(robotObservation(tick++), 0.02);
       status = navigator.status;
     }
-    var movingState = requireLocalizationState(localization);
+    final movingState = requireLocalizationState(localization);
     check(movingState.pose.x > offPathFinal.pose.x + 0.05,
       "Navigator advances the simulated robot before an obstacle appears");
-    var obstaclePose = movingState.pose.compose(new Pose2(1.3, 0.0));
+    final obstaclePose = movingState.pose.compose(Pose2(1.3, 0.0));
     simulationHarness.spawnBox([obstaclePose.x, obstaclePose.y, 0.2], [0.12, 0.12, 0.3]);
 
     var detectedObstacle = false;
@@ -304,7 +305,7 @@ class NavigatorTests {
       obstacleGoalStatus = goalRunner.update(robotObservation(tick++), 0.02);
       if (lastPerception.obstacles().length > 0) detectedObstacle = true;
       status = navigator.status;
-      var currentPath:Null<Path> = navigator.activePath;
+      final currentPath:Null<Path> = navigator.activePath;
       if (navigator.replanCount > 0 && currentPath != null) {
         for (point in currentPath.poses()) {
           if (Math.abs(point.y - goalPose.y) > 0.45) pathDetoured = true;
@@ -319,13 +320,13 @@ class NavigatorTests {
     }
     check(detectedObstacle, "simulated LiDAR perception detects an obstacle during navigation");
     check(navigator.replanCount > 0 && pathDetoured, "Navigator replans onto a route around the detected obstacle");
-    var finalState = requireLocalizationState(localization);
-    var routeSummary:Array<String> = [];
-    var finalPath:Null<Path> = navigator.activePath;
+    final finalState = requireLocalizationState(localization);
+    final routeSummary:Array<String> = [];
+    final finalPath:Null<Path> = navigator.activePath;
     if (finalPath != null) {
-      var routePoints = finalPath.poses();
+      final routePoints = finalPath.poses();
       for (index in 0...Math.min(12, routePoints.length).toInt()) {
-        var point = routePoints[index];
+        final point = routePoints[index];
         routeSummary.push('${point.x},${point.y},${point.yaw}');
       }
     }
@@ -337,12 +338,12 @@ class NavigatorTests {
       default: false;
     }),
       'GoTo reaches its goal through SkillRunner after replanning (state: ${status}, pose: ${finalState.pose.x},${finalState.pose.y},${finalState.pose.yaw}, goal: ${goalPose.x},${goalPose.y}, replans: ${navigator.replanCount}, guard: ${guard.state}, command: ${base.currentCommand().linear},${base.currentCommand().angular}, path: ${routeSummary.join(";")})');
-    var finalDx = finalState.pose.x - goalPose.x;
-    var finalDy = finalState.pose.y - goalPose.y;
+    final finalDx = finalState.pose.x - goalPose.x;
+    final finalDy = finalState.pose.y - goalPose.y;
     check(Math.sqrt(finalDx * finalDx + finalDy * finalDy) <= 0.16,
       "replanned simulated route ends inside the goal position tolerance");
 
-    var resumeGoal = new NavigationGoal(new Pose2(finalState.pose.x + 0.8, finalState.pose.y, finalState.pose.yaw),
+    final resumeGoal = NavigationGoal(Pose2(finalState.pose.x + 0.8, finalState.pose.y, finalState.pose.yaw),
       "map",
       0.12,
       0.15);
@@ -379,12 +380,12 @@ class NavigatorTests {
       "simulated Navigator replans and reaches its goal after localization recovers");
 
     navigator.cancel();
-    var reverseStart = requireLocalizationState(localization);
-    var reverseGoalPose = new Pose2(reverseStart.pose.x - 0.65, reverseStart.pose.y, reverseStart.pose.yaw);
-    var reverseGoal = new NavigationGoal(reverseGoalPose, "map", 0.12, 0.2);
-    navigation.follow(new Path([reverseStart.pose, reverseGoalPose], "map"), reverseGoal);
+    final reverseStart = requireLocalizationState(localization);
+    final reverseGoalPose = Pose2(reverseStart.pose.x - 0.65, reverseStart.pose.y, reverseStart.pose.yaw);
+    final reverseGoal = NavigationGoal(reverseGoalPose, "map", 0.12, 0.2);
+    navigation.follow(Path([reverseStart.pose, reverseGoalPose], "map"), reverseGoal);
     var reverseStatus = navigation.update(0.02);
-    var commandedReverse = base.currentCommand().linear < 0.0;
+    final commandedReverse = base.currentCommand().linear < 0.0;
     for (_ in 0...500) {
       if ((switch (reverseStatus) {
         case NavigationStatus.Succeeded: true;
@@ -395,7 +396,7 @@ class NavigatorTests {
       observe(tick++);
       reverseStatus = navigation.update(0.02);
     }
-    var reverseFinal = requireLocalizationState(localization);
+    final reverseFinal = requireLocalizationState(localization);
     check(commandedReverse
       && (switch (reverseStatus) {
         case NavigationStatus.Succeeded: true;
@@ -403,13 +404,13 @@ class NavigatorTests {
       }) && Math.abs(reverseFinal.pose.x - reverseGoalPose.x) <= 0.16,
         "simulated path follower executes and completes a reverse section");
 
-    var wallColumn = 36;
+    final wallColumn = 36;
     for (y in 0...grid.height) {
       if (y < 7 || y > 17) grid.setCell(wallColumn, y, OccupancyCell.Occupied);
     }
     costmap.refresh();
-    var narrowGoalPose = new Pose2(7.0, 0.0, 0.0);
-    status = navigator.navigateTo(new NavigationGoal(narrowGoalPose, "map", 0.14, 0.2));
+    final narrowGoalPose = Pose2(7.0, 0.0, 0.0);
+    status = navigator.navigateTo(NavigationGoal(narrowGoalPose, "map", 0.14, 0.2));
     check(switch status {
       case NavigatorStatus.Navigating:
         true;
@@ -417,10 +418,10 @@ class NavigatorTests {
         false;
     }, "Navigator plans through a footprint-inflated narrow passage");
     var usedNarrowGap = false;
-    var narrowPath = navigator.activePath;
+    final narrowPath = navigator.activePath;
     if (narrowPath != null) {
       for (point in narrowPath.poses()) {
-        var cell = grid.worldToCell(point);
+        final cell = grid.worldToCell(point);
         if (cell != null && cell.x == wallColumn && cell.y >= 7 && cell.y <= 17) usedNarrowGap = true;
       }
     }
@@ -433,7 +434,7 @@ class NavigatorTests {
       }
       status = navigator.update(observe(tick++), 0.02);
     }
-    var narrowFinal = requireLocalizationState(localization);
+    final narrowFinal = requireLocalizationState(localization);
     check(usedNarrowGap && (switch (status) {
       case NavigatorStatus.Succeeded: true;
       default: false;
@@ -445,11 +446,11 @@ class NavigatorTests {
   }
 
   static function testGoToBlockedTimeout():Void {
-    var robot = new FakeRobot("goto-blocked");
+    final robot = FakeRobot("goto-blocked");
     robot.positions = [0.0, 0.0];
-    var base = new MobileBase(robot, new DifferentialDrive(0, 1, 0.1, 0.5), new MotionLimits(1.0, 1.0));
-    var localization = new FixedLocalization(new LocalizationState(Int64.ofInt(0),
-      new Pose2(0.5, 0.5),
+    final base = MobileBase(robot, DifferentialDrive(0, 1, 0.1, 0.5), MotionLimits(1.0, 1.0));
+    final localization = FixedLocalization(LocalizationState(Int64.ofInt(0),
+      Pose2(0.5, 0.5),
       "map",
       "base",
       PoseCovariance2.zero(),
@@ -458,12 +459,12 @@ class NavigatorTests {
       Int64.ofInt(0),
       "blocked-clock",
       "host-clock"));
-    var navigation = new Navigation(base, localization);
-    var grid = new OccupancyGrid2(1.0, new Pose2(), 7, 1, "map", OccupancyCell.Free);
-    var costmap = new Costmap2(grid, 0.0, false, 0.0, 0.0);
-    var navigator = new Navigator(navigation, new AStarPlanner(costmap), costmap, 0.1);
-    var goal = new NavigationGoal(grid.cellCenter(6, 0), "map");
-    var blocker = new Obstacle(new Detection("goto-blocker",
+    final navigation = Navigation(base, localization);
+    final grid = OccupancyGrid2(1.0, Pose2(), 7, 1, "map", OccupancyCell.Free);
+    final costmap = Costmap2(grid, 0.0, false, 0.0, 0.0);
+    final navigator = Navigator(navigation, AStarPlanner(costmap), costmap, 0.1);
+    final goal = NavigationGoal(grid.cellCenter(6, 0), "map");
+    final blocker = Obstacle(Detection("goto-blocker",
       "obstacle",
       1.0,
       grid.cellCenter(3, 0),
@@ -474,10 +475,10 @@ class NavigatorTests {
       "blocked-clock",
       "host-clock"),
       0.1);
-    var blocked = new PerceptionSnapshot([], [blocker]);
-    var clear = new PerceptionSnapshot();
+    final blocked = PerceptionSnapshot([], [blocker]);
+    final clear = PerceptionSnapshot();
     var perception = blocked;
-    var observation = robot.snapshot();
+    final observation = robot.snapshot();
     function isBlocked():Bool return switch navigator.status {
       case NavigatorStatus.Blocked(_):
         true;
@@ -485,8 +486,8 @@ class NavigatorTests {
         false;
     };
 
-    var sustained = new GoTo(navigator, goal, _ -> perception, 0.35);
-    throws(() -> new GoTo(navigator, goal, _ -> perception, -1.0),
+    final sustained = GoTo(navigator, goal, _ -> perception, 0.35);
+    throws(() -> GoTo(navigator, goal, _ -> perception, -1.0),
       "GoTo rejects a negative blocked timeout");
     sustained.start();
     for (_ in 0...3) sustained.update(observation, 0.1);
@@ -496,7 +497,7 @@ class NavigatorTests {
     }) && isBlocked() && navigator.replanCount >= 2,
       "GoTo keeps running while the Navigator retries within its blocked timeout");
     sustained.update(observation, 0.1);
-    var sustainedMessage = switch sustained.status() {
+    final sustainedMessage = switch sustained.status() {
       case Failed(message):
         message;
       case _:
@@ -515,7 +516,7 @@ class NavigatorTests {
     }, 'GoTo fails with the blocked reason and stops the Navigator after sustained blocking ($sustainedMessage)');
 
     perception = blocked;
-    var recovering = new GoTo(navigator, goal, _ -> perception, 0.35);
+    final recovering = GoTo(navigator, goal, _ -> perception, 0.35);
     recovering.start();
     recovering.update(observation, 0.1);
     recovering.update(observation, 0.1);

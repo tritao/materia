@@ -22,7 +22,7 @@ import tests.PrismaticJointTests.rejects;
 class RevoluteJointTests {
   /** `source` with a concentric mate holding linked part c1 on `parent`, its initial yaw written as a formula. */
   static function mated(source:String, lug:String, parent:String):RecipeDocument {
-    final project = new RecipeProject("picks", load(source, lug));
+    final project = RecipeProject("picks", load(source, lug));
     defer project.close();
     return authored(project.current.source.constrainCylinders(cylinder(project, parent),
       cylinder(project, "c1")).unwrap(), lug);
@@ -39,7 +39,7 @@ class RevoluteJointTests {
     final eccentric = lug.replace('point #14 { x = 0mm y = 0mm }',
       'point #14 { x = 0mm y = 0mm }\n    point #15 { x = -30mm y = 0mm }')
       .replace('circle #25 { center = "14"', 'circle #25 { center = "15"');
-    final picks = new RecipeProject("eccentric picks", load(pair, eccentric));
+    final picks = RecipeProject("eccentric picks", load(pair, eccentric));
     defer picks.close();
     var found:Null<RecipeDocument> = null;
     // Try each pair of cylinders until the joint sits on the moved bore.
@@ -51,9 +51,9 @@ class RevoluteJointTests {
               picks.current.cylinder("recipe:c1", second)) is Ok(next)) {
               final source = seated(authored(next, eccentric));
               if (source.makeRevolute(source.coaxialMates()[0]) is Ok(made)) {
-                final posed = new RecipeProject("eccentric", made);
+                final posed = RecipeProject("eccentric", made);
                 defer posed.close();
-                final definition = (posed.current.assembly ?? throw new Exception("Missing view")).definition();
+                final definition = (posed.current.assembly ?? throw Exception("Missing view")).definition();
                 final away = definition.definitions.exists(component -> component.connectors.exists(item -> item.name
                   == "e2-child" && Math.abs(item.frame.x + 30) < 1e-6));
                 if (away) found = source;
@@ -65,11 +65,11 @@ class RevoluteJointTests {
         }
       }
     }
-    equivalence(found ?? throw new Exception("No mate on the off-centre bore"), "c2");
+    equivalence(found ?? throw Exception("No mate on the off-centre bore"), "c2");
   }
 
   static function seated(source:RecipeDocument):RecipeDocument {
-    final project = new RecipeProject("seat", source);
+    final project = RecipeProject("seat", source);
     defer project.close();
     return source.setOffset(source.coaxialMates()[0], 3, project.current.placementPose("c1")).unwrap();
   }
@@ -90,7 +90,7 @@ class RevoluteJointTests {
    * lands on the pose the source gives for the same angle, turning about the mate's own line.
    */
   static function equivalence(source:RecipeDocument, parent:String):Void {
-    final project = new RecipeProject("hinge", source);
+    final project = RecipeProject("hinge", source);
     defer project.close();
     final before = pose(project);
     final bom = [for (line in project.current.lines()) line.partNumber + " x" + line.quantity].join(",");
@@ -105,7 +105,7 @@ class RevoluteJointTests {
     check([for (line in project.current.lines()) line.partNumber + " x" + line.quantity].join(",") == bom,
       "Conversion changed the BOM");
     AssemblyViewTests.verify(project.current);
-    final view = project.current.assembly ?? throw new Exception("Missing view");
+    final view = project.current.assembly ?? throw Exception("Missing view");
     final definition = view.definition();
     final annotated = view.relations.dependsOn("c1").filter(rule -> switch rule.kind {
       case Concentric(_, motion): motion != null && motion.id == "e2" && motion.type == AssemblyJointType.Revolute;
@@ -113,20 +113,20 @@ class RevoluteJointTests {
     });
     check(annotated.length == 1 && !view.relations.all.exists(rule -> rule.id == "e2"),
       "Joint was not attached to its mate exactly once");
-    final joint = definition.joints.find(candidate -> candidate.id == "e2") ?? throw new Exception("Missing joint");
+    final joint = definition.joints.find(candidate -> candidate.id == "e2") ?? throw Exception("Missing joint");
     check(joint.type == AssemblyJointType.Revolute && joint.parent == parent && joint.child == "c1"
       && !view.state().rootPoses.exists(root -> root.occurrence == "c1"), "Wrong published joint");
     // The joint's own frame is a point and direction on the line both poses must share.
     final connector = [for (component in definition.definitions) for (item in component.connectors)
       if (item.name == "e2-parent") item.frame][0];
-    final frame = AssemblyFrames.compose(new AssemblyState(definition, view.state()).worldPose(parent), connector);
+    final frame = AssemblyFrames.compose(AssemblyState(definition, view.state()).worldPose(parent), connector);
     final line = [for (along in [0.0, 40.0]) AssemblyFrames.transformPoint(frame, 0, 0, along)];
     final held = [for (point in line) AssemblyFrames.transformPoint(AssemblyFrames.inverse(before),
       point.x, point.y, point.z)];
 
     var current = made;
     for (degrees in [90.0, -37.5]) {
-      final driven = new AssemblyState(definition, view.state());
+      final driven = AssemblyState(definition, view.state());
       driven.setJoint("e2", degrees * Math.PI / 180);
       final expected = driven.worldPose("c1");
       final moved = current.setJointAngle(current.revoluteJoints()[0], degrees).unwrap();
@@ -182,7 +182,7 @@ class RevoluteJointTests {
         "Jointed part stayed placeable");
     }
     rejects(made.setTwist(kept, 15), "fixes the turn");
-    final posed = new RecipeProject("pose", made);
+    final posed = RecipeProject("pose", made);
     defer posed.close();
     final at = posed.current.placementPose("c1");
     rejects(made.setOffset(kept, null, at), "can still slide");
@@ -199,7 +199,7 @@ class RevoluteJointTests {
   static function mixed(lug:String):Void {
     final motor = Embed.text("../../../templates/motor.assembly.hxon")
       .replace("version = 1\n", 'version = 1\n  linkedPart "Lug" #c9 { document = "b1" }\n');
-    final project = new RecipeProject("mixed picks", load(motor, lug));
+    final project = RecipeProject("mixed picks", load(motor, lug));
     defer project.close();
     final bore = cylinder(project, "c9");
     var found:Null<RecipeDocument> = null;
@@ -213,8 +213,8 @@ class RevoluteJointTests {
         }
       }
     }
-    final base = seated(found ?? throw new Exception("No concentric mate on the motor"));
-    final hinge = new RecipeProject("mixed", base);
+    final base = seated(found ?? throw Exception("No concentric mate on the motor"));
+    final hinge = RecipeProject("mixed", base);
     defer hinge.close();
     final lines = [for (line in hinge.current.lines()) line.partNumber + " x" + line.quantity].join(",");
     final made = base.makeRevolute(base.coaxialMates()[0]).unwrap();
@@ -223,7 +223,7 @@ class RevoluteJointTests {
       && [for (line in hinge.current.lines()) line.partNumber + " x" + line.quantity].join(",") == lines,
       "Mixed conversion");
     AssemblyViewTests.verify(hinge.current);
-    final joints = (hinge.current.assembly ?? throw new Exception("Missing view")).definition().joints;
+    final joints = (hinge.current.assembly ?? throw Exception("Missing view")).definition().joints;
     check(joints.length == 2 && joints.exists(joint -> joint.parent == "c1" && joint.child == "c9"),
       "Lost the generated joint");
   }
@@ -247,12 +247,12 @@ class RevoluteJointTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
-    final frame = new LayoutFrame(1320, 900);
+    final frame = LayoutFrame(1320, 900);
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final project = session.mechanical ?? throw new Exception("Assembly did not open");
+    final project = session.mechanical ?? throw Exception("Assembly did not open");
     session.scene.select("recipe:c1");
     editor.submit(frame);
     check(session.revoluteCandidate("recipe:c1") == null && !editor.commands.execute("assembly.convert-to-joint"),
@@ -267,13 +267,13 @@ class RevoluteJointTests {
     UiQuery.click(editor.ui, UiQuery.require(ui, "Make Revolute joint"));
     editor.submit(frame);
     final made = project.current.source;
-    final bare = machinekit.authoring.PlacementFreedom.describe(free, "c1") ?? throw new Exception("Bare bore");
+    final bare = machinekit.authoring.PlacementFreedom.describe(free, "c1") ?? throw Exception("Bare bore");
     final beforeJoint = machinekit.authoring.PlacementFreedom.describe(base,
-      "c1") ?? throw new Exception("Constrained");
-    final afterJoint = machinekit.authoring.PlacementFreedom.describe(made, "c1") ?? throw new Exception("Joint");
+      "c1") ?? throw Exception("Constrained");
+    final afterJoint = machinekit.authoring.PlacementFreedom.describe(made, "c1") ?? throw Exception("Joint");
     check(bare.freedoms.length == 2 && beforeJoint.freedoms.length == 1
       && beforeJoint.freedoms[0].match(Turn(_, _)), "Unexpected freedom before conversion");
-    final motion = afterJoint.joint ?? throw new Exception("Missing controlled motion");
+    final motion = afterJoint.joint ?? throw Exception("Missing controlled motion");
     check(afterJoint.freedoms.length == 0 && motion.editable && motion.control.prismatic == false,
       "Double counted joint motion");
     check(made.revoluteJoints().length == 1 && session.placementError == null && session.isDirty()
@@ -291,12 +291,12 @@ class RevoluteJointTests {
     editor.submit(frame);
     session.save();
     check(Files.readText(path).unwrap() == turned.document.source && !session.isDirty(), "Save");
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
-    final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
+    final again = reopened.mechanical ?? throw Exception("Missing reopened assembly");
     check(again.current.source.revoluteJoints()[0].angle == 60 && again.current.source.coaxialMates()[0].id == mate.id
-      && (again.current.assembly ?? throw new Exception("Missing view")).definition().joints.length == 1,
+      && (again.current.assembly ?? throw Exception("Missing view")).definition().joints.length == 1,
       "Reopen lost the joint");
   }
 }

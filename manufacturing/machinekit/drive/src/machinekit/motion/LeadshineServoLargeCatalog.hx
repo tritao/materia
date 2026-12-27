@@ -42,7 +42,7 @@ private typedef LargeVariant = {
  */
 class LeadshineServoLargeCatalog {
   public static function rows():Array<LeadshineServoSpec> {
-    var result:Array<LeadshineServoSpec> = [];
+    final result:Array<LeadshineServoSpec> = [];
     function family(frame:LargeFrame,
         variants:Array<LargeVariant>):Void {
       for (v in variants) {

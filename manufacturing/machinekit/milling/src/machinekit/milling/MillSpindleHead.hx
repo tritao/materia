@@ -21,32 +21,32 @@ class MillSpindleHead extends MillSpindlePayload {
       throw "Spindle belt adjustment exceeds its slots";
     }
     gauge = F.translation(0, l.spindleY, l.headBottom - Bt30Cartridge.SEAT);
-    addComponent("spindle", new Bt30Cartridge(), gauge);
+    addComponent("spindle", Bt30Cartridge(), gauge);
     rotating("rotor",
-      new MillPowerDrawbarPart(new ComponentValues().setToken("role", "rotor")),
+      MillPowerDrawbarPart(ComponentValues().setToken("role", "rotor")),
       gauge,
       "spindle",
       "rotor-turn",
       MillBeltSpindle.MAXIMUM_RPM * 2 * Math.PI / 60);
     for (role in ["springs", "pullStud", "holder", "reactionFrame", "cylinder"]) {
       fixed(role,
-        new MillPowerDrawbarPart(new ComponentValues().setToken("role", role)),
+        MillPowerDrawbarPart(ComponentValues().setToken("role", role)),
         gauge,
         (role == "reactionFrame" || role == "cylinder") ? "spindle" : "rotor");
     }
-    moving("drawbar", new MillPowerDrawbarPart(new ComponentValues().setToken("role", "drawbar")), gauge, "rotor", 4.5);
-    fixed("gripper", new MillPowerDrawbarPart(new ComponentValues().setToken("role", "gripper")), gauge, "drawbar");
+    moving("drawbar", MillPowerDrawbarPart(ComponentValues().setToken("role", "drawbar")), gauge, "rotor", 4.5);
+    fixed("gripper", MillPowerDrawbarPart(ComponentValues().setToken("role", "gripper")), gauge, "drawbar");
     moving("pistonRod",
-      new MillPowerDrawbarPart(new ComponentValues().setToken("role", "pistonRod")),
+      MillPowerDrawbarPart(ComponentValues().setToken("role", "pistonRod")),
       gauge,
       "cylinder",
       MillDrawbarLayout.RELEASE_STROKE);
     fixed("piston",
-      new MillPowerDrawbarPart(new ComponentValues().setToken("role", "piston")),
+      MillPowerDrawbarPart(ComponentValues().setToken("role", "piston")),
       gauge,
       "pistonRod");
     for (i in 0...6) {
-      var a = i * Math.PI / 3;
+      final a = i * Math.PI / 3;
       fixed('collarBolt$i',
         SocketHeadCapScrew.metric("M6", 30),
         F.fromRotationMatrix(53.5 * Math.cos(a),
@@ -82,12 +82,13 @@ class MillSpindleHead extends MillSpindlePayload {
           "reactionFrame");
       }
     }
-    var motor = drive.motor();
-    var face = gauge.z + drive.face(), mountBottom = l.headBottom + l.headHeight;
-    var centres = drive.centres() + adjustment;
+    final motor = drive.motor();
+    final face = gauge.z + drive.face();
+    final mountBottom = l.headBottom + l.headHeight;
+    final centres = drive.centres() + adjustment;
     fixed("motorCarrier", drive, gauge, "spindle");
     // Route catalog power/feedback connectors sideways, clear of the Z screw stack.
-    var motorPose = F.fromRotationMatrix(0,
+    final motorPose = F.fromRotationMatrix(0,
       l.spindleY + centres,
       face,
       [0, 1, 0, 1, 0, 0, 0, 0, -1]);
@@ -98,8 +99,8 @@ class MillSpindleHead extends MillSpindlePayload {
       drive.motorPulley(),
       F.translation(0, l.spindleY + centres, gauge.z + 251),
       "motorShaft");
-    fixed("beltGuard", new MillSpindleDrivePart(drive.values().setToken("role", "guard")), gauge, "motorCarrier");
-    var guardX = drive.guardBoltX();
+    fixed("beltGuard", MillSpindleDrivePart(drive.values().setToken("role", "guard")), gauge, "motorCarrier");
+    final guardX = drive.guardBoltX();
     for (x in [-guardX, guardX]) {
       fixed('guardBolt$x',
         SocketHeadCapScrew.metric("M4", 10),
@@ -129,8 +130,10 @@ class MillSpindleHead extends MillSpindlePayload {
           "motorCarrier");
       }
     }
-    var i = 0, size = drive.screwSize(), nut = machinekit.standard.HexNut.metric(size);
-    var length = 5 * Math.ceil((12 + drive.flangeThickness() + nut.height + 2) / 5);
+    var i = 0;
+    final size = drive.screwSize();
+    final nut = machinekit.standard.HexNut.metric(size);
+    final length = 5 * Math.ceil((12 + drive.flangeThickness() + nut.height + 2) / 5);
     for (p in drive.mountingHoles()) {
       fixed('motorBolt${i}',
         SocketHeadCapScrew.metric(size, length),

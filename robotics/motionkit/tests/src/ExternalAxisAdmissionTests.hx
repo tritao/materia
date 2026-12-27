@@ -21,23 +21,25 @@ class ExternalAxisAdmissionTests {
   }
 
   public static function run():Void {
-    var model = new RobotModel("counter-stop");
-    var root = model.addLink(new Link("base")), carriage = model.addLink(new Link("carriage"));
-    var track = model.addJoint(new Joint("track", JointType.Prismatic, root, carriage));
+    final model = RobotModel("counter-stop");
+    final root = model.addLink(Link("base"));
+    final carriage = model.addLink(Link("carriage"));
+    final track = model.addJoint(Joint("track", JointType.Prismatic, root, carriage));
     track.axis = [1, 0, 0];
     track.limits.lower = 0;
     track.limits.upper = 1;
-    var motor = new robotkit.model.Actuator("motor", 1, 10,
+    final motor = robotkit.model.Actuator("motor", 1, 10,
       robotkit.model.Transmission.SimpleTransmission(track.id, 50, 0)) {
         fullStepsPerRevolution = 200,
         microsteps = 16
       };
     model.addActuator(motor);
-    var flange = model.addFrame(new Frame("flange", carriage));
-    var group = new robotkit.manipulation.KinematicGroup(model, root.id, flange.id,
+    final flange = model.addFrame(Frame("flange", carriage));
+    final group = robotkit.manipulation.KinematicGroup(model, root.id, flange.id,
       null, Transform3.identity(), null, ["track"]);
-    var halfStep = Math.PI / (200 * 16 * 50);
-    var lower = [-halfStep], upper = [1 + halfStep];
+    final halfStep = Math.PI / (200 * 16 * 50);
+    final lower = [-halfStep];
+    final upper = [1 + halfStep];
     near(motionkit.robot.ExternalAxisGrid.normalizeSeed(group, lower)[0], 0, "counter cell admits lower stop", 1e-12);
     near(motionkit.robot.ExternalAxisGrid.normalizeSeed(group, upper)[0], 1, "counter cell admits upper stop", 1e-12);
     near(lower[0], -halfStep, "IK normalization preserves measured physical start", 1e-12);
@@ -48,7 +50,7 @@ class ExternalAxisAdmissionTests {
     }
     var rejected = false;
     try motionkit.robot.ExternalAxisGrid.describe(group, [0],
-      [new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, -halfStep, 0.1, 2)]) catch (_:Exception) rejected =
+      [motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, -halfStep, 0.1, 2)]) catch (_:Exception) rejected =
       true;
     check(rejected, "counter admission never expands authored search ranges");
     motor.fullStepsPerRevolution = 0;

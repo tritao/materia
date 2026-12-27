@@ -12,22 +12,20 @@ import spatialkit.Vec3;
  * Numeric branch IDs identify seeds, not persistent geometric branches.
  */
 class NumericBranchIk implements AnalyticIk {
-  public final group:KinematicGroup;
   public final diagnostic:String;
   final tolerance:IkTolerance;
   final fixedSeeds:Array<Array<Float>>;
 
-  public function new(group:KinematicGroup, reason:String, ?tolerance:IkTolerance) {
+  public function new(public final group:KinematicGroup, reason:String, ?tolerance:IkTolerance) {
     if (group == null || reason == null || reason.trim()
       == "") {
       throw "Numeric fallback requires a group and an unsupported-family diagnostic";
     }
-    this.group = group;
     diagnostic = "Unsupported analytic family: " + reason + "; using multi-seed numeric IK";
-    this.tolerance = tolerance ?? new IkTolerance();
-    var n = group.group.count();
-    var centre = [for (i in 0...n) {
-      var limits = group.group.limitsOf(i);
+    this.tolerance = tolerance ?? IkTolerance();
+    final n = group.group.count();
+    final centre = [for (i in 0...n) {
+      final limits = group.group.limitsOf(i);
       (Math.isFinite(limits.lower)
         && Math.isFinite(limits.upper) && limits.lower < limits.upper) ? (limits.lower + limits.upper) * 0.5 : 0.0;
     }];
@@ -35,7 +33,8 @@ class NumericBranchIk implements AnalyticIk {
     for (i in 0...n) {
       if (!group.external[i]) {
         for (fraction in [0.2, 0.8]) {
-          var q = centre.copy(), limits = group.group.limitsOf(i);
+          final q = centre.copy();
+          final limits = group.group.limitsOf(i);
           q[i] = Math.isFinite(limits.lower) && Math.isFinite(limits.upper) && limits.lower < limits.upper
             ? limits.lower + fraction * (limits.upper - limits.lower) : (fraction < 0.5 ? -Math.PI : Math.PI);
           fixedSeeds.push(q);
@@ -63,7 +62,7 @@ class NumericBranchIk implements AnalyticIk {
       || neighbours == null) {
       throw "Numeric fallback requires a target, neighbours and complete lattice cell";
     }
-    var held = [for (i in 0...jointCount()) if (group.external[i]) i];
+    final held = [for (i in 0...jointCount()) if (group.external[i]) i];
     if (heldJoints != null) {
       for (j in heldJoints) {
         if (j < 0 || j >= jointCount()) throw "Numeric held joint lies outside the group";
@@ -73,21 +72,24 @@ class NumericBranchIk implements AnalyticIk {
     for (i in 0...jointCount()) {
       if (!Math.isFinite(cell[i])) throw "Numeric fallback seed must be finite";
       if (group.external[i]) {
-        var bounds = group.group.limitsOf(i);
+        final bounds = group.group.limitsOf(i);
         if (cell[i] < bounds.lower || cell[i] > bounds.upper) return [];
       }
     }
-    var answers:Array<AnalyticBranch> = [], seeds = includeFixedSeeds ? neighbours.concat(fixedSeeds) : neighbours;
-    var task = ToolFreedom.of(target, freedom, tolerance.orientation);
-    var attempted = new Map<String, Array<Array<Float>>>();
+    final answers:Array<AnalyticBranch> = [];
+    final seeds = includeFixedSeeds ? neighbours.concat(fixedSeeds) : neighbours;
+    final task = ToolFreedom.of(target, freedom, tolerance.orientation);
+    final attempted = Map<String, Array<Array<Float>>>();
     for (index in 0...seeds.length) {
       if (seeds[index] == null || seeds[index].length != jointCount()) throw "Numeric fallback neighbour is incomplete";
-      var q = seeds[index].copy();
+      final q = seeds[index].copy();
       for (i in held) q[i] = cell[i];
       // Holding a cell can collapse neighbour seeds that differed only in
       // external coordinates. Solve each exact resulting seed once, preserving
       // its first original index and every distinct internal configuration.
-      var key = [for (v in q) '$v'].join(","), bucket = attempted.get(key), repeated = false;
+      final key = [for (v in q) '$v'].join(",");
+      var bucket = attempted.get(key);
+      var repeated = false;
       if (bucket != null) {
         for (previous in bucket) {
           var same = true;
@@ -103,11 +105,11 @@ class NumericBranchIk implements AnalyticIk {
         attempted.set(key, bucket);
       }
       bucket.push(q.copy());
-      var options = task.options(tolerance);
+      final options = task.options(tolerance);
       options.held = held;
       options.heldValues = [for (i in held) cell[i]];
-      var solved = group.solve(Transform3.from(new Vec3(task.target.x, task.target.y, task.target.z),
-        new Quat(task.target.qx, task.target.qy, task.target.qz, task.target.qw)),
+      final solved = group.solve(Transform3.from(Vec3(task.target.x, task.target.y, task.target.z),
+        Quat(task.target.qx, task.target.qy, task.target.qz, task.target.qw)),
         q,
         options);
       if (!solved.converged) continue;
@@ -117,7 +119,7 @@ class NumericBranchIk implements AnalyticIk {
         for (i in 0...jointCount()) distance += Math.pow(answer.q[i] - solved.q[i], 2);
         if (Math.sqrt(distance) < tolerance.candidateSeparation) duplicate = true;
       }
-      if (!duplicate) answers.push(new AnalyticBranch(solved.q, index, false, false));
+      if (!duplicate) answers.push(AnalyticBranch(solved.q, index, false, false));
     }
     return answers;
   }

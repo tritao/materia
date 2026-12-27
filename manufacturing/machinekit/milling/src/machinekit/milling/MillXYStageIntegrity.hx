@@ -15,7 +15,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class MillXYStageIntegrity {
   public static function check(axis:MillXYStage, frame:MillFrame):Diagnostics {
     if (axis == null || frame == null || axis.layout.frame != frame.layout) throw "XY audit needs matching datums";
-    var owned:Array<Part> = [], cache = new PosedParts(), out:Diagnostics;
+    final owned:Array<Part> = [];
+    final cache = PosedParts();
+    var out:Diagnostics;
     {
       defer {
         dispose(owned);
@@ -33,17 +35,17 @@ class MillXYStageIntegrity {
     && !id.startsWith("nutBracketY") && !id.startsWith("blockY") && !id.contains("X");
 
   static function sweep(axis:MillXYStage, id:String, dx:Float, dy:Float, owned:Array<Part>, cache:PosedParts):Part {
-    var l = axis.layout;
+    final l = axis.layout;
     if (id == "table") {
       // Split the swept ribbed section to preserve the central drive corridor.
-      var moved = PartRecordings.evaluate(doc -> {
-        var halfX = (400 + dx) / 2, halfY = (l.tableDepth + dy) / 2, riserHalfY = (34 + dy) / 2;
-        var pieces:Array<cadkit.parametric.Feature> = [
+      final moved = PartRecordings.evaluate(doc -> {
+        final halfX = (400 + dx) / 2, halfY = (l.tableDepth + dy) / 2, riserHalfY = (34 + dy) / 2;
+        final pieces:Array<cadkit.parametric.Feature> = [
           doc.boxBetween(-halfX, halfX, l.centreY - halfY, l.centreY + halfY, l.tableBottom,
             l.tableBottom + MillXYStageLayout.TABLE_HEIGHT)
         ];
         for (side in [-1, 1]) {
-          var y = l.centreY + side * l.xRailSpacing / 2;
+          final y = l.centreY + side * l.xRailSpacing / 2;
           pieces.push(doc.boxBetween(-halfX, halfX, y - riserHalfY, y + riserHalfY,
             l.tableBottom - MillXYStageLayout.RISER_HEIGHT, l.tableBottom));
         }
@@ -54,37 +56,39 @@ class MillXYStageIntegrity {
     }
     if (id == "saddle") {
       // Extrude the saddle section over the full Y interval.
-      var saddle = new MillCrossSaddle(axis.saddle.values().setNumber("depth",
+      final saddle = MillCrossSaddle(axis.saddle.values().setNumber("depth",
         l.saddleDepth + dy).setBoolean("motorPocket",
         false).setBoolean("ribbed",
         false).setBoolean("blockAccess",
         false).setBoolean("nutBoss",
         false).setBoolean("nutServiceAccess",
         false));
-      var part = cache.posed(saddle, axis.zeroPose(id));
+      final part = cache.posed(saddle, axis.zeroPose(id));
       owned.push(part);
       return part;
     }
-    var b = cache.box(axis.component(id), axis.zeroPose(id));
-    var part = PartRecordings.evaluate(doc -> doc.boxBetween(b.minX - dx / 2, b.maxX + dx / 2, b.minY - dy / 2,
+    final b = cache.box(axis.component(id), axis.zeroPose(id));
+    final part = PartRecordings.evaluate(doc -> doc.boxBetween(b.minX - dx / 2, b.maxX + dx / 2, b.minY - dy / 2,
       b.maxY + dy / 2, b.minZ, b.maxZ));
     owned.push(part);
     return part;
   }
 
   static function run(axis:MillXYStage, frame:MillFrame, owned:Array<Part>, cache:PosedParts):Diagnostics {
-    var out = new Diagnostics(), l = axis.layout, components = axis.components();
-    var fixedY = [for (m in components) if (yFixed(m.id)
+    final out = Diagnostics();
+    final l = axis.layout;
+    final components = axis.components();
+    final fixedY = [for (m in components) if (yFixed(m.id)
       && m.id != "screwY" && m.id != "motorShaftY" && m.id != "couplingY") m];
-    var fixedX = [for (m in components) if (!tableMember(m.id) && (m.id.contains("X")
+    final fixedX = [for (m in components) if (!tableMember(m.id) && (m.id.contains("X")
       || m.id == "saddle") && m.id != "screwX" && m.id != "motorShaftX" && m.id != "couplingX") m];
     // X moving parts against their stationary saddle and drive.
     for (m in components) {
       if (tableMember(m.id)) {
-        var moving = sweep(axis, m.id, 2 * l.xHalfTravel, 0, owned, cache);
+        final moving = sweep(axis, m.id, 2 * l.xHalfTravel, 0, owned, cache);
         for (other in fixedX) {
           if (checkedRunningPair(axis, m.id, other.id, out, cache)) continue;
-          var fixed = cache.posed(other.component, axis.zeroPose(other.id));
+          final fixed = cache.posed(other.component, axis.zeroPose(other.id));
           owned.push(fixed);
           noOverlap(out, moving, fixed, 'X sweep ${m.id}/${other.id}');
           fixed.close();
@@ -92,19 +96,19 @@ class MillXYStageIntegrity {
         moving.close();
       }
     }
-    var poses:Map<String, AssemblyFrame> = frame.solvedPoses();
-    var frameParts:Array<{id:String, part:Part}> = [];
+    final poses:Map<String, AssemblyFrame> = frame.solvedPoses();
+    final frameParts:Array<{id:String, part:Part}> = [];
     for (member in frame.components()) {
-      var pose = poses.get(member.id);
+      final pose = poses.get(member.id);
       if (pose == null) throw 'Missing solved pose for "${member.id}"';
-      var part = cache.posed(member.component, pose);
+      final part = cache.posed(member.component, pose);
       owned.push(part);
       frameParts.push({id: member.id, part: part});
     }
     // Stationary Y hardware is now inside the casting: prove the bays and shaft tunnel, too.
     for (m in components) {
       if (yFixed(m.id)) {
-        var part = cache.posed(m.component, axis.zeroPose(m.id));
+        final part = cache.posed(m.component, axis.zeroPose(m.id));
         owned.push(part);
         for (other in frameParts) {
           // Nominal threads intentionally engage their matching steel hatch anchor.
@@ -117,17 +121,17 @@ class MillXYStageIntegrity {
 
     for (m in components) {
       if (!yFixed(m.id)) {
-        var moving = sweep(axis, m.id, tableMember(m.id) ? 2 * l.xHalfTravel : 0, 2 * l.yHalfTravel, owned, cache);
+        final moving = sweep(axis, m.id, tableMember(m.id) ? 2 * l.xHalfTravel : 0, 2 * l.yHalfTravel, owned, cache);
         for (other in fixedY) {
           if (checkedRunningPair(axis, m.id, other.id, out, cache)) continue;
-          var fixed = cache.posed(other.component, axis.zeroPose(other.id));
+          final fixed = cache.posed(other.component, axis.zeroPose(other.id));
           owned.push(fixed);
           noOverlap(out, moving, fixed, 'XY sweep ${m.id}/${other.id}');
           fixed.close();
         }
         for (other in frameParts) noOverlap(out, moving, other.part, 'XY sweep ${m.id}/frame/${other.id}');
         if (m.id == "saddle") {
-          var shaft = cache.posed(l.yDriveScrew, axis.zeroPose("screwY"));
+          final shaft = cache.posed(l.yDriveScrew, axis.zeroPose("screwY"));
           owned.push(shaft);
           noOverlap(out, moving, shaft, "Y shaft clears the complete saddle sweep");
           shaft.close();
@@ -136,12 +140,13 @@ class MillXYStageIntegrity {
       }
     }
     if (frame.zAxis != null) {
-      var zAxis = new MillZAxis(frame.zAxis);
-      var zParts:Array<{id:String, part:Part}> = [];
+      final zAxis = MillZAxis(frame.zAxis);
+      final zParts:Array<{id:String, part:Part}> = [];
       for (member in zAxis.components()) {
-        var pose = zAxis.zeroPose(member.id), part:Part;
+        final pose = zAxis.zeroPose(member.id);
+        var part:Part;
         if (MillZAxis.isTranslating(member.id)) {
-          var b = cache.box(member.component, pose);
+          final b = cache.box(member.component, pose);
           part = PartRecordings.evaluate(doc -> doc.boxBetween(b.minX, b.maxX, b.minY, b.maxY,
             b.minZ + zAxis.layout.lower, b.maxZ));
         } else {
@@ -151,7 +156,7 @@ class MillXYStageIntegrity {
         zParts.push({id: member.id, part: part});
       }
       for (member in components) {
-        var part = yFixed(member.id) ? cache.posed(member.component, axis.zeroPose(member.id)) : sweep(axis,
+        final part = yFixed(member.id) ? cache.posed(member.component, axis.zeroPose(member.id)) : sweep(axis,
           member.id,
           tableMember(member.id) ? 2 * l.xHalfTravel : 0,
           2 * l.yHalfTravel,
@@ -168,9 +173,9 @@ class MillXYStageIntegrity {
         "table/head",
         "Table enters the lower Z head envelope");
     }
-    var design = MillYNutDesignChecks.check(axis, frame);
+    final design = MillYNutDesignChecks.check(axis, frame);
     for (item in design.items) out.add(item.severity, item.code, item.subject, item.message);
-    var mounts = FoundationIntegrity.checkMounts(frame,
+    final mounts = FoundationIntegrity.checkMounts(frame,
       [
         {name: "Y fixed bearing pedestal", parent: "base/driveYFixed"},
         {name: "Y floating bearing pedestal", parent: "base/driveYFloating"}
@@ -186,32 +191,33 @@ class MillXYStageIntegrity {
    */
   static function checkedRunningPair(axis:MillXYStage,
       blockId:String, railId:String, out:Diagnostics, cache:PosedParts):Bool {
-    final carriage = axis.component(blockId) as? machinekit.motion.LinearRailBlock,
-      rail = axis.component(railId) as? machinekit.motion.LinearRail;
+    final carriage = axis.component(blockId) as? machinekit.motion.LinearRailBlock;
+    final rail = axis.component(railId) as? machinekit.motion.LinearRail;
     if (carriage == null || rail == null) return false;
     if (carriage.drawing != machinekit.motion.LinearRailBlock.SUPPLIER || carriage.spec.rail != rail.spec.rail
       || !machinekit.motion.LinearRail.hasMeasuredSection(rail.spec)) {
       return false;
     }
-    var railPose = axis.zeroPose(railId), blockPose = axis.zeroPose(blockId);
-    var relative = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(railPose),
+    final railPose = axis.zeroPose(railId);
+    final blockPose = axis.zeroPose(blockId);
+    final relative = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(railPose),
       blockPose);
-    var along = materia.assembly.AssemblyFrames.transformVector(relative,
-      0, 0, 1),
-      up = materia.assembly.AssemblyFrames.transformVector(relative,
-        0,
-        1,
-        0);
+    final along = materia.assembly.AssemblyFrames.transformVector(relative,
+      0, 0, 1);
+    final up = materia.assembly.AssemblyFrames.transformVector(relative,
+      0,
+      1,
+      0);
     if (Math.abs(relative.x) > 1e-6
       || Math.abs(relative.y) > 1e-6 || Math.abs(along.z - 1) > 1e-6 || Math.abs(up.y - 1) > 1e-6) {
       return false;
     }
-    var raw = machinekit.motion.LinearRail.measuredSection(rail.spec.rail, 200);
-    var uniform = PosedParts.moved(raw,
+    final raw = machinekit.motion.LinearRail.measuredSection(rail.spec.rail, 200);
+    final uniform = PosedParts.moved(raw,
       materia.assembly.AssemblyFrames.compose(railPose,
       materia.assembly.AssemblyFrames.translation(0, 0, relative.z - 100)));
     raw.close();
-    var detailed = cache.posed(carriage, blockPose);
+    final detailed = cache.posed(carriage, blockPose);
     {
       defer {
         detailed.close();
@@ -234,7 +240,7 @@ class MillXYStageIntegrity {
     for (end in ["Front", "Rear"]) {
       for (side in [-1, 1]) {
         for (name in ["Lower", "Upper"]) {
-          var prefix = end == "Front" ? "frontCoverBoltY" : "rearCoverBoltY";
+          final prefix = end == "Front" ? "frontCoverBoltY" : "rearCoverBoltY";
           if (bolt == '$prefix$side$name'
             && insert == '${end == "Rear" ? "column" : "base"}/hatch$end${side < 0 ? "Left" : "Right"}${name}') {
             return true;
@@ -247,7 +253,8 @@ class MillXYStageIntegrity {
 
   static function noOverlap(out:Diagnostics, a:Part, b:Part, subject:String):Void {
     if (PosedParts.apart(PosedParts.boxOf(a), PosedParts.boxOf(b))) return;
-    var common = a.intersect(b), volume:Float;
+    final common = a.intersect(b);
+    var volume:Float;
     {
       defer common.close();
       volume = common.volume();

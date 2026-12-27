@@ -27,24 +27,24 @@ class WorkshopFrame {
 
   static inline final TABLE = 112.0;
 
-  public final steel:ServiceFrameSteel;
   public final pipes:Array<{run:ServiceSegment, a:ServicePoint, b:ServicePoint}> = [];
   public final ends:Array<FrameEnd> = [];
 
-  public function new(plan:Plan, steel:ServiceFrameSteel) {
-    this.steel = steel;
+  public function new(plan:Plan, public final steel:ServiceFrameSteel) {
     final box = steel.spec;
     final wet = ServiceLayout.segments(plan).filter(s -> s.system == "cold" || s.system == "hot");
     final uses:Map<String, Int> = [];
     for (s in wet) {
       for (p in [s.a, s.b]) uses.set(p.id, (uses.get(p.id) ?? 0) + 1);
     }
-    var taps = 0, joints = 0;
+    var taps = 0;
+    var joints = 0;
     for (s in wet) {
       if (s.a.level == box.level) {
         final range = inside(s, box);
         if (range == null) continue;
-        final a = along(s, range.from), b = along(s, range.to);
+        final a = along(s, range.from);
+        final b = along(s, range.to);
         pipes.push({run: s, a: a, b: b});
         for (end in [
           {t: range.from, limit: 0.0, p: s.a, at: a, far: s.a},
@@ -54,9 +54,9 @@ class WorkshopFrame {
           if (end.t != end.limit) {
             final peer = plan.building.serviceFrames.find(f -> f.id != box.id && f.level == box.level
               && inside(s, f) != null);
-            ends.push(new FrameEnd('J${++joints}', "joint", s, end.at.x, end.at.y, end.at.z, peer?.id ?? ""));
+            ends.push(FrameEnd('J${++joints}', "joint", s, end.at.x, end.at.y, end.at.z, peer?.id ?? ""));
           } else if (uses.get(end.p.id) == 1)
-            ends.push(new FrameEnd('T${++taps}', "tap", s, end.at.x, end.at.y, end.at.z, ""));
+            ends.push(FrameEnd('T${++taps}', "tap", s, end.at.x, end.at.y, end.at.z, ""));
         }
       }
     }
@@ -99,18 +99,21 @@ class WorkshopFrame {
 
   /** Seen from the room, with every fitting and site joint listed beside it. */
   public function drawing(v:ViewportInput):Viewport {
-    final s = steel.spec, run = s.run() * 1.0;
+    final s = steel.spec;
+    final run = s.run() * 1.0;
     // Looking at a north or west face, the plan axis runs from right to left.
     final flip = s.face == North || s.face == West;
     function u(x:Float, y:Float):Float {
       final d = s.alongX() ? x - s.x : y - s.y;
       return flip ? run - d : d;
     }
-    final view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, 0, -150, run,
+    final view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, 0, -150, run,
       s.height + 40.0, TABLE);
     for (p in steel.parts) {
-      final box = ServiceFrameSteel.box(p), z = box.low[2] - s.elevation;
-      final a = u(box.low[0], box.low[1]), b = u(box.low[0] + box.size[0], box.low[1] + box.size[1]);
+      final box = ServiceFrameSteel.box(p);
+      final z = box.low[2] - s.elevation;
+      final a = u(box.low[0], box.low[1]);
+      final b = u(box.low[0] + box.size[0], box.low[1] + box.size[1]);
       view.rect(Math.min(a, b), z, Math.max(a, b), z + box.size[2], p.role == "post" ? "#9fb4c0" : "#c4d1d9");
     }
     for (p in pipes) {
@@ -118,7 +121,8 @@ class WorkshopFrame {
         view.px(u(p.b.x, p.b.y)), view.py(p.b.z - s.elevation), p.run.ink(), 0.7));
     }
     for (e in ends) {
-      final x = view.px(u(e.x, e.y)), y = view.py(e.z - s.elevation);
+      final x = view.px(u(e.x, e.y));
+      final y = view.py(e.z - s.elevation);
       view.marks.push(Box(x - 2.4, y - 1.7, 4.8, 3.4, "#ffffff", 0.18));
       view.label(x, y, e.tag, 2.1, 4.6, e.run.ink());
     }
@@ -147,10 +151,12 @@ class WorkshopFrame {
   }
 
   public static function csv(plan:Plan):String {
-    final rows = ["frame,name,item,part,detail,length_mm,kg,x_mm,y_mm,z_mm"], text = QuantityExport.field;
+    final rows = ["frame,name,item,part,detail,length_mm,kg,x_mm,y_mm,z_mm"];
+    final text = QuantityExport.field;
     function n(v:Float):Float return v.roundTo(2);
     for (steel in ServiceFrameSteel.resolve(plan.building)) {
-      final frame = new WorkshopFrame(plan, steel), s = steel.spec;
+      final frame = WorkshopFrame(plan, steel);
+      final s = steel.spec;
       final name = text(s.id) + "," + text(s.label);
       for (p in steel.parts) {
         final low = ServiceFrameSteel.box(p).low;

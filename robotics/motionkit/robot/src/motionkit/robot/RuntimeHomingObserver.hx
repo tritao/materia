@@ -12,23 +12,17 @@ import robotkit.runtime.JointSwitchFrame;
  * physical endpoint coordinates. Explicit translations handle those two source
  * domains separately; velocities remain unchanged. */
 class RuntimeHomingObserver {
-  final robot:Robot;
-  final axes:Map<Int, HomingAxis> = new Map();
-  final translatePosition:(Int, Float) -> Float;
-  final translateEdge:(Int, Float) -> Float;
+  final axes:Map<Int, HomingAxis> = Map();
 
-  public function new(robot:Robot,
+  public function new(final robot:Robot,
       axes:Array<HomingAxis>,
-      translatePosition:(Int, Float) -> Float,
-      translateEdge:(Int, Float) -> Float) {
+      final translatePosition:(Int, Float) -> Float,
+      final translateEdge:(Int, Float) -> Float) {
     if (robot == null || axes == null || axes.length == 0 || translatePosition == null
       || translateEdge == null) {
       throw "Runtime homing observation requires robot, axes and coordinate translation";
     }
-    this.robot = robot;
-    this.translatePosition = translatePosition;
-    this.translateEdge = translateEdge;
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (axis in axes) {
       if (axis == null || this.axes.exists(axis.joint)) throw "Duplicate or null homing axis";
       this.axes.set(axis.joint, axis);
@@ -40,9 +34,9 @@ class RuntimeHomingObserver {
   }
 
   public function observe(joint:Int):HomingObservation {
-    var axis = axes.get(joint);
+    final axis = axes.get(joint);
     if (axis == null) throw "Homing observation requested an unknown joint";
-    var snapshot = robot.snapshot();
+    final snapshot = robot.snapshot();
     if (snapshot == null || joint < 0 || joint >= snapshot.positions.length || snapshot.velocities.length
       != snapshot.positions.length || snapshot.setpointPositions.length != snapshot.positions.length) {
       throw "Homing runtime returned an invalid joint observation";
@@ -52,22 +46,22 @@ class RuntimeHomingObserver {
       || snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP) {
       throw 'Homing runtime has a safety fault ${snapshot.faultCode} on joint $joint';
     }
-    var sensorCount = snapshot.sensors.length;
+    final sensorCount = snapshot.sensors.length;
     for (i in 0...sensorCount) {
-      var frame = snapshot.sensors.get(i);
+      final frame = snapshot.sensors.get(i);
       if (frame == null) throw "Homing snapshot has duplicate or null sensor frames";
       for (j in (i + 1)...sensorCount) {
-        var other = snapshot.sensors.get(j);
+        final other = snapshot.sensors.get(j);
         if (other != null && other.sensorId == frame.sensorId)
           throw "Homing snapshot has duplicate or null sensor frames";
       }
     }
-    var signals:Array<HomingSwitchObservation> = [];
+    final signals:Array<HomingSwitchObservation> = [];
     for (switchIndex in 0...axis.switches.length) {
-      var contact = axis.switches[switchIndex];
+      final contact = axis.switches[switchIndex];
       var frame:Null<SensorFrame> = null;
       for (i in 0...sensorCount) {
-        var candidate = snapshot.sensors.get(i);
+        final candidate = snapshot.sensors.get(i);
         if (candidate.sensorId == contact.id) {
           frame = candidate;
           break;
@@ -77,12 +71,12 @@ class RuntimeHomingObserver {
         || frame.frameId != contact.frameId) {
         throw 'Homing switch "${contact.id}" has no matching mounted frame';
       }
-      var reading = new JointSwitchFrame(frame);
-      var edge = reading.closingEdgePosition;
-      var translatedEdge:Null<Float> = edge == null ? null : translateEdge(joint, edge);
+      final reading = JointSwitchFrame(frame);
+      final edge = reading.closingEdgePosition;
+      final translatedEdge:Null<Float> = edge == null ? null : translateEdge(joint, edge);
       // A digital-only source has no edge identity; it uses sampled-position budgets.
-      var count:Null<Int> = frame.values.length == 4 ? reading.closingEdges : null;
-      signals.push(new HomingSwitchObservation(contact.id,
+      final count:Null<Int> = frame.values.length == 4 ? reading.closingEdges : null;
+      signals.push(HomingSwitchObservation(contact.id,
         reading.active,
         frame.sequence,
         frame.sourceTimestampNs,
@@ -101,7 +95,7 @@ class RuntimeHomingObserver {
         }
       }
     }
-    return new HomingObservation(translatePosition(joint, snapshot.positions.get(joint)),
+    return HomingObservation(translatePosition(joint, snapshot.positions.get(joint)),
       snapshot.velocities.get(joint),
       signals,
       snapshot.sourceTimestampNs,

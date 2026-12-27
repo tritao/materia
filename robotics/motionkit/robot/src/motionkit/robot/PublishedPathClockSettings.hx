@@ -9,22 +9,20 @@ import std.Int64;
  */
 class PublishedPathClockSettings {
   public final ownerPeriodNs:Int64;
-  public final widthPeriods:Int;
-  public final derivativeMargin:Float;
   public final guardNs:Int64;
   /** Source-time lookahead reserved for a normal-planner rest start. */
   public final restartHorizonSeconds:Float;
 
   public function new(ownerPeriodSeconds:Float,
-      widthPeriods:Int,
-      derivativeMargin:Float,
+      public final widthPeriods:Int,
+      public final derivativeMargin:Float,
       restartHorizonSeconds:Float = 1.0) {
     if (!Math.isFinite(ownerPeriodSeconds) || ownerPeriodSeconds < 1e-9 || ownerPeriodSeconds
       > 1) {
       throw "Publication clock needs a deployment owner period between one ns and one second";
     }
     // Share the public policy's width and reserve validation.
-    new PathClockPolicy(widthPeriods, Int64.ofInt(1), derivativeMargin);
+    PathClockPolicy(widthPeriods, Int64.ofInt(1), derivativeMargin);
     if (!Math.isFinite(restartHorizonSeconds) || restartHorizonSeconds <= 0 || !Math.isFinite(2 / restartHorizonSeconds)
       || !Math.isFinite(4 / (restartHorizonSeconds * restartHorizonSeconds)) || 4 / (restartHorizonSeconds
       * restartHorizonSeconds) <= 0) {
@@ -32,8 +30,6 @@ class PublishedPathClockSettings {
     }
     this.restartHorizonSeconds = restartHorizonSeconds;
     ownerPeriodNs = Trajectory.nanoseconds(ownerPeriodSeconds);
-    this.widthPeriods = widthPeriods;
-    this.derivativeMargin = derivativeMargin;
     // 1.5 box widths cover every previous rate history. One owner period
     // covers detection of the primary boundary before selecting its stop.
     // The validated period is <=1e9 ns and width <=8192, so this integer
@@ -48,9 +44,9 @@ class PublishedPathClockSettings {
    * uses the native certificate against the actual executed coefficients.
    */
   public function derivativeBounds():{first:Float, second:Float} {
-    var epsilon = 2.220446049250313e-16;
-    var error = (24 * widthPeriods + 64) * epsilon, gamma = error / (1 - error);
-    var seconds = Int64.toFloat(ownerPeriodNs) * 1e-9 * widthPeriods;
+    final epsilon = 2.220446049250313e-16;
+    final error = (24 * widthPeriods + 64) * epsilon, gamma = error / (1 - error);
+    final seconds = Int64.toFloat(ownerPeriodNs) * 1e-9 * widthPeriods;
     return {
       first: (0.75 + 6 * gamma * widthPeriods) / seconds * (1 + 32 * epsilon),
       second: (2 + 24 * gamma * widthPeriods * widthPeriods) / (seconds * seconds) * (1 + 32 * epsilon)
@@ -68,7 +64,7 @@ class PublishedPathClockSettings {
 
   /** Chain rule for the rest-start clock followed by the executor filter. */
   public function planningDerivativeBounds():{first:Float, second:Float} {
-    var outer = derivativeBounds(), inner = restartBounds();
+    final outer = derivativeBounds(), inner = restartBounds();
     return {
       first: outer.first + inner.acceleration,
       second: outer.second + inner.jerk + 3 * outer.first * inner.acceleration
@@ -88,10 +84,15 @@ class PublishedPathClockSettings {
         throw "Published moving rows need explicit finite positive V/A/J";
       }
     }
-    var d = planningDerivativeBounds(), keep = 1 - derivativeMargin - 512 * 2.220446049250313e-16;
-    var V = physicalV * keep, A = physicalA * keep, J = physicalJ * keep;
+    final d = planningDerivativeBounds();
+    final keep = 1 - derivativeMargin - 512 * 2.220446049250313e-16;
+    final V = physicalV * keep;
+    final A = physicalA * keep;
+    final J = physicalJ * keep;
     function fits(scale:Float):Bool {
-      var velocity = scale * v, acceleration = (scale * a) * scale, jerk = ((scale * j) * scale) * scale;
+      final velocity = scale * v;
+      final acceleration = (scale * a) * scale;
+      final jerk = ((scale * j) * scale) * scale;
       return velocity <= V
         && acceleration + velocity * d.first <= A && jerk + 3 * acceleration * d.first + velocity * d.second <= J;
     }
@@ -104,7 +105,7 @@ class PublishedPathClockSettings {
     if (!Math.isFinite(high) || high <= 0) throw "Published source derivative reserve is not representable";
     var low = 0.0;
     for (_ in 0...64) {
-      var middle = low + (high - low) / 2;
+      final middle = low + (high - low) / 2;
       if (middle == low || middle == high) break;
       if (fits(middle)) low = middle;
       else high = middle;
@@ -115,11 +116,11 @@ class PublishedPathClockSettings {
   }
 
   public function policy(durationNs:Int64, endsAtRest:Bool, restartFromHeld:Bool = false):PathClockPolicy {
-    var primary = endsAtRest ? durationNs : Int64.sub(durationNs, guardNs);
+    final primary = endsAtRest ? durationNs : Int64.sub(durationNs, guardNs);
     if (Int64.compare(primary,
       Int64.ofInt(0)) <= 0) {
       throw "Published moving window is too short for its certified clock stop support";
     }
-    return new PathClockPolicy(widthPeriods, primary, derivativeMargin, restartFromHeld);
+    return PathClockPolicy(widthPeriods, primary, derivativeMargin, restartFromHeld);
   }
 }

@@ -31,7 +31,7 @@ class GroundedWork implements WeldWork {
 
   /** A solid fixed in the world. */
   public function addFixed(solid:ConvexSolid):GroundedWork {
-    var pose = Transform3.identity();
+    final pose = Transform3.identity();
     return add(solid, () -> pose);
   }
 
@@ -40,7 +40,7 @@ class GroundedWork implements WeldWork {
   public function distance(x:Float, y:Float, z:Float):Float {
     var result = Math.POSITIVE_INFINITY;
     for (index in 0...solids.length) {
-      var local = poses[index]().inverse().transformPoint(x, y, z);
+      final local = poses[index]().inverse().transformPoint(x, y, z);
       result = Math.min(result, solids[index].distance(local.x, local.y, local.z));
     }
     for (work in additions) result = Math.min(result, work.distance(x, y, z));
@@ -50,9 +50,9 @@ class GroundedWork implements WeldWork {
   public function ray(ox:Float, oy:Float, oz:Float, dx:Float, dy:Float, dz:Float, range:Float):Float {
     var result = Math.POSITIVE_INFINITY;
     for (index in 0...solids.length) {
-      var inverse = poses[index]().inverse();
-      var origin = inverse.transformPoint(ox, oy, oz);
-      var direction = inverse.transformVector(dx, dy, dz);
+      final inverse = poses[index]().inverse();
+      final origin = inverse.transformPoint(ox, oy, oz);
+      final direction = inverse.transformVector(dx, dy, dz);
       result = Math.min(result,
         solids[index].ray(origin.x, origin.y, origin.z, direction.x, direction.y, direction.z, range));
     }

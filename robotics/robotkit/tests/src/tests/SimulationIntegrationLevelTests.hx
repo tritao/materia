@@ -20,30 +20,30 @@ class SimulationIntegrationLevelTests {
   }
 
   public static function run(includeMujoco:Bool = false):Void {
-    var model = new RobotModel("integration level");
-    var base = model.addLink(new Link("base"));
-    var load = model.addLink(new Link("load"));
-    var joint = model.addJoint(new Joint("joint", JointType.Revolute, base, load));
+    final model = RobotModel("integration level");
+    final base = model.addLink(Link("base"));
+    final load = model.addLink(Link("load"));
+    final joint = model.addJoint(Joint("joint", JointType.Revolute, base, load));
     joint.armature = 0.001;
-    var actuator = new Actuator("servo", 10.0, 100.0, SimpleTransmission("joint", 1.0, 0.0)) {
-      drive = new ServoDrive(5.0, 10.0, 50.0, 100.0, 0.001, 4096),
+    final actuator = Actuator("servo", 10.0, 100.0, SimpleTransmission("joint", 1.0, 0.0)) {
+      drive = ServoDrive(5.0, 10.0, 50.0, 100.0, 0.001, 4096),
       servoStiffness = 10000.0,
       servoDamping = 200.0,
       positionLoopRate = 4000.0
     };
     model.addActuator(actuator);
-    checkLevels(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()), includeMujoco, 3);
-    var piston = model.addLink(new Link("piston"));
+    checkLevels(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()), includeMujoco, 3);
+    final piston = model.addLink(Link("piston"));
     piston.mass = 0.01;
     piston.inertiaTensor = [1e-6, 0.0, 0.0, 0.0, 1e-6, 0.0, 0.0, 0.0, 1e-6];
-    var slide = model.addJoint(new Joint("cylinder", JointType.Prismatic, base, piston));
-    slide.limits = new robotkit.model.JointLimits(0.0, 0.02, 0.2);
+    final slide = model.addJoint(Joint("cylinder", JointType.Prismatic, base, piston));
+    slide.limits = robotkit.model.JointLimits(0.0, 0.02, 0.2);
     slide.limits.overtravel = 0.0001;
     // Authored compliant stop: tc=sqrt(m*cushion/F)/2; MuJoCo resolves tc in two steps.
-    var stopStep = Math.sqrt(0.01 * 0.0001 / (600000.0 * Math.PI * 0.02 * 0.02 / 4.0)) / 4.0;
+    final stopStep = Math.sqrt(0.01 * 0.0001 / (600000.0 * Math.PI * 0.02 * 0.02 / 4.0)) / 4.0;
     slide.limitTimeConstant = 2.0 * stopStep;
-    var pneumatic = new Actuator("cylinder", null, null, SimpleTransmission("cylinder", 1.0, 0.0));
-    pneumatic.drive = new robotkit.model.ActuatorDrive.PneumaticDrive(0.02,
+    final pneumatic = Actuator("cylinder", null, null, SimpleTransmission("cylinder", 1.0, 0.0));
+    pneumatic.drive = robotkit.model.ActuatorDrive.PneumaticDrive(0.02,
       0.008,
       0.02,
       0.2,
@@ -54,19 +54,19 @@ class SimulationIntegrationLevelTests {
       true,
       1.0);
     model.addActuator(pneumatic);
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     checkLevels(blueprint, includeMujoco, Math.ceil(0.01 / stopStep));
   }
 
   static function checkLevels(blueprint:robotkit.runtime.RobotRuntimeBlueprint,
       includeMujoco:Bool, stopSteps:Int):Void {
-    var levels = includeMujoco ? [
+    final levels = includeMujoco ? [
       SimulationFidelity.Test,
       SimulationFidelity.Ideal,
       SimulationFidelity.Physical
     ] : [SimulationFidelity.Test];
     for (level in levels) {
-      var space = SimulationSpace.create(level == SimulationFidelity.Test
+      final space = SimulationSpace.create(level == SimulationFidelity.Test
         ? SimulationSpace.DETERMINISTIC : SimulationSpace.MUJOCO,
         0.01,
         3,

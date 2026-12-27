@@ -18,24 +18,25 @@ import materia.casting.CastingPatterns;
 
   public static function bodyIntent():Void {
     for (kind in ["bed", "column"]) {
-      var values = HobberSkeleton.reference().foundationBodyValues(kind),
-        cuts = CastingPatterns.decode(values.token("features"));
-      var envelope = materia.casting.CastingEnvelope.build(values.number("width"),
+      final values = HobberSkeleton.reference().foundationBodyValues(kind);
+      final cuts = CastingPatterns.decode(values.token("features"));
+      final envelope = materia.casting.CastingEnvelope.build(values.number("width"),
         values.number("depth"),
         values.number("height"));
-      var cavities = CastingCavities.derive(envelope, cuts);
+      final cavities = CastingCavities.derive(envelope, cuts);
       check(cavities.length == cuts.length, "Every declared source cut derives exactly: " + kind);
-      var byFeature = new Map<String, Array<materia.casting.Box3>>(), voids:Array<materia.casting.Box3> = [];
+      final byFeature = Map<String, Array<materia.casting.Box3>>();
+      var voids:Array<materia.casting.Box3> = [];
       for (cavity in cavities) {
         check(CastingCavities.supportsBoxes(cavity),
           "Hobber design cuts retain exact box topology: " + cavity.featureId);
-        var boxes = CastingCavities.boxes(cavity);
+        final boxes = CastingCavities.boxes(cavity);
         byFeature.set(cavity.featureId, boxes);
         voids = voids.concat(boxes);
       }
       for (group in BoxAlgebra.groups(BoxAlgebra.subtract(voids, []))) {
-        var members = cuts.filter(feature -> {
-          var boxes = byFeature.get(feature.id);
+        final members = cuts.filter(feature -> {
+          final boxes = byFeature.get(feature.id);
           if (boxes == null) throw 'Missing cavity boxes for ${feature.id}';
           return BoxAlgebra.volume(BoxAlgebra.subtract(boxes, group)) < BoxAlgebra.volume(boxes) - 1e-7;
         });
@@ -49,10 +50,10 @@ import materia.casting.CastingPatterns;
           == 3,
           "The column is solid apart from its declared head recess");
       } else {
-        var drive = cuts.filter(feature -> feature.id == "pocket-driveRibRear-leftWebInside-floor")[0];
+        final drive = cuts.filter(feature -> feature.id == "pocket-driveRibRear-leftWebInside-floor")[0];
         check(drive.openings.count(opening -> opening.kind == BodyFace && opening.target == "body.z-min") == 1,
           "The drive chamber opens directly to the sole");
-        var duct = cuts.filter(feature -> feature.id == "cable-route")[0];
+        final duct = cuts.filter(feature -> feature.id == "cable-route")[0];
         check(duct.openings.length == 2 && duct.openings.count(opening -> opening.kind == BodyFace) == 2,
           "The cable duct has two real end-face openings");
       }
@@ -66,33 +67,35 @@ import materia.casting.CastingPatterns;
    */
   static function aggregateLands():Void {
     function cavities(kind:String):Array<materia.casting.CastingCavities.FinishedCastingCavity> {
-      var values = HobberSkeleton.reference().foundationBodyValues(kind);
+      final values = HobberSkeleton.reference().foundationBodyValues(kind);
       return CastingCavities.derive(materia.casting.CastingEnvelope.build(values.number("width"),
         values.number("depth"), values.number("height")), CastingPatterns.decode(values.token("features")));
     }
     function limitsOf(cavity:materia.casting.CastingCavities.FinishedCastingCavity):Array<Float>
       return BoxAlgebra.limits(CastingCavities.boxes(cavity)[0]);
-    var bed = cavities("bed");
-    var channel = limitsOf(bed.filter(cavity -> cavity.featureId == "X-drive-channel")[0]),
-      well = limitsOf(bed.filter(cavity -> cavity.featureId == "work-well")[0]);
-    var wall = channel[0] - well[3];
+    final bed = cavities("bed");
+    final channel = limitsOf(bed.filter(cavity -> cavity.featureId == "X-drive-channel")[0]);
+    final well = limitsOf(bed.filter(cavity -> cavity.featureId == "work-well")[0]);
+    final wall = channel[0] - well[3];
     check(wall >= HobberCastingPockets.WALL - 1e-7,
       "The X drive channel leaves " + wall + " mm of wall to the work well, less than " + HobberCastingPockets.WALL);
-    var column = new MineralCastColumn(HobberSkeleton.reference()), measured = 0;
+    final column = MineralCastColumn(HobberSkeleton.reference());
+    var measured = 0;
     for (row in column.insertLocations()) {
       // The drive seat opens into the recess; the others are buried beside it.
       if (row.purpose == materia.casting.InsertSpec.InsertRole.DriveMount) continue;
-      var box = materia.casting.CastingRegionBounds.box(Placed({solid: Insert(row.part.bodySpec()), pose: row.pose}));
+      final box = materia.casting.CastingRegionBounds.box(Placed({solid: Insert(row.part.bodySpec()), pose: row.pose}));
       if (box == null) throw "Column insert has no exact box: " + row.id;
-      var steel = BoxAlgebra.limits(box);
+      final steel = BoxAlgebra.limits(box);
       for (cavity in cavities("column")) {
-        var recess = limitsOf(cavity), squared = 0.0;
+        final recess = limitsOf(cavity);
+        var squared = 0.0;
         for (axis in 0...3) {
-          var gap = Math.max(0.0, Math.max(recess[axis] - steel[axis + 3], steel[axis] - recess[axis + 3]));
+          final gap = Math.max(0.0, Math.max(recess[axis] - steel[axis + 3], steel[axis] - recess[axis + 3]));
           squared += gap * gap;
         }
         measured++;
-        var cover = Math.sqrt(squared);
+        final cover = Math.sqrt(squared);
         check(cover >= MineralCastBed.SOURCE_STEEL_COVER_MM - 1e-7,
           cavity.featureId + " leaves " + cover + " mm of resin over " + row.id + ", less than "
           + MineralCastBed.SOURCE_STEEL_COVER_MM);
@@ -103,7 +106,7 @@ import materia.casting.CastingPatterns;
   }
 
   static function foundationIntent():Void {
-    var selections = std.process.Environment.arguments().contains("--column-only")
+    final selections = std.process.Environment.arguments().contains("--column-only")
       ? [HobberMoldSetup.HobberMoldCasting.Column]
       : std.process.Environment.arguments().contains("--plinth-only")
       ? [HobberMoldSetup.HobberMoldCasting.Plinth] : [
@@ -111,21 +114,22 @@ import materia.casting.CastingPatterns;
         HobberMoldSetup.HobberMoldCasting.Column
       ];
     for (kind in selections) {
-      var foundation:machinekit.structural.MineralFoundation = kind
-        == Plinth ? new MineralCastBed(HobberSkeleton.reference())
-        : new MineralCastColumn(HobberSkeleton.reference());
-      var document = HobberMoldSetup.document(foundation, kind), input = document.input;
-      var axis = kind == Plinth ? F.transformVector(document.setup.sourceToMold, 0, 0,
+      final foundation:machinekit.structural.MineralFoundation = kind
+        == Plinth ? MineralCastBed(HobberSkeleton.reference())
+        : MineralCastColumn(HobberSkeleton.reference());
+      final document = HobberMoldSetup.document(foundation, kind);
+      final input = document.input;
+      final axis = kind == Plinth ? F.transformVector(document.setup.sourceToMold, 0, 0,
         1) : F.transformVector(document.setup.sourceToMold,
         0,
         1,
         0);
       check(axis.z < -1 + 1e-8, "Declared mounting faces point toward the mold bed: " + kind);
-      var lifting = input.inserts.filter(insert -> insert.role == materia.casting.InsertSpec.InsertRole.LiftingMount);
-      var points = [for (point in input.liftingPoints) {
-        var insert = input.inserts.filter(insert -> insert.id == point.insertId)[0];
-        var hole = insert.holes.filter(hole -> hole.id == point.holeId)[0];
-        var position = F.transformPoint(F.compose(insert.pose, hole.frame), 0, 0, 0);
+      final lifting = input.inserts.filter(insert -> insert.role == materia.casting.InsertSpec.InsertRole.LiftingMount);
+      final points = [for (point in input.liftingPoints) {
+        final insert = input.inserts.filter(insert -> insert.id == point.insertId)[0];
+        final hole = insert.holes.filter(hole -> hole.id == point.holeId)[0];
+        final position = F.transformPoint(F.compose(insert.pose, hole.frame), 0, 0, 0);
         {
           id: point.id, x: position.x, y: position.y, z: position.z
         };
@@ -133,22 +137,22 @@ import materia.casting.CastingPatterns;
       check(points.length == 4 && lifting.length == (kind == Plinth ? 4 : 2),
         "Four source lifting threads; the column shares two continuous plates");
       for (point in points.filter(point -> point.id == "liftLeft" || point.id == "liftRight")) {
-        var expectedX = kind == Plinth
+        final expectedX = kind == Plinth
           ? -150 - HobberSkeleton.reference().xNominal().bedCentre : (point.id == "liftLeft" ? -160.0 : 160.0);
-        var expectedY = kind == Plinth ? (point.id == "liftLeft" ? -310.0 : 310.0) : -40.0;
+        final expectedY = kind == Plinth ? (point.id == "liftLeft" ? -310.0 : 310.0) : -40.0;
         check(Math.abs(point.x - expectedX) + Math.abs(point.y - expectedY) < 1e-7,
           "Original lifting service X/Y centre does not move: " + point.id);
       }
-      var additional = points.filter(point -> point.id.startsWith("liftAdditional"));
+      final additional = points.filter(point -> point.id.startsWith("liftAdditional"));
       check(additional.length == 2, "The source retains exactly two additional lifting points");
       check(kind == Plinth ? Math.abs(additional[0].x - additional[1].x) < 1e-7
         && Math.abs(additional[0].y + additional[1].y) < 1e-7 : Math.abs(additional[0].x + additional[1].x) < 1e-7
         && Math.abs(additional[0].y - additional[1].y) < 1e-7,
         "The additional lifting pair remains symmetric");
-      var mass = machinekit.structural.FoundationSizing.asCastMass(foundation);
-      var relative = F.compose(HobberMoldSetup.options(input).serviceOrientation,
+      final mass = machinekit.structural.FoundationSizing.asCastMass(foundation);
+      final relative = F.compose(HobberMoldSetup.options(input).serviceOrientation,
         F.inverse(document.setup.sourceToMold));
-      var handling:materia.tooling.casting.CastingMoldPlan.HandlingPlan = {
+      final handling:materia.tooling.casting.CastingMoldPlan.HandlingPlan = {
         liftingPoints: input.liftingPoints,
         requiresFlip: F.transformVector(relative, 0, 0, 1).z < 1 - 1e-8,
         moldToService: relative,
@@ -158,24 +162,29 @@ import materia.casting.CastingPatterns;
           mass.centreOfMass.y,
           mass.centreOfMass.z)
       };
-      var liftingChecks = HobberMoldReview.liftingReview(document, handling);
+      final liftingChecks = HobberMoldReview.liftingReview(document, handling);
       check(!liftingChecks.any(row -> row.status
         == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail),
         "Delivered lift review resolves each explicit thread, including multiple threads on one plate");
       check(liftingChecks.count(row -> row.rule == "tooling.handling.lift-polygon"
         && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
         "Delivered lifting polygon uses all four source threads");
-      var xs = [for (point in points) point.x], ys = [for (point in points) point.y];
+      final xs = [for (point in points) point.x];
+      final ys = [for (point in points) point.y];
       std.Comparison.sort(xs);
       std.Comparison.sort(ys);
-      var x0 = xs[0], x1 = xs[xs.length - 1], y0 = ys[0], y1 = ys[ys.length - 1], c = mass.centreOfMass;
+      final x0 = xs[0];
+      final x1 = xs[xs.length - 1];
+      final y0 = ys[0];
+      final y1 = ys[ys.length - 1];
+      final c = mass.centreOfMass;
       check(mass.unaccounted.length == 0 && c.x > x0 && c.x < x1 && c.y > y0 && c.y < y1,
         "Actual source CoM lies inside the four-thread lifting polygon");
       var total = 0.0;
       for (point in points) {
-        var wx = Math.abs(point.x - x0) < 1e-7 ? (x1 - c.x) / (x1 - x0) : (c.x - x0) / (x1 - x0);
-        var wy = Math.abs(point.y - y0) < 1e-7 ? (y1 - c.y) / (y1 - y0) : (c.y - y0) / (y1 - y0);
-        var force = mass.mass * 9.80665 * wx * wy;
+        final wx = Math.abs(point.x - x0) < 1e-7 ? (x1 - c.x) / (x1 - x0) : (c.x - x0) / (x1 - x0);
+        final wy = Math.abs(point.y - y0) < 1e-7 ? (y1 - c.y) / (y1 - y0) : (c.y - y0) / (y1 - y0);
+        final force = mass.mass * 9.80665 * wx * wy;
         total += force;
         check(force > 0 && force <= mass.mass * 9.80665 / 2,
           "Nominal vertical point share is positive and below the two-load-path anchor demand: " + point.id);
@@ -183,29 +192,29 @@ import materia.casting.CastingPatterns;
       check(Math.abs(total - mass.mass * 9.80665) < 1e-6,
         "Nominal vertical shares balance source weight; hardware and sling qualification remain Pending");
       for (insert in lifting) {
-        var count = input.liftingPoints.count(point -> point.insertId == insert.id);
-        var rules = switch insert.anchorage {
+        final count = input.liftingPoints.count(point -> point.insertId == insert.id);
+        final rules = switch insert.anchorage {
           case Bolted(rules, _):
             rules;
           default:
             throw "Missing lifting anchors";
         };
-        var expected = mass.mass * 9.80665 * Math.min(2, count) / 2;
+        final expected = mass.mass * 9.80665 * Math.min(2, count) / 2;
         check(Math.abs(rules.demand.liftingShareN - expected) < 1e-4,
           "A shared plate carries both possible active lifting paths, not only one point's share: " + insert.id);
-        var size = materia.casting.InsertSpec.InsertBodyCodec.box(insert.body, insert.id);
+        final size = materia.casting.InsertSpec.InsertBodyCodec.box(insert.body, insert.id);
         println("Source lifting " + kind + "/" + insert.id + " at "
           + insert.pose.x + ", " + insert.pose.y + "; blank " + size.width + " x " + size.depth + " x " + size.height);
       }
-      var minimum = document.recipe.designReview.minimumLiftingPoints;
+      final minimum = document.recipe.designReview.minimumLiftingPoints;
       check(minimum != null && materia.tooling.casting.CastHandling.liftingIds(document).length >= minimum,
         "Source lifting threads satisfy the unchanged shop point-count rule: " + kind);
       for (insert in input.inserts) {
-        var stock = F.compose(document.setup.sourceToMold, insert.pose);
-        var face = materia.tooling.casting.InsertFixturePlanner.mountingFace(insert,
+        final stock = F.compose(document.setup.sourceToMold, insert.pose);
+        final face = materia.tooling.casting.InsertFixturePlanner.mountingFace(insert,
           document.setup.sourceToMold,
           document.recipe.hardware);
-        var holes = materia.tooling.casting.InsertFixturePlanner.availableHoles(insert);
+        final holes = materia.tooling.casting.InsertFixturePlanner.availableHoles(insert);
         check(holes.any(hole -> materia.tooling.casting.InsertFixturePlanner.select(hole,
           stock,
           face,
@@ -221,20 +230,22 @@ import materia.casting.CastingPatterns;
         }
       }
       if (kind == Column) {
-        var rows = foundation.insertLocations(), site = rows.filter(row -> row.id == "liftRight")[0];
-        var neighbours = new machinekit.structural.SourceSteel(rows.filter(row -> row.id != site.id)),
-          resin = new machinekit.structural.MineralCasting(HobberSkeleton.reference().foundationBodyValues("column"))
-            .geometry();
-        var cover = switch site.part.insertSpec().anchorage {
+        final rows = foundation.insertLocations();
+        final site = rows.filter(row -> row.id == "liftRight")[0];
+        final neighbours = machinekit.structural.SourceSteel(rows.filter(row -> row.id != site.id));
+        final resin = machinekit.structural.MineralCasting(HobberSkeleton.reference().foundationBodyValues("column"))
+          .geometry();
+        final cover = switch site.part.insertSpec().anchorage {
           case Bolted(rules, _):
             rules.minimumCoverMm;
           default:
             throw "Missing lifting anchors";
         };
-        var dimensions = HobberSkeleton.reference().foundationDimensions("column"), rail = neighbour(rows, "railRight");
+        final dimensions = HobberSkeleton.reference().foundationDimensions("column");
+        final rail = neighbour(rows, "railRight");
         function rejection(offset:materia.assembly.AssemblyRecord.AssemblyFrame,
             openings:Array<materia.casting.CastingFeature.CastingOpening>):String {
-          var moved:machinekit.structural.MineralFoundation.CastInsertPlacement = {
+          final moved:machinekit.structural.MineralFoundation.CastInsertPlacement = {
             id: site.id,
             purpose: site.purpose,
             part: site.part,
@@ -251,15 +262,15 @@ import materia.casting.CastingPatterns;
           resin.close();
         }
         machinekit.structural.InsertAnchorGeometry.checkSourceClearance(site, neighbours, resin, dimensions, cover);
-        var toward = rejection(F.translation(0, 1, 0), site.openings);
+        final toward = rejection(F.translation(0, 1, 0), site.openings);
         check(toward.contains("Lifting blank lacks casting cover to source") && toward.contains(rail.id),
           "Moving a merged plate 1 mm toward the rails is rejected: " + toward);
         // The rail's anchors end below the plates, so its blank bounds them there. Level with the highest anchor, the plate
         // keeps its cover to that blank and only the heads behind it are too close. It is buried there, so it opens no face of the body.
-        var heads = [for (anchor in machinekit.structural.InsertAnchorGeometry.components(rail.part.insertSpec()))
+        final heads = [for (anchor in machinekit.structural.InsertAnchorGeometry.components(rail.part.insertSpec()))
           F.compose(rail.pose, anchor.pose).z];
         std.Comparison.sort(heads);
-        var level = rejection(F.translation(0, 0, heads[heads.length - 1] - site.pose.z
+        final level = rejection(F.translation(0, 0, heads[heads.length - 1] - site.pose.z
           - site.part.boxDimensions(site.id).height / 2), []);
         check(level.contains("Lifting blank lacks casting cover to source anchor:") && level.contains(rail.id),
           "A plate level with the rail's anchors is rejected against their real heads, not only the rail blanks: "
@@ -268,12 +279,12 @@ import materia.casting.CastingPatterns;
           "The merged source keeps four independent threads on two clear plates");
       }
       if (std.process.Environment.arguments().contains("--mold-check")) {
-        var planned = machinekit.tooling.CastingMoldCad.plan(document, HobberMoldSetup.options(document.input));
+        final planned = machinekit.tooling.CastingMoldCad.plan(document, HobberMoldSetup.options(document.input));
         for (fixture in planned.fixtures) {
           check(fixture.fixings.length > 0,
             "Every declared source fixture thread has a supported screw chase: " + fixture.insertId);
         }
-        var review = machinekit.tooling.CastingMoldCad.review(planned);
+        final review = machinekit.tooling.CastingMoldCad.review(planned);
         HobberMoldReview.run(planned, review);
         check(review.symmetricDifferenceMm3 < 1e-3, "Exact corrected hobber reconstruction: " + kind);
         for (rule in ["reconstruction", "coverage", "assembly-graph", "demolding-graph"]) {

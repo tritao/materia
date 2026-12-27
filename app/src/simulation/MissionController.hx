@@ -25,27 +25,18 @@ typedef MissionViewState = {
 
 /** Runtime mission execution and progress. Project variants are managed separately. */
 class MissionController implements Observable {
-  internal final session:ProjectDocumentSession;
-  internal final simulation:ApplicationSimulation;
-  final inspect:(String) -> Void;
-  final changed:() -> Void;
   /** The robot controller whose program the views follow; null follows the first. */
   var program:Null<String> = null;
 
-  public function new(session:ProjectDocumentSession,
-      simulation:ApplicationSimulation,
-      changed:() -> Void,
-      inspect:(String) -> Void) {
-    this.session = session;
-    this.simulation = simulation;
-    this.changed = changed;
-    this.inspect = inspect;
-  }
+  public function new(internal final session:ProjectDocumentSession,
+      internal final simulation:ApplicationSimulation,
+      final changed:() -> Void,
+      final inspect:(String) -> Void) {}
 
   public function generation():Int return session.generation;
 
   public function selectedProgram():String {
-    var authored = session.missions;
+    final authored = session.missions;
     if (authored == null || authored.length == 0) return "";
     final followed = program;
     if (followed != null) {
@@ -58,15 +49,16 @@ class MissionController implements Observable {
 
   public function currentPlayer():Null<MissionPlayer> {
     if (session.missions == null || session.missions.length == 0) return null;
-    var chosen = selectedProgram();
+    final chosen = selectedProgram();
     return chosen == "" ? processkit.session.MissionSessionProvider.player(simulation)
       : processkit.session.MissionSessionProvider.player(simulation, chosen);
   }
 
   public function currentMission():Null<SceneArtifactMission> {
-    var player = currentPlayer();
+    final player = currentPlayer();
     if (player != null) return player.mission;
-    var authored = session.missions, chosen = selectedProgram();
+    final authored = session.missions;
+    final chosen = selectedProgram();
     if (authored != null) {
       for (work in authored) {
         if ((work.controllerId ?? "") == chosen) return work;
@@ -80,14 +72,14 @@ class MissionController implements Observable {
    * player's own fields, which its playback thread changes.
    */
   public function status():Null<MissionStatus> {
-    var player = currentPlayer();
+    final player = currentPlayer();
     return player?.presentation?.status;
   }
 
   public function activeStep():Int {
-    var current = status();
+    final current = status();
     if (current == null) return -1;
-    var progress = current.progress;
+    final progress = current.progress;
     return progress.phase == "startup" || progress.phase == "complete" ? -1 : progress.stepIndex;
   }
 
@@ -99,23 +91,23 @@ class MissionController implements Observable {
 
   public function snapshot():MissionViewState {
     // The one implicit controller of a scene without modelled controllers is "".
-    var programs:Array<String> = session.missions
+    final programs:Array<String> = session.missions
       == null ? [] : [for (work in session.missions) work.controllerId ?? ""];
-    var chosen = selectedProgram();
-    var current = status();
-    var progress:Null<MissionProgress> = current?.progress;
+    final chosen = selectedProgram();
+    final current = status();
+    final progress:Null<MissionProgress> = current?.progress;
     var status = current?.detail ?? "Ready · Play to start";
     if (progress != null && !simulation.isRunning()
       && progress.phase != "complete" && progress.phase != "failed") {
       status = "Paused · " + status;
     }
-    var mission = currentMission();
+    final mission = currentMission();
     if (mission != null && mission.loop == true) status += " · Loop " + (progress?.loop ?? 1);
-    var cncJob = session.cncJob;
-    var machining = cncJob?.mission;
+    final cncJob = session.cncJob;
+    final machining = cncJob?.mission;
     var machiningStatus = "";
     if (machining != null) {
-      var cnc = CncSessionProvider.player(simulation);
+      final cnc = CncSessionProvider.player(simulation);
       machiningStatus = cnc == null ? "Ready · Play to start"
         : cnc.failure != null ? "Stopped · " + ProgramErrorMessage.fromFailure(cnc.failure).title : cnc.finished()
         ? "Completed" : !cnc.hasStarted() ? "Ready · Play to start" : !simulation.isRunning() ? "Paused" : cnc.held()
@@ -147,9 +139,9 @@ class MissionController implements Observable {
   }
 
   public function inspectStep(index:Int):Void {
-    var mission = currentMission();
+    final mission = currentMission();
     if (mission == null || index < 0 || index >= mission.steps.length) return;
-    var target = MissionStepPresentation.targetOf(mission.steps[index]);
+    final target = MissionStepPresentation.targetOf(mission.steps[index]);
     if (target != null) inspect(target);
     changed();
   }

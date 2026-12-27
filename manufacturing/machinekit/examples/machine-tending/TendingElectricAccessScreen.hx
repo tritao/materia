@@ -47,23 +47,23 @@ class TendingElectricAccessScreen {
       for (side in sides) {
         for (heading in 0...4) {
           setActiveSide(side);
-          var blankLocal = TendingStockDatum.local(reference, profile);
-          var blankInTool = AssemblyFrames.compose(ts.worldPose(side + "-blank-60"), blankLocal);
-          var desiredBlank = AssemblyFrames.compose(station.pose,
+          final blankLocal = TendingStockDatum.local(reference, profile);
+          final blankInTool = AssemblyFrames.compose(ts.worldPose(side + "-blank-60"), blankLocal);
+          final desiredBlank = AssemblyFrames.compose(station.pose,
             TendingElectricAccessSupport.yaw(heading * Math.PI / 2));
-          var wrist = AssemblyFrames.compose(desiredBlank, AssemblyFrames.inverse(blankInTool));
+          final wrist = AssemblyFrames.compose(desiredBlank, AssemblyFrames.inverse(blankInTool));
           // Independent mesh/unit check: both profiles must still place a flat
           // 60 x 60 x 20 mm blank on the station's bottom datum.
-          var stockMesh = TendingElectricAccessSupport.find(tool, side + "-blank-60"),
+          final stockMesh = TendingElectricAccessSupport.find(tool, side + "-blank-60"),
             stockPose = AssemblyFrames.compose(wrist, ts.worldPose(side + "-blank-60"));
-          var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
+          final lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
             hi = [
               Math.NEGATIVE_INFINITY,
               Math.NEGATIVE_INFINITY,
               Math.NEGATIVE_INFINITY
             ];
           for (i in 0...stockMesh.vertexCount) {
-            var p = AssemblyFrames.transformPoint(stockPose,
+            final p = AssemblyFrames.transformPoint(stockPose,
               stockMesh.vertices.getDouble(i * 24),
               stockMesh.vertices.getDouble(i * 24 + 8),
               stockMesh.vertices.getDouble(i * 24 + 16));
@@ -74,7 +74,7 @@ class TendingElectricAccessScreen {
             hi[1] = Math.max(hi[1], p.y);
             hi[2] = Math.max(hi[2], p.z);
           }
-          var expectedLow = [station.pose.x - 30, station.pose.y - 30, station.pose.z],
+          final expectedLow = [station.pose.x - 30, station.pose.y - 30, station.pose.z],
             expectedHigh = [station.pose.x + 30, station.pose.y + 30, station.pose.z + 20];
           for (i in 0...3) {
             if (Math.abs(lo[i] - expectedLow[i]) > 0.001
@@ -105,7 +105,7 @@ class TendingElectricAccessScreen {
             for (opening in [17.0, 25.0]) {
               for (i in 0...resultPath.length) {
                 toolPose(resultPath[i], opening);
-                var found = hits(station, side, TendingElectricAccessSupport.nearSeat(resultPath[i], wrist));
+                final found = hits(station, side, TendingElectricAccessSupport.nearSeat(resultPath[i], wrist));
                 resultSamples++;
                 if (found.length > 0) {
                   resultHits = found;
@@ -115,7 +115,7 @@ class TendingElectricAccessScreen {
               if (resultHits.length > 0) break;
             }
           }
-          var result:AccessResult = {
+          final result:AccessResult = {
             profile: profile,
             station: station.id,
             side: side,
@@ -135,13 +135,13 @@ class TendingElectricAccessScreen {
           results.push(result);
         }
       }
-      var clear = [for (r in results) if (r.profile == profile
+      final clear = [for (r in results) if (r.profile == profile
         && r.station == station.id && r.geometricClear) r].length;
       TendingElectricAccessSupport.progress('Geometry $profile/${station.id}: $clear of ${sides.length*4} headings clear');
     }
     if (std.process.Environment.arguments().contains("--geometry-only")) {
       for (j in 0...6) armState.setJoint("j" + (j + 1), layout.parkPose[j]);
-      var parked = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
+      final parked = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
       toolPose(parked, 17);
       TendingElectricAccessSupport.snapshot(directory + "/layout.mtrg",
         fixtureScene,
@@ -170,7 +170,8 @@ class TendingElectricAccessScreen {
     // Failures do not trigger placement search or rewrite the pneumatic certificate.
     for (station in stations) {
       for (side in sides) {
-        var candidates = [for (r in results) if (r.profile == profile && r.station == station.id && r.side == side) r];
+        final candidates =
+          [for (r in results) if (r.profile == profile && r.station == station.id && r.side == side) r];
         candidates.sort((a, b) -> std.Comparison.compare(a.hits.length, b.hits.length));
         var selected = candidates[0];
         setActiveSide(side);
@@ -179,13 +180,13 @@ class TendingElectricAccessScreen {
           world.setBodyStatic(body.body, false);
           world.setBodyRule(toolBody, body.body, Check, Allowed);
         }
-        var seeds:Array<Array<Float>> = [];
-        var wanted = station.id
+        final seeds:Array<Array<Float>> = [];
+        final wanted = station.id
           == "vise-seat" ? "vise" : station.id == "vise-load" ? "vise-load" : station.id.split("Tray").join("");
         for (pose in layout.poses) {
           if (pose.name == wanted) seeds.push(pose.position);
         }
-        var preferredRows = priorRows.copy();
+        final preferredRows = priorRows.copy();
         preferredRows.reverse();
         for (previous in preferredRows) {
           if (previous.profile == profile
@@ -194,20 +195,20 @@ class TendingElectricAccessScreen {
           }
         }
         seeds.push(arm.ready());
-        var alternative = arm.ready();
+        final alternative = arm.ready();
         alternative[0] = Math.PI;
         seeds.push(alternative);
-        var elbow = arm.ready();
+        final elbow = arm.ready();
         for (j in 1...5) elbow[j] = -elbow[j];
         seeds.push(elbow);
-        var elbowBack = elbow.copy();
+        final elbowBack = elbow.copy();
         elbowBack[0] = Math.PI;
         seeds.push(elbowBack);
         if (std.process.Environment.arguments().contains("--extended-ik-seeds")) {
-          var relative = TendingElectricAccessSupport.metric(layout.armPlacement)
+          final relative = TendingElectricAccessSupport.metric(layout.armPlacement)
             .inverse()
             .compose(TendingElectricAccessSupport.metric(candidates[0].wrist));
-          var bearing = Math.atan2(relative.translation().y, relative.translation().x);
+          final bearing = Math.atan2(relative.translation().y, relative.translation().x);
           for (base in [bearing, bearing + Math.PI]) {
             for (shoulder in [-Math.PI / 2, 0.0, Math.PI / 2]) {
               for (elbowAngle in [
@@ -243,33 +244,33 @@ class TendingElectricAccessScreen {
           if (bestHitCount == 0) break;
           var endpointSeeds = seeds.copy(), branchSeedsAdded = false;
           for (initial in endpointSeeds) {
-            var target = TendingElectricAccessSupport.metric(layout.armPlacement)
+            final target = TendingElectricAccessSupport.metric(layout.armPlacement)
               .inverse()
               .compose(TendingElectricAccessSupport.metric(candidate.wrist));
-            var solution = manipulator.solve(target, initial, new IkOptions(0.0000001, 0.000001, 200).reaching());
+            final solution = manipulator.solve(target, initial, IkOptions(0.0000001, 0.000001, 200).reaching());
             if (!solution.converged) continue;
             for (j in 0...6) armState.setJoint("j" + (j + 1), solution.q[j]);
-            var mounted = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
+            final mounted = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
             for (body in armBodies) {
               world.setBodyPose(body.body,
                 TendingElectricAccessSupport.cp(AssemblyFrames.compose(layout.armPlacement,
                 armState.worldPose(body.id))));
             }
             toolPose(mounted, 17);
-            var count = hits(station, side, true).length;
+            final count = hits(station, side, true).length;
             if (count > 0 && !branchSeedsAdded) {
               branchSeedsAdded = true;
-              var mirror = solution.q.copy();
+              final mirror = solution.q.copy();
               mirror[1] += mirror[2];
               mirror[3] += mirror[2];
               mirror[2] = -mirror[2];
               endpointSeeds.push(mirror);
-              var wristFlip = solution.q.copy();
+              final wristFlip = solution.q.copy();
               wristFlip[3] += Math.PI;
               wristFlip[4] = -wristFlip[4];
               wristFlip[5] += Math.PI;
               endpointSeeds.push(wristFlip);
-              var both = mirror.copy();
+              final both = mirror.copy();
               both[3] += Math.PI;
               both[4] = -both[4];
               both[5] += Math.PI;
@@ -284,7 +285,7 @@ class TendingElectricAccessScreen {
             if (count == 0) break;
           }
         }
-        var selectedIndex = results.indexOf(selected);
+        final selectedIndex = results.indexOf(selected);
         if (solved) {
           selected = {
             profile: selected.profile,
@@ -304,9 +305,9 @@ class TendingElectricAccessScreen {
             geometryHits: selected.geometryHits
           };
           for (i in 0...6) armState.setJoint("j" + (i + 1), seed[i]);
-          var actual = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
-          var dx = actual.x - selected.wrist.x, dy = actual.y - selected.wrist.y, dz = actual.z - selected.wrist.z;
-          var dot = Math.abs(actual.qx * selected.wrist.qx
+          final actual = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
+          final dx = actual.x - selected.wrist.x, dy = actual.y - selected.wrist.y, dz = actual.z - selected.wrist.z;
+          final dot = Math.abs(actual.qx * selected.wrist.qx
             + actual.qy * selected.wrist.qy + actual.qz * selected.wrist.qz + actual.qw * selected.wrist.qw);
           if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 0.06 || 2 * Math.acos(Math.min(1,
             dot)) > 0.0003) {
@@ -318,7 +319,7 @@ class TendingElectricAccessScreen {
               armState.worldPose(body.id))));
           }
           toolPose(actual, 17);
-          var checked = hits(station, side, true);
+          final checked = hits(station, side, true);
           if (checked.length > 0) {
             selected = {
               profile: selected.profile,
@@ -339,13 +340,13 @@ class TendingElectricAccessScreen {
             };
           }
           if (selected.geometricClear && selected.path.length > 0) {
-            var template:AccessResult = TendingElectricAccessSupport.copyResult(selected),
+            final template:AccessResult = TendingElectricAccessSupport.copyResult(selected),
               endSeeds = [selected.q.copy()];
             // A clear endpoint does not establish a clear approach. Test the other
             // bounded elbow/base seeds too, deduplicating the resulting joint branches.
-            var routeInitials = seeds.copy();
+            final routeInitials = seeds.copy();
             if (station.vise) {
-              var mirror = selected.q.copy();
+              final mirror = selected.q.copy();
               mirror[1] += mirror[2];
               mirror[3] += mirror[2];
               mirror[2] = -mirror[2];
@@ -354,12 +355,12 @@ class TendingElectricAccessScreen {
             var bestProgress = -1, seedIndex = 0, initialIndex = 0;
             while (seedIndex < endSeeds.length || (station.vise && initialIndex < routeInitials.length)) {
               if (seedIndex >= endSeeds.length) {
-                var initial = routeInitials[initialIndex++];
-                var solution = manipulator.solve(TendingElectricAccessSupport.metric(layout.armPlacement)
+                final initial = routeInitials[initialIndex++];
+                final solution = manipulator.solve(TendingElectricAccessSupport.metric(layout.armPlacement)
                   .inverse()
                   .compose(TendingElectricAccessSupport.metric(selected.wrist)),
                   initial,
-                  new IkOptions(0.0000001, 0.000001, 200).reaching());
+                  IkOptions(0.0000001, 0.000001, 200).reaching());
                 if (!solution.converged) continue;
                 var duplicate = false;
                 for (existing in endSeeds) {
@@ -374,10 +375,10 @@ class TendingElectricAccessScreen {
                 if (duplicate) continue;
                 endSeeds.push(solution.q.copy());
               }
-              var endSeed = endSeeds[seedIndex++];
+              final endSeed = endSeeds[seedIndex++];
               var trialHits:Array<AccessHit> = [];
               var trialQ = endSeed.copy();
-              var trialRouteQ:Array<Array<Float>> = [];
+              final trialRouteQ:Array<Array<Float>> = [];
               var trialIkStatus = template.ikStatus;
               var trialSamples = template.samples;
               var trialGeometricClear = template.geometricClear;
@@ -389,7 +390,7 @@ class TendingElectricAccessScreen {
                   if (previous.profile == profile
                     && previous.station == station.id && previous.side == side
                     && previous.yawDegrees == template.yawDegrees) {
-                    var savedRoute = previous.routeQ;
+                    final savedRoute = previous.routeQ;
                     if (savedRoute != null && savedRoute.length > 0) {
                       seed = savedRoute[0].copy();
                       break;
@@ -400,10 +401,10 @@ class TendingElectricAccessScreen {
               var routeClear = true, progressIndex = -1;
               for (i in 0...template.path.length) {
                 progressIndex = i;
-                var target = TendingElectricAccessSupport.metric(layout.armPlacement)
+                final target = TendingElectricAccessSupport.metric(layout.armPlacement)
                   .inverse()
                   .compose(TendingElectricAccessSupport.metric(template.path[i]));
-                var solution = manipulator.solve(target, seed, new IkOptions(0.0000001, 0.000001, 200).reaching());
+                final solution = manipulator.solve(target, seed, IkOptions(0.0000001, 0.000001, 200).reaching());
                 if (!solution.converged) {
                   trialIkStatus = 'no route IK at sample $i';
                   routeClear = false;
@@ -419,7 +420,7 @@ class TendingElectricAccessScreen {
                 seed = solution.q;
                 trialRouteQ.push(seed.copy());
                 for (j in 0...6) armState.setJoint("j" + (j + 1), seed[j]);
-                var mounted = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
+                final mounted = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
                 for (body in armBodies) {
                   world.setBodyPose(body.body,
                     TendingElectricAccessSupport.cp(AssemblyFrames.compose(layout.armPlacement,
@@ -427,7 +428,7 @@ class TendingElectricAccessScreen {
                 }
                 for (opening in [17.0, 25.0]) {
                   toolPose(mounted, opening);
-                  var found = hits(station, side, TendingElectricAccessSupport.nearSeat(mounted, template.wrist));
+                  final found = hits(station, side, TendingElectricAccessSupport.nearSeat(mounted, template.wrist));
                   trialSamples++;
                   if (found.length > 0) {
                     trialHits = found;

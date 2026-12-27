@@ -47,16 +47,11 @@ class TerrainInspector {
   /** Slopes and batters, which are stored without a unit. */
   static final RATIOS = ["slopeX", "slopeY", "pitBatter", "platformBatter", "channelBatter"];
 
-  final state:ArchitectureSession;
   final plan:Plan;
-  final result:Array<PropertyDescriptor>;
-  final inspect:(String) -> Void;
 
-  function new(state:ArchitectureSession, result:Array<PropertyDescriptor>, inspect:(String) -> Void) {
-    this.state = state;
+  function new(final state:ArchitectureSession, final result:Array<PropertyDescriptor>,
+      final inspect:(String) -> Void) {
     this.plan = state.plan;
-    this.result = result;
-    this.inspect = inspect;
   }
 
   /** What a drainage warning is about, short enough for a value field in a narrow Inspector. */
@@ -171,7 +166,7 @@ class TerrainInspector {
    */
   public static function append(state:ArchitectureSession, selected:String, result:Array<PropertyDescriptor>,
       inspect:(String) -> Void):Bool {
-    final inspector = new TerrainInspector(state, result, inspect);
+    final inspector = TerrainInspector(state, result, inspect);
     if (state.drainEdit != null) {
       inspector.drainagePreview();
       return true;
@@ -222,7 +217,7 @@ class TerrainInspector {
     if (site == null) return;
     final pose = site.placement;
     function coordinate(name:String, label:String, current:Float):Void {
-      final options = new PropertyDescriptorOptions {category = "Place building", unit = name == "angle" ? "°" : "mm",
+      final options = PropertyDescriptorOptions {category = "Place building", unit = name == "angle" ? "°" : "mm",
         step = name == "angle" ? 1 : 100, recordHistory = false, readOnly = state.draft != state.accepted,
         commit = (_, value, _) -> {
           if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the building again");
@@ -239,7 +234,7 @@ class TerrainInspector {
           };
         }
       };
-      result.push(new PropertyDescriptor("placement." + name, label, PropertyType.Float,
+      result.push(PropertyDescriptor("placement." + name, label, PropertyType.Float,
         () -> PropertyValue.Float(current), (_, _) -> {}, options));
     }
     coordinate("x", "Site X", pose.easting);
@@ -276,7 +271,7 @@ class TerrainInspector {
       final name = marker.header.labels[0];
       final point = state.surveyPoint;
       final pinned = source.benchmark.exists(b -> b.header.labels[0] == name);
-      final options = new PropertyDescriptorOptions {category = "Existing terrain", recordHistory = false,
+      final options = PropertyDescriptorOptions {category = "Existing terrain", recordHistory = false,
         commit = (_, value, _) -> {
           if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the point again");
           return switch value {
@@ -286,7 +281,7 @@ class TerrainInspector {
           };
         }
       };
-      result.push(new PropertyDescriptor("survey.benchmark", "Check on import", PropertyType.Bool,
+      result.push(PropertyDescriptor("survey.benchmark", "Check on import", PropertyType.Bool,
         () -> PropertyValue.Bool(pinned), (_, _) -> {}, options));
     }
     imports();
@@ -318,8 +313,9 @@ class TerrainInspector {
     reading("parcel.buildable", "Buildable area", area(plot.buildable.areaM2), "Property");
     for (i in 0...plot.boundary.edges.length) {
       final edge = plot.boundary.edges[i];
-      final dx = edge.b.x - edge.a.x, dy = edge.b.y - edge.a.y;
-      final options = new PropertyDescriptorOptions {category = "Setbacks", unit = "mm", step = 100,
+      final dx = edge.b.x - edge.a.x;
+      final dy = edge.b.y - edge.a.y;
+      final options = PropertyDescriptorOptions {category = "Setbacks", unit = "mm", step = 100,
         recordHistory = false, readOnly = state.draft != state.accepted, commit = (_, value, _) -> {
           if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the property again");
           return switch value {
@@ -329,7 +325,7 @@ class TerrainInspector {
           };
         }
       };
-      result.push(new PropertyDescriptor("parcel.edge." + i,
+      result.push(PropertyDescriptor("parcel.edge." + i,
         "Edge " + (i + 1) + " · " + Math.fround(Math.sqrt(dx * dx + dy * dy)) / 1000 + " m",
         PropertyType.Float, () -> PropertyValue.Float(plot.setbacks[i]), (_, _) -> {}, options));
     }
@@ -378,11 +374,11 @@ class TerrainInspector {
     final issues = plan.building.drainageIssues;
     if (issues.length > 0 && state.tool == "Terrain" && state.lineIndex == -2 && state.ringIndex < 0
       && !state.editingEdges) {
-      final options = new PropertyDescriptorOptions {category = "Site drainage", recordHistory = false};
-      options.options.push(new PropertyOption("-1",
+      final options = PropertyDescriptorOptions {category = "Site drainage", recordHistory = false};
+      options.options.push(PropertyOption("-1",
         "All warnings (" + issues.length + ")"));
       for (i in 0...issues.length) {
-        options.options.push(new PropertyOption("" + i,
+        options.options.push(PropertyOption("" + i,
           (i + 1) + ". " + issues[i].message));
       }
       options.commit = (_, value, _) -> {
@@ -393,7 +389,7 @@ class TerrainInspector {
           default: Rejected("Choose a drainage warning");
         };
       };
-      result.push(new PropertyDescriptor("site.drainageIssue", "Locate warning", PropertyType.Enum,
+      result.push(PropertyDescriptor("site.drainageIssue", "Locate warning", PropertyType.Enum,
         () -> PropertyValue.Enum("" + state.drainageIssue), (_, _) -> {}, options));
     }
     if (plan.binding.value.terrain[0].showRunoff) drainagePoints(flow);
@@ -415,7 +411,8 @@ class TerrainInspector {
     final names:Map<String, String> = [];
     final uses:Map<String, Int> = [];
     for (point in site.points) {
-      final name = point.name(), count = (uses.get(name) ?? 0) + 1;
+      final name = point.name();
+      final count = (uses.get(name) ?? 0) + 1;
       uses.set(name, count);
       names.set(point.id, count == 1 ? name : '$name ($count)');
     }
@@ -430,17 +427,17 @@ class TerrainInspector {
     for (i in 0...outlets.length) {
       final id = outlets[i];
       drainagePicker("site.outlet." + id, "Outlet " + (i + 1), [
-        new PropertyOption("keep", nameOf(id)),
-        new PropertyOption("remove", "Remove outlet")
+        PropertyOption("keep", nameOf(id)),
+        PropertyOption("remove", "Remove outlet")
       ], _ -> toggleOutlet(id));
     }
     // An outlet ends the flow, so it cannot be where a channel continues.
     final free = [for (node in flow.nodes) if (node.surveyId != "" && !node.assigned && !node.channel)
       node.surveyId => true];
-    final choices = [new PropertyOption("none", "Choose point")];
+    final choices = [PropertyOption("none", "Choose point")];
     for (point in site.points) {
       if (free.exists(point.id))
-        choices.push(new PropertyOption("point:" + point.id, nameOf(point.id)));
+        choices.push(PropertyOption("point:" + point.id, nameOf(point.id)));
     }
     if (choices.length > 1) {
       drainagePicker("site.addOutlet." + outlets.join(" "), "Add outlet", choices,
@@ -451,8 +448,8 @@ class TerrainInspector {
     for (i in 0...channels.length) {
       final ids = channels[i].split(" ").filter(id -> id != "");
       drainagePicker("site.channel." + channels[i], "Channel " + (i + 1), [
-        new PropertyOption("keep", nameOf(ids[0]) + " → " + nameOf(ids[ids.length - 1])),
-        new PropertyOption("remove", "Remove channel")
+        PropertyOption("keep", nameOf(ids[0]) + " → " + nameOf(ids[ids.length - 1])),
+        PropertyOption("remove", "Remove channel")
       ], _ -> removeChannel(i));
     }
   }
@@ -460,7 +457,7 @@ class TerrainInspector {
   /** A list of `choices` that shows the first one; choosing another edits the plan. */
   function drainagePicker(key:String, label:String, choices:Array<PropertyOption>,
       escaping edit:(String) -> Result<Plan, String>):Void {
-    final options = new PropertyDescriptorOptions {category = "Site drainage", recordHistory = false,
+    final options = PropertyDescriptorOptions {category = "Site drainage", recordHistory = false,
       readOnly = state.draft != state.accepted, options = choices, commit = (_, value, _) -> {
         if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the site again");
         return switch value {
@@ -470,7 +467,7 @@ class TerrainInspector {
       }
     };
     final shown = choices[0].key;
-    result.push(new PropertyDescriptor(key, label, PropertyType.Enum, () -> PropertyValue.Enum(shown), (_, _) -> {},
+    result.push(PropertyDescriptor(key, label, PropertyType.Enum, () -> PropertyValue.Enum(shown), (_, _) -> {},
       options));
   }
 
@@ -486,7 +483,8 @@ class TerrainInspector {
   }
 
   function earthworks(selectedPad:Null<terrainkit.Grading.Platform>):Void {
-    final site = plan.building.terrain, work = plan.building.earthworks;
+    final site = plan.building.terrain;
+    final work = plan.building.earthworks;
     if (site == null || work == null) return;
     final source = plan.binding.value.terrain[0];
     if (source.gradeSite && source.boundedGrade) {

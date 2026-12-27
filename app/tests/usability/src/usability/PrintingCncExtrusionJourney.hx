@@ -39,21 +39,15 @@ class PrintingCncExtrusionJourney {
   /** The least contrast of text with what is behind it, as WCAG AA asks for text of the editor's sizes. */
   static inline final READABLE = 4.5;
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
-
-  function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-  }
+  function new(final suite:UsabilitySuite, final editor:UiDriver) {}
 
   public static function run(suite:UsabilitySuite):Void {
-    final refusing = new PrintingCncExtrusionJourney(suite, launchPrinter(suite, true));
+    final refusing = PrintingCncExtrusionJourney(suite, launchPrinter(suite, true));
     refusing.lookThroughAxes();
     refusing.refusePreview();
 
     suite.closeEditor();
-    final printing = new PrintingCncExtrusionJourney(suite, launchPrinter(suite));
+    final printing = PrintingCncExtrusionJourney(suite, launchPrinter(suite));
     printing.openPreview();
     printing.lookAroundPreview();
     printing.finishPreview();
@@ -61,13 +55,13 @@ class PrintingCncExtrusionJourney {
     printing.closePreview();
 
     suite.closeEditor();
-    final milling = new PrintingCncExtrusionJourney(suite, suite.launchMachine());
+    final milling = PrintingCncExtrusionJourney(suite, suite.launchMachine());
     milling.refusePosition();
     milling.slowAndHold();
     milling.stopJob();
 
     suite.closeEditor();
-    final designing = new PrintingCncExtrusionJourney(suite,
+    final designing = PrintingCncExtrusionJourney(suite,
       suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
     designing.filterParts();
     designing.lookUpProduct();
@@ -76,13 +70,14 @@ class PrintingCncExtrusionJourney {
     designing.mountNut();
 
     suite.closeEditor();
-    final framing = new PrintingCncExtrusionJourney(suite, launchFrame(suite));
+    final framing = PrintingCncExtrusionJourney(suite, launchFrame(suite));
     framing.planStock();
     framing.resizeFrame();
   }
 
   static function launchPrinter(suite:UsabilitySuite, spool:Bool = false):UiDriver {
-    final folder = suite.newFolder(), path = folder + "/printer.mtrg";
+    final folder = suite.newFolder();
+    final path = folder + "/printer.mtrg";
     PrinterFixture.write(path, spool);
     final editor = suite.launchDocument(folder, path);
     editor.waitFor("the printer to open", _ -> editor.visible("MACHINE CONTROL", AccessibilityRole.Text));
@@ -91,8 +86,9 @@ class PrintingCncExtrusionJourney {
 
   /** The frame Create new frame project would save, since its file dialog has no window here. */
   static function launchFrame(suite:UsabilitySuite):UiDriver {
-    final folder = suite.newFolder(), path = folder + "/frame.mtrg";
-    std.fs.Files.write(path, SceneArtifact.encode(new ExtrusionFrameBuilder("I5-1x1", 400, 300, 300).artifact()))
+    final folder = suite.newFolder();
+    final path = folder + "/frame.mtrg";
+    std.fs.Files.write(path, SceneArtifact.encode(ExtrusionFrameBuilder("I5-1x1", 400, 300, 300).artifact()))
       .unwrap();
     final editor = suite.launchDocument(folder, path);
     editor.waitFor("the frame to open", _ -> editor.visible("Hierarchy", AccessibilityRole.Tab)
@@ -430,7 +426,8 @@ class PrintingCncExtrusionJourney {
   }
 
   static function contrast(first:Color, second:Color):Float {
-    final a = luminance(first), b = luminance(second);
+    final a = luminance(first);
+    final b = luminance(second);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   }
 
@@ -468,7 +465,7 @@ private class PrinterFixture {
 
   /** With a `spool` the machine has an axis the print does not drive, which the geometry preview refuses. */
   public static function write(path:String, spool:Bool = false):Void {
-    final machine = new MachineAssembly();
+    final machine = MachineAssembly();
     function block(id:String, width:Float, depth:Float, height:Float):Void
       machine.addComponent(id, ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: width, depth: depth, height: height},
         "steel"));
@@ -491,11 +488,11 @@ private class PrinterFixture {
         {lower: 0, upper: TRAVEL, velocity: 200, effort: 500, acceleration: 2000});
       machine.setJointJerkLimit(id, 100000, "test fixture");
     }
-    slide("y", "frame", "rail", "gantry", new AssemblyVector(0, 1, 0), 20);
-    slide("x", "gantry", "rail", "carriage", new AssemblyVector(1, 0, 0), 20);
-    slide("z", "frame", "column", "bed", new AssemblyVector(0, 0, -1), 5);
+    slide("y", "frame", "rail", "gantry", AssemblyVector(0, 1, 0), 20);
+    slide("x", "gantry", "rail", "carriage", AssemblyVector(1, 0, 0), 20);
+    slide("z", "frame", "column", "bed", AssemblyVector(0, 0, -1), 5);
     function turn(id:String, parent:String, connector:String, child:String):Void {
-      machine.addMateOnAxis(id, "revolute", parent, connector, child, "mount", new AssemblyVector(0, 0, 1), 0,
+      machine.addMateOnAxis(id, "revolute", parent, connector, child, "mount", AssemblyVector(0, 0, 1), 0,
         {lower: null, upper: null, velocity: 50, effort: 50, acceleration: 2000});
       machine.setJointJerkLimit(id, 200000, "test fixture");
     }

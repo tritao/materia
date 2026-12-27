@@ -71,10 +71,10 @@ class BuildingWarnings {
    */
   public static function framingWarnings(building:Building, ?audit:ConnectionAudit):Array<BuildingWarning> {
     final resolvedAudit = audit ?? (ResolvedFraming.connected(building)
-      ? new ConnectionAudit(new ResolvedFraming(building)) : null);
+      ? ConnectionAudit(ResolvedFraming(building)) : null);
     if (resolvedAudit == null) return [];
     final issues = resolvedAudit.findings.filter(f -> f.severity != "info");
-    final groups = new Map<String, {first:Int, count:Int}>();
+    final groups = Map<String, {first:Int, count:Int}>();
     for (i => issue in issues) {
       final key = findingHost(issue) + "/" + issue.code;
       final group = groups.get(key);

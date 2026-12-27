@@ -17,11 +17,11 @@ class PerceptionRecordingChannel implements RecordingChannel<ImageDetectionObser
   public function schemaData():String return RecordingSchemas.forChannel(name());
   public function toWire(entry:RobotRecordingEntry):ImageDetectionObservationMsg return switch entry.event {
     case Channel(_, "perception.image_detections", payload):
-      var event = payload as? RobotEvent
-        ?? throw new Exception("Expected RobotEvent payload for perception.image_detections");
+      final event = payload as? RobotEvent
+        ?? throw Exception("Expected RobotEvent payload for perception.image_detections");
       switch event {
         case Observation(ordinal, observation):
-          var value = ImageDetectionObservationMsg.fromObservation(Int64.ofInt(0), ordinal, observation);
+          final value = ImageDetectionObservationMsg.fromObservation(Int64.ofInt(0), ordinal, observation);
           value.logicalRobotId = entry.robotId;
           value;
         case Overflow(_, _):
@@ -37,6 +37,6 @@ class PerceptionRecordingChannel implements RecordingChannel<ImageDetectionObser
   public function encode(value:ImageDetectionObservationMsg):Bytes return MessagePack.encode(value);
   public function decode(bytes:Bytes):ImageDetectionObservationMsg return switch MessagePack.decode<ImageDetectionObservationMsg>(bytes) {
     case Ok(value): value;
-    case Err(error): throw new WireFailure(error);
+    case Err(error): throw WireFailure(error);
   };
 }

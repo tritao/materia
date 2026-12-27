@@ -12,7 +12,7 @@ class ProjectVariants {
   public static function parse(source:String):ProjectGenerator {
     return switch ProjectReader.parseGenerator(source) {
       case Ok(build): build;
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
     };
   }
 
@@ -25,7 +25,7 @@ class ProjectVariants {
     for (variant in root.variants) {
       if (variant.id == id) return variant;
     }
-    throw new Exception('Unknown project variant "$id"');
+    throw Exception('Unknown project variant "$id"');
   }
 
   public static function entrypoint(root:ProjectGenerator, requested:Null<String>):String {
@@ -34,6 +34,6 @@ class ProjectVariants {
 
   public static function resolve(root:ProjectGenerator, requested:Null<String>):ProjectEntry {
     final id = entrypoint(root, requested);
-    return root.entrypoints.find(entry -> entry.id == id) ?? throw new Exception("Missing entrypoint " + id);
+    return root.entrypoints.find(entry -> entry.id == id) ?? throw Exception("Missing entrypoint " + id);
   }
 }

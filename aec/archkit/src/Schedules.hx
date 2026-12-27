@@ -50,7 +50,7 @@ class Schedules {
       case "foundation": Foundations;
       default: null;
     }
-    return new QuantityQuery(level: s.level ?? "", category:, assembly: s.assembly, material: s.material);
+    return QuantityQuery(level: s.level ?? "", category:, assembly: s.assembly, material: s.material);
   }
 
   internal static function validate(plan:Plan):Result<Plan, String> {

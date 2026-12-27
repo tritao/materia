@@ -10,37 +10,34 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver)
 class CadAndBimBasicsJourneys {
-  final suite:UsabilitySuite;
 
-  function new(suite:UsabilitySuite) {
-    this.suite = suite;
-  }
+  function new(final suite:UsabilitySuite) {}
 
-  public static function cadPartInspectAndEdit(suite:UsabilitySuite):Void new CadAndBimBasicsJourneys(suite)
+  public static function cadPartInspectAndEdit(suite:UsabilitySuite):Void CadAndBimBasicsJourneys(suite)
     .cadPartInspectAndEditImpl();
-  public static function cadPartHistoryAndRecovery(suite:UsabilitySuite):Void new CadAndBimBasicsJourneys(suite)
+  public static function cadPartHistoryAndRecovery(suite:UsabilitySuite):Void CadAndBimBasicsJourneys(suite)
     .cadPartHistoryAndRecoveryImpl();
-  public static function cadPartBrokenReference(suite:UsabilitySuite):Void new CadAndBimBasicsJourneys(suite)
+  public static function cadPartBrokenReference(suite:UsabilitySuite):Void CadAndBimBasicsJourneys(suite)
     .cadPartBrokenReferenceImpl();
-  public static function cadNewPartAndDeleteFeature(suite:UsabilitySuite):Void new CadAndBimBasicsJourneys(suite)
+  public static function cadNewPartAndDeleteFeature(suite:UsabilitySuite):Void CadAndBimBasicsJourneys(suite)
     .cadNewPartAndDeleteFeatureImpl();
-  public static function cadSketchAndFeatureKeyboard(suite:UsabilitySuite):Void new CadAndBimBasicsJourneys(suite)
+  public static function cadSketchAndFeatureKeyboard(suite:UsabilitySuite):Void CadAndBimBasicsJourneys(suite)
     .cadSketchAndFeatureKeyboardImpl();
-  public static function bimAndTelemetryBasics(suite:UsabilitySuite):Void new CadAndBimBasicsJourneys(suite)
+  public static function bimAndTelemetryBasics(suite:UsabilitySuite):Void CadAndBimBasicsJourneys(suite)
     .bimAndTelemetryBasicsImpl();
-  public static function bimBeginnerWorkflow(suite:UsabilitySuite):Void new CadAndBimBasicsJourneys(suite)
+  public static function bimBeginnerWorkflow(suite:UsabilitySuite):Void CadAndBimBasicsJourneys(suite)
     .bimBeginnerWorkflowImpl();
 
   /** Finds a part's dimensions, changes them in a large and a small window, undoes, redoes and saves the copy. */
   function cadPartInspectAndEditImpl():Void {
-    var example = UsabilitySuite.PARTS + "lug.part.hxon";
-    var untouched = UsabilitySuite.readRepository(example);
-    var editor = suite.launchPart(example);
-    var original = editor.partSource();
+    final example = UsabilitySuite.PARTS + "lug.part.hxon";
+    final untouched = UsabilitySuite.readRepository(example);
+    final editor = suite.launchPart(example);
+    final original = editor.partSource();
     UsabilitySuite.check(!editor.showsUnsaved() && !editor.enabled("Undo", AccessibilityRole.Button),
       "an opened part is unchanged");
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       UsabilitySuite.checkPartLeads(editor, "Pivot lug", at);
       UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "60",
         "the Inspector shows the authored length" + at);
@@ -74,9 +71,9 @@ class CadAndBimBasicsJourneys {
 
   /** Steps through a part's history without changing it, then has a feature refused, suppressed and restored. */
   function cadPartHistoryAndRecoveryImpl():Void {
-    var editor = suite.launchPart(UsabilitySuite.PARTS + "two-sketch-lug.part.hxon");
-    var original = editor.partSource();
-    var features = [
+    final editor = suite.launchPart(UsabilitySuite.PARTS + "two-sketch-lug.part.hxon");
+    final original = editor.partSource();
+    final features = [
       "1. Outline (constrained)",
       "2. Body (extrude)",
       "3. Drill pattern (constrained)",
@@ -84,7 +81,7 @@ class CadAndBimBasicsJourneys {
       "5. Drilled lug (boolean)"
     ];
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       UsabilitySuite.checkPartLeads(editor, "Two-sketch lug", at);
       UsabilitySuite.check(editor.timelineSteps().join("|") == features.join("|"),
         "the timeline names every feature in order" + at + ", got " + editor.timelineSteps().join(" | "));
@@ -133,11 +130,11 @@ class CadAndBimBasicsJourneys {
 
   /** Opens a part whose bends lost the edge they follow: it says what to repair, and is never saved half broken. */
   function cadPartBrokenReferenceImpl():Void {
-    var editor = suite.launchPart(UsabilitySuite.PARTS + "tube-elbow.part.hxon",
+    final editor = suite.launchPart(UsabilitySuite.PARTS + "tube-elbow.part.hxon",
       source -> source.replace("hxon-b1:side", "hxon-dead:side"));
-    var broken = editor.partSource();
+    final broken = editor.partSource();
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       UsabilitySuite.check(editor.shows("RECOVERY") && editor.visible("Unresolved picks • 2"),
         "the part opens for recovery" + at);
       for (repair in ["Outer bend • path edge", "Inner bend • path edge"])
@@ -162,7 +159,7 @@ class CadAndBimBasicsJourneys {
 
   /** New part leaves the Start page for an empty untitled part, with its first sketch open for drawing. */
   function startNewPart():Void {
-    var editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
+    final editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
     editor.click("More editor actions");
     editor.click("Show Start page", AccessibilityRole.MenuItem);
     editor.click("New part", AccessibilityRole.Button);
@@ -173,7 +170,7 @@ class CadAndBimBasicsJourneys {
     // sight once.
     editor.click("Inspector", AccessibilityRole.Tab);
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       UsabilitySuite.checkPartLeads(editor, "Part", at);
       UsabilitySuite.check(editor.timelineSteps().length == 0, "a new part has no features" + at);
       UsabilitySuite.check(editor.shows("Draw a closed profile, then Apply and Pad"),
@@ -184,7 +181,7 @@ class CadAndBimBasicsJourneys {
     editor.click("Cancel", AccessibilityRole.Button);
     UsabilitySuite.check(!editor.visible("Sketch", AccessibilityRole.Tab), "Cancel leaves the first sketch");
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       UsabilitySuite.checkPartLeads(editor, "Part", at);
       for (plane in ["Sketch XY", "Sketch XZ", "Sketch YZ"]) {
         UsabilitySuite.check(UsabilitySuite.isEnabledAfterReveal(editor, plane),
@@ -196,12 +193,12 @@ class CadAndBimBasicsJourneys {
 
   /** Delete refuses a feature that another one uses, naming it, and removes an unused one in a single undo step. */
   function deleteFeatures():Void {
-    var editor = suite.launchPart(UsabilitySuite.PARTS + "two-sketch-lug.part.hxon");
-    var original = editor.partSource();
-    var features = editor.timelineSteps();
+    final editor = suite.launchPart(UsabilitySuite.PARTS + "two-sketch-lug.part.hxon");
+    final original = editor.partSource();
+    final features = editor.timelineSteps();
     UsabilitySuite.check(features.length == 5, "the part opens with its five features, got " + features.join(" | "));
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       editor.click(editor.timelineStep("Body"), AccessibilityRole.Button);
       editor.clickNode(editor.reveal(UsabilitySuite.DELETE_FEATURE, AccessibilityRole.Button));
       UsabilitySuite.check(editor.shows("Delete Drilled lug first"),
@@ -229,10 +226,10 @@ class CadAndBimBasicsJourneys {
 
   /** Looks through a part's sketch and leaves it, then leaves and applies a feature's form from the keyboard. */
   function cadSketchAndFeatureKeyboardImpl():Void {
-    var editor = suite.launchPart(UsabilitySuite.PARTS + "lug.part.hxon");
-    var original = editor.partSource();
+    final editor = suite.launchPart(UsabilitySuite.PARTS + "lug.part.hxon");
+    final original = editor.partSource();
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       lookThroughSketch(editor, original, at);
       editFeatureByKeyboard(editor, original, at);
     }
@@ -251,7 +248,7 @@ class CadAndBimBasicsJourneys {
         '"$name" is usable' + at);
     }
 
-    var reach = [for (row in editor.sketchConstraints()) if (row.startsWith("Reach · distance")) row];
+    final reach = [for (row in editor.sketchConstraints()) if (row.startsWith("Reach · distance")) row];
     UsabilitySuite.check(reach.length == 1 && reach[0].contains("60"),
       "the constraint list names Reach and its length" + at + ", got " + editor.sketchConstraints().join(" | "));
     editor.clickNode(editor.reveal(reach[0], AccessibilityRole.Button));
@@ -287,7 +284,7 @@ class CadAndBimBasicsJourneys {
 
   /** The strip offers the everyday tools and nothing else, each of them ready. */
   static function checkSketchTools(editor:UiDriver, at:String):Void {
-    var tools = editor.sketchTools();
+    final tools = editor.sketchTools();
     UsabilitySuite.check(tools.join("|") == UsabilitySuite.SKETCH_TOOLS.join("|"),
       "the 3D view offers the everyday tools" + at + ", got "
       + tools.join(" | "));
@@ -299,7 +296,7 @@ class CadAndBimBasicsJourneys {
 
   /** Escape leaves the form without a trace of what was typed; Enter applies it as one undo step. */
   function editFeatureByKeyboard(editor:UiDriver, original:String, at:String):Void {
-    var depth = "Depth (mm)";
+    final depth = "Depth (mm)";
     editor.openFeatureForm("Body");
     UsabilitySuite.check(editor.fieldValue(depth) == "12 mm", "the form shows the authored depth" + at + ", got "
       + editor.fieldValue(depth));
@@ -330,10 +327,10 @@ class CadAndBimBasicsJourneys {
 
   /** Checks the BIM empty-state prompt on a scene document and looks at the telemetry panel. */
   function bimAndTelemetryBasicsImpl():Void {
-    var editor = suite.launch(null, true);
+    final editor = suite.launch(null, true);
     editor.click("Machine", AccessibilityRole.Tab);
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       editor.click("BIM", AccessibilityRole.Tab);
       UsabilitySuite.check(editor.visible("Open or create an .hxon building on the Start page to inspect its BIM hierarchy."),
         "BIM panel points scene documents to .hxon buildings" + at);
@@ -352,7 +349,7 @@ class CadAndBimBasicsJourneys {
    * door, copy the level for a second floor, and get a drawing set. Every step is audited at both window sizes.
    */
   function bimBeginnerWorkflowImpl():Void {
-    var editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
+    final editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
     suite.startEmptyBuilding(editor);
     compareToolSets(editor);
     suite.placeWarnedRoom(editor);
@@ -363,7 +360,7 @@ class CadAndBimBasicsJourneys {
   /** All tools adds the advanced ones, and Simple takes them away again, on every ribbon tab. */
   function compareToolSets(editor:UiDriver):Void {
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       editor.click(UsabilitySuite.TOOL_SET, AccessibilityRole.Button);
       UsabilitySuite.checkSimpleTools(editor, false, at);
       // The ribbon is on Model, and clicking the tab in front would collapse it.
@@ -398,7 +395,7 @@ class CadAndBimBasicsJourneys {
     editor.click("Show Model tools", AccessibilityRole.Button);
     editor.click(UsabilitySuite.startingWith(editor, "Select and edit elements"), AccessibilityRole.Button);
     editor.clickNode(editor.reveal("Active level", AccessibilityRole.ComboBox));
-    var levels = [for (label in editor.labels()) if (label.startsWith("Level 2 · ")) label];
+    final levels = [for (label in editor.labels()) if (label.startsWith("Level 2 · ")) label];
     UsabilitySuite.check(levels.length == 1, "the level list offers the copy once, got " + levels.join(" | "));
     editor.click(levels[0]);
     UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Active level") == levels[0],
@@ -429,7 +426,7 @@ class CadAndBimBasicsJourneys {
     suite.stepAtEverySize("no sheets");
     editor.click("New drawing sheet", AccessibilityRole.Button);
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       UsabilitySuite.check(editor.visible("This sheet is empty", AccessibilityRole.Text),
         "an empty sheet says so" + at);
       suite.checkUsable(editor, ["Place active plan", "Create drawing set"], at);

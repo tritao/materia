@@ -17,10 +17,7 @@ class PendantJogDriver {
   public static inline final UNIT:Float = 0.001;
   static inline final NO_AXIS:Int = 255;
 
-  final profile:OperatorProfile;
   final reasonTexts:Array<String>;
-  final sink:JogSink;
-  final authorityTimeoutSeconds:Float;
   var lastSequence = -1;
   var lastSeen = 0.0;
   var holds = false;
@@ -36,25 +33,22 @@ class PendantJogDriver {
    * With no event for `authorityTimeoutSeconds` the pendant no longer holds authority, as on the
    * controller, where the lease has lapsed.
    */
-  public function new(profile:OperatorProfile,
+  public function new(final profile:OperatorProfile,
       reasonTexts:Array<String>,
-      sink:JogSink,
-      authorityTimeoutSeconds:Float = 0.25) {
+      final sink:JogSink,
+      final authorityTimeoutSeconds:Float = 0.25) {
     if (profile == null
       || reasonTexts == null || sink == null) {
       throw "A pendant jog driver needs a profile, texts and a sink";
     }
     if (!Math.isFinite(authorityTimeoutSeconds) || authorityTimeoutSeconds <= 0) throw "Timeout must be positive";
-    this.profile = profile;
     this.reasonTexts = reasonTexts.copy();
-    this.sink = sink;
-    this.authorityTimeoutSeconds = authorityTimeoutSeconds;
   }
 
   /** False for a stale or duplicate event, which changes nothing. A malformed one throws. */
   public function accept(event:PendantEvent, now:Float):Bool {
     if (lastSequence >= 0) {
-      var ahead = (event.sequence - lastSequence + 65536) % 65536;
+      final ahead = (event.sequence - lastSequence + 65536) % 65536;
       if (ahead == 0 || ahead >= 32768) return false;
     }
     var axisId:Null<String> = null;
@@ -86,15 +80,15 @@ class PendantJogDriver {
    * the controller's to evaluate.
    */
   public function operatorStateFrame(jogAllowed:Bool):Bytes {
-    var state = new OperatorState();
+    final state = OperatorState();
     stateSequence = (stateSequence + 1) % 65536;
     state.sequence = stateSequence;
     state.jog_allowed = jogAllowed ? 1 : 0;
-    return new OperatorFrame(OperatorFrame.STATE, state.encode()).encode();
+    return OperatorFrame(OperatorFrame.STATE, state.encode()).encode();
   }
 
   function refusalText(event:PendantEvent):String {
-    var kind = event.refusal;
+    final kind = event.refusal;
     if (kind == PendantRefusal.none) return "";
     if (kind == PendantRefusal.notJogMode) return "Not in jog mode";
     if (kind == PendantRefusal.noAxis) return "No axis here";

@@ -74,13 +74,13 @@ class ComponentValues {
   };
 
   public function copy():ComponentValues {
-    var result = new ComponentValues();
+    final result = ComponentValues();
     for (name => value in entries) result.set(name, value);
     return result;
   }
 
   function required(name:String):ComponentValue {
-    var value = entries.get(name);
+    final value = entries.get(name);
     if (value == null) throw 'Missing component value "$name"';
     return value;
   }

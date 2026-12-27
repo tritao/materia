@@ -14,8 +14,6 @@ import robotkit.core.StopMode;
 
 /** Decorates any Robot and records its accepted target batches and observations. */
 class RecordingRobot implements Robot implements std.Disposable {
-  public final source:Robot;
-  public final recording:RobotRecordingSink;
   /** First logging failure; robot operations continue and callers can inspect this value. */
   public private(set) var recordingError:Null<String> = null;
 
@@ -24,12 +22,10 @@ class RecordingRobot implements Robot implements std.Disposable {
 
   var streamRecording:robotkit.streams.SensorStreamSubscription;
 
-  public function new(source:Robot, recording:RobotRecordingSink) {
+  public function new(public final source:Robot, public final recording:RobotRecordingSink) {
     if (source == null || recording == null) throw "RecordingRobot requires a source robot and recording sink";
-    this.source = source;
-    this.recording = recording;
     streamRecording = source.streams().subscribe("*", sample -> {
-      var frame = sample.frame;
+      final frame = sample.frame;
       if (frame != null) {
         final captured = frame;
         record(() -> recording.recordSensor(source.id(), captured));
@@ -44,12 +40,12 @@ class RecordingRobot implements Robot implements std.Disposable {
 
   public function snapshot():RobotSnapshot {
     captureEvents();
-    var observation = source.snapshot();
+    final observation = source.snapshot();
     record(() -> recording.recordSnapshot(observation));
     if (observation.faultCode == 0) {
       lastRecordedFaultCode = 0;
     } else if (observation.faultCode != lastRecordedFaultCode) {
-      var currentFault = source.fault();
+      final currentFault = source.fault();
       if (currentFault != null) {
         final faultValue = currentFault;
         record(() -> recording.recordFault(faultValue));

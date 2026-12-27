@@ -20,7 +20,7 @@ class FoundationDatumTests {
     try fn() catch (error:Exception) message = '$error';
     check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
-  static function withFrame(frame:AssemblyFrame, ?x:Float, ?z:Float, ?qw:Float):AssemblyFrame return new AssemblyFrame(x
+  static function withFrame(frame:AssemblyFrame, ?x:Float, ?z:Float, ?qw:Float):AssemblyFrame return AssemblyFrame(x
     ?? frame.x, frame.y, z ?? frame.z, frame.qx, frame.qy, frame.qz, qw ?? frame.qw);
   static function withDatum(d:FoundationDatum, ?id:String, ?reference:DatumReference,
       ?frame:AssemblyFrame):FoundationDatum return {
@@ -72,7 +72,8 @@ class FoundationDatumTests {
     tertiary: {id: "a-tertiary", reference: DatumReference.InsertInterface("seat", "edge"), frame: F.identity()}
   };
   public static function run():Void {
-    var s = scheme(), saved = materia.project.CanonicalJson.write(FoundationDatums.record(s));
+    var s = scheme();
+    final saved = materia.project.CanonicalJson.write(FoundationDatums.record(s));
     check(materia.project.CanonicalJson
       .write(FoundationDatums.record(FoundationDatums.snapshot(materia.casting.CastingRecordCodec
       .parseJsonValue(saved))))
@@ -80,10 +81,10 @@ class FoundationDatumTests {
       "datum scheme round trip");
     check(FoundationDatums.ordered(s)[0].id == "z-primary" && FoundationDatums.ordered(s)[2].id == "a-tertiary",
       "datum precedence remains semantic rather than alphabetical");
-    var rawCopy = FoundationDatums.copy(s);
-    var copy = withScheme(rawCopy, withDatum(rawCopy.primary, null, null, withFrame(rawCopy.primary.frame, 20)));
+    final rawCopy = FoundationDatums.copy(s);
+    final copy = withScheme(rawCopy, withDatum(rawCopy.primary, null, null, withFrame(rawCopy.primary.frame, 20)));
     check(s.primary.frame.x == 0 && copy.primary.frame.x == 20, "datum frame is a defensive copy");
-    var sources:FoundationDatumSources = {
+    final sources:FoundationDatumSources = {
       bodyFaces: ["body.z-min"],
       featureFaces: ["register" => ["side-0"]],
       insertInterfaces: ["seat" => ["edge"]],
@@ -119,10 +120,10 @@ class FoundationDatumTests {
     s = scheme();
     s = withScheme(s, withDatum(s.primary, null, null, withFrame(s.primary.frame, null, null, 0)));
     rejects(() -> FoundationDatums.copy(s), "unit rotation");
-    var bad = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(saved),
+    final bad = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(saved),
       "oldDatum", true);
     rejects(() -> FoundationDatums.snapshot(bad), "Unexpected casting record fields");
-    var envelope = materia.casting.CastingEnvelope.build(100, 80, 60);
+    final envelope = materia.casting.CastingEnvelope.build(100, 80, 60);
     var feature = materia.casting.CastingPatterns.box("register",
       materia.casting.CastingFeature.CastingFeatureKind.Lightening,
       [materia.casting.CastingPatterns.face("body.z-min")],
@@ -149,7 +150,7 @@ class FoundationDatumTests {
       datumReference: "z-primary",
       relationshipIds: []
     };
-    var inserts:Array<FoundationDatumInsert> = [
+    final inserts:Array<FoundationDatumInsert> = [
       {id: "seat", pose: F.identity(), holes: TestInsertHoles.through(5, 20), interfaces: [edge]},
       {id: "other-seat", pose: F.identity(), holes: [], interfaces: [edge]}
     ];
@@ -164,7 +165,9 @@ class FoundationDatumTests {
     s = withScheme(s, withDatum(s.primary, null, null, F.translation(30, 0, 0)));
     rejects(() -> FoundationDatums.validateSource(s, envelope, [feature], inserts, [requirement]),
       "does not match referenced face: z-primary");
-    var angle = 1e-5, c = Math.cos(angle), sn = Math.sin(angle);
+    final angle = 1e-5;
+    final c = Math.cos(angle);
+    final sn = Math.sin(angle);
     s = withScheme(s,
       withDatum(s.primary, null, null, F.fromRotationMatrix(30, 0, 0, [c, 0, sn, 0, -1, 0, sn, 0, -c])));
     rejects(() -> FoundationDatums.validateSource(s, envelope, [feature], inserts, [requirement]),
@@ -219,7 +222,7 @@ class FoundationDatumTests {
     s = withScheme(s, null, withDatum(s.secondary, null, FeatureFace("register", "register-body.x-min")));
     feature = withFeatureSolid(feature,
       materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Cylinder(20, 20)));
-    var unresolved = FoundationDatums.validateSource(s, envelope, [feature], inserts, [requirement]);
+    final unresolved = FoundationDatums.validateSource(s, envelope, [feature], inserts, [requirement]);
     check(unresolved.length == 1 && unresolved[0].featureId == "register" && unresolved[0].datumId == "x-secondary",
       "round datum boundary stays explicitly unresolved without an invented box face");
     s = withScheme(s, null, withDatum(s.secondary, null, FeatureFace("absent-feature", "face")));

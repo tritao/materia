@@ -49,7 +49,7 @@ class RecipeDomain implements EditorDomain {
   }
   public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
     final project = session.mechanical;
-    return project == null ? null : new RecipeHierarchy(project);
+    return project == null ? null : RecipeHierarchy(project);
   }
   public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {
     // An interference pair stays highlighted only while one of its parts is selected. Runs every frame.
@@ -80,7 +80,7 @@ class RecipeDomain implements EditorDomain {
     final project = session.mechanical;
     if (viewport.parameters == null && project != null
       && (project.current.source.hasLinkedParts() || session.canSaveRecipeAssembly())) {
-      viewport.parameters = new RecipeHandles(session, project, viewport.previewPlacement);
+      viewport.parameters = RecipeHandles(session, project, viewport.previewPlacement);
     }
   }
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool return false;
@@ -112,22 +112,22 @@ class RecipeDomain implements EditorDomain {
       + (session.canSaveAssembly() ? " BOM lines · Linked placements"
       : session.canSaveRecipeAssembly() ? " BOM lines" : " BOM lines · Read-only");
     final rows = [
-      new Keyed("heading", app.sectionHeading(title)),
-      new Keyed("recipe-summary", new Text(info))
+      Keyed("heading", app.sectionHeading(title)),
+      Keyed("recipe-summary", Text(info))
     ];
     final assembly = mechanical.current.assembly;
     if (assembly != null && selected != null) {
       final path = mechanical.current.memberOf(scene.selectedId);
       final part = path == null ? null : assembly.occurrence(path).part;
       if (part != null) {
-        rows.push(new Keyed("linked-quantity",
-          new Text('Part #$part · Quantity in assembly: ${assembly.partQuantity(part)}')));
+        rows.push(Keyed("linked-quantity",
+          Text('Part #$part · Quantity in assembly: ${assembly.partQuantity(part)}')));
       }
     }
     _ = scene.contentRevision;
     function warning(key:String, message:Null<String>):Void {
       if (message != null) {
-        rows.push(new Keyed(key, new Text(message, null, app.appearance.theme.tokens.danger,
+        rows.push(Keyed(key, Text(message, null, app.appearance.theme.tokens.danger,
           TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       }
     }
@@ -154,7 +154,7 @@ class RecipeDomain implements EditorDomain {
       () -> app.session != session || app.documents.blocked() || app.perspectiveViewport?.activeMatePick() != null
       || app.treeModel.selectionKey() != groupKey);
     if (session.canSaveAssembly()) {
-      rows.push(new Keyed("concentric",
+      rows.push(Keyed("concentric",
         app.sceneAction("assembly.mate-coaxial", "Concentric mate", null)));
     }
     final isStale = () -> app.session != session || app.documents.blocked();
@@ -167,15 +167,15 @@ class RecipeDomain implements EditorDomain {
         final joint = mechanical.current.source.prismaticJoints().find(other -> other.mate.id == mate.id);
         if (joint != null) MateInspector.appendPrismatic(rows, session, mechanical, joint, isStale);
         else if (session.prismaticCandidate(RecipeScene.objectId(mate.child))?.id == mate.id) {
-          rows.push(new Keyed("convert-mates-to-joint",
+          rows.push(Keyed("convert-mates-to-joint",
             app.sceneAction("assembly.convert-to-joint", "Make Prismatic joint", IconName.Plus)));
         } else if (session.canSaveAssembly() && mate.twist == null && mate.offset == null) {
-          rows.push(new Keyed("prismatic-hint", new Text("Set a twist to allow a prismatic joint")));
+          rows.push(Keyed("prismatic-hint", Text("Set a twist to allow a prismatic joint")));
         }
         final turn = mechanical.current.source.revoluteJoints().find(other -> other.mate.id == mate.id);
         if (turn != null) MateInspector.appendRevolute(rows, session, mechanical, turn, isStale);
         else if (session.revoluteCandidate(RecipeScene.objectId(mate.child))?.id == mate.id) {
-          rows.push(new Keyed("convert-mates-to-joint",
+          rows.push(Keyed("convert-mates-to-joint",
             app.sceneAction("assembly.convert-to-joint", "Make Revolute joint", IconName.Plus)));
         }
       }
@@ -189,10 +189,10 @@ class RecipeDomain implements EditorDomain {
       () -> app.invalidateView());
     RelationsInspector.append(rows, session, mechanical, key -> app.treeModel.selectKey(key), isStale);
     if (session.canCheckInterference()) {
-      rows.push(new Keyed("interference", app.sceneAction("assembly.check-interference", "Check interference", null)));
+      rows.push(Keyed("interference", app.sceneAction("assembly.check-interference", "Check interference", null)));
       InterferenceResults.append(rows, session, isStale, app.appearance.theme.tokens.danger);
     }
-    rows.push(new Keyed("frame", app.sceneAction("scene.frame-selected", "Frame selection", null)));
+    rows.push(Keyed("frame", app.sceneAction("scene.frame-selected", "Frame selection", null)));
     return InspectorPanel.scrollingRows(rows, style);
   }
 
@@ -210,20 +210,20 @@ class RecipeDomain implements EditorDomain {
       && project.current.source == source && project.current.memberOf(session.scene.selectedId) == member
       && !app.documents.blocked() && !app.simulation.isActive() && session.canSaveRecipeAssembly();
     if (draft == null || !draft.live(session)) {
-      rows.push(new Keyed("edit-component", new Button("Edit component", null, () -> {
-        if (available()) session.recipeDraft = new RecipeInspector(project, member);
+      rows.push(Keyed("edit-component", Button("Edit component", null, () -> {
+        if (available()) session.recipeDraft = RecipeInspector(project, member);
       }, available())));
       return false;
     }
     final fields = draft.rows();
     if (fields.length > 0) {
-      rows.push(new Keyed("component-fields",
+      rows.push(Keyed("component-fields",
         HxonSchemaInspector.render(fields, label: "Component parameters",
-        style: new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()},
+        style: LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()},
         enabled: available(), labelWidth: 112.0, scrollable: false)));
     }
     function current():Bool return available() && session.recipeDraft == draft && draft.live(session);
-    rows.push(new Keyed("component-apply", new Button("Apply", null, () -> {
+    rows.push(Keyed("component-apply", Button("Apply", null, () -> {
       if (!current()) return;
       switch draft.apply() {
         case Rejected(reason): session.rejectEdit(reason);
@@ -231,7 +231,7 @@ class RecipeDomain implements EditorDomain {
         case Pending(_):
       }
     }, available() && draft.hasChanges())));
-    rows.push(new Keyed("component-cancel", new Button("Cancel", null, () -> {
+    rows.push(Keyed("component-cancel", Button("Cancel", null, () -> {
       if (!current()) return;
       draft.cancel();
       session.recipeDraft = null;
@@ -250,9 +250,9 @@ private class RecipeHierarchy implements SceneHierarchyProvider {
     final source = project.current.source;
     final root = source.document.roots[0];
     final assembly = "recipe-assembly";
-    final groups = new Map<String, SceneHierarchyGroup>();
-    final children = new Map<String, Array<String>>();
-    final parents = new Map<String, String>();
+    final groups = Map<String, SceneHierarchyGroup>();
+    final children = Map<String, Array<String>>();
+    final parents = Map<String, String>();
     final available = [for (id in objectIds) id => true];
     function group(key:String, label:String, kind:String):Array<String> {
       groups.set(key, {
@@ -270,7 +270,7 @@ private class RecipeHierarchy implements SceneHierarchyProvider {
     final types = group(assembly, root.labels[0], "Assembly");
     for (block in root.children) {
       if (block.kind == "linkedPart") {
-        final owner = block.id ?? throw new Exception("Missing linked part ID");
+        final owner = block.id ?? throw Exception("Missing linked part ID");
         final id = RecipeScene.objectId(owner);
         if (machinekit.authoring.LinkedPartSuppression.suppressed(source, owner)) {
           final key = AssemblyLinkInspector.SUPPRESSED + owner;
@@ -282,7 +282,7 @@ private class RecipeHierarchy implements SceneHierarchyProvider {
           parents.set(id, assembly);
         }
       } else if (block.kind == "linkedAssembly" || machinekit.authoring.OccurrencePattern.isPattern(block.kind)) {
-        final owner = block.id ?? throw new Exception("Missing occurrence owner");
+        final owner = block.id ?? throw Exception("Missing occurrence owner");
         final nested = block.kind == "linkedAssembly";
         final prefix = RecipeScene.objectId(owner) + "/";
         final leaves = objectIds.filter(id -> id.startsWith(prefix));
@@ -297,17 +297,17 @@ private class RecipeHierarchy implements SceneHierarchyProvider {
           parents.set(id, key);
         }
       } else if (source.binding.isMember(block.kind)) {
-        final id = RecipeScene.objectId(block.id ?? throw new Exception("Missing member ID"));
+        final id = RecipeScene.objectId(block.id ?? throw Exception("Missing member ID"));
         if (!available.exists(id)) continue;
-        final family = source.binding.family(block.kind) ?? throw new Exception("Missing recipe");
+        final family = source.binding.family(block.kind) ?? throw Exception("Missing recipe");
         final type = switch family.contract.family.reference(block) {
           case Ok(reference): reference;
-          case Err(reason): throw new Exception('Could not read the type of ${block.kind} #${block.id}: $reason');
+          case Err(reason): throw Exception('Could not read the type of ${block.kind} #${block.id}: $reason');
         };
         final key = "recipe-type:" + type;
         var members = children.get(key);
         if (members == null) {
-          final definition = source.document.byId(type) ?? throw new Exception("Missing definition");
+          final definition = source.document.byId(type) ?? throw Exception("Missing definition");
           members = group(key, definition.labels[0], "Type");
           types.push(key);
           parents.set(key, assembly);

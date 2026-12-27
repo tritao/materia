@@ -17,7 +17,7 @@ class HeldContactTests {
       if (d.objects[i].body == body) {
         for (j in 0...d.objects.length) {
           if (d.objects[j].body != body) {
-            var contact = contacts.contains(j);
+            final contact = contacts.contains(j);
             d.setObjectRule(i, j, contact ? Allow : Check, contact ? ProcessContact : Checked);
             if (contact) d.setObjectMargins(i, j, margin, margin);
           }
@@ -27,8 +27,11 @@ class HeldContactTests {
   }
 
   public static function run():Void {
-    var source = new CollisionDescription(0.001), held = source.addBody("panel", 0, false);
-    var fixture = source.addBody("fixture", 0, true), inside = [], outside = [];
+    final source = CollisionDescription(0.001);
+    final held = source.addBody("panel", 0, false);
+    final fixture = source.addBody("fixture", 0, true);
+    final inside = [];
+    final outside = [];
     for (i in 0...50) {
       inside.push(source.addObject('piece$i', held, Transform3.fromTranslation(i * 0.02, 0, 0),
         Sphere(0.002)));
@@ -42,19 +45,21 @@ class HeldContactTests {
     source.setObjectRule(inside[1], outside[1], Allow, Adjacent);
     source.setObjectRule(inside[2], outside[2], Touch, DeclaredContact);
     source.setObjectMargins(inside[0], outside[0], 0.02, 0.01);
-    var sparse = source.copy();
+    final sparse = source.copy();
     for (contacts in [[outside[0], outside[0]], [outside[3]], []]) {
-      var reference = source.copy();
+      final reference = source.copy();
       dense(reference, held, contacts, 0.003);
       sparse.setHeldContacts(held, contacts, Allow, ProcessContact, 0.003);
       check(sparse.objectRules.length <= 152,
         "Held contact policy must stay proportional to authored/contact pairs, not every hull pair");
-      var a = new NativeCollisionWorld(), b = new NativeCollisionWorld();
+      final a = NativeCollisionWorld();
+      final b = NativeCollisionWorld();
       defer {
         a.dispose();
         b.dispose();
       }
-      var first = sparse.build(a), second = reference.build(b);
+      final first = sparse.build(a);
+      final second = reference.build(b);
       for (i in inside) {
         for (j in outside) {
           check(a.pairStatus(first.objects[i], first.objects[j]) == b.pairStatus(second.objects[i], second.objects[j]),
@@ -64,7 +69,8 @@ class HeldContactTests {
             "Replacing contacts must restore authored air/contact margins, including duplicate contact ids");
         }
       }
-      var av = a.colliding(0.02), bv = b.colliding(0.02);
+      final av = a.colliding(0.02);
+      final bv = b.colliding(0.02);
       check(av.length == bv.length, "Sparse and dense held policies must return identical native collision sets");
       for (i in 0...av.length) {
         check(av[i].a == bv[i].a && av[i].b == bv[i].b,

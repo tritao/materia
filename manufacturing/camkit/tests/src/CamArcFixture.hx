@@ -8,35 +8,37 @@ import toolpathkit.tool.Tool;
 class CamArcFixture {
   public static function run(check:(Bool, String) -> Void):Void {
     // A 20 mm circle as CAD edges sample it: vertices on the circle, chords within 20 µm.
-    final circle = new CamContour([for (k in 0...128) new Vec3(0.03 + 0.01 * Math.cos(2 * Math.PI * k / 128),
+    final circle = CamContour([for (k in 0...128) Vec3(0.03 + 0.01 * Math.cos(2 * Math.PI * k / 128),
       0.03 + 0.01 * Math.sin(2 * Math.PI * k / 128),
       0.0)]);
-    final tool = new Tool(4, 0.0, 0.006);
-    function pocket(arcTolerance:Float) return new CamJob(0.005,
-      10000, new Vec3(0.03, 0.03, 0.02), 0.0, arcTolerance).pocket(circle,
+    final tool = Tool(4, 0.0, 0.006);
+    function pocket(arcTolerance:Float) return CamJob(0.005,
+      10000, Vec3(0.03, 0.03, 0.02), 0.0, arcTolerance).pocket(circle,
       tool,
       -0.002,
       0.005,
       0.002,
       0.002,
       0.001).finish();
-    final lines = pocket(0.0), arcs = pocket(0.00002);
-    var arcMoves = 0, radii:Array<Float> = [];
+    final lines = pocket(0.0);
+    final arcs = pocket(0.00002);
+    var arcMoves = 0;
+    final radii:Array<Float> = [];
     for (op in arcs.ops) {
       if (op is Move(Cut, Arc(center, radius, _, sweep), _, _, _)) {
         arcMoves++;
         radii.push(Math.fround(radius * 1e6) / 1e3);
-        check(center.distanceTo(new Vec3(0.03, 0.03, center.z)) < 1e-9, "each pocket ring is centred on the circle");
+        check(center.distanceTo(Vec3(0.03, 0.03, center.z)) < 1e-9, "each pocket ring is centred on the circle");
         check(Math.abs(Math.abs(sweep) - 2 * Math.PI) < 1e-9, "each pocket ring is one full arc");
       }
     }
     check(arcMoves >= 2 && arcs.ops.length * 10 < lines.ops.length,
       'pocket rings become arcs: ${arcs.ops.length} operations against ${lines.ops.length}, radii $radii mm');
-    final machine = new CamTestRig();
+    final machine = CamTestRig();
     machine.toolLibrary.set(tool);
     final gcode = machine.export(arcs, CamTestSetup.standard());
     check(gcode.contains("G2 ") || gcode.contains("G3 "), "arcs reach the G-code as G2/G3");
-    final imported = machine.compileDetailed(gcode, new Vec3(0.03, 0.03, 0.02));
+    final imported = machine.compileDetailed(gcode, Vec3(0.03, 0.03, 0.02));
     check(imported.diagnostics.length == 0 && imported.program.ops.length == arcs.ops.length,
       'arc G-code round trips: ${imported.diagnostics}');
     for (index in 0...arcs.ops.length) {

@@ -21,31 +21,29 @@ class MobileWeldingRobotFixture extends MobileBaseFixture {
   public final feeder:WireFeeder;
   public final armSupply:IsolatedDcConverter;
   public final computerSupply:IsolatedDcConverter;
-  public final tracking:Bool;
 
   public function new(?pack:BatteryPack, ?powerSource:WeldingPowerSource, ?powerInverter:Inverter,
-      tracking:Bool = false) {
-    var storage = pack ?? new BatteryPack(48, 25000, 1000, 600, 180, 230, 4);
-    var supply = powerSource ?? new WeldingPowerSource();
-    var conversion = powerInverter ?? new Inverter(48, 230, 10000, 600, 400, 300, 45);
+      public final tracking:Bool = false) {
+    final storage = pack ?? BatteryPack(48, 25000, 1000, 600, 180, 230, 4);
+    final supply = powerSource ?? WeldingPowerSource();
+    final conversion = powerInverter ?? Inverter(48, 230, 10000, 600, 400, 300, 45);
     if (storage.nominalVolts != conversion.inputVolts
       || storage.outlets < 4) {
       throw "The mobile welding pack must match the inverter and supply four branches";
     }
-    var weldingArm = new RobotArmFixture(false, new ArmWeldingToolFixture(45, tracking));
-    var armConversion = new IsolatedDcConverter(storage.nominalVolts, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500);
+    final weldingArm = RobotArmFixture(false, ArmWeldingToolFixture(45, tracking));
+    final armConversion = IsolatedDcConverter(storage.nominalVolts, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500);
     weldingArm.replaceComponent("powerSupply", armConversion);
     super(weldingArm, storage.nominalVolts, payloadLayout(storage, supply, conversion));
-    this.tracking = tracking;
     source = supply;
     inverter = conversion;
     armSupply = armConversion;
-    cylinder = new GasCylinder();
-    feeder = new WireFeeder(150, 240, 180);
-    computerSupply = new IsolatedDcConverter(storage.nominalVolts, 24, 10, 1);
+    cylinder = GasCylinder();
+    feeder = WireFeeder(150, 240, 180);
+    computerSupply = IsolatedDcConverter(storage.nominalVolts, 24, 10, 1);
 
-    var equipmentX = -storage.length / 2 - MobileBaseFixture.WHEEL_DIAMETER / 2 - EQUIPMENT_GAP;
-    var top = MobileBaseFixture.DECK_Z + MobileBaseFixture.DECK_THICKNESS;
+    final equipmentX = -storage.length / 2 - MobileBaseFixture.WHEEL_DIAMETER / 2 - EQUIPMENT_GAP;
+    final top = MobileBaseFixture.DECK_Z + MobileBaseFixture.DECK_THICKNESS;
     group("Welding services");
     addComponent("source", source, AssemblyFrames.translation(equipmentX, -inverter.width / 2 - EQUIPMENT_GAP, top));
     addComponent("inverter", inverter, AssemblyFrames.translation(equipmentX, source.depth / 2 + EQUIPMENT_GAP, top));
@@ -53,11 +51,11 @@ class MobileWeldingRobotFixture extends MobileBaseFixture {
       cylinder,
       AssemblyFrames.translation(equipmentX - source.width / 2 - EQUIPMENT_GAP - GasCylinder.DIAMETER / 2, 0, top));
     for (name in ["source", "inverter", "cylinder"]) {
-      var poses = solvedPoses();
-      var deckPose = poses.get("deck");
-      var memberPose = poses.get(name);
+      final poses = solvedPoses();
+      final deckPose = poses.get("deck");
+      final memberPose = poses.get(name);
       if (deckPose == null || memberPose == null) throw 'Mobile welding robot has no solved pose for "$name" or "deck"';
-      var local = AssemblyFrames.compose(AssemblyFrames.inverse(deckPose),
+      final local = AssemblyFrames.compose(AssemblyFrames.inverse(deckPose),
         AssemblyFrames.compose(memberPose, memberConnectorFrame(name, "base")));
       addMemberConnector("deck", name, local);
       addMate('$name-mount', "fixed", "deck", name, name, "base");
@@ -90,12 +88,12 @@ class MobileWeldingRobotFixture extends MobileBaseFixture {
 
   public static function payloadLayout(pack:BatteryPack,
       source:WeldingPowerSource, inverter:Inverter):MobileBaseLayout {
-    var gap = EQUIPMENT_GAP;
-    var equipmentX = -pack.length / 2 - MobileBaseFixture.WHEEL_DIAMETER / 2 - gap;
+    final gap = EQUIPMENT_GAP;
+    final equipmentX = -pack.length / 2 - MobileBaseFixture.WHEEL_DIAMETER / 2 - gap;
     var halfLength = Math.max(pack.length + MobileBaseFixture.WHEEL_DIAMETER / 2 + 2 * gap,
       -equipmentX + source.width / 2 + gap + GasCylinder.DIAMETER + gap);
     halfLength = Math.max(halfLength, -equipmentX + inverter.length / 2 + gap);
-    var plateWidth = Math.max(MobileBaseFixture.WIDTH,
+    final plateWidth = Math.max(MobileBaseFixture.WIDTH,
       Math.max(pack.width + 2 * gap, source.depth + inverter.width + 3 * gap));
     return {
       length: 2 * halfLength,
@@ -103,7 +101,7 @@ class MobileWeldingRobotFixture extends MobileBaseFixture {
       payloadX: halfLength - 300,
       batteryX: equipmentX,
       battery: pack,
-      driveSupply: new IsolatedDcConverter(pack.nominalVolts, 48, 30, 2)
+      driveSupply: IsolatedDcConverter(pack.nominalVolts, 48, 30, 2)
     };
   }
 }

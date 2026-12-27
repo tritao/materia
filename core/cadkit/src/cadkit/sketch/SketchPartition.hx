@@ -17,27 +17,27 @@ class SketchPartition {
   final variableLocal:Array<Int>;
 
   public function new(layout:SketchLayout) {
-    var count = layout.variableCount;
-    var parent = [for (i in 0...count) i];
+    final count = layout.variableCount;
+    final parent = [for (i in 0...count) i];
     references = [for (c in layout.constraintList) referencedVariables(layout, c)];
     for (list in references) {
       for (k in 1...list.length)
         union(parent, list[0], list[k]);
     }
-    var slot = [for (_ in 0...count) -1];
+    final slot = [for (_ in 0...count) -1];
     for (index in 0...layout.constraintList.length) {
       if (references[index].length == 0) continue;
-      var root = find(parent, references[index][0]);
+      final root = find(parent, references[index][0]);
       if (slot[root] < 0) {
         slot[root] = parts.length;
-        parts.push(new SketchPart(parts.length));
+        parts.push(SketchPart(parts.length));
       }
       parts[slot[root]].constraints.push(index);
     }
     variablePart = [for (_ in 0...count) -1];
     variableLocal = [for (_ in 0...count) -1];
     for (variable in 0...count) {
-      var id = slot[find(parent, variable)];
+      final id = slot[find(parent, variable)];
       if (id < 0) continue;
       variablePart[variable] = id;
       variableLocal[variable] = parts[id].variables.length;
@@ -55,17 +55,17 @@ class SketchPartition {
    */
   public function order(part:SketchPart):Void {
     if (part.ordered) return;
-    var k = part.variables.length;
-    var neighbours:Array<Array<Int>> = [for (_ in 0...k) []];
+    final k = part.variables.length;
+    final neighbours:Array<Array<Int>> = [for (_ in 0...k) []];
     for (index in part.constraints) {
-      var list = [for (v in references[index]) variableLocal[v]];
+      final list = [for (v in references[index]) variableLocal[v]];
       for (a in list) {
         for (b in list) {
           if (a != b && !neighbours[a].contains(b)) neighbours[a].push(b);
         }
       }
     }
-    var ordering = EnvelopeCholesky.order(neighbours);
+    final ordering = EnvelopeCholesky.order(neighbours);
     part.position = ordering.position;
     part.first = ordering.first;
     part.ordered = true;
@@ -73,14 +73,15 @@ class SketchPartition {
 
   /** A row's entries in the part's local numbering, repeated variables added together. */
   public function localEntries(row:SparseRow, part:SketchPart):SparseRow {
-    var index:Array<Int> = [], value:Array<Float> = [];
-    var cap = row.index.length;
+    final index:Array<Int> = [];
+    final value:Array<Float> = [];
+    final cap = row.index.length;
     if (cap > 0) {
       index.reserve(cap);
       value.reserve(cap);
     }
     localEntriesInto(row, part, index, value);
-    return new SparseRow(index:, value:);
+    return SparseRow(index:, value:);
   }
 
   /** Writes a row's entries in the part's local numbering into reused `outIndex`/`outValue` arrays. */
@@ -89,10 +90,10 @@ class SketchPartition {
     outIndex.truncate(0);
     outValue.truncate(0);
     for (e in 0...row.index.length) {
-      var variable = row.index[e];
+      final variable = row.index[e];
       if (variablePart[variable] != part.id) continue;
-      var local = variableLocal[variable];
-      var at = outIndex.indexOf(local);
+      final local = variableLocal[variable];
+      final at = outIndex.indexOf(local);
       if (at < 0) {
         outIndex.push(local);
         outValue.push(row.value[e]);
@@ -104,17 +105,17 @@ class SketchPartition {
 
   static inline function addReferenced(layout:SketchLayout, result:Array<Int>, id:Null<String>):Void {
     if (id == null) return;
-    var p = layout.pointIndex.get(id);
+    final p = layout.pointIndex.get(id);
     if (p != null) {
       result.push(p);
       result.push(p + 1);
       return;
     }
-    var e = layout.entities.get(id);
+    final e = layout.entities.get(id);
     if (e == null) return;
     if (e.kind == "spline") {
       for (control in e.controls) {
-        var v = layout.pointIndex.get(control);
+        final v = layout.pointIndex.get(control);
         if (v != null) {
           result.push(v);
           result.push(v + 1);
@@ -122,41 +123,41 @@ class SketchPartition {
       }
       return;
     }
-    var first = layout.pointIndex.get(e.first);
+    final first = layout.pointIndex.get(e.first);
     if (first != null) {
       result.push(first);
       result.push(first + 1);
     }
-    var secondId = e.second;
+    final secondId = e.second;
     if (secondId != null) {
-      var second = layout.pointIndex.get(secondId);
+      final second = layout.pointIndex.get(secondId);
       if (second != null) {
         result.push(second);
         result.push(second + 1);
       }
     }
-    var thirdId = e.third;
+    final thirdId = e.third;
     if (thirdId != null) {
-      var third = layout.pointIndex.get(thirdId);
+      final third = layout.pointIndex.get(thirdId);
       if (third != null) {
         result.push(third);
         result.push(third + 1);
       }
     }
-    var fourthId = e.fourth;
+    final fourthId = e.fourth;
     if (fourthId != null) {
-      var fourth = layout.pointIndex.get(fourthId);
+      final fourth = layout.pointIndex.get(fourthId);
       if (fourth != null) {
         result.push(fourth);
         result.push(fourth + 1);
       }
     }
-    var r = layout.radiusIndex.get(id);
+    final r = layout.radiusIndex.get(id);
     if (r != null) result.push(r);
   }
 
   static function referencedVariables(layout:SketchLayout, c:SketchConstraint):Array<Int> {
-    var result:Array<Int> = [];
+    final result:Array<Int> = [];
     result.reserve(4);
     addReferenced(layout, result, c.first);
     addReferenced(layout, result, c.second);
@@ -173,7 +174,8 @@ class SketchPartition {
   }
 
   static function union(parent:Array<Int>, a:Int, b:Int):Void {
-    var ra = find(parent, a), rb = find(parent, b);
+    final ra = find(parent, a);
+    final rb = find(parent, b);
     if (ra < rb) parent[rb] = ra;
     else if (rb < ra) parent[ra] = rb;
   }

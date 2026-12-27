@@ -8,7 +8,6 @@ import spatialkit.Vec3;
  * the entire geometry and lowering neighborhood. All affine follower terms
  * contribute; joints outside the group keep their compiled held values. */
 class ClearanceMotionEnvelope {
-  final model:KinematicModel;
   final count:Int;
   final travel:Array<Float>;
   final gains:Array<Array<Float>>;
@@ -18,7 +17,7 @@ class ClearanceMotionEnvelope {
   final tipPrismatic:Array<Float>;
   final taylorAngles:Array<Float>;
   final tipReach:Float;
-  public function new(model:KinematicModel,
+  public function new(final model:KinematicModel,
       dofs:Array<Int>,
       state:KinematicState,
       lower:Array<Float>,
@@ -29,9 +28,9 @@ class ClearanceMotionEnvelope {
       tcpOffset:Transform3,
       workFrame:Int = -1) {
     if (model == null || state == null || state.model != model) throw "Motion envelope requires a state of its model";
-    this.model = model;
     this.count = dofs.length;
-    var n = count, m = model;
+    final n = count;
+    final m = model;
     if (lower.length != n
       || upper.length != n || bodies.length != corners.length) {
       throw "Invalid clearance envelope dimensions";
@@ -51,9 +50,13 @@ class ClearanceMotionEnvelope {
     travel = [];
     gains = [];
     for (j in 0...m.jointCount()) {
-      var lo = m.jointConstant[j], hi = lo, gain = [for (_ in 0...n) 0.0];
+      var lo = m.jointConstant[j];
+      var hi = lo;
+      final gain = [for (_ in 0...n) 0.0];
       for (t in m.jointTermStart[j]...m.jointTermStart[j + 1]) {
-        var d = m.jointTermDof[t], scale = m.jointTermScale[t], i = dofs.indexOf(d);
+        final d = m.jointTermDof[t];
+        final scale = m.jointTermScale[t];
+        final i = dofs.indexOf(d);
         if (i < 0) {
           lo += scale * state.q[d];
           hi += scale * state.q[d];
@@ -67,25 +70,26 @@ class ClearanceMotionEnvelope {
       gains.push(gain);
     }
     hulls = [for (i in 0...bodies.length) hull(m, n, travel, gains, bodies[i], corners[i])];
-    var f = flangeFrame,
-      flange = point(m,
-        n,
-        travel,
-        gains,
-        m.frameBody[f],
-        norm(m.frameOffset,
-        7 * f) + Math.sqrt(tcpOffset.x * tcpOffset.x + tcpOffset.y * tcpOffset.y + tcpOffset.z * tcpOffset.z));
+    final f = flangeFrame;
+    final flange = point(m,
+      n,
+      travel,
+      gains,
+      m.frameBody[f],
+      norm(m.frameOffset,
+      7 * f) + Math.sqrt(tcpOffset.x * tcpOffset.x + tcpOffset.y * tcpOffset.y + tcpOffset.z * tcpOffset.z));
     tip = flange.coefficients;
-    var flangeLink = m.frameBody[f], reach = flange.reach;
+    final flangeLink = m.frameBody[f];
+    var reach = flange.reach;
     tipAngular = angular(m, n, gains, flangeLink);
     taylorAngles = tipAngular.copy();
     tipPrismatic = prismatic(m, n, gains, flangeLink);
     if (workFrame >= 0) {
-      var w = workFrame,
-        link = m.frameBody[w],
-        work = point(m, n, travel, gains, link, norm(m.frameOffset, 7 * w)),
-        angles = angular(m, n, gains, link);
-      var workPrismatic = prismatic(m, n, gains, link);
+      final w = workFrame;
+      final link = m.frameBody[w];
+      final work = point(m, n, travel, gains, link, norm(m.frameOffset, 7 * w));
+      final angles = angular(m, n, gains, link);
+      final workPrismatic = prismatic(m, n, gains, link);
       for (i in 0...n) {
         tip[i] += work.coefficients[i] + angles[i] * (flange.reach + work.reach);
         tipAngular[i] += angles[i];
@@ -99,8 +103,8 @@ class ClearanceMotionEnvelope {
   static function transform(v:Array<Float>, i:Int):Transform3 return Transform3.readFlat(v, i);
   static function length(v:Vec3):Float return v.length();
   static function unit(v:Vec3):Vec3 {
-    var n = v.length();
-    return new Vec3(v.x / n, v.y / n, v.z / n);
+    final n = v.length();
+    return Vec3(v.x / n, v.y / n, v.z / n);
   }
   static function crossLength(a:Vec3, b:Vec3):Float return a.cross(b).length();
   static function norm(v:Array<Float>,
@@ -118,7 +122,7 @@ class ClearanceMotionEnvelope {
     var body = link, coefficients = [for (_ in 0...count) 0.0];
     if (body < 0 || body >= m.bodyCount()) throw "Clearance envelope link is outside the model";
     while (m.bodyParentJoint[body] >= 0) {
-      var j = m.bodyParentJoint[body];
+      final j = m.bodyParentJoint[body];
       radius += norm(m.jointJointTChild, 7 * j);
       switch m.jointKind[j] {
         case Revolute:
@@ -142,29 +146,32 @@ class ClearanceMotionEnvelope {
       gains:Array<Array<Float>>,
       link:Int,
       corners:Array<Float>):Array<Float> {
-    var points = [for (i in 0...(corners.length / 3).toInt()) new Vec3(corners[3 * i],
+    var points = [for (i in 0...(corners.length / 3).toInt()) Vec3(corners[3 * i],
       corners[3 * i + 1],
-      corners[3 * i + 2])],
-      radius = 0.0;
+      corners[3 * i + 2])];
+    var radius = 0.0;
     for (p in points) radius = Math.max(radius, length(p));
-    var result = point(m, count, travel, gains, link, radius).coefficients, body = link;
+    final result = point(m, count, travel, gains, link, radius).coefficients;
+    var body = link;
     while (m.bodyParentJoint[body] >= 0) {
-      var j = m.bodyParentJoint[body], at = 7 * j;
+      final j = m.bodyParentJoint[body];
+      final at = 7 * j;
       radius += norm(m.jointJointTChild, at);
-      var child = transform(m.jointJointTChild, at);
+      final child = transform(m.jointJointTChild, at);
       points = [for (p in points) child.transformPoint(p.x, p.y, p.z)];
       switch m.jointKind[j] {
         case Revolute:
-          var axis = unit(new Vec3(m.jointAxis[3 * j], m.jointAxis[3 * j + 1], m.jointAxis[3 * j + 2])), lever = 0.0;
+          final axis = unit(Vec3(m.jointAxis[3 * j], m.jointAxis[3 * j + 1], m.jointAxis[3 * j + 2]));
+          var lever = 0.0;
           for (p in points) lever = Math.max(lever, crossLength(p, axis));
-          var reduction = Math.max(0.0, radius - lever);
+          final reduction = Math.max(0.0, radius - lever);
           for (i in 0...result.length) result[i] = Math.max(0.0, result[i] - reduction * gains[j][i]);
           return result;
         case Prismatic:
           return result; // The descendant hull has variable travel.
         case Fixed:
       }
-      var parent = transform(m.jointParentTJoint, at);
+      final parent = transform(m.jointParentTJoint, at);
       points = [for (p in points) parent.transformPoint(p.x, p.y, p.z)];
       radius += norm(m.jointParentTJoint, at);
       body = m.jointParent[j];
@@ -172,9 +179,10 @@ class ClearanceMotionEnvelope {
     return result;
   }
   static function angular(m:KinematicModel, count:Int, gains:Array<Array<Float>>, link:Int):Array<Float> {
-    var body = link, result = [for (_ in 0...count) 0.0];
+    var body = link;
+    final result = [for (_ in 0...count) 0.0];
     while (m.bodyParentJoint[body] >= 0) {
-      var j = m.bodyParentJoint[body];
+      final j = m.bodyParentJoint[body];
       if (m.jointKind[j] == JointKind.Revolute) {
         for (i in 0...result.length) result[i] += gains[j][i];
       }
@@ -183,9 +191,10 @@ class ClearanceMotionEnvelope {
     return result;
   }
   static function prismatic(m:KinematicModel, count:Int, gains:Array<Array<Float>>, link:Int):Array<Float> {
-    var body = link, result = [for (_ in 0...count) 0.0];
+    var body = link;
+    final result = [for (_ in 0...count) 0.0];
     while (m.bodyParentJoint[body] >= 0) {
-      var j = m.bodyParentJoint[body];
+      final j = m.bodyParentJoint[body];
       if (m.jointKind[j] == JointKind.Prismatic) {
         for (i in 0...result.length) result[i] += gains[j][i];
       }
@@ -199,7 +208,8 @@ class ClearanceMotionEnvelope {
    * rotate on both sides, hence two work-chain angular sums. */
   public function tcpLinearizationRemainder(errors:Array<Float>):Float {
     validate(errors);
-    var angle = dot(taylorAngles, errors), travelError = dot(tipPrismatic, errors);
+    final angle = dot(taylorAngles, errors);
+    final travelError = dot(tipPrismatic, errors);
     return tipReach * angle * angle / 2 + travelError * angle;
   }
   public function angularBound(errors:Array<Float>):Float {

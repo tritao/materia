@@ -5,18 +5,15 @@ import nativekit.scene.Image as SceneImage;
 
 /** Owns one mutable NativeKit scene and its explicitly created resources. */
 class Scene implements std.Disposable {
-  final owner:Ownednkscene_scene;
   final resources:Array<() -> Void> = [];
   var disposed:Bool = false;
 
-  private function new(owner:Ownednkscene_scene) {
-    this.owner = owner;
-  }
+  private function new(final owner:Ownednkscene_scene) {}
 
   public static function create():Scene {
-    var made = NativeKitScene.nkscene_scene_create();
+    final made = NativeKitScene.nkscene_scene_create();
     check(made.status, "scene.create");
-    return new Scene(made.out_scene);
+    return Scene(made.out_scene);
   }
 
   public function nativeHandle():nkscene_scene {
@@ -26,101 +23,101 @@ class Scene implements std.Disposable {
 
   public function beginTransaction():Transaction {
     ensureLive();
-    var made = NativeKitScene.nkscene_transaction_begin(owner.borrow());
+    final made = NativeKitScene.nkscene_transaction_begin(owner.borrow());
     check(made.status, "scene.beginTransaction");
-    return new Transaction(this, made.out_transaction);
+    return Transaction(this, made.out_transaction);
   }
 
   public function snapshot():SceneSnapshot {
     ensureLive();
-    var made = NativeKitScene.nkscene_scene_snapshot(owner.borrow());
+    final made = NativeKitScene.nkscene_scene_snapshot(owner.borrow());
     check(made.status, "scene.snapshot");
-    return new SceneSnapshot(made.out_snapshot);
+    return SceneSnapshot(made.out_snapshot);
   }
 
   public function createGeometry():Geometry {
     ensureLive();
-    var made = NativeKitScene.nkscene_geometry_create(owner.borrow());
+    final made = NativeKitScene.nkscene_geometry_create(owner.borrow());
     check(made.status, "scene.createGeometry");
-    return new Geometry(this, made.out_geometry);
+    return Geometry(this, made.out_geometry);
   }
 
   /** Creates geometry resources from one batch and publishes them together. */
   public function createGeometryBatch(data:Array<GeometryData>):Array<Geometry> {
     ensureLive();
     if (data.length == 0) return [];
-    var values:Array<nkscene_geometry_data> = [];
+    final values:Array<nkscene_geometry_data> = [];
     for (item in data) values.push(item.nativeValue());
-    var made = NativeKitScene.nkscene_geometry_create_batch(owner.borrow(), values);
+    final made = NativeKitScene.nkscene_geometry_create_batch(owner.borrow(), values);
     check(made.status, "scene.createGeometryBatch");
-    var first = made.out_first_geometry.get_value();
-    var result:Array<Geometry> = [];
+    final first = made.out_first_geometry.get_value();
+    final result:Array<Geometry> = [];
     for (index in 0...data.length) {
-      var id = new nkscene_geometry_id();
+      final id = new nkscene_geometry_id();
       id.set_value(std.Int64.add(first, std.Int64.ofInt(index)));
-      result.push(new Geometry(this, id));
+      result.push(Geometry(this, id));
     }
     return result;
   }
 
   public function createMaterial():Material {
     ensureLive();
-    var made = NativeKitScene.nkscene_material_create(owner.borrow());
+    final made = NativeKitScene.nkscene_material_create(owner.borrow());
     check(made.status, "scene.createMaterial");
-    return new Material(this, made.out_material);
+    return Material(this, made.out_material);
   }
 
   /** Creates material resources from one batch and publishes them together. */
   public function createMaterialBatch(data:Array<MaterialData>):Array<Material> {
     ensureLive();
     if (data.length == 0) return [];
-    var values:Array<nkscene_material_data> = [];
+    final values:Array<nkscene_material_data> = [];
     for (item in data) values.push(item.nativeValue());
-    var made = NativeKitScene.nkscene_material_create_batch(owner.borrow(), values);
+    final made = NativeKitScene.nkscene_material_create_batch(owner.borrow(), values);
     check(made.status, "scene.createMaterialBatch");
-    var first = made.out_first_material.get_value();
-    var result:Array<Material> = [];
+    final first = made.out_first_material.get_value();
+    final result:Array<Material> = [];
     for (index in 0...data.length) {
-      var id = new nkscene_material_id();
+      final id = new nkscene_material_id();
       id.set_value(std.Int64.add(first, std.Int64.ofInt(index)));
-      result.push(new Material(this, id));
+      result.push(Material(this, id));
     }
     return result;
   }
 
   public function createImage():SceneImage {
     ensureLive();
-    var made = NativeKitScene.nkscene_image_create(owner.borrow());
+    final made = NativeKitScene.nkscene_image_create(owner.borrow());
     check(made.status, "scene.createImage");
-    return new SceneImage(this, made.out_image);
+    return SceneImage(this, made.out_image);
   }
 
   public function createTexture():Texture {
     ensureLive();
-    var made = NativeKitScene.nkscene_texture_create(owner.borrow());
+    final made = NativeKitScene.nkscene_texture_create(owner.borrow());
     check(made.status, "scene.createTexture");
-    return new Texture(this, made.out_texture);
+    return Texture(this, made.out_texture);
   }
 
   public function createSampler():Sampler {
     ensureLive();
-    var made = NativeKitScene.nkscene_sampler_create(owner.borrow());
+    final made = NativeKitScene.nkscene_sampler_create(owner.borrow());
     check(made.status, "scene.createSampler");
-    return new Sampler(this, made.out_sampler);
+    return Sampler(this, made.out_sampler);
   }
 
   public function createCamera():Camera {
     ensureLive();
-    var made = NativeKitScene.nkscene_camera_create(owner.borrow());
+    final made = NativeKitScene.nkscene_camera_create(owner.borrow());
     check(made.status, "scene.createCamera");
-    return new Camera(this, made.out_camera);
+    return Camera(this, made.out_camera);
   }
 
   public function createLight():Light {
     ensureLive();
-    var made = NativeKitScene.nkscene_light_create(owner.borrow());
+    final made = NativeKitScene.nkscene_light_create(owner.borrow());
     check(made.status, "scene.createLight");
-    return new Light(this, made.out_light);
+    return Light(this, made.out_light);
   }
 
   public function setGeometryData(geometry:Geometry, data:GeometryData):Void {

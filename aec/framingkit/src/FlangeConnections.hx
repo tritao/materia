@@ -18,10 +18,13 @@ class FlangeConnections {
     final parts:Map<String, MemberSchedule> = [];
     for (entry in schedule) parts.set(entry.member.component.id, entry);
     for (entry in schedule) {
-      final track = entry.member, item = track.component, section = item.section;
+      final track = entry.member;
+      final item = track.component;
+      final section = item.section;
       if (section == null || !section.horizontal) continue;
       final floor = track.role == "rim-track";
-      final t = section.thickness, transverse = side * (item.depth / 2 - t);
+      final t = section.thickness;
+      final transverse = side * (item.depth / 2 - t);
       for (i in 0...entry.operations.length) {
         final op = entry.operations[i];
         if (op.kind != FlangeDimple || op.mate == "" || op.bore != null
@@ -30,13 +33,15 @@ class FlangeConnections {
         }
         final other = parts.get(op.mate);
         if (other == null) continue;
-        final post = other.member, c = post.component;
+        final post = other.member;
+        final c = post.component;
         final nested = section.lip == 0;
         if (post.role != (floor ? "joist" : "stud") || (!nested && c.depth != item.depth) || c.offset != item.offset
           || c.section?.thickness != t || post.panel != track.panel) {
           continue;
         }
-        final x = track.flangeX(op.station), height = track.flangeZ(op.station);
+        final x = track.flangeX(op.station);
+        final height = track.flangeZ(op.station);
         if (Math.abs(post.centerX() - x) > 0.001) continue;
         for (j in 0...other.operations.length) {
           final original = other.operations[j];
@@ -57,14 +62,16 @@ class FlangeConnections {
           final id = host + "/fastener/flange/" + item.id + "/" + c.id;
           final y = floor ? height : item.offset + transverse;
           final z = floor ? t : height + shift;
-          final dy = floor ? 0.0 : side, dz = floor ? -1.0 : 0.0;
+          final dy = floor ? 0.0 : side;
+          final dz = floor ? -1.0 : 0.0;
           // Signed seat depth selects the start or end of the local web axis.
           final seat = (floor == track.flipped ? -side : side) * t / 2;
-          final by = floor ? 0.0 : transverse, bz = floor ? transverse : 0.0;
+          final by = floor ? 0.0 : transverse;
+          final bz = floor ? transverse : 0.0;
           entry.operations[i] = op.with(diameter: spec.hole,
-            bore: new Bore(id, by, bz + shift, dy, dz, seat, seatRadius: spec.headRadius));
-          other.operations[j] = mate.with(diameter: spec.hole, bore: new Bore(id, by, bz, dy, dz));
-          pins.push(new Rivet(id, x, y, z, dy, dz, t, t + gap, item.id, c.id, gap, code: rule.rivet, recessed: true));
+            bore: Bore(id, by, bz + shift, dy, dz, seat, seatRadius: spec.headRadius));
+          other.operations[j] = mate.with(diameter: spec.hole, bore: Bore(id, by, bz, dy, dz));
+          pins.push(Rivet(id, x, y, z, dy, dz, t, t + gap, item.id, c.id, gap, code: rule.rivet, recessed: true));
           break;
         }
       }

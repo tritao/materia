@@ -61,8 +61,8 @@ class ThreadedHolePolicy {
   public static inline final CLEARANCE_DIAMETERS = 0.1;
 
   public static function neutral(limits:ResolvedHoleLimits):materia.casting.InsertHole.InsertHoleLimits {
-    var overrides:Array<{name:String, value:Float}> = [];
-    var ov = limits.overrides;
+    final overrides:Array<{name:String, value:Float}> = [];
+    final ov = limits.overrides;
     if (ov.minBack != null) overrides.push({name: "minBack", value: ov.minBack});
     if (ov.minClearance != null) overrides.push({name: "minClearance", value: ov.minClearance});
     if (ov.minEngagement != null) overrides.push({name: "minEngagement", value: ov.minEngagement});
@@ -114,17 +114,17 @@ class ThreadedHolePolicy {
     var minBack = spec.majorDiameter * BACK_WALL_DIAMETERS;
     var minWall = spec.majorDiameter * RADIAL_WALL_DIAMETERS;
     var minClearance = spec.majorDiameter * CLEARANCE_DIAMETERS;
-    var supplied:HoleLimitOverrides = overrides ?? {
+    final supplied:HoleLimitOverrides = overrides ?? {
       minEngagement: null,
       minTipGap: null,
       minBack: null,
       minWall: null,
       minClearance: null
     };
-    var suppliedObj = materia.project.CanonicalJson.toJsonValue(supplied).asObject();
+    final suppliedObj = materia.project.CanonicalJson.toJsonValue(supplied).asObject();
     if (suppliedObj != null) {
       for (entry in suppliedObj) {
-        var field = entry.name;
+        final field = entry.name;
         if ((switch field {
           case "minEngagement" | "minTipGap" | "minBack" | "minWall" | "minClearance": false;
           default: true;
@@ -132,7 +132,7 @@ class ThreadedHolePolicy {
           throw "Unknown threaded hole limit override: " + field;
         }
         if (entry.value == std.json.JsonValue.Null) continue;
-        var value = entry.value.asNumber();
+        final value = entry.value.asNumber();
         if (value == null || !Math.isFinite(value)
           || value <= 0) {
           throw "Threaded hole limit override must be finite and positive: " + field;

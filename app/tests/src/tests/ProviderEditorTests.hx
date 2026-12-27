@@ -26,16 +26,16 @@ class ProviderEditorTests {
 }
 ';
 
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function volume(editor:ReferenceEditorApp, expected:Float, when:String):Void {
-    final project = editor.session.mechanical ?? throw new Exception('$when: assembly is not open');
+    final project = editor.session.mechanical ?? throw Exception('$when: assembly is not open');
     final actual = project.current.occurrenceInstance("c1").shape().volume();
     check(Math.abs(actual - expected) < 1e-6, '$when: expected volume $expected, got $actual');
   }
 
   public static function run():Void {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
 
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
@@ -45,8 +45,8 @@ class ProviderEditorTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final frame = new LayoutFrame(1320, 1400);
-    function host(?startup:String):ReferenceEditorApp return new ReferenceEditorApp(fonts,
+    final frame = LayoutFrame(1320, 1400);
+    function host(?startup:String):ReferenceEditorApp return ReferenceEditorApp(fonts,
       directory + "/workspace.json",
       projectPath: startup, recipeRegistry: registry);
 
@@ -59,7 +59,7 @@ class ProviderEditorTests {
     registry.register(Shim.recipe(10, "alpha", true));
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final project = session.mechanical ?? throw new Exception("Fixture did not open: " + editor.documents.error);
+    final project = session.mechanical ?? throw Exception("Fixture did not open: " + editor.documents.error);
     final initial = project.current.source;
     volume(editor, 1000, "Opened");
 
@@ -131,7 +131,7 @@ class ProviderEditorTests {
     final reopened = host();
     defer reopened.dispose();
     reopened.documents.requestOpenPath(manifest);
-    final again = reopened.session.mechanical ?? throw new Exception("Reopen failed: " + reopened.documents.error);
+    final again = reopened.session.mechanical ?? throw Exception("Reopen failed: " + reopened.documents.error);
     check(again.current.source.document.source == saved
       && again.current.source.values("c1").unwrap().number("size") == 12, "Override did not persist");
     volume(reopened, 1440, "Reopened");

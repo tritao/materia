@@ -20,31 +20,31 @@ import std.schema.HxonPath;
 
 class DocumentHxonTests {
   static function check(condition:Bool, message:String):Void {
-    if (!condition) throw new Exception("DocumentHxonTests failed: " + message);
+    if (!condition) throw Exception("DocumentHxonTests failed: " + message);
   }
 
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.05):Void {
     if (Math.abs(actual - expected) > tolerance)
-      throw new Exception('DocumentHxonTests failed ($message): expected $expected, got $actual');
+      throw Exception('DocumentHxonTests failed ($message): expected $expected, got $actual');
   }
 
   static function mountingPlateSource():String return Embed.text("../../examples/mounting-plate.part.hxon");
 
   /** Build the exact programmatic CadKit equivalent of mounting-plate.part.hxon to verify OCCT parity. */
   static function buildManualMountingPlate(bossRadius:Float = 16.0):Document {
-    final doc = new Document();
-    final outline = doc.add(new SketchFeature("rounded-rectangle", 120.0, 80.0, Plane.XY(), 8.0));
+    final doc = Document();
+    final outline = doc.add(SketchFeature("rounded-rectangle", 120.0, 80.0, Plane.XY(), 8.0));
     final extrude = doc.add(ExtrudeFeature.along(outline, 12.0, Vector.Z()));
-    final topFace = new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
+    final topFace = SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
     final boreTool = doc.add(HoleFeature.plain(extrude, topFace, Vector.X(), "through-all", 0.0, 0.0, 24.0));
-    final bored = doc.add(new BooleanFeature(extrude, boreTool, BooleanOperation.Cut));
-    final topCircles = new SelectionRecipe("edge", "circle", null, "max", Vector.Z(), 5);
-    final chamfered = doc.add(new ChamferFeature(bored, 1.5, null, null, topCircles));
+    final bored = doc.add(BooleanFeature(extrude, boreTool, BooleanOperation.Cut));
+    final topCircles = SelectionRecipe("edge", "circle", null, "max", Vector.Z(), 5);
+    final chamfered = doc.add(ChamferFeature(bored, 1.5, null, null, topCircles));
 
-    final boss = doc.add(new CylinderAlongFeature(new Vector(36.0, 0.0, 12.0), Vector.Z(), bossRadius, 0.0, 20.0));
-    final bossTopCircle = new SelectionRecipe("edge", "circle", null, "max", Vector.Z(), 1);
-    final bossFillet = doc.add(new FilletFeature(boss, 2.0, null, null, bossTopCircle));
-    final combined = doc.add(new BooleanFeature(chamfered, bossFillet, BooleanOperation.Fuse));
+    final boss = doc.add(CylinderAlongFeature(Vector(36.0, 0.0, 12.0), Vector.Z(), bossRadius, 0.0, 20.0));
+    final bossTopCircle = SelectionRecipe("edge", "circle", null, "max", Vector.Z(), 1);
+    final bossFillet = doc.add(FilletFeature(boss, 2.0, null, null, bossTopCircle));
+    final combined = doc.add(BooleanFeature(chamfered, bossFillet, BooleanOperation.Fuse));
     doc.setOutput(combined);
     doc.recompute();
     return doc;
@@ -292,7 +292,7 @@ part "Turned Bushing" #b001 {
       "check both independent picks against one support");
     final tray = DocumentHxon.parse(source).unwrap();
     defer tray.close();
-    final tapered = tray.featureByBlockId("b2")?.currentShape() ?? throw new Exception("Missing taper");
+    final tapered = tray.featureByBlockId("b2")?.currentShape() ?? throw Exception("Missing taper");
     near(tapered.volume(), 48000 - 8000 * Math.tan(8 * Math.PI / 180), "draft removes a wedge");
     check(tapered.elementNames(CadKit.ShapeKind.Face).contains("hxon-b2:draft(hxon-b1:box.+x)"),
       "persistent drafted wall");
@@ -302,7 +302,7 @@ part "Turned Bushing" #b001 {
     near(copy.result().volume(), tray.result().volume(), "native draft and shell round trip");
     final centered = tray.editField("b2", "offset", Units.lengthMm(10)).unwrap();
     defer centered.close();
-    near((centered.featureByBlockId("b2")?.currentShape() ?? throw new Exception("Missing taper")).volume(),
+    near((centered.featureByBlockId("b2")?.currentShape() ?? throw Exception("Missing taper")).volume(),
       48000, "neutral plane through the centre preserves volume");
     check(DocumentHxon.parse(source.replace("hxon-b1:box.+x", "hxon-b1:box.-x")).isErr(), "reject reversed wall");
     check(DocumentHxon.parse(source.replace("hxon-b1:box.+z", "hxon-b1:missing")).isErr(), "reject missing opening");
@@ -368,7 +368,7 @@ part "Turned Bushing" #b001 {
     final shuffled = DocumentHxon.parse(arcFirst).unwrap();
     defer shuffled.close();
     near(shuffled.result().volume(), expected, "guide direction follows first authored arc");
-    final spine = shuffled.featureByBlockId("a2")?.currentShape() ?? throw new Exception("Missing guide");
+    final spine = shuffled.featureByBlockId("a2")?.currentShape() ?? throw Exception("Missing guide");
     check(spine.elementName(CadKit.ShapeKind.Edge, 0).contains("e.30"), "start at the inlet even with a reversed line");
     final wider = DocumentHxon.parse(source.replace("length = 30mm", "length = 55mm")).unwrap();
     defer wider.close();
@@ -393,7 +393,7 @@ part "Turned Bushing" #b001 {
     switch DocumentHxon.parse(corner) {
       case Err(reason): check(reason.contains("tangent arc"), "explain how to fix sharp corners");
       case Ok(bad): bad.close();
-        throw new Exception("Sweep accepted a sharp corner");
+        throw Exception("Sweep accepted a sharp corner");
     }
     check(DocumentHxon.parse(polyline.replace('x = 70mm y = 80mm', 'x = -20mm y = -30mm')).isErr(),
       "reject crossing between first and last segments");
@@ -462,28 +462,28 @@ part "Turned Bushing" #b001 {
 }';
     final doc = DocumentHxon.parse(source).unwrap();
     defer doc.close();
-    final dp1 = doc.datumPlane("dp1") ?? throw new Exception("Missing dp1");
+    final dp1 = doc.datumPlane("dp1") ?? throw Exception("Missing dp1");
     near(dp1.origin.z, 15.0, "dp1 offset Z");
-    final dp2 = doc.datumPlane("dp2") ?? throw new Exception("Missing dp2");
+    final dp2 = doc.datumPlane("dp2") ?? throw Exception("Missing dp2");
     near(dp2.origin.z, 5.0, "dp2 midplane Z");
-    final dp3 = doc.datumPlane("dp3") ?? throw new Exception("Missing dp3");
+    final dp3 = doc.datumPlane("dp3") ?? throw Exception("Missing dp3");
     near(Math.abs(dp3.normal.z), Math.sin(Math.PI / 4), "dp3 45deg tilt");
-    final dp4 = doc.datumPlane("dp4") ?? throw new Exception("Missing dp4");
+    final dp4 = doc.datumPlane("dp4") ?? throw Exception("Missing dp4");
     near(dp4.origin.z, 20.0, "dp4 three-point origin Z");
-    final dp5 = doc.datumPlane("dp5") ?? throw new Exception("Missing dp5");
+    final dp5 = doc.datumPlane("dp5") ?? throw Exception("Missing dp5");
     near(dp5.origin.z, 20.0, "dp5 chained offset Z");
     near(dp5.normal.z, -1.0, "dp5 flipped normal Z");
-    final dp6 = doc.datumPlane("dp6") ?? throw new Exception("Missing dp6");
+    final dp6 = doc.datumPlane("dp6") ?? throw Exception("Missing dp6");
     near(dp6.origin.z, 14.0, "dp6 face-offset Z (10mm top + 4mm)");
-    final da2 = doc.datumAxis("da2") ?? throw new Exception("Missing da2");
+    final da2 = doc.datumAxis("da2") ?? throw Exception("Missing da2");
     near(da2.origin.x, 10.0, "da2 origin X");
     near(da2.origin.z, 15.0, "da2 origin Z");
 
-    final upperPad = doc.featureByBlockId("b2")?.currentShape() ?? throw new Exception("Missing b2");
+    final upperPad = doc.featureByBlockId("b2")?.currentShape() ?? throw Exception("Missing b2");
     near(upperPad.bounds().get_min().get_z(), 15.0, "sketch on datumPlane dp1 starts at Z=15");
     near(upperPad.bounds().get_max().get_z(), 20.0, "extrude on datumPlane dp1 ends at Z=20");
 
-    final pin = doc.featureByBlockId("b3")?.currentShape() ?? throw new Exception("Missing b3");
+    final pin = doc.featureByBlockId("b3")?.currentShape() ?? throw Exception("Missing b3");
     near(pin.bounds().get_min().get_z(), 15.0, "cylinder on datumAxis da2 starts at Z=15");
     near(pin.bounds().get_max().get_z(), 25.0, "cylinder on datumAxis da2 ends at Z=25");
 
@@ -512,7 +512,7 @@ part "Turned Bushing" #b001 {
     defer revDoc.close();
     near(revDoc.result().volume(), Math.PI * (15.0 * 15.0 - 10.0 * 10.0) * 5.0,
       "datumAxis revolve volume", 1.0);
-    final patShape = revDoc.featureByBlockId("p1")?.currentShape() ?? throw new Exception("Missing p1");
+    final patShape = revDoc.featureByBlockId("p1")?.currentShape() ?? throw Exception("Missing p1");
     near(patShape.volume(), 4.0 * Math.PI * 4.0 * 5.0, "datumAxis circularPattern volume", 0.5);
   }
 
@@ -564,14 +564,14 @@ part "Turned Bushing" #b001 {
 }';
     final doc = SheetHxon.parse(source).unwrap();
     defer doc.close();
-    final sheet = SheetHxon.sheetFeature(doc) ?? throw new Exception("Missing sheet output feature");
+    final sheet = SheetHxon.sheetFeature(doc) ?? throw Exception("Missing sheet output feature");
     check(sheet.sheet().walls().length == 3,
       'expected 3 walls (base + flange + hem), got ${sheet.sheet().walls().length}');
     check(sheet.sheet().bends().length == 2, 'expected 2 bends (flange + hem), got ${sheet.sheet().bends().length}');
 
-    final pattern = SheetHxon.flatPattern(doc) ?? throw new Exception("Missing flat pattern");
+    final pattern = SheetHxon.flatPattern(doc) ?? throw Exception("Missing flat pattern");
     check(pattern.bends().length == 2, "flat pattern exposes both bend lines");
-    final flat = SheetHxon.flatShape(doc) ?? throw new Exception("Missing flat 3D shape");
+    final flat = SheetHxon.flatShape(doc) ?? throw Exception("Missing flat 3D shape");
     defer flat.close();
     near(flat.bounds().get_max().get_z() - flat.bounds().get_min().get_z(), 2.0,
       "flat 3D sheet thickness equals 2mm");
@@ -587,7 +587,7 @@ part "Turned Bushing" #b001 {
     final taller = doc.editField("fl1", "length", Units.lengthMm(35.0)).unwrap();
     defer taller.close();
     check(taller.lastEditWasIncremental, "sheetFlange length edit is incremental");
-    final tallerFlat = SheetHxon.flatShape(taller) ?? throw new Exception("Missing taller flat shape");
+    final tallerFlat = SheetHxon.flatShape(taller) ?? throw Exception("Missing taller flat shape");
     defer tallerFlat.close();
     near((tallerFlat.bounds().get_max().get_x() - tallerFlat.bounds().get_min().get_x())
       - (flat.bounds().get_max().get_x() - flat.bounds().get_min().get_x()), 10.0,
@@ -672,9 +672,9 @@ part "Turned Bushing" #b001 {
     defer conicDoc.close();
     final vol05 = conicDoc.result().volume();
     check(vol05 > 1000.0, "conic profile extrudes to solid");
-    final feat = conicDoc.featureByBlockId("s1") as? ConstrainedSketchFeature ?? throw new Exception("Missing s1");
+    final feat = conicDoc.featureByBlockId("s1") as? ConstrainedSketchFeature ?? throw Exception("Missing s1");
     final candidate = feat.sketch().copy();
-    final oldConic = candidate.entities().find(e -> e.id == "cn1") ?? throw new Exception("Missing cn1");
+    final oldConic = candidate.entities().find(e -> e.id == "cn1") ?? throw Exception("Missing cn1");
     candidate.replaceEntity(oldConic.withRadius(0.7));
     final solved = candidate.solve();
     final patch = cadkit.parametric.HxonSketchPatch.build(conicDoc, "s1", feat.sketch(), candidate, solved).unwrap();

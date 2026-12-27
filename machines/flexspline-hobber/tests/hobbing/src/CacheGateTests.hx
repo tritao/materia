@@ -36,19 +36,20 @@ class CacheGateTests {
   }
 
   static function hex(bytes:Bytes):String {
-    var digest = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
+    final digest = std.crypto.Sha256.digest(bytes);
+    final out = StringBuilder();
     for (i in 0...digest.length) out.append(std.text.Format.hex(digest.get(i), 2).toUpperCase());
     return out.toString();
   }
 
   static function model():Shape {
-    var spec = new GearSpec(1, 20, 8, new Involute(20 * Math.PI / 180));
-    var design = new HobDesign(ConjugateRack.of(spec.profile()), 1, 32, 4, 0.12);
-    var tool = Hob.fromDesign(design, spec, 4, 16, false, true);
-    var hob = new Hob(tool.values().copy().setNumber("keywayWidth", 5).setNumber("surfaceTolerance",
+    final spec = GearSpec(1, 20, 8, Involute(20 * Math.PI / 180));
+    final design = HobDesign(ConjugateRack.of(spec.profile()), 1, 32, 4, 0.12);
+    final tool = Hob.fromDesign(design, spec, 4, 16, false, true);
+    final hob = Hob(tool.values().copy().setNumber("keywayWidth", 5).setNumber("surfaceTolerance",
       0.2).setNumber("edgeTolerance", 0.02));
-    var part = HobSolid.build(hob);
-    var shape = part.shape;
+    final part = HobSolid.build(hob);
+    final shape = part.shape;
     check(part.solidCount() == 1, "the model is one solid");
     return shape;
   }
@@ -56,8 +57,8 @@ class CacheGateTests {
   static function freshStore():DiskStore {
     var root = std.process.Environment.variable("TMPDIR");
     if (root == null || root == "") root = "/tmp";
-    var store =
-      new DiskStore(root + "/materia-cache-gate-" + std.process.Environment.id() + "-"
+    final store =
+      DiskStore(root + "/materia-cache-gate-" + std.process.Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000), 1e9);
     store.clear();
     return store;
@@ -65,7 +66,7 @@ class CacheGateTests {
 
   static function impureOperationIsCaught():Void {
     var calls = 0;
-    var input = Shape.box(2, 2, 2);
+    final input = Shape.box(2, 2, 2);
     function impure():Shape return OpCache.construct("gate-impure", "", [input], () -> {
       calls++;
       return Shape.box(1 + calls, 1, 1);
@@ -80,21 +81,22 @@ class CacheGateTests {
 
   static function unkeyedBooleanIsCounted():Void {
     OpCache.resetStats();
-    var loose = Shape.box(2, 2, 2).unkeyed("gate-control");
+    final loose = Shape.box(2, 2, 2).unkeyed("gate-control");
     defer loose.close();
     loose.fuse(Shape.box(1, 1, 5));
     check(OpCache.snapshot().unkeyedCount == 1, "a boolean on an unkeyed shape is counted as unkeyed");
   }
 
   public static function main():Void {
-    var store = freshStore();
+    final store = freshStore();
     DiskStore.useProcess(store);
     try {
       OpCache.resetStats();
       var began = std.time.Clock.unixTime();
-      var cold = model(), reference = hex(cold.toBytes());
+      final cold = model();
+      final reference = hex(cold.toBytes());
       defer cold.close();
-      var c = OpCache.snapshot();
+      final c = OpCache.snapshot();
       println('cache gate cold: ${c.misses} misses, ${c.hits} hits, ${c.unkeyedCount} unkeyed, ${c.historyKeyed}+${c.historyUnkeyed} history (${Math.round((std.time.Clock.unixTime() - began) * 1000)} ms)');
       check(c.misses > 0, "the cold run computes keyed booleans");
       check(c.historyUnkeyed == 0, 'every history-keeping boolean of the model is keyed (unkeyed: ${c.historyUnkeyed}; '
@@ -104,9 +106,9 @@ class CacheGateTests {
 
       OpCache.resetStats();
       began = std.time.Clock.unixTime();
-      var warm = model();
+      final warm = model();
       defer warm.close();
-      var w = OpCache.snapshot();
+      final w = OpCache.snapshot();
       println('cache gate warm: ${w.misses} misses, ${w.hits} hits (${Math.round((std.time.Clock.unixTime() - began) * 1000)} ms)');
       check(w.misses == 0, 'a warm run finds every operation in the store (${w.misses} misses)');
       check(w.hits >= c.misses, 'the warm run hits what the cold run stored (${w.hits} vs ${c.misses})');
@@ -116,9 +118,9 @@ class CacheGateTests {
       DiskStore.forceVerify(true);
       OpCache.resetStats();
       began = std.time.Clock.unixTime();
-      var verified = model();
+      final verified = model();
       defer verified.close();
-      var v = OpCache.snapshot();
+      final v = OpCache.snapshot();
       DiskStore.forceVerify(null);
       println('cache gate verify: ${v.verified} verified (${Math.round((std.time.Clock.unixTime() - began) * 1000)} ms)');
       check(v.verified >= w.hits, 'verify recomputed every hit (${v.verified} of ${w.hits})');

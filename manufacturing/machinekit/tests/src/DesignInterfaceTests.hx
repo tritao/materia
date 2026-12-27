@@ -31,53 +31,55 @@ class DesignInterfaceTests {
   }
   public static function run():Int {
     assertions = 0;
-    var registry = MachineKitComponents.standard();
+    final registry = MachineKitComponents.standard();
     registry.register(DesignFixturePart.recipeType());
-    var pump = fixture(), audit = AssemblyDesignChecks.check(pump);
+    final pump = fixture();
+    final audit = AssemblyDesignChecks.check(pump);
     audit.throwIfErrors();
     check(!audit.hasErrors(), "pump assembly passes shared checker");
-    var physical = new MachineAssembly();
+    final physical = MachineAssembly();
     physical.include("pump", fixture());
-    physical.addComponent("signal", new DesignSignalFixture());
+    physical.addComponent("signal", DesignSignalFixture());
     AssemblyDesignChecks.check(physical).throwIfErrors();
     check(true, "logical components do not obstruct service tools");
-    var hexPump = fixture();
+    final hexPump = fixture();
     hexPump.replaceComponent("clamp", machinekit.standard.HexBolt.metric("M6", 16));
     AssemblyDesignChecks.check(hexPump).throwIfErrors();
     check(true, "hex bolt uses same generic fastener binding");
-    var counterbored = fixture();
+    final counterbored = fixture();
     counterbored.replaceComponent("housing",
-      new DesignFixturePart(new ComponentValues().setBoolean("counterbored", true)));
+      DesignFixturePart(ComponentValues().setBoolean("counterbored", true)));
     check(!AssemblyDesignChecks.check(counterbored).hasErrors(),
       "counterbore leaves sufficient full-thread engagement for the declared screw");
     counterbored.replaceComponent("clamp", SocketHeadCapScrew.metric("M6", 12));
-    var shortCounterbore = AssemblyDesignChecks.check(counterbored);
+    final shortCounterbore = AssemblyDesignChecks.check(counterbored);
     check(shortCounterbore.items.any(item -> item.message.contains("thread engagement")),
       "counterbore depth cannot count as full-thread engagement");
-    var rebuilt = MachineAssembly.decode(pump.encode(), registry);
+    final rebuilt = MachineAssembly.decode(pump.encode(), registry);
     check(rebuilt.designRequirements().length == pump.designRequirements().length,
       "requirements survive recipe roundtrip");
     AssemblyDesignChecks.check(rebuilt).throwIfErrors();
     check(true, "rebuilt pump passes same checks");
-    var pose = F.compose(F.translation(100, 80, 60), F.turnY(0.7)), nested = new MachineAssembly();
+    final pose = F.compose(F.translation(100, 80, 60), F.turnY(0.7));
+    final nested = MachineAssembly();
     nested.include("pump", rebuilt, pose);
-    var restored = MachineAssembly.decode(nested.encode(), registry);
+    final restored = MachineAssembly.decode(nested.encode(), registry);
     AssemblyDesignChecks.check(restored).throwIfErrors();
     check(true, "rotated nested pump passes");
-    var screwReq = restored.designRequirements()[0];
+    final screwReq = restored.designRequirements()[0];
     check(switch (screwReq) {
       case FastenerJoint(_, s, t, through):
         s == "pump/clamp" && t.member == "pump/housing" && through[0].member == "pump/cover";
       case _:
         false;
     }, "nested interface references remapped");
-    var snapshot = restored.snapshot();
+    final snapshot = restored.snapshot();
     check(snapshot.designRequirements().length == 2, "snapshot retains requirements");
     // The machine adds a guard after the pump was built. WholeAssembly must
     // see it even though the pump itself knows nothing about the guard.
-    var guard = F.compose(pose, F.translation(12, 0, 25));
-    nested.addComponent("guard", new DesignFixturePart(new ComponentValues().setBoolean("plate", true)), guard);
-    var blocked = AssemblyDesignChecks.check(nested);
+    final guard = F.compose(pose, F.translation(12, 0, 25));
+    nested.addComponent("guard", DesignFixturePart(ComponentValues().setBoolean("plate", true)), guard);
+    final blocked = AssemblyDesignChecks.check(nested);
     check(blocked.items.any(e -> e.code == "design.access-blocked" && e.subject.contains("guard")),
       "parent guard obstructs nested lubrication port");
     for (mode in [
@@ -117,24 +119,24 @@ class DesignInterfaceTests {
         case "size":
           bad.replaceComponent("clamp", SocketHeadCapScrew.metric("M5", 16));
         case "thin":
-          bad.replaceComponent("housing", new DesignFixturePart(new ComponentValues().setBoolean("thin", true)));
+          bad.replaceComponent("housing", DesignFixturePart(ComponentValues().setBoolean("thin", true)));
         case "undrilled":
-          bad.replaceComponent("housing", new DesignFixturePart(new ComponentValues().setBoolean("undrilled", true)));
+          bad.replaceComponent("housing", DesignFixturePart(ComponentValues().setBoolean("undrilled", true)));
         case "missing-through":
           bad.addDesignRequirement(FastenerJoint("empty-stack", "clamp", {member: "housing", feature: "fixing"}, []));
         case "bad-frame":
           bad.addDesignRequirement(AccessPath("bad-frame",
             {member: "housing", feature: "lubrication"},
-            [{id: "tool", frame: new AssemblyFrame(0, 0, 0, 0, 0, 0, 2), volume: CylinderVolume(4, 1, 16)}],
+            [{id: "tool", frame: AssemblyFrame(0, 0, 0, 0, 0, 0, 2), volume: CylinderVolume(4, 1, 16)}],
             [],
             WholeAssembly));
         case "missing":
           bad.addDesignRequirement(FastenerJoint("missing", "clamp", {member: "housing", feature: "absent"}, []));
         case "direction", "offset", "stack":
-          var altered = new MachineAssembly();
-          altered.addComponent("housing", new DesignFixturePart());
+          final altered = MachineAssembly();
+          altered.addComponent("housing", DesignFixturePart());
           altered.addComponent("cover",
-            new DesignFixturePart(new ComponentValues().setBoolean("plate", true)),
+            DesignFixturePart(ComponentValues().setBoolean("plate", true)),
             F.translation(0, 0, mode == "stack" ? -5 : -4));
           altered.addComponent("clamp",
             SocketHeadCapScrew.metric("M6", 16),
@@ -149,30 +151,31 @@ class DesignInterfaceTests {
       check(AssemblyDesignChecks.check(bad).hasErrors(), 'shared checker rejects $mode');
     }
     // A bench phase excludes the guard explicitly, unlike a service pose.
-    var bench = new MachineAssembly();
+    final bench = MachineAssembly();
     bench.include("pump", fixture());
-    bench.addComponent("guard", new DesignFixturePart(), F.translation(12, 0, 25));
+    bench.addComponent("guard", DesignFixturePart(), F.translation(12, 0, 25));
     bench.addDesignRequirement(AccessPath("bench",
       {member: "pump/housing", feature: "lubrication"},
       [{id: "tool", frame: F.identity(), volume: CylinderVolume(4, 1, 16)}],
       [],
       InstalledMembers(["pump/housing"])));
-    var benchAudit = AssemblyDesignChecks.check(bench);
+    final benchAudit = AssemblyDesignChecks.check(bench);
     check(!benchAudit.items.any(e -> e.subject.startsWith("bench/")),
       "declared bench phase uses only installed parts");
-    var moving = fixture([{joint: "guard-slide", value: 100}]), posed = new MachineAssembly();
+    final moving = fixture([{joint: "guard-slide", value: 100}]);
+    final posed = MachineAssembly();
     posed.include("unit", moving, pose);
-    var savedPose = MachineAssembly.decode(posed.encode(), registry);
+    final savedPose = MachineAssembly.decode(posed.encode(), registry);
     AssemblyDesignChecks.check(savedPose).throwIfErrors();
     check(true, "nested saved service pose moves cover clear of port");
-    var badPose = fixture([{joint: "guard-slide", value: 0}]);
+    final badPose = fixture([{joint: "guard-slide", value: 0}]);
     check(AssemblyDesignChecks.check(badPose).hasErrors(), "closed service cover blocks port");
-    var invalidPose = fixture([{joint: "not-a-joint", value: 100}]);
+    final invalidPose = fixture([{joint: "not-a-joint", value: 100}]);
     check(AssemblyDesignChecks.check(invalidPose).hasErrors(), "unknown service joint rejected");
-    var old = new MachineAssembly();
-    old.addComponent("housing", new DesignFixturePart());
-    var baseLegacy = old.describe();
-    var legacy = {
+    final old = MachineAssembly();
+    old.addComponent("housing", DesignFixturePart());
+    final baseLegacy = old.describe();
+    final legacy = {
       schemaVersion: 19,
       mechanical: baseLegacy.mechanical,
       machine: baseLegacy.machine,
@@ -182,9 +185,9 @@ class DesignInterfaceTests {
     try MachineAssembly.fromDescription(legacy,
       registry) catch (error:Exception) rejected = '$error'.contains("unsupported");
     check(rejected, "previous assembly schema is rejected");
-    var baseMalformed = old.describe();
-    var malformedMachine = baseMalformed.machine;
-    var malformed = {
+    final baseMalformed = old.describe();
+    final malformedMachine = baseMalformed.machine;
+    final malformed = {
       schemaVersion: baseMalformed.schemaVersion,
       mechanical: baseMalformed.mechanical,
       subassemblies: baseMalformed.subassemblies,
@@ -211,23 +214,23 @@ class DesignInterfaceTests {
     try MachineAssembly.fromDescription(malformed,
       registry) catch (error:Exception) rejected = '$error'.contains("Missing machine design requirements");
     check(rejected, "current schema requires design requirements even when empty");
-    var emptyText = old.encode();
-    var nullRequirements = emptyText.replace('["14:designRequirements",[]]', '["14:designRequirements",null]');
+    final emptyText = old.encode();
+    final nullRequirements = emptyText.replace('["14:designRequirements",[]]', '["14:designRequirements",null]');
     check(nullRequirements != emptyText, "negative wire fixture changes only the required array");
     var wireError = "";
     try MachineAssembly.decode(nullRequirements, registry) catch (error:Exception) wireError = '$error';
     check(wireError.contains("Expected JSON wire"),
       "wire input cannot replace the required requirements array with null: " + wireError);
-    var refs = rebuilt.designRequirements();
+    final refs = rebuilt.designRequirements();
     refs.pop();
     check(rebuilt.designRequirements().length == 2, "requirements accessor is a defensive copy");
     return assertions;
   }
   static function fixture(?servicePose:Array<DesignJointValue>):MachineAssembly {
-    var a = new MachineAssembly();
-    a.addComponent("housing", new DesignFixturePart());
+    final a = MachineAssembly();
+    a.addComponent("housing", DesignFixturePart());
     a.addComponent("cover",
-      new DesignFixturePart(new ComponentValues().setBoolean("plate", true)),
+      DesignFixturePart(ComponentValues().setBoolean("plate", true)),
       F.translation(0, 0, -4));
     a.addComponent("clamp",
       SocketHeadCapScrew.metric("M6", 16),
@@ -237,7 +240,7 @@ class DesignInterfaceTests {
       {member: "housing", feature: "fixing"},
       [{member: "cover", feature: "clearance"}]));
     if (servicePose != null) {
-      a.addComponent("service-cover", new DesignFixturePart(new ComponentValues().setBoolean("plate", true)));
+      a.addComponent("service-cover", DesignFixturePart(ComponentValues().setBoolean("plate", true)));
       a.addMemberConnector("housing", "cover-slide", F.translation(12, 0, 25));
       a.addMateOnAxis("guard-slide",
         "prismatic",
@@ -245,7 +248,7 @@ class DesignInterfaceTests {
         "cover-slide",
         "service-cover",
         "mount",
-        new AssemblyVector(0, 1, 0),
+        AssemblyVector(0, 1, 0),
         0,
         {lower: 0, upper: 100, effort: null, velocity: null});
     }
@@ -268,8 +271,8 @@ private class DesignFixturePart extends MachineComponent {
   ];
   public static function recipeType():ComponentType {
     if (recipe == null) {
-      recipe = new ComponentType("test.design.pump-part",
-        parameters(), v -> new DesignFixturePart(v));
+      recipe = ComponentType("test.design.pump-part",
+        parameters(), v -> DesignFixturePart(v));
     }
     return recipe;
   }
@@ -277,19 +280,19 @@ private class DesignFixturePart extends MachineComponent {
     v = P.resolve(parameters(), v);
     super("PUMP-PART", "Pump bearing housing/cover", "steel", false, v);
     addConnector("mount", Mount, F.identity());
-    var plate = v.boolean("plate"),
-      thread:Null<BlindThreadInterface> = plate ? null : {
-        spec: machinekit.standard.FastenerThreads.coarse(6).mating(),
-        tapDrill: 5,
-        usableDepth: 14,
-        cylindricalDepth: 15,
-        point: 1.5,
-        stock: 20,
-        minEngagement: 6,
-        minTipGap: 1,
-        minBack: 3
-      };
-    addFacet(new DesignInterfaces([{
+    final plate = v.boolean("plate");
+    final thread:Null<BlindThreadInterface> = plate ? null : {
+      spec: machinekit.standard.FastenerThreads.coarse(6).mating(),
+      tapDrill: 5,
+      usableDepth: 14,
+      cylindricalDepth: 15,
+      point: 1.5,
+      stock: 20,
+      minEngagement: 6,
+      minTipGap: 1,
+      minBack: 3
+    };
+    addFacet(DesignInterfaces([{
       id: plate ? "clearance" : "fixing",
       frame: F.identity(),
       radius: plate ? 3.3 : 2.5,
@@ -308,11 +311,13 @@ private class DesignFixturePart extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var v = values(), plate = v.boolean("plate"), body = b.block(v.boolean("thin") ? 12 : 40, 40, plate ? 4 : 20);
+    final v = values();
+    final plate = v.boolean("plate");
+    final body = b.block(v.boolean("thin") ? 12 : 40, 40, plate ? 4 : 20);
     if (v.boolean("undrilled")) return body;
-    var interfaces = DesignInterfaces.of(this);
+    final interfaces = DesignInterfaces.of(this);
     if (interfaces == null) throw "Missing design interfaces";
-    var drilling = interfaces.recordDrilling(b);
+    final drilling = interfaces.recordDrilling(b);
     return b.cutAll(body, drilling.tools, drilling.labels);
   }
 }

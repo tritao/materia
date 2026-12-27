@@ -35,13 +35,8 @@ struct QuantityRow {
 }
 
 class QuantitySummary {
-  public final rows:Array<QuantityRow>;
-  public final total:QuantityRow;
 
-  internal function new(rows:Array<QuantityRow>, total:QuantityRow) {
-    this.rows = rows;
-    this.total = total;
-  }
+  internal function new(public final rows:Array<QuantityRow>, public final total:QuantityRow) {}
 }
 
 private class Accumulator {
@@ -81,7 +76,7 @@ private class Accumulator {
   }
 
   public function finish():QuantityRow
-    return new QuantityRow(first?.key ?? "", first?.name ?? "Total", first?.material ?? "", elements,
+    return QuantityRow(first?.key ?? "", first?.name ?? "Total", first?.material ?? "", elements,
       net, projected, surface, volume, known, complete, length, skirting, raftEdge);
 }
 
@@ -104,17 +99,17 @@ class QuantitySchedule {
     function add(level:String, category:ElementCategory, id:String, assembly:Null<Assembly>, layer:Null<Layer>,
         thickness:Float, volume:Float, surface:Float, trim:Bool = false, ?planArea:Float, lengthM:Float = 0):Void {
       final def = layer?.definition;
-      final key = layer != null && def != null ? new MaterialRef(layer.origin, def.id).key()
+      final key = layer != null && def != null ? MaterialRef(layer.origin, def.id).key()
         : layer == null ? "plain:" + '${category}' : "layer:" + layer.id;
       final name = def?.name ?? layer?.material ?? ("Plain " + '${category}');
       final group = assembly?.id ?? ":plain";
       if (!types.contains(category)) types.push(category);
       if (!groupIds.exists(group)) {
-        groups.push(new QuantityOption(group, assembly?.label ?? "No assembly"));
+        groups.push(QuantityOption(group, assembly?.label ?? "No assembly"));
         groupIds.set(group, true);
       }
       if (!materialIds.exists(key)) {
-        choices.push(new QuantityOption(key, name));
+        choices.push(QuantityOption(key, name));
         materialIds.set(key, true);
       }
       final kg = def == null || !Math.isFinite(def.physical.density) || def.physical.density <= 0
@@ -145,7 +140,7 @@ class QuantitySchedule {
     final raft = building.raft;
     if (raft != null) {
       add(raft.spec.level, Foundations, raft.id, null,
-        new Layer("strip:concrete", "Concrete", raft.spec.thickness),
+        Layer("strip:concrete", "Concrete", raft.spec.thickness),
         raft.spec.thickness, raft.volume(), 0, false, raft.area);
     }
     if (raft != null) {
@@ -160,14 +155,14 @@ class QuantitySchedule {
       if (s == null) continue;
       for (part in pad.parts) {
         final thickness = part.bottom >= pad.bottom + s.thickness ? s.pedestal : s.thickness;
-        add(pad.column.base, Foundations, pad.id, null, new Layer("strip:concrete", "Concrete", thickness),
+        add(pad.column.base, Foundations, pad.id, null, Layer("strip:concrete", "Concrete", thickness),
           thickness, part.volume(), 0);
       }
     }
     final strip = building.foundation;
     if (strip != null) {
       add(strip.spec.level, Foundations, strip.id, null,
-        new Layer("strip:concrete", "Concrete", strip.spec.depth),
+        Layer("strip:concrete", "Concrete", strip.spec.depth),
         strip.spec.depth, strip.volume(), 0, false, strip.area);
     }
     for (level in building.storeys) {
@@ -187,7 +182,7 @@ class QuantitySchedule {
           if (deck.framed() && p.id.contains(":derived:guard-")) {
             final glass = p.id.contains(":derived:guard-glass-");
             final size = glass ? 12 : p.id.contains(":derived:guard-bar-") ? 16 : 40;
-            final material = new Layer(glass ? "deck:glass" : "deck:metal", glass ? "Guard glass" : "Guard metal",
+            final material = Layer(glass ? "deck:glass" : "deck:metal", glass ? "Guard glass" : "Guard metal",
               size);
             add(level.id, Decks, p.id, null, material, size, p.volume(), 0);
           } else {
@@ -254,16 +249,16 @@ class QuantitySchedule {
           projected);
       }
     }
-    levels = [for (l in building.storeys) new QuantityOption(l.id, l.label)];
+    levels = [for (l in building.storeys) QuantityOption(l.id, l.label)];
     categories = types;
     assemblies = groups;
     materials = choices;
   }
 
   public function summarize(?query:QuantityQuery):QuantitySummary {
-    final q = query ?? new QuantityQuery();
+    final q = query ?? QuantityQuery();
     final rows:Array<Accumulator> = [];
-    final total = new Accumulator();
+    final total = Accumulator();
     final index:Map<String, Accumulator> = [];
     for (item in items) {
       if ((q.level != "" && item.level != q.level) || (q.category != null && item.category != q.category)
@@ -272,13 +267,13 @@ class QuantitySchedule {
       }
       var row = index.get(item.key);
       if (row == null) {
-        row = new Accumulator(item);
+        row = Accumulator(item);
         index.set(item.key, row);
         rows.push(row);
       }
       row.add(item);
       total.add(item);
     }
-    return new QuantitySummary([for (row in rows) row.finish()], total.finish());
+    return QuantitySummary([for (row in rows) row.finish()], total.finish());
   }
 }

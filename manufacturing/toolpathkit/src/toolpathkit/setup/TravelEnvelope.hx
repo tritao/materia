@@ -10,26 +10,23 @@ import toolpathkit.path.ToolpathProgram;
 
 /** Checks the controlled point in machine space: setup origin plus G43 length. */
 class TravelEnvelope {
-  public final lower:Vec3;
-  public final upper:Vec3;
 
-  public function new(lower:Vec3, upper:Vec3) {
+  public function new(public final lower:Vec3, public final upper:Vec3) {
     if (lower == null || upper == null || !Math.isFinite(lower.x) || !Math.isFinite(lower.y) || !Math.isFinite(lower.z)
       || !Math.isFinite(upper.x) || !Math.isFinite(upper.y) || !Math.isFinite(upper.z) || lower.x >= upper.x
       || lower.y >= upper.y || lower.z >= upper.z) {
       throw "machine travel envelope needs finite ordered bounds";
     }
-    this.lower = lower;
-    this.upper = upper;
   }
 
   public function check(program:ToolpathProgram):Array<TravelViolation> {
     if (program == null) throw "travel check needs a program";
-    var violations:Array<TravelViolation> = [];
-    var frame = ToolpathFrame.of(program);
+    final violations:Array<TravelViolation> = [];
+    final frame = ToolpathFrame.of(program);
     for (op in program.ops) {
       frame.advance(op);
-      var geometry:Null<PathGeometry> = null, span:Null<Provenance> = null;
+      var geometry:Null<PathGeometry> = null;
+      var span:Null<Provenance> = null;
       switch op {
         case Move(_, Ruled(_, _), _, _, s), MachineMove(_, Ruled(_, _), _, _, s):
           throw 'travel line ${s.line}: ruled paths need wire travel checks at both towers';
@@ -44,13 +41,13 @@ class TravelEnvelope {
       if (geometry == null || span == null) continue;
       var out = false;
       for (distance in GeometryTools.extremeDistances(geometry)) {
-        var point = GeometryTools.pointAt(geometry, distance);
-        var values = [point.x, point.y, point.z];
-        var lows = [lower.x, lower.y, lower.z];
-        var highs = [upper.x, upper.y, upper.z];
+        final point = GeometryTools.pointAt(geometry, distance);
+        final values = [point.x, point.y, point.z];
+        final lows = [lower.x, lower.y, lower.z];
+        final highs = [upper.x, upper.y, upper.z];
         for (axis in 0...3) {
           if (values[axis] < lows[axis] - 1e-9 || values[axis] > highs[axis] + 1e-9) {
-            violations.push(new TravelViolation(axis, values[axis], lows[axis], highs[axis], span));
+            violations.push(TravelViolation(axis, values[axis], lows[axis], highs[axis], span));
             out = true;
             break;
           }

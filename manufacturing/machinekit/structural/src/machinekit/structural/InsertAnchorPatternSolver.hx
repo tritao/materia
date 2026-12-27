@@ -18,23 +18,23 @@ import materia.casting.InsertSpec;
 @:allow(machinekit.structural.InsertAnchorHardware)
 class InsertAnchorPatternSolver {
   static final derived:machinekit.cache.Memo<InsertAnchorDerivation> =
-    new machinekit.cache.Memo<InsertAnchorDerivation>("anchor-derivations", 512);
+    machinekit.cache.Memo<InsertAnchorDerivation>("anchor-derivations", 512);
   static final windows = machinekit.cache.Memos.parts("anchor-windows", 128);
-  static final confirmations = new machinekit.cache.Memo<Bool>("anchor-confirmations", 512);
+  static final confirmations = machinekit.cache.Memo<Bool>("anchor-confirmations", 512);
 
   static function derive(id:String,
       source:CastInsert,
       rule:InsertAnchorPatternRule,
       context:InsertAnchorContext,
       liftingShareN:Float):CastInsert {
-    var known = derived.get(derivationKey(source, rule, context, liftingShareN), () -> {
+    final known = derived.get(derivationKey(source, rule, context, liftingShareN), () -> {
       try return Built(build(source, rule, context, liftingShareN).values().copy()) catch (error:Exception) {
         if ((error is InsertAnchorScreenDefect)) throw error;
         return Failed('$error');
       }
     });
     return switch known {
-      case Built(values): new CastInsert(values.copy());
+      case Built(values): CastInsert(values.copy());
       case Failed(reason): throw "Insert " + id + ": anchor pattern: " + reason;
     };
   }
@@ -43,7 +43,7 @@ class InsertAnchorPatternSolver {
       rule:InsertAnchorPatternRule,
       context:InsertAnchorContext,
       liftingShareN:Float):Null<String> {
-    var where = switch context {
+    final where = switch context {
       case FootprintOnly: "footprint";
       case Casting(_, pose, bodyKey): bodyKey == null
         ? null : bodyKey + "|" + materia.project.CanonicalJson.write(pose);
@@ -58,31 +58,33 @@ class InsertAnchorPatternSolver {
       liftingShareN:Float):CastInsert {
     InsertAnchorSelection.validateRule(rule);
     if (!Math.isFinite(liftingShareN) || liftingShareN < 0) throw "Invalid source lifting demand";
-    var spec = source.insertSpec();
+    final spec = source.insertSpec();
     switch spec.anchorage {
       case Undeclared:
       default:
         throw "Anchor pattern requires unanchored source steel";
     }
-    var steel = switch materia.casting.InsertFinishing.assess(spec.body, spec.interfaces) {
+    final steel = switch materia.casting.InsertFinishing.assess(spec.body, spec.interfaces) {
       case Resolved(result):
         result;
       case Invalid(reason), Unsupported(reason):
         throw [for (issue in reason) issue.message].join("; ");
     };
-    var stock = materia.casting.InsertFinishing.box(steel);
+    final stock = materia.casting.InsertFinishing.box(steel);
     if (stock == null) throw "Back-face anchor rule requires rectangular steel";
-    var choices:Array<InsertAnchorStockChoice> = [], failures:Array<String> = [];
+    final choices:Array<InsertAnchorStockChoice> = [];
+    final failures:Array<String> = [];
     for (size in InsertAnchorHardware.availableSizes()) {
       if (!rule.allowedNominalDiametersMm.contains(HexFlangeBolt.catalog().get(size).diameter)) continue;
-      var nominal = HexFlangeBolt.catalog().get(size), hole:materia.casting.InsertHole;
+      final nominal = HexFlangeBolt.catalog().get(size);
+      var hole:materia.casting.InsertHole;
       try hole = InsertAnchorHardware.holeForStock(size, stock.height, source.insertMaterial().grade)
       catch (error:Exception) {
         failures.push(size + ": " + '$error');
         continue;
       }
-      var insertion = materia.casting.InsertHole.InsertHoleCodec.threadLimits(hole).minEngagement;
-      var lengths = rule.screwLengthsMm.filter(length -> length > insertion && HexFlangeBolt.metric(size,
+      final insertion = materia.casting.InsertHole.InsertHoleCodec.threadLimits(hole).minEngagement;
+      final lengths = rule.screwLengthsMm.filter(length -> length > insertion && HexFlangeBolt.metric(size,
         length,
         Steel88).threadedLength() >= insertion);
       std.Comparison.sort(lengths);
@@ -102,7 +104,7 @@ class InsertAnchorPatternSolver {
         assemblyPreloadN: machinekit.design.ThreadedHolePolicy.assemblyPreloadN(InsertHoles.threadSpec(hole.thread))
       });
     }
-    var window = switch context {
+    final window = switch context {
       case FootprintOnly:
         null;
       case Casting(body, pose, bodyKey):
@@ -123,12 +125,13 @@ class InsertAnchorPatternSolver {
       failures:Array<String>,
       liftingShareN:Float,
       window:Null<AnchorWindow>):CastInsert {
-    var boundary = window == null ? [] : InsertAnchorCadReview.planarBoundary(window.region);
-    var tested = new Map<String, Bool>(), screws = new Map<String, InsertAnchorScrew>();
-    var candidate = InsertAnchorSelection.select(spec, rule, InsertAnchorHardware.demand(spec,
+    final boundary = window == null ? [] : InsertAnchorCadReview.planarBoundary(window.region);
+    final tested = Map<String, Bool>();
+    final screws = Map<String, InsertAnchorScrew>();
+    final candidate = InsertAnchorSelection.select(spec, rule, InsertAnchorHardware.demand(spec,
       rule.id, rule.demandFactor, liftingShareN, []), choices, failures, item -> {
         for (point in item.points) {
-          var selected = {
+          final selected = {
             id: point.id,
             xMm: point.xMm,
             yMm: point.yMm,
@@ -136,14 +139,14 @@ class InsertAnchorPatternSolver {
             insertionMm: point.insertionMm,
             locking: point.locking
           };
-          var key = item.size + ":" + point.xMm + ":" + point.yMm + ":" + item.lengthMm;
+          final key = item.size + ":" + point.xMm + ":" + point.yMm + ":" + item.lengthMm;
           if (!tested.exists(key)) {
-            var screwKey = item.size + ":" + item.lengthMm;
+            final screwKey = item.size + ":" + item.lengthMm;
             if (!screws.exists(screwKey)) {
               screws.set(screwKey,
                 InsertAnchorHardware.screwRecord(HexFlangeBolt.metric(item.size, item.lengthMm, Steel88)));
             }
-            var accepted = switch context {
+            final accepted = switch context {
               case FootprintOnly:
                 true;
               case Casting(_, pose, _):
@@ -161,16 +164,16 @@ class InsertAnchorPatternSolver {
         }
         return true;
       });
-    var selected = [for (point in candidate.points) {
+    final selected = [for (point in candidate.points) {
       id: point.id,
       xMm: point.xMm, yMm: point.yMm, lengthMm: candidate.lengthMm, insertionMm: point.insertionMm,
       locking: point.locking
     }];
-    var result = InsertAnchorHardware.backPattern(source,
+    final result = InsertAnchorHardware.backPattern(source,
       InsertHoles.threadSpec(candidate.thread), candidate.rules, selected);
     if (!confirmed(result, context, candidate.rules.minimumCoverMm, candidate.rules
       .minimumEmbedmentMm, window)) {
-      throw new InsertAnchorScreenDefect("Analytic anchor screen disagrees with native confirmation; candidate must not fall back");
+      throw InsertAnchorScreenDefect("Analytic anchor screen disagrees with native confirmation; candidate must not fall back");
     }
     InsertAnchorHardware.components(result.insertSpec());
     return result;
@@ -183,7 +186,11 @@ class InsertAnchorPatternSolver {
       choices:Array<InsertAnchorStockChoice>,
       rule:InsertAnchorPatternRule):Null<AnchorWindow> {
     if (choices.length == 0) return null;
-    var radius = 0.0, cover = 0.0, embedment = 0.0, length = 0.0, head = 0.0;
+    var radius = 0.0;
+    var cover = 0.0;
+    var embedment = 0.0;
+    var length = 0.0;
+    var head = 0.0;
     for (choice in choices) {
       radius = Math.max(radius, choice.flangeDiameter / 2);
       cover = Math.max(cover, rule.coverDiameters * choice.diameter);
@@ -191,18 +198,18 @@ class InsertAnchorPatternSolver {
       head = Math.max(head, HexFlangeBolt.catalog().get(choice.size).headHeight);
       for (value in choice.lengths) length = Math.max(length, value);
     }
-    var margin = radius + cover;
-    var low = stock.z - length - head - margin;
-    var high = stock.z + stock.height + embedment + margin;
-    var min = {x: stock.x - margin, y: stock.y - margin, z: low};
-    var max = {x: stock.x + stock.width + margin, y: stock.y + stock.depth + margin, z: high};
+    final margin = radius + cover;
+    final low = stock.z - length - head - margin;
+    final high = stock.z + stock.height + embedment + margin;
+    final min = {x: stock.x - margin, y: stock.y - margin, z: low};
+    final max = {x: stock.x + stock.width + margin, y: stock.y + stock.depth + margin, z: high};
     // The region depends on the keyed casting, the pose and the window alone: each lifting pass and each candidate
     // pattern of one insert crops the same one.
-    var key = bodyKey == null ? null : bodyKey + "|" + materia.project.CanonicalJson.write(pose) + "|"
+    final key = bodyKey == null ? null : bodyKey + "|" + materia.project.CanonicalJson.write(pose) + "|"
       + materia.project.CanonicalJson.write(min) + "|"
       + materia.project.CanonicalJson.write(max);
-    var region = windows.get(key, () -> {
-      var window = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(stock.x - margin,
+    final region = windows.get(key, () -> {
+      final window = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(stock.x - margin,
         stock.x + stock.width + margin, stock.y - margin, stock.y + stock.depth + margin, low, high), pose));
       defer window.close();
       return body.intersect(window);
@@ -217,7 +224,7 @@ class InsertAnchorPatternSolver {
       window:Null<AnchorWindow>):Bool {
     var key:Null<String> = null;
     if (context is Casting(_, pose, bodyKey)) {
-      var region = window == null ? "body" : materia.project.CanonicalJson.write(window.min) + "|"
+      final region = window == null ? "body" : materia.project.CanonicalJson.write(window.min) + "|"
         + materia.project.CanonicalJson.write(window.max);
       if (bodyKey != null) {
         key = bodyKey + "|" + materia.project.CanonicalJson.write(pose) + "|"
@@ -237,33 +244,35 @@ class InsertAnchorPatternSolver {
       case FootprintOnly:
         true;
       case Casting(body, pose, _):
-        var owned:Array<Part> = [], accepted = true, bolts = new PosedParts();
+        final owned:Array<Part> = [];
+        var accepted = true;
+        final bolts = PosedParts();
         @:borrowed function keep(part:Part):Part {
           owned.push(part);
           return part;
         }
         try {
-          var spec = source.insertSpec();
-          var anchors = switch spec.anchorage {
+          final spec = source.insertSpec();
+          final anchors = switch spec.anchorage {
             case Bolted(_, anchors):
               anchors;
             default:
               throw "Missing anchor candidate";
           };
-          var exterior = keep(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(InsertBodies.record(b,
+          final exterior = keep(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(InsertBodies.record(b,
             spec.body), pose)));
-          var hardware:Array<Part> = [];
+          final hardware:Array<Part> = [];
           // A pattern's anchors are one screw: build its solid once.
           for (component in InsertAnchorHardware.components(spec)) {
-            var shape = keep(bolts.posed(component.part, F.compose(pose, component.pose)));
+            final shape = keep(bolts.posed(component.part, F.compose(pose, component.pose)));
             shape.shape.setThreadedFaces([]);
             hardware.push(shape);
           }
-          var bulk = (window != null && insideWindow(window, spec, anchors, pose, hardware, cover,
+          final bulk = (window != null && insideWindow(window, spec, anchors, pose, hardware, cover,
             minimumEmbedment)) ? window.region : body;
           for (anchor in anchors) {
-            var hole = spec.holes.filter(value -> value.id == anchor.holeId)[0];
-            var bearing = F.compose(pose, C.bearingFrame(hole, anchor));
+            final hole = spec.holes.filter(value -> value.id == anchor.holeId)[0];
+            final bearing = F.compose(pose, C.bearingFrame(hole, anchor));
             if (InsertAnchorCadReview.axialEmbedment(F.transformPoint(bearing,
               0, 0, 0), F.transformVector(bearing, 0, 0, 1), bulk) + 1e-7 < minimumEmbedment) {
               for (part in owned) part.close();
@@ -272,20 +281,24 @@ class InsertAnchorPatternSolver {
             }
           }
           // Only the volume, bounds and distance of these results are read, never their operation history: the cached boolean serves them.
-          var exposed = keep(keep(Part.fuseAll(hardware)).combineKept(exterior, cadkit.modeling.Mode.Subtract));
+          final exposed = keep(keep(Part.fuseAll(hardware)).combineKept(exterior, cadkit.modeling.Mode.Subtract));
           if (keep(exposed.combineKept(bulk, cadkit.modeling.Mode.Subtract)).volume() > 1e-6) {
             accepted = false;
           }
-          var bounds = exposed.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
+          final bounds = exposed.shape.bounds();
+          final lo = bounds.get_min();
+          final hi = bounds.get_max();
           if (accepted) {
             for (index in 0...bulk.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-              var face = bulk.shape.subshape(CadKit.ShapeKind.Face, index);
+              final face = bulk.shape.subshape(CadKit.ShapeKind.Face, index);
               {
                 defer face.close();
-                var other = face.bounds(), a = other.get_min(), b = other.get_max();
-                var dx = Math.max(0, Math.max(lo.get_x() - b.get_x(), a.get_x() - hi.get_x()));
-                var dy = Math.max(0, Math.max(lo.get_y() - b.get_y(), a.get_y() - hi.get_y()));
-                var dz = Math.max(0, Math.max(lo.get_z() - b.get_z(), a.get_z() - hi.get_z()));
+                final other = face.bounds();
+                final a = other.get_min();
+                final b = other.get_max();
+                final dx = Math.max(0, Math.max(lo.get_x() - b.get_x(), a.get_x() - hi.get_x()));
+                final dy = Math.max(0, Math.max(lo.get_y() - b.get_y(), a.get_y() - hi.get_y()));
+                final dz = Math.max(0, Math.max(lo.get_z() - b.get_z(), a.get_z() - hi.get_z()));
                 // Enclosing bounds supply a conservative distance lower bound;
                 // only near faces need the actual surface-distance solve.
                 if (dx * dx + dy * dy + dz * dz < cover * cover && exposed.shape.distance(face) + 1e-7 < cover) {
@@ -313,23 +326,26 @@ class InsertAnchorPatternSolver {
       hardware:Array<Part>,
       cover:Float,
       minimumEmbedment:Float):Bool {
-    var slack = 1e-3;
+    final slack = 1e-3;
     function inside(x:Float, y:Float, z:Float, grow:Float):Bool return x - grow >= window.min.x + slack
       && y - grow >= window.min.y + slack && z - grow >= window.min.z + slack && x + grow <= window.max.x - slack
       && y + grow <= window.max.y - slack && z + grow <= window.max.z - slack;
     for (anchor in anchors) {
-      var hole = spec.holes.filter(value -> value.id == anchor.holeId)[0];
-      var bearing = C.bearingFrame(hole, anchor);
-      var start = F.transformPoint(bearing, 0, 0, 0), end = F.transformPoint(bearing, 0, 0, minimumEmbedment);
+      final hole = spec.holes.filter(value -> value.id == anchor.holeId)[0];
+      final bearing = C.bearingFrame(hole, anchor);
+      final start = F.transformPoint(bearing, 0, 0, 0);
+      final end = F.transformPoint(bearing, 0, 0, minimumEmbedment);
       if (!inside(start.x, start.y, start.z, 0) || !inside(end.x, end.y, end.z, 0)) return false;
     }
-    var back = F.inverse(pose);
+    final back = F.inverse(pose);
     for (part in hardware) {
-      var bounds = part.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
+      final bounds = part.shape.bounds();
+      final lo = bounds.get_min();
+      final hi = bounds.get_max();
       for (x in [lo.get_x(), hi.get_x()]) {
         for (y in [lo.get_y(), hi.get_y()]) {
           for (z in [lo.get_z(), hi.get_z()]) {
-            var corner = F.transformPoint(back, x, y, z);
+            final corner = F.transformPoint(back, x, y, z);
             if (!inside(corner.x, corner.y, corner.z, cover)) return false;
           }
         }

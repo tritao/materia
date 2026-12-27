@@ -55,18 +55,20 @@ class WallConnections {
     final rule = right.wall.fastening ?? bimkit.core.WallFastening.defaults;
     final stations = PanelConnections.row(a, b, rule);
     return [for (i in 0...stations.length)
-      WallFasteners.install(new Rivet(prefix + (i + 1), x, 0, stations[i], 0, 0,
+      WallFasteners.install(Rivet(prefix + (i + 1), x, 0, stations[i], 0, 0,
       SteelFraming.preset(right.wall).thickness,
       SteelFraming.preset(left.wall).thickness, "end-start", "end-end", dx: 1, secondHost: left.wall.id), rule)];
   }
 
   static function plan(branch:ResolvedWallFraming, host:ResolvedWallFraming, start:Bool, prefix:String,
       target:String = ""):Array<Rivet> {
-    final w = branch.wall, h = host.wall;
+    final w = branch.wall;
+    final h = host.wall;
     final id = start ? "end-start" : "end-end";
     final end = branch.schedule.find(e -> e.member.component.id == id);
     if (end == null || end.member.flipped == start) return [];
-    final m = end.member, item = m.component;
+    final m = end.member;
+    final item = m.component;
     final dx = start ? 1.0 : -1.0;
     final x = item.along + (start ? 0 : item.width);
     final face = (w.vertical ? w.bottom() + x - h.y : w.left() + x - h.x) * dx;
@@ -95,7 +97,7 @@ class WallConnections {
     final y = (other.centerX() - center) * (w.vertical ? -1 : 1);
     final stations = PanelConnections.row(end, backing, rule);
     return [for (i in 0...stations.length)
-      WallFasteners.install(new Rivet(prefix + (i + 1), x, y, stations[i], 0, 0, SteelFraming.preset(w).thickness,
+      WallFasteners.install(Rivet(prefix + (i + 1), x, y, stations[i], 0, 0, SteelFraming.preset(w).thickness,
       SteelFraming.preset(h).thickness + gap, id, other.component.id, dx:, secondHost: h.id, jointOffset: -gap,
       junctionShim: WallFasteners.junctionShim(gap)), rule)];
   }
@@ -104,18 +106,18 @@ class WallConnections {
     visit(walls, (branch, host, prefix, pins) -> {
       for (pin in pins) {
         final end = branch.schedule.find(e -> e.member.component.id == pin.first)
-          ?? throw new Exception("Missing return");
+          ?? throw Exception("Missing return");
         final support = host.schedule.find(e -> e.member.component.id == pin.second)
-          ?? throw new Exception("Missing backing");
+          ?? throw Exception("Missing backing");
         final dy = host.wall.vertical ? -pin.dx : pin.dx;
-        final web = new Bore(pin.id, pin.y, 0, 0, 0, x: pin.x - end.member.centerX(), dx: pin.dx);
+        final web = Bore(pin.id, pin.y, 0, 0, 0, x: pin.x - end.member.centerX(), dx: pin.dx);
         final receiving = branch.wall.vertical == host.wall.vertical
-          ? new Bore(pin.id, 0, 0, 0, 0, x: support.member.component.width / 2, dx: pin.dx)
-          : new Bore(pin.id, (pin.first == "end-start" ? 1 : -1) * (host.wall.vertical ? -1 : 1)
+          ? Bore(pin.id, 0, 0, 0, 0, x: support.member.component.width / 2, dx: pin.dx)
+          : Bore(pin.id, (pin.first == "end-start" ? 1 : -1) * (host.wall.vertical ? -1 : 1)
           * support.member.component.depth / 2, 0, dy, 0);
-        end.operations.push(new MachiningOperation(ConnectionHole, pin.z - end.member.component.base,
+        end.operations.push(MachiningOperation(ConnectionHole, pin.z - end.member.component.base,
           diameter: pin.spec().hole, bore: web, mate: host.wall.id + "/" + pin.second));
-        support.operations.push(new MachiningOperation(ConnectionHole, pin.z - support.member.component.base,
+        support.operations.push(MachiningOperation(ConnectionHole, pin.z - support.member.component.base,
           diameter: pin.spec().hole, bore: receiving, mate: branch.wall.id + "/" + pin.first));
         branch.rivets.push(pin);
       }

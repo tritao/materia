@@ -18,13 +18,11 @@ class TimedMotion implements std.Disposable {
   public private(set) var merged:Null<Trajectory>;
   /** Whether the executed motion is shaped, and so ends the shaper's tail later. */
   public final shaped:Bool;
-  final owned:Array<Trajectory>;
 
-  public function new(executed:Trajectory, merged:Null<Trajectory>, shaped:Bool, owned:Array<Trajectory>) {
+  public function new(executed:Trajectory, merged:Null<Trajectory>, shaped:Bool, final owned:Array<Trajectory>) {
     this.executed = executed;
     this.merged = merged;
     this.shaped = shaped;
-    this.owned = owned;
   }
 
   /** The merged path broke a limit: it goes as `executed`. */
@@ -76,7 +74,7 @@ class TimedMotionTransforms {
     if (pending.filtered) {
       var merged:Null<Trajectory> = null;
       if (settings.mergeSeconds > 0.0) {
-        var runs = settings.mergeRuns(pending.trajectory, 1.0);
+        final runs = settings.mergeRuns(pending.trajectory, 1.0);
         if (projection == null) {
           merged = runs;
         }
@@ -86,11 +84,11 @@ class TimedMotionTransforms {
         }
       }
       mark("segmentMerge");
-      return new TimedMotion(pending.trajectory, merged, pending.filteredShaped, []);
+      return TimedMotion(pending.trajectory, merged, pending.filteredShaped, []);
     }
-    var owned:Array<Trajectory> = [];
+    final owned:Array<Trajectory> = [];
     function project(source:Trajectory):Trajectory {
-      var currentProjection = projection;
+      final currentProjection = projection;
       if (currentProjection == null) throw "Coupling projection is required";
       return currentProjection.trajectory(source);
     }
@@ -101,7 +99,7 @@ class TimedMotionTransforms {
     try {
       // Pressure advance runs the driven joint ahead of itself, and what follows it follows.
       var advanced:Null<Trajectory> = null;
-      var drive = pending.path?.drive;
+      final drive = pending.path?.drive;
       if (settings.filters.pressureAdvance > 0.0
         && drive != null) {
         advanced = pending.trajectory.advanceJoint(drive.joint,
@@ -109,7 +107,7 @@ class TimedMotionTransforms {
           settings.filters.pressureAdvanceWindow);
       }
       mark("pressureAdvance");
-      var timed = advanced ?? pending.trajectory;
+      final timed = advanced ?? pending.trajectory;
       if (projection != null) projected = projection.trajectory(timed);
       else if (advanced != null) {
         projected = advanced;
@@ -121,7 +119,7 @@ class TimedMotionTransforms {
       // Input shaping: each shaped joint's motion becomes the weighted sum of delayed copies of itself, rest to rest,
       // and the plan ends the shaper's tail later. What the plan does at a given instant is the lowered motion's some
       // `shapingDelay` earlier, so the events and the times that locate the plan on its path move with it.
-      var impulses = settings.filters.shaping;
+      final impulses = settings.filters.shaping;
       if (impulses != null && pending.path != null) {
         // The pressure advance cuts every plan into three times the segments, and the shaper cuts each at every delay:
         // the cuts of the advance are merged away first, so the shaper (and the projection after it) works on the
@@ -129,7 +127,7 @@ class TimedMotionTransforms {
         // pre-merge's error on unchanged, and the merge after it adds its own: each takes half the merge tolerances.
         var coarse:Null<Trajectory> = null;
         if (projected != null && settings.mergeSeconds > 0.0) {
-          var runs = settings.mergeRuns(projected, 0.5);
+          final runs = settings.mergeRuns(projected, 0.5);
           premerged = true;
           if (projection != null) {
             coarse = project(runs);
@@ -156,8 +154,8 @@ class TimedMotionTransforms {
           shaped = cut;
         }
         owned.push(shaped);
-        var lag = Trajectory.nanoseconds(settings.filters.shapingDelay);
-        var later = [for (event in pending.events) new TimedEvent(Int64.add(event.timeNs, lag),
+        final lag = Trajectory.nanoseconds(settings.filters.shapingDelay);
+        final later = [for (event in pending.events) TimedEvent(Int64.add(event.timeNs, lag),
           event.channel,
           event.value,
           event.holdPolicy)];
@@ -167,9 +165,9 @@ class TimedMotionTransforms {
         for (index in 0...pending.checkTimes.length) pending.checkTimes[index] += settings.filters.shapingDelay;
       }
       mark("inputShaping");
-      var executed = shaped ?? (projected == null ? pending.trajectory : projected);
+      final executed = shaped ?? (projected == null ? pending.trajectory : projected);
       if (settings.mergeSeconds > 0.0 && pending.path != null) {
-        var runs = settings.mergeRuns(executed, premerged ? 0.5 : 1.0);
+        final runs = settings.mergeRuns(executed, premerged ? 0.5 : 1.0);
         // The followers are again exactly the sum of their terms, in the merged coefficients.
         if (projection != null) {
           merged = project(runs);
@@ -179,7 +177,7 @@ class TimedMotionTransforms {
         }
       }
       mark("segmentMerge");
-      return new TimedMotion(executed, merged, shaped != null, owned);
+      return TimedMotion(executed, merged, shaped != null, owned);
     } catch (error:Exception) {
       for (trajectory in owned) trajectory.dispose();
       merged?.dispose();

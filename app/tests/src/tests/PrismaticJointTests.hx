@@ -15,11 +15,11 @@ import std.fs.TempDir;
 
 /** Explicit conversion of a concentric mate with a fixed twist and free travel to a prismatic joint. */
 class PrismaticJointTests {
-  public static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  public static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   public static function rejects(result:Result<RecipeDocument, String>, expected:String):Void {
     switch result {
-      case Ok(_): throw new Exception("Accepted: " + expected);
+      case Ok(_): throw Exception("Accepted: " + expected);
       case Err(reason): check(reason.contains(expected), 'Expected "$expected", got: $reason');
     }
   }
@@ -33,12 +33,12 @@ class PrismaticJointTests {
         // Skip non-cylindrical faces while scanning for a cylinder on the occurrence.
       }
     }
-    throw new Exception("No cylinder on #" + id);
+    throw Exception("No cylinder on #" + id);
   }
 
   /** `source` with a concentric mate holding linked part c1 on `parent`, its travel written as a formula. */
   static function mated(source:String, lug:String, parent:String):RecipeDocument {
-    final project = new RecipeProject("picks", load(source, lug));
+    final project = RecipeProject("picks", load(source, lug));
     defer project.close();
     final pick = cylinder(project, parent);
     final base = project.current.source;
@@ -61,7 +61,7 @@ class PrismaticJointTests {
    * lands on the pose the source gives for the same position.
    */
   static function equivalence(source:RecipeDocument, parent:String):Void {
-    final project = new RecipeProject("slider", source);
+    final project = RecipeProject("slider", source);
     defer project.close();
     final before = origin(project);
     final bom = [for (line in project.current.lines()) line.partNumber + " x" + line.quantity].join(",");
@@ -76,7 +76,7 @@ class PrismaticJointTests {
     check([for (line in project.current.lines()) line.partNumber + " x" + line.quantity].join(",") == bom,
       "Conversion changed the BOM");
     AssemblyViewTests.verify(project.current);
-    final view = project.current.assembly ?? throw new Exception("Missing view");
+    final view = project.current.assembly ?? throw Exception("Missing view");
     final definition = view.definition();
     final annotated = view.relations.dependsOn("c1").filter(rule -> switch rule.kind {
       case Concentric(_, motion): motion != null && motion.id == "e2" && motion.type == AssemblyJointType.Prismatic;
@@ -84,10 +84,10 @@ class PrismaticJointTests {
     });
     check(annotated.length == 1 && !view.relations.all.exists(rule -> rule.id == "e2"),
       "Joint was not attached to its mate exactly once");
-    final joint = definition.joints.find(candidate -> candidate.id == "e2") ?? throw new Exception("Missing joint");
+    final joint = definition.joints.find(candidate -> candidate.id == "e2") ?? throw Exception("Missing joint");
     check(joint.type == AssemblyJointType.Prismatic && joint.parent == parent && joint.child == "c1"
       && !view.state().rootPoses.exists(root -> root.occurrence == "c1"), "Wrong published joint");
-    final driven = new AssemblyState(definition, view.state());
+    final driven = AssemblyState(definition, view.state());
     driven.setJoint("e2", -7);
     final expected = driven.worldPose("c1");
 
@@ -135,7 +135,7 @@ class PrismaticJointTests {
         "Jointed part stayed placeable");
     }
     rejects(made.setTwist(kept, null), "can still turn");
-    final posed = new RecipeProject("pose", made);
+    final posed = RecipeProject("pose", made);
     defer posed.close();
     rejects(made.releaseCoaxial(kept, posed.current.placementPose("c1")), "needs concentric mate");
     rejects(made.setJointPosition(made.prismaticJoints()[0], Math.NaN), "finite");
@@ -149,7 +149,7 @@ class PrismaticJointTests {
   static function mixed(lug:String):Void {
     final motor = Embed.text("../../../templates/motor.assembly.hxon")
       .replace("version = 1\n", 'version = 1\n  linkedPart "Lug" #c9 { document = "b1" }\n');
-    final project = new RecipeProject("mixed picks", load(motor, lug));
+    final project = RecipeProject("mixed picks", load(motor, lug));
     defer project.close();
     final bore = cylinder(project, "c9");
     var source:Null<RecipeDocument> = null;
@@ -163,14 +163,14 @@ class PrismaticJointTests {
         }
       }
     }
-    final base = source ?? throw new Exception("No concentric mate on the motor");
-    final slider = new RecipeProject("mixed", base);
+    final base = source ?? throw Exception("No concentric mate on the motor");
+    final slider = RecipeProject("mixed", base);
     defer slider.close();
     final lines = slider.current.lines().length;
     final made = base.makePrismatic(base.coaxialMates()[0]).unwrap();
     check(slider.apply(base, Ok(made)).unwrap() && slider.current.lines().length == lines, "Mixed conversion");
     AssemblyViewTests.verify(slider.current);
-    final joints = (slider.current.assembly ?? throw new Exception("Missing view")).definition().joints;
+    final joints = (slider.current.assembly ?? throw Exception("Missing view")).definition().joints;
     check(joints.length == 2 && joints.exists(joint -> joint.parent == "c1" && joint.child == "c9"),
       "Lost the generated joint");
   }
@@ -194,12 +194,12 @@ class PrismaticJointTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
-    final frame = new LayoutFrame(1320, 900);
+    final frame = LayoutFrame(1320, 900);
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final project = session.mechanical ?? throw new Exception("Assembly did not open");
+    final project = session.mechanical ?? throw Exception("Assembly did not open");
     session.scene.select("recipe:c1");
     editor.submit(frame);
     check(session.prismaticCandidate("recipe:c1") == null && !editor.commands.execute("assembly.convert-to-joint"),
@@ -214,13 +214,13 @@ class PrismaticJointTests {
     UiQuery.click(editor.ui, UiQuery.require(ui, "Make Prismatic joint"));
     editor.submit(frame);
     final made = project.current.source;
-    final bare = machinekit.authoring.PlacementFreedom.describe(free, "c1") ?? throw new Exception("Bare bore");
+    final bare = machinekit.authoring.PlacementFreedom.describe(free, "c1") ?? throw Exception("Bare bore");
     final beforeJoint = machinekit.authoring.PlacementFreedom.describe(base,
-      "c1") ?? throw new Exception("Constrained");
-    final afterJoint = machinekit.authoring.PlacementFreedom.describe(made, "c1") ?? throw new Exception("Joint");
+      "c1") ?? throw Exception("Constrained");
+    final afterJoint = machinekit.authoring.PlacementFreedom.describe(made, "c1") ?? throw Exception("Joint");
     check(bare.freedoms.length == 2 && beforeJoint.freedoms.length == 1
       && beforeJoint.freedoms[0].match(Slide(_, _)), "Unexpected freedom before conversion");
-    final motion = afterJoint.joint ?? throw new Exception("Missing controlled motion");
+    final motion = afterJoint.joint ?? throw Exception("Missing controlled motion");
     check(afterJoint.freedoms.length == 0 && motion.editable && motion.control.prismatic == true,
       "Double counted joint motion");
     check(made.prismaticJoints().length == 1 && session.placementError == null && session.isDirty()
@@ -232,12 +232,12 @@ class PrismaticJointTests {
       && project.current.source == made, "Conversion must be one edit");
     session.save();
     check(Files.readText(path).unwrap() == made.document.source && !session.isDirty(), "Save");
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
-    final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
+    final again = reopened.mechanical ?? throw Exception("Missing reopened assembly");
     check(again.current.source.prismaticJoints()[0].id == "e2" && again.current.source.coaxialMates()[0].id == mate.id
-      && (again.current.assembly ?? throw new Exception("Missing view")).definition().joints.length == 1,
+      && (again.current.assembly ?? throw Exception("Missing view")).definition().joints.length == 1,
       "Reopen lost the joint");
   }
 }

@@ -24,21 +24,15 @@ class ArmWeldingToolFixture implements ArmTool {
     {tool: "control", arm: "torchControl"}
   ];
 
-  public final bendDegrees:Float;
-  public final tracking:Bool;
-
-  public function new(bendDegrees:Float = 45, tracking:Bool = false) {
-    this.bendDegrees = bendDegrees;
-    this.tracking = tracking;
-  }
+  public function new(public final bendDegrees:Float = 45, public final tracking:Bool = false) {}
 
   public function build(flange:RobotFlange):EndEffector {
-    var result = new EndEffector();
+    final result = EndEffector();
     result.group("Tool interface");
-    result.addComponent("plate", new EndEffectorPlate(flange));
-    var torch = new WeldingTorch(bendDegrees);
-    var neck = new WeldingTorchNeck(bendDegrees);
-    var nozzle = new WeldingTorchNozzle(bendDegrees);
+    result.addComponent("plate", EndEffectorPlate(flange));
+    final torch = WeldingTorch(bendDegrees);
+    final neck = WeldingTorchNeck(bendDegrees);
+    final nozzle = WeldingTorchNozzle(bendDegrees);
     neck.includedInPurchase(torch.bom.partNumber);
     nozzle.includedInPurchase(torch.bom.partNumber);
     result.group("Welding tool");
@@ -52,32 +46,39 @@ class ArmWeldingToolFixture implements ArmTool {
     for (inlet in INLETS) result.exposePort(inlet.tool, "torch", inlet.tool);
     result.workingFrame("tcp", "torch", "tcp", true);
     if (tracking) {
-      var tcp = result.memberConnectorFrame("torch", "tcp");
-      var exposed = WeldingTorch.STICKOUT + WeldingTorch.TIP_PROTRUSION;
-      var axial = exposed + 0.5 * WeldingTorch.NOZZLE_LENGTH;
-      var section = machinekit.welding.WeldingRecipe.MAX_LEG;
-      var lateral = (axial * (WeldingTorch.NOZZLE_R + machinekit.robot.LaserLineProfiler.OPTICAL_CLEARANCE)
+      final tcp = result.memberConnectorFrame("torch", "tcp");
+      final exposed = WeldingTorch.STICKOUT + WeldingTorch.TIP_PROTRUSION;
+      final axial = exposed + 0.5 * WeldingTorch.NOZZLE_LENGTH;
+      final section = machinekit.welding.WeldingRecipe.MAX_LEG;
+      final lateral = (axial * (WeldingTorch.NOZZLE_R + machinekit.robot.LaserLineProfiler.OPTICAL_CLEARANCE)
         + (axial - exposed) * section) / exposed;
-      var length = Math.sqrt(lateral * lateral + axial * axial), side = lateral / length, forward = axial / length;
-      var optical = materia.assembly.AssemblyFrames.fromRotationMatrix(lateral, 0, -axial,
+      final length = Math.sqrt(lateral * lateral + axial * axial);
+      final side = lateral / length;
+      final forward = axial / length;
+      final optical = materia.assembly.AssemblyFrames.fromRotationMatrix(lateral, 0, -axial,
         [-side, 0, forward, 0, -1, 0, forward, 0, side]);
-      var push = machinekit.welding.WeldSeam.PUSH_ANGLE;
-      var nx = Math.cos(push), nz = Math.sin(push), emitterX = axial * nz / nx;
-      var emitterLength = Math.sqrt(emitterX * emitterX + lateral * lateral + axial * axial);
-      var rx = -emitterX / emitterLength, ry = -lateral / emitterLength, rz = axial / emitterLength;
-      var projector = materia.assembly.AssemblyFrames.fromRotationMatrix(emitterX, lateral, -axial,
+      final push = machinekit.welding.WeldSeam.PUSH_ANGLE;
+      final nx = Math.cos(push);
+      final nz = Math.sin(push);
+      final emitterX = axial * nz / nx;
+      final emitterLength = Math.sqrt(emitterX * emitterX + lateral * lateral + axial * axial);
+      final rx = -emitterX / emitterLength;
+      final ry = -lateral / emitterLength;
+      final rz = axial / emitterLength;
+      final projector = materia.assembly.AssemblyFrames.fromRotationMatrix(emitterX, lateral, -axial,
         [rx, -nz * ry, nx, ry, nz * rx - nx * rz, 0, rz, nx * ry, nz]);
-      var cameraProjector = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(optical),
+      final cameraProjector = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(optical),
         projector);
-      var normal = materia.assembly.AssemblyFrames.transformVector(cameraProjector, 0, 0, 1);
-      var axis = materia.assembly.AssemblyFrames.transformVector(materia.assembly.AssemblyFrames.inverse(optical), 0,
+      final normal = materia.assembly.AssemblyFrames.transformVector(cameraProjector, 0, 0, 1);
+      final axis = materia.assembly.AssemblyFrames.transformVector(materia.assembly.AssemblyFrames.inverse(optical), 0,
         1, 0);
-      var offset = (normal.x * cameraProjector.x + normal.y * cameraProjector.y + normal.z * cameraProjector.z) / 1000;
-      var calibration = new sensorkit.LaserCalibration(1024, 256, 0.4, 0.02, 0.25,
-        new sensorkit.LaserProfile.LaserPoint(normal.x, normal.y, normal.z), offset,
-        new sensorkit.LaserProfile.LaserPoint(axis.x, axis.y, axis.z), 0.01);
-      result.addComponent("profiler", new machinekit.robot.LaserLineProfiler(calibration));
-      result.addComponent("projector", new machinekit.robot.LaserLineProjector());
+      final offset =
+        (normal.x * cameraProjector.x + normal.y * cameraProjector.y + normal.z * cameraProjector.z) / 1000;
+      final calibration = sensorkit.LaserCalibration(1024, 256, 0.4, 0.02, 0.25,
+        sensorkit.LaserProfile.LaserPoint(normal.x, normal.y, normal.z), offset,
+        sensorkit.LaserProfile.LaserPoint(axis.x, axis.y, axis.z), 0.01);
+      result.addComponent("profiler", machinekit.robot.LaserLineProfiler(calibration));
+      result.addComponent("projector", machinekit.robot.LaserLineProjector());
       result.addMemberConnector("torch", "profilerMount", materia.assembly.AssemblyFrames.compose(tcp, optical));
       result.addMemberConnector("torch", "projectorMount", materia.assembly.AssemblyFrames.compose(tcp, projector));
       result.addMate("profiler-mate", "fixed", "torch", "profilerMount", "profiler", "mount");

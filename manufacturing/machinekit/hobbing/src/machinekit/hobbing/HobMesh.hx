@@ -8,7 +8,7 @@ import machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData;
 class HobMesh {
   /** Building the detailed mesh costs about a minute and depends only on the hob's parameters. */
   static final meshes:machinekit.cache.Memo<ComponentDisplayMeshData> =
-    new machinekit.cache.Memo<ComponentDisplayMeshData>("hob-display-mesh",
+    machinekit.cache.Memo<ComponentDisplayMeshData>("hob-display-mesh",
     16,
     copyMesh);
 
@@ -22,16 +22,16 @@ class HobMesh {
     () -> compute(hob));
 
   static function compute(hob:Hob):ComponentDisplayMeshData {
-    var solid = HobSolid.build(hob);
+    final solid = HobSolid.build(hob);
     defer solid.close();
-    var result = fromShape(solid.shape, hob.parameterNumber("surfaceTolerance"));
+    final result = fromShape(solid.shape, hob.parameterNumber("surfaceTolerance"));
     return result;
   }
 
   /** Keep CAD face normals at sharp edges. Coincident boundary positions are
       checked geometrically by the mesh tests; normal seams need separate vertices. */
   public static function fromShape(shape:Shape, tolerance:Float):ComponentDisplayMeshData {
-    var mesh = shape.tessellate(tolerance);
+    final mesh = shape.tessellate(tolerance);
     return {
       positions: [for (i in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(i * 8)],
       normals: [for (i in 0...mesh.vertexCount * 3) mesh.normals.getDouble(i * 8)],

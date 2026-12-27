@@ -17,7 +17,7 @@ import std.wire.WireFailure;
 @:allow(robotd)
 class RobotServerAuth {
   static function handleObserverFrame(s:RobotServer, transport:TransportHandle, frame:RobotFrame):Void {
-    var observerSession = s.observerSessions.get(transport.rawValue);
+    final observerSession = s.observerSessions.get(transport.rawValue);
     if (observerSession == null) return;
     if (frame.messageType == RobotMessageType.DeploymentChange) {
       s.handleDeploymentChange(transport, observerSession, frame);
@@ -30,8 +30,8 @@ class RobotServerAuth {
     if (frame.messageType != RobotMessageType.Hello) {
       s.sendTo(transport,
         observerSession,
-        new RobotFrame(RobotMessageType.Fault,
-        MessagePack.encode(new Fault(Int64.ofInt(s.robotId), 403, "observer is read-only", false)),
+        RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(Fault(Int64.ofInt(s.robotId), 403, "observer is read-only", false)),
         0,
         null,
         observerSession));
@@ -41,8 +41,8 @@ class RobotServerAuth {
     try value = RobotProtocol.decodeHello(frame) catch (error:Exception) {
       s.sendTo(transport,
         observerSession,
-        new RobotFrame(RobotMessageType.Fault,
-        MessagePack.encode(new Fault(Int64.ofInt(s.robotId), 400, 'invalid Hello payload: $error', false)),
+        RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(Fault(Int64.ofInt(s.robotId), 400, 'invalid Hello payload: $error', false)),
         0,
         null,
         observerSession));
@@ -52,8 +52,8 @@ class RobotServerAuth {
     if (s.observerHello.get(transport.rawValue) == true) {
       s.sendTo(transport,
         observerSession,
-        new RobotFrame(RobotMessageType.Fault,
-        MessagePack.encode(new Fault(Int64.ofInt(s.robotId), 409, "session already established", false)),
+        RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(Fault(Int64.ofInt(s.robotId), 409, "session already established", false)),
         0,
         null,
         observerSession));
@@ -63,32 +63,32 @@ class RobotServerAuth {
       _ = std.io.Stdio.stderr().writeText('robotd: observer authentication failed: ${error.message}\n');
       s.sendTo(transport,
         observerSession,
-        new RobotFrame(RobotMessageType.Fault,
-        MessagePack.encode(new Fault(Int64.ofInt(s.robotId), 401, "authentication or authorization denied", true)),
+        RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(Fault(Int64.ofInt(s.robotId), 401, "authentication or authorization denied", true)),
         0,
         null,
         observerSession));
       return;
     }
     try {
-      var scheduler = s.outbound.get(transport.rawValue);
+      final scheduler = s.outbound.get(transport.rawValue);
       if (scheduler == null) throw "missing outbound scheduler";
       scheduler.configure(value.subscriptions);
     } catch (error:Exception) {
       _ = std.io.Stdio.stderr().writeText('robotd: observer subscription config failed: ${error.message}\n');
       s.sendTo(transport,
         observerSession,
-        new RobotFrame(RobotMessageType.Fault,
-        MessagePack.encode(new Fault(Int64.ofInt(s.robotId), 422, "invalid stream subscriptions", false)),
+        RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(Fault(Int64.ofInt(s.robotId), 422, "invalid stream subscriptions", false)),
         0,
         null,
         observerSession));
       return;
     }
-    var principal = principalFor(s, transport);
+    final principal = principalFor(s, transport);
     s.sendTo(transport,
       observerSession,
-      RobotProtocol.welcome(new robotkit.protocol.Welcome(RobotFrame.VERSION,
+      RobotProtocol.welcome(robotkit.protocol.Welcome(RobotFrame.VERSION,
       "robotd",
       observerSession,
       Int64.ofInt(s.robotId),
@@ -101,7 +101,7 @@ class RobotServerAuth {
       observerSession));
     s.sendTo(transport,
       observerSession,
-      RobotProtocol.description(new RobotDescription(Int64.ofInt(s.robotId),
+      RobotProtocol.description(RobotDescription(Int64.ofInt(s.robotId),
       s.robot.name,
       [for (link in s.robot.links) link.name],
       [for (joint in s.robot.joints) joint.name]),
@@ -112,20 +112,20 @@ class RobotServerAuth {
       Int64.ofInt(s.robotId)),
       observerSession));
     s.observerHello.set(transport.rawValue, true);
-    var latest = s.runtime.snapshot().withRobotId(Int64.ofInt(s.robotId));
+    final latest = s.runtime.snapshot().withRobotId(Int64.ofInt(s.robotId));
     s.sendStateTo(transport, observerSession, latest);
   }
 
   static function principalFor(s:RobotServer, transport:Null<TransportHandle>):robotkit.auth.AuthPrincipal {
     if (transport == null) throw "No session transport";
-    var value = s.principals.get(transport.rawValue);
+    final value = s.principals.get(transport.rawValue);
     if (value == null) throw "Session is not authenticated";
     return value;
   }
 
   static function authenticateHello(s:RobotServer, transport:Null<TransportHandle>, value:Hello):Void {
     if (transport == null) throw "No client";
-    var principal = s.authorization.authenticate(value.identity, value.token);
+    final principal = s.authorization.authenticate(value.identity, value.token);
     if (!principal.mayObserve) throw "Observation permission denied";
     if (value.requestedRole != "controller" && value.requestedRole != "observer"
       && value.requestedRole != "stream" && value.requestedRole != "deployment") {
@@ -143,7 +143,7 @@ class RobotServerAuth {
   }
   static function handleDeploymentChange(s:RobotServer, transport:TransportHandle, targetSession:Int64,
       frame:RobotFrame):Void {
-    var principal = s.principals.get(transport.rawValue);
+    final principal = s.principals.get(transport.rawValue);
     try {
       if (principal == null || !principal.mayDeploy || Int64.compare(frame.sessionId,
         targetSession) != 0) {
@@ -154,26 +154,26 @@ class RobotServerAuth {
         case _:
           throw "Deployment change requires an idle controller";
       }
-      var previous = s.deploymentSequences.get(transport.rawValue);
+      final previous = s.deploymentSequences.get(transport.rawValue);
       if (Int64.compare(frame.sequence, Int64.ofInt(0)) <= 0 || (previous != null && Int64.compare(frame.sequence,
         previous) <= 0)) {
         throw "Stale deployment request";
       }
       s.deploymentSequences.set(transport.rawValue, frame.sequence);
-      var request:robotkit.protocol.DeploymentChange =
+      final request:robotkit.protocol.DeploymentChange =
         switch MessagePack.decode<robotkit.protocol.DeploymentChange>(frame.payload) {
           case Ok(value): value;
-          case Err(error): throw new WireFailure(error);
+          case Err(error): throw WireFailure(error);
         };
-      var path = s.authorization.deploymentPath(principal, request.name);
+      final path = s.authorization.deploymentPath(principal, request.name);
       // Validate the complete configured deployment before relinquishing the current host.
-      new RobotDeployment(path);
+      RobotDeployment(path);
       s.nextDeployment = path;
     } catch (_:Exception) {
       s.sendTo(transport,
         targetSession,
-        new RobotFrame(RobotMessageType.Fault,
-        MessagePack.encode(new Fault(Int64.ofInt(s.robotId), 403, "deployment change denied", false)),
+        RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(Fault(Int64.ofInt(s.robotId), 403, "deployment change denied", false)),
         0,
         null,
         targetSession));
@@ -196,7 +196,7 @@ class RobotServerAuth {
       s.sendFault(401, "authentication or authorization denied", true);
       return;
     }
-    var scheduler = s.client == null ? null : s.outbound.get(s.client.rawValue);
+    final scheduler = s.client == null ? null : s.outbound.get(s.client.rawValue);
     try {
       scheduler?.configure(value.subscriptions);
     } catch (error:Exception) {
@@ -215,7 +215,7 @@ class RobotServerAuth {
       s.controlOwner = RemoteController(s.sessionId);
       s.lastLeaseRenewalNs = NativeKit.nk_time_now_ns();
     }
-    s.send(RobotProtocol.welcome(new robotkit.protocol.Welcome(RobotFrame.VERSION,
+    s.send(RobotProtocol.welcome(robotkit.protocol.Welcome(RobotFrame.VERSION,
       "robotd",
       s.sessionId,
       Int64.ofInt(s.robotId),
@@ -226,7 +226,7 @@ class RobotServerAuth {
       principalFor(s, s.client).identity,
       grants(principalFor(s, s.client))),
       s.sessionId));
-    s.send(RobotProtocol.description(new RobotDescription(Int64.ofInt(s.robotId),
+    s.send(RobotProtocol.description(RobotDescription(Int64.ofInt(s.robotId),
       s.robot.name,
       [for (link in s.robot.links) link.name],
       [for (joint in s.robot.joints) joint.name]),
@@ -240,7 +240,7 @@ class RobotServerAuth {
   }
 
   static function moveCurrentClientToObserver(s:RobotServer):Void {
-    var current = s.client;
+    final current = s.client;
     if (current == null) return;
     s.observers.push(current);
     s.observerStreams.set(current.rawValue, s.stream);
@@ -255,7 +255,7 @@ class RobotServerAuth {
   }
 
   static function grants(principal:robotkit.auth.AuthPrincipal):Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     if (principal.mayObserve) result.push("observe");
     if (principal.mayCommand) result.push("command");
     if (principal.mayDeploy) result.push("deployment");

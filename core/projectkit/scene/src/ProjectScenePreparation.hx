@@ -26,7 +26,7 @@ class ProjectScenePreparation {
 
   /** Target meshes are comparison data, not physical bodies; used on host and browser worker. */
   public static function components(artifact:materia.project.SceneArtifact.SceneArtifactData):Array<SceneArtifactPart> {
-    final targets = new Map<String, Bool>();
+    final targets = Map<String, Bool>();
     if (artifact.machining != null) {
       if (artifact.machining.target != null) targets.set(artifact.machining.target, true);
       if (artifact.machining.targets != null) {

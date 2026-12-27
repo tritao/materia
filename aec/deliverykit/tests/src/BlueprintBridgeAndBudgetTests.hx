@@ -55,21 +55,21 @@ function loadExampleCatalog():SupplyCatalog {
 }
 
 function claddingDescriptor(version:String = "1.0", thicknessMm:Float = 18.0):ComponentDescriptor {
-  return new ComponentDescriptor("archkit.cladding-panel", "Exterior Cladding Panel", version, Code, [
-    new InputSpec("area", "Float", Number(6.0, ""), "m²", new ParameterHints([], 0.5, 100.0))
+  return ComponentDescriptor("archkit.cladding-panel", "Exterior Cladding Panel", version, Code, [
+    InputSpec("area", "Float", Number(6.0, ""), "m²", ParameterHints([], 0.5, 100.0))
   ], [], (inputs, _) -> {
     final area = switch inputs.get("area") {
       case Number(n, _): n;
       default: 6.0;
     };
-    Ok(new Blueprint("archkit.cladding-panel", version, FeatureGraph([
-      new BlueprintFeature("panel", "box", [
+    Ok(Blueprint("archkit.cladding-panel", version, FeatureGraph([
+      BlueprintFeature("panel", "box", [
         "x" => Number(2000.0, "length"),
         "y" => Number(thicknessMm, "length"),
         "z" => Number(3000.0, "length")
       ])
     ]), [], [
-      new BlueprintFacet("archkit.supply", [
+      BlueprintFacet("archkit.supply", [
         "partNumber" => Text("CLAD-CEDAR-18"),
         "description" => Text("Cedar Cladding 18mm"),
         "quantity" => Number(area, ""),
@@ -81,7 +81,7 @@ function claddingDescriptor(version:String = "1.0", thicknessMm:Float = 18.0):Co
 }
 
 function facadeModuleDescriptor(version:String = "1.0", winOp:String = "tilt-and-turn"):ComponentDescriptor {
-  return new ComponentDescriptor("archkit.facade-module", "Prefab Facade Module", version, Assembly, [], [],
+  return ComponentDescriptor("archkit.facade-module", "Prefab Facade Module", version, Assembly, [], [],
     (_, _) -> {
       final winInputs:Map<String, Value> = [
         "width" => Number(1200.0, "length"),
@@ -89,12 +89,12 @@ function facadeModuleDescriptor(version:String = "1.0", winOp:String = "tilt-and
         "operation" => Text(winOp)
       ];
       final cladInputs:Map<String, Value> = ["area" => Number(7.5, "")];
-      Ok(new Blueprint("archkit.facade-module", version, SubAssembly([
-        new BlueprintChild("cladding", "archkit.cladding-panel", "1.0", cladInputs, BlueprintPose.identity()),
-        new BlueprintChild("win_south", WindowBlueprint.ID, WindowBlueprint.VERSION, winInputs,
+      Ok(Blueprint("archkit.facade-module", version, SubAssembly([
+        BlueprintChild("cladding", "archkit.cladding-panel", "1.0", cladInputs, BlueprintPose.identity()),
+        BlueprintChild("win_south", WindowBlueprint.ID, WindowBlueprint.VERSION, winInputs,
           BlueprintPose.translate(1000, 0, 900))
       ]), [], [
-        new BlueprintFacet("machinekit.purchasing", [
+        BlueprintFacet("machinekit.purchasing", [
           "partNumber" => Text("MOD-SEAL-KIT"),
           "description" => Text("Facade Gasket Kit"),
           "quantity" => Number(1.0, ""),
@@ -106,7 +106,7 @@ function facadeModuleDescriptor(version:String = "1.0", winOp:String = "tilt-and
 }
 
 function requireItem(account:QuantityAccount, path:String):AccountedItem
-  return account.byPath(path) ?? throw new Exception('Missing accounted item "$path"');
+  return account.byPath(path) ?? throw Exception('Missing accounted item "$path"');
 
 // ============================================================================
 // 1. BlueprintBomBridge Tests
@@ -132,9 +132,9 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   ], WindowBlueprint.host(240.0)).unwrap();
 
   final winAccount = BlueprintBomBridge.fromBlueprints([
-    new BlueprintEntry("openings/w_tilt", tiltWin),
-    new BlueprintEntry("openings/w_fixed", fixedWin)
-  ], new BlueprintBomOptions(catalog:, revision: "R1")).unwrap();
+    BlueprintEntry("openings/w_tilt", tiltWin),
+    BlueprintEntry("openings/w_fixed", fixedWin)
+  ], BlueprintBomOptions(catalog:, revision: "R1")).unwrap();
 
   Expect.equal(requireItem(winAccount, "openings/w_tilt").status, SupplyStatus.Supplied("window"));
   Expect.equal(requireItem(winAccount, "openings/w_fixed").status, SupplyStatus.Unresolved);
@@ -142,9 +142,9 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.that(winAccount.verifyComplete().isErr());
 
   // Recursive SubAssembly blueprint produces deterministic hierarchical physical paths.
-  final modBp = reg.resolve("archkit.facade-module").unwrap().build(new Map(), new Map()).unwrap();
+  final modBp = reg.resolve("archkit.facade-module").unwrap().build(Map(), Map()).unwrap();
   final supplyLines = ["CLAD-CEDAR-18" => "SUP-CLAD", "MOD-SEAL-KIT" => "SUP-SEAL"];
-  final opts = new BlueprintBomOptions(registry: reg, host: WindowBlueprint.host(240.0), catalog:,
+  final opts = BlueprintBomOptions(registry: reg, host: WindowBlueprint.host(240.0), catalog:,
     supplyLines:, revision: "R2");
   final subAccount = BlueprintBomBridge.fromBlueprint(modBp, opts, "facade_east").unwrap();
 
@@ -161,14 +161,14 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 
   // Duplicate physical paths are rejected.
   Expect.that(BlueprintBomBridge.fromBlueprints([
-    new BlueprintEntry("openings/dup", tiltWin),
-    new BlueprintEntry("openings/dup", fixedWin)
+    BlueprintEntry("openings/dup", tiltWin),
+    BlueprintEntry("openings/dup", fixedWin)
   ]).isErr());
 
   // Duplicate child IDs inside a SubAssembly are rejected.
-  final dupSub = new Blueprint("archkit.dup-sub", "1.0", SubAssembly([
-    new BlueprintChild("same", "archkit.cladding-panel", "1.0", new Map(), BlueprintPose.identity()),
-    new BlueprintChild("same", "archkit.cladding-panel", "1.0", new Map(), BlueprintPose.translate(100, 0, 0))
+  final dupSub = Blueprint("archkit.dup-sub", "1.0", SubAssembly([
+    BlueprintChild("same", "archkit.cladding-panel", "1.0", Map(), BlueprintPose.identity()),
+    BlueprintChild("same", "archkit.cladding-panel", "1.0", Map(), BlueprintPose.translate(100, 0, 0))
   ]), [], [], []);
   Expect.that(BlueprintBomBridge.fromBlueprint(dupSub, opts, "dup").isErr());
 }
@@ -180,13 +180,13 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 
   var source = 'assembly "Garden Wall" {\n  length_unit = "mm"\n}\n';
   source = ComponentAssembly.insertComponent(source, reg, WindowBlueprint.ID, "South Window",
-    new InsertComponentOptions("w1", "win", null, null, null, 0, 0, 0, 0, 0, 0, [
+    InsertComponentOptions("w1", "win", null, null, null, 0, 0, 0, 0, 0, 0, [
       "width" => Number(1200.0, "length"),
       "height" => Number(1200.0, "length"),
       "operation" => Text("tilt-and-turn")
     ], WindowBlueprint.host(240.0))).unwrap().source;
   source = ComponentAssembly.insertComponent(source, reg, "archkit.cladding-panel", "Cladding",
-    new InsertComponentOptions("c1", "clad", null, null, null, 0, 0, 0, 0, 0, 0, [
+    InsertComponentOptions("c1", "clad", null, null, null, 0, 0, 0, 0, 0, 0, [
       "area" => Number(12.0, "")
     ])).unwrap().source;
   source = ComponentAssembly.addBomItem(source, "Window Foam Tape", "TAPE-EPDM-20", 14.0, "m", "sealant", "Soudal",
@@ -198,7 +198,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.that(!evaluated.hasErrors());
 
   // Without explicit lines for cladding & bomItems, those surface as Unresolved while window matches catalog.
-  final partial = BlueprintBomBridge.fromAssembly(evaluated, new BlueprintBomOptions(catalog:)).unwrap();
+  final partial = BlueprintBomBridge.fromAssembly(evaluated, BlueprintBomOptions(catalog:)).unwrap();
   Expect.equal(requireItem(partial, "Garden_Wall/w1").status, SupplyStatus.Supplied("window"));
   Expect.equal(requireItem(partial, "Garden_Wall/c1").status, SupplyStatus.Unresolved);
   Expect.equal(requireItem(partial, "Garden_Wall/w1/bom/tape1").status, SupplyStatus.Unresolved);
@@ -207,7 +207,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.that(partial.verifyComplete().isErr());
 
   // Supplying the remaining lines (and marking screws Included under window line) reconciles cleanly!
-  final fullOpts = new BlueprintBomOptions(catalog:, supplyLines: [
+  final fullOpts = BlueprintBomOptions(catalog:, supplyLines: [
     "CLAD-CEDAR-18" => "LINE-CLAD",
     "TAPE-EPDM-20" => "LINE-TAPE"
   ], includedOwners: ["SCR-A4-50" => "window"], revision: "R3");
@@ -236,11 +236,11 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
     "height" => Number(1200.0, "length"),
     "operation" => Text("tilt-and-turn")
   ], WindowBlueprint.host(240.0)).unwrap();
-  final cladBp1 = cladDesc.build(["area" => Number(8.0, "")], new Map()).unwrap();
+  final cladBp1 = cladDesc.build(["area" => Number(8.0, "")], Map()).unwrap();
 
   final pinsA = [
-    new KitBlueprintPin("win_south", winBp1, Code, WindowBlueprint.ID),
-    new KitBlueprintPin("clad_east", cladBp1, Code, "archkit.cladding-panel")
+    KitBlueprintPin("win_south", winBp1, Code, WindowBlueprint.ID),
+    KitBlueprintPin("clad_east", cladBp1, Code, "archkit.cladding-panel")
   ];
   final pinsB = [pinsA[1], pinsA[0]];
 
@@ -265,7 +265,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
     "operation" => Text("tilt-and-turn")
   ], WindowBlueprint.host(240.0)).unwrap();
   final paramDrift = KitLockfile.verify(lockA, [
-    new KitBlueprintPin("win_south", winBpMutated, Code, WindowBlueprint.ID),
+    KitBlueprintPin("win_south", winBpMutated, Code, WindowBlueprint.ID),
     pinsA[1]
   ], reg).unwrap();
   Expect.that(!paramDrift.clean);
@@ -281,10 +281,10 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   driftedReg.register(claddingDescriptor("1.0", 22.0)).unwrap();
   final cladBpSilentDrift = driftedReg.resolve("archkit.cladding-panel").unwrap().build([
     "area" => Number(8.0, "")
-  ], new Map()).unwrap();
+  ], Map()).unwrap();
   final genDrift = KitLockfile.verify(lockA, [
     pinsA[0],
-    new KitBlueprintPin("clad_east", cladBpSilentDrift, Code, "archkit.cladding-panel")
+    KitBlueprintPin("clad_east", cladBpSilentDrift, Code, "archkit.cladding-panel")
   ], driftedReg).unwrap();
   Expect.that(!genDrift.clean);
   Expect.equal(genDrift.drifted().length, 1);
@@ -295,7 +295,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   // Missing + Added detection.
   final missingAndAdded = KitLockfile.verify(lockA, [
     pinsA[0],
-    new KitBlueprintPin("win_north", winBpMutated, Code, WindowBlueprint.ID)
+    KitBlueprintPin("win_north", winBpMutated, Code, WindowBlueprint.ID)
   ], reg).unwrap();
   Expect.that(!missingAndAdded.clean);
   Expect.equal(missingAndAdded.missing().length, 1);
@@ -305,8 +305,8 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 
   // Upgrade cleanly updates drifted + added + removed pins and passes verification.
   final upgraded = KitLockfile.upgrade(lockA, [
-    new KitBlueprintPin("win_south", winBpMutated, Code, WindowBlueprint.ID),
-    new KitBlueprintPin("win_north", winBp1, Code, WindowBlueprint.ID)
+    KitBlueprintPin("win_south", winBpMutated, Code, WindowBlueprint.ID),
+    KitBlueprintPin("win_north", winBp1, Code, WindowBlueprint.ID)
   ], reg).unwrap();
   Expect.equal(upgraded.updatedIds.length, 1);
   Expect.equal(upgraded.updatedIds[0], "win_south");
@@ -315,8 +315,8 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(upgraded.removedIds.length, 1);
   Expect.equal(upgraded.removedIds[0], "clad_east");
   Expect.that(KitLockfile.verify(upgraded.lockSource, [
-    new KitBlueprintPin("win_south", winBpMutated, Code, WindowBlueprint.ID),
-    new KitBlueprintPin("win_north", winBp1, Code, WindowBlueprint.ID)
+    KitBlueprintPin("win_south", winBpMutated, Code, WindowBlueprint.ID),
+    KitBlueprintPin("win_north", winBp1, Code, WindowBlueprint.ID)
   ], reg).unwrap().clean);
 
   // Plan-level pinning on wall-finishes.hxon (captures window #b4 and detects plan edit drift).
@@ -353,10 +353,10 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.that(kitchenNetM2 > 20.0 && kitchenNetM2 < 45.0);
 
   // Explicit tile board spec for Porcelain; Plaster uses SupplyCatalog's #board (1200x2500mm, €7.38 inc 23% VAT + €60 freight).
-  final tileBoard = new BoardOfferSpec("tile-pack", "Porcelain Wall Tile", "Box 1.44m2", "Tile Co", 600, 1200, 2,
+  final tileBoard = BoardOfferSpec("tile-pack", "Porcelain Wall Tile", "Box 1.44m2", "Tile Co", 600, 1200, 2,
     36.0, 23.0, 0.0, 1);
-  final config = new WallLiningConfig(new LayerLabourRates(14.0, 6.0, 8.0),
-    ["Porcelain" => new LayerLabourRates(28.0, 4.0, 0.0)],
+  final config = WallLiningConfig(LayerLabourRates(14.0, 6.0, 8.0),
+    ["Porcelain" => LayerLabourRates(28.0, 4.0, 0.0)],
     null,
     ["Porcelain" => tileBoard],
     ["Plaster" => "board"],
@@ -375,9 +375,9 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(budget.byRoom.length, 2);
 
   final plaster = budget.byMaterial.find(m -> m.material == "Plaster")
-    ?? throw new Exception("Missing Plaster rollup");
+    ?? throw Exception("Missing Plaster rollup");
   final porcelain = budget.byMaterial.find(m -> m.material == "Porcelain")
-    ?? throw new Exception("Missing Porcelain rollup");
+    ?? throw Exception("Missing Porcelain rollup");
 
   // Exact net area check (openings subtracted cleanly!).
   final expectedPlasterNet = studioNetM2 + kitchenNetM2;
@@ -393,9 +393,9 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   // Cover height joint check: Studio clear lining height is 2290mm (<= 2500mm -> no joint),
   // Kitchen clear lining height is > 2500mm (> 2500mm -> needs horizontal joint!).
   final a1Plaster = budget.roomLayers.find(r -> r.roomId == "a1" && r.material == "Plaster")
-    ?? throw new Exception("Missing a1 Plaster");
+    ?? throw Exception("Missing a1 Plaster");
   final a2Plaster = budget.roomLayers.find(r -> r.roomId == "a2" && r.material == "Plaster")
-    ?? throw new Exception("Missing a2 Plaster");
+    ?? throw Exception("Missing a2 Plaster");
   Expect.that(!a1Plaster.needsHorizontalJoint);
   Expect.that(a2Plaster.needsHorizontalJoint);
   Expect.that(plaster.needsHorizontalJoint);
@@ -423,8 +423,8 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(requireItem(budget.account, "lining/labour/porcelain/paint").status, SupplyStatus.NotSupplied);
 
   // Reject double-counted loss allowance on top of Ordered full sheets!
-  final doubledConfig = new WallLiningConfig(new LayerLabourRates(14.0, 6.0, 8.0),
-    ["Porcelain" => new LayerLabourRates(28.0, 4.0, 0.0)],
+  final doubledConfig = WallLiningConfig(LayerLabourRates(14.0, 6.0, 8.0),
+    ["Porcelain" => LayerLabourRates(28.0, 4.0, 0.0)],
     null,
     ["Porcelain" => tileBoard],
     ["Plaster" => "board"],
@@ -435,7 +435,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.that(WallLiningBudget.compute(plan, doubledConfig, catalog, today).isErr());
 
   // Unresolved material when catalog has no matching offer and fallback is disabled.
-  final unresolvedConfig = new WallLiningConfig(null, null, null, null, ["Plaster" => "board"], 10.0, 23.0, false);
+  final unresolvedConfig = WallLiningConfig(null, null, null, null, ["Plaster" => "board"], 10.0, 23.0, false);
   final unresolvedBudget = WallLiningBudget.compute(plan, unresolvedConfig, catalog, today).unwrap();
   Expect.equal(unresolvedBudget.account.unresolved().length, 1);
   Expect.equal(unresolvedBudget.account.unresolved()[0].path, "lining/room/a2/e72");
@@ -459,7 +459,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 
   var source = 'assembly "Facade Kit" {\n  length_unit = "mm"\n}\n';
   source = ComponentAssembly.insertComponent(source, reg, "archkit.cladding-panel", "West Cladding",
-    new InsertComponentOptions("c1", "clad", "1.0", null, null, 0, 0, 0, 0, 0, 0, [
+    InsertComponentOptions("c1", "clad", "1.0", null, null, 0, 0, 0, 0, 0, 0, [
       "area" => Number(10.0, "")
     ])).unwrap().source;
 
@@ -536,9 +536,9 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   }
 }';
 
-  final board3m = new BoardOfferSpec("board-3m", "Plasterboard 1200x3000", "3m sheet", "Local", 1200, 3000, 1, 7.2,
+  final board3m = BoardOfferSpec("board-3m", "Plasterboard 1200x3000", "3m sheet", "Local", 1200, 3000, 1, 7.2,
     23.0, 0.0, 1);
-  final cfg = new WallLiningConfig(new LayerLabourRates(15.0, 5.0, 7.0), null, board3m, null, null, 10.0, 23.0);
+  final cfg = WallLiningConfig(LayerLabourRates(15.0, 5.0, 7.0), null, board3m, null, null, 10.0, 23.0);
 
   final solidBudget = WallLiningBudget.compute(Plan.load(baseHouse).unwrap(), cfg).unwrap();
   final openBudget = WallLiningBudget.compute(Plan.load(withOpenings).unwrap(), cfg).unwrap();
@@ -560,14 +560,14 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   final winPlan = Plan.load(withOpenings).unwrap();
   final pins = KitLockfile.pinsFromPlan(winPlan).unwrap();
   Expect.equal(pins.length, 4);
-  final compAccount = BlueprintBomBridge.fromPlan(winPlan, new BlueprintBomOptions(supplyLines: [
+  final compAccount = BlueprintBomBridge.fromPlan(winPlan, BlueprintBomOptions(supplyLines: [
     "window_fixed_2000x1400" => "WIN-2000",
     "window_fixed_1200x1200" => "WIN-1200",
     "door_hinged_900x2100" => "DOOR-900",
     "door_hinged_800x2100" => "DOOR-800"
   ])).unwrap();
 
-  final combined = new QuantityAccount("R-house", "combined");
+  final combined = QuantityAccount("R-house", "combined");
   combined.merge(openBudget.account, "linings").unwrap();
   combined.merge(compAccount, "components").unwrap();
   Expect.that(combined.verifyComplete().isOk());
@@ -648,7 +648,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.that(KitLockfile.verifyPlan(mutatedPlan, upgraded.lockSource).unwrap().clean);
 
   // BlueprintBomBridge.fromPlan feeds all 31 blueprints + 2 ServiceFrame children into QuantityAccount.
-  final rawAccount = BlueprintBomBridge.fromPlan(plan, new BlueprintBomOptions(revision: "T2-raw")).unwrap();
+  final rawAccount = BlueprintBomBridge.fromPlan(plan, BlueprintBomOptions(revision: "T2-raw")).unwrap();
   Expect.equal(rawAccount.items.length, 33);
   Expect.equal(rawAccount.unresolved().length, 33);
   Expect.that(rawAccount.verifyComplete().isErr());
@@ -661,7 +661,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(requireItem(rawAccount, "10/a4/f_wc").quantity.unit, "ea");
   Expect.equal(requireItem(rawAccount, "10/a1/k_sink").quantity.unit, "ea");
 
-  final suppliedOpts = new BlueprintBomOptions(supplyLines: [
+  final suppliedOpts = BlueprintBomOptions(supplyLines: [
     WindowBlueprint.ID => "LOT-WINDOWS",
     DoorBlueprint.ID => "LOT-DOORS",
     ElectricalCabinetBlueprint.ID => "LOT-ELEC-ITED",
@@ -696,7 +696,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
     final composed = DocumentVariant.load("housing-t2-panels.hxon", path -> {
       final text = sources.get(path);
       return text == null ? Err('Missing $path') : Ok(text);
-    }).unwrap() ?? throw new Exception("Expected panels variant");
+    }).unwrap() ?? throw Exception("Expected panels variant");
     return Plan.load(composed.source).unwrap();
   }
 
@@ -722,7 +722,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 
   // BlueprintBomBridge.fromPlan recursively expands ServiceFrameBlueprint SubAssembly children
   // (c_sf_bath -> basin, wc) with explicit Included ownership!
-  final opts = new BlueprintBomOptions(supplyLines: [
+  final opts = BlueprintBomOptions(supplyLines: [
     WindowBlueprint.ID => "LOT-WINDOWS",
     DoorBlueprint.ID => "LOT-DOORS",
     ElectricalCabinetBlueprint.ID => "LOT-ELEC-ITED",
@@ -764,15 +764,15 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   function byId(id:String):Null<KitBlueprintPin> return pins.find(p -> p.id == id);
 
   // Explicit ADR-006 `use`/`component` blocks are pinned directly under `<levelId>/component/<id>`.
-  final acPin = byId("10/component/ac_living") ?? throw new Exception("Missing ac_living pin");
-  final sfPin = byId("10/component/sf_bath") ?? throw new Exception("Missing sf_bath pin");
-  final itedPin = byId("10/component/comp_ited") ?? throw new Exception("Missing comp_ited pin");
+  final acPin = byId("10/component/ac_living") ?? throw Exception("Missing ac_living pin");
+  final sfPin = byId("10/component/sf_bath") ?? throw Exception("Missing sf_bath pin");
+  final itedPin = byId("10/component/comp_ited") ?? throw Exception("Missing comp_ited pin");
   Expect.equal(acPin.blueprint.componentId, HvacUnitBlueprint.ID);
   Expect.equal(sfPin.blueprint.componentId, ServiceFrameBlueprint.ID);
   Expect.equal(itedPin.blueprint.componentId, ElectricalCabinetBlueprint.ID);
 
   // Legacy room-owned serviceBox, face-hosted openings, and kitchen furniture remain pinned alongside without dupes.
-  final boardPin = byId("10/service_box/sb_board") ?? throw new Exception("Missing sb_board pin");
+  final boardPin = byId("10/service_box/sb_board") ?? throw Exception("Missing sb_board pin");
   Expect.equal(boardPin.blueprint.componentId, ElectricalCabinetBlueprint.ID);
   Expect.equal(pins.count(p -> p.blueprint.componentId == WindowBlueprint.ID), 2);
   Expect.equal(pins.count(p -> p.blueprint.componentId == DoorBlueprint.ID), 4);
@@ -798,16 +798,16 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(paramDrift.cleanEntries().length, 14);
 
   // Supplying a custom registry rebuilds plan.components so silent generator drift is detected cleanly.
-  final customReg = new ComponentRegistry();
+  final customReg = ComponentRegistry();
   final origHvac = HvacUnitBlueprint.descriptor();
   for (d in AecComponentRegistry.descriptors().concat([KitchenCabinetBlueprint.descriptor()])) {
     if (d.id == HvacUnitBlueprint.ID) {
-      customReg.register(new ComponentDescriptor(HvacUnitBlueprint.ID, origHvac.label, origHvac.version, Code,
+      customReg.register(ComponentDescriptor(HvacUnitBlueprint.ID, origHvac.label, origHvac.version, Code,
         [for (i in origHvac.inputs) i], [for (h in origHvac.hostInputs) h], (inputs, host) -> {
           final bp = try origHvac.build(inputs, host);
           final facets = [for (f in bp.facets) f];
-          facets.push(new BlueprintFacet("archkit.drift-probe", ["rev" => Text("mutated")]));
-          return Ok(new Blueprint(bp.componentId, bp.version, bp.body, bp.ports, facets, bp.findings));
+          facets.push(BlueprintFacet("archkit.drift-probe", ["rev" => Text("mutated")]));
+          return Ok(Blueprint(bp.componentId, bp.version, bp.body, bp.ports, facets, bp.findings));
         })).unwrap();
     } else {
       customReg.register(d).unwrap();
@@ -826,7 +826,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 
   // BlueprintBomBridge.fromPlan reconciles openings, furniture, serviceBox, and explicit plan.components
   // including recursive SubAssembly expansion of 10/component/sf_bath (basin, wc, shower).
-  final opts = new BlueprintBomOptions(supplyLines: [
+  final opts = BlueprintBomOptions(supplyLines: [
     WindowBlueprint.ID => "LOT-WINDOWS",
     DoorBlueprint.ID => "LOT-DOORS",
     ElectricalCabinetBlueprint.ID => "LOT-ELEC-ITED",

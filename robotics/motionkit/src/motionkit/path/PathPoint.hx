@@ -2,23 +2,19 @@ package motionkit.path;
 
 /** Small transport-neutral Cartesian point used by geometric path primitives. */
 struct PathPoint implements Hashable {
-  public final x:Float;
-  public final y:Float;
-  public final z:Float;
 
-  public function new(x:Float = 0.0, y:Float = 0.0, z:Float = 0.0) {
+  public function new(public final x:Float = 0.0, public final y:Float = 0.0, public final z:Float = 0.0) {
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) throw "Path point coordinates must be finite";
-    this.x = x;
-    this.y = y;
-    this.z = z;
   }
 
   public function distanceTo(other:PathPoint):Float {
-    var dx = other.x - x, dy = other.y - y, dz = other.z - z;
+    final dx = other.x - x;
+    final dy = other.y - y;
+    final dz = other.z - z;
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 
   public function lerp(other:PathPoint, alpha:Float):PathPoint {
-    return new PathPoint(x + (other.x - x) * alpha, y + (other.y - y) * alpha, z + (other.z - z) * alpha);
+    return PathPoint(x + (other.x - x) * alpha, y + (other.y - y) * alpha, z + (other.z - z) * alpha);
   }
 }

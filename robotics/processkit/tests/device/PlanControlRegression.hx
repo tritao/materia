@@ -4,10 +4,10 @@ import std.Int64;
 
 class PlanControlRegression {
   public static function main():Void {
-    var segments = [for (i in 0...4) new TrajectorySegment(Int64.ofInt(i * 1000000),
+    final segments = [for (i in 0...4) TrajectorySegment(Int64.ofInt(i * 1000000),
       Int64.ofInt(1000000),
       [for (_ in 0...6) [0.0]])];
-    var plan = new ExecutionPlanSubmission(Int64.ofInt(1),
+    final plan = ExecutionPlanSubmission(Int64.ofInt(1),
       Int64.ofInt(1),
       Int64.ofInt(1),
       0,
@@ -21,7 +21,7 @@ class PlanControlRegression {
       != plan.startPosition.length) {
       throw "Control-acceleration defaults are sized by segments instead of joints";
     }
-    var explicit = make(segments, [for (_ in 0...6) 2.0]);
+    final explicit = make(segments, [for (_ in 0...6) 2.0]);
     if (explicit.controlAcceleration.get(5) != 2.0) throw "Explicit joint acceleration lost";
     var rejected = false;
     try make(segments, [for (_ in 0...4) 2.0]) catch (_:Exception) rejected = true;
@@ -29,7 +29,7 @@ class PlanControlRegression {
     println("Default and explicit joint arrays pass; segment-sized array rejected");
   }
   static function make(segments:Array<TrajectorySegment>, control:Array<Float>):ExecutionPlanSubmission {
-    return new ExecutionPlanSubmission(Int64.ofInt(1),
+    return ExecutionPlanSubmission(Int64.ofInt(1),
       Int64.ofInt(1),
       Int64.ofInt(1),
       0,

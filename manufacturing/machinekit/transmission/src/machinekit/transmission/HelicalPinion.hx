@@ -17,7 +17,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed catalogue-class normal-module helical pinion. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class HelicalPinion extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("normalModule", 1.5),
     P.count("teeth", 20),
@@ -43,9 +43,9 @@ class HelicalPinion extends AssumedCatalogComponent {
     addConnector("pitch", Pitch, AssemblyFrames.axial(0, -pitchDiameter() / 2, n("faceWidth") / 2));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.transmission.helical-pinion",
+    return recipe.get(() -> ComponentType("machinekit.transmission.helical-pinion",
       inputs(),
-      v -> new HelicalPinion(v))
+      v -> HelicalPinion(v))
       .numbered(v -> 'PIN-ASSUMED-M${Dimension.format(v.number("normalModule"))}-${v.integer("teeth")}T-'
       + 'B${Dimension.format(v.number("bore"))}-H${Dimension.format(v.number("helixAngle"))}-'
       + (v.token("hand") == "" ? "" : v.token("hand")
@@ -62,27 +62,30 @@ class HelicalPinion extends AssumedCatalogComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var face = n("faceWidth"), count = parameterCount("teeth");
+    final face = n("faceWidth");
+    final count = parameterCount("teeth");
     if (detail == Envelope) return b.label(b.cylinderZ(pitchDiameter() / 2 + n("normalModule"), 0, face), "Envelope");
     // Each tooth is lofted on its own. One tooth has a unique root edge: lofting the complete periodic outline lets OCCT
     // re-index equivalent wire starts and alter the helix. Lofting it where it stands, rather than copying the first, gives
     // its faces names of their own. A smooth loft through the twisted sections makes each flank one helical face.
-    var edges = toothOutline(), stations = 7, twist = handSign() * 2 * Math.tan(n("helixAngle")) / pitchDiameter();
-    var pieces:Array<Feature> = [b.label(b.cylinderZ(rootDiameter() / 2, 0, face), "Core")];
+    final edges = toothOutline();
+    final stations = 7;
+    final twist = handSign() * 2 * Math.tan(n("helixAngle")) / pitchDiameter();
+    final pieces:Array<Feature> = [b.label(b.cylinderZ(rootDiameter() / 2, 0, face), "Core")];
     for (tooth in 0...count) {
       pieces.push(b.label(b.loft([for (i in 0...stations) {
-        var z = face * i / (stations - 1);
+        final z = face * i / (stations - 1);
         b.profile(edges, turned(z, 2 * Math.PI * tooth / count + z * twist));
       }]), 'Tooth ${tooth + 1}'));
     }
-    var body = b.label(b.unionAll(pieces), "Teeth");
+    final body = b.label(b.unionAll(pieces), "Teeth");
     return n("bore") == 0 ? body : b.label(b.cutAll(body, [b.cylinderZ(n("bore") / 2, -1, face + 1)], ["Shaft bore"]),
       "Bored pinion");
   }
 
   /** The plane across the axis at height `z`, turned by `angle` radians about +Z. */
   static function turned(z:Float, angle:Float):Plane
-    return new Plane(new Vector(0, 0, z), new Vector(Math.cos(angle), Math.sin(angle), 0), Vector.Z());
+    return Plane(Vector(0, 0, z), Vector(Math.cos(angle), Math.sin(angle), 0), Vector.Z());
 
   public function handSign():Int return parameterToken("hand") == "right" ? 1 : -1;
   public function transverseModule():Float return n("normalModule") / Math.cos(n("helixAngle"));
@@ -102,7 +105,10 @@ class HelicalPinion extends AssumedCatalogComponent {
     * Math.sin(n("helixAngle")) / (Math.PI * n("normalModule"));
   /** Transverse pinion/rack contact ratio for unshifted full-depth teeth. */
   public function transverseContactRatio():Float {
-    var r = pitchDiameter() / 2, a = transversePressureAngle(), ra = r + n("normalModule"), rb = r * Math.cos(a);
+    final r = pitchDiameter() / 2;
+    final a = transversePressureAngle();
+    final ra = r + n("normalModule");
+    final rb = r * Math.cos(a);
     return (Math.sqrt(ra * ra
       - rb * rb) - r * Math.sin(a) + n("normalModule") / Math.sin(a)) / (Math.PI * transverseModule() * Math.cos(a));
   }
@@ -112,35 +118,38 @@ class HelicalPinion extends AssumedCatalogComponent {
    * root closed by chords inside the core it is united with.
    */
   function toothOutline():Array<ProfileEdge> {
-    var r = pitchDiameter() / 2,
-      a = transversePressureAngle(),
-      rb = r * Math.cos(a),
-      rf = rootDiameter() / 2,
-      ra = r + n("normalModule");
-    var start = Math.max(rb,
-      rf),
-      half = (Math.PI * transverseModule() / 2 - n("backlash")) / (2 * r),
-      invPitch = involute(r,
-        rb);
-    var rootAngle = half + invPitch - involute(start, rb);
-    var right = [for (j in 0...7) {
-      var rr = start + (ra - start) * j / 6, aa = -half + involute(rr, rb) - invPitch;
-      new Vector(rr * Math.cos(aa), rr * Math.sin(aa));
+    final r = pitchDiameter() / 2;
+    final a = transversePressureAngle();
+    final rb = r * Math.cos(a);
+    final rf = rootDiameter() / 2;
+    final ra = r + n("normalModule");
+    final start = Math.max(rb,
+      rf);
+    final half = (Math.PI * transverseModule() / 2 - n("backlash")) / (2 * r);
+    final invPitch = involute(r,
+      rb);
+    final rootAngle = half + invPitch - involute(start, rb);
+    final right = [for (j in 0...7) {
+      final rr = start + (ra - start) * j / 6;
+      final aa = -half + involute(rr, rb) - invPitch;
+      Vector(rr * Math.cos(aa), rr * Math.sin(aa));
     }];
-    var left = [for (j in 0...7) {
-      var rr = ra - (ra - start) * j / 6, aa = half - involute(rr, rb) + invPitch;
-      new Vector(rr * Math.cos(aa), rr * Math.sin(aa));
+    final left = [for (j in 0...7) {
+      final rr = ra - (ra - start) * j / 6;
+      final aa = half - involute(rr, rb) + invPitch;
+      Vector(rr * Math.cos(aa), rr * Math.sin(aa));
     }];
     // The arc's ends are the flanks' own angles, so the pieces join end to start.
-    var axis = new Vector(0, 0, 0), tip = Math.atan2(left[0].y, left[0].x);
-    var result:Array<ProfileEdge> = [
+    final axis = Vector(0, 0, 0);
+    final tip = Math.atan2(left[0].y, left[0].x);
+    final result:Array<ProfileEdge> = [
       Named("right", Spline(right)),
       Named("tip", Arc(axis, ra, -tip, tip, false)),
       Named("left", Spline(left))
     ];
     if (rf < start - 1e-10) {
-      var rootA = new Vector(rf * Math.cos(-rootAngle), rf * Math.sin(-rootAngle));
-      var rootB = new Vector(rf * Math.cos(rootAngle), rf * Math.sin(rootAngle));
+      final rootA = Vector(rf * Math.cos(-rootAngle), rf * Math.sin(-rootAngle));
+      final rootB = Vector(rf * Math.cos(rootAngle), rf * Math.sin(rootAngle));
       result.push(Named("root-left", Straight(left[6], rootB)));
       result.push(Named("root", Straight(rootB, rootA)));
       result.push(Named("root-right", Straight(rootA, right[0])));
@@ -150,7 +159,7 @@ class HelicalPinion extends AssumedCatalogComponent {
     return result;
   }
   static function involute(r:Float, rb:Float):Float {
-    var t = Math.sqrt(Math.max(0, r * r / (rb * rb) - 1));
+    final t = Math.sqrt(Math.max(0, r * r / (rb * rb) - 1));
     return t - Math.atan(t);
   }
 

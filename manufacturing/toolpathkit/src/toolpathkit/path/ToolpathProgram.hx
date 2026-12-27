@@ -9,23 +9,22 @@ import toolpathkit.tool.ToolLibrary;
 /** Controller-independent operations and the tools referenced by changes. */
 class ToolpathProgram {
   public final ops:Array<ToolpathOp>;
-  public final tools:ToolLibrary;
   public final setups:Array<Setup>;
   /** Nonfatal wire geometry findings, including stationary-side pivots. */
   public final wireFindings:Array<WireFinding>;
 
-  public function new(ops:ReadonlyArray<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>) {
+  public function new(ops:ReadonlyArray<ToolpathOp>, public final tools:ToolLibrary, setups:Array<Setup>) {
     if (ops == null || tools == null
       || setups == null || setups.length == 0) {
       throw "toolpath program needs operations, tools and setups";
     }
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (setup in setups) {
       if (setup == null || ids.exists(setup.id)) throw "toolpath program has a duplicate or missing setup";
       ids.set(setup.id, true);
     }
     for (index in 0...ops.length) {
-      var op = ops[index];
+      final op = ops[index];
       switch op {
         case PositionJoint(joint, position, _):
           if (joint == null
@@ -47,7 +46,7 @@ class ToolpathProgram {
             || terms.length > 8) {
             throw 'toolpath op $index: electronic gear needs a follower and one to eight masters';
           }
-          var masters:Array<String> = [];
+          final masters:Array<String> = [];
           for (term in terms) {
             if (term == null || term.master == follower
               || masters.contains(term.master)) {
@@ -64,7 +63,6 @@ class ToolpathProgram {
       }
     }
     this.ops = ops.copy();
-    this.tools = tools;
     this.setups = setups.copy();
     this.wireFindings = WireOps.validate(ops, setups);
   }
@@ -83,33 +81,33 @@ class ToolpathProgram {
 
   /** Deposited volume per layer, in the order the layers first appear. Beads before any `Layer` marker are layer -1. */
   public function layerVolumes():Array<LayerVolume> {
-    var layers:Array<LayerVolume> = [];
+    final layers:Array<LayerVolume> = [];
     walkDeposition((volume, layer, _) -> {
       for (i in 0...layers.length) {
-        var entry = layers[i];
+        final entry = layers[i];
         if (entry.index == layer.index) {
           layers[i] = entry with {volume: entry.volume + volume};
           return;
         }
       }
-      layers.push(new LayerVolume(layer.index, layer.z, volume));
+      layers.push(LayerVolume(layer.index, layer.z, volume));
     });
     return layers;
   }
 
   /** Deposited volume per `PrintObject`, in the order the objects first appear. Beads outside any object are not listed. */
   public function objectVolumes():Array<ObjectVolume> {
-    var objects:Array<ObjectVolume> = [];
+    final objects:Array<ObjectVolume> = [];
     walkDeposition((volume, _, name) -> {
       if (name == null) return;
       for (i in 0...objects.length) {
-        var entry = objects[i];
+        final entry = objects[i];
         if (entry.name == name) {
           objects[i] = entry with {volume: entry.volume + volume};
           return;
         }
       }
-      objects.push(new ObjectVolume(name, volume));
+      objects.push(ObjectVolume(name, volume));
     });
     return objects;
   }

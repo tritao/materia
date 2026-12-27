@@ -33,12 +33,12 @@ class PrinterOpCoverage {
 
   static var span = Provenance.cam(1);
 
-  static function program(ops:Array<ToolpathOp>):ToolpathProgram return new ToolpathProgram(ops,
-    new ToolLibrary(),
-    [new Setup("1", new Vec3(0, 0, 0))]);
+  static function program(ops:Array<ToolpathOp>):ToolpathProgram return ToolpathProgram(ops,
+    ToolLibrary(),
+    [Setup("1", Vec3(0, 0, 0))]);
 
   static function line(x0:Float, x1:Float, z:Float = 0.0):ToolpathOp return ToolpathOp.Move(Cut,
-    PathGeometry.Line(new Vec3(x0, 0, z), new Vec3(x1, 0, z)),
+    PathGeometry.Line(Vec3(x0, 0, z), Vec3(x1, 0, z)),
     0.05,
     0.0,
     span);
@@ -81,14 +81,14 @@ class PrinterOpCoverage {
       HeatSetpoint.Temperature(celsius),
       wait,
       span);
-    var deposit = ToolpathOp.Deposit(8.0e-8, 4.5e-4, 2.0e-4, span);
-    var prime = ToolpathOp.FilamentMove(0.0015, 0.005, span);
-    var retract = ToolpathOp.FilamentMove(-0.0008, 0.035, span);
+    final deposit = ToolpathOp.Deposit(8.0e-8, 4.5e-4, 2.0e-4, span);
+    final prime = ToolpathOp.FilamentMove(0.0015, 0.005, span);
+    final retract = ToolpathOp.FilamentMove(-0.0008, 0.035, span);
     check(PrinterOps.coldExtrusion([heat(210.0, true), prime, deposit, line(0.0, 0.01)], 170.0).length == 0,
       "after a waited heat it is safe");
     check(PrinterOps.coldExtrusion([retract, heat(210.0, true)], 170.0).length == 0,
       "pulling filament back needs no heat");
-    var early = PrinterOps.coldExtrusion([prime, heat(210.0, true)], 170.0);
+    final early = PrinterOps.coldExtrusion([prime, heat(210.0, true)], 170.0);
     check(early.length == 1 && early[0].message.contains("filament is pushed"), "priming before the heat is found");
     check(PrinterOps.coldExtrusion([heat(210.0, false), deposit, line(0.0, 0.01)], 170.0).length == 1,
       "a heat that is not waited for does not make it safe");
@@ -108,8 +108,9 @@ class PrinterOpCoverage {
 
   static function validation():Void {
     // 0.45 x 0.2 mm bead: a stadium holds a little less than the rectangle.
-    var width = 0.00045, height = 0.0002;
-    var stadium = height * (width - height) + Math.PI * height * height / 4.0;
+    final width = 0.00045;
+    final height = 0.0002;
+    final stadium = height * (width - height) + Math.PI * height * height / 4.0;
     check(stadium < width * height, "the bead footprint bounds its area");
     program([ToolpathOp.Deposit(stadium, width, height, span), ToolpathOp.DepositOff(span)]);
     program([ToolpathOp.Deposit(width * height, width, height, span)]);
@@ -143,8 +144,8 @@ class PrinterOpCoverage {
   }
 
   static function passThrough():Void {
-    var bead = 0.00000008;
-    var ops:Array<ToolpathOp> = [
+    final bead = 0.00000008;
+    final ops:Array<ToolpathOp> = [
       ToolpathOp.Heat("hotend", HeatSetpoint.Temperature(210), true, span),
       ToolpathOp.Layer(0, 0.0002, span),
       ToolpathOp.Feature(ExternalPerimeter, span),
@@ -154,25 +155,26 @@ class PrinterOpCoverage {
       ToolpathOp.FilamentMove(-0.001, 0.03, span)
     ];
     // Arc fitting passes every printing operation through in place.
-    var fitted = ArcFitting.fit(ops, 0.00002);
+    final fitted = ArcFitting.fit(ops, 0.00002);
     check(fitted.length == ops.length, "arc fitting keeps every operation");
     for (index in 0...ops.length) check(tag(fitted[index]) == tag(ops[index]), 'operation $index keeps its kind');
     // The frame and the travel envelope ignore them.
-    var all = program(ops);
-    var frame = ToolpathFrame.of(all);
+    final all = program(ops);
+    final frame = ToolpathFrame.of(all);
     for (op in all.ops) frame.advance(op);
     check(frame.toolNumber == -1 && frame.toolLength == 0.0, "the frame ignores printer operations");
-    var envelope = new TravelEnvelope(new Vec3(-0.1, -0.1, -0.1), new Vec3(0.1, 0.1, 0.1));
+    final envelope = TravelEnvelope(Vec3(-0.1, -0.1, -0.1), Vec3(0.1, 0.1, 0.1));
     check(envelope.check(all).length == 0, "the travel envelope ignores printer operations");
     check(program([line(0, 0.5)]).ops.length == 1 && envelope.check(program([line(0, 0.5)])).length == 1,
       "and still checks moves");
   }
 
   static function volumes():Void {
-    var wide = 0.00000008, narrow = 0.00000004;
-    var travel = ToolpathOp.Move(Rapid, PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.5, 0, 0)), 1.0, 0.0, span);
-    var arc = ToolpathOp.Move(Cut, PathGeometry.Arc(new Vec3(0, 0, 0.0004), 0.01, 0.0, Math.PI), 0.05, 0.0, span);
-    var layers = program([
+    final wide = 0.00000008;
+    final narrow = 0.00000004;
+    final travel = ToolpathOp.Move(Rapid, PathGeometry.Line(Vec3(0, 0, 0), Vec3(0.5, 0, 0)), 1.0, 0.0, span);
+    final arc = ToolpathOp.Move(Cut, PathGeometry.Arc(Vec3(0, 0, 0.0004), 0.01, 0.0, Math.PI), 0.05, 0.0, span);
+    final layers = program([
       ToolpathOp.Deposit(narrow, 0.0004, 0.0002, span),
       line(0, 0.01), // before any layer: a prime
       ToolpathOp.PrintObject("a", true, span),
@@ -216,11 +218,11 @@ class PrinterOpCoverage {
         0.005,
         0.0002)
     ]);
-    var arcLength = Math.PI * 0.01;
+    final arcLength = Math.PI * 0.01;
     near(program([line(0, 1)]).depositedVolume(), 0.0, "a program with no deposit lays nothing");
-    var expected = narrow * 0.01 + wide * 0.03 + narrow * arcLength + narrow * 0.005;
+    final expected = narrow * 0.01 + wide * 0.03 + narrow * arcLength + narrow * 0.005;
     near(layers.depositedVolume(), expected, "total volume is bead area times cut length", 1e-18);
-    var perLayer = layers.layerVolumes();
+    final perLayer = layers.layerVolumes();
     check(perLayer.length == 3 && perLayer[0].index == -1 && perLayer[1].index == 0 && perLayer[2].index == 1,
       "layers appear in order, with the prime first");
     near(perLayer[0].volume, narrow * 0.01, "the prime before any layer", 1e-18);
@@ -228,14 +230,14 @@ class PrinterOpCoverage {
     near(perLayer[1].volume, wide * 0.03 + narrow * 0.005, "layer 0 sums its beads", 1e-18);
     near(perLayer[2].volume, narrow * arcLength, "layer 1 is an arc", 1e-18);
     near(perLayer[1].z, 0.0002, "a layer keeps its height");
-    var perObject = layers.objectVolumes();
+    final perObject = layers.objectVolumes();
     check(perObject.length == 2 && perObject[0].name == "a" && perObject[1].name == "b", "objects appear in order");
     near(perObject[0].volume, wide * 0.03, "object a", 1e-18);
     near(perObject[1].volume, narrow * arcLength, "object b", 1e-18);
     var summed = 0.0;
     for (layer in perLayer) summed += layer.volume;
     near(summed, layers.depositedVolume(), "layers add up to the total", 1e-18);
-    near(GeometryTools.length(PathGeometry.Arc(new Vec3(0, 0, 0), 0.01, 0.0, Math.PI)),
+    near(GeometryTools.length(PathGeometry.Arc(Vec3(0, 0, 0), 0.01, 0.0, Math.PI)),
       arcLength,
       "the arc length is the fixture's");
   }

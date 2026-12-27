@@ -62,13 +62,14 @@ class CabinetRunView {
           initialPose: AssemblyFrames.translation(c.along + c.width / 2, c.offset, c.base + c.height / 2)
         };
       }]}]};
-    final placed = new Map<String, AssemblyFrame>();
+    final placed = Map<String, AssemblyFrame>();
     for (occurrence in AssemblyDefinitionFlattener.flattenView(assembly).occurrences)
       placed.set(occurrence.id, occurrence.initialPose);
     panels = [for (part in parts) {
-      final component = part.component.id, path = segment(wall.id) + "/" + segment(component);
-      new CabinetPanel(new CabinetPanelId(generation, revision, storey.id, wall.id, component), part,
-        placed.get(path) ?? throw new Exception('Cabinet panel $path has no place'));
+      final component = part.component.id;
+      final path = segment(wall.id) + "/" + segment(component);
+      CabinetPanel(CabinetPanelId(generation, revision, storey.id, wall.id, component), part,
+        placed.get(path) ?? throw Exception('Cabinet panel $path has no place'));
     }];
   }
 

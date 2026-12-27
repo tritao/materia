@@ -20,15 +20,15 @@ class RecordingBuilderSmoke {
 
   public static function run():Void {
     var cube:Null<BlockFeature> = null;
-    var document = DocumentBuilder.build(builder -> {
-      var size = builder.dimension("cube.size", 5);
-      var feature = builder.box(size, size, size);
+    final document = DocumentBuilder.build(builder -> {
+      final size = builder.dimension("cube.size", 5);
+      final feature = builder.box(size, size, size);
       cube = feature;
       builder.output(feature);
       // Output selection is explicit and need not be the last recorded feature.
-      builder.polyline([new Vector(), new Vector(1, 0, 0)]);
+      builder.polyline([Vector(), Vector(1, 0, 0)]);
     });
-    var cubeFeature:BlockFeature = cube ?? throw new Exception("Missing cube feature");
+    final cubeFeature:BlockFeature = cube ?? throw Exception("Missing cube feature");
     check(document.namedParameters().length == 1, "one shared dimension");
     check(document.parameter("cube.size").bindings().length == 3, "shared dimension bindings");
     near(document.result().volume(), 125);
@@ -55,7 +55,7 @@ class RecordingBuilderSmoke {
     document.recompute();
     near(document.result().volume(), 512);
 
-    var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
+    final loaded = DocumentCodec.decode(DocumentCodec.encode(document));
     check(loaded.parameter("cube.size").bindings().length == 3, "shared binding persistence");
     check(loaded.outputFeature().id.toInt() == 1, "output persistence");
     loaded.parameter("cube.size").set(9);
@@ -67,12 +67,12 @@ class RecordingBuilderSmoke {
     loaded.close();
     document.close();
 
-    var plate = new EditableMountingPlate();
-    var encoded = DocumentCodec.encode(plate.document);
-    var restored = DocumentCodec.decode(encoded);
+    final plate = EditableMountingPlate();
+    final encoded = DocumentCodec.encode(plate.document);
+    final restored = DocumentCodec.decode(encoded);
     check(restored.namedParameters().length == 7, "plate dimensions persisted");
-    var restoredOutline = cast(restored.featureAt(0), SketchFeature);
-    var restoredFinish = cast(restored.outputFeature(), FilletFeature);
+    final restoredOutline = cast(restored.featureAt(0), SketchFeature);
+    final restoredFinish = cast(restored.outputFeature(), FilletFeature);
     restored.parameter("plate.width").set(100);
     restored.parameter("plate.depth").set(60);
     restored.parameter("holes.spacingX").set(70);
@@ -89,11 +89,11 @@ class RecordingBuilderSmoke {
     plate.close();
 
     var rejected = false;
-    var builder = new DocumentBuilder();
+    final builder = DocumentBuilder();
     try {
       builder.unsupported("variable-radius fillet");
     } catch (error:Exception) {
-      var failure = cast(error, ParametricError);
+      final failure = cast(error, ParametricError);
       rejected = failure.message.contains("cannot be recorded");
     }
     check(rejected, "unsupported operation rejection");
@@ -109,11 +109,11 @@ class RecordingBuilderSmoke {
     }
     check(rejected, "unbound dimension rejection");
 
-    var arbitraryDirection = DocumentBuilder.build(value -> {
-      var amount = value.dimension("amount", 5);
-      var radius = value.dimension("radius", 2);
-      var circle = value.circle(radius);
-      value.extrude(circle, amount, new Vector(1, 0, 1));
+    final arbitraryDirection = DocumentBuilder.build(value -> {
+      final amount = value.dimension("amount", 5);
+      final radius = value.dimension("radius", 2);
+      final circle = value.circle(radius);
+      value.extrude(circle, amount, Vector(1, 0, 1));
     });
     near(arbitraryDirection.result().volume(), Math.PI * 4 * 5 / Math.sqrt(2));
     arbitraryDirection.close();
@@ -129,7 +129,7 @@ class RecordingBuilderSmoke {
     }
     var closedRejected = false;
     try {
-      var closedBuilder:DocumentBuilder = failedBuilder ?? throw new Exception("Missing closed builder");
+      final closedBuilder:DocumentBuilder = failedBuilder ?? throw Exception("Missing closed builder");
       closedBuilder.dimension("late", 1);
     } catch (_:Exception) {
       closedRejected = true;
@@ -140,21 +140,21 @@ class RecordingBuilderSmoke {
 
   /** Labels, groups, plain-number dimensions and face ownership through a cut. */
   static function timeline():Void {
-    var document = DocumentBuilder.build(builder -> {
-      var size = builder.length("block", 10);
-      var body = builder.label(builder.box(size, size, size), "Block");
+    final document = DocumentBuilder.build(builder -> {
+      final size = builder.length("block", 10);
+      final body = builder.label(builder.box(size, size, size), "Block");
       var cut:Null<Feature> = null;
       builder.group("Holes", () -> {
-        var tool = builder.label(builder.translate(builder.label(builder.cylinder(2.0, 12.0), "Drill"), 5, 5, -1),
+        final tool = builder.label(builder.translate(builder.label(builder.cylinder(2.0, 12.0), "Drill"), 5, 5, -1),
           "Drill placed");
         cut = builder.label(builder.subtract(body, tool), "Drill the block");
       });
-      var builtCut = cut;
+      final builtCut = cut;
       if (builtCut == null) throw "RecordingBuilderSmoke: expected cut feature";
       builder.output(builtCut);
     });
     check(document.namedParameters().length == 1, "plain numbers add no named parameters");
-    var rows = TimelineModel.of(document);
+    final rows = TimelineModel.of(document);
     check(rows.length == 4, "one timeline row per feature");
     check(rows[0].label == "Block" && rows[0].group == "" && rows[0].parent == -1, "base step is top level");
     check(rows[1].group == "Holes" && rows[1].parent == rows[3].id, "tool belongs to the cut that applies it");
@@ -165,8 +165,8 @@ class RecordingBuilderSmoke {
     var seen = 0;
     for (row in rows) seen += row.faces.length;
     check(seen == document.result().subshapeCount(CadKit.ShapeKind.Face), "every output face has one owner");
-    var reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var reloadedRows = TimelineModel.of(reloaded);
+    final reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
+    final reloadedRows = TimelineModel.of(reloaded);
     check(reloadedRows[3].label == "Drill the block" && reloadedRows[1].group == "Holes",
       "labels and groups survive a reload");
     reloaded.close();
@@ -185,10 +185,10 @@ class RecordingBuilderSmoke {
     check(document.rollbackIndex == 0, "marker set");
     document.recompute();
     close(document.displayedShape().volume(), 1000);
-    var shown = document.displayedFeature();
+    final shown = document.displayedFeature();
     if (shown == null) throw "a feature is shown";
     check(shown.label == "Block", "the block is shown");
-    var rows = TimelineModel.of(document);
+    final rows = TimelineModel.of(document);
     check(!rows[0].rolledBack && rows[1].rolledBack && rows[3].rolledBack, "rows after the marker are rolled back");
     check(rows[0].faces.length == 6 && rows[3].faces.length == 0, "faces follow the shown shape");
     // An edit while rolled back is evaluated once the marker passes it.

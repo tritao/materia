@@ -34,27 +34,28 @@ class SheetProcessRuleSmoke {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-8, label + ": " + actual + " != " + expected);
   }
   static function rectangle():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var points = [[0.0, 0.0], [60.0, 0.0], [60.0, 100.0], [0.0, 100.0]];
+    final sketch = ConstrainedSketch();
+    final points = [[0.0, 0.0], [60.0, 0.0], [60.0, 100.0], [0.0, 100.0]];
     for (i in 0...4) {
-      sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      sketch.addPoint(SketchPoint("p" + i, points[i][0], points[i][1]));
       sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
       sketch.addEntity(SketchEntity.line("e" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     return sketch;
   }
   static function pick(base:SheetBaseFeature):SheetEdgeReference {
-    var face = sideFace(base), edge = SheetEdgeReference.fromFace(base.sheet(), face);
+    final face = sideFace(base);
+    final edge = SheetEdgeReference.fromFace(base.sheet(), face);
     face.close();
     return edge;
   }
   static function sideFace(base:SheetBaseFeature):Shape {
-    var graph = base.sheet();
-    var shape = SheetMetalSmoke.shapeOf(base);
+    final graph = base.sheet();
+    final shape = SheetMetalSmoke.shapeOf(base);
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = shape.subshape(CadKit.ShapeKind.Face, i);
+      final face = shape.subshape(CadKit.ShapeKind.Face, i);
       try {
-        var selected = SheetEdgeReference.fromFace(graph, face);
+        final selected = SheetEdgeReference.fromFace(graph, face);
         if (selected.wall == 1 && selected.identity == "sketch:e1") return face;
       } catch (_:SheetDiagnosis) {
         // Skip faces that do not correspond to a sheet edge reference.
@@ -64,10 +65,10 @@ class SheetProcessRuleSmoke {
     throw "Missing process-rule test edge";
   }
   public static function run():Int {
-    var tools = new ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 0.5);
-    var table = new CalibrationTable([new CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2)]);
-    var setup = new ProcessBendRule(tools, table, "lot-a");
-    var stock = new SheetMaterial("process-steel",
+    final tools = ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 0.5);
+    final table = CalibrationTable([CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2)]);
+    final setup = ProcessBendRule(tools, table, "lot-a");
+    final stock = SheetMaterial("process-steel",
       1.5, SheetDemoParts.kFactorsA(), setup, {uts: 400, yield: 250, youngs: 205000});
     near(stock.defaultRadius(Math.PI / 2), 2, "calibrated tooling determines default radius");
     // Development uses the stock's K table (0.38) at the process radius: 2 + 0.38 * 1.5 = 2.57.
@@ -75,35 +76,36 @@ class SheetProcessRuleSmoke {
       "process radius on the K-table neutral axis");
     near(BendDimensions.allowance(stock, 2, -Math.PI / 2), Math.PI / 2 * 2.57, "down process neutral length");
     // An authored radius the tooling cannot produce still develops; the checks report it.
-    var part = new SheetBuilder(stock), authored = part.sheet;
-    var root = part.wall(WallOutline.rectangle(60, 100));
+    final part = SheetBuilder(stock);
+    final authored = part.sheet;
+    final root = part.wall(WallOutline.rectangle(60, 100));
     part.flange(root, 1, 40, Math.PI / 2, 1);
     near(FlatPattern.of(authored).bends()[0].allowance, Math.PI / 2 * (1 + 0.38 * 1.5), "authored radius develops");
-    var radiusFindings =
+    final radiusFindings =
       [for (finding in SheetChecks.of(authored).findings()) if (finding.kind == ProcessRadius) finding];
     check(radiusFindings.length == 1 && switch radiusFindings[0].measure {
       case ExpectedMm(actual, expected): actual == 1 && Math.abs(expected - 2) < 1e-12;
       case _: false;
     }, "explicit incompatible radius is reported with the tooling's radius");
-    var document = new Document();
+    final document = Document();
     {
       defer document.close();
-      var source = document.add(new ConstrainedSketchFeature(rectangle()));
-      var base = document.add(new SheetBaseFeature(source, stock));
+      final source = document.add(ConstrainedSketchFeature(rectangle()));
+      final base = document.add(SheetBaseFeature(source, stock));
       document.recompute();
-      var flange = document.add(new SheetEdgeFlangeFeature(base, [pick(base)], 30, Math.PI / 2));
+      final flange = document.add(SheetEdgeFlangeFeature(base, [pick(base)], 30, Math.PI / 2));
       document.setOutput(flange);
       document.recompute();
-      var graph = flange.sheet();
-      var bend = graph.bends()[0];
+      final graph = flange.sheet();
+      final bend = graph.bends()[0];
       near(bend.radius, 2, "feature radius derives from process on rebuild");
       near(FlatPattern.of(graph).bends()[0].allowance, Math.PI / 2 * 2.57,
         "flat pattern uses process radius and K table");
-      var encoded = DocumentCodec.encode(document);
-      var loaded = DocumentCodec.decode(encoded);
+      final encoded = DocumentCodec.encode(document);
+      final loaded = DocumentCodec.decode(encoded);
       {
         defer loaded.close();
-        var restored =
+        final restored =
           loaded.featureById(flange.id.toInt()) as? SheetEdgeFlangeFeature;
         if (restored == null) throw "Wrong restored process feature type";
         check(restored.useMaterialRadius, "saved radius remains derived");
@@ -120,7 +122,7 @@ class SheetProcessRuleSmoke {
       // Past the tools' included angle the part still develops; the machine limit is a finding.
       flange.angle.set(2.8);
       document.recompute();
-      var limits =
+      final limits =
         [for (finding in SheetChecks.of(flange.sheet()).findings()) if (finding.kind == ProcessLimit) finding];
       check(limits.length == 1 && switch limits[0].measure {
         case Refusal(diagnosis): diagnosis.code == "sheet.tool-angle-limit";

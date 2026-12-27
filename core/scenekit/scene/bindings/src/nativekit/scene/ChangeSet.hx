@@ -4,12 +4,9 @@ import NativeKitScene;
 
 /** Immutable transaction result describing the changed scene domains. */
 class ChangeSet implements std.Disposable {
-  final owner:Ownednkscene_change_set;
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.Transaction) private function new(owner:Ownednkscene_change_set) {
-    this.owner = owner;
-  }
+  @:allow(nativekit.scene.Transaction) private function new(final owner:Ownednkscene_change_set) {}
 
   public function nativeHandle():nkscene_change_set {
     ensureLive();
@@ -18,7 +15,7 @@ class ChangeSet implements std.Disposable {
 
   public function revision():Int64 {
     ensureLive();
-    var result = NativeKitScene.nkscene_change_set_get_revision(owner.borrow());
+    final result = NativeKitScene.nkscene_change_set_get_revision(owner.borrow());
     if (result.status
       != NativeKitSceneConstants.NKS_OK) {
       throw 'changeSet.revision failed with NativeKit scene status ${result.status}';

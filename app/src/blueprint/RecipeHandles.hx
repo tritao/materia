@@ -24,15 +24,6 @@ import spatialkit.Vec3;
 
 private class PlacementDrag {
   public var insertion:Null<PartInsertion>;
-  public final base:RecipeDocument;
-  public final id:String;
-  public final axis:Int;
-  public final gizmo:PlacementGizmo;
-  public final x:Float;
-  public final y:Float;
-  public final start:Float;
-  public final initial:Float;
-  public final center:Array<Float>;
   public var value:Float;
   public var pointerDelta:Float = 0.0;
   public var step:Float = 0.0;
@@ -45,17 +36,9 @@ private class PlacementDrag {
   public var dy:Float = 0.0;
   public var target:Null<PlacementSnap> = null;
 
-  public function new(base:RecipeDocument, id:String, axis:Int, gizmo:PlacementGizmo, x:Float, y:Float, start:Float,
-      initial:Float, center:Array<Float>) {
-    this.base = base;
-    this.id = id;
-    this.axis = axis;
-    this.gizmo = gizmo;
-    this.x = x;
-    this.y = y;
-    this.start = start;
-    this.initial = initial;
-    this.center = center;
+  public function new(public final base:RecipeDocument, public final id:String, public final axis:Int,
+      public final gizmo:PlacementGizmo, public final x:Float, public final y:Float, public final start:Float,
+      public final initial:Float, public final center:Array<Float>) {
     value = initial;
   }
 
@@ -69,22 +52,16 @@ private class PlacementDrag {
 
 /** The mesh is already placed in world space. Preview a relative motion about the authored origin. */
 class RecipeHandles implements ViewportParameters implements PrecisionDrag implements ViewportDraft implements std.Disposable {
-  final session:ProjectDocumentSession;
   final scene:EditorScene;
-  final project:RecipeProject;
-  final preview:(Null<Array<SimulationPoseVisual>>) -> Void;
-  final surface = new DrawingSurface();
+  final surface = DrawingSurface();
   var drag:Null<PlacementDrag>;
   /** Jointed parts have one authored coordinate instead of a free placement. */
   final joints:JointHandles;
 
-  public function new(session:ProjectDocumentSession, project:RecipeProject,
-      preview:(Null<Array<SimulationPoseVisual>>) -> Void) {
-    this.session = session;
-    this.project = project;
-    this.preview = preview;
+  public function new(final session:ProjectDocumentSession, final project:RecipeProject,
+      final preview:(Null<Array<SimulationPoseVisual>>) -> Void) {
     scene = session.scene;
-    joints = new JointHandles(session, project, showMotion);
+    joints = JointHandles(session, project, showMotion);
   }
 
   public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value + ":"
@@ -105,14 +82,14 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final base = project.current.source;
     final draft = session.activeInsertion();
     if (draft != null) {
-      return new PlacementGizmo(camera, width, height,
+      return PlacementGizmo(camera, width, height,
         [for (i in 0...3) draft.pose[i] / 1000], [for (i in 0...4) draft.free(i)], draft.travelVector());
     }
     var origin = project.current.placementOrigin(id);
     final active = drag;
     if (active != null && active.axis < 3) origin = active.motion().transformPointVec(Vec3.fromArray(origin)).toArray();
     final parent = base.placementParent(id);
-    return new PlacementGizmo(camera, width, height, [for (v in origin) v / 1000],
+    return PlacementGizmo(camera, width, height, [for (v in origin) v / 1000],
       [for (axis in PlacementGizmo.axes) base.editablePlacementValue(id, axis) != null],
       project.current.travelVector(id),
       parent == null ? null : project.current.placementPose(parent).location.plane);
@@ -145,7 +122,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final start = tool.coordinate(axis, x, y);
     final initial = draft == null ? base.editablePlacementValue(id, PlacementGizmo.axes[axis]) : draft.pose[axis];
     if (start == null || initial == null) return false;
-    drag = new PlacementDrag(base, id, axis, tool, x, y, start, initial, item == null ? [] : [item.x, item.y, item.z]);
+    drag = PlacementDrag(base, id, axis, tool, x, y, start, initial, item == null ? [] : [item.x, item.y, item.z]);
     drag.insertion = draft;
     return true;
   }
@@ -200,7 +177,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
       final persistent = key == UiKey.P;
       try {
         active.alignment = active.alignment != null && active.persistent == persistent ? null
-          : new FaceAlignment(project.current, active.id, active.axis, active.insertion, active.initial);
+          : FaceAlignment(project.current, active.id, active.axis, active.insertion, active.initial);
       } catch (error:Exception) {
         finish(false);
         session.placementError = error.message;
@@ -360,7 +337,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
         if (deadline == null) return check.move(active.id, active.motion);
         final source = switch active.proposal() {
           case Ok(value): value;
-          case Err(reason): throw new Exception(reason);
+          case Err(reason): throw Exception(reason);
         };
         final group = check.group(active.id, source);
         final poses:Array<SimulationPoseVisual> = [];
@@ -389,14 +366,14 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
       }
       return true;
     }
-    final check = same && checker != null ? checker : new PlacementInterference(project.current);
+    final check = same && checker != null ? checker : PlacementInterference(project.current);
     checker = check;
     checkedDraft = draft;
     checkedPose = pose;
     try {
       session.placementReport = evaluate(check);
     } catch (error:Exception) {
-      final failed = new InterferenceReport();
+      final failed = InterferenceReport();
       failed.missing.push({id: id, reason: error.message});
       session.placementReport = failed;
     }

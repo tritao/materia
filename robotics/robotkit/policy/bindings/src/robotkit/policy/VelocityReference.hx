@@ -70,7 +70,7 @@ class VelocityReference {
     if (deadlineNs <= nowNs) return Expired;
     lastSequence = sequence;
     this.deadlineNs = deadlineNs;
-    var values = [command.vx, command.vy, command.wz];
+    final values = [command.vx, command.vy, command.wz];
     for (i in 0...3) target[i] = Math.max(-limit[i], Math.min(limit[i], values[i]));
     expired = false;
     return null;
@@ -89,13 +89,14 @@ class VelocityReference {
     lastSampleNs = nowNs;
     if (seconds < 0.0) seconds = 0.0;
     for (i in 0...3) {
-      var step = acceleration[i] * seconds, error = target[i] - current[i];
+      final step = acceleration[i] * seconds;
+      final error = target[i] - current[i];
       current[i] += Math.abs(error) <= step ? error : (error > 0.0 ? step : -step);
     }
-    return new VelocityCommand(vx: current[0], vy: current[1], wz: current[2]);
+    return VelocityCommand(vx: current[0], vy: current[1], wz: current[2]);
   }
 
   /** The clamped target the reference is heading for, zero once expired. */
-  public function targetCommand():VelocityCommand return new VelocityCommand(vx: target[0], vy: target[1],
+  public function targetCommand():VelocityCommand return VelocityCommand(vx: target[0], vy: target[1],
     wz: target[2]);
 }

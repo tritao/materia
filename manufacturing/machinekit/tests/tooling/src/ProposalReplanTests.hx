@@ -27,7 +27,7 @@ class ProposalReplanTests {
     if (!value) throw message;
   }
 
-  static function foundation(placements:Array<CastInsertPlacement>):MineralFoundation return new MineralFoundation(new ComponentValues()
+  static function foundation(placements:Array<CastInsertPlacement>):MineralFoundation return MineralFoundation(ComponentValues()
     .setNumber("width",
     240).setNumber("depth",
     180).setNumber("height",
@@ -36,10 +36,12 @@ class ProposalReplanTests {
     }]);
 
   static function document(source:MineralFoundation, revision:Int):ToolingDocument {
-    var base = SinglePocketSetup.document();
-    var snapshot = FoundationToolingAdapter.snapshot(source, "proposal-lifting-fixture", revision);
-    var bs = base.setup, br = base.recipe, bd = br.designReview;
-    var result:ToolingDocument = {
+    final base = SinglePocketSetup.document();
+    final snapshot = FoundationToolingAdapter.snapshot(source, "proposal-lifting-fixture", revision);
+    final bs = base.setup;
+    final br = base.recipe;
+    final bd = br.designReview;
+    final result:ToolingDocument = {
       input: snapshot,
       setup: {
         id: bs.id,
@@ -86,7 +88,7 @@ class ProposalReplanTests {
   }
 
   static function options(source:ToolingDocument):CastingMoldOptions {
-    var base = RegionCorePlannerTests.options(source);
+    final base = RegionCorePlannerTests.options(source);
     return {
       foundationJointProcesses: base.foundationJointProcesses,
       replicationJigs: base.replicationJigs,
@@ -103,26 +105,28 @@ class ProposalReplanTests {
 
   public static function main():Void run();
   public static function run():Void {
-    var initial = document(foundation([]), 1), before = ToolingCodec.canonical(initial);
-    var first = CastingMoldCad.plan(initial, options(initial));
+    final initial = document(foundation([]), 1);
+    final before = ToolingCodec.canonical(initial);
+    final first = CastingMoldCad.plan(initial, options(initial));
     check(first.handling.requiresFlip, "the fixture genuinely requires source lifting connections");
     check(first.changeRequests.count(row -> row.kind == DesignChangeKind.LiftingPoints) == 1,
       "the unmodified casting has a lifting design request");
-    var candidates = CastabilityAnalysis.sourceReview(initial).proposals.filter(row -> row.action
+    final candidates = CastabilityAnalysis.sourceReview(initial).proposals.filter(row -> row.action
       == CastabilityAction.DeclareLiftingPoint);
     check(candidates.length == 4, "the accepted locations come from the actual CoM-based proposal");
-    var placements:Array<CastInsertPlacement> = [];
-    var sourceFromMold = F.inverse(initial.setup.sourceToMold);
+    final placements:Array<CastInsertPlacement> = [];
+    final sourceFromMold = F.inverse(initial.setup.sourceToMold);
     for (index in 0...candidates.length) {
-      var candidate = candidates[index], point = candidate.point;
+      final candidate = candidates[index];
+      final point = candidate.point;
       if (point == null) throw "Missing lifting proposal location";
-      var position = F.transformPoint(sourceFromMold, point.x, point.y, point.z);
-      var thread = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(6).mating());
-      var values = CastInsert.precastHoles(CastInsert.boxValues(40, 40, INSERT_HEIGHT),
+      final position = F.transformPoint(sourceFromMold, point.x, point.y, point.z);
+      final thread = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(6).mating());
+      final values = CastInsert.precastHoles(CastInsert.boxValues(40, 40, INSERT_HEIGHT),
         InsertHoles.tappedBlind(thread, INSERT_HEIGHT));
       values.setToken("role", InsertRole.LiftingMount).setToken("finish", InsertFinish.AsSupplied).setToken("label",
         "accepted lifting connection");
-      var insert = new CastInsert(values);
+      final insert = CastInsert(values);
       placements.push({
         id: "lift-" + index,
         purpose: InsertRole.LiftingMount,
@@ -130,21 +134,21 @@ class ProposalReplanTests {
         pose: F.translation(position.x, position.y, position.z - INSERT_HEIGHT),
         openings: [CastingPatterns.face("body.z-max")]
       });
-      var returned = F.transformPoint(initial.setup.sourceToMold, position.x, position.y, position.z);
+      final returned = F.transformPoint(initial.setup.sourceToMold, position.x, position.y, position.z);
       check(Math.abs(returned.x - point.x) + Math.abs(returned.y - point.y) + Math.abs(returned.z - point.z) < 1e-7,
         "source authoring preserves the proposed mounting point through the setup frame");
-      var holes = machinekit.design.DesignInterfaces.of(insert);
+      final holes = machinekit.design.DesignInterfaces.of(insert);
       check(holes != null && holes.holes.length == 1,
         "each accepted connection declares a real policy-derived source HoleInterface");
     }
-    var accepted = document(foundation(placements), initial.input.revision + 1);
+    final accepted = document(foundation(placements), initial.input.revision + 1);
     check(accepted.input.liftingPoints.length == candidates.length,
       "Accepted authoring declares each source insert/thread lifting attachment");
     check(accepted.input.revision == 2 && accepted.setup.revision == 2,
       "accepted source authoring creates a new casting and setup revision");
     check(ToolingCodec.inputFingerprint(accepted.input) != ToolingCodec.inputFingerprint(initial.input),
       "new lifting geometry changes the source fingerprint");
-    var revised = CastingMoldCad.plan(accepted, options(accepted));
+    final revised = CastingMoldCad.plan(accepted, options(accepted));
     check(!revised.changeRequests.any(row -> row.kind == DesignChangeKind.LiftingPoints),
       "accepting the actual proposed lifting locations clears the request on replan");
     check(revised.fixtures.length == 4 && revised.fixtures.count(row -> row.fixings.length > 0) == 4,
@@ -152,14 +156,14 @@ class ProposalReplanTests {
     check(revised.validation.count(row -> row.rule == "tooling.handling.flip" && row.status == Status.Pending)
       == 1,
       "source acceptance never qualifies equipment capacity or the flip procedure");
-    var review = CastingMoldCad.review(revised);
+    final review = CastingMoldCad.review(revised);
     check(review.symmetricDifferenceMm3 < 1e-5, "the revised mold reconstructs the source casting");
     for (name in ["coverage", "assembly-graph", "demolding-graph"]) {
       check(review.validation.count(row -> row.rule == "tooling.cad." + name && row.status == Status.Pass) == 1,
         "the accepted source revision passes complete " + name);
     }
-    var removed = document(foundation(placements.slice(0, 3)), accepted.input.revision + 1);
-    var missing = CastingMoldCad.plan(removed, options(removed));
+    final removed = document(foundation(placements.slice(0, 3)), accepted.input.revision + 1);
+    final missing = CastingMoldCad.plan(removed, options(removed));
     check(missing.changeRequests.count(row -> row.kind == DesignChangeKind.LiftingPoints) == 1,
       "removing an accepted lifting connection restores the design request");
     check(ToolingCodec.canonical(initial) == before,

@@ -9,7 +9,7 @@ class Feed {
     this.value = metresPerSecond;
   }
 
-  public static function metresPerSecond(value:Float):Feed return new Feed(value);
+  public static function metresPerSecond(value:Float):Feed return Feed(value);
 
-  public static function mmPerSecond(value:Float):Feed return new Feed(value * 0.001);
+  public static function mmPerSecond(value:Float):Feed return Feed(value * 0.001);
 }

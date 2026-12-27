@@ -33,21 +33,19 @@ typedef FrameWeld = {
  * meet is reported, not drawn.
  */
 class WeldedFrame extends MachineComponent {
-  public final frame:FrameAssembly;
   public final members:Array<String>;
   public final seats:Array<FrameSeat>;
   public final welds:Array<FrameWeld>;
   final revisionInputs:Array<Float>;
-  final generatorVersion:Int;
 
   public function new(drawing:String,
       name:String,
-      frame:FrameAssembly,
+      public final frame:FrameAssembly,
       members:Array<String>,
       seats:Array<FrameSeat>,
       welds:Array<FrameWeld>,
       revisionInputs:Array<Float>,
-      generatorVersion:Int,
+      final generatorVersion:Int,
       material:String = "steel") {
     if (revisionInputs == null || revisionInputs.length == 0 || generatorVersion < 1)
       throw "Welded frame needs its design inputs and generator version";
@@ -59,15 +57,13 @@ class WeldedFrame extends MachineComponent {
       }
     }
     super('WELDED-FRAME-${name.toUpperCase().split(" ").join("-")}', 'Welded frame: $name', material, true);
-    this.frame = frame;
     this.members = members.copy();
     this.seats = seats.copy();
     this.welds = welds.copy();
     this.revisionInputs = revisionInputs.copy();
-    this.generatorVersion = generatorVersion;
     declareDrawingNumber(drawing);
-    addFacet(new ProcurementIntent(Make("welding")));
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+    addFacet(ProcurementIntent(Make("welding")));
+    addFacet(EngineeringMetadata(ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
     for (seat in seats) addConnector(seat.name, Mount, seat.frame);
   }
@@ -77,14 +73,14 @@ class WeldedFrame extends MachineComponent {
   /** The box of member `name`, in the frame's coordinates: the part of the frame something is bolted to. */
   public function memberBounds(name:String):{min:Array<Float>, max:Array<Float>} {
     if (!members.contains(name)) throw 'Welded frame has no member "$name"';
-    var part = frame.geometry(name);
-    var bounds = part.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
+    final part = frame.geometry(name);
+    final bounds = part.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
     part.close();
     return {min: [low.get_x(), low.get_y(), low.get_z()], max: [high.get_x(), high.get_y(), high.get_z()]};
   }
 
   override public function revisionFingerprint():Null<String> {
-    var inputs = [drawingNumber, materialSpec()];
+    final inputs = [drawingNumber, materialSpec()];
     for (value in revisionInputs) inputs.push(ComponentNumberKey.encode(value));
     return BomRevision.fingerprint(inputs.join("|"), generatorVersion);
   }

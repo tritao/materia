@@ -61,13 +61,13 @@ class SceneArtifactCodec {
   public static function tryDecode(source:Bytes):Result<SceneArtifactData, SceneArtifactError> {
     if (source == null) return Err(InvalidHeader("Scene artifact is missing or too large"));
     if (source.length > SceneArtifact.MAX_BYTES) return Err(SizeLimitExceeded("artifact", SceneArtifact.MAX_BYTES));
-    return new SceneArtifactReader(source).read();
+    return SceneArtifactReader(source).read();
   }
 
   public static function tryDecodeView(source:Bytes):Result<SceneArtifactData, SceneArtifactError> {
     if (source == null) return Err(InvalidHeader("Scene artifact is missing or too large"));
     if (source.length > SceneArtifact.MAX_BYTES) return Err(SizeLimitExceeded("artifact", SceneArtifact.MAX_BYTES));
-    return new SceneArtifactReader(source, true).read();
+    return SceneArtifactReader(source, true).read();
   }
 
   public static function decode(source:Bytes):SceneArtifactData return switch tryDecode(source) {
@@ -204,7 +204,8 @@ class SceneArtifactCodec {
 
     for (part in data.parts) {
       SceneArtifactValidator.validatePart(part, true);
-      final id = Bytes.ofString(part.id), name = Bytes.ofString(part.name);
+      final id = Bytes.ofString(part.id);
+      final name = Bytes.ofString(part.name);
       if (id.length == 0 || id.length > 4096 || name.length == 0 || name.length > 4096)
         throw "Scene artifact has an invalid part ID or name";
       final finish = Bytes.ofString(part.appearance == null ? "neutral" : part.appearance.finish);
@@ -262,7 +263,8 @@ class SceneArtifactCodec {
       if (length > SceneArtifact.MAX_BYTES) throw "Scene artifact exceeds the 150 MB limit";
     }
 
-    var result = Bytes.alloc(length), offset = 0;
+    final result = Bytes.alloc(length);
+    var offset = 0;
     for (byte in [77, 84, 82, 71]) result.set(offset++, byte); // MTRG.
     offset = putInt(result, offset, SceneArtifact.VERSION);
     result.setDouble(offset, data.metresPerUnit);
@@ -270,7 +272,8 @@ class SceneArtifactCodec {
     offset = putChunk(result, offset, unitText);
     offset = putInt(result, offset, data.parts.length);
     for (index in 0...data.parts.length) {
-      final part = data.parts[index], info = names[index];
+      final part = data.parts[index];
+      final info = names[index];
       offset = putChunk(result, offset, info.id);
       offset = putChunk(result, offset, info.name);
       for (color in [part.red, part.green, part.blue]) {
@@ -391,7 +394,8 @@ class SceneArtifactCodec {
         if (variantBytes.get(i) == 0) throw "Invalid artifact project variant";
       }
     }
-    final parts = obj.array("dynamicParts"), motions = obj.array("motions");
+    final parts = obj.array("dynamicParts");
+    final motions = obj.array("motions");
     if (parts == null || motions == null) throw "Invalid artifact project settings";
     final dynamicParts:Array<String> = [];
     for (idValue in parts) {
@@ -403,13 +407,16 @@ class SceneArtifactCodec {
     for (motionValue in motions) {
       final motion = motionValue.asObject();
       if (motion == null) throw "Invalid project motion";
-      final joint = motion.string("joint"), loop = motion.bool("loop"), rawKeys = motion.array("keys");
+      final joint = motion.string("joint");
+      final loop = motion.bool("loop");
+      final rawKeys = motion.array("keys");
       if (joint == null || loop == null || rawKeys == null) throw "Invalid project motion";
       final keys:Array<SceneArtifactMotionKey> = [];
       for (keyValue in rawKeys) {
         final key = keyValue.asObject();
         if (key == null) throw "Invalid project motion key";
-        final time = key.number("time"), position = key.number("position");
+        final time = key.number("time");
+        final position = key.number("position");
         if (time == null || position == null) throw "Invalid project motion key";
         keys.push({time: time, position: position});
       }
@@ -436,7 +443,8 @@ class SceneArtifactCodec {
       for (entryValue in rawHistories) {
         final entry = entryValue.asObject();
         if (entry == null) throw "Invalid project history";
-        final occurrence = entry.string("occurrence"), document = entry.string("document");
+        final occurrence = entry.string("occurrence");
+        final document = entry.string("document");
         if (occurrence == null || document == null || occurrence == "" || document == ""
           || document.byteLength() > 1000000) {
           throw "Invalid project history";
@@ -473,14 +481,9 @@ class SceneArtifactCodec {
 }
 
 private class SceneArtifactReader {
-  final source:Bytes;
   var offset:Int = 0;
-  final borrowStreams:Bool;
 
-  public function new(source:Bytes, borrowStreams:Bool = false) {
-    this.source = source;
-    this.borrowStreams = borrowStreams;
-  }
+  public function new(final source:Bytes, final borrowStreams:Bool = false) {}
 
   public function read():Result<SceneArtifactData, SceneArtifactError> {
     for (expected in [77, 84, 82, 71]) {
@@ -498,14 +501,17 @@ private class SceneArtifactReader {
     if (!Math.isFinite(metresPerUnit) || metresPerUnit <= 0.0 || count <= 0 || count > 1000)
       return Err(InvalidHeader("Scene artifact has invalid units or part count"));
 
-    final ids = new Map<String, Bool>(), parts:Array<SceneArtifactPart> = [];
+    final ids = Map<String, Bool>();
+    final parts:Array<SceneArtifactPart> = [];
     for (_ in 0...count) {
       final id = readText()?;
       final name = readText()?;
       if (ids.exists(id)) return Err(MalformedData('Scene artifact has duplicate part ID "$id"'));
       ids.set(id, true);
       if (!has(12)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
-      final red = readFloatUnchecked(), green = readFloatUnchecked(), blue = readFloatUnchecked();
+      final red = readFloatUnchecked();
+      final green = readFloatUnchecked();
+      final blue = readFloatUnchecked();
       final finish = readText()?;
       if (!has(8)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
       final appearance:Appearance = {finish: finish, metallic: readFloatUnchecked(), roughness: readFloatUnchecked()};
@@ -525,7 +531,9 @@ private class SceneArtifactReader {
       final physicalInertiaKgM2 = [for (_ in 0...9) readDoubleUnchecked()];
       final closed = source.get(offset++);
       if (closed != 0 && closed != 1) return Err(MalformedData("Invalid closed mesh declaration"));
-      final vertexCount = readIntUnchecked(), indexCount = readIntUnchecked(), rangeCount = readIntUnchecked();
+      final vertexCount = readIntUnchecked();
+      final indexCount = readIntUnchecked();
+      final rangeCount = readIntUnchecked();
       final edgeByteCount = readIntUnchecked();
       if (vertexCount <= 0 || vertexCount > SceneArtifactCodec.MAX_VERTICES || indexCount <= 0
         || indexCount % 3 != 0 || indexCount / 3 > SceneArtifactCodec.MAX_TRIANGLES

@@ -19,39 +19,25 @@ import robotkit.perception.PointCloud;
  * already at its goal; it never needs `update()` ticks.
  */
 class RegisterSurface implements Skill {
-  public final design:WorkSurface;
-  public final cloud:PointCloud;
-  public final seed:Int;
-  public final maxIterations:Int;
-  public final inlierThreshold:Float;
-  public final maxTranslationCorrection:Float;
-  public final maxRotationCorrection:Float;
   /** The registration outcome once this skill reaches a terminal status. */
   public private(set) var registration:Null<SurfaceRegistrationResult> = null;
 
-  final lifecycle:SkillLifecycle = new SkillLifecycle();
+  final lifecycle:SkillLifecycle = SkillLifecycle();
 
-  public function new(design:WorkSurface,
-      cloud:PointCloud,
-      seed:Int,
-      maxIterations:Int = 500,
-      inlierThreshold:Float = 0.01,
-      maxTranslationCorrection:Float = 0.05,
-      maxRotationCorrection:Float = 0.0872665) {
+  public function new(public final design:WorkSurface,
+      public final cloud:PointCloud,
+      public final seed:Int,
+      public final maxIterations:Int = 500,
+      public final inlierThreshold:Float = 0.01,
+      public final maxTranslationCorrection:Float = 0.05,
+      public final maxRotationCorrection:Float = 0.0872665) {
     if (design == null || cloud == null) throw "RegisterSurface requires a design surface and observed cloud";
-    this.design = design;
-    this.cloud = cloud;
-    this.seed = seed;
-    this.maxIterations = maxIterations;
-    this.inlierThreshold = inlierThreshold;
-    this.maxTranslationCorrection = maxTranslationCorrection;
-    this.maxRotationCorrection = maxRotationCorrection;
   }
 
   public function start():Void {
     lifecycle.begin();
     try {
-      var value = SurfaceRegistration.register(design,
+      final value = SurfaceRegistration.register(design,
         cloud,
         seed,
         maxIterations,

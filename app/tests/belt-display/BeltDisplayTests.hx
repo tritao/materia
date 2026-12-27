@@ -8,10 +8,10 @@ class BeltDisplayTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
   public static function main():Int {
-    var generated = GantryPickerSceneFixture.load(false);
-    var project = new ProjectDocumentSession(false);
+    final generated = GantryPickerSceneFixture.load(false);
+    final project = ProjectDocumentSession(false);
     project.openGeneratedProject(generated, null);
-    var simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();
@@ -20,23 +20,25 @@ class BeltDisplayTests {
     check(simulation.rebuild(project.sensors, project.scene, project),
       "gantry simulation builds: " + simulation.error);
     simulation.capturePresentationSnapshot();
-    var initial = simulation.beltDisplayUpdates();
-    var motion = generated.machineMotion;
+    final initial = simulation.beltDisplayUpdates();
+    final motion = generated.machineMotion;
     if (motion == null) throw "gantry has no belt motion";
     check(initial == motion.belts.length, "the first presentation initializes every belt");
-    var revision = project.scene.revision, visualRevision = project.scene.visualRevision;
+    final revision = project.scene.revision;
+    final visualRevision = project.scene.visualRevision;
     simulation.capturePresentationSnapshot();
     check(simulation.beltDisplayUpdates() == initial && project.scene.revision == revision,
       "a repeated paused presentation does not rebuild any belts or publish geometry");
     simulation.start();
-    var retained = simulation.capturePresentationSnapshot();
-    var retainedPositions = [for (pose in retained.environment) pose.position.copy()];
-    var retainedRotations = [for (pose in retained.environment) pose.rotation.copy()];
+    final retained = simulation.capturePresentationSnapshot();
+    final retainedPositions = [for (pose in retained.environment) pose.position.copy()];
+    final retainedRotations = [for (pose in retained.environment) pose.rotation.copy()];
     simulation.runTicks(100);
-    var advanced = simulation.capturePresentationSnapshot();
+    final advanced = simulation.capturePresentationSnapshot();
     check(advanced.environment.length == retained.environment.length, "presentation keeps the same assembly parts");
     for (index in 0...retained.environment.length) {
-      var old = retained.environment[index], current = advanced.environment[index];
+      final old = retained.environment[index];
+      final current = advanced.environment[index];
       check(old.id == current.id && old.position != current.position && old.rotation != current.rotation,
         "each published part pose owns its arrays");
       for (axis in 0...3) {
@@ -48,13 +50,13 @@ class BeltDisplayTests {
           "advancing simulation preserves retained snapshot rotations");
       }
     }
-    var settled = simulation.beltDisplayUpdates();
+    final settled = simulation.beltDisplayUpdates();
     var partial = false;
     for (_ in 0...10) {
       simulation.runTicks(5);
-      var before = simulation.beltDisplayUpdates();
+      final before = simulation.beltDisplayUpdates();
       simulation.capturePresentationSnapshot();
-      var count = simulation.beltDisplayUpdates() - before;
+      final count = simulation.beltDisplayUpdates() - before;
       if (count > 0 && count < initial) partial = true;
     }
     check(simulation.beltDisplayUpdates() > settled && partial,
@@ -62,12 +64,12 @@ class BeltDisplayTests {
     check(project.scene.revision == revision && project.scene.visualRevision > visualRevision,
       "belt animation refreshes the viewport without invalidating document-backed panels");
     simulation.stop();
-    var stopped = simulation.beltDisplayUpdates();
+    final stopped = simulation.beltDisplayUpdates();
     simulation.capturePresentationSnapshot();
     simulation.capturePresentationSnapshot();
     check(simulation.beltDisplayUpdates() == stopped, "paused belts reuse their mesh");
     check(simulation.reset(), "the simulation resets");
-    var reset = simulation.beltDisplayUpdates();
+    final reset = simulation.beltDisplayUpdates();
     simulation.capturePresentationSnapshot();
     check(simulation.beltDisplayUpdates() == reset + initial, "reset restores and republishes every belt");
     println("Belt display tests passed");

@@ -19,32 +19,32 @@ class PublicationClockTests {
     if (!value) throw message;
   }
   static function omitField(bytes:Bytes, field:Int):Bytes {
-    var reader = new MessagePackReader(bytes);
-    var count = reader.readMapHeader();
-    var kept:Array<Bytes> = [];
+    final reader = MessagePackReader(bytes);
+    final count = reader.readMapHeader();
+    final kept:Array<Bytes> = [];
     for (_ in 0...count) {
-      var start = reader.position();
-      var key = reader.readInt();
+      final start = reader.position();
+      final key = reader.readInt();
       reader.skip();
       if (key != field) kept.push(bytes.sub(start, reader.position() - start));
     }
-    var header = new MessagePackWriter();
+    final header = MessagePackWriter();
     header.writeMapHeader(kept.length);
-    var buffer = new BytesBuffer();
+    final buffer = BytesBuffer();
     buffer.add(header.getBytes());
     for (part in kept) buffer.add(part);
     return buffer.getBytes();
   }
   static function main():Void {
     for (restart in [false, true]) {
-      var plan = new ExecutionPlanSubmission(Int64.ofInt(2),
+      final plan = ExecutionPlanSubmission(Int64.ofInt(2),
         Int64.ofInt(1),
         Int64.ofInt(1),
         0,
         [0.0],
         [0.0],
         [0.0],
-        [new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(100000000), [[0.0]])],
+        [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(100000000), [[0.0]])],
         restart ? Int64.ofInt(1) : null,
         null,
         null,
@@ -56,8 +56,8 @@ class PublicationClockTests {
         null,
         null,
         robotkit.execution.ExecutionPlanPurpose.Program,
-        new PathClockPolicy(20, Int64.ofInt(50000000), 0.001, restart));
-      var encoded = MessagePack.encode(PlanSubmission.fromWorld(Int64.ofInt(1), plan));
+        PathClockPolicy(20, Int64.ofInt(50000000), 0.001, restart));
+      final encoded = MessagePack.encode(PlanSubmission.fromWorld(Int64.ofInt(1), plan));
       var oldPayloadRejected = false;
       switch MessagePack.decode<PlanSubmission>(omitField(encoded, 18)) {
         case Ok(missing):
@@ -66,9 +66,9 @@ class PublicationClockTests {
           oldPayloadRejected = true;
       }
       check(oldPayloadRejected, "old remote payload without required policy field admitted");
-      var decoded = MessagePack.decode<PlanSubmission>(encoded).unwrap();
-      var copy = decoded.toWorld();
-      var clock = copy.pathClock;
+      final decoded = MessagePack.decode<PlanSubmission>(encoded).unwrap();
+      final copy = decoded.toWorld();
+      final clock = copy.pathClock;
       if (clock == null) throw "remote policy lost";
       check(clock.widthPeriods == 20, "remote width lost");
       check(clock.primaryDurationNs == Int64.ofInt(50000000), "remote duration lost");
@@ -77,11 +77,11 @@ class PublicationClockTests {
       var refused = false;
       try decoded.toWorld() catch (_:Exception) refused = true;
       check(refused, "missing mandatory policy admitted");
-      var command = RobotRecordingCodec.command(RobotCommand.ExecutionPlan(plan), "clock-test");
-      var recording = MessagePack.decode<RecordingCommandMsg>(MessagePack.encode(command)).unwrap();
+      final command = RobotRecordingCodec.command(RobotCommand.ExecutionPlan(plan), "clock-test");
+      final recording = MessagePack.decode<RecordingCommandMsg>(MessagePack.encode(command)).unwrap();
       switch RobotRecordingCodec.readCommand(recording) {
         case ExecutionPlan(value):
-          var recordedClock = value.pathClock;
+          final recordedClock = value.pathClock;
           if (recordedClock == null) throw "recording policy lost";
           check(recordedClock.widthPeriods == 20, "recording width lost");
           check(recordedClock.primaryDurationNs == Int64.ofInt(50000000), "recording duration lost");
@@ -92,11 +92,11 @@ class PublicationClockTests {
       }
     }
     for (scale in [0.05, 0.5, 1.0, 2.0]) {
-      var request = new robotkit.protocol.PathControl(Int64.ofInt(1), 4, scale);
-      var decoded = MessagePack.decode<robotkit.protocol.PathControl>(MessagePack.encode(request)).unwrap();
+      final request = robotkit.protocol.PathControl(Int64.ofInt(1), 4, scale);
+      final decoded = MessagePack.decode<robotkit.protocol.PathControl>(MessagePack.encode(request)).unwrap();
       check(decoded.action == 4 && decoded.feedScale == scale, "remote feed override changed");
-      var msg = RobotRecordingCodec.command(RobotCommand.FeedOverride(scale), "clock-test");
-      var encoded = MessagePack.decode<RecordingCommandMsg>(MessagePack.encode(msg)).unwrap();
+      final msg = RobotRecordingCodec.command(RobotCommand.FeedOverride(scale), "clock-test");
+      final encoded = MessagePack.decode<RecordingCommandMsg>(MessagePack.encode(msg)).unwrap();
       switch RobotRecordingCodec.readCommand(encoded) {
         case FeedOverride(value):
           check(value == scale, "recorded feed override changed");

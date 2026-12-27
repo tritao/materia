@@ -29,7 +29,7 @@ import haxeon.ui.widgets.text.Text;
 /** Built-in CAD workbench: parametric part modeling, sheet metal, drawings, timeline, overlays, and STEP import/export. */
 class CadWorkbench {
   public static function create():Workbench {
-    return new DeclaredWorkbench(new WorkbenchDescriptor("cad", "CAD", Cad,
+    return DeclaredWorkbench(WorkbenchDescriptor("cad", "CAD", Cad,
       "Model parts from features, sheet metal and imported STEP files", true, [
         "scene.create-part",
         "scene.create-plate",
@@ -48,8 +48,8 @@ class CadWorkbench {
         "scene.roll-back-to-feature",
         "scene.roll-forward"
       ]), CadCommands.register, CadObjectKinds.all(), null, [
-        new DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid),
-        new DockPanelDescriptor("drawing", "2D Drawing", true, true, IconName.Grid)
+        DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid),
+        DockPanelDescriptor("drawing", "2D Drawing", true, true, IconName.Grid)
       ], (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
           contents.push(DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)));
@@ -57,7 +57,7 @@ class CadWorkbench {
         }
       }, context -> {
       final scene = context.scene;
-      return scene == null ? [] : [new SheetBendOverlayLayer(scene)];
+      return scene == null ? [] : [SheetBendOverlayLayer(scene)];
     }, null, host -> {
       final part = host.scene.part;
       if (part != null && (!part.editingSketch || part.historyStep != null) && part.timeline.length > 0) {
@@ -70,7 +70,7 @@ class CadWorkbench {
         final partContext = PartContextPopover.buildLayer(host);
         if (partContext != null) {
           return [
-            new StackChild("part-context-popover", partContext, 0.0, 0.0, 3,
+            StackChild("part-context-popover", partContext, 0.0, 0.0, 3,
               LayoutAxis.grow(), LayoutAxis.grow(), false)
           ];
         }
@@ -88,7 +88,7 @@ class CadWorkbench {
       context -> {
       final scene = context.scene;
       final part = scene?.part;
-      return scene != null && part != null ? new PartHandles(part, scene) : null;
+      return scene != null && part != null ? PartHandles(part, scene) : null;
     }, null, host -> {
       if (host is ReferenceEditorApp) MechanicalDrawingPanel.update(host);
     });
@@ -98,18 +98,18 @@ class CadWorkbench {
       context:BuildContext):View {
     final style = InspectorPanel.contentStyle(app);
     final draft = part.featureDraft;
-    if (part.pickingEdges) return new Text("Choose edges on the input solid", style);
+    if (part.pickingEdges) return Text("Choose edges on the input solid", style);
     final replacement = draft?.replacement;
     if (replacement != null) {
       if (replacement.picking) {
-        return new Text(replacement.repair.edge
+        return Text(replacement.repair.edge
           ? "Select an edge on the source solid" : "Select a flat face on the source solid", style);
       }
-      return new Text(draft?.validSource == null ? "Partial preview • continue repairs" : "Previewing rebuilt part",
+      return Text(draft?.validSource == null ? "Partial preview • continue repairs" : "Previewing rebuilt part",
         style);
     }
     if (draft != null) {
-      return new Text(draft.pending ? "Waiting for input" : (draft.validSource == null
+      return Text(draft.pending ? "Waiting for input" : (draft.validSource == null
         ? "Showing last valid preview" : draft.solid != null ? "Previewing " + PartSolidDraft.title(draft.input.kind)
         : draft.hole != null ? "Hole preview" : draft.length?.label + " • " + draft.length?.text), style);
     }
@@ -120,7 +120,7 @@ class CadWorkbench {
     final family = app.session.familyDraft();
     var content:View;
     if (rows.length == 0) {
-      content = new Text(title + " • No dimensions", family == null ? null : style);
+      content = Text(title + " • No dimensions", family == null ? null : style);
     } else {
       final inspector = HxonSchemaInspector.render(rows, label: title, style:,
         controller: app.inspectorState("part:" + app.session.generation + ":" + (focus?.id ?? "")),
@@ -130,13 +130,13 @@ class CadWorkbench {
     }
     final hasSheetBends = part.isSheetPart;
     if (family == null && !hasSheetBends) return content;
-    final parts:Array<Keyed> = [new Keyed("dimensions", content)];
+    final parts:Array<Keyed> = [Keyed("dimensions", content)];
     if (hasSheetBends) {
-      parts.push(new Keyed("part-sheet-bends-heading", app.sectionHeading("BEND TABLE")));
-      parts.push(new Keyed("part-sheet-bends",
+      parts.push(Keyed("part-sheet-bends-heading", app.sectionHeading("BEND TABLE")));
+      parts.push(Keyed("part-sheet-bends",
         ReferenceEditorApp.textLines(app.model.SceneCadFeatures.formatBendTable(part.sheetBends()))));
     }
-    if (family != null) parts.push(new Keyed("family", FamilyPublishPanel.build(family, enabled, context)));
-    return new Column(parts, ReferenceEditorApp.fillStyle());
+    if (family != null) parts.push(Keyed("family", FamilyPublishPanel.build(family, enabled, context)));
+    return Column(parts, ReferenceEditorApp.fillStyle());
   }
 }

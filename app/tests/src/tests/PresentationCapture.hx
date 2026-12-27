@@ -12,19 +12,30 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
   public static function main():Int return run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Int {
-    var id:Null<String> = null, document:Null<String> = null;
-    var launch:Array<String> = [];
-    var explode = 0.0, distanceScale = 1.0, step = 0, dragFrames = 0;
-    var dragSamples:Array<Float> = [], dragTick = 0, lastTick = 0.0, lastFrame = -1;
+    var id:Null<String> = null;
+    var document:Null<String> = null;
+    final launch:Array<String> = [];
+    var explode = 0.0;
+    var distanceScale = 1.0;
+    var step = 0;
+    var dragFrames = 0;
+    final dragSamples:Array<Float> = [];
+    var dragTick = 0;
+    var lastTick = 0.0;
+    var lastFrame = -1;
     var section:Null<materia.presentation.AssemblyPresentation.SectionPlane> = null;
     var originalPoint:Null<AssemblyVector> = null;
     var shaded = false;
-    var sectionMode = "contours", hide:Array<String> = [], yaw = Math.NaN, pitch = Math.NaN;
-    var uiSamples:Array<Float> = [],
-      paintSamples:Array<Float> = [],
-      submitSamples:Array<Float> = [],
-      nativeSamples:Array<Float> = [];
-    var procedure:Null<String> = null, editOffset:Null<String> = null;
+    var sectionMode = "contours";
+    final hide:Array<String> = [];
+    var yaw = Math.NaN;
+    var pitch = Math.NaN;
+    final uiSamples:Array<Float> = [];
+    final paintSamples:Array<Float> = [];
+    final submitSamples:Array<Float> = [];
+    final nativeSamples:Array<Float> = [];
+    var procedure:Null<String> = null;
+    var editOffset:Null<String> = null;
     for (arg in args) {
       if (arg.startsWith("--document=")) document = arg.removePrefix("--document=");
       else if (arg == "--shaded") shaded = true;
@@ -48,7 +59,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
           Float.parse(arg.removePrefix("--distance-scale=").trim()).unwrapOr(Math.NaN);
       }
       else if (arg.startsWith("--section-drag=")) {
-        var count = (switch Int.parse(arg.removePrefix("--section-drag=").trim()) {
+        final count = (switch Int.parse(arg.removePrefix("--section-drag=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -57,7 +68,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
       } else if (arg.startsWith("--edit-offset=")) editOffset = arg.removePrefix("--edit-offset=");
       else if (arg.startsWith("--procedure=")) procedure = arg.removePrefix("--procedure=");
       else if (arg.startsWith("--step=")) {
-        var parsed = (switch Int.parse(arg.removePrefix("--step=").trim()) {
+        final parsed = (switch Int.parse(arg.removePrefix("--step=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -70,21 +81,22 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
     if (id == null) throw "PresentationCapture requires --view=ID and editor launch arguments";
     if (sectionMode != "none" && sectionMode != "caps" && sectionMode != "contours") throw "Invalid section mode";
     std.process.Environment.setVariable("NK_SCENE_SECTION_CONTOURS", sectionMode == "caps" ? "0" : "1");
-    var live = app.Main.open(launch), selected = false;
+    final live = app.Main.open(launch);
+    var selected = false;
     while (live.tick()) {
-      var editor = app.Main.liveEditor;
+      final editor = app.Main.liveEditor;
       if (document != null && editor != null && !editor.openingProject()) {
         editor.documents.requestOpenPath(document);
         document = null;
         if (editor.documents.error != null) throw editor.documents.error;
       }
       if (!selected && editor != null && !editor.openingProject()) {
-        var viewport = editor.perspectiveViewport;
+        final viewport = editor.perspectiveViewport;
         if (viewport != null && viewport.presentation != null) {
           if (shaded) editor.scene.setCadEdgeMode(Shaded);
-          var presentation = viewport.presentation;
+          final presentation = viewport.presentation;
           if (presentation == null) throw "Missing presentation";
-          var selectedView = presentation.record.views.filter(view -> view.id == id)[0];
+          final selectedView = presentation.record.views.filter(view -> view.id == id)[0];
           println("capture-visibility " + materia.project.CanonicalJson.write(selectedView.visibility));
           for (occurrence in hide) {
             selectedView.visibility.push({
@@ -96,7 +108,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
           viewport.setPresentationExplode(explode);
           if (procedure != null) {
             viewport.selectPresentationProcedure(procedure);
-            var controller = viewport.presentation;
+            final controller = viewport.presentation;
             if (controller != null) {
               for (_ in 0...step) controller.next(false);
             }
@@ -124,9 +136,9 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
             app.ui.PresentationViewportController.editOffset(editor, viewport);
           }
           if (dragFrames > 0) {
-            var controller = viewport.presentation;
+            final controller = viewport.presentation;
             if (controller == null) throw "Missing presentation controller";
-            var view = controller.record.views.filter(view -> view.id == id)[0];
+            final view = controller.record.views.filter(view -> view.id == id)[0];
             if (view.sections.length == 0) throw "Section drag requires an active section";
             section = view.sections[0];
             originalPoint = section.point;
@@ -135,19 +147,20 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
           editor.invalidateView();
           selected = true;
           lastTick = haxeon.platform.app.PlatformClock.now();
-          var metrics = editor.ui.frameMetrics;
+          final metrics = editor.ui.frameMetrics;
           if (metrics != null) lastFrame = metrics.frameNumber;
         }
       } else if (selected && dragFrames > 0 && section != null && editor != null) {
-        var metrics = editor.ui.frameMetrics;
+        final metrics = editor.ui.frameMetrics;
         if (metrics == null || metrics.frameNumber == lastFrame) continue;
         lastFrame = metrics.frameNumber;
         // On the platform clock, as the renderer's GPU timings are, so the report matches each frame to its render.
-        var now = haxeon.platform.app.PlatformClock.now(), viewport = editor.perspectiveViewport;
+        final now = haxeon.platform.app.PlatformClock.now();
+        final viewport = editor.perspectiveViewport;
         if (viewport == null) throw "Missing presentation viewport";
-        var controller = viewport.presentation;
+        final controller = viewport.presentation;
         if (controller == null) throw "Missing presentation controller";
-        var point = originalPoint;
+        final point = originalPoint;
         if (point == null) throw "Missing original section point";
         if (dragTick >= 8 && dragTick < dragFrames + 8) {
           dragSamples.push((now - lastTick) * 1000);
@@ -168,8 +181,9 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
         }
         lastTick = now;
         if (dragTick < dragFrames + 8) {
-          var delta = 2.0 * Math.sin(dragTick * 2 * Math.PI / dragFrames), n = section.normal;
-          section.point = new AssemblyVector(point.x + n.x * delta, point.y + n.y * delta, point.z + n.z * delta);
+          final delta = 2.0 * Math.sin(dragTick * 2 * Math.PI / dragFrames);
+          final n = section.normal;
+          section.point = AssemblyVector(point.x + n.x * delta, point.y + n.y * delta, point.z + n.z * delta);
           controller.selectView(id);
           editor.invalidateView();
           dragTick++;
@@ -200,7 +214,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
       && dragSamples.length != dragFrames) {
       throw "Section drag capture ended before all frames were measured";
     }
-    var result = live.close();
+    final result = live.close();
     if (!selected) throw "No assembly presentation opened for capture";
     return result;
   }

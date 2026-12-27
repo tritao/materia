@@ -30,9 +30,10 @@ class CorePackageTests {
     HydraulicModelTests.run();
     LimitInputsTests.run();
     HexDigitsTests.run();
-    var published = Int64.ofInt(0), count = 0;
-    var bus = new robotkit.control.CellSignalBus([
-      new robotkit.control.CellSignalBus.CellSignalWire("ready", "robot", "machine", "ready-input")
+    var published = Int64.ofInt(0);
+    var count = 0;
+    final bus = robotkit.control.CellSignalBus([
+      robotkit.control.CellSignalBus.CellSignalWire("ready", "robot", "machine", "ready-input")
     ], () -> 0.0, (_controller, _channel) -> true,
       (_controller, _channel, _on, sequence, _stamp) -> {
         if (Int64.compare(sequence, published) <= 0) throw "Cell signal sequence must advance across reset";
@@ -45,28 +46,28 @@ class CorePackageTests {
     bus.feed();
     if (count != 2 || bus.input("machine", "ready-input") != true)
       throw "The next sample must republish the source after reset";
-    var model = new RobotModel("core-only");
-    var base = model.addLink(new Link("base"));
-    var tip = model.addLink(new Link("tip"));
-    var joint = model.addJoint(new Joint("axis", JointType.Revolute, base, tip));
-    joint.limits = new JointLimits(-1.0, 1.0, 1.0, 2.0, 3.0);
-    var decoded = RobotModelCodec.decode(RobotModelCodec.encode(model));
-    var blueprint = RobotRuntimeCompiler.compile(decoded, new RobotProfile());
+    final model = RobotModel("core-only");
+    final base = model.addLink(Link("base"));
+    final tip = model.addLink(Link("tip"));
+    final joint = model.addJoint(Joint("axis", JointType.Revolute, base, tip));
+    joint.limits = JointLimits(-1.0, 1.0, 1.0, 2.0, 3.0);
+    final decoded = RobotModelCodec.decode(RobotModelCodec.encode(model));
+    var blueprint = RobotRuntimeCompiler.compile(decoded, RobotProfile());
     if (blueprint.joints[0].maxJerk != null) throw "Unknown model jerk acquired an assumed runtime rating";
     decoded.joints[0].limits.setJerk(6.0, "Core-only explicit drive jerk fixture");
-    blueprint = RobotRuntimeCompiler.compile(decoded, new RobotProfile());
+    blueprint = RobotRuntimeCompiler.compile(decoded, RobotProfile());
     if (blueprint.joints[0].maxJerk != 6.0) throw "Runtime compilation dropped the stated drive jerk";
-    var runtime = RobotRuntime.create(blueprint);
-    var capabilities = runtime.capabilities("core-only");
+    final runtime = RobotRuntime.create(blueprint);
+    final capabilities = runtime.capabilities("core-only");
     if (capabilities.jointCount != 1
       || !capabilities.execution.plans) {
       throw "Core-only runtime did not retain joint and execution contracts";
     }
     runtime.dispose();
     decoded.joints[0].limits.setJerk(0.0, "Core-only explicitly immobile drive jerk fixture");
-    blueprint = RobotRuntimeCompiler.compile(decoded, new RobotProfile());
+    blueprint = RobotRuntimeCompiler.compile(decoded, RobotProfile());
     if (blueprint.joints[0].maxJerk != 0.0) throw "Explicit zero drive jerk became an unknown runtime limit";
-    var zeroJerkRuntime = RobotRuntime.create(blueprint);
+    final zeroJerkRuntime = RobotRuntime.create(blueprint);
     zeroJerkRuntime.dispose();
     testPublishedClock();
     testSkillRunnerCancelDiagnostic();
@@ -75,9 +76,9 @@ class CorePackageTests {
   }
 
   static function testRobotProfileCodec():Void {
-    var empty = new RobotProfile();
-    var emptyJson = RobotProfileCodec.encode(empty);
-    var emptyBin = RobotProfileCodec.encodeBinary(empty);
+    final empty = RobotProfile();
+    final emptyJson = RobotProfileCodec.encode(empty);
+    final emptyBin = RobotProfileCodec.encodeBinary(empty);
     switch RobotProfileCodec.tryDecode(emptyJson) {
       case Ok(decoded):
         if (decoded.mobileBase != null || decoded.forkMechanism != null)
@@ -93,14 +94,14 @@ class CorePackageTests {
         throw 'Empty RobotProfile MessagePack decode failed: $err';
     }
 
-    var diffProfile = new RobotProfile(new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left",
+    final diffProfile = RobotProfile(RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left",
       "joint/right", 0.1, 0.5),
       0.8, 1.2, 1.0, 2.0, 0.9, 0.6),
-      new RobotForkConfiguration("joint/lift", 1000.0, 600.0, 1.5, "joint/tilt", null));
-    var diffWire = RobotProfileCodec.encode(diffProfile);
-    var diffBin = RobotProfileCodec.encodeBinary(diffProfile);
-    var diffDecoded = RobotProfileCodec.decode(diffWire);
-    var diffBinDecoded = RobotProfileCodec.decodeBinary(diffBin);
+      RobotForkConfiguration("joint/lift", 1000.0, 600.0, 1.5, "joint/tilt", null));
+    final diffWire = RobotProfileCodec.encode(diffProfile);
+    final diffBin = RobotProfileCodec.encodeBinary(diffProfile);
+    final diffDecoded = RobotProfileCodec.decode(diffWire);
+    final diffBinDecoded = RobotProfileCodec.decodeBinary(diffBin);
     if (RobotProfileCodec.encode(diffBinDecoded).toString() != diffWire.toString())
       throw "MessagePack RobotProfile did not round-trip identically to JsonWire";
     if (diffDecoded.mobileBase == null || diffDecoded.forkMechanism == null)
@@ -108,7 +109,7 @@ class CorePackageTests {
     if (RobotProfileCodec.fromJson(RobotProfileCodec.toJson(diffProfile)).forkMechanism == null)
       throw "Raw JSON RobotProfile fixture round-trip dropped fork configuration";
 
-    var holonomicProfile = new RobotProfile(new RobotMobileConfiguration(RobotDriveConfiguration.Holonomic([
+    final holonomicProfile = RobotProfile(RobotMobileConfiguration(RobotDriveConfiguration.Holonomic([
       "w1",
       "w2",
       "w3"
@@ -117,13 +118,13 @@ class CorePackageTests {
     if (RobotProfileCodec.decodeBinary(RobotProfileCodec.encodeBinary(holonomicProfile)).mobileBase == null)
       throw "Holonomic RobotProfile MessagePack round-trip failed";
 
-    var ackermannProfile = new RobotProfile(new RobotMobileConfiguration(RobotDriveConfiguration.Ackermann("steer",
+    final ackermannProfile = RobotProfile(RobotMobileConfiguration(RobotDriveConfiguration.Ackermann("steer",
       "drive", 1.2, 0.12, 0.45),
       1.2, 1.5, 1.0, 1.0));
     if (RobotProfileCodec.decode(RobotProfileCodec.encode(ackermannProfile)).mobileBase == null)
       throw "Ackermann RobotProfile JsonWire round-trip failed";
 
-    var badVersionText = diffWire.toString()
+    final badVersionText = diffWire.toString()
       .replace('"1:schemaVersion",' + RobotProfile.CURRENT_VERSION, '"1:schemaVersion",99');
     switch RobotProfileCodec.tryDecode(std.bytes.Bytes.ofString(badVersionText)) {
       case Err(UnsupportedVersion(found, expected)):
@@ -170,9 +171,9 @@ class CorePackageTests {
   }
 
   static function testSkillRunnerCancelDiagnostic():Void {
-    var runner = new SkillRunner();
-    var skill = new FailingCancelSkill();
-    var status = runner.start(skill);
+    final runner = SkillRunner();
+    final skill = FailingCancelSkill();
+    final status = runner.start(skill);
     if (runner.lastCancelError() != "cancel boom")
       throw "SkillRunner did not record secondary cancel failure diagnostic";
     switch status {
@@ -183,24 +184,25 @@ class CorePackageTests {
   }
 
   static function testPublishedClock():Void {
-    var model = new RobotModel("published-clock-core");
-    var base = model.addLink(new Link("base")), tip = model.addLink(new Link("tip"));
-    var joint = model.addJoint(new Joint("axis", JointType.Revolute, base, tip));
-    joint.limits = new JointLimits(-1, 1, 1, 2, 100);
+    final model = RobotModel("published-clock-core");
+    final base = model.addLink(Link("base"));
+    final tip = model.addLink(Link("tip"));
+    final joint = model.addJoint(Joint("axis", JointType.Revolute, base, tip));
+    joint.limits = JointLimits(-1, 1, 1, 2, 100);
     joint.limits.setJerk(10000, "Core-only publication clock fixture derivative envelope");
-    var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
-    var runtime = RobotRuntime.create(blueprint);
+    final blueprint = RobotRuntimeCompiler.compile(model, RobotProfile());
+    final runtime = RobotRuntime.create(blueprint);
     {
       defer runtime.dispose();
-      var duration = Int64.ofInt(1000000000);
-      var plan = new ExecutionPlanSubmission(Int64.ofInt(1),
+      final duration = Int64.ofInt(1000000000);
+      final plan = ExecutionPlanSubmission(Int64.ofInt(1),
         Int64.ofInt(blueprint.revision),
         Int64.ofInt(blueprint.calibrationRevision),
         RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
         [0.0],
         [0.0],
         [0.0],
-        [new TrajectorySegment(Int64.ofInt(0), duration, [[0.0, 0.0, 0.0, 1.0, -1.5, 0.6]])],
+        [TrajectorySegment(Int64.ofInt(0), duration, [[0.0, 0.0, 0.0, 1.0, -1.5, 0.6]])],
         null,
         null,
         null,
@@ -212,12 +214,12 @@ class CorePackageTests {
         null,
         null,
         robotkit.execution.ExecutionPlanPurpose.Program,
-        new PathClockPolicy(20, duration, 0.001));
+        PathClockPolicy(20, duration, 0.001));
       runtime.submitPlan(plan, 1);
       runtime.submitHold(2);
       runtime.submitFeedOverride(3, 0.5); // a queued override cannot release HOLD
       runtime.start();
-      var deadline = std.time.Clock.unixTime() + 1;
+      final deadline = std.time.Clock.unixTime() + 1;
       var snapshot = runtime.snapshot();
       while (snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_HELD
         && std.time.Clock.unixTime() < deadline) {
@@ -242,13 +244,13 @@ private class FailingCancelSkill implements Skill {
 
   public function start():Void {
     state = Running;
-    throw new Exception("primary boom");
+    throw Exception("primary boom");
   }
 
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus return state;
 
   public function cancel():Void {
-    throw new Exception("cancel boom");
+    throw Exception("cancel boom");
   }
 
   public function status():SkillStatus return state;

@@ -24,9 +24,8 @@ import machinekit.standard.BearingFit.BearingShaftFit;
  * along +Z.
  */
 class LinearBearing extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<LinearBearingSpec>>();
+  static final table = machinekit.cache.Once<Catalog<LinearBearingSpec>>();
 
-  public final spec:LinearBearingSpec;
   public var boreDiameter:Float {
     get return spec.boreDiameter;
   }
@@ -46,7 +45,7 @@ class LinearBearing extends MachineComponent {
   ];
 
   public static function catalog():Catalog<LinearBearingSpec> {
-    return table.get(() -> new Catalog("linear bearing",
+    return table.get(() -> Catalog("linear bearing",
       spec -> spec.designation,
       rows(),
       _ -> ({
@@ -59,11 +58,11 @@ class LinearBearing extends MachineComponent {
       })));
   }
 
-  public static function metric(designation:String):LinearBearing return new LinearBearing(catalog().get(designation));
+  public static function metric(designation:String):LinearBearing return LinearBearing(catalog().get(designation));
 
-  public static function custom(spec:LinearBearingSpec):LinearBearing return new LinearBearing(spec, true);
+  public static function custom(spec:LinearBearingSpec):LinearBearing return LinearBearing(spec, true);
 
-  private function new(spec:LinearBearingSpec, codeOnly:Bool = false) {
+  private function new(public final spec:LinearBearingSpec, codeOnly:Bool = false) {
     if (!(spec.boreDiameter > 0) || !(spec.outerDiameter > spec.boreDiameter)
       || !(spec.length > 0)) {
       throw 'Linear bearing ${spec.designation} has inconsistent dimensions';
@@ -72,7 +71,6 @@ class LinearBearing extends MachineComponent {
       'Linear ball bearing ${spec.designation}',
       "steel",
       codeOnly);
-    this.spec = spec;
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, spec.length / 2));
     addConnector("back", Face, AssemblyFrames.axial(0, 0, spec.length));
@@ -87,11 +85,16 @@ class LinearBearing extends MachineComponent {
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     if (detail == Envelope) return RingParts.annulus(b, outerDiameter, boreDiameter, length);
-    var bore = boreDiameter / 2, outer = outerDiameter / 2, l = length;
-    var rimWidth = Math.min(1.2, l / 8), rimInner = outer - Math.min(0.2, outerDiameter * 0.02);
-    var sealWidth = Math.min(0.8, l / 12), sealInner = bore + Math.min(0.6, (outerDiameter - boreDiameter) * 0.2);
-    var sealOuter = Math.min(outer - 0.5, sealInner + 0.8), seals = sealOuter > sealInner;
-    var section = new cadkit.parametric.recording.Outline(bore, 0);
+    final bore = boreDiameter / 2;
+    final outer = outerDiameter / 2;
+    final l = length;
+    final rimWidth = Math.min(1.2, l / 8);
+    final rimInner = outer - Math.min(0.2, outerDiameter * 0.02);
+    final sealWidth = Math.min(0.8, l / 12);
+    final sealInner = bore + Math.min(0.6, (outerDiameter - boreDiameter) * 0.2);
+    final sealOuter = Math.min(outer - 0.5, sealInner + 0.8);
+    final seals = sealOuter > sealInner;
+    final section = cadkit.parametric.recording.Outline(bore, 0);
     if (seals) section.line(sealInner, 0).line(sealInner, sealWidth).line(sealOuter, sealWidth).line(sealOuter, 0);
     section.line(rimInner, 0).line(rimInner, rimWidth).line(outer, rimWidth).to("outside", outer,
       l - rimWidth).line(rimInner, l - rimWidth)
@@ -115,15 +118,15 @@ class LinearBearing extends MachineComponent {
 
   /** Cylindrical carriage seat tool for this bearing and housing fit. */
   public function housingSeat(?depth:Float, fit:BearingHousingFit = Slip):Part {
-    var seatDepth = depth ?? length;
+    final seatDepth = depth ?? length;
     if (!(seatDepth > 0) || !Math.isFinite(seatDepth)) throw "Linear bearing housing seat depth must be positive";
     return PartRecordings.evaluate(b -> b.cylinderZ(housingSeatDiameter(fit) / 2, 0, seatDepth));
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.linear-bearing",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.motion.linear-bearing",
       [ComponentRecipeSupport.catalog("designation", LinearBearing.catalog(), "LM8UU")],
       v -> LinearBearing.metric(v.token("designation")),
       true));
@@ -132,7 +135,7 @@ class LinearBearing extends MachineComponent {
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().setToken("designation", this.spec.designation).setToken("material", materialSpec());
+    return ComponentValues().setToken("designation", this.spec.designation).setToken("material", materialSpec());
   }
 
 }

@@ -17,27 +17,30 @@ private typedef FemPatch = {
     Usage: hl main.hl <output dir>. Nothing here changes the model. */
 class HobberFemExport {
   static function r(v:Float, digits:Int = 4):Float {
-    var f = Math.pow(10, digits);
+    final f = Math.pow(10, digits);
     return Math.fround(v * f) / f;
   }
 
   /** One Y plate-path model; all coordinates are in the included module frame. */
   static function exportY(machine:FlexsplineHobber, dir:String):Void {
-    var poses = machine.solvedPoses(), base = poses.get("Ymodule/base");
+    final poses = machine.solvedPoses();
+    final base = poses.get("Ymodule/base");
     if (base == null) throw "Missing Y base";
-    var inverse = F.inverse(base), parts:Array<Any> = [];
+    final inverse = F.inverse(base);
+    final parts:Array<Any> = [];
     for (role in ["base", "carriage"]) {
-      var member = machine.components().filter(m -> m.id == "Ymodule/" + role)[0], shape = member.component.geometry();
+      final member = machine.components().filter(m -> m.id == "Ymodule/" + role)[0];
+      final shape = member.component.geometry();
       shape.shape.exportStep(dir + "/Y-" + role + ".step");
       parts.push({name: role, volume: shape.volume(), holes: member.component.derivedRouteHoles()});
       shape.close();
     }
     function point(p:{x:Float, y:Float, z:Float}):Array<Float> {
-      var v = F.transformPoint(inverse, p.x, p.y, p.z);
+      final v = F.transformPoint(inverse, p.x, p.y, p.z);
       return [v.x, v.y, v.z];
     }
-    var held:Array<Array<Float>>= [], head:Array<FemPatch> = [], blocks:Array<FemPatch> = [];
-    var derived = machine.derivedFasteners();
+    final held:Array<Array<Float>>= [], head:Array<FemPatch> = [], blocks:Array<FemPatch> = [];
+    final derived = machine.derivedFasteners();
     if (derived == null) throw "Y FE needs derived interfaces";
     for (joint in derived.joints) {
       if (joint.clampedMember == "Ymodule/base"
@@ -45,7 +48,7 @@ class HobberFemExport {
         for (p in joint.worldHoles) held.push(point(p));
       }
       if (joint.clampedMember == "Ymodule/carriage") {
-        var diameter = machinekit.standard.SocketHeadCapScrew.catalog().get(joint.size).diameter;
+        final diameter = machinekit.standard.SocketHeadCapScrew.catalog().get(joint.size).diameter;
         if (joint.receivingMember == "spindleSeat"
           || joint.receivingMember == "outboardCarrier") {
           for (p in joint.worldHoles) {
@@ -65,10 +68,11 @@ class HobberFemExport {
         }
       }
     }
-    var hobPose = poses.get("hob");
+    final hobPose = poses.get("hob");
     if (hobPose == null) throw "Missing hob pose";
-    var hob = F.compose(hobPose, machine.hob.connector("centre").frame), s = machine.yModule.spec;
-    var data = {
+    final hob = F.compose(hobPose, machine.hob.connector("centre").frame);
+    final s = machine.yModule.spec;
+    final data = {
       parts: parts,
       held: held,
       head: head,
@@ -92,19 +96,19 @@ class HobberFemExport {
 
   public static function run(args:Array<String>):Void {
     if (args.length < 1 || args.length > 2) throw "usage: hl main.hl <output dir>";
-    var dir = args[0];
+    final dir = args[0];
     FileAccess.createDirectory(dir);
-    var machine = new FlexsplineHobber();
+    final machine = FlexsplineHobber();
     if (args.length == 2 && args[1] == "y-module") {
       exportY(machine, dir);
       return;
     }
-    var poses = machine.solvedPoses(),
-      back = F.inverse(HobberSkeleton.reference().workFrame()),
-      seatZ = HobberSkeleton.reference().nativeHobCentreZ;
-    var partList:Array<Any> = [];
+    final poses = machine.solvedPoses();
+    final back = F.inverse(HobberSkeleton.reference().workFrame());
+    final seatZ = HobberSkeleton.reference().nativeHobCentreZ;
+    final partList:Array<Any> = [];
     function requirePose(id:String) {
-      var pose = poses.get(id);
+      final pose = poses.get(id);
       if (pose == null) throw "Missing pose for " + id;
       return pose;
     }
@@ -117,14 +121,18 @@ class HobberFemExport {
       throw "no part " + designation;
     }
     for (design in ["GE-X-carriage", "GE-Z-saddle", "GE-spindle-seat", "GE-motor-cradle"]) {
-      var part = member("HOBBER-" + design);
-      var saddle = part as? HobberMadePart ?? throw new Exception('Expected HobberMadePart for HOBBER-$design');
-      var geo = saddle.geometry(), entryId = "";
+      final part = member("HOBBER-" + design);
+      final saddle = part as? HobberMadePart ?? throw Exception('Expected HobberMadePart for HOBBER-$design');
+      final geo = saddle.geometry();
+      var entryId = "";
       for (entry in machine.components()) {
         if (entry.component == part) entryId = entry.id;
       }
-      var o = at(entryId, 0, 0, 0), ax = at(entryId, 1, 0, 0), ay = at(entryId, 0, 1, 0), az = at(entryId, 0, 0, 1);
-      var pose = {
+      final o = at(entryId, 0, 0, 0);
+      final ax = at(entryId, 1, 0, 0);
+      final ay = at(entryId, 0, 1, 0);
+      final az = at(entryId, 0, 0, 1);
+      final pose = {
         id: entryId,
         origin: [r(o.x), r(o.y), r(o.z - seatZ)],
         axes: [
@@ -134,8 +142,8 @@ class HobberFemExport {
         ]
       };
       geo.shape.exportStep('$dir/$design.step');
-      var props = saddle.massProperties();
-      var holes = [for (h in saddle.holes()) {
+      final props = saddle.massProperties();
+      final holes = [for (h in saddle.holes()) {
         id: h.id,
         kind: h.kind,
         thread: h.thread,
@@ -161,14 +169,14 @@ class HobberFemExport {
     // integral rib carriage from nominal boxes.
     for (entry in machine.components()) {
       if (!entry.id.startsWith("Xrib-")) continue;
-      var component = entry.component;
-      var shape = component.geometry();
+      final component = entry.component;
+      final shape = component.geometry();
       shape.shape.exportStep('$dir/${entry.id}.step');
-      var props = component.massProperties();
-      var origin = at(entry.id, 0, 0, 0);
-      var ax = at(entry.id, 1, 0, 0);
-      var ay = at(entry.id, 0, 1, 0);
-      var az = at(entry.id, 0, 0, 1);
+      final props = component.massProperties();
+      final origin = at(entry.id, 0, 0, 0);
+      final ax = at(entry.id, 1, 0, 0);
+      final ay = at(entry.id, 0, 1, 0);
+      final az = at(entry.id, 0, 0, 1);
       partList.push({
         name: entry.id,
         pose: {
@@ -192,32 +200,32 @@ class HobberFemExport {
     }
     // Component poses: where each part's authored frame lies in the work frame (to see the offset to the authored frame).
     // Servo group on the cradle: exactly the members and weights HobberFrameChecks.spindleDrive uses.
-    var ids = ["spindle/motor", "spindle/motorShaft", "spindle/motorPulley", "spindle/motorEncoder", "motorCradle"],
-      servo = {
-        mass: 0.0,
-        x: 0.0,
-        y: 0.0,
-        z: 0.0
-      },
-      members:Array<Any> = [];
+    final ids = ["spindle/motor", "spindle/motorShaft", "spindle/motorPulley", "spindle/motorEncoder", "motorCradle"];
+    final servo = {
+      mass: 0.0,
+      x: 0.0,
+      y: 0.0,
+      z: 0.0
+    };
+    final members:Array<Any> = [];
     for (m in machine.components()) {
       if (!ids.contains(m.id)) continue;
-      var weight = m.id == "motorCradle" ? 1.0 / 3 : 1.0,
-        props = m.component.massProperties(),
-        p = at(m.id, props.centreOfMass.x, props.centreOfMass.y, props.centreOfMass.z);
+      final weight = m.id == "motorCradle" ? 1.0 / 3 : 1.0;
+      final props = m.component.massProperties();
+      final p = at(m.id, props.centreOfMass.x, props.centreOfMass.y, props.centreOfMass.z);
       servo.mass += weight * props.mass;
       servo.x += weight * props.mass * p.x;
       servo.y += weight * props.mass * p.y;
       servo.z += weight * props.mass * (p.z - seatZ);
       members.push({id: m.id, mass: props.mass, weight: weight, com: [r(p.x), r(p.y), r(p.z - seatZ)]});
     }
-    var cradle = member("HOBBER-GE-motor-cradle").massProperties();
-    var cc = at("motorCradle", cradle.centreOfMass.x, cradle.centreOfMass.y, cradle.centreOfMass.z);
-    var cradleData = {
+    final cradle = member("HOBBER-GE-motor-cradle").massProperties();
+    final cc = at("motorCradle", cradle.centreOfMass.x, cradle.centreOfMass.y, cradle.centreOfMass.z);
+    final cradleData = {
       bolts: [for (b in HobberMotorCradle.cradleFloorBolts()) [b.x, b.y]],
       rest: HobberMotorCradle.cradleRest()
     };
-    var servoData = {
+    final servoData = {
       mass: servo.mass,
       com: [r(servo.x / servo.mass), r(servo.y / servo.mass), r(servo.z / servo.mass)],
       members: members,
@@ -226,7 +234,8 @@ class HobberFemExport {
       cradleComAuthored: [r(cradle.centreOfMass.x), r(cradle.centreOfMass.y), r(cradle.centreOfMass.z)]
     };
     // Head on the A flange.
-    var def = machine.definition(), turning = new Map<String, Bool>();
+    final def = machine.definition();
+    final turning = Map<String, Bool>();
     turning.set("swivel/output", true);
     var changed = true;
     while (changed) {
@@ -238,28 +247,31 @@ class HobberFemExport {
         }
       }
     }
-    var mass = 0.0, mx = 0.0, my = 0.0, mz = 0.0;
+    var mass = 0.0;
+    var mx = 0.0;
+    var my = 0.0;
+    var mz = 0.0;
     for (m in machine.components()) {
       if (turning.exists(m.id)) {
-        var props = m.component.massProperties(),
-          p = at(m.id, props.centreOfMass.x, props.centreOfMass.y, props.centreOfMass.z);
+        final props = m.component.massProperties();
+        final p = at(m.id, props.centreOfMass.x, props.centreOfMass.y, props.centreOfMass.z);
         mass += props.mass;
         mx += props.mass * p.x;
         my += props.mass * p.y;
         mz += props.mass * p.z;
       }
     }
-    var tool = F.transformPoint(F.compose(back, F.compose(requirePose("hob"), machine.hob.connector("centre").frame)),
+    final tool = F.transformPoint(F.compose(back, F.compose(requirePose("hob"), machine.hob.connector("centre").frame)),
       0,
       0, 0);
-    var headData = {
+    final headData = {
       mass: mass,
       com: [r(mx / mass), r(my / mass), r(mz / mass - seatZ)],
       outputFaceX: HobberSkeleton.reference().swivelNativeX,
       hob: [r(tool.x), r(tool.y), r(tool.z - seatZ)]
     };
     // Z moving mass (everything on the Z joint) for the saddle's inertial loads.
-    var moving = new Map<String, Bool>();
+    final moving = Map<String, Bool>();
     moving.set("blockZLeft", true);
     changed = true;
     while (changed) {
@@ -271,31 +283,34 @@ class HobberFemExport {
         }
       }
     }
-    var zm = 0.0, zx = 0.0, zy = 0.0, zz = 0.0;
+    var zm = 0.0;
+    var zx = 0.0;
+    var zy = 0.0;
+    var zz = 0.0;
     for (m in machine.components()) {
       if (moving.exists(m.id)) {
-        var props = m.component.massProperties(),
-          p = at(m.id, props.centreOfMass.x, props.centreOfMass.y, props.centreOfMass.z);
+        final props = m.component.massProperties();
+        final p = at(m.id, props.centreOfMass.x, props.centreOfMass.y, props.centreOfMass.z);
         zm += props.mass;
         zx += props.mass * p.x;
         zy += props.mass * p.y;
         zz += props.mass * p.z;
       }
     }
-    var zMoving = {mass: zm, com: [r(zx / zm), r(zy / zm), r(zz / zm - seatZ)]};
+    final zMoving = {mass: zm, com: [r(zx / zm), r(zy / zm), r(zz / zm - seatZ)]};
     // Use the actual column steel contacts; no second footprint declaration.
-    var footprints:Array<{x0:Float, x1:Float, y0:Float, y1:Float}>= [];
+    final footprints:Array<{x0:Float, x1:Float, y0:Float, y1:Float}>= [];
     var xmin = Math.POSITIVE_INFINITY;
     var xmax = Math.NEGATIVE_INFINITY;
-    var toDeck = F.inverse(requirePose("Xbridge"));
-    var cache = new machinekit.assembly.PosedParts();
+    final toDeck = F.inverse(requirePose("Xbridge"));
+    final cache = machinekit.assembly.PosedParts();
     defer cache.close();
     for (entry in machine.components()) {
       if (entry.id.startsWith("column/")
         && (entry.component is machinekit.structural.CastInsert)
         && entry.component.parameterToken("role") == "column-mount") {
-        var placed = cache.posed(entry.component, F.compose(toDeck, requirePose(entry.id)));
-        var box = machinekit.assembly.PosedParts.boxOf(placed);
+        final placed = cache.posed(entry.component, F.compose(toDeck, requirePose(entry.id)));
+        final box = machinekit.assembly.PosedParts.boxOf(placed);
         placed.close();
         footprints.push({x0: r(box.minX, 6), x1: r(box.maxX, 6), y0: r(box.minY, 6), y1: r(box.maxY, 6)});
         xmin = Math.min(xmin, box.minX);
@@ -303,7 +318,7 @@ class HobberFemExport {
       }
     }
     if (footprints.length == 0) throw "Carriage FE export needs column steel contacts";
-    var columnSoleJoint = {
+    final columnSoleJoint = {
       contactCentreLocal: [r((xmin + xmax) / 2, 6), 0.0, HobberXCarriage.xCarriageTop(HobberSkeleton.reference())],
       deckThicknessMm: machine.skeleton.xCarriageThickness,
       contactFootprints: footprints

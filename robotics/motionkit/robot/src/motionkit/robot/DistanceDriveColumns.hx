@@ -7,32 +7,28 @@ import motionkit.planner.JointPathSamples;
 
 /** The process coordinate and its followers, applied after any geometric IK/refinement. */
 class DistanceDriveColumns {
-  final drive:DistanceDrive;
   final origin:Float;
-  final projection:Null<CouplingProjection>;
   final affected:Array<Bool>;
 
   public static function forPath(path:PosePath,
       start:Array<Float>,
       solver:KinematicsSolver,
       projection:Null<CouplingProjection>):Null<DistanceDriveColumns> {
-    var drive = path.drive;
+    final drive = path.drive;
     if (drive == null) return null;
     final axis = solver as? AxisKinematics;
     if (axis != null) {
       projection = axis.derivedProjection();
     }
-    return new DistanceDriveColumns(drive, start, projection);
+    return DistanceDriveColumns(drive, start, projection);
   }
 
-  public function new(drive:DistanceDrive, start:Array<Float>, projection:Null<CouplingProjection>) {
+  public function new(final drive:DistanceDrive, start:Array<Float>, final projection:Null<CouplingProjection>) {
     if (drive == null || start == null || drive.joint >= start.length
       || !Math.isFinite(start[drive.joint])) {
       throw "Distance drive needs a joint in the current configuration";
     }
-    this.drive = drive;
     this.origin = start[drive.joint];
-    this.projection = projection;
     affected = [for (_ in start) false];
     affected[drive.joint] = true;
     if (projection != null) {
@@ -80,7 +76,7 @@ class DistanceDriveColumns {
     }
     curve.clearanceProof = null;
     for (sample in 0...curve.s.length) {
-      var distance = curve.s[sample];
+      final distance = curve.s[sample];
       position(curve.q[sample], distance);
       velocity(curve.qPrime[sample], distance);
       acceleration(curve.qDoublePrime[sample], distance, true);

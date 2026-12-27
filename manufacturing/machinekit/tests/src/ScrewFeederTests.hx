@@ -20,14 +20,14 @@ class ScrewFeederTests {
   }
   static function observed(device:ScrewFeederDevice):processkit.screwdriving
     .feeding.ScrewFeederDevice.ScrewFeederReading {
-    var value = device.reading();
+    final value = device.reading();
     if (value == null) throw "Feeder has no acquisition";
     return value;
   }
   public static function run():Void {
     checks = 0;
-    var nest = new FeederNest();
-    var model = new ScrewFeederModel(["a",
+    final nest = FeederNest();
+    final model = ScrewFeederModel(["a",
       "b"], 2, 0.1, 0.2, 1, "test", () -> nest.present, (id) -> {
         nest.present = true;
         nest.id = id;
@@ -83,9 +83,9 @@ class ScrewFeederTests {
     model.enable(true);
     model.poll(1.46);
     check(observed(model).ready, "Explicit cleared jam recovery preserves inventory");
-    var io = new ScriptedFeederIo();
-    var profile = new ScrewFeederIoProfile(0, 1, 0, 1, null, null, "io", 0.1, 0.5);
-    var device = new DiscreteScrewFeeder(io, profile);
+    final io = ScriptedFeederIo();
+    final profile = ScrewFeederIoProfile(0, 1, 0, 1, null, null, "io", 0.1, 0.5);
+    final device = DiscreteScrewFeeder(io, profile);
     device.enable(true);
     io.acquire(1, 0, [true, false]);
     device.poll(0);
@@ -111,24 +111,24 @@ class ScrewFeederTests {
     check(!io.outputs[1], "Hardware restart does not replay delivery");
     device.poll(0.2);
     check(device.faultDetail() != null && !io.outputs[0], "Repeated acquisitions do not hide stale feedback");
-    var conflict = new DiscreteScrewFeeder(io, profile);
+    final conflict = DiscreteScrewFeeder(io, profile);
     io.acquire(5, 0.2, [true, false]);
     conflict.poll(0.2);
     io.acquire(5, 0.2, [false, false]);
     conflict.poll(0.2);
     check(conflict.faultDetail() != null, "A repeated source sequence cannot change inputs");
-    var timing = new DiscreteScrewFeeder(io, profile);
+    final timing = DiscreteScrewFeeder(io, profile);
     timing.enable(true);
     io.acquire(6, 0.3, [true, false]);
     timing.poll(0.3);
     timing.request();
     for (i in 1...8) {
-      var at = 0.3 + i * 0.08;
+      final at = 0.3 + i * 0.08;
       io.acquire(6 + i, at, [true, false]);
       timing.poll(at);
     }
     check(timing.faultDetail() != null && !io.outputs[1], "Delivery timeout still fires under fresh I/O");
-    var diagnosed = new DiscreteScrewFeeder(io, new ScrewFeederIoProfile(0, 1, 0, 1, 2, 3, "io", 0.1, 0.5));
+    final diagnosed = DiscreteScrewFeeder(io, ScrewFeederIoProfile(0, 1, 0, 1, 2, 3, "io", 0.1, 0.5));
     diagnosed.enable(true);
     io.acquire(20, 1, [true, false, true, false]);
     diagnosed.poll(1);
@@ -136,8 +136,8 @@ class ScrewFeederTests {
     io.acquire(21, 1.01, [true, false, false, true]);
     diagnosed.poll(1.01);
     check(diagnosed.faultDetail() != null && observed(diagnosed).jammed == true, "Installed jam input stops feeding");
-    var resetNest = new FeederNest();
-    var reset = new ScrewFeederModel(["reset"],
+    final resetNest = FeederNest();
+    final reset = ScrewFeederModel(["reset"],
       1,
       0.1,
       0.2,
@@ -153,12 +153,12 @@ class ScrewFeederTests {
     reset.poll(0.5);
     check(reset.deliveries == 0 && !resetNest.present && reset.bulk() == 1,
       "Session reset restores authored inventory without replay");
-    var empty = new ScrewFeederModel([], 1, 0.1, 0.2, 1, "empty", () -> false, (_) -> {});
+    final empty = ScrewFeederModel([], 1, 0.1, 0.2, 1, "empty", () -> false, (_) -> {});
     empty.enable(true);
     empty.poll(0);
     check(observed(empty).empty == true && !observed(empty).ready, "An initially empty bowl is represented explicitly");
-    var blockedNest = new FeederNest();
-    var blocked = new ScrewFeederModel(["blocked"],
+    final blockedNest = FeederNest();
+    final blocked = ScrewFeederModel(["blocked"],
       1, 0.1, 0.2, 1, "blocked", () -> blockedNest.present, (_) -> {
         throw "must not deposit";
       });
@@ -169,32 +169,33 @@ class ScrewFeederTests {
     blockedNest.present = true;
     blocked.poll(0.32);
     check(blocked.faultDetail() != null && blocked.deliveries == 0, "New occupancy during transport prevents deposit");
-    var delayed = new ScrewFeederModel(["late"], 1, 0.1, 0.2, 1, "late", () -> false, (_) -> {});
+    final delayed = ScrewFeederModel(["late"], 1, 0.1, 0.2, 1, "late", () -> false, (_) -> {});
     delayed.enable(true);
     delayed.poll(0);
     delayed.poll(0.11);
     delayed.request();
     delayed.poll(1.2);
     check(delayed.faultDetail() != null && delayed.deliveries == 0, "Expired metering never deposits a late screw");
-    var source = new DiscreteScrewFeeder(io, profile);
+    final source = DiscreteScrewFeeder(io, profile);
     io.acquire(30, 2, [true, false]);
     source.poll(2);
     io.acquire(29, 2.01, [true, false]);
     source.poll(2.01);
     check(source.faultDetail() != null, "Hardware source sequence regression stops feeding");
-    var malformed = new DiscreteScrewFeeder(io, profile);
+    final malformed = DiscreteScrewFeeder(io, profile);
     io.acquire(31, 2.1, [true]);
     malformed.poll(2.1);
     check(malformed.faultDetail() != null, "A short acquisition cannot fabricate presence");
-    rejects(() -> new ScrewFeederIoProfile(0, 0, 0, 1, null, null, "bad", 0.1, 1), "Output pins cannot alias");
-    rejects(() -> new ScrewFeederModel(["same", "same"], 1, 0.1, 0.2, 1, "bad", () -> false, (_) -> {}),
+    rejects(() -> ScrewFeederIoProfile(0, 0, 0, 1, null, null, "bad", 0.1, 1), "Output pins cannot alias");
+    rejects(() -> ScrewFeederModel(["same", "same"], 1, 0.1, 0.2, 1, "bad", () -> false, (_) -> {}),
       "Inventory identities cannot alias");
-    var waitIo = new ScriptedFeederIo(), waitDevice = new DiscreteScrewFeeder(waitIo, profile);
+    final waitIo = ScriptedFeederIo();
+    final waitDevice = DiscreteScrewFeeder(waitIo, profile);
     waitIo.acquire(1, 0, [true, false]);
     waitDevice.poll(0);
-    var wait = new processkit.screwdriving.skill.WaitForScrewFeeder(waitDevice, 1);
+    final wait = processkit.screwdriving.skill.WaitForScrewFeeder(waitDevice, 1);
     wait.start();
-    var snapshot = new robotkit.core.RobotSnapshot("feeder-test", Int64.ofInt(1), Int64.ofInt(0), [], [], [], 0, 0);
+    final snapshot = robotkit.core.RobotSnapshot("feeder-test", Int64.ofInt(1), Int64.ofInt(0), [], [], [], 0, 0);
     var status = wait.update(snapshot, 0.01);
     check(!waitIo.outputs[1], "Shared preparation waits for enabled acquisition before requesting");
     waitIo.acquire(2, 0.01, [true, false]);
@@ -210,7 +211,7 @@ class ScrewFeederTests {
       case _:
         false;
     }, "Shared preparation succeeds only on actual hardware receipt");
-    var cancel = new processkit.screwdriving.skill.WaitForScrewFeeder(waitDevice, 1);
+    final cancel = processkit.screwdriving.skill.WaitForScrewFeeder(waitDevice, 1);
     cancel.start();
     cancel.cancel();
     check(!waitIo.outputs[0] && !waitIo.outputs[1], "Cancelling preparation safely stops hardware feeding");

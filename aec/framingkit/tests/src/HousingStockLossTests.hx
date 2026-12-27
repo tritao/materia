@@ -14,7 +14,7 @@ function lattice():String return HouseFiles.source("housing-t2.hxon");
 function rates():HousingPrices return HousingPrices.parse(HousingPrices.defaults()).unwrap();
 
 function line(prices:HousingPrices, id:String):PriceLine
-  return prices.rows.find(row -> row.id == id) ?? throw new Exception("Missing price " + id);
+  return prices.rows.find(row -> row.id == id) ?? throw Exception("Missing price " + id);
 
 function near(a:Float, b:Float):Bool return Math.abs(a - b) < 1e-6;
 
@@ -34,10 +34,11 @@ function near(a:Float, b:Float):Bool return Math.abs(a - b) < 1e-6;
 }
 
 @:test function barPlanStaysOutOfThePricedSteel():Void {
-  final plan = FramingPipeline.load(lattice()).unwrap(), prices = rates();
+  final plan = FramingPipeline.load(lattice()).unwrap();
+  final prices = rates();
   final m = HousingMeasures.read(plan).unwrap();
-  final bars = new ProductionPlan(ManufacturingAudit.resolve(new ResolvedFraming(plan.building)),
-    new ProductionLimits());
+  final bars = ProductionPlan(ManufacturingAudit.resolve(ResolvedFraming(plan.building)),
+    ProductionLimits());
   final priced = line(prices, "PT02").quantity(m) + line(prices, "PT03").quantity(m);
   final loss = line(prices, "PT04").quantity(m);
   Expect.that(near(priced, bars.audit.kg));
@@ -58,9 +59,11 @@ function near(a:Float, b:Float):Bool return Math.abs(a - b) < 1e-6;
 
 /** A quote that includes stock loss sets PT04 to zero. No other line may move. */
 @:test function lossInclusiveQuoteDropsOnlyPT04():Void {
-  final m = HousingMeasures.read(FramingPipeline.load(lattice()).unwrap()).unwrap(), prices = rates();
+  final m = HousingMeasures.read(FramingPipeline.load(lattice()).unwrap()).unwrap();
+  final prices = rates();
   final offer = HousingPrices.parse(HousingPrices.defaults().replace("steel_kg\t0.05", "steel_kg\t0")).unwrap();
-  final net = new HousingCost(m, prices), inclusive = new HousingCost(m, offer);
+  final net = HousingCost(m, prices);
+  final inclusive = HousingCost(m, offer);
   final allowance = line(prices, "PT04").amount(m);
   Expect.that(allowance > 0);
   for (row in offer.rows)

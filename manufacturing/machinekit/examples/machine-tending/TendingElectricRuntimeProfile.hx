@@ -18,22 +18,23 @@ class TendingElectricRuntimeProfile {
       jawStrokeClear:Bool,
       limits:TendingGuardLimits,
       raw:TendingAccessRow):TendingRuntimeProfile {
-    var withdrawal = plan.withdrawal;
+    final withdrawal = plan.withdrawal;
     if (!plan.transfer.found || !plan.approachStateTransferClear || withdrawal == null || !withdrawal.freeEdgesClear
       || !jawStrokeClear) {
       throw "Electric runtime requires validated access, withdrawal and jaw stroke";
     }
     if (!plan.constrainedApproachClear && !plan.requiresGuardedContact) throw "Approach is blocked";
-    var source = raw.routeQ, offsets = plan.jointTurnOffsetsRad;
+    final source = raw.routeQ;
+    final offsets = plan.jointTurnOffsetsRad;
     if (source == null || source.length < 2 || offsets.length != 6) throw "Missing electric joint path";
-    var approach:Array<Array<Float>> = [];
+    final approach:Array<Array<Float>> = [];
     for (q in source) {
       if (q.length != 6) throw "Electric waypoint needs six joints";
-      var adjusted = [for (j in 0...6) q[j] + offsets[j]];
+      final adjusted = [for (j in 0...6) q[j] + offsets[j]];
       if (!same(adjusted, adjusted)) throw "Nonfinite electric joint target";
       approach.push(adjusted);
     }
-    var transfer = plan.transfer.waypoints;
+    final transfer = plan.transfer.waypoints;
     if (transfer == null) throw "Missing transfer waypoints";
     for (q in transfer) {
       if (!same(q, q)) throw "Invalid transfer waypoint";
@@ -42,8 +43,10 @@ class TendingElectricRuntimeProfile {
       approach[0])) {
       throw "Transfer/approach discontinuity";
     }
-    var incoming:Array<TendingRouteEdge> = [], outgoing:Array<TendingRouteEdge> = [];
-    var exitOwner = withdrawal.stockOwner, exitOpeningMm = withdrawal.jawOpeningMm;
+    final incoming:Array<TendingRouteEdge> = [];
+    final outgoing:Array<TendingRouteEdge> = [];
+    final exitOwner = withdrawal.stockOwner;
+    final exitOpeningMm = withdrawal.jawOpeningMm;
     function edge(a:Array<Float>, b:Array<Float>, guarded:Bool, separating:Bool):TendingRouteEdge return {
       kind: guarded ? "guardedJointEdge" : "jointEdge",
       from: a.copy(),
@@ -60,13 +63,13 @@ class TendingElectricRuntimeProfile {
         plan.requiresGuardedContact && i - 1 >= plan.failedApproachEdge,
         false));
     }
-    var guarded = withdrawal.guardedEdges;
+    final guarded = withdrawal.guardedEdges;
     for (i in 1...approach.length) {
-      var end = approach.length - i;
+      final end = approach.length - i;
       outgoing.push(edge(approach[end], approach[end - 1], guarded.contains(end), true));
     }
     for (i in 1...transfer.length) {
-      var end = transfer.length - i;
+      final end = transfer.length - i;
       outgoing.push(edge(transfer[end], transfer[end - 1], false, true));
     }
     for (edges in [incoming, outgoing]) {
@@ -77,38 +80,43 @@ class TendingElectricRuntimeProfile {
         }
       }
     }
-    var last = incoming[incoming.length - 1], first = outgoing[0];
+    final last = incoming[incoming.length - 1];
+    final first = outgoing[0];
     if (!same(last.to, first.from) || !same(outgoing[outgoing.length - 1].to,
       transfer[0])) {
       throw "Electric round trip does not close";
     }
-    var locating:Null<TendingLocatingCorridor> = null, search = plan.locating;
+    var locating:Null<TendingLocatingCorridor> = null;
+    final search = plan.locating;
     if (search != null) {
       if (plan.station != "vise-load" || search.commandCorridorClear != true || !search.returnCorridorClear
         || search.returnPolicy
         != "reverse executed search samples") {
         throw "Locating needs certified command and open-jaw return corridors";
       }
-      var samples = raw.locatingQ;
+      final samples = raw.locatingQ;
       if (samples == null || samples.length < 2) throw "Missing locating command samples";
       for (q in samples) {
         if (!same(q, q)) throw "Locating sample needs six finite arm coordinates";
       }
-      var bound = [for (q in samples) [for (j in 0...6) q[j] + offsets[j]]];
+      final bound = [for (q in samples) [for (j in 0...6) q[j] + offsets[j]]];
       if (!same(bound[0], last.to)) throw "Locating/insertion discontinuity";
       locating = {samples: bound, limits: search};
     }
-    var placing:Null<TendingPlacingCorridor> = null, support = limits.beforeRelease;
+    var placing:Null<TendingPlacingCorridor> = null;
+    final support = limits.beforeRelease;
     if (support != null) {
-      var t = support.entryFraction;
+      final t = support.entryFraction;
       if (!plan.station.startsWith("outfeedTray-") || t == null || !Math.isFinite(t) || t < 0 || t >= 1
         || !support.returnCorridorClear) {
         throw "Support placement requires a reviewed final-segment subset and return";
       }
-      var a = last.from, b = last.to;
-      var entry = [for (j in 0...6) a[j] + t * (b[j] - a[j])], prefix = incoming.slice(0, incoming.length - 1);
+      final a = last.from;
+      final b = last.to;
+      final entry = [for (j in 0...6) a[j] + t * (b[j] - a[j])];
+      final prefix = incoming.slice(0, incoming.length - 1);
       if (t > 0) prefix.push(edge(a, entry, false, false));
-      var returning = outgoing.copy();
+      final returning = outgoing.copy();
       if (!same(first.from, b) || !same(first.to, a)) throw "Support approach/return segment differs";
       returning[0] = edge(entry, a, first.kind == "guardedJointEdge", true);
       placing = {limits: support, samples: [entry, b], incoming: prefix, outgoing: returning};
@@ -138,7 +146,7 @@ class TendingElectricRuntimeProfile {
   /** `edges` as the executor takes them, without the review's bookkeeping. */
   public static function executable(edges:Array<TendingRouteEdge>):Array<TendingElectricEdge> return [for (edge in edges)
     {
-      var limits = edge.contactPolicy;
+      final limits = edge.contactPolicy;
       {
         kind: edge.kind,
         from: edge.from,

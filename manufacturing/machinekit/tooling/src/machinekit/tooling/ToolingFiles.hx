@@ -14,7 +14,7 @@ class ToolingFiles {
       }
       return;
     }
-    var parent = ({var _p = std.fs.Path.of(path).parent();
+    final parent = ({final _p = std.fs.Path.of(path).parent();
     _p?.toString() ?? "";
     });
     if (parent != "" && parent != path) directory(parent);

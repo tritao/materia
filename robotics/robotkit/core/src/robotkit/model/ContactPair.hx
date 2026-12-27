@@ -9,17 +9,10 @@ import robotkit.model.CollisionShape.ContactSurface;
  * It applies whatever the shapes' own contact modes say.
  */
 class ContactPair {
-  public var linkA:LinkId;
-  public var shapeA:Int;
-  public var linkB:LinkId;
-  public var shapeB:Int;
   public var surface:ContactSurface;
 
-  public function new(linkA:LinkId, shapeA:Int, linkB:LinkId, shapeB:Int, ?surface:ContactSurface) {
-    this.linkA = linkA;
-    this.shapeA = shapeA;
-    this.linkB = linkB;
-    this.shapeB = shapeB;
-    this.surface = surface ?? new ContactSurface();
+  public function new(public var linkA:LinkId, public var shapeA:Int, public var linkB:LinkId, public var shapeB:Int,
+      ?surface:ContactSurface) {
+    this.surface = surface ?? ContactSurface();
   }
 }

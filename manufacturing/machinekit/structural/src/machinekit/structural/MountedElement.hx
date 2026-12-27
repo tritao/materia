@@ -16,13 +16,11 @@ typedef ElementMountBore = {
  * mount connectors. Today's generic tape scale deliberately cannot supply it.
  */
 class MountedElement {
-  public final component:MachineComponent;
   public final connectors:Array<Connector>;
   public final bore:ElementMountBore;
-  public final thread:ThreadSpec;
 
-  public function new(component:MachineComponent,
-      connectors:Array<Connector>, bore:ElementMountBore, thread:ThreadSpec) {
+  public function new(public final component:MachineComponent,
+      connectors:Array<Connector>, bore:ElementMountBore, public final thread:ThreadSpec) {
     if (connectors.length == 0
       || !thread.internal) {
       throw "Mounted element requires connectors and an internal receiving thread";
@@ -33,18 +31,17 @@ class MountedElement {
       == "") {
       throw "Mounted element requires identified, finite counterbored drilling";
     }
-    var seen:Map<String, Bool> = [];
+    final seen:Map<String, Bool> = [];
     for (c in connectors) {
       if (seen.exists(c.name)) throw "Duplicate element connector: " + c.name;
       seen.set(c.name, true);
       // Use the owning recipe's connector, not a caller's replacement frame.
-      var actual = component.connector(c.name);
+      final actual = component.connector(c.name);
       if (materia.project.CanonicalJson.write(actual.frame)
         != materia.project.CanonicalJson.write(c.frame)) {
         throw "Element connector differs from its recipe";
       }
     }
-    this.component = component;
     this.connectors = [for (c in connectors) component.connector(c.name)];
     this.bore = {
       diameter: bore.diameter,
@@ -52,23 +49,22 @@ class MountedElement {
       counterboreDepth: bore.counterboreDepth,
       reference: bore.reference
     };
-    this.thread = thread;
   }
 
   public static function of(component:MachineComponent):MountedElement {
     if (component is machinekit.motion.LinearRail) {
-      return new MountedElement(component, component.mountingConnectors(), component.mountingHole(),
+      return MountedElement(component, component.mountingConnectors(), component.mountingHole(),
         component.mountingThread());
     }
     if (component is machinekit.transmission.GearRackRun) {
-      return new MountedElement(component,
+      return MountedElement(component,
         [for (i in 0...component.count) for (c in component.section.mountingConnectors())
         component.connector('section${i+1}-' + c.name)],
         component.section.mountingHole(),
         component.section.mountingThread());
     }
     if (component is machinekit.transmission.GearRack) {
-      return new MountedElement(component, component.mountingConnectors(), component.mountingHole(),
+      return MountedElement(component, component.mountingConnectors(), component.mountingHole(),
         component.mountingThread());
     }
     throw "Element recipe has no declared mounting drilling: " + component.designation;

@@ -7,19 +7,7 @@ package stockkit;
   surfaces no move has touched.
  **/
 class StockInterval {
-  public final lo:Float;
-  public final hi:Float;
-  public final loSource:Int;
-  public final hiSource:Int;
-  public final loNormal:Array<Float>;
-  public final hiNormal:Array<Float>;
 
-  public function new(lo:Float, hi:Float, loSource:Int, hiSource:Int, loNormal:Array<Float>, hiNormal:Array<Float>) {
-    this.lo = lo;
-    this.hi = hi;
-    this.loSource = loSource;
-    this.hiSource = hiSource;
-    this.loNormal = loNormal;
-    this.hiNormal = hiNormal;
-  }
+  public function new(public final lo:Float, public final hi:Float, public final loSource:Int,
+      public final hiSource:Int, public final loNormal:Array<Float>, public final hiNormal:Array<Float>) {}
 }

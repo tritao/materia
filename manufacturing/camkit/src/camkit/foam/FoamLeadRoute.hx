@@ -22,21 +22,21 @@ class FoamLeadRoute {
 
   public function new(curves:RuledCurves, winding:Float, setup:Setup, settings:FoamCutSettings,
       ?protectedParts:Array<Array<Fixture>>) {
-    var stock = setup.stock;
-    var frame = setup.wireFrame;
+    final stock = setup.stock;
+    final frame = setup.wireFrame;
     if (stock == null || frame == null || Math.abs(frame.direction.z) > 1e-10) {
       throw "Foam leads need stock and a horizontal wire frame";
     }
-    var block = new Fixture("stock", stock.minX, stock.maxX, stock.minY, stock.maxY, stock.bottom, stock.top);
-    var offsets = setup.wireSet?.offsets ?? [p(0, 0, 0)];
+    final block = Fixture("stock", stock.minX, stock.maxX, stock.minY, stock.maxY, stock.bottom, stock.top);
+    final offsets = setup.wireSet?.offsets ?? [p(0, 0, 0)];
     var safeBase = stock.safeZ;
     for (offset in offsets) safeBase = Math.max(safeBase, stock.safeZ - frame.vector(offset).z);
-    var h = p(frame.direction.y, -frame.direction.x, 0);
+    final h = p(frame.direction.y, -frame.direction.x, 0);
     var low = Math.POSITIVE_INFINITY;
     var high = Math.NEGATIVE_INFINITY;
     for (x in [stock.minX, stock.maxX]) {
       for (y in [stock.minY, stock.maxY]) {
-        var value = x * h.x + y * h.y;
+        final value = x * h.x + y * h.y;
         low = Math.min(low, value);
         high = Math.max(high, value);
       }
@@ -44,32 +44,32 @@ class FoamLeadRoute {
     var found:Null<LeadChoice> = null;
     for (index in 0...curves.spans.length) {
       for (fraction in [0.0, 0.5]) {
-        var routed = rotate(curves.spans, index, fraction);
-        var start = RuledGeometry.pointsAt(routed[0], 0);
-        var first = RuledGeometry.sides(routed[0]);
-        var last = RuledGeometry.sides(routed[routed.length - 1]);
-        var na = normal(last.a, first.a, winding);
-        var nb = normal(last.b, first.b, winding);
+        final routed = rotate(curves.spans, index, fraction);
+        final start = RuledGeometry.pointsAt(routed[0], 0);
+        final first = RuledGeometry.sides(routed[0]);
+        final last = RuledGeometry.sides(routed[routed.length - 1]);
+        final na = normal(last.a, first.a, winding);
+        final nb = normal(last.b, first.b, winding);
         if (na == null || nb == null || frame.vector(na).z < -1e-10 || frame.vector(nb).z < -1e-10) continue;
-        var a = exit(start.a, na, frame, h, low, high, stock.top, settings.clearance);
-        var b = exit(start.b, nb, frame, h, low, high, stock.top, settings.clearance);
-        var height = Math.max(safeBase, Math.max(frame.point(a).z, frame.point(b).z)) + settings.clearance;
-        var aa = raised(a, height, frame);
-        var ab = raised(b, height, frame);
-        var descent = Ruled(Line(aa, a), Line(ab, b));
-        var lead = Ruled(Line(a, start.a), Line(b, start.b));
+        final a = exit(start.a, na, frame, h, low, high, stock.top, settings.clearance);
+        final b = exit(start.b, nb, frame, h, low, high, stock.top, settings.clearance);
+        final height = Math.max(safeBase, Math.max(frame.point(a).z, frame.point(b).z)) + settings.clearance;
+        final aa = raised(a, height, frame);
+        final ab = raised(b, height, frame);
+        final descent = Ruled(Line(aa, a), Line(ab, b));
+        final lead = Ruled(Line(a, start.a), Line(b, start.b));
         var clear = true;
         for (i in 0...offsets.length) {
-          var offset = offsets[i];
-          var vector = [offset.x, offset.y, 0.0];
-          var moving = GeometryOffset.translate(descent, vector);
-          var cutting = GeometryOffset.translate(lead, vector);
+          final offset = offsets[i];
+          final vector = [offset.x, offset.y, 0.0];
+          final moving = GeometryOffset.translate(descent, vector);
+          final cutting = GeometryOffset.translate(lead, vector);
           if (!WireSweptClearance.clear(moving, frame, block, settings.radius(), settings.tolerance,
             settings.maxSegments)) {
             clear = false;
             break;
           }
-          var fixtures = protectedParts == null ? stock.fixtures : stock.fixtures.concat(protectedParts[i]);
+          final fixtures = protectedParts == null ? stock.fixtures : stock.fixtures.concat(protectedParts[i]);
           for (fixture in fixtures) {
             if (!WireSweptClearance.clear(moving, frame, fixture, settings.radius(), settings.tolerance,
               settings.maxSegments) || !WireSweptClearance.clear(cutting, frame, fixture, settings.radius(),
@@ -83,7 +83,7 @@ class FoamLeadRoute {
         if (!clear || !RuledLeadClearance.clear(routed, a, b, winding, settings.tolerance, settings.maxSegments)) {
           continue;
         }
-        found = new LeadChoice(spans: routed, seam: start, outside: {a: a, b: b}, above: {a: aa, b: ab});
+        found = LeadChoice(spans: routed, seam: start, outside: {a: a, b: b}, above: {a: aa, b: ab});
         break;
       }
       if (found != null) break;
@@ -96,16 +96,16 @@ class FoamLeadRoute {
   }
 
   public static function raised(point:Vec3, height:Float, frame:WireFrame):Vec3 {
-    var distance = height - frame.point(point).z;
+    final distance = height - frame.point(point).z;
     return p(point.x + distance * frame.u.z, point.y + distance * frame.v.z, point.z);
   }
 
   static function exit(point:Vec3, n:Vec3, frame:WireFrame, h:Vec3, low:Float, high:Float, top:Float,
       clearance:Float):Vec3 {
-    var world = frame.point(point);
-    var normal = frame.vector(n);
-    var along = normal.x * h.x + normal.y * h.y;
-    var at = world.x * h.x + world.y * h.y;
+    final world = frame.point(point);
+    final normal = frame.vector(n);
+    final along = normal.x * h.x + normal.y * h.y;
+    final at = world.x * h.x + world.y * h.y;
     var distance = Math.POSITIVE_INFINITY;
     if (Math.abs(along) > 1e-10) {
       distance = Math.max(clearance, ((along > 0 ? high + clearance : low - clearance) - at) / along);
@@ -116,18 +116,18 @@ class FoamLeadRoute {
   }
 
   static function normal(incoming:PathGeometry, outgoing:PathGeometry, winding:Float):Null<Vec3> {
-    var a = GeometryTools.tangentAt(incoming, GeometryTools.length(incoming));
-    var b = GeometryTools.tangentAt(outgoing, 0);
-    var x = a.y + b.y;
-    var y = -a.x - b.x;
-    var length = Math.sqrt(x * x + y * y);
-    var sign = winding > 0 ? 1.0 : -1.0;
+    final a = GeometryTools.tangentAt(incoming, GeometryTools.length(incoming));
+    final b = GeometryTools.tangentAt(outgoing, 0);
+    final x = a.y + b.y;
+    final y = -a.x - b.x;
+    final length = Math.sqrt(x * x + y * y);
+    final sign = winding > 0 ? 1.0 : -1.0;
     return length < 1e-10 ? null : p(sign * x / length, sign * y / length, 0);
   }
 
   static function rotate(spans:Array<PathGeometry>, index:Int, fraction:Float):Array<PathGeometry> {
     if (fraction == 0) return spans.slice(index).concat(spans.slice(0, index));
-    var result = [trim(spans[index], fraction, 1)];
+    final result = [trim(spans[index], fraction, 1)];
     for (i in index + 1...spans.length) result.push(spans[i]);
     for (i in 0...index) result.push(spans[i]);
     result.push(trim(spans[index], 0, fraction));
@@ -135,19 +135,19 @@ class FoamLeadRoute {
   }
 
   static function trim(geometry:PathGeometry, from:Float, to:Float):PathGeometry {
-    var sides = RuledGeometry.sides(geometry);
+    final sides = RuledGeometry.sides(geometry);
     return Ruled(side(sides.a, from, to), side(sides.b, from, to));
   }
 
   static function side(geometry:PathGeometry, from:Float, to:Float):PathGeometry return switch geometry {
     case Line(_, _):
-      var length = GeometryTools.length(geometry);
+      final length = GeometryTools.length(geometry);
       Line(GeometryTools.pointAt(geometry, length * from), GeometryTools.pointAt(geometry, length * to));
     case Arc(c, r, start, sweep): Arc(c, r, start + sweep * from, sweep * (to - from));
     case _: throw "Foam routing needs planar lines and arcs";
   };
 
-  static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
+  static function p(x:Float, y:Float, z:Float):Vec3 return Vec3(x, y, z);
 }
 
 private struct LeadChoice {

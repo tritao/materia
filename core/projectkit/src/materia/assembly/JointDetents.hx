@@ -11,10 +11,10 @@ class JointDetents {
   /** Detents are finite, strictly ascending and within the travel limits that are set; at least one. */
   public static function valid(detents:Null<Array<Float>>, lower:Null<Float>, upper:Null<Float>):Bool {
     if (detents == null) return true;
-    var list:Array<Float> = detents;
+    final list:Array<Float> = detents;
     if (list.length == 0) return false;
     for (i in 0...list.length) {
-      var value = list[i];
+      final value = list[i];
       if (!Math.isFinite(value) || (i > 0 && value <= list[i - 1])) return false;
       if ((lower != null && value < lower - 1e-9) || (upper != null && value > upper + 1e-9)) return false;
     }
@@ -24,7 +24,7 @@ class JointDetents {
   /** Whether the limits give the joint detents. */
   public static function has(limits:Null<AssemblyJointLimits>):Bool {
     if (limits == null) return false;
-    var list = limits.detents;
+    final list = limits.detents;
     return list != null && list.length > 0;
   }
 
@@ -40,7 +40,7 @@ class JointDetents {
   /** `value` moved to the nearest detent when the joint has any, otherwise unchanged. */
   public static function snap(limits:Null<AssemblyJointLimits>, value:Float):Float {
     if (limits == null) return value;
-    var detents = limits.detents;
+    final detents = limits.detents;
     if (detents == null) return value;
     return detents.length == 0 ? value : nearest(detents, value);
   }

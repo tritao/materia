@@ -27,17 +27,13 @@ typedef ScrewAttemptResult = {
 
 /** Measured attempts and their disposition; exhausting a replacement does not become a motion fault or an OK. */
 class FasteningRunReport {
-  public final fastening:String;
-  public final pass:FasteningPass;
   public final attempts:Array<ScrewAttemptResult> = [];
   public private(set) var finished = false;
   public private(set) var failed = false;
   public private(set) var fault:Null<String> = null;
   public private(set) var skipped:Null<String> = null;
-  public function new(fastening:String, pass:FasteningPass = SinglePass) {
+  public function new(public final fastening:String, public final pass:FasteningPass = SinglePass) {
     if (fastening == null || fastening == "") throw "Fastening report needs its CAD identity";
-    this.fastening = fastening;
-    this.pass = pass;
   }
   public function reset():Void {
     attempts.truncate(0);
@@ -82,9 +78,9 @@ class FasteningRunReport {
   }
   public function recovered():Void {
     if (finished || attempts.length == 0) throw "Recovery report has no active failed attempt";
-    var index = attempts.length - 1;
-    var attempt = attempts[index];
-    var disposition = switch attempt.result.outcome {
+    final index = attempts.length - 1;
+    final attempt = attempts[index];
+    final disposition = switch attempt.result.outcome {
       case ScrewdriverContract.NO_SCREW:
         Missing;
       case ScrewdriverContract.SCREW_LOST:
@@ -116,8 +112,8 @@ class FasteningRunReport {
     fault = message;
     failed = true;
     if (attempts.length > 0) {
-      var index = attempts.length - 1;
-      var last = attempts[index];
+      final index = attempts.length - 1;
+      final last = attempts[index];
       if (last.disposition == PendingRecovery) attempts[index] = withDisposition(last, RecoveryFailed);
     }
   }

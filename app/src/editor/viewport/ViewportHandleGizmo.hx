@@ -35,10 +35,12 @@ class ViewportHandleGizmo {
     final p1 = camera.project(origin[0] + axis[0] * step, origin[1] + axis[1] * step, origin[2] + axis[2] * step,
       width, height);
     if (p0 == null || p1 == null) return null;
-    final vx = p1.x - p0.x, vy = p1.y - p0.y;
+    final vx = p1.x - p0.x;
+    final vy = p1.y - p0.y;
     final len = Math.sqrt(vx * vx + vy * vy);
     if (len < 1e-4) return null;
-    final dx = vx / len, dy = vy / len;
+    final dx = vx / len;
+    final dy = vy / len;
     return {
       ox: p0.x,
       oy: p0.y,
@@ -77,12 +79,14 @@ class ViewportHandleGizmo {
   /** Hit-test the outer portion of a screen-space arrow shaft. */
   public static function hitShaft(px:Float, py:Float, x0:Float, y0:Float, x1:Float, y1:Float,
       minT:Float = 0.25, maxT:Float = 1.05, hitRadius:Float = 9.0):Bool {
-    final vx = x1 - x0, vy = y1 - y0;
+    final vx = x1 - x0;
+    final vy = y1 - y0;
     final len2 = vx * vx + vy * vy;
     if (len2 < 1.0) return false;
     final t = ((px - x0) * vx + (py - y0) * vy) / len2;
     if (t < minT || t > maxT) return false;
-    final dx = px - (x0 + t * vx), dy = py - (y0 + t * vy);
+    final dx = px - (x0 + t * vx);
+    final dy = py - (y0 + t * vy);
     return dx * dx + dy * dy <= hitRadius * hitRadius;
   }
 
@@ -108,17 +112,17 @@ class ViewportHandleGizmo {
     final uy = dy / len;
 
     if (emphasized && haloColor != null) {
-      canvas.strokeTransient(new PathBuilder().moveTo(x0, y0).lineTo(x1, y1).build(), haloColor, 7.0);
+      canvas.strokeTransient(PathBuilder().moveTo(x0, y0).lineTo(x1, y1).build(), haloColor, 7.0);
     }
 
     final headLen = emphasized ? 14.0 : 12.0;
     final headHalfW = emphasized ? 6.5 : 5.5;
     final baseX = x1 - ux * headLen;
     final baseY = y1 - uy * headLen;
-    canvas.strokeTransient(new PathBuilder().moveTo(x0, y0).lineTo(baseX, baseY).build(), color,
+    canvas.strokeTransient(PathBuilder().moveTo(x0, y0).lineTo(baseX, baseY).build(), color,
       emphasized ? 3.8 : 2.6);
 
-    final head = new PathBuilder()
+    final head = PathBuilder()
       .moveTo(x1, y1)
       .lineTo(baseX - uy * headHalfW, baseY + ux * headHalfW)
       .lineTo(baseX + uy * headHalfW, baseY - ux * headHalfW)
@@ -128,12 +132,12 @@ class ViewportHandleGizmo {
 
     final dotR = emphasized ? 4.5 : 3.5;
     if (whiteRingDot) {
-      canvas.fillRoundedRect(new Rect(x0 - dotR, y0 - dotR, dotR * 2.0, dotR * 2.0), dotR,
+      canvas.fillRoundedRect(Rect(x0 - dotR, y0 - dotR, dotR * 2.0, dotR * 2.0), dotR,
         Color.rgba(1.0, 1.0, 1.0, 1.0));
       final innerR = Math.max(1.5, dotR - 1.5);
-      canvas.fillRoundedRect(new Rect(x0 - innerR, y0 - innerR, innerR * 2.0, innerR * 2.0), innerR, color);
+      canvas.fillRoundedRect(Rect(x0 - innerR, y0 - innerR, innerR * 2.0, innerR * 2.0), innerR, color);
     } else {
-      canvas.fillRoundedRect(new Rect(x0 - dotR, y0 - dotR, dotR * 2.0, dotR * 2.0), dotR, color);
+      canvas.fillRoundedRect(Rect(x0 - dotR, y0 - dotR, dotR * 2.0, dotR * 2.0), dotR, color);
     }
   }
 
@@ -145,7 +149,7 @@ class ViewportHandleGizmo {
     final pillH = 20.0;
     final clampedX = Math.max(pillW * 0.5 + 8.0, Math.min(viewportWidth - pillW * 0.5 - 8.0, cx));
     final clampedY = Math.max(pillH * 0.5 + 8.0, Math.min(viewportHeight - pillH * 0.5 - 8.0, cy));
-    final rect = new Rect(clampedX - pillW * 0.5, clampedY - pillH * 0.5, pillW, pillH);
+    final rect = Rect(clampedX - pillW * 0.5, clampedY - pillH * 0.5, pillW, pillH);
     canvas.fillRoundedRect(rect, 5.0, bgColor);
     if (borderColor != null) canvas.drawRectBorder(rect, 1.5, borderColor);
     surface.label(canvas, fonts, text, clampedX, clampedY, pillW - 10.0, Color.rgba(0.96, 0.98, 1.0, 1.0), 11.0);
@@ -165,9 +169,9 @@ class ViewportHandleGizmo {
     final x = 16.0;
     final y = Math.min(16.0, Math.max(8.0, height - badgeH - 8.0));
 
-    canvas.fillRoundedRect(new Rect(x, y, badgeW, badgeH), 6.0, bg);
-    canvas.drawRectBorder(new Rect(x, y, badgeW, badgeH), 1.5, accent);
-    canvas.fillRoundedRect(new Rect(x + 10.0, y + 10.0, 8.0, 8.0), 4.0, accent);
+    canvas.fillRoundedRect(Rect(x, y, badgeW, badgeH), 6.0, bg);
+    canvas.drawRectBorder(Rect(x, y, badgeW, badgeH), 1.5, accent);
+    canvas.fillRoundedRect(Rect(x + 10.0, y + 10.0, 8.0, 8.0), 4.0, accent);
     surface.label(canvas, fonts, FAST_PREVIEW_BADGE, x + badgeW * 0.5 + 6.0, y + 14.0, badgeW - 28.0, white, 11.5);
     if (readout != null) {
       surface.label(canvas, fonts, readout, x + badgeW * 0.5, y + 34.0, badgeW - 16.0, subText, 12.0);

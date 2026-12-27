@@ -20,18 +20,14 @@ class BimStructureJourney {
   static final COLUMNS = [{x: 5600.0, y: 1500.0}, {x: 7400.0, y: 1500.0}];
   static final STAIR = {x: 1300.0, y: 2000.0, endX: 3800.0};
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
   final bim:BimPlanDriver;
 
-  function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-    bim = new BimPlanDriver(suite, editor);
+  function new(final suite:UsabilitySuite, final editor:UiDriver) {
+    bim = BimPlanDriver(suite, editor);
   }
 
   public static function run(suite:UsabilitySuite):Void {
-    var journey = new BimStructureJourney(suite, suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
+    final journey = BimStructureJourney(suite, suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
     journey.startApartment();
     journey.frameKitchen();
     journey.addUpperLevel();
@@ -192,7 +188,7 @@ class BimStructureJourney {
     editor.clickNode(editor.reveal("Foundations", AccessibilityRole.Button));
     editor.reveal(PADS, AccessibilityRole.Checkbox);
     for (label in [STRIP_DEPTH, RAFT_THICKNESS]) {
-      var field = editor.reveal(label, AccessibilityRole.TextField);
+      final field = editor.reveal(label, AccessibilityRole.TextField);
       UsabilitySuite.check(UiDriver.isEnabled(field), '"$label" can be edited');
     }
     suite.stepAtEverySize("foundations");
@@ -218,7 +214,7 @@ class BimStructureJourney {
 
   function showGround():Void {
     editor.clickNode(editor.reveal("Active level", AccessibilityRole.ComboBox));
-    var levels = [for (label in editor.labels()) if (label.startsWith("Ground · ")) label];
+    final levels = [for (label in editor.labels()) if (label.startsWith("Ground · ")) label];
     UsabilitySuite.check(levels.length == 1, "the level list offers Ground once, got " + levels.join(" | "));
     editor.click(levels[0]);
     UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Active level") == levels[0], "the plan shows Ground");

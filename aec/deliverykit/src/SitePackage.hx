@@ -28,18 +28,13 @@ struct BuildingCheckSummary {
 
 /** Resolved in-memory multi-building site package ready to inspect or write to disk. */
 class SitePackageResult {
-  public final revision:String;
-  public final siteCheck:SiteCheck;
   public final buildingChecks:ReadonlyArray<BuildingCheckSummary>;
-  public final budget:SiteBudget;
   public final files:ReadonlyArray<SitePackageFile>;
 
-  public function new(revision:String, siteCheck:SiteCheck, buildingChecks:Array<BuildingCheckSummary>,
-      budget:SiteBudget, files:Array<SitePackageFile>) {
-    this.revision = revision;
-    this.siteCheck = siteCheck;
+  public function new(public final revision:String, public final siteCheck:SiteCheck,
+      buildingChecks:Array<BuildingCheckSummary>,
+      public final budget:SiteBudget, files:Array<SitePackageFile>) {
     this.buildingChecks = buildingChecks;
-    this.budget = budget;
     this.files = files;
   }
 
@@ -66,11 +61,11 @@ class SitePackage {
       if (plan == null) return Err('Missing loaded plan for building #${placed.id}');
       if (BuildingBudget.isResidential(plan.building)) {
         final check = try HouseCheck.read(plan);
-        buildingChecks.push(new BuildingCheckSummary(placed.id, placed.displayLabel(), true, check.problems.length,
+        buildingChecks.push(BuildingCheckSummary(placed.id, placed.displayLabel(), true, check.problems.length,
           check.brief(placed.id), check.report()));
       } else {
         final msg = 'skipped  ${placed.id}: non-housing building (general geometry checked at site level)';
-        buildingChecks.push(new BuildingCheckSummary(placed.id, placed.displayLabel(), false, 0, msg, msg));
+        buildingChecks.push(BuildingCheckSummary(placed.id, placed.displayLabel(), false, 0, msg, msg));
       }
     }
 
@@ -81,18 +76,18 @@ class SitePackage {
     final earthworksCsv = budget.earthworksCsv();
 
     final dataFiles = [
-      new SitePackageFile("site-check.txt", "Site setbacks, conflicts, earthworks, drainage, and house checks",
+      SitePackageFile("site-check.txt", "Site setbacks, conflicts, earthworks, drainage, and house checks",
         checkText),
-      new SitePackageFile("site-budget.csv", "Per-building and site-wide budget and quantity rollup", budgetCsv),
-      new SitePackageFile("site-accounting.csv", "Unified QuantityAccount with per-building prefixes", accountingCsv),
-      new SitePackageFile("earthworks.csv", "Whole-site earthwork stages, net balance, and platform areas",
+      SitePackageFile("site-budget.csv", "Per-building and site-wide budget and quantity rollup", budgetCsv),
+      SitePackageFile("site-accounting.csv", "Unified QuantityAccount with per-building prefixes", accountingCsv),
+      SitePackageFile("earthworks.csv", "Whole-site earthwork stages, net balance, and platform areas",
         earthworksCsv)
     ];
     final indexText = renderIndex(doc, rev, siteCheck, buildingChecks, budget, dataFiles);
-    final allFiles = [new SitePackageFile("index.md", "Site package overview and file register", indexText)]
+    final allFiles = [SitePackageFile("index.md", "Site package overview and file register", indexText)]
       .concat(dataFiles);
 
-    return Ok(new SitePackageResult(rev, siteCheck, buildingChecks, budget, allFiles));
+    return Ok(SitePackageResult(rev, siteCheck, buildingChecks, budget, allFiles));
   }
 
   /** Load a site HXON document from disk, build the package, and write every file to `directory`. */
@@ -112,7 +107,7 @@ class SitePackage {
   }
 
   static function computeRevision(doc:SiteDocument):String {
-    final buf = new StringBuilder();
+    final buf = StringBuilder();
     buf.append(doc.site.id);
     buf.append("|");
     buf.append(doc.site.label);
@@ -133,7 +128,7 @@ class SitePackage {
   }
 
   static function renderCheckReport(siteCheck:SiteCheck, buildingChecks:Array<BuildingCheckSummary>):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append(siteCheck.report());
     out.append("\n");
     for (b in buildingChecks) {
@@ -146,7 +141,7 @@ class SitePackage {
 
   static function renderIndex(doc:SiteDocument, revision:String, siteCheck:SiteCheck,
       buildingChecks:Array<BuildingCheckSummary>, budget:SiteBudget, files:Array<SitePackageFile>):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append('# ${SupplyPlan.cell(doc.site.label)}\n\n');
     out.append('**Revision $revision · multi-building site package (${budget.option} option)**\n\n');
     final plot = siteCheck.plotAreaM2;

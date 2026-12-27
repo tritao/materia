@@ -25,7 +25,7 @@ typedef ToolingSectionReviewResult = {
 /** Finished-tooling drawing evidence, separate from machining and physical fit. */
 class ToolingSectionReview {
   public static function build(plan:CastingMoldPlan):ToolingSectionReviewResult {
-    var items = [for (former in plan.formers) {
+    final items = [for (former in plan.formers) {
       volume: former.volume, direction: former.withdrawal, ids: [former.volume.id].concat(former.featureIds)
     }];
     for (fixture in plan.fixtures) {
@@ -37,10 +37,11 @@ class ToolingSectionReview {
         });
       }
     }
-    var cuttingFiles = new Map<String, String>();
+    final cuttingFiles = Map<String, String>();
     for (core in plan.cores) {
       for (index in 0...core.layers.length) {
-        var id = MoldCores.layerId(core, index), cutting = core.layers[index];
+        final id = MoldCores.layerId(core, index);
+        final cutting = core.layers[index];
         items.push({
           volume: ToolingVolume.fromCoreCutting(id, cutting).volume,
           direction: cutting.wireDirection,
@@ -50,13 +51,15 @@ class ToolingSectionReview {
       }
     }
     items.sort((a, b) -> std.Comparison.compare(a.volume.id, b.volume.id));
-    var result:ToolingSectionReviewResult = {records: [], sheets: [], validation: []};
+    final result:ToolingSectionReviewResult = {records: [], sheets: [], validation: []};
     for (item in items) {
-      var id = item.volume.id, rule = "fabrication.tooling-drawing." + id;
-      var status:ToolingCheckStatus = Pass, message = "Exact nominal sections derive from finished tooling geometry.";
+      final id = item.volume.id;
+      final rule = "fabrication.tooling-drawing." + id;
+      var status:ToolingCheckStatus = Pass;
+      var message = "Exact nominal sections derive from finished tooling geometry.";
       var sections:Array<materia.casting.CastingSection> = [];
       try {
-        var sheet = ToolingSectionDrawing.byDirection(item.volume, item.direction);
+        final sheet = ToolingSectionDrawing.byDirection(item.volume, item.direction);
         sections = sheet.sections;
         result.sheets.push({id: id, sheet: sheet});
       } catch (error:Exception) {
@@ -67,14 +70,14 @@ class ToolingSectionReview {
         }
         status = Unsupported;
       }
-      var ids:Array<String> = [];
+      final ids:Array<String> = [];
       for (source in item.ids) {
         if (!ids.contains(source)) ids.push(source);
       }
       std.Comparison.sort(ids);
-      var evidence = status == Pass ? [filename(id) + ".svg", filename(id) + ".dxf"] : [];
+      final evidence = status == Pass ? [filename(id) + ".svg", filename(id) + ".dxf"] : [];
       if (cuttingFiles.exists(id)) evidence.push(cuttingFiles.get(id));
-      var check = materia.tooling.process.FillAnalysis.check(rule, ids, status, message, evidence);
+      final check = materia.tooling.process.FillAnalysis.check(rule, ids, status, message, evidence);
       result.validation.push(check);
       result.records.push({
         id: id,

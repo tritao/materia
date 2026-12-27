@@ -14,11 +14,11 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * saddle face, with datums at the saddle face and the housing seat.
  */
 class HobberOutboardCarrier extends HobberMadePart {
-  static final carrierRecipe = new machinekit.cache.Once<ComponentType>();
+  static final carrierRecipe = machinekit.cache.Once<ComponentType>();
 
-  public static function carrierType():ComponentType return carrierRecipe.get(() -> new ComponentType("machinekit.hobbing.outboard-carrier",
+  public static function carrierType():ComponentType return carrierRecipe.get(() -> ComponentType("machinekit.hobbing.outboard-carrier",
     [],
-    _ -> new HobberOutboardCarrier(), false, false, null,
+    _ -> HobberOutboardCarrier(), false, false, null,
     false).versioned(1).numbered(_ -> "HOBBER-GE-OUTBOARD-CARRIER")
     .procured(_ -> Make("steel fabrication and machining")).requiring(_ -> route().requirements()));
   public static function outboardHousingMountFrame():AssemblyFrame return BoltedFace.frameOf({
@@ -53,18 +53,18 @@ class HobberOutboardCarrier extends HobberMadePart {
     outboardCarrierFrame(into),
     [for (z in [-45.0, 45.0]) {x: 45.0, y: 30.0, z: z}], 4.0, 6.0, false);
   public function new() {
-    super("GE-outboard-carrier", new ComponentValues());
+    super("GE-outboard-carrier", ComponentValues());
     finish(false);
   }
   override public function componentType():Null<ComponentType> return carrierType();
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var ring = b.label(b.cutAll(b.boxBetween(-45, 45, -115, -85, -55, 55),
+    final ring = b.label(b.cutAll(b.boxBetween(-45, 45, -115, -85, -55, 55),
       [b.boxBetween(-30, 30, -115.1, -84.9, -30, 30)], ["housing window"]), "Ring");
-    var upper = b.label(b.boxBetween(30, 45, -86, 45, 35, 55), "Upper arm");
-    var lower = b.label(b.boxBetween(30, 45, -86, 45, -55, -35), "Lower arm");
-    var carrier = b.label(b.unionAll([ring, upper, lower]), "Carrier");
+    final upper = b.label(b.boxBetween(30, 45, -86, 45, 35, 55), "Upper arm");
+    final lower = b.label(b.boxBetween(30, 45, -86, 45, -55, -35), "Lower arm");
+    final carrier = b.label(b.unionAll([ring, upper, lower]), "Carrier");
     HobberRecording.datum(b, "saddle", outboardCarrierFrame(-1));
     HobberRecording.datum(b, "housing", outboardHousingMountFrame());
     return carrier;
@@ -85,7 +85,7 @@ class HobberOutboardCarrier extends HobberMadePart {
   ], 110);
   };
   override public function fasteningFaces():Array<BoltedFace> {
-    var faces:Array<BoltedFace>= [];
+    final faces:Array<BoltedFace>= [];
     faces.push(BoltedFace.drilledToSuit("saddle", recordedDatum("saddle"), 30, 110, 10, 15,
       BoltedFace.ThreadMaterial.Steel));
     faces.push(BoltedFace.clamped("housing", recordedDatum("housing"), outboardHousingHoles(), 4.5, 9.5, "M4", {

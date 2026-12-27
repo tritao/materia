@@ -29,18 +29,18 @@ class ToolAxisReach {
         < (residualTolerance ?? (xDirection == null ? 0.05 : 0.005))) {
         return q;
       }
-      var jacobian:Array<Array<Float>> = [];
+      final jacobian:Array<Array<Float>> = [];
       for (j in 0...joints.length) {
-        var step = q.copy();
-        var h = q[j] + 1e-4 <= limits[j].upper ? 1e-4 : -1e-4;
+        final step = q.copy();
+        final h = q[j] + 1e-4 <= limits[j].upper ? 1e-4 : -1e-4;
         step[j] += h;
-        var moved = evaluate(state, joints, step, target, direction, occurrence, connector, xDirection);
+        final moved = evaluate(state, joints, step, target, direction, occurrence, connector, xDirection);
         jacobian.push([for (k in 0...residual.length)(moved[k] - residual[k]) / h]);
       }
       // (J^T J + damping I) delta = -J^T r, with jacobian[j][k] = d residual k / d joint j.
-      var normal:Array<Array<Float>> = [];
+      final normal:Array<Array<Float>> = [];
       for (a in 0...joints.length) {
-        var row:Array<Float> = [];
+        final row:Array<Float> = [];
         for (b in 0...joints.length) {
           var sum = a == b ? damping : 0.0;
           for (k in 0...residual.length) sum += jacobian[a][k] * jacobian[b][k];
@@ -51,9 +51,9 @@ class ToolAxisReach {
         row.push(rhs);
         normal.push(row);
       }
-      var delta = gauss(normal);
-      var next = [for (j in 0...joints.length) Math.min(limits[j].upper, Math.max(limits[j].lower, q[j] + delta[j]))];
-      var nextResidual = evaluate(state, joints, next, target, direction, occurrence, connector, xDirection);
+      final delta = gauss(normal);
+      final next = [for (j in 0...joints.length) Math.min(limits[j].upper, Math.max(limits[j].lower, q[j] + delta[j]))];
+      final nextResidual = evaluate(state, joints, next, target, direction, occurrence, connector, xDirection);
       if (norm(nextResidual) < norm(residual)) {
         q = next;
         residual = nextResidual;
@@ -95,9 +95,9 @@ class ToolAxisReach {
       ?xDirection:{x:Float, y:Float, z:Float}):Array<Float> {
     for (i in 0...joints.length) state.setJoint(joints[i], q[i]);
     state.forwardKinematics();
-    var tcp = state.worldConnector(occurrence, connector);
-    var wire = AssemblyFrames.transformVector(tcp, 0, 0, 1);
-    var residual = [
+    final tcp = state.worldConnector(occurrence, connector);
+    final wire = AssemblyFrames.transformVector(tcp, 0, 0, 1);
+    final residual = [
       tcp.x - target.x,
       tcp.y - target.y,
       tcp.z - target.z,
@@ -106,7 +106,7 @@ class ToolAxisReach {
       DIRECTION_WEIGHT * (wire.z - direction.z)
     ];
     if (xDirection != null) {
-      var x = AssemblyFrames.transformVector(tcp, 1, 0, 0);
+      final x = AssemblyFrames.transformVector(tcp, 1, 0, 0);
       residual.push(DIRECTION_WEIGHT * (x.x - xDirection.x));
       residual.push(DIRECTION_WEIGHT * (x.y - xDirection.y));
       residual.push(DIRECTION_WEIGHT * (x.z - xDirection.z));
@@ -122,21 +122,21 @@ class ToolAxisReach {
 
   /** Solves an augmented n x (n+1) system by elimination with partial pivoting. */
   static function gauss(matrix:Array<Array<Float>>):Array<Float> {
-    var n = matrix.length;
+    final n = matrix.length;
     for (column in 0...n) {
       var pivot = column;
       for (row in column + 1...n) {
         if (Math.abs(matrix[row][column]) > Math.abs(matrix[pivot][column])) pivot = row;
       }
-      var swap = matrix[column];
+      final swap = matrix[column];
       matrix[column] = matrix[pivot];
       matrix[pivot] = swap;
       for (row in column + 1...n) {
-        var factor = matrix[row][column] / matrix[column][column];
+        final factor = matrix[row][column] / matrix[column][column];
         for (k in column...n + 1) matrix[row][k] -= factor * matrix[column][k];
       }
     }
-    var result = [for (_ in 0...n) 0.0];
+    final result = [for (_ in 0...n) 0.0];
     var i = n - 1;
     while (i >= 0) {
       var sum = matrix[i][n];

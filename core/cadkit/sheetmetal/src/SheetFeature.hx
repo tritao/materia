@@ -13,16 +13,14 @@ class SheetFeature extends Feature {
   var stagedSheet:Null<Sheet>;
   var stagedContext:Null<EvaluationContext>;
   var evaluator:Null<SheetGraphEvaluator>;
-  final identities:SheetIdentityLedger;
 
   /** Concrete features bind themselves with `setEvaluator(this)` after initializing their fields; the root owns the ledger, chained features share their source's. */
-  function new(identities:SheetIdentityLedger) {
+  function new(final identities:SheetIdentityLedger) {
     super();
     committedSheet = null;
     stagedSheet = null;
     stagedContext = null;
     evaluator = null;
-    this.identities = identities;
   }
   function setEvaluator(evaluator:SheetGraphEvaluator):Void {
     this.evaluator = evaluator;
@@ -34,7 +32,7 @@ class SheetFeature extends Feature {
   /** An isolated copy of the last committed graph; edits cannot bypass document parameters. */
   public function sheet():Sheet {
     if (committedSheet == null) {
-      throw new SheetDiagnosis("sheet.feature-not-evaluated",
+      throw SheetDiagnosis("sheet.feature-not-evaluated",
         "Sheet feature has no committed graph",
         ["feature:" + id.toInt()]);
     }
@@ -44,7 +42,7 @@ class SheetFeature extends Feature {
   /** Downstream features consume the graph corresponding to the context's staged or committed solid. */
   public function sheetForEvaluation(context:EvaluationContext):Sheet {
     if (document != context.owner()) {
-      throw new SheetDiagnosis("sheet.feature-owner",
+      throw SheetDiagnosis("sheet.feature-owner",
         "Sheet feature belongs to a different document",
         ["feature:" + id.toInt()]);
     }
@@ -54,14 +52,14 @@ class SheetFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var ev = evaluator;
+    final ev = evaluator;
     if (ev == null) {
-      throw new SheetDiagnosis("sheet.missing-evaluator",
+      throw SheetDiagnosis("sheet.missing-evaluator",
         "Sheet feature has no graph evaluator",
         ["feature:" + id.toInt()]);
     }
-    var graph = ev.buildSheet(context);
-    var shape = SheetSolid.build(graph, graph.folded());
+    final graph = ev.buildSheet(context);
+    final shape = SheetSolid.build(graph, graph.folded());
     stagedSheet = graph;
     stagedContext = context;
     return EvaluationResult.fromShape(shape);

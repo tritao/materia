@@ -28,19 +28,19 @@ class TorqueSpeedCurve {
 
   /** The same torque up to `maxSpeed`, then nothing: how a drive with only two numbers behaves. */
   public static function flat(torque:Float,
-      maxSpeed:Float):TorqueSpeedCurve return new TorqueSpeedCurve([0.0, maxSpeed],
+      maxSpeed:Float):TorqueSpeedCurve return TorqueSpeedCurve([0.0, maxSpeed],
     [torque, torque]);
 
   /** Torque available at `speed`, in either direction. */
   public function torqueAt(speed:Float):Float {
-    var magnitude = Math.abs(speed);
-    var last = speeds.length - 1;
+    final magnitude = Math.abs(speed);
+    final last = speeds.length - 1;
     if (magnitude <= speeds[0]) return torques[0];
     if (magnitude > speeds[last] + 1e-9 * (1.0 + speeds[last])) return 0.0;
     for (index in 1...speeds.length) {
       if (magnitude <= speeds[index]) {
-        var span = speeds[index] - speeds[index - 1];
-        var along = (magnitude - speeds[index - 1]) / span;
+        final span = speeds[index] - speeds[index - 1];
+        final along = (magnitude - speeds[index - 1]) / span;
         return torques[index - 1] + along * (torques[index] - torques[index - 1]);
       }
     }
@@ -69,7 +69,7 @@ class TorqueSpeedCurve {
 
   /** Alternating speed, torque, for saving. */
   public function flatten():Array<Float> {
-    var out:Array<Float> = [];
+    final out:Array<Float> = [];
     for (index in 0...speeds.length) {
       out.push(speeds[index]);
       out.push(torques[index]);
@@ -82,12 +82,12 @@ class TorqueSpeedCurve {
       || values.length % 2 != 0) {
       throw "A flattened torque-speed curve needs speed and torque pairs";
     }
-    return new TorqueSpeedCurve([for (index in 0...(values.length / 2).toInt()) values[2 * index]],
+    return TorqueSpeedCurve([for (index in 0...(values.length / 2).toInt()) values[2 * index]],
       [for (index in 0...(values.length / 2).toInt()) values[2 * index + 1]]);
   }
 
   /** A copy with every speed multiplied by `factor`, for a change of the coordinate's units. */
-  public function scaledSpeeds(factor:Float):TorqueSpeedCurve return new TorqueSpeedCurve([for (speed in speeds) speed
+  public function scaledSpeeds(factor:Float):TorqueSpeedCurve return TorqueSpeedCurve([for (speed in speeds) speed
     * factor],
     torques);
 }

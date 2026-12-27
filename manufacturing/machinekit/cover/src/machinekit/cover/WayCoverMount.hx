@@ -53,16 +53,14 @@ private typedef MountAttachmentRecipe = {
  * Bores let a screw journal or a shaft through; cuts clear the rails and blocks a wall stands over.
  */
 class WayCoverMount extends MachineComponent {
-  public final halfWidth:Float;
-  public final height:Float;
   /** How far the plate reaches below the surface the cover stands on (a wall on a bridge lower than the surface), mm. */
   public final below:Float;
-  public final thickness:Float;
   public final bores:Array<MountBore>;
   public final cuts:Array<MountCut>;
   public final attachment:Null<MountAttachment>;
 
-  public function new(drawing:String, halfWidth:Float, height:Float, thickness:Float, ?bores:Array<MountBore>,
+  public function new(drawing:String, public final halfWidth:Float, public final height:Float,
+      public final thickness:Float, ?bores:Array<MountBore>,
       ?cuts:Array<MountCut>, below:Float = 0, ?attachment:MountAttachment) {
     super(drawing,
       "Way cover mounting plate", "steel", true);
@@ -70,16 +68,13 @@ class WayCoverMount extends MachineComponent {
       || !(thickness >= 8)) {
       throw "A cover mount needs a width, a height and at least 8 mm of steel to tap";
     }
-    this.halfWidth = halfWidth;
-    this.height = height;
     this.below = below;
-    this.thickness = thickness;
     this.bores = bores?.copy() ?? [];
     this.cuts = cuts?.copy() ?? [];
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make(attachment == null
+    addFacet(machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make(attachment == null
       ? "laser cutting and tapping" : "CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     if (attachment != null) {
       if (attachment.stock.length == 0
@@ -100,7 +95,12 @@ class WayCoverMount extends MachineComponent {
     this.attachment = attachment == null ? null : {
       stock: attachment.stock.copy(), bolted: attachment.bolted.copy(), pinned: attachment.pinned.copy()
     };
-    var x0 = -halfWidth, x1 = halfWidth, y0 = -below, y1 = height, z0 = -thickness, z1 = 0.0;
+    var x0 = -halfWidth;
+    var x1 = halfWidth;
+    var y0 = -below;
+    var y1 = height;
+    var z0 = -thickness;
+    var z1 = 0.0;
     if (attachment != null) {
       for (b in attachment.stock) {
         x0 = Math.min(x0, b.x0);
@@ -115,15 +115,15 @@ class WayCoverMount extends MachineComponent {
       [{name: "guard interfaces and holes; RFQ shop to confirm fixturing", tolerance: 0.05, roughnessRa: 3.2}],
       Math.max(x1 - x0, Math.max(y1 - y0, z1 - z0))));
     if (attachment != null && this.cuts.length == 0) {
-      var boxes:Array<Array<Float>> = [[-halfWidth, -below, -thickness, halfWidth, height, 0.0]];
+      final boxes:Array<Array<Float>> = [[-halfWidth, -below, -thickness, halfWidth, height, 0.0]];
       for (s in attachment.stock) boxes.push([s.x0, s.y0, s.z0, s.x1, s.y1, s.z1]);
       addFacet(CollisionHullFacet.fromBoxes(boxes));
     }
   }
 
-  static final recipe = new machinekit.cache.Once<machinekit.component.ComponentType>();
+  static final recipe = machinekit.cache.Once<machinekit.component.ComponentType>();
   public static function recipeType():machinekit.component.ComponentType {
-    return recipe.get(() -> new machinekit.component.ComponentType("machinekit.cover.way-cover-mount", [
+    return recipe.get(() -> machinekit.component.ComponentType("machinekit.cover.way-cover-mount", [
       machinekit.component.ComponentRecipeSupport.text("drawing", "WAYCOVER-MOUNT"),
       machinekit.component.ComponentRecipeSupport.length("halfWidth", 50),
       machinekit.component.ComponentRecipeSupport.length("height", 50),
@@ -132,12 +132,12 @@ class WayCoverMount extends MachineComponent {
       machinekit.component.ComponentRecipeSupport.text("bores", "[]"),
       machinekit.component.ComponentRecipeSupport.text("cuts", "[]"),
       machinekit.component.ComponentRecipeSupport.text("attachment", "null")
-    ], v -> new WayCoverMount(v.token("drawing"), v.number("halfWidth"), v.number("height"), v.number("thickness"),
+    ], v -> WayCoverMount(v.token("drawing"), v.number("halfWidth"), v.number("height"), v.number("thickness"),
       readBores(v.token("bores")), readCuts(v.token("cuts")), v.number("below"),
       readAttachment(v.token("attachment"))), true).versioned(2).numbered(v -> v.token("drawing")));
   }
   override public function componentType():Null<machinekit.component.ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues()
+  override public function values():ComponentValues return ComponentValues()
     .setToken("drawing", drawingNumber ?? "").setNumber("halfWidth",
     halfWidth).setNumber("height", height)
     .setNumber("thickness", thickness).setNumber("below", below).setToken("bores",
@@ -147,7 +147,7 @@ class WayCoverMount extends MachineComponent {
 
   static function writeAttachment(a:Null<MountAttachment>):String {
     if (a == null) return "null";
-    var bolts:Array<MountClampRecipe> = [for (f in a.bolted) {
+    final bolts:Array<MountClampRecipe> = [for (f in a.bolted) {
       if (f.thicknessAt != null) throw "A cover mount recipe cannot serialize a stock callback";
       switch f.role {
         case Clamped(size, clearance, grip, recess): {
@@ -158,35 +158,35 @@ class WayCoverMount extends MachineComponent {
         case _: throw "A mounting foot declares its clamped faces";
       }
     }];
-    var pins:Array<MountPinRecipe> = [for (f in a.pinned) {
+    final pins:Array<MountPinRecipe> = [for (f in a.pinned) {
       id: f.id, frame: f.frame, holes: f.holes, diameter: f.diameter, depth: f.depth,
       through: f.through, drawn: f.drawn, fit: f.fit
     }];
-    var data:MountAttachmentRecipe = {version: 1, stock: a.stock, bolted: bolts, pinned: pins};
+    final data:MountAttachmentRecipe = {version: 1, stock: a.stock, bolted: bolts, pinned: pins};
     return materia.project.CanonicalJson.write(data);
   }
   static function requireObject(value:JsonValue, message:String):JsonObject {
-    var obj = value.asObject();
+    final obj = value.asObject();
     if (obj == null) throw message;
     return obj;
   }
   static function requireList(value:JsonValue, message:String):Array<JsonValue> {
-    var items = value.asList();
+    final items = value.asList();
     if (items == null) throw message;
     return items;
   }
   static function requireNumber(obj:JsonObject, key:String, message:String):Float {
-    var v = obj.number(key);
+    final v = obj.number(key);
     if (v == null) throw message;
     return v;
   }
   static function requireBool(obj:JsonObject, key:String, message:String):Bool {
-    var v = obj.bool(key);
+    final v = obj.bool(key);
     if (v == null) throw message;
     return v;
   }
   static function requireString(obj:JsonObject, key:String, message:String):String {
-    var v = obj.string(key);
+    final v = obj.string(key);
     if (v == null) throw message;
     return v;
   }
@@ -198,9 +198,9 @@ class WayCoverMount extends MachineComponent {
     };
   }
   static function readBores(text:String):Array<MountBore> {
-    var rows = requireList(JsonText.parse(text, "cover mount bores"), "Cover mount bores must be an array");
+    final rows = requireList(JsonText.parse(text, "cover mount bores"), "Cover mount bores must be an array");
     return [for (item in rows) {
-      var r = requireObject(item, "Cover mount bore must be an object");
+      final r = requireObject(item, "Cover mount bore must be an object");
       {
         x: requireNumber(r, "x", "Invalid bore x"),
         y: requireNumber(r, "y", "Invalid bore y"),
@@ -209,9 +209,9 @@ class WayCoverMount extends MachineComponent {
     }];
   }
   static function readCuts(text:String):Array<MountCut> {
-    var rows = requireList(JsonText.parse(text, "cover mount cuts"), "Cover mount cuts must be an array");
+    final rows = requireList(JsonText.parse(text, "cover mount cuts"), "Cover mount cuts must be an array");
     return [for (item in rows) {
-      var r = requireObject(item, "Cover mount cut must be an object");
+      final r = requireObject(item, "Cover mount cut must be an object");
       {
         x0: requireNumber(r, "x0", "Invalid cut x0"),
         x1: requireNumber(r, "x1", "Invalid cut x1"),
@@ -221,7 +221,7 @@ class WayCoverMount extends MachineComponent {
     }];
   }
   static function readFrame(r:JsonObject):AssemblyFrame {
-    var frame:AssemblyFrame = new AssemblyFrame(requireNumber(r, "x",
+    final frame:AssemblyFrame = AssemblyFrame(requireNumber(r, "x",
       "Invalid frame x"), requireNumber(r, "y", "Invalid frame y"), requireNumber(r, "z", "Invalid frame z"),
       requireNumber(r, "qx", "Invalid frame qx"), requireNumber(r, "qy", "Invalid frame qy"),
       requireNumber(r, "qz", "Invalid frame qz"), requireNumber(r, "qw", "Invalid frame qw"));
@@ -232,7 +232,7 @@ class WayCoverMount extends MachineComponent {
     return switch value {
       case null, Null: null;
       case List(rows): [for (item in rows) {
-          var r = requireObject(item, "A bolt hole must be an object");
+          final r = requireObject(item, "A bolt hole must be an object");
           {
             x: requireNumber(r, "x", "Invalid hole x"), y: requireNumber(r, "y", "Invalid hole y")
           };
@@ -240,17 +240,17 @@ class WayCoverMount extends MachineComponent {
       case _: throw "Bolt holes must be an array";
     };
   static function readAttachment(text:String):Null<MountAttachment> {
-    var parsed = JsonText.parse(text, "cover mount attachment");
+    final parsed = JsonText.parse(text, "cover mount attachment");
     if (parsed == Null) return null;
-    var data = requireObject(parsed, "Cover mount attachment must be an object");
+    final data = requireObject(parsed, "Cover mount attachment must be an object");
     if (data.int("version") != 1) throw "Unsupported cover mount attachment recipe";
-    var rawStock = data.array("stock");
-    var rawBolts = data.array("bolted");
-    var rawPins = data.array("pinned");
+    final rawStock = data.array("stock");
+    final rawBolts = data.array("bolted");
+    final rawPins = data.array("pinned");
     if (rawStock == null || rawBolts == null || rawPins == null)
       throw "Unsupported cover mount attachment recipe";
-    var stock:Array<MountStock> = [for (item in rawStock) {
-      var b = requireObject(item, "Mount stock must be an object");
+    final stock:Array<MountStock> = [for (item in rawStock) {
+      final b = requireObject(item, "Mount stock must be an object");
       {
         x0: requireNumber(b, "x0", "Invalid stock x0"),
         x1: requireNumber(b, "x1", "Invalid stock x1"),
@@ -260,12 +260,12 @@ class WayCoverMount extends MachineComponent {
         z1: requireNumber(b, "z1", "Invalid stock z1")
       };
     }];
-    var bolts:Array<BoltedFace> = [for (item in rawBolts) {
-      var f = requireObject(item, "A bolted face must be an object");
-      var frameObj = f.object("frame");
+    final bolts:Array<BoltedFace> = [for (item in rawBolts) {
+      final f = requireObject(item, "A bolted face must be an object");
+      final frameObj = f.object("frame");
       if (frameObj == null) throw "A bolted face needs a frame object";
-      var recessObj = f.object("recess");
-      var recess:Null<machinekit.component.BoltedFace.BoltRecess> = recessObj == null ? null : {
+      final recessObj = f.object("recess");
+      final recess:Null<machinekit.component.BoltedFace.BoltRecess> = recessObj == null ? null : {
         diameter: requireNumber(recessObj, "diameter", "Invalid recess diameter"),
         depth: requireNumber(recessObj, "depth", "Invalid recess depth")
       };
@@ -283,13 +283,13 @@ class WayCoverMount extends MachineComponent {
         optionalString(f, "alternative", "Invalid bolted face alternative"),
         requireBool(f, "rated", "Invalid bolted face rated flag"));
     }];
-    var pins:Array<PinnedFace> = [for (item in rawPins) {
-      var f = requireObject(item, "A locating face must be an object");
-      var frameObj = f.object("frame");
+    final pins:Array<PinnedFace> = [for (item in rawPins) {
+      final f = requireObject(item, "A locating face must be an object");
+      final frameObj = f.object("frame");
       if (frameObj == null) throw "A locating face needs a frame object";
-      var holes = readHoles(f.field("holes"));
+      final holes = readHoles(f.field("holes"));
       if (holes == null) throw "A locating face needs its hole pattern";
-      new PinnedFace(requireString(f, "id", "A locating face needs an id"),
+      PinnedFace(requireString(f, "id", "A locating face needs an id"),
         readFrame(frameObj),
         holes,
         requireNumber(f, "diameter", "Invalid pin diameter"),
@@ -308,9 +308,9 @@ class WayCoverMount extends MachineComponent {
     return dimensionsKey([f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw]);
 
   static function attachmentKey(attachment:MountAttachment):String {
-    var stock = [for (b in attachment.stock) dimensionsKey([b.x0, b.x1, b.y0, b.y1, b.z0, b.z1])];
-    var bolts = [for (face in attachment.bolted) {
-      var role = switch face.role {
+    final stock = [for (b in attachment.stock) dimensionsKey([b.x0, b.x1, b.y0, b.y1, b.z0, b.z1])];
+    final bolts = [for (face in attachment.bolted) {
+      final role = switch face.role {
         case Clamped(size, clearance, grip, recess): materia.project.CanonicalJson.write({
           size: size,
           dimensions: dimensionsKey([clearance, grip]),
@@ -324,7 +324,7 @@ class WayCoverMount extends MachineComponent {
         drawn: face.drawn, washer: face.washer, alternative: face.alternative
       };
     }];
-    var pins = [for (pin in attachment.pinned) {
+    final pins = [for (pin in attachment.pinned) {
       id: pin.id,
       frame: frameKey(pin.frame),
       holes: [for (h in pin.holes) dimensionsKey([h.x, h.y])],
@@ -342,7 +342,7 @@ class WayCoverMount extends MachineComponent {
   }
 
   override public function revisionFingerprint():Null<String> {
-    var inputs = [
+    final inputs = [
       drawingNumber,
       materialSpec(),
       Dimension.format(halfWidth),
@@ -377,14 +377,15 @@ class WayCoverMount extends MachineComponent {
     var body:cadkit.parametric.Feature = b.label(b.boxBetween(-halfWidth, halfWidth, -below, height, -thickness, 0),
       "Plate");
     if (attachment != null) {
-      var pieces = [body];
+      final pieces = [body];
       for (k => s in attachment.stock) {
         pieces.push(b.label(b.boxBetween(s.x0, s.x1, s.y0, s.y1, s.z0, s.z1),
           'Attachment ${k + 1}'));
       }
       body = b.label(b.unionAll(pieces), "Plate and attachment");
     }
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     for (k => h in bores) {
       tools.push(b.cylinderZ(h.d / 2, -thickness - 1, 1, h.x, h.y));
       labels.push('Bore ${k + 1}');

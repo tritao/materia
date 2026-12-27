@@ -35,60 +35,63 @@ class BendSequenceChecks {
   }
 
   public static function runPart(part:Int):Void {
-    var press = new PressBrake(true, null, null, 30), geometry = PressGeometry.of(press), prisms = new CoalPrismQuery();
-    var tooling = press.toolLayout.stations()[0].processTooling();
-    var stock = new SheetMaterial("sequence-steel", 1.5, SheetDemoParts.kFactorsA(), new ProcessBendRule(tooling), {
+    final press = PressBrake(true, null, null, 30);
+    final geometry = PressGeometry.of(press);
+    final prisms = CoalPrismQuery();
+    final tooling = press.toolLayout.stations()[0].processTooling();
+    final stock = SheetMaterial("sequence-steel", 1.5, SheetDemoParts.kFactorsA(), ProcessBendRule(tooling), {
       uts: 400,
       yield: 250,
       youngs: 205000
     });
-    var grips = new GeometricGripCheck(geometry, new GripperBox(10, 10, 15), prisms);
-    var timing = new BendTimeModel(press.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);
-    var planner = new BendSequencer(geometry, new AirBending(), timing, grips, prisms);
-    var sheet = switch part {
+    var grips = GeometricGripCheck(geometry, GripperBox(10, 10, 15), prisms);
+    var timing = BendTimeModel(press.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);
+    var planner = BendSequencer(geometry, AirBending(), timing, grips, prisms);
+    final sheet = switch part {
       case 0: SheetDemoParts.p1(stock);
       case 1: SheetDemoParts.p2(stock);
       case 2: SheetDemoParts.p3(stock);
       case 3: SheetDemoParts.p4(stock);
       case _: SheetDemoParts.p5(stock);
     };
-    var label = "P" + (part + 1);
+    final label = "P" + (part + 1);
     var activePress = press;
     if (part >= 2) {
-      var raised = ToolingCatalogue.raisedV12();
-      var punch = part == 3 ? ToolingCatalogue.gooseneck() : ToolingCatalogue.straight();
-      var punchRow = part == 4 ? new ToolRow([
-        new ToolSegment(Punch(punch), 20),
-        new ToolSegment(Punch(punch), 50),
-        new ToolSegment(Punch(punch), 40),
-        new ToolSegment(Punch(punch), 50),
-        new ToolSegment(Punch(punch), 20)
+      final raised = ToolingCatalogue.raisedV12();
+      final punch = part == 3 ? ToolingCatalogue.gooseneck() : ToolingCatalogue.straight();
+      final punchRow = part == 4 ? ToolRow([
+        ToolSegment(Punch(punch), 20),
+        ToolSegment(Punch(punch), 50),
+        ToolSegment(Punch(punch), 40),
+        ToolSegment(Punch(punch), 50),
+        ToolSegment(Punch(punch), 20)
       ], [
         20,
         0,
         0,
         20
       ])
-        : new ToolRow([new ToolSegment(Punch(punch), 100), new ToolSegment(Punch(punch), 50)], [0]);
-      var dieRow = part == 4 ? new ToolRow([
-        new ToolSegment(SingleV(raised), 20),
-        new ToolSegment(SingleV(raised), 100),
-        new ToolSegment(SingleV(raised), 40),
-        new ToolSegment(SingleV(raised), 20)
+        : ToolRow([ToolSegment(Punch(punch), 100), ToolSegment(Punch(punch), 50)], [0]);
+      final dieRow = part == 4 ? ToolRow([
+        ToolSegment(SingleV(raised), 20),
+        ToolSegment(SingleV(raised), 100),
+        ToolSegment(SingleV(raised), 40),
+        ToolSegment(SingleV(raised), 20)
       ], [
         20,
         0,
         20
-      ]) : new ToolRow([new ToolSegment(SingleV(raised), 200)], []);
-      var layout = new ToolLayout(1600, [
-        new ToolStation(part == 3 ? "gooseneck-V12" : part == 4 ? "gapped-V12" : "raised-V12", punchRow, dieRow,
+      ]) : ToolRow([ToolSegment(SingleV(raised), 200)], []);
+      final layout = ToolLayout(1600, [
+        ToolStation(part == 3 ? "gooseneck-V12" : part == 4 ? "gapped-V12" : "raised-V12", punchRow, dieRow,
           part == 4 ? 690 : 700)
       ]);
-      var elevated = new PressBrake(true, layout, null, 30), derived = PressGeometry.of(elevated);
+      final elevated = PressBrake(true, layout, null, 30);
+      final derived = PressGeometry.of(elevated);
       activePress = elevated;
-      grips = new GeometricGripCheck(derived, new GripperBox(10, 10, 15), prisms);
-      timing = new BendTimeModel(elevated.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);
-      planner = new BendSequencer(derived, new AirBending(), timing, grips, prisms);
+      grips = GeometricGripCheck(derived, GripperBox(10, 10, 15), prisms);
+      timing = BendTimeModel(elevated.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);
+      planner = BendSequencer(derived, AirBending(), timing, grips, prisms);
     }
     trace("Planning " + label + " with " + grips.candidates(sheet).length + " grip candidates");
     switch planner.plan(sheet, grips.candidates(sheet), 20, null, 100000) {
@@ -98,8 +101,8 @@ class BendSequenceChecks {
         checkTooling(activePress, program, part);
         if (part < 2) checkLimitsAndRepeat(sheet, planner, grips, program, part == 0);
         if (part == 1) {
-          var admission = new CheckedTransition(grips, program.steps()[0].grip);
-          var transferPlanner = new BendSequencer(geometry, new AirBending(), timing, admission, prisms, admission);
+          final admission = CheckedTransition(grips, program.steps()[0].grip);
+          final transferPlanner = BendSequencer(geometry, AirBending(), timing, admission, prisms, admission);
           switch transferPlanner.plan(sheet, grips.candidates(sheet), 20, null, 100000) {
             case Planned(alternative):
               checkProgram(sheet, alternative);
@@ -137,7 +140,9 @@ class BendSequenceChecks {
   }
 
   static function checkProgram(sheet:Sheet, program:BendProgram):Void {
-    var steps = program.steps(), ids:Array<Int> = [], seconds = 0.0;
+    final steps = program.steps();
+    final ids:Array<Int> = [];
+    var seconds = 0.0;
     if (steps.length != sheet.bends().length) throw "Every authored bend must be planned";
     for (step in steps) {
       if (ids.contains(step.setup.bend)) throw "A program must bend each seam exactly once";
@@ -150,30 +155,30 @@ class BendSequenceChecks {
       if (step.regrip && step.time.regrip != 4) throw "Regrip marker and time disagree";
     }
     near(program.expectedTime, seconds, "Program time sums its checked actions");
-    var state = program.finalState();
+    final state = program.finalState();
     for (bend in sheet.bends()) {
       near(state.angle(bend.id), bend.angle,
         "Final program reaches the authored released angle");
     }
     _ = sheet.evaluate(state);
     if (sheet.bends().length > 0) {
-      var first = sheet.bends()[0];
+      final first = sheet.bends()[0];
       _ = state.set(first.id, 0);
       near(program.finalState().angle(first.id), first.angle, "Final state must be derived afresh");
     }
   }
 
   static function checkPreparation(previous:BendProgramStep, timing:BendTimeModel):Void {
-    var initialFace = previous.setup.orientation.faceAUp;
-    var matching = new BendPreparation(null, previous.setup, previous.gauge, timing, initialFace);
-    var opposite = new BendPreparation(null, previous.setup, previous.gauge, timing, !initialFace);
+    final initialFace = previous.setup.orientation.faceAUp;
+    final matching = BendPreparation(null, previous.setup, previous.gauge, timing, initialFace);
+    final opposite = BendPreparation(null, previous.setup, previous.gauge, timing, !initialFace);
     if (matching.flip || !opposite.flip) throw "Initial stock face determines the first preparation flip";
     near(opposite.time(previous.grip).total - matching.time(previous.grip).total, 3,
       "Turning the source stock adds the authored flip time");
-    var preparation = new BendPreparation(previous, previous.setup, previous.gauge, timing);
-    var held = new BendProgramStep(preparation, previous.grip);
-    var other = new SheetGrip(previous.grip.wall, previous.grip.center, !previous.grip.faceA);
-    var changed = new BendProgramStep(preparation, other);
+    final preparation = BendPreparation(previous, previous.setup, previous.gauge, timing);
+    final held = BendProgramStep(preparation, previous.grip);
+    final other = SheetGrip(previous.grip.wall, previous.grip.center, !previous.grip.faceA);
+    final changed = BendProgramStep(preparation, other);
     if (held.regrip || !changed.regrip || held.flip || changed.flip)
       throw "Holding the same grip or changing its stock face must retain the correct preparation markers";
     near(changed.time.total - held.time.total, 4, "Changing the grip adds only the authored regrip time");
@@ -184,9 +189,10 @@ class BendSequenceChecks {
   }
 
   static function checkTooling(press:PressBrake, program:BendProgram, part:Int):Void {
-    var steps = program.steps();
+    final steps = program.steps();
     if (part == 3) {
-      var last = steps[steps.length - 1], station = installed(press, last.setup.station);
+      final last = steps[steps.length - 1];
+      final station = installed(press, last.setup.station);
       switch station.punches.profile {
         case Punch(profile): if (profile.kind != Gooseneck)
           throw "P4's last bend must use the actual gooseneck section";
@@ -195,7 +201,7 @@ class BendSequenceChecks {
     }
     if (part == 4) {
       for (step in steps) {
-        var station = installed(press, step.setup.station);
+        final station = installed(press, step.setup.station);
         if (station.punches.span <= station.punches.length || station.dies.span <= station.dies.length)
           throw "P5's selected station must retain physical gaps in both installed rows";
         for (segment in station.punches.segments()) {
@@ -239,10 +245,12 @@ class BendSequenceChecks {
 
   static function checkRepeat(first:BendProgram, second:BendProgram):Void {
     near(second.expectedTime, first.expectedTime, "Repeat search retains nominal time");
-    var a = first.steps(), b = second.steps();
+    final a = first.steps();
+    final b = second.steps();
     if (a.length != b.length) throw "Repeat search retains bend count";
     for (i in 0...a.length) {
-      var left = a[i], right = b[i];
+      final left = a[i];
+      final right = b[i];
       if (left.setup.bend != right.setup.bend || left.setup.station != right.setup.station
         || left.setup.orientation.faceAUp != right.setup.orientation.faceAUp
         || left.setup.orientation.reverse != right.setup.orientation.reverse
@@ -259,7 +267,7 @@ class BendSequenceChecks {
   }
 
   public static function checkTimeBounds():Void {
-    var timing = new BendTimeModel(new CylinderPhaseSpeeds(100, 20, 5, 10, 40), 1, 3, 1, 4, 2, 200, 100, 0.3);
+    final timing = BendTimeModel(CylinderPhaseSpeeds(100, 20, 5, 10, 40), 1, 3, 1, 4, 2, 200, 100, 0.3);
     near(timing.cycleTime(60), 12.3, "Hydraulic timing integrates approach, working, return and dwell");
     near(timing.cycleTime(20), 3.3, "Short stroke never enters the working phase");
     near(timing.minimumActionTime(60, 20), 13.5, "Action bound includes handling and checked withdrawal");
@@ -286,8 +294,6 @@ class BendSequenceChecks {
 /** A transfer requires the receiving grip's certificate and refuses one otherwise cheapest history. */
 private class CheckedTransition implements machinekit.pressbrake.planning.GripCheck implements machinekit.pressbrake
   .planning.BendTransitionCheck {
-  final delegate:GeometricGripCheck;
-  final forbidden:SheetGrip;
   final checked:Array<{
     setup:machinekit.pressbrake.planning.BendSetupResult,
     grip:SheetGrip,
@@ -295,15 +301,12 @@ private class CheckedTransition implements machinekit.pressbrake.planning.GripCh
   }> = [];
   public private(set) var rejected:Int = 0;
 
-  public function new(delegate:GeometricGripCheck, forbidden:SheetGrip) {
-    this.delegate = delegate;
-    this.forbidden = forbidden;
-  }
+  public function new(final delegate:GeometricGripCheck, final forbidden:SheetGrip) {}
 
   public function checkCandidates(sheet:Sheet, setup:machinekit.pressbrake.planning.BendSetupResult,
       grips:Array<SheetGrip>,
       gauge:machinekit.pressbrake.planning.BackgaugeStroke):Array<machinekit.pressbrake.planning.GripCandidateResult> {
-    var results = delegate.checkCandidates(sheet, setup, grips, gauge);
+    final results = delegate.checkCandidates(sheet, setup, grips, gauge);
     for (result in results) {
       switch result {
         case GripAccepted(grip): checked.push({setup: setup, grip: grip, gauge: gauge});
@@ -320,7 +323,7 @@ private class CheckedTransition implements machinekit.pressbrake.planning.GripCh
     }
     if (previous != null && BendTimeModel.sameGrip(previous.grip, forbidden)) {
       rejected++;
-      return new SheetDiagnosis("test.transfer-refused", "The preceding grip cannot make this transfer");
+      return SheetDiagnosis("test.transfer-refused", "The preceding grip cannot make this transfer");
     }
     return null;
   }

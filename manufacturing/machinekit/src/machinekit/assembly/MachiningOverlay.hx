@@ -16,13 +16,13 @@ import std.collections.ReadonlyArray;
 class MachiningOverlay {
   @:processWide("immutable empty sentinel array, never mutated")
   static final EMPTY_CUTS:ReadonlyArray<HoleSpec> = [];
-  static final EMPTY_OVERLAY = new MachiningOverlay();
+  static final EMPTY_OVERLAY = MachiningOverlay();
 
   final byInstance:Map<String, ReadonlyArray<HoleSpec>>;
 
   /** Constructs an immutable overlay, defensively copying every input cut array. */
   public function new(?entries:Map<String, ReadonlyArray<HoleSpec>>) {
-    byInstance = new Map();
+    byInstance = Map();
     if (entries != null) {
       for (instancePath => cuts in entries) {
         if (cuts.length == 0) continue;
@@ -36,12 +36,12 @@ class MachiningOverlay {
 
   /** Builds an immutable overlay from a mutable map of per-instance cuts, copying all arrays. */
   public static function fromMap(cutsByInstance:Map<String, Array<HoleSpec>>):MachiningOverlay {
-    final entries = new Map<String, ReadonlyArray<HoleSpec>>();
+    final entries = Map<String, ReadonlyArray<HoleSpec>>();
     for (instancePath => cuts in cutsByInstance) {
       if (cuts.length == 0) continue;
       entries.set(instancePath, [for (cut in cuts) cut]);
     }
-    return new MachiningOverlay(entries);
+    return MachiningOverlay(entries);
   }
 
   /** Derived cuts for `instancePath`, or an empty array when none apply. */
@@ -75,17 +75,17 @@ class MachiningOverlay {
 
   /** Returns a new overlay with `cuts` set for `instancePath`, leaving `this` unchanged. */
   public function withCuts(instancePath:String, cuts:ReadonlyArray<HoleSpec>):MachiningOverlay {
-    final next = new Map<String, ReadonlyArray<HoleSpec>>();
+    final next = Map<String, ReadonlyArray<HoleSpec>>();
     for (path => existing in byInstance) next.set(path, existing);
     if (cuts.length == 0) next.remove(instancePath) else next.set(instancePath, [for (cut in cuts) cut]);
-    return new MachiningOverlay(next);
+    return MachiningOverlay(next);
   }
 
   /** Returns a new overlay concatenating cuts from `this` followed by `other`, leaving both unchanged. */
   public function mergedWith(other:MachiningOverlay):MachiningOverlay {
     if (other.isEmpty()) return this;
     if (isEmpty()) return other;
-    final next = new Map<String, ReadonlyArray<HoleSpec>>();
+    final next = Map<String, ReadonlyArray<HoleSpec>>();
     for (path => existing in byInstance) next.set(path, existing);
     for (path => extra in other.byInstance) {
       final prior = next.get(path);
@@ -95,7 +95,7 @@ class MachiningOverlay {
         next.set(path, combined);
       }
     }
-    return new MachiningOverlay(next);
+    return MachiningOverlay(next);
   }
 
   /** Purely realizes `component`'s solid with this overlay's cuts for `instancePath`, without mutating `component`. */

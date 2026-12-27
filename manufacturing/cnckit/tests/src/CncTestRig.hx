@@ -26,24 +26,24 @@ class CncTestRig {
       orientationTolerance:Float = 0.02,
       dialect:CncDialect = LinuxCnc,
       maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0) {
-    controller = new CncController(dialect);
-    binding = new MachineBinding(frameId,
+    controller = CncController(dialect);
+    binding = MachineBinding(frameId,
       xAxisId,
       yAxisId,
       zAxisId,
       rapidSpeed,
-      new toolpathkit.motion.ToolpathChannels(""),
+      toolpathkit.motion.ToolpathChannels(""),
       positionTolerance,
       orientationTolerance,
       maxBlendTurnAngleRadians);
-    var initial = initialPosition ?? [0.0, 0.0, 0.0];
+    final initial = initialPosition ?? [0.0, 0.0, 0.0];
     if (initial.length != 3) throw "CNC test start needs three coordinates";
-    start = new Vec3(initial[0], initial[1], initial[2]);
+    start = Vec3(initial[0], initial[1], initial[2]);
   }
 
   public function setTravelEnvelope(lower:Array<Float>,
-      upper:Array<Float>):Void binding.setTravel(new TravelEnvelope(new Vec3(lower[0], lower[1], lower[2]),
-    new Vec3(upper[0], upper[1], upper[2])));
+      upper:Array<Float>):Void binding.setTravel(TravelEnvelope(Vec3(lower[0], lower[1], lower[2]),
+    Vec3(upper[0], upper[1], upper[2])));
 
   public function compileDetailed(source:String):CncCompileResult return CncCompiler.compileDetailed(source,
     controller,

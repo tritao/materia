@@ -20,13 +20,13 @@ private class Supply implements WelderOutputs implements WelderFeedback {
 }
 class WelderBindingTests {
   public static function run():Void {
-    var supply = new Supply();
-    var binding = new WelderChannelBinding({arc: "torch", wireSpeed: "wire", voltage: "voltage"},
+    final supply = Supply();
+    final binding = WelderChannelBinding({arc: "torch", wireSpeed: "wire", voltage: "voltage"},
       supply,
       supply,
       supply.poll);
-    var values:Array<ProcessEventValue> = [Digital(false), Analog(8.0), Analog(24.0)];
-    var read = function(channel:String):ProcessEventValue return values[channel
+    final values:Array<ProcessEventValue> = [Digital(false), Analog(8.0), Analog(24.0)];
+    final read = function(channel:String):ProcessEventValue return values[channel
       == "torch" ? 0 : channel == "wire" ? 1 : 2];
     binding.update(0.0, read);
     binding.update(0.01, read);
@@ -62,8 +62,8 @@ class WelderBindingTests {
   }
 
   static function runtimePublication():Void {
-    var blueprint = new robotkit.runtime.RobotRuntimeBlueprint(1, 1, 2);
-    blueprint.addJoint(new robotkit.runtime.RobotRuntimeJointBlueprint(0,
+    final blueprint = robotkit.runtime.RobotRuntimeBlueprint(1, 1, 2);
+    blueprint.addJoint(robotkit.runtime.RobotRuntimeJointBlueprint(0,
       RobotKitRuntime.RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       1,
@@ -74,21 +74,21 @@ class WelderBindingTests {
       "wire", "voltage")) {
       blueprint.channels.push(channel);
     }
-    blueprint.sensors.push(new robotkit.runtime.RobotRuntimeSensorBlueprint("weld",
+    blueprint.sensors.push(robotkit.runtime.RobotRuntimeSensorBlueprint("weld",
       "tool_weld",
       "tip",
       "torch_link",
       1,
       [0.01, 0.02, 0.03],
       [0.0, 0.0, 0.0, 1.0]));
-    var runtime = robotkit.runtime.RobotRuntime.create(blueprint,
+    final runtime = robotkit.runtime.RobotRuntime.create(blueprint,
       robotkit.runtime.RuntimeEndpoints.inMemory(blueprint));
-    var supply = new Supply();
-    var binding = new WelderChannelBinding({arc: "torch", wireSpeed: "wire", voltage: "voltage"},
+    final supply = Supply();
+    final binding = WelderChannelBinding({arc: "torch", wireSpeed: "wire", voltage: "voltage"},
       supply,
       supply,
       supply.poll);
-    var bridge = new processkit.WelderRuntimeBinding(runtime, binding, "weld", "test.supply");
+    final bridge = processkit.WelderRuntimeBinding(runtime, binding, "weld", "test.supply");
     var frame = bridge.update(0.0, std.Int64.ofInt(100));
     if (frame.kind != "tool_weld" || frame.frameId != "tip"
       || frame.linkId != "torch_link" || frame.values.length != 6 || frame.mountPosition.get(0) != 0.01

@@ -7,12 +7,10 @@ class MillBeltSpindle implements MillSpindlePackage {
   /** Compact VMC head block: clamps the cartridge and carries the motor carrier feet. */
   public static inline final HEAD_HEIGHT:Float = 170;
   public static inline final MAXIMUM_RPM:Float = 8000;
-  public final motorAdjustment:Float;
   public final drive:Null<MillSpindleDrivePart>;
 
   /** `drive` defaults to the installed Leadshine selection for the layout's head height. */
-  public function new(motorAdjustment:Float = 0, ?drive:MillSpindleDrivePart) {
-    this.motorAdjustment = motorAdjustment;
+  public function new(public final motorAdjustment:Float = 0, ?drive:MillSpindleDrivePart) {
     this.drive = drive;
   }
 
@@ -38,7 +36,7 @@ class MillBeltSpindle implements MillSpindlePackage {
       "motorNut*"
     ];
 
-  public function assembly(l:MillZAxisLayout):MachineAssembly return new MillSpindleHead(l,
+  public function assembly(l:MillZAxisLayout):MachineAssembly return MillSpindleHead(l,
     motorAdjustment,
     drive ?? MillSpindleDrivePart.installed(l.headHeight));
 }

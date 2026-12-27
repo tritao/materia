@@ -32,7 +32,7 @@ class MachineTendingChecksRunner {
   ];
 
   public static function main():Void {
-    var args = std.process.Environment.arguments();
+    final args = std.process.Environment.arguments();
     if (args.length > 0 && !args[0].startsWith("--")) {
       switch args[0] {
         case "electric-runtime-checks":
@@ -47,7 +47,7 @@ class MachineTendingChecksRunner {
     var runVendorAudits = false;
     var runPhysicsChecks = false;
     var hasExplicitOnly = false;
-    var filteredArgs:Array<String> = [];
+    final filteredArgs:Array<String> = [];
     for (arg in args) {
       if (arg == "--vendor-audits") {
         runVendorAudits = true;
@@ -60,7 +60,7 @@ class MachineTendingChecksRunner {
       if (arg == "--only" || arg.startsWith("--only=")) hasExplicitOnly = true;
       filteredArgs.push(arg);
     }
-    var groups = if (runVendorAudits) {
+    final groups = if (runVendorAudits) {
       vendorAuditChecks(filteredArgs);
     } else if (runPhysicsChecks) {
       physicsProviderChecks();

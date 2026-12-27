@@ -32,13 +32,13 @@ class BeltPoseContext {
       sensors: mechanical.sensors,
       switches: mechanical.switches
     };
-    state = new AssemblyState(definition);
+    state = AssemblyState(definition);
   }
 
   /** `joint` without limits and without a mechanical stop (stops require bounded travel and belong to the source machine). */
   static function probeJoint(joint:KinematicJoint):KinematicJoint {
-    var srcLimits = joint.limits;
-    var limits:AssemblyJointLimits = srcLimits == null ? {
+    final srcLimits = joint.limits;
+    final limits:AssemblyJointLimits = srcLimits == null ? {
       lower: null, upper: null, velocity: null, effort: null
     } : {
       lower: null,

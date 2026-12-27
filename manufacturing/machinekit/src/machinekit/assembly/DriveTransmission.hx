@@ -25,8 +25,8 @@ class DriveTransmission {
   public static function derive(flat:FlatAssembly):Void {
     if (flat.derived) return;
     flat.derived = true;
-    var mechanical = flat.definition;
-    var context:Null<BeltPoseContext> = flat.beltPaths.length == 0 ? null : new BeltPoseContext(mechanical);
+    final mechanical = flat.definition;
+    final context:Null<BeltPoseContext> = flat.beltPaths.length == 0 ? null : BeltPoseContext(mechanical);
     for (transmission in flat.transmissions) apply(flat, transmission, context);
     var elasticNetworks:Null<Array<materia.assembly.AssemblyDefinition.AssemblyElasticNetwork>> = null;
     for (path in flat.beltPaths) {
@@ -41,9 +41,9 @@ class DriveTransmission {
       if (!reduction) continue;
       try {
         // Only the motors that turn one of this belt's pulleys load it.
-        var beltContext = context;
-        if (beltContext == null) throw new TransmissionDesignError("Belt drive requires pose context");
-        var beltActuators:Array<AssemblyActuator> = [];
+        final beltContext = context;
+        if (beltContext == null) throw TransmissionDesignError("Belt drive requires pose context");
+        final beltActuators:Array<AssemblyActuator> = [];
         for (record in flat.motors) {
           var drives = false;
           for (wrap in path.wraps) {
@@ -53,7 +53,7 @@ class DriveTransmission {
             }
           }
           if (drives) {
-            var driver = DriveMotors.motorDriver(flat, record);
+            final driver = DriveMotors.motorDriver(flat, record);
             if (DriveMotors.driverVoltage(flat, record.driver, driver, false) != null) {
               beltActuators.push(DriveMotors.resolveMotor(flat,
                 record,
@@ -61,9 +61,9 @@ class DriveTransmission {
             }
           }
         }
-        var belt = flat.member(path.belt) as? machinekit.transmission.TimingBelt
-          ?? throw new TransmissionDesignError('Expected TimingBelt for "${path.belt}"');
-        var beltEntries:Array<BeltCouplingEntry> = [];
+        final belt = flat.member(path.belt) as? machinekit.transmission.TimingBelt
+          ?? throw TransmissionDesignError('Expected TimingBelt for "${path.belt}"');
+        final beltEntries:Array<BeltCouplingEntry> = [];
         for (record in flat.transmissions) {
           switch record.source {
             case BeltReduction(id, driver, driven) if (id == path.belt):
@@ -90,7 +90,7 @@ class DriveTransmission {
             case _:
           }
         }
-        var network = machinekit.transmission.BeltElasticity.build(belt,
+        final network = machinekit.transmission.BeltElasticity.build(belt,
           path,
           beltEntries,
           mechanical,
@@ -107,11 +107,11 @@ class DriveTransmission {
     }
     var switches = mechanical.switches;
     if (flat.switches.length > 0) {
-      var resolvedSwitches = [];
+      final resolvedSwitches = [];
       switches = resolvedSwitches;
-      var state = new AssemblyState(mechanical);
+      final state = AssemblyState(mechanical);
       for (record in flat.switches) {
-        var contact = DriveFeedback.copySwitch(record, id -> id);
+        final contact = DriveFeedback.copySwitch(record, id -> id);
         try {
           resolvedSwitches.push(DriveFeedback.resolveSwitch(flat, contact, state));
         } catch (error:Exception) flat.diagnostics.error("assembly.switch-geometry", contact.id, '$error');
@@ -138,7 +138,7 @@ class DriveTransmission {
 
   /** Resolve `transmission` and write its coupling; false when the coupling does not exist. */
   public static function apply(flat:FlatAssembly, transmission:TransmissionRecord, ?context:BeltPoseContext):Bool {
-    var coupling = findCoupling(flat.definition, transmission.coupling);
+    final coupling = findCoupling(flat.definition, transmission.coupling);
     if (coupling == null) return false;
     // Missing members are malformed data, even when another member has the wrong kind.
     TransmissionResolver.mapSource(transmission.source, id -> {
@@ -146,7 +146,7 @@ class DriveTransmission {
       return id;
     });
     try {
-      var relation = resolve(flat, transmission, null, true, null, context);
+      final relation = resolve(flat, transmission, null, true, null, context);
       write(flat.definition.couplings, flat.definition.joints, transmission, relation);
     } catch (error:TransmissionDesignError) {
       flat.diagnostics.error("transmission.parts",
@@ -162,8 +162,8 @@ class DriveTransmission {
       strict:Bool = true,
       ?follower:String,
       ?context:BeltPoseContext):TransmissionRelation {
-    var mechanical = flat.definition;
-    var relation = TransmissionResolver.resolve(record, flat.member);
+    final mechanical = flat.definition;
+    final relation = TransmissionResolver.resolve(record, flat.member);
     switch record.source {
       case RackAndPinion(pinionId, rackId):
         if (record.rackReducer != null || record.rackPreload != null) {
@@ -171,25 +171,25 @@ class DriveTransmission {
             || (!(flat.member(rackId) is machinekit.transmission.HelicalRack)
             && !(flat.member(rackId) is machinekit.transmission.GearRackRun)
             && !(flat.member(rackId) is machinekit.transmission.GearRack))) {
-            throw new TransmissionDesignError("Series rack allowances need matching helical parts");
+            throw TransmissionDesignError("Series rack allowances need matching helical parts");
           }
           var reducer:Null<machinekit.motion.PlanetaryReducer> = null;
           var preload:Null<machinekit.transmission.PreloadedPinionMount> = null;
           if (record.rackReducer != null) {
-            var part = flat.member(record.rackReducer);
+            final part = flat.member(record.rackReducer);
             if (!(part is machinekit.motion.PlanetaryReducer))
-              throw new TransmissionDesignError("Rack reducer has no torsional allowance");
+              throw TransmissionDesignError("Rack reducer has no torsional allowance");
             reducer = part;
           }
           if (record.rackPreload != null) {
-            var part = flat.member(record.rackPreload);
+            final part = flat.member(record.rackPreload);
             if (!(part is machinekit.transmission.PreloadedPinionMount))
-              throw new TransmissionDesignError("Rack preload has no spring allowance");
+              throw TransmissionDesignError("Rack preload has no spring allowance");
             preload = part;
           }
-          var pinion = flat.member(pinionId) as? machinekit.transmission.HelicalPinion
-            ?? throw new TransmissionDesignError('Expected HelicalPinion for "$pinionId"');
-          var compliance = machinekit.sizing.RackDriveSizing.compliance(pinion,
+          final pinion = flat.member(pinionId) as? machinekit.transmission.HelicalPinion
+            ?? throw TransmissionDesignError('Expected HelicalPinion for "$pinionId"');
+          final compliance = machinekit.sizing.RackDriveSizing.compliance(pinion,
             machinekit.transmission.RackGeometry.nominalHelical(flat.member(rackId)),
             reducer,
             preload);
@@ -205,31 +205,31 @@ class DriveTransmission {
           }
         }
       case LeadScrew(screwId, nutId):
-        var screw = flat.member(screwId) as? machinekit.motion.LeadScrew
-          ?? throw new TransmissionDesignError('Expected LeadScrew for "$screwId"');
+        final screw = flat.member(screwId) as? machinekit.motion.LeadScrew
+          ?? throw TransmissionDesignError('Expected LeadScrew for "$screwId"');
         // During addTransmission the screw's rotary mate may not exist yet. The complete
         // assembly derivation resolves the physical bearing/nut path after all mates are present.
         if (strict && record.stiffness == null
           && screw.thread.family == machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball) {
           if (leader == null) {
-            var coupling = findCoupling(mechanical, record.coupling);
+            final coupling = findCoupling(mechanical, record.coupling);
             if (coupling != null) leader = coupling.source;
           }
-          if (leader == null) throw new TransmissionDesignError("Ball screw law needs its carriage joint");
+          if (leader == null) throw TransmissionDesignError("Ball screw law needs its carriage joint");
           relation.stiffnessLaw = ScrewStretch.law(flat, screwId, nutId, leader, context);
         }
       case TimingBelt(beltId, pulley):
         if (leader == null) {
-          var coupling = findCoupling(mechanical, record.coupling);
+          final coupling = findCoupling(mechanical, record.coupling);
           if (coupling != null) leader = coupling.source;
         }
-        var paths = [for (path in flat.beltPaths) if (path.belt == beltId) path];
+        final paths = [for (path in flat.beltPaths) if (path.belt == beltId) path];
         if (paths.length != 1 || leader == null) {
           if (strict)
-            throw new TransmissionDesignError('Belt "$beltId" needs its clamp and wrap attachments; add a belt path');
+            throw TransmissionDesignError('Belt "$beltId" needs its clamp and wrap attachments; add a belt path');
         } else {
-          var belt = flat.member(beltId) as? machinekit.transmission.TimingBelt
-            ?? throw new TransmissionDesignError('Expected TimingBelt for "$beltId"');
+          final belt = flat.member(beltId) as? machinekit.transmission.TimingBelt
+            ?? throw TransmissionDesignError('Expected TimingBelt for "$beltId"');
           if (record.stiffness == null) {
             relation.stiffnessLaw = machinekit.transmission.BeltStretch.law(belt,
               paths[0],
@@ -241,27 +241,27 @@ class DriveTransmission {
           beltDamping(relation, belt, record);
         }
       case BeltReduction(beltId, driver, driven):
-        var coupling = findCoupling(mechanical, record.coupling);
+        final coupling = findCoupling(mechanical, record.coupling);
         if (coupling != null) {
           leader = coupling.source;
           follower = coupling.target;
         }
-        var paths = [for (path in flat.beltPaths) if (path.belt == beltId) path];
+        final paths = [for (path in flat.beltPaths) if (path.belt == beltId) path];
         if (paths.length != 1 || leader == null || follower == null) {
-          if (strict) throw new TransmissionDesignError('Belt "$beltId" needs its wrap attachments; add a belt path');
+          if (strict) throw TransmissionDesignError('Belt "$beltId" needs its wrap attachments; add a belt path');
         } else {
-          var belt = flat.member(beltId) as? machinekit.transmission.TimingBelt
-            ?? throw new TransmissionDesignError('Expected TimingBelt for "$beltId"');
+          final belt = flat.member(beltId) as? machinekit.transmission.TimingBelt
+            ?? throw TransmissionDesignError('Expected TimingBelt for "$beltId"');
           for (pulleyId in [driver, driven]) {
-            var part = flat.member(pulleyId) as? machinekit.transmission.TimingPulley
-              ?? throw new TransmissionDesignError('Expected TimingPulley for "$pulleyId"');
-            var index = machinekit.transmission.BeltStretch.wrapIndex(paths[0], pulleyId);
+            final part = flat.member(pulleyId) as? machinekit.transmission.TimingPulley
+              ?? throw TransmissionDesignError('Expected TimingPulley for "$pulleyId"');
+            final index = machinekit.transmission.BeltStretch.wrapIndex(paths[0], pulleyId);
             if (Math.abs(belt.wraps()[index].radius - part.pitchDiameter / 2)
               > 1e-5) {
-              throw new TransmissionDesignError('Pulley "$pulleyId" tooth count does not match its belt wrap');
+              throw TransmissionDesignError('Pulley "$pulleyId" tooth count does not match its belt wrap');
             }
           }
-          var derived = machinekit.transmission.BeltStretch.reduction(belt,
+          final derived = machinekit.transmission.BeltStretch.reduction(belt,
             paths[0],
             leader,
             follower,
@@ -276,27 +276,27 @@ class DriveTransmission {
       case _:
     }
     if (record.calibration != null) {
-      var measured = record.calibration;
+      final measured = record.calibration;
       materia.assembly.BeltCalibration.BeltCalibrations.validate(measured);
       if (record.stiffness != null || record.dampingRatio
         != null) {
-        throw new TransmissionDesignError("Measured belt calibration conflicts with explicit transmission overrides");
+        throw TransmissionDesignError("Measured belt calibration conflicts with explicit transmission overrides");
       }
-      var beltId = switch record.source {
+      final beltId = switch record.source {
         case TimingBelt(id, _):
           id;
         case _:
-          throw new TransmissionDesignError("Resonance calibration requires a carriage timing belt");
+          throw TransmissionDesignError("Resonance calibration requires a carriage timing belt");
       };
-      var belt = flat.member(beltId) as? machinekit.transmission.TimingBelt
-        ?? throw new TransmissionDesignError('Expected TimingBelt for "$beltId"');
-      var factor = measured.rigidityPerWidth / belt.cordRigidityPerWidth();
+      final belt = flat.member(beltId) as? machinekit.transmission.TimingBelt
+        ?? throw TransmissionDesignError('Expected TimingBelt for "$beltId"');
+      final factor = measured.rigidityPerWidth / belt.cordRigidityPerWidth();
       if (!(factor > 0)
         || !Math.isFinite(factor)) {
-        throw new TransmissionDesignError("Invalid measured rigidity correction");
+        throw TransmissionDesignError("Invalid measured rigidity correction");
       }
-      if (relation.stiffnessLaw == null) throw new TransmissionDesignError("Measured belt needs its physical span law");
-      relation.stiffnessLaw = new materia.assembly.PositionStiffness(relation.stiffnessLaw).scaled(1.0 / factor,
+      if (relation.stiffnessLaw == null) throw TransmissionDesignError("Measured belt needs its physical span law");
+      relation.stiffnessLaw = materia.assembly.PositionStiffness(relation.stiffnessLaw).scaled(1.0 / factor,
         _ -> 1.0,
         _ -> 0.0).springs;
       relation.dampingRatio = measured.dampingRatio;
@@ -305,19 +305,19 @@ class DriveTransmission {
       relation.setBasis("dampingRatio", ValueBasis.Measured);
     }
     if (relation.stiffnessLaw != null) {
-      relation.stiffness = new materia.assembly.PositionStiffness(relation.stiffnessLaw).range(id -> {
+      relation.stiffness = materia.assembly.PositionStiffness(relation.stiffnessLaw).range(id -> {
         for (joint in mechanical.joints) {
           if (joint.id == id) {
-            var lower = joint.limits.lower, upper = joint.limits.upper;
+            final lower = joint.limits.lower, upper = joint.limits.upper;
             if (lower == null
               || upper == null) {
-              throw new TransmissionDesignError("Position stiffness needs bounded joint travel");
+              throw TransmissionDesignError("Position stiffness needs bounded joint travel");
             }
-            var overtravel = joint.limits.overtravel ?? 0.0;
+            final overtravel = joint.limits.overtravel ?? 0.0;
             return {lower: lower - overtravel, upper: upper + overtravel};
           }
         }
-        throw new TransmissionDesignError('Missing stiffness coordinate "$id"');
+        throw TransmissionDesignError('Missing stiffness coordinate "$id"');
       }).minimum;
     }
     return relation;
@@ -351,10 +351,10 @@ class DriveTransmission {
       }
     }
     if (couplings == null || couplingIndex < 0) return false;
-    var existing = couplings[couplingIndex];
-    var fields = relation.assumptions();
-    var assumed = [for (value in fields) if (value.quantity != "speed limit") value.label];
-    var coupling:AssemblyJointCoupling = {
+    final existing = couplings[couplingIndex];
+    final fields = relation.assumptions();
+    final assumed = [for (value in fields) if (value.quantity != "speed limit") value.label];
+    final coupling:AssemblyJointCoupling = {
       id: existing.id,
       source: existing.source,
       target: existing.target,
@@ -372,7 +372,7 @@ class DriveTransmission {
     };
     couplings[couplingIndex] = coupling;
     for (i in 0...joints.length) {
-      var joint = joints[i];
+      final joint = joints[i];
       if (joint.id == coupling.target) {
         var hadScrewCap = false;
         if (joint.limits.assumptions != null) {
@@ -393,7 +393,7 @@ class DriveTransmission {
           changed = true;
         } else if (hadScrewCap) {
           nextVelocity = null;
-          var remaining:Array<QuantityAssumption> = [];
+          final remaining:Array<QuantityAssumption> = [];
           if (joint.limits.assumptions != null) {
             for (value in joint.limits.assumptions) {
               if (!(value.quantity
@@ -406,7 +406,7 @@ class DriveTransmission {
           changed = true;
         }
         if (changed) {
-          var limits = joint.limits;
+          final limits = joint.limits;
           joints[i] = {
             id: joint.id,
             type: joint.type,

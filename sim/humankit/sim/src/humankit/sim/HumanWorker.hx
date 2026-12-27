@@ -39,8 +39,7 @@ class HumanWorker implements std.Disposable {
   /** How fast a Place turns a tilted part upright in the hand, in rad/s. */
   static inline final LEVEL_RATE:Float = 1.5;
   /** Where the stabiliser that pins parts during a reach sits, out of the way. */
-  static final STABILISER_POSE = new Transform3(0.0, 0.0, -10.0);
-  public final session:SimSession;
+  static final STABILISER_POSE = Transform3(0.0, 0.0, -10.0);
   public final body:HumanBody;
   public final actor:HumanActor;
   public final zones:Array<HumanZone> = [];
@@ -96,16 +95,16 @@ class HumanWorker implements std.Disposable {
   var observer:Int;
   var disposed:Bool = false;
 
-  public function new(session:SimSession, character:HumanCharacter, proxy:HumanBodyProxy, startPose:Transform3) {
-    this.session = session;
-    body = new HumanBody(character);
+  public function new(public final session:SimSession, character:HumanCharacter, proxy:HumanBodyProxy,
+      startPose:Transform3) {
+    body = HumanBody(character);
     startX = startPose.x;
     startY = startPose.y;
     startHeading = Math.atan2(2 * (startPose.qw * startPose.qz + startPose.qx * startPose.qy),
       1 - 2 * (startPose.qy * startPose.qy + startPose.qz * startPose.qz));
     body.walker.place(startX, startY, startHeading);
     body.advance(0.0);
-    actor = new HumanActor(session, proxy, character.pose, body.rootTransform());
+    actor = HumanActor(session, proxy, character.pose, body.rootTransform());
     stabiliser = session.createActor([SimShape.sphere(0.001)], [STABILISER_POSE]);
     twoHandCarrier = session.createActor([SimShape.sphere(0.001)], [STABILISER_POSE]);
     observer = session.addStepObserver(publishSignals);
@@ -170,12 +169,12 @@ class HumanWorker implements std.Disposable {
     loopObjects = objectsById;
     var built:HumanJobBuildResult;
     try built = HumanJobBuilder.build(spec, targets, body) catch (error:Exception) {
-      var failed = new HumanJob(body).add(new Wait(1.0));
+      final failed = HumanJob(body).add(Wait(1.0));
       run(failed);
       failed.abort('Cannot resolve job targets: $error');
       return;
     }
-    var seen:Array<HumanAction> = [];
+    final seen:Array<HumanAction> = [];
     actionSteps = built.actionSteps;
     var failure:Null<String> = null;
     for (hold in built.holds) {
@@ -185,7 +184,7 @@ class HumanWorker implements std.Disposable {
       for (other in built.holds) {
         if (other.action == hold.action && other.hand != hold.hand) both = true;
       }
-      var object = objectsById.get(hold.objectId);
+      final object = objectsById.get(hold.objectId);
       if (object == null || object.motion != Dynamic) {
         failure = 'Job object "${hold.objectId}" is missing or not a dynamic SimObject';
         break;
@@ -197,7 +196,7 @@ class HumanWorker implements std.Disposable {
         if (both) bindBothPlace(hold.action, object, hold.grasp);
         else bindPlace(hold.action, object, hold.grasp, hold.hand);
       } else {
-        throw new Exception("Unsupported human hold action");
+        throw Exception("Unsupported human hold action");
       }
     }
     run(built.job);
@@ -229,7 +228,9 @@ class HumanWorker implements std.Disposable {
     animationTime = 0.0;
     body.reset(startX, startY, startHeading);
     job = null;
-    var spec = jobSpec, targets = loopTargets, objects = loopObjects;
+    final spec = jobSpec;
+    final targets = loopTargets;
+    final objects = loopObjects;
     if (spec != null && targets != null && objects != null) runSpec(spec, targets, objects);
   }
 
@@ -256,7 +257,7 @@ class HumanWorker implements std.Disposable {
 
   /** What the job is doing now, in a word, for reports: the running action's kind, or "idle". */
   public function currentActionLabel():String {
-    var action = job?.currentAction();
+    final action = job?.currentAction();
     if (action == null) return "idle";
     if ((action is ApproachFor)) return "approach";
     if ((action is Pick)) return "pick";
@@ -269,9 +270,9 @@ class HumanWorker implements std.Disposable {
 
   /** Zero-based document step currently running, or null for an empty or finished job. */
   public function currentStep():Null<Int> {
-    var activeJob = job;
+    final activeJob = job;
     if (activeJob == null || activeJob.isDone()) return null;
-    var index = activeJob.currentIndex();
+    final index = activeJob.currentIndex();
     return index < actionSteps.length ? actionSteps[index] : null;
   }
 
@@ -280,8 +281,8 @@ class HumanWorker implements std.Disposable {
   /** A robot link's collision bound is approximated by a sphere around its body origin. */
   public function addRobotLink(id:String, link:nksim_body, radius:Float):Void {
     addRobotLinkPose(id, () -> {
-      var frame = session.capture();
-      var pose = frame.bodyState(link).pose;
+      final frame = session.capture();
+      final pose = frame.bodyState(link).pose;
       frame.dispose();
       return pose;
     }, radius);
@@ -307,12 +308,14 @@ class HumanWorker implements std.Disposable {
         loopSpec = null;
       }
       else {
-        var spec = loopSpec, targets = loopTargets, objects = loopObjects;
+        final spec = loopSpec;
+        final targets = loopTargets;
+        final objects = loopObjects;
         if (spec != null && targets != null && objects != null) runSpec(spec, targets, objects);
       }
     }
-    var now = session.simulationTime();
-    var dt = session.fixedTimestep();
+    final now = session.simulationTime();
+    final dt = session.fixedTimestep();
     // A failed or cancelled job leaves nothing pinned in mid-reach.
     // A job stopped early (failed or cancelled) still has a current action.
     activeJob = job;
@@ -321,15 +324,15 @@ class HumanWorker implements std.Disposable {
       pinned = [];
       releasing = [];
     }
-    var target = now + LEAD_TICKS * dt;
+    final target = now + LEAD_TICKS * dt;
     if (target + 1e-9 < animationTime) animationTime = now;
-    var elapsed = Math.max(0.0, target - animationTime);
+    final elapsed = Math.max(0.0, target - animationTime);
     if (elapsed > 1e-9) {
       if (job != null) job.advance(elapsed);
       else body.advance(elapsed);
       animationTime = target;
       actor.pushPose(target, body.character.pose, body.rootTransform());
-      var current = job?.currentAction();
+      final current = job?.currentAction();
       var carryWithBoth = false;
       for (entry in held) {
         if (entry.both) carryWithBoth = true;
@@ -339,7 +342,7 @@ class HumanWorker implements std.Disposable {
         carryWithBoth = true;
       }
       twoHandCarrier.pushKeyframe(target, [carryWithBoth ? twoHandPose() : STABILISER_POSE]);
-      var placed = placing;
+      final placed = placing;
       if (placed != null && placed.action != current) {
         releasing.push({object: placed.object, hand: placed.hand, both: placed.both});
         placing = null;
@@ -359,7 +362,7 @@ class HumanWorker implements std.Disposable {
       }
       for (binding in bindings) {
         if (binding.action == current) {
-          var grip = (current is Pick) ? current.grip : (current is Place)
+          final grip = (current is Pick) ? current.grip : (current is Place)
             ? current.grip : false;
           if (current != lastAction) {
             lastGrip = (current is Place);
@@ -410,13 +413,13 @@ class HumanWorker implements std.Disposable {
    */
   function level(object:SimObject, seconds:Float):Void {
     for (index in 0...held.length) {
-      var entry = held[index];
+      final entry = held[index];
       if (entry.object != object) continue;
-      var hand = entry.both ? twoHandPose() : handPlacement(entry.hand);
-      var carrier = [hand.qx, hand.qy, hand.qz, hand.qw];
-      var offset = [entry.offset.qx, entry.offset.qy, entry.offset.qz, entry.offset.qw];
-      var world = multiply(carrier, offset);
-      var yaw = Math.atan2(2 * (world[3] * world[2] + world[0] * world[1]),
+      final hand = entry.both ? twoHandPose() : handPlacement(entry.hand);
+      final carrier = [hand.qx, hand.qy, hand.qz, hand.qw];
+      final offset = [entry.offset.qx, entry.offset.qy, entry.offset.qz, entry.offset.qw];
+      final world = multiply(carrier, offset);
+      final yaw = Math.atan2(2 * (world[3] * world[2] + world[0] * world[1]),
         1 - 2 * (world[1] * world[1] + world[2] * world[2]));
       var upright = [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
       var dot = world[0] * upright[0] + world[1] * upright[1] + world[2] * upright[2] + world[3] * upright[3];
@@ -424,14 +427,15 @@ class HumanWorker implements std.Disposable {
         upright = [for (value in upright) -value];
         dot = -dot;
       }
-      var angle = 2 * Math.acos(Math.min(1.0, dot));
+      final angle = 2 * Math.acos(Math.min(1.0, dot));
       if (angle < 1e-4) return;
-      var t = Math.min(1.0, LEVEL_RATE * seconds / angle);
-      var turned = [for (axis in 0...4) world[axis] + (upright[axis] - world[axis]) * t];
-      var length = Math.sqrt(turned[0]
+      final t = Math.min(1.0, LEVEL_RATE * seconds / angle);
+      final turned = [for (axis in 0...4) world[axis] + (upright[axis] - world[axis]) * t];
+      final length = Math.sqrt(turned[0]
         * turned[0] + turned[1] * turned[1] + turned[2] * turned[2] + turned[3] * turned[3]);
-      var next = multiply([-carrier[0], -carrier[1], -carrier[2], carrier[3]], [for (value in turned) value / length]);
-      var nextOffset = new Transform3(entry.offset.x, entry.offset.y, entry.offset.z, next[0], next[1], next[2],
+      final next = multiply([-carrier[0], -carrier[1], -carrier[2], carrier[3]],
+        [for (value in turned) value / length]);
+      final nextOffset = Transform3(entry.offset.x, entry.offset.y, entry.offset.z, next[0], next[1], next[2],
         next[3]);
       held[index] = {object: entry.object, hand: entry.hand, both: entry.both, offset: nextOffset};
       tickEvents.push({
@@ -457,12 +461,12 @@ class HumanWorker implements std.Disposable {
 
   /** Carries out the tick's events in the order they were decided, then empties the list. */
   function applyTickEvents():Void {
-    var events = tickEvents;
+    final events = tickEvents;
     for (eventIndex in 0...events.length) {
-      var event = events[eventIndex];
+      final event = events[eventIndex];
       if (event.kind == PIN) {
-        var frame = session.capture();
-        var objectPose = frame.objectPose(event.object);
+        final frame = session.capture();
+        final objectPose = frame.objectPose(event.object);
         frame.dispose();
         session.holdObject(event.object, stabiliser.partBody(0), relative(STABILISER_POSE, objectPose));
         if (!pinned.contains(event.object)) pinned.push(event.object);
@@ -470,23 +474,23 @@ class HumanWorker implements std.Disposable {
         if (event.both) body.setHeldPoint(ArmR, null);
         forgetHeld(event.object);
       } else if (event.kind == REHOLD) {
-        var offset = event.carrier;
+        final offset = event.carrier;
         if (offset != null) {
           session.holdObject(event.object,
             event.both ? twoHandCarrier.partBody(0) : handBody(event.hand),
             offset);
         }
       } else if (event.kind == HOLD) {
-        var index = handIndex(event.hand);
-        var carrierPose = event.carrier;
+        final index = handIndex(event.hand);
+        final carrierPose = event.carrier;
         if (carrierPose == null) throw "A hold needs the hand's pose at its grip time";
-        var frame = session.capture();
-        var objectPose = frame.objectPose(event.object);
+        final frame = session.capture();
+        final objectPose = frame.objectPose(event.object);
         frame.dispose();
-        var offset = relative(carrierPose, objectPose);
-        var touch = event.touch;
+        final offset = relative(carrierPose, objectPose);
+        final touch = event.touch;
         if (touch == null) throw "A hold needs the hand's grip point at its grip time";
-        var reach = Math.sqrt(Math.pow(objectPose.x - touch[0], 2) + Math.pow(objectPose.y - touch[1],
+        final reach = Math.sqrt(Math.pow(objectPose.x - touch[0], 2) + Math.pow(objectPose.y - touch[1],
           2) + Math.pow(objectPose.z - touch[2],
           2));
         if (reach > maxHoldDistance) {
@@ -495,8 +499,8 @@ class HumanWorker implements std.Disposable {
           return;
         }
         if (event.both) {
-          var right = body.gripPoint(ArmR);
-          var rightReach = Math.sqrt(Math.pow(objectPose.x - right[0],
+          final right = body.gripPoint(ArmR);
+          final rightReach = Math.sqrt(Math.pow(objectPose.x - right[0],
             2) + Math.pow(objectPose.y - right[1], 2) + Math.pow(objectPose.z - right[2],
             2));
           if (rightReach > maxHoldDistance) {
@@ -510,20 +514,20 @@ class HumanWorker implements std.Disposable {
         pinned.remove(event.object);
         forgetHeld(event.object);
         held.push({object: event.object, hand: event.hand, both: event.both, offset: offset});
-        var hand = event.hand;
-        var both = event.both;
+        final hand = event.hand;
+        final both = event.both;
         body.setHeldPoint(hand, () -> {
-          var carrier = both ? twoHandPose() : handPlacement(hand);
-          var point = rotate(carrier, offset.x, offset.y, offset.z);
-          var root = body.rootTransform();
-          var side = both ? 0.08 : 0.0;
+          final carrier = both ? twoHandPose() : handPlacement(hand);
+          final point = rotate(carrier, offset.x, offset.y, offset.z);
+          final root = body.rootTransform();
+          final side = both ? 0.08 : 0.0;
           return [carrier.x + point[0] + root[4] * side, carrier.y + point[1] + root[5] * side, carrier.z + point[2]];
         });
         if (event.both) {
           body.setHeldPoint(ArmR, () -> {
-            var carrier = twoHandPose();
-            var point = rotate(carrier, offset.x, offset.y, offset.z);
-            var root = body.rootTransform();
+            final carrier = twoHandPose();
+            final point = rotate(carrier, offset.x, offset.y, offset.z);
+            final root = body.rootTransform();
             return [carrier.x + point[0] - root[4] * 0.08, carrier.y + point[1] - root[5] * 0.08, carrier.z + point[2]];
           });
         }
@@ -552,28 +556,29 @@ class HumanWorker implements std.Disposable {
    * within the object's bounding sphere (plus 5 mm).
    */
   function handsClear(object:SimObject):Bool {
-    var frame = session.capture();
-    var pose = frame.objectPose(object);
+    final frame = session.capture();
+    final pose = frame.objectPose(object);
     frame.dispose();
-    var reach = object.shape.boundingRadius() + 0.005;
-    var placements = actor.proxy.place(body.character.pose, body.rootTransform());
+    final reach = object.shape.boundingRadius() + 0.005;
+    final placements = actor.proxy.place(body.character.pose, body.rootTransform());
     for (index in 0...actor.proxy.capsules.length) {
-      var capsule = actor.proxy.capsules[index];
+      final capsule = actor.proxy.capsules[index];
       if (!capsule.name.contains("hand") && !capsule.name.contains("forearm")) continue;
-      var placement = placements[index];
-      var centre = new Transform3(placement.center[0],
+      final placement = placements[index];
+      final centre = Transform3(placement.center[0],
         placement.center[1],
         placement.center[2],
         placement.rotation[0],
         placement.rotation[1],
         placement.rotation[2],
         placement.rotation[3]);
-      var axis = axisZ(centre), half = capsule.length * 0.5;
+      final axis = axisZ(centre);
+      final half = capsule.length * 0.5;
       var along = (pose.x - centre.x) * axis[0] + (pose.y - centre.y) * axis[1] + (pose.z - centre.z) * axis[2];
       along = Math.max(-half, Math.min(half, along));
-      var dx = pose.x - centre.x - axis[0] * along,
-        dy = pose.y - centre.y - axis[1] * along,
-        dz = pose.z - centre.z - axis[2] * along;
+      final dx = pose.x - centre.x - axis[0] * along;
+      final dy = pose.y - centre.y - axis[1] * along;
+      final dz = pose.z - centre.z - axis[2] * along;
       if (Math.sqrt(dx * dx + dy * dy + dz * dz) < capsule.radius + reach) return false;
     }
     return true;
@@ -584,8 +589,8 @@ class HumanWorker implements std.Disposable {
 
   /** The hand capsule's world pose for the current animation pose. */
   function handPlacement(hand:HumanLimb):Transform3 {
-    var placement = actor.proxy.place(body.character.pose, body.rootTransform())[handIndex(hand)];
-    return new Transform3(placement.center[0],
+    final placement = actor.proxy.place(body.character.pose, body.rootTransform())[handIndex(hand)];
+    return Transform3(placement.center[0],
       placement.center[1],
       placement.center[2],
       placement.rotation[0],
@@ -596,10 +601,11 @@ class HumanWorker implements std.Disposable {
 
   /** A kinematic midpoint carrier driven by the left and right hand capsules. */
   function twoHandPose():Transform3 {
-    var left = handPlacement(ArmL), right = handPlacement(ArmR);
-    var root = body.rootTransform();
-    var yaw = Math.atan2(root[1], root[0]) * 0.5;
-    return new Transform3((left.x + right.x) * 0.5,
+    final left = handPlacement(ArmL);
+    final right = handPlacement(ArmR);
+    final root = body.rootTransform();
+    final yaw = Math.atan2(root[1], root[0]) * 0.5;
+    return Transform3((left.x + right.x) * 0.5,
       (left.y + right.y) * 0.5,
       (left.z + right.z) * 0.5,
       0.0,
@@ -609,7 +615,7 @@ class HumanWorker implements std.Disposable {
   }
 
   function handIndex(hand:HumanLimb):Int {
-    var suffix = hand == ArmL ? ".L" : ".R";
+    final suffix = hand == ArmL ? ".L" : ".R";
     for (name in ["hand" + suffix,
       "forearm" + suffix]) {
       for (index in 0...actor.proxy.capsules.length) {
@@ -623,9 +629,9 @@ class HumanWorker implements std.Disposable {
   }
 
   function publishSignals():Void {
-    var listener = onTick;
+    final listener = onTick;
     if (disposed || listener == null) return;
-    var signals = readSignals();
+    final signals = readSignals();
     if (signals != null) listener(this, signals);
   }
 
@@ -636,14 +642,14 @@ class HumanWorker implements std.Disposable {
    */
   public function readSignals():Null<HumanWorkerSignals> {
     if (disposed) return null;
-    var frame = session.capture();
-    var occupied:Array<String> = [];
-    var distances:Map<String, Float> = new Map();
+    final frame = session.capture();
+    final occupied:Array<String> = [];
+    final distances:Map<String, Float> = Map();
     for (index in 0...actor.proxy.capsules.length) {
-      var capsule = actor.proxy.capsules[index];
-      var pose = frame.actorPose(actor.actor, index);
-      var axis = axisZ(pose);
-      var half = capsule.length * 0.5;
+      final capsule = actor.proxy.capsules[index];
+      final pose = frame.actorPose(actor.actor, index);
+      final axis = axisZ(pose);
+      final half = capsule.length * 0.5;
       for (zone in zones) {
         if (occupied.contains(zone.id)) continue;
         if (zone.contains(pose.x,
@@ -654,18 +660,18 @@ class HumanWorker implements std.Disposable {
         }
       }
       for (link in links) {
-        var other = link.pose();
+        final other = link.pose();
         var along = (other.x - pose.x) * axis[0] + (other.y - pose.y) * axis[1] + (other.z - pose.z) * axis[2];
         along = Math.max(-half, Math.min(half, along));
-        var dx = other.x - pose.x - axis[0] * along;
-        var dy = other.y - pose.y - axis[1] * along;
-        var dz = other.z - pose.z - axis[2] * along;
-        var distance = Math.max(0.0, Math.sqrt(dx * dx + dy * dy + dz * dz) - capsule.radius - link.radius);
-        var previous = distances.get(link.id);
+        final dx = other.x - pose.x - axis[0] * along;
+        final dy = other.y - pose.y - axis[1] * along;
+        final dz = other.z - pose.z - axis[2] * along;
+        final distance = Math.max(0.0, Math.sqrt(dx * dx + dy * dy + dz * dz) - capsule.radius - link.radius);
+        final previous = distances.get(link.id);
         if (previous == null || distance < previous) distances.set(link.id, distance);
       }
     }
-    var signals = new HumanWorkerSignals(frame.simulationTime(), occupied, distances);
+    final signals = HumanWorkerSignals(frame.simulationTime(), occupied, distances);
     frame.dispose();
     return signals;
   }
@@ -689,7 +695,7 @@ class HumanWorker implements std.Disposable {
   ];
 
   static function rotate(q:Transform3, x:Float, y:Float, z:Float):Array<Float> {
-    var v = q.transformVector(x, y, z);
+    final v = q.transformVector(x, y, z);
     return [v.x, v.y, v.z];
   }
 

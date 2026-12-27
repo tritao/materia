@@ -10,7 +10,7 @@ class GearEvents {
     return 'motion.gear/$follower';
   }
   public static function release():ProcessEventValue return Process("gear.release", 0);
-  public static function declaration(follower:Int):ProcessChannelDeclaration return new ProcessChannelDeclaration(channel(follower),
+  public static function declaration(follower:Int):ProcessChannelDeclaration return ProcessChannelDeclaration(channel(follower),
     release());
   public static function engage(follower:Int, terms:Array<GearTerm>, loopHz:Float):Array<ProcessEventValue> {
     if (terms == null || terms.length == 0 || terms.length > 8) throw "Electronic gear needs one to eight masters";
@@ -18,8 +18,8 @@ class GearEvents {
       || loopHz <= 0 || loopHz > 1000000) {
       throw "Electronic gear needs an explicit supported loop rate";
     }
-    var masters:Array<Int> = [];
-    var result:Array<ProcessEventValue> = [Process("gear.begin", 0), Process("gear.loop", loopHz)];
+    final masters:Array<Int> = [];
+    final result:Array<ProcessEventValue> = [Process("gear.begin", 0), Process("gear.loop", loopHz)];
     for (term in terms) {
       if (term == null
         || term.master == follower || masters.contains(term.master)) {

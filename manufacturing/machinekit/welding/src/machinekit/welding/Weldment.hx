@@ -25,13 +25,8 @@ typedef WeldJoint = {
 
 /** What `Weldment.find` found: the seams, and an error for every declared joint that has none. */
 class WeldmentSeams {
-  public final seams:Array<WeldSeam>;
-  public final diagnostics:Diagnostics;
 
-  public function new(seams:Array<WeldSeam>, diagnostics:Diagnostics) {
-    this.seams = seams;
-    this.diagnostics = diagnostics;
-  }
+  public function new(public final seams:Array<WeldSeam>, public final diagnostics:Diagnostics) {}
 
   /** The seams, or an exception listing every joint that could not be found. */
   public function require():Array<WeldSeam> {
@@ -92,7 +87,7 @@ class Weldment {
 
   /** The same weldment for an assembly that includes the workpiece under `prefix`, such as `work/`. */
   public function prefixed(prefix:String):Weldment {
-    var result = new Weldment(prefix + reference, [for (id in members) prefix + id]);
+    final result = Weldment(prefix + reference, [for (id in members) prefix + id]);
     for (joint in joints) {
       result.join(prefix + joint.a,
         prefix + joint.b,
@@ -110,25 +105,26 @@ class Weldment {
    * not touch gives an error naming them and the gap between their bounds.
    */
   public function find(parts:Map<String, Part>, ?workpiece:AssemblyFrame):WeldmentSeams {
-    var seams:Array<WeldSeam> = [];
-    var diagnostics = new Diagnostics();
-    var inverse = workpiece == null ? null : AssemblyFrames.inverse(workpiece);
+    final seams:Array<WeldSeam> = [];
+    final diagnostics = Diagnostics();
+    final inverse = workpiece == null ? null : AssemblyFrames.inverse(workpiece);
     for (joint in joints) {
-      var a = parts.get(joint.a), b = parts.get(joint.b);
+      final a = parts.get(joint.a);
+      final b = parts.get(joint.b);
       if (a == null || b == null) {
         diagnostics.error("weld.missing-geometry",
           '${joint.a}|${joint.b}',
           'Welded joint ${joint.a} to ${joint.b} has no geometry for ${a == null ? joint.a : joint.b}');
         continue;
       }
-      var found = WeldSeams.find({id: joint.a, part: a},
+      final found = WeldSeams.find({id: joint.a, part: a},
         {id: joint.b, part: b},
         joint.legSize,
         joint.passes,
         joint.travelAngle,
         joint.workAngle);
       if (found.length == 0) {
-        var apart = gap(a, b);
+        final apart = gap(a, b);
         diagnostics.error("weld.no-seam",
           '${joint.a}|${joint.b}',
           'No seam between ${joint.a} and ${joint.b}: ' + (apart
@@ -138,7 +134,7 @@ class Weldment {
       }
       for (seam in found) seams.push(inverse == null ? seam : seam.transformed(inverse));
     }
-    return new WeldmentSeams(seams, diagnostics);
+    return WeldmentSeams(seams, diagnostics);
   }
 
   /**
@@ -147,46 +143,51 @@ class Weldment {
    * workpiece is moved as a whole.
    */
   public function findIn(assembly:MachineAssembly, poses:Map<String, AssemblyFrame>):WeldmentSeams {
-    var parts:Map<String, Part> = new Map();
+    final parts:Map<String, Part> = Map();
     defer {
       for (part in parts) part.close();
     }
     for (entry in assembly.components()) {
       if (members.contains(entry.id)) {
-        var pose = poses.get(entry.id);
+        final pose = poses.get(entry.id);
         if (pose == null) throw 'No pose for weldment member "${entry.id}"';
         parts.set(entry.id, posed(entry.component.geometry(ComponentDetail.Preview), pose));
       }
     }
-    var reference = poses.get(this.reference);
+    final reference = poses.get(this.reference);
     if (reference == null) throw 'No pose for weldment reference "${this.reference}"';
-    var result = find(parts, reference);
+    final result = find(parts, reference);
     return result;
   }
 
   /** The distance between the two parts' bounding boxes, 0 when they overlap. */
   static function gap(a:Part, b:Part):Float {
-    var first = a.shape.bounds(), second = b.shape.bounds();
-    var lowA = first.get_min(), highA = first.get_max(), lowB = second.get_min(), highB = second.get_max();
-    var dx = Math.max(0, Math.max(lowA.get_x() - highB.get_x(), lowB.get_x() - highA.get_x()));
-    var dy = Math.max(0, Math.max(lowA.get_y() - highB.get_y(), lowB.get_y() - highA.get_y()));
-    var dz = Math.max(0, Math.max(lowA.get_z() - highB.get_z(), lowB.get_z() - highA.get_z()));
+    final first = a.shape.bounds();
+    final second = b.shape.bounds();
+    final lowA = first.get_min();
+    final highA = first.get_max();
+    final lowB = second.get_min();
+    final highB = second.get_max();
+    final dx = Math.max(0, Math.max(lowA.get_x() - highB.get_x(), lowB.get_x() - highA.get_x()));
+    final dy = Math.max(0, Math.max(lowA.get_y() - highB.get_y(), lowB.get_y() - highA.get_y()));
+    final dz = Math.max(0, Math.max(lowA.get_z() - highB.get_z(), lowB.get_z() - highA.get_z()));
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 
   /** `local` moved to `pose`; takes ownership of `local`. */
   static function posed(local:Part, pose:AssemblyFrame):Part {
-    var x = AssemblyFrames.transformVector(pose, 1, 0, 0), z = AssemblyFrames.transformVector(pose, 0, 0, 1);
-    var placed = local.placed(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
-      new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z))));
+    final x = AssemblyFrames.transformVector(pose, 1, 0, 0);
+    final z = AssemblyFrames.transformVector(pose, 0, 0, 1);
+    final placed = local.placed(Location(Plane(Vector(pose.x, pose.y, pose.z),
+      Vector(x.x, x.y, x.z),
+      Vector(z.x, z.y, z.z))));
     local.close();
     return placed;
   }
 
   /** The welded joints of `frame` as a `Weldment` of its members, its first member the reference. */
   public static function ofStructuralFrame(frame:machinekit.structural.StructuralFrame):Weldment {
-    var result = new Weldment(frame.members[0], frame.members);
+    final result = Weldment(frame.members[0], frame.members);
     for (joint in frame.joints) {
       if (joint.joining is Welded(legSize)) {
         result.join(joint.a, joint.b, legSize);
@@ -197,12 +198,12 @@ class Weldment {
 
   /** The seams of every welded joint in `frame`, found in the members' geometry, in the frame's coordinates. */
   public static function seamsOfStructuralFrame(frame:machinekit.structural.StructuralFrame):WeldmentSeams {
-    var parts = new Map<String, Part>();
+    final parts = Map<String, Part>();
     defer {
       for (part in parts) part.close();
     }
     for (name in frame.members) parts.set(name, frame.frame.geometry(name));
-    var found = ofStructuralFrame(frame).find(parts);
+    final found = ofStructuralFrame(frame).find(parts);
     return found;
   }
 
@@ -215,19 +216,19 @@ class Weldment {
 
   /** The welds of `frame` as a `Weldment` of its members, its first member the reference. */
   public static function ofWeldedFrame(frame:machinekit.structural.WeldedFrame):Weldment {
-    var result = new Weldment(frame.members[0], frame.members);
+    final result = Weldment(frame.members[0], frame.members);
     for (weld in frame.welds) result.join(weld.a, weld.b, weld.legSize);
     return result;
   }
 
   /** The seams of every declared weld in `frame`, found in the members' geometry, in the frame's coordinates. */
   public static function seamsOfWeldedFrame(frame:machinekit.structural.WeldedFrame):WeldmentSeams {
-    var parts = new Map<String, Part>();
+    final parts = Map<String, Part>();
     defer {
       for (part in parts) part.close();
     }
     for (name in frame.members) parts.set(name, frame.frame.geometry(name));
-    var found = ofWeldedFrame(frame).find(parts);
+    final found = ofWeldedFrame(frame).find(parts);
     return found;
   }
 }

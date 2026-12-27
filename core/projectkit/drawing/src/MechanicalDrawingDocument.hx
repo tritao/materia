@@ -260,7 +260,7 @@ typedef ComposedMechanicalSheet = {
 class MechanicalDrawingDocument {
   static final parsedSchema = switch Schema.fromType<MechanicalDrawingInput>("drawing") {
     case Ok(s): s;
-    case Err(error): throw new Exception('Invalid MechanicalDrawingInput schema: $error');
+    case Err(error): throw Exception('Invalid MechanicalDrawingInput schema: $error');
   };
 
   /** Struct-derived HXON schema for `.drawing.hxon` files (supports `HxonAssist` completion & hover). */
@@ -286,7 +286,7 @@ class MechanicalDrawingDocument {
 
   /** Serialize a `MechanicalDrawingState` to canonical `.drawing.hxon` source text. */
   public static function toHxon(s:MechanicalDrawingState):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append('drawing ${quote(s.sheetNumber)} {\n');
     if (s.source != "") out.append('  source = ${quote(s.source)}\n');
     if (s.explodeFactor > 1e-6) out.append('  explode = ${fmt(s.explodeFactor)}\n');
@@ -374,39 +374,39 @@ class MechanicalDrawingDocument {
     for (b in input.balloon) {
       final item = b.header.labels.length > 0 ? b.header.labels[0] : b.item;
       final id = b.header.id ?? ("balloon-" + (seq++));
-      balloons.push(new BalloonSpec(id, item, b.x, b.y, b.targetX, b.targetY));
+      balloons.push(BalloonSpec(id, item, b.x, b.y, b.targetX, b.targetY));
     }
 
     final gdtFrames:Array<GdtSpec> = [];
     for (g in input.gdt) {
       final id = g.header.id ?? ("gdt-" + (seq++));
-      gdtFrames.push(new GdtSpec(id, g.symbol, g.tolerance, g.datumA, g.datumB, g.x, g.y, g.targetX, g.targetY));
+      gdtFrames.push(GdtSpec(id, g.symbol, g.tolerance, g.datumA, g.datumB, g.x, g.y, g.targetX, g.targetY));
     }
 
     final dimensions:Array<LinearDimSpec> = [];
     for (d in input.dim) {
       final id = d.header.id ?? ("dim-" + (seq++));
-      dimensions.push(new LinearDimSpec(id, d.x1, d.y1, d.x2, d.y2, d.offset, d.label));
+      dimensions.push(LinearDimSpec(id, d.x1, d.y1, d.x2, d.y2, d.offset, d.label));
     }
 
     final assocDimensions:Array<AssocDimSpec> = [];
     for (ad in input.assocDim) {
       final viewId = ad.header.labels.length > 0 ? ad.header.labels[0] : ad.view;
       final id = ad.header.id ?? ("adim_" + (seq++));
-      assocDimensions.push(new AssocDimSpec(id, viewId, ad.x1, ad.y1, ad.x2, ad.y2, ad.offset));
+      assocDimensions.push(AssocDimSpec(id, viewId, ad.x1, ad.y1, ad.x2, ad.y2, ad.offset));
     }
 
     final diameterDims:Array<DiameterDimSpec> = [];
     for (dd in input.diameterDim) {
       final viewId = dd.header.labels.length > 0 ? dd.header.labels[0] : dd.view;
       final id = dd.header.id ?? ("ddim_" + (seq++));
-      diameterDims.push(new DiameterDimSpec(id, viewId, dd.cx, dd.cy, dd.r, dd.diameter, dd.dx, dd.dy));
+      diameterDims.push(DiameterDimSpec(id, viewId, dd.cx, dd.cy, dd.r, dd.diameter, dd.dx, dd.dy));
     }
 
     final detailViews:Array<DetailCalloutSpec> = [];
     for (dv in input.detail) {
       final label = dv.header.labels.length > 0 ? dv.header.labels[0] : "B";
-      detailViews.push(new DetailCalloutSpec("Detail " + label, label, dv.parent, dv.cx, dv.cy, dv.r,
+      detailViews.push(DetailCalloutSpec("Detail " + label, label, dv.parent, dv.cx, dv.cy, dv.r,
         Math.max(1.5, dv.mag)));
     }
 
@@ -504,22 +504,22 @@ class MechanicalDrawingDocument {
   public static function composeSheet(state:MechanicalDrawingState, views:Array<ProjectedDrawingView>,
       boundsCenter:Array<Float>, title:String, bomRows:Array<DrawingBomRow>,
       ?sheetTitleSuffix:String, ?revisionNote:String):Result<ComposedMechanicalSheet, String> {
-    final opts = new MechanicalSheetOptions(sheetId: state.sheetNumber,
+    final opts = MechanicalSheetOptions(sheetId: state.sheetNumber,
       project: title,
       title: title + (sheetTitleSuffix ?? " · Engineering Drawing"),
       number: state.sheetNumber,
       format: state.format,
       portrait: state.portrait,
       scale: state.scaleFactor > 0.0 ? state.scaleFactor : null,
-      details: new SheetDetails(state.drawnBy, state.checkedBy, "Issued"),
-      revision: new DrawingRevision(state.revisionCode, "Current", revisionNote ?? "Associative 2D drawing"),
+      details: SheetDetails(state.drawnBy, state.checkedBy, "Issued"),
+      revision: DrawingRevision(state.revisionCode, "Current", revisionNote ?? "Associative 2D drawing"),
       bomTitle: "PARTS LIST",
       bomRows: state.showBom ? bomRows : null,
       showDimensions: state.showDimensions);
 
     final built = try DrawingSvgExporter.toSheetWithScale(views, opts);
     final sheet = built.sheet;
-    final offsetMap = new Map<String, {dx:Float, dy:Float}>();
+    final offsetMap = Map<String, {dx:Float, dy:Float}>();
     for (o in state.viewportOffsets) offsetMap.set(o.id, {dx: o.dx, dy: o.dy});
 
     for (i in 0...sheet.views.length) {
@@ -528,7 +528,7 @@ class MechanicalDrawingDocument {
       if (off == null || (Math.abs(off.dx) < 1e-6 && Math.abs(off.dy) < 1e-6)) continue;
       final nx = Math.max(10.0, Math.min(sheet.width - 10.0 - v.width, v.x + off.dx));
       final ny = Math.max(10.0, Math.min(sheet.height - 32.0 - v.height, v.y + off.dy));
-      final content = new PaperContent(v.width, v.height, v.marks.copy(), v.markStyles);
+      final content = PaperContent(v.width, v.height, v.marks.copy(), v.markStyles);
       sheet.views[i] = Viewport.paper(v.id, nx, ny, content, v.transform);
     }
 
@@ -552,7 +552,7 @@ class MechanicalDrawingDocument {
         final ty = primary.y + primary.height * 0.35;
         final bx = primary.x + primary.width + 6.0;
         final by = primary.y + 8.0 + i * 9.5;
-        SheetAnnotations.appendBalloon(sheet, new BalloonSpec('auto_balloon_$i', row.item, bx, by, tx, ty));
+        SheetAnnotations.appendBalloon(sheet, BalloonSpec('auto_balloon_$i', row.item, bx, by, tx, ty));
       }
     }
 
@@ -590,16 +590,16 @@ class MechanicalDrawingDocument {
     final isHorizontal = (sectionAxis == 1 && parentId == "Top") || sectionAxis == 2;
     final spec = if (isHorizontal) {
       final cutY = sectionAxis == 1 ? boundsCenter[1] : boundsCenter[2];
-      new SectionCutSpec("A", parentId, proj.bounds.minX, cutY, proj.bounds.maxX, cutY, 0.0, 1.0);
+      SectionCutSpec("A", parentId, proj.bounds.minX, cutY, proj.bounds.maxX, cutY, 0.0, 1.0);
     } else {
       final cutX = sectionAxis == 0 ? boundsCenter[0] : boundsCenter[1];
-      new SectionCutSpec("A", parentId, cutX, proj.bounds.minY, cutX, proj.bounds.maxY, 1.0, 0.0);
+      SectionCutSpec("A", parentId, cutX, proj.bounds.minY, cutX, proj.bounds.maxY, 1.0, 0.0);
     };
     return SheetAnnotations.appendSectionCut(sheet, spec) ? parentId : null;
   }
 
   static function units():Context {
-    final ctx = new Context();
+    final ctx = Context();
     ctx.units.set("mm", {factor: 1.0, dimension: "length"});
     ctx.units.set("cm", {factor: 10.0, dimension: "length"});
     ctx.units.set("m", {factor: 1000.0, dimension: "length"});
@@ -622,7 +622,7 @@ class MechanicalDrawingDocument {
   }
 
   static function safeId(raw:String):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     for (cp in raw.codePoints()) {
       final ok = (cp >= "a".code && cp <= "z".code) || (cp >= "A".code && cp <= "Z".code)
         || (cp >= "0".code && cp <= "9".code) || cp == "_".code;

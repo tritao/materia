@@ -5,8 +5,6 @@ import machinekit.component.MachineComponent;
 
 /** Stored electrical energy; ratings belong to the CAD, state of charge to the runtime. */
 class BatteryStorage implements ComponentFacet {
-  public final nominalVolts:Float;
-  public final capacityWh:Float;
   /** Open-circuit voltage at full and empty state of charge. */
   public final fullVoltage:Float;
   public final emptyVoltage:Float;
@@ -14,22 +12,19 @@ class BatteryStorage implements ComponentFacet {
   public final cutoffVoltage:Float;
   /** Pack-level resistance used to compute voltage sag under load. */
   public final internalResistanceOhms:Float;
-  public final maxDischargeCurrentA:Float;
-  public final maxChargePowerW:Float;
-  public final chargeEfficiency:Float;
 
-  public function new(nominalVolts:Float,
-      capacityWh:Float,
+  public function new(public final nominalVolts:Float,
+      public final capacityWh:Float,
       ?fullVoltage:Float,
       ?emptyVoltage:Float,
       ?cutoffVoltage:Float,
       internalResistanceOhms:Float = 0.02,
-      maxDischargeCurrentA:Float = 250.0,
-      maxChargePowerW:Float = 5000.0,
-      chargeEfficiency:Float = 0.95) {
-    var full = fullVoltage ?? nominalVolts * 1.1375;
-    var empty = emptyVoltage ?? nominalVolts * 0.8333333333333334;
-    var cutoff = cutoffVoltage ?? nominalVolts * 0.875;
+      public final maxDischargeCurrentA:Float = 250.0,
+      public final maxChargePowerW:Float = 5000.0,
+      public final chargeEfficiency:Float = 0.95) {
+    final full = fullVoltage ?? nominalVolts * 1.1375;
+    final empty = emptyVoltage ?? nominalVolts * 0.8333333333333334;
+    final cutoff = cutoffVoltage ?? nominalVolts * 0.875;
     for (value in [
       nominalVolts,
       capacityWh,
@@ -47,15 +42,10 @@ class BatteryStorage implements ComponentFacet {
       || chargeEfficiency > 1) {
       throw "Battery voltage curve, cutoff and charge efficiency are invalid";
     }
-    this.nominalVolts = nominalVolts;
-    this.capacityWh = capacityWh;
     this.fullVoltage = full;
     this.emptyVoltage = empty;
     this.cutoffVoltage = cutoff;
     this.internalResistanceOhms = internalResistanceOhms;
-    this.maxDischargeCurrentA = maxDischargeCurrentA;
-    this.maxChargePowerW = maxChargePowerW;
-    this.chargeEfficiency = chargeEfficiency;
   }
   public function check(component:MachineComponent):Void {
     var supply = false;

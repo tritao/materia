@@ -26,14 +26,14 @@ enum InterfaceContextSource {
 
 class CastingInterfaceContexts {
   public static function snapshot(raw:std.json.JsonValue):CastingInterfaceContext {
-    var obj = CastingRecordCodec.requireObject(raw, "interface context");
+    final obj = CastingRecordCodec.requireObject(raw, "interface context");
     CastingRecordCodec.jsonFields(obj,
       ["bodyMember", "inserts", "relationships", "sources", "foundationJoints", "jointSources"]);
-    var body = CastingRecordCodec.jsonString(obj, "bodyMember");
+    final body = CastingRecordCodec.jsonString(obj, "bodyMember");
     CastingRecordCodec.referencePath(body);
-    var fjRaw = CastingRecordCodec.jsonField(obj, "foundationJoints");
-    var jsRaw = CastingRecordCodec.jsonField(obj, "jointSources");
-    var result:CastingInterfaceContext = {
+    final fjRaw = CastingRecordCodec.jsonField(obj, "foundationJoints");
+    final jsRaw = CastingRecordCodec.jsonField(obj, "jointSources");
+    final result:CastingInterfaceContext = {
       bodyMember: body,
       inserts: [],
       relationships: [],
@@ -48,11 +48,13 @@ class CastingInterfaceContexts {
         throw "Foundation joint does not concern this casting: " + instance.id;
       }
     }
-    var ids:Map<String, Bool> = [], members:Map<String, Bool> = [body => true];
+    var ids:Map<String, Bool> = [];
+    final members:Map<String, Bool> = [body => true];
     for (rowValue in bounded(obj, "inserts")) {
-      var row = CastingRecordCodec.requireObject(rowValue, "interface context insert");
+      final row = CastingRecordCodec.requireObject(rowValue, "interface context insert");
       CastingRecordCodec.jsonFields(row, ["id", "member"]);
-      var id = CastingRecordCodec.jsonString(row, "id"), member = CastingRecordCodec.jsonString(row, "member");
+      final id = CastingRecordCodec.jsonString(row, "id");
+      final member = CastingRecordCodec.jsonString(row, "member");
       CastingFeatureCodec.identifier(id);
       CastingRecordCodec.referencePath(member);
       if (ids.exists(id) || members.exists(member)) throw "Duplicate interface context insert binding: " + id;
@@ -61,29 +63,31 @@ class CastingInterfaceContexts {
       result.inserts.push({id: id, member: member});
     }
     result.inserts.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var sourceKeys:Map<String, InterfaceContextSource> = [];
+    final sourceKeys:Map<String, InterfaceContextSource> = [];
     for (rowValue in bounded(obj, "sources")) {
-      var source = readSource(rowValue), key = sourceKey(source);
+      final source = readSource(rowValue);
+      final key = sourceKey(source);
       if (sourceKeys.exists(key)) throw "Duplicate interface context source: " + key;
       sourceKeys.set(key, source);
       result.sources.push(source);
     }
     result.sources.sort((a, b) -> std.Comparison.compare(sourceKey(a), sourceKey(b)));
     ids = [];
-    var used:Map<String, Bool> = [];
+    final used:Map<String, Bool> = [];
     for (rowValue in bounded(obj, "relationships")) {
-      var row = CastingRecordCodec.requireObject(rowValue, "interface context relationship");
+      final row = CastingRecordCodec.requireObject(rowValue, "interface context relationship");
       CastingRecordCodec.jsonFields(row, ["id", "relationship"]);
-      var id = CastingRecordCodec.jsonString(row, "id");
+      final id = CastingRecordCodec.jsonString(row, "id");
       CastingRecordCodec.referencePath(id);
       if (ids.exists(id)) throw "Duplicate interface relationship occurrence: " + id;
       ids.set(id, true);
-      var relRaw = CastingRecordCodec.jsonField(row, "relationship");
-      var relationship =
-        InterfaceRelationships.snapshot(std.json.JsonValue.List([relRaw ?? std.json.JsonValue.Null]))[0],
-        local = false;
+      final relRaw = CastingRecordCodec.jsonField(row, "relationship");
+      final relationship =
+        InterfaceRelationships.snapshot(std.json.JsonValue.List([relRaw ?? std.json.JsonValue.Null]))[0];
+      var local = false;
       for (reference in relationship.members) {
-        var key = InterfaceRelationships.memberKey(reference), source = sourceKeys.get(key);
+        final key = InterfaceRelationships.memberKey(reference);
+        final source = sourceKeys.get(key);
         if (source == null) throw "Missing interface context source: " + id + ": " + key;
         used.set(key, true);
         if (source is Precision(member, requirement, _)) {
@@ -127,7 +131,7 @@ class CastingInterfaceContexts {
   public static function copy(context:CastingInterfaceContext):CastingInterfaceContext return snapshot(record(context));
 
   public static function record(context:CastingInterfaceContext):std.json.JsonValue {
-    var c = context;
+    final c = context;
     return materia.project.CanonicalJson.toJsonValue({
       bodyMember: c.bodyMember,
       inserts: c.inserts,
@@ -167,23 +171,23 @@ class CastingInterfaceContexts {
   };
 
   static function readSource(raw:std.json.JsonValue):InterfaceContextSource {
-    var obj = CastingRecordCodec.requireObject(raw, "interface context source");
+    final obj = CastingRecordCodec.requireObject(raw, "interface context source");
     return switch CastingRecordCodec.jsonString(obj, "kind") {
       case "precision":
         CastingRecordCodec.jsonFields(obj, ["kind", "member", "requirement", "pose"]);
-        var member = CastingRecordCodec.jsonString(obj, "member");
+        final member = CastingRecordCodec.jsonString(obj, "member");
         CastingRecordCodec.referencePath(member);
-        var reqRaw = CastingRecordCodec.jsonField(obj, "requirement");
+        final reqRaw = CastingRecordCodec.jsonField(obj, "requirement");
         Precision(member,
           InterfaceRequirements.snapshot(std.json.JsonValue.List([reqRaw ?? std.json.JsonValue.Null]))[0],
           CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(obj, "pose")));
       case "axis":
         CastingRecordCodec.jsonFields(obj, ["kind", "joint", "frame", "direction"]);
-        var joint = CastingRecordCodec.jsonString(obj, "joint");
+        final joint = CastingRecordCodec.jsonString(obj, "joint");
         CastingRecordCodec.referencePath(joint);
-        var d = CastingRecordCodec.requireFieldObject(obj, "direction", "interface context direction");
+        final d = CastingRecordCodec.requireFieldObject(obj, "direction", "interface context direction");
         CastingRecordCodec.jsonFields(d, ["x", "y", "z"]);
-        var direction = new AssemblyVector(CastingRecordCodec.jsonNumber(d, "x"),
+        final direction = AssemblyVector(CastingRecordCodec.jsonNumber(d, "x"),
           CastingRecordCodec.jsonNumber(d, "y"),
           CastingRecordCodec.jsonNumber(d, "z"));
         if (Math.abs(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z - 1)
@@ -197,7 +201,7 @@ class CastingInterfaceContexts {
   }
 
   static function bounded(obj:std.json.JsonObject, name:String):Array<std.json.JsonValue> {
-    var rows = CastingRecordCodec.jsonArray(obj, name);
+    final rows = CastingRecordCodec.jsonArray(obj, name);
     if (rows.length > 512) throw "Too many interface context records: " + name;
     return rows;
   }

@@ -35,14 +35,15 @@ class WristInterfaceChecks {
     requestedSignals: []
   };
   public static function main():Void {
-    var root = ReferenceAssetLocation.DIRECTORY;
-    var ur = new ReferenceRobot(root + "/ur5e"), fr = new ReferenceRobot(root + "/fairino5_v6");
+    final root = ReferenceAssetLocation.DIRECTORY;
+    final ur = ReferenceRobot(root + "/ur5e");
+    final fr = ReferenceRobot(root + "/fairino5_v6");
     check(ur.wristInterfaces.length == 2 && fr.wristInterfaces.length == 1,
       "Prepared manufacturer interface inventory");
-    var male = profile(ur.wristInterfaces,
-      "ur5e-m8-male"),
-      female = profile(ur.wristInterfaces, "ur5e-m8-female"),
-      fair = fr.wristInterfaces[0];
+    final male = profile(ur.wristInterfaces,
+      "ur5e-m8-male");
+    final female = profile(ur.wristInterfaces, "ur5e-m8-female");
+    final fair = fr.wristInterfaces[0];
     check(ReferenceWristInterfaces.ur5eForSerial(ur.wristInterfaces, "20245501102").id == male.id,
       "UR5e last pre-cutover serial");
     check(ReferenceWristInterfaces.ur5eForSerial(ur.wristInterfaces, "20245501103").id == female.id,
@@ -61,10 +62,10 @@ class WristInterfaceChecks {
     check(ReferenceWristInterfaces.pin(male,
       "tool", "POWER") == 5 && ReferenceWristInterfaces.pin(female, "tool", "GND") == 8,
       "UR dedicated power pins");
-    var expectedMale = ["RS485+", "RS485-", "TI1", "TI0", "POWER", "TO1", "TO0", "GND"];
-    var expectedFemale = ["RS485-", "RS485+", "TO0", "TO1", "POWER", "TI0", "TI1", "GND"];
-    var expectedIo = ["AI0", "AO0", "DI0", "DI1", "POWER", "DO0", "DO1", "GND"];
-    var expectedSerial = ["RS485-A", "RS485-B", "POWER", "UNASSIGNED", "GND"];
+    final expectedMale = ["RS485+", "RS485-", "TI1", "TI0", "POWER", "TO1", "TO0", "GND"];
+    final expectedFemale = ["RS485-", "RS485+", "TO0", "TO1", "POWER", "TI0", "TI1", "GND"];
+    final expectedIo = ["AI0", "AO0", "DI0", "DI1", "POWER", "DO0", "DO1", "GND"];
+    final expectedSerial = ["RS485-A", "RS485-B", "POWER", "UNASSIGNED", "GND"];
     for (i in 0...8) {
       check(ReferenceWristInterfaces.pin(male, "tool", expectedMale[i]) == i + 1, "Full UR male diagram fixture");
       check(ReferenceWristInterfaces.pin(female, "tool", expectedFemale[i]) == i + 1, "Full UR female diagram fixture");
@@ -89,37 +90,37 @@ class WristInterfaceChecks {
     for (p in [male, female]) {
       for (r in p.ratings) {
         ReferenceWristInterfaces.checkUse(p, r.id, load());
-        var over = load();
+        final over = load();
         over.continuousA = 0.8;
         over.peakA = 2.4;
         over.averageWindowA = 0.96;
         reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, over), "two simultaneous PGC peaks");
-        var duty = load();
+        final duty = load();
         duty.peakA = 2;
         duty.peakDurationS = 1.01;
         duty.averageWindowA = 0.56;
         reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, duty), "UR peak duration");
-        var average = load();
+        final average = load();
         average.peakA = 2;
         average.peakDutyFraction = 0.11;
         average.averageWindowA = 0.576;
         reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, average), "UR peak duty");
-        var analog = load();
+        final analog = load();
         analog.requestedSignals = ["AI2"];
         reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, analog), "analog/RS485 multiplexing");
-        var dual = load();
+        final dual = load();
         dual.powerMode = "dual-pin";
         dual.requestedSignals = ["TO0"];
         reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, dual), "dual-pin power consumes outputs");
-        var cap = load();
+        final cap = load();
         cap.capacitanceUf = 8001;
         reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, cap), "capacitive load");
-        var nan = load();
+        final nan = load();
         nan.peakA = Math.NaN;
         reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, nan), "nonfinite load");
       }
     }
-    var mid = load();
+    final mid = load();
     mid.continuousA = 0.8;
     mid.peakA = 0.8;
     mid.averageWindowA = 0.8;
@@ -129,15 +130,15 @@ class WristInterfaceChecks {
     ReferenceWristInterfaces.checkUse(fair, fair.ratings[0].id, load("io", "rs485"));
     reject(() -> ReferenceWristInterfaces.checkUse(fair, fair.ratings[0].id, load("io", "io")),
       "FAIRINO serial connector selection");
-    var pair = load("io", "rs485");
+    final pair = load("io", "rs485");
     pair.continuousA = 0.8;
     pair.peakA = 2.4;
     pair.averageWindowA = 0.96;
     reject(() -> ReferenceWristInterfaces.checkUse(fair, fair.ratings[0].id, pair), "FAIRINO shared end-board budget");
-    var reserved = load("io", "rs485");
+    final reserved = load("io", "rs485");
     reserved.requestedSignals = ["UNASSIGNED"];
     reject(() -> ReferenceWristInterfaces.checkUse(fair, fair.ratings[0].id, reserved), "unused serial contact");
-    var understated = load();
+    final understated = load();
     understated.continuousA = 0.5;
     understated.peakA = 2;
     understated.peakDurationS = 1;
@@ -146,8 +147,10 @@ class WristInterfaceChecks {
     reject(() -> ReferenceWristInterfaces.checkUse(male, "ur5e-sw5.25-manual", understated),
       "understated ten-second burst average");
     for (id in ["rs485", "io"]) {
-      var binding = ReferenceWristInterfaces.requireObservedGeometry(fair, id);
-      var source = binding.insertFrameStepMm, offset = binding.stepMetresToParent, observed = binding.observedFrame;
+      final binding = ReferenceWristInterfaces.requireObservedGeometry(fair, id);
+      final source = binding.insertFrameStepMm;
+      final offset = binding.stepMetresToParent;
+      final observed = binding.observedFrame;
       check(binding.parentLink == "wrist3_link" && binding.parentUrdfSha256 == fr.manifest.urdfSha256,
         "Observed geometry parent provenance");
       check(Math.abs(source.x * 0.001 + offset.x - observed.x) < 1e-12
@@ -156,15 +159,15 @@ class WristInterfaceChecks {
         "STEP millimetres to ROS metres mapping");
       check(Math.abs(observed.z - 0.080) < 1e-6, "Observed insert height");
       check(Math.abs((id == "rs485" ? observed.y : observed.x) + 0.038) < 1e-6, "Observed insert mouth position");
-      var rotation = AssemblyFrames.toRotationMatrix(observed);
+      final rotation = AssemblyFrames.toRotationMatrix(observed);
       check(Math.abs(rotation[2] - (id == "io" ? -1 : 0)) < 1e-9
         && Math.abs(rotation[5] - (id == "rs485" ? -1 : 0)) < 1e-9,
         "Observed outward normal");
-      var encoded = std.wire.JsonWire.encode(binding);
-      var restored:ReferenceWristInterfaces.WristGeometryBinding =
+      final encoded = std.wire.JsonWire.encode(binding);
+      final restored:ReferenceWristInterfaces.WristGeometryBinding =
         switch std.wire.JsonWire.decode<ReferenceWristInterfaces.WristGeometryBinding>(encoded) {
           case Ok(value): value;
-          case Err(error): throw new WireFailure(error);
+          case Err(error): throw WireFailure(error);
         };
       check(restored.insertFaceIndex == binding.insertFaceIndex
         && restored.sourceStepSha256 == binding.sourceStepSha256,
@@ -172,7 +175,7 @@ class WristInterfaceChecks {
     }
     reject(() -> ReferenceWristInterfaces.requireObservedGeometry(male, "tool"), "UR STEP not available");
     check(fair.cables.length == 3 && male.cables.length == 0 && female.cables.length == 0, "Cable evidence inventory");
-    var cable = fair.cables[0];
+    final cable = fair.cables[0];
     check(cable.exactPartNumber == null && cable.minBendRadiusMm == null && cable.seatingOffsetMm == null,
       "Catalogue code must not invent cable dimensions");
     check(ReferenceWristInterfaces.cableGeometryGaps(fair, cable.id).length == 9,
@@ -183,9 +186,9 @@ class WristInterfaceChecks {
       "Commercial CAD must preserve unqualified mating and fixed lead");
     reject(() -> ReferenceWristInterfaces.requireCableGeometry(fair, "binder-7734290000200050500"),
       "Candidate CAD is not an installed cable");
-    var selection = fair.layoutSelection;
+    final selection = fair.layoutSelection;
     if (selection == null) throw "Missing layout selection";
-    var selectionCableId = selection.cableId;
+    final selectionCableId = selection.cableId;
     check(selectionCableId == "rockwell-889d-e5ac-right-angle"
       && selection.connectorExitDeg == 90 && selection.preferredStudyClockDeg == 180,
       "Preferred wrist layout uses right-angle connector");
@@ -193,17 +196,17 @@ class WristInterfaceChecks {
       "Right-angle geometry retains unresolved mating evidence");
     reject(() -> ReferenceWristInterfaces.requireCableGeometry(fair, selectionCableId),
       "Layout preference does not qualify installation");
-    var savedCable:ReferenceWristInterfaces.WristCableEvidence =
+    final savedCable:ReferenceWristInterfaces.WristCableEvidence =
       std.wire.JsonWire.decode<ReferenceWristInterfaces.WristCableEvidence>(std.wire.JsonWire.encode(cable)).unwrap();
     check(savedCable.selector == cable.selector && savedCable.keyClockingRad == null,
       "Cable evidence typed round trip preserves unknowns");
-    var output = root + "/wrist-interface-review";
+    final output = root + "/wrist-interface-review";
     std.fs.Files.createDirectory(output).unwrap();
     for (robot in [ur, fr]) {
-      var definition = robot.scene.assemblyDefinition;
+      final definition = robot.scene.assemblyDefinition;
       if (definition == null) throw "Missing robot assembly definition";
-      var state = new AssemblyState(definition);
-      var moving = [for (j in robot.manifest.joints) if (j.type != "fixed") j];
+      final state = AssemblyState(definition);
+      final moving = [for (j in robot.manifest.joints) if (j.type != "fixed") j];
       var frames = 0;
       for (d in definition.definitions) {
         if (d.robotFlangeConnector != null) frames++;
@@ -213,8 +216,9 @@ class WristInterfaceChecks {
       for (probe in robot.manifest.probes) {
         for (i in 0...moving.length) state.setJoint(moving[i].id, probe.q[i]);
         for (expected in probe.links) {
-          var actual = robot.linkPose(state, expected.id);
-          var a = AssemblyFrames.toRotationMatrix(actual), b = AssemblyFrames.toRotationMatrix(expected.pose);
+          final actual = robot.linkPose(state, expected.id);
+          final a = AssemblyFrames.toRotationMatrix(actual);
+          final b = AssemblyFrames.toRotationMatrix(expected.pose);
           check(Math.abs(actual.x - expected.pose.x) < 1e-8
             && Math.abs(actual.y - expected.pose.y) < 1e-8 && Math.abs(actual.z - expected.pose.z) < 1e-8,
             "Wrist metadata changed source FK");
@@ -230,10 +234,10 @@ class WristInterfaceChecks {
       }
       reject(() -> ReferenceWristInterfaces.load(robot.directory, "incorrect", robot.manifest.id),
         "changed catalog provenance");
-      var bytes = SceneArtifact.encode(robot.scene);
-      var restored:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(bytes);
-      var savedDiagnostics = restored.recipeDiagnostics,
-        originalDiagnostics = robot.scene.recipeDiagnostics;
+      final bytes = SceneArtifact.encode(robot.scene);
+      final restored:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(bytes);
+      final savedDiagnostics = restored.recipeDiagnostics;
+      final originalDiagnostics = robot.scene.recipeDiagnostics;
       if (savedDiagnostics == null || originalDiagnostics == null) throw "Missing recipe diagnostics";
       check(savedDiagnostics.length == originalDiagnostics.length, "Saved scene lost wrist qualification diagnostics");
       std.fs.Files.write(output + "/" + robot.manifest.id + ".mtrg", bytes).unwrap();

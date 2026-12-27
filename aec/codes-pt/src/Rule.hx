@@ -12,15 +12,15 @@ struct LegalText {
   public final title:String;
   public final edition:String;
 
-  public static final rtiebt = new LegalText("RTIEBT, Portaria 949-A/2006", "11/09/2006");
-  public static final ited = new LegalText("Manual ITED", "4.ª edição");
-  public static final water = new LegalText("Decreto Regulamentar 23/95", "23/08/1995");
-  public static final access = new LegalText("Normas técnicas de acessibilidade, DL 163/2006",
+  public static final rtiebt = LegalText("RTIEBT, Portaria 949-A/2006", "11/09/2006");
+  public static final ited = LegalText("Manual ITED", "4.ª edição");
+  public static final water = LegalText("Decreto Regulamentar 23/95", "23/08/1995");
+  public static final access = LegalText("Normas técnicas de acessibilidade, DL 163/2006",
     "08/08/2006, alterado pelo DL 10/2024");
   /** The limits come from a secondary source, so whoever signs must compare them with the official text. */
-  public static final rgeu = new LegalText("RGEU, DL 38382/1951",
+  public static final rgeu = LegalText("RGEU, DL 38382/1951",
     "DL 650/75 e DL 10/2024, valores por confirmar no texto oficial");
-  public static final licensing = new LegalText("Portaria 320/2026/1", "31/07/2026");
+  public static final licensing = LegalText("Portaria 320/2026/1", "31/07/2026");
 }
 
 /** One comparison of the model with a limit. The texts are Portuguese because Portuguese designers read them. */

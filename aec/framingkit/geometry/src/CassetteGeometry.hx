@@ -13,7 +13,8 @@ import framingkit.RoofCassette.InsulationPanel;
 class CassetteGeometry {
   public static function rivet(r:Rivet):Part {
     final spec = r.spec();
-    final h = spec.headHeight, radius = spec.headRadius;
+    final h = spec.headHeight;
+    final radius = spec.headRadius;
     final shank = Part.cylinderSpan(spec.diameter / 2, -r.back, r.front);
     defer shank.close();
     final head = !r.recessed ? Part.cylinderSpan(radius, r.front, r.front + h) : Part.cylinderSpan(radius, r.front / 2,
@@ -47,9 +48,10 @@ class CassetteGeometry {
 
   /** Centred tapered prism with the extrusion along the eave. */
   public static function insulation(panel:InsulationPanel):Part {
-    final y = panel.width / 2, z = panel.high / 2;
-    final stock = Part.prism([new Vector(-y, -z), new Vector(y, -z),
-      new Vector(y, z), new Vector(-y, panel.low - z)], -panel.length / 2, panel.length / 2);
+    final y = panel.width / 2;
+    final z = panel.high / 2;
+    final stock = Part.prism([Vector(-y, -z), Vector(y, -z),
+      Vector(y, z), Vector(-y, panel.low - z)], -panel.length / 2, panel.length / 2);
     defer stock.close();
     return stock.placed(Plane.YZ().location());
   }

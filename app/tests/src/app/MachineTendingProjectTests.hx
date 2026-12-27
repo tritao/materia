@@ -76,12 +76,14 @@ class MachineTendingProjectTests {
     final spindle = @:privateAccess cnc.spindleVelocityJoint;
     final before = owner.robot.snapshot();
     check(spindle >= 0, "the cutting mill has a spindle velocity joint");
-    final speedBefore = Math.abs(before.velocities.get(spindle)), line = cnc.currentLine;
+    final speedBefore = Math.abs(before.velocities.get(spindle));
+    final line = cnc.currentLine;
     final completed = cnc.completedStocks.length;
     check(speedBefore > 1.0, "the mid-cut stop interrupts a physically turning spindle");
     check(simulation.emergencyStopRobot(cnc.robotId()), "the mill accepts an emergency stop mid-cut");
     for (_ in 0...100) simulation.step();
-    var stopped = owner.robot.snapshot(), fastest = 0.0;
+    final stopped = owner.robot.snapshot();
+    var fastest = 0.0;
     for (joint in (@:privateAccess cnc.axisJoints)) {
       fastest = Math.max(fastest,
         Math.abs(stopped.velocities.get(joint)));
@@ -114,7 +116,8 @@ class MachineTendingProjectTests {
     var checked = 0;
     for (channel => active in mission.handling.carrying) {
       if (active) {
-        final held = mission.handling.heldParts.get(channel), kinematics = mission.handling.kinematics.get(channel);
+        final held = mission.handling.heldParts.get(channel);
+        final kinematics = mission.handling.kinematics.get(channel);
         if (held == null || kinematics == null) throw "The loaded route lost its grasp carrier";
         final tool = mission.handling.tools.get(channel);
         if (tool == null) throw "The loaded route lost its handling tool";
@@ -142,18 +145,20 @@ class MachineTendingProjectTests {
       mission:MissionPlayer,
       cnc:CncProgramPlayer,
       blank:nativekit.sim.SimObject):Void {
-    final physics = simulation.simulation, tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+    final physics = simulation.simulation;
+    final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
     if (physics == null || tools == null) throw "Zone probe needs live physics and grippers";
     check(physics.objectCarrier(blank).rawValue == 0, "The zone probe's stock is a free body held by contact");
     final machineIndex = cnc.robot.parts[0].robotIndex;
-    final root = physics.linkPose(machineIndex, 0), pose = physics.objectPose(blank);
+    final root = physics.linkPose(machineIndex, 0);
+    final pose = physics.objectPose(blank);
     final local = spatialkit.Transform3.fromArrays(root.position, root.rotation).inverse()
       .transformPoint(pose.x, pose.y, pose.z);
     final sensors =
       [for (sensor in cnc.robot.blueprint.externalSensorLayout()) if (sensor.kind == "zone_input") sensor];
     if (sensors.length != 1) throw "Zone probe needs the mill's declared input";
-    final blueprint = new robotkit.runtime.RobotRuntimeBlueprint(1, 0, 1);
-    blueprint.sensors.push(new robotkit.runtime.RobotRuntimeSensorBlueprint(sensors[0].id,
+    final blueprint = robotkit.runtime.RobotRuntimeBlueprint(1, 0, 1);
+    blueprint.sensors.push(robotkit.runtime.RobotRuntimeSensorBlueprint(sensors[0].id,
       "zone_input",
       "probe",
       "base",
@@ -173,14 +178,14 @@ class MachineTendingProjectTests {
       0,
       [local.x, local.y, local.z, 0.002, 0.002, 0.002]));
     final probeRuntime = robotkit.runtime.RobotRuntime.create(blueprint);
-    final probe = new robotkit.simulation.SimulatedRobotZoneAdapter(physics,
+    final probe = robotkit.simulation.SimulatedRobotZoneAdapter(physics,
       probeRuntime,
       blueprint,
       machineIndex,
       [{robotIndex: mission.robotIndex, shapes: mission.robot.blueprint.linkCollisionShapes}],
       [blank],
       0,
-      () -> new collisionkit.native.NativeCollisionWorld(),
+      () -> collisionkit.native.NativeCollisionWorld(),
       tools.grippers);
     defer {
       probe.dispose();
@@ -199,12 +204,15 @@ class MachineTendingProjectTests {
     for (index in 0...steps.length) {
       final step = steps[index];
       if (step.kind != "place") continue;
-      final channel = step.tool, at = step.at, yaw = step.toolYaw;
+      final channel = step.tool;
+      final at = step.at;
+      final yaw = step.toolYaw;
       if (channel == null
         || at == null || yaw == null || index == 0) {
         throw "Tending placement needs a selected tool, seat and approach";
       }
-      final previous = steps[index - 1], poses = previous.poses;
+      final previous = steps[index - 1];
+      final poses = previous.poses;
       if (previous.kind != "moveVia"
         || poses == null || poses.length == 0) {
         throw "Tending placement needs its reach-certified joint approach";
@@ -238,15 +246,15 @@ class MachineTendingProjectTests {
           check(measured.length > 0, "A nominal tray approach must have a camera measurement before insertion");
           final base = mission.handling.designFrame(tray.id + "/base");
           final target = mission.handling.designFrame(at.occurrence);
-          final local = new spatialkit.Quat(base.qx, base.qy, base.qz, base.qw).conjugate()
-            .multiply(new spatialkit.Quat(target.qx, target.qy, target.qz, target.qw));
+          final local = spatialkit.Quat(base.qx, base.qy, base.qz, base.qw).conjugate()
+            .multiply(spatialkit.Quat(target.qx, target.qy, target.qz, target.qw));
           final frame = tray.frame;
-          carrierRotation = new spatialkit.Quat(frame.qx, frame.qy, frame.qz, frame.qw).multiply(local);
+          carrierRotation = spatialkit.Quat(frame.qx, frame.qy, frame.qz, frame.qw).multiply(local);
         }
       }
       final rotation = MissionHandling.yawRotation(yaw).multiply(carrierRotation.multiply(grasp.toolRotation));
-      final pose = new motionkit.robot.ManipulatorKinematics(group, 1e-8).forward(q);
-      final desired = new spatialkit.Transform3(pose.x,
+      final pose = motionkit.robot.ManipulatorKinematics(group, 1e-8).forward(q);
+      final desired = spatialkit.Transform3(pose.x,
         pose.y,
         pose.z,
         rotation.x,
@@ -271,12 +279,13 @@ class MachineTendingProjectTests {
   public static function checkTendingFaults(root:String):Void {
     // The scanner-intrusion reversal path is covered separately by TendingZonePlanningTests.
     final cell = openTendingCell(root);
-    final session = cell.session, simulation = cell.simulation;
+    final session = cell.session;
+    final simulation = cell.simulation;
     var scenario = "setup";
     try {
-      final mission = processkit.session.MissionSessionProvider.player(simulation),
-        cnc = CncSessionProvider.player(simulation),
-        physics = simulation.activeSession();
+      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final cnc = CncSessionProvider.player(simulation);
+      final physics = simulation.activeSession();
       if (mission == null || cnc == null
         || physics == null) {
         throw "Tending fault cell lost its mission, CNC or physics";
@@ -285,7 +294,7 @@ class MachineTendingProjectTests {
       // C5d/C5e obstructions: a stop behind the moving jaw, one in its closing gap and debris on the door rail, parked
       // well below the cell until a scenario keyframes one into place. Made before any tick: adding bodies rebuilds
       // the physics model, which a moving robot does not survive.
-      final parked = [for (index in 0...3) new spatialkit.Transform3(10.0 + index, 10.0, -10.0)];
+      final parked = [for (index in 0...3) spatialkit.Transform3(10.0 + index, 10.0, -10.0)];
       final obstaclePoses = parked.copy();
       physics.stop();
       final obstacles = physics.createActor([
@@ -344,9 +353,11 @@ class MachineTendingProjectTests {
       var placedObstruction = "no obstruction";
       function expectAlarm(label:String, code:RobotCellAlarm, seconds:Float):Void {
         scenario = label;
-        final deadline = now() + seconds, before = machineJoints();
+        final deadline = now() + seconds;
+        final before = machineJoints();
         // On failure, the machine's joints and its contacts by the other side's kind every 0.1 s show what moved.
-        var trace:Array<String> = [], ticks = 0;
+        final trace:Array<String> = [];
+        var ticks = 0;
         while (Present.of(mission).failure == null && now() < deadline) {
           simulation.step();
           if (ticks++ % 100 == 0 && trace.length < 40) {
@@ -411,8 +422,9 @@ class MachineTendingProjectTests {
       final pocket = stepWhere(step -> step.kind == "look" && step.look != null && step.look.sites != null
         && [for (site in step.look.sites) if (site.part == "infeed/blank-0-1") site].length == 1);
       runUntil("the second collect", () -> Present.of(mission).stepIndex >= pocket - 1, 120);
-      final missing = object("infeed/blank-0-1"), missingPose = mission.simulation.objectPose(missing);
-      missing.setPoseForNextTick(new spatialkit.Transform3(3.0, 3.0, 3.0));
+      final missing = object("infeed/blank-0-1");
+      final missingPose = mission.simulation.objectPose(missing);
+      missing.setPoseForNextTick(spatialkit.Transform3(3.0, 3.0, 3.0));
       expectAlarm("a part missing mid-run", RobotCellAlarm.EmptyInfeed, 15);
       missing.setPoseForNextTick(missingPose);
       for (_ in 0...12) simulation.step();
@@ -425,13 +437,14 @@ class MachineTendingProjectTests {
       final outfeedPlace = stepWhere(step -> step.kind == "place" && step.at != null
         && step.at.occurrence.startsWith("outfeedTray/"));
       runUntil("the first delivery", () -> Present.of(mission).stepIndex >= outfeed - 1, 300);
-      final stray = object("infeed/blank-1-2"), strayPose = mission.simulation.objectPose(stray);
+      final stray = object("infeed/blank-1-2");
+      final strayPose = mission.simulation.objectPose(stray);
       final outfeedTarget = mission.mission.steps[outfeedPlace].at;
       if (outfeedTarget == null) throw "The outfeed place has no target";
       final seat = mission.handling.liveConnectorFrame(outfeedTarget);
       final center = mission.assemblyParts.get("project:infeed/blank-1-2").center;
       final strayAt = AssemblyFrames.transformPoint(seat, center[0], center[1], center[2]);
-      stray.setPoseForNextTick(new spatialkit.Transform3(strayAt.x, strayAt.y, strayAt.z + 0.001,
+      stray.setPoseForNextTick(spatialkit.Transform3(strayAt.x, strayAt.y, strayAt.z + 0.001,
         seat.qx, seat.qy, seat.qz, seat.qw));
       expectAlarm("an occupied outfeed pocket", RobotCellAlarm.OutfeedOccupied, 15);
       stray.setPoseForNextTick(strayPose);
@@ -455,7 +468,7 @@ class MachineTendingProjectTests {
       }
       function partFrame(id:String):AssemblyFrame {
         final live = Present.of(mission).assemblyParts.get("project:" + id).pose();
-        return new AssemblyFrame(live.position[0], live.position[1], live.position[2], live.rotation[0],
+        return AssemblyFrame(live.position[0], live.position[1], live.position[2], live.rotation[0],
           live.rotation[1], live.rotation[2], live.rotation[3]);
       }
       /** Bounds of an occurrence's collision pieces in `frame` (world, metres): [min, max]. */
@@ -480,8 +493,9 @@ class MachineTendingProjectTests {
       // Each obstruction is a part of the kinematic actor made before the run, keyframed in and back to its park.
       function obstruction(part:Int, frame:AssemblyFrame, centre:Array<Float>):Int {
         final at = AssemblyFrames.transformPoint(frame, centre[0], centre[1], centre[2]);
-        obstaclePoses[part] = new spatialkit.Transform3(at.x, at.y, at.z, frame.qx, frame.qy, frame.qz, frame.qw);
-        final moving = partFrame("mill/mill/vise/movingJaw"), fixed = partFrame("mill/mill/vise/fixedJaw");
+        obstaclePoses[part] = spatialkit.Transform3(at.x, at.y, at.z, frame.qx, frame.qy, frame.qz, frame.qw);
+        final moving = partFrame("mill/mill/vise/movingJaw");
+        final fixed = partFrame("mill/mill/vise/fixedJaw");
         placedObstruction =
           'obstruction $part at ${[at.x, at.y, at.z]} m (local $centre in a frame at ${[frame.x, frame.y, frame.z]}; '
           + 'moving jaw at ${[moving.x, moving.y, moving.z]}, fixed jaw at ${[fixed.x, fixed.y, fixed.z]})';
@@ -494,7 +508,7 @@ class MachineTendingProjectTests {
         // velocity to debris still in contact with the stopped mechanism.
         obstacles.pushKeyframe(now(), obstaclePoses.copy());
         final at = obstaclePoses[part];
-        obstaclePoses[part] = new spatialkit.Transform3(at.x, at.y, at.z + 0.05, at.qx, at.qy, at.qz, at.qw);
+        obstaclePoses[part] = spatialkit.Transform3(at.x, at.y, at.z + 0.05, at.qx, at.qy, at.qz, at.qw);
         final withdrawn = now() + 0.5;
         obstacles.pushKeyframe(withdrawn, obstaclePoses.copy());
         while (now() < withdrawn) simulation.step();
@@ -509,8 +523,8 @@ class MachineTendingProjectTests {
       // The CNC moves the vise between fault scenarios; read its frame only when placing an obstruction.
       function viseSeat():AssemblyFrame
         return Present.of(mission).handling.liveConnectorFrame({occurrence: "mill/mill/vise/body", connector: "seat"});
-      final blankSize = mission.handling.partBounds("infeed/blank-0-0"),
-        jawSize = mission.handling.partBounds("mill/mill/vise/movingJaw");
+      final blankSize = mission.handling.partBounds("infeed/blank-0-0");
+      final jawSize = mission.handling.partBounds("mill/mill/vise/movingJaw");
       final blankHalfY = (blankSize.maximum[1] - blankSize.minimum[1]) / 2;
       final jawDepth = jawSize.maximum[1] - jawSize.minimum[1];
       // Halfway between the blank's end and the jaw's.
@@ -587,12 +601,14 @@ class MachineTendingProjectTests {
           to:Array<Float>
         }> = [];
         for (comparison in cut.stock.compareAll(cut.target)) {
-          var deepest = 0, size = comparison.largestGouge.length;
+          var deepest = 0;
+          final size = comparison.largestGouge.length;
           for (i in 1...size) {
             if (comparison.largestGouge[i] > comparison.largestGouge[deepest]) deepest = i;
           }
           final source = size == 0 ? -1 : comparison.gougeSource[deepest];
-          var from:Array<Float> = [], to:Array<Float> = [];
+          var from:Array<Float> = [];
+          var to:Array<Float> = [];
           if (source >= 0
             && source < captured.history.length) {
             if (captured.history[source].motion is Path(Line(a, b))) {
@@ -615,7 +631,7 @@ class MachineTendingProjectTests {
           connector: "seat"
         });
         final relative = AssemblyFrames.compose(AssemblyFrames.inverse(bodySeat),
-          new AssemblyFrame(actual.position[0], actual.position[1], actual.position[2], actual.rotation[0],
+          AssemblyFrame(actual.position[0], actual.position[1], actual.position[2], actual.rotation[0],
           actual.rotation[1], actual.rotation[2], actual.rotation[3]));
         var depth:Null<GougeDepthEvidence.GougeMeasurement> = null;
         if (label == "finished-restarted-cut") {
@@ -764,7 +780,7 @@ class MachineTendingProjectTests {
     std.fs.Files.createDirectory(work).unwrap();
     final fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, work + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, work + "/workspace.json");
     editor.simulation.backgroundPacing = true;
     var stopGate:Null<std.thread.Semaphore> = null;
     try {
@@ -783,12 +799,13 @@ class MachineTendingProjectTests {
       check(editor.simulationBuild == null && !editor.simulation.isActive(),
         "Cancelled preparation installs no partial simulation");
       editor.commands.execute("sim.play");
-      var frames = 0, slowestFrame = 0.0;
+      var frames = 0;
+      var slowestFrame = 0.0;
       deadline = std.time.Clock.unixTime() + 60.0;
       while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
         final started = std.time.Clock.unixTime();
         editor.tick();
-        editor.submit(new LayoutFrame(1320.0, 900.0));
+        editor.submit(LayoutFrame(1320.0, 900.0));
         slowestFrame = Math.max(slowestFrame, std.time.Clock.unixTime() - started);
         frames++;
         std.time.Clock.sleep(0.005);
@@ -808,7 +825,7 @@ class MachineTendingProjectTests {
       deadline = std.time.Clock.unixTime() + 15.0;
       while (simulation.capturePresentationSnapshot().simulationTime < 0.2 && std.time.Clock.unixTime() < deadline) {
         editor.tick();
-        editor.submit(new LayoutFrame(1320.0, 900.0));
+        editor.submit(LayoutFrame(1320.0, 900.0));
         std.time.Clock.sleep(0.005);
       }
       check(simulation.capturePresentationSnapshot().simulationTime >= 0.2 && simulation.error == null,
@@ -825,8 +842,8 @@ class MachineTendingProjectTests {
       check(Present.of(simulation.activeSession()).simulationTime() == 0, "Reset restores the fixed simulation clock");
       // Queue the controlled delay while playback is paused, before its first tick can
       // start motion planning. Otherwise waiting for that plan races the Stop test setup.
-      final entered = new std.thread.Semaphore();
-      stopGate = new std.thread.Semaphore();
+      final entered = std.thread.Semaphore();
+      stopGate = std.thread.Semaphore();
       final gate = stopGate;
       @:privateAccess simulation.playbackState.withVoid(s -> s.commands.push(() -> {
         entered.release();
@@ -859,11 +876,12 @@ class MachineTendingProjectTests {
       editor.commands.execute("sim.stop");
       check(editor.simulationStop == shutdown && editor.simulationBuild == null,
         "Transport commands cannot replace or restart an in-flight shutdown");
-      var stopFrames = 0, slowestStopFrame = 0.0;
+      var stopFrames = 0;
+      var slowestStopFrame = 0.0;
       for (_ in 0...5) {
         final frameStarted = std.time.Clock.unixTime();
         editor.tick();
-        editor.submit(new LayoutFrame(1320.0, 900.0));
+        editor.submit(LayoutFrame(1320.0, 900.0));
         slowestStopFrame = Math.max(slowestStopFrame, std.time.Clock.unixTime() - frameStarted);
         stopFrames++;
       }
@@ -874,7 +892,7 @@ class MachineTendingProjectTests {
       while (editor.simulationStop != null && std.time.Clock.unixTime() < deadline) {
         final frameStarted = std.time.Clock.unixTime();
         editor.tick();
-        editor.submit(new LayoutFrame(1320.0, 900.0));
+        editor.submit(LayoutFrame(1320.0, 900.0));
         slowestStopFrame = Math.max(slowestStopFrame, std.time.Clock.unixTime() - frameStarted);
         stopFrames++;
         std.time.Clock.sleep(0.001);
@@ -925,7 +943,7 @@ class MachineTendingProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/machine-tending/materia.project.hxon").unwrap().toString();
     final loadStarted = std.time.Clock.unixTime();
-    final loadControl = performance ? new ProjectLoadControl() : null;
+    final loadControl = performance ? ProjectLoadControl() : null;
     final generated = MateriaProjectRunner.loadProject(manifest, null, loadControl, variant);
     final loadSeconds = std.time.Clock.unixTime() - loadStarted;
     final savedMission = Present.of(generated.missions)[0];
@@ -941,9 +959,9 @@ class MachineTendingProjectTests {
           "each reach-certified tending grasp saves its tool roll separately from part heading");
       }
     }
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     final buildStarted = std.time.Clock.unixTime();
     if (!simulation.rebuild(session.sensors, session.scene, session)) {

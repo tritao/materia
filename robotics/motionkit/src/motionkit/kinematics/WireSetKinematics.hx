@@ -22,7 +22,7 @@ class WireSetKinematics implements RuledKinematics {
       if (wire == null) throw "Wire set contains missing geometry";
     }
     base = wires[baseIndex];
-    var names = new Map<String, Bool>();
+    final names = Map<String, Bool>();
     for (wire in wires) {
       if (wire.left.plane != base.left.plane || wire.right.plane != base.right.plane
         || wire.stationA != base.stationA || wire.stationB != base.stationB) {
@@ -42,21 +42,21 @@ class WireSetKinematics implements RuledKinematics {
     wire.stationPoints(q)];
   public function ruledProblem(q:Array<Float>):Null<String> {
     for (wire in wires) {
-      var problem = wire.springProblem(q);
+      final problem = wire.springProblem(q);
       if (problem != null) return problem;
     }
     return null;
   }
   public function linearSpanProblem(start:Array<Float>, end:Array<Float>):Null<String> {
     for (wire in wires) {
-      var problem = wire.linearSpanProblem(start, end);
+      final problem = wire.linearSpanProblem(start, end);
       if (problem != null) return problem;
     }
     return null;
   }
   public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
-    var q = base.solvePose(target, seed, tolerance, freedom);
+    final q = base.solvePose(target, seed, tolerance, freedom);
     return q == null || ruledProblem(q) != null ? null : q;
   }
   public function sampleCandidates(target:Transform3,

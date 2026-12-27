@@ -5,9 +5,66 @@
    "name": "spatialkit",
    "types": [
     {
+     "name": "CollisionHullResult",
+     "kind": "typedef",
+     "file": "core/spatialkit/src/spatialkit/ConvexHullVertices.hx",
+     "fields": [
+      {
+       "name": "errorRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vertices",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "warning",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ]
+    },
+    {
+     "name": "ConvexHullVertices",
+     "kind": "class",
+     "file": "core/spatialkit/src/spatialkit/ConvexHullVertices.hx",
+     "doc": "Bounded support-point hull of a tessellated part, in CAD units.",
+     "fields": [
+      {
+       "name": "MAX_VERTICES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "enclosingFromMesh",
+       "kind": "method",
+       "signature": "(vertices:Bytes, count:Int, minimumThickness:Float, ?offset:Float):CollisionHullResult",
+       "static": true,
+       "doc": "An enclosing 26-DOP built from exact mesh support in fixed directions."
+      },
+      {
+       "name": "safeFromMesh",
+       "kind": "method",
+       "signature": "(vertices:Bytes, count:Int, minimumThickness:Float):CollisionHullResult",
+       "static": true,
+       "doc": "Keeps a thin or degenerate part loadable with a minimum-thickness box."
+      },
+      {
+       "name": "fromMesh",
+       "kind": "method",
+       "signature": "(vertices:Bytes, count:Int):Array<Float>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "Degrees",
      "kind": "abstract",
-     "file": "core/spatialkit/haxe/spatialkit/Degrees.hx",
+     "file": "core/spatialkit/src/spatialkit/Degrees.hx",
      "underlying": "Float",
      "doc": "Zero-cost angle in degrees (UI / authoring / specification units).\n\nNo implicit conversion to or from `Float` is provided so degrees and radians\ncannot be mixed silently at API seams. Never place inside `@:wire` types.",
      "fields": [
@@ -210,7 +267,7 @@
     {
      "name": "LengthUnit",
      "kind": "class",
-     "file": "core/spatialkit/haxe/spatialkit/LengthUnit.hx",
+     "file": "core/spatialkit/src/spatialkit/LengthUnit.hx",
      "doc": "Canonical length-unit conversions between authored units, millimetres, and SI metres.",
      "fields": [
       {
@@ -272,7 +329,7 @@
     {
      "name": "Metres",
      "kind": "abstract",
-     "file": "core/spatialkit/haxe/spatialkit/Metres.hx",
+     "file": "core/spatialkit/src/spatialkit/Metres.hx",
      "underlying": "Float",
      "doc": "Zero-cost SI length in metres.\n\nNo implicit conversion to or from `Float` is provided so metres and\nmillimetres cannot be mixed silently at API seams. Never place inside\n`@:wire` types.",
      "fields": [
@@ -475,7 +532,7 @@
     {
      "name": "Millimetres",
      "kind": "abstract",
-     "file": "core/spatialkit/haxe/spatialkit/Millimetres.hx",
+     "file": "core/spatialkit/src/spatialkit/Millimetres.hx",
      "underlying": "Float",
      "doc": "Zero-cost length in millimetres (CAD / drawing / assembly units).\n\nNo implicit conversion to or from `Float` is provided so millimetres and\nmetres cannot be mixed silently at API seams. Never place inside `@:wire`\ntypes.",
      "fields": [
@@ -678,12 +735,18 @@
     {
      "name": "Pose2",
      "kind": "class",
-     "file": "core/spatialkit/haxe/spatialkit/Pose2.hx",
+     "file": "core/spatialkit/src/spatialkit/Pose2.hx",
      "implements": [
       "Hashable"
      ],
      "doc": "Immutable planar rigid pose `(x, y, yaw)` value struct, with heading `yaw`\nwrapped into `[-pi, pi)` radians.\n`parent.compose(local)` computes `parent · local`, expressing `local` in\n`parent`'s frame.",
      "fields": [
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "x",
        "kind": "var",
@@ -692,12 +755,6 @@
       },
       {
        "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "yaw",
        "kind": "var",
        "signature": ":Float",
        "final": true
@@ -801,7 +858,7 @@
     {
      "name": "Quat",
      "kind": "class",
-     "file": "core/spatialkit/haxe/spatialkit/Quat.hx",
+     "file": "core/spatialkit/src/spatialkit/Quat.hx",
      "implements": [
       "Hashable"
      ],
@@ -971,7 +1028,7 @@
     {
      "name": "Radians",
      "kind": "abstract",
-     "file": "core/spatialkit/haxe/spatialkit/Radians.hx",
+     "file": "core/spatialkit/src/spatialkit/Radians.hx",
      "underlying": "Float",
      "doc": "Zero-cost angle in SI radians.\n\nNo implicit conversion to or from `Float` is provided so radians and degrees\ncannot be mixed silently at API seams. Never place inside `@:wire` types.",
      "fields": [
@@ -1174,7 +1231,7 @@
     {
      "name": "RollPitchYaw",
      "kind": "class",
-     "file": "core/spatialkit/haxe/spatialkit/Quat.hx",
+     "file": "core/spatialkit/src/spatialkit/Quat.hx",
      "doc": "Pure roll/pitch/yaw angles in radians, ZYX intrinsic order (R = Rz * Ry * Rx).",
      "fields": [
       {
@@ -1206,7 +1263,7 @@
     {
      "name": "Transform3",
      "kind": "class",
-     "file": "core/spatialkit/haxe/spatialkit/Transform3.hx",
+     "file": "core/spatialkit/src/spatialkit/Transform3.hx",
      "implements": [
       "Hashable"
      ],
@@ -1402,7 +1459,7 @@
     {
      "name": "Vec2",
      "kind": "class",
-     "file": "core/spatialkit/haxe/spatialkit/Vec2.hx",
+     "file": "core/spatialkit/src/spatialkit/Vec2.hx",
      "implements": [
       "Hashable"
      ],
@@ -1549,7 +1606,7 @@
     {
      "name": "Vec3",
      "kind": "class",
-     "file": "core/spatialkit/haxe/spatialkit/Vec3.hx",
+     "file": "core/spatialkit/src/spatialkit/Vec3.hx",
      "implements": [
       "Hashable"
      ],

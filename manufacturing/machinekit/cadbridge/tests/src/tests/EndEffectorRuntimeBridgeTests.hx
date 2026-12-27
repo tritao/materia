@@ -34,13 +34,13 @@ class EndEffectorRuntimeBridgeTests {
   }
 
   static function testEndEffectorRuntimeBridge():Void {
-    var set = new EndEffectorSet();
-    set.addComponent("base", new BridgeEndEffectorPart());
+    final set = EndEffectorSet();
+    set.addComponent("base", BridgeEndEffectorPart());
     set.mount("base", "mount");
     set.changer("coupling", "base", "contact", []);
     for (kind in ["cup", "gripper", "combo"]) {
-      var endEffector = new EndEffector();
-      endEffector.addComponent("body", new BridgeRuntimePart(kind != "cup", kind != "gripper"));
+      final endEffector = EndEffector();
+      endEffector.addComponent("body", BridgeRuntimePart(kind != "cup", kind != "gripper"));
       endEffector.mount("body", "mount");
       endEffector.workingFrame("contact", "body", "contact", true);
       if (kind != "cup") {
@@ -51,11 +51,11 @@ class EndEffectorRuntimeBridgeTests {
       set.addTool(kind, endEffector);
     }
 
-    var cup = EndEffectorRuntimeBridge.toRuntime(set,
+    final cup = EndEffectorRuntimeBridge.toRuntime(set,
       "cup",
       "contact",
       [EndEffectorControlBinding.Vacuum("cup.vacuum", "tool/body", "vacuum")]);
-    var gripper = EndEffectorRuntimeBridge.toRuntime(set,
+    final gripper = EndEffectorRuntimeBridge.toRuntime(set,
       "gripper",
       "contact",
       [EndEffectorControlBinding.Gripper("gripper.close", "tool/body", "open", "close")]);
@@ -64,30 +64,30 @@ class EndEffectorRuntimeBridgeTests {
     check(cup.tool.mass < gripper.tool.mass
       && cup.tool.flangeTTcp.translation().z < gripper.tool.flangeTTcp.translation().z,
       "configuration selects its own mass and TCP");
-    var cupVacuum = cup.vacuum;
-    var gripperActuator = gripper.gripper;
+    final cupVacuum = cup.vacuum;
+    final gripperActuator = gripper.gripper;
     check(cupVacuum != null && cup.gripper == null && gripperActuator != null && gripper.vacuum == null,
       "configuration selects only its bound runtime capabilities");
     if (cupVacuum == null || gripperActuator == null) throw "Missing expected runtime capabilities";
     check(cup.channelDeclarations().length == 1 && cup.channelDeclarations()[0].id == "cup.vacuum"
       && gripper.channelDeclarations().length == 1 && gripper.channelDeclarations()[0].id == "gripper.close",
       "configuration selects its own process channel bindings");
-    var selected = new ToolRuntimeSelection();
+    final selected = ToolRuntimeSelection();
     selected.select(cup, Int64.ofInt(0));
-    selected.apply(new FiredProcessEvent(Int64.ofInt(1),
+    selected.apply(FiredProcessEvent(Int64.ofInt(1),
       "cup.vacuum",
       ProcessEventValue.Digital(true),
       Int64.ofInt(100),
       Int64.ofInt(110),
       1));
     check(cupVacuum.isEnabled() && !cupVacuum.isHolding(), "active vacuum command waits for pressure feedback");
-    var cupSensor = cast(cupVacuum, SimulatedVacuum);
+    final cupSensor = cast(cupVacuum, SimulatedVacuum);
     cupSensor.observeVacuumKpa(45, Int64.ofInt(120));
     check(cupVacuum.isHolding(), "active vacuum configuration accepts pressure feedback");
     selected.select(gripper, Int64.ofInt(150));
     check(!cupVacuum.isHolding() && selected.active() == gripper,
       "switching releases the old tool and selects the new runtime");
-    selected.apply(new FiredProcessEvent(Int64.ofInt(2),
+    selected.apply(FiredProcessEvent(Int64.ofInt(2),
       "gripper.close",
       ProcessEventValue.Digital(true),
       Int64.ofInt(200),
@@ -95,11 +95,11 @@ class EndEffectorRuntimeBridgeTests {
       1));
     check(!gripperActuator.isOpen() && !gripperActuator.isGrasped(),
       "selected gripper command waits for contact feedback");
-    var gripperSensor = cast(gripperActuator, SimulatedGripper);
+    final gripperSensor = cast(gripperActuator, SimulatedGripper);
     gripperSensor.observeContact(true, Int64.ofInt(220));
     check(gripperActuator.isGrasped(), "selected gripper configuration accepts contact feedback");
     var rejected = false;
-    try selected.apply(new FiredProcessEvent(Int64.ofInt(2),
+    try selected.apply(FiredProcessEvent(Int64.ofInt(2),
       "cup.vacuum",
       ProcessEventValue.Digital(true),
       Int64.ofInt(300),
@@ -112,7 +112,7 @@ class EndEffectorRuntimeBridgeTests {
       "contact",
       [EndEffectorControlBinding.Gripper("wrong", "tool/body", "open", "close")]) catch (_:Exception) rejected = true;
     check(rejected, "binding a capability to missing actuator ports is rejected");
-    var combo = EndEffectorRuntimeBridge.toRuntime(set,
+    final combo = EndEffectorRuntimeBridge.toRuntime(set,
       "combo",
       "contact",
       [
@@ -124,16 +124,16 @@ class EndEffectorRuntimeBridgeTests {
   }
 
   static function testDerivedRuntimeBindings():Void {
-    var generic = EndEffectorExample.build();
-    var derived = EndEffectorRuntimeBridge.toRuntimeFromDesign(generic, "short", "contact");
-    var derivedLock = derived.runtime.changerLock;
+    final generic = EndEffectorExample.build();
+    final derived = EndEffectorRuntimeBridge.toRuntimeFromDesign(generic, "short", "contact");
+    final derivedLock = derived.runtime.changerLock;
     check(derived.runtime.vacuum != null && derivedLock != null
       && derived.runtime.channelDeclarations().length == 2 && derived.bindings.vacuumSensorId == null,
       "generic EOAT derives vacuum and changer lock outputs from ports");
     if (derivedLock == null) throw "Missing derived changer lock";
-    var selected = new ToolRuntimeSelection();
+    final selected = ToolRuntimeSelection();
     selected.select(derived.runtime, Int64.ofInt(0));
-    selected.apply(new FiredProcessEvent(Int64.ofInt(1),
+    selected.apply(FiredProcessEvent(Int64.ofInt(1),
       "short/robot/master.lock",
       ProcessEventValue.Digital(false),
       Int64.ofInt(1),
@@ -145,8 +145,8 @@ class EndEffectorRuntimeBridgeTests {
       && derivedLock.observation().toolId == "short",
       "software deselection safes the lock without claiming physical tool detachment");
 
-    var set = new EndEffectorSet();
-    set.addComponent("base", new BridgeServiceSourcePart());
+    final set = EndEffectorSet();
+    set.addComponent("base", BridgeServiceSourcePart());
     set.mount("base", "mount");
     set.exposePort("coupledAir", "base", "air");
     set.exposePort("valveCommand", "base", "valveCommand");
@@ -154,11 +154,11 @@ class EndEffectorRuntimeBridgeTests {
       "base",
       "contact",
       [{robot: "coupledAir", tool: "air"}, {robot: "valveCommand", tool: "valveCommand"}]);
-    var effector = new EndEffector();
-    effector.addComponent("generator", new VacuumGenerator());
-    effector.addComponent("valve", new VacuumControlValve(6));
-    effector.addComponent("sensor", new VacuumPressureSensor(6));
-    effector.addComponent("cup", new SuctionCup(25, 18));
+    final effector = EndEffector();
+    effector.addComponent("generator", VacuumGenerator());
+    effector.addComponent("valve", VacuumControlValve(6));
+    effector.addComponent("sensor", VacuumPressureSensor(6));
+    effector.addComponent("cup", SuctionCup(25, 18));
     effector.mount("generator", "mount");
     effector.addMate("valve-seat", "fixed", "generator", "mount", "valve", "mount");
     effector.addMate("sensor-seat", "fixed", "generator", "mount", "sensor", "mount");
@@ -170,23 +170,23 @@ class EndEffectorRuntimeBridgeTests {
     effector.exposePort("valveCommand", "valve", "control");
     effector.workingFrame("contact", "cup", "contact", true);
     set.addTool("sensor", effector);
-    var sensed = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "sensor", "contact");
-    var sensedVacuumSensorId = sensed.bindings.vacuumSensorId;
-    var sensedVacuum = sensed.runtime.vacuum;
+    final sensed = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "sensor", "contact");
+    final sensedVacuumSensorId = sensed.bindings.vacuumSensorId;
+    final sensedVacuum = sensed.runtime.vacuum;
     check(sensedVacuumSensorId == "sensor/tool/sensor.pressureSignal"
       && sensedVacuum != null && sensed.runtime.channelDeclarations()[0].id == "sensor/tool/valve.enable",
       "pressure sensor and explicit vacuum valve derive feedback and command IDs");
     if (sensedVacuumSensorId == null || sensedVacuum == null) throw "Missing derived vacuum sensor or runtime";
-    var sensorSelection = new ToolRuntimeSelection();
-    var sensorAdapter = EndEffectorRuntimeBridge.bindSensors(sensorSelection, sensed);
+    final sensorSelection = ToolRuntimeSelection();
+    final sensorAdapter = EndEffectorRuntimeBridge.bindSensors(sensorSelection, sensed);
     sensorSelection.select(sensed.runtime, Int64.ofInt(0));
-    sensorSelection.apply(new FiredProcessEvent(Int64.ofInt(1),
+    sensorSelection.apply(FiredProcessEvent(Int64.ofInt(1),
       "sensor/tool/valve.enable",
       ProcessEventValue.Digital(true),
       Int64.ofInt(1),
       Int64.ofInt(2),
       1));
-    var frame = new SensorFrame(sensedVacuumSensorId,
+    final frame = SensorFrame(sensedVacuumSensorId,
       "tool_vacuum_kpa",
       "tool",
       Int64.ofInt(1),
@@ -200,8 +200,8 @@ class EndEffectorRuntimeBridgeTests {
     check(sensorAdapter.apply(frame) && sensedVacuum.isHolding(),
       "derived pressure sensor feeds active vacuum capability");
 
-    var gripperSet = new EndEffectorSet();
-    gripperSet.addComponent("base", new BridgeServiceSourcePart());
+    final gripperSet = EndEffectorSet();
+    gripperSet.addComponent("base", BridgeServiceSourcePart());
     gripperSet.mount("base", "mount");
     gripperSet.exposePort("open", "base", "open");
     gripperSet.exposePort("close", "base", "close");
@@ -210,27 +210,27 @@ class EndEffectorRuntimeBridgeTests {
       "base",
       "contact",
       [{robot: "open", tool: "openAir"}, {robot: "close", tool: "closeAir"}, {robot: "air", tool: "compressedAir"}]);
-    var gripperTool = new EndEffector();
-    gripperTool.include("gripper", new machinekit.robotics.ParallelGripper(new ParallelGripperSpec(40, 60, 60, 12)));
+    final gripperTool = EndEffector();
+    gripperTool.include("gripper", machinekit.robotics.ParallelGripper(ParallelGripperSpec(40, 60, 60, 12)));
     gripperTool.mount("gripper/body", "mount");
     gripperTool.exposePort("openAir", "gripper/body", "open");
     gripperTool.exposePort("closeAir", "gripper/body", "close");
     gripperTool.workingFrame("contact", "gripper/body", "tcp", true);
-    gripperTool.addComponent("valve", new machinekit.pneumatic.SolenoidValve(true, false));
+    gripperTool.addComponent("valve", machinekit.pneumatic.SolenoidValve(true, false));
     gripperTool.addMate("valve-seat", "fixed", "gripper/body", "valveSeat", "valve", "mount");
     gripperTool.connectPorts("cylinder-a", "valve", "A", "gripper/cylinder", "A");
     gripperTool.connectPorts("cylinder-b", "valve", "B", "gripper/cylinder", "B");
     gripperTool.exposePort("compressedAir", "valve", "P");
     gripperSet.addTool("gripper", gripperTool);
-    var derivedGripper = EndEffectorRuntimeBridge.toRuntimeFromDesign(gripperSet, "gripper", "contact");
+    final derivedGripper = EndEffectorRuntimeBridge.toRuntimeFromDesign(gripperSet, "gripper", "contact");
     check(derivedGripper.runtime.gripper != null
       && derivedGripper.runtime.channelDeclarations()[0].id == "gripper/tool/gripper/body.close",
       "gripper valve command derives from declared open and close ports");
   }
 
   static function testSharedChangerLock():Void {
-    var set = EndEffectorExample.build();
-    var staleLock = new robotkit.tool.SimulatedChangerLock("short");
+    final set = EndEffectorExample.build();
+    final staleLock = robotkit.tool.SimulatedChangerLock("short");
     var staleRejected = false;
     try EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(set,
       "contact",
@@ -240,20 +240,22 @@ class EndEffectorRuntimeBridgeTests {
       null,
       staleLock) catch (error:Exception) staleRejected = '$error'.contains("stale");
     check(staleRejected, "CAD changer factory rejects stale initial lock and identity feedback");
-    var changer = EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(set,
+    final changer = EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(set,
       "contact",
       "short",
       Int64.ofInt(0),
       Int64.ofInt(10));
-    var shortBundle = changer.tools.get("short"), longBundle = changer.tools.get("long");
+    final shortBundle = changer.tools.get("short");
+    final longBundle = changer.tools.get("long");
     if (shortBundle == null || longBundle == null) throw "CAD changer factory omitted one of its declared tools";
-    var checkedShortBundle = shortBundle, checkedLongBundle = longBundle;
+    final checkedShortBundle = shortBundle;
+    final checkedLongBundle = longBundle;
     check(changer.selection.active() == checkedShortBundle.runtime
       && checkedShortBundle.runtime.changerLock == changer.lock
       && checkedLongBundle.runtime.changerLock == changer.lock,
       "CAD changer factory builds every tool on one measured lock and selects its declared initial tool");
     changer.transaction.begin("long", Int64.ofInt(0));
-    var simulatedLock = cast(changer.lock, robotkit.tool.SimulatedChangerLock);
+    final simulatedLock = cast(changer.lock, robotkit.tool.SimulatedChangerLock);
     changer.transaction.confirmUnlocked(Int64.ofInt(1));
     simulatedLock.detachTool(Int64.ofInt(2));
     changer.transaction.confirmDetached(Int64.ofInt(2));
@@ -265,9 +267,9 @@ class EndEffectorRuntimeBridgeTests {
       != checkedShortBundle.runtime.tool.flangeTTcp.translation().z && simulatedLock.observation().toolId == "long",
       "confirmed CAD tool exchange switches the live runtime TCP with measured physical identity");
 
-    var independentShort = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "short", "contact").runtime;
-    var independentLong = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "long", "contact").runtime;
-    var independentSelection = new ToolRuntimeSelection();
+    final independentShort = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "short", "contact").runtime;
+    final independentLong = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "long", "contact").runtime;
+    final independentSelection = ToolRuntimeSelection();
     independentSelection.select(independentShort, Int64.ofInt(5));
     var rejected = false;
     try independentSelection.select(independentLong,
@@ -275,26 +277,26 @@ class EndEffectorRuntimeBridgeTests {
     check(rejected && independentSelection.active() == independentShort,
       "separate per-configuration lock simulations cannot masquerade as one changer");
 
-    var lock = new robotkit.tool.SimulatedChangerLock("short");
-    var shortTool = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "short", "contact", null, lock).runtime;
-    var longTool = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "long", "contact", null, lock).runtime;
+    final lock = robotkit.tool.SimulatedChangerLock("short");
+    final shortTool = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "short", "contact", null, lock).runtime;
+    final longTool = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "long", "contact", null, lock).runtime;
     check(shortTool.changerLock == lock && longTool.changerLock == lock,
       "interchangeable configurations share the physical changer lock");
-    var foreignClockLock = new robotkit.tool.SimulatedChangerLock("short", "cell.device");
-    var foreignClockTool = EndEffectorRuntimeBridge.toRuntimeFromDesign(set,
+    final foreignClockLock = robotkit.tool.SimulatedChangerLock("short", "cell.device");
+    final foreignClockTool = EndEffectorRuntimeBridge.toRuntimeFromDesign(set,
       "short", "contact", null, foreignClockLock).runtime;
-    var foreignClockSelection = new ToolRuntimeSelection();
+    final foreignClockSelection = ToolRuntimeSelection();
     rejected = false;
     try foreignClockSelection.select(foreignClockTool,
       Int64.ofInt(5)) catch (error:Exception) rejected = '$error'.contains("does not match selection clock");
     check(rejected, "tool selection rejects changer feedback from another clock");
 
-    var selection = new ToolRuntimeSelection();
+    final selection = ToolRuntimeSelection();
     selection.select(shortTool, Int64.ofInt(10));
     selection.beginProcess("short:qualification");
     check(selection.activeProcessToolId() == "short", "process ownership captures the physical changer tool identity");
     selection.finishProcess("short:qualification");
-    selection.apply(new FiredProcessEvent(Int64.ofInt(1),
+    selection.apply(FiredProcessEvent(Int64.ofInt(1),
       "short/robot/master.lock",
       ProcessEventValue.Digital(false),
       Int64.ofInt(11),
@@ -307,7 +309,7 @@ class EndEffectorRuntimeBridgeTests {
       "unlocked changer state prevents premature TCP and capability selection");
     lock.detachTool(Int64.ofInt(12));
     lock.attachTool("wrong", Int64.ofInt(13));
-    selection.apply(new FiredProcessEvent(Int64.ofInt(2),
+    selection.apply(FiredProcessEvent(Int64.ofInt(2),
       "short/robot/master.lock",
       ProcessEventValue.Digital(true),
       Int64.ofInt(14),
@@ -318,7 +320,7 @@ class EndEffectorRuntimeBridgeTests {
       Int64.ofInt(15)) catch (error:Exception) rejected = '$error'.contains("selection requested");
     check(rejected && selection.active() == shortTool,
       "locked changer with the wrong measured identity cannot select another TCP");
-    selection.apply(new FiredProcessEvent(Int64.ofInt(3),
+    selection.apply(FiredProcessEvent(Int64.ofInt(3),
       "short/robot/master.lock",
       ProcessEventValue.Digital(false),
       Int64.ofInt(16),
@@ -326,7 +328,7 @@ class EndEffectorRuntimeBridgeTests {
       1));
     lock.detachTool(Int64.ofInt(17));
     lock.attachTool("long", Int64.ofInt(18));
-    selection.apply(new FiredProcessEvent(Int64.ofInt(4),
+    selection.apply(FiredProcessEvent(Int64.ofInt(4),
       "short/robot/master.lock",
       ProcessEventValue.Digital(true),
       Int64.ofInt(19),
@@ -343,21 +345,21 @@ class EndEffectorRuntimeBridgeTests {
 
   /** A welding torch derives an arc control, bound to its signal inlet, and its other channels. */
   static function testTorchBindings():Void {
-    var services = ["power", "gas", "wire", "control"];
-    var set = new EndEffectorSet();
-    set.addComponent("base", new BridgeWelderSourcePart());
+    final services = ["power", "gas", "wire", "control"];
+    final set = EndEffectorSet();
+    set.addComponent("base", BridgeWelderSourcePart());
     set.mount("base", "mount");
     for (name in services) set.exposePort(name, "base", name);
     set.changer("manual", "base", "contact", [for (name in services) {
       robot: name, tool: name
     }]);
-    var tool = new EndEffector();
-    tool.addComponent("torch", new WeldingTorch(45));
+    final tool = EndEffector();
+    tool.addComponent("torch", WeldingTorch(45));
     tool.mount("torch", "robot");
     for (name in services) tool.exposePort(name, "torch", name);
     tool.workingFrame("tcp", "torch", "tcp", true);
     set.addTool("weld", tool);
-    var bindings = EndEffectorRuntimeBridge.deriveBindings(set, "weld");
+    final bindings = EndEffectorRuntimeBridge.deriveBindings(set, "weld");
     check(bindings.controls.length == 1 && bindings.vacuumSensorId == null,
       "a torch derives one control and no vacuum sensor");
     switch bindings.controls[0] {
@@ -367,12 +369,12 @@ class EndEffectorRuntimeBridgeTests {
       case _:
         check(false, "a torch derives an arc binding");
     }
-    var derived = machinekit.robot.EndEffectorControls.derive(set.configuration("weld"), "weld");
+    final derived = machinekit.robot.EndEffectorControls.derive(set.configuration("weld"), "weld");
     check(derived.arcs.length == 1 && derived.arcs[0].wireSpeedChannel == "weld/tool/torch.wire_speed"
       && derived.arcs[0].voltageChannel == "weld/tool/torch.voltage"
       && derived.arcs[0].sensor == "weld/tool/torch.weld" && derived.arcs[0].tcpConnector == "tcp",
       "the torch's analogue channels and weld sensor are named after its member");
-    var runtime = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "weld", "tcp");
+    final runtime = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "weld", "tcp");
     check(runtime.runtime.gripper == null
       && runtime.runtime.vacuum == null && runtime.runtime.channelDeclarations().length == 0,
       "the arc is worked by the robot's welder, so the kinematic tool runtime declares no channel for it");

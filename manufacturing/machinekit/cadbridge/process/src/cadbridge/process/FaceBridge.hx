@@ -39,31 +39,31 @@ class FaceBridge {
     if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw "Face bridge only supports planar faces";
     if (!Math.isFinite(scale) || scale <= 0.0) throw "Face bridge scale must be positive and finite";
 
-    var center = toVec3(face.center(), scale);
-    var normal = toVec3(face.normal(), 1.0).normalized();
-    var up = Math.abs(normal.z) < 0.9 ? new Vec3(0.0, 0.0, 1.0) : new Vec3(1.0, 0.0, 0.0);
-    var basisU = normal.cross(up).normalized();
-    var basisV = normal.cross(basisU).normalized();
+    final center = toVec3(face.center(), scale);
+    final normal = toVec3(face.normal(), 1.0).normalized();
+    final up = Math.abs(normal.z) < 0.9 ? Vec3(0.0, 0.0, 1.0) : Vec3(1.0, 0.0, 0.0);
+    final basisU = normal.cross(up).normalized();
+    final basisV = normal.cross(basisU).normalized();
 
-    var faceShape = face.cloneShape();
-    var wireCount = faceShape.subshapeCount(CadKit.ShapeKind.Wire);
+    final faceShape = face.cloneShape();
+    final wireCount = faceShape.subshapeCount(CadKit.ShapeKind.Wire);
     if (wireCount == 0) {
       faceShape.close();
       throw "Planar face has no boundary wires";
     }
 
-    var polygons:Array<Polygon2> = [];
-    var areas:Array<Float> = [];
+    final polygons:Array<Polygon2> = [];
+    final areas:Array<Float> = [];
     for (i in 0...wireCount) {
-      var wireShape = faceShape.subshape(CadKit.ShapeKind.Wire, i);
-      var points = wirePoints(wireShape, center, basisU, basisV, scale);
+      final wireShape = faceShape.subshape(CadKit.ShapeKind.Wire, i);
+      final points = wirePoints(wireShape, center, basisU, basisV, scale);
       wireShape.close();
       var area = shoelaceArea(points);
       if (area < 0.0) {
         points.reverse();
         area = -area;
       }
-      polygons.push(new Polygon2(points));
+      polygons.push(Polygon2(points));
       areas.push(area);
     }
     faceShape.close();
@@ -72,12 +72,12 @@ class FaceBridge {
     for (i in 1...polygons.length) {
       if (areas[i] > areas[outerIndex]) outerIndex = i;
     }
-    var exclusions:Array<Polygon2> = [];
+    final exclusions:Array<Polygon2> = [];
     for (i in 0...polygons.length) {
       if (i != outerIndex) exclusions.push(polygons[i]);
     }
 
-    var rotation = Quat.fromColumnMajorMatrix([
+    final rotation = Quat.fromColumnMajorMatrix([
       basisU.x,
       basisU.y,
       basisU.z,
@@ -88,9 +88,9 @@ class FaceBridge {
       normal.y,
       normal.z
     ]);
-    var frame_T_surface = Transform3.from(center, rotation);
+    final frame_T_surface = Transform3.from(center, rotation);
 
-    return new WorkSurface(id,
+    return WorkSurface(id,
       frameId,
       frame_T_surface,
       polygons[outerIndex],
@@ -102,31 +102,31 @@ class FaceBridge {
   }
 
   static function wirePoints(wireShape:Shape, center:Vec3, basisU:Vec3, basisV:Vec3, scale:Float):Array<Vec2> {
-    var edgeCount = wireShape.subshapeCount(CadKit.ShapeKind.Edge);
+    final edgeCount = wireShape.subshapeCount(CadKit.ShapeKind.Edge);
     if (edgeCount < 3) throw "Planar face wire must contain at least three edges";
-    var starts:Array<Vec3> = [];
-    var ends:Array<Vec3> = [];
+    final starts:Array<Vec3> = [];
+    final ends:Array<Vec3> = [];
     for (i in 0...edgeCount) {
-      var edgeShape = wireShape.subshape(CadKit.ShapeKind.Edge, i);
+      final edgeShape = wireShape.subshape(CadKit.ShapeKind.Edge, i);
       defer edgeShape.close();
       if (edgeShape.subshapeCount(CadKit.ShapeKind.Vertex)
         != 2) {
         throw "Face bridge requires two endpoints for every wire edge";
       }
-      var startShape = edgeShape.subshape(CadKit.ShapeKind.Vertex, 0);
-      var endShape = edgeShape.subshape(CadKit.ShapeKind.Vertex, 1);
+      final startShape = edgeShape.subshape(CadKit.ShapeKind.Vertex, 0);
+      final endShape = edgeShape.subshape(CadKit.ShapeKind.Vertex, 1);
       starts.push(toVec3(startShape.position(), scale));
       ends.push(toVec3(endShape.position(), scale));
       startShape.close();
       endShape.close();
     }
 
-    var tolerance = 1e-7 * Math.max(1.0, scale);
-    var first = starts[0];
+    final tolerance = 1e-7 * Math.max(1.0, scale);
+    final first = starts[0];
     var current = ends[0];
-    var used = [for (_ in 0...edgeCount) false];
+    final used = [for (_ in 0...edgeCount) false];
     used[0] = true;
-    var ordered:Array<Vec3> = [first];
+    final ordered:Array<Vec3> = [first];
     for (_ in 1...edgeCount) {
       var nextIndex = -1;
       var next:Null<Vec3> = null;
@@ -151,30 +151,30 @@ class FaceBridge {
     }
     if (!samePoint(current, first, tolerance)) throw "Face bridge wire edge chain does not close";
 
-    var points:Array<Vec2> = [];
+    final points:Array<Vec2> = [];
     for (position in ordered) {
-      var local = position.sub(center);
-      points.push(new Vec2(local.dot(basisU), local.dot(basisV)));
+      final local = position.sub(center);
+      points.push(Vec2(local.dot(basisU), local.dot(basisV)));
     }
     return points;
   }
 
   static function samePoint(a:Vec3, b:Vec3, tolerance:Float):Bool {
-    var delta = a.sub(b);
+    final delta = a.sub(b);
     return delta.dot(delta) <= tolerance * tolerance;
   }
 
   static function shoelaceArea(points:Array<Vec2>):Float {
     var sum = 0.0;
     for (i in 0...points.length) {
-      var a = points[i];
-      var b = points[(i + 1) % points.length];
+      final a = points[i];
+      final b = points[(i + 1) % points.length];
       sum += a.x * b.y - b.x * a.y;
     }
     return sum * 0.5;
   }
 
-  static function toVec3(v:CadKit.Vec3, scale:Float):Vec3 return new Vec3(v.get_x() * scale,
+  static function toVec3(v:CadKit.Vec3, scale:Float):Vec3 return Vec3(v.get_x() * scale,
     v.get_y() * scale,
     v.get_z() * scale);
 }

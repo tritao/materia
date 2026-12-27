@@ -13,7 +13,7 @@ package robotkit.protocol;
   public function new() {
     planId = std.Int64.ofInt(0);
     channel = "";
-    value = new RecordingProcessValueMsg();
+    value = RecordingProcessValueMsg();
     scheduledTimeNs = std.Int64.ofInt(0);
     appliedOwnerTimeNs = std.Int64.ofInt(0);
     cause = 0;

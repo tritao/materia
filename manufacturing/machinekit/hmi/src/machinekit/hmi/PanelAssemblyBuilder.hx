@@ -22,8 +22,8 @@ class PanelAssemblyBuilder {
       ?extras:Array<PanelExtra>,
       ?groups:Array<PanelGroup>,
       ?hardware:Array<PanelHardware>):MachineAssembly {
-    var assembly = new MachineAssembly();
-    var housing = shell != null || (extras != null && extras.length > 0) ? new MachineAssembly() : assembly;
+    final assembly = MachineAssembly();
+    final housing = shell != null || (extras != null && extras.length > 0) ? MachineAssembly() : assembly;
     housing.addComponent("plate", PanelPartSources.solid("PANEL-PLATE", "panel plate", plate, "PA12 nylon"));
     if (shell != null) {
       housing.addComponent("shell",
@@ -34,22 +34,22 @@ class PanelAssemblyBuilder {
     }
     if (housing != assembly) assembly.include("case", housing);
     // An included assembly is copied when it is included, so fill each group before including it.
-    var groupOf:Map<String, MachineAssembly> = [];
-    var grouped:Array<{id:String, assembly:MachineAssembly}> = [];
+    final groupOf:Map<String, MachineAssembly> = [];
+    final grouped:Array<{id:String, assembly:MachineAssembly}> = [];
     if (groups != null) {
       for (g in groups) {
-        var members = new MachineAssembly();
+        final members = MachineAssembly();
         for (id in g.members) groupOf.set(id, members);
         grouped.push({id: g.id, assembly: members});
       }
     }
-    var partHardware:Array<PanelHardware> = [];
+    final partHardware:Array<PanelHardware> = [];
     for (c in layout.controls) {
-      var target = groupOf.exists(c.id) ? groupOf.get(c.id) : assembly;
-      var pose = AssemblyFrames.translation(c.x, c.y, layout.thickness);
+      final target = groupOf.exists(c.id) ? groupOf.get(c.id) : assembly;
+      final pose = AssemblyFrames.translation(c.x, c.y, layout.thickness);
       // A device made of several finished bodies goes in as a subassembly of them; a one-solid part goes in as itself.
-      var device = c.part as? HmiPart;
-      var expanded = device?.expand();
+      final device = c.part as? HmiPart;
+      final expanded = device?.expand();
       if (device != null) {
         for (h in device.hardware()) {
           partHardware.push(h.placed(c.id + "-" + h.id,
@@ -62,9 +62,9 @@ class PanelAssemblyBuilder {
       else target.include(c.id, expanded, pose);
     }
     for (g in grouped) assembly.include(g.id, g.assembly);
-    var allHardware = (hardware ?? []).concat(partHardware);
+    final allHardware = (hardware ?? []).concat(partHardware);
     if (allHardware.length > 0) {
-      var fasteners = new MachineAssembly();
+      final fasteners = MachineAssembly();
       for (h in allHardware) fasteners.addComponent(h.id, h.component, pose(h));
       assembly.include("fasteners", fasteners);
     }
@@ -73,7 +73,7 @@ class PanelAssemblyBuilder {
 
   /** A hardware item's pose: its position, turned over about x when it is flipped. */
   static function pose(h:PanelHardware):AssemblyFrame {
-    var at = AssemblyFrames.translation(h.x, h.y, h.z);
+    final at = AssemblyFrames.translation(h.x, h.y, h.z);
     return h.flipped ? AssemblyFrames.compose(at, AssemblyFrames.turnX(Math.PI)) : at;
   }
 }

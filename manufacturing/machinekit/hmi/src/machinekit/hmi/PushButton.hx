@@ -18,7 +18,7 @@ import materia.assembly.AssemblyFrames;
  * terminals) are on the body's rear end, where the wires leave backward.
  */
 class PushButton extends HmiPart {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   static function inputs():Array<ComponentParameter> return [
     HmiPart.basisParameter("assumed"),
@@ -75,7 +75,7 @@ class PushButton extends HmiPart {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hmi.push-button", inputs(), v -> new PushButton(v))
+    return recipe.get(() -> ComponentType("machinekit.hmi.push-button", inputs(), v -> PushButton(v))
       .numbered(v -> 'PUSHBUTTON-ASSUMED-${v.token("colour").toUpperCase()}-${v.boolean("illuminated") ? "LIT" : "UNLIT"}'));
   }
   override public function componentType():Null<ComponentType> return recipeType();
@@ -85,7 +85,7 @@ class PushButton extends HmiPart {
    * required: an unused key stays dark. On the device, and on its rear body when it is expanded.
    */
   function terminalPorts():Array<ComponentPort> {
-    var result:Array<ComponentPort> = [{
+    final result:Array<ComponentPort> = [{
       name: "no",
       kind: Signal,
       role: Passive,
@@ -117,8 +117,8 @@ class PushButton extends HmiPart {
    * It is a momentary button: its spring returns it to 0 when released, so a simulator reads "pressed" only while it is held.
    */
   override public function joints():Array<DeviceJointSpec> {
-    var travel = n("pressTravel");
-    var limits:AssemblyJointLimits = {
+    final travel = n("pressTravel");
+    final limits:AssemblyJointLimits = {
       lower: -travel,
       upper: 0.0,
       velocity: null,
@@ -126,7 +126,7 @@ class PushButton extends HmiPart {
       detents: [-travel, 0.0],
       rest: 0.0
     };
-    return [new DeviceJointSpec("press", Prismatic, "bezel", "cap", limits, 0.0)];
+    return [DeviceJointSpec("press", Prismatic, "bezel", "cap", limits, 0.0)];
   }
 
   var light:Null<DisplaySpec> = null;
@@ -137,34 +137,35 @@ class PushButton extends HmiPart {
    * LED's colour. Without it the cap is plain. Returns the button, for a layout to chain.
    */
   public function lit(source:String, profile:String, bindings:Array<DisplayBinding>, output:String):PushButton {
-    var size = n("capDiameter") * 0.8;
-    light = new DisplaySpec(size, size, 0.0, 0.0, source, profile, bindings, output, true);
+    final size = n("capDiameter") * 0.8;
+    light = DisplaySpec(size, size, 0.0, 0.0, source, profile, bindings, output, true);
     return this;
   }
 
   /** A metal barrel and nut, the grey rear body and the coloured cap and bezel in front. */
   override public function bodies():Null<Array<DeviceBodySpec>> {
-    var t = n("panelThickness"), nut = n("nutThickness");
-    return [new DeviceBodySpec("housing", "push button barrel and nut", "stainless A2-70", b -> b.label(b.unionAll([
+    final t = n("panelThickness");
+    final nut = n("nutThickness");
+    return [DeviceBodySpec("housing", "push button barrel and nut", "stainless A2-70", b -> b.label(b.unionAll([
       b.label(HmiPart.post(b, n("barrelDiameter") / 2, -t - nut, 0.0), "Barrel"),
       b.label(HmiPart.post(b, n("nutDiameter") / 2, -t - nut, -t), "Nut")
     ]), "Barrel and nut")),
-      new DeviceBodySpec("body", "push button rear body", "ABS grey",
+      DeviceBodySpec("body", "push button rear body", "ABS grey",
       b -> b.label(HmiPart.post(b, n("bodyDiameter") / 2, -n("behindDepth"), -t - nut),
       "Rear body"), terminalPorts()),
-      new DeviceBodySpec("bezel", "push button bezel", materialSpec(), b -> {
-        var r = n("bezelDiameter") / 2, hole = n("capDiameter") / 2, bh = n("bezelHeight");
-        b.label(new cadkit.parametric.recording.Outline(hole, 0.0).to("base", r, 0.0).to("rim", r, bh).to("face", hole,
+      DeviceBodySpec("bezel", "push button bezel", materialSpec(), b -> {
+        final r = n("bezelDiameter") / 2, hole = n("capDiameter") / 2, bh = n("bezelHeight");
+        b.label(cadkit.parametric.recording.Outline(hole, 0.0).to("base", r, 0.0).to("rim", r, bh).to("face", hole,
           bh).close("bore").turned(b), "Bezel");
       }),
-        new DeviceBodySpec("cap", "push button cap", materialSpec(), b -> {
+        DeviceBodySpec("cap", "push button cap", materialSpec(), b -> {
       // The cap stands clear of the barrel by its travel (no more than the bezel is deep, so it stays in the bezel), and sinks as it
       // is pressed. Lit, its top carries the light.
-      var c = n("capDiameter") / 2, top = n("capHeight"), rest = n("pressTravel");
-      var cap = b.label(new cadkit.parametric.recording.Outline(0.0, rest).to("base", c, rest).to("side", c,
+      final c = n("capDiameter") / 2, top = n("capHeight"), rest = n("pressTravel");
+      final cap = b.label(cadkit.parametric.recording.Outline(0.0, rest).to("base", c, rest).to("side", c,
         top - 1.2).to("chamfer", c - 1.2, top).to("top", 0.0, top)
         .close("axis").turned(b), "Cap");
-      var spec = light;
+      final spec = light;
       spec == null ? cap : b.label(b.surfaceDetail(cap,
         cadkit.parametric.recording.DocumentBuilder.sweptFace(cap, "top"), Display(spec)), "Light");
     })];

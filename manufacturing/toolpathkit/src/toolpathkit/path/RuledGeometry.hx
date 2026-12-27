@@ -22,7 +22,7 @@ class RuledGeometry {
   };
 
   public static function sideLength(side:PathGeometry):Float {
-    var length = switch side {
+    final length = switch side {
       case Line(a, b):
         finite(a);
         finite(b);
@@ -45,14 +45,16 @@ class RuledGeometry {
   }
 
   public static function length(geometry:PathGeometry):Float {
-    var pair = sides(geometry), length = Math.max(sideLength(pair.a), sideLength(pair.b));
+    final pair = sides(geometry);
+    final length = Math.max(sideLength(pair.a), sideLength(pair.b));
     if (!(length > 0)) throw "A ruled move needs motion on at least one station";
     return length;
   }
 
   public static function pointsAt(geometry:PathGeometry, distance:Float):StationPoints {
-    var pair = sides(geometry), total = checkedDistance(geometry, distance);
-    var fraction = distance / total;
+    final pair = sides(geometry);
+    final total = checkedDistance(geometry, distance);
+    final fraction = distance / total;
     return {
       a: GeometryTools.pointAt(pair.a, sideLength(pair.a) * fraction),
       b: GeometryTools.pointAt(pair.b, sideLength(pair.b) * fraction)
@@ -61,7 +63,8 @@ class RuledGeometry {
 
   /** dA/ds and dB/ds, where s measures distance on the longer station curve. */
   public static function ratesAt(geometry:PathGeometry, distance:Float):StationPoints {
-    var pair = sides(geometry), total = checkedDistance(geometry, distance);
+    final pair = sides(geometry);
+    final total = checkedDistance(geometry, distance);
     return {
       a: derivative(pair.a, distance / total, total, false),
       b: derivative(pair.b, distance / total, total, false)
@@ -69,7 +72,8 @@ class RuledGeometry {
   }
 
   public static function curvatureAt(geometry:PathGeometry, distance:Float):StationPoints {
-    var pair = sides(geometry), total = checkedDistance(geometry, distance);
+    final pair = sides(geometry);
+    final total = checkedDistance(geometry, distance);
     return {
       a: derivative(pair.a, distance / total, total, true),
       b: derivative(pair.b, distance / total, total, true)
@@ -79,15 +83,17 @@ class RuledGeometry {
   /** Speed normal to the wire at each face, for a common path speed in m/s. */
   public static function normalSpeeds(geometry:PathGeometry, distance:Float, speed:Float):{a:Float, b:Float} {
     if (!Math.isFinite(speed) || speed < 0) throw "Wire path speed must be finite and nonnegative";
-    var points = pointsAt(geometry, distance), rates = ratesAt(geometry, distance);
-    var x = points.b.x - points.a.x, y = points.b.y - points.a.y, z = points.b.z - points.a.z;
-    var squared = x * x + y * y + z * z;
+    final points = pointsAt(geometry, distance), rates = ratesAt(geometry, distance);
+    final x = points.b.x - points.a.x, y = points.b.y - points.a.y, z = points.b.z - points.a.z;
+    final squared = x * x + y * y + z * z;
     if (!(squared > 0) || !Math.isFinite(squared)) throw "Wire station points must be distinct and finite";
     function normal(rate:Vec3):Float {
       // The cross product preserves a small cutting component when the
       // velocity is nearly parallel to the wire. Subtracting squared
       // along-wire speed loses that component through cancellation.
-      var cx = rate.y * z - rate.z * y, cy = rate.z * x - rate.x * z, cz = rate.x * y - rate.y * x;
+      final cx = rate.y * z - rate.z * y;
+      final cy = rate.z * x - rate.x * z;
+      final cz = rate.x * y - rate.y * x;
       return speed * Math.sqrt(cx * cx + cy * cy + cz * cz) / Math.sqrt(squared);
     }
     return {a: normal(rates.a), b: normal(rates.b)};
@@ -95,18 +101,19 @@ class RuledGeometry {
 
   static function derivative(side:PathGeometry, fraction:Float, total:Float, second:Bool):Vec3 return switch side {
     case Line(a, b):
-      second ? new Vec3(0, 0, 0) : new Vec3((b.x - a.x) / total, (b.y - a.y) / total, 0);
+      second ? Vec3(0, 0, 0) : Vec3((b.x - a.x) / total, (b.y - a.y) / total, 0);
     case Arc(_, radius, start, sweep):
-      var angle = start + sweep * fraction, rate = sweep / total;
-      second ? new Vec3(-radius * Math.cos(angle) * rate * rate,
+      final angle = start + sweep * fraction;
+      final rate = sweep / total;
+      second ? Vec3(-radius * Math.cos(angle) * rate * rate,
         -radius * Math.sin(angle) * rate * rate,
-        0) : new Vec3(-radius * Math.sin(angle) * rate, radius * Math.cos(angle) * rate, 0);
+        0) : Vec3(-radius * Math.sin(angle) * rate, radius * Math.cos(angle) * rate, 0);
     case _:
       throw "Wire derivative needs a line or arc";
   };
 
   static function checkedDistance(geometry:PathGeometry, distance:Float):Float {
-    var total = length(geometry);
+    final total = length(geometry);
     if (!Math.isFinite(distance) || distance < 0 || distance > total) throw "Wire path distance is outside its span";
     return total;
   }

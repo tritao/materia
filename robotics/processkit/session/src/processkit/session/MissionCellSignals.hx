@@ -12,17 +12,15 @@ import motionkit.event.EventValue;
  * stops), the inputs wired to it from other cabinets, its own field sensors, and the machine alarm a CNC reports.
  */
 class MissionCellSignals {
-  final robot:AssemblyRobot;
   final wiredInput:Null<(String) -> Null<EventValue>>;
   final output:Null<(String, Bool) -> Void>;
   final valueOutput:Null<(String, EventValue) -> Void>;
-  var energized = new Map<String, Bool>();
+  var energized = Map<String, Bool>();
 
-  public function new(robot:AssemblyRobot,
+  public function new(final robot:AssemblyRobot,
       ?wiredInput:(String) -> Null<EventValue>,
       ?output:(String, Bool) -> Void,
       ?valueOutput:(String, EventValue) -> Void) {
-    this.robot = robot;
     this.wiredInput = wiredInput;
     this.output = output;
     this.valueOutput = valueOutput;
@@ -36,7 +34,7 @@ class MissionCellSignals {
 
   /** Writes an output the robot's cabinet owns. */
   public function write(name:String, value:Bool):Void {
-    var writer = output;
+    final writer = output;
     if (writer == null) throw "Signal mission step has no cell output bus";
     writer(name, value);
     if (value) energized.set(name, true) else energized.remove(name);
@@ -44,17 +42,17 @@ class MissionCellSignals {
 
   /** A wire from another cabinet, or null when none carries `name`. */
   public function wired(name:String):Null<EventValue> {
-    var read = wiredInput;
+    final read = wiredInput;
     return read == null ? null : read(name);
   }
 
   /** A wire from another cabinet first, then this robot's own field sensors. */
   public function read(name:String):Null<EventValue> {
-    var value = wired(name);
+    final value = wired(name);
     if (value != null) return value;
-    var sensors = robot.runtime.snapshot().sensors;
+    final sensors = robot.runtime.snapshot().sensors;
     for (index in 0...sensors.length) {
-      var frame = sensors.get(index);
+      final frame = sensors.get(index);
       if (frame.sensorId == name && frame.values.length > 0) return EventValue.Digital(frame.values.get(0) >= 0.5);
     }
     return null;
@@ -62,7 +60,7 @@ class MissionCellSignals {
 
   /** Switches off every output the mission energized. */
   public function deenergize():Void {
-    var writer = output;
+    final writer = output;
     if (writer != null) {
       for (name in energized.keys()) {
         try writer(name, false) catch (_:Exception) {
@@ -70,7 +68,7 @@ class MissionCellSignals {
         }
       }
     }
-    energized = new Map<String, Bool>();
+    energized = Map<String, Bool>();
   }
 
   /** Whether a CNC wired to this robot reports an alarm. */
@@ -86,7 +84,7 @@ class MissionCellSignals {
   public function machineAlarm():Null<{alarm:RobotCellAlarm, name:String}> {
     if (!machineAlarmed()) return null;
     var code = 0, valid = true;
-    var bits = RobotInterfaceChannels.alarmCodeBits();
+    final bits = RobotInterfaceChannels.alarmCodeBits();
     for (index in 0...bits.length) {
       switch wired(bits[index]) {
         case Digital(on): if (on) code |= 1 << index;
@@ -95,8 +93,8 @@ class MissionCellSignals {
     }
     if (!valid || !RobotInterfaceAlarms.known(code))
       return {alarm: RobotCellAlarm.CncAlarm, name: "with an invalid code"};
-    var alarm:RobotInterfaceAlarm = code;
-    var partPresent = switch wired(RobotInterfaceChannels.PART_PRESENT) {
+    final alarm:RobotInterfaceAlarm = code;
+    final partPresent = switch wired(RobotInterfaceChannels.PART_PRESENT) {
       case Digital(on): on;
       case _: false;
     };

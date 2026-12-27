@@ -30,8 +30,6 @@ struct DebugTruth {
  * sample arrives the controller holds the default pose.
  */
 class PolicyController {
-  public final spec:PolicySpec;
-  final policy:OnnxPolicy;
   final observation:ObservationBuilder;
   final estimator:GravityEstimator;
   /** Model joint index of each policy joint, and of each joint that only holds a pose. */
@@ -43,7 +41,7 @@ class PolicyController {
   final holdPose:Array<Float> = [];
   final imuRotation:Array<Float>;
   final observationTensor:String;
-  final recurrentState:Map<String, Array<Float>> = new Map();
+  final recurrentState:Map<String, Array<Float>> = Map();
   var lastAction:Array<Float>;
   var lastImuSequence:Int64 = Int64.ofInt(0);
   var lastImuTimeNs:Null<Int64> = null;
@@ -73,25 +71,23 @@ class PolicyController {
       }
     }
     if (link == null) throw 'policy spec "${spec.name}": the model has no link "${spec.imu.link}" for the IMU';
-    var frame = new Frame(spec.imu.id + "_frame", link) {
+    final frame = Frame(spec.imu.id + "_frame", link) {
       position = spec.imu.position.copy(),
       rotation = spec.imu.rotation.copy()
     };
     model.addFrame(frame);
-    var sensor = new Sensor(spec.imu.id, "imu", 0.0);
+    final sensor = Sensor(spec.imu.id, "imu", 0.0);
     sensor.frame = frame;
     model.addSensor(sensor);
   }
 
-  public function new(spec:PolicySpec, policy:OnnxPolicy, model:RobotModel) {
-    this.spec = spec;
-    this.policy = policy;
-    observation = new ObservationBuilder(spec);
-    estimator = new GravityEstimator();
+  public function new(public final spec:PolicySpec, final policy:OnnxPolicy, model:RobotModel) {
+    observation = ObservationBuilder(spec);
+    estimator = GravityEstimator();
     observationTensor = spec.observationInput;
     lastAction = [for (_ in spec.joints) 0.0];
 
-    var indexOf = function(id:String):Int {
+    final indexOf = function(id:String):Int {
       for (i in 0...model.joints.length) {
         if (model.joints[i].id == id || model.joints[i].name == id) return i;
       }
@@ -99,16 +95,16 @@ class PolicyController {
     };
     policyJoints = [];
     for (id in spec.joints) {
-      var index = indexOf(id);
+      final index = indexOf(id);
       if (index < 0) throw 'policy spec "${spec.name}": the model has no joint "$id"';
       if (policyJoints.contains(index)) throw 'policy spec "${spec.name}": joint "$id" is listed twice';
       policyJoints.push(index);
-      var limits = model.joints[index].limits;
-      var limited = limits.upper > limits.lower;
+      final limits = model.joints[index].limits;
+      final limited = limits.upper > limits.lower;
       lower.push(limited ? limits.lower : -Math.POSITIVE_INFINITY);
       upper.push(limited ? limits.upper : Math.POSITIVE_INFINITY);
     }
-    var hold = spec.hold;
+    final hold = spec.hold;
     if (hold != null) {
       for (i in 0...model.joints.length) {
         if (!policyJoints.contains(i)
@@ -131,16 +127,16 @@ class PolicyController {
       != "imu") {
       throw 'policy spec "${spec.name}": the model has no IMU "${spec.imu.id}" (see PolicyController.prepareModel)';
     }
-    var frame = imuSensor.frame;
+    final frame = imuSensor.frame;
     imuRotation = frame?.rotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];
-    var root = rootLink(model);
+    final root = rootLink(model);
     if (frame != null && frame.link.id
       != root) {
       throw 'policy spec "${spec.name}": the IMU must be mounted on the base link ($root), not ${frame.link.id}';
     }
 
     // The network's tensors must match the spec.
-    var input = policy.input(spec.observationInput);
+    final input = policy.input(spec.observationInput);
     if (input.elements != observation.inputSize())
       throw 'policy spec "${spec.name}": the network takes ${input.elements} observation values, the spec builds ${observation.inputSize()}';
     if (policy.output(spec.actionOutput).elements != spec.joints
@@ -148,7 +144,8 @@ class PolicyController {
       throw 'policy spec "${spec.name}": the network outputs ${policy.output(spec.actionOutput).elements} actions for ${spec.joints.length} joints';
     }
     for (state in spec.recurrent) {
-      var stateIn = policy.input(state.input), stateOut = policy.output(state.output);
+      final stateIn = policy.input(state.input);
+      final stateOut = policy.output(state.output);
       if (stateIn.elements != stateOut.elements)
         throw 'policy spec "${spec.name}": recurrent ${state.input} and ${state.output} differ in size';
     }
@@ -166,7 +163,7 @@ class PolicyController {
   }
 
   static function rootLink(model:RobotModel):String {
-    var children = [for (joint in model.joints) joint.child];
+    final children = [for (joint in model.joints) joint.child];
     for (link in model.links) {
       if (!children.contains(link)) return link.id;
     }
@@ -196,7 +193,7 @@ class PolicyController {
 
   /** Servo targets that hold every joint at the default (and hold) pose. */
   public function standTargets():Array<JointTarget> {
-    var targets = [for (i in 0...policyJoints.length) JointTarget.servo(policyJoints[i],
+    final targets = [for (i in 0...policyJoints.length) JointTarget.servo(policyJoints[i],
       spec.defaultPose[i],
       0.0,
       spec.kp[i],
@@ -206,7 +203,7 @@ class PolicyController {
   }
 
   function holdTargets():Array<JointTarget> {
-    var hold = spec.hold;
+    final hold = spec.hold;
     return hold == null ? [] : [for (i in 0...holdJoints.length) JointTarget.servo(holdJoints[i],
       holdPose[i],
       0.0,
@@ -224,35 +221,35 @@ class PolicyController {
     readImu(sensors);
     if (!imuReady) return standTargets();
     evaluations++;
-    var observed:Observed = new Observed(q: [for (i in policyJoints) q[i]],
+    final observed:Observed = Observed(q: [for (i in policyJoints) q[i]],
       dq: [for (i in policyJoints) dq[i]],
       angularVelocity:,
       down:,
       command:,
       lastAction:,
       gaitTime: evaluations * spec.controlPeriod);
-    var inputs = new Map<String, Array<Float>>();
+    final inputs = Map<String, Array<Float>>();
     inputs.set(observationTensor, observation.build(observed));
     for (state in spec.recurrent) {
-      var previousState = recurrentState.get(state.input);
+      final previousState = recurrentState.get(state.input);
       if (previousState == null) throw 'missing recurrent state ${state.input}';
       inputs.set(state.input, previousState);
     }
-    var outputs = policy.run(inputs);
-    var action = outputs.get(spec.actionOutput);
+    final outputs = policy.run(inputs);
+    final action = outputs.get(spec.actionOutput);
     if (action == null) throw 'the policy produced no output ${spec.actionOutput}';
     for (value in action) {
       if (!Math.isFinite(value)) throw "the policy produced a non-finite action";
     }
     for (state in spec.recurrent) {
-      var nextState = outputs.get(state.output);
+      final nextState = outputs.get(state.output);
       if (nextState == null) throw 'the policy produced no recurrent output ${state.output}';
       recurrentState.set(state.input, nextState);
     }
     lastAction = action.copy();
-    var targets = [for (i in 0...policyJoints.length) {
-      var wanted = spec.defaultPose[i] + spec.actionScale * action[i];
-      var clamped = Math.max(lower[i], Math.min(upper[i], wanted));
+    final targets = [for (i in 0...policyJoints.length) {
+      final wanted = spec.defaultPose[i] + spec.actionScale * action[i];
+      final clamped = Math.max(lower[i], Math.min(upper[i], wanted));
       if (clamped != wanted) clampedTargets++;
       JointTarget.servo(policyJoints[i], clamped, 0.0, spec.kp[i], spec.kd[i], 0.0);
     }];
@@ -273,18 +270,18 @@ class PolicyController {
       if (candidate.sensorId == spec.imu.id) frame = candidate;
     }
     if (frame == null || frame.values.length < 6 || frame.sequence == Int64.ofInt(0)) return;
-    var truth = debugTruth;
+    final truth = debugTruth;
     if (frame.sequence != lastImuSequence) {
-      var seconds = lastImuTimeNs == null ? 0.0 : Int64.toInt(frame.sourceTimestampNs - lastImuTimeNs) * 1e-9;
+      final seconds = lastImuTimeNs == null ? 0.0 : Int64.toInt(frame.sourceTimestampNs - lastImuTimeNs) * 1e-9;
       lastImuSequence = frame.sequence;
       lastImuTimeNs = frame.sourceTimestampNs;
-      var gyro = rotate(imuRotation, [frame.values.get(0), frame.values.get(1), frame.values.get(2)]);
-      var force = rotate(imuRotation, [frame.values.get(3), frame.values.get(4), frame.values.get(5)]);
+      final gyro = rotate(imuRotation, [frame.values.get(0), frame.values.get(1), frame.values.get(2)]);
+      final force = rotate(imuRotation, [frame.values.get(3), frame.values.get(4), frame.values.get(5)]);
       angularVelocity = gyro;
       down = estimator.update(gyro, force, seconds);
     }
     if (truth != null) {
-      var value = truth();
+      final value = truth();
       angularVelocity = value.angularVelocity;
       down = value.down;
     }
@@ -293,8 +290,13 @@ class PolicyController {
 
   /** Rotates a sensor-frame vector into the base frame by the sensor's mount rotation (unit xyzw). */
   static function rotate(q:Array<Float>, v:Array<Float>):Array<Float> {
-    var x = q[0], y = q[1], z = q[2], w = q[3];
-    var tx = 2.0 * (y * v[2] - z * v[1]), ty = 2.0 * (z * v[0] - x * v[2]), tz = 2.0 * (x * v[1] - y * v[0]);
+    final x = q[0];
+    final y = q[1];
+    final z = q[2];
+    final w = q[3];
+    final tx = 2.0 * (y * v[2] - z * v[1]);
+    final ty = 2.0 * (z * v[0] - x * v[2]);
+    final tz = 2.0 * (x * v[1] - y * v[0]);
     return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
   }
 }

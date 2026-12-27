@@ -53,16 +53,16 @@ private class ProgramPlannerState {
 class ProgramPlanner implements std.Disposable {
   /** Planners whose worker has not yet stopped, guarded so shutdown stops them before process exit. */
   @:processWide("the planners shutdown must stop before the process exits, guarded")
-  static final live = new Guarded<Array<ProgramPlanner>>([]);
+  static final live = Guarded<Array<ProgramPlanner>>([]);
 
   /** What is planned so far; frame thread only. */
-  public final blocks:ProgramBlocks = new ProgramBlocks();
+  public final blocks:ProgramBlocks = ProgramBlocks();
   /** Why planning stopped, if it failed. */
   public private(set) var failure:Null<String> = null;
   /** The next unused plan id: one past the last plan delivered. */
   public private(set) var nextPlanId:Int64;
   final lookaheadSeconds:Float;
-  final monitor = new Monitor(new ProgramPlannerState());
+  final monitor = Monitor(ProgramPlannerState());
   #if wasm
   var cooperative:Null<ProgramPlanningWork>;
   #end
@@ -105,11 +105,11 @@ class ProgramPlanner implements std.Disposable {
           expected = Int64.add(plan.planId, Int64.ofInt(1));
         }
       }
-      var owned = compiled.takeBlocks();
+      final owned = compiled.takeBlocks();
       try {
         for (block in owned) {
           for (i in 0...block.plans.length) {
-            var plan = block.plans[i];
+            final plan = block.plans[i];
             blocks.plan(plan, block.opIndices[i], block.pathLengths[i], block.pathDistances[i], block.pathTimes[i]);
             nextPlanId = Int64.add(plan.planId, Int64.ofInt(1));
           }
@@ -131,14 +131,14 @@ class ProgramPlanner implements std.Disposable {
     }
     if (compiler == null || program == null) throw "Program planner requires a compiler and program";
     // The worker plans on kinematics of its own: the caller keeps evaluating the arm meanwhile.
-    var workerCompiler = compiler.forWorker();
+    final workerCompiler = compiler.forWorker();
     if (workerCompiler.maximumPathPlanSeconds == null || workerCompiler.maximumPathPlanSeconds
       > lookaheadSeconds) {
       workerCompiler.maximumPathPlanSeconds = lookaheadSeconds;
     }
-    var sink = new WorkerSink(this);
+    final sink = WorkerSink(this);
     var compilation:ProgramPlanningWork;
-    var preparedAt = std.time.Clock.unixTime();
+    final preparedAt = std.time.Clock.unixTime();
     try compilation = workerCompiler.begin(program, initialQ, firstPlanId, firstOp, sink);
     catch (error:Exception) {
       dispose();
@@ -146,7 +146,7 @@ class ProgramPlanner implements std.Disposable {
     }
     final prepElapsed = std.time.Clock.unixTime() - preparedAt;
     monitor.withVoid((s, _) -> s.planningSeconds += prepElapsed);
-    var self = this;
+    final self = this;
     live.withVoid(list -> list.push(this));
     #if wasm
     cooperative = compilation;
@@ -165,7 +165,7 @@ class ProgramPlanner implements std.Disposable {
   /** Adopt checked plans without another compilation or a worker thread. */
   public static function fromCompiled(compiled:CompiledProgram, firstPlanId:Int64):ProgramPlanner {
     if (compiled == null) throw "A compiled program is required";
-    return new ProgramPlanner(null, null, [], firstPlanId, 0, 1.0, compiled);
+    return ProgramPlanner(null, null, [], firstPlanId, 0, 1.0, compiled);
   }
 
   /** How many planners have a worker that has not stopped yet. */
@@ -177,7 +177,7 @@ class ProgramPlanner implements std.Disposable {
    * when the time ran out (none, normally).
    */
   public static function shutdown(timeoutSeconds:Float = 30.0):Int {
-    var planners = live.with(list -> list.copy());
+    final planners = live.with(list -> list.copy());
     for (planner in planners) planner.dispose();
     var polls = Math.ceil(timeoutSeconds / 0.005);
     while (active() > 0 && polls-- > 0) std.time.Clock.sleep(0.005);
@@ -190,7 +190,7 @@ class ProgramPlanner implements std.Disposable {
     advanceCooperative(false);
     #end
     var steps = monitor.with((s, _) -> {
-      var taken = s.outbox;
+      final taken = s.outbox;
       s.outbox = [];
       taken;
     });
@@ -230,7 +230,7 @@ class ProgramPlanner implements std.Disposable {
   public function dispose():Void {
     var steps = monitor.with((s, cond) -> {
       s.cancelled = true;
-      var queued = s.outbox;
+      final queued = s.outbox;
       s.outbox = [];
       cond.broadcast();
       queued;
@@ -269,7 +269,7 @@ class ProgramPlanner implements std.Disposable {
           s.cancelled;
         });
         if (cancel) break;
-        var more = advanceCompilation(compilation);
+        final more = advanceCompilation(compilation);
         if (!more) break;
       }
     } catch (error:Exception) {
@@ -293,12 +293,12 @@ class ProgramPlanner implements std.Disposable {
   /** Both schedulers advance the same compilation and account for the same planning work. */
   function advanceCompilation(compilation:ProgramPlanningWork):Bool {
     var compiler = compilation.workerCompiler();
-    var numeric = compiler.solver as? ManipulatorKinematics;
-    var before = numeric?.manipulator?.numericSolveCount() ?? 0;
-    var began = std.time.Clock.unixTime();
-    var more = compilation.step();
-    var elapsed = std.time.Clock.unixTime() - began;
-    var solves = numeric == null ? 0 : numeric.manipulator.numericSolveCount() - before;
+    final numeric = compiler.solver as? ManipulatorKinematics;
+    final before = numeric?.manipulator?.numericSolveCount() ?? 0;
+    final began = std.time.Clock.unixTime();
+    final more = compilation.step();
+    final elapsed = std.time.Clock.unixTime() - began;
+    final solves = numeric == null ? 0 : numeric.manipulator.numericSolveCount() - before;
     monitor.withVoid((s, _) -> {
       s.planningSeconds += elapsed;
       s.numericIkSolves += solves;

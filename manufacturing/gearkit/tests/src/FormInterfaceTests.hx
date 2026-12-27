@@ -26,19 +26,14 @@ class OpaqueForm implements ToothForm {
   public function validate(spec:GearSpec):Void inner.validate(spec);
   public function profile(spec:GearSpec):ToothProfile {
     // The wrapped involute computes on a twin spec that carries the real involute form.
-    var twin = new GearSpec(spec.module, spec.teeth, spec.faceWidth, inner, spec.internal, spec.profileShift,
+    final twin = GearSpec(spec.module, spec.teeth, spec.faceWidth, inner, spec.internal, spec.profileShift,
       spec.cutterTipRadius, spec.tipFilletRadius, spec.evaluation);
-    return new OpaqueProfile(spec, inner.profile(twin));
+    return OpaqueProfile(spec, inner.profile(twin));
   }
 }
 
 class OpaqueProfile implements ToothProfile {
-  final spec:GearSpec;
-  final p:ToothProfile;
-  public function new(spec:GearSpec, p:ToothProfile) {
-    this.spec = spec;
-    this.p = p;
-  }
+  public function new(final spec:GearSpec, final p:ToothProfile) {}
   public function gearSpec():GearSpec return spec;
   public function rootJoinRadius():Float return p.rootJoinRadius();
   public function tipJoinRadius():Float return p.tipJoinRadius();
@@ -74,38 +69,47 @@ class FormInterfaceTests {
   }
 
   public static function run():Void {
-    var alpha = 20 * Math.PI / 180;
+    final alpha = 20 * Math.PI / 180;
     for (cfg in [[0.3, 200, 8.0], [0.5, 100, 10.0]]) {
-      var m:Float = cfg[0], z = cfg[1].toInt(), b:Float = cfg[2];
-      var inv = new Involute(alpha);
-      var plain = new GearSpec(m, z, b, inv), opaque = new GearSpec(m, z, b, new OpaqueForm(inv));
+      final m:Float = cfg[0];
+      final z = cfg[1].toInt();
+      final b:Float = cfg[2];
+      final inv = Involute(alpha);
+      final plain = GearSpec(m, z, b, inv);
+      final opaque = GearSpec(m, z, b, OpaqueForm(inv));
       check((opaque.profile() is OpaqueProfile), "opaque spec builds its profile through the form");
       same(opaque.tipRadius(), plain.tipRadius(), "tip radius");
       same(opaque.rootRadius(), plain.rootRadius(), "root radius");
       same(opaque.pitchToothThickness(), plain.pitchToothThickness(), "pitch tooth thickness");
       same(opaque.form.pressureAngle(), plain.form.pressureAngle(), "pressure angle");
-      var pp = plain.profile(), op = opaque.profile();
+      final pp = plain.profile();
+      final op = opaque.profile();
       samePoints(op.outline(64), pp.outline(64), "outline");
-      var rackP = ConjugateRack.of(pp, 128), rackO = ConjugateRack.of(op, 128);
+      final rackP = ConjugateRack.of(pp, 128);
+      final rackO = ConjugateRack.of(op, 128);
       samePoints(rackO.flankSamples(), rackP.flankSamples(), "rack flank");
       samePoints(rackO.cornerSamples(), rackP.cornerSamples(), "rack corner");
       samePoints(rackO.rootSamples(), rackP.rootSamples(), "rack root");
-      var hobP = new HobDesign(rackP, 1, 32, 12), hobO = new HobDesign(rackO, 1, 32, 12);
+      final hobP = HobDesign(rackP, 1, 32, 12);
+      final hobO = HobDesign(rackO, 1, 32, 12);
       same(hobO.pitchDiameter, hobP.pitchDiameter, "hob pitch diameter");
       same(hobO.lead, hobP.lead, "hob lead");
       same(hobO.rootHeight, hobP.rootHeight, "hob root height");
-      var fp = hobP.rakeFaceRegion(3), fo = hobO.rakeFaceRegion(3);
+      final fp = hobP.rakeFaceRegion(3);
+      final fo = hobO.rakeFaceRegion(3);
       check(fp.length == fo.length, "hob face length");
       for (i in 0...fp.length) check(fp[i].x == fo[i].x && fp[i].y == fo[i].y && fp[i].z == fo[i].z, "hob face point");
-      var control = pp.rootJoinRadius() + 0.02 * (pp.tipJoinRadius() - pp.rootJoinRadius());
-      var ip = new GearInspection(plain, control), io = new GearInspection(opaque, control);
+      final control = pp.rootJoinRadius() + 0.02 * (pp.tipJoinRadius() - pp.rootJoinRadius());
+      final ip = GearInspection(plain, control);
+      final io = GearInspection(opaque, control);
       same(io.rollStart, ip.rollStart, "roll start");
       same(io.rollEnd, ip.rollEnd, "roll end");
       same(io.rollTip, ip.rollTip, "roll tip");
       same(io.profileCutoff, ip.profileCutoff, "profile cutoff");
       // Rings are generated from the involute spec (its analytic fixture), measured through each.
-      var rings = new SyntheticGearRings(plain, control, 2e-4, 3.0, 1.0);
-      var mp = GearMeasurement.fromRings(rings, plain, ip), mo = GearMeasurement.fromRings(rings, opaque, io);
+      final rings = SyntheticGearRings(plain, control, 2e-4, 3.0, 1.0);
+      final mp = GearMeasurement.fromRings(rings, plain, ip);
+      final mo = GearMeasurement.fromRings(rings, opaque, io);
       for (key in mp.values.keys()) {
         if (key == "Fr") continue; // Annex E.5 ball reconstruction is involute-only by definition
         check(mo.values.exists(key), 'opaque measurement lacks $key');
@@ -119,7 +123,7 @@ class FormInterfaceTests {
       check(Iso1328.tolerance(opaque, "Falpha", 5) == Iso1328.tolerance(plain, "Falpha", 5), "ISO tolerance");
     }
     var rejected = "";
-    try Involute.baseRadius(new GearSpec(0.3, 200, 8, new OpaqueForm(new Involute(alpha)))) catch (e:Exception)
+    try Involute.baseRadius(GearSpec(0.3, 200, 8, OpaqueForm(Involute(alpha)))) catch (e:Exception)
       rejected =
       '$e';
     check(rejected.contains("no base circle"), "base circle only exists for involute forms");

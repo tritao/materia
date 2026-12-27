@@ -20,7 +20,7 @@ class ErobActuatorCad {
   public static function load():Null<SupplierCadComponent> {
     if (!available()) return null;
     PinnedCad.require(path(), ErobActuatorData.STEP_SHA256, "manufacturing/machinekit/scripts/prepare-erob-cad");
-    return new SupplierCadComponent(path(),
+    return SupplierCadComponent(path(),
       ErobActuatorData.STEP_SHA256,
       "EROB110I-V6D-SUPPLIER-CAD",
       "ZeroErr eRob 110 V6 rev D supplier CAD (visual reference)");

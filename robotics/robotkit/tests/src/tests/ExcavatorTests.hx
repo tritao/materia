@@ -56,20 +56,20 @@ class ExcavatorTests {
   // -- M12 kinematics -----------------------------------------------------
 
   static function testToolpathProcessSpans():Void {
-    var fixture = buildExcavatorFixture();
-    var simulationHarness = new SimulationHarness(0.02);
+    final fixture = buildExcavatorFixture();
+    final simulationHarness = SimulationHarness(0.02);
 
-    var simulation = simulationHarness.simulation;
-    var robot = new SimulatedRobot("two-pass-toolpath",
-      simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile())),
+    final simulation = simulationHarness.simulation;
+    final robot = SimulatedRobot("two-pass-toolpath",
+      simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model, robotkit.profile.RobotProfile())),
       fixture.model.name,
       [for (link in fixture.model.links) link.name],
       [for (joint in fixture.model.joints) joint.name]);
-    var seed = [0.0, 0.0, 0.0, 0.0];
-    var points = [for (index in 0...6) new ToolpathPoint(fixture.manipulator.tcpPose([index * 0.04, 0.0, 0.0, 0.0]),
+    final seed = [0.0, 0.0, 0.0, 0.0];
+    final points = [for (index in 0...6) ToolpathPoint(fixture.manipulator.tcpPose([index * 0.04, 0.0, 0.0, 0.0]),
       0.4,
       index == 2 || index == 4)];
-    var motion = ToolpathPlanRunner.create(robot,
+    final motion = ToolpathPlanRunner.create(robot,
       fixture.manipulator,
       "excavator",
       PlanningLimits.ofGroup(fixture.manipulator, null, 1.0),
@@ -78,27 +78,29 @@ class ExcavatorTests {
       0.01,
       300,
       0.03);
-    motion.run(new Toolpath("excavator", points), seed);
-    var map = new HeightMap("excavator", -10.0, -10.0, 0.1, 201, 201);
+    motion.run(Toolpath("excavator", points), seed);
+    final map = HeightMap("excavator", -10.0, -10.0, 0.1, 201, 201);
     var active = false;
     var first:Null<Vec2> = null;
     var last:Null<Vec2> = null;
     var sweeps = 0;
     var removed = 0.0;
-    var sawFirstCut = false, sawSecondCut = false, sweptApproach = false;
+    var sawFirstCut = false;
+    var sawSecondCut = false;
+    var sweptApproach = false;
     for (tick in 0...10000) {
       simulationHarness.step(Int64.ofInt(tick));
-      var snapshot = robot.snapshot();
-      var op = motion.motion.progress().op;
+      final snapshot = robot.snapshot();
+      final op = motion.motion.progress().op;
       motion.update(0.02);
-      var cutting = motion.cuttingMoveActive();
+      final cutting = motion.cuttingMoveActive();
       if (cutting && op == 2) sawFirstCut = true;
       if (cutting && op == 4) sawSecondCut = true;
       if (cutting && op != 2 && op != 4) sweptApproach = true;
       if (cutting) {
-        var q = [for (joint in 0...4) snapshot.positions.get(joint)];
-        var pose = fixture.manipulator.tcpPose(q);
-        var at = new Vec2(pose.translation().x, pose.translation().y);
+        final q = [for (joint in 0...4) snapshot.positions.get(joint)];
+        final pose = fixture.manipulator.tcpPose(q);
+        final at = Vec2(pose.translation().x, pose.translation().y);
         if (!active) first = at;
         last = at;
       } else if (active && first != null && last != null) {
@@ -118,9 +120,9 @@ class ExcavatorTests {
   }
 
   static function testZeroPoseFK():Void {
-    var fixture = buildExcavatorFixture();
-    var zero = [0.0, 0.0, 0.0, 0.0];
-    var tcp = fixture.manipulator.tcpPose(zero);
+    final fixture = buildExcavatorFixture();
+    final zero = [0.0, 0.0, 0.0, 0.0];
+    final tcp = fixture.manipulator.tcpPose(zero);
     check(approx(tcp.translation().x, 6.0, 1e-9) && approx(tcp.translation().y, 0.0, 1e-9)
       && approx(tcp.translation().z,
       0.9,
@@ -131,20 +133,20 @@ class ExcavatorTests {
   }
 
   static function testFourDofIkRecoversManifoldTargets():Void {
-    var fixture = buildExcavatorFixture();
-    var seed = [0.0, 0.3, -1.0, -1.0];
-    var samples = [
+    final fixture = buildExcavatorFixture();
+    final seed = [0.0, 0.3, -1.0, -1.0];
+    final samples = [
       {x: 3.2, y: 0.0, z: -0.4, pitch: -0.4},
       {x: 3.6, y: 0.4, z: 0.1, pitch: -1.6},
       {x: 2.6, y: -0.3, z: 0.6, pitch: 0.5}
     ];
     var current = seed;
     for (sample in samples) {
-      var target = DigCyclePlanner.poseAt(sample.x, sample.y, sample.z, sample.pitch);
-      var result = fixture.arm.solve(target, current, new IkOptions(1e-4, 1e-3, 300, 0.02).flange());
+      final target = DigCyclePlanner.poseAt(sample.x, sample.y, sample.z, sample.pitch);
+      final result = fixture.arm.solve(target, current, IkOptions(1e-4, 1e-3, 300, 0.02).flange());
       check(result.converged,
         'Excavator IK converges for manifold target ($sample.x, $sample.y, $sample.z, pitch=$sample.pitch)');
-      var achieved = fixture.arm.forwardKinematics(result.q);
+      final achieved = fixture.arm.forwardKinematics(result.q);
       check(approx(achieved.translation().x, target.translation().x, 1e-3) && approx(achieved.translation().y,
         target.translation().y,
         1e-3) && approx(achieved.translation().z,
@@ -158,10 +160,10 @@ class ExcavatorTests {
   }
 
   static function testDigCyclePlannerStages():Void {
-    var entry = new Vec2(3.0, 0.0);
-    var exit = new Vec2(4.0, 0.0);
-    var dump = new Vec2(1.5, 3.0);
-    var plan = DigCyclePlanner.planCycle("excavator",
+    final entry = Vec2(3.0, 0.0);
+    final exit = Vec2(4.0, 0.0);
+    final dump = Vec2(1.5, 3.0);
+    final plan = DigCyclePlanner.planCycle("excavator",
       entry,
       exit,
       0.0,
@@ -175,7 +177,7 @@ class ExcavatorTests {
       0.6,
       0.4,
       8);
-    var points = plan.toolpath.points;
+    final points = plan.toolpath.points;
     check(points.length == 14, "Dig cycle toolpath has entry + cut + curl + lift + 8 swing steps + descend + open");
     check(!points[0].processOn, "Entry point is not engaged with the ground");
     check(points[1].processOn, "Cut point is engaged with the ground");
@@ -186,8 +188,8 @@ class ExcavatorTests {
       -0.3,
       1e-9),
       "Cut point reaches the inward offset from the exit wall at target depth");
-    var descend = points[points.length - 2];
-    var open = points[points.length - 1];
+    final descend = points[points.length - 2];
+    final open = points[points.length - 1];
     check(approx(descend.work_T_tcp.translation().x,
       dump.x, 1e-9) && approx(descend.work_T_tcp.translation().y, dump.y, 1e-9)
       && approx(descend.work_T_tcp.translation().z,
@@ -212,31 +214,31 @@ class ExcavatorTests {
   // -- M12 scenario ---------------------------------------------------------
 
   static function testDigTrenchScenario():Void {
-    var fixture = buildExcavatorFixture();
-    var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
-    var simulationHarness = new SimulationHarness(0.02);
+    final fixture = buildExcavatorFixture();
+    final blueprint = RobotRuntimeCompiler.compile(fixture.model, robotkit.profile.RobotProfile());
+    final simulationHarness = SimulationHarness(0.02);
 
-    var simulation = simulationHarness.simulation;
-    var linkNames = [for (link in fixture.model.links) link.name];
-    var jointNames = [for (joint in fixture.model.joints) joint.name];
-    var robot = new SimulatedRobot("excavator",
+    final simulation = simulationHarness.simulation;
+    final linkNames = [for (link in fixture.model.links) link.name];
+    final jointNames = [for (joint in fixture.model.joints) joint.name];
+    final robot = SimulatedRobot("excavator",
       simulation.addRobot(blueprint),
       fixture.model.name,
       linkNames,
       jointNames);
 
-    var groundZ = 0.0;
-    var heightMap = new HeightMap("excavator", 0.0, -2.0, 0.1, 61, 41);
+    final groundZ = 0.0;
+    final heightMap = HeightMap("excavator", 0.0, -2.0, 0.1, 61, 41);
     for (row in 0...41) {
       for (col in 0...61) heightMap.setElevation(col, row, groundZ);
     }
 
-    var lineFrom = new Vec2(2.5, 0.0);
-    var lineTo = new Vec2(4.0, 0.0);
-    var width = 0.8;
-    var depth = 0.5;
-    var gradeTolerance = 0.03;
-    var spec:DigTrenchSpec = {
+    final lineFrom = Vec2(2.5, 0.0);
+    final lineTo = Vec2(4.0, 0.0);
+    final width = 0.8;
+    final depth = 0.5;
+    final gradeTolerance = 0.03;
+    final spec:DigTrenchSpec = {
       clearanceZ: 0.6,
       dumpX: 2.0,
       dumpY: 2.5,
@@ -255,8 +257,8 @@ class ExcavatorTests {
       ikDamping: 0.03,
       progressSamples: 4
     };
-    var seed = [0.0, 0.3, -1.0, -1.0];
-    var digMotion = ToolpathPlanRunner.create(robot,
+    final seed = [0.0, 0.3, -1.0, -1.0];
+    final digMotion = ToolpathPlanRunner.create(robot,
       fixture.manipulator,
       "excavator",
       PlanningLimits.ofGroup(fixture.manipulator, null, spec.maxAcceleration),
@@ -265,7 +267,7 @@ class ExcavatorTests {
       spec.orientationTolerance,
       spec.ikMaxIterations,
       spec.ikDamping);
-    var dig = new DigTrench(fixture.manipulator,
+    final dig = DigTrench(fixture.manipulator,
       robot,
       heightMap,
       "excavator",
@@ -278,7 +280,7 @@ class ExcavatorTests {
       seed,
       digMotion);
 
-    var runner = new SkillRunner();
+    final runner = SkillRunner();
     var tick = 0;
     var lastCyclesReported = 0;
     var status = runner.start(dig);
@@ -289,7 +291,7 @@ class ExcavatorTests {
     }) && steps < 200000) {
       simulationHarness.step(Int64.ofInt(tick));
       tick++;
-      var snapshot = robot.snapshot();
+      final snapshot = robot.snapshot();
       status = runner.update(snapshot, 0.02);
       if (dig.cyclesCompleted != lastCyclesReported) {
         lastCyclesReported = dig.cyclesCompleted;
@@ -308,18 +310,18 @@ class ExcavatorTests {
       'DigTrench completes within the cycle budget (${dig.cyclesCompleted} cycles)');
     check(dig.remainingDepthError() <= gradeTolerance,
       'DigTrench reaches the design depth within grade tolerance (remaining=${dig.remainingDepthError()})');
-    var expectedVolume = (lineTo.x - lineFrom.x) * width * depth;
+    final expectedVolume = (lineTo.x - lineFrom.x) * width * depth;
     check(dig.totalRemovedVolume >= expectedVolume * 0.9 && dig.totalRemovedVolume <= expectedVolume * 1.1,
       'DigTrench removed volume (${dig.totalRemovedVolume} m^3) stays within 10% of the design volume ($expectedVolume m^3)');
-    var design = dig.designMap;
-    var trenchFootprint = dig.footprint;
+    final design = dig.designMap;
+    final trenchFootprint = dig.footprint;
     if (design == null || trenchFootprint == null) throw "DigTrench did not retain its generated design region";
     var belowDesign = false;
     var outsideFootprint = false;
     for (row in 0...heightMap.rows) {
       for (col in 0...heightMap.columns) {
-        var point = new Vec2(heightMap.worldX(col), heightMap.worldY(row));
-        var actual = heightMap.elevationAt(col, row);
+        final point = Vec2(heightMap.worldX(col), heightMap.worldY(row));
+        final actual = heightMap.elevationAt(col, row);
         if (actual < design.elevationAt(col, row) - gradeTolerance - 1e-9) belowDesign = true;
         if (!trenchFootprint.containsOrWithin(point,
           heightMap.cellSize * 0.5) && actual < groundZ - 1e-9) {
@@ -334,30 +336,32 @@ class ExcavatorTests {
   }
 
   static function testGradeRegionScenario():Void {
-    var fixture = buildExcavatorFixture();
-    var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
-    var simulationHarness = new SimulationHarness(0.02);
+    final fixture = buildExcavatorFixture();
+    final blueprint = RobotRuntimeCompiler.compile(fixture.model, robotkit.profile.RobotProfile());
+    final simulationHarness = SimulationHarness(0.02);
 
-    var simulation = simulationHarness.simulation;
-    var linkNames = [for (link in fixture.model.links) link.name];
-    var jointNames = [for (joint in fixture.model.joints) joint.name];
-    var robot = new SimulatedRobot("excavator-grade",
+    final simulation = simulationHarness.simulation;
+    final linkNames = [for (link in fixture.model.links) link.name];
+    final jointNames = [for (joint in fixture.model.joints) joint.name];
+    final robot = SimulatedRobot("excavator-grade",
       simulation.addRobot(blueprint),
       fixture.model.name,
       linkNames,
       jointNames);
 
-    var columns = 9, rows = 9;
-    var cellSize = 0.15;
-    var originX = 2.8, originY = -0.6;
-    var design = new HeightMap("excavator", originX, originY, cellSize, columns, rows);
-    var existingElevation:Array<Float> = [for (_ in 0...(columns * rows)) 0.0];
-    var existing = new HeightMap("excavator", originX, originY, cellSize, columns, rows, existingElevation);
+    final columns = 9;
+    final rows = 9;
+    final cellSize = 0.15;
+    final originX = 2.8;
+    final originY = -0.6;
+    final design = HeightMap("excavator", originX, originY, cellSize, columns, rows);
+    final existingElevation:Array<Float> = [for (_ in 0...(columns * rows)) 0.0];
+    final existing = HeightMap("excavator", originX, originY, cellSize, columns, rows, existingElevation);
     // One high spot needs grading down to design (0.0); everything else already at grade.
     existing.setElevation(4, 4, 0.12);
-    var region = new EarthworkRegion("pad", existing, design, [], 0.01);
+    final region = EarthworkRegion("pad", existing, design, [], 0.01);
 
-    var spec:GradeRegionSpec = {
+    final spec:GradeRegionSpec = {
       clearanceZ: 0.6,
       dumpX: 2.0,
       dumpY: 2.5,
@@ -376,8 +380,8 @@ class ExcavatorTests {
       ikDamping: 0.03,
       bucketHalfWidth: 0.3
     };
-    var seed = [0.0, 0.3, -1.0, -1.0];
-    var gradeMotion = ToolpathPlanRunner.create(robot,
+    final seed = [0.0, 0.3, -1.0, -1.0];
+    final gradeMotion = ToolpathPlanRunner.create(robot,
       fixture.manipulator,
       "excavator",
       PlanningLimits.ofGroup(fixture.manipulator, null, spec.maxAcceleration),
@@ -386,9 +390,9 @@ class ExcavatorTests {
       spec.orientationTolerance,
       spec.ikMaxIterations,
       spec.ikDamping);
-    var grade = new GradeRegion(fixture.manipulator, robot, region, "excavator", spec, seed, gradeMotion);
+    final grade = GradeRegion(fixture.manipulator, robot, region, "excavator", spec, seed, gradeMotion);
 
-    var runner = new SkillRunner();
+    final runner = SkillRunner();
     var tick = 0;
     var status = runner.start(grade);
     var steps = 0;
@@ -414,14 +418,14 @@ class ExcavatorTests {
   }
 
   static function testDumpAtMovesToTarget():Void {
-    var fixture = buildExcavatorFixture();
-    var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
-    var simulationHarness = new SimulationHarness(0.02);
+    final fixture = buildExcavatorFixture();
+    final blueprint = RobotRuntimeCompiler.compile(fixture.model, robotkit.profile.RobotProfile());
+    final simulationHarness = SimulationHarness(0.02);
 
-    var simulation = simulationHarness.simulation;
-    var linkNames = [for (link in fixture.model.links) link.name];
-    var jointNames = [for (joint in fixture.model.joints) joint.name];
-    var robot = new SimulatedRobot("excavator-dump",
+    final simulation = simulationHarness.simulation;
+    final linkNames = [for (link in fixture.model.links) link.name];
+    final jointNames = [for (joint in fixture.model.joints) joint.name];
+    final robot = SimulatedRobot("excavator-dump",
       simulation.addRobot(blueprint),
       fixture.model.name,
       linkNames,
@@ -430,9 +434,9 @@ class ExcavatorTests {
     // Seed already at the dump position, curled (as if just swung in after a
     // dig); DumpAt only needs to open the bucket in place. The target remains
     // on this four-joint chain's reachable orientation manifold.
-    var seed = [0.8961, 0.994, -1.609, -1.185];
-    var targetPose = DigCyclePlanner.poseAt(2.0, 2.5, 0.4, 0.6);
-    var dumpMotion = ToolpathPlanRunner.create(robot,
+    final seed = [0.8961, 0.994, -1.609, -1.185];
+    final targetPose = DigCyclePlanner.poseAt(2.0, 2.5, 0.4, 0.6);
+    final dumpMotion = ToolpathPlanRunner.create(robot,
       fixture.manipulator,
       "excavator",
       PlanningLimits.ofGroup(fixture.manipulator, null, 0.6),
@@ -441,7 +445,7 @@ class ExcavatorTests {
       8e-3,
       500,
       0.03);
-    var dumpAt = new DumpAt(fixture.manipulator,
+    final dumpAt = DumpAt(fixture.manipulator,
       robot,
       "excavator",
       targetPose,
@@ -455,7 +459,7 @@ class ExcavatorTests {
       0.03,
       dumpMotion);
 
-    var runner = new SkillRunner();
+    final runner = SkillRunner();
     var tick = 0;
     var status = runner.start(dumpAt);
     var steps = 0;
@@ -466,7 +470,7 @@ class ExcavatorTests {
     }) && steps < 20000) {
       simulationHarness.step(Int64.ofInt(tick));
       tick++;
-      var snapshot = robot.snapshot();
+      final snapshot = robot.snapshot();
       lastQ = [for (i in 0...4) snapshot.positions.get(i)];
       status = runner.update(snapshot, 0.02);
       steps++;
@@ -478,7 +482,7 @@ class ExcavatorTests {
       case _:
         false;
     }, 'DumpAt reaches Succeeded (got $status)');
-    var achieved = fixture.manipulator.tcpPose(lastQ);
+    final achieved = fixture.manipulator.tcpPose(lastQ);
     check(approx(achieved.translation().x, targetPose.translation().x, 5e-3) && approx(achieved.translation().y,
       targetPose.translation().y,
       5e-3) && approx(achieved.translation().z,
@@ -491,31 +495,31 @@ class ExcavatorTests {
   // -- fixture --------------------------------------------------------
 
   static function buildExcavatorFixture():{model:RobotModel, arm:Manipulator, manipulator:Manipulator, tool:Tool} {
-    var model = new RobotModel("excavator-fixture");
-    var undercarriage = model.addLink(new Link("undercarriage"));
-    var upperStructure = model.addLink(new Link("upper_structure"));
-    var boomLink = model.addLink(new Link("boom_link"));
-    var stickLink = model.addLink(new Link("stick_link"));
-    var bucketLink = model.addLink(new Link("bucket_link"));
+    final model = RobotModel("excavator-fixture");
+    final undercarriage = model.addLink(Link("undercarriage"));
+    final upperStructure = model.addLink(Link("upper_structure"));
+    final boomLink = model.addLink(Link("boom_link"));
+    final stickLink = model.addLink(Link("stick_link"));
+    final bucketLink = model.addLink(Link("bucket_link"));
 
-    var slew = model.addJoint(new Joint("slew_joint", JointType.Revolute, undercarriage, upperStructure));
+    final slew = model.addJoint(Joint("slew_joint", JointType.Revolute, undercarriage, upperStructure));
     slew.axis = [0.0, 0.0, 1.0];
     slew.limits.lower = -Math.PI * 2.0;
     slew.limits.upper = Math.PI * 2.0;
 
-    var boom = model.addJoint(new Joint("boom_joint", JointType.Revolute, upperStructure, boomLink));
+    final boom = model.addJoint(Joint("boom_joint", JointType.Revolute, upperStructure, boomLink));
     boom.parentFramePosition = [0.3, 0.0, 1.0];
     boom.axis = [0.0, 1.0, 0.0];
     boom.limits.lower = -2.2;
     boom.limits.upper = 2.2;
 
-    var stick = model.addJoint(new Joint("stick_joint", JointType.Revolute, boomLink, stickLink));
+    final stick = model.addJoint(Joint("stick_joint", JointType.Revolute, boomLink, stickLink));
     stick.parentFramePosition = [3.0, 0.0, 0.0];
     stick.axis = [0.0, 1.0, 0.0];
     stick.limits.lower = -3.0;
     stick.limits.upper = 3.0;
 
-    var bucket = model.addJoint(new Joint("bucket_joint", JointType.Revolute, stickLink, bucketLink));
+    final bucket = model.addJoint(Joint("bucket_joint", JointType.Revolute, stickLink, bucketLink));
     bucket.parentFramePosition = [1.8, 0.0, 0.0];
     bucket.axis = [0.0, 1.0, 0.0];
     bucket.limits.lower = -3.0;
@@ -523,15 +527,15 @@ class ExcavatorTests {
 
     // Synthetic mechanism: state the former toolpath runner assumption explicitly.
     for (joint in model.joints) joint.limits.velocity = 10.0;
-    var flange = model.addFrame(new Frame("bucket_flange", bucketLink));
+    final flange = model.addFrame(Frame("bucket_flange", bucketLink));
 
-    var arm = new Manipulator(model, undercarriage.id, flange.id);
-    var tool = new Tool("bucket",
+    final arm = Manipulator(model, undercarriage.id, flange.id);
+    final tool = Tool("bucket",
       "bucket",
-      Transform3.from(new Vec3(0.9, 0.0, -0.1), Quat.identity()),
-      ToolGeometry.box(new Vec3(0.5, 0.6, 0.4)),
+      Transform3.from(Vec3(0.9, 0.0, -0.1), Quat.identity()),
+      ToolGeometry.box(Vec3(0.5, 0.6, 0.4)),
       400.0);
-    var manipulator = arm.withTool(tool.flangeTTcp);
+    final manipulator = arm.withTool(tool.flangeTTcp);
     return {model: model, arm: arm, manipulator: manipulator, tool: tool};
   }
 

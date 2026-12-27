@@ -50,19 +50,19 @@ class ProjectAssemblyMates {
     this.joints = joints?.copy() ?? [];
   }
 
-  public static function empty():ProjectAssemblyMates return new ProjectAssemblyMates();
+  public static function empty():ProjectAssemblyMates return ProjectAssemblyMates();
 
   public static function decode(text:Null<String>):ProjectAssemblyMates {
     if (text == null || text == "") return empty();
-    var record:AssemblyMateOverlayRecord = switch JsonWire.decode<AssemblyMateOverlayRecord>(text) {
+    final record:AssemblyMateOverlayRecord = switch JsonWire.decode<AssemblyMateOverlayRecord>(text) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    return new ProjectAssemblyMates(record.connectors, record.mates, record.joints);
+    return ProjectAssemblyMates(record.connectors, record.mates, record.joints);
   }
 
   public function encode():String {
-    var record:AssemblyMateOverlayRecord = joints.length > 0
+    final record:AssemblyMateOverlayRecord = joints.length > 0
       ? {connectors: connectors, mates: mates, joints: joints}
       : {connectors: connectors, mates: mates};
     return JsonWire.encode(record);
@@ -74,7 +74,7 @@ class ProjectAssemblyMates {
   public function effective(generated:AssemblyDefinition):AssemblyDefinition {
     var copy:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(generated)) {
       case Ok(copied): copied;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     for (added in connectors) {
       var found = false;
@@ -94,7 +94,7 @@ class ProjectAssemblyMates {
     }
     for (joint in joints) copy.joints.push(joint);
     if (mates.length > 0) {
-      var all = copy.mates?.copy() ?? [];
+      final all = copy.mates?.copy() ?? [];
       for (mate in mates) all.push(mate);
       copy = {
         schemaVersion: copy.schemaVersion,
@@ -125,12 +125,12 @@ class ProjectAssemblyMates {
    */
   public function reframe(generated:AssemblyDefinition, faceDescriptors:Map<String, String>):ProjectAssemblyMates {
     if (connectors.length == 0) return this;
-    var framed = GeometricConnectors.reframe(effective(generated),
+    final framed = GeometricConnectors.reframe(effective(generated),
       (scope, component) -> {
-        var descriptors = scope == "" ? faceDescriptors.get(component) : null;
+        final descriptors = scope == "" ? faceDescriptors.get(component) : null;
         return descriptors == null ? [] : [GeometricCandidates.ofDescriptors(descriptors)];
       });
-    var next:Array<AssemblyOverlayConnector> = [];
+    final next:Array<AssemblyOverlayConnector> = [];
     for (added in connectors) {
       for (component in framed.definitions) {
         if (component.id
@@ -147,7 +147,7 @@ class ProjectAssemblyMates {
         }
       }
     }
-    return new ProjectAssemblyMates(next, mates, joints);
+    return ProjectAssemblyMates(next, mates, joints);
   }
 
   /**
@@ -165,11 +165,11 @@ class ProjectAssemblyMates {
       == null) {
       throw 'Component "$component" has no face descriptors; rebuild the project to mate its faces';
     }
-    var candidates = GeometricCandidates.ofDescriptors(descriptors);
-    var taken = new Map<String, Bool>();
+    final candidates = GeometricCandidates.ofDescriptors(descriptors);
+    final taken = Map<String, Bool>();
     for (added in connectors) {
       if (added.component == component) {
-        var geometric = GeometricConnectors.reference(added.connector);
+        final geometric = GeometricConnectors.reference(added.connector);
         if (geometric != null && !geometric.flip
           && GeometricConnectors.faceIndexAmong(candidates, added.connector) == faceIndex) {
           return {
@@ -186,21 +186,21 @@ class ProjectAssemblyMates {
     }
     var base = "face" + faceIndex, name = base, suffix = 2;
     while (taken.exists(name)) name = base + "-" + suffix++;
-    var connector = GeometricConnectors.captureDescribed(name, descriptors, faceIndex);
-    var next = connectors.copy();
+    final connector = GeometricConnectors.captureDescribed(name, descriptors, faceIndex);
+    final next = connectors.copy();
     next.push({component: component, connector: connector});
-    return {name: name, overlay: new ProjectAssemblyMates(next, mates, joints)};
+    return {name: name, overlay: ProjectAssemblyMates(next, mates, joints)};
   }
 
   /** The feature face `faceIndex` offers a mate, from its component's `descriptors`; null when it offers none. */
   public static function describedFeature(descriptors:Null<String>, faceIndex:Int):Null<GeometricFeatureKind> {
     if (descriptors == null) return null;
-    var records = JsonText.parse(descriptors, "the feature descriptors").asList();
+    final records = JsonText.parse(descriptors, "the feature descriptors").asList();
     if (records == null) return null;
     for (raw in records) {
-      var record = raw.asObject();
+      final record = raw.asObject();
       if (record != null && record.int("index") == faceIndex) {
-        var feature = record.string("feature");
+        final feature = record.string("feature");
         return switch feature {
           case "plane":
             GeometricFeatureKind.Plane;
@@ -224,16 +224,16 @@ class ProjectAssemblyMates {
     for (existing in mates) {
       if (existing.id == mate.id) throw 'A mate named "${mate.id}" already exists';
     }
-    var next = mates.copy();
+    final next = mates.copy();
     next.push(mate);
-    return new ProjectAssemblyMates(connectors, next, joints);
+    return ProjectAssemblyMates(connectors, next, joints);
   }
 
   /** This overlay without mate `id`, and without the face connectors no remaining mate names. */
   public function withoutMate(id:String):ProjectAssemblyMates {
-    var next = [for (mate in mates) if (mate.id != id) mate];
+    final next = [for (mate in mates) if (mate.id != id) mate];
     if (next.length == mates.length) throw 'There is no mate named "$id"';
-    return new ProjectAssemblyMates([for (added in connectors) if (usedBy(added, next, joints)) added], next, joints);
+    return ProjectAssemblyMates([for (added in connectors) if (usedBy(added, next, joints)) added], next, joints);
   }
 
   /**
@@ -241,20 +241,20 @@ class ProjectAssemblyMates {
     face connectors only those mates named go too.
    */
   public function withJoint(conversion:cadkit.modeling.AssemblyMateJoints.AssemblyMateJointConversion):ProjectAssemblyMates {
-    var remaining = [for (mate in mates) if (!conversion.mates.contains(mate.id)) mate];
-    var nextJoints = joints.copy();
+    final remaining = [for (mate in mates) if (!conversion.mates.contains(mate.id)) mate];
+    final nextJoints = joints.copy();
     nextJoints.push(conversion.joint);
-    var kept = [for (added in connectors) if (usedBy(added, remaining, nextJoints)) added];
+    final kept = [for (added in connectors) if (usedBy(added, remaining, nextJoints)) added];
     kept.push({component: conversion.parentComponent, connector: conversion.parentConnector});
     kept.push({component: conversion.childComponent, connector: conversion.childConnector});
-    return new ProjectAssemblyMates(kept, remaining, nextJoints);
+    return ProjectAssemblyMates(kept, remaining, nextJoints);
   }
 
   /** A mate id not yet used, from `prefix`. */
   public function freshId(prefix:String):String {
     var index = mates.length + 1;
     while (true) {
-      var candidate = prefix + index;
+      final candidate = prefix + index;
       var taken = false;
       for (mate in mates) {
         if (mate.id == candidate) taken = true;
@@ -272,8 +272,8 @@ class ProjectAssemblyMates {
     result:AssemblyMateSolveResult,
     state:AssemblyStateRecord
   } {
-    var definition = effective(generated);
-    var result = AssemblyMateSolver.solve(definition, state);
+    final definition = effective(generated);
+    final result = AssemblyMateSolver.solve(definition, state);
     return {
       result: result,
       state: AssemblyMateSolver.merge(definition, state, result.rootPoses, result.jointCoordinates)
@@ -283,7 +283,7 @@ class ProjectAssemblyMates {
   /** Whether a remaining mate or joint names `added` (on any occurrence of its component). */
   static function usedBy(added:AssemblyOverlayConnector,
       remaining:Array<AssemblyMate>, joints:Array<KinematicJoint>):Bool {
-    var name = added.connector.name;
+    final name = added.connector.name;
     for (mate in remaining) {
       if (mate.firstConnector == name || mate.secondConnector == name) return true;
     }

@@ -12,8 +12,7 @@ import machinekit.component.Dimension;
  * is phase-to-phase RMS. The ratings are assumed; there is no product behind them yet.
  */
 class ThreePhaseDcSupply extends PowerSupply {
-  public final mains:AcMains;
-  public function new(mains:AcMains,
+  public function new(public final mains:AcMains,
       volts:Float,
       amps:Float,
       outlets:Int = 1,
@@ -22,17 +21,16 @@ class ThreePhaseDcSupply extends PowerSupply {
       depth:Float = 120,
       regenerativePower:Float = 0) {
     if (mains == null || mains.system != ThreePhase) throw "This supply needs three-phase mains";
-    super(new DcVoltage(volts), new DcCurrent(amps), outlets, width, height, depth, regenerativePower);
-    this.mains = mains;
+    super(DcVoltage(volts), DcCurrent(amps), outlets, width, height, depth, regenerativePower);
     addPort({name: "mains",
       kind: ElectricalPower, role: Consumer, iface: Plug("three-phase-mains", 4), required: true});
     for (index in 1...outlets + 1) addConversion("mains", 'power$index');
   }
 
-  static final dcRecipe = new machinekit.cache.Once<ComponentType>();
+  static final dcRecipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return dcRecipe.get(() -> new ComponentType("machinekit.power.three-phase-dc-supply",
+    return dcRecipe.get(() -> ComponentType("machinekit.power.three-phase-dc-supply",
       [
         ComponentRecipeSupport.scalar("lineVoltage", 400, 0.001),
         ComponentRecipeSupport.scalar("frequency", 50, 0.001),
@@ -44,7 +42,7 @@ class ThreePhaseDcSupply extends PowerSupply {
         ComponentRecipeSupport.length("depth", 120),
         ComponentRecipeSupport.scalar("regenerativePower", 300, 0)
       ],
-      v -> new ThreePhaseDcSupply(new AcMains(ThreePhase, new AcRmsVoltage(v.number("lineVoltage")),
+      v -> ThreePhaseDcSupply(AcMains(ThreePhase, AcRmsVoltage(v.number("lineVoltage")),
       v.number("frequency")),
       v.number("voltage"),
       v.number("current"),
@@ -56,7 +54,7 @@ class ThreePhaseDcSupply extends PowerSupply {
       .numbered(v -> 'DCSUP-ASSUMED-${Dimension.format(v.number("lineVoltage"))}VAC-${Dimension.format(v.number("voltage"))}VDC-'
       + '${Dimension.format(v.number("current"))}A-${v.integer("outlets")}O-${Dimension.format(v.number("regenerativePower"))}W')
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
-        var req = machinekit.component.Procurement.ProcurementCodec.requirement;
+        final req = machinekit.component.Procurement.ProcurementCodec.requirement;
         return [
           req("lineVoltage", "V", null, null, v.number("lineVoltage")),
           req("frequency", "Hz", null, null, v.number("frequency")),
@@ -70,7 +68,7 @@ class ThreePhaseDcSupply extends PowerSupply {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setNumber("lineVoltage",
+  override public function values():ComponentValues return ComponentValues().setNumber("lineVoltage",
     mains.rmsVoltage.volts()).setNumber("frequency", mains.frequencyHz).setNumber("voltage",
     voltage.volts()).setNumber("current", current.amps())
     .setInteger("outlets", outlets).setNumber("width", width).setNumber("height", height).setNumber("depth", depth)

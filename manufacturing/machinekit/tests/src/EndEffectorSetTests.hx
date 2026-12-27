@@ -25,7 +25,7 @@ private class TestChangerMaster extends MachineComponent {
     addPort({name: "airOut", kind: Pneumatic, role: Supply, iface: Unspecified, required: false});
     addPort({name: "lock", kind: Pneumatic, role: Consumer, iface: Unspecified, required: true});
     addBridge("airIn", "airOut");
-    declareMass(5, new Vector(), InertiaTensor.zero());
+    declareMass(5, Vector(), InertiaTensor.zero());
   }
 
   override public function hasGeometry():Bool return true;
@@ -39,9 +39,9 @@ private class CoupledMaster extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.identity());
     addConnector("couple", Mount, AssemblyFrames.translation(0, 10, 0));
     addPort({name: "airOut", kind: Pneumatic, role: Supply, iface: Unspecified, required: false});
-    addFacet(new machinekit.component.CouplingFacet("test:master", "couple"));
-    if (duplicate) addFacet(new machinekit.component.CouplingFacet("test:master", "couple"));
-    declareMass(5, new Vector(), InertiaTensor.zero());
+    addFacet(machinekit.component.CouplingFacet("test:master", "couple"));
+    if (duplicate) addFacet(machinekit.component.CouplingFacet("test:master", "couple"));
+    declareMass(5, Vector(), InertiaTensor.zero());
   }
   override public function hasGeometry():Bool return true;
 
@@ -53,8 +53,8 @@ private class CoupledPlate extends MachineComponent {
     super("COUPLED-PLATE", "Coupled plate", "steel", true);
     addConnector("mount", Mount, AssemblyFrames.identity());
     addPort({name: "airIn", kind: Pneumatic, role: Consumer, iface: Unspecified, required: false});
-    addFacet(new machinekit.component.CouplingFacet("test:tool", "mount"));
-    declareMass(1, new Vector(), InertiaTensor.zero());
+    addFacet(machinekit.component.CouplingFacet("test:tool", "mount"));
+    declareMass(1, Vector(), InertiaTensor.zero());
   }
   override public function hasGeometry():Bool return true;
 
@@ -70,7 +70,7 @@ private class TestChangerPlate extends MachineComponent {
     addPort({name: "vacuum", kind: Vacuum, role: Supply, iface: Unspecified, required: false});
     addConversion("airIn", "vacuum");
     if (extraPort) addPort({name: "aux", kind: Signal, role: Consumer, iface: Unspecified, required: true});
-    declareMass(mass, new Vector(), InertiaTensor.zero());
+    declareMass(mass, Vector(), InertiaTensor.zero());
   }
 
   override public function hasGeometry():Bool return true;
@@ -84,7 +84,7 @@ private class TestChangerCup extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.identity());
     addConnector("contact", Face, AssemblyFrames.translation(0, 5, 0));
     addPort({name: "vacuum", kind: Vacuum, role: Consumer, iface: Unspecified, required: true});
-    declareMass(0.5, new Vector(), InertiaTensor.zero());
+    declareMass(0.5, Vector(), InertiaTensor.zero());
   }
 
   override public function hasGeometry():Bool return true;
@@ -105,9 +105,9 @@ class EndEffectorSetTests {
   }
 
   static function tool(mass:Float, reach:Float, extraPort:Bool = false):EndEffector {
-    var result = new EndEffector();
-    result.addComponent("plate", new TestChangerPlate(mass, reach, extraPort));
-    result.addComponent("cup", new TestChangerCup());
+    final result = EndEffector();
+    result.addComponent("plate", TestChangerPlate(mass, reach, extraPort));
+    result.addComponent("cup", TestChangerCup());
     result.mount("plate", "mount");
     result.addMate("cup-mate", "fixed", "plate", "cup", "cup", "mount");
     result.connectPorts("vacuum-line", "plate", "vacuum", "cup", "vacuum");
@@ -118,69 +118,70 @@ class EndEffectorSetTests {
   }
 
   static function genericTool(channels:Int, diameter:Float):EndEffector {
-    var result = new EndEffector();
-    result.addComponent("half", new ToolChangerTool(channels, diameter));
+    final result = EndEffector();
+    result.addComponent("half", ToolChangerTool(channels, diameter));
     result.mount("half", "master");
     result.exposePort("air", "half", "airIn1");
     return result;
   }
 
   static function coupledTool():EndEffector {
-    var result = new EndEffector();
-    result.addComponent("plate", new CoupledPlate());
+    final result = EndEffector();
+    result.addComponent("plate", CoupledPlate());
     result.mount("plate", "mount");
     result.exposePort("air", "plate", "airIn");
     return result;
   }
 
   public static function run():Void {
-    fails(() -> new CoupledMaster(true), "Duplicate coupling capability");
-    var emptySet = new EndEffectorSet();
-    var emptyFindings = emptySet.check().items;
+    fails(() -> CoupledMaster(true), "Duplicate coupling capability");
+    final emptySet = EndEffectorSet();
+    final emptyFindings = emptySet.check().items;
     if (emptyFindings.length != 2 || emptyFindings[0].code != "eoat.missing-mount" || emptyFindings[1].code
       != "changer.missing") {
       throw "End effector set diagnostics must report mount and changer faults";
     }
 
-    var sxtSet = new EndEffectorSet();
-    sxtSet.addComponent("master", new BayonetChangerMaster("10.07.13.00013"));
+    final sxtSet = EndEffectorSet();
+    sxtSet.addComponent("master", BayonetChangerMaster("10.07.13.00013"));
     sxtSet.mount("master", "robot");
     sxtSet.exposePort("robotAir", "master", "airIn1");
     sxtSet.exposePort("coupledAir", "master", "airOut1");
     sxtSet.changer("bayonet", "master", "tool", [{robot: "coupledAir", tool: "air"}]);
-    var sxtTool = new EndEffector();
-    sxtTool.addComponent("half", new BayonetChangerTool("10.07.13.00018"));
+    final sxtTool = EndEffector();
+    sxtTool.addComponent("half", BayonetChangerTool("10.07.13.00018"));
     sxtTool.mount("half", "master");
     sxtTool.exposePort("air", "half", "airIn1");
     sxtSet.addTool("manual", sxtTool);
-    var savedSxt = sxtSet.encode();
-    var rebuiltSxt = EndEffectorSet.decode(savedSxt, machinekit.robotics.RoboticsComponents.registry());
+    final savedSxt = sxtSet.encode();
+    final rebuiltSxt = EndEffectorSet.decode(savedSxt, machinekit.robotics.RoboticsComponents.registry());
     if (JsonWire.encode(sxtSet.describe()) != JsonWire.encode(rebuiltSxt.describe()))
       throw "SXT changer description changed after wire round trip";
-    sxtTool.addComponent("late", new BayonetChangerTool("10.07.13.00018"));
+    sxtTool.addComponent("late", BayonetChangerTool("10.07.13.00018"));
     if (sxtSet.configuration("manual").components().length != 2) throw "Changer retained a mutable tool builder";
-    var coupledSxt = sxtSet.configuration("manual");
+    final coupledSxt = sxtSet.configuration("manual");
     if (coupledSxt.upstream("tool/half",
       "airOut1").port.instanceId != "robot/master" || coupledSxt.billOfMaterials().quantity("10.07.13.00013") != 1
       || coupledSxt.billOfMaterials().quantity("10.07.13.00018")
       != 1) {
       throw "SXT catalog halves must couple and bridge the keyed air passage";
     }
-    var gripper = new ParallelGripper(new ParallelGripperSpec(40, 60, 60, 16));
+    final gripper = ParallelGripper(ParallelGripperSpec(40, 60, 60, 16));
     if (gripper.validate().length != 0 || gripper.spec.totalJawTravel != 32 || gripper.spec.ratedGripForce <= 0
       || gripper.port("airA").instanceId != "cylinder" || gripper.port("airA").portName != "A"
       || gripper.components().count(entry -> entry.id == "jawLeft" || entry.id == "jawRight")
       != 2) {
       throw "Parallel gripper must validate with its mirrored jaws and exposed cylinder ports";
     }
-    var body = new ParallelGripperBody(new ParallelGripperSpec(40, 60, 60, 16));
-    var preview = body.geometry(Preview), previewBox = preview.shape.bounds();
+    final body = ParallelGripperBody(ParallelGripperSpec(40, 60, 60, 16));
+    final preview = body.geometry(Preview);
+    final previewBox = preview.shape.bounds();
     close(previewBox.get_max().get_x() - previewBox.get_min().get_x(),
       gripper.spec.bodyWidth,
       "gripper housing width derived from its cylinder envelope");
     preview.close();
-    var set = new EndEffectorSet();
-    set.addComponent("master", new TestChangerMaster());
+    final set = EndEffectorSet();
+    set.addComponent("master", TestChangerMaster());
     set.mount("master", "mount");
     set.exposePort("air", "master", "airIn");
     set.exposePort("coupleAir", "master", "airOut");
@@ -188,7 +189,8 @@ class EndEffectorSetTests {
     set.changer("changer", "master", "couple", [{robot: "coupleAir", tool: "air"}]);
     set.addTool("short", tool(1, 20));
     set.addTool("long", tool(2, 40));
-    var short = set.configuration("short"), long = set.configuration("long");
+    final short = set.configuration("short");
+    final long = set.configuration("long");
     close(short.massPropertiesAtMount().mass, 6.5, "short mass");
     close(long.massPropertiesAtMount().mass, 7.5, "long mass");
     close(short.mountTFrame("contact").raw().y, 35, "short contact");
@@ -202,7 +204,7 @@ class EndEffectorSetTests {
       || short.portNames().contains("coupleAir")) {
       throw "Configuration has the wrong robot-side interface";
     }
-    var upstream = short.upstream("tool/cup", "vacuum");
+    final upstream = short.upstream("tool/cup", "vacuum");
     if (upstream.port.instanceId != "robot/master" || upstream.port.portName != "airIn"
       || !upstream.external) {
       throw 'Wrong changer upstream: ${upstream.port.instanceId}/${upstream.port.portName}';
@@ -213,14 +215,14 @@ class EndEffectorSetTests {
     }
     set.addTool("unmapped", tool(1, 20, true));
     fails(() -> set.configuration("unmapped"), "Required consumer port");
-    var missingPort = new EndEffector();
-    missingPort.addComponent("plate", new TestChangerPlate(1, 20));
+    final missingPort = EndEffector();
+    missingPort.addComponent("plate", TestChangerPlate(1, 20));
     missingPort.mount("plate", "mount");
     fails(() -> set.addTool("missing-port", missingPort), "does not expose mapped port");
     fails(() -> set.configuration("missing"), "Unknown changer tool");
 
-    var generic = new EndEffectorSet();
-    generic.addComponent("master", new ToolChangerMaster(1, 60));
+    final generic = EndEffectorSet();
+    generic.addComponent("master", ToolChangerMaster(1, 60));
     generic.mount("master", "robot");
     generic.exposePort("coupledAir", "master", "airOut1");
     generic.changer("coupling", "master", "tool", [{robot: "coupledAir", tool: "air"}]);
@@ -229,12 +231,12 @@ class EndEffectorSetTests {
     fails(() -> generic.addTool("wrong-diameter", genericTool(1, 55)), "does not fit");
     fails(() -> generic.addTool("wrong-channels", genericTool(2, 60)), "does not fit");
     fails(() -> generic.addTool("wrong-half", tool(1, 20)), "matching coupling interface");
-    var wrongConnector = new EndEffectorSet();
-    wrongConnector.addComponent("master", new ToolChangerMaster(1, 60));
+    final wrongConnector = EndEffectorSet();
+    wrongConnector.addComponent("master", ToolChangerMaster(1, 60));
     fails(() -> wrongConnector.changer("coupling", "master", "robot", []), "coupling connector");
 
-    var custom = new EndEffectorSet();
-    custom.addComponent("master", new CoupledMaster());
+    final custom = EndEffectorSet();
+    custom.addComponent("master", CoupledMaster());
     custom.mount("master", "mount");
     custom.exposePort("coupledAir", "master", "airOut");
     custom.changer("coupling", "master", "couple", [{robot: "coupledAir", tool: "air"}]);

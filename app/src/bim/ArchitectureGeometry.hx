@@ -29,9 +29,9 @@ import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 
 class ArchitectureGeometry {
-  static final wallContributions:Map<String, WallContribution> = [SteelFraming.ID => new SteelFraming()];
-  static final additiveWallContributions:Array<WallContribution> = [new BaseCabinets()];
-  var cache = new Map<String, CenteredSceneMesh>();
+  static final wallContributions:Map<String, WallContribution> = [SteelFraming.ID => SteelFraming()];
+  static final additiveWallContributions:Array<WallContribution> = [BaseCabinets()];
+  var cache = Map<String, CenteredSceneMesh>();
   final previewCache:FastPreviewCache;
   var previewMeshes = new Map<String, {final contentKey:String;
   final cached:CenteredSceneMesh;
@@ -39,16 +39,14 @@ class ArchitectureGeometry {
   var previewRevision = 0;
   public private(set) var lastPreviewStats:Null<FastPreviewStats> = null;
   public var detailedWall:Null<String>;
-  final workbenches:WorkbenchRegistry;
   public private(set) var framing:Null<framingkit.ResolvedFraming>;
-  var sectionCache = new Map<String, GeometryData>();
+  var sectionCache = Map<String, GeometryData>();
   var previous:Null<GeometryIndex>;
   var revision = 0;
   public private(set) var tessellations:Int = 0;
 
-  public function new(workbenches:WorkbenchRegistry, ?previewCache:FastPreviewCache) {
-    this.workbenches = workbenches;
-    this.previewCache = previewCache ?? new FastPreviewCache();
+  public function new(final workbenches:WorkbenchRegistry, ?previewCache:FastPreviewCache) {
+    this.previewCache = previewCache ?? FastPreviewCache();
   }
 
   public static function roofSteelId(steel:framingkit.PurlinRoof, part:framingkit.PurlinRoof.RoofSteelPart):String
@@ -90,7 +88,8 @@ class ArchitectureGeometry {
     final trim = Math.max(0, split - trimCount).toInt();
     final threshold = Math.max(0, trim - thresholdCount).toInt();
     final casing = Math.max(0, threshold - actualCasingCount).toInt();
-    var first = 0, last = casing;
+    var first = 0;
+    var last = casing;
     if (id == opening.id) {
       first = split;
       last = count;
@@ -145,16 +144,20 @@ class ArchitectureGeometry {
       ? work.vertices : soil.vertices;
     final bottom = work == null ? site.low.z : work.low;
     final top = work == null ? site.high.z : work.high;
-    final lo = site.low, hi = site.high;
+    final lo = site.low;
+    final hi = site.high;
     final center = [(lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (bottom + top) / 2];
     final size = [(hi.x - lo.x) / 1000, (hi.y - lo.y) / 1000, Math.max(0.001, (top - bottom) / 1000)];
-    final mesh = new GeometryData();
+    final mesh = GeometryData();
     final count = faces.length * 3;
-    final positions = std.bytes.Bytes.alloc(count * 12), normals = std.bytes.Bytes.alloc(count * 12);
+    final positions = std.bytes.Bytes.alloc(count * 12);
+    final normals = std.bytes.Bytes.alloc(count * 12);
     final indices = std.bytes.Bytes.alloc(count * 4);
     var index = 0;
     for (f in faces) {
-      final a = vertices[f.a], b = vertices[f.b], c = vertices[f.c];
+      final a = vertices[f.a];
+      final b = vertices[f.b];
+      final c = vertices[f.c];
       final x = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y);
       final y = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
       final z = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
@@ -203,11 +206,11 @@ class ArchitectureGeometry {
         meshes:Map<String, GeometryData>
       } {
     final records:Array<SceneObjectData> = [];
-    final meshes = new Map<String, GeometryData>();
-    final nextSections = new Map<String, GeometryData>();
-    final keys = new GeometryIndex(building);
-    final next = new Map<String, CenteredSceneMesh>();
-    final prototypes = new Map<String, CenteredSceneMesh>();
+    final meshes = Map<String, GeometryData>();
+    final nextSections = Map<String, GeometryData>();
+    final keys = GeometryIndex(building);
+    final next = Map<String, CenteredSceneMesh>();
+    final prototypes = Map<String, CenteredSceneMesh>();
     // Seed from surviving instances so source order and deletion of the first
     // occurrence cannot change the resource used by the rest of the group.
     final prior = previous;
@@ -278,7 +281,7 @@ class ArchitectureGeometry {
       ].join("/") + featureKey;
     }
     final connected = framingkit.ResolvedFraming.connected(building)
-      ? new framingkit.ResolvedFraming(building) : null;
+      ? framingkit.ResolvedFraming(building) : null;
     for (r in building.roofs) {
       add(r.spec.id, r.spec.label + " / roof", finish(r.spec.assembly, true, 0x526b80), !r.spec.framed());
       for (part in r.trim) {
@@ -324,7 +327,7 @@ class ArchitectureGeometry {
             }
             for (entry in unit.schedule) {
               final m = entry.member, item = m.component;
-              final key = sectionKey(item, entry, false, false) ?? throw new Exception("Missing cassette section");
+              final key = sectionKey(item, entry, false, false) ?? throw Exception("Missing cassette section");
               show(item.id, item.label, orientation + m.role + "/" + key + "/" + m.braceRise,
                 unit.point(m.centerX(), item.offset, m.centerZ() - r.spec.thickness),
                 CassetteGeometry.size(unit, m.extentX(), item.depth, m.extentZ()),
@@ -334,7 +337,7 @@ class ArchitectureGeometry {
             for (pin in unit.rivets) {
               final name = afterHost(pin.id, unit.id);
               show(name, "Rivet " + name, orientation + pin.key() + "/" + pin.dy + "/" + pin.dz,
-                unit.point(pin.x, pin.y, pin.z - r.spec.thickness), new cadkit.modeling.Vector(9, 12, 12),
+                unit.point(pin.x, pin.y, pin.z - r.spec.thickness), cadkit.modeling.Vector(9, 12, 12),
                 CassetteGeometry.rivetAxes(pin), () -> CassetteGeometry.rivet(pin), false);
             }
             for (p in unit.panels) {
@@ -350,7 +353,8 @@ class ArchitectureGeometry {
       }
     }
     function showSteel(id:String, owner:String, p:framingkit.PurlinRoof.RoofSteelPart):Void {
-      final o = p.origin, along = p.along;
+      final o = p.origin;
+      final along = p.along;
       final key = "steel/" + [
         p.section.profile,
         '${p.length}',
@@ -363,7 +367,8 @@ class ArchitectureGeometry {
       ].join("/");
       final solid = PurlinGeometry.solid(p);
       defer solid.close();
-      final shape = solid.shape, frame = CadSceneGeometry.boundsFrame(shape.bounds());
+      final shape = solid.shape;
+      final frame = CadSceneGeometry.boundsFrame(shape.bounds());
       final mesh = sectionCache.get(key) ?? CadSceneGeometry.fromMesh(shape.tessellate(0.5, 0.75), shape, frame.center);
       nextSections.set(key, mesh);
       meshes.set(key, mesh);
@@ -393,7 +398,7 @@ class ArchitectureGeometry {
       final supportId = direct.id;
       final holes = connected.anchors.filter(a -> a.supportId == supportId);
       if (holes.length > 0) {
-        final host = records.find(r -> r.id == "hxon:" + supportId) ?? throw new Exception("Missing concrete host");
+        final host = records.find(r -> r.id == "hxon:" + supportId) ?? throw Exception("Missing concrete host");
         final key = "drilled/" + direct.key + "/" + [for (a in holes) a.x + "/" + a.y].join(";");
         var mesh = sectionCache.get(key);
         if (mesh == null) {
@@ -463,7 +468,7 @@ class ArchitectureGeometry {
           part.floor ? finish(part.assembly, !ceiling, ceiling ? 0xeeeae0 : 0x91a7ac) : 0xdacdb9);
         addOpenings(part.openings, part.depth);
       }
-      final names = new archkit.RoomNames(l);
+      final names = archkit.RoomNames(l);
       function baseMesh(id:String, label:String, key:String, part:() -> cadkit.modeling.Part, x:Float, y:Float, z:Float,
           width:Float, depth:Float, height:Float):Void {
         if (!nextSections.exists(key)) {
@@ -483,7 +488,7 @@ class ArchitectureGeometry {
       for (b in building.serviceBoxes) {
         if (b.level == l.id) {
           baseMesh("hxon:" + b.id, b.label, "service-box/" + [b.width, b.depth, b.height].join("/"),
-            () -> JointGeometry.drilled(new bimkit.core.PadFooting.ConcreteBox(0, 0, 0, b.width, b.depth, b.height),
+            () -> JointGeometry.drilled(bimkit.core.PadFooting.ConcreteBox(0, 0, 0, b.width, b.depth, b.height),
             []),
             b.x, b.y, b.z, b.width, b.depth, b.height);
         }
@@ -617,7 +622,7 @@ class ArchitectureGeometry {
           final item = entry.member.component;
           final member = entry.member;
           final lattice = member.lattice;
-          final key = (sectionKey(item, entry, false, true) ?? throw new Exception("Missing floor section"))
+          final key = (sectionKey(item, entry, false, true) ?? throw Exception("Missing floor section"))
             + (lattice ? ":lattice:" + member.braceRise : "") + (panel.turned ? ":x-span" : "");
           if (!nextSections.exists(key)) {
             final mesh = sectionCache.get(key) ?? WallSectionMesh.machined(entry, false, panel.turned);
@@ -646,7 +651,7 @@ class ArchitectureGeometry {
           for (pin in run.rivets) {
             final axes = CassetteGeometry.rivetAxes(pin);
             function rotate(v:cadkit.modeling.Vector):cadkit.modeling.Vector
-              return w.vertical ? new cadkit.modeling.Vector(-v.y, v.x, v.z) : v;
+              return w.vertical ? cadkit.modeling.Vector(-v.y, v.x, v.z) : v;
             baseMesh("hxon:" + w.id + ":derived:" + afterHost(pin.id, w.id),
               pin.id.contains("/fastener/opening/") ? "Opening rivet" : pin.first.startsWith("block/")
               ? "Blocking rivet" : pin.first.startsWith("wall-strap/") ? "Strap rivet" : pin.secondHost != ""
@@ -654,7 +659,7 @@ class ArchitectureGeometry {
               "wall/" + w.vertical + "/" + pin.dx + "/" + pin.dy + "/" + pin.dz + "/" + pin.key(), () -> {
                 final stock = CassetteGeometry.rivet(pin);
                 defer stock.close();
-                return stock.placed(new Plane(axes.origin, rotate(axes.xDirection), rotate(axes.normal)).location());
+                return stock.placed(Plane(axes.origin, rotate(axes.xDirection), rotate(axes.normal)).location());
               }, w.vertical ? w.x - pin.y : w.left() + pin.x, w.vertical ? w.bottom() + pin.x : w.y + pin.y,
                 l.elevation + pin.z, 9, 9, 9);
           }
@@ -664,8 +669,8 @@ class ArchitectureGeometry {
           ? SteelFraming.machining(w, l, head: framingkit.SteelRoofHead.resolve(building, w, l)) : null;
         final components = if (schedule != null) [for (entry in schedule) entry.member.component]
           else contribution == null ? [] : contribution.resolve(w, l);
-        final panelMeshes = new Map<String, String>();
-        final skinColors = new Map<String, Int>();
+        final panelMeshes = Map<String, String>();
+        final skinColors = Map<String, Int>();
         if (!showDetails && w.assembly.coreThickness > 0) {
           final network = sheathingNetwork ?? l.wallNetwork();
           sheathingNetwork = network;
@@ -697,7 +702,7 @@ class ArchitectureGeometry {
         for (provider in additiveWallContributions) {
           for (item in provider.resolve(w, l)) components.push(item);
         }
-        final details = new Map<String, MemberSchedule>();
+        final details = Map<String, MemberSchedule>();
         if (schedule != null) {
           for (entry in schedule) {
             final id = entry.member.component.id;
@@ -705,7 +710,7 @@ class ArchitectureGeometry {
             if (!showDetails && entry.member.trackSlope == 0 && entry.member.headSlope == 0
               && entry.operations.exists(op -> op.bore != null)
               && !entry.operations.exists(op -> op.kind == ConnectionHole)) {
-              details.set(id, new MemberSchedule(entry.member,
+              details.set(id, MemberSchedule(entry.member,
                 entry.operations.filter(op -> op.bore != null || op.kind == Swage || op.kind == LipNotch)));
               continue;
             }
@@ -801,9 +806,9 @@ class ArchitectureGeometry {
     final model = FastPreviewModel.build(building, previewCache, fallbackLive, circularSegments, true,
       blueprintCache);
     final records:Array<SceneObjectData> = [];
-    final meshes = new Map<String, GeometryData>();
-    final nextSections = new Map<String, GeometryData>();
-    final usedPreviewIds = new Map<String, Bool>();
+    final meshes = Map<String, GeometryData>();
+    final nextSections = Map<String, GeometryData>();
+    final usedPreviewIds = Map<String, Bool>();
     previewRevision++;
 
     function pushEntry(id:String, label:String, color:Int, entry:Null<PreviewMeshEntry>,
@@ -927,7 +932,7 @@ class ArchitectureGeometry {
         addPreviewOpenings(part.openings);
       }
 
-      final names = new archkit.RoomNames(l);
+      final names = archkit.RoomNames(l);
       for (panel in l.horizontalPanels()) {
         final suffix = panel.space.parts.length > 1 ? " #" + panel.part.id : "";
         if (panel.ceiling == null) {

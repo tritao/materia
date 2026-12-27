@@ -5,11 +5,11 @@ import std.test.Expect;
 
 @:test function blockingRespectsOpeningsAndPanels():Void {
   final frame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
-  final audit = new ConnectionAudit(frame);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
+  final audit = ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
-  final run = frame.walls.find(r -> r.wall.id == "a2") ?? throw new Exception("Missing wall");
+  final run = frame.walls.find(r -> r.wall.id == "a2") ?? throw Exception("Missing wall");
   final channels = run.schedule.filter(e -> e.member.role == "blocking");
   Expect.equal(channels.length > 0, true);
   Expect.equal(run.blockFixings.length, 4 * channels.length);
@@ -38,7 +38,7 @@ import std.test.Expect;
       }
     }
   }
-  Expect.equal(new ConnectionAudit(frame).findings.exists(f -> f.code == "BLOCK_FIXING"), true);
+  Expect.equal(ConnectionAudit(frame).findings.exists(f -> f.code == "BLOCK_FIXING"), true);
 }
 
 @:test function blockingEditsPreserveBayIdentityAndRejectConflicts():Void {
@@ -56,13 +56,13 @@ import std.test.Expect;
   Expect.equal(FramingPipeline.load(service).isErr(), true);
   final plan = FramingPipeline.load(src).unwrap();
   final edit = archkit.Authoring.fastening(plan, "a3", "steelBlockHeight", Number(1600, "length")).unwrap();
-  final before = new ResolvedFraming(plan.building);
-  final after = new ResolvedFraming(edit.building);
-  final old = before.walls.find(r -> r.wall.id == "a3") ?? throw new Exception("Missing original");
-  final moved = after.walls.find(r -> r.wall.id == "a3") ?? throw new Exception("Missing edited");
+  final before = ResolvedFraming(plan.building);
+  final after = ResolvedFraming(edit.building);
+  final old = before.walls.find(r -> r.wall.id == "a3") ?? throw Exception("Missing original");
+  final moved = after.walls.find(r -> r.wall.id == "a3") ?? throw Exception("Missing edited");
   Expect.equal(old.blockFixings.length > 0, true);
   for (f in old.blockFixings) {
-    final match = moved.blockFixings.find(r -> r.pin.id == f.pin.id) ?? throw new Exception("Changed fixing identity");
+    final match = moved.blockFixings.find(r -> r.pin.id == f.pin.id) ?? throw Exception("Changed fixing identity");
     Expect.equal(match.pin.z - f.pin.z, 200.0);
     Expect.equal(match.pin.code, "R40");
   }

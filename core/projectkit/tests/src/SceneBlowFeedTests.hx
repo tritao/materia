@@ -65,14 +65,14 @@ class SceneBlowFeedTests {
 
   public static function run():Void {
     checks = 0;
-    var baseJob = @:privateAccess SceneScrewTests.job();
-    var job = withJob(baseJob, BlowFeed("blow"), null, true);
+    final baseJob = @:privateAccess SceneScrewTests.job();
+    final job = withJob(baseJob, BlowFeed("blow"), null, true);
     SceneScrewDefinition.validate(job, ["screw1", "work", "clamp"]);
     check(true, "Blow mode needs no remote presenter");
-    var fakePickup = withJob(job, null, AssemblyFrames.identity());
+    final fakePickup = withJob(job, null, AssemblyFrames.identity());
     rejects(() -> SceneScrewDefinition.validate(fakePickup, ["screw1", "work", "clamp"]),
       "Blow mode rejects a fake pickup");
-    var path:SceneBlowFeed = {
+    final path:SceneBlowFeed = {
       id: "blow",
       receiver: "nose",
       socketConnector: "receipt",
@@ -90,7 +90,7 @@ class SceneBlowFeedTests {
       receivingAngularSpeed: 0.01,
       receivingFeedSpeed: 0.001
     };
-    var flat:materia.assembly.AssemblyDefinition = {
+    final flat:materia.assembly.AssemblyDefinition = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
       id: "blow-test",
       lengthUnit: "mm",
@@ -110,11 +110,11 @@ class SceneBlowFeedTests {
       }],
       sensors: [{id: "nose/present", kind: "presence", occurrence: "nose", connector: "receipt", range: 10}]
     };
-    var mission:materia.project.SceneArtifact.SceneArtifactMission = {
+    final mission:materia.project.SceneArtifact.SceneArtifactMission = {
       steps: [{kind: "screw", screw: Single(job)}],
       blowFeeds: [path]
     };
-    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+    final scene:materia.project.SceneArtifact.SceneArtifactData = {
       metresPerUnit: 0.001,
       parts: [],
       assemblyDefinition: flat,
@@ -122,12 +122,12 @@ class SceneBlowFeedTests {
     };
     SceneBlowFeeds.validate([path], mission, scene);
     check(true, "Named tube/receiver, actual sensor and owned inventory qualify");
-    var source = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
-    var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(source);
-    var paths = decoded.blowFeeds;
+    final source = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
+    final decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(source);
+    final paths = decoded.blowFeeds;
     check(paths != null && paths.length == 1 && paths[0].inventory[0] == "screw1" && paths[0].airPulse == 0.2,
       "Mission wire retains inventory and air timing");
-    var again = materia.project.SceneScrewInvocation.job(decoded.steps[0].screw, decoded.steps);
+    final again = materia.project.SceneScrewInvocation.job(decoded.steps[0].screw, decoded.steps);
     check(again != null && again.presenter == null && again.pickup == null,
       "Saved blow delivery never grows presenter fields");
     rejects(() -> SceneBlowFeeds.validate([], mission, scene), "Blow job cannot lose its delivery path");
@@ -141,17 +141,17 @@ class SceneBlowFeedTests {
     invalid(withFeed(path, null, null, null, null, 0));
     invalid(withFeed(path, null, null, null, null, null, 100));
     invalid(withFeed(path, null, null, ["screw1", "screw1"]));
-    var envelope = std.json.Json.parse(std.wire.JsonWire.encode([path])).unwrap();
-    var valueField = envelope.field("value");
-    var entries = valueField?.asList();
+    final envelope = std.json.Json.parse(std.wire.JsonWire.encode([path])).unwrap();
+    final valueField = envelope.field("value");
+    final entries = valueField?.asList();
     if (entries == null) throw "Blow feed wire envelope missing value";
-    var fields = entries[0].asList();
+    final fields = entries[0].asList();
     if (fields == null) throw "Blow feed wire envelope missing fields";
     var capacity:Null<Array<std.json.JsonValue>> = null;
     for (pair in fields) {
-      var field = pair.asList();
+      final field = pair.asList();
       if (field == null) continue;
-      var label = field[0].asText();
+      final label = field[0].asText();
       if (label != null && label.contains(":bufferCapacity")) capacity = field;
     }
     if (capacity == null) throw "Blow feed lost capacity wire ID";

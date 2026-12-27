@@ -18,15 +18,13 @@ private enum ChargeStage {
 /** Docks at a detected charging target and waits for the requested battery charge. */
 class Charge implements Skill {
   public final dock:Dock;
-  public final power:Power;
-  public final targetChargeFraction:Float;
-  final lifecycle:SkillLifecycle = new SkillLifecycle();
+  final lifecycle:SkillLifecycle = SkillLifecycle();
   var stage:ChargeStage = Docking;
 
   public function new(navigator:Navigator,
       target:DockingTarget,
-      power:Power,
-      targetChargeFraction:Float,
+      public final power:Power,
+      public final targetChargeFraction:Float,
       observePerception:(RobotSnapshot) -> PerceptionSnapshot,
       minimumConfidence:Float = 0.5,
       blockedTimeoutSeconds:Float = 10.0) {
@@ -35,15 +33,13 @@ class Charge implements Skill {
       > 1.0) {
       throw "Charge requires navigation, docking target, power, and a valid charge fraction";
     }
-    dock = new Dock(navigator,
+    dock = Dock(navigator,
       target,
       observePerception,
       minimumConfidence,
       Dock.DEFAULT_POSITION_TOLERANCE,
       Dock.DEFAULT_HEADING_TOLERANCE,
       blockedTimeoutSeconds);
-    this.power = power;
-    this.targetChargeFraction = targetChargeFraction;
   }
 
   public function start():Void {
@@ -79,7 +75,7 @@ class Charge implements Skill {
       }
     }
     if (stage == WaitingForCharge && lifecycle.isRunning()) {
-      var battery = power.batteryState();
+      final battery = power.batteryState();
       if (battery != null
         && battery.chargeFraction >= targetChargeFraction) {
         lifecycle.succeed("target battery charge reached");

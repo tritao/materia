@@ -50,7 +50,7 @@ class ProjectionFaces {
       list.push(buildBody(entry.mesh, entry.scale, offset, entry.outline, count));
       offset += count;
     }
-    return new ProjectionFaces(null, 1.0, _ -> [], list);
+    return ProjectionFaces(null, 1.0, _ -> [], list);
   }
 
   static function buildBody(mesh:Mesh, scale:Float, faceOffset:Int, outline:(Int) -> Array<Array<Vector>>,
@@ -58,7 +58,7 @@ class ProjectionFaces {
     final data = mesh.vertices;
     final vertices = [for (i in 0...mesh.vertexCount) {
       final offset = i * 24;
-      new Vector(data.getDouble(offset) * scale, data.getDouble(offset + 8) * scale,
+      Vector(data.getDouble(offset) * scale, data.getDouble(offset + 8) * scale,
         data.getDouble(offset + 16) * scale);
     }];
     var count = faceCount;
@@ -86,7 +86,10 @@ class ProjectionFaces {
           final c = screen[indices.getInt32(index * 4 + 8)];
           index += 3;
           if (a == null || b == null || c == null) continue;
-          final ux = b.x - a.x, uy = b.y - a.y, vx = c.x - a.x, vy = c.y - a.y;
+          final ux = b.x - a.x;
+          final uy = b.y - a.y;
+          final vx = c.x - a.x;
+          final vy = c.y - a.y;
           final area = ux * vy - uy * vx;
           if (Math.abs(area) < 1e-10) continue;
           final u = ((x - a.x) * vy - (y - a.y) * vx) / area;

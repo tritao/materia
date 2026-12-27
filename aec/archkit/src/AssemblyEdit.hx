@@ -196,7 +196,8 @@ class AssemblyEdit {
     final layers = parent.children.copy();
     final item = layers.find(b -> b.id == child);
     if (item == null || (step != -1 && step != 1)) return Err("Choose a layer and direction");
-    final i = layers.indexOf(item), j = i + step;
+    final i = layers.indexOf(item);
+    final j = i + step;
     if (j < 0 || j >= layers.length) return Err("Layer already at the end");
     layers[i] = layers[j];
     layers[j] = item;
@@ -216,7 +217,8 @@ class AssemblyEdit {
     return roomHeight(plan, room, mm, false);
 
   public static function roomHeight(plan:Plan, room:String, mm:Float, skirting:Bool):Result<Plan, String> {
-    final doc = plan.binding.document, block = doc.byId(room);
+    final doc = plan.binding.document;
+    final block = doc.byId(room);
     final name = skirting ? "skirtingHeight" : "ceilingHeight";
     if (block == null || !(skirting ? plan.building.skirtings : plan.building.roomCeilings).exists(room))
       return Err("Choose a room assembly first");
@@ -248,7 +250,8 @@ class AssemblyEdit {
     })) {
       return Err("Unknown room assembly");
     }
-    final doc = plan.binding.document, block = doc.byId(room);
+    final doc = plan.binding.document;
+    final block = doc.byId(room);
     if (block == null || (switch block.kind {
       case "space" | "room" | "polygonRoom": false;
       default: true;

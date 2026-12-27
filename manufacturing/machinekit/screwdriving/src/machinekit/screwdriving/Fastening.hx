@@ -25,39 +25,25 @@ typedef FasteningFace = {
 
 /** Derived seated connection. Frames and lengths are in assembly millimetres. */
 class Fastening {
-  public final screw:FasteningFace;
-  public final clamped:FasteningFace;
-  public final threaded:FasteningFace;
-  public final frame:Plane;
   /** Actual solid tip in the source assembly's millimetres, rebuilt with the seat connection. */
   public final tip:Vector;
-  public final engagementLength:Float;
-  public final minimumEngagement:Float;
-  public final thread:ThreadSpec;
   /** Catalog guidance only; never supplies the execution target implicitly. */
   public final tightening:TighteningTableRow;
   public final torqueTarget:Null<TighteningTorqueTarget>;
   public final angleWindow:Null<TighteningAngleWindow>;
 
-  public function new(screw:FasteningFace,
-      clamped:FasteningFace,
-      threaded:FasteningFace,
-      frame:Plane,
+  public function new(public final screw:FasteningFace,
+      public final clamped:FasteningFace,
+      public final threaded:FasteningFace,
+      public final frame:Plane,
       tip:Vector,
-      engagementLength:Float,
-      minimumEngagement:Float,
-      thread:ThreadSpec,
+      public final engagementLength:Float,
+      public final minimumEngagement:Float,
+      public final thread:ThreadSpec,
       tightening:TighteningTableRow,
       angleWindow:Null<TighteningAngleWindow>,
       ?torqueTarget:TighteningTorqueTarget) {
-    this.screw = screw;
-    this.clamped = clamped;
-    this.threaded = threaded;
-    this.frame = frame;
-    this.engagementLength = engagementLength;
     this.tip = tip;
-    this.minimumEngagement = minimumEngagement;
-    this.thread = thread;
     this.tightening = tightening;
     this.torqueTarget = copyTorqueTarget(torqueTarget);
     this.angleWindow = angleWindow == null ? null : {minimum: angleWindow.minimum, maximum: angleWindow.maximum};
@@ -74,7 +60,7 @@ class Fastening {
 
   /** Length prefixes make occurrence/face combinations unambiguous even when names contain separators. */
   public function name():String {
-    var values = [screw.member, screw.faceName, clamped.member, clamped.faceName, threaded.member, threaded.faceName];
+    final values = [screw.member, screw.faceName, clamped.member, clamped.faceName, threaded.member, threaded.faceName];
     return "fastening:" + [for (value in values) value.byteLength() + ":" + value].join("|");
   }
 }

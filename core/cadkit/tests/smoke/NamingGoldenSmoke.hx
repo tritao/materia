@@ -35,17 +35,17 @@ class NamingGoldenSmoke {
   ];
 
   public static function run():Void {
-    var printing = std.process.Environment.variable("CADKIT_NAMING_GOLDEN") == "print";
-    var failures:Array<String> = [];
+    final printing = std.process.Environment.variable("CADKIT_NAMING_GOLDEN") == "print";
+    final failures:Array<String> = [];
     for (model in ["box fillet", "plate hole slot", "sketch extrude", "pattern"]) {
-      var document = new Document();
-      var output = build(model, document);
+      final document = Document();
+      final output = build(model, document);
       document.recompute();
-      var shape = output.currentShape();
+      final shape = output.currentShape();
       if (shape == null) throw 'NamingGoldenSmoke: $model produced no shape';
-      var names = shape.elementNames(CadKit.ShapeKind.Face).copy();
+      final names = shape.elementNames(CadKit.ShapeKind.Face).copy();
       std.Comparison.sort(names);
-      var text = names.join(" ; ");
+      final text = names.join(" ; ");
       if (printing) println('\t\t"$model" => "$text",');
       else if (GOLDEN.get(model)
         != text) {
@@ -61,27 +61,27 @@ class NamingGoldenSmoke {
   }
 
   static function build(model:String, document:Document):Feature {
-    if (model == "box fillet") return document.add(new FilletFeature(document.add(BlockFeature.corner(10, 20, 30)), 1));
+    if (model == "box fillet") return document.add(FilletFeature(document.add(BlockFeature.corner(10, 20, 30)), 1));
     if (model == "plate hole slot") {
-      var plate = document.add(BlockFeature.corner(60, 40, 10));
-      var hole = document.add(PlaceFeature.offset(document.add(CylinderAlongFeature.upZ(3, 30)), 15, 20, -5));
-      var slot = document.add(PlaceFeature.offset(document.add(BlockFeature.corner(4, 60, 30)), 28, -10, -5));
-      var drilled = document.add(new BooleanFeature(plate, hole, BooleanOperation.Cut));
-      return document.add(new BooleanFeature(drilled, slot, BooleanOperation.Cut));
+      final plate = document.add(BlockFeature.corner(60, 40, 10));
+      final hole = document.add(PlaceFeature.offset(document.add(CylinderAlongFeature.upZ(3, 30)), 15, 20, -5));
+      final slot = document.add(PlaceFeature.offset(document.add(BlockFeature.corner(4, 60, 30)), 28, -10, -5));
+      final drilled = document.add(BooleanFeature(plate, hole, BooleanOperation.Cut));
+      return document.add(BooleanFeature(drilled, slot, BooleanOperation.Cut));
     }
     if (model == "sketch extrude") {
-      var sketch = new ConstrainedSketch();
-      var corners = [[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]];
+      final sketch = ConstrainedSketch();
+      final corners = [[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]];
       for (index in 0...4) {
-        sketch.addPoint(new SketchPoint("p" + index, corners[index][0], corners[index][1]));
+        sketch.addPoint(SketchPoint("p" + index, corners[index][0], corners[index][1]));
         sketch.addConstraint(SketchConstraint.fixed("fixed" + index, "p" + index));
       }
       for (index in 0...4) sketch.addEntity(SketchEntity.line("line" + index, "p" + index, "p" + ((index + 1) % 4)));
-      return document.add(ExtrudeFeature.along(document.add(new ConstrainedSketchFeature(sketch)), 5, Vector.Z()));
+      return document.add(ExtrudeFeature.along(document.add(ConstrainedSketchFeature(sketch)), 5, Vector.Z()));
     }
-    var plate = document.add(BlockFeature.corner(80, 30, 10));
-    var boss = document.add(PlaceFeature.offset(document.add(CylinderAlongFeature.upZ(3, 5)), 40, 15, 10));
-    var bosses = document.add(new LinearPatternFeature(boss, 2, 15, Vector.X()));
-    return document.add(new BooleanFeature(plate, bosses, BooleanOperation.Fuse));
+    final plate = document.add(BlockFeature.corner(80, 30, 10));
+    final boss = document.add(PlaceFeature.offset(document.add(CylinderAlongFeature.upZ(3, 5)), 40, 15, 10));
+    final bosses = document.add(LinearPatternFeature(boss, 2, 15, Vector.X()));
+    return document.add(BooleanFeature(plate, bosses, BooleanOperation.Fuse));
   }
 }

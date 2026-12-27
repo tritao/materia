@@ -53,7 +53,7 @@ struct Opening {
   public function onFloor(base:Int, step:Int):Opening return positioned(along, base, step);
 
   function positioned(offset:Int, base:Int, step:Int):Opening
-    return new Opening(id, label, kind, offset, width, height, base, frameWidth, mullions, transoms,
+    return Opening(id, label, kind, offset, width, height, base, frameWidth, mullions, transoms,
       operation, openPercent, frameFinish, hinge, openingMode, inside, handle, frameDepth, framePosition,
       setback, lintelHeight, lintelBearing, sillThickness, sillProjection, trim, steelReinforced, materials, step,
       shadeProjection, panelThickness, installationGap, bracketPitch, workshop);
@@ -265,7 +265,8 @@ struct Opening {
     // Face boards can cover a neighbouring opening, but can pass over a lintel.
     if (trim?.cased() == true || other.trim?.cased() == true) {
       for (side in [-1, 1]) {
-        final a = casingAt(side), b = other.casingAt(side);
+        final a = casingAt(side);
+        final b = other.casingAt(side);
         if (along - a < other.along + other.width + b && other.along - b < along + width + a
           && sill - cutBelow() < other.sill + other.height + b
           && other.sill - other.cutBelow() < sill + height + a) {
@@ -276,7 +277,8 @@ struct Opening {
     // Test the rough opening and the wider lintel separately to allow adjacent jambs.
     for (a in 0...(lintelHeight > 0 ? 2 : 1)) {
       for (b in 0...(other.lintelHeight > 0 ? 2 : 1)) {
-        final x = a == 0 ? 0 : bearing(), y = b == 0 ? 0 : other.bearing();
+        final x = a == 0 ? 0 : bearing();
+        final y = b == 0 ? 0 : other.bearing();
         final low = a == 0 ? sill - cutBelow() : sill + height;
         final high = sill + height + (a == 0 ? 0 : lintelHeight);
         final bottom = b == 0 ? other.sill - other.cutBelow() : other.sill + other.height;

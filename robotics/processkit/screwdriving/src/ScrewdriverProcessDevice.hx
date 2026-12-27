@@ -7,38 +7,30 @@ typedef ScrewdriverChannelNames = {start:String, direction:String, program:Strin
 
 /** The same process boundary for the simulated spindle and a hardware controller. */
 class ScrewdriverProcessDevice implements processkit.ProcessDevice {
-  final outputs:ScrewdriverOutputs;
-  final feedback:ScrewdriverFeedback;
   final channels:ScrewdriverChannelNames;
-  final slot:Int;
-  final status:Null<ScrewdriverDeviceControl>;
   var prepared = false;
-  public function new(outputs:ScrewdriverOutputs,
-      feedback:ScrewdriverFeedback,
+  public function new(final outputs:ScrewdriverOutputs,
+      final feedback:ScrewdriverFeedback,
       channels:ScrewdriverChannelNames,
-      slot:Int,
-      status:Null<ScrewdriverDeviceControl> = null) {
+      final slot:Int,
+      final status:Null<ScrewdriverDeviceControl> = null) {
     if (outputs == null || feedback == null
       || channels == null || slot <= 0) {
       throw "Screwdriver device needs outputs, feedback, channels and a program slot";
     }
-    var names = [channels.start, channels.direction, channels.program, channels.vacuum];
+    final names = [channels.start, channels.direction, channels.program, channels.vacuum];
     for (i in 0...names.length) {
       if (names[i] == null || names[i].trim() == "") throw "Screwdriver device needs channel names";
       for (j in 0...i) {
         if (names[i] == names[j]) throw "Screwdriver device needs distinct channels";
       }
     }
-    this.outputs = outputs;
-    this.feedback = feedback;
     this.channels = {
       start: channels.start,
       direction: channels.direction,
       program: channels.program,
       vacuum: channels.vacuum
     };
-    this.slot = slot;
-    this.status = status;
   }
   public function prepare():Void {
     safe();
@@ -47,7 +39,7 @@ class ScrewdriverProcessDevice implements processkit.ProcessDevice {
   }
   public function ready():Bool return prepared && fault() == null && (status == null || status.ready());
   public function fault():Null<String> {
-    var detail = status?.faultDetail();
+    final detail = status?.faultDetail();
     return detail ?? ScrewdriverSensor.faultMessage(feedback.reading().result);
   }
   /** A controlled process stop retains the held screw; e-stop policy is declared by the tool channels. */
@@ -79,7 +71,7 @@ class ScrewdriverProcessDevice implements processkit.ProcessDevice {
             throw "Screwdriver program needs an analog slot";
         }
       } else {
-        var on = switch record.value {
+        final on = switch record.value {
           case Digital(value):
             value;
           case _:

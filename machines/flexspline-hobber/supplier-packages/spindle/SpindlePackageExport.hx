@@ -15,25 +15,26 @@ class SpindlePackageExport {
 
   public static function run(args:Array<String>):Void {
     if (args.length != 1) throw "usage: hl main.hl <output dir>";
-    var dir = args[0];
+    final dir = args[0];
     FileAccess.createDirectory(dir);
     // The installed arbor, shared with FlexsplineHobber.
-    var spindle = new HobSpindle();
+    final spindle = HobSpindle();
     spindle.validate();
-    var poses = spindle.solvedPoses(), cache = new PosedParts();
-    var plane = CastingSectionContours.normalFrame({x: 0, y: 1, z: 0}, "spindle-axial");
-    var made:Array<Any> = [],
-      bought:Array<Any> = [],
-      posed:Array<cadkit.Shape> = [],
-      members:Array<Any> = [];
+    final poses = spindle.solvedPoses();
+    final cache = PosedParts();
+    final plane = CastingSectionContours.normalFrame({x: 0, y: 1, z: 0}, "spindle-axial");
+    final made:Array<Any> = [];
+    final bought:Array<Any> = [];
+    final posed:Array<cadkit.Shape> = [];
+    final members:Array<Any> = [];
     {
       defer cache.close();
       for (m in spindle.components()) {
-        var part = cache.local(m.component);
-        var pose = poses.get(m.id);
+        final part = cache.local(m.component);
+        final pose = poses.get(m.id);
         if (pose == null) throw 'unposed member ${m.id}';
         posed.push(cache.posed(m.component, pose).shape);
-        var axis = materia.assembly.AssemblyFrames.transformVector(pose, 0, 0, 1);
+        final axis = materia.assembly.AssemblyFrames.transformVector(pose, 0, 0, 1);
         members.push({
           id: m.id,
           partNumber: m.component.bom.partNumber,
@@ -42,10 +43,10 @@ class SpindlePackageExport {
           axisZ: axis.z
         });
         if (!MADE.contains(m.id)) continue;
-        var file = 'spindle-${m.id}.step';
+        final file = 'spindle-${m.id}.step';
         part.shape.exportStep(dir + "/" + file);
-        var contours = CastingSectionContours.section(part, plane, m.id);
-        var b = part.shape.bounds();
+        final contours = CastingSectionContours.section(part, plane, m.id);
+        final b = part.shape.bounds();
         made.push({
           id: m.id,
           partNumber: m.component.bom.partNumber,
@@ -78,8 +79,8 @@ class SpindlePackageExport {
         });
       }
     }
-    var motor = spindle.motor.rating;
-    var data = {
+    final motor = spindle.motor.rating;
+    final data = {
       source: "materia manufacturing/machinekit/haxe/src/machinekit/hobbing/HobSpindle.hx (HobSpindle, as FlexsplineHobber installs it)",
       units: "mm; section x = radial, y = axial from the housing rear datum (tool face at 180) for cartridge parts, from the gauge face for the arbor",
       spindleInterface: spindle.interfaceName(),

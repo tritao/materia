@@ -13,11 +13,11 @@ import std.schema.Quantity;
 /** Scalar edits only. Any dependency outside space dimensions requires the normal decoder. */
 internal class SpaceProjection {
   final base:Plan;
-  public final assemblies = new Map<String, Assembly>();
-  public final edges = new Map<String, Array<Boundary>>();
-  public final walls = new Map<String, Array<Wall>>();
-  public final unchanged = new Map<String, Storey>();
-  public final spaces = new Map<String, Space>();
+  public final assemblies = Map<String, Assembly>();
+  public final edges = Map<String, Array<Boundary>>();
+  public final walls = Map<String, Array<Wall>>();
+  public final unchanged = Map<String, Storey>();
+  public final spaces = Map<String, Space>();
   public private(set) var applied = false;
 
   public function new(base:Plan) this.base = base;
@@ -52,7 +52,7 @@ internal class SpaceProjection {
 
   public function project(model:Evaluator):Null<BuildingInput> {
     if (base.building.stairs.length > 0) return null; // Rebuild uncut panels before subtracting openings.
-    final dirty = new Map<String, String>();
+    final dirty = Map<String, String>();
     for (key in model.evaluatedKeys()) {
       final owner = base.binding.owner(key);
       final id = owner?.id;
@@ -107,17 +107,20 @@ internal class SpaceProjection {
         // The schema has already checked these four required or defaulted lengths.
         function length(name:String):Null<Quantity> {
           return switch model.resolve(prefix + "." + name) {
-            case Ok(Number(n, d)): new Quantity(n, d);
+            case Ok(Number(n, d)): Quantity(n, d);
             default: null;
           };
         }
-        final x = length("x"), y = length("y"), width = length("width"), depth = length("depth");
+        final x = length("x");
+        final y = length("y");
+        final width = length("width");
+        final depth = length("depth");
         if (x == null || y == null || width == null || depth == null) return null;
-        items.push(new SpaceInput(s.wallFinish, s.floorFinish, s.ceilingAssembly, s.ceilingHeight, s.skirtingAssembly,
+        items.push(SpaceInput(s.wallFinish, s.floorFinish, s.ceilingAssembly, s.ceilingHeight, s.skirtingAssembly,
           s.skirtingHeight, s.part, s.furniture, s.door, s.window, s.servicePoint, s.serviceBox, s.component, s.header,
           s.number, s.use, x, y, width, depth));
       }
-      levels.push(new LevelInput(level.component, level.mepCircuit, level.mepPipe, level.frameFixing,
+      levels.push(LevelInput(level.component, level.mepCircuit, level.mepPipe, level.frameFixing,
         level.floorSupport, level.floorVoid,
         level.joistAxis, level.ceiling,
         level.polygonRoom, level.wallDistance, level.openingAlign, level.openingArray, level.align, level.note,
@@ -132,7 +135,7 @@ internal class SpaceProjection {
         items));
     }
     applied = true;
-    return new BuildingInput(input.northAngle, input.dimensionUnit, input.dimensionPrecision, input.dimensionMarker,
+    return BuildingInput(input.northAngle, input.dimensionUnit, input.dimensionPrecision, input.dimensionMarker,
       input.dimensionTextHeight, input.use, input.component, input.servicePoint, input.serviceRun, input.mepCircuit,
       input.mepPipe, input.serviceFrame,
       input.serviceBox,

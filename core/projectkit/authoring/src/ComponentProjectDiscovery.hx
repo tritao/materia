@@ -81,7 +81,7 @@ class ComponentProjectDiscovery {
    */
   public static function createRegistry(?descriptors:Array<ComponentDescriptor>, ?partsDirectory:String,
       ?partSources:Map<String, String>, ?idPrefix:String):Result<ComponentRegistry, String> {
-    final scoped = new ComponentRegistry();
+    final scoped = ComponentRegistry();
     if (descriptors != null) {
       for (descriptor in descriptors) {
         _ = try scoped.register(descriptor);
@@ -221,7 +221,7 @@ class ComponentProjectDiscovery {
     if (parentName == "") return Ok([]);
 
     final prefix = parentName + ".";
-    final visited = new Map<String, Bool>();
+    final visited = Map<String, Bool>();
     if (ownFolder != "") visited.set(ownFolder, true);
 
     final siblingDirs:Array<String> = [];
@@ -288,7 +288,7 @@ class ComponentProjectDiscovery {
     final parentName = parentPath.name();
     if (parentName == "") return [];
     final prefix = parentName + ".";
-    final visited = new Map<String, Bool>();
+    final visited = Map<String, Bool>();
     if (ownFolder != "") visited.set(ownFolder, true);
     final dirs:Array<String> = [];
     for (compId in extractUseComponentIds(assemblySource)) {

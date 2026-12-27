@@ -3,17 +3,18 @@ class BackplateAssemblyTests {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var assets = CabinetToolExchange.prepare(CabinetBackplateCell.scene(), CabinetToolSet.backplateTools());
+    final assets = CabinetToolExchange.prepare(CabinetBackplateCell.scene(), CabinetToolSet.backplateTools());
     println("Prepared actual full-backplate CAD and three tool configurations.");
     _ = std.io.Stdio.stdout().flush();
-    var assembly = new CabinetBackplateAssembly(assets);
+    final assembly = CabinetBackplateAssembly(assets);
     assembly.observeWith(CabinetPoseInput.reference(assembly.owner.worldPose));
     defer assembly.dispose();
-    var clock = assembly.owner.cell.timeSeconds, refused = false;
+    final clock = assembly.owner.cell.timeSeconds;
+    var refused = false;
     try assembly.owner.requireSeatedModule("work/power") catch (_:Exception) refused = true;
     check(refused && assembly.owner.cell.timeSeconds == clock, "A kitted module must not qualify as seated");
     assembly.run();
-    var sequence = assembly.fastening;
+    final sequence = assembly.fastening;
     if (sequence == null) throw "Backplate lost its fastening continuation";
     check(assembly.poseInput != null && assembly.poseInput.used().length == 10,
       "Each executed kit placement must consume both identified pose estimates");
@@ -28,16 +29,16 @@ class BackplateAssemblyTests {
       check(assembly.owner.cell.parent("work/" + id) == "work/backplate",
         "Each module must remain attached to its actual backplate owner");
     }
-    var missions = assets.scene.missions;
+    final missions = assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Missing backplate mission";
     for (step in missions[0].steps) {
-      var job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
       if (job == null) throw "Lost declared fastener";
       check(assembly.owner.cell.parent(job.screw) == job.frame && sequence.attached(job),
         "Every screw must retain its accepted canonical attachment");
-      var socket =
+      final socket =
         assembly.owner.worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
-      var seat = assembly.owner.worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
+      final seat = assembly.owner.worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
       check(socket.translation().sub(seat.translation()).norm() < 0.00005,
         "Accepted screw must remain at its actual seat after withdrawal");
     }

@@ -28,38 +28,24 @@ class SimulatedGripper implements Gripper {
   /** Report measured contact; only a closed gripper can hold an object. */
   public function observeContact(detected:Bool, timestampNs:Int64):Void {
     graspedState = !openState && detected;
-    observations.push(new GripperObservation(detected, graspedState, timestampNs));
+    observations.push(GripperObservation(detected, graspedState, timestampNs));
   }
 
   public function isOpen():Bool return openState;
 
   public function isGrasped():Bool return graspedState;
 
-  function record(timestampNs:Int64):Void history.push(new GripperEvent(openState, graspedState, timestampNs));
+  function record(timestampNs:Int64):Void history.push(GripperEvent(openState, graspedState, timestampNs));
 }
 
 /** One contact observation and the resulting grasp state. */
 class GripperObservation {
-  public final contact:Bool;
-  public final grasped:Bool;
-  public final timestampNs:Int64;
 
-  public function new(contact:Bool, grasped:Bool, timestampNs:Int64) {
-    this.contact = contact;
-    this.grasped = grasped;
-    this.timestampNs = timestampNs;
-  }
+  public function new(public final contact:Bool, public final grasped:Bool, public final timestampNs:Int64) {}
 }
 
 /** One recorded `SimulatedGripper` state change. */
 class GripperEvent {
-  public final open:Bool;
-  public final grasped:Bool;
-  public final timestampNs:Int64;
 
-  public function new(open:Bool, grasped:Bool, timestampNs:Int64) {
-    this.open = open;
-    this.grasped = grasped;
-    this.timestampNs = timestampNs;
-  }
+  public function new(public final open:Bool, public final grasped:Bool, public final timestampNs:Int64) {}
 }

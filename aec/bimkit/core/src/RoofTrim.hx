@@ -28,7 +28,8 @@ struct RoofPrism {
     final a = path[0];
     var area = 0.0;
     for (i in 2...path.length) {
-      final b = path[i - 1], c = path[i];
+      final b = path[i - 1];
+      final c = path[i];
       area += (b.u - a.u) * (c.z - a.z) - (c.u - a.u) * (b.z - a.z);
     }
     return (end - start) * Math.abs(area) / 2;
@@ -73,18 +74,21 @@ struct RoofTrim {
   static function closeRim(s:RoofSpec, level:Storey, surface:RoofSurface, result:Array<RoofTrim>):Result<Void, String> {
     final trim = s.trim;
     if (trim == null || trim.rim.length == 0) return Ok();
-    final wall = new RoofFootprint(level, 0);
+    final wall = RoofFootprint(level, 0);
     if (s.cassetteCover == null || !wall.rectangular())
       return Err("A roof rim needs a cassette covering over a rectangular outline");
-    final underside = new RoofPanels([for (face in surface.faces) [for (i in face) surface.vertices[i]]]);
+    final underside = RoofPanels([for (face in surface.faces) [for (i in face) surface.vertices[i]]]);
     var inset = trim.rimInset * 1.0;
     for (layer in trim.rim) inset += layer.thickness;
     if (trim.rimInset < 0 || 2 * inset >= Math.min(wall.east() - wall.west(), wall.north() - wall.south()))
       return Err("Invalid roof rim thickness or inset");
     for (layer in trim.rim) {
       final outer = inset - layer.thickness;
-      final west = wall.west() + outer, east = wall.east() - outer;
-      final south = wall.south() + outer, north = wall.north() - outer, t = layer.thickness;
+      final west = wall.west() + outer;
+      final east = wall.east() - outer;
+      final south = wall.south() + outer;
+      final north = wall.north() - outer;
+      final t = layer.thickness;
       final faces:Array<Array<RoofVertex>> = [];
       for (r in [
         [west, south, east, south + t],
@@ -94,8 +98,8 @@ struct RoofTrim {
       ]) {
         for (face in underside.band(true, r[0], r[2]).band(false, r[1], r[3]).faces) faces.push(face);
       }
-      result.push(new RoofTrim(s.id + ":derived:rim-" + layer.id, "Roof rim / " + layer.material, layer,
-        new RoofPanels(faces), s.frameTop() + s.ventGap * s.slopeFactor(), []));
+      result.push(RoofTrim(s.id + ":derived:rim-" + layer.id, "Roof rim / " + layer.material, layer,
+        RoofPanels(faces), s.frameTop() + s.ventGap * s.slopeFactor(), []));
       inset = outer;
     }
     return Ok();
@@ -120,35 +124,41 @@ struct RoofTrim {
           }]);
         }
         final height = layer.thickness * factor;
-        result.push(new RoofTrim(s.id + ":derived:cover-" + layer.id, layer.material, layer,
-          new RoofPanels(faces), height, [], covering: true));
+        result.push(RoofTrim(s.id + ":derived:cover-" + layer.id, layer.material, layer,
+          RoofPanels(faces), height, [], covering: true));
         z += height;
       }
     }
     final trim = s.trim;
     if (trim == null) return Ok(result);
     try closeRim(s, level, surface, result);
-    final fascia = trim.fascia, soffit = trim.soffit;
+    final fascia = trim.fascia;
+    final soffit = trim.soffit;
     if (fascia != null) {
       if (fascia.thickness <= 0 || trim.drop < 0 || low - trim.drop <= level.elevation)
         return Err("Invalid fascia thickness or drop");
       final faces:Array<Array<RoofVertex>> = [];
-      final boardThickness = fascia.thickness, boardDrop = trim.drop;
+      final boardThickness = fascia.thickness;
+      final boardDrop = trim.drop;
       final edges = surface.edges.filter(e -> e.kind == Perimeter);
       final v = surface.vertices;
       for (e in edges) {
-        final a = v[e.a], b = v[e.b];
+        final a = v[e.a];
+        final b = v[e.b];
         final len = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
         if (len < 1e-7) continue;
-        final dx = (b.x - a.x) / len, dy = (b.y - a.y) / len;
+        final dx = (b.x - a.x) / len;
+        final dy = (b.y - a.y) / len;
         // CCW perimeter, outward to the right. One board owns each corner.
         // Prefer extending the level board so a rake ends at its true height.
         function join(other:Null<RoofEdge>, start:Bool):Float {
           if (other == null) return 0;
-          final p = v[other.a], q = v[other.b];
+          final p = v[other.a];
+          final q = v[other.b];
           final turn = (start ? -1 : 1) * (dx * (q.y - p.y) - dy * (q.x - p.x));
           if (turn == 0) return 0;
-          final flat = a.z == b.z, adjacentFlat = p.z == q.z;
+          final flat = a.z == b.z;
+          final adjacentFlat = p.z == q.z;
           if (!(flat == adjacentFlat ? dx != 0 : flat)) return 0;
           return turn > 0 ? boardThickness : -boardThickness;
         }
@@ -159,7 +169,7 @@ struct RoofTrim {
           return {x: a.x + dx * u + dy * d, y: a.y + dy * u - dx * d, z: a.z + (b.z - a.z) * u / len - boardDrop};
         faces.push([point(first, 0), point(first, fascia.thickness), point(last, fascia.thickness), point(last, 0)]);
       }
-      result.push(new RoofTrim(s.id + ":derived:fascia", "Fascia", fascia, new RoofPanels(faces),
+      result.push(RoofTrim(s.id + ":derived:fascia", "Fascia", fascia, RoofPanels(faces),
         s.finishedDepth() + trim.drop, []));
     }
     if (soffit != null) {
@@ -167,14 +177,14 @@ struct RoofTrim {
       // Independent wall layouts have no room footprint. Their roof uses the
       // storey envelope, so the inner limit is the same envelope without eaves.
       final footprint = level.spaces.length == 0 && !level.walls.exists(w -> !w.independent())
-        ? new RoofFootprint(level, 0, [{
+        ? RoofFootprint(level, 0, [{
           l: west + s.overhang,
           b: south + s.overhang,
           r: east - s.overhang,
           t: north - s.overhang
         }])
-        : new RoofFootprint(level, 0);
-      final underside = new RoofPanels([for (face in surface.faces) [for (i in face) surface.vertices[i]]]);
+        : RoofFootprint(level, 0);
+      final underside = RoofPanels([for (face in surface.faces) [for (i in face) surface.vertices[i]]]);
       final faces:Array<Array<RoofVertex>> = [];
       final returns:Array<RoofPrism> = [];
       final along = s.ridge == "x";
@@ -211,7 +221,8 @@ struct RoofTrim {
         final profiles = surface.sections(!along, (start + end) / 2);
         for (path in profiles) {
           for (i in 1...path.length) {
-            final a = path[i - 1], b = path[i];
+            final a = path[i - 1];
+            final b = path[i];
             if (b.u <= a.u || a.z == b.z) continue;
             for (lower in [true, false]) {
               final wall = along ? (lower ? footprint.south() : footprint.north())
@@ -220,19 +231,20 @@ struct RoofTrim {
               final h = lower ? Math.min(b.u, wall) : b.u;
               if (h <= l) continue;
               final slope = (b.z - a.z) / (b.u - a.u);
-              final z = a.z + (l - a.u) * slope, high = a.z + (h - a.u) * slope;
+              final z = a.z + (l - a.u) * slope;
+              final high = a.z + (h - a.u) * slope;
               final base = Math.min(z, high);
               if (2 * t > end - start) return Err("Soffit is too thick for the eave returns");
               for (at in [start, end - t]) {
-                returns.push(new RoofPrism(along, at, at + t,
+                returns.push(RoofPrism(along, at, at + t,
                   [{u: l, z: base}, {u: h, z: base}, {u: slope > 0 ? h : l, z: Math.max(z, high)}]));
               }
             }
           }
         }
       }
-      final panels = new RoofPanels(faces);
-      if (panels.area > 0) result.push(new RoofTrim(s.id + ":derived:soffit", "Soffit", soffit, panels, t, returns));
+      final panels = RoofPanels(faces);
+      if (panels.area > 0) result.push(RoofTrim(s.id + ":derived:soffit", "Soffit", soffit, panels, t, returns));
     }
     return Ok(result);
   }

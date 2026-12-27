@@ -31,7 +31,7 @@ function boardSignature(p:SheathingPiece):String {
     loadVariant("housing-t2-panels.hxon"),
     loadVariant("housing-t2-z-roof.hxon")
   ]) {
-    final frame = new ResolvedFraming(plan.building);
+    final frame = ResolvedFraming(plan.building);
     final audit = ManufacturingAudit.resolve(frame);
     final ids = audit.pieceIds();
     Expect.equal(ids.length, audit.totalMembers());
@@ -77,8 +77,8 @@ function boardSignature(p:SheathingPiece):String {
   final splitSource =
     wholeSource.replace('window "Window" #w1 { along = 600mm width = 1200mm height = 1200mm sill = 900mm }',
     'window "Window" #w1 { along = 600mm width = 1200mm height = 1200mm sill = 900mm }\n        panelBreak "Split" #p1 { along = 3600mm }');
-  final before = new ResolvedFraming(FramingPipeline.load(wholeSource).unwrap().building).walls[0];
-  final after = new ResolvedFraming(FramingPipeline.load(splitSource).unwrap().building).walls[0];
+  final before = ResolvedFraming(FramingPipeline.load(wholeSource).unwrap().building).walls[0];
+  final after = ResolvedFraming(FramingPipeline.load(splitSource).unwrap().building).walls[0];
 
   final beforeById:Map<String, String> = [];
   final beforeByGeom:Map<String, String> = [];
@@ -111,8 +111,8 @@ function boardSignature(p:SheathingPiece):String {
 }
 
 @:test function canonicalPanelSplitPreservesEveryUnchangedBoardWithoutStaleIdReuse():Void {
-  final before = new ResolvedFraming(HouseFiles.load("housing-t2.hxon").building);
-  final after = new ResolvedFraming(loadVariant("housing-t2-panels.hxon").building);
+  final before = ResolvedFraming(HouseFiles.load("housing-t2.hxon").building);
+  final after = ResolvedFraming(loadVariant("housing-t2-panels.hxon").building);
 
   final beforeById:Map<String, String> = [];
   final beforeByGeom:Map<String, String> = [];
@@ -150,7 +150,7 @@ function boardSignature(p:SheathingPiece):String {
 
 @:test function zPurlinSteelReconcilesDirectlyInManufacturingAudit():Void {
   final plan = loadVariant("housing-t2-z-roof.hxon");
-  final frame = new ResolvedFraming(plan.building);
+  final frame = ResolvedFraming(plan.building);
   final audit = ManufacturingAudit.resolve(frame);
   final measures = HousingMeasures.read(plan).unwrap();
 

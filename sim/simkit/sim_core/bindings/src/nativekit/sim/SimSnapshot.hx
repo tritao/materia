@@ -4,16 +4,13 @@ import NativeKitSim;
 
 /** Immutable simulation state captured after a fixed tick. */
 class SimSnapshot implements std.Disposable {
-  final owner:Ownednksim_snapshot;
   var disposed:Bool = false;
 
-  @:allow(nativekit.sim.SimWorld) private function new(owner:Ownednksim_snapshot) {
-    this.owner = owner;
-  }
+  @:allow(nativekit.sim.SimWorld) private function new(final owner:Ownednksim_snapshot) {}
 
   public function bodyCount():Int {
     ensureLive();
-    var result = NativeKitSim.nksim_snapshot_get_body_count(owner.borrow());
+    final result = NativeKitSim.nksim_snapshot_get_body_count(owner.borrow());
     SimWorld.check(result.status, "snapshot.bodyCount");
     return std.Int64.toInt(result.out_count);
   }
@@ -21,9 +18,9 @@ class SimSnapshot implements std.Disposable {
   public function bodyAt(index:Int):BodyState {
     ensureLive();
     if (index < 0) throw "Simulation snapshot body index cannot be negative";
-    var value = new nksim_body_state();
+    final value = new nksim_body_state();
     value.set_struct_size(nksim_body_state.byteSize());
-    var result = NativeKitSim.nksim_snapshot_get_body(owner.borrow(), index, value);
+    final result = NativeKitSim.nksim_snapshot_get_body(owner.borrow(), index, value);
     SimWorld.check(result.status, "snapshot.bodyAt");
     return BodyState.fromNative(value);
   }

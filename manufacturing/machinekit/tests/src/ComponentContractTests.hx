@@ -37,11 +37,11 @@ import std.test.Shards;
 /** What every component answers for: mass, ports, assembly and shared previews. */
 class ComponentContractTests {
   public static function massProperties():Void {
-    var tube = new MassTestTube();
-    var expected = (40 * 20 - 36 * 16) * 100 * 1e-9 * 2700;
+    final tube = MassTestTube();
+    final expected = (40 * 20 - 36 * 16) * 100 * 1e-9 * 2700;
     near(tube.massProperties().mass, expected, "rectangular tube analytic mass", 1e-9);
     near(tube.massProperties().centreOfMass.z, 50, "tube centre of mass");
-    check(new MassTestTube().massProperties().mass > 0, "Geometry-only override must provide computed mass");
+    check(MassTestTube().massProperties().mass > 0, "Geometry-only override must provide computed mass");
     check(tube.massProperties() == tube.massProperties(), "component mass estimate is cached");
     check(switch tube.massProperties().source {
       case Computed(Preview):
@@ -51,7 +51,7 @@ class ComponentContractTests {
     }, "preview mass source");
     tube.setMaterial("steel");
     near(tube.massProperties().mass, expected * 7850 / 2700, "material change refreshes mass", 1e-9);
-    var declared = new MassTestBlock(0.5).massProperties();
+    final declared = MassTestBlock(0.5).massProperties();
     near(declared.mass, 0.5, "declared mass overrides geometry");
     near(declared.centreOfMass.x, 1, "declared centre of mass");
     check(switch declared.source {
@@ -61,29 +61,30 @@ class ComponentContractTests {
         false;
     }, "declared mass source");
     check(declared.inertia == null, "declared mass does not silently invent inertia");
-    throws(() -> new MasslessTestPart().massProperties(), "has no geometry or declared mass");
+    throws(() -> MasslessTestPart().massProperties(), "has no geometry or declared mass");
 
-    var block = new MassTestBlock();
-    var assembly = new MachineAssembly();
+    final block = MassTestBlock();
+    final assembly = MachineAssembly();
     assembly.addComponent("a", block);
     assembly.addComponent("b", block);
     throws(() -> assembly.encode(), "Code-only member");
     assembly.addMate("link", "fixed", "a", "right", "b", "origin");
     assembly.addBomItem({partNumber: "RAIL-CUT", description: "Unmodelled rail", quantity: 1, material: "steel"});
-    var combined = assembly.massProperties();
+    final combined = assembly.massProperties();
     near(combined.mass, 0.0054, "two block mass", 1e-9);
     near(combined.centreOfMass.x, 10, "solved assembly centre of mass x");
     near(combined.centreOfMass.z, 5, "solved assembly centre of mass z");
-    var childFirst = new MachineAssembly();
+    final childFirst = MachineAssembly();
     for (id in ["a", "b", "c"]) childFirst.addComponent(id, block);
     childFirst.addMate("second", "fixed", "b", "right", "c", "origin");
     childFirst.addMate("first", "fixed", "a", "right", "b", "origin");
-    var childFirstPoses = childFirst.solvedPoses();
-    var middlePose = childFirstPoses.get("b"), leafPose = childFirstPoses.get("c");
+    final childFirstPoses = childFirst.solvedPoses();
+    final middlePose = childFirstPoses.get("b");
+    final leafPose = childFirstPoses.get("c");
     if (middlePose == null || leafPose == null) throw "Child-first MachineAssembly poses are missing";
     near(middlePose.x, 20, "child-first MachineAssembly middle pose");
     near(leafPose.x, 40, "child-first MachineAssembly leaf pose");
-    var combinedInertia = combined.inertia ?? throw "combined assembly has no inertia";
+    final combinedInertia = combined.inertia ?? throw "combined assembly has no inertia";
     near(combinedInertia.xx, 0.09, "two block axial inertia", 1e-8);
     near(combinedInertia.yy, 0.63, "parallel axis inertia", 1e-8);
     near(combinedInertia.zz, 0.63, "parallel axis inertia about z", 1e-8);
@@ -91,83 +92,83 @@ class ComponentContractTests {
     check(combined.unaccounted.length == 1 && combined.unaccounted[0] == "RAIL-CUT", "unaccounted BOM extras");
     assembly.addBomItem({partNumber: "TUBE-MASS", description: "Tube", quantity: 1, material: "polyurethane"},
       2,
-      Point(0.001, new Vector(10, 0, 5)));
-    var withTube = assembly.massProperties();
+      Point(0.001, Vector(10, 0, 5)));
+    final withTube = assembly.massProperties();
     near(withTube.mass, combined.mass + 0.002, "BOM extra mass uses quantity");
     check(withTube.unaccounted.length == 1 && withTube.unaccounted[0] == "RAIL-CUT",
       "mass-accounted BOM line is not unaccounted");
 
-    var inner = new MachineAssembly();
+    final inner = MachineAssembly();
     inner.addComponent("a", block);
     inner.addComponent("b", block);
     inner.addMate("link", "fixed", "a", "right", "b", "origin");
-    var outer = new MachineAssembly();
+    final outer = MachineAssembly();
     outer.include("unit", inner);
     near(outer.massProperties().mass, inner.massProperties().mass, "included assembly mass", 1e-9);
     near(outer.massProperties().centreOfMass.x,
       inner.massProperties().centreOfMass.x,
       "included assembly centre of mass");
-    var outerInertia = outer.massProperties().inertia ?? throw "including assembly has no inertia";
-    var innerInertia = inner.massProperties().inertia ?? throw "included assembly has no inertia";
+    final outerInertia = outer.massProperties().inertia ?? throw "including assembly has no inertia";
+    final innerInertia = inner.massProperties().inertia ?? throw "included assembly has no inertia";
     near(outerInertia.yy, innerInertia.yy, "included assembly inertia");
     inner.addComponent("late", block);
     check(outer.subassemblies()[0].assembly.components().length == 2, "include keeps a snapshot of the source builder");
 
-    var moving = new MachineAssembly();
+    final moving = MachineAssembly();
     moving.addComponent("a", block);
     moving.addComponent("b", block);
-    moving.addMateOnAxis("slide", "prismatic", "a", "origin", "b", "origin", new AssemblyVector(1, 0, 0), 20);
-    var model = new AssemblyModel();
+    moving.addMateOnAxis("slide", "prismatic", "a", "origin", "b", "origin", AssemblyVector(1, 0, 0), 20);
+    final model = AssemblyModel();
     moving.addTo(model, "");
-    var state = model.initialState();
+    final state = model.initialState();
     state.setJoint("slide", 30);
     near(moving.massProperties(state).centreOfMass.x, 15, "configured moving centre of mass");
-    var movingInertia = moving.massProperties(state).inertia ?? throw "moving assembly has no inertia";
+    final movingInertia = moving.massProperties(state).inertia ?? throw "moving assembly has no inertia";
     near(movingInertia.yy, 1.305, "configured moving inertia", 1e-8);
-    var tubeItem:BomItem = {partNumber: "MOVING-TUBE", description: "Tube", quantity: 1, material: "polyurethane"};
-    moving.addBomItem(tubeItem, 1, Attached(0.001, "b", new Vector(0, 0, 0)));
+    final tubeItem:BomItem = {partNumber: "MOVING-TUBE", description: "Tube", quantity: 1, material: "polyurethane"};
+    moving.addBomItem(tubeItem, 1, Attached(0.001, "b", Vector(0, 0, 0)));
     moving.addBomItem({partNumber: "FIXED-TUBE", description: "Fixed tube", quantity: 1, material: "polyurethane"},
       1,
-      Point(0.001, new Vector(0, 0, 0)));
-    var at30 = moving.massProperties(state);
+      Point(0.001, Vector(0, 0, 0)));
+    final at30 = moving.massProperties(state);
     state.setJoint("slide", 40);
-    var at40 = moving.massProperties(state);
+    final at40 = moving.massProperties(state);
     near(at40.centreOfMass.x - at30.centreOfMass.x,
       10 * (block.massProperties().mass + 0.001) / at40.mass,
       "moving member and attached tube shift centre of mass",
       1e-9);
-    throws(() -> moving.addBomItem(tubeItem, 1, Attached(0.001, "missing", new Vector())), "Unknown assembly member");
-    var offsetInner = new MachineAssembly();
+    throws(() -> moving.addBomItem(tubeItem, 1, Attached(0.001, "missing", Vector())), "Unknown assembly member");
+    final offsetInner = MachineAssembly();
     offsetInner.addComponent("part", block);
-    offsetInner.addBomItem(tubeItem, 1, Attached(0.001, "part", new Vector(2, 0, 0)));
-    var offsetOuter = new MachineAssembly();
-    offsetOuter.include("unit", offsetInner, new AssemblyFrame(50, 0, 0, 0, 0, 0, 1));
+    offsetInner.addBomItem(tubeItem, 1, Attached(0.001, "part", Vector(2, 0, 0)));
+    final offsetOuter = MachineAssembly();
+    offsetOuter.include("unit", offsetInner, AssemblyFrame(50, 0, 0, 0, 0, 0, 1));
     near(offsetOuter.massProperties().centreOfMass.x,
       50 + (0.001 * 2) / (block.massProperties().mass + 0.001),
       "included attached mass follows include pose");
 
-    var missing = new MachineAssembly();
-    missing.addComponent("declared", new MassTestBlock(0.5));
-    var incomplete = missing.massProperties();
+    final missing = MachineAssembly();
+    missing.addComponent("declared", MassTestBlock(0.5));
+    final incomplete = missing.massProperties();
     check(incomplete.inertia == null && incomplete.unaccountedInertia[0] == "declared",
       "declared mass reports missing inertia");
-    var rotated = new MachineAssembly();
+    final rotated = MachineAssembly();
     rotated.addComponent("declared",
-      new MassTestBlock(1, true),
-      new AssemblyFrame(0, 0, 0, 0, 0, Math.sqrt(0.5), Math.sqrt(0.5)));
-    var rotatedInertia = rotated.massProperties().inertia ?? throw "rotated declared mass has no inertia";
+      MassTestBlock(1, true),
+      AssemblyFrame(0, 0, 0, 0, 0, Math.sqrt(0.5), Math.sqrt(0.5)));
+    final rotatedInertia = rotated.massProperties().inertia ?? throw "rotated declared mass has no inertia";
     near(rotatedInertia.xx, 3, "declared tensor rotates into assembly frame");
     near(rotatedInertia.yy, 2, "declared tensor y moment rotates into assembly frame");
   }
 
   public static function ports():Void {
-    var path = InstancePath.of("robot/tool/cup");
+    final path = InstancePath.of("robot/tool/cup");
     check(path.segments().join(",") == "robot,tool,cup" && path.parent() == "robot/tool",
       "instance path exposes segments and parent");
     throws(() -> InstancePath.segment("bad/name"), "cannot contain");
-    var pathAssembly = new MachineAssembly();
+    final pathAssembly = MachineAssembly();
     pathAssembly.group("Test");
-    throws(() -> pathAssembly.addComponent("bad/name", new MassTestBlock()), "cannot contain");
+    throws(() -> pathAssembly.addComponent("bad/name", MassTestBlock()), "cannot contain");
     check(PortInterfaces.compatible(PushIn(6),
       PushIn(6)) && !PortInterfaces.compatible(PushIn(6), PushIn(8)) && PortInterfaces.compatible(Plug("M12", 4),
       Plug("M12", 4)) && !PortInterfaces.compatible(Plug("M12", 4),
@@ -175,7 +176,7 @@ class ComponentContractTests {
       Thread("G1/8-F")),
       "port interfaces compare by value with thread mating rules");
 
-    var changer = new PortTestComponent("CHANGER");
+    final changer = PortTestComponent("CHANGER");
     changer.defineConnector("airFace");
     changer.definePort("robotAir", Pneumatic, Consumer, PushIn(6), false, "airFace");
     changer.definePort("toolAir", Pneumatic, Passive, PushIn(6));
@@ -185,27 +186,27 @@ class ComponentContractTests {
     throws(() -> changer.definePort("badTube", Pneumatic, Supply, PushIn(0)), "Invalid port interface");
     throws(() -> changer.definePort("bad", Pneumatic, Supply, Unspecified, false, "missing"), "Missing connector");
     throws(() -> changer.defineBridge("robotAir", "missing"), "Missing port");
-    var wrongBridge = new PortTestComponent("BRIDGE");
+    final wrongBridge = PortTestComponent("BRIDGE");
     wrongBridge.definePort("air", Pneumatic, Consumer, Unspecified);
     wrongBridge.definePort("vacuum", Vacuum, Supply, Unspecified);
     throws(() -> wrongBridge.defineBridge("air", "vacuum"), "same kind");
-    var supplyInlet = new PortTestComponent("SUPPLY-INLET");
+    final supplyInlet = PortTestComponent("SUPPLY-INLET");
     supplyInlet.definePort("in", Pneumatic, Supply, Unspecified);
     supplyInlet.definePort("out", Pneumatic, Passive, Unspecified);
     throws(() -> supplyInlet.defineBridge("in", "out"), "Supply inlet");
 
-    var manifold = new PortTestComponent("MANIFOLD");
+    final manifold = PortTestComponent("MANIFOLD");
     manifold.definePort("in", Pneumatic, Passive, PushIn(6));
     manifold.definePort("out", Pneumatic, Passive, PushIn(6));
     manifold.defineBridge("in", "out");
-    var generator = new PortTestComponent("GENERATOR");
+    final generator = PortTestComponent("GENERATOR");
     generator.definePort("air", Pneumatic, Consumer, PushIn(6), true);
     generator.definePort("vacuum", Vacuum, Supply, PushIn(6));
     generator.defineConversion("air", "vacuum");
-    var cup = new PortTestComponent("CUP");
+    final cup = PortTestComponent("CUP");
     cup.definePort("vacuum", Vacuum, Consumer, PushIn(6), true);
 
-    var tool = new MachineAssembly();
+    final tool = MachineAssembly();
     tool.group("Vacuum tool");
     tool.addComponent("changer", changer);
     tool.addComponent("manifold", manifold);
@@ -220,46 +221,46 @@ class ComponentContractTests {
       "manifold",
       "in",
       {partNumber: "TUBE-6", description: "6 mm tube", quantity: 1, material: "polyurethane"},
-      Attached(0.001, "changer", new Vector(0, 0, 0)));
+      Attached(0.001, "changer", Vector(0, 0, 0)));
     tool.connectPorts("air", "manifold", "out", "generator", "air");
     tool.connectPorts("vacuum", "generator", "vacuum", "cup", "vacuum");
     tool.exposePort("robotAir", "changer", "robotAir");
-    var toolProblems = tool.validate();
+    final toolProblems = tool.validate();
     check(toolProblems.length == 0, "compatible service path validates: " + '${toolProblems.slice(0, 3)}');
     check(tool.billOfMaterials().quantity("TUBE-6") == 1, "connection line reaches BOM");
-    var source = tool.upstream("cup", "vacuum");
+    final source = tool.upstream("cup", "vacuum");
     check(source.port.instanceId == "changer" && source.port.portName == "robotAir" && source.external,
       "cup vacuum traces through generator, manifold, and changer bridge");
-    var model = new AssemblyModel();
+    final model = AssemblyModel();
     tool.addTo(model, "tool");
     check(model.definition().joints.length == 0, "port connections are not CAD mates");
-    var station = new MachineAssembly();
+    final station = MachineAssembly();
     station.group("Test");
     station.includeAsGroup("Included tool", "tool", tool);
     check(station.portNames().length == 0, "included ports are not automatically public");
     throws(() -> station.port("tool/robotAir"), "Missing assembly port");
-    var top = new MachineAssembly();
+    final top = MachineAssembly();
     top.group("Test");
     top.includeAsGroup("Included station", "station", station);
     check(top.portNames().length == 0, "unexposed ports stay private across three levels");
     station.exposePort("airSupply", "tool/changer", "robotAir");
     check(station.port("airSupply").instanceId == "tool/changer", "port can be re-exposed under a new name");
     check(top.portNames().length == 0, "a containing assembly does not inherit exposed ports");
-    var includedSource = station.upstream("tool/cup", "vacuum");
+    final includedSource = station.upstream("tool/cup", "vacuum");
     check(includedSource.port.instanceId == "tool/changer"
       && includedSource.port.portName == "robotAir" && includedSource.external,
       "included service path retains its source");
     check(station.billOfMaterials().quantity("TUBE-6") == 1, "included line is counted once");
-    var vacuumSource = new PortTestComponent("VACUUM-SOURCE");
+    final vacuumSource = PortTestComponent("VACUUM-SOURCE");
     vacuumSource.definePort("vacuum", Vacuum, Supply, PushIn(6));
-    var reversed = new MachineAssembly();
+    final reversed = MachineAssembly();
     reversed.group("Test");
     reversed.addComponent("generator", vacuumSource);
     reversed.addComponent("cup", cup);
     reversed.connectPorts("reverse", "cup", "vacuum", "generator", "vacuum");
     check(reversed.upstream("cup", "vacuum").port.instanceId == "generator",
       "consumer-first connection traces to its supply");
-    var unfinished = new MachineAssembly();
+    final unfinished = MachineAssembly();
     unfinished.group("Test");
     unfinished.addComponent("source", vacuumSource);
     unfinished.addComponent("cup", cup);
@@ -268,35 +269,35 @@ class ComponentContractTests {
     check(unfinished.upstream("cup", "vacuum").port.instanceId == "source",
       "upstream works while another required input is unconnected");
     throws(() -> unfinished.validate(), "Required consumer port");
-    var incompleteTool = new MachineAssembly();
+    final incompleteTool = MachineAssembly();
     incompleteTool.group("Vacuum tool");
     incompleteTool.addComponent("cup", cup);
     incompleteTool.exposePort("vacuum", "cup", "vacuum");
-    var parent = new MachineAssembly();
+    final parent = MachineAssembly();
     parent.group("Test");
     parent.includeAsGroup("Tool", "tool", incompleteTool);
     check(parent.portNames().length == 0, "included required input is private until re-exposed");
     throws(() -> parent.validate(), "Required consumer port");
     parent.exposePort("tool/vacuum", "tool/cup", "vacuum");
     check(parent.validate().length == 0, "parent must explicitly re-expose an included required input");
-    var connectedParent = new MachineAssembly();
+    final connectedParent = MachineAssembly();
     connectedParent.group("Test");
     connectedParent.includeAsGroup("Included tool", "tool", incompleteTool);
     connectedParent.addComponent("source", vacuumSource);
     connectedParent.connectPorts("feed", "tool/cup", "vacuum", "source", "vacuum");
     check(connectedParent.validate().length == 0, "parent can connect an included required input directly");
-    var unwired = new MachineAssembly();
+    final unwired = MachineAssembly();
     unwired.group("Test");
     unwired.addComponent("cup", cup);
-    unwired.addTo(new AssemblyModel(), "");
+    unwired.addTo(AssemblyModel(), "");
     unwired.massProperties();
     throws(() -> unwired.validate(), "Required consumer port");
-    var unrelated = new PortTestComponent("UNRELATED");
+    final unrelated = PortTestComponent("UNRELATED");
     unrelated.definePort("power", ElectricalPower, Consumer, Unspecified, true);
     unrelated.definePort("air", Pneumatic, Supply, Unspecified);
-    var power = new PortTestComponent("POWER");
+    final power = PortTestComponent("POWER");
     power.definePort("output", ElectricalPower, Supply, Unspecified);
-    var misleading = new MachineAssembly();
+    final misleading = MachineAssembly();
     misleading.group("Test");
     misleading.addComponent("device", unrelated);
     misleading.addComponent("power", power);
@@ -304,35 +305,35 @@ class ComponentContractTests {
     check(misleading.upstream("device", "air").port.instanceId == "device",
       "upstream does not infer service conversion from unrelated power");
 
-    var diagnosticsAssembly = new MachineAssembly();
+    final diagnosticsAssembly = MachineAssembly();
 
     diagnosticsAssembly.group("Test");
     diagnosticsAssembly.addComponent("cupA", cup);
     diagnosticsAssembly.addComponent("cupB", cup);
-    var diagnosticsSource = new PortTestComponent("DIAGNOSTICS-SOURCE");
+    final diagnosticsSource = PortTestComponent("DIAGNOSTICS-SOURCE");
     diagnosticsSource.definePort("air", Pneumatic, Supply, PushIn(6));
     diagnosticsAssembly.addComponent("source", diagnosticsSource);
     diagnosticsAssembly.connectPorts("bad-kind", "source", "air", "cupA", "vacuum");
-    var findings = diagnosticsAssembly.check().items;
+    final findings = diagnosticsAssembly.check().items;
     check(findings.length == 2 && findings[0].code == "port.kind-mismatch" && findings[0].subject == "bad-kind"
       && findings[1].code == "port.required-unconnected" && findings[1].subject == "cupB/vacuum",
       "diagnostics collect independent connection and required-port faults");
     throws(() -> diagnosticsAssembly.validate(), "mismatched kinds");
-    var structure = new MachineAssembly();
+    final structure = MachineAssembly();
     structure.group("Test");
-    structure.addComponent("root", new MassTestBlock());
-    structure.addComponent("child", new MassTestBlock());
+    structure.addComponent("root", MassTestBlock());
+    structure.addComponent("child", MassTestBlock());
     structure.addMate("first", "fixed", "root", "right", "child", "origin");
     structure.addMate("second", "fixed", "root", "origin", "child", "right");
     structure.addCoupling("missing-joints", "absent-a", "absent-b", 1);
-    var structuralFindings = structure.check().items;
+    final structuralFindings = structure.check().items;
     check(structuralFindings.length == 2 && structuralFindings[0].code == "assembly.multiple-parents"
       && structuralFindings[0].subject == "child" && structuralFindings[1].code == "assembly.missing-coupling-joint"
       && structuralFindings[1].subject == "missing-joints",
       "diagnostics collect independent structural faults");
     throws(() -> structure.validateStructure(), "two parent joints");
 
-    var unconnected = new MachineAssembly();
+    final unconnected = MachineAssembly();
 
     unconnected.group("Test");
     unconnected.addComponent("cup", cup);
@@ -340,7 +341,7 @@ class ComponentContractTests {
     unconnected.exposePort("vacuum", "cup", "vacuum");
     check(unconnected.validate().length == 0, "exposed consumer can be supplied by parent assembly");
 
-    var badKind = new MachineAssembly();
+    final badKind = MachineAssembly();
 
     badKind.group("Test");
     badKind.addComponent("changer", changer);
@@ -351,32 +352,32 @@ class ComponentContractTests {
     badKind.addComponent("otherCup", cup);
     badKind.connectPorts("valid", "source", "vacuum", "otherCup", "vacuum");
     throws(() -> badKind.upstream("otherCup", "vacuum"), "mismatched kinds");
-    var supplier = new PortTestComponent("SUPPLIER");
+    final supplier = PortTestComponent("SUPPLIER");
     supplier.definePort("air", Pneumatic, Supply, PushIn(6));
-    var doubleSupply = new MachineAssembly();
+    final doubleSupply = MachineAssembly();
     doubleSupply.group("Test");
     doubleSupply.addComponent("a", supplier);
     doubleSupply.addComponent("b", supplier);
     doubleSupply.connectPorts("wrong", "a", "air", "b", "air");
     throws(() -> doubleSupply.validate(), "incompatible roles");
-    var consumer = new PortTestComponent("CONSUMER");
+    final consumer = PortTestComponent("CONSUMER");
     consumer.definePort("air", Pneumatic, Consumer, PushIn(6));
-    var doubleConsumer = new MachineAssembly();
+    final doubleConsumer = MachineAssembly();
     doubleConsumer.group("Test");
     doubleConsumer.addComponent("a", consumer);
     doubleConsumer.addComponent("b", consumer);
     doubleConsumer.connectPorts("wrong", "a", "air", "b", "air");
     throws(() -> doubleConsumer.validate(), "incompatible roles");
-    var threaded = new PortTestComponent("THREADED");
+    final threaded = PortTestComponent("THREADED");
     threaded.definePort("air", Pneumatic, Consumer, Thread("G1/8"));
-    var mismatch = new MachineAssembly();
+    final mismatch = MachineAssembly();
     mismatch.group("Test");
     mismatch.addComponent("a", supplier);
     mismatch.addComponent("b", threaded);
     mismatch.connectPorts("adapter-needed", "a", "air", "b", "air");
     mismatch.validateStructure();
     throws(() -> mismatch.validate(), "mismatched interfaces");
-    var branch = new MachineAssembly();
+    final branch = MachineAssembly();
     branch.group("Test");
     branch.addComponent("a", supplier);
     branch.addComponent("b", consumer);
@@ -388,24 +389,24 @@ class ComponentContractTests {
 
   public static function assembly():Void {
     assemblyValidation();
-    var example = new MotorShaftBearings();
+    final example = MotorShaftBearings();
     check(example.screw.designation == "ISO4762-M3x10", "selected mount screw");
-    var plate = example.plate.geometry();
+    final plate = example.plate.geometry();
     solid(plate, "motor plate");
     near(plate.volume(), 62.3 * 62.3 * 6 - Math.PI * (11.1 * 11.1 + 4 * 1.7 * 1.7) * 6, "plate volume");
     plate.close();
     for (entry in example.components()) {
-      var part = entry.component.geometry(Envelope);
+      final part = entry.component.geometry(Envelope);
       check(part.valid(), '${entry.id} envelope is invalid');
       part.close();
     }
 
-    var model = example.assembly();
-    var definition = model.definition("motor-shaft-bearings");
+    final model = example.assembly();
+    final definition = model.definition("motor-shaft-bearings");
     check(definition.joints.length == 10, "assembly joint count");
-    var state = model.initialState("motor-shaft-bearings");
+    final state = model.initialState("motor-shaft-bearings");
     near(state.worldConnector("plate", "bolt2").z, 6, "plate top");
-    var head = state.worldConnector("screw2", "head");
+    final head = state.worldConnector("screw2", "head");
     near(head.x, -15.5, "screw head x");
     near(head.y, 15.5, "screw head y");
     near(head.z, 6, "screw head seat");
@@ -416,30 +417,30 @@ class ComponentContractTests {
     state.setJoint("coupling", Math.PI / 3);
     state.forwardKinematics();
     for (id in ["bearingA", "bearingB"]) {
-      var axis = state.worldConnector(id, "axis");
+      final axis = state.worldConnector(id, "axis");
       near(axis.x, 0, '$id stays on the motor axis x', 1e-9);
       near(axis.y, 0, '$id stays on the motor axis y', 1e-9);
     }
-    var turned = state.worldPose("bearingA");
+    final turned = state.worldPose("bearingA");
     near(2 * Math.atan2(turned.qz, turned.qw), Math.PI / 3, "bearing turns with the shaft");
     near(state.worldConnector("screw2", "head").x, -15.5, "screws do not rotate");
 
-    var lines = example.bom().lines();
+    final lines = example.bom().lines();
     check(lines.length == 7, "BOM line count");
-    var bom = example.bom();
+    final bom = example.bom();
     check(bom.quantity("ISO4762-M3x10") == 4, "screw quantity");
     check(bom.quantity("608-2Z") == 2, "bearing quantity");
     check(bom.quantity("17HS19-1684S1") == 1, "motor quantity");
     check(bom.quantity("DIN6885-B-2x2x6") == 1, "key quantity");
     check(bom.quantity("DIN471-8") == 1, "ring quantity");
-    var duplicate = new Bom();
+    final duplicate = Bom();
     duplicate.add({partNumber: "X", description: "a", quantity: 1, material: null});
     throws(() -> duplicate.add({partNumber: "X", description: "b", quantity: 1, material: null}), "conflicting");
   }
 
   static function assemblyValidation():Void {
-    var bearing = DeepGrooveBearing.metric("608");
-    var invalid = new MachineAssembly();
+    final bearing = DeepGrooveBearing.metric("608");
+    final invalid = MachineAssembly();
     invalid.addComponent("a", bearing);
     throws(() -> invalid.addMate("x", "fixed", "missing", "axis", "a", "axis"), "Unknown assembly member");
     throws(() -> invalid.addMate("x", "fixed", "a", "missing", "a", "axis"), "Unknown connector");
@@ -452,34 +453,34 @@ class ComponentContractTests {
     invalid.addMate("second", "fixed", "c", "axis", "b", "axis");
     throws(() -> invalid.validate(), "two parent joints");
 
-    var cycle = new MachineAssembly();
+    final cycle = MachineAssembly();
     cycle.addComponent("a", bearing);
     cycle.addComponent("b", bearing);
     cycle.addMate("ab", "fixed", "a", "axis", "b", "axis");
     cycle.addMate("ba", "fixed", "b", "axis", "a", "axis");
     throws(() -> cycle.validate(), "cycle");
-    throws(() -> new MachineAssembly().include("nested", cycle), "cycle");
+    throws(() -> MachineAssembly().include("nested", cycle), "cycle");
 
-    var coupling = new MachineAssembly();
+    final coupling = MachineAssembly();
     coupling.addComponent("a", bearing);
     coupling.addComponent("b", bearing);
     coupling.addMate("ab", "fixed", "a", "axis", "b", "axis");
     coupling.addCoupling("drive", "ab", "missing", 1);
     throws(() -> coupling.validate(), "missing joint");
 
-    var inner = new MachineAssembly();
+    final inner = MachineAssembly();
     inner.addComponent("a", bearing);
     inner.addComponent("b", bearing);
     inner.addMate("ab", "fixed", "a", "axis", "b", "axis");
     inner.validate();
-    var outer = new MachineAssembly();
+    final outer = MachineAssembly();
     outer.include("unit", inner);
     outer.validate();
     throws(() -> outer.include("unit", inner), "Duplicate included assembly");
     check(outer.subassemblies().length == 1 && outer.subassemblies()[0].id == "unit"
       && outer.subassemblies()[0].assembly != inner && outer.subassemblies()[0].assembly.components().length == 2,
       "included assembly keeps an identified snapshot");
-    var model = new AssemblyModel();
+    final model = AssemblyModel();
     outer.addTo(model, "");
     check(model.definition().joints.length == 1, "included joint is prefixed and valid");
   }
@@ -487,7 +488,7 @@ class ComponentContractTests {
   /** Occurrences sharing one scene definition keep all of their connectors; a clash is refused. */
   public static function assemblyPreviewSharing():Void {
     function model(frameB:AssemblyFrame):materia.assembly.AssemblyDefinition {
-      var assembly = new AssemblyModel("mm");
+      final assembly = AssemblyModel("mm");
       assembly.add("a");
       assembly.connector("a", "shared", AssemblyFrames.axial(0, 0, 0));
       assembly.connector("a", "onlyA", AssemblyFrames.axial(1, 0, 0));
@@ -496,25 +497,25 @@ class ComponentContractTests {
       assembly.connector("b", "onlyB", AssemblyFrames.axial(2, 0, 0));
       return assembly.definition("sharing");
     }
-    var merged = model(AssemblyFrames.axial(0, 0, 0));
+    final merged = model(AssemblyFrames.axial(0, 0, 0));
     AssemblyPreview.shareDefinitions(merged, ["b" => "a"]);
     check(merged.definitions.length == 1, "shared occurrences keep one definition");
-    var names = [for (connector in merged.definitions[0].connectors) connector.name];
+    final names = [for (connector in merged.definitions[0].connectors) connector.name];
     std.Comparison.sort(names);
     check(names.join(",") == "onlyA,onlyB,shared", 'shared definition carries every connector, got $names');
     check([for (occurrence in merged.occurrences) occurrence.definition].join(",") == "a,a", "both occurrences use it");
     throws(() -> AssemblyPreview.shareDefinitions(model(AssemblyFrames.axial(0, 0, 5)), ["b" => "a"]),
       'give connector "shared" different frames');
-    var assembly = new MachineAssembly();
-    for (id in ["a", "b", "c"]) assembly.addComponent(id, new MassTestBlock());
+    final assembly = MachineAssembly();
+    for (id in ["a", "b", "c"]) assembly.addComponent(id, MassTestBlock());
     assembly.addMemberConnector("a", "seat", AssemblyFrames.axial(0, 0, 10));
     assembly.addMemberConnector("b", "seat", AssemblyFrames.axial(0, 0, 20));
     assembly.addMemberConnector("c", "seat", AssemblyFrames.axial(0, 0, 20));
-    var scene = SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(assembly, "different-seats")));
-    var saved = scene.assemblyDefinition ?? throw "shared preview has no assembly definition";
+    final scene = SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(assembly, "different-seats")));
+    final saved = scene.assemblyDefinition ?? throw "shared preview has no assembly definition";
     check(scene.parts.length == 2 && saved.definitions.length == 2,
       "Automatic sharing splits incompatible seat frames while retaining compatible geometry sharing");
-    var state = new cadkit.modeling.AssemblyState(saved, scene.assemblyState);
+    final state = cadkit.modeling.AssemblyState(saved, scene.assemblyState);
     near(state.worldConnector("a", "seat").z, 10, "First occurrence retains its own seat");
     near(state.worldConnector("b", "seat").z, 20, "Second occurrence retains its different seat");
     near(state.worldConnector("c", "seat").z, 20, "Compatible third occurrence shares the second definition");
@@ -525,11 +526,11 @@ private class MassTestBlock extends MachineComponent {
   public function new(?declared:Float, withInertia:Bool = false) {
     super("TEST-BLOCK", "10 mm test block", "aluminium 6061", true);
     addConnector("origin", Mount, AssemblyFrames.identity());
-    addConnector("right", Mount, new AssemblyFrame(20, 0, 0, 0, 0, 0, 1));
+    addConnector("right", Mount, AssemblyFrame(20, 0, 0, 0, 0, 0, 1));
     if (declared != null) {
       declareMass(declared,
-        new Vector(1, 2, 3),
-        withInertia ? new InertiaTensor(2, 0, 0, 3, 0, 4) : null);
+        Vector(1, 2, 3),
+        withInertia ? InertiaTensor(2, 0, 0, 3, 0, 4) : null);
     }
   }
 
@@ -542,7 +543,7 @@ private class MassTestBlock extends MachineComponent {
 private class MassTestTube extends MachineComponent {
   public function new() super("TEST-TUBE", "Rectangular test tube", "aluminium 6061", true);
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return new RectTube(40, 20, 2).geometry(100);
+  override public function geometry(detail:ComponentDetail = Preview):Part return RectTube(40, 20, 2).geometry(100);
 }
 
 private class MasslessTestPart extends MachineComponent {

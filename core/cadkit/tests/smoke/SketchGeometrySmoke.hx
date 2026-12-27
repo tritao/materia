@@ -15,10 +15,10 @@ import std.collections.ReadonlyArray;
  */
 class SketchGeometrySmoke {
   public static function run():Void {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 10, 10)).addPoint(new SketchPoint("c", 0,
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("a", 0, 0)).addPoint(SketchPoint("b", 10, 10)).addPoint(SketchPoint("c", 0,
       10))
-      .addPoint(new SketchPoint("d", 10, 0)).addPoint(new SketchPoint("e", 5.2, 4.9)).addPoint(new SketchPoint("f", 20,
+      .addPoint(SketchPoint("d", 10, 0)).addPoint(SketchPoint("e", 5.2, 4.9)).addPoint(SketchPoint("f", 20,
       0));
     sketch.addEntity(SketchEntity.line("ab", "a", "b")).addEntity(SketchEntity.line("cd", "c", "d", true))
       .addEntity(SketchEntity.circle("ring", "e", 3.5));
@@ -31,8 +31,8 @@ class SketchGeometrySmoke {
     sketch.addConstraint(SketchConstraint.fixed("fix-e", "e")).addConstraint(SketchConstraint.radius("ring-radius",
       "ring", 3))
       .addConstraint(SketchConstraint.radius("bowl-radius", "bowl", 4));
-    var solved = sketch.solve();
-    var geometry = SketchGeometry.build(sketch, solved);
+    final solved = sketch.solve();
+    final geometry = SketchGeometry.build(sketch, solved);
     defer geometry.close();
     check(geometry);
   }
@@ -41,13 +41,13 @@ class SketchGeometrySmoke {
     expect(geometry.entityIds.join(",") == "ab,cd,ring,bowl", "entity order: " + geometry.entityIds.join(","));
 
     // The centre is fixed at (5.2, 4.9), so the lines cross at (5, 5) and the ring (radius 3, solved) around (5.2, 4.9) meets each twice.
-    var hits = geometry.intersections();
-    var byPair = [for (hit in hits) hit.first + "/" + hit.second];
+    final hits = geometry.intersections();
+    final byPair = [for (hit in hits) hit.first + "/" + hit.second];
     expect(byPair.count(pair -> pair == "ab/cd") == 1, "ab/cd meet once: " + byPair.join(" "));
     expect(byPair.count(pair -> pair == "ab/ring") == 2, "ab/ring meet twice: " + byPair.join(" "));
     expect(byPair.count(pair -> pair == "cd/ring") == 2, "cd/ring meet twice: " + byPair.join(" "));
     expect(hits.length == 5, "five meetings, got " + hits.length);
-    var crossing = find(hits, "ab", "cd");
+    final crossing = find(hits, "ab", "cd");
     near(crossing.x, 5, "crossing x");
     near(crossing.y, 5, "crossing y");
     near(crossing.firstT, 0.5, "crossing t on ab");
@@ -61,33 +61,33 @@ class SketchGeometrySmoke {
     expect(geometry.intersections().length == 5, "asking again gives the same answer");
 
     // Nearest: the ring's top (its radius solved to 3, not the authored 3.5), the arc's bottom, nothing far away.
-    var top = need(geometry.nearest(5.2, 8.5, 1), "a nearest entity to (5.2, 8.5)");
+    final top = need(geometry.nearest(5.2, 8.5, 1), "a nearest entity to (5.2, 8.5)");
     expect(top.entity == "ring", "nearest to (5.2, 8.5) is the ring");
     near(top.y, 7.9, "ring top");
     near(top.distance, 0.6, "distance to the ring");
     near(top.t, 0.25, "t at the ring's top");
     // The arc runs clockwise from angle 0 to pi, through the bottom: t = 0.5 is straight below the centre.
-    var bottom = need(geometry.nearest(20, -6, 3), "a nearest entity to (20, -6)");
+    final bottom = need(geometry.nearest(20, -6, 3), "a nearest entity to (20, -6)");
     expect(bottom.entity == "bowl", "nearest to (20, -6) is the arc");
     near(bottom.y, -4, "arc bottom");
     near(bottom.t, 0.5, "t at the arc's bottom");
     // Straight above the centre is off the clockwise arc: its nearest point is an end, 4 from the centre.
-    var above = need(geometry.nearest(20, 6, 100), "a nearest entity to (20, 6)");
+    final above = need(geometry.nearest(20, 6, 100), "a nearest entity to (20, 6)");
     expect(above.entity == "bowl", "nearest to (20, 6) is the arc");
     near(above.y, 0, "arc end");
     expect(geometry.nearest(100, 100, 5) == null, "nothing within reach");
 
-    var polylines = geometry.polylines(0.01);
+    final polylines = geometry.polylines(0.01);
     expect(polylines.length == 4, "a polyline per entity");
     expect(polylines[0].length == 4, "a line is two points");
-    var ring = polylines[2];
+    final ring = polylines[2];
     near(ring[0], ring[ring.length - 2], "ring polyline closes (x)");
     near(ring[1], ring[ring.length - 1], "ring polyline closes (y)");
-    var bowl = polylines[3];
+    final bowl = polylines[3];
     near(bowl[0], 24, "arc starts at angle 0, on the solved radius");
     near(bowl[1], 0, "arc start y");
     near(bowl[bowl.length - 2], 16, "arc ends at angle pi");
-    var middle = (bowl.length / 4).toInt() * 2;
+    final middle = (bowl.length / 4).toInt() * 2;
     expect(bowl[middle + 1] < -3, "the clockwise arc passes below its centre");
   }
 

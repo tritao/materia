@@ -69,15 +69,10 @@ struct AccountedItem implements Equatable {
  * that every `Included` owner exists, and that waste allowances never stack on `Ordered` or `Lot` quantities.
  */
 class QuantityAccount {
-  public final revision:String;
-  public final option:String;
   public final items:Array<AccountedItem> = [];
   final index:Map<String, AccountedItem> = [];
 
-  public function new(revision:String = "", option:String = "default") {
-    this.revision = revision;
-    this.option = option;
-  }
+  public function new(public final revision:String = "", public final option:String = "default") {}
 
   public function byPath(path:String):Null<AccountedItem> return index.get(path);
 
@@ -188,7 +183,7 @@ class QuantityAccount {
       } else {
         entry.appliesTo;
       };
-      try add(new AccountedItem(path, entry.item, entry.quantity, status, entry.lossAllowance, appliesTo));
+      try add(AccountedItem(path, entry.item, entry.quantity, status, entry.lossAllowance, appliesTo));
     }
     try verify();
     return Ok();
@@ -217,7 +212,7 @@ class QuantityAccount {
       ? '"' + text.replace('"', '""') + '"' : text;
 
   public function csv():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("revision,option,path,item,amount,unit,basis,status,target,loss_allowance\n");
     for (entry in items) {
       final rounded = entry.quantity.amount.roundTo(6);

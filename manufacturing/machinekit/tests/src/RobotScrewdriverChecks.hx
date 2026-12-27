@@ -23,19 +23,19 @@ class RobotScrewdriverChecks {
   }
 
   static function checkAssemblyPreviews():Void {
-    var decoded = SceneArtifact.decode(ScrewdrivingAssemblyPreviewFixture.assembly());
+    final decoded = SceneArtifact.decode(ScrewdrivingAssemblyPreviewFixture.assembly());
     if (decoded.missions == null
       || decoded.missions[0].steps.length != 4) {
       throw "Whole screw mission lost its four fastenings";
     }
-    var registered = SceneArtifact.decode(ScrewdrivingAssemblyPreviewFixture.registered());
+    final registered = SceneArtifact.decode(ScrewdrivingAssemblyPreviewFixture.registered());
     if (registered.missions == null || registered.missions[0].steps.length != 5 || registered.missions[0].steps[0].kind
       != "findWork" || registered.missions[0].steps[0].contactWork == null || registered.robotSensors == null
       || [for (sensor in registered.robotSensors) if (sensor.kind == "tool_contact") sensor].length
       != 1) {
       throw "Touch-registration project lost its CAD references, typed sensor or four named fastenings";
     }
-    var forceSearch = SceneArtifact.decode(ScrewdrivingAssemblyPreviewFixture.forceSearch());
+    final forceSearch = SceneArtifact.decode(ScrewdrivingAssemblyPreviewFixture.forceSearch());
     if (forceSearch.missions == null || forceSearch.missions[0].screwEntrySearch == null
       || forceSearch.robotSensors == null || [for (sensor in forceSearch.robotSensors) if (sensor.id
       == "arm/tool/force-torque" && sensor.kind == "force_torque") sensor].length
@@ -46,35 +46,38 @@ class RobotScrewdriverChecks {
   }
 
   static function checkAccessDiagnostics():Void {
-    var design = ScrewdrivingAssemblyPreviewFixture.design();
-    var robotTools = design.scene.robotTools;
+    final design = ScrewdrivingAssemblyPreviewFixture.design();
+    final robotTools = design.scene.robotTools;
     if (robotTools == null) throw "Access test lost its robot tools";
-    var tools = [for (tool in robotTools) if (tool.screwdriver != null) tool];
+    final tools = [for (tool in robotTools) if (tool.screwdriver != null) tool];
     if (tools.length != 1) throw "Access test lost its screwdriver";
-    var tool = tools[0], state = design.state, capacity = tool.screwdriver;
+    final tool = tools[0];
+    final state = design.state;
+    final capacity = tool.screwdriver;
     if (capacity == null) throw "Access test lost its feed capability";
-    var feedJoint = capacity.feedJoint;
-    var fastening = design.found.require()[0],
-      selected = [for (job in design.jobs) if (job.fastening == fastening.name()) job][0];
-    var recovery = selected.recovery;
+    final feedJoint = capacity.feedJoint;
+    final fastening = design.found.require()[0];
+    final selected = [for (job in design.jobs) if (job.fastening == fastening.name()) job][0];
+    final recovery = selected.recovery;
     if (recovery == null) throw "Access test lost its reserve";
-    var recoveryRejectMember = recovery.rejectMember;
-    var recoveryReject = recovery.reject;
-    var replacement = recovery.replacement;
-    var before = [for (i in 1...7) state.joint('arm/j$i')], beforeFeed = state.joint(feedJoint);
+    final recoveryRejectMember = recovery.rejectMember;
+    final recoveryReject = recovery.reject;
+    final replacement = recovery.replacement;
+    final before = [for (i in 1...7) state.joint('arm/j$i')];
+    final beforeFeed = state.joint(feedJoint);
     PosedParts.scope(parts -> {
-      var access = new ScrewdrivingAccessFixture(design.cell,
+      final access = ScrewdrivingAccessFixture(design.cell,
         state,
         design.jobs,
         design.staging,
         parts,
         design.scene.metresPerUnit,
         tool);
-      var x = replacement.pickup.x;
-      var origPickup = replacement.pickup;
-      var badPickup:AssemblyFrame = new AssemblyFrame(x + 10, origPickup.y,
+      final x = replacement.pickup.x;
+      final origPickup = replacement.pickup;
+      final badPickup:AssemblyFrame = AssemblyFrame(x + 10, origPickup.y,
         origPickup.z, origPickup.qx, origPickup.qy, origPickup.qz, origPickup.qw);
-      var badJob:materia.project.SceneScrewDefinition.SceneScrew = {
+      final badJob:materia.project.SceneScrewDefinition.SceneScrew = {
         fastening: selected.fastening,
         screw: selected.screw,
         frame: selected.frame,
@@ -105,27 +108,27 @@ class RobotScrewdriverChecks {
         delivery: selected.delivery,
         clamped: selected.clamped
       };
-      var badJobs = [for (job in design.jobs) job == selected ? badJob : job];
-      var badAccess = new ScrewdrivingAccessFixture(design.cell,
+      final badJobs = [for (job in design.jobs) job == selected ? badJob : job];
+      final badAccess = ScrewdrivingAccessFixture(design.cell,
         state,
         badJobs,
         design.staging,
         parts,
         design.scene.metresPerUnit,
         tool);
-      var unreachable = badAccess.problem(fastening);
+      final unreachable = badAccess.problem(fastening);
       if (unreachable == null || !unreachable.contains("replacement pickup") || !unreachable.contains("unreachable"))
         throw 'Unreachable reserve has no named access diagnostic: $unreachable';
-      var controller = state.worldPose("controller");
-      var presenter = selected.presenter;
+      final controller = state.worldPose("controller");
+      final presenter = selected.presenter;
       if (presenter == null) throw "Presented access fixture lost its presenter";
-      var pickup = selected.pickup;
+      final pickup = selected.pickup;
       if (pickup == null) throw "Presented access fixture lost its pickup";
-      var pick = AssemblyFrames.compose(state.worldPose(presenter),
-        new AssemblyFrame(pickup.x / design.scene.metresPerUnit, pickup.y / design.scene.metresPerUnit,
+      final pick = AssemblyFrames.compose(state.worldPose(presenter),
+        AssemblyFrame(pickup.x / design.scene.metresPerUnit, pickup.y / design.scene.metresPerUnit,
         pickup.z / design.scene.metresPerUnit, pickup.qx, pickup.qy, pickup.qz, pickup.qw));
       state.setRootPose("controller", AssemblyFrames.translation(pick.x, pick.y, pick.z));
-      var blocked = access.problem(fastening);
+      final blocked = access.problem(fastening);
       state.setRootPose("controller", controller);
       if (blocked == null || !blocked.contains("controller")
         || !blocked.contains("hits")) {

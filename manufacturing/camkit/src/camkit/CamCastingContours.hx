@@ -22,20 +22,21 @@ class CamCastingContours {
     if (!Math.isFinite(tolerance) || tolerance <= 0) throw context + " needs positive chord tolerance";
     if (!Math.isFinite(z)) throw context + " needs a finite work plane";
     try CastingProfileGeometry.validate(profile) catch (error:Exception) throw context + ": " + '$error';
-    var points:Array<Vec3> = [];
-    var exact:Array<drawingkit.dxf.Segment> = [];
+    final points:Array<Vec3> = [];
+    final exact:Array<drawingkit.dxf.Segment> = [];
     function map(p:materia.casting.CastingPrism.CastingPoint2):spatialkit.Vec2 {
-      var x = p.x - minX;
-      return new spatialkit.Vec2((mirrorX ? widthMm - x : x) * 0.001 + margin, (p.y - minY) * 0.001 + margin);
+      final x = p.x - minX;
+      return spatialkit.Vec2((mirrorX ? widthMm - x : x) * 0.001 + margin, (p.y - minY) * 0.001 + margin);
     }
     for (s in profile) {
-      var a = map(s.start), b = map(s.end);
-      var centerPt = s.center;
+      final a = map(s.start);
+      final b = map(s.end);
+      final centerPt = s.center;
       if (centerPt == null) {
         exact.push(drawingkit.dxf.Segment.line(a, b));
       }
       else {
-        var center = map(centerPt);
+        final center = map(centerPt);
         exact.push(drawingkit.dxf.Segment.arc(center,
           CastingProfiles.distance(centerPt, s.start) * 0.001,
           Math.atan2(a.y - center.y, a.x - center.x),
@@ -43,18 +44,18 @@ class CamCastingContours {
       }
       var count = 1;
       if (centerPt != null) {
-        var radius = CastingProfiles.distance(centerPt, s.start) * 0.001;
-        var angle = 2 * Math.acos(Math.max(-1, Math.min(1, 1 - tolerance / radius)));
+        final radius = CastingProfiles.distance(centerPt, s.start) * 0.001;
+        final angle = 2 * Math.acos(Math.max(-1, Math.min(1, 1 - tolerance / radius)));
         if (angle <= 0) throw context + " chord tolerance is below numeric resolution";
         count = Math.ceil(Math.abs(s.sweep) / Math.min(Math.PI / 2, angle));
       }
       if (count > 10000 || points.length + count > 50000) throw context + " contour exceeds sampling limit";
       for (i in 0...count) {
-        var p = map(CastingProfiles.point(s, i / count));
-        points.push(new Vec3(p.x, p.y, z));
+        final p = map(CastingProfiles.point(s, i / count));
+        points.push(Vec3(p.x, p.y, z));
       }
     }
-    var result = new CamContour(points) {exactBoundary = exact, chordTolerance = tolerance};
+    final result = CamContour(points) {exactBoundary = exact, chordTolerance = tolerance};
     return result;
   }
 }

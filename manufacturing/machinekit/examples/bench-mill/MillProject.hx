@@ -18,10 +18,10 @@ class MillProject {
   public static function baseMold():Bytes return moldScene(Base);
   public static function columnMold():Bytes return moldScene(Column);
   static function moldScene(casting:MillMoldSetup.MillMoldCasting):Bytes {
-    var data = SceneArtifact.decode(MillMoldPreview.scene(smallFrame(), casting));
-    var baseProject = data.project;
+    final data = SceneArtifact.decode(MillMoldPreview.scene(smallFrame(), casting));
+    final baseProject = data.project;
     if (baseProject == null) throw "Mold scene missing project metadata";
-    var updatedData:SceneArtifact.SceneArtifactData = {
+    final updatedData:SceneArtifact.SceneArtifactData = {
       sheets: data.sheets,
       lengthUnit: data.lengthUnit,
       metresPerUnit: data.metresPerUnit,
@@ -59,35 +59,35 @@ class MillProject {
   }
 
   public static function smallFrame(?casting:MillCastingDetails):BenchMillFrame {
-    var reference = new BenchMill(false, false),
-      f = MillFramePreview.layout(reference),
-      guide = LinearRailBlock.metric(BenchMill.RAIL,
-        LinearRailBlock.SUPPLIER);
-    var z = MillFramePreview.zLayout(reference, f, guide),
-      xy = new MillXYStageLayout(f,
-        z.spindleY,
-        BenchMill.RAIL,
-        guide,
-        SupportedScrewDrive.m60dBk12());
+    final reference = BenchMill(false, false);
+    final f = MillFramePreview.layout(reference);
+    final guide = LinearRailBlock.metric(BenchMill.RAIL,
+      LinearRailBlock.SUPPLIER);
+    final z = MillFramePreview.zLayout(reference, f, guide);
+    final xy = MillXYStageLayout(f,
+      z.spindleY,
+      BenchMill.RAIL,
+      guide,
+      SupportedScrewDrive.m60dBk12());
     return BenchMillFrame.create(f, z, xy, casting);
   }
   public static function smallAssembly():MachineAssembly {
-    return MillFramePreview.concept(new BenchMill(false, false), smallFrame());
+    return MillFramePreview.concept(BenchMill(false, false), smallFrame());
   }
   public static function small():Bytes {
-    var frame = smallFrame();
+    final frame = smallFrame();
     if (frame.xyAxis == null) throw "Small mill frame requires its XY stage";
-    var xy:MillXYStageLayout = frame.xyAxis;
-    var bytes = new MillMachiningSetup(MillFramePreview.concept(new BenchMill(false, false), frame),
+    final xy:MillXYStageLayout = frame.xyAxis;
+    final bytes = MillMachiningSetup(MillFramePreview.concept(BenchMill(false, false), frame),
       ["xyStage/x", "xyStage/y", "zAxis/z"],
       "xyStage/table",
       xy.tableTop).scene("mill-small",
       ["250 x 160 x 250 mm mechanical mill with shared bearing-block mission."]);
-    var data = SceneArtifact.decode(bytes);
-    var baseProject:materia.project.SceneArtifact.SceneArtifactProject = data.project ?? {
+    final data = SceneArtifact.decode(bytes);
+    final baseProject:materia.project.SceneArtifact.SceneArtifactProject = data.project ?? {
       dynamicParts: [], motions: []
     };
-    var updatedData:SceneArtifact.SceneArtifactData = {
+    final updatedData:SceneArtifact.SceneArtifactData = {
       sheets: data.sheets,
       lengthUnit: data.lengthUnit,
       metresPerUnit: data.metresPerUnit,
@@ -132,8 +132,8 @@ class MillProject {
     return SceneArtifact.encode(updatedData);
   }
   public static function large():Bytes {
-    var layout = new MillCapacityLayout();
-    return new MillMachiningSetup(MillCapacityStudy.build(layout, false),
+    final layout = MillCapacityLayout();
+    return MillMachiningSetup(MillCapacityStudy.build(layout, false),
       ["xyStage/x", "xyStage/y", "zAxis/z"],
       "xyStage/table",
       layout.tableTop).scene("mill-large",
@@ -144,8 +144,8 @@ class MillProject {
    * Imported bearing mass substitutes are for display only, not sizing.
    */
   public static function scene(assembly:MachineAssembly, id:String, diagnostics:Array<String>):Bytes {
-    var data = AssemblyPreview.scene(assembly, id, 0, displayMass);
-    var updatedData:SceneArtifact.SceneArtifactData = {
+    final data = AssemblyPreview.scene(assembly, id, 0, displayMass);
+    final updatedData:SceneArtifact.SceneArtifactData = {
       sheets: data.sheets,
       lengthUnit: data.lengthUnit,
       metresPerUnit: data.metresPerUnit,
@@ -174,23 +174,26 @@ class MillProject {
   static function displayMass(component:MachineComponent):MassProperties {
     if (!(component is MotorMount) || cast(component, MotorMount).spec.massKg != null)
       return component.massProperties();
-    var geometry = component.geometry(), props = geometry.massProperties();
+    final geometry = component.geometry();
+    final props = geometry.massProperties();
     geometry.close();
-    return new MassProperties(props.volume * 1e-9 * 7850,
+    return MassProperties(props.volume * 1e-9 * 7850,
       props.centerOfMass,
       machinekit.component.MassProperties.MassSource.Computed(Preview));
   }
 
   public static function main():Void {
-    var root = std.process.Environment.variable("MATERIA_ROOT"),
-      dir = root + "/manufacturing/machinekit/examples/bench-mill/build/mill";
+    final root = std.process.Environment.variable("MATERIA_ROOT");
+    final dir = root + "/manufacturing/machinekit/examples/bench-mill/build/mill";
     std.fs.Files.createDirectory(dir).unwrap();
-    var assembly = smallAssembly(), reference = new BenchMill(false, false), f = MillFramePreview.layout(reference);
-    var z = MillFramePreview.zLayout(reference, f, LinearRailBlock.metric(BenchMill.RAIL, LinearRailBlock.SUPPLIER));
+    final assembly = smallAssembly();
+    final reference = BenchMill(false, false);
+    final f = MillFramePreview.layout(reference);
+    final z = MillFramePreview.zLayout(reference, f, LinearRailBlock.metric(BenchMill.RAIL, LinearRailBlock.SUPPLIER));
     MillSpindleIntegrity.checkPayload(assembly, z).throwIfErrors();
     MillSpindleIntegrity.checkMotorRemoval(assembly, z.spindle.motorRemoval()).throwIfErrors();
-    var bytes = small();
-    var decoded = SceneArtifact.decode(bytes);
+    final bytes = small();
+    final decoded = SceneArtifact.decode(bytes);
     for (id in [
       "xyStage/screwX",
       "xyStage/screwY",
@@ -202,7 +205,7 @@ class MillProject {
     ]) {
       if (decoded.parts.count(p -> p.id == id) != 1) throw "Unified small scene is missing " + id;
     }
-    var exported = decoded.assemblyDefinition;
+    final exported = decoded.assemblyDefinition;
     if (exported == null) throw "Unified small scene is missing its assembly";
     var owned = 0;
     for (occurrence in assembly.definition().occurrences) {

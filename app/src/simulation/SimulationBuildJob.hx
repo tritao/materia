@@ -23,15 +23,15 @@ class SimulationBuildJob {
   /** Wakes the host when preparation reports a phase or finishes, so an idle host polls at once. */
   public final control:WakingLoadControl;
   public final startedAt:Float = std.time.Clock.unixTime();
-  final state = new Guarded(new SimulationBuildState());
+  final state = Guarded(SimulationBuildState());
 
   public function new(source:ApplicationSimulation,
       configuration:SensorConfiguration,
       scene:EditorScene,
       session:ProjectDocumentSession,
       ?events:EventPump) {
-    control = new WakingLoadControl(events);
-    var self = this;
+    control = WakingLoadControl(events);
+    final self = this;
     // Collect editable models on the owner thread: robotModels updates the configuration's
     // current selection and caches while resolving the complete set of robots.
     var models:Null<Array<{
@@ -45,10 +45,10 @@ class SimulationBuildJob {
     try models = configuration.robotModels() catch (error:Exception) captureFailure = '$error';
     final initialFailure = captureFailure;
     function prepare():Void {
-      var target = source.preparationTarget();
+      final target = source.preparationTarget();
       var problem:Null<String> = null;
       try {
-        var failure = initialFailure;
+        final failure = initialFailure;
         if (failure != null) throw failure;
         if (!target.rebuild(configuration, scene, session, false, self.control, models)) {
           throw target.error ?? "Simulation rebuild failed";

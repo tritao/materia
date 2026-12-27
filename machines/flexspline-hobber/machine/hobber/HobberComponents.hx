@@ -44,7 +44,7 @@ class HobberComponents {
     registry.classify(HobberZBellowsPart.recipeType().id, "Covers and wipers", ComponentKind.Supplier);
   }
   public static function registry():ComponentRegistry {
-    var registry = MachineKitComponents.standard();
+    final registry = MachineKitComponents.standard();
     register(registry);
     return registry;
   }

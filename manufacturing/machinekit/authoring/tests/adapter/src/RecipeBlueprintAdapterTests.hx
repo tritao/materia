@@ -53,7 +53,7 @@ function facetBool(bp:Blueprint, facetKind:String, field:String):Null<Bool> {
   Expect.that(lenSpec.defaultValue != null && lenSpec.defaultValue.match(Number(6.0, "length")));
   Expect.that(!lenSpec.required);
 
-  final radAngle = RecipeBlueprintAdapter.parameterToInputSpec(new ComponentParameter("pressureAngle", Angle,
+  final radAngle = RecipeBlueprintAdapter.parameterToInputSpec(ComponentParameter("pressureAngle", Angle,
     Number(Math.PI / 9.0), "rad", 14.5 * Math.PI / 180.0, 25.0 * Math.PI / 180.0));
   Expect.equal(radAngle.type, "quantity:angle");
   Expect.equal(radAngle.unit ?? "", "deg");
@@ -167,12 +167,12 @@ function facetBool(bp:Blueprint, facetKind:String, field:String):Null<Bool> {
 
 function requireBlueprint(eval:EvaluatedAssembly, id:String):Blueprint {
   final bp = eval.blueprint(id);
-  if (bp == null) throw new Exception('Missing blueprint for #$id');
+  if (bp == null) throw Exception('Missing blueprint for #$id');
   return bp;
 }
 
 @:test function wrappedLegacyRecipesWorkInsideFixedGrammarComponentAssembly():Void {
-  final registry = new ComponentRegistry();
+  final registry = ComponentRegistry();
   registry.register(XyzStageBlueprint.descriptor()).unwrap();
   for (desc in RecipeBlueprintAdapter.wrapAll([MotorPlate.recipeType(), FlatWasher.recipeType(),
     HexBolt.recipeType()])) {
@@ -181,12 +181,12 @@ function requireBlueprint(eval:EvaluatedAssembly, id:String):Blueprint {
 
   var source = 'assembly "Mixed Legacy And Blueprint Cell" {\n  length_unit = "mm"\n}\n';
   source = ComponentAssembly.insertComponent(source, registry, XyzStageBlueprint.ID, "Stage",
-    new InsertComponentOptions("stage")).unwrap().source;
+    InsertComponentOptions("stage")).unwrap().source;
   source = ComponentAssembly.insertComponent(source, registry, "machinekit.assembly.motor-plate", "Adapter Plate",
-    new InsertComponentOptions("plate", null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    InsertComponentOptions("plate", null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
     ["thickness" => Number(6.0, "length")])).unwrap().source;
   source = ComponentAssembly.insertComponent(source, registry, "machinekit.standard.hex-bolt", "Clamp Bolt",
-    new InsertComponentOptions("bolt", null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    InsertComponentOptions("bolt", null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
     ["size" => Text("M5"), "length" => Number(16.0, "length")])).unwrap().source;
 
   final closing = source.splitOnceLast("}");
@@ -216,9 +216,9 @@ function requireBlueprint(eval:EvaluatedAssembly, id:String):Blueprint {
 
 function main():Int {
   return TestRun.run([
-    new TestCase("parameterMappingCoversAllLegacyParameterKinds", parameterMappingCoversAllLegacyParameterKinds),
-    new TestCase("wrapsFlatWasherHexBoltAndMotorPlateRecipes", wrapsFlatWasherHexBoltAndMotorPlateRecipes),
-    new TestCase("wrappedLegacyRecipesWorkInsideFixedGrammarComponentAssembly",
+    TestCase("parameterMappingCoversAllLegacyParameterKinds", parameterMappingCoversAllLegacyParameterKinds),
+    TestCase("wrapsFlatWasherHexBoltAndMotorPlateRecipes", wrapsFlatWasherHexBoltAndMotorPlateRecipes),
+    TestCase("wrappedLegacyRecipesWorkInsideFixedGrammarComponentAssembly",
       wrappedLegacyRecipesWorkInsideFixedGrammarComponentAssembly)
   ]);
 }

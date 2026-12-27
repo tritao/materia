@@ -14,36 +14,39 @@ class ScaleGizmoTests {
     check(failed, "Expected scale rejection");
   }
   public static function run():Void {
-    var pivot = new Vec3(0, 0, 0),
-      camera = new GizmoCamera(new Vec3(10, 10, 10),
-        pivot,
-        new Vec3(0, 0, 1),
-        800,
-        600);
+    final pivot = Vec3(0, 0, 0);
+    final camera = GizmoCamera(Vec3(10, 10, 10),
+      pivot,
+      Vec3(0, 0, 1),
+      800,
+      600);
     for (basis in [GizmoBasis.world(),
       GizmoBasis.fromQuaternion(0, 0, Math.sin(Math.PI / 12), Math.cos(Math.PI / 12))]) {
-      var layout = new ScaleGizmo(camera, pivot, basis);
+      final layout = ScaleGizmo(camera, pivot, basis);
       check(layout.shapes().length == 4, "Missing scale handles");
       for (shape in layout.shapes()) {
-        var points = shape.points(), x = 0.0, y = 0.0;
+        final points = shape.points();
+        var x = 0.0;
+        var y = 0.0;
         for (point in points) {
           x += point.x / points.length;
           y += point.y / points.length;
         }
         check(layout.pick(x, y) == shape.handle, "Scale draw/pick disagree");
-        var drag = layout.begin(shape.handle, x, y, 0.25);
+        final drag = layout.begin(shape.handle, x, y, 0.25);
         check(drag.update(x, y) == 1, "Off-grid scale jumped on grab");
-        var center = camera.project(pivot);
+        final center = camera.project(pivot);
         if (center == null) throw "Missing scale center";
-        var dx = layout.pixels / Math.sqrt(2), dy = -dx;
+        var dx = layout.pixels / Math.sqrt(2);
+        var dy = -dx;
         if (shape.handle != Uniform) {
           dx = points[1].x - center.x;
           dy = points[1].y - center.y;
         }
-        var factor = drag.update(x + 0.6 * dx, y + 0.6 * dy);
+        final factor = drag.update(x + 0.6 * dx, y + 0.6 * dy);
         check(factor != null && Math.abs(factor - 1.5) < 0.000001, "Scale factor or snap is wrong");
-        var factors = drag.factors(1.5);
-        var expected = switch shape.handle {
+        final factors = drag.factors(1.5);
+        final expected = switch shape.handle {
           case ScaleX:
             [1.5, 1.0, 1.0];
           case ScaleY:
@@ -65,18 +68,19 @@ class ScaleGizmoTests {
       check(layout.shapes()[0].points().length == 2, "Expected a two-point axis shaft");
       rejects(() -> layout.begin(Uniform, 0, 0));
     }
-    var normal = new ScaleGizmo(camera, pivot, GizmoBasis.world());
-    var distant = new ScaleGizmo(new GizmoCamera(new Vec3(100, 100, 100), pivot, new Vec3(0, 0, 1), 800, 600),
+    final normal = ScaleGizmo(camera, pivot, GizmoBasis.world());
+    final distant = ScaleGizmo(GizmoCamera(Vec3(100, 100, 100), pivot, Vec3(0, 0, 1), 800, 600),
       pivot,
       GizmoBasis.world());
     for (i in 0...normal.shapes().length) {
-      var a = normal.shapes()[i].points(), b = distant.shapes()[i].points();
+      final a = normal.shapes()[i].points();
+      final b = distant.shapes()[i].points();
       for (j in 0...a.length) {
         check(Math.abs(a[j].x - b[j].x) < 0.000001 && Math.abs(a[j].y - b[j].y) < 0.000001,
           "Zoom changed logical scale size");
       }
     }
-    check(new ScaleGizmo(camera, new Vec3(1000, 1000, 1000), GizmoBasis.world()).shapes().length == 0,
+    check(ScaleGizmo(camera, Vec3(1000, 1000, 1000), GizmoBasis.world()).shapes().length == 0,
       "Clipped scale was pickable");
     println("Scale draw/pick, oriented factors, snapping, zoom, invalid proposals and frozen lifecycle passed");
   }

@@ -8,49 +8,33 @@ import spatialkit.Vec3;
 
 /** A delivered profile carries its pose at capture, on the same source clock. */
 class LaserProfileCapture {
-  public final profile:LaserProfile;
-  public final calibration:LaserCalibration;
-  public final captureToWork:Transform3;
-  public final workFrame:String;
-  public final poseTime:Float;
 
-  public function new(profile:LaserProfile, calibration:LaserCalibration, captureToWork:Transform3, workFrame:String,
-      poseTime:Float, poseClock:String) {
+  public function new(public final profile:LaserProfile, public final calibration:LaserCalibration,
+      public final captureToWork:Transform3, public final workFrame:String,
+      public final poseTime:Float, poseClock:String) {
     if (profile == null || calibration == null || captureToWork == null || workFrame == null || workFrame == ""
       || !Math.isFinite(poseTime) || Math.abs(poseTime - profile.captureTime) > 1e-9 || poseClock != profile.clock) {
       throw "Laser capture requires its synchronized capture-time pose";
     }
-    this.profile = profile;
-    this.calibration = calibration;
-    this.captureToWork = captureToWork;
-    this.workFrame = workFrame;
-    this.poseTime = poseTime;
   }
 }
 
 /** Retains stamped measurements; missing or stale observations cannot produce nominal corrections. */
 class LaserSeamTracker {
-  public final sensorFrame:String;
-  public final workFrame:String;
-  public final clock:String;
-  public final maxAgeSeconds:Float;
   public final estimator:LaserSeamEstimator;
   var latest:Null<LaserProfileCapture> = null;
   var sequence:Int = -1;
   var captureTime:Float = -1;
   var lastNow:Float = -1;
 
-  public function new(sensorFrame:String, workFrame:String, clock:String, maxAgeSeconds:Float,
+  public function new(public final sensorFrame:String, public final workFrame:String, public final clock:String,
+      public final maxAgeSeconds:Float,
       ?estimator:LaserSeamEstimator) {
     if (sensorFrame == null || sensorFrame == "" || workFrame == null || workFrame == ""
       || clock == null || clock == "" || !Math.isFinite(maxAgeSeconds) || maxAgeSeconds <= 0) {
       throw "Laser tracking needs explicit frames, source clock and freshness limit";
     }
-    this.sensorFrame = sensorFrame;
-    this.workFrame = workFrame;
-    this.clock = clock;
-    this.maxAgeSeconds = maxAgeSeconds;
-    this.estimator = estimator ?? new LaserSeamEstimator();
+    this.estimator = estimator ?? LaserSeamEstimator();
   }
 
   /** Out-of-order packets are ignored; malformed context and undelivered observations fail. */
@@ -60,7 +44,7 @@ class LaserSeamTracker {
       || capture.profile.clock != clock) {
       throw "Laser tracking observation frame or clock differs";
     }
-    var profile = capture.profile;
+    final profile = capture.profile;
     if (profile.deliveryTime > now + 1e-9) throw "Laser observation has not been delivered on the source clock";
     if (profile.sequence <= sequence || profile.captureTime <= captureTime) return false;
     latest = capture;
@@ -71,7 +55,7 @@ class LaserSeamTracker {
 
   public function measure(now:Float, nominalPoint:Vec3, tangent:Vec3, faceA:Vec3, faceB:Vec3):LaserSeamObservation {
     checkTime(now);
-    var capture = latest;
+    final capture = latest;
     if (capture == null) throw "Missing laser seam observation";
     if (now - capture.profile.captureTime > maxAgeSeconds) throw "Stale laser seam observation";
     return estimator.estimate(capture.profile, capture.calibration, capture.captureToWork, nominalPoint, tangent,

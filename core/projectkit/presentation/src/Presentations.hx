@@ -12,12 +12,12 @@ class Presentations {
       yaw:Float = -1.1,
       pitch:Float = 0.35,
       producer:String = "assembly"):AssemblyPresentation {
-    var flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
     return {
       schemaVersion: PresentationCodec.VERSION,
       definition: definition.id,
       defaultView: "assembled",
-      views: [new materia.presentation.AssemblyPresentation.PresentationView("assembled", "Assembled",
+      views: [materia.presentation.AssemblyPresentation.PresentationView("assembled", "Assembled",
         Frame([for (part in flat.occurrences) {
           occurrence: part.id, subtree: false
         }], yaw,

@@ -14,7 +14,6 @@ typedef EnclosureLayoutInput = {
 
 /** A front-loading shell fitted to declared swept bounds; all dimensions in machine-frame mm. */
 class EnclosureLayout {
-  public final input:EnclosureLayoutInput;
   public final lowX:Float;
   public final highX:Float;
   public final frontY:Float;
@@ -23,7 +22,7 @@ class EnclosureLayout {
   public final doorX:Float;
   public final doorWidth:Float;
   public final stroke:Float;
-  public function new(input:EnclosureLayoutInput) {
+  public function new(public final input:EnclosureLayoutInput) {
     for (box in [input.swept,
       input.loading, input.plinth]) {
       if (!Math.isFinite(box.minX + box.minY + box.minZ + box.maxX + box.maxY + box.maxZ)
@@ -36,7 +35,6 @@ class EnclosureLayout {
       || !Math.isFinite(input.margin + input.openingWidth + input.floorZ)) {
       throw "Invalid enclosure layout allowances";
     }
-    this.input = input;
     doorX = (input.loading.minX + input.loading.maxX) / 2;
     doorWidth = Math.max(input.openingWidth, input.loading.maxX - input.loading.minX + 2 * input.margin);
     stroke = (input.opposedDoors == true ? doorWidth / 2 : doorWidth) + 10;

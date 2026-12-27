@@ -4,22 +4,17 @@ import spatialkit.Pose2;
 
 /** Semantic meaning and geometry assigned to one detector marker ID. */
 class FiducialTargetConfig {
-  public final markerId:Int;
-  public final targetKind:String;
-  public final lengthMeters:Float;
-  public final widthMeters:Float;
-  public final heightMeters:Float;
   public final approachOffset:Null<Pose2>;
 
   /**
    * `targetKind` is `pallet` or `dock`. Dimensions are required for pallets;
    * docks require an approach pose expressed in the detected marker frame.
    */
-  public function new(markerId:Int,
-      targetKind:String,
-      lengthMeters:Float = 0.0,
-      widthMeters:Float = 0.0,
-      heightMeters:Float = 0.0,
+  public function new(public final markerId:Int,
+      public final targetKind:String,
+      public final lengthMeters:Float = 0.0,
+      public final widthMeters:Float = 0.0,
+      public final heightMeters:Float = 0.0,
       ?approachOffset:Pose2) {
     if (markerId < 0 || (targetKind != "pallet"
       && targetKind != "dock")) {
@@ -31,12 +26,7 @@ class FiducialTargetConfig {
       throw "Fiducial pallet targets require positive finite dimensions";
     }
     if (targetKind == "dock" && approachOffset == null) throw "Fiducial dock targets require an approach offset";
-    this.markerId = markerId;
-    this.targetKind = targetKind;
-    this.lengthMeters = lengthMeters;
-    this.widthMeters = widthMeters;
-    this.heightMeters = heightMeters;
-    this.approachOffset = approachOffset == null ? null : new Pose2(approachOffset.x,
+    this.approachOffset = approachOffset == null ? null : Pose2(approachOffset.x,
       approachOffset.y,
       approachOffset.yaw);
   }

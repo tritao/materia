@@ -33,17 +33,20 @@ class RoundHousing {
       if (!(step.diameter > 0) || !(step.z1 > step.z0)) throw "A housing step needs a positive diameter and length";
       if (k > 0 && Math.abs(step.z0 - steps[k - 1].z1) > 1e-9) throw "Housing steps follow each other along +Z";
     }
-    var inner = bore > 0 ? bore / 2 : 0.0, low = steps[0].z0, high = steps[steps.length - 1].z1;
-    var section = new Outline(inner, low), r = inner;
+    final inner = bore > 0 ? bore / 2 : 0.0;
+    final low = steps[0].z0;
+    final high = steps[steps.length - 1].z1;
+    final section = Outline(inner, low);
+    var r = inner;
     for (step in steps) {
       if (step.diameter / 2 != r) section.line(step.diameter / 2, step.z0);
       section.line(step.diameter / 2, step.z1);
       r = step.diameter / 2;
     }
     section.line(inner, high);
-    var body = b.label((bore > 0 ? section.close("bore") : section.close()).turned(b), "Housing");
+    final body = b.label((bore > 0 ? section.close("bore") : section.close()).turned(b), "Housing");
     if (holes <= 0 || holeStep < 0) return body;
-    var flange = steps[holeStep];
+    final flange = steps[holeStep];
     return b.label(b.holes(body,
       MountingHoles.placed(MountingHoles.clearance(HolePattern.polar(holes, holeCircle, Math.PI / 4), holeDiameter,
       flange.z1 - flange.z0), AssemblyFrames.translation(0, 0, flange.z0))), "Bolt holes");

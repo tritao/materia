@@ -108,24 +108,24 @@ class PartContextPopover {
     final info = describe(app.scene);
     if (info == null || info.actions.length == 0) return null;
     final tokens = app.appearance.theme.tokens;
-    final rowStyle = new LayoutStyle {
+    final rowStyle = LayoutStyle {
       childGap = 6.0,
       rowGap = 4.0,
       childAlignY = LayoutAlignmentY.Center,
       wrapMode = LayoutWrapMode.Wrap
     };
     final items:Array<Keyed> = [
-      new Keyed("ctx-label", new Text(info.title, null, tokens.textSecondary))
+      Keyed("ctx-label", Text(info.title, null, tokens.textSecondary))
     ];
     for (act in info.actions) {
       final id = act.id;
-      items.push(new Keyed("ctx-" + id, new Button(act.label, null, () -> {
+      items.push(Keyed("ctx-" + id, Button(act.label, null, () -> {
         _ = execute(app.scene, id);
         app.invalidateView();
       }, true, act.primary ? ButtonVariant.Primary : ButtonVariant.Secondary)));
     }
-    final card = ViewportOverlayCard.card([new Keyed("ctx-row", new Row(items, rowStyle))], tokens,
-      LayoutAxis.fit(0.0, 560.0), new Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
+    final card = ViewportOverlayCard.card([Keyed("ctx-row", Row(items, rowStyle))], tokens,
+      LayoutAxis.fit(0.0, 560.0), Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
     return ViewportOverlayCard.cornerLayer("part-context-popover", card, LayoutAlignmentX.Center,
       LayoutDistribution.End);
   }

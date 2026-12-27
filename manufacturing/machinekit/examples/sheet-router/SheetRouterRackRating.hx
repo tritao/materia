@@ -35,10 +35,11 @@ class SheetRouterRackRating {
     }
     // Catalogue feed force is a single-driving-flank rating. Include the extra
     // opposing-flank preload by referring the most loaded flank back to feed force.
-    var loadedFlankN = flankNormalN * Math.cos(pinion.transversePressureAngle()) * Math.cos(pinion.n("helixAngle"));
-    var demand = Math.max(reservedForceN, loadedFlankN), rating = 6000.0;
+    final loadedFlankN = flankNormalN * Math.cos(pinion.transversePressureAngle()) * Math.cos(pinion.n("helixAngle"));
+    final demand = Math.max(reservedForceN, loadedFlankN);
+    final rating = 6000.0;
     // Conservatively retain the 50% mounting derating for short rack segments.
-    var usable = rating * 0.5;
+    final usable = rating * 0.5;
     return {
       permissibleFeedN: rating,
       mountingDeratedFeedN: usable,

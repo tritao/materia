@@ -14,18 +14,19 @@ import std.Comparison;
 class WireCuttingProjectTests {
   /** The machine opens and both selectable CAM jobs complete physical playback. */
   public static function checkFoamCutter(root:String):Void {
-    var generated = new ProjectArtifactLoader().load(FoamCutterJobsFixture.cutter());
-    var session = new ProjectDocumentSession(false);
+    final generated = ProjectArtifactLoader().load(FoamCutterJobsFixture.cutter());
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+    final definition = session.projectAssemblyDefinition;
+    final physical = session.projectPhysical;
     if (definition == null || physical == null) throw "the foam cutter has no assembly to build a robot from";
-    var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
+    final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
     check(model.actuators.length == 4, 'the foam cutter has four steppers, got ${model.actuators.length}');
-    var homes = [for (contact in model.switches) if (contact.role == "home") contact.joint];
+    final homes = [for (contact in model.switches) if (contact.role == "home") contact.joint];
     homes.sort((a, b) -> Comparison.compare(a, b));
     check(homes.join(",") == "u,v,x,y", 'the foam cutter has a home switch on each axis, got $homes');
-    var world = new RobotWorld();
-    var simulation = new ApplicationSimulation(world);
+    final world = RobotWorld();
+    final simulation = ApplicationSimulation(world);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "the foam cutter builds in the shared simulation: " + simulation.error);

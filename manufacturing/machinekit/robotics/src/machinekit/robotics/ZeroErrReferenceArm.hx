@@ -68,10 +68,10 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
     if (layout.schema != 1) throw "Unsupported ZeroErr reference layout";
     try {
       for (asset in layout.assets) {
-        var path = vendorDirectory + "/" + asset.id + ".STEP";
+        final path = vendorDirectory + "/" + asset.id + ".STEP";
         if (!std.fs.Files.metadata(path).isOk()) throw "Missing ZeroErr CAD; run zeroerr-arm/prepare-reference.py";
         if (fileDigest(path) != asset.sha256) throw 'ZeroErr CAD changed: ${asset.id}';
-        var shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
+        final shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
         sourceShapes.set(asset.id, shape);
         if (shape.subshapeCount(CadKit.ShapeKind.Solid)
           != asset.solidCount) {
@@ -79,27 +79,28 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
         }
         assetCounts.set(asset.id, asset.solidCount);
       }
-      var preparedPath = vendorDirectory + "/repairs.json";
+      final preparedPath = vendorDirectory + "/repairs.json";
       if (!std.fs.Files.metadata(preparedPath)
         .isOk()) {
         throw "Prepare native CAD first: run prepare-reference.py --repair after building";
       }
       {
-        var records =
+        final records =
           requireArray(JsonText.parse(FileAccess.readText(preparedPath), preparedPath),
           "Expected repairs array");
         for (raw in records) {
-          var r = requireObject(raw, "Expected repair record object");
-          var asset = requireString(r, "asset", "Expected repair asset");
-          var index = requireInt(r, "solid", "Expected repair solid index"), key = asset + '-solid$index';
-          var original = [for (a in layout.assets) if (a.id == asset) a];
+          final r = requireObject(raw, "Expected repair record object");
+          final asset = requireString(r, "asset", "Expected repair asset");
+          final index = requireInt(r, "solid", "Expected repair solid index");
+          final key = asset + '-solid$index';
+          final original = [for (a in layout.assets) if (a.id == asset) a];
           if (original.length != 1 || original[0].sha256 != r.string("sourceSha256")
             || index < 0 || index >= original[0].solidCount || shapes.exists(key)
             || requireNumber(r, "boundsDeltaMm", "Expected boundsDeltaMm") > 0.02
             || requireNumber(r, "volumeChangeFraction", "Expected volumeChangeFraction") > 0.001) {
             throw "Unreviewed supplier CAD repair";
           }
-          var path = vendorDirectory + "/" + key + ".STEP";
+          final path = vendorDirectory + "/" + key + ".STEP";
           if (fileDigest(path) != r.string("sha256")) throw "Derived supplier CAD changed";
           var shape:Shape;
           if (original[0].partitionOutputSpigot) {
@@ -107,8 +108,8 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
               || r.number("partitionDifferenceSolids") != 0) {
               throw "Missing or changed output-spigot datum partition";
             }
-            var statorPath = vendorDirectory + "/" + key + "-stator.STEP";
-            var rotorPath = vendorDirectory + "/" + key + "-rotor.STEP";
+            final statorPath = vendorDirectory + "/" + key + "-stator.STEP";
+            final rotorPath = vendorDirectory + "/" + key + "-rotor.STEP";
             if (fileDigest(statorPath) != r.string("statorSha256")
               || fileDigest(rotorPath) != r.string("rotorSha256")) {
               throw "Derived output-spigot partition changed";
@@ -122,15 +123,15 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
           if (shape.subshapeCount(CadKit.ShapeKind.Solid) != 1) throw "Prepared CAD must contain one solid";
         }
       }
-      var derivedPath = vendorDirectory + "/derived-links.json";
+      final derivedPath = vendorDirectory + "/derived-links.json";
       if (std.fs.Files.metadata(derivedPath).isOk()) {
-        var records =
+        final records =
           requireArray(JsonText.parse(FileAccess.readText(derivedPath), derivedPath),
           "Expected derived links array");
         for (raw in records) {
-          var record = requireObject(raw, "Expected derived link object");
-          var asset = requireString(record, "asset", "Expected derived link asset");
-          var originals = [for (a in layout.assets) if (a.id == asset) a];
+          final record = requireObject(raw, "Expected derived link object");
+          final asset = requireString(record, "asset", "Expected derived link asset");
+          final originals = [for (a in layout.assets) if (a.id == asset) a];
           if (originals.length != 1 || originals[0].shortenMm != 189
             || originals[0].sha256 != record.string("sourceSha256") || record.number("removedMm") != 189
             || record.number("nearCutY") != -130
@@ -139,7 +140,7 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
             || record.string("method") != "preserve-ends-and-hollow-loft") {
             throw "Unreviewed derived link";
           }
-          var path = vendorDirectory + "/" + asset + "-shortened.STEP";
+          final path = vendorDirectory + "/" + asset + "-shortened.STEP";
           if (fileDigest(path) != record.string("sha256")) throw "Derived link changed";
           shapes.set(asset + "-solid0", machinekit.cache.Parallel.serialized(() -> Shape.importStep(path)));
         }
@@ -155,9 +156,9 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
       // STEP solids can introduce fresh round-trip tolerance problems.
       for (asset in layout.assets) {
         for (index in 0...asset.solidCount) {
-          var key = asset.id + '-solid$index';
+          final key = asset.id + '-solid$index';
           if (!shapes.exists(key)) {
-            var source = sourceShapes.get(asset.id);
+            final source = sourceShapes.get(asset.id);
             if (source == null) throw 'Missing source shape for "${asset.id}"';
             shapes.set(key, source.subshape(CadKit.ShapeKind.Solid, index));
           }
@@ -170,12 +171,13 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
         }
       }
       for (occurrence in layout.occurrences) {
-        var pose = matrixFrame(occurrence.matrix);
-        var count = assetCounts.get(occurrence.asset);
+        final pose = matrixFrame(occurrence.matrix);
+        final count = assetCounts.get(occurrence.asset);
         if (count == null) throw "Missing asset count for " + occurrence.asset;
         if (occurrence.statorSolid != null) {
           modulePoses.set(occurrence.id, pose);
-          var statorIndex = occurrence.statorSolid, rotorIndex = occurrence.rotorSolid;
+          final statorIndex = occurrence.statorSolid;
+          final rotorIndex = occurrence.rotorSolid;
           if (statorIndex == null || rotorIndex == null) throw "Missing solid index for " + occurrence.id;
           addSolid(occurrence.id + "-stator", occurrence.asset, statorIndex, pose);
           addSolid(occurrence.id + "-rotor", occurrence.asset, rotorIndex, pose);
@@ -186,7 +188,7 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
           }
           for (index in 0...count) {
             if (index != occurrence.statorSolid && index != occurrence.rotorSolid) {
-              var id = occurrence.id + '-detail$index';
+              final id = occurrence.id + '-detail$index';
               addSolid(id, occurrence.asset, index, pose);
             }
           }
@@ -201,14 +203,14 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
       }
       // Hardware attached to each module is assigned to its physical side.
       for (occurrence in layout.occurrences) {
-        var count = assetCounts.get(occurrence.asset);
+        final count = assetCounts.get(occurrence.asset);
         if (count == null) throw "Missing asset count for " + occurrence.asset;
         if (occurrence.statorSolid != null) {
           if (shapes.exists(occurrence.asset + "-spigot")) {
             fixed(occurrence.id + "-rotor",
               occurrence.id + "-outputSpigot");
           }
-          var rotorDetails = occurrence.rotorDetails;
+          final rotorDetails = occurrence.rotorDetails;
           for (index in 0...count) {
             if (index != occurrence.statorSolid && index != occurrence.rotorSolid) {
               fixed(occurrence.id + (rotorDetails != null && rotorDetails.contains(index) ? "-rotor" : "-stator"),
@@ -216,17 +218,17 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
             }
           }
         } else {
-          var occParent = occurrence.parent;
+          final occParent = occurrence.parent;
           if (occParent != null && occParent != "") fixed(occParent, occurrence.id);
           for (index in 1...count) fixed(occurrence.id, occurrence.id + '-detail$index');
         }
       }
       for (mount in layout.fixedModuleMounts) fixed(mount.parent, mount.child);
       for (joint in layout.joints) {
-        var pose = modulePoses.get(joint.module);
+        final pose = modulePoses.get(joint.module);
         if (pose == null) throw 'Missing module pose for "${joint.module}"';
-        var direction = AssemblyFrames.transformVector(pose, 0, 0, 1);
-        var world = AssemblyFrames.alongY(pose.x, pose.y, pose.z, direction.x, direction.y, direction.z);
+        final direction = AssemblyFrames.transformVector(pose, 0, 0, 1);
+        final world = AssemblyFrames.alongY(pose.x, pose.y, pose.z, direction.x, direction.y, direction.z);
         jointFrames.set(joint.id, world);
         connectAt(joint.id, "revolute", joint.parent, joint.child, world);
         setPassive(joint.id);
@@ -243,48 +245,49 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
   }
 
   static function fileDigest(path:String):String {
-    var digest = std.crypto.Sha256.digest(FileAccess.read(path)), hex = new StringBuilder();
+    final digest = std.crypto.Sha256.digest(FileAccess.read(path));
+    final hex = StringBuilder();
     for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     return hex.toString();
   }
 
   static function requireArray(raw:JsonValue, message:String):Array<JsonValue> {
-    var items = raw.asList();
+    final items = raw.asList();
     if (items == null) throw message;
     return items;
   }
 
   static function requireObject(raw:JsonValue, message:String):JsonObject {
-    var obj = raw.asObject();
+    final obj = raw.asObject();
     if (obj == null) throw message;
     return obj;
   }
 
   static function requireString(obj:JsonObject, key:String, message:String):String {
-    var value = obj.string(key);
+    final value = obj.string(key);
     if (value == null) throw message;
     return value;
   }
 
   static function requireNumber(obj:JsonObject, key:String, message:String):Float {
-    var value = obj.number(key);
+    final value = obj.number(key);
     if (value == null) throw message;
     return value;
   }
 
   static function requireInt(obj:JsonObject, key:String, message:String):Int {
-    var value = obj.int(key);
+    final value = obj.int(key);
     if (value == null) throw message;
     return value;
   }
 
   static function decode(text:String):ZeroErrLayout {
-    var value = requireObject(JsonText.parse(text, "ZeroErr layout"), "Expected ZeroErr layout object");
-    var assets:Array<ZeroErrAsset> = [];
-    var rawAssets = value.array("assets");
+    final value = requireObject(JsonText.parse(text, "ZeroErr layout"), "Expected ZeroErr layout object");
+    final assets:Array<ZeroErrAsset> = [];
+    final rawAssets = value.array("assets");
     if (rawAssets == null) throw "Expected ZeroErr assets array";
     for (rawA in rawAssets) {
-      var a = requireObject(rawA, "Expected ZeroErr asset object");
+      final a = requireObject(rawA, "Expected ZeroErr asset object");
       assets.push({
         id: requireString(a, "id", "Expected asset id"),
         sha256: requireString(a, "sha256", "Expected asset sha256"),
@@ -294,30 +297,30 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
         partitionOutputSpigot: a.bool("partitionOutputSpigot") == true
       });
     }
-    var occurrences:Array<ZeroErrOccurrence> = [];
-    var rawOccurrences = value.array("occurrences");
+    final occurrences:Array<ZeroErrOccurrence> = [];
+    final rawOccurrences = value.array("occurrences");
     if (rawOccurrences == null) throw "Expected ZeroErr occurrences array";
     for (rawO in rawOccurrences) {
-      var o = requireObject(rawO, "Expected ZeroErr occurrence object");
-      var matrix:Array<Float> = [];
-      var rawMatrix = o.array("matrix");
+      final o = requireObject(rawO, "Expected ZeroErr occurrence object");
+      final matrix:Array<Float> = [];
+      final rawMatrix = o.array("matrix");
       if (rawMatrix == null) throw "Expected occurrence matrix array";
       for (v in rawMatrix) {
-        var n = v.asNumber();
+        final n = v.asNumber();
         if (n == null) throw "Expected numeric occurrence matrix entry";
         matrix.push(n);
       }
-      var id = requireString(o, "id", "Expected occurrence id");
-      var asset = requireString(o, "asset", "Expected occurrence asset");
-      var statorSolid = o.int("statorSolid");
+      final id = requireString(o, "id", "Expected occurrence id");
+      final asset = requireString(o, "asset", "Expected occurrence asset");
+      final statorSolid = o.int("statorSolid");
       var row:ZeroErrOccurrence;
       if (statorSolid != null) {
-        var rotorSolid = requireInt(o, "rotorSolid", "Expected occurrence rotorSolid");
-        var details:Array<Int> = [];
-        var rawDetails = o.array("rotorDetails");
+        final rotorSolid = requireInt(o, "rotorSolid", "Expected occurrence rotorSolid");
+        final details:Array<Int> = [];
+        final rawDetails = o.array("rotorDetails");
         if (rawDetails == null) throw "Expected rotor details array";
         for (v in rawDetails) {
-          var n = switch v {
+          final n = switch v {
             case Integer(i) if (i >= -2147483648 && i <= 2147483647): i.toInt();
             case Number(f) if (f >= -2147483648.0 && f <= 2147483647.0 && f.truncate() == f): f.toInt();
             case _: null;
@@ -343,11 +346,11 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
       }
       occurrences.push(row);
     }
-    var joints:Array<ZeroErrJoint> = [];
-    var rawJoints = value.array("joints");
+    final joints:Array<ZeroErrJoint> = [];
+    final rawJoints = value.array("joints");
     if (rawJoints == null) throw "Expected ZeroErr joints array";
     for (rawJ in rawJoints) {
-      var j = requireObject(rawJ, "Expected ZeroErr joint object");
+      final j = requireObject(rawJ, "Expected ZeroErr joint object");
       joints.push({
         id: requireString(j, "id", "Expected joint id"),
         parent: requireString(j, "parent", "Expected joint parent"),
@@ -355,11 +358,11 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
         module: requireString(j, "module", "Expected joint module")
       });
     }
-    var mounts:Array<{parent:String, child:String}> = [];
-    var rawMounts = value.array("fixedModuleMounts");
+    final mounts:Array<{parent:String, child:String}> = [];
+    final rawMounts = value.array("fixedModuleMounts");
     if (rawMounts == null) throw "Expected fixed module mounts array";
     for (rawM in rawMounts) {
-      var m = requireObject(rawM, "Expected fixed module mount object");
+      final m = requireObject(rawM, "Expected fixed module mount object");
       mounts.push({
         parent: requireString(m, "parent", "Expected mount parent"),
         child: requireString(m, "child", "Expected mount child")
@@ -375,16 +378,16 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
   }
 
   function addSolid(id:String, asset:String, index:Int, pose:AssemblyFrame):Void {
-    var key = asset + '-solid$index';
+    final key = asset + '-solid$index';
     addSourceSolid(id, key, pose);
   }
 
   function addSourceSolid(id:String, key:String, pose:AssemblyFrame):Void {
     var component = solidComponents.get(key);
     if (component == null) {
-      var shape = shapes.get(key);
+      final shape = shapes.get(key);
       if (shape == null) throw 'Missing prepared shape "$key"';
-      component = new ZeroErrCadSolid(key, shape);
+      component = ZeroErrCadSolid(key, shape);
       solidComponents.set(key, component);
     }
     addComponent(id, component, pose);
@@ -392,7 +395,7 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
   }
 
   function requirePose(id:String):AssemblyFrame {
-    var pose = referencePoses.get(id);
+    final pose = referencePoses.get(id);
     if (pose == null) throw 'Missing reference pose for "$id"';
     return pose;
   }
@@ -415,7 +418,7 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
       id + "-child",
       AssemblyFrames.compose(AssemblyFrames.inverse(requirePose(child)), world));
     // No hardware joint limits are known from these exterior reference files.
-    addMateOnAxis(id, kind, parent, id + "-parent", child, id + "-child", new AssemblyVector(0, 1, 0), 0);
+    addMateOnAxis(id, kind, parent, id + "-parent", child, id + "-child", AssemblyVector(0, 1, 0), 0);
   }
 
   public static function matrixFrame(m:Array<Float>):AssemblyFrame {
@@ -440,12 +443,10 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
  * from exterior CAD; it does not account for the purchased module's internals.
  */
 private class ZeroErrCadSolid extends MachineComponent {
-  final source:Shape;
-  public function new(id:String, source:Shape) {
+  public function new(id:String, final source:Shape) {
     super("ZEROERR-REFERENCE-" + id, "Supplier reference CAD; exterior-only mass estimate", "aluminium 6061", true);
-    this.source = source;
-    addFacet(new machinekit.component.ProcurementIntent(Buy("ZeroErr", null, null)));
+    addFacet(machinekit.component.ProcurementIntent(Buy("ZeroErr", null, null)));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part return new Part(source.cloneShape());
+  override public function geometry(detail:ComponentDetail = Preview):Part return Part(source.cloneShape());
 }

@@ -20,7 +20,7 @@ class MillingForces {
       throw "Milling force needs a positive specific cutting force, feed, spindle speed and depth";
     }
     if (tool.flutes < 1) throw 'Milling force needs the flute count of tool ${tool.number}';
-    var feedPerTooth = feed * 1000 / (spindleRpm / 60 * tool.flutes);
+    final feedPerTooth = feed * 1000 / (spindleRpm / 60 * tool.flutes);
     return specificCuttingForce * depth * 1000 * feedPerTooth;
   }
 }

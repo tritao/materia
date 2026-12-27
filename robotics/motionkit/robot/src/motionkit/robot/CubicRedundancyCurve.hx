@@ -22,7 +22,8 @@ class CubicRedundancyCurve implements RedundancyCurve {
       }
     }
     for (i in 0...distances.length - 1) {
-      var h = distances[i + 1] - distances[i], delta = values[i + 1] - values[i];
+      final h = distances[i + 1] - distances[i];
+      final delta = values[i + 1] - values[i];
       coefficients.push([
         values[i],
         first[i],
@@ -31,10 +32,13 @@ class CubicRedundancyCurve implements RedundancyCurve {
       ]);
     }
     if (lower != null && upper != null) {
-      var lo = lower, hi = upper, min = Math.POSITIVE_INFINITY, max = Math.NEGATIVE_INFINITY;
+      final lo = lower;
+      final hi = upper;
+      var min = Math.POSITIVE_INFINITY;
+      var max = Math.NEGATIVE_INFINITY;
       if (!Math.isFinite(lo) || !Math.isFinite(hi) || lo > hi) throw "Invalid constrained curve interval";
       for (i in 0...coefficients.length) {
-        var h = distances[i + 1] - distances[i];
+        final h = distances[i + 1] - distances[i];
         for (value in [values[i], values[i] + h * first[i] / 3, values[i + 1] - h * first[i + 1] / 3, values[i + 1]]) {
           min = Math.min(min, value);
           max = Math.max(max, value);
@@ -45,7 +49,8 @@ class CubicRedundancyCurve implements RedundancyCurve {
       // preserving C2 and derivative consistency. Exact arm IK is checked after.
       if (min < lo || max > hi) {
         if (min < lo - 1e-7 || max > hi + 1e-7) throw "Constrained curve violates its physical interval";
-        var scale = 1.0, shift = 0.0;
+        var scale = 1.0;
+        var shift = 0.0;
         if (hi == lo) {
           scale = 0;
           shift = lo;
@@ -67,14 +72,16 @@ class CubicRedundancyCurve implements RedundancyCurve {
       || distance > distances[distances.length - 1]) {
       throw "Constrained curve evaluation is outside its path range";
     }
-    var lo = 0, hi = distances.length - 1;
+    var lo = 0;
+    var hi = distances.length - 1;
     while (hi - lo > 1) {
-      var mid = ((lo + hi) / 2).toInt();
+      final mid = ((lo + hi) / 2).toInt();
       if (distance < distances[mid]) hi = mid;
       else lo = mid;
     }
-    var x = distance - distances[lo], c = coefficients[lo];
-    return new SplineSample(c[0] + x * (c[1] + x * (c[2] + x * c[3])),
+    final x = distance - distances[lo];
+    final c = coefficients[lo];
+    return SplineSample(c[0] + x * (c[1] + x * (c[2] + x * c[3])),
       c[1] + x * (2 * c[2] + 3 * x * c[3]),
       2 * c[2] + 6 * x * c[3]);
   }

@@ -20,8 +20,8 @@ class PanelFacePlate {
 
   public static function part(face:PanelLayout,
       ?fasteners:Array<{x:Float, y:Float}>, ?extraBosses:Array<PanelBoss>):Part {
-    var plate = RoundedRectangle.box(face.width, face.height, CORNER_RADIUS, 0.0, face.thickness);
-    var tools:Array<Part> = [];
+    final plate = RoundedRectangle.box(face.width, face.height, CORNER_RADIUS, 0.0, face.thickness);
+    final tools:Array<Part> = [];
     defer {
       plate.close();
       for (t in tools) t.close();
@@ -48,7 +48,7 @@ class PanelFacePlate {
     }
     // Bosses stand on the plate's back (z below 0) and are fused to it before the holes are cut.
     var raised = plate;
-    var bosses:Array<PanelBoss> = extraBosses?.copy() ?? [];
+    final bosses:Array<PanelBoss> = extraBosses?.copy() ?? [];
     for (c in face.controls) {
       for (b in c.bosses()) {
         bosses.push({
@@ -62,15 +62,15 @@ class PanelFacePlate {
       }
     }
     for (b in bosses) {
-      var boss = PartRecordings.evaluate(doc -> doc.cylinderZ(b.diameter / 2, -b.height, 0.5, b.x, b.y));
-      var fused = raised.combine(boss);
+      final boss = PartRecordings.evaluate(doc -> doc.cylinderZ(b.diameter / 2, -b.height, 0.5, b.x, b.y));
+      final fused = raised.combine(boss);
       if (raised != plate) raised.close();
       boss.close();
       raised = fused;
       tools.push(PartRecordings.evaluate(doc -> doc.cylinderZ(b.pilotDiameter / 2, -b.height - 1.0,
         -b.height + b.pilotDepth, b.x, b.y)));
     }
-    var result = raised.subtractAll(tools);
+    final result = raised.subtractAll(tools);
     if (raised != plate) raised.close();
     return result;
   }

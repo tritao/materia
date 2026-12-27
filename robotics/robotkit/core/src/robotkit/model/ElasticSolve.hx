@@ -8,11 +8,12 @@ class ElasticSolve {
   public final backlash:Array<Float>;
 
   public function new(model:RobotModel, loads:Array<AxisLoad>, ?response:(JointCoupling) -> Float) {
-    var ids:Array<String> = [];
+    final ids:Array<String> = [];
     for (load in loads) ids.push(load.axis);
     // A saved model may contain a separate, unactuated mechanism. It cannot
     // affect these loaded axes and must not make their stiffness matrix singular.
-    var connected = ids.copy(), changed = true;
+    final connected = ids.copy();
+    var changed = true;
     while (changed) {
       changed = false;
       for (coupling in model.couplings) {
@@ -44,9 +45,9 @@ class ElasticSolve {
         }
       }
     }
-    var networks = [for (network in model.elasticNetworks) if ([for (span in network.spans) for (term in span.terms)
+    final networks = [for (network in model.elasticNetworks) if ([for (span in network.spans) for (term in span.terms)
       if (connected.contains(term.joint)) term].length > 0) network];
-    var owned:Array<String> = [];
+    final owned:Array<String> = [];
     for (network in networks) {
       network.validate(model.joints, model.couplings);
       for (id in network.couplings) {
@@ -69,19 +70,20 @@ class ElasticSolve {
         }
       }
     }
-    var count = ids.length;
-    var stiffness = [for (_ in 0...count) [for (_ in 0...count) 0.0]];
-    var rigid:Array<Array<Float>> = [], basis:Array<Array<Float>> = [];
-    var softLosses:Array<{row:Array<Float>, stiffness:Float, bound:Float}> = [];
-    var rigidLosses:Array<{index:Int, bound:Float}> = [];
+    final count = ids.length;
+    final stiffness = [for (_ in 0...count) [for (_ in 0...count) 0.0]];
+    final rigid:Array<Array<Float>> = [];
+    final basis:Array<Array<Float>> = [];
+    final softLosses:Array<{row:Array<Float>, stiffness:Float, bound:Float}> = [];
+    final rigidLosses:Array<{index:Int, bound:Float}> = [];
     for (network in networks) {
       for (span in network.spans) {
-        var row = [for (_ in 0...count) 0.0];
+        final row = [for (_ in 0...count) 0.0];
         for (term in span.terms) row[ids.indexOf(term.joint)] = term.coefficient;
         spring(stiffness, row, span.stiffness);
       }
     }
-    var targets:Array<String> = [];
+    final targets:Array<String> = [];
     for (coupling in model.couplings) {
       if (!owned.contains(coupling.id)
         && !targets.contains(coupling.follower)) {
@@ -90,18 +92,19 @@ class ElasticSolve {
     }
     for (target in targets) {
       if (!ids.contains(target)) continue;
-      var row = [for (_ in 0...count) 0.0];
+      final row = [for (_ in 0...count) 0.0];
       row[ids.indexOf(target)] = 1.0;
-      var k = 0.0, loss = 0.0;
+      var k = 0.0;
+      var loss = 0.0;
       for (coupling in model.couplings) {
         if (coupling.follower == target) {
           if (owned.contains(coupling.id))
             throw "A summed follower cannot mix a network motion term and an independent scalar transmission";
           row[ids.indexOf(coupling.leader)] -= coupling.ratio;
           loss = Math.max(loss, Math.abs(coupling.ratio) * coupling.backlash);
-          var value = response == null ? coupling.stiffness : response(coupling);
+          final value = response == null ? coupling.stiffness : response(coupling);
           if (value > 0) {
-            var reflected = value / (coupling.ratio * coupling.ratio);
+            final reflected = value / (coupling.ratio * coupling.ratio);
             k = k == 0.0 ? reflected : Math.min(k, reflected);
           }
         }
@@ -110,31 +113,32 @@ class ElasticSolve {
         spring(stiffness, row, k);
         if (loss > 0) softLosses.push({row: row, stiffness: k, bound: loss});
       } else {
-        var norm = rowNorm(row), at = constraint(rigid, basis, row);
+        final norm = rowNorm(row);
+        final at = constraint(rigid, basis, row);
         if (at >= 0 && loss > 0) rigidLosses.push({index: at, bound: loss / norm});
       }
     }
     for (actuator in model.actuators) {
       switch actuator.transmission {
         case SimpleTransmission(joint, _, _):
-          var at = ids.indexOf(joint);
+          final at = ids.indexOf(joint);
           if (at >= 0) {
-            var row = [for (_ in 0...count) 0.0];
+            final row = [for (_ in 0...count) 0.0];
             row[at] = 1.0;
             constraint(rigid, basis, row);
           }
       }
     }
-    var size = count + rigid.length;
-    var system = [for (i in 0...size) [for (j in 0...size)(i < count
+    final size = count + rigid.length;
+    final system = [for (i in 0...size) [for (j in 0...size)(i < count
       && j < count) ? stiffness[i][j] : i < count ? rigid[j - count][i] : j < count ? rigid[i - count][j] : 0.0]];
-    var inverse = DriveCompliance.invert(system);
+    final inverse = DriveCompliance.invert(system);
     compliance = [for (i in 0...loads.length) [for (j in 0...loads.length) inverse[i][j]]];
     backlash = [for (_ in loads) 0.0];
     // Contact clearances shift all adjoining spans together, preserving their correlation.
     for (network in networks) {
       for (clearance in network.clearances) {
-        var effort = [for (_ in 0...count) 0.0];
+        final effort = [for (_ in 0...count) 0.0];
         for (span in network.spans) {
           var coefficient = 0.0;
           for (term in span.terms) {
@@ -177,13 +181,14 @@ class ElasticSolve {
   }
 
   static function constraint(rows:Array<Array<Float>>, basis:Array<Array<Float>>, row:Array<Float>):Int {
-    var residual = row.copy();
+    final residual = row.copy();
     for (direction in basis) {
       var dot = 0.0;
       for (i in 0...row.length) dot += residual[i] * direction[i];
       for (i in 0...row.length) residual[i] -= dot * direction[i];
     }
-    var norm = rowNorm(residual), originalNorm = rowNorm(row);
+    final norm = rowNorm(residual);
+    final originalNorm = rowNorm(row);
     if (norm <= 1e-10 * originalNorm) return -1;
     for (i in 0...row.length) residual[i] /= norm;
     basis.push(residual);

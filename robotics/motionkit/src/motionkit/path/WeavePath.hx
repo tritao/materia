@@ -9,18 +9,18 @@ class WeavePath {
       throw "Weave path requires a base, profile, material frame and nonnegative phase distance";
     }
     if (profile.amplitude == 0.0) return base;
-    var primitives:Array<PosePrimitive> = [];
+    final primitives:Array<PosePrimitive> = [];
     var offset = 0.0;
-    var taper = Math.min(profile.period / 4.0, base.length() / 2.0);
+    final taper = Math.min(profile.period / 4.0, base.length() / 2.0);
     for (primitive in base.primitives) {
-      var cuts = [0.0];
+      final cuts = [0.0];
       for (at in profile.breaks(offset + phaseDistance,
         offset + primitive.length() + phaseDistance)) {
         cuts.push(at - offset - phaseDistance);
       }
       cuts.push(primitive.length());
       for (i in 0...(cuts.length - 1)) {
-        primitives.push(new PoseWeave(primitive,
+        primitives.push(PoseWeave(primitive,
           cuts[i],
           cuts[i + 1],
           offset,
@@ -32,6 +32,6 @@ class WeavePath {
       }
       offset += primitive.length();
     }
-    return new PosePath(base.frameId, primitives, base.events);
+    return PosePath(base.frameId, primitives, base.events);
   }
 }

@@ -29,27 +29,27 @@ import std.bytes.Bytes;
 
 private class TrackWelderAssembly extends machinekit.gantry.LinearTrack {
   public final arm:RobotArmFixture;
-  public final feeder = new WireFeeder(150, 240, 180);
-  public final source = new WeldingPowerSource();
-  public final cylinder = new GasCylinder();
-  public final clamp = new WorkClamp();
+  public final feeder = WireFeeder(150, 240, 180);
+  public final source = WeldingPowerSource();
+  public final cylinder = GasCylinder();
+  public final clamp = WorkClamp();
 
   public function new() {
     super(3000);
-    arm = new RobotArmFixture(false, new ArmWeldingToolFixture());
+    arm = RobotArmFixture(false, ArmWeldingToolFixture());
     group("Robot");
     includeArm("arm", arm);
-    var top = RobotArmFixture.TABLE_TOP + mountZero.z;
+    final top = RobotArmFixture.TABLE_TOP + mountZero.z;
     group("Workholding");
-    addComponent("table", new ArmTable(3500, 500, top),
+    addComponent("table", ArmTable(3500, 500, top),
       AssemblyFrames.translation(1500, RobotArmFixture.TABLE_CENTRE_Y, 0));
     addMemberConnector("table", "workSeat", AssemblyFrames.axial(0, 0, top));
-    var work = new MachineAssembly();
+    final work = MachineAssembly();
     work.group("Weldment");
-    work.addComponent("basePlate", new ArmBlock(3000, 180, 10, "steel", "Long base plate", true));
-    work.addComponent("upright", new ArmBlock(2600, 8, 80, "steel", "Long upright", true));
+    work.addComponent("basePlate", ArmBlock(3000, 180, 10, "steel", "Long base plate", true));
+    work.addComponent("upright", ArmBlock(2600, 8, 80, "steel", "Long upright", true));
     work.addMate("upright-mate", "fixed", "basePlate", "top", "upright", "base");
-    work.addComponent("weldMetal", new WeldMetal());
+    work.addComponent("weldMetal", WeldMetal());
     work.addMate("metal-mate", "fixed", "basePlate", "base", "weldMetal", "base");
     include("work", work);
     addMate("work-mate", "fixed", "table", "workSeat", "work/basePlate", "base");
@@ -89,27 +89,28 @@ private class TrackWelderAssembly extends machinekit.gantry.LinearTrack {
     exposePort("control", "source", "control");
   }
 
-  public function weldment():Weldment return new Weldment("work/basePlate",
+  public function weldment():Weldment return Weldment("work/basePlate",
     ["work/basePlate", "work/upright"]).join("work/basePlate", "work/upright", 5, 1);
 
   public function equipment():WeldingEquipmentData return WeldingEquipment.of(this, [weldment()]);
 
   public static function cell():Bytes {
-    var cell = new TrackWelderAssembly();
+    final cell = TrackWelderAssembly();
     cell.check().throwIfErrors();
     var scene = AssemblyPreview.scene(cell, "track-welder");
-    var robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool", cell.equipment());
-    var definition = scene.assemblyDefinition;
+    final robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool", cell.equipment());
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Track welder fixture has no assembly definition";
-    var state = new AssemblyState(definition);
-    var ready = [0.0, 0.25, Math.PI / 2 - 1.4, 0.0, Math.PI - 0.25 - 1.4, 0.0];
+    final state = AssemblyState(definition);
+    final ready = [0.0, 0.25, Math.PI / 2 - 1.4, 0.0, Math.PI - 0.25 - 1.4, 0.0];
     for (i in 0...ready.length) state.setJoint("arm/" + cell.arm.specs[i].id, ready[i]);
     state.forwardKinematics();
-    var weldment = cell.weldment();
-    var found = weldment.findIn(cell, cell.solvedPoses(state)).require();
-    var seams = [for (seam in found) if (seam.name() == "work/basePlate:block:box.+z|work/upright:block:box.+y") seam];
+    final weldment = cell.weldment();
+    final found = weldment.findIn(cell, cell.solvedPoses(state)).require();
+    final seams =
+      [for (seam in found) if (seam.name() == "work/basePlate:block:box.+z|work/upright:block:box.+y") seam];
     if (seams.length != 1) throw "The long T-joint must have one near-side seam";
-    var feeder = cell.feeder;
+    final feeder = cell.feeder;
     scene = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
@@ -163,48 +164,50 @@ class TrackWelderCollisionFixture {
     clear: true
   }];
   public static function run(check:(Bool, String) -> Void):Void {
-    var artifact = SceneArtifact.decode(TrackWelderAssembly.cell());
-    var definition = artifact.assemblyDefinition;
-    var missions = artifact.missions;
-    var mission = missions == null || missions.length == 0 ? null : missions[0];
-    var tools = artifact.robotTools;
+    final artifact = SceneArtifact.decode(TrackWelderAssembly.cell());
+    final definition = artifact.assemblyDefinition;
+    final missions = artifact.missions;
+    final mission = missions == null || missions.length == 0 ? null : missions[0];
+    final tools = artifact.robotTools;
     if (definition == null || mission == null || tools == null
       || tools.length != 1) {
       throw "Track-welder corpus needs its CAD definition, weld mission and physical tool";
     }
-    var weld = mission.steps[0].weld;
+    final weld = mission.steps[0].weld;
     if (weld == null) throw "Track-welder corpus lost its typed CAD weld faces";
-    var physical = AssemblyPhysicalPartView.fromSceneArtifact(artifact);
-    var converted = AssemblySimulationBridge.toRobotModel(definition, physical, artifact.assemblyState);
-    var tool = tools[0], carrier = converted.partLinks.get(tool.contact.occurrence);
+    final physical = AssemblyPhysicalPartView.fromSceneArtifact(artifact);
+    final converted = AssemblySimulationBridge.toRobotModel(definition, physical, artifact.assemblyState);
+    final tool = tools[0];
+    final carrier = converted.partLinks.get(tool.contact.occurrence);
     if (carrier == null) throw "Track-welder corpus lost its tool carrier";
-    var flat = AssemblyDefinitionFlattener.flatten(definition);
-    var componentIds = [for (occurrence in flat.occurrences) if (occurrence.id
+    final flat = AssemblyDefinitionFlattener.flatten(definition);
+    final componentIds = [for (occurrence in flat.occurrences) if (occurrence.id
       == tool.contact.occurrence) occurrence.definition];
     if (componentIds.length != 1) throw "Track-welder corpus needs one tool occurrence";
-    var connectors = [for (component in flat.definitions) if (component.id
+    final connectors = [for (component in flat.definitions) if (component.id
       == componentIds[0]) for (connector in component.connectors) if (connector.name
       == tool.contact.connector) connector.frame];
     if (connectors.length != 1) throw "Track-welder corpus needs one contact connector";
-    var source = connectors[0], scale = artifact.metresPerUnit;
-    var tcp = AssemblyFrames.compose(carrier.offset,
-      new AssemblyFrame(source.x * scale, source.y * scale, source.z * scale, source.qx, source.qy, source.qz,
+    final source = connectors[0];
+    final scale = artifact.metresPerUnit;
+    final tcp = AssemblyFrames.compose(carrier.offset,
+      AssemblyFrame(source.x * scale, source.y * scale, source.z * scale, source.qx, source.qy, source.qz,
       source.qw));
-    var frame = converted.model.addFrame(new Frame("corpus-contact", converted.model.links[carrier.link]));
+    final frame = converted.model.addFrame(Frame("corpus-contact", converted.model.links[carrier.link]));
     frame.position = [tcp.x, tcp.y, tcp.z];
     frame.rotation = [tcp.qx, tcp.qy, tcp.qz, tcp.qw];
-    var arm = new Manipulator(converted.model, converted.model.links[0].id, frame.id);
-    var reference = [for (_ in 0...arm.group.count()) 0.0];
-    var state = new AssemblyState(definition, artifact.assemblyState);
-    var captured = CellCollisionSnapshot.fromAssembly("track-welder",
+    final arm = Manipulator(converted.model, converted.model.links[0].id, frame.id);
+    final reference = [for (_ in 0...arm.group.count()) 0.0];
+    final state = AssemblyState(definition, artifact.assemblyState);
+    final captured = CellCollisionSnapshot.fromAssembly("track-welder",
       definition,
       physical,
       state,
       converted,
       [weld.metal],
       tool.members);
-    var scene = captured.describe(arm, reference, 0.005);
-    var members:Array<String> = [];
+    final scene = captured.describe(arm, reference, 0.005);
+    final members:Array<String> = [];
     for (segment in weld.path) {
       for (face in segment.faces) {
         if (!members.contains(face.member)) members.push(face.member);
@@ -214,15 +217,16 @@ class TrackWelderCollisionFixture {
       scene.memberObjects(members),
       processkit.WeldPathPlanner.AIR_MARGIN,
       robotkit.collision.CollisionClearance.CONTACT_MARGIN);
-    var build = scene.build(new NativeCollisionWorld());
+    final build = scene.build(NativeCollisionWorld());
     defer build.world.dispose();
     for (fixture in interfaces) {
-      var first = scene.memberObjects([fixture.first]), second = scene.memberObjects([fixture.second]);
+      final first = scene.memberObjects([fixture.first]);
+      final second = scene.memberObjects([fixture.second]);
       if (first.length == 0 || second.length == 0) throw "Track-welder corpus lost a physical interface member";
-      var pairs:Array<collisionkit.CollisionPair> = [];
+      final pairs:Array<collisionkit.CollisionPair> = [];
       for (a in first) {
         for (b in second) {
-          pairs.push(new collisionkit.CollisionPair(build.objects[a],
+          pairs.push(collisionkit.CollisionPair(build.objects[a],
             build.objects[b],
             build.bodies[scene.description.objects[a].body],
             build.bodies[scene.description.objects[b].body]));
@@ -240,8 +244,8 @@ class TrackWelderCollisionFixture {
       }
       println('Track-welder corpus interface: ${fixture.first}/${fixture.second}, $nearest m');
     }
-    var clearance = scene.clearance(() -> new NativeCollisionWorld());
-    var hit = clearance.violation(reference);
+    final clearance = scene.clearance(() -> NativeCollisionWorld());
+    final hit = clearance.violation(reference);
     clearance.world.dispose();
     check((hit == null) == interfaces[0].clear,
       'the shipped track-welder ready pose clears under the shared policy: $hit');

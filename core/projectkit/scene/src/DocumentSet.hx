@@ -40,7 +40,8 @@ class DocumentSet {
 
   /** Every file in the set that `path` needs, directly or through others. */
   function reached(path:String):Array<String> {
-    final result:Array<String> = [], open = [path];
+    final result:Array<String> = [];
+    final open = [path];
     while (open.length > 0) {
       for (next in uses.get(open.pop() ?? "") ?? []) {
         if (paths.contains(next)

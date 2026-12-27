@@ -95,7 +95,7 @@ class MachineConfiguratorHarness {
 
   public static function buildRegistry(?parts:Array<EmbeddedSource>,
       ?subAssemblies:Array<EmbeddedSource>):ComponentRegistry {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     MachineKitBlueprints.registerAll(registry).unwrap();
     if (parts != null) {
       for (part in parts) {
@@ -137,7 +137,7 @@ class MachineConfiguratorHarness {
     final evaluated = ComponentAssembly.open(spec.assemblySource, registry).unwrap();
     if (evaluated.hasErrors()) {
       final msgs = [for (d in evaluated.diagnostics) if (d.severity == Error) d.describe()];
-      throw new Exception('${spec.name}: evaluation errors: ' + msgs.join("; "));
+      throw Exception('${spec.name}: evaluation errors: ' + msgs.join("; "));
     }
     Expect.equal(evaluated.unresolved.length, 0);
     Expect.equal(evaluated.resolved.length, spec.expectedOccurrences);
@@ -160,7 +160,7 @@ class MachineConfiguratorHarness {
     final lockVerify = ComponentLockfile.verify(evaluated, spec.lockSource).unwrap();
     if (!lockVerify.clean) {
       final findings = [for (f in lockVerify.findings) f.message].join("; ");
-      throw new Exception('${spec.name}: lockfile verification failed: $findings');
+      throw Exception('${spec.name}: lockfile verification failed: $findings');
     }
     Expect.equal(lockVerify.findings.length, 0);
 
@@ -222,7 +222,7 @@ class MachineConfiguratorHarness {
 
   static function verifyLiveEdit(spec:MachineConfiguratorSpec, evaluated:EvaluatedAssembly,
       registry:ComponentRegistry, check:LiveEditCheck):Void {
-    final beforeHashes = new Map<String, String>();
+    final beforeHashes = Map<String, String>();
     for (occId in check.changedOccurrences) {
       final h = evaluated.hash(occId) ?? "";
       if (check.checkHashLength == true) Expect.equal(h.codePointCount(), 64);

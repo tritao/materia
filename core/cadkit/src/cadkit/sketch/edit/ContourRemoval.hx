@@ -16,10 +16,10 @@ class ContourRemoval {
   }
 
   public static function plan(sketch:ConstrainedSketch, selected:String):Result<ContourRemoval, String> {
-    final plan = new ContourRemoval();
+    final plan = ContourRemoval();
     final entities = sketch.entities();
-    final byId = new Map<String, SketchEntity>();
-    final incident = new Map<String, Array<String>>();
+    final byId = Map<String, SketchEntity>();
+    final incident = Map<String, Array<String>>();
     for (edge in entities) {
       if (edge.kind != "line" && edge.kind != "arc" && edge.kind != "circle")
         return Err("Contour deletion supports lines, arcs and circles");
@@ -30,7 +30,7 @@ class ContourRemoval {
         incident.set(p, neighbors);
       }
     }
-    final removed = new Map<String, Bool>();
+    final removed = Map<String, Bool>();
     plan.edges.push(selected);
     removed.set(selected, true);
     var index = 0;
@@ -49,8 +49,8 @@ class ContourRemoval {
       }
     }
 
-    final used = new Map<String, Bool>();
-    final candidates = new Map<String, Bool>();
+    final used = Map<String, Bool>();
+    final candidates = Map<String, Bool>();
     var remaining = false;
     for (edge in entities) {
       final deleting = removed.exists(edge.id);

@@ -24,20 +24,14 @@ struct ParcelCheck {
 
 /** A local property outline. Each setback belongs to the outgoing edge. */
 class Parcel {
-  public final boundary:GradeFootprint;
-  public final buildable:GradeFootprint;
-  public final setbacks:Array<Float>;
 
-  function new(boundary:GradeFootprint, buildable:GradeFootprint, setbacks:Array<Float>) {
-    this.boundary = boundary;
-    this.buildable = buildable;
-    this.setbacks = setbacks;
-  }
+  function new(public final boundary:GradeFootprint, public final buildable:GradeFootprint,
+      public final setbacks:Array<Float>) {}
 
   internal function inBuilding(pose:geokit.SurveyFrame):Parcel {
     function convert(shape:GradeFootprint):GradeFootprint
-      return new GradeFootprint([[for (p in shape.rings[0]) new Vertex(pose.x(p.x, p.y), pose.y(p.x, p.y), 0)]]);
-    return new Parcel(convert(boundary), convert(buildable), setbacks);
+      return GradeFootprint([[for (p in shape.rings[0]) Vertex(pose.x(p.x, p.y), pose.y(p.x, p.y), 0)]]);
+    return Parcel(convert(boundary), convert(buildable), setbacks);
   }
 
   /** Check one footprint polygon against the property boundary and per-edge setbacks. */
@@ -46,7 +40,7 @@ class Parcel {
   /** Check a composite footprint (such as a multi-room building) against the parcel boundary and setbacks. */
   public function checkFootprints(footprints:Array<GradeFootprint>):ParcelCheck {
     if (footprints.length == 0)
-      return new ParcelCheck(true, true, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, []);
+      return ParcelCheck(true, true, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, []);
     var inBounds = true;
     var inBuild = true;
     for (fp in footprints) {
@@ -65,9 +59,11 @@ class Parcel {
     for (i in 0...boundary.edges.length) {
       final edge = boundary.edges[i];
       final req = setbacks[i];
-      final dx = edge.b.x - edge.a.x, dy = edge.b.y - edge.a.y;
+      final dx = edge.b.x - edge.a.x;
+      final dy = edge.b.y - edge.a.y;
       final len = Math.sqrt(dx * dx + dy * dy);
-      final nx = -dy * sign / len, ny = dx * sign / len;
+      final nx = -dy * sign / len;
+      final ny = dx * sign / len;
       var bestDist = Math.POSITIVE_INFINITY;
       for (fp in footprints) {
         for (fpRing in fp.rings) {
@@ -86,7 +82,7 @@ class Parcel {
       }
       final margin = bestDist - req;
       final ok = margin >= -1e-5;
-      edgeResults.push(new EdgeClearance(i, req, bestDist, margin, ok));
+      edgeResults.push(EdgeClearance(i, req, bestDist, margin, ok));
       minBoundary = Math.min(minBoundary, bestDist);
       minMargin = Math.min(minMargin, margin);
     }
@@ -106,7 +102,7 @@ class Parcel {
       }
       minMargin = -worst;
     }
-    return new ParcelCheck(inBounds, inBuild, minBoundary, minMargin, edgeResults);
+    return ParcelCheck(inBounds, inBuild, minBoundary, minMargin, edgeResults);
   }
 
   public static function create(points:Array<Vertex>, distances:Array<Float>):Result<Parcel, String> {
@@ -116,9 +112,9 @@ class Parcel {
       return Err("Use 3 to 256 property corners with one setback per edge");
     }
     if (distances.exists(d -> !d.isFinite() || d < 0)) return Err("Setbacks must be non-negative");
-    final shape = new GradeFootprint([points]);
+    final shape = GradeFootprint([points]);
     if (shape.validate().isErr()) return Err("Draw a closed property line without crossings or repeated corners");
-    if (!distances.exists(d -> d > 0)) return Ok(new Parcel(shape, shape, distances));
+    if (!distances.exists(d -> d > 0)) return Ok(Parcel(shape, shape, distances));
 
     // Intersect consecutive inward-offset lines. Preserve edge numbering
     // for both winding orders and reject offsets that split the plot.
@@ -128,28 +124,35 @@ class Parcel {
     final sign = signed > 0 ? 1.0 : -1.0;
     final normals:Array<Vertex> = [];
     for (e in shape.edges) {
-      final dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
+      final dx = e.b.x - e.a.x;
+      final dy = e.b.y - e.a.y;
       final k = sign / Math.sqrt(dx * dx + dy * dy);
-      normals.push(new Vertex(-dy * k, dx * k, 0));
+      normals.push(Vertex(-dy * k, dx * k, 0));
     }
     final inset:Array<Vertex> = [];
     for (i in 0...n) {
-      final j = (i + n - 1) % n, p = points[i], a = normals[j], b = normals[i];
-      final u = distances[j], v = distances[i], det = a.x * b.y - a.y * b.x;
+      final j = (i + n - 1) % n;
+      final p = points[i];
+      final a = normals[j];
+      final b = normals[i];
+      final u = distances[j];
+      final v = distances[i];
+      final det = a.x * b.y - a.y * b.x;
       if (Math.abs(det) < 1e-10) {
         if (u != v) return Err("Use the same setback on adjoining straight segments");
-        inset.push(new Vertex(p.x + b.x * v, p.y + b.y * v, 0));
+        inset.push(Vertex(p.x + b.x * v, p.y + b.y * v, 0));
       } else {
-        inset.push(new Vertex(p.x + (u * b.y - v * a.y) / det, p.y + (v * a.x - u * b.x) / det, 0));
+        inset.push(Vertex(p.x + (u * b.y - v * a.y) / det, p.y + (v * a.x - u * b.x) / det, 0));
       }
     }
-    final inner = new GradeFootprint([inset]);
+    final inner = GradeFootprint([inset]);
     final error = "Reduce setbacks to keep one continuous buildable area";
     if (inner.validate().isErr() || inner.areaM2 > shape.areaM2 + 1e-8) return Err(error);
     for (i in 0...n) {
-      final a = shape.edges[i], b = inner.edges[i];
+      final a = shape.edges[i];
+      final b = inner.edges[i];
       if ((a.b.x - a.a.x) * (b.b.x - b.a.x) + (a.b.y - a.a.y) * (b.b.y - b.a.y) <= 0) return Err(error);
     }
-    return Ok(new Parcel(shape, inner, distances));
+    return Ok(Parcel(shape, inner, distances));
   }
 }

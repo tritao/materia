@@ -10,31 +10,33 @@ import robotkit.execution.ProcessEventValue;
 @:access(toolpathkit.motion.CncProgramPlayer)
 class TendingDoorStopTests {
   public static function run(root:String):Void {
-    var cell = MachineTendingProjectTests.openTendingCell(root);
-    var simulation = cell.simulation, session = cell.session;
+    final cell = MachineTendingProjectTests.openTendingCell(root);
+    final simulation = cell.simulation;
+    final session = cell.session;
     var phase = "setup";
-    var originalMembers = simulation.members.copy();
+    final originalMembers = simulation.members.copy();
     try {
-      var mission = processkit.session.MissionSessionProvider.player(simulation),
-        cnc = CncSessionProvider.player(simulation),
-        physics = simulation.activeSession();
+      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final cnc = CncSessionProvider.player(simulation);
+      final physics = simulation.activeSession();
       if (mission == null || cnc == null || physics == null) throw "Door fixture lost its live cell";
       // The real fluid circuit, robot runtimes and collision geometry keep stepping;
       // only the two programs that would overwrite the valve commands are omitted.
       simulation.members.remove(mission);
       simulation.members.remove(cnc);
-      var machine = cnc.robot;
-      var joint = machine.robot.description().joints.indexOf("mill/door");
+      final machine = cnc.robot;
+      final joint = machine.robot.description().joints.indexOf("mill/door");
       if (joint < 0) throw "Door fixture has no door joint";
-      var drives = [for (drive in machine.blueprint.cylinderDrives) if (drive.joint == joint) drive];
+      final drives = [for (drive in machine.blueprint.cylinderDrives) if (drive.joint == joint) drive];
       if (drives.length != 1) throw "Door fixture needs its unique physical cylinder";
-      var drive = drives[0], limits = machine.blueprint.joints[joint];
+      final drive = drives[0];
+      final limits = machine.blueprint.joints[joint];
       println('door stop: moving mass ${machine.blueprint.links[limits.childLink].mass} kg, '
         + 'time constant ${limits.limitTimeConstant} s, cushion ${limits.overtravel * 1000} mm, '
         + 'rated force ${drive.extensionForce}/${drive.retractionForce} N');
-      var parked = new spatialkit.Transform3(10, 10, -10);
+      final parked = spatialkit.Transform3(10, 10, -10);
       physics.stop();
-      var obstructions = [
+      final obstructions = [
         for (_ in 0...3) physics.createActor([nativekit.sim.SimShape.box(0.005, 0.008, 0.005)], [parked])
       ];
       // Publish the first completed physics snapshot before reading raw joints.
@@ -43,7 +45,7 @@ class TendingDoorStopTests {
       function position():Float return Present.of(simulation.simulation).jointSample(Present.of(cnc).machineRobotIndex,
         joint).get_position();
       function command(open:Bool):Void {
-        var toA = open ? drive.extendSign > 0 : drive.extendSign < 0;
+        final toA = open ? drive.extendSign > 0 : drive.extendSign < 0;
         if (drive.channelB == null) {
           machine.runtime.writeOutput(drive.channelA, ProcessEventValue.Digital(toA != drive.normallyToA));
         }
@@ -52,10 +54,11 @@ class TendingDoorStopTests {
           machine.runtime.writeOutput(drive.channelB, ProcessEventValue.Digital(!toA));
         }
       }
-      var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
+      var low = Math.POSITIVE_INFINITY;
+      var high = Math.NEGATIVE_INFINITY;
       function step():Void {
         simulation.step();
-        var q = position();
+        final q = position();
         low = Math.min(low, q);
         high = Math.max(high, q);
         ProjectSourceTestSupport.check(q >= limits.lowerLimit - limits.overtravel
@@ -63,28 +66,29 @@ class TendingDoorStopTests {
           'Door stays inside its declared cushion in $phase at ${now()} s: $q m, velocity ${Present.of(simulation.simulation).jointSample(Present.of(cnc).machineRobotIndex, joint).get_velocity()} m/s');
       }
       function hold(seconds:Float):Void {
-        var until = now() + seconds;
+        final until = now() + seconds;
         while (now() < until) step();
       }
       function travel(open:Bool):Void {
         phase = open ? "opening" : "closing";
         command(open);
-        var target = open ? limits.upperLimit : limits.lowerLimit, deadline = now() + 8;
+        final target = open ? limits.upperLimit : limits.lowerLimit;
+        final deadline = now() + 8;
         while (Math.abs(position() - target) > 0.0005 && now() < deadline) step();
         ProjectSourceTestSupport.check(Math.abs(position() - target) <= 0.0005, 'Door reaches its $phase switch');
         hold(1);
       }
       for (cycle in 0...3) {
-        var obstruction = obstructions[cycle];
+        final obstruction = obstructions[cycle];
         travel(true);
-        var frame = mission.handling.partFrame("mill/doorSlider");
-        var bounds = mission.handling.partBounds("mill/doorSlider");
-        var point = AssemblyFrames.transformPoint(frame,
+        final frame = mission.handling.partFrame("mill/doorSlider");
+        final bounds = mission.handling.partBounds("mill/doorSlider");
+        final point = AssemblyFrames.transformPoint(frame,
           bounds.minimum[0] - 0.05,
           (bounds.minimum[1] + bounds.maximum[1]) / 2,
           (bounds.minimum[2] + bounds.maximum[2]) / 2);
         obstruction.pushKeyframe(now(),
-          [new spatialkit.Transform3(point.x, point.y, point.z, frame.qx, frame.qy, frame.qz, frame.qw)]);
+          [spatialkit.Transform3(point.x, point.y, point.z, frame.qx, frame.qy, frame.qz, frame.qw)]);
         phase = "closing against the rail obstruction";
         command(false);
         hold(1);
@@ -93,9 +97,9 @@ class TendingDoorStopTests {
         phase = "releasing the obstruction and reversing to the open stop";
         // Withdraw vertically at 0.1 m/s before parking a body that no longer touches the rail.
         obstruction.pushKeyframe(now(),
-          [new spatialkit.Transform3(point.x, point.y, point.z, frame.qx, frame.qy, frame.qz, frame.qw)]);
+          [spatialkit.Transform3(point.x, point.y, point.z, frame.qx, frame.qy, frame.qz, frame.qw)]);
         obstruction.pushKeyframe(now() + 0.5,
-          [new spatialkit.Transform3(point.x, point.y, point.z + 0.05, frame.qx, frame.qy, frame.qz, frame.qw)]);
+          [spatialkit.Transform3(point.x, point.y, point.z + 0.05, frame.qx, frame.qy, frame.qz, frame.qw)]);
         hold(0.5);
         obstruction.pushKeyframe(now(), [parked]);
         command(true);

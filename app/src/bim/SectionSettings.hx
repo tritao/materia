@@ -7,7 +7,7 @@ import std.Observable;
 
 /** Working plane and camera. Only an explicit save writes a named view. */
 class SectionSettings implements Observable {
-  public final camera = new DrawingCamera();
+  public final camera = DrawingCamera();
   public private(set) var alongX = true;
   public var picking = true;
   public private(set) var offset:Int = 0;

@@ -76,23 +76,29 @@ class ProcessTests {
    * the analytic right-hand limit as the height step shrinks.
    */
   static function sampledTraps(region:Array<MoldBox>, step:Float):Float {
-    var prior:Array<Array<Int>> = [], total = 0.0, index = 0;
+    final prior:Array<Array<Int>> = [];
+    var total = 0.0;
+    var index = 0;
     while ((index + 0.37) * step < 10) {
-      var height = (index + 0.37) * step;
-      var cells:Array<{id:Int, box:MoldBox}> = [];
+      final height = (index + 0.37) * step;
+      final cells:Array<{id:Int, box:MoldBox}> = [];
       for (i in 0...region.length) {
-        var b = region[i], z = Math.max(height, b.z), top = b.z + b.height;
+        final b = region[i];
+        final z = Math.max(height, b.z);
+        final top = b.z + b.height;
         if (top > z) cells.push({id: i, box: {x: b.x, y: b.y, z: z, width: b.width, depth: b.depth, height: top - z}});
       }
       while (cells.length > 0) {
-        var first = cells.shift();
+        final first = cells.shift();
         if (first == null) throw "Cannot group a missing sampled cell";
-        var group = [first], cursor = 0;
+        final group = [first];
+        var cursor = 0;
         while (cursor < group.length) {
-          var a = group[cursor++].box, j = cells.length - 1;
+          final a = group[cursor++].box;
+          var j = cells.length - 1;
           while (j >= 0) {
-            var b = cells[j].box;
-            var overlap = [
+            final b = cells[j].box;
+            final overlap = [
               Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x),
               Math.min(a.y + a.depth, b.y + b.depth) - Math.max(a.y, b.y),
               Math.min(a.z + a.height, b.z + b.height) - Math.max(a.z, b.z)
@@ -123,7 +129,7 @@ class ProcessTests {
   }
 
   public static function run(p:CastingMoldPlan):Void {
-    var airRecord =
+    final airRecord =
       ToolingCodec.canonical(materia.tooling.process.FillAnalysis.FillPocketGeometry.CadAirAbove(2,
       "region-example"));
     check(airRecord.contains("cad-air-above") && !airRecord.contains("boxes"),
@@ -142,9 +148,9 @@ class ProcessTests {
       ["cover", "cover"])),
       "Duplicate CAD opening blocker ID");
 
-    var region = [box(0, 0, 2, 10), box(2, 0, 2, 2), box(4, 0, 4, 6)];
-    var boundaries = [{id: "ceiling-feature", box: box(4, 6, 4, 4)}];
-    var cores = [{id: "foam", geometry: materia.tooling.casting.MoldRegions.box(box(10, 1, 2, 3))}];
+    final region = [box(0, 0, 2, 10), box(2, 0, 2, 2), box(4, 0, 4, 6)];
+    final boundaries = [{id: "ceiling-feature", box: box(4, 6, 4, 4)}];
+    final cores = [{id: "foam", geometry: materia.tooling.casting.MoldRegions.box(box(10, 1, 2, 3))}];
     function fill(cells:Array<MoldBox>, ?extra:Array<Float>):FillReport return FillAnalysis.analyze("body",
       "source",
       "process",
@@ -157,30 +163,30 @@ class ProcessTests {
       2,
       null,
       extra);
-    var trapped = fill(region);
+    final trapped = fill(region);
     check(trapped.trappedPockets.length == 1, "downward-ceiling pocket caught");
-    var pocket = trapped.trappedPockets[0];
+    final pocket = trapped.trappedPockets[0];
     near(pocket.sealedAtMm, 2, 1e-10, "exact neck closure event");
     near(pocket.volumeMm3, 32, 1e-10, "analytic trapped pocket volume");
     near(pocket.proposedVentPoint.z, 6, 1e-10, "vent proposal at ceiling");
     check(pocket.sourceIds.contains("ceiling-feature"), "pocket has source feature ownership");
     check(trapped.validation.count(r -> r.status == "fail") == 1, "trapped pocket blocks readiness");
-    var dense = fill(region, [for (i in 0...1001) i / 100.0]);
+    final dense = fill(region, [for (i in 0...1001) i / 100.0]);
     for (level in dense.levels) {
-      var h = level.heightMm;
-      var analytic = 4 * Math.min(h,
+      final h = level.heightMm;
+      final analytic = 4 * Math.min(h,
         10) + 4 * Math.min(h, 2) + 8 * Math.min(h, 6) - 8 * Math.max(0, Math.min(h, 6) - 2);
       near(level.mixVolumeMm3, analytic, 1e-9, "dense level curve excludes air above its side-neck seal");
     }
     near(trapped.totalMixVolumeMm3, 64, 1e-9, "trapped air is excluded from final mix quantity");
     near(trapped.geometricResinVolumeMm3, 96, 1e-9, "geometric cavity volume remains separately available");
-    var multiple = fill(region.concat([box(-6, 0, 4, 8), box(-2, 0, 2, 3)]));
+    final multiple = fill(region.concat([box(-6, 0, 4, 8), box(-2, 0, 2, 3)]));
     check(multiple.trappedPockets.length == 2, "two independently side-sealed pockets");
     near(multiple.trappedPockets[0].volumeMm3 + multiple.trappedPockets[1].volumeMm3,
       72,
       1e-9,
       "multiple pocket volumes counted once");
-    var nested = fill(region.concat([box(8, 0, 2, 8)]));
+    final nested = fill(region.concat([box(8, 0, 2, 8)]));
     check(nested.trappedPockets.length == 1 && switch nested.trappedPockets[0].geometry {
       case Rectilinear(_, faces):
         faces.length >= 2;
@@ -197,8 +203,8 @@ class ProcessTests {
       56,
       0.1,
       "dense independent graph agrees on nested ceilings");
-    var twoTops = [box(0, 0, 2, 10), box(2, 0, 2, 2), box(4, 0, 2, 10)];
-    var covered = FillAnalysis.analyze("body",
+    final twoTops = [box(0, 0, 2, 10), box(2, 0, 2, 2), box(4, 0, 2, 10)];
+    final covered = FillAnalysis.analyze("body",
       "s",
       "p",
       twoTops,
@@ -215,7 +221,7 @@ class ProcessTests {
     near(covered.openFillAreaMm2, 4, 1e-9, "bridge footprint is subtracted from open fill area");
     check(covered.trappedPockets.length == 1, "tool-covered top cannot vent an isolated pocket");
     near(covered.trappedPockets[0].sealedAtMm, 2, 1e-9, "covered top seals at side neck");
-    var halfway = covered.levels.filter(v -> v.heightMm == 5)[0];
+    final halfway = covered.levels.filter(v -> v.heightMm == 5)[0];
     near(halfway.panelHeads.filter(v -> v.id == "low-wall")[0].headPa, 120, 1e-9, "per-level low panel head");
     near(halfway.panelHeads.filter(v -> v.id == "high-wall")[0].headPa, 24, 1e-9, "per-level elevated panel head");
     rejects(() -> FillAnalysis.analyze("body", "s", "p", twoTops, [], [], 10, 2400, 10, null, null, null,
@@ -223,44 +229,45 @@ class ProcessTests {
       "Fill face has zero open area");
     region.reverse();
     check(ToolingCodec.canonical(fill(region)) == ToolingCodec.canonical(trapped), "fill independent of member order");
-    var vented = region.concat([box(6, 6, 2, 4)]), ventedReport = fill(vented);
+    final vented = region.concat([box(6, 6, 2, 4)]);
+    final ventedReport = fill(vented);
     check(ventedReport.trappedPockets.length == 0, "real open vent path clears trapped pocket");
     check(ventedReport.validation.count(r -> r.rule == "process.fill.connected-air" && r.status == "pass") == 1,
       "vented geometry passes topology");
     check(trapped.validation.count(r -> r.rule == "process.fill.air-escape-width" && r.status == "pending")
       == 1,
       "unknown ceiling width stays pending");
-    var widthFail = FillAnalysis.analyze("body", "s", "p", region, boundaries, [], 10, 2400, 10, null, 1);
+    final widthFail = FillAnalysis.analyze("body", "s", "p", region, boundaries, [], 10, 2400, 10, null, 1);
     check(widthFail.validation.count(r -> r.rule == "process.fill.air-escape-width" && r.status == "fail") == 1,
       "wide ceiling fails declared limit");
-    var widthPass = FillAnalysis.analyze("body", "s", "p", region, boundaries, [], 10, 2400, 10, null, 100);
+    final widthPass = FillAnalysis.analyze("body", "s", "p", region, boundaries, [], 10, 2400, 10, null, 100);
     check(widthPass.validation.count(r -> r.rule == "process.fill.air-escape-width" && r.status == "pass") == 1,
       "ceiling passes declared large limit");
     for (level in trapped.levels) {
       near(level.mixMassKg, level.mixVolumeMm3 * 2400e-9, 1e-12, "level mass units");
       near(level.timeSeconds, level.mixVolumeMm3 / 2, 1e-10, "declared pour-rate time");
     }
-    var atSubmersion = trapped.levels.filter(r -> r.heightMm == 4)[0],
-      finalLevel = trapped.levels[trapped.levels.length - 1];
+    final atSubmersion = trapped.levels.filter(r -> r.heightMm == 4)[0];
+    final finalLevel = trapped.levels[trapped.levels.length - 1];
     near(atSubmersion.cores[0].grossUpliftN, 12 * 2400 * 10e-9, 1e-12, "gross uplift units");
     near(atSubmersion.cores[0].grossUpliftN, finalLevel.cores[0].grossUpliftN, 1e-12, "uplift peaks at submersion");
     near(finalLevel.maximumHeadPa, 240, 1e-10, "final liquid head pressure");
     rejects(() -> fill(region, [11]), "Invalid extra fill height");
     rejects(() -> FillAnalysis.analyze("body", "s", "p", region, boundaries, [], 5, 2400, 10, null, null),
       "insufficient fill height");
-    var edgeOnly:Array<MoldBox> = [box(0, 0, 2, 10), {x: 2, y: 2, z: 0, width: 2, depth: 2, height: 6}];
+    final edgeOnly:Array<MoldBox> = [box(0, 0, 2, 10), {x: 2, y: 2, z: 0, width: 2, depth: 2, height: 6}];
     check(fill(edgeOnly).trappedPockets.length == 1, "edge-only contact cannot vent an air region");
-    var ceilingFragments:Array<MoldBox> = [
+    final ceilingFragments:Array<MoldBox> = [
       {x: 0, y: 0, z: 0, width: 1, depth: 4, height: 10},
       {x: 1, y: 0, z: 0, width: 1, depth: 4, height: 6},
       {x: 2, y: 0, z: 0, width: 1, depth: 4, height: 6},
       {x: 3, y: 0, z: 0, width: 1, depth: 4, height: 6}
     ];
-    var combinedCeiling = FillAnalysis.analyze("body", "s", "p", ceilingFragments, [], [], 10, 2400, 10, null, 2.5);
+    final combinedCeiling = FillAnalysis.analyze("body", "s", "p", ceilingFragments, [], [], 10, 2400, 10, null, 2.5);
     check(combinedCeiling.validation.count(v -> v.rule == "process.fill.air-escape-width"
       && v.status == "fail") == 1,
       "artificial cell fragments cannot make a wide connected ceiling pass");
-    var overlapCore = FillAnalysis.analyze("body",
+    final overlapCore = FillAnalysis.analyze("body",
       "s",
       "p",
       region,
@@ -290,7 +297,7 @@ class ProcessTests {
     tooMany = withSpec(tooMany, null, null, null, false, null, false,
       withCastability(tooMany.castability, [for (_ in 0...513) "fixture"]));
     rejects(() -> ProcessSpecs.copy(tooMany), "Casting process array exceeds limit");
-    var highRate = materia.casting.CastingRecordCodec
+    final highRate = materia.casting.CastingRecordCodec
       .withField(materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s)),
       "pourRateMm3PerSecond",
       1e14);
@@ -298,20 +305,20 @@ class ProcessTests {
       1e14,
       0,
       "raw shop input retains the previous declared pour-rate range");
-    var integrated = CastingProcessAnalysis.analyze(p, s, 9.80665);
+    final integrated = CastingProcessAnalysis.analyze(p, s, 9.80665);
     check(integrated.pour != null, "box process includes pour planning");
     if (integrated.pour == null) throw "Missing pour plan";
-    var integratedPour:materia.tooling.process.PourPlanning.PourAssessment = integrated.pour
-      ?? throw new Exception("Missing integrated pour");
+    final integratedPour:materia.tooling.process.PourPlanning.PourAssessment = integrated.pour
+      ?? throw Exception("Missing integrated pour");
     check(integratedPour.sourceFingerprint == integrated.sourceFingerprint
       && integratedPour.fillProcessFingerprint == integrated.processFingerprint,
       "pour consumes the same fingerprinted fill report");
     check(integrated.validation.count(v -> v.rule == "process.pour.batch-schedule" && v.status == "pending")
       == 1,
       "missing mixer data remains pending");
-    var fabrication = SpecFixtures.fabrication();
-    var mass = integratedPour.totalMixMassKg;
-    var mixComposition:materia.tooling.process.PourPlanning.MixComposition = {
+    final fabrication = SpecFixtures.fabrication();
+    final mass = integratedPour.totalMixMassKg;
+    final mixComposition:materia.tooling.process.PourPlanning.MixComposition = {
       reference: "synthetic mix",
       compoundReference: fabrication.resinReference,
       ingredients: [
@@ -329,7 +336,7 @@ class ProcessTests {
         }
       ]
     };
-    var mixer:materia.tooling.process.PourPlanning.PourMixerSpec = {
+    final mixer:materia.tooling.process.PourPlanning.PourMixerSpec = {
       reference: "synthetic mixer",
       capacityKg: mass / 2.5,
       mixingSeconds: 1,
@@ -346,15 +353,15 @@ class ProcessTests {
       true,
       null,
       withCompound(s.compound, materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference)));
-    var batched = CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication);
+    final batched = CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication);
     if (batched.pour == null || batched.sections == null) throw "Missing box schedule/sections";
-    var batchedPour:materia.tooling.process.PourPlanning.PourAssessment = batched.pour
-      ?? throw new Exception("Missing batched pour");
-    var batchedSections:materia.tooling.process.OrthogonalSections.OrthogonalSectionReport = batched.sections
-      ?? throw new Exception("Missing batched sections");
+    final batchedPour:materia.tooling.process.PourPlanning.PourAssessment = batched.pour
+      ?? throw Exception("Missing batched pour");
+    final batchedSections:materia.tooling.process.OrthogonalSections.OrthogonalSectionReport = batched.sections
+      ?? throw Exception("Missing batched sections");
     if (batchedPour.schedule == null) throw "Missing box schedule";
-    var batchPlan:materia.tooling.process.PourPlanning.PourSchedule = batchedPour.schedule
-      ?? throw new Exception("Missing batch plan");
+    final batchPlan:materia.tooling.process.PourPlanning.PourSchedule = batchedPour.schedule
+      ?? throw Exception("Missing batch plan");
     check(batchPlan.batches.length == 3, "real process includes declared batches");
     for (row in batchedPour.validation) {
       check(batched.validation.count(v -> v.rule == row.rule
@@ -368,12 +375,12 @@ class ProcessTests {
       "declared datasheet section and lift mass pass");
     s = withSpec(s, null, null, null, false, null, false, null,
       withCompound(s.compound, null, CompoundThicknessLimit.Section(0.1)));
-    var thick = CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication);
+    final thick = CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication);
     check(thick.compound.status == "fail", "section over datasheet limit fails");
     check(thick.castability.proposals.any(v -> v.rule == "process.compound.datasheet"
       && v.action == materia.tooling.process.CastabilityAnalysis.CastabilityAction.ReduceSection),
       "section finding keeps the existing design proposal");
-    var maximumLayer = batchPlan.batches[batchPlan.batches.length
+    final maximumLayer = batchPlan.batches[batchPlan.batches.length
       - 1].upperHeightMm - batchPlan.batches[0].lowerHeightMm;
     s = withSpec(s, null, null, null, false, null, false, null,
       withCompound(s.compound, null, CompoundThicknessLimit.Layer(maximumLayer)));
@@ -400,7 +407,7 @@ class ProcessTests {
     s = withSpec(s, null, null, withMixRef(mixComposition, fabrication.resinReference), true, null, true);
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "pending",
       "missing mixer leaves lift checks pending");
-    var raw = materia.casting.CastingRecordCodec
+    final raw = materia.casting.CastingRecordCodec
       .withField(materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s)), "solver", {});
     rejects(() -> ProcessSpecs.fromRecord(raw), "Unexpected casting record fields");
     s = withSpec(s, std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex());

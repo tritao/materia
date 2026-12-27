@@ -4,23 +4,18 @@ package motionkit.path;
 class PoseSlice implements PosePrimitive implements PosePositionBound {
   public function positionErrorBound(control:Array<Array<Float>>, start:Float, end:Float):Float {
     if (!(source is PosePositionBound)) return Math.POSITIVE_INFINITY;
-    var low = Math.min(to, Math.max(from, from + start)), high = Math.min(to, Math.max(from, from + end));
+    final low = Math.min(to, Math.max(from, from + start));
+    final high = Math.min(to, Math.max(from, from + end));
     return high <= low ? Math.POSITIVE_INFINITY : source.positionErrorBound(control,
       low,
       high);
   }
-  public final source:PosePrimitive;
-  public final from:Float;
-  public final to:Float;
 
-  public function new(source:PosePrimitive, from:Float, to:Float) {
+  public function new(public final source:PosePrimitive, public final from:Float, public final to:Float) {
     if (source == null || !Math.isFinite(from) || !Math.isFinite(to)
       || from < 0.0 || to > source.length() || to <= from) {
       throw "Invalid process primitive slice";
     }
-    this.source = source;
-    this.from = from;
-    this.to = to;
   }
 
   public function length():Float return to - from;

@@ -7,11 +7,11 @@ import robotkit.model.JointType;
 class JointMargins {
   /** Minimum normalized distance of `q` from each joint's lower/upper limit over the first `count` joints. */
   public static function normalized(arm:Manipulator, q:Array<Float>, ?count:Int):Float {
-    var limitCount = count ?? q.length;
+    final limitCount = count ?? q.length;
     var margin = 1.0;
     for (index in 0...limitCount) {
-      var limit = arm.group.limitsOf(index);
-      var span = limit.upper - limit.lower;
+      final limit = arm.group.limitsOf(index);
+      final span = limit.upper - limit.lower;
       if (span <= 0) return 0.0;
       margin = Math.min(margin, Math.min(q[index] - limit.lower, limit.upper - q[index]) / span);
     }
@@ -20,15 +20,15 @@ class JointMargins {
 
   /** Returns `q.copy()` followed by each legal single-joint ±2π winding inside `minMargin`. */
   public static function equivalentTurns(arm:Manipulator, q:Array<Float>, minMargin:Float):Array<Array<Float>> {
-    var result = [q.copy()];
-    var joints = arm.jointIndices();
-    var period = 2 * Math.PI;
+    final result = [q.copy()];
+    final joints = arm.jointIndices();
+    final period = 2 * Math.PI;
     for (index in 0...q.length) {
       if (arm.robot.joints[joints[index]].type != JointType.Revolute) continue;
-      var limit = arm.group.limitsOf(index);
-      var margin = minMargin * (limit.upper - limit.lower);
+      final limit = arm.group.limitsOf(index);
+      final margin = minMargin * (limit.upper - limit.lower);
       for (turn in [-1, 1]) {
-        var candidate = q.copy();
+        final candidate = q.copy();
         candidate[index] += turn * period;
         if (candidate[index] >= limit.lower + margin && candidate[index] <= limit.upper - margin)
           result.push(candidate);
@@ -42,20 +42,20 @@ class JointMargins {
       q:Array<Float>,
       reference:Array<Float>,
       minMargin:Float):Void {
-    var joints = arm.jointIndices();
-    var period = 2 * Math.PI;
+    final joints = arm.jointIndices();
+    final period = 2 * Math.PI;
     for (index in 0...q.length) {
       if (arm.robot.joints[joints[index]].type != JointType.Revolute) continue;
-      var limit = arm.group.limitsOf(index);
-      var span = limit.upper - limit.lower;
-      var lower = limit.lower + minMargin * span;
-      var upper = limit.upper - minMargin * span;
-      var first = Math.ceil((lower - q[index]) / period);
-      var last = Math.floor((upper - q[index]) / period);
+      final limit = arm.group.limitsOf(index);
+      final span = limit.upper - limit.lower;
+      final lower = limit.lower + minMargin * span;
+      final upper = limit.upper - minMargin * span;
+      final first = Math.ceil((lower - q[index]) / period);
+      final last = Math.floor((upper - q[index]) / period);
       var selected = q[index];
       var distance = Math.abs(selected - reference[index]);
       for (turn in first...last + 1) {
-        var candidate = q[index] + turn * period;
+        final candidate = q[index] + turn * period;
         if (Math.abs(candidate - reference[index]) < distance || selected < lower || selected > upper) {
           selected = candidate;
           distance = Math.abs(candidate - reference[index]);

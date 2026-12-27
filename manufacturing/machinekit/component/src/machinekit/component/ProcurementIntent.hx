@@ -5,12 +5,10 @@ import machinekit.component.Procurement.ProcurementRequirement;
 
 /** Explicit procurement intent for a component without a recipe. */
 class ProcurementIntent implements ComponentFacet {
-  public final value:Procurement;
   final terms:Array<ProcurementRequirement>;
 
-  public function new(value:Procurement, ?requirements:Array<ProcurementRequirement>) {
+  public function new(public final value:Procurement, ?requirements:Array<ProcurementRequirement>) {
     ProcurementCodec.document(value);
-    this.value = value;
     terms = ProcurementCodec.copyRequirements(requirements);
   }
   public function requirements():Array<ProcurementRequirement> return ProcurementCodec.copyRequirements(terms);

@@ -15,7 +15,7 @@ class ScrewStartBindingTests {
     check(refused, message);
   }
 
-  static function nominalPolicy():FasteningPolicy return new FasteningPolicy({
+  static function nominalPolicy():FasteningPolicy return FasteningPolicy({
     pitchM: 0.001,
     advanceM: 0.01,
     depthToleranceM: 0.0001,
@@ -68,10 +68,10 @@ class ScrewStartBindingTests {
   };
 
   public static function run():Void {
-    var policy = nominalPolicy();
-    var first = firstAcquisition();
-    var start = nominalStart();
-    var bound = ScrewStartBinding.policy(policy, 0.0005, start, first);
+    final policy = nominalPolicy();
+    final first = firstAcquisition();
+    final start = nominalStart();
+    final bound = ScrewStartBinding.policy(policy, 0.0005, start, first);
     check(Math.abs(bound.advanceM - 0.0098) < 1e-12,
       "Start binding adjusts remaining travel by the measured axial start offset");
     check(bound.targetTorqueNm == policy.targetTorqueNm && bound.minimumClampN == policy.minimumClampN
@@ -79,12 +79,12 @@ class ScrewStartBindingTests {
       && bound.leadToleranceM == policy.leadToleranceM,
       "Start binding cannot weaken authored force, torque or geometry limits");
 
-    var copied = ScrewStartBinding.copy(start);
+    final copied = ScrewStartBinding.copy(start);
     copied.startHeadMember[2] = 999;
     check(start.startHeadMember[2] == 0.0098, "Start binding copy must detach geometry arrays");
 
-    var wrongIdBase = ScrewStartBinding.copy(start);
-    var wrongId:ScrewStartObservation = {
+    final wrongIdBase = ScrewStartBinding.copy(start);
+    final wrongId:ScrewStartObservation = {
       fastenerId: "reference-joint",
       sourceClock: wrongIdBase.sourceClock,
       timeSeconds: wrongIdBase.timeSeconds,
@@ -97,8 +97,8 @@ class ScrewStartBindingTests {
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, wrongId, first),
       "Start binding rejects mismatched fastener identity");
 
-    var wrongClockBase = ScrewStartBinding.copy(start);
-    var wrongClock:ScrewStartObservation = {
+    final wrongClockBase = ScrewStartBinding.copy(start);
+    final wrongClock:ScrewStartObservation = {
       fastenerId: wrongClockBase.fastenerId,
       sourceClock: "other",
       timeSeconds: wrongClockBase.timeSeconds,
@@ -111,8 +111,8 @@ class ScrewStartBindingTests {
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, wrongClock, first),
       "Start binding rejects mismatched source clock");
 
-    var wrongSeqBase = ScrewStartBinding.copy(start);
-    var wrongSequence:ScrewStartObservation = {
+    final wrongSeqBase = ScrewStartBinding.copy(start);
+    final wrongSequence:ScrewStartObservation = {
       fastenerId: wrongSeqBase.fastenerId,
       sourceClock: wrongSeqBase.sourceClock,
       timeSeconds: wrongSeqBase.timeSeconds,
@@ -125,23 +125,23 @@ class ScrewStartBindingTests {
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, wrongSequence, first),
       "Start binding rejects mismatched acquisition sequence");
 
-    var wrongSeat = ScrewStartBinding.copy(start);
+    final wrongSeat = ScrewStartBinding.copy(start);
     wrongSeat.seatHeadMember[2] += 0.001;
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, wrongSeat, first),
       "Start binding rejects altered entry/seat travel");
 
-    var farAxial = ScrewStartBinding.copy(start);
+    final farAxial = ScrewStartBinding.copy(start);
     farAxial.startHeadMember[2] += 0.001;
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, farAxial, first),
       "Start binding rejects axial offset outside lead-in");
 
-    var farRadial = ScrewStartBinding.copy(start);
+    final farRadial = ScrewStartBinding.copy(start);
     farRadial.startHeadMember[0] = 0.0006;
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, farRadial, first),
       "Start binding rejects radial offset outside lead-in");
 
-    var badAxisBase = ScrewStartBinding.copy(start);
-    var badAxis:ScrewStartObservation = {
+    final badAxisBase = ScrewStartBinding.copy(start);
+    final badAxis:ScrewStartObservation = {
       fastenerId: badAxisBase.fastenerId,
       sourceClock: badAxisBase.sourceClock,
       timeSeconds: badAxisBase.timeSeconds,
@@ -154,9 +154,9 @@ class ScrewStartBindingTests {
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, badAxis, first),
       "Start binding rejects non-unit thread axis");
 
-    var firstBase = firstAcquisition();
-    var obs = firstBase.observation;
-    var movedFirst:FasteningAcquisition = {
+    final firstBase = firstAcquisition();
+    final obs = firstBase.observation;
+    final movedFirst:FasteningAcquisition = {
       domain: firstBase.domain,
       sequence: firstBase.sequence,
       receivedClock: firstBase.receivedClock,

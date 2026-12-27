@@ -22,13 +22,13 @@ class CutMoves {
   public static function fromProgram(program:ToolpathProgram,
       ?workOrigin:Vec3,
       ?turn:(joint:String, position:Float) -> CutFrame):Array<CutMove> {
-    var stockOrigin = workOrigin ?? new Vec3(0, 0, 0);
-    var frame = ToolpathFrame.of(program);
-    var moves:Array<CutMove> = [];
-    var ops = program.ops;
+    final stockOrigin = workOrigin ?? Vec3(0, 0, 0);
+    final frame = ToolpathFrame.of(program);
+    final moves:Array<CutMove> = [];
+    final ops = program.ops;
     var turned:Null<CutFrame> = null;
     for (index in 0...ops.length) {
-      var op = ops[index];
+      final op = ops[index];
       frame.advance(op);
       switch op {
         case Move(_, Ruled(_, _), _, _, provenance), MachineMove(_, Ruled(_, _), _, _, provenance):
@@ -36,12 +36,12 @@ class CutMoves {
         case PositionJoint(joint, position, _):
           if (turn != null) turned = turn(joint, position);
         case Move(kind, geometry, _, _, provenance):
-          var tool = frame.tool();
+          final tool = frame.tool();
           if (tool == null) continue;
-          var origin = frame.setup.workOrigin;
-          var placed = GeometryOffset.translate(geometry,
+          final origin = frame.setup.workOrigin;
+          final placed = GeometryOffset.translate(geometry,
             [origin.x - stockOrigin.x, origin.y - stockOrigin.y, origin.z - stockOrigin.z + frame.tipShift()]);
-          moves.push(new CutMove(tool,
+          moves.push(CutMove(tool,
             turned == null ? Path(placed) : Framed(placed, turned),
             kind,
             index,

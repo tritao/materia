@@ -23,33 +23,23 @@ import spatialkit.Vec3;
  * snapshot of the model.
  */
 class ModelBodies {
-  public final model:KinematicModel;
-  public final name:String;
   /** Described body of each model body. */
   public final bodies:Array<Int>;
   /** Described bodies that follow a model body, and the model body each follows. */
   public final followers:Array<Int> = [];
   public final followed:Array<Int> = [];
-  public final reference:KinematicState;
-  public final referenceName:String;
-  final description:CollisionDescription;
   final snapshot:KinematicSnapshot;
   final poseScratch:Array<Float> = [for (_ in 0...7) 0.0];
   var articulation = -1;
 
-  function new(description:CollisionDescription,
-      model:KinematicModel,
-      name:String,
+  function new(final description:CollisionDescription,
+      public final model:KinematicModel,
+      public final name:String,
       bodies:Array<Int>,
-      reference:KinematicState,
-      referenceName:String) {
-    this.description = description;
-    this.model = model;
-    this.name = name;
+      public final reference:KinematicState,
+      public final referenceName:String) {
     this.bodies = bodies;
-    this.reference = reference;
-    this.referenceName = referenceName;
-    snapshot = new KinematicSnapshot(model);
+    snapshot = KinematicSnapshot(model);
   }
 
   /**
@@ -61,12 +51,12 @@ class ModelBodies {
   public static function bind(description:CollisionDescription,
       model:KinematicModel, reference:KinematicState):ModelBodies {
     if (reference.model != model) throw "Collision mapping needs a state of its model";
-    var direct = [for (_ in 0...model.bodyCount()) -1];
-    var result = new ModelBodies(description, model, "description", direct, reference, "authored reference");
+    final direct = [for (_ in 0...model.bodyCount()) -1];
+    final result = ModelBodies(description, model, "description", direct, reference, "authored reference");
     for (i in 0...description.bodies.length) {
-      var body = description.bodies[i];
+      final body = description.bodies[i];
       if (body.fixed) continue;
-      var carrier = model.bodyIndex(body.name);
+      final carrier = model.bodyIndex(body.name);
       if (carrier < 0) throw 'Collision body "${body.name}" needs a named mechanical carrier';
       if (direct[carrier] < 0) {
         direct[carrier] = i;
@@ -90,7 +80,8 @@ class ModelBodies {
       }
     }
     for (i in 0...result.followers.length) {
-      var follower = result.followers[i], target = direct[result.followed[i]];
+      final follower = result.followers[i];
+      final target = direct[result.followed[i]];
       structural(target, follower, CollisionPairStatus.Rigid);
       for (rule in description.bodyRules.copy()) {
         if (rule.rule != CollisionPairRule.Allow) continue;
@@ -115,11 +106,11 @@ class ModelBodies {
       referenceName:String,
       fixedRoots:Bool):ModelBodies {
     if (reference.model != model) throw 'Reference of "$name" must be a state of its model';
-    var groups = KinematicBodyPairs.rigidGroups(model);
-    var bodies = [for (body in 0...model.bodyCount()) description.addBody('$name/${model.bodyIds[body]}',
+    final groups = KinematicBodyPairs.rigidGroups(model);
+    final bodies = [for (body in 0...model.bodyCount()) description.addBody('$name/${model.bodyIds[body]}',
       group,
       fixedRoots && model.bodyParentJoint[groups[body]] < 0)];
-    var result = new ModelBodies(description, model, name, bodies, reference, referenceName);
+    final result = ModelBodies(description, model, name, bodies, reference, referenceName);
     for (pair in KinematicBodyPairs.of(model)) {
       description.setBodyRule(bodies[pair.a],
         bodies[pair.b],
@@ -140,15 +131,15 @@ class ModelBodies {
 
   /** Carried stock follows the pose without inheriting structural contact exemptions. */
   public function carry(body:Int, followerName:String, group:Int):Int {
-    var follower = addFollower(body, followerName, group, false);
+    final follower = addFollower(body, followerName, group, false);
     description.setHeldContacts(follower, []);
     return follower;
   }
 
   function addFollower(body:Int, followerName:String, group:Int, structural:Bool):Int {
     if (articulation >= 0) throw 'Bodies of "$name" are already declared as an articulation';
-    var target = bodies[body];
-    var follower = description.addBody('$name/$followerName',
+    final target = bodies[body];
+    final follower = description.addBody('$name/$followerName',
       group,
       description.bodies[target].fixed,
       description.bodies[target].pose);
@@ -179,7 +170,7 @@ class ModelBodies {
 
   /** An independently mutable mapping for a world's live copy of the description. */
   public function copyForDescription(live:CollisionDescription):ModelBodies {
-    var result = new ModelBodies(live, model, name, bodies.copy(), reference.copy(), referenceName);
+    final result = ModelBodies(live, model, name, bodies.copy(), reference.copy(), referenceName);
     for (follower in followers) result.followers.push(follower);
     for (body in followed) result.followed.push(body);
     result.articulation = articulation;
@@ -188,9 +179,9 @@ class ModelBodies {
 
   /** Model body followed by a described body, or -1 for independent geometry. */
   public function carrier(body:Int):Int {
-    var direct = bodies.indexOf(body);
+    final direct = bodies.indexOf(body);
     if (direct >= 0) return direct;
-    var follower = followers.indexOf(body);
+    final follower = followers.indexOf(body);
     return follower < 0 ? -1 : followed[follower];
   }
 
@@ -209,7 +200,7 @@ class ModelBodies {
       throw "Transfer needs an independent part and a valid mechanical carrier";
     }
     build.transferBody(body, current, target, fixed, contacts, releasedPolicy);
-    var follower = followers.indexOf(body);
+    final follower = followers.indexOf(body);
     if (carrier < 0) {
       if (follower >= 0) {
         followers.splice(follower, 1);
@@ -226,7 +217,7 @@ class ModelBodies {
 
   /** A state of the model at DOF values `q`, with the root poses of the reference (where the model sits in the cell). */
   public function state(q:Array<Float>):KinematicState {
-    var state = new KinematicState(model, q);
+    final state = KinematicState(model, q);
     for (body in 0...model.bodyCount()) {
       if (model.bodyParentJoint[body] < 0) {
         state.setRootPose(body,
@@ -259,7 +250,7 @@ class ModelBodies {
   public function place(build:CollisionBuild, state:KinematicState):Void {
     if (state.model != model) throw 'State must be of the model of "$name"';
     snapshot.evaluate(state);
-    var poses = poseScratch;
+    final poses = poseScratch;
     for (body in 0...bodies.length) {
       if (bodies[body] >= 0) {
         snapshot.bodyPoseInto(body, poses, 0);
@@ -274,7 +265,7 @@ class ModelBodies {
 
   /** Every body's pose for `state` (seven numbers each, in `all()` order): a pose set for batched checks. */
   public function poses(state:KinematicState):Array<Float> {
-    var out:Array<Float> = [];
+    final out:Array<Float> = [];
     posesInto(state, out);
     return out;
   }
@@ -309,22 +300,23 @@ class ModelBodies {
   public function avoidancePairs(build:CollisionBuild,
       found:Array<CollisionDistance>, safety:Float, influence:Float):Array<AvoidancePair> {
     function modelBody(worldBody:Int):Int {
-      var described = build.bodyOf(worldBody);
+      final described = build.bodyOf(worldBody);
       if (described < 0) return -1;
-      var direct = bodies.indexOf(described);
+      final direct = bodies.indexOf(described);
       if (direct >= 0) return direct;
-      var follower = followers.indexOf(described);
+      final follower = followers.indexOf(described);
       return follower >= 0 ? followed[follower] : -1;
     }
-    var pairs:Array<AvoidancePair> = [];
+    final pairs:Array<AvoidancePair> = [];
     for (d in found) {
-      var a = modelBody(d.bodyA), b = modelBody(d.bodyB);
+      final a = modelBody(d.bodyA);
+      final b = modelBody(d.bodyB);
       if (a < 0 && b < 0) continue;
-      pairs.push(new AvoidancePair(a,
+      pairs.push(AvoidancePair(a,
         b,
-        new Vec3(d.pointA[0], d.pointA[1], d.pointA[2]),
-        new Vec3(d.pointB[0], d.pointB[1], d.pointB[2]),
-        new Vec3(d.normal[0], d.normal[1], d.normal[2]),
+        Vec3(d.pointA[0], d.pointA[1], d.pointA[2]),
+        Vec3(d.pointB[0], d.pointB[1], d.pointB[2]),
+        Vec3(d.normal[0], d.normal[1], d.normal[2]),
         d.distance,
         safety,
         influence));

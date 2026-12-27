@@ -26,19 +26,21 @@ class RelationsInspector {
 
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
       select:(String) -> Void, blocked:() -> Bool):Void {
-    final view = project.current, assembly = view.assembly;
+    final view = project.current;
+    final assembly = view.assembly;
     final selected = session.scene.selectedId;
     final path = view.memberOf(selected);
     if (assembly == null || path == null) return;
     final relations = assembly.relations;
-    final incoming = relations.dependsOn(path), outgoing = relations.usedBy(path);
+    final incoming = relations.dependsOn(path);
+    final outgoing = relations.usedBy(path);
     if (incoming.length == 0 && outgoing.length == 0) return;
-    function text(key:String, label:String):Void rows.push(new Keyed("relations-" + key,
-      new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    function text(key:String, label:String):Void rows.push(Keyed("relations-" + key,
+      Text(label, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     function available():Bool return !blocked() && session.mechanical == project && project.current == view
       && session.scene.selectedId == selected && session.patternDraft == null;
     function link(key:String, target:String, label:String):Void {
-      rows.push(new Keyed("relations-go-" + key, new Button(label, null, () -> {
+      rows.push(Keyed("relations-go-" + key, Button(label, null, () -> {
         if (available()) select(target);
       }, available())));
     }
@@ -61,7 +63,8 @@ class RelationsInspector {
       else link(key, "recipe-pattern:" + rule.id, 'Show ${rule.children.length} copies · #${rule.id}');
     }
     final impact = relations.impact(path);
-    final direct = impact.direct.length, additional = impact.transitive.length;
+    final direct = impact.direct.length;
+    final additional = impact.transitive.length;
     // Without direct dependents there are no transitive ones.
     if (direct > 0) {
       text("reach",

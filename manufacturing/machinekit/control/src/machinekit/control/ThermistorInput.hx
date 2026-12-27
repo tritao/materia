@@ -18,15 +18,10 @@ import materia.assembly.AssemblyFrames;
  * assignments belong to a concrete controller. All electrical values are explicit.
  */
 class ThermistorInput extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
-  public final pullupOhm:Float;
-  public final reference:DcVoltage;
-  public final channels:Int;
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(pullupOhm:Float, reference:DcVoltage, channels:Int, width:Float, depth:Float, height:Float) {
+  public function new(public final pullupOhm:Float, public final reference:DcVoltage, public final channels:Int,
+      public final width:Float, public final depth:Float, public final height:Float) {
     for (value in [pullupOhm, width, depth, height]) {
       if (!Math.isFinite(value)
         || value <= 0) {
@@ -37,12 +32,6 @@ class ThermistorInput extends MachineComponent {
     super('THERMISTOR-INPUT-$channels',
       "Controller thermistor ADC front end (assumed ideal reference and envelope)",
       "plastic");
-    this.pullupOhm = pullupOhm;
-    this.reference = reference;
-    this.channels = channels;
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
     if (isExactly(ThermistorInput))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -74,17 +63,17 @@ class ThermistorInput extends MachineComponent {
     return pullupOhm * volts / (reference.volts() - volts);
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.control.thermistor-input",
+    return recipe.get(() -> ComponentType("machinekit.control.thermistor-input",
       [
-        new ComponentParameter("pullupOhm", Scalar, Number(4700), "ohm", 0),
-        new ComponentParameter("referenceVolts", Scalar, Number(3.3), "V", 0),
+        ComponentParameter("pullupOhm", Scalar, Number(4700), "ohm", 0),
+        ComponentParameter("referenceVolts", Scalar, Number(3.3), "V", 0),
         ComponentRecipeSupport.count("channels", 2),
         ComponentRecipeSupport.length("width", 30),
         ComponentRecipeSupport.length("depth", 20),
         ComponentRecipeSupport.length("height", 4)
       ],
-      v -> new ThermistorInput(v.number("pullupOhm"),
-      new DcVoltage(v.number("referenceVolts")),
+      v -> ThermistorInput(v.number("pullupOhm"),
+      DcVoltage(v.number("referenceVolts")),
       v.integer("channels"),
       v.number("width"),
       v.number("depth"),
@@ -93,7 +82,7 @@ class ThermistorInput extends MachineComponent {
       .procured(_ -> Buy(null, null, null)).requiringInputs(["pullupOhm", "referenceVolts"], ["channels"]));
   }
   override public function componentType():Null<ComponentType> return isExactly(ThermistorInput) ? recipeType() : null;
-  override public function values():ComponentValues return new ComponentValues().setNumber("pullupOhm",
+  override public function values():ComponentValues return ComponentValues().setNumber("pullupOhm",
     pullupOhm).setNumber("referenceVolts",
     reference.volts()).setInteger("channels",
     channels).setNumber("width",

@@ -11,7 +11,7 @@ class OpenProtocolTcp implements OpenProtocolTransport implements std.Disposable
   public function new(host:String, port:Int) transport = TransportInterop.connect(host, port);
   public function send(bytes:Bytes):Void {
     if (closed) throw "Open Protocol TCP transport is closed";
-    var status = TransportInterop.sendStatus(transport.borrow(), bytes);
+    final status = TransportInterop.sendStatus(transport.borrow(), bytes);
     if (status != Result.Ok) throw 'Open Protocol TCP send failed: $status';
   }
   public function receive():Bytes {

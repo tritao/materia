@@ -33,22 +33,22 @@ class ScrewStartBinding {
       || !Math.isFinite(maximumEntryOffsetM) || maximumEntryOffsetM <= 0) {
       throw "Physical start binding needs its nominal policy, qualified lead-in and first acquisition";
     }
-    var observation = first.observation;
+    final observation = first.observation;
     if (start.fastenerId != observation.fastenerId || start.sourceClock != observation.sourceClock
       || start.timeSeconds != observation.timeSeconds || start.sequence != first.sequence
       || observation.advanceM != 0 || observation.angleRad != 0) {
       throw "Physical start binding differs from its first screw acquisition";
     }
-    var axis = vector(start.axisMember);
-    var entry = vector(start.entryHeadMember);
-    var seat = vector(start.seatHeadMember);
-    var head = vector(start.startHeadMember);
+    final axis = vector(start.axisMember);
+    final entry = vector(start.entryHeadMember);
+    final seat = vector(start.seatHeadMember);
+    final head = vector(start.startHeadMember);
     if (Math.abs(axis.norm() - 1) > 1e-9) throw "Physical start binding needs a unit thread axis";
-    var span = seat.sub(entry);
-    var offset = head.sub(entry);
-    var nominalTravel = span.dot(axis);
-    var axialOffset = offset.dot(axis);
-    var radialOffset = offset.sub(axis.scale(axialOffset)).norm();
+    final span = seat.sub(entry);
+    final offset = head.sub(entry);
+    final nominalTravel = span.dot(axis);
+    final axialOffset = offset.dot(axis);
+    final radialOffset = offset.sub(axis.scale(axialOffset)).norm();
     if (Math.abs(nominalTravel - nominal.advanceM) > 1e-10 || span.sub(axis.scale(nominalTravel)).norm() > 1e-10)
       throw "Physical start binding changed the authored entry/seat travel";
     if (Math.abs(axialOffset) > maximumEntryOffsetM || radialOffset > maximumEntryOffsetM)

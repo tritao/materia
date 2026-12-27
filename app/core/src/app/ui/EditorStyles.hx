@@ -18,37 +18,37 @@ class EditorStyles {
    * A flat toolbar button, in the file bar, the viewport's and the panels' toolbars: no fill or outline until hovered,
    * pressed or selected, so a row of them reads as one strip and the one primary action stands out.
    */
-  public static final ToolbarButton = new StyleClass("toolbar-button");
+  public static final ToolbarButton = StyleClass("toolbar-button");
 
   /** A toolbar's filled action (Play, or Save with unsaved changes): the theme's primary button at a toolbar button's height. */
-  public static final ToolbarPrimary = new StyleClass("toolbar-primary");
+  public static final ToolbarPrimary = StyleClass("toolbar-primary");
 
   /** The console's log: a sunken text area that the panel around it already frames, so it draws no outline. */
-  public static final ConsoleLog = new StyleClass("console-log");
+  public static final ConsoleLog = StyleClass("console-log");
 
-  public static final HxonSource = new StyleClass("hxon-source");
+  public static final HxonSource = StyleClass("hxon-source");
 
   /** Borderless label button inside a document tab container. */
-  public static final DocTabLabel = new StyleClass("doc-tab-label");
+  public static final DocTabLabel = StyleClass("doc-tab-label");
 
   /** Compact close button inside a document tab container. */
-  public static final DocTabClose = new StyleClass("doc-tab-close");
+  public static final DocTabClose = StyleClass("doc-tab-close");
 
   @:processWide("the one application sheet, made on the editor's thread and never changed after")
   static var built:Null<StyleSheet> = null;
 
   /** The editor's application sheet, its rules made on first use, in cascade order. */
   public static function styles():StyleSheet {
-    var made = built;
+    final made = built;
     if (made != null) return made;
-    var sheet = new StyleSheet("Materia");
+    final sheet = StyleSheet("Materia");
     function background(color:KeyPath<ThemeTokens, haxeon.ui.Color>, state:StyleState):Void
       sheet.rule(select(state), [StyleValue.colorToken(StyleProperty.Background, color)]);
     // Button labels are a size below the body text.
     sheet.rule(StyleSelector.widget(Button.Kind), [StyleValue.fontSize(13.0)]);
     sheet.rule(select(), [
       StyleValue.height(LayoutAxis.fixed(28.0)),
-      StyleValue.padding(new Insets(7.0, 5.0, 7.0, 5.0)),
+      StyleValue.padding(Insets(7.0, 5.0, 7.0, 5.0)),
       StyleValue.background(ThemeRules.Clear),
       StyleValue.borderWidth(0.0),
       StyleValue.radiusToken(\ThemeTokens.radiusSmall)
@@ -66,7 +66,7 @@ class EditorStyles {
     sheet.rule(select(StyleState.Disabled), [StyleValue.background(ThemeRules.Clear), StyleValue.borderWidth(0.0)]);
     sheet.rule(ThemeRules.select(Button.Kind, ToolbarPrimary), [
       StyleValue.height(LayoutAxis.fixed(28.0)),
-      StyleValue.padding(new Insets(10.0, 5.0, 10.0, 5.0))
+      StyleValue.padding(Insets(10.0, 5.0, 10.0, 5.0))
     ]);
     sheet.rule(ThemeRules.select(haxeon.ui.widgets.text.TextField.Kind, ConsoleLog), [
       StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken),
@@ -77,7 +77,7 @@ class EditorStyles {
     ]);
     sheet.rule(ThemeRules.select(Button.Kind, DocTabLabel), [
       StyleValue.height(LayoutAxis.fixed(26.0)),
-      StyleValue.padding(new Insets(7.0, 0.0, 4.0, 0.0)),
+      StyleValue.padding(Insets(7.0, 0.0, 4.0, 0.0)),
       StyleValue.background(ThemeRules.Clear),
       StyleValue.borderWidth(0.0)
     ].concat([StyleValue.radiusToken(\ThemeTokens.radiusSmall)]));
@@ -105,7 +105,7 @@ class EditorStyles {
     sheet.rule(ThemeRules.select(Button.Kind, DocTabClose), [
       StyleValue.width(LayoutAxis.fixed(18.0)),
       StyleValue.height(LayoutAxis.fixed(18.0)),
-      StyleValue.padding(new Insets(2.0, 2.0, 2.0, 2.0)),
+      StyleValue.padding(Insets(2.0, 2.0, 2.0, 2.0)),
       StyleValue.background(ThemeRules.Clear),
       StyleValue.borderWidth(0.0)
     ].concat([StyleValue.radiusToken(\ThemeTokens.radiusSmall)]));
@@ -118,7 +118,7 @@ class EditorStyles {
       StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
       StyleValue.borderWidth(1.0)
     ]);
-    sheet.rule(ThemeRules.select(new haxeon.ui.style.StyleType("tree-view-row")),
+    sheet.rule(ThemeRules.select(haxeon.ui.style.StyleType("tree-view-row")),
       [StyleValue.radiusToken(\ThemeTokens.radiusSmall)]);
     built = sheet;
     return sheet;

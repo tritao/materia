@@ -155,7 +155,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public private(set) var assemblyMateResult:Null<AssemblyMateSolveResult> = null;
   /** Why the mates could not be laid over the rebuilt project (a face lost or ambiguous), or null. */
   public private(set) var assemblyMateProblem:Null<String> = null;
-  internal var assemblyFaceDescriptors:Map<String, String> = new Map();
+  internal var assemblyFaceDescriptors:Map<String, String> = Map();
   /** The project's own definition, before the mates overlay; `projectAssemblyDefinition` is it with the overlay laid over. */
   internal var generatedAssemblyDefinition:Null<AssemblyDefinition> = null;
   internal var mateJointCache:Null<{key:String, joint:AssemblyMateJoint}> = null;
@@ -164,7 +164,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   internal var assemblyDefinitionRevision:Int = 0;
 
   @:allow(app.blueprint.MatePickTool) function matePickCheck():() -> Bool {
-    final loaded = generation, revision = assemblyDefinitionRevision;
+    final loaded = generation;
+    final revision = assemblyDefinitionRevision;
     final projection = mechanical?.current;
     return () -> generation == loaded && assemblyDefinitionRevision == revision && mechanical?.current == projection
       && (projection == null || !projection.isClosed());
@@ -172,8 +173,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   internal var assemblyLocalCentersByDefinition:Null<Map<String, Array<Float>>> = null;
   internal var assemblyMetresPerUnit:Float = 1.0;
-  internal final assemblyOccurrenceIds:Map<String, Bool> = new Map();
-  internal final assemblyDependentJoints:Map<String, Bool> = new Map();
+  internal final assemblyOccurrenceIds:Map<String, Bool> = Map();
+  internal final assemblyDependentJoints:Map<String, Bool> = Map();
   internal var projectBaseline:Null<Array<SceneObjectData>> = null;
   internal final demoContent:Bool;
   internal var staleProjectEdits:Array<String> = [];
@@ -185,7 +186,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     if (staleProjectEdits.length == 0) return false;
     final old = staleProjectEdits.copy();
     final oldRecord = staleProjectRecord;
-    return document.apply(new EditOperation("Discard stale project edits", () -> {
+    return document.apply(EditOperation("Discard stale project edits", () -> {
       staleProjectEdits = [];
       staleProjectRecord = null;
     }, () -> {
@@ -262,7 +263,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     final link = project.links.find(item -> item.kind == Part && project.location(item) == path);
     if (link == null) return null;
     if (publication == null || !publication.matches(project, link.id, part.source))
-      publication = new FamilyDraft(this, project, link.id, part);
+      publication = FamilyDraft(this, project, link.id, part);
     return publication;
   }
 
@@ -273,10 +274,10 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     this.recipeRegistry = recipeRegistry;
     this.demoContent = demoContent;
     document = createDocument();
-    edits = new ProjectEditCoordinator(document);
+    edits = ProjectEditCoordinator(document);
     ObjectKindRegistry.contribute(standardWorkbenches.collectObjectKindProviders());
-    scene = new EditorScene(demoContent ? null : [], document);
-    sensors = new SensorConfiguration(null, document);
+    scene = EditorScene(demoContent ? null : [], document);
+    sensors = SensorConfiguration(null, document);
   }
 
   /** Source name before applying the document's explicit label override. */
@@ -299,8 +300,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   public function newDocument():Void {
     final nextDocument = createDocument();
-    replace(new EditorScene(demoContent ? null : [], nextDocument),
-      new SensorConfiguration(null, nextDocument),
+    replace(EditorScene(demoContent ? null : [], nextDocument),
+      SensorConfiguration(null, nextDocument),
       null,
       null,
       nextDocument);
@@ -324,7 +325,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext {
     final editing = architecture;
     if (editing != null) return editing.workbenchContext(files);
-    return new WorkbenchContext(mechanical != null || blueprintAssembly != null ? Assembly
+    return WorkbenchContext(mechanical != null || blueprintAssembly != null ? Assembly
       : scene.hasActiveSketchEdit() ? Sketch : Cad, scene, null, files);
   }
 
@@ -374,7 +375,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   static function loadVariant(absolute:String):Null<DocumentVariant> {
     return switch loadVariantSafe(absolute) {
       case Ok(found): found;
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
     };
   }
 
@@ -387,7 +388,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       else openDesign(absolute, source, parts, owner, importBase);
     } catch (failure:Exception) {
       if (layers == null) throw failure;
-      throw new Exception(layers.explain(failure.message));
+      throw Exception(layers.explain(failure.message));
     }
     variant = layers;
     savedSource = layers == null ? source : null;
@@ -410,7 +411,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     HxonDocumentOpenerRegistry.openSite(this, absolute, source);
 
   @:allow(app.blueprint.ProjectRecipeController) public private(set) var mechanical:Null<RecipeProject>;
-  @:unobservable public final sharedBlueprintCache:CompiledBlueprintCache = new CompiledBlueprintCache(128);
+  @:unobservable public final sharedBlueprintCache:CompiledBlueprintCache = CompiledBlueprintCache(128);
   public private(set) var blueprintAssembly:Null<BlueprintAssemblySession> = null;
   @:unobservable public private(set) var blueprintGeometryCache:Null<BlueprintGeometryCache> = null;
   public private(set) var blueprintSimModel:Null<simkit.assembly.AssemblySimModel> = null;
@@ -512,11 +513,11 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       ?importBase:String):Void {
     final parsed = switch std.document.Document.parse(source) {
       case Ok(document): document;
-      case Err(problem): throw new Exception('Could not read the design: ${problem.describe(source)}');
+      case Err(problem): throw Exception('Could not read the design: ${problem.describe(source)}');
     };
-    if (parsed.roots.length != 1) throw new Exception("Expected one HXON document root");
+    if (parsed.roots.length != 1) throw Exception("Expected one HXON document root");
     final root = parsed.roots[0];
-    HxonDocumentOpenerRegistry.open(new HxonOpenContext(this, absolute, source, parsed, root.kind, parts, owner,
+    HxonDocumentOpenerRegistry.open(HxonOpenContext(this, absolute, source, parsed, root.kind, parts, owner,
       importBase));
   }
 
@@ -594,7 +595,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   internal function openPart(absolute:Null<String>, source:String):Void {
     final owner = createDocument();
     final part = HxonPartProject.open(source, owner);
-    try replace(part.scene, new SensorConfiguration(null, owner, true), absolute, null, owner)
+    try replace(part.scene, SensorConfiguration(null, owner, true), absolute, null, owner)
     catch (failure:Exception) {
       part.close();
       throw failure;
@@ -714,7 +715,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       var ownership:Null<ScriptOwnership> = null;
       var materialized:ScriptMaterialization;
       try {
-        ownership = new ScriptOwnership(script.reference, script, nextDocument);
+        ownership = ScriptOwnership(script.reference, script, nextDocument);
         materialized = ownership.materialize();
       } catch (error:Exception) {
         ownership?.dispose();
@@ -727,11 +728,11 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     }
     final data = SceneCodec.decodeRoot(root);
     final nextDocument = createDocument();
-    final next = new EditorScene(data, nextDocument);
+    final next = EditorScene(data, nextDocument);
     var nextSensors:SensorConfiguration;
     var createdSensors:Null<SensorConfiguration> = null;
     try {
-      nextSensors = new SensorConfiguration(SceneCodec.decodeSensorsRoot(root), nextDocument);
+      nextSensors = SensorConfiguration(SceneCodec.decodeSensorsRoot(root), nextDocument);
       createdSensors = nextSensors;
     } catch (error:Exception) {
       next.dispose();
@@ -745,7 +746,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   public function openScript(reference:String):ScriptMaterialization {
     final nextDocument = createDocument();
-    var ownership = new ScriptOwnership(reference, null, nextDocument), materialized:ScriptMaterialization;
+    final ownership = ScriptOwnership(reference, null, nextDocument);
+    var materialized:ScriptMaterialization;
     try materialized = ownership.materialize() catch (error:Exception) {
       ownership.dispose();
       throw error;
@@ -814,7 +816,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   /** The source CAD frame, before generated preview centring, in millimetres. */
   public function extrusionTarget(sceneId:String):Null<app.editor.extrusion.ExtrusionPlacement.ExtrusionTarget> {
-    final recipe = recipeDocument, state = assemblyRuntime;
+    final recipe = recipeDocument;
+    final state = assemblyRuntime;
     if (recipe == null || state == null || !sceneId.startsWith("project:")) return null;
     final occurrence = sceneId.removePrefix("project:");
     for (element in recipe.allElements()) {
@@ -822,10 +825,11 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       if (!(element is InstanceElement) || identity == null || identity.value != occurrence) continue;
       final part = MachineKitRecipes.component(element);
       if (!(part is machinekit.extrusion.ExtrusionMember)) return null;
-      final pose = state.worldPose(occurrence), factor = assemblyMetresPerUnit * 1000;
+      final pose = state.worldPose(occurrence);
+      final factor = assemblyMetresPerUnit * 1000;
       return {
         member: part,
-        pose: new AssemblyFrame(pose.x * factor, pose.y * factor, pose.z * factor, pose.qx, pose.qy, pose.qz, pose.qw)
+        pose: AssemblyFrame(pose.x * factor, pose.y * factor, pose.z * factor, pose.qx, pose.qy, pose.qz, pose.qw)
       };
     }
     return null;
@@ -1108,7 +1112,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     final previousRecipe = recipeDocument;
     releaseFrameRecipes(previousRecipe);
     document = nextDocument;
-    edits = new ProjectEditCoordinator(nextDocument);
+    edits = ProjectEditCoordinator(nextDocument);
     scene = next;
     sensors = nextSensors;
     scriptOwnership = nextOwnership;
@@ -1314,6 +1318,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return MachineKitRecipes.reconcile(freshText, savedText, diagnostics);
   }
 
-  internal static function createDocument():EditorDocument return new EditorDocument("project",
-    new EditHistory(MAX_HISTORY_OPERATIONS, MAX_HISTORY_ESTIMATED_BYTES));
+  internal static function createDocument():EditorDocument return EditorDocument("project",
+    EditHistory(MAX_HISTORY_OPERATIONS, MAX_HISTORY_ESTIMATED_BYTES));
 }

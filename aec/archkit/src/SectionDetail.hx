@@ -32,9 +32,11 @@ class SectionDetail {
   }
 
   public static function compose(drawing:Orthographic, v:ViewportInput):Viewport {
-    final west = v.cropLeft.amount, south = v.cropBottom.amount;
-    final east = west + v.cropWidth.amount, north = south + v.cropHeight.amount;
-    final view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, west, south,
+    final west = v.cropLeft.amount;
+    final south = v.cropBottom.amount;
+    final east = west + v.cropWidth.amount;
+    final north = south + v.cropHeight.amount;
+    final view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, west, south,
       east, north, LABEL_WIDTH);
     final shown:Array<{face:SectionFace, path:Array<DetailPoint>}> = [];
     for (face in drawing.faces) {
@@ -169,10 +171,12 @@ class SectionDetail {
     final column = edge + 4;
     for (_ in notes) {
       for (i in 1...notes.length) {
-        final a = notes[i - 1], b = notes[i];
+        final a = notes[i - 1];
+        final b = notes[i];
         final x = Math.max(view.px(a.x), view.px(b.x));
         function height(n:DetailNote, row:Float):Float {
-          final start = view.px(n.x), y = view.py(n.y);
+          final start = view.px(n.x);
+          final y = view.py(n.y);
           return y + (row - y) * (x - start) / (column - start);
         }
         if (height(a, rows[i - 1]) <= height(b, rows[i]) + 0.0001) continue;
@@ -181,7 +185,8 @@ class SectionDetail {
       }
     }
     for (i in 0...notes.length) {
-      final x = view.px(notes[i].x), y = view.py(notes[i].y);
+      final x = view.px(notes[i].x);
+      final y = view.py(notes[i].y);
       view.marks.push(Box(x - 0.45, y - 0.45, 0.9, 0.9, Sheet.dark, 0));
       view.marks.push(Line(x, y, column, rows[i], Sheet.dark, 0.1));
       view.marks.push(Line(column, rows[i], edge + LABEL_WIDTH, rows[i], Sheet.dark, 0.1));
@@ -203,7 +208,8 @@ class SectionDetail {
       if (result.length == 0) return next;
       var a = result[result.length - 1];
       for (b in result) {
-        final from = depth(a), to = depth(b);
+        final from = depth(a);
+        final to = depth(b);
         if ((from > 0) != (to > 0)) {
           final t = from / (from - to);
           next.push({x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t});

@@ -66,12 +66,13 @@ class StockComponents {
       || tolerance < 0) {
       throw "Component scan needs a valid Z grid, support plane and tolerance";
     }
-    var nodes:Array<ComponentAccum> = [], previous:Array<Array<LabelledInterval>> = [for (_ in 0...grid.countU) []];
+    final nodes:Array<ComponentAccum> = [];
+    var previous:Array<Array<LabelledInterval>> = [for (_ in 0...grid.countU) []];
     function root(label:Int):Int {
       var found = label;
       while (nodes[found].parent != found) found = nodes[found].parent;
       while (nodes[label].parent != label) {
-        var next = nodes[label].parent;
+        final next = nodes[label].parent;
         nodes[label].parent = found;
         label = next;
       }
@@ -81,18 +82,21 @@ class StockComponents {
       a = root(a);
       b = root(b);
       if (a == b) return a;
-      var keep = Math.min(a, b).toInt(), lose = Math.max(a, b).toInt();
+      final keep = Math.min(a, b).toInt();
+      final lose = Math.max(a, b).toInt();
       nodes[keep].absorb(nodes[lose]);
       nodes[lose].parent = keep;
       return keep;
     }
-    var cellArea = grid.spacing * grid.spacing, half = grid.spacing / 2;
+    final cellArea = grid.spacing * grid.spacing;
+    final half = grid.spacing / 2;
     for (j in 0...grid.countV) {
-      var rays = readRow(j);
+      final rays = readRow(j);
       if (rays.length != grid.countU) throw "Component row width does not match the grid";
-      var current:Array<Array<LabelledInterval>> = [];
+      final current:Array<Array<LabelledInterval>> = [];
       for (i in 0...grid.countU) {
-        var ray:Array<LabelledInterval> = [], lastHi = Math.NEGATIVE_INFINITY;
+        final ray:Array<LabelledInterval> = [];
+        var lastHi = Math.NEGATIVE_INFINITY;
         for (interval in rays[i]) {
           if (!Math.isFinite(interval.lo) || !Math.isFinite(interval.hi) || interval.hi <= interval.lo
             || interval.lo < lastHi - tolerance) {
@@ -120,14 +124,14 @@ class StockComponents {
           }
           if (label < 0) {
             label = nodes.length;
-            nodes.push(new ComponentAccum(label, j * grid.countU + i, interval.lo, regionCount));
+            nodes.push(ComponentAccum(label, j * grid.countU + i, interval.lo, regionCount));
           }
           label = root(label);
-          var component = nodes[label];
+          final component = nodes[label];
           component.volume += (interval.hi - interval.lo) * cellArea;
           component.samples++;
           if (interval.lo <= supportPlaneZ + tolerance && interval.hi > supportPlaneZ + tolerance) {
-            var region = regionAt == null ? 0 : regionAt(grid.u(i), grid.v(j));
+            final region = regionAt == null ? 0 : regionAt(grid.u(i), grid.v(j));
             if (region < 0 || region >= regionCount) throw "Support-region index is outside the requested range";
             component.area += cellArea;
             component.supportSamples[region]++;
@@ -138,19 +142,20 @@ class StockComponents {
           component.max[1] = Math.max(component.max[1], grid.v(j) + half);
           component.min[2] = Math.min(component.min[2], interval.lo);
           component.max[2] = Math.max(component.max[2], interval.hi);
-          ray.push(new LabelledInterval(lo: interval.lo, hi: interval.hi, label:));
+          ray.push(LabelledInterval(lo: interval.lo, hi: interval.hi, label:));
         }
         current.push(ray);
       }
       previous = current;
     }
-    var result:Array<StockComponent> = [];
+    final result:Array<StockComponent> = [];
     for (i in 0...nodes.length) {
       if (root(i) == i) {
-        var n = nodes[i], areas = [for (samples in n.supportSamples) samples * cellArea];
+        final n = nodes[i];
+        final areas = [for (samples in n.supportSamples) samples * cellArea];
         var area = 0.0;
         for (value in areas) area += value;
-        result.push(new StockComponent(n.seedRay, n.seedZ, area, n.volume, n.min.copy(), n.max.copy(), n.samples,
+        result.push(StockComponent(n.seedRay, n.seedZ, area, n.volume, n.min.copy(), n.max.copy(), n.samples,
           areas));
       }
     }

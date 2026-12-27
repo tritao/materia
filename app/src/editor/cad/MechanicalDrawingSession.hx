@@ -82,7 +82,7 @@ private typedef AsyncProjectionOutcome = {
 class MechanicalDrawingSession implements Observable implements Disposable {
   static inline final MAX_HISTORY:Int = 64;
 
-  public final camera = new DrawingCamera();
+  public final camera = DrawingCamera();
 
   // Sheet layout & view options
   public var sourcePath:String = "";
@@ -161,7 +161,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   @:unobservable var nextAnnotationId:Int = 1;
 
   // Off-thread latest-wins worker for heavy projections
-  @:unobservable final projectionWorker = new LatestWinsAsyncWorker<Array<AsyncProjectionOutcome>>();
+  @:unobservable final projectionWorker = LatestWinsAsyncWorker<Array<AsyncProjectionOutcome>>();
 
   public function new() {}
 
@@ -262,7 +262,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public function addBalloon(itemNumber:String, x:Float, y:Float, targetX:Float, targetY:Float):String {
     pushUndo();
     final id = "balloon_" + (nextAnnotationId++);
-    balloons.push(new BalloonSpec(id, itemNumber, x, y, targetX, targetY));
+    balloons.push(BalloonSpec(id, itemNumber, x, y, targetX, targetY));
     invalidateSheet();
     return id;
   }
@@ -272,7 +272,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       ?tolerance:String, ?datumA:String, ?datumB:String):String {
     pushUndo();
     final id = "gdt_" + (nextAnnotationId++);
-    gdtFrames.push(new GdtSpec(id, symbol ?? gdtSymbol, tolerance ?? gdtTolerance, datumA ?? gdtDatumA,
+    gdtFrames.push(GdtSpec(id, symbol ?? gdtSymbol, tolerance ?? gdtTolerance, datumA ?? gdtDatumA,
       datumB ?? gdtDatumB, x, y, targetX, targetY));
     invalidateSheet();
     return id;
@@ -286,7 +286,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     final paperDist = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
     final modelMm = cachedScaleFactor > 1e-6 ? paperDist / cachedScaleFactor : paperDist;
     final label = customLabel ?? (formatNum(modelMm) + " mm");
-    dimensions.push(new LinearDimSpec(id, x1, y1, x2, y2, offsetMm, label));
+    dimensions.push(LinearDimSpec(id, x1, y1, x2, y2, offsetMm, label));
     invalidateSheet();
     return id;
   }
@@ -349,7 +349,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     if (blueprint != null && !blueprint.closed) {
       final eval = blueprint.committedAssembly();
       if (eval != null && eval.resolved.length > 0) {
-        final seenComponents = new Map<String, Bool>();
+        final seenComponents = Map<String, Bool>();
         var pageIndex = 1;
         for (occ in eval.resolved) {
           if (seenComponents.exists(occ.componentId)) continue;
@@ -371,16 +371,16 @@ class MechanicalDrawingSession implements Observable implements Disposable {
             }
           }
           if (partViews.length == 0) continue;
-          final opts = new MechanicalSheetOptions(sheetId: partSheetNum,
+          final opts = MechanicalSheetOptions(sheetId: partSheetNum,
             project: eval.name,
             title: occ.label + " · Part Detail",
             number: partSheetNum,
             format:,
             portrait:,
-            details: new SheetDetails(drawnBy, checkedBy, "Issued"),
-            revision: new DrawingRevision(revisionCode, "Current", 'Part sheet for ${occ.componentId}'),
+            details: SheetDetails(drawnBy, checkedBy, "Issued"),
+            revision: DrawingRevision(revisionCode, "Current", 'Part sheet for ${occ.componentId}'),
             bomTitle: "PART INFO",
-            bomRows: [new DrawingBomRow("1", occ.componentId, occ.label, "1", "")],
+            bomRows: [DrawingBomRow("1", occ.componentId, occ.label, "1", "")],
             showDimensions:);
           if (DrawingSvgExporter.toSheet(partViews, opts) is Ok(partSheet)) pages.push(partSheet);
         }
@@ -440,7 +440,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         case Assoc(viewId, x1Model, y1Model, x2Model, y2Model, off):
           pushUndo();
           final id = "adim_" + (nextAnnotationId++);
-          assocDimensions.push(new AssocDimSpec(id, viewId, x1Model, y1Model, x2Model, y2Model, off));
+          assocDimensions.push(AssocDimSpec(id, viewId, x1Model, y1Model, x2Model, y2Model, off));
           invalidateSheet();
           id;
         case Paper(sx1, sy1, sx2, sy2, off):
@@ -457,7 +457,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     if (hit == null || hit.radiusModel <= 0.1) return null;
     pushUndo();
     final id = "ddim_" + (nextAnnotationId++);
-    diameterDims.push(new DiameterDimSpec(id, hit.viewId, hit.modelX, hit.modelY, hit.radiusModel, isDiameter, 14.0,
+    diameterDims.push(DiameterDimSpec(id, hit.viewId, hit.modelX, hit.modelY, hit.radiusModel, isDiameter, 14.0,
       -10.0));
     invalidateSheet();
     return id;
@@ -476,7 +476,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     final letterCode = "B".code + (detailViews.length % 24);
     final label = String.fromCharCode(letterCode);
     final id = "Detail " + label;
-    detailViews.push(new DetailCalloutSpec(id, label, target.viewId, target.cxModel, target.cyModel, radiusModelMm,
+    detailViews.push(DetailCalloutSpec(id, label, target.viewId, target.cxModel, target.cyModel, radiusModelMm,
       magnification));
     invalidateSheet();
     return id;
@@ -960,7 +960,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         metresPerUnit: doc.document.metresPerUnit,
         boundsCenter: extracted.boundsCenter,
         title: label,
-        bomRows: [new DrawingBomRow("1", id, label, "1", sheetMat)],
+        bomRows: [DrawingBomRow("1", id, label, "1", sheetMat)],
         blueprintDrawingRevision: -1
       });
     }
@@ -997,7 +997,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
           metresPerUnit: cad.document.metresPerUnit,
           boundsCenter: extracted.boundsCenter,
           title: selected.label,
-          bomRows: [new DrawingBomRow("1", selected.id, selected.label, "1", "")],
+          bomRows: [DrawingBomRow("1", selected.id, selected.label, "1", "")],
           blueprintDrawingRevision: -1
         });
       }

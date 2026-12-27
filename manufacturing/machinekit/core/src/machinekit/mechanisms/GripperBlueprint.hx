@@ -70,9 +70,9 @@ class GripperBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<GripperParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid GripperParams: $error');
+      case Err(error): throw Exception('Invalid GripperParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -82,22 +82,22 @@ class GripperBlueprint {
     final actuation = MechanismHelpers.readText(inputs, "actuation", "electric");
 
     final controls:Map<String, FieldControl> = [
-      "openingMm" => new FieldControl(new ParameterHints([], 0.0, strokeMm, false), true, true,
+      "openingMm" => FieldControl(ParameterHints([], 0.0, strokeMm, false), true, true,
         Number(MechanismHelpers.round3(strokeMm * 0.5), Length.DIMENSION)),
-      "actuation" => new FieldControl(new ParameterHints(actuationChoices(), null, null, false), true, true,
+      "actuation" => FieldControl(ParameterHints(actuationChoices(), null, null, false), true, true,
         Text("electric"))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (!actuationChoices().contains(actuation)) {
-      findings.push(new ComponentDiagnostic("gripper.actuation.unknown", "actuation",
+      findings.push(ComponentDiagnostic("gripper.actuation.unknown", "actuation",
         'Unknown gripper actuation "$actuation"', Error));
     }
     if (openingMm <= 0.0) {
-      findings.push(new ComponentDiagnostic("gripper.jaws.closed", "openingMm",
+      findings.push(ComponentDiagnostic("gripper.jaws.closed", "openingMm",
         "Gripper jaws are fully closed (openingMm = 0 mm)", Warning));
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -165,7 +165,7 @@ class GripperBlueprint {
     if (params.actuation == "pneumatic") {
       final pistonArea = requiredPistonArea(gripForce, NOMINAL_AIR_PRESSURE);
       facets.push(PneumaticFacet.vacuumActuator("air_in").toFacet());
-      facets.push(new BlueprintFacet("machinekit.pneumatic-spec", [
+      facets.push(BlueprintFacet("machinekit.pneumatic-spec", [
         "inletPort" => Text("air_in"),
         "nominalPressureKpa" => Number(NOMINAL_AIR_PRESSURE.toKpa(), Pressure.DIMENSION),
         "requiredPistonAreaMm2" => Number(MechanismHelpers.round3(pistonArea.toMm2()), Area.DIMENSION),
@@ -178,7 +178,7 @@ class GripperBlueprint {
       final ratedTorque:Torque = power / ratedSpeed;
       final peakTorque = ratedTorque * 2.0;
       final ratedCurrent:Current = power / BUS_VOLTAGE;
-      facets.push(new MotorDriveFacet('egrip-${Math.round(stroke)}mm', power, ratedTorque, peakTorque, ratedSpeed,
+      facets.push(MotorDriveFacet('egrip-${Math.round(stroke)}mm', power, ratedTorque, peakTorque, ratedSpeed,
         maxSpeed, true, "IP40", BUS_VOLTAGE, ratedCurrent, "tcp", "mount").toFacet());
     }
 
@@ -191,7 +191,7 @@ class GripperBlueprint {
       MechanismHelpers.bomItem('MK-JAW-${Math.round(jawLen)}', 'Machined Parallel Finger Jaw Pair', 2)
     ];
 
-    facets.push(new BlueprintFacet("machinekit.gripper-spec", [
+    facets.push(BlueprintFacet("machinekit.gripper-spec", [
       "strokeMm" => Number(stroke, Length.DIMENSION),
       "openingMm" => Number(opening, Length.DIMENSION),
       "gripForceN" => Number(gripForceNVal, Force.DIMENSION),
@@ -199,7 +199,7 @@ class GripperBlueprint {
       "jawCenterOffsetMm" => Number(MechanismHelpers.round3(jawCenterX), Length.DIMENSION),
       "tcpZMm" => Number(MechanismHelpers.round3(tcpZ), Length.DIMENSION)
     ]));
-    facets.push(new BlueprintFacet("materialkit.material", [
+    facets.push(BlueprintFacet("materialkit.material", [
       "id" => Text("aluminum-7075"),
       "jaws" => Text("steel-4140")
     ]));
@@ -210,6 +210,6 @@ class GripperBlueprint {
     }
 
     final findings = describe(inputs, _host).findings;
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 }

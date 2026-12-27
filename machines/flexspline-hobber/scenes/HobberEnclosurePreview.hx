@@ -5,7 +5,7 @@ import materia.project.SceneArtifact;
 class HobberEnclosurePreview {
   public static function machine(?spec:gearkit.GearSpec, gashes:Int = 12, detailedHob:Bool = false,
       ?skeleton:hobber.HobberSkeleton):FlexsplineHobber
-    return new FlexsplineHobber(spec, gashes, detailedHob, null, skeleton);
+    return FlexsplineHobber(spec, gashes, detailedHob, null, skeleton);
 
   /** The occurrence whose Inspector carries the machine's layout inputs: the X carriage, whose recipe holds them. */
   public static inline final LAYOUT_OCCURRENCE:String = "machine/Xbridge";
@@ -19,34 +19,36 @@ class HobberEnclosurePreview {
    * rebuilds the whole machine from a skeleton with that input.
    */
   public static function scene(?savedDocument:String):std.bytes.Bytes {
-    var t0 = std.time.Clock.unixTime();
+    final t0 = std.time.Clock.unixTime();
     hobber.HobberComponents.install();
     machinekit.document.MachineKitRecipes.register();
-    var recipe = new cadkit.parametric.Document();
+    final recipe = cadkit.parametric.Document();
     var data:Null<materia.project.SceneArtifact.SceneArtifactData> = null;
-    var t1 = 0.0, t2 = 0.0, t3 = 0.0;
+    var t1 = 0.0;
+    var t2 = 0.0;
+    var t3 = 0.0;
     try {
-      var definition = machinekit.document.MachineKitDocuments.define(recipe,
+      final definition = machinekit.document.MachineKitDocuments.define(recipe,
         hobber.HobberXCarriage.carriageType());
-      var instance = recipe.createInstance(LAYOUT_OCCURRENCE, definition);
+      final instance = recipe.createInstance(LAYOUT_OCCURRENCE, definition);
       instance.restoreProperty("machinekit.occurrence",
         cadkit.parametric.TypedProperty.text("machinekit.occurrence", LAYOUT_OCCURRENCE));
-      var diagnostics:Array<String>= [];
+      final diagnostics:Array<String>= [];
       if (savedDocument != null) {
         machinekit.document.MachineKitRecipes.reconcileDocument(recipe, savedDocument,
           diagnostics);
       }
-      var inputs = new machinekit.component.ComponentValues();
+      final inputs = machinekit.component.ComponentValues();
       for (input in hobber.HobberSkeleton.layoutInputs()) {
         inputs.setNumber(input.name,
           instance.resolved(input.name));
       }
-      var source = machine(new gearkit.GearSpec(1, 40, 4, new gearkit.Involute(20 * Math.PI / 180)), 4, true,
+      final source = machine(gearkit.GearSpec(1, 40, 4, gearkit.Involute(20 * Math.PI / 180)), 4, true,
         hobber.HobberSkeleton.withInputs(inputs));
       t1 = std.time.Clock.unixTime();
-      var installed = cell(source);
+      final installed = cell(source);
       t2 = std.time.Clock.unixTime();
-      var built = HobberScenePresentation.build(installed.assembly, source, installed.shell.layout.stroke, true);
+      final built = HobberScenePresentation.build(installed.assembly, source, installed.shell.layout.stroke, true);
       t3 = std.time.Clock.unixTime();
       data = {
         sheets: built.sheets,
@@ -87,17 +89,17 @@ class HobberEnclosurePreview {
   }
 
   public static function main():Void {
-    var bytes = scene();
+    final bytes = scene();
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/machine/FlexsplineHobber.hx").isOk()) {
-      var parent = ({var _p = std.fs.Path.of(root).parent();
+      final parent = ({final _p = std.fs.Path.of(root).parent();
       _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Cannot locate hobber worktree";
       root = parent;
     }
-    var output = root + "/machines/flexspline-hobber/build/hobber";
-    FileAccess.createDirectory(({var _p = std.fs.Path.of(output).parent();
+    final output = root + "/machines/flexspline-hobber/build/hobber";
+    FileAccess.createDirectory(({final _p = std.fs.Path.of(output).parent();
     _p?.toString() ?? "";
     }));
     FileAccess.createDirectory(output);

@@ -9,16 +9,9 @@ package stockkit;
 class MoveOutcome {
   /** Index of the move in the stock's history. */
   public final source:Int;
-  public final move:CutMove;
-  public final removed:Float;
-  public final shankContact:Float;
-  public final holderContact:Float;
 
-  public function new(source:Int, move:CutMove, removed:Float, shankContact:Float, holderContact:Float) {
+  public function new(source:Int, public final move:CutMove, public final removed:Float,
+      public final shankContact:Float, public final holderContact:Float) {
     this.source = source;
-    this.move = move;
-    this.removed = removed;
-    this.shankContact = shankContact;
-    this.holderContact = holderContact;
   }
 }

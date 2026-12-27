@@ -8,21 +8,15 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Twelve cut 40-series members. Dimensions describe the clear infill opening. */
 class EnclosureFrame extends MachineAssembly {
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
   public final profileSize:Float = 40;
 
-  public function new(width:Float, depth:Float, height:Float) {
+  public function new(public final width:Float, public final depth:Float, public final height:Float) {
     if (!(width > 0) || !(depth > 0) || !(height > 0)
       || !Math.isFinite(width + depth + height)) {
       throw "Enclosure frame needs finite positive clear dimensions";
     }
     super();
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    var s = profileSize;
+    final s = profileSize;
     group("Posts");
     for (x in [-1, 1]) {
       for (y in [-1, 1]) {
@@ -55,10 +49,10 @@ class EnclosureFrame extends MachineAssembly {
   }
 
   function member(id:String, length:Float, pose:AssemblyFrame):Void {
-    var stock = new ProfileMember(TSlotExtrusion.forSystem("TSLOT-40-SLOT8", 40, 40), length, "aluminium 6061");
+    final stock = ProfileMember(TSlotExtrusion.forSystem("TSLOT-40-SLOT8", 40, 40), length, "aluminium 6061");
     addComponent(id, stock, pose);
     if (id != "post00") {
-      var root = AssemblyFrames.translation(-(width + profileSize) / 2, -(depth + profileSize) / 2, -profileSize);
+      final root = AssemblyFrames.translation(-(width + profileSize) / 2, -(depth + profileSize) / 2, -profileSize);
       addMemberConnector("post00",
         id,
         AssemblyFrames.compose(AssemblyFrames.inverse(root),

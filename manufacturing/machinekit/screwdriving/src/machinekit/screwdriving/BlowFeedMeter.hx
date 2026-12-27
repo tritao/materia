@@ -12,7 +12,7 @@ class BlowFeedMeter extends MachineComponent {
       throw "Meter needs the actual delivery tube diameter";
     }
     super("CUSTOM-BLOW-FEED-METER", "Screw escapement and air valve", "steel", true);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
     addConnector("inlet", Mount, AssemblyFrames.translation(0, 0, 0));
     addConnector("outlet", Mount, AssemblyFrames.translation(0, 0, 20));
     addPort({

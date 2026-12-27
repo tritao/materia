@@ -21,11 +21,11 @@ import hobber.HobberScales.HobberScaleAxis;
  * `housing` datum. Its four tapped housing holes are a recorded step; its hole table and its bolted face read the same holes.
  */
 class HobberScaleSeat extends HobberMadePart {
-  static final seatRecipe = new machinekit.cache.Once<ComponentType>();
+  static final seatRecipe = machinekit.cache.Once<ComponentType>();
 
   /** Its own recipe: which axis; the bar follows from the scale and its housing. */
-  public static function seatType():ComponentType return seatRecipe.get(() -> new ComponentType("machinekit.hobbing.scale-seat",
-    [P.choice("axis", ["X", "Z"], "X")], v -> new HobberScaleSeat(HobberSkeleton.reference(), v.token("axis")),
+  public static function seatType():ComponentType return seatRecipe.get(() -> ComponentType("machinekit.hobbing.scale-seat",
+    [P.choice("axis", ["X", "Z"], "X")], v -> HobberScaleSeat(HobberSkeleton.reference(), v.token("axis")),
     false, false, null, false).versioned(1)
     .numbered(v -> 'HOBBER-GE-${v.token("axis")}-SCALE-SEAT').procured(_ -> Make("steel fabrication and machining"))
     .requiring(_ -> route(HobberSkeleton.reference()).requirements()));
@@ -36,7 +36,7 @@ class HobberScaleSeat extends HobberMadePart {
 
   /** The bar's corners' bounds in `frame` (lows, then highs). */
   static function barBounds(axis:HobberScaleAxis, frame:AssemblyFrame):{lo:Array<Float>, hi:Array<Float>} {
-    var toFrame = F.inverse(frame),
+    final toFrame = F.inverse(frame),
       box = barBox(axis),
       lo = [
         Math.POSITIVE_INFINITY,
@@ -51,7 +51,7 @@ class HobberScaleSeat extends HobberMadePart {
     for (x in [box[0], box[3]]) {
       for (y in [box[1], box[4]]) {
         for (z in [box[2], box[5]]) {
-          var p = F.transformPoint(toFrame, x, y, z), v = [p.x, p.y, p.z];
+          final p = F.transformPoint(toFrame, x, y, z), v = [p.x, p.y, p.z];
           for (i in 0...3) {
             lo[i] = Math.min(lo[i], v[i]);
             hi[i] = Math.max(hi[i], v[i]);
@@ -64,12 +64,13 @@ class HobberScaleSeat extends HobberMadePart {
 
   /** The seat's own frame in the part datum frame: the housing face moved to the centre of the bar's face. */
   public static function frameFor(axis:HobberScaleAxis):AssemblyFrame {
-    var housing = housingFrame(axis), b = barBounds(axis, housing);
+    final housing = housingFrame(axis);
+    final b = barBounds(axis, housing);
     return F.compose(housing, F.translation((b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2, b.lo[2]));
   }
   /** The seat bar under a scale housing as a box (it is authored in the work frame, so no origin shift). */
   public static function barBox(axis:HobberScaleAxis):Array<Float> {
-    var b = axis.seatBar;
+    final b = axis.seatBar;
     if (b == null) throw "Scale " + axis.id + " has no seat bar";
     return [b[0], b[2], b[4], b[1], b[3], b[5]];
   }
@@ -77,7 +78,7 @@ class HobberScaleSeat extends HobberMadePart {
   public final skeleton:HobberSkeleton;
   public function new(skeleton:HobberSkeleton, axis:String = "X") {
     if (axis != "X" && axis != "Z") throw "Unknown scale seat";
-    super("GE-" + axis + "-scale-seat", new ComponentValues().setToken("axis", axis));
+    super("GE-" + axis + "-scale-seat", ComponentValues().setToken("axis", axis));
     this.skeleton = skeleton;
     finish(true);
   }
@@ -85,23 +86,26 @@ class HobberScaleSeat extends HobberMadePart {
 
   /** The housing holes in this bar's frame. */
   function housingHoles():Array<cadkit.parametric.HoleSpec> {
-    var toOwn = F.inverse(frameFor(scaleAxis()));
+    final toOwn = F.inverse(frameFor(scaleAxis()));
     return [for (hole in HobberScales.seatHoles(scaleAxis(), HobberScales.SEAT_BAR)) RouteHoles.spec(hole, toOwn)];
   }
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var frame = frameFor(scaleAxis()), bounds = barBounds(scaleAxis(), frame), lo = bounds.lo, hi = bounds.hi;
+    final frame = frameFor(scaleAxis());
+    final bounds = barBounds(scaleAxis(), frame);
+    final lo = bounds.lo;
+    final hi = bounds.hi;
     var bar:Null<cadkit.parametric.Feature> = null;
     b.group("Stock", () -> {
-      var length = b.length("bar.length", hi[0] - lo[0]).derivedBy("scale housing length plus its end lands");
-      var width = b.length("bar.width", hi[1] - lo[1]).fixedBy("ground flat bar width");
-      var thickness = b.length("bar.thickness", hi[2] - lo[2]).fixedBy("ground flat bar thickness");
+      final length = b.length("bar.length", hi[0] - lo[0]).derivedBy("scale housing length plus its end lands");
+      final width = b.length("bar.width", hi[1] - lo[1]).fixedBy("ground flat bar width");
+      final thickness = b.length("bar.thickness", hi[2] - lo[2]).fixedBy("ground flat bar thickness");
       bar = b.label(b.block(length, width, thickness), "Ground bar");
     });
-    var housing = F.transformPoint(F.inverse(frame), housingFrame(scaleAxis()).x, housingFrame(scaleAxis()).y,
+    final housing = F.transformPoint(F.inverse(frame), housingFrame(scaleAxis()).x, housingFrame(scaleAxis()).y,
       housingFrame(scaleAxis()).z);
-    b.datum("housing", new Plane(new Vector(housing.x, housing.y, housing.z), Vector.X(), Vector.Z()));
+    b.datum("housing", Plane(Vector(housing.x, housing.y, housing.z), Vector.X(), Vector.Z()));
     if (bar == null) throw "Scale seat stock was not created";
     return b.label(b.holes(bar, housingHoles()), "Housing holes");
   }
@@ -111,7 +115,7 @@ class HobberScaleSeat extends HobberMadePart {
   /** The hole table: the recorded housing holes. */
   override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return [for (hole in housingHoles())
     {
-      var name = hole.name;
+      final name = hole.name;
       if (name == null) throw "Scale seat hole has no name";
       RouteHoles.route(hole, name);
     }];
@@ -127,7 +131,7 @@ class HobberScaleSeat extends HobberMadePart {
     }]);
   };
   override public function fasteningFaces():Array<BoltedFace> {
-    var faces:Array<BoltedFace>= [];
+    final faces:Array<BoltedFace>= [];
     faces.push(HobberScales.seatFace(scaleAxis(), [0.0, 0, 0], HobberScales.SEAT_BAR).at(recordedDatum("housing")));
     return faces;
   }

@@ -37,15 +37,9 @@ private typedef CalibrationView = {
 
 /** A failed look: what went wrong, and whether a part was expected but missing. */
 class PerceptionFailure {
-  public final message:String;
-  public final missingPart:Bool;
-  public final unexpectedPart:Bool;
 
-  public function new(message:String, missingPart:Bool = false, unexpectedPart:Bool = false) {
-    this.message = message;
-    this.missingPart = missingPart;
-    this.unexpectedPart = unexpectedPart;
-  }
+  public function new(public final message:String, public final missingPart:Bool = false,
+      public final unexpectedPart:Bool = false) {}
 }
 
 /**
@@ -71,36 +65,26 @@ class MissionPerception {
   /** A part's face must show this many depth points. */
   public static inline final MINIMUM_FACE_POINTS:Int = 200;
 
-  final robot:AssemblyRobot;
-  final linkPose:(Int) -> Transform3;
-  final partFrame:(String) -> AssemblyFrame;
-  final connectorFrame:(SceneArtifactPlace) -> AssemblyFrame;
   /** A part's design extent in its own frame, metres: the box its collision pieces span. */
   final partBounds:(String) -> {minimum:Array<Float>, maximum:Array<Float>};
-  final metres:Float;
   final patterns:Array<SceneArtifactPrintedPattern>;
   public var trigger:Null<(String) -> Void> = null;
-  final views = new Map<String, Array<CalibrationView>>();
-  final extrinsics = new Map<String, Transform3>();
+  final views = Map<String, Array<CalibrationView>>();
+  final extrinsics = Map<String, Transform3>();
   /** Measured world frames of parts and of registered targets' places. */
-  final measuredParts = new Map<String, AssemblyFrame>();
-  final registeredPlaces = new Map<String, AssemblyFrame>();
+  final measuredParts = Map<String, AssemblyFrame>();
+  final registeredPlaces = Map<String, AssemblyFrame>();
   /** The most recent registration of each target, in the world. */
-  public final targets = new Map<String, AssemblyFrame>();
+  public final targets = Map<String, AssemblyFrame>();
 
-  public function new(robot:AssemblyRobot,
-      linkPose:(Int) -> Transform3,
-      partFrame:(String) -> AssemblyFrame,
-      connectorFrame:(SceneArtifactPlace) -> AssemblyFrame,
+  public function new(final robot:AssemblyRobot,
+      final linkPose:(Int) -> Transform3,
+      final partFrame:(String) -> AssemblyFrame,
+      final connectorFrame:(SceneArtifactPlace) -> AssemblyFrame,
       partBounds:(String) -> {minimum:Array<Float>, maximum:Array<Float>},
-      metres:Float,
+      final metres:Float,
       patterns:Array<SceneArtifactPrintedPattern>) {
-    this.robot = robot;
-    this.linkPose = linkPose;
-    this.partFrame = partFrame;
-    this.connectorFrame = connectorFrame;
     this.partBounds = partBounds;
-    this.metres = metres;
     this.patterns = patterns.copy();
   }
 
@@ -117,9 +101,9 @@ class MissionPerception {
   public function forget(occurrence:String):Void measuredParts.remove(occurrence);
 
   public function look(step:SceneArtifactMissionStep):Skill {
-    var view = step.look;
+    final view = step.look;
     if (view == null) throw "Camera step has no view";
-    return step.kind == "solveCamera" ? new SolveCameraSkill(this, view) : new LookSkill(this, view);
+    return step.kind == "solveCamera" ? SolveCameraSkill(this, view) : LookSkill(this, view);
   }
 
   public function reset():Void {
@@ -132,7 +116,7 @@ class MissionPerception {
 
   @:allow(processkit.session.LookSkill)
   function sensor(camera:String):RobotRuntimeSensorBlueprint {
-    var colour = [
+    final colour = [
       for (item in robot.blueprint.externalSensorLayout()) if (item.id == camera + "/" + COLOR) item
     ];
     if (colour.length != 1) throw 'The robot has no camera "$camera"';
@@ -154,42 +138,43 @@ class MissionPerception {
   /** Registers the target in one colour frame: its pose in the camera, or a failure. */
   @:allow(processkit.session.LookSkill)
   function register(view:SceneArtifactLook, colour:SensorFrame):Result<MarkerRegistration, PerceptionFailure> {
-    var mount = sensor(view.camera);
-    var k = mount.camera;
+    final mount = sensor(view.camera);
+    final k = mount.camera;
     if (k == null) throw 'Camera "${view.camera}" has no intrinsics';
-    var image = colour.image;
+    final image = colour.image;
     if (image == null || image.encoding != "rgb8") throw 'Camera "${view.camera}" sent no colour image';
-    var model = new CameraModel(k.width, k.height, k.fx, k.fy, k.cx, k.cy);
-    var target = partFrame(view.target);
-    var targetInverse = AssemblyFrames.inverse(target);
-    var layout:Array<MarkerCorners> = [];
+    final model = CameraModel(k.width, k.height, k.fx, k.fy, k.cx, k.cy);
+    final target = partFrame(view.target);
+    final targetInverse = AssemblyFrames.inverse(target);
+    final layout:Array<MarkerCorners> = [];
     var dictionary = -1;
-    var markers = view.markers;
+    final markers = view.markers;
     if (markers == null) throw 'Look view on "${view.camera}" has no markers';
     for (marker in markers) {
-      var printed = [for (pattern in patterns) if (pattern.occurrence == marker && pattern.marker != null) pattern][0];
-      var printedMarker = printed.marker;
+      final printed =
+        [for (pattern in patterns) if (pattern.occurrence == marker && pattern.marker != null) pattern][0];
+      final printedMarker = printed.marker;
       if (printedMarker == null) throw 'Marker "$marker" is not printed';
       if (dictionary >= 0 && dictionary != printedMarker.dictionary) throw "A target's markers share one dictionary";
       dictionary = printedMarker.dictionary;
       // The target's own layout is design geometry: each marker's pattern frame in the target's frame.
-      var face = AssemblyFrames.compose(AssemblyFrames.compose(targetInverse, partFrame(marker)),
-        new AssemblyFrame(printed.position[0] * metres, printed.position[1] * metres, printed.position[2] * metres,
+      final face = AssemblyFrames.compose(AssemblyFrames.compose(targetInverse, partFrame(marker)),
+        AssemblyFrame(printed.position[0] * metres, printed.position[1] * metres, printed.position[2] * metres,
         printed.rotation[0], printed.rotation[1], printed.rotation[2], printed.rotation[3]));
       layout.push(MarkerLayoutRegistration.squareCorners(printedMarker.id, transform(face), printed.widthMm * metres));
     }
-    var detector = new MarkerDetector(dictionary);
+    final detector = MarkerDetector(dictionary);
     // The detector's own per-marker poses are not used; the layout registration solves all corners together.
-    var seen = detector.detect(new ImageView(k.width, k.height, k.width * 3, 1, image.bytes()), model, 0.02);
+    final seen = detector.detect(ImageView(k.width, k.height, k.width * 3, 1, image.bytes()), model, 0.02);
     detector.dispose();
-    var registration = MarkerLayoutRegistration.register(model,
+    final registration = MarkerLayoutRegistration.register(model,
       layout,
       seen,
       Math.min(MINIMUM_MARKERS, layout.length).toInt());
     if (registration == null)
-      return Err(new PerceptionFailure('camera "${view.camera}" saw ${seen.length} markers, too few of target "${view.target}"'));
+      return Err(PerceptionFailure('camera "${view.camera}" saw ${seen.length} markers, too few of target "${view.target}"'));
     if (registration.rmsPixels > REGISTRATION_RMS_PIXELS)
-      return Err(new PerceptionFailure('target "${view.target}" registers ${registration.rmsPixels} px off its markers'));
+      return Err(PerceptionFailure('target "${view.target}" registers ${registration.rmsPixels} px off its markers'));
     return Ok(registration);
   }
 
@@ -207,14 +192,14 @@ class MissionPerception {
 
   @:allow(processkit.session.SolveCameraSkill)
   function solve(view:SceneArtifactLook):Null<PerceptionFailure> {
-    var list = views.get(view.camera);
+    final list = views.get(view.camera);
     if (list == null || list.length < 3)
-      return new PerceptionFailure('camera "${view.camera}" has ${list?.length ?? 0} calibration views, not three');
-    var k = sensor(view.camera).camera;
+      return PerceptionFailure('camera "${view.camera}" has ${list?.length ?? 0} calibration views, not three');
+    final k = sensor(view.camera).camera;
     if (k == null) throw "Calibration camera has no intrinsics";
-    var points:Array<{x:Float, y:Float, z:Float}> = [],
-      pixels:Array<{x:Float, y:Float}> = [],
-      indices:Array<Int> = [];
+    final points:Array<{x:Float, y:Float, z:Float}> = [];
+    final pixels:Array<{x:Float, y:Float}> = [];
+    final indices:Array<Int> = [];
     for (index in 0...list.length) {
       for (corner in 0...list[index].objectPoints.length) {
         points.push(list[index].objectPoints[corner]);
@@ -222,14 +207,14 @@ class MissionPerception {
         indices.push(index);
       }
     }
-    var solution = HandEye.refine(new CameraModel(k.width, k.height, k.fx, k.fy, k.cx, k.cy),
+    final solution = HandEye.refine(CameraModel(k.width, k.height, k.fx, k.fy, k.cx, k.cy),
       [for (item in list) item.link],
       [for (item in list) item.cameraTTarget],
       points,
       pixels,
       indices);
     if (solution.translationSpread > CALIBRATION_SPREAD_M || solution.rotationSpread > CALIBRATION_SPREAD_RAD) {
-      return new PerceptionFailure('camera "${view.camera}" calibration views disagree by ${solution.translationSpread * 1000} mm and '
+      return PerceptionFailure('camera "${view.camera}" calibration views disagree by ${solution.translationSpread * 1000} mm and '
         + '${solution.rotationSpread} rad');
     }
     extrinsics.set(view.camera, solution.flangeTCamera);
@@ -243,43 +228,43 @@ class MissionPerception {
       link:Transform3,
       cameraTTarget:Transform3,
       depth:SensorFrame):Null<PerceptionFailure> {
-    var extrinsic = extrinsics.get(view.camera);
-    if (extrinsic == null) return new PerceptionFailure('camera "${view.camera}" measures before its calibration');
-    var k = sensor(view.camera).camera;
-    var image = depth.image;
+    final extrinsic = extrinsics.get(view.camera);
+    if (extrinsic == null) return PerceptionFailure('camera "${view.camera}" measures before its calibration');
+    final k = sensor(view.camera).camera;
+    final image = depth.image;
     if (k == null || image == null || image.encoding != "depth32f")
       throw 'Camera "${view.camera}" sent no depth image';
-    var registered = frame(link.compose(extrinsic).compose(cameraTTarget));
+    final registered = frame(link.compose(extrinsic).compose(cameraTTarget));
     targets.set(view.target, registered);
-    var designTarget = AssemblyFrames.inverse(partFrame(view.target));
-    var intrinsics = new PinholeCameraIntrinsics(k.fx, k.fy, k.cx, k.cy);
-    var pixels = image.bytes();
-    var targetTCamera = cameraTTarget.inverse();
-    var sites = view.sites;
+    final designTarget = AssemblyFrames.inverse(partFrame(view.target));
+    final intrinsics = PinholeCameraIntrinsics(k.fx, k.fy, k.cx, k.cy);
+    final pixels = image.bytes();
+    final targetTCamera = cameraTTarget.inverse();
+    final sites = view.sites;
     if (sites == null) throw 'Look view on "${view.camera}" has no measurement sites';
     for (site in sites) {
       // The place in the target's frame is design geometry; the registration puts it in the world.
-      var place = AssemblyFrames.compose(designTarget, placeFrame(site.at));
+      final place = AssemblyFrames.compose(designTarget, placeFrame(site.at));
       registeredPlaces.set(key(site.at), AssemblyFrames.compose(registered, place));
       // The search volume stands on the place, centred over it.
-      var size = [for (value in site.regionMm) value * 0.001];
-      var region = AssemblyFrames.compose(place, AssemblyFrames.translation(0, 0, size[2] / 2));
-      var top = BoxTopMeasurement.measure(pixels,
+      final size = [for (value in site.regionMm) value * 0.001];
+      final region = AssemblyFrames.compose(place, AssemblyFrames.translation(0, 0, size[2] / 2));
+      final top = BoxTopMeasurement.measure(pixels,
         k.width,
         k.height,
         intrinsics,
         transform(region).inverse().compose(targetTCamera),
-        new Vec3(size[0] / 2, size[1] / 2, size[2] / 2),
+        Vec3(size[0] / 2, size[1] / 2, size[2] / 2),
         FLOOR_CLEARANCE_M,
         FACE_BAND_M,
         MINIMUM_FACE_POINTS,
         Math.POSITIVE_INFINITY);
-      var part = site.part;
+      final part = site.part;
       if (part == null) {
-        if (top != null) return new PerceptionFailure('place ${site.at.occurrence} is not empty', false, true);
+        if (top != null) return PerceptionFailure('place ${site.at.occurrence} is not empty', false, true);
         continue;
       }
-      if (top == null) return new PerceptionFailure('no part at ${site.at.occurrence}', true);
+      if (top == null) return PerceptionFailure('no part at ${site.at.occurrence}', true);
       measuredParts.set(part, AssemblyFrames.compose(AssemblyFrames.compose(registered, region),
         partInRegion(top, part, size[2] / 2)));
     }
@@ -297,12 +282,12 @@ class MissionPerception {
    * lies as it was placed, so the turn nearest the place's own axes is taken.
    */
   function partInRegion(top:BoxTop, part:String, _halfHeight:Float):AssemblyFrame {
-    var bounds = partBounds(part);
-    var longAlongY = bounds.maximum[1] - bounds.minimum[1] > bounds.maximum[0] - bounds.minimum[0];
+    final bounds = partBounds(part);
+    final longAlongY = bounds.maximum[1] - bounds.minimum[1] > bounds.maximum[0] - bounds.minimum[0];
     var yaw = top.yaw - (longAlongY ? Math.PI / 2 : 0.0);
     // A square's equivalent faces differ by a quarter turn. Choose the
     // equivalent orientation nearest the pocket's axes.
-    var square = Math.abs((bounds.maximum[1] - bounds.minimum[1]) - (bounds.maximum[0] - bounds.minimum[0])) < 1e-6;
+    final square = Math.abs((bounds.maximum[1] - bounds.minimum[1]) - (bounds.maximum[0] - bounds.minimum[0])) < 1e-6;
     if (square) {
       while (yaw > Math.PI / 4) yaw -= Math.PI / 2;
       while (yaw <= -Math.PI / 4) yaw += Math.PI / 2;
@@ -310,15 +295,16 @@ class MissionPerception {
     while (yaw > Math.PI / 2) yaw -= Math.PI;
     while (yaw <= -Math.PI / 2) yaw += Math.PI;
     // The part's origin is where its face stands its height below: the top of its bounds.
-    var height = bounds.maximum[2];
-    var s = Math.sin(yaw / 2), c = Math.cos(yaw / 2);
-    return new AssemblyFrame(top.x, top.y, top.height - height, 0, 0, s, c);
+    final height = bounds.maximum[2];
+    final s = Math.sin(yaw / 2);
+    final c = Math.cos(yaw / 2);
+    return AssemblyFrame(top.x, top.y, top.height - height, 0, 0, s, c);
   }
 
   function placeFrame(at:SceneArtifactPlace):AssemblyFrame {
-    var connector = connectorFrame(at);
+    final connector = connectorFrame(at);
     return AssemblyFrames.compose(partFrame(at.occurrence),
-      new AssemblyFrame(connector.x * metres, connector.y * metres, connector.z * metres, connector.qx, connector.qy,
+      AssemblyFrame(connector.x * metres, connector.y * metres, connector.z * metres, connector.qx, connector.qy,
       connector.qz, connector.qw));
   }
 
@@ -331,9 +317,7 @@ class MissionPerception {
 
 /** Triggers the camera, waits for the colour and depth pair, then calibrates or measures from it. */
 class LookSkill implements Skill {
-  final perception:MissionPerception;
-  final view:SceneArtifactLook;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   var colourBefore:Int64 = Int64.ofInt(-1);
   var depthBefore:Int64 = Int64.ofInt(-1);
   var triggeredAtNs:Int64 = Int64.ofInt(0);
@@ -342,25 +326,22 @@ class LookSkill implements Skill {
   var elapsed = 0.0;
   public private(set) var failure:Null<PerceptionFailure> = null;
 
-  public function new(perception:MissionPerception, view:SceneArtifactLook) {
-    this.perception = perception;
-    this.view = view;
-  }
+  public function new(final perception:MissionPerception, final view:SceneArtifactLook) {}
 
   public function start():Void {
     elapsed = 0.0;
     failure = null;
     lifecycle.begin();
-    var trigger = perception.trigger;
+    final trigger = perception.trigger;
     if (trigger == null) {
-      fail(new PerceptionFailure('camera "${view.camera}" has no trigger'));
+      fail(PerceptionFailure('camera "${view.camera}" has no trigger'));
       return;
     }
-    var snapshot = perception.robotSnapshot();
+    final snapshot = perception.robotSnapshot();
     triggeredAtNs = snapshot.sourceTimestampNs;
     sourceClockId = snapshot.sourceClockId;
-    var colour = perception.latest(view.camera + "/" + MissionPerception.COLOR);
-    var depth = perception.latest(view.camera + "/" + MissionPerception.DEPTH);
+    final colour = perception.latest(view.camera + "/" + MissionPerception.COLOR);
+    final depth = perception.latest(view.camera + "/" + MissionPerception.DEPTH);
     colourBefore = colour?.sequence ?? Int64.ofInt(-1);
     depthBefore = depth?.sequence ?? Int64.ofInt(-1);
     // The arm holds still for the exposure, so the mount link's pose now is its pose in the frame.
@@ -370,8 +351,8 @@ class LookSkill implements Skill {
 
   public function update(_snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
-    var colour = perception.latest(view.camera + "/" + MissionPerception.COLOR);
-    var depth = perception.latest(view.camera + "/" + MissionPerception.DEPTH);
+    final colour = perception.latest(view.camera + "/" + MissionPerception.COLOR);
+    final depth = perception.latest(view.camera + "/" + MissionPerception.DEPTH);
     if (colour != null && depth != null && Int64.compare(colour.sequence, colourBefore) > 0
       && Int64.compare(depth.sequence, depthBefore) > 0 && Int64.compare(colour.sequence, depth.sequence) == 0
       && colour.sourceClockId == sourceClockId && depth.sourceClockId == sourceClockId
@@ -384,7 +365,7 @@ class LookSkill implements Skill {
           perception.addCalibrationView(view, link, registration);
           lifecycle.succeed('camera "${view.camera}" saw target "${view.target}" for calibration');
         case Ok(registration):
-          var measured = perception.measure(view, link, registration.cameraTTarget, depth);
+          final measured = perception.measure(view, link, registration.cameraTTarget, depth);
           if (measured != null) fail(measured);
           else lifecycle.succeed('camera "${view.camera}" measured target "${view.target}"');
       }
@@ -392,7 +373,7 @@ class LookSkill implements Skill {
     }
     elapsed += durationSeconds;
     if (elapsed >= MissionPerception.FRAME_TIMEOUT_SECONDS)
-      fail(new PerceptionFailure('camera "${view.camera}" sent no frame within ${MissionPerception.FRAME_TIMEOUT_SECONDS} s'));
+      fail(PerceptionFailure('camera "${view.camera}" sent no frame within ${MissionPerception.FRAME_TIMEOUT_SECONDS} s'));
     return lifecycle.status();
   }
 
@@ -408,15 +389,10 @@ class LookSkill implements Skill {
 
 /** Solves a camera's mount from its calibration views, at once. */
 class SolveCameraSkill implements Skill {
-  final perception:MissionPerception;
-  final view:SceneArtifactLook;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   public private(set) var failure:Null<PerceptionFailure> = null;
 
-  public function new(perception:MissionPerception, view:SceneArtifactLook) {
-    this.perception = perception;
-    this.view = view;
-  }
+  public function new(final perception:MissionPerception, final view:SceneArtifactLook) {}
 
   public function start():Void {
     lifecycle.begin();

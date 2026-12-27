@@ -26,12 +26,12 @@ class ClockedChangerTests {
   }
 
   static function image(code:Int, locked:Bool, stamp:Int, sequence:Int, ?now:Int):ChangerFeedbackImage {
-    var values = [locked ? 1.0 : 0.0, (code & 1) != 0 ? 1.0 : 0.0, (code & 2) != 0 ? 1.0 : 0.0];
-    var names = ["locked", "id-0", "id-1"];
+    final values = [locked ? 1.0 : 0.0, (code & 1) != 0 ? 1.0 : 0.0, (code & 2) != 0 ? 1.0 : 0.0];
+    final names = ["locked", "id-0", "id-1"];
     return {
       sourceClockId: "plc",
       sourceTimestampNs: Int64.ofInt(now ?? stamp),
-      frames: [for (i in 0...3) new SensorFrame(names[i], "digital_input", "changer", Int64.ofInt(sequence),
+      frames: [for (i in 0...3) SensorFrame(names[i], "digital_input", "changer", Int64.ofInt(sequence),
         Int64.ofInt(stamp), [values[i]], null, "", null, null, "plc")]
     };
   }
@@ -39,21 +39,21 @@ class ClockedChangerTests {
   public static function run():Int {
     checks = 0;
     var input = image(1, true, 900, 1, 1000);
-    var commands:Array<Bool> = [];
-    var lock = new ClockedChangerLock("locked",
+    final commands:Array<Bool> = [];
+    final lock = ClockedChangerLock("locked",
       ["id-0", "id-1"],
       [1 => "a", 2 => "b"],
       Int64.ofInt(100),
       () -> input,
       (on, _) -> commands.push(on));
-    var observed = lock.observation();
+    final observed = lock.observation();
     check(observed.locked && observed.toolId == "a" && observed.sourceTimestampNs == Int64.ofInt(900),
       "Freshness includes the commissioned boundary and retains the acquisition time");
-    var selection = new ToolRuntimeSelection();
-    var a = new ToolRuntime(new Tool("a", "a", Transform3.identity()), null, null, null, null, null, lock, "a");
-    var b = new ToolRuntime(new Tool("b", "b", Transform3.identity()), null, null, null, null, null, lock, "b");
+    final selection = ToolRuntimeSelection();
+    final a = ToolRuntime(Tool("a", "a", Transform3.identity()), null, null, null, null, null, lock, "a");
+    final b = ToolRuntime(Tool("b", "b", Transform3.identity()), null, null, null, null, null, lock, "b");
     selection.select(a, Int64.ofInt(1000), "plc");
-    var transaction = new ToolChangeTransaction(selection, [a, b], Int64.ofInt(100));
+    final transaction = ToolChangeTransaction(selection, [a, b], Int64.ofInt(100));
     transaction.begin("b", Int64.ofInt(1000), "plc");
     check(commands.length == 1 && !commands[0] && lock.observation().locked,
       "Unlock output cannot manufacture measured unlocked feedback");
@@ -80,7 +80,7 @@ class ClockedChangerTests {
     input.frames.shift();
     refuses("missing input", () -> lock.observation());
     input = image(2, true, 1005, 6);
-    input.frames[1] = new SensorFrame("id-0",
+    input.frames[1] = SensorFrame("id-0",
       "digital_input",
       "changer",
       Int64.ofInt(7),
@@ -117,7 +117,7 @@ class ClockedChangerTests {
     refuses("backwards", () -> lock.observation());
     input = image(2, true, 1008, 8);
     input = {
-      frames: [for (frame in input.frames) new SensorFrame(frame.sensorId, "presence_input", frame.frameId,
+      frames: [for (frame in input.frames) SensorFrame(frame.sensorId, "presence_input", frame.frameId,
         frame.sequence, frame.sourceTimestampNs, frame.values.toArray(), null, "", null, null, frame.sourceClockId)],
       sourceClockId: input.sourceClockId,
       sourceTimestampNs: input.sourceTimestampNs

@@ -6,30 +6,22 @@ import std.Int64;
 /** Versioned payload envelope with a recording-wide deterministic ordinal. */
 class RobotRecordingEntry {
   public static inline final VERSION:Int = 9;
-  public final ordinal:Int64;
-  public final robotId:RobotId;
-  public final event:RobotRecordingEvent;
   public final sourceSequence:Int64;
   public final sourceTimestampNs:Int64;
-  public final sourceClockId:String;
   public final recordingTimestampNs:Int64;
   /** Payload schema used when this entry was loaded, or the current schema for new entries. */
   public final schemaVersion:Int;
 
-  public function new(ordinal:Int64,
-      robotId:RobotId,
-      event:RobotRecordingEvent,
+  public function new(public final ordinal:Int64,
+      public final robotId:RobotId,
+      public final event:RobotRecordingEvent,
       ?sourceSequence:Int64,
       ?sourceTimestampNs:Int64,
-      sourceClockId:String = "unspecified",
+      public final sourceClockId:String = "unspecified",
       ?recordingTimestampNs:Int64,
       schemaVersion:Int = VERSION) {
-    this.ordinal = ordinal;
-    this.robotId = robotId;
-    this.event = event;
     this.sourceSequence = sourceSequence ?? Int64.ofInt(0);
     this.sourceTimestampNs = sourceTimestampNs ?? Int64.ofInt(0);
-    this.sourceClockId = sourceClockId;
     this.recordingTimestampNs = recordingTimestampNs ?? Int64.fromFloat(std.time.Clock.unixTime() * 1000000000.0);
     this.schemaVersion = schemaVersion;
   }

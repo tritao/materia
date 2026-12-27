@@ -13,28 +13,22 @@ import robotkit.spatial.SpatialOps;
 
 /** Drives one CAD fastening, reading the same tool sensor in simulation and on a controller. */
 class DriveScrew implements robotkit.skill.ResumableSkill {
-  public final runner:ScrewdrivingRunner;
-  final localization:Localization;
-  final plan:() -> ScrewPlan;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   final frames:ScrewdriverFrames;
   final prepare:Null<Skill>;
   var prepared = false;
 
-  public function new(runner:ScrewdrivingRunner,
-      localization:Localization,
-      plan:() -> ScrewPlan,
+  public function new(public final runner:ScrewdrivingRunner,
+      final localization:Localization,
+      final plan:() -> ScrewPlan,
       sensor:String,
       ?prepare:Skill) {
     if (runner == null || localization == null || plan == null || sensor == null
       || sensor == "") {
       throw "DriveScrew needs a runner, localization, fastening plan and screwdriver sensor";
     }
-    this.runner = runner;
-    this.localization = localization;
-    this.plan = plan;
     this.prepare = prepare;
-    frames = new ScrewdriverFrames(sensor);
+    frames = ScrewdriverFrames(sensor);
   }
   public function canResume():Bool return (switch lifecycle.status() {
     case Cancelled:
@@ -62,7 +56,7 @@ class DriveScrew implements robotkit.skill.ResumableSkill {
   }
   function startRunner():Void {
     try {
-      var state = localization.state();
+      final state = localization.state();
       if (state == null) throw "DriveScrew has no robot pose";
       runner.run(plan().transformed(SpatialOps.fromPose2(state.pose).inverse()));
     } catch (error:Exception) fail('$error');
@@ -85,10 +79,10 @@ class DriveScrew implements robotkit.skill.ResumableSkill {
         }
         return lifecycle.status();
       }
-      var reading = frames.read(snapshot, durationSeconds);
+      final reading = frames.read(snapshot, durationSeconds);
       if (reading != null) {
         runner.update(durationSeconds, reading);
-        var failure = runner.failure();
+        final failure = runner.failure();
         if (failure != null) fail(failure);
         else if (runner.completed()) lifecycle.succeed("screw tightened and tool retracted");
       }

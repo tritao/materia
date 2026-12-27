@@ -18,12 +18,10 @@ struct ConstraintEntry {
 /** Direct relationships in one validated snapshot. Keep both ends of a
     directed link under the same source identity, even across storeys. */
 class ConstraintIndex {
-  final plan:Plan;
-  final objects = new Map<String, Array<ConstraintEntry>>();
-  final ids = new Map<String, Bool>();
+  final objects = Map<String, Array<ConstraintEntry>>();
+  final ids = Map<String, Bool>();
 
-  internal function new(plan:Plan) {
-    this.plan = plan;
+  internal function new(final plan:Plan) {
     for (level in plan.binding.value.level) {
       for (lock in level.lock) {
         add(lock.room ?? lock.target, lock.header.id ?? "",
@@ -58,7 +56,7 @@ class ConstraintIndex {
       list = [];
       objects.set(objectId, list);
     }
-    list.push(new ConstraintEntry(id, role, offset));
+    list.push(ConstraintEntry(id, role, offset));
     ids.set(id, true);
   }
 

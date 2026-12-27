@@ -18,7 +18,7 @@ class ProjectDocumentTests {
   public static function run():Void {
     testCurrentSceneFixture();
     testProjectEditCoordinator();
-    final session = new ProjectDocumentSession();
+    final session = ProjectDocumentSession();
     check(session.scene.document == session.document && session.sensors.document == session.document,
       "scene and sensors share the project history instance");
     check(session.scene.nudgeSelected(0.1, 0.0), "project scene move applies");
@@ -71,7 +71,7 @@ class ProjectDocumentTests {
     final fixturePath = TestPaths.of("app/tests/fixtures/scene-current.json");
     final objects = SceneCodec.decode(std.fs.Files.readText(fixturePath).unwrap());
     check(objects.length == 1 && objects[0].appearance != null, "scene fixture has current appearance data");
-    final scene = new EditorScene(objects);
+    final scene = EditorScene(objects);
     defer scene.dispose();
     final encoded = SceneCodec.encode(scene);
     final root = std.json.Json.parse(encoded).unwrap().asObject();
@@ -92,16 +92,16 @@ class ProjectDocumentTests {
   }
 
   static function testProjectEditCoordinator():Void {
-    final document = new EditorDocument("compound-test");
-    final coordinator = new app.project.ProjectEditCoordinator(document);
+    final document = EditorDocument("compound-test");
+    final coordinator = app.project.ProjectEditCoordinator(document);
     var value = 0;
     var failFirstUndo = false;
-    final steps = [new EditOperation("add one", () -> {
+    final steps = [EditOperation("add one", () -> {
       value += 1;
     }, () -> {
       if (failFirstUndo) throw "injected undo failure";
       value -= 1;
-    }), new EditOperation("add ten", () -> {
+    }), EditOperation("add ten", () -> {
       value += 10;
     }, () -> {
       value -= 10;
@@ -118,11 +118,11 @@ class ProjectDocumentTests {
       "compound project undo and redo preserve operation order");
 
     var applyFailed = false;
-    try coordinator.applyCompound("failing compound", [new EditOperation("temporary", () -> {
+    try coordinator.applyCompound("failing compound", [EditOperation("temporary", () -> {
       value += 3;
     }, () -> {
       value -= 3;
-    }), new EditOperation("fail", failProjectApply, () -> {})]) catch (_:Exception) applyFailed = true;
+    }), EditOperation("fail", failProjectApply, () -> {})]) catch (_:Exception) applyFailed = true;
     check(applyFailed && value == 11 && document.history.undoCount == 1,
       "failed compound apply compensates completed components and records no entry");
   }

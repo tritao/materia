@@ -13,19 +13,15 @@ import materia.assembly.AssemblyFrames as F;
 class RbkAxisPart extends MachineComponent {
   public static inline final RISER_BOLT_OFFSET:Float = 14;
   public static function riserBoltSeat():Float return 37 - SocketHeadCapScrew.catalog().get("M6").counterboreDepth;
-  public final kind:String;
-  public final revision:String;
   static var recipe:Null<ComponentType>;
   public static function kinds():Array<String> return ["base", "riserLeft", "riserRight", "nutBracket", "carriage"];
-  public function new(kind:String = "base", revision:String = "v2-tapped") {
+  public function new(public final kind:String = "base", public final revision:String = "v2-tapped") {
     if (!kinds().contains(kind)) throw "Unknown axis fabrication part";
     if (revision != "v1-clearance" && revision != "v2-tapped") throw "Unknown fabrication revision";
     super("RBK-SFU1605-STUDY-" + kind + (revision == "v1-clearance" ? "" : "-v2-tapped"),
       "Worked axis " + kind,
       "aluminium 6061");
-    this.kind = kind;
-    this.revision = revision;
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
     addConnector("base", Mount, F.identity());
     switch kind {
       case "base":
@@ -53,13 +49,13 @@ class RbkAxisPart extends MachineComponent {
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
-    var tappedRevision = revision == "v2-tapped";
+    final tappedRevision = revision == "v2-tapped";
     var body:cadkit.parametric.Feature;
-    var tools:Array<cadkit.parametric.Feature> = [],
-      labels:Array<String> = [],
-      holes:Array<cadkit.parametric.HoleSpec> = [];
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
+    final holes:Array<cadkit.parametric.HoleSpec> = [];
     function bore(radius:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
-      tools.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), radius, y0, y1));
+      tools.push(b.cylinderAlong(Vector(x, 0, z), Vector.Y(), radius, y0, y1));
       labels.push(label);
     }
     function tapped(size:String, depth:Float, x:Float, y:Float, z:Float, alongY:Bool = true):Void
@@ -72,13 +68,13 @@ class RbkAxisPart extends MachineComponent {
           -12.1, 0.1, x, z, 'Bearing bolt ${labels.length + 1}');
         for (x in [-23.0, 23]) if (tappedRevision) tapped("M6", 12, x, 0, 433.5) else bore(3.15, -12.1, 0.1, x, 433.5,
           'Floating bolt ${labels.length + 1}');
-        var outer = 67 + (tappedRevision ? RISER_BOLT_OFFSET : 16);
+        final outer = 67 + (tappedRevision ? RISER_BOLT_OFFSET : 16);
         for (x in [-outer, outer]) for (z in [110.0, 390]) if (tappedRevision) tapped("M6", 12, x, 0, z) else bore(3.3,
           -12.1, 0.1, x, z, 'Riser bolt ${labels.length + 1}');
       case "riserLeft", "riserRight":
         body = box(44, 37, 300, 0, 18.5, 0, "Riser");
-        var offset = tappedRevision ? RISER_BOLT_OFFSET : 16.0;
-        var x = kind == "riserLeft" ? -offset : offset;
+        final offset = tappedRevision ? RISER_BOLT_OFFSET : 16.0;
+        final x = kind == "riserLeft" ? -offset : offset;
         for (k => z in [10.0, 290]) {
           bore(3.3, -0.1, 37.1, x, z, 'Riser bolt ${k + 1}');
           if (tappedRevision) {
@@ -93,7 +89,7 @@ class RbkAxisPart extends MachineComponent {
           "Bracket");
         tools.push(b.cylinderZ(14.1, 9.9, 20.1, 0, 25));
         labels.push("Nut seat");
-        for (p in new SfuNut("SFU1605", BallScrew.RACE_ROOT_DIAMETER).boltPattern()) if (tappedRevision) tapped("M5",
+        for (p in SfuNut("SFU1605", BallScrew.RACE_ROOT_DIAMETER).boltPattern()) if (tappedRevision) tapped("M5",
           10, p.x, 25 + p.y, 20, false) else {
           tools.push(b.cylinderZ(2.75, 9.9, 20.1, p.x, 25 + p.y));
           labels.push('Nut bolt ${labels.length}');
@@ -116,20 +112,20 @@ class RbkAxisPart extends MachineComponent {
       default:
         throw "Unknown fabrication part";
     }
-    var result = tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Bores");
+    final result = tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Bores");
     return holes.length == 0 ? result : b.label(b.holes(result, holes), "Tapped holes");
   }
   public static function recipeType():ComponentType {
     if (recipe == null) {
-      recipe = new ComponentType("example.rbk-axis.fabricated-part",
+      recipe = ComponentType("example.rbk-axis.fabricated-part",
         [P.choice("kind", kinds(), "base"), P.choice("revision", ["v1-clearance", "v2-tapped"], "v1-clearance")],
-        v -> new RbkAxisPart(v.token("kind"), v.token("revision")),
+        v -> RbkAxisPart(v.token("kind"), v.token("revision")),
         true);
     }
     return recipe;
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("kind",
+  override public function values():ComponentValues return ComponentValues().setToken("kind",
     kind).setToken("revision",
     revision).setToken("material",
     materialSpec());

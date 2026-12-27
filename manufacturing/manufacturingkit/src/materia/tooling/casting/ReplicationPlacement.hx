@@ -34,11 +34,11 @@ class ReplicationPlacement {
       master:ReplicationMaster,
       source:InterfaceContextSource,
       context:CastingInterfaceContext):ToolingValidation {
-    var key = CastingInterfaceContexts.sourceKey(source);
-    var rule = "tooling.replication.jig."
+    final key = CastingInterfaceContexts.sourceKey(source);
+    final rule = "tooling.replication.jig."
       + jig.id + ".master." + master.id + ".placement."
       + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
-    var ids = [jig.id, master.id];
+    final ids = [jig.id, master.id];
     if (source is Precision(owner, requirement, _)) {
       for (binding in context.inserts) {
         if (binding.member == owner
@@ -48,27 +48,29 @@ class ReplicationPlacement {
       }
       if (!ids.contains(requirement.id)) ids.push(requirement.id);
     }
-    var frame = F.compose(F.compose(jig.pose, master.pose), master.reference);
-    var radius = stockRadius(master.body, master.reference), worst = 0.0;
-    var failures:Array<String> = [];
+    final frame = F.compose(F.compose(jig.pose, master.pose), master.reference);
+    final radius = stockRadius(master.body, master.reference);
+    var worst = 0.0;
+    final failures:Array<String> = [];
     switch source {
       case Precision(_, requirement, pose):
-        var target = F.compose(pose, InterfaceRequirements.geometryFrame(requirement.geometry));
-        var axis = switch requirement.geometry {
+        final target = F.compose(pose, InterfaceRequirements.geometryFrame(requirement.geometry));
+        final axis = switch requirement.geometry {
           case Plane(_):
             2;
           case Line(_):
             0;
         };
-        var normal = direction(target, axis), actual = direction(frame, axis);
-        var delta = {x: frame.x - target.x, y: frame.y - target.y, z: frame.z - target.z};
-        var offset = switch requirement.geometry {
+        final normal = direction(target, axis);
+        final actual = direction(frame, axis);
+        final delta = {x: frame.x - target.x, y: frame.y - target.y, z: frame.z - target.z};
+        final offset = switch requirement.geometry {
           case Plane(_):
             Math.abs(dot(delta, normal));
           case Line(_):
             length(cross(delta, normal));
         };
-        var bound = offset + radius * length(cross(normal, actual));
+        final bound = offset + radius * length(cross(normal, actual));
         worst = bound;
         if (!Math.isFinite(bound)) {
           return result(rule,
@@ -81,14 +83,16 @@ class ReplicationPlacement {
             + bound + " mm exceeds source position tolerance " + requirement.positionToleranceMm + " mm");
         }
       case Axis(_, targetFrame, localDirection):
-        var target = unit(F.transformVector(targetFrame, localDirection.x, localDirection.y, localDirection.z));
-        var actual = direction(frame, 2),
-          delta = {
-            x: frame.x - targetFrame.x,
-            y: frame.y - targetFrame.y,
-            z: frame.z - targetFrame.z
-          };
-        var offset = length(cross(delta, target)), sine = length(cross(target, actual)), count = 0;
+        final target = unit(F.transformVector(targetFrame, localDirection.x, localDirection.y, localDirection.z));
+        final actual = direction(frame, 2);
+        final delta = {
+          x: frame.x - targetFrame.x,
+          y: frame.y - targetFrame.y,
+          z: frame.z - targetFrame.z
+        };
+        final offset = length(cross(delta, target));
+        final sine = length(cross(target, actual));
+        var count = 0;
         if (!Math.isFinite(offset)) {
           return result(rule,
             ids,
@@ -104,9 +108,9 @@ class ReplicationPlacement {
               case Linear(_):
               // A distance tolerance is not an angular allowance.
               case PerLength(tolerance, span):
-                var cosine = Math.abs(dot(target, actual));
+                final cosine = Math.abs(dot(target, actual));
                 // The gage span is on the reference axis, so lateral rise is L*tan(theta), not L*sin(theta).
-                var bound = cosine == 0 ? Math.POSITIVE_INFINITY : span * sine / cosine;
+                final bound = cosine == 0 ? Math.POSITIVE_INFINITY : span * sine / cosine;
                 worst = Math.max(worst, bound);
                 count++;
                 if (Math.isNaN(bound)) {
@@ -143,14 +147,14 @@ class ReplicationPlacement {
    */
   public static function stockRadius(body:CastingSolid, reference:AssemblyFrame):Float return switch body {
     case Box(w, d, h):
-      var x = w / 2 + Math.abs(reference.x),
-        y = d / 2 + Math.abs(reference.y),
-        z = Math.max(Math.abs(reference.z),
-          Math.abs(h - reference.z));
+      final x = w / 2 + Math.abs(reference.x);
+      final y = d / 2 + Math.abs(reference.y);
+      final z = Math.max(Math.abs(reference.z),
+        Math.abs(h - reference.z));
       Math.sqrt(x * x + y * y + z * z);
     case Cylinder(d, h):
-      var radial = d / 2 + Math.sqrt(reference.x * reference.x + reference.y * reference.y);
-      var z = Math.max(Math.abs(reference.z), Math.abs(h - reference.z));
+      final radial = d / 2 + Math.sqrt(reference.x * reference.x + reference.y * reference.y);
+      final z = Math.max(Math.abs(reference.z), Math.abs(h - reference.z));
       Math.sqrt(radial * radial + z * z);
   };
 
@@ -159,7 +163,7 @@ class ReplicationPlacement {
     0,
     axis == 2 ? 1 : 0));
   static function unit(v:V3):V3 {
-    var magnitude = length(v);
+    final magnitude = length(v);
     return {x: v.x / magnitude, y: v.y / magnitude, z: v.z / magnitude};
   }
   static function dot(a:V3, b:V3):Float return a.x * b.x + a.y * b.y + a.z * b.z;

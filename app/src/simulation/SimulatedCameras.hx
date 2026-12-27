@@ -19,28 +19,17 @@ import std.bytes.Bytes;
 
 /** One depth camera on a robot: its two streams' sensors, where it is mounted and its ray-traced model. */
 private class CellCamera {
-  public final id:String;
-  public final robotIndex:Int;
-  public final runtime:RobotRuntime;
-  public final mount:RobotRuntimeSensorBlueprint;
-  public final camera:RayCamera;
   public var sequence:Int64 = Int64.ofInt(0);
   /** Exposure time of the last image delivered to the robot, seconds; null before the first. */
   public var deliveredAt:Null<Float> = null;
   /** Why the last trigger gave no image, or null. */
   public var failure:Null<String> = null;
 
-  public function new(id:String,
-      robotIndex:Int,
-      runtime:RobotRuntime,
-      mount:RobotRuntimeSensorBlueprint,
-      camera:RayCamera) {
-    this.id = id;
-    this.robotIndex = robotIndex;
-    this.runtime = runtime;
-    this.mount = mount;
-    this.camera = camera;
-  }
+  public function new(public final id:String,
+      public final robotIndex:Int,
+      public final runtime:RobotRuntime,
+      public final mount:RobotRuntimeSensorBlueprint,
+      public final camera:RayCamera) {}
 }
 
 /** A captured frame waiting out the camera's exposure and transfer before it reaches its robot. */
@@ -94,7 +83,7 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
         ];
         if (colour.length != 1) continue;
         attached = true;
-        cameras.push(new CellCamera(sensor.id, index, runtimes[index], colour[0], new RayCamera({
+        cameras.push(CellCamera(sensor.id, index, runtimes[index], colour[0], RayCamera({
           width: model.width,
           height: model.height,
           fx: model.fx,
@@ -159,13 +148,13 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
   public function pose(id:String):Transform3 {
     final camera = find(id);
     final link = simulation.linkPose(camera.robotIndex, camera.mount.link);
-    return new Transform3(link.position[0],
+    return Transform3(link.position[0],
       link.position[1],
       link.position[2],
       link.rotation[0],
       link.rotation[1],
       link.rotation[2],
-      link.rotation[3]).compose(new Transform3(camera.mount.position.get(0),
+      link.rotation[3]).compose(Transform3(camera.mount.position.get(0),
       camera.mount.position.get(1),
       camera.mount.position.get(2),
       camera.mount.rotation.get(0),
@@ -188,10 +177,10 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
   function expose(camera:CellCamera):Void {
     final id = camera.id;
     final at = pose(id);
-    final view = new SceneView();
+    final view = SceneView();
     scene.configureSensorView(view, application.livePoses());
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CAMERA_DUMP") #end) != null) {
-      final forward = new Quat(at.qx, at.qy, at.qz, at.qw).rotate(new Vec3(1, 0, 0));
+      final forward = Quat(at.qx, at.qy, at.qz, at.qw).rotate(Vec3(1, 0, 0));
       println('camera exposure ${camera.sequence}: pose=${[at.x, at.y, at.z, at.qx, at.qy, at.qz, at.qw]}, '
         + 'centre=${scene.pickRayWithView(view, at.x, at.y, at.z, forward.x, forward.y, forward.z)}');
     }
@@ -222,19 +211,21 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
         continue;
       }
       pending.splice(index, 1);
-      final camera = frame.camera, model = camera.camera.spec, runtime = camera.runtime;
+      final camera = frame.camera;
+      final model = camera.camera.spec;
+      final runtime = camera.runtime;
       runtime.publishSensorFrame(camera.id + "/" + COLOR,
         [],
         frame.sequence,
         frame.capturedNs,
         runtime.sourceClockId,
-        new CameraImage(model.width, model.height, "rgb8", frame.rgb));
+        CameraImage(model.width, model.height, "rgb8", frame.rgb));
       runtime.publishSensorFrame(camera.id + "/" + DEPTH,
         [],
         frame.sequence,
         frame.capturedNs,
         runtime.sourceClockId,
-        new CameraImage(model.width, model.height, "depth32f", frame.depth));
+        CameraImage(model.width, model.height, "depth32f", frame.depth));
       camera.deliveredAt = Int64.toFloat(frame.capturedNs) * 1e-9;
     }
   }

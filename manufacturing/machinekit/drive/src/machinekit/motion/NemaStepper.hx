@@ -25,17 +25,16 @@ import materia.assembly.AssemblyDefinition.AssemblyActuator;
  * CAD frame: mounting face at z=0, body toward -Z, shaft along +Z.
  */
 class NemaStepper extends MachineComponent implements MotorDrive {
-  static final frameTable = new machinekit.cache.Once<Catalog<NemaFrameInterface>>();
-  static final variantTable = new machinekit.cache.Once<Catalog<StepperMotorVariant>>();
-  static final ratingTable = new machinekit.cache.Once<Catalog<StepperMotorRating>>();
+  static final frameTable = machinekit.cache.Once<Catalog<NemaFrameInterface>>();
+  static final variantTable = machinekit.cache.Once<Catalog<StepperMotorVariant>>();
+  static final ratingTable = machinekit.cache.Once<Catalog<StepperMotorRating>>();
 
   /** Frame mounting dimensions; kept as `spec` for existing callers. */
   public final spec:NemaFrameInterface;
-  public final variant:StepperMotorVariant;
   public final bodyLength:Float;
 
   public static function catalog():Catalog<NemaFrameInterface> {
-    return frameTable.get(() -> new Catalog("NEMA frame", spec -> '${spec.frame}', [
+    return frameTable.get(() -> Catalog("NEMA frame", spec -> '${spec.frame}', [
       {frame: 17, face: 42.3, boltSpacing: 31.0, pilotDiameter: 22.0},
       {frame: 23, face: 56.4, boltSpacing: 47.14, pilotDiameter: 38.1},
       {frame: 34, face: 86.0, boltSpacing: 69.6, pilotDiameter: 73.0},
@@ -52,7 +51,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   }
 
   public static function variantCatalog():Catalog<StepperMotorVariant> {
-    return variantTable.get(() -> new Catalog("stepper motor variant", spec -> spec.designation, [
+    return variantTable.get(() -> Catalog("stepper motor variant", spec -> spec.designation, [
       {
         designation: "17HS19-1684S1",
         frame: 17,
@@ -147,7 +146,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
    * the linked pages.
    */
   public static function ratingCatalog():Catalog<StepperMotorRating> {
-    return ratingTable.get(() -> new Catalog("stepper motor rating",
+    return ratingTable.get(() -> Catalog("stepper motor rating",
       spec -> spec.designation,
       [
         {
@@ -195,20 +194,20 @@ class NemaStepper extends MachineComponent implements MotorDrive {
 
   /** Named manufacturer variant. */
   public static function model(designation:String):NemaStepper {
-    var variant = variantCatalog().get(designation);
-    return new NemaStepper(catalog().get('${variant.frame}'), variant);
+    final variant = variantCatalog().get(designation);
+    return NemaStepper(catalog().get('${variant.frame}'), variant);
   }
 
   /** Build a motor from explicit frame and motor dimensions without a named catalog recipe. */
   public static function custom(spec:NemaFrameInterface,
-      variant:StepperMotorVariant):NemaStepper return new NemaStepper(spec,
+      variant:StepperMotorVariant):NemaStepper return NemaStepper(spec,
     variant,
     true);
 
   /** Default named variant for a frame. A length override creates a generic preview variant. */
   public static function frame(size:Int, ?bodyLength:Float):NemaStepper {
-    var spec = catalog().get('$size');
-    var name = switch (size) {
+    final spec = catalog().get('$size');
+    final name = switch (size) {
       case 17:
         "17HS19-1684S1";
       case 23:
@@ -218,9 +217,9 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       default:
         throw 'No default NEMA $size motor variant';
     };
-    var base = variantCatalog().get(name);
-    if (bodyLength == null) return new NemaStepper(spec, base);
-    var custom:StepperMotorVariant = {
+    final base = variantCatalog().get(name);
+    if (bodyLength == null) return NemaStepper(spec, base);
+    final custom:StepperMotorVariant = {
       designation: 'GENERIC-NEMA$size-L${Dimension.format(bodyLength)}',
       frame: size,
       bodyFace: base.bodyFace,
@@ -234,10 +233,10 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       mountHoleDiameter: base.mountHoleDiameter,
       housingProfile: base.housingProfile
     };
-    return new NemaStepper(spec, custom);
+    return NemaStepper(spec, custom);
   }
 
-  private function new(spec:NemaFrameInterface, variant:StepperMotorVariant, codeOnly:Bool = false) {
+  private function new(spec:NemaFrameInterface, public final variant:StepperMotorVariant, codeOnly:Bool = false) {
     if (spec.frame != variant.frame) throw "Stepper motor variant frame does not match its mounting interface";
     if (!(variant.bodyLength > variant.mountHoleDepth)
       || !(variant.bodyFace > spec.boltSpacing)) {
@@ -274,14 +273,13 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       null,
       codeOnly);
     this.spec = spec;
-    this.variant = variant;
     bodyLength = variant.bodyLength;
     if (codeOnly) {
-      addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
+      addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     } else if (ratingCatalog().exists(variant.designation) && variant.designation != "17HS08-1004S") {
-      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", variantCatalog().metadata(variant.designation).source)));
     } else {
@@ -307,9 +305,9 @@ class NemaStepper extends MachineComponent implements MotorDrive {
    * first-order model: back EMF, the driver's current regulation and resonance are left out.
    */
   public function pullOutTorque(speed:Float, volts:Float):Float {
-    var rated = requireRating();
-    var corner = cornerSpeed(rated, volts);
-    var magnitude = Math.abs(speed);
+    final rated = requireRating();
+    final corner = cornerSpeed(rated, volts);
+    final magnitude = Math.abs(speed);
     return magnitude <= corner ? rated.holdingTorque : rated.holdingTorque * corner / magnitude;
   }
 
@@ -335,11 +333,11 @@ class NemaStepper extends MachineComponent implements MotorDrive {
    * the usable speed or eight times the corner, whichever is higher.
    */
   public function pullOutCurve(volts:Float, margin:Float = 0.5):Array<Float> {
-    var rated = requireRating();
-    var corner = cornerSpeed(rated, volts);
-    var usable = 1.0 / margin;
-    var last = Math.max(8.0, usable);
-    var multiples = [1.0];
+    final rated = requireRating();
+    final corner = cornerSpeed(rated, volts);
+    final usable = 1.0 / margin;
+    final last = Math.max(8.0, usable);
+    final multiples = [1.0];
     for (multiple in [1.1, 1.25, 1.5, 1.75,
       2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 16.0, 32.0, 64.0]) {
       if (multiple <= last + 1e-9) multiples.push(multiple);
@@ -351,7 +349,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     }
     if (!present && usable > 1.0) multiples.push(usable);
     multiples.sort((a, b) -> std.Comparison.compare(a, b));
-    var curve:Array<Float> = [0.0, rated.holdingTorque];
+    final curve:Array<Float> = [0.0, rated.holdingTorque];
     for (multiple in multiples) {
       curve.push(multiple * corner);
       curve.push(rated.holdingTorque / multiple);
@@ -360,18 +358,18 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   }
 
   public function actuator(id:String, joint:String, volts:Float, margin:Float, ?current:Float):AssemblyActuator {
-    var rated = requireRating();
-    var amps = current ?? rated.ratedCurrent;
+    final rated = requireRating();
+    final amps = current ?? rated.ratedCurrent;
     if (!(amps > 0 && amps <= rated.ratedCurrent)
       || !Math.isFinite(amps)) {
       throw "Stepper driver current must be positive and at most the motor's rated current";
     }
-    var scale = amps / rated.ratedCurrent;
+    final scale = amps / rated.ratedCurrent;
     // At lower current, holding torque scales with current and the reactance corner rises.
     // Reuse the rated-current curve at the equivalent voltage, then scale its torque points.
-    var curve = pullOutCurve(volts / scale, margin);
+    final curve = pullOutCurve(volts / scale, margin);
     for (index in 0...(curve.length / 2).toInt()) curve[2 * index + 1] *= scale;
-    var assumed = ["stepper inductance", "rotor inertia"];
+    final assumed = ["stepper inductance", "rotor inertia"];
     if (scale != 1) assumed.push("stepper current scaling");
     return {
       id: id,
@@ -399,19 +397,19 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   static function cornerSpeed(rated:StepperMotorRating, volts:Float):Float {
     if (!(volts > 0) || !Math.isFinite(volts)) throw "Stepper supply voltage must be positive";
     // A two-phase hybrid stepper has 90 / step angle rotor teeth: its electrical frequency.
-    var teeth = 90 / rated.stepAngle;
+    final teeth = 90 / rated.stepAngle;
     return volts / (teeth * rated.phaseInductance * rated.ratedCurrent);
   }
 
   function requireRating():StepperMotorRating {
-    var rated = rating();
+    final rated = rating();
     if (rated == null) throw '${variant.designation} has no torque rating';
     return rated;
   }
 
   /** Bolt centres on the mounting face, counter-clockwise from (+,+). */
   public function boltPattern():Array<{x:Float, y:Float}> {
-    var h = spec.boltSpacing / 2;
+    final h = spec.boltSpacing / 2;
     return [{x: h, y: h}, {x: -h, y: h}, {x: -h, y: -h}, {x: h, y: -h}];
   }
 
@@ -421,10 +419,12 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     if (variant.housingProfile == "openbuilds-nema23-v1") return OpenBuildsNema23Geometry.record(b, bodyLength);
     if (variant.housingProfile == StepperOnline23Geometry.PROFILE) return StepperOnline23Geometry.record(b, bodyLength);
-    var half = variant.bodyFace / 2, up = Vector.Z(), axis = new Vector(0, 0, 0);
+    final half = variant.bodyFace / 2;
+    final up = Vector.Z();
+    final axis = Vector(0, 0, 0);
     // The shaft and pilot come first, so their steps (and the faces named by them) are the same in every frame size: a mate
     // picked on the shaft follows a change of motor.
-    var parts:Array<cadkit.parametric.Feature> = [
+    final parts:Array<cadkit.parametric.Feature> = [
       b.label(b.cylinderAlong(axis, up, variant.shaftDiameter / 2, 0, variant.shaftLength), "Shaft"),
       b.label(b.cylinderAlong(axis, up, spec.pilotDiameter / 2, 0, variant.pilotHeight), "Pilot")
     ];
@@ -432,25 +432,25 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       parts.push(b.label(b.boxBetween(-half, half, -half, half, -bodyLength, 0), "Envelope"));
     }
     else {
-      var c = 0.08 * variant.bodyFace;
-      var outline = [
-        new Vector(-half + c, -half),
-        new Vector(half - c, -half),
-        new Vector(half, -half + c),
-        new Vector(half, half - c),
-        new Vector(half - c, half),
-        new Vector(-half + c, half),
-        new Vector(-half, half - c),
-        new Vector(-half, -half + c)
+      final c = 0.08 * variant.bodyFace;
+      final outline = [
+        Vector(-half + c, -half),
+        Vector(half - c, -half),
+        Vector(half, -half + c),
+        Vector(half, half - c),
+        Vector(half - c, half),
+        Vector(-half + c, half),
+        Vector(-half, half - c),
+        Vector(-half, -half + c)
       ];
-      var body = b.extrude(b.polygon(outline, new cadkit.modeling.Plane(new Vector(0, 0, -bodyLength), Vector.X(), up)),
+      final body = b.extrude(b.polygon(outline, cadkit.modeling.Plane(Vector(0, 0, -bodyLength), Vector.X(), up)),
         bodyLength);
-      var screw = mountScrew(10);
-      var holeDiameter = variant.tappedMount ? screw.spec.tapDrill
+      final screw = mountScrew(10);
+      final holeDiameter = variant.tappedMount ? screw.spec.tapDrill
         : variant.mountHoleDiameter ?? screw.clearanceDiameter(Medium);
-      var tools:Array<cadkit.parametric.Feature> = [];
+      final tools:Array<cadkit.parametric.Feature> = [];
       for (point in boltPattern()) {
-        var hole:cadkit.parametric.Feature = b.cylinderAlong(new Vector(point.x, point.y, 0), up, holeDiameter / 2,
+        var hole:cadkit.parametric.Feature = b.cylinderAlong(Vector(point.x, point.y, 0), up, holeDiameter / 2,
           -variant.mountHoleDepth, 0.1);
         if (variant.tappedMount) {
           hole = b.thread(hole, "cyl.side", screw.thread.mating(), AxisMaximum,
@@ -469,7 +469,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
 
   /** The NEMA flange: tapped motor holes on the bolt square, or clearance holes where this variant has them. */
   public function flange():MotorFlange {
-    var holeDiameter:Float = variant.tappedMount ? 0.0 : (variant.mountHoleDiameter ?? 0.0);
+    final holeDiameter:Float = variant.tappedMount ? 0.0 : (variant.mountHoleDiameter ?? 0.0);
     return variant.tappedMount ? {
       face: spec.face,
       flangeThickness: variant.mountHoleDepth,
@@ -491,7 +491,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     };
   }
 
-  override public function axisMotor():Null<AxisMotor> return new AxisMotor(this,
+  override public function axisMotor():Null<AxisMotor> return AxisMotor(this,
     flange(),
     variant.shaftDiameter,
     variant.shaftLength,
@@ -510,7 +510,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   public function mountingCutout(thickness:Float, pilotClearance:Float = 0.2, fit:ClearanceFit = Medium):Part
     return machinekit.component.MountingHoles.tool(mountingHoles(thickness, pilotClearance, fit));
 
-  override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("mountingCutout",
+  override public function toolSpecs():Array<ToolSpec> return [ToolSpec("mountingCutout",
     [
       ComponentRecipeSupport.toolDepth(10),
       ComponentRecipeSupport.length("pilotClearance", 0.2),
@@ -526,17 +526,17 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     return super.buildTool(name, values);
   }
 
-  private static final namedRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final namedRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function namedRecipeType():ComponentType {
-    return namedRecipeTypeCache.get(() -> new ComponentType("machinekit.motion.nema-stepper",
+    return namedRecipeTypeCache.get(() -> ComponentType("machinekit.motion.nema-stepper",
       [ComponentRecipeSupport.catalog("model", NemaStepper.variantCatalog(), "17HS19-1684S1")],
       v -> NemaStepper.model(v.token("model")),
       true).procured(v -> v.token("model") == "OPENBUILDS-NEMA23-56"
       ? Buy(null, null, null) : Buy("StepperOnline", v.token("model"), null)).requiring(v -> {
-        var model = v.token("model");
-        var part = variantCatalog().get(model);
-        var terms = [
+        final model = v.token("model");
+        final part = variantCatalog().get(model);
+        final terms = [
           machinekit.component.Procurement.ProcurementCodec.choice("frame", 'NEMA${part.frame}'),
           machinekit.component.Procurement.ProcurementCodec.requirement("bodyLength", "mm", null, null,
             part.bodyLength),
@@ -544,7 +544,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
             part.shaftDiameter)
         ];
         if (ratingCatalog().exists(model)) {
-          var rating = ratingCatalog().get(model);
+          final rating = ratingCatalog().get(model);
           terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("holdingTorque", "N m",
             rating.holdingTorque));
           terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("ratedCurrent", "A", null, null,
@@ -556,16 +556,16 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       }));
   }
 
-  private static final genericRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final genericRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function genericRecipeType():ComponentType {
-    return genericRecipeTypeCache.get(() -> new ComponentType("machinekit.motion.generic-nema-stepper",
+    return genericRecipeTypeCache.get(() -> ComponentType("machinekit.motion.generic-nema-stepper",
       [
         ComponentRecipeSupport.choice("frame", ["17", "23", "34"], "17"),
         ComponentRecipeSupport.length("bodyLength", 48)
       ],
       v -> {
-        var frameSize = (switch Int.parse(v.token("frame").trim()) {
+        final frameSize = (switch Int.parse(v.token("frame").trim()) {
           case Ok(parsed): parsed;
           case Err(_): null;
         });
@@ -584,12 +584,12 @@ class NemaStepper extends MachineComponent implements MotorDrive {
 
   override public function values():ComponentValues {
     if (variant.designation.startsWith("GENERIC-NEMA")) {
-      return new ComponentValues().setToken("frame",
+      return ComponentValues().setToken("frame",
         '${this.spec.frame}').setNumber("bodyLength",
         this.bodyLength).setToken("material",
         materialSpec());
     }
-    return new ComponentValues().setToken("model", this.variant.designation).setToken("material", materialSpec());
+    return ComponentValues().setToken("model", this.variant.designation).setToken("material", materialSpec());
   }
 
 }

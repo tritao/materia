@@ -18,7 +18,8 @@ class ComponentEnvelopes {
   public static function recordBlock(b:cadkit.parametric.recording.DocumentBuilder,
       v:ComponentValues):cadkit.parametric.Feature {
     validateBlock(v);
-    var w = v.number("width") / 2, d = v.number("depth") / 2;
+    final w = v.number("width") / 2;
+    final d = v.number("depth") / 2;
     return b.label(b.boxBetween(-w, w, -d, d, 0, v.number("height")), "Body");
   }
 
@@ -26,8 +27,8 @@ class ComponentEnvelopes {
   public static function recordAnnular(b:cadkit.parametric.recording.DocumentBuilder,
       v:ComponentValues):cadkit.parametric.Feature {
     validateAnnular(v);
-    var h = v.number("height");
-    var body = b.label(b.cylinderZ(v.number("outside") / 2, 0, h), "Body");
+    final h = v.number("height");
+    final body = b.label(b.cylinderZ(v.number("outside") / 2, 0, h), "Body");
     if (v.number("bore") == 0) return body;
     return b.label(b.cutAll(body, [b.cylinderZ(v.number("bore") / 2, -0.1,
       h + 0.1)], ["Bore"]), "Bored body");

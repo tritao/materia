@@ -19,43 +19,44 @@ typedef ScrewEscapeMargin = {
 
 /** Withdraw with measured tool orientation, then restore normal travel clearance and orientation. */
 class ScrewEscapePlanner implements MotionPlanner {
-  final escape:PlannerSpace;
-  final normal:PlannerSpace;
   final solver:KinematicsSolver;
-  final world:CollisionWorld;
   final margins:Array<ScrewEscapeMargin>;
 
-  public function new(escape:PlannerSpace,
-      normal:PlannerSpace,
+  public function new(final escape:PlannerSpace,
+      final normal:PlannerSpace,
       solver:KinematicsSolver,
-      world:CollisionWorld,
+      final world:CollisionWorld,
       margins:Array<ScrewEscapeMargin>) {
-    this.escape = escape;
-    this.normal = normal;
     this.solver = solver.fork();
-    this.world = world;
     this.margins = margins.copy();
   }
 
   public function plan(start:Array<Float>, goal:Array<Float>):MotionPlan {
-    var began = std.time.Clock.unixTime(), problem = normal.invalid(goal);
+    final began = std.time.Clock.unixTime();
+    final problem = normal.invalid(goal);
     var checkSeconds = std.time.Clock.unixTime() - began;
     if (problem != null) return failed('retreat has no normal clearance: $problem', began);
-    var startProblem = escapeInvalid(start);
+    final startProblem = escapeInvalid(start);
     if (startProblem != null) return failed('retreat starts without identified escape clearance: $startProblem', began);
-    var from = solver.forward(start), to = solver.forward(goal);
-    var dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+    final from = solver.forward(start);
+    final to = solver.forward(goal);
+    final dx = to.x - from.x;
+    final dy = to.y - from.y;
+    final dz = to.z - from.z;
     var count = Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) / 0.001);
     if (count < 1) count = 1;
-    var path = [start.copy()], edges:Array<Float> = [], previous = start.copy();
-    var tolerance = new IkTolerance(0.00005, 0.001, 300, 0.03);
+    final path = [start.copy()];
+    final edges:Array<Float> = [];
+    var previous = start.copy();
+    final tolerance = IkTolerance(0.00005, 0.001, 300, 0.03);
     for (i in 1...count + 1) {
-      var t = i / count;
-      var target = new Transform3(from.x + dx * t, from.y + dy * t, from.z + dz * t, from.qx, from.qy, from.qz,
+      final t = i / count;
+      final target = Transform3(from.x + dx * t, from.y + dy * t, from.z + dz * t, from.qx, from.qy, from.qz,
         from.qw);
-      var next = solver.solvePose(target, previous, tolerance);
+      final next = solver.solvePose(target, previous, tolerance);
       if (next == null) return failed('withdrawal is unreachable at sample $i of $count', began);
-      var checkBegan = std.time.Clock.unixTime(), invalid = escapeInvalid(next);
+      final checkBegan = std.time.Clock.unixTime();
+      final invalid = escapeInvalid(next);
       checkSeconds += std.time.Clock.unixTime() - checkBegan;
       if (invalid != null) return failed('withdrawal sample $i of $count: $invalid', began);
       for (value in previous) edges.push(value);
@@ -63,7 +64,8 @@ class ScrewEscapePlanner implements MotionPlanner {
       path.push(next);
       previous = next;
     }
-    var edgesBegan = std.time.Clock.unixTime(), checked = escapeEdgesClear(edges, count);
+    final edgesBegan = std.time.Clock.unixTime();
+    final checked = escapeEdgesClear(edges, count);
     checkSeconds += std.time.Clock.unixTime() - edgesBegan;
     for (i in 0...checked.length) {
       if (!checked[i]) {
@@ -71,14 +73,15 @@ class ScrewEscapePlanner implements MotionPlanner {
           began);
       }
     }
-    var endBegan = std.time.Clock.unixTime(), clear = normal.invalid(previous);
+    final endBegan = std.time.Clock.unixTime();
+    final clear = normal.invalid(previous);
     checkSeconds += std.time.Clock.unixTime() - endBegan;
     if (clear != null) return failed('withdrawal does not restore normal clearance: $clear', began);
-    var finalTravel = new RrtConnect(normal, 17).plan(previous, goal);
-    var tail = finalTravel.waypoints;
+    final finalTravel = RrtConnect(normal, 17).plan(previous, goal);
+    final tail = finalTravel.waypoints;
     if (tail == null) return failed('orientation after withdrawal: ${finalTravel.failure}', began);
     for (i in 1...tail.length) path.push(tail[i]);
-    return new MotionPlan(path,
+    return MotionPlan(path,
       "",
       finalTravel.iterations,
       path.length,
@@ -122,7 +125,7 @@ class ScrewEscapePlanner implements MotionPlanner {
     }
   }
 
-  function failed(reason:String, began:Float):MotionPlan return new MotionPlan(null,
+  function failed(reason:String, began:Float):MotionPlan return MotionPlan(null,
     'lost-screw $reason',
     0,
     0,

@@ -33,11 +33,11 @@ class PendantBoard extends PanelSolid {
 
   /** Every control port of the face the board is wired to, with the board's port for it. */
   public static function links(face:PanelLayout):Array<PendantLink> {
-    var result:Array<PendantLink> = [];
+    final result:Array<PendantLink> = [];
     for (c in face.controls) {
       if ((c.part is EmergencyStop)) continue;
-      var device = c.part as? HmiPart;
-      var bodies = device?.bodies();
+      final device = c.part as? HmiPart;
+      final bodies = device?.bodies();
       for (port in c.part.ports()) {
         var body:Null<String> = null;
         if (bodies != null) {
@@ -47,7 +47,7 @@ class PendantBoard extends PanelSolid {
             }
           }
         }
-        var role:PortRole = port.role == Supply ? Consumer : Supply;
+        final role:PortRole = port.role == Supply ? Consumer : Supply;
         result.push({
           control: c.id,
           body: body,

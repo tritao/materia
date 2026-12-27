@@ -7,10 +7,9 @@ import cadkit.parametric.ParameterKind;
 /** Hem features derive the circular bend and straight return from typed authored dimensions. */
 class SheetHemFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
   public final type:HemType;
-  public final side:SheetSide;
   public var length:Parameter {
     get {
-      var value = _length;
+      final value = _length;
       if (value == null) throw "uninitialized parameter: sheet.hem.length";
       return value;
     }
@@ -22,30 +21,29 @@ class SheetHemFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
       edges:Array<SheetEdgeReference>,
       spec:HemSpec,
       lengthValue:Float,
-      side:SheetSide = A,
+      public final side:SheetSide = A,
       ?savedWallIds:Array<Int>,
       ?savedBendIds:Array<Int>) {
     super(source, edges, savedWallIds, savedBendIds);
-    this.side = side;
     type = switch (spec) {
       case Closed: HemType.Closed;
       case Open(_): HemType.Open;
       case Teardrop(_, _): HemType.Teardrop;
     };
-    _length = new Parameter(this, "sheet.hem.length", lengthValue, 0, false, Math.POSITIVE_INFINITY,
+    _length = Parameter(this, "sheet.hem.length", lengthValue, 0, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
     gap = switch (spec) {
       case Closed:
         null;
       case Open(value) | Teardrop(value, _):
-        new Parameter(this, "sheet.hem.gap", value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+        Parameter(this, "sheet.hem.gap", value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
           ParameterKind.Length);
     };
     radius = switch (spec) {
       case Closed | Open(_):
         null;
       case Teardrop(_, bulb):
-        bulb == null ? null : new Parameter(this,
+        bulb == null ? null : Parameter(this,
           "sheet.hem.radius",
           bulb,
           Math.NEGATIVE_INFINITY,
@@ -56,11 +54,11 @@ class SheetHemFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
     setEvaluator(this);
   }
   public function gapValue():Float {
-    var value = gap;
+    final value = gap;
     return value?.value ?? 0;
   }
   public function radiusValue():Null<Float> {
-    var value = radius;
+    final value = radius;
     return value?.value;
   }
   public function authoredSpec():HemSpec {
@@ -78,11 +76,11 @@ class SheetHemFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
   }
   public function buildSheet(context:EvaluationContext):Sheet {
     var graph = source.sheetForEvaluation(context);
-    var selected = edges();
-    var walls = wallIds();
-    var bends = bendIds();
+    final selected = edges();
+    final walls = wallIds();
+    final bends = bendIds();
     for (i in 0...selected.length) {
-      var edge = selected[i];
+      final edge = selected[i];
       graph = SheetHem.add(graph,
         edge.wall,
         edge.resolve(graph),

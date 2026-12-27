@@ -9,11 +9,6 @@ import std.collections.ReadonlyArray;
 
 /** Authored corner selections and dimensions rebuild one closed, relieved material graph. */
 class SheetCornerFeature extends SheetFeature implements SheetGraphEvaluator {
-  public final source:SheetFeature;
-  public final first:SheetEdgeReference;
-  public final second:SheetEdgeReference;
-  public final join:CornerJoin;
-  public final relief:CornerRelief;
   public var gap:Parameter {
     get return requireParameter(_gap, "sheet.corner.gap");
   }
@@ -26,25 +21,20 @@ class SheetCornerFeature extends SheetFeature implements SheetGraphEvaluator {
   private var _gap:Null<Parameter> = null;
   private var _overlap:Null<Parameter> = null;
   private var _reliefSize:Null<Parameter> = null;
-  public function new(source:SheetFeature,
-      first:SheetEdgeReference,
-      second:SheetEdgeReference,
-      join:CornerJoin,
+  public function new(public final source:SheetFeature,
+      public final first:SheetEdgeReference,
+      public final second:SheetEdgeReference,
+      public final join:CornerJoin,
       gapValue:Float,
       overlapValue:Float,
-      relief:CornerRelief,
+      public final relief:CornerRelief,
       reliefSizeValue:Float) {
     super(source.identityLedger());
-    this.source = source;
-    this.first = first;
-    this.second = second;
-    this.join = join;
-    this.relief = relief;
-    _gap = new Parameter(this, "sheet.corner.gap", gapValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    _gap = Parameter(this, "sheet.corner.gap", gapValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    _overlap = new Parameter(this, "sheet.corner.overlap", overlapValue, Math.NEGATIVE_INFINITY, false,
+    _overlap = Parameter(this, "sheet.corner.overlap", overlapValue, Math.NEGATIVE_INFINITY, false,
       Math.POSITIVE_INFINITY, ParameterKind.Length);
-    _reliefSize = new Parameter(this,
+    _reliefSize = Parameter(this,
       "sheet.corner.relief-size",
       reliefSizeValue,
       Math.NEGATIVE_INFINITY,

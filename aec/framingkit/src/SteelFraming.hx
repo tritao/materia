@@ -117,42 +117,24 @@ private struct StudAnchor {
 }
 
 private class WallFrameBuilder {
-  final wall:Wall;
-  final system:SteelPreset;
-  final rail:SteelPreset;
   final flange:Float;
   final thickness:Float;
   final spacing:Float;
-  final extensionStart:Float;
-  final span:Float;
-  final height:Float;
-  final seam:Null<bimkit.core.WallPanelBreak>;
   final seamId:String;
   final split:Bool;
-  final boundary:Float;
-  final ridge:Null<Float>;
-  final ridgeAtPanelBreak:Bool;
   final liner:Float;
   final openings:Array<bimkit.core.Opening>;
   public var parts:Array<CutMember> = [];
 
-  public function new(wall:Wall, system:SteelPreset, rail:SteelPreset, extensionStart:Float, span:Float, height:Float,
-      seam:Null<bimkit.core.WallPanelBreak>, boundary:Float, ridge:Null<Float>, ridgeAtPanelBreak:Bool) {
-    this.wall = wall;
-    this.system = system;
-    this.rail = rail;
+  public function new(final wall:Wall, final system:SteelPreset, final rail:SteelPreset, final extensionStart:Float,
+      final span:Float, final height:Float,
+      final seam:Null<bimkit.core.WallPanelBreak>, final boundary:Float, final ridge:Null<Float>,
+      final ridgeAtPanelBreak:Bool) {
     this.flange = system.flange;
     this.thickness = system.thickness;
     this.spacing = wall.studSpacing;
-    this.extensionStart = extensionStart;
-    this.span = span;
-    this.height = height;
-    this.seam = seam;
     this.seamId = seam?.id ?? "";
     this.split = seamId != "";
-    this.boundary = boundary;
-    this.ridge = ridge;
-    this.ridgeAtPanelBreak = ridgeAtPanelBreak;
     this.liner = wall.assembly.openingLiner?.thickness ?? 0;
     this.openings = [for (o in wall.openings) o.framingCut()];
     this.openings.sort((a, b) -> std.Comparison.compare(a.along, b.along));
@@ -166,10 +148,10 @@ private class WallFrameBuilder {
     final horizontal = role != "stud";
     final lower = horizontal && flipped ? z - flange : z;
     final stock = horizontal ? rail : system;
-    final section = new bimkit.core.WallContribution.WallSection(stock.thickness, stock.lip, horizontal, flipped);
-    final component = new WallComponent(id, label, x - extensionStart, lower, horizontal ? length : flange,
+    final section = bimkit.core.WallContribution.WallSection(stock.thickness, stock.lip, horizontal, flipped);
+    final component = WallComponent(id, label, x - extensionStart, lower, horizontal ? length : flange,
       horizontal ? flange : length, stock.web, section);
-    parts.push(new CutMember(component, stock.profile, length, role, z, flipped, panelAt(x), bayEnd));
+    parts.push(CutMember(component, stock.profile, length, role, z, flipped, panelAt(x), bayEnd));
   }
 
   function panelMember(id:String, label:String, x:Float, z:Float, length:Float, role:String, flipped:Bool):Void {
@@ -193,7 +175,7 @@ private class WallFrameBuilder {
   }
 
   public function addOpeningsAndTracks():{anchors:Array<StudAnchor>, jackTops:Map<String, Float>} {
-    final anchors = [new StudAnchor(0, "end-start", "End stud", false)];
+    final anchors = [StudAnchor(0, "end-start", "End stud", false)];
     final jackTops:Map<String, Float> = [];
     var floorStart = 0.0;
     for (opening in openings) {
@@ -204,31 +186,31 @@ private class WallFrameBuilder {
       final jamb = reinforced ? 2 * flange : flange;
       final reserve = flange + jamb;
       if (seam != null && boundary >= left - reserve && boundary <= right + reserve)
-        throw new Exception('Panel break #${seam.id} overlaps the framing clearance of opening #${opening.id}');
+        throw Exception('Panel break #${seam.id} overlaps the framing clearance of opening #${opening.id}');
       if (ridge != null && (Math.abs(ridge - left) <= reserve || Math.abs(ridge - right) <= reserve))
-        throw new Exception('Opening #${opening.id} needs more clearance between its jambs and the roof ridge');
+        throw Exception('Opening #${opening.id} needs more clearance between its jambs and the roof ridge');
       if (left - jamb < anchors[anchors.length - 1].along + flange || right + jamb > span - flange
         || top + flange > height - thickness
         || (opening.cutBase() > 0 && opening.cutBase() - liner < flange + thickness)) {
-        throw new Exception('Opening #${opening.id} has insufficient edge clearance for ${SteelFraming.ID}');
+        throw Exception('Opening #${opening.id} has insufficient edge clearance for ${SteelFraming.ID}');
       }
       final id = opening.id;
       final trackLength = opening.width + 2 * (flange + liner);
       if (reinforced) {
         if (top + 3 * flange + 10 > height || (opening.cutBase() > 0 && opening.cutBase() - liner < 3 * flange + 10))
-          throw new Exception('Opening #$id needs clearance for doubled tracks and cripple ends');
-        anchors.push(new StudAnchor(left - 2 * flange, id + "/king-start", "Start king stud", true));
-        anchors.push(new StudAnchor(left - flange, id + "/jack-start", "Start jack stud", false));
-        anchors.push(new StudAnchor(right, id + "/jack-end", "End jack stud", true));
-        anchors.push(new StudAnchor(right + flange, id + "/king-end", "End king stud", false));
+          throw Exception('Opening #$id needs clearance for doubled tracks and cripple ends');
+        anchors.push(StudAnchor(left - 2 * flange, id + "/king-start", "Start king stud", true));
+        anchors.push(StudAnchor(left - flange, id + "/jack-start", "Start jack stud", false));
+        anchors.push(StudAnchor(right, id + "/jack-end", "End jack stud", true));
+        anchors.push(StudAnchor(right + flange, id + "/king-end", "End king stud", false));
         final joint = top + flange;
         jackTops.set(id + "/jack-start", joint - thickness);
         jackTops.set(id + "/jack-end", joint - thickness);
         member(id + "/header-seat", "Header bearing channel", left - flange, joint, trackLength, "header-seat", true);
         member(id + "/header", "Upper header channel", left - flange, joint, trackLength, "header", false);
       } else {
-        anchors.push(new StudAnchor(left - flange, id + "/jamb-start", "Start jamb", true));
-        anchors.push(new StudAnchor(right, id + "/jamb-end", "End jamb", false));
+        anchors.push(StudAnchor(left - flange, id + "/jamb-start", "Start jamb", true));
+        anchors.push(StudAnchor(right, id + "/jamb-end", "End jamb", false));
         member(id + "/header", "Header", left - flange, top, trackLength, "header", false);
       }
       if (opening.cutBase() > 0) {
@@ -245,14 +227,14 @@ private class WallFrameBuilder {
     }
     member("bottom-track-end", "Bottom track", floorStart, 0, span - floorStart, "bottom-track", false);
     member("top-track", "Top track", 0, height, span, "top-track", true);
-    anchors.push(new StudAnchor(span - flange, "end-end", "End stud", true));
+    anchors.push(StudAnchor(span - flange, "end-end", "End stud", true));
     if (seam != null) {
-      anchors.push(new StudAnchor(boundary - flange, 'panel-break/${seam.id}/left-end', "Panel end stud", true));
-      anchors.push(new StudAnchor(boundary, 'panel-break/${seam.id}/right-end', "Panel start stud", false));
+      anchors.push(StudAnchor(boundary - flange, 'panel-break/${seam.id}/left-end', "Panel end stud", true));
+      anchors.push(StudAnchor(boundary, 'panel-break/${seam.id}/right-end', "Panel start stud", false));
     }
     if (ridge != null && !ridgeAtPanelBreak) {
-      anchors.push(new StudAnchor(ridge - flange, "ridge-left", "Ridge stud", true));
-      anchors.push(new StudAnchor(ridge, "ridge-right", "Ridge stud", false));
+      anchors.push(StudAnchor(ridge - flange, "ridge-left", "Ridge stud", true));
+      anchors.push(StudAnchor(ridge, "ridge-right", "Ridge stud", false));
     }
     if (split || ridge != null) anchors.sort((a, b) -> std.Comparison.compare(a.along, b.along));
     return {anchors: anchors, jackTops: jackTops};
@@ -291,7 +273,7 @@ private class WallFrameBuilder {
       final next = anchors[i + 1];
       final distance = next.along - first.along;
       SteelFraming.intermediate(distance, spacing, flange, (offset,
-        slot) -> addStud(new StudAnchor(first.along + offset, first.id + "/stud/" + slot, "Stud", false), next.id,
+        slot) -> addStud(StudAnchor(first.along + offset, first.id + "/stud/" + slot, "Stud", false), next.id,
         jackTops));
     }
   }
@@ -299,19 +281,19 @@ private class WallFrameBuilder {
   function checkPlacement(label:String, x:Float, occupied:Array<CutMember>):Void {
     final finish = x + flange;
     if (x < 0 || finish > span)
-      throw new Exception('$label extends beyond the steel frame on wall #${wall.id}');
+      throw Exception('$label extends beyond the steel frame on wall #${wall.id}');
     if (split && x < boundary && finish > boundary)
-      throw new Exception('$label crosses the panel break on wall #${wall.id}');
+      throw Exception('$label crosses the panel break on wall #${wall.id}');
     for (opening in openings) {
       final left = opening.along - wall.startTrim + extensionStart - liner;
       if (x < left + opening.width + 2 * liner && finish > left)
-        throw new Exception('$label crosses opening #${opening.id}');
+        throw Exception('$label crosses opening #${opening.id}');
     }
     for (piece in occupied) {
       if (piece.role == "stud") {
         final start = piece.component.along + extensionStart;
         if (x < start + piece.component.width && finish > start)
-          throw new Exception('$label overlaps ${piece.component.id} on wall #${wall.id}');
+          throw Exception('$label overlaps ${piece.component.id} on wall #${wall.id}');
       }
     }
   }
@@ -322,14 +304,14 @@ private class WallFrameBuilder {
     for (change in wall.studOverrides) {
       final chosen = change.spacing;
       if (chosen != null && chosen != spacing)
-        throw new Exception('Stale stud override #${change.id}: it was set at $chosen mm stud spacing and wall #${wall.id} now uses $spacing mm');
+        throw Exception('Stale stud override #${change.id}: it was set at $chosen mm stud spacing and wall #${wall.id} now uses $spacing mm');
       final target = parts.find(piece -> piece.component.id == change.member);
       if (target == null || target.bayEnd != change.bayEnd)
-        throw new Exception('Stale stud override #${change.id}: choose a current intermediate stud and its bay end on wall #${wall.id}');
+        throw Exception('Stale stud override #${change.id}: choose a current intermediate stud and its bay end on wall #${wall.id}');
       if (target.bayEnd == "")
-        throw new Exception('Stud override #${change.id} requires a full-height intermediate stud');
+        throw Exception('Stud override #${change.id} requires a full-height intermediate stud');
       if (targets.exists(change.member))
-        throw new Exception('More than one stud override targets ${change.member} on wall #${wall.id}');
+        throw Exception('More than one stud override targets ${change.member} on wall #${wall.id}');
       targets.set(change.member, target);
     }
     final occupied = parts.filter(piece -> !targets.exists(piece.component.id));
@@ -337,10 +319,10 @@ private class WallFrameBuilder {
     for (change in wall.studOverrides) {
       final along = change.along;
       if (along == null) continue;
-      final target = targets.get(change.member) ?? throw new Exception("Missing stud override target");
+      final target = targets.get(change.member) ?? throw Exception("Missing stud override target");
       final x = along - wall.startTrim + extensionStart;
       final label = 'Stud override #${change.id}';
-      if (panelAt(x) != target.panel) throw new Exception('$label must stay in panel ${target.panel}');
+      if (panelAt(x) != target.panel) throw Exception('$label must stay in panel ${target.panel}');
       checkPlacement(label, x, occupied);
       final component = target.component.with(along: x - extensionStart);
       final replacement = target.with(component:);
@@ -412,12 +394,12 @@ class SteelFraming implements WallContribution {
     final selected = key == "" && guide == null && core == 0 ? SteelPreset.DEFAULT
       : SteelPreset.studs().find(p -> key != "" ? p.profile == key : guide != null ? SteelPreset.compatible(p,
       guide) : p.web == core);
-    if (selected == null) throw new Exception('Unknown steel framing preset "$key" on wall #${id}');
+    if (selected == null) throw Exception('Unknown steel framing preset "$key" on wall #${id}');
     if (assembly.wallContribution != ID)
-      throw new Exception('Steel framing settings on wall #${id} need the $ID contribution');
+      throw Exception('Steel framing settings on wall #${id} need the $ID contribution');
     if (core != 0 && core != selected.web
       && !SteelPreset.catalog().any(p -> p.web == core && SteelPreset.compatible(selected, p))) {
-      throw new Exception('Wall #${id} needs a ${selected.web} mm steel core for ${selected.profile}');
+      throw Exception('Wall #${id} needs a ${selected.web} mm steel core for ${selected.profile}');
     }
     return selected;
   }
@@ -427,14 +409,15 @@ class SteelFraming implements WallContribution {
 
   public static function selectTrack(id:String, assembly:bimkit.core.Assembly, profile:String,
       trackName:String):SteelPreset {
-    final stud = selectStud(id, assembly, profile, trackName), core = assembly.coreThickness;
+    final stud = selectStud(id, assembly, profile, trackName);
+    final core = assembly.coreThickness;
     final matching = SteelPreset.catalog().find(p -> p.web == core && SteelPreset.compatible(stud, p));
     final key = trackName != "" ? trackName : matching?.profile ?? stud.profile;
     final section = SteelPreset.catalog().find(s -> s.profile == key);
     if (section == null || !SteelPreset.compatible(stud, section))
-      throw new Exception('Incompatible stud ${stud.profile} and track "$key" on wall #${id}');
+      throw Exception('Incompatible stud ${stud.profile} and track "$key" on wall #${id}');
     if ((core > 0 && section.web != core) || section.web > assembly.thickness)
-      throw new Exception('Wall #${id} is too small for ${section.profile} framing or has a different core depth');
+      throw Exception('Wall #${id} is too small for ${section.profile} framing or has a different core depth');
     return section;
   }
 
@@ -481,32 +464,36 @@ class SteelFraming implements WallContribution {
   public static function members(wall:Wall, storey:Storey, ?network:WallNetwork, ?head:SteelRoofHead,
       junctions:Bool = false):Array<CutMember> {
     if (wall.assembly.wallContribution != ID && wall.steelPreset == "") return [];
-    final system = preset(wall), rail = track(wall);
-    final web = system.web, flange = system.flange, thickness = system.thickness, spacing = wall.studSpacing;
-    if (spacing < 2 * flange) throw new Exception('Stud spacing on #${wall.id} must allow two flanges');
+    final system = preset(wall);
+    final rail = track(wall);
+    final web = system.web;
+    final flange = system.flange;
+    final thickness = system.thickness;
+    final spacing = wall.studSpacing;
+    if (spacing < 2 * flange) throw Exception('Stud spacing on #${wall.id} must allow two flanges');
     final extension = frameExtensions(wall, storey, network);
     final span = wall.span() + extension.start + extension.end;
     final roofRidge = head?.ridge;
     final height = head == null ? 1.0 * storey.clearHeight : roofRidge != null ? head.ridgeHeight
       : Math.max(head.at(-extension.start), head.at(span - extension.start));
     if (span < 2 * flange || height < 2 * flange || wall.assembly.thickness < web)
-      throw new Exception('Wall #${wall.id} is too small for ${system.profile} framing');
+      throw Exception('Wall #${wall.id} is too small for ${system.profile} framing');
 
     final seam = wall.panelBreak;
     final seamId = seam?.id ?? "";
     final split = seamId != "";
     final boundary = seam == null ? span : seam.along - wall.startTrim + extension.start;
     if (seam != null && (boundary < 2 * flange || span - boundary < 2 * flange))
-      throw new Exception('Panel break #${seam.id} leaves insufficient steel panel length on wall #${wall.id}');
+      throw Exception('Panel break #${seam.id} leaves insufficient steel panel length on wall #${wall.id}');
 
     final ridge = roofRidge == null ? null : roofRidge + extension.start;
     final ridgeAtPanelBreak = ridge != null && split && Math.abs(ridge - boundary) < 0.000001;
     if (ridge != null && (ridge < 2 * flange || span - ridge < 2 * flange))
-      throw new Exception('Roof ridge leaves insufficient end clearance on wall #${wall.id}');
+      throw Exception('Roof ridge leaves insufficient end clearance on wall #${wall.id}');
     if (ridge != null && split && !ridgeAtPanelBreak && Math.abs(ridge - boundary) < 2 * flange)
-      throw new Exception('Panel break #$seamId is too close to the roof ridge on wall #${wall.id}');
+      throw Exception('Panel break #$seamId is too close to the roof ridge on wall #${wall.id}');
 
-    final builder = new WallFrameBuilder(wall, system, rail, extension.start, span, height, seam, boundary, ridge,
+    final builder = WallFrameBuilder(wall, system, rail, extension.start, span, height, seam, boundary, ridge,
       ridgeAtPanelBreak);
     final layout = builder.addOpeningsAndTracks();
     builder.addStuds(layout.anchors, layout.jackTops);
@@ -527,9 +514,9 @@ class SteelFraming implements WallContribution {
 
   public static function cutList(building:bimkit.core.Building, ?resolved:ResolvedFraming):String {
     if (resolved == null && ResolvedFraming.connected(building))
-      return cutList(building, new ResolvedFraming(building));
+      return cutList(building, ResolvedFraming(building));
     resolved?.requireSnapshot(building);
-    final csv = new StringBuilder();
+    final csv = StringBuilder();
     final ridge = ResolvedFraming.connected(building);
     final shop = shopColumns(building);
     csv.append("storey,wall,member,profile,length_mm" + (shop ? ",joist_axis,frame_detail" : "") + ",mark,panel,bay_end"
@@ -592,11 +579,11 @@ class SteelFraming implements WallContribution {
 
   public static function machiningSchedule(building:bimkit.core.Building, ?resolved:ResolvedFraming):String {
     resolved?.requireSnapshot(building);
-    final csv = new StringBuilder();
+    final csv = StringBuilder();
     final lattice = LatticeJoist.present(building)
       || building.storeys.exists(l -> l.walls.exists(w -> w.bracing?.active() == true));
     if (resolved == null && ResolvedFraming.connected(building))
-      return machiningSchedule(building, new ResolvedFraming(building));
+      return machiningSchedule(building, ResolvedFraming(building));
     final ridge = ResolvedFraming.connected(building);
     final shop = shopColumns(building);
     csv.append("storey,wall,member,profile,role,length_mm,along_mm,elevation_mm,flipped,operation,station_mm,"

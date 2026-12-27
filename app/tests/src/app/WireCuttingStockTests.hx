@@ -39,14 +39,14 @@ class WireCuttingStockTests {
     return [for (ray in rays) raySignature(ray)].join(";");
 
   public static function runDefault():Void {
-    var cutter = new FoamCutterFixture();
-    var job = FoamCutterHeatingFixture.sceneJob(cutter, "M2", ["foam"], 0.5, new WireFoamThermalModel(0.2, 160, true));
+    final cutter = FoamCutterFixture();
+    final job = FoamCutterHeatingFixture.sceneJob(cutter, "M2", ["foam"], 0.5, WireFoamThermalModel(0.2, 160, true));
     run(job);
   }
 
   public static function run(original:SceneWireCutting):Void {
     checks = 0;
-    var job = SceneWireCuttingCodec.decode(SceneWireCuttingCodec.encode(original));
+    final job = SceneWireCuttingCodec.decode(SceneWireCuttingCodec.encode(original));
     job.wires = [job.wires[0]];
     job.wires[0].thermal.resistance = 10;
     job.wires[0].thermal.coefficient = 0;
@@ -58,14 +58,15 @@ class WireCuttingStockTests {
     job.supply.ambient = 20;
     job.heatTransfer.conductancePerLength = 0.2;
     job.heatTransfer.cuttingOnsetCelsius = 60;
-    var configuration = new WireCutConfiguration(job), center = [0.015, 0.03, 0.035];
+    final configuration = WireCutConfiguration(job);
+    final center = [0.015, 0.03, 0.035];
     var positions:Array<Float> = [];
     for (z in [0.03, 0.04]) {
       for (y in [0.02, 0.04]) {
         for (x in [0.01, 0.02]) positions = positions.concat([x, y, z]);
       }
     }
-    var indices = [
+    final indices = [
       0,
       2,
       3,
@@ -103,7 +104,7 @@ class WireCuttingStockTests {
       7,
       5
     ];
-    var source:StockSource = {
+    final source:StockSource = {
       occurrence: "foam-test",
       minimum: [0.01, 0.02, 0.03],
       maximum: [0.02, 0.04, 0.04],
@@ -111,24 +112,25 @@ class WireCuttingStockTests {
       density: 20,
       mesh: {positions: positions, indices: indices}
     };
-    var pose:WireStockPose = {position: [0.3, 0.2, 0.5], rotation: [0, Math.sqrt(0.5), 0, Math.sqrt(0.5)]};
-    var loaded:WireCutJob = {specification: job, stockSources: [source], target: source.mesh};
+    final pose:WireStockPose = {position: [0.3, 0.2, 0.5], rotation: [0, Math.sqrt(0.5), 0, Math.sqrt(0.5)]};
+    final loaded:WireCutJob = {specification: job, stockSources: [source], target: source.mesh};
     movingMaterial(loaded, configuration, pose);
     retainedFringes(loaded, configuration, pose);
     witnessedSplit(loaded, configuration, pose);
     unresolvedTransverse(loaded, configuration, pose);
-    var cut = new WireCuttingStock(loaded, configuration, [pose], 0.001), plant = configuration.newPlant();
+    final cut = WireCuttingStock(loaded, configuration, [pose], 0.001);
+    final plant = configuration.newPlant();
     function observe(x:Float, time:Float, z:Float = 0):Array<WireGuideSample> {
       var points:Array<Float> = [];
       for (y in [-0.03, 0.03]) {
-        var rotated = AssemblyRobot.rotate(pose.rotation, [x + center[0], y + center[1], center[2] + z]);
+        final rotated = AssemblyRobot.rotate(pose.rotation, [x + center[0], y + center[1], center[2] + z]);
         points = points.concat([for (i in 0...3) rotated[i] + pose.position[i]]);
       }
       return [{positions: points, velocities: [0, 0, 0, 0, 0, 0], time: time, seconds: 1}];
     }
-    function follow(x:Float, time:Float):Void cut.follow(observe(x, time), plant, Cut, 7, new Provenance(7, 1, 0));
+    function follow(x:Float, time:Float):Void cut.follow(observe(x, time), plant, Cut, 7, Provenance(7, 1, 0));
     defer cut.dispose();
-    var initial = cut.stocks[0].stock.volume();
+    final initial = cut.stocks[0].stock.volume();
     check(initial > 1e-6 && initial < 3e-6, "source triangles retain SI volume in a shifted CAD frame");
     follow(-0.008, 0);
     plant.step(0, 1);
@@ -143,7 +145,7 @@ class WireCuttingStockTests {
     check(cut.removed > 0 && cut.removed < initial / 4, "residual heat cuts the newly observed half of the block");
     check(cut.stocks[0].stock.history.length > 0 && cut.stocks[0].stock.history[0].provenance.line == 7,
       "wire slabs retain source provenance");
-    var half = cut.removed;
+    final half = cut.removed;
     follow(0.008, 2);
     check(cut.removed == half, "the same observation cannot cut twice");
     plant.setConnected(0, false);
@@ -159,9 +161,10 @@ class WireCuttingStockTests {
     WireOffcutPhysicsTests.run(loaded, configuration, pose, cut.stocks[0].stock.history);
     check(cut.stocks[0].deviation().gouge > 0, "stock/target deviation records the actual heated removal");
     check(cut.stocks[0].target != null, "the target shares the stock lattice for deviation presentation");
-    var geometry = cut.stocks[0].geometry();
+    final geometry = cut.stocks[0].geometry();
     check(geometry != null, "heated stock can be contoured through the native preview worker");
-    var originalPiece = cut.stocks[0], originalStock = originalPiece.stock;
+    final originalPiece = cut.stocks[0];
+    final originalStock = originalPiece.stock;
     var candidate = cut.prepareSplit(originalPiece);
     check(candidate != null && candidate.parts.length == 2, "A prepared offcut split retains both native components");
     if (candidate == null) throw "Split disappeared";
@@ -194,7 +197,8 @@ class WireCuttingStockTests {
     candidate.dispose();
     candidate = cut.prepareSplit(originalPiece);
     if (candidate == null) throw "Split disappeared";
-    var originalBodyPose = originalPiece.bodyPose(), movedBody = originalBodyPose.position.copy();
+    final originalBodyPose = originalPiece.bodyPose();
+    final movedBody = originalBodyPose.position.copy();
     movedBody[2] += 0.001;
     originalPiece.setBodyPose(movedBody, originalBodyPose.rotation);
     stale = false;
@@ -204,7 +208,9 @@ class WireCuttingStockTests {
     originalPiece.setBodyPose(originalBodyPose.position, originalBodyPose.rotation);
     candidate = cut.prepareSplit(originalPiece);
     if (candidate == null) throw "Split disappeared";
-    var beforeSplit = cut.removed, beforeSlabs = cut.slabCount, beforeBatches = cut.nativeCutBatches;
+    final beforeSplit = cut.removed;
+    final beforeSlabs = cut.slabCount;
+    final beforeBatches = cut.nativeCutBatches;
     cut.commitSplit(candidate);
     candidate.dispose();
     check(cut.stocks.length == 2 && cut.removed == beforeSplit && cut.slabCount == beforeSlabs
@@ -216,9 +222,9 @@ class WireCuttingStockTests {
     for (part in cut.stocks) {
       check(part.target != null && part.deviation().gouge > 0,
         "Each piece owns a valid independent reference snapshot");
-      var body = part.bodyPose();
+      final body = part.bodyPose();
       part.setBodyPose(body.position, body.rotation);
-      var roundTrip = part.bodyPose();
+      final roundTrip = part.bodyPose();
       for (i in 0...3) {
         check(Math.abs(roundTrip.position[i] - body.position[i]) < 1e-15,
           "Centred CAD and body frames round-trip");
@@ -234,7 +240,7 @@ class WireCuttingStockTests {
     // The move itself is now a physical relative sweep, not an unobserved
     // teleport. Its removal is legitimate; a following stationary sample
     // must neither replay it nor cut the retired aggregate.
-    var movedRemoval = cut.removed;
+    final movedRemoval = cut.removed;
     follow(0, 8);
     check(cut.removed == movedRemoval, "stationary observation cannot replay a piece's preceding motion");
     cut.reset();
@@ -243,9 +249,10 @@ class WireCuttingStockTests {
       "reset restores native material, history and observer state");
     // A corner and retrace keep each observed slab, and every thermal query
     // must agree before native material catches up with the pending buffer.
-    var immediate = new WireCuttingStock(loaded, configuration, [pose], 0.001, 0);
-    var buffered = new WireCuttingStock(loaded, configuration, [pose], 0.001);
-    var immediatePlant = configuration.newPlant(), bufferedPlant = configuration.newPlant();
+    final immediate = WireCuttingStock(loaded, configuration, [pose], 0.001, 0);
+    final buffered = WireCuttingStock(loaded, configuration, [pose], 0.001);
+    final immediatePlant = configuration.newPlant();
+    final bufferedPlant = configuration.newPlant();
     {
       defer {
         immediate.dispose();
@@ -253,14 +260,15 @@ class WireCuttingStockTests {
       }
       immediatePlant.step(20, 0.5);
       bufferedPlant.step(20, 0.5);
-      var path:Array<Array<Float>> = [];
+      final path:Array<Array<Float>> = [];
       for (i in 0...81) path.push([-0.004 + i * 0.0001, 0.0]);
       for (i in 1...21) path.push([0.004, i * 0.0001]);
       for (i in 1...81) path.push([0.004 - i * 0.0001, 0.002]);
       for (i in 1...81) path.push([-0.004 + i * 0.0001, 0.002]);
       var sawBuffer = false;
       for (i in 0...path.length) {
-        var samples = observe(path[i][0], i * 0.02, path[i][1]), provenance = new Provenance(10 + i, 1, 0);
+        final samples = observe(path[i][0], i * 0.02, path[i][1]);
+        final provenance = Provenance(10 + i, 1, 0);
         immediate.follow(samples, immediatePlant, i % 3 == 0 ? Rapid : Cut, i, provenance);
         buffered.follow(samples, bufferedPlant, i % 3 == 0 ? Rapid : Cut, i, provenance);
         check(immediate.contactLengths[0] == buffered.contactLengths[0],
@@ -275,10 +283,12 @@ class WireCuttingStockTests {
       check(sawBuffer, "Small guide advances really buffer cutting slabs");
       check(buffered.nativeCutBatches * 2 < immediate.nativeCutBatches,
         "Travel batching reduces native cut dispatches");
-      var expected = immediate.removed, actual = buffered.removed;
+      final expected = immediate.removed;
+      final actual = buffered.removed;
       check(buffered.pendingSlabs == 0, "Final removal metrics flush the tail");
       check(Math.abs(expected - actual) < 1e-18, "Batched removal retains total measured volume");
-      var a = immediate.stocks[0].stock, b = buffered.stocks[0].stock;
+      final a = immediate.stocks[0].stock;
+      final b = buffered.stocks[0].stock;
       check(a.history.length == b.history.length && a.history.length == buffered.slabCount,
         "Every slab remains in native history");
       for (i in 0...a.history.length) {
@@ -288,7 +298,7 @@ class WireCuttingStockTests {
       check(immediate.rapidContacts == buffered.rapidContacts,
         "Batched rapid-contact reports retain per-move semantics");
       for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
-        var grid = a.lattice.grid(axis);
+        final grid = a.lattice.grid(axis);
         for (j in 0...grid.countV) {
           for (i in 0...grid.countU) {
             check(raySignature(a.ray(i, j, axis)) == raySignature(b.ray(i, j, axis)),
@@ -297,13 +307,14 @@ class WireCuttingStockTests {
         }
       }
       // Reset with an actual pending tail must discard it without replay.
-      buffered.follow(observe(0.0041, path.length * 0.02, 0.002), bufferedPlant, Cut, 0, new Provenance(0, 0, 0));
+      buffered.follow(observe(0.0041, path.length * 0.02, 0.002), bufferedPlant, Cut, 0, Provenance(0, 0, 0));
       check(buffered.pendingSlabs > 0, "Reset fixture has an unflushed tail");
       buffered.reset();
       check(buffered.pendingSlabs == 0 && buffered.slabCount == 0 && buffered.removed == 0
         && Math.abs(buffered.stocks[0].stock.volume() - initial) < 1e-15,
         "Reset discards pending cuts and restores original material");
-      var entry = buffered.stocks[0], first = a.history[0];
+      final entry = buffered.stocks[0];
+      final first = a.history[0];
       entry.enqueue([for (_ in 0...128) first], 0);
       check(buffered.pendingSlabs == 0 && buffered.nativeCutBatches == 1,
         "The slab-count bound dispatches even without travel");
@@ -319,15 +330,17 @@ class WireCuttingStockTests {
       check(buffered.pendingSlabs == 0, "Target deviation includes pending material");
       // Force the pending query past its budget while the immediate query
       // fits. It must flush and retry only this typed resource-limit case.
-      var points = observe(-0.004, 0)[0].positions;
-      var start = entry.local(points.slice(0, 3)), end = entry.local(points.slice(3, 6));
-      var budget = entry.stock.segmentExposure(start, end, 0).work, batches = buffered.nativeCutBatches;
+      final points = observe(-0.004, 0)[0].positions;
+      final start = entry.local(points.slice(0, 3));
+      final end = entry.local(points.slice(3, 6));
+      final budget = entry.stock.segmentExposure(start, end, 0).work;
+      final batches = buffered.nativeCutBatches;
       entry.enqueue([for (_ in 0...20) first], 0);
       entry.exposure(start, end, 0, budget);
       check(buffered.pendingSlabs == 0 && buffered.nativeCutBatches == batches + 1,
         "An exhausted pending-query budget flushes exact slabs and retries");
     }
-    var thinSource:StockSource = {
+    final thinSource:StockSource = {
       occurrence: "thin-fringes",
       minimum: [0.01, 0.02, 0.03],
       maximum: [0.0101, 0.04, 0.04],
@@ -340,7 +353,7 @@ class WireCuttingStockTests {
         indices: indices
       }
     };
-    var thin = new WireCuttingStock({specification: job, stockSources: [thinSource], target: null},
+    final thin = WireCuttingStock({specification: job, stockSources: [thinSource], target: null},
       configuration, [pose], 0.001);
     {
       defer thin.dispose();
@@ -352,22 +365,22 @@ class WireCuttingStockTests {
         "Unresolved transverse fragments refuse physical splitting without removing material");
     }
     // Repeated/overlapping fixed stock must not multiply the wire's thermal length.
-    var both:WireCutJob = {specification: job, stockSources: [source, source], target: null};
-    var duplicate = new WireCuttingStock(both, configuration, [pose, pose], 0.001);
+    final both:WireCutJob = {specification: job, stockSources: [source, source], target: null};
+    final duplicate = WireCuttingStock(both, configuration, [pose, pose], 0.001);
     defer duplicate.dispose();
-    duplicate.follow(observe(0, 0), plant, Cut, 0, new Provenance(0, 0, 0));
+    duplicate.follow(observe(0, 0), plant, Cut, 0, Provenance(0, 0, 0));
     check(Math.abs(duplicate.contactLengths[0] - (0.02 + job.wires[0].diameter)) < 1e-9,
       "overlapping stock exposures are unioned before thermal loading");
     println('Wire stock native tests passed ($checks assertions)');
   }
 
   static function movingMaterial(loaded:WireCutJob, configuration:WireCutConfiguration, pose:WireStockPose):Void {
-    var cuts = [for (_ in 0...4) new WireCuttingStock(loaded, configuration, [pose], 0.001, 0)];
-    var plants = [for (_ in cuts) configuration.newPlant()];
+    final cuts = [for (_ in 0...4) WireCuttingStock(loaded, configuration, [pose], 0.001, 0)];
+    final plants = [for (_ in cuts) configuration.newPlant()];
     function guides(x:Float, time:Float):Array<WireGuideSample> {
-      var points:Array<Float> = [];
+      final points:Array<Float> = [];
       for (y in [-0.03, 0.03]) {
-        var p = AssemblyRobot.rotate(pose.rotation,
+        final p = AssemblyRobot.rotate(pose.rotation,
           [x + loaded.stockSources[0].center[0], y + loaded.stockSources[0].center[1],
           loaded.stockSources[0].center[2]]);
         for (i in 0...3) points.push(p[i] + pose.position[i]);
@@ -375,10 +388,11 @@ class WireCuttingStockTests {
       return [{positions: points, velocities: [0, 0, 0, 0, 0, 0], time: time, seconds: 1}];
     }
     function follow(index:Int, x:Float, time:Float):Void
-      cuts[index].follow(guides(x, time), plants[index], Cut, 7, new Provenance(7, 0, 0));
-    var origins = [for (cut in cuts) cut.stocks[0].bodyPose()];
+      cuts[index].follow(guides(x, time), plants[index], Cut, 7, Provenance(7, 0, 0));
+    final origins = [for (cut in cuts) cut.stocks[0].bodyPose()];
     function move(index:Int, x:Float):Void {
-      var delta = AssemblyRobot.rotate(pose.rotation, [x, 0, 0]), origin = origins[index];
+      final delta = AssemblyRobot.rotate(pose.rotation, [x, 0, 0]);
+      final origin = origins[index];
       cuts[index].stocks[0].setBodyPose([for (i in 0...3) origin.position[i] + delta[i]], origin.rotation);
     }
     defer for (cut in cuts) cut.dispose();
@@ -402,14 +416,16 @@ class WireCuttingStockTests {
     move(3, 0);
     follow(3, -0.008, 3);
     check(cuts[3].removed > 0, "new material motion after heating creates its actual relative sweep");
-    var slabs = cuts[3].slabCount;
+    final slabs = cuts[3].slabCount;
     plants[3].setConnected(0, false);
     move(3, -0.016);
     follow(3, -0.008, 4);
     plants[3].setConnected(0, true);
     follow(3, -0.008, 5);
     check(cuts[3].slabCount == slabs, "repair cannot replay material motion observed during a wire break");
-    var piece = cuts[1].stocks[0], current = piece.bodyPose(), removed = cuts[1].removed;
+    final piece = cuts[1].stocks[0];
+    final current = piece.bodyPose();
+    final removed = cuts[1].removed;
     piece.setBodyPose(current.position, [0, 0, 0, 1]);
     var refused = false;
     try follow(1, -0.008, 2) catch (_:Exception) refused = true;
@@ -418,32 +434,34 @@ class WireCuttingStockTests {
   }
 
   static function witnessedSplit(loaded:WireCutJob, configuration:WireCutConfiguration, pose:WireStockPose):Void {
-    var cutting = new WireCuttingStock(loaded, configuration, [pose], 0.001, 1);
+    final cutting = WireCuttingStock(loaded, configuration, [pose], 0.001, 1);
     defer cutting.dispose();
-    var original = cutting.stocks[0];
-    var a = new Vec3(0, -0.02, 0), b = new Vec3(0, 0.02, 0);
-    var available = original.exposure(a, b, 0.00005);
-    var outside = new WireSweep(new Vec3(1, -0.02, 0), new Vec3(1, 0.02, 0),
-      new Vec3(1.001, -0.02, 0), new Vec3(1.001, 0.02, 0), 0.0001, 0.000001);
-    original.enqueue([new CutMove(new Tool(0, 0, 0.0001), Wire(outside), Cut, 0, new Provenance(0, 0, 0))], 0);
+    final original = cutting.stocks[0];
+    final a = Vec3(0, -0.02, 0);
+    final b = Vec3(0, 0.02, 0);
+    final available = original.exposure(a, b, 0.00005);
+    final outside = WireSweep(Vec3(1, -0.02, 0), Vec3(1, 0.02, 0),
+      Vec3(1.001, -0.02, 0), Vec3(1.001, 0.02, 0), 0.0001, 0.000001);
+    original.enqueue([CutMove(Tool(0, 0, 0.0001), Wire(outside), Cut, 0, Provenance(0, 0, 0))], 0);
     check(original.pendingSlabs == 1, "diagnostic fixture retains a pending outside-stock slab");
-    var recovered = original.exposure(a, b, 0.00005, available.work);
+    final recovered = original.exposure(a, b, 0.00005, available.work);
     check(recovered.coveredLength == available.coveredLength && original.exposureBudgetFlushes == 1
       && cutting.exposureBudgetFlushes == 1 && original.pendingSlabs == 0,
       "exposure work recovery counts its exact flush without changing material contact");
-    var front = new WireSweep(new Vec3(-0.006, -0.02, 0), new Vec3(-0.006, 0.02, 0),
-      new Vec3(0.0046, -0.02, 0), new Vec3(0.0046, 0.02, 0), 0.0006, 0.000001);
-    original.enqueue([new CutMove(new Tool(0, 0, 0.0001), Wire(front), Cut, 1, new Provenance(1, 0, 0))], 1);
-    var raw = original.stock.components(), volume = original.stock.volume();
+    final front = WireSweep(Vec3(-0.006, -0.02, 0), Vec3(-0.006, 0.02, 0),
+      Vec3(0.0046, -0.02, 0), Vec3(0.0046, 0.02, 0), 0.0006, 0.000001);
+    original.enqueue([CutMove(Tool(0, 0, 0.0001), Wire(front), Cut, 1, Provenance(1, 0, 0))], 1);
+    final raw = original.stock.components();
+    final volume = original.stock.volume();
     check(raw.length > 2 && [for (part in raw) if (part.volume > 0) part].length == 2,
       "rounded leading wire front has two represented pieces and unresolved raw fringes");
-    var grids = [for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
-      var grid = original.stock.lattice.grid(axis);
+    final grids = [for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
+      final grid = original.stock.lattice.grid(axis);
       {
         axis: axis, grid: grid, rays: original.stock.rays(0, 0, grid.countU, grid.countV, axis)
       };
     }];
-    var held = cutting.prepareSplit(original, parts -> [[for (i in 0...parts.length) i]]);
+    final held = cutting.prepareSplit(original, parts -> [[for (i in 0...parts.length) i]]);
     check(held == null && cutting.stocks.length == 1 && original.stock.volume() == volume,
       "unproved separation keeps exact source material in its existing aggregate");
     var invalid = false;
@@ -457,24 +475,25 @@ class WireCuttingStockTests {
     }) catch (_:Exception) mutated = true;
     check(mutated && cutting.stocks.length == 1 && original.stock.volume() == volume,
       "separation classification cannot mutate a candidate before publication");
-    var split = cutting.prepareSplit(original);
+    final split = cutting.prepareSplit(original);
     check(split != null && split.parts.length == 2 && cutting.stocks.length == 1,
       "geometry-witnessed split prepares two physical candidates without mutating source ownership");
     if (split == null) throw "Expected a proved material split";
-    var candidates = split.parts, total = 0.0;
+    final candidates = split.parts;
+    var total = 0.0;
     for (candidate in candidates) {
       total += candidate.stock.volume();
       check(candidate.stock.components().length > 1, "each physical candidate retains its raw transverse fringes");
     }
     check(Math.abs(total - volume) < 1e-16, "proved grouping conserves represented mass");
     for (entry in grids) {
-      var rays = [
+      final rays = [
         for (candidate in candidates) candidate.stock.rays(0, 0, entry.grid.countU, entry.grid.countV, entry.axis)
       ];
       for (i in 0...entry.rays.length) {
-        var intervals = [for (piece in rays) for (interval in piece[i]) interval];
+        final intervals = [for (piece in rays) for (interval in piece[i]) interval];
         intervals.sort((left, right) -> std.Comparison.compare(left.lo, right.lo));
-        var before = entry.rays[i];
+        final before = entry.rays[i];
         check(intervals.length == before.length, "split partitions every material interval on every axis");
         for (j in 0...before.length) {
           check(intervals[j].lo == before[j].lo && intervals[j].hi == before[j].hi
@@ -487,11 +506,11 @@ class WireCuttingStockTests {
     split.dispose();
     check(cutting.stocks.length == 2, "proved split publishes both independent materials");
     check(cutting.exposureBudgetFlushes == 1, "split retains the retired parent exposure-flush count exactly once");
-    var lower = cutting.stocks[0];
-    var recut = new WireSweep(new Vec3(0, -0.02, -0.006), new Vec3(0, 0.02, -0.006),
-      new Vec3(0, -0.02, 0.006), new Vec3(0, 0.02, 0.006), 0.0001, 0.000001);
-    lower.enqueue([new CutMove(new Tool(0, 0, 0.0001), Wire(recut), Cut, 2, new Provenance(2, 0, 0))], 2);
-    var again = cutting.prepareSplit(lower);
+    final lower = cutting.stocks[0];
+    final recut = WireSweep(Vec3(0, -0.02, -0.006), Vec3(0, 0.02, -0.006),
+      Vec3(0, -0.02, 0.006), Vec3(0, 0.02, 0.006), 0.0001, 0.000001);
+    lower.enqueue([CutMove(Tool(0, 0, 0.0001), Wire(recut), Cut, 2, Provenance(2, 0, 0))], 2);
+    final again = cutting.prepareSplit(lower);
     check(again != null && again.parts.length == 2,
       "retained material can split again under its source history and discard masks");
     if (again == null) throw "Expected a proved repeated material split";
@@ -504,8 +523,9 @@ class WireCuttingStockTests {
   }
 
   static function unresolvedTransverse(loaded:WireCutJob, configuration:WireCutConfiguration, pose:WireStockPose):Void {
-    var positions:Array<Float> = [], indices:Array<Int> = [];
-    var faces = [
+    var positions:Array<Float> = [];
+    final indices:Array<Int> = [];
+    final faces = [
       0,
       2,
       3,
@@ -544,7 +564,7 @@ class WireCuttingStockTests {
       5
     ];
     function box(x0:Float, x1:Float, z0:Float, z1:Float):Void {
-      var base = (positions.length / 3).toInt();
+      final base = (positions.length / 3).toInt();
       for (z in [z0, z1]) {
         for (y in [0.02, 0.04]) {
           for (x in [x0, x1]) positions = positions.concat([x, y, z]);
@@ -555,7 +575,7 @@ class WireCuttingStockTests {
     box(0.014, 0.016, 0.03, 0.033);
     box(0.014, 0.016, 0.037, 0.04);
     box(0.0101, 0.0102, 0.034, 0.036);
-    var source:StockSource = {
+    final source:StockSource = {
       occurrence: "transverse-aggregate",
       minimum: [0.01, 0.02, 0.03],
       maximum: [0.02, 0.04, 0.04],
@@ -563,34 +583,36 @@ class WireCuttingStockTests {
       density: 20,
       mesh: {positions: positions, indices: indices}
     };
-    var cutting = new WireCuttingStock({specification: loaded.specification, stockSources: [source], target: null},
+    final cutting = WireCuttingStock({specification: loaded.specification, stockSources: [source], target: null},
       configuration, [pose], 0.001, 0);
     defer cutting.dispose();
-    var piece = cutting.stocks[0], material = piece.stock;
-    var components = material.components(), groups = material.componentGroups();
-    var represented = [
+    final piece = cutting.stocks[0];
+    final material = piece.stock;
+    final components = material.components();
+    final groups = material.componentGroups();
+    final represented = [
       for (group in groups) if ([for (id in group) if (components[id].volume > 0) id].length > 0) group
     ];
     check(represented.length == 2 && groups.length > represented.length,
       "fixture has two massive groups and independent transverse-only material");
-    var volume = material.volume();
-    var before = [for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
-      var grid = material.lattice.grid(axis);
+    final volume = material.volume();
+    final before = [for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
+      final grid = material.lattice.grid(axis);
       raysSignature(material.rays(0, 0, grid.countU, grid.countV, axis));
     }];
     check(cutting.prepareSplit(piece) == null && cutting.stocks.length == 1 && piece.stock.volume() == volume,
       "unassignable transverse material retains its complete source aggregate");
-    var axes = [StockAxis.X, StockAxis.Y, StockAxis.Z];
+    final axes = [StockAxis.X, StockAxis.Y, StockAxis.Z];
     for (i in 0...axes.length) {
-      var grid = material.lattice.grid(axes[i]);
+      final grid = material.lattice.grid(axes[i]);
       check(raysSignature(material.rays(0, 0, grid.countU, grid.countV, axes[i])) == before[i],
         "deferred separation preserves every axial interval exactly");
     }
-    function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
-    var sweep = new WireSweep(p(-0.00485, -0.03, -0.002), p(-0.00485, 0.03, -0.002),
+    function p(x:Float, y:Float, z:Float):Vec3 return Vec3(x, y, z);
+    final sweep = WireSweep(p(-0.00485, -0.03, -0.002), p(-0.00485, 0.03, -0.002),
       p(-0.00485, -0.03, 0.002), p(-0.00485, 0.03, 0.002), 0.0002, 0.000001);
-    piece.enqueue([new CutMove(new Tool(0, 0, 0.0001), Wire(sweep), Cut, 0, new Provenance(0, 0, 0))], 1);
-    var split = cutting.prepareSplit(piece);
+    piece.enqueue([CutMove(Tool(0, 0, 0.0001), Wire(sweep), Cut, 0, Provenance(0, 0, 0))], 1);
+    final split = cutting.prepareSplit(piece);
     check(split != null && split.parts.length == 2,
       "later removal of unresolved material permits the certified massive split");
     if (split == null) throw "Expected resolved material split";
@@ -602,8 +624,8 @@ class WireCuttingStockTests {
   }
 
   static function retainedFringes(loaded:WireCutJob, configuration:WireCutConfiguration, pose:WireStockPose):Void {
-    var original = loaded.stockSources[0];
-    var source:StockSource = {
+    final original = loaded.stockSources[0];
+    final source:StockSource = {
       occurrence: original.occurrence,
       minimum: [0.0101, 0.02, 0.03],
       maximum: [0.02, 0.04, 0.04],
@@ -617,21 +639,24 @@ class WireCuttingStockTests {
         ]
       }
     };
-    var cutting = new WireCuttingStock({specification: loaded.specification, stockSources: [source], target: null},
+    final cutting = WireCuttingStock({specification: loaded.specification, stockSources: [source], target: null},
       configuration, [pose], 0.001, 0);
     defer cutting.dispose();
-    var piece = cutting.stocks[0];
+    final piece = cutting.stocks[0];
     piece.geometry();
-    var revision = piece.materialRevision, volume = piece.stock.volume();
-    var sweep = new WireSweep(new Vec3(-0.0048, -0.03, 0.0005), new Vec3(-0.0048, 0.03, 0.0005),
-      new Vec3(-0.0048, -0.03, 0.0005), new Vec3(-0.0048, 0.03, 0.0005), 0.00005, 0.000001);
-    piece.enqueue([new CutMove(new Tool(0, 0, 0.0001), Wire(sweep), Cut, 1, new Provenance(1, 0, 0))], 1);
-    var components = piece.stock.components(), represented = [for (part in components) if (part.volume > 0) part];
+    final revision = piece.materialRevision;
+    final volume = piece.stock.volume();
+    final sweep = WireSweep(Vec3(-0.0048, -0.03, 0.0005), Vec3(-0.0048, 0.03, 0.0005),
+      Vec3(-0.0048, -0.03, 0.0005), Vec3(-0.0048, 0.03, 0.0005), 0.00005, 0.000001);
+    piece.enqueue([CutMove(Tool(0, 0, 0.0001), Wire(sweep), Cut, 1, Provenance(1, 0, 0))], 1);
+    final components = piece.stock.components();
+    final represented = [for (part in components) if (part.volume > 0) part];
     check(components.length > 1 && represented.length == 1 && piece.stock.volume() == volume && piece.removed == 0,
       "transverse-only kerf fragments can change topology without changing represented Z mass");
     check(piece.materialRevision == revision + 1 && (@:privateAccess piece.meshes.hasChanged()),
       "transverse-only native changes invalidate material physics and mesh revisions");
-    var count = components.length, history = piece.stock.history.length;
+    final count = components.length;
+    final history = piece.stock.history.length;
     check(cutting.prepareSplit(piece) == null && cutting.stocks.length == 1
       && piece.stock.components().length == count && piece.stock.history.length == history
       && piece.stock.volume() == volume,

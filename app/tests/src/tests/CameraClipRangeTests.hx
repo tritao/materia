@@ -8,7 +8,7 @@ import nativekit.scene.SceneRenderer;
 @:access(app.ui.EditorPerspectiveViewport) class CameraClipRangeTests {
   static var assertions = 0;
   static function precision(height:Float = 600.0, focus:Float = 0.0):DepthPrecision {
-    return new DepthPrecision(SceneRenderer.depthBits(), height, () -> focus);
+    return DepthPrecision(SceneRenderer.depthBits(), height, () -> focus);
   }
   /** Depth step at `depth` in pixel footprints there. */
   static function stepPixels(camera:PerspectiveCamera, depth:Float, height:Float = 600.0, fov:Float = 0.0):Float {
@@ -25,19 +25,21 @@ import nativekit.scene.SceneRenderer;
 
   /** A viewport that keeps its centre pick's view reads the same focus as one configuring it afresh. */
   static function retainedFocusWithEvents(events:haxeon.platform.event.EventPump):Void {
-    var scene = new app.ui.EditorScene([]);
+    final scene = app.ui.EditorScene([]);
     defer scene.dispose();
     scene.createRectangle();
-    var id = scene.selectedId;
+    final id = scene.selectedId;
     scene.setDimensions(id, 1, 1, 1);
-    var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
-    var viewport = new app.ui.EditorPerspectiveViewport("focus-retained", scene, host);
+    final host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
+    final viewport = app.ui.EditorPerspectiveViewport("focus-retained", scene, host);
     defer viewport.dispose();
-    var poses:Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> = [], active = false, revision = 0;
+    var poses:Array<app.simulation.ApplicationSimulation.SimulationPoseVisual> = [];
+    var active = false;
+    var revision = 0;
     function focus(label:String):Float {
       viewport.updateClipBounds();
-      var read = viewport.centreFocusDepth();
-      var fresh = new app.ui.EditorPerspectiveViewport("focus-fresh", scene, host);
+      final read = viewport.centreFocusDepth();
+      final fresh = app.ui.EditorPerspectiveViewport("focus-fresh", scene, host);
       defer fresh.dispose();
       fresh.updateViewportSize(800, 600);
       fresh.setSimulationState(active, poses, revision);
@@ -51,9 +53,9 @@ import nativekit.scene.SceneRenderer;
     viewport.updateViewportSize(800, 600);
     viewport.camera.setAngle(0.3, 0.2);
     viewport.camera.frame(0, 0, 0, 4, 3, 2, 4.0 / 3.0);
-    var first = focus("first");
+    final first = focus("first");
     check(first > 0.0, "the box is under the view centre");
-    var view = viewport.retainedFocusView;
+    final view = viewport.retainedFocusView;
     for (step in 0...12) {
       viewport.camera.orbit(25, step % 3 - 1);
       focus('orbit $step');
@@ -66,8 +68,8 @@ import nativekit.scene.SceneRenderer;
     scene.setVisible(id, false);
     check(focus("hidden") == 0.0, "a hidden box has no focus");
     scene.setVisible(id, true);
-    var authored = focus("shown");
-    var back = viewport.camera.viewDirection();
+    final authored = focus("shown");
+    final back = viewport.camera.viewDirection();
     active = true;
     poses = [{id: id, position: [for (value in back) value], rotation: [0, 0, 0, 1]}];
     viewport.setSimulationState(active, poses, ++revision);
@@ -78,12 +80,12 @@ import nativekit.scene.SceneRenderer;
   }
 
   static function viewportBoundsWithEvents(events:haxeon.platform.event.EventPump):Void {
-    var scene = new app.ui.EditorScene([]);
+    final scene = app.ui.EditorScene([]);
     scene.createRectangle();
-    var id = scene.selectedId;
+    final id = scene.selectedId;
     scene.setDimensions(id, 1, 1, 1);
-    var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
-    var viewport = new app.ui.EditorPerspectiveViewport("clip-bounds-test", scene, host);
+    final host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
+    final viewport = app.ui.EditorPerspectiveViewport("clip-bounds-test", scene, host);
     defer {
       viewport.dispose();
       scene.dispose();
@@ -92,11 +94,12 @@ import nativekit.scene.SceneRenderer;
     viewport.camera.setAngle(0.3, 0);
     viewport.camera.frame(0, 0, 0, 4, 3, 2, 4.0 / 3.0);
     viewport.fitCameraClipRange();
-    var originalNear = viewport.camera.clipNear, originalFar = viewport.camera.clipFar;
-    var back = viewport.camera.viewDirection();
+    final originalNear = viewport.camera.clipNear;
+    final originalFar = viewport.camera.clipFar;
+    final back = viewport.camera.viewDirection();
     scene.setPositionXY(id, back[0], back[1]);
     viewport.fitCameraClipRange();
-    var movedNear = viewport.camera.clipNear;
+    final movedNear = viewport.camera.clipNear;
     check(movedNear < originalNear - 0.5, "scene edits update displayed clip bounds");
     scene.setVisible(id, false);
     viewport.fitCameraClipRange();
@@ -115,9 +118,10 @@ import nativekit.scene.SceneRenderer;
     viewport.camera.orbit(30, 20);
     viewport.camera.pan(20, -10, 600);
     viewport.fitCameraClipRange();
-    var focus = viewport.centreFocusDepth();
+    final focus = viewport.centreFocusDepth();
     check(focus > 0.0 && focus < viewport.camera.distance, "the centre ray's surface sets the focus depth");
-    var world = scene.info(id).bounds(), expected = new PerspectiveCamera();
+    final world = scene.info(id).bounds();
+    final expected = PerspectiveCamera();
     expected.setAngle(viewport.camera.yaw, viewport.camera.pitch);
     expected.setTarget(viewport.camera.targetX, viewport.camera.targetY, viewport.camera.targetZ,
       viewport.camera.distance);
@@ -128,11 +132,11 @@ import nativekit.scene.SceneRenderer;
       "camera motion refits clipping against the current world bounds");
     // A copied view state replays the same camera and lens in another viewport.
     viewport.setPresentationZoom(1.5);
-    var copied = app.editor.viewport.ViewportState.ViewportStates
+    final copied = app.editor.viewport.ViewportState.ViewportStates
       .decode(app.editor.viewport.ViewportState.ViewportStates.encode(viewport.viewState()));
     check(copied.width == 800 && copied.height == 600 && copied.presentation == null,
       "view state records size, no presentation");
-    var replay = new app.ui.EditorPerspectiveViewport("clip-bounds-replay", scene, host);
+    final replay = app.ui.EditorPerspectiveViewport("clip-bounds-replay", scene, host);
     {
       defer replay.dispose();
       replay.updateViewportSize(copied.width, copied.height);
@@ -156,21 +160,23 @@ import nativekit.scene.SceneRenderer;
 
   /** Depth images invert the GL projection and measure steps in pixel footprints. */
   static function capturedDepth():Void {
-    var near = 0.01, far = 10.0, depths = [0.5, 2.0, -1.0, 8.0];
-    var window = std.bytes.Bytes.alloc(16);
+    final near = 0.01;
+    final far = 10.0;
+    final depths = [0.5, 2.0, -1.0, 8.0];
+    final window = std.bytes.Bytes.alloc(16);
     for (index in 0...4) {
-      var d = depths[index];
+      final d = depths[index];
       // Window depth of view depth d: ((f + n) d - 2 f n) / ((f - n) d), mapped from NDC.
-      var ndc = d < 0.0 ? 1.0 : ((far + near) * d - 2.0 * far * near) / ((far - near) * d);
+      final ndc = d < 0.0 ? 1.0 : ((far + near) * d - 2.0 * far * near) / ((far - near) * d);
       window.setFloat(index * 4, d < 0.0 ? 1.0 : (ndc + 1.0) * 0.5);
     }
-    var image = new app.editor.viewport.ViewportDepth(2, 2, window, near, far, 50.0, 2.0, 24);
+    final image = app.editor.viewport.ViewportDepth(2, 2, window, near, far, 50.0, 2.0, 24);
     check(Math.abs(image.viewDepth(0, 0) - 0.5) < 1e-4 && Math.abs(image.viewDepth(1, 0) - 2.0) < 1e-3,
       "view depth inverts the projection");
     check(!image.covered(0, 1) && image.covered(1, 1), "window depth 1 is background");
-    var summary = image.summary(0.02);
+    final summary = image.summary(0.02);
     check(summary.coveredPixels == 3 && Math.abs(summary.farthestSurface - 8.0) < 0.05, "summary skips background");
-    var expected = 2.0 * (far - near) / (far * near) / 16777216.0 / (2.0 * Math.tan(25.0 * Math.PI / 180.0) / 2.0);
+    final expected = 2.0 * (far - near) / (far * near) / 16777216.0 / (2.0 * Math.tan(25.0 * Math.PI / 180.0) / 2.0);
     check(Math.abs(summary.focusStepPixels - expected) < expected * 1e-9, "focus step is in pixel footprints");
     check(summary.maxStepPixels > summary.medianStepPixels && summary.pixelsOverLimit == 0,
       "far pixels have the largest steps");
@@ -178,20 +184,22 @@ import nativekit.scene.SceneRenderer;
   }
   /** A close-up on a hole rim in an exploded assembly: the exploded frame's box encloses the eye. */
   static function explodedCloseUp():Void {
-    var camera = new PerspectiveCamera();
+    final camera = PerspectiveCamera();
     camera.setAngle(0.6, 0.35);
     // Pivot on a 6 mm hole rim of a bracket exploded 0.4 m off a 2 m frame (metres).
     camera.setTarget(0.4, 0.1, 0.55, 0.08);
-    var bracket = [0.37, 0.07, 0.53, 0.43, 0.13, 0.57];
-    var frame = [-1.0, -0.4, 0.0, 1.0, 0.4, 0.9];
-    var fasteners = [0.2, -0.1, 0.45, 0.6, 0.3, 0.75];
+    final bracket = [0.37, 0.07, 0.53, 0.43, 0.13, 0.57];
+    final frame = [-1.0, -0.4, 0.0, 1.0, 0.4, 0.9];
+    final fasteners = [0.2, -0.1, 0.45, 0.6, 0.3, 0.75];
     camera.fitClipRange([bracket, frame, fasteners], precision(), 16.0 / 9.0);
     // The previous distance/10000 fallback gave ~48 um (~0.8 px) steps here; edges lost to faces at hole rims.
-    var pixels = stepPixels(camera, camera.distance);
+    final pixels = stepPixels(camera, camera.distance);
     check(pixels <= DepthPrecision.FOCUS_STEP_PIXELS * 1.001,
       'exploded close-up keeps sub-pixel depth steps (${pixels} px)');
     check(camera.clipNear < camera.distance * 0.01, "exploded close-up keeps geometry well ahead of the pivot");
-    var eye = camera.eyePosition(), back = camera.viewDirection(), farthest = 0.0;
+    final eye = camera.eyePosition();
+    final back = camera.viewDirection();
+    var farthest = 0.0;
     for (corner in 0...8) {
       var depth = 0.0;
       for (axis in 0...3) depth -= (frame[(corner >> axis & 1) * 3 + axis] - eye[axis]) * back[axis];
@@ -203,7 +211,7 @@ import nativekit.scene.SceneRenderer;
     check(stepPixels(camera, camera.distance, 2160) <= DepthPrecision.FOCUS_STEP_PIXELS * 1.001,
       "tall viewports keep the same pixel-relative depth step");
     // A pivot left far behind the surface in view must not clip that surface.
-    var forward = [for (axis in 0...3) -back[axis]];
+    final forward = [for (axis in 0...3) -back[axis]];
     camera.setTarget(eye[0] + forward[0] * 100.0, eye[1] + forward[1] * 100.0, eye[2] + forward[2] * 100.0, 100.0);
     camera.fitClipRange([bracket, frame, fasteners], precision(), 16.0 / 9.0);
     check(camera.clipNear > 0.08, "fixture: a distant pivot alone would clip a surface 8 cm ahead");
@@ -214,22 +222,23 @@ import nativekit.scene.SceneRenderer;
 
   /** The looked-at surface is searched for only when its depth can change the near plane, which stays what it was. */
   static function focusSearch():Void {
-    var camera = new PerspectiveCamera(), searches = 0;
+    final camera = PerspectiveCamera();
+    var searches = 0;
     camera.setAngle(0.6, 0.35);
     function near(distance:Float, box:Array<Float>, focus:Float):Float {
       camera.setTarget(0.0, 0.0, 0.0, distance);
       searches = 0;
-      camera.fitClipRange([box], new DepthPrecision(SceneRenderer.depthBits(), 600, () -> {
+      camera.fitClipRange([box], DepthPrecision(SceneRenderer.depthBits(), 600, () -> {
         searches++;
         return focus;
       }), 16.0 / 9.0);
       return camera.clipNear;
     }
-    var house = [-4.0, -3.0, 0.0, 4.0, 3.0, 5.0];
-    var eager = near(20.0, house, 12.0);
+    final house = [-4.0, -3.0, 0.0, 4.0, 3.0, 5.0];
+    final eager = near(20.0, house, 12.0);
     check(searches == 0, "a model wholly ahead of the camera needs no search");
     check(eager > 1.0 && eager == near(20.0, house, 25.0), "its boxes alone place the near plane");
-    var inside = near(2.0, house, 0.5);
+    final inside = near(2.0, house, 0.5);
     check(searches == 1, "a camera inside a box searches for the surface it looks at");
     check(inside <= 0.25 && inside < near(2.0, house, 4.0), "the surface found sizes the near plane");
   }
@@ -237,14 +246,16 @@ import nativekit.scene.SceneRenderer;
   public static function main():Int {
     viewportBounds();
     focusSearch();
-    var camera = new PerspectiveCamera();
+    final camera = PerspectiveCamera();
     for (yaw in [0.0, 0.7, 13.241878906249955]) {
       for (pitch in [-0.8, 0.0, 0.46328857421874864]) {
         camera.setAngle(yaw, pitch);
         camera.setTarget(-0.838, 0.073, 0.176, 0.05);
-        var eye = camera.eyePosition(), back = camera.viewDirection(), right = [-Math.sin(yaw), Math.cos(yaw), 0.0];
+        final eye = camera.eyePosition();
+        final back = camera.viewDirection();
+        final right = [-Math.sin(yaw), Math.cos(yaw), 0.0];
         function box(depth:Float, side:Float, radius:Float):Array<Float> {
-          var center = [for (i in 0...3) eye[i] - back[i] * depth + right[i] * side];
+          final center = [for (i in 0...3) eye[i] - back[i] * depth + right[i] * side];
           return [
             center[0] - radius,
             center[1] - radius,
@@ -254,23 +265,26 @@ import nativekit.scene.SceneRenderer;
             center[2] + radius
           ];
         }
-        var visible = box(20, 0, 0.5), crossing = box(0, 100, 0.5), distant = box(1000, 10000, 0.5);
+        final visible = box(20, 0, 0.5);
+        final crossing = box(0, 100, 0.5);
+        final distant = box(1000, 10000, 0.5);
         for (aspect in [0.5, 1.0, 2.0]) {
           camera.fitClipRange([visible], precision(), aspect);
-          var near = camera.clipNear, far = camera.clipFar;
+          final near = camera.clipNear;
+          final far = camera.clipFar;
           camera.fitClipRange([visible, crossing, distant, box(-10, 0, 0.5)], precision(), aspect);
           check(Math.abs(camera.clipNear - near) < 1e-9 && Math.abs(camera.clipFar - far) < 1e-9,
             "off-screen/behind-eye boxes preserve the visible depth range");
         }
         camera.fitClipRange([visible], precision());
-        var visibleNear = camera.clipNear;
+        final visibleNear = camera.clipNear;
         camera.fitClipRange([visible, crossing], precision());
         check(camera.clipNear < visibleNear * 0.5, "fixture straddles the eye in depth without entering the view");
         check(stepPixels(camera, camera.distance) <= DepthPrecision.FOCUS_STEP_PIXELS * 1.001,
           "boxes straddling the eye keep the focus's depth steps sub-pixel");
-        var side = box(10, 8, 0.2);
+        final side = box(10, 8, 0.2);
         camera.fitClipRange([visible, side], precision(), 1);
-        var narrowNear = camera.clipNear;
+        final narrowNear = camera.clipNear;
         camera.fitClipRange([visible, side], precision(), 2);
         check(camera.clipNear < narrowNear * 0.75, "wide aspect retains side geometry");
         camera.fitClipRange([visible, side], precision(), 1, 90);

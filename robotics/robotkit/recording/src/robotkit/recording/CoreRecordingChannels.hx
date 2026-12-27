@@ -31,7 +31,7 @@ class CoreCommandChannel implements RecordingChannel<RecordingCommandMsg> {
   public function encode(value:RecordingCommandMsg):Bytes return MessagePack.encode(value);
   public function decode(bytes:Bytes):RecordingCommandMsg return switch MessagePack.decode<RecordingCommandMsg>(bytes) {
     case Ok(value): value;
-    case Err(error): throw new WireFailure(error);
+    case Err(error): throw WireFailure(error);
   };
 }
 
@@ -51,7 +51,7 @@ class CoreSnapshotChannel implements RecordingChannel<RecordingSnapshotMsg> {
   public function encode(value:RecordingSnapshotMsg):Bytes return MessagePack.encode(value);
   public function decode(bytes:Bytes):RecordingSnapshotMsg return switch MessagePack.decode<RecordingSnapshotMsg>(bytes) {
     case Ok(value): value;
-    case Err(error): throw new WireFailure(error);
+    case Err(error): throw WireFailure(error);
   };
 }
 
@@ -72,7 +72,7 @@ class CoreSensorChannel implements RecordingChannel<RecordingSensorMsg> {
   public function encode(value:RecordingSensorMsg):Bytes return MessagePack.encode(value);
   public function decode(bytes:Bytes):RecordingSensorMsg return switch MessagePack.decode<RecordingSensorMsg>(bytes) {
     case Ok(value): value;
-    case Err(error): throw new WireFailure(error);
+    case Err(error): throw WireFailure(error);
   };
 }
 
@@ -92,7 +92,7 @@ class CoreFaultChannel implements RecordingChannel<RecordingFaultMsg> {
   public function encode(value:RecordingFaultMsg):Bytes return MessagePack.encode(value);
   public function decode(bytes:Bytes):RecordingFaultMsg return switch MessagePack.decode<RecordingFaultMsg>(bytes) {
     case Ok(value): value;
-    case Err(error): throw new WireFailure(error);
+    case Err(error): throw WireFailure(error);
   };
 }
 
@@ -112,7 +112,7 @@ class CoreWorldChannel implements RecordingChannel<RecordingWorldMsg> {
   public function encode(value:RecordingWorldMsg):Bytes return MessagePack.encode(value);
   public function decode(bytes:Bytes):RecordingWorldMsg return switch MessagePack.decode<RecordingWorldMsg>(bytes) {
     case Ok(value): value;
-    case Err(error): throw new WireFailure(error);
+    case Err(error): throw WireFailure(error);
   };
 }
 
@@ -132,7 +132,7 @@ class CoreWorldEventChannel implements RecordingChannel<RecordingWorldEventMsg> 
   public function encode(value:RecordingWorldEventMsg):Bytes return MessagePack.encode(value);
   public function decode(bytes:Bytes):RecordingWorldEventMsg return switch MessagePack.decode<RecordingWorldEventMsg>(bytes) {
     case Ok(value): value;
-    case Err(error): throw new WireFailure(error);
+    case Err(error): throw WireFailure(error);
   };
 }
 
@@ -152,6 +152,6 @@ class CoreProcessEventChannel implements RecordingChannel<RecordingProcessEventM
   public function encode(value:RecordingProcessEventMsg):Bytes return MessagePack.encode(value);
   public function decode(bytes:Bytes):RecordingProcessEventMsg return switch MessagePack.decode<RecordingProcessEventMsg>(bytes) {
     case Ok(value): value;
-    case Err(error): throw new WireFailure(error);
+    case Err(error): throw WireFailure(error);
   };
 }

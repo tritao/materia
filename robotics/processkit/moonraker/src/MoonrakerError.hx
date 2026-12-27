@@ -18,10 +18,10 @@ enum MoonrakerError {
 class MoonrakerErrors {
   /** Why the machine refused a request, from the body Moonraker answers errors with, or else the body itself. */
   static function reason(body:String):String {
-    var message = switch Json.parse(body) {
+    final message = switch Json.parse(body) {
       case Ok(value):
-        var root = value.asObject();
-        var error = root?.object("error");
+        final root = value.asObject();
+        final error = root?.object("error");
         error?.string("message");
       case Err(_): null;
     };

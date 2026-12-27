@@ -10,20 +10,13 @@ import materia.assembly.AssemblyFrames;
 
 /** Insulated pack enclosure; electrical terminals are isolated from its mounting chassis. */
 class BatteryPack extends MachineComponent implements ElectricalSource {
-  public final nominalVolts:Float;
-  public final capacityWh:Float;
-  public final length:Float;
-  public final width:Float;
-  public final height:Float;
-  public final massKg:Float;
-  public final outlets:Int;
-  public function new(nominalVolts:Float,
-      capacityWh:Float,
-      length:Float,
-      width:Float,
-      height:Float,
-      massKg:Float,
-      outlets:Int = 1) {
+  public function new(public final nominalVolts:Float,
+      public final capacityWh:Float,
+      public final length:Float,
+      public final width:Float,
+      public final height:Float,
+      public final massKg:Float,
+      public final outlets:Int = 1) {
     for (value in [nominalVolts, capacityWh, length, width, height, massKg]) {
       if (!Math.isFinite(value)
         || value <= 0) {
@@ -36,14 +29,7 @@ class BatteryPack extends MachineComponent implements ElectricalSource {
       "Insulated battery pack",
       "plastic",
       true);
-    this.nominalVolts = nominalVolts;
-    this.capacityWh = capacityWh;
-    this.length = length;
-    this.width = width;
-    this.height = height;
-    this.massKg = massKg;
-    this.outlets = outlets;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("nominalVoltage", "V", null, null, nominalVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("capacity", "Wh", capacityWh),
       machinekit.component.Procurement.ProcurementCodec.requirement("continuousCurrent", "A",
@@ -62,23 +48,23 @@ class BatteryPack extends MachineComponent implements ElectricalSource {
         required: false
       });
     }
-    addFacet(new BatteryStorage(nominalVolts, capacityWh));
-    declareMass(massKg, new Vector(0, 0, height / 2));
+    addFacet(BatteryStorage(nominalVolts, capacityWh));
+    declareMass(massKg, Vector(0, 0, height / 2));
   }
   override public function electricalSource():Null<ElectricalSource> return this;
   /** Assumed 1 C continuous discharge and 0.25 C regenerative charge limits of this pack. */
   public function outputRating(name:String):ElectricalSupplyRating {
-    var output = port(name);
+    final output = port(name);
     if (output.kind != ElectricalPower || output.role != Supply) throw "Not a battery output";
     return {
-      voltage: new DcVoltage(nominalVolts),
-      current: new DcCurrent(capacityWh / nominalVolts),
+      voltage: DcVoltage(nominalVolts),
+      current: DcCurrent(capacityWh / nominalVolts),
       regenerativePower: capacityWh * 0.25
     };
   }
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = [
+    final number = machinekit.component.ComponentNumberKey.encode;
+    final inputs = [
       "BatteryPack",
       materialSpec(),
       number(nominalVolts),

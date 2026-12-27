@@ -11,7 +11,7 @@ import machinekit.authoring.RecipeStructureCopy;
 class OccurrencePatternTests {
   static inline final SLOTS = "c1,c2,f1/1,f1/3,f1/4,f2/1,f2/2,f2/3";
 
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function parse(source:String, lug:String):Result<RecipeDocument, String>
     return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap(), ["b1" => lug]);
@@ -20,7 +20,7 @@ class OccurrencePatternTests {
 
   static function rejects(source:String, lug:String, reason:String):Void {
     switch parse(source, lug) {
-      case Ok(_): throw new Exception("Accepted: " + reason);
+      case Ok(_): throw Exception("Accepted: " + reason);
       case Err(message): check(message.contains(reason), reason + " / " + message);
     }
   }
@@ -32,10 +32,10 @@ class OccurrencePatternTests {
   }
 
   static function ids(view:RecipeProjection):String return [for (entry in (view.assembly
-    ?? throw new Exception("Missing view")).occurrences()) entry.occurrenceId].join(",");
+    ?? throw Exception("Missing view")).occurrences()) entry.occurrenceId].join(",");
 
   static function transforms(example:String, lug:String):Void {
-    final project = new RecipeProject("patterns", load(example, lug));
+    final project = RecipeProject("patterns", load(example, lug));
     defer project.close();
     final view = project.current;
     AssemblyViewTests.verify(view);
@@ -51,7 +51,7 @@ class OccurrencePatternTests {
     final turned = view.placementPose("f2/1").location.plane.xDirection;
     check(Math.abs(turned.x) < 1e-6 && Math.abs(turned.y - 1) < 1e-6, "Circular copy did not turn");
 
-    final published = view.assembly ?? throw new Exception("Missing view");
+    final published = view.assembly ?? throw Exception("Missing view");
     final edges = published.relations;
     check(edges.usedBy("c1")[0].children.join(",") == "f1/1,f1/3,f1/4"
       && edges.dependsOn("f1/3")[0].parent == "c1", "Relations included a suppressed slot");
@@ -86,7 +86,7 @@ class OccurrencePatternTests {
       linearPattern "Row" #f9 { seed = "c2" count = 2 dx = 50mm }
       faceMate #e1 { parent = "c1" child = "c2" axis = "z" side = "max" gap = 2mm }
     }';
-    final project = new RecipeProject("mated", load(text, lug));
+    final project = RecipeProject("mated", load(text, lug));
     defer project.close();
     final seat = project.current.placementOrigin("c2");
     check(seat[2] > 1, "Seed was not mated");
@@ -109,7 +109,7 @@ class OccurrencePatternTests {
     rejects(example.replace("placement #d2", "placement #d9 { member = \"f1/1\" }\n  placement #d2"), lug,
       "Unknown member");
 
-    final single = new RecipeProject("single", load(example.replace("count = 5", "count = 1")
+    final single = RecipeProject("single", load(example.replace("count = 5", "count = 1")
       .replace("suppress = [2]", "").replace("dx = 45mm", ""), lug));
     defer single.close();
     check(ids(single.current) == "c1,c2,f2/1,f2/2,f2/3", "A count of one made copies");
@@ -124,10 +124,10 @@ class OccurrencePatternTests {
       .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
     std.fs.Files.writeText(directory + "/patterns.hxon", example).unwrap();
     std.fs.Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Patterned assembly did not open");
-    final project = session.mechanical ?? throw new Exception("Missing assembly");
+    final project = session.mechanical ?? throw Exception("Missing assembly");
     check(session.scene.records().length == 8, "Copies are not in the scene");
     final source = project.current.source;
     check(project.apply(source, source.setPlacement("c1", "y", -20)).unwrap(), "Seed edit failed");
@@ -135,10 +135,10 @@ class OccurrencePatternTests {
     final saved = std.fs.Files.readText(directory + "/patterns.hxon").unwrap();
     check(saved.contains("suppress = [2]") && !saved.contains("f1/1 ") && !saved.contains("#f1/"),
       "Save expanded the pattern");
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen failed");
-    final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
+    final again = reopened.mechanical ?? throw Exception("Missing reopened assembly");
     check(ids(again.current) == SLOTS, "Identity changed on reopen");
     at(again.current, "f1/4", 90, -20, 0);
   }

@@ -12,13 +12,14 @@ class ScrewCollisionPolicy {
       member:String,
       rule:CollisionPairRule,
       reason:CollisionPairStatus):Void {
-    var screws = scene.memberObjects([screw]);
+    final screws = scene.memberObjects([screw]);
     if (screws.length == 0) throw 'Fastening contact has no CAD geometry for screw "$screw"';
-    var targets = scene.memberObjects([member]);
+    final targets = scene.memberObjects([member]);
     if (targets.length == 0) throw 'Fastening contact for screw "$screw" has no CAD geometry for member "$member"';
     for (screwObject in screws) {
       for (target in targets) {
-        var first = scene.description.objects[screwObject], second = scene.description.objects[target];
+        final first = scene.description.objects[screwObject];
+        final second = scene.description.objects[target];
         if (first.body == second.body) continue;
         scene.pair(first.name, second.name, rule, reason, 0.0, 0.0);
       }
@@ -46,13 +47,13 @@ class ScrewCollisionPolicy {
     }
     if (activeScrew != null) {
       if (!activeFound) throw 'Fastening collision has no declared CAD connection for active screw "$activeScrew"';
-      var target = scene.memberObjects([activeScrew]);
+      final target = scene.memberObjects([activeScrew]);
       if (target.length == 0) throw 'Fastening collision has no CAD geometry for active screw "$activeScrew"';
       if (activeBitMember == null || activeBitMember
         == "") {
         throw 'Fastening collision has no named CAD bit for active screw "$activeScrew"';
       }
-      var bit = scene.memberObjects([activeBitMember]);
+      final bit = scene.memberObjects([activeBitMember]);
       if (bit.length == 0) throw 'Fastening collision has no CAD geometry for screwdriver bit "$activeBitMember"';
       for (object in bit) {
         if (!scene.description

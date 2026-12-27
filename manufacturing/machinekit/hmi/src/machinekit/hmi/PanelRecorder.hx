@@ -12,11 +12,8 @@ import cadkit.parametric.recording.DocumentBuilder;
  * corner and point along +Z, so a placement is a translate and a sideways hole tool is a rotate then a translate.
  */
 class PanelRecorder {
-  public final b:DocumentBuilder;
 
-  public function new(b:DocumentBuilder) {
-    this.b = b;
-  }
+  public function new(public final b:DocumentBuilder) {}
 
   public function boxAt(text:String, x0:Float, y0:Float, z0:Float, w:Float, h:Float, d:Float):Feature
     return b.label(b.translate(b.label(b.box(w, h, d), text + " box"), x0, y0, z0), text);
@@ -33,8 +30,8 @@ class PanelRecorder {
       x:Float,
       y:Float,
       z:Float):Feature {
-    var solid = b.label(b.cylinder(radius, length), text + " cylinder");
-    var turned = b.label(b.rotate(solid, new Vector(), axis, angle), text + " turn");
+    final solid = b.label(b.cylinder(radius, length), text + " cylinder");
+    final turned = b.label(b.rotate(solid, Vector(), axis, angle), text + " turn");
     return b.label(b.translate(turned, x, y, z), text);
   }
 
@@ -50,8 +47,8 @@ class PanelRecorder {
   /** A rounded rectangle centred on the axis, extruded from z0 to z1. */
   public function rounded(text:String, width:Dimension, height:Dimension, radius:Dimension, z0:Float,
       z1:Float):Feature {
-    var plane = new Plane(new Vector(0, 0, z0), Vector.X(), Vector.Z());
-    var profile = b.label(b.roundedRectangle(width, height, radius, plane), text + " profile");
+    final plane = Plane(Vector(0, 0, z0), Vector.X(), Vector.Z());
+    final profile = b.label(b.roundedRectangle(width, height, radius, plane), text + " profile");
     return b.label(b.extrude(profile, z1 - z0), text);
   }
 

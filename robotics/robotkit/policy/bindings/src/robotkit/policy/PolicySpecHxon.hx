@@ -21,13 +21,8 @@ import std.schema.Schema;
 
 /** Bound HXON policy document compiled to a validated PolicySpec with lossless editing support. */
 class PolicySpecHxon {
-  public final document:HxonDocument<HxonPolicy>;
-  public final spec:PolicySpec;
 
-  function new(document:HxonDocument<HxonPolicy>, spec:PolicySpec) {
-    this.document = document;
-    this.spec = spec;
-  }
+  function new(public final document:HxonDocument<HxonPolicy>, public final spec:PolicySpec) {}
 
   public var binding:Binding<HxonPolicy> {
     get return document.binding;
@@ -53,7 +48,7 @@ class PolicySpecHxon {
   /** Compile an already-bound `HxonDocument<HxonPolicy>` into a validated PolicySpec. */
   public static function fromDocument(document:HxonDocument<HxonPolicy>):Result<PolicySpecHxon, String> {
     final compiled = try compile(document.value);
-    return Ok(new PolicySpecHxon(document, compiled));
+    return Ok(PolicySpecHxon(document, compiled));
   }
 
   /** Load an HXON policy file from disk and compile it to a validated PolicySpec. */
@@ -133,7 +128,7 @@ class PolicySpecHxon {
     if (data.hold.length > 1)
       return Err('policy spec "$name": expected at most one hold block, got ${data.hold.length}');
 
-    final provenance = new Map<String, String>();
+    final provenance = Map<String, String>();
     for (entry in data.provenance) provenance.set(labelOf(entry.header), entry.value);
 
     final joints:Array<String> = [];
@@ -177,7 +172,7 @@ class PolicySpecHxon {
         || holdData.kd.amount < 0.0) {
         return Err('policy spec "$name": hold gains must be finite and non-negative');
       }
-      final pose = new Map<String, Float>();
+      final pose = Map<String, Float>();
       for (entry in holdData.hold_pose) {
         final jointId = entry.id ?? labelOf(entry.header);
         if (!Math.isFinite(entry.angle.value))
@@ -194,7 +189,7 @@ class PolicySpecHxon {
     };
 
     try {
-      return Ok(new PolicySpec({
+      return Ok(PolicySpec({
         name: name,
         source: provenance,
         model: data.model,

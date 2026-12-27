@@ -14,7 +14,6 @@ import spatialkit.Transform3;
  * differential solves, not iterative IK.
  */
 class FrameVelocityTask implements KinematicTask {
-  public final body:Int;
   public var weight:Float = 1.0;
   final offsetFlat:Array<Float> = [for (_ in 0...7) 0.0];
   var referenceBody = -1;
@@ -27,12 +26,11 @@ class FrameVelocityTask implements KinematicTask {
   final name:String;
   var angularLength:Float = 1.0;
 
-  public function new(model:KinematicModel, body:Int, ?offset:Transform3, ?name:String) {
+  public function new(model:KinematicModel, public final body:Int, ?offset:Transform3, ?name:String) {
     if (model == null
       || body < 0 || body >= model.bodyCount()) {
       throw "Frame velocity task requires a body of the model";
     }
-    this.body = body;
     FlatTransform.write(offset == null ? Transform3.identity() : Transform3.checked(offset,
       "Frame velocity task offset"),
       offsetFlat,
@@ -45,7 +43,7 @@ class FrameVelocityTask implements KinematicTask {
     if (frame < 0 || frame >= model.frameCount()) throw "Frame velocity task requires a frame of the model";
     var offset = model.frameTransform(frame);
     if (extraOffset != null) offset = offset.compose(extraOffset);
-    return new FrameVelocityTask(model, model.frameBody[frame], offset, model.frameIds[frame] + " velocity");
+    return FrameVelocityTask(model, model.frameBody[frame], offset, model.frameIds[frame] + " velocity");
   }
 
   /** Expresses the twist relative to the frame `reference · referenceOffset`. Returns this. */
@@ -91,12 +89,15 @@ class FrameVelocityTask implements KinematicTask {
       residual:Array<Float>,
       jacobian:Array<Float>,
       row:Int):Void {
-    var w = layout.width;
+    final w = layout.width;
     if (pointJacobian.length < 6 * w) pointJacobian.resize(6 * w);
     snapshot.attachedPoseInto(body, offsetFlat, 0, scratch, 0);
     snapshot.pointJacobianColumns(body, scratch[0], scratch[1], scratch[2], layout, pointJacobian);
     // Twist into world coordinates (the reference's rotation), and the reference's own motion out of the rows.
-    var qx = 0.0, qy = 0.0, qz = 0.0, qw = 1.0;
+    var qx = 0.0;
+    var qy = 0.0;
+    var qz = 0.0;
+    var qw = 1.0;
     if (referenceBody >= 0) {
       if (referenceJacobian.length < 6 * w) referenceJacobian.resize(6 * w);
       snapshot.attachedPoseInto(referenceBody, referenceFlat, 0, scratch, 7);
@@ -107,12 +108,12 @@ class FrameVelocityTask implements KinematicTask {
       snapshot.pointJacobianColumns(referenceBody, scratch[0], scratch[1], scratch[2], layout, referenceJacobian);
       for (i in 0...6 * w) pointJacobian[i] -= referenceJacobian[i];
     }
-    var rotation = new Transform3(0.0, 0.0, 0.0, qx, qy, qz, qw);
+    final rotation = Transform3(0.0, 0.0, 0.0, qx, qy, qz, qw);
     for (block in 0...2) {
-      var world = rotation.transformVector(displacement[3 * block],
+      final world = rotation.transformVector(displacement[3 * block],
         displacement[3 * block + 1],
         displacement[3 * block + 2]);
-      var scale = weight * (block == 0 ? 1.0 : angularLength);
+      final scale = weight * (block == 0 ? 1.0 : angularLength);
       residual[row + 3 * block] = scale * world.x;
       residual[row + 3 * block + 1] = scale * world.y;
       residual[row + 3 * block + 2] = scale * world.z;

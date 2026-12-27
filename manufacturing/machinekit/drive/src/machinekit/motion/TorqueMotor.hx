@@ -32,11 +32,11 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
     P.quantity("backEmfConstant", 0.6928203230275509, "V/(rad/s)"),
     P.quantity("phaseResistance", 0.3, "ohm")
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.torque-motor",
+    return recipe.get(() -> ComponentType("machinekit.motion.torque-motor",
       parameters(),
-      v -> new TorqueMotor(v))
+      v -> TorqueMotor(v))
       .numbered(v -> 'TORQUE-MOTOR-ASSUMED-${Dimension.format(v.number("continuousTorque"))}NM-${Dimension.format(v.number("peakTorque"))}NM')
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("outside", "mm", null, null, v.number("outside")),
@@ -56,14 +56,14 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("TORQUE-MOTOR-10NM", "Frameless direct-drive torque motor (reference envelope)", "aluminium 6061", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, [{name: "coggingTorque", unit: "N m"}]));
     if (parameterNumber("continuousTorque") <= 0 || parameterNumber("peakTorque") < parameterNumber("continuousTorque")
       || parameterNumber("ratedSpeed") <= 0 || parameterNumber("maxSpeed") <= parameterNumber("ratedSpeed")
@@ -79,7 +79,7 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
   override public function componentType():Null<ComponentType> return recipeType();
   public var ratingsBasis:materialkit.ValueBasis {
     get {
-      var metadata = EngineeringMetadata.of(this);
+      final metadata = EngineeringMetadata.of(this);
       if (metadata == null) throw "Motor engineering metadata missing";
       return metadata.ratingsBasis;
     }
@@ -134,7 +134,9 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
   /** Stator and rotor across the air gap (`RingParts.framelessMotor`). Envelope detail is the annulus, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var outside = parameterNumber("outside"), bore = parameterNumber("bore"), height = parameterNumber("height");
+    final outside = parameterNumber("outside");
+    final bore = parameterNumber("bore");
+    final height = parameterNumber("height");
     return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.framelessMotor(b, outside, bore,
       height);
   }

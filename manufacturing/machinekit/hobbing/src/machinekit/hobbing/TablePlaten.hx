@@ -22,11 +22,11 @@ class TablePlaten extends MachineComponent {
     P.quantity("stemBore", 0, "mm"),
     P.quantity("stemHeight", 0, "mm")
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.table-platen",
+    return recipe.get(() -> ComponentType("machinekit.hobbing.table-platen",
       parameters(),
-      v -> new TablePlaten(v)).numbered(_ -> "HOBBER-TABLE-PLATEN").procured(_ -> Make("CNC machining"))
+      v -> TablePlaten(v)).numbered(_ -> "HOBBER-TABLE-PLATEN").procured(_ -> Make("CNC machining"))
       .requiringInputs(["outside", "bore", "height", "faceBoltPcd"]));
   }
   public static function catalog():machinekit.catalog.Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Rotary table platen",
@@ -34,14 +34,14 @@ class TablePlaten extends MachineComponent {
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("TABLE-PLATEN-160", "Rotary table platen (reference envelope)", "steel", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, []));
 
   }
@@ -50,16 +50,16 @@ class TablePlaten extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var disk = ComponentEnvelopes.recordAnnular(b, values());
+    final disk = ComponentEnvelopes.recordAnnular(b, values());
     if (parameterNumber("stemHeight") == 0) return disk;
-    var outer = parameterNumber("stemDiameter"),
-      inner = parameterNumber("stemBore"),
-      height = parameterNumber("stemHeight");
+    final outer = parameterNumber("stemDiameter");
+    final inner = parameterNumber("stemBore");
+    final height = parameterNumber("stemHeight");
     if (inner <= parameterNumber("bore")
       || outer <= inner || outer > parameterNumber("outside") || height <= 0) {
       throw "Invalid integral table hub";
     }
-    var hub = b.label(b.cutAll(b.label(b.cylinderZ(outer / 2, -height, 0), "Hub"),
+    final hub = b.label(b.cutAll(b.label(b.cylinderZ(outer / 2, -height, 0), "Hub"),
       [b.cylinderZ(inner / 2, -height - 0.1, 0.1)], ["Hub bore"]), "Bored hub");
     return b.label(b.unionAll([disk, hub]), "Platen");
   }

@@ -11,15 +11,16 @@ import std.text.StringBuilder;
 /** Isolate dissipation in the exact loaded geometry; do not modify saved scene or vendor parameters. */
 class PassiveDynamicsReview {
   static function digest(path:String):String {
-    var hash = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), out = new StringBuilder();
+    final hash = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap());
+    final out = StringBuilder();
     for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
 
   public static function run():Void {
-    var root = ReferenceAssetLocation.DIRECTORY;
-    var path = root + "/arm-design/zeroerr-original.mtrg";
-    var reports:Array<JsonObject> = [];
+    final root = ReferenceAssetLocation.DIRECTORY;
+    final path = root + "/arm-design/zeroerr-original.mtrg";
+    final reports:Array<JsonObject> = [];
     for (test in [
       {id: "zero_joint_losses", damping: 0.0, dt: 0.01},
       {id: "diagnostic_damping_1", damping: 1.0, dt: 0.01},
@@ -28,13 +29,13 @@ class PassiveDynamicsReview {
       {id: "zero_joint_losses_1ms", damping: 0.0, dt: 0.001},
       {id: "zero_joint_losses_half_ms", damping: 0.0, dt: 0.0005}
     ]) {
-      var scene = SceneArtifact.decode(std.fs.Files.read(path).unwrap());
-      var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
+      final scene = SceneArtifact.decode(std.fs.Files.read(path).unwrap());
+      final converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
         AssemblyPhysicalPartView.fromSceneArtifact(scene),
         scene.assemblyState);
-      var moving = [for (j in converted.model.joints) if (j.type != JointType.Fixed) j];
+      final moving = [for (j in converted.model.joints) if (j.type != JointType.Fixed) j];
       if (moving.length != 6) throw "Expected six original joints";
-      var original = [for (j in moving) {
+      final original = [for (j in moving) {
         id: j.id, passive: j.passive, damping: j.damping, frictionLoss: j.frictionLoss, armature: j.armature
       }];
       for (j in moving) {
@@ -43,17 +44,22 @@ class PassiveDynamicsReview {
       }
       converted.model.collisionApproximation = robotkit.model.CollisionApproximation.None;
       for (link in converted.model.links) link.collisionShapes = [];
-      var blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile, 1);
+      final blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile, 1);
       blueprint.linkCollisionShapes.truncate(0);
-      var harness = new SimulationHarness(test.dt, 1, SimulationSpace.MUJOCO);
-      var samples:Array<JsonObject> = [], failure:Null<String> = null;
-      var robot = harness.simulation.addRobot(blueprint);
-      var duration = 60.0, count = (duration / test.dt).toInt(), stride = (0.1 / test.dt).toInt();
+      final harness = SimulationHarness(test.dt, 1, SimulationSpace.MUJOCO);
+      final samples:Array<JsonObject> = [];
+      var failure:Null<String> = null;
+      final robot = harness.simulation.addRobot(blueprint);
+      final duration = 60.0;
+      final count = (duration / test.dt).toInt();
+      final stride = (0.1 / test.dt).toInt();
       try {
         for (step in 0...count) {
           harness.step();
           if (step % stride == 0 || step == count - 1) {
-            var snapshot = robot.snapshot(), q = snapshot.q.toArray(), velocity = snapshot.dq.toArray();
+            final snapshot = robot.snapshot();
+            final q = snapshot.q.toArray();
+            final velocity = snapshot.dq.toArray();
             for (value in q.concat(velocity)) {
               if (!Math.isFinite(value)) throw "Nonfinite passive state";
             }
@@ -70,9 +76,11 @@ class PassiveDynamicsReview {
         }
       } catch (error:Exception) failure = '$error';
       harness.dispose();
-      var lateMaximum = 0.0, earlyMaximum = 0.0;
+      var lateMaximum = 0.0;
+      var earlyMaximum = 0.0;
       for (sample in samples) {
-        var t = StudyInput.number(sample, "t"), maxVelocity = StudyInput.number(sample, "maxVelocityRadS");
+        final t = StudyInput.number(sample, "t");
+        final maxVelocity = StudyInput.number(sample, "maxVelocityRadS");
         if (t >= 50) lateMaximum = Math.max(lateMaximum, maxVelocity);
         if (t <= 10) earlyMaximum = Math.max(earlyMaximum, maxVelocity);
       }
@@ -96,7 +104,7 @@ class PassiveDynamicsReview {
         + ": early max=" + earlyMaximum + " rad/s; late max=" + lateMaximum + " rad/s; failure=" + failure);
       _ = std.io.Stdio.stdout().flush();
     }
-    var directory = root + "/passive-dynamics";
+    final directory = root + "/passive-dynamics";
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     std.fs.Files.writeText(directory + "/review.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

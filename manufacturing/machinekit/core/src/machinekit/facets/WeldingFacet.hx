@@ -43,18 +43,18 @@ struct WeldingFacet {
 
   public static function arcTorch(tcpConnector:String, controlPort:String, stickout:Length, ?maxCurrent:Current,
       ?cooling:String):WeldingFacet
-    return new WeldingFacet(ArcTorch(tcpConnector, controlPort, stickout, maxCurrent, cooling));
+    return WeldingFacet(ArcTorch(tcpConnector, controlPort, stickout, maxCurrent, cooling));
 
   public static function weldingSupply(processes:Array<WeldingProcessKind>, maxCurrent:Current,
       controlInterface:WeldingControlKind, efficiency:Float, ?nominalVoltage:Voltage):WeldingFacet
-    return new WeldingFacet(WeldingSupply(processes, maxCurrent, controlInterface, efficiency, nominalVoltage));
+    return WeldingFacet(WeldingSupply(processes, maxCurrent, controlInterface, efficiency, nominalVoltage));
 
   public static function wireFeed(wireDiameter:Length, maxSpeed:Speed, depositionEfficiency:Float,
       ?mode:String):WeldingFacet
-    return new WeldingFacet(WireFeed(wireDiameter, maxSpeed, depositionEfficiency, mode));
+    return WeldingFacet(WireFeed(wireDiameter, maxSpeed, depositionEfficiency, mode));
 
   public static function workReturn(leadPort:String, contactConnector:String):WeldingFacet
-    return new WeldingFacet(WorkReturn(leadPort, contactConnector));
+    return WeldingFacet(WorkReturn(leadPort, contactConnector));
 
   /** Maximum arc output power (`nominalVoltage * maxCurrent`) for a `WeldingSupply` with nominal voltage. */
   public function maxArcPower():Null<Power> {
@@ -111,7 +111,7 @@ struct WeldingFacet {
   }
 
   public function toFacet():BlueprintFacet {
-    final fields = new Map<String, Value>();
+    final fields = Map<String, Value>();
     switch role {
       case ArcTorch(tcpConnector, controlPort, stickout, maxCurrent, cooling):
         fields.set("role", Text("arc-torch"));
@@ -138,7 +138,7 @@ struct WeldingFacet {
         fields.set("leadPort", Text(leadPort));
         fields.set("contactConnector", Text(contactConnector));
     }
-    return new BlueprintFacet(KIND, fields);
+    return BlueprintFacet(KIND, fields);
   }
 
   public static function fromFacet(facet:BlueprintFacet):Result<WeldingFacet, String> {

@@ -38,36 +38,36 @@ class LinearMountCompliance implements ComponentFacet {
     validate();
   }
   public static function decode(text:String):Null<LinearMountCompliance> {
-    var value = JsonText.parse(text, "mount compliance record");
+    final value = JsonText.parse(text, "mount compliance record");
     if (value == Null) return null;
-    var obj = value.asObject();
+    final obj = value.asObject();
     if (obj == null) throw "Incomplete mount compliance record";
-    return new LinearMountCompliance(fromObject(obj));
+    return LinearMountCompliance(fromObject(obj));
   }
   static function requireString(obj:JsonObject, key:String, message:String):String {
-    var value = obj.string(key);
+    final value = obj.string(key);
     if (value == null) throw message;
     return value;
   }
   static function requireNumber(obj:JsonObject, key:String, message:String):Float {
-    var value = obj.number(key);
+    final value = obj.number(key);
     if (value == null) throw message;
     return value;
   }
   static function fromObject(value:JsonObject):MountComplianceRecord {
-    var frame = value.object("frame");
-    var source = value.array("terms");
+    final frame = value.object("frame");
+    final source = value.array("terms");
     if (frame == null || source == null) throw "Incomplete mount compliance record";
-    var terms:Array<MountComplianceTerm> = [];
+    final terms:Array<MountComplianceTerm> = [];
     for (entry in source) {
-      var term = entry.asObject();
-      var raw = term?.array("members");
-      var assumed = term?.bool("assumed");
+      final term = entry.asObject();
+      final raw = term?.array("members");
+      final assumed = term?.bool("assumed");
       if (term == null || raw == null || assumed == null)
         throw "Incomplete mount compliance term";
-      var ids:Array<String> = [];
+      final ids:Array<String> = [];
       for (item in raw) {
-        var id = item.asText();
+        final id = item.asText();
         if (id == null) throw "Invalid mount member identity";
         ids.push(id);
       }
@@ -81,13 +81,13 @@ class LinearMountCompliance implements ComponentFacet {
         assumed: assumed
       });
     }
-    var schema = value.int("schema");
+    final schema = value.int("schema");
     if (schema == null) throw "Unsupported mount compliance schema";
     return {
       schema: schema,
       host: requireString(value, "host", "Invalid mount compliance host"),
       element: requireString(value, "element", "Invalid mount compliance element"),
-      frame: new AssemblyFrame(requireNumber(frame, "x", "Missing mount frame coordinate: x"), requireNumber(frame, "y",
+      frame: AssemblyFrame(requireNumber(frame, "x", "Missing mount frame coordinate: x"), requireNumber(frame, "y",
         "Missing mount frame coordinate: y"), requireNumber(frame, "z", "Missing mount frame coordinate: z"),
         requireNumber(frame, "qx", "Missing mount frame coordinate: qx"), requireNumber(frame, "qy",
         "Missing mount frame coordinate: qy"), requireNumber(frame, "qz", "Missing mount frame coordinate: qz"),
@@ -128,7 +128,7 @@ class LinearMountCompliance implements ComponentFacet {
     if (data.host == data.element) throw "Mount host and mounted element must differ";
     machinekit.design.DesignGeometry.validateFrame(data.frame);
     if (data.terms == null || data.terms.length == 0) throw "Mount compliance needs explicit load-path terms";
-    var seen:Map<String, Bool> = [];
+    final seen:Map<String, Bool> = [];
     for (term in data.terms) {
       if (term.name == null || term.name.trim() == ""
         || seen.exists(term.name)) {
@@ -139,7 +139,7 @@ class LinearMountCompliance implements ComponentFacet {
         || term.members.length == 0) {
         throw "Mount compliance needs provenance and actual carrying members";
       }
-      var ids:Map<String, Bool> = [];
+      final ids:Map<String, Bool> = [];
       for (id in term.members) {
         member(id);
         if (ids.exists(id)) throw "Duplicate compliance member";
@@ -183,7 +183,8 @@ class LinearMountCompliance implements ComponentFacet {
   /** Centre point load on a simply supported rectangular bar (not a cantilever). */
   public static function barMPerN(spanMm:Float, widthMm:Float, depthMm:Float, youngsPa:Float):Float {
     positive([spanMm, widthMm, depthMm, youngsPa]);
-    var span = spanMm * 1e-3, inertia = widthMm * Math.pow(depthMm, 3) * 1e-12 / 12;
+    final span = spanMm * 1e-3;
+    final inertia = widthMm * Math.pow(depthMm, 3) * 1e-12 / 12;
     return Math.pow(span, 3) / (48 * youngsPa * inertia);
   }
   static function positive(values:Array<Float>):Void {

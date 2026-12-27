@@ -15,16 +15,16 @@ import std.schema.Schema;
 /** HXON evaluates shared properties as ordinary dependencies. Position,
     handing and opening percentage stay on the individual opening. */
 class OpeningTypes {
-  static final families = [new TypeFamily("doorType", "door"), new TypeFamily("windowType", "window")];
+  static final families = [TypeFamily("doorType", "door"), TypeFamily("windowType", "window")];
 
   static function family(kind:String):TypeFamily {
     for (item in families) {
       if (item.instance == kind || item.definition == kind) return item;
     }
-    throw new Exception("Unknown opening family " + kind);
+    throw Exception("Unknown opening family " + kind);
   }
 
-  public static function library(plan:Plan):TypeLibrary return new TypeLibrary(plan, families);
+  public static function library(plan:Plan):TypeLibrary return TypeLibrary(plan, families);
 
   /** The values that the building schema allows for a field, or an empty array when any text will do. */
   public static function choices(kind:String, name:String):Array<String>
@@ -33,14 +33,14 @@ class OpeningTypes {
   /** The embedded building schema; one that does not parse is a bug in the kit. */
   internal static function schema():Schema return switch Plan.schema() {
     case Ok(parsed): parsed;
-    case Err(error): throw new Exception('Invalid building schema: $error');
+    case Err(error): throw Exception('Invalid building schema: $error');
   };
 
   public static function parameters(kind:String):ComponentContract {
     final spec = family(kind);
-    return new ComponentContract(spec, schema(), unit, key -> switch key {
-      case "mullions", "transoms": new ParameterHints([], 0, 6);
-      default: new ParameterHints(choices(kind, key));
+    return ComponentContract(spec, schema(), unit, key -> switch key {
+      case "mullions", "transoms": ParameterHints([], 0, 6);
+      default: ParameterHints(choices(kind, key));
     });
   }
 
@@ -134,10 +134,10 @@ class OpeningTypes {
 
   static function doorModel(d:DoorTypeInput, ?materials:bimkit.core.OpeningMaterials):Result<Opening, String> {
     final id = try Plan.identity(d.header);
-    final trim = new bimkit.core.DoorTrim(d.interiorCasing, d.exteriorCasing, try Plan.mm(d.casingWidth, id, true),
+    final trim = bimkit.core.DoorTrim(d.interiorCasing, d.exteriorCasing, try Plan.mm(d.casingWidth, id, true),
       try Plan.mm(d.casingDepth, id, true), d.casingFinish, d.threshold, try Plan.mm(d.thresholdThickness, id, true),
       try Plan.mm(d.thresholdRecess, id), d.thresholdFinish);
-    return checked(new Opening(id, d.header.labels[0], "door", 0, try Plan.mm(d.width, id, true),
+    return checked(Opening(id, d.header.labels[0], "door", 0, try Plan.mm(d.width, id, true),
       try Plan.mm(d.height, id, true), 0, try Plan.mm(d.frameWidth, id), operation: d.operation,
       frameFinish: d.frameFinish,
       handle: d.handle, frameDepth: try Plan.mm(d.frameDepth, id), framePosition: d.framePosition,
@@ -148,7 +148,7 @@ class OpeningTypes {
 
   static function windowModel(w:WindowTypeInput, ?materials:bimkit.core.OpeningMaterials):Result<Opening, String> {
     final id = try Plan.identity(w.header);
-    return checked(new Opening(id, w.header.labels[0], "window", 0, try Plan.mm(w.width, id, true),
+    return checked(Opening(id, w.header.labels[0], "window", 0, try Plan.mm(w.width, id, true),
       try Plan.mm(w.height, id, true), try Plan.mm(w.sill, id), try Plan.mm(w.frameWidth, id),
       w.mullions, w.transoms, w.operation, frameFinish: w.frameFinish, frameDepth: try Plan.mm(w.frameDepth, id),
       framePosition: w.framePosition, setback: try Plan.mm(w.setback, id),

@@ -175,7 +175,6 @@ typedef AssemblySimOptions = {
 
 /** Pure-data compiled SI articulation ready for SimKit / MuJoCo instantiation or inspection. */
 class AssemblySimModel {
-  public final assemblyName:String;
   public final bodies:ReadonlyArray<AssemblyBodySpec>;
   public final joints:ReadonlyArray<AssemblyJointSpec>;
   public final actuatedJoints:ReadonlyArray<AssemblyJointSpec>;
@@ -185,17 +184,16 @@ class AssemblySimModel {
   final jointsById:Map<String, AssemblyJointSpec>;
   final jointsByAlias:Map<String, AssemblyJointSpec>;
 
-  public function new(assemblyName:String, bodies:Array<AssemblyBodySpec>, joints:Array<AssemblyJointSpec>,
+  public function new(public final assemblyName:String, bodies:Array<AssemblyBodySpec>, joints:Array<AssemblyJointSpec>,
       warnings:Array<String>) {
-    this.assemblyName = assemblyName;
     this.bodies = bodies;
     this.joints = joints;
     this.actuatedJoints = [for (j in joints) if (j.isActuated()) j];
     this.warnings = warnings;
-    bodiesById = new Map();
+    bodiesById = Map();
     for (b in bodies) bodiesById.set(b.id, b);
-    jointsById = new Map();
-    jointsByAlias = new Map();
+    jointsById = Map();
+    jointsByAlias = Map();
     for (j in joints) {
       jointsById.set(j.id, j);
       if (j.mateId != null && !jointsByAlias.exists(j.mateId)) jointsByAlias.set(j.mateId, j);
@@ -218,7 +216,7 @@ class AssemblySimModel {
   public function validate():Result<Void, String> {
     if (bodies.length == 0) return Err('AssemblySimModel "$assemblyName" has zero bodies');
 
-    final seenBodies = new Map<String, Bool>();
+    final seenBodies = Map<String, Bool>();
     for (b in bodies) {
       if (b.id.trim() == "") return Err('AssemblySimModel "$assemblyName" contains a body with empty ID');
       if (seenBodies.exists(b.id)) return Err('Duplicate body ID "${b.id}" in "$assemblyName"');
@@ -264,7 +262,7 @@ class AssemblySimModel {
       }
     }
 
-    final seenJoints = new Map<String, Bool>();
+    final seenJoints = Map<String, Bool>();
     for (j in joints) {
       if (j.id.trim() == "") return Err('AssemblySimModel "$assemblyName" contains a joint with empty ID');
       if (seenJoints.exists(j.id)) return Err('Duplicate joint ID "${j.id}" in "$assemblyName"');

@@ -68,7 +68,7 @@ class HzMotionCatalog {
   public static function models():Array<String> return [for (p in HzMotionData.parts()) p.model];
   public static function revisions():Array<String> return [revision(), "hzmotion-pdf-2025-04-09-v1"];
   public static function get(model:String, ?revision:String):HzMotionSpec {
-    var parts = revision == null || revision == HzMotionCatalog.revision()
+    final parts = revision == null || revision == HzMotionCatalog.revision()
       ? HzMotionData.parts() : revision == "hzmotion-pdf-2025-04-09-v1" ? HzMotionData.legacyParts() : [];
     for (p in parts) {
       if (p.model == model) return p;
@@ -79,7 +79,7 @@ class HzMotionCatalog {
   public static function discrepancies():Array<String> return HzMotionData.discrepancies();
   public static function revision():String return HzMotionData.revision();
   public static function sourceUrl(model:String):String {
-    var p = get(model);
+    final p = get(model);
     return 'https://www.hzmotion.com/pdf/${p.source=="motor"?"Motor_Bracket":"Ballscrew_support_unit"}.pdf#page=${p.page}';
   }
 }

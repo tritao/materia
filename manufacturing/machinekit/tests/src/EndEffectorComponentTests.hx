@@ -48,20 +48,21 @@ class EndEffectorComponentTests {
     return cup.effectiveAreaMm2 ?? throw "Suction cup has no rated area: " + cup.designation;
 
   public static function run():Void {
-    var vendorCup = SuctionCup.model("10.01.01.11401");
-    var vendorEjector = VacuumGenerator.model("10.02.01.00563");
-    var vendorFitting = new PushInFitting("10.08.02.00203");
-    var cup30 = SuctionCup.model("10.01.01.11400");
-    var cup50 = SuctionCup.model("10.01.01.11441");
+    final vendorCup = SuctionCup.model("10.01.01.11401");
+    final vendorEjector = VacuumGenerator.model("10.02.01.00563");
+    final vendorFitting = PushInFitting("10.08.02.00203");
+    final cup30 = SuctionCup.model("10.01.01.11400");
+    final cup50 = SuctionCup.model("10.01.01.11441");
     if (cup30.massProperties().mass >= vendorCup.massProperties().mass
       || cup50.massProperties().mass <= vendorCup.massProperties().mass || ratedArea(cup30)
       >= ratedArea(vendorCup) || ratedArea(cup50)
       <= ratedArea(vendorCup)) {
       throw "Catalog cup sizes must have distinct mass and rated area";
     }
-    var sxtMaster = new BayonetChangerMaster("10.07.13.00013");
-    var sxtTool = new BayonetChangerTool("10.07.13.00018");
-    var masterHalf = sxtMaster.coupling(), toolHalf = sxtTool.coupling();
+    final sxtMaster = BayonetChangerMaster("10.07.13.00013");
+    final sxtTool = BayonetChangerTool("10.07.13.00018");
+    final masterHalf = sxtMaster.coupling();
+    final toolHalf = sxtTool.coupling();
     if (masterHalf == null || toolHalf == null || masterHalf.key != toolHalf.key
       || !PortInterfaces.compatible(sxtMaster.port("airOut2").iface,
       sxtTool.port("airIn2").iface) || PortInterfaces.compatible(sxtMaster.port("airOut2").iface,
@@ -70,14 +71,14 @@ class EndEffectorComponentTests {
       > 1e-9) {
       throw "Schmalz SXT pair has incorrect fit, channels or mass";
     }
-    var hose = RoutedHose.stock("10.07.09.00001",
-      [new Vector(0, 0, 0), new Vector(0, 0, 100), new Vector(100, 0, 100)]);
+    final hose = RoutedHose.stock("10.07.09.00001",
+      [Vector(0, 0, 0), Vector(0, 0, 100), Vector(100, 0, 100)]);
     if (Math.abs(hose.lengthMm - 200) > 1e-9 || Math.abs(hose.massProperties().mass - 0.0022) > 1e-9
       || hose.bom.partNumber.indexOf("10.07.09.00001-L200") != 0 || !PortInterfaces.compatible(hose.port("input").iface,
       vendorFitting.port("hose").iface)) {
       throw "Cut hose must retain routed length, mass and tube fit";
     }
-    var mismatch = new MachineAssembly();
+    final mismatch = MachineAssembly();
     mismatch.addComponent("fitting", vendorFitting);
     mismatch.addComponent("hose", hose);
     mismatch.exposePort("inlet", "fitting", "hose");
@@ -106,37 +107,37 @@ class EndEffectorComponentTests {
       - 0.015) > 1e-9) {
       throw "Schmalz force-derived area or declared masses are incorrect";
     }
-    var example = SchmalzEndEffectorExample.build();
+    final example = SchmalzEndEffectorExample.build();
     if (example.validate().length != 0 || !example.upstreamChain("cup", "vacuum").join(" ← ").contains("fitting/thread")
       || example.billOfMaterials().lines().length != 6 || example.massPropertiesAtMount().unaccounted.length
       != 0) {
       throw "Schmalz EOAT must validate with a complete service chain, BOM and mass";
     }
-    var master = new ToolChangerMaster(2);
-    var tool = new ToolChangerTool(2);
+    final master = ToolChangerMaster(2);
+    final tool = ToolChangerTool(2);
     if (master.port("airOut2").name != "airOut2" || tool.port("airIn2").name != "airIn2" || master.port("lock").required
       != true || tool.port("signalIn").required != true) {
       throw "Changer channels or required ports are missing";
     }
-    var gripper = new ParallelGripper(new ParallelGripperSpec(32, 50, 60, 12));
-    var gripperHousing = [for (entry in gripper.components()) if (entry.id == "body") entry.component][0];
-    var gripperFinger = [for (entry in gripper.components()) if (entry.id == "fingerLeft") entry.component][0];
-    var fingerRecipe = gripperFinger.componentType();
+    final gripper = ParallelGripper(ParallelGripperSpec(32, 50, 60, 12));
+    final gripperHousing = [for (entry in gripper.components()) if (entry.id == "body") entry.component][0];
+    final gripperFinger = [for (entry in gripper.components()) if (entry.id == "fingerLeft") entry.component][0];
+    final fingerRecipe = gripperFinger.componentType();
     if (fingerRecipe == null) throw "A replaceable finger must have a saved component recipe";
-    var rebuiltFinger = fingerRecipe.create(gripperFinger.values());
+    final rebuiltFinger = fingerRecipe.create(gripperFinger.values());
     if (!(rebuiltFinger is ParallelGripperFinger)) throw "Saved gripper fingers must rebuild as physical finger parts";
-    var rebuiltFingerSpec = rebuiltFinger.spec;
+    final rebuiltFingerSpec = rebuiltFinger.spec;
     if (rebuiltFingerSpec.expectedPartWidth != 50
       || rebuiltFingerSpec.openingTravel != 12 || rebuiltFingerSpec.fingerDepth != gripper.spec.fingerDepth) {
       throw "A saved finger recipe must retain its gripper width and opening-derived envelope";
     }
-    var toolJawAxis = AssemblyFrames.transformVector(gripperHousing.connector("tcp").frame, 1, 0, 0);
-    var toolFingerAxis = AssemblyFrames.transformVector(gripperHousing.connector("tcp").frame, 0, 0, 1);
-    var gripperState = new cadkit.modeling.AssemblyState(gripper.definition());
-    var fingerPose = gripperState.worldPose("fingerLeft");
-    var fingerTip = AssemblyFrames.transformPoint(fingerPose, 0, 0, gripper.spec.fingerLength);
-    var tcpFrame = gripperState.worldConnector("body", "tcp");
-    var gripperIssues:Array<String> = [];
+    final toolJawAxis = AssemblyFrames.transformVector(gripperHousing.connector("tcp").frame, 1, 0, 0);
+    final toolFingerAxis = AssemblyFrames.transformVector(gripperHousing.connector("tcp").frame, 0, 0, 1);
+    final gripperState = cadkit.modeling.AssemblyState(gripper.definition());
+    final fingerPose = gripperState.worldPose("fingerLeft");
+    final fingerTip = AssemblyFrames.transformPoint(fingerPose, 0, 0, gripper.spec.fingerLength);
+    final tcpFrame = gripperState.worldConnector("body", "tcp");
+    final gripperIssues:Array<String> = [];
     if (gripper.spec.totalJawTravel != 24) gripperIssues.push("jaw stroke");
     if (gripper.spec.fingerDepth != gripper.spec.bodyDepth) gripperIssues.push("pad depth");
     if (gripper.connector("tcp").connectorName != "tcp") gripperIssues.push("TCP exposure");
@@ -166,11 +167,11 @@ class EndEffectorComponentTests {
       > 0) {
       throw 'Pneumatic gripper assembly interface is incomplete: ${gripperIssues.join(", ")}';
     }
-    var tendingSpec = new ParallelGripperSpec(32, 60, 60, 16, false, 40, 6);
-    var tendingFinger = new ParallelGripperFinger(tendingSpec, -1);
-    var tendingFingerRecipe = tendingFinger.componentType();
-    var tendingJaw = new ParallelGripperJaw(tendingSpec, -1);
-    var tendingJawRecipe = tendingJaw.componentType();
+    final tendingSpec = ParallelGripperSpec(32, 60, 60, 16, false, 40, 6);
+    final tendingFinger = ParallelGripperFinger(tendingSpec, -1);
+    final tendingFingerRecipe = tendingFinger.componentType();
+    final tendingJaw = ParallelGripperJaw(tendingSpec, -1);
+    final tendingJawRecipe = tendingJaw.componentType();
     if (tendingSpec.fingerDepth != 40 || tendingSpec.fingerDepth >= tendingSpec.bodyDepth
       || tendingSpec.fingerWidth != 6 || tendingFingerRecipe == null || tendingJawRecipe == null
       || cast(tendingFingerRecipe.create(tendingFinger.values()), ParallelGripperFinger).spec.fingerDepth != 40
@@ -180,21 +181,25 @@ class EndEffectorComponentTests {
       > 1e-9) {
       throw "Tending contact finger dimensions must survive saved part recipes";
     }
-    var supportedGripper = new ParallelGripper(new ParallelGripperSpec(32, 60, 60, 16, true));
-    var leftFinger = [for (entry in supportedGripper.components()) if (entry.id == "fingerLeft") entry.component][0];
-    var rightFinger = [for (entry in supportedGripper.components()) if (entry.id == "fingerRight") entry.component][0];
-    var leftStep = CollisionHullFacet.of(leftFinger), rightStep = CollisionHullFacet.of(rightFinger);
+    final supportedGripper = ParallelGripper(ParallelGripperSpec(32, 60, 60, 16, true));
+    final leftFinger = [for (entry in supportedGripper.components()) if (entry.id == "fingerLeft") entry.component][0];
+    final rightFinger =
+      [for (entry in supportedGripper.components()) if (entry.id == "fingerRight") entry.component][0];
+    final leftStep = CollisionHullFacet.of(leftFinger);
+    final rightStep = CollisionHullFacet.of(rightFinger);
     if (leftStep == null || rightStep == null
       || leftStep.hulls.length != 2 || rightStep.hulls.length != 2 || !(leftFinger.massProperties().mass
       > gripper.components().filter(entry -> entry.id == "fingerLeft")[0].component
       .massProperties().mass)) {
       throw "A supported gripper needs separate convex pad and load-bearing step shapes";
     }
-    var leftToeMinX = Math.POSITIVE_INFINITY, rightToeMaxX = Math.NEGATIVE_INFINITY;
-    var leftToeMinZ = Math.POSITIVE_INFINITY, leftToeMaxZ = Math.NEGATIVE_INFINITY;
+    var leftToeMinX = Math.POSITIVE_INFINITY;
+    var rightToeMaxX = Math.NEGATIVE_INFINITY;
+    var leftToeMinZ = Math.POSITIVE_INFINITY;
+    var leftToeMaxZ = Math.NEGATIVE_INFINITY;
     for (index in 0...leftStep.hulls[1].length) {
-      var coordinate = index % 3;
-      var value = leftStep.hulls[1][index];
+      final coordinate = index % 3;
+      final value = leftStep.hulls[1][index];
       if (coordinate == 0) leftToeMinX = Math.min(leftToeMinX, value);
       if (coordinate == 2) {
         leftToeMinZ = Math.min(leftToeMinZ, value);
@@ -212,19 +217,20 @@ class EndEffectorComponentTests {
       > 1e-9) {
       throw "The mirrored support steps must extend inward beneath the fingertip plane";
     }
-    var gripperBody = new ParallelGripperBody(new ParallelGripperSpec(32, 50, 60, 12));
-    var customBody = new ParallelGripperBody(new ParallelGripperSpec(32, 70, 60, 16, false, 46, 6));
-    var customRecipe = customBody.componentType();
+    final gripperBody = ParallelGripperBody(ParallelGripperSpec(32, 50, 60, 12));
+    final customBody = ParallelGripperBody(ParallelGripperSpec(32, 70, 60, 16, false, 46, 6));
+    final customRecipe = customBody.componentType();
     if (customRecipe == null) throw "Gripper housing needs a saved component recipe";
-    var restoredBody = cast(customRecipe.create(customBody.values()), ParallelGripperBody);
+    final restoredBody = cast(customRecipe.create(customBody.values()), ParallelGripperBody);
     if (restoredBody.spec.fingerWidth != 6 || restoredBody.spec.fingerDepth != 46)
       throw "Gripper housing reconstruction must preserve the custom contact-pad dimensions";
-    var restoredGrips = [for (facet in restoredBody.facets()) if ((facet is machinekit.robotics.GripFacet)) cast(facet,
+    final restoredGrips =
+      [for (facet in restoredBody.facets()) if ((facet is machinekit.robotics.GripFacet)) cast(facet,
       machinekit.robotics.GripFacet)];
     if (restoredGrips.length != 1 || restoredGrips[0].fingerPadTorsionalFrictionMm != 4.5)
       throw "A saved 6 mm pad must retain its 1.5-times-half-width torsional friction, not the 8 mm default";
-    var gripperTool = new ArmGripperTool(32, 50, 60, 12).build(new RobotFlange(50));
-    var gripperControls = EndEffectorControls.derive(gripperTool, "tool");
+    final gripperTool = ArmGripperTool(32, 50, 60, 12).build(RobotFlange(50));
+    final gripperControls = EndEffectorControls.derive(gripperTool, "tool");
     if (gripperControls.grippers.length != 1 || gripperControls.grippers[0].sensor != "tool/gripper/gripped"
       || gripperControls.gripperChannel(gripperControls.grippers[0].member) != "tool/gripper/body.close"
       || gripperControls.grippers[0].minimumPartWidthMm != 38 || gripperControls.grippers[0].maximumPartWidthMm != 62
@@ -232,17 +238,17 @@ class EndEffectorComponentTests {
       != ParallelGripperSpec.FINGER_PAD_FRICTION_COEFFICIENT) {
       throw "Arm gripper tool must publish its logical command and physical jaw switch";
     }
-    var gripperSceneTools = RobotScene.robotTools(gripperTool, "tool");
+    final gripperSceneTools = RobotScene.robotTools(gripperTool, "tool");
     if (gripperSceneTools.length != 1 || gripperSceneTools[0].kind != "gripper"
       || gripperSceneTools[0].contact.occurrence != "tool/gripper/body" || gripperSceneTools[0].sensor
       != "tool/gripper/gripped") {
       throw "Robot scene must bind the physical TCP, close channel and jaw switch";
     }
-    var gripperChannel = gripperControls.gripperChannel(gripperControls.grippers[0].member);
+    final gripperChannel = gripperControls.gripperChannel(gripperControls.grippers[0].member);
     if (gripperChannel == null) throw "Missing gripper channel";
-    var logicalGripper = new GripperChannels(gripperChannel);
-    var logicalDeclaration = logicalGripper.declarations()[0];
-    var safeOpen = switch logicalDeclaration.safeValue {
+    final logicalGripper = GripperChannels(gripperChannel);
+    final logicalDeclaration = logicalGripper.declarations()[0];
+    final safeOpen = switch logicalDeclaration.safeValue {
       case Digital(value):
         !value;
       case _:
@@ -250,31 +256,31 @@ class EndEffectorComponentTests {
     };
     if (logicalDeclaration.id != "tool/gripper/body.close" || !safeOpen || !logicalDeclaration.keepOnStop)
       throw "Gripper command must default open on a fault and retain a grasp through an ordinary stop";
-    var faces:Array<GraspPlane> = [
-      new GraspPlane(origin: new Vec3(-30, 0, 15), normal: new Vec3(-1, 0, 0)),
-      new GraspPlane(origin: new Vec3(30, 0, 15), normal: new Vec3(1, 0, 0)),
-      new GraspPlane(origin: new Vec3(0, -25, 15), normal: new Vec3(0, -1, 0)),
-      new GraspPlane(origin: new Vec3(0, 25, 15), normal: new Vec3(0, 1, 0)),
-      new GraspPlane(origin: new Vec3(0, 0, 0), normal: new Vec3(0, 0, -1)),
-      new GraspPlane(origin: new Vec3(0, 0, 30), normal: new Vec3(0, 0, 1))
+    final faces:Array<GraspPlane> = [
+      GraspPlane(origin: Vec3(-30, 0, 15), normal: Vec3(-1, 0, 0)),
+      GraspPlane(origin: Vec3(30, 0, 15), normal: Vec3(1, 0, 0)),
+      GraspPlane(origin: Vec3(0, -25, 15), normal: Vec3(0, -1, 0)),
+      GraspPlane(origin: Vec3(0, 25, 15), normal: Vec3(0, 1, 0)),
+      GraspPlane(origin: Vec3(0, 0, 0), normal: Vec3(0, 0, -1)),
+      GraspPlane(origin: Vec3(0, 0, 30), normal: Vec3(0, 0, 1))
     ];
-    var hull:Array<Vec3> = [];
+    final hull:Array<Vec3> = [];
     for (x in [-30.0, 30.0]) {
       for (y in [-25.0, 25.0]) {
-        for (z in [0.0, 30.0]) hull.push(new Vec3(x, y, z));
+        for (z in [0.0, 30.0]) hull.push(Vec3(x, y, z));
       }
     }
-    var grasp = Grasp.find(faces, hull, new Vec3(0, 0, 1), 44, 60, 76, 60);
-    var jawAxis = grasp.toolRotation.rotate(new Vec3(1, 0, 0));
-    var fingerAxis = grasp.toolRotation.rotate(new Vec3(0, 0, 1));
+    final grasp = Grasp.find(faces, hull, Vec3(0, 0, 1), 44, 60, 76, 60);
+    final jawAxis = grasp.toolRotation.rotate(Vec3(1, 0, 0));
+    final fingerAxis = grasp.toolRotation.rotate(Vec3(0, 0, 1));
     if (Math.abs(grasp.widthMm - 60) > 1e-6
       || Math.abs(grasp.contact.z) > 1e-6 || Math.abs(jawAxis.x - 1) > 1e-6 || Math.abs(fingerAxis.z + 1)
       > 1e-6) {
       throw "Grasp must choose nominal opposing faces and put the inserted finger TCP at the far-side plane, pointing into the blank";
     }
-    var sideGrasp = Grasp.find(faces, hull, new Vec3(0, 1, 0), 44, 60, 76, 60, new Vec3(1, 0, 0));
-    var sideJawAxis = sideGrasp.toolRotation.rotate(new Vec3(1, 0, 0));
-    var sideFingerAxis = sideGrasp.toolRotation.rotate(new Vec3(0, 0, 1));
+    final sideGrasp = Grasp.find(faces, hull, Vec3(0, 1, 0), 44, 60, 76, 60, Vec3(1, 0, 0));
+    final sideJawAxis = sideGrasp.toolRotation.rotate(Vec3(1, 0, 0));
+    final sideFingerAxis = sideGrasp.toolRotation.rotate(Vec3(0, 0, 1));
     if (Math.abs(sideGrasp.widthMm - 60) > 1e-6 || Math.abs(sideGrasp.contact.y + 25) > 1e-6
       || Math.abs(sideJawAxis.x - 1) > 1e-6 || Math.abs(sideFingerAxis.y + 1)
       > 1e-6) {
@@ -284,51 +290,51 @@ class EndEffectorComponentTests {
     for (selected in [grasp, sideGrasp]) {
       for (tilt in [
         Quat.identity(),
-        Quat.fromAxisAngle(new Vec3(1, 2, 0), 0.055),
-        Quat.fromAxisAngle(new Vec3(1, -2, 3), 0.6)
+        Quat.fromAxisAngle(Vec3(1, 2, 0), 0.055),
+        Quat.fromAxisAngle(Vec3(1, -2, 3), 0.6)
       ]) {
-        var approach = tilt.rotate(selected.approachAxis);
-        var base = tilt.multiply(selected.toolRotation);
+        final approach = tilt.rotate(selected.approachAxis);
+        final base = tilt.multiply(selected.toolRotation);
         for (roll in [0.0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
-          var rolled = Grasp.rolledOrientation(base, approach, roll);
-          if (rolled.rotate(new Vec3(0, 0, 1)).dot(approach) > -1 + 1e-9
-            || Math.abs(rolled.rotate(new Vec3(1, 0, 0)).dot(approach)) > 1e-9) {
+          final rolled = Grasp.rolledOrientation(base, approach, roll);
+          if (rolled.rotate(Vec3(0, 0, 1)).dot(approach) > -1 + 1e-9
+            || Math.abs(rolled.rotate(Vec3(1, 0, 0)).dot(approach)) > 1e-9) {
             throw "Tool roll tilted the fingers away from the live grasp normal";
           }
         }
-        var reversed = Grasp.rolledOrientation(base, approach, Math.PI).rotate(new Vec3(1, 0, 0));
-        if (reversed.dot(base.rotate(new Vec3(1, 0, 0))) > -1 + 1e-9)
+        final reversed = Grasp.rolledOrientation(base, approach, Math.PI).rotate(Vec3(1, 0, 0));
+        if (reversed.dot(base.rotate(Vec3(1, 0, 0))) > -1 + 1e-9)
           throw "A half turn must reverse the jaw axis without changing the insertion axis";
       }
     }
     var noFit = false;
-    try Grasp.find(faces, hull, new Vec3(0, 0, 1), 61, 65, 70, 60) catch (_:Exception) noFit = true;
+    try Grasp.find(faces, hull, Vec3(0, 0, 1), 61, 65, 70, 60) catch (_:Exception) noFit = true;
     if (!noFit) throw "Grasp planner accepted a blank outside the jaw opening range";
-    var squareFaces:Array<GraspPlane> = [
-      new GraspPlane(origin: new Vec3(-30, 0, 15), normal: new Vec3(-1, 0, 0)),
-      new GraspPlane(origin: new Vec3(30, 0, 15), normal: new Vec3(1, 0, 0)),
-      new GraspPlane(origin: new Vec3(0, -30, 15), normal: new Vec3(0, -1, 0)),
-      new GraspPlane(origin: new Vec3(0, 30, 15), normal: new Vec3(0, 1, 0)),
-      new GraspPlane(origin: new Vec3(0, 0, 0), normal: new Vec3(0, 0, -1)),
-      new GraspPlane(origin: new Vec3(0, 0, 30), normal: new Vec3(0, 0, 1))
+    final squareFaces:Array<GraspPlane> = [
+      GraspPlane(origin: Vec3(-30, 0, 15), normal: Vec3(-1, 0, 0)),
+      GraspPlane(origin: Vec3(30, 0, 15), normal: Vec3(1, 0, 0)),
+      GraspPlane(origin: Vec3(0, -30, 15), normal: Vec3(0, -1, 0)),
+      GraspPlane(origin: Vec3(0, 30, 15), normal: Vec3(0, 1, 0)),
+      GraspPlane(origin: Vec3(0, 0, 0), normal: Vec3(0, 0, -1)),
+      GraspPlane(origin: Vec3(0, 0, 30), normal: Vec3(0, 0, 1))
     ];
-    var squareHull:Array<Vec3> = [];
+    final squareHull:Array<Vec3> = [];
     for (x in [-30.0, 30.0]) {
       for (y in [-30.0, 30.0]) {
-        for (z in [0.0, 30.0]) squareHull.push(new Vec3(x, y, z));
+        for (z in [0.0, 30.0]) squareHull.push(Vec3(x, y, z));
       }
     }
-    var preferred = Grasp.find(squareFaces, squareHull, new Vec3(0, 0, 1), 44, 60, 76, 60, new Vec3(1, 0, 0));
+    final preferred = Grasp.find(squareFaces, squareHull, Vec3(0, 0, 1), 44, 60, 76, 60, Vec3(1, 0, 0));
     if (Math.abs(preferred.widthAxis.x - 1.0)
       > 1e-9) {
       throw "An equal-width grasp must use the cell's preferred jaw axis";
     }
-    var measuredBox = machinekit.component.PartRecordings.evaluate(b -> b.block(60, 50, 30));
-    var measuredFaces = GeometricConnectors.planarFaces(GeometricConnectors.describeFaces(measuredBox.shape));
+    final measuredBox = machinekit.component.PartRecordings.evaluate(b -> b.block(60, 50, 30));
+    final measuredFaces = GeometricConnectors.planarFaces(GeometricConnectors.describeFaces(measuredBox.shape));
     measuredBox.close();
     if (measuredFaces.length != 6) throw "Saved CAD face descriptors must decode as typed planar faces";
-    var dualTool = new DualArmGripperTool(32, 60, 60, 16);
-    var mixedTool = new DualArmGripperTool(32,
+    final dualTool = DualArmGripperTool(32, 60, 60, 16);
+    final mixedTool = DualArmGripperTool(32,
       50,
       60,
       16,
@@ -336,47 +342,49 @@ class EndEffectorComponentTests {
       20,
       6,
       null,
-      new ParallelGripperSpec(25, 90, 45, 12, false, 15, 6));
-    var mixedEffector = mixedTool.build(new RobotFlange(50));
-    var mixedTools = RobotScene.robotTools(mixedEffector, "tool");
-    var mixedA = [for (entry in mixedTools) if (entry.channel == "tool/gripperA/body.close") entry.gripper][0];
-    var mixedB = [for (entry in mixedTools) if (entry.channel == "tool/gripperB/body.close") entry.gripper][0];
+      ParallelGripperSpec(25, 90, 45, 12, false, 15, 6));
+    final mixedEffector = mixedTool.build(RobotFlange(50));
+    final mixedTools = RobotScene.robotTools(mixedEffector, "tool");
+    final mixedA = [for (entry in mixedTools) if (entry.channel == "tool/gripperA/body.close") entry.gripper][0];
+    final mixedB = [for (entry in mixedTools) if (entry.channel == "tool/gripperB/body.close") entry.gripper][0];
     if (mixedA == null || mixedB == null || mixedA.nominalPartWidthMm != 50
       || mixedB.nominalPartWidthMm != 90 || mixedA.fingerLengthMm != 60 || mixedB.fingerLengthMm
       != 45) {
       throw "Independently commissioned grippers must preserve their distinct physical width feedback";
     }
-    var dualEffector = dualTool.build(new RobotFlange(50));
-    var dualControls = EndEffectorControls.derive(dualEffector, "tool");
-    var dualPoses = dualEffector.solvedPoses();
-    var dualA = dualPoses.get("gripperA/body"), dualB = dualPoses.get("gripperB/body");
+    final dualEffector = dualTool.build(RobotFlange(50));
+    final dualControls = EndEffectorControls.derive(dualEffector, "tool");
+    final dualPoses = dualEffector.solvedPoses();
+    final dualA = dualPoses.get("gripperA/body");
+    final dualB = dualPoses.get("gripperB/body");
     if (dualA == null || dualB == null) throw "Dual gripper adapter lost one of its two mounted bodies";
     if (dualControls.grippers.length != 2 || dualControls.gripperChannel("gripperA/body") != "tool/gripperA/body.close"
       || dualControls.gripperChannel("gripperB/body")
       != "tool/gripperB/body.close") {
       throw "Dual gripper controls must derive two independently supplied close channels";
     }
-    var dualSceneTools = RobotScene.robotTools(dualEffector, "tool");
+    final dualSceneTools = RobotScene.robotTools(dualEffector, "tool");
     if (dualSceneTools.length != 2
       || dualSceneTools[0].channel != "tool/gripperA/body.close" || dualSceneTools[1].channel
       != "tool/gripperB/body.close") {
       throw "Robot scene must expose both supplied gripper controls";
     }
-    var stationX = dualA.x - dualB.x, stationY = dualA.y - dualB.y;
-    var stationDistance = Math.sqrt(stationX * stationX + stationY * stationY);
+    final stationX = dualA.x - dualB.x;
+    final stationY = dualA.y - dualB.y;
+    final stationDistance = Math.sqrt(stationX * stationX + stationY * stationY);
     if (Math.abs(dualA.z - dualB.z) > 1e-6 || Math.abs(stationDistance - 2 * dualTool.mountOffsetMm)
       > 1e-6) {
       throw "Dual grippers must sit at opposing stations in the adapter plate plane";
     }
-    var mountedArm = new CobotArm(Reach850, new ArmGripperTool(32, 60, 60, 16, true));
-    var armCell = new MachineAssembly();
+    final mountedArm = CobotArm(Reach850, ArmGripperTool(32, 60, 60, 16, true));
+    final armCell = MachineAssembly();
     armCell.include("arm", mountedArm);
-    armCell.addComponent("airSupply", new AirSupply(), AssemblyFrames.translation(1200, -500, 0));
+    armCell.addComponent("airSupply", AirSupply(), AssemblyFrames.translation(1200, -500, 0));
     armCell.connectPorts("gripper-air", "airSupply", "air", "arm", "compressedAir");
-    var mountedTool = mountedArm.tool;
+    final mountedTool = mountedArm.tool;
     if (mountedTool == null) throw "Cobot gripper assembly has no tool";
-    var baseGripperArtifact = AssemblyPreview.scene(armCell, "physical-gripper-tool");
-    var gripperArtifact:materia.project.SceneArtifact.SceneArtifactData = {
+    final baseGripperArtifact = AssemblyPreview.scene(armCell, "physical-gripper-tool");
+    final gripperArtifact:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: baseGripperArtifact.sheets,
       lengthUnit: baseGripperArtifact.lengthUnit,
       metresPerUnit: baseGripperArtifact.metresPerUnit,
@@ -398,30 +406,31 @@ class EndEffectorComponentTests {
       printing: baseGripperArtifact.printing,
       wireCutting: baseGripperArtifact.wireCutting
     };
-    var restoredGripper = SceneArtifact.decode(SceneArtifact.encode(gripperArtifact));
-    var restoredTools = restoredGripper.robotTools;
+    final restoredGripper = SceneArtifact.decode(SceneArtifact.encode(gripperArtifact));
+    final restoredTools = restoredGripper.robotTools;
     if (restoredTools == null || restoredTools.length
       != 1) {
       throw "Physical gripper tool capability must survive scene artifact validation and round trip";
     }
-    var restoredTool = restoredTools[0], restoredCapability = restoredTool.gripper;
+    final restoredTool = restoredTools[0];
+    final restoredCapability = restoredTool.gripper;
     if (restoredTool.kind != "gripper" || restoredCapability == null || restoredTool.sensor
       != "arm/tool/gripper/gripped"
       || restoredCapability.fingerPadFrictionCoefficient != ParallelGripperSpec.FINGER_PAD_FRICTION_COEFFICIENT) {
       throw "Physical gripper tool capability must survive scene artifact validation and round trip";
     }
-    var savedAssemblyDefinition = restoredGripper.assemblyDefinition;
+    final savedAssemblyDefinition = restoredGripper.assemblyDefinition;
     if (savedAssemblyDefinition == null) throw "Physical gripper round trip lost its assembly definition";
-    var savedLeftFinger = [for (entry in savedAssemblyDefinition.definitions) if (entry.id
+    final savedLeftFinger = [for (entry in savedAssemblyDefinition.definitions) if (entry.id
       == "arm/tool/gripper/fingerLeft") entry][0];
-    var savedRightFinger = [for (entry in savedAssemblyDefinition.definitions) if (entry.id
+    final savedRightFinger = [for (entry in savedAssemblyDefinition.definitions) if (entry.id
       == "arm/tool/gripper/fingerRight") entry][0];
     if (savedLeftFinger.collisionHulls == null || savedRightFinger.collisionHulls == null
       || savedLeftFinger.collisionHulls.length != 2 || savedRightFinger.collisionHulls.length
       != 2) {
       throw "Scene artifact round trips must retain both convex support-step collision pieces per finger";
     }
-    var convertedTool = AssemblySimulationBridge.toRobotModel(savedAssemblyDefinition,
+    final convertedTool = AssemblySimulationBridge.toRobotModel(savedAssemblyDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(restoredGripper),
       restoredGripper.assemblyState);
     if (convertedTool.jointInterfaces.count(pair -> (pair.first == "arm/tool/gripper/body"
@@ -435,29 +444,29 @@ class EndEffectorComponentTests {
       != 1) {
       throw "A valve mounted on the cylinder body is recognized against the moving piston rod";
     }
-    var suppliedGripper = new MachineAssembly();
+    final suppliedGripper = MachineAssembly();
     suppliedGripper.includeAsGroup("Tool", "tool", gripperTool);
     suppliedGripper.withGroup("Air supply",
-      () -> suppliedGripper.addComponent("airSupply", new AirSupply()));
+      () -> suppliedGripper.addComponent("airSupply", AirSupply()));
     suppliedGripper.addMate("air-source-mount", "fixed", "tool/plate", "robot", "airSupply", "mount");
     suppliedGripper.connectPorts("tool-air", "airSupply", "air", "tool", "compressedAir");
     if (suppliedGripper.validate().length != 0) throw "Pneumatic gripper and routed hoses do not validate";
-    var gripperModel = new cadkit.modeling.AssemblyModel("mm");
+    final gripperModel = cadkit.modeling.AssemblyModel("mm");
     suppliedGripper.addTo(gripperModel, "");
-    var gripperDefinition = gripperModel.definition("physical-gripper");
-    var compiledActuators = gripperDefinition.actuators ?? [];
+    final gripperDefinition = gripperModel.definition("physical-gripper");
+    final compiledActuators = gripperDefinition.actuators ?? [];
     if (compiledActuators.length
       != 1) {
       throw "Arm gripper must compile its actual cylinder force through the routed valve circuit";
     }
-    var physicalDrive = compiledActuators[0];
-    var pneumatic = physicalDrive.cylinder;
-    var force = physicalDrive.maxEffort;
+    final physicalDrive = compiledActuators[0];
+    final pneumatic = physicalDrive.cylinder;
+    final force = physicalDrive.maxEffort;
     if (pneumatic == null || force == null || Math.abs(force - gripper.spec.ratedGripForce)
       > 1e-6) {
       throw "Arm gripper must compile its actual cylinder force through the routed valve circuit";
     }
-    var normallyToA = switch pneumatic.control {
+    final normallyToA = switch pneumatic.control {
       case Pneumatic(_, value, _): value;
       case _: throw "Expected pneumatic cylinder control";
     };
@@ -466,19 +475,21 @@ class EndEffectorComponentTests {
       != 600000) {
       throw "Gripper close must extend the cylinder, with the double valve resting at its open outlet";
     }
-    var switches = gripperDefinition.sensors ?? [];
-    var gripSwitch = [for (sensor in switches) if (sensor.id == "tool/gripper/gripped") sensor];
-    var emptySwitch = [for (sensor in switches) if (sensor.id == "tool/gripper/jaw-closed-empty") sensor];
-    var openSwitch = [for (sensor in switches) if (sensor.id == "tool/gripper/jaw-open") sensor];
+    final switches = gripperDefinition.sensors ?? [];
+    final gripSwitch = [for (sensor in switches) if (sensor.id == "tool/gripper/gripped") sensor];
+    final emptySwitch = [for (sensor in switches) if (sensor.id == "tool/gripper/jaw-closed-empty") sensor];
+    final openSwitch = [for (sensor in switches) if (sensor.id == "tool/gripper/jaw-open") sensor];
     if (gripSwitch.length != 1 || emptySwitch.length != 1
       || openSwitch.length != 1 || gripSwitch[0].joint != physicalDrive.joint
       || openSwitch[0].joint != physicalDrive.joint) {
       throw "Jaw feedback must distinguish the expected blank width from an empty full-stroke close";
     }
-    var gripLower = gripSwitch[0].windowLower, gripUpper = gripSwitch[0].windowUpper;
-    var emptyLower = emptySwitch[0].windowLower, emptyUpper = emptySwitch[0].windowUpper;
-    var openUpper = openSwitch[0].windowUpper;
-    var expectedGripWindow = gripper.spec.grippedTravelWindow();
+    final gripLower = gripSwitch[0].windowLower;
+    final gripUpper = gripSwitch[0].windowUpper;
+    final emptyLower = emptySwitch[0].windowLower;
+    final emptyUpper = emptySwitch[0].windowUpper;
+    final openUpper = openSwitch[0].windowUpper;
+    final expectedGripWindow = gripper.spec.grippedTravelWindow();
     if (gripLower == null || gripUpper == null || emptyLower == null
       || emptyUpper == null || openUpper == null || Math.abs(gripLower - expectedGripWindow.lower) > 1e-9
       || Math.abs(gripUpper - expectedGripWindow.upper) > 1e-9 || gripLower <= 0.0
@@ -487,28 +498,28 @@ class EndEffectorComponentTests {
       >= emptyUpper) {
       throw "Jaw feedback must span supported part widths while excluding open and empty end-switch bands";
     }
-    var components:Array<MachineComponent> = [
+    final components:Array<MachineComponent> = [
       master,
       tool,
       gripperBody,
-      new FrameBar(30, 20, 90),
-      new FluidManifold(Pneumatic, 2),
-      new VacuumGenerator(),
-      new SuctionCup(25, 18)
+      FrameBar(30, 20, 90),
+      FluidManifold(Pneumatic, 2),
+      VacuumGenerator(),
+      SuctionCup(25, 18)
     ];
-    var ratedCup = new SuctionCup(40, 18, 1000, 5);
-    var ratedGenerator = new VacuumGenerator(60);
+    final ratedCup = SuctionCup(40, 18, 1000, 5);
+    final ratedGenerator = VacuumGenerator(60);
     if (ratedCup.effectiveAreaMm2 != 1000 || ratedCup.ratedMomentNm != 5
-      || ratedGenerator.ratedVacuumKpa != 60 || ratedCup.designation == new SuctionCup(40,
+      || ratedGenerator.ratedVacuumKpa != 60 || ratedCup.designation == SuctionCup(40,
       18).designation || ratedGenerator.designation
-      == new VacuumGenerator().designation) {
+      == VacuumGenerator().designation) {
       throw "Rated suction components must retain distinct design data";
     }
     var rejected = false;
-    try new SuctionCup(40, 18, 2000) catch (_:Exception) rejected = true;
+    try SuctionCup(40, 18, 2000) catch (_:Exception) rejected = true;
     if (!rejected) throw "Suction cup accepted an effective area larger than its face";
     for (component in components) {
-      var properties = component.massProperties();
+      final properties = component.massProperties();
       if (properties.mass <= 0
         || properties.inertia == null) {
         throw 'Missing geometry-derived mass for ${component.designation}';

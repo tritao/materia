@@ -21,29 +21,24 @@ import std.Observable;
 class PlanFrame {
   public final view:DrawingFrame;
   public final guides:Array<archkit.PlanGuide>;
-  public final width:Float;
-  public final height:Float;
-  public final level:Storey;
   public final reference:Null<Storey>;
   public final west:Float;
   public final east:Float;
   public final north:Float;
   public final south:Float;
 
-  public function new(level:Storey, width:Float, height:Float, ?camera:DrawingCamera, ?basis:Storey, ?reference:Storey,
+  public function new(public final level:Storey, public final width:Float, public final height:Float,
+      ?camera:DrawingCamera, ?basis:Storey, ?reference:Storey,
       ?columns:Array<bimkit.core.Column>, ?site:terrainkit.Terrain, placing:Bool = false,
       ?guides:Array<archkit.PlanGuide>) {
     this.guides = guides ?? [];
     this.reference = reference;
-    this.width = width;
-    this.height = height;
-    this.level = level;
     final extent = PlanDrawing.bounds([level]);
     west = extent.west;
     north = extent.north;
     east = extent.east;
     south = extent.south;
-    final cam = camera ?? new DrawingCamera();
+    final cam = camera ?? DrawingCamera();
     // Fit both storeys without changing the active storey's dimension witnesses.
     final active = basis ?? level;
     final bounds = reference != null ? PlanDrawing.bounds([active, reference], columns)
@@ -52,7 +47,10 @@ class PlanFrame {
     // Use the existing fit margin first, leaving 12 pixels around the leaf.
     final allowance = 42 / DrawingCamera.fitScale(bounds.east - bounds.west, bounds.north - bounds.south, width, height,
       54);
-    var left:Float = bounds.west, right:Float = bounds.east, bottom:Float = bounds.south, top:Float = bounds.north;
+    var left:Float = bounds.west;
+    var right:Float = bounds.east;
+    var bottom:Float = bounds.south;
+    var top:Float = bounds.north;
     for (wall in active.walls) {
       for (cut in wall.openings) {
         if (cut.kind == "door" && cut.width > allowance) {
@@ -70,9 +68,13 @@ class PlanFrame {
     if (placing && site != null) {
       // Fit once in site axes so changing the building cannot shift the plan.
       final pose = site.placement;
-      var x0 = Math.POSITIVE_INFINITY, y0 = x0, x1 = -x0, y1 = -x0;
+      var x0 = Math.POSITIVE_INFINITY;
+      var y0 = x0;
+      var x1 = -x0;
+      var y1 = -x0;
       function include(p:terrainkit.Terrain.Vertex):Void {
-        final x = pose.east(p.x, p.y), y = pose.north(p.x, p.y);
+        final x = pose.east(p.x, p.y);
+        final y = pose.north(p.x, p.y);
         x0 = Math.min(x0, x);
         x1 = Math.max(x1, x);
         y0 = Math.min(y0, y);
@@ -153,14 +155,8 @@ class PlanPreview implements haxeon.ui.animation.Animation {
 
 /** Speculative HXON edits always start at the pressed snapshot. Only confirmation publishes. */
 class FloorPlanEdit implements Observable {
-  public final base:Plan;
-  public final feature:PlanFeature;
   public final roomId:Null<String>;
-  public final frame:PlanFrame;
-  public final boundary:Bool;
   public final connected:Map<String, Face>;
-  public final origin:Int;
-  public final horizontal:Bool;
   public private(set) var input:String = "";
   public private(set) var measures:Array<WallMeasure> = [];
   public private(set) var measureIndex:Int = -1;
@@ -169,7 +165,6 @@ class FloorPlanEdit implements Observable {
   public private(set) var targetY:Float = 0;
   public private(set) var polygonTarget:Null<archkit.PolygonSnap>;
   var pointerDelta:Float = 0;
-  final step:Int;
   final snaps:Null<DrawingSnap>;
   var pointerSnap:Null<SnapTarget>;
   public private(set) var snap:Null<SnapTarget>;
@@ -179,17 +174,17 @@ class FloorPlanEdit implements Observable {
 
   public static function corner(base:Plan, frame:PlanFrame, p:bimkit.core.PolygonRoom.Corner, x:Float, y:Float,
       step:Int):FloorPlanEdit {
-    final edit = new FloorPlanEdit(base, frame, PolygonCorner(p), x, y, step, true, Math.round(p.x), false);
+    final edit = FloorPlanEdit(base, frame, PolygonCorner(p), x, y, step, true, Math.round(p.x), false);
     edit.targetY = p.y;
     return edit;
   }
 
   public static function stair(base:Plan, frame:PlanFrame, grip:StairGrip, x:Float, y:Float, step:Int):FloorPlanEdit
-    return new FloorPlanEdit(base, frame, StairHandle(grip), x, y, step, grip.horizontal, grip.origin, false);
+    return FloorPlanEdit(base, frame, StairHandle(grip), x, y, step, grip.horizontal, grip.origin, false);
 
   public static function edge(base:Plan, room:Space, frame:PlanFrame, face:Face, x:Float, y:Float,
       step:Int = 100, resize:Bool = false):FloorPlanEdit
-    return new FloorPlanEdit(base, frame, RoomEdge(room, face), x, y, step,
+    return FloorPlanEdit(base, frame, RoomEdge(room, face), x, y, step,
       face == East || face == West, RoomResize.coordinate(room, face),
       !resize && RoomResize.shared(frame.level, room.id, face));
 
@@ -198,7 +193,7 @@ class FloorPlanEdit implements Observable {
     final across = finish == null;
     final start = wall.vertical ? wall.y : wall.x;
     final origin = across ? (wall.vertical ? wall.x : wall.y) : start + (finish == true ? wall.length : 0);
-    return new FloorPlanEdit(base, frame, WallBaseline(wall, finish), x, y, step, wall.vertical == across, origin,
+    return FloorPlanEdit(base, frame, WallBaseline(wall, finish), x, y, step, wall.vertical == across, origin,
       false, roomId);
   }
 
@@ -208,18 +203,12 @@ class FloorPlanEdit implements Observable {
 
   public static function aperture(base:Plan, wall:Wall, cut:Opening, frame:PlanFrame, finish:Null<Bool>,
       x:Float, y:Float, step:Int):FloorPlanEdit
-    return new FloorPlanEdit(base, frame, Aperture(wall, cut, finish), x, y, step,
+    return FloorPlanEdit(base, frame, Aperture(wall, cut, finish), x, y, step,
       !wall.vertical, (wall.vertical ? wall.y : wall.x) + cut.along + (finish == true ? cut.width : 0), false);
 
-  function new(base:Plan, frame:PlanFrame, feature:PlanFeature, x:Float, y:Float, step:Int,
-      horizontal:Bool, origin:Int, boundary:Bool, ?gripRoom:String) {
-    this.base = base;
-    this.feature = feature;
-    this.frame = frame;
-    this.step = step;
-    this.horizontal = horizontal;
-    this.origin = origin;
-    this.boundary = boundary;
+  function new(public final base:Plan, public final frame:PlanFrame, public final feature:PlanFeature, x:Float, y:Float,
+      final step:Int,
+      public final horizontal:Bool, public final origin:Int, public final boundary:Bool, ?gripRoom:String) {
     roomId = switch feature {
       case RoomEdge(room, _): room.id;
       case WallBaseline(_, _): gripRoom;
@@ -251,7 +240,8 @@ class FloorPlanEdit implements Observable {
 
   public function move(x:Float, y:Float):Void {
     if (feature is PolygonCorner(p)) {
-      final dx = x - start, dy = startY - y;
+      final dx = x - start;
+      final dy = startY - y;
       // A click without movement must never pull a point onto nearby geometry.
       final pick = dx * dx + dy * dy < 1 ? null : archkit.PolygonSnap.pick(frame.level,
         p.x + dx / frame.view.scale, p.y + dy / frame.view.scale, frame.view.scale, step, null, p, frame.guides);

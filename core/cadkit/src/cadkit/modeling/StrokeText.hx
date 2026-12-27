@@ -60,13 +60,13 @@ class StrokeText {
 
   static function glyphs():ReadonlyMap<String, Array<Array<Float>>> {
     if (font != null) return font;
-    var parsed:Map<String, Array<Array<Float>>> = [];
+    final parsed:Map<String, Array<Array<Float>>> = [];
     for (name => text in source) {
-      var strokes:Array<Array<Float>> = [];
+      final strokes:Array<Array<Float>> = [];
       for (stroke in text.split("/")) {
-        var numbers:Array<Float> = [];
+        final numbers:Array<Float> = [];
         for (point in stroke.trim().split(" ")) {
-          var pair = point.split(",");
+          final pair = point.split(",");
           numbers.push(Float.parse(pair[0].trim()).unwrapOr(Float.NaN));
           numbers.push(Float.parse(pair[1].trim()).unwrapOr(Float.NaN));
         }
@@ -84,7 +84,7 @@ class StrokeText {
 
   /** The text's width when its letters are `height` tall. */
   public static function width(text:String, height:Float):Float {
-    var n = text.codePointCount();
+    final n = text.codePointCount();
     return n == 0 ? 0.0 : (n * CELL_WIDTH + (n - 1) * GAP) * height / CELL_HEIGHT;
   }
 
@@ -108,38 +108,41 @@ class StrokeText {
       || !(stroke > 0) || !(z1 > z0) || text == "") {
       throw "Text needs a height, a stroke, a depth and characters";
     }
-    var scale = height / CELL_HEIGHT, half = stroke / 2, total = width(text, height);
-    var pieces:Array<Part> = [];
+    final scale = height / CELL_HEIGHT;
+    final half = stroke / 2;
+    final total = width(text, height);
+    final pieces:Array<Part> = [];
     try {
       var index = -1;
       for (idx in text.indices()) {
         index++;
-        var ch = text.slice(idx, text.indexAfter(idx));
-        var strokes = glyphs().get(ch.toUpperCase());
+        final ch = text.slice(idx, text.indexAfter(idx));
+        final strokes = glyphs().get(ch.toUpperCase());
         if (strokes == null) {
           if (ch == " ") continue;
           throw 'No stroke glyph for "$ch"';
         }
-        var left = index * (CELL_WIDTH + GAP) * scale - total / 2;
-        var glyph:Array<Part> = [];
+        final left = index * (CELL_WIDTH + GAP) * scale - total / 2;
+        final glyph:Array<Part> = [];
         defer {
           for (piece in glyph) piece.close();
         }
         for (line in strokes) {
-          var points = [for (i in 0...(line.length / 2).toInt()) new Vector(left + line[2 * i] * scale,
+          final points = [for (i in 0...(line.length / 2).toInt()) Vector(left + line[2 * i] * scale,
             line[2 * i + 1] * scale)];
           var outline = strokeOutline(points, half);
           if (mirror) {
-            outline = [for (point in outline) new Vector(-point.x, point.y)];
+            outline = [for (point in outline) Vector(-point.x, point.y)];
             outline.reverse();
           }
           if (rotation != 0.0 || placeX != 0.0 || placeY != 0.0) {
-            var c = Math.cos(rotation), d = Math.sin(rotation);
-            outline = [for (point in outline) new Vector(placeX + point.x * c - point.y * d,
+            final c = Math.cos(rotation);
+            final d = Math.sin(rotation);
+            outline = [for (point in outline) Vector(placeX + point.x * c - point.y * d,
               placeY + point.x * d + point.y * c)];
           }
           // Each stroke is named by its character and stroke, so the lettering's faces keep apart.
-          var prism = Part.prism(outline, z0, z1);
+          final prism = Part.prism(outline, z0, z1);
           defer prism.close();
           glyph.push(prism.named('char${index + 1}.stroke${strokes.indexOf(line) + 1}'));
         }
@@ -147,7 +150,7 @@ class StrokeText {
         if (glyph.length > 1) glyph.push(Part.fuseAll(glyph));
         pieces.push(glyph[glyph.length - 1].refined());
       }
-      var result = pieces.length == 1 ? pieces[0] : Part.fuseAll(pieces);
+      final result = pieces.length == 1 ? pieces[0] : Part.fuseAll(pieces);
       if (pieces.length > 1) {
         for (piece in pieces) piece.close();
       }
@@ -163,34 +166,40 @@ class StrokeText {
    * back, with mitred corners (clamped at three half-widths so a sharp turn does not spike).
    */
   static function strokeOutline(points:Array<Vector>, half:Float):Array<Vector> {
-    var count = points.length;
-    var normals:Array<Vector> = [];
+    final count = points.length;
+    final normals:Array<Vector> = [];
     for (i in 0...count - 1) {
-      var dx = points[i + 1].x - points[i].x, dy = points[i + 1].y - points[i].y, length = Math.sqrt(dx * dx + dy * dy);
-      normals.push(length < 1e-9 ? new Vector(0, 1) : new Vector(-dy / length, dx / length));
+      final dx = points[i + 1].x - points[i].x;
+      final dy = points[i + 1].y - points[i].y;
+      final length = Math.sqrt(dx * dx + dy * dy);
+      normals.push(length < 1e-9 ? Vector(0, 1) : Vector(-dy / length, dx / length));
     }
-    var offsets:Array<Vector> = [];
+    final offsets:Array<Vector> = [];
     for (i in 0...count) {
-      if (i == 0) offsets.push(new Vector(normals[0].x * half, normals[0].y * half));
+      if (i == 0) offsets.push(Vector(normals[0].x * half, normals[0].y * half));
       else if (i == count - 1) {
-        offsets.push(new Vector(normals[count - 2].x * half, normals[count - 2].y * half));
+        offsets.push(Vector(normals[count - 2].x * half, normals[count - 2].y * half));
       }
       else {
-        var a = normals[i - 1], b = normals[i], dot = a.x * b.x + a.y * b.y;
-        var scaleMiter = half / Math.max(1.0 + dot, 1e-6);
-        var mx = (a.x + b.x) * scaleMiter, my = (a.y + b.y) * scaleMiter, size = Math.sqrt(mx * mx + my * my);
+        final a = normals[i - 1];
+        final b = normals[i];
+        final dot = a.x * b.x + a.y * b.y;
+        final scaleMiter = half / Math.max(1.0 + dot, 1e-6);
+        var mx = (a.x + b.x) * scaleMiter;
+        var my = (a.y + b.y) * scaleMiter;
+        final size = Math.sqrt(mx * mx + my * my);
         if (size > 3 * half) {
           mx *= 3 * half / size;
           my *= 3 * half / size;
         }
-        offsets.push(new Vector(mx, my));
+        offsets.push(Vector(mx, my));
       }
     }
-    var outline:Array<Vector> = [for (i in 0...count) new Vector(points[i].x + offsets[i].x,
+    final outline:Array<Vector> = [for (i in 0...count) Vector(points[i].x + offsets[i].x,
       points[i].y + offsets[i].y)];
     for (i in 0...count) {
-      var k = count - 1 - i;
-      outline.push(new Vector(points[k].x - offsets[k].x, points[k].y - offsets[k].y));
+      final k = count - 1 - i;
+      outline.push(Vector(points[k].x - offsets[k].x, points[k].y - offsets[k].y));
     }
     return outline;
   }

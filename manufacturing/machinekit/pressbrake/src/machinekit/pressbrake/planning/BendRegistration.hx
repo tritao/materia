@@ -10,12 +10,8 @@ import std.collections.ReadonlyArray;
 
 /** One common nominal X/R setting derived from a placed sheet boundary and real finger datums. */
 class BendRegistration {
-  public final x:Float;
-  public final r:Float;
   final contactPoints:Array<Vector>;
-  function new(x:Float, r:Float, contacts:Array<Vector>) {
-    this.x = x;
-    this.r = r;
+  function new(public final x:Float, public final r:Float, contacts:Array<Vector>) {
     contactPoints = contacts.copy();
   }
   public function contacts():ReadonlyArray<Vector> return contactPoints;
@@ -24,45 +20,50 @@ class BendRegistration {
       pose:PressSheetPose,
       gauge:GaugeEdge,
       press:PressGeometry):BendRegistration {
-    var boundary = sheet.wall(gauge.wall).outline.segment(gauge.edge.loop, gauge.edge.segment);
-    var plane = pose.wall(gauge.wall).plane;
+    final boundary = sheet.wall(gauge.wall).outline.segment(gauge.edge.loop, gauge.edge.segment);
+    final plane = pose.wall(gauge.wall).plane;
     // A formed wall may be vertical even when the active bend's root face is up.
     // Register its rear exposed face, or the lower face when both faces have the same Y.
-    var depth = plane.normal.y > 1e-8 ? 0.0 : plane.normal.y < -1e-8 ? sheet.thickness() : plane.normal.z > 0
+    final depth = plane.normal.y > 1e-8 ? 0.0 : plane.normal.y < -1e-8 ? sheet.thickness() : plane.normal.z > 0
       ? sheet.thickness() : 0.0;
-    var fingers = press.fingerContacts();
+    final fingers = press.fingerContacts();
     if (fingers.length < 2) {
-      throw new SheetDiagnosis("press.gauge-fingers",
+      throw SheetDiagnosis("press.gauge-fingers",
         "Registration needs at least two physical finger datums");
     }
-    var candidates:Array<Array<Vector>> = [];
-    var a = plane.xDirection.x, b = plane.yDirection.x, norm = a * a + b * b;
+    final candidates:Array<Array<Vector>> = [];
+    final a = plane.xDirection.x;
+    final b = plane.yDirection.x;
+    final norm = a * a + b * b;
     if (norm < 1e-16) {
-      throw new SheetDiagnosis("press.gauge-edge-direction",
+      throw SheetDiagnosis("press.gauge-edge-direction",
         "The selected wall cannot span the lateral finger positions",
         ["wall:" + gauge.wall]);
     }
     for (finger in fingers) {
-      var c = finger.x - plane.origin.x + plane.normal.x * depth;
-      var center = new Vec2(a * c / norm, b * c / norm);
-      var reachX = 0.0, reachY = 0.0;
+      final c = finger.x - plane.origin.x + plane.normal.x * depth;
+      final center = Vec2(a * c / norm, b * c / norm);
+      var reachX = 0.0;
+      var reachY = 0.0;
       for (point in boundary.extrema()) {
         reachX = Math.max(reachX, Math.abs(point.x - center.x));
         reachY = Math.max(reachY, Math.abs(point.y - center.y));
       }
-      var scale = (reachX + reachY + 1) / Math.sqrt(norm);
-      var crossing = Segment.line(new Vec2(center.x - b * scale, center.y + a * scale),
-        new Vec2(center.x + b * scale, center.y - a * scale));
-      var intersections = OutlineGeometry.intersections(boundary, crossing);
+      final scale = (reachX + reachY + 1) / Math.sqrt(norm);
+      final crossing = Segment.line(Vec2(center.x - b * scale, center.y + a * scale),
+        Vec2(center.x + b * scale, center.y - a * scale));
+      final intersections = OutlineGeometry.intersections(boundary, crossing);
       if (intersections.length == 0) {
-        throw new SheetDiagnosis("press.gauge-edge-miss",
+        throw SheetDiagnosis("press.gauge-edge-miss",
           "Selected boundary does not reach finger " + finger.id,
           ["wall:" + gauge.wall, finger.id]);
       }
-      var points:Array<Vector> = [], outside:Array<String> = [];
+      final points:Array<Vector> = [];
+      final outside:Array<String> = [];
       for (point in intersections) {
-        var world = plane.toWorld(new Vector(point.x, point.y, -depth));
-        var x = world.y - finger.y, r = world.z - finger.z;
+        final world = plane.toWorld(Vector(point.x, point.y, -depth));
+        final x = world.y - finger.y;
+        final r = world.z - finger.z;
         if (x >= press.backgaugeX.lower - 1e-8 && x <= press.backgaugeX.upper + 1e-8
           && r >= press.backgaugeR.lower - 1e-8 && r <= press.backgaugeR.upper + 1e-8) {
           points.push(world);
@@ -72,7 +73,7 @@ class BendRegistration {
         }
       }
       if (points.length == 0) {
-        throw new SheetDiagnosis("press.gauge-travel",
+        throw SheetDiagnosis("press.gauge-travel",
           "All boundary contacts at finger " + finger.id + " exceed nominal X/R travel: " + outside.join("; ")
           + ' (X ${press.backgaugeX.lower}..${press.backgaugeX.upper}, R ${press.backgaugeR.lower}..${press.backgaugeR.upper} mm)',
           ["wall:" + gauge.wall, finger.id]);
@@ -82,9 +83,9 @@ class BendRegistration {
       });
       candidates.push(points);
     }
-    var result = common(candidates, fingers, 0, 0, 0, []);
+    final result = common(candidates, fingers, 0, 0, 0, []);
     if (result == null) {
-      throw new SheetDiagnosis("press.gauge-incompatible",
+      throw SheetDiagnosis("press.gauge-incompatible",
         "The selected boundary has no common X/R setting for all fingers",
         ["wall:" + gauge.wall]);
     }
@@ -96,13 +97,14 @@ class BendRegistration {
       x:Float,
       r:Float,
       selected:Array<Vector>):Null<BendRegistration> {
-    if (index == candidates.length) return new BendRegistration(x, r, selected);
+    if (index == candidates.length) return BendRegistration(x, r, selected);
     for (point in candidates[index]) {
-      var nextX = point.y - fingers[index].y, nextR = point.z - fingers[index].z;
+      final nextX = point.y - fingers[index].y;
+      final nextR = point.z - fingers[index].z;
       if (index != 0 && (Math.abs(nextX - x) > 1e-8 || Math.abs(nextR - r) > 1e-8)) continue;
-      var next = selected.copy();
+      final next = selected.copy();
       next.push(point);
-      var result = common(candidates, fingers, index + 1, nextX, nextR, next);
+      final result = common(candidates, fingers, index + 1, nextX, nextR, next);
       if (result != null) return result;
     }
     return null;

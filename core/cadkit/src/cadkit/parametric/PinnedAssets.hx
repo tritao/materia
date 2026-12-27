@@ -15,22 +15,22 @@ class PinnedAssets {
   @:processWide("where the host keeps its libraries, one function replaced whole")
   static var resolver:Null<(String, String) -> String> = null;
   @:processWide("shapes of files named by their digest, guarded and handed out as copies")
-  static final loaded = new Guarded<Map<String, Shape>>(new Map());
+  static final loaded = Guarded<Map<String, Shape>>(Map());
 
   /** Install how a library and digest become a file path (the host's supplier libraries). */
   public static function setResolver(resolve:(String, String) -> String):Void resolver = resolve;
 
   /** The file of `sha256` in `library`. */
   public static function path(library:String, sha256:String):String {
-    var resolve = resolver;
+    final resolve = resolver;
     if (resolve == null)
-      throw new ParametricError('no resolver for pinned assets: cannot find "$library" asset $sha256');
+      throw ParametricError('no resolver for pinned assets: cannot find "$library" asset $sha256');
     return resolve(library, sha256);
   }
 
   /** A new owned copy of the asset's shape, read from its file once and checked against its digest. */
   public static function shape(library:String, sha256:String):Shape {
-    var file = path(library, sha256);
+    final file = path(library, sha256);
     return loaded.with(cache -> {
       var shape = cache.get(file);
       if (shape == null) {
@@ -42,14 +42,15 @@ class PinnedAssets {
   }
 
   static function read(file:String, sha256:String):Shape {
-    if (!std.fs.Files.metadata(file).isOk()) throw new ParametricError('pinned asset $sha256 is missing: $file');
-    var digest = std.crypto.Sha256.digest(FileAccess.read(file)), hex = new StringBuilder();
+    if (!std.fs.Files.metadata(file).isOk()) throw ParametricError('pinned asset $sha256 is missing: $file');
+    final digest = std.crypto.Sha256.digest(FileAccess.read(file));
+    final hex = StringBuilder();
     for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
-    if (hex.toString() != sha256) throw new ParametricError('pinned asset $file does not match its digest $sha256');
-    var shape = Shape.importStep(file);
+    if (hex.toString() != sha256) throw ParametricError('pinned asset $file does not match its digest $sha256');
+    final shape = Shape.importStep(file);
     try {
       if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0)
-        throw new ParametricError('pinned asset $sha256 has no valid solid');
+        throw ParametricError('pinned asset $sha256 has no valid solid');
       return shape;
     } catch (error:Exception) {
       shape.close();

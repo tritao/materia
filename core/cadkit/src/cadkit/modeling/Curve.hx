@@ -22,7 +22,7 @@ class Curve extends Model {
 
   public static function fromOperation(operation:Operation):Curve {
     try {
-      return new Curve(operation.resultShape(), operation);
+      return Curve(operation.resultShape(), operation);
     } catch (error:Exception) {
       operation.close();
       throw error;
@@ -35,7 +35,7 @@ class Curve extends Model {
    **/
   public static function named(curve:Curve, id:String):Curve {
     defer curve.close();
-    var result = new Curve(curve.shape.withElementNames(CadKit.ShapeKind.Edge, [id]));
+    final result = Curve(curve.shape.withElementNames(CadKit.ShapeKind.Edge, [id]));
     return result;
   }
 
@@ -49,20 +49,20 @@ class Curve extends Model {
   }
 
   public static function line(start:Vector, end:Vector):Curve {
-    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.lineChecked(start.native(), end.native())),
+    return Curve(leaf(Shape.fromOwnedHandle(CadKit.lineChecked(start.native(), end.native())),
       "line",
       vec(start) + "|" + vec(end)));
   }
 
   public static function arc(start:Vector, middle:Vector, end:Vector):Curve {
-    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.arcChecked(start.native(), middle.native(), end.native())),
+    return Curve(leaf(Shape.fromOwnedHandle(CadKit.arcChecked(start.native(), middle.native(), end.native())),
       "arc",
       vec(start) + "|" + vec(middle) + "|" + vec(end)));
   }
 
   public static function circle(radius:Float, ?plane:Plane):Curve {
     if (plane == null) plane = Plane.XY();
-    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.circleChecked(plane.origin.native(), plane.normal.native(),
+    return Curve(leaf(Shape.fromOwnedHandle(CadKit.circleChecked(plane.origin.native(), plane.normal.native(),
       radius)),
       "circle",
       vec(plane.origin) + "|" + vec(plane.normal) + "|" + ShapeKey.number(radius)));
@@ -74,7 +74,7 @@ class Curve extends Model {
    */
   public static function ellipse(plane:Plane, majorDirection:Vector, major:Float, minor:Float, full:Bool = true,
       start:Float = 0, end:Float = 0):Curve {
-    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.ellipseChecked(plane.origin.native(), plane.normal.native(),
+    return Curve(leaf(Shape.fromOwnedHandle(CadKit.ellipseChecked(plane.origin.native(), plane.normal.native(),
       majorDirection.native(), major, minor, start, end, full ? 1 : 0)),
       "ellipse",
       vec(plane.origin) + "|" + vec(plane.normal) + "|" + vec(majorDirection) + "|" + ShapeKey.number(major) + "|"
@@ -86,16 +86,16 @@ class Curve extends Model {
    * or the part of it between parameters `start` and `end`.
    */
   public static function bspline(poles:Array<Vector>, degree:Int, start:Float = 0, end:Float = 1):Curve {
-    var values:Array<CadKit.Vec3> = [];
+    final values:Array<CadKit.Vec3> = [];
     for (p in poles) values.push(p.native());
-    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.bsplineChecked(values, degree, start, end)),
+    return Curve(leaf(Shape.fromOwnedHandle(CadKit.bsplineChecked(values, degree, start, end)),
       "bspline",
       degree + "|" + ShapeKey.number(start) + "|" + ShapeKey.number(end) + "|" + [for (p in poles) vec(p)].join(";")));
   }
 
   /** The conic arc from `start` to `end` with apex `apex` and weight `weight` (see `SketchConic`), or the part of it between parameters `t0` and `t1`. */
   public static function conic(start:Vector, apex:Vector, end:Vector, weight:Float, t0:Float = 0, t1:Float = 1):Curve {
-    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.conicChecked(start.native(), apex.native(), end.native(), weight,
+    return Curve(leaf(Shape.fromOwnedHandle(CadKit.conicChecked(start.native(), apex.native(), end.native(), weight,
       t0, t1)),
       "conic",
       vec(start) + "|" + vec(apex) + "|" + vec(end) + "|" + ShapeKey.number(weight) + "|" + ShapeKey.number(t0) + "|"
@@ -103,24 +103,24 @@ class Curve extends Model {
   }
 
   public static function spline(points:Array<Vector>):Curve {
-    var values:Array<CadKit.Vec3> = [];
+    final values:Array<CadKit.Vec3> = [];
     for (p in points) values.push(p.native());
     // The same points give the same curve: keyed by their exact bits.
-    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.splineChecked(values)),
+    return Curve(leaf(Shape.fromOwnedHandle(CadKit.splineChecked(values)),
       "spline",
       [for (p in points) vec(p)].join(";")));
   }
 
   public static function polyline(points:Array<Vector>, closed:Bool = false):Curve {
-    var values:Array<CadKit.Vec3> = [];
+    final values:Array<CadKit.Vec3> = [];
     for (p in points) values.push(p.native());
-    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.polylineChecked(values, closed ? 1 : 0)),
+    return Curve(leaf(Shape.fromOwnedHandle(CadKit.polylineChecked(values, closed ? 1 : 0)),
       "polyline",
       (closed ? "closed" : "open") + "|" + [for (p in points) vec(p)].join(";")));
   }
 
   public static function wire(curves:Array<Curve>):Curve {
-    var edges:Array<Shape> = [];
+    final edges:Array<Shape> = [];
     defer {
       for (edge in edges) edge.close();
     }
@@ -130,17 +130,17 @@ class Curve extends Model {
           i));
       }
     }
-    var wireShape = Shape.fromOwnedHandle(CadKit.wireChecked(Model.refs(edges)));
+    final wireShape = Shape.fromOwnedHandle(CadKit.wireChecked(Model.refs(edges)));
     // The wire is made of every edge of the curves, in order: keyed by the curves' keys when they all have one.
-    var wireKey = ShapeKey.op("wire", "", [for (curve in curves) curve.shape]);
+    final wireKey = ShapeKey.op("wire", "", [for (curve in curves) curve.shape]);
     wireShape.key = wireKey;
     wireShape.gap = wireKey == null ? ShapeKey.gapOf("wire", [for (curve in curves) curve.shape]) : null;
-    var result = new Curve(wireShape);
+    final result = Curve(wireShape);
     return result;
   }
 
   public function asWire():Curve {
-    if (shape.kind() == CadKit.ShapeKind.Wire) return new Curve(shape.cloneShape());
+    if (shape.kind() == CadKit.ShapeKind.Wire) return Curve(shape.cloneShape());
     return wire([this]);
   }
 
@@ -149,9 +149,9 @@ class Curve extends Model {
   }
 
   public function offset(distance:Float):Curve {
-    var wire = asWire();
+    final wire = asWire();
     defer wire.close();
-    var result = fromOperation(new Operation(CadKit.wireOffsetOperationChecked(wire.shape.borrowHandle(), distance),
+    final result = fromOperation(Operation(CadKit.wireOffsetOperationChecked(wire.shape.borrowHandle(), distance),
       null,
       null,
       "wire-offset"));
@@ -159,7 +159,7 @@ class Curve extends Model {
   }
 
   public function project(target:Model, direction:Vector):Curve {
-    return new Curve(Shape.fromOwnedHandle(CadKit.projectChecked(shape.borrowHandle(),
+    return Curve(Shape.fromOwnedHandle(CadKit.projectChecked(shape.borrowHandle(),
       target.shape.borrowHandle(),
       direction.native())));
   }

@@ -8,15 +8,6 @@ import spatialkit.Vec3;
   the sampled intervals.
  **/
 class StockPiece {
-  public final id:Int;
-  public final volume:Float;
-  public final min:Vec3;
-  public final max:Vec3;
 
-  public function new(id:Int, volume:Float, min:Vec3, max:Vec3) {
-    this.id = id;
-    this.volume = volume;
-    this.min = min;
-    this.max = max;
-  }
+  public function new(public final id:Int, public final volume:Float, public final min:Vec3, public final max:Vec3) {}
 }

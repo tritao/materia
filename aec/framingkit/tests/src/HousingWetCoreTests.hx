@@ -47,7 +47,8 @@ import std.test.Expect;
   Expect.that(Math.abs(base.get("water_m") - wet.get("water_m") - 15.6) < 0.000001);
   Expect.that(Math.abs(wet.get("waste_m") - base.get("waste_m") - 2.190911) < 0.00001);
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  final a = new HousingCost(base, prices), b = new HousingCost(wet, prices);
+  final a = HousingCost(base, prices);
+  final b = HousingCost(wet, prices);
   Expect.equal(HousingCost.money(a.get("self_house") - b.get("self_house")), 370.73);
   Expect.equal(HousingCost.money(a.get("self_funding") - b.get("self_funding")), 426.34);
 }

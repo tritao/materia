@@ -12,20 +12,20 @@ import materia.assembly.AssemblyFrames;
 class SuctionTool extends EndEffector {
   public function new(flange:RobotFlange) {
     super();
-    addComponent("plate", new EndEffectorPlate(flange));
-    addComponent("bar", new FrameBar(30, 20, 90));
+    addComponent("plate", EndEffectorPlate(flange));
+    addComponent("bar", FrameBar(30, 20, 90));
     addComponent("ejector", VacuumGenerator.model("10.02.01.00563"));
     addComponent("cup", SuctionCup.model("10.01.01.11401"));
-    addComponent("fitting", new PushInFitting("10.08.02.00203"));
-    addComponent("sensor", new VacuumPressureSensor(4));
+    addComponent("fitting", PushInFitting("10.08.02.00203"));
+    addComponent("sensor", VacuumPressureSensor(4));
     addComponent("hose",
       RoutedHose.stock("10.07.09.00001",
       [
-        new Vector(20, 0, 40),
-        new Vector(35, 0, 60),
-        new Vector(35, 0, 100),
-        new Vector(-30, 0, 100),
-        new Vector(0, 0, 90)
+        Vector(20, 0, 40),
+        Vector(35, 0, 60),
+        Vector(35, 0, 100),
+        Vector(-30, 0, 100),
+        Vector(0, 0, 90)
       ]));
     mount("plate", "robot");
     addMate("bar-mate", "fixed", "plate", "tool", "bar", "base");

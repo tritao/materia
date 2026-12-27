@@ -7,17 +7,15 @@ import spatialkit.Transform3;
 
 /** A 7-axis arm's redundancy: its swivel angle (`robotkit.manipulation.ArmSwivel`). */
 class SwivelParameterization implements RedundancyParameterization {
-  public final group:KinematicGroup;
   var orientationPreference:Null<Transform3> = null;
   var preferTargetOrientation:Bool = false;
   var posturePreference:Null<Array<Float>> = null;
   /** Swivel resolution per metre of path (radians). */
   public final rate:Float;
 
-  public function new(group:KinematicGroup, rate:Float = 5.0) {
+  public function new(public final group:KinematicGroup, rate:Float = 5.0) {
     if (group == null || !group.redundant()) throw "A swivel parameterization needs a redundant arm";
     if (!(rate > 0.0)) throw "Swivel rate must be positive";
-    this.group = group;
     this.rate = rate;
   }
 
@@ -31,7 +29,7 @@ class SwivelParameterization implements RedundancyParameterization {
   public function dimension():Int return 1;
 
   public function valuesAt(q:Array<Float>):Null<Array<Float>> {
-    var angle = group.swivelAngle(q);
+    final angle = group.swivelAngle(q);
     return Math.isFinite(angle) ? [angle] : null;
   }
 
@@ -42,23 +40,23 @@ class SwivelParameterization implements RedundancyParameterization {
       values:Array<Float>,
       tolerance:IkTolerance,
       ?freedom:OrientationPolicy):Null<Array<Float>> {
-    var task = ToolFreedom.of(target, freedom, tolerance.orientation);
-    var options = task.options(tolerance,
+    final task = ToolFreedom.of(target, freedom, tolerance.orientation);
+    final options = task.options(tolerance,
       orientationPreference == null && preferTargetOrientation ? target : orientationPreference);
     if (posturePreference != null) options.preferring(posturePreference);
-    var result = group.solve(task.target, seed, options.atSwivel(values[0], true));
+    final result = group.solve(task.target, seed, options.atSwivel(values[0], true));
     return result.converged ? result.q : null;
   }
 
   public function solveNear(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
-    var angle = group.swivelAngle(seed);
+    final angle = group.swivelAngle(seed);
     if (!Math.isFinite(angle)) return null;
-    var task = ToolFreedom.of(target, freedom, tolerance.orientation);
-    var options = task.options(tolerance,
+    final task = ToolFreedom.of(target, freedom, tolerance.orientation);
+    final options = task.options(tolerance,
       orientationPreference == null && preferTargetOrientation ? target : orientationPreference);
     if (posturePreference != null) options.preferring(posturePreference);
-    var result = group.solve(task.target, seed, options.atSwivel(angle, false));
+    final result = group.solve(task.target, seed, options.atSwivel(angle, false));
     return result.converged ? result.q : null;
   }
 

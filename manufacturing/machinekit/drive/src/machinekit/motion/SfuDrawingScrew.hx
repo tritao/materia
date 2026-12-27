@@ -14,7 +14,7 @@ import materia.assembly.AssemblyFrames;
  * Root diameter is an explicit engineering assumption. Catalogue end option, not custom machining.
  */
 class SfuDrawingScrew extends LeadScrew {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function models():Array<String> return [
     "SFU1605",
     "SFU1610",
@@ -23,7 +23,6 @@ class SfuDrawingScrew extends LeadScrew {
     "SFU2505",
     "SFU2510"
   ];
-  public final model:String;
   public final fixedEnd:Float;
   public final floatingEnd:Float;
   public final couplingDiameter:Float;
@@ -34,20 +33,19 @@ class SfuDrawingScrew extends LeadScrew {
   public final journalStart:Float;
   public final grooveStart:Float;
   public final grooveDepth:Float;
-  public function new(model:String = "SFU2005", length:Float = 500, raceRootDiameter:Float = 0) {
+  public function new(public final model:String = "SFU2005", length:Float = 500, raceRootDiameter:Float = 0) {
     if (!models().contains(model)) throw "Unknown drawing screw: " + model;
-    var s = SfuFamilyData.nut(model),
-      ends = SfuFamilyData.ends(model),
-      end = ends.fixedEnd,
-      floatEnd = ends.floatingEnd;
+    final s = SfuFamilyData.nut(model);
+    final ends = SfuFamilyData.ends(model);
+    final end = ends.fixedEnd;
+    final floatEnd = ends.floatingEnd;
     if (!Math.isFinite(length) || length <= end + floatEnd + s.length
       || length > 4000) {
       throw "SFU length must contain its standard ends and selected nut";
     }
-    super(new LeadScrewThread(Ball, s.diameter, s.pitch, 1, RightHand, raceRootDiameter),
+    super(LeadScrewThread(Ball, s.diameter, s.pitch, 1, RightHand, raceRootDiameter),
       length,
       "SFU-DRAWING-" + model + "-L" + Dimension.format(length));
-    this.model = model;
     fixedEnd = end;
     floatingEnd = floatEnd;
     couplingDiameter = ends.couplingDiameter;
@@ -65,7 +63,9 @@ class SfuDrawingScrew extends LeadScrew {
   }
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var d = journalDiameter, l = totalLength, floating = floatingJournalDiameter / 2;
+    final d = journalDiameter;
+    final l = totalLength;
+    final floating = floatingJournalDiameter / 2;
     return threadedRace(b, LeadScrew.turnedSections([
       {r: couplingDiameter / 2, z1: couplingLength, name: "coupling-end"},
       {r: (d - 1.2) / 2, z1: journalStart - 2, name: "lock-thread-root"},
@@ -81,7 +81,7 @@ class SfuDrawingScrew extends LeadScrew {
   override public function axialStiffness():Float return 1 / axialComplianceBetween(0, totalLength);
   override public function axialRigidityAt(z:Float):Float {
     if (!Math.isFinite(z) || z < 0 || z > totalLength) throw "Invalid SFU shaft station";
-    var d = z < couplingLength ? couplingDiameter : z < journalStart - 2 ? journalDiameter - 1.2 : z < journalStart
+    final d = z < couplingLength ? couplingDiameter : z < journalStart - 2 ? journalDiameter - 1.2 : z < journalStart
       ? journalDiameter - 2 : z < fixedEnd ? journalDiameter : z < totalLength - floatingEnd
       ? thread.rootDiameter() : (z
       >= grooveStart && z <= grooveStart + 1.15) ? floatingJournalDiameter - 2 * grooveDepth : floatingJournalDiameter;
@@ -92,7 +92,7 @@ class SfuDrawingScrew extends LeadScrew {
       to) < 0 || Math.max(from, to) > totalLength) {
       throw "Invalid SFU compliance interval";
     }
-    var points = [
+    final points = [
       0.0,
       couplingLength,
       journalStart - 2,
@@ -102,24 +102,25 @@ class SfuDrawingScrew extends LeadScrew {
       grooveStart,
       grooveStart + 1.15,
       totalLength
-    ],
-      sum = 0.0;
+    ];
+    var sum = 0.0;
     for (i in 0...points.length - 1) {
-      var a = Math.max(Math.min(from, to), points[i]), b = Math.min(Math.max(from, to), points[i + 1]);
+      final a = Math.max(Math.min(from, to), points[i]);
+      final b = Math.min(Math.max(from, to), points[i + 1]);
       if (b > a) sum += (b - a) / axialRigidityAt((a + b) / 2);
     }
     return sum;
   }
   public static function drawingRecipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.sfu-drawing-screw",
+    return recipe.get(() -> ComponentType("machinekit.motion.sfu-drawing-screw",
       [P.choice("model", models(), "SFU2005"), P.length("length", 500), P.length("raceRootDiameter", 16)],
-      v -> new SfuDrawingScrew(v.token("model"), v.number("length"), v.number("raceRootDiameter")))
+      v -> SfuDrawingScrew(v.token("model"), v.number("length"), v.number("raceRootDiameter")))
       .numbered(v -> v.token("model") + "-DRAWING-L" + Dimension.format(v.number("length"))
       + "-R" + Dimension.format(v.number("raceRootDiameter")))
       .procured(_ -> Buy(null, null, null)).requiringInputs(["model", "length", "raceRootDiameter"]));
   }
   override public function componentType():Null<ComponentType> return drawingRecipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("model",
+  override public function values():ComponentValues return ComponentValues().setToken("model",
     model).setNumber("length",
     totalLength).setNumber("raceRootDiameter",
     thread.rootDiameter()).setToken("material",

@@ -52,19 +52,19 @@ class MainWeb {
       if (identity.status != 0) throw "Browser build identity is unavailable";
       PreparedSceneCaches.configureBrowser(identity.data.toString());
       #end
-      var options = new UiHostOptions {title = "Materia", onFrameRendered = () -> {
+      final options = UiHostOptions {title = "Materia", onFrameRendered = () -> {
         editor?.projectFrameRendered();
       }, width, height};
       // Fetched from the site beside the page (build.sh copies them into assets/).
       options.fonts = [
-        new UiFontAsset("IBMPlexSans-Regular", "assets/IBMPlexSans-Regular.ttf", FontFamily.Default),
-        new UiFontAsset("NotoEmoji-Regular", "assets/NotoEmoji-Regular.ttf", FontFamily.Emoji)
+        UiFontAsset("IBMPlexSans-Regular", "assets/IBMPlexSans-Regular.ttf", FontFamily.Default),
+        UiFontAsset("NotoEmoji-Regular", "assets/NotoEmoji-Regular.ttf", FontFamily.Emoji)
       ];
       options.onError = error -> record(error);
       started = true;
       UiHost.run(context -> {
-        final files = new SceneFileDialogs(context);
-        var created = new ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), null,
+        final files = SceneFileDialogs(context);
+        var created = ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), null,
           context,
           files:);
         if (created.preferences.showStartPage) created.showStartPage();
@@ -89,7 +89,7 @@ class MainWeb {
    * `BrowserHost.tick`: 1 while it runs, 0 before it starts, and -1 once it failed.
    */
   @:expose public static function tick():Int {
-    var active = editor;
+    final active = editor;
     if (active == null) return 0;
     try {
       active.tick();
@@ -114,7 +114,7 @@ class MainWeb {
         final path = MateriaWebFiles.materia_opened_path(index);
         final content = MateriaWebFiles.materia_opened_content(index);
         if (path.status != 0 || content.status != 0) return 2;
-        files.push(new OpenedFile(path.data.toString(), content.data));
+        files.push(OpenedFile(path.data.toString(), content.data));
       }
       if (files.length == 0) return 2;
       // A cancelled prompt leaves the stored files as they were, and saving there first cannot overwrite the new ones.
@@ -171,10 +171,11 @@ class MainWeb {
     var app = editor;
     if (app == null) return 1;
     try {
-      var widgets:Array<WidgetReport> = [];
-      var root = app.ui.root;
+      final widgets:Array<WidgetReport> = [];
+      final root = app.ui.root;
       if (root != null) collectWidgets(root, widgets);
-      var state:Null<std.json.JsonValue> = null, stateError:Null<String> = null;
+      var state:Null<std.json.JsonValue> = null;
+      var stateError:Null<String> = null;
       try {
         state = app.diagnosticState();
       } catch (error:Exception) {
@@ -184,7 +185,7 @@ class MainWeb {
       #if wasm
       stored = storedFiles("/");
       #end
-      var missionStatus = app.missionController.status();
+      final missionStatus = app.missionController.status();
       println("materia-report " + std.json.Json.print(CanonicalJson.toJsonValue({mode: app.mode.id,
         examples: [for (entry in ExampleCatalog.available()) entry.id],
         exampleFailure: app.startFailure,
@@ -240,14 +241,17 @@ class MainWeb {
   #end
 
   static function commandEnabled(app:ReferenceEditorApp, id:String):Bool {
-    var command = app.commands.get(id);
+    final command = app.commands.get(id);
     if (command == null) return false;
     return command.isEnabled();
   }
 
   static function collectWidgets(node:haxeon.ui.core.RenderNode, into:Array<WidgetReport>):Void {
-    var resolved = node.resolved, semantics = node.semantics;
-    var label:Null<String> = null, value:Null<String> = null, role:Null<Int> = null;
+    final resolved = node.resolved;
+    final semantics = node.semantics;
+    var label:Null<String> = null;
+    var value:Null<String> = null;
+    var role:Null<Int> = null;
     if (semantics != null) {
       label = semantics.label;
       value = node.accessibleValue();
@@ -255,7 +259,7 @@ class MainWeb {
       role = semantics.role.rawValue;
     }
     if (resolved != null && (node.styleId != null || label != null)) {
-      var bounds = resolved.clippedViewportBounds();
+      final bounds = resolved.clippedViewportBounds();
       if (bounds.width > 0 && bounds.height > 0) {
         into.push({
           key: node.styleId,

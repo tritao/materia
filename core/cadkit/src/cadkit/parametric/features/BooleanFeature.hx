@@ -8,15 +8,10 @@ import cadkit.parametric.FeatureId;
 import std.collections.ReadonlyArray;
 
 class BooleanFeature extends Feature {
-  public final first:Feature;
-  public final second:Feature;
-  public final operation:BooleanOperation;
 
-  public function new(first:Feature, second:Feature, operation:BooleanOperation) {
+  public function new(public final first:Feature, public final second:Feature,
+      public final operation:BooleanOperation) {
     super();
-    this.first = first;
-    this.second = second;
-    this.operation = operation;
   }
 
   override public function serializationType():String {
@@ -32,9 +27,9 @@ class BooleanFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var left = context.shape(first);
-    var right = context.shape(second);
-    var result:Operation = switch operation {
+    final left = context.shape(first);
+    final right = context.shape(second);
+    final result:Operation = switch operation {
       case Fuse:
         left.fuseOperation(right);
       case Cut:

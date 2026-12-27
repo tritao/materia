@@ -7,15 +7,15 @@ import std.test.Expect;
 
 // This consumer has no ArchKit, document parser or HXON schema dependency.
 function building(width:Int):Building {
-  final space = new Space("office", "Office", "work", 0, 0, width, 4000);
-  final slab = new Slab("site", space, 200);
-  final level = new Storey("level", "Ground", 0, 3000, 3000, [space], [], [slab], []);
+  final space = Space("office", "Office", "work", 0, 0, width, 4000);
+  final slab = Slab("site", space, 200);
+  final level = Storey("level", "Ground", 0, 3000, 3000, [space], [], [slab], []);
   return Building.create("campus", "Campus", [level]).unwrap();
 }
 
 @:test function directMaterialization():Void {
   final original = building(6000);
-  final live = new LiveModel(original);
+  final live = LiveModel(original);
   // An authored ID may match the name of a synthetic IFC container.
   final panel = live.element("site");
   Expect.that(live.exportIfc().contains("=IFCSLAB("));
@@ -30,9 +30,9 @@ function building(width:Int):Building {
 
 @:test function changedSolidWithSameExpectedVolume():Void {
   final original = building(6000);
-  final live = new LiveModel(original);
+  final live = LiveModel(original);
   final slab = live.element("site");
-  final output = slab.output ?? throw new Exception("Missing slab output");
+  final output = slab.output ?? throw Exception("Missing slab output");
   final body = cast(output, cadkit.parametric.features.BlockFeature);
   final originalVolume = slab.shape().volume();
   var inject = true;
@@ -53,13 +53,13 @@ function building(width:Int):Building {
 
 @:test function liveColumns():Void {
   function stack(z:Int, include:Bool):Building {
-    final a = new Storey("a", "Base", -500, 3000, 3000, [], [], [], []);
-    final b = new Storey("b", "Upper", z, 3000, 3000, [], [], [], []);
-    final c = new bimkit.core.Column("post", "Post", a, b, 1800, 2300, 301, 400);
+    final a = Storey("a", "Base", -500, 3000, 3000, [], [], [], []);
+    final b = Storey("b", "Upper", z, 3000, 3000, [], [], [], []);
+    final c = bimkit.core.Column("post", "Post", a, b, 1800, 2300, 301, 400);
     return Building.create("stack", "Stack", [a, b], include ? [c] : []).unwrap();
   }
   final initial = stack(2500, true);
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   final member = live.element("post");
   final volume = member.shape().volume();
   Expect.that(Math.abs(volume - 301.0 * 400 * 6000) < 0.01);
@@ -73,14 +73,14 @@ function building(width:Int):Building {
 
 @:test function liveBeams():Void {
   function frame(x:Int, include:Bool):Building {
-    final l = new Storey("g", "Ground", -500, 3000, 2800, [], [], [], []);
-    final a = new bimkit.core.Column("a", "A", l, l, 0, 0, 301, 400);
-    final b = new bimkit.core.Column("b", "B", l, l, x, 0, 400, 400);
-    final spec = new bimkit.core.Beam.BeamSpec("beam", "Beam", "g", "a", "b", 250, 500);
+    final l = Storey("g", "Ground", -500, 3000, 2800, [], [], [], []);
+    final a = bimkit.core.Column("a", "A", l, l, 0, 0, 301, 400);
+    final b = bimkit.core.Column("b", "B", l, l, x, 0, 400, 400);
+    final spec = bimkit.core.Beam.BeamSpec("beam", "Beam", "g", "a", "b", 250, 500);
     return Building.create("frame", "Frame", [l], [a, b], include ? [spec] : []).unwrap();
   }
   final initial = frame(5000, true);
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   final member = live.element("beam");
   final original = member.shape().volume();
   Expect.that(Math.abs(original - 4649.5 * 250 * 500) < 0.01);
@@ -96,17 +96,18 @@ function building(width:Int):Building {
 
 @:test function liveRoofs():Void {
   function cover(form:String, ridge:String, pitch:Int):Building {
-    final spec = new bimkit.core.Roof.RoofSpec("r", "Roof", "level", form, ridge, pitch, 200, 500);
+    final spec = bimkit.core.Roof.RoofSpec("r", "Roof", "level", form, ridge, pitch, 200, 500);
     return Building.create("campus", "Campus", building(6000).storeys, [], [], [spec]).unwrap();
   }
   final initial = cover("gable", "x", 40);
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
   final roof = live.element("r");
   Expect.that(Math.abs(roof.shape().volume() - 7000.0 * 5000 * 200) < 0.1);
   function bounds(peak:Float):Void {
     final box = live.element("r").shape().bounds();
-    final a = box.get_min(), b = box.get_max();
+    final a = box.get_min();
+    final b = box.get_max();
     Expect.that(Math.abs(a.get_x() + 500) < 0.01 && Math.abs(a.get_y() + 500) < 0.01);
     Expect.that(Math.abs(b.get_x() - 6500) < 0.01 && Math.abs(b.get_y() - 4500) < 0.01);
     Expect.that(Math.abs(b.get_z() - peak) < 0.01);
@@ -126,10 +127,10 @@ function building(width:Int):Building {
 
 @:test function hipSolidResize():Void {
   function hip(width:Int):Building {
-    final spec = new bimkit.core.Roof.RoofSpec("r", "Roof", "level", "hip", "x", 40, 200, 500);
+    final spec = bimkit.core.Roof.RoofSpec("r", "Roof", "level", "hip", "x", 40, 200, 500);
     return Building.create("campus", "Campus", building(width).storeys, [], [], [spec]).unwrap();
   }
-  final live = new LiveModel(hip(4000));
+  final live = LiveModel(hip(4000));
   defer live.close();
   final pyramid = live.element("r");
   Expect.that(pyramid.shape().hasSolidBoundary());
@@ -146,21 +147,22 @@ function building(width:Int):Building {
 
 @:test function attachedWallSolids():Void {
   function house(form:String, pitch:Int):Building {
-    final space = new Space("room", "Room", "work", 0, 0, 6000, 4000);
-    final assembly = new bimkit.core.Assembly("assembly", "Wall", 200, [new bimkit.core.Layer("layer", "Brick", 200)]);
-    final window = new bimkit.core.Opening("window", "Window", "window", 1000, 1000, 1200, 800);
-    final end = new bimkit.core.Wall("end", "End", "room", "east", "", assembly, 6000, 0, true, 4000,
+    final space = Space("room", "Room", "work", 0, 0, 6000, 4000);
+    final assembly = bimkit.core.Assembly("assembly", "Wall", 200, [bimkit.core.Layer("layer", "Brick", 200)]);
+    final window = bimkit.core.Opening("window", "Window", "window", 1000, 1000, 1200, 800);
+    final end = bimkit.core.Wall("end", "End", "room", "east", "", assembly, 6000, 0, true, 4000,
       [window], 100, 100);
-    final eave = new bimkit.core.Wall("eave", "Eave", "room", "south", "", assembly, 0, 0, false, 6000,
+    final eave = bimkit.core.Wall("eave", "Eave", "room", "south", "", assembly, 0, 0, false, 6000,
       [], -100, -100);
-    final level = new Storey("level", "Ground", 0, 3000, 3000, [space], [], [], [end, eave]);
-    final spec = new bimkit.core.Roof.RoofSpec("roof", "Roof", "level", form, "x", pitch, 200, 400);
+    final level = Storey("level", "Ground", 0, 3000, 3000, [space], [], [], [end, eave]);
+    final spec = bimkit.core.Roof.RoofSpec("roof", "Roof", "level", form, "x", pitch, 200, 400);
     return Building.create("campus", "Campus", [level], [], [], form == "" ? [] : [spec]).unwrap();
   }
   final initial = house("gable", 40);
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
-  final end = live.element("end"), window = live.element("window");
+  final end = live.element("end");
+  final window = live.element("window");
   final base = (3800.0 * 3000 - 1000 * 1200) * 200;
   // The north edge of this fixture is the room edge. Its centre ridge is at y=1950.
   final extra = (2050.0 * 2050 - (200 * 200 + 100 * 100) / 2) * 0.4 * 200;
@@ -178,9 +180,9 @@ function building(width:Int):Building {
 }
 
 @:test function valleySolid():Void {
-  final spaces = [new Space("a", "A", "work", 0, 0, 8000, 4000), new Space("b", "B", "work", 0, 4000, 4000, 4000)];
+  final spaces = [Space("a", "A", "work", 0, 0, 8000, 4000), Space("b", "B", "work", 0, 4000, 4000, 4000)];
   function edge(x:Int, y:Int, u:Int, v:Int, face:bimkit.core.Boundary.Face):bimkit.core.Boundary
-    return new bimkit.core.Boundary("level", "a", face, null, x, y, u, v);
+    return bimkit.core.Boundary("level", "a", face, null, x, y, u, v);
   final edges = [
     edge(0, 0, 8000, 0, South),
     edge(8000, 0, 8000, 4000, East),
@@ -189,18 +191,18 @@ function building(width:Int):Building {
     edge(0, 8000, 4000, 8000, North),
     edge(0, 0, 0, 8000, West)
   ];
-  final assembly = new bimkit.core.Assembly("asm", "Wall", 200, [new bimkit.core.Layer("layer", "Brick", 200)]);
-  final wall = new bimkit.core.Wall("end", "End", "a", "north", "", assembly, 4000, 4000, false, 4000, [], 0, 0);
-  final level = new Storey("level", "Ground", 0, 3000, 3000, spaces, edges, [], [wall]);
+  final assembly = bimkit.core.Assembly("asm", "Wall", 200, [bimkit.core.Layer("layer", "Brick", 200)]);
+  final wall = bimkit.core.Wall("end", "End", "a", "north", "", assembly, 4000, 4000, false, 4000, [], 0, 0);
+  final level = Storey("level", "Ground", 0, 3000, 3000, spaces, edges, [], [wall]);
   function roof(form:String, layered:Bool = false, ?trim:bimkit.core.RoofTrim.TrimSpec):Building {
-    final stack = new bimkit.core.Assembly("roofing", "Roofing", 200,
-      [new bimkit.core.Layer("deck", "Deck", 60), new bimkit.core.Layer("insulation", "Insulation", 140)]);
-    final spec = new bimkit.core.Roof.RoofSpec("roof", "Roof", "level", form, "x", form == "flat" ? 0 : 40, 200, 400,
+    final stack = bimkit.core.Assembly("roofing", "Roofing", 200,
+      [bimkit.core.Layer("deck", "Deck", 60), bimkit.core.Layer("insulation", "Insulation", 140)]);
+    final spec = bimkit.core.Roof.RoofSpec("roof", "Roof", "level", form, "x", form == "flat" ? 0 : 40, 200, 400,
       null, null, null, layered ? stack : null, trim:);
     return Building.create("campus", "Campus", [level], [], [], [spec]).unwrap();
   }
   final initial = roof("hip");
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
   final solid = live.element("roof").shape();
   Expect.that(solid.hasSolidBoundary());
@@ -220,15 +222,15 @@ function building(width:Int):Building {
   final roofOut = live.element("roof").output;
   final stack = roofOut is cadkit.parametric.features.ToolCollectionFeature
     ? cast(roofOut, cadkit.parametric.features.ToolCollectionFeature) : null;
-  if (stack == null) throw new Exception("Missing valley layers");
+  if (stack == null) throw Exception("Missing valley layers");
   for (i in 0...stack.tools.length) {
     final shape = stack.tools[i].currentShape();
-    if (shape == null) throw new Exception("Missing valley layer solid");
+    if (shape == null) throw Exception("Missing valley layer solid");
     Expect.that(shape.hasSolidBoundary());
     Expect.that(Math.abs(shape.volume() - layered.roofs[0].layers[i].volume) < 1);
   }
-  final edgeTrim = new bimkit.core.RoofTrim.TrimSpec(new bimkit.core.Layer("f", "Fascia", 20), 40,
-    new bimkit.core.Layer("s", "Soffit", 16));
+  final edgeTrim = bimkit.core.RoofTrim.TrimSpec(bimkit.core.Layer("f", "Fascia", 20), 40,
+    bimkit.core.Layer("s", "Soffit", 16));
   final finished = roof("hip", true, edgeTrim);
   live.apply(finished);
   for (part in finished.roofs[0].trim) {
@@ -242,25 +244,25 @@ function building(width:Int):Building {
 }
 
 @:test function mixedRoofSolids():Void {
-  final assembly = new bimkit.core.Assembly("asm", "Wall", 200, [new bimkit.core.Layer("layer", "Brick", 200)]);
+  final assembly = bimkit.core.Assembly("asm", "Wall", 200, [bimkit.core.Layer("layer", "Brick", 200)]);
   function house(sides:Array<String>, south:Int = 0, east:Int = -1, ?style:String):Building {
     final form = style ?? "hip";
     final edges = [
-      new bimkit.core.Boundary("level", "office", South, null, 0, 0, 6000, 0),
-      new bimkit.core.Boundary("level", "office", East, null, 6000, 0, 6000, 4000),
-      new bimkit.core.Boundary("level", "office", North, null, 0, 4000, 6000, 4000),
-      new bimkit.core.Boundary("level", "office", West, null, 0, 0, 0, 4000)
+      bimkit.core.Boundary("level", "office", South, null, 0, 0, 6000, 0),
+      bimkit.core.Boundary("level", "office", East, null, 6000, 0, 6000, 4000),
+      bimkit.core.Boundary("level", "office", North, null, 0, 4000, 6000, 4000),
+      bimkit.core.Boundary("level", "office", West, null, 0, 0, 0, 4000)
     ];
-    final wall = new bimkit.core.Wall("end", "End", "office", "east", "", assembly, 6000, 0, true, 4000, [], 0, 0);
-    final level = new Storey("level", "Ground", 0, 3000, 3000, building(6000).storeys[0].spaces, edges, [], [wall]);
-    final spec = new bimkit.core.Roof.RoofSpec("roof", "Roof", "level", form, "x", form == "flat" ? 0 : 40, 200, 400,
-      [for (name in sides) new bimkit.core.RoofEnd.GableSpec(name, "office", name)],
-      south == 0 ? [] : [new bimkit.core.RoofEnd.SlopeSpec("pitch", "office", "south", south)],
-      east < 0 ? [] : [new bimkit.core.RoofEnd.EaveSpec("eave", "office", "east", east)]);
+    final wall = bimkit.core.Wall("end", "End", "office", "east", "", assembly, 6000, 0, true, 4000, [], 0, 0);
+    final level = Storey("level", "Ground", 0, 3000, 3000, building(6000).storeys[0].spaces, edges, [], [wall]);
+    final spec = bimkit.core.Roof.RoofSpec("roof", "Roof", "level", form, "x", form == "flat" ? 0 : 40, 200, 400,
+      [for (name in sides) bimkit.core.RoofEnd.GableSpec(name, "office", name)],
+      south == 0 ? [] : [bimkit.core.RoofEnd.SlopeSpec("pitch", "office", "south", south)],
+      east < 0 ? [] : [bimkit.core.RoofEnd.EaveSpec("eave", "office", "east", east)]);
     return Building.create("campus", "Campus", [level], [], [], [spec]).unwrap();
   }
   final initial = house([]);
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
   final volume = live.element("end").shape().volume();
   live.apply(house(["east"]));
@@ -292,26 +294,26 @@ function building(width:Int):Building {
 
 @:test function roofLayerSolids():Void {
   function house(form:String, deck:Int, finish:Int):Building {
-    final layers = [new bimkit.core.Layer("deck", "Deck", deck), new bimkit.core.Layer("finish", "Finish", finish)];
-    final assembly = new bimkit.core.Assembly("roofing", "Roofing", deck + finish, layers);
-    final spec = new bimkit.core.Roof.RoofSpec("r", "Roof", "level", form, "x", form == "flat" ? 0 : 40,
+    final layers = [bimkit.core.Layer("deck", "Deck", deck), bimkit.core.Layer("finish", "Finish", finish)];
+    final assembly = bimkit.core.Assembly("roofing", "Roofing", deck + finish, layers);
+    final spec = bimkit.core.Roof.RoofSpec("r", "Roof", "level", form, "x", form == "flat" ? 0 : 40,
       deck + finish, 500, null, null, null, assembly);
     return Building.create("campus", "Campus", building(6000).storeys, [], [], [spec]).unwrap();
   }
   final initial = house("gable", 150, 50);
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
   function check(deck:Int, finish:Int):Void {
     final element = live.element("r");
     final elementOut = element.output;
     final parts = elementOut is cadkit.parametric.features.ToolCollectionFeature
       ? cast(elementOut, cadkit.parametric.features.ToolCollectionFeature) : null;
-    if (parts == null) throw new Exception("Missing layer solids");
+    if (parts == null) throw Exception("Missing layer solids");
     Expect.equal(parts.labels.join(","), "deck,finish");
     Expect.that(element.property("ifc.ArchKit.Layer1") != null);
     for (i in 0...2) {
       final solid = parts.tools[i].currentShape();
-      if (solid == null) throw new Exception("Missing layer");
+      if (solid == null) throw Exception("Missing layer");
       Expect.that(solid.hasSolidBoundary());
       Expect.that(Math.abs(solid.volume() - 7000.0 * 5000 * (i == 0 ? deck : finish)) < 0.1);
     }
@@ -332,16 +334,16 @@ function building(width:Int):Building {
 }
 
 @:test function liveRoofBoards():Void {
-  final space = new Space("room", "Room", "work", 0, 0, 6000, 4000);
-  final level = new Storey("level", "Ground", 0, 3000, 3000, [space], [], [], []);
+  final space = Space("room", "Room", "work", 0, 0, 6000, 4000);
+  final level = Storey("level", "Ground", 0, 3000, 3000, [space], [], [], []);
   function roof(form:String, mm:Int):Building {
-    final trim = new bimkit.core.RoofTrim.TrimSpec(new bimkit.core.Layer("f", "Fascia", 20), 40,
-      new bimkit.core.Layer("s", "Soffit", 16), form == "gable");
-    final spec = new bimkit.core.Roof.RoofSpec("roof", "Roof", "level", form, "y", 40, 200, mm, trim:);
+    final trim = bimkit.core.RoofTrim.TrimSpec(bimkit.core.Layer("f", "Fascia", 20), 40,
+      bimkit.core.Layer("s", "Soffit", 16), form == "gable");
+    final spec = bimkit.core.Roof.RoofSpec("roof", "Roof", "level", form, "y", 40, 200, mm, trim:);
     return Building.create("campus", "Campus", [level], [], [], [spec]).unwrap();
   }
   final initial = roof("gable", 400);
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
   final id = "roof:derived:soffit";
   final original = live.element(id);
@@ -357,17 +359,17 @@ function building(width:Int):Building {
 }
 
 @:test function liveRoofDrainage():Void {
-  final level = new Storey("level", "Ground", 0, 3000, 3000, [new Space("room", "Room", "work", 0, 0, 6000, 4000)], [],
+  final level = Storey("level", "Ground", 0, 3000, 3000, [Space("room", "Room", "work", 0, 0, 6000, 4000)], [],
     [], []);
   function roof(round:Bool):Building {
-    final drainage = new bimkit.core.RoofDrainage(new bimkit.core.Layer("g", "Gutter", 2),
-      new bimkit.core.Layer("p", "Pipe", 2), round, 140, 90, "auto", 80, 250);
-    final trim = new bimkit.core.RoofTrim.TrimSpec(drainage:);
-    final spec = new bimkit.core.Roof.RoofSpec("roof", "Roof", "level", "gable", "y", 40, 200, 400, trim:);
+    final drainage = bimkit.core.RoofDrainage(bimkit.core.Layer("g", "Gutter", 2),
+      bimkit.core.Layer("p", "Pipe", 2), round, 140, 90, "auto", 80, 250);
+    final trim = bimkit.core.RoofTrim.TrimSpec(drainage:);
+    final spec = bimkit.core.Roof.RoofSpec("roof", "Roof", "level", "gable", "y", 40, 200, 400, trim:);
     return Building.create("campus", "Campus", [level], [], [], [spec]).unwrap();
   }
   final initial = roof(false);
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
   function verify(b:Building):Void {
     Expect.equal(b.roofs[0].trim.length, 2);
@@ -385,21 +387,21 @@ function building(width:Int):Building {
 }
 
 @:test function layeredSkylightSolids():Void {
-  final level = new Storey("level", "Ground", 0, 3000, 3000, [new Space("room", "Room", "work", 0, 0, 6000, 4000)], [],
+  final level = Storey("level", "Ground", 0, 3000, 3000, [Space("room", "Room", "work", 0, 0, 6000, 4000)], [],
     [], []);
-  final layers = new bimkit.core.Assembly("a", "Roof", 200, [
-    new bimkit.core.Layer("b", "Deck", 50),
-    new bimkit.core.Layer("c", "Insulation", 150)
+  final layers = bimkit.core.Assembly("a", "Roof", 200, [
+    bimkit.core.Layer("b", "Deck", 50),
+    bimkit.core.Layer("c", "Insulation", 150)
   ]);
   function roof(x:Int, pitch:Int):Building {
-    final s = new bimkit.core.Skylight("light", "Light", x, 1000, 900, 1200, new bimkit.core.Layer("f", "Frame", 60),
-      new bimkit.core.Layer("g", "Glass", 24));
-    final spec = new bimkit.core.Roof.RoofSpec("roof", "Roof", "level", "gable", "x", pitch, 200, 400,
+    final s = bimkit.core.Skylight("light", "Light", x, 1000, 900, 1200, bimkit.core.Layer("f", "Frame", 60),
+      bimkit.core.Layer("g", "Glass", 24));
+    final spec = bimkit.core.Roof.RoofSpec("roof", "Roof", "level", "gable", "x", pitch, 200, 400,
       assembly: layers, skylights: x == 0 ? [] : [s]);
     return Building.create("campus", "Campus", [level], [], [], [spec]).unwrap();
   }
   final initial = roof(2000, 40);
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
   final original = live.element("roof");
   function check():Void {
@@ -423,18 +425,18 @@ function building(width:Int):Building {
 }
 
 @:test function liveDormer():Void {
-  final level = new Storey("level", "Ground", 0, 3000, 3000, [new Space("room", "Room", "work", 0, 0, 10000, 10000)],
+  final level = Storey("level", "Ground", 0, 3000, 3000, [Space("room", "Room", "work", 0, 0, 10000, 10000)],
     [], [], []);
   function roof(form:String, axis:String, pos:Int = 1500, pitch:Int = 65, thickness:Int = 200):Building {
-    final d = new bimkit.core.Dormer("d", "Dormer", pos, pos, 1600, 1400, 1250, form, 20,
-      new bimkit.core.Layer("w", "Walls", 120), new bimkit.core.Layer("r", "Cover", 120),
-      new bimkit.core.Layer("f", "Frame", 60), new bimkit.core.Layer("g", "Glass", 24));
-    final spec = new bimkit.core.Roof.RoofSpec("roof", "Roof", "level", "gable", axis, pitch, thickness, 400,
+    final d = bimkit.core.Dormer("d", "Dormer", pos, pos, 1600, 1400, 1250, form, 20,
+      bimkit.core.Layer("w", "Walls", 120), bimkit.core.Layer("r", "Cover", 120),
+      bimkit.core.Layer("f", "Frame", 60), bimkit.core.Layer("g", "Glass", 24));
+    final spec = bimkit.core.Roof.RoofSpec("roof", "Roof", "level", "gable", axis, pitch, thickness, 400,
       dormers: [d]);
     return Building.create("campus", "Campus", [level], [], [], [spec]).unwrap();
   }
   final initial = roof("gable", "x");
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
   function verify():Void {
     final r = live.building.roofs[0];
@@ -462,17 +464,17 @@ function building(width:Int):Building {
 }
 
 @:test function livePenetrations():Void {
-  final level = new Storey("level", "Ground", 0, 3000, 3000, [new Space("room", "Room", "work", 0, 0, 6000, 4000)], [],
+  final level = Storey("level", "Ground", 0, 3000, 3000, [Space("room", "Room", "work", 0, 0, 6000, 4000)], [],
     [], []);
-  final layers = new bimkit.core.Assembly("a", "Roof", 200, [
-    new bimkit.core.Layer("b", "Deck", 50),
-    new bimkit.core.Layer("c", "Insulation", 150)
+  final layers = bimkit.core.Assembly("a", "Roof", 200, [
+    bimkit.core.Layer("b", "Deck", 50),
+    bimkit.core.Layer("c", "Insulation", 150)
   ]);
   function roof(axis:String, pitch:Int):Building {
     function opening(id:String, x:Int, round:Bool, size:Int, t:Int):bimkit.core.RoofPenetration
-      return new bimkit.core.RoofPenetration(id, id, id, round ? "circular" : "rectangular", x, 1000, size, 400, 700,
-        new bimkit.core.Layer(id + "b", "Body", t), new bimkit.core.Layer(id + "f", "Flashing", 2));
-    final spec = new bimkit.core.Roof.RoofSpec("roof", "Roof", "level", "gable", axis, pitch, 200, 400,
+      return bimkit.core.RoofPenetration(id, id, id, round ? "circular" : "rectangular", x, 1000, size, 400, 700,
+        bimkit.core.Layer(id + "b", "Body", t), bimkit.core.Layer(id + "f", "Flashing", 2));
+    final spec = bimkit.core.Roof.RoofSpec("roof", "Roof", "level", "gable", axis, pitch, 200, 400,
       assembly: layers, penetrations: [
         opening("chimney", 1000, false, 600, 100),
         opening("vent", 2000, true, 240, 4),
@@ -481,7 +483,7 @@ function building(width:Int):Building {
     return Building.create("campus", "Campus", [level], [], [], [spec]).unwrap();
   }
   final initial = roof("x", 40);
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
   function verify():Void {
     final r = live.building.roofs[0];
@@ -501,14 +503,14 @@ function building(width:Int):Building {
 
 @:test function liveStripFoundation():Void {
   function ground(length:Int, width:Int):Building {
-    final a = new bimkit.core.Assembly("a", "Wall", 200, [new bimkit.core.Layer("b", "Block", 200)]);
-    final w = new bimkit.core.Wall("w", "Support", "", "", "", a, 0, 0, false, length, [], 0, 0, bearing: "yes");
-    final cross = new bimkit.core.Wall("c", "Cross", "", "", "", a, 1500, -1000, true, 2000, [], 0, 0, bearing: "yes");
-    final level = new Storey("g", "Ground", 0, 3000, 3000, [], [], [], [w, cross]);
-    final spec = width == 0 ? null : new bimkit.core.StripFoundation.StripSpec("g", width, 300, 0);
+    final a = bimkit.core.Assembly("a", "Wall", 200, [bimkit.core.Layer("b", "Block", 200)]);
+    final w = bimkit.core.Wall("w", "Support", "", "", "", a, 0, 0, false, length, [], 0, 0, bearing: "yes");
+    final cross = bimkit.core.Wall("c", "Cross", "", "", "", a, 1500, -1000, true, 2000, [], 0, 0, bearing: "yes");
+    final level = Storey("g", "Ground", 0, 3000, 3000, [], [], [], [w, cross]);
+    final spec = width == 0 ? null : bimkit.core.StripFoundation.StripSpec("g", width, 300, 0);
     return Building.create("campus", "Campus", [level], strip: spec).unwrap();
   }
-  final live = new LiveModel(ground(4000, 600));
+  final live = LiveModel(ground(4000, 600));
   defer live.close();
   function check(volume:Float):Void {
     final shape = live.element("g:derived:strip").shape();
@@ -524,13 +526,13 @@ function building(width:Int):Building {
 
 @:test function livePadFootings():Void {
   function ground(x:Int, height:Int):Building {
-    final level = new Storey("g", "Ground", 0, 3000, 3000, [], [], [], []);
-    final pad = new bimkit.core.PadFooting.PadSpec(1200, 1000, 400, height);
-    final a = new bimkit.core.Column("p", "A", level, level, 0, 0, 300, 300, pad);
-    final b = new bimkit.core.Column("q", "B", level, level, x, 0, 300, 300, pad);
+    final level = Storey("g", "Ground", 0, 3000, 3000, [], [], [], []);
+    final pad = bimkit.core.PadFooting.PadSpec(1200, 1000, 400, height);
+    final a = bimkit.core.Column("p", "A", level, level, 0, 0, 300, 300, pad);
+    final b = bimkit.core.Column("q", "B", level, level, x, 0, 300, 300, pad);
     return Building.create("campus", "Campus", [level], [a, b]).unwrap();
   }
-  final live = new LiveModel(ground(1000, 0));
+  final live = LiveModel(ground(1000, 0));
   defer live.close();
   function verify(volume:Float):Void {
     final shape = live.element("q:derived:pad").shape();
@@ -545,12 +547,12 @@ function building(width:Int):Building {
 
 @:test function liveRaftFoundation():Void {
   function ground(drop:Int):Building {
-    final space = new Space("room", "Room", "work", 0, 0, 6000, 4000);
-    final level = new Storey("g", "Ground", 0, 3000, 3000, [space], [], [], []);
-    final mat = drop < 0 ? null : new bimkit.core.RaftFoundation.RaftSpec("g", 250, 200, 600, drop);
+    final space = Space("room", "Room", "work", 0, 0, 6000, 4000);
+    final level = Storey("g", "Ground", 0, 3000, 3000, [space], [], [], []);
+    final mat = drop < 0 ? null : bimkit.core.RaftFoundation.RaftSpec("g", 250, 200, 600, drop);
     return Building.create("campus", "Campus", [level], mat:).unwrap();
   }
-  final live = new LiveModel(ground(300));
+  final live = LiveModel(ground(300));
   defer live.close();
   function verify(drop:Int):Void {
     final shape = live.element("g:derived:raft").shape();
@@ -567,17 +569,17 @@ function building(width:Int):Building {
 
 @:test function liveSteppedStrips():Void {
   function ground(z:Float):Building {
-    final a = new bimkit.core.Assembly("a", "Wall", 200, [new bimkit.core.Layer("b", "Block", 200)]);
-    final w = new bimkit.core.Wall("w", "Support", "", "", "", a, 0, 0, false, 3400, [], 0, 0, bearing: "yes");
-    final level = new Storey("g", "Ground", 0, 3000, 3000, [], [], [], [w]);
-    final spec = new bimkit.core.StripFoundation.StripSpec("g", 600, 300, 0, "x", 2000, 200, 300);
-    final frame = new geokit.SurveyFrame(0, 0, 0, 0);
+    final a = bimkit.core.Assembly("a", "Wall", 200, [bimkit.core.Layer("b", "Block", 200)]);
+    final w = bimkit.core.Wall("w", "Support", "", "", "", a, 0, 0, false, 3400, [], 0, 0, bearing: "yes");
+    final level = Storey("g", "Ground", 0, 3000, 3000, [], [], [], [w]);
+    final spec = bimkit.core.StripFoundation.StripSpec("g", 600, 300, 0, "x", 2000, 200, 300);
+    final frame = geokit.SurveyFrame(0, 0, 0, 0);
     final points = [for (x in [-300, 3700]) for (y in [-500, 500])
-      new terrainkit.Terrain.SurveyPoint(x + "-" + y, "P", x, y, x < 0 ? z : 0)];
+      terrainkit.Terrain.SurveyPoint(x + "-" + y, "P", x, y, x < 0 ? z : 0)];
     final terrain = terrainkit.Terrain.create("site", frame, points, 100).unwrap();
     return Building.create("campus", "Campus", [level], strip: spec, terrain:).unwrap();
   }
-  final live = new LiveModel(ground(-400));
+  final live = LiveModel(ground(-400));
   defer live.close();
   function verify(depth:Float):Void {
     final solid = live.element("g:derived:strip").shape();
@@ -594,13 +596,13 @@ function building(width:Int):Building {
 @:test function polygonSolids():Void {
   function sample(x:Int):Building {
     final path = [for (p in [[0, 0], [6000, 0], [x, 4000], [0, 4000]])
-      new bimkit.core.PolygonRoom.Corner("p" + p[0] + "y" + p[1], "Wall", p[0], p[1])];
+      bimkit.core.PolygonRoom.Corner("p" + p[0] + "y" + p[1], "Wall", p[0], p[1])];
     final room = bimkit.core.PolygonRoom.create("floor", "Studio", path, 200, 0, 3000, 200).unwrap();
     return Building.create("building", "Studio",
-      [new Storey("level", "Ground", 0, 3000, 3000, [], [], [], [], [room])]).unwrap();
+      [Storey("level", "Ground", 0, 3000, 3000, [], [], [], [], [room])]).unwrap();
   }
   final before = sample(4000);
-  final live = new LiveModel(before);
+  final live = LiveModel(before);
   final floor = live.element("floor").shape().volume();
   final wall = live.element("p6000y0").shape().volume();
   Expect.that(floor > 0 && wall > 0);
@@ -615,15 +617,15 @@ function building(width:Int):Building {
 @:test function polygonHost():Void {
   function sample(x:Int):Building {
     final path = [for (p in [[0, 0], [6000, 0], [x, 4000], [0, 4000]])
-      new bimkit.core.PolygonRoom.Corner("p" + p[0] + "y" + p[1], "Wall", p[0], p[1])];
+      bimkit.core.PolygonRoom.Corner("p" + p[0] + "y" + p[1], "Wall", p[0], p[1])];
     final room = bimkit.core.PolygonRoom.create("floor", "Studio", path, 200, 0, 3000, 200).unwrap();
-    room.parts[2].openings.push(new bimkit.core.Opening("door", "Door", "door", 500, 900, 2100, 0));
-    room.parts[2].openings.push(new bimkit.core.Opening("window", "Window", "window", 2000, 1200, 1200, 900));
+    room.parts[2].openings.push(bimkit.core.Opening("door", "Door", "door", 500, 900, 2100, 0));
+    room.parts[2].openings.push(bimkit.core.Opening("window", "Window", "window", 2000, 1200, 1200, 900));
     return Building.create("building", "Studio",
-      [new Storey("level", "Ground", 0, 3000, 3000, [], [], [], [], [room])]).unwrap();
+      [Storey("level", "Ground", 0, 3000, 3000, [], [], [], [], [room])]).unwrap();
   }
   final before = sample(4000);
-  final live = new LiveModel(before);
+  final live = LiveModel(before);
   Expect.equal(live.openingsForWall(live.element("p6000y0").id).length, 2);
   final wall = live.element("p6000y0").shape().volume();
   final start = live.cad.worldPlacement(live.element("door")).location.plane.origin;
@@ -640,7 +642,7 @@ function building(width:Int):Building {
   function sample(y:Int):Building {
     function room(id:String, points:Array<Array<Int>>):bimkit.core.PolygonRoom {
       final path = [for (i in 0...points.length)
-        new bimkit.core.PolygonRoom.Corner(id + i, "Wall", points[i][0], points[i][1])];
+        bimkit.core.PolygonRoom.Corner(id + i, "Wall", points[i][0], points[i][1])];
       return bimkit.core.PolygonRoom.create(id, id, path, 200, 0, 3000, 200).unwrap();
     }
     final rooms = [
@@ -648,13 +650,13 @@ function building(width:Int):Building {
       room("b", [[5000, 0], [11000, 0], [11000, y], [5000, 3500]]),
       room("c", [[5000, 3500], [11000, y], [11000, 7000], [5000, 7000]])
     ];
-    rooms[0].parts[2].openings.push(new bimkit.core.Opening("door", "Door", "door", 500, 900, 2100, 0));
+    rooms[0].parts[2].openings.push(bimkit.core.Opening("door", "Door", "door", 500, 900, 2100, 0));
     bimkit.core.PolygonNetwork.resolve(rooms).unwrap();
     return Building.create("building", "Studios",
-      [new Storey("level", "Ground", 0, 3000, 3000, [], [], [], [], rooms)]).unwrap();
+      [Storey("level", "Ground", 0, 3000, 3000, [], [], [], [], rooms)]).unwrap();
   }
   final before = sample(2500);
-  final live = new LiveModel(before);
+  final live = LiveModel(before);
   function verify(b:Building):Void {
     for (room in b.storeys[0].polygons) {
       for (part in room.parts)

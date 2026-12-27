@@ -6,20 +6,18 @@ import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Immutable air-bending setup; geometry and allowances follow its current stock and measurements. */
 class ProcessBendRule {
-  public final tooling:ProcessTooling;
   public final calibration:CalibrationTable;
   public final lot:Null<String>;
   final process:BendProcess;
 
-  public function new(tooling:ProcessTooling, ?calibration:CalibrationTable, ?lot:String) {
+  public function new(public final tooling:ProcessTooling, ?calibration:CalibrationTable, ?lot:String) {
     if (lot != null && lot == "") {
-      throw new SheetDiagnosis("sheet.invalid-calibration-key",
+      throw SheetDiagnosis("sheet.invalid-calibration-key",
         "A process lot must be explicit or omitted");
     }
-    this.tooling = tooling;
-    this.calibration = calibration ?? new CalibrationTable([]);
+    this.calibration = calibration ?? CalibrationTable([]);
     this.lot = lot;
-    process = new AirBending(this.calibration);
+    process = AirBending(this.calibration);
   }
   public function predict(material:SheetMaterial, angle:Float, length:Float):BendProcessResult {
     return process.predict(material, tooling, angle, length, lot);
@@ -40,8 +38,8 @@ class ProcessBendRule {
     };
   }
   public static function fromRecord(record:ProcessRuleRecord):ProcessBendRule {
-    return new ProcessBendRule(ProcessTooling.fromRecord(record.tooling),
-      new CalibrationTable([for (entry in record.calibration) new CalibrationEntry(entry.lot,
+    return ProcessBendRule(ProcessTooling.fromRecord(record.tooling),
+      CalibrationTable([for (entry in record.calibration) CalibrationEntry(entry.lot,
       entry.thickness,
       entry.punchId,
       entry.dieId,

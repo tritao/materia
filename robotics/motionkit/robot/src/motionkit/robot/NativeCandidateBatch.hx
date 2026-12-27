@@ -13,13 +13,13 @@ class NativeCandidateBatch {
         batch.close();
         return [];
       }
-      var lengths = CartesianCandidateSampler.compactLengths(count, joints, externals);
-      var result = MotionKitNative.mk_read_candidate_batch(batch.borrow(), lengths.joints, lengths.coordinates);
+      final lengths = CartesianCandidateSampler.compactLengths(count, joints, externals);
+      final result = MotionKitNative.mk_read_candidate_batch(batch.borrow(), lengths.joints, lengths.coordinates);
       if (result.status != TrajectoryCoreConstants.MK_OK
         || result.out_count != count) {
         throw 'Native candidate batch read failed: ${result.status}';
       }
-      var decoded = CartesianCandidateSampler.decodeCompact(result.out_joints,
+      final decoded = CartesianCandidateSampler.decodeCompact(result.out_joints,
         result.out_wraps,
         result.out_coordinates,
         count,

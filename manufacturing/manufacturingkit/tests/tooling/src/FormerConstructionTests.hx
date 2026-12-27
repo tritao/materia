@@ -10,22 +10,22 @@ class FormerConstructionTests {
       assertions++;
       if (!ok) throw message;
     }
-    var stocks = recipe.former.stocks;
-    var thin = FormerConstruction.solidStock(stocks, 8, 100, 100);
-    var faced = FormerConstruction.solidStock(stocks, 20, 100, 100);
+    final stocks = recipe.former.stocks;
+    final thin = FormerConstruction.solidStock(stocks, 8, 100, 100);
+    final faced = FormerConstruction.solidStock(stocks, 20, 100, 100);
     check(thin != null && thin.measuredThickness == 17.8, "shallow former selects the declared panel-family sheet");
     check(faced != null && faced.measuredThickness == 25, "20 mm former selects the next declared sheet to face");
     check(FormerConstruction.solidStock(stocks, 120, 111, 110) == null,
       "tall former selects panel construction instead of a glued stack");
     check(FormerConstruction.solidStock(stocks, 8, 5000, 100) == null,
       "a solid blank must fit the declared sheet footprint");
-    var reversed = stocks.copy();
+    final reversed = stocks.copy();
     reversed.reverse();
     check(ToolingCodec.canonical(FormerConstruction.solidStock(reversed, 20, 100, 100))
       == ToolingCodec.canonical(faced),
       "stock declaration order cannot select a different former blank");
-    var copiedRecipe = ToolingCodec.copyRecipe(recipe);
-    var shellRecipe:ToolingRecipe = {
+    final copiedRecipe = ToolingCodec.copyRecipe(recipe);
+    final shellRecipe:ToolingRecipe = {
       former: copiedRecipe.former,
       featureRules: copiedRecipe.featureRules,
       designReview: copiedRecipe.designReview,
@@ -50,7 +50,7 @@ class FormerConstructionTests {
       adhesiveSpec: copiedRecipe.adhesiveSpec,
       processEvidence: copiedRecipe.processEvidence
     };
-    var shell = MoldPanels.formerBox("former-test", 111, 110, 120, shellRecipe);
+    final shell = MoldPanels.formerBox("former-test", 111, 110, 120, shellRecipe);
     check(shell.members.length == 5 && shell.joints.length == 6,
       "hollow former has one cap and four repairable rabbeted walls");
     check(!shell.members.any(member -> member.panel.id.contains("bottom")),

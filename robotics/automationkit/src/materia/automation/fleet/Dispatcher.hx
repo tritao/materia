@@ -4,11 +4,9 @@ import materia.automation.mission.Mission;
 
 /** Deterministic first-available assignment policy for a single fleet. */
 class Dispatcher {
-  public final fleet:Fleet;
 
-  public function new(fleet:Fleet) {
+  public function new(public final fleet:Fleet) {
     if (fleet == null) throw "Dispatcher requires a fleet";
-    this.fleet = fleet;
   }
 
   /** Returns null when no ready, unassigned fleet robot is available. */
@@ -19,7 +17,7 @@ class Dispatcher {
     })) {
       throw "Dispatcher requires a pending mission";
     }
-    var available = fleet.availableRobotIds();
+    final available = fleet.availableRobotIds();
     if (available.length == 0) return null;
     return fleet.assign(available[0], mission);
   }

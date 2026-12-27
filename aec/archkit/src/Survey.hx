@@ -23,15 +23,15 @@ class Survey {
       if (checks.exists(name)) return Err("Duplicate survey benchmark " + name);
       checks.set(name, true);
     }
-    final frame = new SurveyFrame(site.originE.amount, site.originN.amount, site.datum.amount, site.gridAngle);
+    final frame = SurveyFrame(site.originE.amount, site.originN.amount, site.datum.amount, site.gridAngle);
     final points:Array<SurveyPoint> = [];
     for (p in site.surveyPoint) {
-      points.push(new SurveyPoint(try Plan.identity(p.header), p.header.labels[0],
+      points.push(SurveyPoint(try Plan.identity(p.header), p.header.labels[0],
         p.easting.amount, p.northing.amount, p.elevation.amount));
     }
     return Ok(try Terrain.create(try Plan.identity(site.header), frame, points, site.interval.amount, site.faces,
       site.siteBoundary, site.breaklines,
-      try parcel(site.parcel), new SurveyFrame(site.buildingX.amount, site.buildingY.amount, 0, site.buildingAngle),
+      try parcel(site.parcel), SurveyFrame(site.buildingX.amount, site.buildingY.amount, 0, site.buildingAngle),
       site.surveyExclusions));
   }
 
@@ -46,7 +46,9 @@ class Survey {
   // Survey files use decimal metres. Reject partial numbers and unsupported precision.
   internal static function decimal(raw:String, line:Int):Result<Float, String> {
     final s = raw.trim();
-    var dots = 0, digits = 0, first = true;
+    var dots = 0;
+    var digits = 0;
+    var first = true;
     for (c in s.codePoints()) {
       if (first && (c == "-".code || c == "+".code)) {
         first = false;
@@ -111,13 +113,14 @@ class Survey {
 
   static function parcel(text:String):Result<Null<terrainkit.Parcel>, String> {
     if (text.trim() == "") return Ok(null);
-    final points:Array<Vertex> = [], distances:Array<Float> = [];
+    final points:Array<Vertex> = [];
+    final distances:Array<Float> = [];
     for (token in text.trim().split(" ")) {
       if (token != "") {
         final values = token.split(",");
         if (values.length < 2 || values.length > 3) return Err("Use x,y or x,y,setback in local millimetres");
         final i = points.length + 1;
-        points.push(new Vertex(try mm(values[0], i, 1), try mm(values[1], i, 1), 0));
+        points.push(Vertex(try mm(values[0], i, 1), try mm(values[1], i, 1), 0));
         distances.push(values.length == 3 ? try mm(values[2], i, 1) : 0.0);
       }
     }
@@ -129,8 +132,11 @@ class Survey {
     final path = [for (i in site.boundary) site.vertices[i]];
     final points:Array<Vertex> = [];
     for (i in 0...path.length) {
-      final a = path[(i + path.length - 1) % path.length], b = path[i], c = path[(i + 1) % path.length];
-      final dx = c.x - a.x, dy = c.y - a.y;
+      final a = path[(i + path.length - 1) % path.length];
+      final b = path[i];
+      final c = path[(i + 1) % path.length];
+      final dx = c.x - a.x;
+      final dy = c.y - a.y;
       if (Math.abs(dx * (b.y - a.y) - dy * (b.x - a.x)) > 0.001 * Math.sqrt(dx * dx + dy * dy))
         points.push(b);
     }
@@ -154,7 +160,8 @@ class Survey {
     final tokens:Array<String> = [];
     function same(a:Vertex, b:Vertex):Bool return a.x == b.x && a.y == b.y;
     for (i in 0...points.length) {
-      final a = points[i], b = points[(i + 1) % points.length];
+      final a = points[i];
+      final b = points[(i + 1) % points.length];
       var d = 0.0;
       if (i == edge) d = distance;
       else if (old != null) {
@@ -188,12 +195,12 @@ class Survey {
           modes.push(token.length == 2 ? token[1] : "");
           final xy = token[0].split(",");
           if (xy.length != 2) return Err("Use local x,y pairs in millimetres for platformRings");
-          ring.push(new Vertex(try mm(xy[0], rings.length + 1, 1), try mm(xy[1], rings.length + 1, 1), 0));
+          ring.push(Vertex(try mm(xy[0], rings.length + 1, 1), try mm(xy[1], rings.length + 1, 1), 0));
         }
       }
       rings.push(ring);
     }
-    final shape = new GradeFootprint(rings, modes);
+    final shape = GradeFootprint(rings, modes);
     _ = try shape.validate();
     return Ok(shape);
   }
@@ -206,7 +213,7 @@ class Survey {
     final parent = plan.binding.document.byId(site.id);
     if (parent == null || label.trim() == "" || !level.isFinite()) return Err("Enter a platform name and grade");
     final id = Authoring.allocator(plan)();
-    final shape = new GradeFootprint([points]);
+    final shape = GradeFootprint([points]);
     _ = try shape.validate();
     final body = 'platform ' + Json.print(Text(label.trim())) + ' #' + id + ' { gradeLevel = ' + Math.fround(level)
       + 'mm platformRings = '
@@ -237,7 +244,7 @@ class Survey {
     else rings[index] = points;
     // Retain overrides only on surviving segments, even if a ring is
     // reversed or an earlier exclusion has been deleted.
-    final updated = new GradeFootprint(rings);
+    final updated = GradeFootprint(rings);
     if (shape != null) {
       function same(a:Vertex, b:Vertex):Bool return a.x == b.x && a.y == b.y;
       for (i in 0...updated.edges.length) {
@@ -337,21 +344,28 @@ class Survey {
       }
     }
     final labels:Map<String, Bool> = [];
-    var e0 = Math.POSITIVE_INFINITY, n0 = e0, z0 = e0, e1 = -e0, n1 = -e0, z1 = -e0;
+    var e0 = Math.POSITIVE_INFINITY;
+    var n0 = e0;
+    var z0 = e0;
+    var e1 = -e0;
+    var n1 = -e0;
+    var z1 = -e0;
     final positions:Map<String, Bool> = [];
     final codes:Map<String, String> = [];
     final refs:Map<String, String> = [];
-    var added = 0, changed = 0;
+    var added = 0;
+    var changed = 0;
     final prior:Map<String, String> = [];
     if (old != null) {
       for (p in plan.binding.value.terrain[0].surveyPoint) prior.set(p.header.labels[0], p.code);
     }
     for (i in 0...data.rows.length) {
-      final fields = data.rows[i], line = data.lines[i];
+      final fields = data.rows[i];
+      final line = data.lines[i];
       final label = map[0] < 0 ? "P" + (i + 1) : fields[map[0]];
-      final e = try mm(fields[map[1]], line, scale),
-        n = try mm(fields[map[2]], line, scale),
-        z = try mm(fields[map[3]], line, scale);
+      final e = try mm(fields[map[1]], line, scale);
+      final n = try mm(fields[map[2]], line, scale);
+      final z = try mm(fields[map[3]], line, scale);
       final key = e + "," + n;
       if (label == "") return Err('Missing point ID on row $line');
       if (labels.exists(label) || positions.exists(key)) {
@@ -376,7 +390,7 @@ class Survey {
         changed++;
       }
       refs.set(label, id);
-      rows.push(new SurveyPoint(id, label, e, n, z));
+      rows.push(SurveyPoint(id, label, e, n, z));
     }
     if (rows.length < 3) return Err("Import at least three survey points");
     final removed = old == null ? 0 : old.points.length + added - rows.length;
@@ -418,7 +432,8 @@ class Survey {
           data.warnings.push("Benchmark " + label + " is missing");
         }
         else {
-          final dx = p.easting - check.easting.amount, dy = p.northing - check.northing.amount;
+          final dx = p.easting - check.easting.amount;
+          final dy = p.northing - check.northing.amount;
           final dz = p.elevation - check.elevation.amount;
           if (dx != 0 || dy != 0 || dz != 0)
             data.warnings.push("Benchmark " + label + " moved · E " + dx + " mm · N " + dy + " mm · Z " + dz + " mm");
@@ -529,8 +544,8 @@ class Survey {
       }
       degrees = Math.atan2(direction.northing - control.northing, direction.easting - control.easting) * 180 / Math.PI;
     }
-    final frame = control != null ? new SurveyFrame(control.easting, control.northing, control.elevation, degrees)
-      : new SurveyFrame(Math.fround((e0 + e1 - b.west - b.east) / 2),
+    final frame = control != null ? SurveyFrame(control.easting, control.northing, control.elevation, degrees)
+      : SurveyFrame(Math.fround((e0 + e1 - b.west - b.east) / 2),
       Math.fround((n0 + n1 - b.south - b.north) / 2), Math.fround((z0 + z1) / 2) - plan.levels[0].elevation, 0);
     final interval = 500.0;
     final metadata = (degrees == 0 ? "" : " gridAngle = " + degrees)

@@ -31,7 +31,7 @@ class OpeningArray {
     final offsets = try layout(wall.length, [for (_ in 0...count) spec.width]);
     final nodes = level.wallNetwork().along(wall.id);
     for (at in offsets) {
-      final cut = new Opening("", "", spec.kind, at, spec.width, spec.height, spec.sill);
+      final cut = Opening("", "", spec.kind, at, spec.width, spec.height, spec.sill);
       if (!cut.fits(wall, level.clearHeight)) return Err("Check end clearance and opening height");
       if (wall.openings.exists(o -> cut.overlaps(o))) return Err("Array overlaps another opening");
       if (cut.intersectsJunction(wall, nodes)) return Err("Array intersects a wall junction");
@@ -60,7 +60,7 @@ class OpeningArray {
   }
 
   internal static function validate(plan:Plan):Result<Plan, String> {
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (level in plan.binding.value.level) {
       for (group in level.openingArray) {
         final key = try Plan.identity(group.header);

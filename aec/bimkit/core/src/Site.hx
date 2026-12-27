@@ -65,21 +65,22 @@ struct PlacedBuilding {
   /** Transform a building-local point (mm) into site coordinates (mm). */
   public function toSite(lx:Float, ly:Float, lz:Float = 0):Vertex {
     final cs = cosSin();
-    return new Vertex(x + lx * cs.c - ly * cs.s, y + lx * cs.s + ly * cs.c, elevation + lz);
+    return Vertex(x + lx * cs.c - ly * cs.s, y + lx * cs.s + ly * cs.c, elevation + lz);
   }
 
   /** Transform a site point (mm) back into building-local coordinates (mm). */
   public function toLocal(sx:Float, sy:Float, sz:Float = 0):Vertex {
     final cs = cosSin();
-    final dx = sx - x, dy = sy - y;
-    return new Vertex(dx * cs.c + dy * cs.s, -dx * cs.s + dy * cs.c, sz - elevation);
+    final dx = sx - x;
+    final dy = sy - y;
+    return Vertex(dx * cs.c + dy * cs.s, -dx * cs.s + dy * cs.c, sz - elevation);
   }
 
   internal function transformPath(path:Array<Corner>):Array<Corner> {
     final out:Array<Corner> = [];
     for (p in path) {
       final v = toSite(p.x, p.y, 0);
-      out.push(new Corner(p.id, p.label, v.x, v.y));
+      out.push(Corner(p.id, p.label, v.x, v.y));
     }
     return out;
   }
@@ -91,7 +92,7 @@ struct PlacedBuilding {
       toSite(east, north, 0),
       toSite(west, north, 0)
     ];
-    return [for (v in corners) new Corner("", "", v.x, v.y)];
+    return [for (v in corners) Corner("", "", v.x, v.y)];
   }
 
   internal function boxPath(box:ConcreteBox):Array<Corner> {
@@ -144,47 +145,21 @@ struct PlacedBuilding {
     Owns shared terrain, benchmarks, property parcel/setbacks, site grading,
     merged earthworks, and site-wide drainage across 1..N placed buildings. */
 class Site {
-  public final id:String;
-  public final label:String;
-  public final terrain:Terrain;
-  public final parcel:Null<Parcel>;
-  public final benchmarks:Array<SiteBenchmark>;
-  public final buildings:Array<PlacedBuilding>;
-  public final platforms:Array<Platform>;
-  public final earthworks:Null<Earthworks>;
-  public final drainage:Null<Drainage>;
-  public final downpipes:Array<SiteDownpipeRoute>;
-  public final setbackChecks:Array<BuildingSetbackCheck>;
-  public final buildingConflicts:Array<BuildingConflict>;
-  public final drainageIssues:Array<SiteDrainageIssue>;
 
-  final primaryPlatformId:String;
-
-  function new(id:String, label:String, terrain:Terrain, parcel:Null<Parcel>, benchmarks:Array<SiteBenchmark>,
-      buildings:Array<PlacedBuilding>, platforms:Array<Platform>, earthworks:Null<Earthworks>,
-      drainage:Null<Drainage>, downpipes:Array<SiteDownpipeRoute>, setbackChecks:Array<BuildingSetbackCheck>,
-      buildingConflicts:Array<BuildingConflict>, drainageIssues:Array<SiteDrainageIssue>, primaryPlatformId:String) {
-    this.id = id;
-    this.label = label;
-    this.terrain = terrain;
-    this.parcel = parcel;
-    this.benchmarks = benchmarks;
-    this.buildings = buildings;
-    this.platforms = platforms;
-    this.earthworks = earthworks;
-    this.drainage = drainage;
-    this.downpipes = downpipes;
-    this.setbackChecks = setbackChecks;
-    this.buildingConflicts = buildingConflicts;
-    this.drainageIssues = drainageIssues;
-    this.primaryPlatformId = primaryPlatformId;
-  }
+  function new(public final id:String, public final label:String, public final terrain:Terrain,
+      public final parcel:Null<Parcel>, public final benchmarks:Array<SiteBenchmark>,
+      public final buildings:Array<PlacedBuilding>, public final platforms:Array<Platform>,
+      public final earthworks:Null<Earthworks>,
+      public final drainage:Null<Drainage>, public final downpipes:Array<SiteDownpipeRoute>,
+      public final setbackChecks:Array<BuildingSetbackCheck>,
+      public final buildingConflicts:Array<BuildingConflict>, public final drainageIssues:Array<SiteDrainageIssue>,
+      final primaryPlatformId:String) {}
 
   static function transformFootprint(placed:PlacedBuilding, shape:GradeFootprint):GradeFootprint {
     final rings:Array<Array<Vertex>> = [
       for (ring in shape.rings) [for (p in ring) placed.toSite(p.x, p.y, 0)]
     ];
-    return new GradeFootprint(rings, shape.treatments.copy());
+    return GradeFootprint(rings, shape.treatments.copy());
   }
 
   static function appendBoxSolid(placed:PlacedBuilding, box:ConcreteBox, orthogonal:Bool,
@@ -195,7 +170,7 @@ class Site {
     if (orthogonal && box.path == null) {
       final a = placed.toSite(box.west, box.south, 0);
       final b = placed.toSite(box.east, box.north, 0);
-      final rect = new ConcreteBox(Math.min(a.x, b.x), Math.min(a.y, b.y), bottom, Math.max(a.x, b.x),
+      final rect = ConcreteBox(Math.min(a.x, b.x), Math.min(a.y, b.y), bottom, Math.max(a.x, b.x),
         Math.max(a.y, b.y), top);
       var pieces = [rect];
       for (prior in axisSolids) {
@@ -206,32 +181,38 @@ class Site {
       }
       for (piece in pieces) {
         axisSolids.push(piece);
-        out.push(new FoundationSolid(piece.west, piece.south, piece.bottom, piece.east, piece.north, piece.top));
+        out.push(FoundationSolid(piece.west, piece.south, piece.bottom, piece.east, piece.north, piece.top));
       }
       return;
     }
     final path = placed.boxPath(box);
-    var west = Math.POSITIVE_INFINITY, south = west, east = -west, north = -west;
+    var west = Math.POSITIVE_INFINITY;
+    var south = west;
+    var east = -west;
+    var north = -west;
     final ring:Array<Vertex> = [];
     for (p in path) {
       west = Math.min(west, p.x);
       south = Math.min(south, p.y);
       east = Math.max(east, p.x);
       north = Math.max(north, p.y);
-      ring.push(new Vertex(p.x, p.y, 0));
+      ring.push(Vertex(p.x, p.y, 0));
     }
-    out.push(new FoundationSolid(west, south, bottom, east, north, top, new GradeFootprint([ring])));
+    out.push(FoundationSolid(west, south, bottom, east, north, top, GradeFootprint([ring])));
   }
 
   static function appendRectPit(placed:PlacedBuilding, west:Float, south:Float, east:Float, north:Float,
       localBottom:Float, clearance:Float, orthogonal:Bool, pits:Array<Excavation>,
       polyPits:Array<PolygonPit>):Void {
-    final w = west - clearance, s = south - clearance, e = east + clearance, n = north + clearance;
+    final w = west - clearance;
+    final s = south - clearance;
+    final e = east + clearance;
+    final n = north + clearance;
     final bottom = placed.elevation + localBottom;
     if (orthogonal) {
       final a = placed.toSite(w, s, 0);
       final b = placed.toSite(e, n, 0);
-      pits.push(new Excavation(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y),
+      pits.push(Excavation(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y),
         bottom));
     } else {
       final ring = [
@@ -240,7 +221,7 @@ class Site {
         placed.toSite(e, n, 0),
         placed.toSite(w, n, 0)
       ];
-      polyPits.push(new PolygonPit(new GradeFootprint([ring]), bottom));
+      polyPits.push(PolygonPit(GradeFootprint([ring]), bottom));
     }
   }
 
@@ -251,7 +232,7 @@ class Site {
       final dig = transformFootprint(placed, trench.dig);
       final concrete = transformFootprint(placed, trench.concrete);
       final rim = trench.rim == null ? null : transformFootprint(placed, trench.rim);
-      trenches.push(new PolygonTrench(dig, concrete, trench.bottom + z, trench.top + z, trench.alongX, [], rim,
+      trenches.push(PolygonTrench(dig, concrete, trench.bottom + z, trench.top + z, trench.alongX, [], rim,
         trench.rimBase + z));
       return;
     }
@@ -268,10 +249,11 @@ class Site {
         final bConcrete = transformFootprint(placed, band.concrete);
         final pA = trench.alongX ? placed.toSite(band.start, 0, 0) : placed.toSite(0, band.start, 0);
         final pB = trench.alongX ? placed.toSite(band.end, 0, 0) : placed.toSite(0, band.end, 0);
-        final uA = alongX ? pA.x : pA.y, uB = alongX ? pB.x : pB.y;
-        bands.push(new TrenchBand(Math.min(uA, uB), Math.max(uA, uB), band.bottom + z, bDig, bConcrete));
+        final uA = alongX ? pA.x : pA.y;
+        final uB = alongX ? pB.x : pB.y;
+        bands.push(TrenchBand(Math.min(uA, uB), Math.max(uA, uB), band.bottom + z, bDig, bConcrete));
       }
-      trenches.push(new PolygonTrench(dig, concrete, trench.bottom + z, trench.top + z, alongX, bands, rim,
+      trenches.push(PolygonTrench(dig, concrete, trench.bottom + z, trench.top + z, alongX, bands, rim,
         trench.rimBase + z));
       return;
     }
@@ -279,8 +261,11 @@ class Site {
     for (band in trench.bands) {
       final bDig = transformFootprint(placed, band.dig);
       final bConcrete = transformFootprint(placed, band.concrete);
-      polyPits.push(new PolygonPit(bDig, band.bottom + z));
-      var west = Math.POSITIVE_INFINITY, south = west, east = -west, north = -west;
+      polyPits.push(PolygonPit(bDig, band.bottom + z));
+      var west = Math.POSITIVE_INFINITY;
+      var south = west;
+      var east = -west;
+      var north = -west;
       for (ring in bConcrete.rings) {
         for (p in ring) {
           west = Math.min(west, p.x);
@@ -289,7 +274,7 @@ class Site {
           north = Math.max(north, p.y);
         }
       }
-      solids.push(new FoundationSolid(west, south, band.bottom + z, east, north, trench.top + z, bConcrete));
+      solids.push(FoundationSolid(west, south, band.bottom + z, east, north, trench.top + z, bConcrete));
     }
   }
 
@@ -416,7 +401,7 @@ class Site {
     final conflicts = SiteReview.checkConflicts(buildings, minBuildingSeparationMm);
     final drainageResult = SiteReview.reviewDrainage(buildings, baseSurface, activeDrainage, work);
 
-    return Ok(new Site(id, label, terrain, siteParcel, siteBenchmarks.copy(), buildings.copy(), sitePlatforms.copy(),
+    return Ok(Site(id, label, terrain, siteParcel, siteBenchmarks.copy(), buildings.copy(), sitePlatforms.copy(),
       work, activeDrainage, drainageResult.downpipes, setbacks, conflicts, drainageResult.issues, primaryPlatformId));
   }
 

@@ -25,20 +25,20 @@ class RobotServerTelemetry {
   static function pollPerception(s:RobotServer):Void {
     if (s.perception == null) return;
     for (observation in s.perception.poll()) {
-      var streamId = "inference/" + observation.pipelineId;
+      final streamId = "inference/" + observation.pipelineId;
       s.inferenceSequences.set(streamId,
-        new robotkit.protocol.StreamSequenceMsg(streamId, "inference", observation.sequence,
+        robotkit.protocol.StreamSequenceMsg(streamId, "inference", observation.sequence,
         observation.sourceClockId));
-      var consumers = s.perceptionConsumers.get(observation.pipelineId);
+      final consumers = s.perceptionConsumers.get(observation.pipelineId);
       if (consumers == null) continue;
-      var event = s.producedEvents.publish(observation);
+      final event = s.producedEvents.publish(observation);
       if (consumers.contains("local")) {
-        var local = s.hostedRobot.publishObservation(observation);
+        final local = s.hostedRobot.publishObservation(observation);
         s.behaviorRunner?.offerEvent(local);
       }
       if (!consumers.contains("worldd")) continue;
-      var ordinal = RobotEventRing.ordinalOf(event);
-      var message = ImageDetectionObservationMsg.fromObservation(Int64.ofInt(s.robotId), ordinal, observation);
+      final ordinal = RobotEventRing.ordinalOf(event);
+      final message = ImageDetectionObservationMsg.fromObservation(Int64.ofInt(s.robotId), ordinal, observation);
       if (s.client != null && s.helloComplete) offerObservation(s, s.client, message);
       for (observer in s.observers.copy()) {
         if (s.observerHello.get(observer.rawValue) == true) {
@@ -51,14 +51,14 @@ class RobotServerTelemetry {
   }
 
   static function offerObservation(s:RobotServer, target:TransportHandle, value:ImageDetectionObservationMsg):Void {
-    var scheduler = s.outbound.get(target.rawValue);
+    final scheduler = s.outbound.get(target.rawValue);
     if (scheduler == null || !scheduler.shouldOffer(OutboundFamily.Observation,
       value.producerId,
       value.ordinal,
       NativeKit.nk_time_now_ns())) {
       return;
     }
-    var targetSession = target == s.client ? s.sessionId : s.observerSessions.get(target.rawValue);
+    final targetSession = target == s.client ? s.sessionId : s.observerSessions.get(target.rawValue);
     if (targetSession == null) return;
     scheduler.offer(OutboundFamily.Observation,
       value.producerId,
@@ -67,14 +67,14 @@ class RobotServerTelemetry {
   }
 
   static function publishSnapshot(s:RobotServer, forceSend:Bool):Void {
-    var snapshot = s.runtime.snapshot().withRobotId(Int64.ofInt(s.robotId));
+    final snapshot = s.runtime.snapshot().withRobotId(Int64.ofInt(s.robotId));
     s.snapshots.publish(snapshot);
-    var latest = s.snapshots.latest();
+    final latest = s.snapshots.latest();
     if (latest == null) return;
     if (s.perception != null) {
       for (sensor in RobotSensorFrames.fromRuntimeSnapshot(latest)) {
         if (sensor.image == null) continue;
-        var last = s.perceptionSequences.get(sensor.sensorId);
+        final last = s.perceptionSequences.get(sensor.sensorId);
         if (last != null && Int64.compare(sensor.sequence, last) == 0) continue;
         s.perceptionSequences.set(sensor.sensorId, sensor.sequence);
         s.perception.submit(sensor);
@@ -89,14 +89,14 @@ class RobotServerTelemetry {
       s.sendState(latest);
     }
     for (observer in s.observers.copy()) {
-      var key = observer.rawValue;
-      var observerSession = s.observerSessions.get(key);
+      final key = observer.rawValue;
+      final observerSession = s.observerSessions.get(key);
       if (s.observerHello.get(key) == true && observerSession != null) s.sendStateTo(observer, observerSession, latest);
     }
   }
 
   static function applyBehavior(s:RobotServer, snapshot:RobotSnapshot):Void {
-    var runner = s.behaviorRunner;
+    final runner = s.behaviorRunner;
     if (runner == null || switch s.controlOwner {
       case LocalBehavior:
         false;
@@ -105,7 +105,7 @@ class RobotServerTelemetry {
     }) {
       return;
     }
-    var intent = runner.update(snapshot, NativeKit.nk_time_now_ns());
+    final intent = runner.update(snapshot, NativeKit.nk_time_now_ns());
     if (intent == null) {
       stopBehavior(s);
       return;
@@ -142,7 +142,7 @@ class RobotServerTelemetry {
   static function sendStateTo(s:RobotServer, target:Null<TransportHandle>, targetSession:Int64,
       snapshot:RobotSnapshot):Void {
     if (target == null) return;
-    var message = new RobotStateMsg(snapshot.robotId,
+    final message = RobotStateMsg(snapshot.robotId,
       snapshot.sequence,
       snapshot.sourceTimestampNs,
       snapshot.q.toArray(),
@@ -162,7 +162,7 @@ class RobotServerTelemetry {
       snapshot.activePlanId,
       snapshot.committedUntilNs,
       snapshot.queueEndTimeNs,
-      [for (sensor in snapshot.sensors.toArray()) new robotkit.protocol.StreamSequenceMsg(sensor.sensorId,
+      [for (sensor in snapshot.sensors.toArray()) robotkit.protocol.StreamSequenceMsg(sensor.sensorId,
       sensor.kind,
       sensor.sequence,
       sensor.sourceClockId)]);
@@ -170,15 +170,15 @@ class RobotServerTelemetry {
     s.sendTo(target,
       targetSession,
       RobotProtocol.state(message, targetSession, snapshot.sequence, snapshot.sourceTimestampNs));
-    var scheduler = s.outbound.get(target.rawValue);
+    final scheduler = s.outbound.get(target.rawValue);
     if (scheduler == null) return;
     for (sensor in RobotSensorFrames.fromRuntimeSnapshot(snapshot)) {
       if (target == s.client && !robotkit.streams.SensorStreamSample.smallControlFrame(sensor)) continue;
-      var family = sensor.image == null ? OutboundFamily.Sensor : OutboundFamily.Camera;
+      final family = sensor.image == null ? OutboundFamily.Sensor : OutboundFamily.Camera;
       if (!scheduler.shouldOffer(family, sensor.sensorId, sensor.sequence, NativeKit.nk_time_now_ns())) continue;
       if (sensor.image != null) {
-        var image = sensor.image;
-        var format = switch image.encoding {
+        final image = sensor.image;
+        final format = switch image.encoding {
           case "rgb8":
             PixelFormat.RGB8;
           case "depth32f":
@@ -188,7 +188,7 @@ class RobotServerTelemetry {
           case _:
             throw 'Unsupported camera image encoding "${image.encoding}"';
         };
-        var camera = new CameraFrame(snapshot.robotId,
+        final camera = CameraFrame(snapshot.robotId,
           sensor.sensorId,
           sensor.kind,
           sensor.frameId,
@@ -212,7 +212,7 @@ class RobotServerTelemetry {
         scheduler.offer(OutboundFamily.Sensor,
           sensor.sensorId,
           sensor.sequence,
-          RobotProtocol.sensorFrame(new SensorFrameMsg(snapshot.robotId,
+          RobotProtocol.sensorFrame(SensorFrameMsg(snapshot.robotId,
           sensor.sensorId,
           sensor.kind,
           sensor.frameId,
@@ -231,12 +231,12 @@ class RobotServerTelemetry {
   }
 
   static function sendFault(s:RobotServer, code:Int, message:String, fatal:Bool):Void {
-    var fault = new Fault(Int64.ofInt(s.robotId), code, message, fatal);
-    s.send(new RobotFrame(RobotMessageType.Fault, MessagePack.encode(fault), 0, null, s.sessionId));
+    final fault = Fault(Int64.ofInt(s.robotId), code, message, fatal);
+    s.send(RobotFrame(RobotMessageType.Fault, MessagePack.encode(fault), 0, null, s.sessionId));
   }
 
   static function send(s:RobotServer, frame:RobotFrame):Void {
-    var currentClient = s.client;
+    final currentClient = s.client;
     if (currentClient == null) return;
     s.sendTo(currentClient, s.sessionId, frame);
   }
@@ -257,17 +257,17 @@ class RobotServerTelemetry {
   }
 
   static function flushBulk(s:RobotServer):Void {
-    var currentClient = s.client;
+    final currentClient = s.client;
     if (currentClient != null && s.helloComplete) flushTo(s, currentClient, s.sessionId);
     for (observer in s.observers.copy()) {
-      var key = observer.rawValue;
-      var observerSession = s.observerSessions.get(key);
+      final key = observer.rawValue;
+      final observerSession = s.observerSessions.get(key);
       if (s.observerHello.get(key) == true && observerSession != null) flushTo(s, observer, observerSession);
     }
   }
 
   static function flushTo(s:RobotServer, target:TransportHandle, targetSession:Int64):Void {
-    var scheduler = s.outbound.get(target.rawValue);
+    final scheduler = s.outbound.get(target.rawValue);
     if (scheduler == null) return;
     try {
       if (!scheduler.flush()) {

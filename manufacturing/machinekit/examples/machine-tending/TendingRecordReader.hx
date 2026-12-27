@@ -7,55 +7,50 @@ import std.json.JsonValue;
  * field; an `optional` one that is absent or null reads as null.
  */
 class TendingRecordReader {
-  final fields:JsonObject;
-  final path:String;
 
-  public function new(fields:JsonObject, path:String) {
-    this.fields = fields;
-    this.path = path;
-  }
+  public function new(final fields:JsonObject, final path:String) {}
 
   /** The object JSON `text` holds; `name` is what failures call it. */
   public static function parse(text:String, name:String):TendingRecordReader
-    return new TendingRecordReader(cadkit.parametric.DocumentCodec.parseJsonObject(text), name);
+    return TendingRecordReader(cadkit.parametric.DocumentCodec.parseJsonObject(text), name);
 
   public function text(name:String):String {
-    var value = fields.string(name);
+    final value = fields.string(name);
     return value ?? invalid(name, "a string");
   }
 
   public function optionalText(name:String):Null<String> return present(name) ? text(name) : null;
 
   public function flag(name:String):Bool {
-    var value = fields.bool(name);
+    final value = fields.bool(name);
     return value ?? invalid(name, "a boolean");
   }
 
   public function optionalFlag(name:String):Null<Bool> return present(name) ? flag(name) : null;
 
   public function number(name:String):Float {
-    var value = fields.number(name);
+    final value = fields.number(name);
     return value ?? invalid(name, "a number");
   }
 
   public function optionalNumber(name:String):Null<Float> return present(name) ? number(name) : null;
 
   public function integer(name:String):Int {
-    var value = fields.int(name);
+    final value = fields.int(name);
     return value ?? invalid(name, "an integer");
   }
 
   public function optionalInteger(name:String):Null<Int> return present(name) ? integer(name) : null;
 
   public function texts(name:String):Array<String> return [for (item in items(name)) {
-    var value = item.asText();
+    final value = item.asText();
     value ?? invalid(name, "an array of strings");
   }];
 
   public function optionalTexts(name:String):Null<Array<String>> return present(name) ? texts(name) : null;
 
   public function integers(name:String):Array<Int> return [for (item in items(name)) {
-    var value = item.asNumber();
+    final value = item.asNumber();
     value == null || value != value.truncate() ? invalid(name, "an array of integers") : value.toInt();
   }];
 
@@ -63,7 +58,7 @@ class TendingRecordReader {
 
   /** An array of number arrays, such as joint-space samples. */
   public function samples(name:String):Array<Array<Float>> return [for (item in items(name)) {
-    var row = item.asList();
+    final row = item.asList();
     if (row == null) invalid(name, "an array of number arrays");
     else [for (value in row) coordinate(value, name)];
   }];
@@ -71,18 +66,18 @@ class TendingRecordReader {
   public function optionalSamples(name:String):Null<Array<Array<Float>>> return present(name) ? samples(name) : null;
 
   public function record(name:String):TendingRecordReader {
-    var value = fields.object(name);
-    return value == null ? invalid(name, "an object") : new TendingRecordReader(value, '$path.$name');
+    final value = fields.object(name);
+    return value == null ? invalid(name, "an object") : TendingRecordReader(value, '$path.$name');
   }
 
   public function optionalRecord(name:String):Null<TendingRecordReader> return present(name) ? record(name) : null;
 
   public function records(name:String):Array<TendingRecordReader> {
-    var values = items(name);
+    final values = items(name);
     return [for (index in 0...values.length) {
-      var value = values[index].asObject();
+      final value = values[index].asObject();
       if (value == null) invalid(name, "an array of objects");
-      else new TendingRecordReader(value, '$path.$name[$index]');
+      else TendingRecordReader(value, '$path.$name[$index]');
     }];
   }
 
@@ -91,21 +86,21 @@ class TendingRecordReader {
   public function frames(name:String):Array<AssemblyFrame> return [for (item in records(name)) item.asFrame()];
 
   /** This object itself as a frame. */
-  function asFrame():AssemblyFrame return new AssemblyFrame(number("x"), number("y"), number("z"), number("qx"),
+  function asFrame():AssemblyFrame return AssemblyFrame(number("x"), number("y"), number("z"), number("qx"),
     number("qy"), number("qz"), number("qw"));
 
   function present(name:String):Bool {
-    var value = fields.field(name);
+    final value = fields.field(name);
     return value != null && value != JsonValue.Null;
   }
 
   function items(name:String):Array<JsonValue> {
-    var value = fields.array(name);
+    final value = fields.array(name);
     return value ?? invalid(name, "an array");
   }
 
   function coordinate(item:JsonValue, name:String):Float {
-    var value = item.asNumber();
+    final value = item.asNumber();
     return value ?? invalid(name, "numbers only");
   }
 

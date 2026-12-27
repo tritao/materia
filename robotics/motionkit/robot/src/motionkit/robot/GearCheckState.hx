@@ -8,15 +8,15 @@ import robotkit.model.RobotModel;
     A process spindle's acceleration envelope must be declared explicitly for torque checks.
  */
 class GearCheckState {
-  public var active:Map<Int, Array<GearTerm>> = new Map();
-  final staged:Map<Int, Array<GearTerm>> = new Map();
-  final values:Map<String, Float> = new Map();
+  public var active:Map<Int, Array<GearTerm>> = Map();
+  final staged:Map<Int, Array<GearTerm>> = Map();
+  final values:Map<String, Float> = Map();
   final model:RobotModel;
   public function new(model:RobotModel) this.model = model;
   /** Independent planning checkpoint, including an unfinished atomic gear group.
       GearTerm is immutable; maps and their arrays must never be shared. */
   public function copy():GearCheckState {
-    var result = new GearCheckState(model);
+    final result = GearCheckState(model);
     for (joint => terms in active) result.active.set(joint, terms.copy());
     for (joint => terms in staged) result.staged.set(joint, terms.copy());
     for (channel => value in values) result.values.set(channel, value);
@@ -30,7 +30,7 @@ class GearCheckState {
       }
       return;
     }
-    var follower = (switch Int.parse(channel.removePrefix("motion.gear/").trim()) {
+    final follower = (switch Int.parse(channel.removePrefix("motion.gear/").trim()) {
       case Ok(v): v;
       case Err(_): null;
     });
@@ -44,11 +44,12 @@ class GearCheckState {
           case "gear.begin":
             staged.set(follower, []);
           case "gear.engage":
-            var terms = staged.get(follower);
+            final terms = staged.get(follower);
             if (terms == null || terms.length == 0) throw "Gear engagement has no staged masters";
             active.set(follower, terms.copy());
             staged.remove(follower);
-            var visiting:Array<Int> = [], visited:Array<Int> = [];
+            final visiting:Array<Int> = [];
+            final visited:Array<Int> = [];
             for (joint in active.keys()) visit(joint, visiting, visited);
           case "gear.loop":
             if (!staged.exists(follower)
@@ -56,25 +57,27 @@ class GearCheckState {
               throw "Invalid gear loop rate";
             }
           case "gear.quantum":
-            var terms = staged.get(follower);
+            final terms = staged.get(follower);
             if (terms == null || terms.length == 0) throw "Gear quantum has no term";
-            var t = terms.pop();
+            final t = terms.pop();
             if (t == null) throw "Gear quantum has no term";
-            terms.push(new GearTerm(t.master, t.ratio, t.latencyNs, argument, t.extrapolate));
+            terms.push(GearTerm(t.master, t.ratio, t.latencyNs, argument, t.extrapolate));
           case _:
-            var fields = command.split("/");
-            var terms = staged.get(follower);
+            final fields = command.split("/");
+            final terms = staged.get(follower);
             if (fields.length != 4
               || fields[0] != "gear.term" || terms == null || terms.length >= 8) {
               throw "Invalid gear term event";
             }
-            var master = (switch Int.parse(fields[1].trim()) {
+            final master = (switch Int.parse(fields[1].trim()) {
               case Ok(v): v;
               case Err(_): null;
-            }), latency = (switch Int.parse(fields[2].trim()) {
+            });
+            final latency = (switch Int.parse(fields[2].trim()) {
               case Ok(v): v;
               case Err(_): null;
-            }), predict = (switch Int.parse(fields[3].trim()) {
+            });
+            final predict = (switch Int.parse(fields[3].trim()) {
               case Ok(v): v;
               case Err(_): null;
             });
@@ -85,7 +88,7 @@ class GearCheckState {
             for (term in terms) {
               if (term.master == master) throw "Duplicate gear master";
             }
-            terms.push(new GearTerm(master, argument, latency, 0, predict == 1));
+            terms.push(GearTerm(master, argument, latency, 0, predict == 1));
         }
       case _:
         throw "Electronic gearbox requires process events";
@@ -95,7 +98,7 @@ class GearCheckState {
     if (visiting.contains(joint)) throw 'Electronic gearbox cycle at ${model.joints[joint].id}';
     if (visited.contains(joint)) return;
     visiting.push(joint);
-    var terms = active.get(joint);
+    final terms = active.get(joint);
     if (terms != null) {
       for (term in terms) visit(term.master, visiting, visited);
     }
@@ -105,13 +108,14 @@ class GearCheckState {
   /** Null for an ordinary trajectory master; process speed is in joint SI units. */
   public function processVelocity(joint:Int):Null<Float> {
     for (actuator in model.actuators) {
-      var process = actuator.processVelocity;
-      var installed = switch actuator.transmission {
+      final process = actuator.processVelocity;
+      final installed = switch actuator.transmission {
         case SimpleTransmission(id, _, _):
           id;
       };
       if (process == null || installed != model.joints[joint].id) continue;
-      var speed = values.get(process.speedChannel), direction = values.get(process.directionChannel);
+      final speed = values.get(process.speedChannel);
+      final direction = values.get(process.directionChannel);
       if (speed == null || direction
         == null) {
         throw 'Electronic gear master ${model.joints[joint].id} needs programmed process speed and direction';

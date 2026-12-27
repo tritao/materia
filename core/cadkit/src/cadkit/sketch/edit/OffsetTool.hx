@@ -34,10 +34,10 @@ class OffsetTool implements SketchOperationTool {
   public function key(editor:SketchEditor, key:String):Bool return false;
 
   public function cancel(editor:SketchEditor):Bool {
-    var was = picked;
+    final was = picked;
     picked = false;
     return was;
   }
 
-  public function preview():SketchPreview return new SketchPreview();
+  public function preview():SketchPreview return SketchPreview();
 }

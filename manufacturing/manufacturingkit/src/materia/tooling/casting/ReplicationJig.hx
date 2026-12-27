@@ -56,14 +56,15 @@ typedef ReplicationJig = {
  */
 class ReplicationJigCodec {
   public static function snapshot(raw:std.json.JsonValue):Array<ReplicationJig> {
-    var rows = raw.asList();
+    final rows = raw.asList();
     if (rows == null) throw "Invalid replication jig list";
     if (rows.length > 128) throw "Too many replication jigs";
-    var result:Array<ReplicationJig> = [], ids:Map<String, Bool> = [];
+    final result:Array<ReplicationJig> = [];
+    final ids:Map<String, Bool> = [];
     for (rowValue in rows) {
-      var row = C.requireObject(rowValue, "replication jig");
+      final row = C.requireObject(rowValue, "replication jig");
       C.jsonFields(row, ["id", "datumSchemeId", "frameReference", "pose", "masters"]);
-      var jig:ReplicationJig = {
+      final jig:ReplicationJig = {
         id: id(row, "id"),
         datumSchemeId: id(row, "datumSchemeId"),
         frameReference: reference(row, "frameReference"),
@@ -72,9 +73,10 @@ class ReplicationJigCodec {
       };
       if (ids.exists(jig.id)) throw "Duplicate replication jig: " + jig.id;
       ids.set(jig.id, true);
-      var masterIds:Map<String, Bool> = [], members:Map<String, Bool> = [];
+      final masterIds:Map<String, Bool> = [];
+      final members:Map<String, Bool> = [];
       for (mValue in bounded(row, "masters", 128)) {
-        var m = C.requireObject(mValue, "replication master");
+        final m = C.requireObject(mValue, "replication master");
         C.jsonFields(m,
           [
             "id",
@@ -89,15 +91,15 @@ class ReplicationJigCodec {
             "flatnessMm",
             "inspectionReference"
           ]);
-        var masterId = id(m, "id");
+        final masterId = id(m, "id");
         var flatnessMm:Null<Float> = null;
         if (C.jsonField(m, "flatnessMm") != null) {
-          var value = C.jsonNumber(m, "flatnessMm");
+          final value = C.jsonNumber(m, "flatnessMm");
           if (value < 0) throw "Negative master flatness: " + masterId;
           flatnessMm = value;
         }
-        var bodyRaw = C.jsonField(m, "body");
-        var master:ReplicationMaster = {
+        final bodyRaw = C.jsonField(m, "body");
+        final master:ReplicationMaster = {
           id: masterId,
           kind: kind(C.jsonString(m, "kind")),
           body: CastingSolidCodec.snapshot(bodyRaw ?? std.json.JsonValue.Null),
@@ -124,20 +126,21 @@ class ReplicationJigCodec {
           throw "Replication master kind conflicts with its finish: " + master.id;
         }
         for (value in bounded(m, "members", 512)) {
-          var member = Relationships.readMember(value), key = Relationships.memberKey(member);
+          final member = Relationships.readMember(value);
+          final key = Relationships.memberKey(member);
           if (members.exists(key)) throw "Ambiguous replication jig member: " + key;
           members.set(key, true);
           master.members.push(member);
         }
         if (master.members.length == 0) throw "Replication master requires source members: " + master.id;
         master.members.sort((a, b) -> std.Comparison.compare(Relationships.memberKey(a), Relationships.memberKey(b)));
-        var jackIds:Map<String, Bool> = [];
+        final jackIds:Map<String, Bool> = [];
         for (value in bounded(m, "jacks", 16)) {
-          var jackObj = C.requireObject(value, "replication jack");
+          final jackObj = C.requireObject(value, "replication jack");
           C.jsonFields(jackObj, ["id", "position", "lockReference"]);
-          var position = C.requireFieldObject(jackObj, "position", "replication jack position");
+          final position = C.requireFieldObject(jackObj, "position", "replication jack position");
           C.jsonFields(position, ["x", "y", "z"]);
-          var jack:ReplicationJack = {
+          final jack:ReplicationJack = {
             id: id(jackObj, "id"),
             position: {x: C.jsonNumber(position, "x"), y: C.jsonNumber(position, "y"), z: C.jsonNumber(position, "z")},
             lockReference: optionalReference(jackObj, "lockReference")
@@ -176,17 +179,17 @@ class ReplicationJigCodec {
     })];
 
   static function bounded(row:std.json.JsonObject, name:String, maximum:Int):Array<std.json.JsonValue> {
-    var values = C.jsonArray(row, name);
+    final values = C.jsonArray(row, name);
     if (values.length > maximum) throw "Too many replication jig records: " + name;
     return values;
   }
   static function id(row:std.json.JsonObject, name:String):String {
-    var result = C.jsonString(row, name);
+    final result = C.jsonString(row, name);
     Fields.identifier(result);
     return result;
   }
   static function reference(row:std.json.JsonObject, name:String):String {
-    var result = C.jsonString(row, name);
+    final result = C.jsonString(row, name);
     if (result.trim() == "" || result.byteLength() > 2048
       || materia.assembly.AssemblyCodec.containsNul(result)) {
       throw "Invalid replication reference: " + name;

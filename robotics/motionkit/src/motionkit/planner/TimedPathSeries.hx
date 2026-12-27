@@ -42,9 +42,9 @@ class TimedPathSeries implements std.Disposable {
       || lastDistance <= firstDistance || firstStage < 0) {
       throw "Invalid retained timing range";
     }
-    var next = Int64.add(end, timed.trajectory.durationNanoseconds());
+    final next = Int64.add(end, timed.trajectory.durationNanoseconds());
     if (Int64.compare(next, end) <= 0) throw "Retained timing duration is empty or overflows";
-    ranges.push(new TimedRange(timed:,
+    ranges.push(TimedRange(timed:,
       begin: end,
       end: next,
       firstDistance:,
@@ -55,36 +55,38 @@ class TimedPathSeries implements std.Disposable {
 
   public function distanceToTime(distance:Float):Float {
     live();
-    var low = 0, high = ranges.length - 1;
+    var low = 0;
+    var high = ranges.length - 1;
     while (low < high) {
-      var middle = (low + high) >> 1;
+      final middle = (low + high) >> 1;
       if (distance <= ranges[middle].lastDistance) high = middle;
       else low = middle + 1;
     }
-    var range = ranges[low];
+    final range = ranges[low];
     return Int64.toFloat(range.begin) * 1e-9 + range.timed.distanceToTime(distance);
   }
 
   /** One bulk inverse call per retained law, preserving arbitrary caller order. */
   public function timesToDistances(seconds:Array<Float>):Array<Float> {
     live();
-    var groups:Array<Array<Float>> = [for (_ in ranges) []];
-    var indices:Array<Array<Int>> = [for (_ in ranges) []];
+    final groups:Array<Array<Float>> = [for (_ in ranges) []];
+    final indices:Array<Array<Int>> = [for (_ in ranges) []];
     for (i in 0...seconds.length) {
       if (!Math.isFinite(seconds[i])) throw "Timing inverse needs finite clock values";
-      var low = 0, high = ranges.length - 1;
+      var low = 0;
+      var high = ranges.length - 1;
       while (low < high) {
-        var middle = (low + high) >> 1;
+        final middle = (low + high) >> 1;
         if (seconds[i] <= Int64.toFloat(ranges[middle].end) * 1e-9) high = middle;
         else low = middle + 1;
       }
       groups[low].push(seconds[i] - Int64.toFloat(ranges[low].begin) * 1e-9);
       indices[low].push(i);
     }
-    var distances = [for (_ in seconds) 0.0];
+    final distances = [for (_ in seconds) 0.0];
     for (range in 0...ranges.length) {
       if (groups[range].length > 0) {
-        var mapped = ranges[range].timed.timesToDistances(groups[range]);
+        final mapped = ranges[range].timed.timesToDistances(groups[range]);
         for (i in 0...mapped.length) distances[indices[range][i]] = mapped[i];
       }
     }
@@ -94,7 +96,7 @@ class TimedPathSeries implements std.Disposable {
   public function releaseBefore(tick:Int64):Void {
     live();
     while (ranges.length > 1 && Int64.compare(ranges[0].end, tick) < 0) {
-      var range = ranges.shift();
+      final range = ranges.shift();
       if (range == null) throw "Missing timed path range";
       range.timed.releaseDistanceMap();
       range.timed.trajectory.dispose();
@@ -112,7 +114,7 @@ class TimedPathSeries implements std.Disposable {
       end) > 0) {
       throw "Path timing snapshot needs covered clock bounds and a positive range budget";
     }
-    var selected:Array<TimedRange> = [];
+    final selected:Array<TimedRange> = [];
     for (index => range in ranges) {
       if ((Int64.compare(range.end,
         beginNs) > 0 || (index == ranges.length - 1 && Int64.compare(range.end,
@@ -122,10 +124,10 @@ class TimedPathSeries implements std.Disposable {
         selected.push(range);
       }
     }
-    var owned:Array<RetainedPathLaw> = [];
+    final owned:Array<RetainedPathLaw> = [];
     try {
-      for (range in selected) owned.push(new RetainedPathLaw(range.timed.retainLaw(), range.begin, range.end));
-      return new PathTimingSnapshot(owned);
+      for (range in selected) owned.push(RetainedPathLaw(range.timed.retainLaw(), range.begin, range.end));
+      return PathTimingSnapshot(owned);
     } catch (error:Exception) {
       for (window in owned) window.law.dispose();
       throw error;
@@ -136,20 +138,20 @@ class TimedPathSeries implements std.Disposable {
   public function finish():TimedPath {
     live();
     if (ranges.length == 1) {
-      var range = ranges.shift();
+      final range = ranges.shift();
       if (range == null) throw "Missing timed path range";
-      var result = range.timed;
+      final result = range.timed;
       disposed = true;
       return result;
     }
-    var joined = Trajectory.concatenate([for (range in ranges) range.timed.trajectory]);
+    final joined = Trajectory.concatenate([for (range in ranges) range.timed.trajectory]);
     try {
-      var result = new TimedPath(joined,
+      final result = TimedPath(joined,
         distanceToTime, [], dispose, timesToDistances, () -> {
-          var bindings:Array<BindingConstraint> = [];
+          final bindings:Array<BindingConstraint> = [];
           for (range in ranges) {
             for (binding in range.timed.bindingConstraints) {
-              bindings.push(new BindingConstraint(range.firstStage + binding.spanIndex,
+              bindings.push(BindingConstraint(range.firstStage + binding.spanIndex,
                 binding.jointIndex,
                 binding.kind,
                 binding.limit));

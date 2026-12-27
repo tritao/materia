@@ -7,15 +7,13 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Shell geometry and declared fabrication interfaces. Qualified seals/retention are separate hardware work. */
 class GeneratedEnclosure extends MachineAssembly {
-  public final layout:EnclosureLayout;
   public final servicePanelIds:Array<String> = ["hobService", "swivelService"];
   public final serviceAccess:Array<{panelId:String, bounds:PartBox}>;
   public final seamMethod:String =
     "Continuous wet-rated sealant on tray seams; gasketed removable panels and plinth interface (unqualified)";
-  public function new(layout:EnclosureLayout, motorBay:{halfWidth:Float, rearY:Float}) {
+  public function new(public final layout:EnclosureLayout, motorBay:{halfWidth:Float, rearY:Float}) {
     super();
-    this.layout = layout;
-    var w = layout.width(),
+    final w = layout.width(),
       d = layout.depth(),
       h = layout.height(),
       cx = layout.centreX(),
@@ -24,22 +22,22 @@ class GeneratedEnclosure extends MachineAssembly {
     serviceAccess = [
       {
         panelId: "hobService",
-        bounds: new PartBox(layout.lowX - 400, layout.frontY + 50, floor + 50,
+        bounds: PartBox(layout.lowX - 400, layout.frontY + 50, floor + 50,
           layout.lowX + 10, layout.rearY - 50, layout.roofZ - 50)
       },
       {
         panelId: "swivelService",
-        bounds: new PartBox(layout.highX - 10, layout.frontY + 50, floor + 50,
+        bounds: PartBox(layout.highX - 10, layout.frontY + 50, floor + 50,
           layout.highX + 400, layout.rearY - 50, layout.roofZ - 50)
       }
     ];
-    include("frame", new EnclosureFrame(w, d, h), F.translation(cx, cy, floor));
-    var root = F.translation(layout.lowX - 20, layout.frontY - 20, floor - 40);
-    var doorPose = F.translation(layout.doorX,
+    include("frame", EnclosureFrame(w, d, h), F.translation(cx, cy, floor));
+    final root = F.translation(layout.lowX - 20, layout.frontY - 20, floor - 40);
+    final doorPose = F.translation(layout.doorX,
       layout.frontY - (layout.input.opposedDoors == true ? 80 : 50),
       floor + 30);
-    if (layout.input.opposedDoors == true) include("door", new OpposedSlidingDoor(layout.doorWidth, h - 30), doorPose);
-    else include("door", new SlidingDoor(layout.doorWidth, h - 30), doorPose);
+    if (layout.input.opposedDoors == true) include("door", OpposedSlidingDoor(layout.doorWidth, h - 30), doorPose);
+    else include("door", SlidingDoor(layout.doorWidth, h - 30), doorPose);
     addMemberConnector("frame/post00", "door", F.compose(F.inverse(root), doorPose));
     addMate("door-mount", "fixed", "frame/post00", "door", "door/rail", "mount");
     // The frame and the door are their own folders; the shell's members are grouped by function below.
@@ -52,31 +50,31 @@ class GeneratedEnclosure extends MachineAssembly {
       addMate(id + "-mount", "fixed", "frame/post00", id, id, "mount");
     }
     add("hobService",
-      new EnclosurePanel(d, h, "compact-laminate-6"),
+      EnclosurePanel(d, h, "compact-laminate-6"),
       F.fromRotationMatrix(layout.lowX - 20, cy, floor, [0, -1, 0, 1, 0, 0, 0, 0, 1]));
     add("swivelService",
-      new EnclosurePanel(d, h, "compact-laminate-6"),
+      EnclosurePanel(d, h, "compact-laminate-6"),
       F.fromRotationMatrix(layout.highX + 20, cy, floor, [0, -1, 0, 1, 0, 0, 0, 0, 1]));
     add("rearMistPanel",
-      new EnclosureCutPanel(w, h, "compact-laminate-6", 0, 0, 0, h - 120, 100),
+      EnclosureCutPanel(w, h, "compact-laminate-6", 0, 0, 0, h - 120, 100),
       F.translation(cx, layout.rearY + 20, floor));
     // X width and Z height become machine X/Y; the sheet thickness becomes machine Z.
     add("roof",
-      new EnclosurePanel(w, d, "compact-laminate-6"),
+      EnclosurePanel(w, d, "compact-laminate-6"),
       F.fromRotationMatrix(cx, layout.frontY, layout.roofZ + 20, [1, 0, 0, 0, 0, 1, 0, -1, 0]));
-    var left = layout.doorX - layout.doorWidth / 2 - layout.lowX,
+    final left = layout.doorX - layout.doorWidth / 2 - layout.lowX,
       right = layout.highX - layout.doorX - layout.doorWidth / 2;
     add("frontLeft",
-      new EnclosurePanel(left, h, "compact-laminate-6"),
+      EnclosurePanel(left, h, "compact-laminate-6"),
       F.translation(layout.lowX + left / 2, layout.frontY - 20, floor));
     add("frontRight",
-      new EnclosurePanel(right, h, "compact-laminate-6"),
+      EnclosurePanel(right, h, "compact-laminate-6"),
       F.translation(layout.highX - right / 2, layout.frontY - 20, floor));
-    var b = layout.input.plinth;
+    final b = layout.input.plinth;
     // Separate lifted-out blanks avoid trapping one large sheet around the assembled machine.
     function tile(id:String, x0:Float, y0:Float, x1:Float, y1:Float):Void {
       add(id,
-        new EnclosurePanel(x1 - x0, y1 - y0, TraySeat.CONSTRUCTION),
+        EnclosurePanel(x1 - x0, y1 - y0, TraySeat.CONSTRUCTION),
         F.fromRotationMatrix((x0 + x1) / 2,
         y0,
         floor + TraySeat.BOTTOM + TraySeat.THICKNESS / 2,
@@ -86,7 +84,7 @@ class GeneratedEnclosure extends MachineAssembly {
     tile("trayLeft", layout.lowX + 2, layout.frontY + 2, b.minX, layout.rearY - 2);
     tile("trayRight", b.maxX, layout.frontY + 2, layout.highX - 2, layout.rearY - 2);
     tile("trayFront", b.minX + TraySeat.SEAM, layout.frontY + 2, b.maxX - TraySeat.SEAM, b.minY);
-    var bx = (b.minX + b.maxX) / 2, bay = motorBay.halfWidth;
+    final bx = (b.minX + b.maxX) / 2, bay = motorBay.halfWidth;
     tile("trayRearLeft", b.minX + TraySeat.SEAM, b.maxY, bx - bay, layout.rearY - 2);
     tile("trayRearRight", bx + bay, b.maxY, b.maxX - TraySeat.SEAM, layout.rearY - 2);
     tile("trayRearCentre", bx - bay + TraySeat.SEAM, motorBay.rearY + TraySeat.SEAM, bx + bay - TraySeat.SEAM,
@@ -97,7 +95,7 @@ class GeneratedEnclosure extends MachineAssembly {
         pose:AssemblyFrame,
         material:Null<String> = null):Void {
       addComponent(id,
-        new machinekit.structural.BlockBracket(id, blocks, material ?? "aluminium 6061"), pose);
+        machinekit.structural.BlockBracket(id, blocks, material ?? "aluminium 6061"), pose);
       addMemberConnector(id, "mount", F.identity());
       addMemberConnector("frame/post00", id, F.compose(F.inverse(root), pose));
       addMate(id + "-mount", "fixed", "frame/post00", id, id, "mount");
@@ -105,13 +103,13 @@ class GeneratedEnclosure extends MachineAssembly {
     group("Floor tray/Supports");
     for (side in [-1, 1]) {
       // Local X runs from the extrusion's inside face towards the tray opening.
-      var x = side < 0 ? layout.lowX : layout.highX;
+      final x = side < 0 ? layout.lowX : layout.highX;
       support(side < 0 ? "trayLeftSupport" : "trayRightSupport",
         [{min: [0.0, 0, -40], max: [6.0, d, -10]}, {min: [0.0, 0, -10], max: [25.0, d, -4]}],
         F.fromRotationMatrix(x, side < 0 ? layout.frontY : layout.rearY, floor, [-side, 0, 0, 0, -side, 0, 0, 0, 1]));
     }
     for (side in [-1, 1]) {
-      var y = side < 0 ? layout.frontY : layout.rearY;
+      final y = side < 0 ? layout.frontY : layout.rearY;
       support(side < 0 ? "trayFrontSupport" : "trayRearSupport",
         [{min: [0.0, 0, -40], max: [w - 50, 6.0, -10]}, {min: [0.0, 0, -10], max: [w - 50, 25.0, -4]}],
         F.fromRotationMatrix(side < 0 ? layout.lowX + 25 : layout.highX - 25,
@@ -137,7 +135,7 @@ class GeneratedEnclosure extends MachineAssembly {
     seal("trayInnerSealRearRight", bx + bay, b.maxY + 6, b.maxX + 6, b.maxY + 18);
     // Joint backing bridges the dry gap to the casting; the rebate supports the rest of each seam.
     for (side in [-1, 1]) {
-      var x = side < 0 ? b.minX : b.maxX, suffix = side < 0 ? "Left" : "Right";
+      final x = side < 0 ? b.minX : b.maxX, suffix = side < 0 ? "Left" : "Right";
       box("trayFrontJoint" + suffix, x - 15, layout.frontY + 25, -10, x + 15, b.minY - 25, -4, "aluminium 6061");
       box("trayRearJoint" + suffix, x - 15, b.maxY + 25, -10, x + 15, layout.rearY - 25, -4, "aluminium 6061");
       seal("trayFrontJointSeal" + suffix, x - 10, layout.frontY + 25, x + 10, b.minY - 18);
@@ -146,7 +144,7 @@ class GeneratedEnclosure extends MachineAssembly {
     // The existing machine channel lid closes the motor bay; no tray bridge or captive tray feet.
     group("Floor tray/Joints");
     for (side in [-1, 1]) {
-      var x = bx + side * bay, suffix = side < 0 ? "Left" : "Right";
+      final x = bx + side * bay, suffix = side < 0 ? "Left" : "Right";
       box("trayRearCentreJoint" + suffix, x - 15, motorBay.rearY + 25, -10, x + 15, layout.rearY - 25, -4,
         "aluminium 6061");
       seal("trayRearCentreJointSeal" + suffix, x - 10, motorBay.rearY + 25, x + 10, layout.rearY - 25);
@@ -154,12 +152,12 @@ class GeneratedEnclosure extends MachineAssembly {
     // Upstands follow the shell's infill planes; the central opening mates to the plinth's own chip volume.
     group("Floor tray/Lips");
     add("trayFrontLip",
-      new EnclosurePanel(w + 2, 30, "steel-2"),
+      EnclosurePanel(w + 2, 30, "steel-2"),
       F.translation(cx, layout.frontY, floor + TraySeat.TOP));
-    add("trayRearLip", new EnclosurePanel(w + 2, 30, "steel-2"), F.translation(cx, layout.rearY, floor + TraySeat.TOP));
+    add("trayRearLip", EnclosurePanel(w + 2, 30, "steel-2"), F.translation(cx, layout.rearY, floor + TraySeat.TOP));
     for (side in [-1, 1]) {
       add(side < 0 ? "trayLeftLip" : "trayRightLip",
-        new EnclosurePanel(d - 2, 30, "steel-2"),
+        EnclosurePanel(d - 2, 30, "steel-2"),
         F.fromRotationMatrix(side < 0 ? layout.lowX : layout.highX,
         cy,
         floor + TraySeat.TOP,

@@ -5,8 +5,6 @@ import robotkit.model.EngineeringAssumptions.QuantityAssumption;
 
 class JointLimits {
   public var assumptions:Array<QuantityAssumption> = [];
-  public var lower:Float;
-  public var upper:Float;
   public var velocity:Null<Float>;
   /** The hardware ceiling, when it supplies the effective velocity cap. */
   public var velocityLimiter:String = "";
@@ -25,16 +23,15 @@ class JointLimits {
   /** Permitted dual-drive disagreement in SI joint units; zero means unstated. */
   public var rackingTolerance:Float = 0.0;
 
-  public function new(lower:Float = 0.0, upper:Float = 0.0, ?velocity:Float, ?effort:Float, ?maxAcceleration:Float) {
-    this.lower = lower;
-    this.upper = upper;
+  public function new(public var lower:Float = 0.0, public var upper:Float = 0.0, ?velocity:Float, ?effort:Float,
+      ?maxAcceleration:Float) {
     this.velocity = velocity;
     this.effort = effort;
     this.maxAcceleration = maxAcceleration;
   }
 
   public function copy():JointLimits {
-    var result = new JointLimits(lower, upper, velocity, effort, maxAcceleration) {
+    final result = JointLimits(lower, upper, velocity, effort, maxAcceleration) {
       assumptions = [for (value in assumptions) {
         quantity: value.quantity, label: value.label
       }],
@@ -48,19 +45,19 @@ class JointLimits {
 
   /** Require a stated or derived cap when a planner needs a finite limit. Zero remains a valid cap. */
   public function requireVelocity():Float {
-    var value = velocity;
+    final value = velocity;
     if (value == null) throw "Joint has no velocity limit";
     return value;
   }
 
   public function requireEffort():Float {
-    var value = effort;
+    final value = effort;
     if (value == null) throw "Joint has no effort limit";
     return value;
   }
 
   public function requireAcceleration():Float {
-    var value = maxAcceleration;
+    final value = maxAcceleration;
     if (value == null) throw "Joint has no acceleration limit";
     return value;
   }
@@ -106,7 +103,7 @@ class JointLimits {
       || spec.maxAcceleration < 0.0)) {
       throw "Joint maxAcceleration must be finite and non-negative";
     }
-    var result = new JointLimits(spec.lower, spec.upper, spec.velocity, spec.effort, spec.maxAcceleration);
+    final result = JointLimits(spec.lower, spec.upper, spec.velocity, spec.effort, spec.maxAcceleration);
     if (spec.jerk != null) result.setJerk(spec.jerk.maximum, spec.jerk.source);
     if (spec.assumptions != null) {
       for (item in spec.assumptions) {

@@ -24,7 +24,7 @@ class FrameTree3 {
       }
     }
     transforms.push(edge);
-    var path:Array<String> = [];
+    final path:Array<String> = [];
     var current = edge.childFrame;
     while (true) {
       if (path.contains(current)) {
@@ -51,8 +51,8 @@ class FrameTree3 {
       throw "Frame lookup requires non-empty frame IDs";
     }
     if (targetFrame == sourceFrame) return Transform3.identity();
-    var source = rootTransform(sourceFrame);
-    var target = rootTransform(targetFrame);
+    final source = rootTransform(sourceFrame);
+    final target = rootTransform(targetFrame);
     if (source.root != target.root) throw 'Frames "$targetFrame" and "$sourceFrame" are disconnected';
     return target.transform.inverse().compose(source.transform);
   }
@@ -62,7 +62,7 @@ class FrameTree3 {
   function rootTransform(frame:String):FrameRootTransform {
     var current = frame;
     var rootFromFrame = Transform3.identity();
-    var visited:Array<String> = [];
+    final visited:Array<String> = [];
     while (true) {
       if (visited.contains(current)) throw "Frame tree contains a cycle";
       visited.push(current);
@@ -73,7 +73,7 @@ class FrameTree3 {
           break;
         }
       }
-      if (edge == null) return new FrameRootTransform(current, rootFromFrame);
+      if (edge == null) return FrameRootTransform(current, rootFromFrame);
       rootFromFrame = edge.parent_T_child.compose(rootFromFrame);
       current = edge.parentFrame;
     }
@@ -81,11 +81,6 @@ class FrameTree3 {
 }
 
 private class FrameRootTransform {
-  public final root:String;
-  public final transform:Transform3;
 
-  public function new(root:String, transform:Transform3) {
-    this.root = root;
-    this.transform = transform;
-  }
+  public function new(public final root:String, public final transform:Transform3) {}
 }

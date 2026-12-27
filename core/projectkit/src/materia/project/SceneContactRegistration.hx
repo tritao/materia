@@ -32,39 +32,39 @@ import std.json.JsonValue;
 class SceneContactRegistration {
   static function fail():Void throw "Scene artifact contact registration is invalid";
   static function object(value:Null<JsonValue>):JsonObject {
-    var result = value?.asObject();
+    final result = value?.asObject();
     if (result == null) throw "Scene artifact contact registration is invalid";
     return result;
   }
   static function array(value:Null<JsonValue>):Array<JsonValue> {
-    var result = value?.asList();
+    final result = value?.asList();
     if (result == null) throw "Scene artifact contact registration is invalid";
     return result;
   }
   static function number(value:Null<JsonValue>):Float {
-    var result = value?.asNumber();
+    final result = value?.asNumber();
     if (result == null) throw "Scene artifact contact registration is invalid";
     return result;
   }
   static function text(value:Null<JsonValue>):String {
-    var result = value?.asText();
+    final result = value?.asText();
     if (result == null) throw "Scene artifact contact registration is invalid";
     return result;
   }
   static function vector(value:Null<JsonValue>):Array<Float> {
-    var values = array(value);
+    final values = array(value);
     if (values.length != 3) fail();
     return [for (item in values) number(item)];
   }
   public static function decode(raw:JsonValue):SceneContactWork {
-    var obj = object(raw);
-    var pose = object(obj.field("nominal"));
-    var nominal:AssemblyFrame = new AssemblyFrame(number(pose.field("x")), number(pose.field("y")),
+    final obj = object(raw);
+    final pose = object(obj.field("nominal"));
+    final nominal:AssemblyFrame = AssemblyFrame(number(pose.field("x")), number(pose.field("y")),
       number(pose.field("z")), number(pose.field("qx")), number(pose.field("qy")), number(pose.field("qz")),
       number(pose.field("qw")));
-    var faces:Array<SceneContactFace> = [for (faceValue in array(obj.field("faces"))) {
-      var face = object(faceValue);
-      var target = face.bool("target");
+    final faces:Array<SceneContactFace> = [for (faceValue in array(obj.field("faces"))) {
+      final face = object(faceValue);
+      final target = face.bool("target");
       if (target == null) fail();
       {
         member: text(face.field("member")),
@@ -106,24 +106,24 @@ class SceneContactRegistration {
     for (i in 0...3) {
       if (work.translation[i] < 0 || work.rotation[i] < 0 || work.rotation[i] >= Math.PI / 2) fail();
     }
-    var pose = work.nominal;
+    final pose = work.nominal;
     for (value in [pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw]) {
       if (!Math.isFinite(value)) fail();
     }
     if (Math.abs(pose.qx * pose.qx + pose.qy * pose.qy + pose.qz * pose.qz + pose.qw * pose.qw - 1) > 1e-8) fail();
-    var seen:Map<String, Bool> = new Map();
-    var normals:Array<Array<Float>> = [];
+    final seen:Map<String, Bool> = Map();
+    final normals:Array<Array<Float>> = [];
     for (face in work.faces) {
       if (face == null || !occurrences.contains(face.member) || face.face == null || face.face == ""
         || !finiteVector(face.normal) || Math.abs(square(face.normal) - 1) > 1e-8 || !finiteVector(face.centre)
         || face.chords == null || face.chords.length < 3 || face.chords.length > 512) {
         fail();
       }
-      var key = face.member + ":" + face.face;
+      final key = face.member + ":" + face.face;
       if (seen.exists(key)) fail();
       seen.set(key, true);
       if (face.target) normals.push(face.normal);
-      var endpoints:Array<Array<Float>> = [];
+      final endpoints:Array<Array<Float>> = [];
       for (edge in face.chords) {
         if (edge == null || edge.length != 2 || !finiteVector(edge[0]) || !finiteVector(edge[1])) fail();
         var length = 0.0;
@@ -151,8 +151,10 @@ class SceneContactRegistration {
     for (i in 0...normals.length) {
       for (j in i + 1...normals.length) {
         for (k in j + 1...normals.length) {
-          var a = normals[i], b = normals[j], c = normals[k];
-          var determinant = (a[1]
+          final a = normals[i];
+          final b = normals[j];
+          final c = normals[k];
+          final determinant = (a[1]
             * b[2] - a[2] * b[1]) * c[0] + (a[2] * b[0] - a[0] * b[2]) * c[1] + (a[0] * b[1] - a[1] * b[0]) * c[2];
           if (Math.abs(determinant) > 1e-3) independent = true;
         }

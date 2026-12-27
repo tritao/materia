@@ -25,7 +25,7 @@ class CastingRegionCodec {
   public static inline final MAX_NODES = 2048;
   public static inline final MAX_DEPTH = 32;
   public static function snapshot(raw:JsonValue):CastingRegion {
-    var budget = new NodeBudget();
+    final budget = NodeBudget();
     return read(raw, 0, budget);
   }
   public static function copy(region:CastingRegion):CastingRegion return snapshot(write(region));
@@ -34,25 +34,25 @@ class CastingRegionCodec {
 
   static function read(raw:JsonValue, depth:Int, budget:NodeBudget):CastingRegion {
     if (depth > MAX_DEPTH || ++budget.nodes > MAX_NODES) throw "Casting region expression exceeds limit";
-    var obj = CastingRecordCodec.requireObject(raw, "casting region");
+    final obj = CastingRecordCodec.requireObject(raw, "casting region");
     return switch CastingRecordCodec.jsonString(obj, "kind") {
       case "placed":
         CastingRecordCodec.jsonFields(obj, ["kind", "geometry"]);
-        var geometry = CastingRecordCodec.requireFieldObject(obj, "geometry", "casting region geometry");
+        final geometry = CastingRecordCodec.requireFieldObject(obj, "geometry", "casting region geometry");
         CastingRecordCodec.jsonFields(geometry, ["solid", "pose"]);
-        var solid = CastingRecordCodec.jsonField(geometry, "solid");
+        final solid = CastingRecordCodec.jsonField(geometry, "solid");
         CastingRegion.Placed({
           solid: CastingFeature.CastingGeometrySolids.snapshot(solid ?? JsonValue.Null),
           pose: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(geometry, "pose"))
         });
       case "drafted":
         CastingRecordCodec.jsonFields(obj, ["kind", "featureId", "opening", "pose", "depth", "degrees"]);
-        var id = CastingRecordCodec.jsonString(obj, "featureId");
-        var openingRaw = CastingRecordCodec.jsonField(obj, "opening");
-        var opening = CastingProfile.CastingProfileCodec.snapshot(openingRaw ?? JsonValue.Null);
-        var pose = CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(obj, "pose"));
-        var height = CastingRecordCodec.jsonNumber(obj, "depth"),
-          degrees = CastingRecordCodec.jsonNumber(obj, "degrees");
+        final id = CastingRecordCodec.jsonString(obj, "featureId");
+        final openingRaw = CastingRecordCodec.jsonField(obj, "opening");
+        final opening = CastingProfile.CastingProfileCodec.snapshot(openingRaw ?? JsonValue.Null);
+        final pose = CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(obj, "pose"));
+        final height = CastingRecordCodec.jsonNumber(obj, "depth");
+        final degrees = CastingRecordCodec.jsonNumber(obj, "degrees");
         CastingDraftSections.sections(id, opening, pose, height, degrees);
         CastingRegion.Drafted(id, opening, pose, height, degrees);
       case "union":
@@ -63,8 +63,8 @@ class CastingRegionCodec {
         CastingRegion.Intersection(children(obj, "regions", depth, budget, true));
       case "difference":
         CastingRecordCodec.jsonFields(obj, ["kind", "body", "cuts"]);
-        var bodyRaw = CastingRecordCodec.jsonField(obj, "body");
-        var body = read(bodyRaw ?? JsonValue.Null, depth + 1, budget);
+        final bodyRaw = CastingRecordCodec.jsonField(obj, "body");
+        final body = read(bodyRaw ?? JsonValue.Null, depth + 1, budget);
         CastingRegion.Difference(body, children(obj, "cuts", depth, budget, false));
       default:
         throw "Unknown casting region kind";
@@ -72,14 +72,14 @@ class CastingRegionCodec {
   }
   static function children(obj:JsonObject,
       field:String, depth:Int, budget:NodeBudget, required:Bool):Array<CastingRegion> {
-    var rows = CastingRecordCodec.jsonArray(obj, field);
+    final rows = CastingRecordCodec.jsonArray(obj, field);
     if (rows.length > MAX_NODES || (required && rows.length == 0)) throw "Invalid casting region operand count";
-    var result = [for (row in rows) read(row, depth + 1, budget)];
+    final result = [for (row in rows) read(row, depth + 1, budget)];
     result.sort((a, b) -> std.Comparison.compare(key(write(a)), key(write(b))));
     return result;
   }
   static function write(region:CastingRegion, depth:Int = 0, ?budget:NodeBudget):JsonValue {
-    if (budget == null) budget = new NodeBudget();
+    if (budget == null) budget = NodeBudget();
     if (depth > MAX_DEPTH || ++budget.nodes > MAX_NODES) throw "Casting region expression exceeds limit";
     return switch region {
       case Placed(geometry):

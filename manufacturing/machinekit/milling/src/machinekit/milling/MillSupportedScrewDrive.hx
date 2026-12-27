@@ -27,10 +27,8 @@ class MillSupportedScrewDrive implements MillZDrive {
   public static inline final BOLT_COUNTERBORE:Float = 11;
   public static inline final BOLT:String = "M10";
 
-  public final screwModel:String;
   public final fixed:ScrewSupportUnit;
   public final floating:ScrewSupportUnit;
-  public final motor:LeadshineServo;
   public final coupling:ShaftCoupling;
   /** Motor face to the coupling's top, and to the screw's top. */
   public final couplingTop:Float;
@@ -40,18 +38,17 @@ class MillSupportedScrewDrive implements MillZDrive {
   public final fixedCentre:Float;
   final reference:SfsDrawingScrew;
 
-  public function new(screwModel:String, motor:LeadshineServo) {
-    this.screwModel = screwModel;
-    this.motor = motor;
+  public function new(public final screwModel:String, public final motor:LeadshineServo) {
     fixed = ScrewSupportUnit.model("BK25", "vallder");
     floating = ScrewSupportUnit.model("BF25", "vallder");
-    reference = new SfsDrawingScrew(screwModel);
+    reference = SfsDrawingScrew(screwModel);
     // The screw's top stops just short of the servo shaft's end; the coupling grips the shaft below the gap and
     // `SCREW_GRIP` of the screw's coupling end.
-    var shaft = motor.rating.shaftLength, length = Math.ceil((shaft - COUPLING_GAP + 1 + SCREW_GRIP) / 5) * 5;
+    final shaft = motor.rating.shaftLength;
+    final length = Math.ceil((shaft - COUPLING_GAP + 1 + SCREW_GRIP) / 5) * 5;
     if (length - (shaft + 1 - COUPLING_GAP) > SfsDrawingScrew.COUPLING_LENGTH)
       throw "The screw's coupling end is shorter than its grip";
-    coupling = new ShaftCoupling(motor.rating.shaftDiameter, SfsDrawingScrew.COUPLING_DIAMETER, null, length,
+    coupling = ShaftCoupling(motor.rating.shaftDiameter, SfsDrawingScrew.COUPLING_DIAMETER, null, length,
       [{z: (shaft - COUPLING_GAP) / 2, angle: Math.PI / 2}, {z: length - SCREW_GRIP / 2, angle: Math.PI / 2}]);
     couplingTop = COUPLING_GAP;
     screwTop = shaft + 1;
@@ -62,14 +59,14 @@ class MillSupportedScrewDrive implements MillZDrive {
 
   /** The drill-tap's X and Y (DT3): SFS 31 × 32 with ELM2H-0850 and ELM2H-1300 servos. */
   public static function sfs3232X():MillSupportedScrewDrive
-    return new MillSupportedScrewDrive("BSC-AAM-SFSR-032-32", LeadshineServo.model("ELM2H-0850LD130F-HD"));
+    return MillSupportedScrewDrive("BSC-AAM-SFSR-032-32", LeadshineServo.model("ELM2H-0850LD130F-HD"));
 
   public static function sfs3232Y():MillSupportedScrewDrive
-    return new MillSupportedScrewDrive("BSC-AAM-SFSR-032-32", LeadshineServo.model("ELM2H-1300LD130F-HD"));
+    return MillSupportedScrewDrive("BSC-AAM-SFSR-032-32", LeadshineServo.model("ELM2H-1300LD130F-HD"));
 
   /** Drill-tap Z (DT3): SFS 31 × 32 and the braked ELM2H-0850 servo. */
   public static function sfs3232():MillSupportedScrewDrive
-    return new MillSupportedScrewDrive("BSC-AAM-SFSR-032-32", LeadshineServo.model("ELM2H-0850LD130E-HD"));
+    return MillSupportedScrewDrive("BSC-AAM-SFSR-032-32", LeadshineServo.model("ELM2H-0850LD130E-HD"));
 
   public function servo():LeadshineServo return motor;
 
@@ -85,7 +82,7 @@ class MillSupportedScrewDrive implements MillZDrive {
 
   public function floatingBearingRise():Float return reference.floatingBearing;
 
-  public function screw(length:Float):LeadScrew return new SfsDrawingScrew(screwModel, length);
+  public function screw(length:Float):LeadScrew return SfsDrawingScrew(screwModel, length);
 
   public function raceStart():Float return reference.fixedEnd;
 
@@ -97,7 +94,7 @@ class MillSupportedScrewDrive implements MillZDrive {
 
   public function floatingBoltSeatY():Float return floating.spec.height - BOLT_COUNTERBORE;
 
-  public function defaultNut():LeadScrewNut return new SfsNut(screwModel);
+  public function defaultNut():LeadScrewNut return SfsNut(screwModel);
 
   public function stationary():Array<String> return [
     "fixedMount",
@@ -115,13 +112,17 @@ class MillSupportedScrewDrive implements MillZDrive {
    * coupling. Support frames keep +Z up the column, so the BK25's retaining-nut side faces the servo. */
   public function install(axis:MillZAxis):Void {
     if (!motor.spec.brake) throw "A Z servo must hold the head with its brake";
-    var l = axis.layout, f = l.frame, width = f.zRailSpacing + f.seatWidth, t = l.mountThickness;
-    var origin = l.motorFace - fixedOrigin,
-      columnTop = f.columnMountPlane + f.columnHeight,
-      mounting = motor.mounting();
+    final l = axis.layout;
+    final f = l.frame;
+    final width = f.zRailSpacing + f.seatWidth;
+    final t = l.mountThickness;
+    final origin = l.motorFace - fixedOrigin;
+    final columnTop = f.columnMountPlane + f.columnHeight;
+    final mounting = motor.mounting();
     if (mounting == null) throw "Z motor needs catalogue mounting data";
-    var supportBottom = origin - fixed.spec.length / 2, axisY = fixed.spec.shaftHeight;
-    var chair = new MillZMotorChair(new ComponentValues().setNumber("width", width).setNumber("spacing",
+    final supportBottom = origin - fixed.spec.length / 2;
+    final axisY = fixed.spec.shaftHeight;
+    final chair = MillZMotorChair(ComponentValues().setNumber("width", width).setNumber("spacing",
       f.zRailSpacing).setNumber("thickness", t)
       .setNumber("stemDown", l.upperBottom - supportBottom + 5).setNumber("height", l.motorFace - l.upperBottom)
       .setNumber("columnTop", columnTop - l.upperBottom).setNumber("axis", axisY).setNumber("shelfDepth",
@@ -132,7 +133,7 @@ class MillSupportedScrewDrive implements MillZDrive {
       mounting.pilotDiameter)
       .setNumber("motorPitch", Math.abs(mounting.holes[0].x) * 2).setNumber("motorHole", 8.5));
     axis.place("fixedMount", chair, F.translation(0, f.columnFront, l.upperBottom));
-    var lower = new MillZBearingPlate(new ComponentValues().setNumber("bearingPitch",
+    final lower = MillZBearingPlate(ComponentValues().setNumber("bearingPitch",
       floating.spec.pitch).setNumber("bearingHole", 8.5)
       .setNumber("bearingTapDepth", 18).setNumber("width", width).setNumber("height",
       l.lowerHeight).setNumber("thickness", t)
@@ -144,7 +145,7 @@ class MillSupportedScrewDrive implements MillZDrive {
     axis.attach("fixedBearing", fixed, F.translation(0, l.screwY, origin), "fixedMount");
     axis.attach("floatingBearing", floating, F.translation(0, l.screwY, l.floatingZ), "floatingMount");
     // Support bolts from their counterbores into the plates in front of the pads.
-    var down = [1.0, 0, 0, 0, 0, 1, 0, -1, 0];
+    final down = [1.0, 0, 0, 0, 0, 1, 0, -1, 0];
     for (x in [-1, 1]) {
       for (z in [-1, 1]) {
         axis.attach('fixedBolt$x$z',
@@ -166,14 +167,15 @@ class MillSupportedScrewDrive implements MillZDrive {
     axis.place("screw", l.screw, MillZAxis.down(0, l.screwY, l.screwTop));
     axis.connect("fixedBearing", "screw");
     axis.addMateOnAxis("screw-turn", "continuous", "fixedBearing", "to-screw", "screw", "attach-screw",
-      new AssemblyVector(0, 0, -1));
+      AssemblyVector(0, 0, -1));
     axis.attach("motorShaft", motor.shaft(), MillZAxis.down(0, l.screwY, l.motorFace), "screw");
     axis.attach("coupling", coupling, MillZAxis.down(0, l.screwY, l.motorFace - couplingTop), "screw");
   }
 
   /** Through the support's foot from its counterbore floor, plus 1.5 diameters into the plate (5 mm short of its depth). */
   static function boltLength(support:ScrewSupportUnit, plate:Float):Float {
-    var grip = support.spec.height - BOLT_COUNTERBORE, thread = Math.min(15, plate - 5);
+    final grip = support.spec.height - BOLT_COUNTERBORE;
+    final thread = Math.min(15, plate - 5);
     return Math.ceil((grip + thread) / 5) * 5;
   }
 }

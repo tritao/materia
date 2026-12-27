@@ -19,7 +19,7 @@ class AssemblyInventory {
   public function new() {}
 
   public static function billOfMaterials(flat:FlatAssembly):Bom {
-    var result = new Bom();
+    final result = Bom();
     for (member in flat.members) result.addComponent(member.component);
     for (entry in flat.bomItems) result.add(entry.item, entry.quantity);
     return result;
@@ -29,42 +29,45 @@ class AssemblyInventory {
   public static function massProperties(flat:FlatAssembly,
       poses:Map<String, AssemblyFrame>,
       cache:Map<String, MassProperties>):MachineAssemblyMassProperties {
-    var mass = 0.0, weightedX = 0.0, weightedY = 0.0, weightedZ = 0.0;
-    var posed:Array<{id:String, properties:MassProperties, pose:AssemblyFrame, centre:Vector}> = [];
+    var mass = 0.0;
+    var weightedX = 0.0;
+    var weightedY = 0.0;
+    var weightedZ = 0.0;
+    final posed:Array<{id:String, properties:MassProperties, pose:AssemblyFrame, centre:Vector}> = [];
     for (member in flat.members) {
-      var key = MachineAssembly.definitionKey(member.id, member.component);
+      final key = MachineAssembly.definitionKey(member.id, member.component);
       var properties = cache.get(key);
       if (properties == null) {
         properties = member.component.massProperties();
         cache.set(key, properties);
       }
-      var pose = poses.get(member.id);
+      final pose = poses.get(member.id);
       if (pose == null) throw 'Missing solved pose for "${member.id}"';
-      var centre = properties.centreOfMass;
-      var world = AssemblyFrames.transformPoint(pose, centre.x, centre.y, centre.z);
-      posed.push({id: member.id, properties: properties, pose: pose, centre: new Vector(world.x, world.y, world.z)});
+      final centre = properties.centreOfMass;
+      final world = AssemblyFrames.transformPoint(pose, centre.x, centre.y, centre.z);
+      posed.push({id: member.id, properties: properties, pose: pose, centre: Vector(world.x, world.y, world.z)});
       mass += properties.mass;
       weightedX += properties.mass * world.x;
       weightedY += properties.mass * world.y;
       weightedZ += properties.mass * world.z;
     }
-    var unaccounted:Array<String> = [];
-    var bomPoints:Array<{mass:Float, centre:Vector}> = [];
+    final unaccounted:Array<String> = [];
+    final bomPoints:Array<{mass:Float, centre:Vector}> = [];
     for (entry in flat.bomItems) {
       switch entry.mass {
         case Unknown:
           if (!unaccounted.contains(entry.item.partNumber)) unaccounted.push(entry.item.partNumber);
         case Point(kg, centre) | Attached(kg, _, centre):
-          var worldCentre = switch entry.mass {
+          final worldCentre = switch entry.mass {
             case Attached(_, instanceId, _):
-              var pose = poses.get(instanceId);
+              final pose = poses.get(instanceId);
               if (pose == null) throw 'Missing solved pose for "$instanceId"';
-              var point = AssemblyFrames.transformPoint(pose, centre.x, centre.y, centre.z);
-              new Vector(point.x, point.y, point.z);
+              final point = AssemblyFrames.transformPoint(pose, centre.x, centre.y, centre.z);
+              Vector(point.x, point.y, point.z);
             case _:
               centre;
           };
-          var itemMass = kg * entry.item.quantity * entry.quantity;
+          final itemMass = kg * entry.item.quantity * entry.quantity;
           bomPoints.push({mass: itemMass, centre: worldCentre});
           mass += itemMass;
           weightedX += itemMass * worldCentre.x;
@@ -72,16 +75,17 @@ class AssemblyInventory {
           weightedZ += itemMass * worldCentre.z;
       }
     }
-    var combinedCentre = mass == 0 ? new Vector() : new Vector(weightedX / mass, weightedY / mass, weightedZ / mass);
+    final combinedCentre = mass == 0 ? Vector() : Vector(weightedX / mass, weightedY / mass, weightedZ / mass);
     var inertia = InertiaTensor.zero();
-    var unaccountedInertia:Array<String> = [];
+    final unaccountedInertia:Array<String> = [];
     for (entry in posed) {
-      var tensor = entry.properties.inertia;
+      final tensor = entry.properties.inertia;
       if (tensor == null) {
         unaccountedInertia.push(entry.id);
         continue;
       }
-      var pose = entry.pose, centre = entry.centre;
+      final pose = entry.pose;
+      final centre = entry.centre;
       inertia = inertia.add(tensor.rotated(pose.qx, pose.qy, pose.qz, pose.qw).shifted(entry.properties.mass,
         centre.x - combinedCentre.x,
         centre.y - combinedCentre.y,

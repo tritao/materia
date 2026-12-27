@@ -41,7 +41,7 @@ class ProjectPartFamily {
     final exposed:Array<LengthInput> = [];
     for (name in names) {
       if (!identifier.matchesWhole(name) || name == "type" || name == "material") return Err('Invalid input "$name"');
-      final id = inputs.get(name) ?? throw new Exception("Missing input ID");
+      final id = inputs.get(name) ?? throw Exception("Missing input ID");
       final block = part.blockById(id);
       if (block == null || block.kind != "param") return Err('Unknown part parameter #$id');
       final field = block.field("value");
@@ -69,8 +69,8 @@ class ProjectPartFamily {
       }
       final mapping = inputs.copy();
       var bound:Null<ComponentType> = null;
-      final recipe = new BoundPart(ProjectReader.PROJECT_PART + documentId, parameters,
-        values -> new ProjectPart(bound ?? throw new Exception("Unbound project family"), part, spec, exposed, frames,
+      final recipe = BoundPart(ProjectReader.PROJECT_PART + documentId, parameters,
+        values -> ProjectPart(bound ?? throw Exception("Unbound project family"), part, spec, exposed, frames,
         values),
         manifest, source, next -> bind(documentId, next, mapping, frames, manifest));
       bound = recipe;
@@ -92,32 +92,22 @@ class ProjectPartFamily {
 }
 
 private class BoundPart extends ComponentType {
-  public final manifest:Null<String>;
-  public final source:String;
-  public final rebind:(String) -> Result<ComponentType, String>;
 
   public function new(id:String, parameters:Array<ComponentParameter>, build:(ComponentValues) -> MachineComponent,
-      manifest:Null<String>, source:String, rebind:(String) -> Result<ComponentType, String>) {
+      public final manifest:Null<String>, public final source:String,
+      public final rebind:(String) -> Result<ComponentType, String>) {
     super(id, parameters, build, keepDesignation: true, materialEditable: false);
-    this.manifest = manifest;
-    this.source = source;
-    this.rebind = rebind;
   }
 }
 
 private class ProjectPart extends MachineComponent {
-  final recipe:ComponentType;
-  final part:HxonDocument<HxonPart>;
-  final inputs:Array<LengthInput>;
 
-  public function new(recipe:ComponentType, part:HxonDocument<HxonPart>, material:String, inputs:Array<LengthInput>,
+  public function new(final recipe:ComponentType, final part:HxonDocument<HxonPart>, material:String,
+      final inputs:Array<LengthInput>,
       connectors:Array<Connector>, values:ComponentValues) {
     super(PartNumbers.geometry("PROJECT", recipe.id, part.source + "|"
       + inputs.map(input -> input.name + "=" + ComponentNumberKey.encode(values.number(input.name))).join("|")),
       part.document.roots[0].labels[0], material, recipeValues: values);
-    this.recipe = recipe;
-    this.part = part;
-    this.inputs = inputs;
     for (connector in connectors) addConnector(connector.name, connector.role, connector.frame);
   }
 
@@ -128,13 +118,13 @@ private class ProjectPart extends MachineComponent {
       field: input.field, value: Units.lengthMm(parameterNumber(input.name))
     }]) {
       case Ok(document): document;
-      case Err(reason): throw new Exception('Could not apply parameters for project part "${recipe.id}": $reason');
+      case Err(reason): throw Exception('Could not apply parameters for project part "${recipe.id}": $reason');
     };
     final compiled = switch DocumentHxon.fromHxonDocument(edited) {
       case Ok(result): result;
-      case Err(reason): throw new Exception('Could not build project part "${recipe.id}": $reason');
+      case Err(reason): throw Exception('Could not build project part "${recipe.id}": $reason');
     };
     defer compiled.close();
-    return new Part(compiled.result().cloneShape());
+    return Part(compiled.result().cloneShape());
   }
 }

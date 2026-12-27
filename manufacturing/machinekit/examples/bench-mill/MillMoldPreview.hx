@@ -3,20 +3,20 @@ import materia.tooling.casting.CastingMoldPlanner;
 class MillMoldPreview {
   /** Both source-project mold variants use the same setup and native planner as exports. */
   public static function scene(frame:BenchMillFrame, casting:MillMoldSetup.MillMoldCasting):std.bytes.Bytes {
-    var document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, casting);
-    var plan = machinekit.tooling.CastingMoldCad.plan(document, MillMoldSetup.options(frame, casting));
+    final document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, casting);
+    final plan = machinekit.tooling.CastingMoldCad.plan(document, MillMoldSetup.options(frame, casting));
     return machinekit.tooling.CastingMoldExport.artifact(plan);
   }
 
   public static function main():Void {
-    var frame = MillProject.smallFrame();
-    var casting:MillMoldSetup.MillMoldCasting = std.process.Environment.arguments().contains("--column")
+    final frame = MillProject.smallFrame();
+    final casting:MillMoldSetup.MillMoldCasting = std.process.Environment.arguments().contains("--column")
       ? MillMoldSetup.MillMoldCasting.Column : MillMoldSetup.MillMoldCasting.Base;
-    var input = MillMoldSetup.input(frame,
-      casting),
-      stem = casting == MillMoldSetup.MillMoldCasting.Column ? "column" : "base";
-    var document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, casting);
-    var options = MillMoldSetup.options(frame, casting);
+    final input = MillMoldSetup.input(frame,
+      casting);
+    final stem = casting == MillMoldSetup.MillMoldCasting.Column ? "column" : "base";
+    final document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, casting);
+    final options = MillMoldSetup.options(frame, casting);
     if (std.process.Environment.arguments().contains("--fabrication")) {
       MillFabricationPreview.write(document,
         options,
@@ -25,16 +25,16 @@ class MillMoldPreview {
         "mill-" + stem + "-process-review");
       return;
     }
-    var cwd = std.fs.Files.workingDirectory().toString(),
-      root = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
-        ? cwd + "/manufacturing/machinekit/examples/bench-mill" : cwd;
-    var dir = root + "/build/tooling/" + stem;
+    final cwd = std.fs.Files.workingDirectory().toString();
+    final root = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
+      ? cwd + "/manufacturing/machinekit/examples/bench-mill" : cwd;
+    final dir = root + "/build/tooling/" + stem;
     std.fs.Files.createDirectory(root + "/build/tooling").unwrap();
     std.fs.Files.createDirectory(dir).unwrap();
-    CastingMoldPlanner.setGeometry(new machinekit.tooling.NativeCastingMoldKernel());
-    var sourceReview = CastingMoldPlanner.assess(document, options);
+    CastingMoldPlanner.setGeometry(machinekit.tooling.NativeCastingMoldKernel());
+    final sourceReview = CastingMoldPlanner.assess(document, options);
     if (sourceReview.plan == null) {
-      var reportDir = root + "/build/tooling/" + stem + "-source-assessment/" + sourceReview.sourceFingerprint;
+      final reportDir = root + "/build/tooling/" + stem + "-source-assessment/" + sourceReview.sourceFingerprint;
       machinekit.tooling.ToolingFiles.directory(reportDir);
       std.fs.Files.writeText(reportDir + "/source-document.json",
         materia.tooling.ToolingCodec.encode(document)).unwrap();
@@ -43,10 +43,11 @@ class MillMoldPreview {
       println("Unsupported source geometry: " + reportDir + "; no current mold geometry was generated.");
       return;
     }
-    var plan:materia.tooling.casting.CastingMoldPlan = sourceReview.plan;
-    var assessment = machinekit.tooling.CastingMoldCad.assess(plan), review = assessment.geometry;
+    final plan:materia.tooling.casting.CastingMoldPlan = sourceReview.plan;
+    final assessment = machinekit.tooling.CastingMoldCad.assess(plan);
+    final review = assessment.geometry;
     if (review == null) {
-      var reportDir = root + "/build/tooling/" + stem + "-source-assessment/" + sourceReview.sourceFingerprint;
+      final reportDir = root + "/build/tooling/" + stem + "-source-assessment/" + sourceReview.sourceFingerprint;
       machinekit.tooling.ToolingFiles.directory(reportDir);
       std.fs.Files.writeText(reportDir + "/review.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

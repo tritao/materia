@@ -31,7 +31,7 @@ import processkit.session.SimulatedToolsSessionProvider;
 class SimulationWorkbench {
   public static function create():Workbench {
     var telemetry:Null<TelemetryPanel> = null;
-    return new DeclaredWorkbench(new WorkbenchDescriptor("simulation", "Simulation", Simulation,
+    return DeclaredWorkbench(WorkbenchDescriptor("simulation", "Simulation", Simulation,
       "Run the scene's machines, robots and workers", true, [
         "sim.play",
         "sim.preview",
@@ -51,18 +51,18 @@ class SimulationWorkbench {
       ], [
         Cad,
         Assembly
-      ]), SimulationCommands.register, [new HumanWorkerKind()], [
-        new RobotMotionSessionProvider(),
-        new SimulatedToolsSessionProvider(),
-        new MissionSessionProvider(),
-        new LaserProfileSessionProvider(),
-        new WorkforceSessionProvider()
+      ]), SimulationCommands.register, [HumanWorkerKind()], [
+        RobotMotionSessionProvider(),
+        SimulatedToolsSessionProvider(),
+        MissionSessionProvider(),
+        LaserProfileSessionProvider(),
+        WorkforceSessionProvider()
       ], [
-        new DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings),
-        new DockPanelDescriptor("inspection-camera", "Inspection camera", true, true, IconName.Inspect),
-        new DockPanelDescriptor("sensors", "Sensors", false, true, IconName.Radar),
-        new DockPanelDescriptor("telemetry", "Telemetry", true, true, IconName.Activity),
-        new DockPanelDescriptor("mission", "Mission", true, true, IconName.Activity)
+        DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings),
+        DockPanelDescriptor("inspection-camera", "Inspection camera", true, true, IconName.Inspect),
+        DockPanelDescriptor("sensors", "Sensors", false, true, IconName.Radar),
+        DockPanelDescriptor("telemetry", "Telemetry", true, true, IconName.Activity),
+        DockPanelDescriptor("mission", "Mission", true, true, IconName.Activity)
       ], (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
           contents.push(DockPanelContent.observing("machine-control",
@@ -71,11 +71,11 @@ class SimulationWorkbench {
           contents.push(DockPanelContent.observing("inspection-camera", _ -> host.inspectionCamera.build(host)));
           contents.push(DockPanelContent.observing("sensors",
             context -> host.scene.part == null ? SensorPanel.build(host, context)
-            : new Text("Sensor editing is available in scene documents.")));
+            : Text("Sensor editing is available in scene documents.")));
           contents.push(DockPanelContent.observing("telemetry", _ -> {
             var active = telemetry;
             if (active == null) {
-              active = new TelemetryPanel(host.session.demoContent);
+              active = TelemetryPanel(host.session.demoContent);
               telemetry = active;
             }
             return active.build(host.currentFramePresentation,
@@ -94,14 +94,14 @@ class SimulationWorkbench {
       if (host is ReferenceEditorApp && host.mode == EditorMode.Simulate && host.inspectionCamera.overlay) {
         final cameraWidth = Math.min(480.0, Math.max(260.0, availableWidth > 0 ? availableWidth * 0.4 : 360));
         final cameraLayer = ReferenceEditorApp.fillStyle();
-        cameraLayer.padding = new Insets(0, 54, 0, 10);
-        final passThrough = new RootModifier();
+        cameraLayer.padding = Insets(0, 54, 0, 10);
+        final passThrough = RootModifier();
         passThrough.hitTestSelf = false;
         return [
-          new StackChild("inspection-camera-overlay",
-            passThrough.modify(new Column([
-              new Keyed("camera",
-                new SizedBox(host.inspectionCamera.build(host, true), LayoutAxis.grow(), LayoutAxis.grow(0, 320)))
+          StackChild("inspection-camera-overlay",
+            passThrough.modify(Column([
+              Keyed("camera",
+                SizedBox(host.inspectionCamera.build(host, true), LayoutAxis.grow(), LayoutAxis.grow(0, 320)))
             ], cameraLayer)),
             Math.max(10, (availableWidth > 0 ? availableWidth : 400) - cameraWidth - 10),
             0,
@@ -134,15 +134,15 @@ class SimulationWorkbench {
   }
 
   static function machinePreviewLock(app:ReferenceEditorApp, context:BuildContext):View {
-    final style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       childGap = 8.0,
-      padding = new Insets(12.0, 12.0, 12.0, 12.0)
+      padding = Insets(12.0, 12.0, 12.0, 12.0)
     };
-    return new Column([
-      new Keyed("heading", app.sectionHeading("MACHINE CONTROL")),
-      new Keyed("reason", new Text("Axis controls are locked during a geometry preview.")),
-      new Keyed("lock", HierarchyPanel.simulationLockHint(app, context))
+    return Column([
+      Keyed("heading", app.sectionHeading("MACHINE CONTROL")),
+      Keyed("reason", Text("Axis controls are locked during a geometry preview.")),
+      Keyed("lock", HierarchyPanel.simulationLockHint(app, context))
     ], style);
   }
 }

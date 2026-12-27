@@ -6,11 +6,9 @@ package cnckit.hotwire;
   Initial feed and startup S must match the firmware configuration.
  **/
 class MarlinFoamSettings {
-  public final initialFeed:Float;
-  public final startupS:Float;
-  public final rapid:MarlinRapidMode;
 
-  public function new(initialFeed:Float, startupS:Float, rapid:MarlinRapidMode = SharedFeed) {
+  public function new(public final initialFeed:Float, public final startupS:Float,
+      public final rapid:MarlinRapidMode = SharedFeed) {
     if (!Math.isFinite(initialFeed) || initialFeed <= 0 || !Math.isFinite(startupS) || startupS < 0)
       throw "Marlin foam needs explicit initial feed, startup S and G0 configuration";
     switch rapid {
@@ -18,8 +16,5 @@ class MarlinFoamSettings {
         if (!Math.isFinite(speed) || speed <= 0) throw "Marlin G0 speed must be finite and positive";
       case SharedFeed:
     }
-    this.initialFeed = initialFeed;
-    this.startupS = startupS;
-    this.rapid = rapid;
   }
 }

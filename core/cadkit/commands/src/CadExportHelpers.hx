@@ -16,7 +16,7 @@ class CadExportHelpers {
   /** Encode a tessellated CadKit `Mesh` as a standard little-endian binary STL buffer. */
   public static function writeBinaryStl(mesh:Mesh, headerText:String = "Materia CadKit Binary STL"):Bytes {
     final triCount:Int = Math.trunc(mesh.indexCount / 3);
-    final out = new BytesBuffer();
+    final out = BytesBuffer();
     final headerBytes = Bytes.ofString(headerText);
     for (i in 0...80) out.addByte(i < headerBytes.length ? headerBytes.get(i) : 0);
     out.addInt32(triCount);
@@ -29,7 +29,7 @@ class CadExportHelpers {
       final i1 = indices.getInt32((t * 3 + 1) * 4);
       final i2 = indices.getInt32((t * 3 + 2) * 4);
       if (i0 < 0 || i1 < 0 || i2 < 0 || i0 >= vertexCount || i1 >= vertexCount || i2 >= vertexCount) {
-        throw new Exception('STL mesh vertex index out of range ($i0, $i1, $i2 vs $vertexCount)');
+        throw Exception('STL mesh vertex index out of range ($i0, $i1, $i2 vs $vertexCount)');
       }
       final x0 = verts.getDouble(i0 * 24);
       final y0 = verts.getDouble(i0 * 24 + 8);
@@ -41,8 +41,12 @@ class CadExportHelpers {
       final y2 = verts.getDouble(i2 * 24 + 8);
       final z2 = verts.getDouble(i2 * 24 + 16);
 
-      final ex1 = x1 - x0, ey1 = y1 - y0, ez1 = z1 - z0;
-      final ex2 = x2 - x0, ey2 = y2 - y0, ez2 = z2 - z0;
+      final ex1 = x1 - x0;
+      final ey1 = y1 - y0;
+      final ez1 = z1 - z0;
+      final ex2 = x2 - x0;
+      final ey2 = y2 - y0;
+      final ez2 = z2 - z0;
       var nx = ey1 * ez2 - ez1 * ey2;
       var ny = ez1 * ex2 - ex1 * ez2;
       var nz = ex1 * ey2 - ey1 * ex2;
@@ -229,9 +233,15 @@ class CadExportHelpers {
 
         final fullByLength = len >= 2.0 * Math.PI * radius * 0.999;
         var isFull = fullByLength;
-        var lsx = 0.0, lsy = 0.0, lsz = 0.0;
-        var lmx = 0.0, lmy = 0.0, lmz = 0.0;
-        var lex = 0.0, ley = 0.0, lez = 0.0;
+        var lsx = 0.0;
+        var lsy = 0.0;
+        var lsz = 0.0;
+        var lmx = 0.0;
+        var lmy = 0.0;
+        var lmz = 0.0;
+        var lex = 0.0;
+        var ley = 0.0;
+        var lez = 0.0;
         if (!isFull) {
           final p0 = edge.positionAt(0.0);
           final pm = edge.positionAt(0.5);

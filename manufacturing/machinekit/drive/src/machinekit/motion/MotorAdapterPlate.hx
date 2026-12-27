@@ -18,18 +18,16 @@ class MotorAdapterPlate extends MachineComponent {
   public static function models():Array<String> return [for (model in HzMotionCatalog.models())
     if (HzMotionCatalog.get(model).kind == "adapter") model];
 
-  public final model:String;
   public final face:Float;
   public final thickness:Float;
   public final pilot:Float;
   public final pcd:Float;
   public final thread:String;
 
-  public function new(model:String = "KK86-80EP-adapter") {
+  public function new(public final model:String = "KK86-80EP-adapter") {
     if (!models().contains(model)) throw 'Unknown motor adapter plate $model';
-    var s = HzMotionCatalog.get(model);
+    final s = HzMotionCatalog.get(model);
     super('HZMOTION-$model', 'HZMotion $model motor adapter plate', "aluminium 6061");
-    this.model = model;
     face = s.face;
     thickness = s.flange;
     pilot = s.pilot;
@@ -38,7 +36,8 @@ class MotorAdapterPlate extends MachineComponent {
     addConnector("motor", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaftAxis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("body", Mount, AssemblyFrames.axial(0, 0, s.length));
-    var half = pcd / (2 * Math.sqrt(2)), index = 1;
+    final half = pcd / (2 * Math.sqrt(2));
+    var index = 1;
     for (x in [-half, half]) {
       for (y in [-half, half]) {
         addConnector('motorBolt${index++}', Face,
@@ -49,8 +48,9 @@ class MotorAdapterPlate extends MachineComponent {
 
   /** Whether `flange` fits the plate's motor face nominally; empty when it does. */
   public function findings(flange:Null<MotorFlange>):Array<String> {
-    var half = pcd / (2 * Math.sqrt(2)), spec = HzMotionCatalog.get(model);
-    var out = MotorFlanges.findings({
+    final half = pcd / (2 * Math.sqrt(2));
+    final spec = HzMotionCatalog.get(model);
+    final out = MotorFlanges.findings({
       pilot: pilot,
       pilotDepth: spec.pilotDepth,
       bolts: [for (x in [-half, half]) for (y in [
@@ -75,13 +75,13 @@ class MotorAdapterPlate extends MachineComponent {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body = b.label(b.unionAll([
+    final body = b.label(b.unionAll([
       b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, thickness), "Plate"),
-      b.label(b.cylinderAlong(new Vector(0, 0, 0), Vector.Z(), 25, 0, thickness + 3.5), "Spigot")
+      b.label(b.cylinderAlong(Vector(0, 0, 0), Vector.Z(), 25, 0, thickness + 3.5), "Spigot")
     ]), "Plate and spigot");
     if (detail == Envelope) return body;
-    var half = pcd / (2 * Math.sqrt(2));
-    var holes = [
+    final half = pcd / (2 * Math.sqrt(2));
+    final holes = [
       machinekit.component.MountingHoles.bore("bore", 46, thickness + 3.5),
       machinekit.component.MountingHoles.bore("pilot", pilot, 6, false)
     ].concat(machinekit.component.MountingHoles.tapped([for (x in [
@@ -92,18 +92,18 @@ class MotorAdapterPlate extends MachineComponent {
     return b.label(b.holes(body, holes), "Bore, pilot and bolts");
   }
 
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.motor-adapter-plate",
+    return recipe.get(() -> ComponentType("machinekit.motion.motor-adapter-plate",
       [P.choice("model", models(), "KK86-80EP-adapter")],
-      v -> new MotorAdapterPlate(v.token("model")),
+      v -> MotorAdapterPlate(v.token("model")),
       true).numbered(v -> 'HZMOTION-${v.token("model").toUpperCase()}'));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setToken("model",
+  override public function values():ComponentValues return ComponentValues().setToken("model",
     model).setToken("material",
     materialSpec());
 }

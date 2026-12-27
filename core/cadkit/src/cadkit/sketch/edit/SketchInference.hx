@@ -19,37 +19,41 @@ class SketchInference {
       y:Float, pixel:Float,
       gridStep:Float = 0, exclude:Array<String> = null, enabled:Bool = true):SketchSnap {
     if (!enabled)
-      return new SketchSnap("free", x, y);
-    var skip = exclude ?? [];
-    var reach = REACH_PIXELS * pixel;
+      return SketchSnap("free", x, y);
+    final skip = exclude ?? [];
+    final reach = REACH_PIXELS * pixel;
     if (solved != null) {
       // An existing point.
-      var bestPoint:Null<String> = null, bestDistance = reach;
+      var bestPoint:Null<String> = null;
+      var bestDistance = reach;
       for (point in sketch.viewPoints()) {
         if (skip.contains(point.id))
           continue;
-        var at = solved.viewPoint(point.id);
-        var distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
+        final at = solved.viewPoint(point.id);
+        final distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
         if (distance <= bestDistance) {
           bestPoint = point.id;
           bestDistance = distance;
         }
       }
       if (bestPoint != null) {
-        var at = solved.viewPoint(bestPoint);
-        return new SketchSnap("point", at[0], at[1], bestPoint);
+        final at = solved.viewPoint(bestPoint);
+        return SketchSnap("point", at[0], at[1], bestPoint);
       }
       // A line's midpoint.
       var bestMid:Null<String> = null;
-      var midX = 0.0, midY = 0.0;
+      var midX = 0.0;
+      var midY = 0.0;
       bestDistance = reach;
       for (entity in sketch.viewEntities()) {
         final second = entity.second;
         if (entity.kind != "line" || second == null || skip.contains(entity.id))
           continue;
-        var a = solved.viewPoint(entity.first), b = solved.viewPoint(second);
-        var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-        var distance = Math.sqrt((mx - x) * (mx - x) + (my - y) * (my - y));
+        final a = solved.viewPoint(entity.first);
+        final b = solved.viewPoint(second);
+        final mx = (a[0] + b[0]) / 2;
+        final my = (a[1] + b[1]) / 2;
+        final distance = Math.sqrt((mx - x) * (mx - x) + (my - y) * (my - y));
         if (distance <= bestDistance) {
           bestMid = entity.id;
           bestDistance = distance;
@@ -58,23 +62,26 @@ class SketchInference {
         }
       }
       if (bestMid != null)
-        return new SketchSnap("midpoint", midX, midY, null, bestMid);
+        return SketchSnap("midpoint", midX, midY, null, bestMid);
     }
     // A curve.
     if (picker != null) {
-      var pick = picker.pick(x, y, pixel, REACH_PIXELS);
+      final pick = picker.pick(x, y, pixel, REACH_PIXELS);
       if (pick != null && pick.kind == "entity" && !skip.contains(pick.id))
-        return new SketchSnap("curve", pick.x, pick.y, null, pick.id);
+        return SketchSnap("curve", pick.x, pick.y, null, pick.id);
     }
     // Alignment with another point's x or y, then the grid.
-    var snappedX = x, snappedY = y;
-    var alignedWithX:Null<Array<Float>> = null, alignedWithY:Null<Array<Float>> = null;
+    var snappedX = x;
+    var snappedY = y;
+    var alignedWithX:Null<Array<Float>> = null;
+    var alignedWithY:Null<Array<Float>> = null;
     if (solved != null) {
-      var reachX = ALIGN_PIXELS * pixel, reachY = ALIGN_PIXELS * pixel;
+      var reachX = ALIGN_PIXELS * pixel;
+      var reachY = ALIGN_PIXELS * pixel;
       for (point in sketch.viewPoints()) {
         if (skip.contains(point.id))
           continue;
-        var at = solved.viewPoint(point.id);
+        final at = solved.viewPoint(point.id);
         if (Math.abs(at[0] - x) < reachX) {
           reachX = Math.abs(at[0] - x);
           snappedX = at[0];
@@ -94,13 +101,14 @@ class SketchInference {
         guides = guides.concat([alignedWithX[0], alignedWithX[1], snappedX, snappedY]);
       if (alignedWithY != null)
         guides = guides.concat([alignedWithY[0], alignedWithY[1], snappedX, snappedY]);
-      return new SketchSnap("align", snappedX, snappedY, null, null, guides);
+      return SketchSnap("align", snappedX, snappedY, null, null, guides);
     }
     if (gridStep > 0) {
-      var gx = SketchNumbers.round(x / gridStep) * gridStep, gy = SketchNumbers.round(y / gridStep) * gridStep;
+      final gx = SketchNumbers.round(x / gridStep) * gridStep;
+      final gy = SketchNumbers.round(y / gridStep) * gridStep;
       if (Math.abs(gx - x) <= reach && Math.abs(gy - y) <= reach)
-        return new SketchSnap("grid", gx, gy);
+        return SketchSnap("grid", gx, gy);
     }
-    return new SketchSnap("free", x, y);
+    return SketchSnap("free", x, y);
   }
 }

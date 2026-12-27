@@ -19,18 +19,19 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
   Expect.that(Math.abs(pose.xDirection.dot(pose.normal)) < 1e-9);
   Expect.that(Math.abs(pose.yDirection.dot(pose.normal)) < 1e-9);
   nearVec(pose.xDirection.cross(pose.yDirection), pose.normal, 1e-9);
-  final sample = new Vec3(12.5, -34.25, 7.75);
+  final sample = Vec3(12.5, -34.25, 7.75);
   nearVec(pose.toLocal(pose.toWorld(sample)), sample, 1e-9);
 }
 
 @:test function headlessPosesCoverEveryCanonicalMemberIncludingRakingTracks():Void {
   final plan = HouseFiles.load("housing-t2.hxon");
-  final frame = new ResolvedFraming(plan.building);
+  final frame = ResolvedFraming(plan.building);
   var rakingTracks = 0;
   var wallMembers = 0;
   for (run in frame.walls) {
     for (entry in run.schedule) {
-      final m = entry.member, c = m.component;
+      final m = entry.member;
+      final c = m.component;
       final local = MemberPose.forMember(m, false);
       final world = MemberPose.forWallMember(run.wall, run.storey, m);
       assertOrthonormalRightHanded(local);
@@ -48,12 +49,12 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
         nearVec(world.normal, expectedNormal, 1e-9);
         // Local (web/2, length/2, 0) maps to the centre of the web datum in world coordinates.
         final expectedCenter = MemberPose.wallPoint(run.wall, run.storey, m.centerX(), c.offset, m.centerZ());
-        nearVec(world.toWorld(new Vec3(c.depth / 2, m.length / 2, 0)), expectedCenter, 1e-6);
+        nearVec(world.toWorld(Vec3(c.depth / 2, m.length / 2, 0)), expectedCenter, 1e-6);
       } else if (m.role == "stud" || m.role == "bottom-track" || m.role == "top-track" || m.role == "header"
         || m.role == "sill") {
         final flange = (c.section?.horizontal ?? false) ? c.height : c.width;
         final expectedCenter = MemberPose.wallPoint(run.wall, run.storey, m.centerX(), c.offset, m.centerZ());
-        nearVec(world.toWorld(new Vec3(c.depth / 2, m.length / 2, flange / 2)), expectedCenter, 1e-6);
+        nearVec(world.toWorld(Vec3(c.depth / 2, m.length / 2, flange / 2)), expectedCenter, 1e-6);
       }
     }
     for (pin in run.rivets) {
@@ -65,7 +66,7 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
   Expect.that(wallMembers > 200);
 
   // Panelized T2 splits the gable walls and produces 8 raking top tracks.
-  final panelFrame = new ResolvedFraming(HouseFiles.load("housing-t2-panels.hxon").building);
+  final panelFrame = ResolvedFraming(HouseFiles.load("housing-t2-panels.hxon").building);
   var panelRaking = 0;
   for (run in panelFrame.walls) {
     for (entry in run.schedule) {
@@ -92,7 +93,7 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 @:test function headlessPosesCoverStrapsBlockingBracesOpeningsFloorsAndPurlins():Void {
   // Straps
   final strapFrame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap().building);
   var straps = 0;
   for (run in strapFrame.walls) {
     for (entry in run.schedule) {
@@ -104,7 +105,7 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 
   // Blocking and angle clips
   final blockFrame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
   var clips = 0;
   for (run in blockFrame.walls) {
     for (entry in run.schedule) {
@@ -116,8 +117,9 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 
   // Roof opening headers & lattice diagonal braces
   final skylightFrame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/roof-light.hxon")).unwrap().building);
-  var headers = 0, braces = 0;
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/roof-light.hxon")).unwrap().building);
+  var headers = 0;
+  var braces = 0;
   for (unit in skylightFrame.cassettes) {
     for (entry in unit.schedule) {
       assertOrthonormalRightHanded(MemberPose.forCassetteMember(unit, entry.member));
@@ -130,7 +132,7 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 
   // Turned and unturned floor framing
   final floorFrame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/automatic-storeys.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/automatic-storeys.hxon")).unwrap().building);
   Expect.that(floorFrame.floors.length > 0);
   for (floor in floorFrame.floors) {
     for (entry in floor.schedule) {

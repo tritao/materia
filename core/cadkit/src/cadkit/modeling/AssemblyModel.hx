@@ -27,11 +27,9 @@ class AssemblyModel {
   final components:Map<String, AssemblyComponentDefinition> = [];
   final attached:Map<String, Bool> = [];
   var solved:Null<AssemblyState> = null;
-  public final lengthUnit:String;
   public final metresPerUnit:Float;
 
-  public function new(lengthUnit:String = "mm") {
-    this.lengthUnit = lengthUnit;
+  public function new(public final lengthUnit:String = "mm") {
     this.metresPerUnit = LengthUnit.metresPerUnit(lengthUnit);
     data = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
@@ -46,10 +44,10 @@ class AssemblyModel {
 
   public function add(id:String, ?pose:AssemblyFrame):Void {
     if (id == null || id == "" || byId.exists(id)) throw 'Duplicate assembly instance "$id"';
-    var initialPose = pose ?? AssemblyFrames.identity();
+    final initialPose = pose ?? AssemblyFrames.identity();
     AssemblyCodec.validateFrame(initialPose);
-    var component:AssemblyComponentDefinition = {id: id, connectors: []};
-    var occurrence:AssemblyComponentOccurrence = {id: id, definition: id, initialPose: initialPose};
+    final component:AssemblyComponentDefinition = {id: id, connectors: []};
+    final occurrence:AssemblyComponentOccurrence = {id: id, definition: id, initialPose: initialPose};
     data.definitions.push(component);
     data.occurrences.push(occurrence);
     components.set(id, component);
@@ -58,7 +56,7 @@ class AssemblyModel {
   }
 
   public function connector(id:String, name:String, frame:AssemblyFrame):Void {
-    var component = requireComponent(id);
+    final component = requireComponent(id);
     if (name == null || name == "") throw "Assembly connector needs a name";
     for (existing in component.connectors) {
       if (existing.name == name) throw 'Duplicate connector "$id/$name"';
@@ -74,7 +72,7 @@ class AssemblyModel {
   }
 
   public function worldPoint(id:String, connectorName:String):{x:Float, y:Float, z:Float} {
-    var frame = requireConnector(id, connectorName);
+    final frame = requireConnector(id, connectorName);
     return AssemblyFrames.transformPoint(pose(id), frame.x, frame.y, frame.z);
   }
 
@@ -102,7 +100,7 @@ class AssemblyModel {
     An instance a joint carries cannot be grounded, nor can a grounded one hang from a joint.
    */
   public function ground(id:String):Void {
-    var occurrence = require(id);
+    final occurrence = require(id);
     if (attached.exists(id)) throw 'Joint-owned instance "$id" cannot be grounded';
     replaceOccurrence(id, {
       id: occurrence.id,
@@ -121,7 +119,7 @@ class AssemblyModel {
   public function place(id:String, pose:AssemblyFrame):Void {
     if (attached.exists(id)) throw 'Joint-owned instance "$id" cannot be placed independently';
     AssemblyCodec.validateFrame(pose);
-    var occurrence = require(id);
+    final occurrence = require(id);
     replaceOccurrence(id, {
       id: occurrence.id,
       definition: occurrence.definition,
@@ -148,7 +146,7 @@ class AssemblyModel {
       child:String,
       childConnector:String,
       value:Float = 0):Void {
-    mateOnAxis(id, kind, parent, parentConnector, child, childConnector, new AssemblyVector(0, 1, 0), value);
+    mateOnAxis(id, kind, parent, parentConnector, child, childConnector, AssemblyVector(0, 1, 0), value);
   }
 
   /**
@@ -342,7 +340,7 @@ class AssemblyModel {
       child:String,
       childConnector:String,
       ?tolerance:Float):Void {
-    constrainOnAxis(id, kind, parent, parentConnector, child, childConnector, new AssemblyVector(0, 1, 0), tolerance);
+    constrainOnAxis(id, kind, parent, parentConnector, child, childConnector, AssemblyVector(0, 1, 0), tolerance);
   }
 
   /** Records a closure using its explicit unit axis in the parent connector frame. */
@@ -364,7 +362,7 @@ class AssemblyModel {
     validateLimits(limits, 0);
     requireConnector(parent, parentConnector);
     requireConnector(child, childConnector);
-    var joint:materia.assembly.AssemblyDefinition.KinematicJoint = {
+    final joint:materia.assembly.AssemblyDefinition.KinematicJoint = {
       id: id,
       type: kind,
       role: AssemblyJointRole.Closure,
@@ -402,7 +400,7 @@ class AssemblyModel {
       ?dampingRatio:Float,
       ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
       ?calibration:materia.assembly.BeltCalibration):Void {
-    var coupling:materia.assembly.AssemblyDefinition.AssemblyJointCoupling = {
+    final coupling:materia.assembly.AssemblyDefinition.AssemblyJointCoupling = {
       id: id,
       source: source,
       target: target,
@@ -434,7 +432,7 @@ class AssemblyModel {
       maxRate:Float,
       ?rotorInertia:Float,
       ?fullStepsPerRevolution:Float):Void {
-    var actuator:materia.assembly.AssemblyDefinition.AssemblyActuator = {
+    final actuator:materia.assembly.AssemblyDefinition.AssemblyActuator = {
       id: id,
       joint: joint,
       maxEffort: maxEffort,
@@ -474,7 +472,7 @@ class AssemblyModel {
   public function addSwitch(contact:materia.assembly.AssemblyDefinition.AssemblySwitch):Void {
     switches.push(switch JsonWire.decode<materia.assembly.AssemblyDefinition.AssemblySwitch>(JsonWire.encode(contact)) {
       case Ok(copied): copied;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     });
   }
 
@@ -485,7 +483,7 @@ class AssemblyModel {
 
   /** Exports reusable definitions and explicit tree/closure semantics. */
   public function definition(id:String = "assembly"):AssemblyDefinition {
-    var raw:AssemblyDefinition = {
+    final raw:AssemblyDefinition = {
       schemaVersion: data.schemaVersion,
       id: id,
       lengthUnit: data.lengthUnit,
@@ -502,26 +500,26 @@ class AssemblyModel {
       sensors: sensors.length > 0 ? sensors : null,
       switches: switches.length > 0 ? switches : null
     };
-    var copy:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(raw)) {
+    final copy:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(raw)) {
       case Ok(copied): copied;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     AssemblyDefinitionCodec.validate(copy);
     return copy;
   }
 
-  public function initialState(?definitionId:String):AssemblyState return new AssemblyState(definition(definitionId
+  public function initialState(?definitionId:String):AssemblyState return AssemblyState(definition(definitionId
     ?? data.id));
 
   /** Returns an independent default solve after checking closure tolerances. */
   public function solve():AssemblyState {
-    var state = solvedState();
-    return new AssemblyState(state.definition, state.record());
+    final state = solvedState();
+    return AssemblyState(state.definition, state.record());
   }
 
   function solvedState():AssemblyState {
     if (solved != null) return solved;
-    var state = initialState();
+    final state = initialState();
     state.checkClosures();
     solved = state;
     return state;
@@ -545,13 +543,13 @@ class AssemblyModel {
   }
 
   function require(id:String):AssemblyComponentOccurrence {
-    var instance = byId.get(id);
+    final instance = byId.get(id);
     if (instance == null) throw 'Missing assembly instance "$id"';
     return instance;
   }
   function requireComponent(id:String):AssemblyComponentDefinition {
     require(id);
-    var component = components.get(id);
+    final component = components.get(id);
     if (component == null) throw 'Missing assembly component "$id"';
     return component;
   }

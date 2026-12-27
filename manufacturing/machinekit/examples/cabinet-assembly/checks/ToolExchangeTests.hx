@@ -3,10 +3,12 @@ class ToolExchangeTests {
     if (!ok) throw message;
   }
   public static function run():Void {
-    var assets = CabinetToolExchange.prepare(), exchange = new CabinetToolExchange(assets);
+    final assets = CabinetToolExchange.prepare();
+    final exchange = CabinetToolExchange(assets);
     {
       defer exchange.dispose();
-      var initial = exchange.cell.pose("work/controller"), driver = exchange.cell.pose("arm/tool/tool/half");
+      final initial = exchange.cell.pose("work/controller");
+      final driver = exchange.cell.pose("arm/tool/tool/half");
       exchange.run();
       check(exchange.active == "driver" && exchange.cell.parent("gripper/half") == "dock/gripper"
         && exchange.cell.parent("arm/tool/tool/half") == "arm/tool/robot/master",
@@ -18,19 +20,20 @@ class ToolExchangeTests {
         "Picked driver must follow the arm on the same continuous scene clock");
       println('Actual CAD gripper-to-driver exchange passed in ${exchange.cell.timeSeconds} planning seconds.');
     }
-    var def = assets.scene.assemblyDefinition;
+    final def = assets.scene.assemblyDefinition;
     if (def == null) throw "Missing tool exchange definition";
-    var nominal = CabinetToolExchange.metric(new cadkit.modeling.AssemblyState(def,
+    final nominal = CabinetToolExchange.metric(cadkit.modeling.AssemblyState(def,
       assets.scene.assemblyState).worldPose("work/controller"));
     var refused = false;
-    try new CabinetToolExchange(assets,
-      spatialkit.Transform3.from(nominal.translation().add(new spatialkit.Vec3(0.002, 0, 0)), nominal.rotation()))
+    try CabinetToolExchange(assets,
+      spatialkit.Transform3.from(nominal.translation().add(spatialkit.Vec3(0.002, 0, 0)), nominal.rotation()))
     catch (_:Exception) refused = true;
     check(refused, "A mis-seated controller must refuse tool exchange before movement");
-    var blocked = new CabinetToolExchange(assets);
+    final blocked = CabinetToolExchange(assets);
     defer blocked.dispose();
-    var before = blocked.planner.coordinates(), clock = blocked.cell.timeSeconds;
-    var cube =
+    final before = blocked.planner.coordinates();
+    final clock = blocked.cell.timeSeconds;
+    final cube =
       [for (x in [-0.001, 0.001]) for (y in [-0.001, 0.001]) for (z in [-0.001, 0.001]) for (v in [x, y, z]) v];
     blocked.planner.obstacle("unexpected-fixture", cube, blocked.cell.pose("gripper/half"));
     var reason:Null<String> = null;

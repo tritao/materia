@@ -40,13 +40,13 @@ private class MachineKitRecipeCache {
 class MachineKitRecipes {
   /** Guards the shared caches. Held only to look up or change them: components are built, and documents read, without it. */
   @:processWide("evaluators, components, and watched documents, guarded")
-  static final cache = new Guarded(new MachineKitRecipeCache());
+  static final cache = Guarded(MachineKitRecipeCache());
 
   public static function register():Void {
     // Recorded parts' histories use MachineKit's own feature types.
     machinekit.structural.CastingFeatureTypes.register();
     for (type in MachineKitComponents.defaultRegistry().all()) {
-      var evaluator = evaluatorFor(type);
+      final evaluator = evaluatorFor(type);
       DefinitionEvaluatorRegistry.register(type.id, evaluator, evaluator);
     }
   }
@@ -56,7 +56,7 @@ class MachineKitRecipes {
     return cache.with(c -> {
       var evaluator = c.evaluators.get(type.id);
       if (evaluator == null) {
-        evaluator = new MachineKitRecipeEvaluator(type);
+        evaluator = MachineKitRecipeEvaluator(type);
         c.evaluators.set(type.id, evaluator);
       }
       evaluator;
@@ -83,7 +83,7 @@ class MachineKitRecipes {
           final type = typeOrNull(id);
           if (type != null) bind(document, type);
           else if (!DefinitionEvaluatorRegistry.isRegistered(id)) {
-            final hosted = new ProjectHostedRecipe();
+            final hosted = ProjectHostedRecipe();
             document.bindEvaluator(id, hosted, hosted);
           }
         }
@@ -101,7 +101,7 @@ class MachineKitRecipes {
       && typeOrNull(type.id) == type) {
       return;
     }
-    final evaluator = new MachineKitRecipeEvaluator(type);
+    final evaluator = MachineKitRecipeEvaluator(type);
     document.bindEvaluator(type.id, evaluator, evaluator);
   }
 
@@ -122,18 +122,18 @@ class MachineKitRecipes {
   }
 
   static function setOptional(values:ComponentValues, name:String, inner:ComponentParameterType, text:String):Void {
-    var decoded = JsonText.parse(text, 'parameter $name');
+    final decoded = JsonText.parse(text, 'parameter $name');
     if (decoded == Null) {
       values.setUnset(name);
       return;
     }
     switch inner {
       case Scalar | Length | Angle:
-        var num = decoded.asNumber();
+        final num = decoded.asNumber();
         if (num == null) throw 'Expected numeric optional recipe input "$name"';
         values.setNumber(name, num);
       case Text | Choice(_) | CatalogDesignation(_):
-        var str = decoded.asText();
+        final str = decoded.asText();
         if (str == null) throw 'Expected text optional recipe input "$name"';
         values.setToken(name, str);
       case _:
@@ -142,22 +142,22 @@ class MachineKitRecipes {
   }
 
   public static function component(instance:InstanceElement):MachineComponent {
-    var type = instanceType(instance);
+    final type = instanceType(instance);
     if (type == null) throw 'Instance is not a MachineKit recipe: ${instance.id.value}';
     return componentFor(instance, type);
   }
 
   /** Geometry and connectors share the evaluator's bound recipe. */
   internal static function componentFor(instance:InstanceElement, type:ComponentType):MachineComponent {
-    var documentIdentity = '${instance.document.runtimeIdentity()}';
+    final documentIdentity = '${instance.document.runtimeIdentity()}';
     watchDocument(instance.document, documentIdentity);
-    var identity = documentIdentity + ":" + instance.id.value;
-    var key = instance.document.resolvedInputKey(instance);
-    var cached = cachedComponent(identity, key);
+    final identity = documentIdentity + ":" + instance.id.value;
+    final key = instance.document.resolvedInputKey(instance);
+    final cached = cachedComponent(identity, key);
     if (cached != null) return cached;
-    var values = new ComponentValues();
+    final values = ComponentValues();
     for (parameter in type.parameters()) {
-      var raw = instance.resolvedValue(parameter.name);
+      final raw = instance.resolvedValue(parameter.name);
       switch parameter.type {
         case Optional(inner):
           setOptional(values, parameter.name, inner, raw.toText());
@@ -177,7 +177,7 @@ class MachineKitRecipes {
   /** The component kept for an instance, if it was built from the same inputs. */
   static function cachedComponent(identity:String, key:String):Null<MachineComponent> {
     return cache.with(c -> {
-      var cached = c.components.get(identity);
+      final cached = c.components.get(identity);
       cached != null && cached.key == key ? cached.component : null;
     });
   }
@@ -185,7 +185,7 @@ class MachineKitRecipes {
   /** Keeps `built` for an instance, unless another thread kept one from the same inputs first: the kept one. */
   static function keepComponent(identity:String, key:String, built:MachineComponent):MachineComponent {
     return cache.with(c -> {
-      var cached = c.components.get(identity);
+      final cached = c.components.get(identity);
       if (cached != null && cached.key == key) return cached.component;
       c.components.set(identity, {key: key, component: built});
       built;
@@ -200,19 +200,19 @@ class MachineKitRecipes {
 
   /** Drops the cached components of one document; called inside `cache.withVoid`. */
   static function dropComponents(c:MachineKitRecipeCache, documentIdentity:String):Void {
-    var prefix = documentIdentity + ":";
-    var stale = [for (identity in c.components.keys()) if (identity.startsWith(prefix)) identity];
+    final prefix = documentIdentity + ":";
+    final stale = [for (identity in c.components.keys()) if (identity.startsWith(prefix)) identity];
     for (identity in stale) c.components.remove(identity);
   }
 
   public static function toolValues(definition:Definition, instance:InstanceElement, tool:ToolSpec):ComponentValues {
-    var values = tool.defaults();
-    var inputNames:Map<String, Bool> = [];
+    final values = tool.defaults();
+    final inputNames:Map<String, Bool> = [];
     for (input in definition.inputs()) inputNames.set(input.name, true);
     for (parameter in tool.parameters()) {
-      var name = ToolSpec.inputName(tool.name, parameter.name);
+      final name = ToolSpec.inputName(tool.name, parameter.name);
       if (!inputNames.exists(name)) throw 'Recipe tool input "$name" is missing';
-      var raw = instance.resolvedValue(name);
+      final raw = instance.resolvedValue(name);
       switch parameter.type {
         case Optional(inner):
           setOptional(values, parameter.name, inner, raw.toText());
@@ -235,10 +235,10 @@ class MachineKitRecipes {
     changed:Bool
   } {
     register();
-    var fresh = decode(freshText);
+    final fresh = decode(freshText);
     defer fresh.close();
-    var changed = reconcileDocument(fresh, savedText, diagnostics);
-    var text = DocumentCodec.encode(fresh);
+    final changed = reconcileDocument(fresh, savedText, diagnostics);
+    final text = DocumentCodec.encode(fresh);
     return {text: text, changed: changed};
   }
 
@@ -247,29 +247,29 @@ class MachineKitRecipes {
       savedText:String,
       diagnostics:Array<String>):Bool {
     register();
-    var tracePath =
+    final tracePath =
       (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_RECONCILE_TRACE") #end);
     if (tracePath != null && tracePath != "") {
-      var previous = std.fs.Files.metadata(tracePath).isOk() ? FileAccess.readText(tracePath) : "";
+      final previous = std.fs.Files.metadata(tracePath).isOk() ? FileAccess.readText(tracePath) : "";
       FileAccess.writeText(tracePath, previous + "reconcile\n");
     }
     var saved:Document;
     saved = decode(savedText);
     defer saved.close();
-    var freshInstances = recipeInstances(fresh);
-    var savedInstances = recipeInstances(saved);
-    var originalValues:Map<String, String> = new Map();
+    final freshInstances = recipeInstances(fresh);
+    final savedInstances = recipeInstances(saved);
+    final originalValues:Map<String, String> = Map();
     for (id => value in freshInstances) originalValues.set(id, resolvedInputSignature(value));
-    var entries:Array<RecipeReconcileEntry> = [];
+    final entries:Array<RecipeReconcileEntry> = [];
     for (id => value in savedInstances) {
-      var prior = value;
-      var current = freshInstances.get(id);
+      final prior = value;
+      final current = freshInstances.get(id);
       if (current == null) {
         diagnostics.push('Saved recipe occurrence "$id" no longer exists in source');
         continue;
       }
-      var oldDefinition = saved.definition(prior.definitionId);
-      var definition = fresh.definition(current.definitionId);
+      final oldDefinition = saved.definition(prior.definitionId);
+      final definition = fresh.definition(current.definitionId);
       if (oldDefinition.recipe != definition.recipe) {
         diagnostics.push('Saved recipe occurrence "$id" changed type in source');
         continue;
@@ -280,15 +280,15 @@ class MachineKitRecipes {
 
     // Keep the largest saved group on the source definition. Any saved groups
     // split off with makeUnique() get their own fresh definition as well.
-    var groups:Map<String, Array<RecipeReconcileEntry>> = new Map();
-    var groupsByFreshDefinition:Map<String, Array<String>> = new Map();
-    var freshOccurrenceCounts:Map<String, Int> = new Map();
+    final groups:Map<String, Array<RecipeReconcileEntry>> = Map();
+    final groupsByFreshDefinition:Map<String, Array<String>> = Map();
+    final freshOccurrenceCounts:Map<String, Int> = Map();
     for (instance in freshInstances) {
       freshOccurrenceCounts.set(instance.definitionId.value,
         (freshOccurrenceCounts.get(instance.definitionId.value) ?? 0) + 1);
     }
     for (entry in entries) {
-      var groupKey = entry.freshDefinition.id.value + ":" + entry.oldDefinition.id.value;
+      final groupKey = entry.freshDefinition.id.value + ":" + entry.oldDefinition.id.value;
       var group = groups.get(groupKey);
       if (group == null) {
         group = [];
@@ -303,14 +303,15 @@ class MachineKitRecipes {
       group.push(entry);
     }
 
-    var targetDefinitions:Map<String, Definition> = new Map();
+    final targetDefinitions:Map<String, Definition> = Map();
     for (freshDefinitionId => freshGroups in groupsByFreshDefinition) {
-      var retainedGroup:Null<String> = null, retainedSize = -1;
+      var retainedGroup:Null<String> = null;
+      var retainedSize = -1;
       var matchedCount = 0;
       for (groupKey in freshGroups) {
-        var matchedGroup = groups.get(groupKey);
+        final matchedGroup = groups.get(groupKey);
         if (matchedGroup == null) continue;
-        var size = matchedGroup.length;
+        final size = matchedGroup.length;
         matchedCount += size;
         if (size > retainedSize) {
           retainedSize = size;
@@ -319,7 +320,7 @@ class MachineKitRecipes {
       }
       if (matchedCount != freshOccurrenceCounts.get(freshDefinitionId)) retainedGroup = null;
       for (groupKey in freshGroups) {
-        var group = groups.get(groupKey);
+        final group = groups.get(groupKey);
         if (group == null || group.length == 0) continue;
         var target = group[0].freshDefinition;
         if (groupKey != retainedGroup) {
@@ -330,20 +331,20 @@ class MachineKitRecipes {
       }
     }
 
-    var processedDefaults:Map<String, Bool> = new Map();
+    final processedDefaults:Map<String, Bool> = Map();
     for (entry in entries) {
-      var groupKey = entry.freshDefinition.id.value + ":" + entry.oldDefinition.id.value;
-      var definition = targetDefinitions.get(groupKey);
+      final groupKey = entry.freshDefinition.id.value + ":" + entry.oldDefinition.id.value;
+      final definition = targetDefinitions.get(groupKey);
       if (definition == null) continue;
-      var freshInputs:Map<String, DefinitionInput> = new Map();
+      final freshInputs:Map<String, DefinitionInput> = Map();
       for (input in definition.inputs()) freshInputs.set(input.name, input);
 
       if (!processedDefaults.exists(groupKey)) {
         processedDefaults.set(groupKey, true);
-        var oldInputs:Map<String, DefinitionInput> = new Map();
+        final oldInputs:Map<String, DefinitionInput> = Map();
         for (input in entry.oldDefinition.inputs()) oldInputs.set(input.name, input);
         for (input in definition.inputs()) {
-          var oldInput = oldInputs.get(input.name);
+          final oldInput = oldInputs.get(input.name);
           if (oldInput == null) {
             diagnostics.push('Saved recipe definition for "${entry.id}" has new input "${input.name}" in source; using its new default');
             continue;
@@ -352,7 +353,8 @@ class MachineKitRecipes {
             diagnostics.push('Saved input "${input.name}" on "${entry.id}" changed type in source');
             continue;
           }
-          var value:DefinitionValue = input.isNumeric() ? UnitConversion.fromCanonical(oldInput.defaultValue.toFloat(),
+          final value:DefinitionValue = input.isNumeric()
+            ? UnitConversion.fromCanonical(oldInput.defaultValue.toFloat(),
             input.kind, input.unit) : oldInput.defaultValue;
           try input.normalize(value, input.unit) catch (error:Exception) {
             diagnostics.push('Saved input "${input.name}" on "${entry.id}" is no longer valid: ${error}');
@@ -367,12 +369,12 @@ class MachineKitRecipes {
       }
 
       for (name in entry.prior.overrideNames()) {
-        var input = freshInputs.get(name);
+        final input = freshInputs.get(name);
         if (input == null) {
           diagnostics.push('Saved override "$name" on "${entry.id}" was removed from source');
           continue;
         }
-        var oldInput = entry.oldDefinition.input(name);
+        final oldInput = entry.oldDefinition.input(name);
         if (oldInput.kind != input.kind) {
           diagnostics.push('Saved override "$name" on "${entry.id}" changed type in source');
           continue;
@@ -380,7 +382,7 @@ class MachineKitRecipes {
         var value = entry.prior.typedOverrideValue(name);
         if (value == null) continue;
         if (input.isNumeric()) value = UnitConversion.fromCanonical(value.toFloat(), input.kind, input.unit);
-        var normalized = try input.normalize(value, input.unit) catch (error:Exception) {
+        final normalized = try input.normalize(value, input.unit) catch (error:Exception) {
           diagnostics.push('Saved override "$name" on "${entry.id}" is no longer valid: ${error}');
           continue;
         }
@@ -397,15 +399,15 @@ class MachineKitRecipes {
   }
 
   static function recipeInstances(document:Document):Map<String, InstanceElement> {
-    var result = new Map<String, InstanceElement>();
+    final result = Map<String, InstanceElement>();
     for (instance in document.allElements()) {
       if (instance is InstanceElement) {
         if (instanceType(instance) == null
           && !(document.boundEvaluator(document.definition(instance.definitionId).recipe) is ProjectHostedRecipe)) {
           continue;
         }
-        var property = instance.property("machinekit.occurrence");
-        var id:String = property?.value?.asString() ?? instance.name;
+        final property = instance.property("machinekit.occurrence");
+        final id:String = property?.value?.asString() ?? instance.name;
         if (id == null || id == "" || result.exists(id)) throw 'Duplicate or empty MachineKit occurrence "$id"';
         result.set(id, instance);
       }
@@ -414,8 +416,8 @@ class MachineKitRecipes {
   }
 
   static function resolvedInputSignature(instance:InstanceElement):String {
-    var definition = instance.document.definition(instance.definitionId);
-    var values:Array<{name:String, value:Null<Any>}> = [
+    final definition = instance.document.definition(instance.definitionId);
+    final values:Array<{name:String, value:Null<Any>}> = [
       for (input in definition.inputs()) {name: input.name, value: instance.resolvedValue(input.name)}
     ];
     return materia.project.CanonicalJson.write({recipe: definition.recipe, values: values});
@@ -456,10 +458,11 @@ private class MachineKitRecipeEvaluator implements DefinitionEvaluator implement
   public function new(type:ComponentType) this.type = type;
 
   public function evaluate(definition:Definition, instance:InstanceElement, output:String):Shape {
-    var component = MachineKitRecipes.componentFor(instance, type);
+    final component = MachineKitRecipes.componentFor(instance, type);
     var part:Part;
     if (output == "body") {
-      var detail = instance.resolvedToken("detail") == "envelope" ? ComponentDetail.Envelope : ComponentDetail.Preview;
+      final detail = instance.resolvedToken("detail") == "envelope"
+        ? ComponentDetail.Envelope : ComponentDetail.Preview;
       part = component.geometry(detail);
     } else {
       var tool:Null<ToolSpec> = null;
@@ -469,13 +472,13 @@ private class MachineKitRecipeEvaluator implements DefinitionEvaluator implement
       if (tool == null) throw 'Unknown tool "$output" for ${type.id}';
       part = component.tool(output, MachineKitRecipes.toolValues(definition, instance, tool));
     }
-    var result = part.shape.cloneShape();
+    final result = part.shape.cloneShape();
     part.close();
     return result;
   }
 
   public function connector(definition:Definition, instance:InstanceElement, output:String):Placement {
-    var component = MachineKitRecipes.componentFor(instance, type);
+    final component = MachineKitRecipes.componentFor(instance, type);
     for (connector in component.connectors()) {
       if (connector.name
         == output) {

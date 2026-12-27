@@ -21,10 +21,10 @@ class SheetEdgeSmoke {
     if (!condition) throw message;
   }
   static function outline(order:Array<Int>, renamed:Bool = false, triangle:Bool = false):ConstrainedSketch {
-    var result = new ConstrainedSketch();
-    var points = [[0.0, 0.0], [10.0, 0.0], [10.0, 6.0], [0.0, 6.0]];
+    final result = ConstrainedSketch();
+    final points = [[0.0, 0.0], [10.0, 0.0], [10.0, 6.0], [0.0, 6.0]];
     for (i in 0...4) {
-      result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      result.addPoint(SketchPoint("p" + i, points[i][0], points[i][1]));
       result.addConstraint(SketchConstraint.fixed("fix" + i, "p" + i));
     }
     for (i in order) {
@@ -39,8 +39,8 @@ class SheetEdgeSmoke {
   }
   static function side(shape:Shape, x:Float, y:Float):Shape {
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = shape.subshape(CadKit.ShapeKind.Face, i);
-      var center = Vector.fromNative(face.center());
+      final face = shape.subshape(CadKit.ShapeKind.Face, i);
+      final center = Vector.fromNative(face.center());
       if (Math.abs(center.x - x) < 1e-8
         && Math.abs(center.y - y) < 1e-8 && Math.abs(center.z + 0.75) < 1e-8) {
         return face;
@@ -50,19 +50,19 @@ class SheetEdgeSmoke {
     throw "missing test wall-side face";
   }
   public static function run():Int {
-    var document = new Document();
-    var source = document.add(new ConstrainedSketchFeature(outline([0, 1, 2, 3])));
-    var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA()));
+    final document = Document();
+    final source = document.add(ConstrainedSketchFeature(outline([0, 1, 2, 3])));
+    final base = document.add(SheetBaseFeature(source, SheetDemoParts.materialA()));
     document.recompute();
-    var picked = side(SheetMetalSmoke.shapeOf(base), 10, 3);
-    var reference = SheetEdgeReference.fromFace(base.sheet(), picked);
+    final picked = side(SheetMetalSmoke.shapeOf(base), 10, 3);
+    final reference = SheetEdgeReference.fromFace(base.sheet(), picked);
     picked.close();
     check(reference.wall == 1 && reference.identity == "sketch:e1", "a picked face maps to its authored graph segment");
     source.replaceSketch(outline([2, 3, 0, 1]));
     document.recompute();
-    var reordered = base.sheet().wall(1).outline.segment(reference.resolve(base.sheet()).loop,
+    final reordered = base.sheet().wall(1).outline.segment(reference.resolve(base.sheet()).loop,
       reference.resolve(base.sheet()).segment);
-    var middle = reordered.point(0.5);
+    final middle = reordered.point(0.5);
     check(Math.abs(middle.x - 10) < 1e-8 && Math.abs(middle.y - 3) < 1e-8,
       "contour reordering keeps the reference on its side");
     source.replaceSketch(outline([2, 3, 0, 1], true));
@@ -81,12 +81,13 @@ class SheetEdgeSmoke {
     check(removed, "a removed edge never resolves to the segment that replaced its contour index");
     document.close();
     for (sheet in [SheetDemoParts.p1(), SheetDemoParts.p2(), SheetDemoParts.p3()]) {
-      var shape = SheetSolid.build(sheet, sheet.folded());
+      final shape = SheetSolid.build(sheet, sheet.folded());
       var sides = 0;
       for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
-        var face = shape.subshape(CadKit.ShapeKind.Face, i);
+        final face = shape.subshape(CadKit.ShapeKind.Face, i);
         try {
-          var edge = SheetEdgeReference.fromFace(sheet, face), at = edge.resolve(sheet);
+          final edge = SheetEdgeReference.fromFace(sheet, face);
+          final at = edge.resolve(sheet);
           check(sheet.wall(edge.wall).outline.segment(at.loop, at.segment).isLine(),
             "folded side maps to a straight segment");
           sides++;

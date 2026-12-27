@@ -9,15 +9,9 @@ import machinekit.component.MachineComponent;
  * wire's extension past the contact tip, which the arc model needs.
  */
 class ArcTorchFacet implements ComponentFacet {
-  public final tcpConnector:String;
-  public final controlPort:String;
-  public final stickoutMm:Float;
 
-  public function new(tcpConnector:String, controlPort:String, stickoutMm:Float) {
-    this.tcpConnector = tcpConnector;
-    this.controlPort = controlPort;
-    this.stickoutMm = stickoutMm;
-  }
+  public function new(public final tcpConnector:String, public final controlPort:String,
+      public final stickoutMm:Float) {}
 
   public function check(component:MachineComponent):Void {
     if (!(stickoutMm > 0)) throw 'Arc torch on "${component.designation}" needs a positive stickout';

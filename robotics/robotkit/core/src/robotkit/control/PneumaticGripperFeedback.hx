@@ -10,25 +10,26 @@ class PneumaticGripperFeedback {
   final ends:Array<{joint:RobotRuntimeJointBlueprint, lower:Bool}> = [];
 
   public function new(blueprint:RobotRuntimeBlueprint, graspSensor:String) {
-    var sensor = blueprint.sensorById(graspSensor);
+    final sensor = blueprint.sensorById(graspSensor);
     if (sensor == null || sensor.kind != "joint_switch") return;
-    var drives =
+    final drives =
       [for (drive in blueprint.cylinderDrives) if (drive.isPneumatic() && drive.joint == sensor.joint) drive];
     if (drives.length != 1 || drives[0].channelB == null) return;
-    var drive = drives[0];
-    var couplings = [for (coupling in blueprint.couplings)
+    final drive = drives[0];
+    final couplings = [for (coupling in blueprint.couplings)
       if (coupling.leader == drive.joint || coupling.follower == drive.joint) coupling];
     // Other mechanisms retain the normal opening dwell.
     if (couplings.length != 1 || couplings[0].leader != drive.joint) return;
-    var coupling = couplings[0];
+    final coupling = couplings[0];
     if (drive.joint < 0 || drive.joint >= blueprint.joints.length || coupling.follower < 0
       || coupling.follower >= blueprint.joints.length || coupling.ratio == 0) {
       return;
     }
-    var leader = blueprint.joints[drive.joint], follower = blueprint.joints[coupling.follower];
-    var lower = drive.extendSign > 0;
-    var target = (lower ? leader.lowerLimit : leader.upperLimit) * coupling.ratio + coupling.offset;
-    var followerLower = lower == (coupling.ratio > 0);
+    final leader = blueprint.joints[drive.joint];
+    final follower = blueprint.joints[coupling.follower];
+    final lower = drive.extendSign > 0;
+    final target = (lower ? leader.lowerLimit : leader.upperLimit) * coupling.ratio + coupling.offset;
+    final followerLower = lower == (coupling.ratio > 0);
     if (Math.abs(target - (followerLower ? follower.lowerLimit : follower.upperLimit)) > 1e-8) return;
     ends.push({joint: leader, lower: lower});
     ends.push({joint: follower, lower: followerLower});
@@ -42,12 +43,13 @@ class PneumaticGripperFeedback {
     }
     if (ends.length != 2) return false;
     for (end in ends) {
-      var joint = end.joint;
+      final joint = end.joint;
       if (joint.joint >= state.q.length || joint.joint >= state.dq.length) return false;
-      var q = state.q.get(joint.joint), velocity = state.dq.get(joint.joint);
+      final q = state.q.get(joint.joint);
+      final velocity = state.dq.get(joint.joint);
       if (!Math.isFinite(q) || !Math.isFinite(velocity) || Math.abs(velocity) > 1e-4) return false;
-      var target = end.lower ? joint.lowerLimit : joint.upperLimit;
-      var inward = (q - target) * (end.lower ? 1 : -1);
+      final target = end.lower ? joint.lowerLimit : joint.upperLimit;
+      final inward = (q - target) * (end.lower ? 1 : -1);
       // The compliant end cushion can put an open jaw slightly beyond its nominal stroke.
       if (inward > 1e-5 || inward < -joint.overtravel - 1e-5) return false;
     }

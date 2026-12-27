@@ -17,7 +17,7 @@ import materia.assembly.AssemblyFrames;
 /** Assumed catalogue-class ISO30 ER32 tool holder. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class ToolHolder extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("gaugeDiameter", 31.75),
     P.length("taperLength", 45),
@@ -48,7 +48,7 @@ class ToolHolder extends AssumedCatalogComponent {
     addConnector("collet", Mount, AssemblyFrames.axial(0, 0, -n("gaugeLength") + n("colletSeatLength")));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.routing.tool-holder", inputs(), v -> new ToolHolder(v))
+    return recipe.get(() -> ComponentType("machinekit.routing.tool-holder", inputs(), v -> ToolHolder(v))
       .numbered(v -> 'ISO30-ER32-HOLDER-ASSUMED-L${Dimension.format(v.number("gaugeLength"))}').procured(_ -> Buy(null,
       null, null)).requiringInputs([
         "gaugeDiameter",
@@ -61,10 +61,14 @@ class ToolHolder extends AssumedCatalogComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   /** The turned holder with the two drive slots across its flange. Envelope detail is the turned body, which also sets the mass. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var holder = body(b);
+    final holder = body(b);
     if (detail == Envelope) return holder;
-    var half = 16.1 / 2, flange = n("flangeDiameter") / 2, thickness = n("flangeThickness");
-    var depth = Math.min(8.0, 0.4 * flange), low = -thickness - 0.1, high = -0.01;
+    final half = 16.1 / 2;
+    final flange = n("flangeDiameter") / 2;
+    final thickness = n("flangeThickness");
+    final depth = Math.min(8.0, 0.4 * flange);
+    final low = -thickness - 0.1;
+    final high = -0.01;
     return b.label(b.cutAll(holder, [
       b.boxBetween(-half, half, -flange - 1, depth - flange, low, high),
       b.boxBetween(-half, half, flange - depth, flange + 1, low, high)
@@ -77,15 +81,15 @@ class ToolHolder extends AssumedCatalogComponent {
   override public function massGeometry():Null<Part> return PartRecordings.evaluate(body);
 
   function body(b:DocumentBuilder):Feature {
-    var bore = n("colletBore") / 2,
-      nose = n("noseDiameter") / 2,
-      flange = n("flangeDiameter") / 2,
-      gauge = n("gaugeDiameter") / 2,
-      bottom = -n("gaugeLength"),
-      seat = bottom + n("colletSeatLength"),
-      shoulder = -n("flangeThickness"),
-      taper = n("taperLength");
-    return b.label(new Outline(bore, bottom).line(nose, bottom).line(nose, shoulder).line(flange, shoulder)
+    final bore = n("colletBore") / 2;
+    final nose = n("noseDiameter") / 2;
+    final flange = n("flangeDiameter") / 2;
+    final gauge = n("gaugeDiameter") / 2;
+    final bottom = -n("gaugeLength");
+    final seat = bottom + n("colletSeatLength");
+    final shoulder = -n("flangeThickness");
+    final taper = n("taperLength");
+    return b.label(Outline(bore, bottom).line(nose, bottom).line(nose, shoulder).line(flange, shoulder)
       .line(flange, 0).line(gauge, 0).line(gauge - taper * 7 / 48, taper).line(0, taper).line(0, seat).line(bore, seat)
       .close("collet-bore").turned(b), "Holder");
   }

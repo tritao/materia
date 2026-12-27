@@ -84,7 +84,7 @@ class NamingRobustnessSmoke {
   static var outcomes:Array<NamingOutcome> = [];
 
   static function shapeOf(feature:Feature):Shape {
-    var shape = feature.currentShape();
+    final shape = feature.currentShape();
     if (shape == null) throw "NamingRobustnessSmoke: expected feature shape";
     return shape;
   }
@@ -105,17 +105,17 @@ class NamingRobustnessSmoke {
 
   // 1. Box with a fillet on the top/+x edge and a chamfer on the top/+y edge.
   static function boxCase(edit:String, chamfer:Bool):Void {
-    var row = 'box ${chamfer ? "chamfer top/+y" : "fillet top/+x"} | $edit';
-    var document = new Document();
-    var box = document.add(BlockFeature.corner(10, 20, 30));
+    final row = 'box ${chamfer ? "chamfer top/+y" : "fillet top/+x"} | $edit';
+    final document = Document();
+    final box = document.add(BlockFeature.corner(10, 20, 30));
     document.recompute();
-    var shape = shapeOf(box);
-    var edgeIndex = chamfer ? find(shape, CadKit.ShapeKind.Edge, s -> lineAt(s, 5, 20, 30, 1, 0, 0)) : find(shape,
+    final shape = shapeOf(box);
+    final edgeIndex = chamfer ? find(shape, CadKit.ShapeKind.Edge, s -> lineAt(s, 5, 20, 30, 1, 0, 0)) : find(shape,
       CadKit.ShapeKind.Edge,
       s -> lineAt(s, 10, 10, 30, 0, 1, 0));
-    var edge = new Edge(shape.subshape(CadKit.ShapeKind.Edge, edgeIndex));
-    var finish:Feature = chamfer
-      ? document.add(new ChamferFeature(box, 1, [edge])) : document.add(new FilletFeature(box,
+    final edge = Edge(shape.subshape(CadKit.ShapeKind.Edge, edgeIndex));
+    final finish:Feature = chamfer
+      ? document.add(ChamferFeature(box, 1, [edge])) : document.add(FilletFeature(box,
       1,
       [edge]));
     edge.close();
@@ -129,9 +129,11 @@ class NamingRobustnessSmoke {
         box.z.set(24);
       case _:
     }
-    var reference = chamfer
+    final reference = chamfer
       ? cast(finish, ChamferFeature).edgeReferences[0] : cast(finish, FilletFeature).edgeReferences[0];
-    var w = box.x.value, d = box.y.value, h = box.z.value;
+    final w = box.x.value;
+    final d = box.y.value;
+    final h = box.z.value;
     judgeReference(row,
       document,
       reference,
@@ -141,18 +143,18 @@ class NamingRobustnessSmoke {
 
   // 2–3. A 60 × 40 × 10 plate cut by a hole tool and a slot tool that start outside it; a sketch on its top face.
   static function plateCase(edit:String):Void {
-    var row = 'plate sketch on top face | $edit';
-    var document = new Document();
-    var plate = document.add(BlockFeature.corner(60, 40, 10));
-    var hole = document.add(PlaceFeature.offset(document.add(CylinderAlongFeature.upZ(3, 30)), -50, 20, -5));
-    var slot = document.add(PlaceFeature.offset(document.add(BlockFeature.corner(4, 60, 30)), -50, -10, -5));
-    var drilled = document.add(new BooleanFeature(plate, hole, BooleanOperation.Cut));
-    var body = document.add(new BooleanFeature(drilled, slot, BooleanOperation.Cut));
+    final row = 'plate sketch on top face | $edit';
+    final document = Document();
+    final plate = document.add(BlockFeature.corner(60, 40, 10));
+    final hole = document.add(PlaceFeature.offset(document.add(CylinderAlongFeature.upZ(3, 30)), -50, 20, -5));
+    final slot = document.add(PlaceFeature.offset(document.add(BlockFeature.corner(4, 60, 30)), -50, -10, -5));
+    final drilled = document.add(BooleanFeature(plate, hole, BooleanOperation.Cut));
+    final body = document.add(BooleanFeature(drilled, slot, BooleanOperation.Cut));
     document.recompute();
-    var bodyShape = shapeOf(body);
-    var top = bodyShape.subshape(CadKit.ShapeKind.Face,
+    final bodyShape = shapeOf(body);
+    final top = bodyShape.subshape(CadKit.ShapeKind.Face,
       find(bodyShape, CadKit.ShapeKind.Face, s -> planeAt(s, 10, 1)));
-    var sketch = document.add(new ConstrainedSketchFeature(rectangle(8, 6), body, null, Vector.X(), 0, false, top));
+    final sketch = document.add(ConstrainedSketchFeature(rectangle(8, 6), body, null, Vector.X(), 0, false, top));
     top.close();
     document.recompute();
     var splits = false;
@@ -168,9 +170,9 @@ class NamingRobustnessSmoke {
         splits = true;
       case _:
     }
-    var height = plate.z.value;
+    final height = plate.z.value;
     // A face split in two has no single answer: only a report is right.
-    var supportRef = sketch.supportFaceReference;
+    final supportRef = sketch.supportFaceReference;
     if (supportRef == null) throw "NamingRobustnessSmoke: expected supportFaceReference";
     judgeReference(row, document, supportRef, s -> !splits && planeAt(s, height, 1));
     document.close();
@@ -178,16 +180,16 @@ class NamingRobustnessSmoke {
 
   // 4. A rectangle revolved into a ring (inner radius 10, outer 20, z ±10); fillet on the outer top rim.
   static function revolveCase(edit:String):Void {
-    var row = 'revolve fillet outer top rim | $edit';
-    var document = new Document();
-    var plane = new Plane(new Vector(15, 0, 0), Vector.X(), new Vector(0, -1, 0));
-    var profile = document.add(new SketchFeature("rectangle", 10, 20, plane));
-    var ring = document.add(new RevolveFeature(profile, 0, 0, 0, 0, 0, 1, Math.PI * 2));
+    final row = 'revolve fillet outer top rim | $edit';
+    final document = Document();
+    final plane = Plane(Vector(15, 0, 0), Vector.X(), Vector(0, -1, 0));
+    final profile = document.add(SketchFeature("rectangle", 10, 20, plane));
+    final ring = document.add(RevolveFeature(profile, 0, 0, 0, 0, 0, 1, Math.PI * 2));
     document.recompute();
-    var shape = shapeOf(ring);
-    var edge = new Edge(shape.subshape(CadKit.ShapeKind.Edge,
+    final shape = shapeOf(ring);
+    final edge = Edge(shape.subshape(CadKit.ShapeKind.Edge,
       find(shape, CadKit.ShapeKind.Edge, s -> circleAt(s, 10, 20))));
-    var fillet = document.add(new FilletFeature(ring, 1, [edge]));
+    final fillet = document.add(FilletFeature(ring, 1, [edge]));
     edge.close();
     document.recompute();
     switch edit {
@@ -197,24 +199,25 @@ class NamingRobustnessSmoke {
         profile.height.set(26);
       case _:
     }
-    var outer = 15 + profile.width.value / 2, top = profile.height.value / 2;
+    final outer = 15 + profile.width.value / 2;
+    final top = profile.height.value / 2;
     judgeReference(row, document, fillet.edgeReferences[0], s -> circleAt(s, top, outer));
     document.close();
   }
 
   // 5. Three radius-3 bosses patterned 15 mm apart along x on an 80 × 30 × 10 plate; fillet on instance 1's rim.
   static function patternCase(edit:String):Void {
-    var row = 'pattern fillet boss 1 rim | $edit';
-    var document = new Document();
-    var plate = document.add(BlockFeature.corner(80, 30, 10));
-    var boss = document.add(PlaceFeature.offset(document.add(CylinderAlongFeature.upZ(3, 5)), 40, 15, 10));
-    var pattern = document.add(new LinearPatternFeature(boss, 3, 15, Vector.X()));
-    var body = document.add(new BooleanFeature(plate, pattern, BooleanOperation.Fuse));
+    final row = 'pattern fillet boss 1 rim | $edit';
+    final document = Document();
+    final plate = document.add(BlockFeature.corner(80, 30, 10));
+    final boss = document.add(PlaceFeature.offset(document.add(CylinderAlongFeature.upZ(3, 5)), 40, 15, 10));
+    final pattern = document.add(LinearPatternFeature(boss, 3, 15, Vector.X()));
+    final body = document.add(BooleanFeature(plate, pattern, BooleanOperation.Fuse));
     document.recompute();
-    var shape = shapeOf(body);
-    var edge = new Edge(shape.subshape(CadKit.ShapeKind.Edge,
+    final shape = shapeOf(body);
+    final edge = Edge(shape.subshape(CadKit.ShapeKind.Edge,
       find(shape, CadKit.ShapeKind.Edge, s -> circleCenteredAt(s, 40, 15, 15, 3))));
-    var fillet = document.add(new FilletFeature(body, 0.5, [edge]));
+    final fillet = document.add(FilletFeature(body, 0.5, [edge]));
     edge.close();
     document.recompute();
     switch edit {
@@ -224,29 +227,31 @@ class NamingRobustnessSmoke {
         pattern.count.set(4);
       case _:
     }
-    var count = pattern.count.value, spacing = pattern.spacing.value;
-    var x = 40 + (1 - (count - 1) / 2) * spacing;
+    final count = pattern.count.value;
+    final spacing = pattern.spacing.value;
+    final x = 40 + (1 - (count - 1) / 2) * spacing;
     judgeReference(row, document, fillet.edgeReferences[0], s -> circleCenteredAt(s, x, 15, 15, 3));
     document.close();
   }
 
   // 6. A part built with the modeling layer: a plate with two radius-4 bores; a connector on the second bore.
   static function connectorCase(edit:String):Void {
-    var row = 'part connector on bore B | $edit';
-    var started = std.time.Clock.unixTime();
-    var original = boredPlate(60, 0.75);
-    var bore = find(original,
+    final row = 'part connector on bore B | $edit';
+    final started = std.time.Clock.unixTime();
+    final original = boredPlate(60, 0.75);
+    final bore = find(original,
       CadKit.ShapeKind.Face,
       s -> s.surfaceKind() == CadKit.SurfaceKind.Cylinder && Math.abs(s.center().get_x() - 45) < 0.5);
-    var connector = GeometricConnectors.capture("bore", original, CadKit.ShapeKind.Face, bore);
+    final connector = GeometricConnectors.capture("bore", original, CadKit.ShapeKind.Face, bore);
     original.close();
-    var width = edit == "widen" ? 90.0 : 60.0;
-    var fraction = edit == "move bore" ? 0.6 : 0.75;
-    var edited = boredPlate(width, fraction);
-    var outcome = WRONG, detail = "";
+    final width = edit == "widen" ? 90.0 : 60.0;
+    final fraction = edit == "move bore" ? 0.6 : 0.75;
+    final edited = boredPlate(width, fraction);
+    var outcome = WRONG;
+    var detail = "";
     try {
-      var frame = GeometricConnectors.frame(edited, connector);
-      var ok = Math.abs(frame.x - width * fraction) < TOLERANCE && Math.abs(frame.y - 20) < TOLERANCE;
+      final frame = GeometricConnectors.frame(edited, connector);
+      final ok = Math.abs(frame.x - width * fraction) < TOLERANCE && Math.abs(frame.y - 20) < TOLERANCE;
       outcome = ok ? CORRECT : WRONG;
       detail = 'framed at (${frame.x}, ${frame.y})';
     } catch (error:GeometricConnectorError) {
@@ -259,11 +264,11 @@ class NamingRobustnessSmoke {
 
   static function boredPlate(width:Float, fraction:Float):Shape {
     // Built as a recipe would be, naming its bodies (TN4).
-    var plate = namedPart(Part.box(width, 40, 10, Min, Min, Min), "plate");
-    var first = namedPart(Part.cylinderSpan(4, -1, 11, width * 0.25, 20), "bore.a");
-    var second = namedPart(Part.cylinderSpan(4, -1, 11, width * fraction, 20), "bore.b");
-    var bored = plate.subtractAll([first, second]);
-    var result = bored.shape.cloneShape();
+    final plate = namedPart(Part.box(width, 40, 10, Min, Min, Min), "plate");
+    final first = namedPart(Part.cylinderSpan(4, -1, 11, width * 0.25, 20), "bore.a");
+    final second = namedPart(Part.cylinderSpan(4, -1, 11, width * fraction, 20), "bore.b");
+    final bored = plate.subtractAll([first, second]);
+    final result = bored.shape.cloneShape();
     bored.close();
     plate.close();
     first.close();
@@ -272,45 +277,46 @@ class NamingRobustnessSmoke {
   }
 
   static function namedPart(part:Part, tag:String):Part {
-    var result = part.named(tag);
+    final result = part.named(tag);
     part.close();
     return result;
   }
 
   // 7. A constrained-sketch rectangle extruded 5 mm; a sketch on the side face made by the line at x = +10.
   static function sketchCase(edit:String):Void {
-    var row = 'sketch-made side face | $edit';
-    var document = new Document();
-    var profile = document.add(new ConstrainedSketchFeature(rectangle(20, 10)));
-    var block = document.add(ExtrudeFeature.along(profile, 5, Vector.Z()));
+    final row = 'sketch-made side face | $edit';
+    final document = Document();
+    final profile = document.add(ConstrainedSketchFeature(rectangle(20, 10)));
+    final block = document.add(ExtrudeFeature.along(profile, 5, Vector.Z()));
     document.recompute();
-    var blockShape = shapeOf(block);
-    var side = blockShape.subshape(CadKit.ShapeKind.Face,
+    final blockShape = shapeOf(block);
+    final side = blockShape.subshape(CadKit.ShapeKind.Face,
       find(blockShape, CadKit.ShapeKind.Face, s -> planeNormalX(s, 10)));
-    var sketch = document.add(new ConstrainedSketchFeature(rectangle(2, 2), block, null, Vector.Y(), 0, false, side));
+    final sketch = document.add(ConstrainedSketchFeature(rectangle(2, 2), block, null, Vector.Y(), 0, false, side));
     side.close();
     document.recompute();
-    var x = 10.0, splits = false;
+    var x = 10.0;
+    var splits = false;
     switch edit {
       case "move line":
         x = 12;
         for (index in 1...3) {
-          var y = index == 1 ? -5 : 5;
-          profile.replacePoint(new SketchPoint("rectangle.point" + index, x, y));
+          final y = index == 1 ? -5 : 5;
+          profile.replacePoint(SketchPoint("rectangle.point" + index, x, y));
         }
       case "redraw line":
         profile.removeEntity("rectangle.edge1");
         profile.addEntity(SketchEntity.line("rectangle.redrawn", "rectangle.point1", "rectangle.point2"));
       case "split line":
         profile.removeEntity("rectangle.edge1");
-        profile.addPoint(new SketchPoint("rectangle.middle", 10, 0));
+        profile.addPoint(SketchPoint("rectangle.middle", 10, 0));
         profile.addConstraint(SketchConstraint.fixed("rectangle.fixedMiddle", "rectangle.middle"));
         profile.addEntity(SketchEntity.line("rectangle.lower", "rectangle.point1", "rectangle.middle"));
         profile.addEntity(SketchEntity.line("rectangle.upper", "rectangle.middle", "rectangle.point2"));
         splits = true;
       case _:
     }
-    var supportRef = sketch.supportFaceReference;
+    final supportRef = sketch.supportFaceReference;
     if (supportRef == null) throw "NamingRobustnessSmoke: expected supportFaceReference";
     judgeReference(row, document, supportRef, s -> !splits && planeNormalX(s, x));
     document.close();
@@ -321,22 +327,22 @@ class NamingRobustnessSmoke {
   /** Recompute after the edit and class what `reference` resolved to. */
   static function judgeReference(row:String,
       document:Document, reference:TopologyReference, oracle:(Shape) -> Bool):Void {
-    var started = std.time.Clock.unixTime();
+    final started = std.time.Clock.unixTime();
     var failure = "";
     try document.recompute() catch (error:Exception) failure = '$error';
-    var seconds = std.time.Clock.unixTime() - started;
+    final seconds = std.time.Clock.unixTime() - started;
     if (reference.isResolved()) {
-      var current = reference.currentShape();
+      final current = reference.currentShape();
       if (failure != "") record(row, WRONG, "resolved but recompute failed: " + failure, seconds);
       else if (current == null || !oracle(current)) {
         record(row, WRONG, '${reference.state}', seconds);
       }
       else {
         // The oracle must single out one element, or "correct" would mean nothing.
-        var producer = shapeOf(reference.remapTargetFeature());
+        final producer = shapeOf(reference.remapTargetFeature());
         var matches = 0;
         for (index in 0...producer.subshapeCount(reference.kind)) {
-          var candidate = producer.subshape(reference.kind, index);
+          final candidate = producer.subshape(reference.kind, index);
           if (oracle(candidate)) matches++;
           candidate.close();
         }
@@ -345,7 +351,7 @@ class NamingRobustnessSmoke {
       }
       return;
     }
-    var candidates = reference.candidates();
+    final candidates = reference.candidates();
     record(row,
       REPORTED,
       '${reference.state}' + (candidates.length > 0 ? ' between ${candidates.length} candidates' : ""),
@@ -365,16 +371,16 @@ class NamingRobustnessSmoke {
   });
 
   static function report():Void {
-    var counts:Map<String, Int> = [CORRECT => 0, REPORTED => 0, WRONG => 0];
-    var failures:Array<String> = [];
+    final counts:Map<String, Int> = [CORRECT => 0, REPORTED => 0, WRONG => 0];
+    final failures:Array<String> = [];
     var total = 0.0;
     for (outcome in outcomes) {
       println('naming  ${pad(outcome.outcome, 9)} ${pad(("" + Math.round(outcome.seconds * 1000)), 5)} ms  ${outcome.row}  (${outcome.detail})');
-      var seen:Null<Int> = counts.get(outcome.outcome);
-      var previous:Int = seen ?? 0;
+      final seen:Null<Int> = counts.get(outcome.outcome);
+      final previous:Int = seen ?? 0;
       counts.set(outcome.outcome, previous + 1);
       total += outcome.seconds;
-      var expected = EXPECTED.get(outcome.row);
+      final expected = EXPECTED.get(outcome.row);
       if (expected == null) failures.push('${outcome.row}: no expected outcome (got ${outcome.outcome})');
       else if (expected != outcome.outcome) failures.push('${outcome.row}: expected $expected, got ${outcome.outcome}');
     }
@@ -393,8 +399,8 @@ class NamingRobustnessSmoke {
   static function find(shape:Shape, kind:CadKit.ShapeKind, matches:(Shape) -> Bool):Int {
     var found = -1;
     for (index in 0...shape.subshapeCount(kind)) {
-      var candidate = shape.subshape(kind, index);
-      var hit = matches(candidate);
+      final candidate = shape.subshape(kind, index);
+      final hit = matches(candidate);
       candidate.close();
       if (!hit) continue;
       if (found >= 0) throw "NamingRobustnessSmoke: several subshapes match a setup predicate";
@@ -409,7 +415,8 @@ class NamingRobustnessSmoke {
   /** A straight edge with its midpoint at (x, y, z), along ±(dx, dy, dz). */
   static function lineAt(shape:Shape, x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):Bool {
     if (shape.kind() != CadKit.ShapeKind.Edge || shape.curveKind() != CadKit.CurveKind.Line) return false;
-    var middle = shape.positionAt(0.5), tangent = shape.tangentAt();
+    final middle = shape.positionAt(0.5);
+    final tangent = shape.tangentAt();
     return near(middle.get_x(), x) && near(middle.get_y(), y) && near(middle.get_z(), z)
       && near(Math.abs(tangent.get_x() * dx + tangent.get_y() * dy + tangent.get_z() * dz),
       1);
@@ -420,8 +427,8 @@ class NamingRobustnessSmoke {
 
   static function circleCenteredAt(shape:Shape, x:Float, y:Float, z:Float, radius:Float):Bool {
     if (shape.kind() != CadKit.ShapeKind.Edge || shape.curveKind() != CadKit.CurveKind.Circle) return false;
-    var axis = shape.edgeAxis();
-    var origin = axis.get_origin();
+    final axis = shape.edgeAxis();
+    final origin = axis.get_origin();
     return near(origin.get_x(), x) && near(origin.get_y(), y) && near(origin.get_z(), z) && near(axis.get_radius(),
       radius);
   }
@@ -440,15 +447,15 @@ class NamingRobustnessSmoke {
 
   /** A centred width × height rectangle of fixed points; its lines are `rectangle.edge0..3`, edge1 at x = +width/2. */
   static function rectangle(width:Float, height:Float):ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var coordinates = [
+    final sketch = ConstrainedSketch();
+    final coordinates = [
       [-width / 2, -height / 2],
       [width / 2, -height / 2],
       [width / 2, height / 2],
       [-width / 2, height / 2]
     ];
     for (index in 0...4) {
-      sketch.addPoint(new SketchPoint("rectangle.point" + index, coordinates[index][0], coordinates[index][1]));
+      sketch.addPoint(SketchPoint("rectangle.point" + index, coordinates[index][0], coordinates[index][1]));
       sketch.addConstraint(SketchConstraint.fixed("rectangle.fixed" + index, "rectangle.point" + index));
     }
     for (index in 0...4) {

@@ -27,29 +27,33 @@ class CamCastingContourTests {
   static function profileJson(profile:Array<CastingSegment>):String {
     function pt(p:Null<materia.casting.CastingPrism.CastingPoint2>):JsonValue
       return p == null ? Null : Object(JsonObject.of([
-        new JsonField("x", Number(p.x)),
-        new JsonField("y", Number(p.y))
+        JsonField("x", Number(p.x)),
+        JsonField("y", Number(p.y))
       ]));
     return Json.print(List([for (seg in profile) Object(JsonObject.of([
-      new JsonField("kind", Text(seg.kind)),
-      new JsonField("start", pt(seg.start)),
-      new JsonField("end", pt(seg.end)),
-      new JsonField("center", pt(seg.center)),
-      new JsonField("sweep", Number(seg.sweep))
+      JsonField("kind", Text(seg.kind)),
+      JsonField("start", pt(seg.start)),
+      JsonField("end", pt(seg.end)),
+      JsonField("center", pt(seg.center)),
+      JsonField("sweep", Number(seg.sweep))
     ]))]));
   }
 
   public static function run():Int {
     assertions = 0;
-    var profile = CastingProfiles.roundedRectangle(-7, 3, 40, 25, 5);
-    var original = profileJson(profile), tolerance = 0.00001;
-    var converted = CamCastingContours.fromProfile(profile, tolerance, true, -20, -10, 80, 0.004, 0.0123);
-    var exact = converted.exactBoundary;
+    final profile = CastingProfiles.roundedRectangle(-7, 3, 40, 25, 5);
+    final original = profileJson(profile);
+    final tolerance = 0.00001;
+    final converted = CamCastingContours.fromProfile(profile, tolerance, true, -20, -10, 80, 0.004, 0.0123);
+    final exact = converted.exactBoundary;
     check(exact != null && exact.length == profile.length, "conversion retains each exact source line/arc");
     if (exact == null) throw "Missing exact neutral CAM boundary";
-    var area = 0.0, arcs = 0;
-    var lowX = Math.POSITIVE_INFINITY, highX = Math.NEGATIVE_INFINITY;
-    var lowY = Math.POSITIVE_INFINITY, highY = Math.NEGATIVE_INFINITY;
+    var area = 0.0;
+    var arcs = 0;
+    var lowX = Math.POSITIVE_INFINITY;
+    var highX = Math.NEGATIVE_INFINITY;
+    var lowY = Math.POSITIVE_INFINITY;
+    var highY = Math.NEGATIVE_INFINITY;
     for (edge in exact) {
       area += edge.area();
       if (!edge.isLine()) {
@@ -75,21 +79,23 @@ class CamCastingContourTests {
       "the chordal contour retains reflection and its declared tolerance");
     check(profileJson(profile) == original, "CAM conversion leaves neutral finished geometry intact");
 
-    var circle = CastingProfiles.circle(30, 40, 10);
-    var fine = CamCastingContours.fromProfile(circle, tolerance);
-    var coarse = CamCastingContours.fromProfile(circle, 0.0001);
+    final circle = CastingProfiles.circle(30, 40, 10);
+    final fine = CamCastingContours.fromProfile(circle, tolerance);
+    final coarse = CamCastingContours.fromProfile(circle, 0.0001);
     check(fine.vertices.length > coarse.vertices.length, "tighter chord tolerance refines only the CAM representation");
     for (index in 0...fine.vertices.length) {
-      var a = fine.vertices[index], b = fine.vertices[(index + 1) % fine.vertices.length];
+      final a = fine.vertices[index];
+      final b = fine.vertices[(index + 1) % fine.vertices.length];
       near(Math.sqrt(Math.pow(a.x - 0.03, 2) + Math.pow(a.y - 0.04, 2)),
         0.01,
         "each sampled circle vertex lies on the analytic source boundary");
-      var x = (a.x + b.x) / 2 - 0.03, y = (a.y + b.y) / 2 - 0.04;
+      final x = (a.x + b.x) / 2 - 0.03;
+      final y = (a.y + b.y) / 2 - 0.04;
       check(0.01 - Math.sqrt(x * x + y * y) <= tolerance + 1e-12,
         "every chord respects the declared sagitta tolerance");
     }
-    var tool = new Tool(9, 0, 0.006);
-    var program = new CamJob(0.005, 10000, new Vec3(0.05, 0.05, 0.02), 0, tolerance).profile(fine,
+    final tool = Tool(9, 0, 0.006);
+    final program = CamJob(0.005, 10000, Vec3(0.05, 0.05, 0.02), 0, tolerance).profile(fine,
       tool,
       -0.002,
       0.005,
@@ -108,7 +114,7 @@ class CamCastingContourTests {
     check(compensatedArcs > 0, "neutral source curves produce real compensated arc motion");
     rejects(() -> CamCastingContours.fromProfile(circle, 0), "positive chord tolerance");
     rejects(() -> CamCastingContours.fromProfile(circle, tolerance, false, 0, 0, 0, 0, Math.NaN), "finite work plane");
-    var damaged = CastingProfiles.circle(30, 40, 10);
+    final damaged = CastingProfiles.circle(30, 40, 10);
     damaged[0] = {
       kind: damaged[0].kind,
       start: damaged[0].start,

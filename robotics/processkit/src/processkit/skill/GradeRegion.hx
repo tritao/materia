@@ -59,17 +59,11 @@ private enum GradeRegionStage {
  * vertex needs fill fails explicitly rather than looping forever.
  */
 class GradeRegion implements Skill {
-  public final manipulator:Manipulator;
-  public final robot:Robot;
-  public final region:EarthworkRegion;
-  public final frameId:String;
-  public final spec:GradeRegionSpec;
-  public final planRunner:ToolpathPlanRunner;
 
   public private(set) var cyclesCompleted:Int = 0;
   public private(set) var totalRemovedVolume:Float = 0.0;
 
-  final lifecycle:SkillLifecycle = new SkillLifecycle();
+  final lifecycle:SkillLifecycle = SkillLifecycle();
   final initialSeed:Array<Float>;
   var stage:GradeRegionStage = PreparingCycle;
   var currentSweep:Null<DigCyclePlan> = null;
@@ -78,24 +72,18 @@ class GradeRegion implements Skill {
   var minObservedCutZ:Float = Math.POSITIVE_INFINITY;
   final jointIndices:Array<Int>;
 
-  public function new(manipulator:Manipulator,
-      robot:Robot,
-      region:EarthworkRegion,
-      frameId:String,
-      spec:GradeRegionSpec,
+  public function new(public final manipulator:Manipulator,
+      public final robot:Robot,
+      public final region:EarthworkRegion,
+      public final frameId:String,
+      public final spec:GradeRegionSpec,
       seed:Array<Float>,
-      planRunner:ToolpathPlanRunner) {
+      public final planRunner:ToolpathPlanRunner) {
     if (manipulator == null || robot == null || region == null || frameId == null || frameId == "" || spec == null
       || seed == null) {
       throw "GradeRegion requires a manipulator, robot, region, frame id, spec, and seed";
     }
-    this.manipulator = manipulator;
-    this.robot = robot;
-    this.region = region;
-    this.frameId = frameId;
-    this.spec = spec;
     if (planRunner == null) throw "GradeRegion needs a toolpath plan runner";
-    this.planRunner = planRunner;
     this.initialSeed = seed.copy();
     this.jointIndices = [for (target in manipulator.toJointTargets(seed)) target.joint];
   }
@@ -133,7 +121,7 @@ class GradeRegion implements Skill {
   public function result():Null<SkillResult> return lifecycle.result();
 
   function beginNextCycle():Void {
-    var worst = region.worstVertex();
+    final worst = region.worstVertex();
     if (worst == null) {
       lifecycle.succeed('region at grade after $cyclesCompleted cycle(s)');
       return;
@@ -147,19 +135,20 @@ class GradeRegion implements Skill {
       return;
     }
     try {
-      var x = region.existing.worldX(worst.col), y = region.existing.worldY(worst.row);
-      var currentZ = region.existing.elevationAt(worst.col, worst.row);
-      var targetZ = region.design.elevationAt(worst.col, worst.row);
-      var remaining = currentZ - targetZ;
-      var cut = remaining < spec.maxCutPerPass ? remaining : spec.maxCutPerPass;
-      var point = new Vec2(x, y);
-      var plan = DigCyclePlanner.planCycle(frameId,
+      final x = region.existing.worldX(worst.col);
+      final y = region.existing.worldY(worst.row);
+      final currentZ = region.existing.elevationAt(worst.col, worst.row);
+      final targetZ = region.design.elevationAt(worst.col, worst.row);
+      final remaining = currentZ - targetZ;
+      final cut = remaining < spec.maxCutPerPass ? remaining : spec.maxCutPerPass;
+      final point = Vec2(x, y);
+      final plan = DigCyclePlanner.planCycle(frameId,
         point,
         point,
         currentZ,
         cut,
         spec.clearanceZ,
-        new Vec2(spec.dumpX, spec.dumpY),
+        Vec2(spec.dumpX, spec.dumpY),
         spec.dumpZ,
         spec.bucketHalfWidth,
         spec.digPitch,
@@ -187,8 +176,8 @@ class GradeRegion implements Skill {
       return;
     }
     if (planRunner.cuttingMoveActive()) {
-      var q = [for (joint in jointIndices) snapshot.positions.get(joint)];
-      var observed = manipulator.tcpPose(q);
+      final q = [for (joint in jointIndices) snapshot.positions.get(joint)];
+      final observed = manipulator.tcpPose(q);
       if (firstObservedCut == null) firstObservedCut = observed;
       lastObservedCut = observed;
       minObservedCutZ = Math.min(minObservedCutZ, observed.translation().z);
@@ -198,15 +187,16 @@ class GradeRegion implements Skill {
         lifecycle.fail('grade cycle $cyclesCompleted plan failed: ${planRunner.failure()}');
         return;
       }
-      var sweep = currentSweep;
-      var from = firstObservedCut, to = lastObservedCut;
+      final sweep = currentSweep;
+      final from = firstObservedCut;
+      final to = lastObservedCut;
       if (sweep == null || from == null || to == null) {
         lifecycle.fail("GradeRegion completed without an observed cut");
         return;
       }
       totalRemovedVolume += BucketSweep.apply(region.existing,
-        new Vec2(from.translation().x, from.translation().y),
-        new Vec2(to.translation().x, to.translation().y),
+        Vec2(from.translation().x, from.translation().y),
+        Vec2(to.translation().x, to.translation().y),
         sweep.sweepHalfWidth,
         minObservedCutZ).removedVolume;
       cyclesCompleted++;

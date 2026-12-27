@@ -17,13 +17,9 @@ enum SessionClaimKind {
 class SessionClaimConflict extends Exception {
   /** The robot (one per controller) both claims are on, or `SessionClaims.CELL` for the cell as a whole. */
   public final owner:String;
-  public final held:SessionClaimKind;
-  public final claimed:SessionClaimKind;
 
-  public function new(owner:String, held:SessionClaimKind, claimed:SessionClaimKind) {
+  public function new(owner:String, public final held:SessionClaimKind, public final claimed:SessionClaimKind) {
     this.owner = owner;
-    this.held = held;
-    this.claimed = claimed;
     super(owner == SessionClaims.CELL
       ? 'A project simulation can run only one ${SessionClaims.name(claimed)}'
       : 'Robot "$owner" cannot run ${SessionClaims.noun(claimed)} together with ${SessionClaims.noun(held)}');

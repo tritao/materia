@@ -2,7 +2,7 @@ import std.test.Shards;
 
 class StockKitCoreTests {
   public static function main():Void {
-    var args = std.process.Environment.arguments();
+    final args = std.process.Environment.arguments();
     if (args.length > 0 && args[0] == "boundary-probe") {
       HB4BoundaryProbe.run();
       return;
@@ -11,7 +11,7 @@ class StockKitCoreTests {
       HB4ConvergenceProbe.run();
       return;
     }
-    var everything = Shards.run([
+    final everything = Shards.run([
       {name: "RingMetrologyTests", run: RingMetrologyTests.run},
       {name: "HobbingTests", run: HobbingTests.run},
       {name: "RingStockTests", run: RingStockTests.run},

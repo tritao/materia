@@ -10,13 +10,6 @@ import RobotKitRuntime;
 class RobotRuntimeJointBlueprint {
   /** Physical motion without host position targets or a power-on hold. */
   public var passive:Bool = false;
-  public final joint:Int;
-  public final type:Int;
-  public final parentLink:Int;
-  public final childLink:Int;
-  public final lowerLimit:Float;
-  public final upperLimit:Float;
-  public final maxEffort:Null<Float>;
   public final maxRate:Null<Float>;
   public final maxAcceleration:Null<Float>;
   /** Stated model jerk rating; null remains unknown in the native blueprint. */
@@ -53,13 +46,13 @@ class RobotRuntimeJointBlueprint {
   public var limitDampingRatio:Float = 0.0;
   public var limitImpedance:Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0];
 
-  public function new(joint:Int,
-      type:Int,
-      parentLink:Int,
-      childLink:Int,
-      lowerLimit:Float,
-      upperLimit:Float,
-      maxEffort:Null<Float>,
+  public function new(public final joint:Int,
+      public final type:Int,
+      public final parentLink:Int,
+      public final childLink:Int,
+      public final lowerLimit:Float,
+      public final upperLimit:Float,
+      public final maxEffort:Null<Float>,
       ?maxRate:Float,
       ?parentFramePosition:Array<Float>,
       ?parentFrameRotation:Array<Float>,
@@ -68,13 +61,6 @@ class RobotRuntimeJointBlueprint {
       ?axis:Array<Float>,
       ?maxAcceleration:Float,
       ?maxJerk:Float) {
-    this.joint = joint;
-    this.type = type;
-    this.parentLink = parentLink;
-    this.childLink = childLink;
-    this.lowerLimit = lowerLimit;
-    this.upperLimit = upperLimit;
-    this.maxEffort = maxEffort;
     this.maxRate = maxRate;
     this.maxAcceleration = maxAcceleration;
     this.maxJerk = maxJerk;
@@ -86,19 +72,19 @@ class RobotRuntimeJointBlueprint {
   }
 
   public function requireRate():Float {
-    var value = maxRate;
+    final value = maxRate;
     if (value == null) throw "Compiled joint has no speed limit";
     return value;
   }
 
   public function requireEffort():Float {
-    var value = maxEffort;
+    final value = maxEffort;
     if (value == null) throw "Compiled joint has no effort limit";
     return value;
   }
 
   @:allow(robotkit.runtime.RobotRuntimeBlueprint) function nativeValue():rk_robot_runtime_joint {
-    var value = new rk_robot_runtime_joint();
+    final value = new rk_robot_runtime_joint();
     value.set_joint(joint);
     value.set_type(type);
     value.set_parent_link(parentLink);

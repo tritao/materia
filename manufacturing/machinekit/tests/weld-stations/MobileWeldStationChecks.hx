@@ -5,27 +5,27 @@ import materia.project.SceneArtifact;
 
 class MobileWeldStationChecks {
   public static function main():Void {
-    var cell = new MobileWelderCellFixture();
-    var scene = MobileWelderPreviewFixture.design(cell);
-    var steps = new MobileWeldStationsFixture(cell, scene).mission();
-    var names = new Map<String, Bool>();
+    final cell = MobileWelderCellFixture();
+    final scene = MobileWelderPreviewFixture.design(cell);
+    final steps = MobileWeldStationsFixture(cell, scene).mission();
+    final names = Map<String, Bool>();
     var stations = 0;
     for (step in steps) {
       if (step.kind == "goTo") stations++;
       if (step.kind == "weld") {
-        var weld = step.weld ?? throw new Exception("Missing weld");
+        final weld = step.weld ?? throw Exception("Missing weld");
         for (segment in weld.path) {
           if (names.exists(segment.seam)) throw 'Mobile mission duplicates seam ${segment.seam}';
           names.set(segment.seam, true);
         }
       }
     }
-    var expected = cell.weldment().findIn(cell, cell.solvedPoses()).require();
+    final expected = cell.weldment().findIn(cell, cell.solvedPoses()).require();
     for (seam in expected) {
       if (!names.exists(seam.name())) throw 'Mobile mission omits ${seam.name()}';
     }
     if (stations == 0 || steps[0].kind != "goTo") throw "Mobile weld mission never parks";
-    var sceneWithMissions:materia.project.SceneArtifact.SceneArtifactData = {
+    final sceneWithMissions:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
@@ -47,10 +47,10 @@ class MobileWeldStationChecks {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    var decoded = SceneArtifact.decode(SceneArtifact.encode(sceneWithMissions));
-    var missions = decoded.missions;
+    final decoded = SceneArtifact.decode(SceneArtifact.encode(sceneWithMissions));
+    final missions = decoded.missions;
     if (missions == null) throw "Mobile mission missing after round trip";
-    var mission:materia.project.SceneArtifact.SceneArtifactMission = missions[0];
+    final mission:materia.project.SceneArtifact.SceneArtifactMission = missions[0];
     if (mission.steps.length != steps.length) throw "Mobile mission failed current-schema round trip";
     println('Mobile station CAD checks pass: $stations stations, ${expected.length} seams, ${steps.length} steps');
   }

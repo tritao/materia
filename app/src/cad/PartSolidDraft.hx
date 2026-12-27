@@ -24,35 +24,20 @@ typedef SolidOption = {
 }
 
 class SolidChoice implements std.Observable {
-  public final key:String;
-  public final label:String;
-  public final options:Array<SolidOption>;
   public final original:String;
-  public final editable:Bool;
-  public var value:String;
 
-  public function new(key:String, label:String, options:Array<SolidOption>, value:String, editable:Bool) {
-    this.key = key;
-    this.label = label;
-    this.options = options;
+  public function new(public final key:String, public final label:String, public final options:Array<SolidOption>,
+      public var value:String, public final editable:Bool) {
     original = value;
-    this.value = value;
-    this.editable = editable;
   }
 }
 
 class SolidDimension implements std.Observable {
-  public final key:String;
-  public final label:String;
   public final original:String;
-  public final editable:Bool;
   public final type:String;
   public var text:String;
 
-  public function new(key:String, label:String, value:Float, editable:Bool) {
-    this.key = key;
-    this.label = label;
-    this.editable = editable;
+  public function new(public final key:String, public final label:String, value:Float, public final editable:Bool) {
     type = switch key {
       case "count": ParameterKind.Count;
       case "angle", "start", "span": ParameterKind.Angle;
@@ -65,8 +50,6 @@ class SolidDimension implements std.Observable {
 
 /** Inputs are restricted to earlier active steps. Preserve untouched HXON references and expressions. */
 class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDraft.PartFeatureInput {
-  public final id:String;
-  public final kind:String;
   public final choices:Array<SolidChoice> = [];
   public private(set) var sections:Null<PartLoftSections>;
   public private(set) var pathLabel:Null<String>;
@@ -112,41 +95,40 @@ class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDra
     return result;
   }
 
-  public function new(session:HxonDocumentSession, steps:Array<HxonTimelineStep>, id:String, kind:String,
+  public function new(session:HxonDocumentSession, steps:Array<HxonTimelineStep>, public final id:String,
+      public final kind:String,
       ?create:(String) -> Result<String, String>, ?preferred:String, ?support:HxonFaceSupport,
       ?edgeSource:HxonTimelineStep) {
-    this.id = id;
-    this.kind = kind;
     this.create = create;
-    final doc = session.partDocument ?? throw new Exception("Missing part");
+    final doc = session.partDocument ?? throw Exception("Missing part");
     final options = inputs(doc, steps, kind, id);
     final block = doc.blockById(id);
     final feature = doc.featureByBlockId(id);
     if (create == null
       && (feature == null || block == null)) {
-      throw new Exception("Assign a persistent feature ID first");
+      throw Exception("Assign a persistent feature ID first");
     }
     function choice(key:String, label:String, items:Array<SolidOption>, value:String):Void {
       final field = block?.field(key);
-      choices.push(new SolidChoice(key, label, items, value, field == null || field.expression.match(Text(_))));
+      choices.push(SolidChoice(key, label, items, value, field == null || field.expression.match(Text(_))));
     }
     function reference(input:Feature):String {
       final match = options.find(item -> doc.featureByBlockId(item.value) == input);
-      if (match == null) throw new Exception("Assign persistent IDs to the input features first");
+      if (match == null) throw Exception("Assign persistent IDs to the input features first");
       return match.value;
     }
     if (kind == "sweep") {
       final sweep = feature == null ? null : feature as? SweepFeature
-        ?? throw new Exception("Expected SweepFeature");
+        ?? throw Exception("Expected SweepFeature");
       if (edgeSource != null) pathLabel = edgeSource.label + " #" + edgeSource.id;
       if (sweep != null && sweep.pathEdge != null) {
         final guide = sweep.path;
         final step = steps.find(item -> doc.featureByBlockId(item.id) == guide)
-          ?? throw new Exception("Assign a persistent ID to the guide first");
+          ?? throw Exception("Assign a persistent ID to the guide first");
         pathLabel = step.label + " #" + step.id;
       }
       final named = pathLabel != null;
-      if (options.length == 0) throw new Exception("Choose a closed section");
+      if (options.length == 0) throw Exception("Choose a closed section");
       final first = options.find(option -> option.value == preferred) ?? options[0];
       choice("profile", "Section", options, sweep == null ? first.value : reference(sweep.profile));
       if (!named) {
@@ -159,17 +141,17 @@ class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDra
             ?? guides.find(option -> isPath(doc, option.value))
             ?? guides.find(option -> option.value != first.value);
         }
-        if (target == null) throw new Exception("Choose a guide with a persistent ID");
+        if (target == null) throw Exception("Choose a guide with a persistent ID");
         choice("path", "Guide", guides, target.value);
       }
       return;
     }
     if (kind == "loft") {
       final loft = feature == null ? null : feature as? LoftFeature
-        ?? throw new Exception("Expected LoftFeature");
-      sections = new PartLoftSections(doc, id, loft, options, reference);
+        ?? throw Exception("Expected LoftFeature");
+      sections = PartLoftSections(doc, id, loft, options, reference);
       final ruled = block?.field("ruled");
-      choices.push(new SolidChoice("ruled", "Surface", [
+      choices.push(SolidChoice("ruled", "Surface", [
         {value: "false", label: "Smooth"},
         {value: "true", label: "Ruled"}
       ],
@@ -177,7 +159,7 @@ class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDra
       return;
     }
     if (kind == "boolean") {
-      if (options.length < 2) throw new Exception("Choose two earlier solids with persistent IDs");
+      if (options.length < 2) throw Exception("Choose two earlier solids with persistent IDs");
       final operation = feature as? BooleanFeature;
       final output = doc.document.outputFeature();
       final target = options.find(item -> item.value == preferred)
@@ -199,7 +181,7 @@ class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDra
       return;
     }
     function dimension(key:String, label:String, value:Float):Void {
-      dimensions.push(new SolidDimension(key, label, value,
+      dimensions.push(SolidDimension(key, label, value,
         block?.field(key) == null || session.inspectorRow(id, key)?.isEditableLiteral == true));
     }
     final mm = doc.document.metresPerUnit * 1000;
@@ -218,18 +200,18 @@ class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDra
           default: editable = false;
         }
       }
-      choices.push(new SolidChoice(key, label, axes, axis, editable));
+      choices.push(SolidChoice(key, label, axes, axis, editable));
     }
     if (kind == "shell") {
       final shell = feature == null ? null : feature as? ShellFeature
-        ?? throw new Exception("Expected ShellFeature");
+        ?? throw Exception("Expected ShellFeature");
       dimension("thickness", "Thickness (− inward, + outward)", shell == null ? -1 : shell.thickness.value * mm);
       return;
     }
     if (kind == "draft") {
       final taper = feature == null ? null : feature as? DraftFeature
-        ?? throw new Exception("Expected DraftFeature");
-      final normal = support?.normal ?? taper?.selection?.parallel ?? throw new Exception("Choose a planar wall");
+        ?? throw Exception("Expected DraftFeature");
+      final normal = support?.normal ?? taper?.selection?.parallel ?? throw Exception("Choose a planar wall");
       final up = Math.abs(normal.z) < 0.99 ? Vector.Z() : Vector.Y();
       final pull = taper?.pull ?? up.subtract(normal.scale(normal.dot(up))).normalized();
       axisChoice("pull", "Pull direction", '[${pull.x}, ${pull.y}, ${pull.z}]');
@@ -238,31 +220,32 @@ class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDra
       return;
     }
     if (kind == "linearPattern" || kind == "circularPattern" || kind == "mirror") {
-      if (options.length == 0) throw new Exception("Choose a solid with a persistent ID");
+      if (options.length == 0) throw Exception("Choose a solid with a persistent ID");
       final output = doc.document.outputFeature();
       final initial = options.find(item -> item.value == preferred)
         ?? options.find(item -> doc.featureByBlockId(item.value) == output) ?? options[options.length - 1];
       final seed = feature == null ? initial.value : reference(feature.dependencyFeatures()[0]);
       choice("source", "Source solid", options, seed);
-      final shape = doc.featureByBlockId(seed)?.currentShape() ?? throw new Exception("Missing source solid");
+      final shape = doc.featureByBlockId(seed)?.currentShape() ?? throw Exception("Missing source solid");
       final bounds = shape.bounds();
-      final low = bounds.get_min(), high = bounds.get_max();
+      final low = bounds.get_min();
+      final high = bounds.get_max();
       final width = (high.get_x() - low.get_x()) * mm;
       final depth = (high.get_y() - low.get_y()) * mm;
       function vector(v:Vector):String return '[${v.x}, ${v.y}, ${v.z}]';
       switch kind {
         case "linearPattern":
           final line = feature == null ? null : feature as? LinearPatternFeature
-            ?? throw new Exception("Expected LinearPatternFeature");
+            ?? throw Exception("Expected LinearPatternFeature");
           axisChoice("direction", "Direction", line == null ? directions[0] : vector(line.direction));
           dimension("count", "Instances", line?.count?.value ?? 3);
           dimension("spacing", "Spacing", line == null ? Math.ceil(width * 1.2) : line.spacing.value * mm);
         case "circularPattern":
           final ring = feature == null ? null : feature as? PolarPatternFeature
-            ?? throw new Exception("Expected PolarPatternFeature");
+            ?? throw Exception("Expected PolarPatternFeature");
           axisChoice("axis", "Axis", ring == null ? directions[2] : vector(ring.axisDirection));
           final orient = block?.field("orient");
-          choices.push(new SolidChoice("orient", "Orientation", [
+          choices.push(SolidChoice("orient", "Orientation", [
             {value: "true", label: "Rotate with pattern"},
             {value: "false", label: "Keep orientation"}
           ], ring == null || ring.orientInstances ? "true" : "false",
@@ -274,7 +257,7 @@ class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDra
           dimension("span", "Span (°)", ring == null ? 360 : degrees(ring.angularSpan.value * 180 / Math.PI));
         case "mirror":
           final mirror = feature == null ? null : feature as? MirrorFeature
-            ?? throw new Exception("Expected MirrorFeature");
+            ?? throw Exception("Expected MirrorFeature");
           axisChoice("normal", "Plane", mirror == null ? directions[0] : vector(mirror.planeNormal));
           choice("mode", "Result", [
             {value: "both", label: "Keep both"},
@@ -287,7 +270,7 @@ class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDra
       }
       return;
     }
-    if (kind != "revolve" || options.length == 0) throw new Exception("Choose a profile with a persistent ID");
+    if (kind != "revolve" || options.length == 0) throw Exception("Choose a profile with a persistent ID");
     final rev = feature as? RevolveFeature;
     final initial = options.find(item -> item.value == preferred) ?? options[options.length - 1];
     choice("source", "Profile", options, rev == null ? initial.value : reference(rev.source));
@@ -298,10 +281,12 @@ class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDra
       axis = '[${rev.axisX.value}, ${rev.axisY.value}, ${rev.axisZ.value}]';
     } else {
       // Start on a line in the profile plane. Offset it for profiles straddling the world axis.
-      final shape = doc.featureByBlockId(initial.value)?.currentShape() ?? throw new Exception("Missing profile");
+      final shape = doc.featureByBlockId(initial.value)?.currentShape() ?? throw Exception("Missing profile");
       final bounds = shape.bounds();
-      final low = bounds.get_min(), high = bounds.get_max();
-      final lo = [low.get_x(), low.get_y(), low.get_z()], hi = [high.get_x(), high.get_y(), high.get_z()];
+      final low = bounds.get_min();
+      final high = bounds.get_max();
+      final lo = [low.get_x(), low.get_y(), low.get_z()];
+      final hi = [high.get_x(), high.get_y(), high.get_z()];
       var normal = 0;
       for (i in 1...3) {
         if (hi[i] - lo[i] < hi[normal] - lo[normal]) normal = i;
@@ -378,18 +363,18 @@ class PartSolidDraft implements std.Observable implements app.cad.PartFeatureDra
   }
 
   public function validate(doc:DocumentHxon):Void {
-    final feature = doc.featureByBlockId(id) ?? throw new Exception("Missing solid feature");
-    final shape = feature.currentShape() ?? throw new Exception("Missing result");
+    final feature = doc.featureByBlockId(id) ?? throw Exception("Missing solid feature");
+    final shape = feature.currentShape() ?? throw Exception("Missing result");
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0
       || !(shape.volume() > 0)) {
-      throw new Exception("The operation must produce a valid solid");
+      throw Exception("The operation must produce a valid solid");
     }
     final operation = feature as? BooleanFeature;
     if (operation != null) {
-      final target = operation.first.currentShape() ?? throw new Exception("Missing target");
+      final target = operation.first.currentShape() ?? throw Exception("Missing target");
       if (operation.operation.match(Cut)
         && shape.volume() >= target.volume()) {
-        throw new Exception("The tool misses the target");
+        throw Exception("The tool misses the target");
       }
     }
   }

@@ -4,14 +4,8 @@ package stockkit.ring;
     Arc lengths and cell-volume estimates use mm and cubic mm. This is geometric
     leftover/gouge, not an ISO gear grade; HB4 supplies metrology evaluation. */
 class RingComparison {
-  public final grid:RingGrid;
-  public final leftover:Array<Float>;
-  public final gouge:Array<Float>;
-  public function new(grid:RingGrid, leftover:Array<Float>, gouge:Array<Float>) {
-    this.grid = grid;
-    this.leftover = leftover;
-    this.gouge = gouge;
-  }
+  public function new(public final grid:RingGrid, public final leftover:Array<Float>,
+      public final gouge:Array<Float>) {}
   public function leftoverVolume():Float return volume(leftover);
   public function gougeVolume():Float return volume(gouge);
   public function leftoverArc(radialIndex:Int,

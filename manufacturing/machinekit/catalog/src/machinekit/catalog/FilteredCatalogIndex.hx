@@ -4,11 +4,9 @@ import std.collections.ReadonlyArray;
 
 /** Designation subset of an existing catalog, retaining its provenance metadata. */
 class FilteredCatalogIndex implements CatalogIndex {
-  final source:CatalogIndex;
   final allowed:Array<String>;
 
-  public function new(source:CatalogIndex, designations:Array<String>) {
-    this.source = source;
+  public function new(final source:CatalogIndex, designations:Array<String>) {
     allowed = designations.copy();
   }
 

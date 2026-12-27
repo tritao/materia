@@ -25,7 +25,7 @@ struct RoomCourse {
         if (parts != null) {
           for (part in parts) {
             for (course in part.layers())
-              result.push(new RoomCourse(level.id, role, part, course));
+              result.push(RoomCourse(level.id, role, part, course));
           }
         }
       }

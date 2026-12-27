@@ -5,19 +5,18 @@ import bimkit.core.PolygonRoom.PolygonPart;
 
 /** Interior sweep from the preceding wall back to the outgoing wall, in world XY. */
 class PolygonAngle {
-  public final wall:PolygonPart;
   public final reference:Float;
   public final sweep:Float;
   public final degrees:Float;
   public final reach:Float;
 
-  public function new(room:PolygonRoom, wall:PolygonPart) {
-    this.wall = wall;
+  public function new(room:PolygonRoom, public final wall:PolygonPart) {
     final ring = room.corners;
     var i = 0;
     while (i < ring.length && ring[i].id != wall.start.id) i++;
     final prev = ring[(i + ring.length - 1) % ring.length];
-    final dx = prev.x - wall.start.x, dy = prev.y - wall.start.y;
+    final dx = prev.x - wall.start.x;
+    final dy = prev.y - wall.start.y;
     reference = Math.atan2(dy, dx);
     reach = Math.min(wall.length(), Math.sqrt(dx * dx + dy * dy));
     final sign = PolygonRoom.area(ring) > 0 ? -1 : 1;

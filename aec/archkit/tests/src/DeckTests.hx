@@ -7,13 +7,15 @@ import bimkit.core.QuantitySchedule;
 import std.test.Expect;
 
 function nearDeck(value:Float, expected:Float):Void {
-  if (!value.isFinite() || Math.abs(value - expected) > 1e-7) throw new Exception('Expected $expected, got $value');
+  if (!value.isFinite() || Math.abs(value - expected) > 1e-7) throw Exception('Expected $expected, got $value');
 }
 
 @:test function outdoorDecks():Void {
   final plan = Plan.load(Embed.text("../../examples/balcony.hxon")).unwrap();
-  final ground = plan.levels[0], upper = plan.levels[1];
-  final terrace = ground.decks[0], balcony = upper.decks[0];
+  final ground = plan.levels[0];
+  final upper = plan.levels[1];
+  final terrace = ground.decks[0];
+  final balcony = upper.decks[0];
   nearDeck(terrace.areaM2(), 15);
   nearDeck(ground.areaM2(), 24);
   nearDeck(terrace.top, -40);
@@ -27,10 +29,10 @@ function nearDeck(value:Float, expected:Float):Void {
   nearDeck(balcony.parts[2].bottom, 3000);
   Expect.equal(PlanDrawing.element(upper, 2500, -800, 1) ?? "", "c2");
   Expect.equal(PlanDrawing.bounds(plan.levels).south, -3120);
-  final cut = new Orthographic(plan.building, Cut(false, 3000));
+  final cut = Orthographic(plan.building, Cut(false, 3000));
   Expect.equal(cut.pick(-1000, 2980) ?? "", "c2:derived:surface");
   Expect.equal(cut.pick(-1660, 3500) ?? "", "c2:derived:guard-front");
-  final total = new QuantitySchedule(plan.building).summarize(new QuantityQuery(category: Decks)).total;
+  final total = QuantitySchedule(plan.building).summarize(QuantityQuery(category: Decks)).total;
   nearDeck(total.volumeM3, (15 + 3.6 * 1.6) * 0.23 + 6.6 * 0.1 * 1.1);
   final copy = Authoring.storey(plan, "20", true).unwrap();
   nearDeck(copy.levels[2].decks[0].top, 6000);
@@ -41,7 +43,7 @@ function nearDeck(value:Float, expected:Float):Void {
 @:test function deckAuthoring():Void {
   final source = Embed.text("../../examples/room-finishes.hxon");
   final plan = Plan.load(source).unwrap();
-  final w = plan.levels[0].walls.find(w -> w.owner == "a1" && w.face == "west") ?? throw new Exception("Missing host");
+  final w = plan.levels[0].walls.find(w -> w.owner == "a1" && w.face == "west") ?? throw Exception("Missing host");
   final next = Authoring.deck(plan, w.id, "balcony", 2000).unwrap();
   final deck = next.levels[0].decks[0];
   nearDeck(deck.top, 90);
@@ -80,7 +82,8 @@ function nearDeck(value:Float, expected:Float):Void {
   final glass = Authoring.deckOption(plan, "c2", "guard", Text("glass")).unwrap();
   final metal = Authoring.deckOption(glass, "c2", "guard", Text("metal")).unwrap();
   for (model in [glass, metal]) {
-    final deck = model.levels[1].decks[0], pieces = deck.parts;
+    final deck = model.levels[1].decks[0];
+    final pieces = deck.parts;
     nearDeck(deck.guardLength, 6720);
     Expect.equal(deck.planParts().length, 5);
     Expect.equal(pieces.count(p -> p.id.contains(":guard-post-")), 9);
@@ -95,8 +98,8 @@ function nearDeck(value:Float, expected:Float):Void {
       }
     }
   }
-  final rows = new QuantitySchedule(glass.building).summarize(new QuantityQuery(category: Decks)).rows;
-  final panes = [for (row in rows) if (row.name == "Guard glass") row][0] ?? throw new Exception("Missing guard glass");
+  final rows = QuantitySchedule(glass.building).summarize(QuantityQuery(category: Decks)).rows;
+  final panes = [for (row in rows) if (row.name == "Guard glass") row][0] ?? throw Exception("Missing guard glass");
   Expect.equal(panes.elements.length, 8);
   nearDeck(panes.netLayerM2, 6.28 * 0.995);
   nearDeck(panes.volumeM3, 6.28 * 0.995 * 0.012);

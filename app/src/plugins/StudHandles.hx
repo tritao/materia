@@ -20,37 +20,24 @@ private typedef StudGrip = {
 }
 
 private class StudDrag {
-  public final grip:StudGrip;
-  public final base:Plan;
   public var preview:Plan;
   public var value:Int;
   public var valid:Bool;
-  public final revision:Int;
 
-  public function new(grip:StudGrip, base:Plan, revision:Int) {
-    this.grip = grip;
-    this.base = base;
+  public function new(public final grip:StudGrip, public final base:Plan, public final revision:Int) {
     this.preview = base;
     this.value = grip.initial;
     this.valid = true;
-    this.revision = revision;
   }
 }
 
 /** Project the pointer onto the baseline through the stud centre. All positions
     are measured from the untrimmed wall start, as in the layout inspector. */
 class StudHandles implements ViewportParameters implements std.Disposable {
-  final state:ArchitectureSession;
-  final scene:EditorScene;
-  final bench:LgsWorkbench;
-  final surface = new DrawingSurface();
+  final surface = DrawingSurface();
   var drag:Null<StudDrag>;
 
-  public function new(state:ArchitectureSession, scene:EditorScene, bench:LgsWorkbench) {
-    this.state = state;
-    this.scene = scene;
-    this.bench = bench;
-  }
+  public function new(final state:ArchitectureSession, final scene:EditorScene, final bench:LgsWorkbench) {}
 
   public function key():String {
     if (bench.currentPreview(state) != null) return "preview-" + bench.previewRevision;
@@ -109,7 +96,7 @@ class StudHandles implements ViewportParameters implements std.Disposable {
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
     final g = selected(camera, width, height);
     if (g == null || Math.abs(x - g.px) > 47 || Math.abs(y - g.py) > 14) return false;
-    drag = new StudDrag(g, state.plan, camera.revision);
+    drag = StudDrag(g, state.plan, camera.revision);
     return true;
   }
 
@@ -156,9 +143,10 @@ class StudHandles implements ViewportParameters implements std.Disposable {
     final layout = bench.currentPreview(state);
     if (layout != null) {
       final matrix = camera.viewProjection(width / Math.max(1.0, height));
-      final path = new PathBuilder();
-      final conflicts = new PathBuilder();
-      var visible = false, blocked = false;
+      final path = PathBuilder();
+      final conflicts = PathBuilder();
+      var visible = false;
+      var blocked = false;
       final affected:Map<String, Bool> = [];
       for (hit in layout.clashes) {
         for (part in [hit.a, hit.b]) affected.set(part.host + "/" + part.member, true);
@@ -168,7 +156,9 @@ class StudHandles implements ViewportParameters implements std.Disposable {
         if (!layout.changed.exists(w.id) && layout.clashes.length == 0) continue;
         final base = run.storey.elevation;
         for (entry in run.schedule) {
-          final m = entry.member, c = m.component, strap = m.strap;
+          final m = entry.member;
+          final c = m.component;
+          final strap = m.strap;
           final conflict = affected.exists(w.id + "/" + c.id);
           if (!conflict && !layout.changed.exists(w.id)) continue;
           final horizontal = c.section?.horizontal ?? (c.width > c.height);
@@ -197,7 +187,8 @@ class StudHandles implements ViewportParameters implements std.Disposable {
         for (entry in schedule) {
           final axis = audit.memberAxis(id + "/" + entry.member.component.id);
           if (axis.length != 2) continue;
-          final a = axis[0], b = axis[1];
+          final a = axis[0];
+          final b = axis[1];
           final segment = camera.projectSegmentWithMatrix(matrix, a.x / 1000, a.y / 1000, a.z / 1000, b.x / 1000,
             b.y / 1000, b.z / 1000, width, height);
           if (segment == null) continue;
@@ -215,7 +206,7 @@ class StudHandles implements ViewportParameters implements std.Disposable {
       }
       if (visible) canvas.strokeTransient(path.build(), Color.rgba(0.01, 0.65, 0.59, 1), 1.6);
       if (blocked) canvas.strokeTransient(conflicts.build(), Color.rgba(0.9, 0.15, 0.10, 1), 3);
-      final markers = new PathBuilder();
+      final markers = PathBuilder();
       var marked = false;
       for (anchor in layout.anchors) {
         final pt = camera.project(anchor.x / 1000, anchor.y / 1000, anchor.run.storey.elevation / 1000, width, height);
@@ -278,12 +269,12 @@ class StudHandles implements ViewportParameters implements std.Disposable {
       1) : Color.rgba(0.72, 0.12, 0.1, 1);
     surface.beginPaint();
     if (d != null) {
-      final line = new PathBuilder();
+      final line = PathBuilder();
       line.moveTo(g.px, g.py).lineTo(at.x, at.y);
       canvas.strokeTransient(line.build(), ink, 2);
-      canvas.fillRoundedRect(new Rect(g.px - 3, g.py - 3, 6, 6), 3, ink);
+      canvas.fillRoundedRect(Rect(g.px - 3, g.py - 3, 6, 6), 3, ink);
     }
-    canvas.fillRoundedRect(new Rect(at.x - 47, at.y - 14, 94, 28), 7, ink);
+    canvas.fillRoundedRect(Rect(at.x - 47, at.y - 14, 94, 28), 7, ink);
     surface.label(canvas, fonts, "↔ " + value + " mm", at.x, at.y, 90, Color.rgba(1, 1, 1, 1), 13);
   }
 

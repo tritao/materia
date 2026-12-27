@@ -36,21 +36,16 @@ struct ShipmentOrder {
 class ShipmentPlan {
   static final sizes = [1, 2, 5, 10];
 
-  public final shipment:ShipmentInput;
   public final orders:Array<ShipmentOrder> = [];
   /** Products left out, and why. */
   public final skipped:Array<String> = [];
-  final plan:SupplyPlan;
 
-  function new(plan:SupplyPlan, shipment:ShipmentInput) {
-    this.plan = plan;
-    this.shipment = shipment;
-  }
+  function new(final plan:SupplyPlan, public final shipment:ShipmentInput) {}
 
   public static function read(plan:SupplyPlan):Result<Array<ShipmentPlan>, String> {
     final result:Array<ShipmentPlan> = [];
     for (shipment in plan.catalog.input.shipment) {
-      final entry = new ShipmentPlan(plan, shipment);
+      final entry = ShipmentPlan(plan, shipment);
       for (designs in sizes) entry.orders.push(try entry.order(designs));
       result.push(entry);
     }
@@ -58,8 +53,10 @@ class ShipmentPlan {
   }
 
   function order(designs:Int):Result<ShipmentOrder, String> {
-    final lines:Array<ShipmentLine> = [], seen:Array<String> = [];
-    var volume = 0.0, mass = 0.0;
+    final lines:Array<ShipmentLine> = [];
+    final seen:Array<String> = [];
+    var volume = 0.0;
+    var mass = 0.0;
     for (part in plan.parts) {
       for (item in part.items) {
         final id = item.supply.product.id();
@@ -73,7 +70,8 @@ class ShipmentPlan {
         mass += line.mass;
       }
     }
-    final fill = Math.max(volume / shipment.volume, mass / shipment.mass), loads = Math.ceil(fill - 1e-9);
+    final fill = Math.max(volume / shipment.volume, mass / shipment.mass);
+    final loads = Math.ceil(fill - 1e-9);
     final freight = loads * shipment.freight / plan.catalog.perEuro(shipment.currency);
     final charges = loads * shipment.charges;
     var weight = 0.0;
@@ -84,7 +82,7 @@ class ShipmentPlan {
       final offer = try plan.deliver(line.offer.offer, line.offer.need, freight * share, charges * share);
       if (offer != null) loaded.push(line.with(offer:));
     }
-    return Ok(new ShipmentOrder(designs, loads, loads == 0 ? 0.0 : fill / loads, loaded));
+    return Ok(ShipmentOrder(designs, loads, loads == 0 ? 0.0 : fill / loads, loaded));
   }
 
   /** The part of one load that a line fills, by space or weight. */
@@ -93,7 +91,9 @@ class ShipmentPlan {
 
   /** A product joins only if it saves money before freight. Otherwise it cannot help to pay for the load. */
   function candidate(supply:ProductSupply, report:Bool):Null<ShipmentLine> {
-    var best:Null<DeliveredOffer> = null, found = false, duty = true;
+    var best:Null<DeliveredOffer> = null;
+    var found = false;
+    var duty = true;
     for (entry in supply.offers) {
       final offer = entry.offer;
       if (offer.shipment != shipment.header.id || !offer.suitable) continue;
@@ -102,7 +102,8 @@ class ShipmentPlan {
       else if (best == null || entry.total() < best.total()) best = entry;
     }
     if (!found) return null;
-    final name = supply.product.name(), local = supply.best(true);
+    final name = supply.product.name();
+    final local = supply.best(true);
     function skip(reason:String):Null<ShipmentLine> {
       if (report) skipped.push('**$name.** $reason');
       return null;
@@ -113,12 +114,13 @@ class ShipmentPlan {
       return skip('${SupplyPlan.euros(best.total())} for ${best.packs} packs before freight, against '
         + '${SupplyPlan.euros(local.total())} here');
     }
-    return new ShipmentLine(name, best, local, best.packs * (best.offer.volume ?? 0),
+    return ShipmentLine(name, best, local, best.packs * (best.offer.volume ?? 0),
       best.packs * (best.offer.mass ?? 0));
   }
 
   public static function report(plans:Array<ShipmentPlan>):String {
-    final euros = SupplyPlan.euros, out = ["# Shared shipments"];
+    final euros = SupplyPlan.euros;
+    final out = ["# Shared shipments"];
     for (entry in plans) {
       final shipment = entry.shipment;
       out.push("");

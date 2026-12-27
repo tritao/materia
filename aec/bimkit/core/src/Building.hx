@@ -9,20 +9,8 @@ struct WallFinish {
 
 /** Shared building snapshot. Lengths are millimetres. Treat the collections as read-only. */
 class Building {
-  public final id:String;
-  public final label:String;
-  public final drainage:Null<terrainkit.Drainage>;
   public final drainageIssues:Array<DrainageReview.DrainageIssue>;
   public final earthworks:Null<terrainkit.Earthworks>;
-  public final terrain:Null<terrainkit.Terrain>;
-  public final raft:Null<RaftFoundation>;
-  public final pads:Array<PadFooting>;
-  public final foundation:Null<StripFoundation>;
-  public final stairs:Array<Stair>;
-  public final roofs:Array<Roof>;
-  public final beams:Array<Beam>;
-  public final columns:Array<Column>;
-  public final storeys:Array<Storey>;
   // Clear floor patches keyed by room, independent of structural slab bays.
   public final floorFinishes:Map<String, Array<PolygonRoom.PolygonPart>> = [];
 
@@ -68,23 +56,14 @@ class Building {
     return parts;
   }
 
-  function new(id:String, label:String, storeys:Array<Storey>, columns:Array<Column>, beams:Array<Beam>,
-      roofs:Array<Roof>, stairs:Array<Stair>, foundation:Null<StripFoundation>, pads:Array<PadFooting>,
-      raft:Null<RaftFoundation>, terrain:Null<terrainkit.Terrain>, work:Null<terrainkit.Earthworks>,
-      drainage:Null<terrainkit.Drainage>) {
-    this.drainage = drainage;
+  function new(public final id:String, public final label:String, public final storeys:Array<Storey>,
+      public final columns:Array<Column>, public final beams:Array<Beam>,
+      public final roofs:Array<Roof>, public final stairs:Array<Stair>, public final foundation:Null<StripFoundation>,
+      public final pads:Array<PadFooting>,
+      public final raft:Null<RaftFoundation>, public final terrain:Null<terrainkit.Terrain>,
+      work:Null<terrainkit.Earthworks>,
+      public final drainage:Null<terrainkit.Drainage>) {
     earthworks = work;
-    this.terrain = terrain;
-    this.raft = raft;
-    this.pads = pads;
-    this.foundation = foundation;
-    this.stairs = stairs;
-    this.roofs = roofs;
-    this.beams = beams;
-    this.columns = columns;
-    this.id = id;
-    this.label = label;
-    this.storeys = storeys;
     drainageIssues = DrainageReview.check(this);
   }
 
@@ -93,7 +72,7 @@ class Building {
       ?strip:StripFoundation.StripSpec, ?mat:RaftFoundation.RaftSpec, ?terrain:terrainkit.Terrain, ?clearance:Float,
       ?grade:Float, ?grading:terrainkit.Grading, ?platforms:Array<terrainkit.Grading.Platform>,
       earthworkStage:String = "excavation", ?drains:terrainkit.Drainage.DrainSpec):Result<Building, String> {
-    final ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     function register(key:String):Result<Void, String> {
       if (key.trim() == "" || key.contains("|") || key.contains(":")) return Err('Invalid element ID "$key"');
       if (ids.exists(key)) return Err('Duplicate element ID #$key');
@@ -106,7 +85,7 @@ class Building {
       for (p in terrain.points) try register(p.id);
     }
     if (storeys.length == 0) return Err('Building #$id needs at least one storey');
-    final assemblies = new Map<String, Assembly>();
+    final assemblies = Map<String, Assembly>();
     function registerAssembly(assembly:Assembly):Result<Void, String> {
       final known = assemblies.get(assembly.id);
       if (known == null) {
@@ -139,7 +118,7 @@ class Building {
         }
       }
       if (level.clearHeight <= 0 || level.clearHeight > level.height) return Err('Invalid clearance #${level.id}');
-      final spaces = new Map<String, Space>();
+      final spaces = Map<String, Space>();
       for (s in level.spaces) {
         try register(s.id);
         try s.validateFootprint();
@@ -247,14 +226,14 @@ class Building {
       }
     }
     final columns = members ?? [];
-    final supports = new Map<String, Column>();
+    final supports = Map<String, Column>();
     for (column in columns) {
       supports.set(column.id, column);
       try register(column.id);
       try column.validate(storeys);
     }
     final beams:Array<Beam> = [];
-    final pairs = new Map<String, Bool>();
+    final pairs = Map<String, Bool>();
     if (spans != null) {
       for (s in spans) {
         try register(s.id);
@@ -314,7 +293,7 @@ class Building {
       }
       final panels:Array<Slab> = [];
       for (panel in level.slabs) panels.push(try panel.withThresholds(level.walls));
-      levels[i] = new Storey(level.id, level.label, level.elevation, level.height, level.clearHeight,
+      levels[i] = Storey(level.id, level.label, level.elevation, level.height, level.clearHeight,
         level.spaces, level.boundaries, panels, level.walls, level.polygons, level.ceilings, level.frameFixings,
         level.decks);
     }
@@ -329,21 +308,21 @@ class Building {
       final pits:Array<terrainkit.Earthworks.Excavation> = [];
       final solids:Array<terrainkit.Earthworks.FoundationSolid> = [];
       function concrete(box:PadFooting.ConcreteBox):Void {
-        solids.push(new terrainkit.Earthworks.FoundationSolid(box.west, box.south, box.bottom, box.east, box.north,
+        solids.push(terrainkit.Earthworks.FoundationSolid(box.west, box.south, box.bottom, box.east, box.north,
           box.top,
           box.path == null
-          ? null : new terrainkit.GradeFootprint([[for (p in box.path) new terrainkit.Terrain.Vertex(p.x, p.y, 0)]])));
+          ? null : terrainkit.GradeFootprint([[for (p in box.path) terrainkit.Terrain.Vertex(p.x, p.y, 0)]])));
       }
       if (clearance != null) {
         final w:Float = clearance;
         if (w < 0 || !w.isFinite()) return Err("Working clearance cannot be negative");
         function pit(r:StripFoundation.StripRect, z:Float):Void {
-          pits.push(new terrainkit.Earthworks.Excavation(r.west - w, r.south - w, r.east + w, r.north + w, z));
+          pits.push(terrainkit.Earthworks.Excavation(r.west - w, r.south - w, r.east + w, r.north + w, z));
         }
         if (foundation != null && foundation.profiles.length > 0) trench = try foundation.trench(levels[0], w);
         if (foundation != null) {
           for (r in foundation.boxes) {
-            pits.push(new terrainkit.Earthworks.Excavation(r.west - w, r.south - w, r.east + w, r.north + w, r.bottom));
+            pits.push(terrainkit.Earthworks.Excavation(r.west - w, r.south - w, r.east + w, r.north + w, r.bottom));
             concrete(r);
           }
         }
@@ -365,7 +344,7 @@ class Building {
           trench, channelCut);
       }
     }
-    return Ok(new Building(id, label, levels, columns, beams, roofs, stairs, foundation, pads, raft, terrain, work,
+    return Ok(Building(id, label, levels, columns, beams, roofs, stairs, foundation, pads, raft, terrain, work,
       drainage));
   }
 

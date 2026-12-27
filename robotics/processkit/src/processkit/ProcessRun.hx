@@ -11,11 +11,6 @@ import robotkit.execution.FiredProcessEvent;
 
 /** Plans process spans and logs interruption and recovery transitions. */
 class ProcessRun {
-  public final recipe:ProcessRecipe;
-  public final path:PosePath;
-  public final device:ProcessDevice;
-  public final channel:String;
-  public final motionState:ProcessMotionState;
   public final transitions:Array<ProcessTransition> = [];
   public private(set) var state:Null<ProcessRunState> = null;
   public private(set) var currentFeed:Float;
@@ -29,21 +24,16 @@ class ProcessRun {
   var pausedForFeed:Bool = false;
   var preparing:Float = 0.0;
 
-  public function new(recipe:ProcessRecipe,
-      path:PosePath,
-      device:ProcessDevice,
-      channel:String,
-      motionState:ProcessMotionState) {
+  public function new(public final recipe:ProcessRecipe,
+      public final path:PosePath,
+      public final device:ProcessDevice,
+      public final channel:String,
+      public final motionState:ProcessMotionState) {
     if (recipe == null || path == null
       || path.length() <= 0.0 || device == null || channel == null || channel.trim() == ""
       || motionState == null) {
       throw "Process run needs a recipe, path, device, channel and motion state";
     }
-    this.recipe = recipe;
-    this.path = path;
-    this.device = device;
-    this.channel = channel;
-    this.motionState = motionState;
     currentFeed = recipe.nominalSpeed;
   }
 
@@ -62,14 +52,14 @@ class ProcessRun {
     switch state {
       case Preparation:
         if (dtSeconds != null) preparing += dtSeconds;
-        var fault = device.fault();
+        final fault = device.fault();
         if (fault == null && device.ready()) {
           transition(ProcessRunState.Ready, distance, "device ready");
           return;
         }
-        var limit = recipe.prepareTimeout;
+        final limit = recipe.prepareTimeout;
         if (limit != null && preparing > limit) {
-          var reason = fault == null ? "the device did not become ready" : 'the device did not become ready: $fault';
+          final reason = fault == null ? "the device did not become ready" : 'the device did not become ready: $fault';
           failure = reason;
           transition(ProcessRunState.Failed, distance, reason);
         }
@@ -97,18 +87,18 @@ class ProcessRun {
    * output change, so when the recipe's engagement exit ends on one the caller gives the `closing` motion that follows it.
    */
   public function takeProgram(?closing:MotionOp):MotionProgram {
-    var startDistance = availableStart();
-    var continuation = ProcessPathSlice.from(path, startDistance);
-    var events = processEvents(startDistance, currentFeed);
-    var approach = recipe.approachSpeed;
-    var engagement = recipe.engagement;
-    var ops:Array<MotionOp> = [MotionOp.MoveL(continuation.waypointAt(0.0).pose,
+    final startDistance = availableStart();
+    final continuation = ProcessPathSlice.from(path, startDistance);
+    final events = processEvents(startDistance, currentFeed);
+    final approach = recipe.approachSpeed;
+    final engagement = recipe.engagement;
+    final ops:Array<MotionOp> = [MotionOp.MoveL(continuation.waypointAt(0.0).pose,
       path.frameId,
       approach ?? currentFeed,
       Blend.ExactStop,
       recipe.orientationPolicy)];
     if (engagement != null) {
-      var entry = state == ProcessRunState.Recovery ? engagement.recoveryEntry : engagement.entry;
+      final entry = state == ProcessRunState.Recovery ? engagement.recoveryEntry : engagement.entry;
       for (op in entry) ops.push(op);
     }
     followOp = ops.length;
@@ -120,7 +110,7 @@ class ProcessRun {
     if (ops[ops.length - 1] is SetOutput(_, _)) {
       throw "A process program may not end on an output change: give the closing motion that follows the engagement exit";
     }
-    var program = new MotionProgram(ops);
+    final program = MotionProgram(ops);
     activatePrepared(startDistance);
     return program;
   }
@@ -128,7 +118,7 @@ class ProcessRun {
   /** Activate a caller's already checked program without rebuilding geometry
    * or events. Its start must match the current initial/recovery boundary. */
   public function activatePrepared(startDistance:Float):Void {
-    var expected = availableStart();
+    final expected = availableStart();
     if (!Math.isFinite(startDistance) || Math.abs(startDistance - expected)
       > 1e-12) {
       throw "Prepared process program does not match the current recovery start";
@@ -148,7 +138,7 @@ class ProcessRun {
     if (pausedForFeed) throw "Process feed override is paused";
     if (state == ProcessRunState.Recovery && !canRecover()) throw "Process recovery requires a ready motion owner";
     if (!device.ready()) throw "Process device is not ready";
-    var start = state == ProcessRunState.Recovery ? Math.max(0.0, interruptedAt - pendingBackoff) : 0.0;
+    final start = state == ProcessRunState.Recovery ? Math.max(0.0, interruptedAt - pendingBackoff) : 0.0;
     if (start >= path.length()) throw "Process restart is at the path end";
     return start;
   }
@@ -178,7 +168,7 @@ class ProcessRun {
   }
 
   function disengages():Bool {
-    var engagement = recipe.engagement;
+    final engagement = recipe.engagement;
     return engagement != null && engagement.exit.length > 0;
   }
 
@@ -231,8 +221,8 @@ class ProcessRun {
       if (event.channel != channel) continue;
       active = enabled(event.value);
     }
-    var remaining = path.length() - startDistance;
-    var events = [new PathEvent(0.0,
+    final remaining = path.length() - startDistance;
+    final events = [PathEvent(0.0,
       channel,
       EventValue.Analog(active ? recipe.rateForSpeed(feed) : 0.0),
       active ? recipe.triggerLeadSeconds : 0.0,
@@ -241,13 +231,13 @@ class ProcessRun {
       if (event.distance <= startDistance || event.distance >= path.length()) continue;
       if (event.channel != channel) continue;
       active = enabled(event.value);
-      events.push(new PathEvent(event.distance - startDistance,
+      events.push(PathEvent(event.distance - startDistance,
         channel,
         EventValue.Analog(active ? recipe.rateForSpeed(feed) : 0.0),
         active ? recipe.triggerLeadSeconds : 0.0,
         HoldPolicy.RestoreOnResume));
     }
-    if (!disengages()) events.push(new PathEvent(remaining, channel, EventValue.Analog(0.0)));
+    if (!disengages()) events.push(PathEvent(remaining, channel, EventValue.Analog(0.0)));
     return events;
   }
 
@@ -269,6 +259,6 @@ class ProcessRun {
 
   function transition(next:ProcessRunState, distance:Float, reason:String):Void {
     state = next;
-    transitions.push(new ProcessTransition(next, distance, reason));
+    transitions.push(ProcessTransition(next, distance, reason));
   }
 }

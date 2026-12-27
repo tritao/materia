@@ -47,7 +47,7 @@ class SketchSession {
   public function edit(change:(ConstrainedSketch) -> Void, reseed:Bool = false):Bool {
     if (change == null)
       throw "sketch edit callback must not be null";
-    var candidate = authored.copy();
+    final candidate = authored.copy();
     change(candidate);
     for (pattern in candidate.patterns()) pattern.validate(candidate);
     authored = candidate;
@@ -64,7 +64,7 @@ class SketchSession {
    */
   public function dragPreview(targets:Map<String, Array<Float>>):Bool {
     try {
-      var candidate = authored.drag(targets, solution ?? lastValidSolution);
+      final candidate = authored.drag(targets, solution ?? lastValidSolution);
       solution = candidate;
       diagnostic = candidate.diagnostic;
       return true;
@@ -75,32 +75,32 @@ class SketchSession {
 
   /** Ends a drag: the dragged points' solved positions become their authored ones, and the draft is solved again. */
   public function commitDrag():Bool {
-    var dragged = solution;
+    final dragged = solution;
     if (dragged == null) return solveDraft();
-    var before = lastValidSolution;
-    var external = new Map<String, Bool>();
+    final before = lastValidSolution;
+    final external = Map<String, Bool>();
     for (c in authored.constraints()) {
       if (c.kind == "fixed" && c.id.startsWith("ext.")) external.set(c.first, true);
     }
-    var candidate = authored.copy();
+    final candidate = authored.copy();
     for (point in authored.points()) {
       if (external.exists(point.id)) continue;
-      var at = dragged.point(point.id);
+      final at = dragged.point(point.id);
       if (before != null) {
-        var prev = before.point(point.id);
-        var dx = Math.abs(at[0] - prev[0]) > 1e-7;
-        var dy = Math.abs(at[1] - prev[1]) > 1e-7;
+        final prev = before.point(point.id);
+        final dx = Math.abs(at[0] - prev[0]) > 1e-7;
+        final dy = Math.abs(at[1] - prev[1]) > 1e-7;
         if (!dx && !dy) continue;
-        candidate.replacePoint(new SketchPoint(point.id, dx ? at[0] : point.x, dy ? at[1] : point.y));
+        candidate.replacePoint(SketchPoint(point.id, dx ? at[0] : point.x, dy ? at[1] : point.y));
       } else {
-        candidate.replacePoint(new SketchPoint(point.id, at[0], at[1]));
+        candidate.replacePoint(SketchPoint(point.id, at[0], at[1]));
       }
     }
     for (entity in authored.entities()) {
       if (entity.kind == "circle" || entity.kind == "ellipse" || entity.kind == "ellipseArc"
         || entity.kind == "conic") {
-        var r = dragged.radius(entity.id);
-        var prevR = before?.radius(entity.id) ?? entity.radius;
+        final r = dragged.radius(entity.id);
+        final prevR = before?.radius(entity.id) ?? entity.radius;
         if (Math.abs(r - prevR) > 1e-7) candidate.replaceEntity(entity.withRadius(r));
       }
     }
@@ -117,15 +117,15 @@ class SketchSession {
   /** Build a profile only when the current draft has a valid current solution. */
   public function buildProfile():Sketch {
     if (solution == null) {
-      throw new SketchSolveError(diagnostic
-        ?? new SolveDiagnostic("invalid", false, 0, 0, 0, [], "sketch has no valid current solution"));
+      throw SketchSolveError(diagnostic
+        ?? SolveDiagnostic("invalid", false, 0, 0, 0, [], "sketch has no valid current solution"));
     }
     return SketchProfile.build(authored, solution);
   }
 
   function solveDraft():Bool {
     try {
-      var candidate = authored.solve(lastValidSolution);
+      final candidate = authored.solve(lastValidSolution);
       solution = candidate;
       partialSolution = null;
       lastValidSolution = candidate;

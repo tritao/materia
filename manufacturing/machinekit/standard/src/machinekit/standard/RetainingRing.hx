@@ -28,10 +28,9 @@ import machinekit.component.MachineComponent;
 class RetainingRing extends MachineComponent {
   override public function carriesJournal():Bool return true;
 
-  static final table = new machinekit.cache.Once<Catalog<RetainingRingSpec>>();
+  static final table = machinekit.cache.Once<Catalog<RetainingRingSpec>>();
   static inline final GAP:Float = Math.PI * 2 / 9;
 
-  public final spec:RetainingRingSpec;
   public var thickness:Float {
     get return spec.thickness;
   }
@@ -49,7 +48,7 @@ class RetainingRing extends MachineComponent {
   ];
 
   public static function catalog():Catalog<RetainingRingSpec> {
-    return table.get(() -> new Catalog("retaining ring shaft diameter",
+    return table.get(() -> Catalog("retaining ring shaft diameter",
       spec -> Dimension.format(spec.shaftDiameter),
       rows(),
       _ -> ({
@@ -62,26 +61,25 @@ class RetainingRing extends MachineComponent {
   }
 
   /** Ring for exactly `shaftDiameter`; throws when the catalog has no such size. */
-  public static function forShaft(shaftDiameter:Float):RetainingRing return new RetainingRing(catalog()
+  public static function forShaft(shaftDiameter:Float):RetainingRing return RetainingRing(catalog()
     .get(Dimension.format(shaftDiameter)));
 
-  public static function custom(spec:RetainingRingSpec):RetainingRing return new RetainingRing(spec, true);
+  public static function custom(spec:RetainingRingSpec):RetainingRing return RetainingRing(spec, true);
 
-  private function new(spec:RetainingRingSpec, codeOnly:Bool = false) {
+  private function new(public final spec:RetainingRingSpec, codeOnly:Bool = false) {
     if (!(spec.grooveWidth > spec.thickness) || !(spec.thickness > 0)
       || !(spec.grooveDiameter > 0) || !(spec.grooveDiameter < spec.shaftDiameter)
       || !(spec.outerDiameter > spec.shaftDiameter)) {
       throw 'Retaining ring for ${Dimension.format(spec.shaftDiameter)} mm shaft has inconsistent dimensions';
     }
-    var shaft = Dimension.format(spec.shaftDiameter);
-    var designation = 'DIN471-$shaft';
+    final shaft = Dimension.format(spec.shaftDiameter);
+    final designation = 'DIN471-$shaft';
     super(codeOnly ? MachineComponent.customDesignation("RETAINING-RING", spec) : designation,
       'External retaining ring for $shaft mm shaft',
       "spring steel",
       codeOnly);
-    this.spec = spec;
-    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    if (codeOnly) addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "DIN 471")));
     addConnector("seat", Axis, AssemblyFrames.axial(0, 0, spec.thickness / 2));
@@ -93,8 +91,10 @@ class RetainingRing extends MachineComponent {
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var id = spec.grooveDiameter / 2, od = spec.outerDiameter / 2, height = spec.thickness;
-    var section = new Outline(id, 0).line(od, 0).to("outside", od, height).line(id, height).close("bore");
+    final id = spec.grooveDiameter / 2;
+    final od = spec.outerDiameter / 2;
+    final height = spec.thickness;
+    final section = Outline(id, 0).line(od, 0).to("outside", od, height).line(id, height).close("bore");
     return b.label(section.turned(b, null, detail == Envelope ? 2 * Math.PI : 2 * Math.PI - GAP), "Ring");
   }
 
@@ -104,10 +104,10 @@ class RetainingRing extends MachineComponent {
     width: spec.grooveWidth
   };
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.retaining-ring",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.standard.retaining-ring",
       [ComponentRecipeSupport.catalog("shaft", RetainingRing.catalog(), "8")],
       v -> RetainingRing.forShaft(Float.parse(v.token("shaft").trim()).unwrapOr(Float.NaN)),
       true).procured(_ -> Buy(null, null, "DIN 471")));
@@ -116,7 +116,7 @@ class RetainingRing extends MachineComponent {
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("shaft", Token(Dimension.format(this.spec.shaftDiameter))).setToken("material",
+    return ComponentValues().set("shaft", Token(Dimension.format(this.spec.shaftDiameter))).setToken("material",
       materialSpec());
   }
 

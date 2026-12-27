@@ -28,7 +28,7 @@ class FastenerInspector {
     function available():Bool return !blocked() && session.mechanical == project && project.current == view
       && scene.selectedId == selected;
     function field():LayoutStyle {
-      final style = new LayoutStyle();
+      final style = LayoutStyle();
       style.width = LayoutAxis.grow();
       return style;
     }
@@ -36,38 +36,38 @@ class FastenerInspector {
       appendBolts(rows, session, mounts, plate, available, field);
       return;
     }
-    rows.push(new Keyed("screw-heading", new Text("Socket head cap screw")));
+    rows.push(Keyed("screw-heading", Text("Socket head cap screw")));
     final seats = switch mounts.screwSeats(plate) {
       case Ok(value): value;
       case Err(reason):
-        rows.push(new Keyed("screw-unsupported", new Text(reason, null, null,
+        rows.push(Keyed("screw-unsupported", Text(reason, null, null,
           TextStyleOverride.paragraph(TextWrap.WordCharacter))));
         return;
     };
     final free = seats.filter(seat -> seat.occupant == null);
     if (free.length == 0) {
-      rows.push(new Keyed("screw-full", new Text("Every screw seat is occupied")));
+      rows.push(Keyed("screw-full", Text("Every screw seat is occupied")));
       return;
     }
     final seat = free.find(candidate -> candidate.connector == session.screwSeatChoice) ?? free[0];
     final chosen = session.screwLengthChoice;
     final length = chosen != null && seat.lengths.contains(chosen) ? chosen : seat.lengths[0];
     final key = "screw-" + plate + "-";
-    rows.push(new Keyed(key + "seat",
-      new Select<String>([for (candidate in free) new SelectOption(candidate.connector, "Seat · " + candidate.connector,
+    rows.push(Keyed(key + "seat",
+      Select<String>([for (candidate in free) SelectOption(candidate.connector, "Seat · " + candidate.connector,
       candidate.connector)],
       seat.connector, value -> {
         session.screwSeatChoice = value;
       }, field(), available(), "Screw seat")));
-    rows.push(new Keyed(key + "size",
-      new Select<String>([new SelectOption(seat.size, "Size · " + seat.size + " (flange thread)", seat.size)],
+    rows.push(Keyed(key + "size",
+      Select<String>([SelectOption(seat.size, "Size · " + seat.size + " (flange thread)", seat.size)],
       seat.size, _ -> {}, field(), available(), "Screw size")));
-    rows.push(new Keyed(key + "length", new Select<String>([for (value in seat.lengths) new SelectOption("" + value,
+    rows.push(Keyed(key + "length", Select<String>([for (value in seat.lengths) SelectOption("" + value,
       "Length · " + value + " mm", "" + value)],
       "" + length, value -> {
         session.screwLengthChoice = Float.parse(value).unwrapOr(Math.NaN);
       }, field(), available(), "Screw length")));
-    rows.push(new Keyed(key + "place", new Button("Place screw", null, () -> {
+    rows.push(Keyed(key + "place", Button("Place screw", null, () -> {
       if (!available()) return;
       switch session.placeScrew(mounts.source, plate, seat.connector, seat.size, length) {
         case Ok(_): session.placementError = null;
@@ -78,9 +78,9 @@ class FastenerInspector {
 
   static function appendBolts(rows:Array<Keyed>, session:ProjectDocumentSession,
       mounts:MotorMountEdit, plate:String, available:() -> Bool, field:() -> LayoutStyle):Void {
-    rows.push(new Keyed("bolt-heading", new Text("Through bolt and nut")));
+    rows.push(Keyed("bolt-heading", Text("Through bolt and nut")));
     function note(key:String, text:String):Void
-      rows.push(new Keyed(key, new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      rows.push(Keyed(key, Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     final seats = switch mounts.boltSeats(plate) {
       case Ok(value): value;
       case Err(reason):
@@ -95,14 +95,14 @@ class FastenerInspector {
     final seat = free.find(candidate -> candidate.connector == session.screwSeatChoice) ?? free[0];
     final hardware = seat.hardware;
     final key = "bolt-" + plate + "-";
-    rows.push(new Keyed(key + "seat",
-      new Select<String>([for (candidate in free) new SelectOption(candidate.connector, "Seat · " + candidate.connector,
+    rows.push(Keyed(key + "seat",
+      Select<String>([for (candidate in free) SelectOption(candidate.connector, "Seat · " + candidate.connector,
       candidate.connector)],
       seat.connector, value -> {
         session.screwSeatChoice = value;
       }, field(), available(), "Bolt seat")));
     note(key + "hardware", '${hardware.size} x ${hardware.length} mm socket head screw, two washers and a nut');
-    rows.push(new Keyed(key + "place", new Button("Place bolt stack", null, () -> {
+    rows.push(Keyed(key + "place", Button("Place bolt stack", null, () -> {
       if (!available()) return;
       switch session.placeBoltStack(mounts.source, plate, seat.connector) {
         case Ok(_): session.placementError = null;

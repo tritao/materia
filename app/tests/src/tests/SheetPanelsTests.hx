@@ -17,7 +17,7 @@ import std.fs.Files;
   static final PLAN = "station-default-sheet-1";
 
   // Tall enough to show the whole Inspector without scrolling.
-  static final frame = new LayoutFrame(1600, 12000);
+  static final frame = LayoutFrame(1600, 12000);
 
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
@@ -38,10 +38,10 @@ import std.fs.Files;
   }
 
   static function createEditor(folder:String):ReferenceEditorApp {
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
     Files.createDirectory(folder).unwrap();
-    return new ReferenceEditorApp(fonts, folder + "/workspace.json", null, null, null, null, null, null, true);
+    return ReferenceEditorApp(fonts, folder + "/workspace.json", null, null, null, null, null, null, true);
   }
 
   static function showInspector(editor:ReferenceEditorApp):Void {
@@ -56,23 +56,24 @@ import std.fs.Files;
 
   /** A button of the drawing sheet form. Other panels have buttons with the same names. */
   static function formButton(editor:ReferenceEditorApp, label:String):RenderNode {
-    var title = UiQuery.require(editor.submit(frame), "Sheet title", AccessibilityRole.TextField);
+    final title = UiQuery.require(editor.submit(frame), "Sheet title", AccessibilityRole.TextField);
     return UiQuery.near(title, AccessibilityRole.Button, label) ?? throw 'No $label button in the sheet form';
   }
 
   /** Fails unless the next frame shows a text that contains `part`. */
   static function shows(editor:ReferenceEditorApp, part:String):Bool {
-    var labels = UiQuery.labels(editor.submit(frame));
+    final labels = UiQuery.labels(editor.submit(frame));
     if (!labels.contains(part)) throw 'No text with "$part" among: $labels';
     return true;
   }
 
   static function cuttingPlan():Void {
-    var folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
-    var editor = createEditor(folder);
+    final folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
+    final editor = createEditor(folder);
     // The shipped example, under the name the panel looks for beside its project.
-    var shipped = TestPaths.of("app/tests/fixtures/cutting-plan/materia.project.hxon.sheet.json");
-    var project = folder + "/materia.project.hxon", path = project + ".sheet.json";
+    final shipped = TestPaths.of("app/tests/fixtures/cutting-plan/materia.project.hxon.sheet.json");
+    final project = folder + "/materia.project.hxon";
+    final path = project + ".sheet.json";
     Files.writeText(path, Files.readText(shipped).unwrap()).unwrap();
     editor.session.projectReference = project;
     showInspector(editor);
@@ -81,17 +82,17 @@ import std.fs.Files;
     check(shows(editor, "Changes are saved immediately."), "the panel says when it saves");
     check(!UiQuery.labels(editor.submit(frame)).contains("Select an object to edit its properties."),
       "an Inspector that shows the plan does not say it is empty");
-    var actions = UiQuery.near(UiQuery.require(editor.submit(frame), "Cut planning"), AccessibilityRole.Button,
+    final actions = UiQuery.near(UiQuery.require(editor.submit(frame), "Cut planning"), AccessibilityRole.Button,
       "Refresh references");
     check(actions != null && UiQuery.find(actions.parent ?? actions, "Save", AccessibilityRole.Button) == null,
       "no Save button among the plan's actions suggests that changes wait");
     press(editor, "Show operations");
-    var registered = saved().record.stockPieces.length;
+    final registered = saved().record.stockPieces.length;
     press(editor, "Register sheet…");
     check(saved().record.stockPieces.length == registered, "registering asks for the measured size first");
     press(editor, "Add sheet");
     check(saved().record.stockPieces.length == registered + 1, "the measured sheet is added");
-    var piece = saved().record.stockPieces[saved().record.stockPieces.length - 1].id;
+    final piece = saved().record.stockPieces[saved().record.stockPieces.length - 1].id;
     check(!button(editor, "Release").enabled && !button(editor, "Confirm completed cutting…").enabled,
       "an unallocated sheet cannot be released or cut");
     press(editor, "Allocate");
@@ -114,7 +115,7 @@ import std.fs.Files;
       "the last cut can be reverted");
     check(button(editor, "Confirm completed cutting…").enabled, "the reverted sheet can be cut again");
 
-    var order = [for (cut in saved().plan(PLAN).cuts) cut.id].join(" ");
+    final order = [for (cut in saved().plan(PLAN).cuts) cut.id].join(" ");
     press(editor, "Move " + saved().plan(PLAN).cuts[0].id + " down");
     check([for (cut in saved().plan(PLAN).cuts) cut.id].join(" ") != order, "moving a cut is saved at once");
     check(shows(editor, "Plan invalid"), "the validation line follows the edit in the next frame");
@@ -128,8 +129,8 @@ import std.fs.Files;
 
   /** Every document finds the feature: an unsaved one is told to save, and a saved one gets a plan it can open. */
   static function newCuttingPlan():Void {
-    var folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
-    var editor = createEditor(folder);
+    final folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
+    final editor = createEditor(folder);
     check(editor.commands.execute("workspace.show.cutting-plan") && editor.workspace.isOpen("cutting-plan"),
       "the panel opens by command");
     check(shows(editor, "Save the project first") && button(editor, "Save project…").enabled,
@@ -137,14 +138,15 @@ import std.fs.Files;
     _ = editor.commands.execute("sheet.create-plan");
     check(shows(editor, "Save the project first"), "creating without a file only explains");
 
-    var project = folder + "/materia.project.hxon", path = project + ".sheet.json";
+    final project = folder + "/materia.project.hxon";
+    final path = project + ".sheet.json";
     editor.session.projectReference = project;
     press(editor, "Create cutting plan");
-    var made = SheetInventory.open(path);
+    final made = SheetInventory.open(path);
     check(made.record.plans.length == 1 && made.preview(made.record.plans[0].id).valid, "the new plan is valid");
     check(shows(editor, "Plan valid") && shows(editor, "This plan has no parts yet."),
       "the panel shows the new plan in the next frame");
-    var written = Files.readText(path).unwrap();
+    final written = Files.readText(path).unwrap();
     _ = editor.commands.execute("sheet.create-plan");
     check(Files.readText(path).unwrap() == written, "creating again keeps the plan");
 
@@ -158,21 +160,21 @@ import std.fs.Files;
   }
 
   static function drawingSheets():Void {
-    var folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
-    var editor = createEditor(folder);
-    var copy = folder + "/house.hxon";
+    final folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
+    final editor = createEditor(folder);
+    final copy = folder + "/house.hxon";
     Files.writeText(copy, Files.readText(TestPaths.of("aec/archkit/examples/house.hxon")).unwrap()).unwrap();
     editor.documents.requestOpenPath(copy);
-    var editing:ArchitectureSession = editor.session.architecture ?? throw "No building";
-    var sheets = editing.sheets;
+    final editing:ArchitectureSession = editor.session.architecture ?? throw "No building";
+    final sheets = editing.sheets;
     editing.setTool("Sheet");
     if (editing.plan.binding.value.sheet.length == 0) sheets.add(editing, false);
-    var first = sheets.active;
+    final first = sheets.active;
     sheets.add(editing, false);
-    var second = sheets.active;
+    final second = sheets.active;
     showInspector(editor);
     function number(id:String):String {
-      var sheet = editing.plan.binding.value.sheet.find(s -> s.header.id == id);
+      final sheet = editing.plan.binding.value.sheet.find(s -> s.header.id == id);
       return sheet?.number ?? "";
     }
     check(second != first && !formButton(editor, "Apply sheet changes").enabled,
@@ -191,7 +193,7 @@ import std.fs.Files;
     // The project browser takes the same path.
     sheets.number = "B8";
     var target:Null<ProjectBrowserItem> = null;
-    var sections = new ArchitectureDomain().projectSections(editor.session, _ -> {}) ?? [];
+    final sections = ArchitectureDomain().projectSections(editor.session, _ -> {}) ?? [];
     for (section in sections) {
       for (item in section.items) {
         if (item.id == "sheet-" + first) target = item;
@@ -202,7 +204,7 @@ import std.fs.Files;
     check(sheets.active == first && number(second) == "B8", "the project browser applies the form too");
 
     // A refused form keeps the sheet and the typed value.
-    var refusals = sheets.refusals;
+    final refusals = sheets.refusals;
     sheets.number = number(second);
     check(!sheets.show(editing, second) && sheets.active == first && sheets.number == "B8" && editing.message != "",
       "a refused form stays open with its reason");
@@ -217,12 +219,14 @@ import std.fs.Files;
 
   /** The form outlives edits of the building, and asks before it loses typed values. */
   static function materialForm():Void {
-    var folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
-    var editor = createEditor(folder), copy = folder + "/house.hxon";
+    final folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
+    final editor = createEditor(folder);
+    final copy = folder + "/house.hxon";
     Files.writeText(copy, Files.readText(TestPaths.of("aec/archkit/examples/house.hxon")).unwrap()).unwrap();
     editor.documents.requestOpenPath(copy);
-    var editing:ArchitectureSession = editor.session.architecture ?? throw "No building";
-    var panel = new MaterialPanel(), count = editing.plan.binding.value.material.length;
+    final editing:ArchitectureSession = editor.session.architecture ?? throw "No building";
+    final panel = MaterialPanel();
+    final count = editing.plan.binding.value.material.length;
     panel.show("", "");
     panel.start("", "", "#", "");
     check(!panel.unsaved(), "an untouched form has nothing to lose");

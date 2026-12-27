@@ -9,13 +9,11 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Custom bowl/track equipment; dimensions are explicit design assumptions, not vendor specifications. */
 class ScrewBowlFeeder extends MachineAssembly {
-  public final screw:SocketHeadCapScrew;
-  public final bowlDiameter:Float;
   public final trackGap:Float;
   public final guideHeight:Float;
   public final source:String = "Custom SD9 bowl and track design; no vendor performance or dimensional claim";
-  public function new(screw:SocketHeadCapScrew,
-      bowlDiameter:Float = 120,
+  public function new(public final screw:SocketHeadCapScrew,
+      public final bowlDiameter:Float = 120,
       bowlHeight:Float = 60,
       trackLength:Float = 115,
       clearance:Float = 0.5) {
@@ -27,27 +25,28 @@ class ScrewBowlFeeder extends MachineAssembly {
       throw "Bowl tooling needs a compatible cap-screw recipe, head-supported track and positive envelope";
     }
     super();
-    this.screw = screw;
-    this.bowlDiameter = bowlDiameter;
     trackGap = screw.diameter + 2 * clearance;
     guideHeight = screw.spec.headHeight + clearance;
-    addComponent("drive", new FeederSolid("Vibration drive", 80, 80, 15));
-    addComponent("bowl", new FeederBowl(bowlDiameter, bowlHeight), AssemblyFrames.translation(0, 0, 15));
-    var railWidth = 8.0, headSeat = 15 + bowlHeight;
-    var drop = bowlHeight - screw.length;
-    var tilt = -Math.atan2(drop, trackLength), distance = Math.sqrt(trackLength * trackLength + drop * drop);
-    var qx = Math.sin(tilt / 2), qw = Math.cos(tilt / 2);
-    var centerY = bowlDiameter / 2 + trackLength / 2;
-    var centerZ = headSeat - drop / 2;
+    addComponent("drive", FeederSolid("Vibration drive", 80, 80, 15));
+    addComponent("bowl", FeederBowl(bowlDiameter, bowlHeight), AssemblyFrames.translation(0, 0, 15));
+    final railWidth = 8.0;
+    final headSeat = 15 + bowlHeight;
+    final drop = bowlHeight - screw.length;
+    final tilt = -Math.atan2(drop, trackLength);
+    final distance = Math.sqrt(trackLength * trackLength + drop * drop);
+    final qx = Math.sin(tilt / 2);
+    final qw = Math.cos(tilt / 2);
+    final centerY = bowlDiameter / 2 + trackLength / 2;
+    final centerZ = headSeat - drop / 2;
     for (side in [-1, 1]) {
       addComponent(side < 0 ? "trackLeft" : "trackRight",
-        new FeederSolid("Head-supported guide rail", railWidth, distance, 8),
-        new AssemblyFrame(side * (trackGap + railWidth) / 2, centerY + 8 * Math.sin(tilt), centerZ - 8 * Math.cos(tilt),
+        FeederSolid("Head-supported guide rail", railWidth, distance, 8),
+        AssemblyFrame(side * (trackGap + railWidth) / 2, centerY + 8 * Math.sin(tilt), centerZ - 8 * Math.cos(tilt),
         qx, 0, 0, qw));
     }
     addComponent("cover",
-      new FeederSolid("Single-layer track guide", trackGap + 2 * railWidth, distance, 3),
-      new AssemblyFrame(0, centerY - guideHeight * Math.sin(tilt), centerZ + guideHeight * Math.cos(tilt), qx, 0, 0,
+      FeederSolid("Single-layer track guide", trackGap + 2 * railWidth, distance, 3),
+      AssemblyFrame(0, centerY - guideHeight * Math.sin(tilt), centerZ + guideHeight * Math.cos(tilt), qx, 0, 0,
       qw));
     exposeConnector("mount", "drive", "mount");
     addMemberConnector("trackLeft", "outlet", AssemblyFrames.translation((trackGap + railWidth) / 2, distance / 2, 8));
@@ -56,16 +55,10 @@ class ScrewBowlFeeder extends MachineAssembly {
   }
 }
 private class FeederSolid extends MachineComponent {
-  final width:Float;
-  final length:Float;
-  final height:Float;
-  public function new(label:String, width:Float, length:Float, height:Float) {
+  public function new(label:String, final width:Float, final length:Float, final height:Float) {
     super(machinekit.component.PartNumbers.bounded('CUSTOM-FEEDER-$label-$width-$length-$height'), label, "steel",
       true);
-    this.width = width;
-    this.length = length;
-    this.height = height;
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
     addConnector("mount", Mount, AssemblyFrames.translation(0, 0, 0));
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewFeederInterfaces.control(), required: false});
   }
@@ -75,15 +68,11 @@ private class FeederSolid extends MachineComponent {
     return b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, height), "Body");
 }
 private class FeederBowl extends MachineComponent {
-  final diameter:Float;
-  final height:Float;
-  public function new(diameter:Float, height:Float) {
+  public function new(final diameter:Float, final height:Float) {
     super(machinekit.component.PartNumbers.bounded('CUSTOM-FEEDER-BOWL-$diameter-$height'), "Bulk screw bowl", "steel",
       true);
-    this.diameter = diameter;
-    this.height = height;
-    addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
-    var radius = diameter / 2;
+    addFacet(machinekit.component.ProcurementIntent(Make("welding and machining")));
+    final radius = diameter / 2;
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes([
       [-radius, -radius, 0.0, radius, radius, 4.0],
       [-radius, -radius, 4.0, -radius + 3, radius, height],

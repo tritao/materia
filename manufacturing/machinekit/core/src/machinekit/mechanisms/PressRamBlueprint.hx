@@ -63,9 +63,9 @@ class PressRamBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<PressRamParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid PressRamParams: $error');
+      case Err(error): throw Exception('Invalid PressRamParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -76,21 +76,21 @@ class PressRamBlueprint {
     final vDieMm = MechanismHelpers.readNumber(inputs, "vDieOpeningMm", 16.0);
 
     final controls:Map<String, FieldControl> = [
-      "ramPosMm" => new FieldControl(new ParameterHints([], 0.0, strokeMm, false), true, true,
+      "ramPosMm" => FieldControl(ParameterHints([], 0.0, strokeMm, false), true, true,
         Number(0.0, Length.DIMENSION))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (ramPosMm >= strokeMm) {
-      findings.push(new ComponentDiagnostic("press-ram.ram.bottom-dead-center", "ramPosMm",
+      findings.push(ComponentDiagnostic("press-ram.ram.bottom-dead-center", "ramPosMm",
         'Ram at bottom dead center (ramPosMm = ${ramPosMm} mm, remaining shut clearance ${MIN_SHUT_DAYLIGHT_MM} mm)',
         Warning));
     }
     if (vDieMm < 10.0 && tonnageT > 80.0) {
-      findings.push(new ComponentDiagnostic("press-ram.vdie.overloaded", "vDieOpeningMm",
+      findings.push(ComponentDiagnostic("press-ram.vdie.overloaded", "vDieOpeningMm",
         'Narrow V-die opening (${vDieMm} mm) under ${tonnageT} t capacity risks tooling overload', Warning));
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -193,7 +193,7 @@ class PressRamBlueprint {
     final facets:Array<BlueprintFacet> = [
       floorBoltFace.toFacet(),
       backgaugeBoltFace.toFacet(),
-      new BlueprintFacet("machinekit.press-spec", [
+      BlueprintFacet("machinekit.press-spec", [
         "bendWidthMm" => Number(w, Length.DIMENSION),
         "tonnageT" => Number(params.tonnageT, ""),
         "bendingForceN" => Number(MechanismHelpers.round3(force.toN()), Force.DIMENSION),
@@ -206,7 +206,7 @@ class PressRamBlueprint {
         "vDieOpeningMm" => Number(vDieOpeningMmVal, Length.DIMENSION),
         "requiredCylinderAreaMm2" => Number(MechanismHelpers.round3(cylArea.toMm2()), Area.DIMENSION)
       ]),
-      new BlueprintFacet("materialkit.material", [
+      BlueprintFacet("materialkit.material", [
         "id" => Text("steel-s355"),
         "tooling" => Text("steel-42crmo4")
       ])
@@ -215,6 +215,6 @@ class PressRamBlueprint {
       "make-assembly", "MachineKit Forming", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 }

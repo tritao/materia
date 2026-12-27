@@ -42,7 +42,7 @@ class HeaterSensor {
   public static inline final INVALID:Int = 7;
 
   /** A heater that is off and has reported nothing yet. */
-  public static function off():HeaterReading return new HeaterReading(celsius: 0, targetCelsius: 0, duty: 0,
+  public static function off():HeaterReading return HeaterReading(celsius: 0, targetCelsius: 0, duty: 0,
     atTarget: false, fault: 0);
 
   public static function values(reading:HeaterReading):Array<Float> return [
@@ -74,7 +74,7 @@ class HeaterSensor {
 
   public static function reading(values:Array<Float>):HeaterReading {
     if (values == null || values.length != COUNT) throw 'A tool_heater frame has $COUNT values';
-    return new HeaterReading(celsius: values[TEMPERATURE],
+    return HeaterReading(celsius: values[TEMPERATURE],
       targetCelsius: values[TARGET],
       duty: values[DUTY],
       atTarget: values[AT_TARGET] != 0.0,

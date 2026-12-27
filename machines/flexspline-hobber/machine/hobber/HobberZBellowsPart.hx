@@ -16,7 +16,7 @@ import machinekit.component.ComponentRecipeSupport as P;
 /** Custom RFQ version of the shared bellows: trim the end flanges to the
  * declared host face, never the nested skins. All dimensions remain ASSUMED. */
 class HobberZBellowsPart extends WayCoverSection {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return WayCoverSection.recipeType().parameters()
     .filter(p -> p.name != "material").map(p -> switch p.name {
       case "row": P.choice("row", [HobberSkeleton.reference().zBellowsRow],
@@ -29,10 +29,10 @@ class HobberZBellowsPart extends WayCoverSection {
       case "hostMax": P.length("hostMax", 24);
       case _: p;
     });
-  public static function recipeType():ComponentType return recipe.get(() -> new ComponentType("machinekit.hobbing.z-bellows",
-    parameters(), v -> new HobberZBellowsPart(v), true, false, null, false)
+  public static function recipeType():ComponentType return recipe.get(() -> ComponentType("machinekit.hobbing.z-bellows",
+    parameters(), v -> HobberZBellowsPart(v), true, false, null, false)
     .versioned(3).numbered(v -> {
-      var base = WayCoverSection.purchaseNumber(WayCoverCatalog.get(v.token("row")), v.number("width"),
+      final base = WayCoverSection.purchaseNumber(WayCoverCatalog.get(v.token("row")), v.number("width"),
         v.number("height"), v.number("stroke"), v.number("space"),
         {
           open: true,
@@ -47,18 +47,18 @@ class HobberZBellowsPart extends WayCoverSection {
       ProcurementCodec.requirement("flangeMaxHeight", "mm", null, v.number("hostMax"), null)
     ])));
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
-    var shape = {
+    final v = P.resolve(parameters(), overrides);
+    final shape = {
       open: v.token("section") == "Box",
       hostMin: v.number("hostMin"),
       hostMax: v.number("hostMax"),
       hostHalfWidth: v.number("hostHalfWidth"),
       reversed: v.token("nesting") == "GrowsToFixed"
     };
-    var row = WayCoverCatalog.get(v.token("row")),
-      p = new WayCoverPlan(row, v.number("width"), v.number("height"), v.number("stroke"), v.number("space"),
-        shape);
-    var choice:WayCoverRole = switch (v.token("role")) {
+    final row = WayCoverCatalog.get(v.token("row"));
+    final p = WayCoverPlan(row, v.number("width"), v.number("height"), v.number("stroke"), v.number("space"),
+      shape);
+    final choice:WayCoverRole = switch (v.token("role")) {
       case "Sleeve": Sleeve;
       case "Moving": Moving;
       case _: Fixed;
@@ -69,9 +69,10 @@ class HobberZBellowsPart extends WayCoverSection {
     if (p.outerHigh(level) > shape.hostMax) throw "Z bellows flange trimming would cut its skin";
   }
   override public function values():ComponentValues {
-    var all = super.values(), out = new ComponentValues();
+    final all = super.values();
+    final out = ComponentValues();
     for (p in parameters()) {
-      var value = all.get(p.name);
+      final value = all.get(p.name);
       if (value != null) out.set(p.name, value);
     }
     return out;
@@ -80,8 +81,8 @@ class HobberZBellowsPart extends WayCoverSection {
   /** Custom RFQ pattern: retain complete M3 washer lands after trimming the
    * flange clear of the catalogue supports. The joint owns this single pattern. */
   override public function holes():Array<{x:Float, y:Float}> {
-    var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(plan.row.screw);
-    var half = plan.fullPlateHalf() - ScrewLinearModuleSpec.GAP,
+    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get(plan.row.screw);
+    final half = plan.fullPlateHalf() - ScrewLinearModuleSpec.GAP,
       low = plan.row.flangeThickness + 0.2,
       edge = 1.5 * screw.diameter;
     return [for (x in [-half + plan.row.lip / 2, half - plan.row.lip / 2]) for (y in [
@@ -103,12 +104,12 @@ class HobberZBellowsPart extends WayCoverSection {
   /** The shared flange, trimmed to the host face: never the skins (checked when made). */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body = super.record(b, detail);
+    final body = super.record(b, detail);
     if (role == Sleeve || body == null) return body;
-    var half = plan.fullPlateHalf() - ScrewLinearModuleSpec.GAP,
-      high = plan.shape.hostMax,
-      low = plan.row.flangeThickness + 0.2;
-    var keep = b.boxBetween(-half, half, low, high, -1,
+    final half = plan.fullPlateHalf() - ScrewLinearModuleSpec.GAP;
+    final high = plan.shape.hostMax;
+    final low = plan.row.flangeThickness + 0.2;
+    final keep = b.boxBetween(-half, half, low, high, -1,
       plan.flangeSkin() + plan.row.flangeThickness + plan.row.wiper + 1);
     return b.label(b.intersect(body, keep), "Trimmed to host face");
   }

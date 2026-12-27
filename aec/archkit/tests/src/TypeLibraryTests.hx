@@ -14,7 +14,7 @@ import std.test.Expect;
   Expect.that(library.remove("e4").isErr() && library.remove("e5").isErr());
   Expect.that(library.remove("e0").isErr() && library.duplicate("d1").isErr());
   final changed = OpeningTypes.update(plan, "e5", "Tall", 1600, 1400, 800).unwrap();
-  final windows = new OpeningSchedule(changed, new OpeningQuery("windows", groupBy: "none"));
+  final windows = OpeningSchedule(changed, OpeningQuery("windows", groupBy: "none"));
   Expect.equal(windows.lines[0].specification, "Tall #e5");
   Expect.equal(windows.lines[0].width, 1600);
   Expect.equal(windows.lines[1].width, 3000);
@@ -58,7 +58,7 @@ import std.test.Expect;
   Expect.that(OpeningTypes.define(plan, "roof", "Invalid", 900, 2000).isErr());
   Expect.that(OpeningTypes.define(plan, "window", "Invalid", 900, 2000, -1).isErr());
   final assigned = OpeningTypes.assign(defined, "a8", spec.id).unwrap();
-  final rows = new OpeningSchedule(assigned, new OpeningQuery("windows"));
+  final rows = OpeningSchedule(assigned, OpeningQuery("windows"));
   Expect.equal(rows.lines[0].sill, 0);
   Expect.equal(rows.lines[0].width, 1600);
 }

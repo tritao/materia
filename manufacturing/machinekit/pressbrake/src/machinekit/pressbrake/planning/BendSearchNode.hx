@@ -2,31 +2,17 @@ package machinekit.pressbrake.planning;
 
 /** Search ownership is private to one planning run; the program only receives copied step arrays. */
 class BendSearchNode {
-  public final steps:Array<BendProgramStep>;
-  public final completed:Array<Int>;
-  public final seconds:Float;
-  public final estimate:Float;
-  public final serial:Int;
-  final action:Int;
-  public final gripIndex:Int;
   /** The action whose grip this state takes; its grips are checked when the state is first taken. */
   public final pending:Null<BendSearchAction>;
 
-  public function new(steps:Array<BendProgramStep>,
-      completed:Array<Int>,
-      seconds:Float,
-      estimate:Float,
-      serial:Int,
-      action:Int = -1,
-      gripIndex:Int = -1,
+  public function new(public final steps:Array<BendProgramStep>,
+      public final completed:Array<Int>,
+      public final seconds:Float,
+      public final estimate:Float,
+      public final serial:Int,
+      final action:Int = -1,
+      public final gripIndex:Int = -1,
       ?pending:BendSearchAction) {
-    this.steps = steps;
-    this.completed = completed;
-    this.seconds = seconds;
-    this.estimate = estimate;
-    this.serial = serial;
-    this.action = action;
-    this.gripIndex = gripIndex;
     this.pending = pending;
   }
 

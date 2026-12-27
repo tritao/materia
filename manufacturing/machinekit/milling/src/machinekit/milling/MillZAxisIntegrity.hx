@@ -18,7 +18,7 @@ class MillZAxisIntegrity {
       || axis.layout.frame != frame.layout) {
       throw "Z clearance audit needs matching frame and axis datums";
     }
-    var owned:Array<Part> = [];
+    final owned:Array<Part> = [];
     var result:Diagnostics;
     if (!Math.isFinite(overtravel)
       || overtravel < 0 || overtravel > axis.layout.overtravel) {
@@ -31,16 +31,19 @@ class MillZAxisIntegrity {
     return result;
   }
   static function run(axis:MillZAxis, frame:MillFrame, owned:Array<Part>, margin:Float):Diagnostics {
-    var out = new Diagnostics(), l = axis.layout, f = l.frame, cache = new PosedParts();
+    final out = Diagnostics();
+    final l = axis.layout;
+    final f = l.frame;
+    final cache = PosedParts();
     defer cache.close();
-    var poses:Map<String, AssemblyFrame> = axis.solvedPoses();
+    final poses:Map<String, AssemblyFrame> = axis.solvedPoses();
     // Swept boxes enclose every moving structural part throughout the
     // complete stroke. No discrete sampling is used for the CAD clearance proof.
-    var lower = l.lower - margin,
-      travel = -l.lower + 2 * margin,
-      face = l.headCentre + l.nut.bodyLength / 2 - l.nut.flangeOffset - l.nut.flangeThickness;
-    var shelfDepth = l.screwY - l.carriageBack + l.bracketWidth / 2;
-    var swept = [
+    final lower = l.lower - margin;
+    final travel = -l.lower + 2 * margin;
+    final face = l.headCentre + l.nut.bodyLength / 2 - l.nut.flangeOffset - l.nut.flangeThickness;
+    final shelfDepth = l.screwY - l.carriageBack + l.bracketWidth / 2;
+    final swept = [
       box(owned,
         l.carriageWidth,
         l.carriageThickness,
@@ -77,11 +80,11 @@ class MillZAxisIntegrity {
     }
     for (member in axis.components()) {
       if (member.id.startsWith("headBolt")) {
-        var pose = poses.get(member.id);
+        final pose = poses.get(member.id);
         if (pose == null) throw 'Missing solved pose for "${member.id}"';
-        var part = cache.posed(member.component, pose);
+        final part = cache.posed(member.component, pose);
         owned.push(part);
-        var b = PosedParts.boxOf(part);
+        final b = PosedParts.boxOf(part);
         swept.push(box(owned,
           b.maxX - b.minX,
           b.maxY - b.minY,
@@ -91,11 +94,11 @@ class MillZAxisIntegrity {
           b.minZ + lower));
       }
     }
-    var framePoses:Map<String, AssemblyFrame> = frame.solvedPoses();
+    final framePoses:Map<String, AssemblyFrame> = frame.solvedPoses();
     for (member in frame.components()) {
-      var framePose = framePoses.get(member.id);
+      final framePose = framePoses.get(member.id);
       if (framePose == null) throw 'Missing solved frame pose for "${member.id}"';
-      var fixed = cache.posed(member.component, framePose);
+      final fixed = cache.posed(member.component, framePose);
       owned.push(fixed);
       for (sweep in swept) noOverlap(out, sweep, fixed, 'full-stroke clearance to ${member.id}');
       if (member.id == "column/casting"
@@ -106,16 +109,16 @@ class MillZAxisIntegrity {
       }
       fixed.close();
     }
-    var barrels = [for (m in axis.components()) if (m.id.startsWith("counterbalanceBarrel")) m.id];
+    final barrels = [for (m in axis.components()) if (m.id.startsWith("counterbalanceBarrel")) m.id];
     for (id in l.drive.stationary().concat(["railLeft", "railRight"]).concat(barrels)) {
-      var pose = poses.get(id);
+      final pose = poses.get(id);
       if (pose == null) throw 'Missing solved pose for "$id"';
-      var fixed = cache.posed(axis.components().filter(m -> m.id == id)[0].component, pose);
+      final fixed = cache.posed(axis.components().filter(m -> m.id == id)[0].component, pose);
       owned.push(fixed);
       for (sweep in swept) noOverlap(out, sweep, fixed, 'full-stroke clearance to $id');
       fixed.close();
     }
-    var mounts = FoundationIntegrity.checkMounts(frame,
+    final mounts = FoundationIntegrity.checkMounts(frame,
       [for (end in ["Lower", "Upper"]) for (side in ["Left", "Right"]) {
         name: 'Z $end bearing plate $side', parent: 'column/railZ$side'
       }]);
@@ -123,15 +126,18 @@ class MillZAxisIntegrity {
     return out;
   }
   static function box(owned:Array<Part>, w:Float, d:Float, h:Float, x:Float, y:Float, z:Float):Part {
-    var moved = PartRecordings.evaluate(doc -> doc.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h));
+    final moved = PartRecordings.evaluate(doc -> doc.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h));
     owned.push(moved);
     return moved;
   }
   static function headSweep(axis:MillZAxis, owned:Array<Part>, margin:Float):Part {
-    var head = axis.head.geometry();
+    final head = axis.head.geometry();
     owned.push(head);
-    var bounds = head.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
-    var pose = axis.zeroPose("head"), l = axis.layout;
+    final bounds = head.shape.bounds();
+    final low = bounds.get_min();
+    final high = bounds.get_max();
+    final pose = axis.zeroPose("head");
+    final l = axis.layout;
     return box(owned,
       high.get_x() - low.get_x(),
       high.get_y() - low.get_y(),
@@ -147,7 +153,8 @@ class MillZAxisIntegrity {
   }
 
   static function noOverlap(out:Diagnostics, a:Part, b:Part, subject:String):Void {
-    var common = a.intersect(b), volume:Float;
+    final common = a.intersect(b);
+    var volume:Float;
     {
       defer common.close();
       volume = common.volume();

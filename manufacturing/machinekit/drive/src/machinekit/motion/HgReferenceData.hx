@@ -25,21 +25,21 @@ private typedef HgReferenceTables = {
 }
 
 class HgReferenceData {
-  static final CACHE = new Once<HgReferenceTables>();
+  static final CACHE = Once<HgReferenceTables>();
 
   static function tables():HgReferenceTables return CACHE.get(() -> {
-    var root = requireObject(JsonText.parse(Embed.text("hg-reference-data.json"), "hg-reference-data.json"),
+    final root = requireObject(JsonText.parse(Embed.text("hg-reference-data.json"), "hg-reference-data.json"),
       "hg-reference-data.json");
-    var entriesObj = requireObject(root.field("entries"), "entries");
-    var entries = new Map<String, HgReferenceEntry>();
+    final entriesObj = requireObject(root.field("entries"), "entries");
+    final entries = Map<String, HgReferenceEntry>();
     for (field in entriesObj) {
-      var item = requireObject(field.value, field.name);
-      var sectionField = item.field("section");
-      var section:Null<Array<Array<Float>>> = sectionField == null
+      final item = requireObject(field.value, field.name);
+      final sectionField = item.field("section");
+      final section:Null<Array<Array<Float>>> = sectionField == null
         ? null
         : [for (row in requireArray(sectionField, "section")) floatArray(row, "section row")];
-      var carriageField = item.field("carriage");
-      var carriage:Null<LinearRailProfileSpec> = carriageField == null
+      final carriageField = item.field("carriage");
+      final carriage:Null<LinearRailProfileSpec> = carriageField == null
         ? null
         : decodeCarriage(requireObject(carriageField, "carriage"));
       entries.set(field.name, {
@@ -59,7 +59,7 @@ class HgReferenceData {
   });
 
   static function entry(model:String):HgReferenceEntry {
-    var found = tables().entries.get(model);
+    final found = tables().entries.get(model);
     if (found == null) throw "Unknown HG reference: " + model;
     return found;
   }
@@ -72,19 +72,19 @@ class HgReferenceData {
   public static function high(model:String):Array<Float> return entry(model).high.copy();
 
   public static function section(model:String):Array<Array<Float>> {
-    var rows = entry(model).section;
+    final rows = entry(model).section;
     if (rows == null) throw "Unknown HG reference: " + model;
     return [for (row in rows) row.copy()];
   }
 
   public static function carriage(model:String):LinearRailProfileSpec {
-    var spec = entry(model).carriage;
+    final spec = entry(model).carriage;
     if (spec == null) throw "Unknown HG reference: " + model;
     return copyCarriage(spec);
   }
 
   static function copyCarriage(s:LinearRailProfileSpec):LinearRailProfileSpec {
-    var ratings:Array<LinearRailRating> = [for (r in s.ratings) {
+    final ratings:Array<LinearRailRating> = [for (r in s.ratings) {
       source: r.source,
       reference: r.reference,
       dynamicLoad: r.dynamicLoad,
@@ -95,8 +95,8 @@ class HgReferenceData {
       yawMoment: r.yawMoment,
       original: r.original
     }];
-    var screw = {size: s.railMountScrew.size, length: s.railMountScrew.length};
-    var bore = {through: s.railBore.through, counterbore: s.railBore.counterbore, depth: s.railBore.depth};
+    final screw = {size: s.railMountScrew.size, length: s.railMountScrew.length};
+    final bore = {through: s.railBore.through, counterbore: s.railBore.counterbore, depth: s.railBore.depth};
     return s.blockMountThreadDepth == null ? {
       designation: s.designation,
       rail: s.rail,
@@ -140,10 +140,10 @@ class HgReferenceData {
   }
 
   static function decodeCarriage(obj:JsonObject):LinearRailProfileSpec {
-    var screwObj = requireObject(obj.field("railMountScrew"), "railMountScrew");
-    var boreObj = requireObject(obj.field("railBore"), "railBore");
-    var ratings:Array<LinearRailRating> = [for (raw in requireArray(obj.field("ratings"), "ratings")) {
-      var r = requireObject(raw, "rating");
+    final screwObj = requireObject(obj.field("railMountScrew"), "railMountScrew");
+    final boreObj = requireObject(obj.field("railBore"), "railBore");
+    final ratings:Array<LinearRailRating> = [for (raw in requireArray(obj.field("ratings"), "ratings")) {
+      final r = requireObject(raw, "rating");
       {
         source: requireString(r.field("source"), "source"),
         reference: requireString(r.field("reference"), "reference"),
@@ -156,16 +156,16 @@ class HgReferenceData {
         original: requireBool(r.field("original"), "original")
       };
     }];
-    var screw = {
+    final screw = {
       size: requireString(screwObj.field("size"), "size"),
       length: requireNumber(screwObj.field("length"), "length")
     };
-    var bore = {
+    final bore = {
       through: requireNumber(boreObj.field("through"), "through"),
       counterbore: requireNumber(boreObj.field("counterbore"), "counterbore"),
       depth: requireNumber(boreObj.field("depth"), "depth")
     };
-    var depth = obj.field("blockMountThreadDepth");
+    final depth = obj.field("blockMountThreadDepth");
     return depth == null ? {
       designation: requireString(obj.field("designation"), "designation"),
       rail: requireString(obj.field("rail"), "rail"),
@@ -209,31 +209,31 @@ class HgReferenceData {
   }
 
   static function requireObject(value:Null<JsonValue>, label:String):JsonObject {
-    var obj = value?.asObject();
+    final obj = value?.asObject();
     if (obj == null) throw "Invalid HG reference data: expected object for " + label;
     return obj;
   }
 
   static function requireArray(value:Null<JsonValue>, label:String):Array<JsonValue> {
-    var items = value?.asList();
+    final items = value?.asList();
     if (items == null) throw "Invalid HG reference data: expected array for " + label;
     return items;
   }
 
   static function requireString(value:Null<JsonValue>, label:String):String {
-    var text = value?.asText();
+    final text = value?.asText();
     if (text == null) throw "Invalid HG reference data: expected string for " + label;
     return text;
   }
 
   static function requireNumber(value:Null<JsonValue>, label:String):Float {
-    var number = value?.asNumber();
+    final number = value?.asNumber();
     if (number == null) throw "Invalid HG reference data: expected number for " + label;
     return number;
   }
 
   static function requireBool(value:Null<JsonValue>, label:String):Bool {
-    var flag = value?.asBool();
+    final flag = value?.asBool();
     if (flag == null) throw "Invalid HG reference data: expected bool for " + label;
     return flag;
   }

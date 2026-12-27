@@ -38,10 +38,8 @@ typedef TrayHandlingProjection = {
 
 /** One reversible route must be clear in each physical state in which it is used. */
 class ReachReuseFailure extends Exception {
-  public final reason:String;
-  public function new(reason:String) {
+  public function new(public final reason:String) {
     super("Saved reach cannot be reused: " + reason);
-    this.reason = reason;
   }
   override public function toString():String return "Saved reach cannot be reused: " + reason;
 }
@@ -89,40 +87,40 @@ class TendingReachGeometry {
         x:Float,
         y:Float
       } {
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Tray sizing needs the tool's assembly definition";
-    var flat = AssemblyDefinitionFlattener.flatten(definition);
-    var state = new AssemblyState(definition);
-    var allowance = CollisionClearance.MARGIN * 1000 + TendingReach.TRAY_PLACEMENT_ALLOWANCE_MM;
-    var hardwareTop = BenchMill.STOCK_HEIGHT + allowance;
+    final flat = AssemblyDefinitionFlattener.flatten(definition);
+    final state = AssemblyState(definition);
+    final allowance = CollisionClearance.MARGIN * 1000 + TendingReach.TRAY_PLACEMENT_ALLOWANCE_MM;
+    final hardwareTop = BenchMill.STOCK_HEIGHT + allowance;
     var radius = 0.0;
     for (tool in tools) {
-      var projections = new Map<String, TrayHandlingProjection>();
+      final projections = Map<String, TrayHandlingProjection>();
       for (closed in [false, true]) {
-        var travel = closed ? (spec.maximumPartWidth() - spec.expectedPartWidth) / 2 : 0.0;
-        var sensors = flat.sensors;
+        final travel = closed ? (spec.maximumPartWidth() - spec.expectedPartWidth) / 2 : 0.0;
+        final sensors = flat.sensors;
         if (sensors == null) throw "Tray sizing lost its flattened sensors";
         for (jaw in tools) {
-          var switches = [for (sensor in sensors) if (sensor.id == jaw.sensor) sensor];
+          final switches = [for (sensor in sensors) if (sensor.id == jaw.sensor) sensor];
           if (switches.length != 1 || switches[0].joint == null) throw "Tray sizing lost its typed jaw joint switch";
           state.setJoint(switches[0].joint, travel);
         }
-        var placement = AssemblyFrames.compose(grasp,
+        final placement = AssemblyFrames.compose(grasp,
           AssemblyFrames.inverse(state.worldConnector(tool.contact.occurrence, tool.contact.connector)));
         for (occurrence in flat.occurrences) {
           if (tool.members.contains(occurrence.id)) {
-            var part = [for (part in physical.parts) if (part.id == occurrence.definition) part][0];
-            var hull = part.collisionHull;
+            final part = [for (part in physical.parts) if (part.id == occurrence.definition) part][0];
+            final hull = part.collisionHull;
             if (hull == null) throw 'Tray sizing lost the hull for ${occurrence.id}';
-            var pose = AssemblyFrames.compose(placement, state.worldPose(occurrence.id));
+            final pose = AssemblyFrames.compose(placement, state.worldPose(occurrence.id));
             var minimumZ = Math.POSITIVE_INFINITY, projected = 0.0;
             for (vertex in 0...(hull.length / 3).toInt()) {
-              var point = AssemblyFrames.transformPoint(pose, hull[3 * vertex], hull[3 * vertex + 1],
+              final point = AssemblyFrames.transformPoint(pose, hull[3 * vertex], hull[3 * vertex + 1],
                 hull[3 * vertex + 2]);
               minimumZ = Math.min(minimumZ, point.z);
               projected = Math.max(projected, Math.sqrt(point.x * point.x + point.y * point.y));
             }
-            var previous = projections.get(occurrence.id);
+            final previous = projections.get(occurrence.id);
             projections.set(occurrence.id, {
               radius: previous == null ? projected : Math.max(previous.radius, projected),
               minimumZ: previous == null ? minimumZ : Math.min(previous.minimumZ, minimumZ)
@@ -137,7 +135,7 @@ class TendingReachGeometry {
       }
     }
     if (!Math.isFinite(radius) || radius <= 0) throw "Tray sizing has no finite handling envelope";
-    var neighbourX = BenchMill.STOCK_WIDTH / 2, neighbourY = BenchMill.STOCK_DEPTH / 2;
+    final neighbourX = BenchMill.STOCK_WIDTH / 2, neighbourY = BenchMill.STOCK_DEPTH / 2;
     return {
       x: Math.max(BenchMill.STOCK_WIDTH + PartTray.PAD_EDGE_WIDTH, radius + neighbourX + allowance),
       y: Math.max(BenchMill.STOCK_DEPTH + PartTray.PAD_EDGE_DEPTH, radius + neighbourY + allowance)
@@ -165,17 +163,20 @@ class TendingReachGeometry {
     for (value in [p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw]) {
       if (!Math.isFinite(value)) return false;
     }
-    var rotation = AssemblyFrames.fromRotationMatrix(0, 0, 0, [0.0, 1, 0, -1, 0, 0, 0, 0, 1]);
+    final rotation = AssemblyFrames.fromRotationMatrix(0, 0, 0, [0.0, 1, 0, -1, 0, 0, 0, 0, 1]);
     if (Math.abs(p.qx - rotation.qx) >= 1e-12 || Math.abs(p.qy - rotation.qy) >= 1e-12
       || Math.abs(p.qz - rotation.qz) >= 1e-12 || Math.abs(p.qw - rotation.qw) >= 1e-12) {
       return false;
     }
-    var closest = -1, closestDistance = Math.POSITIVE_INFINITY;
+    var closest = -1;
+    var closestDistance = Math.POSITIVE_INFINITY;
     for (index in 0...candidates.length) {
-      var c = candidates[index];
+      final c = candidates[index];
       if (nearest) {
-        var dx = p.x - d4 - c.baseXOffset, dy = p.y - baseY - c.baseYOffset, dz = p.z - c.height;
-        var distance = dx * dx + dy * dy + dz * dz;
+        final dx = p.x - d4 - c.baseXOffset;
+        final dy = p.y - baseY - c.baseYOffset;
+        final dz = p.z - c.height;
+        final distance = dx * dx + dy * dy + dz * dz;
         if (distance < closestDistance) {
           closest = index;
           closestDistance = distance;
@@ -190,7 +191,7 @@ class TendingReachGeometry {
       return true;
     }
     if (closest >= 0) {
-      var candidate = candidates[closest];
+      final candidate = candidates[closest];
       candidates.splice(closest, 1);
       candidates.insert(0, candidate);
       return true;
@@ -200,14 +201,14 @@ class TendingReachGeometry {
 
   /** A production edge owns its certificate, including cross-tool edges. */
   public static function certificateKey(request:TendingTransferRequest):String {
-    var site = request.site;
+    final site = request.site;
     return '${request.role}/${site == null ? "" : TendingPoses.siteName(site)}@${request.tool}@${request.fromTool}'
       + '/${TendingPoses.name(request.from)}>${TendingPoses.name(request.to)}';
   }
 
   /** The vise end a vise-entry route serves. */
   public static function requestSite(request:TendingTransferRequest):TendingSite {
-    var site = request.site;
+    final site = request.site;
     if (site == null || !TendingPoses.vise(site))
       throw 'A vise-entry route needs its vise end, not ${TendingPoses.name(request.to)}';
     return site;
@@ -225,7 +226,7 @@ class TendingReachGeometry {
 
   public static function toolRecord(tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool>,
       channel:String):materia.project.SceneArtifact.SceneArtifactRobotTool {
-    var selected = [for (tool in tools) if (tool.channel == channel) tool];
+    final selected = [for (tool in tools) if (tool.channel == channel) tool];
     if (selected.length != 1) throw 'Reach needs one physical tool for channel "$channel"';
     return selected[0];
   }
@@ -261,23 +262,25 @@ class TendingReachGeometry {
 
   /** Endpoints can solve on branches that cannot follow the intervening Cartesian task. */
   public static function insertionFailure(arm:Manipulator, from:Array<Float>, to:Array<Float>):Null<String> {
-    var solver = new ManipulatorKinematics(arm, 1e-8), tolerance = HandlingPlanRunner.gripperTolerance();
-    var line = new PoseLine(new PoseWaypoint(solver.forward(from), tolerance.position, tolerance.orientation),
-      new PoseWaypoint(solver.forward(to), tolerance.position, tolerance.orientation),
+    final solver = ManipulatorKinematics(arm, 1e-8);
+    final tolerance = HandlingPlanRunner.gripperTolerance();
+    final line = PoseLine(PoseWaypoint(solver.forward(from), tolerance.position, tolerance.orientation),
+      PoseWaypoint(solver.forward(to), tolerance.position, tolerance.orientation),
       OrientationPolicy.Fixed,
       0.1,
       0.08);
-    var path = new PosePath(HandlingPlanRunner.FRAME, [line]);
-    var pieces = PoseSampling.pieces(line,
+    final path = PosePath(HandlingPlanRunner.FRAME, [line]);
+    final pieces = PoseSampling.pieces(line,
       HandlingPlanRunner.CARTESIAN_RESOLUTION,
       HandlingPlanRunner.ANGULAR_RESOLUTION);
-    var distances = [for (index in 0...pieces + 1) index == pieces ? path.length() : path.length() * index / pieces];
-    var joints = arm.jointIndices(), policy = JointMotionPolicy.mission();
-    var velocity = [
+    final distances = [for (index in 0...pieces + 1) index == pieces ? path.length() : path.length() * index / pieces];
+    final joints = arm.jointIndices();
+    final policy = JointMotionPolicy.mission();
+    final velocity = [
       for (index in 0...joints.length) policy.rates(arm.robot.joints[joints[index]].type,
         arm.group.limitsOf(index)).velocity
     ];
-    var request = new PathRequest(distances,
+    final request = PathRequest(distances,
       [for (distance in distances) path.poseAt(distance)],
       from,
       tolerance,
@@ -286,7 +289,7 @@ class TendingReachGeometry {
       48,
       [for (_ in distances) OrientationPolicy.Fixed]);
     try {
-      var curve = new StructuredJointPathPlanner(arm).plan(path, request, true);
+      final curve = StructuredJointPathPlanner(arm).plan(path, request, true);
       for (q in curve.q) {
         if (!withinMargins(arm, q)) return "Cartesian insertion loses joint or wrist margin";
       }
@@ -297,10 +300,10 @@ class TendingReachGeometry {
   /** View 0 looks straight down; views 1 to 4 tilt by LOOK_TILT about the tool's +X, -X, +Y and -Y. */
   public static function lookTilt(view:Int):Quat return switch view {
     case 0: Quat.identity();
-    case 1: Quat.fromAxisAngle(new Vec3(1, 0, 0), LOOK_TILT);
-    case 2: Quat.fromAxisAngle(new Vec3(1, 0, 0), -LOOK_TILT);
-    case 3: Quat.fromAxisAngle(new Vec3(0, 1, 0), LOOK_TILT);
-    case 4: Quat.fromAxisAngle(new Vec3(0, 1, 0), -LOOK_TILT);
+    case 1: Quat.fromAxisAngle(Vec3(1, 0, 0), LOOK_TILT);
+    case 2: Quat.fromAxisAngle(Vec3(1, 0, 0), -LOOK_TILT);
+    case 3: Quat.fromAxisAngle(Vec3(0, 1, 0), LOOK_TILT);
+    case 4: Quat.fromAxisAngle(Vec3(0, 1, 0), -LOOK_TILT);
     case _: throw 'No tending look view $view';
   };
 
@@ -309,31 +312,31 @@ class TendingReachGeometry {
    * camera look, that orientation tilted and moved back from the aim's centre along its view (+Z) by its distance.
    */
   public static function requestFrame(request:TendingReachRequest, grasp:AssemblyFrame, yaw:Float):AssemblyFrame {
-    var aim = request.aim;
+    final aim = request.aim;
     if (aim == null) return graspFrame(request.point, grasp, yaw);
-    var rotation = Quat.fromAxisAngle(new Vec3(0, 0, 1), yaw)
-      .multiply(new Quat(grasp.qx, grasp.qy, grasp.qz, grasp.qw))
+    final rotation = Quat.fromAxisAngle(Vec3(0, 0, 1), yaw)
+      .multiply(Quat(grasp.qx, grasp.qy, grasp.qz, grasp.qw))
       .multiply(aim.tilt);
-    var view = rotation.rotate(new Vec3(0, 0, 1));
-    return new AssemblyFrame(aim.centre[0] - view.x * aim.distance, aim.centre[1] - view.y * aim.distance,
+    final view = rotation.rotate(Vec3(0, 0, 1));
+    return AssemblyFrame(aim.centre[0] - view.x * aim.distance, aim.centre[1] - view.y * aim.distance,
       aim.centre[2] - view.z * aim.distance, rotation.x, rotation.y, rotation.z, rotation.w);
   }
 
   public static function graspFrame(point:Array<Float>, grasp:AssemblyFrame, yaw:Float):AssemblyFrame {
-    var roll = Quat.fromAxisAngle(new Vec3(0, 0, 1), yaw);
-    var rotation = roll.multiply(new Quat(grasp.qx, grasp.qy, grasp.qz, grasp.qw));
-    return new AssemblyFrame(point[0], point[1], point[2], rotation.x, rotation.y, rotation.z, rotation.w);
+    final roll = Quat.fromAxisAngle(Vec3(0, 0, 1), yaw);
+    final rotation = roll.multiply(Quat(grasp.qx, grasp.qy, grasp.qz, grasp.qw));
+    return AssemblyFrame(point[0], point[1], point[2], rotation.x, rotation.y, rotation.z, rotation.w);
   }
 
   /** Resolve the base-flange part frame created by the cell's fixed riser mate. */
   public static function mountedBaseFlange(arm:CobotArm, placement:AssemblyFrame):AssemblyFrame {
-    var localPoses = arm.solvedPoses();
-    var localBase = localPoses.get("baseFlange");
+    final localPoses = arm.solvedPoses();
+    final localBase = localPoses.get("baseFlange");
     if (localBase == null) throw "Cobot arm has no solved base flange";
     return AssemblyFrames.compose(placement, localBase);
   }
 
-  public static function transform(frame:AssemblyFrame):Transform3 return Transform3.from(new Vec3(frame.x / 1000,
+  public static function transform(frame:AssemblyFrame):Transform3 return Transform3.from(Vec3(frame.x / 1000,
     frame.y / 1000, frame.z / 1000),
-    new Quat(frame.qx, frame.qy, frame.qz, frame.qw));
+    Quat(frame.qx, frame.qy, frame.qz, frame.qw));
 }

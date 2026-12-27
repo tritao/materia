@@ -28,7 +28,9 @@ import std.bytes.Bytes;
 class SceneMachineTests {
   /** Saved machine metadata stays typed, including nested output events and contact filters. */
   public static function machineMetadata():Void {
-    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96);
+    final normals = Bytes.alloc(96);
+    final indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
@@ -72,7 +74,8 @@ class SceneMachineTests {
     };
     final restored = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
     if (restored == null) throw "Machine metadata disappeared";
-    final restoredProgram = restored.program, restoredContacts = restored.contacts;
+    final restoredProgram = restored.program;
+    final restoredContacts = restored.contacts;
     if (restoredProgram == null || restoredContacts == null) throw "Machine metadata disappeared";
     near(restoredProgram.waypoints[0][0], 0.2, "typed axis waypoint round trip");
     check(restored.virtualDevice == true, "typed virtual axis device round trip");
@@ -137,7 +140,8 @@ class SceneMachineTests {
       false, null, false, null, false, null, false,
       withMotion(digitalMotion, {axes: ["hinge"], waypoints: [[0.2]], loop: false}))),
       "axis and digital program execution conflict");
-    final basePressDef = definition(), frame = AssemblyFrames.identity();
+    final basePressDef = definition();
+    final frame = AssemblyFrames.identity();
     final pressOccs = basePressDef.occurrences.copy();
     final pressJoints = [withJoint(basePressDef.joints[0], null, AssemblyJointType.Prismatic, null, null, null,
       withLimits(basePressDef.joints[0].limits, null, 300))];
@@ -151,7 +155,7 @@ class SceneMachineTests {
         parentConnector: "pin",
         child: id,
         childConnector: "pin",
-        axis: new AssemblyVector(0.0, 0.0, 1.0),
+        axis: AssemblyVector(0.0, 0.0, 1.0),
         limits: {lower: 0.0, upper: 300.0, velocity: null, effort: null},
         defaultValue: 0.0
       });
@@ -262,7 +266,7 @@ class SceneMachineTests {
         parentConnector: "pin",
         child: "R",
         childConnector: "pin",
-        axis: new AssemblyVector(0.0, 0.0, 1.0),
+        axis: AssemblyVector(0.0, 0.0, 1.0),
         limits: {lower: -25.0, upper: 120.0, velocity: null, effort: null},
         defaultValue: 0.0
       }]));
@@ -333,7 +337,9 @@ class SceneMachineTests {
 
   /** A machining job travels with its machine and names only what the scene has. */
   public static function machining():Void {
-    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96);
+    final normals = Bytes.alloc(96);
+    final indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
@@ -361,7 +367,7 @@ class SceneMachineTests {
       parentConnector: "pin",
       child: child,
       childConnector: "pin",
-      axis: new AssemblyVector(0.0, 0.0, 1.0),
+      axis: AssemblyVector(0.0, 0.0, 1.0),
       limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
       defaultValue: 0.0
     };
@@ -489,7 +495,7 @@ class SceneMachineTests {
       0.001, machiningTargets);
     var sheet:materia.project.SceneArtifact.SceneArtifactMachining =
       SceneArtifact.decode(SceneArtifact.encode(jobScene(sheetJob))).machining
-      ?? throw new Exception("Missing sheet machining");
+      ?? throw Exception("Missing sheet machining");
     final sheetOffsets = sheet.workOffsets;
     final sheetTargets = sheet.targets;
     check(sheetOffsets != null && sheetOffsets[0].number == 55 && sheetOffsets[0].offset[2] == 0.4
@@ -515,7 +521,7 @@ class SceneMachineTests {
       0.0005, null, "programs/cabinet.nc", sha);
     final packet = SceneArtifact.encode(jobScene(sidecarJob));
     check(packet.length < 100000, "large program is outside the metadata section");
-    sheet = SceneArtifact.decode(packet).machining ?? throw new Exception("Missing sidecar machining");
+    sheet = SceneArtifact.decode(packet).machining ?? throw Exception("Missing sidecar machining");
     check(materia.project.SceneArtifactProgram.resolve(sheet, p -> program).byteLength() == 20000000,
       "20 MB program loads by checked sidecar");
     rejects(() -> materia.project.SceneArtifactProgram.resolve(sheet, p -> Bytes.ofString("changed")),
@@ -535,7 +541,9 @@ class SceneMachineTests {
 
   /** A print job travels with its printer: its axes, extruder and heaters name only what the assembly has. */
   public static function printing():Void {
-    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96);
+    final normals = Bytes.alloc(96);
+    final indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
@@ -564,7 +572,7 @@ class SceneMachineTests {
           parentConnector: "pin",
           child: child,
           childConnector: "pin",
-          axis: new AssemblyVector(0.0, 0.0, 1.0),
+          axis: AssemblyVector(0.0, 0.0, 1.0),
           limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
           defaultValue: 0.0
         };

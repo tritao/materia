@@ -3,8 +3,8 @@ package humanoid;
 /** Humanoid simulation checks (robotics/robotkit/plans/HUMANOID.md): `drop`, `stand`, `walk`, `conformance` and `mixed`. */
 class Main {
   public static function main():Void {
-    var args = std.process.Environment.arguments();
-    var command = args.length == 0 ? "" : args.shift();
+    final args = std.process.Environment.arguments();
+    final command = args.length == 0 ? "" : args.shift();
     switch command {
       case "drop":
         DropCheck.run(args);

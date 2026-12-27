@@ -9,33 +9,33 @@ import std.json.JsonValue;
 abstract TypedPropertyValue(Any) from Bool from Int from Float from String from PersistentReference from Placement from JsonValue to Any {
   public function asBool():Bool {
     if (this is Bool) return this;
-    throw new ParametricError("property value is not a boolean");
+    throw ParametricError("property value is not a boolean");
   }
 
   public function asInt():Int {
     if (this is Int) return this;
-    throw new ParametricError("property value is not an integer");
+    throw ParametricError("property value is not an integer");
   }
 
   public function asFloat():Float {
     if (this is Float) return this;
     if (this is Int) return this;
-    throw new ParametricError("property value is not a number");
+    throw ParametricError("property value is not a number");
   }
 
   public function asString():String {
     if (this is String) return this;
-    throw new ParametricError("property value is not a string");
+    throw ParametricError("property value is not a string");
   }
 
   public function asReference():PersistentReference {
     if (this is PersistentReference) return this;
-    throw new ParametricError("property value is not a persistent reference");
+    throw ParametricError("property value is not a persistent reference");
   }
 
   public function asPlacement():Placement {
     if (this is Placement) return this;
-    throw new ParametricError("property value is not a placement");
+    throw ParametricError("property value is not a placement");
   }
 }
 
@@ -50,8 +50,6 @@ class TypedProperty {
   public static inline final TypeFeatureReference:String = "feature-reference";
   public static inline final TypePlacement:String = "placement";
 
-  public final name:String;
-  public final type:String;
   public final unit:Null<String>;
   public final tokenDomain:Null<String>;
   /** Extra JSON-compatible data is retained even when the property's schema is unknown. */
@@ -59,33 +57,32 @@ class TypedProperty {
   public final value:TypedPropertyValue;
 
   /** `value` is checked against `type`; for an unknown type it and `metadata` may be any JSON-compatible value. */
-  public function new(name:String, type:String, value:Null<Any>, ?unit:String, ?tokenDomain:String, ?metadata:Any) {
-    if (name == null || name.trim() == "") throw new ParametricError("property name must not be empty");
-    if (type == null || type.trim() == "") throw new ParametricError("property type must not be empty");
+  public function new(public final name:String, public final type:String, value:Null<Any>, ?unit:String,
+      ?tokenDomain:String, ?metadata:Any) {
+    if (name == null || name.trim() == "") throw ParametricError("property name must not be empty");
+    if (type == null || type.trim() == "") throw ParametricError("property type must not be empty");
     if (tokenDomain != null
       && tokenDomain.trim() == "") {
-      throw new ParametricError("property token domain must not be empty");
+      throw ParametricError("property token domain must not be empty");
     }
-    this.name = name;
-    this.type = type;
     this.unit = unit;
     this.tokenDomain = tokenDomain;
     this.metadata = metadata == null ? null : DocumentCodec.toJsonValue(metadata);
     this.value = validateAndNormalize(type, value ?? JsonValue.Null, unit, tokenDomain);
   }
 
-  public static function boolean(name:String, value:Bool):TypedProperty return new TypedProperty(name,
+  public static function boolean(name:String, value:Bool):TypedProperty return TypedProperty(name,
     TypeBoolean,
     value);
 
-  public static function integer(name:String, value:Int):TypedProperty return new TypedProperty(name,
+  public static function integer(name:String, value:Int):TypedProperty return TypedProperty(name,
     TypeInteger,
     value);
 
-  public static function text(name:String, value:String):TypedProperty return new TypedProperty(name, TypeText, value);
+  public static function text(name:String, value:String):TypedProperty return TypedProperty(name, TypeText, value);
 
   /** A token is a string whose allowed values are defined by an optional external domain schema. */
-  public static function token(name:String, value:String, ?domain:String):TypedProperty return new TypedProperty(name,
+  public static function token(name:String, value:String, ?domain:String):TypedProperty return TypedProperty(name,
     TypeToken,
     value,
     null,
@@ -93,26 +90,26 @@ class TypedProperty {
 
   public static function quantity(name:String, kind:String, value:Float, unit:String):TypedProperty {
     QuantityKind.validate(kind);
-    if (kind == QuantityKind.Count) throw new ParametricError("count properties use the integer type");
-    return new TypedProperty(name, kind, value, unit);
+    if (kind == QuantityKind.Count) throw ParametricError("count properties use the integer type");
+    return TypedProperty(name, kind, value, unit);
   }
 
   public static function elementReference(name:String,
-      reference:ElementReference):TypedProperty return new TypedProperty(name,
+      reference:ElementReference):TypedProperty return TypedProperty(name,
     TypeElementReference,
     PersistentReference.element(reference));
 
   public static function definitionReference(name:String,
-      reference:PersistentReference):TypedProperty return new TypedProperty(name,
+      reference:PersistentReference):TypedProperty return TypedProperty(name,
     TypeDefinitionReference,
     reference);
 
   public static function featureReference(name:String,
-      reference:PersistentReference):TypedProperty return new TypedProperty(name,
+      reference:PersistentReference):TypedProperty return TypedProperty(name,
     TypeFeatureReference,
     reference);
 
-  public static function placement(name:String, value:Placement):TypedProperty return new TypedProperty(name,
+  public static function placement(name:String, value:Placement):TypedProperty return TypedProperty(name,
     TypePlacement,
     value);
 
@@ -174,8 +171,8 @@ class TypedProperty {
       else {
         var matched = true;
         for (index in 0...a.length) {
-          var entry = a.fieldAt(index);
-          var other = b.field(entry.name);
+          final entry = a.fieldAt(index);
+          final other = b.field(entry.name);
           if (other == null || !jsonEquals(entry.value, other)) {
             matched = false;
             break;
@@ -189,8 +186,8 @@ class TypedProperty {
 
   private static function placementEquals(first:Placement, second:Placement):Bool {
     if (second == null) return false;
-    var a = first.location.plane;
-    var b = second.location.plane;
+    final a = first.location.plane;
+    final b = second.location.plane;
     return vectorEquals(a.origin, b.origin) && vectorEquals(a.xDirection, b.xDirection) && vectorEquals(a.normal,
       b.normal);
   }
@@ -202,20 +199,20 @@ class TypedProperty {
       value:Any, unit:Null<String>, _tokenDomain:Null<String>):TypedPropertyValue {
     return switch type {
       case TypeBoolean:
-        if (!(value is Bool)) throw new ParametricError("boolean property value must be a bool");
+        if (!(value is Bool)) throw ParametricError("boolean property value must be a bool");
         value;
       case TypeInteger:
-        if (!(value is Int)) throw new ParametricError("integer property value must be an integer");
+        if (!(value is Int)) throw ParametricError("integer property value must be an integer");
         value;
       case TypeText, TypeToken:
-        if (!(value is String)) throw new ParametricError("text property value must be a string");
+        if (!(value is String)) throw ParametricError("text property value must be a string");
         value;
       case QuantityKind.Scalar, QuantityKind.Length, QuantityKind.Angle, QuantityKind.Area, QuantityKind.Volume:
-        if (!(value is Float)) throw new ParametricError("quantity property value must be numeric");
-        if (unit == null) throw new ParametricError("quantity property needs a unit");
-        var numeric:Float = value;
+        if (!(value is Float)) throw ParametricError("quantity property value must be numeric");
+        if (unit == null) throw ParametricError("quantity property needs a unit");
+        final numeric:Float = value;
         UnitConversion.validateUnit(type, unit);
-        if (!Math.isFinite(numeric)) throw new ParametricError("quantity property value must be finite");
+        if (!Math.isFinite(numeric)) throw ParametricError("quantity property value must be finite");
         numeric;
       case TypeElementReference:
         validateReference(value, PersistentReference.ElementTarget);
@@ -224,7 +221,7 @@ class TypedProperty {
       case TypeFeatureReference:
         validateReference(value, PersistentReference.FeatureTarget);
       case TypePlacement:
-        if (!(value is Placement)) throw new ParametricError("placement property value must be a placement");
+        if (!(value is Placement)) throw ParametricError("placement property value must be a placement");
         value;
       default:
         // Unknown types remain inspectable and round-trip without a registered domain schema.
@@ -233,11 +230,11 @@ class TypedProperty {
   }
 
   private static function validateReference(value:Any, expectedType:String):PersistentReference {
-    var reference = value as? PersistentReference
-      ?? throw new ParametricError("persistent reference property value must be a typed reference");
+    final reference = value as? PersistentReference
+      ?? throw ParametricError("persistent reference property value must be a typed reference");
     if (reference.targetType
       != expectedType) {
-      throw new ParametricError("persistent reference property has the wrong target type");
+      throw ParametricError("persistent reference property has the wrong target type");
     }
     return reference;
   }

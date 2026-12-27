@@ -16,21 +16,18 @@ import spatialkit.Transform3;
  * owns the model's joint scales, offsets, limits and coupling consistency.
  */
 class WireAxisKinematics implements RuledKinematics {
-  public final blueprint:MotionSystemBlueprint;
-  public final wire:RuledKinematics;
   public final axes:Array<MotionAxis>;
   final derived:CouplingProjection;
   final couplings:CouplingProjection;
   final map:AffineJointMap;
   final home:Array<Float>;
 
-  public function new(blueprint:MotionSystemBlueprint, wire:RuledKinematics, axisIds:Array<String>) {
+  public function new(public final blueprint:MotionSystemBlueprint, public final wire:RuledKinematics,
+      axisIds:Array<String>) {
     if (blueprint == null || wire == null || wire.jointCount() != 4 || axisIds == null || axisIds.length != 4)
       throw "Wire axis kinematics needs a model, geometry and four axes";
-    this.blueprint = blueprint;
-    this.wire = wire;
-    var names = [for (joint in blueprint.model.joints) joint.name];
-    var all = [for (axis in blueprint.axes) new MotionAxis(axis, names)];
+    final names = [for (joint in blueprint.model.joints) joint.name];
+    final all = [for (axis in blueprint.axes) MotionAxis(axis, names)];
     axes = [];
     for (id in axisIds) {
       var found:Null<MotionAxis> = null;
@@ -41,41 +38,42 @@ class WireAxisKinematics implements RuledKinematics {
       if (axes.contains(found)) throw "Wire axes must be distinct";
       axes.push(found);
     }
-    var used = new Map<Int, Bool>();
+    final used = Map<Int, Bool>();
     for (axis in axes) {
       for (joint in axis.jointIndices) {
         if (used.exists(joint)) throw "Wire axes cannot share a physical joint";
         used.set(joint, true);
       }
     }
-    var ids = [for (joint in blueprint.model.joints) joint.id];
-    var terms:Array<{leader:Int, follower:Int, ratio:Float, offset:Float}> = [];
+    final ids = [for (joint in blueprint.model.joints) joint.id];
+    final terms:Array<{leader:Int, follower:Int, ratio:Float, offset:Float}> = [];
     for (coupling in blueprint.model.couplings) {
-      var leader = ids.indexOf(coupling.leader), follower = ids.indexOf(coupling.follower);
+      final leader = ids.indexOf(coupling.leader);
+      final follower = ids.indexOf(coupling.follower);
       if (leader < 0 || follower < 0) throw "Wire model coupling references an unknown joint";
       terms.push({leader: leader, follower: follower, ratio: coupling.ratio, offset: coupling.offset});
     }
     couplings = CouplingProjection.of(terms, ids.length);
     derived = CouplingProjection.of([for (term in terms) if (!used.exists(term.follower)) term], ids.length);
-    var core = wire.affineMap();
+    final core = wire.affineMap();
     if (core == null) throw "Wire geometry needs an affine station map";
-    var localAxes = axes;
-    var localDerived = derived;
+    final localAxes = axes;
+    final localDerived = derived;
     function initPlaced(values:Array<Float>, seed:Array<Float>):Array<Float> {
-      var q = seed.copy();
+      final q = seed.copy();
       for (i in 0...4) localAxes[i].writeLogicalPosition(q, values[i]);
       localDerived.complete(q);
       return q;
     }
-    var offsets = initPlaced(core.offsets, [for (_ in ids) 0.0]);
-    var columns:Array<Array<Float>> = [];
+    final offsets = initPlaced(core.offsets, [for (_ in ids) 0.0]);
+    final columns:Array<Array<Float>> = [];
     for (column in core.columns) {
-      var values = [for (_ in ids) 0.0];
+      final values = [for (_ in ids) 0.0];
       for (i in 0...4) localAxes[i].writeLogicalDelta(values, column[i]);
       localDerived.complete(values, false);
       columns.push(values);
     }
-    map = new AffineJointMap(offsets, columns, null, null, RuledStations);
+    map = AffineJointMap(offsets, columns, null, null, RuledStations);
     home = initPlaced([for (axis in localAxes) axis.homePosition], [for (_ in ids) 0.0]);
   }
 
@@ -92,7 +90,7 @@ class WireAxisKinematics implements RuledKinematics {
   }
 
   function placed(values:Array<Float>, seed:Array<Float>):Array<Float> {
-    var q = seed.copy();
+    final q = seed.copy();
     for (i in 0...4) axes[i].writeLogicalPosition(q, values[i]);
     derived.complete(q);
     return q;
@@ -106,7 +104,7 @@ class WireAxisKinematics implements RuledKinematics {
 
   public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
-    var values = wire.solvePose(target, logical(seed), tolerance, freedom);
+    final values = wire.solvePose(target, logical(seed), tolerance, freedom);
     if (values == null) return null;
     for (i in 0...4) {
       if (values[i] < axes[i].lowerLimit - tolerance.position
@@ -114,12 +112,14 @@ class WireAxisKinematics implements RuledKinematics {
         return null;
       }
     }
-    var q = placed(values, seed), expected = q.copy();
+    final q = placed(values, seed);
+    final expected = q.copy();
     couplings.complete(expected);
     for (joint in 0...q.length) {
       var scale = 0.0;
       for (column in map.columns) scale += Math.abs(column[joint]);
-      var allowed = tolerance.position * scale + 1e-9, bounds = blueprint.model.joints[joint].limits;
+      final allowed = tolerance.position * scale + 1e-9;
+      final bounds = blueprint.model.joints[joint].limits;
       if (Math.abs(q[joint] - expected[joint]) > allowed
         || (bounds.lower < bounds.upper && (q[joint] < bounds.lower - allowed
         || q[joint] > bounds.upper + allowed))) {
@@ -133,7 +133,7 @@ class WireAxisKinematics implements RuledKinematics {
       maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
     if (maxCount < 0) throw "Wire candidate count must be nonnegative";
     if (maxCount == 0) return [];
-    var q = solvePose(target, home, tolerance, freedom);
+    final q = solvePose(target, home, tolerance, freedom);
     return q == null ? [] : [q];
   }
 
@@ -141,9 +141,9 @@ class WireAxisKinematics implements RuledKinematics {
 
   public function solveDifferential(q:Array<Float>,
       twist:Twist6, ?redundancyRate:Array<Float>, ?freedom:OrientationPolicy):Null<Array<Float>> {
-    var rates = wire.solveDifferential(logical(q), twist, redundancyRate, freedom);
+    final rates = wire.solveDifferential(logical(q), twist, redundancyRate, freedom);
     if (rates == null) return null;
-    var result = [for (_ in 0...jointCount()) 0.0];
+    final result = [for (_ in 0...jointCount()) 0.0];
     for (i in 0...4) axes[i].writeLogicalDelta(result, rates[i]);
     derived.complete(result, false);
     return result;

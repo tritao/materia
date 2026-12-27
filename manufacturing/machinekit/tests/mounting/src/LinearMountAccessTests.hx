@@ -20,18 +20,22 @@ class LinearMountAccessTests {
     check(failed, text);
   }
   public static function main():Void {
-    var rail = machinekit.motion.LinearRail.metric("HGH25CA", 400, machinekit.motion.LinearRail.NOMINAL);
-    var element = MountedElement.of(rail);
+    final rail = machinekit.motion.LinearRail.metric("HGH25CA", 400, machinekit.motion.LinearRail.NOMINAL);
+    final element = MountedElement.of(rail);
     // Historical 12 mm datum: relieved welded pad 8 + assumed replication 4.
-    var railPose = machinekit.assembly.AxisBuilder.orient(0, -200, 12 + rail.spec.railHeight, [0.0, 0, 1], [0.0, 1, 0]);
-    var cage = LinearMountNutCassette.fromElement(element, railPose, 440);
-    var cagePose = F.translation(0, 0, -16.5), cover = cage.cover(), coverPose = F.translation(0, 0, -18.5);
-    var assembly = new machinekit.assembly.MachineAssembly();
+    final railPose = machinekit.assembly.AxisBuilder.orient(0, -200, 12 + rail.spec.railHeight, [0.0, 0, 1],
+      [0.0, 1, 0]);
+    final cage = LinearMountNutCassette.fromElement(element, railPose, 440);
+    final cagePose = F.translation(0, 0, -16.5);
+    final cover = cage.cover();
+    final coverPose = F.translation(0, 0, -18.5);
+    final assembly = machinekit.assembly.MachineAssembly();
     assembly.addComponent("cassette", cage, cagePose);
     assembly.addComponent("cover", cover, coverPose);
-    var reloaded = machinekit.assembly.MachineAssembly.decode(assembly.encode());
+    final reloaded = machinekit.assembly.MachineAssembly.decode(assembly.encode());
     check(reloaded.encode() == assembly.encode(), "cassette and drilled cover survive assembly reload");
-    var parts:Array<Part> = [], cache = new PosedParts();
+    final parts:Array<Part> = [];
+    final cache = PosedParts();
     function own(p:Part):Part {
       parts.push(p);
       return p;
@@ -39,11 +43,11 @@ class LinearMountAccessTests {
     function placed(c:MachineComponent,
         pose:materia.assembly.AssemblyRecord.AssemblyFrame):Part return own(cache.posed(c,
       pose));
-    var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
+    final output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
-    var evidence:Array<std.json.JsonValue> = [];
+    final evidence:Array<std.json.JsonValue> = [];
     function clear(a:Part, b:Part, text:String):Void {
-      var common = own(a.intersect(b));
+      final common = own(a.intersect(b));
       check(common.volume() < 1e-7, text);
     }
     {
@@ -51,41 +55,43 @@ class LinearMountAccessTests {
         for (p in parts) p.close();
         cache.close();
       }
-      var holePositions = [for (c in element.connectors) F.compose(railPose, c.frame)];
-      var host = own(PartRecordings.evaluate(b -> {
-        var hollow = b.subtract(b.translate(b.block(100, 540, 100), 0, 0, -100),
+      final holePositions = [for (c in element.connectors) F.compose(railPose, c.frame)];
+      final host = own(PartRecordings.evaluate(b -> {
+        final hollow = b.subtract(b.translate(b.block(100, 540, 100), 0, 0, -100),
           b.translate(b.block(88, 542, 88), 0, 0, -94));
         return b.cutAll(hollow, [for (p in holePositions) b.cylinderZ(3.5, -6.1, 0.1, p.x, p.y)]);
       }));
-      var pad = new machinekit.structural.SeatedPlate("TEST-WELDED-HOST-PAD", 100, 440, 8,
+      final pad = machinekit.structural.SeatedPlate("TEST-WELDED-HOST-PAD", 100, 440, 8,
         "welded host pad", [{name: "rail", frame: F.identity(), holes: element.connectors.map(c -> {
-          var p = F.compose(railPose,
+          final p = F.compose(railPose,
             c.frame);
           return {x: p.x, y: p.y, diameter: 7.0};
         })}], null, "steel");
-      var padBody = own(pad.geometry());
-      var compound = own(PartRecordings.evaluate(b -> b.cutAll(b.translate(b.block(40, 440, 4), 0, 0, 8),
+      final padBody = own(pad.geometry());
+      final compound = own(PartRecordings.evaluate(b -> b.cutAll(b.translate(b.block(40, 440, 4), 0, 0, 8),
         [for (p in holePositions) b.cylinderZ(3.5, 7.9, 12.1, p.x, p.y)])));
-      var railBody = placed(rail, railPose);
-      var cageBody = placed(cage, cagePose), coverBody = placed(cover, coverPose);
+      final railBody = placed(rail, railPose);
+      final cageBody = placed(cage, cagePose);
+      final coverBody = placed(cover, coverPose);
       check(host.valid() && host.solidCount() == 1 && cageBody.valid() && cageBody.solidCount() == 1,
         "opened host and captive cage are connected native solids");
       check(padBody.distance(host) < 1e-6 && compound.distance(padBody) < 1e-6 && railBody.distance(compound) < 1e-6,
         "pad, replication and rail close the support path without changing the datum");
       check(cageBody.distance(coverBody) < 1e-6, "removable cover closes the nut cage");
       for (c in element.connectors) {
-        var p = F.compose(railPose, c.frame), seat = F.compose(p, F.translation(0, -element.bore.counterboreDepth, 0));
-        var bolt = MountThroughBolts.select(c.name, element, seat, F.axial(p.x, p.y, -6), [30, 35, 40, 45, 50]);
-        var washerBody = placed(bolt.washer, bolt.washerPose),
-          nutBody = placed(bolt.nut, bolt.nutPose);
+        final p = F.compose(railPose, c.frame);
+        final seat = F.compose(p, F.translation(0, -element.bore.counterboreDepth, 0));
+        final bolt = MountThroughBolts.select(c.name, element, seat, F.axial(p.x, p.y, -6), [30, 35, 40, 45, 50]);
+        final washerBody = placed(bolt.washer, bolt.washerPose);
+        final nutBody = placed(bolt.nut, bolt.nutPose);
         clear(nutBody, cageBody, "nut fits its real hex capture pocket");
         clear(washerBody, cageBody, "washer fits its mouth without cutting the cage");
-        var screwBody = placed(bolt.screw, bolt.screwPose);
+        final screwBody = placed(bolt.screw, bolt.screwPose);
         clear(screwBody, host, "bolt passes the drilled tube wall");
         clear(screwBody, coverBody, "bolt tip clears the cover bore");
-        var z0 = bolt.screw.spec.headHeight - bolt.screw.spec.socketDepth + 0.1,
-          z1 = bolt.screw.spec.headHeight + 80;
-        var keyBody =
+        final z0 = bolt.screw.spec.headHeight - bolt.screw.spec.socketDepth + 0.1;
+        final z1 = bolt.screw.spec.headHeight + 80;
+        final keyBody =
           own(PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon(cadkit.modeling.Polygon.regular(6,
           4.9), cadkit.modeling.Plane.XY().offset(z0)), z1 - z0), bolt.screwPose)));
         clear(keyBody, screwBody, "5 mm hex key enters the head socket from above");
@@ -111,23 +117,23 @@ class LinearMountAccessTests {
         }));
       }
       for (end in [-1, 1]) {
-        var bolt = machinekit.standard.SocketHeadCapScrew.metric("M3", 6, Steel88);
-        var pose = F.fromRotationMatrix(end < 0 ? 6.5 : -6.5,
+        final bolt = machinekit.standard.SocketHeadCapScrew.metric("M3", 6, Steel88);
+        final pose = F.fromRotationMatrix(end < 0 ? 6.5 : -6.5,
           end * (cage.length / 2 - 8),
           -18.5,
           [1, 0, 0, 0, -1, 0, 0, 0, -1]);
-        var body = placed(bolt, pose);
+        final body = placed(bolt, pose);
         check(bolt.length - 2 >= 3.9 && 10 - (bolt.length - 2) >= 1.5,
           "cover screws engage C45 while preserving back wall");
         clear(body, coverBody, "cover screws pass the cover clearance holes");
         assembly.addComponent(end < 0 ? "cover-front" : "cover-back", bolt, pose);
       }
       assembly.addComponent("rail", rail, railPose);
-      var fullReload = machinekit.assembly.MachineAssembly.decode(assembly.encode());
+      final fullReload = machinekit.assembly.MachineAssembly.decode(assembly.encode());
       check(fullReload.encode() == assembly.encode(),
         "source cassette, cover and every service fastener round trip together");
-      var fem = machinekit.structural.fem.AssemblyFemExport.bodies(fullReload,
-        new cadkit.modeling.AssemblyState(fullReload.definition()),
+      final fem = machinekit.structural.fem.AssemblyFemExport.bodies(fullReload,
+        cadkit.modeling.AssemblyState(fullReload.definition()),
         ".",
         _ -> false);
       var ownedMass = 0.0;
@@ -135,15 +141,15 @@ class LinearMountAccessTests {
       check(Math.abs(fem.totalMassKg - ownedMass) < 1e-10,
         "cassette, cover and every real fastener enter FEM mass exactly once");
       for (step in 0...16) {
-        var offset = -step * 50.0;
-        var body = placed(cage, F.translation(0, offset, -16.5));
+        final offset = -step * 50.0;
+        final body = placed(cage, F.translation(0, offset, -16.5));
         check(body.distance(host) > 0.01,
           "cassette can withdraw through the existing open tube end without a side window");
       }
-      var pull = machinekit.standard.SocketHeadCapScrew.metric("M3", 16, Steel88);
+      final pull = machinekit.standard.SocketHeadCapScrew.metric("M3", 16, Steel88);
       // Five mm engagement, 11 mm free grip for hooking; remove before operation.
-      var pullPose = F.fromRotationMatrix(0, -cage.length / 2 - 11, -11.5, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
-      var pullBody = placed(pull, pullPose);
+      final pullPose = F.fromRotationMatrix(0, -cage.length / 2 - 11, -11.5, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
+      final pullBody = placed(pull, pullPose);
       clear(pullBody, host, "service pull screw is accessible through the open tube end");
       check(5 >= 3.9 && 6 - 5 >= 0.5, "M3 service pull screw has engagement and blind-tip reserve");
       check(cage.serviceThreads().count(h -> h.id == "pull-front" || h.id == "pull-back") == 2,
@@ -154,10 +160,10 @@ class LinearMountAccessTests {
         LinearMountNutCassette.fromElement(element, F.identity(), 440);
       }, "wrong source-hole normal fails");
       reject(() -> {
-        new LinearMountNutCassette(cage.values().setNumber("width", 10));
+        LinearMountNutCassette(cage.values().setNumber("width", 10));
       }, "undersized capture stock fails");
       reject(() -> {
-        new LinearMountNutCassette(cage.values().setNumber("length", 100));
+        LinearMountNutCassette(cage.values().setNumber("length", 100));
       }, "changed length cannot strand source pockets outside stock");
       if (output != null) {
         std.fs.Files.writeText(output + "/mass.json",

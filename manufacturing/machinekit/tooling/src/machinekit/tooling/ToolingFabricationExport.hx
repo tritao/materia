@@ -80,7 +80,7 @@ class ToolingFabricationExport {
   }
 
   public static function panels(p:CastingMoldPlan, f:FabricationPlan):Array<PanelPlan> {
-    var result = [for (m in p.panels.members.concat(p.supportPanels)) m.panel].concat([
+    final result = [for (m in p.panels.members.concat(p.supportPanels)) m.panel].concat([
       f.coupon.receiver,
       f.coupon.plug,
       f.locatorCoupon.fixed,
@@ -92,9 +92,9 @@ class ToolingFabricationExport {
 
   static function insertManufacturing(p:CastingMoldPlan,
       f:FabricationPlan, dir:String):Array<materia.tooling.ToolingValidation> {
-    var checks:Array<materia.tooling.ToolingValidation> = [];
-    var jobs:Array<materia.tooling.casting.InsertManufacturingPlan.InsertManufacturingJob> = [];
-    var operationRows:Array<Array<String>> = [[
+    final checks:Array<materia.tooling.ToolingValidation> = [];
+    final jobs:Array<materia.tooling.casting.InsertManufacturingPlan.InsertManufacturingJob> = [];
+    final operationRows:Array<Array<String>> = [[
       "insert_id",
       "sequence",
       "operation_id",
@@ -105,7 +105,7 @@ class ToolingFabricationExport {
       "machining_holes_json",
       "method"
     ]];
-    var budgetRows:Array<Array<String>> = [[
+    final budgetRows:Array<Array<String>> = [[
       "insert_id",
       "hole_id",
       "component",
@@ -140,7 +140,7 @@ class ToolingFabricationExport {
       case Unresolved(_):
         "";
     };
-    var inspectionRows:Array<Array<String>> = [[
+    final inspectionRows:Array<Array<String>> = [[
       "insert_id",
       "inspection_kind",
       "source_id",
@@ -149,7 +149,7 @@ class ToolingFabricationExport {
       "tolerance_mm",
       "execution_status"
     ]];
-    var bomRows:Array<Array<String>> = [[
+    final bomRows:Array<Array<String>> = [[
       "insert_id",
       "part_number",
       "procurement_kind",
@@ -159,12 +159,13 @@ class ToolingFabricationExport {
     ]];
     for (insert in p.document.input.inserts.concat([for (row in p.document.input.postCureInserts) row.insert])) {
       if (insert.origin is Fabricated(_)) {
-        var job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
+        final job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
         jobs.push(job);
-        var sheet = InsertDrawing.review(insert);
+        final sheet = InsertDrawing.review(insert);
         drawing(dir, materia.tooling.ToolingIds.derive("insert-", insert.id), sheet.drawing);
         checks.push(sheet.validation);
-        var part = ToolingInsertCad.serviceComponent(insert), item = part.bom;
+        final part = ToolingInsertCad.serviceComponent(insert);
+        final item = part.bom;
         if (item.manufacturingProcess == null) throw "Made insert BOM lacks its manufacturing process: " + insert.id;
         bomRows.push([
           insert.id,
@@ -175,12 +176,12 @@ class ToolingFabricationExport {
           "1"
         ]);
         for (index in 0...job.operations.length) {
-          var operation = job.operations[index];
-          var stage = operation.stage
+          final operation = job.operations[index];
+          final stage = operation.stage
             == materia.tooling.casting.InsertManufacturingPlan.InsertOperationStage.BeforeCasting
             ? materia.casting.InsertStages.InsertStage.BeforeCasting
             : materia.casting.InsertStages.InsertStage.Service;
-          var machiningHoles = materia.casting.InsertStages.holes({
+          final machiningHoles = materia.casting.InsertStages.holes({
             body: insert.body,
             holes: insert.holes,
             origin: insert.origin,
@@ -202,8 +203,8 @@ class ToolingFabricationExport {
           ]);
         }
         for (report in job.holeBudgets) {
-          var requirement = job.specification.mountingRequirements.filter(row -> row.holeId == report.holeId)[0];
-          var budget = requirement.budget;
+          final requirement = job.specification.mountingRequirements.filter(row -> row.holeId == report.holeId)[0];
+          final budget = requirement.budget;
           budgetRows.push([
             insert.id,
             report.holeId,
@@ -291,7 +292,7 @@ class ToolingFabricationExport {
         inserts:Array<{id:String, pose:materia.assembly.AssemblyRecord.AssemblyFrame, spec:std.json.JsonValue}>,
         validation:Array<materia.tooling.ToolingValidation>
       } {
-    var nativeChecks = InsertAnchorReview.review(p.document.input,
+    final nativeChecks = InsertAnchorReview.review(p.document.input,
       spec.mixBearingStressMPa,
       spec.mixTensileStrengthMPa).concat(InsertAnchorReview.reviewMold(p));
     var checks:Array<materia.tooling.ToolingValidation> = [];
@@ -341,9 +342,9 @@ class ToolingFabricationExport {
     processes:Array<materia.tooling.casting.CastingMoldPlan.FoundationJointProcess>,
     validation:Array<materia.tooling.ToolingValidation>
   } {
-    var checks = materia.tooling.casting.FoundationJointQualification.analyze(p.document.input,
+    final checks = materia.tooling.casting.FoundationJointQualification.analyze(p.document.input,
       p.options.foundationJointProcesses).concat(FoundationJointCad.review(p.document.input));
-    var missing = materia.tooling.casting.FoundationJointQualification.missingSource(p.document.input);
+    final missing = materia.tooling.casting.FoundationJointQualification.missingSource(p.document.input);
     if (missing != null) checks.push(missing);
     checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return {
@@ -357,9 +358,9 @@ class ToolingFabricationExport {
   }
   static function foundationJoints(p:CastingMoldPlan,
       f:FabricationPlan, dir:String):Array<materia.tooling.ToolingValidation> {
-    var report = foundationJointReport(p, f.sourceFingerprint);
+    final report = foundationJointReport(p, f.sourceFingerprint);
     data(dir, "foundation-joints.json", report);
-    var rows:Array<Array<String>> = [[
+    final rows:Array<Array<String>> = [[
       "instance_id",
       "design_id",
       "lower_body",
@@ -370,7 +371,7 @@ class ToolingFabricationExport {
       "cure_order",
       "qualification"
     ]];
-    var hardware:Array<Array<String>> = [[
+    final hardware:Array<Array<String>> = [[
       "member",
       "part_number",
       "kind",
@@ -381,11 +382,11 @@ class ToolingFabricationExport {
       "threaded_length_mm",
       "qualification"
     ]];
-    var sequence:Array<Array<String>> = [["instance_id", "step", "operation", "qualification"]];
-    var context = p.document.input.interfaceContext;
+    final sequence:Array<Array<String>> = [["instance_id", "step", "operation", "qualification"]];
+    final context = p.document.input.interfaceContext;
     if (context != null) {
       for (instance in context.foundationJoints) {
-        var joint = instance.joint;
+        final joint = instance.joint;
         rows.push([
           instance.id,
           joint.id,
@@ -397,7 +398,7 @@ class ToolingFabricationExport {
           "cure-before-final-torque",
           "pending"
         ]);
-        var operations = [
+        final operations = [
           "Locate the source seats and install the declared anchors without final torque.",
           "Set the declared gap with the source jacking screws and verify the joint relationship.",
           "Apply the qualified grout or replication compound using the approved process.",
@@ -434,7 +435,7 @@ class ToolingFabricationExport {
     jigs:Array<std.json.JsonValue>,
     validation:Array<materia.tooling.ToolingValidation>
   } {
-    var jigs = p.options.replicationJigs;
+    final jigs = p.options.replicationJigs;
     return {
       format: "materia.tooling.replication-jigs",
       version: 1,
@@ -449,13 +450,14 @@ class ToolingFabricationExport {
 
   static function replication(p:CastingMoldPlan,
       f:FabricationPlan, dir:String):Array<materia.tooling.ToolingValidation> {
-    var jigs = p.options.replicationJigs, context = p.document.input.interfaceContext;
-    var report = replicationReport(p, f.sourceFingerprint);
-    var reportChecks = report.validation;
-    var cadChecks = reportChecks.filter(check -> check.rule.startsWith("tooling.replication.cad."));
-    var jigChecks = reportChecks.filter(check -> !check.rule.startsWith("tooling.replication.cad."));
+    final jigs = p.options.replicationJigs;
+    final context = p.document.input.interfaceContext;
+    final report = replicationReport(p, f.sourceFingerprint);
+    final reportChecks = report.validation;
+    final cadChecks = reportChecks.filter(check -> check.rule.startsWith("tooling.replication.cad."));
+    final jigChecks = reportChecks.filter(check -> !check.rule.startsWith("tooling.replication.cad."));
     data(dir, "replication-jigs.json", report);
-    var inventory:Array<Array<String>> = [[
+    final inventory:Array<Array<String>> = [[
       "jig_id",
       "master_id",
       "item_kind",
@@ -490,7 +492,7 @@ class ToolingFabricationExport {
         }
       }
     }
-    var geometryRows:Array<Array<String>> = [[
+    final geometryRows:Array<Array<String>> = [[
       "jig_id",
       "relationship_instance",
       "definition_id",
@@ -500,11 +502,11 @@ class ToolingFabricationExport {
       "physical_qualification"
     ]];
     for (jig in jigs) {
-      var instruments:Map<String, Bool> = [];
+      final instruments:Map<String, Bool> = [];
       if (context != null) {
         for (instance in context.relationships) {
-          var rule = materia.tooling.casting.ReplicationRelationships.ruleId(instance.id, jig.id);
-          var checks = jigChecks.filter(check -> check.rule == rule);
+          final rule = materia.tooling.casting.ReplicationRelationships.ruleId(instance.id, jig.id);
+          final checks = jigChecks.filter(check -> check.rule == rule);
           if (checks.length != 1) continue;
           geometryRows.push([
             jig.id,
@@ -515,7 +517,7 @@ class ToolingFabricationExport {
             checks[0].message,
             "pending"
           ]);
-          var instrument:Null<String> = switch instance.relationship.metrology.instrumentReference {
+          final instrument:Null<String> = switch instance.relationship.metrology.instrumentReference {
             case Known(value):
               value;
             case Unresolved(_):
@@ -550,7 +552,7 @@ class ToolingFabricationExport {
         removal:materia.tooling.casting.CastingMoldPlan.CoreRemoval,
         ?withdrawal:Null<{x:Float, y:Float, z:Float}>
       }> {
-    var records:Array<{
+    final records:Array<{
       coreId:String,
       featureId:String,
       support:materia.tooling.casting.CoreSupport,
@@ -558,7 +560,7 @@ class ToolingFabricationExport {
       ?withdrawal:Null<{x:Float, y:Float, z:Float}>
     }> = [];
     for (core in cores) {
-      var removal = MoldCores.removal(core);
+      final removal = MoldCores.removal(core);
       if (!core.support.breakoutAfterLift) {
         records.push({
           coreId: core.id,
@@ -580,25 +582,25 @@ class ToolingFabricationExport {
       dir:String,
       ?formerReport:FormerShopExport.FormerShopReport):Array<materia.tooling.ToolingValidation> {
     var classificationChecks:Array<materia.tooling.ToolingValidation> = [];
-    var unknown:Array<{memberId:String, typeId:Null<String>}> = [];
+    final unknown:Array<{memberId:String, typeId:Null<String>}> = [];
     if (f.sourceFingerprint
       != materia.tooling.casting.CastingMoldPlanner.fingerprint(p)) {
       throw "Stale fabrication plan";
     }
     FileAccess.createDirectory(dir);
-    var formerShop = formerReport ?? FormerShopExport.build(p);
+    final formerShop = formerReport ?? FormerShopExport.build(p);
     f = FormerShopExport.applyValidation(formerShop, f, p);
     FormerShopExport.write(formerShop, dir);
-    var chemical = f.validation.filter(row -> row.rule == "fabrication.materials.compatibility");
+    final chemical = f.validation.filter(row -> row.rule == "fabrication.materials.compatibility");
     if (chemical.length != 1) throw "Missing single-source chemical compatibility check";
     classificationChecks = classificationChecks.concat(ToolingReleaseExport.write(p, formerShop, dir, chemical[0]));
     classificationChecks = classificationChecks.concat(insertManufacturing(p, f, dir)).concat(replication(p, f, dir));
-    var sectionReview = ToolingSectionReview.build(p);
+    final sectionReview = ToolingSectionReview.build(p);
     for (entry in sectionReview.sheets) drawing(dir, ToolingSectionReview.filename(entry.id), entry.sheet.drawing);
     data(dir, "tooling-section-drawings.json", ToolingSectionReview.record(sectionReview, f.sourceFingerprint));
     classificationChecks = classificationChecks.concat(sectionReview.validation);
     classificationChecks = classificationChecks.concat(foundationJoints(p, f, dir));
-    var anchorReport = insertAnchorageReport(p, f.sourceFingerprint, f.spec);
+    final anchorReport = insertAnchorageReport(p, f.sourceFingerprint, f.spec);
     data(dir, "insert-anchorage.json", anchorReport);
     classificationChecks = classificationChecks.concat(anchorReport.validation);
     data(dir, "shop-inputs.json", FabricationSpecs.copy(f.spec));
@@ -615,7 +617,7 @@ class ToolingFabricationExport {
         sheetHeightMm: p.document.recipe.panel.height,
         placements: f.blankPlacements
       });
-    var blankRows = [[
+    final blankRows = [[
       "panel_id",
       "revision",
       "quantity",
@@ -627,7 +629,7 @@ class ToolingFabricationExport {
       "source_min_y_mm",
       "blank_margin_mm"
     ]];
-    var operations = [[
+    final operations = [[
       "panel_id",
       "operation_id",
       "kind",
@@ -639,8 +641,8 @@ class ToolingFabricationExport {
       "access_via"
     ]];
     for (panel in panels(p, f)) {
-      var requirement = f.panelRequirements.filter(r -> r.partId == panel.id)[0];
-      var b = CastingProfileGeometry.bounds(PanelContours.outside(panel));
+      final requirement = f.panelRequirements.filter(r -> r.partId == panel.id)[0];
+      final b = CastingProfileGeometry.bounds(PanelContours.outside(panel));
       blankRows.push([
         panel.id,
         '${panel.revision}',
@@ -653,11 +655,11 @@ class ToolingFabricationExport {
         '${b.y}',
         '${f.spec.blankMarginMm}'
       ]);
-      var rows = [operations[0]];
-      var sorted = panel.operations.copy();
+      final rows = [operations[0]];
+      final sorted = panel.operations.copy();
       sorted.sort((left, right) -> std.Comparison.compare(left.id, right.id));
       for (op in sorted) {
-        var row = [
+        final row = [
           panel.id,
           op.id,
           (op.kind:String),
@@ -676,43 +678,44 @@ class ToolingFabricationExport {
     text(dir, "panel-blanks.csv", ToolingFabrication.csv(blankRows));
     text(dir, "panel-operations.csv", ToolingFabrication.csv(operations));
     for (panel in [f.coupon.receiver, f.coupon.plug, f.locatorCoupon.fixed, f.locatorCoupon.moving]) {
-      var base = PanelDrawing.drawing(panel), entities = base.entities().copy();
+      final base = PanelDrawing.drawing(panel);
+      final entities = base.entities().copy();
       entities.push(Label(Text,
-        new Vec2(0, -22),
+        Vec2(0, -22),
         3,
         "FIT COUPON: measure stock and fit before using full mold panels"));
-      drawing(dir, panel.id, new Drawing2D(entities));
+      drawing(dir, panel.id, Drawing2D(entities));
       text(dir, panel.id + ".panel.json", PanelCodec.encode(panel));
-      var part = ToolingPanel.fromPlan(panel).geometry();
+      final part = ToolingPanel.fromPlan(panel).geometry();
       defer part.close();
       part.shape.exportStep(dir + "/" + panel.id + ".step");
     }
-    var sheets = [for (v in f.blankPlacements) v.sheet];
+    final sheets = [for (v in f.blankPlacements) v.sheet];
     var count = 0;
     for (n in sheets) count = Math.max(count, n).toInt();
     for (sheet in 1...(count + 1)) {
-      var entities:Array<DrawingEntity> = [];
+      final entities:Array<DrawingEntity> = [];
       function rectangle(x:Float, y:Float, w:Float, h:Float):Void {
         for (edge in PanelContours.rectangle(x, y, w, h)) {
           entities.push(Curve(Outline,
-            Segment.line(new Vec2(edge.start.x, edge.start.y), new Vec2(edge.end.x, edge.end.y))));
+            Segment.line(Vec2(edge.start.x, edge.start.y), Vec2(edge.end.x, edge.end.y))));
         }
       }
       rectangle(0, 0, p.document.recipe.panel.width, p.document.recipe.panel.height);
       for (v in f.blankPlacements) {
         if (v.sheet == sheet) {
           rectangle(v.xMm, v.yMm, v.widthMm, v.heightMm);
-          entities.push(Label(Text, new Vec2(v.xMm + 3, v.yMm + 6), 3, v.panelId + " R" + v.rotationDegrees));
+          entities.push(Label(Text, Vec2(v.xMm + 3, v.yMm + 6), 3, v.panelId + " R" + v.rotationDegrees));
         }
       }
       entities.push(Label(Text,
-        new Vec2(0, -12),
+        Vec2(0, -12),
         5,
         "REVIEW ONLY: rectangular blanks, kerf " + f.spec.blankKerfMm
         + " mm; routing separate; no inventory allocation"));
-      drawing(dir, "blank-sheet-" + sheet, new Drawing2D(entities));
+      drawing(dir, "blank-sheet-" + sheet, Drawing2D(entities));
     }
-    var coreRows = [[
+    final coreRows = [[
       "core_id",
       "feature_id",
       "layer",
@@ -724,9 +727,9 @@ class ToolingFabricationExport {
       "consumption"
     ]];
     for (c in p.cores) {
-      var jobs = MoldCores.cuttingJobs(c);
+      final jobs = MoldCores.cuttingJobs(c);
       for (index in 0...jobs.length) {
-        var b = jobs[index].cutting.block;
+        final b = jobs[index].cutting.block;
         coreRows.push([
           c.id,
           c.featureId,
@@ -748,10 +751,10 @@ class ToolingFabricationExport {
       }
     }
     text(dir, "eps-layers.csv", ToolingFabrication.csv(coreRows));
-    var volumeRows = [["member_id", "material", "piece", "width_mm", "depth_mm", "height_mm", "reusable"]];
+    final volumeRows = [["member_id", "material", "piece", "width_mm", "depth_mm", "height_mm", "reusable"]];
     for (volume in [for (v in p.formers) v.volume].concat(MoldFixtures.allVolumes(p))) {
       for (index in 0...volume.pieces.length) {
-        var b = volume.pieces[index];
+        final b = volume.pieces[index];
         volumeRows.push([
           volume.id,
           (volume.material:String),
@@ -765,7 +768,7 @@ class ToolingFabricationExport {
     }
     text(dir, "former-fixture-pieces.csv", ToolingFabrication.csv(volumeRows));
 
-    var hardwareRows = [[
+    final hardwareRows = [[
       "id",
       "part_number",
       "component_type",
@@ -775,14 +778,16 @@ class ToolingFabricationExport {
       "quantity",
       "reusable"
     ]];
-    var bill = new machinekit.component.Bom(), assembly = CastingMoldCad.assembly(p);
-    var members = assembly.components();
+    final bill = machinekit.component.Bom();
+    final assembly = CastingMoldCad.assembly(p);
+    final members = assembly.components();
     members.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (member in members) {
-      var component = member.component, dimensions = classify(component);
+      final component = member.component;
+      final dimensions = classify(component);
       if (dimensions.classification == NonHardware) continue;
       if (dimensions.classification == UnsupportedHardware) {
-        var type = component.componentType();
+        final type = component.componentType();
         unknown.push({memberId: member.id, typeId: type?.id});
         classificationChecks.push(materia.tooling.export.ToolingLoads.check("fabrication.hardware." + member.id,
           [member.id],
@@ -790,9 +795,10 @@ class ToolingFabricationExport {
           "Unclassified hardware type is retained in the BOM; dimensions and procurement require an explicit handler.",
           []));
       }
-      var length = dimensions.lengthMm == null ? "" : '${dimensions.lengthMm}',
-        diameter = dimensions.diameterMm == null ? "" : '${dimensions.diameterMm}';
-      var planned = p.hardware.filter(h -> h.id == member.id), item = component.bom;
+      final length = dimensions.lengthMm == null ? "" : '${dimensions.lengthMm}';
+      final diameter = dimensions.diameterMm == null ? "" : '${dimensions.diameterMm}';
+      final planned = p.hardware.filter(h -> h.id == member.id);
+      final item = component.bom;
       bill.addComponent(component);
       hardwareRows.push([
         member.id,
@@ -810,10 +816,10 @@ class ToolingFabricationExport {
     data(dir, "core-units.json", p.coreUnits);
     data(dir, "eps-supports.json", coreSupportRecords(p.cores, p.panels.members.concat(p.supportPanels)));
     data(dir, "hardware-unsupported.json", unknown);
-    var lines = bill.lines();
+    final lines = bill.lines();
     lines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     data(dir, "hardware-bom.json", lines);
-    var bomRows = [["part_number", "description", "material", "quantity"]];
+    final bomRows = [["part_number", "description", "material", "quantity"]];
     for (line in lines) {
       bomRows.push([
         line.partNumber,
@@ -824,7 +830,7 @@ class ToolingFabricationExport {
     }
     text(dir, "hardware-bom.csv", ToolingFabrication.csv(bomRows));
 
-    var insertRows = [[
+    final insertRows = [[
       "insert_id",
       "role",
       "finish",
@@ -838,11 +844,11 @@ class ToolingFabricationExport {
     for (i in p.document.input.inserts) {
       // Stock/listing dimensions only. The delivered source and native CAD
       // retain the full round/catalogue body instead of this local bound.
-      var region = materia.casting.CastingRegion.Placed({
+      final region = materia.casting.CastingRegion.Placed({
         solid: materia.casting.CastingFeature.CastingGeometrySolid.Insert(i.body),
         pose: materia.assembly.AssemblyFrames.identity()
       });
-      var dimensions = materia.tooling.casting.MoldRegions.exactBounds(region, i.id);
+      final dimensions = materia.tooling.casting.MoldRegions.exactBounds(region, i.id);
       insertRows.push([
         i.id,
         (i.role:String),
@@ -858,7 +864,7 @@ class ToolingFabricationExport {
     text(dir, "embedded-inserts.csv", ToolingFabrication.csv(insertRows));
     data(dir, "replacement-groups.json", f.replacementGroups);
 
-    var trial = [[
+    final trial = [[
       "fabrication_input_fingerprint",
       "recipe_id",
       "recipe_revision",

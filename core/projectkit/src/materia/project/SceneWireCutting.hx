@@ -127,38 +127,38 @@ class SceneWireCuttingCodec {
   public static function encode(job:SceneWireCutting):String return JsonWire.encode(job);
 
   public static function decode(encoded:String):SceneWireCutting {
-    var source = SceneWireJson.preserveNumbers(encoded);
-    var result:SceneWireCutting = switch JsonWire.decode<SceneWireCutting>(source) {
+    final source = SceneWireJson.preserveNumbers(encoded);
+    final result:SceneWireCutting = switch JsonWire.decode<SceneWireCutting>(source) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    var inputRoot = switch Json.parse(source) {
+    final inputRoot = switch Json.parse(source) {
       case Ok(parsed): parsed.field("value");
       case Err(_): null;
     };
-    var outputRoot = switch Json.parse(JsonWire.encode(result)) {
+    final outputRoot = switch Json.parse(JsonWire.encode(result)) {
       case Ok(parsed): parsed.field("value");
       case Err(_): null;
     };
     if (inputRoot == null || outputRoot == null) throw "Scene wire-cutting payload missing wire value";
     function childField(map:Null<JsonValue>, name:String):Null<JsonValue> {
-      var list = map?.asList();
+      final list = map?.asList();
       if (list == null) return null;
       for (entry in list) {
-        var pair = entry.asList();
+        final pair = entry.asList();
         if (pair == null || pair.length != 2) continue;
-        var label = pair[0].asText();
+        final label = pair[0].asText();
         if (label != null && label.contains(":" + name)) return pair[1];
       }
       return null;
     }
-    var canonicalSupply = childField(outputRoot, "supply");
-    var rawSupply = childField(inputRoot, "supply");
+    final canonicalSupply = childField(outputRoot, "supply");
+    final rawSupply = childField(inputRoot, "supply");
     if (rawSupply != null && canonicalSupply != null) SceneWireJson.integerFields(rawSupply, canonicalSupply, ["slot"]);
-    var canonicalProgram = childField(outputRoot, "program");
-    var rawProgram = childField(inputRoot, "program");
-    var canonicalController = childField(canonicalProgram, "controller");
-    var rawController = childField(rawProgram, "controller");
+    final canonicalProgram = childField(outputRoot, "program");
+    final rawProgram = childField(inputRoot, "program");
+    final canonicalController = childField(canonicalProgram, "controller");
+    final rawController = childField(rawProgram, "controller");
     if (rawController != null && canonicalController != null)
       SceneWireJson.integerFields(rawController, canonicalController, ["stepTickHz"]);
     return result;
@@ -167,14 +167,14 @@ class SceneWireCuttingCodec {
   public static function validate(job:SceneWireCutting, data:SceneArtifactData):Void {
     function fail(detail:String):Void throw 'Scene artifact wire-cutting job $detail';
     function positive(value:Float):Bool return Math.isFinite(value) && value > 0;
-    var assembly = data.assemblyDefinition;
+    final assembly = data.assemblyDefinition;
     if (assembly == null) throw "Scene artifact wire-cutting job needs the cutter's assembly";
-    var definition = AssemblyDefinitionFlattener.flattenView(assembly);
-    var occurrences = new Map<String, Bool>();
-    var parts = new Map<String, Bool>();
-    var joints = new Map<String, AssemblyJointType>();
+    final definition = AssemblyDefinitionFlattener.flattenView(assembly);
+    final occurrences = Map<String, Bool>();
+    final parts = Map<String, Bool>();
+    final joints = Map<String, AssemblyJointType>();
     for (item in definition.occurrences) occurrences.set(item.id, true);
-    var seats = new Map<String, Array<String>>();
+    final seats = Map<String, Array<String>>();
     for (item in definition.occurrences) {
       for (component in definition.definitions) {
         if (component.id == item.definition)
@@ -184,17 +184,17 @@ class SceneWireCuttingCodec {
     for (part in data.parts) parts.set(part.id, true);
     for (joint in definition.joints) joints.set(joint.id, joint.type);
 
-    var program = job.program;
+    final program = job.program;
     if (program.source == "" || program.stocks.length == 0) fail("needs source and stock");
-    var seenStocks = new Map<String, Bool>();
+    final seenStocks = Map<String, Bool>();
     for (stock in program.stocks) {
       if (!occurrences.exists(stock)) fail('stock "$stock" is not an occurrence');
       if (seenStocks.exists(stock)) fail('stock "$stock" is listed more than once');
       seenStocks.set(stock, true);
     }
-    var target = program.target;
+    final target = program.target;
     if (target != null && !parts.exists(target)) fail('target "$target" is not one of its parts');
-    var controller = program.controller;
+    final controller = program.controller;
     if (controller == null || controller.stepTickHz < 1) fail("needs the controller's step rate");
 
     if (job.axes.length != 4) fail("needs four tower axes");
@@ -202,7 +202,7 @@ class SceneWireCuttingCodec {
       if (joints.get(job.axes[i]) != AssemblyJointType.Prismatic || job.axes.indexOf(job.axes[i]) != i)
         fail("needs four distinct prismatic tower axes");
     }
-    var couplings = definition.couplings;
+    final couplings = definition.couplings;
     if (couplings != null) {
       for (coupling in couplings) {
         if (job.axes.contains(coupling.target)) fail("cannot command a coupled follower as a tower axis");
@@ -216,14 +216,14 @@ class SceneWireCuttingCodec {
     }
     if (!positive(job.maxKerf) || !positive(job.tolerance)) fail("needs a positive kerf bound and tolerance");
 
-    var material = job.material;
+    final material = job.material;
     if (material.name == "" || !Math.isFinite(material.k0) || material.k0 < 0 || !positive(material.k1)
       || !positive(material.minKerf) || !positive(material.maxKerf) || material.maxKerf <= material.minKerf
       || material.maxKerf > job.maxKerf) {
       fail("has invalid material coefficients or kerf bounds");
     }
 
-    var supply = job.supply;
+    final supply = job.supply;
     if (!occurrences.exists(supply.mount) || supply.heater == "" || supply.slot < 0 || supply.slot > 7)
       fail("has an invalid supply occurrence, heater or output slot");
     for (value in [
@@ -242,24 +242,24 @@ class SceneWireCuttingCodec {
     if (supply.cutoutCelsius <= supply.ambient || supply.settlingSeconds < 0)
       fail("has an invalid cutout or settling time");
 
-    var transfer = job.heatTransfer;
+    final transfer = job.heatTransfer;
     if (!positive(transfer.conductancePerLength) || !Math.isFinite(transfer.cuttingOnsetCelsius)
       || transfer.cuttingOnsetCelsius <= supply.ambient) {
       fail("needs an explicit foam heat-transfer model with onset above ambient");
     }
 
     if (job.wires.length == 0 || job.wires.length > 64) fail("needs a bounded installed wire set");
-    var ids = new Map<String, Bool>();
-    var springs = new Map<String, Bool>();
-    var first = job.wires[0];
+    final ids = Map<String, Bool>();
+    final springs = Map<String, Bool>();
+    final first = job.wires[0];
     for (wire in job.wires) {
       if (wire.id == "" || ids.exists(wire.id) || !occurrences.exists(wire.spring) || springs.exists(wire.spring))
         fail("has a missing or repeated wire or spring");
       ids.set(wire.id, true);
       springs.set(wire.spring, true);
       for (tower in [wire.left, wire.right]) {
-        var mount = tower.mount;
-        var connectors = seats.get(mount.occurrence);
+        final mount = tower.mount;
+        final connectors = seats.get(mount.occurrence);
         if (connectors == null || !connectors.contains(mount.connector))
           fail("needs an existing CAD seat for each physical wire guide");
       }
@@ -278,13 +278,13 @@ class SceneWireCuttingCodec {
         || wire.diameter > job.maxKerf || wire.diameter > material.maxKerf) {
         fail("has invalid wire length, spring stroke or diameter");
       }
-      var thermal = wire.thermal;
+      final thermal = wire.thermal;
       if (!positive(thermal.resistance) || !positive(thermal.capacity) || !positive(thermal.loss)
         || !Math.isFinite(thermal.coefficient) || thermal.coefficient < 0 || !Math.isFinite(thermal.referenceCelsius)) {
         fail("has an invalid wire thermal model");
       }
-      var ambientOhms = thermal.resistance * (1 + thermal.coefficient * (supply.ambient - thermal.referenceCelsius));
-      var nominalOhms = thermal.resistance
+      final ambientOhms = thermal.resistance * (1 + thermal.coefficient * (supply.ambient - thermal.referenceCelsius));
+      final nominalOhms = thermal.resistance
         * (1 + thermal.coefficient * (supply.nominalCelsius - thermal.referenceCelsius));
       if (!positive(ambientOhms) || !positive(nominalOhms)
         || Math.abs(nominalOhms - supply.nominalResistance) > 1e-9 * supply.nominalResistance) {
@@ -292,7 +292,7 @@ class SceneWireCuttingCodec {
       }
     }
 
-    var mach3 = job.mach3;
+    final mach3 = job.mach3;
     if (mach3.axisLetters.length != 4 || !positive(mach3.fullScaleS) || !positive(mach3.fullScaleWatts)
       || (mach3.powerScale != "voltage" && mach3.powerScale != "power")
       || (mach3.dwellPSeconds != 1 && mach3.dwellPSeconds != 0.001) || !Math.isFinite(mach3.cvTolerance)
@@ -306,10 +306,10 @@ class SceneWireCuttingCodec {
         if (!Math.isFinite(value)) fail("has a nonfinite work offset");
       }
     }
-    var letters = new Map<String, Bool>();
+    final letters = Map<String, Bool>();
     for (letter in mach3.axisLetters) {
       if (letter.byteLength() != 1 || !"XYZABCUVW".contains(letter)) fail("has an invalid linear axis letter");
-      var canonical = switch letter {
+      final canonical = switch letter {
         case "U": "A";
         case "V": "B";
         case "W": "C";
@@ -318,12 +318,12 @@ class SceneWireCuttingCodec {
       if (letters.exists(canonical)) fail("has aliased Mach3 axis letters");
       letters.set(canonical, true);
     }
-    var fullScaleVolts = Math.sqrt(mach3.fullScaleWatts * supply.nominalResistance);
+    final fullScaleVolts = Math.sqrt(mach3.fullScaleWatts * supply.nominalResistance);
     if (!Math.isFinite(fullScaleVolts) || fullScaleVolts > supply.maxVolts * (1 + 1e-12))
       fail("S mapping exceeds the supply voltage");
 
-    var owner = program.controllerId;
-    var controllers = data.controllers;
+    final owner = program.controllerId;
+    final controllers = data.controllers;
     if (owner != null) {
       if (controllers == null
         || [for (cabinet in controllers) if (cabinet.id == owner && cabinet.kind == CabinetKind.Cnc) cabinet].length

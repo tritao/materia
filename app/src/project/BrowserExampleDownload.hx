@@ -11,14 +11,12 @@ import app.project.BrowserExamples.BrowserExampleFile;
 
 /** Cancellable download stage. Publishes only complete, hash-verified resources to browser storage. */
 class BrowserExampleDownload {
-  final control:ProjectLoadControl;
   final files:Array<BrowserExampleFile>;
   var id:Int = 0;
   var finished:Bool = false;
   var failure:Null<String>;
   var phase:String = "";
-  public function new(example:String, control:ProjectLoadControl) {
-    this.control = control;
+  public function new(example:String, final control:ProjectLoadControl) {
     files = BrowserExamples.missing(example);
     if (files.length == 0) {
       finished = true;

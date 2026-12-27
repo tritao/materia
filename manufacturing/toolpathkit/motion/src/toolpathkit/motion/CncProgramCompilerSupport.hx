@@ -66,7 +66,7 @@ class CncProgramCompilerSupport {
         throw 'CNC axis "$id" needs velocity and acceleration limits, its own or its motors\'';
       }
       rapid = Math.max(rapid, coupled.velocity);
-      axes.push(new MotionAxisBlueprint(id,
+      axes.push(MotionAxisBlueprint(id,
         [id],
         lower * metresPerUnit,
         upper * metresPerUnit,
@@ -150,7 +150,7 @@ class CncProgramCompilerSupport {
         }
       }
     }
-    final initial = new Vec3(coordinates[0], coordinates[1], coordinates[2]);
+    final initial = Vec3(coordinates[0], coordinates[1], coordinates[2]);
     final compiled = CncCompiler.compileDetailed(job.source, controller, initial, machine.travel);
     final sourceLines = job.source.split("\n");
     final errors = [for (diagnostic in compiled.diagnostics) if (diagnostic.severity == CncSeverity.Error) {
@@ -170,7 +170,7 @@ class CncProgramCompilerSupport {
       clearanceStocks,
       rapidDisplacement,
       job.loadedTool ?? -1);
-    final kinds = new Map<Provenance, MoveKind>();
+    final kinds = Map<Provenance, MoveKind>();
     for (op in protectedProgram.ops) {
       switch op {
         case Move(kind, _, _, _, provenance), MachineMove(kind, _, _, _, provenance):
@@ -200,7 +200,7 @@ class CncProgramCompilerSupport {
       + 'Y${machineMillimetres(loadPosition[1])} Z${machineMillimetres(loadPosition[2])}\nM2';
     final parked = CncCompiler.compileDetailed(parkSource,
       controller,
-      new Vec3(start[0], start[1], start[2]),
+      Vec3(start[0], start[1], start[2]),
       machine.travel);
     final parkErrors = [for (diagnostic in parked.diagnostics) if (diagnostic.severity
       == CncSeverity.Error) diagnostic.toString()];
@@ -267,7 +267,8 @@ class CncProgramCompilerSupport {
   }
 
   static function finalMachinePositionFor(program:ToolpathProgram, interfaceManaged:Bool):Array<Float> {
-    var frame = ToolpathFrame.of(program), result:Null<Array<Float>> = null;
+    final frame = ToolpathFrame.of(program);
+    var result:Null<Array<Float>> = null;
     var lastWasMachineMove = false;
     for (op in program.ops) {
       frame.advance(op);
@@ -299,7 +300,7 @@ class CncProgramCompilerSupport {
    * it (an axis through its screw).
    */
   static function requireDriven(model:RobotModel, joints:Array<String>):Void {
-    final driven = new Map<String, Bool>();
+    final driven = Map<String, Bool>();
     for (actuator in model.actuators) {
       switch actuator.transmission {
         case SimpleTransmission(id, _, _):
@@ -310,7 +311,8 @@ class CncProgramCompilerSupport {
     while (changed) {
       changed = false;
       for (coupling in model.couplings) {
-        final leader:String = coupling.leader, follower:String = coupling.follower;
+        final leader:String = coupling.leader;
+        final follower:String = coupling.follower;
         if (driven.exists(leader) != driven.exists(follower)) {
           driven.set(leader, true);
           driven.set(follower, true);
@@ -334,8 +336,8 @@ class CncProgramCompilerSupport {
     model:RobotModel,
     indices:Array<Int>
   } {
-    final planning = new RobotModel(model.name + ".axes");
-    var parent = planning.addLink(new Link("machine.base"));
+    final planning = RobotModel(model.name + ".axes");
+    var parent = planning.addLink(Link("machine.base"));
     final indices:Array<Int> = [];
     final limits = PlanningLimits.of(model, axes, steady);
     for (slot in 0...axes.length) {
@@ -346,8 +348,8 @@ class CncProgramCompilerSupport {
       }
       if (index < 0) throw 'CNC axis "$id" is not a joint of the machine';
       final source = model.joints[index];
-      final child = planning.addLink(new Link(id + ".carriage"));
-      final joint = planning.addJoint(new Joint(id, source.type, parent, child, source.id));
+      final child = planning.addLink(Link(id + ".carriage"));
+      final joint = planning.addJoint(Joint(id, source.type, parent, child, source.id));
       joint.axis = source.axis.copy();
       joint.limits = model.coupledLimits(id, steady, false, limits.velocity[slot]);
       indices.push(index);

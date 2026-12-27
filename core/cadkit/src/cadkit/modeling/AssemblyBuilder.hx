@@ -15,7 +15,6 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Authors reusable component definitions, occurrences, and semantic joints. */
 class AssemblyBuilder {
-  final id:String;
   final definitions:Array<AssemblyComponentDefinition> = [];
   final occurrences:Array<AssemblyComponentOccurrence> = [];
   final joints:Array<KinematicJoint> = [];
@@ -23,9 +22,8 @@ class AssemblyBuilder {
   final byOccurrence:Map<String, AssemblyComponentOccurrence> = [];
   final byJoint:Map<String, Bool> = [];
 
-  public function new(id:String) {
+  public function new(final id:String) {
     if (id == null || id.trim() == "") throw "Assembly needs an ID";
-    this.id = id;
   }
 
   public function component(id:String):Void {
@@ -33,13 +31,13 @@ class AssemblyBuilder {
       || byDefinition.exists(id)) {
       throw 'Duplicate or empty component definition "$id"';
     }
-    var definition:AssemblyComponentDefinition = {id: id, connectors: []};
+    final definition:AssemblyComponentDefinition = {id: id, connectors: []};
     definitions.push(definition);
     byDefinition.set(id, definition);
   }
 
   public function connector(definition:String, name:String, frame:AssemblyFrame):Void {
-    var component = requireDefinition(definition);
+    final component = requireDefinition(definition);
     if (name == null || name.trim() == "") throw "Assembly connector needs a name";
     for (existing in component.connectors) {
       if (existing.name == name) throw 'Duplicate connector "$definition/$name"';
@@ -54,7 +52,7 @@ class AssemblyBuilder {
       throw 'Duplicate or empty assembly occurrence "$id"';
     }
     requireDefinition(definition);
-    var occurrence:AssemblyComponentOccurrence = {
+    final occurrence:AssemblyComponentOccurrence = {
       id: id,
       definition: definition,
       initialPose: initialPose ?? AssemblyFrames.identity()
@@ -97,7 +95,7 @@ class AssemblyBuilder {
   }
 
   public function finish():AssemblyDefinition {
-    var result:AssemblyDefinition = {
+    final result:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: id,
       definitions: definitions.copy(),
@@ -122,13 +120,14 @@ class AssemblyBuilder {
       || id.trim() == "" || byJoint.exists(id)) {
       throw 'Duplicate or empty assembly joint "$id"';
     }
-    var parentOccurrence = requireOccurrence(parent), childOccurrence = requireOccurrence(child);
+    final parentOccurrence = requireOccurrence(parent);
+    final childOccurrence = requireOccurrence(child);
     if (!hasConnector(requireDefinition(parentOccurrence.definition), parentConnector)
       || !hasConnector(requireDefinition(childOccurrence.definition),
       childConnector)) {
       throw 'Assembly joint "$id" references a missing connector';
     }
-    var joint:KinematicJoint = {
+    final joint:KinematicJoint = {
       id: id,
       type: type,
       role: role,
@@ -149,13 +148,13 @@ class AssemblyBuilder {
   }
 
   function requireDefinition(id:String):AssemblyComponentDefinition {
-    var result = byDefinition.get(id);
+    final result = byDefinition.get(id);
     if (result == null) throw 'Missing component definition "$id"';
     return result;
   }
 
   function requireOccurrence(id:String):AssemblyComponentOccurrence {
-    var result = byOccurrence.get(id);
+    final result = byOccurrence.get(id);
     if (result == null) throw 'Missing assembly occurrence "$id"';
     return result;
   }

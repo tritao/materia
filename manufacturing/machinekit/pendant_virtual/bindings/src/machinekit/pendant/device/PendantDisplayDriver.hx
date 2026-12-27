@@ -22,7 +22,7 @@ class PendantDisplayDriver implements LiveDisplaySource implements std.Disposabl
 
   /** Makes this driver available to the editor under `PendantDisplaySignals.SOURCE`. */
   public static function register():Void {
-    LiveDisplays.register(PendantDisplaySignals.SOURCE, config -> new PendantDisplayDriver(config));
+    LiveDisplays.register(PendantDisplaySignals.SOURCE, config -> PendantDisplayDriver(config));
   }
 
   public function new(config:LiveDisplayConfig) {
@@ -47,17 +47,17 @@ class PendantDisplayDriver implements LiveDisplaySource implements std.Disposabl
 
   public function advance(nowMs:Int, inputs:LiveInputs):Null<Bytes> {
     device.update(nowMs, inputs);
-    var power = device.displayPower(nowMs);
-    var checksum = device.checksum(nowMs);
+    final power = device.displayPower(nowMs);
+    final checksum = device.checksum(nowMs);
     if (started && power == lastPower && checksum == lastChecksum) return null;
     started = true;
     lastPower = power;
     lastChecksum = checksum;
-    var pixels = device.pixels(nowMs);
-    var scale = power == VirtualPendant.POWER_DIM ? 0.3 : 1.0;
-    var out = Bytes.alloc(pixels.length * 4);
+    final pixels = device.pixels(nowMs);
+    final scale = power == VirtualPendant.POWER_DIM ? 0.3 : 1.0;
+    final out = Bytes.alloc(pixels.length * 4);
     for (i in 0...pixels.length) {
-      var lit = pixels.get(i) != 0;
+      final lit = pixels.get(i) != 0;
       out.set(i * 4, lit ? (RED * scale).toInt() : 0);
       out.set(i * 4 + 1, lit ? (GREEN * scale).toInt() : 0);
       out.set(i * 4 + 2, lit ? (BLUE * scale).toInt() : 0);

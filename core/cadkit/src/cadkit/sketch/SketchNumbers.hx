@@ -4,8 +4,8 @@ package cadkit.sketch;
 class SketchNumbers {
   /** The nearest whole number, halves away from zero, for any finite value. */
   public static function round(value:Float):Float {
-    var fraction = value % 1.0;
-    var whole = value - fraction;
+    final fraction = value % 1.0;
+    final whole = value - fraction;
     if (fraction >= 0.5)
       return whole + 1;
     if (fraction <= -0.5)
@@ -15,7 +15,7 @@ class SketchNumbers {
 
   /** The value to `places` decimal places. */
   public static function toPlaces(value:Float, places:Int):Float {
-    var factor = Math.pow(10, places);
+    final factor = Math.pow(10, places);
     return round(value * factor) / factor;
   }
 }

@@ -18,13 +18,6 @@ import robotkit.manipulation.KinematicGroup;
 
 /** Plans joint moves through the authored poses of a toolpath. */
 class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
-  public final motion:ManipulatorMotion;
-  public final manipulator:KinematicGroup;
-  public final positionTolerance:Float;
-  public final orientationTolerance:Float;
-  public final ikMaxIterations:Int;
-  public final ikDamping:Float;
-  public final maxJointJump:Float;
   var cutActive:Bool = false;
   var processSpans:Array<Bool> = [];
 
@@ -37,11 +30,11 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
       orientationTolerance:Float,
       ikMaxIterations:Int,
       ikDamping:Float):ToolpathPlanRunner {
-    var count = manipulator.group.count();
+    final count = manipulator.group.count();
     planning.requireGroup(manipulator);
-    var limits = planning.validation();
-    var solver = new ManipulatorKinematics(manipulator, 1e-8);
-    var compiler = new ProgramCompiler(solver,
+    final limits = planning.validation();
+    final solver = ManipulatorKinematics(manipulator, 1e-8);
+    final compiler = ProgramCompiler(solver,
       limits,
       frameId,
       planning.velocity,
@@ -54,17 +47,17 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
       maxJointJump,
       positionTolerance,
       orientationTolerance,
-      new IkTolerance(positionTolerance, orientationTolerance, ikMaxIterations, ikDamping)) {
+      IkTolerance(positionTolerance, orientationTolerance, ikMaxIterations, ikDamping)) {
         planningAssumptions = planning.assumptions.copy(),
         planCheck = planning.check()
       };
-    var indices = [for (target in manipulator.toJointTargets([for (_ in 0...count) 0.0])) target.joint];
-    var motion = new ManipulatorMotion(robot,
+    final indices = [for (target in manipulator.toJointTargets([for (_ in 0...count) 0.0])) target.joint];
+    final motion = ManipulatorMotion(robot,
       compiler,
       _ -> null,
       function() return {events: [], overflow: false},
       indices);
-    return new ToolpathPlanRunner(motion,
+    return ToolpathPlanRunner(motion,
       manipulator,
       positionTolerance,
       orientationTolerance,
@@ -73,21 +66,13 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
       maxJointJump);
   }
 
-  public function new(motion:ManipulatorMotion,
-      manipulator:KinematicGroup,
-      positionTolerance:Float,
-      orientationTolerance:Float,
-      ikMaxIterations:Int,
-      ikDamping:Float,
-      maxJointJump:Float) {
-    this.motion = motion;
-    this.manipulator = manipulator;
-    this.positionTolerance = positionTolerance;
-    this.orientationTolerance = orientationTolerance;
-    this.ikMaxIterations = ikMaxIterations;
-    this.ikDamping = ikDamping;
-    this.maxJointJump = maxJointJump;
-  }
+  public function new(public final motion:ManipulatorMotion,
+      public final manipulator:KinematicGroup,
+      public final positionTolerance:Float,
+      public final orientationTolerance:Float,
+      public final ikMaxIterations:Int,
+      public final ikDamping:Float,
+      public final maxJointJump:Float) {}
 
   public function run(toolpath:Toolpath, seed:Array<Float>):Void {
     if (toolpath == null || toolpath.points.length < 2) throw "Toolpath plan needs at least two points";
@@ -98,22 +83,22 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
     if (seed == null || seed.length != manipulator.group.count()) throw "Toolpath plan needs one seed value per joint";
     var previous = seed.copy();
     var previousPose = manipulator.tcpPose(seed);
-    var ops:Array<MotionOp> = [];
+    final ops:Array<MotionOp> = [];
     processSpans = [];
     for (index in 0...toolpath.points.length) {
-      var point = toolpath.points[index];
-      var ik = manipulator.solve(point.work_T_tcp,
+      final point = toolpath.points[index];
+      final ik = manipulator.solve(point.work_T_tcp,
         previous,
-        new IkOptions(positionTolerance, orientationTolerance, ikMaxIterations, ikDamping));
+        IkOptions(positionTolerance, orientationTolerance, ikMaxIterations, ikDamping));
       if (!ik.converged) throw "Toolpath waypoint is unreachable";
       var jump = 0.0;
       for (joint in 0...previous.length) jump = Math.max(jump, Math.abs(ik.q[joint] - previous[joint]));
       if (jump > maxJointJump) throw 'Toolpath waypoint joint jump $jump exceeds $maxJointJump';
-      var linearDistance = point.work_T_tcp.translation().sub(previousPose.translation()).norm();
-      var angularDistance = previousPose.rotation().angularDistance(point.work_T_tcp.rotation()) * 0.1;
-      var pathDistance = Math.sqrt(linearDistance * linearDistance + angularDistance * angularDistance);
-      var jointSpeed = pathDistance > 1e-9 ? jump * point.feedRate / pathDistance : 0.0;
-      ops.push(MotionOp.MoveJ(MoveTarget.JointTarget(ik.q), new MotionOptions(jointSpeed), Blend.ExactStop));
+      final linearDistance = point.work_T_tcp.translation().sub(previousPose.translation()).norm();
+      final angularDistance = previousPose.rotation().angularDistance(point.work_T_tcp.rotation()) * 0.1;
+      final pathDistance = Math.sqrt(linearDistance * linearDistance + angularDistance * angularDistance);
+      final jointSpeed = pathDistance > 1e-9 ? jump * point.feedRate / pathDistance : 0.0;
+      ops.push(MotionOp.MoveJ(MoveTarget.JointTarget(ik.q), MotionOptions(jointSpeed), Blend.ExactStop));
       // Spatial cutting is active only on engaged translation spans; a curl
       // at one position does not extend the swept cut area.
       processSpans.push(point.processOn && linearDistance > 1e-9);
@@ -121,11 +106,11 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
       previousPose = point.work_T_tcp;
     }
     cutActive = false;
-    motion.run(new MotionProgram(ops));
+    motion.run(MotionProgram(ops));
   }
 
   public function update(dtSeconds:Float):Void {
-    var before = motion.progress().op;
+    final before = motion.progress().op;
     motion.update(dtSeconds);
     // The observed interval belongs to the move active before advancement.
     // The next op may be an approach or retract reached exactly at this tick.

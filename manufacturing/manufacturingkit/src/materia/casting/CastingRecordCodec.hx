@@ -17,27 +17,27 @@ class CastingRecordCodec {
 
   /** Parse JSON text directly into a `JsonObject`. */
   public static function parseJsonObject(text:String):JsonObject {
-    var obj = parseJsonValue(text).asObject();
+    final obj = parseJsonValue(text).asObject();
     if (obj == null) throw "Expected casting record object";
     return obj;
   }
 
   /** Require a `JsonValue` to be an object. */
   public static function requireObject(value:JsonValue, label:String = "casting record"):JsonObject {
-    var obj = value.asObject();
+    final obj = value.asObject();
     if (obj == null) throw 'Expected $label object';
     return obj;
   }
 
   /** A non-null `JsonValue` field of a `JsonObject`, or null when absent or JSON null. */
   public static function jsonField(obj:JsonObject, name:String):Null<JsonValue> {
-    var v = obj.field(name);
+    final v = obj.field(name);
     return v == null || v == JsonValue.Null ? null : v;
   }
 
   /** A required finite number field of a `JsonObject`. */
   public static function jsonNumber(obj:JsonObject, name:String):Float {
-    var n = obj.number(name);
+    final n = obj.number(name);
     if (n == null) throw "Invalid casting number: " + name;
     if (!Math.isFinite(n)) throw "Nonfinite casting number: " + name;
     return n;
@@ -49,14 +49,14 @@ class CastingRecordCodec {
 
   /** A required integer field of a `JsonObject`. */
   public static function jsonInteger(obj:JsonObject, name:String):Int {
-    var n = jsonNumber(obj, name);
+    final n = jsonNumber(obj, name);
     if (n != Math.floor(n)) throw "Invalid casting integer: " + name;
     return n.toInt();
   }
 
   /** A required string field of a `JsonObject`. */
   public static function jsonString(obj:JsonObject, name:String):String {
-    var s = obj.string(name);
+    final s = obj.string(name);
     if (s == null) throw "Invalid casting text: " + name;
     return s;
   }
@@ -67,14 +67,14 @@ class CastingRecordCodec {
 
   /** A required array field of a `JsonObject`. */
   public static function jsonArray(obj:JsonObject, name:String):Array<JsonValue> {
-    var list = obj.array(name);
+    final list = obj.array(name);
     if (list == null) throw "Invalid casting array: " + name;
     return list;
   }
 
   /** A required boolean field of a `JsonObject`. */
   public static function jsonBool(obj:JsonObject, name:String):Bool {
-    var b = obj.bool(name);
+    final b = obj.bool(name);
     if (b == null) throw "Invalid casting boolean: " + name;
     return b;
   }
@@ -84,7 +84,7 @@ class CastingRecordCodec {
 
   /** Require a `JsonValue` to be an array. */
   public static function requireArray(value:JsonValue, label:String = "casting record"):Array<JsonValue> {
-    var list = value.asList();
+    final list = value.asList();
     if (list == null) throw 'Invalid $label';
     return list;
   }
@@ -99,11 +99,11 @@ class CastingRecordCodec {
 
   /** Require a sorted bounded list of unique casting identifier strings. */
   public static function jsonIdentifiers(obj:JsonObject, name:String, maximum:Int = 512):Array<String> {
-    var values:Array<String> = [];
-    var raw = jsonArray(obj, name);
+    final values:Array<String> = [];
+    final raw = jsonArray(obj, name);
     if (raw.length > maximum) throw "Too many casting references: " + name;
     for (value in raw) {
-      var id = value.asText();
+      final id = value.asText();
       if (id == null) throw "Invalid casting reference: " + name;
       CastingFeatureCodec.identifier(id);
       if (values.contains(id)) throw "Duplicate casting reference: " + name;
@@ -115,17 +115,17 @@ class CastingRecordCodec {
 
   /** Return a copy of `obj` with field `name` set to `value`. */
   public static function jsonWithField(obj:JsonObject, name:String, value:JsonValue):JsonValue {
-    var fields:Array<JsonField> = [];
+    final fields:Array<JsonField> = [];
     var replaced = false;
     for (entry in obj) {
       if (entry.name == name) {
-        fields.push(new JsonField(name, value));
+        fields.push(JsonField(name, value));
         replaced = true;
       } else {
         fields.push(entry);
       }
     }
-    if (!replaced) fields.push(new JsonField(name, value));
+    if (!replaced) fields.push(JsonField(name, value));
     return JsonValue.Object(JsonObject.of(fields));
   }
 
@@ -136,12 +136,12 @@ class CastingRecordCodec {
   /** Validate and decode a frame from a `JsonValue`. */
   public static function jsonFrame(raw:Null<JsonValue>):AssemblyFrame {
     if (raw == null) throw "Expected casting frame object";
-    var obj = requireObject(raw, "casting frame");
+    final obj = requireObject(raw, "casting frame");
     if (obj.length != 7) throw "Unexpected casting record fields";
     for (name in ["x", "y", "z", "qx", "qy", "qz", "qw"]) {
       if (!obj.has(name)) throw "Missing casting field: " + name;
     }
-    var f:AssemblyFrame = new AssemblyFrame(jsonNumber(obj, "x"), jsonNumber(obj, "y"), jsonNumber(obj, "z"),
+    final f:AssemblyFrame = AssemblyFrame(jsonNumber(obj, "x"), jsonNumber(obj, "y"), jsonNumber(obj, "z"),
       jsonNumber(obj, "qx"), jsonNumber(obj, "qy"), jsonNumber(obj, "qz"), jsonNumber(obj, "qw"));
     materia.assembly.AssemblyCodec.validateFrame(f);
     return f;
@@ -149,7 +149,7 @@ class CastingRecordCodec {
 
   /** Validate and return a required `JsonValue` field as a `JsonObject`. */
   public static function requireFieldObject(obj:JsonObject, name:String, label:String = "casting record"):JsonObject {
-    var value = jsonField(obj, name);
+    final value = jsonField(obj, name);
     if (value == null) throw 'Invalid $label';
     return requireObject(value, label);
   }
@@ -169,7 +169,7 @@ class CastingRecordCodec {
     case List(items):
       [for (item in items) fromJson(item)];
     case Object(obj):
-      var result:Any = {};
+      final result:Any = {};
       for (entry in obj) runtime.DynamicAccess.setField(result, entry.name, fromJson(entry.value));
       result;
   };
@@ -187,48 +187,48 @@ class CastingRecordCodec {
     final items = raw as? Array;
     if (items != null) return [for (item in items)(item:Any)];
     if ((raw is JsonValue)) {
-      var list = raw.asList();
+      final list = raw.asList();
       return list == null ? null : [for (item in list)(item:Any)];
     }
     return null;
   }
 
   public static function has(raw:Null<Any>, name:String):Bool {
-    var obj = asObject(raw);
+    final obj = asObject(raw);
     return obj != null && obj.has(name);
   }
 
   public static function field(raw:Null<Any>, name:String):Null<JsonValue> {
-    var obj = asObject(raw);
-    var v = obj?.field(name);
+    final obj = asObject(raw);
+    final v = obj?.field(name);
     return v == null || v == JsonValue.Null ? null : v;
   }
 
   public static function rawField(raw:Null<Any>, name:String):Null<JsonValue> {
-    var obj = asObject(raw);
+    final obj = asObject(raw);
     return obj?.field(name);
   }
 
   public static function withField(raw:Null<Any>, name:String, value:Null<Any>):JsonValue {
-    var obj = asObject(raw);
+    final obj = asObject(raw);
     if (obj == null) throw "Expected casting record object";
-    var encoded = CanonicalJson.toJsonValue(value);
-    var fields:Array<JsonField> = [];
+    final encoded = CanonicalJson.toJsonValue(value);
+    final fields:Array<JsonField> = [];
     var replaced = false;
     for (entry in obj) {
       if (entry.name == name) {
-        fields.push(new JsonField(name, encoded));
+        fields.push(JsonField(name, encoded));
         replaced = true;
       } else {
         fields.push(entry);
       }
     }
-    if (!replaced) fields.push(new JsonField(name, encoded));
+    if (!replaced) fields.push(JsonField(name, encoded));
     return JsonValue.Object(JsonObject.of(fields));
   }
 
   public static function withoutField(raw:Null<Any>, name:String):JsonValue {
-    var obj = asObject(raw);
+    final obj = asObject(raw);
     if (obj == null) throw "Expected casting record object";
     return JsonValue.Object(JsonObject.of([for (entry in obj) if (entry.name != name) entry]));
   }
@@ -243,8 +243,8 @@ class CastingRecordCodec {
   }
 
   public static function number(raw:Null<Any>, name:String):Float {
-    var obj = asObject(raw);
-    var n = obj?.number(name);
+    final obj = asObject(raw);
+    final n = obj?.number(name);
     if (n == null) throw "Invalid casting number: " + name;
     if (!Math.isFinite(n)) throw "Nonfinite casting number: " + name;
     return n;
@@ -254,27 +254,27 @@ class CastingRecordCodec {
     return field(raw, name) == null ? null : number(raw, name);
 
   public static function optionalBool(raw:Null<Any>, name:String):Null<Bool> {
-    var obj = asObject(raw);
+    final obj = asObject(raw);
     return obj?.bool(name);
   }
 
   public static function string(raw:Null<Any>, name:String):String {
-    var obj = asObject(raw);
-    var s = obj?.string(name);
+    final obj = asObject(raw);
+    final s = obj?.string(name);
     if (s == null) throw "Invalid casting text: " + name;
     return s;
   }
 
   public static function array(raw:Null<Any>, name:String):Array<Any> {
-    var obj = asObject(raw);
-    var list = obj?.array(name);
+    final obj = asObject(raw);
+    final list = obj?.array(name);
     if (list == null) throw "Invalid casting array: " + name;
     return [for (item in list)(item:Any)];
   }
 
   public static function frame(raw:Null<Any>):AssemblyFrame {
     CastingFeatureCodec.fields(raw, ["x", "y", "z", "qx", "qy", "qz", "qw"]);
-    var f = new AssemblyFrame(number(raw, "x"), number(raw, "y"), number(raw, "z"), number(raw, "qx"),
+    final f = AssemblyFrame(number(raw, "x"), number(raw, "y"), number(raw, "z"), number(raw, "qx"),
       number(raw, "qy"), number(raw, "qz"), number(raw, "qw"));
     materia.assembly.AssemblyCodec.validateFrame(f);
     return f;

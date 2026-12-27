@@ -18,23 +18,24 @@ class BendingHandlingReach {
   /** Every installed fixture participates, including curtains, cabinets and services. */
   public static function fixtures(cell:machinekit.assembly.MachineAssembly, rootFromPress:Transform3,
       ?separatelyChecked:Array<String>):collisionkit.CollisionDescription {
-    var result = new collisionkit.CollisionDescription(), poses = cell.solvedPoses();
+    final result = collisionkit.CollisionDescription();
+    final poses = cell.solvedPoses();
     for (member in cell.components()) {
       if (separatelyChecked != null && separatelyChecked.contains(member.id)) continue;
       if (member.id.startsWith("arm/") || member.id == "blank" || !member.component.hasGeometry()) continue;
-      var frame = poses.get(member.id);
+      final frame = poses.get(member.id);
       if (frame == null) throw 'Cell fixture "${member.id}" has no solved pose';
-      var pose = rootFromPress.compose(Transform3.from(new Vec3(frame.x * 0.001, frame.y * 0.001, frame.z * 0.001),
-        new Quat(frame.qx, frame.qy, frame.qz, frame.qw)));
-      var authored = machinekit.component.CollisionHullFacet.of(member.component);
+      final pose = rootFromPress.compose(Transform3.from(Vec3(frame.x * 0.001, frame.y * 0.001, frame.z * 0.001),
+        Quat(frame.qx, frame.qy, frame.qz, frame.qw)));
+      final authored = machinekit.component.CollisionHullFacet.of(member.component);
       var hulls:Array<Array<Float>> = [];
       if (authored != null) {
         hulls = authored.hulls;
       }
       else {
-        var part = member.component.geometry();
+        final part = member.component.geometry();
         defer part.close();
-        var mesh = part.shape.tessellate(0.1);
+        final mesh = part.shape.tessellate(0.1);
         hulls.push(spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.1,
           mesh.linearDeflection).vertices);
       }
@@ -51,9 +52,9 @@ class BendingHandlingReach {
       rootFromPress:Transform3,
       fixtures:collisionkit.CollisionDescription, sheet:Sheet, blankFromTool:Transform3, ?evaluation:SheetEvaluation,
       preferUnwound:Bool = false):Array<Float> {
-    var pressFromBlank = rootFromPress.inverse().compose(target).compose(blankFromTool.inverse());
-    var actual = evaluation ?? sheet.evaluate(sheet.flat());
-    var stock = PressCollisionGeometry.placed(sheet, actual, millimetres(pressFromBlank));
+    final pressFromBlank = rootFromPress.inverse().compose(target).compose(blankFromTool.inverse());
+    final actual = evaluation ?? sheet.evaluate(sheet.flat());
+    final stock = PressCollisionGeometry.placed(sheet, actual, millimetres(pressFromBlank));
     return solveFixed(arm, reference, target, rootFromPress, [], stock, fixtures, preferUnwound, null, true);
   }
 
@@ -63,22 +64,26 @@ class BendingHandlingReach {
       fixtures:Null<collisionkit.CollisionDescription>, preferUnwound:Bool = false, ?supportContact:String,
       stockCarried:Bool = false):Array<Float> {
     if (stockCarried && supportContact != null) throw "Carried stock needs its own checked material contact policy";
-    var entry = reference.copy();
+    final entry = reference.copy();
     var clearance:Null<BendingReachClearance> = stockCarried ? null
-      : new BendingReachClearance(arm, entry, rootFromPress, press, stock, fixtures, supportContact);
-    var starts = [entry], reasons:Array<String> = [];
-    var lifts = BendingRobotGeometry.lifts(arm);
-    var inverse = motionkit.robot.BranchIk.of(arm, new motionkit.kinematics.IkTolerance(0.00001, 0.0001, 250, 0.001));
+      : BendingReachClearance(arm, entry, rootFromPress, press, stock, fixtures, supportContact);
+    final starts = [entry];
+    final reasons:Array<String> = [];
+    final lifts = BendingRobotGeometry.lifts(arm);
+    final inverse = motionkit.robot.BranchIk.of(arm, motionkit.kinematics.IkTolerance(0.00001, 0.0001, 250, 0.001));
     for (seed in BendingRobotGeometry.inverseSeeds(arm, inverse, target, entry)) starts.push(seed);
-    var options = new IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
-    var chosen:Null<Array<Float>> = null, distance = Math.POSITIVE_INFINITY;
-    var minimumPosition = Math.POSITIVE_INFINITY, correspondingAngle = Math.POSITIVE_INFINITY, converged = 0;
+    final options = IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
+    var chosen:Null<Array<Float>> = null;
+    var distance = Math.POSITIVE_INFINITY;
+    var minimumPosition = Math.POSITIVE_INFINITY;
+    var correspondingAngle = Math.POSITIVE_INFINITY;
+    var converged = 0;
     {
       defer {
         clearance?.dispose();
       }
       for (seed in starts) {
-        var result = arm.solve(target, seed, options);
+        final result = arm.solve(target, seed, options);
         if (result.positionError < minimumPosition) {
           minimumPosition = result.positionError;
           correspondingAngle = result.orientationError;
@@ -104,7 +109,7 @@ class BendingHandlingReach {
           clearance = BendingReachClearance.carrying(arm, q, rootFromPress, press, stock, fixtures);
         }
         if (clearance == null) throw "Handling reach lost its clearance world";
-        var reason = clearance.violation(q);
+        final reason = clearance.violation(q);
         if (reason != null) {
           if (!reasons.contains(reason)) reasons.push(reason);
           continue;
@@ -119,19 +124,21 @@ class BendingHandlingReach {
     }
     if (chosen == null) {
       if (converged == 0) {
-        throw new SheetDiagnosis("press.handling-reach",
+        throw SheetDiagnosis("press.handling-reach",
           'No declared IK seed converges: smallest position residual $minimumPosition m, corresponding orientation residual $correspondingAngle rad');
       }
-      throw new SheetDiagnosis("press.handling-reach",
+      throw SheetDiagnosis("press.handling-reach",
         "No converged IK branch clears the target: " + reasons.join("; "));
     }
     return chosen;
   }
 
   static function millimetres(pose:Transform3):Location {
-    var rot = pose.rotation(), p = pose.translation();
-    var x = rot.rotate(new Vec3(1, 0, 0)), z = rot.rotate(new Vec3(0, 0, 1));
-    return new Location(new Plane(new Vector(p.x * 1000, p.y * 1000, p.z * 1000), new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z)));
+    final rot = pose.rotation();
+    final p = pose.translation();
+    final x = rot.rotate(Vec3(1, 0, 0));
+    final z = rot.rotate(Vec3(0, 0, 1));
+    return Location(Plane(Vector(p.x * 1000, p.y * 1000, p.z * 1000), Vector(x.x, x.y, x.z),
+      Vector(z.x, z.y, z.z)));
   }
 }

@@ -13,7 +13,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Assumed catalogue-class open ISO30 rack fork. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class ToolFork extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("width", 80),
     P.length("depth", 100),
@@ -31,7 +31,7 @@ class ToolFork extends AssumedCatalogComponent {
     addConnector("approach", Mount, F.translation(0, n("depth"), n("thickness")));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.routing.tool-fork", inputs(), v -> new ToolFork(v))
+    return recipe.get(() -> ComponentType("machinekit.routing.tool-fork", inputs(), v -> ToolFork(v))
       .numbered(_ -> "ROUTER-TOOL-FORK").procured(_ -> Buy(null, null, null)).requiringInputs([
         "width",
         "depth",
@@ -42,10 +42,10 @@ class ToolFork extends AssumedCatalogComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var width = n("width"),
-      depth = n("depth"),
-      thickness = n("thickness"),
-      grip = n("gripDiameter") / 2 + n("clearance");
+    final width = n("width");
+    final depth = n("depth");
+    final thickness = n("thickness");
+    final grip = n("gripDiameter") / 2 + n("clearance");
     return b.label(b.cutAll(b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, thickness), "Fork"), [
       b.cylinderZ(grip, -1, thickness + 1),
       b.boxBetween(-grip, grip, 0, depth, 0, thickness + 2)

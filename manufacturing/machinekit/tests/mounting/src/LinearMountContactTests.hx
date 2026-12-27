@@ -16,17 +16,20 @@ class LinearMountContactTests {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var rack = machinekit.transmission.GearRack.catalogue("29-15-055"), element = MountedElement.of(rack);
-    var washer = machinekit.standard.FlatWasher.metric("M6");
-    var width = 28.0, height = 20.0, length = rack.spec.lengthMm + 40;
+    final rack = machinekit.transmission.GearRack.catalogue("29-15-055");
+    final element = MountedElement.of(rack);
+    final washer = machinekit.standard.FlatWasher.metric("M6");
+    final width = 28.0;
+    final height = 20.0;
+    final length = rack.spec.lengthMm + 40;
     // Receiver +Z is the side-bolt axis. The rack back plane is independent.
-    var holeHeight = -rack.spec.pitchHeightMm + rack.spec.holeHeightMm;
-    var pose = F.fromRotationMatrix(holeHeight,
+    final holeHeight = -rack.spec.pitchHeightMm + rack.spec.holeHeightMm;
+    final pose = F.fromRotationMatrix(holeHeight,
       -rack.spec.lengthMm / 2,
       height + washer.thickness + rack.spec.faceWidthMm,
       [0, -1, 0, 0, 0, 1, -1, 0, 0]);
-    var stock = {x: -width / 2, y: -length / 2, z: 0.0, width: width, depth: length, height: height};
-    var allocation:MountHoleErrorAllocation = {
+    final stock = {x: -width / 2, y: -length / 2, z: 0.0, width: width, depth: length, height: height};
+    final allocation:MountHoleErrorAllocation = {
       placementOffsetMm: Unresolved("placementOffsetMm"),
       placementAngleRad: Unresolved("placementAngleRad"),
       assemblyAdjustmentMm: Unresolved("assemblyAdjustmentMm"),
@@ -35,7 +38,7 @@ class LinearMountContactTests {
       pitchAccumulationMm: Unresolved("pitchAccumulationMm"),
       requiredMarginMm: Unresolved("requiredMarginMm")
     };
-    var derived = MountHoleDerivation.derive(stock,
+    final derived = MountHoleDerivation.derive(stock,
       C45Bright,
       rack,
       "rack",
@@ -47,26 +50,28 @@ class LinearMountContactTests {
       element.bore.reference,
       [TransferAfterCasting],
       allocation);
-    var facet = machinekit.structural.InsertHoles.facet(derived.holes, width, length, height);
-    var member = machinekit.structural.LinearMountSteel.receiver(width, length, height, derived);
-    var parts:Array<Part> = [], cache = new PosedParts();
+    final facet = machinekit.structural.InsertHoles.facet(derived.holes, width, length, height);
+    final member = machinekit.structural.LinearMountSteel.receiver(width, length, height, derived);
+    final parts:Array<Part> = [];
+    final cache = PosedParts();
     function own(p:Part):Part {
       parts.push(p);
       return p;
     }
-    var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
+    final output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
-    var bolts:Array<std.json.JsonValue> = [], contacts:Array<std.json.JsonValue> = [];
+    final bolts:Array<std.json.JsonValue> = [];
+    final contacts:Array<std.json.JsonValue> = [];
     var minimumClearance = Math.POSITIVE_INFINITY;
     {
       defer {
         for (p in parts) p.close();
         cache.close();
       }
-      var receiver = own(member.geometry());
-      var registry = machinekit.structural.StructuralComponents.registry();
-      var recipe = machinekit.structural.LinearMountSteel.recipeType();
-      var rebuilt = registry.byId(recipe.id).create(member.values());
+      final receiver = own(member.geometry());
+      final registry = machinekit.structural.StructuralComponents.registry();
+      final recipe = machinekit.structural.LinearMountSteel.recipeType();
+      final rebuilt = registry.byId(recipe.id).create(member.values());
       check(registry.category(recipe.id) != null && registry.kind(recipe.id) != null,
         "shared receiver recipe is classified");
       check(recipe.key(rebuilt.values()) == recipe.key(member.values()),
@@ -77,20 +82,20 @@ class LinearMountContactTests {
       var changed = false;
       try member.setMaterial("steel") catch (_:Exception) changed = true;
       check(changed, "C45 thread policy cannot be retained after switching material");
-      var assembly = new machinekit.assembly.MachineAssembly();
+      final assembly = machinekit.assembly.MachineAssembly();
       assembly.addComponent("receiver", member, F.identity());
-      var restored = machinekit.assembly.MachineAssembly.decode(assembly.encode());
+      final restored = machinekit.assembly.MachineAssembly.decode(assembly.encode());
       check(restored.encode() == assembly.encode(),
         "receiver and source drilling round trip through assembly encoding");
-      var state = new cadkit.modeling.AssemblyState(assembly.definition());
-      var fem = machinekit.structural.fem.AssemblyFemExport.bodies(assembly, state, ".", _ -> false);
+      final state = cadkit.modeling.AssemblyState(assembly.definition());
+      final fem = machinekit.structural.fem.AssemblyFemExport.bodies(assembly, state, ".", _ -> false);
       check(fem.parts.length == 1 && Math.abs(fem.totalMassKg - member.massProperties().mass) < 1e-12,
         "shared receiver mass and inertia enter existing FEM export exactly once");
       if (output != null) {
         std.fs.Files.writeText(output + '/fem-mass.json',
           std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
       }
-      var model:machinekit.structural.LinearMountCompliance.MountComplianceRecord = {
+      final model:machinekit.structural.LinearMountCompliance.MountComplianceRecord = {
         schema: 1,
         host: "pad",
         element: "rack",
@@ -105,20 +110,20 @@ class LinearMountContactTests {
           assumed: true
         }]
       };
-      var supported = new machinekit.assembly.MachineAssembly();
-      var compliant = new machinekit.structural.LinearMountSteel(member.values().setToken("compliance",
+      final supported = machinekit.assembly.MachineAssembly();
+      final compliant = machinekit.structural.LinearMountSteel(member.values().setToken("compliance",
         materia.project.CanonicalJson.write(model)));
       supported.addComponent("receiver", compliant, F.translation(10, 20, 30));
       supported.addComponent("pad",
-        new machinekit.structural.LinearMountSteel(new ComponentValues().setNumber("width", width).setNumber("length",
+        machinekit.structural.LinearMountSteel(ComponentValues().setNumber("width", width).setNumber("length",
         length).setNumber("thickness",
         8)),
         F.translation(10, 20, 22));
       supported.addComponent("rack", rack, F.compose(F.translation(10, 20, 30), pose));
-      var saved = machinekit.assembly.MachineAssembly.decode(supported.encode());
+      final saved = machinekit.assembly.MachineAssembly.decode(supported.encode());
       check(saved.encode() == supported.encode(), "compliance recipe survives saved assembly round trip");
-      var supportedFem = machinekit.structural.fem.AssemblyFemExport.bodies(saved,
-        new cadkit.modeling.AssemblyState(saved.definition()),
+      final supportedFem = machinekit.structural.fem.AssemblyFemExport.bodies(saved,
+        cadkit.modeling.AssemblyState(saved.definition()),
         ".",
         _ -> false);
       check(supportedFem.mounts.length == 1
@@ -131,7 +136,7 @@ class LinearMountContactTests {
       for (body in supportedFem.parts) bodyMass += body.massKg;
       check(Math.abs(supportedFem.totalMassKg - bodyMass) < 1e-12 && supportedFem.parts.length == 3,
         "compliance export creates neither duplicate bodies nor additional lumped mass");
-      var term = model.terms[0];
+      final term = model.terms[0];
       model.terms[0] = {
         name: term.name,
         members: ["missing"],
@@ -141,15 +146,15 @@ class LinearMountContactTests {
         reference: term.reference,
         assumed: term.assumed
       };
-      var broken = new machinekit.assembly.MachineAssembly();
+      final broken = machinekit.assembly.MachineAssembly();
       broken.addComponent("receiver",
-        new machinekit.structural.LinearMountSteel(member.values().setToken("compliance",
+        machinekit.structural.LinearMountSteel(member.values().setToken("compliance",
         materia.project.CanonicalJson.write(model))));
       broken.addComponent("pad", member);
       broken.addComponent("rack", rack, pose);
       var refused = false;
       try machinekit.structural.fem.AssemblyFemExport.bodies(broken,
-        new cadkit.modeling.AssemblyState(broken.definition()),
+        cadkit.modeling.AssemblyState(broken.definition()),
         ".",
         _ -> false) catch (_:Exception) refused = true;
       check(refused, "FEM rejects a missing load-path member instead of exporting a hidden rigid support");
@@ -158,28 +163,29 @@ class LinearMountContactTests {
           std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(supportedFem), "  ")).unwrap();
       }
 
-      var placed = own(cache.posed(rack, pose));
+      final placed = own(cache.posed(rack, pose));
       check(receiver.valid() && placed.valid(), "receiver and supplier rack are valid native solids");
       check(Math.abs(placed.distance(receiver) - washer.thickness) < 1e-6,
         "rack stand-off equals actual washer thickness");
-      var spacers:Array<Part> = [];
+      final spacers:Array<Part> = [];
       for (i in 0...derived.holes.length) {
-        var hole = derived.holes[i],
-          localSeat = F.compose(element.connectors[i].frame,
-            F.translation(0, -element.bore.counterboreDepth, 0));
-        var seat = F.compose(pose, localSeat);
-        var screw = MountServiceScrews.select("rack/" + hole.id,
+        final hole = derived.holes[i];
+        final localSeat = F.compose(element.connectors[i].frame,
+          F.translation(0, -element.bore.counterboreDepth, 0));
+        final seat = F.compose(pose, localSeat);
+        final screw = MountServiceScrews.select("rack/" + hole.id,
           element,
           seat,
           facet.holes[i],
           hole.frame,
           [20, 25, 30, 35]);
         check(screw.length == 25, "real M6x25 fits counterbore, grip, thread, tip gap and back wall");
-        var screwPose = F.compose(seat, F.inverse(screw.connector("head").frame));
-        var screwBody = own(cache.posed(screw, screwPose));
-        var spacer = own(cache.posed(washer, F.translation(hole.frame.x, hole.frame.y, height)));
+        final screwPose = F.compose(seat, F.inverse(screw.connector("head").frame));
+        final screwBody = own(cache.posed(screw, screwPose));
+        final spacer = own(cache.posed(washer, F.translation(hole.frame.x, hole.frame.y, height)));
         spacers.push(spacer);
-        var toRack = spacer.distance(placed), toSteel = spacer.distance(receiver);
+        final toRack = spacer.distance(placed);
+        final toSteel = spacer.distance(receiver);
         check(toRack < 1e-6 && toSteel < 1e-6, "real washer closes both sides of the rack load path");
         bolts.push(materia.project.CanonicalJson.toJsonValue({
           connector: element.connectors[i].name,
@@ -198,10 +204,10 @@ class LinearMountContactTests {
           spacer.shape.exportStep(output + '/washer${i+1}.step');
         }
       }
-      var pinion = new machinekit.transmission.HelicalPinion(new ComponentValues().setToken("hand", "left"));
+      final pinion = machinekit.transmission.HelicalPinion(ComponentValues().setToken("hand", "left"));
       for (i in 0...9) {
-        var station = 25 + i * (rack.spec.lengthMm - 50) / 8;
-        var gear = own(cache.posed(pinion,
+        final station = 25 + i * (rack.spec.lengthMm - 50) / 8;
+        final gear = own(cache.posed(pinion,
           F.translation(holeHeight - pinion.pitchDiameter() / 2,
           -rack.spec.lengthMm / 2 + station,
           height + washer.thickness - (pinion.n("faceWidth") - rack.spec.faceWidthMm) / 2),
@@ -213,31 +219,34 @@ class LinearMountContactTests {
         if (output != null && i == 4) gear.shape.exportStep(output + '/pinion-envelope.step');
       }
       // Thin backing route: real through clearance, washer and nut; no blind tap.
-      var rail = machinekit.motion.LinearRail.metric("HGH25CA", 400, machinekit.motion.LinearRail.NOMINAL);
-      var railElement = MountedElement.of(rail), backingThickness = 8.0;
-      var railPose = machinekit.assembly.AxisBuilder.orient(0,
+      final rail = machinekit.motion.LinearRail.metric("HGH25CA", 400, machinekit.motion.LinearRail.NOMINAL);
+      final railElement = MountedElement.of(rail);
+      final backingThickness = 8.0;
+      final railPose = machinekit.assembly.AxisBuilder.orient(0,
         -200,
         backingThickness + rail.spec.railHeight,
         [0.0, 0, 1],
         [0.0, 1, 0]);
-      var backing = new machinekit.structural.SeatedPlate("TEST-THIN-BACKING", 40, 440, backingThickness,
+      final backing = machinekit.structural.SeatedPlate("TEST-THIN-BACKING", 40, 440, backingThickness,
         "thin backing fixture",
         [{name: "rail", frame: F.identity(), holes: rail.mountingConnectors().map(c -> {
-          var p = F.compose(railPose,
+          final p = F.compose(railPose,
             c.frame);
           return {x: p.x, y: p.y, diameter: 7.0};
         })}], null, "steel");
-      var backingBody = own(backing.geometry()), railBody = own(cache.posed(rail, railPose));
+      final backingBody = own(backing.geometry());
+      final railBody = own(cache.posed(rail, railPose));
       check(backingBody.distance(railBody) < 1e-6, "thin backing retains the rail datum and real base contact");
       for (c in railElement.connectors) {
-        var railSeat = F.compose(railPose, F.compose(c.frame, F.translation(0, -railElement.bore.counterboreDepth, 0)));
-        var stack = machinekit.structural.MountThroughBolts.select(c.name,
+        final railSeat = F.compose(railPose,
+          F.compose(c.frame, F.translation(0, -railElement.bore.counterboreDepth, 0)));
+        final stack = machinekit.structural.MountThroughBolts.select(c.name,
           railElement,
           railSeat,
           materia.assembly.AssemblyFrames.axial(railSeat.x, railSeat.y, 0),
           [20, 25, 30, 35, 40]);
-        var w = own(cache.posed(stack.washer, stack.washerPose));
-        var n = own(cache.posed(stack.nut, stack.nutPose));
+        final w = own(cache.posed(stack.washer, stack.washerPose));
+        final n = own(cache.posed(stack.nut, stack.nutPose));
         check(w.distance(backingBody) < 1e-6 && w.distance(n) < 1e-6, "nut and washer close the backing load path");
         check(stack.projectionMm >= 2 * stack.screw.thread.pitch - 1e-6,
           "two pitches project beyond the fully engaged nut");

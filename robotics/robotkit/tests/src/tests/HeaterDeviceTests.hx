@@ -52,7 +52,7 @@ class HeaterDeviceTests {
 
   static function setups(feed:Int):Array<HeaterSetup> {
     // A 100 k NTC of beta 3950 on a 4.7 k pull-up to 3.3 V, as the printer's controller wires it.
-    final hotend = new HeaterSetup("hotend",
+    final hotend = HeaterSetup("hotend",
       "hotend",
       0,
       HOTEND,
@@ -80,10 +80,10 @@ class HeaterDeviceTests {
         ambient: 22.0
       }) {
         fanChannel = FAN,
-        extruder = new HeaterExtruder(0, feed),
+        extruder = HeaterExtruder(0, feed),
         minExtrusionTemperature = 170.0
       };
-    final bed = new HeaterSetup("bed",
+    final bed = HeaterSetup("bed",
       "bed",
       1,
       BED,
@@ -121,16 +121,16 @@ class HeaterDeviceTests {
         heaters:VirtualHeaters,
         ticks:Int
       } {
-    final model = new RobotModel("heaters");
-    final base = model.addLink(new Link("base"));
-    final tool = model.addLink(new Link("tool"));
-    final axis = model.addJoint(new Joint("extruder", JointType.Revolute, base, tool));
-    axis.limits = new JointLimits(-100.0, 100.0, 50.0, 100.0, 100.0);
-    final blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    blueprint.addTool(new HeaterChannels(HOTEND, FAN));
-    blueprint.addTool(new HeaterChannels(BED));
+    final model = RobotModel("heaters");
+    final base = model.addLink(Link("base"));
+    final tool = model.addLink(Link("tool"));
+    final axis = model.addJoint(Joint("extruder", JointType.Revolute, base, tool));
+    axis.limits = JointLimits(-100.0, 100.0, 50.0, 100.0, 100.0);
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    blueprint.addTool(HeaterChannels(HOTEND, FAN));
+    blueprint.addTool(HeaterChannels(BED));
     for (name in ["hotend", "bed"]) {
-      blueprint.sensors.push(new RobotRuntimeSensorBlueprint(name,
+      blueprint.sensors.push(RobotRuntimeSensorBlueprint(name,
         HeaterSensor.KIND,
         "tip",
         "tool",
@@ -138,17 +138,17 @@ class HeaterDeviceTests {
         [0.0, 0.0, 0.0],
         [0.0, 0.0, 0.0, 1.0]));
     }
-    final options = new VirtualDeviceOptions();
+    final options = VirtualDeviceOptions();
     options.stepsPerUnit = [1000.0];
     VirtualHeaters.configure(options, blueprint, setups(feed));
-    final harness = new SimulationHarness(STEP);
+    final harness = SimulationHarness(STEP);
     final runtime = harness.simulation.addRobot(blueprint, null, options);
-    final heaters = new VirtualHeaters(harness.simulation, runtime, 0, setups(feed));
+    final heaters = VirtualHeaters(harness.simulation, runtime, 0, setups(feed));
     var tick = 0;
     for (_ in 1...21) harness.step(Int64.ofInt(++tick));
-    final segment = new TrajectorySegment(Int64.ofInt(0),
+    final segment = TrajectorySegment(Int64.ofInt(0),
       Int64.fromFloat(seconds * 1e9), [joint ?? [0.0]]);
-    runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(900),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(900),
       Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
@@ -164,9 +164,9 @@ class HeaterDeviceTests {
       null,
       true,
       [
-        new ProcessTimedEvent(Int64.ofInt(0), HOTEND, ProcessEventValue.Analog(hotendTarget)),
-        new ProcessTimedEvent(Int64.ofInt(0), BED, ProcessEventValue.Analog(bedTarget)),
-        new ProcessTimedEvent(Int64.ofInt(0), FAN, ProcessEventValue.Analog(fan))
+        ProcessTimedEvent(Int64.ofInt(0), HOTEND, ProcessEventValue.Analog(hotendTarget)),
+        ProcessTimedEvent(Int64.ofInt(0), BED, ProcessEventValue.Analog(bedTarget)),
+        ProcessTimedEvent(Int64.ofInt(0), FAN, ProcessEventValue.Analog(fan))
       ]),
       1);
     return {harness: harness, runtime: runtime, heaters: heaters, ticks: tick};
@@ -185,7 +185,10 @@ class HeaterDeviceTests {
 
   static function testHeatUpAndHold():Void {
     final r = rig(400.0, 210.0, 60.0, 0.0);
-    var hotendAt = -1.0, bedAt = -1.0, tick = r.ticks, peak = 0.0;
+    var hotendAt = -1.0;
+    var bedAt = -1.0;
+    var tick = r.ticks;
+    var peak = 0.0;
     for (step in 0...Math.round(200.0 / STEP)) {
       r.harness.step(Int64.ofInt(++tick));
       r.heaters.observe();

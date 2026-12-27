@@ -20,7 +20,7 @@ class SplineTool implements SketchTool {
   public function name():String return "spline";
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
+    final snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
     current = snap;
     if (event.clicks >= 2) {
       finish(editor);
@@ -65,28 +65,29 @@ class SplineTool implements SketchTool {
   private function finish(editor:SketchEditor):Bool {
     if (clicks.length < 2)
       return false;
-    var held = clicks.copy();
+    final held = clicks.copy();
     clicks = [];
-    var asFit = mode == "fit";
-    var degree = degreeFor(held.length);
-    var fitX = [for (snap in held) snap.x], fitY = [for (snap in held) snap.y];
-    var fitted = asFit ? SketchSpline.interpolate(fitX, fitY, degree) : null;
+    final asFit = mode == "fit";
+    final degree = degreeFor(held.length);
+    final fitX = [for (snap in held) snap.x];
+    final fitY = [for (snap in held) snap.y];
+    final fitted = asFit ? SketchSpline.interpolate(fitX, fitY, degree) : null;
     if (asFit && fitted == null)
       return false;
     editor.hud.reset();
     editor.edit("Spline", function(draft:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(draft);
+      final w = SketchDraftWriter(draft);
       if (!asFit) {
-        var controls = [for (snap in held) w.snapped(snap)];
+        final controls = [for (snap in held) w.snapped(snap)];
         w.spline(controls, degree);
         return;
       }
       // The fit points stay (an existing point is used as it is); the control points are new.
-      var through = [for (snap in held) w.snapped(snap)];
+      final through = [for (snap in held) w.snapped(snap)];
       final spec = fitted;
       if (spec == null) return;
-      var controls = [for (index in 0...spec[0].length) w.point(spec[0][index], spec[1][index])];
-      var id = w.spline(controls, degree);
+      final controls = [for (index in 0...spec[0].length) w.point(spec[0][index], spec[1][index])];
+      final id = w.spline(controls, degree);
       for (index in 0...through.length) {
         // The ends are the curve's own ends: tie them to the end control points instead of searching the curve.
         if (index == 0)
@@ -101,9 +102,9 @@ class SplineTool implements SketchTool {
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     result.snap = current;
-    var points = clicks.copy();
+    final points = clicks.copy();
     final now = current;
     if (now != null) {
       result.hint = now.hint();
@@ -113,24 +114,25 @@ class SplineTool implements SketchTool {
     }
     if (points.length < 2)
       return result;
-    var xs = [for (snap in points) snap.x], ys = [for (snap in points) snap.y];
-    var degree = degreeFor(points.length);
+    var xs = [for (snap in points) snap.x];
+    var ys = [for (snap in points) snap.y];
+    final degree = degreeFor(points.length);
     if (mode == "control") {
       for (index in 1...points.length)
         result.line(xs[index - 1], ys[index - 1], xs[index], ys[index]);
       if (points.length < degree + 1)
         return result;
     } else {
-      var fitted = SketchSpline.interpolate(xs, ys, degree);
+      final fitted = SketchSpline.interpolate(xs, ys, degree);
       if (fitted == null)
         return result;
       xs = fitted[0];
       ys = fitted[1];
     }
-    var steps = 48;
+    final steps = 48;
     var previous = SketchSpline.point(xs, ys, degree, 0);
     for (step in 1...steps + 1) {
-      var next = SketchSpline.point(xs, ys, degree, step / steps);
+      final next = SketchSpline.point(xs, ys, degree, step / steps);
       result.line(previous[0], previous[1], next[0], next[1]);
       previous = next;
     }

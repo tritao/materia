@@ -9,15 +9,9 @@ import materia.project.SceneArtifact.SceneArtifactCameraModel;
  * through `model`'s pinhole intrinsics and noise, at up to `rateHz` frames a second.
  */
 class CameraFacet implements ComponentFacet {
-  public final opticalConnector:String;
-  public final model:SceneArtifactCameraModel;
-  public final rateHz:Float;
 
-  public function new(opticalConnector:String, model:SceneArtifactCameraModel, rateHz:Float) {
-    this.opticalConnector = opticalConnector;
-    this.model = model;
-    this.rateHz = rateHz;
-  }
+  public function new(public final opticalConnector:String, public final model:SceneArtifactCameraModel,
+      public final rateHz:Float) {}
 
   public function check(component:MachineComponent):Void {
     component.connector(opticalConnector);

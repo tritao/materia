@@ -11,11 +11,11 @@ class SheetAncestorSmoke {
     if (!value) throw label;
   }
   public static function run():Int {
-    var graph = SheetDemoParts.p1();
-    var source = SheetSolid.build(graph, graph.folded());
-    var edge = source.subshape(CadKit.ShapeKind.Edge, 0);
-    var parents = source.ancestors(edge, CadKit.ShapeKind.Face);
-    var names = source.elementNames(CadKit.ShapeKind.Face);
+    final graph = SheetDemoParts.p1();
+    final source = SheetSolid.build(graph, graph.folded());
+    final edge = source.subshape(CadKit.ShapeKind.Edge, 0);
+    final parents = source.ancestors(edge, CadKit.ShapeKind.Face);
+    final names = source.elementNames(CadKit.ShapeKind.Face);
     try {
       check(parents.length == 2, "a sheet solid edge has two containing faces");
       check(!parents[0].sameAs(parents[1]), "ancestor faces are distinct");
@@ -23,7 +23,7 @@ class SheetAncestorSmoke {
       source.close();
       for (face in parents) {
         check(face.kind() == CadKit.ShapeKind.Face, "ancestor owns a face after its source closes");
-        var inherited = face.elementNames(CadKit.ShapeKind.Face);
+        final inherited = face.elementNames(CadKit.ShapeKind.Face);
         check(inherited.length == 1 && names.contains(inherited[0]), "ancestor retains its source's opaque name");
         face.close();
       }
@@ -33,14 +33,14 @@ class SheetAncestorSmoke {
       source.close();
       throw error;
     }
-    var cylinder = Shape.cylinder(2, 5);
+    final cylinder = Shape.cylinder(2, 5);
     var seams = 0;
     {
       defer cylinder.close();
       for (index in 0...cylinder.subshapeCount(CadKit.ShapeKind.Edge)) {
-        var member = cylinder.subshape(CadKit.ShapeKind.Edge, index);
+        final member = cylinder.subshape(CadKit.ShapeKind.Edge, index);
         defer member.close();
-        var faces = cylinder.ancestors(member, CadKit.ShapeKind.Face);
+        final faces = cylinder.ancestors(member, CadKit.ShapeKind.Face);
         {
           defer {
             for (face in faces) face.close();

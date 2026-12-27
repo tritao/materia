@@ -12,12 +12,14 @@ import robotkit.world.RobotWorld;
 class RequiredFasteningTests {
   public static function run(_root:String):Void {
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
-      var generated = ScrewdrivingSceneFixture.loadAssembly(), definition = Present.of(generated.missions)[0];
-      var first = SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);
-      var recovery = first?.recovery;
+      final generated = ScrewdrivingSceneFixture.loadAssembly();
+      final definition = Present.of(generated.missions)[0];
+      final first = SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);
+      final recovery = first?.recovery;
       if (first == null || recovery == null) throw "Required-fastening check needs two distinct qualified supplies";
       definition.steps = [{kind: "screw", screw: Required(first)}, definition.steps[1]];
-      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
+      final session = ProjectDocumentSession(false);
+      final simulation = ApplicationSimulation(RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.dispose();
@@ -28,25 +30,26 @@ class RequiredFasteningTests {
         session.scene, session)) {
         throw 'Required fastening rebuild: ${simulation.error}';
       }
-      var mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
+      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final clock = simulation.activeSession();
       if (mission == null || clock == null) throw "Required fastening lost its program";
-      var original = simulation.environmentObject("project:" + first.screw);
-      var spare = simulation.environmentObject("project:" + recovery.replacement.screw);
+      final original = simulation.environmentObject("project:" + first.screw);
+      final spare = simulation.environmentObject("project:" + recovery.replacement.screw);
       if (original == null
         || spare == null || original == spare) {
         throw "Required fastening needs both distinct physical screw bodies";
       }
-      var injected:Array<String> = [];
+      final injected:Array<String> = [];
       while (!mission.finished && mission.failure == null && clock.simulationTime() < 400) {
         simulation.step();
-        var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
+        final tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
         if (tools == null || tools.screwdrivers.length != 1) throw "Required fastening lost its process observer";
-        var setup = @:privateAccess tools.screwdrivers[0].setups.get(first.slot);
+        final setup = @:privateAccess tools.screwdrivers[0].setups.get(first.slot);
         if (setup != null) {
-          var identity = setup.screw
+          final identity = setup.screw
             == original ? first.screw : setup.screw == spare ? recovery.replacement.screw : null;
           if (identity != null && !injected.contains(identity)) {
-            var before = setup.work;
+            final before = setup.work;
             setup.work = () -> before() with {damagedLeadIn: true};
             injected.push(identity);
           }
@@ -57,7 +60,7 @@ class RequiredFasteningTests {
         != 1) {
         throw 'Required fastening must stop before downstream work: backend $backend, failure ${mission.failure}, completed ${mission.completed}, step ${mission.stepIndex}, reports ${mission.screwRuns.length}, injected ${injected.length}';
       }
-      var report = mission.screwRuns[0];
+      final report = mission.screwRuns[0];
       if (!report.finished
         || !report.failed || report.fault != null || report.installed() != null || report.attempts.length
         != 2) {

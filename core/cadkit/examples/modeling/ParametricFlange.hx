@@ -14,7 +14,7 @@ class ParametricFlange {
   public private(set) var finish:BooleanFeature;
 
   public function new() {
-    var built = build();
+    final built = build();
     document = built.document;
     body = built.body;
     holes = built.holes;
@@ -27,19 +27,19 @@ class ParametricFlange {
     holes:PolarPatternFeature,
     finish:BooleanFeature
   } {
-    var builder = new DocumentBuilder();
+    final builder = DocumentBuilder();
     try {
-      var radius = builder.dimension("flange.radius", 30);
-      var thickness = builder.dimension("flange.thickness", 6);
-      var holeRadius = builder.dimension("bolts.hole-radius", 2);
-      var count = builder.dimension("bolts.count", 6);
-      var circleRadius = builder.dimension("bolts.circle-radius", 20);
-      var span = builder.dimension("bolts.angular-span", 2 * Math.PI);
+      final radius = builder.dimension("flange.radius", 30);
+      final thickness = builder.dimension("flange.thickness", 6);
+      final holeRadius = builder.dimension("bolts.hole-radius", 2);
+      final count = builder.dimension("bolts.count", 6);
+      final circleRadius = builder.dimension("bolts.circle-radius", 20);
+      final span = builder.dimension("bolts.angular-span", 2 * Math.PI);
 
-      var body = builder.cylinder(radius, thickness);
-      var hole = builder.cylinder(holeRadius, thickness);
-      var holes = builder.polarPattern(hole, count, circleRadius, span, new Vector(), Vector.Z(), Vector.X());
-      var finish = builder.subtract(body, holes);
+      final body = builder.cylinder(radius, thickness);
+      final hole = builder.cylinder(holeRadius, thickness);
+      final holes = builder.polarPattern(hole, count, circleRadius, span, Vector(), Vector.Z(), Vector.X());
+      final finish = builder.subtract(body, holes);
       builder.output(finish);
       return {
         document: builder.finish(),
@@ -57,9 +57,9 @@ class ParametricFlange {
     if (flangeRadius <= 0
       || boltCount < 1 || boltCircleRadius <= 0 || boltCircleRadius + document.parameter("bolts.hole-radius").value
       >= flangeRadius) {
-      throw new ParametricError("bolt holes must remain inside the flange");
+      throw ParametricError("bolt holes must remain inside the flange");
     }
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     try {
       document.parameter("flange.radius").set(flangeRadius);
       document.parameter("bolts.count").set(boltCount);

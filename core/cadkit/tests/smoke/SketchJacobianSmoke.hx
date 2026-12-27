@@ -36,16 +36,16 @@ class SketchJacobianSmoke {
 
   /** The authored pose and ten nearby ones (±2% of the sketch size per coordinate). */
   static function checkSketch(label:String, sketch:ConstrainedSketch):Void {
-    var probe = SketchSolver.probe(sketch);
+    final probe = SketchSolver.probe(sketch);
     var size = 0.0;
     for (value in probe.variables) size = Math.max(size, Math.abs(value));
     var seed = 777;
     for (trial in 0...11) {
-      var x = [for (value in probe.variables) {
+      final x = [for (value in probe.variables) {
         seed = (seed * 1103515245 + 12345) & 0x7fffffff;
         trial == 0 ? value : value + (seed / 0x7fffffff - 0.5) * 0.04 * size;
       }];
-      var result = JacobianCheck.compare(probe.residuals, probe.jacobian, x, 1e-5);
+      final result = JacobianCheck.compare(probe.residuals, probe.jacobian, x, 1e-5);
       if (!result.passed)
         throw '$label, pose $trial: $result (row ${result.row} is constraint ${rowOwner(sketch, result.row)})';
     }
@@ -53,8 +53,8 @@ class SketchJacobianSmoke {
 
   /** Point/line kinds: fixed, coincident, horizontal, vertical, distance, equal, parallel, perpendicular, angle, pointOn, symmetric. */
   static function lines():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var coordinates = [
+    final sketch = ConstrainedSketch();
+    final coordinates = [
       [0.3, -0.2],
       [9.6, 0.4],
       [10.3, 5.2],
@@ -65,7 +65,7 @@ class SketchJacobianSmoke {
       [7.7, 3.3],
       [4.9, 2.6]
     ];
-    for (i in 0...coordinates.length) sketch.addPoint(new SketchPoint('p$i', coordinates[i][0], coordinates[i][1]));
+    for (i in 0...coordinates.length) sketch.addPoint(SketchPoint('p$i', coordinates[i][0], coordinates[i][1]));
     sketch.addEntity(SketchEntity.line("l0", "p0", "p1")).addEntity(SketchEntity.line("l1", "p1", "p2"))
       .addEntity(SketchEntity.line("l2", "p2", "p3")).addEntity(SketchEntity.line("l3", "p3", "p0"))
       .addEntity(SketchEntity.line("l4", "p4", "p5"));
@@ -85,12 +85,12 @@ class SketchJacobianSmoke {
 
   /** Circle kinds: radius, equal (circle-circle, line-circle), concentric, pointOn a circle, and every tangency form. */
   static function circles():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("c0", 0, 0)).addPoint(new SketchPoint("c1", 2.9,
-      0.1)).addPoint(new SketchPoint("c2", 12.1, 0.3))
-      .addPoint(new SketchPoint("c3", 0.2, -0.1)).addPoint(new SketchPoint("q0", -8,
-      5.3)).addPoint(new SketchPoint("q1", 15, 5.1))
-      .addPoint(new SketchPoint("q2", 4.1, 3.2)).addPoint(new SketchPoint("q3", 9, -4.4)).addPoint(new SketchPoint("q4",
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("c0", 0, 0)).addPoint(SketchPoint("c1", 2.9,
+      0.1)).addPoint(SketchPoint("c2", 12.1, 0.3))
+      .addPoint(SketchPoint("c3", 0.2, -0.1)).addPoint(SketchPoint("q0", -8,
+      5.3)).addPoint(SketchPoint("q1", 15, 5.1))
+      .addPoint(SketchPoint("q2", 4.1, 3.2)).addPoint(SketchPoint("q3", 9, -4.4)).addPoint(SketchPoint("q4",
       3.5, 0.9));
     sketch.addEntity(SketchEntity.circle("big", "c0", 5)).addEntity(SketchEntity.circle("inner", "c1", 2))
       .addEntity(SketchEntity.circle("ring", "c3", 7))
@@ -111,8 +111,8 @@ class SketchJacobianSmoke {
 
   /** The signed and derived dimensions, midpoint, collinear and point symmetry, with an arc to measure. */
   static function moreKinds():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var coordinates = [
+    final sketch = ConstrainedSketch();
+    final coordinates = [
       [0.3, -0.2],
       [9.6, 0.4],
       [5.2, 0.1],
@@ -125,7 +125,7 @@ class SketchJacobianSmoke {
       [4.1, 3.9],
       [7.2, 1.3]
     ];
-    for (i in 0...coordinates.length) sketch.addPoint(new SketchPoint('m$i', coordinates[i][0], coordinates[i][1]));
+    for (i in 0...coordinates.length) sketch.addPoint(SketchPoint('m$i', coordinates[i][0], coordinates[i][1]));
     sketch.addEntity(SketchEntity.line("la", "m0", "m1")).addEntity(SketchEntity.line("lb", "m3", "m4"))
       .addEntity(SketchEntity.line("lc", "m5", "m6")).addEntity(SketchEntity.arc("sweep", "m9", "m7", "m8"))
       .addEntity(SketchEntity.arc("turn", "m9", "m8", "m7", true)).addEntity(SketchEntity.circle("disc", "m10", 1.5));
@@ -146,9 +146,9 @@ class SketchJacobianSmoke {
 
   /** A conic arc with a point on it, a line tangent to it, and a line joined to it with G1. */
   static function conics():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var coordinates = [[0.0, 0.0], [6.0, 5.0], [10.0, 0.5], [4.0, 3.4], [-1.0, 5.2], [11.0, 5.4], [-5.0, -3.0]];
-    for (i in 0...coordinates.length) sketch.addPoint(new SketchPoint('k$i', coordinates[i][0], coordinates[i][1]));
+    final sketch = ConstrainedSketch();
+    final coordinates = [[0.0, 0.0], [6.0, 5.0], [10.0, 0.5], [4.0, 3.4], [-1.0, 5.2], [11.0, 5.4], [-5.0, -3.0]];
+    for (i in 0...coordinates.length) sketch.addPoint(SketchPoint('k$i', coordinates[i][0], coordinates[i][1]));
     sketch.addEntity(SketchEntity.conic("arc", "k0", "k1", "k2", 0.4)).addEntity(SketchEntity.line("graze", "k4",
       "k5")).addEntity(SketchEntity.line("lead", "k6", "k0"));
     sketch.addConstraint(SketchConstraint.pointOn("on", "k3", "arc")).addConstraint(SketchConstraint.tangent("rest",
@@ -162,8 +162,8 @@ class SketchJacobianSmoke {
     so their contact is the nearest approach: the cases where the nearest point is not a stationary one. The random poses of `checkSketch` rarely reach them.
    */
   static function splineEnds():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var coordinates = [
+    final sketch = ConstrainedSketch();
+    final coordinates = [
       [0.0, 0.0],
       [2.0, 5.5],
       [5.0, 6.0],
@@ -178,7 +178,7 @@ class SketchJacobianSmoke {
       [-3.0, 3.0],
       [-3.0, 9.0]
     ];
-    for (i in 0...coordinates.length) sketch.addPoint(new SketchPoint('e$i', coordinates[i][0], coordinates[i][1]));
+    for (i in 0...coordinates.length) sketch.addPoint(SketchPoint('e$i', coordinates[i][0], coordinates[i][1]));
     sketch.addEntity(SketchEntity.spline("curve", ["e0", "e1", "e2", "e3", "e4"])).addEntity(SketchEntity.line("steep",
       "e9", "e10")).addEntity(SketchEntity.line("away", "e11", "e12"));
     sketch.addConstraint(SketchConstraint.pointOn("before", "e5",
@@ -192,8 +192,8 @@ class SketchJacobianSmoke {
 
   /** The same for a conic arc. */
   static function conicEnds():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var coordinates = [
+    final sketch = ConstrainedSketch();
+    final coordinates = [
       [0.0, 0.0],
       [6.0, 5.0],
       [10.0, 0.5],
@@ -206,7 +206,7 @@ class SketchJacobianSmoke {
       [-3.0, 3.0],
       [-3.0, 9.0]
     ];
-    for (i in 0...coordinates.length) sketch.addPoint(new SketchPoint('c$i', coordinates[i][0], coordinates[i][1]));
+    for (i in 0...coordinates.length) sketch.addPoint(SketchPoint('c$i', coordinates[i][0], coordinates[i][1]));
     sketch.addEntity(SketchEntity.conic("arc", "c0", "c1", "c2", 0.4)).addEntity(SketchEntity.line("steep", "c7",
       "c8")).addEntity(SketchEntity.line("away", "c9", "c10"));
     sketch.addConstraint(SketchConstraint.pointOn("before", "c3",
@@ -220,8 +220,8 @@ class SketchJacobianSmoke {
 
   /** A cubic spline with a point on it and a line near the top of its arch, tangent to it. */
   static function splines():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var coordinates = [
+    final sketch = ConstrainedSketch();
+    final coordinates = [
       [0.0, 0.0],
       [2.0, 5.5],
       [5.0, 6.0],
@@ -231,7 +231,7 @@ class SketchJacobianSmoke {
       [-1.0, 7.4],
       [12.0, 7.1]
     ];
-    for (i in 0...coordinates.length) sketch.addPoint(new SketchPoint('s$i', coordinates[i][0], coordinates[i][1]));
+    for (i in 0...coordinates.length) sketch.addPoint(SketchPoint('s$i', coordinates[i][0], coordinates[i][1]));
     sketch.addEntity(SketchEntity.spline("curve", ["s0", "s1", "s2", "s3", "s4"])).addEntity(SketchEntity.line("flat",
       "s6", "s7"));
     sketch.addConstraint(SketchConstraint.pointOn("on-curve", "s5", "curve"))
@@ -242,8 +242,8 @@ class SketchJacobianSmoke {
 
   /** G1 and G2 where a line, an arc and splines meet. */
   static function joins():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var coordinates = [
+    final sketch = ConstrainedSketch();
+    final coordinates = [
       [0.0, 0.0],
       [2.0, 1.0],
       [4.5, 1.2],
@@ -256,7 +256,7 @@ class SketchJacobianSmoke {
       [8.0, 2.2],
       [6.0, 6.0]
     ];
-    for (i in 0...coordinates.length) sketch.addPoint(new SketchPoint('j$i', coordinates[i][0], coordinates[i][1]));
+    for (i in 0...coordinates.length) sketch.addPoint(SketchPoint('j$i', coordinates[i][0], coordinates[i][1]));
     // j0..j3 a spline, j3..j4 a line, j4 centre j5 start j6 end an arc, j6..j10 a spline.
     sketch.addEntity(SketchEntity.spline("first", ["j0", "j1", "j2", "j3"])).addEntity(SketchEntity.line("segment",
       "j3", "j4"))
@@ -276,8 +276,8 @@ class SketchJacobianSmoke {
 
   /** An ellipse and an elliptic arc with points on them, a tangent line, and dimensions on the minor radius. */
   static function ellipses():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var coordinates = [
+    final sketch = ConstrainedSketch();
+    final coordinates = [
       [0.4, 0.2],
       [6.1, 1.3],
       [2.5, 3.1],
@@ -288,7 +288,7 @@ class SketchJacobianSmoke {
       [5.1, 2.9],
       [3.3, 9.9]
     ];
-    for (i in 0...coordinates.length) sketch.addPoint(new SketchPoint('e$i', coordinates[i][0], coordinates[i][1]));
+    for (i in 0...coordinates.length) sketch.addPoint(SketchPoint('e$i', coordinates[i][0], coordinates[i][1]));
     sketch.addEntity(SketchEntity.ellipse("ell", "e0", "e1", 2.4)).addEntity(SketchEntity.ellipseArc("arc", "e2", "e4",
       3.1, "e5", "e6"))
       .addEntity(SketchEntity.line("tan", "e3", "e8")).addEntity(SketchEntity.ellipseArc("back", "e0", "e1", 2.4, "e7",
@@ -304,18 +304,18 @@ class SketchJacobianSmoke {
   }
 
   static function scaled(source:ConstrainedSketch, factor:Float):ConstrainedSketch {
-    var result = new ConstrainedSketch(source.plane, source.units, source.settings);
-    for (point in source.points()) result.addPoint(new SketchPoint(point.id, point.x * factor, point.y * factor));
+    final result = ConstrainedSketch(source.plane, source.units, source.settings);
+    for (point in source.points()) result.addPoint(SketchPoint(point.id, point.x * factor, point.y * factor));
     for (entity in source.entities()) {
       result.addEntity(switch entity.kind {
         case "circle": SketchEntity.circle(entity.id, entity.first, entity.radius * factor);
         case "ellipse": SketchEntity.ellipse(entity.id, entity.first,
-          entity.second ?? throw new Exception("Missing second point"), entity.radius * factor);
+          entity.second ?? throw Exception("Missing second point"), entity.radius * factor);
         case "spline": entity;
         case "ellipseArc": SketchEntity.ellipseArc(entity.id, entity.first,
-          entity.second ?? throw new Exception("Missing second point"), entity.radius * factor,
-          entity.third ?? throw new Exception("Missing third point"),
-          entity.fourth ?? throw new Exception("Missing fourth point"),
+          entity.second ?? throw Exception("Missing second point"), entity.radius * factor,
+          entity.third ?? throw Exception("Missing third point"),
+          entity.fourth ?? throw Exception("Missing fourth point"),
           entity.clockwise);
         default: entity;
       });
@@ -330,7 +330,7 @@ class SketchJacobianSmoke {
   /** The constraint that emits residual `row` (rows per kind as the solver emits them). */
   static function rowOwner(sketch:ConstrainedSketch, row:Int):String {
     for (constraint in sketch.constraints()) {
-      var rows = switch constraint.kind {
+      final rows = switch constraint.kind {
         case "fixed", "coincident", "concentric", "angle", "symmetric", "midpoint", "collinear", "pointSymmetric",
           "translated", "rotated", "g2": 2;
         default: 1;

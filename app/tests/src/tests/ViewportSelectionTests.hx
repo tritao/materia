@@ -32,20 +32,22 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
   }
 
   static function runWithEvents(events:EventPump):Void {
-    var data = SceneVisibilityTests.data();
+    final data = SceneVisibilityTests.data();
     for (item in data) {
       item.x = item.id == "project:tool" ? 0 : 10;
     }
-    var definition = SceneVisibilityTests.definition();
+    final definition = SceneVisibilityTests.definition();
     for (occurrence in definition.occurrences) occurrence.includePath = "machine/axes/tooling";
-    var scene = new EditorScene(data), tree = new EditorSceneTree(scene, definition);
-    var host = UiHostContext.detached(TestPaths.hostFonts(), events);
-    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    var fonts = FontCollection.create();
+    final scene = EditorScene(data);
+    final tree = EditorSceneTree(scene, definition);
+    final host = UiHostContext.detached(TestPaths.hostFonts(), events);
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
-    var viewport = new EditorPerspectiveViewport("selection-test", scene, host, style), ui = new UiContext(null, fonts);
+    final viewport = EditorPerspectiveViewport("selection-test", scene, host, style);
+    final ui = UiContext(null, fonts);
     viewport.selectionTree = tree;
-    var frame = new LayoutFrame(800, 600);
+    final frame = LayoutFrame(800, 600);
     defer {
       ui.dispose();
       viewport.dispose();
@@ -54,7 +56,7 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
     }
     ui.submit(viewport.view(), frame);
     tree.selectKey("scene");
-    var baseView = viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600));
+    final baseView = viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600));
     check(baseView.selectionOverrideCount() == 0, "rendering starts without selection overrides");
     check(baseView.studioEnvironmentEnabled(), "a prepared view carries the studio look without a live paint");
     viewport.camera.orbit(5, 2);
@@ -67,7 +69,7 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
     check(viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600)).selectionOverrideCount() == 0,
       "clearing selection removes its retained tint");
     viewport.setSimulationState(true, [{id: "project:tool", position: [2, 3, 4], rotation: [0, 0, 0, 1]}], 1);
-    var posed = viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600));
+    final posed = viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600));
     check(posed.poseOverrideCount() == 1, "runtime poses reach the retained rendering view");
     check(posed.studioEnvironmentEnabled(), "a rebuilt view keeps the studio look");
     viewport.setSimulationState(false, [], 2);
@@ -83,22 +85,24 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
     viewport.camera.frame(0, 0, 0, 4, 3, 2, 800 / 600);
     var point = viewport.camera.project(0, 0, 0, 800, 600);
     if (point == null) throw "Missing projected test point";
-    var x = point.x, y = point.y, path = tree.objectPath("project:tool");
+    var x = point.x;
+    var y = point.y;
+    final path = tree.objectPath("project:tool");
     check(path.length >= 6, "fixture has deep authored assembly groups");
     check(viewport.pick(x, y) == "project:tool", "ray hits the nested part");
-    var original = tree.selectionKey();
+    final original = tree.selectionKey();
     ui.pointerDown(x, y, 0);
     check(tree.selectionKey() == original, "press alone does not advance hierarchy");
     ui.pointerCancel(0, x, y);
     check(tree.selectionKey() == original, "cancelled click does not select");
-    var history = scene.document.history.undoCount;
+    final history = scene.document.history.undoCount;
     for (_ in 0...3) {
       ui.pointerDown(x, y, 0);
       ui.pointerUp(x, y, 0);
       check(tree.selectionKey() == "project:tool", "each completed click selects the hit part directly");
       check(tree.selectedObjects().length == 1 && tree.selectedObjects()[0] == "project:tool",
         "viewport selection highlights only the hit occurrence");
-      var view = scene.configureRenderView(new nativekit.scene.SceneView(),
+      final view = scene.configureRenderView(nativekit.scene.SceneView(),
         viewport.camera.viewProjection(800 / 600),
         null,
         null,
@@ -188,12 +192,13 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
     check(tree.selectionKey() == "project:tool", "drag selects the physical part directly");
     check(viewport.navigationPointer == null, "drag releases pointer capture");
     // Direct viewport selection reveals every authored ancestor in the tree.
-    var treeUi = new UiContext(null, fonts), treeStyle = new LayoutStyle();
+    final treeUi = UiContext(null, fonts);
+    final treeStyle = LayoutStyle();
     treeStyle.width = LayoutAxis.fixed(300);
     treeStyle.height = LayoutAxis.fixed(160);
     // Each frame describes the tree again, as the Hierarchy panel does; a selection given anew opens its path.
-    var shown = new TreeController();
-    function describe():TreeView return new TreeView(tree,
+    final shown = TreeController();
+    function describe():TreeView return TreeView(tree,
       treeStyle,
       tree.scrollController,
       160,
@@ -201,13 +206,13 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
       ["scene"],
       treeController: shown,
       selectedPath: tree.selectionPath());
-    treeUi.submit(describe(), new LayoutFrame(300, 160));
+    treeUi.submit(describe(), LayoutFrame(300, 160));
     for (key in path.slice(1, path.length - 1)) shown.setExpanded(key, false);
     tree.selectKey("project:cover");
-    treeUi.submit(describe(), new LayoutFrame(300, 160));
+    treeUi.submit(describe(), LayoutFrame(300, 160));
     tree.selectKey("project:tool");
-    treeUi.submit(describe(), new LayoutFrame(300, 160));
-    treeUi.submit(describe(), new LayoutFrame(300, 160));
+    treeUi.submit(describe(), LayoutFrame(300, 160));
+    treeUi.submit(describe(), LayoutFrame(300, 160));
     for (key in path.slice(1, path.length - 1)) check(shown.isExpanded(key), 'tree reveals ancestor $key');
     check(shown.selectedKey == "project:tool", "deep picked row is selected");
     check(tree.scrollController.offsetY > 0, "deep row scrolls into view");
@@ -217,8 +222,8 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
     ui.key(UiEventKind.KeyUp, UiKey.Space);
     check(scene.isVisible("project:tool"), "simulation mode blocks visibility edits");
     viewport.simulationActive = false;
-    var field = new haxeon.ui.widgets.text.TextField("", _ -> {});
-    var fieldNode = ui.submit(field, frame);
+    final field = haxeon.ui.widgets.text.TextField("", _ -> {});
+    final fieldNode = ui.submit(field, frame);
     ui.focusWidget(fieldNode.id);
     ui.key(UiEventKind.KeyDown, UiKey.Space);
     ui.key(UiEventKind.KeyUp, UiKey.Space);

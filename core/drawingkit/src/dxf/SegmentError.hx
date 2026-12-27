@@ -11,10 +11,8 @@ enum SegmentErrorKind {
 
 /** Domain-neutral geometry error for exact 2D line and circular-arc segments. */
 class SegmentError extends Exception {
-  public final kind:SegmentErrorKind;
 
-  public function new(kind:SegmentErrorKind, message:String) {
-    this.kind = kind;
+  public function new(public final kind:SegmentErrorKind, message:String) {
     super(message);
   }
 }

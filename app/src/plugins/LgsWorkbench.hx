@@ -58,7 +58,7 @@ private class OverlayCache {
   public function of(frame:framingkit.ResolvedFraming):ConnectionOverlay {
     final old = last;
     if (old != null && old.matches(frame)) return old;
-    final next = new ConnectionOverlay(frame);
+    final next = ConnectionOverlay(frame);
     last = next;
     return next;
   }
@@ -109,7 +109,7 @@ class LgsWorkbench implements Workbench implements Observable {
   var repairLabel = "";
   var rimPanel = "";
   public var inspection = "Off";
-  final overlays = new OverlayCache();
+  final overlays = OverlayCache();
 
   public function overlay(state:ArchitectureSession):Null<ConnectionOverlay> {
     final frame = state.geometry.framing;
@@ -159,8 +159,8 @@ class LgsWorkbench implements Workbench implements Observable {
     if (p.supports.reviews.length > 0) inspectSupport(state, 0);
   }
 
-  function rules():SteelRules return rimPanel != "" ? new SteelRules("", "", "", autoBase: true,
-    rimPanel:) : new SteelRules(exteriorId, interiorId, bearingId, scopeId, includeFramed, autoBase,
+  function rules():SteelRules return rimPanel != "" ? SteelRules("", "", "", autoBase: true,
+    rimPanel:) : SteelRules(exteriorId, interiorId, bearingId, scopeId, includeFramed, autoBase,
     floorProfile, joistAxis, joistSpacing, replaceFloors, roofPattern, cassetteSpacing);
 
   public function currentPreview(state:ArchitectureSession):Null<SteelLayout> {
@@ -185,13 +185,15 @@ class LgsWorkbench implements Workbench implements Observable {
   public function inspectSupport(state:ArchitectureSession, index:Int):Void {
     final p = currentPreview(state);
     if (p == null || index < 0 || index >= p.supports.reviews.length) return;
-    final review = p.supports.reviews[index], d = review.diagnostic;
+    final review = p.supports.reviews[index];
+    final d = review.diagnostic;
     if (d != null) showFocus(state, ConnectionFocus.rim(d));
     state.reportFramingStatus(review.reason);
   }
 
   public function previewRepair(state:ArchitectureSession, axis:String, spacing:Int):Void {
-    final p = currentPreview(state), d = highlight?.diagnostic;
+    final p = currentPreview(state);
+    final d = highlight?.diagnostic;
     if (p == null || d == null || originalLayout != null) return;
     switch p.repair(d, axis, spacing, framingkit.geometry.WallInterference.check) {
       case Err(reason): state.reportFramingStatus("No repair applied. " + reason);
@@ -207,7 +209,8 @@ class LgsWorkbench implements Workbench implements Observable {
   }
 
   public function restorePreview(state:ArchitectureSession):Void {
-    final before = originalLayout, previous = originalFocus;
+    final before = originalLayout;
+    final previous = originalFocus;
     if (currentPreview(state) == null || before == null) return;
     proposal = before;
     resetReview();
@@ -251,12 +254,10 @@ class LgsWorkbench implements Workbench implements Observable {
     }
   }
 
-  final owner:ArchitectureSession;
   final description:WorkbenchDescriptor;
 
-  public function new(owner:ArchitectureSession) {
-    this.owner = owner;
-    description = new WorkbenchDescriptor(id(), title(), Architecture,
+  public function new(final owner:ArchitectureSession) {
+    description = WorkbenchDescriptor(id(), title(), Architecture,
       title() + " tools for building documents", false, [for (command in commands(owner)) command.id]);
   }
 
@@ -296,7 +297,7 @@ class LgsWorkbench implements Workbench implements Observable {
     project(geometry, records);
 
   public function handles(state:ArchitectureSession, scene:EditorScene):Null<ViewportParameters>
-    return new StudHandles(state, scene, this);
+    return StudHandles(state, scene, this);
 
   static function wall(state:ArchitectureSession, scene:EditorScene):Null<Wall> {
     final key = ArchitectureGeometry.sourceId(scene.selectedId);
@@ -316,7 +317,8 @@ class LgsWorkbench implements Workbench implements Observable {
       enabled = true;
       return;
     }
-    final old = mode, target = isolated;
+    final old = mode;
+    final target = isolated;
     mode = "Combined";
     isolated = "";
     if (!state.refreshView()) {
@@ -342,7 +344,8 @@ class LgsWorkbench implements Workbench implements Observable {
       return;
     }
     if (!enabled) toggle(state, scene);
-    final old = mode, target = isolated;
+    final old = mode;
+    final target = isolated;
     isolated = next == "Isolate" && selected != null ? selected.id : "";
     mode = next;
     if (!state.refreshView()) {
@@ -365,7 +368,9 @@ class LgsWorkbench implements Workbench implements Observable {
   public function project(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void {
     if (!enabled) return;
     final frame = geometry.framing;
-    final steel:Map<String, Bool> = [], hosts:Map<String, Bool> = [], skins:Map<String, Bool> = [];
+    final steel:Map<String, Bool> = [];
+    final hosts:Map<String, Bool> = [];
+    final skins:Map<String, Bool> = [];
     function part(key:String):String {
       final pair = key.splitOnce("/");
       return "hxon:" + (pair == null ? key : pair.before + ":derived:" + pair.after);
@@ -518,14 +523,14 @@ class LgsWorkbench implements Workbench implements Observable {
 
   /** What the ribbon tab offers, for the command palette and shortcuts. */
   public function commands(state:ArchitectureSession):Array<Command> {
-    final views = [for (name in VIEWS) new Command("lgs.view-" + name.toLowerCase(), "LGS view: " + name,
+    final views = [for (name in VIEWS) Command("lgs.view-" + name.toLowerCase(), "LGS view: " + name,
       () -> view(state, state.currentScene(), name), checked: () -> enabled && mode == name)];
     return [
-      new Command("lgs.toggle", "LGS framing controls", () -> toggle(state, state.currentScene()),
+      Command("lgs.toggle", "LGS framing controls", () -> toggle(state, state.currentScene()),
         checked: () -> enabled),
-      new Command("lgs.mark-wall", "Mark wall for LGS framing", () -> openAndMark(state, state.currentScene()),
+      Command("lgs.mark-wall", "Mark wall for LGS framing", () -> openAndMark(state, state.currentScene()),
         enabled: () -> wall(state, state.currentScene()) != null),
-      new Command("lgs.frame-walls", "Frame walls with LGS", () -> openAndFrame(state, state.currentScene()),
+      Command("lgs.frame-walls", "Frame walls with LGS", () -> openAndFrame(state, state.currentScene()),
         enabled: () -> batch.length > 0 || wall(state, state.currentScene()) != null)
     ].concat(views);
   }
@@ -571,14 +576,14 @@ class LgsWorkbench implements Workbench implements Observable {
           final plan = state.plan;
           function distance(key:String, label:String, current:Float,
               change:(Int) -> Result<archkit.Plan, String>):Void {
-            final options = new PropertyDescriptorOptions {category = "LGS layout", recordHistory = false,
+            final options = PropertyDescriptorOptions {category = "LGS layout", recordHistory = false,
               readOnly = state.accepted != state.draft, commit = (_, value, _) -> switch value {
                 case Float(n) if (state.plan == plan && n >= 0 && n <= 2147483647 && n == Math.floor(n)):
                   state.create(change((n).toInt())) ? Applied : Rejected(state.message);
                 default: Rejected("Select the current wall and enter whole millimetres");
               }
             };
-            rows.unshift(new PropertyDescriptor("lgs." + key, label, PropertyType.Float, () -> Float(current),
+            rows.unshift(PropertyDescriptor("lgs." + key, label, PropertyType.Float, () -> Float(current),
               (_, _) -> {},
               options));
           }
@@ -629,7 +634,7 @@ class LgsWorkbench implements Workbench implements Observable {
 
   /** Up to `widest`, and narrower in a narrow Inspector, where a fixed width would pass its edge. */
   static function field(widest:Float):LayoutStyle {
-    final style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(MENU_WIDTH.min(widest), widest, 1.0, 0.0),
       height = LayoutAxis.fixed(28)
     };
@@ -638,13 +643,13 @@ class LgsWorkbench implements Workbench implements Observable {
 
   /** Text that wraps where the Inspector is too narrow for it. */
   static function label(key:String, value:String):Keyed
-    return new Keyed(key, new Text(value, null, null, TextStyleOverride.paragraph(TextWrap.Word)));
+    return Keyed(key, Text(value, null, null, TextStyleOverride.paragraph(TextWrap.Word)));
 
   public function controls(state:ArchitectureSession, scene:EditorScene,
       files:Null<SceneFileDialogs>):Array<Array<Keyed>> {
     final rows = controlRows(state, scene, files);
     if (!enabled) return rows;
-    final bar = new LayoutStyle {
+    final bar = LayoutStyle {
       width = LayoutAxis.stretch(),
       wrapMode = LayoutWrapMode.Wrap,
       childAlignY = LayoutAlignmentY.Center,
@@ -652,15 +657,15 @@ class LgsWorkbench implements Workbench implements Observable {
       rowGap = 4
     };
     // The right padding keeps the controls clear of the scrollbar.
-    final stack = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 8, padding = new Insets(0, 0, 12, 0)};
+    final stack = LayoutStyle {width = LayoutAxis.stretch(), childGap = 8, padding = Insets(0, 0, 12, 0)};
     // A wrapping row never narrows what it holds, so an only child goes in the column, which shortens or wraps it.
     final lines = [for (i in 0...rows.length)
-      new Keyed("line-" + i, rows[i].length == 1 ? rows[i][0] : new Row(rows[i], bar))];
-    final viewport = new LayoutStyle {
+      Keyed("line-" + i, rows[i].length == 1 ? rows[i][0] : Row(rows[i], bar))];
+    final viewport = LayoutStyle {
       width = LayoutAxis.grow(0.0, 0.0, 1.0, 0.0),
       height = LayoutAxis.fit(0.0, CONTROLS_HEIGHT)
     };
-    return [[new Keyed("lgs-controls", new ScrollView(new Column(lines, stack), viewport, label: "LGS controls",
+    return [[Keyed("lgs-controls", ScrollView(Column(lines, stack), viewport, label: "LGS controls",
       scrollbarVisibility: ScrollbarVisibility.Always))]];
   }
 
@@ -672,35 +677,35 @@ class LgsWorkbench implements Workbench implements Observable {
     if (!enabled) return exports.length == 0 ? [] : [exports];
     function menu(key:String, label:String, items:Array<SelectOption<String>>, current:String, width:Float,
         run:(String) -> Void):Keyed
-      return new Keyed(key, new Select<String>(items, current, run, field(width), accessibilityLabel: label));
+      return Keyed(key, Select<String>(items, current, run, field(width), accessibilityLabel: label));
     function choices(values:Array<String>):Array<SelectOption<String>> return [for (s in values)
-      new SelectOption<String>(s, s, s)];
+      SelectOption<String>(s, s, s)];
     function btn(key:String, label:String, run:() -> Void, ?name:String):Keyed
-      return new Keyed(key, new Button(label, null, run, ellipsizeLabel: true, accessibilityLabel: name));
+      return Keyed(key, Button(label, null, run, ellipsizeLabel: true, accessibilityLabel: name));
     final systems = SteelTemplates.list(state.plan);
     if (automatic) {
       if (rimPanel != "") {
         rows.push([label("panel-title", "Connect floor #" + rimPanel)]);
       }
       else {
-        final levels = [new SelectOption<String>("all", "Whole building", "")];
-        for (l in state.plan.levels) levels.push(new SelectOption<String>(l.id, l.label, l.id));
+        final levels = [SelectOption<String>("all", "Whole building", "")];
+        for (l in state.plan.levels) levels.push(SelectOption<String>(l.id, l.label, l.id));
         rows.push([
           menu("scope", "Frame storey or building", levels, scopeId, 155, s -> scopeId = s),
           btn("existing", includeFramed ? "Include existing steel" : "Skip existing steel",
             () -> includeFramed = !includeFramed)
         ]);
         function mapping(key:String, title:String, id:String, set:(String) -> Void):Void {
-          final items = [new SelectOption<String>("skip", "Skip", "")];
-          for (s in systems) items.push(new SelectOption<String>(s.id, s.name + " #" + s.id, s.id));
+          final items = [SelectOption<String>("skip", "Skip", "")];
+          for (s in systems) items.push(SelectOption<String>(s.id, s.name + " #" + s.id, s.id));
           rows.push([label(key + "-title", title), menu(key, title + " system", items, id, 228, set)]);
         }
         mapping("exterior", "Exterior", exteriorId, s -> exteriorId = s);
         mapping("interior", "Interior", interiorId, s -> interiorId = s);
         mapping("bearing", "Bearing", bearingId, s -> bearingId = s);
-        final profiles = [new SelectOption<String>("off", "Skip floors", "")];
+        final profiles = [SelectOption<String>("off", "Skip floors", "")];
         for (preset in SteelPreset.floors()) {
-          profiles.push(new SelectOption<String>(preset.profile, preset.profile,
+          profiles.push(SelectOption<String>(preset.profile, preset.profile,
             preset.profile));
         }
         rows.push([
@@ -718,7 +723,7 @@ class LgsWorkbench implements Workbench implements Observable {
           rows.push([btn("replace-floors", replaceFloors ? "Replace plain slabs and joists" : "Keep existing floors",
             () -> replaceFloors = !replaceFloors)]);
         }
-        final patterns = [new SelectOption<String>("off", "Skip roofs",
+        final patterns = [SelectOption<String>("off", "Skip roofs",
           "")].concat(choices(framingkit.LatticeJoist.patterns()));
         rows.push([
           label("roof-title", "Gable and mono roofs"),
@@ -756,7 +761,9 @@ class LgsWorkbench implements Workbench implements Observable {
         final run = p.frame.floors.find(f -> f.panel.id == d.panel);
         if (run != null && p.rules.autoBase && (p.rules.floorProfile == "" || p.supports.floors.contains(d.panel))
           && !run.storey.frameFixings.exists(f -> f.mode != "hanger")) {
-          final panel = run.panel, axis = panel.turned ? "x" : "y", other = panel.turned ? "y" : "x";
+          final panel = run.panel;
+          final axis = panel.turned ? "x" : "y";
+          final other = panel.turned ? "y" : "x";
           final repairs = [btn("rotate-rim", "Preview " + other.toUpperCase() + " span",
             () -> previewRepair(state, other, panel.joistSpacing))];
           final tighter = [600, 450, 400, 300].find(value -> value < panel.joistSpacing);
@@ -791,11 +798,11 @@ class LgsWorkbench implements Workbench implements Observable {
         }
       }
       rows.push([label("summary", p.members + " proposed members in teal, " + p.skipped + " skipped walls")]);
-      final affected = [new SelectOption<String>("pick", p.walls.length + " affected walls", "")];
+      final affected = [SelectOption<String>("pick", p.walls.length + " affected walls", "")];
       for (run in p.frame.walls) {
         if (p.changed.exists(run.wall.id)) {
           final wall = run.wall;
-          affected.push(new SelectOption<String>(wall.id,
+          affected.push(SelectOption<String>(wall.id,
             wall.label + " #" + wall.id + " / " + wall.assembly.label + " (" + run.schedule.length + ")", wall.id));
         }
       }
@@ -826,8 +833,8 @@ class LgsWorkbench implements Workbench implements Observable {
         }
         final title = concrete + " anchors, " + (p.anchors.length - concrete) + " base rivets, " + p.bearings.length
           + " rim fixings, " + p.supports.reviews.length + " to review";
-        final options = [new SelectOption<String>("summary", title, "")];
-        for (i in 0...items.length) options.push(new SelectOption<String>("base-" + i, items[i].text, '${i}'));
+        final options = [SelectOption<String>("summary", title, "")];
+        for (i in 0...items.length) options.push(SelectOption<String>("base-" + i, items[i].text, '${i}'));
         rows.push([menu("base-fixings", "Proposed base fixings and support reviews", options, "", 320, s -> {
           final i = (switch app.ui.DraftInput.integer(s) {
             case Ok(n): n;
@@ -852,11 +859,11 @@ class LgsWorkbench implements Workbench implements Observable {
       final changed = p.changed;
       final spacers = p.audit.findings.filter(f -> f.code == "JUNCTION_SPACER"
         && (changed.exists(f.host) || changed.exists(f.connection)));
-      final changes = [new SelectOption<String>("summary",
+      final changes = [SelectOption<String>("summary",
         clashes.length + " clashes, " + p.adjustments.length + " fixes, " + spacers.length + " spacer rows", "")];
       final details = [for (hit in clashes) hit.detail()].concat(p.adjustments);
       for (row in spacers) details.push("#" + row.host + " / #" + row.connection + " " + row.detail);
-      for (i in 0...details.length) changes.push(new SelectOption<String>("detail-" + i, details[i], '${i}'));
+      for (i in 0...details.length) changes.push(SelectOption<String>("detail-" + i, details[i], '${i}'));
       rows.push([menu("junctions", "Wall junction clashes and automatic fixes", changes, "", 320, s -> {
         final i = (switch app.ui.DraftInput.integer(s) {
           case Ok(n): n;
@@ -876,11 +883,11 @@ class LgsWorkbench implements Workbench implements Observable {
         rows.push([label("cut-" + profile, profile + "   " + Math.fround(mm / 10) / 100 + " m")]);
       for (material => area in p.finishes)
         rows.push([label("finish-" + material, material + "   " + Math.fround(area / 10000) / 100 + " m²")]);
-      final findings = [new SelectOption<String>("pick",
+      final findings = [SelectOption<String>("pick",
         "Building: " + p.audit.errors + " errors, " + p.audit.reviews + " reviews", "")];
       final issues = p.audit.findings.filter(f -> f.severity == "error" || f.severity == "review");
       for (f in issues) {
-        findings.push(new SelectOption<String>("issue-" + findings.length,
+        findings.push(SelectOption<String>("issue-" + findings.length,
           f.severity + " " + f.code + " #" + f.host + " " + f.detail, '${findings.length}'));
       }
       rows.push([menu("findings", "Building connection audit", findings, "", 320, s -> {
@@ -903,16 +910,16 @@ class LgsWorkbench implements Workbench implements Observable {
     }
     final data = overlay(state);
     if (data != null) {
-      final options = [new SelectOption<String>("summary",
+      final options = [SelectOption<String>("summary",
         data.audit.errors + " errors, " + data.audit.reviews + " reviews", "")];
       for (i in 0...data.issues.length) {
         final issue = data.issues[i];
-        options.push(new SelectOption<String>("issue-" + i, issue.code + " / " + data.target(issue), '${i}'));
+        options.push(SelectOption<String>("issue-" + i, issue.code + " / " + data.target(issue), '${i}'));
       }
       final displays = [
-        new SelectOption<String>("off", "Trace off", "Off"),
-        new SelectOption<String>("route", "Trace route", "Route"),
-        new SelectOption<String>("issues", "Show issues", "Issues")
+        SelectOption<String>("off", "Trace off", "Off"),
+        SelectOption<String>("route", "Trace route", "Route"),
+        SelectOption<String>("issues", "Show issues", "Issues")
       ];
       rows.push([menu("inspection", "Connection overlay", displays, inspection, 125, s -> inspection = s),
         menu("audit-issues", "Go to audit finding", options, "", 190, s -> {
@@ -940,10 +947,10 @@ class LgsWorkbench implements Workbench implements Observable {
         else {
           rows.push([label("route-legend", "Yellow selection · Teal supports · Orange fixings")]);
           final end = steps[steps.length - 1].to;
-          final path = [new SelectOption<String>("end", steps.length + " fixings to #" + end, "")];
+          final path = [SelectOption<String>("end", steps.length + " fixings to #" + end, "")];
           for (i in 0...steps.length) {
             final step = steps[i];
-            path.push(new SelectOption<String>("step-" + i, (i + 1) + ". " + step.from + " → " + step.to, '${i}'));
+            path.push(SelectOption<String>("step-" + i, (i + 1) + ". " + step.from + " → " + step.to, '${i}'));
           }
           rows.push([menu("route", "Follow foundation route", path, "", 320, s -> {
             final index = (switch app.ui.DraftInput.integer(s) {
@@ -960,15 +967,15 @@ class LgsWorkbench implements Workbench implements Observable {
     }
     final selected = scene.selectedId;
     final w = wall(state, scene);
-    final walls = [new SelectOption<String>("pick", "Choose wall", "")];
+    final walls = [SelectOption<String>("pick", "Choose wall", "")];
     for (l in state.plan.levels) {
       for (item in l.walls)
-        walls.push(new SelectOption<String>(item.id, l.label + " / " + item.label, item.id));
+        walls.push(SelectOption<String>(item.id, l.label + " / " + item.label, item.id));
     }
     // Refusing Isolate once it is chosen would leave the menu showing a view that is not on.
     final framed = w != null && w.assembly.wallContribution == SteelFraming.ID;
     final views = [for (name in VIEWS)
-      new SelectOption<String>(name, name, name, name != "Isolate" || framed || mode == name)];
+      SelectOption<String>(name, name, name, name != "Isolate" || framed || mode == name)];
     rows.push([menu("view", "3D visibility", views, mode, 119,
       s -> view(state, scene, s)),
       menu("wall", "Wall", walls, w == null ? "" : w.id, 150, s -> {
@@ -989,8 +996,8 @@ class LgsWorkbench implements Workbench implements Observable {
       rows.push([btn("starter-systems", "Add interior and exterior systems",
         () -> state.create(SteelTemplates.addStarters(state.plan)))]);
     } else {
-      final options = [new SelectOption<String>("pick", "Choose system", "")];
-      for (s in systems) options.push(new SelectOption<String>(s.id, s.name + " #" + s.id, s.id));
+      final options = [SelectOption<String>("pick", "Choose system", "")];
+      for (s in systems) options.push(SelectOption<String>(s.id, s.name + " #" + s.id, s.id));
       final chosen = systems.exists(s -> s.id == systemId) ? systemId : "";
       final actions = [menu("system", "Wall framing system", options, chosen, 198, s -> systemId = s)];
       if (chosen != "") {
@@ -1003,12 +1010,14 @@ class LgsWorkbench implements Workbench implements Observable {
     }
     if (w != null && framed) {
       rows.push([
-        new Keyed("system-name", new TextField(systemName, s -> systemName = s, field(173), "New system name",
+        Keyed("system-name", TextField(systemName, s -> systemName = s, field(173), "New system name",
           placeholder: "New system name")),
         btn("save-system", "Save system", () -> saveSystem(state, scene))
       ]);
       if (systems.exists(s -> s.id == w.assembly.id)) {
-        final current = state.plan, host = w.id, key = w.assembly.id;
+        final current = state.plan;
+        final host = w.id;
+        final key = w.assembly.id;
         rows.push([label("linked-system", w.assembly.label + " #" + key)]);
         rows.push([btn("reset-system", "Reset wall", () -> {
           if (state.plan == current) state.create(SteelTemplates.apply(current, [host], key));
@@ -1019,22 +1028,24 @@ class LgsWorkbench implements Workbench implements Observable {
     final run = frame?.walls?.find(r -> r.wall.id == ArchitectureGeometry.sourceId(selected));
     if (run != null) {
       final host = run.wall.id;
-      final parts = [new SelectOption<String>("host", "Wall properties", "hxon:" + host)];
+      final parts = [SelectOption<String>("host", "Wall properties", "hxon:" + host)];
       for (e in run.schedule) {
         final key = e.member.component.id;
-        parts.push(new SelectOption<String>(key, e.member.mark() + " / " + e.member.component.label,
+        parts.push(SelectOption<String>(key, e.member.mark() + " / " + e.member.component.label,
           "hxon:" + host + ":derived:" + key));
       }
       final m = run.schedule.find(e -> selected == "hxon:" + host + ":derived:" + e.member.component.id)?.member;
       // Without an option of its own a fastener or a board would show as the wall, which could then not be chosen.
       final other = m == null && selected != "hxon:" + host ? scene.object(selected) : null;
-      if (other != null) parts.push(new SelectOption<String>("selected", other.label, selected));
+      if (other != null) parts.push(SelectOption<String>("selected", other.label, selected));
       final tools = [menu("member", "Wall member", parts, selected, 164, s -> {
         if (s.contains(":derived:") && !scene.isVisible(s)) view(state, scene, "Steel");
         _ = scene.select(s);
       })];
       if (m != null && m.role == "stud" && m.bayEnd != "") {
-        final current = state.plan, member = m.component.id, end = m.bayEnd;
+        final current = state.plan;
+        final member = m.component.id;
+        final end = m.bayEnd;
         final start = Math.round(m.component.along + run.wall.startTrim);
         function nudge(delta:Int):Void {
           if (state.plan == current) state.create(SteelEdit.move(current, host, member, end, start + delta));
@@ -1051,11 +1062,11 @@ class LgsWorkbench implements Workbench implements Observable {
       final pins = connections(state, selected);
       final navigation:Array<Keyed> = [];
       if (pins.length > 0) {
-        final options = [new SelectOption<String>("pick", pins.length + " connections", "")];
+        final options = [SelectOption<String>("pick", pins.length + " connections", "")];
         for (key in pins) {
           final rest = key.removePrefix(host);
           final label = rest == "" ? "" : rest.slice(rest.indexAfter(rest.startIndex()));
-          options.push(new SelectOption<String>(key, label, key));
+          options.push(SelectOption<String>(key, label, key));
         }
         navigation.push(menu("pins", "Locate fastener", options, "", 160, s -> {
           if (s != "") locate(state, scene, s);
@@ -1064,8 +1075,8 @@ class LgsWorkbench implements Workbench implements Observable {
       if (selected.contains(":derived:") && m == null) {
         final links = mates(state, selected);
         if (links.length > 0) {
-          final options = [new SelectOption<String>("pick", "Connected members", "")];
-          for (key in links) options.push(new SelectOption<String>(key, key, key));
+          final options = [SelectOption<String>("pick", "Connected members", "")];
+          for (key in links) options.push(SelectOption<String>(key, key, key));
           navigation.push(menu("mates", "Connected members", options, "", 180, s -> {
             if (s != "") locate(state, scene, s);
           }));

@@ -7,7 +7,7 @@ class PathLoweringBudget {
       || (requested != null && requested.length != claimed.length)) {
       throw "Path lowering budget must cover every joint";
     }
-    var result = requested?.copy() ?? claimed.copy();
+    final result = requested?.copy() ?? claimed.copy();
     for (joint in 0...claimed.length) {
       if (!Math.isFinite(claimed[joint])
         || claimed[joint] <= 0 || !Math.isFinite(result[joint]) || result[joint] <= 0

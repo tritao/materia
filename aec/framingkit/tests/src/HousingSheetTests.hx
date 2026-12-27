@@ -20,7 +20,7 @@ function labels(view:Viewport):Array<String> {
 
 function sheetedT2Source():String {
   final base = HouseFiles.source("housing-t2.hxon");
-  final split = base.splitOnceLast("}") ?? throw new Exception("Expected closing brace");
+  final split = base.splitOnceLast("}") ?? throw Exception("Expected closing brace");
   final sheets =
     '
   section "Cross section" #f3 { plane = "yz" offset = 5000mm }
@@ -106,7 +106,8 @@ function sheetedT2Source():String {
 
 @:test function edgeDetailsNameBuiltThicknesses():Void {
   final page = Sheets.compose(FramingPipeline.load(sheetedT2Source()).unwrap(), "dea0").unwrap();
-  final raft = labels(page.views[0]), eave = labels(page.views[1]);
+  final raft = labels(page.views[0]);
+  final eave = labels(page.views[1]);
   // Upright strips are 480 mm tall. The note must give the 60 mm that is bought.
   Expect.that(raft.contains("XPS · 60 mm") && raft.contains("Raft waterproofing · 2 mm"));
   Expect.that(raft.contains("Concrete") && raft.contains("Screed · 55 mm"));

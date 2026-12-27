@@ -23,19 +23,19 @@ class WeldingCellFixture extends MachineAssembly {
   public static inline final CLAMP_X:Float = -60;
   public static inline final CLAMP_Y:Float = 62;
 
-  public final arm = new RobotArmFixture(false, new ArmWeldingToolFixture());
-  public final feeder = new WireFeeder(150, 240, 180);
-  public final source = new WeldingPowerSource();
-  public final cylinder = new GasCylinder();
-  public final clamp = new WorkClamp();
+  public final arm = RobotArmFixture(false, ArmWeldingToolFixture());
+  public final feeder = WireFeeder(150, 240, 180);
+  public final source = WeldingPowerSource();
+  public final cylinder = GasCylinder();
+  public final clamp = WorkClamp();
   public final work:WeldingWorkpieceFixture;
 
   public function new(?workpiece:WeldingWorkpieceFixture) {
     super();
-    work = workpiece ?? new WeldingWorkpieceFixture();
+    work = workpiece ?? WeldingWorkpieceFixture();
     group("Robot");
     include("arm", arm);
-    var tube = 40.0;
+    final tube = 40.0;
     addMemberConnector("arm/upperArm", "feederSeat", AssemblyFrames.alongY(tube, 0, 160, 1, 0, 0));
     group("Welding services");
     addComponent("feeder", feeder);
@@ -46,14 +46,14 @@ class WeldingCellFixture extends MachineAssembly {
     addComponent("cylinder", cylinder, at(-1000, 500, 0));
 
     group("Workholding");
-    addComponent("table", new ArmTable(900, 500, TABLE_TOP), at(0, TABLE_CENTRE_Y, 0));
-    var seatY = WORK_Y - TABLE_CENTRE_Y;
+    addComponent("table", ArmTable(900, 500, TABLE_TOP), at(0, TABLE_CENTRE_Y, 0));
+    final seatY = WORK_Y - TABLE_CENTRE_Y;
     addMemberConnector("table", "weldmentSeat", AssemblyFrames.axial(WORK_X, seatY, TABLE_TOP));
-    var stop = WeldingWorkpieceFixture.PLATE_WIDTH / 2 + FIXTURE_SIZE / 2;
+    final stop = WeldingWorkpieceFixture.PLATE_WIDTH / 2 + FIXTURE_SIZE / 2;
     addMemberConnector("table", "fixtureNearSeat", AssemblyFrames.axial(WORK_X, seatY - stop, TABLE_TOP));
     addMemberConnector("table", "fixtureFarSeat", AssemblyFrames.axial(WORK_X, seatY + stop, TABLE_TOP));
-    var fixture =
-      new ArmBlock(WeldingWorkpieceFixture.PLATE_LENGTH, FIXTURE_SIZE, FIXTURE_SIZE, "steel", "Fixture", true);
+    final fixture =
+      ArmBlock(WeldingWorkpieceFixture.PLATE_LENGTH, FIXTURE_SIZE, FIXTURE_SIZE, "steel", "Fixture", true);
     addComponent("fixtureNear", fixture);
     addComponent("fixtureFar", fixture);
     addMate("fixture-near-mate", "fixed", "table", "fixtureNearSeat", "fixtureNear", "base");
@@ -97,7 +97,8 @@ class WeldingCellFixture extends MachineAssembly {
 
   /** Lift the torch clear of the table before approaching the work. */
   public function readyPose():Array<Float> {
-    var shoulder = 0.25, elbow = Math.PI / 2 - 1.4;
+    final shoulder = 0.25;
+    final elbow = Math.PI / 2 - 1.4;
     return [0.0, shoulder, elbow, 0.0, Math.PI / 2 - shoulder + elbow, 0.0];
   }
 

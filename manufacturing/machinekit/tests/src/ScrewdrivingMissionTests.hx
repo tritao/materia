@@ -25,9 +25,9 @@ class ScrewdrivingMissionTests {
     if (!value) throw message;
   }
   static function jobs(mission:ScrewdrivingMission):Array<SceneScrew> {
-    var result:Array<SceneScrew> = [];
+    final result:Array<SceneScrew> = [];
     for (step in mission.steps) {
-      var job = materia.project.SceneScrewInvocation.job(step.screw, mission.steps);
+      final job = materia.project.SceneScrewInvocation.job(step.screw, mission.steps);
       if (job == null) throw "Generated step lost its screw job";
       result.push(job);
     }
@@ -35,16 +35,16 @@ class ScrewdrivingMissionTests {
   }
   public static function run():Void {
     count = 0;
-    var cell = new ScrewdrivingCellFixture(null, 0, machinekit.standard.DeepGrooveBearing.metric("6003"));
-    var unqualified = cell.work.fastenings().require();
+    final cell = ScrewdrivingCellFixture(null, 0, machinekit.standard.DeepGrooveBearing.metric("6003"));
+    final unqualified = cell.work.fastenings().require();
     for (fastening in unqualified) {
       cell.work.declareFastening(fastening.screw.member,
         null,
         {minimum: 0.2, maximum: 1.0},
         {torqueNm: 9.9, source: "test:mission-joint-specification"});
     }
-    var found = cell.work.fastenings();
-    var scene = AssemblyPreview.scene(cell, "screw-mission-checks");
+    final found = cell.work.fastenings();
+    final scene = AssemblyPreview.scene(cell, "screw-mission-checks");
     function job(fastening:Fastening):SceneScrew return ScrewdrivingScene.fromFastening(cell.work,
       fastening,
       "work/",
@@ -63,7 +63,7 @@ class ScrewdrivingMissionTests {
         maximumStroke: 18
       },
       {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.2, stiffnessNmPerRad: 40, stripTorque: 22});
-    var mission = ScrewdrivingMission.generate(found, job);
+    final mission = ScrewdrivingMission.generate(found, job);
     check(mission.require().length == 4, "Every current flange fastening produces a presenter trip");
     check([for (request in jobs(mission))
       if (request.program.targetTorque == 9.9
@@ -81,14 +81,14 @@ class ScrewdrivingMissionTests {
     check([for (entry in jobs(mission)) entry.clamped].join(",")
       == [for (fastening in mission.fastenings) "work/" + fastening.clamped.member].join(","),
       "Jobs retain the exact CAD clamped members after the seated screw mate is removed");
-    var reversed = found.fastenings.copy();
+    final reversed = found.fastenings.copy();
     reversed.reverse();
-    var reordered = ScrewdrivingMission.generate(new FasteningsResult(reversed, new Diagnostics()), job);
+    final reordered = ScrewdrivingMission.generate(FasteningsResult(reversed, Diagnostics()), job);
     check([for (fastening in reordered.fastenings) fastening.name()].join(",")
       == [for (fastening in mission.fastenings) fastening.name()].join(","),
       "Discovery order cannot change the CAD cross sequence");
-    var access = new BlockedScrewAccess();
-    var blocked = ScrewdrivingMission.generate(found, job, access);
+    final access = BlockedScrewAccess();
+    final blocked = ScrewdrivingMission.generate(found, job, access);
     check(blocked.steps.length == 0 && access.visited.length == 4,
       "Access checks every connection and forbids partial missions");
     check(blocked.diagnostics.items.length == 1 && blocked.diagnostics.items[0].subject == mission.fastenings[1].name()
@@ -99,15 +99,15 @@ class ScrewdrivingMissionTests {
       blocked.require();
     } catch (_:Exception) refused = true;
     check(refused, "An inaccessible mission cannot be required");
-    var empty = ScrewdrivingMission.generate(new FasteningsResult([], new Diagnostics()), job);
+    final empty = ScrewdrivingMission.generate(FasteningsResult([], Diagnostics()), job);
     check(empty.steps.length == 0 && empty.diagnostics.hasErrors(),
       "An empty assembly is diagnosed rather than reported complete");
-    var duplicate = ScrewdrivingMission.generate(new FasteningsResult([found.fastenings[0], found.fastenings[0]],
-      new Diagnostics()),
+    final duplicate = ScrewdrivingMission.generate(FasteningsResult([found.fastenings[0], found.fastenings[0]],
+      Diagnostics()),
       job);
     check(duplicate.steps.length == 0 && duplicate.diagnostics.hasErrors(),
       "Duplicate connection and body identities cannot enter a mission");
-    var wrong = ScrewdrivingMission.generate(found, (_) -> job(found.fastenings[0]));
+    final wrong = ScrewdrivingMission.generate(found, (_) -> job(found.fastenings[0]));
     check(wrong.steps.length == 0 && wrong.diagnostics.hasErrors(),
       "A job author cannot substitute another source fastening");
     function withRecovery(selected:SceneScrew,
@@ -133,9 +133,9 @@ class ScrewdrivingMissionTests {
           delivery: selected.delivery,
           clamped: selected.clamped
         };
-    var reusedSpare = ScrewdrivingMission.generate(found, (fastening) -> {
-      var selected = job(fastening);
-      var pickup = selected.pickup;
+    final reusedSpare = ScrewdrivingMission.generate(found, (fastening) -> {
+      final selected = job(fastening);
+      final pickup = selected.pickup;
       if (pickup == null) throw "Missing pickup";
       return withRecovery(selected, {
         replacement: {
@@ -150,9 +150,9 @@ class ScrewdrivingMissionTests {
     });
     check(reusedSpare.steps.length == 0 && reusedSpare.diagnostics.hasErrors(),
       "A reserved replacement cannot supply two fastenings");
-    var reusedPrimary = ScrewdrivingMission.generate(found, (fastening) -> {
-      var selected = job(fastening);
-      var pickup = selected.pickup;
+    final reusedPrimary = ScrewdrivingMission.generate(found, (fastening) -> {
+      final selected = job(fastening);
+      final pickup = selected.pickup;
       if (pickup == null) throw "Missing pickup";
       return withRecovery(selected, {
         replacement: {
@@ -169,9 +169,9 @@ class ScrewdrivingMissionTests {
       "A replacement cannot consume another fastening's primary supply");
     println('Screwdriving mission: $count checks passed');
     count = 0;
-    var staged = ScrewdrivingMission.generate(found, (fastening) -> {
-      var request = job(fastening);
-      var pickup = request.pickup;
+    final staged = ScrewdrivingMission.generate(found, (fastening) -> {
+      final request = job(fastening);
+      final pickup = request.pickup;
       if (pickup == null) throw "Missing pickup";
       return withRecovery(request, {
         replacement: {
@@ -187,7 +187,8 @@ class ScrewdrivingMissionTests {
     check(staged.require().length == 8, "A staged mission runs four snug passes then four final passes");
     materia.project.SceneScrewInvocation.validate(staged.steps);
     for (index in 0...4) {
-      var first = staged.steps[index].screw, finalPass = staged.steps[index + 4].screw;
+      final first = staged.steps[index].screw;
+      final finalPass = staged.steps[index + 4].screw;
       if (first == null || finalPass == null) throw "Staged generator lost an invocation";
       check(switch first {
         case Snug(snugJob, slot):
@@ -202,7 +203,7 @@ class ScrewdrivingMissionTests {
           false;
       }, "Final references the corresponding snug job without duplicating supplies or qualification");
     }
-    var missingPolicy = ScrewdrivingMission.generate(found, job, null, (_) -> 2);
+    final missingPolicy = ScrewdrivingMission.generate(found, job, null, (_) -> 2);
     check(missingPolicy.steps.length == 0 && missingPolicy.diagnostics.hasErrors(),
       "Missing staged replacement policy produces named generation diagnostics before scene encoding");
     println('Screw staged generation: $count checks passed');

@@ -43,38 +43,37 @@ class SiteSession implements Observable implements std.Disposable {
   public static inline final BUILDING_PREFIX = "site:building:";
   public static inline final GUIDE_PREFIX = "site:guide:";
 
-  public private(set) var source:String;
   public private(set) var sourcePath:Null<String>;
   public private(set) var document:SiteDocument;
   public private(set) var check:SiteCheck;
   public private(set) var budget:Null<SiteBudget> = null;
   public private(set) var budgetError:Null<String> = null;
-  public final delivery = new AecDeliveryState();
+  public final delivery = AecDeliveryState();
   public private(set) var revision:Int = 0;
   public private(set) var closed:Bool = false;
   public private(set) var referencedBuildingPaths:Array<String> = [];
-  public private(set) var modelWarnings:Map<String, String> = new Map();
+  public private(set) var modelWarnings:Map<String, String> = Map();
   public private(set) var lastPreviewStats:Null<FastPreviewStats> = null;
 
-  @:unobservable var buildingFileSnapshots:Map<String, String> = new Map();
-  @:unobservable var liveModels:Map<String, LiveModel> = new Map();
-  @:unobservable var previewCaches:Map<String, FastPreviewCache> = new Map();
-  @:unobservable var previewGeometries:Map<String, ArchitectureGeometry> = new Map();
-  @:unobservable public final sharedBlueprintPreviews:FastPreviewCache = new FastPreviewCache();
+  @:unobservable var buildingFileSnapshots:Map<String, String> = Map();
+  @:unobservable var liveModels:Map<String, LiveModel> = Map();
+  @:unobservable var previewCaches:Map<String, FastPreviewCache> = Map();
+  @:unobservable var previewGeometries:Map<String, ArchitectureGeometry> = Map();
+  @:unobservable public final sharedBlueprintPreviews:FastPreviewCache = FastPreviewCache();
   @:unobservable public final blueprintCache:CompiledBlueprintCache;
   @:unobservable final ownsBlueprintCache:Bool;
   @:unobservable final workbenches:WorkbenchRegistry = BuiltinWorkbenches.standard();
 
-  public function new(source:String, ?sourcePath:String, ?blueprintCache:CompiledBlueprintCache) {
-    this.source = source;
+  public function new(public private(set) var source:String, ?sourcePath:String,
+      ?blueprintCache:CompiledBlueprintCache) {
     this.sourcePath = sourcePath;
     this.ownsBlueprintCache = blueprintCache == null;
-    this.blueprintCache = blueprintCache ?? new CompiledBlueprintCache();
+    this.blueprintCache = blueprintCache ?? CompiledBlueprintCache();
     final loaded = switch loadState(source, sourcePath) {
       case Ok(v): v;
       case Err(reason):
         if (this.ownsBlueprintCache) this.blueprintCache.dispose();
-        throw new Exception('Could not load the site: $reason');
+        throw Exception('Could not load the site: $reason');
     };
     document = loaded.document;
     referencedBuildingPaths = loaded.referencedPaths;
@@ -151,7 +150,7 @@ class SiteSession implements Observable implements std.Disposable {
       final plan = document.plans.get(placed.id);
       if (plan == null) return Err('Missing plan for placed building #${placed.id}');
       try {
-        final live = new LiveModel(plan.building, blueprintCache);
+        final live = LiveModel(plan.building, blueprintCache);
         liveModels.set(key, live);
         pruneBlueprintCache(liveModels);
         return Ok(live);
@@ -204,7 +203,7 @@ class SiteSession implements Observable implements std.Disposable {
     source = diskSource;
     sourcePath = resolvedPath;
     document = loaded.document;
-    liveModels = new Map();
+    liveModels = Map();
     modelWarnings = composed.warnings;
     lastPreviewStats = composed.stats;
     referencedBuildingPaths = loaded.referencedPaths;
@@ -222,7 +221,7 @@ class SiteSession implements Observable implements std.Disposable {
 
   /** Build the combined 3D `EditorScene` records and meshes for the current `SiteDocument`. */
   public function prepareScene():PreparedSiteScene {
-    if (closed) throw new Exception("Site session is closed");
+    if (closed) throw Exception("Site session is closed");
     revision++;
     final composed = composeScene(document, revision, check, true);
     modelWarnings = composed.warnings;
@@ -237,11 +236,11 @@ class SiteSession implements Observable implements std.Disposable {
     if (closed) return;
     closed = true;
     disposeModels(liveModels);
-    liveModels = new Map();
+    liveModels = Map();
     for (geom in previewGeometries) geom.clearFastPreviewCache();
-    previewGeometries = new Map();
+    previewGeometries = Map();
     for (cache in previewCaches) cache.clear();
-    previewCaches = new Map();
+    previewCaches = Map();
     sharedBlueprintPreviews.clear();
     lastPreviewStats = null;
     if (ownsBlueprintCache) blueprintCache.dispose();
@@ -264,7 +263,7 @@ class SiteSession implements Observable implements std.Disposable {
 
   function pruneBlueprintCache(models:Map<String, LiveModel>):Void {
     if (!ownsBlueprintCache) return;
-    final retained = new Map<String, Bool>();
+    final retained = Map<String, Bool>();
     for (live in models) {
       for (hash in live.activeBlueprintHashes()) retained.set(hash, true);
     }
@@ -280,7 +279,7 @@ class SiteSession implements Observable implements std.Disposable {
     referencedPaths:Array<String>,
     snapshots:Map<String, String>
   }, String> {
-    final snapshots = new Map<String, String>();
+    final snapshots = Map<String, String>();
     final referencedPaths:Array<String> = [];
     function trackedRead(filePath:String):Result<String, String> {
       return switch Files.readText(filePath) {
@@ -339,9 +338,9 @@ class SiteSession implements Observable implements std.Disposable {
     stats:FastPreviewStats
   } {
     final records:Array<SceneObjectData> = [];
-    final meshes = new Map<String, GeometryData>();
-    final warnings = new Map<String, String>();
-    final activeKeys = new Map<String, Bool>();
+    final meshes = Map<String, GeometryData>();
+    final warnings = Map<String, String>();
+    final activeKeys = Map<String, Bool>();
     final site = doc.site;
 
     var totalEntries = 0;
@@ -356,7 +355,7 @@ class SiteSession implements Observable implements std.Disposable {
 
     // 2. Build local Manifold fast-preview geometry once per unique building source, reusing
     // per-building FastPreviewCache & GeometryData caches across placements and hot-reloads.
-    final preparedByKey = new Map<String, PreparedSiteScene>();
+    final preparedByKey = Map<String, PreparedSiteScene>();
     for (i in 0...site.buildings.length) {
       final placed = site.buildings[i];
       final key = uniquePlanKey(doc, i, placed);
@@ -370,7 +369,7 @@ class SiteSession implements Observable implements std.Disposable {
         }
         var geom = previewGeometries.get(key);
         if (geom == null) {
-          geom = new ArchitectureGeometry(workbenches, cache);
+          geom = ArchitectureGeometry(workbenches, cache);
           previewGeometries.set(key, geom);
         }
         final plan = doc.plans.get(placed.id);
@@ -390,7 +389,7 @@ class SiteSession implements Observable implements std.Disposable {
           {records: res.records, meshes: res.meshes};
         } catch (e:Exception) {
           warnings.set(key, e.message);
-          {records: buildVolumetricBuildingRecords(placed.building), meshes: new Map<String, GeometryData>()};
+          {records: buildVolumetricBuildingRecords(placed.building), meshes: Map<String, GeometryData>()};
         };
         preparedByKey.set(key, built);
         for (meshKey => meshData in built.meshes) {
@@ -408,7 +407,7 @@ class SiteSession implements Observable implements std.Disposable {
       scene: {records: records, meshes: meshes},
       warnings: warnings,
       activeKeys: activeKeys,
-      stats: new FastPreviewStats(totalEntries, manifoldEntries, analyticBoxEntries, occtFallbackEntries,
+      stats: FastPreviewStats(totalEntries, manifoldEntries, analyticBoxEntries, occtFallbackEntries,
         cacheHits, totalTriangles)
     };
   }
@@ -418,7 +417,9 @@ class SiteSession implements Observable implements std.Disposable {
     final out:Array<SceneObjectData> = [];
     function addBox(id:String, label:String, minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float,
         red:Float, green:Float, blue:Float):Void {
-      final w = maxX - minX, h = maxY - minY, d = maxZ - minZ;
+      final w = maxX - minX;
+      final h = maxY - minY;
+      final d = maxZ - minZ;
       if (w <= 1.0 || h <= 1.0 || d <= 1.0) return;
       out.push(CadSceneGeometry.staticRecordMm("hxon:" + id, label, "rectangle",
         (minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5, w, h, d, red, green, blue));
@@ -548,7 +549,8 @@ class SiteSession implements Observable implements std.Disposable {
       final g = ok ? 0.44 : 0.26;
       final b = ok ? 0.54 : 0.22;
       for (j in 1...route.points.length) {
-        final pa = route.points[j - 1], pb = route.points[j];
+        final pa = route.points[j - 1];
+        final pb = route.points[j];
         final zMm = surfaceElevationMm(site, pa.x, pa.y, pb.x, pb.y) + 60.0;
         appendLineStrip(out, '${GUIDE_PREFIX}access:${route.id}:seg-${j - 1}', '${route.label} segment $j',
           pa.x, pa.y, pb.x, pb.y, zMm, route.widthMm / 1000.0, 0.04, r, g, b);

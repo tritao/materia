@@ -12,17 +12,13 @@ private struct FoldedAngle {
     follows the profile minus its mean radius (the ring keeps its length), scaled so that
     `w(0) = w0` exactly. Subclasses supply `rho` and `drho` on [0, pi/2]. */
 class ShapedCam implements Cam {
-  final label:String;
   final amplitude:Float;
-  final joins:Array<Float>;
   var mean:Float = 0;
   var scale:Float = 1;
 
-  function new(label:String, w0:Float, joins:Array<Float>) {
+  function new(final label:String, w0:Float, final joins:Array<Float>) {
     if (!Math.isFinite(w0) || w0 <= 0) throw "cam amplitude w0 must be finite and positive";
-    this.label = label;
     this.amplitude = w0;
-    this.joins = joins;
   }
 
   /** Subclasses call this once `rho` is usable. */
@@ -37,15 +33,15 @@ class ShapedCam implements Cam {
 
   /** Fold any angle into [0, pi/2]; sign is the derivative's sign under that fold. */
   static function fold(phi:Float):FoldedAngle {
-    var x = phi - Math.PI * Math.floor(phi / Math.PI);
-    return x <= Math.PI / 2 ? new FoldedAngle(x, 1.0) : new FoldedAngle(Math.PI - x, -1.0);
+    final x = phi - Math.PI * Math.floor(phi / Math.PI);
+    return x <= Math.PI / 2 ? FoldedAngle(x, 1.0) : FoldedAngle(Math.PI - x, -1.0);
   }
 
   public function name():String return label;
   public function w0():Float return amplitude;
   public function w(phi:Float):Float return scale * (rho(fold(phi).x) - mean);
   public function dw(phi:Float):Float {
-    var f = fold(phi);
+    final f = fold(phi);
     return f.sign * scale * drho(f.x);
   }
   public function breakpoints():ReadonlyArray<Float> return joins;

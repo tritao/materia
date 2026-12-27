@@ -27,7 +27,8 @@ struct Beam {
   internal static function resolve(s:BeamSpec, levels:Array<Storey>,
       supports:Map<String, Column>):Result<Beam, String> {
     final level = levels.find(l -> l.id == s.level);
-    final a = supports.get(s.start), b = supports.get(s.end);
+    final a = supports.get(s.start);
+    final b = supports.get(s.end);
     if (level == null || a == null
       || b == null) {
       return Err('Missing storey or support for beam #${s.id}. Reassign or remove the beam first');
@@ -45,7 +46,7 @@ struct Beam {
       return Err('Invalid section for beam #${s.id}');
     final left = vertical ? a.x - s.width / 2 : low;
     final south = vertical ? low : a.y - s.width / 2;
-    final beam = new Beam(s, vertical, left, south, level.elevation * 1.0 + level.clearHeight - s.depth, high - low);
+    final beam = Beam(s, vertical, left, south, level.elevation * 1.0 + level.clearHeight - s.depth, high - low);
     for (c in supports) {
       if (c != a && c != b && c.crosses(level)
         && c.left() < left + beam.sizeX() && c.left() + c.width > left

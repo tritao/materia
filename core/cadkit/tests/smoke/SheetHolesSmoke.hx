@@ -24,20 +24,20 @@ class SheetHolesSmoke {
 
   /** A 100 x 60 x 2 plate (material z -2..0) with a 10 mm flange up along y = 0 (its wall at y -4..-2, z 2..12). */
   static function plate(b:DocumentBuilder):SheetFeature {
-    var base = b.sheetBase(b.polygonSketch([
-      new Vector(0, 0),
-      new Vector(100, 0),
-      new Vector(100, 60),
-      new Vector(0, 60)
+    final base = b.sheetBase(b.polygonSketch([
+      Vector(0, 0),
+      Vector(100, 0),
+      Vector(100, 60),
+      Vector(0, 60)
     ]),
       SheetDemoParts.materialA(), b.length("thickness", 2));
-    return b.sheetFlange(base, [new SheetSelectedEdge(wall: 1, identity: "sketch:e0")], 10, Math.PI / 2, 2);
+    return b.sheetFlange(base, [SheetSelectedEdge(wall: 1, identity: "sketch:e0")], 10, Math.PI / 2, 2);
   }
 
   static function holes():Array<HoleSpec> {
     // Down through the plate from its top face, and into the flange from its outer face (+Y into the material).
-    var top = F.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
-    var outer = F.fromRotationMatrix(0, -4, 0, [1.0, 0, 0, 0, 0, 1, 0, -1, 0]);
+    final top = F.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
+    final outer = F.fromRotationMatrix(0, -4, 0, [1.0, 0, 0, 0, 0, 1, 0, -1, 0]);
     return [
       {frame: top, x: 30, y: -30, diameter: 6, depth: 2, through: true, kind: Clearance({}), name: "plate.h1"},
       {frame: outer, x: 50, y: -7, diameter: 4, depth: 3, kind: Clearance({}), name: "flange.h1"}
@@ -48,38 +48,40 @@ class SheetHolesSmoke {
 
   public static function run():Int {
     checks = 0;
-    var b = new DocumentBuilder();
-    var sheet = plate(b), drilled = b.sheetHoles(sheet, holes());
+    final b = DocumentBuilder();
+    final sheet = plate(b);
+    final drilled = b.sheetHoles(sheet, holes());
     b.output(drilled);
-    var document = b.finish();
-    var folded = SheetMetalSmoke.shapeOf(sheet).volume(), flat = FlatPattern.of(sheet.sheet()).area();
+    final document = b.finish();
+    final folded = SheetMetalSmoke.shapeOf(sheet).volume();
+    final flat = FlatPattern.of(sheet.sheet()).area();
     near(SheetMetalSmoke.shapeOf(drilled).volume(), folded - 2 * (area(6) + area(4)),
       "both holes cut through their walls");
     near(FlatPattern.of(drilled.sheet()).area(), flat - area(6) - area(4), "the flat pattern carries the holes");
 
-    var text = DocumentCodec.encode(document);
+    final text = DocumentCodec.encode(document);
     check(text.contains('"type":"sheet-holes"') && text.contains("flange.h1"), "holes saved with their names");
-    var restored = DocumentCodec.decode(text);
+    final restored = DocumentCodec.decode(text);
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
     restored.parameter("thickness").set(3);
     restored.recompute();
-    var out = restored.outputFeature();
+    final out = restored.outputFeature();
     if (out == null) throw "missing output feature";
     check(SheetMetalSmoke.shapeOf(out).volume() > 0, "holes follow a thickness edit");
     restored.close();
     document.close();
 
     var failures = 0;
-    var blind:HoleSpec = {
+    final blind:HoleSpec = {
       frame: F.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]),
       x: 30,
       y: -30,
       diameter: 6,
       depth: 1
     };
-    var misses:HoleSpec = {frame: F.identity(), x: 500, y: 500, diameter: 6, depth: 2, through: true};
+    final misses:HoleSpec = {frame: F.identity(), x: 500, y: 500, diameter: 6, depth: 2, through: true};
     for (hole in [blind, misses]) {
-      var bad = new DocumentBuilder();
+      final bad = DocumentBuilder();
       bad.output(bad.sheetHoles(plate(bad), [hole]));
       try bad.finish().close() catch (_:Exception) failures++;
     }

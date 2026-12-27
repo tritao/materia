@@ -4,7 +4,7 @@ import std.Observable;
 
 /** What the Cabinets tool places next. Every open building shares it, so it keeps its values between uses. */
 class CabinetToolState implements Observable {
-  public static final shared = new CabinetToolState();
+  public static final shared = CabinetToolState();
 
   public var countText:String = "3";
   public var side:String = "positive";

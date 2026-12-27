@@ -56,16 +56,16 @@ class DimensionInput {
     if (source == "")
       return failure("type a value");
     var name:Null<String> = null;
-    var assignment = Patterns.compile("^([A-Za-z_][A-Za-z0-9_.]*)\\s*=\\s*(.*)$").find(source);
+    final assignment = Patterns.compile("^([A-Za-z_][A-Za-z0-9_.]*)\\s*=\\s*(.*)$").find(source);
     if (assignment != null) {
       name = assignment.group(1);
-      var rhs = assignment.group(2);
+      final rhs = assignment.group(2);
       source = rhs?.trim() ?? "";
       if (source == "")
         return failure("type a value after " + name + " =");
     }
     try {
-      var expression = new ParameterExpression(source);
+      final expression = ParameterExpression(source);
       // Names first: an unknown or self-referencing name would otherwise show up as a confusing type error.
       if (name != null && expression.dependencies.contains(name))
         return failure(name + " cannot depend on itself");
@@ -73,10 +73,10 @@ class DimensionInput {
         if (resolve == null || resolve(dependency) == null)
           return failure("unknown parameter " + dependency);
       }
-      var value = expression.evaluate(function(identifier:String):ExpressionValue {
-        var resolver = resolve;
-        var found = resolver == null ? null : resolver(identifier);
-        return found ?? new ExpressionValue(1, ParameterKind.Scalar);
+      final value = expression.evaluate(function(identifier:String):ExpressionValue {
+        final resolver = resolve;
+        final found = resolver == null ? null : resolver(identifier);
+        return found ?? ExpressionValue(1, ParameterKind.Scalar);
       });
       var canonical:Float;
       if (value.kind == ParameterKind.Scalar) {
@@ -89,11 +89,11 @@ class DimensionInput {
         return failure("expected " + (kind == ParameterKind.Angle ? "an angle" : "a length") + ", got "
           + describe(value.kind));
       }
-      var shown = kind == ParameterKind.Angle ? canonical * 180.0 / Math.PI : UnitConversion.fromCanonical(canonical,
+      final shown = kind == ParameterKind.Angle ? canonical * 180.0 / Math.PI : UnitConversion.fromCanonical(canonical,
         ParameterKind.Length, units);
       // Only a value that follows other parameters is kept as an expression; "42 mm" is just 42 mm.
-      var stored:Null<String> = expression.dependencies.length > 0 ? source : null;
-      return new DimensionInput(canonical, shown, stored, name, expression.dependencies.copy(), null);
+      final stored:Null<String> = expression.dependencies.length > 0 ? source : null;
+      return DimensionInput(canonical, shown, stored, name, expression.dependencies.copy(), null);
     } catch (error:Exception) {
       return failure('$error');
     }
@@ -101,25 +101,25 @@ class DimensionInput {
 
   /** A whole number of things (the sides of a polygon): `6`, or an expression that comes to a whole number. */
   private static function parseCount(text:String, resolve:Null<(String) -> Null<ExpressionValue>>):DimensionInput {
-    var source = text?.trim() ?? "";
+    final source = text?.trim() ?? "";
     if (source == "")
       return failure("type a value");
     try {
-      var expression = new ParameterExpression(source);
+      final expression = ParameterExpression(source);
       for (dependency in expression.dependencies) {
         if (resolve == null || resolve(dependency) == null)
           return failure("unknown parameter " + dependency);
       }
-      var value = expression.evaluate(function(identifier:String):ExpressionValue {
-        var resolver = resolve;
-        var found = resolver == null ? null : resolver(identifier);
-        return found ?? new ExpressionValue(1, ParameterKind.Scalar);
+      final value = expression.evaluate(function(identifier:String):ExpressionValue {
+        final resolver = resolve;
+        final found = resolver == null ? null : resolver(identifier);
+        return found ?? ExpressionValue(1, ParameterKind.Scalar);
       });
       if (value.kind != ParameterKind.Scalar && value.kind != ParameterKind.Count)
         return failure("expected a whole number, got " + describe(value.kind));
       if (value.value != SketchNumbers.round(value.value) || value.value < 1)
         return failure("expected a whole number of one or more");
-      return new DimensionInput(value.value, value.value, expression.dependencies.length > 0 ? source : null, null,
+      return DimensionInput(value.value, value.value, expression.dependencies.length > 0 ? source : null, null,
         expression.dependencies.copy(), null);
     } catch (error:Exception) {
       return failure('$error');
@@ -136,5 +136,5 @@ class DimensionInput {
     };
 
   private static function failure(message:String):DimensionInput
-    return new DimensionInput(0, 0, null, null, [], message);
+    return DimensionInput(0, 0, null, null, [], message);
 }

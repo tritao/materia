@@ -6,9 +6,11 @@ import motionkit.math.QuinticPolynomial;
 class HermitePositionBound {
   public static function of(primitive:PosePrimitive,
       control:Array<Array<Float>>, from:Float, to:Float, remainder:Float):Float {
-    var a = primitive.waypointAt(from).pose, b = primitive.waypointAt(to).pose;
-    var da = primitive.derivativesAt(from), db = primitive.derivativesAt(to);
-    var reference = QuinticPolynomial.bernstein(QuinticPolynomial.hermite(a.positionArray(),
+    final a = primitive.waypointAt(from).pose;
+    final b = primitive.waypointAt(to).pose;
+    final da = primitive.derivativesAt(from);
+    final db = primitive.derivativesAt(to);
+    final reference = QuinticPolynomial.bernstein(QuinticPolynomial.hermite(a.positionArray(),
       b.positionArray(),
       da.linear,
       db.linear,

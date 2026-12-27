@@ -30,7 +30,7 @@ class AssemblyPoseMath {
   /** Converts a millimetre `BlueprintPose` into an SI metre `Transform3` with normalized xyzw quaternion. */
   public static function blueprintPoseToTransform3(pose:BlueprintPose):Transform3 {
     final q = rotationMatrixToQuat(pose.xx, pose.yx, pose.zx, pose.xy, pose.yy, pose.zy, pose.xz, pose.yz, pose.zz);
-    return new Transform3(Length.mm(pose.ox).toM(), Length.mm(pose.oy).toM(), Length.mm(pose.oz).toM(), q.x, q.y, q.z,
+    return Transform3(Length.mm(pose.ox).toM(), Length.mm(pose.oy).toM(), Length.mm(pose.oz).toM(), q.x, q.y, q.z,
       q.w);
   }
 
@@ -42,10 +42,16 @@ class AssemblyPoseMath {
     final y = len > 1e-12 ? t.qy * inv : 0.0;
     final z = len > 1e-12 ? t.qz * inv : 0.0;
     final w = len > 1e-12 ? t.qw * inv : 1.0;
-    final xx = x * x, yy = y * y, zz = z * z;
-    final xy = x * y, xz = x * z, yz = y * z;
-    final wx = w * x, wy = w * y, wz = w * z;
-    return new BlueprintPose(Length.m(t.x).toMm(), Length.m(t.y).toMm(), Length.m(t.z).toMm(),
+    final xx = x * x;
+    final yy = y * y;
+    final zz = z * z;
+    final xy = x * y;
+    final xz = x * z;
+    final yz = y * z;
+    final wx = w * x;
+    final wy = w * y;
+    final wz = w * z;
+    return BlueprintPose(Length.m(t.x).toMm(), Length.m(t.y).toMm(), Length.m(t.z).toMm(),
       1.0 - 2.0 * (yy + zz), 2.0 * (xy + wz), 2.0 * (xz - wy),
       2.0 * (xy - wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz + wx),
       2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (xx + yy));

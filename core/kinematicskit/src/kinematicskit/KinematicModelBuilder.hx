@@ -17,10 +17,10 @@ class KinematicModelBuilder {
   final couplings:Array<CouplingSpec> = [];
   final frames:Array<FrameSpec> = [];
   final closures:Array<ClosureSpec> = [];
-  final bodyIndexById = new Map<String, Int>();
-  final jointIndexById = new Map<String, Int>();
-  final frameIndexById = new Map<String, Int>();
-  final closureIndexById = new Map<String, Int>();
+  final bodyIndexById = Map<String, Int>();
+  final jointIndexById = Map<String, Int>();
+  final frameIndexById = Map<String, Int>();
+  final closureIndexById = Map<String, Int>();
 
   public function new() {}
 
@@ -60,10 +60,12 @@ class KinematicModelBuilder {
     requireBody(parent);
     requireBody(child);
     if (parent == child) throw 'Kinematic joint "$id" connects body "${bodyIds[child]}" to itself';
-    var ax = 0.0, ay = 0.0, az = 1.0;
+    var ax = 0.0;
+    var ay = 0.0;
+    var az = 1.0;
     if (kind != JointKind.Fixed) {
       if (axis == null) throw 'Kinematic joint "$id" needs a motion axis';
-      var norm = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+      final norm = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
       if (!Math.isFinite(norm) || norm < 1e-9) throw 'Kinematic joint "$id" has a zero or non-finite axis';
       ax = axis.x;
       ay = axis.y;
@@ -74,12 +76,12 @@ class KinematicModelBuilder {
         az /= norm;
       }
     }
-    var lo = lower ?? Math.NEGATIVE_INFINITY;
-    var hi = upper ?? Math.POSITIVE_INFINITY;
+    final lo = lower ?? Math.NEGATIVE_INFINITY;
+    final hi = upper ?? Math.POSITIVE_INFINITY;
     if (Math.isNaN(lo) || Math.isNaN(hi) || lo > hi) throw 'Kinematic joint "$id" has invalid limits';
     if (!Math.isFinite(defaultValue)) throw 'Kinematic joint "$id" default value must be finite';
     jointIndexById.set(id, joints.length);
-    joints.push(new JointSpec(id,
+    joints.push(JointSpec(id,
       kind,
       parent,
       child,
@@ -158,7 +160,7 @@ class KinematicModelBuilder {
   public function couple(target:String, source:String, ratio:Float, offset:Float):Void {
     if (!Math.isFinite(ratio) || ratio == 0.0 || !Math.isFinite(offset))
       throw 'Kinematic coupling of "$target" needs a finite non-zero ratio and finite offset';
-    couplings.push(new CouplingSpec(target, source, ratio, offset));
+    couplings.push(CouplingSpec(target, source, ratio, offset));
   }
 
   public function addFrame(id:String, body:Int, bodyTFrame:Transform3):Int {
@@ -166,13 +168,13 @@ class KinematicModelBuilder {
     if (frameIndexById.exists(id)) throw 'Kinematic frame "$id" is declared more than once';
     requireBody(body);
     frameIndexById.set(id, frames.length);
-    frames.push(new FrameSpec(id, body, Transform3.checked(bodyTFrame, 'Kinematic frame "$id"')));
+    frames.push(FrameSpec(id, body, Transform3.checked(bodyTFrame, 'Kinematic frame "$id"')));
     return frames.length - 1;
   }
 
   /** Index of a frame added so far; -1 when absent. */
   public function frameIndex(id:String):Int {
-    var index = frameIndexById.get(id);
+    final index = frameIndexById.get(id);
     return index ?? -1;
   }
 
@@ -196,9 +198,11 @@ class KinematicModelBuilder {
       || frameB < 0 || frameB >= frames.length) {
       throw 'Kinematic closure "$id" references an unknown frame';
     }
-    var ax = 0.0, ay = 0.0, az = 1.0;
+    var ax = 0.0;
+    var ay = 0.0;
+    var az = 1.0;
     if (axis != null) {
-      var norm = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+      final norm = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
       if (!Math.isFinite(norm) || norm < 1e-9) throw 'Kinematic closure "$id" has a zero or non-finite axis';
       ax = axis.x / norm;
       ay = axis.y / norm;
@@ -213,7 +217,7 @@ class KinematicModelBuilder {
       throw 'Kinematic closure "$id" tolerance must be finite and positive';
     }
     closureIndexById.set(id, closures.length);
-    closures.push(new ClosureSpec(id, kind, frameA, frameB, ax, ay, az, tolerance, value));
+    closures.push(ClosureSpec(id, kind, frameA, frameB, ax, ay, az, tolerance, value));
     return closures.length - 1;
   }
 
@@ -249,28 +253,28 @@ class KinematicModelBuilder {
   }
 
   public function build():KinematicModel {
-    var bodyCount = bodyIds.length;
-    var jointCount = joints.length;
+    final bodyCount = bodyIds.length;
+    final jointCount = joints.length;
 
     // Tree structure: at most one incoming joint per body, no cycles.
-    var parentJoint = [for (_ in 0...bodyCount) -1];
+    final parentJoint = [for (_ in 0...bodyCount) -1];
     for (index in 0...jointCount) {
-      var joint = joints[index];
+      final joint = joints[index];
       if (parentJoint[joint.child] >= 0) {
         throw 'Kinematic body "${bodyIds[joint.child]}" has two parent joints '
           + '("${joints[parentJoint[joint.child]].id}" and "${joint.id}"); make one of them a closure';
       }
       parentJoint[joint.child] = index;
     }
-    var jointOrder:Array<Int> = [];
-    var bodyOrder:Array<Int> = [];
-    var children:Array<Array<Int>> = [for (_ in 0...bodyCount) []];
+    final jointOrder:Array<Int> = [];
+    final bodyOrder:Array<Int> = [];
+    final children:Array<Array<Int>> = [for (_ in 0...bodyCount) []];
     for (index in 0...jointCount) children[joints[index].parent].push(index);
     for (body in 0...bodyCount) {
       if (parentJoint[body] < 0) {
-        var stack = [body];
+        final stack = [body];
         while (stack.length > 0) {
-          var current = stack.shift();
+          final current = stack.shift();
           if (current == null) continue;
           bodyOrder.push(current);
           for (joint in children[current]) {
@@ -288,10 +292,10 @@ class KinematicModelBuilder {
 
     // Couplings: a coupled joint is the sum of its couplings' terms. Resolve each to the DOFs that
     // ultimately drive it.
-    var couplingsOf = new Map<Int, Array<CouplingSpec>>();
+    final couplingsOf = Map<Int, Array<CouplingSpec>>();
     for (coupling in couplings) {
-      var target = jointIndexById.get(coupling.target);
-      var source = jointIndexById.get(coupling.source);
+      final target = jointIndexById.get(coupling.target);
+      final source = jointIndexById.get(coupling.source);
       if (target == null || source
         == null) {
         throw 'Kinematic coupling "${coupling.target}" <- "${coupling.source}" references an unknown joint';
@@ -313,12 +317,12 @@ class KinematicModelBuilder {
       terms.push(coupling);
     }
 
-    var jointDof = [for (_ in 0...jointCount) -1];
-    var jointSource = [for (_ in 0...jointCount) -1];
-    var jointRatio = [for (_ in 0...jointCount) 1.0];
-    var jointOffset = [for (_ in 0...jointCount) 0.0];
-    var jointScale = [for (_ in 0...jointCount) 0.0];
-    var dofJoint:Array<Int> = [];
+    final jointDof = [for (_ in 0...jointCount) -1];
+    final jointSource = [for (_ in 0...jointCount) -1];
+    final jointRatio = [for (_ in 0...jointCount) 1.0];
+    final jointOffset = [for (_ in 0...jointCount) 0.0];
+    final jointScale = [for (_ in 0...jointCount) 0.0];
+    final dofJoint:Array<Int> = [];
     for (index in 0...jointCount) {
       if (joints[index].kind == JointKind.Fixed || couplingsOf.exists(index)) continue;
       jointDof[index] = dofJoint.length;
@@ -326,8 +330,8 @@ class KinematicModelBuilder {
       dofJoint.push(index);
     }
     // Values are computed in `valueOrder`: every source before its targets.
-    var valueOrder:Array<Int> = [];
-    var resolved = [for (_ in 0...jointCount) false];
+    final valueOrder:Array<Int> = [];
+    final resolved = [for (_ in 0...jointCount) false];
     for (index in 0...jointCount) {
       if (jointDof[index] >= 0 || joints[index].kind == JointKind.Fixed) {
         resolved[index] = true;
@@ -335,23 +339,24 @@ class KinematicModelBuilder {
       }
     }
     // Each joint as an affine map of the DOF values: its terms (a DOF and its scale) and constant.
-    var termDofs:Array<Array<Int>> = [for (index in 0...jointCount) jointDof[index] >= 0 ? [jointDof[index]] : []];
-    var termScales:Array<Array<Float>> = [for (index in 0...jointCount) jointDof[index] >= 0 ? [1.0] : []];
-    var constants = [for (_ in 0...jointCount) 0.0];
-    var visiting = [for (_ in 0...jointCount) false];
+    final termDofs:Array<Array<Int>> = [for (index in 0...jointCount) jointDof[index] >= 0 ? [jointDof[index]] : []];
+    final termScales:Array<Array<Float>> = [for (index in 0...jointCount) jointDof[index] >= 0 ? [1.0] : []];
+    final constants = [for (_ in 0...jointCount) 0.0];
+    final visiting = [for (_ in 0...jointCount) false];
     for (index in 0...jointCount) {
       if (!resolved[index]) {
         // Depth first: a joint resolves after every source it sums.
-        var stack = [index], next = [0];
+        final stack = [index];
+        final next = [0];
         visiting[index] = true;
         while (stack.length > 0) {
-          var current = stack[stack.length - 1];
-          var terms = couplingsOf.get(current);
+          final current = stack[stack.length - 1];
+          final terms = couplingsOf.get(current);
           if (terms == null) throw 'Kinematic joint "${joints[current].id}" has no coupling';
-          var cursor = next[next.length - 1];
+          final cursor = next[next.length - 1];
           if (cursor < terms.length) {
             next[next.length - 1] = cursor + 1;
-            var source = sourceIndex(terms[cursor]);
+            final source = sourceIndex(terms[cursor]);
             if (resolved[source]) continue;
             if (visiting[source]) throw 'Kinematic couplings form a cycle through joint "${joints[source].id}"';
             visiting[source] = true;
@@ -359,11 +364,13 @@ class KinematicModelBuilder {
             next.push(0);
             continue;
           }
-          var dofs:Array<Int> = [], scales:Array<Float> = [], constant = 0.0;
+          final dofs:Array<Int> = [];
+          final scales:Array<Float> = [];
+          var constant = 0.0;
           for (term in terms) {
-            var source = sourceIndex(term);
+            final source = sourceIndex(term);
             for (k in 0...termDofs[source].length) {
-              var at = dofs.indexOf(termDofs[source][k]);
+              final at = dofs.indexOf(termDofs[source][k]);
               if (at < 0) {
                 dofs.push(termDofs[source][k]);
                 scales.push(termScales[source][k] * term.ratio);
@@ -400,16 +407,18 @@ class KinematicModelBuilder {
 
     // DOF ranges: each driving joint's own limits, narrowed by every singly-driven coupled joint's
     // limits. A combined joint's limits bound a sum of DOFs, not a box, so they are not folded in.
-    var dofCount = dofJoint.length;
-    var dofLower = [for (dof in 0...dofCount) joints[dofJoint[dof]].lower];
-    var dofUpper = [for (dof in 0...dofCount) joints[dofJoint[dof]].upper];
+    final dofCount = dofJoint.length;
+    final dofLower = [for (dof in 0...dofCount) joints[dofJoint[dof]].lower];
+    final dofUpper = [for (dof in 0...dofCount) joints[dofJoint[dof]].upper];
     for (index in 0...jointCount) {
       if (jointSource[index] >= 0) {
-        var dof = jointDof[index];
-        var a = termScales[index][0], b = constants[index];
-        var lo = (joints[index].lower - b) / a, hi = (joints[index].upper - b) / a;
+        final dof = jointDof[index];
+        final a = termScales[index][0];
+        final b = constants[index];
+        var lo = (joints[index].lower - b) / a;
+        var hi = (joints[index].upper - b) / a;
         if (a < 0.0) {
-          var swap = lo;
+          final swap = lo;
           lo = hi;
           hi = swap;
         }
@@ -423,28 +432,28 @@ class KinematicModelBuilder {
     }
 
     // Movable joints on the path from each body's root, for Jacobians.
-    var bodyChain:Array<Array<Int>> = [for (_ in 0...bodyCount) []];
+    final bodyChain:Array<Array<Int>> = [for (_ in 0...bodyCount) []];
     for (body in bodyOrder) {
-      var joint = parentJoint[body];
+      final joint = parentJoint[body];
       if (joint < 0) continue;
-      var chain = bodyChain[joints[joint].parent].copy();
+      final chain = bodyChain[joints[joint].parent].copy();
       if (joints[joint].kind != JointKind.Fixed) chain.push(joint);
       bodyChain[body] = chain;
     }
 
-    var bodyRoot = [for (body in 0...bodyCount) body];
+    final bodyRoot = [for (body in 0...bodyCount) body];
     for (body in bodyOrder) {
-      var joint = parentJoint[body];
+      final joint = parentJoint[body];
       if (joint >= 0) bodyRoot[body] = bodyRoot[joints[joint].parent];
     }
 
-    var rootPoses:Array<Transform3> = [];
+    final rootPoses:Array<Transform3> = [];
     for (body in 0...bodyCount) {
-      var pose = bodyRootPoses[body];
+      final pose = bodyRootPoses[body];
       rootPoses.push(pose ?? Transform3.identity());
     }
 
-    var parts = new KinematicModelParts {
+    final parts = KinematicModelParts {
       bodyIds = bodyIds.copy(),
       bodyParentJoint = parentJoint,
       bodyRootPoses = rootPoses,
@@ -466,7 +475,9 @@ class KinematicModelBuilder {
       jointOffset,
       jointScale
     };
-    var termStart = [0], termDof:Array<Int> = [], termScale:Array<Float> = [];
+    final termStart = [0];
+    final termDof:Array<Int> = [];
+    final termScale:Array<Float> = [];
     for (index in 0...jointCount) {
       for (k in 0...termDofs[index].length) {
         termDof.push(termDofs[index][k]);
@@ -494,11 +505,11 @@ class KinematicModelBuilder {
     parts.closureAxis = closureAxes();
     parts.closureTolerance = [for (closure in closures) closure.tolerance];
     parts.closureValue = [for (closure in closures) closure.value];
-    return new KinematicModel(parts);
+    return KinematicModel(parts);
   }
 
   function axes():Array<Float> {
-    var result:Array<Float> = [];
+    final result:Array<Float> = [];
     for (joint in joints) {
       result.push(joint.ax);
       result.push(joint.ay);
@@ -508,7 +519,7 @@ class KinematicModelBuilder {
   }
 
   function closureAxes():Array<Float> {
-    var result:Array<Float> = [];
+    final result:Array<Float> = [];
     for (closure in closures) {
       result.push(closure.ax);
       result.push(closure.ay);
@@ -518,13 +529,13 @@ class KinematicModelBuilder {
   }
 
   function sourceIndex(coupling:CouplingSpec):Int {
-    var index = jointIndexById.get(coupling.source);
+    final index = jointIndexById.get(coupling.source);
     if (index == null) throw 'Kinematic coupling source "${coupling.source}" is not a joint';
     return index;
   }
 
   static function flatten(values:Array<Transform3>):Array<Float> {
-    var result:Array<Float> = [];
+    final result:Array<Float> = [];
     for (value in values) value.writeTo(result);
     return result;
   }
@@ -539,103 +550,42 @@ class KinematicModelBuilder {
 }
 
 private class JointSpec {
-  public final id:String;
-  public final kind:JointKind;
-  public final parent:Int;
-  public final child:Int;
-  public final parentTJoint:Transform3;
-  public final jointTChild:Transform3;
-  public final ax:Float;
-  public final ay:Float;
-  public final az:Float;
-  public final lower:Float;
-  public final upper:Float;
-  public final defaultValue:Float;
-  public final continuous:Bool;
 
-  public function new(id:String,
-      kind:JointKind,
-      parent:Int,
-      child:Int,
-      parentTJoint:Transform3,
-      jointTChild:Transform3,
-      ax:Float,
-      ay:Float,
-      az:Float,
-      lower:Float,
-      upper:Float,
-      defaultValue:Float,
-      continuous:Bool) {
-    this.id = id;
-    this.kind = kind;
-    this.parent = parent;
-    this.child = child;
-    this.parentTJoint = parentTJoint;
-    this.jointTChild = jointTChild;
-    this.ax = ax;
-    this.ay = ay;
-    this.az = az;
-    this.lower = lower;
-    this.upper = upper;
-    this.defaultValue = defaultValue;
-    this.continuous = continuous;
-  }
+  public function new(public final id:String,
+      public final kind:JointKind,
+      public final parent:Int,
+      public final child:Int,
+      public final parentTJoint:Transform3,
+      public final jointTChild:Transform3,
+      public final ax:Float,
+      public final ay:Float,
+      public final az:Float,
+      public final lower:Float,
+      public final upper:Float,
+      public final defaultValue:Float,
+      public final continuous:Bool) {}
 }
 
 private class CouplingSpec {
-  public final target:String;
-  public final source:String;
-  public final ratio:Float;
-  public final offset:Float;
 
-  public function new(target:String, source:String, ratio:Float, offset:Float) {
-    this.target = target;
-    this.source = source;
-    this.ratio = ratio;
-    this.offset = offset;
-  }
+  public function new(public final target:String, public final source:String, public final ratio:Float,
+      public final offset:Float) {}
 }
 
 private class FrameSpec {
-  public final id:String;
-  public final body:Int;
-  public final bodyTFrame:Transform3;
 
-  public function new(id:String, body:Int, bodyTFrame:Transform3) {
-    this.id = id;
-    this.body = body;
-    this.bodyTFrame = bodyTFrame;
-  }
+  public function new(public final id:String, public final body:Int, public final bodyTFrame:Transform3) {}
 }
 
 private class ClosureSpec {
-  public final id:String;
-  public final kind:ClosureKind;
-  public final frameA:Int;
-  public final frameB:Int;
-  public final ax:Float;
-  public final ay:Float;
-  public final az:Float;
-  public final tolerance:Null<Float>;
-  public final value:Float;
 
-  public function new(id:String,
-      kind:ClosureKind,
-      frameA:Int,
-      frameB:Int,
-      ax:Float,
-      ay:Float,
-      az:Float,
-      tolerance:Null<Float>,
-      value:Float) {
-    this.value = value;
-    this.id = id;
-    this.kind = kind;
-    this.frameA = frameA;
-    this.frameB = frameB;
-    this.ax = ax;
-    this.ay = ay;
-    this.az = az;
-    this.tolerance = tolerance;
-  }
+  public function new(public final id:String,
+      public final kind:ClosureKind,
+      public final frameA:Int,
+      public final frameB:Int,
+      public final ax:Float,
+      public final ay:Float,
+      public final az:Float,
+      public final tolerance:Null<Float>,
+      public final value:Float) {}
 }

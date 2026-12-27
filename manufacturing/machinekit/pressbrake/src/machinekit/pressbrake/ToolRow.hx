@@ -48,10 +48,10 @@ class ToolRow {
 
   public function placements(offset:Float):Array<ToolSegmentPlacement> {
     if (!Math.isFinite(offset)) throw "Tool row needs a finite bed offset";
-    var result:Array<ToolSegmentPlacement> = [];
+    final result:Array<ToolSegmentPlacement> = [];
     var position = offset;
     for (i in 0...pieces.length) {
-      var placed = new ToolSegmentPlacement(pieces[i], position);
+      final placed = ToolSegmentPlacement(pieces[i], position);
       result.push(placed);
       position = placed.end;
       if (i < spaces.length) position += spaces[i];

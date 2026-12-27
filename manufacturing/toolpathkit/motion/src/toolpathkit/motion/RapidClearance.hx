@@ -43,7 +43,9 @@ class RapidClearance {
         case _:
       }
     }
-    var result:Array<ToolpathOp> = [], frame = ToolpathFrame.of(program), toolNumber = initialTool;
+    final result:Array<ToolpathOp> = [];
+    final frame = ToolpathFrame.of(program);
+    var toolNumber = initialTool;
     for (op in program.ops) {
       frame.advance(op);
       switch op {
@@ -52,42 +54,44 @@ class RapidClearance {
           result.push(op);
         case Move(kind, geometry, speed, _, span),
           MachineMove(kind, geometry, speed, _, span) if (kind == Rapid || kind == Link || kind == Retract):
-          var tool = toolNumber < 0 ? null : program.tools.tool(toolNumber);
+          final tool = toolNumber < 0 ? null : program.tools.tool(toolNumber);
           if (tool == null) {
             result.push(op);
             continue;
           }
-          var machine = switch op {
+          final machine = switch op {
             case MachineMove(_, _, _, _, _):
               true;
             case _:
               false;
           };
-          var shift = machine ? [0.0, 0.0, 0.0] : frame.toMachine();
-          var profile = tool.profile(), radius = 0.0;
+          final shift = machine ? [0.0, 0.0, 0.0] : frame.toMachine();
+          final profile = tool.profile();
+          var radius = 0.0;
           for (segment in profile.segments) {
             radius = Math.max(radius, Math.max(CutterProfile.startOf(segment).r, CutterProfile.endOf(segment).r));
             if (segment is Arc(cr, cz, r0, z0, _, _, _)) {
               radius = Math.max(radius, cr + Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz)));
             }
           }
-          var from = 1.0, to = 0.0;
+          var from = 1.0;
+          var to = 0.0;
           for (stock in stocks) {
             // A vertical tool occupies [gauge-length, gauge-length+profile.height]. Expand the stock by that solid
             // and the independent drive displacement. Work origins and the active G43 are in shift, not the actual tool.
-            var low = [
+            final low = [
               stock.minimum[0] - radius - displacement[0] - shift[0],
               stock.minimum[1] - radius - displacement[1] - shift[1],
               stock.minimum[2] + tool.length - profile.height() - displacement[2] - shift[2]
             ];
-            var high = [
+            final high = [
               stock.maximum[0] + radius + displacement[0] - shift[0],
               stock.maximum[1] + radius + displacement[1] - shift[1],
               stock.maximum[2] + tool.length + displacement[2] - shift[2]
             ];
             switch geometry {
               case Line(start, end):
-                var interval = clip(start, end, low, high);
+                final interval = clip(start, end, low, high);
                 if (interval != null) {
                   from = Math.min(from, interval[0]);
                   to = Math.max(to, interval[1]);
@@ -115,10 +119,10 @@ class RapidClearance {
           result.push(op);
       }
     }
-    return new ToolpathProgram(result, program.tools, program.setups);
+    return ToolpathProgram(result, program.tools, program.setups);
   }
 
-  static function at(start:Vec3, end:Vec3, t:Float):Vec3 return new Vec3(start.x + (end.x - start.x) * t,
+  static function at(start:Vec3, end:Vec3, t:Float):Vec3 return Vec3(start.x + (end.x - start.x) * t,
     start.y + (end.y - start.y) * t,
     start.z + (end.z - start.z) * t);
 
@@ -129,7 +133,7 @@ class RapidClearance {
       path:PathGeometry,
       velocity:Float):Void {
     // Distinct identities let execution distinguish a split rapid from its feed approach on one source line.
-    var source = new Provenance(span.line,
+    final source = Provenance(span.line,
       span.column,
       span.length,
       span.kind,
@@ -141,13 +145,17 @@ class RapidClearance {
 
   /** Closed segment/box intersection, including a tangent: rapid space is the outside of the expanded envelope. */
   static function clip(start:Vec3, end:Vec3, low:Array<Float>, high:Array<Float>):Null<Array<Float>> {
-    var a = [start.x, start.y, start.z], b = [end.x, end.y, end.z], from = 0.0, to = 1.0;
+    final a = [start.x, start.y, start.z];
+    final b = [end.x, end.y, end.z];
+    var from = 0.0;
+    var to = 1.0;
     for (axis in 0...3) {
-      var delta = b[axis] - a[axis];
+      final delta = b[axis] - a[axis];
       if (delta == 0.0) {
         if (a[axis] < low[axis] || a[axis] > high[axis]) return null;
       } else {
-        var first = (low[axis] - a[axis]) / delta, last = (high[axis] - a[axis]) / delta;
+        final first = (low[axis] - a[axis]) / delta;
+        final last = (high[axis] - a[axis]) / delta;
         from = Math.max(from, Math.min(first, last));
         to = Math.min(to, Math.max(first, last));
         if (from > to) return null;

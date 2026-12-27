@@ -12,13 +12,18 @@ class SolverSupport {
    */
   public static function applyStep(problem:KinematicProblem,
       state:KinematicState, delta:Array<Float>, factor:Float):Void {
-    var layout = problem.layout();
+    final layout = problem.layout();
     for (i in 0...layout.dofs.length) state.q[layout.dofs[i]] += factor * delta[i];
     for (block in 0...layout.rootBodies.length) {
-      var body = layout.rootBodies[block], c = layout.rootColumns[block];
-      var pose = state.rootPose(body);
-      var vx = factor * delta[c], vy = factor * delta[c + 1], vz = 0.0;
-      var wx = 0.0, wy = 0.0, wz:Float;
+      final body = layout.rootBodies[block];
+      final c = layout.rootColumns[block];
+      final pose = state.rootPose(body);
+      final vx = factor * delta[c];
+      final vy = factor * delta[c + 1];
+      var vz = 0.0;
+      var wx = 0.0;
+      var wy = 0.0;
+      var wz:Float;
       if (layout.rootModes[block] == RootMotion.Planar) {
         wz = factor * delta[c + 2];
       }
@@ -28,37 +33,40 @@ class SolverSupport {
         wy = factor * delta[c + 4];
         wz = factor * delta[c + 5];
       }
-      var angle = Math.sqrt(wx * wx + wy * wy + wz * wz);
-      var rx = 0.0, ry = 0.0, rz = 0.0, rw = 1.0;
+      final angle = Math.sqrt(wx * wx + wy * wy + wz * wz);
+      var rx = 0.0;
+      var ry = 0.0;
+      var rz = 0.0;
+      var rw = 1.0;
       if (angle > 1e-15) {
-        var s = Math.sin(angle * 0.5) / angle;
+        final s = Math.sin(angle * 0.5) / angle;
         rx = wx * s;
         ry = wy * s;
         rz = wz * s;
         rw = Math.cos(angle * 0.5);
       }
       // Exp(ω) · q, renormalized against drift.
-      var qx = rw * pose.qx + rx * pose.qw + ry * pose.qz - rz * pose.qy;
-      var qy = rw * pose.qy - rx * pose.qz + ry * pose.qw + rz * pose.qx;
-      var qz = rw * pose.qz + rx * pose.qy - ry * pose.qx + rz * pose.qw;
-      var qw = rw * pose.qw - rx * pose.qx - ry * pose.qy - rz * pose.qz;
-      var norm = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
+      final qx = rw * pose.qx + rx * pose.qw + ry * pose.qz - rz * pose.qy;
+      final qy = rw * pose.qy - rx * pose.qz + ry * pose.qw + rz * pose.qx;
+      final qz = rw * pose.qz + rx * pose.qy - ry * pose.qx + rz * pose.qw;
+      final qw = rw * pose.qw - rx * pose.qx - ry * pose.qy - rz * pose.qz;
+      final norm = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
       state.setRootPose(body,
-        new Transform3(pose.x + vx, pose.y + vy, pose.z + vz, qx / norm, qy / norm, qz / norm, qw / norm));
+        Transform3(pose.x + vx, pose.y + vy, pose.z + vz, qx / norm, qy / norm, qz / norm, qw / norm));
     }
   }
 
   /** The poses of the problem's moving roots, for rolling a step back with `restoreRoots`. */
   public static function saveRoots(problem:KinematicProblem, state:KinematicState, into:Array<Transform3>):Void {
-    var layout = problem.layout();
+    final layout = problem.layout();
     for (block in 0...layout.rootBodies.length) {
-      var pose = state.rootPose(layout.rootBodies[block]);
+      final pose = state.rootPose(layout.rootBodies[block]);
       if (block < into.length) into[block] = pose else into.push(pose);
     }
   }
 
   public static function restoreRoots(problem:KinematicProblem, state:KinematicState, from:Array<Transform3>):Void {
-    var layout = problem.layout();
+    final layout = problem.layout();
     for (block in 0...layout.rootBodies.length) state.setRootPose(layout.rootBodies[block], from[block]);
   }
 
@@ -74,24 +82,24 @@ class SolverSupport {
       iterations:Int,
       rankTolerance:Float,
       useScales:Bool):KinematicSolution {
-    var snapshot = workspace.preparedSnapshot();
+    final snapshot = workspace.preparedSnapshot();
     problem.evaluate(state, snapshot, workspace.residual, workspace.jacobian);
-    var rows = problem.rowCount();
-    var width = problem.layout().width;
-    var hard = problem.hardRows();
-    var matrix:Array<Float> = [];
+    final rows = problem.rowCount();
+    final width = problem.layout().width;
+    final hard = problem.hardRows();
+    final matrix:Array<Float> = [];
     for (row in hard) {
       for (c in 0...width) {
         matrix.push(workspace.jacobian[row * width + c] * (useScales
           ? workspace.scales[c] : 1.0));
       }
     }
-    var rank = LinearAlgebra.rank(matrix, hard.length, width, rankTolerance);
-    return new KinematicSolution(status,
+    final rank = LinearAlgebra.rank(matrix, hard.length, width, rankTolerance);
+    return KinematicSolution(status,
       state,
       iterations,
       LinearAlgebra.norm(workspace.residual, rows),
-      [for (task in problem.tasks) new TaskResult(task)],
+      [for (task in problem.tasks) TaskResult(task)],
       rank,
       width - rank,
       problem.limitHits(state.q));

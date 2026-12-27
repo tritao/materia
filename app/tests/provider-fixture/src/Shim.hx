@@ -15,25 +15,19 @@ import materia.assembly.AssemblyFrames;
 class Shim extends MachineComponent {
   public static inline final ID = "test.provider-isolation";
   final bound:ComponentType;
-  final size:Float;
-  final thickness:Float;
-  final recorded:Bool;
 
   public static function recipe(thickness:Float, connector:String, recorded:Bool):ComponentType {
     var type:Null<ComponentType> = null;
-    final made = new ComponentType(ID, [ComponentRecipeSupport.length("size", 10)],
-      v -> new Shim(type ?? throw new Exception("Missing type"), v.number("size"), thickness, connector, recorded))
+    final made = ComponentType(ID, [ComponentRecipeSupport.length("size", 10)],
+      v -> Shim(type ?? throw Exception("Missing type"), v.number("size"), thickness, connector, recorded))
       .numbered(v -> 'PROVIDER-$connector-${Dimension.format(v.number("size"))}');
     type = made;
     return made;
   }
 
-  function new(type:ComponentType, size:Float, thickness:Float, connectorName:String, recorded:Bool) {
+  function new(type:ComponentType, final size:Float, final thickness:Float, connectorName:String, final recorded:Bool) {
     super("TEST-UNUSED", "Provider part", "steel");
     bound = type;
-    this.size = size;
-    this.thickness = thickness;
-    this.recorded = recorded;
     addConnector(connectorName, Face, AssemblyFrames.axial(0, 0, thickness));
   }
 
@@ -48,6 +42,6 @@ class Shim extends MachineComponent {
     return recorded ? super.geometry(detail) : Part.box(size, size, thickness);
 
   override public function componentType():Null<ComponentType> return bound;
-  override public function values():ComponentValues return new ComponentValues().setNumber("size", size)
+  override public function values():ComponentValues return ComponentValues().setNumber("size", size)
     .setToken("material", materialSpec());
 }

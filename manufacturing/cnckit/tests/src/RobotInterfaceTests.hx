@@ -20,7 +20,7 @@ class RobotInterfaceTests {
       clear:Bool = true,
       cycleComplete:Bool = false,
       toolChangeRequired:Bool = false,
-      airPressureOk:Bool = true):RobotInterfaceInput return new RobotInterfaceInput(requestDoorOpen,
+      airPressureOk:Bool = true):RobotInterfaceInput return RobotInterfaceInput(requestDoorOpen,
     requestDoorClose,
     requestClamp,
     requestUnclamp,
@@ -44,7 +44,7 @@ class RobotInterfaceTests {
       expected:RobotInterfaceAlarm,
       requestedCoil:(RobotInterfaceOutputs) -> Bool,
       message:String):Void {
-    var fsm = new RobotInterface(0.03);
+    final fsm = RobotInterface(0.03);
     var output = fsm.update(request, 0.01);
     check(output.alarm == RobotInterfaceAlarm.None && requestedCoil(output), '$message starts the physical request');
     for (_ in 0...3) output = fsm.update(request, 0.01);
@@ -67,36 +67,36 @@ class RobotInterfaceTests {
       output -> output.viseCoilB,
       "vise unclamp");
 
-    var fsm = new RobotInterface();
+    var fsm = RobotInterface();
     var output = fsm.update(input(true), 0.01);
 
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     output = fsm.update(input(true, false, false, false, false, false, false, true, true, false, true, false), 0.01);
     check(output.alarm == RobotInterfaceAlarm.DoorOpenInterlock && !output.doorCoilA,
       "door opening is refused while the spindle is running");
 
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     output = fsm.update(input(true, false, false, false, false, false, false, false, true, false, true, true, true),
       0.01);
     check(output.alarm == RobotInterfaceAlarm.None && output.doorCoilA,
       "a safe open request continues a door from a partially open position");
 
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     output = fsm.update(input(false, false, true, false, false, false, true, false, false, false, false), 0.01);
     check(output.alarm == RobotInterfaceAlarm.ClampInterlock, "clamping is refused when no blank is present");
 
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     output = fsm.update(input(false, false, false, false, true, false, false, false, true, false, true), 0.01);
     check(output.alarm == RobotInterfaceAlarm.CycleInterlock && !output.startCycle,
       "a cycle is refused unless all door, vise, presence and clearance interlocks are true");
 
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     output = fsm.update(input(false, true, false, false, false, false, false, false, false, false, true, true, true,
       true),
       0.01);
     check(output.alarm == RobotInterfaceAlarm.None && output.doorCoilB,
       "a door stopped partway closes again: closing is safe from any position");
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     output = fsm.update(input(false, true, false, false, false, false, true, false, false, false, true, false, true,
       true),
       0.01);
@@ -118,7 +118,7 @@ class RobotInterfaceTests {
       true,
       true,
       clear);
-    fsm = new RobotInterface(0.03);
+    fsm = RobotInterface(0.03);
     output = fsm.update(closing(false), 0.01);
     check(output.alarm == RobotInterfaceAlarm.None && !output.doorCoilB,
       "a close request inside the robot zone waits with the door coil off");
@@ -126,7 +126,8 @@ class RobotInterfaceTests {
     output = fsm.update(closing(true), 0.01);
     check(output.alarm == RobotInterfaceAlarm.None && output.doorCoilB,
       "the waiting door closes on the first clear zone reading");
-    var intrusion = input(false, true, false, false, false, false, false, false, true, false, true, true, true, false);
+    final intrusion = input(false, true, false, false, false, false, false, false, true, false, true, true, true,
+      false);
     output = fsm.update(intrusion, 0.01);
     check(output.alarm == RobotInterfaceAlarm.RobotInZone && output.doorCoilA && !output.doorCoilB && !output.holdCycle,
       "a robot entering during closure commands the latched valve to reopen");
@@ -146,8 +147,8 @@ class RobotInterfaceTests {
     check(output.alarm == RobotInterfaceAlarm.None, "a robot-zone alarm resets once the zone is clear");
 
     // A latched door-jam alarm must not suppress the occupied-zone response.
-    fsm = new RobotInterface(0.03);
-    var partialClose = input(false, true, false, false, false, false, false, false, true, false, true, true, true,
+    fsm = RobotInterface(0.03);
+    final partialClose = input(false, true, false, false, false, false, false, false, true, false, true, true, true,
       true);
     for (_ in 0...4) output = fsm.update(partialClose, 0.01);
     check(output.alarm == RobotInterfaceAlarm.DoorCloseTimeout, "the partial closing door has a latched jam alarm");
@@ -156,7 +157,7 @@ class RobotInterfaceTests {
       "an intrusion after a door jam reopens the latched valve while preserving the original alarm");
 
     // The robot has the clear timeout, not the request timeout, to leave.
-    fsm = new RobotInterface(0.03, 0.06);
+    fsm = RobotInterface(0.03, 0.06);
     for (_ in 0...4) output = fsm.update(closing(false), 0.01);
     check(output.alarm == RobotInterfaceAlarm.None && !output.doorCoilB,
       "a close request waits past the request timeout while the robot leaves");
@@ -164,7 +165,7 @@ class RobotInterfaceTests {
     check(output.alarm == RobotInterfaceAlarm.DoorCloseInterlock && !output.doorCoilB,
       "a close request alarms when the robot never leaves the zone");
 
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     output = fsm.update(input(false, false, false, false, true), 0.01);
     output = fsm.update(input(false, false, false, false, false, false, false, true, true, false, true, true, true,
       false),
@@ -172,21 +173,21 @@ class RobotInterfaceTests {
     check(output.alarm == RobotInterfaceAlarm.RobotInZone && output.holdCycle && !output.doorCoilA && !output.doorCoilB,
       "a robot entering the zone during a cut holds the cycle and keeps the door closed");
 
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     output = fsm.update(input(false, false, false, false, true), 0.01);
     check(output.startCycle && output.inCycle, "a valid cycle request starts one CNC pass");
     output = fsm.update(input(false, false, false, true), 0.01);
     check(output.alarm == RobotInterfaceAlarm.UnclampInterlock && !output.viseCoilB,
       "unclamping is refused during a CNC cycle");
 
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     fsm.update(input(false, false, false, false, true), 0.01);
     output = fsm.update(input(false, false, false, false, false, false, false, false, true, true, true, true, true),
       0.01);
     check(output.alarm == RobotInterfaceAlarm.DoorOpenedDuringCycle && output.holdCycle,
       "losing the closed-door switch during a cycle requests a hold and alarms");
 
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     output = fsm.update(input(false, false, false, false, true), 0.01);
     output = fsm.update(input(false, false, false, false, false, false, false, true, true, false, true, true, true,
       true, false, true),
@@ -205,7 +206,7 @@ class RobotInterfaceTests {
       "the resumed program's completion ends the held cycle");
 
     // Loss of air: the vise and door lose their force, so the machine alarms and holds a cut.
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     output = fsm.update(input(false, false, false, false, false, false, false, true, true, false, true, true, true,
       true, false, false, false),
       0.01);
@@ -224,7 +225,7 @@ class RobotInterfaceTests {
       0.01);
     check(output.alarm == RobotInterfaceAlarm.None && output.ready, "restored air and a fault reset clear the alarm");
 
-    fsm = new RobotInterface();
+    fsm = RobotInterface();
     output = fsm.update(input(false, false, false, false, true), 0.01);
     output = fsm.update(input(false, false, false, false, false, false, false, true, true, false, true, false, false,
       true, false, false, false),

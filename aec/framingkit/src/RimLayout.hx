@@ -39,8 +39,9 @@ class RimLayout {
       ?selected:Map<String, String>):Array<RimSupport> {
     final p = run.panel;
     final edge = run.schedule.find(e -> e.member.component.id == "rim/" + rim)
-      ?? throw new Exception("Missing bearing rim");
-    final v = edge.member.centerZ(), z = p.base(run.storey.elevation);
+      ?? throw Exception("Missing bearing rim");
+    final v = edge.member.centerZ();
+    final z = p.base(run.storey.elevation);
     final cross = p.turned ? p.part.x + v : p.part.y + v;
     final length = p.across();
     final list:Array<RimSupport> = [];
@@ -48,7 +49,7 @@ class RimLayout {
     function add(id:String, a:Float, b:Float, wall:Null<ResolvedWallFraming>):Void {
       final lo = Math.max(0, Math.min(local(a), local(b)));
       final hi = Math.min(length, Math.max(local(a), local(b)));
-      if (hi > lo) list.push(new RimSupport(id, wall == null ? "concreteBeam" : "wall", lo, hi, wall));
+      if (hi > lo) list.push(RimSupport(id, wall == null ? "concreteBeam" : "wall", lo, hi, wall));
     }
     for (lower in frame.walls) {
       final w = lower.wall;
@@ -58,7 +59,8 @@ class RimLayout {
       }
       final origin = w.vertical ? w.bottom() : w.left();
       final offset = w.vertical ? w.x - cross : cross - w.y;
-      var start = Math.POSITIVE_INFINITY, end = Math.NEGATIVE_INFINITY;
+      var start = Math.POSITIVE_INFINITY;
+      var end = Math.NEGATIVE_INFINITY;
       for (e in lower.schedule) {
         if (e.member.role == "top-track") {
           final m = e.member;
@@ -96,7 +98,8 @@ class RimLayout {
           continue;
         }
         final a = p.turned ? b.south : b.left;
-        var lo = a, hi = a + b.span;
+        var lo = a;
+        var hi = a + b.span;
         // Adjacent beams finish at opposite faces of a shared column.
         // Only a flush head directly under the rim completes that contact.
         for (c in frame.building.columns) {
@@ -121,7 +124,7 @@ class RimLayout {
     for (s in list) {
       if (s.lo > end + 0.001) return gap(rim, end, s.lo);
       if (s.lo < end - 0.001) {
-        return new RimIssue(s.lo, Math.min(end, s.hi),
+        return RimIssue(s.lo, Math.min(end, s.hi),
           'Ambiguous supports at $rim rim near ${s.lo} mm');
       }
       end = s.hi;
@@ -130,26 +133,28 @@ class RimLayout {
   }
 
   static function gap(rim:String, a:Float, b:Float):RimIssue
-    return new RimIssue(a, b, 'No clear contact at $rim rim: unsupported from $a to $b mm');
+    return RimIssue(a, b, 'No clear contact at $rim rim: unsupported from $a to $b mm');
 
   public static function plan(frame:ResolvedFraming, run:ResolvedFloorFraming,
       specs:Array<FrameFixing>):Array<RimContact> {
-    final p = run.panel, rim = specs[0].rim;
+    final p = run.panel;
+    final rim = specs[0].rim;
     final list = supports(frame, run, rim).filter(s -> specs.exists(f -> f.target == s.target
       && (f.mode == s.mode || (f.mode == "dowelledBeam" && s.mode == "concreteBeam"))));
-    if (list.length != specs.length) throw new Exception('Invalid or duplicate support on #${p.id} $rim rim');
+    if (list.length != specs.length) throw Exception('Invalid or duplicate support on #${p.id} $rim rim');
     return switch assess(frame, run, rim, list) {
       case Ok(row): row;
-      case Err(issue): throw new Exception(issue.reason);
+      case Err(issue): throw Exception(issue.reason);
     };
   }
 
   /** Run exactly the same non-mutating checks for a preview and for authored fixings. */
   public static function assess(frame:ResolvedFraming, run:ResolvedFloorFraming, rim:String, list:Array<RimSupport>,
       ?blocked:(Float, String) -> Void):Result<Array<RimContact>, RimIssue> {
-    final p = run.panel, length = p.across();
+    final p = run.panel;
+    final length = p.across();
     final edge = run.schedule.find(e -> e.member.component.id == "rim/" + rim)
-      ?? throw new Exception("Missing bearing rim");
+      ?? throw Exception("Missing bearing rim");
     final problem = coverage(list, length, rim);
     if (problem != null) return Err(problem);
     final contacts:Array<RimContact> = [];
@@ -157,7 +162,8 @@ class RimLayout {
     final v = edge.member.centerZ();
     final joists = run.schedule.filter(e -> e.member.role == "joist");
     for (i in 0...list.length) {
-      final s = list[i], wall = s.wall;
+      final s = list[i];
+      final wall = s.wall;
       final beam = wall == null ? frame.building.beams.find(b -> b.spec.id == s.target) : null;
       final first = contacts.length;
       for (k in Math.ceil(s.lo / 5)...Math.floor(s.hi / 5) + 1) {
@@ -167,9 +173,11 @@ class RimLayout {
           if (blocked != null) blocked(u, p.id + "/" + (joist ?? edge).member.component.id);
           continue;
         }
-        final x = p.part.x + p.planX(u, v), y = p.part.y + p.planY(u, v);
+        final x = p.part.x + p.planX(u, v);
+        final y = p.part.y + p.planY(u, v);
         if (wall != null) {
-          final w = wall.wall, along = w.vertical ? y - w.bottom() : x - w.left();
+          final w = wall.wall;
+          final along = w.vertical ? y - w.bottom() : x - w.left();
           final stud = wall.schedule.find(e -> e.member.role == "stud" && Math.abs(e.member.centerX() - along) < 36);
           if (stud != null) {
             if (blocked != null) blocked(u, w.id + "/" + stud.member.component.id);
@@ -185,20 +193,21 @@ class RimLayout {
             }
             continue;
           }
-          final m = rail.member, across = (w.vertical ? w.x - x : y - w.y) - m.component.offset;
-          contacts.push(new RimContact(u, x, y, s.target, rail, station: along - m.component.along, across:));
+          final m = rail.member;
+          final across = (w.vertical ? w.x - x : y - w.y) - m.component.offset;
+          contacts.push(RimContact(u, x, y, s.target, rail, station: along - m.component.along, across:));
         } else {
           if (beam == null || x < beam.left + 60 || x > beam.left + beam.sizeX() - 60
             || y < beam.south + 60 || y > beam.south + beam.sizeY() - 60) {
             if (blocked != null) blocked(u, s.target);
             continue;
           }
-          contacts.push(new RimContact(u, x, y, s.target, null, station: 0, across: 0));
+          contacts.push(RimContact(u, x, y, s.target, null, station: 0, across: 0));
         }
         groups.push(i);
       }
       if (contacts.length == first) {
-        return Err(new RimIssue(s.lo, s.hi, 'No clear contact at $rim rim on #${s.target}',
+        return Err(RimIssue(s.lo, s.hi, 'No clear contact at $rim rim on #${s.target}',
           true));
       }
     }
@@ -209,12 +218,13 @@ class RimLayout {
       within pitch on this or the immediately preceding support. */
   static function distribute(points:Array<RimContact>, groups:Array<Int>, length:Int,
       rim:String):Result<Array<RimContact>, RimIssue> {
-    final n = points.length, last = groups[n - 1];
+    final n = points.length;
+    final last = groups[n - 1];
     for (i in 0...n + 1) {
       final a = i == 0 ? 0.0 : points[i - 1].u;
       final b = i == n ? length : points[i].u;
       if (b - a > pitch) {
-        return Err(new RimIssue(a, b,
+        return Err(RimIssue(a, b,
           'No clear contact at $rim rim: $a to $b mm exceeds $pitch mm pitch', true));
       }
     }
@@ -224,14 +234,19 @@ class RimLayout {
 
   static function solve(points:Array<RimContact>, groups:Array<Int>, length:Int, rim:String,
       minimum:Int):Result<Array<RimContact>, RimIssue> {
-    final n = points.length, last = groups[n - 1];
+    final n = points.length;
+    final last = groups[n - 1];
     final step = length / minimum;
     final parents:Array<Array<Int>> = [];
     final inf = Math.POSITIVE_INFINITY;
     var costs = [for (i in 0...n) groups[i] == 0 && points[i].u <= pitch ? Math.abs(points[i].u - step / 2) : inf];
     for (row in 1...n) {
-      final next:Array<Float> = [], prev:Array<Int> = [], queue:Array<Int> = [];
-      var head = 0, cursor = 0, best = -1;
+      final next:Array<Float> = [];
+      final prev:Array<Int> = [];
+      final queue:Array<Int> = [];
+      var head = 0;
+      var cursor = 0;
+      var best = -1;
       final ideal = Math.min(length - 20, (row + 0.5) * step);
       for (i in 0...n) {
         final u = points[i].u;
@@ -261,7 +276,7 @@ class RimLayout {
         if (row + 1 > minimum) return solve(points, groups, length, rim, row + 1);
         final result = [points[best]];
         while (parents.length > 0) {
-          final layer = parents.pop() ?? throw new Exception("Missing rim solution");
+          final layer = parents.pop() ?? throw Exception("Missing rim solution");
           best = layer[best];
           result.push(points[best]);
         }
@@ -270,6 +285,6 @@ class RimLayout {
       }
       costs = next;
     }
-    return Err(new RimIssue(0, length, 'No clear contact at $rim rim within $pitch mm pitch', true));
+    return Err(RimIssue(0, length, 'No clear contact at $rim rim within $pitch mm pitch', true));
   }
 }

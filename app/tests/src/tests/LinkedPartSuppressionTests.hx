@@ -7,15 +7,15 @@ import std.fs.Files;
 import std.fs.TempDir;
 
 class LinkedPartSuppressionTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   /** Keep a replacement across suppression and restore, without changing either part document. */
   static function options():Void {
-    final session = new app.project.ProjectDocumentSession();
+    final session = app.project.ProjectDocumentSession();
     defer session.dispose();
     session.openLinked(app.project.DesignProject.inspect(TestPaths.of("lug-options.project.hxon"))
-      ?? throw new Exception("Missing options project"));
-    final project = session.mechanical ?? throw new Exception("Missing options assembly");
+      ?? throw Exception("Missing options project"));
+    final project = session.mechanical ?? throw Exception("Missing options assembly");
     final initial = project.current.source;
     check(session.scene.items().length == 2 && project.current.assembly?.partQuantity("b1") == 1,
       "Optional part counted at open");
@@ -46,12 +46,12 @@ class LinkedPartSuppressionTests {
     Files.writeText(directory + "/lug.part.hxon",
       Embed.text("../../../../core/cadkit/examples/lug.part.hxon")).unwrap();
 
-    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
-    final frame = new LayoutFrame(1320, 1400);
+    final frame = LayoutFrame(1320, 1400);
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final project = session.mechanical ?? throw new Exception("Could not open pair");
+    final project = session.mechanical ?? throw Exception("Could not open pair");
     final row = AssemblyLinkInspector.SUPPRESSED + "c2";
     function click(label:String):Void {
       editor.submit(frame);
@@ -80,11 +80,11 @@ class LinkedPartSuppressionTests {
     checkPair(false);
     session.save();
 
-    final reopened = new app.project.ProjectDocumentSession();
+    final reopened = app.project.ProjectDocumentSession();
     defer reopened.dispose();
-    reopened.openLinked(app.project.DesignProject.inspect(manifest) ?? throw new Exception("Missing project"));
+    reopened.openLinked(app.project.DesignProject.inspect(manifest) ?? throw Exception("Missing project"));
     check(reopened.scene.items().length == 1 && (reopened.mechanical
-      ?? throw new Exception("Missing reopened project")).current.source.document.source == suppressed,
+      ?? throw Exception("Missing reopened project")).current.source.document.source == suppressed,
       "Saved suppression lost on reopen");
 
     editor.treeModel.selectKey(row);

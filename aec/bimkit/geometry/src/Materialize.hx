@@ -31,7 +31,7 @@ class Materialize {
       && plane.xDirection.y == (vertical ? 1 : 0)) {
       return;
     }
-    element.setPlacement(new Placement(new Plane(new Vector(x, y, z), vertical ? Vector.Y() : Vector.X(), Vector.Z())));
+    element.setPlacement(Placement(Plane(Vector(x, y, z), vertical ? Vector.Y() : Vector.X(), Vector.Z())));
   }
 
   public static function tag(buildingId:String, element:Element, id:String):Void {
@@ -59,15 +59,15 @@ class Materialize {
       if (s.group(p) == group) {
         labels.push(p.role + "-" + pieces.length);
         final flat = p.horizontal;
-        final points = [for (v in p.path) flat ? new Vector(v.u - s.spec.x, v.z - s.spec.y)
-          : new Vector(v.u - (p.vertical ? s.spec.y : s.spec.x), v.z)];
-        final plane = flat ? new Plane(new Vector(0, 0, p.low), Vector.X(), Vector.Z())
-          : p.vertical ? new Plane(new Vector(p.low - s.spec.x, 0, 0), Vector.Y(), Vector.X())
-          : new Plane(new Vector(0, p.high - s.spec.y, 0), Vector.X(), new Vector(0, -1, 0));
-        final profile = cad.add(new cadkit.parametric.features.PolygonFeature(points, plane));
+        final points = [for (v in p.path) flat ? Vector(v.u - s.spec.x, v.z - s.spec.y)
+          : Vector(v.u - (p.vertical ? s.spec.y : s.spec.x), v.z)];
+        final plane = flat ? Plane(Vector(0, 0, p.low), Vector.X(), Vector.Z())
+          : p.vertical ? Plane(Vector(p.low - s.spec.x, 0, 0), Vector.Y(), Vector.X())
+          : Plane(Vector(0, p.high - s.spec.y, 0), Vector.X(), Vector(0, -1, 0));
+        final profile = cad.add(cadkit.parametric.features.PolygonFeature(points, plane));
         cad.trackFeatureCreation(profile);
         final depth = p.high - p.low;
-        final piece = cad.add(new cadkit.parametric.features.ExtrudeFeature(profile,
+        final piece = cad.add(cadkit.parametric.features.ExtrudeFeature(profile,
           !flat && p.vertical ? depth : 0, !flat && !p.vertical ? -depth : 0, flat ? depth : 0));
         cad.trackFeatureCreation(piece);
         pieces.push(piece);
@@ -75,11 +75,11 @@ class Materialize {
     }
     final solid:cadkit.parametric.Feature = if (pieces.length == 1) pieces[0] else if (group != ""
       || s.spec.railing.autoGuard || s.spec.railing.infill != "none") {
-        final assembly = cad.add(new cadkit.parametric.features.ToolCollectionFeature(pieces, labels));
+        final assembly = cad.add(cadkit.parametric.features.ToolCollectionFeature(pieces, labels));
         cad.trackFeatureCreation(assembly);
         assembly;
       } else {
-      final joined = cad.add(new cadkit.parametric.features.UnionAllFeature(pieces));
+      final joined = cad.add(cadkit.parametric.features.UnionAllFeature(pieces));
       cad.trackFeatureCreation(joined);
       joined;
     };
@@ -100,18 +100,18 @@ class Materialize {
 
   internal static function polygonPart(cad:Document, storey:Element,
       part:bimkit.core.PolygonRoom.PolygonPart):Element {
-    final points = [for (p in part.path) part.floor ? new Vector(p.x, p.y, part.rise(p.x, p.y))
-      : new Vector(part.along(p.x, p.y), part.across(p.x, p.y) + part.depth / 2, 0)];
+    final points = [for (p in part.path) part.floor ? Vector(p.x, p.y, part.rise(p.x, p.y))
+      : Vector(part.along(p.x, p.y), part.across(p.x, p.y) + part.depth / 2, 0)];
     if (bimkit.core.PolygonRoom.area(part.path) < 0) points.reverse();
     final body:cadkit.parametric.Feature = if (part.assembly == null) verticalPanel(cad, points, part.height) else {
       final pieces:Array<cadkit.parametric.Feature> = [];
       final labels:Array<String> = [];
       for (course in part.layers()) {
-        final raised = [for (p in points) new Vector(p.x, p.y, p.z + course.offset)];
+        final raised = [for (p in points) Vector(p.x, p.y, p.z + course.offset)];
         pieces.push(verticalPanel(cad, raised, course.layer.thickness));
         labels.push(course.layer.id);
       }
-      final stack = cad.add(new cadkit.parametric.features.ToolCollectionFeature(pieces, labels));
+      final stack = cad.add(cadkit.parametric.features.ToolCollectionFeature(pieces, labels));
       cad.trackFeatureCreation(stack);
       stack;
     };
@@ -122,8 +122,8 @@ class Materialize {
     } else {
       CadProjection.installProfileWall(cad, member.id, body, part.length(), part.depth, part.height);
       final origin = part.point(0, -part.depth / 2);
-      member.setPlacement(new Placement(new Plane(new Vector(origin.x, origin.y, part.bottom),
-        new Vector(part.ux(), part.uy(), 0), Vector.Z())));
+      member.setPlacement(Placement(Plane(Vector(origin.x, origin.y, part.bottom),
+        Vector(part.ux(), part.uy(), 0), Vector.Z())));
     }
     _ = CadProjection.stageAddToStorey(cad, storey.id, member.id);
     return member;
@@ -131,14 +131,14 @@ class Materialize {
 
   internal static function verticalPanel(cad:Document, points:Array<Vector>, dz:Float):cadkit.parametric.Feature {
     final axis = points[1].subtract(points[0]);
-    final plane = new Plane(points[0], axis, axis.cross(points[2].subtract(points[0])));
+    final plane = Plane(points[0], axis, axis.cross(points[2].subtract(points[0])));
     final local = [for (p in points) {
       final v = plane.toLocal(p);
-      new Vector(v.x, v.y);
+      Vector(v.x, v.y);
     }];
-    final profile = cad.add(new cadkit.parametric.features.PolygonFeature(local, plane));
+    final profile = cad.add(cadkit.parametric.features.PolygonFeature(local, plane));
     cad.trackFeatureCreation(profile);
-    final panel = cad.add(new cadkit.parametric.features.ExtrudeFeature(profile, 0, 0, dz));
+    final panel = cad.add(cadkit.parametric.features.ExtrudeFeature(profile, 0, 0, dz));
     cad.trackFeatureCreation(panel);
     return panel;
   }
@@ -146,9 +146,9 @@ class Materialize {
   static function roofSolid(cad:Document, r:bimkit.core.Roof, offset:Float,
       thickness:Float):cadkit.parametric.Feature {
     function extrude(points:Array<Vector>, plane:Plane, dx:Float, dy:Float, dz:Float):cadkit.parametric.Feature {
-      final profile = cad.add(new cadkit.parametric.features.PolygonFeature(points, plane));
+      final profile = cad.add(cadkit.parametric.features.PolygonFeature(points, plane));
       cad.trackFeatureCreation(profile);
-      final panel = cad.add(new cadkit.parametric.features.ExtrudeFeature(profile, dx, dy, dz));
+      final panel = cad.add(cadkit.parametric.features.ExtrudeFeature(profile, dx, dy, dz));
       cad.trackFeatureCreation(panel);
       return panel;
     }
@@ -157,12 +157,12 @@ class Materialize {
       for (face in r.surface.faces) {
         final points = [for (index in face) {
           final p = r.surface.vertices[index];
-          new Vector(p.x - r.west, p.y - r.south, p.z - r.low + offset);
+          Vector(p.x - r.west, p.y - r.south, p.z - r.low + offset);
         }];
         panels.push(verticalPanel(cad, points, thickness));
       }
       if (panels.length == 1) panels[0] else {
-        final joined = cad.add(new cadkit.parametric.features.UnionAllFeature(panels, r.panels != null));
+        final joined = cad.add(cadkit.parametric.features.UnionAllFeature(panels, r.panels != null));
         cad.trackFeatureCreation(joined);
         joined;
       }
@@ -170,17 +170,17 @@ class Materialize {
       // Constant-section panels only require a single sweep.
       final base = r.surface.section(!r.alongX(), r.alongX() ? (r.west + r.east) / 2 : (r.south + r.north) / 2);
       final profile = bimkit.core.Roof.band(base, offset, thickness);
-      final points = [for (p in profile) new Vector(p.u - r.start(), p.z - r.low)];
-      final plane = r.alongX() ? new Plane(new Vector(), Vector.Y(), Vector.X())
-        : new Plane(new Vector(), Vector.X(), new Vector(0, -1, 0));
+      final points = [for (p in profile) Vector(p.u - r.start(), p.z - r.low)];
+      final plane = r.alongX() ? Plane(Vector(), Vector.Y(), Vector.X())
+        : Plane(Vector(), Vector.X(), Vector(0, -1, 0));
       extrude(points, plane, r.alongX() ? r.east - r.west : 0, r.alongX() ? 0 : r.south - r.north, 0);
     };
     for (s in r.openings) {
       final tool = s.round ? cylinder(cad, s.x - r.west, s.y - roofOriginY(r), s.width / 2, -1,
         r.rise + r.spec.thickness + 1)
-        : verticalPanel(cad, [for (p in s.polygon()) new Vector(p.x - r.west, p.y - roofOriginY(r), -1)],
+        : verticalPanel(cad, [for (p in s.polygon()) Vector(p.x - r.west, p.y - roofOriginY(r), -1)],
         r.rise + r.spec.thickness + 2);
-      solid = cad.add(new cadkit.parametric.features.BooleanFeature(solid, tool, Cut));
+      solid = cad.add(cadkit.parametric.features.BooleanFeature(solid, tool, Cut));
       cad.trackFeatureCreation(solid);
     }
     return solid;
@@ -188,7 +188,7 @@ class Materialize {
 
   static function cylinder(cad:Document, x:Float, y:Float, radius:Float, lo:Float,
       hi:Float):cadkit.parametric.Feature {
-    final solid = cad.add(new cadkit.parametric.features.CylinderAlongFeature(new Vector(x, y, 0), Vector.Z(),
+    final solid = cad.add(cadkit.parametric.features.CylinderAlongFeature(Vector(x, y, 0), Vector.Z(),
       radius, lo, hi));
     cad.trackFeatureCreation(solid);
     return solid;
@@ -196,10 +196,12 @@ class Materialize {
 
   static function sleeve(cad:Document, r:bimkit.core.Roof,
       s:bimkit.core.RoofPenetration.RoofSleeve):cadkit.parametric.Feature {
-    final x = s.x - r.west, y = s.y - r.south, z = s.base - r.low;
+    final x = s.x - r.west;
+    final y = s.y - r.south;
+    final z = s.base - r.low;
     final delta = (Math.abs(s.dx) * s.width + Math.abs(s.dy) * s.depth) / 2;
     function panel(w:Float, d:Float, base:Float, height:Float):cadkit.parametric.Feature {
-      function p(u:Float, v:Float):Vector return new Vector(x + u, y + v, base + u * s.dx + v * s.dy);
+      function p(u:Float, v:Float):Vector return Vector(x + u, y + v, base + u * s.dx + v * s.dy);
       return verticalPanel(cad, [p(-w, -d), p(w, -d), p(w, d), p(-w, d)], height);
     }
     function track(f:cadkit.parametric.Feature):cadkit.parametric.Feature {
@@ -213,11 +215,11 @@ class Materialize {
     if (s.innerWidth > 0) {
       final bore = s.round ? cylinder(cad, x, y, s.innerWidth / 2, z - margin - 1, z + s.height + margin + 1)
         : panel(s.innerWidth / 2, s.innerDepth / 2, z - 1, s.height + 2);
-      solid = track(new cadkit.parametric.features.BooleanFeature(solid, bore, Cut));
+      solid = track(cadkit.parametric.features.BooleanFeature(solid, bore, Cut));
     }
     // Slice the upright ring between the two parallel flashing planes.
     if (s.round && delta > 0) {
-      solid = track(new cadkit.parametric.features.BooleanFeature(solid,
+      solid = track(cadkit.parametric.features.BooleanFeature(solid,
         panel(s.width / 2 + 1, s.depth / 2 + 1, z, s.height), Common));
     }
     return solid;
@@ -226,32 +228,33 @@ class Materialize {
   internal static function edgeBoards(cad:Document, storey:Element, r:bimkit.core.Roof,
       part:bimkit.core.RoofTrim):Element {
     final parts = [for (face in part.panels.faces)
-      verticalPanel(cad, [for (p in face) new Vector(p.x - r.west, p.y - r.south, p.z - r.low)], part.height)];
+      verticalPanel(cad, [for (p in face) Vector(p.x - r.west, p.y - r.south, p.z - r.low)], part.height)];
     for (s in part.sleeves) parts.push(sleeve(cad, r, s));
     for (w in part.wedges) {
       // Intersect two opposing sweeps so a cheek or eave can taper to zero.
-      final lower = w.bottom.faces[0], upper = w.top.faces[0];
+      final lower = w.bottom.faces[0];
+      final upper = w.top.faces[0];
       var span = 1.0;
       for (i in 0...lower.length) span = Math.max(span, upper[i].z - lower[i].z + 1);
-      final a = verticalPanel(cad, [for (p in lower) new Vector(p.x - r.west, p.y - r.south, p.z - r.low)], span);
-      final b = verticalPanel(cad, [for (p in upper) new Vector(p.x - r.west, p.y - r.south, p.z - r.low)], -span);
-      final piece = cad.add(new cadkit.parametric.features.BooleanFeature(a, b, Common));
+      final a = verticalPanel(cad, [for (p in lower) Vector(p.x - r.west, p.y - r.south, p.z - r.low)], span);
+      final b = verticalPanel(cad, [for (p in upper) Vector(p.x - r.west, p.y - r.south, p.z - r.low)], -span);
+      final piece = cad.add(cadkit.parametric.features.BooleanFeature(a, b, Common));
       cad.trackFeatureCreation(piece);
       parts.push(piece);
     }
     for (board in part.prisms) {
-      final points = [for (p in board.path) new Vector(p.u - (board.vertical ? r.south : r.west), p.z - r.low)];
-      final plane = board.vertical ? new Plane(new Vector(board.start - r.west, 0, 0), Vector.Y(), Vector.X())
-        : new Plane(new Vector(0, board.end - r.south, 0), Vector.X(), new Vector(0, -1, 0));
-      final profile = cad.add(new cadkit.parametric.features.PolygonFeature(points, plane));
+      final points = [for (p in board.path) Vector(p.u - (board.vertical ? r.south : r.west), p.z - r.low)];
+      final plane = board.vertical ? Plane(Vector(board.start - r.west, 0, 0), Vector.Y(), Vector.X())
+        : Plane(Vector(0, board.end - r.south, 0), Vector.X(), Vector(0, -1, 0));
+      final profile = cad.add(cadkit.parametric.features.PolygonFeature(points, plane));
       cad.trackFeatureCreation(profile);
       final d = board.end - board.start;
-      final piece = cad.add(new cadkit.parametric.features.ExtrudeFeature(profile, board.vertical ? d : 0,
+      final piece = cad.add(cadkit.parametric.features.ExtrudeFeature(profile, board.vertical ? d : 0,
         board.vertical ? 0 : -d, 0));
       cad.trackFeatureCreation(piece);
       parts.push(piece);
     }
-    final solid = cad.add(new cadkit.parametric.features.ToolCollectionFeature(parts,
+    final solid = cad.add(cadkit.parametric.features.ToolCollectionFeature(parts,
       [for (i in 0...parts.length) part.label + i]));
     cad.trackFeatureCreation(solid);
     final member = cad.createElement(r.spec.label + " / " + part.label, solid);
@@ -267,7 +270,7 @@ class Materialize {
     final solid:cadkit.parametric.Feature = if (r.layers.length == 0) roofSolid(cad, r, 0, r.spec.thickness) else {
       final parts = [for (part in r.layers) roofSolid(cad, r, part.offset, part.layer.thickness)];
       final labels = [for (part in r.layers) part.layer.id];
-      final compound = cad.add(new cadkit.parametric.features.ToolCollectionFeature(parts, labels));
+      final compound = cad.add(cadkit.parametric.features.ToolCollectionFeature(parts, labels));
       cad.trackFeatureCreation(compound);
       compound;
     };
@@ -296,7 +299,7 @@ class Materialize {
   public static function verify(element:Element, expected:Float):Void {
     final actual = element.shape().volume();
     if (!Math.isFinite(actual) || actual <= 0 || Math.abs(actual - expected) > Math.max(0.001, expected * 1e-8))
-      throw new Exception('Invalid solid ${element.id.value}: expected $expected mm³, found $actual');
+      throw Exception('Invalid solid ${element.id.value}: expected $expected mm³, found $actual');
   }
 
   internal static function describeRoof(member:Element, r:bimkit.core.Roof):Void {
@@ -386,13 +389,13 @@ class Materialize {
       ?cache:CompiledBlueprintCache):cadkit.parametric.InstanceElement {
     return switch hostedOpeningBlueprint(cad, buildingId, storey, wall, t, along, o, types, null, cache) {
       case Ok(instance): instance;
-      case Err(message): throw new BimError(message);
+      case Err(message): throw BimError(message);
     };
   }
 
   /** Caller owns the returned CadKit document. A failed candidate is closed before propagation. */
   public static function build(snapshot:Building, ?cache:CompiledBlueprintCache):Document {
-    final built = buildChecked(snapshot, new SolidChecks(), cache);
+    final built = buildChecked(snapshot, SolidChecks(), cache);
     CadProjection.removeHooks(built.cad, built.hooks);
     return built.cad;
   }
@@ -421,7 +424,7 @@ class Materialize {
         cad:Document,
         hooks:CadProjectionHooks
       } {
-    final cad = new Document(null, false);
+    final cad = Document(null, false);
     final hooks = CadProjection.installHooks(cad);
     try {
       final project = CadProjection.createProject(cad, snapshot.label);
@@ -434,10 +437,10 @@ class Materialize {
       final transaction = cad.beginTransaction();
       final checks:Array<{element:Element, volume:Float}> = [];
       cad.batchInvalidations(() -> {
-        final types = new Map<String, Definition>();
+        final types = Map<String, Definition>();
         for (level in snapshot.storeys) {
-          final base = new ElementReference(cad.id, cad.createLevel(level.label, level.elevation).id);
-          final top = new ElementReference(cad.id,
+          final base = ElementReference(cad.id, cad.createLevel(level.label, level.elevation).id);
+          final top = ElementReference(cad.id,
             cad.createLevel(level.label + " top", level.elevation + level.height).id);
           final storey = CadProjection.createStorey(cad, level.label, building.id, base, top);
           tag(snapshot.id, cad.element(base.elementId), ":base:" + level.id);
@@ -528,7 +531,7 @@ class Materialize {
             }
             layers(cad, wall, w, level.clearHeight, head);
             if (cad.worldPlacement(wall).location.plane.origin.z != level.elevation)
-              throw new Exception("Wall at incorrect elevation " + w.id);
+              throw Exception("Wall at incorrect elevation " + w.id);
             checks.push({element: wall, volume: area * t + (head?.volume ?? 0.0)});
           }
         }

@@ -48,25 +48,25 @@ class CabinetProduct {
 
   public function new() {
     modules = [for (spec in moduleSpecs) spec.id];
-    enclosure = new CabinetParts("enclosure", "CUSTOM-CNC-ENCLOSURE-380x340x120", 380, 340, 120);
-    var supportBores:Array<machinekit.component.DrilledCollision.CollisionBore> = [];
+    enclosure = CabinetParts("enclosure", "CUSTOM-CNC-ENCLOSURE-380x340x120", 380, 340, 120);
+    final supportBores:Array<machinekit.component.DrilledCollision.CollisionBore> = [];
     for (spec in moduleSpecs) {
       for (side in [-1, 1]) {
-        supportBores.push(new machinekit.component.DrilledCollision.CollisionBore(spec.x + side * (spec.width / 2 - 6),
+        supportBores.push(machinekit.component.DrilledCollision.CollisionBore(spec.x + side * (spec.width / 2 - 6),
           spec.y, 1.25));
       }
     }
-    plate = new CabinetParts("backplate", "CUSTOM-CNC-BACKPLATE-340x300x3", 340, 300, 3, mountHoles, supportBores);
-    cover = new CabinetParts("cover", "CUSTOM-CNC-COVER-380x340x3", 380, 340, 3,
+    plate = CabinetParts("backplate", "CUSTOM-CNC-BACKPLATE-340x300x3", 340, 300, 3, mountHoles, supportBores);
+    cover = CabinetParts("cover", "CUSTOM-CNC-COVER-380x340x3", 380, 340, 3,
       [{x: -180, y: -160}, {x: 180, y: -160}, {x: -180, y: 160}, {x: 180, y: 160}]);
     enclosure.target("backplate", 0, 0, 12);
     enclosure.target("cover", 0, 0, 120);
     add("enclosure", enclosure, 0, 0, 0, "", "");
     add("backplate", plate, 0, 0, 12, "enclosure", "backplate");
     for (i in 0...4) {
-      var p = mountHoles[i];
+      final p = mountHoles[i];
       enclosure.target('support${i + 1}', p.x, p.y, 2);
-      add('plate-support${i + 1}', new CabinetTappedSupport(screw),
+      add('plate-support${i + 1}', CabinetTappedSupport(screw),
         p.x, p.y, 2, "enclosure", 'support${i + 1}');
       add('plate-screw${i + 1}', screw, p.x, p.y, 15, "backplate", 'screw${i + 1}');
     }
@@ -79,10 +79,10 @@ class CabinetProduct {
     wire("control-terminals", "controller", "terminals", -80);
     add("cover", cover, 0, 0, 120, "enclosure", "cover");
     for (i in 0...4) {
-      var p = cover.holes[i];
+      final p = cover.holes[i];
       // Bosses provide actual material beneath each cover screw; threads remain semantic.
       enclosure.target('cover-boss${i + 1}', p.x, p.y, 2);
-      add('cover-boss${i + 1}', new CabinetTappedSupport(screw, 118),
+      add('cover-boss${i + 1}', CabinetTappedSupport(screw, 118),
         p.x, p.y, 2, "enclosure", 'cover-boss${i + 1}');
       add('cover-screw${i + 1}', screw, p.x, p.y, 123, "cover", 'screw${i + 1}');
     }
@@ -105,34 +105,39 @@ class CabinetProduct {
   }
 
   function module(id:String, width:Float, depth:Float, height:Float, x:Float, y:Float):Void {
-    var holes = [{x: -width / 2 + 6, y: 0.0}, {x: width / 2 - 6, y: 0.0}];
-    var part = new CabinetParts("module", "CUSTOM-CNC-" + id.toUpperCase(), width, depth, height, holes);
+    final holes = [{x: -width / 2 + 6, y: 0.0}, {x: width / 2 - 6, y: 0.0}];
+    final part = CabinetParts("module", "CUSTOM-CNC-" + id.toUpperCase(), width, depth, height, holes);
     plate.target(id, x, y, 13);
     add(id, part, x, y, 25, "backplate", id);
     for (i in 0...2) {
       plate.target('$id-support${i + 1}', x + holes[i].x, y, 3);
-      add('$id-support${i + 1}', new CabinetTappedSupport(screw),
+      add('$id-support${i + 1}', CabinetTappedSupport(screw),
         x + holes[i].x, y, 15, "backplate", '$id-support${i + 1}');
       add('$id-screw${i + 1}', screw, x + holes[i].x, y, 28, id, 'screw${i + 1}');
     }
   }
 
   function wire(id:String, from:String, to:String, lane:Float):Void {
-    var a = member(from), b = member(to);
-    var ac = cast(a.component, CabinetParts), bc = cast(b.component, CabinetParts);
-    var index = connections.length;
+    final a = member(from);
+    final b = member(to);
+    final ac = cast(a.component, CabinetParts);
+    final bc = cast(b.component, CabinetParts);
+    final index = connections.length;
     function terminal(part:String, component:CabinetParts):Float {
-      var count = connectorCounts.exists(part) ? connectorCounts.get(part) : 0;
+      final count = connectorCounts.exists(part) ? connectorCounts.get(part) : 0;
       connectorCounts.set(part, count + 1);
       return -(component.width - 22) / 2 + 10 + count * 8;
     }
-    var ax = a.target.x + terminal(from, ac), bx = b.target.x + terminal(to, bc);
-    var level = 78.0 + index * 4.5;
-    var ay = a.target.y + (ac.depth - 8) / 2, by = b.target.y + (bc.depth - 8) / 2;
-    var az = a.target.z + ac.height, bz = b.target.z + bc.height;
+    final ax = a.target.x + terminal(from, ac);
+    final bx = b.target.x + terminal(to, bc);
+    final level = 78.0 + index * 4.5;
+    final ay = a.target.y + (ac.depth - 8) / 2;
+    final by = b.target.y + (bc.depth - 8) / 2;
+    final az = a.target.z + ac.height;
+    final bz = b.target.z + bc.height;
     ac.target(id, ax - a.target.x, ay - a.target.y, ac.height);
     bc.target(id, bx - b.target.x, by - b.target.y, bc.height);
-    var route = [
+    final route = [
       {x: ax, y: ay, z: az},
       {x: ax, y: ay, z: level},
       {x: ax, y: lane, z: level},
@@ -140,7 +145,7 @@ class CabinetProduct {
       {x: bx, y: by, z: level},
       {x: bx, y: by, z: bz}
     ];
-    add('harness-$id', new CabinetHarness(id, route), 0, 0, 0, "", "");
+    add('harness-$id', CabinetHarness(id, route), 0, 0, 0, "", "");
     connections.push({id: id, harness: 'harness-$id', from: {part: from, connector: id},
       to: {part: to, connector: id}});
   }
@@ -152,8 +157,10 @@ class CabinetProduct {
   /** The same real backplate, supports, modules and screws for any named subset. */
   public function moduleMountingAssembly(selected:Array<String>, ?screws:Array<Int>):MachineAssembly {
     if (selected == null || selected.length == 0) throw "Backplate design needs named modules";
-    var result = new MachineAssembly(), ids = ["backplate"], seen:Map<String, Bool> = [];
-    var indices = screws ?? [1, 2];
+    final result = MachineAssembly();
+    final ids = ["backplate"];
+    final seen:Map<String, Bool> = [];
+    final indices = screws ?? [1, 2];
     for (i in 0...indices.length) {
       if ((indices[i] != 1 && indices[i] != 2) || indices.indexOf(indices[i]) != i)
         throw "Module mounting needs distinct existing screw indices";
@@ -167,7 +174,7 @@ class CabinetProduct {
       for (index in indices) ids.push('$id-screw$index');
     }
     for (id in ids) {
-      var entry = member(id);
+      final entry = member(id);
       result.addComponent(id, entry.component, entry.target);
       if (ids.contains(entry.parent)) {
         result.addMate(id + "-seat", AssemblyJointType.Fixed,
@@ -179,20 +186,21 @@ class CabinetProduct {
 
   /** Mates describe the finished product only. Kitted/staged scenes have independent occurrences. */
   public function assembly(?completed:Array<String>, finished:Bool = true, backplateOnly:Bool = false):MachineAssembly {
-    var assembly = new MachineAssembly();
+    final assembly = MachineAssembly();
     if (!finished) {
       assembly.addComponent("fixture",
-        new CabinetParts("fixture", "CUSTOM-BACKPLATE-FIXTURE", 360, 320, 20),
+        CabinetParts("fixture", "CUSTOM-BACKPLATE-FIXTURE", 360, 320, 20),
         AssemblyFrames.translation(BENCH_X, 0, 0));
     }
-    var installed = new Map<String, Bool>();
+    final installed = Map<String, Bool>();
     if (completed != null) {
       for (id in completed) {
         for (part in recipe().operation(id).parts) installed.set(part, true);
       }
     }
-    var inEnclosure = finished || (completed != null && completed.contains("install-backplate"));
-    var slot = 0, harnessSlot = 0;
+    final inEnclosure = finished || (completed != null && completed.contains("install-backplate"));
+    var slot = 0;
+    var harnessSlot = 0;
     for (entry in members) {
       if (backplateOnly && (entry.id == "enclosure" || (entry.id).startsWith("cover")
         || (entry.id).startsWith("plate-support") || (entry.id).startsWith("plate-screw"))) {
@@ -228,7 +236,7 @@ class CabinetProduct {
   }
 
   public function recipe():AssemblyRecipe {
-    var operations:Array<AssemblyOperation> = [];
+    final operations:Array<AssemblyOperation> = [];
     function op(id:String, label:String, skill:String, executor:String, requires:Array<String>, parts:Array<String>,
         tools:Array<String>, checks:Array<AssemblyCheck>, recovery:String):Void
       operations.push({
@@ -259,7 +267,8 @@ class CabinetProduct {
     op("fixture-backplate", "Locate and clamp backplate", "fixture", "operator", [], ["backplate"], ["fixture"],
       [inspect("fixture-clamped", "backplate")], "Re-seat the plate against the fixture datums and re-clamp.");
     for (id in modules) {
-      var supports = [for (i in 1...3) '$id-support$i'], screws = [for (i in 1...3) '$id-screw$i'];
+      final supports = [for (i in 1...3) '$id-support$i'];
+      final screws = [for (i in 1...3) '$id-screw$i'];
       op('supports-$id', 'Install $id standoffs', "install-standoffs", "operator", ["fixture-backplate"], supports,
         ["hex-driver"], [for (part in supports) inspect(part + "-secured", part)], "Replace or re-seat the standoff.");
       op('place-$id', 'Place $id module', "pick-align-place", "robot", ['supports-$id'], [id], ["gripper"],
@@ -274,7 +283,7 @@ class CabinetProduct {
         [{id: connection.id + "-connected", kind: "connection", subject: connection.id}],
         "Disconnect, verify endpoint identity and orientation, then reroute and reconnect both ends.");
     }
-    var connected = [for (connection in connections) 'connect-${connection.id}'];
+    final connected = [for (connection in connections) 'connect-${connection.id}'];
     op("inspect-backplate", "Inspect mounted modules and harness routes", "inspect", "operator", connected,
       ["backplate"], ["inspection-camera"],
       [inspect("backplate-inspected", "backplate")], "Return to the affected mounting or harness operation.");
@@ -288,7 +297,7 @@ class CabinetProduct {
     op("install-backplate", "Lift populated backplate into enclosure", "pick-align-place", "robot", ["release-fixture"],
       ["backplate"],
       ["backplate-lifter"], [pose("backplate")], "Retract, check enclosure clearance and relocate the backplate.");
-    var plateScrews = [for (i in 1...5) 'plate-screw$i'];
+    final plateScrews = [for (i in 1...5) 'plate-screw$i'];
     op("fasten-backplate", "Secure backplate to enclosure supports", "screwdrive", "robot", ["install-backplate"],
       plateScrews,
       ["screwdriver"], fastening(plateScrews), "Support the backplate and inspect the failed fastening.");
@@ -299,17 +308,19 @@ class CabinetProduct {
     op("place-cover", "Place enclosure cover", "pick-align-place", "robot", ["inspect-cabinet"], ["cover"],
       ["backplate-lifter"],
       [pose("cover")], "Lift clear and check for trapped harnesses or obstructions.");
-    var coverScrews = [for (i in 1...5) 'cover-screw$i'];
+    final coverScrews = [for (i in 1...5) 'cover-screw$i'];
     op("fasten-cover", "Secure enclosure cover", "screwdrive", "robot", ["place-cover"], coverScrews,
       ["screwdriver"], fastening(coverScrews), "Re-seat the cover and inspect the failed screw.");
     op("accept-product", "Record final product acceptance", "inspect", "operator", ["fasten-cover"], ["enclosure"],
       ["test-station"],
       [inspect("product-accepted", "enclosure")], "Reopen and resolve the reported assembly defect.");
     for (i in 0...operations.length) {
-      var operation = operations[i];
+      final operation = operations[i];
       if (operation.skill == "pick-align-place") {
-        var part = operation.parts[0], entry = member(part);
-        var pick = {part: part, connector: "grasp"}, place = {part: entry.parent, connector: entry.connector};
+        final part = operation.parts[0];
+        final entry = member(part);
+        final pick = {part: part, connector: "grasp"};
+        final place = {part: entry.parent, connector: entry.connector};
         operations[i] = {
           id: operation.id,
           label: operation.label,
@@ -328,7 +339,7 @@ class CabinetProduct {
         member(place.part).component.connector(place.connector);
       }
     }
-    return new AssemblyRecipe({
+    return AssemblyRecipe({
       version: AssemblyRecipe.VERSION,
       product: ID,
       lengthUnit: "mm",

@@ -63,32 +63,32 @@ function makeCabinetBp(kind:String = "base", widthMm:Float = 600.0, doorStyle:St
 
 function makeHouse(id:String, windowCount:Int, wallLength:Int = 12000, windowWidth:Int = 1000,
     extraWideWindow:Bool = false, secondWallGap:Int = 0):Building {
-  final assembly = new Assembly("ext", "Exterior", 200, [new Layer("core", "Masonry", 200)]);
+  final assembly = Assembly("ext", "Exterior", 200, [Layer("core", "Masonry", 200)]);
   final southOpenings:Array<Opening> = [];
   for (i in 0...windowCount) {
-    southOpenings.push(new Opening('win-$i', 'Window $i', "window", 400 + i * 1600, windowWidth, 1200, 900, 55, 0, 0,
+    southOpenings.push(Opening('win-$i', 'Window $i', "window", 400 + i * 1600, windowWidth, 1200, 900, 55, 0, 0,
       "fixed", frameFinish: "aluminium", frameDepth: 90, sillThickness: 40, sillProjection: 50));
   }
   if (extraWideWindow) {
-    southOpenings.push(new Opening("win-wide", "Wide Window", "window", 400 + windowCount * 1600, 1500, 1200, 900, 55,
+    southOpenings.push(Opening("win-wide", "Wide Window", "window", 400 + windowCount * 1600, 1500, 1200, 900, 55,
       0, 0, "fixed", frameFinish: "aluminium", frameDepth: 90, sillThickness: 40, sillProjection: 50));
   }
   final northOpenings:Array<Opening> = [
-    new Opening("door-1", "Entry Door", "door", 800, 900, 2100, 0, 55, 0, 0, "single", frameFinish: "timber",
+    Opening("door-1", "Entry Door", "door", 800, 900, 2100, 0, 55, 0, 0, "single", frameFinish: "timber",
       frameDepth: 90),
-    new Opening("door-2", "Garden Door", "door", 3200, 900, 2100, 0, 55, 0, 0, "single", frameFinish: "timber",
+    Opening("door-2", "Garden Door", "door", 3200, 900, 2100, 0, 55, 0, 0, "single", frameFinish: "timber",
       frameDepth: 90)
   ];
   if (secondWallGap > 0) {
-    northOpenings.push(new Opening("win-gap", "Gapped Window", "window", 5600, windowWidth, 1200, 900, 55, 0, 0,
+    northOpenings.push(Opening("win-gap", "Gapped Window", "window", 5600, windowWidth, 1200, 900, 55, 0, 0,
       "fixed", frameFinish: "aluminium", frameDepth: 90, sillThickness: 40, sillProjection: 50,
       installationGap: secondWallGap));
   }
-  final southWall = new Wall("w-south", "South Wall", "", "", "", assembly, 0, 0, false, wallLength, southOpenings, 0,
+  final southWall = Wall("w-south", "South Wall", "", "", "", assembly, 0, 0, false, wallLength, southOpenings, 0,
     0);
-  final northWall = new Wall("w-north", "North Wall", "", "", "", assembly, 0, 6000, false, wallLength, northOpenings,
+  final northWall = Wall("w-north", "North Wall", "", "", "", assembly, 0, 6000, false, wallLength, northOpenings,
     0, 0);
-  final storey = new Storey("g0", "Ground", 0, 3000, 3000, [], [], [], [southWall, northWall]);
+  final storey = Storey("g0", "Ground", 0, 3000, 3000, [], [], [], [southWall, northWall]);
   return Building.create(id, 'Building $id', [storey]).unwrap();
 }
 
@@ -107,7 +107,7 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
 }
 
 @:test function cacheDeduplicatesIdenticalWindowsDoorsAndCabinetsWithIndependentClones():Void {
-  final cache = new CompiledBlueprintCache();
+  final cache = CompiledBlueprintCache();
   defer cache.dispose();
 
   final winBp = makeWindowBp(1200.0, 1200.0, 200.0);
@@ -132,7 +132,7 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
 
   // Closing every caller-owned clone must NEVER close the cached native handle.
   for (compiled in ownedWindows) compiled.close();
-  final borrowedWin = cache.get(BlueprintHash.digest(winBp)) ?? throw new Exception("Expected cached window");
+  final borrowedWin = cache.get(BlueprintHash.digest(winBp)) ?? throw Exception("Expected cached window");
   Expect.that(!borrowedWin.isClosed());
   Expect.that(Math.abs(borrowedWin.volume() - baselineWin.part.volume()) < 1e-3);
   expectSameBounds(borrowedWin.bounds(), baselineWin.part.shape.bounds());
@@ -152,7 +152,7 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
     expectSameBoundsAndVolume(part.shape, baselineCab.part.shape);
     part.close();
   }
-  final borrowedCab = cache.get(BlueprintHash.digest(cabBp)) ?? throw new Exception("Expected cached cabinet");
+  final borrowedCab = cache.get(BlueprintHash.digest(cabBp)) ?? throw Exception("Expected cached cabinet");
   Expect.that(!borrowedCab.isClosed());
   Expect.that(Math.abs(borrowedCab.volume() - baselineCab.part.volume()) < 1e-3);
   expectSameBounds(borrowedCab.bounds(), baselineCab.part.shape.bounds());
@@ -171,7 +171,7 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
 }
 
 @:test function parameterChangeProducesNewHashMissAndUpdatedGeometry():Void {
-  final cache = new CompiledBlueprintCache();
+  final cache = CompiledBlueprintCache();
   defer cache.dispose();
 
   final win1200 = makeWindowBp(1200.0, 1200.0, 200.0);
@@ -217,7 +217,7 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
 @:test function liveModelDeduplicatesWithinBuildingAndSharesAcrossSiteBuildings():Void {
   // 1. Standalone LiveModel with 6 identical windows + 2 identical doors compiles each once.
   final singleHouse = makeHouse("house-solo", 6);
-  final solo = new LiveModel(singleHouse);
+  final solo = LiveModel(singleHouse);
   defer solo.close();
   Expect.equal(solo.blueprintCache.misses, 2);
   Expect.equal(solo.blueprintCache.size(), 2);
@@ -227,20 +227,20 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
   }
 
   // 2. Shared session cache across 3 buildings (SiteSession pattern): buildings 2 & 3 hit cache.
-  final shared = new CompiledBlueprintCache();
+  final shared = CompiledBlueprintCache();
   defer shared.dispose();
 
-  final b1 = new LiveModel(makeHouse("site-h1", 4), shared);
+  final b1 = LiveModel(makeHouse("site-h1", 4), shared);
   Expect.equal(shared.misses, 2);
   Expect.equal(shared.hits, 0);
   Expect.equal(shared.size(), 2);
 
-  final b2 = new LiveModel(makeHouse("site-h2", 4), shared);
+  final b2 = LiveModel(makeHouse("site-h2", 4), shared);
   Expect.equal(shared.misses, 2);
   Expect.equal(shared.hits, 2);
   Expect.equal(shared.size(), 2);
 
-  final b3 = new LiveModel(makeHouse("site-h3", 4, 14000, 1000, true), shared);
+  final b3 = LiveModel(makeHouse("site-h3", 4, 14000, 1000, true), shared);
   Expect.equal(shared.misses, 3);
   Expect.equal(shared.hits, 4);
   Expect.equal(shared.size(), 3);
@@ -251,13 +251,13 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
   Expect.that(!shared.closed);
   Expect.equal(shared.size(), 3);
   for (hash in b3.activeBlueprintHashes()) {
-    final entry = shared.get(hash) ?? throw new Exception('Missing retained hash $hash');
+    final entry = shared.get(hash) ?? throw Exception('Missing retained hash $hash');
     Expect.that(!entry.isClosed());
     Expect.that(entry.volume() > 0.0);
   }
 
   // Simulate SiteSession reload where b3 drops the extra wide window and prunes unretained entries.
-  final b3Reloaded = new LiveModel(makeHouse("site-h3", 4), shared);
+  final b3Reloaded = LiveModel(makeHouse("site-h3", 4), shared);
   defer b3Reloaded.close();
   Expect.equal(shared.misses, 3);
   Expect.equal(shared.hits, 6);
@@ -267,16 +267,16 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
   Expect.equal(evicted, 1);
   Expect.equal(shared.size(), 2);
   for (hash in b3Reloaded.activeBlueprintHashes()) {
-    final entry = shared.get(hash) ?? throw new Exception('Missing retained hash $hash');
+    final entry = shared.get(hash) ?? throw Exception('Missing retained hash $hash');
     Expect.that(!entry.isClosed());
   }
 }
 
 @:test function liveModelWallMoveAndHotReloadReuseCacheAndPruneUnretained():Void {
-  final sessionCache = new CompiledBlueprintCache();
+  final sessionCache = CompiledBlueprintCache();
   defer sessionCache.dispose();
 
-  final live = new LiveModel(makeHouse("arch-1", 4, 12000, 1000), sessionCache);
+  final live = LiveModel(makeHouse("arch-1", 4, 12000, 1000), sessionCache);
   defer live.close();
   Expect.equal(sessionCache.misses, 2);
   Expect.equal(sessionCache.hits, 0);
@@ -298,13 +298,13 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
   Expect.equal(evicted, 1);
   Expect.equal(sessionCache.size(), 2);
   for (hash in live.activeBlueprintHashes()) {
-    final entry = sessionCache.get(hash) ?? throw new Exception('Missing retained hash $hash');
+    final entry = sessionCache.get(hash) ?? throw Exception('Missing retained hash $hash');
     Expect.that(!entry.isClosed());
   }
 }
 
 @:test function evictionPruningClearAndIdempotentDisposeCloseHandlesCleanly():Void {
-  final cache = new CompiledBlueprintCache();
+  final cache = CompiledBlueprintCache();
 
   final winBp = makeWindowBp(1100.0, 1200.0, 200.0);
   final doorBp = makeDoorBp(900.0, 2100.0, 200.0);
@@ -328,7 +328,7 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
   Expect.equal(cache.evictions, 1);
 
   // Retain only winHash: doorCompiled closes, winCompiled remains open and valid.
-  final retained = new Map<String, Bool>();
+  final retained = Map<String, Bool>();
   retained.set(winHash, true);
   final pruned = cache.retainHashes(retained);
   Expect.equal(pruned, 1);
@@ -375,7 +375,7 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
   final uncachedMs = uncachedStart.elapsed() * 1000.0;
 
   // Cached: 2 misses + 10 hits (borrow path).
-  final cache = new CompiledBlueprintCache();
+  final cache = CompiledBlueprintCache();
   defer cache.dispose();
   final cachedStart = Instant.now();
   for (_ in 0...6) {
@@ -399,7 +399,7 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
   final h2 = BlueprintHash.digest(w2);
   final h3 = BlueprintHash.digest(w3);
 
-  final cache = new CompiledBlueprintCache(2);
+  final cache = CompiledBlueprintCache(2);
   defer cache.dispose();
 
   final v1 = cache.getOrCompileOpening(w1).unwrap();

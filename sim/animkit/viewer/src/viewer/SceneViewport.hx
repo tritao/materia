@@ -33,16 +33,13 @@ import nativekit.scene.SceneView;
  * over a dark studio backdrop.
  */
 class SceneViewport implements std.Disposable {
-  public static final Kind = new StyleType("scene-viewport");
-  public final key:String;
-  public final camera:PerspectiveCamera = new PerspectiveCamera();
+  public static final Kind = StyleType("scene-viewport");
+  public final camera:PerspectiveCamera = PerspectiveCamera();
   public var gridStep:Float = 1.0;
   public var gridVisible:Bool = true;
   public var lightingPreset:Int = ViewportLook.Studio;
   public var backgroundTop:Color = Color.rgba(0.20, 0.22, 0.26, 1.0);
   public var backgroundBottom:Color = Color.rgba(0.09, 0.10, 0.12, 1.0);
-  final source:SceneViewportSource;
-  final host:UiHostContext;
   final style:LayoutStyle;
   var renderer:Null<SceneRenderer> = null;
   var surface:Null<GraphicsSurface> = null;
@@ -59,11 +56,9 @@ class SceneViewport implements std.Disposable {
   var lastX:Float = 0.0;
   var lastY:Float = 0.0;
 
-  public function new(key:String, source:SceneViewportSource, host:UiHostContext, ?style:LayoutStyle) {
-    this.key = key;
-    this.source = source;
-    this.host = host;
-    var base = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.stretch(), clipToParent = true};
+  public function new(public final key:String, final source:SceneViewportSource, final host:UiHostContext,
+      ?style:LayoutStyle) {
+    final base = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.stretch(), clipToParent = true};
     this.style = style ?? base;
   }
 
@@ -84,26 +79,26 @@ class SceneViewport implements std.Disposable {
 
   /** Invalidates the viewport's retained paint when the source, camera or async GPU image changed. */
   public function invalidateIfChanged():Void {
-    var node = paintNode;
+    final node = paintNode;
     if (node == null) return;
-    var current = RenderNode.latest(node);
+    final current = RenderNode.latest(node);
     if (current.parent == null) return;
     if (renderedRevision != source.revision() || renderedCamera != camera.revision || renderedImageArrived())
       current.invalidatePaint();
   }
 
   public function view():View
-    return new SceneViewportView(this);
+    return SceneViewportView(this);
 
   public function build(context:BuildContext):ViewRoot
-    return context.buildKeyed(new Key(key), new SceneViewportComponent(this));
+    return context.buildKeyed(Key(key), SceneViewportComponent(this));
 
   @:allow(viewer.SceneViewportComponent)
   function render(context:BuildContext):ViewRoot {
-    var node = context.createNode(context.rootId("scene-viewport"), LayoutVisualKind.Custom, style);
+    final node = context.createNode(context.rootId("scene-viewport"), LayoutVisualKind.Custom, style);
     node.hitTestSelf = true;
     node.focusable = true;
-    node.semantics = new Semantics(AccessibilityRole.Image, "Scene view");
+    node.semantics = Semantics(AccessibilityRole.Image, "Scene view");
     paintNode = node;
     node.onPaint(paint);
     navigate(node);
@@ -112,22 +107,22 @@ class SceneViewport implements std.Disposable {
 
   function paint(canvas:Canvas, geometry:ResolvedLayoutItem):Void {
     if (renderer == null && host.gpuRendererId != 0) renderer = SceneRenderer.createBorrowedId(host.gpuRendererId);
-    var width = Math.max(1.0, Math.min(4096.0, Math.ceil(geometry.width))).toInt();
-    var height = Math.max(1.0, Math.min(4096.0, Math.ceil(geometry.height))).toInt();
-    var grid = gridVisible + ":" + gridStep + ":" + lightingPreset;
-    var active = renderer;
+    final width = Math.max(1.0, Math.min(4096.0, Math.ceil(geometry.width))).toInt();
+    final height = Math.max(1.0, Math.min(4096.0, Math.ceil(geometry.height))).toInt();
+    final grid = gridVisible + ":" + gridStep + ":" + lightingPreset;
+    final active = renderer;
     if (active != null && (surface == null || renderedRevision != source.revision() || renderedCamera != camera.revision
       || width != renderedWidth || height != renderedHeight || grid != renderedGrid)) {
-      var box = source.bounds();
+      final box = source.bounds();
       if (box != null) {
         camera.fitClipRange([box],
-          new DepthPrecision(SceneRenderer.depthBits(), height), width / height);
+          DepthPrecision(SceneRenderer.depthBits(), height), width / height);
       }
-      var view = new SceneView();
+      final view = SceneView();
       view.setViewProjection(camera.viewProjection(width / height));
       view.setCameraViewPose(camera.eyePosition(), camera.viewDirection());
       if (gridVisible && gridStep > 0.0) {
-        var scale = Math.tan(PerspectiveCamera.FOV_Y * Math.PI / 360.0);
+        final scale = Math.tan(PerspectiveCamera.FOV_Y * Math.PI / 360.0);
         view.setWorkplaneGrid(camera.eyePosition(),
           camera.studioDirection(0.0, 0.0, -1.0),
           camera.studioDirection(scale * width / height, 0.0, 0.0),
@@ -137,8 +132,8 @@ class SceneViewport implements std.Disposable {
           true);
       }
       applyStudioLook(view);
-      var revision = source.revision();
-      var step = active.renderImageStep(source.snapshot(),
+      final revision = source.revision();
+      final step = active.renderImageStep(source.snapshot(),
         view, width, height, ViewportLook.SampleCount, 0.0, 0.0, 0.0, 0.0);
       host.submitFrameStep(step);
       renderedRevision = revision;
@@ -148,21 +143,22 @@ class SceneViewport implements std.Disposable {
       renderedGrid = grid;
     }
     if (active != null) showRenderedImage(active);
-    var area = new Rect(0, 0, geometry.width, geometry.height);
+    final area = Rect(0, 0, geometry.width, geometry.height);
     canvas.fillLinearGradientRect(area,
       0.0,
       0.0,
       0.0,
       geometry.height,
-      [new GradientStop(0.0, backgroundTop), new GradientStop(1.0, backgroundBottom)]);
+      [GradientStop(0.0, backgroundTop), GradientStop(1.0, backgroundBottom)]);
     if (surface != null) canvas.drawSurface(surface, area);
   }
 
   function applyStudioLook(view:SceneView):Void {
-    var look = ViewportLook.preset(lightingPreset);
-    var directions:Array<Float> = [], colors:Array<Float> = [];
+    final look = ViewportLook.preset(lightingPreset);
+    final directions:Array<Float> = [];
+    final colors:Array<Float> = [];
     for (light in look.lights) {
-      var direction = camera.studioDirection(-light.direction[0], -light.direction[1], -light.direction[2]);
+      final direction = camera.studioDirection(-light.direction[0], -light.direction[1], -light.direction[2]);
       directions.push(direction[0]);
       directions.push(direction[1]);
       directions.push(direction[2]);
@@ -177,16 +173,16 @@ class SceneViewport implements std.Disposable {
   }
 
   function showRenderedImage(active:SceneRenderer):Void {
-    var rendered = active.renderedImage();
+    final rendered = active.renderedImage();
     awaitingImage = rendered.pending;
-    var image = rendered.image;
+    final image = rendered.image;
     if (image == null) return;
-    var id = image.nativeHandle().rawValue;
+    final id = image.nativeHandle().rawValue;
     if (id == shownImageId) {
       image.dispose();
       return;
     }
-    var next = GraphicsSurface.fromImage(image);
+    final next = GraphicsSurface.fromImage(image);
     image.dispose();
     surface?.dispose();
     surface = next;
@@ -194,13 +190,13 @@ class SceneViewport implements std.Disposable {
   }
 
   function renderedImageArrived():Bool {
-    var active = renderer;
+    final active = renderer;
     if (!awaitingImage || active == null) return false;
-    var rendered = active.renderedImage();
+    final rendered = active.renderedImage();
     awaitingImage = rendered.pending;
-    var image = rendered.image;
+    final image = rendered.image;
     if (image == null) return false;
-    var arrived = image.nativeHandle().rawValue != shownImageId;
+    final arrived = image.nativeHandle().rawValue != shownImageId;
     image.dispose();
     return arrived;
   }
@@ -226,7 +222,7 @@ class SceneViewport implements std.Disposable {
       event.preventDefault();
       event.stopPropagation();
     });
-    var finish = (event:UiEvent) -> {
+    final finish = (event:UiEvent) -> {
       if (pointer == null || event.pointerId != pointer) return;
       pointer = null;
       event.releasePointer();

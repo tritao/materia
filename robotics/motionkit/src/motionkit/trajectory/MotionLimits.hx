@@ -9,17 +9,12 @@ package motionkit.trajectory;
  * changing the public motion API.
  */
 class MotionLimits {
-  public final maxVelocity:Float;
-  public final maxAcceleration:Float;
-  public final maxJerk:Float;
 
-  public function new(maxVelocity:Float = 0.0, maxAcceleration:Float = 0.0, maxJerk:Float = 0.0) {
+  public function new(public final maxVelocity:Float = 0.0, public final maxAcceleration:Float = 0.0,
+      public final maxJerk:Float = 0.0) {
     requireNonnegative(maxVelocity, "maximum velocity");
     requireNonnegative(maxAcceleration, "maximum acceleration");
     requireNonnegative(maxJerk, "maximum jerk");
-    this.maxVelocity = maxVelocity;
-    this.maxAcceleration = maxAcceleration;
-    this.maxJerk = maxJerk;
   }
 
   static function requireNonnegative(value:Float, label:String):Void {

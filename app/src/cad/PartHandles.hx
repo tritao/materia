@@ -34,12 +34,6 @@ private typedef PartHandleSpec = {
 }
 
 private class ActivePartDrag {
-  public final spec:PartHandleSpec;
-  public final startX:Float;
-  public final startY:Float;
-  public final dirX:Float;
-  public final dirY:Float;
-  public final unitsPerPixel:Float;
   public final originalValue:Float;
   public final originalFlipped:Bool;
   public var value:Float;
@@ -48,14 +42,9 @@ private class ActivePartDrag {
   public var input:String = "";
   public var lastPreviewAt:Float = 0.0;
 
-  public function new(spec:PartHandleSpec, startX:Float, startY:Float, dirX:Float, dirY:Float,
-      unitsPerPixel:Float) {
-    this.spec = spec;
-    this.startX = startX;
-    this.startY = startY;
-    this.dirX = dirX;
-    this.dirY = dirY;
-    this.unitsPerPixel = unitsPerPixel;
+  public function new(public final spec:PartHandleSpec, public final startX:Float, public final startY:Float,
+      public final dirX:Float, public final dirY:Float,
+      public final unitsPerPixel:Float) {
     originalValue = spec.value;
     originalFlipped = spec.flipped;
     value = spec.value;
@@ -76,9 +65,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   static inline final EXACT_PREVIEW_INTERVAL_SECONDS:Float = 0.06;
   public static inline final FAST_PREVIEW_BADGE:String = ViewportHandleGizmo.FAST_PREVIEW_BADGE;
 
-  final part:HxonPartProject;
-  final scene:EditorScene;
-  final surface = new DrawingSurface();
+  final surface = DrawingSurface();
   final pillRects:Map<String, Rect> = [];
   var drag:Null<ActivePartDrag> = null;
   var inlineSpec:Null<PartHandleSpec> = null;
@@ -86,10 +73,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   var inlineError:String = "";
   var revision:Int = 0;
 
-  public function new(part:HxonPartProject, scene:EditorScene) {
-    this.part = part;
-    this.scene = scene;
-  }
+  public function new(final part:HxonPartProject, final scene:EditorScene) {}
 
   public function key():String {
     final draft = part.featureDraft;
@@ -113,8 +97,10 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       final isActive = activeDrag != null && activeDrag.spec.id == spec.id;
       final isInline = inlineSpec != null && inlineSpec.id == spec.id;
       final accent = (isActive || isInline) ? Color.rgba(1.0, 0.62, 0.12, 1.0) : Color.rgba(0.24, 0.56, 0.98, 0.96);
-      final dx = projected.dx, dy = projected.dy;
-      final px = -dy, py = dx;
+      final dx = projected.dx;
+      final dy = projected.dy;
+      final px = -dy;
+      final py = dx;
 
       ViewportHandleGizmo.paintArrow(canvas, projected.ox, projected.oy, projected.tx, projected.ty, accent,
         isActive || isInline, Color.rgba(1.0, 1.0, 1.0, 0.30), false);
@@ -123,7 +109,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       if (spec.canFlip) {
         final fx = projected.ox - dx * FLIP_OFFSET_PIXELS;
         final fy = projected.oy - dy * FLIP_OFFSET_PIXELS;
-        final flipBg = new PathBuilder();
+        final flipBg = PathBuilder();
         flipBg.roundRect(fx - 9.0, fy - 9.0, 18.0, 18.0, 9.0);
         canvas.fillTransient(flipBg.build(), Color.rgba(0.14, 0.17, 0.22, 0.84));
         surface.label(canvas, fonts, "⇄", fx, fy, 16.0, Color.rgba(0.95, 0.97, 1.0, 0.95), 11.0);
@@ -144,7 +130,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       final pillH = 22.0;
       final pillX = Math.max(8.0, Math.min(width - pillW - 8.0, lx - pillW * 0.5));
       final pillY = Math.max(8.0, Math.min(height - pillH - 8.0, ly - pillH * 0.5));
-      pillRects.set(spec.id, new Rect(pillX, pillY, pillW, pillH));
+      pillRects.set(spec.id, Rect(pillX, pillY, pillW, pillH));
       ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, lx, ly, width, height, shown,
         (isActive || isInline) ? Color.rgba(0.18, 0.14, 0.08, 0.94) : Color.rgba(0.12, 0.15, 0.20, 0.86),
         (isActive || isInline) ? accent : null);
@@ -183,20 +169,22 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       if (spec.canFlip) {
         final fx = projected.ox - projected.dx * FLIP_OFFSET_PIXELS;
         final fy = projected.oy - projected.dy * FLIP_OFFSET_PIXELS;
-        final fdx = x - fx, fdy = y - fy;
+        final fdx = x - fx;
+        final fdy = y - fy;
         if (fdx * fdx + fdy * fdy <= 12.0 * 12.0) {
           if (spec.apply(spec.value, !spec.flipped, false)) revision++;
           return false;
         }
       }
       // Hit-test arrowhead tip (or along outer half of shaft).
-      final tdx = x - projected.tx, tdy = y - projected.ty;
+      final tdx = x - projected.tx;
+      final tdy = y - projected.ty;
       final hitTip = tdx * tdx + tdy * tdy <= HIT_RADIUS_PIXELS * HIT_RADIUS_PIXELS;
       if (!hitTip && !hitShaft(x, y, projected.ox, projected.oy, projected.tx, projected.ty)) continue;
       final unitsPerPixel = spec.unit == "deg"
         ? 1.5
         : computeMmPerPixel(spec, camera, width, height);
-      drag = new ActivePartDrag(spec, x, y, projected.dx, projected.dy, unitsPerPixel);
+      drag = ActivePartDrag(spec, x, y, projected.dx, projected.dy, unitsPerPixel);
       revision++;
       return true;
     }
@@ -386,7 +374,9 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final item = scene.object(part.objectId);
     final doc = part.current.partDocument;
     if (item == null || doc == null) return [];
-    final cx = item.x, cy = item.y, cz = item.z;
+    final cx = item.x;
+    final cy = item.y;
+    final cz = item.z;
     final unit = doc.part.length_unit;
 
     final length = draft.length;
@@ -508,7 +498,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   function extrudeAxis(doc:cadkit.parametric.DocumentHxon, length:PartLengthDraft):Vector {
     final existing = doc.featureByBlockId(length.id) as? ExtrudeFeature;
     if (existing != null) {
-      final v = new Vector(existing.x.value, existing.y.value, existing.z.value);
+      final v = Vector(existing.x.value, existing.y.value, existing.z.value);
       if (v.length() > 1e-6) return v.normalized();
     }
     final sketch = part.activeSketch;

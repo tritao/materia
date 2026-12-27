@@ -16,10 +16,10 @@ class SketchChirality {
   /** Each measure's normalized value in [-1, 1], by a key naming it; items whose geometry is not in `coordinates` are left out. */
   public static function signature(sketch:ConstrainedSketch, coordinates:Map<String, Array<Float>>,
       radii:Map<String, Float>):Map<String, Float> {
-    var result = new Map<String, Float>();
+    final result = Map<String, Float>();
     // Lines meeting at a point, found through the points, so the work grows with the sketch and not with its square.
-    var linesAt = new HashMap<String, Array<SketchEntity>>();
-    var entities = sketch.viewEntities();
+    final linesAt = HashMap<String, Array<SketchEntity>>();
+    final entities = sketch.viewEntities();
     linesAt.reserve(entities.length);
     for (entity in entities) {
       final lineSecond = entity.second;
@@ -29,25 +29,28 @@ class SketchChirality {
       }
     }
     for (shared in linesAt.keys()) {
-      var meeting = linesAt.get(shared);
+      final meeting = linesAt.get(shared);
       if (meeting == null) continue;
-      var from = coordinates.get(shared);
+      final from = coordinates.get(shared);
       if (from == null) continue;
-      var fx = from[0], fy = from[1];
+      final fx = from[0];
+      final fy = from[1];
       for (i in 0...meeting.length) {
-        var a = meeting[i];
-        var otherA = a.first == shared ? a.second : a.first;
-        var toA = otherA == null ? null : coordinates.get(otherA);
+        final a = meeting[i];
+        final otherA = a.first == shared ? a.second : a.first;
+        final toA = otherA == null ? null : coordinates.get(otherA);
         if (toA == null) continue;
-        var ux = toA[0] - fx, uy = toA[1] - fy;
-        var uu = ux * ux + uy * uy;
+        final ux = toA[0] - fx;
+        final uy = toA[1] - fy;
+        final uu = ux * ux + uy * uy;
         for (j in i + 1...meeting.length) {
-          var b = meeting[j];
-          var otherB = b.first == shared ? b.second : b.first;
-          var toB = otherB == null ? null : coordinates.get(otherB);
+          final b = meeting[j];
+          final otherB = b.first == shared ? b.second : b.first;
+          final toB = otherB == null ? null : coordinates.get(otherB);
           if (toB == null) continue;
-          var vx = toB[0] - fx, vy = toB[1] - fy;
-          var length = Math.sqrt(uu * (vx * vx + vy * vy));
+          final vx = toB[0] - fx;
+          final vy = toB[1] - fy;
+          final length = Math.sqrt(uu * (vx * vx + vy * vy));
           if (length > 1e-12)
             result.set("junction:" + a.id + ":" + b.id + ":" + shared, (ux * vy - uy * vx) / length);
         }
@@ -56,28 +59,38 @@ class SketchChirality {
     for (entity in entities) {
       if (entity.kind != "arc" || entity.second == null || entity.third == null)
         continue;
-      var c = coordinates.get(entity.first), s = coordinates.get(entity.second), t = coordinates.get(entity.third);
+      final c = coordinates.get(entity.first);
+      final s = coordinates.get(entity.second);
+      final t = coordinates.get(entity.third);
       if (c == null || s == null || t == null)
         continue;
-      var sux = s[0] - c[0], suy = s[1] - c[1], tvx = t[0] - c[0], tvy = t[1] - c[1];
-      var length = Math.sqrt((sux * sux + suy * suy) * (tvx * tvx + tvy * tvy));
+      final sux = s[0] - c[0];
+      final suy = s[1] - c[1];
+      final tvx = t[0] - c[0];
+      final tvy = t[1] - c[1];
+      final length = Math.sqrt((sux * sux + suy * suy) * (tvx * tvx + tvy * tvy));
       if (length > 1e-12)
         result.set("arc:" + entity.id, (sux * tvy - suy * tvx) / length);
     }
     for (constraint in sketch.viewConstraints()) {
       if (constraint.kind != "tangent" || constraint.inactive || constraint.second == null)
         continue;
-      var first = entityNamed(entities, constraint.first), second = entityNamed(entities, constraint.second);
+      final first = entityNamed(entities, constraint.first);
+      final second = entityNamed(entities, constraint.second);
       if (first == null || second == null || (first.kind == "line") == (second.kind == "line"))
         continue;
-      var line = first.kind == "line" ? first : second, round = first.kind == "line" ? second : first;
+      final line = first.kind == "line" ? first : second;
+      final round = first.kind == "line" ? second : first;
       final lineSecond = line.second;
-      var a = lineSecond == null ? null : coordinates.get(line.first),
-        b = lineSecond == null ? null : coordinates.get(lineSecond);
-      var c = coordinates.get(round.first), r = radii.get(round.id);
+      final a = lineSecond == null ? null : coordinates.get(line.first);
+      final b = lineSecond == null ? null : coordinates.get(lineSecond);
+      final c = coordinates.get(round.first);
+      final r = radii.get(round.id);
       if (a == null || b == null || c == null || r == null || r <= 0)
         continue;
-      var dx = b[0] - a[0], dy = b[1] - a[1], length = Math.sqrt(dx * dx + dy * dy);
+      final dx = b[0] - a[0];
+      final dy = b[1] - a[1];
+      final length = Math.sqrt(dx * dx + dy * dy);
       if (length > 1e-12) {
         result.set("tangent:" + constraint.id,
           Math.max(-1, Math.min(1, ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / length / r)));
@@ -89,7 +102,7 @@ class SketchChirality {
   /** Whether some measure that was clearly one way in `before` is clearly the other way in `after`. */
   public static function flipped(before:Map<String, Float>, after:Map<String, Float>):Bool {
     for (key => was in before) {
-      var now = after.get(key);
+      final now = after.get(key);
       if (now != null && Math.abs(was) >= SIGNIFICANT && Math.abs(now) >= SIGNIFICANT && (was < 0) != (now < 0))
         return true;
     }

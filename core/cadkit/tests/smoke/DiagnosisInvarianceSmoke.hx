@@ -40,16 +40,16 @@ class DiagnosisInvarianceSmoke {
   static final KNOWN:Array<String> = [];
 
   public static function run():Void {
-    var failures:Array<String> = [];
+    final failures:Array<String> = [];
     for (fixture in sketchFixtures())
       checkSketch(fixture, failures);
     for (fixture in assemblyFixtures())
       checkAssembly(fixture, failures);
     checkDegenerateFlag(failures);
 
-    var unexpected = [for (failure in failures) if (!KNOWN.contains(key(failure))) failure];
-    var failedKeys = [for (failure in failures) key(failure)];
-    var fixed = [for (known in KNOWN) if (!failedKeys.contains(known)) known];
+    final unexpected = [for (failure in failures) if (!KNOWN.contains(key(failure))) failure];
+    final failedKeys = [for (failure in failures) key(failure)];
+    final fixed = [for (known in KNOWN) if (!failedKeys.contains(known)) known];
     if (unexpected.length > 0 || fixed.length > 0) {
       throw "Diagnosis invariance changed.\nNew failures:\n  " + unexpected.join("\n  ")
         + "\nNow passing (remove from KNOWN):\n  " + fixed.join("\n  ");
@@ -89,10 +89,10 @@ class DiagnosisInvarianceSmoke {
   }
 
   static function checkSketch(fixture:SketchFixture, failures:Array<String>):Void {
-    var base = sketchSummary(fixture.build());
+    final base = sketchSummary(fixture.build());
     if ((fixture.expected.contains(" ids=") ? base : classification(base)) != fixture.expected)
       failures.push('${fixture.name}/expected: want ${fixture.expected}, got $base');
-    var transforms:Array<{name:String, apply:(ConstrainedSketch) -> ConstrainedSketch}> = [
+    final transforms:Array<{name:String, apply:(ConstrainedSketch) -> ConstrainedSketch}> = [
       {name: "scale-1e-6", apply: s -> transformSketch(s, 1e-6, 0, 0, 0, false, 0)},
       {name: "scale-1e6", apply: s -> transformSketch(s, 1e6, 0, 0, 0, false, 0)},
       {name: "translate", apply: s -> transformSketch(s, 1, 1234.5, -678.9, 0, false, 0)},
@@ -102,24 +102,24 @@ class DiagnosisInvarianceSmoke {
       {name: "codec", apply: throughDocument},
     ];
     for (transform in transforms) {
-      var summary = sketchSummary(transform.apply(fixture.build()));
+      final summary = sketchSummary(transform.apply(fixture.build()));
       if (summary != base)
         failures.push('${fixture.name}/${transform.name}: $summary, untransformed $base');
     }
-    var sketch = fixture.build();
+    final sketch = fixture.build();
     sketchSummary(sketch);
-    var again = sketchSummary(sketch);
+    final again = sketchSummary(sketch);
     if (again != base)
       failures.push('${fixture.name}/repeat: $again, first $base');
   }
 
   /** Saves the sketch in a document and loads it back, without evaluating the document. */
   static function throughDocument(source:ConstrainedSketch):ConstrainedSketch {
-    var document = new Document();
-    document.add(new ConstrainedSketchFeature(source));
-    var reloaded = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
-    var feature = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
-    var result = feature.sketch();
+    final document = Document();
+    document.add(ConstrainedSketchFeature(source));
+    final reloaded = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
+    final feature = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
+    final result = feature.sketch();
     reloaded.close();
     document.close();
     return result;
@@ -143,7 +143,7 @@ class DiagnosisInvarianceSmoke {
     } catch (error:SketchSolveError) {
       diagnostic = error.diagnostic;
     }
-    var ids = diagnostic.constraintIds.copy();
+    final ids = diagnostic.constraintIds.copy();
     std.Comparison.sort(ids);
     if (!diagnostic.converged)
       return diagnostic.status + " ids=" + ids.join(",");
@@ -156,16 +156,16 @@ class DiagnosisInvarianceSmoke {
 
   /** Four points, horizontal/vertical sides, origin fixed, width 10; height 5 when `closed`; optionally a top length. */
   static function rectangle(closed:Bool, topLength:Null<Float>, prefix:String = "", dx:Float = 0):ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
+    final sketch = ConstrainedSketch();
     addRectangle(sketch, closed, topLength, prefix, dx);
     return sketch;
   }
 
   static function addRectangle(sketch:ConstrainedSketch, closed:Bool, topLength:Null<Float>, prefix:String,
       dx:Float):Void {
-    var p = [for (i in 0...4) prefix + "p" + i];
-    sketch.addPoint(new SketchPoint(p[0], dx + 0.2, -0.1)).addPoint(new SketchPoint(p[1], dx + 9.7, 0.3))
-      .addPoint(new SketchPoint(p[2], dx + 10.4, 5.1)).addPoint(new SketchPoint(p[3], dx - 0.3, 4.8));
+    final p = [for (i in 0...4) prefix + "p" + i];
+    sketch.addPoint(SketchPoint(p[0], dx + 0.2, -0.1)).addPoint(SketchPoint(p[1], dx + 9.7, 0.3))
+      .addPoint(SketchPoint(p[2], dx + 10.4, 5.1)).addPoint(SketchPoint(p[3], dx - 0.3, 4.8));
     sketch.addEntity(SketchEntity.line(prefix + "bottom", p[0], p[1])).addEntity(SketchEntity.line(prefix + "right",
       p[1], p[2]))
       .addEntity(SketchEntity.line(prefix + "top", p[2], p[3])).addEntity(SketchEntity.line(prefix + "left", p[3],
@@ -183,7 +183,7 @@ class DiagnosisInvarianceSmoke {
   }
 
   static function twoRedundantRectangles():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
+    final sketch = ConstrainedSketch();
     addRectangle(sketch, true, 10, "a.", 0);
     addRectangle(sketch, true, 10, "b.", 30);
     return sketch;
@@ -191,12 +191,12 @@ class DiagnosisInvarianceSmoke {
 
   /** A fixed, B on a horizontal line 10 away, C 5 from both: C must be the midpoint. */
   static function touchingCircles(exact:Bool):ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("a", 0, 0));
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("a", 0, 0));
     if (exact)
-      sketch.addPoint(new SketchPoint("b", 10, 0)).addPoint(new SketchPoint("c", 5, 0));
+      sketch.addPoint(SketchPoint("b", 10, 0)).addPoint(SketchPoint("c", 5, 0));
     else
-      sketch.addPoint(new SketchPoint("b", 9.8, 0.2)).addPoint(new SketchPoint("c", 5.1, 0.6));
+      sketch.addPoint(SketchPoint("b", 9.8, 0.2)).addPoint(SketchPoint("c", 5.1, 0.6));
     sketch.addEntity(SketchEntity.line("ab", "a", "b"));
     sketch.addConstraint(SketchConstraint.fixed("origin", "a"))
       .addConstraint(SketchConstraint.horizontal("level", "ab"))
@@ -208,10 +208,10 @@ class DiagnosisInvarianceSmoke {
 
   /** Three free lines, each pair constrained parallel: one of the three constraints is implied by the others. */
   static function parallelLines():ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var ends = [[0.0, 0.0, 10.0, 1.0], [0.0, 3.0, 9.0, 4.2], [1.0, 7.0, 11.0, 7.8]];
+    final sketch = ConstrainedSketch();
+    final ends = [[0.0, 0.0, 10.0, 1.0], [0.0, 3.0, 9.0, 4.2], [1.0, 7.0, 11.0, 7.8]];
     for (i in 0...3) {
-      sketch.addPoint(new SketchPoint('s$i', ends[i][0], ends[i][1])).addPoint(new SketchPoint('e$i', ends[i][2],
+      sketch.addPoint(SketchPoint('s$i', ends[i][0], ends[i][1])).addPoint(SketchPoint('e$i', ends[i][2],
         ends[i][3]));
       sketch.addEntity(SketchEntity.line('l$i', 's$i', 'e$i'));
     }
@@ -229,9 +229,12 @@ class DiagnosisInvarianceSmoke {
    */
   static function transformSketch(source:ConstrainedSketch, scale:Float, dx:Float, dy:Float, angle:Float, reverse:Bool,
       perturbation:Float):ConstrainedSketch {
-    var result = new ConstrainedSketch(source.plane, source.units, source.settings);
-    var cos = Math.cos(angle), sin = Math.sin(angle);
-    var points = source.points(), entities = source.entities(), constraints = source.constraints();
+    final result = ConstrainedSketch(source.plane, source.units, source.settings);
+    final cos = Math.cos(angle);
+    final sin = Math.sin(angle);
+    final points = source.points();
+    final entities = source.entities();
+    final constraints = source.constraints();
     if (reverse) {
       points.reverse();
       entities.reverse();
@@ -240,10 +243,11 @@ class DiagnosisInvarianceSmoke {
     var index = 0;
     for (point in points) {
       index++;
-      var x = point.x + perturbation * Math.sin(index * 1.7), y = point.y + perturbation * Math.cos(index * 2.3);
+      var x = point.x + perturbation * Math.sin(index * 1.7);
+      var y = point.y + perturbation * Math.cos(index * 2.3);
       x *= scale;
       y *= scale;
-      result.addPoint(new SketchPoint(point.id, x * cos - y * sin + dx, x * sin + y * cos + dy));
+      result.addPoint(SketchPoint(point.id, x * cos - y * sin + dx, x * sin + y * cos + dy));
     }
     for (entity in entities) {
       result.addEntity(switch entity.kind {
@@ -295,10 +299,10 @@ class DiagnosisInvarianceSmoke {
   }
 
   static function checkAssembly(fixture:AssemblyFixture, failures:Array<String>):Void {
-    var base = assemblySummary(fixture.build(), fixture.dependent, 0);
+    final base = assemblySummary(fixture.build(), fixture.dependent, 0);
     if (classification(base) != fixture.expected)
       failures.push('${fixture.name}/expected: want ${fixture.expected}, got $base');
-    var transforms:Array<{name:String, apply:(AssemblyDefinition) -> AssemblyDefinition, seed:Float}> = [
+    final transforms:Array<{name:String, apply:(AssemblyDefinition) -> AssemblyDefinition, seed:Float}> = [
       {name: "scale-1e-6", apply: d -> transformAssembly(d, 1e-6, AssemblyFrames.identity(), false), seed: 0},
       // Assembly positions are capped at 1e9 units by the schema, so the upward scale stops at 1e5.
       {name: "scale-1e5", apply: d -> transformAssembly(d, 1e5, AssemblyFrames.identity(), false), seed: 0},
@@ -313,19 +317,19 @@ class DiagnosisInvarianceSmoke {
       {name: "perturb", apply: d -> d, seed: 0.01},
     ];
     for (transform in transforms) {
-      var summary = assemblySummary(transform.apply(fixture.build()), fixture.dependent, transform.seed);
+      final summary = assemblySummary(transform.apply(fixture.build()), fixture.dependent, transform.seed);
       if (summary != base)
         failures.push('${fixture.name}/${transform.name}: $summary, untransformed $base');
     }
-    var state = new AssemblyState(fixture.build());
+    final state = AssemblyState(fixture.build());
     assemblyStateSummary(state, fixture.dependent, 0);
-    var again = assemblyStateSummary(state, fixture.dependent, 0);
+    final again = assemblyStateSummary(state, fixture.dependent, 0);
     if (again != base)
       failures.push('${fixture.name}/repeat: $again, first $base');
   }
 
   static function assemblySummary(definition:AssemblyDefinition, dependent:Array<String>, seed:Float):String
-    return assemblyStateSummary(new AssemblyState(definition), dependent, seed);
+    return assemblyStateSummary(AssemblyState(definition), dependent, seed);
 
   /** "status dof=N ids=a,b"; `seed` nudges every dependent coordinate before solving. */
   static function assemblyStateSummary(state:AssemblyState, dependent:Array<String>, seed:Float):String {
@@ -333,8 +337,8 @@ class DiagnosisInvarianceSmoke {
       for (joint in dependent)
         state.setJoint(joint, state.joint(joint) + seed);
     }
-    var result = state.solveClosures(dependent);
-    var ids = result.closureIds.copy();
+    final result = state.solveClosures(dependent);
+    final ids = result.closureIds.copy();
     std.Comparison.sort(ids);
     if (!result.converged)
       return result.status + " ids=" + ids.join(",");
@@ -343,12 +347,13 @@ class DiagnosisInvarianceSmoke {
 
   /** Ground pivots 2000 apart, crank 1000 at 0.6 rad; the coupler is exactly long enough to fold over the rocker. */
   static function toggleFourBar():AssemblyDefinition {
-    var tipX = 1000 * Math.cos(0.6), tipY = 1000 * Math.sin(0.6);
-    var reach = Math.sqrt((2000 - tipX) * (2000 - tipX) + tipY * tipY);
-    var heading = Math.atan2(-tipY, 2000 - tipX);
-    var definition = AssemblyLoopSmoke.fourBarDefinition(reach + 1500, null, null, heading + 0.05);
+    final tipX = 1000 * Math.cos(0.6);
+    final tipY = 1000 * Math.sin(0.6);
+    final reach = Math.sqrt((2000 - tipX) * (2000 - tipX) + tipY * tipY);
+    final heading = Math.atan2(-tipY, 2000 - tipX);
+    final definition = AssemblyLoopSmoke.fourBarDefinition(reach + 1500, null, null, heading + 0.05);
     for (i in 0...definition.joints.length) {
-      var joint = definition.joints[i];
+      final joint = definition.joints[i];
       if (joint.id == "coupler") {
         definition.joints[i] = {
           id: joint.id,
@@ -375,7 +380,7 @@ class DiagnosisInvarianceSmoke {
 
   /** Derived from the driven hinges (a hand-written list here once missed the cylinders by spelling). */
   static function excavatorDependent():Array<String>
-    return new AssemblyState(ProceduralExcavatorAssembly.buildDefinition()).dependentJoints();
+    return AssemblyState(ProceduralExcavatorAssembly.buildDefinition()).dependentJoints();
 
   /**
     Scales every length (connector and root positions, prismatic
@@ -385,10 +390,10 @@ class DiagnosisInvarianceSmoke {
    */
   static function transformAssembly(source:AssemblyDefinition, scale:Float, placement:AssemblyFrame,
       reverse:Bool):AssemblyDefinition {
-    var copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(source));
+    final copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(source));
     for (component in copy.definitions) {
       for (ci in 0...component.connectors.length) {
-        var connector = component.connectors[ci];
+        final connector = component.connectors[ci];
         component.connectors[ci] = {
           name: connector.name,
           frame: scaled(connector.frame, scale),
@@ -396,9 +401,9 @@ class DiagnosisInvarianceSmoke {
         };
       }
     }
-    var children = [for (joint in copy.joints) if (joint.role == AssemblyJointRole.Tree) joint.child];
+    final children = [for (joint in copy.joints) if (joint.role == AssemblyJointRole.Tree) joint.child];
     for (oi in 0...copy.occurrences.length) {
-      var occurrence = copy.occurrences[oi];
+      final occurrence = copy.occurrences[oi];
       var pose = scaled(occurrence.initialPose, scale);
       if (!children.contains(occurrence.id)) pose = AssemblyFrames.compose(placement, pose);
       copy.occurrences[oi] = {
@@ -415,9 +420,9 @@ class DiagnosisInvarianceSmoke {
       };
     }
     for (ji in 0...copy.joints.length) {
-      var joint = copy.joints[ji];
-      var isPrismatic = joint.type == AssemblyJointType.Prismatic;
-      var lim = joint.limits;
+      final joint = copy.joints[ji];
+      final isPrismatic = joint.type == AssemblyJointType.Prismatic;
+      final lim = joint.limits;
       copy.joints[ji] = {
         id: joint.id,
         type: joint.type,
@@ -458,11 +463,12 @@ class DiagnosisInvarianceSmoke {
   }
 
   static function scaled(frame:AssemblyFrame, scale:Float):AssemblyFrame
-    return new AssemblyFrame(frame.x * scale, frame.y * scale, frame.z * scale, frame.qx, frame.qy, frame.qz, frame.qw);
+    return AssemblyFrame(frame.x * scale, frame.y * scale, frame.z * scale, frame.qx, frame.qy, frame.qz, frame.qw);
 
   /** A rotation of `angle` about the axis (ax, ay, az), which is normalised here. */
   static function rotation(ax:Float, ay:Float, az:Float, angle:Float):AssemblyFrame {
-    var length = Math.sqrt(ax * ax + ay * ay + az * az), s = Math.sin(angle / 2) / length;
-    return new AssemblyFrame(0, 0, 0, ax * s, ay * s, az * s, Math.cos(angle / 2));
+    final length = Math.sqrt(ax * ax + ay * ay + az * az);
+    final s = Math.sin(angle / 2) / length;
+    return AssemblyFrame(0, 0, 0, ax * s, ay * s, az * s, Math.cos(angle / 2));
   }
 }

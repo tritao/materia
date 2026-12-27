@@ -18,7 +18,7 @@ class SimulationDriveControl {
       leftDirection:Int,
       rightDirection:Int):Void {
     if (leftWheelJoint < 0 || rightWheelJoint < 0) throw "Simulation.setDifferentialDrive requires wheel joint indices";
-    var desc = new rk_simulation_differential_drive_desc();
+    final desc = new rk_simulation_differential_drive_desc();
     desc.set_struct_size(rk_simulation_differential_drive_desc.byteSize());
     desc.set_left_wheel_joint(leftWheelJoint);
     desc.set_right_wheel_joint(rightWheelJoint);
@@ -36,11 +36,11 @@ class SimulationDriveControl {
 
   static function differentialDriveState(owner:Ownedrk_simulation,
       robotIndex:Int):SimulationDifferentialDriveState {
-    var state = new rk_simulation_differential_drive_state();
+    final state = new rk_simulation_differential_drive_state();
     state.set_struct_size(rk_simulation_differential_drive_state.byteSize());
-    var result = RobotKitSimKit.rk_simulation_get_differential_drive_state(owner.borrow(), robotIndex, state);
+    final result = RobotKitSimKit.rk_simulation_get_differential_drive_state(owner.borrow(), robotIndex, state);
     Simulation.check(result.status, "simulation.differentialDriveState");
-    return new SimulationDifferentialDriveState(enabled: state.get_enabled() != 0,
+    return SimulationDifferentialDriveState(enabled: state.get_enabled() != 0,
       x: state.get_x(),
       y: state.get_y(),
       yaw: state.get_yaw(),
@@ -62,7 +62,7 @@ class SimulationDriveControl {
     for (joint in wheelJoints) {
       if (joint < 0) throw "Simulation.setOmniDrive requires wheel joint indices";
     }
-    var desc = new rk_simulation_omni_drive_desc();
+    final desc = new rk_simulation_omni_drive_desc();
     desc.set_struct_size(rk_simulation_omni_drive_desc.byteSize());
     for (index in 0...3) {
       desc.set_wheel_joints(index, wheelJoints[index]);
@@ -75,11 +75,11 @@ class SimulationDriveControl {
   }
 
   static function omniDriveState(owner:Ownedrk_simulation, robotIndex:Int):SimulationOmniDriveState {
-    var state = new rk_simulation_omni_drive_state();
+    final state = new rk_simulation_omni_drive_state();
     state.set_struct_size(rk_simulation_omni_drive_state.byteSize());
-    var result = RobotKitSimKit.rk_simulation_get_omni_drive_state(owner.borrow(), robotIndex, state);
+    final result = RobotKitSimKit.rk_simulation_get_omni_drive_state(owner.borrow(), robotIndex, state);
     Simulation.check(result.status, "simulation.omniDriveState");
-    return new SimulationOmniDriveState(enabled: state.get_enabled() != 0,
+    return SimulationOmniDriveState(enabled: state.get_enabled() != 0,
       x: state.get_x(),
       y: state.get_y(),
       yaw: state.get_yaw(),
@@ -91,12 +91,12 @@ class SimulationDriveControl {
       robotIndex:Int,
       force:Array<Float>,
       ?torque:Array<Float>):Void {
-    var moment = torque ?? [0.0, 0.0, 0.0];
+    final moment = torque ?? [0.0, 0.0, 0.0];
     if (force == null || force.length != 3
       || moment.length != 3) {
       throw "Simulation.applyRobotForce requires three-component force and torque";
     }
-    var wrench = new rk_simulation_wrench();
+    final wrench = new rk_simulation_wrench();
     wrench.set_struct_size(rk_simulation_wrench.byteSize());
     for (axis in 0...3) {
       wrench.set_force(axis, force[axis]);
@@ -108,9 +108,9 @@ class SimulationDriveControl {
 
   static function robotPose(owner:Ownedrk_simulation,
       robotIndex:Int):{position:Array<Float>, rotation:Array<Float>} {
-    var pose = new rk_simulation_pose();
+    final pose = new rk_simulation_pose();
     pose.set_struct_size(rk_simulation_pose.byteSize());
-    var result = RobotKitSimKit.rk_simulation_get_robot_pose(owner.borrow(), robotIndex, pose);
+    final result = RobotKitSimKit.rk_simulation_get_robot_pose(owner.borrow(), robotIndex, pose);
     Simulation.check(result.status, "simulation.getRobotPose");
     return SimulationRobotDescBuilder.poseValue(pose);
   }
@@ -120,9 +120,9 @@ class SimulationDriveControl {
         linear:Array<Float>,
         angular:Array<Float>
       } {
-    var twist = new rk_simulation_twist();
+    final twist = new rk_simulation_twist();
     twist.set_struct_size(rk_simulation_twist.byteSize());
-    var result = RobotKitSimKit.rk_simulation_get_robot_base_velocity(owner.borrow(), robotIndex, twist);
+    final result = RobotKitSimKit.rk_simulation_get_robot_base_velocity(owner.borrow(), robotIndex, twist);
     Simulation.check(result.status, "simulation.getRobotBaseVelocity");
     return {
       linear: [for (index in 0...3) twist.get_linear(index)],
@@ -136,9 +136,9 @@ class SimulationDriveControl {
         position:Array<Float>,
         rotation:Array<Float>
       } {
-    var pose = new rk_simulation_pose();
+    final pose = new rk_simulation_pose();
     pose.set_struct_size(rk_simulation_pose.byteSize());
-    var result = RobotKitSimKit.rk_simulation_get_link_pose(owner.borrow(), robotIndex, linkIndex, pose);
+    final result = RobotKitSimKit.rk_simulation_get_link_pose(owner.borrow(), robotIndex, linkIndex, pose);
     Simulation.check(result.status, "simulation.getLinkPose");
     return SimulationRobotDescBuilder.poseValue(pose);
   }

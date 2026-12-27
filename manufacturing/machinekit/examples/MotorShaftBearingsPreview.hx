@@ -17,19 +17,19 @@ import std.bytes.Bytes;
 class MotorShaftBearingsPreview {
   /** Editable document for every registered part occurrence in the example. */
   public static function document():Document {
-    var result = new Document();
-    var example = new MotorShaftBearings();
-    var definitions = new Map<String, cadkit.parametric.Definition>();
+    final result = Document();
+    final example = MotorShaftBearings();
+    final definitions = Map<String, cadkit.parametric.Definition>();
     for (entry in example.components()) {
-      var recipe = entry.component.type;
+      final recipe = entry.component.type;
       if (recipe == null) continue;
-      var identity = recipe.key(entry.component.values());
+      final identity = recipe.key(entry.component.values());
       var definition = definitions.get(identity);
       if (definition == null) {
         definition = MachineKitDocuments.define(result, recipe, entry.component.values());
         definitions.set(identity, definition);
       }
-      var instance = result.createInstance(entry.id, definition);
+      final instance = result.createInstance(entry.id, definition);
       instance.restoreProperty("machinekit.occurrence", TypedProperty.text("machinekit.occurrence", entry.id));
     }
     return result;
@@ -38,13 +38,13 @@ class MotorShaftBearingsPreview {
   /** A saved document can be edited and passed back to rebuild the viewport. */
   public static function preview(?savedDocument:String):Bytes {
     MachineKitRecipes.register();
-    var editable = document();
+    final editable = document();
     try {
-      var diagnostics:Array<String> = [];
+      final diagnostics:Array<String> = [];
       if (savedDocument != null) {
         MachineKitRecipes.reconcileDocument(editable, savedDocument, diagnostics);
       }
-      var result = previewDocument(editable, diagnostics);
+      final result = previewDocument(editable, diagnostics);
       MachineKitRecipes.forget(editable);
       editable.close();
       return result;
@@ -56,28 +56,28 @@ class MotorShaftBearingsPreview {
   }
 
   static function previewDocument(editable:Document, diagnostics:Array<String>):Bytes {
-    var example = new MotorShaftBearings();
-    var instances = new Map<String, InstanceElement>();
+    final example = MotorShaftBearings();
+    final instances = Map<String, InstanceElement>();
     for (element in editable.allElements()) {
       if (element.kind == "instance") {
-        var instance = cast(element, InstanceElement);
-        var identity = instance.property("machinekit.occurrence");
-        var id:String = identity == null ? instance.name : cast(identity.value, String);
+        final instance = cast(element, InstanceElement);
+        final identity = instance.property("machinekit.occurrence");
+        final id:String = identity == null ? instance.name : cast(identity.value, String);
         if (instances.exists(id)) throw 'Duplicate MachineKit occurrence "$id"';
         instances.set(id, instance);
       }
     }
-    var model = example.assembly(instances);
-    var parts:Array<SceneArtifactPart> = [];
-    var definitionByOccurrence = new Map<String, String>();
-    var definitionByIdentity = new Map<String, String>();
+    final model = example.assembly(instances);
+    final parts:Array<SceneArtifactPart> = [];
+    final definitionByOccurrence = Map<String, String>();
+    final definitionByIdentity = Map<String, String>();
     for (entry in example.components()) {
-      var instance = instances.get(entry.id);
-      var identity = if (instance == null) {
+      final instance = instances.get(entry.id);
+      final identity = if (instance == null) {
         entry.component.designation;
       } else {
-        var component = MachineKitRecipes.component(instance);
-        var recipe = component.type;
+        final component = MachineKitRecipes.component(instance);
+        final recipe = component.type;
         if (recipe == null) throw 'Missing recipe type for "${entry.id}"';
         instance.definitionId.value + ":" + recipe.key(component.values());
       };
@@ -91,17 +91,17 @@ class MotorShaftBearingsPreview {
             entry.component.geometry(ComponentDetail.Preview),
             entry.component.materialId));
         } else {
-          var component = MachineKitRecipes.component(instance);
+          final component = MachineKitRecipes.component(instance);
           parts.push(AssemblyPreview.part(definitionId,
             component.designation,
-            new Part(editable.definitionOutput(instance, "body").cloneShape()),
+            Part(editable.definitionOutput(instance, "body").cloneShape()),
             component.materialId));
         }
       }
       definitionByOccurrence.set(entry.id, definitionId);
     }
     for (bearingId in ["bearingA", "bearingB"]) {
-      var shieldId = bearingId + "-shields";
+      final shieldId = bearingId + "-shields";
       model.add(shieldId);
       model.connector(shieldId, "front", AssemblyFrames.axial(0, 0, 0));
       model.mate(shieldId + "-seat", "fixed", bearingId, "front", shieldId, "front");
@@ -113,8 +113,8 @@ class MotorShaftBearingsPreview {
           "black-oxide"));
       }
     }
-    var definition = model.definition("motor-shaft-bearings");
-    var state = model.initialState("motor-shaft-bearings").record();
+    final definition = model.definition("motor-shaft-bearings");
+    final state = model.initialState("motor-shaft-bearings").record();
     AssemblyPreview.shareDefinitions(definition, definitionByOccurrence);
     return SceneArtifact.encode({
       lengthUnit: "mm",
@@ -130,8 +130,8 @@ class MotorShaftBearingsPreview {
 }
 
 function main():Void {
-  var scene = SceneArtifact.decode(MotorShaftBearingsPreview.preview());
-  var definition = scene.assemblyDefinition;
+  final scene = SceneArtifact.decode(MotorShaftBearingsPreview.preview());
+  final definition = scene.assemblyDefinition;
   if (scene.parts.length != 8
     || definition == null || definition.occurrences.length != 13) {
     throw "Bearing preview has missing render regions";
@@ -153,8 +153,9 @@ function main():Void {
     throw "Bearing preview has no shared shield finish";
   }
   for (bearingId in ["bearingA", "bearingB"]) {
-    var shieldId = bearingId + "-shields";
-    var attached = false, shared = false;
+    final shieldId = bearingId + "-shields";
+    var attached = false;
+    var shared = false;
     for (joint in definition.joints) {
       if (joint.parent == bearingId && joint.child == shieldId) attached = true;
     }

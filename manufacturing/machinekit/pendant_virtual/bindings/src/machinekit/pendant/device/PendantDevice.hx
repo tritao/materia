@@ -21,10 +21,8 @@ class PendantDevice {
 
   /** The running pendants, dropped with their last user, guarded together with each device's `users` count. */
   @:processWide("the running pendants, dropped with their last user, guarded")
-  static final shared = new Guarded<Map<String, PendantDevice>>([]);
+  static final shared = Guarded<Map<String, PendantDevice>>([]);
 
-  final key:String;
-  final config:LiveDisplayConfig;
   final pendant:VirtualPendant;
   final profile:OperatorProfile;
   final jogs:Array<LiveJog> = [];
@@ -33,13 +31,13 @@ class PendantDevice {
 
   /** The device for this profile and these bindings, started on first use and shared until every user has released it. */
   public static function acquire(config:LiveDisplayConfig):PendantDevice {
-    var names = [for (name in config.bindings.keys()) name];
+    final names = [for (name in config.bindings.keys()) name];
     std.Comparison.sort(names);
-    var key = config.profile + "|" + [for (name in names) name + "=" + config.bindings.get(name)].join(",");
+    final key = config.profile + "|" + [for (name in names) name + "=" + config.bindings.get(name)].join(",");
     return shared.with(map -> {
       var device = map.get(key);
       if (device == null) {
-        device = new PendantDevice(key, config);
+        device = PendantDevice(key, config);
         map.set(key, device);
       }
       device.users++;
@@ -47,13 +45,11 @@ class PendantDevice {
     });
   }
 
-  function new(key:String, config:LiveDisplayConfig) {
-    this.key = key;
-    this.config = config;
-    pendant = new VirtualPendant(0);
-    var profile = OperatorProfileCodec.decode(Bytes.ofString(config.profile));
+  function new(final key:String, final config:LiveDisplayConfig) {
+    pendant = VirtualPendant(0);
+    final profile = OperatorProfileCodec.decode(Bytes.ofString(config.profile));
     this.profile = profile;
-    var compiled = PendantCompiler.compile(profile, [1, 10, 100], 50, 250);
+    final compiled = PendantCompiler.compile(profile, [1, 10, 100], 50, 250);
     pendant.attachController(0, compiled.profile, compiled.reasons, compiled.labels);
   }
 
@@ -79,24 +75,24 @@ class PendantDevice {
   public function update(nowMs:Int, inputs:LiveInputs):Void {
     if (nowMs == updatedAt) return;
     updatedAt = nowMs;
-    var counts = Math.round(inputs.position(config.joint(PendantDisplaySignals.WHEEL)) / 360 * COUNTS_PER_TURN);
+    final counts = Math.round(inputs.position(config.joint(PendantDisplaySignals.WHEEL)) / 360 * COUNTS_PER_TURN);
     var keys = 0;
-    var names = PendantDisplaySignals.keys();
+    final names = PendantDisplaySignals.keys();
     for (bit in 0...names.length) {
       if (inputs.pressed(config.joint(names[bit]))) keys |= 1 << bit;
     }
-    var axis = inputs.detentIndex(config.joint(PendantDisplaySignals.AXIS));
-    var step = inputs.detentIndex(config.joint(PendantDisplaySignals.STEP));
-    var enabled = inputs.pressed(config.joint(PendantDisplaySignals.WHEEL_ENABLE));
+    final axis = inputs.detentIndex(config.joint(PendantDisplaySignals.AXIS));
+    final step = inputs.detentIndex(config.joint(PendantDisplaySignals.STEP));
+    final enabled = inputs.pressed(config.joint(PendantDisplaySignals.WHEEL_ENABLE));
     // The E-stop's head pushed in opens the chain; a model without one leaves it closed.
-    var chainClosed = !inputs.pressed(config.joint(PendantDisplaySignals.ESTOP));
+    final chainClosed = !inputs.pressed(config.joint(PendantDisplaySignals.ESTOP));
     pendant.tick(nowMs, counts, axis, step, keys, enabled, chainClosed);
     // What the controller let through to the host: a jog of one of the profile's axes, which the model binds to a joint (or not).
     while (true) {
-      var jog = pendant.takeJog();
+      final jog = pendant.takeJog();
       if (jog == null) break;
-      var joint = config.joint(PendantDisplaySignals.jog(profile.axes[jog.axis].id));
-      if (joint != "") jogs.push(new LiveJog(joint, jog.distance * PendantJogDriver.UNIT));
+      final joint = config.joint(PendantDisplaySignals.jog(profile.axes[jog.axis].id));
+      if (joint != "") jogs.push(LiveJog(joint, jog.distance * PendantJogDriver.UNIT));
     }
   }
 

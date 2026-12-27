@@ -4,14 +4,9 @@ import NativeKitSim;
 
 /** Owns one simulation collision shape resource. */
 class Shape implements std.Disposable {
-  final world:SimWorld;
-  final value:nksim_shape;
   var disposed:Bool = false;
 
-  @:allow(nativekit.sim.SimWorld) private function new(world:SimWorld, value:nksim_shape) {
-    this.world = world;
-    this.value = value;
-  }
+  @:allow(nativekit.sim.SimWorld) private function new(final world:SimWorld, final value:nksim_shape) {}
 
   public function nativeHandle():nksim_shape {
     ensureLive();

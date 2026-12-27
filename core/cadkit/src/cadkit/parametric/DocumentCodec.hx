@@ -34,7 +34,7 @@ class DocumentCodec {
 
   /** Encode `document` as a typed `@:wire` MessagePack binary payload. */
   public static function encodeBytes(document:Document, ?registry:FeatureTypeRegistry):Bytes {
-    var envelope:DocumentWireEnvelope = {format: FORMAT, version: VERSION, json: encode(document, registry)};
+    final envelope:DocumentWireEnvelope = {format: FORMAT, version: VERSION, json: encode(document, registry)};
     return MessagePack.encode(envelope);
   }
 
@@ -42,7 +42,7 @@ class DocumentCodec {
   public static function tryDecodeBytes(bytes:Bytes, clone:Bool = false,
       evaluate:Bool = true, ?configure:(Document) -> Void,
       ?registry:FeatureTypeRegistry):Result<Document, DocumentCodecError> {
-    var envelope:DocumentWireEnvelope = switch MessagePack.decode<DocumentWireEnvelope>(bytes) {
+    final envelope:DocumentWireEnvelope = switch MessagePack.decode<DocumentWireEnvelope>(bytes) {
       case Ok(value): value;
       case Err(error): return Err(InvalidStructure('invalid document MessagePack payload: $error'));
     };
@@ -61,12 +61,12 @@ class DocumentCodec {
 
   public static function parseJsonValue(text:String):JsonValue return switch Json.parse(text) {
     case Ok(value): value;
-    case Err(error): throw new ParametricError('invalid JSON: $error');
+    case Err(error): throw ParametricError('invalid JSON: $error');
   };
 
   public static function parseJsonObject(text:String):JsonObject {
-    var obj = parseJsonValue(text).asObject();
-    if (obj == null) throw new ParametricError("JSON payload must be an object");
+    final obj = parseJsonValue(text).asObject();
+    if (obj == null) throw ParametricError("JSON payload must be an object");
     return obj;
   }
 
@@ -84,15 +84,17 @@ class DocumentCodec {
       JsonValue.List([for (item in items) orderWireEnvelopes(item)]);
     case Object(obj):
       if (obj.length == 3 && obj.has("format") && obj.has("version") && obj.has("value")) {
-        var fmt = obj.field("format"), ver = obj.field("version"), val = obj.field("value");
+        final fmt = obj.field("format");
+        final ver = obj.field("version");
+        final val = obj.field("value");
         JsonValue.Object(JsonObject.of([
-          new JsonField("format", orderWireEnvelopes(fmt ?? JsonValue.Null)),
-          new JsonField("version", orderWireEnvelopes(ver ?? JsonValue.Null)),
-          new JsonField("value", orderWireEnvelopes(val ?? JsonValue.Null))
+          JsonField("format", orderWireEnvelopes(fmt ?? JsonValue.Null)),
+          JsonField("version", orderWireEnvelopes(ver ?? JsonValue.Null)),
+          JsonField("value", orderWireEnvelopes(val ?? JsonValue.Null))
         ]));
       } else {
         JsonValue.Object(JsonObject.of([for (entry in obj)
-          new JsonField(entry.name, orderWireEnvelopes(entry.value))]));
+          JsonField(entry.name, orderWireEnvelopes(entry.value))]));
       }
     case _:
       value;
@@ -106,213 +108,213 @@ class DocumentCodec {
    * which does not depend on how a JSON writer orders or spells it.
    */
   public static function record(document:Document, ?registry:FeatureTypeRegistry):JsonObject {
-    var encodedFeatures:Array<JsonValue> = [];
+    final encodedFeatures:Array<JsonValue> = [];
     for (index in 0...document.featureCount()) {
-      var feature = document.featureAt(index);
-      var fields = encodeFeatureFields(feature, registry);
-      fields.push(new JsonField("active", JsonValue.Bool(feature.active)));
-      if (feature.label != "") fields.push(new JsonField("label", JsonValue.Text(feature.label)));
-      if (feature.group != "") fields.push(new JsonField("group", JsonValue.Text(feature.group)));
-      if (feature.name != "") fields.push(new JsonField("name", JsonValue.Text(feature.name)));
+      final feature = document.featureAt(index);
+      final fields = encodeFeatureFields(feature, registry);
+      fields.push(JsonField("active", JsonValue.Bool(feature.active)));
+      if (feature.label != "") fields.push(JsonField("label", JsonValue.Text(feature.label)));
+      if (feature.group != "") fields.push(JsonField("group", JsonValue.Text(feature.group)));
+      if (feature.name != "") fields.push(JsonField("name", JsonValue.Text(feature.name)));
       encodedFeatures.push(JsonValue.Object(JsonObject.of(fields)));
     }
-    var encodedParameters:Array<JsonValue> = [];
+    final encodedParameters:Array<JsonValue> = [];
     for (parameter in document.namedParameters()) {
-      var bindings:Array<JsonValue> = [];
+      final bindings:Array<JsonValue> = [];
       for (binding in parameter.bindings()) {
         bindings.push(JsonValue.Object(JsonObject.of([
-          new JsonField("feature", JsonValue.Integer(Int64.ofInt(binding.ownerFeature().id.toInt()))),
-          new JsonField("parameter", JsonValue.Text(binding.name))
+          JsonField("feature", JsonValue.Integer(Int64.ofInt(binding.ownerFeature().id.toInt()))),
+          JsonField("parameter", JsonValue.Text(binding.name))
         ])));
       }
-      var paramFields:Array<JsonField> = [
-        new JsonField("name", JsonValue.Text(parameter.name)),
-        new JsonField("value", JsonValue.Number(parameter.valueIn(parameter.unit))),
-        new JsonField("kind", JsonValue.Text(parameter.kind)),
-        new JsonField("unit", JsonValue.Text(parameter.unit)),
-        new JsonField("expression",
+      final paramFields:Array<JsonField> = [
+        JsonField("name", JsonValue.Text(parameter.name)),
+        JsonField("value", JsonValue.Number(parameter.valueIn(parameter.unit))),
+        JsonField("kind", JsonValue.Text(parameter.kind)),
+        JsonField("unit", JsonValue.Text(parameter.unit)),
+        JsonField("expression",
           parameter.expression == null ? JsonValue.Null : JsonValue.Text(parameter.expression.source)),
-        new JsonField("bindings", JsonValue.List(bindings))
+        JsonField("bindings", JsonValue.List(bindings))
       ];
       // Role metadata only when it says something: editable is the default, an expression is always derived.
       if (parameter.expression == null
         && parameter.role != ParameterRole.Editable) {
-        paramFields.push(new JsonField("role",
+        paramFields.push(JsonField("role",
           JsonValue.Text(parameter.role)));
       }
-      if (parameter.basis != "") paramFields.push(new JsonField("basis", JsonValue.Text(parameter.basis)));
-      if (parameter.note != "") paramFields.push(new JsonField("note", JsonValue.Text(parameter.note)));
+      if (parameter.basis != "") paramFields.push(JsonField("basis", JsonValue.Text(parameter.basis)));
+      if (parameter.note != "") paramFields.push(JsonField("note", JsonValue.Text(parameter.note)));
       encodedParameters.push(JsonValue.Object(JsonObject.of(paramFields)));
     }
-    var encodedElements:Array<JsonValue> = [];
+    final encodedElements:Array<JsonValue> = [];
     for (element in document.allElements()) {
-      var placement = JsonValue.Object(encodePlacement(element.localPlacement));
-      var parent = element.placementParent == null ? JsonValue.Null
+      final placement = JsonValue.Object(encodePlacement(element.localPlacement));
+      final parent = element.placementParent == null ? JsonValue.Null
         : JsonValue.Object(encodeElementReference(element.placementParent));
-      var properties = JsonValue.List(encodeProperties(element.properties()));
+      final properties = JsonValue.List(encodeProperties(element.properties()));
       if (element.kind == "geometry") {
         final geometry = element.output
-          ?? throw new ParametricError("geometry element has no output: " + element.id.value);
+          ?? throw ParametricError("geometry element has no output: " + element.id.value);
         encodedElements.push(JsonValue.Object(JsonObject.of([
-          new JsonField("id", JsonValue.Text(element.id.value)),
-          new JsonField("name", JsonValue.Text(element.name)),
-          new JsonField("kind", JsonValue.Text(element.kind)),
-          new JsonField("output", JsonValue.Integer(Int64.ofInt(geometry.id.toInt()))),
-          new JsonField("placement", placement),
-          new JsonField("parent", parent),
-          new JsonField("properties", properties)
+          JsonField("id", JsonValue.Text(element.id.value)),
+          JsonField("name", JsonValue.Text(element.name)),
+          JsonField("kind", JsonValue.Text(element.kind)),
+          JsonField("output", JsonValue.Integer(Int64.ofInt(geometry.id.toInt()))),
+          JsonField("placement", placement),
+          JsonField("parent", parent),
+          JsonField("properties", properties)
         ])));
       } else if (element is InstanceElement) {
-        var overrides:Array<JsonValue> = [];
+        final overrides:Array<JsonValue> = [];
         for (name in element.overrideNames()) {
           overrides.push(JsonValue.Object(JsonObject.of([
-            new JsonField("name", JsonValue.Text(name)),
-            new JsonField("value", toJsonValue(element.typedOverrideValue(name)))
+            JsonField("name", JsonValue.Text(name)),
+            JsonField("value", toJsonValue(element.typedOverrideValue(name)))
           ])));
         }
         encodedElements.push(JsonValue.Object(JsonObject.of([
-          new JsonField("id", JsonValue.Text(element.id.value)),
-          new JsonField("name", JsonValue.Text(element.name)),
-          new JsonField("kind", JsonValue.Text(element.kind)),
-          new JsonField("definition", JsonValue.Text(element.definitionId.value)),
-          new JsonField("overrides", JsonValue.List(overrides)),
-          new JsonField("placement", placement),
-          new JsonField("parent", parent),
-          new JsonField("properties", properties)
+          JsonField("id", JsonValue.Text(element.id.value)),
+          JsonField("name", JsonValue.Text(element.name)),
+          JsonField("kind", JsonValue.Text(element.kind)),
+          JsonField("definition", JsonValue.Text(element.definitionId.value)),
+          JsonField("overrides", JsonValue.List(overrides)),
+          JsonField("placement", placement),
+          JsonField("parent", parent),
+          JsonField("properties", properties)
         ])));
       } else if (element is LevelElement) {
         encodedElements.push(JsonValue.Object(JsonObject.of([
-          new JsonField("id", JsonValue.Text(element.id.value)),
-          new JsonField("name", JsonValue.Text(element.name)),
-          new JsonField("kind", JsonValue.Text(element.kind)),
-          new JsonField("elevation", JsonValue.Number(element.elevation)),
-          new JsonField("offset", JsonValue.Number(element.offset)),
-          new JsonField("relativeTo",
+          JsonField("id", JsonValue.Text(element.id.value)),
+          JsonField("name", JsonValue.Text(element.name)),
+          JsonField("kind", JsonValue.Text(element.kind)),
+          JsonField("elevation", JsonValue.Number(element.elevation)),
+          JsonField("offset", JsonValue.Number(element.offset)),
+          JsonField("relativeTo",
             element.relativeTo == null ? JsonValue.Null : JsonValue.Object(encodeElementReference(element.relativeTo))),
-          new JsonField("placement", placement),
-          new JsonField("parent", parent),
-          new JsonField("properties", properties)
+          JsonField("placement", placement),
+          JsonField("parent", parent),
+          JsonField("properties", properties)
         ])));
       } else if (element is ReferencePlaneElement) {
         encodedElements.push(JsonValue.Object(JsonObject.of([
-          new JsonField("id", JsonValue.Text(element.id.value)),
-          new JsonField("name", JsonValue.Text(element.name)),
-          new JsonField("kind", JsonValue.Text(element.kind)),
-          new JsonField("plane", JsonValue.Object(JsonObject.of([
-            new JsonField("origin", JsonValue.Object(encodeVector(element.plane.origin))),
-            new JsonField("xDirection", JsonValue.Object(encodeVector(element.plane.xDirection))),
-            new JsonField("normal", JsonValue.Object(encodeVector(element.plane.normal)))
+          JsonField("id", JsonValue.Text(element.id.value)),
+          JsonField("name", JsonValue.Text(element.name)),
+          JsonField("kind", JsonValue.Text(element.kind)),
+          JsonField("plane", JsonValue.Object(JsonObject.of([
+            JsonField("origin", JsonValue.Object(encodeVector(element.plane.origin))),
+            JsonField("xDirection", JsonValue.Object(encodeVector(element.plane.xDirection))),
+            JsonField("normal", JsonValue.Object(encodeVector(element.plane.normal)))
           ]))),
-          new JsonField("placement", placement),
-          new JsonField("parent", parent),
-          new JsonField("properties", properties)
+          JsonField("placement", placement),
+          JsonField("parent", parent),
+          JsonField("properties", properties)
         ])));
       } else if (element.kind == ElementKind.Object) {
         encodedElements.push(JsonValue.Object(JsonObject.of([
-          new JsonField("id", JsonValue.Text(element.id.value)),
-          new JsonField("name", JsonValue.Text(element.name)),
-          new JsonField("kind", JsonValue.Text(element.kind)),
-          new JsonField("placement", placement),
-          new JsonField("parent", parent),
-          new JsonField("properties", properties)
+          JsonField("id", JsonValue.Text(element.id.value)),
+          JsonField("name", JsonValue.Text(element.name)),
+          JsonField("kind", JsonValue.Text(element.kind)),
+          JsonField("placement", placement),
+          JsonField("parent", parent),
+          JsonField("properties", properties)
         ])));
       } else {
-        throw new ParametricError("unsupported structural element kind: " + element.kind);
+        throw ParametricError("unsupported structural element kind: " + element.kind);
       }
     }
-    var encodedDefinitions:Array<JsonValue> = [];
+    final encodedDefinitions:Array<JsonValue> = [];
     for (definition in document.allDefinitions()) {
-      var inputs:Array<JsonValue> = [];
+      final inputs:Array<JsonValue> = [];
       for (input in definition.inputs()) {
         inputs.push(JsonValue.Object(JsonObject.of([
-          new JsonField("name", JsonValue.Text(input.name)),
-          new JsonField("kind", JsonValue.Text(input.kind)),
-          new JsonField("unit", JsonValue.Text(input.unit)),
-          new JsonField("value", toJsonValue(input.authoredValue())),
-          new JsonField("allowedValues", input.allowedValues == null ? JsonValue.Null
+          JsonField("name", JsonValue.Text(input.name)),
+          JsonField("kind", JsonValue.Text(input.kind)),
+          JsonField("unit", JsonValue.Text(input.unit)),
+          JsonField("value", toJsonValue(input.authoredValue())),
+          JsonField("allowedValues", input.allowedValues == null ? JsonValue.Null
             : JsonValue.List([for (allowed in input.allowedValues) JsonValue.Text(allowed)])),
-          new JsonField("editedByUser", JsonValue.Bool(input.editedByUser))
+          JsonField("editedByUser", JsonValue.Bool(input.editedByUser))
         ])));
       }
-      var outputs:Array<JsonValue> = [];
+      final outputs:Array<JsonValue> = [];
       for (output in definition.outputs()) {
         outputs.push(JsonValue.Object(JsonObject.of([
-          new JsonField("name", JsonValue.Text(output.name)),
-          new JsonField("purpose", JsonValue.Text(output.purpose))
+          JsonField("name", JsonValue.Text(output.name)),
+          JsonField("purpose", JsonValue.Text(output.purpose))
         ])));
       }
       var subgraph:JsonValue = JsonValue.Null;
-      var graphPayload = definition.subgraph;
+      final graphPayload = definition.subgraph;
       if (graphPayload != null) {
-        var inputBindings:Array<JsonValue> = [];
+        final inputBindings:Array<JsonValue> = [];
         for (input in definition.inputs()) {
           inputBindings.push(JsonValue.Object(JsonObject.of([
-            new JsonField("input", JsonValue.Text(input.name)),
-            new JsonField("parameter", JsonValue.Text(graphPayload.parameterName(input.name)))
+            JsonField("input", JsonValue.Text(input.name)),
+            JsonField("parameter", JsonValue.Text(graphPayload.parameterName(input.name)))
           ])));
         }
-        var outputFeatures:Array<JsonValue> = [];
+        final outputFeatures:Array<JsonValue> = [];
         for (output in definition.outputs()) {
           outputFeatures.push(JsonValue.Object(JsonObject.of([
-            new JsonField("output", JsonValue.Text(output.name)),
-            new JsonField("feature", JsonValue.Integer(Int64.ofInt(graphPayload.featureId(output.name))))
+            JsonField("output", JsonValue.Text(output.name)),
+            JsonField("feature", JsonValue.Integer(Int64.ofInt(graphPayload.featureId(output.name))))
           ])));
         }
         subgraph = JsonValue.Object(JsonObject.of([
-          new JsonField("graph", JsonValue.Text(graphPayload.graph)),
-          new JsonField("inputBindings", JsonValue.List(inputBindings)),
-          new JsonField("outputFeatures", JsonValue.List(outputFeatures))
+          JsonField("graph", JsonValue.Text(graphPayload.graph)),
+          JsonField("inputBindings", JsonValue.List(inputBindings)),
+          JsonField("outputFeatures", JsonValue.List(outputFeatures))
         ]));
       }
       encodedDefinitions.push(JsonValue.Object(JsonObject.of([
-        new JsonField("id", JsonValue.Text(definition.id.value)),
-        new JsonField("name", JsonValue.Text(definition.name)),
-        new JsonField("recipe", JsonValue.Text(definition.recipe)),
-        new JsonField("revision", JsonValue.Integer(Int64.ofInt(definition.revision))),
-        new JsonField("inputs", JsonValue.List(inputs)),
-        new JsonField("outputs", JsonValue.List(outputs)),
-        new JsonField("subgraph", subgraph),
-        new JsonField("properties", JsonValue.List(encodeProperties(definition.properties())))
+        JsonField("id", JsonValue.Text(definition.id.value)),
+        JsonField("name", JsonValue.Text(definition.name)),
+        JsonField("recipe", JsonValue.Text(definition.recipe)),
+        JsonField("revision", JsonValue.Integer(Int64.ofInt(definition.revision))),
+        JsonField("inputs", JsonValue.List(inputs)),
+        JsonField("outputs", JsonValue.List(outputs)),
+        JsonField("subgraph", subgraph),
+        JsonField("properties", JsonValue.List(encodeProperties(definition.properties())))
       ])));
     }
-    var output = document.outputFeatureOrNull();
-    var encodedRelationships:Array<JsonValue> = [];
+    final output = document.outputFeatureOrNull();
+    final encodedRelationships:Array<JsonValue> = [];
     for (relationship in document.allRelationships()) {
       encodedRelationships.push(JsonValue.Object(JsonObject.of([
-        new JsonField("id", JsonValue.Text(relationship.id.value)),
-        new JsonField("type", JsonValue.Text(relationship.typeName)),
-        new JsonField("source", JsonValue.Object(encodeElementReference(relationship.source))),
-        new JsonField("target", JsonValue.Object(encodeElementReference(relationship.target))),
-        new JsonField("properties", JsonValue.List(encodeProperties(relationship.properties())))
+        JsonField("id", JsonValue.Text(relationship.id.value)),
+        JsonField("type", JsonValue.Text(relationship.typeName)),
+        JsonField("source", JsonValue.Object(encodeElementReference(relationship.source))),
+        JsonField("target", JsonValue.Object(encodeElementReference(relationship.target))),
+        JsonField("properties", JsonValue.List(encodeProperties(relationship.properties())))
       ])));
     }
     return JsonObject.of([
-      new JsonField("format", JsonValue.Text(FORMAT)),
-      new JsonField("version", JsonValue.Integer(Int64.ofInt(VERSION))),
-      new JsonField("lengthUnit", JsonValue.Text(document.lengthUnit)),
-      new JsonField("documentId", JsonValue.Text(document.id.value)),
-      new JsonField("implicitOutput", JsonValue.Bool(document.implicitOutputEnabled)),
-      new JsonField("features", JsonValue.List(encodedFeatures)),
-      new JsonField("parameters", JsonValue.List(encodedParameters)),
-      new JsonField("definitions", JsonValue.List(encodedDefinitions)),
-      new JsonField("elements", JsonValue.List(encodedElements)),
-      new JsonField("relationships", JsonValue.List(encodedRelationships)),
-      new JsonField("output", output == null ? JsonValue.Null : JsonValue.Integer(Int64.ofInt(output.id.toInt())))
+      JsonField("format", JsonValue.Text(FORMAT)),
+      JsonField("version", JsonValue.Integer(Int64.ofInt(VERSION))),
+      JsonField("lengthUnit", JsonValue.Text(document.lengthUnit)),
+      JsonField("documentId", JsonValue.Text(document.id.value)),
+      JsonField("implicitOutput", JsonValue.Bool(document.implicitOutputEnabled)),
+      JsonField("features", JsonValue.List(encodedFeatures)),
+      JsonField("parameters", JsonValue.List(encodedParameters)),
+      JsonField("definitions", JsonValue.List(encodedDefinitions)),
+      JsonField("elements", JsonValue.List(encodedElements)),
+      JsonField("relationships", JsonValue.List(encodedRelationships)),
+      JsonField("output", output == null ? JsonValue.Null : JsonValue.Integer(Int64.ofInt(output.id.toInt())))
     ]);
   }
 
   /** The recipes of a document's definitions evaluated through the registry (not subgraphs), so a host can provide them before decoding. */
   public static function definitionRecipes(text:String):Array<String> {
-    var root = JsonText.parse(text, "document").asObject();
-    if (root == null) throw new ParametricError("document root must be an object");
-    var records = requiredList(root, "definitions");
-    var recipes:Array<String> = [];
+    final root = JsonText.parse(text, "document").asObject();
+    if (root == null) throw ParametricError("document root must be an object");
+    final records = requiredList(root, "definitions");
+    final recipes:Array<String> = [];
     for (recordValue in records) {
-      var record = recordValue.asObject();
-      if (record == null) throw new ParametricError("document definition must be an object");
-      var sub = record.field("subgraph");
+      final record = recordValue.asObject();
+      if (record == null) throw ParametricError("document definition must be an object");
+      final sub = record.field("subgraph");
       if (sub != null && sub != JsonValue.Null) continue;
-      var recipe = stringField(record, "recipe");
+      final recipe = stringField(record, "recipe");
       if (!recipes.contains(recipe)) recipes.push(recipe);
     }
     return recipes;
@@ -326,8 +328,8 @@ class DocumentCodec {
   private static function unwrapDecode(result:Result<Document, DocumentCodecError>):Document
     return switch result {
       case Ok(document): document;
-      case Err(InvalidJson(reason)): throw new ParametricError('invalid document JSON: $reason');
-      case Err(error): throw new ParametricError("document decode failed: " + DocumentCodecErrors.format(error));
+      case Err(InvalidJson(reason)): throw ParametricError('invalid document JSON: $reason');
+      case Err(error): throw ParametricError("document decode failed: " + DocumentCodecErrors.format(error));
     };
 
   /** Non-throwing variant of `decode`, returning a typed `DocumentCodecError` on failure. */
@@ -335,63 +337,63 @@ class DocumentCodec {
       evaluate:Bool = true, ?configure:(Document) -> Void,
       ?registry:FeatureTypeRegistry):Result<Document, DocumentCodecError> {
     AssemblyMemberEvaluator.register();
-    var root = switch Json.parse(text) {
+    final root = switch Json.parse(text) {
       case Ok(value): value.asObject();
       case Err(error): return Err(InvalidJson('$error'));
     };
     var document:Null<Document> = null;
     try {
       if (root == null) return Err(InvalidStructure("document root must be an object"));
-      var format = stringField(root, "format");
+      final format = stringField(root, "format");
       if (format != FORMAT) return Err(UnsupportedFormat(format));
-      var version = intField(root, "version");
+      final version = intField(root, "version");
       if (version != VERSION) return Err(UnsupportedVersion(version, VERSION));
-      var implicitOutput = optionalBool(root, "implicitOutput", true);
-      var lengthUnit = stringField(root, "lengthUnit");
+      final implicitOutput = optionalBool(root, "implicitOutput", true);
+      final lengthUnit = stringField(root, "lengthUnit");
 
-      var records = requiredList(root, "features");
-      var sourceDocumentId = optionalString(root, "documentId");
-      var targetDocument:Document = clone ? new Document(null, implicitOutput,
-        lengthUnit) : new Document(new DocumentId(stringField(root, "documentId")),
+      final records = requiredList(root, "features");
+      final sourceDocumentId = optionalString(root, "documentId");
+      final targetDocument:Document = clone ? Document(null, implicitOutput,
+        lengthUnit) : Document(DocumentId(stringField(root, "documentId")),
         implicitOutput,
         lengthUnit);
       document = targetDocument;
       if (configure != null) configure(targetDocument);
-      var decodeElementReferenceInDocument = (value:JsonValue) -> {
-        var reference = decodeElementReference(value);
+      final decodeElementReferenceInDocument = (value:JsonValue) -> {
+        final reference = decodeElementReference(value);
         if (clone
           && sourceDocumentId != null
           && reference.documentId.value == sourceDocumentId) {
-          return new ElementReference(targetDocument.id,
+          return ElementReference(targetDocument.id,
             reference.elementId);
         }
         return reference;
       };
-      var remapDocumentId = (value:String) -> {
+      final remapDocumentId = (value:String) -> {
         return clone && sourceDocumentId != null && value == sourceDocumentId ? targetDocument.id.value : value;
       };
-      var pendingReferences:Array<{feature:Feature, references:Array<JsonValue>}> = [];
+      final pendingReferences:Array<{feature:Feature, references:Array<JsonValue>}> = [];
       for (recordValue in records) {
-        var record = recordValue.asObject();
-        if (record == null) throw new ParametricError("document feature must be an object");
-        var featureId = intField(record, "id");
-        var featureType = stringField(record, "type");
-        var codec = FeatureTypeRegistry.resolveOrDefault(featureType, registry);
-        if (codec == null) throw new ParametricError("unsupported feature type: " + featureType);
-        var feature = document.add(codec.decode(requiredObject(record, "data"),
-          new FeatureCodecContext(document, remapDocumentId)));
+        final record = recordValue.asObject();
+        if (record == null) throw ParametricError("document feature must be an object");
+        final featureId = intField(record, "id");
+        final featureType = stringField(record, "type");
+        final codec = FeatureTypeRegistry.resolveOrDefault(featureType, registry);
+        if (codec == null) throw ParametricError("unsupported feature type: " + featureType);
+        final feature = document.add(codec.decode(requiredObject(record, "data"),
+          FeatureCodecContext(document, remapDocumentId)));
         if (feature.serializationType() != featureType)
-          throw new ParametricError('registered feature decoded as ${feature.serializationType()}, not $featureType');
+          throw ParametricError('registered feature decoded as ${feature.serializationType()}, not $featureType');
 
-        if (feature.id.toInt() != featureId) throw new ParametricError("feature IDs must be contiguous and ordered");
+        if (feature.id.toInt() != featureId) throw ParametricError("feature IDs must be contiguous and ordered");
         if (!optionalBool(record, "active", true)) feature.restoreActive(false);
-        var savedLabel = optionalString(record, "label");
+        final savedLabel = optionalString(record, "label");
         if (savedLabel != null) feature.label = savedLabel;
-        var savedGroup = optionalString(record, "group");
+        final savedGroup = optionalString(record, "group");
         if (savedGroup != null) feature.group = savedGroup;
-        var savedName = optionalString(record, "name");
+        final savedName = optionalString(record, "name");
         if (savedName != null) document.nameFeature(feature, savedName);
-        var rawReferences = requiredList(record, "references");
+        final rawReferences = requiredList(record, "references");
         pendingReferences.push({feature: feature, references: rawReferences});
       }
 
@@ -399,11 +401,11 @@ class DocumentCodec {
         for (reference in pending.references) decodeReference(pending.feature, reference);
       }
 
-      var rawParameterRecords = optionalList(root, "parameters");
+      final rawParameterRecords = optionalList(root, "parameters");
       for (recordValue in rawParameterRecords) {
-        var record = recordValue.asObject();
-        if (record == null) throw new ParametricError("document parameter must be an object");
-        var rawKind = record.field("kind");
+        final record = recordValue.asObject();
+        if (record == null) throw ParametricError("document parameter must be an object");
+        final rawKind = record.field("kind");
         if (rawKind == null || rawKind == JsonValue.Null) {
           document.defineParameter(stringField(record, "name"),
             numberField(record, "value"));
@@ -416,108 +418,108 @@ class DocumentCodec {
         }
       }
       for (recordValue in rawParameterRecords) {
-        var record = recordValue.asObject();
+        final record = recordValue.asObject();
         if (record == null) continue;
-        var rawExpression = record.field("expression");
+        final rawExpression = record.field("expression");
         if (rawExpression != null && rawExpression != JsonValue.Null) {
-          var expr = rawExpression.asText();
-          if (expr == null) throw new ParametricError("document field is not a string: expression");
+          final expr = rawExpression.asText();
+          if (expr == null) throw ParametricError("document field is not a string: expression");
           document.installExpression(stringField(record, "name"), expr);
         }
       }
       for (recordValue in rawParameterRecords) {
-        var record = recordValue.asObject();
+        final record = recordValue.asObject();
         if (record == null) continue;
-        var role = optionalString(record, "role"),
-          basis = optionalString(record, "basis"),
-          note = optionalString(record, "note");
+        final role = optionalString(record, "role");
+        final basis = optionalString(record, "basis");
+        final note = optionalString(record, "note");
         if (role != null || basis != null || note != null) {
-          var described = document.parameter(stringField(record, "name"));
+          final described = document.parameter(stringField(record, "name"));
           described.describe(role ?? described.role, basis ?? "",
             note ?? "");
         }
       }
       for (recordValue in rawParameterRecords) {
-        var record = recordValue.asObject();
+        final record = recordValue.asObject();
         if (record == null) continue;
-        var named = document.parameter(stringField(record, "name"));
-        var bindings = requiredList(record, "bindings");
+        final named = document.parameter(stringField(record, "name"));
+        final bindings = requiredList(record, "bindings");
         for (bindingValue in bindings) {
-          var binding = bindingValue.asObject();
-          if (binding == null) throw new ParametricError("document binding must be an object");
-          var feature = requiredFeature(document, intField(binding, "feature"));
+          final binding = bindingValue.asObject();
+          if (binding == null) throw ParametricError("document binding must be an object");
+          final feature = requiredFeature(document, intField(binding, "feature"));
           named.bind(feature.parameter(stringField(binding, "parameter")));
         }
       }
-      var rawOutput = root.field("output");
+      final rawOutput = root.field("output");
       if (rawOutput != null && rawOutput != JsonValue.Null) {
-        var outNum = rawOutput.asNumber();
-        if (outNum == null) throw new ParametricError("document field is not an integer: output");
+        final outNum = rawOutput.asNumber();
+        if (outNum == null) throw ParametricError("document field is not an integer: output");
         document.setOutput(requiredFeature(document, integerValue(outNum, "output")));
       }
-      var definitionRecords = requiredList(root, "definitions");
+      final definitionRecords = requiredList(root, "definitions");
       for (definitionValue in definitionRecords) {
-        var definitionRecord = definitionValue.asObject();
-        if (definitionRecord == null) throw new ParametricError("document definition must be an object");
-        var inputRecords = requiredList(definitionRecord, "inputs");
-        var inputs:Array<DefinitionInput> = [];
+        final definitionRecord = definitionValue.asObject();
+        if (definitionRecord == null) throw ParametricError("document definition must be an object");
+        final inputRecords = requiredList(definitionRecord, "inputs");
+        final inputs:Array<DefinitionInput> = [];
         for (inputValue in inputRecords) {
-          var inputRecord = inputValue.asObject();
-          if (inputRecord == null) throw new ParametricError("document definition input must be an object");
-          var kind = stringField(inputRecord, "kind");
-          var value = DefinitionValue.fromJson(requiredField(inputRecord, "value"));
-          var rawAllowed = inputRecord.field("allowedValues");
+          final inputRecord = inputValue.asObject();
+          if (inputRecord == null) throw ParametricError("document definition input must be an object");
+          final kind = stringField(inputRecord, "kind");
+          final value = DefinitionValue.fromJson(requiredField(inputRecord, "value"));
+          final rawAllowed = inputRecord.field("allowedValues");
           var allowed:Null<Array<String>> = null;
           if (rawAllowed != null && rawAllowed != JsonValue.Null) {
-            var allowedList = rawAllowed.asList();
-            if (allowedList == null) throw new ParametricError("document allowedValues is not an array");
+            final allowedList = rawAllowed.asList();
+            if (allowedList == null) throw ParametricError("document allowedValues is not an array");
             allowed = [for (a in allowedList) a.asText() ?? ""];
           }
-          inputs.push(new DefinitionInput(stringField(inputRecord, "name"),
+          inputs.push(DefinitionInput(stringField(inputRecord, "name"),
             kind,
             stringField(inputRecord, "unit"),
             value,
             allowed,
             optionalBool(inputRecord, "editedByUser", false)));
         }
-        var outputRecords = requiredList(definitionRecord, "outputs");
-        var outputs:Array<DefinitionOutput> = [];
+        final outputRecords = requiredList(definitionRecord, "outputs");
+        final outputs:Array<DefinitionOutput> = [];
         for (outputValue in outputRecords) {
-          var outputRecord = outputValue.asObject();
-          if (outputRecord == null) throw new ParametricError("document definition output must be an object");
-          var purpose = stringField(outputRecord, "purpose");
-          outputs.push(new DefinitionOutput(stringField(outputRecord, "name"), purpose));
+          final outputRecord = outputValue.asObject();
+          if (outputRecord == null) throw ParametricError("document definition output must be an object");
+          final purpose = stringField(outputRecord, "purpose");
+          outputs.push(DefinitionOutput(stringField(outputRecord, "name"), purpose));
         }
         var subgraph:Null<DefinitionSubgraph> = null;
-        var rawSubgraphValue = definitionRecord.field("subgraph");
+        final rawSubgraphValue = definitionRecord.field("subgraph");
         if (rawSubgraphValue != null && rawSubgraphValue != JsonValue.Null) {
-          var rawSubgraph = rawSubgraphValue.asObject();
-          if (rawSubgraph == null) throw new ParametricError("document subgraph must be an object");
-          var inputBindings = new Map<String, String>();
+          final rawSubgraph = rawSubgraphValue.asObject();
+          if (rawSubgraph == null) throw ParametricError("document subgraph must be an object");
+          final inputBindings = Map<String, String>();
           for (bindingValue in requiredList(rawSubgraph, "inputBindings")) {
-            var binding = bindingValue.asObject();
-            if (binding == null) throw new ParametricError("document subgraph input binding must be an object");
-            var inputName = stringField(binding, "input");
+            final binding = bindingValue.asObject();
+            if (binding == null) throw ParametricError("document subgraph input binding must be an object");
+            final inputName = stringField(binding, "input");
             if (inputBindings.exists(inputName)) {
-              throw new ParametricError("duplicate subgraph input binding: "
+              throw ParametricError("duplicate subgraph input binding: "
                 + inputName);
             }
             inputBindings.set(inputName, stringField(binding, "parameter"));
           }
-          var outputFeatures = new Map<String, Int>();
+          final outputFeatures = Map<String, Int>();
           for (outputValue in requiredList(rawSubgraph, "outputFeatures")) {
-            var output = outputValue.asObject();
-            if (output == null) throw new ParametricError("document subgraph output binding must be an object");
-            var outputName = stringField(output, "output");
+            final output = outputValue.asObject();
+            if (output == null) throw ParametricError("document subgraph output binding must be an object");
+            final outputName = stringField(output, "output");
             if (outputFeatures.exists(outputName)) {
-              throw new ParametricError("duplicate subgraph output binding: "
+              throw ParametricError("duplicate subgraph output binding: "
                 + outputName);
             }
             outputFeatures.set(outputName, intField(output, "feature"));
           }
-          subgraph = new DefinitionSubgraph(stringField(rawSubgraph, "graph"), inputBindings, outputFeatures);
+          subgraph = DefinitionSubgraph(stringField(rawSubgraph, "graph"), inputBindings, outputFeatures);
         }
-        var definition = document.installDefinition(new DefinitionId(stringField(definitionRecord, "id")),
+        final definition = document.installDefinition(DefinitionId(stringField(definitionRecord, "id")),
           stringField(definitionRecord, "name"),
           stringField(definitionRecord, "recipe"),
           inputs,
@@ -525,81 +527,81 @@ class DocumentCodec {
           subgraph);
         definition.restoreRevision(intField(definitionRecord, "revision"));
         for (propertyRecord in optionalPropertyRecords(definitionRecord)) {
-          var property = decodeTypedProperty(propertyRecord, remapDocumentId);
+          final property = decodeTypedProperty(propertyRecord, remapDocumentId);
           definition.restoreProperty(property.name, property);
         }
       }
-      var elementRecords = requiredList(root, "elements");
+      final elementRecords = requiredList(root, "elements");
       for (elementValue in elementRecords) {
-        var elementRecord = elementValue.asObject();
-        if (elementRecord == null) throw new ParametricError("document element must be an object");
-        var kind = stringField(elementRecord, "kind");
-        var eid = new ElementId(stringField(elementRecord, "id"));
-        var ename = stringField(elementRecord, "name");
+        final elementRecord = elementValue.asObject();
+        if (elementRecord == null) throw ParametricError("document element must be an object");
+        final kind = stringField(elementRecord, "kind");
+        final eid = ElementId(stringField(elementRecord, "id"));
+        final ename = stringField(elementRecord, "name");
         if (kind == "geometry") {
           document.installElement(ename,
             requiredFeature(document, intField(elementRecord, "output")),
             eid);
         }
         else if (kind == "instance") {
-          var overrideRecords = requiredList(elementRecord, "overrides");
-          var overrides = new Map<String, JsonValue>();
+          final overrideRecords = requiredList(elementRecord, "overrides");
+          final overrides = Map<String, JsonValue>();
           for (overrideValue in overrideRecords) {
-            var overrideRecord = overrideValue.asObject();
-            if (overrideRecord == null) throw new ParametricError("document override must be an object");
+            final overrideRecord = overrideValue.asObject();
+            if (overrideRecord == null) throw ParametricError("document override must be an object");
             overrides.set(stringField(overrideRecord, "name"), requiredField(overrideRecord, "value"));
           }
-          document.installInstance(ename, eid, new DefinitionId(stringField(elementRecord, "definition")), overrides);
+          document.installInstance(ename, eid, DefinitionId(stringField(elementRecord, "definition")), overrides);
         } else if (kind == "level") {
-          var relative = elementRecord.field("relativeTo");
+          final relative = elementRecord.field("relativeTo");
           document.installLevel(ename,
             eid,
             numberField(elementRecord, "elevation"),
             numberField(elementRecord, "offset"),
             relative == null || relative == JsonValue.Null ? null : decodeElementReferenceInDocument(relative));
         } else if (kind == "reference-plane") {
-          var p = requiredObject(elementRecord, "plane");
+          final p = requiredObject(elementRecord, "plane");
           document.installReferencePlane(ename,
             eid,
-            new Plane(decodeVector(requiredField(p, "origin")),
+            Plane(decodeVector(requiredField(p, "origin")),
             decodeVector(requiredField(p, "xDirection")),
             decodeVector(requiredField(p, "normal"))));
         } else if (kind == ElementKind.Object) {
           document.installObject(ename, eid);
         } else {
-          throw new ParametricError("unsupported element kind: " + kind);
+          throw ParametricError("unsupported element kind: " + kind);
         }
       }
       for (elementValue in elementRecords) {
-        var elementRecord = elementValue.asObject();
+        final elementRecord = elementValue.asObject();
         if (elementRecord == null) continue;
-        var loaded = document.element(new ElementId(stringField(elementRecord, "id")));
-        var rawParent = elementRecord.field("parent");
+        final loaded = document.element(ElementId(stringField(elementRecord, "id")));
+        final rawParent = elementRecord.field("parent");
         document.restoreElementPlacement(loaded,
           decodePlacement(requiredField(elementRecord, "placement")),
           rawParent == null || rawParent == JsonValue.Null ? null : decodeElementReferenceInDocument(rawParent));
         for (propertyRecord in optionalPropertyRecords(elementRecord)) {
-          var property = decodeTypedProperty(propertyRecord, remapDocumentId);
+          final property = decodeTypedProperty(propertyRecord, remapDocumentId);
           loaded.restoreProperty(property.name, property);
         }
         document.worldPlacement(loaded);
       }
-      var rawRelationshipValue = root.field("relationships");
+      final rawRelationshipValue = root.field("relationships");
       var relationshipRecords:Array<JsonValue> = [];
       if (rawRelationshipValue != null && rawRelationshipValue != JsonValue.Null) {
-        var relList = rawRelationshipValue.asList();
-        if (relList == null) throw new ParametricError("document relationships field is not an array");
+        final relList = rawRelationshipValue.asList();
+        if (relList == null) throw ParametricError("document relationships field is not an array");
         relationshipRecords = relList;
       }
       for (relationshipValue in relationshipRecords) {
-        var relationshipRecord = relationshipValue.asObject();
-        if (relationshipRecord == null) throw new ParametricError("document relationship must be an object");
-        var relationship = document.installRelationship(new RelationshipId(stringField(relationshipRecord, "id")),
+        final relationshipRecord = relationshipValue.asObject();
+        if (relationshipRecord == null) throw ParametricError("document relationship must be an object");
+        final relationship = document.installRelationship(RelationshipId(stringField(relationshipRecord, "id")),
           stringField(relationshipRecord, "type"),
           decodeElementReferenceInDocument(requiredField(relationshipRecord, "source")),
           decodeElementReferenceInDocument(requiredField(relationshipRecord, "target")));
         for (propertyRecord in optionalPropertyRecords(relationshipRecord)) {
-          var property = decodeTypedProperty(propertyRecord, remapDocumentId);
+          final property = decodeTypedProperty(propertyRecord, remapDocumentId);
           relationship.restoreProperty(property.name, property);
         }
       }
@@ -630,70 +632,70 @@ class DocumentCodec {
   }
 
   private static function encodeFeatureFields(feature:Feature, ?registry:FeatureTypeRegistry):Array<JsonField> {
-    var featureType = feature.serializationType();
+    final featureType = feature.serializationType();
     // Every feature type is saved by its registered codec; the references it keeps itself are not saved again.
-    var registered = FeatureTypeRegistry.resolveOrDefault(featureType, registry);
-    if (registered == null) throw new ParametricError("unsupported feature type: " + featureType);
-    var excluded = registered.ownedReferences(feature);
+    final registered = FeatureTypeRegistry.resolveOrDefault(featureType, registry);
+    if (registered == null) throw ParametricError("unsupported feature type: " + featureType);
+    final excluded = registered.ownedReferences(feature);
 
-    var references:Array<JsonValue> = [];
+    final references:Array<JsonValue> = [];
     for (index in 0...feature.topologyReferenceCount()) {
-      var reference = feature.topologyReferenceAt(index);
+      final reference = feature.topologyReferenceAt(index);
       if (reference.state != ReferenceState.Closed && !containsReference(excluded,
         reference)) {
         references.push(JsonValue.Object(encodeReference(reference)));
       }
     }
 
-    var doc = feature.document;
-    if (doc == null) throw new ParametricError("registered feature is not attached: " + featureType);
+    final doc = feature.document;
+    if (doc == null) throw ParametricError("registered feature is not attached: " + featureType);
     return [
-      new JsonField("id", JsonValue.Integer(Int64.ofInt(feature.id.toInt()))),
-      new JsonField("type", JsonValue.Text(featureType)),
-      new JsonField("data", JsonValue.Object(registered.encode(feature, new FeatureCodecContext(doc)))),
-      new JsonField("references", JsonValue.List(references))
+      JsonField("id", JsonValue.Integer(Int64.ofInt(feature.id.toInt()))),
+      JsonField("type", JsonValue.Text(featureType)),
+      JsonField("data", JsonValue.Object(registered.encode(feature, FeatureCodecContext(doc)))),
+      JsonField("references", JsonValue.List(references))
     ];
   }
 
   private static function encodeElementReference(value:ElementReference):JsonObject
     return JsonObject.of([
-      new JsonField("document", JsonValue.Text(value.documentId.value)),
-      new JsonField("element", JsonValue.Text(value.elementId.value))
+      JsonField("document", JsonValue.Text(value.documentId.value)),
+      JsonField("element", JsonValue.Text(value.elementId.value))
     ]);
 
   private static function decodeElementReference(value:JsonValue):ElementReference {
-    var obj = value.asObject();
-    if (obj == null) throw new ParametricError("document element reference must be an object");
-    return new ElementReference(new DocumentId(stringField(obj, "document")),
-      new ElementId(stringField(obj, "element")));
+    final obj = value.asObject();
+    if (obj == null) throw ParametricError("document element reference must be an object");
+    return ElementReference(DocumentId(stringField(obj, "document")),
+      ElementId(stringField(obj, "element")));
   }
 
   private static function encodePlacement(value:Placement):JsonObject {
-    var p = value.location.plane;
+    final p = value.location.plane;
     return JsonObject.of([
-      new JsonField("origin", JsonValue.Object(encodeVector(p.origin))),
-      new JsonField("xDirection", JsonValue.Object(encodeVector(p.xDirection))),
-      new JsonField("normal", JsonValue.Object(encodeVector(p.normal)))
+      JsonField("origin", JsonValue.Object(encodeVector(p.origin))),
+      JsonField("xDirection", JsonValue.Object(encodeVector(p.xDirection))),
+      JsonField("normal", JsonValue.Object(encodeVector(p.normal)))
     ]);
   }
 
   private static function decodePlacement(value:JsonValue):Placement {
-    var obj = value.asObject();
-    if (obj == null) throw new ParametricError("document placement must be an object");
-    return new Placement(new Plane(decodeVector(requiredField(obj, "origin")),
+    final obj = value.asObject();
+    if (obj == null) throw ParametricError("document placement must be an object");
+    return Placement(Plane(decodeVector(requiredField(obj, "origin")),
       decodeVector(requiredField(obj, "xDirection")),
       decodeVector(requiredField(obj, "normal"))));
   }
 
   private static function encodeProperties(values:Array<TypedProperty>):Array<JsonValue> {
-    var result:Array<JsonValue> = [];
+    final result:Array<JsonValue> = [];
     for (property in values) {
-      var encoded:JsonValue = if (property.value is PersistentReference) {
+      final encoded:JsonValue = if (property.value is PersistentReference) {
         final reference = property.value;
         JsonValue.Object(JsonObject.of([
-          new JsonField("document", JsonValue.Text(reference.documentId)),
-          new JsonField("targetType", JsonValue.Text(reference.targetType)),
-          new JsonField("targetId", JsonValue.Text(reference.targetId))
+          JsonField("document", JsonValue.Text(reference.documentId)),
+          JsonField("targetType", JsonValue.Text(reference.targetType)),
+          JsonField("targetId", JsonValue.Text(reference.targetId))
         ]));
       } else if ((property.value is Placement)) {
         JsonValue.Object(encodePlacement(property.value));
@@ -701,62 +703,62 @@ class DocumentCodec {
         toJsonValue(property.value);
       };
       result.push(JsonValue.Object(JsonObject.of([
-        new JsonField("name", JsonValue.Text(property.name)),
-        new JsonField("type", JsonValue.Text(property.type)),
-        new JsonField("unit", property.unit == null ? JsonValue.Null : JsonValue.Text(property.unit)),
-        new JsonField("tokenDomain",
+        JsonField("name", JsonValue.Text(property.name)),
+        JsonField("type", JsonValue.Text(property.type)),
+        JsonField("unit", property.unit == null ? JsonValue.Null : JsonValue.Text(property.unit)),
+        JsonField("tokenDomain",
           property.tokenDomain == null ? JsonValue.Null : JsonValue.Text(property.tokenDomain)),
-        new JsonField("metadata", toJsonValue(property.metadata)),
-        new JsonField("value", encoded)
+        JsonField("metadata", toJsonValue(property.metadata)),
+        JsonField("value", encoded)
       ])));
     }
     return result;
   }
 
   private static function optionalPropertyRecords(record:JsonObject):Array<JsonObject> {
-    var raw = record.field("properties");
+    final raw = record.field("properties");
     if (raw == null || raw == JsonValue.Null) return [];
-    var list = raw.asList();
-    if (list == null) throw new ParametricError("document properties field is not an array");
-    var result:Array<JsonObject> = [];
+    final list = raw.asList();
+    if (list == null) throw ParametricError("document properties field is not an array");
+    final result:Array<JsonObject> = [];
     for (item in list) {
-      var obj = item.asObject();
-      if (obj == null) throw new ParametricError("document property record must be an object");
+      final obj = item.asObject();
+      if (obj == null) throw ParametricError("document property record must be an object");
       result.push(obj);
     }
     return result;
   }
 
   private static function decodeTypedProperty(record:JsonObject, remapDocumentId:(String) -> String):TypedProperty {
-    var name = stringField(record, "name");
-    var type = stringField(record, "type");
-    var unit = optionalString(record, "unit");
-    var tokenDomain = optionalString(record, "tokenDomain");
-    var metadataField = record.field("metadata");
-    var metadata:Null<JsonValue> = metadataField;
-    if (!record.has("value")) throw new ParametricError("property record has no value field: " + name);
-    var rawValue = record.field("value");
-    if (rawValue == null) throw new ParametricError("property record has no value field: " + name);
-    var value:TypedPropertyValue = switch type {
+    final name = stringField(record, "name");
+    final type = stringField(record, "type");
+    final unit = optionalString(record, "unit");
+    final tokenDomain = optionalString(record, "tokenDomain");
+    final metadataField = record.field("metadata");
+    final metadata:Null<JsonValue> = metadataField;
+    if (!record.has("value")) throw ParametricError("property record has no value field: " + name);
+    final rawValue = record.field("value");
+    if (rawValue == null) throw ParametricError("property record has no value field: " + name);
+    final value:TypedPropertyValue = switch type {
       case TypedProperty.TypeBoolean:
-        var flag = rawValue.asBool();
-        if (flag == null) throw new ParametricError("boolean property value is malformed: " + name);
+        final flag = rawValue.asBool();
+        if (flag == null) throw ParametricError("boolean property value is malformed: " + name);
         flag;
       case TypedProperty.TypeInteger:
-        var num = rawValue.asNumber();
-        if (num == null) throw new ParametricError("document field is not an integer: " + name);
+        final num = rawValue.asNumber();
+        if (num == null) throw ParametricError("document field is not an integer: " + name);
         integerValue(num, name);
       case TypedProperty.TypeText, TypedProperty.TypeToken:
-        var text = rawValue.asText();
-        if (text == null) throw new ParametricError("text property value is malformed: " + name);
+        final text = rawValue.asText();
+        if (text == null) throw ParametricError("text property value is malformed: " + name);
         text;
       case QuantityKind.Scalar, QuantityKind.Length, QuantityKind.Angle, QuantityKind.Area, QuantityKind.Volume:
-        var num = rawValue.asNumber();
-        if (num == null) throw new ParametricError("document field is not finite: " + name);
+        final num = rawValue.asNumber();
+        if (num == null) throw ParametricError("document field is not finite: " + name);
         finiteNumber(num, name);
       case TypedProperty.TypeElementReference,
         TypedProperty.TypeDefinitionReference, TypedProperty.TypeFeatureReference:
-        var targetType = switch type {
+        final targetType = switch type {
           case TypedProperty.TypeElementReference:
             PersistentReference.ElementTarget;
           case TypedProperty.TypeDefinitionReference:
@@ -764,14 +766,14 @@ class DocumentCodec {
           default:
             PersistentReference.FeatureTarget;
         };
-        var refObj = rawValue.asObject();
-        if (refObj == null) throw new ParametricError("property reference value must be an object: " + name);
+        final refObj = rawValue.asObject();
+        if (refObj == null) throw ParametricError("property reference value must be an object: " + name);
         if (stringField(refObj, "targetType")
           != targetType) {
-          throw new ParametricError("property reference target type does not match its property type: "
+          throw ParametricError("property reference target type does not match its property type: "
             + name);
         }
-        new PersistentReference(remapDocumentId(stringField(refObj, "document")),
+        PersistentReference(remapDocumentId(stringField(refObj, "document")),
           targetType,
           stringField(refObj, "targetId"));
       case TypedProperty.TypePlacement:
@@ -779,7 +781,7 @@ class DocumentCodec {
       default:
         rawValue;
     };
-    return new TypedProperty(name, type, value, unit, tokenDomain, metadata);
+    return TypedProperty(name, type, value, unit, tokenDomain, metadata);
   }
 
   /**
@@ -787,33 +789,33 @@ class DocumentCodec {
     name now, so it is dropped: the reference resolves by geometry and takes its current name (TN-D13).
    */
   private static function currentName(record:JsonObject):Null<String> {
-    var name = optionalString(record, "name");
-    var scheme = record.number("naming");
+    final name = optionalString(record, "name");
+    final scheme = record.number("naming");
     if (name == null || scheme == null) return null;
     if (scheme.toInt() != cadkit.Shape.namingScheme()) return null;
     return name;
   }
 
   private static function optionalString(record:JsonObject, name:String):Null<String> {
-    var value = record.field(name);
+    final value = record.field(name);
     if (value == null || value == JsonValue.Null) return null;
-    var text = value.asText();
-    if (text == null) throw new ParametricError("document field is not a string: " + name);
+    final text = value.asText();
+    if (text == null) throw ParametricError("document field is not a string: " + name);
     return text;
   }
 
   private static function optionalBool(record:JsonObject, name:String, fallback:Bool):Bool {
-    var value = record.field(name);
+    final value = record.field(name);
     if (value == null || value == JsonValue.Null) return fallback;
-    var flag = value.asBool();
-    if (flag == null) throw new ParametricError("document field is not a boolean: " + name);
+    final flag = value.asBool();
+    if (flag == null) throw ParametricError("document field is not a boolean: " + name);
     return flag;
   }
 
   private static function encodeReference(reference:TopologyReference):JsonObject
     return JsonObject.of([
-      new JsonField("kind", JsonValue.Text(shapeKindName(reference.kind))),
-      new JsonField("fingerprint", encodeFingerprint(reference.fingerprintData()))
+      JsonField("kind", JsonValue.Text(shapeKindName(reference.kind))),
+      JsonField("fingerprint", encodeFingerprint(reference.fingerprintData()))
     ]);
 
   private static function containsReference(references:Array<TopologyReference>, candidate:TopologyReference):Bool {
@@ -824,46 +826,46 @@ class DocumentCodec {
   }
 
   private static function decodeReference(feature:Feature, recordValue:JsonValue):Void {
-    var record = recordValue.asObject();
-    if (record == null) throw new ParametricError("document reference must be an object");
-    var fingerprintRecord = requiredField(record, "fingerprint");
-    var kind = shapeKind(stringField(record, "kind"));
-    var fingerprint = decodeFingerprint(fingerprintRecord, kind);
+    final record = recordValue.asObject();
+    if (record == null) throw ParametricError("document reference must be an object");
+    final fingerprintRecord = requiredField(record, "fingerprint");
+    final kind = shapeKind(stringField(record, "kind"));
+    final fingerprint = decodeFingerprint(fingerprintRecord, kind);
     TopologyReference.fromFingerprint(feature, kind, fingerprint);
   }
 
   public static function encodeFingerprint(fingerprint:Null<TopologyFingerprint>):JsonValue {
     if (fingerprint == null) return JsonValue.Null;
-    var fields:Array<JsonField> = [
-      new JsonField("surface", JsonValue.Text(surfaceKindName(fingerprint.surfaceKind))),
-      new JsonField("curve", JsonValue.Text(curveKindName(fingerprint.curveKind))),
-      new JsonField("x", JsonValue.Number(fingerprint.x)),
-      new JsonField("y", JsonValue.Number(fingerprint.y)),
-      new JsonField("z", JsonValue.Number(fingerprint.z)),
-      new JsonField("dx", JsonValue.Number(fingerprint.dx)),
-      new JsonField("dy", JsonValue.Number(fingerprint.dy)),
-      new JsonField("dz", JsonValue.Number(fingerprint.dz)),
-      new JsonField("measure", JsonValue.Number(fingerprint.measure))
+    final fields:Array<JsonField> = [
+      JsonField("surface", JsonValue.Text(surfaceKindName(fingerprint.surfaceKind))),
+      JsonField("curve", JsonValue.Text(curveKindName(fingerprint.curveKind))),
+      JsonField("x", JsonValue.Number(fingerprint.x)),
+      JsonField("y", JsonValue.Number(fingerprint.y)),
+      JsonField("z", JsonValue.Number(fingerprint.z)),
+      JsonField("dx", JsonValue.Number(fingerprint.dx)),
+      JsonField("dy", JsonValue.Number(fingerprint.dy)),
+      JsonField("dz", JsonValue.Number(fingerprint.dz)),
+      JsonField("measure", JsonValue.Number(fingerprint.measure))
     ];
     // Where the edge position was taken.
     if (fingerprint.kind == CadKit.ShapeKind.Edge) {
-      fields.push(new JsonField("anchor",
+      fields.push(JsonField("anchor",
         JsonValue.Text(fingerprint.midpoint ? "midpoint" : "start")));
     }
     // The element's topological name and the naming rules that made it (TN-D13).
     if (fingerprint.name != null) {
-      fields.push(new JsonField("name", JsonValue.Text(fingerprint.name)));
-      fields.push(new JsonField("naming", JsonValue.Integer(Int64.ofInt(cadkit.Shape.namingScheme()))));
+      fields.push(JsonField("name", JsonValue.Text(fingerprint.name)));
+      fields.push(JsonField("naming", JsonValue.Integer(Int64.ofInt(cadkit.Shape.namingScheme()))));
     }
     return JsonValue.Object(JsonObject.of(fields));
   }
 
   public static function decodeFingerprint(record:JsonValue, kind:CadKit.ShapeKind):TopologyFingerprint {
-    var obj = record.asObject();
-    if (obj == null) throw new ParametricError("document fingerprint must be an object");
-    var anchor = obj.string("anchor");
+    final obj = record.asObject();
+    if (obj == null) throw ParametricError("document fingerprint must be an object");
+    final anchor = obj.string("anchor");
     if (kind == CadKit.ShapeKind.Edge && anchor != "midpoint" && anchor != "start")
-      throw new ParametricError("Edge fingerprint requires a stated anchor");
+      throw ParametricError("Edge fingerprint requires a stated anchor");
     return TopologyFingerprint.fromData(kind,
       surfaceKind(stringField(obj, "surface")),
       curveKind(stringField(obj, "curve")),
@@ -880,85 +882,85 @@ class DocumentCodec {
 
   private static function encodeVector(value:Vector):JsonObject
     return JsonObject.of([
-      new JsonField("x", JsonValue.Number(value.x)),
-      new JsonField("y", JsonValue.Number(value.y)),
-      new JsonField("z", JsonValue.Number(value.z))
+      JsonField("x", JsonValue.Number(value.x)),
+      JsonField("y", JsonValue.Number(value.y)),
+      JsonField("z", JsonValue.Number(value.z))
     ]);
 
   private static function decodeVector(value:JsonValue):Vector {
-    var obj = value.asObject();
-    if (obj == null) throw new ParametricError("document vector must be an object");
-    return new Vector(numberField(obj, "x"), numberField(obj, "y"), numberField(obj, "z"));
+    final obj = value.asObject();
+    if (obj == null) throw ParametricError("document vector must be an object");
+    return Vector(numberField(obj, "x"), numberField(obj, "y"), numberField(obj, "z"));
   }
 
   @:borrowed private static function requiredFeature(document:Document, featureId:Int):Feature {
-    var feature = document.featureById(featureId);
-    if (feature == null) throw new ParametricError("feature dependency is missing: " + featureId);
+    final feature = document.featureById(featureId);
+    if (feature == null) throw ParametricError("feature dependency is missing: " + featureId);
     return feature;
   }
 
   private static function requiredField(value:JsonObject, name:String):JsonValue {
-    var result = value.field(name);
-    if (result == null || result == JsonValue.Null) throw new ParametricError("document field is missing: " + name);
+    final result = value.field(name);
+    if (result == null || result == JsonValue.Null) throw ParametricError("document field is missing: " + name);
     return result;
   }
 
   private static function requiredObject(value:JsonObject, name:String):JsonObject {
-    var result = requiredField(value, name).asObject();
-    if (result == null) throw new ParametricError("document field is not an object: " + name);
+    final result = requiredField(value, name).asObject();
+    if (result == null) throw ParametricError("document field is not an object: " + name);
     return result;
   }
 
   private static function requiredList(value:JsonObject, name:String):Array<JsonValue> {
-    var result = requiredField(value, name).asList();
-    if (result == null) throw new ParametricError("document field is not an array: " + name);
+    final result = requiredField(value, name).asList();
+    if (result == null) throw ParametricError("document field is not an array: " + name);
     return result;
   }
 
   private static function optionalList(value:JsonObject, name:String):Array<JsonValue> {
-    var raw = value.field(name);
+    final raw = value.field(name);
     if (raw == null || raw == JsonValue.Null) return [];
-    var result = raw.asList();
-    if (result == null) throw new ParametricError("document field is not an array: " + name);
+    final result = raw.asList();
+    if (result == null) throw ParametricError("document field is not an array: " + name);
     return result;
   }
 
   private static function stringField(value:JsonObject, name:String):String {
-    var result = requiredField(value, name).asText();
-    if (result == null) throw new ParametricError("document field is not a string: " + name);
+    final result = requiredField(value, name).asText();
+    if (result == null) throw ParametricError("document field is not a string: " + name);
     return result;
   }
 
   private static function numberField(value:JsonObject, name:String):Float {
-    var result = requiredField(value, name).asNumber();
-    if (result == null || !Math.isFinite(result)) throw new ParametricError("document field is not finite: " + name);
+    final result = requiredField(value, name).asNumber();
+    if (result == null || !Math.isFinite(result)) throw ParametricError("document field is not finite: " + name);
     return result;
   }
 
   private static function finiteNumber(result:Float, name:String):Float {
-    if (!Math.isFinite(result)) throw new ParametricError("document field is not finite: " + name);
+    if (!Math.isFinite(result)) throw ParametricError("document field is not finite: " + name);
     return result;
   }
 
   private static function intField(value:JsonObject, name:String):Int {
-    var result = numberField(value, name);
+    final result = numberField(value, name);
     return integerValue(result, name);
   }
 
   private static function integerValue(result:Float, name:String):Int {
-    if (!Math.isFinite(result)) throw new ParametricError("document field is not finite: " + name);
-    var integer = result.toInt();
-    if (result != integer) throw new ParametricError("document field is not an integer: " + name);
+    if (!Math.isFinite(result)) throw ParametricError("document field is not finite: " + name);
+    final integer = result.toInt();
+    if (result != integer) throw ParametricError("document field is not an integer: " + name);
     return integer;
   }
 
   /** Internal helper converting a `TopologyFingerprint` into a typed `@:wire` record. */
   public static function toFingerprintRecord(fingerprint:Null<TopologyFingerprint>):Null<SolidFingerprintRecord> {
     if (fingerprint == null) return null;
-    var anchor:Null<String> = fingerprint.kind == CadKit.ShapeKind.Edge
+    final anchor:Null<String> = fingerprint.kind == CadKit.ShapeKind.Edge
       ? (fingerprint.midpoint ? "midpoint" : "start") : null;
-    var name:Null<String> = fingerprint.name;
-    var naming:Null<Int> = name == null ? null : cadkit.Shape.namingScheme();
+    final name:Null<String> = fingerprint.name;
+    final naming:Null<Int> = name == null ? null : cadkit.Shape.namingScheme();
     return {
       surface: surfaceKindName(fingerprint.surfaceKind),
       curve: curveKindName(fingerprint.curveKind),
@@ -979,8 +981,8 @@ class DocumentCodec {
   public static function fromFingerprintRecord(record:SolidFingerprintRecord,
       kind:CadKit.ShapeKind):TopologyFingerprint {
     if (kind == CadKit.ShapeKind.Edge && record.anchor != "midpoint" && record.anchor != "start")
-      throw new ParametricError("Edge fingerprint requires a stated anchor");
-    var validName = (record.name != null && record.naming != null && record.naming == cadkit.Shape.namingScheme())
+      throw ParametricError("Edge fingerprint requires a stated anchor");
+    final validName = (record.name != null && record.naming != null && record.naming == cadkit.Shape.namingScheme())
       ? record.name : null;
     return TopologyFingerprint.fromData(kind,
       surfaceKind(record.surface),
@@ -1000,14 +1002,14 @@ class DocumentCodec {
     if (kind == CadKit.ShapeKind.Face) return "face";
     if (kind == CadKit.ShapeKind.Edge) return "edge";
     if (kind == CadKit.ShapeKind.Vertex) return "vertex";
-    throw new ParametricError("unsupported topology reference kind");
+    throw ParametricError("unsupported topology reference kind");
   }
 
   private static function shapeKind(name:String):CadKit.ShapeKind {
     if (name == "face") return CadKit.ShapeKind.Face;
     if (name == "edge") return CadKit.ShapeKind.Edge;
     if (name == "vertex") return CadKit.ShapeKind.Vertex;
-    throw new ParametricError("unsupported topology reference kind: " + name);
+    throw ParametricError("unsupported topology reference kind: " + name);
   }
 
   private static function surfaceKindName(kind:CadKit.SurfaceKind):String {
@@ -1019,7 +1021,7 @@ class DocumentCodec {
     if (kind == CadKit.SurfaceKind.Torus) return "torus";
     if (kind == CadKit.SurfaceKind.Bezier) return "bezier";
     if (kind == CadKit.SurfaceKind.BSpline) return "bspline";
-    throw new ParametricError("unsupported surface kind");
+    throw ParametricError("unsupported surface kind");
   }
 
   private static function surfaceKind(name:String):CadKit.SurfaceKind {
@@ -1031,7 +1033,7 @@ class DocumentCodec {
     if (name == "torus") return CadKit.SurfaceKind.Torus;
     if (name == "bezier") return CadKit.SurfaceKind.Bezier;
     if (name == "bspline") return CadKit.SurfaceKind.BSpline;
-    throw new ParametricError("unsupported surface kind: " + name);
+    throw ParametricError("unsupported surface kind: " + name);
   }
 
   private static function curveKindName(kind:CadKit.CurveKind):String {
@@ -1044,7 +1046,7 @@ class DocumentCodec {
     if (kind == CadKit.CurveKind.Bezier) return "bezier";
     if (kind == CadKit.CurveKind.BSpline) return "bspline";
     if (kind == CadKit.CurveKind.Offset) return "offset";
-    throw new ParametricError("unsupported curve kind");
+    throw ParametricError("unsupported curve kind");
   }
 
   private static function curveKind(name:String):CadKit.CurveKind {
@@ -1057,6 +1059,6 @@ class DocumentCodec {
     if (name == "bezier") return CadKit.CurveKind.Bezier;
     if (name == "bspline") return CadKit.CurveKind.BSpline;
     if (name == "offset") return CadKit.CurveKind.Offset;
-    throw new ParametricError("unsupported curve kind: " + name);
+    throw ParametricError("unsupported curve kind: " + name);
   }
 }

@@ -31,17 +31,18 @@ class BucketSweep {
     }
     if (design != null) HeightMap.ensureSameGrid(map, design);
 
-    var before = map.copy();
+    final before = map.copy();
     var lowered = 0;
     for (row in 0...map.rows) {
       for (col in 0...map.columns) {
-        var x = map.worldX(col), y = map.worldY(row);
+        final x = map.worldX(col);
+        final y = map.worldY(row);
         if (pointSegmentDistance(x, y, from.x, from.y, to.x, to.y) > halfWidth) continue;
-        if (footprint != null && !footprint.containsOrWithin(new Vec2(x, y), footprintTolerance)) continue;
-        var current = map.elevationAt(col, row);
+        if (footprint != null && !footprint.containsOrWithin(Vec2(x, y), footprintTolerance)) continue;
+        final current = map.elevationAt(col, row);
         var target = edgeHeight;
         if (design != null) {
-          var designElevation = design.elevationAt(col, row);
+          final designElevation = design.elevationAt(col, row);
           if (target < designElevation) target = designElevation;
         }
         if (current <= target) continue;
@@ -49,19 +50,22 @@ class BucketSweep {
         lowered++;
       }
     }
-    var integrated = HeightMap.volumeBetween(before, map);
-    return new BucketSweepResult(integrated.cut, lowered);
+    final integrated = HeightMap.volumeBetween(before, map);
+    return BucketSweepResult(integrated.cut, lowered);
   }
 
   /** Perpendicular distance from `(px, py)` to the closest point of segment `(ax,ay)-(bx,by)`. */
   static function pointSegmentDistance(px:Float, py:Float, ax:Float, ay:Float, bx:Float, by:Float):Float {
-    var dx = bx - ax, dy = by - ay;
-    var lengthSq = dx * dx + dy * dy;
+    final dx = bx - ax;
+    final dy = by - ay;
+    final lengthSq = dx * dx + dy * dy;
     var t = lengthSq <= 1e-12 ? 0.0 : ((px - ax) * dx + (py - ay) * dy) / lengthSq;
     if (t < 0.0) t = 0.0;
     if (t > 1.0) t = 1.0;
-    var cx = ax + t * dx, cy = ay + t * dy;
-    var ex = px - cx, ey = py - cy;
+    final cx = ax + t * dx;
+    final cy = ay + t * dy;
+    final ex = px - cx;
+    final ey = py - cy;
     return Math.sqrt(ex * ex + ey * ey);
   }
 }

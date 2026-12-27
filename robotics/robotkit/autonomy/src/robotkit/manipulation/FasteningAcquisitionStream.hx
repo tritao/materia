@@ -9,15 +9,12 @@ import std.Int64;
  * Successful receipt advances this stream; it never supplies a measurement.
  */
 class FasteningAcquisitionStream {
-  final maximumAge:Float;
-  final torqueSource:FasteningTorqueSource;
-  final domain:String;
   var sequence:Int64 = Int64.ofInt(0);
   var receivedAt:Null<Float>;
   var acquisitionTime:Null<Float>;
   var clock:Null<String>;
 
-  public function new(maximumAge:Float, torqueSource:FasteningTorqueSource, domain:String) {
+  public function new(final maximumAge:Float, final torqueSource:FasteningTorqueSource, final domain:String) {
     if (!Math.isFinite(maximumAge) || maximumAge <= 0) throw "Fastening acquisition age must be finite and positive";
     FasteningEvidence.parseTorqueSource(torqueSource);
     if ((switch domain {
@@ -28,13 +25,10 @@ class FasteningAcquisitionStream {
     }
     if (domain == "physical" && torqueSource == ProcessModel)
       throw "Physical fastening acceptance cannot use simulation process-model torque";
-    this.maximumAge = maximumAge;
-    this.torqueSource = torqueSource;
-    this.domain = domain;
   }
 
   public function fork():FasteningAcquisitionStream {
-    var result = new FasteningAcquisitionStream(maximumAge, torqueSource, domain) {
+    final result = FasteningAcquisitionStream(maximumAge, torqueSource, domain) {
       sequence,
       receivedAt,
       acquisitionTime,
@@ -48,7 +42,7 @@ class FasteningAcquisitionStream {
     sample = FasteningEvidence.copy(sample);
     if (sample.domain != domain) throw "Fastening evidence domain differs from the assembly run";
     if (sample.torqueSource != torqueSource) throw "Fastening torque provenance differs from the qualified policy";
-    var observation = sample.observation;
+    final observation = sample.observation;
     if (!Math.isFinite(observation.timeSeconds) || observation.timeSeconds < 0)
       throw "Fastening acquisition time invalid";
     if (observation.sourceClock == null || observation.sourceClock == ""
@@ -59,9 +53,9 @@ class FasteningAcquisitionStream {
       || sample.receivedAt - observation.timeSeconds > maximumAge) {
       throw "Fastening feedback stale or invalid";
     }
-    var lastReceived = receivedAt;
+    final lastReceived = receivedAt;
     if (lastReceived != null && sample.receivedAt < lastReceived) throw "Fastening receipt time moved backwards";
-    var lastAcquisition = acquisitionTime;
+    final lastAcquisition = acquisitionTime;
     if (lastAcquisition != null && (clock != observation.sourceClock || observation.timeSeconds <= lastAcquisition
       || observation.timeSeconds - lastAcquisition > maximumAge)) {
       throw "Fastening feedback clock changed or discontinuous";

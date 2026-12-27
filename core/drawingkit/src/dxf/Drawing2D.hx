@@ -16,7 +16,7 @@ class Drawing2D {
 
   /** Geometry and explicitly sized annotation extents, with no native query. */
   public function bounds():DrawingBounds2 {
-    var result = new DrawingBounds2();
+    final result = DrawingBounds2();
     for (entity in entityData) {
       switch (entity) {
         case Curve(_, segment):
@@ -78,16 +78,17 @@ class Drawing2D {
 
   /** Existing sheet layers plus named layers actually used by this drawing. */
   public function usedLayers():Array<DrawingLayer> {
-    var result = layers(), names = [for (layer in result) layerName(layer)];
+    final result = layers();
+    final names = [for (layer in result) layerName(layer)];
     for (entity in entityData) {
-      var layer = switch entity {
+      final layer = switch entity {
         case Curve(owner, _):
           owner;
         case Label(owner, _, _, _):
           owner;
       };
-      var name = layerName(layer);
-      var folded = name.toUpperCase();
+      final name = layerName(layer);
+      final folded = name.toUpperCase();
       for (existing in names) {
         if (existing.toUpperCase() == folded
           && existing != name) {

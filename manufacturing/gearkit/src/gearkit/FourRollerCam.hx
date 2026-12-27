@@ -17,20 +17,24 @@ class FourRollerCam extends ShapedCam {
 
   /** [lobe radius, side radius, lobe centre, side centre, join angle] for semi-axes a = n + w0, b = n - w0. */
   static function geometry(neutralRadius:Float, w0:Float, lobe:Null<Float>):Array<Float> {
-    var a = neutralRadius + w0, b = neutralRadius - w0;
-    var r1 = lobe ?? 0.5 * b;
+    final a = neutralRadius + w0;
+    final b = neutralRadius - w0;
+    final r1 = lobe ?? 0.5 * b;
     if (!Math.isFinite(neutralRadius) || neutralRadius <= w0) throw "neutral radius must exceed the cam amplitude";
     if (!Math.isFinite(r1) || r1 <= 0 || r1 >= b) throw "lobe radius must be positive and below the minor semi-axis";
     // Internally tangent circles: |C1 - C2| = R2 - R1 with C1 = (a - R1, 0), C2 = (0, b - R2).
-    var r2 = ((a - r1) * (a - r1) + b * b - r1 * r1) / (2 * (b - r1));
-    var c1 = a - r1, c2 = b - r2, d = Math.sqrt(c1 * c1 + c2 * c2);
-    var jx = c1 + r1 * c1 / d, jy = r1 * (-c2) / d;
+    final r2 = ((a - r1) * (a - r1) + b * b - r1 * r1) / (2 * (b - r1));
+    final c1 = a - r1;
+    final c2 = b - r2;
+    final d = Math.sqrt(c1 * c1 + c2 * c2);
+    final jx = c1 + r1 * c1 / d;
+    final jy = r1 * (-c2) / d;
     return [r1, r2, c1, c2, Math.atan2(jy, jx)];
   }
 
   public function new(neutralRadius:Float, w0:Float, ?lobeRadius:Float) {
     super("four-roller", w0, [geometry(neutralRadius, w0, lobeRadius)[4]]);
-    var g = geometry(neutralRadius, w0, lobeRadius);
+    final g = geometry(neutralRadius, w0, lobeRadius);
     this.lobeRadius = g[0];
     this.sideRadius = g[1];
     this.lobeCentre = g[2];
@@ -41,12 +45,13 @@ class FourRollerCam extends ShapedCam {
 
   /** Ray from the origin at angle phi meets the circle of centre (cx, cy), radius r. */
   static function hit(cx:Float, cy:Float, r:Float, phi:Float):Float {
-    var p = cx * Math.cos(phi) + cy * Math.sin(phi);
+    final p = cx * Math.cos(phi) + cy * Math.sin(phi);
     return p + Math.sqrt(p * p - cx * cx - cy * cy + r * r);
   }
 
   static function dhit(cx:Float, cy:Float, r:Float, phi:Float):Float {
-    var p = cx * Math.cos(phi) + cy * Math.sin(phi), dp = -cx * Math.sin(phi) + cy * Math.cos(phi);
+    final p = cx * Math.cos(phi) + cy * Math.sin(phi);
+    final dp = -cx * Math.sin(phi) + cy * Math.cos(phi);
     return dp + p * dp / Math.sqrt(p * p - cx * cx - cy * cy + r * r);
   }
 
@@ -58,7 +63,7 @@ class FourRollerCam extends ShapedCam {
 
   /** Physical (mean-unremoved) profile point at phi, for checking arc contact. */
   public function profilePoint(phi:Float):Vec2 {
-    var r = rho(ShapedCam.fold(phi).x);
-    return new Vec2(r * Math.cos(phi), r * Math.sin(phi));
+    final r = rho(ShapedCam.fold(phi).x);
+    return Vec2(r * Math.cos(phi), r * Math.sin(phi));
   }
 }

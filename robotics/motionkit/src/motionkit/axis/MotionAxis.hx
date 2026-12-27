@@ -16,9 +16,9 @@ class MotionAxis {
   public function new(blueprint:MotionAxisBlueprint, robotJointNames:Array<String>) {
     if (blueprint == null) throw "Motion axis blueprint is required";
     if (robotJointNames == null) throw "Robot joint names are required";
-    var indices:Array<Int> = [];
+    final indices:Array<Int> = [];
     for (jointId in blueprint.jointIds) {
-      var index = robotJointNames.indexOf(jointId);
+      final index = robotJointNames.indexOf(jointId);
       if (index < 0) throw 'Robot does not expose motion axis joint "$jointId"';
       if (indices.contains(index)) throw 'Motion axis "${blueprint.id}" maps one joint more than once';
       indices.push(index);
@@ -39,7 +39,7 @@ class MotionAxis {
 
   public function logicalPosition(jointPositions:Array<Float>):Float {
     if (jointPositions == null) throw "Joint positions are required";
-    var joint = jointIndices[0];
+    final joint = jointIndices[0];
     return (jointPositions[joint] - jointOffsets[0]) / jointScales[0];
   }
 

@@ -25,18 +25,14 @@ struct SupportStep {
 private typedef Drill = {node:AuditNode, op:MachiningOperation, point:RoofVertex, axis:RoofVertex}
 
 private class AuditNode {
-  public final host:String;
   public final id:String;
   public final key:String;
-  public final entry:MemberSchedule;
   public final links:Array<Link> = [];
   public var attached = false;
   public var anchor = "";
   public var root:String = "";
 
-  public function new(host:String, entry:MemberSchedule) {
-    this.host = host;
-    this.entry = entry;
+  public function new(public final host:String, public final entry:MemberSchedule) {
     id = entry.member.component.id;
     key = host + "/" + id;
   }
@@ -239,7 +235,7 @@ class ConnectionAudit {
           z: u.y.z * r.dy + u.normal.z * r.dz
         };
         final targets:Array<String> = [];
-        final cursor = new std.text.TextCursor(r.id);
+        final cursor = std.text.TextCursor(r.id);
         final local = if (cursor.skipText(u.id + "/fastener/")) r.id.slice(cursor.index()) else {
           final bytes = r.id.utf8Bytes();
           final off = u.id.byteLength() + 10;
@@ -312,7 +308,7 @@ class ConnectionAudit {
         if (run == null) continue;
         final edge = "rim/" + spec.rim;
         final count = frame.bearingCounts.get(spec.id) ?? 0;
-        if (count == 0) throw new Exception("Missing resolved rim row");
+        if (count == 0) throw Exception("Missing resolved rim row");
         final before = errors;
         for (i in 0...count) {
           final id = FrameBearing.fixingId(spec, i);
@@ -333,7 +329,7 @@ class ConnectionAudit {
         else {
           if (!seated.exists(key)) seated.set(key, true);
           if (spec.mode == "dowelledBeam" && supported.contains(spec.target)) {
-            final rim = nodes.get(spec.frame + "/" + edge) ?? throw new Exception("Missing concrete bearing rim");
+            final rim = nodes.get(spec.frame + "/" + edge) ?? throw Exception("Missing concrete bearing rim");
             rim.root = spec.target;
             rim.anchor = FrameBearing.fixingId(spec, 0);
           } else if (spec.mode == "concreteBeam" || spec.mode == "dowelledBeam") {
@@ -462,7 +458,7 @@ class ConnectionAudit {
       final ends = expected.filter(p -> p.host == id);
       if (ends.length == 0) continue;
       for (key in [b.spec.start, b.spec.end]) {
-        final pin = ends.find(p -> p.target == key) ?? throw new Exception("Missing beam end");
+        final pin = ends.find(p -> p.target == key) ?? throw Exception("Missing beam end");
         issue("info", "BEAM_END", id, key, pin.id, "Verified beam end via " + key + " -> " + route(key).join(" -> "));
       }
       routes.set(id, {to: ends[0].target, via: ends[0].id, inferred: false});
@@ -478,7 +474,7 @@ class ConnectionAudit {
     var step = routes.get(current);
     while (step != null) {
       if (step.inferred) return [];
-      path.push(new SupportStep(current, step.via, step.to));
+      path.push(SupportStep(current, step.via, step.to));
       current = step.to;
       step = routes.get(current);
     }
@@ -497,7 +493,9 @@ class ConnectionAudit {
     if (node == null) return supports.get(key) ?? [];
     final world = placements.get(node.host);
     if (world == null) return [];
-    final m = node.entry.member, c = m.component, line = m.strap;
+    final m = node.entry.member;
+    final c = m.component;
+    final line = m.strap;
     final horizontal = c.section?.horizontal ?? (c.width > c.height);
     return [for (end in [false, true]) {
       final s = end ? m.length : 0.0;
@@ -532,14 +530,14 @@ class ConnectionAudit {
   function issue(level:String, code:String, host:String, part:String, id:String, text:String):Void {
     if (level == "error") errors++;
     if (level == "review") reviews++;
-    findings.push(new AuditFinding(level, code, host, part, id, text));
+    findings.push(AuditFinding(level, code, host, part, id, text));
   }
 
   function indexGeneralRoof(roofFrame:GeneralRoofFraming):Void {
     final host = roofFrame.id;
     for (member in roofFrame.members) {
       final entry = member.toMemberSchedule();
-      final node = new AuditNode(host, entry);
+      final node = AuditNode(host, entry);
       nodes.set(node.key, node);
       order.push(node);
       explicitAxes.set(node.key, [member.start.toVertex(), member.end.toVertex()]);
@@ -550,8 +548,8 @@ class ConnectionAudit {
           issue("error", "UNIDENTIFIED_HOLE", host, member.id, "", "Connection hole has no fastener ID.");
           continue;
         }
-        final pt = member.pose.toWorld(new MemberPose.Vec3(b.x, op.station + b.y, b.z));
-        final tip = member.pose.toWorld(new MemberPose.Vec3(b.x + b.dx, op.station + b.y + b.dy, b.z + b.dz));
+        final pt = member.pose.toWorld(MemberPose.Vec3(b.x, op.station + b.y, b.z));
+        final tip = member.pose.toWorld(MemberPose.Vec3(b.x + b.dx, op.station + b.y + b.dy, b.z + b.dz));
         final axis:RoofVertex = {x: tip.x - pt.x, y: tip.y - pt.y, z: tip.z - pt.z};
         final group = cuts.get(b.id) ?? [];
         group.push({node: node, op: op, point: pt.toVertex(), axis: axis});
@@ -563,13 +561,14 @@ class ConnectionAudit {
   function index(host:String, schedule:Array<MemberSchedule>, world:(Float, Float, Float) -> RoofVertex):Void {
     placements.set(host, world);
     for (entry in schedule) {
-      final node = new AuditNode(host, entry);
+      final node = AuditNode(host, entry);
       nodes.set(node.key, node);
       order.push(node);
     }
     for (entry in schedule) {
-      final m = entry.member, item = m.component;
-      final node = nodes.get(host + "/" + item.id) ?? throw new Exception("Missing audit node");
+      final m = entry.member;
+      final item = m.component;
+      final node = nodes.get(host + "/" + item.id) ?? throw Exception("Missing audit node");
       for (op in entry.operations) {
         if (op.kind == FlangeDimple && op.mate != "") {
           final other = nodes.get(host + "/" + op.mate);
@@ -590,7 +589,8 @@ class ConnectionAudit {
           issue("error", "UNIDENTIFIED_HOLE", host, item.id, "", "Connection hole has no fastener ID.");
           continue;
         }
-        final joist = m.role == "joist", floor = joist || m.role == "rim-track";
+        final joist = m.role == "joist";
+        final floor = joist || m.role == "rim-track";
         final h = item.width / 2 + b.z;
         final x = m.braceRise != 0 ? item.along + (m.braceRun() * op.station + m.braceRise * h) / m.length : joist
           ? m.centerX() + b.y : item.along + op.station;
@@ -605,7 +605,8 @@ class ConnectionAudit {
           || m.role == "opening-header") ? m.centerX() + b.x : rake ? m.flangeX(op.station) : x;
         final pz = line != null ? line.height(op.station) : stud ? item.base + op.station : rake
           ? m.flangeZ(op.station) : z;
-        final point = world(px, y, pz), tip = world(px + b.dx, y + b.dy, pz + b.dz);
+        final point = world(px, y, pz);
+        final tip = world(px + b.dx, y + b.dy, pz + b.dz);
         final axis = {x: tip.x - point.x, y: tip.y - point.y, z: tip.z - point.z};
         final group = cuts.get(b.id) ?? [];
         group.push({node: node, op: op, point: point, axis: axis});
@@ -648,7 +649,8 @@ class ConnectionAudit {
       final rail = holes.find(h -> h.node.entry.member.component.section?.lip == 0);
       final nestedDepth = rail?.node?.entry?.member?.component?.depth ?? 0;
       for (h in holes) {
-        final m = h.node.entry.member, b = h.op.bore;
+        final m = h.node.entry.member;
+        final b = h.op.bore;
         final gauge = m.component.section?.thickness ?? 0;
         final inner = m.role == "stud" || m.role == "joist";
         final floor = m.role == "joist" || m.role == "rim-track";
@@ -675,7 +677,9 @@ class ConnectionAudit {
     for (h in holes) {
       final m = h.node.entry.member;
       thickness += m.component.section?.thickness ?? 0;
-      final dx = h.point.x - p.x, dy = h.point.y - p.y, dz = h.point.z - p.z;
+      final dx = h.point.x - p.x;
+      final dy = h.point.y - p.y;
+      final dz = h.point.z - p.z;
       final along = dx * d.x + dy * d.y + dz * d.z;
       final dot = h.axis.x * d.x + h.axis.y * d.y + h.axis.z * d.z;
       final error = dx * dx + dy * dy + dz * dz - along * along;
@@ -772,7 +776,7 @@ class ConnectionAudit {
       + " checks for review";
 
   public function csv():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("severity,code,host,member,connection,detail\n");
     for (row in findings) {
       out.append([for (v in [

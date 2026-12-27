@@ -55,14 +55,15 @@ class WeldingTorch extends MachineComponent {
       "brass",
       true);
     this.bendDegrees = bendDegrees;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("neckBend", "deg", null, null, bendDegrees),
       machinekit.component.Procurement.ProcurementCodec.choice("mount", "breakaway")
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("robot", Mount, AssemblyFrames.axial(0, 0, 0));
-    var bend = bendRadians(), reach = tipEnd() + STICKOUT;
+    final bend = bendRadians();
+    final reach = tipEnd() + STICKOUT;
     // The neck's mount: at the bend, with the joint axis (+Y) along the nozzle, as a part's axial connector has it.
     addConnector("neck", Mount, AssemblyFrames.alongY(0, 0, BEND_Z, Math.sin(bend), 0, Math.cos(bend)));
     addConnector("tcp",
@@ -74,8 +75,8 @@ class WeldingTorch extends MachineComponent {
     addPort({name: "gas", kind: Gas, role: Consumer, iface: WeldingInterfaces.gas(), required: true});
     addPort({name: "wire", kind: Wire, role: Consumer, iface: WeldingInterfaces.wireLiner(), required: true});
     addPort({name: "control", kind: Signal, role: Consumer, iface: WeldingInterfaces.control(), required: true});
-    addFacet(new ArcTorchFacet("tcp", "control", STICKOUT));
-    declareMass(MASS - NECK_MASS - NOZZLE_MASS, new Vector(0, 0, 0.5 * BEND_Z));
+    addFacet(ArcTorchFacet("tcp", "control", STICKOUT));
+    declareMass(MASS - NECK_MASS - NOZZLE_MASS, Vector(0, 0, 0.5 * BEND_Z));
   }
 
   /** Distance from the bend to the contact tip's end, along the nozzle axis. */
@@ -84,11 +85,11 @@ class WeldingTorch extends MachineComponent {
   public function bendRadians():Float return bendDegrees * Math.PI / 180;
 
   /** Direction the wire leaves the torch in, in the torch's frame. */
-  public function wireDirection():Vector return new Vector(Math.sin(bendRadians()), 0, Math.cos(bendRadians()));
+  public function wireDirection():Vector return Vector(Math.sin(bendRadians()), 0, Math.cos(bendRadians()));
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = ["WeldingTorch", materialSpec(), number(bendDegrees)];
+    final number = machinekit.component.ComponentNumberKey.encode;
+    final inputs = ["WeldingTorch", materialSpec(), number(bendDegrees)];
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;

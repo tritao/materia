@@ -24,7 +24,7 @@ class SheetSolidSmoke {
       label + ": expected " + expected + ", got " + actual);
   }
   public static function run():Int {
-    var parts = [
+    final parts = [
       SheetDemoParts.p1(),
       SheetDemoParts.p2(),
       SheetDemoParts.p3(),
@@ -32,8 +32,8 @@ class SheetSolidSmoke {
       SheetDemoParts.p5()
     ];
     for (sheet in parts) {
-      var flat = SheetSolid.build(sheet, sheet.flat());
-      var folded = SheetSolid.build(sheet, sheet.folded());
+      final flat = SheetSolid.build(sheet, sheet.flat());
+      final folded = SheetSolid.build(sheet, sheet.folded());
       check(CadKit.shapeValidChecked(flat.borrowHandle()) != 0, "valid flat sheet");
       check(CadKit.shapeValidChecked(folded.borrowHandle()) != 0, "valid folded sheet");
       near(flat.subshapeCount(CadKit.ShapeKind.Solid), 1, "flat pieces fuse into one solid");
@@ -43,7 +43,7 @@ class SheetSolidSmoke {
       var flatVolume = walls;
       var foldedVolume = walls;
       for (b in sheet.bends()) {
-        var length = b.edgeA.span.length();
+        final length = b.edgeA.span.length();
         flatVolume += sheet.bendAllowance(b) * length * sheet.thickness();
         foldedVolume += Math.abs(b.angle) * length * sheet.thickness() * (b.radius + sheet.thickness() / 2);
       }
@@ -53,19 +53,19 @@ class SheetSolidSmoke {
       names(flat);
       names(folded);
       axes(sheet, folded, sheet.folded());
-      var original = sortedNames(folded);
+      final original = sortedNames(folded);
       check(sortedNames(flat) == original, "flat and folded faces have the same graph identities");
-      var b = sheet.bends()[0];
+      final b = sheet.bends()[0];
       for (parameters in [[b.angle * 0.8, b.radius], [b.angle, b.radius * 1.3]]) {
         sheet.updateBend(b.id, parameters[0], parameters[1]);
-        var changed = SheetSolid.build(sheet, sheet.folded());
+        final changed = SheetSolid.build(sheet, sheet.folded());
         check(sortedNames(changed) == original, "names survive angle or radius edit");
         changed.close();
       }
       sheet.updateBend(b.id, b.angle, b.radius);
-      var state = new SheetState();
+      final state = SheetState();
       for (bend in sheet.bends()) state.set(bend.id, bend.angle / 2);
-      var partial = SheetSolid.build(sheet, state);
+      final partial = SheetSolid.build(sheet, state);
       check(CadKit.shapeValidChecked(partial.borrowHandle()) != 0, "valid partial sheet");
       names(partial);
       axes(sheet, partial, state);
@@ -73,10 +73,10 @@ class SheetSolidSmoke {
       folded.close();
       flat.close();
     }
-    var sheet = SheetDemoParts.p1();
-    var initial = SheetSolid.build(sheet, sheet.folded());
+    final sheet = SheetDemoParts.p1();
+    final initial = SheetSolid.build(sheet, sheet.folded());
     sheet.updateWall(2, WallOutline.rectangle(45, 100));
-    var changed = SheetSolid.build(sheet, sheet.folded());
+    final changed = SheetSolid.build(sheet, sheet.folded());
     check(sortedNames(initial) == sortedNames(changed), "names survive straight flange length edit");
     initial.close();
     changed.close();
@@ -84,43 +84,44 @@ class SheetSolidSmoke {
     return checks;
   }
   static function curvesAndNeutralMidplane():Void {
-    var sheetPart = new SheetBuilder(SheetDemoParts.materialA()), sheet = sheetPart.sheet;
-    var outline = new WallOutline([Segment.arc(new Vec2(0, 0), 10, 0, 2 * Math.PI)],
-      [[Segment.arc(new Vec2(2, 1), 2, 0, -2 * Math.PI)]]);
-    var wall = sheetPart.wall(outline);
-    var curved = SheetSolid.build(sheet, sheet.flat());
+    final sheetPart = SheetBuilder(SheetDemoParts.materialA());
+    final sheet = sheetPart.sheet;
+    final outline = WallOutline([Segment.arc(Vec2(0, 0), 10, 0, 2 * Math.PI)],
+      [[Segment.arc(Vec2(2, 1), 2, 0, -2 * Math.PI)]]);
+    final wall = sheetPart.wall(outline);
+    final curved = SheetSolid.build(sheet, sheet.flat());
     near(curved.volume(), 96 * Math.PI * 1.5, "circular outline and hole volume");
     names(curved);
     curved.close();
-    var semicircle = new WallOutline([
-      Segment.arc(new Vec2(0, 0), 10, 0, Math.PI),
-      Segment.line(new Vec2(-10, 0), new Vec2(10, 0))
+    final semicircle = WallOutline([
+      Segment.arc(Vec2(0, 0), 10, 0, Math.PI),
+      Segment.line(Vec2(-10, 0), Vec2(10, 0))
     ]);
     sheet.updateWall(wall.id, semicircle);
-    var half = SheetSolid.build(sheet, sheet.flat());
+    final half = SheetSolid.build(sheet, sheet.flat());
     near(half.volume(), 50 * Math.PI * 1.5, "partial arc outline volume");
     names(half);
     half.close();
-    var centeredPart = new SheetBuilder(new SheetMaterial("neutral-midplane", 1.5, new KFactorTable([0], [0.5]), null)),
-      centered = centeredPart.sheet;
-    var base = centeredPart.wall(WallOutline.rectangle(30, 20));
+    final centeredPart = SheetBuilder(SheetMaterial("neutral-midplane", 1.5, KFactorTable([0], [0.5]), null));
+    final centered = centeredPart.sheet;
+    final base = centeredPart.wall(WallOutline.rectangle(30, 20));
     centeredPart.flange(base, 1, 15, Math.PI / 2);
-    var flat = SheetSolid.build(centered, centered.flat());
-    var folded = SheetSolid.build(centered, centered.folded());
+    final flat = SheetSolid.build(centered, centered.flat());
+    final folded = SheetSolid.build(centered, centered.folded());
     near(flat.volume(), folded.volume(), "K=.5 preserves flat and folded volume");
     flat.close();
     folded.close();
   }
   static function sortedNames(shape:Shape):String {
-    var names = shape.elementNames(CadKit.ShapeKind.Face).copy();
+    final names = shape.elementNames(CadKit.ShapeKind.Face).copy();
     names.sort((a:String, b:String) -> {
       return std.Comparison.compare(a, b);
     });
     return names.join("\n");
   }
   static function names(shape:Shape):Void {
-    var names = shape.elementNames(CadKit.ShapeKind.Face);
-    var seen:Map<String, Bool> = new Map();
+    final names = shape.elementNames(CadKit.ShapeKind.Face);
+    final seen:Map<String, Bool> = Map();
     for (name in names) {
       check(name != "", "every face has a name");
       check(!seen.exists(name), "face names are unique: " + name);
@@ -129,20 +130,20 @@ class SheetSolidSmoke {
     }
   }
   static function axes(sheet:Sheet, shape:Shape, state:SheetState):Void {
-    var evaluation = sheet.evaluate(state);
+    final evaluation = sheet.evaluate(state);
     var cylinders = 0;
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = shape.subshape(CadKit.ShapeKind.Face, i);
+      final face = shape.subshape(CadKit.ShapeKind.Face, i);
       if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
         cylinders++;
-        var axis = face.faceAxis();
-        var origin = Vector.fromNative(axis.get_origin());
-        var direction = Vector.fromNative(axis.get_direction());
+        final axis = face.faceAxis();
+        final origin = Vector.fromNative(axis.get_origin());
+        final direction = Vector.fromNative(axis.get_direction());
         var matches = 0;
         for (b in sheet.bends()) {
-          var zone = evaluation.bend(b.id);
-          var radius = zone.curvedInnerRadius();
-          var distance = origin.subtract(zone.axis()).cross(zone.frame.plane.yDirection).length();
+          final zone = evaluation.bend(b.id);
+          final radius = zone.curvedInnerRadius();
+          final distance = origin.subtract(zone.axis()).cross(zone.frame.plane.yDirection).length();
           if (distance < 1e-6 && Math.abs(Math.abs(direction.dot(zone.frame.plane.yDirection)) - 1) < 1e-6
             && (Math.abs(axis.get_radius() - radius) < 1e-6
             || Math.abs(axis.get_radius() - radius - sheet.thickness()) < 1e-6)) {

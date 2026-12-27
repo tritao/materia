@@ -47,9 +47,15 @@ class AssemblyDrawingMerge {
   public static function mergeSceneParts(title:String, items:Array<MergeAssemblyItem>,
       explodeFactor:Float = 0.0):MergedAssemblyDrawing {
     final n = items.length;
-    var cx = 0.0, cy = 0.0, cz = 0.0;
-    var minOx = Math.POSITIVE_INFINITY, minOy = Math.POSITIVE_INFINITY, minOz = Math.POSITIVE_INFINITY;
-    var maxOx = Math.NEGATIVE_INFINITY, maxOy = Math.NEGATIVE_INFINITY, maxOz = Math.NEGATIVE_INFINITY;
+    var cx = 0.0;
+    var cy = 0.0;
+    var cz = 0.0;
+    var minOx = Math.POSITIVE_INFINITY;
+    var minOy = Math.POSITIVE_INFINITY;
+    var minOz = Math.POSITIVE_INFINITY;
+    var maxOx = Math.NEGATIVE_INFINITY;
+    var maxOy = Math.NEGATIVE_INFINITY;
+    var maxOz = Math.NEGATIVE_INFINITY;
     for (item in items) {
       final f = item.frame;
       cx += f.x;
@@ -86,19 +92,25 @@ class AssemblyDrawingMerge {
     final edges = Bytes.alloc(totalEdgeBytes);
     final edgeIds = Bytes.alloc((totalEdgeBytes / 48).toInt() * 4);
 
-    var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
-    var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var minZ = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
+    var maxZ = Math.NEGATIVE_INFINITY;
     var vCursor = 0;
     var iCursor = 0;
     var eCursor = 0;
-    final counts = new Map<String, {partId:String, desc:String, qty:Int, mat:String}>();
+    final counts = Map<String, {partId:String, desc:String, qty:Int, mat:String}>();
     final order:Array<String> = [];
 
     for (idx in 0...n) {
       final item = items[idx];
       var frame = item.frame;
       if (explodeFactor > 1e-6 && n > 1) {
-        var dx = frame.x - cx, dy = frame.y - cy, dz = frame.z - cz;
+        var dx = frame.x - cx;
+        var dy = frame.y - cy;
+        var dz = frame.z - cz;
         final d = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (d < 1e-4) {
           dx = 0.0;
@@ -174,7 +186,7 @@ class AssemblyDrawingMerge {
     final bomRows:Array<DrawingBomRow> = [];
     for (i in 0...order.length) {
       final row = counts.get(order[i]);
-      if (row != null) bomRows.push(new DrawingBomRow('${i + 1}', row.partId, row.desc, '${row.qty}', row.mat));
+      if (row != null) bomRows.push(DrawingBomRow('${i + 1}', row.partId, row.desc, '${row.qty}', row.mat));
     }
     final mergedArtifact:SceneArtifactPart = {
       id: title,
@@ -233,7 +245,7 @@ class AssemblyDrawingMerge {
     final projectName = project ?? "Materia";
     var lastErr = "Drawing sheet layout failed";
     for (attempt in attempts) {
-      final opts = new MechanicalSheetOptions(sheetId:,
+      final opts = MechanicalSheetOptions(sheetId:,
         project: projectName,
         title:,
         number: sheetId,

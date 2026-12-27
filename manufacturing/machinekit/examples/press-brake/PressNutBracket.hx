@@ -11,18 +11,12 @@ import materia.assembly.AssemblyFrames;
 
 /** Counterbored flange bracket: the flange meets the shoulder, the screw clears the remaining plate. */
 class PressNutBracket extends MachineComponent {
-  final nut:BallNut;
-  final width:Float;
-  final depth:Float;
 
-  public function new(nut:BallNut, width:Float = 100, depth:Float = 100) {
-    var drawing = 'PRESS-NUT-BRACKET-${Dimension.format(width)}x${Dimension.format(depth)}';
+  public function new(final nut:BallNut, final width:Float = 100, final depth:Float = 100) {
+    final drawing = 'PRESS-NUT-BRACKET-${Dimension.format(width)}x${Dimension.format(depth)}';
     super(drawing, "Counterbored ball-nut bracket", "steel", true);
-    this.nut = nut;
-    this.width = width;
-    this.depth = depth;
     declareDrawingNumber(drawing);
-    addFacet(new ProcurementIntent(Make("steel fabrication and machining"), [
+    addFacet(ProcurementIntent(Make("steel fabrication and machining"), [
       ProcurementCodec.requirement("width", "mm", null, null, width),
       ProcurementCodec.requirement("depth", "mm", null, null, depth),
       ProcurementCodec.requirement("thickness", "mm", null, null, 16)
@@ -46,7 +40,7 @@ class PressNutBracket extends MachineComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var bracket = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, 16), "bracket");
+    final bracket = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, 16), "bracket");
     return b.label(b.cutAll(bracket, [
       b.cylinderZ(nut.radialReach() + 0.05, -1, 8),
       b.cylinderZ(nut.screwDiameter / 2 + 0.5, 7, 17)

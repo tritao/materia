@@ -73,13 +73,13 @@ class AssemblySimBridgeTests {
       BlueprintPose.identity(),
       BlueprintPose.translate(125.0, -340.0, 850.0),
       // 90 deg yaw (+Z)
-      new BlueprintPose(10.0, 20.0, 30.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0),
+      BlueprintPose(10.0, 20.0, 30.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0),
       // 180 deg about X (r00 largest branch)
-      new BlueprintPose(-50.0, 0.0, 100.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0),
+      BlueprintPose(-50.0, 0.0, 100.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0),
       // 180 deg about Y (r11 largest branch)
-      new BlueprintPose(0.0, 75.0, -25.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0),
+      BlueprintPose(0.0, 75.0, -25.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0),
       // 180 deg about Z (r22 largest branch)
-      new BlueprintPose(300.0, 400.0, 500.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0)
+      BlueprintPose(300.0, 400.0, 500.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0)
     ];
     for (i in 0...samples.length) {
       final orig = samples[i];
@@ -113,17 +113,17 @@ class AssemblySimBridgeTests {
   static function testCompiledBoundsOverridePropagation():Void {
     final registry = buildSyntheticRegistry();
     // Register a part with NO explicit mass facet so we verify overridden bounds also drive mass/inertia.
-    final noMassBp = new Blueprint("test.cad_plate", "1.0.0", PinnedAsset("plate.step", "deadbeef", "step"), [
+    final noMassBp = Blueprint("test.cad_plate", "1.0.0", PinnedAsset("plate.step", "deadbeef", "step"), [
       BlueprintPort.datum("in", "mount", BlueprintPose.identity())
     ], [], []);
-    registry.register(new ComponentDescriptor("test.cad_plate", "CAD Plate", "1.0.0", Code, [], [],
-      (_inputs, _host) -> Ok(noMassBp), (_inputs, _host) -> new InterfaceState(new Map(), []))).unwrap();
+    registry.register(ComponentDescriptor("test.cad_plate", "CAD Plate", "1.0.0", Code, [], [],
+      (_inputs, _host) -> Ok(noMassBp), (_inputs, _host) -> InterfaceState(Map(), []))).unwrap();
 
     final evaluated = ComponentAssembly.open(SYNTHETIC_CHAIN_HXON, registry).unwrap();
     final overrides:Map<String, AssemblyProxyBox> = [
-      "base" => new AssemblyProxyBox(0.015, -0.025, 0.06, 0.125, 0.140, 0.065),
-      "link1" => new AssemblyProxyBox(0.14, 0.0, 0.02, 0.16, 0.045, 0.035),
-      "slider" => new AssemblyProxyBox(0.0, 0.01, 0.045, 0.055, 0.050, 0.048)
+      "base" => AssemblyProxyBox(0.015, -0.025, 0.06, 0.125, 0.140, 0.065),
+      "link1" => AssemblyProxyBox(0.14, 0.0, 0.02, 0.16, 0.045, 0.035),
+      "slider" => AssemblyProxyBox(0.0, 0.01, 0.045, 0.055, 0.050, 0.048)
     ];
 
     final model = AssemblyArticulationCompiler.compile(evaluated, registry, null, overrides).unwrap();
@@ -194,7 +194,7 @@ assembly "Plate Override Mass" #plate_asm {
 ';
     final plateEval = ComponentAssembly.open(plateAsm, registry).unwrap();
     final plateOverrides:Map<String, AssemblyProxyBox> = [
-      "plate" => new AssemblyProxyBox(0.05, 0.0, 0.01, 0.1, 0.05, 0.02)
+      "plate" => AssemblyProxyBox(0.05, 0.0, 0.01, 0.1, 0.05, 0.02)
     ];
     final plateModel = AssemblyArticulationCompiler.compile(plateEval, registry, {defaultDensityKgM3: 2000.0},
       plateOverrides).unwrap();
@@ -210,25 +210,25 @@ assembly "Plate Override Mass" #plate_asm {
   static function makeBoxComponent(id:String, sxMm:Float, syMm:Float, szMm:Float, massKg:Float,
       ports:Array<BlueprintPort>):ComponentDescriptor {
     final features = [
-      new BlueprintFeature("body", "box", [
+      BlueprintFeature("body", "box", [
         "x" => Number(sxMm, "length"),
         "y" => Number(syMm, "length"),
         "z" => Number(szMm, "length")
       ])
     ];
     final facets = [
-      new BlueprintFacet("machinekit.purchasing", [
+      BlueprintFacet("machinekit.purchasing", [
         "partNumber" => Text('TEST-$id'),
         "mass" => Number(massKg, "mass")
       ])
     ];
-    final bp = new Blueprint(id, "1.0.0", FeatureGraph(features), ports, facets, []);
-    return new ComponentDescriptor(id, id, "1.0.0", Code, [], [], (_inputs, _host) -> Ok(bp),
-      (_inputs, _host) -> new InterfaceState(new Map(), []));
+    final bp = Blueprint(id, "1.0.0", FeatureGraph(features), ports, facets, []);
+    return ComponentDescriptor(id, id, "1.0.0", Code, [], [], (_inputs, _host) -> Ok(bp),
+      (_inputs, _host) -> InterfaceState(Map(), []));
   }
 
   static function buildSyntheticRegistry():ComponentRegistry {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     registry.register(makeBoxComponent("test.base", 200.0, 200.0, 100.0, 10.0, [
       BlueprintPort.datum("top", "mount", BlueprintPose.translate(0.0, 0.0, 100.0))
     ])).unwrap();
@@ -468,7 +468,7 @@ assembly "Synthetic 4-Joint Kinematic Chain" #synth_chain {
     final p1 = AssemblyPoseMath.blueprintPoseToTransform3(BlueprintPose.translate(1.5, 0.0, 0.0));
     Expect.that(AssemblyPoseMath.positionErrorLength(p0, p1).approxEqual(1.5mm, 1um));
     Expect.that(AssemblyPoseMath.positionErrorLength(p0, p1) < 2mm);
-    final rot90 = AssemblyPoseMath.blueprintPoseToTransform3(new BlueprintPose(0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0,
+    final rot90 = AssemblyPoseMath.blueprintPoseToTransform3(BlueprintPose(0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0,
       0.0, 0.0, 0.0, 1.0));
     Expect.that(AssemblyPoseMath.rotationErrorAngle(p0, rot90).approxEqual(90deg, 1e-6rad));
 
@@ -703,7 +703,7 @@ assembly "Parent With Articulated Sub-Assembly" #parent_sub {
     AssemblyMjcf.validate(model, plainXml).unwrap();
 
     // With portsByBodyId, deterministic sorted <site> elements are emitted in SI metres + w x y z quat.
-    final rot90Z = new BlueprintPose(150.0, -50.0, 25.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    final rot90Z = BlueprintPose(150.0, -50.0, 25.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
     final portsByBodyId:Map<String, Map<String, BlueprintPose>> = [
       "base" => ["top" => BlueprintPose.translate(0.0, 0.0, 100.0)],
       "link1" => [
@@ -779,7 +779,7 @@ assembly "Redundant Fixed Mate Loop" #loop_asm {
   }
 
   static function buildMachinesRegistry():ComponentRegistry {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     MachineKitBlueprints.registerAll(registry).unwrap();
     registry.register(PurePartComponent.describe("machines.robot-arm.robot-pedestal", ROBOT_ARM_PEDESTAL,
       "1.0.0").unwrap()).unwrap();

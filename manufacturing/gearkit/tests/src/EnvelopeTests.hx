@@ -26,25 +26,31 @@ class EnvelopeTests {
   /** Rigid limit: a pinion rolling inside a ring without deformation sweeps the standard involute
       internal gear (space half-angle pi/(2 Zc) - (inv a_r - inv a_p)). */
   static function rigid():Void {
-    var alpha = 20 * Math.PI / 180, m = 0.3, zf = 200, zc = 202;
-    var spec = new GearSpec(m, zf, 8, new Involute(alpha));
-    var rpF = m * zf / 2, rpC = m * zc / 2, e = rpC - rpF;
-    var o = spec.profile().outline(64);
-    var boundary = o.slice(0, o.length - 1);
+    final alpha = 20 * Math.PI / 180;
+    final m = 0.3;
+    final zf = 200;
+    final zc = 202;
+    final spec = GearSpec(m, zf, 8, Involute(alpha));
+    final rpF = m * zf / 2;
+    final rpC = m * zc / 2;
+    final e = rpC - rpF;
+    final o = spec.profile().outline(64);
+    final boundary = o.slice(0, o.length - 1);
     // Pinion centre at e along the line of centres (angle psi); rolls without slipping inside the ring.
     // The window covers about one circular pitch each way, the pinion tooth's time in mesh with space 0.
-    var motion = (psi:Float) -> {
-      var a = -(zc - zf) / zf * psi; // absolute pinion turn; its centre circles at e
-      return new ToothPose(a, -e * Math.sin(psi), e * Math.cos(psi));
+    final motion = (psi:Float) -> {
+      final a = -(zc - zf) / zf * psi; // absolute pinion turn; its centre circles at e
+      return ToothPose(a, -e * Math.sin(psi), e * Math.cos(psi));
     };
-    var rLo = rpC - 0.5 * m, rHi = rpC + 0.7 * m;
-    var space = CircularSplineEnvelope.derive(boundary, boundary, motion, -0.03, 0.03, 3000, zc, rLo, rHi, 60);
-    var rbC = rpC * Math.cos(alpha);
+    final rLo = rpC - 0.5 * m;
+    final rHi = rpC + 0.7 * m;
+    final space = CircularSplineEnvelope.derive(boundary, boundary, motion, -0.03, 0.03, 3000, zc, rLo, rHi, 60);
+    final rbC = rpC * Math.cos(alpha);
     function inv(a:Float):Float return Math.tan(a) - a;
     var worst = 0.0;
     for (i in 0...41) {
-      var r = rLo + (rHi - rLo) * i / 40;
-      var analytic = Math.PI / (2 * zc) - (inv(Math.acos(rbC / r)) - inv(alpha));
+      final r = rLo + (rHi - rLo) * i / 40;
+      final analytic = Math.PI / (2 * zc) - (inv(Math.acos(rbC / r)) - inv(alpha));
       worst = Math.max(worst, Math.abs(space.halfAngleAt(r) - analytic) * r);
     }
     rigidError = worst;
@@ -53,19 +59,22 @@ class EnvelopeTests {
   }
 
   static function pair(input:gearkit.StrainWaveInput):Void {
-    var p = new StrainWavePair(input, input.name == "D3" ? 0.08 * input.module : null);
-    var space = p.space();
+    final p = StrainWavePair(input, input.name == "D3" ? 0.08 * input.module : null);
+    final space = p.space();
     // Symmetric about the space axis.
     check(space.asymmetry < 1e-6, '${input.name} derived space symmetric: ${space.asymmetry}');
     check(space.deviationBound < 2e-3, '${input.name} sweep converged: ${space.deviationBound}');
     // Re-sweep: no penetration beyond the bound, and at least one contact, at times off the sweep grid.
-    var theta = Math.PI / 2 * input.flexTeeth / input.circularTeeth;
-    var points = p.boundary(64), worst = Math.POSITIVE_INFINITY, contacts = 0;
+    final theta = Math.PI / 2 * input.flexTeeth / input.circularTeeth;
+    final points = p.boundary(64);
+    var worst = Math.POSITIVE_INFINITY;
+    var contacts = 0;
     for (s in 0...601) {
-      var pose = p.kinematics.pose(0, -theta + 2 * theta * (s + 0.37) / 602);
+      final pose = p.kinematics.pose(0, -theta + 2 * theta * (s + 0.37) / 602);
       var minimum = Math.POSITIVE_INFINITY;
       for (q in points) {
-        var w = pose.apply(q), r = w.norm();
+        final w = pose.apply(q);
+        final r = w.norm();
         if (r < space.minRadius() || r > space.maxRadius()) continue;
         minimum = Math.min(minimum, space.clearance(w));
       }

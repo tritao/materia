@@ -8,8 +8,6 @@ import std.expression.Value;
 
 /** Rebuild proposals from the original snapshot, never from a partially edited type. */
 class OpeningDraft {
-  public final seed:Plan;
-  public final id:String;
   public final kind:String;
   public final keys:Array<String>;
   public final users:Array<String>;
@@ -18,13 +16,11 @@ class OpeningDraft {
   public var problem = "";
   public var affected:Array<String> = [];
   public var preview:Opening;
-  final input = new Map<String, String>();
+  final input = Map<String, String>();
 
-  public function new(seed:Plan, id:String) {
-    this.seed = seed;
-    this.id = id;
+  public function new(public final seed:Plan, public final id:String) {
     final entry = OpeningTypes.library(seed).find(id);
-    if (entry == null) throw new Exception("Missing opening type");
+    if (entry == null) throw Exception("Missing opening type");
     kind = entry.kind;
     name = entry.name;
     keys = OpeningTypes.properties(kind);
@@ -35,17 +31,17 @@ class OpeningDraft {
 
   function prototype(plan:Plan):Opening return switch OpeningTypes.prototype(plan, id) {
     case Ok(opening): opening;
-    case Err(reason): throw new Exception('Could not build opening type #$id: $reason');
+    case Err(reason): throw Exception('Could not build opening type #$id: $reason');
   };
 
   static function resolved(plan:Plan, id:String, key:String):Value {
     final block = plan.binding.document.byId(id);
-    if (block == null) throw new Exception("Missing opening");
+    if (block == null) throw Exception("Missing opening");
     final path = block.kind + ".id_" + id + "." + key;
     if (!plan.binding.model.hasBinding(path)) return Nil;
     return switch plan.binding.model.resolve(path) {
       case Ok(found): found;
-      case Err(reason): throw new Exception('Could not resolve $key of #$id: $reason');
+      case Err(reason): throw Exception('Could not resolve $key of #$id: $reason');
     };
   }
 
@@ -53,7 +49,7 @@ class OpeningDraft {
     case Number(n, _): '${n}';
     case Text(s): s;
     case Nil: "";
-    default: throw new Exception("Unsupported opening property");
+    default: throw Exception("Unsupported opening property");
   };
 
   public function read(key:String):String
@@ -76,7 +72,7 @@ class OpeningDraft {
     affected = [];
     candidate = null;
     problem = "";
-    final changes = new Map<String, Value>();
+    final changes = Map<String, Value>();
     for (key in keys) {
       final text = input.get(key);
       if (text == null) continue;

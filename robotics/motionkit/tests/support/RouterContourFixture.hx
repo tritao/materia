@@ -26,21 +26,21 @@ class RouterContourFixture {
       || (xSign != 1 && xSign != -1) || (ySign != 1 && ySign != -1)) {
       throw "Invalid router panel placement";
     }
-    function point(x:Float, y:Float):PathPoint return new PathPoint(xSign * x + xOffset, ySign * y + yOffset, zOffset);
-    function arc(x:Float, y:Float, angle:Float):ArcSegment return new ArcSegment(point(x, y),
+    function point(x:Float, y:Float):PathPoint return PathPoint(xSign * x + xOffset, ySign * y + yOffset, zOffset);
+    function arc(x:Float, y:Float, angle:Float):ArcSegment return ArcSegment(point(x, y),
       0.01,
       Math.atan2(ySign * Math.sin(angle), xSign * Math.cos(angle)),
       xSign * ySign * Math.PI / 2);
-    return new GeometricPath([
-      new LineSegment(point(0.01, 0), point(0.29, 0)),
+    return GeometricPath([
+      LineSegment(point(0.01, 0), point(0.29, 0)),
       arc(0.29, 0.01, -Math.PI / 2),
-      new LineSegment(point(0.3, 0.01), point(0.3, 0.17)),
+      LineSegment(point(0.3, 0.01), point(0.3, 0.17)),
       arc(0.29, 0.17, 0),
-      new LineSegment(point(0.29, 0.18), point(0.19, 0.18)),
+      LineSegment(point(0.29, 0.18), point(0.19, 0.18)),
       arc(0.19, 0.17, Math.PI / 2),
-      new LineSegment(point(0.18, 0.17), point(0.18, 0.10)),
-      new LineSegment(point(0.18, 0.10), point(0, 0.10)),
-      new LineSegment(point(0, 0.10), point(0, 0.01)),
+      LineSegment(point(0.18, 0.17), point(0.18, 0.10)),
+      LineSegment(point(0.18, 0.10), point(0, 0.10)),
+      LineSegment(point(0, 0.10), point(0, 0.01)),
       arc(0.01, 0.01, Math.PI)
     ]);
   }
@@ -63,14 +63,14 @@ class RouterContourFixture {
       && xSign != -1) || (ySign != 1 && ySign != -1)) {
       throw "Invalid router contour fixture entry or translation";
     }
-    var authored = panel(xOffset, yOffset, xSign, ySign, zOffset), pieces:Array<PathPrimitive> = [];
+    final authored = panel(xOffset, yOffset, xSign, ySign, zOffset), pieces:Array<PathPrimitive> = [];
     if (entry == "rapid-x") {
-      pieces.push(new LineSegment(new PathPoint(-0.29 * xSign + xOffset, yOffset, zOffset),
-        new PathPoint(0.01 * xSign + xOffset, yOffset, zOffset)));
+      pieces.push(LineSegment(PathPoint(-0.29 * xSign + xOffset, yOffset, zOffset),
+        PathPoint(0.01 * xSign + xOffset, yOffset, zOffset)));
     }
     for (piece in authored.primitives) pieces.push(piece);
-    var motion = new GeometricPath(pieces);
-    var blended = CornerBlender.blend(motion, TOLERANCE * CornerBlender.GEOMETRY_SHARE, Math.PI * 0.99);
+    final motion = GeometricPath(pieces);
+    final blended = CornerBlender.blend(motion, TOLERANCE * CornerBlender.GEOMETRY_SHARE, Math.PI * 0.99);
     var arcs = 0, blends = 0;
     for (piece in blended.path.primitives) {
       switch piece.kind() {
@@ -82,8 +82,8 @@ class RouterContourFixture {
       }
     }
     if (arcs == 0 || blends == 0) throw "Curved fixture must retain arcs and accepted J2 blends";
-    var path = new PosePath("work",
-      [for (i in 0...blended.path.primitives.length) new PoseGeometry(blended.path.primitives[i],
+    final path = PosePath("work",
+      [for (i in 0...blended.path.primitives.length) PoseGeometry(blended.path.primitives[i],
       entry == "rapid-x" && blended.sourcePrimitiveIndices[i] == 0 ? 40 / 60 : 20 / 60,
       1e-6,
       1e-6)]).withAuthoredGeometry(motion,

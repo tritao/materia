@@ -11,13 +11,6 @@ private struct FoamContact {
     rating sets I² heating, and its own thermal cutout latches wire power off. */
 class WireSupplyPlant {
   public final wires:Array<WireThermalSpec>;
-  public final maxVolts:Float;
-  public final ratedCurrent:Float;
-  public final ambient:Float;
-  public final transformerCapacity:Float;
-  public final transformerLoss:Float;
-  public final ratedRise:Float;
-  public final cutoutCelsius:Float;
   public private(set) var transformerCelsius:Float;
   public private(set) var tripped:Bool = false;
   public private(set) var volts:Float = 0;
@@ -31,15 +24,15 @@ class WireSupplyPlant {
   final foamContacts:Array<Null<FoamContact>>;
 
   public function new(wires:Array<WireThermalSpec>,
-      maxVolts:Float,
-      ratedCurrent:Float,
-      ambient:Float = 20,
-      transformerCapacity:Float = 500,
-      transformerLoss:Float = 2,
-      ratedRise:Float = 40,
-      cutoutCelsius:Float = 100) {
+      public final maxVolts:Float,
+      public final ratedCurrent:Float,
+      public final ambient:Float = 20,
+      public final transformerCapacity:Float = 500,
+      public final transformerLoss:Float = 2,
+      public final ratedRise:Float = 40,
+      public final cutoutCelsius:Float = 100) {
     if (wires.length == 0) throw "A wire supply needs wires";
-    var names = new Map<String, Bool>();
+    final names = Map<String, Bool>();
     for (wire in wires) {
       if (names.exists(wire.name) || !(wire.ohms(ambient) > 0)) throw "Invalid or duplicate wire";
       names.set(wire.name, true);
@@ -50,13 +43,6 @@ class WireSupplyPlant {
     if (!Math.isFinite(ambient) || !Math.isFinite(cutoutCelsius) || cutoutCelsius <= ambient)
       throw "The supply cutout must be above ambient";
     this.wires = wires.copy();
-    this.maxVolts = maxVolts;
-    this.ratedCurrent = ratedCurrent;
-    this.ambient = ambient;
-    this.transformerCapacity = transformerCapacity;
-    this.transformerLoss = transformerLoss;
-    this.ratedRise = ratedRise;
-    this.cutoutCelsius = cutoutCelsius;
     transformerCelsius = ambient;
     temperatures = [for (_ in wires) ambient];
     connected = [for (_ in wires) true];
@@ -105,7 +91,7 @@ class WireSupplyPlant {
     }
     if (cuttingLoads[index] != 0)
       throw "Measured cutting loads and a foam transfer boundary cannot be counted together";
-    foamContacts[index] = new FoamContact(model:, wireLength:, contactLength:);
+    foamContacts[index] = FoamContact(model:, wireLength:, contactLength:);
   }
 
   public function clearFoamContact(index:Int):Void {
@@ -115,14 +101,14 @@ class WireSupplyPlant {
 
   public function cuttingPowerPerLength(index:Int):Float {
     checkIndex(index);
-    var contact = foamContacts[index];
+    final contact = foamContacts[index];
     if (contact == null) throw "Cutting flux needs an explicit foam heat-transfer model";
     return connected[index] ? contact.model.cuttingPowerPerLength(temperatures[index]) : 0;
   }
 
   public function foamHeatWatts(index:Int):Float {
     checkIndex(index);
-    var contact = foamContacts[index];
+    final contact = foamContacts[index];
     return contact == null || !connected[index] ? 0 : contact.contactLength
       * contact.model.heatPerLength(temperatures[index], ambient);
   }
@@ -135,7 +121,7 @@ class WireSupplyPlant {
   public function canCut(index:Int):Bool {
     checkIndex(index);
     if (!connected[index]) return false;
-    var contact = foamContacts[index];
+    final contact = foamContacts[index];
     // A calibrated thermal boundary distinguishes a powered cold wire from
     // residual cutting heat after the output or supply cutout switches off.
     return contact == null ? powers[index] > 0
@@ -169,13 +155,13 @@ class WireSupplyPlant {
       || sampleSeconds <= 0 || maxSamples < 1) {
       throw "Wire preheat needs positive duty, target above ambient and finite positive forecast budgets";
     }
-    var voltage = maxVolts * outputDuty;
+    final voltage = maxVolts * outputDuty;
     for (wire in wires) {
-      var net = voltage * voltage / wire.ohms(targetCelsius) - wire.loss * (targetCelsius - ambient);
+      final net = voltage * voltage / wire.ohms(targetCelsius) - wire.loss * (targetCelsius - ambient);
       if (!Math.isFinite(net) || net <= 0)
         throw 'Wire ${wire.name} cannot reach $targetCelsius C at the requested voltage';
     }
-    var forecast = new WireSupplyPlant(wires, maxVolts, ratedCurrent, ambient, transformerCapacity, transformerLoss,
+    final forecast = WireSupplyPlant(wires, maxVolts, ratedCurrent, ambient, transformerCapacity, transformerLoss,
       ratedRise, cutoutCelsius);
     var samples = 0;
     while (forecast.elapsed < maxSeconds) {
@@ -200,8 +186,8 @@ class WireSupplyPlant {
     if (maxSubsteps < 1) throw "Wire thermal integration needs a positive substep budget";
     var maxStep = 0.01;
     for (i in 0...wires.length) {
-      var wire = wires[i];
-      var contact = foamContacts[i];
+      final wire = wires[i];
+      final contact = foamContacts[i];
       var conductance = wire.loss;
       if (contact != null && connected[i]) {
         conductance = wire.loss * (1 - contact.contactLength / contact.wireLength)
@@ -212,23 +198,23 @@ class WireSupplyPlant {
     maxStep = Math.min(maxStep, transformerCapacity / transformerLoss / 20);
     if (!(maxStep > 0) || !Math.isFinite(maxStep) || seconds / maxStep > maxSubsteps)
       throw "Wire thermal integration budget exhausted";
-    var substeps = Math.ceil(seconds / maxStep);
-    var dt = substeps > 0 ? seconds / substeps : 0.0;
+    final substeps = Math.ceil(seconds / maxStep);
+    final dt = substeps > 0 ? seconds / substeps : 0.0;
     duty = outputDuty;
     refresh();
     for (_ in 0...substeps) {
       for (i in 0...wires.length) {
-        var t = temperatures[i];
+        final t = temperatures[i];
         // RK4 for R(T), bounded substeps for both thermal time constants.
-        var a = derivative(i, t);
-        var b = derivative(i, t + a * dt / 2);
-        var c = derivative(i, t + b * dt / 2);
-        var d = derivative(i, t + c * dt);
+        final a = derivative(i, t);
+        final b = derivative(i, t + a * dt / 2);
+        final c = derivative(i, t + b * dt / 2);
+        final d = derivative(i, t + c * dt);
         temperatures[i] = Math.max(ambient, t + dt * (a + 2 * b + 2 * c + d) / 6);
       }
       refresh();
-      var heat = transformerLoss * ratedRise * Math.pow(amps / ratedCurrent, 2);
-      var equilibrium = ambient + heat / transformerLoss;
+      final heat = transformerLoss * ratedRise * Math.pow(amps / ratedCurrent, 2);
+      final equilibrium = ambient + heat / transformerLoss;
       transformerCelsius = equilibrium
         + (transformerCelsius - equilibrium) * Math.exp(-transformerLoss * dt / transformerCapacity);
       if (transformerCelsius >= cutoutCelsius) {
@@ -248,10 +234,10 @@ class WireSupplyPlant {
   }
 
   function derivative(index:Int, temperature:Float):Float {
-    var wire = wires[index];
+    final wire = wires[index];
     temperature = Math.max(ambient, temperature);
-    var p = connected[index] && !tripped ? volts * volts / wire.ohms(temperature) : 0.0;
-    var contact = foamContacts[index];
+    final p = connected[index] && !tripped ? volts * volts / wire.ohms(temperature) : 0.0;
+    final contact = foamContacts[index];
     var loss = wire.loss * (temperature - ambient);
     if (contact != null && connected[index]) {
       loss = loss * (1 - contact.contactLength / contact.wireLength)
@@ -264,7 +250,7 @@ class WireSupplyPlant {
     volts = tripped ? 0.0 : maxVolts * duty;
     amps = 0.0;
     for (i in 0...wires.length) {
-      var current = connected[i] ? volts / wires[i].ohms(temperatures[i]) : 0.0;
+      final current = connected[i] ? volts / wires[i].ohms(temperatures[i]) : 0.0;
       powers[i] = volts * current;
       amps += current;
     }

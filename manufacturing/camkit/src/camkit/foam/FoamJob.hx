@@ -30,10 +30,7 @@ import toolpathkit.tool.ToolLibrary;
     Failed operations leave the job unchanged. Returned programs keep exact
     paired lines/arcs, with cold traverses, power waits and heated leads. */
 class FoamJob {
-  public final setup:Setup;
-  public final settings:FoamCutSettings;
   public final reports:Array<RulednessReport> = [];
-  public final heater:String;
   final stock:SetupStock;
   final frame:WireFrame;
   final block:Fixture;
@@ -43,33 +40,31 @@ class FoamJob {
   var ops:Array<ToolpathOp> = [];
   var operations = 0;
 
-  public function new(setup:Setup, initial:StationPoints, settings:FoamCutSettings, heater:String = "wire",
+  public function new(public final setup:Setup, initial:StationPoints, public final settings:FoamCutSettings,
+      public final heater:String = "wire",
       ?protectedParts:Array<Array<Fixture>>) {
     if (heater == "") {
       throw "Foam job needs setup, initial stations, settings and a heater channel";
     }
-    var stock = setup.stock;
-    var frame = setup.wireFrame;
+    final stock = setup.stock;
+    final frame = setup.wireFrame;
     if (stock == null || frame == null || Math.abs(frame.direction.z) > 1e-10) {
       throw "Foam job needs stock and a horizontal wire frame";
     }
-    this.setup = setup;
-    this.settings = settings;
-    this.heater = heater;
     this.stock = stock;
     this.frame = frame;
-    offsets = setup.wireSet?.offsets ?? [new Vec3(0, 0, 0)];
+    offsets = setup.wireSet?.offsets ?? [Vec3(0, 0, 0)];
     if (protectedParts != null && protectedParts.length != offsets.length) {
       throw "Protected parts need one list per installed wire";
     }
     this.protectedParts = protectedParts == null ? [for (_ in offsets) []] : [
       for (parts in protectedParts) parts.copy()
     ];
-    block = new Fixture("stock", stock.minX, stock.maxX, stock.minY, stock.maxY, stock.bottom, stock.top);
+    block = Fixture("stock", stock.minX, stock.maxX, stock.minY, stock.maxY, stock.bottom, stock.top);
     for (x in [stock.minX, stock.maxX]) {
       for (y in [stock.minY, stock.maxY]) {
         for (z in [stock.bottom, stock.top]) {
-          var w = frame.local(new Vec3(x, y, z)).z;
+          final w = frame.local(Vec3(x, y, z)).z;
           if (w < frame.stationA - settings.tolerance || w > frame.stationB + settings.tolerance) {
             throw "Foam material stations must enclose the block along the wire";
           }
@@ -82,9 +77,9 @@ class FoamJob {
 
   /** A constant section between the setup's two material stations. */
   public function profile(profile:FoamProfile, ?featureRef:String):FoamJob {
-    return ruled(new FoamProfile([
+    return ruled(FoamProfile([
       for (curve in profile.segments) GeometryOffset.translate(curve, [0.0, 0, frame.stationA - profile.station])
-    ]), new FoamProfile([
+    ]), FoamProfile([
       for (curve in profile.segments) GeometryOffset.translate(curve, [0.0, 0, frame.stationB - profile.station])
     ]), null, featureRef);
   }
@@ -103,16 +98,16 @@ class FoamJob {
     var compensatedB:FoamProfile;
     var compensatedSync:Array<ProfileSync>;
     var curves:RuledCurves;
-    var field = settings.kerfField;
+    final field = settings.kerfField;
     if (field == null) {
-      var compensated = new FoamCompensation(a, b, settings.kerfA / 2, settings.kerfB / 2, syncPoints,
+      final compensated = FoamCompensation(a, b, settings.kerfA / 2, settings.kerfB / 2, syncPoints,
         settings.tolerance / 8, settings.maxSegments);
       compensatedA = compensated.a;
       compensatedB = compensated.b;
       compensatedSync = compensated.syncPoints;
       curves = compensated.curves;
     } else {
-      var compensated = new FoamVariableCompensation(a, b, field, settings.feed, syncPoints, settings.tolerance,
+      final compensated = FoamVariableCompensation(a, b, field, settings.feed, syncPoints, settings.tolerance,
         settings.maxSegments, settings.maxCalculations);
       compensatedA = compensated.a;
       compensatedB = compensated.b;
@@ -120,7 +115,7 @@ class FoamJob {
       curves = compensated.curves;
     }
     sections(compensatedA, compensatedB, compensatedSync);
-    var route = new FoamLeadRoute(curves, a.signedArea, setup, settings, protectedParts);
+    final route = FoamLeadRoute(curves, a.signedArea, setup, settings, protectedParts);
     emit(route.spans, route.outside, route.outside, frame.point(route.above.a).z, featureRef);
     return this;
   }
@@ -141,27 +136,27 @@ class FoamJob {
   function emit(curves:Array<PathGeometry>, outsideStart:StationPoints, outsideEnd:StationPoints, safeHeight:Float,
       featureRef:Null<String>):Void {
     for (curve in curves) clearance(curve, true);
-    var first = RuledGeometry.pointsAt(curves[0], 0);
-    var pending:Array<ToolpathOp> = [];
+    final first = RuledGeometry.pointsAt(curves[0], 0);
+    final pending:Array<ToolpathOp> = [];
     var cursor = current;
-    var source = Provenance.cam(operations, featureRef);
+    final source = Provenance.cam(operations, featureRef);
     function move(kind:MoveKind, to:StationPoints, heated:Bool):Void {
       if (cursor.a.distanceTo(to.a) <= 1e-12 && cursor.b.distanceTo(to.b) <= 1e-12) return;
-      var geometry = Ruled(Line(cursor.a, to.a), Line(cursor.b, to.b));
+      final geometry = Ruled(Line(cursor.a, to.a), Line(cursor.b, to.b));
       clearance(geometry, heated);
       pending.push(Move(kind, geometry, heated ? settings.feed : 0, heated ? settings.blend : 0, source));
       cursor = to;
     }
-    var height = Math.max(safeHeight, Math.max(frame.point(current.a).z, frame.point(current.b).z));
-    var raised:StationPoints = {
+    final height = Math.max(safeHeight, Math.max(frame.point(current.a).z, frame.point(current.b).z));
+    final raised:StationPoints = {
       a: FoamLeadRoute.raised(current.a, height, frame),
       b: FoamLeadRoute.raised(current.b, height, frame)
     };
-    var above:StationPoints = {
+    final above:StationPoints = {
       a: FoamLeadRoute.raised(outsideStart.a, height, frame),
       b: FoamLeadRoute.raised(outsideStart.b, height, frame)
     };
-    var exitAbove:StationPoints = {
+    final exitAbove:StationPoints = {
       a: FoamLeadRoute.raised(outsideEnd.a, height, frame),
       b: FoamLeadRoute.raised(outsideEnd.b, height, frame)
     };
@@ -186,10 +181,10 @@ class FoamJob {
 
   /** Borrow a CAD part in mm, independently check its ruledness, then emit. */
   public function fromSolid(part:Part, ?featureRef:String):FoamJob {
-    var plane = new Plane(new Vector(frame.origin.x * 1000, frame.origin.y * 1000, frame.origin.z * 1000),
-      new Vector(frame.u.x, frame.u.y, frame.u.z),
-      new Vector(frame.direction.x, frame.direction.y, frame.direction.z));
-    var solid = RuledSolid.fromPart(part, plane, frame.stationA, frame.stationB, settings.tolerance, 9,
+    final plane = Plane(Vector(frame.origin.x * 1000, frame.origin.y * 1000, frame.origin.z * 1000),
+      Vector(frame.u.x, frame.u.y, frame.u.z),
+      Vector(frame.direction.x, frame.direction.y, frame.direction.z));
+    final solid = RuledSolid.fromPart(part, plane, frame.stationA, frame.stationB, settings.tolerance, 9,
       settings.maxSegments);
     ruled(solid.a, solid.b, null, featureRef);
     reports.push(solid.report);
@@ -198,17 +193,17 @@ class FoamJob {
 
   public function finish():ToolpathProgram {
     if (operations == 0) throw "Foam job has no cutting operations";
-    var program = new ToolpathProgram(ops.concat([End(Provenance.cam(operations))]), new ToolLibrary(), [setup]);
+    final program = ToolpathProgram(ops.concat([End(Provenance.cam(operations))]), ToolLibrary(), [setup]);
     return program;
   }
 
   function clearance(geometry:PathGeometry, heated:Bool):Void {
     // Power-off does not instantly cool a wire. Preserve clearance for the
     // supplied thermal kerf throughout approach and retraction too.
-    var radius = settings.radius();
+    final radius = settings.radius();
     for (i in 0...offsets.length) {
-      var offset = offsets[i];
-      var shifted = GeometryOffset.translate(geometry, [offset.x, offset.y, 0.0]);
+      final offset = offsets[i];
+      final shifted = GeometryOffset.translate(geometry, [offset.x, offset.y, 0.0]);
       if (!heated && !WireSweptClearance.clear(shifted, frame, block, radius, settings.tolerance / 8,
         settings.maxSegments)) {
         throw 'Cold wire $i motion cannot be certified clear of the foam block';
@@ -222,46 +217,46 @@ class FoamJob {
   }
 
   static function translated(profile:FoamProfile, offset:Vec3):FoamProfile
-    return new FoamProfile([for (curve in profile.segments) GeometryOffset.translate(curve,
+    return FoamProfile([for (curve in profile.segments) GeometryOffset.translate(curve,
       [offset.x, offset.y, 0.0])]);
 
   /** Simplicity at checked sections is separate from the CAD surface
       comparison in fromSolid and the continuous lead certificate. */
   function sections(a:FoamProfile, b:FoamProfile, syncPoints:Null<Array<ProfileSync>>):Void {
-    new RuledCurves(a, b, syncPoints, settings.maxSegments);
-    var left = a.sample(settings.tolerance / 8, settings.maxSegments);
-    var right = b.sample(settings.tolerance / 8, settings.maxSegments);
-    var sync = syncPoints ?? (a.segments.length == b.segments.length ? [
-      for (i in 0...a.segments.length) new ProfileSync(i, i)
-    ] : [new ProfileSync(0, 0)]);
-    var paired = new RuledProfiles(left.contour, right.contour, [
-      for (point in sync) new ProfileSync(left.knots[point.a], right.knots[point.b])
+    RuledCurves(a, b, syncPoints, settings.maxSegments);
+    final left = a.sample(settings.tolerance / 8, settings.maxSegments);
+    final right = b.sample(settings.tolerance / 8, settings.maxSegments);
+    final sync = syncPoints ?? (a.segments.length == b.segments.length ? [
+      for (i in 0...a.segments.length) ProfileSync(i, i)
+    ] : [ProfileSync(0, 0)]);
+    final paired = RuledProfiles(left.contour, right.contour, [
+      for (point in sync) ProfileSync(left.knots[point.a], right.knots[point.b])
     ]);
     for (i in 1...10) paired.section(i / 10);
   }
 
   function withinStock(profile:FoamProfile):Void {
-    var lows = [stock.minX, stock.minY, stock.bottom];
-    var highs = [stock.maxX, stock.maxY, stock.top];
-    var u = [frame.u.x, frame.u.y, frame.u.z];
-    var v = [frame.v.x, frame.v.y, frame.v.z];
+    final lows = [stock.minX, stock.minY, stock.bottom];
+    final highs = [stock.maxX, stock.maxY, stock.top];
+    final u = [frame.u.x, frame.u.y, frame.u.z];
+    final v = [frame.v.x, frame.v.y, frame.v.z];
     for (curve in profile.segments) {
-      var values = [GeometryTools.pointAt(curve, 0), GeometryTools.pointAt(curve, GeometryTools.length(curve))];
+      final values = [GeometryTools.pointAt(curve, 0), GeometryTools.pointAt(curve, GeometryTools.length(curve))];
       if (curve is Arc(c, r, start, sweep)) {
         for (axis in 0...3) {
-          var phase = Math.atan2(v[axis], u[axis]);
-          var end = start + sweep;
-          var first = Math.ceil((Math.min(start, end) - phase) / Math.PI);
-          var last = Math.floor((Math.max(start, end) - phase) / Math.PI);
+          final phase = Math.atan2(v[axis], u[axis]);
+          final end = start + sweep;
+          final first = Math.ceil((Math.min(start, end) - phase) / Math.PI);
+          final last = Math.floor((Math.max(start, end) - phase) / Math.PI);
           for (i in 0...(last - first + 1)) {
-            var angle = phase + (first + i) * Math.PI;
-            values.push(new Vec3(c.x + r * Math.cos(angle), c.y + r * Math.sin(angle), c.z));
+            final angle = phase + (first + i) * Math.PI;
+            values.push(Vec3(c.x + r * Math.cos(angle), c.y + r * Math.sin(angle), c.z));
           }
         }
       }
       for (point in values) {
-        var world = frame.point(point);
-        var coords = [world.x, world.y, world.z];
+        final world = frame.point(point);
+        final coords = [world.x, world.y, world.z];
         for (axis in 0...3) {
           if (coords[axis] < lows[axis] - settings.tolerance || coords[axis] > highs[axis] + settings.tolerance) {
             throw 'Foam target profile lies outside stock on coordinate $axis';

@@ -10,12 +10,10 @@ import materia.assembly.AssemblyFrames;
 
 /** Rectangular fabricated panel or block, centred in X/Y with its bottom at Z zero. */
 class MillPanel extends MachineComponent {
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(width:Float, depth:Float, height:Float, material:String = "steel") {
+  public function new(public final width:Float, public final depth:Float, public final height:Float,
+      material:String = "steel") {
     if (!(width > 0) || !(depth > 0)
       || !(height > 0) || !Math.isFinite(width + depth + height)) {
       throw "Mill panel needs finite positive dimensions";
@@ -23,10 +21,7 @@ class MillPanel extends MachineComponent {
     super('MILL-PANEL-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}-$material',
       "Fabricated mill panel",
       material);
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     // Exact box geometry needs no tessellation hull or outward mesh offset.
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes([[
@@ -47,20 +42,20 @@ class MillPanel extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.panel",
+    return recipe.get(() -> ComponentType("machinekit.milling.panel",
       [
         ComponentRecipeSupport.length("width", 100),
         ComponentRecipeSupport.length("depth", 2),
         ComponentRecipeSupport.length("height", 100)
       ],
-      v -> new MillPanel(v.number("width"), v.number("depth"), v.number("height")),
+      v -> MillPanel(v.number("width"), v.number("depth"), v.number("height")),
       false,
       true)
       .numbered(v -> 'MILL-PANEL-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}-${materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()}')
       .procured(_ -> Make("cutting and machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("width",
+  override public function values():ComponentValues return ComponentValues().setNumber("width",
     width).setNumber("depth",
     depth).setNumber("height",
     height).setToken("material",

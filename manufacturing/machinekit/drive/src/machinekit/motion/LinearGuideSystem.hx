@@ -21,32 +21,24 @@ class LinearGuideSystem {
   public final rodA:SteppedShaft;
   public final rodB:SteppedShaft;
   public final bearingDesignation:String;
-  public final spacing:Float;
-  public final rodLength:Float;
   public final rodDiameter:Float;
   public final seatDiameter:Float;
-  public final rodFit:BearingShaftFit;
-  public final housingFit:BearingHousingFit;
 
   public function new(designation:String,
-      spacing:Float,
-      rodLength:Float,
-      rodFit:BearingShaftFit = Slip,
-      housingFit:BearingHousingFit = Slip) {
+      public final spacing:Float,
+      public final rodLength:Float,
+      public final rodFit:BearingShaftFit = Slip,
+      public final housingFit:BearingHousingFit = Slip) {
     if (!(spacing > 0)) throw "Linear guide spacing must be positive";
     if (!(rodLength > 0)) throw "Linear guide rod length must be positive";
     bearingA = LinearBearing.metric(designation);
     bearingB = LinearBearing.metric(designation);
     if (!(spacing > bearingA.outerDiameter / 2)) throw "Linear guide spacing must clear the bearing centre radius";
     bearingDesignation = designation;
-    this.spacing = spacing;
-    this.rodLength = rodLength;
-    this.rodFit = rodFit;
-    this.housingFit = housingFit;
     rodDiameter = bearingA.guideRodDiameter(rodFit);
     seatDiameter = bearingA.housingSeatDiameter(housingFit);
-    rodA = new SteppedShaft([{diameter: rodDiameter, length: rodLength}]);
-    rodB = new SteppedShaft([{diameter: rodDiameter, length: rodLength}]);
+    rodA = SteppedShaft([{diameter: rodDiameter, length: rodLength}]);
+    rodB = SteppedShaft([{diameter: rodDiameter, length: rodLength}]);
   }
 
   /** Check the carriage envelope against both bearing seats and the bearing body length. */

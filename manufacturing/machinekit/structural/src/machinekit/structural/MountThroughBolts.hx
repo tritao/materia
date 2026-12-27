@@ -29,32 +29,38 @@ class MountThroughBolts {
       preferredLengths:Array<Float>):ThroughMountBolt {
     machinekit.design.DesignGeometry.validateFrame(seat);
     machinekit.design.DesignGeometry.validateFrame(backFace);
-    var size = element.thread.designation;
-    var nut = HexNut.metric(size), washer = FlatWasher.metric(size);
+    final size = element.thread.designation;
+    final nut = HexNut.metric(size);
+    final washer = FlatWasher.metric(size);
     if (!nut.thread.matches(element.thread)) throw "Mounted element and nut threads differ: " + id;
-    var lengths = preferredLengths.copy();
+    final lengths = preferredLengths.copy();
     std.Comparison.sort(lengths);
     for (length in lengths) {
       if (!Math.isFinite(length) || length <= 0) throw "Invalid through-bolt preferred length";
     }
     for (length in lengths) {
-      var screw = SocketHeadCapScrew.metric(size, length, Steel88), bore = element.bore;
+      final screw = SocketHeadCapScrew.metric(size, length, Steel88);
+      final bore = element.bore;
       if (screw.spec.headDiameter > bore.counterboreDiameter
         || screw.spec.headHeight > bore.counterboreDepth || screw.diameter > bore.diameter
         || washer.innerDiameter < screw.diameter) {
         throw "Through-bolt hardware does not fit mounted element: " + id;
       }
-      var pose = F.compose(seat, F.inverse(screw.connector("head").frame));
-      var bearing = F.compose(pose, screw.bearingFrame()), axis = F.transformVector(bearing, 0, 0, 1);
-      var dx = backFace.x - bearing.x, dy = backFace.y - bearing.y, dz = backFace.z - bearing.z;
-      var grip = dx * axis.x + dy * axis.y + dz * axis.z;
-      var normal = F.transformVector(backFace, 0, 1, 0);
+      final pose = F.compose(seat, F.inverse(screw.connector("head").frame));
+      final bearing = F.compose(pose, screw.bearingFrame());
+      final axis = F.transformVector(bearing, 0, 0, 1);
+      final dx = backFace.x - bearing.x;
+      final dy = backFace.y - bearing.y;
+      final dz = backFace.z - bearing.z;
+      final grip = dx * axis.x + dy * axis.y + dz * axis.z;
+      final normal = F.transformVector(backFace, 0, 1, 0);
       if (grip <= 0 || Math.abs(Math.abs(normal.x * axis.x + normal.y * axis.y + normal.z * axis.z) - 1) > 1e-6
         || Math.abs(dx - axis.x * grip) + Math.abs(dy - axis.y * grip) + Math.abs(dz - axis.z * grip)
         > 1e-6) {
         throw "Through-bolt back face is not coaxial, perpendicular and behind the head: " + id;
       }
-      var threadStart = grip + washer.thickness, projection = length - threadStart - nut.height;
+      final threadStart = grip + washer.thickness;
+      final projection = length - threadStart - nut.height;
       if (length - screw.threadLength > threadStart + 1e-6 || projection < 2 * screw.thread.pitch - 1e-6) continue;
       return {
         screw: screw,

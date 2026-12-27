@@ -11,7 +11,8 @@ class CeilingLining {
     final result:Array<SheathingPiece> = [];
     final spec = panel.ceiling;
     if (spec == null) return result;
-    final w = panel.across(), d = panel.span();
+    final w = panel.across();
+    final d = panel.span();
     function tile(role:String, material:String, x:Float, y:Float, width:Float, depth:Float,
         thickness:Float, z:Float, maxX:Float, maxY:Float):Void {
       var left = x;
@@ -20,9 +21,9 @@ class CeilingLining {
         var bottom = y;
         while (bottom < y + depth - 0.000001) {
           final dy = Math.min(maxY, y + depth - bottom);
-          final c = new WallComponent(PieceIdentity.ceilingComponentId(role, left, bottom, dx, dy), material, left,
+          final c = WallComponent(PieceIdentity.ceilingComponentId(role, left, bottom, dx, dy), material, left,
             bottom, dx, dy, thickness, offset: z);
-          result.push(new SheathingPiece(c, material, thickness, role));
+          result.push(SheathingPiece(c, material, thickness, role));
           bottom += dy;
         }
         left += dx;

@@ -36,7 +36,7 @@ class ServiceChecks {
       ?allowed:(String, String) -> Float,
       ?procedures:Array<String>):Void {
     if (procedures != null) {
-      final known = new Map<String, Bool>();
+      final known = Map<String, Bool>();
       for (requirement in flat.designRequirements) {
         if (requirement is ServiceRemoval(id, _, _, _, _)) {
           known.set(id, true);
@@ -73,7 +73,7 @@ class ServiceChecks {
       prerequisites:Array<String>, pose:Array<{joint:String, value:Float}>, ?allowed:(String, String) -> Float):Void {
     final code = "integrity.service." + id;
     if (members.length == 0 || steps.length == 0) throw "a removal needs members and at least one step";
-    final known = new Map<String, Bool>();
+    final known = Map<String, Bool>();
     for (member in flat.members) known.set(member.id, true);
     for (name in members.concat(prerequisites)) {
       if (!known.exists(name)) throw 'unknown member "$name"';
@@ -82,9 +82,9 @@ class ServiceChecks {
     for (j in pose) state.setJoint(j.joint, j.value);
     state.forwardKinematics();
     // Members that are off: the prerequisites and every screw that holds a removed or prerequisite member.
-    final away = new Map<String, Bool>();
+    final away = Map<String, Bool>();
     for (name in prerequisites) away.set(name, true);
-    final moving = new Map<String, Bool>();
+    final moving = Map<String, Bool>();
     for (name in members) moving.set(name, true);
     for (joint in flat.definition.joints) {
       if (joint.role == AssemblyJointRole.Tree
@@ -146,7 +146,7 @@ class ServiceChecks {
         ownedShapes.push(unnamed);
         movers.push({id: member.id, part: part, unnamed: unnamed, box: PosedParts.boxOf(part), base: world});
       }
-      final moverFullSwept = [for (mover in movers) new PartBox(mover.box.minX + minOff[0], mover.box.minY + minOff[1],
+      final moverFullSwept = [for (mover in movers) PartBox(mover.box.minX + minOff[0], mover.box.minY + minOff[1],
         mover.box.minZ + minOff[2],
         mover.box.maxX + maxOff[0], mover.box.maxY + maxOff[1], mover.box.maxZ + maxOff[2])];
       for (member in flat.members) {
@@ -166,7 +166,7 @@ class ServiceChecks {
         obstacles.push({id: member.id, part: part, box: PosedParts.boxOf(part)});
       }
       // Contacts at the start: those pairs are not held to the running gap.
-      final touching = new Map<String, Bool>();
+      final touching = Map<String, Bool>();
       if (gap > 0) {
         for (mover in movers) {
           for (other in obstacles) {
@@ -175,13 +175,13 @@ class ServiceChecks {
           }
         }
       }
-      final blocked = new Map<String, Bool>();
+      final blocked = Map<String, Bool>();
       var travelled = 0.0;
       for (sm in stepMeta) {
         final stepMargin = Math.max(gap, 0.0) + 1e-3;
         final moverObstacles:Array<Array<Int>> = [];
         for (mover in movers) {
-          final swept = new PartBox(mover.box.minX + Math.min(sm.origin[0], sm.end[0]),
+          final swept = PartBox(mover.box.minX + Math.min(sm.origin[0], sm.end[0]),
             mover.box.minY + Math.min(sm.origin[1], sm.end[1]),
             mover.box.minZ + Math.min(sm.origin[2], sm.end[2]),
             mover.box.maxX + Math.max(sm.origin[0], sm.end[0]),
@@ -206,7 +206,7 @@ class ServiceChecks {
             for (mIdx => mover in movers) {
               final candidates = moverObstacles[mIdx];
               if (candidates.length == 0) continue;
-              final box = new PartBox(mover.box.minX + now[0], mover.box.minY + now[1], mover.box.minZ + now[2],
+              final box = PartBox(mover.box.minX + now[0], mover.box.minY + now[1], mover.box.minZ + now[2],
                 mover.box.maxX + now[0], mover.box.maxY + now[1], mover.box.maxZ + now[2]);
               var shiftedIdx = -1;
               for (oIdx in candidates) {
@@ -222,9 +222,9 @@ class ServiceChecks {
                   if (ox <= 1e-8 || oy <= 1e-8 || oz <= 1e-8) continue;
                 }
                 if (shiftedIdx < 0) {
-                  final s = mover.unnamed.translate(new cadkit.modeling.Vector(now[0], now[1], now[2]).native());
+                  final s = mover.unnamed.translate(cadkit.modeling.Vector(now[0], now[1], now[2]).native());
                   s.key = null;
-                  final sp = new Part(s);
+                  final sp = Part(s);
                   stepOwned.push(sp);
                   shiftedIdx = batchShapes.length;
                   batchShapes.push(sp.shape);
@@ -279,7 +279,7 @@ class ServiceChecks {
       id:String,
       channel:String, covers:Array<String>, drain:Array<ChannelDrain>):Void {
     final code = "integrity.drain." + id;
-    final known = new Map<String, Bool>();
+    final known = Map<String, Bool>();
     for (member in flat.members) known.set(member.id, true);
     if (!known.exists(channel)) throw 'unknown channel member "$channel"';
     for (cover in covers) {
@@ -291,10 +291,10 @@ class ServiceChecks {
       return;
     }
     for (path in drain) {
-      final dx = path.low[0] - path.high[0],
-        dy = path.low[1] - path.high[1],
-        run = Math.sqrt(dx * dx + dy * dy),
-        fall = path.high[2] - path.low[2];
+      final dx = path.low[0] - path.high[0];
+      final dy = path.low[1] - path.high[1];
+      final run = Math.sqrt(dx * dx + dy * dy);
+      final fall = path.high[2] - path.low[2];
       if (!(fall > 0) || (run > 1e-9 && fall / run < MIN_FALL - 1e-12)) {
         diagnostics.error(code, channel,
           'The floor of $channel falls ${round(fall)} mm over ${round(run)} mm (${round(run > 0 ? 100 * fall / run : 0)} %): at least ${round(100 * MIN_FALL)} % is needed to carry chips and coolant to the drain');

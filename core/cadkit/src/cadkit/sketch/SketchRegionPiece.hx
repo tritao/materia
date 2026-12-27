@@ -17,34 +17,21 @@ class SketchRegionPiece {
   public final kind:Int;
   /** 0 for the outer boundary of its region, 1 and up for the holes. */
   public final loop:Int;
-  public final startX:Float;
-  public final startY:Float;
-  public final midX:Float;
-  public final midY:Float;
-  public final endX:Float;
-  public final endY:Float;
   /** Where the piece's middle lies along its entity, 0..1. */
   public final t:Float;
   /** Where the piece starts and ends along its entity (a spline's parameter, 0..1; start is greater than end when the walk runs against the curve). */
   public final startT:Float;
-  public final endT:Float;
   /** The entity's id, with `.k` after it when the entity is split into several pieces (k counts along the entity from 1). */
   public var token:String;
 
-  public function new(entityId:String, kind:Int, loop:Int, startX:Float, startY:Float, midX:Float, midY:Float,
-      endX:Float, endY:Float, t:Float, startT:Float = 0, endT:Float = 1) {
+  public function new(entityId:String, kind:Int, loop:Int, public final startX:Float, public final startY:Float,
+      public final midX:Float, public final midY:Float,
+      public final endX:Float, public final endY:Float, t:Float, startT:Float = 0, public final endT:Float = 1) {
     this.entityId = entityId;
     this.kind = kind;
     this.loop = loop;
-    this.startX = startX;
-    this.startY = startY;
-    this.midX = midX;
-    this.midY = midY;
-    this.endX = endX;
-    this.endY = endY;
     this.t = t;
     this.startT = startT;
-    this.endT = endT;
     this.token = entityId;
   }
 }

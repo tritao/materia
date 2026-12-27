@@ -5,8 +5,6 @@ import processkit.screwdriving.feeding.ScrewFeederDevice.ScrewFeederReading;
 /** Metered bulk transport into an idle tool; air pulse and receipt are separate observations. */
 class BlowFeedModel implements ScrewFeederDevice {
   public final transport:ScrewFeederModel;
-  final receiverReady:() -> Bool;
-  final airPulse:Float;
   final receiptTimeout:Float;
   var now = -1.0;
   var requestedAt = -1.0;
@@ -21,26 +19,24 @@ class BlowFeedModel implements ScrewFeederDevice {
       trackDelay:Float,
       deliveryDelay:Float,
       timeout:Float,
-      airPulse:Float,
+      final airPulse:Float,
       clockId:String,
-      receiverReady:() -> Bool,
+      final receiverReady:() -> Bool,
       received:() -> Bool,
       deposit:(String) -> Void) {
     if (receiverReady == null || !Math.isFinite(airPulse) || airPulse <= 0 || airPulse
       >= timeout) {
       throw "Blow feed needs receiver readiness and a commissioned finite air pulse shorter than its timeout";
     }
-    this.receiverReady = receiverReady;
-    this.airPulse = airPulse;
     receiptTimeout = timeout;
-    transport = new ScrewFeederModel(inventory, capacity,
+    transport = ScrewFeederModel(inventory, capacity,
       trackDelay, deliveryDelay, timeout, clockId, received, (identity) -> {
         if (!transitLoss) deposit(identity);
       });
   }
   public function faultDetail():Null<String> return fault ?? transport.faultDetail();
   public function reading():Null<ScrewFeederReading> {
-    var value = transport.reading();
+    final value = transport.reading();
     return value == null ? null : {
       sequence: value.sequence,
       acquiredAt: value.acquiredAt,
@@ -56,12 +52,12 @@ class BlowFeedModel implements ScrewFeederDevice {
       safe();
       return;
     }
-    var error = faultDetail();
+    final error = faultDetail();
     if (error != null) throw 'Blow-feed fault: $error';
     transport.enable(true);
   }
   public function request():Void {
-    var value = reading();
+    final value = reading();
     if (value == null || !value.ready) throw "Blow-feed request needs an idle receiving tool and fresh buffered supply";
     transport.request();
     requestedAt = now;
@@ -112,7 +108,7 @@ class BlowFeedModel implements ScrewFeederDevice {
       safe();
     }
     transport.poll(time);
-    var received = transport.reading();
+    final received = transport.reading();
     if (inflight && received != null && received.present) {
       inflight = false;
       airOn = false;

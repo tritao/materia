@@ -7,7 +7,7 @@ class ProductionReport {
   static function rounded(value:Float):Float return value.roundTo(2);
 
   public static function read(label:String, plan:ProductionPlan):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     final limits = plan.limits;
     out.append('# Production study · $label\n\n');
     out.append('**${plan.audit.members} parts · ${plan.batches.length} stock batches · ${rounded(plan.audit.kg)} kg nominal steel**\n\n');

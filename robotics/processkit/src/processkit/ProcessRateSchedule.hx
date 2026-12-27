@@ -20,7 +20,8 @@ class ProcessRateSchedule {
       coveredPrefix:Float = 0.0,
       maintenanceRate:Float = 0.0):Array<PathEvent> {
     var scheduled = section(channel, quantity, distances, times);
-    var start = distances[0], end = distances[distances.length - 1];
+    final start = distances[0];
+    final end = distances[distances.length - 1];
     if (!Math.isFinite(coveredPrefix)
       || coveredPrefix < 0) {
       throw "Covered process prefix must be finite and nonnegative";
@@ -37,7 +38,7 @@ class ProcessRateSchedule {
         throw "A continuous process rate schedule cannot replace internal process transitions";
       }
     }
-    if (last) scheduled.push(new PathEvent(end, channel, EventValue.Analog(endRate)));
+    if (last) scheduled.push(PathEvent(end, channel, EventValue.Analog(endRate)));
     scheduled.sort((a, b) -> std.Comparison.compare(a.distance, b.distance));
     return scheduled;
   }
@@ -66,13 +67,13 @@ class ProcessRateSchedule {
         throw "A process rate schedule needs increasing distances and times";
       }
     }
-    var events:Array<PathEvent> = [];
-    var stride = Math.ceil((distances.length - 1) / budget);
+    final events:Array<PathEvent> = [];
+    final stride = Math.ceil((distances.length - 1) / budget);
     var first = 0;
     while (first < distances.length - 1) {
-      var last = Math.min(first + stride, distances.length - 1).toInt();
-      var rate = quantity * (distances[last] - distances[first]) / (times[last] - times[first]);
-      events.push(new PathEvent(distances[first], channel, EventValue.Analog(rate), 0.0, HoldPolicy.RestoreOnResume));
+      final last = Math.min(first + stride, distances.length - 1).toInt();
+      final rate = quantity * (distances[last] - distances[first]) / (times[last] - times[first]);
+      events.push(PathEvent(distances[first], channel, EventValue.Analog(rate), 0.0, HoldPolicy.RestoreOnResume));
       first = last;
     }
     return events;
@@ -100,7 +101,7 @@ class ProcessRateSchedule {
       }
     }
     if (scheduled.length == 0) throw "The process path has no validated timing";
-    var ops = program.ops.copy();
+    final ops = program.ops.copy();
     switch ops[op] {
       case FollowPath(path, frame, feed, events):
         if (coveredPrefix > path.length()) throw "Covered process prefix lies beyond the path";
@@ -112,13 +113,13 @@ class ProcessRateSchedule {
             throw "A continuous process rate schedule cannot replace internal process transitions";
           }
         }
-        scheduled.push(new PathEvent(path.length(), channel, EventValue.Analog(endRate)));
+        scheduled.push(PathEvent(path.length(), channel, EventValue.Analog(endRate)));
         scheduled.sort((a, b) -> std.Comparison.compare(a.distance, b.distance));
         ops[op] = MotionOp.FollowPath(path, frame, feed, scheduled);
       case _:
         throw "A process rate schedule requires a FollowPath operation";
     }
-    return new MotionProgram(ops, program.configuration);
+    return MotionProgram(ops, program.configuration);
   }
 
   /** Keep a process engaged over already deposited material, restoring the normal dose exactly at its end. */
@@ -128,20 +129,20 @@ class ProcessRateSchedule {
       <= 0.0) {
       throw "Process overlap needs scheduled events, a positive prefix and a maintenance rate";
     }
-    var result:Array<PathEvent> = [];
+    final result:Array<PathEvent> = [];
     var normal = events[0];
     var restored = false;
     for (event in events) {
       if (event.distance < until) {
         normal = event;
-        result.push(new PathEvent(event.distance,
+        result.push(PathEvent(event.distance,
           event.channel,
           EventValue.Analog(maintenanceRate),
           event.leadSeconds,
           event.holdPolicy));
       } else {
         if (!restored && event.distance > until) {
-          result.push(new PathEvent(until,
+          result.push(PathEvent(until,
             normal.channel,
             normal.value,
             0.0,
@@ -151,7 +152,7 @@ class ProcessRateSchedule {
         result.push(event);
       }
     }
-    if (!restored) result.push(new PathEvent(until, normal.channel, normal.value, 0.0, normal.holdPolicy));
+    if (!restored) result.push(PathEvent(until, normal.channel, normal.value, 0.0, normal.holdPolicy));
     return result;
   }
 }

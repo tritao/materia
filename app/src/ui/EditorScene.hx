@@ -103,7 +103,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** A projected view keeps placements in its source and visibility local to this view. */
   public final viewOnly:Bool;
   internal var pendingChoice:Null<PendingReferenceChoice> = null;
-  public final insertionPreview = new app.editor.cad.InsertionPresentation();
+  public final insertionPreview = app.editor.cad.InsertionPresentation();
   internal final presentation:ScenePresentation;
   @:allow(tests.SceneAtomicityTests) internal var bridge:SceneBridge {
     get return presentation.bridge;
@@ -113,8 +113,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     get return bridge.scene;
   }
   internal final model:SceneModel;
-  internal final workerVisuals:Map<String, WorkerVisual> = new Map();
-  internal final failedWorkerVisualAssets:Map<String, String> = new Map();
+  internal final workerVisuals:Map<String, WorkerVisual> = Map();
+  internal final failedWorkerVisualAssets:Map<String, String> = Map();
   internal var objects:Array<EditorSceneObject> {
     get return model.objects;
     set(value) {
@@ -125,7 +125,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     }
   }
   // Membership is tracked separately from per-object fields, so lookup does not subscribe to every object's ID.
-  final objectIndex:Map<String, EditorSceneObject> = new Map();
+  final objectIndex:Map<String, EditorSceneObject> = Map();
   var objectMembershipRevision:Int = 0;
   internal function appendObject(item:EditorSceneObject):Void {
     model.objects.push(item);
@@ -134,46 +134,46 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
   internal var cadSessions:Map<String, CadDocumentSession>;
   /** Derived per-object simulations; rebuilt from the record's block size when it changes. */
-  internal final stockSimulations:Map<String, StockSimulationSession> = new Map();
+  internal final stockSimulations:Map<String, StockSimulationSession> = Map();
   /** Geometry given to objects by setRuntimeGeometry, which the scene owns. */
-  internal final ownedRuntimeGeometry:Map<String, Geometry> = new Map();
+  internal final ownedRuntimeGeometry:Map<String, Geometry> = Map();
   /** Each object's own geometry while runtime geometry stands in for it. */
-  internal final runtimeOriginalGeometry:Map<String, Geometry> = new Map();
+  internal final runtimeOriginalGeometry:Map<String, Geometry> = Map();
   /** Child nodes showing parts of objects' runtime geometry, by object then part. */
-  internal final runtimeParts:Map<String, RuntimeGeometryParts> = new Map();
+  internal final runtimeParts:Map<String, RuntimeGeometryParts> = Map();
   @:allow(app.cad.HxonPartProject) public private(set) var part:Null<HxonPartProject>;
   /** Independently transformed runtime visuals, indexed on the UI for picking/highlights. */
-  final runtimeSources:Map<String, {node:NodeId, source:String}> = new Map();
+  final runtimeSources:Map<String, {node:NodeId, source:String}> = Map();
   internal final generatedGeometry:Map<String, GeometryData>;
   /** Printed-pattern textures by geometry key, and the scene textures made from them. */
   internal final generatedTextures:Map<String, PatternTexture>;
-  internal final sceneTextures:Map<String, nativekit.scene.Texture> = new Map();
+  internal final sceneTextures:Map<String, nativekit.scene.Texture> = Map();
   public private(set) var cadEdgeMode:CadEdgeMode = Feature;
   @:allow(tests.DepthCapture) final cadDisplayGeometry:Map<String, {geometry:Geometry, data:CadGeometryData}> = [];
 
   internal function setGeometryData(geometry:Geometry, data:GeometryData):Void {
-    var cad = prepareCadDisplayGeometry(data);
+    final cad = prepareCadDisplayGeometry(data);
     scene.setGeometryData(geometry, data);
     trackCadDisplayGeometry(geometry, cad);
   }
 
   /** Apply display state before publishing either a single resource or a batch. */
   function prepareCadDisplayGeometry(data:GeometryData):Null<CadGeometryData> {
-    var cad = data as? CadGeometryData;
+    final cad = data as? CadGeometryData;
     cad?.setEdgeMode(cadEdgeMode);
     return cad;
   }
 
   internal function createGeometryBatch(data:Array<GeometryData>):Array<Geometry> {
-    var cad = [for (item in data) prepareCadDisplayGeometry(item)];
-    var geometries = scene.createGeometryBatch(data);
+    final cad = [for (item in data) prepareCadDisplayGeometry(item)];
+    final geometries = scene.createGeometryBatch(data);
     for (index in 0...geometries.length) trackCadDisplayGeometry(geometries[index], cad[index]);
     return geometries;
   }
 
   function trackCadDisplayGeometry(geometry:Geometry, cad:Null<CadGeometryData>):Void {
     // Generation-bearing resource IDs distinguish disposed handles and shared CAD geometry.
-    var key = geometryKey(geometry);
+    final key = geometryKey(geometry);
     if (cad != null) cadDisplayGeometry.set(key, {geometry: geometry, data: cad});
     else cadDisplayGeometry.remove(key);
   }
@@ -181,7 +181,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function setCadEdgeMode(mode:CadEdgeMode):Void {
     if (cadEdgeMode == mode) return;
     cadEdgeMode = mode;
-    var disposedKeys:Array<String> = [];
+    final disposedKeys:Array<String> = [];
     for (key => entry in cadDisplayGeometry) {
       if (entry.geometry.isDisposed()) {
         disposedKeys.push(key);
@@ -196,13 +196,13 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     rebuildPresentation();
   }
 
-  internal final kinematicOccurrences:Map<String, Bool> = new Map();
-  internal final componentFinishes:Map<String, SceneObjectData> = new Map();
+  internal final kinematicOccurrences:Map<String, Bool> = Map();
+  internal final componentFinishes:Map<String, SceneObjectData> = Map();
   /** Generated source identity; rebuilt from the artifact rather than persisted as a label override. */
-  public var partNumbers:Map<String, String> = new Map();
+  public var partNumbers:Map<String, String> = Map();
 
   public function objectDetail(id:String):String {
-    var number = partNumbers.get(id);
+    final number = partNumbers.get(id);
     return number == null ? id : number + " · " + app.editor.viewport.ViewportPresentation.occurrenceId(id);
   }
   internal var assemblyPropertyProvider:Null<(String) -> Array<PropertyDescriptor>> = null;
@@ -260,7 +260,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   internal var faceHoverIndexes:Map<String, Int> {
     get return presentation.faceHoverIndexes;
   }
-  internal final selection = new SelectionModel();
+  internal final selection = SelectionModel();
   public var selectedId:String {
     get return selection.selectedId;
   }
@@ -317,7 +317,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Optional hierarchy selection, including members of a selected assembly group. */
   public var sourceMap:Null<materia.project.SceneSourceMap> = null;
   /** Recorded histories of generated parts; rolling one back swaps that part's geometry and step rows. */
-  public final histories:app.editor.cad.PartHistories = new app.editor.cad.PartHistories();
+  public final histories:app.editor.cad.PartHistories = app.editor.cad.PartHistories();
   public var sourceSelection:Null<() -> Array<materia.project.SceneSourceMap.SceneSourceFeature>> = null;
   public var selectionObjects:Null<() -> Array<String>> = null;
 
@@ -348,7 +348,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   function loadProfileSummary():JsonValue {
-    var phases = loadProfilePhases;
+    final phases = loadProfilePhases;
     if (phases == null) return JsonValue.Object(JsonObject.of([]));
     return CanonicalJson.toJsonValue({
       geometryDataSeconds: phases.get("geometryData"),
@@ -370,20 +370,20 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       ?generatedTextures:Map<String, PatternTexture>, viewOnly:Bool = false) {
     this.viewOnly = viewOnly;
     this.loadProfilePhases = loadProfilePhases;
-    this.generatedGeometry = generatedGeometry ?? new Map();
-    this.generatedTextures = generatedTextures ?? new Map();
+    this.generatedGeometry = generatedGeometry ?? Map();
+    this.generatedTextures = generatedTextures ?? Map();
     nextRevision++;
     revision = nextRevision;
     nextVisualRevision++;
     visualRevision = nextVisualRevision;
     nextEnvironmentRevision++;
     environmentRevision = nextEnvironmentRevision;
-    document = sharedDocument ?? new EditorDocument("scene");
-    model = new SceneModel();
-    presentation = new ScenePresentation();
-    sketchController = new SketchEditController(() -> refreshSelectionRevision());
-    cadSessions = new Map();
-    extrusionPlacementValue = new app.editor.extrusion.ExtrusionPlacement(this);
+    document = sharedDocument ?? EditorDocument("scene");
+    model = SceneModel();
+    presentation = ScenePresentation();
+    sketchController = SketchEditController(() -> refreshSelectionRevision());
+    cadSessions = Map();
+    extrusionPlacementValue = app.editor.extrusion.ExtrusionPlacement(this);
     objects = [];
     try {
       if (data == null) {
@@ -411,7 +411,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       scene.setMaterialData(presentation.nearMaterial, MaterialData.opaque(1.0, 0.66, 0.18));
       profileLoadEnd("finalMaterial", phaseStarted);
       phaseStarted = profileLoadStart();
-      var nextSnapshot = scene.snapshot();
+      final nextSnapshot = scene.snapshot();
       profileLoadEnd("snapshot", phaseStarted);
       phaseStarted = profileLoadStart();
       var nextSpatial:SpatialIndex;
@@ -419,8 +419,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         nextSnapshot.dispose();
         throw error;
       }
-      var previousSpatial = spatial;
-      var previousSnapshot = snapshot;
+      final previousSpatial = spatial;
+      final previousSnapshot = snapshot;
       snapshot = nextSnapshot;
       spatial = nextSpatial;
       previousSpatial.dispose();
@@ -429,7 +429,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       if (extrusionPlacement.refresh()) publish();
     } catch (error:Exception) {
       for (session in cadSessions) session.close();
-      cadSessions = new Map();
+      cadSessions = Map();
       spatial.dispose();
       snapshot.dispose();
       bridge.dispose();
@@ -447,23 +447,23 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       appearance:Null<Appearance>,
       kind:String,
       meshSnapshot:Null<String>):MaterialData {
-    var material = ScenePresentation.materialFor(red, green, blue, appearance, kind);
-    var printed = meshSnapshot == null ? null : generatedTextures.get(meshSnapshot);
+    final material = ScenePresentation.materialFor(red, green, blue, appearance, kind);
+    final printed = meshSnapshot == null ? null : generatedTextures.get(meshSnapshot);
     if (meshSnapshot == null || printed == null) return material;
     var texture = sceneTextures.get(meshSnapshot);
     if (texture == null) {
-      var image = scene.createImage();
+      final image = scene.createImage();
       scene.setImageData(image,
-        new ImageData(printed.width, printed.height, NativeKitScene.NksceneImageFormat.R8).setPixels(printed.pixels));
+        ImageData(printed.width, printed.height, NativeKitScene.NksceneImageFormat.R8).setPixels(printed.pixels));
       texture = scene.createTexture();
-      scene.setTextureData(texture, new TextureData(image));
+      scene.setTextureData(texture, TextureData(image));
       sceneTextures.set(meshSnapshot, texture);
     }
     return MaterialData.opaque(1.0, 1.0, 1.0).setRoughness(0.8).setBaseColorTexture(texture);
   }
 
   internal function previewGeometry(snapshot:String):GeometryData {
-    var generated = generatedGeometry.get(snapshot);
+    final generated = generatedGeometry.get(snapshot);
     if (generated != null) return generated;
     if (snapshot.startsWith("materia.artifact-part/1:"))
       throw "Generated preview geometry is missing from its project source";
@@ -481,7 +481,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         || candidate.meshSnapshot != snapshot) {
         continue;
       }
-      var runtime = entries.get(candidate.id);
+      final runtime = entries.get(candidate.id);
       if (runtime != null && !runtime.geometry.isDisposed()) return runtime.geometry;
     }
     return null;
@@ -498,11 +498,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** The meshes of the boxes in the scene by `boxKey`, without those showing runtime geometry instead. */
   internal function sharedBoxGeometry():Map<String, Geometry> {
-    var result:Map<String, Geometry> = new Map();
+    final result:Map<String, Geometry> = Map();
     for (item in objects) {
-      var key = boxKey(item.kind, item.width, item.height, item.depth);
+      final key = boxKey(item.kind, item.width, item.height, item.depth);
       if (key == null || ownedRuntimeGeometry.exists(item.id)) continue;
-      var runtime = bridge.runtime(item.id);
+      final runtime = bridge.runtime(item.id);
       if (runtime != null && !runtime.geometry.isDisposed()) result.set(key, runtime.geometry);
     }
     return result;
@@ -512,7 +512,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** The `geometryKey`s of what objects show, or get back when their runtime geometry is cleared. */
   internal function geometriesInUse():Map<String, Bool> {
-    var result:Map<String, Bool> = new Map();
+    final result:Map<String, Bool> = Map();
     for (runtime in bridge.entries()) {
       if (!runtime.geometry.isDisposed()) {
         result.set(geometryKey(runtime.geometry),
@@ -575,7 +575,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     get {
       var current = extrusionPlacementValue;
       if (current == null) {
-        current = new app.editor.extrusion.ExtrusionPlacement(this);
+        current = app.editor.extrusion.ExtrusionPlacement(this);
         extrusionPlacementValue = current;
       }
       return current;
@@ -614,7 +614,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function createCadPart():Bool return model.createDefault(this, "cad-part", "part", "Create CAD part");
 
   public function canCreateSketch():Bool {
-    var item = object(selectedId);
+    final item = object(selectedId);
     return item != null && ObjectKindRegistry.require(item.kind).supportsSketchEdit() && activeSketchEdit == null;
   }
 
@@ -743,7 +743,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function createFaceSketch():Bool return SceneCadFeatures.createFaceSketch(this);
 
   /** A sheet base uses an explicitly chosen stock and development rule. */
-  public final sheetAuthoring = new app.editor.cad.SheetMetalAuthoring();
+  public final sheetAuthoring = app.editor.cad.SheetMetalAuthoring();
 
   public function canCreateExtrusion():Bool return SceneCadFeatures.canCreateExtrusion(this);
 
@@ -772,11 +772,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     publishAsOutput);
 
   @:borrowed internal function selectedCadFeature(id:String):Null<Feature> {
-    var key = selectedFeatureKey;
+    final key = selectedFeatureKey;
     if (selectedId != id || key == null) return null;
-    var pair = key.splitOnce(":feature:");
+    final pair = key.splitOnce(":feature:");
     if (pair == null || pair.before != id) return null;
-    var index = (switch Int.parse(pair.after.trim()) {
+    final index = (switch Int.parse(pair.after.trim()) {
       case Ok(v): (v:Null<Int>);
       case Err(_): null;
     });
@@ -818,7 +818,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     id, value);
 
   public function isCadPart(id:String):Bool {
-    var item = object(id);
+    final item = object(id);
     return item != null && isCadKind(item.kind);
   }
 
@@ -828,9 +828,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   public function hasCadOutput(id:String):Bool {
-    var item = object(id);
+    final item = object(id);
     if (item == null || !isCadKind(item.kind)) return false;
-    var output = requireCadSession(id).document.outputFeatureOrNull();
+    final output = requireCadSession(id).document.outputFeatureOrNull();
     return output != null && output.currentShape() != null;
   }
 
@@ -866,7 +866,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   internal function applyCadEdit(id:String,
       label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool {
     pendingChoice = null;
-    return document.apply(new EditOperation(label,
+    return document.apply(EditOperation(label,
       () -> runCadEdit(id, offeringChoice(id, label, redo, undo), undo),
       () -> runCadEdit(id, undo, redo)));
   }
@@ -955,7 +955,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (occurrenceIds != null) {
       for (id in occurrenceIds) {
         if (id == null || id == "") throw "Assembly occurrence IDs must be non-empty";
-        var sceneId = app.editor.viewport.ViewportPresentation.isAssemblyObject(id) ? id : ProjectSceneId.of(id);
+        final sceneId = app.editor.viewport.ViewportPresentation.isAssemblyObject(id) ? id : ProjectSceneId.of(id);
         kinematicOccurrences.set(sceneId, true);
       }
     }
@@ -1039,16 +1039,16 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   @:allow(tests.DepthCapture) internal function runtimeFor(id:String):EditorSceneRuntimeObject {
-    var value = bridge.runtime(id);
+    final value = bridge.runtime(id);
     if (value == null) throw "Missing runtime scene node: " + id;
     return value;
   }
 
   public function info(id:String):SceneNode {
     refreshPresentationIfStale();
-    var item = object(id);
+    final item = object(id);
     if (item == null) throw "Unknown scene object: " + id;
-    var value = snapshot.findNode(runtimeFor(id).node);
+    final value = snapshot.findNode(runtimeFor(id).node);
     if (value == null) throw "Missing scene node: " + id;
     return value;
   }
@@ -1063,7 +1063,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** Lets the displays on the scene's models draw their next picture; true when any changed and the view needs a frame. */
   public function advanceLiveDisplays(controls:app.editor.machine.LiveControls):Bool {
-    var now = std.time.Clock.unixTime();
+    final now = std.time.Clock.unixTime();
     if (liveDisplayClock < 0) liveDisplayClock = now;
     return presentation.threads.advance(this, ((now - liveDisplayClock) * 1000).toInt(), controls);
   }
@@ -1165,7 +1165,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       || position.length != 3 || rotation == null || rotation.length != 4) {
       throw "Invalid presentation pose";
     }
-    var rigid = Transform3.fromArrays(position, rotation);
+    final rigid = Transform3.fromArrays(position, rotation);
     return target?.setRigidTransform(rigid) ?? Transform.fromRigidTransform(rigid);
   }
 
@@ -1192,7 +1192,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function select(id:String):Bool return selection.select(this, id);
 
   public function treeSelectionKey():String {
-    var key = selectedFeatureKey;
+    final key = selectedFeatureKey;
     return key ?? selectedId;
   }
 
@@ -1306,7 +1306,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   public function context():CommandContext {
-    return new CommandContext(document,
+    return CommandContext(document,
       selectedId == "scene" ? [] : [selectedId],
       "scene-viewport",
       null,
@@ -1380,7 +1380,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return SceneObjectMutations.recordMove(this, id, fromX, fromY, toX, toY);
 
   public function noteSemanticAction(action:String, data:Any):Void {
-    var observer = onSemanticAction;
+    final observer = onSemanticAction;
     if (observer != null) observer(action, data);
   }
 
@@ -1391,7 +1391,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     && Math.abs(value) <= 1000000;
 
   public function isVisible(id:String):Bool {
-    var item = object(id);
+    final item = object(id);
     return item != null && app.editor.viewport.SceneVisibility.shown(item.visible, item.hiddenBy);
   }
 
@@ -1441,7 +1441,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** The character nodes under worker `id`, which go with it when it is removed. */
   public function workerVisualNodes(id:String):Array<NodeId> {
-    var visual = workerVisuals.get(id);
+    final visual = workerVisuals.get(id);
     return visual?.nodes() ?? [];
   }
 
@@ -1459,7 +1459,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
    * Their creator owns the native nodes and removes these mappings on retire.
    */
   public function setRuntimeNodeSource(node:NodeId, source:Null<String>):Void {
-    var key = SceneBridge.nodeKey(node);
+    final key = SceneBridge.nodeKey(node);
     if (source == null) {
       bridge.unmapNode(node);
       runtimeSources.remove(key);
@@ -1496,14 +1496,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   function rebuildPresentation(?updatedNodes:Array<NodeId>):Void presentation.rebuild(this, updatedNodes);
 
   internal function failIfInjected(point:String):Void {
-    var injector = failureInjection;
+    final injector = failureInjection;
     if (injector != null) injector(point);
   }
 
   public function properties():Array<PropertyDescriptor> return ScenePropertyProvider.build(this);
 
   internal function requiredObject(id:String):EditorSceneObject {
-    var item = object(id);
+    final item = object(id);
     if (item == null) throw "Unknown scene object: " + id;
     return item;
   }
@@ -1588,14 +1588,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (value == null || !value.startsWith("#")) return null;
     final bytes = value.utf8Bytes();
     if (bytes.length != 7) return null;
-    var channels:Array<Float> = [];
+    final channels:Array<Float> = [];
     for (offset in [1, 3, 5]) {
       for (index in 0...2) {
-        var code = bytes.get(offset + index);
+        final code = bytes.get(offset + index);
         if (!((code >= 48 && code <= 57) || (code >= 65 && code <= 70) || (code >= 97 && code <= 102))) return null;
       }
-      var pair = value.slice(bytes.textIndex(offset), bytes.textIndex(offset + 2));
-      var parsed:Null<Int> = switch Int.parse(pair, 16) {
+      final pair = value.slice(bytes.textIndex(offset), bytes.textIndex(offset + 2));
+      final parsed:Null<Int> = switch Int.parse(pair, 16) {
         case Ok(v): v;
         case Err(_): null;
       };
@@ -1609,13 +1609,13 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** Save boundary: serialize each live authored CAD document only when requested. */
   public function recordsForSave():Array<SceneObjectData> {
-    var result = records();
+    final result = records();
     for (record in result) {
       if (isCadKind(record.type)) record.cadGraph = currentCadGraph(record.id);
     }
-    var draft = activeSketchEdit;
+    final draft = activeSketchEdit;
     if (draft != null) {
-      var featureIndex = sketchDraftFeatureIndex(draft);
+      final featureIndex = sketchDraftFeatureIndex(draft);
       var foundOwner = false;
       for (record in result) {
         if (record.id == activeSketchObjectId) {
@@ -1630,7 +1630,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function hasUnsavedSketchDraftChanges():Bool {
     if (part?.hasDraftChanges == true) return true;
-    var present = activeSketchEdit != null;
+    final present = activeSketchEdit != null;
     return present != savedSketchDraftPresent || (present && sketchDraftRevision != savedSketchDraftRevision);
   }
 
@@ -1676,17 +1676,17 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     }
     runtimeParts.clear();
     stockSimulations.clear();
-    var changes = pendingRenderChanges;
+    final changes = pendingRenderChanges;
     changes?.dispose();
     pendingRenderChanges = null;
     closeCadSketch();
-    var face = selectedCadFace;
+    final face = selectedCadFace;
     if (face != null) {
       face.close();
       selection.selectedCadFace = null;
     }
     for (session in cadSessions) session.close();
-    cadSessions = new Map();
+    cadSessions = Map();
     spatial.dispose();
     snapshot.dispose();
     bridge.dispose();
@@ -1694,31 +1694,31 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   internal function createCadSession(graph:Null<String>,
       width:Float, height:Float, depth:Float, kind:String = "cad-plate"):CadDocumentSession {
-    var result = ObjectKindRegistry.require(kind).createCadSession(graph, width, height, depth);
+    final result = ObjectKindRegistry.require(kind).createCadSession(graph, width, height, depth);
     if (result == null) throw "Object kind has no CAD session: " + kind;
     return result;
   }
 
   internal function cadPlateModel(id:String):CadPlateModel
     return requireCadSession(id).model as? CadPlateModel
-      ?? throw new Exception('Expected CadPlateModel for "$id"');
+      ?? throw Exception('Expected CadPlateModel for "$id"');
 
   internal function cadBracketModel(id:String):CadBracketModel
     return requireCadSession(id).model as? CadBracketModel
-      ?? throw new Exception('Expected CadBracketModel for "$id"');
+      ?? throw Exception('Expected CadBracketModel for "$id"');
 
   internal static function isCadKind(kind:String):Bool {
-    var provider = ObjectKindRegistry.find(kind);
+    final provider = ObjectKindRegistry.find(kind);
     return provider != null && provider.isCad();
   }
 
   internal static function isFaceHoverKind(kind:String):Bool {
-    var provider = ObjectKindRegistry.find(kind);
+    final provider = ObjectKindRegistry.find(kind);
     return provider != null && provider.supportsFaceHover();
   }
 
   internal function requireCadSession(id:String):CadDocumentSession {
-    var result = cadSessions.get(id);
+    final result = cadSessions.get(id);
     if (result == null) throw "CAD document session is unavailable for: " + id;
     return result;
   }
@@ -1726,72 +1726,40 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 }
 
 class EditorSceneObject implements Observable {
-  public final id:String;
-  public var label:String;
-  public var kind:String;
-  public var width:Float;
-  public var height:Float;
-  public var depth:Float;
-  public var collisionEnabled:Bool;
-  public var dynamicBody:Bool;
-  public var mass:Float;
-  public var red:Float;
-  public var green:Float;
-  public var blue:Float;
   public var appearance:Null<Appearance>;
   public var materialId:Null<String>;
   public var cadGraph:Null<String>;
   public var meshSnapshot:Null<String>;
   public var worker:Null<WorkerObjectData>;
   public var rotation:Null<Array<Float>>;
-  public var x:Float;
-  public var y:Float;
-  public var z:Float;
-  public var visible:Bool;
   public var hiddenBy:Array<String>;
-  public function new(id:String,
-      label:String,
-      kind:String,
-      width:Float,
-      height:Float,
-      depth:Float,
-      collisionEnabled:Bool,
-      dynamicBody:Bool,
-      mass:Float,
-      red:Float,
-      green:Float,
-      blue:Float,
+  public function new(public final id:String,
+      public var label:String,
+      public var kind:String,
+      public var width:Float,
+      public var height:Float,
+      public var depth:Float,
+      public var collisionEnabled:Bool,
+      public var dynamicBody:Bool,
+      public var mass:Float,
+      public var red:Float,
+      public var green:Float,
+      public var blue:Float,
       ?cadGraph:String,
-      x:Float = 0,
-      y:Float = 0,
-      z:Float = 0,
-      visible:Bool = true,
+      public var x:Float = 0,
+      public var y:Float = 0,
+      public var z:Float = 0,
+      public var visible:Bool = true,
       ?meshSnapshot:String,
       ?rotation:Array<Float>,
       ?appearance:Appearance,
       ?materialId:String,
       ?hiddenBy:Array<String>) {
-    this.id = id;
-    this.label = label;
-    this.kind = kind;
-    this.width = width;
-    this.height = height;
-    this.depth = depth;
-    this.collisionEnabled = collisionEnabled;
-    this.dynamicBody = dynamicBody;
-    this.mass = mass;
-    this.red = red;
-    this.green = green;
-    this.blue = blue;
     this.appearance = appearance;
     this.materialId = materialId;
     this.cadGraph = cadGraph;
     this.meshSnapshot = meshSnapshot;
     this.rotation = rotation;
-    this.x = x;
-    this.y = y;
-    this.z = z;
-    this.visible = visible;
     this.hiddenBy = app.editor.viewport.SceneVisibility.masks(hiddenBy);
   }
 }
@@ -1799,8 +1767,8 @@ class EditorSceneObject implements Observable {
 /** Runtime-only resources associated with one document object. */
 class SceneBridge implements std.Disposable {
   public final scene:Scene;
-  var objects:Map<String, EditorSceneRuntimeObject> = new Map();
-  var nodeEntries:Map<String, String> = new Map();
+  var objects:Map<String, EditorSceneRuntimeObject> = Map();
+  var nodeEntries:Map<String, String> = Map();
 
   public function new() scene = Scene.create();
 
@@ -1808,7 +1776,7 @@ class SceneBridge implements std.Disposable {
   public function unmapNode(node:NodeId):Void nodeEntries.remove(nodeKey(node));
 
   public function attach(id:String, node:NodeId, geometry:Geometry, material:Material):Void {
-    objects.set(id, new EditorSceneRuntimeObject(node, geometry, material));
+    objects.set(id, EditorSceneRuntimeObject(node, geometry, material));
     nodeEntries.set(nodeKey(node), id);
   }
 
@@ -1830,7 +1798,7 @@ class SceneBridge implements std.Disposable {
   }
 
   public function detach(id:String):Void {
-    var value = objects.get(id);
+    final value = objects.get(id);
     if (value != null) nodeEntries.remove(nodeKey(value.node));
     objects.remove(id);
   }
@@ -1841,9 +1809,9 @@ class SceneBridge implements std.Disposable {
 /** The child nodes showing an object's runtime geometry in parts, by part index. */
 class RuntimeGeometryParts {
   public final count:Int;
-  public final nodes:Map<Int, NodeId> = new Map();
-  public final geometries:Map<Int, Geometry> = new Map();
-  public final transforms:Map<Int, Array<Float>> = new Map();
+  public final nodes:Map<Int, NodeId> = Map();
+  public final geometries:Map<Int, Geometry> = Map();
+  public final transforms:Map<Int, Array<Float>> = Map();
 
   public function new(count:Int) this.count = count;
 
@@ -1855,12 +1823,5 @@ class RuntimeGeometryParts {
 }
 
 class EditorSceneRuntimeObject {
-  public final node:NodeId;
-  public final geometry:Geometry;
-  public final material:Material;
-  public function new(node:NodeId, geometry:Geometry, material:Material) {
-    this.node = node;
-    this.geometry = geometry;
-    this.material = material;
-  }
+  public function new(public final node:NodeId, public final geometry:Geometry, public final material:Material) {}
 }

@@ -47,15 +47,15 @@ class HobberDrives {
   public static inline final X_PAD_WIDTH = 100.0;
 
   /** Nut-part start from the nut body's centre station. */
-  static function partStart(centre:Float):Float return centre - new BallNut().bodyLength / 2;
+  static function partStart(centre:Float):Float return centre - BallNut().bodyLength / 2;
 
   /** The three axes of each skeleton, each built once and shared: no caller changes them. */
-  static final axes = new machinekit.cache.Memo<HobberDriveAxis>("hobber-drive-axes", 12);
+  static final axes = machinekit.cache.Memo<HobberDriveAxis>("hobber-drive-axes", 12);
 
   /** X: screw along -x from the motor end at the back of the bed, supports on pads 15 mm above the bed insert. */
   public static function x(skeleton:HobberSkeleton):HobberDriveAxis return axes.get(skeleton.key() + "/X", () -> {
-    var l = skeleton.xNominal();
-    var axis:HobberDriveAxis = {
+    final l = skeleton.xNominal();
+    final axis:HobberDriveAxis = {
       skeleton: skeleton,
       id: "X",
       drive: SupportedScrewDrive.m60dBk12(true),
@@ -71,11 +71,11 @@ class HobberDrives {
 
   /** Y is the library module's screw in the unchanged hobber work frame. */
   public static function y(skeleton:HobberSkeleton):HobberDriveAxis return axes.get(skeleton.key() + "/Y", () -> {
-    var s = skeleton.moduleSpec(), pose = skeleton.modulePose(), local = s.axis();
-    var p = F.transformPoint(pose, local.start[0], local.start[1], local.start[2]);
-    var d = F.transformVector(pose, local.direction[0], local.direction[1], local.direction[2]);
-    var n = F.transformVector(pose, local.normal[0], local.normal[1], local.normal[2]);
-    var up = F.transformVector(F.compose(pose, s.nutPose()), 0, 1, 0);
+    final s = skeleton.moduleSpec(), pose = skeleton.modulePose(), local = s.axis();
+    final p = F.transformPoint(pose, local.start[0], local.start[1], local.start[2]);
+    final d = F.transformVector(pose, local.direction[0], local.direction[1], local.direction[2]);
+    final n = F.transformVector(pose, local.normal[0], local.normal[1], local.normal[2]);
+    final up = F.transformVector(F.compose(pose, s.nutPose()), 0, 1, 0);
     return {
       skeleton: skeleton,
       id: "Y",
@@ -114,12 +114,12 @@ class HobberDrives {
     axis.drive.floating.footPinned = true;
   }
 
-  static final zDriveCache = new machinekit.cache.Once<SupportedScrewDrive>();
+  static final zDriveCache = machinekit.cache.Once<SupportedScrewDrive>();
 
   /** Z with its screw at `y` across the machine (not cached). */
   public static function zAt(skeleton:HobberSkeleton, y:Float):HobberDriveAxis {
-    var drive = zDriveCache.get(() -> {
-      var built = SupportedScrewDrive.m60dBk12Braked(true);
+    final drive = zDriveCache.get(() -> {
+      final built = SupportedScrewDrive.m60dBk12Braked(true);
       built.fixed.footPinned = true;
       built.floating.footPinned = true;
       return built;
@@ -153,12 +153,12 @@ class HobberDrives {
 
   public static function poses(d:HobberDriveAxis):Map<String, AssemblyFrame> {
     if (d.id == "Y") {
-      var at = d.drive.poses(d.axis, d.length, d.nutStation);
+      final at = d.drive.poses(d.axis, d.length, d.nutStation);
       at.set("nut", F.compose(d.skeleton.modulePose(), d.skeleton.moduleSpec().nutPose()));
       return at;
     }
-    var at = d.drive.poses(d.axis, d.length, d.nutStation);
-    var nut = at.get("nut");
+    final at = d.drive.poses(d.axis, d.length, d.nutStation);
+    final nut = at.get("nut");
     if (nut == null) throw "Hobber drive lost its nut pose";
     at.set("nut", AxisBuilder.orient(nut.x, nut.y, nut.z, d.nutUp,
       d.id == "X" ? [for (c in d.axis.direction) -c] : d.axis.direction));
@@ -168,24 +168,25 @@ class HobberDrives {
   /** X and Z nut blocks; Y uses the module's integral nut carrier. */
   public static function nutBlock(d:HobberDriveAxis, nut:BallNut):NutBlock {
     if (d.id == "Y") throw "Y uses ScrewLinearModule nutCarrier";
-    return new NutBlock("HOBBER-" + d.id + "-NUT-BLOCK", nut, d.blockHeight, null, null, NutBlock.BASE_EDGE,
+    return NutBlock("HOBBER-" + d.id + "-NUT-BLOCK", nut, d.blockHeight, null, null, NutBlock.BASE_EDGE,
       NutBlock.BASE_DEPTH, true);
   }
 
   /** The nut block's world frame: the nut's pose composed with the nut's flange seat. */
   public static function nutBlockPose(d:HobberDriveAxis, nut:BallNut):AssemblyFrame {
-    var face = nut.mountingFace();
+    final face = nut.mountingFace();
     if (face == null) throw "Hobber nut has no mounting face";
-    var nutPose = poses(d).get("nut");
+    final nutPose = poses(d).get("nut");
     if (nutPose == null) throw "Hobber drive lost its nut pose";
     return F.compose(nutPose, face.pose);
   }
 
   /** The block's two carriage bolts: mouths on its base end, direction out of the block into the carriage. */
   public static function nutBlockHoles(d:HobberDriveAxis, nut:BallNut, block:NutBlock):Array<HobberDriveHole> {
-    var pose = nutBlockPose(d, nut), out = F.transformVector(pose, 0, -1, 0);
+    final pose = nutBlockPose(d, nut);
+    final out = F.transformVector(pose, 0, -1, 0);
     return [for (x in block.baseHoleXs()) {
-      var p = F.transformPoint(pose, x, -block.centreHeight, block.thickness / 2);
+      final p = F.transformPoint(pose, x, -block.centreHeight, block.thickness / 2);
       {
         position: [p.x, p.y, p.z], direction: [out.x, out.y, out.z], diameter: 6.6, depth: 0.0
       };
@@ -197,7 +198,7 @@ class HobberDrives {
     return [for (h in d.drive.seatHoles(d.axis, d.length)) if (h.support == support) {
       var drill = h.diameter;
       if (h.kind == "tapped") {
-        var thread = h.thread;
+        final thread = h.thread;
         if (thread == null) throw "Tapped seat hole requires thread";
         drill = machinekit.standard.SocketHeadCapScrew.catalog().get(thread).tapDrill;
       }
@@ -214,16 +215,17 @@ class HobberDrives {
   /** The same holes as `seatHoles`, with their kind and thread, for a drawing's hole table (world frame). */
   public static function seatRouteHoles(d:HobberDriveAxis,
       support:String):Array<machinekit.component.ManufacturingRoute.RouteHole> {
-    var counts = new Map<String, Int>(), result = [];
+    final counts = Map<String, Int>();
+    final result = [];
     for (h in d.drive.seatHoles(d.axis, d.length)) {
       if (h.support == support) {
         var spec = null;
         if (h.kind == "tapped") {
-          var thread = h.thread;
+          final thread = h.thread;
           if (thread == null) throw "Tapped seat hole requires thread";
           spec = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
         }
-        var n = (counts.get(h.kind) ?? 0) + 1;
+        final n = (counts.get(h.kind) ?? 0) + 1;
         counts.set(h.kind, n);
         result.push({
           id: (h.kind == "dowel" ? "D" : "T") + n,
@@ -247,31 +249,35 @@ class HobberDrives {
    * {x0, x1, y0, y1, z0, z1} in world mm.
    */
   public static function mountRelief(d:HobberDriveAxis):Array<Float> {
-    var mount = d.drive.fixed, pose = poses(d).get("mount");
+    final mount = d.drive.fixed;
+    final pose = poses(d).get("mount");
     if (pose == null) throw "Hobber drive lost its mount pose";
-    var resolvedPose = pose;
+    final resolvedPose = pose;
     return reliefs.get(mount.geometryKey() + "|" + materia.project.CanonicalJson.write(resolvedPose),
       () -> measureRelief(mount, resolvedPose));
   }
 
   /** Reliefs by the mount's geometry and pose: the saddle's pad and pieces ask for the same mount's relief, and each answer
    * cuts the supplier body. */
-  static final reliefs = new machinekit.cache.Memo<Array<Float>>("hobber-mount-reliefs", 64, bounds -> bounds.copy());
+  static final reliefs = machinekit.cache.Memo<Array<Float>>("hobber-mount-reliefs", 64, bounds -> bounds.copy());
 
   static function measureRelief(mount:machinekit.component.MachineComponent,
       pose:AssemblyFrame):Array<Float> {
-    var body = mount.geometry();
-    var slab = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-200, 200, -10, 0, -100, 300));
-    var hanging = body.combineKept(slab, cadkit.modeling.Mode.Intersect);
+    final body = mount.geometry();
+    final slab = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-200, 200, -10, 0, -100, 300));
+    final hanging = body.combineKept(slab, cadkit.modeling.Mode.Intersect);
     body.close();
     slab.close();
-    var bounds = hanging.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
+    final bounds = hanging.shape.bounds();
+    final lo = bounds.get_min();
+    final hi = bounds.get_max();
     hanging.close();
-    var result = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+    final result = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
     for (x in [lo.get_x(), hi.get_x()]) {
       for (y in [lo.get_y() - 0.5, 0.0]) {
         for (z in [lo.get_z(), hi.get_z()]) {
-          var p = F.transformPoint(pose, x, y, z), q = [p.x, p.y, p.z];
+          final p = F.transformPoint(pose, x, y, z);
+          final q = [p.x, p.y, p.z];
           for (i in 0...3) {
             result[i] = Math.min(result[i], q[i] - 0.5);
             result[i + 3] = Math.max(result[i + 3], q[i] + 0.5);
@@ -285,12 +291,13 @@ class HobberDrives {
   /** Matched short ground bars: height is the bought support's foot plane
    * minus the cast insert plane, never a new typed axis height. */
   public static function barThickness(d:HobberDriveAxis):Float {
-    var kind = d.id == "X" ? "bed" : "column",
-      row = d.skeleton.foundationPlacements(kind).filter(r -> r.id == "driveSeat")[0];
-    var top = F.transformPoint(F.compose(d.skeleton.foundationDatum(kind), row.pose), 0, 0,
+    final kind = d.id == "X" ? "bed" : "column";
+    final row = d.skeleton.foundationPlacements(kind).filter(r -> r.id == "driveSeat")[0];
+    final top = F.transformPoint(F.compose(d.skeleton.foundationDatum(kind), row.pose), 0, 0,
       row.part.boxDimensions(row.id).height);
-    var p = seatHoles(d, "fixed")[0].position, n = d.axis.normal;
-    var thickness = (p[0] - top.x) * n[0] + (p[1] - top.y) * n[1] + (p[2] - top.z) * n[2];
+    final p = seatHoles(d, "fixed")[0].position;
+    final n = d.axis.normal;
+    final thickness = (p[0] - top.x) * n[0] + (p[1] - top.y) * n[1] + (p[2] - top.z) * n[2];
     return thickness.roundTo(3);
   }
   /** Width of the ground bar under one support, across the screw: its tapped seat holes + 3 diameters, up to 5 mm. */
@@ -299,7 +306,9 @@ class HobberDrives {
     for (i in 0...3) {
       if (Math.abs(d.axis.normal[i]) <= 0.5 && Math.abs(d.axis.direction[i]) <= 0.5) ci = i;
     }
-    var lo = 1e9, hi = -1e9, diameter = 0.0;
+    var lo = 1e9;
+    var hi = -1e9;
+    var diameter = 0.0;
     for (h in seatRouteHoles(d, support)) {
       if (h.kind == "tapped") {
         lo = Math.min(lo, h.position[ci]);
@@ -315,8 +324,10 @@ class HobberDrives {
     for (i in 0...3) {
       if (Math.abs(d.axis.direction[i]) > 0.5) ai = i;
     }
-    var holes = seatRouteHoles(d, support).filter(h -> h.kind == "tapped");
-    var alo = 1e9, ahi = -1e9, diameter = 0.0;
+    final holes = seatRouteHoles(d, support).filter(h -> h.kind == "tapped");
+    var alo = 1e9;
+    var ahi = -1e9;
+    var diameter = 0.0;
     for (h in holes) {
       alo = Math.min(alo, h.position[ai]);
       ahi = Math.max(ahi, h.position[ai]);
@@ -324,7 +335,7 @@ class HobberDrives {
     }
     var length = Math.ceil((ahi - alo + 3 * diameter) / 5) * 5;
     if (support == "floating") {
-      var face = d.drive.floating.mountingFace();
+      final face = d.drive.floating.mountingFace();
       if (face == null) throw "Floating support needs a declared bearing face";
       // Cover the declared foot contact extent as well as the bolt-edge lands.
       length = Math.ceil(Math.max(length, Math.max(d.drive.floating.length, face.height)) / 5) * 5;
@@ -338,25 +349,29 @@ class HobberDrives {
 
   public static function padBounds(d:HobberDriveAxis, support:String, width:Float, thickness:Float,
       margin:Float = 18):Array<Float> {
-    var holes = seatHoles(d, support), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    final holes = seatHoles(d, support);
+    final lo = [1e9, 1e9, 1e9];
+    final hi = [-1e9, -1e9, -1e9];
     for (h in holes) {
       for (i in 0...3) {
         lo[i] = Math.min(lo[i], h.position[i]);
         hi[i] = Math.max(hi[i], h.position[i]);
       }
     }
-    var n = d.axis.normal, a = d.axis.direction, result = [0.0, 0, 0, 0, 0, 0];
+    final n = d.axis.normal;
+    final a = d.axis.direction;
+    final result = [0.0, 0, 0, 0, 0, 0];
     for (i in 0...3) {
       if (Math.abs(n[i]) > 0.5) {
         // Normal axis: the seat plane is where the holes are; the pad lies on the far side of it from the screw.
-        var plane = lo[i];
+        final plane = lo[i];
         result[i] = n[i] > 0 ? plane - thickness : plane;
         result[i + 3] = n[i] > 0 ? plane : plane + thickness;
       } else if (Math.abs(a[i]) > 0.5) {
         result[i] = lo[i] - margin;
         result[i + 3] = hi[i] + margin;
       } else {
-        var centre = (lo[i] + hi[i]) / 2;
+        final centre = (lo[i] + hi[i]) / 2;
         result[i] = centre - width / 2;
         result[i + 3] = centre + width / 2;
       }

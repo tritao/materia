@@ -36,41 +36,27 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Block riding the lead screw. CAD frame: bore centred, spanning z=0..length. */
 class Carriage extends MachineComponent {
-  public final boreDiameter:Float;
-  public final width:Float;
-  public final length:Float;
-  public final guideSpacing:Float;
-  public final guideSeatDiameter:Float;
-  public final guideSeatFit:BearingHousingFit;
   /** Carriage-side mounting frame for a profile rail block, when this carriage uses one. */
   public final railMountY:Float;
   public final hasRailMount:Bool;
-  public final nut:LeadScrewNut;
 
-  public function new(boreDiameter:Float,
-      width:Float,
-      length:Float,
-      guideSpacing:Float,
-      guideSeatDiameter:Float,
-      nut:LeadScrewNut,
-      guideSeatFit:BearingHousingFit = Slip,
+  public function new(public final boreDiameter:Float,
+      public final width:Float,
+      public final length:Float,
+      public final guideSpacing:Float,
+      public final guideSeatDiameter:Float,
+      public final nut:LeadScrewNut,
+      public final guideSeatFit:BearingHousingFit = Slip,
       ?railMountY:Float) {
-    var widthText = Dimension.format(width),
-      lengthText = Dimension.format(length);
+    final widthText = Dimension.format(width);
+    final lengthText = Dimension.format(length);
     super(numberFor(boreDiameter, width, length, guideSpacing, guideSeatDiameter, nut, guideSeatFit, railMountY),
       'Lead-screw carriage ${widthText}x${widthText}x$lengthText',
       "aluminium 6061");
-    this.boreDiameter = boreDiameter;
-    this.width = width;
-    this.length = length;
-    this.guideSpacing = guideSpacing;
-    this.guideSeatDiameter = guideSeatDiameter;
-    this.guideSeatFit = guideSeatFit;
     this.railMountY = railMountY ?? 0;
     this.hasRailMount = railMountY != null;
-    this.nut = nut;
     if (isExactly(Carriage)) {
-      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     }
     addConnector("bore", Axis, AssemblyFrames.axial(0, 0, length / 2));
@@ -82,7 +68,7 @@ class Carriage extends MachineComponent {
 
   static function numberFor(bore:Float, width:Float, length:Float, guideSpacing:Float,
       guideSeat:Float, nut:LeadScrewNut, fit:BearingHousingFit, railY:Null<Float>):String {
-    var key = materia.project.CanonicalJson.write([
+    final key = materia.project.CanonicalJson.write([
       [
         bore,
         width,
@@ -103,10 +89,10 @@ class Carriage extends MachineComponent {
     return machinekit.component.PartNumbers.geometry("CARRIAGE", "LEAD-SCREW", key);
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.assembly.carriage",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.assembly.carriage",
       [
         ComponentRecipeSupport.length("boreDiameter", 8),
         ComponentRecipeSupport.length("width", 70),
@@ -123,12 +109,12 @@ class Carriage extends MachineComponent {
   }
 
   static function fromRecipe(v:machinekit.component.ComponentValues):Carriage {
-    return new Carriage(v.number("boreDiameter"),
+    return Carriage(v.number("boreDiameter"),
       v.number("width"),
       v.number("length"),
       v.number("guideSpacing"),
       v.number("guideSeatDiameter"),
-      new LeadScrewNut(LeadScrewThread.fromValues(v), v.integer("nutBoltCount")),
+      LeadScrewNut(LeadScrewThread.fromValues(v), v.integer("nutBoltCount")),
       machinekit.standard.BearingFit.housingFromToken(v.token("guideSeatFit")),
       v.boolean("hasRailMount") ? v.number("railMountY") : null);
   }
@@ -137,7 +123,7 @@ class Carriage extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(Carriage) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues {
-    var values = LeadScrewThread.toValues(nut.thread);
+    final values = LeadScrewThread.toValues(nut.thread);
     values.setNumber("boreDiameter", boreDiameter).setNumber("width", width).setNumber("length",
       length).setNumber("guideSpacing",
       guideSpacing).setNumber("guideSeatDiameter",
@@ -153,15 +139,16 @@ class Carriage extends MachineComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body = b.label(b.boxBetween(-width / 2, width / 2, -width / 2, width / 2, 0, length), "Body");
+    final body = b.label(b.boxBetween(-width / 2, width / 2, -width / 2, width / 2, 0, length), "Body");
     if (detail == Envelope) return body;
-    var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1)], labels = ["Bore"];
+    final tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(boreDiameter / 2, -0.1, length + 0.1)];
+    var labels = ["Bore"];
     if (!hasRailMount) {
       tools.push(b.cylinderZ(guideSeatDiameter / 2, -0.1, length + 0.1, -guideSpacing));
       tools.push(b.cylinderZ(guideSeatDiameter / 2, -0.1, length + 0.1, guideSpacing));
       labels = labels.concat(["Left guide", "Right guide"]);
     }
-    var mountHoleRadius = nut.mountScrewPart(10).clearanceDiameter(Medium) / 2;
+    final mountHoleRadius = nut.mountScrewPart(10).clearanceDiameter(Medium) / 2;
     for (k => point in nut.boltPattern()) {
       tools.push(b.cylinderZ(mountHoleRadius, -0.1, length + 0.1, point.x, point.y));
       labels.push('Nut bolt ${k + 1}');
@@ -209,8 +196,6 @@ class LinearAxis extends MachineAssembly {
   public final flangeBearingB:FlangeBearingAssembly;
   public final rail:RectTube;
   public final frame:FrameAssembly;
-  public final stroke:Float;
-  public final margin:Float;
   public final length:Float;
   /** World z of the screw's input end, with the motor at the identity pose. */
   public final screwStart:Float;
@@ -228,17 +213,15 @@ class LinearAxis extends MachineAssembly {
    */
   public function new(motorFrame:Int = 23,
       screwDiameter:Float = 10,
-      stroke:Float = 200,
+      public final stroke:Float = 200,
       ?bearingDesignation:String,
-      margin:Float = 30,
+      public final margin:Float = 30,
       ?thread:LeadScrewThread,
       ?railProfile:String) {
     super();
     if (!(screwDiameter > 0)) throw "Linear axis needs a positive screw diameter";
     if (!(stroke > 0)) throw "Linear axis needs a positive stroke";
     if (!(margin > 0)) throw "Linear axis needs a positive end margin";
-    this.stroke = stroke;
-    this.margin = margin;
     motor = NemaStepper.frame(motorFrame);
     bearing = bearingDesignation
       == null ? matchingBearing(screwDiameter) : DeepGrooveBearing.metric(bearingDesignation);
@@ -246,30 +229,30 @@ class LinearAxis extends MachineAssembly {
       < 1e-9)) {
       throw 'Bearing "${bearing.spec.designation}" bore does not match the screw diameter';
     }
-    flangeBearingA = new FlangeBearingAssembly(bearing);
-    flangeBearingB = new FlangeBearingAssembly(bearing);
-    coupling = new ShaftCoupling(motor.variant.shaftDiameter, screwDiameter);
+    flangeBearingA = FlangeBearingAssembly(bearing);
+    flangeBearingB = FlangeBearingAssembly(bearing);
+    coupling = ShaftCoupling(motor.variant.shaftDiameter, screwDiameter);
     if (thread == null
       && screwDiameter != 10) {
       throw "Linear axis needs an explicit thread for a nondefault screw diameter";
     }
-    var threadSpec = thread ?? new LeadScrewThread(MetricTrapezoidal, 10, 2);
+    final threadSpec = thread ?? LeadScrewThread(MetricTrapezoidal, 10, 2);
     if (Math.abs(threadSpec.screwDiameter - screwDiameter)
       > 1e-9) {
       throw "Linear axis thread diameter must match the screw diameter";
     }
-    nut = new LeadScrewNut(threadSpec);
-    var profileSpec = railProfile == null ? null : LinearRailSystem.catalog().get(railProfile);
-    var guideBearingSpec = LinearBearing.metric("LM8UU");
+    nut = LeadScrewNut(threadSpec);
+    final profileSpec = railProfile == null ? null : LinearRailSystem.catalog().get(railProfile);
+    final guideBearingSpec = LinearBearing.metric("LM8UU");
     guideSpacing = Math.max(Math.max(25, screwDiameter * 2.5),
       flangeBearingA.housing.face / 2 + guideBearingSpec.boreDiameter / 2 + RAIL_GAP);
-    var guideSeatFit = BearingHousingFit.Slip;
-    var guideSeatDiameter = guideBearingSpec.housingSeatDiameter(guideSeatFit);
+    final guideSeatFit = BearingHousingFit.Slip;
+    final guideSeatDiameter = guideBearingSpec.housingSeatDiameter(guideSeatFit);
     var carriageWidth = 2 * (guideSpacing + guideSeatDiameter / 2 + 5);
     if (profileSpec != null) carriageWidth = Math.max(carriageWidth, profileSpec.blockWidth + 10);
     var carriageLength = Math.max(screwDiameter * 6, guideBearingSpec.length + 4);
     if (profileSpec != null) carriageLength = Math.max(carriageLength, profileSpec.blockLength + 4);
-    carriage = new Carriage(screwDiameter,
+    carriage = Carriage(screwDiameter,
       carriageWidth,
       carriageLength,
       guideSpacing,
@@ -281,16 +264,16 @@ class LinearAxis extends MachineAssembly {
       + nut.flangeThickness))) {
       throw "Linear axis end margin must clear the flange housing screw heads and lead nut";
     }
-    var depth = flangeBearingA.housing.depth;
+    final depth = flangeBearingA.housing.depth;
     bearingAPosition = coupling.length / 2 + COUPLING_GAP + depth / 2;
     travelMin = bearingAPosition + depth / 2 + margin + carriage.length / 2;
     travelMax = travelMin + stroke;
     bearingBPosition = travelMax + carriage.length / 2 + margin + depth / 2;
     length = bearingBPosition + depth / 2;
     screwStart = motor.connector("shaftTip").frame.z;
-    screw = new LeadScrew(threadSpec, length);
+    screw = LeadScrew(threadSpec, length);
     if (profileSpec == null) {
-      guideSystem = new LinearGuideSystem("LM8UU", guideSpacing, length, BearingShaftFit.Slip, guideSeatFit);
+      guideSystem = LinearGuideSystem("LM8UU", guideSpacing, length, BearingShaftFit.Slip, guideSeatFit);
       guideSystem.validateCarriage(carriage.width, carriage.length);
       guideRodA = guideSystem.rodA;
       guideRodB = guideSystem.rodB;
@@ -301,7 +284,7 @@ class LinearAxis extends MachineAssembly {
     } else {
       // Keep the existing round-guide fields populated for source compatibility. The selected
       // rail guide is the assembly/BOM path whenever `railGuide` is non-null.
-      guideSystem = new LinearGuideSystem("LM8UU", guideSpacing, length, BearingShaftFit.Slip, guideSeatFit);
+      guideSystem = LinearGuideSystem("LM8UU", guideSpacing, length, BearingShaftFit.Slip, guideSeatFit);
       guideRodA = guideSystem.rodA;
       guideRodB = guideSystem.rodB;
       guideBearingA = guideSystem.bearingA;
@@ -310,22 +293,22 @@ class LinearAxis extends MachineAssembly {
         stroke + 2 * profileSpec.railEndMargin + profileSpec.blockLength);
       railGuideOffset = travelMin - railGuide.travelMin;
     }
-    rail = new RectTube(Math.max(20, screwDiameter * 2), Math.max(15, screwDiameter * 1.5), 2);
-    var housing = flangeBearingA.housing;
-    var screwHeadReach = housing.boltSpacing / 2 + flangeBearingA.screw.spec.headDiameter / 2;
+    rail = RectTube(Math.max(20, screwDiameter * 2), Math.max(15, screwDiameter * 1.5), 2);
+    final housing = flangeBearingA.housing;
+    final screwHeadReach = housing.boltSpacing / 2 + flangeBearingA.screw.spec.headDiameter / 2;
     var reach = Math.max(Math.max(housing.face / 2, screwHeadReach),
       Math.max(carriage.width, coupling.outerDiameter) / 2);
     if (profileSpec != null) reach = Math.max(reach, -carriage.railMountY + profileSpec.railHeight);
-    var railY = -(reach + RAIL_GAP + rail.height / 2);
-    frame = new FrameAssembly();
+    final railY = -(reach + RAIL_GAP + rail.height / 2);
+    frame = FrameAssembly();
     frame.point("railStart", 0, railY, screwStart);
     frame.point("railEnd", 0, railY, screwStart + length);
     frame.member("rail", "railStart", "railEnd", rail);
-    var sectionArea = rail.width * rail.height - (rail.width - 2 * rail.wall) * (rail.height - 2 * rail.wall);
+    final sectionArea = rail.width * rail.height - (rail.width - 2 * rail.wall) * (rail.height - 2 * rail.wall);
     addBomItem(railBomItem(),
       1,
       machinekit.assembly.MachineAssembly.AssemblyBomMass.Point(sectionArea * length * 1e-9 * 7850,
-      new cadkit.modeling.Vector(0, railY, screwStart + length / 2)));
+      cadkit.modeling.Vector(0, railY, screwStart + length / 2)));
     configureAssembly();
   }
 
@@ -337,7 +320,7 @@ class LinearAxis extends MachineAssembly {
       stroke:Float = 200,
       ?bearingDesignation:String,
       margin:Float = 30,
-      ?thread:LeadScrewThread):LinearAxis return new LinearAxis(motorFrame,
+      ?thread:LeadScrewThread):LinearAxis return LinearAxis(motorFrame,
     screwDiameter,
     stroke,
     bearingDesignation,
@@ -357,7 +340,7 @@ class LinearAxis extends MachineAssembly {
 
   /** Compatibility model using the unprefixed ids. */
   public function assembly():AssemblyModel {
-    var model = new AssemblyModel();
+    final model = AssemblyModel();
     addTo(model, "");
     return model;
   }
@@ -377,7 +360,7 @@ class LinearAxis extends MachineAssembly {
       "shaftTip",
       "carriage",
       "bore",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       travelMin,
       // The carriage can pass either end of its stroke by the end margin before it meets a bearing housing.
       {lower: travelMin, upper: travelMax, velocity: null, effort: null, overtravel: margin}
@@ -398,18 +381,18 @@ class LinearAxis extends MachineAssembly {
       addComponent("guideBearingB", guideBearingB);
       addMate("guide-bearing-a", "fixed", "carriage", "guideA", "guideBearingA", "axis");
       addMate("guide-bearing-b", "fixed", "carriage", "guideB", "guideBearingB", "axis");
-      var poseGuideA:AssemblyFrame = new AssemblyFrame(-guideSpacing, 0, screwStart, 0, 0, 0, 1);
-      var poseGuideB:AssemblyFrame = new AssemblyFrame(guideSpacing, 0, screwStart, 0, 0, 0, 1);
+      final poseGuideA:AssemblyFrame = AssemblyFrame(-guideSpacing, 0, screwStart, 0, 0, 0, 1);
+      final poseGuideB:AssemblyFrame = AssemblyFrame(guideSpacing, 0, screwStart, 0, 0, 0, 1);
       addComponent("guideRodA", guideRodA, poseGuideA);
       addComponent("guideRodB", guideRodB, poseGuideB);
       exposeConnector("guideA", "guideRodA", "input");
       exposeConnector("guideB", "guideRodB", "input");
     } else {
-      var profileRailPose:AssemblyFrame = new AssemblyFrame(0, carriage.railMountY, screwStart + railGuideOffset, 0, 0,
+      final profileRailPose:AssemblyFrame = AssemblyFrame(0, carriage.railMountY, screwStart + railGuideOffset, 0, 0,
         0, 1);
       addComponent("profileRail", railGuide.rail, profileRailPose);
       for (i in 0...railGuide.blocks.length) {
-        var blockId = 'profileBlock${i + 1}';
+        final blockId = 'profileBlock${i + 1}';
         addComponent(blockId, railGuide.blocks[i]);
         addMate('profile-block-carriage-$i', "fixed", "carriage", "railMount", blockId, "rail");
         addConstraintOnAxis('profile-block-rail-$i',
@@ -418,30 +401,31 @@ class LinearAxis extends MachineAssembly {
           "axis",
           blockId,
           "rail",
-          new AssemblyVector(0, 1, 0));
+          AssemblyVector(0, 1, 0));
       }
     }
-    var depth = flangeBearingA.housing.depth;
+    final depth = flangeBearingA.housing.depth;
     // Housing A: mounting face (local z=0) toward the motor.
-    var poseA:AssemblyFrame = new AssemblyFrame(0, 0, screwStart + bearingAPosition - depth / 2, 0, 0, 0, 1);
+    final poseA:AssemblyFrame = AssemblyFrame(0, 0, screwStart + bearingAPosition - depth / 2, 0, 0, 0, 1);
     // Housing B: turned half a turn about X so its mounting face points at the far end.
-    var poseB:AssemblyFrame = new AssemblyFrame(0, 0, screwStart + bearingBPosition + depth / 2, 1, 0, 0, 0);
+    final poseB:AssemblyFrame = AssemblyFrame(0, 0, screwStart + bearingBPosition + depth / 2, 1, 0, 0, 0);
     addFlangeAssembly("flangeA", flangeBearingA, poseA);
     addFlangeAssembly("flangeB", flangeBearingB, poseB);
   }
 
   function addFlangeAssembly(prefix:String, flange:FlangeBearingAssembly, pose:AssemblyFrame):Void {
-    var housingId = '$prefix-housing', bearingId = '$prefix-bearing';
+    final housingId = '$prefix-housing';
+    final bearingId = '$prefix-bearing';
     addComponent(housingId, flange.housing, pose);
     addComponent(bearingId, flange.bearing);
     addMate('$prefix-bearing-seat', "fixed", housingId, "bore", bearingId, "axis");
     exposeConnector('$prefix-bearingAxis', bearingId, "axis");
     for (i in 1...5) {
-      var bolt = flange.housing.connector('bolt$i').frame;
+      final bolt = flange.housing.connector('bolt$i').frame;
       addMemberConnector(housingId,
         'bolt${i}Head',
-        new AssemblyFrame(bolt.x, bolt.y, bolt.z + flange.housing.depth, bolt.qx, bolt.qy, bolt.qz, bolt.qw));
-      var screwId = '$prefix-screw$i';
+        AssemblyFrame(bolt.x, bolt.y, bolt.z + flange.housing.depth, bolt.qx, bolt.qy, bolt.qz, bolt.qw));
+      final screwId = '$prefix-screw$i';
       addComponent(screwId, flange.screw);
       addMate('$screwId-seat', "fixed", housingId, 'bolt${i}Head', screwId, "head");
     }
@@ -456,7 +440,7 @@ class LinearAxis extends MachineAssembly {
 
   /** The rail as a BOM line: its profile cut to the screw length. */
   public function railBomItem():BomItem {
-    var lengthText = Dimension.format(length);
+    final lengthText = Dimension.format(length);
     return {
       partNumber: '${rail.designation}-L$lengthText',
       fingerprint: machinekit.component.BomRevision.fingerprint([

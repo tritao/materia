@@ -13,38 +13,38 @@ abstract Degrees(Float) {
     inline get return this;
   }
 
-  public static inline function of(value:Float):Degrees return new Degrees(value);
+  public static inline function of(value:Float):Degrees return Degrees(value);
 
-  public static inline function zero():Degrees return new Degrees(0.0);
+  public static inline function zero():Degrees return Degrees(0.0);
 
   public static function checked(value:Float, what:String = "Degrees"):Degrees {
-    if (!Math.isFinite(value)) throw new Exception('$what must be finite');
-    return new Degrees(value);
+    if (!Math.isFinite(value)) throw Exception('$what must be finite');
+    return Degrees(value);
   }
 
   public inline function isFinite():Bool return Math.isFinite(this);
 
-  public inline function abs():Degrees return new Degrees(Math.abs(this));
+  public inline function abs():Degrees return Degrees(Math.abs(this));
 
   public inline function toRadians():Radians return Radians.of(this * (Math.PI / 180.0));
 
   @:op(A + B)
-  public static inline function add(a:Degrees, b:Degrees):Degrees return new Degrees(a.value + b.value);
+  public static inline function add(a:Degrees, b:Degrees):Degrees return Degrees(a.value + b.value);
 
   @:op(A - B)
-  public static inline function sub(a:Degrees, b:Degrees):Degrees return new Degrees(a.value - b.value);
+  public static inline function sub(a:Degrees, b:Degrees):Degrees return Degrees(a.value - b.value);
 
   @:op(-A)
-  public static inline function negate(a:Degrees):Degrees return new Degrees(-a.value);
+  public static inline function negate(a:Degrees):Degrees return Degrees(-a.value);
 
   @:op(A * B)
-  public static inline function scaleRight(a:Degrees, factor:Float):Degrees return new Degrees(a.value * factor);
+  public static inline function scaleRight(a:Degrees, factor:Float):Degrees return Degrees(a.value * factor);
 
   @:op(A * B)
-  public static inline function scaleLeft(factor:Float, a:Degrees):Degrees return new Degrees(factor * a.value);
+  public static inline function scaleLeft(factor:Float, a:Degrees):Degrees return Degrees(factor * a.value);
 
   @:op(A / B)
-  public static inline function divScalar(a:Degrees, divisor:Float):Degrees return new Degrees(a.value / divisor);
+  public static inline function divScalar(a:Degrees, divisor:Float):Degrees return Degrees(a.value / divisor);
 
   @:op(A / B)
   public static inline function ratio(a:Degrees, b:Degrees):Float return a.value / b.value;

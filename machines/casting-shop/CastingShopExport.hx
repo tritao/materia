@@ -38,7 +38,8 @@ class CastingShopExport {
 
   static function processSpec(recipe:materia.tooling.ToolingRecipe,
       id:String):materia.tooling.process.CastingProcessSpec {
-    final args = std.process.Environment.arguments(), index = args.indexOf("--process-spec");
+    final args = std.process.Environment.arguments();
+    final index = args.indexOf("--process-spec");
     if (index < 0) {
       final result = CastingShopRecipe.process(recipe, id);
       return {
@@ -75,7 +76,8 @@ class CastingShopExport {
       ?sourceReview:(materia.tooling.casting.CastingMoldPlan) -> Array<ToolingValidation>):Void {
     final recordsOnly = std.process.Environment.arguments().contains("--records-only");
     final name = stem + "-fabrication" + (recordsOnly ? "-records" : "");
-    final destination = root + "/build/tooling/" + name, dir = destination + "-stage";
+    final destination = root + "/build/tooling/" + name;
+    final dir = destination + "-stage";
     removeGenerated(dir);
     machinekit.tooling.ToolingFiles.directory(dir);
     final p = CastingMoldCad.plan(document, options);
@@ -114,7 +116,8 @@ class CastingShopExport {
         "Records-only export did not run CAD/sequence validation.",
         []));
     }
-    final panels = ToolingFabricationExport.panels(p, f), settings = CastingShopRecipe.cam(panels);
+    final panels = ToolingFabricationExport.panels(p, f);
+    final settings = CastingShopRecipe.cam(panels);
     final formerShop = machinekit.tooling.FormerShopExport.build(p);
     for (former in formerShop.formers) {
       for (board in former.boards) {
@@ -126,7 +129,7 @@ class CastingShopExport {
             final plane = settings.spoilboardPlane;
             if (plane == null) throw "Former CAM has no declared spoilboard plane";
             final code = CncWriter.write(setup.program,
-              new CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
+              CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
               settings.travelSpace == MachineCoordinates ? settings.travel : null);
             if (std.fs.Files.writeAtomicText(dir + "/" + file,
               "(REVIEW ONLY - former stock, machine, workholding and sealing qualification pending)\n"
@@ -251,10 +254,10 @@ class CastingShopExport {
         }
         final pending = [for (setup in setups) for (reason in setup.readinessPending) reason];
         for (setup in setups) {
-          final programName = setup.id + ".ngc",
-            code = CncWriter.write(setup.program,
-              new CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
-              settings.travelSpace == MachineCoordinates ? settings.travel : null);
+          final programName = setup.id + ".ngc";
+          final code = CncWriter.write(setup.program,
+            CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
+            settings.travelSpace == MachineCoordinates ? settings.travel : null);
           if (std.process.Environment.arguments().contains("--checks") && settings.singleToolPrograms) {
             if (!code.contains("touch off Z with this tool; no length offset") || code.contains("G43"))
               throw "Shipped G49 program must declare per-tool touch-off without length offsets";

@@ -25,12 +25,14 @@ class SurveyCheck {
     if (data.format != "Table" || data.rows.length == 0) return Err("Choose a table of control points");
     final scale = try Survey.sourceScale(data);
     final map = data.mapping;
-    final result = new SurveyCheck();
+    final result = SurveyCheck();
     final labels:Map<String, Bool> = [];
     final positions:Map<String, Bool> = [];
-    var total = 0.0, peak = -1.0;
+    var total = 0.0;
+    var peak = -1.0;
     for (i in 0...data.rows.length) {
-      final row = data.rows[i], line = data.lines[i];
+      final row = data.rows[i];
+      final line = data.lines[i];
       final label = map[0] < 0 ? "P" + (i + 1) : row[map[0]];
       final e = try Survey.mm(row[map[1]], line, scale);
       final n = try Survey.mm(row[map[2]], line, scale);
@@ -40,10 +42,11 @@ class SurveyCheck {
       if (labels.exists(label) || positions.exists(key)) return Err('Duplicate control ID or position on line $line');
       labels.set(label, true);
       positions.set(key, true);
-      final x = site.frame.x(e, n), y = site.frame.y(e, n);
+      final x = site.frame.x(e, n);
+      final y = site.frame.y(e, n);
       final height = site.elevationAt(x, y);
       final delta = height == null ? null : height - z;
-      result.samples.push(new ControlSample(label, x, y, z, height, delta));
+      result.samples.push(ControlSample(label, x, y, z, height, delta));
       if (delta == null) continue;
       result.covered++;
       final magnitude = Math.abs(delta);

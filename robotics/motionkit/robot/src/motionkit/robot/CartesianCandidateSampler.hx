@@ -10,17 +10,15 @@ import spatialkit.Transform3;
 /** One native Cartesian orientation/branch/lift call, with model-derived limits. */
 class CartesianCandidateSampler {
   public final analytic:CartesianAnalyticIk;
-  final group:KinematicGroup;
   final model:mk_serial_cell_model;
   final external:mk_external_lattice;
   final limits:mk_joint_lift_request;
 
-  public function new(group:KinematicGroup) {
-    this.group = group;
-    analytic = new CartesianAnalyticIk(group);
+  public function new(final group:KinematicGroup) {
+    analytic = CartesianAnalyticIk(group);
     // The verified Cartesian descriptor includes every joint, including
     // leading axes marked external by the group classification.
-    var count = group.group.count();
+    final count = group.group.count();
     model = new mk_serial_cell_model();
     model.set_struct_size(mk_serial_cell_model.byteSize());
     model.set_joint_count(count);
@@ -38,7 +36,7 @@ class CartesianCandidateSampler {
     limits.set_joint_count(count);
     for (i in 0...count) {
       model.set_arm_joint_indices(i, i);
-      var bound = group.group.limitsOf(i);
+      final bound = group.group.limitsOf(i);
       limits.set_lower(i, bound.lower);
       limits.set_upper(i, bound.upper);
       limits.set_periodic(i, i >= 3 ? 1 : 0);
@@ -54,14 +52,15 @@ class CartesianCandidateSampler {
       || seed.length != group.group.count()) {
       throw "Cartesian candidate sampling requires a target and complete seed";
     }
-    var orientation = OrientationLattice.describe(freedom, rollCount, tiltRings, azimuthCount);
-    var centre = OrientationLattice.centre(target, freedom);
-    var pose = new mk_analytic_pose();
+    final orientation = OrientationLattice.describe(freedom, rollCount, tiltRings, azimuthCount);
+    final centre = OrientationLattice.centre(target, freedom);
+    final pose = new mk_analytic_pose();
     pose.set_struct_size(mk_analytic_pose.byteSize());
-    var p = [centre.x, centre.y, centre.z], r = [centre.qx, centre.qy, centre.qz, centre.qw];
+    final p = [centre.x, centre.y, centre.z];
+    final r = [centre.qx, centre.qy, centre.qz, centre.qw];
     for (i in 0...3) pose.set_position(i, p[i]);
     for (i in 0...4) pose.set_quaternion(i, r[i]);
-    var result = MotionKitNative.mk_create_cartesian_candidate_batch(analytic.nativeModel(),
+    final result = MotionKitNative.mk_create_cartesian_candidate_batch(analytic.nativeModel(),
       model,
       external,
       orientation,
@@ -90,8 +89,9 @@ class CartesianCandidateSampler {
       jointCount:Int,
       externalCount:Int):Array<LatticeCandidate> {
     return [for (i in 0...count) {
-      var jointOffset = i * jointCount, cellOffset = i * (externalCount + 5);
-      new LatticeCandidate([for (j in 0...jointCount) joints[jointOffset + j]],
+      final jointOffset = i * jointCount;
+      final cellOffset = i * (externalCount + 5);
+      LatticeCandidate([for (j in 0...jointCount) joints[jointOffset + j]],
         [for (j in 0...jointCount) wraps[jointOffset + j]],
         [for (j in 0...externalCount) coordinates[cellOffset + j]],
         coordinates[cellOffset + externalCount],
@@ -103,15 +103,6 @@ class CartesianCandidateSampler {
   }
 }
 class LatticeCandidate {
-  public final q:Array<Float>;
-  public final wraps:Array<Int>;
-  public final external:Array<Int>;
-  public final roll:Int;
-  public final tilt:Int;
-  public final azimuth:Int;
-  public final branch:Int;
-  public final singular:Int;
-  public final singularityKnown:Bool;
   var labelledConfiguration:Null<SixAxisConfiguration>;
   var armIndices:Null<Array<Int>>;
   public var configuration:Null<SixAxisConfiguration> {
@@ -132,25 +123,16 @@ class LatticeCandidate {
   /** Preserve native branch/joint evidence; materialize display labels and
    * turn arrays only when a pin, selected route or caller requests them. */
   public function labelArm(indices:Array<Int>):Void armIndices = indices;
-  public function new(q:Array<Float>,
-      wraps:Array<Int>,
-      external:Array<Int>,
-      roll:Int,
-      tilt:Int,
-      azimuth:Int,
-      branch:Int,
-      singular:Int,
-      singularityKnown:Bool = true,
+  public function new(public final q:Array<Float>,
+      public final wraps:Array<Int>,
+      public final external:Array<Int>,
+      public final roll:Int,
+      public final tilt:Int,
+      public final azimuth:Int,
+      public final branch:Int,
+      public final singular:Int,
+      public final singularityKnown:Bool = true,
       ?configuration:SixAxisConfiguration) {
-    this.q = q;
-    this.wraps = wraps;
-    this.external = external;
-    this.roll = roll;
-    this.tilt = tilt;
-    this.azimuth = azimuth;
-    this.branch = branch;
-    this.singular = singular;
-    this.singularityKnown = singularityKnown;
     this.configuration = configuration;
   }
 }

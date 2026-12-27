@@ -14,7 +14,7 @@ function bareWall(vertical:Bool = false):Plan
 function exampleKitchen():Plan return Plan.load(Embed.text("../../../cabinetrykit/examples/kitchen.hxon")).unwrap();
 
 function runOf(plan:Plan):CabinetRun
-  return plan.levels[0].walls[0].cabinetRun ?? throw new Exception("Missing cabinet run");
+  return plan.levels[0].walls[0].cabinetRun ?? throw Exception("Missing cabinet run");
 
 /** The placed run also passes the checks of the kit that builds its panels. */
 function checkBuilds(plan:Plan):Void {
@@ -23,14 +23,15 @@ function checkBuilds(plan:Plan):Void {
 }
 
 function refusal(result:Result<Plan, String>):String return switch result {
-  case Ok(_): throw new Exception("Expected a refusal");
+  case Ok(_): throw Exception("Expected a refusal");
   case Err(reason): reason;
 }
 
 @:test function runIsAddedToBareWall():Void {
   for (vertical in [false, true]) {
     for (side in ["positive", "negative"]) {
-      final base = bareWall(vertical), wall = base.levels[0].walls[0].id;
+      final base = bareWall(vertical);
+      final wall = base.levels[0].walls[0].id;
       final placed = CabinetEdit.place(base, wall, 3, side).unwrap();
       final run = runOf(placed);
       Expect.equal(run.count, 3);
@@ -66,7 +67,8 @@ function refusal(result:Result<Plan, String>):String return switch result {
 }
 
 @:test function runAvoidsDoorsAndLowWindows():Void {
-  final base = bareWall(), wall = base.levels[0].walls[0].id;
+  final base = bareWall();
+  final wall = base.levels[0].walls[0].id;
   final door = Authoring.opening(base, wall, "door", 500, 900, 2100).unwrap();
   final beside = CabinetEdit.place(door, wall, 3, "positive").unwrap();
   Expect.equal(runOf(beside).along, 1400);
@@ -85,7 +87,7 @@ function refusal(result:Result<Plan, String>):String return switch result {
   for (wall in base.levels[0].walls) {
     final placed = CabinetEdit.place(base, wall.id, 2, "positive").unwrap();
     final level = placed.levels[0];
-    final host = level.walls.find(w -> w.id == wall.id) ?? throw new Exception("Missing wall");
+    final host = level.walls.find(w -> w.id == wall.id) ?? throw Exception("Missing wall");
     Expect.that((host.cabinetRun?.along ?? -1) >= host.startTrim);
     Expect.equal(BaseCabinets.parts(host, level).length, 12);
   }

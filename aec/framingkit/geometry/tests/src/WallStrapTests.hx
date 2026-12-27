@@ -4,11 +4,12 @@ import framingkit.geometry.MachinedProfile;
 import std.test.Expect;
 
 @:test function flatStripsHaveActualThroughHolesOnBothWallAxes():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/wall-bracing.hxon")).unwrap().building);
+  final frame = ResolvedFraming(Plan.load(Embed.text("../../../examples/wall-bracing.hxon")).unwrap().building);
   var count = 0;
   for (run in frame.walls) {
     for (entry in run.schedule) {
-      final m = entry.member, line = m.strap;
+      final m = entry.member;
+      final line = m.strap;
       if (line == null) continue;
       count++;
       final stock = MachinedProfile.forMember(entry);

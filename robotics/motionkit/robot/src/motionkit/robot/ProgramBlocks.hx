@@ -41,8 +41,8 @@ class ProgramBlocks implements ProgramSink implements std.Disposable {
 
   /** The blocks of a finished program, without the empty block its end may close. */
   public function finishedBlocks():Array<ProgramBlock> {
-    var result = blocks.copy();
-    var last = result[result.length - 1];
+    final result = blocks.copy();
+    final last = result[result.length - 1];
     if (last.plans.length == 0 && last.barrier == null) result.pop();
     return result;
   }

@@ -35,15 +35,9 @@ private typedef Design = {
 /** All linked syntax trees are staged before a project is returned. Domain validation belongs to the consuming kit. */
 class ProjectFiles {
   static inline final MAX_NESTING = 16;
-  public final model:ProjectModel;
-  public final source:String;
-  public final documents:Array<LinkedDocument>;
 
-  function new(model:ProjectModel, source:String, documents:Array<LinkedDocument>) {
-    this.model = model;
-    this.source = source;
-    this.documents = documents;
-  }
+  function new(public final model:ProjectModel, public final source:String,
+      public final documents:Array<LinkedDocument>) {}
 
   public function byId(id:String):Null<LinkedDocument> return documents.find(item -> item.link.id == id);
 
@@ -69,8 +63,8 @@ class ProjectFiles {
   static function readLink(root:Root, directory:Path, link:ProjectLink,
       ?template:String):Result<LinkedDocument, String> {
     final prefix = 'Document #${link.id} (${link.source}): ';
-    final design = try readDesign(root, directory, link.source, template).mapErr(e -> prefix + e),
-      doc = design.document;
+    final design = try readDesign(root, directory, link.source, template).mapErr(e -> prefix + e);
+    final doc = design.document;
     final expected = switch link.kind {
       case Building: "Building";
       case Assembly: "assembly";
@@ -201,7 +195,7 @@ class ProjectFiles {
       partLayers: []
     };
     _ = try resolveParts(directory, root, item, [startup]);
-    final files = new ProjectFiles(model, text, [item]);
+    final files = ProjectFiles(model, text, [item]);
     return publish(root, path, files, null, template == null ? null : {source: source, text: template});
   }
 
@@ -289,7 +283,8 @@ class ProjectFiles {
 
   static function stage(root:Root, path:Path, source:String, ?pending:PendingDesign):Result<ProjectFiles, String> {
     final model = try ProjectReader.parse(path.toString(), source);
-    final docs:Array<LinkedDocument> = [], directory = path.parent() ?? Path.of(".");
+    final docs:Array<LinkedDocument> = [];
+    final directory = path.parent() ?? Path.of(".");
     switch model.content {
       case Documents(_, links):
         for (link in links) {
@@ -301,6 +296,6 @@ class ProjectFiles {
       case Generator(_):
         // Generator metadata is inspectable even when the SDK and generator are absent.
     }
-    return Ok(new ProjectFiles(model, source, docs));
+    return Ok(ProjectFiles(model, source, docs));
   }
 }

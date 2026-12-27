@@ -15,7 +15,7 @@ class PanelCatalogueChecks {
   }
   public static function main():Void {
     EnclosureRuleChecks.run();
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (panel in PanelCatalogue.all()) {
       panel.validate();
       check(!seen.exists(panel.id), "Duplicate construction");
@@ -33,20 +33,20 @@ class PanelCatalogueChecks {
       "Composite mass must include core, adhesive and facing in kg/m2");
     check(MaterialLibrary.require("fr-acm").physical.propertiesAssumed == true, "Planning density lost provenance");
     rejected(() -> {
-      new LaminatedPanel("bad-coat",
+      LaminatedPanel("bad-coat",
         [{materialId: "fr-acm", thicknessMm: 4}],
         RouterCut,
         "trim",
         PowderCoat);
     }, "bad-coat");
     rejected(() -> {
-      new LaminatedPanel("bad-layer", [{materialId: "pp", thicknessMm: -1}], RouterCut, "trim");
+      LaminatedPanel("bad-layer", [{materialId: "pp", thicknessMm: -1}], RouterCut, "trim");
     }, "thickness");
     rejected(() -> {
-      new LaminatedPanel("no-layers", [], RouterCut, "trim");
+      LaminatedPanel("no-layers", [], RouterCut, "trim");
     }, "layers");
     rejected(() -> {
-      new LaminatedPanel("bad-fire",
+      LaminatedPanel("bad-fire",
         [{materialId: "pp", thicknessMm: 6}],
         RouterCut,
         "trim",
@@ -54,7 +54,7 @@ class PanelCatalogueChecks {
         {coolantRecord: null, heatLimitC: null, fireClass: "claimed", fireRecord: null, impactRecord: null});
     }, "source record");
     rejected(() -> {
-      new LaminatedPanel("bad-property",
+      LaminatedPanel("bad-property",
         [{materialId: "pp", thicknessMm: 6}],
         RouterCut,
         "trim",

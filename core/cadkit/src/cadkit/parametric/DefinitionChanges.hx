@@ -89,17 +89,9 @@ class InstanceOverrideChange implements DocumentChange {
 }
 
 class InstanceDefinitionChange implements DocumentChange {
-  final document:Document;
-  final instance:InstanceElement;
-  final before:DefinitionId;
-  final after:DefinitionId;
 
-  public function new(document:Document, instance:InstanceElement, before:DefinitionId, after:DefinitionId) {
-    this.document = document;
-    this.instance = instance;
-    this.before = before;
-    this.after = after;
-  }
+  public function new(final document:Document, final instance:InstanceElement, final before:DefinitionId,
+      final after:DefinitionId) {}
 
   public function undo():Void document.restoreInstanceDefinition(instance, before);
 
@@ -107,23 +99,12 @@ class InstanceDefinitionChange implements DocumentChange {
 }
 
 class DefinitionPropertyChange implements DocumentChange {
-  final document:Document;
-  final definition:Definition;
-  final name:String;
-  final before:Null<TypedProperty>;
-  final after:Null<TypedProperty>;
 
-  public function new(document:Document,
-      definition:Definition,
-      name:String,
-      before:Null<TypedProperty>,
-      after:Null<TypedProperty>) {
-    this.document = document;
-    this.definition = definition;
-    this.name = name;
-    this.before = before;
-    this.after = after;
-  }
+  public function new(final document:Document,
+      final definition:Definition,
+      final name:String,
+      final before:Null<TypedProperty>,
+      final after:Null<TypedProperty>) {}
 
   public function undo():Void document.restoreDefinitionProperty(definition, name, before);
 

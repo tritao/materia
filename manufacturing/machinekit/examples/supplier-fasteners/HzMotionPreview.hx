@@ -22,20 +22,21 @@ import materia.assembly.AssemblyFrames as F;
  */
 class HzMotionPreview {
   static function scene(assembly:MachineAssembly, id:String):SceneArtifactData {
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    var parts:Array<SceneArtifactPart> = [],
-      messages:Array<String> = [
-        "HZMotion study: verified BK12-C/BF12/BF15 supplier interfaces; other parts remain drawing geometry.",
-        "Catalog/preview is not a manufacturing release or verified motor/drive selection."
-      ];
+    final parts:Array<SceneArtifactPart> = [];
+    final messages:Array<String> = [
+      "HZMotion study: verified BK12-C/BF12/BF15 supplier interfaces; other parts remain drawing geometry.",
+      "Catalog/preview is not a manufacturing release or verified motor/drive selection."
+    ];
     for (m in assembly.components()) {
-      var geometry = m.component.geometry(), mass:MassProperties;
+      final geometry = m.component.geometry();
+      var mass:MassProperties;
       if ((m.component is MotorMount)) {
-        var supplier = cast(m.component, MotorMount);
+        final supplier = cast(m.component, MotorMount);
         if (supplier.spec.massKg == null) {
-          var physical = geometry.massProperties();
-          mass = new MassProperties(physical.volume * 1e-9 * 7850, physical.centerOfMass, Computed(Preview));
+          final physical = geometry.massProperties();
+          mass = MassProperties(physical.volume * 1e-9 * 7850, physical.centerOfMass, Computed(Preview));
           messages.push(m.id
             + ": unpublished mass; preview uses a steel-volume estimate only. Engineering mass API rejects this estimate.");
         } else {
@@ -56,27 +57,28 @@ class HzMotionPreview {
   }
   public static function preview(?savedDocument:String):Bytes {
     MachineKitRecipes.register();
-    var document = new Document();
+    final document = Document();
     try {
-      var assembly = new MachineAssembly(), i = 0;
+      final assembly = MachineAssembly();
+      var i = 0;
       assembly.group("Motion samples");
       for (name in HzMotionCatalog.models()) {
-        var component = HzMotionParts.of(name, true);
-        var values = component.values();
-        var componentType = component.componentType();
+        final component = HzMotionParts.of(name, true);
+        final values = component.values();
+        final componentType = component.componentType();
         if (componentType == null) throw 'Missing component type for $name';
-        var definition = MachineKitDocuments.define(document, componentType, values);
-        var instance = document.createInstance('catalog$i', definition);
+        final definition = MachineKitDocuments.define(document, componentType, values);
+        final instance = document.createInstance('catalog$i', definition);
         instance.restoreProperty("machinekit.occurrence", TypedProperty.text("machinekit.occurrence", 'catalog$i'));
         i++;
       }
-      var diagnostics:Array<String> = [];
+      final diagnostics:Array<String> = [];
       if (savedDocument != null) MachineKitRecipes.reconcileDocument(document, savedDocument, diagnostics);
       i = 0;
       for (element in document.allElements()) {
         if (element.kind == "instance") {
-          var instance = cast(element, cadkit.parametric.InstanceElement);
-          var component = MachineKitRecipes.component(instance);
+          final instance = cast(element, cadkit.parametric.InstanceElement);
+          final component = MachineKitRecipes.component(instance);
           assembly.addComponent('catalog$i', component, F.translation((i % 3) * 160, 0, Math.floor(i / 3) * 180));
           i++;
         }
@@ -104,10 +106,10 @@ class HzMotionPreview {
         printing: result.printing,
         wireCutting: result.wireCutting
       };
-      var recipeDiagnostics = result.recipeDiagnostics ?? [];
+      final recipeDiagnostics = result.recipeDiagnostics ?? [];
       for (message in diagnostics) recipeDiagnostics.push(message);
       result.recipeDiagnostics = recipeDiagnostics;
-      var bytes = SceneArtifact.encode(result);
+      final bytes = SceneArtifact.encode(result);
       MachineKitRecipes.forget(document);
       document.close();
       return bytes;
@@ -118,8 +120,8 @@ class HzMotionPreview {
     }
   }
   public static function axisPreview():Bytes {
-    var result = scene(new HzMotionAxis(), "hzmotion-y-drive");
-    var recipeDiagnostics = result.recipeDiagnostics ?? [];
+    final result = scene(HzMotionAxis(), "hzmotion-y-drive");
+    final recipeDiagnostics = result.recipeDiagnostics ?? [];
     recipeDiagnostics.push("BF12 uses the supplier housing and bearing; its DIN 471 ring is its own part, installed in the groove.");
     recipeDiagnostics.push("Requires the HZMotion 51 mm screw-end profile; existing Vallder 54 mm end is not substituted.");
     recipeDiagnostics.push("Coupling is a reference geometry. Thread engagement, bearing preload, guides and actual mill placement remain unqualified.");
@@ -127,43 +129,49 @@ class HzMotionPreview {
     return SceneArtifact.encode(result);
   }
   public static function main():Void {
-    var root = std.process.Environment.variable("MATERIA_ROOT");
+    final root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to the repository root";
-    var dir = root + "/build/suppliers/hzmotion";
+    final dir = root + "/build/suppliers/hzmotion";
     if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
-    var gallery = preview(), decoded = SceneArtifact.decode(gallery);
-    var decodedRecipe = decoded.recipeDocument;
+    final gallery = preview();
+    final decoded = SceneArtifact.decode(gallery);
+    final decodedRecipe = decoded.recipeDocument;
     if (decoded.parts.length != HzMotionCatalog.models().length
       || decodedRecipe == null) {
       throw "Catalog preview lost editable parts";
     }
-    var reopened = preview(decodedRecipe), second = SceneArtifact.decode(reopened);
+    final reopened = preview(decodedRecipe);
+    final second = SceneArtifact.decode(reopened);
     if (second.parts.length != HzMotionCatalog.models().length) throw "Saved catalog reconstruction changed part count";
-    var editedDocument = DocumentCodec.decode(decodedRecipe, false, false), edited = false;
+    final editedDocument = DocumentCodec.decode(decodedRecipe, false, false);
+    var edited = false;
     for (element in editedDocument.allElements()) {
       if (element.kind == "instance" && element.name == "catalog1") {
-        var instance = cast(element, cadkit.parametric.InstanceElement);
-        var definition = editedDocument.definition(instance.definitionId);
+        final instance = cast(element, cadkit.parametric.InstanceElement);
+        final definition = editedDocument.definition(instance.definitionId);
         definition.setUserEditedTypedDefault("model", "M80E-BK15-C");
         definition.setUserEditedTypedDefault("bearingGrade", "C4");
         edited = true;
       }
     }
     if (!edited) throw "Missing editable catalog occurrence";
-    var editedSaved = DocumentCodec.encode(editedDocument);
+    final editedSaved = DocumentCodec.encode(editedDocument);
     MachineKitRecipes.forget(editedDocument);
     editedDocument.close();
-    var editedScene = SceneArtifact.decode(preview(editedSaved)), changed = false;
+    final editedScene = SceneArtifact.decode(preview(editedSaved));
+    var changed = false;
     for (part in editedScene.parts) {
       if (part.id == "catalog1" && part.name.contains("M80E-BK15-C")) changed = true;
     }
     if (!changed) throw "Saved model selection did not rebuild visible geometry";
-    var editedRecipe = editedScene.recipeDocument;
+    final editedRecipe = editedScene.recipeDocument;
     if (editedRecipe == null) throw "Saved preview lost editable recipe document";
-    var returned = DocumentCodec.decode(editedRecipe, false, false), retained = false;
+    final returned = DocumentCodec.decode(editedRecipe, false, false);
+    var retained = false;
     for (element in returned.allElements()) {
       if (element.kind == "instance" && element.name == "catalog1") {
-        var instance = cast(element, cadkit.parametric.InstanceElement), part = MachineKitRecipes.component(instance);
+        final instance = cast(element, cadkit.parametric.InstanceElement);
+        final part = MachineKitRecipes.component(instance);
         if (part.values().token("model") == "M80E-BK15-C" && part.values().token("bearingGrade") == "C4")
           retained = true;
       }

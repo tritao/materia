@@ -17,9 +17,9 @@ class PresentationCodec {
     return JsonWire.encode(value);
   }
   public static function decode(definition:AssemblyDefinition, text:String):AssemblyPresentation {
-    var value:AssemblyPresentation = switch JsonWire.decode<AssemblyPresentation>(text) {
+    final value:AssemblyPresentation = switch JsonWire.decode<AssemblyPresentation>(text) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     validate(definition, value);
     return value;
@@ -29,7 +29,7 @@ class PresentationCodec {
       || select.occurrence == null || select.occurrence == "") {
       throw "Presentation selector needs an occurrence";
     }
-    var result = [];
+    final result = [];
     for (part in definition.occurrences) {
       if (part.id == select.occurrence || (select.subtree
         && part.id.startsWith(select.occurrence + "/"))) {
@@ -63,11 +63,11 @@ class PresentationCodec {
   }
   public static function validate(definition:AssemblyDefinition, value:AssemblyPresentation):Void {
     AssemblyDefinitionCodec.validate(definition);
-    var flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
     if (value == null || value.schemaVersion != VERSION) throw "Unsupported presentation schemaVersion";
     if (value.definition != definition.id) throw "Presentation belongs to another assembly";
     if (value.views == null || value.explode == null || value.procedures == null) throw "Missing presentation arrays";
-    var views = new Map<String, Bool>();
+    final views = Map<String, Bool>();
     function selectors(items:Array<PartSelector>):Void {
       if (items == null) throw "Missing presentation selectors";
       for (item in items) resolve(flat, item);
@@ -116,9 +116,9 @@ class PresentationCodec {
       finite(offset.distance);
       if (offset.distance < 0 || offset.stage < 1) throw "Invalid presentation explode distance or stage";
     }
-    var joints = new Map<String, materia.assembly.AssemblyDefinition.KinematicJoint>();
+    final joints = Map<String, materia.assembly.AssemblyDefinition.KinematicJoint>();
     for (joint in flat.joints) joints.set(joint.id, joint);
-    var procedures = new Map<String, Bool>();
+    final procedures = Map<String, Bool>();
     for (procedure in value.procedures) {
       text(procedure.id);
       text(procedure.label);
@@ -126,7 +126,7 @@ class PresentationCodec {
       if (procedures.exists(procedure.id)) throw "Duplicate procedure id";
       procedures.set(procedure.id, true);
       if (procedure.kind == null || procedure.start == null || procedure.steps == null) throw "Incomplete procedure";
-      var steps = new Map<String, Bool>();
+      final steps = Map<String, Bool>();
       for (step in procedure.steps) {
         text(step.id);
         text(step.title);
@@ -136,16 +136,17 @@ class PresentationCodec {
         if (step.view != null && !views.exists(step.view)) throw "Unknown procedure view";
         selectors(step.highlight);
         if (step.action == null) throw "Missing procedure action";
-        var moving = StepMotions.members(step.action);
+        final moving = StepMotions.members(step.action);
         switch step.action {
           case RemoveGroup(items) | InstallGroup(items):
             if (items == null || items.length == 0) throw "Movement group must not be empty";
           case _:
         }
-        var moved = new Map<String, Bool>();
+        final moved = Map<String, Bool>();
         for (member in moving) {
           if (member == null) throw "Missing group member";
-          var select = member.select, motion = member.motion;
+          final select = member.select;
+          final motion = member.motion;
           for (id in resolve(flat, select)) {
             if (moved.exists(id)) throw "Movement group contains overlapping selectors";
             moved.set(id, true);
@@ -174,14 +175,14 @@ class PresentationCodec {
         }
         if (step.action is SetJoints(coordinates)) {
           if (coordinates == null) throw "Missing joint coordinates";
-          var seen = new Map<String, Bool>();
+          final seen = Map<String, Bool>();
           for (coordinate in coordinates) {
             if (!joints.exists(coordinate.joint)
               || seen.exists(coordinate.joint)) {
               throw "Unknown or duplicate procedure joint";
             }
             finite(coordinate.value);
-            var joint = joints.get(coordinate.joint);
+            final joint = joints.get(coordinate.joint);
             if (joint == null
               || joint.role != "tree" || joint.type == "fixed") {
               throw "Procedure joint is not a tree coordinate";

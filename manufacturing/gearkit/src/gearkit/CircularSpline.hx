@@ -13,8 +13,6 @@ import spatialkit.Vec2;
     Sign: positive in the open space (distance to the nearest tooth surface), negative inside circular-spline material,
     including the rim beyond the root circle. */
 class CircularSpline {
-  public final label:String;
-  public final profile:ToothProfile;
   /** Largest known difference (mm) between the profile and the surface it stands for; 0 for an analytic involute. */
   public final deviationBound:Float;
   public final teeth:Int;
@@ -28,17 +26,16 @@ class CircularSpline {
   final wa:Array<Float> = [];
   var landEnd:Int = 0;
 
-  public function new(label:String, profile:ToothProfile, deviationBound:Float, wallSamples:Int = 800) {
-    var spec = profile.gearSpec();
+  public function new(public final label:String, public final profile:ToothProfile, deviationBound:Float,
+      wallSamples:Int = 800) {
+    final spec = profile.gearSpec();
     if (!spec.internal) throw "a circular spline is an internal gear";
-    this.label = label;
-    this.profile = profile;
     this.deviationBound = deviationBound;
     teeth = spec.teeth;
     pitch = 2 * Math.PI / teeth;
     tipRadius = spec.tipRadius();
     rootRadius = spec.rootRadius();
-    var o = profile.outline(wallSamples);
+    final o = profile.outline(wallSamples);
     wx.push(0.0);
     wy.push(tipRadius);
     var started = false;
@@ -61,17 +58,20 @@ class CircularSpline {
   /** The circular spline of a design state: the envelope of its flexspline tooth swept through the wave, cut off where it is
       `minThicknessFraction` x module thick, with the nominal root circle (pitch + dedendum of the flexspline's form). */
   public static function derived(label:String, pair:StrainWavePair, minThicknessFraction:Float = 0.05):CircularSpline {
-    var space = pair.space(), m = pair.input.module, minThickness = minThicknessFraction * m;
-    var tip = space.maxRadius(), n = 800;
+    final space = pair.space();
+    final m = pair.input.module;
+    final minThickness = minThicknessFraction * m;
+    var tip = space.maxRadius();
+    final n = 800;
     for (i in 0...n + 1) {
-      var r = space.maxRadius() - (space.maxRadius() - space.minRadius()) * i / n;
+      final r = space.maxRadius() - (space.maxRadius() - space.minRadius()) * i / n;
       if (space.toothThickness(r) >= minThickness) tip = r;
       else break;
     }
-    var root = Math.max(pair.circularRootRadius(), space.maxRadius());
-    var spec = new GearSpec(m, pair.input.circularTeeth, pair.flex.faceWidth,
-      new SampledInternalForm(space, m, tip, root), true);
-    return new CircularSpline(label, spec.profile(), space.deviationBound);
+    final root = Math.max(pair.circularRootRadius(), space.maxRadius());
+    final spec = GearSpec(m, pair.input.circularTeeth, pair.flex.faceWidth,
+      SampledInternalForm(space, m, tip, root), true);
+    return CircularSpline(label, spec.profile(), space.deviationBound);
   }
 
   /** A nominal involute internal gear: module, teeth, pressure angle, profile shift (positive thins the teeth), then the
@@ -85,15 +85,16 @@ class CircularSpline {
       ?tipFilletRadius:Float,
       addendumFactor:Float = 1.0,
       ?tipRelief:TipRelief):CircularSpline {
-    var spec = new GearSpec(module, teeth, 8, new Involute(pressureAngle, addendumFactor, tipRelief), true,
+    final spec = GearSpec(module, teeth, 8, Involute(pressureAngle, addendumFactor, tipRelief), true,
       profileShift, cutterTipRadius, tipFilletRadius);
-    return new CircularSpline(label, spec.profile(), 0);
+    return CircularSpline(label, spec.profile(), 0);
   }
 
   function segmentAt(r:Float):Int {
-    var lo = 0, hi = wr.length - 1;
+    var lo = 0;
+    var hi = wr.length - 1;
     while (hi - lo > 1) {
-      var mid = (lo + hi) >> 1;
+      final mid = (lo + hi) >> 1;
       if (wr[mid] <= r) lo = mid;
       else hi = mid;
     }
@@ -101,20 +102,24 @@ class CircularSpline {
   }
 
   function segmentDistance(k:Int, px:Float, py:Float):Float {
-    var ax = wx[k], ay = wy[k], dx = wx[k + 1] - ax, dy = wy[k + 1] - ay;
-    var l2 = dx * dx + dy * dy;
+    final ax = wx[k];
+    final ay = wy[k];
+    final dx = wx[k + 1] - ax;
+    final dy = wy[k + 1] - ay;
+    final l2 = dx * dx + dy * dy;
     var t = l2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0.0;
     t = Math.max(0, Math.min(1, t));
-    var ex = ax + t * dx - px, ey = ay + t * dy - py;
+    final ex = ax + t * dx - px;
+    final ey = ay + t * dy - py;
     return Math.sqrt(ex * ex + ey * ey);
   }
 
   /** Signed clearance (mm) of a point in the circular-spline frame. The ring is placed with a tooth *space* centred on +Y,
       where the wave generator's major axis starts (theta = 0) and flexspline tooth 0 sits, as in `SweptSpace`. */
   public function clearance(p:Vec2):Float {
-    var r = p.norm();
+    final r = p.norm();
     if (r >= rootRadius) return rootRadius - r;
-    var a = Math.atan2(p.x, p.y) - pitch / 2;
+    final a = Math.atan2(p.x, p.y) - pitch / 2;
     return single(r, Math.abs(a - pitch * Math.round(a / pitch)));
   }
 
@@ -122,29 +127,33 @@ class CircularSpline {
       (the one a flexspline turning in the drive direction runs into), -1 the tooth towards -X. Unlike `clearance` it
       does not take the nearer tooth, so it is monotone in a rotation of the point about the axis. */
   public function sideClearance(p:Vec2, side:Int):Float {
-    var r = p.norm();
+    final r = p.norm();
     if (r >= rootRadius) return rootRadius - r;
-    var a = Math.atan2(p.x, p.y), k = Math.round(a / pitch);
-    var u = Math.abs(a - (k + 0.5 * side) * pitch);
+    final a = Math.atan2(p.x, p.y);
+    final k = Math.round(a / pitch);
+    final u = Math.abs(a - (k + 0.5 * side) * pitch);
     return single(r, Math.min(u, 2 * Math.PI - u));
   }
 
   /** Signed clearance to a single tooth with its axis at +Y, for a point at radius r (below the root radius) and angle u >= 0 from the axis. */
   function single(r:Float, u:Float):Float {
     if (r < tipRadius && u <= wa[landEnd]) return tipRadius - r;
-    var px = r * Math.sin(u), py = r * Math.cos(u);
-    var i = r < tipRadius ? landEnd : segmentAt(r);
+    final px = r * Math.sin(u);
+    final py = r * Math.cos(u);
+    final i = r < tipRadius ? landEnd : segmentAt(r);
     // Nearest wall segment: start at the segment at this radius and walk downhill (the distance to the segments is
     // unimodal near the nearest point), then take the best of a few neighbours against the sampling roughness of the wall.
-    var last = wr.length - 2, k = Math.min(last, i).toInt(), d = segmentDistance(k, px, py);
+    final last = wr.length - 2;
+    var k = Math.min(last, i).toInt();
+    var d = segmentDistance(k, px, py);
     while (k > 0) {
-      var e = segmentDistance(k - 1, px, py);
+      final e = segmentDistance(k - 1, px, py);
       if (e >= d) break;
       d = e;
       k--;
     }
     while (k < last) {
-      var e = segmentDistance(k + 1, px, py);
+      final e = segmentDistance(k + 1, px, py);
       if (e >= d) break;
       d = e;
       k++;
@@ -155,9 +164,9 @@ class CircularSpline {
         segmentDistance(q, px, py));
     }
     if (r < tipRadius) return best;
-    var j = Math.min(wr.length - 2, i).toInt(),
-      f = wr[j + 1] > wr[j] ? Math.min(1.0, (r - wr[j]) / (wr[j + 1] - wr[j])) : 0.0;
-    var wall = wa[j] + f * (wa[j + 1] - wa[j]);
+    final j = Math.min(wr.length - 2, i).toInt();
+    final f = wr[j + 1] > wr[j] ? Math.min(1.0, (r - wr[j]) / (wr[j + 1] - wr[j])) : 0.0;
+    final wall = wa[j] + f * (wa[j + 1] - wa[j]);
     return u <= wall ? -best : best;
   }
 }

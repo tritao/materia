@@ -19,8 +19,8 @@ class MachineAssemblyQueries {
     for (id in assembly.mechanical.order) {
       var local = assembly.memberGroups.get(id);
       if (local == null) local = "Ungrouped";
-      var path = folder == "" ? local : local == "Ungrouped" ? folder : folder + "/" + local;
-      var memberId = prefix == "" ? id : prefix + "/" + id;
+      final path = folder == "" ? local : local == "Ungrouped" ? folder : folder + "/" + local;
+      final memberId = prefix == "" ? id : prefix + "/" + id;
       if (assembly.mechanical.member(id) != null) result.set(memberId, path);
       else collectGroups(assembly.mechanical.requireSubassembly(id).assembly,
         result,
@@ -30,12 +30,13 @@ class MachineAssemblyQueries {
   }
 
   public static function checkGroups(assembly:MachineAssembly):Diagnostics {
-    var result = new Diagnostics(), groups = assembly.functionalGroups();
+    final result = Diagnostics();
+    final groups = assembly.functionalGroups();
     // In member order, so the same assembly reports the same findings in the same order.
-    var ids = [for (id in groups.keys()) id];
+    final ids = [for (id in groups.keys()) id];
     std.Comparison.sort(ids);
     for (id in ids) {
-      var path = groups.get(id);
+      final path = groups.get(id);
       if (path != null && path.split("/").contains("Ungrouped"))
         result.warning("assembly.ungrouped", id, 'Member "$id" has no authored functional group');
     }
@@ -44,8 +45,8 @@ class MachineAssemblyQueries {
 
   /** Collect structural, drive and service faults without stopping at the first one. */
   public static function check(assembly:MachineAssembly):Diagnostics {
-    var flat = assembly.derived();
-    var result = new Diagnostics();
+    final flat = assembly.derived();
+    final result = Diagnostics();
     MechanicalAssembly.checkStructure(flat, result);
     for (item in checkGroups(assembly).items) result.add(item.severity, item.code, item.subject, item.message);
     for (item in assembly.diagnostics.items) result.add(item.severity, item.code, item.subject, item.message);
@@ -55,11 +56,11 @@ class MachineAssemblyQueries {
   }
 
   public static function definition(assembly:MachineAssembly):AssemblyDefinition {
-    var source = assembly.derived();
-    var result = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(source.definition));
+    final source = assembly.derived();
+    final result = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(source.definition));
     // Category metadata belongs to the exported editor view, not to iterative mechanical solving.
     for (i in 0...result.occurrences.length) {
-      var occurrence = result.occurrences[i];
+      final occurrence = result.occurrences[i];
       result.occurrences[i] = {
         id: occurrence.id,
         definition: occurrence.definition,
@@ -79,20 +80,20 @@ class MachineAssemblyQueries {
   /** A member's declared construction placement, before this level's joints
    * move it. Included assemblies contribute their own initial solved pose. */
   public static function constructionPose(assembly:MachineAssembly, id:String):AssemblyFrame {
-    var own = assembly.mechanical.member(id);
+    final own = assembly.mechanical.member(id);
     if (own != null) return own.pose;
-    var split = id.splitOnce("/");
+    final split = id.splitOnce("/");
     if (split == null) throw 'Missing construction member "$id"';
-    var included = assembly.mechanical.subassembly(split.before);
+    final included = assembly.mechanical.subassembly(split.before);
     if (included == null) throw 'Missing construction assembly "$id"';
-    var local = solvedPoses(included.assembly).get(split.after);
+    final local = solvedPoses(included.assembly).get(split.after);
     if (local == null) throw 'Missing included construction pose "$id"';
     return AssemblyFrames.compose(included.pose ?? AssemblyFrames.identity(), local);
   }
 
   /** Parent links in the mate tree; constraints do not attach members. */
   public static function mateParents(assembly:MachineAssembly):Map<String, String> {
-    var result:Map<String, String> = [];
+    final result:Map<String, String> = [];
     for (joint in assembly.flat().definition.joints) {
       if (joint.role == AssemblyJointRole.Tree) {
         result.set(joint.child,
@@ -105,9 +106,9 @@ class MachineAssemblyQueries {
   /** The members mated to `instanceId` by a mate, on either side of it. */
   public static function matedMembers(assembly:MachineAssembly, instanceId:String):Array<String> {
     requireMember(assembly, instanceId);
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (joint in assembly.flat().definition.joints) {
-      var other = joint.parent == instanceId ? joint.child : joint.child == instanceId ? joint.parent : null;
+      final other = joint.parent == instanceId ? joint.child : joint.child == instanceId ? joint.parent : null;
       if (other != null && !result.contains(other)) result.push(other);
     }
     return result;
@@ -115,9 +116,9 @@ class MachineAssemblyQueries {
 
   /** Solve every member pose from one AssemblyState, or read them from a supplied state. */
   public static function solvedPoses(assembly:MachineAssembly, ?state:AssemblyState):Map<String, AssemblyFrame> {
-    var flat = assembly.derived();
+    final flat = assembly.derived();
     if (state == null) return CompiledAssembly.solveDefaultPoses(flat.definition);
-    var result:Map<String, AssemblyFrame> = [];
+    final result:Map<String, AssemblyFrame> = [];
     for (member in flat.members) result.set(member.id, state.worldPose(member.id));
     return result;
   }
@@ -125,11 +126,11 @@ class MachineAssemblyQueries {
   public static function suppliedTrace(assembly:MachineAssembly,
       instanceId:String,
       portName:String):ServiceNetwork.ServiceTrace {
-    var flat = assembly.flat();
-    var connections = new Diagnostics();
+    final flat = assembly.flat();
+    final connections = Diagnostics();
     ServiceNetwork.check(flat, connections, false);
     connections.throwIfErrors();
-    var trace = ServiceNetwork.trace(flat, ServiceNetwork.portRef(instanceId, portName));
+    final trace = ServiceNetwork.trace(flat, ServiceNetwork.portRef(instanceId, portName));
     if (!trace.supplied) throw ServiceNetwork.unsuppliedMessage(trace.chain);
     return trace;
   }
@@ -137,11 +138,11 @@ class MachineAssemblyQueries {
   /** The member at `path` below this level, or null. */
   public static function memberAt(assembly:MachineAssembly, path:String):Null<MachineComponent> {
     if (path == null) return null;
-    var own = assembly.mechanical.member(path);
+    final own = assembly.mechanical.member(path);
     if (own != null) return own.component;
-    var split = path.splitOnce("/");
+    final split = path.splitOnce("/");
     if (split == null) return null;
-    var entry = assembly.mechanical.subassembly(split.before);
+    final entry = assembly.mechanical.subassembly(split.before);
     return entry == null ? null : memberAt(entry.assembly, split.after);
   }
 
@@ -153,21 +154,21 @@ class MachineAssemblyQueries {
         return entry.frame;
       }
     }
-    var own = assembly.mechanical.member(path);
+    final own = assembly.mechanical.member(path);
     if (own != null) {
       for (connector in own.component.connectors()) {
         if (connector.name == name) return connector.frame;
       }
       return null;
     }
-    var split = path.splitOnce("/");
+    final split = path.splitOnce("/");
     if (split == null) return null;
-    var entry = assembly.mechanical.subassembly(split.before);
+    final entry = assembly.mechanical.subassembly(split.before);
     return entry == null ? null : connectorFrame(entry.assembly, split.after, name);
   }
 
   public static function requireMember(assembly:MachineAssembly, path:String):MachineComponent {
-    var member = memberAt(assembly, path);
+    final member = memberAt(assembly, path);
     if (member == null) throw 'Unknown assembly member "$path"';
     return member;
   }
@@ -183,9 +184,10 @@ class MachineAssemblyQueries {
   /** A port of a member, or a port a subassembly exposes, named by the subassembly's path. */
   public static function resolvePort(assembly:MachineAssembly, instanceId:String, portName:String):PortRef {
     if (memberAt(assembly, instanceId) != null) return ServiceNetwork.portRef(instanceId, portName);
-    var level:MachineAssembly = assembly, prefix = "";
+    var level:MachineAssembly = assembly;
+    var prefix = "";
     for (segment in instanceId.split("/")) {
-      var entry = level.mechanical.subassembly(segment);
+      final entry = level.mechanical.subassembly(segment);
       if (entry == null) return ServiceNetwork.portRef(instanceId, portName);
       prefix = prefix == "" ? segment : prefix + "/" + segment;
       level = entry.assembly;
@@ -194,7 +196,7 @@ class MachineAssemblyQueries {
   }
 
   public static function requirePort(assembly:MachineAssembly, reference:PortRef):machinekit.component.ComponentPort {
-    var member = requireMember(assembly, reference.instanceId);
+    final member = requireMember(assembly, reference.instanceId);
     if (reference.portName == null || reference.portName == ""
       || !member.hasPort(reference.portName)) {
       throw 'Unknown port "${reference.instanceId}/${reference.portName}"';
@@ -215,11 +217,11 @@ class MachineAssemblyQueries {
       if (existing.id == id) throw 'Duplicate assembly operation "$id"';
     }
     if (!id.contains("/")) return;
-    var flat = assembly.flat();
+    final flat = assembly.flat();
     for (joint in flat.definition.joints) {
       if (joint.id == id) throw 'Duplicate assembly operation "$id"';
     }
-    var flatCouplings = flat.definition.couplings;
+    final flatCouplings = flat.definition.couplings;
     if (flatCouplings != null) {
       for (coupling in flatCouplings) {
         if (coupling.id == id) throw 'Duplicate assembly operation "$id"';

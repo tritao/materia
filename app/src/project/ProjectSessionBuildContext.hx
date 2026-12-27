@@ -26,8 +26,8 @@ class ProjectSessionBuildContext implements SessionBuildContext {
   public function physical():Null<AssemblyPhysicalData> return session.projectPhysical;
 
   public function placement():Null<SessionAssemblyPlacement> {
-    var definition = session.projectAssemblyDefinition;
-    return definition == null ? null : new SavedAssemblyPlacement(ProjectAssemblyController.assemblyStateAt(session,
+    final definition = session.projectAssemblyDefinition;
+    return definition == null ? null : SavedAssemblyPlacement(ProjectAssemblyController.assemblyStateAt(session,
       definition,
       session.projectAssemblyState));
   }
@@ -37,7 +37,7 @@ class ProjectSessionBuildContext implements SessionBuildContext {
   public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>> return session.assemblyPreviewCenter(definitionId);
 
   public function assemblyPlanarFaces(definitionId:String):Null<Array<SessionPlanarFace>> {
-    var faces = session.assemblyPlanarFacesFor(definitionId);
+    final faces = session.assemblyPlanarFacesFor(definitionId);
     return faces == null ? null : [for (face in faces) {
       origin: {x: face.origin.x, y: face.origin.y, z: face.origin.z},
       normal: {x: face.normal.x, y: face.normal.y, z: face.normal.z}
@@ -67,7 +67,7 @@ class ProjectSessionBuildContext implements SessionBuildContext {
   public function hasSceneObject(id:String):Bool return session.scene.object(id) != null;
 
   public function sceneObjectRotation(id:String):Null<Array<Float>> {
-    var object = session.scene.object(id);
+    final object = session.scene.object(id);
     return object?.rotation;
   }
 

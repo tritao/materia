@@ -15,39 +15,42 @@ class ThreadTexture {
 
   /** All mip levels, largest first, each SIZE >> level square. */
   public static function pixels(spec:ThreadSpecData, normal:Bool):Bytes {
-    var side = SIZE, count = 0;
+    var side = SIZE;
+    var count = 0;
     while (side > 0) {
       count += side * side * 4;
       side = (side / 2).toInt();
     }
-    var result = Bytes.alloc(count);
-    var flank = Math.tan((spec.profile == Metric ? 60.0 : spec.profile == Acme ? 75.5 : 75.0) * Math.PI / 180);
-    var helix = spec.pitch * spec.starts / (Math.PI * spec.majorDiameter);
+    final result = Bytes.alloc(count);
+    final flank = Math.tan((spec.profile == Metric ? 60.0 : spec.profile == Acme ? 75.5 : 75.0) * Math.PI / 180);
+    final helix = spec.pitch * spec.starts / (Math.PI * spec.majorDiameter);
     for (y in 0...SIZE) {
       for (x in 0...SIZE) {
         var phase = (x - y) / SIZE;
         phase -= Math.floor(phase);
-        var distance = Math.abs(phase - 0.5);
+        final distance = Math.abs(phase - 0.5);
         // A flat crest and root avoid infinitely sharp texture cusps.
         var height = Math.max(0, Math.min(1, (distance - 0.12) / 0.28));
         var slope = distance > 0.12 && distance < 0.4 ? (phase < 0.5 ? -flank : flank) : 0.0;
         if (spec.profile == Ball) {
           // Smooth rounded raceway with a flat land. Cosmetic only: this is not
           // a supplier-qualified ball-contact section or a CAD displacement.
-          var width = 0.36;
-          var t = Math.min(1, distance / width);
+          final width = 0.36;
+          final t = Math.min(1, distance / width);
           height = 0.5 - 0.5 * Math.cos(Math.PI * t);
           slope = distance < width ? (phase < 0.5 ? -1 : 1) * 0.2 * Math.PI / (2 * width) * Math.sin(Math.PI * t) : 0;
         }
-        var offset = (y * SIZE + x) * 4;
+        final offset = (y * SIZE + x) * 4;
         if (normal) {
-          var nx = -slope * helix, ny = slope, nz = 1.0;
-          var length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+          final nx = -slope * helix;
+          final ny = slope;
+          final nz = 1.0;
+          final length = Math.sqrt(nx * nx + ny * ny + nz * nz);
           result.set(offset, channel(nx / length));
           result.set(offset + 1, channel(ny / length));
           result.set(offset + 2, channel(nz / length));
         } else {
-          var color = Math.round(255 * (0.96 + 0.04 * height));
+          final color = Math.round(255 * (0.96 + 0.04 * height));
           result.set(offset, color);
           result.set(offset + 1, color);
           result.set(offset + 2, color);
@@ -55,22 +58,23 @@ class ThreadTexture {
         result.set(offset + 3, 255);
       }
     }
-    var previous = 0, next = SIZE * SIZE * 4;
+    var previous = 0;
+    var next = SIZE * SIZE * 4;
     side = (SIZE / 2).toInt();
     while (side > 0) {
       for (y in 0...side) {
         for (x in 0...side) {
-          var value = [0.0, 0.0, 0.0];
+          final value = [0.0, 0.0, 0.0];
           for (dy in 0...2) {
             for (dx in 0...2) {
-              var source = previous + ((y * 2 + dy) * side * 2 + x * 2 + dx) * 4;
+              final source = previous + ((y * 2 + dy) * side * 2 + x * 2 + dx) * 4;
               for (axis in 0...3) {
                 value[axis] += normal
                   ? result.get(source + axis) / 127.5 - 1 : result.get(source + axis) * 1.0;
               }
             }
           }
-          var offset = next + (y * side + x) * 4;
+          final offset = next + (y * side + x) * 4;
           if (normal) {
             // Preserve the mean vector, including variance accumulated at finer
             // levels. The shader normalizes its direction and filters roughness

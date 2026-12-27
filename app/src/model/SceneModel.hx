@@ -49,26 +49,28 @@ class SceneModel {
 
   public function createDefault(owner:EditorScene, kind:String, prefix:String, label:String):Bool {
     if (!owner.canCreate()) return false;
-    var data = records();
-    var id = allocateId(owner, prefix);
-    var record = ObjectKindRegistry.require(kind).createDefaultRecord(id);
+    final data = records();
+    final id = allocateId(owner, prefix);
+    final record = ObjectKindRegistry.require(kind).createDefaultRecord(id);
     record.x = clearX(data, record);
     data.push(record);
     if (!changeObjects(owner, label, data, id)) return false;
-    var created = onCreated;
+    final created = onCreated;
     if (created != null) created(id);
     return true;
   }
 
   /** The first X at or right of the record's own, in whole centimetres past what is in the way, where its box is clear. */
   static function clearX(existing:Array<SceneObjectData>, record:SceneObjectData):Float {
-    var half = halfExtents(record), x = record.x, moved = true;
-    var boxes = [for (item in existing) {item: item, half: halfExtents(item)}];
+    final half = halfExtents(record);
+    var x = record.x;
+    var moved = true;
+    final boxes = [for (item in existing) {item: item, half: halfExtents(item)}];
     // Each move only goes right, past one more box, so this ends.
     while (moved) {
       moved = false;
       for (box in boxes) {
-        var item = box.item;
+        final item = box.item;
         if (Math.abs(item.x - x) >= half[0] + box.half[0] || Math.abs(item.y - record.y) >= half[1] + box.half[1]
           || Math.abs(item.z - record.z) >= half[2] + box.half[2]) {
           continue;
@@ -82,10 +84,15 @@ class SceneModel {
 
   /** Half the size, along the world axes, of the box around a placed object. */
   static function halfExtents(record:SceneObjectData):Array<Float> {
-    var hx = Math.abs(record.width) / 2, hy = Math.abs(record.height) / 2, hz = Math.abs(record.depth) / 2;
-    var rotation = record.rotation;
+    final hx = Math.abs(record.width) / 2;
+    final hy = Math.abs(record.height) / 2;
+    final hz = Math.abs(record.depth) / 2;
+    final rotation = record.rotation;
     if (rotation == null) return [hx, hy, hz];
-    var x = rotation[0], y = rotation[1], z = rotation[2], w = rotation[3];
+    final x = rotation[0];
+    final y = rotation[1];
+    final z = rotation[2];
+    final w = rotation[3];
     return [
       Math.abs(1 - 2 * (y * y + z * z)) * hx + Math.abs(2 * (x * y - z * w)) * hy + Math.abs(2 * (x * z + y * w)) * hz,
       Math.abs(2 * (x * y + z * w)) * hx + Math.abs(1 - 2 * (x * x + z * z)) * hy + Math.abs(2 * (y * z - x * w)) * hz,
@@ -95,15 +102,15 @@ class SceneModel {
 
   public function duplicateSelected(owner:EditorScene):Bool {
     if (!owner.canCreate() || owner.object(owner.selectedId) == null) return false;
-    var data = records();
+    final data = records();
     var source:Null<SceneObjectData> = null;
     for (item in data) {
       if (item.id == owner.selectedId) source = item;
     }
     if (source == null) return false;
-    var id = allocateId(owner);
-    var cadGraph = EditorScene.isCadKind(source.type) ? owner.currentCadGraph(source.id) : source.cadGraph;
-    data.push(new SceneObjectData {
+    final id = allocateId(owner);
+    final cadGraph = EditorScene.isCadKind(source.type) ? owner.currentCadGraph(source.id) : source.cadGraph;
+    data.push(SceneObjectData {
       id,
       label = source.label + " copy",
       type = source.type,
@@ -131,34 +138,34 @@ class SceneModel {
 
   public function deleteSelected(owner:EditorScene):Bool {
     if (owner.object(owner.selectedId) == null) return false;
-    var data = records();
+    final data = records();
     var index = 0;
     while (data[index].id != owner.selectedId) index++;
     data.splice(index, 1);
-    var next = data.length == 0 ? "scene" : data[index < data.length ? index : data.length - 1].id;
+    final next = data.length == 0 ? "scene" : data[index < data.length ? index : data.length - 1].id;
     return changeObjects(owner, "Delete object", data, next);
   }
 
   public function changeObjects(owner:EditorScene, label:String, after:Array<SceneObjectData>, selection:String):Bool {
     // This helper is used by structural add/remove/duplicate/import operations.
     // Keep only the membership delta; common records stay in the live scene.
-    var afterIds:Map<String, Bool> = new Map();
-    var existingIds:Map<String, Bool> = new Map();
+    final afterIds:Map<String, Bool> = Map();
+    final existingIds:Map<String, Bool> = Map();
     for (index in 0...after.length) {
       afterIds.set(after[index].id, true);
     }
     for (item in objects) existingIds.set(item.id, true);
-    var changes:Array<SceneRecordChange> = [];
+    final changes:Array<SceneRecordChange> = [];
     for (index in 0...objects.length) {
-      var item = objects[index];
+      final item = objects[index];
       if (!afterIds.exists(item.id)) {
-        var previous = SceneModel.recordForObject(item);
+        final previous = SceneModel.recordForObject(item);
         if (EditorScene.isCadKind(previous.type)) previous.cadGraph = owner.currentCadGraph(previous.id);
         changes.push({id: previous.id, before: previous, after: null, beforeIndex: index, afterIndex: -1});
       }
     }
     for (index in 0...after.length) {
-      var next = after[index];
+      final next = after[index];
       if (!existingIds.exists(next.id)) {
         changes.push({
           id: next.id,
@@ -169,10 +176,10 @@ class SceneModel {
         });
       }
     }
-    var previousSelection = owner.selectedId;
+    final previousSelection = owner.selectedId;
     var initialAfter:Null<Array<SceneObjectData>> = after;
-    return owner.document.apply(new EditOperation(label, () -> {
-      var initial = initialAfter;
+    return owner.document.apply(EditOperation(label, () -> {
+      final initial = initialAfter;
       initialAfter = null;
       if (initial != null) owner.replaceObjects(initial, selection);
       else applyObjectChanges(owner, changes, true, selection);
@@ -188,8 +195,8 @@ class SceneModel {
   }
 
   public function physicsRecordsChanged(data:Array<SceneObjectData>):Bool {
-    var previous:Map<String, EditorSceneObject> = new Map();
-    var nextIds:Map<String, Bool> = new Map();
+    final previous:Map<String, EditorSceneObject> = Map();
+    final nextIds:Map<String, Bool> = Map();
     var hasWorker = false;
     for (item in objects) {
       previous.set(item.id, item);
@@ -200,7 +207,7 @@ class SceneModel {
     }
     for (record in data) {
       nextIds.set(record.id, true);
-      var old = previous.get(record.id);
+      final old = previous.get(record.id);
       if (old == null) {
         if (record.collisionEnabled || hasWorker) return true;
         continue;
@@ -249,7 +256,7 @@ class SceneModel {
   }
 
   public static function copyEditorSceneObject(item:EditorSceneObject):EditorSceneObject {
-    var copy = new EditorSceneObject(item.id,
+    final copy = EditorSceneObject(item.id,
       item.label,
       item.kind,
       item.width,
@@ -276,9 +283,9 @@ class SceneModel {
   }
 
   public function records():Array<SceneObjectData> {
-    var result:Array<SceneObjectData> = [];
+    final result:Array<SceneObjectData> = [];
     for (item in objects) {
-      result.push(new SceneObjectData {
+      result.push(SceneObjectData {
         id = item.id,
         label = item.label,
         type = item.kind,
@@ -309,25 +316,25 @@ class SceneModel {
 
   public static function applyChanges(data:Array<SceneObjectData>,
       changes:Array<SceneRecordChange>, forward:Bool):Array<SceneObjectData> {
-    var removals:Array<SceneRecordChange> = [];
+    final removals:Array<SceneRecordChange> = [];
     for (change in changes) {
-      var target = forward ? change.after : change.before;
+      final target = forward ? change.after : change.before;
       if (target == null) removals.push(change);
     }
     removals.sort((lhs, rhs) -> {
       return findRecordIndex(data, rhs.id) - findRecordIndex(data, lhs.id);
     });
     for (change in removals) {
-      var index = findRecordIndex(data, change.id);
+      final index = findRecordIndex(data, change.id);
       if (index >= 0) data.splice(index, 1);
     }
 
-    var additions:Array<SceneRecordChange> = [];
+    final additions:Array<SceneRecordChange> = [];
     for (change in changes) {
-      var target = forward ? change.after : change.before;
-      var source = forward ? change.before : change.after;
+      final target = forward ? change.after : change.before;
+      final source = forward ? change.before : change.after;
       if (target == null) continue;
-      var index = findRecordIndex(data, change.id);
+      final index = findRecordIndex(data, change.id);
       if (index >= 0) {
         data[index] = target;
       } else if (source == null) {
@@ -335,12 +342,12 @@ class SceneModel {
       }
     }
     additions.sort((lhs, rhs) -> {
-      var left = forward ? lhs.afterIndex : lhs.beforeIndex;
-      var right = forward ? rhs.afterIndex : rhs.beforeIndex;
+      final left = forward ? lhs.afterIndex : lhs.beforeIndex;
+      final right = forward ? rhs.afterIndex : rhs.beforeIndex;
       return left - right;
     });
     for (change in additions) {
-      var target = forward ? change.after : change.before;
+      final target = forward ? change.after : change.before;
       if (target == null) continue;
       var index = forward ? change.afterIndex : change.beforeIndex;
       if (index < 0) index = data.length;
@@ -358,7 +365,7 @@ class SceneModel {
   }
 
   public static function recordForObject(item:EditorSceneObject):SceneObjectData {
-    return new SceneObjectData {
+    return SceneObjectData {
       id = item.id,
       label = item.label,
       type = item.kind,
@@ -395,7 +402,7 @@ class SceneModel {
 
   static function estimateSceneRecord(record:Null<SceneObjectData>):Int {
     if (record == null) return 0;
-    var worker = record.worker;
+    final worker = record.worker;
     return 384 + estimatedStringBytes(record.id) + estimatedStringBytes(record.label)
       + estimatedStringBytes(record.type) + estimatedStringBytes(record.cadGraph)
       + estimatedStringBytes(record.sketchDraft)

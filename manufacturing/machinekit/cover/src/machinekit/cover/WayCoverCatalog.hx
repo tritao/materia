@@ -51,7 +51,7 @@ typedef WayCoverRow = {
 
 /** The way covers a design can choose from. */
 class WayCoverCatalog {
-  static final cached = new machinekit.cache.Once<ReadonlyArray<WayCoverRow>>();
+  static final cached = machinekit.cache.Once<ReadonlyArray<WayCoverRow>>();
 
   public static function rows():ReadonlyArray<WayCoverRow> {
     return cached.get(() -> [

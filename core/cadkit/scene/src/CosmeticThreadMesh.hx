@@ -12,16 +12,19 @@ class CosmeticThreadMesh {
   public static function phase(name:String):Float return ThreadSurface.phase(name);
 
   public static function build(base:GeometryData, thread:CadThreadGeometry):GeometryData {
-    var face = base.subelementGeometry(thread.source.faceIndex);
+    final face = base.subelementGeometry(thread.source.faceIndex);
     if (face == null) throw 'Thread ${thread.source.faceName} has no base face triangles';
-    var positions = face.stream(NksceneVertexSemantic.Position), normals = face.stream(NksceneVertexSemantic.Normal);
+    final positions = face.stream(NksceneVertexSemantic.Position);
+    final normals = face.stream(NksceneVertexSemantic.Normal);
     if (positions == null || normals == null || positions.format != NksceneVertexFormat.Float32x3
       || normals.format != NksceneVertexFormat.Float32x3) {
       throw 'Thread ${thread.source.faceName} needs Float32 position and normal streams';
     }
-    var points:Array<Float> = [], normalValues:Array<Float> = [], triangles:Array<Int> = [];
-    var positionStride = positions.stride == 0 ? 12 : positions.stride,
-      normalStride = normals.stride == 0 ? 12 : normals.stride;
+    final points:Array<Float> = [];
+    final normalValues:Array<Float> = [];
+    final triangles:Array<Int> = [];
+    final positionStride = positions.stride == 0 ? 12 : positions.stride;
+    final normalStride = normals.stride == 0 ? 12 : normals.stride;
     var vertexCount = 0;
     for (index in 0...face.triangleCount() * 3) vertexCount = Math.max(vertexCount, face.indexAt(index) + 1).toInt();
     for (vertex in 0...vertexCount) {
@@ -31,7 +34,7 @@ class CosmeticThreadMesh {
       }
     }
     for (index in 0...face.triangleCount() * 3) triangles.push(face.indexAt(index));
-    var surface = ThreadSurface.unwrap(thread.source.faceName,
+    final surface = ThreadSurface.unwrap(thread.source.faceName,
       thread.source.spec,
       thread.frame,
       thread.length,
@@ -41,13 +44,13 @@ class CosmeticThreadMesh {
       points,
       normalValues,
       triangles);
-    var result = new GeometryData();
+    final result = GeometryData();
     for (triangle in 0...(surface.triangles.length / 3).toInt()) {
       result.addTriangle(surface.triangles[triangle * 3],
         surface.triangles[triangle * 3 + 1],
         surface.triangles[triangle * 3 + 2]);
     }
-    var rings = surface.rings;
+    final rings = surface.rings;
     for (segment in 0...(rings.length / 6).toInt()) {
       result.addStrokeSegment(rings[segment * 6],
         rings[segment * 6 + 1],
@@ -56,19 +59,19 @@ class CosmeticThreadMesh {
         rings[segment * 6 + 4],
         rings[segment * 6 + 5]);
     }
-    var count = surface.vertexCount;
-    var positionBytes = Bytes.alloc(count * 12),
-      normalBytes = Bytes.alloc(count * 12),
-      uvBytes = Bytes.alloc(count * 8);
-    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-      high = [
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY
-      ];
+    final count = surface.vertexCount;
+    final positionBytes = Bytes.alloc(count * 12);
+    final normalBytes = Bytes.alloc(count * 12);
+    final uvBytes = Bytes.alloc(count * 8);
+    final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final high = [
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY
+    ];
     for (index in 0...count) {
       for (axis in 0...3) {
-        var value = surface.positions[index * 3 + axis];
+        final value = surface.positions[index * 3 + axis];
         positionBytes.setFloat(index * 12 + axis * 4, value);
         normalBytes.setFloat(index * 12 + axis * 4, surface.normals[index * 3 + axis]);
         low[axis] = Math.min(low[axis], value);

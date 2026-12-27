@@ -22,18 +22,20 @@ class PneumaticBodies {
   public static function valve(b:DocumentBuilder, width:Float, depth:Float, height:Float, spool:Float, coils:Int,
       ports:Array<Float>,
       portDiameter:Float):Feature {
-    var c = Math.min(depth, height) * 0.08, coil = (width - spool) / coils;
-    var pieces = [b.label(FluidBodies.chamferedBox(b, spool, depth, height, c, -spool / 2), "Spool body")];
+    final c = Math.min(depth, height) * 0.08;
+    final coil = (width - spool) / coils;
+    final pieces = [b.label(FluidBodies.chamferedBox(b, spool, depth, height, c, -spool / 2), "Spool body")];
     for (end in (coils == 2 ? [-1.0, 1.0] : [1.0])) {
-      var x0 = end > 0 ? spool / 2 - 0.01 : -width / 2, x1 = end > 0 ? width / 2 : -spool / 2 + 0.01;
+      final x0 = end > 0 ? spool / 2 - 0.01 : -width / 2;
+      final x1 = end > 0 ? width / 2 : -spool / 2 + 0.01;
       pieces.push(b.label(FluidBodies.chamferedBox(b, x1 - x0, depth * 0.9, height * 0.95, c, x0), "Coil"));
       // The manual-override button on the coil's top.
-      pieces.push(b.cylinderAlong(new Vector((x0 + x1) / 2, 0, 0), Vector.Z(), Math.min(coil, depth) * 0.15,
+      pieces.push(b.cylinderAlong(Vector((x0 + x1) / 2, 0, 0), Vector.Z(), Math.min(coil, depth) * 0.15,
         height * 0.95 - 0.01, height));
     }
-    var body = b.unionAll(pieces);
+    final body = b.unionAll(pieces);
     if (ports.length == 0) return body;
-    var top = AssemblyFrames.fromRotationMatrix(0, 0, height, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
+    final top = AssemblyFrames.fromRotationMatrix(0, 0, height, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
     return b.label(b.holes(body, [for (k => x in ports) FluidBodies.port(top, x, 0, portDiameter, height * 0.4, k)]),
       "Ports");
   }
@@ -44,8 +46,10 @@ class PneumaticBodies {
 
   /** A vacuum generator: a venturi body, a silencer on top, and its air and vacuum ports in the front. */
   public static function vacuumGenerator(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature {
-    var body = height * 0.62, r = Math.min(width, depth) * 0.42, port = Math.min(width, body) * 0.14;
-    var shape = b.unionAll([
+    final body = height * 0.62;
+    final r = Math.min(width, depth) * 0.42;
+    final port = Math.min(width, body) * 0.14;
+    final shape = b.unionAll([
       b.label(FluidBodies.chamferedBox(b, width, depth, body, Math.min(width, depth) * 0.08, -width / 2),
         "Venturi body"),
       b.label(b.cylinderZ(r, body - 0.01, height), "Silencer")
@@ -58,8 +62,9 @@ class PneumaticBodies {
 
   /** A pressure sensor or switch: a body with a display window on its front, on a port boss. */
   public static function sensor(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature {
-    var boss = height * 0.22, z = boss + (height - boss) * 0.55;
-    var shape = b.unionAll([
+    final boss = height * 0.22;
+    final z = boss + (height - boss) * 0.55;
+    final shape = b.unionAll([
       b.label(b.cylinderZ(Math.min(width, depth) * 0.25, 0, boss + 0.01), "Port boss"),
       b.label(FluidBodies.chamferedBox(b, width, depth, height - boss, Math.min(width, depth) * 0.08, -width / 2, boss),
         "Body")
@@ -71,27 +76,30 @@ class PneumaticBodies {
 
   /** A filter-regulator: a head block with a gauge on its front, the filter bowl below it and a drain. */
   public static function frl(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature {
-    var head = height * 0.38, bowl = Math.min(width, depth) * 0.42, drain = height * 0.06, base = height - head;
-    var shape = b.unionAll([
+    final head = height * 0.38;
+    final bowl = Math.min(width, depth) * 0.42;
+    final drain = height * 0.06;
+    final base = height - head;
+    final shape = b.unionAll([
       b.label(FluidBodies.chamferedBox(b, width, depth, head, Math.min(width, depth) * 0.06, -width / 2, base), "Head"),
-      b.label(new Outline(bowl * 0.35, drain).line(bowl, drain + bowl * 0.4).line(bowl, base + 0.01).line(0,
+      b.label(Outline(bowl * 0.35, drain).line(bowl, drain + bowl * 0.4).line(bowl, base + 0.01).line(0,
         base + 0.01).line(0, drain).close()
         .turned(b), "Bowl"),
       b.label(b.cylinderZ(bowl * 0.2, 0, drain + 0.01), "Drain")
     ]);
-    var gauge = Math.min(width, head) * 0.3;
+    final gauge = Math.min(width, head) * 0.3;
     return b.label(b.cutAll(shape,
-      [b.cylinderAlong(new Vector(0, 0, height - head / 2), Vector.Y(), gauge, -depth / 2 - 0.1, -depth / 2 + 1.2)]),
+      [b.cylinderAlong(Vector(0, 0, height - head / 2), Vector.Y(), gauge, -depth / 2 - 0.1, -depth / 2 + 1.2)]),
       "Gauge");
   }
 
   /** A bellows-free flat suction cup: a stem with its fitting at the base, flaring to the sealing lip at the top. */
   public static function suctionCup(b:DocumentBuilder, diameter:Float, height:Float):Feature {
-    var r = diameter / 2,
-      stem = Math.max(r * 0.28, Math.min(r, 3.0)),
-      neck = height * 0.45,
-      inside = neck + height * 0.12;
-    return b.label(new Outline(0, 0).line(stem, 0).line(stem, neck).line(r * 0.9, height * 0.85).line(r,
+    final r = diameter / 2;
+    final stem = Math.max(r * 0.28, Math.min(r, 3.0));
+    final neck = height * 0.45;
+    final inside = neck + height * 0.12;
+    return b.label(Outline(0, 0).line(stem, 0).line(stem, neck).line(r * 0.9, height * 0.85).line(r,
       height).line(r * 0.8, height)
       .line(stem * 0.6, inside).line(0, inside).close().turned(b), "Cup");
   }

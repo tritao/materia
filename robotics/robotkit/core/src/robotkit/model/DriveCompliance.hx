@@ -14,15 +14,15 @@ class DriveCompliance {
     if (matrix != null) {
       result = matrix;
     } else if (model != null) {
-      var count = loads.length;
+      final count = loads.length;
       result = [for (_ in 0...count) [for (_ in 0...count) 0.0]];
-      var touches = [for (network in model.elasticNetworks) [for (load in loads) networkTouches(model,
+      final touches = [for (network in model.elasticNetworks) [for (load in loads) networkTouches(model,
         load.axis,
         network)]];
-      var assigned = [for (_ in 0...count) false];
+      final assigned = [for (_ in 0...count) false];
       for (start in 0...count) {
         if (!assigned[start]) {
-          var group = [start];
+          final group = [start];
           assigned[start] = true;
           var changed = true;
           while (changed) {
@@ -51,7 +51,7 @@ class DriveCompliance {
               }
             }
           }
-          var block = [for (index in group) loads[index]];
+          final block = [for (index in group) loads[index]];
           if (DriveLoads.uncontrolledAxes(block).length > 0) continue;
           var hasNetwork = false;
           for (network in touches) {
@@ -62,16 +62,16 @@ class DriveCompliance {
           var blockMatrix:Array<Array<Float>>;
           var losses:Array<Float> = [];
           if (hasNetwork) {
-            var solved = new ElasticSolve(model, block, response);
+            final solved = ElasticSolve(model, block, response);
             blockMatrix = solved.compliance;
             losses = solved.backlash;
           } else {
-            var scalar = new DriveCompliance(block);
+            final scalar = DriveCompliance(block);
             blockMatrix = scalar.compliance;
             losses = [for (load in block) load.backlash];
           }
           for (row in 0...group.length) {
-            var axis = group[row];
+            final axis = group[row];
             for (column in 0...group.length) result[axis][group[column]] = blockMatrix[row][column];
             loads[axis].backlash = losses[row];
             for (networkIndex in 0
@@ -88,20 +88,21 @@ class DriveCompliance {
         loads[axis].stiffness = result[axis][axis] > 1e-20 ? 1.0 / result[axis][axis] : 0.0;
       }
     } else {
-      var count = loads.length;
-      var ids:Array<String> = [];
+      final count = loads.length;
+      final ids:Array<String> = [];
       for (load in loads) {
         for (motor in load.motors) {
           if (!ids.contains(motor.actuator.id))
             ids.push(motor.actuator.id);
         }
       }
-      var rows:Array<Array<Float>> = [];
-      var springs:Array<Float> = [];
-      var losses:Array<Float> = [];
+      final rows:Array<Array<Float>> = [];
+      final springs:Array<Float> = [];
+      final losses:Array<Float> = [];
       for (id in ids) {
-        var row = [for (_ in 0...count) 0.0];
-        var spring = 0.0, loss = 0.0;
+        final row = [for (_ in 0...count) 0.0];
+        var spring = 0.0;
+        var loss = 0.0;
         for (axis in 0...count) {
           for (motor in loads[axis].motors) {
             if (motor.actuator.id == id) {
@@ -115,17 +116,17 @@ class DriveCompliance {
         springs.push(spring);
         losses.push(loss);
       }
-      var stiffness = [for (_ in 0...count) [for (_ in 0...count) 0.0]];
-      var rigid:Array<Array<Float>> = [];
+      final stiffness = [for (_ in 0...count) [for (_ in 0...count) 0.0]];
+      final rigid:Array<Array<Float>> = [];
       for (motor in 0...rows.length) {
-        var row = rows[motor];
+        final row = rows[motor];
         if (springs[motor] > 0.0) {
           for (i in 0...count) {
             for (j in 0...count) stiffness[i][j] += springs[motor] * row[i] * row[j];
           }
         } else {
           // Keep only independent constraints, so parallel rigid drives do not make the solve singular.
-          var residual = row.copy();
+          final residual = row.copy();
           for (basis in rigid) {
             var dot = 0.0;
             for (i in 0...count) dot += residual[i] * basis[i];
@@ -140,19 +141,19 @@ class DriveCompliance {
           }
         }
       }
-      var size = count + rigid.length;
-      var system = [for (i in 0...size) [for (j in 0...size)(i < count
+      final size = count + rigid.length;
+      final system = [for (i in 0...size) [for (j in 0...size)(i < count
         && j < count) ? stiffness[i][j] : i < count ? rigid[j - count][i] : j < count ? rigid[i - count][j] : 0.0]];
-      var inverse = invert(system);
+      final inverse = invert(system);
       result = [for (i in 0...count) [for (j in 0...count) inverse[i][j]]];
       // Project independent motor lost-motion bounds through the full coordinate Jacobian.
-      var gram = [for (_ in 0...count) [for (_ in 0...count) 0.0]];
+      final gram = [for (_ in 0...count) [for (_ in 0...count) 0.0]];
       for (row in rows) {
         for (i in 0...count) {
           for (j in 0...count) gram[i][j] += row[i] * row[j];
         }
       }
-      var projection = invert(gram);
+      final projection = invert(gram);
       for (axis in 0...count) {
         for (other in loads) {
           for (motor in other.motors) {
@@ -179,8 +180,8 @@ class DriveCompliance {
   /** Omitted axes carry zero external force; their elastic coordinates remain free. */
   public static function project(solved:DriveCompliance,
       all:Array<AxisLoad>, selected:Array<AxisLoad>):DriveCompliance {
-    var indices = [for (load in selected) all.indexOf(load)];
-    return new DriveCompliance(selected,
+    final indices = [for (load in selected) all.indexOf(load)];
+    return DriveCompliance(selected,
       null,
       [for (row in indices) [for (column in indices) solved.compliance[row][column]]]);
   }
@@ -190,7 +191,7 @@ class DriveCompliance {
       != compliance.length) {
       throw 'Drive compliance needs ${compliance.length} axis forces, got ${forces.length}';
     }
-    var result:Array<Float> = [];
+    final result:Array<Float> = [];
     for (row in compliance) {
       var value = 0.0;
       for (i in 0...forces.length) value += row[i] * forces[i];
@@ -200,7 +201,8 @@ class DriveCompliance {
   }
 
   static function networkTouches(model:RobotModel, axis:String, target:ElasticNetwork):Bool {
-    var reached = [axis], changed = true;
+    final reached = [axis];
+    var changed = true;
     while (changed) {
       changed = false;
       for (coupling in model.couplings) {
@@ -241,22 +243,22 @@ class DriveCompliance {
   }
 
   public static function invert(matrix:Array<Array<Float>>):Array<Array<Float>> {
-    var count = matrix.length;
-    var work = [for (i in 0...count) matrix[i].concat([for (j in 0...count) i == j ? 1.0 : 0.0])];
+    final count = matrix.length;
+    final work = [for (i in 0...count) matrix[i].concat([for (j in 0...count) i == j ? 1.0 : 0.0])];
     for (column in 0...count) {
       var pivot = column;
       for (row in column + 1...count) {
         if (Math.abs(work[row][column]) > Math.abs(work[pivot][column])) pivot = row;
       }
       if (Math.abs(work[pivot][column]) < 1e-20) throw 'Driven axes have a singular coupling Jacobian';
-      var swap = work[column];
+      final swap = work[column];
       work[column] = work[pivot];
       work[pivot] = swap;
-      var scale = work[column][column];
+      final scale = work[column][column];
       for (j in 0...2 * count) work[column][j] /= scale;
       for (row in 0...count) {
         if (row != column) {
-          var factor = work[row][column];
+          final factor = work[row][column];
           for (j in 0...2 * count) work[row][j] -= factor * work[column][j];
         }
       }

@@ -18,7 +18,7 @@ class CheckedOperationTests {
 
   public static function run():Int {
     assertions = 0;
-    var missing = "/nonexistent-materia-directory/file.json";
+    final missing = "/nonexistent-materia-directory/file.json";
     failsWith(() -> {
       _ = FileAccess.readText(missing);
     }, [missing, "not found"], "reading a missing text file");

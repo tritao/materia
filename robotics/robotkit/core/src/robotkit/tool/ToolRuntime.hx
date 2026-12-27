@@ -9,7 +9,6 @@ import std.collections.ReadonlyArray;
  * end effector can provide both a gripper and vacuum pickup at the same TCP.
  */
 class ToolRuntime {
-  public final tool:Tool;
   public final gripper:Null<Gripper>;
   public final vacuum:Null<Vacuum>;
   public final changerLock:Null<ChangerLock>;
@@ -18,11 +17,11 @@ class ToolRuntime {
   public final surface:Null<SurfaceTool>;
   public final sprayer:Null<Sprayer>;
   public final sander:Null<Sander>;
-  @:allow(robotkit.tool.ToolRuntimeSelection) final adapter:ChannelToolAdapter = new ChannelToolAdapter();
+  @:allow(robotkit.tool.ToolRuntimeSelection) final adapter:ChannelToolAdapter = ChannelToolAdapter();
   final declaredChannels:Array<ProcessChannelDeclaration> = [];
-  final channelValues:Map<String, ProcessEventValue> = new Map();
+  final channelValues:Map<String, ProcessEventValue> = Map();
 
-  public function new(tool:Tool,
+  public function new(public final tool:Tool,
       ?gripper:Gripper,
       ?vacuum:Vacuum,
       ?surface:SurfaceTool,
@@ -35,7 +34,6 @@ class ToolRuntime {
       || changerToolId == "")) {
       throw "Changer-backed tool runtime requires its physical tool ID";
     }
-    this.tool = tool;
     this.gripper = gripper;
     this.vacuum = vacuum;
     this.changerLock = changerLock;
@@ -51,7 +49,7 @@ class ToolRuntime {
    */
   public function bindGripper(channel:String):Void {
     if (gripper == null) throw "Mounted tool has no gripper";
-    var declaration = new ProcessChannelDeclaration(channel, ProcessEventValue.Digital(false), true);
+    final declaration = ProcessChannelDeclaration(channel, ProcessEventValue.Digital(false), true);
     adapter.bindGripper(channel, gripper);
     declaredChannels.push(declaration);
   }
@@ -62,7 +60,7 @@ class ToolRuntime {
    */
   public function bindVacuum(channel:String):Void {
     if (vacuum == null) throw "Mounted tool has no vacuum";
-    var declaration = new ProcessChannelDeclaration(channel, ProcessEventValue.Digital(false), true);
+    final declaration = ProcessChannelDeclaration(channel, ProcessEventValue.Digital(false), true);
     adapter.bindVacuum(channel, vacuum);
     declaredChannels.push(declaration);
   }
@@ -70,7 +68,7 @@ class ToolRuntime {
   /** Bind a lock command; true is the safe state during a configuration switch. */
   public function bindChangerLock(channel:String):Void {
     if (changerLock == null) throw "Mounted tool has no changer lock";
-    var declaration = new ProcessChannelDeclaration(channel, ProcessEventValue.Digital(true));
+    final declaration = ProcessChannelDeclaration(channel, ProcessEventValue.Digital(true));
     adapter.bindChangerLock(channel, changerLock);
     declaredChannels.push(declaration);
   }
@@ -84,7 +82,7 @@ class ToolRuntime {
 
   @:allow(robotkit.tool.ToolRuntimeSelection) function applySafeValues(timestampNs:Int64):Void {
     for (channel in declaredChannels) {
-      apply(new robotkit.execution.FiredProcessEvent(std.Int64.ofInt(0),
+      apply(robotkit.execution.FiredProcessEvent(std.Int64.ofInt(0),
         channel.id,
         channel.safeValue,
         timestampNs,
@@ -95,9 +93,9 @@ class ToolRuntime {
 
   @:allow(robotkit.tool.ToolRuntimeSelection,
     robotkit.tool.ToolChangeTransaction) function unsafeChannels():Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (channel in declaredChannels) {
-      var value = channelValues.get(channel.id);
+      final value = channelValues.get(channel.id);
       if (value == null || !sameValue(value, channel.safeValue)) result.push(channel.id);
     }
     return result;

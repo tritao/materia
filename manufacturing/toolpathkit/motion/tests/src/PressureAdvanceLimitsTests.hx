@@ -14,15 +14,17 @@ class PressureAdvanceLimitsTests {
           2.0,
           10.0
         ]) {
-          var duration = window * ratio;
-          var driveV = 2.0, driveA = 70.0, driveJ = 5000.0; // Explicit synthetic drive ceiling.
-          var bounds = PressureAdvanceLimits.planning(driveV, driveA, driveJ, lead, window);
-          var peak = Math.min(Math.min(bounds.velocity, bounds.acceleration * duration / Math.PI),
+          final duration = window * ratio;
+          final driveV = 2.0;
+          final driveA = 70.0;
+          final driveJ = 5000.0; // Explicit synthetic drive ceiling.
+          final bounds = PressureAdvanceLimits.planning(driveV, driveA, driveJ, lead, window);
+          final peak = Math.min(Math.min(bounds.velocity, bounds.acceleration * duration / Math.PI),
             bounds.jerk * duration * duration / (2 * Math.PI * Math.PI));
           function state(t:Float):{p:Float, v:Float, a:Float, j:Float} {
             if (t <= 0) return {p: 0, v: 0, a: 0, j: 0};
             if (t >= duration) return {p: peak * duration / 2, v: 0, a: 0, j: 0};
-            var phase = 2 * Math.PI * t / duration;
+            final phase = 2 * Math.PI * t / duration;
             return {
               p: peak * (t / 2 - duration * Math.sin(phase) / (4 * Math.PI)),
               v: peak * (1 - Math.cos(phase)) / 2,
@@ -40,17 +42,22 @@ class PressureAdvanceLimitsTests {
             };
           }
           for (i in 0...1001) {
-            var t = duration * i / 1000;
-            var q = state(t), left = state(t - window / 2), right = state(t + window / 2);
-            var u = ramp(t / window), v = ramp((duration - t) / window);
-            var taper = u.v * v.v, first = u.d * v.v - u.v * v.d;
-            var second = u.dd * v.v - 2 * u.d * v.d + u.v * v.dd;
-            var third = u.ddd * v.v - 3 * u.dd * v.d + 3 * u.d * v.dd - u.v * v.ddd;
-            var mean = (right.p - left.p) / window, rate = (right.v - left.v) / window;
-            var slope = (right.a - left.a) / window;
-            var speed = q.v + lead * (rate * taper + mean * first);
-            var acceleration = q.a + lead * (slope * taper + 2 * rate * first + mean * second);
-            var jerk = q.j
+            final t = duration * i / 1000;
+            final q = state(t);
+            final left = state(t - window / 2);
+            final right = state(t + window / 2);
+            final u = ramp(t / window);
+            final v = ramp((duration - t) / window);
+            final taper = u.v * v.v;
+            final first = u.d * v.v - u.v * v.d;
+            final second = u.dd * v.v - 2 * u.d * v.d + u.v * v.dd;
+            final third = u.ddd * v.v - 3 * u.dd * v.d + 3 * u.d * v.dd - u.v * v.ddd;
+            final mean = (right.p - left.p) / window;
+            final rate = (right.v - left.v) / window;
+            final slope = (right.a - left.a) / window;
+            final speed = q.v + lead * (rate * taper + mean * first);
+            final acceleration = q.a + lead * (slope * taper + 2 * rate * first + mean * second);
+            final jerk = q.j
               + lead * ((right.j - left.j) / window * taper + 3 * slope * first + 3 * rate * second + mean * third);
             if (Math.abs(speed) > driveV + 1e-10 || Math.abs(acceleration) > driveA + 1e-10 || Math.abs(jerk)
               > driveJ + 1e-8) {
@@ -61,16 +68,16 @@ class PressureAdvanceLimitsTests {
         }
       }
     }
-    var off = PressureAdvanceLimits.planning(2, 70, 5000, 0, 0.04);
+    final off = PressureAdvanceLimits.planning(2, 70, 5000, 0, 0.04);
     if (off.velocity != 2 || off.acceleration != 70 || off.jerk != 5000) throw "Disabled advance reserves capacity";
-    var rounded = PressureAdvanceLimits.planning(2, 70, 5000, 0.04, 1.5e-9);
-    var tick = PressureAdvanceLimits.planning(2, 70, 5000, 0.04, 2e-9);
+    final rounded = PressureAdvanceLimits.planning(2, 70, 5000, 0.04, 1.5e-9);
+    final tick = PressureAdvanceLimits.planning(2, 70, 5000, 0.04, 2e-9);
     if (rounded.velocity != tick.velocity || rounded.acceleration != tick.acceleration
       || rounded.jerk != tick.jerk) {
       throw "Planning and native half-window rounding disagree";
     }
-    var base = PressureAdvanceLimits.planning(2, 70, 5000, 0.04, 0.04);
-    var scaled = PressureAdvanceLimits.planning(20, 700, 50000, 0.04, 0.04);
+    final base = PressureAdvanceLimits.planning(2, 70, 5000, 0.04, 0.04);
+    final scaled = PressureAdvanceLimits.planning(20, 700, 50000, 0.04, 0.04);
     if (Math.abs(scaled.velocity / base.velocity - 10) > 1e-12 || Math.abs(scaled.acceleration / base.acceleration - 10)
       > 1e-12 || Math.abs(scaled.jerk / base.jerk - 10) > 1e-12) {
       throw "Drive unit scaling changes the reserve";

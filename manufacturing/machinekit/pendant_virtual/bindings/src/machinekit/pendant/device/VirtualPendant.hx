@@ -17,7 +17,7 @@ class VirtualPendant implements std.Disposable {
   final owner:Ownedpendant_virtual_handle;
 
   public function new(nowMs:Int) {
-    var created = MachineKitPendant.pendant_virtual_create(nowMs);
+    final created = MachineKitPendant.pendant_virtual_create(nowMs);
     check(created.status, "create");
     owner = created.out_pendant;
   }
@@ -25,7 +25,7 @@ class VirtualPendant implements std.Disposable {
   /** Reads the controls; true when a PENDANT_STATE frame is due (every 10 ms), to be read with `frame`. **/
   public function tick(nowMs:Int,
       wheelCounts:Int, position:Int, step:Int, keys:Int, wheelEnable:Bool, chainClosed:Bool):Bool {
-    var due = MachineKitPendant.pendant_virtual_tick(owner.borrow(),
+    final due = MachineKitPendant.pendant_virtual_tick(owner.borrow(),
       nowMs,
       wheelCounts & 0xFFFF,
       position,
@@ -39,7 +39,7 @@ class VirtualPendant implements std.Disposable {
 
   /** The PENDANT_STATE payload of the last tick that was due. **/
   public function frame():Bytes {
-    var result = MachineKitPendant.pendant_virtual_frame(owner.borrow());
+    final result = MachineKitPendant.pendant_virtual_frame(owner.borrow());
     check(result.status, "frame");
     return result.frame;
   }
@@ -50,7 +50,7 @@ class VirtualPendant implements std.Disposable {
    * From then on the screen and the LEDs follow the controller.
    **/
   public function attachController(nowMs:Int, profile:Bytes, reasons:Array<Bytes>, labels:Array<Bytes>):Void {
-    var status = MachineKitPendant.pendant_virtual_attach_controller(owner.borrow(),
+    final status = MachineKitPendant.pendant_virtual_attach_controller(owner.borrow(),
       nowMs,
       profile,
       pack(reasons),
@@ -68,13 +68,13 @@ class VirtualPendant implements std.Disposable {
    * a unit; null when none is pending.
    **/
   public function takeJog():Null<{axis:Int, distance:Int}> {
-    var result = MachineKitPendant.pendant_virtual_take_jog(owner.borrow());
+    final result = MachineKitPendant.pendant_virtual_take_jog(owner.borrow());
     check(result.status, "take_jog");
     return result.out_axis == 255 ? null : {axis: result.out_axis, distance: result.out_distance};
   }
 
   static function pack(records:Array<Bytes>):Bytes {
-    var out = new std.bytes.BytesBuffer();
+    final out = std.bytes.BytesBuffer();
     for (record in records) {
       out.addByte(record.length);
       out.add(record);
@@ -84,7 +84,7 @@ class VirtualPendant implements std.Disposable {
 
   /** A frame from the controller; false when its payload is malformed. **/
   public function onFrame(nowMs:Int, id:Int, payload:Bytes):Bool {
-    var status = MachineKitPendant.pendant_virtual_on_frame_slice(owner.borrow(),
+    final status = MachineKitPendant.pendant_virtual_on_frame_slice(owner.borrow(),
       nowMs, id, payload, 0, payload.length);
     if (status == -3) return false;
     check(status, "on_frame");
@@ -92,26 +92,26 @@ class VirtualPendant implements std.Disposable {
   }
 
   public function leds(nowMs:Int):Int {
-    var result = MachineKitPendant.pendant_virtual_leds(owner.borrow(), nowMs);
+    final result = MachineKitPendant.pendant_virtual_leds(owner.borrow(), nowMs);
     check(result.status, "leds");
     return result.out_leds;
   }
 
   public function displayPower(nowMs:Int):Int {
-    var result = MachineKitPendant.pendant_virtual_display_power(owner.borrow(), nowMs);
+    final result = MachineKitPendant.pendant_virtual_display_power(owner.borrow(), nowMs);
     check(result.status, "display_power");
     return result.out_power;
   }
 
   /** The OLED, one byte per pixel (0 or 255), row-major from the top-left; all zero when blanked. **/
   public function pixels(nowMs:Int):Bytes {
-    var result = MachineKitPendant.pendant_virtual_pixels(owner.borrow(), nowMs);
+    final result = MachineKitPendant.pendant_virtual_pixels(owner.borrow(), nowMs);
     check(result.status, "pixels");
     return result.pixels;
   }
 
   public function checksum(nowMs:Int):Int {
-    var result = MachineKitPendant.pendant_virtual_checksum(owner.borrow(), nowMs);
+    final result = MachineKitPendant.pendant_virtual_checksum(owner.borrow(), nowMs);
     check(result.status, "checksum");
     return result.out_checksum;
   }

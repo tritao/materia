@@ -27,7 +27,7 @@ import std.test.Expect;
   final resized = next.setLength("e5", "width", 1400).unwrap();
   Expect.that(window.place(resized, "c4", 100).isErr());
   final loaded = Plan.load(resized.binding.document.source).unwrap();
-  final schedule = new OpeningSchedule(loaded, new OpeningQuery("windows", "20", "none"));
+  final schedule = OpeningSchedule(loaded, OpeningQuery("windows", "20", "none"));
   Expect.equal(schedule.count, 4);
   for (row in schedule.lines) Expect.equal(row.width, 1400);
 }
@@ -36,7 +36,7 @@ import std.test.Expect;
   final plan = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final door = OpeningSpec.resolve(plan, true, "e4").unwrap();
   final wall = plan.levels[0].walls.find(w -> w.owner == "a1" && w.face == "west");
-  if (wall == null) throw new Exception("Missing west wall");
+  if (wall == null) throw Exception("Missing west wall");
   final next = door.place(plan, wall.id, 500).unwrap();
   Expect.equal(OpeningTypes.library(next).entries[0].users.length, 3);
   final tall = OpeningTypes.define(plan, "door", "Tall", 900, 5000).unwrap();
@@ -47,7 +47,7 @@ import std.test.Expect;
 
 @:test function exactOpeningReferences():Void {
   for (width in [900, 901]) {
-    final position = new archkit.OpeningPosition(6000, width, 1250);
+    final position = archkit.OpeningPosition(6000, width, 1250);
     for (end in [false, true]) {
       for (centre in [false, true]) {
         final distance = position.distance(end, centre);
@@ -58,7 +58,7 @@ import std.test.Expect;
     Expect.that(position.offset(100, false, true).isErr());
     Expect.that(position.offset(6000, true, false).isErr());
   }
-  final odd = new archkit.OpeningPosition(6000, 901, 1250);
+  final odd = archkit.OpeningPosition(6000, 901, 1250);
   Expect.equal(odd.distance(true, true), 4299.5);
   Expect.equal(odd.offset(1000.5, true, true).unwrap(), 4549);
 }

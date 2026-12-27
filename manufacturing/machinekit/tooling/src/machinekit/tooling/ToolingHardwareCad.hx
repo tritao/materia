@@ -12,13 +12,14 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class ToolingHardwareCad {
   public static function throughBolt(a:MachineAssembly,
       id:String, diameter:Float, grip:Float, pose:AssemblyFrame):Void {
-    var members = materia.tooling.casting.ToolingHardwareMembers.throughBolt(id);
-    var thread = "M" + '$diameter';
-    var washer = FlatWasher.metric(thread), nut = HexNut.metric(thread);
-    var length = 5 * Math.ceil((grip + 2 * washer.thickness + nut.height + 1) / 5);
-    var screw = SocketHeadCapScrew.metric(thread, length, machinekit.standard.PropertyClass.Steel88);
-    var screwPose = F.compose(pose, F.translation(0, 0, washer.thickness));
-    var nutPose = F.compose(pose, F.translation(0, 0, -grip - washer.thickness - nut.height));
+    final members = materia.tooling.casting.ToolingHardwareMembers.throughBolt(id);
+    final thread = "M" + '$diameter';
+    final washer = FlatWasher.metric(thread);
+    final nut = HexNut.metric(thread);
+    final length = 5 * Math.ceil((grip + 2 * washer.thickness + nut.height + 1) / 5);
+    final screw = SocketHeadCapScrew.metric(thread, length, machinekit.standard.PropertyClass.Steel88);
+    final screwPose = F.compose(pose, F.translation(0, 0, washer.thickness));
+    final nutPose = F.compose(pose, F.translation(0, 0, -grip - washer.thickness - nut.height));
     ToolingFastenerFit.requireNut(screw, screwPose, nut, nutPose, id);
     a.addComponent(id, screw, screwPose);
     a.addComponent(members[1], washer, pose);
@@ -34,10 +35,10 @@ class ToolingHardwareCad {
    * The result excludes the washer, like the planned length.
    */
   public static function purchasableFixtureLength(hole:materia.casting.InsertHole, plannedLength:Float):Float {
-    var thread = hole.thread;
+    final thread = hole.thread;
     if (thread == null) throw "Fixture screw requires a source steel thread";
-    var washer = FlatWasher.metric(thread.designation);
-    var standard = SocketHeadCapScrew.standardLengthAtLeast(plannedLength + washer.thickness);
+    final washer = FlatWasher.metric(thread.designation);
+    final standard = SocketHeadCapScrew.standardLengthAtLeast(plannedLength + washer.thickness);
     if (standard == null) {
       throw "No standard " + thread.designation + " screw reaches "
         + (plannedLength + washer.thickness) + " mm";
@@ -54,16 +55,16 @@ class ToolingHardwareCad {
       length:Float,
       pose:AssemblyFrame,
       holePose:AssemblyFrame):Void {
-    var members = materia.tooling.casting.ToolingHardwareMembers.fixtureScrew(id);
-    var thread = hole.thread;
+    final members = materia.tooling.casting.ToolingHardwareMembers.fixtureScrew(id);
+    final thread = hole.thread;
     if (thread == null) throw "Fixture screw requires a source steel thread: " + id;
-    var sourceThread = machinekit.structural.InsertHoles.threadSpec(thread);
-    var washer = FlatWasher.metric(thread.designation);
-    var screw = SocketHeadCapScrew.metric(thread.designation,
+    final sourceThread = machinekit.structural.InsertHoles.threadSpec(thread);
+    final washer = FlatWasher.metric(thread.designation);
+    final screw = SocketHeadCapScrew.metric(thread.designation,
       length + washer.thickness,
       machinekit.standard.PropertyClass.Steel88);
     if (!screw.threadSpec().matches(sourceThread)) throw "Fixture screw differs from source thread: " + id;
-    var screwPose = F.compose(pose, F.translation(0, 0, washer.thickness));
+    final screwPose = F.compose(pose, F.translation(0, 0, washer.thickness));
     requireThreadFit(hole,
       holePose,
       {
@@ -87,16 +88,17 @@ class ToolingHardwareCad {
       length:Float,
       pose:AssemblyFrame,
       holePose:AssemblyFrame):Void {
-    var members = materia.tooling.casting.ToolingHardwareMembers.fixtureStud(id);
-    var thread = hole.thread;
+    final members = materia.tooling.casting.ToolingHardwareMembers.fixtureStud(id);
+    final thread = hole.thread;
     if (thread == null) throw "Fixture stud requires a source steel thread: " + id;
-    var sourceThread = machinekit.structural.InsertHoles.threadSpec(thread);
-    var washer = FlatWasher.metric(thread.designation), nut = HexNut.metric(thread.designation);
-    var outside = washer.thickness + nut.height;
-    var rod = ThreadedRod.metric(thread.majorDiameter, Math.ceil(length + outside + thread.pitch));
+    final sourceThread = machinekit.structural.InsertHoles.threadSpec(thread);
+    final washer = FlatWasher.metric(thread.designation);
+    final nut = HexNut.metric(thread.designation);
+    final outside = washer.thickness + nut.height;
+    final rod = ThreadedRod.metric(thread.majorDiameter, Math.ceil(length + outside + thread.pitch));
     if (!rod.thread.matches(sourceThread)) throw "Fixture stud differs from source thread: " + id;
-    var seat = F.compose(pose, F.translation(0, 0, washer.thickness));
-    var inside = length + washer.thickness;
+    final seat = F.compose(pose, F.translation(0, 0, washer.thickness));
+    final inside = length + washer.thickness;
     requireThreadFit(hole,
       holePose,
       {
@@ -112,7 +114,7 @@ class ToolingHardwareCad {
 
   static function requireThreadFit(hole:materia.casting.InsertHole, holePose:AssemblyFrame,
       fastener:materia.casting.ThreadedFastenerFit.NominalThreadedFastener, id:String):Void {
-    var failures = materia.casting.ThreadedFastenerFit.checkIntervals(hole, holePose, fastener, id)
+    final failures = materia.casting.ThreadedFastenerFit.checkIntervals(hole, holePose, fastener, id)
       .filter(check -> !check.passed);
     if (failures.length > 0) {
       throw "Invalid fixture screw "

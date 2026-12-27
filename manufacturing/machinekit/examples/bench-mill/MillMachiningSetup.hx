@@ -16,48 +16,46 @@ class MillMachiningSetup {
     id: "bearing-block",
     label: "Machine bearing block"
   };
-  public final assembly:MachineAssembly;
-  public final axes:Array<String>;
-  public final block = new BearingBlock(BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, BenchMill.STOCK_HEIGHT);
+  public final block = BearingBlock(BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, BenchMill.STOCK_HEIGHT);
   final toolLength:Float;
 
-  public function new(assembly:MachineAssembly, axes:Array<String>, table:String, tableTop:Float) {
-    this.assembly = assembly;
-    this.axes = axes;
-    var poses = assembly.solvedPoses();
-    var gauge = poses.get("spindle/spindle");
-    var tip = poses.get("spindle/tool");
+  public function new(public final assembly:MachineAssembly, public final axes:Array<String>, table:String,
+      tableTop:Float) {
+    final poses = assembly.solvedPoses();
+    final gauge = poses.get("spindle/spindle");
+    final tip = poses.get("spindle/tool");
     if (gauge == null || tip == null) throw "Missing pose for spindle/spindle or spindle/tool";
     toolLength = gauge.z - tip.z;
-    var model = new cadkit.modeling.AssemblyModel("mm");
+    final model = cadkit.modeling.AssemblyModel("mm");
     assembly.addTo(model, "");
-    var definition = model.definition("setup-datums");
-    var z:materia.assembly.AssemblyDefinition.KinematicJoint = [for (j in definition.joints) if (j.id == axes[2]) j][0];
-    var lower = z.limits.lower;
+    final definition = model.definition("setup-datums");
+    final z:materia.assembly.AssemblyDefinition.KinematicJoint =
+      [for (j in definition.joints) if (j.id == axes[2]) j][0];
+    final lower = z.limits.lower;
     if (lower == null) throw "Machining setup needs a bounded Z axis";
-    var vise = new ZppWorkholding(block.depth, block.width);
-    var minimumBottom = gauge.z + lower - toolLength;
+    final vise = ZppWorkholding(block.depth, block.width);
+    final minimumBottom = gauge.z + lower - toolLength;
     if (tableTop + vise.seat.z < minimumBottom
       - 1e-6) {
       throw "Vise stock seat is below the tool's reachable Z range; select a qualified mounting adapter";
     }
-    var tablePart:machinekit.component.MachineComponent = [for (row in assembly.components()) if (row.id
+    final tablePart:machinekit.component.MachineComponent = [for (row in assembly.components()) if (row.id
       == table) row.component][0];
     if (tablePart.parameterNumber("width") < 204
       || tablePart.parameterNumber("depth") < 194) {
       throw "Table cannot support the 200 x 190 mm workholding adapter";
     }
-    var origin = F.translation(gauge.x, gauge.y, tableTop);
+    final origin = F.translation(gauge.x, gauge.y, tableTop);
     assembly.group("Workholding");
     assembly.include("workholding", vise, origin);
-    var tablePose = poses.get(table);
+    final tablePose = poses.get(table);
     if (tablePose == null) throw 'Missing pose for $table';
     assembly.addMemberConnector(table, "viseMount", F.compose(F.inverse(tablePose), origin));
     assembly.addMemberConnector("workholding/body", "tableSeat", F.identity());
     assembly.addMate("vise-on-table", "fixed", table, "viseMount", "workholding/body", "tableSeat");
-    var stockPose = F.translation(gauge.x, gauge.y, tableTop + vise.seat.z);
+    final stockPose = F.translation(gauge.x, gauge.y, tableTop + vise.seat.z);
     assembly.addComponent("machining-stock",
-      new MillPanel(block.width, block.depth, block.height, "aluminium 6061"),
+      MillPanel(block.width, block.depth, block.height, "aluminium 6061"),
       stockPose);
     assembly.addMemberConnector("workholding/body", "blankSeat", F.compose(F.inverse(origin), stockPose));
     assembly.addMemberConnector("machining-stock", "seat", F.identity());
@@ -66,13 +64,13 @@ class MillMachiningSetup {
   }
 
   public function scene(id:String, notes:Array<String>):std.bytes.Bytes {
-    var data:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(MillProject.scene(assembly,
+    final data:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(MillProject.scene(assembly,
       id,
       notes));
-    var baseDefinition = data.assemblyDefinition;
+    final baseDefinition = data.assemblyDefinition;
     if (baseDefinition == null) throw "Machining setup needs an assembly definition";
     // No drive ratings are synthesized for this packaging model. Bound preview motion explicitly.
-    var boundedJoints = [for (joint in baseDefinition.joints) if (axes.contains(joint.id))({
+    final boundedJoints = [for (joint in baseDefinition.joints) if (axes.contains(joint.id))({
       id: joint.id,
       type: joint.type,
       role: joint.role,
@@ -105,7 +103,7 @@ class MillMachiningSetup {
       stop: joint.stop,
       biasForce: joint.biasForce
     }:materia.assembly.AssemblyDefinition.KinematicJoint) else joint];
-    var definition:materia.assembly.AssemblyDefinition = {
+    final definition:materia.assembly.AssemblyDefinition = {
       schemaVersion: baseDefinition.schemaVersion,
       id: baseDefinition.id,
       lengthUnit: baseDefinition.lengthUnit,
@@ -122,32 +120,37 @@ class MillMachiningSetup {
       sensors: baseDefinition.sensors,
       switches: baseDefinition.switches
     };
-    var state = new AssemblyState(definition);
-    var gauge = state.worldPose("spindle/spindle"), stock = state.worldPose("machining-stock");
-    var offset = [
+    final state = AssemblyState(definition);
+    final gauge = state.worldPose("spindle/spindle");
+    final stock = state.worldPose("machining-stock");
+    final offset = [
       stock.x - block.width / 2 - gauge.x,
       stock.y - block.depth / 2 - gauge.y,
       stock.z + block.height - gauge.z
     ];
-    var fixtures:Array<Fixture> = [];
-    var inverse = F.inverse(F.translation(stock.x - block.width / 2,
+    final fixtures:Array<Fixture> = [];
+    final inverse = F.inverse(F.translation(stock.x - block.width / 2,
       stock.y - block.depth / 2, stock.z + block.height));
     for (row in assembly.components()) {
       if (row.id.startsWith("workholding/")) {
-        var rowId = row.id;
-        var component = row.component;
-        var geometry = component.geometry(), bounds = geometry.shape.bounds();
-        var lo = bounds.get_min(), hi = bounds.get_max(), pose = F.compose(inverse, state.worldPose(rowId));
-        var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-          high = [
-            Math.NEGATIVE_INFINITY,
-            Math.NEGATIVE_INFINITY,
-            Math.NEGATIVE_INFINITY
-          ];
+        final rowId = row.id;
+        final component = row.component;
+        final geometry = component.geometry();
+        final bounds = geometry.shape.bounds();
+        final lo = bounds.get_min();
+        final hi = bounds.get_max();
+        final pose = F.compose(inverse, state.worldPose(rowId));
+        final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+        final high = [
+          Math.NEGATIVE_INFINITY,
+          Math.NEGATIVE_INFINITY,
+          Math.NEGATIVE_INFINITY
+        ];
         for (x in [lo.get_x(), hi.get_x()]) {
           for (y in [lo.get_y(), hi.get_y()]) {
             for (z in [lo.get_z(), hi.get_z()]) {
-              var p = F.transformPoint(pose, x, y, z), v = [p.x, p.y, p.z];
+              final p = F.transformPoint(pose, x, y, z);
+              final v = [p.x, p.y, p.z];
               for (i in 0...3) {
                 low[i] = Math.min(low[i], v[i]);
                 high[i] = Math.max(high[i], v[i]);
@@ -156,7 +159,7 @@ class MillMachiningSetup {
           }
         }
         geometry.close();
-        fixtures.push(new Fixture(rowId,
+        fixtures.push(Fixture(rowId,
           low[0] / 1000,
           high[0] / 1000,
           low[1] / 1000,
@@ -165,27 +168,28 @@ class MillMachiningSetup {
           high[2] / 1000));
       }
     }
-    var reference = new BenchMill(false, false);
-    var holder:machinekit.component.MachineComponent = [for (row in assembly.components()) if (row.id
+    final reference = BenchMill(false, false);
+    final holder:machinekit.component.MachineComponent = [for (row in assembly.components()) if (row.id
       == "spindle/holder") row.component][0];
-    var holderGeometry = holder.geometry(), holderBounds = holderGeometry.shape.bounds();
-    var holderDiameter = 2 * Math.max(Math.abs(holderBounds.get_min().get_x()),
+    final holderGeometry = holder.geometry();
+    final holderBounds = holderGeometry.shape.bounds();
+    final holderDiameter = 2 * Math.max(Math.abs(holderBounds.get_min().get_x()),
       Math.abs(holderBounds.get_max().get_x()));
     holderGeometry.close();
-    var tool = Tool.shaped(1,
+    final tool = Tool.shaped(1,
       toolLength / 1000,
       reference.tool.cutter().withHolder(holderDiameter / 1000, (toolLength - reference.tool.stickout) / 1000));
-    var target = block.geometry();
-    var program = BearingBlockJob.generate({tools: [tool], fixtures: fixtures, workOffset: offset, start: [0, 0, 0]},
+    final target = block.geometry();
+    final program = BearingBlockJob.generate({tools: [tool], fixtures: fixtures, workOffset: offset, start: [0, 0, 0]},
       block,
       target);
     data.parts.push(AssemblyPreview.part("machining-target",
       "Finished bearing block", target, block.materialId, 0.002));
     target.close();
-    var diagnostics = data.recipeDiagnostics?.copy() ?? [];
+    final diagnostics = data.recipeDiagnostics?.copy() ?? [];
     diagnostics.push("Workholding uses ZPP AR155-I pneumatic-vise, manual TS96-155 plate and TS96 pull-stud STEP geometry. The hard-jaw setup is preset for a 60 mm blank. Air ports are exposed; jaw-release travel is a 2 mm-per-jaw packaging assumption. Valve, pressure, force and pressure-loss behavior are not simulated.");
     diagnostics.push("Bearing-block mission uses kinematic preview limits: 20 mm/s and 100 mm/s². Drive performance and cutting loads are not qualified.");
-    var result:materia.project.SceneArtifact.SceneArtifactData = {
+    final result:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: data.sheets,
       lengthUnit: data.lengthUnit,
       metresPerUnit: data.metresPerUnit,

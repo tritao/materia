@@ -128,7 +128,7 @@ class HumanPosture {
   public function new() {}
 
   /** The tuning the bundled worker rig was set up with. */
-  public static function standard():HumanPosture return new HumanPosture();
+  public static function standard():HumanPosture return HumanPosture();
 
   /**
    * The tuning for a body of `stature` metres: every length, and the speed the wrist may go at, grows with
@@ -137,7 +137,8 @@ class HumanPosture {
    */
   public static function forStature(stature:Float):HumanPosture {
     if (!(stature > 0.0)) throw "A posture needs a positive stature";
-    var posture = new HumanPosture(), k = stature / REFERENCE_STATURE;
+    final posture = HumanPosture();
+    final k = stature / REFERENCE_STATURE;
     posture.handSpread *= k;
     posture.carryOffset = [for (value in posture.carryOffset) value * k];
     posture.hangForward *= k;

@@ -4,7 +4,6 @@ import robotkit.model.ActuatorDrive.CylinderDrive;
 
 /** Rebuilt process binding for either pressure-effort or flow-limited fluid cylinders. */
 class RobotRuntimeCylinderDriveBlueprint {
-  public final joint:Int;
   public final control:CylinderControl;
   public final channelA:String;
   public final channelB:Null<String>;
@@ -30,9 +29,8 @@ class RobotRuntimeCylinderDriveBlueprint {
     case FlowLimited: false;
   };
 
-  public function new(joint:Int, cylinder:CylinderDrive) {
+  public function new(public final joint:Int, cylinder:CylinderDrive) {
     if (cylinder == null) throw "A cylinder process binding needs a cylinder drive";
-    this.joint = joint;
     this.channelA = cylinder.channelA;
     this.channelB = cylinder.channelB;
     this.supply = cylinder.supply;
@@ -43,8 +41,8 @@ class RobotRuntimeCylinderDriveBlueprint {
     this.extendSign = cylinder.extendSign;
     this.ratedSpeed = cylinder.ratedSpeed;
     this.stroke = cylinder.stroke;
-    var hydraulic = cylinder.hydraulic();
-    var pneumatic = cylinder.pneumatic();
+    final hydraulic = cylinder.hydraulic();
+    final pneumatic = cylinder.pneumatic();
     this.control = hydraulic != null ? FlowLimited : (pneumatic != null
       && pneumatic.loadHolding) ? PressureHeld : PressureEffort;
     this.approachSpeed = hydraulic?.approachSpeed ?? cylinder.ratedSpeed;

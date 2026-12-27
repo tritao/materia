@@ -10,7 +10,6 @@ import std.units.Length;
  * problem and never modify it.
  */
 class KinematicProblem {
-  public final model:KinematicModel;
   public final tasks:Array<KinematicTask> = [];
   public final lower:Array<Float>;
   public final upper:Array<Float>;
@@ -19,13 +18,12 @@ class KinematicProblem {
   final rootBodies:Array<Int> = [];
   final rootModes:Array<RootMotion> = [];
 
-  public function new(model:KinematicModel) {
+  public function new(public final model:KinematicModel) {
     if (model == null) throw "Kinematic problem requires a model";
-    this.model = model;
     lower = model.dofLower.copy();
     upper = model.dofUpper.copy();
     active = [for (dof in 0...model.dofCount()) dof];
-    columns = new JacobianLayout(model, active);
+    columns = JacobianLayout(model, active);
   }
 
   public function add(task:KinematicTask):KinematicProblem {
@@ -40,14 +38,14 @@ class KinematicProblem {
    */
   public function setActiveDofs(dofs:Array<Int>):KinematicProblem {
     if (dofs == null) throw "Kinematic problem needs a list of active DOFs";
-    var seen = new Map<Int, Bool>();
+    final seen = Map<Int, Bool>();
     for (dof in dofs) {
       if (dof < 0 || dof >= model.dofCount()) throw 'Kinematic problem DOF $dof is not part of the model';
       if (seen.exists(dof)) throw 'Kinematic problem lists DOF "${model.dofId(dof)}" more than once';
       seen.set(dof, true);
     }
     active = dofs.copy();
-    columns = new JacobianLayout(model, active, rootBodies, rootModes);
+    columns = JacobianLayout(model, active, rootBodies, rootModes);
     return this;
   }
 
@@ -62,7 +60,7 @@ class KinematicProblem {
       || model.bodyParentJoint[body] >= 0) {
       throw 'Kinematic problem body $body is not a root';
     }
-    var index = rootBodies.indexOf(body);
+    final index = rootBodies.indexOf(body);
     if (index >= 0) {
       rootBodies.splice(index, 1);
       rootModes.splice(index, 1);
@@ -71,7 +69,7 @@ class KinematicProblem {
       rootBodies.push(body);
       rootModes.push(mode);
     }
-    columns = new JacobianLayout(model, active, rootBodies, rootModes);
+    columns = JacobianLayout(model, active, rootBodies, rootModes);
     return this;
   }
 
@@ -79,7 +77,7 @@ class KinematicProblem {
   public function setActiveJoints(jointIds:Array<String>):KinematicProblem {
     if (jointIds == null) throw "Kinematic problem needs joint IDs";
     return setActiveDofs([for (id in jointIds) {
-      var dof = model.dofIndex(id);
+      final dof = model.dofIndex(id);
       if (dof < 0) throw 'Joint "$id" does not drive a DOF of its own';
       dof;
     }]);
@@ -148,7 +146,7 @@ class KinematicProblem {
     snapshot.evaluate(state);
     var row = 0;
     for (i in 0...tasks.length) {
-      var task = tasks[i];
+      final task = tasks[i];
       task.evaluate(state, snapshot, columns, residual, jacobian, row);
       row += task.rowCount();
     }
@@ -164,7 +162,7 @@ class KinematicProblem {
 
   /** Rows belonging to hard tasks, in order. */
   public function hardRows():Array<Int> {
-    var rows:Array<Int> = [];
+    final rows:Array<Int> = [];
     var row = 0;
     for (task in tasks) {
       if (!task.isSoft()) {
@@ -178,7 +176,7 @@ class KinematicProblem {
   /** Clamps the active DOFs of `q` into their limits. */
   public function clamp(q:Array<Float>):Void {
     for (i in 0...active.length) {
-      var dof = active[i];
+      final dof = active[i];
       if (q[dof] < lower[dof]) q[dof] = lower[dof];
       if (q[dof] > upper[dof]) q[dof] = upper[dof];
     }

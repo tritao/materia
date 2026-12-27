@@ -27,7 +27,7 @@ class HousingCostState implements Observable {
     try {
       switch HousingMeasures.read(plan) {
         case Ok(m):
-          current = new HousingCost(m, prices);
+          current = HousingCost(m, prices);
           if (baseline == null) baseline = m;
         case Err(e): message = e;
       }
@@ -68,7 +68,7 @@ class HousingCostState implements Observable {
           prices = table;
           priceName = name;
           final activeCost = current;
-          if (activeCost != null) current = new HousingCost(activeCost.measures, table);
+          if (activeCost != null) current = HousingCost(activeCost.measures, table);
           message = "Both designs use the imported prices.";
       }
     } catch (e:Exception) message = "Cannot load file · " + '${e}';
@@ -77,7 +77,7 @@ class HousingCostState implements Observable {
   /** Parse the built-in indicative Pataias PT rate table. */
   public static function standardPrices():HousingPrices return switch HousingPrices.parse(HousingPrices.defaults()) {
     case Ok(table): table;
-    case Err(reason): throw new Exception('The standard price table is invalid: $reason');
+    case Err(reason): throw Exception('The standard price table is invalid: $reason');
   };
 
   /** Write the default rate table TSV template to `path`. */

@@ -12,7 +12,7 @@ import machinekit.component.MachinedPlate;
 /** Machined host plate. Thin pads remain clearance-only; thick-host taps require
  * their explicit material/engagement policy, never a C45 insert assumption. */
 class MountDrilledPlate extends MachinedPlate {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   final drilling:Array<materia.casting.InsertHole>;
   final partId:String;
   static function inputs():Array<ComponentParameter> return [
@@ -28,7 +28,7 @@ class MountDrilledPlate extends MachinedPlate {
     super(null, "clearance-drilled host pad", v.number("width"), v.number("depth"), v.number("height"));
     partId = v.token("partId");
     drilling = InsertHoles.records(v.token("holes"));
-    addFacet(new EngineeringMetadata(new ComponentValues()
+    addFacet(EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     setMaterial(v.token("hostMaterial"));
     for (h in drilling) {
@@ -38,9 +38,9 @@ class MountDrilledPlate extends MachinedPlate {
     }
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.structural.mount-drilled-plate",
+    return recipe.get(() -> ComponentType("machinekit.structural.mount-drilled-plate",
       inputs(),
-      v -> new MountDrilledPlate(v),
+      v -> MountDrilledPlate(v),
       false,
       false,
       null,
@@ -50,7 +50,7 @@ class MountDrilledPlate extends MachinedPlate {
   }
   public function holes():Array<materia.casting.InsertHole> return InsertHoles.records(InsertHoles.fromNeutral(drilling));
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("width",
+  override public function values():ComponentValues return ComponentValues().setNumber("width",
     width).setNumber("depth",
     depth).setNumber("height",
     height).setToken("holes",

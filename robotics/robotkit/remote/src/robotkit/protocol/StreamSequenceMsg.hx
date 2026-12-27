@@ -13,7 +13,7 @@ package robotkit.protocol;
     this.sequence = sequence ?? std.Int64.ofInt(0);
     this.sourceClockId = sourceClockId;
   }
-  public function value():robotkit.streams.StreamSequence return new robotkit.streams.StreamSequence(streamId,
+  public function value():robotkit.streams.StreamSequence return robotkit.streams.StreamSequence(streamId,
     kind,
     sequence,
     sourceClockId);

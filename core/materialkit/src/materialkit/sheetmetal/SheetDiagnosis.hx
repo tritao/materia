@@ -4,11 +4,9 @@ import std.collections.ReadonlyArray;
 
 /** A sheet failure names the rule and the geometry that failed it. */
 class SheetDiagnosis extends Exception {
-  public final code:String;
   public final elements:ReadonlyArray<String>;
 
-  public function new(code:String, message:String, ?elements:ReadonlyArray<String>) {
-    this.code = code;
+  public function new(public final code:String, message:String, ?elements:ReadonlyArray<String>) {
     this.elements = elements?.copy() ?? [];
     super(message);
   }

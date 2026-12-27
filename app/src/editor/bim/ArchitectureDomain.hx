@@ -32,8 +32,8 @@ class ArchitectureDomain implements EditorDomain {
       contents:Array<DockPanelContent>,
       getSession:() -> ProjectDocumentSession,
       files:Null<SceneFileDialogs>):Void {
-    workspace.register(new DockPanelDescriptor("floor-plan", "2D Plan", true, true, IconName.Grid));
-    workspace.register(new DockPanelDescriptor("hxon-source", "Code", true, true, IconName.Terminal));
+    workspace.register(DockPanelDescriptor("floor-plan", "2D Plan", true, true, IconName.Grid));
+    workspace.register(DockPanelDescriptor("hxon-source", "Code", true, true, IconName.Terminal));
     contents.push(DockPanelContent.observing("floor-plan",
       context -> ArchKitPanel.plan(getSession(), files, context.theme.tokens)));
     contents.push(DockPanelContent.observing("hxon-source", _ -> ArchKitPanel.build(getSession(), true)));
@@ -44,7 +44,7 @@ class ArchitectureDomain implements EditorDomain {
       designMode:Bool,
       floatingHierarchy:Bool,
       hasViewport:Bool):Void {
-    var active = isActive(session);
+    final active = isActive(session);
     EditorWorkspaceLayout.syncDrawingPanels(workspace, active && designMode);
     if (active && hasViewport) {
       // Reclaim left and bottom space in Architecture mode; panels stay toggleable from the top bar.
@@ -62,7 +62,7 @@ class ArchitectureDomain implements EditorDomain {
   }
 
   public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
-    return new ArchitectureHierarchy(() -> session.architecture?.plan?.building,
+    return ArchitectureHierarchy(() -> session.architecture?.plan?.building,
       () -> session.architecture?.shownServices());
   }
 
@@ -118,7 +118,7 @@ class ArchitectureDomain implements EditorDomain {
       viewport:EditorPerspectiveViewport,
       scene:EditorScene):Void {
     if (viewport.parameters == null && session.architecture != null) {
-      viewport.parameters = new ArchitectureHandles(session.architecture, scene, viewport.frameSelected,
+      viewport.parameters = ArchitectureHandles(session.architecture, scene, viewport.frameSelected,
         viewport.frameRegion);
     }
   }
@@ -336,7 +336,8 @@ class ArchitectureDomain implements EditorDomain {
       ? "This document is a building. Extrusions can be added to scene documents." : null;
 
   public function canDeleteSelection(host:WorkbenchHost):Bool {
-    final editing = host.session.architecture, viewport = host.perspectiveViewport;
+    final editing = host.session.architecture;
+    final viewport = host.perspectiveViewport;
     if (editing == null || host.documents.blocked() || (viewport != null && viewport.dragging())) return false;
     final key = host.scene.treeSelectionKey();
     return key.startsWith("hxon:") || key.startsWith("arch:space:") || editing.code.localRoom != "";
@@ -354,7 +355,7 @@ class ArchitectureDomain implements EditorDomain {
   }
 
   public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
-    commands.register(new Command("scene.toggle-services", "Pipes and cables", () -> {
+    commands.register(Command("scene.toggle-services", "Pipes and cables", () -> {
       host.session.architecture?.toggleServices();
       host.invalidateView();
     }, null, () -> !host.documents.blocked() && host.session.architecture?.hasServices() == true,

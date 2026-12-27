@@ -20,12 +20,12 @@ class HumanActionBase implements HumanAction {
 
   /** Eases 0 to 1 with no jerk at either end. */
   static function smooth(t:Float):Float {
-    var clamped = Math.max(0.0, Math.min(1.0, t));
+    final clamped = Math.max(0.0, Math.min(1.0, t));
     return clamped * clamped * (3.0 - 2.0 * clamped);
   }
 
   function requireWorker():HumanBody {
-    var body = worker;
+    final body = worker;
     if (body == null) throw "Action has not been started with a worker";
     return body;
   }

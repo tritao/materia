@@ -139,9 +139,9 @@ function buildPureRegistry()
 
 function main():Int
   return TestRun.run([
-    new TestCase("projectManifestsValidateCleanly", projectManifestsValidateCleanly),
-    new TestCase("foamCutterEvaluatesPinnedBomAndLiveEdit", foamCutterEvaluatesPinnedBomAndLiveEdit),
-    new TestCase("printerEvaluatesPinnedBomAndLiveEdit", printerEvaluatesPinnedBomAndLiveEdit),
-    new TestCase("mobileBaseEvaluatesPinnedBomAndLiveEdit", mobileBaseEvaluatesPinnedBomAndLiveEdit),
-    new TestCase("sheetRouterEvaluatesPinnedBomAndLiveEdit", sheetRouterEvaluatesPinnedBomAndLiveEdit)
+    TestCase("projectManifestsValidateCleanly", projectManifestsValidateCleanly),
+    TestCase("foamCutterEvaluatesPinnedBomAndLiveEdit", foamCutterEvaluatesPinnedBomAndLiveEdit),
+    TestCase("printerEvaluatesPinnedBomAndLiveEdit", printerEvaluatesPinnedBomAndLiveEdit),
+    TestCase("mobileBaseEvaluatesPinnedBomAndLiveEdit", mobileBaseEvaluatesPinnedBomAndLiveEdit),
+    TestCase("sheetRouterEvaluatesPinnedBomAndLiveEdit", sheetRouterEvaluatesPinnedBomAndLiveEdit)
   ]);

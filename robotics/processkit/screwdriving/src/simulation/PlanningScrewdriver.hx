@@ -69,14 +69,14 @@ class PlanningScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
       || binding.advance == null || binding.retain == null) {
       throw "Planning screwdriver needs a qualified program, geometry and canonical attachment owner";
     }
-    var next = new TighteningModel(binding.program, binding.joint);
-    var settings = binding.program.settings;
+    final next = TighteningModel(binding.program, binding.joint);
+    final settings = binding.program.settings;
     if (settings.runDownSpeed > capacity.maxSpeed || settings.finalSpeed > capacity.maxSpeed
       || settings.finalTorqueLimit > capacity.maxTorque || settings.maximumStroke > capacity.strokeMm
       || binding.joint.springRate != capacity.springRate) {
       throw "Planning program exceeds its actual tool capacity, stroke or spring rating";
     }
-    var existing = process;
+    final existing = process;
     existing?.cancel();
     setup = {
       slot: binding.slot,
@@ -97,15 +97,15 @@ class PlanningScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
   }
 
   public function selectProgram(slot:Int):Void {
-    var binding = requireSetup();
+    final binding = requireSetup();
     if (slot != binding.slot || held) throw "Planning program selection must name the unstarted bound screw";
     selected = true;
   }
 
   public function vacuum(on:Bool):Void {
-    var active = process;
+    final active = process;
     if (!on && active == null && !held) return;
-    var binding = requireSetup();
+    final binding = requireSetup();
     if (active != null) {
       active.vacuum(on);
       held = active.reading().vacuum;
@@ -122,13 +122,13 @@ class PlanningScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
   public function start(on:Bool):Void {
     var active = process;
     if (!on && active == null) return;
-    var binding = requireSetup();
+    final binding = requireSetup();
     if (active == null && on) {
       if (!selected || !held) throw "Planning engagement needs its actual retained pickup";
-      var current = model;
+      final current = model;
       if (current == null) throw "Planning screwdriver has no bound model";
       // Validate the complete process sample before changing canonical ownership.
-      var next = new ClockedTighteningProcess(current, binding.slot, binding.geometry(), binding.retain);
+      final next = ClockedTighteningProcess(current, binding.slot, binding.geometry(), binding.retain);
       try binding.engage() catch (error:Exception) {
         next.cancel();
         throw error;
@@ -141,19 +141,19 @@ class PlanningScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
 
   public function reverse(on:Bool):Void {
     if (on) throw "Planning backout needs an explicit recovery primitive";
-    var active = process;
+    final active = process;
     active?.reverse(false);
   }
 
   public function update(dt:Float):Void {
     if (!Math.isFinite(dt) || dt <= 0) throw "Planning screwdriver needs positive finite elapsed time";
     elapsedSeconds += dt;
-    var active = process;
+    final active = process;
     if (active != null) {
       active.update(dt);
       if (active.reading().vacuum && active.model.advanceMm != lastAdvance) {
-        var binding = requireSetup();
-        var advance = active.model.advanceMm;
+        final binding = requireSetup();
+        final advance = active.model.advanceMm;
         if (advance < lastAdvance) throw "Planning advancement needs an explicit backout primitive";
         binding.advance(advance, dt);
         lastAdvance = advance;
@@ -162,14 +162,14 @@ class PlanningScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
   }
 
   public function reading():ScrewdriverReading {
-    var active = process;
+    final active = process;
     if (active != null) return active.reading();
-    var result = ScrewdriverSensor.idle();
+    final result = ScrewdriverSensor.idle();
     return result with {vacuum: held};
   }
 
   function requireSetup():PlanningScrewdriverSetup {
-    var binding = setup;
+    final binding = setup;
     if (binding == null) throw "Planning screwdriver has no bound job";
     return binding;
   }

@@ -32,7 +32,6 @@ import std.Int64;
  * then plans from where it stopped.
  */
 class MotionSystem {
-  public final robot:Robot;
   /** Drive-check settings shared by immediate, queued, path and replacement motion. */
   public var planCheck:Null<PlanCheck> {
     get return stream.planCheck;
@@ -57,8 +56,8 @@ class MotionSystem {
   public final replacementOwnerPeriodSeconds:Float;
   /** Joint and sampled Cartesian checks for the last planned path. */
   public private(set) var lastPathValidationReport:Null<ValidationReport> = null;
-  var jogTrajectories:Map<Trajectory, Bool> = new Map();
-  var pathJerkUnchecked:Map<Trajectory, Bool> = new Map();
+  var jogTrajectories:Map<Trajectory, Bool> = Map();
+  var pathJerkUnchecked:Map<Trajectory, Bool> = Map();
   public private(set) var lastPathPlanningDiagnostics:Array<String> = [];
   /** Native trajectory currently submitted to the runtime queue. */
   var activeTrajectory:Null<Trajectory> = null;
@@ -66,8 +65,8 @@ class MotionSystem {
   final stream:TrajectoryStream;
   final jointTolerances:Array<Float>;
   final jointPositionTolerances:Array<Float>;
-  final pathStartTolerances:Map<String, Float> = new Map();
-  final session:MotionSession = new MotionSession();
+  final pathStartTolerances:Map<String, Float> = Map();
+  final session:MotionSession = MotionSession();
   var activeStationary:Bool = false;
   var elapsedSeconds:Float {
     get return stream.elapsedSeconds;
@@ -84,16 +83,16 @@ class MotionSystem {
   var calibrationRevision:Int64;
 
   public static function fromBlueprint(robot:Robot,
-      blueprint:MotionSystemBlueprint):MotionSystem return new MotionSystem(robot,
+      blueprint:MotionSystemBlueprint):MotionSystem return MotionSystem(robot,
     blueprint);
 
-  public function new(robot:Robot, blueprint:MotionSystemBlueprint) {
+  public function new(public final robot:Robot, blueprint:MotionSystemBlueprint) {
     if (robot == null || blueprint == null) throw "Motion system needs a robot and blueprint";
     if (!robot.capabilities()
       .execution.plans) {
       throw "MotionSystem requires a robot with trajectory queue and execution plan support";
     }
-    var description = robot.description();
+    final description = robot.description();
     if (description == null || description.joints.length
       != blueprint.model.joints.length) {
       throw "Robot description does not match the motion-system model";
@@ -106,9 +105,8 @@ class MotionSystem {
         throw 'Robot joint $i does not match motion-system joint "${blueprint.model.joints[i].name}"';
       }
     }
-    this.robot = robot;
-    stream = new TrajectoryStream(robot);
-    stream.planCheck = new PlanCheck(blueprint.model, [for (joint in blueprint.model.joints) joint.id]);
+    stream = TrajectoryStream(robot);
+    stream.planCheck = PlanCheck(blueprint.model, [for (joint in blueprint.model.joints) joint.id]);
     this.modelRevision = Int64.ofInt(blueprint.runtime.revision);
     this.calibrationRevision = Int64.ofInt(blueprint.runtime.calibrationRevision);
     this.fixedTimestepSeconds = blueprint.fixedTimestepSeconds;
@@ -125,30 +123,30 @@ class MotionSystem {
     this.axes = [];
     jointTolerances = [for (_ in description.joints) 1e-6];
     jointPositionTolerances = jointTolerances.copy();
-    var axisIds = new Map<String, Bool>();
+    final axisIds = Map<String, Bool>();
     var hasHomes = false;
     for (contact in blueprint.runtime.switches) {
       if (contact.role == "home") hasHomes = true;
     }
-    var resolvedAxes = hasHomes ? MotionAxisCouplings.expand(blueprint.axes,
+    final resolvedAxes = hasHomes ? MotionAxisCouplings.expand(blueprint.axes,
       blueprint.runtime, description.joints) : blueprint.axes;
     derivedJoints = hasHomes ? MotionAxisCouplings.derived(resolvedAxes,
       blueprint.runtime, description.joints) : CouplingProjection.of([],
       0);
     for (axisBlueprint in resolvedAxes) {
-      var axis = new MotionAxis(axisBlueprint, description.joints);
+      final axis = MotionAxis(axisBlueprint, description.joints);
       if (axisIds.exists(axis.id)) throw 'Duplicate motion axis "${axis.id}"';
       axisIds.set(axis.id, true);
       this.axes.push(axis);
-      var tolerance = [for (_ in description.joints) 0.0];
+      final tolerance = [for (_ in description.joints) 0.0];
       axis.writeLogicalDelta(tolerance, 1e-6);
       for (joint in axis.jointIndices) jointTolerances[joint] = Math.abs(tolerance[joint]);
       // A stopped motor's emitted counter can differ from the held setpoint by a step.
       // This is position admission only, not a velocity/acceleration or path-error allowance.
-      var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, description.joints[axis.jointIndices[0]]);
+      final load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, description.joints[axis.jointIndices[0]]);
       var resolution = load == null ? 0.0 : load.stepResolution() / Math.abs(axis.jointScale(0));
       for (slot in 0...axis.jointIndices.length) {
-        var steps = blueprint.runtime.joints[axis.jointIndices[slot]].stepperStepsPerUnit;
+        final steps = blueprint.runtime.joints[axis.jointIndices[slot]].stepperStepsPerUnit;
         if (steps != 0) resolution = Math.max(resolution, 1 / Math.abs(steps * axis.jointScale(slot)));
       }
       axis.writeLogicalDelta(tolerance, Math.max(1e-6, resolution));
@@ -156,19 +154,19 @@ class MotionSystem {
       pathStartTolerances.set(axis.id, Math.max(1e-8, resolution));
     }
     for (axis in this.axes) {
-      var joint = axis.jointIndices[0];
-      var homes = [for (contact in blueprint.runtime.switches) if (contact.role == "home"
+      final joint = axis.jointIndices[0];
+      final homes = [for (contact in blueprint.runtime.switches) if (contact.role == "home"
         && contact.joint == description.joints[joint]) contact];
       if (homes.length > 0) {
-        var physical = blueprint.runtime.joints[joint];
+        final physical = blueprint.runtime.joints[joint];
         if (physical.maxRate == null
           || physical.maxAcceleration == null) {
           throw 'Homing axis "${axis.id}" needs physical drive limits';
         }
-        var ownerSeconds = blueprint.ownerPeriodSeconds();
-        var leadSeconds = Int64.compare(blueprint.runtime.commitLeadNs,
+        final ownerSeconds = blueprint.ownerPeriodSeconds();
+        final leadSeconds = Int64.compare(blueprint.runtime.commitLeadNs,
           Int64.ofInt(0)) > 0 ? Int64.toFloat(blueprint.runtime.commitLeadNs) / 1e9 : 2 * ownerSeconds;
-        var response = blueprint.homingLatencySeconds ?? leadSeconds + fixedTimestepSeconds;
+        final response = blueprint.homingLatencySeconds ?? leadSeconds + fixedTimestepSeconds;
         if (!Math.isFinite(response) || response < leadSeconds
           + fixedTimestepSeconds) {
           throw "Homing latency must include command admission and one fresh observation";
@@ -176,13 +174,13 @@ class MotionSystem {
         // The logical move also drives every coupled shaft. Its jerk must fit
         // those motor rows, including a tighter follower than the leader.
         var jerk = physical.maxJerk;
-        var coupledJerk = blueprint.model.coupledLimits(description.joints[joint]).maxJerk;
+        final coupledJerk = blueprint.model.coupledLimits(description.joints[joint]).maxJerk;
         if (coupledJerk != null) jerk = jerk == null ? coupledJerk : Math.min(jerk, coupledJerk);
-        var racking = blueprint.model.joints[joint].limits.rackingTolerance;
+        final racking = blueprint.model.joints[joint].limits.rackingTolerance;
         var positionResolution = 0.0;
-        var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, description.joints[joint]);
+        final load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, description.joints[joint]);
         if (load != null) positionResolution = load.stepResolution();
-        homingAxes.push(new HomingAxis(axis.id,
+        homingAxes.push(HomingAxis(axis.id,
           joint,
           homes,
           physical.maxRate,
@@ -192,7 +190,7 @@ class MotionSystem {
           physical.overtravel,
           axis.jointOffset(0) + axis.jointScale(0) * axis.homePosition,
           fixedTimestepSeconds,
-          new HomingDynamics(physical.maxAcceleration,
+          HomingDynamics(physical.maxAcceleration,
           jerk == null ? physical.maxAcceleration / fixedTimestepSeconds : Math.min(jerk,
           physical.maxAcceleration / fixedTimestepSeconds),
           response,
@@ -213,8 +211,8 @@ class MotionSystem {
         if (!mapped) throw 'Home switch "${contact.id}" has no independent motion axis';
       }
     }
-    axisPlanner = new AxisPlanner(this.axes, fixedTimestepSeconds, derivedJoints);
-    pathPlanner = new PathPlanner(this.axes,
+    axisPlanner = AxisPlanner(this.axes, fixedTimestepSeconds, derivedJoints);
+    pathPlanner = PathPlanner(this.axes,
       fixedTimestepSeconds,
       modelRevision,
       calibrationRevision,
@@ -238,7 +236,7 @@ class MotionSystem {
   public function reset():Void {
     if (!session.isFaulted()) return;
     robot.resetSafety();
-    var snapshot = robot.snapshot();
+    final snapshot = robot.snapshot();
     if (snapshot.faultCode != 0) {
       session.observe(snapshot);
       throw 'Motion runtime fault ${snapshot.faultCode} remains after reset';
@@ -263,8 +261,8 @@ class MotionSystem {
   public function progress():Float {
     if (activeTrajectory != null) syncFromRuntime();
     if (bufferedTotalSeconds <= 0.0) return 1.0;
-    var source = activeTrajectory;
-    var completed = bufferedCompletedSeconds + (source == null ? 0.0 : Math.min(source.durationSeconds(),
+    final source = activeTrajectory;
+    final completed = bufferedCompletedSeconds + (source == null ? 0.0 : Math.min(source.durationSeconds(),
       elapsedSeconds));
     return Math.min(1.0, Math.max(0.0, completed / bufferedTotalSeconds));
   }
@@ -279,9 +277,9 @@ class MotionSystem {
    */
   public function moveAxes(targets:Array<AxisTarget>, ?options:MotionOptions):Null<Trajectory> {
     checkSnapshot();
-    var retargeted = retargetNativeAxes(targets, options);
+    final retargeted = retargetNativeAxes(targets, options);
     if (retargeted != null) return retargeted;
-    var planned = planAxesFrom(robot.snapshot().positions.toArray(), targets, options);
+    final planned = planAxesFrom(robot.snapshot().positions.toArray(), targets, options);
     return replaceMotion(planned, MotionRequestCapture.axes(targets, options));
   }
 
@@ -292,7 +290,7 @@ class MotionSystem {
       session.append(MotionRequestCapture.queuedAxes(targets, options));
       return null;
     }
-    var trajectoryValue = planAxesFrom(planningStartPositions(), targets, options);
+    final trajectoryValue = planAxesFrom(planningStartPositions(), targets, options);
     enqueueTrajectory(trajectoryValue);
     return trajectoryValue;
   }
@@ -301,7 +299,7 @@ class MotionSystem {
   public function queueTrajectory(trajectoryValue:Trajectory):Void {
     checkSnapshot();
     if (trajectoryValue == null) throw "Queued trajectory is required";
-    var jointCount = robot.description().joints.length;
+    final jointCount = robot.description().joints.length;
     if (trajectoryValue.jointCount()
       != jointCount) {
       throw 'Queued trajectory has ${trajectoryValue.jointCount()} joints; robot has $jointCount';
@@ -319,7 +317,7 @@ class MotionSystem {
    */
   public function moveLinear(target:PathPoint, feed:Feed, ?options:MotionOptions):Null<Trajectory> {
     checkSnapshot();
-    var planned = planLinearPathFrom(robot.snapshot().positions.toArray(), target, feed, options);
+    final planned = planLinearPathFrom(robot.snapshot().positions.toArray(), target, feed, options);
     return replaceMotion(planned, MotionRequestCapture.linear(target, feed, options));
   }
 
@@ -330,7 +328,7 @@ class MotionSystem {
       session.append(MotionRequestCapture.queuedLinear(target, feed, options));
       return null;
     }
-    var trajectoryValue = planLinearPathFrom(planningStartPositions(), target, feed, options);
+    final trajectoryValue = planLinearPathFrom(planningStartPositions(), target, feed, options);
     enqueueTrajectory(trajectoryValue);
     return trajectoryValue;
   }
@@ -345,7 +343,7 @@ class MotionSystem {
     checkSnapshot();
     if (isMotionInProgress())
       throw "A path must start where the machine is at rest; hold and wait before replacing motion with a path";
-    var trajectoryValue = planPathFrom(robot.snapshot().positions.toArray(), path, pathOptions, motionOptions);
+    final trajectoryValue = planPathFrom(robot.snapshot().positions.toArray(), path, pathOptions, motionOptions);
     clearBufferedMotion();
     beginImmediate(trajectoryValue);
     return trajectoryValue;
@@ -359,7 +357,7 @@ class MotionSystem {
       session.append(MotionRequestCapture.queuedPath(path, pathOptions, motionOptions));
       return null;
     }
-    var trajectoryValue = planPathFrom(planningStartPositions(), path, pathOptions, motionOptions);
+    final trajectoryValue = planPathFrom(planningStartPositions(), path, pathOptions, motionOptions);
     enqueueTrajectory(trajectoryValue);
     return trajectoryValue;
   }
@@ -390,7 +388,7 @@ class MotionSystem {
    * path before discarding it; an emergency stop acts immediately.
    */
   public function abort(mode:StopMode = StopMode.Normal):Void {
-    var activeHoming = homingCycle;
+    final activeHoming = homingCycle;
     if (activeHoming != null && activeHoming.isActive()) {
       activeHoming.cancel();
       if (mode == StopMode.Emergency) robot.stop(mode);
@@ -425,7 +423,7 @@ class MotionSystem {
     if (homingCycle != null && homingCycle.isActive()) throw "Ordinary motion cannot interrupt homing";
     if (!isMotionInProgress()) {
       clearBufferedMotion();
-      var jogAxis = switch request {
+      final jogAxis = switch request {
         case Jog(axisId, _, _, _):
           axisId;
         case _:
@@ -452,7 +450,7 @@ class MotionSystem {
     })) {
       return true;
     }
-    var trajectoryValue = activeTrajectory;
+    final trajectoryValue = activeTrajectory;
     if (trajectoryValue == null) return false;
     if (syncFromRuntime().trajectoryActive) return true;
     return elapsedSeconds > 1e-9
@@ -469,22 +467,22 @@ class MotionSystem {
 
   /** True once a requested stop has reached rest. */
   function stopSettled():Bool {
-    var observation = syncFromRuntime();
+    final observation = syncFromRuntime();
     return TrajectoryStream.atRest(observation);
   }
 
   /** Runs deferred work or a pending resume once a stop has reached rest. */
   function advanceStop():Void {
     if (!stopSettled()) return;
-    var wasHolding = (switch (session.state) {
+    final wasHolding = (switch (session.state) {
       case Holding: true;
       default: false;
     });
-    var discarding = (switch (session.state) {
+    final discarding = (switch (session.state) {
       case Stopping(Discard): true;
       default: false;
     });
-    var actions = session.rest();
+    final actions = session.rest();
     if (discarding) clearBufferedMotion();
     if (wasHolding && session.resumePending) resume();
     for (action in actions) executeAfterStop(action);
@@ -503,9 +501,9 @@ class MotionSystem {
         beginImmediate(planPathFrom(robot.snapshot().positions.toArray(), path, pathOptions, motionOptions));
       case Jog(axisId, velocity, durationSeconds, acceleration):
         clearBufferedMotion();
-        var axisValue = axis(axisId);
+        final axisValue = axis(axisId);
         if (axisValue == null) throw 'Unknown motion axis "$axisId"';
-        var plannedJog = axisPlanner.planJog(robot.snapshot().positions.toArray(),
+        final plannedJog = axisPlanner.planJog(robot.snapshot().positions.toArray(),
           axisValue,
           velocity,
           durationSeconds,
@@ -564,10 +562,10 @@ class MotionSystem {
     var resolved:Null<Array<Array<HomingAxis>>> = null;
     if (pairs != null) {
       resolved = [];
-      var used = new Map<String, Bool>();
+      final used = Map<String, Bool>();
       for (pair in pairs) {
         if (pair == null || pair.length != 2) throw "Homing pairs require two axis IDs";
-        var members:Array<HomingAxis> = [];
+        final members:Array<HomingAxis> = [];
         for (id in pair) {
           if (used.exists(id)) throw "Homing pair axis appears more than once";
           var found:Null<HomingAxis> = null;
@@ -590,15 +588,15 @@ class MotionSystem {
     }
     function refreshRevision():Void {
       calibrationRevision = runtime.snapshot().calibrationRevision;
-      pathPlanner = new PathPlanner(axes,
+      pathPlanner = PathPlanner(axes,
         fixedTimestepSeconds, modelRevision, calibrationRevision, pathStartTolerances);
     }
     refreshRevision();
     refreshHomeRevision = refreshRevision;
-    var driver = new RuntimeHomingDriver(robot, runtime, homingAxes, axes, afterLatch,
+    final driver = RuntimeHomingDriver(robot, runtime, homingAxes, axes, afterLatch,
       resolved == null ? scopedStop : null, derivedJoints, trajectoryCheck);
     // Validate pair dependencies before replacing a working runtime configuration.
-    if (resolved != null) new PairedHomingCycle(driver, resolved);
+    if (resolved != null) PairedHomingCycle(driver, resolved);
     homingDriver = driver;
     pairedHomingDriver = resolved == null ? null : driver;
     pairedHomingAxes = resolved;
@@ -613,17 +611,17 @@ class MotionSystem {
   public function home(?options:MotionOptions):Null<Trajectory> {
     if (homingAxes.length > 0) {
       if (isMoving() || queuedTrajectories.length > 0) throw "Homing requires an idle motion system";
-      var driver = homingDriver;
+      final driver = homingDriver;
       if (driver == null) throw "Physical homing requires a configured runtime driver and monitor reset";
-      var pairAxes = pairedHomingAxes;
-      var pairDriver = pairedHomingDriver;
-      var cycle:HomingProcedure = pairAxes == null || pairDriver == null ? new HomingCycle(driver, homingAxes,
-        homingSides) : new PairedHomingCycle(pairDriver, pairAxes);
+      final pairAxes = pairedHomingAxes;
+      final pairDriver = pairedHomingDriver;
+      final cycle:HomingProcedure = pairAxes == null || pairDriver == null ? HomingCycle(driver, homingAxes,
+        homingSides) : PairedHomingCycle(pairDriver, pairAxes);
       homingCycle = cycle;
       cycle.start();
       return null;
     }
-    return moveAxes([for (axisValue in axes) new AxisTarget(axisValue.id, axisValue.homePosition)], options);
+    return moveAxes([for (axisValue in axes) AxisTarget(axisValue.id, axisValue.homePosition)], options);
   }
 
   /**
@@ -633,7 +631,7 @@ class MotionSystem {
    */
   public function jog(axisId:String, velocity:Float, durationSeconds:Float, ?maxAcceleration:Float):Null<Trajectory> {
     checkSnapshot();
-    var axisValue = axis(axisId);
+    final axisValue = axis(axisId);
     if (axisValue == null) throw 'Unknown motion axis "$axisId"';
     if (!Math.isFinite(velocity) || velocity == 0.0) throw "Jog velocity must be finite and non-zero";
     if (!Math.isFinite(durationSeconds) || durationSeconds <= 0.0) throw "Jog duration must be finite and positive";
@@ -641,18 +639,18 @@ class MotionSystem {
       + 1e-12) {
       throw 'Jog velocity $velocity exceeds axis "$axisId" maximum ${axisValue.maxVelocity}';
     }
-    var acceleration = maxAcceleration ?? axisValue.maxAcceleration;
+    final acceleration = maxAcceleration ?? axisValue.maxAcceleration;
     if (!Math.isFinite(acceleration)
       || acceleration <= 0.0) {
       throw 'Jog axis "$axisId" needs a positive acceleration limit';
     }
 
-    var continued = continueJog(axisValue, velocity, durationSeconds, acceleration);
+    final continued = continueJog(axisValue, velocity, durationSeconds, acceleration);
     if (continued != null) return continued;
     final jogAxis = axisValue;
     function planJog():Trajectory {
-      var start = robot.snapshot().positions.toArray();
-      var plannedJog = axisPlanner.planJog(start, jogAxis, velocity, durationSeconds, acceleration).trajectory;
+      final start = robot.snapshot().positions.toArray();
+      final plannedJog = axisPlanner.planJog(start, jogAxis, velocity, durationSeconds, acceleration).trajectory;
       jogTrajectories.set(plannedJog, true);
       return plannedJog;
     }
@@ -664,12 +662,12 @@ class MotionSystem {
    */
   function continueJog(axisValue:MotionAxis,
       velocity:Float, durationSeconds:Float, acceleration:Float):Null<Trajectory> {
-    var executing = activeTrajectory;
+    final executing = activeTrajectory;
     if (executing == null || session.jogAxis != axisValue.id || session.isHolding()
       || session.isStopping() || session.hasPending() || queuedTrajectories.length > 0) {
       return null;
     }
-    var smooth = executing;
+    final smooth = executing;
     if (smooth != null) {
       return trySmoothReplacement(executing,
         axisValue.id,
@@ -679,12 +677,12 @@ class MotionSystem {
   }
 
   function retargetNativeAxes(targets:Array<AxisTarget>, options:Null<MotionOptions>):Null<Trajectory> {
-    var executing = activeTrajectory;
+    final executing = activeTrajectory;
     if (executing == null || session.isHolding()
       || session.isStopping() || session.hasPending() || queuedTrajectories.length > 0) {
       return null;
     }
-    var smooth = executing;
+    final smooth = executing;
     if (smooth == null || smooth.segments()[0].coefficients[0].length < 3) return null;
     return trySmoothReplacement(executing, null, state -> axisPlanner.planRetarget(state, targets, options).trajectory);
   }
@@ -714,7 +712,7 @@ class MotionSystem {
       observation:RobotSnapshot,
       anchorNs:Int64,
       jogAxis:Null<String>):Trajectory {
-    var tag = stream.submitSmoothReplacement(planned,
+    final tag = stream.submitSmoothReplacement(planned,
       state,
       observation,
       anchorNs,
@@ -736,13 +734,13 @@ class MotionSystem {
    * batch. Pass no duration to use the compiled fixed timestep.
    */
   public function update(dtSeconds:Float = -1.0):Bool {
-    var dt = dtSeconds < 0.0 ? fixedTimestepSeconds : dtSeconds;
+    final dt = dtSeconds < 0.0 ? fixedTimestepSeconds : dtSeconds;
     if (!Math.isFinite(dt) || dt <= 0.0) throw "Motion-system update duration must be finite and positive";
     updateCount++;
-    var homing = homingCycle;
+    final homing = homingCycle;
     if (homing != null && homing.isActive()) {
-      var active = homing.update(dt);
-      var refresh = refreshHomeRevision;
+      final active = homing.update(dt);
+      final refresh = refreshHomeRevision;
       // Dual-side counter calibration commits after individual switch latches.
       if (!active && homing.status() == "Complete" && refresh != null) refresh();
       return active;
@@ -752,19 +750,19 @@ class MotionSystem {
       // No refills while stopping: beginStop() already queued enough path for
       // the whole stop, and a late chunk could otherwise land after the stop
       // finished and be taken as a resume.
-      var stopping = activeTrajectory;
+      final stopping = activeTrajectory;
       if (stopping != null && trajectoryFinishedInRuntime(syncFromRuntime())) completeActiveTrajectory();
       advanceStop();
       if (session.isHolding() || session.isStopping()) return false;
     }
     if (activeTrajectory == null) activateNextTrajectory();
     if (activeTrajectory == null) return false;
-    var trajectory = activeTrajectory;
+    final trajectory = activeTrajectory;
     if (trajectory.durationSeconds() <= 0.0 || activeStationary) {
       completeActiveTrajectory();
       return activeTrajectory != null;
     }
-    var observation = syncFromRuntime();
+    final observation = syncFromRuntime();
     if (session.isStopping()) return true;
     if (trajectoryFinishedInRuntime(observation)) {
       completeActiveTrajectory();
@@ -787,7 +785,7 @@ class MotionSystem {
   function setActive(trajectoryValue:Trajectory, ?jogAxis:String):Void {
     // Pre-timed/sample trajectories still belong to this machine's motion session.
     if (trajectoryValue.controlAcceleration == null) {
-      var caps = [for (_ in trajectoryValue.evaluate(0.0).positions) 0.0];
+      final caps = [for (_ in trajectoryValue.evaluate(0.0).positions) 0.0];
       for (axis in axes) {
         for (index in 0...axis.jointIndices.length) {
           caps[axis.jointIndices[index]] =
@@ -797,7 +795,7 @@ class MotionSystem {
       trajectoryValue.controlAcceleration = caps;
     }
     activeTrajectory = trajectoryValue;
-    var segments = trajectoryValue.segments();
+    final segments = trajectoryValue.segments();
     activeStationary = stationarySegments(segments);
     session.begin(jogAxis);
     stream.begin(segments, trajectoryValue.durationSeconds());
@@ -837,7 +835,7 @@ class MotionSystem {
       || session.isStopping() || activeTrajectory != null || queuedTrajectories.length == 0) {
       return;
     }
-    var next = queuedTrajectories.shift();
+    final next = queuedTrajectories.shift();
     if (next == null) return;
     setActive(next);
     fillNativeWindow();
@@ -858,10 +856,10 @@ class MotionSystem {
   /** Keep two seconds of motion queued so HOLD can slow along the path. */
   function fillNativeWindow():Void {
     filledAtUpdate = updateCount;
-    var current = activeTrajectory;
+    final current = activeTrajectory;
     if (current == null) return;
     final trajectoryValue = current;
-    var jerkUnchecked = pathJerkUnchecked.exists(trajectoryValue) && pathJerkUnchecked.get(trajectoryValue) == true;
+    final jerkUnchecked = pathJerkUnchecked.exists(trajectoryValue) && pathJerkUnchecked.get(trajectoryValue) == true;
     try {
       stream.fill(session,
         (first, last, tag, startNs, _) -> stream.motionSubmission(trajectoryValue,
@@ -889,7 +887,7 @@ class MotionSystem {
     && stream.finishedMotion(observation);
 
   function completeActiveTrajectory():Void {
-    var current = activeTrajectory;
+    final current = activeTrajectory;
     if (current == null) return;
     bufferedCompletedSeconds += current.durationSeconds();
     pathJerkUnchecked.remove(current);

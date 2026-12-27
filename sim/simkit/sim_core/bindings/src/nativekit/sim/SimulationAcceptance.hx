@@ -11,12 +11,10 @@ import std.thread.ThreadLocal;
  * constructing a simulation is then an error. Mixed cases may explicitly retain
  * Test comparisons, but those observations never satisfy engineering minima. */
 class SimulationAcceptance {
-  static final current = new ThreadLocal<SimulationAcceptance>();
-  final parent:Null<SimulationAcceptance>;
-  final name:String;
+  static final current = ThreadLocal<SimulationAcceptance>();
   final minimum:Null<SimulationFidelity>;
   final diagnosticComparison:Bool;
-  final observed = new Guarded<Array<SimulationFidelity>>([]);
+  final observed = Guarded<Array<SimulationFidelity>>([]);
 
   static function getCurrent():Null<SimulationAcceptance> {
     return current.value;
@@ -26,10 +24,8 @@ class SimulationAcceptance {
     current.value = value;
   }
 
-  function new(name:String, requirement:SimulationRequirement, parent:Null<SimulationAcceptance>) {
-    this.parent = parent;
+  function new(final name:String, requirement:SimulationRequirement, final parent:Null<SimulationAcceptance>) {
     if (requirement == null) throw "An explicit acceptance requirement is required";
-    this.name = name;
     minimum = switch requirement {
       case Model: null;
       case AtLeast(level, _): level;
@@ -43,9 +39,9 @@ class SimulationAcceptance {
   /** Capture the caller's boundary, restoring the worker's prior context even on failure.
    * The caller must await its work before completing the acceptance case. */
   public static function bindCurrentScope(body:() -> Void):() -> Void {
-    var scope = getCurrent();
+    final scope = getCurrent();
     return () -> {
-      var previous = getCurrent();
+      final previous = getCurrent();
       setCurrent(scope);
       defer setCurrent(previous);
       body();
@@ -63,12 +59,12 @@ class SimulationAcceptance {
   public static function observe(actual:SimulationFidelity):Void {
     var scope = getCurrent();
     while (scope != null) {
-      var required = scope.minimum;
+      final required = scope.minimum;
       if (required == null) {
         throw 'Model-only check "${scope.name}" constructed a ${SimulationCheck.label(actual)} session';
       }
       if (!(actual == SimulationFidelity.Test && scope.diagnosticComparison)) {
-        new SimulationCheck(scope.name, required, actual);
+        SimulationCheck(scope.name, required, actual);
       }
       scope.record(actual);
       scope = scope.parent;
@@ -76,15 +72,15 @@ class SimulationAcceptance {
   }
 
   public static function run(name:String, requirement:SimulationRequirement, body:() -> Void):Void {
-    var parent = getCurrent();
-    var scope = new SimulationAcceptance(name, requirement, parent);
+    final parent = getCurrent();
+    final scope = SimulationAcceptance(name, requirement, parent);
     {
       setCurrent(scope);
       defer setCurrent(parent);
       body();
     }
-    var minimum = scope.minimum;
-    var observed = scope.observations();
+    final minimum = scope.minimum;
+    final observed = scope.observations();
     if (minimum != null) {
       var satisfied = false;
       for (actual in observed) {
@@ -92,10 +88,10 @@ class SimulationAcceptance {
       }
       if (!satisfied) throw 'Check "$name" produced no ${SimulationCheck.label(minimum)} evidence';
     }
-    var payload = JsonValue.Object(JsonObject.of([
-      new JsonField("name", JsonValue.Text(name)),
-      new JsonField("minimum", JsonValue.Text(minimum == null ? "Model" : SimulationCheck.label(minimum))),
-      new JsonField("observed",
+    final payload = JsonValue.Object(JsonObject.of([
+      JsonField("name", JsonValue.Text(name)),
+      JsonField("minimum", JsonValue.Text(minimum == null ? "Model" : SimulationCheck.label(minimum))),
+      JsonField("observed",
         JsonValue.List([for (actual in observed) JsonValue.Text(SimulationCheck.label(actual))]))
     ]));
     println("SIMULATION_ACCEPTANCE " + Json.print(payload));

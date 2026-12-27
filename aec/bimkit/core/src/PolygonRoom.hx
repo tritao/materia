@@ -48,7 +48,8 @@ struct PolygonPart {
     return PanelLayer.resolve(assembly, Math.abs(PolygonRoom.area(path)));
 
   public function length():Float {
-    final x = end.x - start.x, y = end.y - start.y;
+    final x = end.x - start.x;
+    final y = end.y - start.y;
     return Math.sqrt(x * x + y * y);
   }
   public function ux():Float return (end.x - start.x) / length();
@@ -56,7 +57,7 @@ struct PolygonPart {
   public function along(x:Float, y:Float):Float return (x - start.x) * ux() + (y - start.y) * uy();
   public function across(x:Float, y:Float):Float return (y - start.y) * ux() - (x - start.x) * uy();
   public function point(u:Float, v:Float):Corner
-    return new Corner("", "", start.x + ux() * u - uy() * v, start.y + uy() * u + ux() * v);
+    return Corner("", "", start.x + ux() * u - uy() * v, start.y + uy() * u + ux() * v);
 
   public function volume():Float {
     var value = Math.abs(PolygonRoom.area(path)) * height;
@@ -111,11 +112,7 @@ struct PolygonPart {
 
 /** Simple closed centreline, symmetric constant-thickness wall offsets. */
 class PolygonRoom {
-  public final id:String;
-  public final label:String;
   public final corners:Array<Corner>;
-  public final inner:Array<Corner>;
-  public final outer:Array<Corner>;
   public final parts:Array<PolygonPart> = [];
   public final supports:Array<BearingSpan> = [];
   public final areaM2:Float;
@@ -146,10 +143,12 @@ class PolygonRoom {
   internal static function simple(path:Array<Corner>):Bool {
     final n = path.length;
     for (i in 0...n) {
-      final a = path[i], b = path[(i + 1) % n];
+      final a = path[i];
+      final b = path[(i + 1) % n];
       for (j in i + 2...n) {
         if (i == 0 && j == n - 1) continue;
-        final c = path[j], d = path[(j + 1) % n];
+        final c = path[j];
+        final d = path[(j + 1) % n];
         if (intersects(a, b, c, d)) return false;
       }
     }
@@ -179,12 +178,14 @@ class PolygonRoom {
       };
       final kept:Array<Corner> = [];
       for (i in 0...result.length) {
-        final a = result[i], b = result[(i + 1) % result.length];
-        final u = depth(a), v = depth(b);
+        final a = result[i];
+        final b = result[(i + 1) % result.length];
+        final u = depth(a);
+        final v = depth(b);
         if (u >= 0) kept.push(a);
         if ((u > 0 && v < 0) || (u < 0 && v > 0)) {
           final t = u / (u - v);
-          kept.push(new Corner("", "", a.x + t * (b.x - a.x), a.y + t * (b.y - a.y)));
+          kept.push(Corner("", "", a.x + t * (b.x - a.x), a.y + t * (b.y - a.y)));
         }
       }
       result = kept;
@@ -200,7 +201,9 @@ class PolygonRoom {
   static function anchor(path:Array<Corner>):Corner {
     final ys = [for (p in path) p.y];
     ys.sort((a, b) -> std.Comparison.compare(a, b));
-    var best = -1.0, x = 0.0, y = 0.0;
+    var best = -1.0;
+    var x = 0.0;
+    var y = 0.0;
     for (i in 1...ys.length) {
       if (ys[i] == ys[i - 1]) continue;
       final v = (ys[i] + ys[i - 1]) / 2;
@@ -222,25 +225,22 @@ class PolygonRoom {
         j += 2;
       }
     }
-    return new Corner("", "", x, y);
+    return Corner("", "", x, y);
   }
 
-  function new(id:String, label:String, path:Array<Corner>, inner:Array<Corner>, outer:Array<Corner>,
+  function new(public final id:String, public final label:String, path:Array<Corner>, public final inner:Array<Corner>,
+      public final outer:Array<Corner>,
       perimeter:Float, z:Int, height:Int, slab:Int, thickness:Float, assembly:Null<Assembly>) {
-    this.id = id;
-    this.label = label;
     corners = path;
-    this.inner = inner;
-    this.outer = outer;
     areaM2 = Math.abs(area(path)) / 1e6;
     usableM2 = Math.abs(area(inner)) / 1e6;
     perimeterM = perimeter / 1000;
     center = anchor(inner);
-    parts.push(new PolygonPart(id, label, true, outer, z - slab, slab, path[0], path[1], 0, assembly:));
+    parts.push(PolygonPart(id, label, true, outer, z - slab, slab, path[0], path[1], 0, assembly:));
     for (i in 0...path.length) {
       final j = (i + 1) % path.length;
-      supports.push(new BearingSpan(path[i], "", path[i], path[j], path[i].bearing, ""));
-      parts.push(new PolygonPart(path[i].id, path[i].label, false, [outer[i], outer[j], inner[j], inner[i]], z, height,
+      supports.push(BearingSpan(path[i], "", path[i], path[j], path[i].bearing, ""));
+      parts.push(PolygonPart(path[i].id, path[i].label, false, [outer[i], outer[j], inner[j], inner[i]], z, height,
         path[i], path[j], thickness));
     }
   }
@@ -253,17 +253,21 @@ class PolygonRoom {
       || height <= 0) {
       return Err("Polygon walls and slab need positive dimensions");
     }
-    final ux:Array<Float> = [], uy:Array<Float> = [];
+    final ux:Array<Float> = [];
+    final uy:Array<Float> = [];
     var perimeter = 0.0;
     for (i in 0...n) {
-      final a = path[i], b = path[(i + 1) % n];
+      final a = path[i];
+      final b = path[(i + 1) % n];
       if ((switch a.bearing {
         case "auto" | "yes" | "no": false;
         default: true;
       })) {
         return Err('Invalid bearing setting on #${a.id}');
       }
-      final x = b.x - a.x, y = b.y - a.y, length = Math.sqrt(x * x + y * y);
+      final x = b.x - a.x;
+      final y = b.y - a.y;
+      final length = Math.sqrt(x * x + y * y);
       if (!length.isFinite() || length < 1) return Err('Check polygon edge #${a.id}');
       ux.push(x / length);
       uy.push(y / length);
@@ -271,27 +275,31 @@ class PolygonRoom {
     }
     if (!simple(path) || Math.abs(area(path)) < epsilon) return Err("Polygon must enclose a simple area");
     final half = (area(path) > 0 ? 1 : -1) * thickness / 2;
-    final inner:Array<Corner> = [], outer:Array<Corner> = [];
+    final inner:Array<Corner> = [];
+    final outer:Array<Corner> = [];
     for (i in 0...n) {
-      final j = (i + n - 1) % n, p = path[i];
+      final j = (i + n - 1) % n;
+      final p = path[i];
       final dot = ux[j] * ux[i] + uy[j] * uy[i];
       if (1 + dot < 0.02 || Math.abs(ux[j] * uy[i] - uy[j] * ux[i]) < 1e-8)
         return Err('Remove straight or very sharp corner #${p.id}');
       // Intersect the two offset lines along their common normal bisector.
-      final dx = -(uy[j] + uy[i]) * half / (1 + dot), dy = (ux[j] + ux[i]) * half / (1 + dot);
-      inner.push(new Corner(p.id, p.label, p.x + dx, p.y + dy));
-      outer.push(new Corner(p.id, p.label, p.x - dx, p.y - dy));
+      final dx = -(uy[j] + uy[i]) * half / (1 + dot);
+      final dy = (ux[j] + ux[i]) * half / (1 + dot);
+      inner.push(Corner(p.id, p.label, p.x + dx, p.y + dy));
+      outer.push(Corner(p.id, p.label, p.x - dx, p.y - dy));
     }
     for (ring in [inner, outer]) {
       if (!simple(ring)) return Err("Wall offsets intersect. Reduce the thickness");
       for (i in 0...n) {
-        final a = ring[i], b = ring[(i + 1) % n];
+        final a = ring[i];
+        final b = ring[(i + 1) % n];
         if ((b.x - a.x) * ux[i] + (b.y - a.y) * uy[i] < epsilon || Math.abs(a.x) > 2147483646
           || Math.abs(a.y) > 2147483646) {
           return Err('Invalid offset at #${a.id}');
         }
       }
     }
-    return Ok(new PolygonRoom(id, label, path, inner, outer, perimeter, z, height, slab, thickness, assembly));
+    return Ok(PolygonRoom(id, label, path, inner, outer, perimeter, z, height, slab, thickness, assembly));
   }
 }

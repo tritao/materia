@@ -18,14 +18,14 @@ import std.fs.Files;
 import std.fs.TempDir;
 
 class SubassemblyEditorTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-5,
     message + ": " + a + " != " + b);
 
   static function refused<T>(result:Result<T, String>, reason:String):Void {
     switch result {
-      case Ok(_): throw new Exception("Accepted: " + reason);
+      case Ok(_): throw Exception("Accepted: " + reason);
       case Err(message): check(message.contains(reason), 'Expected "$reason" in: $message');
     }
   }
@@ -68,12 +68,12 @@ class SubassemblyEditorTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
-    final frame = new LayoutFrame(1320, 1400);
+    final frame = LayoutFrame(1320, 1400);
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final project = session.mechanical ?? throw new Exception("Assembly did not open: " + editor.documents.error);
+    final project = session.mechanical ?? throw Exception("Assembly did not open: " + editor.documents.error);
     final initial = project.current.source;
     check(!initial.referencesPart("d1") && !initial.referencesPart("b2"), "Fixture already loads the new links");
 
@@ -139,10 +139,10 @@ class SubassemblyEditorTests {
     final saved = Files.readText(directory + "/rows.hxon").unwrap();
     check(!session.isDirty() && saved == project.current.source.document.source && saved.contains("20mm * 2")
       && saved.contains("// Both rows are the whole of"), "Save lost source text");
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
-    final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
+    final again = reopened.mechanical ?? throw Exception("Missing reopened assembly");
     check(reopened.scene.records().length == 6, "Reopen lost parts");
     near(again.current.placementOrigin("e2/c1")[1], 40, "formula after reopen");
 
@@ -162,7 +162,7 @@ class SubassemblyEditorTests {
     // A dependency that is broken on disk is refused, as is a changed manifest.
     final current = project.current.source;
     refused(SubassemblyEdit.insert(session, project, current, SubassemblyEdit.candidates(session)
-      .find(link -> link.id == "d1") ?? throw new Exception("Missing candidate")), "#d1");
+      .find(link -> link.id == "d1") ?? throw Exception("Missing candidate")), "#d1");
     Files.writeText(directory + "/single.hxon", single("b2")).unwrap();
     Files.writeText(manifest, Files.readText(manifest).unwrap() + "// changed\n").unwrap();
     refused(SubassemblyEdit.retarget(session, project, current, "e1", "d1"), "manifest changed");
@@ -204,12 +204,12 @@ class SubassemblyEditorTests {
     Files.writeText(directory + "/broken.part.hxon", lug.replace('source = "a1"', 'source = "missing"')).unwrap();
     Files.writeText(directory + "/single.hxon", single("b1")).unwrap();
 
-    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
-    final frame = new LayoutFrame(1320, 1400);
+    final frame = LayoutFrame(1320, 1400);
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final project = session.mechanical ?? throw new Exception("Stack did not open: " + editor.documents.error);
+    final project = session.mechanical ?? throw Exception("Stack did not open: " + editor.documents.error);
     final initial = project.current.source;
     function click(label:String):Void {
       editor.submit(frame);
@@ -229,13 +229,13 @@ class SubassemblyEditorTests {
       near(project.current.placementOrigin("c3")[2], top, message + " c3");
     }
     function parts(message:String, base:String, count:Int):Void {
-      final view = project.current.assembly ?? throw new Exception("Missing assembly view");
+      final view = project.current.assembly ?? throw Exception("Missing assembly view");
       check(view.occurrence("c1").part == base && view.occurrence("f9/2").part == base
         && view.partQuantity(base) == count, message);
     }
     heights(14, 27, "Initial stack");
-    final free = machinekit.authoring.PlacementFreedom.describe(initial, "c1") ?? throw new Exception("Free base");
-    final middle = machinekit.authoring.PlacementFreedom.describe(initial, "c2") ?? throw new Exception("Middle");
+    final free = machinekit.authoring.PlacementFreedom.describe(initial, "c1") ?? throw Exception("Free base");
+    final middle = machinekit.authoring.PlacementFreedom.describe(initial, "c2") ?? throw Exception("Middle");
     check(free.freedoms.length == 6 && free.handles[0].state.match(Formula)
       && middle.freedoms.length == 5 && middle.handles[2].state.match(MateDriven("f1")),
       "Expression and mate controls were conflated");
@@ -249,7 +249,7 @@ class SubassemblyEditorTests {
     check(machinekit.authoring.PlacementFreedom.describe(initial, "f9/1") == null, "Pattern copy owns placement");
 
     // Retarget just the top constraint, retaining the ID, gap and all unrelated source.
-    final viewport = new app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
+    final viewport = app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
     editor.perspectiveViewport = viewport;
     editor.workspace.activate("perspective");
     editor.invalidateView();
@@ -260,7 +260,7 @@ class SubassemblyEditorTests {
         app.editor.viewport.ViewportInputController.pickMateFace(viewport, RecipeScene.objectId(id), i);
         return;
       }
-      throw new Exception("Missing support plane on " + id);
+      throw Exception("Missing support plane on " + id);
     }
     session.scene.select("recipe:c3");
     shows("Free under mates (5) · X, Y, RX, RY, RZ");
@@ -269,7 +269,7 @@ class SubassemblyEditorTests {
       check(!editor.commands.execute("assembly.mate-" + command) && viewport.activeMatePick() == null,
         "Started a generated mate command on a recipe");
     }
-    final wrong = new app.blueprint.MatePickTool(session, materia.assembly.AssemblyDefinition.AssemblyMateKind.Planar);
+    final wrong = app.blueprint.MatePickTool(session, materia.assembly.AssemblyDefinition.AssemblyMateKind.Planar);
     wrong.pick("recipe:c1", 0);
     check(wrong.message.contains("concentric") && !session.document.canUndo,
       "A direct planar pick bypassed the recipe boundary");
@@ -352,10 +352,10 @@ class SubassemblyEditorTests {
     session.save();
     final saved = project.current.source.document.source;
     check(!session.isDirty() && Files.readText(directory + "/stack.hxon").unwrap() == saved, "Replacement save");
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Replacement reopen");
-    final again = reopened.mechanical ?? throw new Exception("Missing reopened stack");
+    final again = reopened.mechanical ?? throw Exception("Missing reopened stack");
     check(again.current.source.document.source == saved && again.current.assembly?.occurrence("c2")?.part == "b3",
       "Reopen lost the replacement");
     near(again.current.placementOrigin("c3")[2], 25, "Top after reopen");
@@ -391,17 +391,17 @@ class SubassemblyEditorTests {
     Files.writeText(directory + "/thick.part.hxon", lug.replace("amount = 12mm", "amount = 20mm")).unwrap();
     Files.writeText(directory + "/broken.part.hxon", lug.replace('source = "a1"', 'source = "missing"')).unwrap();
 
-    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
-    final frame = new LayoutFrame(1320, 1400);
+    final frame = LayoutFrame(1320, 1400);
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final viewport = new app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
-    new app.editor.RecipeDomain().attachViewportHandles(session, viewport, session.scene);
+    final viewport = app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
+    app.editor.RecipeDomain().attachViewportHandles(session, viewport, session.scene);
     editor.perspectiveViewport = viewport;
     editor.workspace.activate("perspective");
     editor.invalidateView();
-    final project = session.mechanical ?? throw new Exception("Kit did not open: " + editor.documents.error);
+    final project = session.mechanical ?? throw Exception("Kit did not open: " + editor.documents.error);
     final initial = project.current.source;
     function shown(label:String):haxeon.ui.core.RenderNode {
       editor.submit(frame);
@@ -427,11 +427,11 @@ class SubassemblyEditorTests {
     }
 
     insert("b2");
-    final abandoned = session.activeInsertion() ?? throw new Exception("Missing insertion: " + session.placementError);
+    final abandoned = session.activeInsertion() ?? throw Exception("Missing insertion: " + session.placementError);
     viewport.preparePresentationFrame();
     check(session.scene.insertionPreview.node != null && abandoned.geometry.triangleCount() > 12,
       "Missing solid insertion preview");
-    final overlap = session.placementReport ?? throw new Exception("Missing insertion advisory");
+    final overlap = session.placementReport ?? throw Exception("Missing insertion advisory");
     check(overlap.complete() && overlap.interfering.length > 0 && overlap.checkedPairs == 4,
       "Expected only new part against four existing occurrences");
     for (pair in overlap.interfering) {
@@ -449,7 +449,7 @@ class SubassemblyEditorTests {
     check(session.placementReport?.clear() == true && tintCount() == 0, "Surface contact counted as penetration");
     abandoned.place(2, 11);
     viewport.preparePresentationFrame();
-    final penetrating = session.placementReport ?? throw new Exception("No report at 1 mm");
+    final penetrating = session.placementReport ?? throw Exception("No report at 1 mm");
     check(penetrating.interfering.length > 0 && tintCount() >= 2, "Missed 1 mm of penetration");
     Files.writeText(directory + "/thick.part.hxon", lug).unwrap();
     click("Place part");
@@ -463,7 +463,7 @@ class SubassemblyEditorTests {
       && !session.isDirty() && session.scene.items().length == 4, "Cancelled preview leaked into history");
     // The pending and committed concentric mate share the same controls. Only placement enters history.
     insert("b1");
-    final mounting = session.activeInsertion() ?? throw new Exception("No mounting preview");
+    final mounting = session.activeInsertion() ?? throw Exception("No mounting preview");
     final cylinder = mounting.cylinders[0].pick;
     check(mounting.alignCylinder({member: "c1", name: cylinder.name, axis: cylinder.axis}, cylinder).unwrap(),
       "Could not mate two lugs");
@@ -493,17 +493,17 @@ class SubassemblyEditorTests {
       "Pending controls leaked into the assembly");
     click("Cancel placement");
     insert("b2");
-    final draft = session.activeInsertion() ?? throw new Exception("No draft");
-    final camera = new app.ui.PerspectiveCamera();
+    final draft = session.activeInsertion() ?? throw Exception("No draft");
+    final camera = app.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
-    final handles = new app.blueprint.RecipeHandles(session, project, _ -> {});
+    final handles = app.blueprint.RecipeHandles(session, project, _ -> {});
     defer handles.dispose();
     final grip = camera.project(90 * camera.pixelSizeAt(camera.distance, 600), 0, 0, 800, 600)
-      ?? throw new Exception("No grip");
+      ?? throw Exception("No grip");
     viewport.preparePresentationFrame();
-    final previewNode = session.scene.insertionPreview.node ?? throw new Exception("Missing preview node");
+    final previewNode = session.scene.insertionPreview.node ?? throw Exception("Missing preview node");
     function previewCount():Int {
       final render = viewport.prepareRenderView(camera.viewProjection(1.0));
       return render.visibilityOverrideCount() - viewport.pickView(null).visibilityOverrideCount();
@@ -542,7 +542,7 @@ class SubassemblyEditorTests {
       "Placed part retained its preview");
     final inserted = project.current.source;
     final object = session.scene.selectedId;
-    final id = project.current.memberOf(object) ?? throw new Exception("Insert did not select: "
+    final id = project.current.memberOf(object) ?? throw Exception("Insert did not select: "
       + session.placementError);
     check(inserted.placementValue(id, "x") == 5 && inserted.placementValue(id, "z") == 12
       && inserted.placementValue(id, "yaw") == 30 && session.activeInsertion() == null, "Lost insertion pose");
@@ -556,10 +556,10 @@ class SubassemblyEditorTests {
       && session.document.redo() && project.current.source == inserted, "Insert must be one edit");
 
     insert("b2");
-    final staleDraft = session.activeInsertion() ?? throw new Exception("Missing preview before undo");
+    final staleDraft = session.activeInsertion() ?? throw Exception("Missing preview before undo");
     click("Mate cylinder");
     click(staleDraft.cylinders[0].label);
-    final stalePick = viewport.activeMatePick() ?? throw new Exception("No pending pick");
+    final stalePick = viewport.activeMatePick() ?? throw Exception("No pending pick");
     check(session.document.undo() && session.document.redo() && session.activeInsertion() == null
       && staleDraft.commit(session).isErr() && project.current.source == inserted, "Redo revived a stale insertion");
 
@@ -624,17 +624,17 @@ class SubassemblyEditorTests {
     session.save();
     final saved = Files.readText(directory + "/kit.hxon").unwrap();
     check(!session.isDirty() && saved == trimmed.document.source && saved.contains("x = 20mm * 2"), "Save");
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest) && reopened.scene.items().length == 5
       && reopened.scene.object(RecipeScene.objectId(id)) != null
-      && (reopened.mechanical ?? throw new Exception("Missing reopened project")).current.source.document.source
+      && (reopened.mechanical ?? throw Exception("Missing reopened project")).current.source.document.source
       == saved, "Reopen");
 
     // An assembly keeps at least one part to show.
-    final design = session.designProject ?? throw new Exception("Missing kit project");
+    final design = session.designProject ?? throw Exception("Missing kit project");
     reopened.openLinked(design.read("a2"));
-    final lone = reopened.mechanical ?? throw new Exception("Missing single assembly");
+    final lone = reopened.mechanical ?? throw Exception("Missing single assembly");
     final only = lone.current.source;
     check(SubassemblyEdit.removePart(reopened, lone, only, "c1").isErr() && lone.current.source == only
       && !reopened.document.canUndo, "Removed the last part");
@@ -654,25 +654,25 @@ class SubassemblyEditorTests {
       'variant "Wide" { base = "base.part.hxon" set "42" { length = 9mm } }').unwrap();
     Files.writeText(manifest, Files.readText(manifest).unwrap().replace("\n}",
       declaration("b3", "part", "base.part.hxon") + "\n}")).unwrap();
-    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
+    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
     editor.documents.requestOpenPath(manifest);
     final tab = editor.session;
-    final design = tab.designProject ?? throw new Exception("Missing variant project");
-    final project = tab.mechanical ?? throw new Exception("Missing variant assembly");
+    final design = tab.designProject ?? throw Exception("Missing variant project");
+    final project = tab.mechanical ?? throw Exception("Missing variant assembly");
     final source = project.current.source;
     var id = "c1";
     if (insert) {
       id = SubassemblyEdit.insertPart(tab, project, source,
-        design.links.find(link -> link.id == "b2") ?? throw new Exception("No variant link")).unwrap();
+        design.links.find(link -> link.id == "b2") ?? throw Exception("No variant link")).unwrap();
     }
     else {
       check(SubassemblyEdit.retarget(tab, project, source, id, "b2").unwrap(), "Variant replacement");
     }
     final volume = project.current.volume(id);
     check(tab.document.undo(), "Undo variant link");
-    editor.openProjectLink(design, design.links.find(link -> link.id == "b3") ?? throw new Exception("No base link"));
-    final base = editor.session.scene.part ?? throw new Exception("No base part");
+    editor.openProjectLink(design, design.links.find(link -> link.id == "b3") ?? throw Exception("No base link"));
+    final base = editor.session.scene.part ?? throw Exception("No base part");
     function resize(amount:Float):Void {
       check(base.edit("b1", "amount", std.expression.Units.lengthMm(amount), base.revision).unwrap(),
         "Edit variant base");
@@ -684,7 +684,7 @@ class SubassemblyEditorTests {
     resize(24);
     check(tab.assemblyRefreshError != null && tab.isDirty(), "Missed the new variant dependency");
     tab.save();
-    final refreshed = tab.mechanical ?? throw new Exception("Refresh lost assembly");
+    final refreshed = tab.mechanical ?? throw Exception("Refresh lost assembly");
     check(refreshed != project && tab.assemblyRefreshError == null && !tab.isDirty()
       && Math.abs(refreshed.current.volume(id) - 2 * volume) < 0.01, "Saved link kept stale geometry");
     if (!insert) return;
@@ -715,15 +715,15 @@ class SubassemblyEditorTests {
     final directory = Files.canonical(temp.path).unwrap().toString();
     final manifest = write(directory, Embed.text("../../../examples/lug-rows.assembly.hxon"), lug);
     Files.writeText(manifest, Files.readText(manifest).unwrap().replace('root = "a1"', 'root = "f9"')).unwrap();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Motor did not open");
-    final project = session.mechanical ?? throw new Exception("Missing motor");
+    final project = session.mechanical ?? throw Exception("Missing motor");
     final base = project.current.source;
     final parts = session.scene.records().length;
     final purchases = project.current.lines().length;
     final id = SubassemblyEdit.insert(session, project, base,
-      SubassemblyEdit.candidates(session).find(link -> link.id == "c1") ?? throw new Exception("Missing pair"))
+      SubassemblyEdit.candidates(session).find(link -> link.id == "c1") ?? throw Exception("Missing pair"))
       .unwrap();
     check(session.scene.records().length == parts + 2 && project.current.lines().length == purchases
       && project.current.source.document.source.contains('linkedAssembly "Pair" #$id'), "First link");
@@ -739,10 +739,10 @@ class SubassemblyEditorTests {
     final directory = Files.canonical(temp.path).unwrap().toString();
     final rows = single("b1").replace("\n}", '\n  linkedAssembly "Row" #e1 { document = "c1" }\n}');
     final manifest = write(directory, rows, lug);
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Mixed project failed to open");
-    final project = session.mechanical ?? throw new Exception("Missing project");
+    final project = session.mechanical ?? throw Exception("Missing project");
     session.scene.select("recipe:c1");
     function draft():app.cad.PatternDraft return app.cad.PatternDraft.create(session,
       machinekit.authoring.OccurrencePattern.LINEAR, "c1", "");
@@ -761,8 +761,8 @@ class SubassemblyEditorTests {
     check(session.document.undo() && project.current.source == changed && session.document.redo(), "History");
     session.save();
     check(session.tryOpenDesign(manifest), "Mixed reopen");
-    final reopened = session.mechanical ?? throw new Exception("Missing reopened project");
-    final view = reopened.current.assembly ?? throw new Exception("Missing assembly view");
+    final reopened = session.mechanical ?? throw Exception("Missing reopened project");
+    final view = reopened.current.assembly ?? throw Exception("Missing assembly view");
     check(view.partQuantity("b1") == 3 && view.partQuantity("b2") == 1
       && view.occurrence("e1/c1").part == "b2", "Lost linked quantities");
   }

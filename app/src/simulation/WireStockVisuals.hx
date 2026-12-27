@@ -14,16 +14,13 @@ import projectkit.scene.ProjectSceneId;
 import std.Int64;
 
 private class WirePieceView {
-  public final piece:WireStock;
-  public final nodes:Map<Int, NodeId> = new Map();
-  public final geometry:Map<Int, Geometry> = new Map();
+  public final nodes:Map<Int, NodeId> = Map();
+  public final geometry:Map<Int, Geometry> = Map();
   public var count:Int = 0;
   public var pose:Array<Float> = [];
   public var shown:Bool = false;
 
-  public function new(piece:WireStock) {
-    this.piece = piece;
-  }
+  public function new(public final piece:WireStock) {}
 }
 
 private typedef WireStockDisplay = {
@@ -37,24 +34,22 @@ private typedef WireStockDisplay = {
  * ready source IDs and owns only its authored-geometry overrides.
  */
 class WireStockVisuals implements std.Disposable {
-  final editor:EditorScene;
   final scene:Scene;
   final material:Material;
   var pieces:Array<WirePieceView> = [];
   var display:WireStockDisplay = {sources: [], nodes: []};
-  final installed = new Map<String, Bool>();
-  final installedNodes = new Map<String, NodeId>();
+  final installed = Map<String, Bool>();
+  final installedNodes = Map<String, NodeId>();
   var disposed = false;
 
-  public function new(editor:EditorScene) {
-    this.editor = editor;
+  public function new(final editor:EditorScene) {
     scene = editor.runtimeContentScene();
     material = scene.createMaterial();
     scene.setMaterialData(material, MaterialData.opaque(1, 1, 1).setRoughness(0.9));
   }
 
   public function nodeIds():Array<NodeId> {
-    var nodes:Array<NodeId> = [];
+    final nodes:Array<NodeId> = [];
     for (view in pieces) {
       if (view.shown) {
         for (node in view.nodes) nodes.push(node);
@@ -68,7 +63,7 @@ class WireStockVisuals implements std.Disposable {
     if (disposed) throw "Wire material display has been disposed";
     if (poses != null && poses.length != current.length)
       throw "Wire material display lost a captured body pose";
-    var retained:Array<WirePieceView> = [];
+    final retained:Array<WirePieceView> = [];
     for (view in pieces) {
       var hasSource = false;
       for (piece in current) {
@@ -79,7 +74,7 @@ class WireStockVisuals implements std.Disposable {
     }
     pieces = retained;
     for (i in 0...current.length) {
-      var piece = current[i];
+      final piece = current[i];
       var view:Null<WirePieceView> = null;
       for (entry in pieces) {
         if (entry.piece == piece) {
@@ -88,7 +83,7 @@ class WireStockVisuals implements std.Disposable {
         }
       }
       if (view == null) {
-        view = new WirePieceView(piece);
+        view = WirePieceView(piece);
         pieces.push(view);
         // A newly released component needs its first mesh immediately, rather
         // than waiting for the next periodic refresh of existing pieces.
@@ -97,9 +92,9 @@ class WireStockVisuals implements std.Disposable {
       update(view, poses == null ? piece.bodyPose() : poses[i]);
     }
     // Publish only a fresh array: UI code cannot race a mutation of this list.
-    var ready:Array<String> = [];
+    final ready:Array<String> = [];
     for (piece in current) {
-      var source = ProjectSceneId.of(piece.occurrence);
+      final source = ProjectSceneId.of(piece.occurrence);
       if (ready.contains(source)) continue;
       var complete = true;
       for (view in pieces) {
@@ -114,18 +109,19 @@ class WireStockVisuals implements std.Disposable {
     // Keep the last complete visual until all replacement chunks arrive. New
     // chunks start hidden; reveal them and retire the aggregate atomically.
     // This avoids flashing the uncut CAD solid while a split is meshing.
-    var retiring = [
+    final retiring = [
       for (view in pieces)
         if (!current.contains(view.piece) && ready.contains(ProjectSceneId.of(view.piece.occurrence))) view
     ];
-    var showing = [
+    final showing = [
       for (view in pieces)
         if (!view.shown && current.contains(view.piece)
         && ready.contains(ProjectSceneId.of(view.piece.occurrence)))
         view
     ];
     if (retiring.length > 0 || showing.length > 0) {
-      var transaction = scene.beginTransaction(), nodes:Array<NodeId> = [];
+      final transaction = scene.beginTransaction();
+      final nodes:Array<NodeId> = [];
       try {
         for (view in retiring) {
           for (node in view.nodes) transaction.destroyNode(node);
@@ -136,7 +132,7 @@ class WireStockVisuals implements std.Disposable {
             nodes.push(node);
           }
         }
-        var changes = transaction.commitWithChanges();
+        final changes = transaction.commitWithChanges();
         for (view in showing) view.shown = true;
         for (view in retiring) {
           pieces.remove(view);
@@ -148,10 +144,10 @@ class WireStockVisuals implements std.Disposable {
         throw error;
       }
     }
-    var bindings:Array<{source:String, node:NodeId}> = [];
+    final bindings:Array<{source:String, node:NodeId}> = [];
     for (view in pieces) {
       if (view.shown) {
-        var source = ProjectSceneId.of(view.piece.occurrence);
+        final source = ProjectSceneId.of(view.piece.occurrence);
         if (!ready.contains(source)) ready.push(source);
         for (node in view.nodes) bindings.push({source: source, node: node});
       }
@@ -160,8 +156,9 @@ class WireStockVisuals implements std.Disposable {
   }
 
   function update(view:WirePieceView, body:WireStockPose):Void {
-    var delivery = view.piece.takePreview();
-    var pose = body.position.concat(body.rotation), moved = view.pose.length != pose.length;
+    final delivery = view.piece.takePreview();
+    final pose = body.position.concat(body.rotation);
+    var moved = view.pose.length != pose.length;
     if (!moved) {
       for (i in 0...pose.length) {
         if (view.pose[i] != pose[i]) moved = true;
@@ -170,23 +167,25 @@ class WireStockVisuals implements std.Disposable {
     if (delivery == null && !moved) return;
     if (delivery != null && view.count != 0 && view.count != delivery.count)
       throw "Wire material preview changed its lattice chunk layout";
-    var transform = Transform.identity();
+    final transform = Transform.identity();
     for (column in 0...3) {
-      var axis = [0.0, 0.0, 0.0];
+      final axis = [0.0, 0.0, 0.0];
       axis[column] = 1;
-      var rotated = AssemblyRobot.rotate(body.rotation, axis);
+      final rotated = AssemblyRobot.rotate(body.rotation, axis);
       for (row in 0...3) transform.set(column * 4 + row, rotated[row]);
     }
     transform.translated(body.position[0], body.position[1], body.position[2]);
-    var transaction = scene.beginTransaction(), updated:Array<NodeId> = [];
-    var created:Array<{index:Int, node:NodeId, geometry:Geometry}> = [];
+    final transaction = scene.beginTransaction();
+    final updated:Array<NodeId> = [];
+    final created:Array<{index:Int, node:NodeId, geometry:Geometry}> = [];
     try {
       if (delivery != null) {
         for (index => value in delivery.updates) {
           if (index < 0 || index >= delivery.count) throw "Wire material preview has an invalid chunk index";
-          var geometryData = value;
+          final geometryData = value;
           if (geometryData == null) continue;
-          var geometry = view.geometry.get(index), node = view.nodes.get(index);
+          var geometry = view.geometry.get(index);
+          var node = view.nodes.get(index);
           if (geometry == null || node == null) {
             geometry = scene.createGeometry();
             node = transaction.createNode();
@@ -207,7 +206,7 @@ class WireStockVisuals implements std.Disposable {
           updated.push(node);
         }
       }
-      var changes = transaction.commitWithChanges();
+      final changes = transaction.commitWithChanges();
       for (entry in created) {
         view.nodes.set(entry.index, entry.node);
         view.geometry.set(entry.index, entry.geometry);
@@ -224,30 +223,31 @@ class WireStockVisuals implements std.Disposable {
 
   /** UI only. A candidate that never presented owns no source overrides. */
   public function present():Void {
-    var captured = display, ready = captured.sources;
-    var current = new Map<String, Bool>();
+    final captured = display;
+    final ready = captured.sources;
+    final current = Map<String, Bool>();
     for (binding in captured.nodes) {
-      var key = Int64.toStr(binding.node.stableValue());
+      final key = Int64.toStr(binding.node.stableValue());
       current.set(key, true);
       if (!installedNodes.exists(key)) {
         editor.setRuntimeNodeSource(binding.node, binding.source);
         installedNodes.set(key, binding.node);
       }
     }
-    var retiredNodes = [for (key in installedNodes.keys()) if (!current.exists(key)) key];
+    final retiredNodes = [for (key in installedNodes.keys()) if (!current.exists(key)) key];
     for (key in retiredNodes) {
-      var retiredNode = installedNodes.get(key);
+      final retiredNode = installedNodes.get(key);
       if (retiredNode != null) editor.setRuntimeNodeSource(retiredNode, null);
       installedNodes.remove(key);
     }
-    var retired = [for (source in installed.keys()) if (!ready.contains(source)) source];
+    final retired = [for (source in installed.keys()) if (!ready.contains(source)) source];
     for (source in retired) {
       editor.clearRuntimeGeometry(source);
       installed.remove(source);
     }
     for (source in ready) {
       if (!installed.exists(source)) {
-        editor.setRuntimeGeometryParts(source, 0, new Map());
+        editor.setRuntimeGeometryParts(source, 0, Map());
         installed.set(source, true);
       }
     }
@@ -255,10 +255,10 @@ class WireStockVisuals implements std.Disposable {
 
   function release(view:WirePieceView):Void {
     if (!scene.isDisposed()) {
-      var transaction = scene.beginTransaction();
+      final transaction = scene.beginTransaction();
       defer transaction.dispose();
       for (node in view.nodes) transaction.destroyNode(node);
-      var changes = transaction.commitWithChanges();
+      final changes = transaction.commitWithChanges();
       editor.publishRuntimeNodes([], changes);
     }
     for (geometry in view.geometry) geometry.dispose();

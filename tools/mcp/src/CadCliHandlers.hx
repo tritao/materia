@@ -198,7 +198,7 @@ class DrawingCliHandler implements CliDocumentHandler {
     final isScene = lowerSrc.endsWith(".mtrg");
     final isPart = lowerSrc.endsWith(".part.hxon");
     final openedProj = isScene ? try openProject(rawSource) : null;
-    final drawSession = new McpSession(openedProj?.document);
+    final drawSession = McpSession(openedProj?.document);
     defer drawSession.dispose();
     if (isPart) {
       _ = try drawSession.cad.openHxon(CadHxonInput(rawSource, null)).mapErr(e -> e.toString());

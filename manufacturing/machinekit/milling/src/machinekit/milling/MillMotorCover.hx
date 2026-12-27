@@ -12,19 +12,19 @@ import materia.assembly.AssemblyFrames;
  * Mounting screw details depend on the selected motor cage; 2 mm sheet is assumed.
  */
 class MillMotorCover extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.length("width", 118),
     P.length("depth", 220),
     P.length("height", 110)
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.motor-cover",
+    return recipe.get(() -> ComponentType("machinekit.milling.motor-cover",
       parameters(),
-      v -> new MillMotorCover(v)).numbered(_ -> "MILL-MOTOR-HOOD"));
+      v -> MillMotorCover(v)).numbered(_ -> "MILL-MOTOR-HOOD"));
   }
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     if (Math.min(v.number("width"),
       Math.min(v.number("depth"), v.number("height"))) <= 4) {
       throw "Motor hood has no interior";
@@ -37,7 +37,9 @@ class MillMotorCover extends MachineComponent {
   /** A sheet cover 2 thick, open at the back and the bottom: the block it covers less its inside. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var w = parameterNumber("width"), d = parameterNumber("depth"), h = parameterNumber("height");
+    final w = parameterNumber("width");
+    final d = parameterNumber("depth");
+    final h = parameterNumber("height");
     return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Block"),
       [b.boxBetween(-w / 2 + 2, w / 2 - 2, -d / 2 + 2, d / 2 + 1, -1, h - 2)], ["inside"]), "Cover");
   }

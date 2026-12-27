@@ -28,10 +28,6 @@ struct StripRect {
     the footprint so CAD, sections and takeoff share the same junctions. */
 class StripFoundation {
   public final id:String;
-  public final spec:StripSpec;
-  public final top:Int;
-  public final parts:Array<StripRect>;
-  public final profiles:Array<Array<Corner>>;
   public final pours:Array<{path:Array<Corner>, base:Float}> = [];
   final runs:Array<{start:Float, end:Float, base:Float, shape:GradeFootprint}> = [];
   public final area:Float;
@@ -40,13 +36,10 @@ class StripFoundation {
   public final risers:Array<StripRect> = [];
   public private(set) var bottom:Float;
 
-  function new(spec:StripSpec, top:Int, parts:Array<StripRect>, profiles:Array<Array<Corner>>) {
-    this.spec = spec;
-    this.top = top;
+  function new(public final spec:StripSpec, public final top:Int, public final parts:Array<StripRect>,
+      public final profiles:Array<Array<Corner>>) {
     bottom = top - 1.0 * spec.depth;
     id = spec.level + ":derived:strip";
-    this.parts = parts;
-    this.profiles = profiles;
     var total = 0.0;
     for (p in parts) total += (p.east - p.west) * (p.north - p.south);
     for (path in profiles) total += Math.abs(PolygonRoom.area(path));
@@ -92,7 +85,7 @@ class StripFoundation {
       if (wall.bearing == "no" || (wall.bearing == "auto" && (wall.independent() || wall.neighbor != ""))) continue;
       if (half < Math.max(wall.faceDepth(true), wall.faceDepth(false)))
         return Err('Strip width must cover wall #${wall.id}');
-      final p = new StripRect(wall.x - half, wall.y - half, wall.endX() + half, wall.endY() + half);
+      final p = StripRect(wall.x - half, wall.y - half, wall.endX() + half, wall.endY() + half);
       strips.push(p);
     }
     if (strips.length == 0 && paths.length == 0) return Ok(null);
@@ -103,10 +96,10 @@ class StripFoundation {
           return Err("Strips under polygon rooms and other walls overlap. Move the rooms apart or reduce the strip width");
       }
     }
-    final result = new StripFoundation(spec, level.elevation - spec.slab, parts, paths);
+    final result = StripFoundation(spec, level.elevation - spec.slab, parts, paths);
     if (spec.axis == "off") {
       for (p in result.parts) {
-        result.boxes.push(new ConcreteBox(p.west, p.south, result.bottom, p.east, p.north,
+        result.boxes.push(ConcreteBox(p.west, p.south, result.bottom, p.east, p.north,
           result.top));
       }
       for (path in paths) result.pours.push({path: path, base: result.bottom});
@@ -145,7 +138,7 @@ class StripFoundation {
   }
 
   static function footprint(paths:Array<Array<Corner>>):GradeFootprint
-    return new GradeFootprint([for (path in paths) [for (p in path) new Vertex(p.x, p.y, 0)]], disjoint: true);
+    return GradeFootprint([for (path in paths) [for (p in path) Vertex(p.x, p.y, 0)]], disjoint: true);
 
   internal function polygonFootprint():Null<GradeFootprint>
     return profiles.length == 0 ? null : footprint(profiles);
@@ -153,23 +146,30 @@ class StripFoundation {
   // Split once in plan. Only the portion inside a strip needs further
   // subdivision at step stations. Preserve concrete above and below it.
   internal function clipPad(box:ConcreteBox, shape:GradeFootprint, out:Array<ConcreteBox>):Void {
-    final w = box.west, e = box.east, s = box.south, n = box.north;
-    final z = box.bottom, h = box.top;
+    final w = box.west;
+    final e = box.east;
+    final s = box.south;
+    final n = box.north;
+    final z = box.bottom;
+    final h = box.top;
     if (z >= top || h <= bottom) {
       out.push(box);
       return;
     }
-    final cells = shape.split([new Vertex(w, s, 0), new Vertex(e, s, 0), new Vertex(e, n, 0), new Vertex(w, n, 0)]);
+    final cells = shape.split([Vertex(w, s, 0), Vertex(e, s, 0), Vertex(e, n, 0), Vertex(w, n, 0)]);
     final inside = cells.filter(cell -> shape.region(cell) == -1);
     if (inside.length == 0) {
       out.push(box);
       return;
     }
-    if (h > top) out.push(new ConcreteBox(w, s, top, e, n, h));
+    if (h > top) out.push(ConcreteBox(w, s, top, e, n, h));
     function emit(cell:Array<Vertex>, base:Float):Void {
       final ceiling = Math.min(h, base);
       if (ceiling <= z) return;
-      var x = e, y = n, r = w, t = s;
+      var x = e;
+      var y = n;
+      var r = w;
+      var t = s;
       final path:Array<Corner> = [];
       var last = cell[cell.length - 1];
       for (p in cell) {
@@ -178,13 +178,13 @@ class StripFoundation {
         r = Math.max(r, p.x);
         y = Math.min(y, p.y);
         t = Math.max(t, p.y);
-        path.push(new Corner("", "", p.x, p.y));
+        path.push(Corner("", "", p.x, p.y));
         last = p;
       }
       final area = PolygonRoom.area(path);
       if (Math.abs(area) < 1e-6) return;
       if (area < 0) path.reverse();
-      out.push(new ConcreteBox(x, y, z, r, t, ceiling,
+      out.push(ConcreteBox(x, y, z, r, t, ceiling,
         Math.abs(Math.abs(area) - (r - x) * (t - y)) < 1e-6 ? null : path));
     }
     for (cell in cells) {
@@ -195,7 +195,7 @@ class StripFoundation {
         emit(cell, bottom);
       }
       else {
-        final piece = new GradeFootprint([cell]);
+        final piece = GradeFootprint([cell]);
         for (run in runs) {
           if (run.base > z) {
             for (ring in piece.band(spec.axis == "x", run.start, run.end).rings) emit(ring, run.base);
@@ -216,7 +216,8 @@ class StripFoundation {
     final x = spec.axis == "x";
     final bands:Array<TrenchBand> = [];
     if (runs.length > 1) {
-      var low = Math.POSITIVE_INFINITY, high = -low;
+      var low = Math.POSITIVE_INFINITY;
+      var high = -low;
       for (edge in dig.edges) {
         for (p in [edge.a, edge.b]) {
           low = Math.min(low, x ? p.x : p.y);
@@ -227,10 +228,10 @@ class StripFoundation {
         final run = runs[i];
         final a = i == 0 ? low : run.start - clearance;
         final b = i + 1 == runs.length ? high : run.end + clearance;
-        bands.push(new TrenchBand(a, b, run.base, clearance == 0 ? run.shape : dig.band(x, a, b), run.shape));
+        bands.push(TrenchBand(a, b, run.base, clearance == 0 ? run.shape : dig.band(x, a, b), run.shape));
       }
     }
-    return Ok(new terrainkit.Earthworks.PolygonTrench(dig, concrete, bottom, top, x, bands));
+    return Ok(terrainkit.Earthworks.PolygonTrench(dig, concrete, bottom, top, x, bands));
   }
 
   // Keep the entire pour level at the slab. All intersecting supports
@@ -240,13 +241,15 @@ class StripFoundation {
     if (spec.run <= 0 || spec.rise <= 0 || spec.embedment < 0)
       return Err("Strip run and rise must be positive and embedment cannot be negative");
     final x = spec.axis == "x";
-    var start = Math.POSITIVE_INFINITY, end = -start;
+    var start = Math.POSITIVE_INFINITY;
+    var end = -start;
     for (p in parts) {
       start = Math.min(start, x ? p.west : p.south);
       end = Math.max(end, x ? p.east : p.north);
     }
     final outline = profiles.length > 0 ? footprint(profiles) : null;
-    var acrossMin = Math.POSITIVE_INFINITY, acrossMax = -acrossMin;
+    var acrossMin = Math.POSITIVE_INFINITY;
+    var acrossMax = -acrossMin;
     for (path in profiles) {
       for (p in path) {
         start = Math.min(start, x ? p.x : p.y);
@@ -261,8 +264,8 @@ class StripFoundation {
     final cuts = [for (i in 0...count + 1) i == count ? end : start + Math.ffloor(span * i / count)];
     final bases:Array<Float> = [];
     function slice(p:StripRect, a:Float, b:Float):StripRect {
-      return x ? new StripRect(Math.max(a, p.west), p.south, Math.min(b, p.east), p.north)
-        : new StripRect(p.west, Math.max(a, p.south), p.east, Math.min(b, p.north));
+      return x ? StripRect(Math.max(a, p.west), p.south, Math.min(b, p.east), p.north)
+        : StripRect(p.west, Math.max(a, p.south), p.east, Math.min(b, p.north));
     }
     for (i in 0...count) {
       var low = Math.POSITIVE_INFINITY;
@@ -273,7 +276,8 @@ class StripFoundation {
         low = Math.min(low, z);
       }
       if (outline != null) {
-        final a = cuts[i], b = cuts[i + 1];
+        final a = cuts[i];
+        final b = cuts[i + 1];
         final shape = outline.band(x, a, b);
         if (shape.areaM2 > 0) {
           low = try surface.minimumGrade(x ? a : acrossMin, x ? acrossMin : a, x ? b : acrossMax, x ? acrossMax : b,
@@ -299,18 +303,20 @@ class StripFoundation {
       for (p in parts) {
         final r = slice(p, cuts[first], cuts[i]);
         if (r.east <= r.west || r.north <= r.south) continue;
-        boxes.push(new ConcreteBox(r.west, r.south, bases[first], r.east, r.north, top));
+        boxes.push(ConcreteBox(r.west, r.south, bases[first], r.east, r.north, top));
         bottom = Math.min(bottom, bases[first]);
       }
       if (outline != null) {
-        final a = cuts[first], b = cuts[i], base = bases[first];
+        final a = cuts[first];
+        final b = cuts[i];
+        final base = bases[first];
         final shape = outline.band(x, a, b);
         if (shape.rings.length > 0) {
           if (runs.length > 0 && runs[runs.length - 1].end == a)
             markRisers(runs[runs.length - 1].shape, shape, a, x);
           runs.push({start: a, end: b, base: base, shape: shape});
           for (ring in shape.rings)
-            pours.push({path: [for (p in ring) new Corner("", "", p.x, p.y)], base: base});
+            pours.push({path: [for (p in ring) Corner("", "", p.x, p.y)], base: base});
           bottom = Math.min(bottom, base);
         }
       }
@@ -325,7 +331,7 @@ class StripFoundation {
             if ((x ? b.west : b.south) == cut && b.bottom != a.bottom) {
               final lo = x ? Math.max(a.south, b.south) : Math.max(a.west, b.west);
               final hi = x ? Math.min(a.north, b.north) : Math.min(a.east, b.east);
-              if (hi > lo) risers.push(x ? new StripRect(cut, lo, cut, hi) : new StripRect(lo, cut, hi, cut));
+              if (hi > lo) risers.push(x ? StripRect(cut, lo, cut, hi) : StripRect(lo, cut, hi, cut));
             }
           }
         }
@@ -340,7 +346,8 @@ class StripFoundation {
       final out:Array<{lo:Float, hi:Float}> = [];
       for (e in shape.edges) {
         if (Math.abs((x ? e.a.x : e.a.y) - cut) > 1e-6 || Math.abs((x ? e.b.x : e.b.y) - cut) > 1e-6) continue;
-        final p = x ? e.a.y : e.a.x, q = x ? e.b.y : e.b.x;
+        final p = x ? e.a.y : e.a.x;
+        final q = x ? e.b.y : e.b.x;
         out.push({lo: Math.min(p, q), hi: Math.max(p, q)});
       }
       return out;
@@ -348,8 +355,9 @@ class StripFoundation {
     final other = intervals(right);
     for (a in intervals(left)) {
       for (b in other) {
-        final lo = Math.max(a.lo, b.lo), hi = Math.min(a.hi, b.hi);
-        if (hi - lo > 1e-6) risers.push(x ? new StripRect(cut, lo, cut, hi) : new StripRect(lo, cut, hi, cut));
+        final lo = Math.max(a.lo, b.lo);
+        final hi = Math.min(a.hi, b.hi);
+        if (hi - lo > 1e-6) risers.push(x ? StripRect(cut, lo, cut, hi) : StripRect(lo, cut, hi, cut));
       }
     }
   }
@@ -367,28 +375,31 @@ class StripFoundation {
     final parts:Array<StripRect> = [];
     var previous = 0;
     for (i in 1...cuts.length) {
-      final left = cuts[i - 1], right = cuts[i];
+      final left = cuts[i - 1];
+      final right = cuts[i];
       if (left == right) continue;
       final first = parts.length;
-      var start = 0.0, end = 0.0;
+      var start = 0.0;
+      var end = 0.0;
       for (p in strips) {
         if (p.west >= right || p.east <= left) continue;
         if (end == start || p.south > end) {
-          if (end > start) parts.push(new StripRect(left, start, right, end));
+          if (end > start) parts.push(StripRect(left, start, right, end));
           start = p.south;
           end = p.north;
         } else {
           end = Math.max(end, p.north);
         }
       }
-      if (end > start) parts.push(new StripRect(left, start, right, end));
+      if (end > start) parts.push(StripRect(left, start, right, end));
       // Drop room seams when adjacent bands have the same complete profile.
       // Keep the sweep ordering for orthographic section cuts.
       final count = parts.length - first;
       var same = count > 0 && first - previous == count;
       if (same) {
         for (j in 0...count) {
-          final a = parts[previous + j], b = parts[first + j];
+          final a = parts[previous + j];
+          final b = parts[first + j];
           if (a.east != left || a.south != b.south || a.north != b.north) {
             same = false;
             break;
@@ -398,7 +409,7 @@ class StripFoundation {
       if (same) {
         for (j in previous...first) {
           final p = parts[j];
-          parts[j] = new StripRect(p.west, p.south, right, p.north);
+          parts[j] = StripRect(p.west, p.south, right, p.north);
         }
         parts.truncate(first);
       } else {

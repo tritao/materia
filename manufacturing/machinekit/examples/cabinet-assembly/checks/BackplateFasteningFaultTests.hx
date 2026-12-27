@@ -6,21 +6,21 @@ class BackplateFasteningFaultTests {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var product = new CabinetProduct();
-    var scene = CabinetScrewdrivingCell.scene(false, true, product.modules, false, true);
-    var missions = scene.missions;
+    final product = CabinetProduct();
+    final scene = CabinetScrewdrivingCell.scene(false, true, product.modules, false, true);
+    final missions = scene.missions;
     if (missions == null || missions.length == 0) throw "Missing backplate mission";
-    var steps = missions[0].steps;
-    var jobs = [for (step in steps) {
-      var job = materia.project.SceneScrewInvocation.job(step.screw, steps);
+    final steps = missions[0].steps;
+    final jobs = [for (step in steps) {
+      final job = materia.project.SceneScrewInvocation.job(step.screw, steps);
       if (job == null) throw "Backplate lost a declared fastener";
       job;
     }];
     check(jobs.length == 12 && jobs[2].clamped != jobs[0].clamped, "Fault must cross an actual module boundary");
-    var owner = new CabinetToolExchange(CabinetToolExchange.prepare(scene));
+    final owner = CabinetToolExchange(CabinetToolExchange.prepare(scene));
     owner.run();
     owner.approachFastening();
-    var sequence = new CabinetControllerSequence(owner, jobs[2].screw);
+    final sequence = CabinetControllerSequence(owner, jobs[2].screw);
     defer {
       sequence.dispose();
       owner.dispose();

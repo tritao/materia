@@ -16,7 +16,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
  * keyed by carriage designation; each names its rail, the tables it comes from, and the load
  * ratings published for it. */
 class LinearRailSystem {
-  static final table = new machinekit.cache.Once<Catalog<LinearRailProfileSpec>>();
+  static final table = machinekit.cache.Once<Catalog<LinearRailProfileSpec>>();
 
   public static inline final HIWIN_MG =
     "https://damencnc.com/userdata/file/3455-3_HIWIN_MGN_and_MGW_Product_Catalog_2023.pdf";
@@ -60,11 +60,8 @@ class LinearRailSystem {
     "ratings"
   ];
 
-  public final spec:LinearRailProfileSpec;
   public final rail:LinearRail;
   public final blocks:Array<LinearRailBlock>;
-  public final railLength:Float;
-  public final blockCount:Int;
   public final travelMin:Float;
   public final travelMax:Float;
   public final stroke:Float;
@@ -83,7 +80,8 @@ class LinearRailSystem {
 
   /** HIWIN's MGN miniature guides: dimensions, masses and ratings from the 2023 MG catalogue (tables 3.78, 3.79, rails p. 99). */
   static function miniature():Array<LinearRailProfileSpec> {
-    var mgnr12 = {through: 3.5, counterbore: 6.0, depth: 4.5}, mgnr9 = {through: 3.5, counterbore: 6.0, depth: 3.5};
+    final mgnr12 = {through: 3.5, counterbore: 6.0, depth: 4.5};
+    final mgnr9 = {through: 3.5, counterbore: 6.0, depth: 3.5};
     return [
       {
         designation: "MGN12C",
@@ -181,10 +179,10 @@ class LinearRailSystem {
   }
 
   static function rows():Array<LinearRailProfileSpec> {
-    var result = miniature();
+    final result = miniature();
     for (model in HgReferenceData.blocks()) {
-      var spec = HgReferenceData.carriage(model);
-      var updated:LinearRailProfileSpec = {
+      final spec = HgReferenceData.carriage(model);
+      final updated:LinearRailProfileSpec = {
         designation: spec.designation,
         rail: spec.rail,
         family: spec.family,
@@ -214,7 +212,7 @@ class LinearRailSystem {
 
   /** Profile-rail carriages and their rails: HIWIN MGN miniature guides and the HG family. */
   public static function catalog():Catalog<LinearRailProfileSpec> {
-    return table.get(() -> new Catalog("linear rail profile",
+    return table.get(() -> Catalog("linear rail profile",
       spec -> spec.designation, rows(), spec -> spec.designation.startsWith("MGN") ? ({
         source: "HIWIN MGN/MGW catalogue: " + HIWIN_MG,
         standard: null,
@@ -241,19 +239,17 @@ class LinearRailSystem {
 
   /** Construct a rail and one or more matching blocks from a catalog designation. */
   public static function forProfile(designation:String,
-      railLength:Float, blockCount:Int = 1):LinearRailSystem return new LinearRailSystem(catalog().get(designation),
+      railLength:Float, blockCount:Int = 1):LinearRailSystem return LinearRailSystem(catalog().get(designation),
     railLength,
     blockCount);
 
-  public function new(spec:LinearRailProfileSpec, railLength:Float, blockCount:Int = 1) {
+  public function new(public final spec:LinearRailProfileSpec, public final railLength:Float,
+      public final blockCount:Int = 1) {
     if (blockCount < 1) throw "Linear rail guide needs at least one block";
     if (!(railLength > spec.railEndMargin
       * 2 + spec.blockLength)) {
       throw "Linear rail length must leave room for a block and both end margins";
     }
-    this.spec = spec;
-    this.railLength = railLength;
-    this.blockCount = blockCount;
     travelMin = spec.railEndMargin + spec.blockLength / 2;
     travelMax = railLength - spec.railEndMargin - spec.blockLength / 2;
     stroke = travelMax - travelMin;
@@ -273,10 +269,10 @@ class LinearRailSystem {
   /** Build a kinematic guide model with one prismatic joint per block. Joint coordinates are
    * measured from the rail's axis connector and constrained to the usable stroke. */
   public function assembly():AssemblyModel {
-    var model = new AssemblyModel();
+    final model = AssemblyModel();
     rail.addTo(model, "rail");
     for (i in 0...blocks.length) {
-      var id = 'block${i + 1}';
+      final id = 'block${i + 1}';
       blocks[i].addTo(model, id);
       model.mateOnAxis('$id-slide',
         "prismatic",
@@ -284,7 +280,7 @@ class LinearRailSystem {
         "axis",
         id,
         "rail",
-        new AssemblyVector(0, 1, 0),
+        AssemblyVector(0, 1, 0),
         initialTravel(i),
         {lower: travelMin, upper: travelMax, velocity: null, effort: null});
     }
@@ -298,7 +294,7 @@ class LinearRailSystem {
   }
 
   public function bom():Bom {
-    var result = new Bom();
+    final result = Bom();
     result.addComponent(rail);
     for (block in blocks) result.addComponent(block);
     return result;
@@ -306,7 +302,7 @@ class LinearRailSystem {
 
   /** Components and stable instance ids for geometry exporters. */
   public function components():Array<{id:String, component:MachineComponent}> {
-    var result:Array<{id:String, component:MachineComponent}> = [{id: "rail", component: rail}];
+    final result:Array<{id:String, component:MachineComponent}> = [{id: "rail", component: rail}];
     for (i in 0...blocks.length) result.push({id: 'block${i + 1}', component: blocks[i]});
     return result;
   }

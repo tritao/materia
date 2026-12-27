@@ -28,13 +28,13 @@ class HobberMadePart extends MachineComponent {
   }
   /** Called after the concrete part has initialized its dimensions. */
   public function finish(collision:Bool):Void {
-    var route = manufacturingRoute();
+    final route = manufacturingRoute();
     if (route != null) {
       addFacet(route);
       addFacet(route.intent());
     }
     if (collision) {
-      var parts = pieces();
+      final parts = pieces();
       defer {
         for (p in parts) p.close();
       }
@@ -49,10 +49,10 @@ class HobberMadePart extends MachineComponent {
   /** The stock pieces (no derived holes), for the collision pieces: a recorded part's recorded body. */
   public function pieces():Array<Part> {
     if (!isRecorded()) throw "Concrete made part must declare its stock pieces";
-    var self = this;
-    var document = cadkit.parametric.recording.DocumentBuilder.build(b -> {
+    final self = this;
+    final document = cadkit.parametric.recording.DocumentBuilder.build(b -> {
       PartRecordings.declareInputs(self, b);
-      var root = self.record(b, Preview);
+      final root = self.record(b, Preview);
       if (root == null) throw "Made part record returned no root feature: " + self.designId;
       b.output(root);
     });

@@ -76,7 +76,7 @@ class SceneCardModel {
 
   /** The chevron: the user's choice while idle, a temporary choice while Play holds the card collapsed. */
   public function toggleCollapsed():Void {
-    var next = !collapsed();
+    final next = !collapsed();
     if (playing) {
       playCollapsed = next;
     }
@@ -123,13 +123,14 @@ class SceneCardModel {
       viewWidth:Float,
       viewHeight:Float,
       blocked:Array<String>):String {
-    var ranked = CORNERS.copy();
+    final ranked = CORNERS.copy();
     function distance(corner:String):Float {
-      var dx = x - (isLeft(corner) ? 0.0 : viewWidth), dy = y - (isTop(corner) ? 0.0 : viewHeight);
+      final dx = x - (isLeft(corner) ? 0.0 : viewWidth);
+      final dy = y - (isTop(corner) ? 0.0 : viewHeight);
       return dx * dx + dy * dy;
     }
     ranked.sort((a, b) -> {
-      var d = distance(a) - distance(b);
+      final d = distance(a) - distance(b);
       return d < 0 ? -1 : d > 0 ? 1 : 0;
     });
     for (corner in ranked) {
@@ -164,20 +165,20 @@ class SceneCardModel {
 
   public function toState():JsonValue
     return JsonValue.Object(JsonObject.of([
-      new JsonField("corner", JsonValue.Text(corner)),
-      new JsonField("collapsed", JsonValue.Bool(userCollapsed))
+      JsonField("corner", JsonValue.Text(corner)),
+      JsonField("collapsed", JsonValue.Bool(userCollapsed))
     ]));
 
   /** Restores saved state; anything unusable keeps the defaults. */
   public function load(state:Null<JsonValue>):Void {
-    var fields = state?.asObject();
+    final fields = state?.asObject();
     if (fields == null) return;
-    var savedCorner = fields.string("corner");
+    final savedCorner = fields.string("corner");
     if (savedCorner != null && CORNERS.contains(savedCorner)
       && !blocked.contains(savedCorner)) {
       corner = savedCorner;
     }
-    var savedCollapsed = fields.bool("collapsed");
+    final savedCollapsed = fields.bool("collapsed");
     if (savedCollapsed != null) userCollapsed = savedCollapsed;
   }
 
@@ -193,8 +194,8 @@ private class SceneCardRevision implements Observable {
 
 /** Card view plus the glue to the settings store. */
 class SceneControlsCard {
-  public final model:SceneCardModel = new SceneCardModel();
-  final headerClicks = new DoubleClicks();
+  public final model:SceneCardModel = SceneCardModel();
+  final headerClicks = DoubleClicks();
   @:allow(app.editor.viewport.SceneCardLayer) var cardWidth:Float = 300.0;
   @:allow(app.editor.viewport.SceneCardLayer) var cardHeight:Float = 40.0;
   @:allow(app.editor.viewport.SceneCardLayer) var viewWidth:Float = 0.0;
@@ -210,7 +211,7 @@ class SceneControlsCard {
   var downY:Float = 0.0;
   var pressed:Bool = false;
   var pressPointer:Int = -1;
-  @:allow(app.editor.viewport.SceneCardLayer) final revision = new SceneCardRevision();
+  @:allow(app.editor.viewport.SceneCardLayer) final revision = SceneCardRevision();
   var invalidate:() -> Void = () -> {};
 
   public function new() {}
@@ -223,7 +224,7 @@ class SceneControlsCard {
 
   /** "Assembled · Machine": the current assembly view and the selected configuration. */
   public static function summary(viewLabel:Null<String>, variantLabel:Null<String>):String {
-    var parts = [for (part in [viewLabel, variantLabel]) if (part != null && part != "") part];
+    final parts = [for (part in [viewLabel, variantLabel]) if (part != null && part != "") part];
     return parts.length == 0 ? "Scene" : parts.join(" · ");
   }
 
@@ -245,7 +246,7 @@ class SceneControlsCard {
       tokens:haxeon.ui.theme.ThemeTokens):View {
     model.setPlaying(playing);
     this.invalidate = invalidate;
-    return new SceneCardLayer(this, controls, summaryText, availableWidth, tokens);
+    return SceneCardLayer(this, controls, summaryText, availableWidth, tokens);
   }
 
   @:allow(app.editor.viewport.SceneCardLayer)
@@ -264,11 +265,12 @@ class SceneControlsCard {
       w:Float,
       h:Float):Bool {
     if (!pressed || pointerId != pressPointer) return false;
-    var dx = x - downX, dy = y - downY;
+    final dx = x - downX;
+    final dy = y - downY;
     if (!model.dragging && dx * dx + dy * dy < 36.0) return false;
     viewWidth = w;
     viewHeight = h;
-    var args = [x - grabX - layerX, y - grabY - layerY];
+    final args = [x - grabX - layerX, y - grabY - layerY];
     if (!model.dragging) model.beginDrag(args[0], args[1], w, h, cardWidth, cardHeight);
     else model.moveDrag(args[0], args[1], w, h, cardWidth, cardHeight);
     changed();
@@ -281,7 +283,7 @@ class SceneControlsCard {
       event:haxeon.ui.core.UiEvent):Bool {
     if (!pressed || pointerId != pressPointer) return false;
     pressed = false;
-    var wasDragging = model.dragging;
+    final wasDragging = model.dragging;
     if (canceled) model.cancelDrag();
     else if (wasDragging) model.endDrag();
     else if (headerClicks.complete(event)) model.toggleCollapsed();
@@ -308,55 +310,44 @@ class SceneControlsCard {
 }
 
 private struct SceneCardLayer implements View {
-  final owner:SceneControlsCard;
-  final controls:Array<Keyed>;
-  final summaryText:String;
-  final availableWidth:Float;
-  final tokens:haxeon.ui.theme.ThemeTokens;
 
-  public function new(owner:SceneControlsCard,
-      controls:Array<Keyed>,
-      summaryText:String,
-      availableWidth:Float,
-      tokens:haxeon.ui.theme.ThemeTokens) {
-    this.owner = owner;
-    this.controls = controls;
-    this.summaryText = summaryText;
-    this.availableWidth = availableWidth;
-    this.tokens = tokens;
-  }
+  public function new(final owner:SceneControlsCard,
+      final controls:Array<Keyed>,
+      final summaryText:String,
+      final availableWidth:Float,
+      final tokens:haxeon.ui.theme.ThemeTokens) {}
 
   public function build(context:BuildContext):ViewRoot {
     _ = owner.revision.count;
-    var model = owner.model;
-    var collapsed = model.collapsed();
-    var corner = model.corner;
-    var layerStyle = new LayoutStyle {
+    final model = owner.model;
+    final collapsed = model.collapsed();
+    final corner = model.corner;
+    final layerStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.grow(),
       direction = LayoutDirection.TopToBottom
     };
-    var margin = SceneCardModel.MARGIN;
-    layerStyle.padding = new Insets(margin, margin, margin, margin);
+    final margin = SceneCardModel.MARGIN;
+    layerStyle.padding = Insets(margin, margin, margin, margin);
     layerStyle.childAlignX = SceneCardModel.isLeft(corner) ? LayoutAlignmentX.Start : LayoutAlignmentX.End;
     layerStyle.childDistribution = SceneCardModel.isTop(corner) ? LayoutDistribution.Start : LayoutDistribution.End;
-    var layer = new RenderNode(context.id("scene-card-layer"), LayoutVisualKind.Box, layerStyle);
+    final layer = RenderNode(context.id("scene-card-layer"), LayoutVisualKind.Box, layerStyle);
     layer.hitTestSelf = false;
     layer.onResolved(placed -> owner.layerHeight = placed.height);
 
-    var cardStyle = new LayoutStyle {
+    final cardStyle = LayoutStyle {
       direction = LayoutDirection.TopToBottom,
       childGap = 6,
-      padding = new Insets(8, 6, collapsed ? 8 : 4, collapsed ? 6 : 8),
+      padding = Insets(8, 6, collapsed ? 8 : 4, collapsed ? 6 : 8),
       background = tokens.surfaceRaised
     };
-    var radius = 8.0;
+    final radius = 8.0;
     cardStyle.radius = haxeon.ui.CornerRadii.all(radius);
     // A collapsed card keeps saying how the mission is going while it runs.
     var headline:Null<View> = null;
     if (collapsed && model.playing) {
       for (control in controls) {
-        var found = MissionStatusView.headline(control.view.view);
+        final found = MissionStatusView.headline(control.view.view);
         if (found != null) headline = found;
       }
     }
@@ -367,20 +358,20 @@ private struct SceneCardLayer implements View {
       cardStyle.width = LayoutAxis.fit(0,
         Math.max(120.0, Math.min(300.0, (availableWidth > 0 ? availableWidth : 400.0) - 20.0)));
     }
-    var rows:Array<Keyed> = [new Keyed("header", header(collapsed))];
+    final rows:Array<Keyed> = [Keyed("header", header(collapsed))];
     if (!collapsed) {
-      var body = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8};
+      final body = LayoutStyle {width = LayoutAxis.grow(), childGap = 8};
       // Keeps the controls clear of the scrollbar.
-      body.padding = new Insets(0, 0, 12, 0);
+      body.padding = Insets(0, 0, 12, 0);
       // In a short viewport the body scrolls, so the header and the last control both stay in reach.
-      var room = (owner.layerHeight > 0 ? owner.layerHeight : context.viewportHeight) - 2 * margin - 60.0;
-      var bodyViewport = new LayoutStyle {width = LayoutAxis.grow(),
+      final room = (owner.layerHeight > 0 ? owner.layerHeight : context.viewportHeight) - 2 * margin - 60.0;
+      final bodyViewport = LayoutStyle {width = LayoutAxis.grow(),
         height = LayoutAxis.fit(0.0, Math.max(80.0, room))};
       // The scrollbar shows without hovering: it is all that tells of the controls below the card's edge.
-      rows.push(new Keyed("body",
-        new ScrollView(new Column(controls, body), bodyViewport, label: "Scene controls",
+      rows.push(Keyed("body",
+        ScrollView(Column(controls, body), bodyViewport, label: "Scene controls",
         scrollbarVisibility: ScrollbarVisibility.Always)));
-    } else if (headline != null) rows.push(new Keyed("mission", headline));
+    } else if (headline != null) rows.push(Keyed("mission", headline));
     if (model.dragging) {
       cardStyle.positioning = LayoutPositioning.Absolute;
       cardStyle.positionX = model.dragX;
@@ -388,26 +379,26 @@ private struct SceneCardLayer implements View {
       cardStyle.zIndex = 5;
     }
     var placedCard:Null<ViewRoot> = null;
-    var card = new RootModifier().onResolved(_ -> {
-      var placed = placedCard;
+    final card = RootModifier().onResolved(_ -> {
+      final placed = placedCard;
       if (placed == null) return;
-      var bounds = placed.globalBounds();
+      final bounds = placed.globalBounds();
       owner.measured(bounds.width, bounds.height);
-    }).modify(new Column(rows, cardStyle));
-    var cardNode = context.buildKeyed(new Key("card"), card);
+    }).modify(Column(rows, cardStyle));
+    final cardNode = context.buildKeyed(Key("card"), card);
     placedCard = cardNode;
     layer.add(cardNode);
     if (model.dragging) {
       // Where the card will land if released now.
-      var landing = SceneCardModel.restingPosition(model.snapCorner,
+      final landing = SceneCardModel.restingPosition(model.snapCorner,
         owner.viewWidth,
         owner.viewHeight,
         owner.cardWidth,
         owner.cardHeight);
-      var accent = tokens.accent;
-      var hint = new StyledBox(LayoutAxis.fixed(owner.cardWidth), LayoutAxis.fixed(owner.cardHeight),
+      final accent = tokens.accent;
+      final hint = StyledBox(LayoutAxis.fixed(owner.cardWidth), LayoutAxis.fixed(owner.cardHeight),
         Color.rgba(accent.red, accent.green, accent.blue, 0.28), radius, landing.x, landing.y, 4, false);
-      layer.add(context.buildKeyed(new Key("snap"), hint));
+      layer.add(context.buildKeyed(Key("snap"), hint));
     }
     owner.layerNode = layer;
     owner.cardNode = cardNode;
@@ -415,71 +406,66 @@ private struct SceneCardLayer implements View {
   }
 
   function header(collapsed:Bool):View {
-    var textRow = new LayoutStyle {
+    final textRow = LayoutStyle {
       width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow(),
       childAlignY = LayoutAlignmentY.Center,
       childGap = 8
     };
-    var grip = gripDots();
-    var label = new Text(summaryText, null, tokens.textPrimary, TextStyleOverride.text(Length.px(12.0)));
-    var region = new DragRegion(owner, new Row([
-      new Keyed("grip", grip),
-      new Keyed("summary", label)
+    final grip = gripDots();
+    final label = Text(summaryText, null, tokens.textPrimary, TextStyleOverride.text(Length.px(12.0)));
+    final region = DragRegion(owner, Row([
+      Keyed("grip", grip),
+      Keyed("summary", label)
     ], textRow));
-    var hint = collapsed ? "Expand scene controls" : "Collapse scene controls";
-    var chevron = new Button("", null, owner.toggle, null, ButtonVariant.Navigation, null, null,
+    final hint = collapsed ? "Expand scene controls" : "Collapse scene controls";
+    final chevron = Button("", null, owner.toggle, null, ButtonVariant.Navigation, null, null,
       collapsed ? IconName.ChevronRight : IconName.ChevronDown, null, null, null, null, null, Length.px(14.0), hint);
-    var tip = new Tooltip(chevron, new Text(hint + " (double-click the header)"), -120.0, 30.0);
-    var style = new LayoutStyle {
+    final tip = Tooltip(chevron, Text(hint + " (double-click the header)"), -120.0, 30.0);
+    final style = LayoutStyle {
       width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,
       childAlignY = LayoutAlignmentY.Center,
       childGap = 4
     };
-    return new Row([new Keyed("region", region), new Keyed("toggle", tip)], style);
+    return Row([Keyed("region", region), Keyed("toggle", tip)], style);
   }
 
   function gripDots():View {
-    var style = new LayoutStyle();
+    final style = LayoutStyle();
     style.childGap = 3;
-    var rows:Array<Keyed> = [];
+    final rows:Array<Keyed> = [];
     for (r in 0...3) {
-      var rowStyle = new LayoutStyle();
+      final rowStyle = LayoutStyle();
       rowStyle.childGap = 3;
-      var dots:Array<Keyed> = [];
+      final dots:Array<Keyed> = [];
       for (c in 0...2) {
-        var dot = new StyledBox(LayoutAxis.fixed(3.0), LayoutAxis.fixed(3.0), tokens.textSecondary, 1.5);
-        dots.push(new Keyed("d" + c, dot));
+        final dot = StyledBox(LayoutAxis.fixed(3.0), LayoutAxis.fixed(3.0), tokens.textSecondary, 1.5);
+        dots.push(Keyed("d" + c, dot));
       }
-      rows.push(new Keyed("r" + r, new Row(dots, rowStyle)));
+      rows.push(Keyed("r" + r, Row(dots, rowStyle)));
     }
-    return new Column(rows, style);
+    return Column(rows, style);
   }
 }
 
 /** The part of the header that drags the card and toggles it on double-click. */
 private struct DragRegion implements View {
-  final owner:SceneControlsCard;
-  final content:View;
 
-  public function new(owner:SceneControlsCard, content:View) {
-    this.owner = owner;
-    this.content = content;
-  }
+  public function new(final owner:SceneControlsCard, final content:View) {}
 
   public function build(context:BuildContext):ViewRoot {
     // The layer and card are found from the region at event time, never captured as tracked state.
-    return new RootModifier().on(UiEventKind.PointerDown, event -> {
+    return RootModifier().on(UiEventKind.PointerDown, event -> {
       if (event.button != 0) return;
-      var card = owner.cardNode;
+      final card = owner.cardNode;
       if (card == null || card.resolved == null) return;
-      var bounds = card.globalBounds();
+      final bounds = card.globalBounds();
       owner.press(event.x, event.y, event.pointerId, bounds.x, bounds.y);
       event.capturePointer(false);
     }).on(UiEventKind.PointerMove, event -> {
-      var layer = owner.layerNode;
+      final layer = owner.layerNode;
       if (layer == null || layer.resolved == null) return;
-      var bounds = layer.globalBounds();
+      final bounds = layer.globalBounds();
       if (owner.move(event.x, event.y, event.pointerId, bounds.x, bounds.y, bounds.width, bounds.height))
         event.preventDefault();
     }).on(UiEventKind.PointerUp, event -> {
@@ -501,9 +487,10 @@ private class DoubleClicks {
   public function new() {}
 
   public function complete(event:haxeon.ui.core.UiEvent):Bool {
-    var now = event.timestamp >= 0 ? event.timestamp : haxeon.platform.app.PlatformClock.now();
-    var dx = event.x - previousX, dy = event.y - previousY;
-    var double = event.button == 0 && previousTime >= 0 && now >= previousTime && now - previousTime <= 0.5
+    final now = event.timestamp >= 0 ? event.timestamp : haxeon.platform.app.PlatformClock.now();
+    final dx = event.x - previousX;
+    final dy = event.y - previousY;
+    final double = event.button == 0 && previousTime >= 0 && now >= previousTime && now - previousTime <= 0.5
       && dx * dx + dy * dy <= 25;
     // A double click starts no new sequence, so a third click is a single one again.
     previousTime = double || event.button != 0 ? -1.0 : now;

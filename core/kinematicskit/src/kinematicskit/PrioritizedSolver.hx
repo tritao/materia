@@ -38,28 +38,29 @@ class PrioritizedSolver {
       > 0.0) || !(stepTolerance >= 0.0)) {
       throw "Prioritized solver settings must be finite and positive";
     }
-    var work = workspace ?? new SolverWorkspace();
+    final work = workspace ?? SolverWorkspace();
     work.prepare(problem);
-    var rows = problem.rowCount();
-    var layout = problem.layout();
-    var width = layout.width;
-    var dofCount = layout.dofs.length;
-    var snapshot = work.preparedSnapshot();
-    var state = seed.copy();
+    final rows = problem.rowCount();
+    final layout = problem.layout();
+    final width = layout.width;
+    final dofCount = layout.dofs.length;
+    final snapshot = work.preparedSnapshot();
+    final state = seed.copy();
     problem.clamp(state.q);
-    var hard = problem.hardRows();
-    var isHard = [for (_ in 0...rows) false];
+    final hard = problem.hardRows();
+    final isHard = [for (_ in 0...rows) false];
     for (row in hard) isHard[row] = true;
-    var hasSoft = hard.length < rows;
-    var m = hard.length;
+    final hasSoft = hard.length < rows;
+    final m = hard.length;
     // Normal block of the objective and its right-hand side, built once per iteration.
-    var normal = [for (_ in 0...width * width) 0.0], gradient = [for (_ in 0...width) 0.0];
-    var delta = [for (_ in 0...width) 0.0];
-    var pinned = [for (_ in 0...width) false];
+    final normal = [for (_ in 0...width * width) 0.0];
+    final gradient = [for (_ in 0...width) 0.0];
+    final delta = [for (_ in 0...width) 0.0];
+    final pinned = [for (_ in 0...width) false];
     var lastStep = Math.POSITIVE_INFINITY;
     for (iteration in 0...maxIterations) {
       problem.evaluate(state, snapshot, work.residual, work.jacobian);
-      var met = problem.satisfied();
+      final met = problem.satisfied();
       if (met && (!hasSoft || lastStep <= stepTolerance)) {
         return SolverSupport.finish(problem,
           state,
@@ -69,14 +70,15 @@ class PrioritizedSolver {
           rankTolerance,
           false);
       }
-      var jacobian = work.jacobian, residual = work.residual;
+      final jacobian = work.jacobian;
+      final residual = work.residual;
       for (i in 0...width * width) normal[i] = 0.0;
       for (i in 0...width) gradient[i] = 0.0;
       for (row in 0...rows) {
         if (!isHard[row]) {
-          var e = residual[row];
+          final e = residual[row];
           for (a in 0...width) {
-            var ja = jacobian[row * width + a];
+            final ja = jacobian[row * width + a];
             if (ja == 0.0) continue;
             gradient[a] += ja * e;
             for (b in 0...width) normal[a * width + b] += ja * jacobian[row * width + b];
@@ -125,7 +127,7 @@ class PrioritizedSolver {
       problem.clamp(state.q);
     }
     problem.evaluate(state, snapshot, work.residual, work.jacobian);
-    var status = problem.satisfied() ? KinematicStatus.Converged : KinematicStatus.IterationLimit;
+    final status = problem.satisfied() ? KinematicStatus.Converged : KinematicStatus.IterationLimit;
     return SolverSupport.finish(problem, state, work, status, maxIterations, rankTolerance, false);
   }
 
@@ -149,13 +151,15 @@ class PrioritizedSolver {
       pinned:Array<Bool>):Bool {
     // A small regularization of the constraint block: rank-deficient hard rows still solve, as a
     // least-squares fit of the constraint at weight 1/ε.
-    var epsilon = 1e-10;
+    final epsilon = 1e-10;
     for (_ in 0...(width + 1)) {
-      var free = [for (i in 0...width) if (!pinned[i]) i];
-      var f = free.length, n = f + m;
-      var kkt = [for (_ in 0...n * n) 0.0], rhs = [for (_ in 0...n) 0.0];
+      final free = [for (i in 0...width) if (!pinned[i]) i];
+      final f = free.length;
+      final n = f + m;
+      final kkt = [for (_ in 0...n * n) 0.0];
+      final rhs = [for (_ in 0...n) 0.0];
       for (a in 0...f) {
-        var ca = free[a];
+        final ca = free[a];
         var g = gradient[ca];
         for (pinnedColumn in 0...width) {
           if (pinned[pinnedColumn]) {
@@ -167,7 +171,7 @@ class PrioritizedSolver {
         for (b in 0...f) kkt[a * n + b] = normal[ca * width + free[b]];
       }
       for (k in 0...m) {
-        var row = hard[k];
+        final row = hard[k];
         var d = residual[row];
         for (pinnedColumn in 0...width) {
           if (pinned[pinnedColumn]) {
@@ -177,22 +181,23 @@ class PrioritizedSolver {
         }
         rhs[f + k] = d;
         for (a in 0...f) {
-          var value = jacobian[row * width + free[a]];
+          final value = jacobian[row * width + free[a]];
           kkt[(f + k) * n + a] = value;
           kkt[a * n + f + k] = value;
         }
         kkt[(f + k) * n + f + k] = -epsilon;
       }
-      var x = [for (_ in 0...n) 0.0];
+      final x = [for (_ in 0...n) 0.0];
       if (!LinearAlgebra.solveInPlace(kkt, rhs, n, x, 1e-18)) return false;
       for (a in 0...f) delta[free[a]] = x[a];
       // Pin any DOF the step takes out of its range, then re-solve the rest.
       var changed = false;
       for (a in 0...f) {
-        var column = free[a];
+        final column = free[a];
         if (column >= dofCount) continue;
-        var dof = layout.dofs[column];
-        var low = problem.lower[dof] - state.q[dof], high = problem.upper[dof] - state.q[dof];
+        final dof = layout.dofs[column];
+        final low = problem.lower[dof] - state.q[dof];
+        final high = problem.upper[dof] - state.q[dof];
         if (delta[column] < low - 1e-15 || delta[column] > high + 1e-15) {
           delta[column] = delta[column] < low ? low : high;
           pinned[column] = true;

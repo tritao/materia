@@ -66,41 +66,16 @@ struct SiteEarthworksSummary {
  * Prefixes every building's accounted items with `building/<id>/` so paths stay unique and quantities never double-count.
  */
 class SiteBudget {
-  public final site:Site;
-  public final revision:String;
-  public final option:String;
   public final buildings:ReadonlyArray<BuildingBudgetEntry>;
-  public final earthworks:SiteEarthworksSummary;
-  public final account:QuantityAccount;
-  public final totalFootprintM2:Float;
-  public final totalFloorAreaM2:Float;
-  public final totalSelfEur:Float;
-  public final totalHiredEur:Float;
-  public final totalWallLiningEur:Float;
-  public final totalSteelKg:Float;
-  public final totalConcreteM3:Float;
-  public final housingCount:Int;
-  public final generalCount:Int;
 
-  function new(site:Site, revision:String, option:String, buildings:Array<BuildingBudgetEntry>,
-      earthworks:SiteEarthworksSummary, account:QuantityAccount, totalFootprintM2:Float, totalFloorAreaM2:Float,
-      totalSelfEur:Float, totalHiredEur:Float, totalWallLiningEur:Float, totalSteelKg:Float, totalConcreteM3:Float,
-      housingCount:Int, generalCount:Int) {
-    this.site = site;
-    this.revision = revision;
-    this.option = option;
+  function new(public final site:Site, public final revision:String, public final option:String,
+      buildings:Array<BuildingBudgetEntry>,
+      public final earthworks:SiteEarthworksSummary, public final account:QuantityAccount,
+      public final totalFootprintM2:Float, public final totalFloorAreaM2:Float,
+      public final totalSelfEur:Float, public final totalHiredEur:Float, public final totalWallLiningEur:Float,
+      public final totalSteelKg:Float, public final totalConcreteM3:Float,
+      public final housingCount:Int, public final generalCount:Int) {
     this.buildings = buildings;
-    this.earthworks = earthworks;
-    this.account = account;
-    this.totalFootprintM2 = totalFootprintM2;
-    this.totalFloorAreaM2 = totalFloorAreaM2;
-    this.totalSelfEur = totalSelfEur;
-    this.totalHiredEur = totalHiredEur;
-    this.totalWallLiningEur = totalWallLiningEur;
-    this.totalSteelKg = totalSteelKg;
-    this.totalConcreteM3 = totalConcreteM3;
-    this.housingCount = housingCount;
-    this.generalCount = generalCount;
   }
 
   /** Compute a site-wide budget and unified reconciled QuantityAccount for a loaded SiteDocument. */
@@ -109,12 +84,12 @@ class SiteBudget {
       revision:String = "", ?buildingConfig:BuildingBudgetConfig):Result<SiteBudget, String> {
     if (option != "self" && option != "hired")
       return Err('Unknown assembly option "$option" (expected "self" or "hired")');
-    final resolvedWallCfg = wallConfig ?? new WallLiningConfig();
+    final resolvedWallCfg = wallConfig ?? WallLiningConfig();
     final resolvedBuildingCfg = buildingConfig
-      ?? new BuildingBudgetConfig(null, resolvedWallCfg, 0.0, revision, option);
+      ?? BuildingBudgetConfig(null, resolvedWallCfg, 0.0, revision, option);
     final resolvedDate = date ?? DateTime.now();
     final site = doc.site;
-    final account = new QuantityAccount(revision, option);
+    final account = QuantityAccount(revision, option);
     final entries:Array<BuildingBudgetEntry> = [];
 
     var totalFootprint = 0.0;
@@ -145,7 +120,7 @@ class SiteBudget {
         try account.merge(buildingAccount, 'building/${placed.id}', '${placed.id}:');
         final selfEur = cost.get("self_house");
         final hiredEur = cost.get("hired_house");
-        entries.push(new BuildingBudgetEntry(placed.id, placed.displayLabel(), Housing, footprint, floor, cost,
+        entries.push(BuildingBudgetEntry(placed.id, placed.displayLabel(), Housing, footprint, floor, cost,
           lining, selfEur, hiredEur, liningTotal, steelKg, concreteM3, "Pataias housing catalogue", budget));
         totalSelf = SupplyBudget.money(totalSelf + selfEur);
         totalHired = SupplyBudget.money(totalHired + hiredEur);
@@ -154,7 +129,7 @@ class SiteBudget {
         try account.merge(budget.account, 'building/${placed.id}', '${placed.id}:');
         final totalEur = budget.grandTotalIncVat;
         final note = 'General building (${budget.byCategory.length} categories, materials + labour)';
-        entries.push(new BuildingBudgetEntry(placed.id, placed.displayLabel(), General, footprint, floor, null,
+        entries.push(BuildingBudgetEntry(placed.id, placed.displayLabel(), General, footprint, floor, null,
           lining, totalEur, totalEur, liningTotal, steelKg, concreteM3, note, budget));
         totalSelf = SupplyBudget.money(totalSelf + totalEur);
         totalHired = SupplyBudget.money(totalHired + totalEur);
@@ -172,14 +147,14 @@ class SiteBudget {
     try addEarthworksAccount(account, earthworks);
     try account.verify();
 
-    return Ok(new SiteBudget(site, revision, option, entries, earthworks, account, totalFootprint, totalFloor,
+    return Ok(SiteBudget(site, revision, option, entries, earthworks, account, totalFootprint, totalFloor,
       totalSelf, totalHired, totalWallLining, totalSteel, totalConcrete, housingCount, generalCount));
   }
 
   static function summariseEarthworks(site:Site):SiteEarthworksSummary {
     final work = site.earthworks;
     if (work == null)
-      return new SiteEarthworksSummary(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      return SiteEarthworksSummary(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     final stages = work.stages;
     final gradingCut = stages?.gradingCutM3 ?? work.cutM3;
     final foundationCut = stages?.extraCutM3() ?? 0.0;
@@ -188,7 +163,7 @@ class SiteBudget {
     final backfill = stages?.backfillM3 ?? 0.0;
     final totalFill = stages?.placedM3() ?? work.fillM3;
     final buriedConcrete = stages?.foundationM3 ?? 0.0;
-    return new SiteEarthworksSummary(true, gradingCut, foundationCut, totalExc, formationFill, backfill, totalFill,
+    return SiteEarthworksSummary(true, gradingCut, foundationCut, totalExc, formationFill, backfill, totalFill,
       buriedConcrete, work.channelM3, work.balanceM3(), work.excavationAreaM2, work.outsideM2, work.platformOutsideM2);
   }
 
@@ -197,38 +172,38 @@ class SiteBudget {
     final excPath = "site/earthworks/excavation";
     final fillPath = "site/earthworks/fill";
     if (work.totalExcavationM3 > 1e-9) {
-      try account.add(new AccountedItem(excPath, "Site total excavation",
-        new MeasuredQuantity(work.totalExcavationM3, "m³", QuantityBasis.Net),
+      try account.add(AccountedItem(excPath, "Site total excavation",
+        MeasuredQuantity(work.totalExcavationM3, "m³", QuantityBasis.Net),
         SupplyStatus.Supplied("site-earthworks")));
       if (work.gradingCutM3 > 1e-9) {
-        try account.add(new AccountedItem("site/earthworks/grading-cut", "Site grading cut",
-          new MeasuredQuantity(work.gradingCutM3, "m³", QuantityBasis.Net), SupplyStatus.Included(excPath)));
+        try account.add(AccountedItem("site/earthworks/grading-cut", "Site grading cut",
+          MeasuredQuantity(work.gradingCutM3, "m³", QuantityBasis.Net), SupplyStatus.Included(excPath)));
       }
       if (work.foundationExcavationM3 > 1e-9) {
-        try account.add(new AccountedItem("site/earthworks/foundation-excavation", "Site foundation excavation",
-          new MeasuredQuantity(work.foundationExcavationM3, "m³", QuantityBasis.Net),
+        try account.add(AccountedItem("site/earthworks/foundation-excavation", "Site foundation excavation",
+          MeasuredQuantity(work.foundationExcavationM3, "m³", QuantityBasis.Net),
           SupplyStatus.Included(excPath)));
       }
       if (work.channelCutM3 > 1e-9) {
-        try account.add(new AccountedItem("site/earthworks/channel-cut", "Drainage channel cut",
-          new MeasuredQuantity(work.channelCutM3, "m³", QuantityBasis.Net), SupplyStatus.Included(excPath)));
+        try account.add(AccountedItem("site/earthworks/channel-cut", "Drainage channel cut",
+          MeasuredQuantity(work.channelCutM3, "m³", QuantityBasis.Net), SupplyStatus.Included(excPath)));
       }
     }
     if (work.totalFillM3 > 1e-9) {
-      try account.add(new AccountedItem(fillPath, "Site total placed fill",
-        new MeasuredQuantity(work.totalFillM3, "m³", QuantityBasis.Net), SupplyStatus.Supplied("site-earthworks")));
+      try account.add(AccountedItem(fillPath, "Site total placed fill",
+        MeasuredQuantity(work.totalFillM3, "m³", QuantityBasis.Net), SupplyStatus.Supplied("site-earthworks")));
       if (work.formationFillM3 > 1e-9) {
-        try account.add(new AccountedItem("site/earthworks/formation-fill", "Site formation fill",
-          new MeasuredQuantity(work.formationFillM3, "m³", QuantityBasis.Net), SupplyStatus.Included(fillPath)));
+        try account.add(AccountedItem("site/earthworks/formation-fill", "Site formation fill",
+          MeasuredQuantity(work.formationFillM3, "m³", QuantityBasis.Net), SupplyStatus.Included(fillPath)));
       }
       if (work.backfillM3 > 1e-9) {
-        try account.add(new AccountedItem("site/earthworks/backfill", "Foundation backfill",
-          new MeasuredQuantity(work.backfillM3, "m³", QuantityBasis.Net), SupplyStatus.Included(fillPath)));
+        try account.add(AccountedItem("site/earthworks/backfill", "Foundation backfill",
+          MeasuredQuantity(work.backfillM3, "m³", QuantityBasis.Net), SupplyStatus.Included(fillPath)));
       }
     }
     if (work.excavationAreaM2 > 1e-9) {
-      try account.add(new AccountedItem("site/earthworks/excavation-area", "Merged excavation footprint",
-        new MeasuredQuantity(work.excavationAreaM2, "m²", QuantityBasis.Net),
+      try account.add(AccountedItem("site/earthworks/excavation-area", "Merged excavation footprint",
+        MeasuredQuantity(work.excavationAreaM2, "m²", QuantityBasis.Net),
         SupplyStatus.Supplied("site-earthworks")));
     }
     return Ok();
@@ -287,7 +262,7 @@ class SiteBudget {
 
   /** Renders a human-readable Markdown summary of the multi-building site budget and earthworks. */
   public function summary():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append('# Site budget · ${SupplyPlan.cell(site.label)} (#${site.id})\n\n');
     out.append('Option: **$option** · ${buildings.length} buildings '
       + '($housingCount housing, $generalCount general) · '

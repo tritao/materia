@@ -10,7 +10,6 @@ class Shape implements std.Disposable {
   @:allow(cadkit.modeling.Part) private var threadAttributes:Array<ThreadedFace>;
   /** Hash of the exact bytes of `threadAttributes` ("" when there are none): the part of the key that names the attributes. */
   private var attributeDigest:String;
-  private var native:CadKit.OwnedShapeHandle;
   /** How this shape was made, hashed (see `ShapeKey`); null when it was made by something unkeyed. */
   public var key:Null<String>;
   /** Why `key` is null, for coverage reports (the first unkeyed ancestor or operation). */
@@ -24,8 +23,7 @@ class Shape implements std.Disposable {
   private var faceAliases:Null<Array<ReadonlyArray<String>>>;
   private var solidAliases:Null<Array<ReadonlyArray<String>>>;
 
-  @:allow(cadkit.modeling.Part) private function new(native:CadKit.OwnedShapeHandle) {
-    this.native = native;
+  @:allow(cadkit.modeling.Part) private function new(private var native:CadKit.OwnedShapeHandle) {
     key = null;
     gap = "native-handle";
     threadAttributes = [];
@@ -40,34 +38,34 @@ class Shape implements std.Disposable {
   }
 
   public static function fromOwnedHandle(native:CadKit.OwnedShapeHandle):Shape {
-    return new Shape(native);
+    return Shape(native);
   }
 
   public static function box(width:Float, depth:Float, height:Float):Shape {
-    return primitive(new Shape(CadKit.boxChecked(width, depth, height)),
+    return primitive(Shape(CadKit.boxChecked(width, depth, height)),
       "box",
       ShapeKey.number(width) + "," + ShapeKey.number(depth) + "," + ShapeKey.number(height));
   }
 
   public static function cylinder(radius:Float, height:Float):Shape {
-    return primitive(new Shape(CadKit.cylinderChecked(radius, height)),
+    return primitive(Shape(CadKit.cylinderChecked(radius, height)),
       "cylinder",
       ShapeKey.number(radius) + "," + ShapeKey.number(height));
   }
 
   public static function sphere(radius:Float):Shape {
-    return primitive(new Shape(CadKit.sphereChecked(radius)), "sphere", ShapeKey.number(radius));
+    return primitive(Shape(CadKit.sphereChecked(radius)), "sphere", ShapeKey.number(radius));
   }
 
   /** Non-throwing variant of `importStep`. */
   public static function tryImportStep(path:String):std.Result<Shape, CadKitError> {
-    var content = switch std.fs.Files.read(path) {
+    final content = switch std.fs.Files.read(path) {
       case Ok(bytes): bytes;
       case Err(error):
         return Err(CadKitError.failure(null, "importStep", 'cannot read $path: $error'));
     };
     try {
-      return Ok(primitive(new Shape(CadKit.stepImportChecked(path)), "step", ShapeKey.bytesHash(content)));
+      return Ok(primitive(Shape(CadKit.stepImportChecked(path)), "step", ShapeKey.bytesHash(content)));
     } catch (error:CadKitError) {
       return Err(error);
     }
@@ -81,7 +79,7 @@ class Shape implements std.Disposable {
   /** Non-throwing variant of `importStepText`. */
   public static function tryImportStepText(text:String):std.Result<Shape, CadKitError> {
     try {
-      return Ok(primitive(new Shape(CadKit.stepImportTextChecked(text)),
+      return Ok(primitive(Shape(CadKit.stepImportTextChecked(text)),
         "step",
         ShapeKey.bytesHash(std.bytes.Bytes.ofString(text))));
     } catch (error:CadKitError) {
@@ -115,7 +113,7 @@ class Shape implements std.Disposable {
   public function refined():Shape return operationShape(refineOperation());
 
   public function refineOperation():Operation {
-    return new Operation(CadKit.shapeRefineOperationChecked(native.borrow()),
+    return Operation(CadKit.shapeRefineOperationChecked(native.borrow()),
       [this],
       ShapeKey.op("refine-op", "", [this]),
       "refine");
@@ -128,14 +126,14 @@ class Shape implements std.Disposable {
    */
   public function withoutNames():Shape {
     if (threadAttributes.length > 0) throw "a shape with threaded faces keeps its names";
-    return derived(new Shape(CadKit.shapeWithoutNamesChecked(native.borrow())), "without-names", "", [this]);
+    return derived(Shape(CadKit.shapeWithoutNamesChecked(native.borrow())), "without-names", "", [this]);
   }
 
   /** Whether this shape carries no names (`withoutNames`, or an operation on shapes without them). */
   public function isUnnamed():Bool return CadKit.shapeIsUnnamedChecked(native.borrow()) != 0;
 
   public function cloneShape():Shape {
-    var copy = copiedAttributes(new Shape(CadKit.shapeCloneChecked(native.borrow())));
+    final copy = copiedAttributes(Shape(CadKit.shapeCloneChecked(native.borrow())));
     // A clone is the same shape, attributes included: same key, same reason when it has none.
     copy.key = key;
     copy.gap = key == null ? (gap ?? "unkeyed") : null;
@@ -180,15 +178,15 @@ class Shape implements std.Disposable {
       obstacles:Array<Shape>,
       maxDistance:Float,
       eps:Float):std.bytes.Bytes {
-    var faceRefs:Array<CadKit.ShapeRef> = [];
+    final faceRefs:Array<CadKit.ShapeRef> = [];
     for (face in faces) {
-      var ref = new CadKit.ShapeRef();
+      final ref = CadKit.ShapeRef();
       ref.set_shape(face.borrowHandle());
       faceRefs.push(ref);
     }
-    var obsRefs:Array<CadKit.ShapeRef> = [];
+    final obsRefs:Array<CadKit.ShapeRef> = [];
     for (obs in obstacles) {
-      var ref = new CadKit.ShapeRef();
+      final ref = CadKit.ShapeRef();
       ref.set_shape(obs.borrowHandle());
       obsRefs.push(ref);
     }
@@ -202,10 +200,10 @@ class Shape implements std.Disposable {
 
   /** Exact BREP volumes of this shape clipped below each ascending height (`z <= heights[i]`). */
   public function zSlabVolumes(heights:ReadonlyArray<Float>):Array<Float> {
-    var input = [for (h in heights) h];
+    final input = [for (h in heights) h];
     if (input.length == 0) return [];
-    var bytes = CadKit.zSlabVolumesChecked(native.borrow(), input);
-    var out:Array<Float> = [];
+    final bytes = CadKit.zSlabVolumesChecked(native.borrow(), input);
+    final out:Array<Float> = [];
     for (i in 0...input.length) out.push(bytes.getDouble(i * 8));
     return out;
   }
@@ -213,10 +211,10 @@ class Shape implements std.Disposable {
   /** Exact BREP air-escape screen above each ascending height: returns true when `this ∩ [h, ∞)` has
       0 solids or 1 positive-volume solid touching `openShape` over area > `eps`. */
   public function zVentedAbove(openShape:Shape, heights:ReadonlyArray<Float>, eps:Float):Array<Bool> {
-    var input = [for (h in heights) h];
+    final input = [for (h in heights) h];
     if (input.length == 0) return [];
-    var bytes = CadKit.zVentedAboveChecked(native.borrow(), openShape.borrowHandle(), input, eps);
-    var out:Array<Bool> = [];
+    final bytes = CadKit.zVentedAboveChecked(native.borrow(), openShape.borrowHandle(), input, eps);
+    final out:Array<Bool> = [];
     for (i in 0...input.length) out.push(bytes.get(i) != 0);
     return out;
   }
@@ -224,15 +222,15 @@ class Shape implements std.Disposable {
   /** Batch exact solid intersection volumes for `(pairIndices[2*k], pairIndices[2*k+1])` into `shapes`. */
   public static function commonVolumeBatch(shapes:Array<Shape>, pairIndices:Array<Int>):Array<Float> {
     if (pairIndices.length == 0) return [];
-    var refs:Array<CadKit.ShapeRef> = [];
+    final refs:Array<CadKit.ShapeRef> = [];
     for (s in shapes) {
-      var ref = new CadKit.ShapeRef();
+      final ref = CadKit.ShapeRef();
       ref.set_shape(s.borrowHandle());
       refs.push(ref);
     }
-    var bytes = CadKit.commonVolumeBatchChecked(refs, pairIndices);
-    var count = pairIndices.length >> 1;
-    var out:Array<Float> = [];
+    final bytes = CadKit.commonVolumeBatchChecked(refs, pairIndices);
+    final count = pairIndices.length >> 1;
+    final out:Array<Float> = [];
     for (i in 0...count) out.push(bytes.getDouble(i * 8));
     return out;
   }
@@ -240,15 +238,15 @@ class Shape implements std.Disposable {
   /** Batch exact minimum distances for `(pairIndices[2*k], pairIndices[2*k+1])` into `shapes`. */
   public static function distanceBatch(shapes:Array<Shape>, pairIndices:Array<Int>):Array<Float> {
     if (pairIndices.length == 0) return [];
-    var refs:Array<CadKit.ShapeRef> = [];
+    final refs:Array<CadKit.ShapeRef> = [];
     for (s in shapes) {
-      var ref = new CadKit.ShapeRef();
+      final ref = CadKit.ShapeRef();
       ref.set_shape(s.borrowHandle());
       refs.push(ref);
     }
-    var bytes = CadKit.shapeDistanceBatchChecked(refs, pairIndices);
-    var count = pairIndices.length >> 1;
-    var out:Array<Float> = [];
+    final bytes = CadKit.shapeDistanceBatchChecked(refs, pairIndices);
+    final count = pairIndices.length >> 1;
+    final out:Array<Float> = [];
     for (i in 0...count) out.push(bytes.getDouble(i * 8));
     return out;
   }
@@ -271,12 +269,12 @@ class Shape implements std.Disposable {
     PhysicalProperties.fromBytes);
 
   private function computeMassProperties():PhysicalProperties {
-    var nativeProperties = CadKit.shapePhysicalPropertiesChecked(native.borrow());
-    var tensor = nativeProperties.get_inertia();
-    return new PhysicalProperties(nativeProperties.get_volume(),
+    final nativeProperties = CadKit.shapePhysicalPropertiesChecked(native.borrow());
+    final tensor = nativeProperties.get_inertia();
+    return PhysicalProperties(nativeProperties.get_volume(),
       nativeProperties.get_surfaceArea(),
       cadkit.modeling.Vector.fromNative(nativeProperties.get_centerOfMass()),
-      new cadkit.InertiaTensor(tensor.get_xx(),
+      cadkit.InertiaTensor(tensor.get_xx(),
       tensor.get_xy(),
       tensor.get_xz(),
       tensor.get_yy(),
@@ -291,11 +289,11 @@ class Shape implements std.Disposable {
   /** All tessellated faces belong to solids; a mixed solid/sheet compound is not a solid boundary. */
   public function hasSolidBoundary():Bool {
     if (kind() == CadKit.ShapeKind.Solid) return true;
-    var count = subshapeCount(CadKit.ShapeKind.Solid);
+    final count = subshapeCount(CadKit.ShapeKind.Solid);
     if (count == 0) return false;
     var faces = 0;
     for (index in 0...count) {
-      var solid = subshape(CadKit.ShapeKind.Solid, index);
+      final solid = subshape(CadKit.ShapeKind.Solid, index);
       defer solid.close();
       faces += solid.subshapeCount(CadKit.ShapeKind.Face);
     }
@@ -307,7 +305,7 @@ class Shape implements std.Disposable {
   }
 
   public function subshape(kind:CadKit.ShapeKind, index:Int):Shape {
-    return new Shape(CadKit.shapeSubshapeAtChecked(native.borrow(), kind, index));
+    return Shape(CadKit.shapeSubshapeAtChecked(native.borrow(), kind, index));
   }
 
   /** Unique containing subshapes, with names inherited from this source. */
@@ -315,12 +313,12 @@ class Shape implements std.Disposable {
     return CadKit.shapeAncestorCountChecked(native.borrow(), sub.borrowHandle(), kind);
   }
   public function ancestor(sub:Shape, kind:CadKit.ShapeKind, index:Int):Shape {
-    return new Shape(CadKit.shapeAncestorAtChecked(native.borrow(), sub.borrowHandle(), kind, index));
+    return Shape(CadKit.shapeAncestorAtChecked(native.borrow(), sub.borrowHandle(), kind, index));
   }
   public function ancestors(sub:Shape, kind:CadKit.ShapeKind):Array<Shape> {
-    var result:Array<Shape> = [];
+    final result:Array<Shape> = [];
     try {
-      var count = ancestorCount(sub, kind);
+      final count = ancestorCount(sub, kind);
       for (index in 0...count) result.push(ancestor(sub, kind, index));
       return result;
     } catch (error:Exception) {
@@ -330,15 +328,15 @@ class Shape implements std.Disposable {
   }
 
   public function faces():FaceCollection {
-    return new FaceCollection(this);
+    return FaceCollection(this);
   }
 
   public function edges():EdgeCollection {
-    return new EdgeCollection(this);
+    return EdgeCollection(this);
   }
 
   public function vertices():VertexCollection {
-    return new VertexCollection(this);
+    return VertexCollection(this);
   }
 
   /**
@@ -352,7 +350,7 @@ class Shape implements std.Disposable {
       if (subshapeCount(kind) == 0) {
         cached = [];
       } else {
-        var bytes = CadKit.shapeCopyElementNamesBytesChecked(native.borrow(), kind);
+        final bytes = CadKit.shapeCopyElementNamesBytesChecked(native.borrow(), kind);
         cached = bytes.getString(0, bytes.length).split("\n");
       }
       if (kind == CadKit.ShapeKind.Face) faceNames = cached;
@@ -364,7 +362,7 @@ class Shape implements std.Disposable {
   }
 
   public function elementName(kind:CadKit.ShapeKind, index:Int):String {
-    var names = elementNames(kind);
+    final names = elementNames(kind);
     if (index < 0 || index >= names.length) throw "element index is out of range";
     return names[index];
   }
@@ -384,14 +382,14 @@ class Shape implements std.Disposable {
   }
 
   function readAliases(kind:CadKit.ShapeKind):Array<Array<String>> {
-    var result:Array<Array<String>> = [for (_ in 0...subshapeCount(kind)) []];
+    final result:Array<Array<String>> = [for (_ in 0...subshapeCount(kind)) []];
     if (kind != CadKit.ShapeKind.Face && kind != CadKit.ShapeKind.Solid) return result;
-    var bytes = CadKit.shapeCopyElementAliasesBytesChecked(native.borrow(), kind);
+    final bytes = CadKit.shapeCopyElementAliasesBytesChecked(native.borrow(), kind);
     if (bytes.length == 0) return result;
     for (line in bytes.getString(0, bytes.length).split("\n")) {
-      var pair = line.splitOnce("\t");
+      final pair = line.splitOnce("\t");
       if (pair == null || pair.before == "") continue;
-      var index = (switch Int.parse(pair.before.trim()) {
+      final index = (switch Int.parse(pair.before.trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -406,7 +404,7 @@ class Shape implements std.Disposable {
     wire edges and their vertices.
    **/
   public function withElementNames(kind:CadKit.ShapeKind, ids:Array<String>):Shape {
-    return derived(copiedAttributes(new Shape(CadKit.shapeSeedNamesChecked(native.borrow(), kind, ids.join("\n"))),
+    return derived(copiedAttributes(Shape(CadKit.shapeSeedNamesChecked(native.borrow(), kind, ids.join("\n"))),
       true),
       "names",
       '$kind' + "\n" + ids.join("\n"),
@@ -415,13 +413,13 @@ class Shape implements std.Disposable {
 
   /** A copy whose names that no input has are prefixed by `tag:`: what was created from the inputs. */
   public function stamped(tag:String, inputs:Array<Shape>):Shape {
-    var refs:Array<CadKit.ShapeRef> = [];
+    final refs:Array<CadKit.ShapeRef> = [];
     for (input in inputs) {
-      var ref = new CadKit.ShapeRef();
+      final ref = CadKit.ShapeRef();
       ref.set_shape(input.borrowHandle());
       refs.push(ref);
     }
-    return derived(copiedAttributes(new Shape(CadKit.shapeStampNamesChecked(native.borrow(), tag, refs)), true),
+    return derived(copiedAttributes(Shape(CadKit.shapeStampNamesChecked(native.borrow(), tag, refs)), true),
       "stamp",
       tag,
       [this].concat(inputs));
@@ -433,7 +431,7 @@ class Shape implements std.Disposable {
    **/
   public static function instance(copy:Shape, tag:String):Shape {
     defer copy.close();
-    var result = copy.stamped(tag, []);
+    final result = copy.stamped(tag, []);
     return result;
   }
 
@@ -506,7 +504,7 @@ class Shape implements std.Disposable {
     for (entry in meshCache) {
       if (entry.linearDeflection == linearDeflection && entry.angularDeflection == angularDeflection) return entry.mesh;
     }
-    var mesh = cadkit.cache.OpCache.query("tessellate",
+    final mesh = cadkit.cache.OpCache.query("tessellate",
       "cadkit.Shape",
       this,
       ShapeKey.number(linearDeflection) + "," + ShapeKey.number(angularDeflection),
@@ -518,9 +516,9 @@ class Shape implements std.Disposable {
   }
 
   private function meshOfCopy(linearDeflection:Float, angularDeflection:Float):Mesh {
-    var copy = CadKit.shapeTranslateChecked(native.borrow(), Geometry.vec3(0, 0, 0));
+    final copy = CadKit.shapeTranslateChecked(native.borrow(), Geometry.vec3(0, 0, 0));
     defer copy.close();
-    var mesh = Mesh.fromShape(copy.borrow(),
+    final mesh = Mesh.fromShape(copy.borrow(),
       Geometry.meshOptions(linearDeflection, angularDeflection),
       linearDeflection);
     return mesh;
@@ -532,24 +530,26 @@ class Shape implements std.Disposable {
       || relativeDeflection <= 0) {
       throw "Relative tessellation deflection must be positive";
     }
-    var box = bounds(), minimum = box.get_min(), maximum = box.get_max();
-    var dx = maximum.get_x() - minimum.get_x();
-    var dy = maximum.get_y() - minimum.get_y();
-    var dz = maximum.get_z() - minimum.get_z();
-    var diagonal = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    final box = bounds();
+    final minimum = box.get_min();
+    final maximum = box.get_max();
+    final dx = maximum.get_x() - minimum.get_x();
+    final dy = maximum.get_y() - minimum.get_y();
+    final dz = maximum.get_z() - minimum.get_z();
+    final diagonal = Math.sqrt(dx * dx + dy * dy + dz * dz);
     return tessellate(Math.max(1e-6, diagonal * relativeDeflection), angularDeflection);
   }
 
   public function translate(delta:CadKit.Vec3):Shape {
     if (threadAttributes.length > 0) return operationShape(translateOperation(delta));
-    return derived(new Shape(CadKit.shapeTranslateChecked(native.borrow(), delta)),
+    return derived(Shape(CadKit.shapeTranslateChecked(native.borrow(), delta)),
       "translate",
       ShapeKey.vec(delta),
       [this]);
   }
 
   public function translateOperation(delta:CadKit.Vec3):Operation {
-    return new Operation(CadKit.shapeTranslateOperationChecked(native.borrow(), delta),
+    return Operation(CadKit.shapeTranslateOperationChecked(native.borrow(), delta),
       [this],
       ShapeKey.op("translate-op", ShapeKey.vec(delta), [this]),
       "translate");
@@ -557,14 +557,14 @@ class Shape implements std.Disposable {
 
   public function extrude(delta:CadKit.Vec3):Shape {
     if (threadAttributes.length > 0) return operationShape(extrudeOperation(delta));
-    return derived(new Shape(CadKit.shapeExtrudeChecked(native.borrow(), delta)),
+    return derived(Shape(CadKit.shapeExtrudeChecked(native.borrow(), delta)),
       "extrude",
       ShapeKey.vec(delta),
       [this]);
   }
 
   public function extrudeOperation(delta:CadKit.Vec3):Operation {
-    return new Operation(CadKit.shapeExtrudeOperationChecked(native.borrow(), delta),
+    return Operation(CadKit.shapeExtrudeOperationChecked(native.borrow(), delta),
       [this],
       ShapeKey.op("extrude-op", ShapeKey.vec(delta), [this]),
       "extrude");
@@ -572,14 +572,14 @@ class Shape implements std.Disposable {
 
   public function revolve(axisOrigin:CadKit.Vec3, axisDirection:CadKit.Vec3, angle:Float):Shape {
     if (threadAttributes.length > 0) return operationShape(revolveOperation(axisOrigin, axisDirection, angle));
-    return derived(new Shape(CadKit.shapeRevolveChecked(native.borrow(), axisOrigin, axisDirection, angle)),
+    return derived(Shape(CadKit.shapeRevolveChecked(native.borrow(), axisOrigin, axisDirection, angle)),
       "revolve",
       ShapeKey.vec(axisOrigin) + "|" + ShapeKey.vec(axisDirection) + "|" + ShapeKey.number(angle),
       [this]);
   }
 
   public function revolveOperation(axisOrigin:CadKit.Vec3, axisDirection:CadKit.Vec3, angle:Float):Operation {
-    return new Operation(CadKit.shapeRevolveOperationChecked(native.borrow(), axisOrigin, axisDirection, angle),
+    return Operation(CadKit.shapeRevolveOperationChecked(native.borrow(), axisOrigin, axisDirection, angle),
       [this],
       ShapeKey.op("revolve-op",
       ShapeKey.vec(axisOrigin) + "|" + ShapeKey.vec(axisDirection) + "|" + ShapeKey.number(angle),
@@ -589,14 +589,14 @@ class Shape implements std.Disposable {
 
   public function fillet(radius:Float):Shape {
     if (threadAttributes.length > 0) return operationShape(filletOperation(radius));
-    return derived(new Shape(CadKit.shapeFilletChecked(native.borrow(), radius)),
+    return derived(Shape(CadKit.shapeFilletChecked(native.borrow(), radius)),
       "fillet",
       ShapeKey.number(radius),
       [this]);
   }
 
   public function filletOperation(radius:Float):Operation {
-    return new Operation(CadKit.shapeFilletOperationChecked(native.borrow(), radius),
+    return Operation(CadKit.shapeFilletOperationChecked(native.borrow(), radius),
       [this],
       ShapeKey.op("fillet-op", ShapeKey.number(radius), [this]),
       "fillet");
@@ -604,14 +604,14 @@ class Shape implements std.Disposable {
 
   public function chamfer(distance:Float):Shape {
     if (threadAttributes.length > 0) return operationShape(chamferOperation(distance));
-    return derived(new Shape(CadKit.shapeChamferChecked(native.borrow(), distance)),
+    return derived(Shape(CadKit.shapeChamferChecked(native.borrow(), distance)),
       "chamfer",
       ShapeKey.number(distance),
       [this]);
   }
 
   public function chamferOperation(distance:Float):Operation {
-    return new Operation(CadKit.shapeChamferOperationChecked(native.borrow(), distance),
+    return Operation(CadKit.shapeChamferOperationChecked(native.borrow(), distance),
       [this],
       ShapeKey.op("chamfer-op", ShapeKey.number(distance), [this]),
       "chamfer");
@@ -619,11 +619,11 @@ class Shape implements std.Disposable {
 
   public function filletEdges(edges:Array<Edge>, radius:Float):Shape {
     if (threadAttributes.length > 0) return operationShape(filletEdgesOperation(edges, radius));
-    return new Shape(CadKit.shapeFilletEdgesChecked(native.borrow(), edgeRefs(edges), radius)).unkeyed("fillet-edges");
+    return Shape(CadKit.shapeFilletEdgesChecked(native.borrow(), edgeRefs(edges), radius)).unkeyed("fillet-edges");
   }
 
   public function filletEdgesOperation(edges:Array<Edge>, radius:Float):Operation {
-    return new Operation(CadKit.shapeFilletEdgesOperationChecked(native.borrow(), edgeRefs(edges), radius),
+    return Operation(CadKit.shapeFilletEdgesOperationChecked(native.borrow(), edgeRefs(edges), radius),
       [this],
       null,
       "fillet-edges");
@@ -631,19 +631,19 @@ class Shape implements std.Disposable {
 
   public function chamferEdges(edges:Array<Edge>, distance:Float):Shape {
     if (threadAttributes.length > 0) return operationShape(chamferEdgesOperation(edges, distance));
-    return new Shape(CadKit.shapeChamferEdgesChecked(native.borrow(),
+    return Shape(CadKit.shapeChamferEdgesChecked(native.borrow(),
       edgeRefs(edges), distance)).unkeyed("chamfer-edges");
   }
 
   public function chamferEdgesOperation(edges:Array<Edge>, distance:Float):Operation {
-    return new Operation(CadKit.shapeChamferEdgesOperationChecked(native.borrow(), edgeRefs(edges), distance),
+    return Operation(CadKit.shapeChamferEdgesOperationChecked(native.borrow(), edgeRefs(edges), distance),
       [this],
       null,
       "chamfer-edges");
   }
 
   public function rotateOperation(axis:CadKit.Vec3, angle:Float):Operation {
-    return new Operation(CadKit.shapeRotateOperationChecked(native.borrow(), axis, angle),
+    return Operation(CadKit.shapeRotateOperationChecked(native.borrow(), axis, angle),
       [this],
       ShapeKey.op("rotate-op", ShapeKey.vec(axis) + "|" + ShapeKey.number(angle), [this]),
       "rotate");
@@ -651,14 +651,14 @@ class Shape implements std.Disposable {
 
   public function mirror(planeOrigin:CadKit.Vec3, planeNormal:CadKit.Vec3):Shape {
     if (threadAttributes.length > 0) return operationShape(mirrorOperation(planeOrigin, planeNormal));
-    return derived(new Shape(CadKit.shapeMirrorChecked(native.borrow(), planeOrigin, planeNormal)),
+    return derived(Shape(CadKit.shapeMirrorChecked(native.borrow(), planeOrigin, planeNormal)),
       "mirror",
       ShapeKey.vec(planeOrigin) + "|" + ShapeKey.vec(planeNormal),
       [this]);
   }
 
   public function mirrorOperation(planeOrigin:CadKit.Vec3, planeNormal:CadKit.Vec3):Operation {
-    return new Operation(CadKit.shapeMirrorOperationChecked(native.borrow(), planeOrigin, planeNormal),
+    return Operation(CadKit.shapeMirrorOperationChecked(native.borrow(), planeOrigin, planeNormal),
       [this],
       ShapeKey.op("mirror-op", ShapeKey.vec(planeOrigin) + "|" + ShapeKey.vec(planeNormal), [this]),
       "mirror");
@@ -672,16 +672,16 @@ class Shape implements std.Disposable {
 
   private function fuseDirect(other:Shape):Shape {
     if (threadAttributes.length > 0 || other.threadAttributes.length > 0) return operationShape(fuseOperation(other));
-    return new Shape(CadKit.fuseChecked(native.borrow(), other.native.borrow()));
+    return Shape(CadKit.fuseChecked(native.borrow(), other.native.borrow()));
   }
 
   public function fuseOperation(other:Shape):Operation {
     // History-keeping booleans are keyed under their own name: their result is the built form, not the canonical one a cached
     // `fuse` gives, and a key must name one form only.
-    var key = ShapeKey.op("fuse-history", "", [this, other]);
+    final key = ShapeKey.op("fuse-history", "", [this, other]);
     return cadkit.cache.OpCache.historyOperation("fuse",
       key == null ? ShapeKey.gapOf("fuse", [this, other]) : null,
-      () -> new Operation(CadKit.fuseOperationChecked(native.borrow(), other.native.borrow()),
+      () -> Operation(CadKit.fuseOperationChecked(native.borrow(), other.native.borrow()),
       [this, other],
       key,
       "fuse"));
@@ -693,7 +693,7 @@ class Shape implements std.Disposable {
 
   private function cutDirect(other:Shape):Shape {
     if (threadAttributes.length > 0 || other.threadAttributes.length > 0) return operationShape(cutOperation(other));
-    return new Shape(CadKit.cutChecked(native.borrow(), other.native.borrow()));
+    return Shape(CadKit.cutChecked(native.borrow(), other.native.borrow()));
   }
 
   /**
@@ -703,13 +703,13 @@ class Shape implements std.Disposable {
    */
   public function cutMany(tools:Array<Shape>):Shape {
     return cadkit.cache.OpCache.construct("cut-many", "", [this].concat(tools), () -> {
-      var refs:Array<CadKit.ShapeRef> = [];
+      final refs:Array<CadKit.ShapeRef> = [];
       for (tool in tools) {
-        var ref = new CadKit.ShapeRef();
+        final ref = CadKit.ShapeRef();
         ref.set_shape(tool.borrowHandle());
         refs.push(ref);
       }
-      return new Shape(CadKit.cutManyChecked(native.borrow(), refs));
+      return Shape(CadKit.cutManyChecked(native.borrow(), refs));
     });
   }
 
@@ -720,23 +720,23 @@ class Shape implements std.Disposable {
    */
   public function fuseMany(others:Array<Shape>):Shape {
     return cadkit.cache.OpCache.construct("fuse-many", "", [this].concat(others), () -> {
-      var refs:Array<CadKit.ShapeRef> = [];
+      final refs:Array<CadKit.ShapeRef> = [];
       for (other in others) {
-        var ref = new CadKit.ShapeRef();
+        final ref = CadKit.ShapeRef();
         ref.set_shape(other.borrowHandle());
         refs.push(ref);
       }
-      return new Shape(CadKit.fuseManyChecked(native.borrow(), refs));
+      return Shape(CadKit.fuseManyChecked(native.borrow(), refs));
     });
   }
 
   public function cutOperation(other:Shape):Operation {
     // History-keeping booleans are keyed under their own name: their result is the built form, not the canonical one a cached
     // `cut` gives, and a key must name one form only.
-    var key = ShapeKey.op("cut-history", "", [this, other]);
+    final key = ShapeKey.op("cut-history", "", [this, other]);
     return cadkit.cache.OpCache.historyOperation("cut",
       key == null ? ShapeKey.gapOf("cut", [this, other]) : null,
-      () -> new Operation(CadKit.cutOperationChecked(native.borrow(), other.native.borrow()), [this, other], key,
+      () -> Operation(CadKit.cutOperationChecked(native.borrow(), other.native.borrow()), [this, other], key,
       "cut"));
   }
 
@@ -746,9 +746,9 @@ class Shape implements std.Disposable {
     // common operations of a scene are overlap questions with this answer).
     if (key != null && other.key != null && threadAttributes.length == 0 && other.threadAttributes.length == 0
       && apartFrom(other)) {
-      var nothing = Shape.compound([]);
+      final nothing = Shape.compound([]);
       defer nothing.close();
-      var empty = nothing.canonical();
+      final empty = nothing.canonical();
       empty.key = ShapeKey.op("common", "", [this, other]);
       empty.gap = null;
       return empty;
@@ -762,7 +762,9 @@ class Shape implements std.Disposable {
   private function extentBox():Null<Array<Float>> {
     if (extent == null) {
       try {
-        var box = bounds(), low = box.get_min(), high = box.get_max();
+        final box = bounds();
+        final low = box.get_min();
+        final high = box.get_max();
         extent = [low.get_x(), low.get_y(), low.get_z(), high.get_x(), high.get_y(), high.get_z()];
       } catch (_:Exception) {
         return null;
@@ -773,7 +775,8 @@ class Shape implements std.Disposable {
 
   /** True when the bounding boxes are separated by more than a micrometre on some axis, so the shapes cannot meet. */
   private function apartFrom(other:Shape):Bool {
-    var a = extentBox(), b = other.extentBox();
+    final a = extentBox();
+    final b = other.extentBox();
     if (a == null || b == null) return false;
     for (axis in 0...3) {
       if (a[axis] > b[axis + 3] + 1e-3 || b[axis] > a[axis + 3] + 1e-3) return true;
@@ -783,16 +786,16 @@ class Shape implements std.Disposable {
 
   private function commonDirect(other:Shape):Shape {
     if (threadAttributes.length > 0 || other.threadAttributes.length > 0) return operationShape(commonOperation(other));
-    return new Shape(CadKit.commonChecked(native.borrow(), other.native.borrow()));
+    return Shape(CadKit.commonChecked(native.borrow(), other.native.borrow()));
   }
 
   public function commonOperation(other:Shape):Operation {
     // History-keeping booleans are keyed under their own name: their result is the built form, not the canonical one a cached
     // `common` gives, and a key must name one form only.
-    var key = ShapeKey.op("common-history", "", [this, other]);
+    final key = ShapeKey.op("common-history", "", [this, other]);
     return cadkit.cache.OpCache.historyOperation("common",
       key == null ? ShapeKey.gapOf("common", [this, other]) : null,
-      () -> new Operation(CadKit.commonOperationChecked(native.borrow(), other.native.borrow()),
+      () -> Operation(CadKit.commonOperationChecked(native.borrow(), other.native.borrow()),
       [this, other],
       key,
       "common"));
@@ -800,24 +803,24 @@ class Shape implements std.Disposable {
 
   /** The planar faces of this solid on the plane through `origin` with `normal`, holes kept; an empty region when it misses. */
   public function section(origin:CadKit.Vec3, normal:CadKit.Vec3):Shape {
-    return new Shape(CadKit.shapeSectionChecked(native.borrow(), origin, normal));
+    return Shape(CadKit.shapeSectionChecked(native.borrow(), origin, normal));
   }
 
   /** Every face of this planar region grown by `distance` in its plane (negative shrinks it); a face may vanish or split. */
   public function planarOffset(distance:Float):Shape {
-    return new Shape(CadKit.planarOffsetChecked(native.borrow(), distance));
+    return Shape(CadKit.planarOffsetChecked(native.borrow(), distance));
   }
 
   public function planarCut(other:Shape):Shape {
-    return new Shape(CadKit.planarCutChecked(native.borrow(), other.native.borrow()));
+    return Shape(CadKit.planarCutChecked(native.borrow(), other.native.borrow()));
   }
 
   public function planarCommon(other:Shape):Shape {
-    return new Shape(CadKit.planarCommonChecked(native.borrow(), other.native.borrow()));
+    return Shape(CadKit.planarCommonChecked(native.borrow(), other.native.borrow()));
   }
 
   public function planarFuse(other:Shape):Shape {
-    return new Shape(CadKit.planarFuseChecked(native.borrow(), other.native.borrow()));
+    return Shape(CadKit.planarFuseChecked(native.borrow(), other.native.borrow()));
   }
 
   /** Exact boundary segments of a horizontal planar region: see `cad_planar_copy_boundary_bytes` (14 doubles per segment). */
@@ -833,7 +836,7 @@ class Shape implements std.Disposable {
   public function toBytes():std.bytes.Bytes {
     return switch tryToBytes() {
       case Ok(bytes): bytes;
-      case Err(err): throw new Exception(formatBytesError(err));
+      case Err(err): throw Exception(formatBytesError(err));
     };
   }
 
@@ -846,13 +849,13 @@ class Shape implements std.Disposable {
     try {
       nativeBytes = CadKit.shapeWriteBytesChecked(native.borrow());
     } catch (error:CadKitError) {
-      var diagnostic = error.diagnostic;
+      final diagnostic = error.diagnostic;
       if (diagnostic != null && diagnostic.contains(noCanonicalFormDiagnostic))
         return Err(NoCanonicalForm(error.toString()));
       return Err(NativeFailure(error.toString()));
     }
-    var attributes = cadkit.threads.FaceAttributeCodec.encode(threadAttributes);
-    var out = new std.bytes.BytesBuffer();
+    final attributes = cadkit.threads.FaceAttributeCodec.encode(threadAttributes);
+    final out = std.bytes.BytesBuffer();
     out.addInt32(shapeBytesVersion);
     out.addInt32(nativeBytes.length);
     out.add(nativeBytes);
@@ -874,7 +877,7 @@ class Shape implements std.Disposable {
    * memo, must return the canonical form on both paths, never the computed shape on one and the restored one on the other.
    */
   public function canonical():Shape {
-    var result = fromBytes(toBytes());
+    final result = fromBytes(toBytes());
     // The canonical form differs from the built one in last-bit details, so it is another shape to anything keyed on how it was
     // made: `canonical` is an operation on the key (an unkeyed shape stays unkeyed).
     if (key != null) {
@@ -890,7 +893,7 @@ class Shape implements std.Disposable {
   public static function fromBytes(bytes:std.bytes.Bytes):Shape {
     return switch tryFromBytes(bytes) {
       case Ok(shape): shape;
-      case Err(err): throw new Exception(formatBytesError(err));
+      case Err(err): throw Exception(formatBytesError(err));
     };
   }
 
@@ -899,27 +902,27 @@ class Shape implements std.Disposable {
     var pos = 0;
     function readInt32():Null<Int> {
       if (pos + 4 > bytes.length) return null;
-      var value = bytes.getInt32(pos);
+      final value = bytes.getInt32(pos);
       pos += 4;
       return value;
     }
-    var version = readInt32();
+    final version = readInt32();
     if (version == null) return Err(Damaged("Damaged shape bytes"));
     if (version != shapeBytesVersion) return Err(UnsupportedVersion(version));
-    var nativeLength = readInt32();
+    final nativeLength = readInt32();
     if (nativeLength == null || nativeLength < 0 || nativeLength > bytes.length - pos)
       return Err(Damaged("Damaged shape bytes"));
-    var nativeBytes = bytes.sub(pos, nativeLength);
+    final nativeBytes = bytes.sub(pos, nativeLength);
     pos += nativeLength;
-    var attributeLength = readInt32();
+    final attributeLength = readInt32();
     if (attributeLength == null || attributeLength < 0 || attributeLength > bytes.length - pos)
       return Err(Damaged("Damaged shape bytes"));
-    var attributeBytes = bytes.sub(pos, attributeLength);
+    final attributeBytes = bytes.sub(pos, attributeLength);
     pos += attributeLength;
-    var checksum = readInt32();
+    final checksum = readInt32();
     if (checksum == null || checksum != adler(attributeBytes))
       return Err(Damaged("Damaged shape bytes (attribute checksum)"));
-    var attributes = switch cadkit.threads.FaceAttributeCodec.tryDecode(attributeBytes) {
+    final attributes = switch cadkit.threads.FaceAttributeCodec.tryDecode(attributeBytes) {
       case Ok(decoded): decoded;
       case Err(reason): return Err(Damaged(reason));
     };
@@ -930,7 +933,7 @@ class Shape implements std.Disposable {
     } catch (error:CadKitError) {
       return Err(Damaged(error.toString()));
     }
-    var shape = new Shape(handle);
+    final shape = Shape(handle);
     shape.setThreadedFaces(attributes);
     return Ok(shape);
   }
@@ -947,7 +950,8 @@ class Shape implements std.Disposable {
 
   /** Adler-32 of the attribute section (the native section carries its own checksum). */
   static function adler(bytes:std.bytes.Bytes):Int {
-    var a = 1, b = 0;
+    var a = 1;
+    var b = 0;
     for (index in 0...bytes.length) {
       a = (a + bytes.get(index)) % 65521;
       b = (b + a) % 65521;
@@ -987,8 +991,9 @@ class Shape implements std.Disposable {
    * gives the same key, any other attribute another). Attributes are immutable, so the digest cannot go stale.
    */
   public function setThreadedFaces(attributes:Array<ThreadedFace>):Void {
-    var digest = attributes.length == 0 ? "" : ShapeKey.bytesHash(cadkit.threads.FaceAttributeCodec.encode(attributes));
-    var changed = digest != attributeDigest;
+    final digest = attributes.length == 0
+      ? "" : ShapeKey.bytesHash(cadkit.threads.FaceAttributeCodec.encode(attributes));
+    final changed = digest != attributeDigest;
     threadAttributes = attributes.copy();
     attributeDigest = digest;
     if (changed && key != null) key = ShapeKey.hash("cadkit-shape/1\nattributes\n" + key + "\n" + digest);
@@ -996,9 +1001,9 @@ class Shape implements std.Disposable {
 
   private function copiedAttributes(copy:Shape, rename:Bool = false):Shape {
     try {
-      var attributes:Array<ThreadedFace> = [];
+      final attributes:Array<ThreadedFace> = [];
       for (attribute in threadAttributes) {
-        var index = Threads.namedIndex(this, attribute.faceName);
+        final index = Threads.namedIndex(this, attribute.faceName);
         attributes.push(rename ? attribute.renamed(copy.elementName(CadKit.ShapeKind.Face, index)) : attribute);
       }
       copy.setThreadedFaces(attributes);
@@ -1010,22 +1015,22 @@ class Shape implements std.Disposable {
   }
 
   public static function compound(shapes:Array<Shape>):Shape {
-    var refs:Array<CadKit.ShapeRef> = [];
-    var attributes:Array<ThreadedFace> = [];
+    final refs:Array<CadKit.ShapeRef> = [];
+    final attributes:Array<ThreadedFace> = [];
     for (shape in shapes) {
-      var ref = new CadKit.ShapeRef();
+      final ref = CadKit.ShapeRef();
       ref.set_shape(shape.borrowHandle());
       refs.push(ref);
       for (attribute in shape.faceAttributes()) attributes.push(attribute);
     }
-    var result = fromOwnedHandle(CadKit.compoundChecked(refs));
+    final result = fromOwnedHandle(CadKit.compoundChecked(refs));
     result.setThreadedFaces(attributes);
     return result;
   }
 
   /** `result` marked as made by `name` with `params` from `inputs`: keyed when every input is, else unkeyed with the reason. */
   private static function derived(result:Shape, name:String, params:String, inputs:Array<Shape>):Shape {
-    var key = ShapeKey.op(name, params, inputs);
+    final key = ShapeKey.op(name, params, inputs);
     result.key = key;
     result.gap = key == null ? ShapeKey.gapOf(name, inputs) : null;
     return result;
@@ -1047,23 +1052,23 @@ class Shape implements std.Disposable {
 
   private static function operationShape(operation:Operation):Shape {
     defer operation.close();
-    var result = operation.resultShape();
+    final result = operation.resultShape();
     return result;
   }
 
   private static function edgeRefs(edges:Array<Edge>):Array<CadKit.ShapeRef> {
     if (edges == null || edges.length == 0) {
-      throw new SelectionError(SelectionErrorKind.Empty,
+      throw SelectionError(SelectionErrorKind.Empty,
         "edge finishing requires at least one selected edge");
     }
 
-    var refs:Array<CadKit.ShapeRef> = [];
+    final refs:Array<CadKit.ShapeRef> = [];
     for (edge in edges) {
       if (edge == null) {
-        throw new SelectionError(SelectionErrorKind.Invalid,
+        throw SelectionError(SelectionErrorKind.Invalid,
           "edge finishing does not accept null edges");
       }
-      var reference = new CadKit.ShapeRef();
+      final reference = CadKit.ShapeRef();
       reference.set_shape(edge.borrowHandle());
       refs.push(reference);
     }

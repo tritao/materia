@@ -35,14 +35,14 @@ Building "House" #1 {
   wall "South" #b1 { owner = #a1 face = "south" assembly = #e0 door "Entry" #d1 { along = 1m type = #e4 } }
 }';
 
-  static function check(ok:Bool, reason:String):Void if (!ok) throw new Exception(reason);
+  static function check(ok:Bool, reason:String):Void if (!ok) throw Exception(reason);
 
   static function has(text:String, part:String):Void check(text.contains(part), 'Expected "$part" in "$text"');
 
   static function schema() return Plan.schema().unwrap();
 
   static function hints(source:String, applied:Bool = true, ?variant:DocumentVariant):HxonCodeHints
-    return new HxonCodeHints(new HxonCodeIndex(source, schema()), schema(),
+    return HxonCodeHints(HxonCodeIndex(source, schema()), schema(),
       applied ? Plan.load(source).unwrap().binding : null, variant);
 
   /** The offset inside the first `text` after `from`, in codepoints. */
@@ -56,7 +56,7 @@ Building "House" #1 {
   static function hover(text:String, from:String = "", ?variant:DocumentVariant, ?source:String):HxonHint {
     final document = source ?? HOUSE;
     return hints(document, variant:).hover(at(document, text, from))
-      ?? throw new Exception('Nothing to say about "$text"');
+      ?? throw Exception('Nothing to say about "$text"');
   }
 
   static function fields():Void {
@@ -94,12 +94,12 @@ Building "House" #1 {
 
   /** Unapplied drafts get schema-backed `HxonAssist` hover on valid drafts and scan fallback on broken drafts. */
   static function drafts():Void {
-    final validDraft = hints(HOUSE, false).hover(at(HOUSE, "face")) ?? throw new Exception("Missing draft hint");
+    final validDraft = hints(HOUSE, false).hover(at(HOUSE, "face")) ?? throw Exception("Missing draft hint");
     has(validDraft.title, 'face = "south"');
     has(validDraft.detail, "one of east");
     final broken = HOUSE + '\n  wall "Broken" #b2 {\n    face = ';
     final brokenHint = hints(broken, false).hover(at(broken, "face", "#b2"))
-      ?? throw new Exception("Missing broken-draft hint");
+      ?? throw Exception("Missing broken-draft hint");
     check(brokenHint.title == "wall.face", brokenHint.title);
     has(brokenHint.detail, "one of east");
   }
@@ -108,7 +108,7 @@ Building "House" #1 {
   static function variants():Void {
     final option = 'variant "Tall" { base = "house.hxon" set "a2" { ceilingHeight = 2.8m } }';
     final variant = DocumentVariant.load("plans/tall.hxon",
-      path -> Ok(path.endsWith("tall.hxon") ? option : HOUSE)).unwrap() ?? throw new Exception("Missing variant");
+      path -> Ok(path.endsWith("tall.hxon") ? option : HOUSE)).unwrap() ?? throw Exception("Missing variant");
     final text = variant.source;
     has(hover("ceilingHeight = 2.8m", variant:, source: text).detail, "set in tall.hxon");
     has(hover("width = 4m", "#a2", variant, text).detail, "set in house.hxon");
@@ -122,7 +122,7 @@ Building "House" #1 {
   static function offered(text:String, ?state:HxonCodeState):Array<String> {
     final split = text.splitOnce("|");
     final source = text.replace("|", "");
-    final code = state ?? new HxonCodeState(schema());
+    final code = state ?? HxonCodeState(schema());
     final found = code.complete(source, split == null ? 0 : split.before.codePointCount());
     return found == null ? [] : found.items.map(item -> item.label);
   }
@@ -147,7 +147,7 @@ Building "House" #1 {
 
   /** `#id.field` completion, hover, and go-to-definition via `HxonCodeState` + `std.schema.HxonAssist`. */
   static function referenceFields():Void {
-    final code = new HxonCodeState(schema());
+    final code = HxonCodeState(schema());
     final withRef = HOUSE.replace("depth = space.id_a2.depth", "depth = #a2.depth");
     final fieldsAtDot = offered(HOUSE.replace("depth = space.id_a2.depth", "depth = #a2.|"), code);
     check(fieldsAtDot.contains("width") && fieldsAtDot.contains("depth") && fieldsAtDot.contains("ceilingHeight"),
@@ -156,12 +156,12 @@ Building "House" #1 {
     check(narrowed.join(",") == "ceilingHeight", 'Expected ceilingHeight after #a2.ceilingH, got $narrowed');
 
     final refHover = code.hoverAt(withRef, at(withRef, "depth", "#a2."))
-      ?? throw new Exception("Missing hover on #a2.depth");
+      ?? throw Exception("Missing hover on #a2.depth");
     has(refHover.title, "depth = 3m");
     has(refHover.detail, "length");
 
     final refDef = code.definitionAt(withRef, at(withRef, "depth", "#a2."))
-      ?? throw new Exception("Missing definition on #a2.depth");
+      ?? throw Exception("Missing definition on #a2.depth");
     check(!refDef.imported && refDef.blockId == "a2" && refDef.line == HxonCodeState.lineAtOffset(withRef,
       at(withRef, "depth = 3m")), 'Unexpected #a2.depth definition: line=${refDef.line}');
   }
@@ -172,16 +172,16 @@ Building "House" #1 {
       final path = RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon").replace("\\", "/");
       final source = Files.readText(path).unwrap();
       final resolver:ImportResolver = target -> Files.readText(Path.of(target)).mapErr(e -> '$e');
-      final code = new HxonCodeState(schema(), resolver, path);
+      final code = HxonCodeState(schema(), resolver, path);
 
       // Cross-file `#id` completion for window types (#fe3 from casa-patio-lgs.hxon) and rooms (#a1 from t2-plan).
       final prefix = source.splitOnceLast("}")?.before ?? source;
       final winDraft = prefix + '  wall "Check" #w_chk { owner = #a1 face = "north" window "W" #w_1 { type = | } }\n}';
       final winSplit = winDraft.splitOnce("|");
       final winComp = code.complete(winDraft.replace("|", ""), winSplit == null ? 0 : winSplit.before.codePointCount())
-        ?? throw new Exception("Missing imported windowType completions");
+        ?? throw Exception("Missing imported windowType completions");
       final fe3Item = winComp.items.find(item -> item.text == "#fe3")
-        ?? throw new Exception("Expected imported #fe3 in windowType completions");
+        ?? throw Exception("Expected imported #fe3 in windowType completions");
       check(fe3Item.doc == "casa-patio-lgs.hxon", 'Expected casa-patio-lgs.hxon doc, got ${fe3Item.doc}');
 
       final ownerChoices = offered(prefix + '  wall "Check" #w_chk { owner = | }\n}', code);
@@ -196,19 +196,19 @@ Building "House" #1 {
 
       // Cross-file hover on imported `#c2` in `exterior = #c2`.
       final c2Hover = code.hoverAt(source, at(source, "#c2"))
-        ?? throw new Exception("Missing hover on imported #c2");
+        ?? throw Exception("Missing hover on imported #c2");
       has(c2Hover.title, "#c2");
       has(c2Hover.title, "Ctrl-click");
       has(c2Hover.detail, "casa-patio-lgs.hxon");
 
       // Cross-file go-to-definition on `#c2` and on `import "..."`.
       final c2Def = code.definitionAt(source, at(source, "#c2"))
-        ?? throw new Exception("Missing definition on imported #c2");
+        ?? throw Exception("Missing definition on imported #c2");
       check(c2Def.imported && c2Def.blockId == "c2" && c2Def.file.endsWith("casa-patio-lgs.hxon") && c2Def.line > 10,
         'Unexpected #c2 definition: ${c2Def.file}:${c2Def.line}');
 
       final impDef = code.definitionAt(source, at(source, "casa-patio-lgs.hxon"))
-        ?? throw new Exception("Missing definition on import directive");
+        ?? throw Exception("Missing definition on import directive");
       check(impDef.imported && impDef.file.endsWith("casa-patio-lgs.hxon") && impDef.line == 1,
         'Unexpected import definition: ${impDef.file}:${impDef.line}');
     });
@@ -218,24 +218,24 @@ Building "House" #1 {
   static function rangeBoundsAndMultiSchema():Void {
     // 1. `@:Range` min/max/unit bounds from `WindowBlueprintParams`.
     final winSchema = Schema.fromType<WindowBlueprintParams>("window").unwrap();
-    final winCode = new HxonCodeState(winSchema);
+    final winCode = HxonCodeState(winSchema);
     final winSrc = 'window {\n  width = 1200mm\n  operation = "fixed"\n}';
     final widthHover = winCode.hoverAt(winSrc, at(winSrc, "width = 1200mm"))
-      ?? throw new Exception("Missing hover on ranged width");
+      ?? throw Exception("Missing hover on ranged width");
     has(widthHover.title, "width = 1200mm");
     has(widthHover.detail, "[0.4m..3.6m]");
     has(widthHover.detail, "Nominal rough opening width");
 
     final winFieldComp = winCode.complete("window {\n  \n}", "window {\n  ".codePointCount())
-      ?? throw new Exception("Missing window field completions");
+      ?? throw Exception("Missing window field completions");
     final widthItem = winFieldComp.items.find(item -> item.label == "width")
-      ?? throw new Exception("Missing width completion");
+      ?? throw Exception("Missing width completion");
     has(widthItem.detail ?? "", "[0.4m..3.6m]");
     check(offered('window {\n  operation = |\n}', winCode).join(",") == "fixed,sliding,casement,tilt-and-turn",
       "Wrong window operation choices");
 
     // 2. `Site` schema (`deliverykit.SiteDocument.schema()`).
-    final siteCode = new HxonCodeState(SiteDocument.schema().unwrap());
+    final siteCode = HxonCodeState(SiteDocument.schema().unwrap());
     final siteSrc =
       'Site "Plot" #s1 {\n  terrain "Ground" #t1 {\n    platform "Pad" #p1 {\n      edge = "batter"\n    }\n  }\n}';
     final siteChildren = offered('Site "Plot" #s1 {\n  |\n}', siteCode);
@@ -244,11 +244,11 @@ Building "House" #1 {
     check(offered(siteSrc.replace('edge = "batter"', 'edge = |'), siteCode).join(",") == "vertical,batter,retained",
       "Wrong Site platform.edge choices");
     final edgeHover = siteCode.hoverAt(siteSrc, at(siteSrc, 'edge = "batter"'))
-      ?? throw new Exception("Missing hover on Site platform.edge");
+      ?? throw Exception("Missing hover on Site platform.edge");
     has(edgeHover.detail, "one of vertical, batter, retained");
 
     // 3. `SupplyCatalog` schema (`supplykit.SupplyCatalog.schema()`).
-    final supplyCode = new HxonCodeState(SupplyCatalog.schema().unwrap());
+    final supplyCode = HxonCodeState(SupplyCatalog.schema().unwrap());
     final supplySrc = 'SupplyCatalog "PT" #cat1 {\n'
       + '  supplier "Iberia" #sup_pt { country = "PT" }\n'
       + '  shipment "Box 40" #ship_1 { freight = 2000 volume = 60 mass = 20000 date = "2026-01-01" basis = "FOB" }\n'
@@ -266,11 +266,11 @@ Building "House" #1 {
     check(offered(supplySrc.replace("supplier = #sup_pt", "supplier = #sup_pt\n        shipment = |"), supplyCode)
       .join(",") == "#ship_1 Box 40", "SupplyCatalog offer.shipment should filter to shipment blocks");
     final supHover = supplyCode.hoverAt(supplySrc, at(supplySrc, "#sup_pt", "supplier ="))
-      ?? throw new Exception("Missing hover on SupplyCatalog #sup_pt");
+      ?? throw Exception("Missing hover on SupplyCatalog #sup_pt");
     has(supHover.title, "supplier Iberia  #sup_pt");
 
     // 4. `ComponentAssembly` schema (including `@:rename("package")`!).
-    final asmCode = new HxonCodeState(ComponentAssembly.schema());
+    final asmCode = HxonCodeState(ComponentAssembly.schema());
     check(offered('assembly "Cell" #a1 {\n  length_unit = |\n}', asmCode).join(",") == "mm,cm,m,in,ft",
       "Wrong ComponentAssembly length_unit choices");
     final useFields = offered('assembly "Cell" #a1 {\n  use "motor" {\n    |\n  }\n}', asmCode);
@@ -278,7 +278,7 @@ Building "House" #1 {
       'Expected @:rename("package") field in ComponentAssembly use completions: $useFields');
 
     // 5. `MechanicalDrawingDocument` schema (`.drawing.hxon`, including `@:rename` snake_case fields & child blocks).
-    final drawCode = new HxonCodeState(MechanicalDrawingDocument.schema());
+    final drawCode = HxonCodeState(MechanicalDrawingDocument.schema());
     check(offered('drawing "M101" {\n  format = |\n}', drawCode).join(",") == "A0,A1,A2,A3,A4,A5",
       "Wrong MechanicalDrawingDocument format choices");
     final drawMembers = offered('drawing "M101" {\n  |\n}', drawCode);

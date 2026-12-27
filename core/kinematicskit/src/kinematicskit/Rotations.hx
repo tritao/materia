@@ -22,7 +22,7 @@ class Rotations {
     var y = aw * by - ax * bz + ay * bw + az * bx;
     var z = aw * bz + ax * by - ay * bx + az * bw;
     var w = aw * bw - ax * bx - ay * by - az * bz;
-    var norm = Math.sqrt(x * x + y * y + z * z + w * w);
+    final norm = Math.sqrt(x * x + y * y + z * z + w * w);
     x /= norm;
     y /= norm;
     z /= norm;
@@ -33,14 +33,14 @@ class Rotations {
       z = -z;
       w = -w;
     }
-    var sinHalf = Math.sqrt(x * x + y * y + z * z);
+    final sinHalf = Math.sqrt(x * x + y * y + z * z);
     if (sinHalf < 1e-9) {
       out[oi] = 0.0;
       out[oi + 1] = 0.0;
       out[oi + 2] = 0.0;
       return;
     }
-    var angle = 2.0 * Math.atan2(sinHalf, w);
+    final angle = 2.0 * Math.atan2(sinHalf, w);
     out[oi] = x / sinHalf * angle;
     out[oi + 1] = y / sinHalf * angle;
     out[oi + 2] = z / sinHalf * angle;
@@ -57,8 +57,14 @@ class Rotations {
       si:Int,
       out:Array<Float>,
       oi:Int):Void {
-    var ax = first[fi + 3], ay = first[fi + 4], az = first[fi + 5], aw = first[fi + 6];
-    var bx = second[si + 3], by = second[si + 4], bz = second[si + 5], bw = second[si + 6];
+    final ax = first[fi + 3];
+    final ay = first[fi + 4];
+    final az = first[fi + 5];
+    final aw = first[fi + 6];
+    final bx = second[si + 3];
+    final by = second[si + 4];
+    final bz = second[si + 5];
+    final bw = second[si + 6];
     var x = aw * bx - ax * bw - ay * bz + az * by;
     var y = aw * by + ax * bz - ay * bw - az * bx;
     var z = aw * bz - ax * by + ay * bx - az * bw;
@@ -69,14 +75,15 @@ class Rotations {
       z = -z;
       w = -w;
     }
-    var sine = Math.sqrt(x * x + y * y + z * z);
+    final sine = Math.sqrt(x * x + y * y + z * z);
     if (sine < 1e-12) {
       out[oi] = 2 * x;
       out[oi + 1] = 2 * y;
       out[oi + 2] = 2 * z;
       return;
     }
-    var angle = 2 * Math.atan2(sine, w), scale = angle / sine;
+    final angle = 2 * Math.atan2(sine, w);
+    final scale = angle / sine;
     out[oi] = x * scale;
     out[oi + 1] = y * scale;
     out[oi + 2] = z * scale;
@@ -89,18 +96,24 @@ class Rotations {
    * to it (then Y).
    */
   public static function perpendicularBasis(x:Float, y:Float, z:Float, out:Array<Float>, oi:Int):Void {
-    var rx = 1.0, ry = 0.0, rz = 0.0;
+    var rx = 1.0;
+    var ry = 0.0;
+    final rz = 0.0;
     if (!(Math.abs(x) < 0.8)) {
       rx = 0.0;
       ry = 1.0;
     }
-    var ux = y * rz - z * ry, uy = z * rx - x * rz, uz = x * ry - y * rx;
+    var ux = y * rz - z * ry;
+    var uy = z * rx - x * rz;
+    var uz = x * ry - y * rx;
     var length = Math.sqrt(ux * ux + uy * uy + uz * uz);
     if (length < 1e-12) throw "Degenerate axis";
     ux /= length;
     uy /= length;
     uz /= length;
-    var vx = y * uz - z * uy, vy = z * ux - x * uz, vz = x * uy - y * ux;
+    final vx = y * uz - z * uy;
+    final vy = z * ux - x * uz;
+    final vz = x * uy - y * ux;
     length = Math.sqrt(vx * vx + vy * vy + vz * vz);
     if (length < 1e-12) throw "Degenerate axis";
     out[oi] = ux;
@@ -124,17 +137,21 @@ class Rotations {
       vz:Float,
       out:Array<Float>,
       oi:Int):Void {
-    var theta2 = px * px + py * py + pz * pz;
+    final theta2 = px * px + py * py + pz * pz;
     // [φ]× v and [φ]×² v.
-    var cx = py * vz - pz * vy, cy = pz * vx - px * vz, cz = px * vy - py * vx;
-    var ccx = py * cz - pz * cy, ccy = pz * cx - px * cz, ccz = px * cy - py * cx;
+    final cx = py * vz - pz * vy;
+    final cy = pz * vx - px * vz;
+    final cz = px * vy - py * vx;
+    final ccx = py * cz - pz * cy;
+    final ccy = pz * cx - px * cz;
+    final ccz = px * cy - py * cx;
     var coefficient:Float;
     if (theta2 < 1e-8) {
       coefficient = 1.0 / 12.0;
     }
     else {
-      var theta = Math.sqrt(theta2);
-      var sine = Math.sin(theta);
+      final theta = Math.sqrt(theta2);
+      final sine = Math.sin(theta);
       // At θ = π the (1 + cos θ) / sin θ term tends to zero.
       coefficient = sine < 1e-9 ? 1.0 / theta2 : 1.0 / theta2 - (1.0 + Math.cos(theta)) / (2.0 * theta * sine);
     }

@@ -17,15 +17,15 @@ class CadExtrusionModel extends CadImportedModel {
   var hardwareCache:Null<machinekit.extrusion.SupplierHardware>;
 
   public static function createSupplierHardware(path:String, id:String):CadExtrusionModel {
-    var text = FileAccess.readText(path);
+    final text = FileAccess.readText(path);
     machinekit.extrusion.SupplierHardware.verify(id, text);
-    var document = new Document();
+    final document = Document();
     try {
-      document.setOutput(document.add(new cadkit.parametric.features.ImportedShapeFeature(text)));
+      document.setOutput(document.add(cadkit.parametric.features.ImportedShapeFeature(text)));
       document.recompute();
-      var result = new CadExtrusionModel(document);
+      final result = CadExtrusionModel(document);
       result.setSupplierProduct(machinekit.catalog.MotedisCatalog.product(id));
-      var metadata = document.createObject("Verified supplier hardware");
+      final metadata = document.createObject("Verified supplier hardware");
       metadata.setProperty(cadkit.parametric.TypedProperty.text(HARDWARE, id));
       result.component();
       document.clearHistory();
@@ -44,38 +44,39 @@ class CadExtrusionModel extends CadImportedModel {
   }
 
   public function supplierHardware():Null<machinekit.extrusion.SupplierHardware> {
-    var owner = hardwareOwner();
+    final owner = hardwareOwner();
     if (owner == null) return null;
-    var marker = owner.property(HARDWARE);
+    final marker = owner.property(HARDWARE);
     if (marker == null) throw "Supplier hardware marker is missing";
-    var id = marker.value.asString(), product = supplierProduct();
+    final id = marker.value.asString();
+    final product = supplierProduct();
     final source = document.featureCount() == 1
       ? document.featureAt(0) as? cadkit.parametric.features.ImportedShapeFeature : null;
     if (product == null || product.id != id || source == null || document.outputFeature() != source || !source.active)
       throw "Verified supplier hardware graph or identity was changed";
     var cached = hardwareCache;
     if (cached == null || cached.productId != id || cached.stepText != source.stepText) {
-      cached = new machinekit.extrusion.SupplierHardware(id, source.stepText);
+      cached = machinekit.extrusion.SupplierHardware(id, source.stepText);
       hardwareCache = cached;
     }
     return cached;
   }
 
   function mateOwner():cadkit.parametric.Element {
-    var owner = hardwareOwner();
+    final owner = hardwareOwner();
     return owner ?? instance();
   }
 
   public static function create(partId:String, length:Float):CadExtrusionModel {
-    var document = new Document();
+    final document = Document();
     try {
-      var instance = new ExtrusionLibrary(document).insert(partId, length);
-      document.setOutput(document.add(new DefinitionOutputFeature(new ElementReference(document.id, instance.id),
+      final instance = ExtrusionLibrary(document).insert(partId, length);
+      document.setOutput(document.add(DefinitionOutputFeature(ElementReference(document.id, instance.id),
         "body")));
       document.recompute();
       document.clearHistory();
-      var result = new CadExtrusionModel(document);
-      var supplier = machinekit.extrusion.SupplierExtrusions.productForPartId(partId);
+      final result = CadExtrusionModel(document);
+      final supplier = machinekit.extrusion.SupplierExtrusions.productForPartId(partId);
       if (supplier != null) result.setSupplierProduct(supplier);
       document.clearHistory();
       return result;
@@ -89,11 +90,11 @@ class CadExtrusionModel extends CadImportedModel {
   public static function open(graph:String):CadExtrusionModel {
     machinekit.extrusion.ExtrusionComponents.registerDefault();
     MachineKitRecipes.register();
-    var document = CadGraphSnapshot.decode(graph);
+    final document = CadGraphSnapshot.decode(graph);
     try {
-      var result = new CadExtrusionModel(document);
+      final result = CadExtrusionModel(document);
       if (result.supplierHardware() == null) {
-        var type = document.definition(result.instance().definitionId).recipe;
+        final type = document.definition(result.instance().definitionId).recipe;
         if (!type.startsWith("machinekit.extrusion.")) throw "Not an extrusion library recipe";
       }
       result.slotMate();
@@ -106,7 +107,7 @@ class CadExtrusionModel extends CadImportedModel {
   }
 
   public function instance():InstanceElement {
-    var instances = [for (element in document.allElements()) if (element is InstanceElement) element];
+    final instances = [for (element in document.allElements()) if (element is InstanceElement) element];
     if (instances.length != 1) throw "Extrusion object requires exactly one component occurrence";
     return instances[0];
   }
@@ -114,7 +115,7 @@ class CadExtrusionModel extends CadImportedModel {
   static inline final SLOT_MATE = "machinekit.extrusion.slot-mate";
 
   public function slotMate():Null<machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate> {
-    var property = mateOwner().property(SLOT_MATE);
+    final property = mateOwner().property(SLOT_MATE);
     if (property == null) return null;
     return machinekit.extrusion.ExtrusionMount.decode(property.value.asString());
   }
@@ -126,20 +127,20 @@ class CadExtrusionModel extends CadImportedModel {
   }
 
   public function component():machinekit.component.MachineComponent {
-    var hardware = supplierHardware();
+    final hardware = supplierHardware();
     return hardware ?? MachineKitRecipes.component(instance());
   }
 
   public function length():Null<Float> {
     if (supplierHardware() != null) return null;
-    var instance = instance();
+    final instance = instance();
     return document.definition(instance.definitionId).recipe == "machinekit.extrusion.member"
       ? instance.resolved("length") : null;
   }
 
   public function setLength(value:Float):Void {
     if (length() == null || !Math.isFinite(value) || value <= 0) throw "Cut length must be finite and positive";
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     try {
       instance().setOverride("length", value, "mm");
       document.recompute();

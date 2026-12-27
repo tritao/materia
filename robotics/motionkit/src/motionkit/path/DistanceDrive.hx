@@ -27,7 +27,6 @@ class DistanceDrive {
   public final joint:Int;
   /** The nominal intervals, in order, rebased so that the path starts at 0. */
   public final intervals:ReadonlyArray<DriveInterval>;
-  public final pathLength:Float;
   /** The ramp length the profile aims for, metres. */
   public final ramp:Float;
   final distances:Array<Float> = [];
@@ -35,16 +34,15 @@ class DistanceDrive {
   /** The joint's position change from the start at each station. */
   final positions:Array<Float> = [];
 
-  public function new(joint:Int, intervals:ReadonlyArray<DriveInterval>, pathLength:Float, ramp:Float) {
+  public function new(joint:Int, intervals:ReadonlyArray<DriveInterval>, public final pathLength:Float, ramp:Float) {
     if (joint < 0 || !Math.isFinite(pathLength) || pathLength <= 0.0 || !Math.isFinite(ramp)
       || ramp <= 0.0) {
       throw "A distance drive needs a joint, a positive path length and a positive ramp";
     }
     this.joint = joint;
-    this.pathLength = pathLength;
     this.ramp = ramp;
     // Clean the intervals: ordered, inside the path, nonzero, with equal neighbours merged.
-    var cleaned:Array<DriveInterval> = [];
+    final cleaned:Array<DriveInterval> = [];
     var previousEnd = 0.0;
     for (interval in intervals) {
       if (!Math.isFinite(interval.start) || !Math.isFinite(interval.end)
@@ -53,12 +51,13 @@ class DistanceDrive {
         throw "Distance-drive intervals must be ordered, finite and inside the path";
       }
       previousEnd = interval.end;
-      var start = Math.max(0.0, interval.start), end = Math.min(pathLength, interval.end);
+      final start = Math.max(0.0, interval.start);
+      final end = Math.min(pathLength, interval.end);
       if (end - start <= 1e-12 || interval.rate == 0.0) continue;
-      var last = cleaned.length == 0 ? null : cleaned[cleaned.length - 1];
+      final last = cleaned.length == 0 ? null : cleaned[cleaned.length - 1];
       if (last != null && Math.abs(last.end - start) <= 1e-9 && last.rate == interval.rate)
         cleaned[cleaned.length - 1] = last with {end: end};
-      else cleaned.push(new DriveInterval(start:, end:, rate: interval.rate));
+      else cleaned.push(DriveInterval(start:, end:, rate: interval.rate));
     }
     this.intervals = cleaned;
     build();
@@ -66,20 +65,22 @@ class DistanceDrive {
 
   /** The drive restricted to [from, to] of this path and rebased to start at 0, re-shaped so it starts and ends at rest; null if it drives nothing there. */
   public function slice(from:Float, to:Float):Null<DistanceDrive> {
-    var kept:Array<DriveInterval> = [];
-    var low = 0, high = intervals.length;
+    final kept:Array<DriveInterval> = [];
+    var low = 0;
+    var high = intervals.length;
     while (low < high) {
-      var middle = low + ((high - low) >> 1);
+      final middle = low + ((high - low) >> 1);
       if (intervals[middle].end <= from) low = middle + 1;
       else high = middle;
     }
     var index = low;
     while (index < intervals.length && intervals[index].start < to) {
-      var interval = intervals[index++];
-      var start = Math.max(interval.start, from), end = Math.min(interval.end, to);
-      if (end - start > 1e-12) kept.push(new DriveInterval(start: start - from, end: end - from, rate: interval.rate));
+      final interval = intervals[index++];
+      final start = Math.max(interval.start, from);
+      final end = Math.min(interval.end, to);
+      if (end - start > 1e-12) kept.push(DriveInterval(start: start - from, end: end - from, rate: interval.rate));
     }
-    return kept.length == 0 ? null : new DistanceDrive(joint, kept, to - from, ramp);
+    return kept.length == 0 ? null : DistanceDrive(joint, kept, to - from, ramp);
   }
 
   /** The distances at which the rate changes slope: a path must be sampled at them. */
@@ -93,19 +94,20 @@ class DistanceDrive {
 
   /** The joint's position change from the path's start, at `distance`. */
   public function offsetAt(distance:Float):Float {
-    var at = locate(distance);
+    final at = locate(distance);
     if (at < 0) return 0.0;
     if (at >= distances.length - 1) return positions[positions.length - 1];
-    var span = distances[at + 1] - distances[at], t = distance - distances[at];
-    var slope = span <= 0.0 ? 0.0 : (rates[at + 1] - rates[at]) / span;
+    final span = distances[at + 1] - distances[at];
+    final t = distance - distances[at];
+    final slope = span <= 0.0 ? 0.0 : (rates[at + 1] - rates[at]) / span;
     return positions[at] + rates[at] * t + 0.5 * slope * t * t;
   }
 
   /** d(position)/d(distance); `leaving` picks the side at a station (the rate is continuous, so it matters not). */
   public function rateAt(distance:Float, _leaving:Bool = true):Float {
-    var at = locate(distance);
+    final at = locate(distance);
     if (at < 0 || at >= distances.length - 1) return at < 0 ? 0.0 : rates[rates.length - 1];
-    var span = distances[at + 1] - distances[at];
+    final span = distances[at + 1] - distances[at];
     return span <= 0.0 ? rates[at] : rates[at] + (rates[at + 1] - rates[at]) * (distance - distances[at]) / span;
   }
 
@@ -116,7 +118,7 @@ class DistanceDrive {
     // A station belongs to the span after it when leaving and the span before it when arriving.
     if (!leaving && at > 0 && Math.abs(distance - distances[at]) <= 1e-12) at--;
     if (at >= distances.length - 1) return 0.0;
-    var span = distances[at + 1] - distances[at];
+    final span = distances[at + 1] - distances[at];
     return span <= 0.0 ? 0.0 : (rates[at + 1] - rates[at]) / span;
   }
 
@@ -126,9 +128,10 @@ class DistanceDrive {
   /** The span containing `distance` (the span after a station at a station), or -1 before the first. */
   function locate(distance:Float):Int {
     if (distances.length == 0 || distance < distances[0] - 1e-12) return -1;
-    var low = 0, high = distances.length - 1;
+    var low = 0;
+    var high = distances.length - 1;
     while (low < high) {
-      var middle = (low + high + 1) >> 1;
+      final middle = (low + high + 1) >> 1;
       if (distances[middle] <= distance + 1e-12) low = middle;
       else high = middle - 1;
     }
@@ -136,9 +139,9 @@ class DistanceDrive {
   }
 
   function build():Void {
-    var points:Array<{s:Float, rate:Float}> = [{s: 0.0, rate: 0.0}];
+    final points:Array<{s:Float, rate:Float}> = [{s: 0.0, rate: 0.0}];
     function put(s:Float, rate:Float):Void {
-      var last = points[points.length - 1];
+      final last = points[points.length - 1];
       if (s < last.s - 1e-12) throw "Distance-drive ramps overlap";
       if (Math.abs(s - last.s) <= 1e-12) points[points.length - 1] = {s: last.s, rate: rate};
       else points.push({s: s, rate: rate});
@@ -151,20 +154,21 @@ class DistanceDrive {
         && Math.abs(intervals[j + 1].start - intervals[j].end) <= 1e-9) {
         j++;
       }
-      var begin = intervals[i].start, end = intervals[j].end;
+      final begin = intervals[i].start;
+      final end = intervals[j].end;
       // The ramp a run can carry: its start-up and wind-down take two ramps each, and a change inside it one.
       var shortest = end - begin;
       for (k in i...(j + 1)) shortest = Math.min(shortest, intervals[k].end - intervals[k].start);
-      var ell = Math.min(ramp, Math.min((end - begin) / 4.0, shortest / 2.5));
+      final ell = Math.min(ramp, Math.min((end - begin) / 4.0, shortest / 2.5));
       put(begin, 0.0);
       put(begin + ell, 1.5 * intervals[i].rate);
       put(begin + 2.0 * ell, intervals[i].rate);
       for (k in i...j) {
-        var at = intervals[k].end;
+        final at = intervals[k].end;
         put(at - ell / 2.0, intervals[k].rate);
         put(at + ell / 2.0, intervals[k + 1].rate);
       }
-      var rate = intervals[j].rate;
+      final rate = intervals[j].rate;
       put(end - 2.0 * ell, rate);
       put(end - ell, 1.5 * rate);
       put(end, 0.0);

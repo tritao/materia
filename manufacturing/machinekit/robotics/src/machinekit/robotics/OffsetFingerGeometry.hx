@@ -13,16 +13,19 @@ class OffsetFingerGeometry {
     return PartRecordings.evaluate(b -> b.boxBetween(x0, x1, y0, y1, z0, z1));
   public static function blank():Part return box(CENTRE_X - 30, CENTRE_X + 30, 30, 90, CENTRE_Z - 10, CENTRE_Z + 10);
   public static function contact(left:Bool):Part {
-    var b = collisionBoxes(left)[2];
+    final b = collisionBoxes(left)[2];
     return box(b[0], b[1], b[2], b[3], b[4], b[5]);
   }
   /** Construction bounds [x0,x1,y0,y1,z0,z1] before bores and the root-radius cut remove material. */
   public static function collisionBoxes(left:Bool, variant:String = "cnc-aluminium"):Array<Array<Float>> {
-    var sls = variant == "sls-pa12";
+    final sls = variant == "sls-pa12";
     if (!sls && variant != "cnc-aluminium") throw "Unknown finger manufacturing variant";
-    var halfHeight = sls ? 9.0 : 7.0, extra = sls ? 4.0 : 2.0;
-    var x0 = left ? 183.003081202068 : 186.003081202068;
-    var z = CENTRE_Z + (left ? -13.2 : 13.2), rootX = left ? CENTRE_X - 13 : CENTRE_X + 13, r = sls ? 3.0 : 2.0;
+    final halfHeight = sls ? 9.0 : 7.0;
+    final extra = sls ? 4.0 : 2.0;
+    final x0 = left ? 183.003081202068 : 186.003081202068;
+    final z = CENTRE_Z + (left ? -13.2 : 13.2);
+    final rootX = left ? CENTRE_X - 13 : CENTRE_X + 13;
+    final r = sls ? 3.0 : 2.0;
     return [
       [x0 - extra, x0 + 20 + extra, MOUNT_Y, 20, z - halfHeight, z + halfHeight],
       [
@@ -47,28 +50,30 @@ class OffsetFingerGeometry {
   /** The finger, recorded in `b`: base, bridge and pad, an explicit R2 root in the XY section, and two counterbored M4 holes. */
   public static function record(b:cadkit.parametric.recording.DocumentBuilder, left:Bool,
       variant:String = "cnc-aluminium"):cadkit.parametric.Feature {
-    var sls = variant == "sls-pa12";
+    final sls = variant == "sls-pa12";
     if (!sls && variant != "cnc-aluminium") throw "Unknown finger manufacturing variant";
-    var halfHeight = sls ? 9.0 : 7.0;
-    var x0 = left ? 183.003081202068 : 186.003081202068;
-    var mountZ = CENTRE_Z + (left ? -13.2 : 13.2);
-    var bounds = collisionBoxes(left, variant);
+    final halfHeight = sls ? 9.0 : 7.0;
+    final x0 = left ? 183.003081202068 : 186.003081202068;
+    final mountZ = CENTRE_Z + (left ? -13.2 : 13.2);
+    final bounds = collisionBoxes(left, variant);
     function piece(i:Int, label:String):cadkit.parametric.Feature {
-      var k = bounds[i];
+      final k = bounds[i];
       return b.label(b.boxBetween(k[0], k[1], k[2], k[3], k[4], k[5]), label);
     }
-    var body = b.label(b.unionAll([piece(0, "Base"), piece(1, "Bridge"), piece(2, "Pad")]), "Finger");
+    final body = b.label(b.unionAll([piece(0, "Base"), piece(1, "Bridge"), piece(2, "Pad")]), "Finger");
     // Explicit R2 root in the XY section; avoids relying on a fillet across union seams.
-    var rootX = left ? CENTRE_X - 13 : CENTRE_X + 13, r = sls ? 3 : 2;
-    var root = b.cutAll(piece(3, "Root"),
+    final rootX = left ? CENTRE_X - 13 : CENTRE_X + 13;
+    final r = sls ? 3 : 2;
+    final root = b.cutAll(piece(3, "Root"),
       [b.cylinderZ(r, mountZ - halfHeight - 1, mountZ + halfHeight + 1, left ? rootX + r : rootX - r, 20 + r)],
       ["Root round"]);
-    var result = b.label(b.unionAll([body, root]), "Rooted finger");
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final result = b.label(b.unionAll([body, root]), "Rooted finger");
+    final tools:Array<cadkit.parametric.Feature> = [];
+    var labels:Array<String> = [];
     for (k => x in [x0 + 5, x0 + 15]) {
       // Existing M4 screws: bearing face is 4.5 mm ahead of the mounting plane.
-      tools.push(b.cylinderAlong(new Vector(x, 0, mountZ), Vector.Y(), sls ? 3.1 : 2.25, MOUNT_Y - 1, 25));
-      tools.push(b.cylinderAlong(new Vector(x, 0, mountZ), Vector.Y(), sls ? 5.1 : 3.75, MOUNT_Y + (sls ? 3.5 : 4.5),
+      tools.push(b.cylinderAlong(Vector(x, 0, mountZ), Vector.Y(), sls ? 3.1 : 2.25, MOUNT_Y - 1, 25));
+      tools.push(b.cylinderAlong(Vector(x, 0, mountZ), Vector.Y(), sls ? 5.1 : 3.75, MOUNT_Y + (sls ? 3.5 : 4.5),
         25));
       labels = labels.concat(['Bolt ${k + 1}', 'Counterbore ${k + 1}']);
     }

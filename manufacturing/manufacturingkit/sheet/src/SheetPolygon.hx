@@ -22,16 +22,18 @@ class SheetPolygon {
     if (!Math.isFinite(value) || Math.abs(value) > 10000) throw "Sheet geometry exceeds the finite ±10 m domain";
     return Math.round(value / QUANTUM) * QUANTUM;
   }
-  public static function point(x:Float, y:Float):SheetPoint return new SheetPoint(x: snap(x), y: snap(y));
+  public static function point(x:Float, y:Float):SheetPoint return SheetPoint(x: snap(x), y: snap(y));
   public static function cross(a:SheetPoint, b:SheetPoint, c:SheetPoint):Float {
-    var ax:Float = Math.round(a.x / QUANTUM), ay:Float = Math.round(a.y / QUANTUM);
+    final ax:Float = Math.round(a.x / QUANTUM);
+    final ay:Float = Math.round(a.y / QUANTUM);
     return (Math.round(b.x / QUANTUM)
       - ax) * (Math.round(c.y / QUANTUM) - ay) - (Math.round(b.y / QUANTUM) - ay) * (Math.round(c.x / QUANTUM) - ax);
   }
   public static function area(loop:Array<SheetPoint>):Float {
     var sum = 0.0;
     for (i in 0...loop.length) {
-      var a = loop[i], b = loop[(i + 1) % loop.length];
+      final a = loop[i];
+      final b = loop[(i + 1) % loop.length];
       sum += a.x * b.y - b.x * a.y;
     }
     return sum / 2;
@@ -42,17 +44,17 @@ class SheetPolygon {
     return sum;
   }
   public static function bounds(shape:SheetShape):SheetBounds2 {
-    var minX = Math.POSITIVE_INFINITY,
-      minY = Math.POSITIVE_INFINITY,
-      maxX = Math.NEGATIVE_INFINITY,
-      maxY = Math.NEGATIVE_INFINITY;
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
     for (p in shape[0]) {
       minX = Math.min(minX, p.x);
       minY = Math.min(minY, p.y);
       maxX = Math.max(maxX, p.x);
       maxY = Math.max(maxY, p.y);
     }
-    return new SheetBounds2(minX, minY, maxX, maxY);
+    return SheetBounds2(minX, minY, maxX, maxY);
   }
   public static function on(a:SheetPoint,
       b:SheetPoint, p:SheetPoint):Bool return cross(a, b, p) == 0 && p.x >= Math.min(a.x,
@@ -61,7 +63,10 @@ class SheetPolygon {
     b.y) - EPS && p.y <= Math.max(a.y,
     b.y) + EPS;
   public static function intersects(a:SheetPoint, b:SheetPoint, c:SheetPoint, d:SheetPoint):Bool {
-    var x = cross(a, b, c), y = cross(a, b, d), u = cross(c, d, a), v = cross(c, d, b);
+    final x = cross(a, b, c);
+    final y = cross(a, b, d);
+    final u = cross(c, d, a);
+    final v = cross(c, d, b);
     return (((x < 0 && y > 0) || (x > 0 && y < 0)) && ((u < 0 && v > 0) || (u > 0 && v < 0))) || (x == 0 && on(a,
       b, c)) || (y == 0 && on(a,
       b,
@@ -74,7 +79,8 @@ class SheetPolygon {
   public static function inside(loop:Array<SheetPoint>, p:SheetPoint):Bool {
     var winding = 0;
     for (i in 0...loop.length) {
-      var a = loop[i], b = loop[(i + 1) % loop.length];
+      final a = loop[i];
+      final b = loop[(i + 1) % loop.length];
       if (on(a, b, p)) return true;
       if (a.y <= p.y && b.y > p.y && cross(a, b, p) > 0) winding++;
       if (a.y > p.y && b.y <= p.y && cross(a, b, p) < 0) winding--;
@@ -89,7 +95,8 @@ class SheetPolygon {
     return true;
   }
   public static function overlap(a:SheetShape, b:SheetShape):Bool {
-    var x = bounds(a), y = bounds(b);
+    final x = bounds(a);
+    final y = bounds(b);
     if (x.maxX < y.minX - EPS || y.maxX < x.minX - EPS || x.maxY < y.minY - EPS || y.maxY < x.minY - EPS) return false;
     for (l in a) {
       for (k in b) {
@@ -108,11 +115,12 @@ class SheetPolygon {
     return contains(a, b[0][0]) || contains(b, a[0][0]);
   }
   static function pointDistance(p:SheetPoint, a:SheetPoint, b:SheetPoint):Float {
-    var dx = b.x - a.x,
-      dy = b.y - a.y,
-      t = Math.max(0,
-        Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
-    var x = p.x - a.x - t * dx, y = p.y - a.y - t * dy;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
+    final t = Math.max(0,
+      Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+    final x = p.x - a.x - t * dx;
+    final y = p.y - a.y - t * dy;
     return Math.sqrt(x * x + y * y);
   }
   public static function distance(a:SheetShape, b:SheetShape):Float {
@@ -122,7 +130,10 @@ class SheetPolygon {
       for (k in b) {
         for (i in 0...l.length) {
           for (j in 0...k.length) {
-            var p = l[i], q = l[(i + 1) % l.length], r = k[j], s = k[(j + 1) % k.length];
+            final p = l[i];
+            final q = l[(i + 1) % l.length];
+            final r = k[j];
+            final s = k[(j + 1) % k.length];
             best = Math.min(best,
               Math.min(Math.min(pointDistance(p, r, s), pointDistance(q, r, s)),
               Math.min(pointDistance(r, p, q), pointDistance(s, p, q))));
@@ -133,7 +144,8 @@ class SheetPolygon {
     return best;
   }
   public static function separated(a:SheetShape, b:SheetShape, spacing:Float):Bool {
-    var x = bounds(a), y = bounds(b);
+    final x = bounds(a);
+    final y = bounds(b);
     if (x.maxX + spacing < y.minX
       || y.maxX + spacing < x.minX || x.maxY + spacing < y.minY || y.maxY + spacing < x.minY) {
       return true;
@@ -142,7 +154,9 @@ class SheetPolygon {
   }
   public static function transform(shape:SheetShape, angle:Float, x:Float, y:Float):SheetShape {
     if (!Math.isFinite(angle)) throw "Nonfinite sheet angle";
-    var a = (angle % 360 + 360) % 360, c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180);
+    final a = (angle % 360 + 360) % 360;
+    var c = Math.cos(a * Math.PI / 180);
+    var s = Math.sin(a * Math.PI / 180);
     if (a == 0) {
       c = 1;
       s = 0;
@@ -169,7 +183,8 @@ class SheetPolygon {
       edges += loop.length;
       if (edges > 4096) throw "Sheet polygon exceeds 4096 edges";
       for (i in 0...loop.length) {
-        var p = loop[i], q = loop[(i + 1) % loop.length];
+        final p = loop[i];
+        final q = loop[(i + 1) % loop.length];
         if (p == null || Math.abs(p.x - snap(p.x)) > EPS || Math.abs(p.y - snap(p.y)) > EPS
           || (p.x == q.x && p.y == q.y)) {
           throw "Sheet vertices must be distinct and lie on the 1 µm grid";
@@ -203,7 +218,7 @@ class SheetPolygon {
     if (materialArea(shape) <= 0) throw "Sheet holes consume the part";
   }
   public static function normalized(shape:SheetShape):SheetShape {
-    var result = transform(shape, 0, 0, 0);
+    final result = transform(shape, 0, 0, 0);
     validate(result);
     for (i in 0...result.length) {
       if ((area(result[i]) > 0) != (i == 0)) result[i].reverse();

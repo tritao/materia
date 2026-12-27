@@ -24,30 +24,30 @@ class ReferencePendant {
 
   /** The reference layout, or the same controls on a case of another size; `leftHanded` mirrors it. */
   public static function layout(?size:PendantSize, leftHanded:Bool = false, ?machine:PendantMachine):PanelLayout {
-    var owner = machine ?? PendantMachine.reference();
-    var dimensions = size ?? ReferencePendant.size();
+    final owner = machine ?? PendantMachine.reference();
+    final dimensions = size ?? ReferencePendant.size();
     // The pendant is held in the left hand, with the enabling switch on the left wall and the Start, Hold and Stop keys under the
     // thumb; the free right hand turns the selectors and the wheel, so they sit on the right and the E-stop at the top left, where
     // the holding hand can reach it. A left-handed pendant is the same layout turned left to right.
-    var side = leftHanded ? -1.0 : 1.0;
-    var controls = [
-      new PlacedPart("axis", PartPresets.rotarySwitch(12), side * 39.0, 80.0),
-      new PlacedPart("step", PartPresets.rotarySwitch(3), side * 8.0, 80.0),
-      new PlacedPart("estop", PartPresets.xb2Es542(), side * -32.0, 80.0),
-      new PlacedPart("display",
+    final side = leftHanded ? -1.0 : 1.0;
+    final controls = [
+      PlacedPart("axis", PartPresets.rotarySwitch(12), side * 39.0, 80.0),
+      PlacedPart("step", PartPresets.rotarySwitch(3), side * 8.0, 80.0),
+      PlacedPart("estop", PartPresets.xb2Es542(), side * -32.0, 80.0),
+      PlacedPart("display",
         PartPresets.oled242().driven(PendantDisplaySignals.SOURCE, owner.profile, displayBindings(owner)),
         0.0,
         37.0),
-      new PlacedPart("f1", lit(PartPresets.pushButton16(), "f1", owner), side * -40.5, 1.5),
-      new PlacedPart("f2", lit(PartPresets.pushButton16(), "f2", owner), side * -13.5, 1.5),
-      new PlacedPart("f3", lit(PartPresets.pushButton16(), "f3", owner), side * 13.5, 1.5),
-      new PlacedPart("wheel-enable", PartPresets.pushButton16("blue"), side * 40.5, 1.5),
-      new PlacedPart("start", lit(PartPresets.pushButton16("green"), "start", owner), side * -40.5, -25.5),
-      new PlacedPart("hold", lit(PartPresets.pushButton16("yellow"), "hold", owner), side * -13.5, -25.5),
-      new PlacedPart("stop", lit(PartPresets.pushButton16("red"), "stop", owner), side * 13.5, -25.5),
-      new PlacedPart("wheel", PartPresets.yumoIsm6045(), 0.0, -70.0)
+      PlacedPart("f1", lit(PartPresets.pushButton16(), "f1", owner), side * -40.5, 1.5),
+      PlacedPart("f2", lit(PartPresets.pushButton16(), "f2", owner), side * -13.5, 1.5),
+      PlacedPart("f3", lit(PartPresets.pushButton16(), "f3", owner), side * 13.5, 1.5),
+      PlacedPart("wheel-enable", PartPresets.pushButton16("blue"), side * 40.5, 1.5),
+      PlacedPart("start", lit(PartPresets.pushButton16("green"), "start", owner), side * -40.5, -25.5),
+      PlacedPart("hold", lit(PartPresets.pushButton16("yellow"), "hold", owner), side * -13.5, -25.5),
+      PlacedPart("stop", lit(PartPresets.pushButton16("red"), "stop", owner), side * 13.5, -25.5),
+      PlacedPart("wheel", PartPresets.yumoIsm6045(), 0.0, -70.0)
     ];
-    return new PanelLayout(dimensions.width,
+    return PanelLayout(dimensions.width,
       dimensions.height,
       dimensions.thickness,
       dimensions.wall,
@@ -70,15 +70,15 @@ class ReferencePendant {
 
   /** Which joint feeds each signal of the display's driver, and which joint each of the machine's axes moves. */
   public static function displayBindings(?machine:PendantMachine):Array<DisplayBinding> {
-    var prefix = machine?.prefix ?? "";
-    var bindings = [
-      new DisplayBinding(PendantDisplaySignals.AXIS, jointId("axis", "position", prefix)),
-      new DisplayBinding(PendantDisplaySignals.STEP, jointId("step", "position", prefix)),
-      new DisplayBinding(PendantDisplaySignals.WHEEL, jointId("wheel", "encoder", prefix)),
-      new DisplayBinding(PendantDisplaySignals.WHEEL_ENABLE, jointId("wheel-enable", "press", prefix)),
-      new DisplayBinding(PendantDisplaySignals.ESTOP, jointId("estop", "press", prefix))
+    final prefix = machine?.prefix ?? "";
+    final bindings = [
+      DisplayBinding(PendantDisplaySignals.AXIS, jointId("axis", "position", prefix)),
+      DisplayBinding(PendantDisplaySignals.STEP, jointId("step", "position", prefix)),
+      DisplayBinding(PendantDisplaySignals.WHEEL, jointId("wheel", "encoder", prefix)),
+      DisplayBinding(PendantDisplaySignals.WHEEL_ENABLE, jointId("wheel-enable", "press", prefix)),
+      DisplayBinding(PendantDisplaySignals.ESTOP, jointId("estop", "press", prefix))
     ];
-    for (key in PendantDisplaySignals.keys()) bindings.push(new DisplayBinding(key, jointId(key, "press", prefix)));
+    for (key in PendantDisplaySignals.keys()) bindings.push(DisplayBinding(key, jointId(key, "press", prefix)));
     if (machine != null) {
       for (jog in machine.jogs) bindings.push(jog);
     }
@@ -87,10 +87,10 @@ class ReferencePendant {
 
   /** How the controls are grouped in the assembly's hierarchy: by what the operator does with them. */
   public static function groups():Array<PanelGroup> return [
-    new PanelGroup("jog", ["wheel", "wheel-enable"]),
-    new PanelGroup("selectors", ["axis", "step"]),
-    new PanelGroup("function-keys", ["f1", "f2", "f3"]),
-    new PanelGroup("cycle-keys", ["start", "hold", "stop"])
+    PanelGroup("jog", ["wheel", "wheel-enable"]),
+    PanelGroup("selectors", ["axis", "step"]),
+    PanelGroup("function-keys", ["f1", "f2", "f3"]),
+    PanelGroup("cycle-keys", ["start", "hold", "stop"])
   ];
 
   /**
@@ -101,11 +101,11 @@ class ReferencePendant {
    */
   public static function assembly(?pendantCase:PendantCase):MachineAssembly {
     if (pendantCase == null) pendantCase = ReferencePendant.pendantCase();
-    var made:PendantCase = pendantCase;
-    var assembly = PanelAssemblyBuilder.build(made.face,
+    final made:PendantCase = pendantCase;
+    final assembly = PanelAssemblyBuilder.build(made.face,
       Recorded(b -> PendantCaseDocument.recordPlate(b, made)),
       Recorded(b -> PendantCaseDocument.recordShell(b, made)),
-      [new PanelExtra("board", new PendantBoard(made.face, b -> PendantCaseDocument.recordBoard(b, made)))],
+      [PanelExtra("board", PendantBoard(made.face, b -> PendantCaseDocument.recordBoard(b, made)))],
       groups(),
       made.hardware());
     PendantBoard.wire(assembly, pendantCase.face, groups(), "case/board");

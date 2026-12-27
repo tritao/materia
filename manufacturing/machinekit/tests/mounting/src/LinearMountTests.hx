@@ -27,10 +27,10 @@ class LinearMountTests {
     requiredMarginMm: Unresolved("requiredMarginMm")
   };
   public static function main():Void {
-    var rail = LinearRail.metric("HGH25CA", 400, LinearRail.NOMINAL);
-    var pose = AxisBuilder.orient(0, -200, 35, [0.0, 0, 1], [0.0, 1, 0]);
-    var steel = {x: -20.0, y: -220.0, z: 0.0, width: 40.0, depth: 440.0, height: 20.0};
-    var result = MountHoleDerivation.derive(steel,
+    final rail = LinearRail.metric("HGH25CA", 400, LinearRail.NOMINAL);
+    final pose = AxisBuilder.orient(0, -200, 35, [0.0, 0, 1], [0.0, 1, 0]);
+    final steel = {x: -20.0, y: -220.0, z: 0.0, width: 40.0, depth: 440.0, height: 20.0};
+    final result = MountHoleDerivation.derive(steel,
       C45Bright,
       rail,
       "rail",
@@ -44,7 +44,8 @@ class LinearMountTests {
       allocation());
     check(result.holes.length == rail.mountingConnectors().length, "rail holes follow actual connectors");
     for (i in 0...result.holes.length) {
-      var h = result.holes[i], r = result.requirements[i];
+      final h = result.holes[i];
+      final r = result.requirements[i];
       check(Math.abs(h.frame.z - 20) < 1e-8, "thread starts on receiver steel, not rail or compound");
       check(r.connectorId == rail.mountingConnectors()[i].name, "connector identity retained");
       check(switch r.budget.placementOffsetMm {
@@ -55,11 +56,11 @@ class LinearMountTests {
       }, "unknown budget remains pending");
       check(result.routes[i].route == TransferAfterCasting, "pending budget selects permitted transfer proposal");
     }
-    var rack = GearRack.catalogue("29-15-055");
+    final rack = GearRack.catalogue("29-15-055");
     // Rack drills across its width, independently of the replicated back plane.
-    var rackPose = F.fromRotationMatrix(0, -250, 45, [0, -1, 0, 0, 0, 1, -1, 0, 0]);
-    var rackSteel = {x: -25.0, y: -270.0, z: 0.0, width: 50.0, depth: 540.0, height: 20.0};
-    var holes = MountHoleDerivation.derive(rackSteel,
+    final rackPose = F.fromRotationMatrix(0, -250, 45, [0, -1, 0, 0, 0, 1, -1, 0, 0]);
+    final rackSteel = {x: -25.0, y: -270.0, z: 0.0, width: 50.0, depth: 540.0, height: 20.0};
+    final holes = MountHoleDerivation.derive(rackSteel,
       C45Bright,
       rack,
       "rack",
@@ -105,12 +106,13 @@ class LinearMountTests {
       {element: machinekit.structural.MountedElement.of(rail), holes: result},
       {element: machinekit.structural.MountedElement.of(rack), holes: holes}
     ]) {
-      var element = pair.element, placed = element.component == rail ? pose : rackPose;
-      var h = pair.holes.holes[0];
-      var facet = machinekit.structural.InsertHoles.facet(pair.holes.holes, 50, 600, 20);
-      var localSeat = F.compose(element.connectors[0].frame, F.translation(0, -element.bore.counterboreDepth, 0));
-      var seat = F.compose(placed, localSeat);
-      var screw = machinekit.structural.MountServiceScrews.select("fixture",
+      final element = pair.element;
+      final placed = element.component == rail ? pose : rackPose;
+      final h = pair.holes.holes[0];
+      final facet = machinekit.structural.InsertHoles.facet(pair.holes.holes, 50, 600, 20);
+      final localSeat = F.compose(element.connectors[0].frame, F.translation(0, -element.bore.counterboreDepth, 0));
+      final seat = F.compose(placed, localSeat);
+      final screw = machinekit.structural.MountServiceScrews.select("fixture",
         element,
         seat,
         facet.holes[0],
@@ -124,7 +126,7 @@ class LinearMountTests {
       check(element.fingerprint("fixture") == element.fingerprint("fixture"), "element identity stable");
     }
     rejected(() -> {
-      machinekit.structural.MountedElement.of(new machinekit.motion.LinearScale(100, 200));
+      machinekit.structural.MountedElement.of(machinekit.motion.LinearScale(100, 200));
     }, "generic tape scale cannot invent mounting holes");
     var inputs:machinekit.structural.LinearMountDatum.ReplicationLayerInputs = {
       compoundReference: "fixture assumptions, not supplier limits",
@@ -170,9 +172,9 @@ class LinearMountTests {
       fixtureErrorMm: inputs.fixtureErrorMm,
       cureDistortionMm: 0.1
     };
-    var assembly = new machinekit.assembly.MachineAssembly();
+    final assembly = machinekit.assembly.MachineAssembly();
     function plate(name:String,
-        material:String):machinekit.structural.SeatedPlate return new machinekit.structural.SeatedPlate("TEST-"
+        material:String):machinekit.structural.SeatedPlate return machinekit.structural.SeatedPlate("TEST-"
       + name.toUpperCase(),
       60,
       60,
@@ -187,7 +189,7 @@ class LinearMountTests {
     assembly.addComponent("push",
       machinekit.standard.SocketSetScrew.forThread(machinekit.standard.FastenerThreads.metric(4, 0.7), 16));
     assembly.addComponent("lock", machinekit.standard.SocketHeadCapScrew.metric("M6", 20, Steel88));
-    var datum = new machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture thermal relief"),
+    final datum = machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture thermal relief"),
       F.identity(),
       "receiver",
       "receiver",
@@ -203,7 +205,7 @@ class LinearMountTests {
     }
     check(Math.abs(datum.addedMassKg(assembly) - expected) < 1e-12, "shared bar/receiver contributes mass once");
     rejected(() -> {
-      new machinekit.structural.LinearMountDatum(RetainedInsert("pad", "fixture"),
+      machinekit.structural.LinearMountDatum(RetainedInsert("pad", "fixture"),
         F.identity(),
         "receiver",
         "receiver",
@@ -213,7 +215,7 @@ class LinearMountTests {
         inputs).validateMembers(assembly);
     }, "welded steel cannot masquerade as a cast insert");
     rejected(() -> {
-      new machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
+      machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
         F.identity(),
         "layer",
         "receiver",
@@ -223,7 +225,7 @@ class LinearMountTests {
         inputs).validateMembers(assembly);
     }, "compound cannot receive lateral clamp loads");
     rejected(() -> {
-      new machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
+      machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
         F.identity(),
         "receiver",
         "receiver",
@@ -233,7 +235,7 @@ class LinearMountTests {
         inputs);
     }, "missing side adjustment fails");
     rejected(() -> {
-      new machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
+      machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
         F.identity(),
         "receiver",
         "receiver",
@@ -242,10 +244,10 @@ class LinearMountTests {
         ["lock"],
         inputs).validateMembers(assembly);
     }, "missing support hardware fails");
-    var values = machinekit.structural.CastInsert.boxValues(40, 440, 20).setToken("role",
+    final values = machinekit.structural.CastInsert.boxValues(40, 440, 20).setToken("role",
       materia.casting.InsertSpec.InsertRole.GenericMount);
-    var source = new machinekit.structural.CastInsert(values);
-    var castSeat = machinekit.structural.InsertMountPattern.derive(source,
+    final source = machinekit.structural.CastInsert(values);
+    final castSeat = machinekit.structural.InsertMountPattern.derive(source,
       rail,
       "rail",
       std.crypto.Sha256.digest(std.bytes.Bytes.ofString("fixture")).toHex(),
@@ -278,7 +280,7 @@ class LinearMountTests {
         [TransferAfterCasting],
         allocation());
     }, "invalid lineage fingerprint fails on welded route too");
-    var badSteel = {x: -20.0, y: -220.0, z: 0.0, width: 40.0, depth: Math.NaN, height: 20.0};
+    final badSteel = {x: -20.0, y: -220.0, z: 0.0, width: 40.0, depth: Math.NaN, height: 20.0};
     rejected(() -> {
       MountHoleDerivation.derive(badSteel,
         C45Bright,
@@ -293,14 +295,14 @@ class LinearMountTests {
         [TransferAfterCasting],
         allocation());
     }, "nonfinite receiver geometry fails");
-    var sharedReceiver = machinekit.structural.LinearMountSteel.receiver(40, 440, 20, result);
+    final sharedReceiver = machinekit.structural.LinearMountSteel.receiver(40, 440, 20, result);
     check(sharedReceiver.mountingRequirements().length == rail.mountingConnectors().length,
       "same physical receiver recipe retains rail lineage as well as rack lineage");
     rejected(() -> {
-      new machinekit.structural.LinearMountSteel(sharedReceiver.values().setNumber("thickness", 8));
+      machinekit.structural.LinearMountSteel(sharedReceiver.values().setNumber("thickness", 8));
     }, "a thinner receiver cannot retain deep service holes from the previous design");
     assembly.addComponent("washer", machinekit.standard.FlatWasher.metric("M6"));
-    var ownedDatum = new machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture relief"),
+    final ownedDatum = machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture relief"),
       F.identity(),
       "receiver",
       "receiver",
@@ -313,7 +315,7 @@ class LinearMountTests {
       - datum.addedMassKg(assembly) - machinekit.standard.FlatWasher.metric("M6").massProperties().mass) < 1e-12,
       "other hardware included once, overlapping receiver not duplicated");
     rejected(() -> {
-      new machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
+      machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
         F.identity(),
         "receiver",
         "receiver",
@@ -323,14 +325,14 @@ class LinearMountTests {
         inputs,
         ["pad"]).validateMembers(assembly);
     }, "shared host cannot become added mount mass");
-    var axial = machinekit.structural.LinearMountCompliance.axialMPerN(4, 900, 4e9);
+    final axial = machinekit.structural.LinearMountCompliance.axialMPerN(4, 900, 4e9);
     check(Math.abs(axial - 1.111111111111111e-9) < 1e-20, "layer axial flexibility uses SI units");
     check(Math.abs(machinekit.structural.LinearMountCompliance.axialMPerN(4, 900, 4e9, 2) - axial / 2) < 1e-20,
       "parallel pads add stiffness");
-    var bar = machinekit.structural.LinearMountCompliance.barMPerN(100, 28, 20, 210e9);
+    final bar = machinekit.structural.LinearMountCompliance.barMPerN(100, 28, 20, 210e9);
     check(Math.abs(machinekit.structural.LinearMountCompliance.barMPerN(200, 28, 20, 210e9) / bar - 8) < 1e-12,
       "bar bending follows span cubed");
-    var record:machinekit.structural.LinearMountCompliance.MountComplianceRecord = {
+    final record:machinekit.structural.LinearMountCompliance.MountComplianceRecord = {
       schema: 1,
       host: "pad",
       element: "rail",
@@ -356,10 +358,10 @@ class LinearMountTests {
         }
       ]
     };
-    var compliance = new machinekit.structural.LinearMountCompliance(record);
+    final compliance = machinekit.structural.LinearMountCompliance(record);
     check(Math.abs(compliance.stiffnessNPerM().x - 1 / (axial + bar)) < 1e-6,
       "series flexibility is summed before inversion");
-    var firstTerm = record.terms[0];
+    final firstTerm = record.terms[0];
     record.terms[0] = {
       name: firstTerm.name,
       members: firstTerm.members,
@@ -370,7 +372,7 @@ class LinearMountTests {
       assumed: firstTerm.assumed
     };
     rejected(() -> {
-      new machinekit.structural.LinearMountCompliance(record);
+      machinekit.structural.LinearMountCompliance(record);
     }, "unknown or rigid default direction fails");
     check(compliance.snapshot().terms[0].xMPerN == axial, "facet owns a snapshot of its inputs");
     rejected(() -> {

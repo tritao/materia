@@ -8,13 +8,12 @@ import materia.assembly.AssemblyFrames;
 
 /** Rotating tool nose. Its tip connector includes the fitted bit's reach. */
 class ScrewdriverCarrier extends MachineComponent {
-  public final bit:ScrewdriverBit;
 
-  public function new(bit:ScrewdriverBit, maxTorque:Float, maxSpeed:Float, strokeMm:Float, springRate:Float) {
+  public function new(public final bit:ScrewdriverBit, maxTorque:Float, maxSpeed:Float, strokeMm:Float,
+      springRate:Float) {
     if (bit == null) throw "Screwdriver carrier needs its fitted bit";
     super("CUSTOM-SCREWDRIVER-CARRIER", "Rotating screwdriver nose", "steel", true);
-    this.bit = bit;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("maxTorque", "N m", maxTorque),
       machinekit.component.Procurement.ProcurementCodec.requirement("maxSpeed", "rad/s", maxSpeed),
       machinekit.component.Procurement.ProcurementCodec.requirement("stroke", "mm", null, null, strokeMm)
@@ -24,7 +23,7 @@ class ScrewdriverCarrier extends MachineComponent {
     addConnector("bit", Mount, AssemblyFrames.axial(0, 0, 15));
     addConnector("tcp", Mount, AssemblyFrames.translation(0, 0, 15 + bit.length));
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewdrivingInterfaces.tool(), required: true});
-    addFacet(new ScrewdriverFacet("tcp",
+    addFacet(ScrewdriverFacet("tcp",
       "control",
       maxTorque,
       maxSpeed,

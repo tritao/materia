@@ -17,8 +17,6 @@ class RobotInterface {
   /** A door-close request waits, coils off, until the measured robot zone is clear. */
   static inline final AWAITING_CLEAR = 5;
 
-  public final requestTimeoutSeconds:Float;
-  public final clearTimeoutSeconds:Float;
   var state:Int = IDLE;
   var elapsed:Float = 0.0;
   var activeCycle:Bool = false;
@@ -29,14 +27,12 @@ class RobotInterface {
   /** The alarm held the active cycle: its reset leaves the cycle, and its progress, to the held program. */
   var cycleHeld:Bool = false;
 
-  public function new(requestTimeoutSeconds:Float = DEFAULT_REQUEST_TIMEOUT_SECONDS,
-      clearTimeoutSeconds:Float = DEFAULT_CLEAR_TIMEOUT_SECONDS) {
+  public function new(public final requestTimeoutSeconds:Float = DEFAULT_REQUEST_TIMEOUT_SECONDS,
+      public final clearTimeoutSeconds:Float = DEFAULT_CLEAR_TIMEOUT_SECONDS) {
     if (!(requestTimeoutSeconds > 0.0) || !Math.isFinite(requestTimeoutSeconds) || !(clearTimeoutSeconds > 0.0)
       || !Math.isFinite(clearTimeoutSeconds)) {
       throw "Robot interface timeouts must be finite and positive";
     }
-    this.requestTimeoutSeconds = requestTimeoutSeconds;
-    this.clearTimeoutSeconds = clearTimeoutSeconds;
   }
 
   /** Consume one 10 ms controller image and return the complete output image. */
@@ -45,14 +41,14 @@ class RobotInterface {
       || !(dt > 0.0) || !Math.isFinite(dt)) {
       throw "Robot interface needs finite positive controller time";
     }
-    var old = previous;
-    var openEdge = edge(input.requestDoorOpen, old?.requestDoorOpen ?? false);
-    var closeEdge = edge(input.requestDoorClose, old?.requestDoorClose ?? false);
-    var clampEdge = edge(input.requestClamp, old?.requestClamp ?? false);
-    var unclampEdge = edge(input.requestUnclamp, old?.requestUnclamp ?? false);
-    var startEdge = edge(input.cycleStart, old?.cycleStart ?? false);
-    var resetEdge = edge(input.faultReset, old?.faultReset ?? false);
-    var wasActive = activeCycle;
+    final old = previous;
+    final openEdge = edge(input.requestDoorOpen, old?.requestDoorOpen ?? false);
+    final closeEdge = edge(input.requestDoorClose, old?.requestDoorClose ?? false);
+    final clampEdge = edge(input.requestClamp, old?.requestClamp ?? false);
+    final unclampEdge = edge(input.requestUnclamp, old?.requestUnclamp ?? false);
+    final startEdge = edge(input.cycleStart, old?.cycleStart ?? false);
+    final resetEdge = edge(input.faultReset, old?.faultReset ?? false);
+    final wasActive = activeCycle;
     previous = input;
     holdRequested = false;
 
@@ -83,7 +79,7 @@ class RobotInterface {
       cycleHeld = false;
     }
 
-    var requestCount = (openEdge
+    final requestCount = (openEdge
       ? 1 : 0) + (closeEdge ? 1 : 0) + (clampEdge ? 1 : 0) + (unclampEdge ? 1 : 0) + (startEdge ? 1 : 0);
     if (alarmCode == RobotInterfaceAlarm.None && requestCount > 1) fail(ConflictingRequests, false);
 
@@ -141,7 +137,7 @@ class RobotInterface {
       }
     }
 
-    var startCycle = activeCycle && !wasActive && alarmCode == RobotInterfaceAlarm.None;
+    final startCycle = activeCycle && !wasActive && alarmCode == RobotInterfaceAlarm.None;
     if (activeCycle && input.cycleComplete) {
       activeCycle = false;
       complete = true;
@@ -150,11 +146,11 @@ class RobotInterface {
     // The door's 5/2 valve latches its last direction: coils off would keep
     // closing. Reverse a closing-door intrusion until open feedback, including
     // an intrusion after another fault already latched. Never open a held cut.
-    var reverseClosingDoor = !input.doorOpen && input.spindleStopped && input.airPressureOk && !activeCycle
+    final reverseClosingDoor = !input.doorOpen && input.spindleStopped && input.airPressureOk && !activeCycle
       && !cycleHeld && ((alarmCode == RobotInterfaceAlarm.RobotInZone && !holdRequested)
       || (alarmCode != RobotInterfaceAlarm.None && !input.clear));
 
-    return new RobotInterfaceOutputs(alarmCode == RobotInterfaceAlarm.None
+    return RobotInterfaceOutputs(alarmCode == RobotInterfaceAlarm.None
       && state == IDLE && !activeCycle && input.spindleStopped && input.axesAtLoad,
       input.doorOpen,
       input.doorClosed,

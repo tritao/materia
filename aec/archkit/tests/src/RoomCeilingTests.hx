@@ -7,7 +7,7 @@ import bimkit.core.QuantitySchedule;
 import std.test.Expect;
 
 function underside(plan:Plan, id:String):Float {
-  final panels = plan.building.roomCeilings.get(id) ?? throw new Exception("Missing room ceiling");
+  final panels = plan.building.roomCeilings.get(id) ?? throw Exception("Missing room ceiling");
   return panels[0].bottom;
 }
 
@@ -15,11 +15,11 @@ function underside(plan:Plan, id:String):Float {
   final source = Embed.text("../../examples/suspended-ceiling.hxon");
   final plan = Plan.load(source).unwrap();
   Expect.equal(underside(plan, "a1"), 2590.0);
-  final cut = new Orthographic(plan.building, Cut(true, 1000));
+  final cut = Orthographic(plan.building, Cut(true, 1000));
   Expect.equal(cut.pick(2000, 2600) ?? "", "a1:derived:ceiling-0");
   Expect.equal(cut.pick(2000, 2650) ?? "", "a1:derived:ceiling-0");
   final net = 5.76 * 3.76;
-  final totals = new QuantitySchedule(plan.building).summarize(new QuantityQuery(category: Ceilings));
+  final totals = QuantitySchedule(plan.building).summarize(QuantityQuery(category: Ceilings));
   Expect.equal(totals.rows.length, 2);
   Expect.equal(totals.total.elements.length, 1);
   Expect.that(Math.abs(totals.total.volumeM3 - net * 0.075) < 1e-7);
@@ -52,7 +52,7 @@ function underside(plan:Plan, id:String):Float {
   final plan = Plan.load(Embed.text("../../examples/polygon-floor.hxon")).unwrap();
   final next = AssemblyEdit.assignFinish(plan, "a1", "e8", true).unwrap();
   final room = next.levels[0].polygons[0];
-  final totals = new QuantitySchedule(next.building).summarize(new QuantityQuery(category: Ceilings));
+  final totals = QuantitySchedule(next.building).summarize(QuantityQuery(category: Ceilings));
   Expect.that(Math.abs(totals.total.volumeM3 - room.usableM2 * 0.2) < 1e-7);
   Expect.equal(underside(next, "a1"), next.levels[0].elevation + 2400.0);
 }

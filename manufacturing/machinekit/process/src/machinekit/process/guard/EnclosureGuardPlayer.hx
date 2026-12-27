@@ -41,7 +41,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
   final spindleIndices:Array<Int>;
   final axisIndices:Array<Int>;
   var logic:EnclosureGuard;
-  var input = new GuardInput();
+  var input = GuardInput();
   var output:Null<GuardOutput>;
   var doorTrajectory:Null<Trajectory>;
   var trajectoryTime = 0.0;
@@ -107,21 +107,21 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
       || axisIndices.contains(doorIndex)) {
       throw "Door cannot be its own hazardous-motion observation";
     }
-    var seen = new Map<Int, Bool>();
+    final seen = Map<Int, Bool>();
     for (index in spindleIndices.concat(axisIndices)) {
       if (seen.exists(index)) throw "Guard observations must name distinct joints";
       seen.set(index, true);
     }
     for (id in [config.closedSensor, config.openSensor]) {
-      var sensors = [for (s in robot.blueprint.sensors) if (s.id == id
+      final sensors = [for (s in robot.blueprint.sensors) if (s.id == id
         && s.kind == "joint_switch" && s.joint == doorIndex) s];
       if (sensors.length != 1) throw 'Enclosure guard needs measured door switch "$id"';
     }
-    var definition = project.assemblyDefinition();
-    var placement = project.placement();
+    final definition = project.assemblyDefinition();
+    final placement = project.placement();
     if (definition == null || placement == null) throw "Enclosure guard needs assembly placement";
     offset = placement.joint(config.doorJoint) * project.assemblyUnitMetres();
-    var limits = robot.model.joints[doorIndex].limits;
+    final limits = robot.model.joints[doorIndex].limits;
     if (-offset < limits.lower - 1e-8
       || config.stroke - offset > limits.upper + 1e-8) {
       throw "Guard door stroke exceeds mechanical travel";
@@ -129,10 +129,10 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     doorSpeed = limits.requireVelocity();
     doorAcceleration = limits.requireAcceleration();
     if (!robot.blueprint.processModelJoints.contains(doorIndex)) throw "Enclosure actuator must own its process joint";
-    logic = new EnclosureGuard(config.setupSpeedLimit, config.timeoutSeconds);
+    logic = EnclosureGuard(config.setupSpeedLimit, config.timeoutSeconds);
     cutting?.setGuardPermission(false);
     viewState =
-      new Guarded(new EnclosureGuardViewState(new EnclosureGuardStatus(makeObservation("Waiting for door feedback",
+      Guarded(EnclosureGuardViewState(EnclosureGuardStatus(makeObservation("Waiting for door feedback",
       offset, 0), false)));
   }
   static function joint(robot:AssemblyRobot, id:String):Int {
@@ -143,7 +143,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
   }
   function switchValue(snapshot:RobotSnapshot, id:String):Null<Bool> {
     for (n in 0...snapshot.sensors.length) {
-      var s = snapshot.sensors.get(n);
+      final s = snapshot.sensors.get(n);
       if (s.sensorId == id) {
         return (s.values.length == 1
           && Math.isFinite(s.values.get(0))) ? s.values.get(0) >= 0.5 : null;
@@ -153,9 +153,9 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
   }
   function stationary(snapshot:RobotSnapshot, indices:Array<Int>):Bool {
     for (j in indices) {
-      var tolerance = robot.model.joints[j].type
+      final tolerance = robot.model.joints[j].type
         == robotkit.model.JointType.Prismatic ? config.linearStandstillTolerance : config.rotaryStandstillTolerance;
-      var velocity = snapshot.velocities.get(j);
+      final velocity = snapshot.velocities.get(j);
       if (!Math.isFinite(velocity) || Math.abs(velocity) > tolerance) return false;
     }
     return true;
@@ -184,9 +184,10 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
   public function setBoundaryClear(clear:Bool):Void boundaryClear = clear;
 
   public function feed():Void {
-    var s = robot.robot.snapshot();
+    final s = robot.robot.snapshot();
     if (session.simulationTime() <= 0) return; // Native switches publish after the first physics tick.
-    var closed = switchValue(s, config.closedSensor), open = switchValue(s, config.openSensor);
+    final closed = switchValue(s, config.closedSensor);
+    final open = switchValue(s, config.openSensor);
     feedbackSampled = closed != null
       && open != null && Math.isFinite(s.positions.get(doorIndex)) && Math.isFinite(s.velocities.get(doorIndex));
     input.closed = closed == true;
@@ -225,7 +226,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     input.boundaryClear = boundaryClear;
     input.cutActive = cutting != null && cutting.guardMotionActive();
     // The lock has its own simulated actuator and delayed feedback. A command is not confirmation.
-    var lockMayMove = lockCommand ? input.closed && Math.abs(s.velocities.get(doorIndex))
+    final lockMayMove = lockCommand ? input.closed && Math.abs(s.velocities.get(doorIndex))
       <= config.linearStandstillTolerance : input.axesStandstill && input.spindleStandstill;
     if (lockCommand != locked && lockMayMove) {
       lockElapsed += session.fixedTimestep();
@@ -239,8 +240,8 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     input.locked = locked;
     input.reset = faultReset;
     faultReset = false;
-    var previousFault = logic.fault;
-    var nextOutput = logic.update(input, session.fixedTimestep());
+    final previousFault = logic.fault;
+    final nextOutput = logic.update(input, session.fixedTimestep());
     output = nextOutput;
     lockCommand = nextOutput.lock;
     if (feedbackSampled
@@ -281,7 +282,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     var trajectory = doorTrajectory;
     // End switches may arrive during deceleration. Finish the bounded profile before
     // starting a newly requested direction; lock engagement also requires measured door standstill.
-    var target = pendingTarget;
+    final target = pendingTarget;
     if (trajectory == null
       && target != null && Math.abs(s.velocities.get(doorIndex)) <= config.linearStandstillTolerance) {
       pendingTarget = null;
@@ -297,29 +298,29 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     }
     if (trajectory != null) {
       trajectoryTime = Math.min(trajectory.durationSeconds(), trajectoryTime + session.fixedTimestep());
-      var sample = trajectory.evaluate(trajectoryTime);
+      final sample = trajectory.evaluate(trajectoryTime);
       commanded = sample.positions[0];
       commandedVelocity = sample.velocities[0];
       if (trajectoryTime >= trajectory.durationSeconds()) disposeDoorTrajectory();
     }
     // Physics feedback and interpolated endpoints can lie a few ulps past a hard stop.
     // Keep the commanded target inside the authored mechanical interval.
-    var limits = robot.model.joints[doorIndex].limits;
+    final limits = robot.model.joints[doorIndex].limits;
     commanded = Math.max(limits.lower, Math.min(limits.upper, commanded));
     simulation.driveProcessJoint(robotIndex, doorIndex, commanded, commandedVelocity);
     publishObservation(s);
     cutting?.advanceScenario(this);
   }
   function disposeDoorTrajectory():Void {
-    var trajectory = doorTrajectory;
+    final trajectory = doorTrajectory;
     doorTrajectory = null;
     trajectory?.dispose();
   }
 
   function makeObservation(message:String,
       position:Float, velocity:Float):EnclosureGuardStatus.EnclosureGuardObservation {
-    var currentOutput = output;
-    var fault = currentOutput != null && currentOutput.fault != None;
+    final currentOutput = output;
+    final fault = currentOutput != null && currentOutput.fault != None;
     return {
       phase: '${logic.phase}',
       message: message,
@@ -339,8 +340,8 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     };
   }
   function publishObservation(snapshot:RobotSnapshot):Void {
-    var currentOutput = output;
-    var message = currentOutput != null && currentOutput.fault != None ? switch currentOutput.fault {
+    final currentOutput = output;
+    final message = currentOutput != null && currentOutput.fault != None ? switch currentOutput.fault {
       case SafetyChain:
         "Guard stopped: check the E-stop and access boundary.";
       case InvalidFeedback:
@@ -379,8 +380,9 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
       case _:
         "Waiting for door feedback.";
     };
-    var next = makeObservation(message, snapshot.positions.get(doorIndex) + offset, snapshot.velocities.get(doorIndex));
-    viewState.withVoid(s -> s.view = new EnclosureGuardStatus(next, s.playbackRunning));
+    final next = makeObservation(message, snapshot.positions.get(doorIndex) + offset,
+      snapshot.velocities.get(doorIndex));
+    viewState.withVoid(s -> s.view = EnclosureGuardStatus(next, s.playbackRunning));
   }
   /** The simulation owner already published its image; UI presentation never reads mutable inputs. */
   public function present():Void {}
@@ -400,8 +402,8 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     cutting?.setGuardPermission(false);
   }
   public function reset():Void {
-    logic = new EnclosureGuard(config.setupSpeedLimit, config.timeoutSeconds);
-    input = new GuardInput();
+    logic = EnclosureGuard(config.setupSpeedLimit, config.timeoutSeconds);
+    input = GuardInput();
     output = null;
     feedbackSampled = false;
     initialized = false;

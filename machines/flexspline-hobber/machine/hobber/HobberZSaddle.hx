@@ -52,7 +52,7 @@ class HobberZSaddle extends HobberMadePart {
   public static inline final PLATE_BLOCK_SOLE = 6.0;
   // ---- A axis and spindle seat (FRAME_PLAN R1, R2) ------------------------------------------------------------------------------
   public static function platePositions():Array<{y:Float, z:Float}> {
-    var r = HobberZSaddle.SWIVEL_PLATE_PCD / 2, n = HobberZSaddle.SWIVEL_PLATE_SCREWS;
+    final r = HobberZSaddle.SWIVEL_PLATE_PCD / 2, n = HobberZSaddle.SWIVEL_PLATE_SCREWS;
     return [for (i in 0...n) {
       y: r * Math.cos(2 * Math.PI * i / n + HobberZSaddle.SWIVEL_PLATE_PHASE),
       z: r * Math.sin(2 * Math.PI * i / n + HobberZSaddle.SWIVEL_PLATE_PHASE)
@@ -60,8 +60,8 @@ class HobberZSaddle extends HobberMadePart {
   }
   /** The Z saddle's eRob output bore (the housing's screws and the pocket are derived or cut from the actuator's mounting cut-out), in the saddle's frame. */
   public static function erobPilotBore(skeleton:HobberSkeleton):Array<machinekit.component.ManufacturingRoute.RouteHole> {
-    var web = skeleton.swivelNativeX - ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT;
-    var d = machinekit.motion.ErobActuatorData.OUTPUT_PILOT_DIAMETER
+    final web = skeleton.swivelNativeX - ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT;
+    final d = machinekit.motion.ErobActuatorData.OUTPUT_PILOT_DIAMETER
       + ErobActuatorPart.PILOT_BORE_CLEARANCE;
     return [{
       id: "P1",
@@ -77,18 +77,18 @@ class HobberZSaddle extends HobberMadePart {
   }
   /** The ring's end screws into the output flange are heads sunk this deep (the head is 4: flush with the plate end, 0.2 over). */
   public static inline final RING_HEAD_RECESS = 4.2;
-  static final saddleRecipe = new machinekit.cache.Once<ComponentType>();
+  static final saddleRecipe = machinekit.cache.Once<ComponentType>();
 
-  public static function saddleType():ComponentType return saddleRecipe.get(() -> new ComponentType("machinekit.hobbing.z-saddle",
+  public static function saddleType():ComponentType return saddleRecipe.get(() -> ComponentType("machinekit.hobbing.z-saddle",
     [],
-    _ -> new HobberZSaddle(HobberSkeleton.reference()), false, false, null,
+    _ -> HobberZSaddle(HobberSkeleton.reference()), false, false, null,
     false).versioned(1).numbered(_ -> "HOBBER-GE-Z-SADDLE")
     .procured(_ -> Make("steel fabrication and machining")).requiring(_ -> route().requirements()));
 
   /** The layout this saddle is made for. */
   public final skeleton:HobberSkeleton;
   public function new(skeleton:HobberSkeleton) {
-    super("GE-Z-saddle", new ComponentValues());
+    super("GE-Z-saddle", ComponentValues());
     this.skeleton = skeleton;
     finish(true);
   }
@@ -101,10 +101,10 @@ class HobberZSaddle extends HobberMadePart {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var plate = b.label(b.boxBetween(135, 148, -175, 175, -65, 170), "Plate");
-    var tools = new ErobActuatorPart().recordMountingCutout(b, actuatorPose(skeleton), swivelPocketDepth(skeleton),
+    final plate = b.label(b.boxBetween(135, 148, -175, 175, -65, 170), "Plate");
+    final tools = ErobActuatorPart().recordMountingCutout(b, actuatorPose(skeleton), swivelPocketDepth(skeleton),
       swivelRunningGap(skeleton), 0.4, 0, ErobActuatorPart.PILOT_BORE_CLEARANCE);
-    var seat = b.label(b.cutAll(plate, tools, [for (t in tools) t.label]), "eRob seat");
+    final seat = b.label(b.cutAll(plate, tools, [for (t in tools) t.label]), "eRob seat");
     for (side in [-1, 1]) {
       for (row in [0.0, skeleton.zBlockSpacing]) {
         HobberRecording.datum(b, blockId(side, row), BoltedFace.frameOf({x: 148.0, y: side * 145.0, z: row}, {
@@ -170,9 +170,9 @@ class HobberZSaddle extends HobberMadePart {
     .concat([nutFace(skeleton)]);
 
   override public function fasteningFaces():Array<BoltedFace> {
-    var faces:Array<BoltedFace>=
+    final faces:Array<BoltedFace>=
       [for (face in skeleton.zBellowsSaddleReceivers()) face.at(recordedDatum("face:" + face.id))];
-    var block = machinekit.motion.LinearRailBlock.metric("HGH15CA", machinekit.motion.LinearRailBlock.SUPPLIER);
+    final block = machinekit.motion.LinearRailBlock.metric("HGH15CA", machinekit.motion.LinearRailBlock.SUPPLIER);
     for (side in [-1, 1]) {
       for (row in [0.0, skeleton.zBlockSpacing]) {
         faces.push(HobberPartGeometry.blockFaceAt(blockId(side, row), recordedDatum(blockId(side, row)), block, 13,
@@ -183,7 +183,7 @@ class HobberZSaddle extends HobberMadePart {
     // The eRob housing's 16 M4 into its front face, passed through the 5 mm web from the front (x 135): the plane is the housing's front face.
     faces.push(BoltedFace.clamped("erob", recordedDatum("erob"),
       [for (i in 0...machinekit.motion.ErobActuatorData.FIXED_BOLT_COUNT) {
-        var b = ErobActuatorPart.fixedBolt(i);
+        final b = ErobActuatorPart.fixedBolt(i);
         {
           x: b.x, y: b.y
         };

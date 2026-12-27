@@ -23,23 +23,16 @@ enum ArmAxis {
  * length (`endJointLength`) against the axis direction.
  */
 class ArmLink extends MachineComponent {
-  public final length:Float;
-  public final diameter:Float;
-  public final wall:Float;
-  public final collarDiameter:Float;
-  public final startAxis:ArmAxis;
-  public final endAxis:ArmAxis;
-  public final endJointLength:Float;
 
   static inline final COLLAR_THICKNESS:Float = 6;
 
-  public function new(length:Float,
-      diameter:Float,
-      wall:Float,
-      collarDiameter:Float,
-      startAxis:ArmAxis,
-      endAxis:ArmAxis,
-      endJointLength:Float) {
+  public function new(public final length:Float,
+      public final diameter:Float,
+      public final wall:Float,
+      public final collarDiameter:Float,
+      public final startAxis:ArmAxis,
+      public final endAxis:ArmAxis,
+      public final endJointLength:Float) {
     if (!Math.isFinite(length) || !Math.isFinite(diameter) || !Math.isFinite(wall) || !Math.isFinite(collarDiameter)
       || !Math.isFinite(endJointLength) || endJointLength < 0) {
       throw "Arm link needs finite dimensions";
@@ -48,21 +41,14 @@ class ArmLink extends MachineComponent {
       || !(diameter > 2 * wall)) {
       throw "Arm link needs a wall thinner than its radius and length";
     }
-    var text = '${Dimension.format(diameter)}x${Dimension.format(length)}';
+    final text = '${Dimension.format(diameter)}x${Dimension.format(length)}';
     super('ARM-LINK-D$text-W${Dimension.format(wall)}', 'Arm link tube, $text mm', "aluminium 6061", true);
-    this.length = length;
-    this.diameter = diameter;
-    this.wall = wall;
-    this.collarDiameter = collarDiameter;
-    this.startAxis = startAxis;
-    this.endAxis = endAxis;
-    this.endJointLength = endJointLength;
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    var start = direction(startAxis);
+    final start = direction(startAxis);
     addConnector("start", Mount, AssemblyFrames.alongY(0, 0, 0, start.x, start.y, start.z));
-    var end = direction(endAxis);
-    var offset = endAxis == PlusZ ? 0 : endJointLength / 2;
+    final end = direction(endAxis);
+    final offset = endAxis == PlusZ ? 0 : endJointLength / 2;
     addConnector("end",
       Mount,
       AssemblyFrames.alongY(-offset * end.x, -offset * end.y, length - offset * end.z, end.x, end.y, end.z));
@@ -98,10 +84,10 @@ class ArmLink extends MachineComponent {
       throw 'Unknown arm axis "$token"';
   };
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.robotics.arm-link",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.arm-link",
       [
         ComponentRecipeSupport.length("length", 300),
         ComponentRecipeSupport.length("diameter", 80),
@@ -111,7 +97,7 @@ class ArmLink extends MachineComponent {
         ComponentRecipeSupport.choice("endAxis", ["+X", "-X", "+Z"], "+Z"),
         ComponentRecipeSupport.length("endJointLength", 0)
       ],
-      v -> new ArmLink(v.number("length"),
+      v -> ArmLink(v.number("length"),
       v.number("diameter"),
       v.number("wall"),
       v.number("collarDiameter"),
@@ -124,7 +110,7 @@ class ArmLink extends MachineComponent {
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return isExactly(ArmLink) ? recipeType() : null;
 
-  override public function values():ComponentValues return new ComponentValues().setNumber("length",
+  override public function values():ComponentValues return ComponentValues().setNumber("length",
     length).setNumber("diameter",
     diameter).setNumber("wall",
     wall).setNumber("collarDiameter",
@@ -138,10 +124,10 @@ class ArmLink extends MachineComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var start = direction(startAxis);
-    var collar = b.label(b.cylinderAlong(new Vector(0, 0, 0), new Vector(start.x, start.y, start.z), collarDiameter / 2,
+    final start = direction(startAxis);
+    final collar = b.label(b.cylinderAlong(Vector(0, 0, 0), Vector(start.x, start.y, start.z), collarDiameter / 2,
       0, COLLAR_THICKNESS), "Collar");
-    var body = b.label(b.unionAll([b.label(b.cylinderZ(diameter / 2, 0, length), "Tube"), collar]), "Link");
+    final body = b.label(b.unionAll([b.label(b.cylinderZ(diameter / 2, 0, length), "Tube"), collar]), "Link");
     if (detail == Envelope) return body;
     return b.label(b.cutAll(body, [b.cylinderZ(diameter / 2 - wall, wall, length - wall)], ["Cavity"]), "Hollow link");
   }

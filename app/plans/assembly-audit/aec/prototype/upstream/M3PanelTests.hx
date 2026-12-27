@@ -16,7 +16,7 @@ import std.test.Expect;
 final base = Embed.text("../../../../../../../aec/framingkit/examples/housing-t2-m3.hxon");
 final change = Embed.text("../../../../../../../aec/framingkit/examples/housing-t2-m3-panels.hxon");
 
-function house(split:Bool):ResolvedFraming return new ResolvedFraming(Plan.load(split
+function house(split:Bool):ResolvedFraming return ResolvedFraming(Plan.load(split
   ? DocumentVariant.compose(change, base).unwrap() : base).unwrap().building);
 
 function tally(values:Array<String>):String {
@@ -28,9 +28,13 @@ function tally(values:Array<String>):String {
 }
 
 @:test function shopPanelsAreGroupsOverWallMembers():Void {
-  final frame = house(true), panels = ShopPanel.all(frame).unwrap();
+  final frame = house(true);
+  final panels = ShopPanel.all(frame).unwrap();
   final signatures:Map<String, Bool> = [];
-  var members = 0, straddling = 0, boards = 0, workshop = 0;
+  var members = 0;
+  var straddling = 0;
+  var boards = 0;
+  var workshop = 0;
   for (p in panels) {
     final own = [for (e in p.run.schedule) if (e.member.panel == "" || e.member.panel == p.id) e];
     // ShopPanel stores a count. Its centre test must agree with the panel recorded on each member.
@@ -65,10 +69,12 @@ function tally(values:Array<String>):String {
 }
 
 @:test function familiesAreDefinitionsAndPiecesAreInstances():Void {
-  final frame = house(true), all = ManufacturingAudit.resolve(frame);
-  final shop = [for (run in frame.walls) for (e in run.schedule) new ShopPart(run.storey.id, run.wall.id, e)];
-  final walls = new ManufacturingAudit(shop), keys:Map<String, Bool> = [];
-  final production = new ProductionPlan(all, new ProductionLimits());
+  final frame = house(true);
+  final all = ManufacturingAudit.resolve(frame);
+  final shop = [for (run in frame.walls) for (e in run.schedule) ShopPart(run.storey.id, run.wall.id, e)];
+  final walls = ManufacturingAudit(shop);
+  final keys:Map<String, Bool> = [];
+  final production = ProductionPlan(all, ProductionLimits());
   var pieces = 0;
   for (b in production.batches) {
     for (p in b.pieces) {
@@ -78,7 +84,8 @@ function tally(values:Array<String>):String {
     }
   }
   Expect.equal(pieces, all.members);
-  final unresolved:Array<String> = [], steel:Array<Piece> = [];
+  final unresolved:Array<String> = [];
+  final steel:Array<Piece> = [];
   for (run in frame.walls) {
     for (e in run.schedule) {
       final piece = PhysicalView.channel(e, run.wall, run.storey);
@@ -96,10 +103,13 @@ function tally(values:Array<String>):String {
 }
 
 @:test function houseSizeAgainstTheAssemblyLimit():Void {
-  final frame = house(true), unresolved:Array<String> = [];
+  final frame = house(true);
+  final unresolved:Array<String> = [];
   final view = PhysicalView.walls("m3", [for (run in frame.walls)
     {wall: run.wall, storey: run.storey, pieces: PhysicalView.framing(run, unresolved)}]);
-  var members = 0, pins = 0, boards = 0;
+  var members = 0;
+  var pins = 0;
+  var boards = 0;
   for (r in frame.walls) {
     members += r.schedule.length;
     pins += r.rivets.length;
@@ -133,7 +143,7 @@ function tally(values:Array<String>):String {
     for (e in run.schedule) {
       if (PhysicalView.channel(e, run.wall, run.storey) != null) {
         final id = '${run.storey.id}|${run.wall.id}/${PhysicalView.segment(e.member.component.id)}';
-        final pose = flat.occurrences.find(o -> o.id == id)?.initialPose ?? throw new Exception("Missing " + id);
+        final pose = flat.occurrences.find(o -> o.id == id)?.initialPose ?? throw Exception("Missing " + id);
         final p = PhysicalView.viewportCentre(run.wall, run.storey, e.member.component);
         Expect.that(Math.abs(pose.x - p[0]) + Math.abs(pose.y - p[1]) + Math.abs(pose.z - p[2]) < 1e-6);
         checked++;
@@ -162,8 +172,12 @@ function tally(values:Array<String>):String {
     return out;
   }
   for (boards in [false, true]) {
-    final before = slots(false, boards), after = slots(true, boards);
-    var same = 0, reused = 0, lost = 0, added = 0;
+    final before = slots(false, boards);
+    final after = slots(true, boards);
+    var same = 0;
+    var reused = 0;
+    var lost = 0;
+    var added = 0;
     for (id => v in before) {
       if (!after.exists(id)) lost++;
     }

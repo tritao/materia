@@ -7,9 +7,9 @@ import robotkit.manipulation.KinematicGroup;
 class BranchIk {
   public static function of(group:KinematicGroup, ?tolerance:IkTolerance):AnalyticIk {
     if (group == null) throw "Branch IK requires a kinematic group";
-    var reasons:Array<String> = [];
-    try return new CartesianAnalyticIk(group) catch (error:Exception) reasons.push("Cartesian: " + '$error');
-    try return new EaikAnalyticIk(group) catch (error:Exception) reasons.push("EAIK: " + '$error');
-    return new NumericBranchIk(group, reasons.join("; "), tolerance);
+    final reasons:Array<String> = [];
+    try return CartesianAnalyticIk(group) catch (error:Exception) reasons.push("Cartesian: " + '$error');
+    try return EaikAnalyticIk(group) catch (error:Exception) reasons.push("EAIK: " + '$error');
+    return NumericBranchIk(group, reasons.join("; "), tolerance);
   }
 }

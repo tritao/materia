@@ -33,8 +33,8 @@ class PatternInspector {
     final selected = session.scene.selectedId;
     function available():Bool return !blocked() && session.mechanical == project && project.current == view
       && session.scene.selectedId == selected;
-    function message(key:String, text:String):Void rows.push(new Keyed(key,
-      new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    function message(key:String, text:String):Void rows.push(Keyed(key,
+      Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     function open(next:() -> PatternDraft):Void {
       if (!available()) return;
       session.patternDraft = next();
@@ -57,7 +57,7 @@ class PatternInspector {
     function editButton(id:String):Void {
       final block = source.document.byId(id);
       final label = block == null ? id : block.labels[0];
-      rows.push(new Keyed("pattern-edit-" + id, new Button('Edit pattern $label #$id', null,
+      rows.push(Keyed("pattern-edit-" + id, Button('Edit pattern $label #$id', null,
         () -> open(() -> PatternDraft.edit(session, id, treeKey)), available())));
     }
     if (owner != null) {
@@ -65,16 +65,16 @@ class PatternInspector {
       return;
     }
     if (member == null || source.document.byId(member)?.kind != "linkedPart") return;
-    rows.push(new Keyed("pattern-heading", new Text("Patterns")));
+    rows.push(Keyed("pattern-heading", Text("Patterns")));
     for (block in PatternEdit.patternsOf(source, member)) editButton(block.id ?? "");
     final refusal = PatternEdit.refusal(source, member);
     if (refusal != null) {
       message("pattern-refusal", refusal);
       return;
     }
-    rows.push(new Keyed("pattern-add-linear", new Button("Add linear pattern", null,
+    rows.push(Keyed("pattern-add-linear", Button("Add linear pattern", null,
       () -> open(() -> PatternDraft.create(session, OccurrencePattern.LINEAR, member, treeKey)), available())));
-    rows.push(new Keyed("pattern-add-circular", new Button("Add circular pattern", null,
+    rows.push(Keyed("pattern-add-circular", Button("Add circular pattern", null,
       () -> open(() -> PatternDraft.create(session, OccurrencePattern.CIRCULAR, member, treeKey)), available())));
   }
 
@@ -95,7 +95,7 @@ class PatternInspector {
       redraw();
     }
     function fill():LayoutStyle {
-      final style = new LayoutStyle();
+      final style = LayoutStyle();
       style.width = LayoutAxis.grow();
       return style;
     }
@@ -121,17 +121,17 @@ class PatternInspector {
       if (key == "axis" || key == "space") {
         final options:Array<SelectOption<String>> = [];
         if (key == "axis") {
-          for (axis in ["x", "y", "z"]) options.push(new SelectOption(axis, "Axis · " + axis.toUpperCase(), axis));
+          for (axis in ["x", "y", "z"]) options.push(SelectOption(axis, "Axis · " + axis.toUpperCase(), axis));
         } else {
-          options.push(new SelectOption("world", "World axes", "world"));
-          options.push(new SelectOption("seed", "Seed axes · moves with seed", "seed"));
+          options.push(SelectOption("world", "World axes", "world"));
+          options.push(SelectOption("seed", "Seed axes · moves with seed", "seed"));
         }
-        rows.push(new Keyed(prefix + key, new Select<String>(options, spec.fields.get(key) ?? options[0].value,
+        rows.push(Keyed(prefix + key, Select<String>(options, spec.fields.get(key) ?? options[0].value,
           value -> change(() -> draft.set(key, value)), fill(), current(), title)));
       } else {
         final input = fill();
         input.height = LayoutAxis.fixed(32);
-        rows.push(new Keyed(prefix + key, new TextField(spec.fields.get(key) ?? "",
+        rows.push(Keyed(prefix + key, TextField(spec.fields.get(key) ?? "",
           text -> change(() -> draft.set(key, text)), input, title, enabled: current())));
       }
     }
@@ -142,7 +142,7 @@ class PatternInspector {
     }
     final failure = draft.error;
     if (failure != null) message(prefix + "error", failure);
-    rows.push(new Keyed(prefix + "apply", new Button("Apply pattern", null, () -> {
+    rows.push(Keyed(prefix + "apply", Button("Apply pattern", null, () -> {
       if (!current()) return;
       final selected = session.scene.selectedId;
       if (draft.apply(session)) {
@@ -153,7 +153,7 @@ class PatternInspector {
       }
       redraw();
     }, current() && draft.preview.match(Ok(_)))));
-    rows.push(new Keyed(prefix + "cancel", new Button("Cancel pattern", null, () -> {
+    rows.push(Keyed(prefix + "cancel", Button("Cancel pattern", null, () -> {
       if (!current()) return;
       session.patternDraft = null;
       redraw();
@@ -168,7 +168,7 @@ class PatternInspector {
       final count = Math.trunc(Math.min(OccurrencePattern.MAX_COUNT, Float.parse(countText).unwrapOr(0.0)));
       for (slot in 1...count) {
         final off = suppressed.contains(slot);
-        rows.push(new Keyed(prefix + "slot-" + slot, new Button(off ? 'Restore slot $slot' : 'Suppress slot $slot',
+        rows.push(Keyed(prefix + "slot-" + slot, Button(off ? 'Restore slot $slot' : 'Suppress slot $slot',
           null, () -> change(() -> draft.toggle(slot)), current())));
       }
     }

@@ -38,17 +38,19 @@ class InsertBodies {
 
   static function recordCrimped(b:DocumentBuilder, diameter:Float, height:Float,
       tail:materia.casting.InsertSpec.InsertCrimpedTail):Feature {
-    var radius = diameter / 2, wide = tail.width / 2, thin = tail.thickness / 2;
-    var span = tail.length;
-    var sections:Array<Feature> = [for (s in [
+    final radius = diameter / 2;
+    final wide = tail.width / 2;
+    final thin = tail.thickness / 2;
+    final span = tail.length;
+    final sections:Array<Feature> = [for (s in [
       [0.0, wide, thin, 0.0],
       [span * 0.25, wide, thin, tail.wave],
       [span * 0.60, wide * 0.92, thin, -tail.wave],
       [span - tail.blend, radius, radius, 0.0],
       [span + tail.blend, radius, radius, 0.0]
     ]) b.polyline([for (i in 0...24) {
-      var angle = 2 * Math.PI * i / 24;
-      new Vector(s[1] * Math.cos(angle), s[2] * Math.sin(angle) + s[3], s[0]);
+      final angle = 2 * Math.PI * i / 24;
+      Vector(s[1] * Math.cos(angle), s[2] * Math.sin(angle) + s[3], s[0]);
     }], true)];
     return b.unionAll([b.loft(sections, true), b.cylinderZ(radius, span, height)]);
   }

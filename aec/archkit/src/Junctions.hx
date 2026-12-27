@@ -31,10 +31,10 @@ internal class Junctions {
   // junction is already an endpoint. Multipart seams and free walls need the
   // full network since they can pass through a junction without splitting.
   static function endpoints(walls:Array<Wall>):(Wall) -> Array<WallJunction> {
-    final groups = new Map<String, Array<WallContact>>();
+    final groups = Map<String, Array<WallContact>>();
     function add(key:String, wall:Wall, at:Int):Void {
       final contacts = groups.get(key);
-      final contact = new WallContact(wall, at);
+      final contact = WallContact(wall, at);
       if (contacts == null) groups.set(key, [contact]);
       else contacts.push(contact);
     }
@@ -42,26 +42,28 @@ internal class Junctions {
       add(w.x + "," + w.y, w, 0);
       add(w.endX() + "," + w.endY(), w, w.length);
     }
-    final result = new Map<String, WallJunction>();
+    final result = Map<String, WallJunction>();
     for (key => contacts in groups) {
-      final first = contacts[0], w = first.wall;
-      result.set(key, new WallJunction(first.along == 0 ? w.x : w.endX(),
+      final first = contacts[0];
+      final w = first.wall;
+      result.set(key, WallJunction(first.along == 0 ? w.x : w.endX(),
         first.along == 0 ? w.y : w.endY(), contacts));
     }
     return w -> {
-      final start = result.get(w.x + "," + w.y), finish = result.get(w.endX() + "," + w.endY());
+      final start = result.get(w.x + "," + w.y);
+      final finish = result.get(w.endX() + "," + w.endY());
       return start == null || finish == null ? [] : [start, finish];
     };
   }
 
   static function contacts(walls:Array<Wall>, splitAtContacts:Bool):(Wall) -> Array<WallJunction> {
     if (splitAtContacts) return endpoints(walls);
-    final network = new WallNetwork(walls);
+    final network = WallNetwork(walls);
     return w -> network.along(w.id);
   }
 
   public static function trimmed(w:Wall, start:Float, end:Float):Wall
-    return start == w.startTrim && end == w.endTrim ? w : new Wall(w.id, w.label, w.owner, w.face,
+    return start == w.startTrim && end == w.endTrim ? w : Wall(w.id, w.label, w.owner, w.face,
       w.neighbor, w.assembly, w.x, w.y, w.vertical, w.length, w.openings, start, end, w.cabinetRun, w.machining,
       w.steelPreset, w.exteriorPositive, w.panelBreak, w.backingStuds, w.studOverrides, w.steelRoofHead, w.steelBase,
       w.fastening, w.bracing, w.bearing, w.steelTrack, w.studSpacing);
@@ -92,7 +94,7 @@ internal class Junctions {
       }
       result.push(joined);
     }
-    try new WallBounds(result).validate();
+    try WallBounds(result).validate();
     return Ok(result);
   }
 }

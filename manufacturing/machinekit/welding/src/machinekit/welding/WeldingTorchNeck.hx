@@ -17,26 +17,24 @@ import materia.assembly.AssemblyFrames;
  * neck's end, where `WeldingTorchNozzle` is mated).
  */
 class WeldingTorchNeck extends MachineComponent {
-  public final bendDegrees:Float;
 
-  public function new(bendDegrees:Float = 45) {
+  public function new(public final bendDegrees:Float = 45) {
     super('WELD-TORCH-NECK-${Dimension.format(bendDegrees)}DEG',
       'Robot MIG torch swan neck, ${Dimension.format(bendDegrees)} degrees',
       "brass",
       true);
-    this.bendDegrees = bendDegrees;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("neckBend", "deg", null, null, bendDegrees)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("nozzle", Mount, AssemblyFrames.axial(0, 0, WeldingTorch.NECK_LENGTH));
-    declareMass(WeldingTorch.NECK_MASS, new Vector(0, 0, 0.5 * WeldingTorch.NECK_LENGTH));
+    declareMass(WeldingTorch.NECK_MASS, Vector(0, 0, 0.5 * WeldingTorch.NECK_LENGTH));
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
+    final number = machinekit.component.ComponentNumberKey.encode;
     return machinekit.component.BomRevision.fingerprint(["WeldingTorchNeck", materialSpec(),
       number(bendDegrees)].join("|"), 1);
   }
@@ -44,7 +42,7 @@ class WeldingTorchNeck extends MachineComponent {
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
     return b.label(b.unionAll([
-      b.label(b.sphere(new Vector(), WeldingTorch.NECK_R), "Elbow"),
+      b.label(b.sphere(Vector(), WeldingTorch.NECK_R), "Elbow"),
       b.label(b.cylinderZ(WeldingTorch.NECK_R, 0, WeldingTorch.NECK_LENGTH), "Neck")
     ]), "Swan neck");
 }

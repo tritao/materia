@@ -22,7 +22,8 @@ internal class PolygonClearance {
           if (!part.floor) {
             final path = PolygonRoom.clip(part.path, w.left(), w.bottom(), w.right(), w.top());
             if (Math.abs(PolygonRoom.area(path)) <= 1) continue;
-            var lo = Math.POSITIVE_INFINITY, hi = Math.NEGATIVE_INFINITY;
+            var lo = Math.POSITIVE_INFINITY;
+            var hi = Math.NEGATIVE_INFINITY;
             for (p in path) {
               final u = w.vertical ? p.y - w.y : p.x - w.x;
               lo = Math.min(lo, u);
@@ -39,8 +40,10 @@ internal class PolygonClearance {
       }
       // Two polygon walls can meet at the end, so continue from one span into the next.
       final eps = 0.0001;
-      final first = w.startTrim, last = w.length - w.endTrim;
-      var start = first, end = last;
+      final first = w.startTrim;
+      final last = w.length - w.endTrim;
+      var start = first;
+      var end = last;
       var changed = true;
       while (changed) {
         changed = false;

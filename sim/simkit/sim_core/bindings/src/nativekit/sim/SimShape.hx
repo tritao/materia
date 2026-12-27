@@ -5,31 +5,24 @@ import std.collections.ReadonlyArray;
 
 /** A collision shape for session objects; actors currently use primitives. */
 class SimShape {
-  public final type:ShapeType;
-  final a:Float;
-  final b:Float;
-  final c:Float;
   @:allow(nativekit.sim.SimSession) final vertices:Array<Float>;
   @:allow(nativekit.sim.SimSession) final pieceCounts:Array<Int>;
 
-  function new(type:ShapeType, a:Float, b:Float, c:Float, ?vertices:Array<Float>, ?pieceCounts:Array<Int>) {
-    this.type = type;
-    this.a = a;
-    this.b = b;
-    this.c = c;
+  function new(public final type:ShapeType, final a:Float, final b:Float, final c:Float, ?vertices:Array<Float>,
+      ?pieceCounts:Array<Int>) {
     this.vertices = vertices?.copy() ?? [];
     this.pieceCounts = pieceCounts?.copy() ?? [];
   }
 
-  public static function box(halfX:Float, halfY:Float, halfZ:Float):SimShape return new SimShape(ShapeType.Box,
+  public static function box(halfX:Float, halfY:Float, halfZ:Float):SimShape return SimShape(ShapeType.Box,
     halfX,
     halfY,
     halfZ);
 
-  public static function sphere(radius:Float):SimShape return new SimShape(ShapeType.Sphere, radius, 0.0, 0.0);
+  public static function sphere(radius:Float):SimShape return SimShape(ShapeType.Sphere, radius, 0.0, 0.0);
 
   /** A solid cylinder along local +Z, of full height `height`. */
-  public static function cylinder(radius:Float, height:Float):SimShape return new SimShape(ShapeType.Cylinder,
+  public static function cylinder(radius:Float, height:Float):SimShape return SimShape(ShapeType.Cylinder,
     radius,
     height,
     0.0);
@@ -38,10 +31,10 @@ class SimShape {
    * An infinite plane through the object's origin facing its local +Z, such
    * as a ground plane; only static objects may be planes.
    */
-  public static function plane():SimShape return new SimShape(ShapeType.Plane, 0.0, 0.0, 1.0);
+  public static function plane():SimShape return SimShape(ShapeType.Plane, 0.0, 0.0, 1.0);
 
   /** A capsule along local +Z; length is between its hemisphere centres. */
-  public static function capsule(radius:Float, length:Float):SimShape return new SimShape(ShapeType.Capsule,
+  public static function capsule(radius:Float, length:Float):SimShape return SimShape(ShapeType.Capsule,
     radius,
     length,
     0.0);
@@ -55,7 +48,7 @@ class SimShape {
     for (value in vertices) {
       if (!Math.isFinite(value)) throw "Convex hull coordinates must be finite";
     }
-    return new SimShape(ShapeType.Convex, 0, 0, 0, vertices);
+    return SimShape(ShapeType.Convex, 0, 0, 0, vertices);
   }
 
   public function convexVertices():ReadonlyArray<Float> return vertices;
@@ -63,13 +56,14 @@ class SimShape {
   /** One body made of separate hulls; holes and concave gaps remain empty. */
   public static function compoundConvex(pieces:Array<Array<Float>>):SimShape {
     if (pieces == null || pieces.length == 0) throw "A compound needs at least one convex piece";
-    var coordinates:Array<Float> = [], counts:Array<Int> = [];
+    final coordinates:Array<Float> = [];
+    final counts:Array<Int> = [];
     for (piece in pieces) {
-      var validated = convex(piece);
+      final validated = convex(piece);
       counts.push(piece.length);
       for (value in validated.convexVertices()) coordinates.push(value);
     }
-    return new SimShape(ShapeType.Compound, 0, 0, 0, coordinates, counts);
+    return SimShape(ShapeType.Compound, 0, 0, 0, coordinates, counts);
   }
 
   public function convexPieceCounts():ReadonlyArray<Int> return pieceCounts;
@@ -87,7 +81,9 @@ class SimShape {
     case Convex | Compound:
       var radius = 0.0;
       for (i in 0...(vertices.length / 3).toInt()) {
-        var x = vertices[3 * i], y = vertices[3 * i + 1], z = vertices[3 * i + 2];
+        final x = vertices[3 * i];
+        final y = vertices[3 * i + 1];
+        final z = vertices[3 * i + 2];
         radius = Math.max(radius, Math.sqrt(x * x + y * y + z * z));
       }
       radius;
@@ -106,7 +102,7 @@ class SimShape {
     case Capsule:
       {x: a, y: a, z: b * 0.5 + a};
     case Convex | Compound:
-      var extents = [0.0, 0.0, 0.0];
+      final extents = [0.0, 0.0, 0.0];
       for (i in 0...vertices.length) extents[i % 3] = Math.max(extents[i % 3], Math.abs(vertices[i]));
       {
         x: extents[0], y: extents[1], z: extents[2]
@@ -116,7 +112,7 @@ class SimShape {
   };
 
   public function toNative():nksim_shape_desc {
-    var value = new nksim_shape_desc();
+    final value = new nksim_shape_desc();
     value.set_struct_size(nksim_shape_desc.byteSize());
     value.set_type(type);
     value.set_parameters(0, a);

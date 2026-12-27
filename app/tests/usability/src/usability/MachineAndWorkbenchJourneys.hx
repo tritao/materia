@@ -10,21 +10,18 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver)
 class MachineAndWorkbenchJourneys {
-  final suite:UsabilitySuite;
 
-  function new(suite:UsabilitySuite) {
-    this.suite = suite;
-  }
+  function new(final suite:UsabilitySuite) {}
 
-  public static function previewAvailabilityAndTelemetry(suite:UsabilitySuite):Void new MachineAndWorkbenchJourneys(suite)
+  public static function previewAvailabilityAndTelemetry(suite:UsabilitySuite):Void MachineAndWorkbenchJourneys(suite)
     .previewAvailabilityAndTelemetryImpl();
-  public static function machineControlAndCnc(suite:UsabilitySuite):Void new MachineAndWorkbenchJourneys(suite)
+  public static function machineControlAndCnc(suite:UsabilitySuite):Void MachineAndWorkbenchJourneys(suite)
     .machineControlAndCncImpl();
-  public static function sensorsAndInspectionCamera(suite:UsabilitySuite):Void new MachineAndWorkbenchJourneys(suite)
+  public static function sensorsAndInspectionCamera(suite:UsabilitySuite):Void MachineAndWorkbenchJourneys(suite)
     .sensorsAndInspectionCameraImpl();
-  public static function codeTabsAndMaterials(suite:UsabilitySuite):Void new MachineAndWorkbenchJourneys(suite)
+  public static function codeTabsAndMaterials(suite:UsabilitySuite):Void MachineAndWorkbenchJourneys(suite)
     .codeTabsAndMaterialsImpl();
-  public static function extrusionsAndCuttingPlan(suite:UsabilitySuite):Void new MachineAndWorkbenchJourneys(suite)
+  public static function extrusionsAndCuttingPlan(suite:UsabilitySuite):Void MachineAndWorkbenchJourneys(suite)
     .extrusionsAndCuttingPlanImpl();
 
   /**
@@ -32,9 +29,9 @@ class MachineAndWorkbenchJourneys {
    * Telemetry says how to get data instead of showing an empty plot.
    */
   function previewAvailabilityAndTelemetryImpl():Void {
-    var editor = suite.launch();
+    final editor = suite.launch();
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       checkIdleTelemetry(editor, at);
       editor.click(UsabilitySuite.named(editor, ["Simulate", "Simulate mode"], at), AccessibilityRole.Button);
       editor.click("Sensors", AccessibilityRole.Tab);
@@ -59,7 +56,7 @@ class MachineAndWorkbenchJourneys {
    * the Test backend supports no level, so both Preview buttons are disabled until MuJoCo is chosen again.
    */
   function checkPreviewLevels(editor:UiDriver, at:String):Void {
-    var preview = UsabilitySuite.named(editor, ["Preview", "Simulation: Preview selected fidelity"], at);
+    final preview = UsabilitySuite.named(editor, ["Preview", "Simulation: Preview selected fidelity"], at);
     UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, "Kinematic"),
       "Kinematic cannot be chosen without a print job" + at);
     editor.reveal("Kinematic is unavailable: it needs a project with a generated print job", AccessibilityRole.Text);
@@ -92,11 +89,11 @@ class MachineAndWorkbenchJourneys {
   function machineControlAndCncImpl():Void {
     for (size in UsabilitySuite.MACHINE_WINDOWS) {
       suite.closeEditor();
-      var editor = suite.launchMachine();
+      final editor = suite.launchMachine();
       editor.click("Collapse Usability mill", AccessibilityRole.Button);
       UsabilitySuite.check(editor.visible("Expand Usability mill", AccessibilityRole.Button),
         "the machine's branch folds");
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       jogAxis(editor, at);
       typeAxisPosition(editor, at);
       changeInitialPose(editor, at);
@@ -109,7 +106,7 @@ class MachineAndWorkbenchJourneys {
     editor.click("Machine", AccessibilityRole.Tab);
     UsabilitySuite.checkAxis(editor, "X", MachineFixture.START, "the machine opens in its initial pose" + at);
     suite.step("machine controls" + at);
-    var slider = "x position (mm)";
+    final slider = "x position (mm)";
     editor.clickNode(editor.reveal(slider, AccessibilityRole.Slider));
     UsabilitySuite.check(editor.find("X · 50 mm", AccessibilityRole.Text) == null,
       "clicking along the slider moves X" + at);
@@ -216,7 +213,7 @@ class MachineAndWorkbenchJourneys {
     editor.click(UsabilitySuite.named(editor, ["Stop", "Simulation: Stop and return to Design"], at),
       AccessibilityRole.Button);
     editor.waitFor("the simulation to stop", _ -> {
-      var button = editor.find("Max X", AccessibilityRole.Button);
+      final button = editor.find("Max X", AccessibilityRole.Button);
       editor.shows("Design ·") && button != null && UiDriver.isEnabled(button);
     });
     UsabilitySuite.checkAxis(editor, "X", MachineFixture.START, "running the job leaves the design pose alone" + at);
@@ -284,7 +281,7 @@ class MachineAndWorkbenchJourneys {
 
   /** Clicks line `number` of the program listing. */
   static function pickLine(editor:UiDriver, number:Int):Void {
-    var text = MachineFixture.program().split("\n")[number - 1];
+    final text = MachineFixture.program().split("\n")[number - 1];
     editor.clickNode(editor.reveal('Line $number: $text', AccessibilityRole.CollectionItem));
   }
 
@@ -296,8 +293,8 @@ class MachineAndWorkbenchJourneys {
   function sensorsAndInspectionCameraImpl():Void {
     for (size in UsabilitySuite.PART_WINDOWS) {
       suite.closeEditor();
-      var editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
-      var at = UsabilitySuite.resizePart(editor, size);
+      final editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
+      final at = UsabilitySuite.resizePart(editor, size);
       editor.click("Sensors", AccessibilityRole.Tab);
       editLidar(editor, at);
       refuseDuplicateName(editor, at);
@@ -306,7 +303,7 @@ class MachineAndWorkbenchJourneys {
     }
     repairDuplicateNames();
     suite.closeEditor();
-    var editor = suite.launchMachine();
+    final editor = suite.launchMachine();
     for (size in UsabilitySuite.PART_WINDOWS) checkMachineSensors(editor, UsabilitySuite.resizePart(editor, size));
     lookThroughInspectionCamera(editor);
   }
@@ -323,7 +320,7 @@ class MachineAndWorkbenchJourneys {
       && editor.fieldValue("Field of view (°)") == "180",
       "the scan angles are kept in degrees" + at);
     suite.step("scan angles" + at);
-    var angles = [["Roll (°)", "10"], ["Pitch (°)", "20"], ["Yaw (°)", "30"]];
+    final angles = [["Roll (°)", "10"], ["Pitch (°)", "20"], ["Yaw (°)", "30"]];
     for (angle in angles) UsabilitySuite.commit(editor, angle[0], angle[1]);
     for (angle in angles)
       UsabilitySuite.check(editor.fieldValue(angle[0]) == angle[1], '"${angle[0]}" keeps what was typed' + at);
@@ -335,7 +332,7 @@ class MachineAndWorkbenchJourneys {
 
   /** A name another sensor has is refused beside the field, and the sensor keeps its own. */
   function refuseDuplicateName(editor:UiDriver, at:String):Void {
-    var refusal = 'Another sensor is already named "lidar 1"';
+    final refusal = 'Another sensor is already named "lidar 1"';
     UsabilitySuite.commit(editor, "Name", "lidar 1");
     editor.reveal(refusal, AccessibilityRole.Text);
     UsabilitySuite.check(editor.find("lidar 2 · lidar", AccessibilityRole.Button) != null,
@@ -371,21 +368,22 @@ class MachineAndWorkbenchJourneys {
   /** Two sensors saved under one name are reported at the top of the panel, above everything, until one is renamed. */
   function repairDuplicateNames():Void {
     suite.closeEditor();
-    var folder = suite.newFolder(), path = folder + "/sensors.materia";
-    var session = new app.project.ProjectDocumentSession(false);
+    final folder = suite.newFolder();
+    final path = folder + "/sensors.materia";
+    final session = app.project.ProjectDocumentSession(false);
     _ = session.sensors.add("lidar");
     session.save(path);
     session.dispose();
-    var saved = std.fs.Files.readText(path).unwrap();
+    final saved = std.fs.Files.readText(path).unwrap();
     UsabilitySuite.check(saved.contains("lidar 2"), "the scene is saved with two LiDARs");
     std.fs.Files.writeText(path, saved.replace("lidar 2", "lidar 1")).unwrap();
 
-    var editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
+    final editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
     editor.openFile(path);
     editor.click("Sensors", AccessibilityRole.Tab);
-    var problem = 'lidar 1: duplicate sensor name "lidar 1"';
+    final problem = 'lidar 1: duplicate sensor name "lidar 1"';
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       UsabilitySuite.check(editor.visible(problem, AccessibilityRole.Text), "the duplicate name is reported" + at);
       UsabilitySuite.check(editor.require(problem).viewportBounds().y < editor.require("ROBOTS").viewportBounds().y,
         "the report is above the settings" + at);
@@ -417,7 +415,7 @@ class MachineAndWorkbenchJourneys {
     editor.click("Collapse scene controls", AccessibilityRole.Button);
     for (size in UsabilitySuite.PART_WINDOWS) {
       for (escape in [false, true]) {
-        var at = UsabilitySuite.resizePart(editor, size);
+        final at = UsabilitySuite.resizePart(editor, size);
         editor.click("Open inspection camera", AccessibilityRole.Button);
         UsabilitySuite.check(editor.visible("Inspection camera", AccessibilityRole.Tab), "Camera opens its panel" + at);
         suite.step("inspection camera docked" + at);
@@ -443,7 +441,7 @@ class MachineAndWorkbenchJourneys {
 
   /** Zooms in with the button, or out with the button and then the wheel, until that button is disabled. */
   static function zoomToLimit(editor:UiDriver, closer:Bool, at:String):Void {
-    var button = closer ? "Zoom +" : "Zoom -";
+    final button = closer ? "Zoom +" : "Zoom -";
     editor.click(button, AccessibilityRole.Button);
     if (closer) {
       for (_ in 0...20) {
@@ -464,9 +462,9 @@ class MachineAndWorkbenchJourneys {
    * The demo's building is a BIM model, which has no Code or materials, so this opens a project of two HXON buildings.
    */
   function codeTabsAndMaterialsImpl():Void {
-    var folder = suite.newFolder(),
-      project = folder + "/homes.project.hxon",
-      source = UsabilitySuite.readRepository(UsabilitySuite.BUILDING);
+    final folder = suite.newFolder();
+    final project = folder + "/homes.project.hxon";
+    final source = UsabilitySuite.readRepository(UsabilitySuite.BUILDING);
     for (name in ["north", "south"]) {
       std.fs.Files.createDirectory(folder + "/" + name).unwrap();
       std.fs.Files.writeText(folder + "/" + name + "/home.hxon", source).unwrap();
@@ -479,10 +477,10 @@ class MachineAndWorkbenchJourneys {
       '  document "South" #b1 { kind = "building" source = "south/home.hxon" }',
       '}'
     ].join("\n")).unwrap();
-    var editor = suite.launchDocument(folder, project);
+    final editor = suite.launchDocument(folder, project);
     editor.click("Code", AccessibilityRole.Tab);
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       repairCode(editor, at);
       editMaterial(editor, at);
       lookThroughDrawings(editor, at);
@@ -493,13 +491,14 @@ class MachineAndWorkbenchJourneys {
 
   /** An error is shown and leads to its line; Undo removes it, and valid text brought back waits without an error. */
   function repairCode(editor:UiDriver, at:String):Void {
-    var code = "HXON source", accepted = editor.fieldValue(code);
+    final code = "HXON source";
+    final accepted = editor.fieldValue(code);
     UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text)
       && !editor.enabled("Apply", AccessibilityRole.Button),
       "unchanged Code has nothing to apply" + at);
     suite.step("code" + at);
 
-    var renamed = accepted.replace("Apartment", "Studio");
+    final renamed = accepted.replace("Apartment", "Studio");
     editor.replaceText(code, renamed);
     editor.pressKey(UiKey.Enter, UiModifier.Control);
     UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text) && editor.fieldValue(code) == renamed,
@@ -509,7 +508,7 @@ class MachineAndWorkbenchJourneys {
     editor.pressKey(UiKey.Enter, UiModifier.Control);
     UsabilitySuite.check(editor.visible("Draft has errors", AccessibilityRole.Text), "a broken text says so" + at);
     suite.step("code error" + at);
-    var error = UsabilitySuite.startingWith(editor, "Not applied: Line ");
+    final error = UsabilitySuite.startingWith(editor, "Not applied: Line ");
     editor.click(error, AccessibilityRole.Button);
     UsabilitySuite.check(editor.visible(error, AccessibilityRole.Button)
       && editor.fieldValue(code) == renamed + "\nlevel {",
@@ -548,7 +547,8 @@ class MachineAndWorkbenchJourneys {
 
   /** Escape closes an unchanged form, asks before it loses a changed one, and a second Escape keeps that. */
   function editMaterial(editor:UiDriver, at:String):Void {
-    var name = "Material name", question = "Discard the unsaved changes to Test brick?";
+    final name = "Material name";
+    final question = "Discard the unsaved changes to Test brick?";
     editor.click("Assemblies", AccessibilityRole.Button);
     UsabilitySuite.press(editor, "Material library");
     suite.step("material library" + at);
@@ -608,8 +608,9 @@ class MachineAndWorkbenchJourneys {
 
   /** Two files of one name show their folders, and closing the last tab leads to the Start page. */
   function closeEveryTab(editor:UiDriver, folder:String):Void {
-    var alone = "Close home.hxon (Ctrl+W)", north = "Close north/home.hxon (Ctrl+W)";
-    var south = "Close south/home.hxon (Ctrl+W)";
+    final alone = "Close home.hxon (Ctrl+W)";
+    final north = "Close north/home.hxon (Ctrl+W)";
+    final south = "Close south/home.hxon (Ctrl+W)";
     UsabilitySuite.check(editor.visible(alone, AccessibilityRole.Button), "one tab goes by its file name");
     editor.click("Documents", AccessibilityRole.Tab);
     suite.step("documents");
@@ -637,17 +638,17 @@ class MachineAndWorkbenchJourneys {
   function extrusionsAndCuttingPlanImpl():Void {
     for (size in UsabilitySuite.PART_WINDOWS) {
       suite.closeEditor();
-      var editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
+      final editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
       insertExtrusions(editor, UsabilitySuite.resizePart(editor, size));
     }
 
     suite.closeEditor();
-    var part = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
+    final part = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
     UsabilitySuite.runFromPalette(part, "New part");
     checkExtrusionLock(part, "This document is a single part. Extrusions can be added to scene documents.",
       UsabilitySuite.SKETCH_PANEL_REPEATS);
     suite.closeEditor();
-    var building = UiDriver.openPart(suite.fonts, suite.events, suite.newFolder(), UsabilitySuite.BUILDING, 1600.0,
+    final building = UiDriver.openPart(suite.fonts, suite.events, suite.newFolder(), UsabilitySuite.BUILDING, 1600.0,
       1000.0);
     suite.open = building;
     building.click("Code", AccessibilityRole.Tab);
@@ -656,10 +657,11 @@ class MachineAndWorkbenchJourneys {
     for (size in UsabilitySuite.PART_WINDOWS) {
       suite.closeEditor();
       // The panel reads the plan beside the project, so the shipped one is never written to.
-      var folder = suite.newFolder(), path = folder + "/mill.mtrg";
+      final folder = suite.newFolder();
+      final path = folder + "/mill.mtrg";
       MachineFixture.write(path);
       std.fs.Files.writeText(path + ".sheet.json", UsabilitySuite.readRepository(UsabilitySuite.CUTTING_PLAN)).unwrap();
-      var editor = suite.launchDocument(folder, path);
+      final editor = suite.launchDocument(folder, path);
       editor.waitFor("the project to open", _ -> editor.visible("Usability mill", AccessibilityRole.TreeItem));
       cutSheet(editor, UsabilitySuite.resizePart(editor, size));
     }
@@ -674,7 +676,9 @@ class MachineAndWorkbenchJourneys {
     UsabilitySuite.check(!editor.enabled("Repeat last", AccessibilityRole.Button),
       "there is nothing to repeat yet" + at);
     suite.step("extrusion library" + at);
-    var length = "Cut length (mm)", update = "Update preview (Enter)", failure = "Could not preview part: ";
+    final length = "Cut length (mm)";
+    final update = "Update preview (Enter)";
+    final failure = "Could not preview part: ";
     editor.replaceText(length, "0");
     UsabilitySuite.check(editor.visible("Enter a positive cut length in mm.", AccessibilityRole.Text)
       && !editor.enabled("Insert part", AccessibilityRole.Button), "a length of zero is refused" + at);
@@ -711,7 +715,7 @@ class MachineAndWorkbenchJourneys {
   function checkExtrusionLock(editor:UiDriver, reason:String, ?repeats:Array<String>):Void {
     UsabilitySuite.runFromPalette(editor, "Extrusion library");
     for (size in UsabilitySuite.PART_WINDOWS) {
-      var at = UsabilitySuite.resizePart(editor, size);
+      final at = UsabilitySuite.resizePart(editor, size);
       UsabilitySuite.check(editor.visible(reason, AccessibilityRole.Text), 'the library says "$reason"' + at);
       UsabilitySuite.check(!editor.enabled("Insert part", AccessibilityRole.Button)
         && !editor.enabled("Repeat last", AccessibilityRole.Button) && editor.enabled("New scene",
@@ -722,7 +726,7 @@ class MachineAndWorkbenchJourneys {
 
   /** Allocate, Release and the inline confirmation each show at once, and Undo and Redo follow. */
   function cutSheet(editor:UiDriver, at:String):Void {
-    var confirm = "Confirm completed cutting…";
+    final confirm = "Confirm completed cutting…";
     editor.click("Inspector", AccessibilityRole.Tab);
     editor.reveal("Cut planning", AccessibilityRole.Text);
     // The plan has a history of its own, and until its first edit its buttons are named like the toolbar's.

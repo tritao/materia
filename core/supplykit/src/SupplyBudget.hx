@@ -153,7 +153,7 @@ class SupplyBudgetBuilder {
   public final account:QuantityAccount;
 
   public function new(revision:String = "", option:String = "default") {
-    account = new QuantityAccount(revision, option);
+    account = QuantityAccount(revision, option);
   }
 
   /**
@@ -176,23 +176,23 @@ class SupplyBudgetBuilder {
     final sunEx = SupplyBudget.money(netQuantity * sundriesRateExVat);
     final sunVat = SupplyBudget.money(sunEx * vatRate);
     final sunInc = SupplyBudget.money(sunEx + sunVat);
-    final line = new BudgetLine(category, id, label, unit, SupplyBudget.round6(netQuantity),
+    final line = BudgetLine(category, id, label, unit, SupplyBudget.round6(netQuantity),
       SupplyBudget.round6(orderedQuantity), wastePct, QuantityBasis.Ordered, SupplyBudget.round2(materialRateExVat),
       SupplyBudget.round2(labourRateExVat), SupplyBudget.round2(sundriesRateExVat), matEx, matVat, matInc, labEx,
       labVat, labInc, sunEx, sunVat, sunInc, SupplyBudget.money(matEx + labEx + sunEx),
       SupplyBudget.money(matInc + labInc + sunInc), supplyLine);
     lines.push(line);
 
-    try account.add(new AccountedItem(orderedPath, '$label (ordered)',
-      new MeasuredQuantity(line.orderedQuantity, unit, QuantityBasis.Ordered), SupplyStatus.Supplied(supplyLine)));
-    try account.add(new AccountedItem(netPath, '$label (net geometry)',
-      new MeasuredQuantity(line.netQuantity, unit, QuantityBasis.Net), SupplyStatus.Included(supplyLine)));
-    try account.add(new AccountedItem(labourPath, '$label labour',
-      new MeasuredQuantity(line.netQuantity, 'labour/$unit', QuantityBasis.Net),
+    try account.add(AccountedItem(orderedPath, '$label (ordered)',
+      MeasuredQuantity(line.orderedQuantity, unit, QuantityBasis.Ordered), SupplyStatus.Supplied(supplyLine)));
+    try account.add(AccountedItem(netPath, '$label (net geometry)',
+      MeasuredQuantity(line.netQuantity, unit, QuantityBasis.Net), SupplyStatus.Included(supplyLine)));
+    try account.add(AccountedItem(labourPath, '$label labour',
+      MeasuredQuantity(line.netQuantity, 'labour/$unit', QuantityBasis.Net),
       labourRateExVat > 0 ? SupplyStatus.Supplied('labour-$id') : SupplyStatus.NotSupplied));
     if (sundriesPath != "") {
-      try account.add(new AccountedItem(sundriesPath, '$label sundries',
-        new MeasuredQuantity(line.netQuantity, 'sundries/$unit', QuantityBasis.Net),
+      try account.add(AccountedItem(sundriesPath, '$label sundries',
+        MeasuredQuantity(line.netQuantity, 'sundries/$unit', QuantityBasis.Net),
         sundriesRateExVat > 0 ? SupplyStatus.Supplied('sundries-$id') : SupplyStatus.NotSupplied));
     }
     return Ok(line);
@@ -214,7 +214,7 @@ class SupplyBudgetBuilder {
     final sunVat = SupplyBudget.money(sunEx * vatRate);
     final sunInc = SupplyBudget.money(sunEx + sunVat);
     final roundedQty = SupplyBudget.round6(quantity);
-    final line = new BudgetLine(category, id, label, unit, roundedQty, roundedQty, 0.0, basis,
+    final line = BudgetLine(category, id, label, unit, roundedQty, roundedQty, 0.0, basis,
       SupplyBudget.round2(materialRateExVat), SupplyBudget.round2(labourRateExVat),
       SupplyBudget.round2(sundriesRateExVat), SupplyBudget.money(materialsExVat), SupplyBudget.money(materialsVat),
       SupplyBudget.money(materialsIncVat), labEx, labVat, labInc, sunEx, sunVat, sunInc,
@@ -222,10 +222,10 @@ class SupplyBudgetBuilder {
       supplyLine);
     lines.push(line);
 
-    try account.add(new AccountedItem(itemPath, label, new MeasuredQuantity(roundedQty, unit, basis),
+    try account.add(AccountedItem(itemPath, label, MeasuredQuantity(roundedQty, unit, basis),
       SupplyStatus.Supplied(supplyLine)));
-    try account.add(new AccountedItem(labourPath, labourLabel != "" ? labourLabel : '$label labour',
-      new MeasuredQuantity(roundedQty, 'labour/$unit', QuantityBasis.Net),
+    try account.add(AccountedItem(labourPath, labourLabel != "" ? labourLabel : '$label labour',
+      MeasuredQuantity(roundedQty, 'labour/$unit', QuantityBasis.Net),
       labourRateExVat > 0 ? SupplyStatus.Supplied('labour-$id') : SupplyStatus.NotSupplied));
     return Ok(line);
   }
@@ -236,8 +236,8 @@ class SupplyBudgetBuilder {
   /** Records a percentage stock-loss allowance in `account` (rejected by `verify` if targeting `Ordered`/`Lot`). */
   public function addLossAllowance(path:String, label:String, quantity:Float, unit:String, supplyLine:String,
       appliesTo:String):Result<Void, String>
-    return account.add(new AccountedItem(path, label,
-      new MeasuredQuantity(SupplyBudget.round6(quantity), unit, QuantityBasis.Net),
+    return account.add(AccountedItem(path, label,
+      MeasuredQuantity(SupplyBudget.round6(quantity), unit, QuantityBasis.Net),
       SupplyStatus.Supplied(supplyLine), true, appliesTo));
 
   /** Merges a child `QuantityAccount` into this budget's account. */
@@ -257,9 +257,15 @@ class SupplyBudgetBuilder {
     for (cat in orderedCategories) {
       final subset = lines.filter(l -> l.category == cat);
       if (subset.length == 0) continue;
-      var matEx = 0.0, matVat = 0.0, matInc = 0.0;
-      var labEx = 0.0, labVat = 0.0, labInc = 0.0;
-      var sunEx = 0.0, sunVat = 0.0, sunInc = 0.0;
+      var matEx = 0.0;
+      var matVat = 0.0;
+      var matInc = 0.0;
+      var labEx = 0.0;
+      var labVat = 0.0;
+      var labInc = 0.0;
+      var sunEx = 0.0;
+      var sunVat = 0.0;
+      var sunInc = 0.0;
       for (l in subset) {
         matEx += l.materialsExVat;
         matVat += l.materialsVat;
@@ -271,13 +277,13 @@ class SupplyBudgetBuilder {
         sunVat += l.sundriesVat;
         sunInc += l.sundriesIncVat;
       }
-      byCategory.push(new BudgetCategoryRollup(cat, categoryTitles.get(cat) ?? cat, subset.length,
+      byCategory.push(BudgetCategoryRollup(cat, categoryTitles.get(cat) ?? cat, subset.length,
         SupplyBudget.money(matEx), SupplyBudget.money(matVat), SupplyBudget.money(matInc), SupplyBudget.money(labEx),
         SupplyBudget.money(labVat), SupplyBudget.money(labInc), SupplyBudget.money(sunEx), SupplyBudget.money(sunVat),
         SupplyBudget.money(sunInc), SupplyBudget.money(matEx + labEx + sunEx),
         SupplyBudget.money(matInc + labInc + sunInc)));
     }
-    return Ok(new SupplyBudget(account.revision, account.option, lines.copy(), byCategory, account));
+    return Ok(SupplyBudget(account.revision, account.option, lines.copy(), byCategory, account));
   }
 }
 
@@ -286,11 +292,8 @@ class SupplyBudgetBuilder {
  * and a verified `QuantityAccount`.
  */
 class SupplyBudget {
-  public final revision:String;
-  public final option:String;
   public final lines:ReadonlyArray<BudgetLine>;
   public final byCategory:ReadonlyArray<BudgetCategoryRollup>;
-  public final account:QuantityAccount;
 
   public final totalMaterialsExVat:Float;
   public final totalMaterialsVat:Float;
@@ -304,17 +307,20 @@ class SupplyBudget {
   public final grandTotalExVat:Float;
   public final grandTotalIncVat:Float;
 
-  internal function new(revision:String, option:String, lines:Array<BudgetLine>,
-      byCategory:Array<BudgetCategoryRollup>, account:QuantityAccount) {
-    this.revision = revision;
-    this.option = option;
+  internal function new(public final revision:String, public final option:String, lines:Array<BudgetLine>,
+      byCategory:Array<BudgetCategoryRollup>, public final account:QuantityAccount) {
     this.lines = lines;
     this.byCategory = byCategory;
-    this.account = account;
 
-    var matEx = 0.0, matVat = 0.0, matInc = 0.0;
-    var labEx = 0.0, labVat = 0.0, labInc = 0.0;
-    var sunEx = 0.0, sunVat = 0.0, sunInc = 0.0;
+    var matEx = 0.0;
+    var matVat = 0.0;
+    var matInc = 0.0;
+    var labEx = 0.0;
+    var labVat = 0.0;
+    var labInc = 0.0;
+    var sunEx = 0.0;
+    var sunVat = 0.0;
+    var sunInc = 0.0;
     for (c in byCategory) {
       matEx += c.materialsExVat;
       matVat += c.materialsVat;
@@ -366,7 +372,7 @@ class SupplyBudget {
 
   /** Renders a human-readable Markdown summary of categories, line items, and totals. */
   public function summary(title:String, subtitle:String = ""):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append('# ${SupplyPlan.cell(title)}\n\n');
     if (subtitle.trim() != "") out.append('$subtitle\n\n');
     out.append("## By category\n\n");
@@ -432,7 +438,7 @@ class SupplyBudget {
       final better = best == null
         || (old == best.old ? candidate.unit() < best.delivered.unit() : !old);
       if (better) {
-        best = new CatalogOfferMatch(product, offer, supplier, candidate, catalog.input.vat, perEuro, old);
+        best = CatalogOfferMatch(product, offer, supplier, candidate, catalog.input.vat, perEuro, old);
       }
     }
     return Ok(best);
@@ -451,7 +457,7 @@ class SupplyBudget {
     final matEx = money(orderedPacks * spec.packPriceExVat + spec.freightExVat);
     final matVat = money(matEx * spec.vatPercent / 100.0);
     final matInc = money(matEx + matVat);
-    return new SheetOrderQuote(spec.productId, spec.productName, spec.offerName, spec.supplierName, spec.widthMm,
+    return SheetOrderQuote(spec.productId, spec.productName, spec.offerName, spec.supplierName, spec.widthMm,
       spec.lengthMm, sheetArea, spec.packSheets, orderedPacks, orderedSheets, orderedArea, wasteArea, wastePct, matEx,
       matVat, matInc);
   }
@@ -474,7 +480,7 @@ class SupplyBudget {
     final matEx = money(delivered.goods + delivered.freight + delivered.duty);
     final matVat = money(delivered.vat);
     final matInc = money(delivered.total());
-    return new SheetOrderQuote(match.product.id(), match.product.name(), match.offer.name(), match.supplier.name(),
+    return SheetOrderQuote(match.product.id(), match.product.name(), match.offer.name(), match.supplier.name(),
       widthMm, lengthMm, sheetArea, packSheets, orderedPacks, orderedSheets, orderedArea, wasteArea, wastePct, matEx,
       matVat, matInc);
   }
@@ -495,7 +501,7 @@ class SupplyBudget {
       final sundries = money(target.quantity * part.sundries);
       final materials = target.allowance - labour - sundries;
       final contracted = part.contract ? materials * (100 + settings.contractVat) / (100 + settings.vat) : materials;
-      result.push(new AllowanceComparison(row, target.quantity, target.unit, target.allowance, labour, sundries,
+      result.push(AllowanceComparison(row, target.quantity, target.unit, target.allowance, labour, sundries,
         contracted, marketCost(row, true), marketCost(row, false)));
     }
     return Ok(result);
@@ -503,7 +509,8 @@ class SupplyBudget {
 
   /** Computes the local or imported market material cost for one supply part. */
   public static function marketCost(row:PartSupply, local:Bool):MarketCost {
-    var total = 0.0, old = false;
+    var total = 0.0;
+    var old = false;
     final missing:Array<String> = [];
     for (entry in row.items) {
       final best = entry.supply.best(local);
@@ -515,12 +522,13 @@ class SupplyBudget {
         if (best.old) old = true;
       }
     }
-    return new MarketCost(money(total), missing, old);
+    return MarketCost(money(total), missing, old);
   }
 
   /** Renders a Markdown comparison table of budgeted allowances vs local and imported market offers. */
   public static function renderAllowances(plan:SupplyPlan, rows:Array<AllowanceComparison>):String {
-    final settings = plan.catalog.input, euros = SupplyPlan.euros;
+    final settings = plan.catalog.input;
+    final euros = SupplyPlan.euros;
     final out = [
       '# Allowances and offers · ${SupplyPlan.cell(settings.header.labels[0])}',
       "",
@@ -531,7 +539,8 @@ class SupplyBudget {
       "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
     ];
     for (row in rows) {
-      final part = row.supply.part, items = row.supply.items.length;
+      final part = row.supply.part;
+      final items = row.supply.items.length;
       final contracted = part.contract ? euros(row.contracted) : "–";
       out.push('| ${part.cost} ${SupplyPlan.cell(part.name())} | ${Numbers.fixed(row.quantity, 2)} ${row.unit} | '
         + '${euros(row.allowance)} | ${euros(row.labour)} | ${euros(row.sundries)} | ${euros(row.materials())} | '
@@ -547,7 +556,8 @@ class SupplyBudget {
   static function marketCell(cost:MarketCost, items:Int):String {
     final priced = items - cost.missing.length;
     if (priced == 0) return "–";
-    final note = cost.old ? " · old price" : "", total = SupplyPlan.euros(cost.total);
+    final note = cost.old ? " · old price" : "";
+    final total = SupplyPlan.euros(cost.total);
     return priced == items ? total + note : '$total for $priced of $items$note';
   }
 
@@ -557,7 +567,7 @@ class SupplyBudget {
   public static function round6(n:Float):Float return n.roundTo(6);
 
   public static function slug(text:String, fallback:String = "item"):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     final lower = text.trim().toLowerCase();
     for (c in lower.codePoints()) {
       final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code) || c == "-".code;

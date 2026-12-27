@@ -61,12 +61,12 @@ import std.json.Json;
  */
 class BlueprintEditorTests {
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception("BlueprintEditorTests failed: " + message);
+    if (!ok) throw Exception("BlueprintEditorTests failed: " + message);
   }
 
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.5):Void {
     if (Math.abs(actual - expected) > tolerance)
-      throw new Exception('BlueprintEditorTests failed ($message): expected $expected, got $actual');
+      throw Exception('BlueprintEditorTests failed ($message): expected $expected, got $actual');
   }
 
   static function lugPartSource():String {
@@ -191,21 +191,21 @@ class BlueprintEditorTests {
   }
 
   static function requireVolume(session:BlueprintAssemblySession, id:String):Float {
-    final comp = session.compiled(id) ?? throw new Exception('Missing compiled solid for #$id');
+    final comp = session.compiled(id) ?? throw Exception('Missing compiled solid for #$id');
     return comp.part.volume();
   }
 
   static function requirePort(comp:cadkit.parametric.BlueprintCompiler.CompiledBlueprint,
       name:String):cadkit.parametric.BlueprintCompiler.ResolvedPort {
-    return comp.port(name) ?? throw new Exception('Missing resolved port "$name" on ${comp.componentId}');
+    return comp.port(name) ?? throw Exception('Missing resolved port "$name" on ${comp.componentId}');
   }
 
   static function renderPanelLabels(session:BlueprintAssemblySession, targetId:String,
       ?onRetry:() -> Void):Array<String> {
     final collected:Array<String> = [];
-    final ui = new UiContext(null, TestPaths.hostFonts());
-    final frame = new LayoutFrame(420, 1600);
-    final root = ui.submit(new ContextView(ctx -> BlueprintInspectorPanel.build(session, targetId, ctx, true,
+    final ui = UiContext(null, TestPaths.hostFonts());
+    final frame = LayoutFrame(420, 1600);
+    final root = ui.submit(ContextView(ctx -> BlueprintInspectorPanel.build(session, targetId, ctx, true,
       onRetry)), frame);
     root.walk(node -> {
       final txt = node.text;
@@ -251,7 +251,7 @@ class BlueprintEditorTests {
       ? Ok(stepFile) : Err('Unknown asset "$asset"');
 
     final initialSource = '// Wave 4 M3 live editor assembly\nassembly "Unified Cell" {\n  length_unit = "mm"\n}\n';
-    final session = new BlueprintAssemblySession();
+    final session = BlueprintAssemblySession();
     defer session.dispose();
 
     final opened = session.open(initialSource, registry, assetResolver).unwrap();
@@ -259,37 +259,37 @@ class BlueprintEditorTests {
 
     // 1. Insert ALL FOUR component kinds + XyzStageBlueprint (5 component kinds / 6 occurrences with 2 window depths)
     final lugId = session.insertComponent("parts/pivot-lug", "Pivot Lug",
-      new InsertComponentOptions("lug", "lug", null, null, null, 100.0, 0.0, 0.0)).unwrap();
+      InsertComponentOptions("lug", "lug", null, null, null, 100.0, 0.0, 0.0)).unwrap();
     check(lugId == "lug", "inserted CAD lug");
 
     final bearingId = session.insertComponent("parts/bearing-608", "Shaft Bearing",
-      new InsertComponentOptions("brg", "bearing", null, stepSha, null, 200.0, 0.0, 0.0)).unwrap();
+      InsertComponentOptions("brg", "bearing", null, stepSha, null, 200.0, 0.0, 0.0)).unwrap();
     check(bearingId == "brg", "inserted STEP bearing");
 
     final servoId = session.insertComponent(ServoBlueprint.ID, "Main Servo",
-      new InsertComponentOptions("srv", "servo", null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+      InsertComponentOptions("srv", "servo", null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
       ["power" => Number(400.0, "power")])).unwrap();
     check(servoId == "srv", "inserted coded ServoBlueprint");
 
     final winThinId = session.insertComponent(WindowBlueprint.ID, "Office Window (Thin Wall)",
-      new InsertComponentOptions("win_thin", "window", null, null, null, 0.0, 600.0, 0.0, 0.0, 0.0, 0.0,
+      InsertComponentOptions("win_thin", "window", null, null, null, 0.0, 600.0, 0.0, 0.0, 0.0, 0.0,
       ["width" => Number(1200.0, "length"), "height" => Number(1200.0, "length")],
       ["wallDepth" => Number(200.0, "length")])).unwrap();
     check(winThinId == "win_thin", "inserted WindowBlueprint @ 200mm wall");
 
     final winThickId = session.insertComponent(WindowBlueprint.ID, "Facade Window (Thick Wall)",
-      new InsertComponentOptions("win_thick", "window", null, null, null, 1500.0, 600.0, 0.0, 0.0, 0.0, 0.0,
+      InsertComponentOptions("win_thick", "window", null, null, null, 1500.0, 600.0, 0.0, 0.0, 0.0, 0.0,
       ["width" => Number(1200.0, "length"), "height" => Number(1200.0, "length")],
       ["wallDepth" => Number(300.0, "length")])).unwrap();
     check(winThickId == "win_thick", "inserted WindowBlueprint @ 300mm wall");
 
     final stageId = session.insertComponent(XyzStageBlueprint.ID, "Gantry XYZ Stage",
-      new InsertComponentOptions("stage", "xyz_stage", null, null, null, -500.0, 0.0, 0.0)).unwrap();
+      InsertComponentOptions("stage", "xyz_stage", null, null, null, -500.0, 0.0, 0.0)).unwrap();
     check(stageId == "stage", "inserted SubAssembly XyzStageBlueprint");
 
     check(session.undoCount == 6 && !session.canRedo, "6 insertions recorded as 6 undo steps");
 
-    final eval = session.assembly ?? throw new Exception("Missing evaluated assembly");
+    final eval = session.assembly ?? throw Exception("Missing evaluated assembly");
     check(eval.resolved.length == 6 && eval.unresolved.length == 0 && !eval.hasErrors(), "all 6 occurrences resolved");
     check(session.occurrence("lug")?.sourceKind == ComponentSourceKind.HxonPart, "lug is HxonPart");
     check(session.occurrence("brg")?.sourceKind == ComponentSourceKind.PinnedAsset, "bearing is PinnedAsset");
@@ -320,43 +320,43 @@ class BlueprintEditorTests {
       "stage starts with 3 catalog servo choices");
 
     // 3. Verify CadKit B-rep solids + resolved 3D ResolvedPort frames for ALL 6 occurrences!
-    final compiledLug = session.compiled("lug") ?? throw new Exception("Missing compiled lug");
+    final compiledLug = session.compiled("lug") ?? throw Exception("Missing compiled lug");
     final expectedLugVolDefault = (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 12.0;
     near(compiledLug.part.volume(), expectedLugVolDefault, "lug default OCCT volume");
-    final lugBase = compiledLug.port("base") ?? throw new Exception("Missing lug base port");
-    final lugTop = compiledLug.port("top_face") ?? throw new Exception("Missing lug top_face port");
-    final lugPin = compiledLug.port("pin_axis") ?? throw new Exception("Missing lug pin_axis port");
+    final lugBase = compiledLug.port("base") ?? throw Exception("Missing lug base port");
+    final lugTop = compiledLug.port("top_face") ?? throw Exception("Missing lug top_face port");
+    final lugPin = compiledLug.port("pin_axis") ?? throw Exception("Missing lug pin_axis port");
     check(lugBase.pose.isValid() && lugTop.pose.isValid() && lugPin.pose.isValid(), "lug 3D ports valid");
     near(lugBase.frame.x, -60.0, "lug base port X", 0.05);
     near(lugTop.frame.z, 12.0, "lug top_face port Z", 0.05);
     near(lugPin.frame.z, 6.0, "lug pin_axis port Z", 0.05);
 
-    final compiledBrg = session.compiled("brg") ?? throw new Exception("Missing compiled bearing");
+    final compiledBrg = session.compiled("brg") ?? throw Exception("Missing compiled bearing");
     near(compiledBrg.part.volume(), Math.PI * (11.0 * 11.0 - 4.0 * 4.0) * 7.0, "bearing STEP OCCT volume");
-    final brgBore = compiledBrg.port("inner_bore") ?? throw new Exception("Missing bearing inner_bore port");
-    final brgFront = compiledBrg.port("front_face") ?? throw new Exception("Missing bearing front_face port");
+    final brgBore = compiledBrg.port("inner_bore") ?? throw Exception("Missing bearing inner_bore port");
+    final brgFront = compiledBrg.port("front_face") ?? throw Exception("Missing bearing front_face port");
     check(brgBore.pose.isValid() && brgFront.pose.isValid(), "bearing 3D ports valid");
     near(brgBore.frame.z, 3.5, "bearing bore Z", 0.05);
     near(brgFront.frame.z, 7.0, "bearing front Z", 0.05);
 
-    final compiledSrv = session.compiled("srv") ?? throw new Exception("Missing compiled servo");
+    final compiledSrv = session.compiled("srv") ?? throw Exception("Missing compiled servo");
     final srvVolBefore = compiledSrv.part.volume();
     check(srvVolBefore > 100000.0, 'servo compiled solid volume positive ($srvVolBefore)');
-    final srvFlange = compiledSrv.port("flange") ?? throw new Exception("Missing servo flange port");
-    final srvShaft = compiledSrv.port("shaft") ?? throw new Exception("Missing servo shaft port");
+    final srvFlange = compiledSrv.port("flange") ?? throw Exception("Missing servo flange port");
+    final srvShaft = compiledSrv.port("shaft") ?? throw Exception("Missing servo shaft port");
     check(srvFlange.pose.isValid() && srvShaft.pose.isValid(), "servo 3D ports valid");
     near(srvShaft.frame.z, 30.0, "servo shaft datum Z", 0.05);
 
-    final compiledWinThin = session.compiled("win_thin") ?? throw new Exception("Missing compiled thin window");
-    final compiledWinThick = session.compiled("win_thick") ?? throw new Exception("Missing compiled thick window");
+    final compiledWinThin = session.compiled("win_thin") ?? throw Exception("Missing compiled thin window");
+    final compiledWinThick = session.compiled("win_thick") ?? throw Exception("Missing compiled thick window");
     final winThinVol = compiledWinThin.part.volume();
     final winThickVol = compiledWinThick.part.volume();
     check(winThinVol > 0.0 && winThickVol > winThinVol,
       'thick wall window ($winThickVol) has larger sill/wall-fit solid than thin wall ($winThinVol)');
     check(compiledWinThin.port("opening") != null && compiledWinThin.port("sill_seat") != null
       && compiledWinThin.port("exterior_face") != null, "window 3D datum + topology ports resolved");
-    final bpThin = session.occurrence("win_thin")?.blueprint ?? throw new Exception("Missing win_thin bp");
-    final bpThick = session.occurrence("win_thick")?.blueprint ?? throw new Exception("Missing win_thick bp");
+    final bpThin = session.occurrence("win_thin")?.blueprint ?? throw Exception("Missing win_thin bp");
+    final bpThick = session.occurrence("win_thick")?.blueprint ?? throw Exception("Missing win_thick bp");
     check(bpThin.hash() != bpThick.hash(), "two wall depths produce distinct Blueprint hashes");
     check(facetNumber(bpThin, "archkit.wall-fit", "wallDepth") == 200.0
       && facetNumber(bpThick, "archkit.wall-fit", "wallDepth") == 300.0, "wall-fit facets track host wallDepth");
@@ -364,10 +364,10 @@ class BlueprintEditorTests {
       == facetNumber(bpThick, "archkit.opening-schedule", "width"),
       "opening-schedule type facet matches across wall depths");
 
-    final compiledStage = session.compiled("stage") ?? throw new Exception("Missing compiled XyzStage");
+    final compiledStage = session.compiled("stage") ?? throw Exception("Missing compiled XyzStage");
     final stageVolBefore = compiledStage.part.volume();
     near(stageVolBefore, srvVolBefore * 3.0, "XyzStage SubAssembly OCCT volume equals 3 placed servos", 5.0);
-    final stageHeadBefore = compiledStage.port("tool_head") ?? throw new Exception("Missing stage tool_head port");
+    final stageHeadBefore = compiledStage.port("tool_head") ?? throw Exception("Missing stage tool_head port");
     check(compiledStage.port("base_mount") != null && compiledStage.port("power_in") != null
       && stageHeadBefore.pose.isValid(), "XyzStage 3D ports resolved");
 
@@ -375,7 +375,7 @@ class BlueprintEditorTests {
     final lugHashBefore = compiledLug.blueprintHash;
     final lugVolBefore = compiledLug.part.volume();
     check(session.setInput("lug", "thickness", Units.lengthMm(20.0)).unwrap(), "edit lug thickness");
-    final compiledLugAfter = session.compiled("lug") ?? throw new Exception("Missing lug after edit");
+    final compiledLugAfter = session.compiled("lug") ?? throw Exception("Missing lug after edit");
     final lugHashAfter = compiledLugAfter.blueprintHash;
     final lugVolAfter = compiledLugAfter.part.volume();
     check(lugHashAfter != lugHashBefore, "lug edit updates Blueprint.hash()");
@@ -386,7 +386,7 @@ class BlueprintEditorTests {
     // Edit stage travelX and brake -> verify tool_head 3D frame shifts, dynamic choices tighten, and volume increases
     final stageHashBefore = compiledStage.blueprintHash;
     check(session.setInput("stage", "travelX", Units.lengthMm(450.0)).unwrap(), "edit stage travelX");
-    final stageAfterTravel = session.compiled("stage") ?? throw new Exception("Missing stage after travelX");
+    final stageAfterTravel = session.compiled("stage") ?? throw Exception("Missing stage after travelX");
     check(stageAfterTravel.blueprintHash != stageHashBefore, "stage travelX edit updates hash");
     near(requirePort(stageAfterTravel, "tool_head").frame.x - stageHeadBefore.frame.x, 125.0,
       "stage tool_head 3D frame X shifted +125mm", 0.05);
@@ -396,14 +396,14 @@ class BlueprintEditorTests {
       "dynamic FieldControl removed 40mm servo choice at travelX=450mm");
 
     check(session.setInput("stage", "brake", Boolean(true)).unwrap(), "enable stage Z brake");
-    final stageAfterBrake = session.compiled("stage") ?? throw new Exception("Missing stage after brake");
+    final stageAfterBrake = session.compiled("stage") ?? throw Exception("Missing stage after brake");
     near(stageAfterBrake.part.volume() - stageVolBefore, 60.0 * 60.0 * 29.0,
       "enabling stage brake increased OCCT compound volume by 60x60x29mm^3", 5.0);
 
     // Edit host wallDepth on win_thin from 200mm to 300mm -> matches win_thick volume & hash!
     final winThinHashBefore = compiledWinThin.blueprintHash;
     check(session.setHostInput("win_thin", "wallDepth", Units.lengthMm(300.0)).unwrap(), "edit win_thin wallDepth");
-    final winThinAfter = session.compiled("win_thin") ?? throw new Exception("Missing win_thin after host edit");
+    final winThinAfter = session.compiled("win_thin") ?? throw Exception("Missing win_thin after host edit");
     check(winThinAfter.blueprintHash != winThinHashBefore, "host edit updated win_thin hash");
     check(winThinAfter.blueprintHash == compiledWinThick.blueprintHash,
       "same authored inputs + same wallDepth produce identical Blueprint.hash()");
@@ -463,13 +463,13 @@ class BlueprintEditorTests {
     final savedHashes = [for (id in session.compiledIds()) id => session.compiled(id)?.blueprintHash ?? ""];
     final savedVolumes = [for (id in session.compiledIds()) id => requireVolume(session, id)];
 
-    final reopened = new BlueprintAssemblySession();
+    final reopened = BlueprintAssemblySession();
     defer reopened.dispose();
     reopened.openFile(assemblyPath, registry, assetResolver).unwrap();
     check(reopened.source.startsWith("// Wave 4 M3 live editor assembly"), "saved file preserved comments");
     check(!reopened.isDirty, "reopened session starts clean");
     for (id => expectedHash in savedHashes) {
-      final comp = reopened.compiled(id) ?? throw new Exception('Missing compiled #$id after reopen');
+      final comp = reopened.compiled(id) ?? throw Exception('Missing compiled #$id after reopen');
       check(comp.blueprintHash == expectedHash, 'reopened #$id hash matches');
       near(comp.part.volume(), savedVolumes.get(id) ?? 0.0, 'reopened #$id OCCT volume matches');
     }
@@ -485,7 +485,7 @@ class BlueprintEditorTests {
   }
 
   static function makeUniqueFormulasAndUndoRedo():Void {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     registry.register(ServoBlueprint.descriptor()).unwrap();
 
     final source =
@@ -516,12 +516,12 @@ assembly "Dual Drive" {
 }
 ';
 
-    final session = new BlueprintAssemblySession();
+    final session = BlueprintAssemblySession();
     defer session.dispose();
     session.open(source, registry).unwrap();
 
-    final c1Before = session.compiled("c1") ?? throw new Exception("Missing c1");
-    final c2Before = session.compiled("c2") ?? throw new Exception("Missing c2");
+    final c1Before = session.compiled("c1") ?? throw Exception("Missing c1");
+    final c2Before = session.compiled("c2") ?? throw Exception("Missing c2");
     final hashBefore = c1Before.blueprintHash;
     final volBefore = c1Before.part.volume();
     check(hashBefore == c2Before.blueprintHash, "siblings sharing variant start with identical Blueprint hash");
@@ -550,13 +550,13 @@ assembly "Dual Drive" {
 
     // Editing #v2 brake=true changes ONLY #c1 (hash + OCCT solid volume), leaving #c2 untouched!
     check(session.setInput("v2", "brake", Boolean(true)).unwrap(), "enable brake on forked variant #v2");
-    final c1After = session.compiled("c1") ?? throw new Exception("Missing c1 after fork edit");
-    final c2After = session.compiled("c2") ?? throw new Exception("Missing c2 after fork edit");
+    final c1After = session.compiled("c1") ?? throw Exception("Missing c1 after fork edit");
+    final c2After = session.compiled("c2") ?? throw Exception("Missing c2 after fork edit");
     check(c1After.blueprintHash != hashBefore, "c1 hash changed after editing #v2");
     check(c2After.blueprintHash == hashBefore, "c2 hash untouched after editing #v2");
     near(c1After.part.volume() - volBefore, 60.0 * 60.0 * 29.0, "c1 volume grew by brake box");
     near(c2After.part.volume(), volBefore, "c2 volume untouched");
-    final c1Bp = session.occurrence("c1")?.blueprint ?? throw new Exception("Missing c1 bp");
+    final c1Bp = session.occurrence("c1")?.blueprint ?? throw Exception("Missing c1 bp");
     check(facetText(c1Bp, "machinekit.purchasing", "sku") == "MK-SRV-60-400W-IP65-BRK", "c1 SKU updated");
 
     // Undo fork edit + undo makeUnique -> exact restoration; redo both -> exact forked state!
@@ -578,7 +578,7 @@ assembly "Dual Drive" {
     Files.createDirectory(partsDir).unwrap();
     Files.writeText(Path.of(partsDir).join("pivot-lug.part.hxon").toString(), lugPartSource()).unwrap();
 
-    final partialRegistry = new ComponentRegistry();
+    final partialRegistry = ComponentRegistry();
     partialRegistry.register(ServoBlueprint.descriptor()).unwrap();
 
     final source =
@@ -603,7 +603,7 @@ assembly "Recoverable Cell" {
 }
 ';
 
-    final session = new BlueprintAssemblySession();
+    final session = BlueprintAssemblySession();
     defer session.dispose();
 
     // Open with missing `parts/pivot-lug` package -> opens cleanly with 1 resolved + 1 unresolved
@@ -640,14 +640,14 @@ assembly "Recoverable Cell" {
       "retryWithRegistry resolved previously missing package");
     check(session.undoCount == 2, "retryWithRegistry preserved undo history");
 
-    final recoveredC2 = session.compiled("c2") ?? throw new Exception("Missing recovered c2 solid");
+    final recoveredC2 = session.compiled("c2") ?? throw Exception("Missing recovered c2 solid");
     near(recoveredC2.part.volume(), (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 22.0,
       "recovered c2 compiled with edited thickness=22mm");
     near(requirePort(recoveredC2, "top_face").frame.z, 22.0, "recovered c2 top_face port at Z=22mm", 0.05);
 
     // Undo still works across retryWithRegistry, stepping c2 back to thickness=16mm!
     check(session.undo().unwrap(), "undo after retryWithRegistry succeeded");
-    final undoneC2 = session.compiled("c2") ?? throw new Exception("Missing undone c2 solid");
+    final undoneC2 = session.compiled("c2") ?? throw Exception("Missing undone c2 solid");
     near(undoneC2.part.volume(), (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 16.0,
       "undo after recovery restored thickness=16mm solid");
 
@@ -659,9 +659,9 @@ assembly "Recoverable Cell" {
 
   static function renderInspectorLabels(editor:ReferenceEditorApp):Array<String> {
     final collected:Array<String> = [];
-    final ui = new UiContext(null, TestPaths.hostFonts());
-    final frame = new LayoutFrame(420, 1600);
-    final root = ui.submit(new ContextView(ctx -> InspectorPanel.build(editor, ctx)), frame);
+    final ui = UiContext(null, TestPaths.hostFonts());
+    final frame = LayoutFrame(420, 1600);
+    final root = ui.submit(ContextView(ctx -> InspectorPanel.build(editor, ctx)), frame);
     root.walk(node -> {
       final txt = node.text;
       if (txt != null && txt != "") collected.push(txt);
@@ -741,19 +741,19 @@ assembly "Live Workcell" {
     Files.writeText(assemblyPath, liveAssemblySource).unwrap();
 
     // 2. Open directly through ProjectDocumentSession -> routes to blueprintAssembly & populates live 3D scene!
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(assemblyPath);
 
     final bp = session.blueprintAssembly
-      ?? throw new Exception("ProjectDocumentSession did not open blueprintAssembly");
+      ?? throw Exception("ProjectDocumentSession did not open blueprintAssembly");
     check(session.mechanical == null, "ADR-006 assembly did not route to legacy mechanical RecipeProject");
     check(!session.isDirty() && !session.canUndo() && !session.canRedo(), "fresh live session starts clean");
 
     // Verify all 4 occurrences are populated in the live 3D EditorScene with meshes and transformed poses.
     for (id in ["lug", "srv", "win", "stage"]) {
       final sceneId = BlueprintScene.objectId(id);
-      final obj = session.scene.object(sceneId) ?? throw new Exception('Missing live 3D scene object $sceneId');
+      final obj = session.scene.object(sceneId) ?? throw Exception('Missing live 3D scene object $sceneId');
       check(obj.kind == "cad-preview" && obj.meshSnapshot != null && obj.meshSnapshot != "",
         'Scene object $sceneId has generated CAD mesh');
       check(obj.width > 0.0 && obj.height > 0.0 && obj.depth > 0.0,
@@ -761,7 +761,7 @@ assembly "Live Workcell" {
     }
 
     final lugObjBefore = session.scene.object(BlueprintScene.objectId("lug"))
-      ?? throw new Exception("Missing lug scene object");
+      ?? throw Exception("Missing lug scene object");
     final lugDepthBefore = lugObjBefore.depth;
     final lugSnapshotBefore = lugObjBefore.meshSnapshot;
     // Lug is placed at x = +120mm (0.12m), so its bounding center X must reflect the translated BlueprintPose!
@@ -770,27 +770,27 @@ assembly "Live Workcell" {
       'lug scene X (${lugObjBefore.x}m) reflects x=120mm BlueprintPose');
 
     final winObjBefore = session.scene.object(BlueprintScene.objectId("win"))
-      ?? throw new Exception("Missing win scene object");
+      ?? throw Exception("Missing win scene object");
     final winHeightBefore = winObjBefore.height;
     check(winObjBefore.y > 0.5, 'window scene Y (${winObjBefore.y}m) reflects y=600mm BlueprintPose');
 
     // Verify selectedId inspection routing through ProjectDocumentSession!
     session.scene.select(BlueprintScene.objectId("lug"));
     check(session.selectedBlueprintTarget() == "lug", "selectedBlueprintTarget mapped blueprint:lug -> lug");
-    final inspectedLug = (session.inspectSelected() ?? throw new Exception("Missing inspectSelected()")).unwrap();
+    final inspectedLug = (session.inspectSelected() ?? throw Exception("Missing inspectSelected()")).unwrap();
     check(inspectedLug.length == 3, "inspectSelected() returned 3 exported Lug params");
 
     // 3. Edit via blueprintAssembly -> live 3D scene updates immediately!
     check(bp.setInput("lug", "thickness", Units.lengthMm(24.0)).unwrap(), "edit lug thickness to 24mm");
     check(session.isDirty() && session.canUndo() && !session.canRedo(), "session tracks dirty/undo after edit");
     final lugObjAfter = session.scene.object(BlueprintScene.objectId("lug"))
-      ?? throw new Exception("Missing lug after edit");
+      ?? throw Exception("Missing lug after edit");
     near(lugObjAfter.depth, 0.024, "live 3D scene lug depth updated to 24mm", 0.0005);
     check(lugObjAfter.meshSnapshot != lugSnapshotBefore, "live 3D scene mesh snapshot refreshed on edit");
 
     check(bp.setHostInput("win", "wallDepth", Units.lengthMm(300.0)).unwrap(), "edit window host wallDepth to 300mm");
     final winObjAfter = session.scene.object(BlueprintScene.objectId("win"))
-      ?? throw new Exception("Missing win after host edit");
+      ?? throw Exception("Missing win after host edit");
     check(winObjAfter.height > winHeightBefore + 0.05,
       'live 3D scene window depth grew with wallDepth (${winHeightBefore}m -> ${winObjAfter.height}m)');
 
@@ -798,19 +798,19 @@ assembly "Live Workcell" {
     check(session.undo(), "session.undo() undone wallDepth edit");
     check(session.canRedo() && session.canUndo(), "session has 1 undo + 1 redo");
     final winObjUndone = session.scene.object(BlueprintScene.objectId("win"))
-      ?? throw new Exception("Missing win after undo");
+      ?? throw Exception("Missing win after undo");
     near(winObjUndone.height, winHeightBefore, "session.undo() restored window 3D scene bounds", 0.0005);
 
     check(session.undo(), "session.undo() undone lug thickness edit");
     check(!session.canUndo() && !session.isDirty(), "undoing all edits restores clean session state");
     final lugObjUndone = session.scene.object(BlueprintScene.objectId("lug"))
-      ?? throw new Exception("Missing lug after undo");
+      ?? throw Exception("Missing lug after undo");
     near(lugObjUndone.depth, lugDepthBefore, "session.undo() restored lug 3D scene depth", 0.0005);
 
     check(session.redo(), "session.redo() re-applied lug thickness edit");
     check(session.redo(), "session.redo() re-applied window wallDepth edit");
     check(session.isDirty() && !session.canRedo(), "session.redo() restored edited state");
-    near((session.scene.object(BlueprintScene.objectId("lug")) ?? throw new Exception("Missing lug")).depth, 0.024,
+    near((session.scene.object(BlueprintScene.objectId("lug")) ?? throw Exception("Missing lug")).depth, 0.024,
       "session.redo() restored 24mm lug in live 3D scene", 0.0005);
 
     // 5. Save through ProjectDocumentSession -> clears dirty & persists cleanly to disk!
@@ -828,15 +828,15 @@ assembly "Live Workcell" {
       + '}\n';
     Files.writeText(manifestPath, manifestSource).unwrap();
 
-    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
+    final editor = ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
       projectPath: manifestPath);
     defer editor.dispose();
 
     final editorBp = editor.session.blueprintAssembly
-      ?? throw new Exception("ReferenceEditorApp did not open linked ADR-006 assembly via blueprintAssembly");
+      ?? throw Exception("ReferenceEditorApp did not open linked ADR-006 assembly via blueprintAssembly");
     check(!editor.session.isDirty() && editor.session.designProject != null,
       "linked ADR-006 project opened cleanly in ReferenceEditorApp");
-    near((editor.scene.object(BlueprintScene.objectId("lug")) ?? throw new Exception("Missing reopened lug")).depth,
+    near((editor.scene.object(BlueprintScene.objectId("lug")) ?? throw Exception("Missing reopened lug")).depth,
       0.024, "reopened live 3D scene preserved saved 24mm lug", 0.0005);
 
     // Select Servo occurrence and verify InspectorPanel renders BlueprintInspectorPanel!
@@ -866,18 +866,18 @@ assembly "Live Workcell" {
     // Verify desktop Undo/Redo commands route through ProjectDocumentSession -> BlueprintAssemblySession!
     check(editorBp.setInput("lug", "thickness", Units.lengthMm(30.0)).unwrap(), "edit lug in editor app");
     check(editor.commands.execute("editor.undo"), "editor.undo command executed for blueprint assembly");
-    near((editor.scene.object(BlueprintScene.objectId("lug")) ?? throw new Exception("Missing lug")).depth, 0.024,
+    near((editor.scene.object(BlueprintScene.objectId("lug")) ?? throw Exception("Missing lug")).depth, 0.024,
       "editor.undo restored 24mm lug in editor 3D scene", 0.0005);
     check(editor.commands.execute("editor.redo"), "editor.redo command executed for blueprint assembly");
-    near((editor.scene.object(BlueprintScene.objectId("lug")) ?? throw new Exception("Missing lug")).depth, 0.030,
+    near((editor.scene.object(BlueprintScene.objectId("lug")) ?? throw Exception("Missing lug")).depth, 0.030,
       "editor.redo restored 30mm lug in editor 3D scene", 0.0005);
   }
 
   static function renderOverviewLabels(session:BlueprintAssemblySession, ?onRetry:() -> Void):Array<String> {
     final collected:Array<String> = [];
-    final ui = new UiContext(null, TestPaths.hostFonts());
-    final frame = new LayoutFrame(420, 2200);
-    final root = ui.submit(new ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(session, ctx, true,
+    final ui = UiContext(null, TestPaths.hostFonts());
+    final frame = LayoutFrame(420, 2200);
+    final root = ui.submit(ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(session, ctx, true,
       onRetry)), frame);
     root.walk(node -> {
       final txt = node.text;
@@ -933,12 +933,12 @@ assembly "Structural Live Cell" {
     final assemblyPath = Path.of(dir).join("structural-live.assembly.hxon").toString();
     Files.writeText(assemblyPath, initialSource).unwrap();
 
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(assemblyPath);
 
     final bp = session.blueprintAssembly
-      ?? throw new Exception("Expected blueprintAssembly on ProjectDocumentSession");
+      ?? throw Exception("Expected blueprintAssembly on ProjectDocumentSession");
     check(session.scene.object(BlueprintScene.objectId("lug2")) == null, "lug2 absent before addComponent");
     check(!session.isDirty(), "starts clean");
 
@@ -947,7 +947,7 @@ assembly "Structural Live Cell" {
       12.0).unwrap(), "addComponent lug2 succeeded");
     check(session.isDirty() && session.canUndo(), "session dirty and undoable after addComponent");
     final lug2Obj = session.scene.object(BlueprintScene.objectId("lug2"))
-      ?? throw new Exception("addComponent did not add live 3D scene object blueprint:lug2");
+      ?? throw Exception("addComponent did not add live 3D scene object blueprint:lug2");
     near(lug2Obj.depth, 0.016, "added lug2 live scene depth is 16mm", 0.0005);
 
     check(session.undo(), "undo addComponent");
@@ -967,7 +967,7 @@ assembly "Structural Live Cell" {
     check(bp.occurrence("srv1")?.variantId == "v1", "srv1 linked to variant #v1");
 
     function evalNow():projectkit.authoring.ComponentAssembly.EvaluatedAssembly
-      return bp.evaluated() ?? throw new Exception("Expected evaluated assembly");
+      return bp.evaluated() ?? throw Exception("Expected evaluated assembly");
 
     // 2. addMate + undo/redo
     final mateId = bp.addMate("lug1", "top_face", "lug2", "base", "fixed", "Stack Mate", "m_stack").unwrap();
@@ -1027,7 +1027,7 @@ assembly "Structural Live Cell" {
     final assemblyPath = Path.of(dir).join("locked-cell.assembly.hxon").toString();
     final lockPath = Path.of(dir).join("materia.lock.hxon").toString();
 
-    final reg = new ComponentRegistry();
+    final reg = ComponentRegistry();
     reg.register(ServoBlueprint.descriptor("1.0.0", 0.0)).unwrap();
     reg.register(ServoBlueprint.descriptor("2.0.0", 12.0)).unwrap();
     reg.register(XyzStageBlueprint.descriptor()).unwrap();
@@ -1073,7 +1073,7 @@ assembly "Locked Drive Cell" {
 ';
     Files.writeText(assemblyPath, source).unwrap();
 
-    final session = new BlueprintAssemblySession();
+    final session = BlueprintAssemblySession();
     defer session.dispose();
     session.openFile(assemblyPath, reg).unwrap();
 
@@ -1093,7 +1093,7 @@ assembly "Locked Drive Cell" {
     // 2. Capture lockfile -> Pinned status, dirty until saved -> save writes sibling materia.lock.hxon!
     final capturedV1 = session.captureLockfile().unwrap();
     check(session.isDirty && session.isLockfileDirty, "captureLockfile marks session dirty");
-    final pinnedStatus = session.lockfileStatus() ?? throw new Exception("Expected LockVerification after capture");
+    final pinnedStatus = session.lockfileStatus() ?? throw Exception("Expected LockVerification after capture");
     check(pinnedStatus.clean, "captured lockfile verifies clean");
     final pinnedLabels = renderPanelLabels(session, "srv1");
     check(hasText(pinnedLabels, "Pinned"), "panel renders Pinned lockfile badge");
@@ -1104,7 +1104,7 @@ assembly "Locked Drive Cell" {
     final srv1V1Hash = session.compiled("srv1")?.blueprintHash ?? "";
 
     // 3. Reopen in a fresh session -> auto-detects sibling materia.lock.hxon cleanly!
-    final reopened = new BlueprintAssemblySession();
+    final reopened = BlueprintAssemblySession();
     defer reopened.dispose();
     reopened.openFile(assemblyPath, reg).unwrap();
     check(reopened.lockfilePath == lockPath && reopened.lockfileSource != null && !reopened.isDirty,
@@ -1112,16 +1112,16 @@ assembly "Locked Drive Cell" {
     check(reopened.lockfileStatus()?.clean == true, "auto-detected lockfile verified clean");
 
     // Also verify ProjectDocumentSession auto-detects sibling materia.lock.hxon when opening `.assembly.hxon`!
-    final docSession = new ProjectDocumentSession(false);
+    final docSession = ProjectDocumentSession(false);
     defer docSession.dispose();
     docSession.open(assemblyPath);
-    final docBp = docSession.blueprintAssembly ?? throw new Exception("Expected docSession.blueprintAssembly");
+    final docBp = docSession.blueprintAssembly ?? throw Exception("Expected docSession.blueprintAssembly");
     check(docBp.lockfilePath == lockPath && docBp.lockfileStatus()?.clean == true,
       "ProjectDocumentSession auto-detected and verified sibling materia.lock.hxon");
 
     // 4. Drift detection: edit srv1 power -> BlueprintDrift detected -> Drifted badge + Upgrade button in panel!
     check(reopened.setInput("srv1", "power", Number(600.0, "power")).unwrap(), "edit srv1 power to induce drift");
-    final driftedStatus = reopened.lockfileStatus() ?? throw new Exception("Expected drifted LockVerification");
+    final driftedStatus = reopened.lockfileStatus() ?? throw Exception("Expected drifted LockVerification");
     check(!driftedStatus.clean && driftedStatus.findings.length >= 1, "power edit produced lockfile drift");
     final driftedLabels = renderPanelLabels(reopened, "srv1");
     check(hasText(driftedLabels, "Drifted") && hasText(driftedLabels, "Upgrade"),
@@ -1198,7 +1198,7 @@ assembly "Locked Drive Cell" {
   }
 }
 ';
-    final session = new BlueprintAssemblySession();
+    final session = BlueprintAssemblySession();
     defer session.dispose();
     session.open(source, reg).unwrap();
 
@@ -1273,17 +1273,17 @@ assembly "Locked Drive Cell" {
     final manifestPath = TestPaths.of('machines/$name/materia.project.hxon');
     check(Files.metadata(manifestPath).isOk(), 'missing manifest for $name: $manifestPath');
 
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     check(session.openProject(manifestPath), 'ProjectDocumentSession.openProject returned false for $name');
 
     final bp = session.blueprintAssembly
-      ?? throw new Exception('machines/$name did not open as live blueprintAssembly');
+      ?? throw Exception('machines/$name did not open as live blueprintAssembly');
     check(session.mechanical == null, 'machines/$name must not route to legacy mechanical session');
     check(session.designProject != null, 'machines/$name must attach designProject');
     check(!session.isDirty(), 'machines/$name should open clean');
 
-    final eval = bp.evaluated() ?? throw new Exception('machines/$name missing evaluated assembly');
+    final eval = bp.evaluated() ?? throw Exception('machines/$name missing evaluated assembly');
     check(!eval.hasErrors(), 'machines/$name has evaluation errors: '
       + [for (d in eval.diagnostics) d.describe()].join("; "));
     check(eval.unresolved.length == 0, 'machines/$name has unresolved occurrences: '
@@ -1292,18 +1292,18 @@ assembly "Locked Drive Cell" {
 
     if (name == "robot-welder") {
       final unit = bp.occurrence("robot_unit")
-        ?? throw new Exception("robot-welder missing local sub-assembly #robot_unit");
+        ?? throw Exception("robot-welder missing local sub-assembly #robot_unit");
       check(unit.sourceKind == ComponentSourceKind.Assembly,
         "robot-welder #robot_unit must resolve as Assembly sub-assembly");
     } else if (name == "machine-tending") {
       final armUnit = bp.occurrence("robot_arm_unit")
-        ?? throw new Exception("machine-tending missing cross-machine sub-assembly #robot_arm_unit");
+        ?? throw Exception("machine-tending missing cross-machine sub-assembly #robot_arm_unit");
       check(armUnit.sourceKind == ComponentSourceKind.Assembly,
         "machine-tending #robot_arm_unit must resolve as cross-machine Assembly sub-assembly");
     }
 
     final lockStatus = bp.lockfileStatus()
-      ?? throw new Exception('machines/$name missing auto-detected sibling materia.lock.hxon');
+      ?? throw Exception('machines/$name missing auto-detected sibling materia.lock.hxon');
     check(lockStatus.clean && lockStatus.findings.length == 0,
       'machines/$name lockfile not clean: '
       + [for (f in lockStatus.findings) '${f.kind}:${f.message}'].join("; "));
@@ -1312,7 +1312,7 @@ assembly "Locked Drive Cell" {
     for (occ in eval.resolved) {
       final sceneId = BlueprintScene.objectId(occ.id);
       final obj = session.scene.object(sceneId)
-        ?? throw new Exception('machines/$name missing 3D scene object $sceneId');
+        ?? throw Exception('machines/$name missing 3D scene object $sceneId');
       check(obj.kind == "cad-preview" && obj.meshSnapshot != null && obj.meshSnapshot != "",
         'machines/$name scene object $sceneId missing CAD mesh');
       check(obj.width > 0.0 && obj.height > 0.0 && obj.depth > 0.0,
@@ -1338,7 +1338,7 @@ assembly "Locked Drive Cell" {
       }
     }
     if (failures.length > 0) {
-      throw new Exception("ADR-006 machine failures:\n  " + failures.join("\n  "));
+      throw Exception("ADR-006 machine failures:\n  " + failures.join("\n  "));
     }
 
     // Verify Start Page catalog opening through ReferenceEditorApp for both sub-assembly workcells.
@@ -1346,13 +1346,13 @@ assembly "Locked Drive Cell" {
     final dir = Files.canonical(temp.path).unwrap().toString();
     for (id in ["machine-robot-welder", "machine-machine-tending"]) {
       final entry = app.editor.chrome.ExampleCatalog.find(id)
-        ?? throw new Exception('Start Page catalog missing "$id"');
-      final editor = new ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join('$id.json').toString());
+        ?? throw Exception('Start Page catalog missing "$id"');
+      final editor = ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join('$id.json').toString());
       defer editor.dispose();
       app.editor.chrome.ExampleCatalog.open(editor, entry);
       final bp = editor.session.blueprintAssembly
-        ?? throw new Exception('ExampleCatalog.open("$id") did not open live blueprintAssembly');
-      final eval = bp.evaluated() ?? throw new Exception('ExampleCatalog.open("$id") missing evaluated assembly');
+        ?? throw Exception('ExampleCatalog.open("$id") did not open live blueprintAssembly');
+      final eval = bp.evaluated() ?? throw Exception('ExampleCatalog.open("$id") missing evaluated assembly');
       check(eval.unresolved.length == 0 && !eval.hasErrors(),
         'ExampleCatalog.open("$id") had unresolved or error occurrences');
       check(bp.lockfileStatus()?.clean == true, 'ExampleCatalog.open("$id") lockfile not Pinned');
@@ -1365,7 +1365,7 @@ assembly "Locked Drive Cell" {
   static function adr006MachineControlAndPlaySimulation():Void {
     // 1. picking-station: kinematic prismatic X-axis #j_tote_shuttle (0..250mm) -> Machine Control + Undo/Redo + MuJoCo Play.
     final pickingPath = TestPaths.of("machines/picking-station/materia.project.hxon");
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     check(session.openProject(pickingPath), "open machines/picking-station");
     check(session.projectAssemblyDefinition != null && session.projectAssemblyState != null
@@ -1379,29 +1379,31 @@ assembly "Locked Drive Cell" {
     near(axes[0].maximum ?? -1.0, 250.0, "j_tote_shuttle max is 250mm", 1e-6);
 
     final toteBefore = session.scene.object(BlueprintScene.objectId("tote_shuttle"))
-      ?? throw new Exception("Missing blueprint:tote_shuttle");
-    final x0 = toteBefore.x, y0 = toteBefore.y, z0 = toteBefore.z;
+      ?? throw Exception("Missing blueprint:tote_shuttle");
+    final x0 = toteBefore.x;
+    final y0 = toteBefore.y;
+    final z0 = toteBefore.z;
 
     check(MachineControlModel.set(session, "j_tote_shuttle", 125.0, true), "drive j_tote_shuttle to 125mm");
     final toteMoved = session.scene.object(BlueprintScene.objectId("tote_shuttle"))
-      ?? throw new Exception("Missing blueprint:tote_shuttle after drive");
+      ?? throw Exception("Missing blueprint:tote_shuttle after drive");
     near(toteMoved.x, x0 + 0.125, "tote_shuttle moved +0.125m along X", 1e-4);
     near(toteMoved.y, y0, "tote_shuttle Y unchanged", 1e-4);
     near(toteMoved.z, z0, "tote_shuttle Z unchanged", 1e-4);
 
     check(session.canUndo() && session.undo(), "undo restores j_tote_shuttle pose");
     final toteUndone = session.scene.object(BlueprintScene.objectId("tote_shuttle"))
-      ?? throw new Exception("Missing blueprint:tote_shuttle after undo");
+      ?? throw Exception("Missing blueprint:tote_shuttle after undo");
     near(toteUndone.x, x0, "undo restored tote_shuttle X", 1e-4);
 
     check(session.canRedo() && session.redo(), "redo re-applies j_tote_shuttle pose");
     final toteRedone = session.scene.object(BlueprintScene.objectId("tote_shuttle"))
-      ?? throw new Exception("Missing blueprint:tote_shuttle after redo");
+      ?? throw Exception("Missing blueprint:tote_shuttle after redo");
     near(toteRedone.x, x0 + 0.125, "redo restored tote_shuttle +0.125m X", 1e-4);
 
-    final world = new RobotWorld();
+    final world = RobotWorld();
     defer world.close();
-    final sim = new ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+    final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
     defer sim.dispose();
     check(sim.rebuild(session.sensors, session.scene, session),
       'picking-station MuJoCo rebuild failed: ${sim.error}');
@@ -1423,7 +1425,7 @@ assembly "Locked Drive Cell" {
     sim.clear();
 
     // 2. machine-tending: cross-machine sub-assembly + prismatic Y-axis #j_tending_drawer (0..200mm) + MuJoCo Play.
-    final tendingSession = new ProjectDocumentSession(false);
+    final tendingSession = ProjectDocumentSession(false);
     defer tendingSession.dispose();
     check(tendingSession.openProject(TestPaths.of("machines/machine-tending/materia.project.hxon")),
       "open machines/machine-tending");
@@ -1431,17 +1433,17 @@ assembly "Locked Drive Cell" {
     check(tendingAxes.length == 1 && tendingAxes[0].id == "j_tending_drawer",
       'machine-tending exposes j_tending_drawer axis (got ${[for (a in tendingAxes) a.id].join(", ")})');
     final drawerBefore = tendingSession.scene.object(BlueprintScene.objectId("tending_drawer"))
-      ?? throw new Exception("Missing blueprint:tending_drawer");
+      ?? throw Exception("Missing blueprint:tending_drawer");
     final dy0 = drawerBefore.y;
     check(MachineControlModel.set(tendingSession, "j_tending_drawer", 100.0, true),
       "drive j_tending_drawer to 100mm");
     final drawerMoved = tendingSession.scene.object(BlueprintScene.objectId("tending_drawer"))
-      ?? throw new Exception("Missing blueprint:tending_drawer after drive");
+      ?? throw Exception("Missing blueprint:tending_drawer after drive");
     near(drawerMoved.y, dy0 + 0.100, "tending_drawer moved +0.100m along Y", 1e-4);
 
-    final tendingWorld = new RobotWorld();
+    final tendingWorld = RobotWorld();
     defer tendingWorld.close();
-    final tendingSim = new ApplicationSimulation(tendingWorld, ApplicationSimulation.MUJOCO);
+    final tendingSim = ApplicationSimulation(tendingWorld, ApplicationSimulation.MUJOCO);
     defer tendingSim.dispose();
     check(tendingSim.rebuild(tendingSession.sensors, tendingSession.scene, tendingSession),
       'machine-tending MuJoCo rebuild failed: ${tendingSim.error}');
@@ -1449,13 +1451,13 @@ assembly "Locked Drive Cell" {
     tendingSim.clear();
 
     // 3. xyz-stage: 0-DOF fixed-mate ADR-006 assembly enters & steps MuJoCo Play cleanly.
-    final xyzSession = new ProjectDocumentSession(false);
+    final xyzSession = ProjectDocumentSession(false);
     defer xyzSession.dispose();
     check(xyzSession.openProject(TestPaths.of("machines/xyz-stage/materia.project.hxon")),
       "open machines/xyz-stage");
-    final xyzWorld = new RobotWorld();
+    final xyzWorld = RobotWorld();
     defer xyzWorld.close();
-    final xyzSim = new ApplicationSimulation(xyzWorld, ApplicationSimulation.MUJOCO);
+    final xyzSim = ApplicationSimulation(xyzWorld, ApplicationSimulation.MUJOCO);
     defer xyzSim.dispose();
     check(xyzSim.rebuild(xyzSession.sensors, xyzSession.scene, xyzSession),
       'xyz-stage MuJoCo rebuild failed: ${xyzSim.error}');
@@ -1520,22 +1522,23 @@ assembly "Locked Drive Cell" {
     final assemblyPath = Path.of(dir).join("revolute-cell.assembly.hxon").toString();
     Files.writeText(assemblyPath, source).unwrap();
 
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(assemblyPath);
 
     final bp = session.blueprintAssembly
-      ?? throw new Exception("Expected blueprintAssembly for revolute ADR-006 assembly");
+      ?? throw Exception("Expected blueprintAssembly for revolute ADR-006 assembly");
     final simModel = session.blueprintSimModel
-      ?? throw new Exception("Expected blueprintSimModel compiled via AssemblyArticulationCompiler");
+      ?? throw Exception("Expected blueprintSimModel compiled via AssemblyArticulationCompiler");
 
     // 1. Verify OCCT-measured CAD bounding boxes flowed into AssemblyArticulationCompiler proxy boxes!
     for (occId in ["lug_base", "lug_arm", "lug_spinner"]) {
-      final compiled = bp.compiled(occId) ?? throw new Exception('Missing OCCT compiled blueprint for $occId');
+      final compiled = bp.compiled(occId) ?? throw Exception('Missing OCCT compiled blueprint for $occId');
       final occtBounds = compiled.part.shape.bounds();
-      final lo = occtBounds.get_min(), hi = occtBounds.get_max();
-      final bodySpec = simModel.body(occId) ?? throw new Exception('Missing simModel body for $occId');
-      final proxy = bodySpec.proxyBox ?? throw new Exception('Missing proxyBox for $occId');
+      final lo = occtBounds.get_min();
+      final hi = occtBounds.get_max();
+      final bodySpec = simModel.body(occId) ?? throw Exception('Missing simModel body for $occId');
+      final proxy = bodySpec.proxyBox ?? throw Exception('Missing proxyBox for $occId');
       near(proxy.halfX, (hi.get_x() - lo.get_x()) * 0.5 * 0.001, '$occId proxy halfX matches OCCT', 1e-5);
       near(proxy.halfY, (hi.get_y() - lo.get_y()) * 0.5 * 0.001, '$occId proxy halfY matches OCCT', 1e-5);
       near(proxy.halfZ, (hi.get_z() - lo.get_z()) * 0.5 * 0.001, '$occId proxy halfZ matches OCCT', 1e-5);
@@ -1545,20 +1548,20 @@ assembly "Locked Drive Cell" {
     }
 
     // 2. Verify revolute & continuous joint specs in AssemblySimModel and MachineControlModel.
-    final jPivot = simModel.joint("j_pivot") ?? throw new Exception("Missing j_pivot in blueprintSimModel");
+    final jPivot = simModel.joint("j_pivot") ?? throw Exception("Missing j_pivot in blueprintSimModel");
     check(jPivot.kind == AssemblyJointKind.Revolute && jPivot.limited, "j_pivot is limited Revolute");
     near(jPivot.lowerLimitAngle()?.toDeg() ?? 0.0, -90.0, "j_pivot min -90deg", 1e-6);
     near(jPivot.upperLimitAngle()?.toDeg() ?? 0.0, 90.0, "j_pivot max 90deg", 1e-6);
     near(jPivot.initialAngle()?.toDeg() ?? 0.0, 30.0, "j_pivot initial 30deg", 1e-6);
 
-    final jSpin = simModel.joint("j_spin") ?? throw new Exception("Missing j_spin in blueprintSimModel");
+    final jSpin = simModel.joint("j_spin") ?? throw Exception("Missing j_spin in blueprintSimModel");
     check(jSpin.kind == AssemblyJointKind.Continuous && !jSpin.limited, "j_spin is unlimited Continuous");
     near(jSpin.initialAngle()?.toDeg() ?? 0.0, 15.0, "j_spin initial 15deg", 1e-6);
 
     final axes = MachineControlModel.axes(session);
     check(axes.length == 2, 'expected 2 rotary axes, got ${axes.length}');
-    final pivotAxis = axes.find(a -> a.id == "j_pivot") ?? throw new Exception("Missing j_pivot axis");
-    final spinAxis = axes.find(a -> a.id == "j_spin") ?? throw new Exception("Missing j_spin axis");
+    final pivotAxis = axes.find(a -> a.id == "j_pivot") ?? throw Exception("Missing j_pivot axis");
+    final spinAxis = axes.find(a -> a.id == "j_spin") ?? throw Exception("Missing j_spin axis");
     check(pivotAxis.unit == "deg" && spinAxis.unit == "deg", "rotary axes expose degrees");
     near(pivotAxis.value, 30.0, "j_pivot starts at 30deg", 1e-4);
     near(pivotAxis.minimum ?? 0.0, -90.0, "j_pivot axis min -90deg", 1e-4);
@@ -1568,13 +1571,14 @@ assembly "Locked Drive Cell" {
 
     // 3. Drive revolute joint to 60deg -> live 3D scene rotates +30deg around Z, undo/redo restores!
     final armBefore = session.scene.object(BlueprintScene.objectId("lug_arm"))
-      ?? throw new Exception("Missing blueprint:lug_arm");
-    final ax0 = armBefore.x, ay0 = armBefore.y;
+      ?? throw Exception("Missing blueprint:lug_arm");
+    final ax0 = armBefore.x;
+    final ay0 = armBefore.y;
     final rot0 = armBefore.rotation ?? [0.0, 0.0, 0.0, 1.0];
 
     check(MachineControlModel.set(session, "j_pivot", 60.0, true), "drive j_pivot to 60deg");
     final armAfter = session.scene.object(BlueprintScene.objectId("lug_arm"))
-      ?? throw new Exception("Missing blueprint:lug_arm after drive");
+      ?? throw Exception("Missing blueprint:lug_arm after drive");
     final rot1 = armAfter.rotation ?? [0.0, 0.0, 0.0, 1.0];
     final qDot = Math.min(1.0,
       Math.abs(rot0[0] * rot1[0] + rot0[1] * rot1[1] + rot0[2] * rot1[2] + rot0[3] * rot1[3]));
@@ -1582,24 +1586,26 @@ assembly "Locked Drive Cell" {
     near(rotDeltaDeg, 30.0, "j_pivot rotated lug_arm by +30deg (30deg->60deg)", 0.05);
     final movedDist = Math.sqrt((armAfter.x - ax0) * (armAfter.x - ax0) + (armAfter.y - ay0) * (armAfter.y - ay0));
     check(movedDist > 0.002, 'rotating j_pivot 30deg->60deg displaced lug_arm (dist=${movedDist}m)');
-    final ax60 = armAfter.x, ay60 = armAfter.y, az60 = armAfter.z;
+    final ax60 = armAfter.x;
+    final ay60 = armAfter.y;
+    final az60 = armAfter.z;
 
     check(session.canUndo() && session.undo(), "undo j_pivot drive");
     final armUndone = session.scene.object(BlueprintScene.objectId("lug_arm"))
-      ?? throw new Exception("Missing blueprint:lug_arm after undo");
+      ?? throw Exception("Missing blueprint:lug_arm after undo");
     near(armUndone.x, ax0, "undo restored lug_arm X", 1e-4);
     near(armUndone.y, ay0, "undo restored lug_arm Y", 1e-4);
 
     check(session.canRedo() && session.redo(), "redo j_pivot drive");
     final armRedone = session.scene.object(BlueprintScene.objectId("lug_arm"))
-      ?? throw new Exception("Missing blueprint:lug_arm after redo");
+      ?? throw Exception("Missing blueprint:lug_arm after redo");
     near(armRedone.x, ax60, "redo restored lug_arm 60deg X", 1e-4);
     near(armRedone.y, ay60, "redo restored lug_arm 60deg Y", 1e-4);
 
     // 4. Enter MuJoCo Play via ApplicationSimulation and verify live poses hold cleanly!
-    final world = new RobotWorld();
+    final world = RobotWorld();
     defer world.close();
-    final sim = new ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+    final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
     defer sim.dispose();
     check(sim.rebuild(session.sensors, session.scene, session),
       'revolute ADR-006 MuJoCo rebuild failed: ${sim.error}');
@@ -1657,17 +1663,17 @@ assembly "Locked Drive Cell" {
       + '}\n';
     Files.writeText(assemblyPath, initialAssembly).unwrap();
 
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(assemblyPath);
-    final bp = session.blueprintAssembly ?? throw new Exception("Expected blueprintAssembly");
+    final bp = session.blueprintAssembly ?? throw Exception("Expected blueprintAssembly");
     final lugInitial = session.scene.object(BlueprintScene.objectId("lug"))
-      ?? throw new Exception("Missing initial lug");
+      ?? throw Exception("Missing initial lug");
     near(lugInitial.depth, 0.012, "initial lug depth is 12mm", 0.0005);
 
     var wakeCount = 0;
-    final wakeSignal = new std.thread.Semaphore(0);
-    final watcher = new HxonFileWatcher(() -> {
+    final wakeSignal = std.thread.Semaphore(0);
+    final watcher = HxonFileWatcher(() -> {
       wakeCount++;
       wakeSignal.release();
     });
@@ -1687,7 +1693,7 @@ assembly "Locked Drive Cell" {
     check(session.applyExternalHxonChanges(partEvent.paths, partEvent.rescan),
       "applyExternalHxonChanges hot-reloaded updated .part.hxon");
     final lugAfterPart = session.scene.object(BlueprintScene.objectId("lug"))
-      ?? throw new Exception("Missing lug after external part reload");
+      ?? throw Exception("Missing lug after external part reload");
     near(lugAfterPart.depth, 0.026, "live 3D scene updated to 26mm from external .part.hxon edit", 0.0005);
     check(bp.canUndo, "undo history preserved across sibling .part.hxon hot-reload");
 
@@ -1710,7 +1716,7 @@ assembly "Locked Drive Cell" {
     check(session.applyExternalHxonChanges(rootCleanEvent.paths, rootCleanEvent.rescan),
       "clean buffer auto-reloaded external root .assembly.hxon edit");
     final lugAfterRoot = session.scene.object(BlueprintScene.objectId("lug"))
-      ?? throw new Exception("Missing lug after root auto-reload");
+      ?? throw Exception("Missing lug after root auto-reload");
     check(lugAfterRoot.x > 0.14 && lugAfterRoot.x < 0.22,
       'clean auto-reload shifted lug X (${lugAfterRoot.x}m) to reflect x=180mm');
     check(!session.isDirty() && session.externalChangeNotice == null,
@@ -1728,7 +1734,7 @@ assembly "Locked Drive Cell" {
       "dirty conflict published externalChangeNotice");
     check(session.externalChangeNotice != null, "externalChangeNotice set when dirty buffer conflicts");
     final lugPreserved = session.scene.object(BlueprintScene.objectId("lug"))
-      ?? throw new Exception("Missing lug after dirty conflict");
+      ?? throw Exception("Missing lug after dirty conflict");
     near(lugPreserved.depth, 0.034, "unsaved 34mm local edit preserved without clobbering", 0.0005);
 
     // 5. Explicit reloadFromDisk() loads the external version and clears the notice.
@@ -1736,7 +1742,7 @@ assembly "Locked Drive Cell" {
     check(session.externalChangeNotice == null && !session.isDirty(),
       "reloadFromDisk() cleared notice and dirty state");
     final lugReloaded = session.scene.object(BlueprintScene.objectId("lug"))
-      ?? throw new Exception("Missing lug after reloadFromDisk");
+      ?? throw Exception("Missing lug after reloadFromDisk");
     near(lugReloaded.depth, 0.026, "reloadFromDisk() restored disk lug geometry (26mm)", 0.0005);
     check(lugReloaded.x > 0.20, 'reloadFromDisk() applied external x=240mm (${lugReloaded.x}m)');
 
@@ -1818,7 +1824,7 @@ assembly "Locked Drive Cell" {
       + '  component "Pivot Lug" #lug { of = "lug" x = 0mm y = 0mm z = 0mm }\n'
       + '  component "Main Servo" #srv { of = "servo" x = 200mm y = 0mm z = 0mm set "power" { value = 400W } }\n'
       + '}\n';
-    final session = new BlueprintAssemblySession();
+    final session = BlueprintAssemblySession();
     defer session.dispose();
     session.open(source, registry).unwrap();
 
@@ -1861,7 +1867,7 @@ assembly "Locked Drive Cell" {
   }
 
   static function rigidSnapMatePoseToggleAndParametricFollow():Void {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     BlueprintAssemblySession.registerBuiltinBlueprints(registry).unwrap();
 
     final source = '// Snap mate test assembly\n'
@@ -1888,7 +1894,7 @@ assembly "Locked Drive Cell" {
       + '  }\n'
       + '}\n';
 
-    final session = new BlueprintAssemblySession();
+    final session = BlueprintAssemblySession();
     defer session.dispose();
     session.open(source, registry).unwrap();
 
@@ -1948,11 +1954,11 @@ assembly "Locked Drive Cell" {
 
   static function liveKinematicJointSlidersAndCommitOnRealMachines():Void {
     // 1. Real machines/picking-station: prismatic tote shuttle #j_tote_shuttle (0..250mm, home=0mm).
-    final pickSession = new ProjectDocumentSession(false);
+    final pickSession = ProjectDocumentSession(false);
     defer pickSession.dispose();
     check(pickSession.openProject(TestPaths.of("machines/picking-station/materia.project.hxon")),
       "open machines/picking-station");
-    final pickBp = pickSession.blueprintAssembly ?? throw new Exception("Missing picking-station blueprintAssembly");
+    final pickBp = pickSession.blueprintAssembly ?? throw Exception("Missing picking-station blueprintAssembly");
 
     final joints = pickBp.kinematicJoints();
     check(joints.length == 1 && joints[0].key == "j_tote_shuttle", "picking-station exposes j_tote_shuttle");
@@ -1960,15 +1966,15 @@ assembly "Locked Drive Cell" {
       && joints[0].home == 0.0 && joints[0].value == 0.0 && joints[0].previewValue == 0.0
       && !joints[0].isPreviewDirty, "initial j_tote_shuttle state matches authored file");
 
-    final toteRestPose = pickBp.occurrence("tote_shuttle")?.pose ?? throw new Exception("Missing tote_shuttle pose");
+    final toteRestPose = pickBp.occurrence("tote_shuttle")?.pose ?? throw Exception("Missing tote_shuttle pose");
     final toteRestScene = pickSession.scene.object(BlueprintScene.objectId("tote_shuttle"))
-      ?? throw new Exception("Missing tote_shuttle scene object");
+      ?? throw Exception("Missing tote_shuttle scene object");
     final restPoseX = toteRestPose.ox;
     final restSceneX = toteRestScene.x;
 
     // Live preview scrub -> updates pose + 3D viewport scene WITHOUT dirtying .assembly.hxon!
     final pickCache = pickSession.blueprintGeometryCache
-      ?? throw new Exception("Missing blueprintGeometryCache on picking-station");
+      ?? throw Exception("Missing blueprintGeometryCache on picking-station");
     final pickOcctBeforeDrag = pickCache.occtTessellations;
     final pickArticBeforeDrag = pickCache.articulationCompiles;
     near(pickBp.setJointPreview("j_tote_shuttle", 150.0).unwrap(), 150.0, "scrubbed j_tote_shuttle to 150mm", 1e-6);
@@ -1984,7 +1990,7 @@ assembly "Locked Drive Cell" {
     near((pickBp.occurrence("tote_shuttle")?.pose?.ox ?? 0.0) - restPoseX, 150.0,
       "evaluated tote_shuttle shifted +150mm", 1e-4);
     final toteScrubbed = pickSession.scene.object(BlueprintScene.objectId("tote_shuttle"))
-      ?? throw new Exception("Missing scrubbed tote_shuttle");
+      ?? throw Exception("Missing scrubbed tote_shuttle");
     near(toteScrubbed.x - restSceneX, 0.150, "live 3D scene tote_shuttle shifted +0.150m", 1e-4);
 
     // Clamping to [min, max] = [0, 250].
@@ -2020,28 +2026,28 @@ assembly "Locked Drive Cell" {
     near((pickBp.occurrence("tote_shuttle")?.pose?.ox ?? 0.0) - restPoseX, 125.0, "redo restored 125mm pose", 1e-4);
 
     // 2. Real machines/machine-tending: prismatic #j_tending_drawer with non-zero authored home = 100mm!
-    final tendSession = new ProjectDocumentSession(false);
+    final tendSession = ProjectDocumentSession(false);
     defer tendSession.dispose();
     check(tendSession.openProject(TestPaths.of("machines/machine-tending/materia.project.hxon")),
       "open machines/machine-tending");
-    final tendBp = tendSession.blueprintAssembly ?? throw new Exception("Missing machine-tending blueprintAssembly");
+    final tendBp = tendSession.blueprintAssembly ?? throw Exception("Missing machine-tending blueprintAssembly");
     final tendJoints = tendBp.kinematicJoints();
     check(tendJoints.length == 1 && tendJoints[0].key == "j_tending_drawer" && tendJoints[0].home == 100.0,
       "machine-tending exposes j_tending_drawer with home=100mm");
 
     final drawerRestY = (tendSession.scene.object(BlueprintScene.objectId("tending_drawer"))
-      ?? throw new Exception("Missing tending_drawer")).y;
+      ?? throw Exception("Missing tending_drawer")).y;
     check(tendBp.resetJointsToHome().unwrap(), "resetJointsToHome drove drawer to home=100mm");
     check(!tendBp.isDirty && tendBp.hasDirtyJointPreview(),
       "driving to non-zero home=100mm keeps file clean while marking preview delta");
     final drawerHomeY = (tendSession.scene.object(BlueprintScene.objectId("tending_drawer"))
-      ?? throw new Exception("Missing tending_drawer after home")).y;
+      ?? throw Exception("Missing tending_drawer after home")).y;
     near(drawerHomeY - drawerRestY, 0.100, "live 3D scene tending_drawer moved +0.100m to home=100mm", 1e-4);
   }
 
   static function incrementalCompileCacheByHash():Void {
     final baseline = CadKit.resourceCountsGetChecked();
-    final reg = new ComponentRegistry();
+    final reg = ComponentRegistry();
     reg.register(ServoBlueprint.descriptor()).unwrap();
 
     final source =
@@ -2063,13 +2069,13 @@ assembly "Locked Drive Cell" {
 }
 ';
     {
-      final session = new BlueprintAssemblySession();
+      final session = BlueprintAssemblySession();
       defer session.close();
       session.open(source, reg).unwrap();
       // 1. Identical duplicate occurrences compile ONCE and share the CompiledBlueprint handle.
       check(session.compileCount == 1, 'duplicate occurrences must compile once (got ${session.compileCount})');
-      final srv1Initial = session.compiled("srv1") ?? throw new Exception("Missing srv1");
-      final srv2Initial = session.compiled("srv2") ?? throw new Exception("Missing srv2");
+      final srv1Initial = session.compiled("srv1") ?? throw Exception("Missing srv1");
+      final srv2Initial = session.compiled("srv2") ?? throw Exception("Missing srv2");
       check(srv1Initial == srv2Initial, "identical hashes must share CompiledBlueprint handle");
       check(session.activeBlueprintHashes().length == 1
         && session.activeBlueprintHashes()[0] == srv1Initial.blueprintHash,
@@ -2091,7 +2097,7 @@ assembly "Locked Drive Cell" {
       check(session.setInput("srv2", "power", Number(750.0, "power")).unwrap(), "setInput srv2 power");
       check(session.compileCount == 2, 'single-occurrence param edit must compile once (got ${session.compileCount})');
       check(session.compiled("srv1") == srv1Initial, "unchanged srv1 kept exact same CompiledBlueprint handle");
-      final srv2Edited = session.compiled("srv2") ?? throw new Exception("Missing edited srv2");
+      final srv2Edited = session.compiled("srv2") ?? throw Exception("Missing edited srv2");
       check(srv2Edited != srv1Initial, "edited srv2 received newly compiled handle");
       check(session.activeBlueprintHashes().length == 2,
         'activeBlueprintHashes tracked 2 distinct hashes (got ${session.activeBlueprintHashes().length})');
@@ -2109,7 +2115,7 @@ assembly "Locked Drive Cell" {
       check(session.activeBlueprintHashes().length == 1, "undo pruned stale hash from activeBlueprintHashes");
 
       // 7. External reload with a fresh registry still reuses self-contained unchanged occurrences.
-      final freshReg = new ComponentRegistry();
+      final freshReg = ComponentRegistry();
       freshReg.register(ServoBlueprint.descriptor()).unwrap();
       session.reloadExternal(session.source, freshReg).unwrap();
       check(session.compileCount == 2,
@@ -2131,14 +2137,14 @@ assembly "Locked Drive Cell" {
     final bottomPose = bottomOutwardMinusZ
       ? BlueprintPose.fromEulerDeg(0.0, 0.0, 0.0, 0.0, 180.0, 0.0)
       : BlueprintPose.identity();
-    return new componentkit.ComponentDescriptor(id, label, "1.0.0", Code, [], [], (inputs, host) -> {
+    return componentkit.ComponentDescriptor(id, label, "1.0.0", Code, [], [], (inputs, host) -> {
       _ = inputs;
       _ = host;
-      final fields = new Map<String, Value>();
+      final fields = Map<String, Value>();
       fields.set("width", Number(w, "length"));
       fields.set("depth", Number(d, "length"));
       fields.set("height", Number(h, "length"));
-      Ok(new Blueprint(id, "1.0.0", FeatureGraph([new componentkit.Blueprint.BlueprintFeature("b", "block", fields)]), [
+      Ok(Blueprint(id, "1.0.0", FeatureGraph([componentkit.Blueprint.BlueprintFeature("b", "block", fields)]), [
         BlueprintPort.datum("bottom", "machinekit.mount", bottomPose),
         BlueprintPort.datum("top", "machinekit.mount", topPose),
         BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(w * 0.5, 0.0, h * 0.5))
@@ -2147,7 +2153,7 @@ assembly "Locked Drive Cell" {
   }
 
   static function portSnap3dRayPickingMatingAndUndoRedo():Void {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     registry.register(makeBoxComponent("test.base_block", "Base Block", 100.0, 100.0, 80.0, false)).unwrap();
     // Cap block has outward -Z normal on its bottom port so zDot(base.top, cap.bottom) = -1.0 < -0.5!
     registry.register(makeBoxComponent("test.cap_block", "Cap Block", 80.0, 80.0, 40.0, true)).unwrap();
@@ -2164,7 +2170,7 @@ assembly "Locked Drive Cell" {
       + '  component "Lug" #l1 { of = "lug" x = -200mm y = 0mm z = 0mm }\n'
       + '}\n';
 
-    final session = new BlueprintAssemblySession();
+    final session = BlueprintAssemblySession();
     defer session.dispose();
     session.open(source, registry).unwrap();
 
@@ -2235,7 +2241,7 @@ assembly "Locked Drive Cell" {
     check(!tool.active && tool.sourceRef == null, "completed snap exited port-snap mode cleanly");
 
     // Verify child snapped flush at (0, 0, 80mm) with upright orientation (0.000mm gap)!
-    final capPose = session.occurrence("c1")?.pose ?? throw new Exception("Missing snapped c1 pose");
+    final capPose = session.occurrence("c1")?.pose ?? throw Exception("Missing snapped c1 pose");
     near(capPose.ox, 0.0, "c1 snapped X=0mm", 1e-4);
     near(capPose.oy, 0.0, "c1 snapped Y=0mm", 1e-4);
     near(capPose.oz, 80.0, "c1 snapped flush Z=80mm (0.000mm gap)", 1e-4);
@@ -2263,18 +2269,18 @@ assembly "Locked Drive Cell" {
     check(rollRes.completed && rollRes.align == "face_to_face" && Math.abs(rollRes.rollDeg - 90.0) < 1e-6,
       "explicit FaceToFace + 90deg roll snap completed");
     check(session.source.contains("roll = 90deg"), "roll = 90deg written into HXON");
-    final rolledCap = session.occurrence("c1")?.pose ?? throw new Exception("Missing rolled c1 pose");
+    final rolledCap = session.occurrence("c1")?.pose ?? throw Exception("Missing rolled c1 pose");
     near(rolledCap.oz, 80.0, "rolled c1 stays flush at Z=80mm", 1e-4);
     near(Math.abs(rolledCap.xy), 1.0, "90deg roll rotated c1 X/Y basis by 90deg", 1e-4);
   }
 
   static function jointGizmo3dPrismaticAndRevoluteDrag():Void {
     // Part A: Prismatic joint on real machines/picking-station (#j_tote_shuttle, X axis, 0..250mm).
-    final pickSession = new ProjectDocumentSession(false);
+    final pickSession = ProjectDocumentSession(false);
     defer pickSession.dispose();
     check(pickSession.openProject(TestPaths.of("machines/picking-station/materia.project.hxon")),
       "open machines/picking-station for 3D gizmo test");
-    final pickBp = pickSession.blueprintAssembly ?? throw new Exception("Missing picking-station blueprintAssembly");
+    final pickBp = pickSession.blueprintAssembly ?? throw Exception("Missing picking-station blueprintAssembly");
     final pickGizmo = pickBp.jointGizmo;
 
     final handles = pickGizmo.gizmoHandles();
@@ -2287,7 +2293,7 @@ assembly "Locked Drive Cell" {
 
     final pivot = shuttleHandle.pivot;
     final toteRestSceneX = (pickSession.scene.object(BlueprintScene.objectId("tote_shuttle"))
-      ?? throw new Exception("Missing tote_shuttle scene object")).x;
+      ?? throw Exception("Missing tote_shuttle scene object")).x;
 
     // Ray-pick the handle from Y = pivot.y - 1.0m looking along +Y directly through pivot!
     final startOrigin = [pivot[0], pivot[1] - 1.0, pivot[2]];
@@ -2303,7 +2309,7 @@ assembly "Locked Drive Cell" {
     check(!pickBp.isDirty && !pickSession.isDirty(),
       "3D prismatic gizmo drag keeps .assembly.hxon clean");
     final toteDraggedX = (pickSession.scene.object(BlueprintScene.objectId("tote_shuttle"))
-      ?? throw new Exception("Missing dragged tote_shuttle")).x;
+      ?? throw Exception("Missing dragged tote_shuttle")).x;
     near(toteDraggedX - toteRestSceneX, 0.120, "3D scene tote_shuttle moved +0.120m live", 1e-4);
 
     // Drag past max limit (+0.400m) -> clamped to 250mm; drag below min (-0.100m) -> clamped to 0mm!
@@ -2321,7 +2327,7 @@ assembly "Locked Drive Cell" {
     check(pickBp.isDirty && pickBp.source.contains("value = 180mm"), "committed 180mm persisted to HXON");
 
     // Part B: Revolute joint 3D gizmo drag around +Z axis (min = -90deg, max = 90deg).
-    final revRegistry = new ComponentRegistry();
+    final revRegistry = ComponentRegistry();
     revRegistry.register(makeBoxComponent("test.rev_base", "Rev Base", 100.0, 100.0, 50.0, false)).unwrap();
     revRegistry.register(makeBoxComponent("test.rev_arm", "Rev Arm", 160.0, 40.0, 20.0, false)).unwrap();
     final revSource = 'assembly "Revolute Gizmo Test" #rev_test {\n'
@@ -2342,7 +2348,7 @@ assembly "Locked Drive Cell" {
       + '  }\n'
       + '}\n';
 
-    final revBp = new BlueprintAssemblySession();
+    final revBp = BlueprintAssemblySession();
     defer revBp.dispose();
     revBp.open(revSource, revRegistry).unwrap();
     final revGizmo = revBp.jointGizmo;
@@ -2377,7 +2383,7 @@ assembly "Locked Drive Cell" {
     final angle45 = revGizmo.updateDrag(p45, downDir).unwrap();
     near(angle45, 45.0, "revolute 3D drag rotated exact +45.0deg", 1e-3);
     check(!revBp.isDirty, "revolute drag keeps .assembly.hxon clean");
-    final armPose45 = revBp.occurrence("r_arm")?.pose ?? throw new Exception("Missing r_arm pose");
+    final armPose45 = revBp.occurrence("r_arm")?.pose ?? throw Exception("Missing r_arm pose");
     near(armPose45.xx, Math.cos(Math.PI / 4.0), "r_arm rotated by 45deg (cos)", 1e-4);
     near(armPose45.xy, Math.sin(Math.PI / 4.0), "r_arm rotated by 45deg (sin)", 1e-4);
 
@@ -2442,10 +2448,10 @@ assembly "Locked Drive Cell" {
       + '}\n';
     Files.writeText(asmPath, brokenSource).unwrap();
 
-    final docSession = new ProjectDocumentSession(false);
+    final docSession = ProjectDocumentSession(false);
     defer docSession.dispose();
     docSession.open(asmPath);
-    final bp = docSession.blueprintAssembly ?? throw new Exception("Missing blueprintAssembly");
+    final bp = docSession.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
     final overlay = bp.integrityOverlay;
     final scene = docSession.scene;
 
@@ -2582,17 +2588,17 @@ assembly "Locked Drive Cell" {
     Files.writeText(asmPath, asmSource).unwrap();
 
     {
-      final docSession = new ProjectDocumentSession(false);
+      final docSession = ProjectDocumentSession(false);
       defer docSession.dispose();
       docSession.open(asmPath);
-      final bp = docSession.blueprintAssembly ?? throw new Exception("Missing blueprintAssembly");
+      final bp = docSession.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
       final scene = docSession.scene;
 
       // Baseline after initial OCCT compile of all 3 occurrences (ExtrusionFrame + Servo + .part.hxon drilled plate).
       check(!bp.fastPreviewActive && bp.fastPreviewCompileCount == 0, "starts with exact OCCT (no fast preview)");
       check(bp.compileCount == 3, 'initial open compiled 3 distinct parts (got ${bp.compileCount})');
       final geomCache = docSession.blueprintGeometryCache
-        ?? throw new Exception("Missing blueprintGeometryCache on ProjectDocumentSession");
+        ?? throw Exception("Missing blueprintGeometryCache on ProjectDocumentSession");
       check(geomCache.occtTessellations == 3 && geomCache.previewBuilds == 0 && geomCache.articulationCompiles == 1,
         'initial open tessellated 3 OCCT parts with 1 articulation compile '
         + '(occt=${geomCache.occtTessellations}, preview=${geomCache.previewBuilds}, '
@@ -2601,8 +2607,8 @@ assembly "Locked Drive Cell" {
       final baselineCompileCount = bp.compileCount;
       final frameSceneId = BlueprintScene.objectId("frm1");
       final plateSceneId = BlueprintScene.objectId("plt1");
-      final frameObj0 = scene.object(frameSceneId) ?? throw new Exception("Missing frm1 in EditorScene");
-      final plateObj0 = scene.object(plateSceneId) ?? throw new Exception("Missing plt1 in EditorScene");
+      final frameObj0 = scene.object(frameSceneId) ?? throw Exception("Missing frm1 in EditorScene");
+      final plateObj0 = scene.object(plateSceneId) ?? throw Exception("Missing plt1 in EditorScene");
       // 4040 leveling feet have 44mm diameter (+2mm overhang per side => outer width = width + 4mm).
       near(frameObj0.width, 0.804, "initial frm1 outer width 0.804m", 1e-3);
       near(plateObj0.width, 0.120, "initial plt1 width 0.120m", 1e-3);
@@ -2625,12 +2631,12 @@ assembly "Locked Drive Cell" {
         check(duringCounts.get_meshCount() == baselineCounts.get_meshCount(),
           'ZERO leaked native mesh handles during Manifold drag step $i '
           + '(${baselineCounts.get_meshCount()} -> ${duringCounts.get_meshCount()})');
-        final pm = bp.previewMesh("frm1") ?? throw new Exception('Missing FastPreviewMesh for frm1 at step $i');
+        final pm = bp.previewMesh("frm1") ?? throw Exception('Missing FastPreviewMesh for frm1 at step $i');
         check(pm.watertight && pm.triangleCount > 0, "Manifold FastPreviewMesh is watertight with triangles");
         check(bp.previewMesh("srv1") == null && bp.previewMesh("plt1") == null,
           "unchanged occurrences reused committed OCCT handles without Manifold re-preview");
         check(!bp.isDirty && bp.undoCount == 0, "live drag does NOT dirty .assembly.hxon or push undo steps");
-        final frameObj = scene.object(frameSceneId) ?? throw new Exception("Missing frm1 record after drag");
+        final frameObj = scene.object(frameSceneId) ?? throw Exception("Missing frm1 record after drag");
         near(frameObj.width, (w + 4.0) * 0.001, 'EditorScene frm1 outer width updated live to ${w + 4.0}mm', 2e-3);
         check(frameObj.meshSnapshot != null && (frameObj.meshSnapshot ?? "").contains(":preview:"),
           "EditorScene uses direct Manifold fast-preview mesh key during drag");
@@ -2648,7 +2654,7 @@ assembly "Locked Drive Cell" {
       final duringPlateCounts = CadKit.resourceCountsGetChecked();
       check(duringPlateCounts.get_shapeCount() == baselineCounts.get_shapeCount(),
         "drilled plate Manifold drag allocated 0 OCCT shapes");
-      final plateObjPreview = scene.object(plateSceneId) ?? throw new Exception("Missing plt1 record");
+      final plateObjPreview = scene.object(plateSceneId) ?? throw Exception("Missing plt1 record");
       near(plateObjPreview.width, 0.180, "EditorScene plt1 width updated live to 180mm", 2e-3);
 
       // Inspector renders the "Fast Preview (Manifold)" badge while active.
@@ -2662,8 +2668,8 @@ assembly "Locked Drive Cell" {
       check(bp.previewMesh("frm1") == null && bp.previewMesh("plt1") == null,
         "cancelParameterPreview cleared all previewMesh entries");
       check(!bp.isDirty && bp.undoCount == 0, "cancelParameterPreview left file clean with 0 undo steps");
-      final revertedFrame = scene.object(frameSceneId) ?? throw new Exception("Missing frm1 after cancel");
-      final revertedPlate = scene.object(plateSceneId) ?? throw new Exception("Missing plt1 after cancel");
+      final revertedFrame = scene.object(frameSceneId) ?? throw Exception("Missing frm1 after cancel");
+      final revertedPlate = scene.object(plateSceneId) ?? throw Exception("Missing plt1 after cancel");
       near(revertedFrame.width, 0.804, "cancelParameterPreview restored frm1 outer width to 804mm", 1e-3);
       near(revertedPlate.width, 0.120, "cancelParameterPreview restored plt1 width to 120mm", 1e-3);
       check(!(revertedFrame.meshSnapshot ?? "").contains(":preview:"),
@@ -2694,8 +2700,8 @@ assembly "Locked Drive Cell" {
       check(geomCache.occtTessellations == 5 && geomCache.articulationCompiles == 3,
         'commit tessellated only the 2 modified OCCT parts and compiled articulation once on cancel + once on commit '
         + '(occt=${geomCache.occtTessellations}, artic=${geomCache.articulationCompiles})');
-      final committedFrame = scene.object(frameSceneId) ?? throw new Exception("Missing committed frm1");
-      final committedPlate = scene.object(plateSceneId) ?? throw new Exception("Missing committed plt1");
+      final committedFrame = scene.object(frameSceneId) ?? throw Exception("Missing committed frm1");
+      final committedPlate = scene.object(plateSceneId) ?? throw Exception("Missing committed plt1");
       near(committedFrame.width, 1.054, "committed frm1 outer width is 1054mm in EditorScene", 2e-3);
       near(committedPlate.width, 0.160, "committed plt1 width is 160mm in EditorScene", 2e-3);
       check(!(committedFrame.meshSnapshot ?? "").contains(":preview:"),
@@ -2720,7 +2726,7 @@ assembly "Locked Drive Cell" {
         "preview before undo");
       check(bp.undo().unwrap(), "undo clears active preview and reverts committed edit");
       check(!bp.fastPreviewActive && bp.previewMesh("frm1") == null, "undo cleared active preview");
-      near((scene.object(frameSceneId) ?? throw new Exception("Missing frm1 after undo")).width, 0.804,
+      near((scene.object(frameSceneId) ?? throw Exception("Missing frm1 after undo")).width, 0.804,
         "undo restored original 804mm frame outer width", 1e-3);
     }
 
@@ -2736,7 +2742,7 @@ assembly "Locked Drive Cell" {
 
   static function sharedCompiledBlueprintCacheAndZeroRecompileIntegrity():Void {
     final preCounts = CadKit.resourceCountsGetChecked();
-    final reg = new ComponentRegistry();
+    final reg = ComponentRegistry();
     reg.register(ExtrusionFrameBlueprint.descriptor()).unwrap();
     reg.register(ServoBlueprint.descriptor()).unwrap();
 
@@ -2769,9 +2775,9 @@ assembly "Locked Drive Cell" {
       + '  }\n'
       + '}\n';
 
-    final sharedCache = new CompiledBlueprintCache();
-    final session1 = new BlueprintAssemblySession(null, null, null, sharedCache);
-    final session2 = new BlueprintAssemblySession(null, null, null, sharedCache);
+    final sharedCache = CompiledBlueprintCache();
+    final session1 = BlueprintAssemblySession(null, null, null, sharedCache);
+    final session2 = BlueprintAssemblySession(null, null, null, sharedCache);
     try {
       session1.open(asmSource, reg).unwrap();
       check(session1.compileCount == 2,
@@ -2793,7 +2799,7 @@ assembly "Locked Drive Cell" {
       // Closing session1 does NOT close the shared cache; session2 solids stay live and valid!
       session1.close();
       check(!sharedCache.closed && sharedCache.size() == 2, "closing session1 kept sharedCache open");
-      final frm2 = session2.compiled("frm1") ?? throw new Exception("Missing frm1 in session2");
+      final frm2 = session2.compiled("frm1") ?? throw Exception("Missing frm1 in session2");
       check(!frm2.part.shape.isClosed(), "session2 borrowed OCCT shape still live after session1.close()");
 
       // session2.runIntegrityCheck() borrows compiled solids directly (0 OCCT recompiles, 0 leaks)!
@@ -2808,7 +2814,7 @@ assembly "Locked Drive Cell" {
         "session2.runIntegrityCheck left 0 extra OCCT shapes");
 
       // Direct BlueprintIntegrity.check with sharedCache also hits cache with 0 new misses!
-      final eval = session2.evaluated() ?? throw new Exception("Missing evaluated assembly");
+      final eval = session2.evaluated() ?? throw Exception("Missing evaluated assembly");
       final hitsBeforeBridge = sharedCache.hits;
       final bridgeReport = BlueprintIntegrity.check(eval, reg, {cache: sharedCache});
       check(bridgeReport.isOk() && bridgeReport.occurrencesChecked == 3,
@@ -2867,16 +2873,16 @@ assembly "Locked Drive Cell" {
       + '}\n';
     Files.writeText(asmPath, asmSource).unwrap();
 
-    final docSession = new ProjectDocumentSession(false);
+    final docSession = ProjectDocumentSession(false);
     var handles:Null<BlueprintViewportHandles> = null;
     try {
       docSession.open(asmPath);
-      final bp = docSession.blueprintAssembly ?? throw new Exception("Missing blueprintAssembly");
+      final bp = docSession.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
       final scene = docSession.scene;
       final frameSceneId = BlueprintScene.objectId("frm1");
-      handles = new BlueprintViewportHandles(docSession, bp);
+      handles = BlueprintViewportHandles(docSession, bp);
 
-      final camera = new PerspectiveCamera();
+      final camera = PerspectiveCamera();
       camera.setTarget(0.0, 0.0, 0.375, 2.4);
       camera.setAngle(0.75, 0.45);
       final vpW = 1280.0;
@@ -2900,7 +2906,7 @@ assembly "Locked Drive Cell" {
         else if (h.paramName == "depth" && h.axisIndex == 1) depthHandle = h;
         else if (h.paramName == "height" && h.axisIndex == 2) heightHandle = h;
       }
-      final wh = widthHandle ?? throw new Exception("Missing X width dimension handle");
+      final wh = widthHandle ?? throw Exception("Missing X width dimension handle");
       check(depthHandle != null && heightHandle != null, "depth (Y) and height (Z) handles extracted");
       // 4040 frame has 44mm foot diameter => outer half-width is 402mm = 0.402m on +X face.
       near(wh.anchorWorldM[0], 0.402, "width handle sits at +X outer face (0.402m)", 5e-3);
@@ -2909,9 +2915,9 @@ assembly "Locked Drive Cell" {
       check(wh.formattedValue == "800 mm", 'width formattedValue is "800 mm" (got "${wh.formattedValue}")');
 
       final tipPt = camera.project(wh.tipWorldM[0], wh.tipWorldM[1], wh.tipWorldM[2], vpW, vpH)
-        ?? throw new Exception("width handle tip failed to project");
+        ?? throw Exception("width handle tip failed to project");
       final dragTarget160 = camera.project(wh.tipWorldM[0] + 0.160, wh.tipWorldM[1], wh.tipWorldM[2], vpW, vpH)
-        ?? throw new Exception("drag target +160mm failed to project");
+        ?? throw Exception("drag target +160mm failed to project");
       final dx160 = dragTarget160.x - tipPt.x;
       final dy160 = dragTarget160.y - tipPt.y;
 
@@ -2950,7 +2956,7 @@ assembly "Locked Drive Cell" {
       final readout = handles.activeDragReadout() ?? "";
       check(readout.startsWith("width:") && readout.contains("+") && readout.contains("mm"),
         'live delta readout formatted cleanly (got "$readout")');
-      final previewFrameObj = scene.object(frameSceneId) ?? throw new Exception("Missing frm1 in EditorScene");
+      final previewFrameObj = scene.object(frameSceneId) ?? throw Exception("Missing frm1 in EditorScene");
       near(previewFrameObj.width, 0.964, "EditorScene frm1 outer width updated live to ~964mm", 5e-3);
       check(!bp.isDirty && bp.undoCount == 0, "viewport drag does not dirty file or push undo before release");
 
@@ -2960,7 +2966,7 @@ assembly "Locked Drive Cell" {
       check(handles.fastPreviewBadgeText() == null && handles.activeDragReadout() == null,
         "HUD badge and readout cleared after cancel");
       check(!bp.isDirty && bp.undoCount == 0, "cancel left assembly clean with 0 undo steps");
-      near((scene.object(frameSceneId) ?? throw new Exception("Missing frm1 after cancel")).width, 0.804,
+      near((scene.object(frameSceneId) ?? throw Exception("Missing frm1 after cancel")).width, 0.804,
         "cancel restored frm1 outer width to 804mm", 2e-3);
       final afterCancelCounts = CadKit.resourceCountsGetChecked();
       check(afterCancelCounts.get_shapeCount() == baselineCounts.get_shapeCount()
@@ -2975,7 +2981,7 @@ assembly "Locked Drive Cell" {
 
       // 5. Drag + pointer up commit -> promotes cleanly to exact OCCT B-Rep with 1 undo entry!
       final dragTarget200 = camera.project(wh.tipWorldM[0] + 0.200, wh.tipWorldM[1], wh.tipWorldM[2], vpW, vpH)
-        ?? throw new Exception("drag target +200mm failed to project");
+        ?? throw Exception("drag target +200mm failed to project");
       check(handles.begin(camera, vpW, vpH, tipPt.x, tipPt.y), "begin() for commit drag");
       handles.move(dragTarget200.x - tipPt.x, dragTarget200.y - tipPt.y);
       check(bp.fastPreviewActive && bp.compileCount == baselineCompileCount,
@@ -2994,7 +3000,7 @@ assembly "Locked Drive Cell" {
         default: 0.0;
       };
       near(committedWidthVal, 1000.0, "committed frm1.width snapped cleanly to 1000mm", 2.0);
-      final committedFrameObj = scene.object(frameSceneId) ?? throw new Exception("Missing committed frm1");
+      final committedFrameObj = scene.object(frameSceneId) ?? throw Exception("Missing committed frm1");
       near(committedFrameObj.width, (committedWidthVal + 4.0) * 0.001,
         "EditorScene frm1 outer width matches exact OCCT B-Rep", 3e-3);
       check(!(committedFrameObj.meshSnapshot ?? "").contains(":preview:"),
@@ -3039,24 +3045,29 @@ assembly "Locked Drive Cell" {
     final outDir = Files.canonical(temp.path).unwrap().toString();
 
     {
-      final docSession = new ProjectDocumentSession(false);
+      final docSession = ProjectDocumentSession(false);
       defer docSession.dispose();
       check(docSession.openProject(TestPaths.of("machines/picking-station/materia.project.hxon")),
         "open machines/picking-station for production exports");
       final bp = docSession.blueprintAssembly
-        ?? throw new Exception("Expected blueprintAssembly for picking-station");
-      final evaluated = bp.evaluated() ?? throw new Exception("Expected evaluated picking-station assembly");
+        ?? throw Exception("Expected blueprintAssembly for picking-station");
+      final evaluated = bp.evaluated() ?? throw Exception("Expected evaluated picking-station assembly");
       check(evaluated.resolved.length == 6, 'expected 6 resolved occurrences (got ${evaluated.resolved.length})');
 
       // Compute expected world-space assembly bounds & total solid volume from exact OCCT occurrences.
-      var expMinX = Math.POSITIVE_INFINITY, expMinY = Math.POSITIVE_INFINITY, expMinZ = Math.POSITIVE_INFINITY;
-      var expMaxX = Math.NEGATIVE_INFINITY, expMaxY = Math.NEGATIVE_INFINITY, expMaxZ = Math.NEGATIVE_INFINITY;
+      var expMinX = Math.POSITIVE_INFINITY;
+      var expMinY = Math.POSITIVE_INFINITY;
+      var expMinZ = Math.POSITIVE_INFINITY;
+      var expMaxX = Math.NEGATIVE_INFINITY;
+      var expMaxY = Math.NEGATIVE_INFINITY;
+      var expMaxZ = Math.NEGATIVE_INFINITY;
       var expectedTotalVolume = 0.0;
       for (occ in evaluated.resolved) {
-        final compiled = bp.compiled(occ.id) ?? throw new Exception('Missing compiled OCCT solid for #${occ.id}');
+        final compiled = bp.compiled(occ.id) ?? throw Exception('Missing compiled OCCT solid for #${occ.id}');
         expectedTotalVolume += compiled.part.shape.volume();
         final b = compiled.part.shape.bounds();
-        final lo = b.get_min(), hi = b.get_max();
+        final lo = b.get_min();
+        final hi = b.get_max();
         final xs = [lo.get_x(), hi.get_x()];
         final ys = [lo.get_y(), hi.get_y()];
         final zs = [lo.get_z(), hi.get_z()];
@@ -3101,7 +3112,8 @@ assembly "Locked Drive Cell" {
         near(reVol, expectedTotalVolume, "reimported STEP volume matches sum of OCCT occurrences",
           expectedTotalVolume * 0.01 + 10.0);
         final reBounds = reimported.bounds();
-        final rLo = reBounds.get_min(), rHi = reBounds.get_max();
+        final rLo = reBounds.get_min();
+        final rHi = reBounds.get_max();
         near(rLo.get_x(), expMinX, "reimported STEP minX", 2.0);
         near(rLo.get_y(), expMinY, "reimported STEP minY", 2.0);
         near(rLo.get_z(), expMinZ, "reimported STEP minZ", 2.0);
@@ -3123,8 +3135,12 @@ assembly "Locked Drive Cell" {
       check(stlHeaderPrefix != "solid", 'binary STL header must not begin with "solid" (got "$stlHeaderPrefix")');
       check(stlBytes.getInt32(80) == stlSummary.triangleCount, "binary STL uint32 triangle count matches");
 
-      var stlMinX = Math.POSITIVE_INFINITY, stlMinY = Math.POSITIVE_INFINITY, stlMinZ = Math.POSITIVE_INFINITY;
-      var stlMaxX = Math.NEGATIVE_INFINITY, stlMaxY = Math.NEGATIVE_INFINITY, stlMaxZ = Math.NEGATIVE_INFINITY;
+      var stlMinX = Math.POSITIVE_INFINITY;
+      var stlMinY = Math.POSITIVE_INFINITY;
+      var stlMinZ = Math.POSITIVE_INFINITY;
+      var stlMaxX = Math.NEGATIVE_INFINITY;
+      var stlMaxY = Math.NEGATIVE_INFINITY;
+      var stlMaxZ = Math.NEGATIVE_INFINITY;
       for (t in 0...stlSummary.triangleCount) {
         final base = 84 + t * 50;
         for (v in 0...3) {
@@ -3158,11 +3174,11 @@ assembly "Locked Drive Cell" {
       check(bomJsonSummary.format == "bom-json" && bomJsonSummary.bomLineCount == expectedBomLines.length
         && bomJsonSummary.byteSize > 0, "BOM JSON summary valid");
       final bomJsonText = Files.readText(bomJsonPath).unwrap();
-      final bomRoot = Json.parse(bomJsonText).unwrap().asObject() ?? throw new Exception("BOM JSON root not an object");
+      final bomRoot = Json.parse(bomJsonText).unwrap().asObject() ?? throw Exception("BOM JSON root not an object");
       check(bomRoot.string("schema") == "machinekit.bom", "BOM JSON schema is machinekit.bom");
       check(bomRoot.int("version") == 1, "BOM JSON schema version is 1");
       check(bomRoot.string("machineId") == "robotic-bin-picking-station", "BOM JSON machineId slug matches");
-      final procurement = bomRoot.array("procurement") ?? throw new Exception("BOM JSON missing procurement array");
+      final procurement = bomRoot.array("procurement") ?? throw Exception("BOM JSON missing procurement array");
       check(procurement.length == expectedBomLines.length,
         'BOM JSON procurement line count matches (${procurement.length} vs ${expectedBomLines.length})');
       var foundToteSku = false;
@@ -3234,7 +3250,7 @@ assembly "Locked Drive Cell" {
       // and unified port-frame resolution (`resolvePortLocalPose` / `resolvePortWorldPose`).
       final sweepMissesBefore = docSession.sharedBlueprintCache.misses;
       final sweepReport = bp.runIntegritySweep(3).unwrap();
-      final directSweep = BlueprintIntegrity.checkSweep(bp.assembly ?? throw new Exception("Missing assembly"),
+      final directSweep = BlueprintIntegrity.checkSweep(bp.assembly ?? throw Exception("Missing assembly"),
         bp.registry, 3, {cache: docSession.sharedBlueprintCache}).unwrap();
       check(sweepReport.jointsSwept == 1 && sweepReport.samplesChecked == 3
         && sweepReport.collisionSamples.length == directSweep.collisionSamples.length,
@@ -3242,7 +3258,7 @@ assembly "Locked Drive Cell" {
         + 'samples=${sweepReport.samplesChecked}, collisions=${sweepReport.collisionSamples.length})');
       check(docSession.sharedBlueprintCache.misses == sweepMissesBefore,
         'runIntegritySweep reused session solids with 0 extra OCCT cache misses');
-      final shuttleOcc = bp.assembly?.occurrence("tote_shuttle") ?? throw new Exception("Missing tote_shuttle");
+      final shuttleOcc = bp.assembly?.occurrence("tote_shuttle") ?? throw Exception("Missing tote_shuttle");
       final shuttlePorts = bp.resolvePortPosesForOccurrence(shuttleOcc);
       check(shuttlePorts.keys().hasNext(), "resolvePortPosesForOccurrence returned resolved ports for tote_shuttle");
       for (portName => localPose in shuttlePorts) {
@@ -3372,9 +3388,9 @@ assembly "Locked Drive Cell" {
         && Files.metadata(Path.of(dirDispatchDir).join(BlueprintAssemblyExporter.suggestedFileName(bp,
         BlueprintAssemblyExporter.defaultSuffix(DrawingDxf))).toString()).isOk(),
         'exportSessionToDir wrote expected Drawing DXF via defaultSuffix (msg="$dxfDispatchMsg")');
-      final ui = new UiContext(null, TestPaths.hostFonts());
-      final overviewRoot = ui.submit(new ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(bp, ctx)),
-        new LayoutFrame(420, 1600));
+      final ui = UiContext(null, TestPaths.hostFonts());
+      final overviewRoot = ui.submit(ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(bp, ctx)),
+        LayoutFrame(420, 1600));
       check(overviewRoot != null, "BlueprintInspectorPanel overview renders cleanly with Production Export section");
     }
 
@@ -3389,7 +3405,7 @@ assembly "Locked Drive Cell" {
 
   static function subAssemblyManifoldFastPreviewDrag():Void {
     final preCounts = CadKit.resourceCountsGetChecked();
-    final reg = new ComponentRegistry();
+    final reg = ComponentRegistry();
     reg.register(ServoBlueprint.descriptor()).unwrap();
     reg.register(XyzStageBlueprint.descriptor()).unwrap();
 
@@ -3418,7 +3434,7 @@ assembly "Locked Drive Cell" {
       + '  }\n'
       + '}\n';
     {
-      final session = new BlueprintAssemblySession();
+      final session = BlueprintAssemblySession();
       defer session.close();
       session.open(asmSource, reg).unwrap();
       check(session.compileCount == 1 && !session.fastPreviewActive, "initial open compiled stage in OCCT");
@@ -3429,7 +3445,7 @@ assembly "Locked Drive Cell" {
       check(session.fastPreviewActive && session.fastPreviewCompileCount == 1 && session.compileCount == 1,
         'SubAssembly drag used Manifold fast preview with 0 OCCT compiles '
         + '(fast=${session.fastPreviewCompileCount}, occt=${session.compileCount})');
-      final pm = session.previewMesh("stage1") ?? throw new Exception("Missing FastPreviewMesh for SubAssembly stage1");
+      final pm = session.previewMesh("stage1") ?? throw Exception("Missing FastPreviewMesh for SubAssembly stage1");
       check(pm.watertight && pm.triangleCount == directPreview.triangleCount,
         "SubAssembly FastPreviewMesh matches expected merged triangle count");
       final duringCounts = CadKit.resourceCountsGetChecked();
@@ -3453,14 +3469,14 @@ assembly "Locked Drive Cell" {
 
   static function subAssemblyOcctChildDedupAndDocumentSwitchCache():Void {
     final preCounts = CadKit.resourceCountsGetChecked();
-    final reg = new ComponentRegistry();
+    final reg = ComponentRegistry();
     reg.register(ExtrusionFrameBlueprint.descriptor()).unwrap();
     reg.register(ServoBlueprint.descriptor()).unwrap();
     reg.register(XyzStageBlueprint.descriptor()).unwrap();
 
     // 1. SubAssembly OCCT child dedup + external CompiledBlueprintCache reuse on XyzStageBlueprint (3 identical servos):
     {
-      final cache = new CompiledBlueprintCache(8);
+      final cache = CompiledBlueprintCache(8);
       defer cache.close();
       final servoBp = ServoBlueprint.descriptor().build(["power" => Value.Number(400.0, "power")]).unwrap();
       final cachedServo = cache.getOrCompile(servoBp).unwrap();
@@ -3507,17 +3523,17 @@ assembly "Locked Drive Cell" {
     Files.writeText(path2, asm2).unwrap();
 
     {
-      final docSession = new ProjectDocumentSession(false);
+      final docSession = ProjectDocumentSession(false);
       defer docSession.dispose();
       docSession.open(path1);
-      final bp1 = docSession.blueprintAssembly ?? throw new Exception("Missing bp1");
+      final bp1 = docSession.blueprintAssembly ?? throw Exception("Missing bp1");
       check(bp1.compileCount == 2 && docSession.sharedBlueprintCache.size() == 2,
         'cell1 compiled 2 unique solids into sharedBlueprintCache '
         + '(compiles=${bp1.compileCount}, cache=${docSession.sharedBlueprintCache.size()})');
 
       // Switch to cell2 with identical part blueprints at different pose -> 0 OCCT compiles!
       docSession.open(path2);
-      final bp2 = docSession.blueprintAssembly ?? throw new Exception("Missing bp2");
+      final bp2 = docSession.blueprintAssembly ?? throw Exception("Missing bp2");
       check(bp1.closed && !docSession.sharedBlueprintCache.closed,
         "switching documents closed bp1 while keeping sharedBlueprintCache warm");
       check(bp2.compileCount == 0 && docSession.sharedBlueprintCache.hits >= 2,
@@ -3613,12 +3629,12 @@ assembly "Locked Drive Cell" {
     Files.writeText(asmPath, asmSource).unwrap();
 
     {
-      final docSession = new ProjectDocumentSession(false);
+      final docSession = ProjectDocumentSession(false);
       defer docSession.dispose();
       docSession.open(asmPath);
-      final bp = docSession.blueprintAssembly ?? throw new Exception("Missing blueprintAssembly");
+      final bp = docSession.blueprintAssembly ?? throw Exception("Missing blueprintAssembly");
       final scene = docSession.scene;
-      final handles = new BlueprintViewportHandles(docSession, bp);
+      final handles = BlueprintViewportHandles(docSession, bp);
       defer handles.dispose();
 
       final carriageSceneId = BlueprintScene.objectId("carriage");
@@ -3650,14 +3666,14 @@ assembly "Locked Drive Cell" {
       near(bp.liveJointMaxOverlapMm3, 48000.0, "overlap volume is ~48,000 mm³", 50.0);
 
       final tints = bp.integrityOverlay.diagnosticHighlightMap()
-        ?? throw new Exception("Expected diagnosticHighlightMap during live clash");
+        ?? throw Exception("Expected diagnosticHighlightMap during live clash");
       check(tints.get(carriageSceneId) == "clash" && tints.get(obstacleSceneId) == "clash",
         "diagnosticHighlightMap tints both clashing occurrences as clash");
       check(scene.diagnosticHighlightOf(carriageSceneId) == "clash"
         && scene.diagnosticHighlightOf(obstacleSceneId) == "clash",
         "EditorScene synced red clash highlight onto carriage and obstacle");
 
-      final clashHud = handles.jointClashHudStatus() ?? throw new Exception("Expected clash HUD pill at 150mm");
+      final clashHud = handles.jointClashHudStatus() ?? throw Exception("Expected clash HUD pill at 150mm");
       check(clashHud.clashing && clashHud.text.contains("Clash detected (1 pair") && clashHud.text.contains("mm³)"),
         'HUD pill displays clash readout (got "${clashHud.text}")');
 
@@ -3688,7 +3704,7 @@ assembly "Locked Drive Cell" {
       final dragOrigin = [pivot[0], pivot[1] - 1.0, pivot[2]];
       _ = gizmo.beginDrag("j_slide", dragOrigin, [0.020, 1.0, 0.0]).unwrap();
       final clearDragHud = handles.jointClashHudStatus()
-        ?? throw new Exception("Expected Clear HUD pill while dragging");
+        ?? throw Exception("Expected Clear HUD pill while dragging");
       check(!clearDragHud.clashing && clearDragHud.text == "Clear",
         'dragging in clear pose shows green "Clear" pill (got "${clearDragHud.text}")');
 
@@ -3699,7 +3715,7 @@ assembly "Locked Drive Cell" {
       check(scene.diagnosticHighlightOf(carriageSceneId) == "clash"
         && scene.diagnosticHighlightOf(obstacleSceneId) == "clash",
         "gizmo drag applied red clash tint to both occurrences");
-      final dragClashHud = handles.jointClashHudStatus() ?? throw new Exception("Expected clash HUD pill during drag");
+      final dragClashHud = handles.jointClashHudStatus() ?? throw Exception("Expected clash HUD pill during drag");
       check(dragClashHud.clashing && dragClashHud.text.contains("Clash detected (1 pair"),
         'gizmo drag HUD switched to red clash pill (got "${dragClashHud.text}")');
       check(bp.compileCount == preCompileCount, "gizmo drag triggered 0 OCCT compiles");
@@ -3750,9 +3766,9 @@ assembly "Locked Drive Cell" {
 
   static function renderDrawingDockLabels(editor:ReferenceEditorApp):Array<String> {
     final collected:Array<String> = [];
-    final ui = new UiContext(null, TestPaths.hostFonts());
-    final frame = new LayoutFrame(1100, 800);
-    final root = ui.submit(new ContextView(ctx -> MechanicalDrawingPanel.build(editor, ctx)), frame);
+    final ui = UiContext(null, TestPaths.hostFonts());
+    final frame = LayoutFrame(1100, 800);
+    final root = ui.submit(ContextView(ctx -> MechanicalDrawingPanel.build(editor, ctx)), frame);
     root.walk(node -> {
       final txt = node.text;
       if (txt != null && txt != "") collected.push(txt);
@@ -3769,12 +3785,12 @@ assembly "Locked Drive Cell" {
     {
       scoped var temp = TempDir.create().unwrap();
       final dir = Files.canonical(temp.path).unwrap().toString();
-      final editor = new ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
+      final editor = ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
         projectPath: xyzStagePath);
       defer editor.dispose();
 
       final bp = editor.session.blueprintAssembly
-        ?? throw new Exception("ReferenceEditorApp did not open xyz-stage as blueprintAssembly");
+        ?? throw Exception("ReferenceEditorApp did not open xyz-stage as blueprintAssembly");
       final drawing = editor.drawingSession;
 
       // 1. Lazy skip when the 2D Drawing dock is closed (zero HLR work during hidden frames or live drags!)
@@ -3821,7 +3837,7 @@ assembly "Locked Drive Cell" {
       var liveCircleMarks = 0;
       var liveArcMarks = 0;
       for (viewId in ["Front", "Top", "Right", "Isometric"]) {
-        final vp = sheet1.viewportById(viewId) ?? throw new Exception('Missing orthographic view "$viewId"');
+        final vp = sheet1.viewportById(viewId) ?? throw Exception('Missing orthographic view "$viewId"');
         check(vp.marks.length > 10, 'View "$viewId" has non-empty projected HLR linework (${vp.marks.length} marks)');
         for (m in vp.marks) {
           switch m {
@@ -3835,10 +3851,10 @@ assembly "Locked Drive Cell" {
         'Live 2D Drawings dock sheet contains native analytical B-Rep Circle/Arc marks '
         + '(Circle=$liveCircleMarks, Arc=$liveArcMarks)');
       println('xyz-stage live 2D dock analytical B-Rep marks: Circle=$liveCircleMarks, Arc=$liveArcMarks');
-      final bomVp = sheet1.viewportById("bom") ?? throw new Exception("Missing PARTS LIST BOM viewport");
+      final bomVp = sheet1.viewportById("bom") ?? throw Exception("Missing PARTS LIST BOM viewport");
       check(bomVp.marks.length > 5, 'BOM viewport populated (${bomVp.marks.length} marks)');
 
-      final eval1 = bp.committedAssembly() ?? throw new Exception("Missing committed assembly");
+      final eval1 = bp.committedAssembly() ?? throw Exception("Missing committed assembly");
       final expectedBom = BlueprintAssemblyExporter.buildDrawingBomRows(eval1);
       final bomDoc = BlueprintBom.fromEvaluated(BlueprintAssemblyExporter.slugFor(bp), eval1, "workspace",
         "1970-01-01T00:00:00Z");
@@ -3851,7 +3867,7 @@ assembly "Locked Drive Cell" {
       }
 
       function frontWidthMm(sheet:drawingkit.Sheet):{value:Float, label:String} {
-        final front = sheet.viewportById("Front") ?? throw new Exception("Missing Front viewport");
+        final front = sheet.viewportById("Front") ?? throw Exception("Missing Front viewport");
         for (idx in 0...front.marks.length) {
           if (front.markStyles.get(idx)?.styleName != "dimension") continue;
           if (front.marks[idx] is Label(_, _, text, _, _)) {
@@ -3861,7 +3877,7 @@ assembly "Locked Drive Cell" {
             }
           }
         }
-        throw new Exception("Missing horizontal overall dimension label on Front view");
+        throw Exception("Missing horizontal overall dimension label on Front view");
       }
 
       final frontDim1 = frontWidthMm(sheet1);
@@ -3921,7 +3937,7 @@ assembly "Locked Drive Cell" {
       check(svg3.contains(frontDim3.label), 'Direct setInput SVG contains updated dim ${frontDim3.label}');
 
       final exportDir = Path.of(dir).join("dock-exports").toString();
-      final committed = bp.committedAssembly() ?? throw new Exception("Missing committed assembly for export");
+      final committed = bp.committedAssembly() ?? throw Exception("Missing committed assembly for export");
       final pdfPath = Path.of(exportDir).join("xyz-stage.drawing.pdf").toString();
       final svgPath = Path.of(exportDir).join("xyz-stage.drawing.svg").toString();
       final dxfPath = Path.of(exportDir).join("xyz-stage.drawing.dxf").toString();

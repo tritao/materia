@@ -28,32 +28,32 @@ class SketchToolsSmoke {
   }
 
   static function fresh():SketchToolHarness
-    return new SketchToolHarness(new SketchEditor(new ConstrainedSketch()));
+    return SketchToolHarness(SketchEditor(ConstrainedSketch()));
 
   static function kinds(editor:SketchEditor):String {
-    var counts = new Map<String, Int>();
+    final counts = Map<String, Int>();
     for (constraint in editor.sketch().constraints())
       counts.set(constraint.kind, (counts.exists(constraint.kind) ? counts.get(constraint.kind) : 0) + 1);
-    var names = [for (name in counts.keys()) name];
+    final names = [for (name in counts.keys()) name];
     std.Comparison.sort(names);
     return [for (name in names) name + "=" + counts.get(name)].join(",");
   }
 
   static function solved(editor:SketchEditor):SolvedSketch {
-    var result = editor.solution();
+    final result = editor.solution();
     if (result == null)
       throw "SketchToolsSmoke: the draft has no solution";
     return result;
   }
 
   static function snapping():Void {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 10, 5)).addPoint(new SketchPoint("c", 20,
-      0)).addPoint(new SketchPoint("d", -5, 2));
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("a", 0, 0)).addPoint(SketchPoint("b", 10, 5)).addPoint(SketchPoint("c", 20,
+      0)).addPoint(SketchPoint("d", -5, 2));
     sketch.addEntity(SketchEntity.line("ac", "a", "c"));
-    var editor = new SketchEditor(sketch);
-    var pixel = 0.05;
-    var near = (x:Float, y:Float, gridStep:Float, ctrl:Bool) -> {
+    final editor = SketchEditor(sketch);
+    final pixel = 0.05;
+    final near = (x:Float, y:Float, gridStep:Float, ctrl:Bool) -> {
       editor.gridStep = gridStep;
       return editor.snap(x, y, pixel, null, ctrl);
     };
@@ -80,8 +80,9 @@ class SketchToolsSmoke {
   }
 
   static function lines():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new LineTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(LineTool());
     // A triangle: the first side is nearly level and the second nearly upright, so they are made so; the last click closes it.
     h.click(0, 0).click(10, 0.1).click(10.1, 8);
     expect(kinds(editor) == "horizontal=1,vertical=1", "level and upright sides are inferred: " + kinds(editor));
@@ -94,8 +95,8 @@ class SketchToolsSmoke {
     expect(solved(editor).diagnostic.converged, "the triangle solves");
 
     // Perpendicular, then parallel, to the segment before.
-    var p = fresh();
-    p.editor.setTool(new LineTool());
+    final p = fresh();
+    p.editor.setTool(LineTool());
     p.click(0, 0).click(10, 10).click(14, 6).click(18, 2);
     expect(kinds(p.editor) == "parallel=1,perpendicular=1",
       "perpendicular then parallel to the last: " + kinds(p.editor));
@@ -105,10 +106,10 @@ class SketchToolsSmoke {
     expect(p.editor.sketch().entities().length == 3, "a click after that only starts a new one");
 
     // Starting on an existing point reuses it; starting on a midpoint adds the midpoint constraint.
-    var q = fresh();
-    q.editor.setTool(new RectangleTool());
+    final q = fresh();
+    q.editor.setTool(RectangleTool());
     q.click(0, 0).click(10, 5);
-    q.editor.setTool(new LineTool());
+    q.editor.setTool(LineTool());
     q.click(10, 5).click(20, 12);
     expect(q.editor.sketch().points().length == 5,
       "a line from a corner reuses it: " + q.editor.sketch().points().length + " points");
@@ -119,24 +120,24 @@ class SketchToolsSmoke {
     expect(solved(q.editor).diagnostic.converged, "and it solves");
 
     // Double click ends the chain without drawing a zero-length segment.
-    var d = fresh();
-    d.editor.setTool(new LineTool());
+    final d = fresh();
+    d.editor.setTool(LineTool());
     d.click(0, 0).click(8, 3).doubleClick(8, 3);
     expect(d.editor.sketch().entities().length == 1,
       "double click ends the chain: " + d.editor.sketch().entities().length);
 
     // Escape ends a chain, then leaves the tool.
-    var e = fresh();
-    e.editor.setTool(new LineTool());
+    final e = fresh();
+    e.editor.setTool(LineTool());
     e.click(0, 0).click(8, 3);
     expect(e.editor.cancel() && e.editor.tool().name() == "line", "the first Escape ends the chain");
     expect(e.editor.cancel() && e.editor.tool().name() == "select", "the second leaves the tool");
 
     // Ctrl keeps a click from snapping (to the point it would otherwise reuse).
-    var c = fresh();
-    c.editor.setTool(new RectangleTool());
+    final c = fresh();
+    c.editor.setTool(RectangleTool());
     c.click(0, 0).click(10, 5);
-    c.editor.setTool(new LineTool());
+    c.editor.setTool(LineTool());
     c.ctrl = true;
     c.click(10.1, 5.1).click(20, 12);
     c.ctrl = false;
@@ -145,20 +146,21 @@ class SketchToolsSmoke {
   }
 
   static function tangentArcs():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new LineTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(LineTool());
     h.click(0, 0).click(10, 0).key("a").click(15, 5);
-    var arcs = [for (entity in editor.sketch().entities()) if (entity.kind == "arc") entity];
+    final arcs = [for (entity in editor.sketch().entities()) if (entity.kind == "arc") entity];
     expect(arcs.length == 1 && !arcs[0].clockwise, "an arc is drawn, turning left: " + arcs.length);
     expect(kinds(editor).contains("tangent=1"), "tangent to the line before it: " + kinds(editor));
-    var centre = solved(editor).point(arcs[0].first);
+    final centre = solved(editor).point(arcs[0].first);
     expect(Math.abs(centre[0] - 10) < 1e-6 && Math.abs(centre[1] - 5) < 1e-6,
       "centred at (10, 5): " + centre.join(","));
     // Turning right goes clockwise.
-    var r = fresh();
-    r.editor.setTool(new LineTool());
+    final r = fresh();
+    r.editor.setTool(LineTool());
     r.click(0, 0).click(10, 0).key("a").click(15, -5);
-    var right = [for (entity in r.editor.sketch().entities()) if (entity.kind == "arc") entity];
+    final right = [for (entity in r.editor.sketch().entities()) if (entity.kind == "arc") entity];
     expect(right.length == 1 && right[0].clockwise, "turning right runs clockwise");
     // L goes back to lines; a straight-on click with no turn falls back to a line.
     r.key("l").click(20, -10);
@@ -168,8 +170,9 @@ class SketchToolsSmoke {
 
   /** A segment can be parallel or perpendicular to a line the cursor passed over, and a tangent arc can leave from any end point. */
   static function followedLines():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new LineTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(LineTool());
     h.ctrl = true;
     h.click(0, 0).click(10, 4).key("Enter");
     h.ctrl = false;
@@ -190,78 +193,80 @@ class SketchToolsSmoke {
     expect(kinds(editor) == "parallel=1,perpendicular=1", "a line not passed over is not followed: " + kinds(editor));
 
     // A tangent arc leaves the end of a line that was drawn earlier.
-    var t = fresh();
-    t.editor.setTool(new LineTool());
+    final t = fresh();
+    t.editor.setTool(LineTool());
     t.click(0, 0).click(10, 0).key("Enter");
     t.click(10, 0).key("a").click(15, 5);
-    var arcs = [for (entity in t.editor.sketch().entities()) if (entity.kind == "arc") entity];
+    final arcs = [for (entity in t.editor.sketch().entities()) if (entity.kind == "arc") entity];
     expect(arcs.length == 1 && kinds(t.editor).contains("tangent=1"),
       "an arc from an existing end, tangent to its line: " + kinds(t.editor));
-    var centre = solved(t.editor).point(arcs[0].first);
+    final centre = solved(t.editor).point(arcs[0].first);
     expect(Math.abs(centre[0] - 10) < 1e-6 && Math.abs(centre[1] - 5) < 1e-6, "centred at (10, 5)");
     // And onward from that arc's end, tangent to it.
     t.click(10, 10);
-    var more = [for (entity in t.editor.sketch().entities()) if (entity.kind == "arc") entity];
+    final more = [for (entity in t.editor.sketch().entities()) if (entity.kind == "arc") entity];
     expect(more.length == 2 && kinds(t.editor).contains("tangent=2"),
       "a second arc, tangent to the first: " + kinds(t.editor));
     expect(solved(t.editor).diagnostic.converged, "and it solves");
   }
 
   static function circlesAndArcs():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new CircleTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(CircleTool());
     h.click(0, 0).click(3, 4);
-    var circles = [for (entity in editor.sketch().entities()) if (entity.kind == "circle") entity];
+    final circles = [for (entity in editor.sketch().entities()) if (entity.kind == "circle") entity];
     expect(circles.length == 1 && Math.abs(circles[0].radius - 5) < 1e-9, "centre and rim: radius 5");
     // Through three points.
-    var t = fresh();
-    t.editor.setTool(new CircleTool());
+    final t = fresh();
+    t.editor.setTool(CircleTool());
     t.key("m").click(5, 0).click(0, 5).click(-5, 0);
-    var through = [for (entity in t.editor.sketch().entities()) if (entity.kind == "circle") entity];
-    var centre = through.length == 1 ? t.editor.sketch().points().filter(p -> p.id == through[0].first)[0] : null;
+    final through = [for (entity in t.editor.sketch().entities()) if (entity.kind == "circle") entity];
+    final centre = through.length == 1 ? t.editor.sketch().points().filter(p -> p.id == through[0].first)[0] : null;
     expect(through.length == 1 && Math.abs(through[0].radius - 5) < 1e-9 && centre != null && Math.abs(centre.x) < 1e-9
       && Math.abs(centre.y) < 1e-9,
       "three points: the circle through them");
     // A point clicked on that exists is held on the circle.
-    var held = fresh();
-    held.editor.setTool(new PointTool());
+    final held = fresh();
+    held.editor.setTool(PointTool());
     held.click(3, 4);
-    held.editor.setTool(new CircleTool());
+    held.editor.setTool(CircleTool());
     held.click(0, 0).click(3, 4);
     expect(kinds(held.editor) == "pointOn=1", "a rim click on a point holds it on the circle: " + kinds(held.editor));
 
     // Arcs about a centre run the way the pointer went.
-    var ccw = fresh();
-    ccw.editor.setTool(new ArcTool());
+    final ccw = fresh();
+    ccw.editor.setTool(ArcTool());
     ccw.click(0, 0).click(5, 0).move(5, 2).move(3, 4).move(0, 5).click(0, 5);
-    var arc = [for (entity in ccw.editor.sketch().entities()) if (entity.kind == "arc") entity][0];
+    final arc = [for (entity in ccw.editor.sketch().entities()) if (entity.kind == "arc") entity][0];
     expect(!arc.clockwise, "the pointer went counterclockwise");
-    var ends = solved(ccw.editor);
-    expect(Math.abs(ends.x(arc.third ?? throw new Exception("Missing third point"))) < 1e-6
-      && Math.abs(ends.y(arc.third ?? throw new Exception("Missing third point")) - 5) < 1e-6, "ending at (0, 5)");
-    var cw = fresh();
-    cw.editor.setTool(new ArcTool());
+    final ends = solved(ccw.editor);
+    expect(Math.abs(ends.x(arc.third ?? throw Exception("Missing third point"))) < 1e-6
+      && Math.abs(ends.y(arc.third ?? throw Exception("Missing third point")) - 5) < 1e-6, "ending at (0, 5)");
+    final cw = fresh();
+    cw.editor.setTool(ArcTool());
     cw.click(0, 0).click(5, 0).move(5, -2).move(3, -4).move(0, -5).click(2, -9);
-    var turned = [for (entity in cw.editor.sketch().entities()) if (entity.kind == "arc") entity][0];
+    final turned = [for (entity in cw.editor.sketch().entities()) if (entity.kind == "arc") entity][0];
     expect(turned.clockwise, "and clockwise the other way");
-    var end = solved(cw.editor).point(turned.third ?? throw new Exception("Missing third point"));
+    final end = solved(cw.editor).point(turned.third ?? throw Exception("Missing third point"));
     expect(Math.abs(Math.sqrt(end[0] * end[0] + end[1] * end[1]) - 5) < 1e-6,
       "an end clicked off the circle is pulled onto it");
     // Three points: start, end, and one it passes through.
-    var three = fresh();
-    three.editor.setTool(new ArcTool());
+    final three = fresh();
+    three.editor.setTool(ArcTool());
     three.key("m").click(5, 0).click(-5, 0).click(0, 5);
-    var across = [for (entity in three.editor.sketch().entities()) if (entity.kind == "arc") entity][0];
+    final across = [for (entity in three.editor.sketch().entities()) if (entity.kind == "arc") entity][0];
     expect(!across.clockwise, "through (0, 5) from (5, 0) to (-5, 0) is counterclockwise");
-    var middle = solved(three.editor).point(across.first);
+    final middle = solved(three.editor).point(across.first);
     expect(Math.abs(middle[0]) < 1e-9 && Math.abs(middle[1]) < 1e-9, "about the origin");
     expect(three.editor.cancel() == false || three.editor.tool().name() == "select",
       "Escape leaves the tool when idle");
   }
 
   static function pointsAndConstruction():Void {
-    var h = fresh(), editor = h.editor;
-    editor.setTool(new PointTool());
+    final h = fresh();
+    final editor = h.editor;
+    editor.setTool(PointTool());
     h.click(4, 4).click(8, 1);
     expect(editor.sketch().points().length == 2 && editor.selection.points().length == 1,
       "points, the last one selected");
@@ -269,8 +274,8 @@ class SketchToolsSmoke {
     expect(editor.sketch().points().length == 2 && editor.selection.points().join(",") == "p0",
       "a click on a point selects it instead");
 
-    var r = fresh();
-    r.editor.setTool(new RectangleTool());
+    final r = fresh();
+    r.editor.setTool(RectangleTool());
     r.click(0, 0).click(10, 5);
     r.editor.cancel();
     expect(r.editor.selection.entities().length == 4, "the rectangle's lines are selected");
@@ -284,7 +289,8 @@ class SketchToolsSmoke {
   }
 
   static function keys():Void {
-    var h = fresh(), editor = h.editor;
+    final h = fresh();
+    final editor = h.editor;
     for (pair in [["l", "line"], ["r", "rectangle"], ["c", "circle"], ["a", "arc"], ["p", "point"], ["s", "select"]]) {
       h.key(pair[0]);
       expect(editor.tool().name() == pair[1], pair[0] + " picks " + pair[1] + ", got " + editor.tool().name());
@@ -299,7 +305,7 @@ class SketchToolsSmoke {
     expect(editor.sketch().entities().length == 1, "ctrl+shift+z redoes");
     expect(SketchKeymap.actionFor("L") == "tool:line" && SketchKeymap.actionFor("nonsense") == null,
       "keys are looked up without case");
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (binding in SketchKeymap.bindings()) {
       expect(!seen.exists(binding[0]), "no key is bound twice: " + binding[0]);
       seen.set(binding[0], true);

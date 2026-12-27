@@ -2,12 +2,8 @@ package robotkit.model;
 
 class Joint {
   public final id:JointId;
-  public var name:String;
   /** Assembly include that owns this joint; null for non-assembly models. */
   public var includePath:Null<String> = null;
-  public final type:JointType;
-  public final parent:Link;
-  public final child:Link;
   /** No position command or power-on hold; gravity, contact and constraints own its motion. */
   public var passive:Bool = false;
   public var limits:JointLimits;
@@ -38,13 +34,10 @@ class Joint {
   public var limitDampingRatio:Float = 0.0;
   public var limitImpedance:Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0];
 
-  public function new(name:String, type:JointType, parent:Link, child:Link, ?id:JointId) {
+  public function new(public var name:String, public final type:JointType, public final parent:Link,
+      public final child:Link, ?id:JointId) {
     // Authors can use the initial name once; imports pass the stored ID.
     this.id = id ?? name;
-    this.name = name;
-    this.type = type;
-    this.parent = parent;
-    this.child = child;
-    this.limits = new JointLimits();
+    this.limits = JointLimits();
   }
 }

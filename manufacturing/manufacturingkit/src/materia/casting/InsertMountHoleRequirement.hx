@@ -40,12 +40,13 @@ class InsertMountHoleRequirements {
     return snapshot(std.json.JsonValue.List(records(rows)));
 
   public static function snapshot(raw:std.json.JsonValue):Array<InsertMountHoleRequirement> {
-    var rows = raw.asList();
+    final rows = raw.asList();
     if (rows == null) throw "Invalid mounting-hole requirements";
     if (rows.length > 256) throw "Too many mounting-hole requirements";
-    var result:Array<InsertMountHoleRequirement> = [], seen:Map<String, Bool> = [];
+    final result:Array<InsertMountHoleRequirement> = [];
+    final seen:Map<String, Bool> = [];
     for (rowValue in rows) {
-      var row = CastingRecordCodec.requireObject(rowValue, "mounting-hole requirement");
+      final row = CastingRecordCodec.requireObject(rowValue, "mounting-hole requirement");
       CastingRecordCodec.jsonFields(row,
         [
           "holeId",
@@ -57,28 +58,28 @@ class InsertMountHoleRequirements {
           "permittedRoutes",
           "budget"
         ]);
-      var id = CastingRecordCodec.jsonString(row, "holeId");
+      final id = CastingRecordCodec.jsonString(row, "holeId");
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate mounting-hole requirement: " + id;
       seen.set(id, true);
-      var component = CastingRecordCodec.jsonString(row, "componentPath");
+      final component = CastingRecordCodec.jsonString(row, "componentPath");
       CastingRecordCodec.referencePath(component);
       if (component.byteLength() > 512) throw "Mounting component path is too long: " + id;
-      var fingerprint = CastingRecordCodec.jsonString(row, "componentFingerprint");
+      final fingerprint = CastingRecordCodec.jsonString(row, "componentFingerprint");
       if (!Patterns.compile("^[a-f0-9]{64}$").isMatch(fingerprint))
         throw "Invalid mounting component fingerprint: " + id;
-      var connector = CastingRecordCodec.jsonString(row, "connectorId");
+      final connector = CastingRecordCodec.jsonString(row, "connectorId");
       CastingFeatureCodec.identifier(connector);
-      var clearanceRaw = CastingRecordCodec.jsonField(row, "clearanceReference");
-      var reference = CastingInput.CastingInputs.text(clearanceRaw ?? std.json.JsonValue.Null);
+      final clearanceRaw = CastingRecordCodec.jsonField(row, "clearanceReference");
+      final reference = CastingInput.CastingInputs.text(clearanceRaw ?? std.json.JsonValue.Null);
       if (reference is Known(value)) {
         if (value.byteLength() > 2048) throw "Invalid mounting clearance reference: " + id;
       }
-      var routes:Array<InsertHoleRoute> = [];
+      final routes:Array<InsertHoleRoute> = [];
       for (value in CastingRecordCodec.jsonArray(row, "permittedRoutes")) {
-        var text = value.asText();
+        final text = value.asText();
         if (text == null) throw "Invalid permitted mounting-hole route: " + id;
-        var route:InsertHoleRoute = switch text {
+        final route:InsertHoleRoute = switch text {
           case "before-casting": BeforeCasting;
           case "transfer-after-casting": TransferAfterCasting;
           default: throw "Unknown permitted mounting-hole route: " + id;
@@ -87,7 +88,7 @@ class InsertMountHoleRequirements {
         routes.push(route);
       }
       std.Comparison.sort(routes);
-      var budgetRaw = CastingRecordCodec.jsonField(row, "budget");
+      final budgetRaw = CastingRecordCodec.jsonField(row, "budget");
       result.push({
         holeId: id,
         componentPath: component,
@@ -108,10 +109,11 @@ class InsertMountHoleRequirements {
    */
   public static function references(requirements:Array<InsertMountHoleRequirement>, holes:Array<InsertHole>):Void {
     for (requirement in requirements) {
-      var matches = holes.filter(hole -> hole.id == requirement.holeId);
+      final matches = holes.filter(hole -> hole.id == requirement.holeId);
       if (matches.length != 1) throw "Mounting requirement names an unknown source hole: " + requirement.holeId;
-      var hole = matches[0], thread = hole.thread;
-      var lever = Math.sqrt(hole.frame.x * hole.frame.x + hole.frame.y * hole.frame.y);
+      final hole = matches[0];
+      final thread = hole.thread;
+      final lever = Math.sqrt(hole.frame.x * hole.frame.x + hole.frame.y * hole.frame.y);
       if (Math.abs(lever - requirement.budget.distanceFromDatumMm)
         > 1e-8) {
         throw "Mounting budget datum distance differs from source hole: " + requirement.holeId;
@@ -120,21 +122,21 @@ class InsertMountHoleRequirements {
         != thread.majorDiameter) {
         throw "Mounting bolt differs from the source thread: " + requirement.holeId;
       }
-      var axis = F.transformVector(requirement.connectorFrame, 0, 1, 0);
-      var drill = F.transformVector(hole.frame, 0, 0, 1);
-      var ax = axis.y * drill.z - axis.z * drill.y;
-      var ay = axis.z * drill.x - axis.x * drill.z;
-      var az = axis.x * drill.y - axis.y * drill.x;
+      final axis = F.transformVector(requirement.connectorFrame, 0, 1, 0);
+      final drill = F.transformVector(hole.frame, 0, 0, 1);
+      final ax = axis.y * drill.z - axis.z * drill.y;
+      final ay = axis.z * drill.x - axis.x * drill.z;
+      final az = axis.x * drill.y - axis.y * drill.x;
       if (ax * ax + ay * ay + az * az
         > 1e-18) {
         throw "Mounting connector axis differs from source hole: " + requirement.holeId;
       }
-      var dx = hole.frame.x - requirement.connectorFrame.x;
-      var dy = hole.frame.y - requirement.connectorFrame.y;
-      var dz = hole.frame.z - requirement.connectorFrame.z;
-      var x = dy * axis.z - dz * axis.y;
-      var y = dz * axis.x - dx * axis.z;
-      var z = dx * axis.y - dy * axis.x;
+      final dx = hole.frame.x - requirement.connectorFrame.x;
+      final dy = hole.frame.y - requirement.connectorFrame.y;
+      final dz = hole.frame.z - requirement.connectorFrame.z;
+      final x = dy * axis.z - dz * axis.y;
+      final y = dz * axis.x - dx * axis.z;
+      final z = dx * axis.y - dy * axis.x;
       if (x * x + y * y + z * z
         > 1e-12) {
         throw "Mounting connector is not coaxial with source hole: " + requirement.holeId;

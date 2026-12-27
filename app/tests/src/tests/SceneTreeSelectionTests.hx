@@ -27,13 +27,13 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
       return root;
     }
     for (child in root.children) {
-      var row = find(child, label);
+      final row = find(child, label);
       if (row != null) return row;
     }
     return null;
   }
   static function selected(root:RenderNode, label:String):Bool {
-    var node = find(root, label);
+    final node = find(root, label);
     return node != null && node.semantics != null && node.semantics.states.contains(AccessibilityState.Selected);
   }
   static function anySelected(root:RenderNode):Bool {
@@ -52,29 +52,32 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
     return 0;
   }
   public static function run():Void {
-    var fonts = FontCollection.create();
+    final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
-    var ui = new UiContext(null, fonts), data = SceneVisibilityTests.data();
+    final ui = UiContext(null, fonts);
+    final data = SceneVisibilityTests.data();
     for (i in 0...80) {
-      var record = SceneVisibilityTests.data()[0];
+      final record = SceneVisibilityTests.data()[0];
       record.id = 'filler-$i';
       record.label = 'Filler $i';
       data.insert(i, record);
     }
-    var scene = new EditorScene(data), model = new EditorSceneTree(scene, SceneVisibilityTests.definition());
-    var callbacks = 0, frame = new LayoutFrame(400, 180);
+    final scene = EditorScene(data);
+    final model = EditorSceneTree(scene, SceneVisibilityTests.definition());
+    var callbacks = 0;
+    final frame = LayoutFrame(400, 180);
     // The hierarchy keeps a selection and expansion for its tree and one for search results, as the editor does.
-    var trees:Map<String, TreeController> = [
-      "selection-tree" => new TreeController(),
-      "selection-filtered" => new TreeController()
+    final trees:Map<String, TreeController> = [
+      "selection-tree" => TreeController(),
+      "selection-filtered" => TreeController()
     ];
     var shown = trees.get("selection-tree");
     function make(key:String = "selection-tree"):TreeView {
-      var style = new LayoutStyle {width = LayoutAxis.fixed(400), height = LayoutAxis.fixed(180)};
-      var controller = trees.get(key);
+      final style = LayoutStyle {width = LayoutAxis.fixed(400), height = LayoutAxis.fixed(180)};
+      final controller = trees.get(key);
       if (controller == null) throw 'No tree controller $key';
       shown = controller;
-      var tree = new TreeView(model, style, model.scrollController, 180, null, ["scene"], id -> {
+      final tree = TreeView(model, style, model.scrollController, 180, null, ["scene"], id -> {
         callbacks++;
         model.selectKey(id);
       }, treeController: controller, selectedPath: model.selectionPath());
@@ -86,7 +89,8 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
       fonts.dispose();
     }
     scene.select("filler-0");
-    var tree = make("selection-tree"), root = ui.submit(tree, frame);
+    var tree = make("selection-tree");
+    var root = ui.submit(tree, frame);
     check(selected(root, "Filler 0"), "initial controlled selection");
     // The top-level items are the tree's roots: the scene itself has no row.
     check(find(root, "Scene") == null, "a scene with objects has no row of its own");
@@ -104,7 +108,7 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
     check(model.scrollController.offsetY > 1000, "selected offscreen row is scrolled into the viewport");
     check(callbacks == 0, "programmatic synchronization never fires a user selection callback");
     check(ui.focus.focusedId == null, "reveal does not steal keyboard focus from the viewport");
-    var offset = model.scrollController.offsetY;
+    final offset = model.scrollController.offsetY;
     tree = make("selection-tree");
     ui.submit(tree, frame);
     check(model.scrollController.offsetY == offset, "unchanged selection leaves scroll alone");

@@ -14,29 +14,32 @@ class HobberFootChecks {
       n++;
       if (!ok) throw label;
     }
-    var machine = new FlexsplineHobber(), members = machine.components(), feet = HobberSkeleton.reference().feet();
+    final machine = FlexsplineHobber();
+    final members = machine.components();
+    final feet = HobberSkeleton.reference().feet();
     check(feet.length == 3, "three primary support points");
     check(!machine.bed.insertLocations().any(p -> p.id.startsWith("foot")),
       "no permanently embedded foot anchors");
-    var features = machine.bed.body.castingFeatures();
+    final features = machine.bed.body.castingFeatures();
     check(!features.any(feature -> feature.id.contains("plate-register")
       || feature.id.contains("stem-upper")),
       "no cast plate registers or upper stud passages");
-    var restored = MachineAssembly.decode(machine.encode(), HobberComponents.registry());
+    final restored = MachineAssembly.decode(machine.encode(), HobberComponents.registry());
     check(restored.components().length == members.length, "separate foot hardware persists");
-    var body = machine.bed.body.geometry(),
-      plate = LevelingFoot.of(Plate(MineralCastBed.FOOT_PLATE_WIDTH,
-        MineralCastBed.FOOT_PLATE_WIDTH,
-        MineralCastBed.FOOT_PLATE_THICKNESS,
-        26)),
-      cache = new PosedParts();
-    var began = std.time.Clock.unixTime();
-    var poses = machine.solvedPoses(), castingPose = poses.get("bed/casting");
+    final body = machine.bed.body.geometry();
+    final plate = LevelingFoot.of(Plate(MineralCastBed.FOOT_PLATE_WIDTH,
+      MineralCastBed.FOOT_PLATE_WIDTH,
+      MineralCastBed.FOOT_PLATE_THICKNESS,
+      26));
+    final cache = PosedParts();
+    final began = std.time.Clock.unixTime();
+    final poses = machine.solvedPoses();
+    final castingPose = poses.get("bed/casting");
     if (castingPose == null) throw "Missing bed/casting pose";
-    var toCasting = F.inverse(castingPose);
+    final toCasting = F.inverse(castingPose);
     function volumeInBody(shape:Part):Float {
-      var common = shape.intersect(body);
-      var v = common.volume();
+      final common = shape.intersect(body);
+      final v = common.volume();
       common.close();
       return v;
     }
@@ -49,25 +52,25 @@ class HobberFootChecks {
         cache.close();
       }
       for (i in 0...feet.length) {
-        var p = feet[i];
-        var roof = box(MineralCastBed.FOOT_PLATE_WIDTH,
+        final p = feet[i];
+        final roof = box(MineralCastBed.FOOT_PLATE_WIDTH,
           MineralCastBed.FOOT_PLATE_WIDTH,
           MineralCastBed.FOOT_SUPPORT_TOP - MineralCastBed.FOOT_ROOF,
           p.x,
           p.y,
           MineralCastBed.FOOT_ROOF);
-        var expected = roof.volume();
+        final expected = roof.volume();
         check(Math.abs(volumeInBody(roof) - expected) < 1e-5, "continuous solid compression roof " + i);
         roof.close();
-        var passage = box(MineralCastBed.FOOT_STEM_CLEARANCE, MineralCastBed.FOOT_STEM_CLEARANCE,
+        final passage = box(MineralCastBed.FOOT_STEM_CLEARANCE, MineralCastBed.FOOT_STEM_CLEARANCE,
           MineralCastBed.FOOT_FLOOR, p.x, p.y, 0);
         check(volumeInBody(passage) < 0.001, "lower stud has casting clearance " + i);
         passage.close();
-        var foot = members.filter(member -> member.id == "foot" + i)[0];
-        var footPose = poses.get(foot.id);
+        final foot = members.filter(member -> member.id == "foot" + i)[0];
+        final footPose = poses.get(foot.id);
         if (footPose == null) throw "Missing foot pose " + foot.id;
-        var installedFoot = cache.posed(foot.component, F.compose(toCasting, footPose));
-        var overlap = volumeInBody(installedFoot);
+        final installedFoot = cache.posed(foot.component, F.compose(toCasting, footPose));
+        final overlap = volumeInBody(installedFoot);
         installedFoot.close();
         check(overlap < 0.001, "actual installed foot ends below the solid compression roof " + i);
         // An 80 mm-wide, 12 mm-thick wrench corridor reaches both nuts.
@@ -75,10 +78,12 @@ class HobberFootChecks {
           MineralCastBed.FOOT_ROOF - MineralCastBed.FOOT_PLATE_THICKNESS - 9.5,
           MineralCastBed.FOOT_ROOF - MineralCastBed.FOOT_PLATE_THICKNESS - 28.5
         ]) {
-          var alongX = i == 2,
-            edge = alongX ? machine.bed.body.parameterNumber("width") / 2 + 40 : (p.y < 0 ? -440.0 : 440.0);
-          var start = alongX ? p.x : p.y, low = Math.min(start - 40, edge), high = Math.max(start + 40, edge);
-          var wrench = box(alongX ? high - low : 80,
+          final alongX = i == 2;
+          final edge = alongX ? machine.bed.body.parameterNumber("width") / 2 + 40 : (p.y < 0 ? -440.0 : 440.0);
+          final start = alongX ? p.x : p.y;
+          final low = Math.min(start - 40, edge);
+          final high = Math.max(start + 40, edge);
+          final wrench = box(alongX ? high - low : 80,
             alongX ? 80 : high - low,
             12,
             alongX ? (low + high) / 2 : p.x,
@@ -90,19 +95,20 @@ class HobberFootChecks {
         // Once unloaded, nuts lowered and stem withdrawn, lower the plate then slide out.
         // Both motions are checked; removal is not possible under machine weight.
         for (j in 0...11) {
-          var placed = cache.posed(plate,
+          final placed = cache.posed(plate,
             F.translation(p.x, p.y, MineralCastBed.FOOT_ROOF - MineralCastBed.FOOT_PLATE_THICKNESS - 2 * j));
           check(volumeInBody(placed) < 0.001, "plate lowering clear " + i + ":" + j);
           placed.close();
         }
         for (j in 0...16) {
-          var dx = i == 2 ? 15.0 * j : 0.0, dy = i == 2 ? 0.0 : (i == 0 ? -15.0 * j : 15.0 * j);
-          var placed = cache.posed(plate,
+          final dx = i == 2 ? 15.0 * j : 0.0;
+          final dy = i == 2 ? 0.0 : (i == 0 ? -15.0 * j : 15.0 * j);
+          final placed = cache.posed(plate,
             F.translation(p.x + dx, p.y + dy, MineralCastBed.FOOT_ROOF - MineralCastBed.FOOT_PLATE_THICKNESS - 20));
           check(volumeInBody(placed) < 0.001, "plate side extraction clear " + i + ":" + j);
           placed.close();
         }
-        var loaded = cache.posed(plate,
+        final loaded = cache.posed(plate,
           F.translation(p.x, p.y, MineralCastBed.FOOT_ROOF - MineralCastBed.FOOT_PLATE_THICKNESS));
         check(volumeInBody(loaded) < 0.001, "installed plate bears directly on the solid roof " + i);
         loaded.close();
@@ -111,10 +117,10 @@ class HobberFootChecks {
           "four separate physical components per foot");
       }
     }
-    var base = FlexsplineHobberBaseReport.measure(machine);
-    var reaction = base.feet.worstReactionN;
+    final base = FlexsplineHobberBaseReport.measure(machine);
+    final reaction = base.feet.worstReactionN;
     check(Math.isFinite(reaction) && reaction > 0, "worst foot reaction is finite and positive");
-    var samples = base.beam.samples;
+    final samples = base.beam.samples;
     check(samples.length == 21, "gravity study covers the full declared X positions");
     for (sample in samples) {
       var sum = 0.0;
@@ -127,8 +133,8 @@ class HobberFootChecks {
     }
     check(base.beam.status == "unsupported" && base.beam.newMinimumIyMm4 == null && base.beam.passed == false,
       "round socket sections do not become a passing beam screen");
-    var contactArea = MineralCastBed.FOOT_PLATE_WIDTH * MineralCastBed.FOOT_PLATE_WIDTH - 26 * 26 * Math.PI / 4;
-    var result = {
+    final contactArea = MineralCastBed.FOOT_PLATE_WIDTH * MineralCastBed.FOOT_PLATE_WIDTH - 26 * 26 * Math.PI / 4;
+    final result = {
       assertions: n,
       seconds: std.time.Clock.unixTime() - began,
       footCount: 3,
@@ -144,7 +150,7 @@ class HobberFootChecks {
       replacement: "Unload and lift base before withdrawing foot stem, lowering plate and extracting through side opening; never remove a loaded support.",
       base: base
     };
-    var output = std.process.Environment.variable("HOBBER_FOOT_EVIDENCE");
+    final output = std.process.Environment.variable("HOBBER_FOOT_EVIDENCE");
     if (output != null) std.fs.Files.writeText(output, materia.project.CanonicalJson.write(result)).unwrap();
     println("HOBBER_FOOT_PASS " + materia.project.CanonicalJson.write(result));
   }

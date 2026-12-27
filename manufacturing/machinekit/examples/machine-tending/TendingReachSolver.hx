@@ -21,19 +21,20 @@ class TendingReachSolver {
       fallback:Bool,
       progress:(String) -> Void):TendingReachResult {
     var failures:Array<String> = [];
-    var reportedBaseX = new Map<String, Bool>();
+    var reportedBaseX = Map<String, Bool>();
     var candidateIndex = 0;
     while (candidateIndex < ctx.searchCandidates.length) {
-      var candidate = ctx.searchCandidates[candidateIndex++];
+      final candidate = ctx.searchCandidates[candidateIndex++];
       progress("placement " + (ctx.candidates.indexOf(candidate) + 1) + "/" + ctx.candidates.length);
-      var baseXOffset = candidate.baseXOffset, baseYOffset = candidate.baseYOffset;
-      var armPlacement = AssemblyFrames.compose(AssemblyFrames.translation(ctx.source.reference.d[3] + baseXOffset,
+      final baseXOffset = candidate.baseXOffset;
+      final baseYOffset = candidate.baseYOffset;
+      final armPlacement = AssemblyFrames.compose(AssemblyFrames.translation(ctx.source.reference.d[3] + baseXOffset,
         ctx.classBaseY + baseYOffset, ctx.height),
         AssemblyFrames.fromRotationMatrix(0, 0, 0, [0.0, 1, 0, -1, 0, 0, 0, 0, 1]));
-      var baseFlange = TendingReachGeometry.mountedBaseFlange(ctx.source, armPlacement);
+      final baseFlange = TendingReachGeometry.mountedBaseFlange(ctx.source, armPlacement);
       TendingReachGeometry.memory("candidate ready");
       if (reuse != null) {
-        var layout:TendingReachResult = {
+        final layout:TendingReachResult = {
           cls: TendingReach.ARM_CLASS,
           riser: ctx.height,
           armPlacement: armPlacement,
@@ -57,7 +58,7 @@ class TendingReachSolver {
           || reuse.poses.length != ctx.requests.length) {
           if (!fallback) {
             ctx.clearance.space.dispose();
-            throw new ReachReuseFailure("layout, fixtures or request coverage changed");
+            throw ReachReuseFailure("layout, fixtures or request coverage changed");
           }
           progress("saved layout changed; searching with the prepared geometry and collision world");
           reuse = null;
@@ -66,15 +67,15 @@ class TendingReachSolver {
       }
       if (std.process.Environment.arguments().contains("--profile-setup")) {
         ctx.clearance.space.dispose();
-        throw new ReachProfileComplete();
+        throw ReachProfileComplete();
       }
-      var inverse = TendingReachGeometry.transform(armPlacement).inverse();
-      var endpoints = solveEndpoints(ctx, inverse, reuse);
+      final inverse = TendingReachGeometry.transform(armPlacement).inverse();
+      final endpoints = solveEndpoints(ctx, inverse, reuse);
       var valid = endpoints.valid;
       var failedAt = endpoints.failedAt;
       var failedReason = endpoints.failedReason;
       if (valid) {
-        var evaluated = evaluateCandidate(ctx, armPlacement, baseFlange, inverse, endpoints.solved, endpoints.targets,
+        final evaluated = evaluateCandidate(ctx, armPlacement, baseFlange, inverse, endpoints.solved, endpoints.targets,
           endpoints.yawsSolved, reuse, progress);
         if (evaluated.result != null) return evaluated.result;
         valid = false;
@@ -83,7 +84,7 @@ class TendingReachSolver {
       }
       if (!valid && failedAt != null) {
         progress('placement rejected at $failedAt: $failedReason');
-        var failure = 'base X ${baseXOffset} mm / Y ${baseYOffset} mm at '
+        final failure = 'base X ${baseXOffset} mm / Y ${baseYOffset} mm at '
           + (failedAt == "ready" ? "ready pose" : failedAt) + ': $failedReason';
         // One failure per lateral base offset says why each column of candidates failed.
         if (!reportedBaseX.exists('$baseXOffset')) {
@@ -97,12 +98,12 @@ class TendingReachSolver {
         reuse = null;
         candidateIndex = 0;
         failures = [];
-        reportedBaseX = new Map<String, Bool>();
+        reportedBaseX = Map<String, Bool>();
       }
     }
     ctx.clearance.space.dispose();
     if (reuse != null)
-      throw new ReachReuseFailure("saved poses or routes no longer clear the cell: " + failures.join("; "));
+      throw ReachReuseFailure("saved poses or routes no longer clear the cell: " + failures.join("; "));
     throw 'No certified ${TendingReach.ARM_CLASS} layout on its ${ctx.height} mm riser after ${ctx.placementLimit}/${ctx.candidates.length} design placements '
       + '(tray pitch ${ctx.spacing.x} x ${ctx.spacing.y} mm)'
       + (failures.length == 0 ? "" : '; candidates: ${failures.join("; ")}');
@@ -118,17 +119,17 @@ class TendingReachSolver {
         targets:Array<AssemblyFrame>,
         yawsSolved:Array<Float>
       } {
-    var arm = ctx.arm, requests = ctx.requests;
-    var solved:Array<Array<Float>> = [];
-    var targets:Array<AssemblyFrame> = [];
-    var yawsSolved:Array<Float> = [];
+    final arm = ctx.arm, requests = ctx.requests;
+    final solved:Array<Array<Float>> = [];
+    final targets:Array<AssemblyFrame> = [];
+    final yawsSolved:Array<Float> = [];
     var seed = ctx.source.ready();
     for (pointIndex in 0...requests.length) {
-      var request = requests[pointIndex];
-      var rolls = request.aim == null ? ctx.graspYaws : [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2];
+      final request = requests[pointIndex];
+      final rolls = request.aim == null ? ctx.graspYaws : [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2];
       if (reuse != null) {
-        var found = TendingReachReuse.findPose(reuse, request.pose, request.tool);
-        var saved:TendingReachPose = found ?? throw new Exception("Missing reach pose");
+        final found = TendingReachReuse.findPose(reuse, request.pose, request.tool);
+        final saved:TendingReachPose = found ?? throw Exception("Missing reach pose");
         var problem:Null<String> = found == null ? "missing or duplicate pose" : null;
         if (problem == null) {
           if (!TendingReachReuse.validPosition(saved.position, arm.dofCount())
@@ -140,10 +141,11 @@ class TendingReachSolver {
             problem = "camera view clips its marker labels";
           }
           else {
-            var desired = TendingPoses.same(request.pose, Guide(OutsideStaging))
+            final desired = TendingPoses.same(request.pose, Guide(OutsideStaging))
               ? saved.target : TendingReachGeometry.requestFrame(request, ctx.graspWorld, saved.toolYaw);
-            var target = inverse.compose(TendingReachGeometry.transform(desired).compose(request.toolOffset.inverse()));
-            var verified = arm.solve(target, saved.position, ctx.verificationOptions);
+            final target =
+              inverse.compose(TendingReachGeometry.transform(desired).compose(request.toolOffset.inverse()));
+            final verified = arm.solve(target, saved.position, ctx.verificationOptions);
             if (!TendingReachReuse.sameFrame(saved.target, desired)) problem = "target frame changed";
             else if (!verified.converged || verified.iterations != 0)
               problem = 'forward kinematics changed: ${verified.positionError} m / ${verified.orientationError} rad';
@@ -169,13 +171,13 @@ class TendingReachSolver {
       var selected:Null<Array<Float>> = null, selectedTarget:Null<AssemblyFrame> = null;
       var selectedYaw = 0.0;
       var selectionFailure = "no tool roll candidate";
-      var yaws = [for (yaw in rolls) if (ctx.viewFits(request, yaw)) yaw];
+      final yaws = [for (yaw in rolls) if (ctx.viewFits(request, yaw)) yaw];
       if (yaws.length == 0) selectionFailure = "camera view clips its marker labels";
       for (yaw in yaws) {
-        var pose = TendingReachGeometry.requestFrame(request, ctx.graspWorld, yaw);
-        var desiredTool = TendingReachGeometry.transform(pose);
-        var target = inverse.compose(desiredTool.compose(request.toolOffset.inverse()));
-        var solution = arm.solve(target, seed, ctx.options);
+        final pose = TendingReachGeometry.requestFrame(request, ctx.graspWorld, yaw);
+        final desiredTool = TendingReachGeometry.transform(pose);
+        final target = inverse.compose(desiredTool.compose(request.toolOffset.inverse()));
+        final solution = arm.solve(target, seed, ctx.options);
         TendingReachGeometry.preferNearbyTurns(arm, solution.q, seed);
         if (!solution.converged) {
           selectionFailure = 'IK residual ${solution.positionError}/${solution.orientationError}';
@@ -186,7 +188,7 @@ class TendingReachSolver {
             'joint margin ${TendingReachGeometry.jointMargin(arm, solution.q)}, wrist ${Math.abs(Math.sin(solution.q[4]))}';
           continue;
         }
-        var selfHit = TendingReachCollision.clearanceViolation(ctx.clearance, solution.q);
+        final selfHit = TendingReachCollision.clearanceViolation(ctx.clearance, solution.q);
         if (selfHit != null) {
           selectionFailure = 'self ${selfHit.a}/${selfHit.b} ${selfHit.distance} < ${selfHit.required}';
           continue;
@@ -201,15 +203,15 @@ class TendingReachSolver {
       // before rejecting the machine layout.
       if (selected == null || selectedTarget == null) {
         for (yaw in yaws) {
-          var pose = TendingReachGeometry.requestFrame(request, ctx.graspWorld, yaw);
-          var desiredTool = TendingReachGeometry.transform(pose);
-          var target = inverse.compose(desiredTool.compose(request.toolOffset.inverse()));
+          final pose = TendingReachGeometry.requestFrame(request, ctx.graspWorld, yaw);
+          final desiredTool = TendingReachGeometry.transform(pose);
+          final target = inverse.compose(desiredTool.compose(request.toolOffset.inverse()));
           for (pan in [-Math.PI / 2, 0.0, Math.PI / 2, Math.PI]) {
             if (selected != null) break;
             for (elbow in [-Math.PI / 2, Math.PI / 2]) {
               if (selected != null) break;
               for (wristSeed in [-Math.PI / 2, Math.PI / 2]) {
-                var attempt = arm.solve(target, [pan, -Math.PI / 2, elbow, -elbow, wristSeed, 0.0], ctx.options);
+                final attempt = arm.solve(target, [pan, -Math.PI / 2, elbow, -elbow, wristSeed, 0.0], ctx.options);
                 TendingReachGeometry.preferNearbyTurns(arm, attempt.q, seed);
                 if (attempt.converged && TendingReachGeometry.withinMargins(arm, attempt.q)
                   && TendingReachCollision.clearanceViolation(ctx.clearance, attempt.q) == null) {
@@ -261,31 +263,31 @@ class TendingReachSolver {
         failedAt:Null<String>,
         failedReason:Null<String>
       } {
-    var arm = ctx.arm, requests = ctx.requests, state = ctx.state;
-    var bodies = TendingReachCollision.mechanismObservations(ctx.converted, ctx.toolMembers);
+    final arm = ctx.arm, requests = ctx.requests, state = ctx.state;
+    final bodies = TendingReachCollision.mechanismObservations(ctx.converted, ctx.toolMembers);
     for (body in TendingReachCollision.environmentBodies(ctx.environment, inverse, ctx.rootLink)) bodies.push(body);
-    var sweptDoorBodies = TendingReachCollision.environmentBodies(ctx.doorSweeps, inverse, ctx.rootLink);
-    var robotZoneBodies = TendingReachCollision.environmentBodies(ctx.robotZone, inverse, ctx.rootLink);
+    final sweptDoorBodies = TendingReachCollision.environmentBodies(ctx.doorSweeps, inverse, ctx.rootLink);
+    final robotZoneBodies = TendingReachCollision.environmentBodies(ctx.robotZone, inverse, ctx.rootLink);
     // After loading, the new blank stays at the parallels while the
     // inactive tool carries the finish. A moving payload cannot stand in
     // for that independent seated obstacle during the retreat.
-    var seatedBody = CellCollisionSnapshot.observation(TendingReachCollision.SEATED_STOCK,
+    final seatedBody = CellCollisionSnapshot.observation(TendingReachCollision.SEATED_STOCK,
       Loose,
       [for (value in ctx.stockHull) value * ctx.millPhysical.metresPerUnit],
       inverse.compose(TendingReachCollision.metricPose(ctx.blank, ctx.millPhysical.metresPerUnit)));
-    var clampedBodies:Array<CellHullObservation> = [];
-    var clampedParts = new Map<String, Bool>();
-    var openVise = new Map<String, AssemblyFrame>();
+    final clampedBodies:Array<CellHullObservation> = [];
+    final clampedParts = Map<String, Bool>();
+    final openVise = Map<String, AssemblyFrame>();
     for (occurrence in ctx.flat.occurrences) openVise.set(occurrence.id, state.worldPose(occurrence.id));
     state.setJoint("mill/vise/jaw", ctx.vise.grippedPosition);
     for (occurrence in ctx.flat.occurrences) {
-      var open = openVise.get(occurrence.id), closed = state.worldPose(occurrence.id);
+      final open = openVise.get(occurrence.id), closed = state.worldPose(occurrence.id);
       if (open == null) throw "Clamped vise lost its open geometry";
       if (Math.abs(open.x - closed.x) + Math.abs(open.y - closed.y) + Math.abs(open.z - closed.z) < 1e-6) continue;
-      var physical = [for (part in ctx.millPhysical.parts) if (part.id == occurrence.definition) part][0];
-      var hull = physical.collisionHull;
+      final physical = [for (part in ctx.millPhysical.parts) if (part.id == occurrence.definition) part][0];
+      final hull = physical.collisionHull;
       if (hull == null) throw "Clamped vise lost its CAD hull";
-      var vertices = [for (value in hull) value * ctx.millPhysical.metresPerUnit];
+      final vertices = [for (value in hull) value * ctx.millPhysical.metresPerUnit];
       clampedParts.set("machine:" + occurrence.id, true);
       clampedBodies.push(CellCollisionSnapshot.observation("machine:vise-clamped/" + occurrence.id,
         Fixture,
@@ -298,11 +300,11 @@ class TendingReachSolver {
     // Only the active tool-to-vise or selected-slot-blank pairs get the
     // reduced work-contact margin at their grasp pose. Every other cell
     // body, including the idle gripper and neighbouring blanks, keeps 5 mm.
-    var viseMembers = [for (member in ctx.vise.components()) "machine:mill/vise/" + member.id];
-    var viseContactBodies = [
+    final viseMembers = [for (member in ctx.vise.components()) "machine:mill/vise/" + member.id];
+    final viseContactBodies = [
       for (body in ctx.environment) if (viseMembers.contains("machine:" + body.id)) "machine:" + body.id
     ];
-    var full = TendingReachCollision.reachClearances(arm,
+    final full = TendingReachCollision.reachClearances(arm,
       bodies,
       ctx.parkPose,
       [],
@@ -313,7 +315,7 @@ class TendingReachSolver {
       null,
       null,
       ctx.seatMembers)[0];
-    var readyHit = TendingReachCollision.clearanceViolation(full, ctx.parkPose);
+    final readyHit = TendingReachCollision.clearanceViolation(full, ctx.parkPose);
     full.space.dispose();
     if (readyHit != null) {
       return {
@@ -322,20 +324,20 @@ class TendingReachSolver {
         failedReason: 'clearance ${readyHit.a}/${readyHit.b} (${readyHit.distance} m)'
       };
     }
-    var transitSpaces = new Map<String, ReachCachedSpace>();
-    var closedTransitSpaces = new Map<String, ReachCachedSpace>();
-    var exchangeSpaces = new Map<String, ReachCachedSpace>();
-    var viseSpaces = new Map<String, ReachPlannerStates>();
+    final transitSpaces = Map<String, ReachCachedSpace>();
+    final closedTransitSpaces = Map<String, ReachCachedSpace>();
+    final exchangeSpaces = Map<String, ReachCachedSpace>();
+    final viseSpaces = Map<String, ReachPlannerStates>();
     var startupSpace:Null<ReachCachedSpace> = null;
-    var exteriorAnchors = new Map<String, Array<Float>>();
-    var closedDoorParts = new Map<String, Bool>();
+    final exteriorAnchors = Map<String, Array<Float>>();
+    final closedDoorParts = Map<String, Bool>();
     for (id in ctx.openDoorIds) closedDoorParts.set(id, true);
     for (tool in [DualArmGripperTool.TOOL_CHANNEL_A, DualArmGripperTool.TOOL_CHANNEL_B]) {
-      var transitBodies:Array<CellHullObservation> = [];
+      final transitBodies:Array<CellHullObservation> = [];
       for (index in 0...bodies.length) {
-        var body = bodies[index];
+        final body = bodies[index];
         if (body.id == ctx.firstBlank || ctx.closedDoorIds.contains(body.id)) continue;
-        var vertices = index < ctx.loadedHulls.length ? ctx.loadedHulls[index].shape.convexVertices() : body.vertices;
+        final vertices = index < ctx.loadedHulls.length ? ctx.loadedHulls[index].shape.convexVertices() : body.vertices;
         transitBodies.push(CellCollisionSnapshot.observation(body.id,
           body.owner,
           vertices,
@@ -355,21 +357,21 @@ class TendingReachSolver {
       transitSpaces.set(tool,
         TendingReachCollision.transitSpace(arm, transitBodies, solved[graspIndex], ctx.exchangePayloads,
         ctx.seatMembers));
-      var exchangeBodies = [
+      final exchangeBodies = [
         for (body in transitBodies)
           if (body.id != seatedBody.id && !([for (part in clampedBodies) part.id]).contains(body.id)) body
       ];
       exchangeSpaces.set(tool,
         TendingReachCollision.transitSpace(arm, exchangeBodies, solved[graspIndex], ctx.exchangePayloads,
         ctx.seatMembers));
-      var holder = TendingReachGeometry.toolRecord(ctx.tools, tool).contact.occurrence;
-      var activePayloads = [for (payload in ctx.exchangePayloads) if (payload.holder == holder) payload];
-      var inactivePayloads = [for (payload in ctx.exchangePayloads) if (payload.holder != holder) payload];
-      var loadedBodies = [
+      final holder = TendingReachGeometry.toolRecord(ctx.tools, tool).contact.occurrence;
+      final activePayloads = [for (payload in ctx.exchangePayloads) if (payload.holder == holder) payload];
+      final inactivePayloads = [for (payload in ctx.exchangePayloads) if (payload.holder != holder) payload];
+      final loadedBodies = [
         for (body in transitBodies) if (body.id != activePayloads[0].body.id && !clampedParts.exists(body.id)) body
       ];
-      var loadBodies = [for (body in exchangeBodies) if (body.id != inactivePayloads[0].body.id) body];
-      var unloadStates = [
+      final loadBodies = [for (body in exchangeBodies) if (body.id != inactivePayloads[0].body.id) body];
+      final unloadStates = [
         TendingReachCollision.transitSpace(arm, loadedBodies, solved[graspIndex], inactivePayloads, ctx.seatMembers)
       ];
       if (ctx.production.retreatsAfterUnload(tool)) {
@@ -379,13 +381,13 @@ class TendingReachSolver {
           activePayloads,
           ctx.seatMembers));
       }
-      viseSpaces.set(TendingReachGeometry.viseSpaceKey(Vise, tool), new ReachPlannerStates(unloadStates));
-      viseSpaces.set(TendingReachGeometry.viseSpaceKey(ViseLoad, tool), new ReachPlannerStates([
+      viseSpaces.set(TendingReachGeometry.viseSpaceKey(Vise, tool), ReachPlannerStates(unloadStates));
+      viseSpaces.set(TendingReachGeometry.viseSpaceKey(ViseLoad, tool), ReachPlannerStates([
         TendingReachCollision.transitSpace(arm, loadBodies, solved[graspIndex], activePayloads, ctx.seatMembers),
         TendingReachCollision.transitSpace(arm, loadedBodies, solved[graspIndex], inactivePayloads, ctx.seatMembers)
       ]));
-      var closedPayloads = [for (payload in ctx.exchangePayloads) if (payload.holder == holder) payload];
-      var closedBodies = [for (body in transitBodies)
+      final closedPayloads = [for (payload in ctx.exchangePayloads) if (payload.holder == holder) payload];
+      final closedBodies = [for (body in transitBodies)
         if (!(switch body.owner {
           case Held(_, _): true;
           case _: false;
@@ -397,7 +399,7 @@ class TendingReachSolver {
         TendingReachCollision.transitSpace(arm, closedBodies, solved[graspIndex], closedPayloads, ctx.seatMembers));
       for (needed in ctx.transferRequests) {
         if (needed.role == Startup && needed.tool == tool) {
-          var emptyBodies = [for (body in closedBodies) if (!(switch body.owner {
+          final emptyBodies = [for (body in closedBodies) if (!(switch body.owner {
             case Held(_, _): true;
             case _: false;
           })) body];
@@ -412,7 +414,7 @@ class TendingReachSolver {
           exteriorAnchors.set(tool, solved[index].copy());
       }
     }
-    var selectionState:ReachSelectionState = {
+    final selectionState:ReachSelectionState = {
       armPlacement: armPlacement,
       inverse: inverse,
       solved: solved,
@@ -429,17 +431,17 @@ class TendingReachSolver {
       exchangeSpaces: exchangeSpaces,
       viseSpaces: viseSpaces,
       exteriorAnchors: exteriorAnchors,
-      certifiedEntries: new Map<String, TendingReachTransfer>(),
-      retainedPoses: new Map<Int, Bool>(),
-      resolvedPoses: new Map<Int, Bool>(),
+      certifiedEntries: Map<String, TendingReachTransfer>(),
+      retainedPoses: Map<Int, Bool>(),
+      resolvedPoses: Map<Int, Bool>(),
       reuse: reuse
     };
-    var selection = TendingReachPoseSelector.selectAll(ctx, selectionState, progress);
+    final selection = TendingReachPoseSelector.selectAll(ctx, selectionState, progress);
     var valid = selection.valid, failedAt = selection.failedAt, failedReason = selection.failedReason;
-    var transfers:Array<TendingReachTransfer> = [];
+    final transfers:Array<TendingReachTransfer> = [];
     if (valid) {
       for (needed in ctx.transferRequests) {
-        var space:Null<motionkit.planner.PlannerSpace> =
+        final space:Null<motionkit.planner.PlannerSpace> =
           needed.role == Startup || needed.role == Calibration || needed.role == Reorientation
           ? startupSpace : needed.role == Exchange ? exchangeSpaces.get(needed.tool) : needed.role == ViseEntry
           ? viseSpaces.get(TendingReachGeometry.viseSpaceKey(TendingReachGeometry.requestSite(needed), needed.tool))
@@ -447,27 +449,27 @@ class TendingReachSolver {
         if (space == null) throw "Production transfer lost its checked payload space";
         var from = -1, to = -1;
         for (index in 0...requests.length) {
-          var pose = requests[index];
+          final pose = requests[index];
           if (pose.tool == needed.fromTool && TendingPoses.same(pose.pose, needed.from)) from = index;
           if (pose.tool == needed.tool && TendingPoses.same(pose.pose, needed.to)) to = index;
         }
-        var fromReady = TendingPoses.same(needed.from, Ready);
+        final fromReady = TendingPoses.same(needed.from, Ready);
         if ((from < 0 && !fromReady) || to < 0)
           throw 'Production transfer lost ${TendingPoses.name(needed.to)}';
-        var fromPosition = fromReady ? ctx.parkPose : solved[from];
-        var retained = selectionState.certifiedEntries.get(TendingReachGeometry.certificateKey(needed));
+        final fromPosition = fromReady ? ctx.parkPose : solved[from];
+        final retained = selectionState.certifiedEntries.get(TendingReachGeometry.certificateKey(needed));
         var positions = retained?.positions;
         var failure = "";
         if (reuse != null) {
-          var proposal = TendingReachReuse.findRoute(reuse, needed);
-          var repaired = TendingReachReuse.route(space, proposal, fromPosition, solved[to], ctx.timing);
+          final proposal = TendingReachReuse.findRoute(reuse, needed);
+          final repaired = TendingReachReuse.route(space, proposal, fromPosition, solved[to], ctx.timing);
           positions = repaired.positions;
           failure = repaired.failure ?? "";
           progress((repaired.reused ? "revalidated " : repaired.positions == null ? "repair failed " : "repaired ")
             + TendingPoses.name(needed.to) + "@" + needed.tool);
         }
         if (positions == null && reuse == null) {
-          var transfer = new RrtConnect(space, 17).plan(fromPosition, solved[to]);
+          final transfer = RrtConnect(space, 17).plan(fromPosition, solved[to]);
           positions = transfer.waypoints == null ? null : ctx.timing.refine(space, transfer.waypoints);
           failure = transfer.waypoints == null ? transfer.failure : "uncertified planner edge";
         } else if (positions != null
@@ -497,8 +499,8 @@ class TendingReachSolver {
       margin = Math.min(margin, TendingReachGeometry.jointMargin(arm, q));
       wrist = Math.min(wrist, Math.abs(Math.sin(q[4])));
     }
-    var poseResults = [for (index in 0...requests.length) {
-      var request = requests[index];
+    final poseResults = [for (index in 0...requests.length) {
+      final request = requests[index];
       {
         pose: request.pose,
         name: TendingPoses.name(request.pose),

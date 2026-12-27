@@ -29,36 +29,36 @@ import std.Int64;
   public function new() super();
 
   public function testHeldSuccessorRetiresProgramPrefix():Void {
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(LinearAxis(23, 10, 80), "x", 0.08, 0.4);
     for (joint in blueprint.model.joints) {
       joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
         "Synthetic program ownership fixture, not a hardware rating");
     }
-    var deployment = RobotRuntimeCompiler.compile(blueprint.model,
-      new robotkit.profile.RobotProfile(),
+    final deployment = RobotRuntimeCompiler.compile(blueprint.model,
+      robotkit.profile.RobotProfile(),
       blueprint.runtime.revision,
       blueprint.runtime.calibrationRevision);
-    var harness = new SimulationHarness(0.001);
-    var runtime = harness.simulation.addRobot(deployment);
-    var robot = new SimulatedRobot("published-program-owner",
+    final harness = SimulationHarness(0.001);
+    final runtime = harness.simulation.addRobot(deployment);
+    final robot = SimulatedRobot("published-program-owner",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var origin = robot.snapshot().setpointPositions.get(0);
-    var whole = Trajectory.fromSegments([{
+    final origin = robot.snapshot().setpointPositions.get(0);
+    final whole = Trajectory.fromSegments([{
       timeFromStartNs: Int64.ofInt(0),
       durationNs: Trajectory.nanoseconds(3.0),
       coefficients: [[origin, 0.0, 0.0, 0.1 / 27.0, -0.15 / 81.0, 0.06 / 243.0]]
     }]);
-    var firstMotion = whole.sliceTicks(Int64.ofInt(0), Trajectory.nanoseconds(1.5));
-    var nextMotion = whole.sliceTicks(Trajectory.nanoseconds(1.5), Trajectory.nanoseconds(3.0));
-    var limits = new ValidationLimits(1, Int64.ofInt(deployment.revision), Int64.ofInt(deployment.calibrationRevision));
+    final firstMotion = whole.sliceTicks(Int64.ofInt(0), Trajectory.nanoseconds(1.5));
+    final nextMotion = whole.sliceTicks(Trajectory.nanoseconds(1.5), Trajectory.nanoseconds(3.0));
+    final limits = ValidationLimits(1, Int64.ofInt(deployment.revision), Int64.ofInt(deployment.calibrationRevision));
     limits.velocity(0, 0.08);
     limits.acceleration(0, 0.4);
     limits.jerk(0, 1.0);
     function certify(value:Trajectory, id:Int):ExecutionPlan {
-      var state = value.evaluate(0.0);
+      final state = value.evaluate(0.0);
       return ExecutionPlan.create(value,
         limits,
         Int64.ofInt(id),
@@ -69,9 +69,10 @@ import std.Int64;
         [1e-6],
         [1e-6]);
     }
-    var first = certify(firstMotion, 1), next = certify(nextMotion, 2);
+    final first = certify(firstMotion, 1);
+    final next = certify(nextMotion, 2);
     first.endsAtRest = false;
-    var compiler = new ProgramCompiler(new PublishedProgramAxisSolver(),
+    final compiler = ProgramCompiler(PublishedProgramAxisSolver(),
       limits,
       "world",
       [0.08],
@@ -79,8 +80,8 @@ import std.Int64;
       [1.0],
       ["Synthetic ownership fixture"],
       StartTolerances.uniform(1, 1e-6, 1e-6, 1e-6));
-    var settings = new PublishedPathClockSettings(0.001, 60, 0.001);
-    var motion = new ManipulatorMotion(robot,
+    final settings = PublishedPathClockSettings(0.001, 60, 0.001);
+    final motion = ManipulatorMotion(robot,
       compiler,
       _ -> null,
       () -> ({events: [], overflow: false}),
@@ -88,16 +89,16 @@ import std.Int64;
       null,
       null,
       settings);
-    var block = new ProgramBlock([first, next],
+    var block = ProgramBlock([first, next],
       [10, 11],
       null,
       [0.005, 0.01],
       [[0.0, 0.005], [0.005, 0.01]],
       [[0.0, 1.5], [0.0, 1.5]]);
-    motion.runCompiled(new CompiledProgram([block], []));
+    motion.runCompiled(CompiledProgram([block], []));
     check(motion.failure == null, "published program starts through the normal runner");
     // fromCompiled transfers plan owners into its own aligned block arrays.
-    var planning = motion.planner;
+    final planning = motion.planner;
     if (planning == null) throw "Compiled program lost its planner owner";
     block = planning.blocks.blocks[0];
     check(motion.startedPlans == 1, "queue publication does not count a future original as started");
@@ -114,7 +115,7 @@ import std.Int64;
     check(block.plans.length == 1 && block.plans[0] == next && first.isClosed(),
       "runner retires the consumed source and its aligned metadata while Held");
     check(motion.startedPlans == 2, "physically current successor advances the original-plan count once");
-    var held = motion.executor.heldSource();
+    final held = motion.executor.heldSource();
     check(held != null && held.plan == next, "runner selects the actual Held successor for normal restart planning");
     check(motion.progress().op == 11, "Held progress belongs to the successor operation");
     for (_ in 0...20) step();
@@ -134,7 +135,7 @@ private class PublishedProgramAxisSolver implements KinematicsSolver {
   public function jointCount():Int return 1;
   public function fork():KinematicsSolver return this;
   public function affineMap():Null<AffineJointMap> return null;
-  public function forward(q:Array<Float>):Transform3 return new Transform3(q[0]);
+  public function forward(q:Array<Float>):Transform3 return Transform3(q[0]);
   public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> return [target.x];
   public function sampleCandidates(target:Transform3,

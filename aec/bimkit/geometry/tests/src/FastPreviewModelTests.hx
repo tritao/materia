@@ -85,75 +85,75 @@ function expectValidMesh(mesh:Mesh, bounds:CadKit.Bounds):Void {
 }
 
 function multiRoomBuilding(id:String, shiftMm:Int = 0, roofForm:String = "gable"):Building {
-  final ext = new Assembly("ext", "Exterior Brick", 240, [
-    new Layer("ext_brick", "Brick", 100),
-    new Layer("ext_core", "Masonry", 140)
+  final ext = Assembly("ext", "Exterior Brick", 240, [
+    Layer("ext_brick", "Brick", 100),
+    Layer("ext_core", "Masonry", 140)
   ]);
-  final interior = new Assembly("int", "Interior Partition", 120, [new Layer("int_core", "Gypsum", 120)]);
-  final floorAsm = new Assembly("flr", "Floor Slab", 200, [
-    new Layer("flr_struct", "Concrete", 160),
-    new Layer("flr_screed", "Screed", 40)
+  final interior = Assembly("int", "Interior Partition", 120, [Layer("int_core", "Gypsum", 120)]);
+  final floorAsm = Assembly("flr", "Floor Slab", 200, [
+    Layer("flr_struct", "Concrete", 160),
+    Layer("flr_screed", "Screed", 40)
   ]);
 
-  final living = new Space("living", "Living Room", "living", 0, 0, 6000 + shiftMm, 4500);
-  final kitchen = new Space("kitchen", "Kitchen", "kitchen", 6000 + shiftMm, 0, 4000, 4500);
-  final hall = new Space("hall", "Hall", "circulation", 0, 4500, 10000 + shiftMm, 2500);
+  final living = Space("living", "Living Room", "living", 0, 0, 6000 + shiftMm, 4500);
+  final kitchen = Space("kitchen", "Kitchen", "kitchen", 6000 + shiftMm, 0, 4000, 4500);
+  final hall = Space("hall", "Hall", "circulation", 0, 4500, 10000 + shiftMm, 2500);
 
-  final sLiving = new Slab("slab_living", living, 200, null, floorAsm);
-  final sKitchen = new Slab("slab_kitchen", kitchen, 200, null, floorAsm);
-  final sHall = new Slab("slab_hall", hall, 200, null, floorAsm);
+  final sLiving = Slab("slab_living", living, 200, null, floorAsm);
+  final sKitchen = Slab("slab_kitchen", kitchen, 200, null, floorAsm);
+  final sHall = Slab("slab_hall", hall, 200, null, floorAsm);
 
-  final wSouth = new Wall("w_south", "South Wall", "living", "south", "", ext, 0, 0, false, 10000 + shiftMm, [
-    new Opening("win_s1", "Living Window 1", "window", 800, 1500, 1300, 850, 55, 1, 0, "fixed",
+  final wSouth = Wall("w_south", "South Wall", "living", "south", "", ext, 0, 0, false, 10000 + shiftMm, [
+    Opening("win_s1", "Living Window 1", "window", 800, 1500, 1300, 850, 55, 1, 0, "fixed",
       frameFinish: "aluminium", frameDepth: 90, lintelHeight: 120, sillThickness: 40, sillProjection: 50),
-    new Opening("win_s2", "Living Window 2", "window", 3400, 1500, 1300, 850, 55, 1, 0, "fixed",
+    Opening("win_s2", "Living Window 2", "window", 3400, 1500, 1300, 850, 55, 1, 0, "fixed",
       frameFinish: "aluminium", frameDepth: 90, lintelHeight: 120, sillThickness: 40, sillProjection: 50),
-    new Opening("win_k1", "Kitchen Window", "window", 6800 + shiftMm, 1200, 1100, 1050, 55, 0, 0, "fixed",
+    Opening("win_k1", "Kitchen Window", "window", 6800 + shiftMm, 1200, 1100, 1050, 55, 0, 0, "fixed",
       frameFinish: "white", frameDepth: 90, sillThickness: 40, sillProjection: 50)
   ], 0, 0);
 
-  final wNorth = new Wall("w_north", "North Wall", "hall", "north", "", ext, 0, 7000, false, 10000 + shiftMm, [
-    new Opening("door_entry", "Entry Door", "door", 1200, 1000, 2100, 0, 55, 0, 0, "single",
-      frameFinish: "timber", frameDepth: 90, trim: new DoorTrim(threshold: "raised", thickness: 25)),
-    new Opening("win_n1", "Hall Window", "window", 4600, 1200, 1200, 900, 55, 0, 0, "fixed",
+  final wNorth = Wall("w_north", "North Wall", "hall", "north", "", ext, 0, 7000, false, 10000 + shiftMm, [
+    Opening("door_entry", "Entry Door", "door", 1200, 1000, 2100, 0, 55, 0, 0, "single",
+      frameFinish: "timber", frameDepth: 90, trim: DoorTrim(threshold: "raised", thickness: 25)),
+    Opening("win_n1", "Hall Window", "window", 4600, 1200, 1200, 900, 55, 0, 0, "fixed",
       frameFinish: "aluminium", frameDepth: 90, sillThickness: 40, sillProjection: 50),
-    new Opening("door_patio", "Patio Door", "door", 7200 + shiftMm, 1800, 2100, 0, 55, 0, 0, "double",
+    Opening("door_patio", "Patio Door", "door", 7200 + shiftMm, 1800, 2100, 0, 55, 0, 0, "double",
       frameFinish: "black", frameDepth: 90)
   ], 0, 0);
 
-  final wWest = new Wall("w_west", "West Wall", "living", "west", "", ext, 0, 0, true, 7000, [
-    new Opening("win_w1", "West Window", "window", 1400, 1200, 1200, 900, 55, 0, 1, "fixed",
+  final wWest = Wall("w_west", "West Wall", "living", "west", "", ext, 0, 0, true, 7000, [
+    Opening("win_w1", "West Window", "window", 1400, 1200, 1200, 900, 55, 0, 1, "fixed",
       frameFinish: "aluminium", frameDepth: 90, sillThickness: 40, sillProjection: 50)
   ], 120, 120);
 
-  final wEast = new Wall("w_east", "East Wall", "kitchen", "east", "", ext, 10000 + shiftMm, 0, true, 7000, [
-    new Opening("win_e1", "East Window", "window", 1600, 1000, 1200, 900, 55, 0, 0, "fixed",
+  final wEast = Wall("w_east", "East Wall", "kitchen", "east", "", ext, 10000 + shiftMm, 0, true, 7000, [
+    Opening("win_e1", "East Window", "window", 1600, 1000, 1200, 900, 55, 0, 0, "fixed",
       frameFinish: "aluminium", frameDepth: 90, sillThickness: 40, sillProjection: 50, installationGap: 15)
   ], 120, 120);
 
-  final wPartition = new Wall("w_part", "Kitchen Partition", "living", "east", "kitchen", interior,
+  final wPartition = Wall("w_part", "Kitchen Partition", "living", "east", "kitchen", interior,
     6000 + shiftMm, 0, true, 4500, [
-      new Opening("door_int1", "Kitchen Door", "door", 1600, 900, 2050, 0, 45, 0, 0, "single",
+      Opening("door_int1", "Kitchen Door", "door", 1600, 900, 2050, 0, 45, 0, 0, "single",
         frameFinish: "timber", frameDepth: 80)
     ], 120, 60);
 
-  final wHallPart = new Wall("w_hall_part", "Hall Partition", "living", "north", "hall", interior,
+  final wHallPart = Wall("w_hall_part", "Hall Partition", "living", "north", "hall", interior,
     0, 4500, false, 10000 + shiftMm, [
-      new Opening("door_int2", "Living Door", "door", 2200, 900, 2050, 0, 45, 0, 0, "single",
+      Opening("door_int2", "Living Door", "door", 2200, 900, 2050, 0, 45, 0, 0, "single",
         frameFinish: "timber", frameDepth: 80)
     ], 120, 120);
 
-  final ground = new Storey("g0", "Ground Floor", 0, 3000, 2800,
+  final ground = Storey("g0", "Ground Floor", 0, 3000, 2800,
     [living, kitchen, hall], [], [sLiving, sKitchen, sHall],
     [wSouth, wNorth, wWest, wEast, wPartition, wHallPart]);
 
-  final colA = new Column("col_a", "Column A", ground, ground, 2500, 2200, 300, 300,
-    new PadSpec(width: 1200, depth: 1200, thickness: 400));
-  final colB = new Column("col_b", "Column B", ground, ground, 7500 + shiftMm, 2200, 300, 300);
-  final beam = new BeamSpec("beam_main", "Main Beam", "g0", "col_a", "col_b", 250, 400);
+  final colA = Column("col_a", "Column A", ground, ground, 2500, 2200, 300, 300,
+    PadSpec(width: 1200, depth: 1200, thickness: 400));
+  final colB = Column("col_b", "Column B", ground, ground, 7500 + shiftMm, 2200, 300, 300);
+  final beam = BeamSpec("beam_main", "Main Beam", "g0", "col_a", "col_b", 250, 400);
 
   final roofs = roofForm == "" ? [] : [
-    new RoofSpec("roof_main", "Main Roof", "g0", roofForm, "x", roofForm == "flat" ? 0 : 35, 220, 400)
+    RoofSpec("roof_main", "Main Roof", "g0", roofForm, "x", roofForm == "flat" ? 0 : 35, 220, 400)
   ];
 
   return Building.create(id, 'House $id', [ground], [colA, colB], [beam], roofs).unwrap();
@@ -175,7 +175,7 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
 @:test function multiRoomBuildingManifoldParityAgainstOcctLiveModel():Void {
   for (roofForm in ["gable", "hip", "mono", "flat"]) {
     final house = multiRoomBuilding('parity_$roofForm', 0, roofForm);
-    final live = new LiveModel(house);
+    final live = LiveModel(house);
     defer live.close();
 
     final preview = LiveModel.previewMeshes(house, null, 0, true);
@@ -186,7 +186,7 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
 
     // Every materialized element must match exact OCCT bounds, volume, and watertight triangles.
     for (id in preview.orderedIds) {
-      final entry = preview.get(id) ?? throw new Exception('Missing preview entry $id');
+      final entry = preview.get(id) ?? throw Exception('Missing preview entry $id');
       Expect.that(entry.watertight);
       Expect.equal(entry.backend, PreviewBackend.Manifold);
       expectValidMesh(entry.mesh, entry.bounds);
@@ -209,7 +209,7 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
     // Verify wall cutout parity explicitly: walls with openings have more than 12 triangles
     // and match exact net solid volume (gross - openings + roof head).
     for (w in house.storeys[0].walls) {
-      final entry = preview.get(w.id) ?? throw new Exception('Missing wall ${w.id}');
+      final entry = preview.get(w.id) ?? throw Exception('Missing wall ${w.id}');
       Expect.that(entry.triangleCount > 12);
       var area = w.span() * house.storeys[0].clearHeight;
       for (o in w.openings) area -= o.cutArea();
@@ -219,10 +219,10 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
     }
 
     // Verify per-material opening buckets (infill, frame, trim/threshold) exist and stay inside opening bounds.
-    final winParts = preview.openingParts.get("win_s1") ?? throw new Exception("Missing win_s1 buckets");
-    final winWhole = preview.get("win_s1") ?? throw new Exception("Missing win_s1");
+    final winParts = preview.openingParts.get("win_s1") ?? throw Exception("Missing win_s1 buckets");
+    final winWhole = preview.get("win_s1") ?? throw Exception("Missing win_s1");
     for (partName in [FastPreviewModel.PART_INFILL, FastPreviewModel.PART_FRAME, FastPreviewModel.PART_TRIM]) {
-      final part = winParts.get(partName) ?? throw new Exception('Missing win_s1 bucket $partName');
+      final part = winParts.get(partName) ?? throw Exception('Missing win_s1 bucket $partName');
       Expect.that(part.watertight);
       expectValidMesh(part.mesh, part.bounds);
       Expect.that(part.bounds.get_min().get_x() >= winWhole.bounds.get_min().get_x() - 0.1);
@@ -231,7 +231,7 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
       Expect.that(part.bounds.get_max().get_z() <= winWhole.bounds.get_max().get_z() + 0.1);
     }
 
-    final doorParts = preview.openingParts.get("door_entry") ?? throw new Exception("Missing door_entry buckets");
+    final doorParts = preview.openingParts.get("door_entry") ?? throw Exception("Missing door_entry buckets");
     Expect.that(doorParts.exists(FastPreviewModel.PART_INFILL));
     Expect.that(doorParts.exists(FastPreviewModel.PART_FRAME));
     Expect.that(doorParts.exists(FastPreviewModel.PART_THRESHOLD));
@@ -244,14 +244,14 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
     Embed.text("../../../../archkit/examples/house.hxon")
   ]) {
     final plan = Plan.load(source).unwrap();
-    final live = new LiveModel(plan.building);
+    final live = LiveModel(plan.building);
     defer live.close();
 
     final preview = Materialize.preview(plan.building);
     Expect.that(preview.orderedIds.length > 0);
     Expect.equal(preview.stats.occtFallbackEntries, 0);
     for (id in preview.orderedIds) {
-      final entry = preview.get(id) ?? throw new Exception('Missing preview entry $id');
+      final entry = preview.get(id) ?? throw Exception('Missing preview entry $id');
       expectValidMesh(entry.mesh, entry.bounds);
       final occtShape = live.element(id).shape();
       expectBoundsClose(entry.bounds, occtShape.bounds(), 0.05);
@@ -260,7 +260,7 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
 }
 
 @:test function blueprintPreviewParityForWindowsDoorsAndCabinets():Void {
-  final cache = new FastPreviewCache();
+  final cache = FastPreviewCache();
   final blueprints:Array<{bp:Blueprint, exactVolume:Bool}> = [
     {
       bp: WindowBlueprint.descriptor().build([
@@ -332,16 +332,16 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
 @:test function previewCandidateDoesNotMutateAuthoritativeLiveModel():Void {
   final initial = multiRoomBuilding("immutable_live", 0, "gable");
   final dragged = multiRoomBuilding("immutable_live", 800, "gable");
-  final live = new LiveModel(initial);
+  final live = LiveModel(initial);
   defer live.close();
 
   final ifcBefore = live.exportIfc("2026-01-01T00:00:00");
   final southVolBefore = live.element("w_south").shape().volume();
 
-  final cache = new FastPreviewCache();
+  final cache = FastPreviewCache();
   final preview = live.previewCandidate(dragged, cache, 0, true);
   Expect.that(preview.get("w_south") != null);
-  final draggedSouth = preview.get("w_south") ?? throw new Exception("Missing dragged w_south");
+  final draggedSouth = preview.get("w_south") ?? throw Exception("Missing dragged w_south");
   Expect.that(draggedSouth.bounds.get_max().get_x() > 10700.0);
 
   // Authoritative OCCT LiveModel, its building snapshot, and IFC4 export must be completely untouched.
@@ -357,7 +357,7 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
 
 @:test function fastPreviewLeavesZeroLeakedNativeHandles():Void {
   final before = CadKit.resourceCountsGetChecked();
-  final cache = new FastPreviewCache();
+  final cache = FastPreviewCache();
 
   for (step in 0...25) {
     final house = multiRoomBuilding("leak_check", step * 50, step % 2 == 0 ? "gable" : "hip");
@@ -388,7 +388,7 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
 
   // 1. Cold full-building build + mesh generation: OCCT LiveModel + tessellation vs Manifold preview.
   final occtColdStart = Instant.now();
-  final occtColdLive = new LiveModel(baseHouse);
+  final occtColdLive = LiveModel(baseHouse);
   var occtColdTris = 0;
   for (id in warmPreview.orderedIds) {
     final mesh = occtColdLive.element(id).shape().tessellate(0.5, 0.75);
@@ -412,7 +412,7 @@ function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {
   final occtDragMs = occtDragStart.elapsed() * 1000.0;
   occtColdLive.close();
 
-  final dragCache = new FastPreviewCache();
+  final dragCache = FastPreviewCache();
   _ = LiveModel.previewMeshes(baseHouse, dragCache, 0, false);
   final manifoldDragStart = Instant.now();
   var lastDragHits = 0;

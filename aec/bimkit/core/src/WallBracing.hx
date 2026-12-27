@@ -14,5 +14,5 @@ struct WallBracing {
     return pattern == other.pattern && width == other.width && gauge == other.gauge && bridge == other.bridge
       && blockHeight == other.blockHeight && blockSpacing == other.blockSpacing;
 
-  public static final defaults = new WallBracing();
+  public static final defaults = WallBracing();
 }

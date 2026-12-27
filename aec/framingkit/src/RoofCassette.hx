@@ -48,7 +48,7 @@ class RoofCassette extends RoofFace {
       return 'Insufficient cassette depth or joist spacing on #${s.id}';
     var setback = 0.0;
     if (s.form == "gable") {
-      final joint = new RidgeJoint(s.pitch, s.thickness, system);
+      final joint = RidgeJoint(s.pitch, s.thickness, system);
       if (joint.leg <= joint.gauge * s.pitch / 100) return "Pitch too steep for the ridge closure";
       setback = joint.setback;
     }
@@ -64,9 +64,9 @@ class RoofCassette extends RoofFace {
   public static function resolve(roof:Roof, ?building:bimkit.core.Building):Array<RoofCassette> {
     if (roof.spec.cassettePattern == "") return [];
     final error = problem(roof);
-    if (error != null) throw new Exception(error);
+    if (error != null) throw Exception(error);
     final graph = RoofTopology.from(roof);
-    final units = [for (faceNode in graph.faces) new RoofCassette(roof, faceNode)];
+    final units = [for (faceNode in graph.faces) RoofCassette(roof, faceNode)];
     if (building != null) {
       for (level in building.storeys) {
         if (level.id == roof.spec.level) {
@@ -84,7 +84,7 @@ class RoofCassette extends RoofFace {
               if (Math.abs(edge - outer - roof.spec.overhang) > 0.001) continue;
               SteelFraming.preset(wall);
               final extension = SteelFraming.frameExtensions(wall, level, network);
-              u.bearings.push(new EaveBearing(u, wall, distance, extension, high));
+              u.bearings.push(EaveBearing(u, wall, distance, extension, high));
             }
           }
         }
@@ -100,7 +100,7 @@ class RoofCassette extends RoofFace {
     final ridges = faceNode.edgesByRole(Ridge);
     neighbor = ridges.length > 0 ? (ridges[0].neighborFace ?? 0) : 0;
     origin = {x: origin.x, y: origin.y, z: origin.z + roof.spec.thickness};
-    joint = new RidgeJoint(Math.abs(roof.spec.pitch).toInt(), roof.spec.thickness, SteelPreset.DEFAULT);
+    joint = RidgeJoint(Math.abs(roof.spec.pitch).toInt(), roof.spec.thickness, SteelPreset.DEFAULT);
   }
 
   function frame(supported:Bool):Void {
@@ -117,7 +117,7 @@ class RoofCassette extends RoofFace {
     final last = bearings.find(b -> b.high)?.row ?? (width - web - (neighbor == 0 ? 0 : joint.setback));
     for (bearing in bearings) {
       if (Math.abs(bearing.row - (bearing.high ? last : inset)) > 0.001)
-        throw new Exception('Misaligned support walls on $id');
+        throw Exception('Misaligned support walls on $id');
     }
     final spacing = roof.spec.cassetteSpacing;
     for (opening in roof.openings) {
@@ -148,7 +148,8 @@ class RoofCassette extends RoofFace {
     final end = width - (neighbor == 0 ? 0 : joint.epsTrim);
     for (row in 0...Math.ceil(end / 2400)) {
       for (column in 0...Math.ceil(length / 1200)) {
-        final u = column * 1200.0, v = row * 2400.0;
+        final u = column * 1200.0;
+        final v = row * 2400.0;
         final finish = Math.min(end, v + 2400);
         insulation(u, v, Math.min(u + 1200, length), finish, 0);
       }
@@ -166,11 +167,11 @@ class RoofCassette extends RoofFace {
       insulation(cut.right, Math.max(b, cut.low), r, Math.min(h, cut.high), i + 1);
       return;
     }
-    panels.push(new InsulationPanel(panels.length + 1, l, b, r - l, h - b, 20 + 0.015 * b, 20 + 0.015 * h));
+    panels.push(InsulationPanel(panels.length + 1, l, b, r - l, h - b, 20 + 0.015 * b, 20 + 0.015 * h));
   }
 
   public static function report(units:Array<RoofCassette>):String {
-    final csv = new StringBuilder();
+    final csv = StringBuilder();
     csv.append("cassette,neighbor,edges,origin_x,origin_y,origin_z,x_x,x_y,x_z,y_x,y_y,y_z,n_x,n_y,n_z,length_mm,width_mm,depth_mm,spacing_mm,panel,x_mm,y_mm,panel_length_mm,panel_width_mm,low_mm,high_mm,setback_mm,eps_trim_mm,gauge_mm,leg_mm,bevel_deg,lift_mm,bearing_row_mm,high_bearing_row_mm\n");
     for (u in units) {
       final axes = [

@@ -152,63 +152,63 @@ class MachineCatalog {
       // Cartesian & Gantry (5)
       entry("xyz-stage", "Cartesian & Gantry", XYZ_PROJECT, XYZ_ASSEMBLY, XYZ_LOCK, [], []),
       entry("gantry-picker", "Cartesian & Gantry", PICKER_PROJECT, PICKER_ASSEMBLY, PICKER_LOCK,
-        [new EmbeddedPartEntry("parts/vacuum-ejector", PICKER_EJECTOR_PART)], []),
+        [EmbeddedPartEntry("parts/vacuum-ejector", PICKER_EJECTOR_PART)], []),
       entry("gantry-welder", "Cartesian & Gantry", WELDER_PROJECT, WELDER_ASSEMBLY, WELDER_LOCK, [
-        new EmbeddedPartEntry("parts/mig-power-source", WELDER_PSU_PART),
-        new EmbeddedPartEntry("parts/gas-supply", WELDER_GAS_PART)
+        EmbeddedPartEntry("parts/mig-power-source", WELDER_PSU_PART),
+        EmbeddedPartEntry("parts/gas-supply", WELDER_GAS_PART)
       ], []),
       entry("corexy", "Cartesian & Gantry", COREXY_PROJECT, COREXY_ASSEMBLY, COREXY_LOCK, [], []),
       entry("cnc-router", "Cartesian & Gantry", CNC_PROJECT, CNC_ASSEMBLY, CNC_LOCK,
-        [new EmbeddedPartEntry("parts/nema-mount-plate", CNC_PLATE_PART)], []),
+        [EmbeddedPartEntry("parts/nema-mount-plate", CNC_PLATE_PART)], []),
       // Motion & Fabrication (4)
       entry("foam-cutter", "Motion & Fabrication", FOAM_PROJECT, FOAM_ASSEMBLY, FOAM_LOCK, [], []),
       entry("printer", "Motion & Fabrication", PRINTER_PROJECT, PRINTER_ASSEMBLY, PRINTER_LOCK,
-        [new EmbeddedPartEntry("project.printer.print-bed", PRINTER_BED_PART)], []),
+        [EmbeddedPartEntry("project.printer.print-bed", PRINTER_BED_PART)], []),
       entry("mobile-base", "Motion & Fabrication", MOBILE_PROJECT, MOBILE_ASSEMBLY, MOBILE_LOCK,
-        [new EmbeddedPartEntry("project.mobile-base.sensor-deck", MOBILE_DECK_PART)], []),
+        [EmbeddedPartEntry("project.mobile-base.sensor-deck", MOBILE_DECK_PART)], []),
       entry("sheet-router", "Motion & Fabrication", SHEET_ROUTER_PROJECT, SHEET_ROUTER_ASSEMBLY, SHEET_ROUTER_LOCK,
-        [new EmbeddedPartEntry("project.sheet-router.spindle-carriage-plate", SHEET_ROUTER_PLATE_PART)], []),
+        [EmbeddedPartEntry("project.sheet-router.spindle-carriage-plate", SHEET_ROUTER_PLATE_PART)], []),
       // Heavy Industrial (3)
       entry("bench-mill", "Heavy Industrial", BENCH_MILL_PROJECT, BENCH_MILL_ASSEMBLY, BENCH_MILL_LOCK,
-        [new EmbeddedPartEntry("machines.bench-mill.mineral-cast-base", BENCH_MILL_BASE_PART)], []),
+        [EmbeddedPartEntry("machines.bench-mill.mineral-cast-base", BENCH_MILL_BASE_PART)], []),
       entry("press-brake", "Heavy Industrial", PRESS_BRAKE_PROJECT, PRESS_BRAKE_ASSEMBLY, PRESS_BRAKE_LOCK,
-        [new EmbeddedPartEntry("machines.press-brake.backgauge-finger", PRESS_BRAKE_FINGER_PART)], []),
+        [EmbeddedPartEntry("machines.press-brake.backgauge-finger", PRESS_BRAKE_FINGER_PART)], []),
       entry("cabinet-assembly", "Heavy Industrial", CABINET_PROJECT, CABINET_ASSEMBLY, CABINET_LOCK,
-        [new EmbeddedPartEntry("machines.cabinet-assembly.din-backpanel", CABINET_PANEL_PART)], []),
+        [EmbeddedPartEntry("machines.cabinet-assembly.din-backpanel", CABINET_PANEL_PART)], []),
       // Robotics (4)
       entry("robot-arm", "Robotics", ROBOT_ARM_PROJECT, ROBOT_ARM_ASSEMBLY, ROBOT_ARM_LOCK,
-        [new EmbeddedPartEntry("machines.robot-arm.robot-pedestal", ROBOT_ARM_PEDESTAL_PART)], []),
+        [EmbeddedPartEntry("machines.robot-arm.robot-pedestal", ROBOT_ARM_PEDESTAL_PART)], []),
       entry("cobot-arm", "Robotics", COBOT_ARM_PROJECT, COBOT_ARM_ASSEMBLY, COBOT_ARM_LOCK, [], []),
       entry("overhead-arm", "Robotics", OVERHEAD_ARM_PROJECT, OVERHEAD_ARM_ASSEMBLY, OVERHEAD_ARM_LOCK,
-        [new EmbeddedPartEntry("machines.overhead-arm.overhead-mount-plate", OVERHEAD_ARM_PLATE_PART)], []),
+        [EmbeddedPartEntry("machines.overhead-arm.overhead-mount-plate", OVERHEAD_ARM_PLATE_PART)], []),
       entry("track-arm", "Robotics", TRACK_ARM_PROJECT, TRACK_ARM_ASSEMBLY, TRACK_ARM_LOCK,
-        [new EmbeddedPartEntry("machines.track-arm.track-riser-plate", TRACK_ARM_RISER_PART)], []),
+        [EmbeddedPartEntry("machines.track-arm.track-riser-plate", TRACK_ARM_RISER_PART)], []),
       // Workcells (4)
       entry("robot-welder", "Workcells", ROBOT_WELDER_PROJECT, ROBOT_WELDER_ASSEMBLY, ROBOT_WELDER_LOCK, [
-        new EmbeddedPartEntry("machines.robot-welder.welder-pedestal", ROBOT_WELDER_PEDESTAL_PART),
-        new EmbeddedPartEntry("machines.robot-welder.mig-torch-eoat", ROBOT_WELDER_TORCH_PART)
+        EmbeddedPartEntry("machines.robot-welder.welder-pedestal", ROBOT_WELDER_PEDESTAL_PART),
+        EmbeddedPartEntry("machines.robot-welder.mig-torch-eoat", ROBOT_WELDER_TORCH_PART)
       ], [
-        new EmbeddedSubAssemblyEntry("machines.robot-welder.welding-robot-unit", ROBOT_WELDER_UNIT_ASSEMBLY)
+        EmbeddedSubAssemblyEntry("machines.robot-welder.welding-robot-unit", ROBOT_WELDER_UNIT_ASSEMBLY)
       ]),
       entry("robot-screwdriver", "Workcells", SCREWDRIVER_PROJECT, SCREWDRIVER_ASSEMBLY, SCREWDRIVER_LOCK,
-        [new EmbeddedPartEntry("machines.robot-screwdriver.screw-feeder-bowl", SCREWDRIVER_FEEDER_PART)], []),
+        [EmbeddedPartEntry("machines.robot-screwdriver.screw-feeder-bowl", SCREWDRIVER_FEEDER_PART)], []),
       entry("picking-station", "Workcells", PICKING_PROJECT, PICKING_ASSEMBLY, PICKING_LOCK,
-        [new EmbeddedPartEntry("machines.picking-station.picking-tote", PICKING_TOTE_PART)], []),
+        [EmbeddedPartEntry("machines.picking-station.picking-tote", PICKING_TOTE_PART)], []),
       entry("machine-tending", "Workcells", TENDING_PROJECT, TENDING_ASSEMBLY, TENDING_LOCK, [
-        new EmbeddedPartEntry("machines.machine-tending.cnc-column-base", TENDING_CNC_BASE_PART),
-        new EmbeddedPartEntry("machines.machine-tending.tending-drawer-tray", TENDING_DRAWER_PART)
+        EmbeddedPartEntry("machines.machine-tending.cnc-column-base", TENDING_CNC_BASE_PART),
+        EmbeddedPartEntry("machines.machine-tending.tending-drawer-tray", TENDING_DRAWER_PART)
       ], [
-        new EmbeddedSubAssemblyEntry("machines.robot-arm", ROBOT_ARM_ASSEMBLY)
+        EmbeddedSubAssemblyEntry("machines.robot-arm", ROBOT_ARM_ASSEMBLY)
       ])
     ];
   }
 
   /** Build one unified pure-data `ComponentRegistry` containing all 17 MachineKit blueprints, all embedded `.part.hxon` components, and all embedded sub-assemblies. */
   public static function buildRegistry():Result<ComponentRegistry, String> {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     _ = try MachineKitBlueprints.registerAll(registry);
 
-    final registeredParts = new Map<String, Bool>();
+    final registeredParts = Map<String, Bool>();
     final machines = all();
     for (machine in machines) {
       for (part in machine.parts) {
@@ -219,7 +219,7 @@ class MachineCatalog {
       }
     }
 
-    final registeredSubs = new Map<String, Bool>();
+    final registeredSubs = Map<String, Bool>();
     for (machine in machines) {
       for (sub in machine.subAssemblies) {
         if (registeredSubs.exists(sub.id)) continue;
@@ -236,7 +236,7 @@ class MachineCatalog {
       case Ok(project) if (project.name.trim() != ""): project.name.trim();
       default: id;
     };
-    return new MachineCatalogEntry(id, title, category, projectSource, assemblySource, lockSource, parts,
+    return MachineCatalogEntry(id, title, category, projectSource, assemblySource, lockSource, parts,
       subAssemblies);
   }
 }

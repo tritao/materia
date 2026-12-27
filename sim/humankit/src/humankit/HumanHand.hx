@@ -28,7 +28,6 @@ class HumanHand {
   static final FINGER_ANGLES:Array<Float> = [1.35, 1.6, 1.1];
   static final THUMB_ANGLES:Array<Float> = [0.4, 0.6, 0.6];
 
-  final instance:AnimationInstance;
   /** The joint-turn source the curl is applied under, so it never overwrites another feature's turns. */
   final source:Int;
   /** Each finger's kind, its curling joints with the largest turn of each, and its last joint (the tip). */
@@ -38,8 +37,7 @@ class HumanHand {
   /** How curled the hand is now on average, or -1 before the first curl. */
   public private(set) var curl:Float = -1.0;
 
-  function new(instance:AnimationInstance, source:Int) {
-    this.instance = instance;
+  function new(final instance:AnimationInstance, source:Int) {
     this.source = source;
   }
 
@@ -50,25 +48,25 @@ class HumanHand {
       wrist:HumanBone,
       source:Int,
       ?pose:HumanPose):Null<HumanHand> {
-    var root = rig.joint(wrist);
+    final root = rig.joint(wrist);
     if (root < 0) return null;
-    var hand = new HumanHand(instance, source);
+    final hand = HumanHand(instance, source);
     for (first in children(asset, root)) {
-      var chain = [first];
+      final chain = [first];
       while (true) {
-        var next = children(asset, chain[chain.length - 1]);
+        final next = children(asset, chain[chain.length - 1]);
         if (next.length != 1) break;
         chain.push(next[0]);
       }
-      var kind = kindOf(asset.jointNames[first]);
+      final kind = kindOf(asset.jointNames[first]);
       if (kind < 0) continue;
-      var thumb = kind == THUMB;
-      var angles = thumb ? THUMB_ANGLES : FINGER_ANGLES;
+      final thumb = kind == THUMB;
+      final angles = thumb ? THUMB_ANGLES : FINGER_ANGLES;
       // Quaternius's first finger joints share one pivot in the palm and do not bend.
       if (!thumb && rig.mapping.name == "quaternius" && chain.length >= 4) chain.shift();
-      var curling:Array<{joint:Int, angle:Float}> = [];
+      final curling:Array<{joint:Int, angle:Float}> = [];
       for (index in 0...chain.length) {
-        var angle = index < angles.length ? angles[index] : angles[angles.length - 1] * 0.7;
+        final angle = index < angles.length ? angles[index] : angles[angles.length - 1] * 0.7;
         curling.push({joint: chain[index], angle: angle});
       }
       hand.fingers.push({kind: kind, segments: curling, tip: chain[chain.length - 1], axis: [-1.0, 0.0, 0.0]});
@@ -88,26 +86,31 @@ class HumanHand {
    * hand are probed one at a time, and the turns are taken out again.
    */
   function findCurlAxes(pose:HumanPose, wrist:HumanBone):Void {
-    var probe = 0.5, sine = Math.sin(probe * 0.5), cosine = Math.cos(probe * 0.5);
-    var sideSign = wrist == HumanBone.HandL ? 1.0 : -1.0;
+    final probe = 0.5;
+    final sine = Math.sin(probe * 0.5);
+    final cosine = Math.cos(probe * 0.5);
+    final sideSign = wrist == HumanBone.HandL ? 1.0 : -1.0;
     instance.clearLayers();
     instance.evaluate();
     pose.update(instance.readJointMatrices());
-    var frame = pose.boneFrame(wrist);
+    final frame = pose.boneFrame(wrist);
     if (frame == null) return;
-    var normal = [sideSign * frame[8], sideSign * frame[9], sideSign * frame[10]];
+    final normal = [sideSign * frame[8], sideSign * frame[9], sideSign * frame[10]];
     for (finger in fingers) {
       instance.clearJointRotations(source);
       instance.evaluate();
-      var at = tipAt(finger.tip), best = -1e9, chosen = finger.axis;
+      final at = tipAt(finger.tip);
+      var best = -1e9;
+      var chosen = finger.axis;
       for (axis in 0...3) {
         for (sign in [-1.0, 1.0]) {
-          var turn = [0.0, 0.0, 0.0, cosine];
+          final turn = [0.0, 0.0, 0.0, cosine];
           turn[axis] = sign * sine;
           instance.setJointRotations(source, [finger.segments[0].joint], [turn], [1.0]);
           instance.evaluate();
-          var moved = tipAt(finger.tip);
-          var toward = (moved[0] - at[0]) * normal[0] + (moved[1] - at[1]) * normal[1] + (moved[2] - at[2]) * normal[2];
+          final moved = tipAt(finger.tip);
+          final toward = (moved[0] - at[0]) * normal[0] + (moved[1] - at[1]) * normal[1]
+            + (moved[2] - at[2]) * normal[2];
           if (toward > best) {
             best = toward;
             chosen = [for (index in 0...3) index == axis ? sign : 0.0];
@@ -123,13 +126,14 @@ class HumanHand {
   }
 
   function tipAt(joint:Int):Array<Float> {
-    var matrices = instance.readJointMatrices(), base = joint * 64;
+    final matrices = instance.readJointMatrices();
+    final base = joint * 64;
     return [matrices.getFloat(base + 48), matrices.getFloat(base + 52), matrices.getFloat(base + 56)];
   }
 
   /** Which finger a joint name belongs to, or -1. */
   static function kindOf(jointName:String):Int {
-    var name = jointName.toLowerCase();
+    final name = jointName.toLowerCase();
     if (name.contains("thumb")) return THUMB;
     if (name.contains("index")) return INDEX;
     if (name.contains("middle")) return MIDDLE;
@@ -153,7 +157,8 @@ class HumanHand {
   public function tipPosition(kind:Int):Null<Array<Float>> {
     for (finger in fingers) {
       if (finger.kind == kind) {
-        var matrices = instance.readJointMatrices(), base = finger.tip * 64;
+        final matrices = instance.readJointMatrices();
+        final base = finger.tip * 64;
         return [matrices.getFloat(base + 48), matrices.getFloat(base + 52), matrices.getFloat(base + 56)];
       }
     }
@@ -162,10 +167,10 @@ class HumanHand {
 
   /** Joints whose parent is `parent`, leaving out the empty tip markers a rig exports ("_end"). */
   static function children(asset:AnimationAsset, parent:Int):Array<Int> {
-    var found:Array<Int> = [];
+    final found:Array<Int> = [];
     for (index in 0...asset.jointParents.length) {
       if (asset.jointParents[index] != parent) continue;
-      var name = asset.jointNames[index].toLowerCase();
+      final name = asset.jointNames[index].toLowerCase();
       if (name.endsWith("_end")) continue;
       found.push(index);
     }
@@ -180,26 +185,29 @@ class HumanHand {
    * the hand lacks are ignored.
    */
   public function setCurls(values:Array<Float>):Void {
-    var clamped = [for (kind in 0...FINGERS) Math.max(0.0, Math.min(1.0, values[kind]))];
+    final clamped = [for (kind in 0...FINGERS) Math.max(0.0, Math.min(1.0, values[kind]))];
     var changed = false;
     for (kind in 0...FINGERS) {
       if (Math.abs(clamped[kind] - curls[kind]) >= 1e-4) changed = true;
     }
     if (!changed) return;
-    var total = 0.0, count = 0;
+    var total = 0.0;
+    var count = 0;
     for (finger in fingers) {
       curls[finger.kind] = clamped[finger.kind];
       total += clamped[finger.kind];
       count++;
     }
     curl = count == 0 ? 0.0 : total / count;
-    var joints:Array<Int> = [], rotations:Array<Array<Float>> = [], weights:Array<Float> = [];
+    final joints:Array<Int> = [];
+    final rotations:Array<Array<Float>> = [];
+    final weights:Array<Float> = [];
     for (finger in fingers) {
       for (segment in finger.segments) {
-        var turn = segment.angle * clamped[finger.kind];
+        final turn = segment.angle * clamped[finger.kind];
         if (turn < 1e-4) continue;
         joints.push(segment.joint);
-        var sine = Math.sin(turn * 0.5);
+        final sine = Math.sin(turn * 0.5);
         rotations.push([finger.axis[0] * sine, finger.axis[1] * sine, finger.axis[2] * sine, Math.cos(turn * 0.5)]);
         weights.push(1.0);
       }

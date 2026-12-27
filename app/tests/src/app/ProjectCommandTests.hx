@@ -5,7 +5,7 @@ import app.project.MateriaProjectRunner;
 class ProjectCommandTests {
   public static function child():Int {
     for (_ in 0...350) println("generator progress: ordinary successful intermediate check");
-    var error = std.io.Stdio.stderr();
+    final error = std.io.Stdio.stderr();
     _ = error.writeText("PRIMARY_GENERATOR_CONSTRAINT: no station covers the required seam\n");
     for (_ in 0...350) _ = error.writeText("candidate rejection details and repeated geometric diagnostics\n");
     _ = error.writeText("FINAL_GENERATOR_STACK\n");
@@ -15,9 +15,9 @@ class ProjectCommandTests {
 
   public static function run():Void {
     var failure = "";
-    var exe = std.process.Environment.executablePath().toString();
-    var prog = std.process.Environment.programPath().toString();
-    var args = exe == prog ? ["--project-command-fixture"] : [prog, "--project-command-fixture"];
+    final exe = std.process.Environment.executablePath().toString();
+    final prog = std.process.Environment.programPath().toString();
+    final args = exe == prog ? ["--project-command-fixture"] : [prog, "--project-command-fixture"];
     try MateriaProjectRunner.runCommand(exe, args, "generator fixture") catch (error:Exception) failure =
       '$error';
     if (!failure.contains("exit code 19") || !failure.contains("PRIMARY_GENERATOR_CONSTRAINT")

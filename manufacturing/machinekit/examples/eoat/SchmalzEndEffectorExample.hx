@@ -14,22 +14,22 @@ import materia.assembly.AssemblyFrames;
 /** One fixed EOAT using a catalog cup, ejector and matching threaded fitting. */
 class SchmalzEndEffectorExample {
   public static function build():EndEffector {
-    var result = new EndEffector();
+    final result = EndEffector();
     result.group("Tool interface");
-    result.addComponent("plate", new EndEffectorPlate(new RobotFlange(50)));
+    result.addComponent("plate", EndEffectorPlate(RobotFlange(50)));
     result.group("Vacuum grip");
-    result.addComponent("bar", new FrameBar(30, 20, 90));
+    result.addComponent("bar", FrameBar(30, 20, 90));
     result.addComponent("ejector", VacuumGenerator.model("10.02.01.00563"));
     result.addComponent("cup", SuctionCup.model("10.01.01.11401"));
-    result.addComponent("fitting", new PushInFitting("10.08.02.00203"));
+    result.addComponent("fitting", PushInFitting("10.08.02.00203"));
     result.addComponent("hose",
       RoutedHose.stock("10.07.09.00001",
       [
-        new Vector(20, 0, 40),
-        new Vector(35, 0, 60),
-        new Vector(35, 0, 100),
-        new Vector(-30, 0, 100),
-        new Vector(0, 0, 90)
+        Vector(20, 0, 40),
+        Vector(35, 0, 60),
+        Vector(35, 0, 100),
+        Vector(-30, 0, 100),
+        Vector(0, 0, 90)
       ]));
     result.mount("plate", "robot");
     result.addMate("bar-mate", "fixed", "plate", "tool", "bar", "base");

@@ -107,9 +107,9 @@ class XyzStageBlueprint {
     final delta = Length.mm(frameMarginDeltaMm ?? 0.0);
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<XyzStageBlueprintParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid XyzStageBlueprintParams: $error');
+      case Err(error): throw Exception('Invalid XyzStageBlueprintParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Assembly, inputs, [], (resolved, host) -> build(ver, delta,
+    return ComponentDescriptor(ID, LABEL, ver, Assembly, inputs, [], (resolved, host) -> build(ver, delta,
       resolved, host), (resolved, host) -> describe(resolved, host));
   }
 
@@ -130,25 +130,25 @@ class XyzStageBlueprint {
     final defaultSeries = recommendedSeriesFor(travelX, travelY, travelZ);
 
     final controls:Map<String, FieldControl> = [
-      "travelX" => new FieldControl(new ParameterHints([], 100.0, 1000.0, false), true, true,
+      "travelX" => FieldControl(ParameterHints([], 100.0, 1000.0, false), true, true,
         Number(200.0, Length.DIMENSION)),
-      "travelY" => new FieldControl(new ParameterHints([], 100.0, 800.0, false), true, true,
+      "travelY" => FieldControl(ParameterHints([], 100.0, 800.0, false), true, true,
         Number(150.0, Length.DIMENSION)),
-      "travelZ" => new FieldControl(new ParameterHints([], 50.0, 400.0, false), true, true,
+      "travelZ" => FieldControl(ParameterHints([], 50.0, 400.0, false), true, true,
         Number(100.0, Length.DIMENSION)),
-      "servoSeries" => new FieldControl(new ParameterHints(choices, null, null, true), true, true,
+      "servoSeries" => FieldControl(ParameterHints(choices, null, null, true), true, true,
         Text(defaultSeries)),
-      "brake" => new FieldControl(new ParameterHints(), true, true, Boolean(false))
+      "brake" => FieldControl(ParameterHints(), true, true, Boolean(false))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (ServoBlueprint.frame(series) == null) {
-      findings.push(new ComponentDiagnostic("xyz-stage.servo-series.unknown", "servoSeries",
+      findings.push(ComponentDiagnostic("xyz-stage.servo-series.unknown", "servoSeries",
         'Unknown servo frame series "$series"', Error));
     }
     final brakeWarn = zBrakeFinding(travelZ, brake);
     if (brakeWarn != null) findings.push(brakeWarn);
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, frameMarginDelta:Length, inputs:Map<String, Value>,
@@ -186,21 +186,21 @@ class XyzStageBlueprint {
     final zSku = facetText(zBlueprint, "machinekit.purchasing", "sku") ?? "";
 
     // X-axis servo: mounted on the +X gantry bridge end, shaft pointing along -X into X lead screw.
-    final xDrivePose = new BlueprintPose(footprintX, headY, gantryClearanceZ, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0,
+    final xDrivePose = BlueprintPose(footprintX, headY, gantryClearanceZ, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0,
       0.0);
     // Y-axis servo: mounted on the +Y base rail end, shaft pointing along -Y into Y lead screw.
-    final yDrivePose = new BlueprintPose(headX, footprintY, frameMidZ, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0);
+    final yDrivePose = BlueprintPose(headX, footprintY, frameMidZ, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0);
     // Z-axis servo: mounted atop the Z column, shaft pointing along -Z into Z lead screw.
-    final zDrivePose = new BlueprintPose(headX, headY, overallHeight, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
+    final zDrivePose = BlueprintPose(headX, headY, overallHeight, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
 
     final children:Array<BlueprintChild> = [
-      new BlueprintChild("x_drive", ServoBlueprint.ID, ServoBlueprint.DEFAULT_VERSION, xyInputs, xDrivePose),
-      new BlueprintChild("y_drive", ServoBlueprint.ID, ServoBlueprint.DEFAULT_VERSION, xyInputs, yDrivePose),
-      new BlueprintChild("z_drive", ServoBlueprint.ID, ServoBlueprint.DEFAULT_VERSION, zInputs, zDrivePose)
+      BlueprintChild("x_drive", ServoBlueprint.ID, ServoBlueprint.DEFAULT_VERSION, xyInputs, xDrivePose),
+      BlueprintChild("y_drive", ServoBlueprint.ID, ServoBlueprint.DEFAULT_VERSION, xyInputs, yDrivePose),
+      BlueprintChild("z_drive", ServoBlueprint.ID, ServoBlueprint.DEFAULT_VERSION, zInputs, zDrivePose)
     ];
 
     // Tool head mounting flange faces downward (-Z) at the calculated Z-head pose.
-    final toolHeadPose = new BlueprintPose(headX, headY, headZ, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
+    final toolHeadPose = BlueprintPose(headX, headY, headZ, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
     final totalPower = totalRatedPower(row);
     final supplyCurrent = totalSupplyCurrent(row);
 
@@ -237,13 +237,13 @@ class XyzStageBlueprint {
       BoltedFaceFacet.rectangularHoles(headBoltPitch, headBoltPitch), "M5", Length.mm(10.0), Length.mm(14.0), false,
       Aluminium, false, "tool_head");
     final toolHeadPinOffset = headBoltPitch / 2.0;
-    final toolHeadPinnedFace = new PinnedFaceFacet("tool_head_pins", toolHeadPose, [
-      new BoltHole2D(-toolHeadPinOffset, Length.zero()),
-      new BoltHole2D(toolHeadPinOffset, Length.zero())
+    final toolHeadPinnedFace = PinnedFaceFacet("tool_head_pins", toolHeadPose, [
+      BoltHole2D(-toolHeadPinOffset, Length.zero()),
+      BoltHole2D(toolHeadPinOffset, Length.zero())
     ], Length.mm(5.0), Length.mm(8.0), false, true, "H7", "tool_head");
 
     final facets:Array<BlueprintFacet> = [
-      new BlueprintFacet("machinekit.stage-envelope", [
+      BlueprintFacet("machinekit.stage-envelope", [
         "travelX" => Number(travelX.toMm(), Length.DIMENSION),
         "travelY" => Number(travelY.toMm(), Length.DIMENSION),
         "travelZ" => Number(travelZ.toMm(), Length.DIMENSION),
@@ -253,7 +253,7 @@ class XyzStageBlueprint {
         "workVolumeLiters" => Number(workVolumeLiters, ""),
         "servoSeries" => Text(row.series)
       ]),
-      new BlueprintFacet("machinekit.bom-summary", [
+      BlueprintFacet("machinekit.bom-summary", [
         "axisCount" => Number(3.0, ""),
         "driveCount" => Number(3.0, ""),
         "servoComponentId" => Text(ServoBlueprint.ID),
@@ -273,7 +273,7 @@ class XyzStageBlueprint {
     final brakeWarn = zBrakeFinding(travelZ, params.brake);
     if (brakeWarn != null) findings.push(brakeWarn);
 
-    return Ok(new Blueprint(ID, version, SubAssembly(children), ports, facets, findings));
+    return Ok(Blueprint(ID, version, SubAssembly(children), ports, facets, findings));
   }
 
   static function servoInputs(row:ServoFrameCatalogRow, brake:Bool):Map<String, Value> {
@@ -297,7 +297,7 @@ class XyzStageBlueprint {
 
   static function zBrakeFinding(travelZ:Length, brake:Bool):Null<ComponentDiagnostic> {
     if (brake || travelZ < Z_BRAKE_RECOMMENDED_TRAVEL) return null;
-    return new ComponentDiagnostic("xyz-stage.z-brake.recommended", "brake",
+    return ComponentDiagnostic("xyz-stage.z-brake.recommended", "brake",
       'Holding brake recommended when travelZ (${travelZ.toMm()} mm) >= ${Z_BRAKE_RECOMMENDED_TRAVEL.toMm()} mm',
       Warning);
   }

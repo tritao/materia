@@ -45,7 +45,7 @@ class SimulationHarness implements std.Disposable {
     try {
       space.session.step(timestampNs ?? Int64.ofInt(0));
     } catch (error:Exception) {
-      var rejected = simulation.rejection();
+      final rejected = simulation.rejection();
       if (rejected != RobotKitRuntimeConstants.RK_OK) throw 'simulation.step failed with RobotKit status $rejected';
       throw error;
     }
@@ -81,8 +81,8 @@ class SimulationHarness implements std.Disposable {
    * origin), facing the +Z axis of `rotation` (default the world XY plane).
    */
   public function spawnPlane(?position:Array<Float>, ?rotation:Array<Float>):SimObject {
-    var at = position ?? [0.0, 0.0, 0.0];
-    var facing = rotation ?? [0.0, 0.0, 0.0, 1.0];
+    final at = position ?? [0.0, 0.0, 0.0];
+    final facing = rotation ?? [0.0, 0.0, 0.0, 1.0];
     if (at.length != 3 || facing.length
       != 4) {
       throw "SimulationHarness.spawnPlane requires a three-component position and four-component rotation";
@@ -90,7 +90,7 @@ class SimulationHarness implements std.Disposable {
     stop();
     return space.session.createObject(MotionType.Static,
       SimShape.plane(),
-      new Transform3(at[0], at[1], at[2], facing[0], facing[1], facing[2], facing[3]));
+      Transform3(at[0], at[1], at[2], facing[0], facing[1], facing[2], facing[3]));
   }
 
   /** Adds a box to the shared physics world and returns its owned session object. */
@@ -124,9 +124,9 @@ class SimulationHarness implements std.Disposable {
 
   /** Reads an environment body's latest physics pose. */
   public function objectPose(object:SimObject):{position:Array<Float>, rotation:Array<Float>} {
-    var frame = space.session.capture();
+    final frame = space.session.capture();
     defer frame.dispose();
-    var pose = frame.objectPose(object);
+    final pose = frame.objectPose(object);
     return {position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]};
   }
 
@@ -139,8 +139,8 @@ class SimulationHarness implements std.Disposable {
   }
 
   function makePose(position:Array<Float>, ?rotation:Array<Float>):Transform3 {
-    var chosen = rotation ?? [0.0, 0.0, 0.0, 1.0];
+    final chosen = rotation ?? [0.0, 0.0, 0.0, 1.0];
     if (chosen.length != 4) throw "SimulationHarness pose rotation requires four components";
-    return new Transform3(position[0], position[1], position[2], chosen[0], chosen[1], chosen[2], chosen[3]);
+    return Transform3(position[0], position[1], position[2], chosen[0], chosen[1], chosen[2], chosen[3]);
   }
 }

@@ -57,8 +57,8 @@ class PatternEdit {
   /** The current values of a pattern, and the evaluated text of each field a formula drives. */
   public static function read(source:RecipeDocument, id:String):{spec:PatternSpec, locked:Map<String, String>} {
     final block = source.document.byId(id);
-    if (block == null || !OccurrencePattern.isPattern(block.kind)) throw new Exception("No pattern #" + id);
-    final fields = new Map<String, String>(), locked = new Map<String, String>();
+    if (block == null || !OccurrencePattern.isPattern(block.kind)) throw Exception("No pattern #" + id);
+    final fields = Map<String, String>(), locked = Map<String, String>();
     for (key in keys(block.kind)) {
       final text = display(resolve(source, block, key));
       final expression = block.field(key)?.expression;
@@ -85,7 +85,7 @@ class PatternEdit {
     }
     final seed = switch resolve(source, block, "seed") {
       case Text(value): value;
-      default: throw new Exception("Invalid pattern seed");
+      default: throw Exception("Invalid pattern seed");
     };
     return {spec: {id: id, kind: block.kind, seed: seed, fields: fields, suppressed: suppressed}, locked: locked};
   }
@@ -98,8 +98,8 @@ class PatternEdit {
 
   static function number(key:String, text:String):Float {
     final value = Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN);
-    if (!Math.isFinite(value)) throw new Exception("Enter a number for " + key);
-    if (key == "count" && value != Math.floor(value)) throw new Exception("Enter a whole number for count");
+    if (!Math.isFinite(value)) throw Exception("Enter a number for " + key);
+    if (key == "count" && value != Math.floor(value)) throw Exception("Enter a whole number for count");
     return value;
   }
 
@@ -119,13 +119,13 @@ class PatternEdit {
   /** The source with `spec` applied, and the ID of its block. Only changed fields are rewritten. */
   static function rewrite(source:RecipeDocument, spec:PatternSpec):{document:Document, id:String} {
     final refused = refusal(source, spec.seed);
-    if (refused != null) throw new Exception(refused);
+    if (refused != null) throw Exception(refused);
     final existing = spec.id;
     final countText = spec.fields.get("count");
     final count = countText == null ? null : number("count", countText);
     function accept(result:Result<Document, std.document.Problem>, on:Document):Document return switch result {
       case Ok(value): value;
-      case Err(problem): throw new Exception(problem.describe(on.source));
+      case Err(problem): throw Exception(problem.describe(on.source));
     };
     var next = source.document;
     if (existing == null) {
@@ -148,7 +148,7 @@ class PatternEdit {
       };
     }
     final current = read(source, existing);
-    function block():Block return next.byId(existing) ?? throw new Exception("Missing pattern #" + existing);
+    function block():Block return next.byId(existing) ?? throw Exception("Missing pattern #" + existing);
     for (key in keys(spec.kind)) {
       final text = spec.fields.get(key);
       if (text == null || !current.spec.fields.exists(key)) continue;
@@ -179,7 +179,7 @@ class PatternEdit {
           case Ok(value): value;
           case Err(reason): return Err('$reason');
         };
-      final block = candidate.document.byId(candidate.id) ?? throw new Exception("Missing pattern");
+      final block = candidate.document.byId(candidate.id) ?? throw Exception("Missing pattern");
       final pattern = OccurrencePattern.read(block, model);
       if (pattern.space != "seed" && requiresSeedSpace(source, pattern.seed))
         return Err("Use seed space to follow moving part #" + pattern.seed);

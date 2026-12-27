@@ -28,8 +28,8 @@ class BendingStrokeWinding {
         || !preservesGeometry(arm, approach, lift.q)) {
         continue;
       }
-      var shift = [for (i in 0...6) lift.q[i] - approach[i]];
-      var samples = [for (q in stroke) [for (i in 0...6) q[i] + shift[i]]];
+      final shift = [for (i in 0...6) lift.q[i] - approach[i]];
+      final samples = [for (q in stroke) [for (i in 0...6) q[i] + shift[i]]];
       var valid = true;
       for (q in samples) {
         if (BendingRobotGripCheck.marginFailure(arm, q) != null) {

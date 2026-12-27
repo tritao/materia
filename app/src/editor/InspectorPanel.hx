@@ -27,7 +27,7 @@ class InspectorPanel {
   /** Base padded surface layout shared by domain and workbench inspector views. */
   internal static function contentStyle(app:ReferenceEditorApp):LayoutStyle {
     final style = ReferenceEditorApp.fillStyle();
-    style.padding = new Insets(10.0, 10.0, 10.0, 10.0);
+    style.padding = Insets(10.0, 10.0, 10.0, 10.0);
     style.background = app.appearance.theme.tokens.surface;
     return style;
   }
@@ -37,20 +37,20 @@ class InspectorPanel {
     final editable = !app.documents.blocked();
     final noun = group.kind.toLowerCase();
     final shown = app.treeModel.visibilityState(groupKey).own;
-    final visibility = new Button(shown ? "Hide " + noun : "Show " + noun, null, () -> {
+    final visibility = Button(shown ? "Hide " + noun : "Show " + noun, null, () -> {
       if (!app.documents.blocked()) app.treeModel.toggleVisibility(groupKey);
     }, editable);
-    final isolate = new Button("Isolate " + noun, null, () -> {
+    final isolate = Button("Isolate " + noun, null, () -> {
       if (!app.documents.blocked()) app.treeModel.isolateSelected();
     }, editable);
     final rows:Array<Keyed> = [
-      new Keyed("heading", app.sectionHeading(group.label)),
-      new Keyed("assembly-summary",
-        new Text(group.kind + " · " + group.count + " part occurrences · " + group.shown + " shown")),
-      new Keyed("assembly-path", new Text(group.path == "" ? "Root assembly" : group.path)),
-      new Keyed("frame", app.sceneAction("scene.frame-selected", "Frame " + noun, null)),
-      new Keyed("visibility", visibility),
-      new Keyed("isolate", isolate)
+      Keyed("heading", app.sectionHeading(group.label)),
+      Keyed("assembly-summary",
+        Text(group.kind + " · " + group.count + " part occurrences · " + group.shown + " shown")),
+      Keyed("assembly-path", Text(group.path == "" ? "Root assembly" : group.path)),
+      Keyed("frame", app.sceneAction("scene.frame-selected", "Frame " + noun, null)),
+      Keyed("visibility", visibility),
+      Keyed("isolate", isolate)
     ];
     return scrollingRows(rows, style);
   }
@@ -58,10 +58,10 @@ class InspectorPanel {
   static function appendKindCommands(app:ReferenceEditorApp, selected:EditorSceneObject, rows:Array<Keyed>):Void {
     final kindProvider = ObjectKindRegistry.find(selected.kind);
     if (kindProvider == null) return;
-    final grouped = new Map<String, Array<Keyed>>();
+    final grouped = Map<String, Array<Keyed>>();
     final groupOrder:Array<String> = [];
     for (action in kindProvider.commandActions(app.scene, selected.id)) {
-      final button = new Keyed(action.key, app.sceneAction(action.commandId, action.label, action.icon));
+      final button = Keyed(action.key, app.sceneAction(action.commandId, action.label, action.icon));
       final group = action.group;
       if (group == null) {
         rows.push(button);
@@ -81,7 +81,7 @@ class InspectorPanel {
       final rowStyle = ReferenceEditorApp.actionRowStyle();
       rowStyle.childGap = 6.0;
       rowStyle.rowGap = 6.0;
-      rows.push(new Keyed(group, new Row(bucket, rowStyle)));
+      rows.push(Keyed(group, Row(bucket, rowStyle)));
     }
   }
 
@@ -108,16 +108,16 @@ class InspectorPanel {
     final widthClass = app.viewportWidth < 760.0 ? 0 : app.viewportWidth < 1180.0 ? 1 : 2;
     final ownership = session.scriptOwnership;
     final inspectorState = app.inspectorState(modelKey);
-    final inspector = new PropertyInspector(properties, propertyStyle, null, null, inspectorState,
+    final inspector = PropertyInspector(properties, propertyStyle, null, null, inspectorState,
       "Selected object inspector",
       enabled: ownership == null && !simulation.isActive() && app.kinematicPreview == null
       && !(app.perspectiveViewport != null && app.perspectiveViewport.dragging()),
       labelWidth: widthClass == 0 ? 56.0 : widthClass == 1 ? 76.0 : 108.0,
       scrollable: false);
     app.sceneInspector = inspector;
-    final rows:Array<Keyed> = [new Keyed("heading", new ObservableInspectorHeading(app, selected))];
+    final rows:Array<Keyed> = [Keyed("heading", ObservableInspectorHeading(app, selected))];
     if (simulation.isActive()) {
-      rows.push(new Keyed("simulation-hint",
+      rows.push(Keyed("simulation-hint",
         HierarchyPanel.simulationLockHint(app, context)));
     }
     final assembly = session.projectAssemblyDefinition;
@@ -130,34 +130,34 @@ class InspectorPanel {
             + " · " + joint.type + " · " + joint.parentConnector + " → " + joint.childConnector);
         }
       }
-      if (jointLines.length > 0) rows.push(new Keyed("assembly-joints", ReferenceEditorApp.textLines(jointLines)));
+      if (jointLines.length > 0) rows.push(Keyed("assembly-joints", ReferenceEditorApp.textLines(jointLines)));
     }
     if (instanceId != null) {
       // When the part's mates leave it one turn or slide, offer the joint they amount to.
       final mateJoint = session.assemblyMateJoint(selected.id);
       final mateJointType = mateJoint?.type;
       if (session.assemblyPartStillFree(selected.id)) {
-        rows.push(new Keyed("mate-freedom",
-          new Text("Still free to move under its mates", null, app.appearance.theme.tokens.textSecondary,
+        rows.push(Keyed("mate-freedom",
+          Text("Still free to move under its mates", null, app.appearance.theme.tokens.textSecondary,
           TextStyleOverride.text(Length.px(12.0)))));
       }
       if (mateJointType != null) {
-        rows.push(new Keyed("convert-mates-to-joint",
+        rows.push(Keyed("convert-mates-to-joint",
           app.sceneAction("assembly.convert-to-joint", "Make " + mateJointType + " joint", IconName.Plus)));
       }
     }
     for (row in session.workbenches().collectInspectorSelectedObjectRows(app, selected)) rows.push(row);
     appendKindCommands(app, selected, rows);
     if (ownership != null) {
-      rows.push(new Keyed("origin",
+      rows.push(Keyed("origin",
         ReferenceEditorApp.textLines(["Script-owned"].concat(ownership.propertyOrigins(selected.id,
         ["position", "dimensions", "mass", "collisionEnabled", "dynamicBody", "visible"])))));
-      rows.push(new Keyed("revert", new Button("Revert object overrides", null, () -> {
+      rows.push(Keyed("revert", Button("Revert object overrides", null, () -> {
         if (ownership.revertTarget(selected.id)) app.refreshScriptMaterialization("Object overrides reverted");
       })));
     }
     // Each selected object has its own mount and keeps its state (`inspectorState`) when the selection moves away and back.
-    rows.push(new Keyed("properties:" + modelKey, inspector));
+    rows.push(Keyed("properties:" + modelKey, inspector));
     _ = addProjectSections(app, rows);
     return scrollingRows(rows, style, inspectorState.scroll);
   }
@@ -177,10 +177,10 @@ class InspectorPanel {
     if (group != null) return buildGroupSection(app, groupKey, group, style);
     final selected = app.scene.object(app.scene.selectedId);
     if (selected == null) {
-      final emptyRows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("INSPECTOR"))];
+      final emptyRows:Array<Keyed> = [Keyed("heading", app.sectionHeading("INSPECTOR"))];
       // The hint is for an Inspector with nothing else to show.
       if (!addProjectSections(app, emptyRows))
-        emptyRows.push(new Keyed("hint", new Text("Select an object to edit its properties.")));
+        emptyRows.push(Keyed("hint", Text("Select an object to edit its properties.")));
       return scrollingRows(emptyRows, style);
     }
     return buildSelectedObjectSection(app, selected, context, style);
@@ -191,13 +191,13 @@ class InspectorPanel {
     var added = false;
     final projectPanel = app.projectUiPanel();
     if (projectPanel != null) {
-      rows.push(new Keyed("project-ui-divider", sectionDivider(app)));
-      rows.push(new Keyed("project-ui", projectPanel));
+      rows.push(Keyed("project-ui-divider", sectionDivider(app)));
+      rows.push(Keyed("project-ui", projectPanel));
       added = true;
     }
     for (section in app.session.workbenches().collectInspectorFooterSections(app)) {
-      rows.push(new Keyed(section.key + "-divider", sectionDivider(app)));
-      rows.push(new Keyed(section.key, section.view));
+      rows.push(Keyed(section.key + "-divider", sectionDivider(app)));
+      rows.push(Keyed(section.key, section.view));
       added = true;
     }
     return added;
@@ -205,10 +205,10 @@ class InspectorPanel {
 
   /** A line with room above and below it, between two sections of the Inspector. */
   static function sectionDivider(app:ReferenceEditorApp):View {
-    final style = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(0.0, 12.0, 0.0, 12.0)};
-    return new Column([
-      new Keyed("line",
-        new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border))
+    final style = LayoutStyle {width = LayoutAxis.grow(), padding = Insets(0.0, 12.0, 0.0, 12.0)};
+    return Column([
+      Keyed("line",
+        StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border))
     ], style);
   }
 
@@ -218,27 +218,22 @@ class InspectorPanel {
     final contentStyle = style;
     contentStyle.height = LayoutAxis.fit();
     final viewportStyle = style;
-    viewportStyle.padding = new Insets(0, 0, 0, 0);
+    viewportStyle.padding = Insets(0, 0, 0, 0);
     viewportStyle.childGap = 0;
-    return new ScrollView(new Column(rows, contentStyle),
+    return ScrollView(Column(rows, contentStyle),
       viewportStyle, ScrollAxis.Vertical, controller);
   }
 }
 
 /** Rebuilds only the title when the selected object's label changes. */
 private struct ObservableInspectorHeading implements View {
-  final app:ReferenceEditorApp;
-  final selected:EditorSceneObject;
 
-  public function new(app:ReferenceEditorApp, selected:EditorSceneObject) {
-    this.app = app;
-    this.selected = selected;
-  }
+  public function new(final app:ReferenceEditorApp, final selected:EditorSceneObject) {}
 
   public function build(context:BuildContext):ViewRoot {
     final id = context.id("heading-root");
-    return new Column([
-      new Keyed("text", app.sectionHeading(selected.label))
+    return Column([
+      Keyed("text", app.sectionHeading(selected.label))
     ]).buildWithId(context, id);
   }
 }

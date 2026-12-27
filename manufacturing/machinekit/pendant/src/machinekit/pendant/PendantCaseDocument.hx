@@ -17,35 +17,33 @@ import machinekit.hmi.PanelRecorder;
  * case's own size is named, since that is the design intent.
  */
 class PendantCaseDocument {
-  public final document:Document;
 
-  function new(document:Document) {
-    this.document = document;
-  }
+  function new(public final document:Document) {}
 
   /** A new solid for the document's result; the caller closes it. Its faces keep the document's face numbering. */
-  public function part():Part return new Part(document.result().cloneShape());
+  public function part():Part return Part(document.result().cloneShape());
 
   /** `sizeEditable`: the recording is the plate's recipe, whose inputs the size is; otherwise the size follows it. */
   public static function recordShell(b:DocumentBuilder, pendantCase:PendantCase, sizeEditable:Bool = false):Feature {
-    var face = pendantCase.face;
-    var depth = pendantCase.outerDepth();
-    var r = new PanelRecorder(b);
-    var width = b.length("width", face.width), height = b.length("height", face.height);
+    final face = pendantCase.face;
+    final depth = pendantCase.outerDepth();
+    final r = PanelRecorder(b);
+    final width = b.length("width", face.width);
+    final height = b.length("height", face.height);
     if (!sizeEditable) {
       for (named in [width, height]) named.derivedBy("the pendant's size: its face plate's recipe");
     }
-    var corner = PanelFacePlate.CORNER_RADIUS;
+    final corner = PanelFacePlate.CORNER_RADIUS;
     var body:Null<Feature> = null;
     inline function current():Feature {
-      var b0 = body;
+      final b0 = body;
       if (b0 == null) throw "Missing pendant shell body";
       return b0;
     }
 
     b.group("Body", () -> {
-      var outer = r.rounded("Outer shape", width, height, corner, -depth, 0.0);
-      var cavity = r.rounded("Cavity",
+      final outer = r.rounded("Outer shape", width, height, corner, -depth, 0.0);
+      final cavity = r.rounded("Cavity",
         face.width - 2 * face.wall,
         face.height - 2 * face.wall,
         corner - face.wall,
@@ -55,17 +53,17 @@ class PendantCaseDocument {
     });
 
     b.group("Cable and strap", () -> {
-      var receptacle = r.cylinderTurned("Receptacle hole tool",
+      final receptacle = r.cylinderTurned("Receptacle hole tool",
         PendantCase.RECEPTACLE_HOLE / 2,
         face.wall + 2.0,
-        new Vector(1, 0, 0),
+        Vector(1, 0, 0),
         -Math.PI / 2,
         pendantCase.connectorX,
         -face.height / 2 - 1.0,
         pendantCase.connectorZ);
       body = r.cut("Cable receptacle hole", current(), receptacle);
       for (s in pendantCase.strapSlots) {
-        var slot = r.boxAt("Strap slot tool",
+        final slot = r.boxAt("Strap slot tool",
           s.x - PendantCase.STRAP_SLOT_WIDTH / 2,
           s.y - PendantCase.STRAP_SLOT_HEIGHT / 2,
           -depth - 1.0,
@@ -75,11 +73,11 @@ class PendantCaseDocument {
         body = r.cut("Strap slot", current(), slot);
       }
       if (pendantCase.enabling != null) {
-        var side = pendantCase.enabling.x < 0 ? -1.0 : 1.0;
-        var tool = r.cylinderTurned("Enabling switch hole tool",
+        final side = pendantCase.enabling.x < 0 ? -1.0 : 1.0;
+        final tool = r.cylinderTurned("Enabling switch hole tool",
           PendantCase.ENABLING_HOLE / 2,
           face.wall + 2.0,
-          new Vector(0, 1, 0),
+          Vector(0, 1, 0),
           -side * Math.PI / 2,
           side * (face.width / 2 + 1.0),
           pendantCase.enabling.y,
@@ -90,14 +88,15 @@ class PendantCaseDocument {
 
     b.group("Fasteners", () -> {
       for (p in pendantCase.posts) {
-        var post = r.cylinderZ("Post", PendantCase.POST_DIAMETER / 2, -face.caseInnerDepth - 0.5, 0.0, p.x, p.y);
-        var pilot = r.cylinderZ("Post pilot", PendantCase.PILOT_DIAMETER / 2, -PendantCase.PILOT_DEPTH, 1.0, p.x, p.y);
+        final post = r.cylinderZ("Post", PendantCase.POST_DIAMETER / 2, -face.caseInnerDepth - 0.5, 0.0, p.x, p.y);
+        final pilot = r.cylinderZ("Post pilot", PendantCase.PILOT_DIAMETER / 2, -PendantCase.PILOT_DEPTH, 1.0, p.x,
+          p.y);
         body = r.cut("Post pilot hole", r.fuse("Screw post", current(), post), pilot);
       }
     });
 
     b.group("Reinforcement", () -> {
-      var top = PendantCase.ribTop(pendantCase.boardTop);
+      final top = PendantCase.ribTop(pendantCase.boardTop);
       for (rib in pendantCase.ribs) {
         body = r.fuse("Rib",
           current(),
@@ -114,7 +113,7 @@ class PendantCaseDocument {
   }
 
   public static function shell(pendantCase:PendantCase):PendantCaseDocument {
-    return new PendantCaseDocument(DocumentBuilder.build(b -> b.output(recordShell(b, pendantCase))));
+    return PendantCaseDocument(DocumentBuilder.build(b -> b.output(recordShell(b, pendantCase))));
   }
 
   /**
@@ -122,16 +121,17 @@ class PendantCaseDocument {
    * `sizeEditable`: the recording is the plate's recipe, whose inputs the size is; otherwise the size follows it.
    */
   public static function recordPlate(b:DocumentBuilder, pendantCase:PendantCase, sizeEditable:Bool = false):Feature {
-    var face = pendantCase.face;
-    var r = new PanelRecorder(b);
-    var width = b.length("width", face.width), height = b.length("height", face.height);
+    final face = pendantCase.face;
+    final r = PanelRecorder(b);
+    final width = b.length("width", face.width);
+    final height = b.length("height", face.height);
     if (!sizeEditable) {
       for (named in [width, height]) named.derivedBy("the pendant's size: its face plate's recipe");
     }
-    var corner = PanelFacePlate.CORNER_RADIUS;
+    final corner = PanelFacePlate.CORNER_RADIUS;
     var body:Null<Feature> = null;
     inline function current():Feature {
-      var b0 = body;
+      final b0 = body;
       if (b0 == null) throw "Missing pendant plate body";
       return b0;
     }
@@ -140,7 +140,7 @@ class PendantCaseDocument {
       body = r.rounded("Face plate", width, height, corner, 0.0, face.thickness);
     });
 
-    var bosses:Array<PanelBoss> = pendantCase.bosses();
+    final bosses:Array<PanelBoss> = pendantCase.bosses();
     for (c in face.controls) {
       for (boss in c.bosses()) {
         bosses.push({
@@ -200,15 +200,15 @@ class PendantCaseDocument {
     });
 
     b.group("Perimeter tongue", () -> {
-      var inset = face.wall + PendantCase.TONGUE_CLEARANCE;
-      var radius = Math.max(corner - inset, 1.0);
+      final inset = face.wall + PendantCase.TONGUE_CLEARANCE;
+      final radius = Math.max(corner - inset, 1.0);
       var tongue = r.rounded("Tongue outline",
         face.width - 2 * inset,
         face.height - 2 * inset,
         radius,
         -PendantCase.TONGUE_HEIGHT,
         0.0);
-      var inner = r.rounded("Tongue inner",
+      final inner = r.rounded("Tongue inner",
         face.width - 2 * (inset + PendantCase.TONGUE_WIDTH),
         face.height - 2 * (inset + PendantCase.TONGUE_WIDTH),
         Math.max(radius - PendantCase.TONGUE_WIDTH, 0.5),
@@ -241,7 +241,7 @@ class PendantCaseDocument {
   }
 
   public static function plate(pendantCase:PendantCase):PendantCaseDocument {
-    return new PendantCaseDocument(DocumentBuilder.build(b -> b.output(recordPlate(b, pendantCase))));
+    return PendantCaseDocument(DocumentBuilder.build(b -> b.output(recordPlate(b, pendantCase))));
   }
 
   /**
@@ -249,9 +249,9 @@ class PendantCaseDocument {
    * `sizeEditable`: the recording is the plate's recipe, whose inputs the size is; otherwise the size follows it.
    */
   public static function recordBoard(b:DocumentBuilder, pendantCase:PendantCase, _sizeEditable:Bool = false):Feature {
-    var top = pendantCase.boardTop;
-    var r = new PanelRecorder(b);
-    var half = PendantCase.boardHalf(pendantCase.face);
+    final top = pendantCase.boardTop;
+    final r = PanelRecorder(b);
+    final half = PendantCase.boardHalf(pendantCase.face);
     var body:Null<Feature> = null;
     b.group("Board", () -> {
       var current = r.rounded("Board outline", half.x * 2, half.y * 2, 3.0, top - PendantCase.BOARD_THICKNESS, top);
@@ -273,6 +273,6 @@ class PendantCaseDocument {
   }
 
   public static function board(pendantCase:PendantCase):PendantCaseDocument {
-    return new PendantCaseDocument(DocumentBuilder.build(b -> b.output(recordBoard(b, pendantCase))));
+    return PendantCaseDocument(DocumentBuilder.build(b -> b.output(recordBoard(b, pendantCase))));
   }
 }

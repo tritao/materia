@@ -41,7 +41,7 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
   final wiredPresenters:Map<String, Bool> = [];
 
   public function new() {
-    super(new ScrewdriverBit(HexSocket(5), 45, 6, 0.05),
+    super(ScrewdriverBit(HexSocket(5), 45, 6, 0.05),
       0,
       DeepGrooveBearing.metric("6003"),
       false,
@@ -54,8 +54,8 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
       false,
       true,
       FIXTURE_LIFT_MM);
-    var housing = work.flange.housing;
-    gripper = new DualArmGripperTool(32,
+    final housing = work.flange.housing;
+    gripper = DualArmGripperTool(32,
       housing.face,
       60,
       16,
@@ -63,25 +63,25 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
       12,
       6,
       null,
-      new ParallelGripperSpec(32, work.plate.width, 60, 16, false, 12, 6));
-    handling = new RobotArmFixture(false, gripper);
-    housingTray = new PartTray(1, 1, housing.face, housing.face, housing.face + 20, housing.face + 20, 0);
-    plateTray = new PartTray(1, 1, work.plate.width, work.plate.width, work.plate.width + 20, work.plate.width + 20, 4);
-    outfeedTray = new PartTray(1,
+      ParallelGripperSpec(32, work.plate.width, 60, 16, false, 12, 6));
+    handling = RobotArmFixture(false, gripper);
+    housingTray = PartTray(1, 1, housing.face, housing.face, housing.face + 20, housing.face + 20, 0);
+    plateTray = PartTray(1, 1, work.plate.width, work.plate.width, work.plate.width + 20, work.plate.width + 20, 4);
+    outfeedTray = PartTray(1,
       1,
       work.plate.width,
       work.plate.width,
       work.plate.width + 20,
       work.plate.width + 20,
       8);
-    replaceComponent("table", new ArmTable(800, 400, RobotArmFixture.TABLE_TOP));
+    replaceComponent("table", ArmTable(800, 400, RobotArmFixture.TABLE_TOP));
     group("Handling robot");
     include("handling",
       handling,
-      new AssemblyFrame(-550, -450, 0, 0, 0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)));
+      AssemblyFrame(-550, -450, 0, 0, 0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)));
     group("Material handling");
     addComponent("handlingTable",
-      new ArmTable(800, 350, RobotArmFixture.TABLE_TOP), AssemblyFrames.translation(-400, -920, 0));
+      ArmTable(800, 350, RobotArmFixture.TABLE_TOP), AssemblyFrames.translation(-400, -920, 0));
     include("housingTray", housingTray, AssemblyFrames.translation(-650, -850, RobotArmFixture.TABLE_TOP));
     include("plateTray", plateTray, AssemblyFrames.translation(-400, -850, RobotArmFixture.TABLE_TOP));
     include("outfeedTray", outfeedTray, AssemblyFrames.translation(-150, -850, RobotArmFixture.TABLE_TOP));
@@ -98,8 +98,8 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
       AssemblyFrames.compose(AssemblyFrames.translation(0, 0, RELEASE_CLEARANCE_MM),
       memberConnectorFrame("outfeedTray/seat-r0-c0-x-1-y-1", "seat")));
     group("Controls and services");
-    addComponent(HANDLING_CONTROLLER, new RobotController(6, 5, 1, 4), AssemblyFrames.translation(-1100, -450, 0));
-    addComponent(FASTENING_CONTROLLER, new RobotController(6, 9, 9, 0), AssemblyFrames.translation(-450, 200, 0));
+    addComponent(HANDLING_CONTROLLER, RobotController(6, 5, 1, 4), AssemblyFrames.translation(-1100, -450, 0));
+    addComponent(FASTENING_CONTROLLER, RobotController(6, 9, 9, 0), AssemblyFrames.translation(-450, 200, 0));
     for (axis in 1...7) {
       connectPorts('handling-axis$axis', HANDLING_CONTROLLER, 'axis$axis', 'handling/driver$axis', "bus");
       connectPorts('fastening-axis$axis', FASTENING_CONTROLLER, 'axis$axis', 'arm/driver$axis', "bus");
@@ -111,7 +111,7 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
         index < 2 ? "handling/tool/valveA" : "handling/tool/valveB",
         index % 2 == 0 ? "coilA" : "coilB");
     }
-    addComponent("handlingAir", new AirSupply(), AssemblyFrames.translation(-1100, -250, 0));
+    addComponent("handlingAir", AirSupply(), AssemblyFrames.translation(-1100, -250, 0));
     connectPorts("handling-air", "handlingAir", "air", "handling", "compressedAir");
     connectPorts(PART_READY, HANDLING_CONTROLLER, "output1", FASTENING_CONTROLLER, "input1");
     connectPorts(FASTENED, FASTENING_CONTROLLER, "output1", HANDLING_CONTROLLER, "input1");
@@ -119,12 +119,12 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
     presence("plate-present", "plateTray", work.plate.width, work.plate.thickness + 5, 3, gripper.specB.fingerDepth);
     presence("outfeed-present",
       "outfeedTray", work.plate.width, work.plate.thickness + 5, 4, gripper.specB.fingerDepth);
-    var fixtureHeadX = gripper.specB.fingerDepth / 2 + DigitalSensor.BODY_WIDTH / 2 + 5;
+    final fixtureHeadX = gripper.specB.fingerDepth / 2 + DigitalSensor.BODY_WIDTH / 2 + 5;
     addComponent("fixturePresenceRiser",
-      new FixtureBlock(DigitalSensor.BODY_WIDTH, DigitalSensor.BODY_DEPTH, workSeatZMm - RobotArmFixture.TABLE_TOP),
+      FixtureBlock(DigitalSensor.BODY_WIDTH, DigitalSensor.BODY_DEPTH, workSeatZMm - RobotArmFixture.TABLE_TOP),
       AssemblyFrames.translation(fixtureHeadX, -500 - work.plate.width / 2 - 9, RobotArmFixture.TABLE_TOP));
     addComponent("fixture-present",
-      new DigitalSensor("presence"),
+      DigitalSensor("presence"),
       AssemblyFrames.translation(fixtureHeadX, -500 - work.plate.width / 2 - 9, workSeatZMm));
     addPresence("fixture-present", "table/plateSeat", work.plate.thickness + 5);
     connectPorts("fixture-presence-input", "fixture-present", "signal", HANDLING_CONTROLLER, "input5");
@@ -132,12 +132,12 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
   }
 
   override public function configureSupplies():Void {
-    var names =
+    final names =
       [for (entry in components()) if (entry.id.endsWith("/escapement")) entry.id.removeSuffix("/escapement")];
     std.Comparison.sort(names);
     for (name in names) {
       if (!wiredPresenters.exists(name)) {
-        var terminal = [for (_ in wiredPresenters) true].length + 2;
+        final terminal = [for (_ in wiredPresenters) true].length + 2;
         connectPorts(name + "-gate-control", FASTENING_CONTROLLER, 'output$terminal', name + "/escapement", "control");
         connectPorts(name + "-presence-input", name + "/part-present", "signal", FASTENING_CONTROLLER,
           'input$terminal');
@@ -147,13 +147,13 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
   }
 
   function presence(name:String, tray:String, depth:Float, range:Float, input:Int, fingerDepth:Float):Void {
-    var seat = connector(tray + "/slot-0-0");
-    var parentPose = solvedPoses().get(seat.instanceId);
+    final seat = connector(tray + "/slot-0-0");
+    final parentPose = solvedPoses().get(seat.instanceId);
     if (parentPose == null) throw 'Missing solved pose for "${seat.instanceId}"';
-    var frame = AssemblyFrames.compose(parentPose,
+    final frame = AssemblyFrames.compose(parentPose,
       memberConnectorFrame(seat.instanceId, seat.connectorName));
     addComponent(name,
-      new DigitalSensor("presence"),
+      DigitalSensor("presence"),
       AssemblyFrames.translation(frame.x + fingerDepth / 2 + DigitalSensor.BODY_WIDTH / 2 + 5,
       frame.y - depth / 2 - 9,
       frame.z));
@@ -163,11 +163,11 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
 
   override public function initializeState(state:AssemblyState):Void {
     super.initializeState(state);
-    var joints = [for (i in 1...7) 'handling/j$i'];
-    var limits = [for (spec in handling.specs) {
+    final joints = [for (i in 1...7) 'handling/j$i'];
+    final limits = [for (spec in handling.specs) {
       lower: spec.lower, upper: spec.upper
     }];
-    var park = machinekit.robot.ToolAxisReach.solve(state,
+    final park = machinekit.robot.ToolAxisReach.solve(state,
       joints,
       limits,
       {x: -450, y: -850, z: 500},
@@ -210,9 +210,9 @@ class PickPlaceFastenSceneFixture {
   ];
 
   static function handlingSteps(cell:PickPlaceFastenCellFixture, housingOnly:Bool):Array<SceneArtifactMissionStep> {
-    var steps:Array<SceneArtifactMissionStep> = [];
-    var housingTool = "handling/tool/gripperA/body.close";
-    var plateTool = "handling/tool/gripperB/body.close";
+    final steps:Array<SceneArtifactMissionStep> = [];
+    final housingTool = "handling/tool/gripperA/body.close";
+    final plateTool = "handling/tool/gripperB/body.close";
     function wait(name:String, value:Bool, timeout:Float = 10):Void steps.push({
       kind: "waitFor",
       waitFor: {name: name, value: value, timeout: timeout}
@@ -271,7 +271,7 @@ class PickPlaceFastenSceneFixture {
   }
 
   public static function cellBytes():Bytes {
-    var cell = new PickPlaceFastenCellFixture();
+    final cell = PickPlaceFastenCellFixture();
     var scene = AssemblyPreview.scene(cell, "pick-place-fasten");
     scene = {
       sheets: scene.sheets,
@@ -301,9 +301,9 @@ class PickPlaceFastenSceneFixture {
   }
 
   public static function cycleScene(housingOnly:Bool = false):SceneArtifactData {
-    var equipment = new PickPlaceFastenCellFixture();
+    final equipment = PickPlaceFastenCellFixture();
     var scene = ScrewdrivingAssemblyPreviewFixture.scene(false, false, false, false, false, equipment);
-    var robotTools = scene.robotTools;
+    final robotTools = scene.robotTools;
     if (robotTools == null) throw "Assembly cycle lost its robot tools";
     scene = {
       sheets: scene.sheets,
@@ -329,16 +329,16 @@ class PickPlaceFastenSceneFixture {
     };
     SceneArtifact.assignToolControllers(scene);
     var definition = scene.assemblyDefinition;
-    var missions = scene.missions;
+    final missions = scene.missions;
     if (definition == null || missions == null
       || missions.length != 1) {
       throw "Assembly cycle lost its fastening program or CAD definition";
     }
-    var state = new AssemblyState(definition, scene.assemblyState);
-    var fastening = missions[0];
-    var steps = fastening.steps;
+    final state = AssemblyState(definition, scene.assemblyState);
+    final fastening = missions[0];
+    final steps = fastening.steps;
     for (i in 0...steps.length) {
-      var step = steps[i];
+      final step = steps[i];
       if (step.screw != null) {
         switch step.screw {
           case Single(job):
@@ -372,7 +372,7 @@ class PickPlaceFastenSceneFixture {
         }
       }
     }
-    var screwPark = [for (i in 1...7) {
+    final screwPark = [for (i in 1...7) {
       joint: 'arm/j$i', position: state.joint('arm/j$i')
     }];
     steps.insert(0,
@@ -409,15 +409,15 @@ class PickPlaceFastenSceneFixture {
       loop: false,
       steps: handlingSteps(equipment, housingOnly)
     });
-    var freed = ["work/flange/housing"];
+    final freed = ["work/flange/housing"];
     if (!housingOnly) freed.push("work/plate");
-    var poses:Map<String, AssemblyFrame> = [
+    final poses:Map<String, AssemblyFrame> = [
       "work/flange/housing" => state.worldConnector("housingTray/seat-r0-c0-x-1-y-1", "seat"),
       "work/plate" => state.worldConnector("plateTray/seat-r0-c0-x-1-y-1", "seat")
     ];
-    var updatedOccurrences = [for (occurrence in definition.occurrences) {
+    final updatedOccurrences = [for (occurrence in definition.occurrences) {
       if (freed.contains(occurrence.id)) {
-        var pose = poses.get(occurrence.id);
+        final pose = poses.get(occurrence.id);
         if (pose == null) throw 'Missing initial pose for "${occurrence.id}"';
         {
           id: occurrence.id,
@@ -454,8 +454,8 @@ class PickPlaceFastenSceneFixture {
       sensors: definition.sensors,
       switches: definition.switches
     };
-    var previous = state.record();
-    var execution = new AssemblyState(definition,
+    final previous = state.record();
+    final execution = AssemblyState(definition,
       {
         schemaVersion: previous.schemaVersion,
         definition: definition.id,

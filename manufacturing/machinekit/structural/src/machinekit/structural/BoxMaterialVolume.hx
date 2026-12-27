@@ -25,10 +25,10 @@ class BoxMaterialVolume {
    * share inside a material box. Sizing integrates many layouts holding the same cavities and anchor screws at the same
    * places; a keyed solid is built only when one of these is not yet known.
    */
-  static final keptBounds = new machinekit.cache.Memo<PartBox>("box-volume-bounds", 2048);
-  static final keptWhole = new machinekit.cache.Memo<cadkit.PhysicalProperties>("box-volume-whole", 2048);
-  static final keptOverlaps = new machinekit.cache.Memo<Bool>("box-volume-overlaps", 2048);
-  static final keptShares = new machinekit.cache.Memo<Null<cadkit.PhysicalProperties>>("box-volume-shares", 2048);
+  static final keptBounds = machinekit.cache.Memo<PartBox>("box-volume-bounds", 2048);
+  static final keptWhole = machinekit.cache.Memo<cadkit.PhysicalProperties>("box-volume-whole", 2048);
+  static final keptOverlaps = machinekit.cache.Memo<Bool>("box-volume-overlaps", 2048);
+  static final keptShares = machinekit.cache.Memo<Null<cadkit.PhysicalProperties>>("box-volume-shares", 2048);
 
   /** `boxes` must be pairwise disjoint (as `BoxAlgebra.material` returns them). The caller owns `tools`. */
   public static function of(boxes:Array<Box3>, tools:Array<Part>):Null<VolumeProperties> return integrate(boxes,
@@ -44,11 +44,11 @@ class BoxMaterialVolume {
 
   static function integrate(boxes:Array<Box3>, tools:Array<KeyedSolid>, owned:Bool):Null<VolumeProperties> {
     if (boxes.length == 0) return null;
-    var built:Array<Null<Part>> = [for (_ in tools) null];
+    final built:Array<Null<Part>> = [for (_ in tools) null];
     function solid(index:Int):Part {
-      var existing = built[index];
+      final existing = built[index];
       if (existing != null) return existing;
-      var created = tools[index].build();
+      final created = tools[index].build();
       built[index] = created;
       return created;
     }
@@ -57,25 +57,27 @@ class BoxMaterialVolume {
         for (part in built) part?.close();
       }
     }
-    var result = sum(boxes, tools, solid);
+    final result = sum(boxes, tools, solid);
     return result;
   }
 
   static function sum(boxes:Array<Box3>, tools:Array<KeyedSolid>, solid:(Int) -> Part):Null<VolumeProperties> {
-    var sums = new Moments(boxes[0].x + boxes[0].width / 2, boxes[0].y + boxes[0].depth / 2,
+    final sums = Moments(boxes[0].x + boxes[0].width / 2, boxes[0].y + boxes[0].depth / 2,
       boxes[0].z + boxes[0].height / 2);
     for (box in boxes) sums.addBox(box);
-    var toolBoxes:Array<PartBox> = [];
+    final toolBoxes:Array<PartBox> = [];
     for (index in 0...tools.length) {
       toolBoxes.push(keptBounds.get(tools[index].key, () -> PosedParts.boxOf(solid(index))));
     }
     for (i in 0...tools.length) {
       for (j in i + 1...tools.length) {
         if (PosedParts.apart(toolBoxes[i], toolBoxes[j], 0)) continue;
-        var a = tools[i].key, b = tools[j].key, pair = a == null || b == null ? null : a + "#" + b;
-        var overlap = keptOverlaps.get(pair, () -> {
-          var shared = solid(i).combineKept(solid(j), cadkit.modeling.Mode.Intersect);
-          var volume = shared.volume();
+        final a = tools[i].key;
+        final b = tools[j].key;
+        final pair = a == null || b == null ? null : a + "#" + b;
+        final overlap = keptOverlaps.get(pair, () -> {
+          final shared = solid(i).combineKept(solid(j), cadkit.modeling.Mode.Intersect);
+          final volume = shared.volume();
           shared.close();
           return volume > CONTACT_VOLUME;
         });
@@ -83,19 +85,20 @@ class BoxMaterialVolume {
       }
     }
     for (t in 0...tools.length) {
-      var key = tools[t].key, bounds = toolBoxes[t];
+      final key = tools[t].key;
+      final bounds = toolBoxes[t];
       for (box in boxes) {
         if (PosedParts.apart(bounds, limits(box), 0)) continue;
         if (inside(bounds, box)) {
           sums.addSolid(keptWhole.get(key, () -> solid(t).massProperties()), -1);
           continue;
         }
-        var cellKey = key == null ? null : key + "#" + box.x + "," + box.y + "," + box.z + "," + box.width + ","
+        final cellKey = key == null ? null : key + "#" + box.x + "," + box.y + "," + box.z + "," + box.width + ","
           + box.depth + "," + box.height;
-        var share = keptShares.get(cellKey, () -> {
-          var placed = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(box.x, box.x + box.width, box.y,
+        final share = keptShares.get(cellKey, () -> {
+          final placed = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(box.x, box.x + box.width, box.y,
             box.y + box.depth, box.z, box.z + box.height));
-          var common = solid(t).combineKept(placed, cadkit.modeling.Mode.Intersect);
+          final common = solid(t).combineKept(placed, cadkit.modeling.Mode.Intersect);
           placed.close();
           var share:Null<cadkit.PhysicalProperties> = null;
           {
@@ -110,7 +113,7 @@ class BoxMaterialVolume {
     return sums.result();
   }
 
-  static function limits(box:Box3):PartBox return new PartBox(box.x, box.y, box.z,
+  static function limits(box:Box3):PartBox return PartBox(box.x, box.y, box.z,
     box.x + box.width, box.y + box.depth, box.z + box.height);
 
   static function inside(bounds:PartBox, box:Box3):Bool return bounds.minX >= box.x && bounds.minY >= box.y
@@ -124,9 +127,6 @@ typedef KeyedSolid = {key:Null<String>, build:() -> Part};
 /* What `BoxMaterialVolume` knows about keyed solids. */
 /** Signed zeroth, first and second volume moments about a fixed reference point near the material. */
 private class Moments {
-  final rx:Float;
-  final ry:Float;
-  final rz:Float;
   var v = 0.0;
   var fx = 0.0;
   var fy = 0.0;
@@ -138,22 +138,21 @@ private class Moments {
   var sxz = 0.0;
   var syz = 0.0;
 
-  public function new(rx:Float, ry:Float, rz:Float) {
-    this.rx = rx;
-    this.ry = ry;
-    this.rz = rz;
-  }
+  public function new(final rx:Float, final ry:Float, final rz:Float) {}
 
   public function addBox(box:Box3):Void {
-    var volume = box.width * box.depth * box.height;
-    var cx = box.x + box.width / 2 - rx, cy = box.y + box.depth / 2 - ry, cz = box.z + box.height / 2 - rz;
+    final volume = box.width * box.depth * box.height;
+    final cx = box.x + box.width / 2 - rx;
+    final cy = box.y + box.depth / 2 - ry;
+    final cz = box.z + box.height / 2 - rz;
     add(volume, cx, cy, cz, volume * box.width * box.width / 12, volume * box.depth * box.depth / 12,
       volume * box.height * box.height / 12, 0, 0, 0, 1);
   }
 
   /** A solid's integrated properties; `sign` -1 removes it. */
   public function addSolid(properties:cadkit.PhysicalProperties, sign:Float):Void {
-    var c = properties.centerOfMass, i = properties.inertia;
+    final c = properties.centerOfMass;
+    final i = properties.inertia;
     // Centroidal covariance from the inertia tensor (off-diagonals are minus the products).
     add(properties.volume, c.x - rx, c.y - ry, c.z - rz, (i.yy + i.zz - i.xx) / 2, (i.xx + i.zz - i.yy) / 2,
       (i.xx + i.yy - i.zz) / 2, -i.xy, -i.xz, -i.yz, sign);
@@ -175,10 +174,16 @@ private class Moments {
 
   public function result():Null<VolumeProperties> {
     if (!(v > 0)) return null;
-    var cx = fx / v, cy = fy / v, cz = fz / v;
-    var xx = sxx - v * cx * cx, yy = syy - v * cy * cy, zz = szz - v * cz * cz;
-    var xy = sxy - v * cx * cy, xz = sxz - v * cx * cz, yz = syz - v * cy * cz;
-    return new VolumeProperties(v, new Vector(cx + rx, cy + ry, cz + rz),
-      new InertiaTensor(yy + zz, -xy, -xz, xx + zz, -yz, xx + yy));
+    final cx = fx / v;
+    final cy = fy / v;
+    final cz = fz / v;
+    final xx = sxx - v * cx * cx;
+    final yy = syy - v * cy * cy;
+    final zz = szz - v * cz * cz;
+    final xy = sxy - v * cx * cy;
+    final xz = sxz - v * cx * cz;
+    final yz = syz - v * cy * cz;
+    return VolumeProperties(v, Vector(cx + rx, cy + ry, cz + rz),
+      InertiaTensor(yy + zz, -xy, -xz, xx + zz, -yz, xx + yy));
   }
 }

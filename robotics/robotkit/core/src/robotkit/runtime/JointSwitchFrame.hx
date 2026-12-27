@@ -5,18 +5,16 @@ import robotkit.core.SensorFrame;
 /** Digital state and an optional captured closing edge, in the source joint coordinate.
  * Sequence, timestamp and clock remain on the immutable SensorFrame. */
 class JointSwitchFrame {
-  public final frame:SensorFrame;
   public final active:Bool;
   public final closingEdgePosition:Null<Float>;
   public final closingEdges:Int;
   public final capturesEdges:Bool;
 
-  public function new(frame:SensorFrame) {
+  public function new(public final frame:SensorFrame) {
     if (frame == null
       || frame.kind != "trip_switch" || !valid(frame.values.toArray())) {
       throw "Invalid joint switch frame";
     }
-    this.frame = frame;
     capturesEdges = frame.values.length == 4;
     active = frame.values.get(0) == 1.0;
     closingEdgePosition = frame.values.length == 4 && frame.values.get(1) == 1.0 ? frame.values.get(2) : null;

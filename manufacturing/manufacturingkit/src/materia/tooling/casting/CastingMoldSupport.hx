@@ -26,9 +26,11 @@ class CastingMoldSupport {
       false).concat(InsertQualifications.check(input.inserts));
 
   public static function envelope(d:ToolingDocument):MoldBox {
-    var rows = d.input.envelope;
+    final rows = d.input.envelope;
     if (rows.length != 1 || rows[0].profile.length != 4) throw "Multi-core box template needs one rectangular envelope";
-    var e = rows[0], xs = [for (p in e.profile) p.x], ys = [for (p in e.profile) p.y];
+    final e = rows[0];
+    final xs = [for (p in e.profile) p.x];
+    final ys = [for (p in e.profile) p.y];
     std.Comparison.sort(xs);
     std.Comparison.sort(ys);
     for (p in e.profile) {
@@ -44,7 +46,8 @@ class CastingMoldSupport {
   }
 
   public static function shellBounds(document:ToolingDocument):MoldBox {
-    var region = MoldRegions.envelope(document), pieces = MoldRegions.boxes(region);
+    final region = MoldRegions.envelope(document);
+    final pieces = MoldRegions.boxes(region);
     if (pieces != null && pieces.length == 1 && document.input.envelope.length == 1
       && document.input.envelope[0].profile.length == 4) {
       return envelope(document);
@@ -53,14 +56,16 @@ class CastingMoldSupport {
   }
 
   public static function insertStockBounds(document:ToolingDocument, id:String):MoldBox {
-    var region = MoldRegions.insert(document, id), boxes = MoldRegions.boxes(region);
+    final region = MoldRegions.insert(document, id);
+    final boxes = MoldRegions.boxes(region);
     return boxes != null && boxes.length == 1 ? boxes[0] : MoldRegions.exactBounds(region, id);
   }
 
   public static function insertBox(document:ToolingDocument, id:String):MoldBox {
-    var matches = document.input.inserts.filter(insert -> insert.id == id);
+    final matches = document.input.inserts.filter(insert -> insert.id == id);
     if (matches.length != 1) throw "Expected one source insert: " + id;
-    var insert = matches[0], dimensions = InsertBodies.box(insert.body, id);
+    final insert = matches[0];
+    final dimensions = InsertBodies.box(insert.body, id);
     return box(dimensions.width,
       dimensions.depth,
       dimensions.height,
@@ -68,13 +73,13 @@ class CastingMoldSupport {
   }
 
   public static function featureBox(d:ToolingDocument, f:materia.casting.CastingFeature):MoldBox {
-    var boxes = MoldRegions.boxes(MoldRegions.feature(d, f.id));
+    final boxes = MoldRegions.boxes(MoldRegions.feature(d, f.id));
     if (boxes == null || boxes.length != 1) throw "Unsupported non-box finished cavity: " + f.id;
     return boxes[0];
   }
 
   public static function box(width:Float, depth:Float, height:Float, pose:AssemblyFrame):MoldBox {
-    var points = [];
+    final points = [];
     for (x in [-width / 2,
       width / 2]) {
       for (y in [-depth / 2, depth / 2]) {
@@ -86,12 +91,12 @@ class CastingMoldSupport {
         }
       }
     }
-    var loX = Math.POSITIVE_INFINITY,
-      loY = Math.POSITIVE_INFINITY,
-      loZ = Math.POSITIVE_INFINITY,
-      hiX = Math.NEGATIVE_INFINITY,
-      hiY = Math.NEGATIVE_INFINITY,
-      hiZ = Math.NEGATIVE_INFINITY;
+    var loX = Math.POSITIVE_INFINITY;
+    var loY = Math.POSITIVE_INFINITY;
+    var loZ = Math.POSITIVE_INFINITY;
+    var hiX = Math.NEGATIVE_INFINITY;
+    var hiY = Math.NEGATIVE_INFINITY;
+    var hiZ = Math.NEGATIVE_INFINITY;
     for (p in points) {
       loX = Math.min(loX, p.x);
       loY = Math.min(loY, p.y);
@@ -113,8 +118,10 @@ class CastingMoldSupport {
   public static function volume(b:MoldBox):Float return b.width * b.depth * b.height;
 
   public static function clipped(a:MoldBox, b:MoldBox):MoldBox {
-    var x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), z = Math.max(a.z, b.z);
-    var out = {
+    final x = Math.max(a.x, b.x);
+    final y = Math.max(a.y, b.y);
+    final z = Math.max(a.z, b.z);
+    final out = {
       x: x,
       y: y,
       z: z,
@@ -127,11 +134,11 @@ class CastingMoldSupport {
   }
 
   public static function resinAtFill(document:ToolingDocument):Array<MoldBox> {
-    var body = MoldRegions.boxes(MoldRegions.envelope(document));
+    final body = MoldRegions.boxes(MoldRegions.envelope(document));
     if (body == null) throw "Box resin query does not support source envelope: " + document.input.id;
-    var wetted:Array<MoldBox> = [];
+    final wetted:Array<MoldBox> = [];
     for (piece in body) {
-      var clippedHeight = Math.min(piece.height, document.setup.fillHeightMm - piece.z);
+      final clippedHeight = Math.min(piece.height, document.setup.fillHeightMm - piece.z);
       if (clippedHeight > 0) {
         wetted.push({
           x: piece.x,
@@ -148,7 +155,7 @@ class CastingMoldSupport {
 
   public static function canPlanRegions(d:ToolingDocument):Bool {
     if (CastingMoldPlanner.geometry == null) return false;
-    var strategies = CastingStrategies.resolve(d);
+    final strategies = CastingStrategies.resolve(d);
     shellBounds(d);
     for (feature in d.input.features) {
       if (feature.kind == CastingFeatureKind.InsertRecess) continue;
@@ -156,9 +163,9 @@ class CastingMoldSupport {
         feature) != null) {
         return false;
       }
-      var region = MoldRegions.feature(d, feature.id);
+      final region = MoldRegions.feature(d, feature.id);
       if (MoldRegions.boxes(region) == null) {
-        var selected = strategies.filter(strategy -> strategy.featureId == feature.id);
+        final selected = strategies.filter(strategy -> strategy.featureId == feature.id);
         if (selected.length != 1) return false;
         if (selected[0].strategy == CoreStrategy.SacrificialEPS) {
           if (!MoldCoreLayers.supported(region, feature.id)) return false;
@@ -174,7 +181,7 @@ class CastingMoldSupport {
   }
 
   public static function requiresRegions(d:ToolingDocument):Bool {
-    var body = MoldRegions.boxes(MoldRegions.envelope(d));
+    final body = MoldRegions.boxes(MoldRegions.envelope(d));
     return body == null || body.length != 1 || d.input.inserts.any(insert -> MoldRegions.boxes(MoldRegions.insert(d,
       insert.id)) == null) || materia.casting.CastingCavities.derive(d.input.envelope,
       d.input.features).any(cavity -> !materia.casting.CastingCavities.supportsBoxes(cavity));
@@ -182,43 +189,45 @@ class CastingMoldSupport {
 
   public static function reservedDifference(source:materia.casting.CastingRegion,
       cuts:Array<materia.casting.CastingRegion>):materia.casting.CastingRegion {
-    var boxes = MoldRegions.boxes(source), boxCuts:Array<MoldBox> = [], other:Array<materia.casting.CastingRegion> = [];
+    final boxes = MoldRegions.boxes(source);
+    var boxCuts:Array<MoldBox> = [];
+    var other:Array<materia.casting.CastingRegion> = [];
     for (cut in cuts) {
-      var pieces = MoldRegions.boxes(cut);
+      final pieces = MoldRegions.boxes(cut);
       if (pieces == null) other.push(cut);
       else boxCuts = boxCuts.concat(pieces);
     }
     var material = source;
     if (boxes != null) {
-      var retained = BoxAlgebra.coalesce(BoxAlgebra.subtract(boxes, boxCuts));
+      final retained = BoxAlgebra.coalesce(BoxAlgebra.subtract(boxes, boxCuts));
       if (retained.length == 0) return materia.casting.CastingRegion.Difference(source, [source]);
       material = materia.casting.CastingRegion.Union([for (box in retained) MoldRegions.box(box)]);
     } else if (boxCuts.length > 0) {
       material = materia.casting.CastingRegion.Difference(source,
         [for (box in boxCuts) MoldRegions.box(box)]);
     }
-    var bounds = materia.casting.CastingRegionBounds.box(material);
+    final bounds = materia.casting.CastingRegionBounds.box(material);
     if (bounds == null) return material;
     other = other.filter(cut -> {
-      var limit = materia.casting.CastingRegionBounds.box(cut);
+      final limit = materia.casting.CastingRegionBounds.box(cut);
       return limit != null && BoxAlgebra.intersection(bounds, limit) != null;
     });
     return other.length == 0 ? material : materia.casting.CastingRegion.Difference(material, other);
   }
 
   public static function bedPostObstacles(d:ToolingDocument):Null<Array<MoldBox>> {
-    var body = MoldRegions.boxes(MoldRegions.envelope(d));
+    final body = MoldRegions.boxes(MoldRegions.envelope(d));
     if (body == null) return null;
     var voids:Array<MoldBox> = [];
     for (feature in d.input.features) {
       if (feature.kind != CastingFeatureKind.InsertRecess) {
-        var boxes = MoldRegions.boxes(MoldRegions.feature(d, feature.id));
+        final boxes = MoldRegions.boxes(MoldRegions.feature(d, feature.id));
         if (boxes != null) voids = voids.concat(boxes);
       }
     }
-    var obstacles = BoxAlgebra.subtract(body, voids);
+    final obstacles = BoxAlgebra.subtract(body, voids);
     for (insert in d.input.inserts) {
-      var bounds = materia.casting.CastingRegionBounds.box(MoldRegions.insert(d, insert.id));
+      final bounds = materia.casting.CastingRegionBounds.box(MoldRegions.insert(d, insert.id));
       if (bounds == null) return null;
       obstacles.push(bounds);
     }
@@ -234,9 +243,10 @@ class CastingMoldSupport {
       b:MoldBox,
       geometryChecks:Array<materia.tooling.ToolingValidation>,
       walls:RaisedWalls = RaisedWalls.EastWest):CastingMoldPlan {
-    var r = d.recipe;
-    var shell = MoldPanels.box(b, r, walls), panels = shell.panels;
-    var openings:Array<MoldOpening> = [for (p in shell.penetrations) {
+    final r = d.recipe;
+    final shell = MoldPanels.box(b, r, walls);
+    final panels = shell.panels;
+    final openings:Array<MoldOpening> = [for (p in shell.penetrations) {
       panelId: p.panelId,
       operationId: p.operationId, kind: ExteriorOpening, sealingIds: [], protection: null, sealSpec: p.sealMaterial
     }];
@@ -267,11 +277,11 @@ class CastingMoldSupport {
 
   public static function ownershipOrder(features:Array<materia.casting.CastingFeature>,
       strategies:Array<materia.tooling.casting.CastingStrategies.ResolvedFeatureStrategy>):Array<materia.casting.CastingFeature> {
-    var ordered = features.copy();
+    final ordered = features.copy();
     ordered.sort((a,
       b) -> {
-        var aa = strategies.filter(v -> v.featureId == a.id), bb = strategies.filter(v -> v.featureId == b.id);
-        var ap = aa.length == 0 ? 0 : aa[0].priority, bp = bb.length == 0 ? 0 : bb[0].priority;
+        final aa = strategies.filter(v -> v.featureId == a.id), bb = strategies.filter(v -> v.featureId == b.id);
+        final ap = aa.length == 0 ? 0 : aa[0].priority, bp = bb.length == 0 ? 0 : bb[0].priority;
         return ap == bp ? std.Comparison.compare(a.id, b.id) : std.Comparison.compare(bp, ap);
       });
     return ordered;
@@ -280,9 +290,9 @@ class CastingMoldSupport {
   public static function coreUnits(input:CastingToolingInput,
       cores:Array<CastingMoldCore>,
       ?allocations:Array<FeatureTooling>):Array<CastingCoreUnit> {
-    var groups = new Map<String, CastingCoreUnit>();
+    final groups = Map<String, CastingCoreUnit>();
     for (core in cores) {
-      var sourceIds = [core.featureId];
+      final sourceIds = [core.featureId];
       if (allocations != null) {
         for (allocation in allocations) {
           if (allocation.kind == EPSFeature
@@ -292,10 +302,10 @@ class CastingMoldSupport {
           }
         }
       }
-      var sources = input.features.filter(feature -> sourceIds.contains(feature.id));
+      final sources = input.features.filter(feature -> sourceIds.contains(feature.id));
       if (sources.length != sourceIds.length) throw "Core has no unique source feature: " + core.id;
       for (source in sources) {
-        var parent = source.id;
+        final parent = source.id;
         var group = groups.get(parent);
         if (group == null) {
           group = {id: materia.tooling.ToolingIds.derive("core-unit-", parent), featureId: parent, coreIds: []};
@@ -304,7 +314,7 @@ class CastingMoldSupport {
         if (!group.coreIds.contains(core.id)) group.coreIds.push(core.id);
       }
     }
-    var result = [for (group in groups) group];
+    final result = [for (group in groups) group];
     for (group in result) {
       std.Comparison.sort(group.coreIds);
     }
@@ -319,7 +329,7 @@ class CastingMoldSupport {
       message:String,
       rule:String,
       unsupported:Bool = false):Void {
-    var check:materia.tooling.ToolingValidation = unsupported ? {
+    final check:materia.tooling.ToolingValidation = unsupported ? {
       rule: rule,
       affectedIds: ids.copy(),
       status: materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
@@ -341,7 +351,7 @@ class CastingMoldSupport {
       reason: check.message,
       blockingChecks: [check.rule]
     });
-    var existing = p.validation.filter(item -> item.rule == check.rule);
+    final existing = p.validation.filter(item -> item.rule == check.rule);
     if (existing.length == 0) p.validation.push(check);
     else if (existing.length != 1 || ToolingCodec.canonical(existing[0])
       != ToolingCodec.canonical(check)) {

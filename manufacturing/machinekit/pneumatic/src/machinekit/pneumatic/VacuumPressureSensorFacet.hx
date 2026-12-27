@@ -5,13 +5,8 @@ import machinekit.component.MachineComponent;
 
 /** A sensor reading the vacuum at `vacuumPort` out on `signalPort`. */
 class VacuumPressureSensorFacet implements ComponentFacet {
-  public final vacuumPort:String;
-  public final signalPort:String;
 
-  public function new(vacuumPort:String, signalPort:String) {
-    this.vacuumPort = vacuumPort;
-    this.signalPort = signalPort;
-  }
+  public function new(public final vacuumPort:String, public final signalPort:String) {}
 
   public function check(component:MachineComponent):Void {
     component.port(vacuumPort);

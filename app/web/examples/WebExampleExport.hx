@@ -19,8 +19,8 @@ class WebExampleExport {
   static function asset(bytes:Bytes, path:String,
       extension:String):{url:String, sha256:String, bytes:Int, path:String} {
     if (bytes.length == 0 || bytes.length > 150000000) throw "Example resource exceeds its size limit";
-    var digest = PreparedProjectCache.hex(Sha256.digest(bytes));
-    var object = "objects/" + digest + extension;
+    final digest = PreparedProjectCache.hex(Sha256.digest(bytes));
+    final object = "objects/" + digest + extension;
     AtomicWrite.bytes(destination + "/" + object, bytes);
     return {
       url: object,
@@ -35,9 +35,9 @@ class WebExampleExport {
   static function hasVallderAssets():Bool return SupplierLibraries.isInstalled("vallder");
 
   public static function main():Int {
-    var rawArgs = std.process.Environment.arguments();
+    final rawArgs = std.process.Environment.arguments();
     var skipMissingOptional = false;
-    var args:Array<String> = [];
+    final args:Array<String> = [];
     for (arg in rawArgs) {
       if (arg == "--skip-missing-optional") skipMissingOptional = true;
       else args.push(arg);
@@ -46,9 +46,9 @@ class WebExampleExport {
     FileAccess.createDirectory(args[0]);
     destination = FileAccess.canonical(args[0]).toString();
     FileAccess.createDirectory(destination + "/objects");
-    var only = args.length > 1 ? args[1].split(",") : null;
-    var hasVallder = hasVallderAssets();
-    var published:Array<JsonValue> = [];
+    final only = args.length > 1 ? args[1].split(",") : null;
+    final hasVallder = hasVallderAssets();
+    final published:Array<JsonValue> = [];
     var skipped = 0;
     for (entry in ExampleCatalog.entries) {
       if (only != null && !only.contains(entry.id)) continue;
@@ -58,18 +58,18 @@ class WebExampleExport {
         continue;
       }
       println("Publishing browser example: " + entry.id);
-      var files:Array<JsonValue> = [];
+      final files:Array<JsonValue> = [];
       var source = "";
       function fileJson(record:{url:String, sha256:String, bytes:Int, path:String}):JsonValue
         return JsonValue.Object(JsonObject.of([
-          new JsonField("url", JsonValue.Text(record.url)),
-          new JsonField("sha256", JsonValue.Text(record.sha256)),
-          new JsonField("bytes", JsonValue.Integer(Int64.ofInt(record.bytes))),
-          new JsonField("path", JsonValue.Text(record.path))
+          JsonField("url", JsonValue.Text(record.url)),
+          JsonField("sha256", JsonValue.Text(record.sha256)),
+          JsonField("bytes", JsonValue.Integer(Int64.ofInt(record.bytes))),
+          JsonField("path", JsonValue.Text(record.path))
         ]));
       switch entry.kind {
         case Project(path):
-          var record = asset(MateriaProjectRunner.exportArtifact(path, entry.variantId), "", ".mtrg");
+          final record = asset(MateriaProjectRunner.exportArtifact(path, entry.variantId), "", ".mtrg");
           files.push(fileJson(record));
           source = record.path;
         case DocumentProject(_) | DesignFile(_):
@@ -79,14 +79,14 @@ class WebExampleExport {
         case Script(_):
         // This setup is already compiled into the guest and needs no downloads.
         case WorkerRackToTable | WorkerGallery:
-          var path = entry.id
+          final path = entry.id
             == "worker-gallery" ? "app/examples/worker-gallery.materia" : "app/examples/worker-rack-to-table.materia";
           source = "/" + path;
-          var content = FileAccess.read(path);
+          final content = FileAccess.read(path);
           files.push(fileJson(asset(content, source, ".materia")));
-          var root = JsonText.parse(content.toString(), path).asObject();
-          var objects = root?.array("objects");
-          var assets = new Map<String, Bool>();
+          final root = JsonText.parse(content.toString(), path).asObject();
+          final objects = root?.array("objects");
+          final assets = Map<String, Bool>();
           if (objects != null) {
             for (object in objects) {
               // Character data is nested under the human component in saved documents.
@@ -97,17 +97,17 @@ class WebExampleExport {
             files.push(fileJson(asset(FileAccess.read(assetPath), "/" + assetPath, ".glb")));
       }
       published.push(JsonValue.Object(JsonObject.of([
-        new JsonField("id", JsonValue.Text(entry.id)),
-        new JsonField("title", JsonValue.Text(entry.title)),
-        new JsonField("source", JsonValue.Text(source)),
-        new JsonField("files", JsonValue.List(files))
+        JsonField("id", JsonValue.Text(entry.id)),
+        JsonField("title", JsonValue.Text(entry.title)),
+        JsonField("source", JsonValue.Text(source)),
+        JsonField("files", JsonValue.List(files))
       ])));
     }
     if (only != null && published.length + skipped != only.length) throw "Unknown example selection";
     AtomicWrite.text(destination + "/catalog.json",
       Json.print(JsonValue.Object(JsonObject.of([
-        new JsonField("version", JsonValue.Integer(Int64.ofInt(1))),
-        new JsonField("examples", JsonValue.List(published))
+        JsonField("version", JsonValue.Integer(Int64.ofInt(1))),
+        JsonField("examples", JsonValue.List(published))
       ]))));
     println('Published ${published.length} browser examples to $destination');
     return 0;

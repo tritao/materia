@@ -24,7 +24,6 @@ class WireSweepKerf {
   final velocityChange:Array<Float>;
   final normal:Array<Float>;
   final elapsed:Float;
-  final material:HotWireMaterial;
   final power:Float;
   final diameter:Float;
 
@@ -32,7 +31,7 @@ class WireSweepKerf {
       after:Array<Float>,
       seconds:Float,
       stationNormal:Array<Float>,
-      material:HotWireMaterial,
+      final material:HotWireMaterial,
       powerPerLength:Float,
       wireDiameter:Float) {
     if (before.length != 6 || after.length != 6 || stationNormal.length != 3 || !Math.isFinite(seconds)
@@ -43,7 +42,7 @@ class WireSweepKerf {
     for (value in before.concat(after).concat(stationNormal)) {
       if (!Math.isFinite(value)) throw "Wire sweep kerf observations must be finite";
     }
-    var length = norm(stationNormal);
+    final length = norm(stationNormal);
     if (!(length > 0) || !Math.isFinite(length)) throw "Wire sweep kerf needs a nonzero station normal";
     a = before.copy();
     d = [for (i in 0...3) before[i + 3] - before[i]];
@@ -52,7 +51,6 @@ class WireSweepKerf {
     velocityChange = [for (value in change) value / seconds];
     normal = [for (value in stationNormal) value / length];
     elapsed = seconds;
-    this.material = material;
     power = powerPerLength;
     diameter = wireDiameter;
     for (value in d.concat(change).concat(velocity).concat(velocityChange)) {
@@ -69,13 +67,13 @@ class WireSweepKerf {
       || !Math.isFinite(sMin) || !Math.isFinite(sMax) || sMin < 0 || sMax > 1 || sMin >= sMax) {
       throw "Wire sweep kerf needs positive accuracy and finite subdivision budgets";
     }
-    var result:Array<WireKerfPiece> = [];
+    final result:Array<WireKerfPiece> = [];
     var cells = 0;
     function visit(s0:Float, s1:Float, t0:Float, t1:Float, depth:Int):Void {
       if (++cells > maxCells) throw "Wire sweep kerf exhausted its cell budget";
-      var bound = range(s0, s1, t0, t1);
+      final bound = range(s0, s1, t0, t1);
       if (bound.max - bound.min <= radiusTolerance) {
-        result.push(new WireKerfPiece(from: s0, to: s1, start: t0, end: t1, radius: bound.max, minRadius: bound.min));
+        result.push(WireKerfPiece(from: s0, to: s1, start: t0, end: t1, radius: bound.max, minRadius: bound.min));
         return;
       }
       if (depth >= maxDepth) throw "Wire sweep kerf exhausted its depth budget";
@@ -83,20 +81,20 @@ class WireSweepKerf {
       // sum instead of max avoids starving axial splits when one half saturates
       // at maxKerf while the other still spans the transition. Pure translation
       // needs axial pieces only; do not multiply those by needless time cells.
-      var sm = (s0 + s1) / 2;
-      var tm = (t0 + t1) / 2;
-      var sa = range(s0, sm, t0, t1);
-      var sb = range(sm, s1, t0, t1);
-      var ta = range(s0, s1, t0, tm);
-      var tb = range(s0, s1, tm, t1);
-      var sSum = (sa.max - sa.min) + (sb.max - sb.min);
-      var tSum = (ta.max - ta.min) + (tb.max - tb.min);
-      var width = bound.max - bound.min;
-      var sGain = 2 * width - sSum;
-      var tGain = 2 * width - tSum;
+      final sm = (s0 + s1) / 2;
+      final tm = (t0 + t1) / 2;
+      final sa = range(s0, sm, t0, t1);
+      final sb = range(sm, s1, t0, t1);
+      final ta = range(s0, s1, t0, tm);
+      final tb = range(s0, s1, tm, t1);
+      final sSum = (sa.max - sa.min) + (sb.max - sb.min);
+      final tSum = (ta.max - ta.min) + (tb.max - tb.min);
+      final width = bound.max - bound.min;
+      final sGain = 2 * width - sSum;
+      final tGain = 2 * width - tSum;
       // Neither helps yet where the wire turns about a point in the foam: the kerf goes from its largest at the pivot
       // to its smallest within a short stretch, and both halves still hold that stretch or none of it.
-      var splitS = if (Math.max(sGain, tGain) < 0.05 * width) variesAlongWire(s0, s1, t0, t1)
+      final splitS = if (Math.max(sGain, tGain) < 0.05 * width) variesAlongWire(s0, s1, t0, t1)
         else if (sSum < tSum) true
         else if (tSum < sSum) false
         else variesAlongWire(s0, s1, t0, t1);
@@ -114,7 +112,8 @@ class WireSweepKerf {
 
   /** Whether the cutting velocity changes more along this part of the wire than over this part of the time. */
   function variesAlongWire(s0:Float, s1:Float, t0:Float, t1:Float):Bool {
-    var along = 0.0, over = 0.0;
+    var along = 0.0;
+    var over = 0.0;
     for (t in [t0, t1])
       along = Math.max(along, norm(cross(velocityChange, [for (i in 0...3) d[i] + t * change[i]])));
     for (s in [s0, s1])
@@ -130,26 +129,26 @@ class WireSweepKerf {
   }
 
   function range(s0:Float, s1:Float, t0:Float, t1:Float):{min:Float, max:Float} {
-    var directions = [for (t in [t0, t1]) [for (i in 0...3) d[i] + t * change[i]]];
-    var span = normRange(directions);
+    final directions = [for (t in [t0, t1]) [for (i in 0...3) d[i] + t * change[i]]];
+    final span = normRange(directions);
     if (!(span.min > 0)) throw "Wire sweep has unresolved coincident guides";
-    var dots = [for (v in directions) dot(v, normal)];
-    var dotMin = Math.min(dots[0], dots[1]);
-    var dotMax = Math.max(dots[0], dots[1]);
+    final dots = [for (v in directions) dot(v, normal)];
+    final dotMin = Math.min(dots[0], dots[1]);
+    final dotMax = Math.max(dots[0], dots[1]);
     if (dotMin <= 0 && dotMax >= 0) throw "Wire sweep crosses a station-parallel singularity";
-    var cosMin = Math.min(Math.abs(dotMin), Math.abs(dotMax)) / span.max;
-    var cosMax = Math.min(1, Math.max(Math.abs(dotMin), Math.abs(dotMax)) / span.min);
+    final cosMin = Math.min(Math.abs(dotMin), Math.abs(dotMax)) / span.max;
+    final cosMax = Math.min(1, Math.max(Math.abs(dotMin), Math.abs(dotMax)) / span.min);
     // cross(V(s),D(t)) is affine in s and t: the s*t term
     // cross(change,change) vanishes. Its rectangle extrema are at corners.
-    var crosses = [
+    final crosses = [
       for (s in [s0, s1]) for (t in [t0, t1]) cross([for (i in 0...3) velocity[i] + s * velocityChange[i]],
         [for (i in 0...3) d[i] + t * change[i]])
     ];
-    var speed = normRange(crosses);
-    var lowSpeed = speed.min / span.max;
-    var highSpeed = speed.max / span.min;
-    var baseMin = highSpeed > 0 ? material.k0 + material.k1 * power / highSpeed : Math.POSITIVE_INFINITY;
-    var baseMax = lowSpeed > 0 ? material.k0 + material.k1 * power / lowSpeed : Math.POSITIVE_INFINITY;
+    final speed = normRange(crosses);
+    final lowSpeed = speed.min / span.max;
+    final highSpeed = speed.max / span.min;
+    final baseMin = highSpeed > 0 ? material.k0 + material.k1 * power / highSpeed : Math.POSITIVE_INFINITY;
+    final baseMax = lowSpeed > 0 ? material.k0 + material.k1 * power / lowSpeed : Math.POSITIVE_INFINITY;
     // Face kerf is clamped AFTER tilt correction. Undo tilt only once,
     // preserving the physical wire diameter as the perpendicular floor.
     var low = Math.max(diameter, Math.min(material.maxKerf * cosMin, Math.max(material.minKerf * cosMin, baseMin))) / 2;
@@ -159,7 +158,7 @@ class WireSweepKerf {
       low = diameter / 2;
       high = diameter / 2;
     }
-    var padding = 256 * 2.220446049250313e-16 * Math.max(material.maxKerf, diameter);
+    final padding = 256 * 2.220446049250313e-16 * Math.max(material.maxKerf, diameter);
     if (!Math.isFinite(low) || !Math.isFinite(high) || high < low) throw "Wire sweep kerf bound overflow";
     return {min: Math.max(diameter / 2, low - padding), max: high + padding};
   }
@@ -174,14 +173,14 @@ class WireSweepKerf {
         a = Math.min(a, vector[axis]);
         b = Math.max(b, vector[axis]);
       }
-      var nearest = a <= 0 && b >= 0 ? 0.0 : Math.min(Math.abs(a), Math.abs(b));
+      final nearest = a <= 0 && b >= 0 ? 0.0 : Math.min(Math.abs(a), Math.abs(b));
       low += nearest * nearest;
       high += Math.max(a * a, b * b);
     }
-    var lower = Math.sqrt(low);
-    var upper = Math.sqrt(high);
+    final lower = Math.sqrt(low);
+    final upper = Math.sqrt(high);
     if (!Math.isFinite(lower) || !Math.isFinite(upper)) throw "Wire sweep vector bound overflow";
-    var padding = 128 * 2.220446049250313e-16 * Math.max(1e-30, upper);
+    final padding = 128 * 2.220446049250313e-16 * Math.max(1e-30, upper);
     return {min: Math.max(0, lower - padding), max: upper + padding};
   }
 

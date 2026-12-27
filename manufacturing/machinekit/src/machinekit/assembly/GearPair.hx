@@ -15,7 +15,7 @@ class GearPair extends MachineAssembly {
 
   /** Resolve the coupling from these parts. */
   public static function relation(driver:SpurGear, driven:SpurGear, alignment:Float):TransmissionRelation {
-    var result = new TransmissionRelation(
+    final result = TransmissionRelation(
       -alignment * driver.teeth / driven.teeth,
       DEFAULT_EFFICIENCY,
       null,
@@ -25,8 +25,6 @@ class GearPair extends MachineAssembly {
     return result;
   }
 
-  public final a:SpurGear;
-  public final b:SpurGear;
   public final centerDistance:Float;
   /** Derived operating pressure angle after the profile-shift centre-distance change. */
   public final operatingPressureAngle:Float;
@@ -37,16 +35,14 @@ class GearPair extends MachineAssembly {
   /** Rotation of `b` about its +Z axis, radians, in `0 <= angle < 2*pi/b.teeth`. */
   public final bRotation:Float;
 
-  public static function mesh(a:SpurGear, b:SpurGear):GearPair return new GearPair(a, b);
+  public static function mesh(a:SpurGear, b:SpurGear):GearPair return GearPair(a, b);
 
-  function new(a:SpurGear, b:SpurGear) {
+  function new(public final a:SpurGear, public final b:SpurGear) {
     super();
-    this.a = a;
-    this.b = b;
-    var distance = a.centerDistance(b);
-    var baseRadiusSum = (a.baseDiameter + b.baseDiameter) / 2;
+    final distance = a.centerDistance(b);
+    final baseRadiusSum = (a.baseDiameter + b.baseDiameter) / 2;
     if (!(distance > baseRadiusSum + 1e-10)) {
-      throw new machinekit.transmission.TransmissionDesignError("Gear profile shifts cannot mesh; choose compatible profile shifts");
+      throw machinekit.transmission.TransmissionDesignError("Gear profile shifts cannot mesh; choose compatible profile shifts");
     }
     centerDistance = distance;
     operatingPressureAngle = Math.acos(baseRadiusSum / distance);
@@ -57,7 +53,7 @@ class GearPair extends MachineAssembly {
     // space there; spaces sit half a pitch from teeth, so the turn t satisfies
     // t + (k + 1/2) * 2pi/z_b = pi, i.e. t = pi - pi/z_b (mod 2pi/z_b): zero for odd z_b and
     // half a tooth pitch (pi/z_b) for even z_b.
-    var step = 2 * Math.PI / b.teeth;
+    final step = 2 * Math.PI / b.teeth;
     var turn = Math.PI - Math.PI / b.teeth;
     turn -= step * Math.ffloor(turn / step + 1e-9);
     bRotation = turn < 1e-9 ? 0.0 : turn;
@@ -75,6 +71,6 @@ class GearPair extends MachineAssembly {
   /** World pose for `b` when `a` sits at the identity pose: translated to the centre distance
    * and turned by `bRotation` about +Z.
    */
-  public function pose():AssemblyFrame return new AssemblyFrame(centerDistance, 0, 0, 0, 0, Math.sin(bRotation / 2),
+  public function pose():AssemblyFrame return AssemblyFrame(centerDistance, 0, 0, 0, 0, Math.sin(bRotation / 2),
     Math.cos(bRotation / 2));
 }

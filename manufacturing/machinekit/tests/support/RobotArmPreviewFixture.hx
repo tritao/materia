@@ -14,7 +14,7 @@ class RobotArmPreviewFixture {
    * the workpiece from one pad to the other and back, on repeat.
    */
   public static function arm():Bytes {
-    var robot = new RobotArmFixture();
+    final robot = RobotArmFixture();
     var scene = AssemblyPreview.scene(robot, ASSEMBLY_ID);
     function onto(pad:String):Array<materia.project.SceneArtifact.SceneArtifactMissionStep> return [
       {kind: "pick", at: {occurrence: "workpiece", connector: "top"}},

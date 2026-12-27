@@ -22,7 +22,7 @@ class Values {
     var result = bases[0];
     var best = rank(result);
     for (i in 1...bases.length) {
-      var r = rank(bases[i]);
+      final r = rank(bases[i]);
       if (r < best) {
         result = bases[i];
         best = r;
@@ -37,7 +37,7 @@ class Values {
     var result = Basis.Derived;
     var best = rank(result);
     for (input in inputs) {
-      var r = rank(input);
+      final r = rank(input);
       if (r < best) {
         result = input;
         best = r;

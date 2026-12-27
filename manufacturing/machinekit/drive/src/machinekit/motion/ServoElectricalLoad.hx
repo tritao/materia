@@ -15,19 +15,26 @@ class ServoElectricalLoad {
   public final minimumBusVoltage:Float;
 
   public function new(actuator:AssemblyActuator, winding:ServoElectricalRating, driver:MotorDriver) {
-    var rated = actuator.ratedTorque, speed = actuator.ratedSpeed, curve = actuator.torqueSpeed;
+    final rated = actuator.ratedTorque;
+    final speed = actuator.ratedSpeed;
+    final curve = actuator.torqueSpeed;
     if (rated == null
       || speed == null || curve == null) {
       throw "Electrical sizing needs a servo's complete torque-speed curve";
     }
-    var ratedCurrent = rated / winding.torqueConstant;
+    final ratedCurrent = rated / winding.torqueConstant;
     ratedPower = (rated * speed / winding.mechanicalEfficiency
       + 3 * winding.phaseResistance * ratedCurrent * ratedCurrent) / driver.rating.efficiency;
-    var peak = ratedPower, regeneration = 0.0, amps = 0.0, volts = 0.0;
+    var peak = ratedPower;
+    var regeneration = 0.0;
+    var amps = 0.0;
+    var volts = 0.0;
     var index = 0;
     while (index < curve.length) {
-      var rate = curve[index], torque = curve[index + 1], current = torque / winding.torqueConstant;
-      var mechanical = rate * torque;
+      final rate = curve[index];
+      final torque = curve[index + 1];
+      final current = torque / winding.torqueConstant;
+      final mechanical = rate * torque;
       peak = Math.max(peak,
         (mechanical
         / winding.mechanicalEfficiency + 3 * winding.phaseResistance * current * current) / driver.rating.efficiency);

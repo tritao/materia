@@ -32,14 +32,6 @@ import robotkit.simulation.SimulationStepObserver;
  * channel, so a stop or a fault takes it to its safe value, off, and the arc goes out.
  */
 class SimulatedWelder implements SimulationStepObserver {
-  public final simulation:Simulation;
-  public final runtime:RobotRuntime;
-  public final robotIndex:Int;
-  public final linkIndex:Int;
-  public final arcChannel:String;
-  public final wireSpeedChannel:String;
-  public final voltageChannel:String;
-  public final sensorId:String;
   public final model:WeldArcModel;
   /** The supply is on and healthy; clear it to model a dropout of the mains or the gas. */
   public var supplyReady:Bool = true;
@@ -53,17 +45,17 @@ class SimulatedWelder implements SimulationStepObserver {
   var sequence:Int = 0;
   var lastTimestampNs:Null<Int64> = null;
 
-  public function new(simulation:Simulation,
-      runtime:RobotRuntime,
-      robotIndex:Int,
-      linkIndex:Int,
+  public function new(public final simulation:Simulation,
+      public final runtime:RobotRuntime,
+      public final robotIndex:Int,
+      public final linkIndex:Int,
       tipPosition:Array<Float>,
       wireDirection:Array<Float>,
       work:WeldWork,
-      arcChannel:String,
-      wireSpeedChannel:String,
-      voltageChannel:String,
-      sensorId:String,
+      public final arcChannel:String,
+      public final wireSpeedChannel:String,
+      public final voltageChannel:String,
+      public final sensorId:String,
       config:WeldArcConfig) {
     if (simulation == null || runtime == null || robotIndex < 0 || linkIndex < 0 || work == null
       || tipPosition == null || tipPosition.length != 3 || wireDirection == null || wireDirection.length != 3
@@ -71,21 +63,13 @@ class SimulatedWelder implements SimulationStepObserver {
       == null) {
       throw "Simulated welder needs a simulation, robot, link, tip, wire direction, work, channels and sensor";
     }
-    var length = Math.sqrt(wireDirection[0]
+    final length = Math.sqrt(wireDirection[0]
       * wireDirection[0] + wireDirection[1] * wireDirection[1] + wireDirection[2] * wireDirection[2]);
     if (!(length > 0)) throw "Simulated welder needs a wire direction";
-    this.simulation = simulation;
-    this.runtime = runtime;
-    this.robotIndex = robotIndex;
-    this.linkIndex = linkIndex;
-    this.work = new processkit.tool.GroundedWork().addWork(work);
+    this.work = processkit.tool.GroundedWork().addWork(work);
     this.tipPosition = tipPosition.copy();
     this.wireDirection = [for (axis in wireDirection) axis / length];
-    this.arcChannel = arcChannel;
-    this.wireSpeedChannel = wireSpeedChannel;
-    this.voltageChannel = voltageChannel;
-    this.sensorId = sensorId;
-    this.model = new WeldArcModel(config);
+    this.model = WeldArcModel(config);
   }
 
   /** The latest reading. */
@@ -96,7 +80,7 @@ class SimulatedWelder implements SimulationStepObserver {
 
   /** Where the wire tip is now, in the world frame, in metres. */
   public function tip():Array<Float> {
-    var link = simulation.linkPose(robotIndex, linkIndex);
+    final link = simulation.linkPose(robotIndex, linkIndex);
     return place(link.position, link.rotation, tipPosition);
   }
 
@@ -104,24 +88,24 @@ class SimulatedWelder implements SimulationStepObserver {
   public function wireSpeed():Float return Math.max(0.0, analog(wireSpeedChannel));
 
   public function afterSimulationStep(sourceTimestampNs:Int64):Void {
-    var previous = lastTimestampNs;
+    final previous = lastTimestampNs;
     lastTimestampNs = sourceTimestampNs;
     // Source time is monotonic across resets; a session reset (which calls `reset`) starts over from zero.
-    var dt = previous == null ? 0.0 : Math.max(0.0, Int64.toFloat(Int64.sub(sourceTimestampNs, previous)) * 1.0e-9);
-    var link = simulation.linkPose(robotIndex, linkIndex);
-    var tip = place(link.position, link.rotation, tipPosition);
-    var wire = turn(link.rotation, wireDirection);
-    var activeSupply = supply;
+    final dt = previous == null ? 0.0 : Math.max(0.0, Int64.toFloat(Int64.sub(sourceTimestampNs, previous)) * 1.0e-9);
+    final link = simulation.linkPose(robotIndex, linkIndex);
+    final tip = place(link.position, link.rotation, tipPosition);
+    final wire = turn(link.rotation, wireDirection);
+    final activeSupply = supply;
     if (activeSupply != null) {
-      var touching = work.distance(tip[0], tip[1], tip[2]) <= WeldArcModel.STRIKE_REACH;
-      var ahead = work.ray(tip[0], tip[1], tip[2], wire[0], wire[1], wire[2], WeldArcModel.STRIKE_REACH);
+      final touching = work.distance(tip[0], tip[1], tip[2]) <= WeldArcModel.STRIKE_REACH;
+      final ahead = work.ray(tip[0], tip[1], tip[2], wire[0], wire[1], wire[2], WeldArcModel.STRIKE_REACH);
       deviceReading = activeSupply.observe(dt,
         sourceTimestampNs,
         supplyReady && (touching || ahead <= WeldArcModel.STRIKE_REACH));
       return;
     }
-    var reading = model.step(dt,
-      new WeldArcInput(arcCommanded: digital(arcChannel),
+    final reading = model.step(dt,
+      WeldArcInput(arcCommanded: digital(arcChannel),
       wireSpeed: Math.max(0.0, analog(wireSpeedChannel)),
       voltageSet: analog(voltageChannel),
       supplyReady:,
@@ -129,7 +113,7 @@ class SimulatedWelder implements SimulationStepObserver {
       wireDistance: work.ray(tip[0], tip[1], tip[2], wire[0], wire[1], wire[2], WeldArcModel.STRIKE_REACH)));
     // Geometry above comes from this completed physics tick. Observer time controls the
     // process integration, but the observation timestamp belongs to the sampled physics clock.
-    var snapshot = runtime.snapshot();
+    final snapshot = runtime.snapshot();
     runtime.publishSensorFrame(sensorId,
       WeldSensor.values(reading),
       Int64.ofInt(++sequence),
@@ -159,14 +143,19 @@ class SimulatedWelder implements SimulationStepObserver {
   };
 
   static function place(position:Array<Float>, rotation:Array<Float>, local:Array<Float>):Array<Float> {
-    var moved = turn(rotation, local);
+    final moved = turn(rotation, local);
     return [position[0] + moved[0], position[1] + moved[1], position[2] + moved[2]];
   }
 
   /** `v` turned by the xyzw quaternion `q`. */
   static function turn(q:Array<Float>, v:Array<Float>):Array<Float> {
-    var x = q[0], y = q[1], z = q[2], w = q[3];
-    var tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+    final x = q[0];
+    final y = q[1];
+    final z = q[2];
+    final w = q[3];
+    final tx = 2 * (y * v[2] - z * v[1]);
+    final ty = 2 * (z * v[0] - x * v[2]);
+    final tz = 2 * (x * v[1] - y * v[0]);
     return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
   }
 }

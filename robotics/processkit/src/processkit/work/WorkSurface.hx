@@ -14,23 +14,17 @@ import spatialkit.Transform3;
  * in `surfaceFrameId`.
  */
 class WorkSurface {
-  public final id:WorkSurfaceId;
-  public final frameId:String;
   public final surfaceFrameId:String;
-  public final frame_T_surface:Transform3;
-  public final boundary:Polygon2;
   public final exclusions:Array<Polygon2>;
-  public final tolerance:Float;
-  public final materialTag:String;
   public final provenance:Provenance;
 
-  public function new(id:WorkSurfaceId,
-      frameId:String,
-      frame_T_surface:Transform3,
-      boundary:Polygon2,
+  public function new(public final id:WorkSurfaceId,
+      public final frameId:String,
+      public final frame_T_surface:Transform3,
+      public final boundary:Polygon2,
       ?exclusions:Array<Polygon2>,
-      tolerance:Float = 0.002,
-      materialTag:String = "",
+      public final tolerance:Float = 0.002,
+      public final materialTag:String = "",
       ?provenance:Provenance,
       ?surfaceFrameId:String) {
     if (id == null || id == "") throw "WorkSurface requires a non-empty id";
@@ -38,17 +32,11 @@ class WorkSurface {
     if (frame_T_surface == null) throw "WorkSurface requires a frame_T_surface transform";
     if (boundary == null) throw "WorkSurface requires a boundary polygon";
     if (!Math.isFinite(tolerance) || tolerance < 0.0) throw "WorkSurface tolerance must be finite and non-negative";
-    this.id = id;
-    this.frameId = frameId;
     this.surfaceFrameId = surfaceFrameId ?? id;
-    this.frame_T_surface = frame_T_surface;
-    this.boundary = boundary;
     this.exclusions = exclusions?.copy() ?? [];
-    this.tolerance = tolerance;
-    this.materialTag = materialTag;
-    this.provenance = provenance ?? new Provenance(id, SourceKind.Design);
+    this.provenance = provenance ?? Provenance(id, SourceKind.Design);
   }
 
   /** The `frameId -> surfaceFrameId` registration edge, ready for `FrameTree3.add`. */
-  public function frameEdge():FrameTransform3 return new FrameTransform3(frameId, surfaceFrameId, frame_T_surface);
+  public function frameEdge():FrameTransform3 return FrameTransform3(frameId, surfaceFrameId, frame_T_surface);
 }

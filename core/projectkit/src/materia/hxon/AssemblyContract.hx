@@ -52,7 +52,7 @@ class AssemblyContract {
   public static function resolve(document:Document):Result<AssemblyContractKind, String> {
     final source = document.source;
     function reject(at:Int, message:String):Result<AssemblyContractKind, String>
-      return Err("Assembly contract: " + new Problem(at, message).describe(source));
+      return Err("Assembly contract: " + Problem(at, message).describe(source));
     if (document.roots.length != 1) return reject(0, "expected one root block");
     final root = document.roots[0];
     var declared:Null<String> = null;

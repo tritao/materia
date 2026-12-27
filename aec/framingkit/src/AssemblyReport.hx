@@ -8,8 +8,10 @@ class AssemblyReport {
     "&gt;");
 
   public static function read(plan:AssemblyPlan):String {
-    final out = new StringBuilder();
-    final prod = plan.production, checks = plan.checks, limit = plan.limits;
+    final out = StringBuilder();
+    final prod = plan.production;
+    final checks = plan.checks;
+    final limit = plan.limits;
     out.append('# Assembly review · ${plan.label} · ${limit.revision}\n\n');
     out.append('**${prod.audit.members} pieces · ${plan.kits.length} kits · ${rounded(prod.audit.kg)} kg nominal steel**\n\n');
     out.append('Packing targets are ${limit.mass} kg, ${limit.count} pieces and ${limit.span} mm per kit. '
@@ -56,11 +58,14 @@ class AssemblyReport {
   }
 
   static function locator(plan:AssemblyPlan):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     for (level in plan.frame.building.storeys) {
       final walls = plan.frame.walls.filter(r -> r.storey.id == level.id).map(r -> r.wall);
       if (walls.length == 0) continue;
-      var west = walls[0].left(), east = walls[0].right(), north = walls[0].top(), south = walls[0].bottom();
+      var west = walls[0].left();
+      var east = walls[0].right();
+      var north = walls[0].top();
+      var south = walls[0].bottom();
       for (w in walls) {
         west = Math.min(west, w.left());
         east = Math.max(east, w.right());
@@ -72,7 +77,8 @@ class AssemblyReport {
       function y(v:Float):Float return rounded(180 - (v - (north + south) / 2) * scale);
       out.append('<section><svg viewBox="0 0 530 360" aria-label="Select a wall">');
       for (w in walls) {
-        final cx = x((w.left() + w.right()) / 2), cy = y((w.bottom() + w.top()) / 2);
+        final cx = x((w.left() + w.right()) / 2);
+        final cy = y((w.bottom() + w.top()) / 2);
         final id = escape(w.id).replace('"', "&quot;");
         out.append('<g data-host="$id" role="button" tabindex="0"><title>${escape(w.label)} · $id</title>'
           + '<rect x="${x(w.left())}" y="${y(w.top())}" width="${rounded((w.right()-w.left())*scale)}" height="${rounded((w.top()-w.bottom())*scale)}"/>'
@@ -89,7 +95,7 @@ class AssemblyReport {
   }
 
   public static function labels(plan:AssemblyPlan):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append(Embed.text("assembly-labels.html"));
     out.append('<h1>${escape(plan.label)}</h1><p>${plan.kits.length} kit cards · ${plan.production.audit.members} member labels · Review only</p>');
     out.append('<nav><select id="mode" aria-label="Label type"><option value="kits">Kit cards</option><option value="parts">Member labels</option></select>'
@@ -111,7 +117,8 @@ class AssemblyReport {
               + '<div>${k.status()} · ${k.handling}</div><footer>□ Received &nbsp; □ Checked &nbsp; · &nbsp; Review</footer></article>');
           } else {
             for (i in 0...k.pieces.length) {
-              final p = k.pieces[i], m = p.part.entry.member;
+              final p = k.pieces[i];
+              final m = p.part.entry.member;
               final hand = m.flipped ? "FLIPPED" : "BASE";
               out.append(header + '<b>${k.id}</b><em>-${i+1} · ${escape(m.mark())}</em>'
                 + '<div>${escape(m.component.id)}</div><div>${escape(m.profile)} · ${rounded(p.length)} mm cut · ${p.family.id}</div>'

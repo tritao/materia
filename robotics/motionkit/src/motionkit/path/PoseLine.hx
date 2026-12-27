@@ -8,28 +8,19 @@ class PoseLine implements PosePrimitive implements PosePositionBound {
     from,
     to,
     0.0);
-  public final start:PoseWaypoint;
-  public final end:PoseWaypoint;
-  public final policy:OrientationPolicy;
-  public final rotationWeight:Float;
-  public final feed:Float;
   final pathLength:Float;
 
-  public function new(start:PoseWaypoint,
-      end:PoseWaypoint, policy:OrientationPolicy, rotationWeight:Float, feed:Float) {
+  public function new(public final start:PoseWaypoint,
+      public final end:PoseWaypoint, public final policy:OrientationPolicy, public final rotationWeight:Float,
+      public final feed:Float) {
     if (start == null || end == null || policy == null) throw "Pose line needs endpoints and orientation policy";
     if (!Math.isFinite(rotationWeight) || rotationWeight <= 0.0
       || !Math.isFinite(feed) || feed <= 0.0) {
       throw "Pose line requires positive finite rotation weight and feed";
     }
-    this.start = start;
-    this.end = end;
-    this.policy = policy;
-    this.rotationWeight = rotationWeight;
-    this.feed = feed;
-    var distance = PoseMath.distance(start.pose, end.pose);
+    final distance = PoseMath.distance(start.pose, end.pose);
     // Roundoff translation must not parameterize a rotation over a vanishing length.
-    var angle = PoseMath.angle(start.pose, end.pose);
+    final angle = PoseMath.angle(start.pose, end.pose);
     pathLength = distance > 1e-10 || angle == 0.0 ? distance : rotationWeight * angle;
     if (pathLength <= 0.0) throw "Pose line needs translation or rotation";
   }
@@ -41,8 +32,8 @@ class PoseLine implements PosePrimitive implements PosePositionBound {
   public function orientationPolicy():OrientationPolicy return policy;
   public function derivativesAt(distance:Float):PoseDerivatives {
     if (!Math.isFinite(distance) || distance < 0 || distance > pathLength) throw "Pose-line distance outside segment";
-    var angular = PoseMath.angularRates(start.pose, end.pose, distance / pathLength, policy, pathLength);
-    return new PoseDerivatives([
+    final angular = PoseMath.angularRates(start.pose, end.pose, distance / pathLength, policy, pathLength);
+    return PoseDerivatives([
       (end.pose.x - start.pose.x) / pathLength,
       (end.pose.y - start.pose.y) / pathLength,
       (end.pose.z - start.pose.z) / pathLength
@@ -54,7 +45,7 @@ class PoseLine implements PosePrimitive implements PosePositionBound {
 
   public function waypointAt(distance:Float):PoseWaypoint {
     if (!Math.isFinite(distance) || distance < 0.0 || distance > pathLength) throw "Pose-line distance outside segment";
-    var t = distance / pathLength;
+    final t = distance / pathLength;
     return PoseMath.interpolate(start,
       end,
       t,

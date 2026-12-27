@@ -50,44 +50,44 @@ class SanitaryFixtureBlueprint {
   public static function descriptor():ComponentDescriptor {
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<SanitaryFixtureBlueprintParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid SanitaryFixtureBlueprintParams: $error');
+      case Err(error): throw Exception('Invalid SanitaryFixtureBlueprintParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, [], build, describe);
+    return ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, [], build, describe);
   }
 
   static function profileOf(kind:String):FixtureProfile return switch kind {
-    case "wc": new FixtureProfile(360.0, 540.0, 420.0, 0.0, true, false, true, false, 15.0, 110.0, 6.0, 0.0,
+    case "wc": FixtureProfile(360.0, 540.0, 420.0, 0.0, true, false, true, false, 15.0, 110.0, 6.0, 0.0,
       "IfcSanitaryTerminal", "TOILETPAN");
-    case "shower": new FixtureProfile(900.0, 900.0, 2100.0, 0.0, true, true, true, false, 15.0, 50.0, 9.0, 0.0,
+    case "shower": FixtureProfile(900.0, 900.0, 2100.0, 0.0, true, true, true, false, 15.0, 50.0, 9.0, 0.0,
       "IfcSanitaryTerminal", "SHOWER");
-    case "towel_heater": new FixtureProfile(500.0, 100.0, 1200.0, 600.0, false, false, false, true, 0.0, 0.0, 0.0,
+    case "towel_heater": FixtureProfile(500.0, 100.0, 1200.0, 600.0, false, false, false, true, 0.0, 0.0, 0.0,
       500.0, "IfcSpaceHeater", "RADIATOR");
-    case "washer": new FixtureProfile(600.0, 600.0, 850.0, 0.0, true, false, true, true, 15.0, 40.0, 10.0, 2200.0,
+    case "washer": FixtureProfile(600.0, 600.0, 850.0, 0.0, true, false, true, true, 15.0, 40.0, 10.0, 2200.0,
       "IfcElectricAppliance", "WASHINGMACHINE");
-    case "water_heater": new FixtureProfile(500.0, 500.0, 1200.0, 400.0, true, true, true, true, 20.0, 32.0, 12.0,
+    case "water_heater": FixtureProfile(500.0, 500.0, 1200.0, 400.0, true, true, true, true, 20.0, 32.0, 12.0,
       2000.0, "IfcBoiler", "WATER");
-    default: new FixtureProfile(600.0, 460.0, 850.0, 0.0, true, true, true, false, 15.0, 40.0, 6.0, 0.0,
+    default: FixtureProfile(600.0, 460.0, 850.0, 0.0, true, true, true, false, 15.0, 40.0, 6.0, 0.0,
       "IfcSanitaryTerminal", "WASHHANDBASIN");
   };
 
   static function describe(inputs:Map<String, Value>, _host:Map<String, Value>):InterfaceState {
     final kind = readText(inputs, "kind") ?? "basin";
     final p = profileOf(kind);
-    final controls = new Map<String, FieldControl>();
+    final controls = Map<String, FieldControl>();
     controls.set("width",
-      new FieldControl(new ParameterHints([], 250.0, 1800.0), true, true, Number(p.defaultWidth, "length")));
+      FieldControl(ParameterHints([], 250.0, 1800.0), true, true, Number(p.defaultWidth, "length")));
     controls.set("depth",
-      new FieldControl(new ParameterHints([], 80.0, 1200.0), true, true, Number(p.defaultDepth, "length")));
+      FieldControl(ParameterHints([], 80.0, 1200.0), true, true, Number(p.defaultDepth, "length")));
     controls.set("height",
-      new FieldControl(new ParameterHints([], 100.0, 2200.0), true, true, Number(p.defaultHeight, "length")));
+      FieldControl(ParameterHints([], 100.0, 2200.0), true, true, Number(p.defaultHeight, "length")));
     controls.set("mountingHeight",
-      new FieldControl(new ParameterHints([], 0.0, 1800.0), true, true, Number(p.defaultMountingHeight, "length")));
+      FieldControl(ParameterHints([], 0.0, 1800.0), true, true, Number(p.defaultMountingHeight, "length")));
 
     final findings:Array<ComponentDiagnostic> = [];
     if (decodeParams(inputs) is Ok(params)) {
       collectFindings(params, findings);
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(inputs:Map<String, Value>, _host:Map<String, Value>):Result<Blueprint, String> {
@@ -116,7 +116,7 @@ class SanitaryFixtureBlueprint {
         features.push(boxFeature("rails", widthMm, 40.0, Math.max(100.0, heightMm - 80.0), 0.0, 40.0,
           mountingHeightMm + 40.0));
       case "washer":
-        features.push(new BlueprintFeature("drum_door", "cylinder", [
+        features.push(BlueprintFeature("drum_door", "cylinder", [
           "diameter" => Number(Math.min(widthMm, heightMm) * 0.55, "length"),
           "length" => Number(40.0, "length"),
           "ox" => Number(widthMm * 0.5, "length"),
@@ -124,7 +124,7 @@ class SanitaryFixtureBlueprint {
           "oz" => Number(mountingHeightMm + heightMm * 0.5, "length")
         ]));
       case "water_heater":
-        features.push(new BlueprintFeature("tank", "cylinder", [
+        features.push(BlueprintFeature("tank", "cylinder", [
           "diameter" => Number(Math.min(widthMm, depthMm), "length"),
           "length" => Number(heightMm, "length"),
           "ox" => Number(widthMm * 0.5, "length"),
@@ -186,7 +186,7 @@ class SanitaryFixtureBlueprint {
 
     final sku = 'ARCH-SAN-${params.kind.toUpperCase()}-${Math.round(widthMm)}x${Math.round(depthMm)}';
     final facets:Array<BlueprintFacet> = [
-      new BlueprintFacet("archkit.plumbing", [
+      BlueprintFacet("archkit.plumbing", [
         "kind" => Text(params.kind),
         "needsColdWater" => Boolean(p.hasCold),
         "needsHotWater" => Boolean(p.hasHot),
@@ -197,12 +197,12 @@ class SanitaryFixtureBlueprint {
         "flowRateLpm" => Number(p.flowRateLpm, ""),
         "powerW" => Number(p.powerW, "power")
       ]),
-      new BlueprintFacet("archkit.ifc", [
+      BlueprintFacet("archkit.ifc", [
         "entity" => Text(p.ifcEntity),
         "predefinedType" => Text(p.ifcPredefined),
         "objectType" => Text('sanitary_fixture.${params.kind}')
       ]),
-      new BlueprintFacet("archkit.supply", [
+      BlueprintFacet("archkit.supply", [
         "category" => Text("sanitary"),
         "sku" => Text(sku),
         "unit" => Text("ea"),
@@ -211,7 +211,7 @@ class SanitaryFixtureBlueprint {
       ])
     ];
 
-    return Ok(new Blueprint(ID, VERSION, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, VERSION, FeatureGraph(features), ports, facets, findings));
   }
 
   static function decodeParams(inputs:Map<String, Value>):Result<SanitaryFixtureBlueprintParams, String> {
@@ -222,17 +222,17 @@ class SanitaryFixtureBlueprint {
     final widthMm = params.width.toMm();
     final depthMm = params.depth.toMm();
     if (params.kind == "shower" && (widthMm < 750.0 || depthMm < 750.0)) {
-      out.push(new ComponentDiagnostic("sanitary.shower-footprint", "width",
+      out.push(ComponentDiagnostic("sanitary.shower-footprint", "width",
         'Shower footprint (${widthMm} x ${depthMm} mm) is below recommended 750 x 750 mm minimum', Warning));
     }
     if (params.kind == "wc" && depthMm < 480.0) {
-      out.push(new ComponentDiagnostic("sanitary.wc-depth", "depth",
+      out.push(ComponentDiagnostic("sanitary.wc-depth", "depth",
         'WC projection (${depthMm} mm) is unusually short', Warning));
     }
   }
 
   static function boxFeature(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(x, "length"),
       "y" => Number(y, "length"),
       "z" => Number(z, "length"),

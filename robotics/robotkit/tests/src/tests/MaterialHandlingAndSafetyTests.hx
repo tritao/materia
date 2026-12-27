@@ -94,26 +94,26 @@ class MaterialHandlingAndSafetyTests {
   }
 
   static function testForkMechanisms():Void {
-    var robot = new FakeRobot("fork-test") {
+    final robot = FakeRobot("fork-test") {
       jointNames = ["mast-lift", "fork-tilt", "fork-spread"],
       positions = [0.5, 0.1, 0.3],
       velocities = [0.0, -0.02, 0.0],
       efforts = [2.0, 0.5, 0.25]
     };
-    var config = new ForkConfig(new ForkAxisConfig("mast-lift", 0.0, 2.0),
-      new LoadLimits(1000.0, 600.0, 1.8),
-      new ForkAxisConfig("fork-tilt", -0.5, 0.7),
-      new ForkAxisConfig("fork-spread", 0.0, 0.8));
-    var forks = new Forks(robot, config);
-    var state = forks.state();
-    var stateTilt = state.tilt;
-    var stateSpread = state.spread;
+    final config = ForkConfig(ForkAxisConfig("mast-lift", 0.0, 2.0),
+      LoadLimits(1000.0, 600.0, 1.8),
+      ForkAxisConfig("fork-tilt", -0.5, 0.7),
+      ForkAxisConfig("fork-spread", 0.0, 0.8));
+    final forks = Forks(robot, config);
+    final state = forks.state();
+    final stateTilt = state.tilt;
+    final stateSpread = state.spread;
     check(Math.abs(state.lift.position - 0.5) < 1e-9 && stateTilt != null && Math.abs(stateTilt.velocity + 0.02) < 1e-9
       && stateSpread != null && Math.abs(stateSpread.effort - 0.25) < 1e-9,
       "ForkState maps named axes to robot snapshot position, velocity, and effort");
     equal(state.sourceClockId, "unspecified", "ForkState retains source clock identity");
 
-    var payload = new Payload(500.0, 1.0, 0.8, 0.7, 0.6, 0.0, 0.35);
+    final payload = Payload(500.0, 1.0, 0.8, 0.7, 0.6, 0.0, 0.35);
     forks.setLoadState(LoadState.carried(payload));
     forks.command(1.5, 0.2, 0.4);
     check(switch robot.lastCommand {
@@ -126,21 +126,21 @@ class MaterialHandlingAndSafetyTests {
         false;
     }, "Forks sends lift, tilt, and spread targets as one atomic batch");
 
-    forks.setLoadState(LoadState.carried(new Payload(1200.0, 1.0, 0.8, 0.7, 0.4)));
+    forks.setLoadState(LoadState.carried(Payload(1200.0, 1.0, 0.8, 0.7, 0.4)));
     throws(() -> forks.raise(1.0), "Forks rejects payloads above the configured mass envelope");
     forks.setLoadState(LoadState.carried(payload));
     throws(() -> forks.raise(2.0), "Forks enforces the configured maximum lift height");
     throws(() -> forks.spreadTo(1.0), "Forks enforces configured axis position limits");
-    throws(() -> new Forks(robot,
-      new ForkConfig(new ForkAxisConfig("missing-lift", 0.0, 1.0), new LoadLimits(100.0, 100.0, 1.0))),
+    throws(() -> Forks(robot,
+      ForkConfig(ForkAxisConfig("missing-lift", 0.0, 1.0), LoadLimits(100.0, 100.0, 1.0))),
       "Forks requires configured joint names to exist in the robot description");
-    throws(() -> new LoadState(null, true, true), "secured load state requires a payload value");
+    throws(() -> LoadState(null, true, true), "secured load state requires a payload value");
     check(!LoadState.unknown().observed && LoadState.empty().observed,
       "load state distinguishes unknown from confirmed empty");
   }
 
   static function testPerceptionSafetyPower():Void {
-    var lidar = new SensorFrame("front-lidar",
+    final lidar = SensorFrame("front-lidar",
       "lidar",
       "base",
       Int64.ofInt(8),
@@ -152,7 +152,7 @@ class MaterialHandlingAndSafetyTests {
       null,
       "robot-boot",
       "host-clock");
-    var imu = new SensorFrame("imu",
+    final imu = SensorFrame("imu",
       "imu",
       "base",
       Int64.ofInt(2),
@@ -164,16 +164,16 @@ class MaterialHandlingAndSafetyTests {
       null,
       "robot-boot",
       "host-clock");
-    var perception = new LidarObstaclePerception(10.0, 0.2, 0.05, 0.85);
-    var observed = perception.observe([lidar, imu]);
-    var obstacles = observed.obstacles();
+    final perception = LidarObstaclePerception(10.0, 0.2, 0.05, 0.85);
+    final observed = perception.observe([lidar, imu]);
+    final obstacles = observed.obstacles();
     equal(obstacles.length, 2, "LiDAR perception emits hits and ignores max-range and zero rays");
     check(Math.abs(obstacles[0].detection.pose.x - 1.0) < 1e-9
       && Math.abs(obstacles[1].detection.pose.x + 0.5) < 1e-9 && obstacles[1].detection.frameId == "base",
       "LiDAR obstacle values retain planar coordinates and source frame");
     equal(obstacles[0].detection.sourceClockId, "robot-boot", "semantic obstacle preserves source clock identity");
-    var mapEstimate = new LocalizationState(Int64.ofInt(4),
-      new Pose2(5.0, 2.0, Math.PI * 0.5),
+    final mapEstimate = LocalizationState(Int64.ofInt(4),
+      Pose2(5.0, 2.0, Math.PI * 0.5),
       "map",
       "base",
       PoseCovariance2.zero(),
@@ -182,52 +182,52 @@ class MaterialHandlingAndSafetyTests {
       Int64.ofInt(150),
       "robot-boot",
       "host-clock");
-    var perceptionModel = new RobotModel("framed-perception");
-    var perceptionBase = perceptionModel.addLink(new Link("base", "base"));
-    var mast = perceptionModel.addLink(new Link("mast", "mast"));
-    var mastLift = perceptionModel.addJoint(new Joint("mast-lift", JointType.Prismatic, perceptionBase, mast));
-    mastLift.limits = new JointLimits(0.0, 1.5, 0.5, 100.0);
-    var laserMount = perceptionModel.addFrame(new Frame("laser mount", perceptionBase, "laser"));
+    final perceptionModel = RobotModel("framed-perception");
+    final perceptionBase = perceptionModel.addLink(Link("base", "base"));
+    final mast = perceptionModel.addLink(Link("mast", "mast"));
+    final mastLift = perceptionModel.addJoint(Joint("mast-lift", JointType.Prismatic, perceptionBase, mast));
+    mastLift.limits = JointLimits(0.0, 1.5, 0.5, 100.0);
+    final laserMount = perceptionModel.addFrame(Frame("laser mount", perceptionBase, "laser"));
     laserMount.position = [0.2, 0.0, 0.3];
     laserMount.rotation = [0.0, 0.0, Math.sin(Math.PI * 0.25), Math.cos(Math.PI * 0.25)];
-    var mountedLidar = perceptionModel.addSensor(new Sensor("front-lidar", "lidar"));
+    final mountedLidar = perceptionModel.addSensor(Sensor("front-lidar", "lidar"));
     mountedLidar.frame = laserMount;
-    var mastCameraMount = perceptionModel.addFrame(new Frame("mast camera mount", mast, "mast-camera"));
+    final mastCameraMount = perceptionModel.addFrame(Frame("mast camera mount", mast, "mast-camera"));
     mastCameraMount.position = [0.4, 0.0, 0.2];
-    var perceptionFrames = FrameTree2.fromRobotModel(perceptionModel, "base");
-    var authoredMount = perceptionFrames.lookup("base", "laser");
+    final perceptionFrames = FrameTree2.fromRobotModel(perceptionModel, "base");
+    final authoredMount = perceptionFrames.lookup("base", "laser");
     check(Math.abs(authoredMount.x - 0.2) < 1e-9 && Math.abs(authoredMount.yaw - Math.PI * 0.5) < 1e-9,
       "planar frame tree compiles body sensor mounts from the robot model");
     throws(() -> perceptionFrames.lookup("base", "mast-camera"),
       "model frame helper omits articulated-link mounts that need joint-state transforms");
-    var articulatedBlueprint = RobotRuntimeCompiler.compile(perceptionModel, new robotkit.profile.RobotProfile());
-    var articulatedTree = RobotFrameTree2.fromSnapshot(perceptionModel,
+    final articulatedBlueprint = RobotRuntimeCompiler.compile(perceptionModel, robotkit.profile.RobotProfile());
+    final articulatedTree = RobotFrameTree2.fromSnapshot(perceptionModel,
       articulatedBlueprint,
-      new RobotSnapshot("mast", Int64.ofInt(1), Int64.ofInt(100), [0.75], [0.0], [0.0], 1, 0),
+      RobotSnapshot("mast", Int64.ofInt(1), Int64.ofInt(100), [0.75], [0.0], [0.0], 1, 0),
       "base");
-    var mastCamera = articulatedTree.lookup("base", "mast-camera");
+    final mastCamera = articulatedTree.lookup("base", "mast-camera");
     check(Math.abs(mastCamera.x - 0.4) < 1e-9 && Math.abs(mastCamera.y) < 1e-9,
       "snapshot frame tree resolves an elevated sensor through its current lift joint");
 
-    var rotatingModel = new RobotModel("rotating-frame");
-    var rotatingBase = rotatingModel.addLink(new Link("base", "base"));
-    var turret = rotatingModel.addLink(new Link("turret", "turret"));
-    var turretJoint = rotatingModel.addJoint(new Joint("turret-yaw", JointType.Revolute, rotatingBase, turret));
-    turretJoint.limits = new JointLimits(-Math.PI, Math.PI, 2.0, 100.0);
-    var turretFrame = rotatingModel.addFrame(new Frame("turret sensor", turret, "turret-sensor"));
+    final rotatingModel = RobotModel("rotating-frame");
+    final rotatingBase = rotatingModel.addLink(Link("base", "base"));
+    final turret = rotatingModel.addLink(Link("turret", "turret"));
+    final turretJoint = rotatingModel.addJoint(Joint("turret-yaw", JointType.Revolute, rotatingBase, turret));
+    turretJoint.limits = JointLimits(-Math.PI, Math.PI, 2.0, 100.0);
+    final turretFrame = rotatingModel.addFrame(Frame("turret sensor", turret, "turret-sensor"));
     turretFrame.position = [1.0, 0.0, 0.0];
-    var rotatingBlueprint = RobotRuntimeCompiler.compile(rotatingModel, new robotkit.profile.RobotProfile());
-    var rotatingTree = RobotFrameTree2.fromSnapshot(rotatingModel,
+    final rotatingBlueprint = RobotRuntimeCompiler.compile(rotatingModel, robotkit.profile.RobotProfile());
+    final rotatingTree = RobotFrameTree2.fromSnapshot(rotatingModel,
       rotatingBlueprint,
-      new RobotSnapshot("turret", Int64.ofInt(1), Int64.ofInt(100), [Math.PI * 0.5], [0.0], [0.0], 1, 0),
+      RobotSnapshot("turret", Int64.ofInt(1), Int64.ofInt(100), [Math.PI * 0.5], [0.0], [0.0], 1, 0),
       "base");
-    var turretSensor = rotatingTree.lookup("base", "turret-sensor");
+    final turretSensor = rotatingTree.lookup("base", "turret-sensor");
     check(Math.abs(turretSensor.x) < 1e-9
       && Math.abs(turretSensor.y - 1.0) < 1e-9 && Math.abs(turretSensor.yaw - Math.PI * 0.5) < 1e-9,
       "snapshot frame tree composes revolute joint motion with an authored sensor mount");
-    var fixedLocalization = new FixedLocalization(mapEstimate);
-    var framed = new FrameAwarePerception(perception, fixedLocalization);
-    var framedSensor = new SensorFrame("front-lidar",
+    final fixedLocalization = FixedLocalization(mapEstimate);
+    final framed = FrameAwarePerception(perception, fixedLocalization);
+    final framedSensor = SensorFrame("front-lidar",
       "lidar",
       "laser",
       Int64.ofInt(9),
@@ -239,7 +239,7 @@ class MaterialHandlingAndSafetyTests {
       laserMount.rotation,
       "robot-boot",
       "host-clock");
-    var framedLidar = framed.observeRobotSnapshot(new RobotSnapshot("framed-lidar",
+    final framedLidar = framed.observeRobotSnapshot(RobotSnapshot("framed-lidar",
       Int64.ofInt(9),
       Int64.ofInt(140),
       [0.75],
@@ -255,7 +255,7 @@ class MaterialHandlingAndSafetyTests {
       articulatedBlueprint,
       "base",
       [framedSensor]);
-    var framedObstacle = framedLidar.obstacles()[0];
+    final framedObstacle = framedLidar.obstacles()[0];
     check(framedObstacle.detection.frameId == "map" && Math.abs(framedObstacle.detection.pose.x - 4.0) < 1e-9
       && Math.abs(framedObstacle.detection.pose.y - 2.2) < 1e-9
       && Math.abs(Pose2.wrapAngle(framedObstacle.detection.pose.yaw - Math.PI)) < 1e-9,
@@ -266,9 +266,9 @@ class MaterialHandlingAndSafetyTests {
 
     // A map explains the returns that land on it: a wall at the first ray's hit point goes, the
     // return on free floor stays.
-    var knownMap = new OccupancyGrid2(0.1, new Pose2(), 100, 50, "map", OccupancyCell.Free);
+    final knownMap = OccupancyGrid2(0.1, Pose2(), 100, 50, "map", OccupancyCell.Free);
     knownMap.setCell(40, 22, OccupancyCell.Occupied);
-    var mappedFrame = new SensorFrame("front-lidar",
+    final mappedFrame = SensorFrame("front-lidar",
       "lidar",
       "laser",
       Int64.ofInt(10),
@@ -280,7 +280,7 @@ class MaterialHandlingAndSafetyTests {
       laserMount.rotation,
       "robot-boot",
       "host-clock");
-    var mappedSnapshot = new RobotSnapshot("framed-lidar",
+    final mappedSnapshot = RobotSnapshot("framed-lidar",
       Int64.ofInt(10),
       Int64.ofInt(140),
       [0.75],
@@ -292,18 +292,18 @@ class MaterialHandlingAndSafetyTests {
       [mappedFrame],
       "robot-boot",
       "host-clock");
-    var unmapped = new FrameAwarePerception(perception,
-      new FixedLocalization(mapEstimate)).observeRobotSnapshot(mappedSnapshot,
+    final unmapped = FrameAwarePerception(perception,
+      FixedLocalization(mapEstimate)).observeRobotSnapshot(mappedSnapshot,
       perceptionModel,
       articulatedBlueprint,
       "base",
       [mappedFrame]);
     equal(unmapped.obstacles().length, 2, "without a map both returns are obstacles");
-    var mappedPerception = new FrameAwarePerception(perception,
-      new FixedLocalization(mapEstimate),
+    final mappedPerception = FrameAwarePerception(perception,
+      FixedLocalization(mapEstimate),
       null,
-      new LidarMapFilter(knownMap, 0.1, 10.0));
-    var leftOver = mappedPerception.observeRobotSnapshot(mappedSnapshot,
+      LidarMapFilter(knownMap, 0.1, 10.0));
+    final leftOver = mappedPerception.observeRobotSnapshot(mappedSnapshot,
       perceptionModel,
       articulatedBlueprint,
       "base",
@@ -313,12 +313,12 @@ class MaterialHandlingAndSafetyTests {
       "a LiDAR map filter drops the returns the map explains and keeps the rest");
     equal(mappedFrame.values.get(0), 1.0, "the map filter does not change the frame it was given");
 
-    var scanRanges = [for (_ in 0...64) 10.0];
+    final scanRanges = [for (_ in 0...64) 10.0];
     scanRanges[0] = 2.0;
     scanRanges[63] = 2.0;
     scanRanges[10] = 1.0;
     scanRanges[11] = 1.0;
-    var clustered = perception.observe([new SensorFrame("dense-lidar",
+    final clustered = perception.observe([SensorFrame("dense-lidar",
       "lidar",
       "laser",
       Int64.ofInt(9),
@@ -330,13 +330,13 @@ class MaterialHandlingAndSafetyTests {
       null,
       "robot-boot",
       "host-clock")]);
-    var clusteredObstacles = clustered.obstacles();
+    final clusteredObstacles = clustered.obstacles();
     check(clusteredObstacles.length == 2 && clusteredObstacles[0].detection.confidence > perception.minConfidence
       && clusteredObstacles[0].detection.pose.x > 1.9
       && Math.abs(clusteredObstacles[0].detection.pose.y) < 0.11 && clusteredObstacles[0].halfLengthMeters > 0.0,
       "LiDAR clustering merges nearby returns across the circular scan seam");
-    var partialScan = new LidarObstaclePerception(10.0,
-      0.1, 0.05, 0.5, 0.1, -Math.PI * 0.5, Math.PI).observe([new SensorFrame("front-scan",
+    final partialScan = LidarObstaclePerception(10.0,
+      0.1, 0.05, 0.5, 0.1, -Math.PI * 0.5, Math.PI).observe([SensorFrame("front-scan",
       "lidar",
       "laser",
       Int64.ofInt(10),
@@ -353,47 +353,47 @@ class MaterialHandlingAndSafetyTests {
       "LiDAR perception respects configured start angle and partial field of view");
     equal(observed.detections().length, 2, "a perception snapshot keeps its detections across later scans");
 
-    var palletDetection = new Detection("pallet-1",
+    final palletDetection = Detection("pallet-1",
       "pallet",
       0.95,
-      new Pose2(2.0, 1.0, 0.2),
+      Pose2(2.0, 1.0, 0.2),
       "laser",
       Int64.ofInt(1),
       Int64.ofInt(200),
       Int64.ofInt(220),
       "camera-boot",
       "host-clock");
-    var pallet = new Pallet(palletDetection, 1.2, 0.8, 0.15);
-    var dock = new DockingTarget(new Detection("dock-1",
+    final pallet = Pallet(palletDetection, 1.2, 0.8, 0.15);
+    final dock = DockingTarget(Detection("dock-1",
       "dock",
       0.9,
-      new Pose2(4.0, 0.0, 0.0),
+      Pose2(4.0, 0.0, 0.0),
       "laser",
       Int64.ofInt(2),
       Int64.ofInt(210),
       Int64.ofInt(230),
       "camera-boot",
       "host-clock"),
-      new Pose2(3.0, 0.0, 0.0));
-    var semantic = new PerceptionSnapshot([palletDetection], [], [pallet], [dock]);
+      Pose2(3.0, 0.0, 0.0));
+    final semantic = PerceptionSnapshot([palletDetection], [], [pallet], [dock]);
     check(semantic.pallets()[0].lengthMeters == 1.2 && semantic.dockingTargets()[0].approachPose.x == 3.0,
       "perception values represent pallet and docking targets");
     var sceneTruth:PerceptionSnapshot = semantic;
-    var truthPerception = new GroundTruthPerception(() -> sceneTruth);
-    var truthObservation = truthPerception.observe([]);
+    final truthPerception = GroundTruthPerception(() -> sceneTruth);
+    final truthObservation = truthPerception.observe([]);
     check(truthObservation.pallets()[0].detection.id == "pallet-1"
       && truthObservation.dockingTargets()[0].detection.id == "dock-1",
       "ground-truth perception supplies semantic scene values through the perception API");
-    var framedTruth = new FrameAwarePerception(truthPerception,
-      new FixedLocalization(mapEstimate), perceptionFrames).observe([]);
-    var framedPallet = framedTruth.pallets()[0];
-    var framedDock = framedTruth.dockingTargets()[0];
+    final framedTruth = FrameAwarePerception(truthPerception,
+      FixedLocalization(mapEstimate), perceptionFrames).observe([]);
+    final framedPallet = framedTruth.pallets()[0];
+    final framedDock = framedTruth.dockingTargets()[0];
     check(framedPallet.detection.frameId == "map"
       && Math.abs(framedPallet.detection.pose.x - 3.0) < 1e-9 && framedDock.detection.frameId == "map"
       && Math.abs(framedDock.approachPose.x - 2.0) < 1e-9 && Math.abs(framedDock.approachPose.y - 2.2) < 1e-9,
       "frame-aware perception transforms pallet poses and docking approach poses");
-    var invalidEstimate = new FixedLocalization(new LocalizationState(Int64.ofInt(5),
-      new Pose2(),
+    final invalidEstimate = FixedLocalization(LocalizationState(Int64.ofInt(5),
+      Pose2(),
       "map",
       "base",
       PoseCovariance2.zero(),
@@ -402,10 +402,10 @@ class MaterialHandlingAndSafetyTests {
       Int64.ofInt(160),
       "robot-boot",
       "host-clock"));
-    throws(() -> new FrameAwarePerception(perception, invalidEstimate, perceptionFrames).observe([lidar]),
+    throws(() -> FrameAwarePerception(perception, invalidEstimate, perceptionFrames).observe([lidar]),
       "frame-aware perception refuses to project detections from invalid localization");
-    throws(() -> new FrameAwarePerception(perception,
-      new FixedLocalization(mapEstimate), new FrameTree2()).observe([new SensorFrame("unframed-lidar",
+    throws(() -> FrameAwarePerception(perception,
+      FixedLocalization(mapEstimate), FrameTree2()).observe([SensorFrame("unframed-lidar",
       "lidar",
       "unconnected-laser",
       Int64.ofInt(10),
@@ -418,22 +418,22 @@ class MaterialHandlingAndSafetyTests {
       "robot-boot",
       "host-clock")]),
       "frame-aware perception refuses disconnected sensor frames");
-    var tiltedModel = new RobotModel("tilted-sensor");
-    var tiltedBase = tiltedModel.addLink(new Link("base", "base"));
-    var tiltedMount = tiltedModel.addFrame(new Frame("tilted laser", tiltedBase, "tilted-laser"));
+    final tiltedModel = RobotModel("tilted-sensor");
+    final tiltedBase = tiltedModel.addLink(Link("base", "base"));
+    final tiltedMount = tiltedModel.addFrame(Frame("tilted laser", tiltedBase, "tilted-laser"));
     tiltedMount.rotation = [Math.sin(0.1), 0.0, 0.0, Math.cos(0.1)];
     throws(() -> FrameTree2.fromRobotModel(tiltedModel, "base"),
       "planar frame tree rejects authored sensor mounts with roll or pitch");
-    sceneTruth = new PerceptionSnapshot([], [obstacles[0]], [], []);
+    sceneTruth = PerceptionSnapshot([], [obstacles[0]], [], []);
     check(truthPerception.observe([lidar]).obstacles()[0].detection.id == obstacles[0].detection.id
       && truthPerception.observe([]).pallets().length == 0,
       "ground-truth perception reads current scene truth independently of sensor frames");
 
-    var envelope = new StoppingEnvelope(2.0, 0.5, 2.0);
+    final envelope = StoppingEnvelope(2.0, 0.5, 2.0);
     check(Math.abs(envelope.distanceMeters - 2.0) < 1e-9,
       "stopping envelope includes reaction distance and braking distance");
-    var restrictions:Array<SafetyRestriction> = [SpeedLimited(0.4), StopRequired("aisle blocked")];
-    var safety = new SafetyState(SafetyPhase.Restricted,
+    final restrictions:Array<SafetyRestriction> = [SpeedLimited(0.4), StopRequired("aisle blocked")];
+    final safety = SafetyState(SafetyPhase.Restricted,
       0.4,
       envelope,
       restrictions,
@@ -445,9 +445,9 @@ class MaterialHandlingAndSafetyTests {
     equal(safety.restrictions().length, 2, "safety state owns active restrictions");
     check(safety.speedLimitMetersPerSecond == 0.4 && safety.stoppingEnvelope.distanceMeters == 2.0,
       "safety state exposes current speed limit and stopping envelope");
-    throws(() -> new StoppingEnvelope(1.0, 0.0, 0.0), "stopping envelope requires positive deceleration");
+    throws(() -> StoppingEnvelope(1.0, 0.0, 0.0), "stopping envelope requires positive deceleration");
 
-    var battery = new BatteryState("traction-pack",
+    final battery = BatteryState("traction-pack",
       0.75,
       48.0,
       12.0,
@@ -459,26 +459,26 @@ class MaterialHandlingAndSafetyTests {
       720.0);
     check(battery.chargeFraction == 0.75 && battery.currentAmps > 0.0 && battery.remainingEnergyWattHours == 720.0,
       "battery state exposes charge, electrical state, and remaining energy");
-    throws(() -> new BatteryState("bad-pack", 1.1, 48.0, 0.0, 20.0, Int64.ofInt(0), Int64.ofInt(0), "battery",
+    throws(() -> BatteryState("bad-pack", 1.1, 48.0, 0.0, 20.0, Int64.ofInt(0), Int64.ofInt(0), "battery",
       "host"),
       "battery state rejects invalid charge fractions");
   }
 
   static function testLoadSafetyPolicy():Void {
-    var robot = new FakeRobot("load-safety") {
+    final robot = FakeRobot("load-safety") {
       jointNames = ["left-wheel", "right-wheel", "lift"],
       positions = [0.0, 0.0, 0.0],
       velocities = [0.0, 0.0, 0.0],
       efforts = [0.0, 0.0, 0.0]
     };
-    var base = new MobileBase(robot,
-      new DifferentialDrive(0, 1, 0.1, 0.5),
-      new MotionLimits(1.0, 2.0, 2.0, 3.0),
+    final base = MobileBase(robot,
+      DifferentialDrive(0, 1, 0.1, 0.5),
+      MotionLimits(1.0, 2.0, 2.0, 3.0),
       Footprint.rectangle(0.8, 0.6));
-    var forks = new Forks(robot,
-      new ForkConfig(new ForkAxisConfig("lift", 0.0, 2.0), new LoadLimits(1000.0, 600.0, 2.0)));
-    var policy = new LoadSafetyPolicy(base, forks, new LoadSafetyConfiguration());
-    var unknown = policy.state();
+    final forks = Forks(robot,
+      ForkConfig(ForkAxisConfig("lift", 0.0, 2.0), LoadLimits(1000.0, 600.0, 2.0)));
+    final policy = LoadSafetyPolicy(base, forks, LoadSafetyConfiguration());
+    final unknown = policy.state();
     check(unknown.phase == SafetyPhase.Restricted && base.motionLimits.maxLinearSpeed
       < base.nominalMotionLimits.maxLinearSpeed && switch unknown.restrictions()[0] {
         case LoadStateUnknown:
@@ -486,26 +486,26 @@ class MaterialHandlingAndSafetyTests {
         case _:
           false;
       }, "Load safety applies conservative motion limits when load state is unknown");
-    var unknownFootprint:Footprint = unknown.footprint ?? throw new Exception("Missing unknown footprint");
-    var baseFootprint:Footprint = base.footprint ?? throw new Exception("Missing base footprint");
+    final unknownFootprint:Footprint = unknown.footprint ?? throw Exception("Missing unknown footprint");
+    final baseFootprint:Footprint = base.footprint ?? throw Exception("Missing base footprint");
     check(unknownFootprint.radius > baseFootprint.radius,
       "Unknown load state expands the reported footprint by its configured margin");
 
     forks.setLoadState(LoadState.empty());
     var empty = policy.refresh();
-    var emptyLimits:MotionLimits = empty.effectiveMotionLimits ?? throw new Exception("Missing empty limits");
+    final emptyLimits:MotionLimits = empty.effectiveMotionLimits ?? throw Exception("Missing empty limits");
     check(empty.phase == SafetyPhase.Normal
       && base.motionLimits.maxLinearSpeed == base.nominalMotionLimits.maxLinearSpeed,
       "Confirmed empty forks restore nominal mobile limits");
-    base.command(new Twist2(0.8, 0.0), 1.0);
+    base.command(Twist2(0.8, 0.0), 1.0);
     empty = policy.refresh();
 
-    var payload = new Payload(500.0, 1.2, 0.8, 0.8, 0.6, 0.0, 0.4);
+    final payload = Payload(500.0, 1.2, 0.8, 0.8, 0.6, 0.0, 0.4);
     forks.setLoadState(LoadState.carried(payload));
-    var loaded = policy.refresh();
-    var loadedLimits:MotionLimits = loaded.effectiveMotionLimits ?? throw new Exception("Missing loaded limits");
-    var loadedFootprint:Footprint = loaded.footprint ?? throw new Exception("Missing loaded footprint");
-    var vertices = loadedFootprint.vertices();
+    final loaded = policy.refresh();
+    final loadedLimits:MotionLimits = loaded.effectiveMotionLimits ?? throw Exception("Missing loaded limits");
+    final loadedFootprint:Footprint = loaded.footprint ?? throw Exception("Missing loaded footprint");
+    final vertices = loadedFootprint.vertices();
     var maxX = vertices[0].x;
     for (point in vertices) maxX = Math.max(maxX, point.x);
     check(loaded.phase == SafetyPhase.Restricted && loadedLimits.maxLinearSpeed < emptyLimits.maxLinearSpeed
@@ -514,8 +514,8 @@ class MaterialHandlingAndSafetyTests {
       "Payload mass reduces driving limits and stopping margin while expanding the footprint");
 
     robot.positions[2] = 1.5;
-    var raised = policy.refresh();
-    var raisedLimits:MotionLimits = raised.effectiveMotionLimits ?? throw new Exception("Missing raised limits");
+    final raised = policy.refresh();
+    final raisedLimits:MotionLimits = raised.effectiveMotionLimits ?? throw Exception("Missing raised limits");
     var hasHeightRestriction = false;
     for (restriction in raised.restrictions()) {
       if (switch restriction {
@@ -531,62 +531,62 @@ class MaterialHandlingAndSafetyTests {
       "Raised forks further reduce turning speed and report the height restriction");
 
     robot.positions[2] = 0.0;
-    forks.setLoadState(LoadState.carried(new Payload(1200.0, 1.0, 0.8, 0.8, 0.4)));
-    var invalid = policy.refresh();
+    forks.setLoadState(LoadState.carried(Payload(1200.0, 1.0, 0.8, 0.8, 0.4)));
+    final invalid = policy.refresh();
     check(invalid.phase == SafetyPhase.ProtectiveStop
       && base.safetyStopRequired && invalid.speedLimitMetersPerSecond == 0.0,
       "Load envelope violations latch a protective stop in the mobile view");
-    throws(() -> base.command(new Twist2(0.1, 0.0), 0.1),
+    throws(() -> base.command(Twist2(0.1, 0.0), 0.1),
       "MobileBase blocks new motion commands while its load policy requires a stop");
     forks.setLoadState(LoadState.empty());
-    var recovered = policy.refresh();
+    final recovered = policy.refresh();
     check(recovered.phase == SafetyPhase.Normal && !base.safetyStopRequired,
       "A valid refreshed load state clears the policy stop and restores nominal limits");
-    base.command(new Twist2(0.1, 0.0), 0.1);
+    base.command(Twist2(0.1, 0.0), 0.1);
   }
 
   static function testSimulatedMaterialHandlingScenario():Void {
-    var modelDefinition = configuredForkliftModel();
-    var model = modelDefinition.model;
-    var modelProfile = modelDefinition.profile;
-    var blueprint = RobotRuntimeCompiler.compile(model, modelProfile);
-    var simulationHarness = new SimulationHarness(0.02);
+    final modelDefinition = configuredForkliftModel();
+    final model = modelDefinition.model;
+    final modelProfile = modelDefinition.profile;
+    final blueprint = RobotRuntimeCompiler.compile(model, modelProfile);
+    final simulationHarness = SimulationHarness(0.02);
 
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot("material-handling",
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint);
+    final robot = SimulatedRobot("material-handling",
       runtime,
       model.name,
       [for (link in model.links) link.name],
       [for (joint in model.joints) joint.name]);
-    var base = MobileBase.fromBlueprint(robot, blueprint);
-    var forks = Forks.fromBlueprint(robot, blueprint);
+    final base = MobileBase.fromBlueprint(robot, blueprint);
+    final forks = Forks.fromBlueprint(robot, blueprint);
     forks.setLoadState(LoadState.empty());
-    var loadSafety = new LoadSafetyPolicy(base, forks);
-    var localization = new SimulationTruthLocalization(simulation, 0, "map", "link/base");
-    var navigation = new Navigation(base, localization, 0.3, 0.45, 1.0);
-    var plant = new DifferentialDrivePlant(simulationHarness, 0, base);
-    var runner = new SkillRunner();
+    final loadSafety = LoadSafetyPolicy(base, forks);
+    final localization = SimulationTruthLocalization(simulation, 0, "map", "link/base");
+    final navigation = Navigation(base, localization, 0.3, 0.45, 1.0);
+    final plant = DifferentialDrivePlant(simulationHarness, 0, base);
+    final runner = SkillRunner();
     var tick = 0;
-    var timestep = 0.02;
+    final timestep = 0.02;
     var latestSnapshot:RobotSnapshot = plant.step(Int64.ofInt(tick++));
     localization.update(latestSnapshot);
     loadSafety.refresh();
-    var unloadedLimits = base.motionLimits;
-    var grid = new OccupancyGrid2(0.2, new Pose2(-1.0, -2.0), 40, 20, "map", OccupancyCell.Free);
-    var baseFootprint = base.footprint;
+    final unloadedLimits = base.motionLimits;
+    final grid = OccupancyGrid2(0.2, Pose2(-1.0, -2.0), 40, 20, "map", OccupancyCell.Free);
+    final baseFootprint = base.footprint;
     if (baseFootprint == null) throw "Forklift model did not provide a base footprint";
-    var unloadedCostmap = new Costmap2(grid, baseFootprint.radius, true, 0.3, 1.5);
-    var unloadedNavigator = new Navigator(navigation, new AStarPlanner(unloadedCostmap), unloadedCostmap);
+    final unloadedCostmap = Costmap2(grid, baseFootprint.radius, true, 0.3, 1.5);
+    final unloadedNavigator = Navigator(navigation, AStarPlanner(unloadedCostmap), unloadedCostmap);
 
-    var dockApproach = new Pose2(0.4, 0.0, 0.0);
-    var palletPose = new Pose2(1.4, 0.0, 0.0);
-    var pickApproach = new Pose2(0.9, 0.0, 0.0);
-    var placeApproach = new Pose2(2.7, 0.0, 0.0);
-    var chargerPose = new Pose2(3.4, 0.0, 0.0);
-    var chargerApproach = new Pose2(3.0, 0.0, 0.0);
+    final dockApproach = Pose2(0.4, 0.0, 0.0);
+    final palletPose = Pose2(1.4, 0.0, 0.0);
+    final pickApproach = Pose2(0.9, 0.0, 0.0);
+    final placeApproach = Pose2(2.7, 0.0, 0.0);
+    final chargerPose = Pose2(3.4, 0.0, 0.0);
+    final chargerApproach = Pose2(3.0, 0.0, 0.0);
     function detection(id:String, kind:String, pose:Pose2):Detection {
-      return new Detection(id,
+      return Detection(id,
         kind,
         0.98,
         pose,
@@ -599,19 +599,19 @@ class MaterialHandlingAndSafetyTests {
     }
     // Scene truth and a deterministic load sensor make pallet interaction
     // repeatable; chassis and fork actuation still advance through SimKit.
-    var groundTruth = new GroundTruthPerception(() -> {
-      var palletDetection = detection("pallet-17", "pallet", palletPose);
-      var dockDetection = detection("pallet-staging", "dock", palletPose);
-      var chargerDetection = detection("charger-1", "charger", chargerPose);
-      return new PerceptionSnapshot([],
+    final groundTruth = GroundTruthPerception(() -> {
+      final palletDetection = detection("pallet-17", "pallet", palletPose);
+      final dockDetection = detection("pallet-staging", "dock", palletPose);
+      final chargerDetection = detection("charger-1", "charger", chargerPose);
+      return PerceptionSnapshot([],
         [],
-        [new Pallet(palletDetection, 1.2, 0.8, 0.15)],
-        [new DockingTarget(dockDetection, dockApproach), new DockingTarget(chargerDetection, chargerApproach)]);
+        [Pallet(palletDetection, 1.2, 0.8, 0.15)],
+        [DockingTarget(dockDetection, dockApproach), DockingTarget(chargerDetection, chargerApproach)]);
     });
-    var scene = groundTruth.observe(latestSnapshot.sensors.toArray());
+    final scene = groundTruth.observe(latestSnapshot.sensors.toArray());
     check(scene.dockingTargets().length == 2 && scene.pallets().length == 1,
       "simulated scene supplies pallet and charger detections");
-    var observeNavigation:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
+    final observeNavigation:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
       latestSnapshot = snapshot;
       localization.update(snapshot);
       return groundTruth.observe(snapshot.sensors.toArray());
@@ -626,7 +626,7 @@ class MaterialHandlingAndSafetyTests {
         case SkillStatus.Running: true;
         default: false;
       }) && steps < 1500) {
-        var snapshot = plant.step(Int64.ofInt(tick++));
+        final snapshot = plant.step(Int64.ofInt(tick++));
         latestSnapshot = snapshot;
         observationHook(snapshot);
         loadSafety.refresh();
@@ -637,17 +637,17 @@ class MaterialHandlingAndSafetyTests {
       return status;
     }
 
-    var dock = new Dock(unloadedNavigator, scene.dockingTargets()[0], observeNavigation);
+    final dock = Dock(unloadedNavigator, scene.dockingTargets()[0], observeNavigation);
     check((switch (runSkill(dock)) {
       case SkillStatus.Succeeded: true;
       default: false;
     }) && runner.result() != null,
       "SkillRunner docks at the pallet staging pose in simulation");
 
-    var payload = new Payload(500.0, 1.2, 0.8, 0.15, 0.6, 0.0, 0.35);
-    var pickScene = groundTruth.observe(latestSnapshot.sensors.toArray());
-    var pallet = pickScene.pallets()[0];
-    var pick = new PickPallet(unloadedNavigator,
+    final payload = Payload(500.0, 1.2, 0.8, 0.15, 0.6, 0.0, 0.35);
+    final pickScene = groundTruth.observe(latestSnapshot.sensors.toArray());
+    final pallet = pickScene.pallets()[0];
+    final pick = PickPallet(unloadedNavigator,
       observeNavigation,
       forks,
       pallet,
@@ -664,7 +664,7 @@ class MaterialHandlingAndSafetyTests {
         forks.setLoadState(LoadState.carried(payload));
       }
     };
-    var pickStatus = runSkill(pick);
+    final pickStatus = runSkill(pick);
     observationHook = _ -> {};
     check((switch (pickStatus) {
       case SkillStatus.Succeeded: true;
@@ -673,28 +673,28 @@ class MaterialHandlingAndSafetyTests {
       && forks.loadState.payload == payload && Math.abs(forks.state().lift.position - 0.5) < 1e-6,
       "SkillRunner picks and secures the pallet after simulated fork actuation");
 
-    var loadedState = loadSafety.refresh();
-    var loadedLimits = base.motionLimits;
-    var loadedFootprint = loadedState.footprint;
+    final loadedState = loadSafety.refresh();
+    final loadedLimits = base.motionLimits;
+    final loadedFootprint = loadedState.footprint;
     if (loadedFootprint == null) throw "Forklift load policy did not provide both robot footprints";
     check(loadedState.phase == SafetyPhase.Restricted && loadedLimits.maxLinearSpeed < unloadedLimits.maxLinearSpeed
       && loadedLimits.maxLinearAcceleration < unloadedLimits.maxLinearAcceleration
       && loadedFootprint.radius > baseFootprint.radius,
       "confirmed pallet load lowers driving limits and expands the planning footprint");
 
-    var costmap = new Costmap2(grid, loadedFootprint.radius, true, 0.3, 1.5);
-    var planner = new AStarPlanner(costmap);
-    var loadedNavigator = new Navigator(navigation, planner, costmap);
-    var loadedGoalPose = new Pose2(2.4, 0.0, 0.0);
-    var loadedGoal = new GoTo(loadedNavigator,
-      new NavigationGoal(loadedGoalPose, "map", 0.12, 0.12), observeNavigation);
+    final costmap = Costmap2(grid, loadedFootprint.radius, true, 0.3, 1.5);
+    final planner = AStarPlanner(costmap);
+    final loadedNavigator = Navigator(navigation, planner, costmap);
+    final loadedGoalPose = Pose2(2.4, 0.0, 0.0);
+    final loadedGoal = GoTo(loadedNavigator,
+      NavigationGoal(loadedGoalPose, "map", 0.12, 0.12), observeNavigation);
     var maxLoadedCommand = 0.0;
     controlHook = () -> {
       maxLoadedCommand = Math.max(maxLoadedCommand, Math.abs(base.currentCommand().linear));
     };
-    var loadedStatus = runSkill(loadedGoal);
+    final loadedStatus = runSkill(loadedGoal);
     controlHook = () -> {};
-    var loadedEstimate = localization.state();
+    final loadedEstimate = localization.state();
     check((switch (loadedStatus) {
       case SkillStatus.Succeeded: true;
       default: false;
@@ -703,7 +703,7 @@ class MaterialHandlingAndSafetyTests {
       && loadedEstimate != null && Math.abs(loadedEstimate.pose.x - loadedGoalPose.x) <= 0.14,
       "goal-level GoTo reaches the delivery area within load-reduced speed limits");
 
-    var place = new PlacePallet(loadedNavigator,
+    final place = PlacePallet(loadedNavigator,
       observeNavigation,
       forks,
       payload,
@@ -719,7 +719,7 @@ class MaterialHandlingAndSafetyTests {
         forks.setLoadState(LoadState.empty());
       }
     };
-    var placeStatus = runSkill(place);
+    final placeStatus = runSkill(place);
     check((switch (placeStatus) {
       case SkillStatus.Succeeded: true;
       default: false;
@@ -730,10 +730,10 @@ class MaterialHandlingAndSafetyTests {
     check(base.motionLimits.maxLinearSpeed == unloadedLimits.maxLinearSpeed && !base.safetyStopRequired,
       "confirmed pallet release restores the unloaded motion limits");
 
-    var chargingScene = groundTruth.observe(latestSnapshot.sensors.toArray());
-    var chargerTarget = chargingScene.dockingTargets()[1];
-    var power = new FakePower();
-    power.battery = new BatteryState("traction-pack",
+    final chargingScene = groundTruth.observe(latestSnapshot.sensors.toArray());
+    final chargerTarget = chargingScene.dockingTargets()[1];
+    final power = FakePower();
+    power.battery = BatteryState("traction-pack",
       0.3,
       48.0,
       10.0,
@@ -742,7 +742,7 @@ class MaterialHandlingAndSafetyTests {
       latestSnapshot.receivedTimestampNs,
       latestSnapshot.sourceClockId,
       latestSnapshot.receivedClockId);
-    var charge = new Charge(loadedNavigator, chargerTarget, power, 0.8, observeNavigation);
+    final charge = Charge(loadedNavigator, chargerTarget, power, 0.8, observeNavigation);
     var chargeStatus = runner.start(charge);
     var chargeTicks = 0;
     while ((switch (chargeStatus) {
@@ -766,7 +766,7 @@ class MaterialHandlingAndSafetyTests {
       default: false;
     }) && runner.activeSkill() == charge,
       "Charge docks at the detected charger and waits while the battery is low");
-    power.battery = new BatteryState("traction-pack",
+    power.battery = BatteryState("traction-pack",
       0.85,
       48.0,
       -4.0,
@@ -787,52 +787,52 @@ class MaterialHandlingAndSafetyTests {
   }
 
   static function testForkliftSkillsOnSimulationAndReplay():Void {
-    var modelDefinition = configuredForkliftModel();
-    var model = modelDefinition.model;
-    var modelProfile = modelDefinition.profile;
-    var blueprint = RobotRuntimeCompiler.compile(model, modelProfile);
-    var linkNames = [for (link in model.links) link.name];
-    var jointNames = [for (joint in model.joints) joint.name];
-    var simulationHarness = new SimulationHarness(0.01);
+    final modelDefinition = configuredForkliftModel();
+    final model = modelDefinition.model;
+    final modelProfile = modelDefinition.profile;
+    final blueprint = RobotRuntimeCompiler.compile(model, modelProfile);
+    final linkNames = [for (link in model.links) link.name];
+    final jointNames = [for (joint in model.joints) joint.name];
+    final simulationHarness = SimulationHarness(0.01);
 
-    var simulation = simulationHarness.simulation;
-    var recordingPath = '/tmp/robotkit-${std.process.Environment.id()}-forklift-skills.mcap';
-    var writer = new McapRobotRecording(recordingPath, 4 * 1024 * 1024);
-    var sourceRobot = new SimulatedRobot("forklift",
+    final simulation = simulationHarness.simulation;
+    final recordingPath = '/tmp/robotkit-${std.process.Environment.id()}-forklift-skills.mcap';
+    final writer = McapRobotRecording(recordingPath, 4 * 1024 * 1024);
+    final sourceRobot = SimulatedRobot("forklift",
       simulation.addRobot(blueprint),
       "simulated forklift",
       linkNames,
       jointNames);
-    var simulatedRobot = new RecordingRobot(sourceRobot, writer);
-    var base = MobileBase.fromRobot(simulatedRobot, model, modelProfile);
-    var localization = new WheelOdometryLocalization(base);
-    var navigation = new Navigation(base, localization, 0.2, 0.2, 0.8);
-    var liveFootprint = base.footprint;
+    final simulatedRobot = RecordingRobot(sourceRobot, writer);
+    final base = MobileBase.fromRobot(simulatedRobot, model, modelProfile);
+    final localization = WheelOdometryLocalization(base);
+    final navigation = Navigation(base, localization, 0.2, 0.2, 0.8);
+    final liveFootprint = base.footprint;
     if (liveFootprint == null) throw "Forklift model did not provide a footprint";
-    var liveGrid = new OccupancyGrid2(0.1, new Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
-    var liveCostmap = new Costmap2(liveGrid, liveFootprint.radius);
-    var liveNavigator = new Navigator(navigation, new AStarPlanner(liveCostmap), liveCostmap);
-    var observeLive:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
+    final liveGrid = OccupancyGrid2(0.1, Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
+    final liveCostmap = Costmap2(liveGrid, liveFootprint.radius);
+    final liveNavigator = Navigator(navigation, AStarPlanner(liveCostmap), liveCostmap);
+    final observeLive:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
       localization.update(snapshot);
-      return new PerceptionSnapshot();
+      return PerceptionSnapshot();
     };
-    var forks = Forks.fromRobot(simulatedRobot, model, modelProfile);
+    final forks = Forks.fromRobot(simulatedRobot, model, modelProfile);
     simulationHarness.step(Int64.ofInt(1));
-    var configuredScan = new robotkit.core.ImmutableSensorArray(sourceRobot.streams().latestFrames());
+    final configuredScan = robotkit.core.ImmutableSensorArray(sourceRobot.streams().latestFrames());
     check(configuredScan.length == 1
       && configuredScan.get(0).sensorId == "sensor/front-lidar" && configuredScan.get(0).frameId == "frame/front-lidar"
       && configuredScan.get(0).linkId == "link/base" && configuredScan.get(0).mountPosition.get(0) == 0.35,
       "authored sensor frame and mount reach the simulated forklift observation");
-    var path = new Path([new Pose2(0.0, 0.0, 0.0), new Pose2(0.18, 0.0, 0.0)], "odom");
-    var pathSkill = new FollowPath(navigation, path, new NavigationGoal(path.goal(), "odom", 0.02, 0.1));
-    var skillRunner = new SkillRunner();
+    final path = Path([Pose2(0.0, 0.0, 0.0), Pose2(0.18, 0.0, 0.0)], "odom");
+    final pathSkill = FollowPath(navigation, path, NavigationGoal(path.goal(), "odom", 0.02, 0.1));
+    final skillRunner = SkillRunner();
     var liveStatus = skillRunner.start(pathSkill);
     check((switch (liveStatus) {
       case SkillStatus.Running: true;
       default: false;
     }) && skillRunner.activeSkill() == pathSkill,
       "SkillRunner starts one robot-local skill and exposes it as active");
-    var conflictingSkill = new FollowPath(navigation, path);
+    final conflictingSkill = FollowPath(navigation, path);
     throws(() -> skillRunner.start(conflictingSkill), "SkillRunner rejects a second skill while one is running");
     var ticks = 0;
     while (switch liveStatus {
@@ -842,7 +842,7 @@ class MaterialHandlingAndSafetyTests {
         false;
     }
       && ticks < 300) {
-      var observation = simulatedRobot.snapshot();
+      final observation = simulatedRobot.snapshot();
       liveStatus = skillRunner.update(observation, 0.01);
       if (switch liveStatus {
         case Running:
@@ -863,12 +863,12 @@ class MaterialHandlingAndSafetyTests {
       && ticks < 300 && skillRunner.activeSkill() == null && skillRunner.result() != null,
       "SkillRunner completes FollowPath and retains its terminal result");
     var liveSnapshot = simulatedRobot.snapshot();
-    var liveEstimate = localization.state();
-    var liveEstimateValue:LocalizationState = liveEstimate
-      ?? throw new Exception("Missing live estimate");
-    var cancelPose = new Pose2(liveEstimateValue.pose.x + 1.0, liveEstimateValue.pose.y, liveEstimateValue.pose.yaw);
-    var cancelPath = new Path([liveEstimateValue.pose, cancelPose], "odom");
-    var cancelledSkill = new FollowPath(navigation, cancelPath);
+    final liveEstimate = localization.state();
+    final liveEstimateValue:LocalizationState = liveEstimate
+      ?? throw Exception("Missing live estimate");
+    final cancelPose = Pose2(liveEstimateValue.pose.x + 1.0, liveEstimateValue.pose.y, liveEstimateValue.pose.yaw);
+    final cancelPath = Path([liveEstimateValue.pose, cancelPose], "odom");
+    final cancelledSkill = FollowPath(navigation, cancelPath);
     skillRunner.start(cancelledSkill);
     skillRunner.cancel();
     check((switch (skillRunner.status()) {
@@ -905,15 +905,15 @@ class MaterialHandlingAndSafetyTests {
       return status;
     }
     function livePose():Pose2 {
-      var estimate:LocalizationState = localization.state()
-        ?? throw new Exception("Missing estimate");
+      final estimate:LocalizationState = localization.state()
+        ?? throw Exception("Missing estimate");
       return estimate.pose;
     }
     function distance(a:Pose2, b:Pose2):Float return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
 
-    var dockStart = livePose();
-    var dockPose = new Pose2(dockStart.x + 0.3, dockStart.y, dockStart.yaw);
-    var dockDetection = new Detection("charger-dock",
+    final dockStart = livePose();
+    final dockPose = Pose2(dockStart.x + 0.3, dockStart.y, dockStart.yaw);
+    final dockDetection = Detection("charger-dock",
       "dock",
       0.95,
       dockPose,
@@ -923,11 +923,11 @@ class MaterialHandlingAndSafetyTests {
       liveSnapshot.receivedTimestampNs,
       liveSnapshot.sourceClockId,
       liveSnapshot.receivedClockId);
-    var dock = new Dock(liveNavigator, new DockingTarget(dockDetection, dockPose), observeLive);
-    var dockStatus = runLive(skillRunner.start(dock),
+    final dock = Dock(liveNavigator, DockingTarget(dockDetection, dockPose), observeLive);
+    final dockStatus = runLive(skillRunner.start(dock),
       snapshot -> skillRunner.update(snapshot, 0.01),
       () -> false);
-    var dockEnd = livePose();
+    final dockEnd = livePose();
     check((switch (dockStatus) {
       case SkillStatus.Succeeded: true;
       default: false;
@@ -936,25 +936,25 @@ class MaterialHandlingAndSafetyTests {
       dockPose) <= 0.06,
       'SkillRunner runs Dock and drives the forklift to its approach (status ${dockStatus}, pose ${dockEnd.x},${dockEnd.y})');
 
-    var pickStart = livePose();
-    var pickPose = new Pose2(pickStart.x + 0.3, pickStart.y, pickStart.yaw);
+    final pickStart = livePose();
+    final pickPose = Pose2(pickStart.x + 0.3, pickStart.y, pickStart.yaw);
     liveSnapshot = simulatedRobot.snapshot();
-    var palletDetection = new Detection("pallet-17",
+    final palletDetection = Detection("pallet-17",
       "pallet",
       0.98,
-      new Pose2(pickPose.x + 0.5, pickPose.y, pickPose.yaw),
+      Pose2(pickPose.x + 0.5, pickPose.y, pickPose.yaw),
       "odom",
       liveSnapshot.sourceSequence,
       liveSnapshot.sourceTimestampNs,
       liveSnapshot.receivedTimestampNs,
       liveSnapshot.sourceClockId,
       liveSnapshot.receivedClockId);
-    var pallet = new Pallet(palletDetection, 1.2, 0.8, 0.15);
-    var payload = new Payload(500.0, 1.2, 0.8, 0.15, 0.6, 0.0, 0.35);
-    var pick = new PickPallet(liveNavigator, observeLive, forks, pallet, payload, pickPose, 0.5, 0.1, 0.45, 0.05, 0.1);
+    final pallet = Pallet(palletDetection, 1.2, 0.8, 0.15);
+    final payload = Payload(500.0, 1.2, 0.8, 0.15, 0.6, 0.0, 0.35);
+    final pick = PickPallet(liveNavigator, observeLive, forks, pallet, payload, pickPose, 0.5, 0.1, 0.45, 0.05, 0.1);
     pick.start();
     var pickStatus = runLive(pick.status(), snapshot -> pick.update(snapshot, 0.01), liveApproachReached);
-    var pickEnd = livePose();
+    final pickEnd = livePose();
     check((switch (pickStatus) {
       case SkillStatus.Running: true;
       default: false;
@@ -963,8 +963,8 @@ class MaterialHandlingAndSafetyTests {
       pickPose) <= 0.06,
       "PickPallet drives to its approach and then commands its simulated fork mechanism");
     simulationHarness.step(nextLiveTimestamp());
-    var forkObservation = forks.state();
-    var observedTilt = forkObservation.tilt;
+    final forkObservation = forks.state();
+    final observedTilt = forkObservation.tilt;
     check(Math.abs(forkObservation.lift.position - 0.5) < 1e-9 && observedTilt != null
       && Math.abs(observedTilt.position - 0.1) < 1e-9,
       "simulated runtime applies the fork position batch");
@@ -978,12 +978,12 @@ class MaterialHandlingAndSafetyTests {
     }
       && pick.result() != null, "PickPallet completes only after secured-load confirmation");
 
-    var travelStart = localization.state();
-    var travelStartValue:LocalizationState = travelStart
-      ?? throw new Exception("Missing travel start");
-    var travelPose = new Pose2(travelStartValue.pose.x + 0.12, travelStartValue.pose.y, travelStartValue.pose.yaw);
-    var travelPath = new Path([travelStartValue.pose, travelPose], "odom");
-    var travel = new FollowPath(navigation, travelPath, new NavigationGoal(travelPose, "odom", 0.02, 0.1));
+    final travelStart = localization.state();
+    final travelStartValue:LocalizationState = travelStart
+      ?? throw Exception("Missing travel start");
+    final travelPose = Pose2(travelStartValue.pose.x + 0.12, travelStartValue.pose.y, travelStartValue.pose.yaw);
+    final travelPath = Path([travelStartValue.pose, travelPose], "odom");
+    final travel = FollowPath(navigation, travelPath, NavigationGoal(travelPose, "odom", 0.02, 0.1));
     travel.start();
     var travelStatus = travel.status();
     var travelTicks = 0;
@@ -994,7 +994,7 @@ class MaterialHandlingAndSafetyTests {
         false;
     }
       && travelTicks < 300) {
-      var observation = simulatedRobot.snapshot();
+      final observation = simulatedRobot.snapshot();
       travelStatus = travel.update(observation, 0.01);
       if (switch travelStatus {
         case Running:
@@ -1014,14 +1014,14 @@ class MaterialHandlingAndSafetyTests {
     }
       && travelTicks < 300, "FollowPath drives the loaded forklift to a second location");
 
-    var placeStart = livePose();
-    var placePose = new Pose2(placeStart.x + 0.3, placeStart.y, placeStart.yaw);
-    var place = new PlacePallet(liveNavigator, observeLive, forks, payload, placePose, 0.0, 0.0, 0.35);
+    final placeStart = livePose();
+    final placePose = Pose2(placeStart.x + 0.3, placeStart.y, placeStart.yaw);
+    final place = PlacePallet(liveNavigator, observeLive, forks, payload, placePose, 0.0, 0.0, 0.35);
     place.start();
     var placeStatus = runLive(place.status(),
       snapshot -> place.update(snapshot, 0.01),
       liveApproachReached);
-    var placeEnd = livePose();
+    final placeEnd = livePose();
     check(switch placeStatus {
       case Running:
         true;
@@ -1041,10 +1041,10 @@ class MaterialHandlingAndSafetyTests {
         false;
     }, "PlacePallet completes only after empty-load confirmation");
 
-    var chargeStart = livePose();
-    var chargePose = new Pose2(chargeStart.x + 0.3, chargeStart.y, chargeStart.yaw);
+    final chargeStart = livePose();
+    final chargePose = Pose2(chargeStart.x + 0.3, chargeStart.y, chargeStart.yaw);
     liveSnapshot = simulatedRobot.snapshot();
-    var chargeDetection = new Detection("charger-1",
+    final chargeDetection = Detection("charger-1",
       "charger",
       0.95,
       chargePose,
@@ -1054,8 +1054,8 @@ class MaterialHandlingAndSafetyTests {
       liveSnapshot.receivedTimestampNs,
       liveSnapshot.sourceClockId,
       liveSnapshot.receivedClockId);
-    var livePower = new FakePower();
-    livePower.battery = new BatteryState("traction-pack",
+    final livePower = FakePower();
+    livePower.battery = BatteryState("traction-pack",
       0.6,
       48.0,
       -4.0,
@@ -1064,12 +1064,12 @@ class MaterialHandlingAndSafetyTests {
       liveSnapshot.receivedTimestampNs,
       liveSnapshot.sourceClockId,
       liveSnapshot.receivedClockId);
-    var charge = new Charge(liveNavigator, new DockingTarget(chargeDetection, chargePose), livePower, 0.8, observeLive);
+    final charge = Charge(liveNavigator, DockingTarget(chargeDetection, chargePose), livePower, 0.8, observeLive);
     charge.start();
-    var chargeStatus = runLive(charge.status(),
+    final chargeStatus = runLive(charge.status(),
       snapshot -> charge.update(snapshot, 0.01),
       liveApproachReached);
-    var chargeEnd = livePose();
+    final chargeEnd = livePose();
     check((switch (chargeStatus) {
       case SkillStatus.Running: true;
       default: false;
@@ -1081,7 +1081,7 @@ class MaterialHandlingAndSafetyTests {
       chargePose) <= 0.06,
       "Charge docks at the charger and then waits while the battery is below its target");
     liveSnapshot = simulatedRobot.snapshot();
-    livePower.battery = new BatteryState("traction-pack",
+    livePower.battery = BatteryState("traction-pack",
       0.85,
       48.0,
       -4.0,
@@ -1101,12 +1101,12 @@ class MaterialHandlingAndSafetyTests {
     check(Int64.compare(writer.status().dropped, Int64.ofInt(0)) == 0,
       "MCAP recording accepts the complete forklift run");
     writer.close();
-    var recording = McapRecordingReader.load(recordingPath);
+    final recording = McapRecordingReader.load(recordingPath);
     check(recording.commands.length > 3 && recording.snapshots.length > 3,
       "MCAP stores forklift target batches and the observation stream");
 
-    var replayDescription = new RobotDescription("forklift", "recorded forklift", linkNames, jointNames);
-    var replayCapabilities = new RobotCapabilities("forklift",
+    final replayDescription = RobotDescription("forklift", "recorded forklift", linkNames, jointNames);
+    final replayCapabilities = RobotCapabilities("forklift",
       5,
       [
         robotkit.core.JointTargetMode.Position,
@@ -1114,24 +1114,24 @@ class MaterialHandlingAndSafetyTests {
         robotkit.core.JointTargetMode.Effort
       ],
       robotkit.core.ExecutionCapabilities.unavailable(),
-      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
+      robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
 
-    var goalReplay = new ReplayRobot("forklift", recording, replayDescription, replayCapabilities);
-    var goalReplayBase = MobileBase.fromBlueprint(goalReplay, blueprint);
-    var goalReplayLocalization = new WheelOdometryLocalization(goalReplayBase);
-    var goalReplayNavigation = new Navigation(goalReplayBase, goalReplayLocalization, 0.2, 0.2, 0.8);
-    var goalReplayGrid = new OccupancyGrid2(0.1, new Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
-    var goalReplayCostmap = new Costmap2(goalReplayGrid, 0.25);
-    var goalReplayNavigator = new Navigator(goalReplayNavigation,
-      new AStarPlanner(goalReplayCostmap),
+    final goalReplay = ReplayRobot("forklift", recording, replayDescription, replayCapabilities);
+    final goalReplayBase = MobileBase.fromBlueprint(goalReplay, blueprint);
+    final goalReplayLocalization = WheelOdometryLocalization(goalReplayBase);
+    final goalReplayNavigation = Navigation(goalReplayBase, goalReplayLocalization, 0.2, 0.2, 0.8);
+    final goalReplayGrid = OccupancyGrid2(0.1, Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
+    final goalReplayCostmap = Costmap2(goalReplayGrid, 0.25);
+    final goalReplayNavigator = Navigator(goalReplayNavigation,
+      AStarPlanner(goalReplayCostmap),
       goalReplayCostmap);
     goalReplayLocalization.update(goalReplay.snapshot());
-    var goalReplaySkill = new GoTo(goalReplayNavigator,
-      new NavigationGoal(path.goal(), "odom", 0.02, 0.1), snapshot -> {
+    final goalReplaySkill = GoTo(goalReplayNavigator,
+      NavigationGoal(path.goal(), "odom", 0.02, 0.1), snapshot -> {
         goalReplayLocalization.update(snapshot);
-        return new PerceptionSnapshot();
+        return PerceptionSnapshot();
       });
-    var goalReplayRunner = new SkillRunner();
+    final goalReplayRunner = SkillRunner();
     var goalReplayStatus = goalReplayRunner.start(goalReplaySkill);
     while ((switch (goalReplayStatus) {
       case SkillStatus.Running: true;
@@ -1147,21 +1147,21 @@ class MaterialHandlingAndSafetyTests {
       "goal-level GoTo completes against recorded ReplayRobot observations");
     goalReplay.close();
 
-    var replay = new ReplayRobot("forklift", recording, replayDescription, replayCapabilities);
-    var replayBase = MobileBase.fromBlueprint(replay, blueprint);
-    var replayLocalization = new WheelOdometryLocalization(replayBase);
-    var replayNavigation = new Navigation(replayBase, replayLocalization, 0.2, 0.2, 0.8);
-    var replayFootprint = replayBase.footprint;
+    final replay = ReplayRobot("forklift", recording, replayDescription, replayCapabilities);
+    final replayBase = MobileBase.fromBlueprint(replay, blueprint);
+    final replayLocalization = WheelOdometryLocalization(replayBase);
+    final replayNavigation = Navigation(replayBase, replayLocalization, 0.2, 0.2, 0.8);
+    final replayFootprint = replayBase.footprint;
     if (replayFootprint == null) throw "Recorded forklift model did not provide a footprint";
-    var replayGrid = new OccupancyGrid2(0.1, new Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
-    var replayCostmap = new Costmap2(replayGrid, replayFootprint.radius);
-    var replayNavigator = new Navigator(replayNavigation, new AStarPlanner(replayCostmap), replayCostmap);
-    var observeReplay:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
+    final replayGrid = OccupancyGrid2(0.1, Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
+    final replayCostmap = Costmap2(replayGrid, replayFootprint.radius);
+    final replayNavigator = Navigator(replayNavigation, AStarPlanner(replayCostmap), replayCostmap);
+    final observeReplay:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
       replayLocalization.update(snapshot);
-      return new PerceptionSnapshot();
+      return PerceptionSnapshot();
     };
-    var replayFollowPath = new FollowPath(replayNavigation, path, new NavigationGoal(path.goal(), "odom", 0.02, 0.1));
-    var replaySkillRunner = new SkillRunner();
+    final replayFollowPath = FollowPath(replayNavigation, path, NavigationGoal(path.goal(), "odom", 0.02, 0.1));
+    final replaySkillRunner = SkillRunner();
     var replayStatus = replaySkillRunner.start(replayFollowPath);
     replayStatus = replaySkillRunner.update(replay.snapshot(), 0.01);
     while (switch replayStatus {
@@ -1204,14 +1204,14 @@ class MaterialHandlingAndSafetyTests {
       return status;
     }
     function replayPose():Pose2 {
-      var estimate:LocalizationState = replayLocalization.state()
-        ?? throw new Exception("Missing estimate");
+      final estimate:LocalizationState = replayLocalization.state()
+        ?? throw Exception("Missing estimate");
       return estimate.pose;
     }
     var replaySnapshot = replay.snapshot();
-    var replayDockStart = replayPose();
-    var replayDockPose = new Pose2(replayDockStart.x + 0.3, replayDockStart.y, replayDockStart.yaw);
-    var replayDockDetection = new Detection("charger-dock",
+    final replayDockStart = replayPose();
+    final replayDockPose = Pose2(replayDockStart.x + 0.3, replayDockStart.y, replayDockStart.yaw);
+    final replayDockDetection = Detection("charger-dock",
       "dock",
       0.95,
       replayDockPose,
@@ -1221,8 +1221,8 @@ class MaterialHandlingAndSafetyTests {
       replaySnapshot.receivedTimestampNs,
       replaySnapshot.sourceClockId,
       replaySnapshot.receivedClockId);
-    var replayDock = new Dock(replayNavigator, new DockingTarget(replayDockDetection, replayDockPose), observeReplay);
-    var replayDockStatus = runReplay(replaySkillRunner.start(replayDock),
+    final replayDock = Dock(replayNavigator, DockingTarget(replayDockDetection, replayDockPose), observeReplay);
+    final replayDockStatus = runReplay(replaySkillRunner.start(replayDock),
       snapshot -> replaySkillRunner.update(snapshot, 0.01),
       () -> false);
     check((switch (replayDockStatus) {
@@ -1231,14 +1231,14 @@ class MaterialHandlingAndSafetyTests {
     }) && replaySkillRunner.activeSkill() == null && distance(replayPose(),
       dockEnd) < 1e-9,
       "SkillRunner reproduces the recorded Dock approach through ReplayRobot");
-    var replayForks = Forks.fromBlueprint(replay, blueprint);
-    var replayPickStart = replayPose();
-    var replayPickPose = new Pose2(replayPickStart.x + 0.3, replayPickStart.y, replayPickStart.yaw);
+    final replayForks = Forks.fromBlueprint(replay, blueprint);
+    final replayPickStart = replayPose();
+    final replayPickPose = Pose2(replayPickStart.x + 0.3, replayPickStart.y, replayPickStart.yaw);
     replaySnapshot = replay.snapshot();
-    var replayPallet = new Pallet(new Detection("pallet-17",
+    final replayPallet = Pallet(Detection("pallet-17",
       "pallet",
       0.98,
-      new Pose2(replayPickPose.x + 0.5, replayPickPose.y, replayPickPose.yaw),
+      Pose2(replayPickPose.x + 0.5, replayPickPose.y, replayPickPose.yaw),
       "odom",
       replaySnapshot.sourceSequence,
       replaySnapshot.sourceTimestampNs,
@@ -1248,7 +1248,7 @@ class MaterialHandlingAndSafetyTests {
       1.2,
       0.8,
       0.15);
-    var replayPick = new PickPallet(replayNavigator,
+    final replayPick = PickPallet(replayNavigator,
       observeReplay,
       replayForks,
       replayPallet,
@@ -1260,7 +1260,7 @@ class MaterialHandlingAndSafetyTests {
       0.05,
       0.1);
     replayPick.start();
-    var replayPickStatus = runReplay(replayPick.status(),
+    final replayPickStatus = runReplay(replayPick.status(),
       snapshot -> replayPick.update(snapshot, 0.01),
       replayApproachReached);
     check((switch (replayPickStatus) {
@@ -1278,14 +1278,14 @@ class MaterialHandlingAndSafetyTests {
         false;
     }, "PickPallet confirms the same load during replay");
 
-    var replayTravelStart = replayLocalization.state();
-    var replayTravelStartValue:LocalizationState = replayTravelStart
-      ?? throw new Exception("Missing replay travel start");
-    var replayTravelPose = new Pose2(travelPose.x, travelPose.y, travelPose.yaw);
-    var replayTravelPath = new Path([replayTravelStartValue.pose, replayTravelPose], "odom");
-    var replayTravel = new FollowPath(replayNavigation,
+    final replayTravelStart = replayLocalization.state();
+    final replayTravelStartValue:LocalizationState = replayTravelStart
+      ?? throw Exception("Missing replay travel start");
+    final replayTravelPose = Pose2(travelPose.x, travelPose.y, travelPose.yaw);
+    final replayTravelPath = Path([replayTravelStartValue.pose, replayTravelPose], "odom");
+    final replayTravel = FollowPath(replayNavigation,
       replayTravelPath,
-      new NavigationGoal(replayTravelPose, "odom", 0.02, 0.1));
+      NavigationGoal(replayTravelPose, "odom", 0.02, 0.1));
     replayTravel.start();
     var replayTravelStatus = replayTravel.update(replay.snapshot(), 0.01);
     var replayTravelTicks = 0;
@@ -1306,9 +1306,9 @@ class MaterialHandlingAndSafetyTests {
       case _:
         false;
     }, "FollowPath reaches the second recorded location through ReplayRobot");
-    var replayPlaceStart = replayPose();
-    var replayPlacePose = new Pose2(replayPlaceStart.x + 0.3, replayPlaceStart.y, replayPlaceStart.yaw);
-    var replayPlace = new PlacePallet(replayNavigator,
+    final replayPlaceStart = replayPose();
+    final replayPlacePose = Pose2(replayPlaceStart.x + 0.3, replayPlaceStart.y, replayPlaceStart.yaw);
+    final replayPlace = PlacePallet(replayNavigator,
       observeReplay,
       replayForks,
       payload,
@@ -1317,7 +1317,7 @@ class MaterialHandlingAndSafetyTests {
       0.0,
       0.35);
     replayPlace.start();
-    var replayPlaceStatus = runReplay(replayPlace.status(),
+    final replayPlaceStatus = runReplay(replayPlace.status(),
       snapshot -> replayPlace.update(snapshot, 0.01),
       replayApproachReached);
     check(switch replayPlaceStatus {
@@ -1337,10 +1337,10 @@ class MaterialHandlingAndSafetyTests {
         false;
     }, "PlacePallet confirms release during replay");
 
-    var replayChargeStart = replayPose();
-    var replayChargePose = new Pose2(replayChargeStart.x + 0.3, replayChargeStart.y, replayChargeStart.yaw);
+    final replayChargeStart = replayPose();
+    final replayChargePose = Pose2(replayChargeStart.x + 0.3, replayChargeStart.y, replayChargeStart.yaw);
     replaySnapshot = replay.snapshot();
-    var replayChargeDetection = new Detection("charger-1",
+    final replayChargeDetection = Detection("charger-1",
       "charger",
       0.95,
       replayChargePose,
@@ -1350,8 +1350,8 @@ class MaterialHandlingAndSafetyTests {
       replaySnapshot.receivedTimestampNs,
       replaySnapshot.sourceClockId,
       replaySnapshot.receivedClockId);
-    var replayPower = new FakePower();
-    replayPower.battery = new BatteryState("traction-pack",
+    final replayPower = FakePower();
+    replayPower.battery = BatteryState("traction-pack",
       0.6,
       48.0,
       -4.0,
@@ -1360,13 +1360,13 @@ class MaterialHandlingAndSafetyTests {
       replaySnapshot.receivedTimestampNs,
       replaySnapshot.sourceClockId,
       replaySnapshot.receivedClockId);
-    var replayCharge = new Charge(replayNavigator,
-      new DockingTarget(replayChargeDetection, replayChargePose),
+    final replayCharge = Charge(replayNavigator,
+      DockingTarget(replayChargeDetection, replayChargePose),
       replayPower,
       0.8,
       observeReplay);
     replayCharge.start();
-    var replayChargeStatus = runReplay(replayCharge.status(),
+    final replayChargeStatus = runReplay(replayCharge.status(),
       snapshot -> replayCharge.update(snapshot, 0.01),
       replayApproachReached);
     check((switch (replayChargeStatus) {
@@ -1379,7 +1379,7 @@ class MaterialHandlingAndSafetyTests {
       chargeEnd) < 1e-9,
       "Charge reproduces the recorded docking and waits for the battery target");
     replaySnapshot = replay.snapshot();
-    replayPower.battery = new BatteryState("traction-pack",
+    replayPower.battery = BatteryState("traction-pack",
       0.85,
       48.0,
       -4.0,
@@ -1394,7 +1394,7 @@ class MaterialHandlingAndSafetyTests {
       case _:
         false;
     }, "Charge completes deterministically against ReplayRobot");
-    var generated = replay.generatedCommands.commands;
+    final generated = replay.generatedCommands.commands;
     var generatedForkBatches = 0;
     for (command in generated) {
       if (command is JointTargets(targets, _)) {
@@ -1416,8 +1416,8 @@ class MaterialHandlingAndSafetyTests {
                 if (firstMismatch < 0) firstMismatch = commandIndex;
               } else {
                 for (targetIndex in 0...sourceTargets.length) {
-                  var sourceTarget = sourceTargets[targetIndex];
-                  var replayTarget = replayTargets[targetIndex];
+                  final sourceTarget = sourceTargets[targetIndex];
+                  final replayTarget = replayTargets[targetIndex];
                   if (sourceTarget.joint != replayTarget.joint || '${sourceTarget.mode}'
                     != '${replayTarget.mode}' || Math.abs(sourceTarget.target - replayTarget.target) > 1e-9) {
                     forkliftCommandsMatch = false;
@@ -1440,12 +1440,12 @@ class MaterialHandlingAndSafetyTests {
     }
     if (!forkliftCommandsMatch) {
       println('forklift command batches: live=${recording.commands.length}, replay=${generated.length}, first mismatch=$firstMismatch');
-      var start = firstMismatch > 2 ? firstMismatch - 2 : 0;
-      var end = Math.min(firstMismatch + 3, Math.max(recording.commands.length, generated.length)).toInt();
+      final start = firstMismatch > 2 ? firstMismatch - 2 : 0;
+      final end = Math.min(firstMismatch + 3, Math.max(recording.commands.length, generated.length)).toInt();
       for (commandIndex in start...end) {
-        var liveCommand = commandIndex
+        final liveCommand = commandIndex
           < recording.commands.length ? commandSummary(recording.commands[commandIndex]) : "<missing>";
-        var replayCommand = commandIndex < generated.length ? commandSummary(generated[commandIndex]) : "<missing>";
+        final replayCommand = commandIndex < generated.length ? commandSummary(generated[commandIndex]) : "<missing>";
         println('command $commandIndex live=[$liveCommand] replay=[$replayCommand]');
       }
     }

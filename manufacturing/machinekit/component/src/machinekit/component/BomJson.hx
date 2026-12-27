@@ -11,14 +11,15 @@ import std.json.JsonValue;
 /** Read the version-one BOM envelope; consumers validate the fields they use. */
 class BomJson {
   public static function parse(json:String):machinekit.bomschema.BomV1.Document {
-    var parsed = JsonText.parse(json, "BOM");
-    var obj = parsed.asObject();
+    final parsed = JsonText.parse(json, "BOM");
+    final obj = parsed.asObject();
     if (obj == null || obj.string("schema") != "machinekit.bom" || obj.int("version") != 1)
       throw "Unsupported BOM schema or version";
-    var assembly = obj.field("assembly"), procurement = obj.field("procurement");
+    final assembly = obj.field("assembly");
+    final procurement = obj.field("procurement");
     if (assembly == null || assembly == Null || procurement == null || procurement == Null)
       throw "Incomplete BOM document";
-    var lines = procurement.asList() ?? throw "Incomplete BOM document: procurement";
+    final lines = procurement.asList() ?? throw "Incomplete BOM document: procurement";
     return {
       schema: "machinekit.bom",
       version: 1,
@@ -31,10 +32,10 @@ class BomJson {
   }
 
   static function line(value:JsonValue):Line {
-    var row = object(value, "procurement line");
+    final row = object(value, "procurement line");
     return {item: item(object(row.field("item"), "item")),
       uses: [for (use in rows(row, "uses")) {
-        var entry = object(use, "use");
+        final entry = object(use, "use");
         {kind: text(entry, "kind"), path: text(entry, "path"), quantity: quantity(entry)};
       }]};
   }
@@ -50,14 +51,14 @@ class BomJson {
     manufacturingProcess: row.string("manufacturingProcess"),
     properties: row.field("properties"),
     cuts: [for (cut in rows(row, "cuts")) {
-      var entry = object(cut, "cut");
+      final entry = object(cut, "cut");
       {length: number(entry, "length"), count: entry.int("count") ?? throw "Incomplete BOM document: count"};
     }],
       includedIn: row.string("includedIn"),
       procurement: procurement(row.object("procurement")),
       maturity: row.string("maturity"),
       requirements: [for (requirement in rows(row, "requirements")) {
-    var entry = object(requirement, "requirement");
+    final entry = object(requirement, "requirement");
     {
       name: text(entry, "name"),
       min: entry.string("min"),
@@ -79,7 +80,7 @@ class BomJson {
   };
 
   static function quantity(owner:JsonObject):Quantity {
-    var row = object(owner.field("quantity"), "quantity");
+    final row = object(owner.field("quantity"), "quantity");
     return {value: number(row, "value"), unit: text(row, "unit")};
   }
 
@@ -93,7 +94,7 @@ class BomJson {
     return obj.number(name) ?? throw 'Incomplete BOM document: $name';
 
   static function text(obj:JsonObject, name:String):String {
-    var value = obj.string(name);
+    final value = obj.string(name);
     if (value == null) throw 'Incomplete BOM document: $name';
     return value;
   }

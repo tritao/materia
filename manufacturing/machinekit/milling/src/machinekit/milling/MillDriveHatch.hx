@@ -13,16 +13,16 @@ import materia.assembly.AssemblyFrames;
  * Four holes land on dedicated steel anchors rather than the mineral casting.
  */
 class MillDriveHatch extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [P.length("lowerZ",
     74), P.length("upperZ", 170)];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.drive-service-hatch",
+    return recipe.get(() -> ComponentType("machinekit.milling.drive-service-hatch",
       parameters(),
-      v -> new MillDriveHatch(v)).numbered(_ -> "MILL-Y-DRIVE-HATCH"));
+      v -> MillDriveHatch(v)).numbered(_ -> "MILL-Y-DRIVE-HATCH"));
   }
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     if (v.number("lowerZ") < 10
       || v.number("upperZ") - v.number("lowerZ") < 40) {
       throw "Drive hatch has no flange or useful opening";
@@ -34,11 +34,14 @@ class MillDriveHatch extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var lower = parameterNumber("lowerZ"), upper = parameterNumber("upperZ"), bolt = 0;
-    var holes:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final lower = parameterNumber("lowerZ");
+    final upper = parameterNumber("upperZ");
+    var bolt = 0;
+    final holes:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     for (x in [-75.0, 75.0]) {
       for (z in [lower, upper]) {
-        holes.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), 2.25, -1, 3));
+        holes.push(b.cylinderAlong(Vector(x, 0, z), Vector.Y(), 2.25, -1, 3));
         labels.push('bolt ${++bolt}');
       }
     }

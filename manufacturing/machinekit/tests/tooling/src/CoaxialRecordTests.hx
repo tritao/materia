@@ -3,8 +3,9 @@ import machinekit.design.DesignRequirements;
 
 class CoaxialRecordTests {
   public static function main():Void {
-    var original = Coaxial("rail-seat", {member: "screw", feature: "head"}, {member: "steel", feature: "mount1"}, 1e-6);
-    var nested = DesignRequirements.copy(original, value -> "machine/" + value);
+    final original = Coaxial("rail-seat", {member: "screw", feature: "head"}, {member: "steel", feature: "mount1"},
+      1e-6);
+    final nested = DesignRequirements.copy(original, value -> "machine/" + value);
     switch nested {
       case Coaxial(id, first, second, tolerance):
         if (id != "machine/rail-seat" || first.member != "machine/screw"

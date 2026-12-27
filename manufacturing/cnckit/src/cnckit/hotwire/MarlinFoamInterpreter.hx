@@ -14,7 +14,6 @@ import toolpathkit.path.ToolpathOp;
  **/
 class MarlinFoamInterpreter {
   public private(set) var diagnostics:Array<CncDiagnostic> = [];
-  final settings:HotWireSettings;
   final firmware:MarlinFoamSettings;
   final initial:Array<Float>;
   var ops:Array<ToolpathOp> = [];
@@ -24,11 +23,10 @@ class MarlinFoamInterpreter {
   var unit = 0.001;
   var absolute = true;
 
-  public function new(settings:HotWireSettings, initial:Array<Float>) {
-    var marlin = settings.marlin;
+  public function new(final settings:HotWireSettings, initial:Array<Float>) {
+    final marlin = settings.marlin;
     if (marlin == null) throw "Marlin reader needs its firmware configuration";
     HotWireSettings.requireAxes(initial);
-    this.settings = settings;
     firmware = marlin;
     this.initial = initial.copy();
     q = initial.copy();
@@ -55,7 +53,12 @@ class MarlinFoamInterpreter {
         feed;
     };
     for (block in blocks) {
-      var oldQ = q.copy(), oldFeed = feed, oldFast = fast, oldUnit = unit, oldAbsolute = absolute, count = ops.length;
+      final oldQ = q.copy();
+      final oldFeed = feed;
+      final oldFast = fast;
+      final oldUnit = unit;
+      final oldAbsolute = absolute;
+      final count = ops.length;
       try process(block) catch (error:CncDiagnostic) {
         q = oldQ;
         feed = oldFeed;
@@ -69,13 +72,14 @@ class MarlinFoamInterpreter {
     return ops;
   }
 
-  @:noReturn function fail(block:CncBlock, message:String):Void throw new CncDiagnostic(Error,
+  @:noReturn function fail(block:CncBlock, message:String):Void throw CncDiagnostic(Error,
     "CNC_MARLIN_FOAM",
     block.span,
     message);
 
   function process(block:CncBlock):Void {
-    var command:Null<CncWord> = null, values:Map<String, CncWord> = new Map();
+    var command:Null<CncWord> = null;
+    final values:Map<String, CncWord> = Map();
     for (word in block.words) {
       if (word.letter == "N") continue;
       if (word.letter == "G" || word.letter == "M") {
@@ -92,7 +96,8 @@ class MarlinFoamInterpreter {
       if (values.keys().hasNext()) fail(block, "Marlin foam requires explicit G0/G1 commands");
       return;
     }
-    var code = command.value.toInt(), letter = command.letter;
+    final code = command.value.toInt();
+    final letter = command.letter;
     function only(allowed:String):Void {
       for (key in values.keys()) {
         if (!allowed.contains(key)) fail(block, 'Unsupported $letter$code parameter $key');
@@ -102,7 +107,8 @@ class MarlinFoamInterpreter {
       switch code {
         case 0, 1:
           only(settings.axisLetters().join("") + "F");
-          var f = values.get("F"), speed = feed;
+          final f = values.get("F");
+          var speed = feed;
           if (f != null && (!(f.value > 0) || !Math.isFinite(f.value * unit / 60)))
             fail(block, "Feed F must be finite and positive");
           if (code == 0) {
@@ -121,12 +127,14 @@ class MarlinFoamInterpreter {
             if (f != null) feed = f.value * unit / 60;
             speed = feed;
           }
-          var next = q.copy(), moved = false;
+          final next = q.copy();
+          var moved = false;
           for (key => entry in values) {
             if (key != "F") {
-              var word = entry;
+              final word = entry;
               if (word == null) continue;
-              var index = settings.axisIndex(key), value = word.value * unit;
+              final index = settings.axisIndex(key);
+              final value = word.value * unit;
               next[index] = absolute ? value : q[index] + value;
               if (!Math.isFinite(next[index])) fail(block, "Tower coordinate overflow");
               if (next[index] != q[index]) moved = true;
@@ -146,7 +154,9 @@ class MarlinFoamInterpreter {
           q = next;
         case 4:
           only("PS");
-          var p = values.get("P"), s = values.get("S"), seconds = 0.0;
+          final p = values.get("P");
+          final s = values.get("S");
+          var seconds = 0.0;
           if (s != null) {
             // Marlin S seconds converts a float to integer milliseconds.
             try seconds = settings.marlinDwellSeconds(s.value) catch (error:Exception) {
@@ -173,7 +183,8 @@ class MarlinFoamInterpreter {
       switch code {
         case 3:
           only("S");
-          var s = values.get("S"), value = s?.value ?? firmware.startupS;
+          final s = values.get("S");
+          final value = s?.value ?? firmware.startupS;
           if (value < 0 || value > settings.fullScaleS)
             fail(block, "S is outside the configured hot-wire output range");
           ops.push(Heat("wire", Power(settings.power(value)), false, block.span));

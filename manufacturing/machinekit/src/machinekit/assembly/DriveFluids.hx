@@ -18,8 +18,8 @@ class DriveFluids {
   /** Check a cylinder binding: typed cylinder and valve parts on a prismatic tree joint with no other drive. */
   public static function checkCylinder(flat:FlatAssembly,
       record:CylinderRecord, phases:Null<CylinderPhaseSpeeds>):Void {
-    var cylinder = flat.member(record.cylinder).cylinderSpec();
-    var valve = flat.member(record.valve).valveSpec();
+    final cylinder = flat.member(record.cylinder).cylinderSpec();
+    final valve = flat.member(record.valve).valveSpec();
     if (cylinder == null || valve == null) throw "Cylinder binding needs cylinder and valve parts";
     switch cylinder.controlSpec() {
       case CylinderControlSpec.PressureEffort(_):
@@ -69,13 +69,14 @@ class DriveFluids {
 
   /** A fluid cylinder drive: pressure, direction and control law come from its installed parts. */
   static function compileCylinder(flat:FlatAssembly, record:CylinderRecord):AssemblyActuator {
-    var cylinder = flat.member(record.cylinder).cylinderSpec();
-    var valve = flat.member(record.valve).valveSpec();
+    final cylinder = flat.member(record.cylinder).cylinderSpec();
+    final valve = flat.member(record.valve).valveSpec();
     if (cylinder == null || valve == null) throw "Cylinder binding lost its typed cylinder or valve part";
-    var source = fluidSource(flat, record.valve, "P"), pressure = source.pressure;
-    var valvePart = flat.member(record.valve);
+    final source = fluidSource(flat, record.valve, "P");
+    final pressure = source.pressure;
+    final valvePart = flat.member(record.valve);
     function toValvePort(portName:String):machinekit.assembly.MachineAssembly.PortRef {
-      var trace = ServiceNetwork.trace(flat,
+      final trace = ServiceNetwork.trace(flat,
         ServiceNetwork.portRef(record.cylinder, portName),
         (component, port) -> component == valvePart && (port.name == "A" || port.name == "B"));
       if (!trace.supplied || trace.external || trace.port.instanceId != record.valve || (trace.port.portName != "A"
@@ -84,16 +85,17 @@ class DriveFluids {
       }
       return trace.port;
     }
-    var a = toValvePort("A"), b = toValvePort("B");
+    final a = toValvePort("A");
+    final b = toValvePort("B");
     if (a.instanceId != record.valve
       || b.instanceId != record.valve || a.portName == b.portName || (a.portName != "A" && a.portName != "B")
       || (b.portName != "A" && b.portName != "B")) {
       throw "Cylinder hoses must connect to the bound valve's A/B outlets";
     }
-    var state = new cadkit.modeling.AssemblyState(materia.assembly.AssemblyDefinitionCodec
+    final state = cadkit.modeling.AssemblyState(materia.assembly.AssemblyDefinitionCodec
       .decode(materia.assembly.AssemblyDefinitionCodec.encode(flat.definition)));
-    var extension = state.worldConnector(record.cylinder, "extension");
-    var direction = AssemblyFrames.transformVector(extension, 0, 1, 0);
+    final extension = state.worldConnector(record.cylinder, "extension");
+    final direction = AssemblyFrames.transformVector(extension, 0, 1, 0);
     var slider:Null<AssemblyFrame> = null;
     var axis = {x: 0.0, y: 0.0, z: 0.0};
     for (joint in flat.definition.joints) {
@@ -109,15 +111,15 @@ class DriveFluids {
         }
       }
     }
-    var dot = direction.x * axis.x + direction.y * axis.y + direction.z * axis.z;
+    final dot = direction.x * axis.x + direction.y * axis.y + direction.z * axis.z;
     if (Math.abs(dot) < 0.999999) throw "Cylinder extension must align with its guide axis";
     if (slider == null || Math.sqrt(Math.pow(extension.x - slider.x,
       2) + Math.pow(extension.y - slider.y, 2) + Math.pow(extension.z - slider.z,
       2)) > 1e-5) {
       throw "Cylinder extension tip must meet the guided member at its default pose";
     }
-    var reversed = a.portName == "B";
-    var extendSign = dot > 0 ? 1.0 : -1.0;
+    final reversed = a.portName == "B";
+    final extendSign = dot > 0 ? 1.0 : -1.0;
     return switch cylinder.controlSpec() {
       case CylinderControlSpec.PressureEffort(speed):
         switch valve.controlSpec() {
@@ -160,14 +162,14 @@ class DriveFluids {
           case ValveControlSpec.ClosedCentre:
             for (joint in flat.definition.joints) {
               if (joint.id == record.joint) {
-                var home = extendSign > 0 ? joint.limits.lower : joint.limits.upper;
+                final home = extendSign > 0 ? joint.limits.lower : joint.limits.upper;
                 if (home == null || Math.abs(joint.defaultValue - home)
                   > 1e-6) {
                   throw "Hydraulic cylinder tip must meet its guide at the retracted limit";
                 }
               }
             }
-            var phases = cylinderPhases(record, cylinder.strokeMm());
+            final phases = cylinderPhases(record, cylinder.strokeMm());
             if (phases == null) throw "Hydraulic cylinder binding lost its explicit phase profile";
             {
               id: record.actuator,
@@ -215,30 +217,30 @@ class DriveFluids {
         supply:String,
         pressure:Float
       } {
-    var consumer = ServiceNetwork.portRef(instanceId, portName);
-    var input = ServiceNetwork.requirePort(flat, consumer);
+    final consumer = ServiceNetwork.portRef(instanceId, portName);
+    final input = ServiceNetwork.requirePort(flat, consumer);
     if ((input.kind != Pneumatic
       && input.kind != Hydraulic) || input.role != Consumer) {
       throw '"$instanceId/$portName" is not a fluid consumer';
     }
-    var checked = new Diagnostics();
+    final checked = Diagnostics();
     ServiceNetwork.check(flat, checked, false);
     checked.throwIfErrors();
-    var source = ServiceNetwork.trace(flat, consumer);
+    final source = ServiceNetwork.trace(flat, consumer);
     if (!source.supplied) throw ServiceNetwork.unsuppliedMessage(source.chain);
     if (source.external) throw 'Fluid pressure at "$instanceId/$portName" needs a modelled supply';
-    var part = flat.member(source.port.instanceId);
-    var supply = part.pressureSource();
+    final part = flat.member(source.port.instanceId);
+    final supply = part.pressureSource();
     if (supply
       == null) {
       throw 'Fluid source "${source.port.instanceId}/${source.port.portName}" does not state pressure';
     }
-    var pressure = supply.outputPressure(source.port.portName);
+    final pressure = supply.outputPressure(source.port.portName);
     if (!(pressure >= 0) || !Math.isFinite(pressure)) throw "Fluid pressure must be finite and nonnegative";
     // A regulator's outlet holds its setting only from a supply at least that high.
-    var inlet = supply.regulatedFrom(source.port.portName);
+    final inlet = supply.regulatedFrom(source.port.portName);
     if (inlet != null) {
-      var upstream = fluidPressure(flat, source.port.instanceId, inlet);
+      final upstream = fluidPressure(flat, source.port.instanceId, inlet);
       if (upstream < pressure)
         throw 'Regulator "${source.port.instanceId}" is set to $pressure Pa but its supply gives $upstream Pa';
     }
@@ -246,8 +248,8 @@ class DriveFluids {
   }
 
   static function cylinderPhases(record:CylinderRecord, stroke:Float):Null<CylinderPhaseSpeeds> {
-    var saved = record.phases;
-    return saved == null ? null : new CylinderPhaseSpeeds(stroke,
+    final saved = record.phases;
+    return saved == null ? null : CylinderPhaseSpeeds(stroke,
       saved.approach,
       saved.working,
       saved.returning,
@@ -256,7 +258,7 @@ class DriveFluids {
 
   /** Check a counterbalance binding: a counterbalance part pulling along a sliding tree joint's axis. */
   public static function checkCounterbalance(flat:FlatAssembly, record:CounterbalanceRecord):Void {
-    var part = flat.member(record.cylinder).counterbalanceSpec();
+    final part = flat.member(record.cylinder).counterbalanceSpec();
     if (part == null) throw 'Counterbalance "${record.id}" needs a counterbalance part, not "${record.cylinder}"';
     for (entry in flat.counterbalances) {
       if (entry.id == record.id || entry.cylinder == record.cylinder)
@@ -267,19 +269,19 @@ class DriveFluids {
 
   /** +1 when the counterbalance pulls its joint's coordinate up, -1 when down; it must pull along the joint's axis. */
   static function counterbalanceSign(flat:FlatAssembly, record:CounterbalanceRecord):Float {
-    var part = flat.member(record.cylinder).counterbalanceSpec();
+    final part = flat.member(record.cylinder).counterbalanceSpec();
     if (part == null) throw 'Counterbalance "${record.id}" lost its counterbalance part';
-    var state = new cadkit.modeling.AssemblyState(materia.assembly.AssemblyDefinitionCodec
+    final state = cadkit.modeling.AssemblyState(materia.assembly.AssemblyDefinitionCodec
       .decode(materia.assembly.AssemblyDefinitionCodec.encode(flat.definition)));
-    var lift = state.worldConnector(record.cylinder, part.liftConnector());
-    var pull = AssemblyFrames.transformVector(lift, 0, 1, 0);
+    final lift = state.worldConnector(record.cylinder, part.liftConnector());
+    final pull = AssemblyFrames.transformVector(lift, 0, 1, 0);
     for (joint in flat.definition.joints) {
       if (joint.id == record.joint) {
         if (joint.type != AssemblyJointType.Prismatic || joint.role != AssemblyJointRole.Tree)
           throw 'Counterbalance "${record.id}" needs a sliding tree joint';
-        var axis = AssemblyFrames.transformVector(state.worldConnector(joint.parent, joint.parentConnector),
+        final axis = AssemblyFrames.transformVector(state.worldConnector(joint.parent, joint.parentConnector),
           joint.axis.x, joint.axis.y, joint.axis.z);
-        var dot = pull.x * axis.x + pull.y * axis.y + pull.z * axis.z;
+        final dot = pull.x * axis.x + pull.y * axis.y + pull.z * axis.z;
         if (Math.abs(dot) < 0.999999) throw 'Counterbalance "${record.id}" must pull along its joint\'s axis';
         return dot > 0 ? 1.0 : -1.0;
       }
@@ -289,11 +291,11 @@ class DriveFluids {
 
   /** The constant force, N, every counterbalanced joint carries: each cylinder's area times its regulated air. */
   public static function compileCounterbalances(flat:FlatAssembly):Map<String, Float> {
-    var forces:Map<String, Float> = [];
+    final forces:Map<String, Float> = [];
     for (record in flat.counterbalances) {
-      var part = flat.member(record.cylinder).counterbalanceSpec();
+      final part = flat.member(record.cylinder).counterbalanceSpec();
       if (part == null) throw 'Counterbalance "${record.id}" lost its counterbalance part';
-      var force = fluidPressure(flat, record.cylinder, part.airPort()) * part.liftAreaMm2() * 1e-6
+      final force = fluidPressure(flat, record.cylinder, part.airPort()) * part.liftAreaMm2() * 1e-6
         * counterbalanceSign(flat, record);
       forces.set(record.joint, (forces.exists(record.joint) ? forces.get(record.joint) : 0.0) + force);
     }

@@ -12,8 +12,8 @@ class RoundedRectangle {
       height) || !(z1 > z0)) {
       throw "A rounded rectangle needs a radius below half its size and a positive height";
     }
-    var h = z1 - z0;
-    var pieces:Array<Part> = [];
+    final h = z1 - z0;
+    final pieces:Array<Part> = [];
     defer {
       for (piece in pieces) piece.close();
     }
@@ -30,7 +30,7 @@ class RoundedRectangle {
     }
     var union = pieces[0].combine(pieces[1]);
     for (i in 2...pieces.length) {
-      var previous = union;
+      final previous = union;
       defer previous.close();
       union = previous.combine(pieces[i]);
     }
@@ -39,6 +39,6 @@ class RoundedRectangle {
 
   static function shifted(part:Part, z:Float):Part {
     defer part.close();
-    return part.translated(new Vector(0.0, 0.0, z));
+    return part.translated(Vector(0.0, 0.0, z));
   }
 }

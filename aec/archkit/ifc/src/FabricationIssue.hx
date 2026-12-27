@@ -12,24 +12,24 @@ import std.process.Command;
 class FabricationIssue {
   public static function write(live:LiveModel, destination:String):Void {
     final building = live.building;
-    final framing = new ResolvedFraming(building);
+    final framing = ResolvedFraming(building);
     final sheets = FabricationSheets.pages(building, framing);
-    if (sheets.length == 0) throw new Exception("The building has no steel framing to issue");
+    if (sheets.length == 0) throw Exception("The building has no steel framing to issue");
     final dir = switch TempDir.create("materia-fabrication-") {
       case Ok(created): created;
-      case Err(error): throw new Exception('Could not create a temporary directory: ${error.describe()}');
+      case Err(error): throw Exception('Could not create a temporary directory: ${error.describe()}');
     };
     defer dir.dispose();
 
     if (SheetPdf.write(sheets, dir.path.join("elevations.pdf").toString()) is Err(error)) {
-      throw new Exception('Could not write elevations.pdf: $error');
+      throw Exception('Could not write elevations.pdf: $error');
     }
     save(dir, "cut-list.csv", SteelFraming.cutList(building, framing));
     save(dir, "machining.csv", SteelFraming.machiningSchedule(building, framing));
     save(dir, "material-takeoff.csv", WallSheathing.takeoff(building, framing));
     save(dir, "building.ifc", BuildingIfc.encode(live, framing));
 
-    save(dir, "connection-audit.csv", new framingkit.ConnectionAudit(framing).csv());
+    save(dir, "connection-audit.csv", framingkit.ConnectionAudit(framing).csv());
     final archive = "issue.zip";
     final command = [
       "run",
@@ -65,23 +65,23 @@ class FabricationIssue {
         command.push("roof-openings.csv");
       }
     }
-    final zip = switch new Command("uv").args(command).directory(dir.path).output(60) {
+    final zip = switch Command("uv").args(command).directory(dir.path).output(60) {
       case Ok(output): output;
-      case Err(error): throw new Exception('Could not run uv to assemble the fabrication ZIP: $error');
+      case Err(error): throw Exception('Could not run uv to assemble the fabrication ZIP: $error');
     };
-    if (!zip.succeeded()) throw new Exception("Could not assemble fabrication ZIP: " + zip.stderrText().trim());
+    if (!zip.succeeded()) throw Exception("Could not assemble fabrication ZIP: " + zip.stderrText().trim());
     final content = switch Files.read(dir.path.join(archive)) {
       case Ok(bytes): bytes;
-      case Err(error): throw new Exception('Could not read $archive: ${error.describe()}');
+      case Err(error): throw Exception('Could not read $archive: ${error.describe()}');
     };
     if (Files.writeAtomic(destination, content) is Err(error)) {
-      throw new Exception('Could not write $destination: ${error.describe()}');
+      throw Exception('Could not write $destination: ${error.describe()}');
     }
   }
 
   static function save(dir:TempDir, name:String, text:String):Void
     switch Files.writeText(dir.path.join(name), text) {
       case Ok(_):
-      case Err(error): throw new Exception('Could not write $name: ${error.describe()}');
+      case Err(error): throw Exception('Could not write $name: ${error.describe()}');
     }
 }

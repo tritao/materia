@@ -28,25 +28,29 @@ class HobberAccuracyChecks {
 
   /** Abbe offset (scale line to hob centre) and the thermal loop lengths of each scale, from the posed machine at the initial joint values. */
   static function axes(machine:FlexsplineHobber):Array<AccuracyAxis> {
-    var poses = machine.solvedPoses(), back = F.inverse(HobberSkeleton.reference().workFrame()), out = [];
-    var hobPose = poses.get("hob");
+    final poses = machine.solvedPoses();
+    final back = F.inverse(HobberSkeleton.reference().workFrame());
+    final out = [];
+    final hobPose = poses.get("hob");
     if (hobPose == null) throw "missing hob pose";
-    var tool = F.compose(hobPose, machine.hob.connector("centre").frame);
-    var toolWork = F.transformPoint(back, tool.x, tool.y, tool.z);
+    final tool = F.compose(hobPose, machine.hob.connector("centre").frame);
+    final toolWork = F.transformPoint(back, tool.x, tool.y, tool.z);
     for (a in HobberScales.all(HobberSkeleton.reference())) {
-      var housing = poses.get(HobberScales.member(a.id)), head = poses.get(HobberScales.member(a.id, true));
+      final housing = poses.get(HobberScales.member(a.id));
+      final head = poses.get(HobberScales.member(a.id, true));
       if (housing == null || head == null) throw 'axis ${a.id} has no scale members';
-      var origin = F.transformPoint(back, housing.x, housing.y, housing.z);
-      var worldAlong = F.transformVector(housing, 0, 0, 1),
-        along = F.transformVector(back, worldAlong.x, worldAlong.y, worldAlong.z);
-      var centre = F.transformPoint(back, head.x, head.y, head.z);
-      var u = [along.x, along.y, along.z];
+      final origin = F.transformPoint(back, housing.x, housing.y, housing.z);
+      final worldAlong = F.transformVector(housing, 0, 0, 1);
+      final along = F.transformVector(back, worldAlong.x, worldAlong.y, worldAlong.z);
+      final centre = F.transformPoint(back, head.x, head.y, head.z);
+      final u = [along.x, along.y, along.z];
       // The Abbe offset is from the measuring line (the housing's `axis` connector: under the groove floor of the reading face), not the hole line the housing is bolted on.
-      var ax = F.compose(housing, a.housing.connector("axis").frame), line = F.transformPoint(back, ax.x, ax.y, ax.z);
-      var d = [toolWork.x - line.x, toolWork.y - line.y, toolWork.z - line.z];
-      var along0 = d[0] * u[0] + d[1] * u[1] + d[2] * u[2];
-      var across = [for (i in 0...3) d[i] - along0 * u[i]];
-      var item = new AccuracyAxis {
+      final ax = F.compose(housing, a.housing.connector("axis").frame);
+      final line = F.transformPoint(back, ax.x, ax.y, ax.z);
+      final d = [toolWork.x - line.x, toolWork.y - line.y, toolWork.z - line.z];
+      final along0 = d[0] * u[0] + d[1] * u[1] + d[2] * u[2];
+      final across = [for (i in 0...3) d[i] - along0 * u[i]];
+      final item = AccuracyAxis {
         id = a.id,
         scale = a.housing.designation,
         accuracyUm = a.housing.accuracy,
@@ -63,8 +67,8 @@ class HobberAccuracyChecks {
 
   /** The model's inputs: spec, hob, scales and Abbe offsets, table fields, part runouts, swivel accuracy, mandrel. Everything else is `HobberAccuracyInputs`'s labelled assumption. */
   public static function inputs(machine:FlexsplineHobber):HobberAccuracyInputs {
-    var i = new HobberAccuracyInputs(machine.spec);
-    var design = machine.hob.design;
+    final i = HobberAccuracyInputs(machine.spec);
+    final design = machine.hob.design;
     i.pressureAngle = machine.hob.parameterNumber("pressureAngle");
     i.hobLeadAngle = design.leadAngle;
     i.hobStarts = design.starts;
@@ -75,10 +79,11 @@ class HobberAccuracyChecks {
     for (t in machine.travel) {
       if (t.id == "Z") i.strokeMm = t.upper - t.lower;
     }
-    var poses = machine.solvedPoses(), back = F.inverse(HobberSkeleton.reference().workFrame());
-    var hobPose = poses.get("hob");
+    final poses = machine.solvedPoses();
+    final back = F.inverse(HobberSkeleton.reference().workFrame());
+    final hobPose = poses.get("hob");
     if (hobPose == null) throw "missing hob pose";
-    var tool = F.transformPoint(F.compose(back, F.compose(hobPose, machine.hob.connector("centre").frame)), 0,
+    final tool = F.transformPoint(F.compose(back, F.compose(hobPose, machine.hob.connector("centre").frame)), 0,
       0, 0);
     i.hobHeightMm = Math.abs(tool.z - 280.0);
     i.aLeverMm = Math.sqrt(tool.y * tool.y + Math.pow(tool.z - HobberSkeleton.reference().nativeHobCentreZ, 2))
@@ -89,20 +94,21 @@ class HobberAccuracyChecks {
     }
     i.tableRadialStiffness = machine.tableSpec.number("radialStiffness") / 1000;
     i.tablePivotMm = machine.mandrel.parameterNumber("workSeat") + machine.tableSpec.number("pivotBelowFace");
-    var outboard = cast(machine.components().filter(m -> m.id == "outboard")[0].component, OutboardSupport);
+    final outboard = cast(machine.components().filter(m -> m.id == "outboard")[0].component, OutboardSupport);
     i.outboardStiffness = outboard.parameterNumber("radialStiffness") / 1e6;
     i.bCounts = machine.spindle.encoder.countsPerRevolution;
     i.mandrelEccentricityUm = machine.mandrel.parameterNumber("eccentricity") * 1000;
     i.mandrelRoundnessUm = machine.mandrel.parameterNumber("clampedRoundness") * 1000;
     i.mandrelBandVariationUm = machine.mandrel.parameterNumber("bandExpansionVariation") * 1000;
     for (e in PrecisionErrors.inAssembly(machine)) {
-      var part = e.part, q = e.error.quantity;
+      final part = e.part;
+      final q = e.error.quantity;
       if (part.startsWith("swivel")) {
         if (q == "outputAbsoluteAccuracy") i.aAbsoluteArcsec = e.error.bound;
         if (q == "outputRepeatability") i.aRepeatArcsec = e.error.bound;
       } else if ((part == "hob" || part.startsWith("spindle") || part == "outboard")
         && (q == "radialRunout" || q == "axialRunout" || q == "profileError")) {
-        var u = new AccuracyRunout {
+        final u = AccuracyRunout {
           part,
           quantity = q,
           micrometres = e.error.bound * 1000,
@@ -115,14 +121,14 @@ class HobberAccuracyChecks {
   }
 
   static function machineTable(i:HobberAccuracyInputs, name:String):Float {
-    var v = i.table.get(name);
+    final v = i.table.get(name);
     if (v == null) throw "table value missing: " + name;
     return v;
   }
 
   /** Unit checks on the formulas and mappings, against hand values. */
   static function selfTest(i:HobberAccuracyInputs):Void {
-    var s = i.spec;
+    final s = i.spec;
     near(gearkit.Iso1328.tolerance(s, "fp", 6, false), 7.3, 0.1,
       "class 6 fp at d 60 m 0.3 (PLAN.md reference numbers)");
     near(gearkit.Iso1328.tolerance(s, "Fp", 6, false), 23.5, 0.5, "class 6 Fp at d 60 m 0.3");
@@ -130,7 +136,7 @@ class HobberAccuracyChecks {
     check(i.axes.length == 3, "scales X, Y, Z");
     check(i.runouts.length >= 3, "hob chain runouts read from the machine");
     // Known case: a C error of 1" over r 30 mm is 2 r x 4.848e-6 = 0.291 um pk-pk.
-    var rows = HobberAccuracyBudget.build(i, true);
+    final rows = HobberAccuracyBudget.build(i, true);
     var accuracy:Null<AccuracyContributor> = null;
     for (c in rows) {
       if (c.id == "C.accuracy") accuracy = c;
@@ -140,12 +146,12 @@ class HobberAccuracyChecks {
     near(accuracy.impact[1], 2 * s.pitchRadius() * machineTable(i, "absoluteAccuracy") * 1000, 1e-9,
       "C accuracy Fp = 2 r angle");
     // C loop: low-frequency stiffness is huge, high-frequency stiffness tends to J w^2, the encoder error transmission to 1 and then 0.
-    var kLow = HobberAccuracyBudget.loopStiffness(i, 100, 0.25),
-      kHigh = HobberAccuracyBudget.loopStiffness(i, 100, 5000);
+    final kLow = HobberAccuracyBudget.loopStiffness(i, 100, 0.25);
+    final kHigh = HobberAccuracyBudget.loopStiffness(i, 100, 5000);
     check(kLow > 1e5 && kLow < 1e7, "C loop stiffness at the C speed: " + kLow);
     near(kHigh / (HobberAccuracyBudget.cInertia(i) * Math.pow(2 * Math.PI * 5000, 2)), 1, 0.02,
       "C loop stiffness at 5 kHz is the inertia");
-    var terms = HobberAccuracyBudget.trackingTerms(i, 100);
+    final terms = HobberAccuracyBudget.trackingTerms(i, 100);
     for (t in terms) {
       if (t.id == "C.trk.cogging") {
         near(t.angle, t.amplitude / t.stiffness, 1e-15,
@@ -154,7 +160,10 @@ class HobberAccuracyChecks {
     }
     check(HobberAccuracyBudget.trackingTerms(i, 200)[0].angle < terms[0].angle, "a faster loop rejects cogging better");
     // The compensated Abbe error is the residual share of the uncompensated one.
-    var comp = HobberAccuracyBudget.build(i, true), raw = HobberAccuracyBudget.build(i, false), a = 0.0, b = 0.0;
+    final comp = HobberAccuracyBudget.build(i, true);
+    final raw = HobberAccuracyBudget.build(i, false);
+    var a = 0.0;
+    var b = 0.0;
     for (c in comp) {
       if (c.id == "X.abbe(compensated)") a = c.value;
     }
@@ -163,7 +172,7 @@ class HobberAccuracyChecks {
     }
     near(a, b * i.compensationResidual, 1e-9, "compensation residual");
     // Totals: RSS never exceeds the plain sum.
-    var result = HobberAccuracyBudget.summarise(i, comp, true);
+    final result = HobberAccuracyBudget.summarise(i, comp, true);
     for (p in 0...HobberAccuracyBudget.PARAMETERS.length) {
       check(result.rss[p] <= result.worst[p] + 1e-9,
         "rss <= worst");
@@ -171,21 +180,22 @@ class HobberAccuracyChecks {
   }
 
   public static function main():Void {
-    var args = std.process.Environment.arguments(), began = std.time.Clock.unixTime();
-    var machine = new FlexsplineHobber();
+    final args = std.process.Environment.arguments();
+    final began = std.time.Clock.unixTime();
+    final machine = FlexsplineHobber();
     println('machine built in ${Math.round(std.time.Clock.unixTime() - began)} s');
-    var i = inputs(machine);
+    final i = inputs(machine);
     selfTest(i);
     println('self test ok ($assertions assertions)');
     println("ISO 1328-1:2013 class limits from the standard's formulas (gearkit.Iso1328: fp = 0.001 d + 0.4 m + 5, Fp = 0.002 d + 0.55 sqrt(d) + 0.7 m + 12, Fr = 0.9 Fp, "
       + "profile and helix terms from the standard, class 5 base times 2^((class-5)/2)). m 0.3 is below the standard's module range (m >= 0.5): extrapolated classes.");
     println('part errors read from the machine: ${[for (u in i.runouts) u.part + "." + u.quantity + "=" + u.micrometres + "um(" + u.basis + ")"].join(", ")}');
     if (args.contains("uncompensated")) {
-      var raw = HobberAccuracyBudget.run(i, false);
+      final raw = HobberAccuracyBudget.run(i, false);
       for (line in HobberAccuracyBudget.report(i, raw, false)) println(line);
       println("failures before compensation: " + HobberAccuracyBudget.failures(raw).join("; "));
     }
-    var result = HobberAccuracyBudget.run(i, true);
+    final result = HobberAccuracyBudget.run(i, true);
     for (line in HobberAccuracyBudget.report(i, result)) println(line);
     println("top limiting contributors (share of the class " + HobberAccuracyBudget.TARGET_CLASS
       + " limit on the worst parameter):");
@@ -193,7 +203,7 @@ class HobberAccuracyChecks {
     for (line in HobberAccuracyBudget.speedRippleCrossCheck(i)) println(line);
     for (line in HobberAccuracyBudget.smoothnessSpec(i, result.contributors, result.limitTarget[1], [50, 100, 200]))
       println(line);
-    var failures = HobberAccuracyBudget.failures(result);
+    final failures = HobberAccuracyBudget.failures(result);
     if (failures.length > 0) {
       for (f in failures) println("GATE FAIL " + f);
       if (!args.contains("report")) {

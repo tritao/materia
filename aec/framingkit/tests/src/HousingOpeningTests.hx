@@ -22,21 +22,21 @@ import std.test.Expect;
   Expect.equal(windows.count(o -> o.shadeProjection == 600), 1);
   Expect.that(plan.setLength("fe1", "panelThickness", 50).isErr());
   Expect.that(archkit.OpeningTypes.setProperty(plan, "de3", "shadeProjection", Number(500, "length")).isErr());
-  final section = new Orthographic(plan.building, Cut(false, 4800));
+  final section = Orthographic(plan.building, Cut(false, 4800));
   Expect.that(section.faces.exists(f -> f.id == "w_liv_s" && f.bottom == 2250 && f.top == 2290
     && f.right - f.left == 600));
 }
 
 @:test function housingOpeningSeatsFollowCutBase():Void {
   final plan = HouseFiles.load("housing-t2.hxon");
-  final frame = new ResolvedFraming(plan.building);
-  final run = frame.walls.find(r -> r.wall.id == "w_south") ?? throw new Exception("Missing front wall");
+  final frame = ResolvedFraming(plan.building);
+  final run = frame.walls.find(r -> r.wall.id == "w_south") ?? throw Exception("Missing front wall");
   for (o in run.wall.openings) {
     final base = o.kind == "door" ? 134.0 : 1030.0;
     Expect.equal(o.cutBase(), base);
-    final sill = run.schedule.find(e -> e.member.component.id == o.id + "/sill") ?? throw new Exception("Missing sill");
+    final sill = run.schedule.find(e -> e.member.component.id == o.id + "/sill") ?? throw Exception("Missing sill");
     final lining = run.sheathing.find(p -> p.component.id == "sheathing/" + o.id + "/sill")
-      ?? throw new Exception("Missing return");
+      ?? throw Exception("Missing return");
     Expect.equal(lining.component.base + lining.component.height, o.framingCut().cutBase());
     Expect.equal(sill.member.component.base + sill.member.component.height, lining.component.base);
   }

@@ -70,7 +70,7 @@ function tier1FeatureBounds(f:BlueprintFeature):Tier1BoxBounds {
     final ox = tier1FeatureFloat(f, "ox");
     final oy = tier1FeatureFloat(f, "oy");
     final oz = tier1FeatureFloat(f, "oz");
-    return new Tier1BoxBounds(f.id, ox - sx * 0.5, ox + sx * 0.5, oy - sy * 0.5, oy + sy * 0.5, oz, oz + sz);
+    return Tier1BoxBounds(f.id, ox - sx * 0.5, ox + sx * 0.5, oy - sy * 0.5, oy + sy * 0.5, oz, oz + sz);
   }
   // Cylinder along Z or X
   final r = tier1FeatureFloat(f, "diameter") * 0.5;
@@ -88,15 +88,15 @@ function tier1FeatureBounds(f:BlueprintFeature):Tier1BoxBounds {
     default: false;
   };
   if (isAxisX) {
-    return new Tier1BoxBounds(f.id, ox + fromVal, ox + toVal, oy - r, oy + r, oz - r, oz + r);
+    return Tier1BoxBounds(f.id, ox + fromVal, ox + toVal, oy - r, oy + r, oz - r, oz + r);
   }
-  return new Tier1BoxBounds(f.id, ox - r, ox + r, oy - r, oy + r, oz + fromVal, oz + toVal);
+  return Tier1BoxBounds(f.id, ox - r, ox + r, oy - r, oy + r, oz + fromVal, oz + toVal);
 }
 
 function assertNoFeatureOverlap(bp:Blueprint):Void {
   final features = switch bp.body {
     case FeatureGraph(fs): fs;
-    default: throw new Exception('Expected FeatureGraph body on ${bp.componentId}');
+    default: throw Exception('Expected FeatureGraph body on ${bp.componentId}');
   };
   Expect.that(features.length > 0);
   final boxes = [for (f in features) tier1FeatureBounds(f)];
@@ -122,7 +122,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   Expect.equal(desc.inputs.length, 6);
 
   // Default 800x1000x750, 4040, feet=true, crossBrace=false
-  final bp = desc.build(new Map()).unwrap();
+  final bp = desc.build(Map()).unwrap();
   Expect.that(!bp.hasErrors());
   Expect.equal(bp.findings.length, 0);
   assertNoFeatureOverlap(bp);
@@ -214,7 +214,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
     default: Expect.that(false);
   }
   Expect.that(noFeet.hash() != bp.hash());
-  Expect.equal(bp.hash(), ExtrusionFrameBlueprint.descriptor().build(new Map()).unwrap().hash());
+  Expect.equal(bp.hash(), ExtrusionFrameBlueprint.descriptor().build(Map()).unwrap().hash());
 }
 
 @:test function linearStageDynamicPositionPortsFacetsAndNonOverlap():Void {
@@ -288,7 +288,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   Expect.equal(desc.id, "machinekit:vacuum-head");
   Expect.equal(desc.version, "1");
 
-  final nominal = desc.build(new Map()).unwrap();
+  final nominal = desc.build(Map()).unwrap();
   Expect.that(!nominal.hasErrors());
   Expect.equal(nominal.findings.length, 0);
   assertNoFeatureOverlap(nominal);
@@ -353,7 +353,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
     assertNoFeatureOverlap(bp);
   }
 
-  Expect.equal(nominal.hash(), VacuumHeadBlueprint.descriptor().build(new Map()).unwrap().hash());
+  Expect.equal(nominal.hash(), VacuumHeadBlueprint.descriptor().build(Map()).unwrap().hash());
   Expect.that(nominal.hash() != withYaw.hash());
 }
 
@@ -369,7 +369,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   Expect.that(desc.build(["spanX" => Number(400.0, "length"), "headX" => Number(420.0, "length")]).isErr());
   Expect.that(desc.build(["spanY" => Number(250.0, "length"), "headY" => Number(260.0, "length")]).isErr());
 
-  final origin = desc.build(new Map()).unwrap();
+  final origin = desc.build(Map()).unwrap();
   final moved = desc.build([
     "headX" => Number(175.0, "length"),
     "headY" => Number(250.0, "length")
@@ -432,7 +432,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   assertNoFeatureOverlap(wideHtd);
   Expect.equal(wideHtd.findings.length, 0);
 
-  Expect.equal(origin.hash(), BeltDriveBlueprint.descriptor().build(new Map()).unwrap().hash());
+  Expect.equal(origin.hash(), BeltDriveBlueprint.descriptor().build(Map()).unwrap().hash());
 }
 
 @:test function spindleDescribePowerTiersTorqueAndGeometry():Void {
@@ -441,7 +441,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   Expect.equal(desc.version, "1");
 
   // Default 2200W, ER20, water, 24000 rpm
-  final bp = desc.build(new Map()).unwrap();
+  final bp = desc.build(Map()).unwrap();
   Expect.that(!bp.hasErrors());
   Expect.equal(bp.findings.length, 0);
   assertNoFeatureOverlap(bp);
@@ -500,11 +500,11 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   assertNoFeatureOverlap(lightBp);
   Expect.equal(lightBp.findings.length, 0);
   Expect.that(lightBp.hash() != bp.hash());
-  Expect.equal(bp.hash(), SpindleBlueprint.descriptor().build(new Map()).unwrap().hash());
+  Expect.equal(bp.hash(), SpindleBlueprint.descriptor().build(Map()).unwrap().hash());
 }
 
 @:test function machineKitBlueprintsRegistersAllAndWorksInAssembly():Void {
-  final registry = new ComponentRegistry();
+  final registry = ComponentRegistry();
   Expect.that(MachineKitBlueprints.registerAll(registry).isOk());
 
   final expectedIds = [
@@ -533,8 +533,8 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   Expect.equal(registry.list().length, expectedIds.length);
   for (id in expectedIds) {
     final d = registry.resolve(id).unwrap();
-    final bp1 = d.build(new Map()).unwrap();
-    final bp2 = d.build(new Map()).unwrap();
+    final bp1 = d.build(Map()).unwrap();
+    final bp2 = d.build(Map()).unwrap();
     Expect.that(!bp1.hasErrors());
     Expect.equal(bp1.hash().byteLength(), 64);
     Expect.equal(bp1.hash(), bp2.hash());
@@ -546,11 +546,11 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   // Compose Frame + LinearStage + Spindle inside a fixed-grammar .assembly.hxon with mates
   var source = 'assembly "Tier1 Router Cell" {\n  length_unit = "mm"\n}\n';
   source = ComponentAssembly.insertComponent(source, registry, ExtrusionFrameBlueprint.ID, "Machine Frame",
-    new InsertComponentOptions("frame", "frame")).unwrap().source;
+    InsertComponentOptions("frame", "frame")).unwrap().source;
   source = ComponentAssembly.insertComponent(source, registry, LinearStageBlueprint.ID, "X Axis Stage",
-    new InsertComponentOptions("x_stage", "linear_stage")).unwrap().source;
+    InsertComponentOptions("x_stage", "linear_stage")).unwrap().source;
   source = ComponentAssembly.insertComponent(source, registry, SpindleBlueprint.ID, "Main Spindle",
-    new InsertComponentOptions("spindle", "spindle")).unwrap().source;
+    InsertComponentOptions("spindle", "spindle")).unwrap().source;
 
   final closing = source.splitOnceLast("}");
   Expect.that(closing != null);
@@ -584,16 +584,16 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
 class Tier1BlueprintsTests {
   public static function cases():Array<TestCase> {
     return [
-      new TestCase("extrusionFrameGeometryPortsDescribeFacetsAndUnits",
+      TestCase("extrusionFrameGeometryPortsDescribeFacetsAndUnits",
         extrusionFrameGeometryPortsDescribeFacetsAndUnits),
-      new TestCase("linearStageDynamicPositionPortsFacetsAndNonOverlap",
+      TestCase("linearStageDynamicPositionPortsFacetsAndNonOverlap",
         linearStageDynamicPositionPortsFacetsAndNonOverlap),
-      new TestCase("vacuumHeadPneumaticFacetsHoldingForceAndGeometry",
+      TestCase("vacuumHeadPneumaticFacetsHoldingForceAndGeometry",
         vacuumHeadPneumaticFacetsHoldingForceAndGeometry),
-      new TestCase("beltDriveMotionDualMotorsBeltMathAndNonOverlap",
+      TestCase("beltDriveMotionDualMotorsBeltMathAndNonOverlap",
         beltDriveMotionDualMotorsBeltMathAndNonOverlap),
-      new TestCase("spindleDescribePowerTiersTorqueAndGeometry", spindleDescribePowerTiersTorqueAndGeometry),
-      new TestCase("machineKitBlueprintsRegistersAllAndWorksInAssembly",
+      TestCase("spindleDescribePowerTiersTorqueAndGeometry", spindleDescribePowerTiersTorqueAndGeometry),
+      TestCase("machineKitBlueprintsRegistersAllAndWorksInAssembly",
         machineKitBlueprintsRegistersAllAndWorksInAssembly)
     ];
   }

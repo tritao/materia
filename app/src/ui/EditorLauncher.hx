@@ -33,7 +33,7 @@ import std.json.JsonValue;
 /** CLI argument parsing, headless snapshot runner, desktop host setup, live-reload state, and diagnostics for `Main`. */
 class EditorLauncher {
   public static function main():Int {
-    var args = #if wasm ([]:Array<String>) #else std.process.Environment.arguments() #end;
+    final args = #if wasm ([]:Array<String>) #else std.process.Environment.arguments() #end;
     for (arg in args) {
       if (!Runtime.ownsArgument(arg) && arg != "--reset-workspace" && arg != "--snapshot"
         && arg != "--simulate"
@@ -67,7 +67,8 @@ class EditorLauncher {
     }
 
     if (args.contains("--snapshot")) {
-      var projectPath:String = "", projectVariant:Null<String> = null;
+      var projectPath:String = "";
+      var projectVariant:Null<String> = null;
       for (arg in args) {
         if (arg.startsWith("--project=")) {
           projectPath =
@@ -77,7 +78,7 @@ class EditorLauncher {
       for (arg in args) {
         if (arg.startsWith("--variant=")) projectVariant = arg.removePrefix("--variant=");
       }
-      var editor = args.contains("--demo") ? new ReferenceEditorApp(null,
+      final editor = args.contains("--demo") ? ReferenceEditorApp(null,
         null,
         null,
         null,
@@ -85,9 +86,9 @@ class EditorLauncher {
         null,
         null,
         null,
-        true) : new ReferenceEditorApp();
+        true) : ReferenceEditorApp();
       if (projectPath != "" && !editor.session.tryOpenDesign(projectPath)) {
-        var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
+        final generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         editor.session.openGeneratedProject(generated, projectPath);
       }
       // Opens bundled examples in order, exactly as the Start page does, for headless checks.
@@ -101,7 +102,7 @@ class EditorLauncher {
       for (arg in args) {
         if (arg.startsWith("--example=")) {
           for (id in arg.removePrefix("--example=").split(",")) {
-            var entry = ExampleCatalog.find(id);
+            final entry = ExampleCatalog.find(id);
             if (entry == null) throw 'Unknown example "$id"';
             ExampleCatalog.open(editor, entry);
             println('Opened example ${entry.id}: document "${editor.session.label()}", '
@@ -116,7 +117,7 @@ class EditorLauncher {
               }
             }
             // Let a running simulation step, as the interactive editor does between frames.
-            var until = std.time.Clock.unixTime() + settleSeconds;
+            final until = std.time.Clock.unixTime() + settleSeconds;
             while (std.time.Clock.unixTime() < until) {
               editor.tick();
               std.time.Clock.sleep(0.016);
@@ -128,12 +129,12 @@ class EditorLauncher {
       if (args.contains("--worker-demo=gallery")) {
         // Every worker of the gallery runs its job; the tick each finished at is kept, and the run stops when all have.
         editor.enableWorkerDemo(0, false, ReferenceEditorApp.WORKER_GALLERY);
-        var ids = WorkforceSessionProvider.workerIds(editor.simulation);
-        var finished:Map<String, Int> = new Map();
+        final ids = WorkforceSessionProvider.workerIds(editor.simulation);
+        final finished:Map<String, Int> = Map();
         for (tick in 0...workerDemoSteps(args)) {
           editor.simulation.step();
           for (id in ids) {
-            var worker = WorkforceSessionProvider.worker(editor.simulation, id);
+            final worker = WorkforceSessionProvider.worker(editor.simulation, id);
             if (!finished.exists(id) && worker != null && worker.currentJobDone()) finished.set(id, tick);
           }
           var all = true;
@@ -142,11 +143,16 @@ class EditorLauncher {
           }
           if (all) break;
         }
-        var workers:Array<{id:String,
-          jobDone:Bool, doneAt:Null<Int>, jobFailure:Null<String>, part:Null<Array<Float>>}> = [];
+        final workers:Array<{
+          id:String,
+          jobDone:Bool,
+          doneAt:Null<Int>,
+          jobFailure:Null<String>,
+          part:Null<Array<Float>>
+        }> = [];
         for (id in ids) {
-          var worker = WorkforceSessionProvider.worker(editor.simulation, id);
-          var thing = [for (entry in editor.simulation.environmentVisualState()) if (entry.id == id.replace("-worker",
+          final worker = WorkforceSessionProvider.worker(editor.simulation, id);
+          final thing = [for (entry in editor.simulation.environmentVisualState()) if (entry.id == id.replace("-worker",
             "-part")) entry];
           workers.push({
             id: id,
@@ -163,17 +169,17 @@ class EditorLauncher {
       if (args.contains("--worker-demo=rack-to-table")) {
         // With --worker-demo-trace the ticks are stepped one at a time and what the worker was doing is kept, so a
         // tool can pick the moments of a job (arriving, grasping, setting down) without guessing their times.
-        var trace = args.contains("--worker-demo-trace");
-        var ticks = workerDemoSteps(args);
+        final trace = args.contains("--worker-demo-trace");
+        final ticks = workerDemoSteps(args);
         editor.enableWorkerDemo(trace ? 0 : ticks, false);
-        var worker = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
-        var timeline:Array<{tick:Int, seconds:Float, step:Null<Int>, action:String, crouch:Float, walking:Bool}> = [];
+        final worker = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
+        final timeline:Array<{tick:Int, seconds:Float, step:Null<Int>, action:String, crouch:Float, walking:Bool}> = [];
         if (trace && worker != null) {
           var last = "";
           for (tick in 0...ticks) {
             if (worker.currentJobDone()) break;
             editor.simulation.step();
-            var label = worker.currentActionLabel() + "/" + worker.currentStep();
+            final label = worker.currentActionLabel() + "/" + worker.currentStep();
             if (label == last) continue;
             last = label;
             timeline.push({
@@ -186,9 +192,9 @@ class EditorLauncher {
             });
           }
         }
-        var signals = WorkforceSessionProvider.signals(editor.simulation, "worker-demo");
-        var environment = editor.simulation.environmentVisualState();
-        var part = [for (entry in environment) if (entry.id == "worker-demo-part") entry];
+        final signals = WorkforceSessionProvider.signals(editor.simulation, "worker-demo");
+        final environment = editor.simulation.environmentVisualState();
+        final part = [for (entry in environment) if (entry.id == "worker-demo-part") entry];
         println(Json.print(CanonicalJson.toJsonValue({
           workerDemo: "rack-to-table",
           timeline: timeline,
@@ -207,14 +213,14 @@ class EditorLauncher {
           throw "Snapshot simulation rebuild failed: " + editor.simulation.error;
         }
         editor.simulation.start();
-        var frame = editor.simulation.capturePresentationSnapshot();
+        final frame = editor.simulation.capturePresentationSnapshot();
         println(Json.print(JsonValue.Object(JsonObject.of([
-          new JsonField("workspace", JsonText.parse(editor.workspace.snapshotJson(), "the workspace snapshot")),
-          new JsonField("simulation", JsonValue.Object(JsonObject.of([
-            new JsonField("running", JsonValue.Bool(editor.simulation.isRunning())),
-            new JsonField("error",
+          JsonField("workspace", JsonText.parse(editor.workspace.snapshotJson(), "the workspace snapshot")),
+          JsonField("simulation", JsonValue.Object(JsonObject.of([
+            JsonField("running", JsonValue.Bool(editor.simulation.isRunning())),
+            JsonField("error",
               editor.simulation.error == null ? JsonValue.Null : JsonValue.Text(editor.simulation.error)),
-            new JsonField("generatedParts", JsonValue.Integer(std.Int64.ofInt(frame.environment.length)))
+            JsonField("generatedParts", JsonValue.Integer(std.Int64.ofInt(frame.environment.length)))
           ])))
         ]))));
       } else {
@@ -223,36 +229,36 @@ class EditorLauncher {
       editor.dispose();
       return 0;
     }
-    var live = open(args);
+    final live = open(args);
     while (live.tick()) {}
     return live.close();
   }
 
   /** Open the same editor as main(), while letting an embedding host pump it. */
   public static function open(args:Array<String>):EditorSession {
-    var diagnostics = ReferenceEditorLaunchOptions.fromArgs(args);
+    final diagnostics = ReferenceEditorLaunchOptions.fromArgs(args);
     if (diagnostics == null) throw "Invalid editor launch options";
     final launch = diagnostics;
-    var host = new UiHostOptions();
+    final host = UiHostOptions();
     // Captures screenshot their window by title, so give each capture run a title no other window shares.
     host.title = launch.captureDirectory == null
       ? "Materia" : "Materia capture " + (#if wasm 0 #else std.process.Environment.id() #end);
     host.window.icons = MateriaIcon.create();
     host.width = launch.windowWidth;
     host.height = launch.windowHeight;
-    var captureDirectory = launch.captureDirectory;
+    final captureDirectory = launch.captureDirectory;
     // Without a delay a capture takes its frames as soon as the content is ready.
     if (captureDirectory != null) {
-      host.diagnostics.capture = new Capture(captureDirectory,
+      host.diagnostics.capture = Capture(captureDirectory,
         launch.captureSeconds > 0.0 ? CaptureTrigger.After(launch.captureSeconds) : null);
     }
     host.diagnostics.recordPath = launch.recordPath;
     host.diagnostics.recordMetadata = JsonValue.Object(JsonObject.of([
-      new JsonField("arguments", JsonValue.List([for (argument in args) JsonValue.Text(argument)])),
-      new JsonField("cwd", JsonValue.Text(std.fs.Files.workingDirectory().toString()))
+      JsonField("arguments", JsonValue.List([for (argument in args) JsonValue.Text(argument)])),
+      JsonField("cwd", JsonValue.Text(std.fs.Files.workingDirectory().toString()))
     ]));
     var activeEditor:Null<ReferenceEditorApp> = null;
-    var orbitBenchmark = args.contains("--orbit-benchmark");
+    final orbitBenchmark = args.contains("--orbit-benchmark");
     // A launch project builds in the background; captures wait for it so they show the project.
     // `--simulate` presses Play once that project is open, so a capture can show a running simulation.
     var playOnOpen = args.contains("--simulate");
@@ -262,28 +268,28 @@ class EditorLauncher {
       if (arg.startsWith("--frame=")) frameId = arg.removePrefix("--frame=");
     }
     final previewTrace:Null<PreviewPerformanceTrace> = launch.captureDirectory == null
-      ? null : new PreviewPerformanceTrace();
+      ? null : PreviewPerformanceTrace();
     host.onFrameRendered = () -> {
-      var editor = activeEditor;
+      final editor = activeEditor;
       if (editor != null) {
         editor.projectFrameRendered();
-        var trace = previewTrace;
+        final trace = previewTrace;
         trace?.rendered(editor.simulation);
       }
-      var viewport = editor?.perspectiveViewport;
+      final viewport = editor?.perspectiveViewport;
       if (orbitBenchmark && editor != null && !editor.openingProject() && viewport != null)
         viewport.benchmarkOrbitStep(editor.context());
     };
     host.contentReady = () -> {
-      var editor = activeEditor;
+      final editor = activeEditor;
       var ready = editor == null || !editor.openingProject();
       if (ready && playOnOpen && editor != null) {
         playOnOpen = false;
         editor.commands.execute("sim.play");
         ready = !editor.openingProject();
       }
-      var frameEditor = activeEditor;
-      var frameViewport = frameEditor?.perspectiveViewport;
+      final frameEditor = activeEditor;
+      final frameViewport = frameEditor?.perspectiveViewport;
       final id = frameId;
       if (ready && id != null && frameEditor != null && frameViewport != null) {
         frameId = null;
@@ -295,28 +301,28 @@ class EditorLauncher {
       return ready;
     };
     host.continuousFrames = () -> {
-      var editor = activeEditor;
+      final editor = activeEditor;
       if (editor == null) return false;
-      var viewport = editor.perspectiveViewport;
+      final viewport = editor.perspectiveViewport;
       return orbitBenchmark || editor.simulation.isRunning()
         || (viewport != null && viewport.cameraAnimating())
         || launch.robotHost != null || editor.hasCharacterPreview();
     };
-    var hosted = UiHost.open(context -> {
+    final hosted = UiHost.open(context -> {
       // --dark overrides the saved color scheme for this run only.
-      var activeTheme:Null<Theme> = launch.darkTheme ? Theme.dark() : null;
+      final activeTheme:Null<Theme> = launch.darkTheme ? Theme.dark() : null;
       var world:Null<RobotWorld> = null;
-      var robotHost = launch.robotHost;
+      final robotHost = launch.robotHost;
       if (robotHost != null) {
-        world = new RobotWorld();
-        var identity = #if wasm (null:Null<String>) #else std.process.Environment.variable("ROBOTKIT_IDENTITY") #end;
-        var token = #if wasm (null:Null<String>) #else std.process.Environment.variable("ROBOTKIT_TOKEN") #end;
-        var remote = new RemoteRobot("warehouse/forklift-17",
-          new robotkit.auth.ClientCredentials(identity ?? "", token ?? ""));
+        world = RobotWorld();
+        final identity = #if wasm (null:Null<String>) #else std.process.Environment.variable("ROBOTKIT_IDENTITY") #end;
+        final token = #if wasm (null:Null<String>) #else std.process.Environment.variable("ROBOTKIT_TOKEN") #end;
+        final remote = RemoteRobot("warehouse/forklift-17",
+          robotkit.auth.ClientCredentials(identity ?? "", token ?? ""));
         world.attach(remote);
         remote.connect(robotHost, launch.robotPort, context.events);
       }
-      var editor = new ReferenceEditorApp(context.fonts,
+      final editor = ReferenceEditorApp(context.fonts,
         null,
         activeTheme,
         world,
@@ -325,7 +331,7 @@ class EditorLauncher {
         launch.projectPath,
         launch.recordPath,
         launch.demo,
-        new SceneFileDialogs(context),
+        SceneFileDialogs(context),
         launch.projectVariant);
       activeEditor = editor;
       Main.setLiveEditor(editor);
@@ -337,7 +343,7 @@ class EditorLauncher {
       }
       for (arg in args) {
         if (arg.startsWith("--msaa=")) {
-          var samples = (switch Int.parse(arg.removePrefix("--msaa=").trim()) {
+          final samples = (switch Int.parse(arg.removePrefix("--msaa=").trim()) {
             case Ok(v): (v:Null<Int>);
             case Err(_): null;
           });
@@ -375,7 +381,7 @@ class EditorLauncher {
             if (option.startsWith("--character-route=")) {
               if (facilityRoute) throw "--character-route cannot be combined with --character-facility-route";
               route = [for (point in option.removePrefix("--character-route=").split(";")) {
-                var coordinates = point.split(",");
+                final coordinates = point.split(",");
                 if (coordinates.length != 2) throw "--character-route takes X,Y points separated by ;";
                 [
                   Float.parse(coordinates[0].trim()).unwrapOr(Math.NaN),
@@ -385,13 +391,13 @@ class EditorLauncher {
             }
             if (option.startsWith("--character-facility-route=")) {
               if (route != null) throw "--character-facility-route cannot be combined with --character-route";
-              var stations = option.removePrefix("--character-facility-route=").split(",");
+              final stations = option.removePrefix("--character-facility-route=").split(",");
               if (stations.length != 2) throw "--character-facility-route takes FROM,TO station IDs";
               route = app.editor.machine.FacilityRouteDemo.route(stations[0], stations[1]);
               facilityRoute = true;
             }
             if (option.startsWith("--character-reach=")) {
-              var coordinates = option.removePrefix("--character-reach=").split(",");
+              final coordinates = option.removePrefix("--character-reach=").split(",");
               if (coordinates.length != 3) throw "--character-reach takes an X,Y,Z model-space target";
               reachTarget = [for (value in coordinates) Float.parse(value.trim()).unwrapOr(Math.NaN)];
             }
@@ -412,16 +418,16 @@ class EditorLauncher {
       if (args.contains("--perspective")) editor.workspace.activate("perspective");
       if (args.contains("--inspection-camera")) editor.requestInspectionCamera();
       // Start shows for a plain launch; explicit documents, demos, and previews go straight to the model.
-      var explicitContent = launch.projectPath != null || launch.setupScript != null
+      final explicitContent = launch.projectPath != null || launch.setupScript != null
         || launch.demo || launch.componentLab || args.contains("--perspective")
         || args.contains("--inspection-camera") || args.contains("--worker-demo=rack-to-table")
         || args.contains("--worker-demo=gallery") || args.any(arg -> arg.startsWith("--character="));
       if (!explicitContent && editor.preferences.showStartPage) editor.showStartPage();
       return editor;
     }, host);
-    return new EditorSession(() -> {
-      var active = hosted.tick();
-      var editor = activeEditor;
+    return EditorSession(() -> {
+      final active = hosted.tick();
+      final editor = activeEditor;
       editor?.tick();
       return active;
     }, () -> hosted.dispose());
@@ -430,7 +436,7 @@ class EditorLauncher {
   static function workerDemoSteps(args:Array<String>):Int {
     for (arg in args) {
       if (arg.startsWith("--worker-demo-step=")) {
-        var value = (switch Int.parse(arg.removePrefix("--worker-demo-step=").trim()) {
+        final value = (switch Int.parse(arg.removePrefix("--worker-demo-step=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -442,33 +448,33 @@ class EditorLauncher {
   }
 
   public static function liveState(app:ReferenceEditorApp):String return Json.print(JsonValue.Object(JsonObject.of([
-    new JsonField("tabs", JsonValue.List([for (tab in app.openTabs) JsonValue.Text(tab.session.liveState())])),
-    new JsonField("active", JsonValue.Integer(std.Int64.ofInt(app.activeTabIndex))),
-    new JsonField("selected", app.scene.selectedId == null ? JsonValue.Null : JsonValue.Text(app.scene.selectedId)),
-    new JsonField("workspace", JsonValue.Text(app.workspace.snapshotJson()))
+    JsonField("tabs", JsonValue.List([for (tab in app.openTabs) JsonValue.Text(tab.session.liveState())])),
+    JsonField("active", JsonValue.Integer(std.Int64.ofInt(app.activeTabIndex))),
+    JsonField("selected", app.scene.selectedId == null ? JsonValue.Null : JsonValue.Text(app.scene.selectedId)),
+    JsonField("workspace", JsonValue.Text(app.workspace.snapshotJson()))
   ])));
 
   public static function restoreLiveState(app:ReferenceEditorApp, source:String):Void {
-    var state = JsonText.parse(source, "the live editor state").asObject();
+    final state = JsonText.parse(source, "the live editor state").asObject();
     if (state == null) throw "Live editor state must be a JSON object";
     final tabs = state.array("tabs")
-      ?? [JsonValue.Text(state.string("document") ?? throw new Exception("Missing live document"))];
+      ?? [JsonValue.Text(state.string("document") ?? throw Exception("Missing live document"))];
     final active = state.int("active") ?? 0;
     if (active < 0 || active >= tabs.length || app.openTabs.length != 1) throw "Invalid live editor tabs";
-    var selected = state.string("selected");
-    var layout = state.string("workspace");
+    final selected = state.string("selected");
+    final layout = state.string("workspace");
     // Stage inactive documents before replacing the initial session.
     final others:Array<ProjectDocumentSession> = [];
-    final projects = new Map<String, DesignProject>();
+    final projects = Map<String, DesignProject>();
     try {
       for (i in 1...tabs.length) {
         final next = app.createSession();
         others.push(next);
         next.beforeReplace = () -> SimulationSessionController.clear(app);
-        ProjectPersistence.restoreLiveState(next, tabs[i].asText() ?? throw new Exception("Invalid live tab"),
+        ProjectPersistence.restoreLiveState(next, tabs[i].asText() ?? throw Exception("Invalid live tab"),
           projects);
       }
-      ProjectPersistence.restoreLiveState(app.session, tabs[0].asText() ?? throw new Exception("Invalid live tab"),
+      ProjectPersistence.restoreLiveState(app.session, tabs[0].asText() ?? throw Exception("Invalid live tab"),
         projects);
     } catch (failure:Exception) {
       for (other in others) other.dispose();
@@ -491,7 +497,7 @@ class EditorLauncher {
       ?reachTarget:Array<Float>,
       ?reachClip:String):Void {
     releaseCharacterPreview(app);
-    var preview = new CharacterPreview(path, clipName, propPath, display, route, reachTarget, reachClip);
+    final preview = CharacterPreview(path, clipName, propPath, display, route, reachTarget, reachClip);
     app.characterPreview = preview;
     // A humanoid preview walks through the shared simulation as a person.
     app.simulation.addParticipant(preview);
@@ -503,7 +509,7 @@ class EditorLauncher {
       advanceTicks:Int = 0,
       realtime:Bool = false, document:String = ReferenceEditorApp.WORKER_RACK_TO_TABLE):Void {
     if (advanceTicks < 0) throw "Worker demo ticks must be non-negative";
-    var path = RepositoryFiles.resolve(document);
+    final path = RepositoryFiles.resolve(document);
     app.session.openExample(path);
     app.documentChanged();
     for (record in app.scene.records()) {
@@ -522,7 +528,7 @@ class EditorLauncher {
   }
 
   public static function releaseCharacterPreview(app:ReferenceEditorApp):Void {
-    var preview = app.characterPreview;
+    final preview = app.characterPreview;
     if (preview == null) return;
     app.simulation.removeParticipant(preview);
     preview.dispose();
@@ -531,11 +537,11 @@ class EditorLauncher {
 
   /** Machine-readable application state paired with diagnostic frame captures. */
   public static function diagnosticState(app:ReferenceEditorApp):JsonValue {
-    var lab = app.componentLab;
+    final lab = app.componentLab;
     if (lab != null) {
       return JsonValue.Object(JsonObject.of([
-        new JsonField("mode", JsonValue.Text("component-lab")),
-        new JsonField("lab", lab.diagnosticState())
+        JsonField("mode", JsonValue.Text("component-lab")),
+        JsonField("lab", lab.diagnosticState())
       ]));
     }
     // The editor's state is gathered as plain records from its parts; it becomes one JSON value here.
@@ -569,14 +575,14 @@ class EditorLauncher {
   });
 
   static function robotDiagnosticState(app:ReferenceEditorApp):JsonValue {
-    var currentWorld = app.world;
+    final currentWorld = app.world;
     if (currentWorld == null) return JsonValue.Null;
-    var snapshot = currentWorld.snapshot();
-    var robots:Array<JsonValue> = [];
+    final snapshot = currentWorld.snapshot();
+    final robots:Array<JsonValue> = [];
     for (id in snapshot.robotIds()) {
-      var instance = currentWorld.robot(id);
-      var state = snapshot.robot(id);
-      var fault = instance?.fault();
+      final instance = currentWorld.robot(id);
+      final state = snapshot.robot(id);
+      final fault = instance?.fault();
       robots.push(CanonicalJson.toJsonValue({
         id: id,
         status: instance == null ? "missing" : '${instance.status()}',
@@ -680,7 +686,7 @@ private class ReferenceEditorLaunchOptions {
       }
       else if (arg.startsWith("--record=")) recordPath = arg.removePrefix("--record=");
       else if (arg.startsWith("--frames=")) {
-        var parsed = (switch Int.parse(arg.removePrefix("--frames=").trim()) {
+        final parsed = (switch Int.parse(arg.removePrefix("--frames=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -690,7 +696,7 @@ private class ReferenceEditorLaunchOptions {
         }
         frames = parsed;
       } else if (arg.startsWith("--capture-seconds=")) {
-        var parsed = Float.parse(arg.removePrefix("--capture-seconds=").trim()).unwrapOr(Math.NaN);
+        final parsed = Float.parse(arg.removePrefix("--capture-seconds=").trim()).unwrapOr(Math.NaN);
         if (!Math.isFinite(parsed) || parsed <= 0.0) {
           println("materia: --capture-seconds requires a positive finite number");
           return null;
@@ -700,7 +706,7 @@ private class ReferenceEditorLaunchOptions {
         story = arg.removePrefix("--story=");
         lab = true;
       } else if (arg.startsWith("--width=")) {
-        var parsed = (switch Int.parse(arg.removePrefix("--width=").trim()) {
+        final parsed = (switch Int.parse(arg.removePrefix("--width=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -710,7 +716,7 @@ private class ReferenceEditorLaunchOptions {
         }
         windowWidth = parsed;
       } else if (arg.startsWith("--height=")) {
-        var parsed = (switch Int.parse(arg.removePrefix("--height=").trim()) {
+        final parsed = (switch Int.parse(arg.removePrefix("--height=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -765,13 +771,13 @@ private class ReferenceEditorLaunchOptions {
     var robotHost:Null<String> = null;
     var robotPort = 0;
     if (robotEndpoint != null) {
-      var pair = robotEndpoint.splitOnceLast(":");
+      final pair = robotEndpoint.splitOnceLast(":");
       if (pair == null || pair.before == "" || pair.after == "") {
         println("materia: --robot requires HOST:PORT");
         return null;
       }
       robotHost = pair.before;
-      var parsedPort = (switch Int.parse(pair.after.trim()) {
+      final parsedPort = (switch Int.parse(pair.after.trim()) {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });
@@ -781,7 +787,7 @@ private class ReferenceEditorLaunchOptions {
       }
       robotPort = parsedPort;
     }
-    return new ReferenceEditorLaunchOptions(directory,
+    return ReferenceEditorLaunchOptions(directory,
       recordPath,
       frames,
       captureSeconds,

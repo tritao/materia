@@ -13,29 +13,29 @@ import std.Int64;
 /** Passive ownership is checked on both backends; MuJoCo additionally resolves hinge gravity. */
 class PassiveJointRuntimeTests {
   public static function main():Void {
-    var total = run(0);
+    final total = run(0);
     println('Passive joint runtime tests passed ($total assertions)');
   }
   public static function run(backend:Int):Int {
     var assertions = 0;
     for (passive in [false, true]) {
-      var model = new RobotModel("gravity-finger");
-      var base = model.addLink(new Link("base"));
-      var finger = model.addLink(new Link("finger"));
+      final model = RobotModel("gravity-finger");
+      final base = model.addLink(Link("base"));
+      final finger = model.addLink(Link("finger"));
       finger.mass = 0.1884;
       finger.centerOfMass = [0, -0.02, 0.01];
       finger.inertiaTensor = [0.00008, 0, 0, 0, 0.00008, 0, 0, 0, 0.00008];
-      var hinge = model.addJoint(new Joint("hinge", JointType.Revolute, base, finger));
+      final hinge = model.addJoint(Joint("hinge", JointType.Revolute, base, finger));
       hinge.axis = [-1, 0, 0];
       hinge.parentFramePosition = [0, 0, 1];
       hinge.limits.lower = -0.05;
       hinge.limits.upper = 0;
       hinge.damping = 0.01;
       hinge.passive = passive;
-      var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
-      var harness = new SimulationHarness(0.001, 1, backend);
+      final blueprint = RobotRuntimeCompiler.compile(model, RobotProfile());
+      final harness = SimulationHarness(0.001, 1, backend);
       defer harness.dispose();
-      var runtime = harness.simulation.addRobotAtPose(blueprint,
+      final runtime = harness.simulation.addRobotAtPose(blueprint,
         [0, 0, 0],
         [0, 0, 0, 1],
         null,
@@ -53,7 +53,7 @@ class PassiveJointRuntimeTests {
         assertions++;
       }
       for (tick in 1...501) harness.step(Int64.ofInt(tick * 1000000));
-      var measured = runtime.snapshot().q.get(0);
+      final measured = runtime.snapshot().q.get(0);
       if (!Math.isFinite(measured) || (passive && backend == 1 ? measured > -0.04
         : Math.abs(measured) > 0.001)) {
         throw 'Gravity hinge passive=$passive backend=$backend measured=$measured';

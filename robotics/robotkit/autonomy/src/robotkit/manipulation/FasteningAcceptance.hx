@@ -7,8 +7,6 @@ package robotkit.manipulation;
  * rest and retained clamp. The owner independently supervises the actuator.
  */
 class FasteningAcceptance {
-  public final policy:FasteningPolicy;
-  public final fastenerId:String;
   public private(set) var phase:FasteningPhase = Rundown;
   public private(set) var failure:Null<String>;
   public private(set) var observations:Int = 0;
@@ -27,11 +25,9 @@ class FasteningAcceptance {
   var earlyTorqueSince:Null<Float>;
   var stableSince:Null<Float>;
 
-  public function new(policy:FasteningPolicy, fastenerId:String) {
+  public function new(public final policy:FasteningPolicy, public final fastenerId:String) {
     if (policy == null) throw "Fastening needs an authored policy";
     if (fastenerId == null || fastenerId == "") throw "Fastening needs an identified fastener";
-    this.policy = policy;
-    this.fastenerId = fastenerId;
   }
 
   public function stopped():Bool return phase == Complete || phase == Failed;
@@ -75,7 +71,7 @@ class FasteningAcceptance {
    */
   public function retention():FasteningAcceptance {
     if (phase != Complete) throw "Retention needs accepted tightening and retained drive stop";
-    var result = new FasteningAcceptance(policy, fastenerId) {
+    final result = FasteningAcceptance(policy, fastenerId) {
       phase = Stopping,
       observations,
       clock,
@@ -129,7 +125,7 @@ class FasteningAcceptance {
     }
     previousTime = s.timeSeconds;
     observations++;
-    var angle = s.angleRad - angle0;
+    final angle = s.angleRad - angle0;
     maximumAngle = Math.max(maximumAngle, angle);
     turns = angle / (2 * Math.PI);
     advanceM = s.advanceM - depth0;
@@ -142,9 +138,9 @@ class FasteningAcceptance {
       return fail("Fastening depth outside envelope");
     if (Math.abs(advanceM - turns * policy.pitchM) > policy.leadToleranceM)
       return fail("Fastening rotation and axial advance disagree");
-    var atDepth = Math.abs(advanceM - policy.advanceM) <= policy.depthToleranceM
+    final atDepth = Math.abs(advanceM - policy.advanceM) <= policy.depthToleranceM
       && turns * policy.pitchM >= policy.advanceM - policy.depthToleranceM - policy.leadToleranceM;
-    var atRest = Math.abs(s.angularSpeedRadps) <= policy.restAngularSpeedRadps
+    final atRest = Math.abs(s.angularSpeedRadps) <= policy.restAngularSpeedRadps
       && Math.abs(s.axialSpeedMps) <= policy.restAxialSpeedMps;
     if (phase == Rundown) {
       if (s.torqueNm > policy.maximumRundownTorqueNm) {
@@ -152,7 +148,7 @@ class FasteningAcceptance {
       } else {
         earlyTorqueSince = null;
       }
-      var earlySince = earlyTorqueSince;
+      final earlySince = earlyTorqueSince;
       if (atDepth) {
         phase = Tightening;
         observeStable(false, s.timeSeconds);
@@ -160,7 +156,7 @@ class FasteningAcceptance {
         return fail("Fastening torque rose before seating");
     }
     if (phase == Tightening) {
-      var stable = atDepth && atRest && s.clampForceN >= policy.minimumClampN
+      final stable = atDepth && atRest && s.clampForceN >= policy.minimumClampN
         && Math.abs(s.torqueNm - policy.targetTorqueNm) <= policy.torqueToleranceNm;
       observeStable(stable, s.timeSeconds);
       if (stableSeconds >= policy.stableSeconds) {

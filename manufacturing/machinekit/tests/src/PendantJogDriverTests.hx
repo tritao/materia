@@ -23,7 +23,7 @@ class PendantJogDriverTests {
   /** An event as the controller would send it: through the generated codec, constraints and all. */
   static function event(sequence:Int,
       axis:Int, distance:Int, authority = true, refusal = 0, reason = 0, pressed = 0):PendantEvent {
-    final e = new PendantEvent {
+    final e = PendantEvent {
       sequence,
       axis,
       distance,
@@ -35,13 +35,13 @@ class PendantJogDriverTests {
     return PendantEvent.decode(e.encode());
   }
   static function driver(profile:OperatorProfile,
-      texts:Array<String>, sink:JogSink):PendantJogDriver return new PendantJogDriver(profile,
+      texts:Array<String>, sink:JogSink):PendantJogDriver return PendantJogDriver(profile,
     texts,
     sink);
 
   public static function run():Void {
     final drill = ReferenceOperatorProfiles.drillTap();
-    var sink = new Recorder();
+    var sink = Recorder();
     final d = driver(drill, [], sink);
 
     // A move becomes a signed distance in the axis' user unit: 50 units are 0.05.
@@ -69,7 +69,7 @@ class PendantJogDriverTests {
     final hobber = ReferenceOperatorProfiles.hobber();
     final compiled = PendantCompiler.compile(hobber, [1, 10, 100], 50, 250);
     if (compiled.reasonTexts.join("|") != "Gearbox engaged") throw "Compiled texts";
-    final h = driver(hobber, compiled.reasonTexts, sink = new Recorder());
+    final h = driver(hobber, compiled.reasonTexts, sink = Recorder());
     h.accept(event(1, 1, 0, true, PendantRefusal.rule, 0), 0.0);
     if (h.refusal != "Gearbox engaged" || sink.jogs.length != 0) throw "Rule refusal";
     h.accept(event(2, 2, 0, true, PendantRefusal.busy), 0.01);
@@ -86,19 +86,20 @@ class PendantJogDriverTests {
     // Malformed events are protocol errors, not silently dropped.
     rejects("unknown axis", () -> d.accept(event(9, 40, 0), 5.0));
     rejects("move without axis", () -> {
-      final e = new PendantEvent {sequence = 10, axis = 255, distance = 5};
+      final e = PendantEvent {sequence = 10, axis = 255, distance = 5};
       d.accept(PendantEvent.decode(e.encode()), 5.0);
     });
     rejects("move with a refusal", () -> d.accept(event(11, 2, 5, true, PendantRefusal.busy), 5.0));
     rejects("rule text out of range", () -> d.accept(event(12, 2, 0, true, PendantRefusal.rule, 3), 5.0));
-    rejects("no sink", () -> new PendantJogDriver(drill, [], machinekit.testing.MissingValue.like(new Recorder())));
+    rejects("no sink", () -> PendantJogDriver(drill, [], machinekit.testing.MissingValue.like(Recorder())));
 
     // OperatorState frames: framed, numbered, intent only.
-    final out = driver(drill, [], new Recorder());
+    final out = driver(drill, [], Recorder());
     final first = OperatorFrame.decode(out.operatorStateFrame(true));
     final second = OperatorFrame.decode(out.operatorStateFrame(false));
     if (first.type != OperatorFrame.STATE) throw "State frame type";
-    final a = OperatorState.decode(first.payload), b = OperatorState.decode(second.payload);
+    final a = OperatorState.decode(first.payload);
+    final b = OperatorState.decode(second.payload);
     if (a.sequence != 1 || a.jog_allowed != 1 || b.sequence != 2 || b.jog_allowed != 0) throw "State frames";
     trace("pendant jog driver tests passed");
   }

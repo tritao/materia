@@ -7,43 +7,29 @@ import machinekit.standard.SocketHeadCapScrew;
  * Nuts are end-loaded rectangular slot plates: insert before closing the frame.
  * Threads are semantic, consistent with MachineKit's standard fasteners. */
 class TSlotTableHardware {
-  public final boltSize:String;
-  public final bracketThickness:Float;
-  public final nutWidth:Float;
-  public final nutLength:Float;
-  public final nutThickness:Float;
-  public final footThread:String;
-  public final footEngagement:Float;
   public static inline final TIP_CLEARANCE:Float = 0.2;
 
-  public function new(boltSize:String,
-      bracketThickness:Float,
-      nutWidth:Float,
-      nutLength:Float,
-      nutThickness:Float,
-      footThread:String,
-      footEngagement:Float) {
+  public function new(public final boltSize:String,
+      public final bracketThickness:Float,
+      public final nutWidth:Float,
+      public final nutLength:Float,
+      public final nutThickness:Float,
+      public final footThread:String,
+      public final footEngagement:Float) {
     for (v in [bracketThickness, nutWidth, nutLength, nutThickness,
       footEngagement]) {
       if (!Math.isFinite(v) || v <= 0) throw "Table hardware dimensions must be finite and positive";
     }
     SocketHeadCapScrew.catalog().get(boltSize);
     SocketHeadCapScrew.catalog().get(footThread);
-    this.boltSize = boltSize;
-    this.bracketThickness = bracketThickness;
-    this.nutWidth = nutWidth;
-    this.nutLength = nutLength;
-    this.nutThickness = nutThickness;
-    this.footThread = footThread;
-    this.footEngagement = footEngagement;
   }
 
   public static function forProfile(profile:TSlotExtrusion):TSlotTableHardware {
     return switch profile.designation {
       case "HFS5-2020":
-        new TSlotTableHardware("M4", 4.7, 9, 12, 1.6, "M5", 10);
+        TSlotTableHardware("M4", 4.7, 9, 12, 1.6, "M5", 10);
       case "HFS5-4040":
-        new TSlotTableHardware("M5", 6.2, 9, 20, 1.6, "M8", 16);
+        TSlotTableHardware("M5", 6.2, 9, 20, 1.6, "M8", 16);
       default:
         throw 'No table hardware specification for ${profile.designation}';
     };
@@ -57,8 +43,8 @@ class TSlotTableHardware {
 
   /** Select a stocked nominal length; reject instead of silently using a special-length bolt. */
   public function bracketScrewLength(profile:TSlotExtrusion):Float {
-    var minimum = bracketThickness + nutDepth(profile) + nutThickness;
-    var maximum = bracketThickness + profile.modeledSlotDepth() - TIP_CLEARANCE;
+    final minimum = bracketThickness + nutDepth(profile) + nutThickness;
+    final maximum = bracketThickness + profile.modeledSlotDepth() - TIP_CLEARANCE;
     for (length in screwLengths()) {
       if (length >= minimum - 1e-8 && length <= maximum + 1e-8) return length;
     }
@@ -78,8 +64,10 @@ class TSlotTableHardware {
   }
 
   public function validate(profile:TSlotExtrusion):Void {
-    var screw = screwSpec(), s = profile.size, t = bracketThickness;
-    var accessRadius = screw.headDiameter / 2 + 1;
+    final screw = screwSpec();
+    final s = profile.size;
+    final t = bracketThickness;
+    final accessRadius = screw.headDiameter / 2 + 1;
     if (screw.diameter >= profile.slotWidth || nutWidth <= profile.slotWidth
       || nutWidth >= profile.tWidth || nutWidth <= screw.diameter + 2 || nutThickness >= profile.headDepth
       || nutDepth(profile) + nutThickness > profile.modeledSlotDepth() - TIP_CLEARANCE + 1e-8

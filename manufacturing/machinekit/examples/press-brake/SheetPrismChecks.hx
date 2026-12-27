@@ -20,17 +20,17 @@ class SheetPrismChecks {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-8, label + ": " + actual + " != " + expected);
   }
   static function probe(x:Float, y:Float):ConvexPrism {
-    return new ConvexPrism("probe",
+    return ConvexPrism("probe",
       [
-        new Vector(x - 0.1, y - 0.1, -1),
-        new Vector(x + 0.1, y - 0.1, -1),
-        new Vector(x + 0.1, y + 0.1, -1),
-        new Vector(x - 0.1, y + 0.1, -1)
+        Vector(x - 0.1, y - 0.1, -1),
+        Vector(x + 0.1, y - 0.1, -1),
+        Vector(x + 0.1, y + 0.1, -1),
+        Vector(x - 0.1, y + 0.1, -1)
       ],
-      new Vector(0, 0, 0.5));
+      Vector(0, 0, 0.5));
   }
   static function overlaps(profile:SheetPrismProfile, point:ConvexPrism):Bool {
-    var query = new CoalPrismQuery();
+    final query = CoalPrismQuery();
     for (piece in profile.pieces()) {
       if (query.overlap(piece, point)) return true;
     }
@@ -39,9 +39,11 @@ class SheetPrismChecks {
   static function prismVolume(profile:SheetPrismProfile):Float {
     var volume = 0.0;
     for (piece in profile.pieces()) {
-      var vertices = piece.vertices(), count = (vertices.length / 2).toInt(), area = 0.0;
+      final vertices = piece.vertices();
+      final count = (vertices.length / 2).toInt();
+      var area = 0.0;
       for (i in 0...count) {
-        var next = vertices[(i + 1) % count];
+        final next = vertices[(i + 1) % count];
         area += vertices[i].x * next.y - next.x * vertices[i].y;
       }
       volume += Math.abs(area * piece.extrusion.z) / 2;
@@ -50,46 +52,47 @@ class SheetPrismChecks {
   }
   public static function run():Void {
     checks = 0;
-    var rectangle = SheetPrismProfile.of("rectangle", WallOutline.rectangle(10, 10), 1.5);
+    final rectangle = SheetPrismProfile.of("rectangle", WallOutline.rectangle(10, 10), 1.5);
     near(rectangle.area, 100, "Rectangle decomposition conserves area");
     near(prismVolume(rectangle), 150, "Rectangle prisms conserve stock volume");
     near(rectangle.curveError, 0, "Lines are not approximated");
-    var concaveOutline = WallOutline.polygon([
-      new Vec2(0, 0),
-      new Vec2(10, 0),
-      new Vec2(10, 3),
-      new Vec2(3, 3),
-      new Vec2(3, 10),
-      new Vec2(0, 10)
+    final concaveOutline = WallOutline.polygon([
+      Vec2(0, 0),
+      Vec2(10, 0),
+      Vec2(10, 3),
+      Vec2(3, 3),
+      Vec2(3, 10),
+      Vec2(0, 10)
     ]);
-    var concave = SheetPrismProfile.of("concave", concaveOutline, 1.5);
+    final concave = SheetPrismProfile.of("concave", concaveOutline, 1.5);
     near(concave.area, 51, "Concave decomposition preserves missing quadrant");
     near(prismVolume(concave), 76.5, "Concave stock volume");
     check(!overlaps(concave, probe(8, 8)), "Concave relief remains empty");
     check(overlaps(concave, probe(1, 8)), "Concave material remains present");
-    var hole = [
-      Segment.line(new Vec2(2, 2), new Vec2(2, 8)),
-      Segment.line(new Vec2(2, 8), new Vec2(8, 8)),
-      Segment.line(new Vec2(8, 8), new Vec2(8, 2)),
-      Segment.line(new Vec2(8, 2), new Vec2(2, 2))
+    final hole = [
+      Segment.line(Vec2(2, 2), Vec2(2, 8)),
+      Segment.line(Vec2(2, 8), Vec2(8, 8)),
+      Segment.line(Vec2(8, 8), Vec2(8, 2)),
+      Segment.line(Vec2(8, 2), Vec2(2, 2))
     ];
-    var holedOutline = new WallOutline(WallOutline.rectangle(10, 10).loops()[0], [hole]);
-    var holed = SheetPrismProfile.of("holed", holedOutline, 1.5);
+    final holedOutline = WallOutline(WallOutline.rectangle(10, 10).loops()[0], [hole]);
+    final holed = SheetPrismProfile.of("holed", holedOutline, 1.5);
     near(holed.area, 64, "Hole area is subtracted");
     near(prismVolume(holed), 96, "Hole stock volume");
     check(!overlaps(holed, probe(5, 5)), "Hole does not acquire a filled convex hull");
     check(overlaps(holed, probe(1, 1)), "Material outside hole is present");
     check(overlaps(holed, probe(2, 5)), "Probe penetrating hole boundary hits material");
-    var transform = Location.translation(new Vector(1000, 2000, 3000)).compose(Location.rotation(Axis.X(), 0.3));
-    var transformedProbe = probe(5, 5).placed(transform), query = new CoalPrismQuery();
+    final transform = Location.translation(Vector(1000, 2000, 3000)).compose(Location.rotation(Axis.X(), 0.3));
+    final transformedProbe = probe(5, 5).placed(transform);
+    final query = CoalPrismQuery();
     var hit = false;
     for (piece in holed.pieces()) {
       if (query.overlap(piece.placed(transform), transformedProbe)) hit = true;
     }
     check(!hit, "Rigid placement preserves the hole");
-    var annulusOutline = new WallOutline([Segment.arc(new Vec2(5, 5), 5, 0, 2 * Math.PI)],
-      [[Segment.arc(new Vec2(5, 5), 2, 0, -2 * Math.PI)]]);
-    var annulus = SheetPrismProfile.of("annulus", annulusOutline, 1.5, 0.01);
+    final annulusOutline = WallOutline([Segment.arc(Vec2(5, 5), 5, 0, 2 * Math.PI)],
+      [[Segment.arc(Vec2(5, 5), 2, 0, -2 * Math.PI)]]);
+    final annulus = SheetPrismProfile.of("annulus", annulusOutline, 1.5, 0.01);
     check(annulus.curveError > 0 && annulus.curveError <= 0.01 + 1e-12, "Circular chord error is explicit and bounded");
     check(Math.abs(annulus.area - 21 * Math.PI) <= 2 * Math.PI * 7 * 0.01,
       "Annulus area lies within independent perimeter/error bound");

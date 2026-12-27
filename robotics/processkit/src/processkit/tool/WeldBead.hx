@@ -77,8 +77,8 @@ class WeldBead {
       throw "A weld bead needs a seam, the faces' normals, a wire diameter and a deposition efficiency in (0, 1]";
     }
     this.depositionEfficiency = depositionEfficiency;
-    var along = [for (axis in 0...3) stop[axis] - start[axis]];
-    var seamLength = norm(along);
+    final along = [for (axis in 0...3) stop[axis] - start[axis]];
+    final seamLength = norm(along);
     if (!(seamLength > 1e-6)) throw "A weld bead needs a seam with a length";
     this.start = start.copy();
     this.stop = stop.copy();
@@ -122,15 +122,15 @@ class WeldBead {
       burning = true;
       episode++;
     }
-    var melted = Math.max(0.0, wireSpeed) / 60.0 * wireArea * dt * depositionEfficiency;
+    final melted = Math.max(0.0, wireSpeed) / 60.0 * wireArea * dt * depositionEfficiency;
     if (!(melted > 0)) return;
-    var relative = [for (axis in 0...3) tip[axis] - start[axis]];
-    var s = dot(relative, tangent);
+    final relative = [for (axis in 0...3) tip[axis] - start[axis]];
+    final s = dot(relative, tangent);
     if (over(tip) < 0.0) {
       stray += melted;
       return;
     }
-    var index = Math.min(count - 1, Math.max(0, Math.floor(s / BIN))).toInt();
+    final index = Math.min(count - 1, Math.max(0, Math.floor(s / BIN))).toInt();
     volume[index] += melted;
     deposited += melted;
     if (lastEpisode[index] != episode) {
@@ -146,9 +146,9 @@ class WeldBead {
    * than `OVERRUN` past either end), and -1 when it is not.
    */
   public function over(tip:Array<Float>):Float {
-    var relative = [for (axis in 0...3) tip[axis] - start[axis]];
-    var s = dot(relative, tangent);
-    var off = norm(minus(relative, scale(tangent, s)));
+    final relative = [for (axis in 0...3) tip[axis] - start[axis]];
+    final s = dot(relative, tangent);
+    final off = norm(minus(relative, scale(tangent, s)));
     return off > REACH || s < -OVERRUN || s > length + OVERRUN ? -1.0 : off;
   }
 
@@ -194,13 +194,13 @@ class WeldBead {
 
   /** Metres of seam from the first station with metal to the last, however many between have none. */
   public function extent():Float {
-    var found = span();
+    final found = span();
     return found == null ? 0.0 : stationAt(found.last) + binLength(found.last) - stationAt(found.first);
   }
 
   /** Stations without metal between the first and the last that have some: a gap in the bead. */
   public function gaps():Int {
-    var found = span();
+    final found = span();
     if (found == null) return 0;
     var n = 0;
     for (i in found.first...found.last + 1) {
@@ -211,7 +211,8 @@ class WeldBead {
 
   /** Mean leg over the stretch from `from` to `to` (fractions of the seam), in metres: the achieved leg of a weld. */
   public function meanLeg(from:Float, to:Float):Float {
-    var low = Math.max(0, Math.floor(from * count)).toInt(), high = Math.min(count, Math.ceil(to * count)).toInt();
+    final low = Math.max(0, Math.floor(from * count)).toInt();
+    final high = Math.min(count, Math.ceil(to * count)).toInt();
     if (high <= low) return 0.0;
     var sum = 0.0;
     for (i in low...high) sum += leg(i);
@@ -220,7 +221,7 @@ class WeldBead {
 
   /** Smallest and largest leg over the same stretch, in metres. */
   public function legRange(from:Float, to:Float):{min:Float, max:Float} {
-    var low = Math.max(0, Math.floor(from * count)).toInt(), high = Math.min(count, Math.ceil(to * count)).toInt();
+    final low = Math.max(0, Math.floor(from * count)).toInt(), high = Math.min(count, Math.ceil(to * count)).toInt();
     var smallest = Math.POSITIVE_INFINITY, largest = 0.0;
     for (i in low...high) {
       smallest = Math.min(smallest, leg(i));
@@ -235,7 +236,7 @@ class WeldBead {
    */
   public function takeChanges():Null<{first:Int, last:Int}> {
     if (changedTo < changedFrom) return null;
-    var result = {first: changedFrom, last: changedTo};
+    final result = {first: changedFrom, last: changedTo};
     changedFrom = count;
     changedTo = -1;
     return result;
@@ -246,7 +247,7 @@ class WeldBead {
   static function scale(a:Array<Float>, k:Float):Array<Float> return [a[0] * k, a[1] * k, a[2] * k];
   static function minus(a:Array<Float>, b:Array<Float>):Array<Float> return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   static function unit(a:Array<Float>):Array<Float> {
-    var n = norm(a);
+    final n = norm(a);
     if (!(n > 1e-9)) throw "A weld bead needs faces whose normals are not parallel";
     return scale(a, 1.0 / n);
   }

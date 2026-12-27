@@ -45,32 +45,32 @@ class SheetDrawingSmoke {
   }
 
   static function value(fields:Map<Int, String>, code:Int):String {
-    var found = fields.get(code);
+    final found = fields.get(code);
     if (found == null) throw "Missing DXF group " + code;
     return found;
   }
 
   static function number(fields:Map<Int, String>, code:Int):Float {
-    var result = Float.parse(value(fields, code).trim()).unwrapOr(Float.NaN);
+    final result = Float.parse(value(fields, code).trim()).unwrapOr(Float.NaN);
     if (!Math.isFinite(result)) throw "Invalid DXF number";
     return result;
   }
 
   static function point(fields:Map<Int, String>, x:Int, y:Int):Vec2 {
-    return new Vec2(number(fields, x), number(fields, y));
+    return Vec2(number(fields, x), number(fields, y));
   }
 
   static function read(source:String):Drawing2D {
-    var lines = source.split("\n");
+    final lines = source.split("\n");
     var cursor = 0;
     var inEntities = false;
-    var entities:Array<DrawingEntity> = [];
+    final entities:Array<DrawingEntity> = [];
     while (cursor + 1 < lines.length) {
-      var code = (switch Int.parse(lines[cursor].trim()) {
+      final code = (switch Int.parse(lines[cursor].trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
-      var text = lines[cursor + 1];
+      final text = lines[cursor + 1];
       cursor += 2;
       if (code == 9 && text == "$ACADVER") {
         check(lines[cursor] == "1" && lines[cursor + 1] == "AC1009", "R12 header");
@@ -84,9 +84,9 @@ class SheetDrawingSmoke {
         inEntities = false;
         continue;
       }
-      var fields:Map<Int, String> = [];
+      final fields:Map<Int, String> = [];
       while (cursor + 1 < lines.length && lines[cursor] != "0") {
-        var group = (switch Int.parse(lines[cursor].trim()) {
+        final group = (switch Int.parse(lines[cursor].trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -94,19 +94,19 @@ class SheetDrawingSmoke {
         fields.set(group, lines[cursor + 1]);
         cursor += 2;
       }
-      var owner = layer(value(fields, 8));
+      final owner = layer(value(fields, 8));
       switch (text) {
         case "LINE":
           entities.push(Curve(owner, Segment.line(point(fields, 10, 20), point(fields, 11, 21))));
         case "ARC", "CIRCLE":
-          var negative = fields.get(230) == "-1";
+          final negative = fields.get(230) == "-1";
           var center = point(fields, 10, 20);
-          if (negative) center = new Vec2(-center.x, center.y);
+          if (negative) center = Vec2(-center.x, center.y);
           var start = 0.0;
           var sweep = 2 * Math.PI;
           if (text == "ARC") {
             start = number(fields, 50) * Math.PI / 180;
-            var end = number(fields, 51) * Math.PI / 180;
+            final end = number(fields, 51) * Math.PI / 180;
             sweep = end - start;
             if (sweep <= 0) sweep += 2 * Math.PI;
             if (negative) start = Math.PI - start;
@@ -119,12 +119,12 @@ class SheetDrawingSmoke {
           throw "Unexpected non-R12 entity " + text;
       }
     }
-    return new Drawing2D(entities);
+    return Drawing2D(entities);
   }
 
   static function compare(original:Drawing2D, decoded:Drawing2D):Void {
-    var before = original.entities();
-    var after = decoded.entities();
+    final before = original.entities();
+    final after = decoded.entities();
     near(after.length, before.length, "entity count");
     for (i in 0...before.length) {
       switch (before[i]) {
@@ -166,27 +166,27 @@ class SheetDrawingSmoke {
       SheetDemoParts.p4(),
       SheetDemoParts.p5()
     ]) {
-      var flat = FlatPattern.of(sheet);
-      var drawing = SheetDrawing.of(flat);
+      final flat = FlatPattern.of(sheet);
+      final drawing = SheetDrawing.of(flat);
       compare(drawing, read(Dxf.write(drawing)));
-      var svg = Svg.write(drawing);
+      final svg = Svg.write(drawing);
       for (owner in Drawing2D.layers()) {
         check(svg.contains('id="' + Drawing2D.layerName(owner) + '"'),
           "SVG manufacturing layer");
       }
       check(svg.contains("mm\""), "SVG dimensions in millimetres");
     }
-    var curves:Array<DrawingEntity> = [];
+    final curves:Array<DrawingEntity> = [];
     for (sweep in [Math.PI / 3,
       -Math.PI / 3, 4 * Math.PI / 3, -4 * Math.PI / 3, 2 * Math.PI, -2 * Math.PI]) {
       curves.push(Curve(Outline,
-        Segment.arc(new Vec2(17, -23), 4, 5.8, sweep)));
+        Segment.arc(Vec2(17, -23), 4, 5.8, sweep)));
     }
-    var curved = new Drawing2D(curves);
+    final curved = Drawing2D(curves);
     compare(curved, read(Dxf.write(curved)));
-    var process = new Drawing2D([
-      Curve(Process("POCKET"), Segment.line(new Vec2(0, 0), new Vec2(10, 0))),
-      Curve(Process("POCKET"), Segment.arc(new Vec2(10, 5), 5, -Math.PI / 2, Math.PI))
+    final process = Drawing2D([
+      Curve(Process("POCKET"), Segment.line(Vec2(0, 0), Vec2(10, 0))),
+      Curve(Process("POCKET"), Segment.arc(Vec2(10, 5), 5, -Math.PI / 2, Math.PI))
     ]);
     compare(process, read(Dxf.write(process)));
     check(process.usedLayers().length == 6, "named layers are deduplicated by name");
@@ -206,18 +206,18 @@ class SheetDrawingSmoke {
       try Drawing2D.layerName(Process(name)) catch (_:Exception) rejected = true;
       check(rejected, "invalid process layer rejected: " + name);
     }
-    var collision = new Drawing2D([
-      Label(Process("Pocket"), new Vec2(0, 0), 3, "one"),
-      Label(Process("POCKET"), new Vec2(0, 0), 3, "two")
+    final collision = Drawing2D([
+      Label(Process("Pocket"), Vec2(0, 0), 3, "one"),
+      Label(Process("POCKET"), Vec2(0, 0), 3, "two")
     ]);
     var rejected = false;
     try collision.usedLayers() catch (_:Exception) rejected = true;
     check(rejected, "process names are case-insensitively unique");
-    var annotated = new Drawing2D([Label(Text, new Vec2(0, 0), 3, "A<&\"'>")]);
+    final annotated = Drawing2D([Label(Text, Vec2(0, 0), 3, "A<&\"'>")]);
     check(Svg.write(annotated).contains("A&lt;&amp;&quot;&apos;&gt;"), "SVG escapes authored text");
     compare(annotated, read(Dxf.write(annotated)));
-    var stock = SheetDemoParts.materialA();
-    var part = new SheetBuilder(new SheetMaterial(stock.id,
+    final stock = SheetDemoParts.materialA();
+    final part = SheetBuilder(SheetMaterial(stock.id,
       stock.thickness,
       stock.kFactors,
       stock.process,
@@ -225,16 +225,16 @@ class SheetDrawingSmoke {
       stock.defaultRadiusRatio,
       stock.minRadiusRatio,
       Math.PI / 4));
-    var grained = part.sheet;
-    part.wall(WallOutline.rectangle(40, 20).withHole([Segment.arc(new Vec2(10, 10),
+    final grained = part.sheet;
+    part.wall(WallOutline.rectangle(40, 20).withHole([Segment.arc(Vec2(10, 10),
       2,
       0,
       -2 * Math.PI)]));
-    var pattern = FlatPattern.of(grained);
-    var drawing = SheetDrawing.of(pattern);
-    var decoded = read(Dxf.write(drawing));
+    final pattern = FlatPattern.of(grained);
+    final drawing = SheetDrawing.of(pattern);
+    final decoded = read(Dxf.write(drawing));
     compare(drawing, decoded);
-    var boundary:Array<Segment> = [];
+    final boundary:Array<Segment> = [];
     var etches = 0;
     for (entity in decoded.entities()) {
       switch (entity) {
@@ -252,14 +252,14 @@ class SheetDrawingSmoke {
       }
     }
     near(etches, 3, "authored grain arrow uses etch layer");
-    var outer = boundary.slice(0, 4);
-    var holes = [boundary.slice(4)];
-    var restored = new WallOutline(outer, holes);
+    final outer = boundary.slice(0, 4);
+    final holes = [boundary.slice(4)];
+    final restored = WallOutline(outer, holes);
     near(restored.area(), pattern.area(), "decoded outer and hole loops preserve exact material area");
     check(Svg.write(drawing).contains("<circle"), "SVG preserves a circular hole");
     var refused = false;
     try {
-      Dxf.write(new Drawing2D([Label(Text, new Vec2(0, 0), 3, "line\nbreak")]));
+      Dxf.write(Drawing2D([Label(Text, Vec2(0, 0), 3, "line\nbreak")]));
     } catch (error:Exception) {
       refused = '$error'.contains("ASCII");
     }

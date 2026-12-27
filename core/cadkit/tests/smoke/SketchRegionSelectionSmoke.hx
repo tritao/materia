@@ -25,9 +25,11 @@ class SketchRegionSelectionSmoke {
 
   /** Two circles of radius 5 whose centres are `gap` apart, the centres fixed and the gap a dimension. */
   static function circles(gap:Float):ConstrainedSketch {
-    var s = new SketchBuilder();
-    var a = s.point(0, 0, "ca"), b = s.point(gap, 0, "cb");
-    var ra = s.circle(a, 5, "ra"), rb = s.circle(b, 5, "rb");
+    final s = SketchBuilder();
+    final a = s.point(0, 0, "ca");
+    final b = s.point(gap, 0, "cb");
+    final ra = s.circle(a, 5, "ra");
+    final rb = s.circle(b, 5, "rb");
     s.fix(a).horizontalDistance(a, b, gap, "gap").verticalDistance(a, b, 0, "level").radius(ra, 5,
       "radius-a").radius(rb, 5, "radius-b");
     return s.sketch();
@@ -39,7 +41,7 @@ class SketchRegionSelectionSmoke {
   }
 
   static function names(regions:ReadonlyArray<SketchRegion>, filledOnly:Bool, lensOnly:Bool):Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (region in regions) {
       if ((!filledOnly || region.filled()) && (!lensOnly || !region.filled()))
         result.push(region.name);
@@ -48,9 +50,9 @@ class SketchRegionSelectionSmoke {
   }
 
   static function overlappingCircles():Void {
-    var document = new Document();
-    var feature = document.add(new ConstrainedSketchFeature(circles(6)));
-    var extrusion = document.add(ExtrudeFeature.along(feature, 2, Vector.Z()));
+    final document = Document();
+    final feature = document.add(ConstrainedSketchFeature(circles(6)));
+    final extrusion = document.add(ExtrudeFeature.along(feature, 2, Vector.Z()));
     document.setOutput(extrusion);
     // The default takes closed loops and refuses curves that overlap.
     var refused = false;
@@ -58,11 +60,11 @@ class SketchRegionSelectionSmoke {
     expect(refused, "overlapping circles are an error by default");
     feature.selectRegions(names(feature.availableRegions(), false, true));
     near(volume(document), LENS * 2, "the lens, extruded", 1e-4);
-    var chosen:Array<String> = feature.selectedRegions() ?? throw new Exception("Missing chosen regions");
+    final chosen:Array<String> = feature.selectedRegions() ?? throw Exception("Missing chosen regions");
     expect(chosen.length == 1, "one region chosen");
 
     // Choosing the crescents instead is one undoable change.
-    var all = feature.availableRegions();
+    final all = feature.availableRegions();
     expect(all.length == 3, "three regions to choose from");
     feature.selectRegions(names(all, true, false));
     near(volume(document), (50 * Math.PI - 2 * LENS) * 2, "the two crescents", 1e-4);
@@ -75,11 +77,11 @@ class SketchRegionSelectionSmoke {
 
     // The choice is saved and loaded.
     feature.selectRegions(names(all, false, true));
-    var text = DocumentCodec.encode(document);
-    var reloaded = DocumentCodec.decode(text);
-    var loaded = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
-    var savedNames:Array<String> = loaded.selectedRegions() ?? throw new Exception("Missing saved regions"),
-      currentNames:Array<String> = feature.selectedRegions() ?? throw new Exception("Missing current regions");
+    final text = DocumentCodec.encode(document);
+    final reloaded = DocumentCodec.decode(text);
+    final loaded = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
+    final savedNames:Array<String> = loaded.selectedRegions() ?? throw Exception("Missing saved regions");
+    final currentNames:Array<String> = feature.selectedRegions() ?? throw Exception("Missing current regions");
     expect(savedNames.join(",") == currentNames.join(","), "the regions survive a save");
     near(volume(reloaded), LENS * 2, "and rebuild the same solid", 1e-4);
     expect(DocumentCodec.encode(reloaded) == text, "re-encoding is unchanged");
@@ -88,33 +90,33 @@ class SketchRegionSelectionSmoke {
   }
 
   static function followsEdits():Void {
-    var document = new Document();
-    var feature = document.add(new ConstrainedSketchFeature(circles(6)));
-    var gap = document.defineParameter("gap", 6);
+    final document = Document();
+    final feature = document.add(ConstrainedSketchFeature(circles(6)));
+    final gap = document.defineParameter("gap", 6);
     gap.bind(feature.dimension("gap"));
-    var extrusion = document.add(ExtrudeFeature.along(feature, 1, Vector.Z()));
+    final extrusion = document.add(ExtrudeFeature.along(feature, 1, Vector.Z()));
     document.setOutput(extrusion);
-    var lensName = [for (region in feature.availableRegions()) if (!region.filled()) region.name];
+    final lensName = [for (region in feature.availableRegions()) if (!region.filled()) region.name];
     expect(lensName.length == 1, "the lens is the one unfilled region: " + lensName.join(","));
     feature.selectRegions(lensName);
     near(volume(document), LENS, "the lens at a gap of 6", 1e-4);
     // A larger gap makes a thinner lens, with the same name.
     gap.set(8);
-    var thinner = 2 * 25 * Math.acos(0.8) - 4 * Math.sqrt(100 - 64);
+    final thinner = 2 * 25 * Math.acos(0.8) - 4 * Math.sqrt(100 - 64);
     near(volume(document), thinner, "the lens at a gap of 8, found by its name", 1e-4);
-    var kept:Array<String> = feature.selectedRegions() ?? throw new Exception("Missing kept part");
+    final kept:Array<String> = feature.selectedRegions() ?? throw Exception("Missing kept part");
     expect(kept.join(",") == lensName.join(","), "the choice did not change");
     document.close();
   }
 
   static function goneRegions():Void {
-    var document = new Document();
-    var feature = document.add(new ConstrainedSketchFeature(circles(6)));
-    var gap = document.defineParameter("gap", 6);
+    final document = Document();
+    final feature = document.add(ConstrainedSketchFeature(circles(6)));
+    final gap = document.defineParameter("gap", 6);
     gap.bind(feature.dimension("gap"));
-    var extrusion = document.add(ExtrudeFeature.along(feature, 1, Vector.Z()));
+    final extrusion = document.add(ExtrudeFeature.along(feature, 1, Vector.Z()));
     document.setOutput(extrusion);
-    var lensName = [for (region in feature.availableRegions()) if (!region.filled()) region.name];
+    final lensName = [for (region in feature.availableRegions()) if (!region.filled()) region.name];
     feature.selectRegions(lensName);
     near(volume(document), LENS, "the lens", 1e-4);
     // Pull the circles apart until they no longer meet: the lens is gone, and the error says what is left.
@@ -131,13 +133,13 @@ class SketchRegionSelectionSmoke {
 
   static function holesAndDefault():Void {
     // Without a choice, a box with a hole still works as it always did.
-    var s = new SketchBuilder();
+    final s = SketchBuilder();
     s.rectangle(0, 0, 10, 10);
-    var hub = s.point(5, 5);
+    final hub = s.point(5, 5);
     s.circle(hub, 2, "hole");
-    var document = new Document();
-    var feature = document.add(new ConstrainedSketchFeature(s.sketch()));
-    var extrusion = document.add(ExtrudeFeature.along(feature, 3, Vector.Z()));
+    final document = Document();
+    final feature = document.add(ConstrainedSketchFeature(s.sketch()));
+    final extrusion = document.add(ExtrudeFeature.along(feature, 3, Vector.Z()));
     document.setOutput(extrusion);
     near(volume(document), (100 - 4 * Math.PI) * 3, "the default: the box with its hole", 1e-6);
     expect(!DocumentCodec.encode(document).contains('"regions"'), "no choice, no field in the saved text");

@@ -29,14 +29,14 @@ class SteelFloorLayout {
       final id = level.id;
       if ((rules.level != "" && rules.level != id) || !plan.levels.exists(l -> l.elevation < level.elevation)) continue;
       if (level.spaces.length == 0) {
-        supports.reviews.push(new SupportReview(id, "No upper space for a floor"));
+        supports.reviews.push(SupportReview(id, "No upper space for a floor"));
         continue;
       }
       final existing = level.slabs.exists(p -> p.ceiling == null);
       if ((existing && !rules.replaceFloors) || level.polygons.length > 0
         || level.slabs.exists(p -> p.assembly != null || p.latticePattern != "" || p.floorFoundation > 0)
         || level.frameFixings.exists(f -> f.mode != "hanger")) {
-        supports.reviews.push(new SupportReview(id, "Existing or unsupported floor retained"));
+        supports.reviews.push(SupportReview(id, "Existing or unsupported floor retained"));
         continue;
       }
       var best:Null<FloorTrial> = null;
@@ -56,7 +56,7 @@ class SteelFloorLayout {
         }
       }
       if (best == null) {
-        supports.reviews.push(new SupportReview(id, reason));
+        supports.reviews.push(SupportReview(id, reason));
         continue;
       }
       current = best.plan;
@@ -83,7 +83,7 @@ class SteelFloorLayout {
     ];
     if (doc.byId(id)?.field("slab") != null) fields.push({name: "slab", value: "0mm"});
     for (item in fields) {
-      final block = doc.byId(id) ?? throw new Exception("Missing floor level");
+      final block = doc.byId(id) ?? throw Exception("Missing floor level");
       final field = block.field(item.name);
       if (field != null) {
         switch field.expression {
@@ -97,7 +97,7 @@ class SteelFloorLayout {
       };
     }
     final staged = try FramingPipeline.load(doc.source);
-    final frame = new ResolvedFraming(staged.building);
+    final frame = ResolvedFraming(staged.building);
     final bays:Array<String> = [];
     var span = 0;
     for (run in frame.floors) {
@@ -107,10 +107,10 @@ class SteelFloorLayout {
       }
     }
     if (bays.length == 0) return Err("No frameable floor bays");
-    final seats = new SteelSupports();
+    final seats = SteelSupports();
     final connected = try seats.seatFloors(staged, frame, id);
     // Compare fully connected bays, independent of how many targets each rim crosses.
-    final level = connected.levels.find(l -> l.id == id) ?? throw new Exception("Missing floor level");
+    final level = connected.levels.find(l -> l.id == id) ?? throw Exception("Missing floor level");
     final seated = bays.filter(bay -> level.frameFixings.exists(f -> f.frame == bay && f.rim == "start")
       && level.frameFixings.exists(f -> f.frame == bay && f.rim == "end"));
     return Ok({

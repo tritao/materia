@@ -89,11 +89,11 @@ typedef MachineAssemblyMassProperties = {
   /** Current MachineKit assembly format; older descriptions must be regenerated. */
   public static inline final SCHEMA_VERSION:Int = 29;
   /** Findings from rebuilding sources; invalid transmissions remain available for repair. */
-  public final diagnostics:Diagnostics = new Diagnostics();
-  final mechanical:MechanicalAssembly = new MechanicalAssembly();
-  final services:ServiceNetwork = new ServiceNetwork();
-  final drives:DriveSystem = new DriveSystem();
-  final inventory:AssemblyInventory = new AssemblyInventory();
+  public final diagnostics:Diagnostics = Diagnostics();
+  final mechanical:MechanicalAssembly = MechanicalAssembly();
+  final services:ServiceNetwork = ServiceNetwork();
+  final drives:DriveSystem = DriveSystem();
+  final inventory:AssemblyInventory = AssemblyInventory();
   final massByDefinition:Map<String, MassProperties> = [];
   var flatCache:Null<FlatAssembly>;
   final memberGroups:Map<String, String> = [];
@@ -111,7 +111,7 @@ typedef MachineAssemblyMassProperties = {
   public function group(path:String):Void activeGroup = checkedGroup(path);
 
   public function withGroup(path:String, build:() -> Void):Void {
-    var previous = activeGroup;
+    final previous = activeGroup;
     activeGroup = MachineAssemblyMechanical.checkedGroup(path);
     try build() catch (error:Exception) {
       activeGroup = previous;
@@ -123,7 +123,7 @@ typedef MachineAssemblyMassProperties = {
   public function assignGroup(id:String, path:String):Void MachineAssemblyMechanical.assignGroup(this, id, path);
 
   public function functionalGroups():Map<String, String> {
-    var result:Map<String, String> = [];
+    final result:Map<String, String> = [];
     MachineAssemblyQueries.collectGroups(this, result, "", "");
     return result;
   }
@@ -148,14 +148,14 @@ typedef MachineAssemblyMassProperties = {
 
   public static function fromDescription(description:MachineAssemblyDescription,
       ?registry:ComponentRegistry):MachineAssembly {
-    var result = new MachineAssembly();
+    final result = MachineAssembly();
     MachineAssemblyCodec.read(description, result, registry);
     return result;
   }
 
   public function copyInto(target:MachineAssembly):Void MachineAssemblySnapshot.copyInto(this, target);
   public function snapshot():MachineAssembly {
-    var result = new MachineAssembly();
+    final result = MachineAssembly();
     copyInto(result);
     return result;
   }
@@ -187,7 +187,7 @@ typedef MachineAssemblyMassProperties = {
 
   public function addMate(id:String, kind:AssemblyJointType, parent:String, parentConnector:String, child:String,
       childConnector:String, value:Float = 0):Void
-    addMateOnAxis(id, kind, parent, parentConnector, child, childConnector, new AssemblyVector(0, 1, 0), value);
+    addMateOnAxis(id, kind, parent, parentConnector, child, childConnector, AssemblyVector(0, 1, 0), value);
   public function addMateOnAxis(id:String, kind:AssemblyJointType, parent:String, parentConnector:String, child:String,
       childConnector:String, axis:AssemblyVector, value:Float = 0, ?limits:AssemblyJointLimits):Void
     addJoint({
@@ -204,7 +204,7 @@ typedef MachineAssemblyMassProperties = {
     });
   public function addConstraint(id:String, kind:AssemblyJointType, parent:String, parentConnector:String, child:String,
       childConnector:String, ?tolerance:Float):Void
-    addConstraintOnAxis(id, kind, parent, parentConnector, child, childConnector, new AssemblyVector(0, 1, 0),
+    addConstraintOnAxis(id, kind, parent, parentConnector, child, childConnector, AssemblyVector(0, 1, 0),
       tolerance);
   public function addConstraintOnAxis(id:String, kind:AssemblyJointType, parent:String, parentConnector:String,
       child:String, childConnector:String, axis:AssemblyVector, ?tolerance:Float, ?limits:AssemblyJointLimits):Void
@@ -267,7 +267,7 @@ typedef MachineAssemblyMassProperties = {
     throw 'Missing assembly port "$name"';
   }
   public function upstream(instanceId:String, portName:String):UpstreamResult {
-    var trace = MachineAssemblyQueries.suppliedTrace(this, instanceId, portName);
+    final trace = MachineAssemblyQueries.suppliedTrace(this, instanceId, portName);
     return {port: trace.port, external: trace.external};
   }
   public function upstreamChain(instanceId:String, portName:String):Array<String>
@@ -366,7 +366,7 @@ typedef MachineAssemblyMassProperties = {
     return MachineAssemblyExport.manufacturingRoutes(this);
   public function bomDocument(machineId:String, sourceCommit:String, generatedAt:String,
       ?releases:machinekit.component.BomReleases):BomDocument
-    return new BomDocument(machineId, sourceCommit, generatedAt, MachineAssemblyExport.bomTree(this, ""), releases);
+    return BomDocument(machineId, sourceCommit, generatedAt, MachineAssemblyExport.bomTree(this, ""), releases);
   public function massProperties(?state:AssemblyState):MachineAssemblyMassProperties
     return massPropertiesFromPoses(solvedPoses(state));
   public function massPropertiesFromPoses(poses:Map<String, AssemblyFrame>):MachineAssemblyMassProperties
@@ -376,12 +376,12 @@ typedef MachineAssemblyMassProperties = {
 
   public function check():Diagnostics return MachineAssemblyQueries.check(this);
   public function validateStructure():Void {
-    var result = new Diagnostics();
+    final result = Diagnostics();
     MechanicalAssembly.checkStructure(flat(), result);
     result.throwIfErrors();
   }
   public function validate():Array<String> {
-    var result = check();
+    final result = check();
     result.throwIfErrors();
     return result.warnings();
   }
@@ -404,7 +404,7 @@ typedef MachineAssemblyMassProperties = {
     return MachineAssemblyQueries.matedMembers(this, instanceId);
   public function memberConnectorFrame(instanceId:String, connectorName:String):AssemblyFrame {
     requireConnector(instanceId, connectorName);
-    var frame = connectorFrame(instanceId, connectorName);
+    final frame = connectorFrame(instanceId, connectorName);
     if (frame == null) throw 'Unknown connector "$instanceId/$connectorName"';
     return frame;
   }
@@ -417,14 +417,14 @@ typedef MachineAssemblyMassProperties = {
 
   function changed():Void flatCache = null;
   function flat():FlatAssembly {
-    var cached = flatCache;
+    final cached = flatCache;
     if (cached != null) return cached;
-    var result = new FlatAssembly();
+    final result = FlatAssembly();
     MachineAssemblyExport.flattenInto(this, result, "", null, true);
-    var ownership = functionalGroups();
-    var occurrences = result.definition.occurrences;
+    final ownership = functionalGroups();
+    final occurrences = result.definition.occurrences;
     for (i in 0...occurrences.length) {
-      var occurrence = occurrences[i];
+      final occurrence = occurrences[i];
       occurrences[i] = {
         id: occurrence.id,
         definition: occurrence.definition,
@@ -445,7 +445,7 @@ typedef MachineAssemblyMassProperties = {
   @:allow(MachineAssemblyDescriptionTests) @:allow(PendantTests)
   function derived():FlatAssembly {
     changed();
-    var result = flat();
+    final result = flat();
     DriveSystem.derive(result);
     return result;
   }
@@ -462,11 +462,11 @@ typedef MachineAssemblyMassProperties = {
   function requireOperationId(id:String):Void MachineAssemblyQueries.requireOperationId(this, id);
 
   public static function join(prefix:String, id:String):String {
-    var child = InstancePath.of(id);
+    final child = InstancePath.of(id);
     return prefix == null || prefix == "" ? child : InstancePath.of(prefix + "/" + id);
   }
   public static function definitionKey(id:String, component:MachineComponent):String {
-    var recipe = component.componentType();
+    final recipe = component.componentType();
     return recipe == null ? "code:" + id + "|" + component.materialSpec()
       : "typed:" + recipe.id + "|" + recipe.key(component.values()) + "|" + component.materialSpec();
   }

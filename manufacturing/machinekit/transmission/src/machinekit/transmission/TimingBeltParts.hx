@@ -36,16 +36,17 @@ class BeltPartMesh {
     positions = Bytes.alloc(corners.length * 4);
     normals = Bytes.alloc(corners.length * 4);
     for (index in 0...corners.length) {
-      var value = corners[index] * scale, axis = index % 3;
+      final value = corners[index] * scale;
+      final axis = index % 3;
       positions.setFloat(index * 4, value);
       normals.setFloat(index * 4, directions[index]);
       if (value < minimum[axis]) minimum[axis] = value;
       if (value > maximum[axis]) maximum[axis] = value;
     }
-    var quads = (vertexCount / 4).toInt();
+    final quads = (vertexCount / 4).toInt();
     indexCount = quads * 6;
     indices = Bytes.alloc(indexCount * 4);
-    var order = [0, 1, 2, 0, 2, 3];
+    final order = [0, 1, 2, 0, 2, 3];
     for (quad in 0...quads) {
       for (corner in 0...6) indices.setInt32((quad * 6 + corner) * 4, quad * 4 + order[corner]);
     }
@@ -56,12 +57,10 @@ class BeltPartMesh {
 private class BeltStretch {
   /** Pitch-line distance from the belt's start to this stretch's. */
   public final start:Float;
-  public final length:Float;
   /** The wrap's radius, positive when it turns counter-clockwise; 0 for a strand. */
   public final turn:Float;
   /** Where a strand starts, or a wrap's centre. */
   public final x:Float;
-  public final y:Float;
   /** The strand's direction, or where the belt meets the wrap, as an angle. */
   public final angle:Float;
   /** The teeth it always holds: as phase advances, it holds one more some of the time. */
@@ -70,12 +69,10 @@ private class BeltStretch {
   public var strip:Null<BeltPlacement> = null;
   public var extra:Null<BeltPlacement> = null;
 
-  public function new(start:Float, length:Float, turn:Float, x:Float, y:Float, angle:Float) {
+  public function new(start:Float, public final length:Float, turn:Float, x:Float, public final y:Float, angle:Float) {
     this.start = start;
-    this.length = length;
     this.turn = turn;
     this.x = x;
-    this.y = y;
     this.angle = angle;
   }
 }
@@ -100,24 +97,16 @@ class TimingBeltParts {
   /** Largest turn a face of the band spans round a wrap, in radians. */
   static inline final FACET:Float = 0.1;
 
-  final belt:TimingBelt;
-  final toothSide:Int;
-  final thickness:Float;
-  final scale:Float;
   /** The pitch that fits a whole number of teeth to the route. */
   final pitch:Float;
   final stretches:Array<BeltStretch> = [];
   var corners:Array<Float> = [];
   var directions:Array<Float> = [];
 
-  public function new(belt:TimingBelt, toothSide:Int, thickness:Float, scale:Float) {
+  public function new(final belt:TimingBelt, final toothSide:Int, final thickness:Float, final scale:Float) {
     if (toothSide != 1 && toothSide != -1) throw "Invalid belt tooth side";
     if (!Math.isFinite(thickness) || thickness <= 0.0) throw "Invalid belt mesh thickness";
     if (belt.teeth > 200000) throw "Belt display mesh has too many teeth";
-    this.belt = belt;
-    this.toothSide = toothSide;
-    this.thickness = thickness;
-    this.scale = scale;
     pitch = belt.length / belt.teeth;
     layOut();
     band();
@@ -132,13 +121,13 @@ class TimingBeltParts {
   /** Places the parts for a belt that has travelled `phase` millimetres. */
   public function moveTo(phase:Float):Void {
     if (!Math.isFinite(phase)) throw "Invalid belt mesh phase";
-    var travelled = (phase / belt.pitch - Math.floor(phase / belt.pitch)) * pitch;
+    final travelled = (phase / belt.pitch - Math.floor(phase / belt.pitch)) * pitch;
     for (stretch in stretches) {
       // How far along the stretch its first tooth's middle is.
-      var turns = (travelled + pitch / 2 - stretch.start) / pitch;
-      var first = (turns - Math.floor(turns)) * pitch;
+      final turns = (travelled + pitch / 2 - stretch.start) / pitch;
+      final first = (turns - Math.floor(turns)) * pitch;
       place(stretch, stretch.strip, first);
-      var last = first + stretch.teeth * pitch;
+      final last = first + stretch.teeth * pitch;
       place(stretch, stretch.extra, last < stretch.length ? last : last - pitch);
     }
   }
@@ -146,23 +135,27 @@ class TimingBeltParts {
   function place(stretch:BeltStretch, placement:Null<BeltPlacement>, distance:Float):Void {
     if (placement == null) return;
     if (stretch.turn == 0.0) {
-      var cos = Math.cos(stretch.angle), sin = Math.sin(stretch.angle);
+      final cos = Math.cos(stretch.angle);
+      final sin = Math.sin(stretch.angle);
       placement.assign((stretch.x + cos * distance) * scale, (stretch.y + sin * distance) * scale, cos, sin);
     } else {
-      var angle = stretch.angle + distance / stretch.turn;
+      final angle = stretch.angle + distance / stretch.turn;
       placement.assign(stretch.x * scale, stretch.y * scale, Math.cos(angle), Math.sin(angle));
     }
   }
 
   function layOut():Void {
-    var strands = belt.strands(), wraps = belt.wraps(), start = 0.0;
+    final strands = belt.strands();
+    final wraps = belt.wraps();
+    var start = 0.0;
     for (index in 0...strands.length) {
-      var strand = strands[index];
-      add(new BeltStretch(start, strand.length, 0.0, strand.startX, strand.startY, Math.atan2(strand.dy, strand.dx)));
+      final strand = strands[index];
+      add(BeltStretch(start, strand.length, 0.0, strand.startX, strand.startY, Math.atan2(strand.dy, strand.dx)));
       start += strand.length;
-      var next = (index + 1) % wraps.length, wrap = wraps[next];
-      var arc = wrap.radius * belt.sweeps[next];
-      add(new BeltStretch(start, arc, wrap.side * wrap.radius, wrap.x, wrap.y, belt.arrivals[next]));
+      final next = (index + 1) % wraps.length;
+      final wrap = wraps[next];
+      final arc = wrap.radius * belt.sweeps[next];
+      add(BeltStretch(start, arc, wrap.side * wrap.radius, wrap.x, wrap.y, belt.arrivals[next]));
       start += arc;
     }
   }
@@ -171,12 +164,14 @@ class TimingBeltParts {
 
   function band():Void {
     for (stretch in stretches) {
-      var facets = stretch.turn == 0.0 ? 1 : Math.ceil(stretch.length / Math.abs(stretch.turn) / FACET);
-      var cos = Math.cos(stretch.angle), sin = Math.sin(stretch.angle);
+      final facets = stretch.turn == 0.0 ? 1 : Math.ceil(stretch.length / Math.abs(stretch.turn) / FACET);
+      final cos = Math.cos(stretch.angle);
+      final sin = Math.sin(stretch.angle);
       for (facet in 0...facets) {
-        var from = stretch.length * facet / facets, to = stretch.length * (facet + 1) / facets;
+        final from = stretch.length * facet / facets;
+        final to = stretch.length * (facet + 1) / facets;
         prism([for (corner in [[from, BACK], [to, BACK], [to, ROOT], [from, ROOT]]) {
-          var local = point(stretch.turn, corner[0], corner[1]);
+          final local = point(stretch.turn, corner[0], corner[1]);
           [stretch.x + local[0] * cos - local[1] * sin, stretch.y + local[0] * sin + local[1] * cos];
         }], false);
       }
@@ -196,10 +191,10 @@ class TimingBeltParts {
   }
 
   function finish():BeltPlacement {
-    meshes.push(new BeltPartMesh(corners, directions, scale));
+    meshes.push(BeltPartMesh(corners, directions, scale));
     corners = [];
     directions = [];
-    var placement = new BeltPlacement();
+    final placement = BeltPlacement();
     placements.push(placement);
     return placement;
   }
@@ -209,9 +204,10 @@ class TimingBeltParts {
    * strand runs from the origin along +X, and a wrap from the +X axis round the origin.
    */
   function point(turn:Float, distance:Float, depth:Float):Array<Float> {
-    var offset = depth * thickness * toothSide;
+    final offset = depth * thickness * toothSide;
     if (turn == 0.0) return [distance, offset];
-    var angle = distance / turn, radius = Math.abs(turn) - (turn > 0.0 ? offset : -offset);
+    final angle = distance / turn;
+    final radius = Math.abs(turn) - (turn > 0.0 ? offset : -offset);
     return [radius * Math.cos(angle), radius * Math.sin(angle)];
   }
 
@@ -223,12 +219,15 @@ class TimingBeltParts {
     for (edge in 0...4) {
       if (tooth ? edge != 0 : edge % 2 == 0) {
         // Seen from +Z the outline runs counter-clockwise, or clockwise when the teeth are on the right of travel.
-        var a = outline[toothSide == 1 ? edge : (edge + 1) % 4], b = outline[toothSide == 1 ? (edge + 1) % 4 : edge];
-        var ux = b[0] - a[0], uy = b[1] - a[1], length = Math.sqrt(ux * ux + uy * uy);
+        final a = outline[toothSide == 1 ? edge : (edge + 1) % 4];
+        final b = outline[toothSide == 1 ? (edge + 1) % 4 : edge];
+        final ux = b[0] - a[0];
+        final uy = b[1] - a[1];
+        final length = Math.sqrt(ux * ux + uy * uy);
         if (length > 0.0) quad([a, b, b, a], [0.0, 0.0, belt.width, belt.width], uy / length, -ux / length, 0.0);
       }
     }
-    var ring = toothSide == 1 ? outline : [for (index in 0...4) outline[3 - index]];
+    final ring = toothSide == 1 ? outline : [for (index in 0...4) outline[3 - index]];
     quad(ring, [for (_ in 0...4) belt.width], 0.0, 0.0, 1.0);
     quad([for (index in 0...4) ring[3 - index]], [for (_ in 0...4) 0.0], 0.0, 0.0, -1.0);
   }

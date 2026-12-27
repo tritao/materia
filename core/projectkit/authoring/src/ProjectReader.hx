@@ -102,7 +102,7 @@ class ProjectReader {
   public static function projectPartId(block:DocumentBlock):Null<String> {
     if (block.kind != "recipe" || block.labels.length != 2) return null;
     final id = block.labels[1];
-    final cursor = new std.text.TextCursor(id);
+    final cursor = std.text.TextCursor(id);
     return cursor.skipText(PROJECT_PART) ? id.slice(cursor.index()) : null;
   }
 
@@ -111,7 +111,7 @@ class ProjectReader {
 
   static final parsedSchema = switch Schema.fromType<ProjectSchemaInput>("project") {
     case Ok(parsed): parsed;
-    case Err(error): throw new Exception('Invalid ProjectSchemaInput: $error');
+    case Err(error): throw Exception('Invalid ProjectSchemaInput: $error');
   };
 
   public static function schema():Schema return parsedSchema;
@@ -148,7 +148,7 @@ class ProjectReader {
         }
       }
     }
-    final bound = try Hxon.bindDocument<ProjectSchemaInput>(doc, parsedSchema, new Context(), path);
+    final bound = try Hxon.bindDocument<ProjectSchemaInput>(doc, parsedSchema, Context(), path);
     final input = bound.value;
     if (input.version != 1) return Err("Unsupported project version");
     if (input.root == null && input.document.length == 0) return generator(input);
@@ -163,7 +163,7 @@ class ProjectReader {
     if (input.variant.length > 0) return Err("Unexpected variant in a document project");
     if (input.uiExtension.length > 0) return Err("Unexpected uiExtension in a document project");
     final rootId = try nonEmpty(input.root, "root");
-    final paths = new Map<String, String>();
+    final paths = Map<String, String>();
     final documents:Array<ProjectLink> = [];
     for (entry in input.document) {
       final id = entry.header.id;
@@ -188,11 +188,12 @@ class ProjectReader {
     }
     final root = documents.find(link -> link.id == rootId);
     if (root == null) return Err('Unknown root document "$rootId"');
-    return Ok(new ProjectModel(input.header.labels[0], Documents(root, documents)));
+    return Ok(ProjectModel(input.header.labels[0], Documents(root, documents)));
   }
 
   static function family(decl:ProjectFamilySchema):Result<ProjectFamily, String> {
-    final inputs:Map<String, String> = [], bound:Map<String, String> = [];
+    final inputs:Map<String, String> = [];
+    final bound:Map<String, String> = [];
     for (item in decl.input) {
       final name = item.header.labels[0];
       if (!inputName.matchesWhole(name) || name == "type" || name == "material") return Err('Invalid input "$name"');

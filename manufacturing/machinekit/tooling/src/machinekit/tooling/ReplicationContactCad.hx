@@ -21,11 +21,12 @@ private enum ContactTarget {
 /** Native replication qualification uses the shared finite boundary checker. */
 class ReplicationContactCad {
   public static function review(input:CastingToolingInput, jigs:Array<ReplicationJig>):Array<ToolingValidation> {
-    var checks:Array<ToolingValidation> = [], context = input.interfaceContext;
+    final checks:Array<ToolingValidation> = [];
+    final context = input.interfaceContext;
     for (jig in jigs) {
       for (master in jig.masters) {
-        var prefix = "tooling.replication.cad." + jig.id + "." + master.id;
-        var ids = [input.id, jig.id, master.id];
+        final prefix = "tooling.replication.cad." + jig.id + "." + master.id;
+        final ids = [input.id, jig.id, master.id];
         if (master.kind == ReplicationMasterKind.AxisMaster) {
           checks.push(result(prefix + ".axis-contact",
             ids,
@@ -40,9 +41,9 @@ class ReplicationContactCad {
           continue;
         }
         for (member in master.members) {
-          var key = R.memberKey(member),
-            rule = prefix + ".coverage." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
-          var sources = context.sources
+          final key = R.memberKey(member);
+          final rule = prefix + ".coverage." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
+          final sources = context.sources
             .filter(source -> materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceKey(source)
             == key);
           if (sources.length != 1) {
@@ -50,7 +51,7 @@ class ReplicationContactCad {
               "Unknown or ambiguous source contact member: " + key));
             continue;
           }
-          var parts:Array<Part> = [];
+          final parts:Array<Part> = [];
           function own(part:Part):Part {
             parts.push(part);
             return part;
@@ -76,11 +77,11 @@ class ReplicationContactCad {
                     case ContactUnsupported(reason):
                       checks.push(result(rule, ids, ToolingCheckStatus.Unsupported, key + ": " + reason));
                     case RealizedContact(contact):
-                      var masterPose = F.compose(jig.pose, master.pose);
-                      var body = own(machinekit.component.PartRecordings
+                      final masterPose = F.compose(jig.pose, master.pose);
+                      final body = own(machinekit.component.PartRecordings
                         .evaluate(b -> b.placeFrame(machinekit.structural.CastingSolids.record(b, master.body),
                         masterPose)));
-                      var report = machinekit.structural.PlanarContactCad.coverage(body,
+                      final report = machinekit.structural.PlanarContactCad.coverage(body,
                         F.compose(masterPose, master.reference),
                         contact,
                         F.compose(pose, InterfaceRequirements.geometryFrame(requirement.geometry)));
@@ -101,38 +102,38 @@ class ReplicationContactCad {
       parts.push(part);
       return part;
     }
-    var context = input.interfaceContext;
+    final context = input.interfaceContext;
     if (context == null) return ContactUnsupported("Source assembly context is absent.");
     if (owner == context.bodyMember) {
       if (requirement.route == InterfaceRoute.Replicated)
         return ContactUnsupported("Foundation replication-layer geometry is not yet realized.");
       return RealizedContact(own(ToolingSourceCasting.fromInput(input).geometry()));
     }
-    var bindings = context.inserts.filter(binding -> binding.member == owner);
+    final bindings = context.inserts.filter(binding -> binding.member == owner);
     if (bindings.length
       != 1) {
       return ContactUnsupported("External member's finite source geometry is absent from this casting snapshot.");
     }
-    var matches = input.inserts.filter(insert -> insert.id == bindings[0].id);
+    final matches = input.inserts.filter(insert -> insert.id == bindings[0].id);
     if (matches.length != 1) throw "Source binding has no unique insert geometry: " + bindings[0].id;
-    var insert = matches[0];
-    var steel = switch materia.casting.InsertFinishing.assess(insert.body, insert.interfaces) {
+    final insert = matches[0];
+    final steel = switch materia.casting.InsertFinishing.assess(insert.body, insert.interfaces) {
       case Invalid(_), Unsupported(_):
         return ContactUnsupported("Resolve source finishing geometry before native contact review.");
       case Resolved(result):
         result;
     };
     if (requirement.route != InterfaceRoute.Replicated) {
-      var posed = new PosedParts();
+      final posed = PosedParts();
       defer posed.close();
       return RealizedContact(own(posed.posed(ToolingInsertCad.serviceComponent(insert), insert.pose)));
     }
-    var layers = steel.replicatedLayers.filter(layer -> layer.interfaceId == requirement.id);
+    final layers = steel.replicatedLayers.filter(layer -> layer.interfaceId == requirement.id);
     if (layers.length != 1) return ContactUnsupported("Source interface has no unique realized replication layer.");
-    var b = layers[0].region;
-    var layer = own(machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.x, b.x + b.width, b.y,
+    final b = layers[0].region;
+    final layer = own(machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.x, b.x + b.width, b.y,
       b.y + b.depth, b.z, b.z + b.height)));
-    var protection = layerProtection(insert, b, layer, parts);
+    final protection = layerProtection(insert, b, layer, parts);
     return protection == null
       ? RealizedContact(own(machinekit.component.PartRecordings.evaluate(doc -> doc.placeFrame(doc.boxBetween(b.x,
       b.x + b.width, b.y, b.y + b.depth, b.z, b.z + b.height), insert.pose))))
@@ -155,7 +156,7 @@ class ReplicationContactCad {
     for (hole in insert.holes) {
       var present = true;
       if (insert.origin is Fabricated(manufacturing)) {
-        var choices = manufacturing.holeRoutes.filter(choice -> choice.holeId == hole.id);
+        final choices = manufacturing.holeRoutes.filter(choice -> choice.holeId == hole.id);
         if (choices.length != 1) return "Hole manufacturing route is undecided: " + hole.id;
         present = choices[0].route == materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting;
       }
@@ -168,15 +169,17 @@ class ReplicationContactCad {
         box.x + box.width]) {
         for (y in [box.y, box.y + box.depth]) {
           for (z in [box.z, box.z + box.height]) {
-            var dx = x - hole.frame.x, dy = y - hole.frame.y, dz = z - hole.frame.z;
+            final dx = x - hole.frame.x;
+            final dy = y - hole.frame.y;
+            final dz = z - hole.frame.z;
             farthest = Math.max(farthest, Math.sqrt(dx * dx + dy * dy + dz * dz));
           }
         }
       }
-      var travel = farthest + Math.sqrt(box.width * box.width + box.depth * box.depth + box.height * box.height);
-      var placed = own(machinekit.component.PartRecordings.evaluate(doc -> doc.placeFrame(doc.cylinderZ(radius,
+      final travel = farthest + Math.sqrt(box.width * box.width + box.depth * box.depth + box.height * box.height);
+      final placed = own(machinekit.component.PartRecordings.evaluate(doc -> doc.placeFrame(doc.cylinderZ(radius,
         -travel, hole.extent == materia.casting.InsertHole.HoleExtent.Through ? travel : 0), hole.frame)));
-      var common = placed.shape.common(layer.shape);
+      final common = placed.shape.common(layer.shape);
       var intersects:Bool;
       {
         defer common.close();

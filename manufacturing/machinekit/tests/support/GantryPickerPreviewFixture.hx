@@ -10,12 +10,12 @@ class GantryPickerPreviewFixture {
   public static function yawPicker():Bytes return build(true);
 
   static function build(yaw:Bool):Bytes {
-    var picker = new GantryPickerFixture(yaw
+    final picker = GantryPickerFixture(yaw
       ? machinekit.gantry.GantrySpec.GantryHead.C : machinekit.gantry.GantrySpec.GantryHead.None);
-    var baseScene = AssemblyPreview.scene(picker, "gantry-picker");
-    var steps:Array<materia.project.SceneArtifact.SceneArtifactMissionStep> = [];
+    final baseScene = AssemblyPreview.scene(picker, "gantry-picker");
+    final steps:Array<materia.project.SceneArtifact.SceneArtifactMissionStep> = [];
     for (index in 0...GantryPickerFixture.BOX_COUNT) {
-      var pick:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
+      final pick:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
         ? {
           kind: "pick",
           at: {occurrence: "box" + index, connector: "top"},
@@ -25,7 +25,7 @@ class GantryPickerPreviewFixture {
           kind: "pick",
           at: {occurrence: "box" + index, connector: "top"}
         };
-      var place:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
+      final place:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
         ? {
           kind: "place",
           at: {occurrence: "slot" + index, connector: "top"},
@@ -38,7 +38,7 @@ class GantryPickerPreviewFixture {
       steps.push(pick);
       steps.push(place);
     }
-    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+    final scene:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: baseScene.sheets,
       lengthUnit: baseScene.lengthUnit,
       metresPerUnit: baseScene.metresPerUnit,

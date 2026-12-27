@@ -685,12 +685,6 @@
      "doc": "Local millimetres. The first ring bounds the formation, subsequent rings\nleave the surveyed surface in place. Winding is immaterial.",
      "fields": [
       {
-       "name": "rings",
-       "kind": "var",
-       "signature": ":Array<Array<Vertex>>",
-       "final": true
-      },
-      {
        "name": "edges",
        "kind": "var",
        "signature": ":Array<Segment>",
@@ -722,6 +716,12 @@
        "name": "areaM2",
        "kind": "var",
        "signature": "(default, null):Float"
+      },
+      {
+       "name": "rings",
+       "kind": "var",
+       "signature": ":Array<Array<Vertex>>",
+       "final": true
       },
       {
        "name": "new",
@@ -1045,18 +1045,6 @@
      "doc": "One bounded grade in the project frame.",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "level",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "spec",
        "kind": "var",
        "signature": ":Grading",
@@ -1066,6 +1054,18 @@
        "name": "shape",
        "kind": "var",
        "signature": ":GradeFootprint",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":Float",
        "final": true
       },
       {
@@ -1322,41 +1322,11 @@
      "doc": "Existing ground. All lengths are mm. Only local coordinates reach the renderer.",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "frame",
        "kind": "var",
        "signature": ":SurveyFrame",
        "final": true,
        "doc": "Building coordinates to survey grid, and building coordinates to the local site."
-      },
-      {
-       "name": "placement",
-       "kind": "var",
-       "signature": ":SurveyFrame",
-       "final": true
-      },
-      {
-       "name": "points",
-       "kind": "var",
-       "signature": ":Array<SurveyPoint>",
-       "final": true
-      },
-      {
-       "name": "vertices",
-       "kind": "var",
-       "signature": ":Array<Vertex>",
-       "final": true
-      },
-      {
-       "name": "faces",
-       "kind": "var",
-       "signature": ":Array<Triangle>",
-       "final": true
       },
       {
        "name": "parcel",
@@ -1399,6 +1369,30 @@
        "final": true
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<SurveyPoint>",
+       "final": true
+      },
+      {
+       "name": "vertices",
+       "kind": "var",
+       "signature": ":Array<Vertex>",
+       "final": true
+      },
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<Triangle>",
+       "final": true
+      },
+      {
        "name": "interval",
        "kind": "var",
        "signature": ":Float",
@@ -1414,6 +1408,12 @@
        "name": "high",
        "kind": "var",
        "signature": ":Vertex",
+       "final": true
+      },
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":SurveyFrame",
        "final": true
       },
       {

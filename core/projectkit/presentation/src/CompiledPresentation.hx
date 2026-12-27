@@ -22,7 +22,7 @@ class CompiledPresentation {
     this.definition = AssemblyDefinitionFlattener.flatten(definition);
     this.record = switch JsonWire.decode<AssemblyPresentation>(JsonWire.encode(record)) {
       case Ok(copied): copied;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     PresentationCodec.validate(this.definition, this.record);
   }

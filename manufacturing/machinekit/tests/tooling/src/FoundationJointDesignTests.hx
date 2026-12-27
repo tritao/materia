@@ -41,7 +41,7 @@ class FoundationJointDesignTests {
     cureBeforeTorque: true
   };
   static function seat(width:Float, holes:String):CastInsert {
-    var requirement:InterfaceRequirement = {
+    final requirement:InterfaceRequirement = {
       id: "seat",
       geometry: Plane(F.translation(0, 0, 20)),
       route: InterfaceRoute.AsSupplied,
@@ -52,7 +52,7 @@ class FoundationJointDesignTests {
       datumReference: "primary",
       relationshipIds: []
     };
-    return new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(width, 40, 20), holes).setToken("role",
+    return CastInsert(CastInsert.precastHoles(CastInsert.boxValues(width, 40, 20), holes).setToken("role",
       materia.casting.InsertSpec.InsertRole.ColumnMount).setToken("finish",
       materia.casting.InsertSpec.InsertFinish.AsSupplied).setToken("interfaces",
       materia.project.CanonicalJson
@@ -68,8 +68,8 @@ class FoundationJointDesignTests {
         assembly:MachineAssembly,
         lower:MineralFoundation
       } {
-    var thread = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(4).mating());
-    var lower = new MineralFoundation(new ComponentValues().setNumber("width", 100).setNumber("depth",
+    final thread = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(4).mating());
+    final lower = MineralFoundation(ComponentValues().setNumber("width", 100).setNumber("depth",
       80).setNumber("height", 40),
       [{
         id: "seat",
@@ -78,7 +78,7 @@ class FoundationJointDesignTests {
         pose: F.translation(0, 0, 20),
         openings: [materia.casting.CastingPatterns.face("body.z-max")]
       }]);
-    var upper = new MineralFoundation(new ComponentValues().setNumber("width", 180).setNumber("depth",
+    final upper = MineralFoundation(ComponentValues().setNumber("width", 180).setNumber("depth",
       80).setNumber("height", 40),
       [{
         id: "seat",
@@ -91,21 +91,21 @@ class FoundationJointDesignTests {
           materia.casting.CastingPatterns.face("body.x-max")
         ]
       }]);
-    var blockThread = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(6).mating());
-    var block = new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(40, 40, 10),
+    final blockThread = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(6).mating());
+    final block = CastInsert(CastInsert.precastHoles(CastInsert.boxValues(40, 40, 10),
       InsertHoles.tappedThrough(blockThread, 10)).setToken("role",
       materia.casting.InsertSpec.InsertRole.ColumnMount));
-    var result = new MachineAssembly();
+    final result = MachineAssembly();
     result.include("lower", lower);
     result.include("upper", upper, F.translation(0, 0, upperZ));
     result.addComponent("block", block, F.translation(jackX, 0, 20));
-    var jack:machinekit.component.MachineComponent = flatJack
+    final jack:machinekit.component.MachineComponent = flatJack
       ? machinekit.standard.SocketSetScrew.forThread(machinekit.standard.FastenerThreads.coarse(6),
       30) : machinekit.standard.SocketHeadCapScrew.metric("M6",
       30,
       machinekit.standard.PropertyClass.Steel88);
     result.addComponent("jack", jack, F.compose(F.translation(jackX, 0, 12), F.turnY(Math.PI)));
-    var anchor:machinekit.component.MachineComponent = flatAnchor
+    final anchor:machinekit.component.MachineComponent = flatAnchor
       ? machinekit.standard.SocketSetScrew.forThread(machinekit.standard.FastenerThreads.coarse(4),
       30) : machinekit.standard.SocketHeadCapScrew.metric("M4",
       30,
@@ -126,18 +126,18 @@ class FoundationJointDesignTests {
   }
   /** One hash-integrity regression covers every listed package artifact. */
   static function packageIntegrity(directory:String):Void {
-    var manifest =
+    final manifest =
       cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(directory + "/manifest.json").unwrap());
     check(manifest.int("version") == 16, "the package has one strict boundary format");
-    var report = cadkit.parametric.DocumentCodec
+    final report = cadkit.parametric.DocumentCodec
       .parseJsonObject(std.fs.Files.readText(directory + "/tooling-section-drawings.json").unwrap());
-    var records = materia.casting.CastingRecordCodec.array(report, "drawings");
-    var rendered = records.filter(record -> materia.casting.CastingRecordCodec
+    final records = materia.casting.CastingRecordCodec.array(report, "drawings");
+    final rendered = records.filter(record -> materia.casting.CastingRecordCodec
       .string(materia.casting.CastingRecordCodec.field(record, "validation"), "status") == "pass");
     check(rendered.length > 0, "the package includes finished tooling sections");
-    var renderedId = materia.casting.CastingRecordCodec.string(rendered[0], "id");
-    var path = directory + "/" + machinekit.tooling.ToolingSectionReview.filename(renderedId) + ".svg";
-    var original = std.fs.Files.readText(path).unwrap();
+    final renderedId = materia.casting.CastingRecordCodec.string(rendered[0], "id");
+    final path = directory + "/" + machinekit.tooling.ToolingSectionReview.filename(renderedId) + ".svg";
+    final original = std.fs.Files.readText(path).unwrap();
     try {
       std.fs.Files.writeText(path, original + "<!-- modified -->\n").unwrap();
       rejects(() -> machinekit.tooling.ToolingPackageManifest.verify(directory), "Tooling artifact hash differs");
@@ -150,40 +150,40 @@ class FoundationJointDesignTests {
 
   static function exportJoint(plan:materia.tooling.casting.CastingMoldPlan):Void {
     var fabrication = materia.tooling.export.ToolingFabrication.plan(plan, FoundationContextTests.fabricationSpec());
-    var directory = std.fs.Files.workingDirectory().toString() + "/build/tooling/synthetic-foundation-joint-"
+    final directory = std.fs.Files.workingDirectory().toString() + "/build/tooling/synthetic-foundation-joint-"
       + fabrication.fingerprint.substr(0, 12);
     machinekit.tooling.ToolingFiles.directory(directory);
-    var checks = machinekit.tooling.ToolingFabricationExport.write(plan, fabrication, directory);
-    var validationBefore = materia.tooling.ToolingCodec.canonical(checks.concat(fabrication.validation));
+    final checks = machinekit.tooling.ToolingFabricationExport.write(plan, fabrication, directory);
+    final validationBefore = materia.tooling.ToolingCodec.canonical(checks.concat(fabrication.validation));
     machinekit.tooling.ToolingPackageManifest.write(directory, fabrication, checks, plan);
     machinekit.tooling.ToolingPackageManifest.verify(directory);
     packageIntegrity(directory);
-    var missing = machinekit.tooling.ToolingPackageManifest.missingInputs(plan,
+    final missing = machinekit.tooling.ToolingPackageManifest.missingInputs(plan,
       fabrication,
       checks.concat(fabrication.validation));
-    var reasons = [for (input in missing) input.reason];
+    final reasons = [for (input in missing) input.reason];
     check(reasons.length > 0, "the package reports available missing inputs");
-    var seen:Map<String, Bool> = [];
+    final seen:Map<String, Bool> = [];
     for (input in missing) {
       check(!seen.exists(input.reason) && input.checks.length > 0,
         "each missing input appears once with the checks it blocks");
       seen.set(input.reason, true);
     }
-    var status = std.fs.Files.readText(directory + "/START-HERE.md").unwrap();
+    final status = std.fs.Files.readText(directory + "/START-HERE.md").unwrap();
     check(status.indexOf("Missing inputs and evidence") < status.indexOf("Recorded kit status"),
       "the kit leads with missing inputs before instance findings");
     check(materia.tooling.ToolingCodec.canonical(checks.concat(fabrication.validation)) == validationBefore,
       "the input summary preserves every detailed validation record");
 
-    var manifest =
+    final manifest =
       cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(directory + "/manifest.json").unwrap());
-    var rows = cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(directory + "/"
+    final rows = cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(directory + "/"
       + materia.casting.CastingRecordCodec.string(manifest, "validation")).unwrap()).asList()
       ?? throw "Validation report is not a list";
     check(rows.count(row -> materia.casting.CastingRecordCodec.string(row,
       "rule").startsWith("tooling.foundation-joint.")) == 18,
       "generation retains every source joint check in the detailed report");
-    var synthetic = [
+    final synthetic = [
       materia.tooling.ToolingValidation.ToolingReadiness.pending("tooling.insert.anchorage.a.capacity.bearing",
         ["a"],
         "Missing bearing"),
@@ -197,11 +197,11 @@ class FoundationJointDesignTests {
         ["a"],
         "Source thread absent")
     ];
-    var savedBearing = fabrication.spec.mixBearingStressMPa;
-    var savedTensile = fabrication.spec.mixTensileStrengthMPa;
+    final savedBearing = fabrication.spec.mixBearingStressMPa;
+    final savedTensile = fabrication.spec.mixTensileStrengthMPa;
     function withStrengths(base:materia.tooling.export.ToolingFabrication.FabricationPlan,
         bearing:Null<Float>, tensile:Null<Float>):materia.tooling.export.ToolingFabrication.FabricationPlan {
-      var s = base.spec;
+      final s = base.spec;
       return {
         lengthUnit: base.lengthUnit,
         sourceFingerprint: base.sourceFingerprint,
@@ -240,7 +240,7 @@ class FoundationJointDesignTests {
       };
     }
     fabrication = withStrengths(fabrication, null, null);
-    var grouped = machinekit.tooling.ToolingPackageManifest.missingInputs(plan, fabrication, synthetic);
+    final grouped = machinekit.tooling.ToolingPackageManifest.missingInputs(plan, fabrication, synthetic);
     check(grouped.length == 2 && grouped[0].reason == "Cured mix bearing strength"
       && grouped[0].checks.length == 2 && grouped[1].checks.length == 1,
       "shared strengths group instances without mixing bearing and cone dependencies");
@@ -253,27 +253,27 @@ class FoundationJointDesignTests {
     fabrication = withStrengths(fabrication, 100, fabrication.spec.mixTensileStrengthMPa);
     check(machinekit.tooling.ToolingPackageManifest.missingInputs(plan, fabrication, synthetic).length == 1,
       "a supplied strength clears only its missing input, without clearing other dependencies");
-    var sourceText = machinekit.tooling.ToolingPackageManifest.statusText(synthetic, grouped, []);
+    final sourceText = machinekit.tooling.ToolingPackageManifest.statusText(synthetic, grouped, []);
     check(sourceText.contains("tooling.insert.anchorage.*.capacity.bearing") && sourceText.contains("2 checks"),
       "the opening list summarizes repeated instances while preserving their rule selector");
     check(sourceText.indexOf("tooling.fixture.source-hole.a") > sourceText.indexOf("Recorded kit status"),
       "missing source threads remain source actions rather than workshop inputs");
     fabrication = withStrengths(fabrication, savedBearing, savedTensile);
-    var inventory = std.fs.Files.readText(directory + "/foundation-joint-hardware.csv").unwrap();
+    final inventory = std.fs.Files.readText(directory + "/foundation-joint-hardware.csv").unwrap();
     check(inventory.contains("anchor") && inventory.contains("jack") && inventory.contains("iso4762-8.8"),
       "fabrication inventory retains the source joint's real standard fasteners");
-    var sequence = std.fs.Files.readText(directory + "/foundation-joint-sequence.csv").unwrap();
+    final sequence = std.fs.Files.readText(directory + "/foundation-joint-sequence.csv").unwrap();
     check(sequence.indexOf("cure evidence") < sequence.indexOf("Apply and inspect the approved final torque")
       && sequence.contains("pending"),
       "joint process sequence retains cure-before-final-torque without claiming physical evidence");
   }
   static function threadLimits(source:materia.casting.FoundationJointSources, definition:FoundationJoint):Void {
-    var original = materia.casting.FoundationJointSources.FoundationJointSourceCodec.copy(source);
-    var facts = materia.casting.FoundationJointSources.FoundationJointSourceCodec.copy(original),
-      anchor = definition.anchors[0],
-      jack = definition.jacks[0];
+    final original = materia.casting.FoundationJointSources.FoundationJointSourceCodec.copy(source);
+    var facts = materia.casting.FoundationJointSources.FoundationJointSourceCodec.copy(original);
+    final anchor = definition.anchors[0];
+    final jack = definition.jacks[0];
     function measure(receiver:Bool = false):Array<materia.casting.FoundationJointAnalysis.FoundationJointFinding> {
-      var subject = receiver ? "jack-" + jack.id : "anchor-" + anchor.id;
+      final subject = receiver ? "jack-" + jack.id : "anchor-" + anchor.id;
       return materia.casting.FoundationJointAnalysis.check(facts, definition).filter(f -> f.subject == subject);
     }
     function passes(code:String,
@@ -288,7 +288,7 @@ class FoundationJointDesignTests {
       }
     }
     function setScrewShank(value:Float):Void {
-      var s = screw();
+      final s = screw();
       setScrew({
         member: s.member,
         kind: s.kind,
@@ -300,7 +300,7 @@ class FoundationJointDesignTests {
       });
     }
     function setScrewBearing(frame:AssemblyFrame):Void {
-      var s = screw();
+      final s = screw();
       setScrew({
         member: s.member,
         kind: s.kind,
@@ -315,8 +315,8 @@ class FoundationJointDesignTests {
         fn:(materia.casting.InsertHole) -> materia.casting.InsertHole):Void {
       for (ii in 0...facts.inserts.length) {
         if (facts.inserts[ii].member == ref.member) {
-          var ins = facts.inserts[ii];
-          var nextHoles = [for (h in ins.spec.holes) h.id == ref.feature ? fn(h) : h];
+          final ins = facts.inserts[ii];
+          final nextHoles = [for (h in ins.spec.holes) h.id == ref.feature ? fn(h) : h];
           facts.inserts[ii] = {
             member: ins.member,
             pose: ins.pose,
@@ -367,8 +367,8 @@ class FoundationJointDesignTests {
     setScrewShank(38.91);
     check(!passes("thread-tip-gap"), "a screw short of the drill floor can still violate usable-thread tip clearance");
     reset();
-    var bf = screw().bearingFrame;
-    setScrewBearing(new AssemblyFrame(bf.x + 0.1, bf.y, bf.z, bf.qx, bf.qy, bf.qz, bf.qw));
+    final bf = screw().bearingFrame;
+    setScrewBearing(AssemblyFrame(bf.x + 0.1, bf.y, bf.z, bf.qx, bf.qy, bf.qz, bf.qw));
     check(!passes("thread-axis"), "an offset screw cannot qualify by interval overlap alone");
     reset();
     setScrewBearing(F.compose(screw().bearingFrame, F.turnY(0.001)));
@@ -395,13 +395,13 @@ class FoundationJointDesignTests {
     check(!passes("thread-entry", true),
       "reverse entry cannot pass an untapped tail of a partially tapped through bore");
     reset();
-    var common = F.compose(F.translation(120, -80, 200), F.turnY(0.7));
+    final common = F.compose(F.translation(120, -80, 200), F.turnY(0.7));
     for (i in 0...facts.inserts.length) {
-      var ins = facts.inserts[i];
+      final ins = facts.inserts[i];
       facts.inserts[i] = {member: ins.member, pose: F.compose(common, ins.pose), spec: ins.spec};
     }
     for (i in 0...facts.screws.length) {
-      var fast = facts.screws[i];
+      final fast = facts.screws[i];
       facts.screws[i] = {
         member: fast.member,
         kind: fast.kind,
@@ -417,29 +417,32 @@ class FoundationJointDesignTests {
   }
   static function finiteContact():Void {
     for (x in [70.0, 87.0, 89.0, 93.0, 0.0]) {
-      var fixture = model(joint(), 42, x), expected = x == 70 || x == 87;
-      var diagnostics = AssemblyDesignChecks.check(fixture.assembly);
+      final fixture = model(joint(), 42, x);
+      final expected = x == 70 || x == 87;
+      final diagnostics = AssemblyDesignChecks.check(fixture.assembly);
       check(hasCode(diagnostics, "design.foundation-joint.jack-finite-contact") != expected,
         "finite actual bearing coverage at jack x=" + x);
       check(!hasCode(diagnostics, "design.foundation-joint.jack-contact"),
         "infinite bearing-plane coincidence alone cannot detect an edge or the bearing hole");
-      var context = machinekit.tooling.FoundationAssemblyContext.snapshot(fixture.assembly,
+      final context = machinekit.tooling.FoundationAssemblyContext.snapshot(fixture.assembly,
         "lower/casting",
         [{id: "seat", member: "lower/seat"}]);
-      var input = machinekit.tooling.FoundationToolingAdapter.snapshot(fixture.lower, "joint-bearing-test", 1, context);
-      var reports = machinekit.tooling.FoundationJointCad.review(input);
+      final input = machinekit.tooling.FoundationToolingAdapter.snapshot(fixture.lower, "joint-bearing-test", 1,
+        context);
+      final reports = machinekit.tooling.FoundationJointCad.review(input);
       check(reports.length == 1
         && (reports[0].status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == expected,
         "fingerprinted source reconstruction agrees with actual assembly bearing contact");
     }
-    var fixture = model(joint());
-    var context = machinekit.tooling.FoundationAssemblyContext.snapshot(fixture.assembly,
+    final fixture = model(joint());
+    final context = machinekit.tooling.FoundationAssemblyContext.snapshot(fixture.assembly,
       "lower/casting",
       [{id: "seat", member: "lower/seat"}]);
-    var input = machinekit.tooling.FoundationToolingAdapter.snapshot(fixture.lower, "joint-hardware-check", 1, context);
-    var facts = input.interfaceContext;
+    final input = machinekit.tooling.FoundationToolingAdapter.snapshot(fixture.lower, "joint-hardware-check", 1,
+      context);
+    final facts = input.interfaceContext;
     if (facts == null) throw "Expected joint source context";
-    var fs0 = facts.jointSources.screws[0];
+    final fs0 = facts.jointSources.screws[0];
     facts.jointSources.screws[0] = {
       member: fs0.member,
       kind: fs0.kind,
@@ -454,31 +457,31 @@ class FoundationJointDesignTests {
   }
 
   static function toolingSnapshot():Void {
-    var fixture = model(joint()),
-      context = machinekit.tooling.FoundationAssemblyContext.snapshot(fixture.assembly,
-        "lower/casting",
-        [{id: "seat", member: "lower/seat"}]);
-    var input = machinekit.tooling.FoundationToolingAdapter.snapshot(fixture.lower, "joint-base", 1, context);
+    final fixture = model(joint());
+    final context = machinekit.tooling.FoundationAssemblyContext.snapshot(fixture.assembly,
+      "lower/casting",
+      [{id: "seat", member: "lower/seat"}]);
+    final input = machinekit.tooling.FoundationToolingAdapter.snapshot(fixture.lower, "joint-base", 1, context);
     check(context.foundationJoints.length == 1 && context.jointSources.bodies.length == 2
       && context.jointSources.inserts.length == 3 && context.jointSources.screws.length == 2,
       "tooling copies the scoped joint and de-duplicates actual source components");
-    var encoded = materia.tooling.ToolingCodec.encodeInput(input),
-      copy = materia.tooling.ToolingCodec.decodeInput(encoded);
+    final encoded = materia.tooling.ToolingCodec.encodeInput(input);
+    var copy = materia.tooling.ToolingCodec.decodeInput(encoded);
     check(materia.tooling.ToolingCodec.encodeInput(copy) == encoded,
       "source joint facts round trip with the foundation fingerprint");
     check(materia.tooling.casting.FoundationJointQualification.missingSource(copy) == null,
       "declared source joint resolves the mounting-interface definition request");
     var contextCopy = copy.interfaceContext;
     if (contextCopy == null) throw "Expected source context";
-    var facts = contextCopy.jointSources;
+    final facts = contextCopy.jointSources;
     threadLimits(facts, contextCopy.foundationJoints[0].joint);
-    var checks = materia.tooling.casting.FoundationJointQualification.analyze(copy, []);
+    final checks = materia.tooling.casting.FoundationJointQualification.analyze(copy, []);
     check(!checks.any(c -> c.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail),
       "portable checks recompute the same nominal joint geometry as native design checks");
     check(checks.count(c -> c.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) == 1
       && checks.count(c -> c.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported) == 1,
       "source declarations never qualify cure evidence, finite contacts or restraint");
-    var unknown:Array<materia.tooling.casting.CastingMoldPlan.FoundationJointProcess> = [{
+    final unknown:Array<materia.tooling.casting.CastingMoldPlan.FoundationJointProcess> = [{
       jointId: "missing",
       materialReference: null,
       cureEvidence: []
@@ -487,7 +490,8 @@ class FoundationJointDesignTests {
       "Unknown source foundation joint process");
     for (ii in 0...facts.inserts.length) {
       if (facts.inserts[ii].member == "lower/seat") {
-        var ins = facts.inserts[ii], h0 = ins.spec.holes[0];
+        final ins = facts.inserts[ii];
+        final h0 = ins.spec.holes[0];
         facts.inserts[ii] = {
           member: ins.member,
           pose: ins.pose,
@@ -519,7 +523,7 @@ class FoundationJointDesignTests {
     contextCopy = copy.interfaceContext;
     if (contextCopy == null) throw "Expected source context";
     for (si in 0...contextCopy.jointSources.screws.length) {
-      var sc = contextCopy.jointSources.screws[si];
+      final sc = contextCopy.jointSources.screws[si];
       if (sc.member == "jack") {
         contextCopy.jointSources.screws[si] = {
           member: sc.member,
@@ -564,7 +568,8 @@ class FoundationJointDesignTests {
       .missingSource(materia.tooling.ToolingCodec.copyInput(copy))
       != null,
       "removing the source declaration restores the mounting-interface request");
-    var baseDocument = SinglePocketSetup.document(), ds = baseDocument.setup;
+    final baseDocument = SinglePocketSetup.document();
+    final ds = baseDocument.setup;
     var document:materia.tooling.ToolingDocument = {
       input: input,
       setup: {
@@ -577,7 +582,7 @@ class FoundationJointDesignTests {
       },
       recipe: baseDocument.recipe
     };
-    var options:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions = {
+    final options:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions = {
       replicationJigs: [],
       foundationJointProcesses: [],
       precision: [{
@@ -647,20 +652,21 @@ class FoundationJointDesignTests {
     check(plan.changeRequests.count(c -> c.kind
       == materia.tooling.casting.CastingMoldPlan.DesignChangeKind.FoundationJointDefinition) == 1,
       "removing the declaration restores the real source request in the mold planner");
-    var old = materia.casting.CastingRecordCodec
+    final old = materia.casting.CastingRecordCodec
       .withField(materia.casting.CastingRecordCodec.parseJsonValue(materia.tooling.ToolingCodec.canonical(options)),
-      "groutedJoints", new Array<std.json.JsonValue>());
+      "groutedJoints", Array<std.json.JsonValue>());
     rejects(() -> materia.tooling.casting.CastingMoldPlan.MoldOptions.read(old), "Invalid mold process record");
   }
   static function headlessJack():Void {
-    var row = model(joint(), 42, 70, true);
+    final row = model(joint(), 42, 70, true);
     check(!AssemblyDesignChecks.check(row.assembly).hasErrors(),
       "fully threaded flat-point jacks retain the checked source load path");
-    var context = machinekit.tooling.FoundationAssemblyContext.snapshot(row.assembly,
+    final context = machinekit.tooling.FoundationAssemblyContext.snapshot(row.assembly,
       "lower/casting",
       [{id: "seat", member: "lower/seat"}]);
-    var input = machinekit.tooling.FoundationToolingAdapter.snapshot(row.lower, "headless-jack", 1, context);
-    var copied = materia.tooling.ToolingCodec.copyInput(input), sources = copied.interfaceContext;
+    final input = machinekit.tooling.FoundationToolingAdapter.snapshot(row.lower, "headless-jack", 1, context);
+    final copied = materia.tooling.ToolingCodec.copyInput(input);
+    final sources = copied.interfaceContext;
     if (sources == null) throw "Missing headless-jack context";
     check(sources.jointSources.screws.count(screw -> screw.member == "jack"
       && screw.kind == materia.casting.FoundationJointSources.FoundationJointScrewKind.Iso4026NominalSteel
@@ -669,7 +675,7 @@ class FoundationJointDesignTests {
     check(!machinekit.tooling.FoundationJointCad.review(copied).any(check -> check.status
       == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail),
       "native contact reconstructs the recorded flat-point standard component");
-    var wrong = model(joint(), 42, 70, false, true).assembly;
+    final wrong = model(joint(), 42, 70, false, true).assembly;
     check(invalid(AssemblyDesignChecks.check(wrong), "headed class 8.8"),
       "a headless jack cannot become a clamping anchor");
   }
@@ -678,12 +684,14 @@ class FoundationJointDesignTests {
 
   public static function run():Void {
     headlessJack();
-    var source = fixture(joint()), saved = source.encode(), copy = MachineAssembly.decode(saved);
+    final source = fixture(joint());
+    final saved = source.encode();
+    final copy = MachineAssembly.decode(saved);
     check(copy.encode() == saved, "foundation joint source declaration survives typed assembly encoding");
-    var declarations = copy.designRequirements();
+    final declarations = copy.designRequirements();
     switch declarations[0] {
       case FoundationConnection(_, j):
-        var modified:FoundationJoint = {
+        final modified:FoundationJoint = {
           id: j.id,
           lowerBody: j.lowerBody,
           upperBody: j.upperBody,
@@ -701,7 +709,7 @@ class FoundationJointDesignTests {
     }
     check(copy.encode() == saved, "returned source joint declarations are defensive copies");
     var result = AssemblyDesignChecks.check(copy);
-    var errors = [for (item in result.items) if (item.severity
+    final errors = [for (item in result.items) if (item.severity
       == machinekit.assembly.Diagnostics.DiagnosticSeverity.Error) item.message];
     check(!result.hasErrors(), "valid synthetic source references and nominal gap: " + errors.join("; "));
     check(hasCode(result, "design.foundation-joint.qualification"),
@@ -710,7 +718,8 @@ class FoundationJointDesignTests {
     check(hasCode(result, "design.foundation-joint.gap"), "a declaration cannot hide the wrong source assembly gap");
     check(hasCode(result, "design.foundation-joint.jack-contact"),
       "a moved foundation leaves the fixed jack tip off its bearing plane");
-    var baseBad = joint(), s0 = baseBad.seats[0];
+    var baseBad = joint();
+    final s0 = baseBad.seats[0];
     var bad:FoundationJoint = {
       id: baseBad.id,
       lowerBody: baseBad.lowerBody,
@@ -748,7 +757,7 @@ class FoundationJointDesignTests {
     check(invalid(AssemblyDesignChecks.check(fixture(bad)), "Unknown hole"),
       "a named precision plane cannot substitute for a source threaded hole");
     baseBad = joint();
-    var j0 = baseBad.jacks[0];
+    final j0 = baseBad.jacks[0];
     bad = {
       id: baseBad.id,
       lowerBody: baseBad.lowerBody,
@@ -784,7 +793,7 @@ class FoundationJointDesignTests {
     };
     check(invalid(AssemblyDesignChecks.check(fixture(bad)), "source through-clearance hole"),
       "an unrelated tapped bore cannot substitute for the opposite foundation's clearance hole");
-    var outer = new MachineAssembly();
+    final outer = MachineAssembly();
     outer.include("station", source, F.compose(F.translation(100, -200, 300), F.turnY(0.4)));
     check(!AssemblyDesignChecks.check(MachineAssembly.decode(outer.encode())).hasErrors(),
       "joint checks preserve ownership and geometry under nested common rigid transforms");

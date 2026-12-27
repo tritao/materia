@@ -15,7 +15,7 @@ class BuildLine implements std.Disposable {
 
   public function add(curve:Curve):Void {
     if (closed) throw "builder is closed";
-    curves.push(new Curve(curve.shape.cloneShape()));
+    curves.push(Curve(curve.shape.cloneShape()));
   }
 
   public function line(start:Vector, end:Vector):Void {
@@ -30,7 +30,7 @@ class BuildLine implements std.Disposable {
 
   public function spline(points:Array<Vector>):Void {
     if (closed) throw "builder is closed";
-    var world:Array<Vector> = [];
+    final world:Array<Vector> = [];
     for (p in points) world.push(plane.toWorld(p));
     curves.push(Curve.spline(world));
   }
@@ -52,10 +52,10 @@ class BuildLine implements std.Disposable {
   }
 
   public static function build(callback:(BuildLine) -> Void, ?plane:Plane):Curve {
-    var builder = new BuildLine(plane);
+    final builder = BuildLine(plane);
     defer builder.close();
     callback(builder);
-    var result = builder.finish();
+    final result = builder.finish();
     return result;
   }
 }

@@ -36,9 +36,9 @@ class Rack extends MachineComponent {
   public static function relation(pinion:SpurGear, rack:Null<Rack>, alignment:Float):TransmissionRelation {
     if (rack != null && (rack.moduleSize != pinion.moduleSize
       || rack.pressureAngle != pinion.pressureAngle)) {
-      throw new machinekit.transmission.TransmissionDesignError("Rack and pinion module or pressure angle differ; update the rack to match the pinion");
+      throw machinekit.transmission.TransmissionDesignError("Rack and pinion module or pressure angle differ; update the rack to match the pinion");
     }
-    var result = new TransmissionRelation(alignment * 2 / pinion.pitchDiameter,
+    final result = TransmissionRelation(alignment * 2 / pinion.pitchDiameter,
       DEFAULT_EFFICIENCY,
       null,
       pinion.backlash + (rack?.backlash ?? 0));
@@ -47,19 +47,15 @@ class Rack extends MachineComponent {
     return result;
   }
 
-  public final moduleSize:Float;
-  public final teethCount:Int;
-  public final faceWidth:Float;
-  public final pressureAngle:Float;
   public final length:Float;
   public final barHeight:Float;
   /** Tangential reversal clearance at the pitch line, mm. */
   public final backlash:Float;
 
-  public function new(moduleSize:Float,
-      teethCount:Int,
-      faceWidth:Float,
-      pressureAngle:Float = SpurGear.STANDARD_PRESSURE_ANGLE,
+  public function new(public final moduleSize:Float,
+      public final teethCount:Int,
+      public final faceWidth:Float,
+      public final pressureAngle:Float = SpurGear.STANDARD_PRESSURE_ANGLE,
       ?barHeight:Float,
       backlash:Float = 0) {
     if (!Math.isFinite(backlash) || backlash < 0) throw "Rack backlash must be finite and non-negative";
@@ -67,20 +63,16 @@ class Rack extends MachineComponent {
     if (teethCount < 1) throw "Rack needs at least one tooth";
     if (!(faceWidth > 0)) throw "Rack needs a positive face width";
     if (!SpurGear.validPressureAngle(pressureAngle)) throw "Rack pressure angle must be between 14.5 and 25 degrees";
-    var resolvedBarHeight = barHeight ?? 1.5 * moduleSize;
+    final resolvedBarHeight = barHeight ?? 1.5 * moduleSize;
     if (!Math.isFinite(resolvedBarHeight)
       || resolvedBarHeight < 0) {
       throw "Rack bar height must be finite and non-negative";
     }
-    var length = teethCount * Math.PI * moduleSize;
-    var moduleText = Dimension.format(moduleSize);
-    var designation = 'RACK-M$moduleText-${teethCount}T${backlash == 0 ? "" : "-B" + Dimension.format(backlash)}';
-    var description = 'Rack module $moduleText, ${teethCount} teeth';
+    final length = teethCount * Math.PI * moduleSize;
+    final moduleText = Dimension.format(moduleSize);
+    final designation = 'RACK-M$moduleText-${teethCount}T${backlash == 0 ? "" : "-B" + Dimension.format(backlash)}';
+    final description = 'Rack module $moduleText, ${teethCount} teeth';
     super(designation, description, "steel");
-    this.moduleSize = moduleSize;
-    this.teethCount = teethCount;
-    this.faceWidth = faceWidth;
-    this.pressureAngle = pressureAngle;
     this.barHeight = resolvedBarHeight;
     this.backlash = backlash;
     this.length = length;
@@ -92,32 +84,35 @@ class Rack extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var a = moduleSize, root = 1.25 * moduleSize, p = Math.PI * moduleSize, halfThickness = p / 4;
-    var bottom = -root - barHeight;
+    final a = moduleSize;
+    final root = 1.25 * moduleSize;
+    final p = Math.PI * moduleSize;
+    final halfThickness = p / 4;
+    final bottom = -root - barHeight;
     function halfWidth(y:Float):Float return halfThickness - y * Math.tan(pressureAngle);
     // Square ends: the root line runs out to z=0 and z=length before the bar drops to `bottom`.
-    var points:Array<Vector> = [new Vector(bottom, 0), new Vector(-root, 0)];
+    final points:Array<Vector> = [Vector(bottom, 0), Vector(-root, 0)];
     for (k in 0...teethCount) {
-      var center = (k + 0.5) * p;
-      points.push(new Vector(-root, center - halfWidth(-root)));
-      points.push(new Vector(a, center - halfWidth(a)));
-      points.push(new Vector(a, center + halfWidth(a)));
-      points.push(new Vector(-root, center + halfWidth(-root)));
+      final center = (k + 0.5) * p;
+      points.push(Vector(-root, center - halfWidth(-root)));
+      points.push(Vector(a, center - halfWidth(a)));
+      points.push(Vector(a, center + halfWidth(a)));
+      points.push(Vector(-root, center + halfWidth(-root)));
     }
-    points.push(new Vector(-root, length));
-    points.push(new Vector(bottom, length));
+    points.push(Vector(-root, length));
+    points.push(Vector(bottom, length));
     return b.label(b.extrude(b.polygon(points, Plane.YZ()), faceWidth), "Rack");
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.transmission.involute-rack",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.transmission.involute-rack",
       [
         ComponentRecipeSupport.length("moduleSize", 2),
         ComponentRecipeSupport.count("teethCount", 10),
         ComponentRecipeSupport.length("faceWidth", 10),
-        new ComponentParameter("pressureAngle",
+        ComponentParameter("pressureAngle",
           Angle,
           Number(SpurGear.STANDARD_PRESSURE_ANGLE),
           "rad",
@@ -126,7 +121,7 @@ class Rack extends MachineComponent {
         ComponentRecipeSupport.length("barHeight", 3),
         ComponentRecipeSupport.length("backlash", 0)
       ],
-      v -> new Rack(v.number("moduleSize"),
+      v -> Rack(v.number("moduleSize"),
       v.integer("teethCount"),
       v.number("faceWidth"),
       v.number("pressureAngle"),
@@ -140,7 +135,7 @@ class Rack extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(Rack)
     ? recipeType() : null;
 
-  override public function values():ComponentValues return new ComponentValues().setNumber("moduleSize",
+  override public function values():ComponentValues return ComponentValues().setNumber("moduleSize",
     moduleSize).setInteger("teethCount",
     teethCount).setNumber("faceWidth",
     faceWidth).setNumber("pressureAngle",

@@ -16,8 +16,6 @@ import std.Int64;
  */
 class HolonomicOdometry {
   public final wheelJoints:Array<Int>;
-  public final wheelRadius:Float;
-  public final baseRadius:Float;
   public private(set) var lastDistance:Float = 0.0;
   public private(set) var lastLateralDistance:Float = 0.0;
   public private(set) var lastHeadingChange:Float = 0.0;
@@ -28,12 +26,13 @@ class HolonomicOdometry {
   var previousTimestamp:Null<Int64> = null;
   var previousClock:Null<String> = null;
 
-  public function new(wheelJoints:Array<Int>, wheelRadius:Float, baseRadius:Float, ?initialPose:Pose2) {
+  public function new(wheelJoints:Array<Int>, public final wheelRadius:Float, public final baseRadius:Float,
+      ?initialPose:Pose2) {
     if (wheelJoints == null
       || wheelJoints.length != 3) {
       throw "Holonomic odometry requires exactly three wheel joint indices";
     }
-    var seen = new Map<Int, Bool>();
+    final seen = Map<Int, Bool>();
     for (joint in wheelJoints) {
       if (joint < 0) throw "Holonomic odometry wheel joint indices must be non-negative";
       if (seen.exists(joint)) throw "Holonomic odometry requires three distinct wheel joint indices";
@@ -44,17 +43,15 @@ class HolonomicOdometry {
       throw "Holonomic odometry dimensions must be finite and positive";
     }
     this.wheelJoints = wheelJoints.copy();
-    this.wheelRadius = wheelRadius;
-    this.baseRadius = baseRadius;
     wheelAngles = [for (i in 0...3) Math.PI * 0.5 + i * (Math.PI * 2.0 / 3.0)];
-    pose = initialPose ?? new Pose2();
+    pose = initialPose ?? Pose2();
   }
 
   /** Updates and returns odometry from an immutable RobotSnapshot. */
   public function update(snapshot:RobotSnapshot):Pose2 {
     if (snapshot == null) throw "Holonomic odometry requires a robot snapshot";
-    var positions = snapshot.positions;
-    var current:Array<Float> = [];
+    final positions = snapshot.positions;
+    final current:Array<Float> = [];
     for (joint in wheelJoints) {
       if (positions.length <= joint) throw "Holonomic odometry joint index is outside the robot snapshot";
       current.push(positions.get(joint));
@@ -62,25 +59,27 @@ class HolonomicOdometry {
     lastDistance = 0.0;
     lastLateralDistance = 0.0;
     lastHeadingChange = 0.0;
-    var clockChanged = previousClock != null && previousClock != snapshot.sourceClockId;
-    var timestampRegressed = previousTimestamp != null && Int64.compare(snapshot.sourceTimestampNs,
+    final clockChanged = previousClock != null && previousClock != snapshot.sourceClockId;
+    final timestampRegressed = previousTimestamp != null && Int64.compare(snapshot.sourceTimestampNs,
       previousTimestamp) <= 0;
     if (timestampRegressed && !clockChanged) return pose;
-    var prevPositions = previousPositions;
+    final prevPositions = previousPositions;
     if (prevPositions == null || clockChanged) {
       setBaseline(snapshot, current);
       return pose;
     }
-    var forwardSum = 0.0, lateralSum = 0.0, yawSum = 0.0;
+    var forwardSum = 0.0;
+    var lateralSum = 0.0;
+    var yawSum = 0.0;
     for (i in 0...3) {
-      var wheelDistance = (current[i] - prevPositions[i]) * wheelRadius;
+      final wheelDistance = (current[i] - prevPositions[i]) * wheelRadius;
       forwardSum += -Math.sin(wheelAngles[i]) * wheelDistance;
       lateralSum += Math.cos(wheelAngles[i]) * wheelDistance;
       yawSum += wheelDistance;
     }
-    var distance = forwardSum / 1.5;
-    var lateralDistance = lateralSum / 1.5;
-    var headingChange = yawSum / (3.0 * baseRadius);
+    final distance = forwardSum / 1.5;
+    final lateralDistance = lateralSum / 1.5;
+    final headingChange = yawSum / (3.0 * baseRadius);
     lastDistance = distance;
     lastLateralDistance = lateralDistance;
     lastHeadingChange = headingChange;
@@ -92,7 +91,7 @@ class HolonomicOdometry {
   public function current():Pose2 return pose;
 
   public function reset(?newPose:Pose2):Void {
-    pose = newPose ?? new Pose2();
+    pose = newPose ?? Pose2();
     previousPositions = null;
     previousTimestamp = null;
     previousClock = null;

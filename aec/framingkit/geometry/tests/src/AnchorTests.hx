@@ -8,9 +8,9 @@ import std.test.Expect;
 
 @:test function blindBoresMatchAnchorsAndCatchOffset():Void {
   final plan = Plan.load(Embed.text("../../../examples/foundation.hxon")).unwrap();
-  final result = new ResolvedFraming(plan.building);
+  final result = ResolvedFraming(plan.building);
   final a = result.anchors[0];
-  final panel = a.run.storey.slabs.find(p -> p.id == a.supportId) ?? throw new Exception("Missing anchor slab");
+  final panel = a.run.storey.slabs.find(p -> p.id == a.supportId) ?? throw Exception("Missing anchor slab");
   final slab = AnchorGeometry.drilled(panel, result.anchors);
   defer slab.close();
   final bolt = AnchorGeometry.hardware(a);
@@ -19,13 +19,13 @@ import std.test.Expect;
   Expect.equal(Math.abs(panel.volume() - slab.volume() - removed) < 0.001, true);
   Expect.equal(bolt.solidCount(), 1);
   for (offset in [0, 2]) {
-    final check = new SolidInterference();
+    final check = SolidInterference();
     defer check.close();
     check.add("foundation", "slab", slab, Plane.XY());
     var clash = false;
-    final p = new Vector(a.x - panel.part.x + offset, a.y - panel.part.y, panel.thickness);
+    final p = Vector(a.x - panel.part.x + offset, a.y - panel.part.y, panel.thickness);
     try {
-      check.add(a.id, "bolt", bolt, new Plane(p, Vector.X(), Vector.Z()));
+      check.add(a.id, "bolt", bolt, Plane(p, Vector.X(), Vector.Z()));
     } catch (error:Exception) {
       if (!error.message.contains("Solid interference between")) throw error;
       clash = true;
@@ -39,8 +39,9 @@ import std.test.Expect;
     Embed.text("../../../examples/lattice-foundation.hxon"),
     Embed.text("../../../examples/roof-to-foundation.hxon")
   ]) {
-    final floor = new ResolvedFraming(Plan.load(input).unwrap().building).floors[0];
-    final panel = floor.panel, a = floor.foundations[0];
+    final floor = ResolvedFraming(Plan.load(input).unwrap().building).floors[0];
+    final panel = floor.panel;
+    final a = floor.foundations[0];
     final slab = AnchorGeometry.floorBase(floor);
     defer slab.close();
     final bolt = AnchorGeometry.floorBolt(a);
@@ -50,26 +51,26 @@ import std.test.Expect;
       < 0.001, true);
     Expect.equal(bolt.solidCount(), 1);
     final entry = floor.schedule.find(e -> e.member.component.id == a.member)
-      ?? throw new Exception("Missing anchored member");
+      ?? throw Exception("Missing anchored member");
     final steel = framingkit.geometry.MachinedProfile.forMember(entry);
     defer steel.close();
     final m = entry.member;
     final axes = framingkit.geometry.MachinedProfile.placementFor(m, false);
-    final center = m.lattice ? new Vector(m.centerX(), m.component.offset, m.centerZ())
-      : new Vector(m.centerX(), m.centerZ(), m.component.depth / 2);
-    final check = new SolidInterference();
+    final center = m.lattice ? Vector(m.centerX(), m.component.offset, m.centerZ())
+      : Vector(m.centerX(), m.centerZ(), m.component.depth / 2);
+    final check = SolidInterference();
     defer check.close();
     check.add("concrete", "base", slab,
-      new Plane(new Vector(0, 0, -panel.floorFoundation - a.gap), Vector.X(), Vector.Z()));
-    check.add(a.member, "steel", steel, new Plane(center.add(axes.origin), axes.xDirection, axes.normal));
-    check.add(a.id, "bolt", bolt, new Plane(new Vector(a.x, a.y, 0), Vector.X(), Vector.Z()));
+      Plane(Vector(0, 0, -panel.floorFoundation - a.gap), Vector.X(), Vector.Z()));
+    check.add(a.member, "steel", steel, Plane(center.add(axes.origin), axes.xDirection, axes.normal));
+    check.add(a.id, "bolt", bolt, Plane(Vector(a.x, a.y, 0), Vector.X(), Vector.Z()));
   }
 }
 
 @:test function clippedPadBore():Void {
   final plan = Plan.load(Embed.text("../../../../archkit/examples/polygon-pad.hxon")).unwrap();
   final pad = plan.building.pads[0];
-  final pin = new framingkit.ConcreteJoint("pin", "post", pad.id, "z", 3550, 2500, -200);
+  final pin = framingkit.ConcreteJoint("pin", "post", pad.id, "z", 3550, 2500, -200);
   var volume = 0.0;
   for (part in pad.parts) {
     final stock = framingkit.geometry.JointGeometry.drilled(part, [pin]);
@@ -86,9 +87,9 @@ import std.test.Expect;
     strip.replace("stripWidth = 600mm stripDepth = 300mm", "raftThickness = 90mm raftEdgeDrop = 250mm")
   ]) {
     final plan = framingkit.authoring.FramingPipeline.load(input).unwrap();
-    final rules = new framingkit.authoring.SteelLayout.SteelRules("c2", "c1", "c3", "", true, true);
+    final rules = framingkit.authoring.SteelLayout.SteelRules("c2", "c1", "c3", "", true, true);
     final frame = framingkit.authoring.SteelLayout.preview(plan, rules).unwrap().frame;
-    final s = frame.foundationSupport ?? throw new Exception("Missing concrete");
+    final s = frame.foundationSupport ?? throw Exception("Missing concrete");
     final stock = AnchorGeometry.drilledSupport(s, frame.anchors);
     defer stock.close();
     var gross = 0.0;
@@ -98,7 +99,7 @@ import std.test.Expect;
     final bolt = AnchorGeometry.hardware(pin);
     defer bolt.close();
     for (shift in [0, 2]) {
-      final installed = bolt.translated(new Vector(pin.x + shift, pin.y, s.top - s.bottom));
+      final installed = bolt.translated(Vector(pin.x + shift, pin.y, s.top - s.bottom));
       defer installed.close();
       Expect.equal(SolidInterference.overlap(stock, installed) > 0, shift > 0);
     }

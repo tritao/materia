@@ -36,7 +36,7 @@ class StepLimits {
 
   /** Velocity limits per column (and a configuration-limit gain): mink's differential-IK limits. */
   public static function ofVelocity(?velocity:Array<Float>, limitGain:Float = 1.0):StepLimits {
-    var result = new StepLimits {velocity = velocity?.copy(), limitGain};
+    final result = StepLimits {velocity = velocity?.copy(), limitGain};
     return result;
   }
 
@@ -55,9 +55,9 @@ class StepLimits {
       dt:Float,
       lower:Array<Float>,
       upper:Array<Float>):Void {
-    var layout = problem.layout();
-    var width = layout.width;
-    var dofCount = layout.dofs.length;
+    final layout = problem.layout();
+    final width = layout.width;
+    final dofCount = layout.dofs.length;
     if (!(dt > 0.0) || !Math.isFinite(dt)) throw "Step limits need a positive period";
     if (!(limitGain > 0.0) || limitGain > 1.0) throw "Step limit gain must be in (0, 1]";
     for (values in [velocity, previousVelocity]) {
@@ -73,28 +73,32 @@ class StepLimits {
     if (ramped && previousVelocity == null) throw "A ramped step needs the previous velocities";
     for (column in 0...width) {
       // Distances to the stops (infinite without one, and for moving roots); each side bounds itself.
-      var below = Math.POSITIVE_INFINITY, above = Math.POSITIVE_INFINITY;
+      var below = Math.POSITIVE_INFINITY;
+      var above = Math.POSITIVE_INFINITY;
       if (column < dofCount) {
-        var dof = layout.dofs[column];
-        var q = state.q[dof];
+        final dof = layout.dofs[column];
+        final q = state.q[dof];
         if (problem.lower[dof] > Math.NEGATIVE_INFINITY) below = limitGain * (q - problem.lower[dof]);
         if (problem.upper[dof] < Math.POSITIVE_INFINITY) above = limitGain * (problem.upper[dof] - q);
       }
-      var low = -below, high = above;
-      var speed = velocity != null ? velocity[column] : Math.POSITIVE_INFINITY;
+      var low = -below;
+      var high = above;
+      final speed = velocity != null ? velocity[column] : Math.POSITIVE_INFINITY;
       if (!(speed >= 0.0)) throw "Step velocity limits must be non-negative";
-      var vLow = -speed, vHigh = speed;
+      var vLow = -speed;
+      var vHigh = speed;
       var accel = acceleration != null ? acceleration[column] : 0.0;
       if (!(accel >= 0.0)) throw "Step acceleration limits must be non-negative";
-      var previous = previousVelocity;
+      final previous = previousVelocity;
       if (previous != null) {
-        var before = previous[column];
+        final before = previous[column];
         if (!Math.isFinite(before)) throw "Step previous velocities must be finite";
         // Unlimited acceleration still has a travel bound, including an interior
         // turning point when a streamed step ramps from a nonzero velocity.
         if (accel == 0.0) accel = Math.POSITIVE_INFINITY;
         // Braking: one step of travel (or ramp) plus a full brake fits in the distance to the stop.
-        var safeLow = vLow, safeHigh = vHigh;
+        var safeLow = vLow;
+        var safeHigh = vHigh;
         if (ramped && previous != null) {
           safeHigh = Math.min(vHigh, rampedBrakingSpeed(accel, dt, before, above));
           safeLow = Math.max(vLow, -rampedBrakingSpeed(accel, dt, -before, below));
@@ -102,7 +106,8 @@ class StepLimits {
           safeHigh = Math.min(vHigh, brakingSpeed(accel, dt, above));
           safeLow = Math.max(vLow, -brakingSpeed(accel, dt, below));
         }
-        var accelLow = before - accel * dt, accelHigh = before + accel * dt;
+        final accelLow = before - accel * dt;
+        final accelHigh = before + accel * dt;
         vLow = Math.max(safeLow, accelLow);
         vHigh = Math.min(safeHigh, accelHigh);
         // Entered too fast near a stop: position and braking win over acceleration.
@@ -121,11 +126,12 @@ class StepLimits {
       if (high < 0.0) high = 0.0;
       // Ramped, the step's travel is (before + v)·dt/2: bound v·dt so that travel stays in range.
       if (ramped && previous != null) {
-        var drift = previous[column] * dt;
+        final drift = previous[column] * dt;
         low = 2.0 * low - drift;
         high = 2.0 * high - drift;
       }
-      var stepLow = Math.max(low, vLow * dt), stepHigh = Math.min(high, vHigh * dt);
+      var stepLow = Math.max(low, vLow * dt);
+      var stepHigh = Math.min(high, vHigh * dt);
       // Should velocity and position bounds exclude each other, the position side wins.
       if (stepLow > stepHigh) {
         if (vLow * dt > high) {
@@ -147,7 +153,7 @@ class StepLimits {
    */
   public static function rampedBrakingSpeed(accel:Float, dt:Float, before:Float, distance:Float):Float {
     if (distance == Math.POSITIVE_INFINITY) return Math.POSITIVE_INFINITY;
-    var left = distance - 0.5 * before * dt;
+    final left = distance - 0.5 * before * dt;
     // Rationalizing avoids cancellation at large acceleration and infinity*zero
     // for an unlimited acceleration. Its limit is the ramp's travel bound.
     if (left > 0.0) return 2.0 * left / (Math.sqrt(0.25 * dt * dt + 2.0 * left / accel) + 0.5 * dt);

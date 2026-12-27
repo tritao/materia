@@ -2,13 +2,8 @@ package machinekit.component;
 
 /** A coupling half: it mates at `connector` with any half whose `key` is the same. */
 class CouplingFacet implements ComponentFacet {
-  public final key:String;
-  public final connector:String;
 
-  public function new(key:String, connector:String) {
-    this.key = key;
-    this.connector = connector;
-  }
+  public function new(public final key:String, public final connector:String) {}
 
   public function check(component:MachineComponent):Void {
     if (key == null || key == "") throw 'Coupling on "${component.designation}" needs a key';

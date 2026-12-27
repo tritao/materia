@@ -28,11 +28,12 @@ class ServiceReview {
     for (s in segments) {
       if (s.b.circuit != "") {
         final circuit = s.b.circuit;
-        var p = s.b, path = 0.0;
+        var p = s.b;
+        var path = 0.0;
         var hops = 0;
         while (p.device != "board") {
-          if (++hops > segments.length) throw new Exception("Cycle in electrical route");
-          final edge = parent.get(p.id) ?? throw new Exception("Missing upstream containment");
+          if (++hops > segments.length) throw Exception("Cycle in electrical route");
+          final edge = parent.get(p.id) ?? throw Exception("Missing upstream containment");
           final users = groups.get(p.id) ?? [];
           final metres = edge.length() / 1000;
           if (!users.contains(circuit)) {
@@ -67,7 +68,8 @@ class ServiceReview {
   /** Where a service runs into steel, a raft anchor, a beam, a column, a door or window, a roof panel or its edge, a board or cabinet, the space over a hatch or another run, and where a box meets wall steel. Runs may meet at a shared point. */
   public static function clashes(plan:Plan, ?framing:FramingExtension):Result<Array<ServiceClash>, String> {
     final ext = framing ?? plan.framing;
-    final routes = try ServiceLayout.resolve(plan, ext), result:Array<ServiceClash> = [];
+    final routes = try ServiceLayout.resolve(plan, ext);
+    final result:Array<ServiceClash> = [];
     if (routes.length == 0 && plan.building.serviceBoxes.length == 0) return Ok(result);
     final boxes = OrientedBox.openings(plan.building).concat(OrientedBox.roofing(plan.building));
     if (framing != null && framing != plan.framing) {
@@ -83,10 +85,11 @@ class ServiceReview {
     for (b in plan.building.serviceBoxes)
       boxes.push(OrientedBox.aligned(b.id, [b.x, b.y, b.z], [b.width, b.depth, b.height]));
     for (i in 0...routes.length) {
-      final s = routes[i], radius = s.diameter / 2;
+      final s = routes[i];
+      final radius = s.diameter / 2;
       function found(other:String, gap:Float):Void {
         final overlap = (-gap).roundTo(3);
-        if (overlap > 0) result.push(new ServiceClash(s.id, s.index, other, overlap));
+        if (overlap > 0) result.push(ServiceClash(s.id, s.index, other, overlap));
       }
       for (box in boxes) {
         if (near(s, box) && !own(plan.building, box.id, s)) {
@@ -109,14 +112,23 @@ class ServiceReview {
   static function joined(s:ServiceSegment, o:ServiceSegment):Bool {
     final start = s.a.id == o.a.id || s.a.id == o.b.id;
     if (!start && s.b.id != o.a.id && s.b.id != o.b.id) return false;
-    final p = start ? s.a : s.b, q = start ? s.b : s.a, r = o.a.id == p.id ? o.b : o.a;
-    final ux = q.x - p.x, uy = q.y - p.y, uz = q.z - p.z, vx = r.x - p.x, vy = r.y - p.y, vz = r.z - p.z;
+    final p = start ? s.a : s.b;
+    final q = start ? s.b : s.a;
+    final r = o.a.id == p.id ? o.b : o.a;
+    final ux = q.x - p.x;
+    final uy = q.y - p.y;
+    final uz = q.z - p.z;
+    final vx = r.x - p.x;
+    final vy = r.y - p.y;
+    final vz = r.z - p.z;
     return ux * vx + uy * vy + uz * vz < (1 - 1e-9) * s.length() * o.length();
   }
 
   /** A quick test that leaves out the boxes on the other side of the house. */
   static function near(s:ServiceSegment, box:OrientedBox):Bool {
-    final r = box.reach(), c = box.centre, d = s.diameter / 2;
+    final r = box.reach();
+    final c = box.centre;
+    final d = s.diameter / 2;
     return Math.min(s.a.x, s.b.x) - d < c.x + r.x && Math.max(s.a.x, s.b.x) + d > c.x - r.x
       && Math.min(s.a.y, s.b.y) - d < c.y + r.y && Math.max(s.a.y, s.b.y) + d > c.y - r.y
       && Math.min(s.a.z, s.b.z) - d < c.z + r.z && Math.max(s.a.z, s.b.z) + d > c.z - r.z;
@@ -131,18 +143,24 @@ class ServiceReview {
 
   /** The squared distance from a point to a segment. */
   static function square(s:ServiceSegment, x:Float, y:Float, z:Float):Float {
-    final ux = s.b.x - s.a.x, uy = s.b.y - s.a.y, uz = s.b.z - s.a.z;
+    final ux = s.b.x - s.a.x;
+    final uy = s.b.y - s.a.y;
+    final uz = s.b.z - s.a.z;
     final t = ((x - s.a.x) * ux + (y - s.a.y) * uy + (z - s.a.z) * uz) / (ux * ux + uy * uy + uz * uz);
     final u = Math.max(0, Math.min(1, t));
-    final dx = x - s.a.x - ux * u, dy = y - s.a.y - uy * u, dz = z - s.a.z - uz * u;
+    final dx = x - s.a.x - ux * u;
+    final dy = y - s.a.y - uy * u;
+    final dz = z - s.a.z - uz * u;
     return dx * dx + dy * dy + dz * dz;
   }
 
   /** The least distance along a segment to a convex body, whose squared distance has a single valley. */
   static function distance(s:ServiceSegment, square:(Float) -> Float):Float {
-    var low = 0.0, high = 1.0;
+    var low = 0.0;
+    var high = 1.0;
     while ((high - low) * s.length() > 0.0001) {
-      final a = low + (high - low) / 3, b = high - (high - low) / 3;
+      final a = low + (high - low) / 3;
+      final b = high - (high - low) / 3;
       if (square(a) <= square(b)) high = b;
       else low = a;
     }
@@ -150,7 +168,8 @@ class ServiceReview {
   }
 
   public static function clashCsv(plan:Plan, ?framing:FramingExtension):Result<String, String> {
-    final rows = ["run,segment,other,overlap_mm"], text = QuantityExport.field;
+    final rows = ["run,segment,other,overlap_mm"];
+    final text = QuantityExport.field;
     for (c in try clashes(plan, framing)) rows.push('${text(c.run)},${c.segment},${text(c.other)},${c.overlap}');
     return Ok(rows.join("\r\n") + "\r\n");
   }

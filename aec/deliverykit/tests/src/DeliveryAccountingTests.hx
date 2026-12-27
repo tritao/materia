@@ -36,7 +36,7 @@ function near(actual:Float, expected:Float):Void
 function defaultPrices():HousingPrices return HousingPrices.parse(HousingPrices.defaults()).unwrap();
 
 function item(account:QuantityAccount, path:String):AccountedItem
-  return account.byPath(path) ?? throw new Exception("Missing accounted item " + path);
+  return account.byPath(path) ?? throw Exception("Missing accounted item " + path);
 
 function exampleSupplies():SupplyCatalog {
   final main = Embed.text("../../../../core/supplykit/examples/supplies.hxon");
@@ -50,7 +50,7 @@ function exampleSupplies():SupplyCatalog {
 @:test function housingAccountingReconcilesNetSteelAndLots():Void {
   final plan = loadT2();
   final measures = HousingMeasures.read(plan).unwrap();
-  final cost = new HousingCost(measures, defaultPrices());
+  final cost = HousingCost(measures, defaultPrices());
   final account = HousingAccounting.read(plan, cost, option: "self", revision: "R-t2").unwrap();
 
   Expect.that(account.verifyComplete().isOk());
@@ -79,16 +79,16 @@ function exampleSupplies():SupplyCatalog {
 @:test function barPlanRejectsDoubleCountedLossAllowance():Void {
   final plan = loadT2();
   final measures = HousingMeasures.read(plan).unwrap();
-  final bars = new ProductionPlan(ManufacturingAudit.resolve(new ResolvedFraming(plan.building)),
-    new ProductionLimits());
+  final bars = ProductionPlan(ManufacturingAudit.resolve(ResolvedFraming(plan.building)),
+    ProductionLimits());
 
   // Default prices include a 5% PT04 stock-loss allowance, which conflicts with ordered bars.
-  final withLoss = new HousingCost(measures, defaultPrices());
+  final withLoss = HousingCost(measures, defaultPrices());
   Expect.that(HousingAccounting.read(plan, withLoss, bars, option: "self").isErr());
 
   // Dropping PT04 to zero reconciles cleanly: bars are Ordered + Supplied, channel members are Included("shop-bars").
   final lossFree = HousingPrices.parse(HousingPrices.defaults().replace("steel_kg\t0.05", "steel_kg\t0")).unwrap();
-  final account = HousingAccounting.read(plan, new HousingCost(measures, lossFree), bars, option: "self").unwrap();
+  final account = HousingAccounting.read(plan, HousingCost(measures, lossFree), bars, option: "self").unwrap();
   Expect.that(account.verifyComplete().isOk());
   near(account.total("kg", QuantityBasis.Ordered), bars.orderedKg);
   Expect.equal(item(account, "cost/PT04").status, SupplyStatus.NotSupplied);
@@ -99,7 +99,7 @@ function exampleSupplies():SupplyCatalog {
 @:test function purlinRoofMembersReconcileOnceWithoutLoss():Void {
   final plan = loadT2ZRoof();
   final measures = HousingMeasures.read(plan).unwrap();
-  final cost = new HousingCost(measures, defaultPrices());
+  final cost = HousingCost(measures, defaultPrices());
   final account = HousingAccounting.read(plan, cost, option: "self").unwrap();
 
   Expect.that(account.verifyComplete().isOk());
@@ -112,7 +112,7 @@ function exampleSupplies():SupplyCatalog {
 
 @:test function supplyPlanUncoveredItemsAreFlaggedUnresolved():Void {
   final plan = loadT2();
-  final cost = new HousingCost(HousingMeasures.read(plan).unwrap(), defaultPrices());
+  final cost = HousingCost(HousingMeasures.read(plan).unwrap(), defaultPrices());
   final supplies = HousingSupplies.read(plan, cost).unwrap();
   final today = DateTime.parseIso("2026-12-24").unwrap();
   final supplyPlan = SupplyPlan.read(exampleSupplies(), supplies, today).unwrap();
@@ -134,7 +134,7 @@ function exampleSupplies():SupplyCatalog {
   WasmTestFs.ensure();
   final plan = FramingPipeline.loadFile("../../framingkit/examples/housing-two-storey-hip.hxon").unwrap();
   final measures = HousingMeasures.read(plan).unwrap();
-  final cost = new HousingCost(measures, defaultPrices());
+  final cost = HousingCost(measures, defaultPrices());
   final account = HousingAccounting.read(plan, cost, option: "self", revision: "R-serra").unwrap();
   Expect.that(account.verifyComplete().isOk());
   Expect.equal(account.unresolved().length, 0);

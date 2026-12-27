@@ -11,30 +11,30 @@ import std.bytes.Bytes;
 class ExtrusionFramePreview {
   public static function preview(?savedDocument:String):Bytes {
     machinekit.extrusion.ExtrusionComponents.registerDefault();
-    var frame = new ExtrusionFrame();
-    var doc = new Document();
+    var frame = ExtrusionFrame();
+    final doc = Document();
     try {
       for (entry in frame.components()) {
-        var recipe = entry.component.type;
+        final recipe = entry.component.type;
         if (recipe == null) throw 'Missing recipe type for "${entry.id}"';
-        var definition = MachineKitDocuments.define(doc, recipe, entry.component.values());
-        var instance = doc.createInstance(entry.id, definition);
+        final definition = MachineKitDocuments.define(doc, recipe, entry.component.values());
+        final instance = doc.createInstance(entry.id, definition);
         instance.restoreProperty("machinekit.occurrence", TypedProperty.text("machinekit.occurrence", entry.id));
       }
-      var diagnostics = [
+      final diagnostics = [
         "Extrusion interfaces await drawing verification. Internal sections, mass and stiffness are approximate."
       ];
       if (savedDocument != null) MachineKitRecipes.reconcileDocument(doc, savedDocument, diagnostics);
-      var overrides = new Map<String, machinekit.component.MachineComponent>();
+      final overrides = Map<String, machinekit.component.MachineComponent>();
       for (element in doc.allElements()) {
         if (element.kind == "instance") {
-          var instance = cast(element, cadkit.parametric.InstanceElement);
+          final instance = cast(element, cadkit.parametric.InstanceElement);
           overrides.set(instance.name, MachineKitRecipes.component(instance));
         }
       }
-      frame = new ExtrusionFrame(overrides);
-      var baseScene = AssemblyPreview.scene(frame, "extrusion-frame");
-      var scene:materia.project.SceneArtifact.SceneArtifactData = {
+      frame = ExtrusionFrame(overrides);
+      final baseScene = AssemblyPreview.scene(frame, "extrusion-frame");
+      final scene:materia.project.SceneArtifact.SceneArtifactData = {
         sheets: baseScene.sheets,
         lengthUnit: baseScene.lengthUnit,
         metresPerUnit: baseScene.metresPerUnit,
@@ -56,7 +56,7 @@ class ExtrusionFramePreview {
         printing: baseScene.printing,
         wireCutting: baseScene.wireCutting
       };
-      var result = SceneArtifact.encode(scene);
+      final result = SceneArtifact.encode(scene);
       MachineKitRecipes.forget(doc);
       doc.close();
       return result;
@@ -68,7 +68,7 @@ class ExtrusionFramePreview {
   }
 
   static function main():Void {
-    var scene = SceneArtifact.decode(preview());
+    final scene = SceneArtifact.decode(preview());
     if (scene.assemblyDefinition == null || scene.assemblyDefinition.occurrences.length != 15)
       throw "Extrusion frame has missing parts";
     println("Extrusion frame: 15 parts with editable recipes");

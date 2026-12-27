@@ -10,13 +10,13 @@ class CalibrationTable {
     data = entries.copy();
     for (i in 0...data.length) {
       for (j in 0...i) {
-        var a = data[i];
-        var b = data[j];
+        final a = data[i];
+        final b = data[j];
         if (a.lot == b.lot && a.thickness == b.thickness && a.punchId == b.punchId && a.dieId == b.dieId
           && Math.max(a.firstAngle,
           b.firstAngle) < Math.min(a.lastAngle,
           b.lastAngle)) {
-          throw new SheetDiagnosis("sheet.ambiguous-calibration",
+          throw SheetDiagnosis("sheet.ambiguous-calibration",
             "Calibration angle bands overlap for the same lot, thickness and tools",
             [a.lot, a.punchId, a.dieId]);
         }
@@ -30,10 +30,10 @@ class CalibrationTable {
     if (lot == null || lot == "" || !Math.isFinite(thickness) || thickness <= 0
       || !Math.isFinite(angle) || Math.abs(angle) <= 0
       || Math.abs(angle) >= Math.PI) {
-      throw new SheetDiagnosis("sheet.invalid-calibration-key",
+      throw SheetDiagnosis("sheet.invalid-calibration-key",
         "Calibration lookup needs an explicit lot, positive thickness and a nonzero bend angle below 180 degrees");
     }
-    var magnitude = Math.abs(angle);
+    final magnitude = Math.abs(angle);
     for (entry in data) {
       if (entry.lot == lot && entry.thickness == thickness && entry.punchId == tooling.punchId
         && entry.dieId == tooling.dieId && magnitude >= entry.firstAngle && magnitude < entry.lastAngle) {

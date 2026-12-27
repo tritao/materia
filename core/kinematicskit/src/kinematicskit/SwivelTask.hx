@@ -17,10 +17,7 @@ import spatialkit.Vec3;
  * shoulder-wrist line or that line is parallel to `reference`.
  */
 class SwivelTask implements KinematicTask {
-  public var target:Float;
-  public var tolerance:Float;
   public var weight:Float = 1.0;
-  final soft:Bool;
   final bodies:Array<Int>;
   /** Shoulder, elbow, wrist positions in their bodies, three floats each. */
   final local:Array<Float>;
@@ -39,10 +36,10 @@ class SwivelTask implements KinematicTask {
       elbow:Vec3,
       wristBody:Int,
       wrist:Vec3,
-      target:Float,
-      tolerance:Float,
+      public var target:Float,
+      public var tolerance:Float,
       ?reference:Vec3,
-      soft:Bool = false,
+      final soft:Bool = false,
       ?name:String) {
     for (body in [shoulderBody, elbowBody, wristBody]) {
       if (model == null
@@ -51,15 +48,12 @@ class SwivelTask implements KinematicTask {
       }
     }
     if (!Math.isFinite(target) || !(tolerance > 0.0)) throw "Swivel task needs a finite target and positive tolerance";
-    var r = reference ?? new Vec3(0, 0, 1);
-    var norm = Math.sqrt(r.x * r.x + r.y * r.y + r.z * r.z);
+    final r = reference ?? Vec3(0, 0, 1);
+    final norm = Math.sqrt(r.x * r.x + r.y * r.y + r.z * r.z);
     if (!Math.isFinite(norm) || norm < 1e-12) throw "Swivel task reference must be non-zero";
     bodies = [shoulderBody, elbowBody, wristBody];
     local = [shoulder.x, shoulder.y, shoulder.z, elbow.x, elbow.y, elbow.z, wrist.x, wrist.y, wrist.z];
     this.reference = [r.x / norm, r.y / norm, r.z / norm];
-    this.target = target;
-    this.tolerance = tolerance;
-    this.soft = soft;
     this.name = name ?? "swivel";
   }
 
@@ -82,23 +76,23 @@ class SwivelTask implements KinematicTask {
       residual:Array<Float>,
       jacobian:Array<Float>,
       row:Int):Void {
-    var w = layout.width;
+    final w = layout.width;
     if (pointJacobian.length < 6 * w) pointJacobian.resize(6 * w);
     worldPoints(snapshot);
-    var psi = swivel(scratch, 0);
-    var e = wrap(target - psi);
+    final psi = swivel(scratch, 0);
+    final e = wrap(target - psi);
     lastError = Math.abs(e);
     residual[row] = weight * e;
     // ∂ψ/∂(point coordinates), by central differences of the closed form.
     var scale = 0.0;
     for (i in 0...9) scale = Math.max(scale, Math.abs(scratch[i]));
-    var h = 1e-6 * Math.max(1.0, scale);
+    final h = 1e-6 * Math.max(1.0, scale);
     for (i in 0...9) {
       for (k in 0...9) scratch[18 + k] = scratch[k];
       scratch[18 + i] = scratch[i] + h;
-      var plus = swivel(scratch, 18);
+      final plus = swivel(scratch, 18);
       scratch[18 + i] = scratch[i] - h;
-      var minus = swivel(scratch, 18);
+      final minus = swivel(scratch, 18);
       scratch[9 + i] = wrap(plus - minus) / (2.0 * h);
     }
     for (c in 0...w) jacobian[row * w + c] = 0.0;
@@ -109,7 +103,9 @@ class SwivelTask implements KinematicTask {
         scratch[3 * p + 2],
         layout,
         pointJacobian);
-      var gx = scratch[9 + 3 * p], gy = scratch[10 + 3 * p], gz = scratch[11 + 3 * p];
+      final gx = scratch[9 + 3 * p];
+      final gy = scratch[10 + 3 * p];
+      final gz = scratch[11 + 3 * p];
       for (c in 0...w) {
         jacobian[row
           * w + c] += weight * (gx * pointJacobian[c] + gy * pointJacobian[w + c] + gz * pointJacobian[2 * w + c]);
@@ -129,31 +125,42 @@ class SwivelTask implements KinematicTask {
 
   /** ψ from shoulder, elbow, wrist at `values[o..o+8]`. */
   function swivel(values:Array<Float>, o:Int):Float {
-    var sx = values[o], sy = values[o + 1], sz = values[o + 2];
-    var ax = values[o + 6] - sx, ay = values[o + 7] - sy, az = values[o + 8] - sz;
-    var length = Math.sqrt(ax * ax + ay * ay + az * az);
+    final sx = values[o];
+    final sy = values[o + 1];
+    final sz = values[o + 2];
+    var ax = values[o + 6] - sx;
+    var ay = values[o + 7] - sy;
+    var az = values[o + 8] - sz;
+    final length = Math.sqrt(ax * ax + ay * ay + az * az);
     if (length < 1e-12) throw 'Swivel task "$name": shoulder and wrist coincide';
     ax /= length;
     ay /= length;
     az /= length;
     // u: the reference direction across the axis; v = a × u.
-    var g = reference;
-    var along = g[0] * ax + g[1] * ay + g[2] * az;
-    var ux = g[0] - along * ax, uy = g[1] - along * ay, uz = g[2] - along * az;
-    var un = Math.sqrt(ux * ux + uy * uy + uz * uz);
+    final g = reference;
+    final along = g[0] * ax + g[1] * ay + g[2] * az;
+    var ux = g[0] - along * ax;
+    var uy = g[1] - along * ay;
+    var uz = g[2] - along * az;
+    final un = Math.sqrt(ux * ux + uy * uy + uz * uz);
     if (un < 1e-9) throw 'Swivel task "$name": the shoulder-wrist line is parallel to the reference';
     ux /= un;
     uy /= un;
     uz /= un;
-    var vx = ay * uz - az * uy, vy = az * ux - ax * uz, vz = ax * uy - ay * ux;
-    var px = values[o + 3] - sx, py = values[o + 4] - sy, pz = values[o + 5] - sz;
-    var x = px * ux + py * uy + pz * uz, y = px * vx + py * vy + pz * vz;
+    final vx = ay * uz - az * uy;
+    final vy = az * ux - ax * uz;
+    final vz = ax * uy - ay * ux;
+    final px = values[o + 3] - sx;
+    final py = values[o + 4] - sy;
+    final pz = values[o + 5] - sz;
+    final x = px * ux + py * uy + pz * uz;
+    final y = px * vx + py * vy + pz * vz;
     if (x * x + y * y < 1e-18) throw 'Swivel task "$name": the elbow lies on the shoulder-wrist line';
     return Math.atan2(y, x);
   }
 
   static function wrap(angle:Float):Float {
-    var tau = 2.0 * Math.PI;
+    final tau = 2.0 * Math.PI;
     var wrapped = (angle + Math.PI) % tau;
     if (wrapped < 0.0) wrapped += tau;
     return wrapped - Math.PI;

@@ -15,7 +15,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Whole sourced sections, never a nominal extrusion with invented drilling.
  * Connectors retain section identity. Joint pitch setting is an assembly task. */
 class GearRackRun extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final section:GearRack;
   public final count:Int;
   public final length:Float;
@@ -27,14 +27,14 @@ class GearRackRun extends MachineComponent {
     P.length("finishPinDiameter", 0)
   ];
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(inputs(), overrides);
+    final v = P.resolve(inputs(), overrides);
     count = v.integer("sections");
     if (count < 1) throw "Rack run requires whole catalogue sections";
     section = GearRack.catalogue(v.token("designation"));
     length = count * section.spec.lengthMm;
     // Each section owns its source mounting and two pilot connectors,
     // plus two run datums. The 1000 mm rows have more mounting holes.
-    var maximum = (98 / (section.spec.holeCount + 2)).toInt();
+    final maximum = (98 / (section.spec.holeCount + 2)).toInt();
     if (count > maximum) throw "Rack run exceeds the assembly connector limit for " + section.spec.designation;
     finishPinDiameter = v.number("finishPinDiameter");
     if (finishPinDiameter != 0
@@ -60,12 +60,14 @@ class GearRackRun extends MachineComponent {
           F.compose(F.translation(0, 0, i * section.spec.lengthMm), section.connector('pinPilot$pin').frame));
       }
     }
-    var removed = finishPinDiameter == 0 ? 0 : 2 * Math.PI / 4 * (finishPinDiameter
+    final removed = finishPinDiameter == 0 ? 0 : 2 * Math.PI / 4 * (finishPinDiameter
       * finishPinDiameter - section.spec.pinPilotMm * section.spec.pinPilotMm) * section.spec.faceWidthMm * 7.85e-6;
-    var m = count * (section.spec.massKg - removed), b = section.spec.faceWidthMm, h = section.spec.overallHeightMm;
+    final m = count * (section.spec.massKg - removed);
+    final b = section.spec.faceWidthMm;
+    final h = section.spec.overallHeightMm;
     declareMass(m,
-      new Vector(b / 2, -section.spec.pitchHeightMm + h / 2, length / 2),
-      new cadkit.InertiaTensor(m * (h * h + length * length) / 12,
+      Vector(b / 2, -section.spec.pitchHeightMm + h / 2, length / 2),
+      cadkit.InertiaTensor(m * (h * h + length * length) / 12,
       0,
       0,
       m * (b * b + length * length) / 12,
@@ -75,10 +77,10 @@ class GearRackRun extends MachineComponent {
     addConnector("referenceSide", Mount, section.connector("referenceSide").frame);
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType(
+    return recipe.get(() -> ComponentType(
       "machinekit.transmission.gear-rack-run",
       inputs(),
-      v -> new GearRackRun(v),
+      v -> GearRackRun(v),
       false,
       false,
       null,
@@ -89,7 +91,7 @@ class GearRackRun extends MachineComponent {
   /** Procurement remains catalogue sections; the run owns geometry/mass once.
    * Match reaming is a shop operation, not a new supplier purchase identity. */
   override function get_bom():BomItem {
-    var source = section.bom;
+    final source = section.bom;
     return {
       partNumber: source.partNumber,
       description: source.description,
@@ -111,23 +113,23 @@ class GearRackRun extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // A source section is identical along the run: it is recorded once, and placed for each section.
-    var drawn = section.record(b, detail);
+    final drawn = section.record(b, detail);
     if (drawn == null) return null;
     var body:Feature = drawn;
     if (finishPinDiameter > 0) {
       body = b.label(b.cutAll(body, [for (pin in 1...3) {
-        var at = section.connector('pinPilot$pin').frame, axis = F.transformVector(at, 0, -1, 0);
-        b.label(b.cylinderAlong(new Vector(at.x, at.y, at.z), new Vector(axis.x, axis.y, axis.z), finishPinDiameter / 2,
+        final at = section.connector('pinPilot$pin').frame, axis = F.transformVector(at, 0, -1, 0);
+        b.label(b.cylinderAlong(Vector(at.x, at.y, at.z), Vector(axis.x, axis.y, axis.z), finishPinDiameter / 2,
           -0.1, section.spec.faceWidthMm + 0.1), 'Finish pin $pin');
       }]), "Reamed section");
     }
     if (count == 1) return body;
     // Separate catalogue sections meet at adjustable joints; do not fuse
     // them into an unearned continuous structural bar.
-    var pitch = section.spec.lengthMm;
+    final pitch = section.spec.lengthMm;
     return b.label(b.translate(b.linearPattern(body, count, pitch, Vector.Z()), 0, 0, (count - 1) / 2 * pitch), "Run");
   }
-  public function nominalRack():HelicalRack return new HelicalRack(new ComponentValues().setNumber("normalModule",
+  public function nominalRack():HelicalRack return HelicalRack(ComponentValues().setNumber("normalModule",
     section.spec.normalModule).setInteger("teeth",
     count * section.spec.teeth).setNumber("faceWidth",
     section.spec.faceWidthMm).setNumber("helixAngle",

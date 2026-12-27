@@ -30,15 +30,15 @@ class SiteCliHandler implements CliDocumentHandler {
   }
 
   public function check(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
-    final aec = new AecCommandHandler();
-    final res = try aec.siteCheck(new AecSiteCheckRequest(args.path, null, null)).mapErr(e -> e.toString());
+    final aec = AecCommandHandler();
+    final res = try aec.siteCheck(AecSiteCheckRequest(args.path, null, null)).mapErr(e -> e.toString());
     final out = args.flags.exists("human") ? formatSiteHuman(res) : siteJson(args.path, res);
     return res.ok ? Ok(out) : Err(out);
   }
 
   public function inspect(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
-    final aec = new AecCommandHandler();
-    final res = try aec.siteCheck(new AecSiteCheckRequest(args.path, null, null)).mapErr(e -> e.toString());
+    final aec = AecCommandHandler();
+    final res = try aec.siteCheck(AecSiteCheckRequest(args.path, null, null)).mapErr(e -> e.toString());
     return Ok(args.flags.exists("human") ? formatSiteHuman(res) : siteJson(args.path, res));
   }
 
@@ -151,8 +151,8 @@ class BuildingCliHandler implements CliDocumentHandler {
       final rawFormats = args.flags.get("formats");
       final formats = rawFormats == null ? null
         : [for (entry in rawFormats.split(",")) if (entry.trim() != "") entry.trim()];
-      final aec = new AecCommandHandler();
-      final res = try aec.exportPackage(new AecExportPackageRequest(args.path, null, null, dest, catalogPath,
+      final aec = AecCommandHandler();
+      final res = try aec.exportPackage(AecExportPackageRequest(args.path, null, null, dest, catalogPath,
         formats)).mapErr(e -> e.toString());
       return Ok(Json.encode(res));
     }
@@ -162,7 +162,7 @@ class BuildingCliHandler implements CliDocumentHandler {
     final fmt = lowerOut.endsWith(".pdf") ? "pdf" : (lowerOut.endsWith(".svg") ? "svg"
       : (lowerOut.endsWith(".dxf") ? "dxf" : (args.flags.get("format") ?? "pdf").toLowerCase()));
     final isFile = lowerOut.endsWith(".pdf") || lowerOut.endsWith(".svg") || lowerOut.endsWith(".dxf");
-    final aec = new AecCommandHandler();
+    final aec = AecCommandHandler();
     final res = try aec.exportSheets(AecExportSheetsRequest(args.path, null, null, isFile ? outPath : null,
       isFile ? null : outPath, fmt, sheetId)).mapErr(e -> e.toString());
     return Ok(Json.print(CliJson.obj([

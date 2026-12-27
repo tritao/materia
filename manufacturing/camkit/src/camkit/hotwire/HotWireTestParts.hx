@@ -12,21 +12,21 @@ import cadkit.modeling.Vector;
 class HotWireTestParts {
   /** A profile (X, Z points) at `y`, as a closed polyline. */
   static function profile(points:Array<{x:Float, z:Float}>, y:Float):Curve
-    return Curve.polyline([for (point in points) new Vector(point.x, y, point.z)], true);
+    return Curve.polyline([for (point in points) Vector(point.x, y, point.z)], true);
 
   static function ruled(sections:Array<Curve>):Part {
     defer {
       for (section in sections) section.close();
     }
-    var part = Part.loft(sections, true);
+    final part = Part.loft(sections, true);
     return part;
   }
 
   /** The outline of a star with `tips` points, `outer` and `inner` radii, centred at (0, `outer`) so it stands on z = 0. */
   public static function starOutline(tips:Int = 5, outer:Float = 80, inner:Float = 35):Array<{x:Float, z:Float}>
     return [for (i in 0...2 * tips) {
-      var angle = Math.PI / 2 + Math.PI * i / tips;
-      var radius = i % 2 == 0 ? outer : inner;
+      final angle = Math.PI / 2 + Math.PI * i / tips;
+      final radius = i % 2 == 0 ? outer : inner;
       {
         x: radius * Math.cos(angle), z: outer + radius * Math.sin(angle)
       };
@@ -34,7 +34,7 @@ class HotWireTestParts {
 
   /** Star prism: a star extruded `length` along the wire. Sharp inner and outer corners for corner lag and melt-back. */
   public static function starPrism(length:Float = 300):Part {
-    var outline = starOutline();
+    final outline = starOutline();
     return ruled([profile(outline, 0), profile(outline, length)]);
   }
 
@@ -55,20 +55,20 @@ class HotWireTestParts {
    * (+X) and turned 2 degrees nose down (washout) about its quarter chord.
    */
   public static function wingPanel():Part {
-    var aerofoil = Naca4.parse("2412");
+    final aerofoil = Naca4.parse("2412");
     return ruled([wingSection(aerofoil, 250, 0, 0, 0), wingSection(aerofoil, 160, 600, 40, -2)]);
   }
 
   /** One section of `wingPanel`: the points it lofts through, in assembly coordinates. */
   public static function wingSectionPoints(aerofoil:Naca4, chord:Float, y:Float, sweep:Float,
       twistDegrees:Float):Array<Vector> {
-    var angle = twistDegrees * Math.PI / 180;
-    var pivot = chord / 4;
+    final angle = twistDegrees * Math.PI / 180;
+    final pivot = chord / 4;
     return [for (point in aerofoil.section(chord)) {
       // Turn about the quarter chord, nose down for a negative angle (the leading edge drops).
-      var dx = point.x - pivot;
-      var dz = point.y;
-      new Vector(sweep + pivot + dx * Math.cos(angle) + dz * Math.sin(angle),
+      final dx = point.x - pivot;
+      final dz = point.y;
+      Vector(sweep + pivot + dx * Math.cos(angle) + dz * Math.sin(angle),
         y,
         -dx * Math.sin(angle) + dz * Math.cos(angle));
     }];
@@ -79,11 +79,11 @@ class HotWireTestParts {
 
   /** Mismatched profiles: a circle of `radius` at y = 0 and a square of the same width at y = `length`, centred above z = 0. */
   public static function mismatched(radius:Float = 80, length:Float = 300):Part {
-    var circle = [for (i in 0...64) {
+    final circle = [for (i in 0...64) {
       x: radius * Math.cos(2 * Math.PI * i / 64),
       z: radius + radius * Math.sin(2 * Math.PI * i / 64)
     }];
-    var square = [
+    final square = [
       {x: -radius, z: 0.0},
       {x: radius, z: 0.0},
       {x: radius, z: 2 * radius},
@@ -94,7 +94,7 @@ class HotWireTestParts {
 
   /** Not ruled: a sphere, which no straight wire traces. */
   public static function notRuled(radius:Float = 100):Part
-    return Part.sphere(radius).translated(new Vector(0, radius, radius));
+    return Part.sphere(radius).translated(Vector(0, radius, radius));
 
   /** Board slicing: an EPS block 1200 along X, 1000 along the wire and 1000 high, standing on z = 0. */
   public static function boardBlock():Part
@@ -102,10 +102,10 @@ class HotWireTestParts {
 
   /** The cornice's crown-moulding profile: a cove between two fillets and a top band, 150 high and 120 deep. */
   public static function corniceOutline():Array<{x:Float, z:Float}> {
-    var points:Array<{x:Float, z:Float}> = [{x: 0.0, z: 0.0}, {x: 20.0, z: 0.0}, {x: 20.0, z: 15.0}];
+    final points:Array<{x:Float, z:Float}> = [{x: 0.0, z: 0.0}, {x: 20.0, z: 0.0}, {x: 20.0, z: 15.0}];
     // The cove: a quarter circle of 80 mm from (20, 15) out to (100, 95).
     for (i in 1...17) {
-      var angle = Math.PI / 2 * i / 16;
+      final angle = Math.PI / 2 * i / 16;
       points.push({x: 100 - 80 * Math.cos(angle), z: 15 + 80 * Math.sin(angle)});
     }
     for (point in [{x: 100.0, z: 115.0}, {x: 120.0, z: 115.0}, {x: 120.0, z: 150.0}, {x: 0.0, z: 150.0}]) {
@@ -116,7 +116,7 @@ class HotWireTestParts {
 
   /** Cornice: the crown-moulding profile run `length` along the wire. */
   public static function cornice(length:Float = 1200):Part {
-    var outline = corniceOutline();
+    final outline = corniceOutline();
     return ruled([profile(outline, 0), profile(outline, length)]);
   }
 }

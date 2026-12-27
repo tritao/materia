@@ -58,7 +58,7 @@ class ScrewdriverSimulationTests {
     try run() catch (_:Exception) refused = true;
     check(refused, "Invalid driver operation must be refused");
   }
-  static function program():TighteningProgram return new TighteningProgram({
+  static function program():TighteningProgram return TighteningProgram({
     runDownSpeed: 20,
     finalSpeed: 2,
     targetTorque: 9.9,
@@ -88,14 +88,19 @@ class ScrewdriverSimulationTests {
       runTransport(backend, false, false, false);
     }
     runSequencing();
-    var device = new DriverDeviceFixture();
-    var channels:ScrewdriverChannelNames = {start: "start", direction: "reverse", program: "program", vacuum: "vacuum"};
-    var process = new ScrewdriverProcessDevice(device, device, channels, 1);
+    final device = DriverDeviceFixture();
+    final channels:ScrewdriverChannelNames = {
+      start: "start",
+      direction: "reverse",
+      program: "program",
+      vacuum: "vacuum"
+    };
+    final process = ScrewdriverProcessDevice(device, device, channels, 1);
     process.prepare();
     check(process.ready() && device.slot == 1 && !device.running && !device.reversing,
       "Prepared device selects its slot and stops the spindle");
     function event(channel:String,
-        value:ProcessEventValue):robotkit.execution.FiredProcessEvent return new robotkit.execution.FiredProcessEvent(Int64.ofInt(1),
+        value:ProcessEventValue):robotkit.execution.FiredProcessEvent return robotkit.execution.FiredProcessEvent(Int64.ofInt(1),
       channel,
       value,
       Int64.ofInt(0),
@@ -137,18 +142,18 @@ class ScrewdriverSimulationTests {
   // seated-pose correction. A 20 mm lever arm at 0.0004 rad leaves 1.6 nm if only
   // the orientation is corrected. Run away from world axes with an offset head.
   static function runTiltedSeat():Void {
-    var frame = Transform3.from(new Vec3(0.31, -0.12, 0.47), Quat.fromAxisAngle(new Vec3(1, 2, 3).normalized(), 0.7));
-    var axis = frame.transformVectorVec(new Vec3(0, 0, 1));
-    var bodyToHead = Transform3.from(new Vec3(0, 0, -0.001), Quat.identity());
-    var lead = new Vec3(0, 0, 0.02);
-    var entry = frame.transformPointVec(lead);
+    final frame = Transform3.from(Vec3(0.31, -0.12, 0.47), Quat.fromAxisAngle(Vec3(1, 2, 3).normalized(), 0.7));
+    final axis = frame.transformVectorVec(Vec3(0, 0, 1));
+    final bodyToHead = Transform3.from(Vec3(0, 0, -0.001), Quat.identity());
+    final lead = Vec3(0, 0, 0.02);
+    final entry = frame.transformPointVec(lead);
     for (tilt in [0.0, 0.0004, -0.0004]) {
-      var head = frame.compose(Transform3.from(new Vec3(0.0002,
-        -0.0001, 0), Quat.fromAxisAngle(new Vec3(0, 1, 0), tilt)));
-      var body = head.compose(bodyToHead.inverse());
-      var along = head.transformPointVec(lead).sub(entry).dot(axis);
-      var model = new TighteningModel(program(), joint());
-      model.step(new TighteningInput(screwPresent: true,
+      final head = frame.compose(Transform3.from(Vec3(0.0002,
+        -0.0001, 0), Quat.fromAxisAngle(Vec3(0, 1, 0), tilt)));
+      final body = head.compose(bodyToHead.inverse());
+      final along = head.transformPointVec(lead).sub(entry).dot(axis);
+      final model = TighteningModel(program(), joint());
+      model.step(TighteningInput(screwPresent: true,
         vacuum: true,
         start: true,
         angle: 0,
@@ -157,7 +162,7 @@ class ScrewdriverSimulationTests {
         axialErrorMm: along * 1000,
         axisAngle: Math.abs(tilt),
         damagedLeadIn: false));
-      var reading = model.step(new TighteningInput(screwPresent: true,
+      final reading = model.step(TighteningInput(screwPresent: true,
         vacuum: true,
         start: true,
         angle: 20,
@@ -167,31 +172,31 @@ class ScrewdriverSimulationTests {
         axisAngle: Math.abs(tilt),
         damagedLeadIn: false));
       check(reading.result == ScrewdriverContract.OK, "Tilted thread entry completes its qualified tightening process");
-      var advance = model.advanceAtAngle(reading.angle) / 1000;
-      var plane = frame.translation().add(axis.scale(joint().runDownMm / 1000));
-      var seated = @:privateAccess SimulatedScrewdriver.seatedOnPlane(body, bodyToHead, axis, plane, advance);
-      var placed = @:privateAccess SimulatedScrewdriver.turnedPose(seated,
+      final advance = model.advanceAtAngle(reading.angle) / 1000;
+      final plane = frame.translation().add(axis.scale(joint().runDownMm / 1000));
+      final seated = @:privateAccess SimulatedScrewdriver.seatedOnPlane(body, bodyToHead, axis, plane, advance);
+      final placed = @:privateAccess SimulatedScrewdriver.turnedPose(seated,
         seated.compose(bodyToHead).translation(),
         [axis.x, axis.y, axis.z],
         reading.angle,
         advance);
-      var actualHead = Transform3.from(new Vec3(placed.x, placed.y, placed.z),
-        new Quat(placed.qx, placed.qy, placed.qz, placed.qw)).compose(bodyToHead);
+      final actualHead = Transform3.from(Vec3(placed.x, placed.y, placed.z),
+        Quat(placed.qx, placed.qy, placed.qz, placed.qw)).compose(bodyToHead);
       check(Math.abs(actualHead.translation().sub(plane).dot(axis)) < 1e-12,
         "The seated bearing point lies on its plane after tilted thread-entry travel");
-      var expected = head.translation().add(axis.scale(plane.sub(head.translation()).dot(axis)));
+      final expected = head.translation().add(axis.scale(plane.sub(head.translation()).dot(axis)));
       check(actualHead.translation().sub(expected).norm() < 1e-12, "Seating retains the head's lateral contact offset");
-      check(actualHead.transformVectorVec(new Vec3(0, 0, 1)).sub(axis).norm() < 1e-12,
+      check(actualHead.transformVectorVec(Vec3(0, 0, 1)).sub(axis).norm() < 1e-12,
         "The seated head is aligned with the seat normal");
     }
   }
   static function runSequencing():Void {
-    var device = new DriverDeviceFixture();
-    var motion = new DriverMotionFixture();
-    var runner = new ScrewdrivingRunner(motion, device, () -> true);
-    var pickup = Transform3.from(new Vec3(0.1, 0, 0.2), Quat.identity());
-    var entry = Transform3.from(new Vec3(0.2, 0, 0.2), Quat.identity());
-    var plan = new ScrewPlan("probe-fastening", 1, program(), pickup, entry, 1, 2);
+    final device = DriverDeviceFixture();
+    final motion = DriverMotionFixture();
+    final runner = ScrewdrivingRunner(motion, device, () -> true);
+    final pickup = Transform3.from(Vec3(0.1, 0, 0.2), Quat.identity());
+    final entry = Transform3.from(Vec3(0.2, 0, 0.2), Quat.identity());
+    final plan = ScrewPlan("probe-fastening", 1, program(), pickup, entry, 1, 2);
     runner.run(plan);
     for (_ in 0...20) {
       if (!device.running) {
@@ -203,7 +208,7 @@ class ScrewdriverSimulationTests {
       "The runner picks, verifies vacuum, transfers and engages before starting the spindle");
     device.feedback = device.feedback with {strokeMm: plan.strokeMm - 1};
     runner.update(0.01, device.reading());
-    var followed = motion.targets[motion.targets.length - 1];
+    final followed = motion.targets[motion.targets.length - 1];
     check(Math.abs(followed.translation().z - (entry.translation().z + (plan.strokeMm + 1) / 1000)) < 1e-9,
       "Arm following corrects measured compression without deriving advance from spindle angle");
     device.feedback = device.feedback with {
@@ -222,41 +227,41 @@ class ScrewdriverSimulationTests {
     device.feedback = device.feedback with {vacuum: false};
     runner.update(0.01, device.reading());
     runner.update(0.01, device.reading());
-    var result = runner.tighteningResult;
+    final result = runner.tighteningResult;
     check(runner.completed() && result != null && result.fastening == "probe-fastening"
       && result.torqueNm == 9.9 && result.angle == 4 * Math.PI + 0.5 && result.outcome == ScrewdriverContract.OK,
       "The result preserves measured torque and cycle angle under the CAD fastening's identity");
-    var absent = new ScrewdrivingRunner(new DriverMotionFixture(), device, () -> false);
+    final absent = ScrewdrivingRunner(DriverMotionFixture(), device, () -> false);
     absent.run(plan);
     for (_ in 0...10) {
       if (absent.running()) absent.update(0.01, ScrewdriverSensor.idle());
     }
-    var missing = absent.tighteningResult;
+    final missing = absent.tighteningResult;
     check(absent.failure() != null && missing != null && missing.outcome == ScrewdriverContract.NO_SCREW
       && !device.running,
       "An empty presenter reports no screw before the spindle starts");
   }
   /** An arm motion that could never move is refused when it is made, not when a mission first drives it. */
   static function refusesUnusableArmSpeeds(arm:Manipulator, robot:RuntimeRobotAdapter):Void {
-    var compiler = new ProgramCompiler(new ManipulatorKinematics(arm),
-      new ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(0)),
+    final compiler = ProgramCompiler(ManipulatorKinematics(arm),
+      ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(0)),
       "world",
       [0.1],
       [1.0],
       [10.0],
       ["Synthetic arm fixture"],
       StartTolerances.uniform(1, 1e-6, 1e-6, 1e-6));
-    var motion = new ManipulatorMotion(robot,
+    final motion = ManipulatorMotion(robot,
       compiler,
       _ -> null,
       () -> ({events: [], overflow: false}),
       arm.jointIndices());
     for (speed in [0.0, -0.01, Math.NaN, Math.POSITIVE_INFINITY]) {
       refuses(() -> {
-        new ScrewdrivingArmMotion(motion, speed);
+        ScrewdrivingArmMotion(motion, speed);
       });
       refuses(() -> {
-        new ScrewdrivingArmMotion(motion, 0.08, speed);
+        ScrewdrivingArmMotion(motion, 0.08, speed);
       });
     }
   }
@@ -268,63 +273,65 @@ class ScrewdriverSimulationTests {
       headSeat:Bool = false,
       dynamicFixture:Bool = false,
       physicalStop:Bool = false):Void {
-    var expectedTorque = headSeat ? joint().prevailingTorque : 9.9;
-    var harness = new SimulationHarness(0.01, 1, backend);
+    final expectedTorque = headSeat ? joint().prevailingTorque : 9.9;
+    final harness = SimulationHarness(0.01, 1, backend);
     defer harness.dispose();
-    var model = new RobotModel("screw transport probe");
-    var base = model.addLink(new Link("base")), arm = model.addLink(new Link("arm"));
-    var slide = model.addLink(new Link("slide")), carrier = model.addLink(new Link("carrier"));
-    var fixtureLink = model.addLink(new Link("fixture"));
+    final model = RobotModel("screw transport probe");
+    final base = model.addLink(Link("base"));
+    final arm = model.addLink(Link("arm"));
+    final slide = model.addLink(Link("slide"));
+    final carrier = model.addLink(Link("carrier"));
+    final fixtureLink = model.addLink(Link("fixture"));
     // Distinct probe bodies keep self-collision enabled without overlapping
     // the default 100 mm fallback boxes at every joint origin.
-    var bodies = [base, arm, slide, carrier, fixtureLink];
+    final bodies = [base, arm, slide, carrier, fixtureLink];
     for (i in 0...bodies.length) {
-      bodies[i].collisionShapes.push(new CollisionShape(Box(0.001, 0.001, 0.001),
+      bodies[i].collisionShapes.push(CollisionShape(Box(0.001, 0.001, 0.001),
         [0, (i - 2) * 0.01, 0]));
     }
-    var travel = model.addJoint(new Joint("travel", JointType.Prismatic, base, arm));
+    final travel = model.addJoint(Joint("travel", JointType.Prismatic, base, arm));
     travel.axis = [1, 0, 0];
-    travel.limits = new JointLimits(0, 0.04, 0.1, 100);
-    var feed = model.addJoint(new Joint("feed", JointType.Prismatic, arm, slide));
+    travel.limits = JointLimits(0, 0.04, 0.1, 100);
+    final feed = model.addJoint(Joint("feed", JointType.Prismatic, arm, slide));
     feed.axis = [0, 0, 1];
-    feed.limits = new JointLimits(-0.02, 0, 0.1, 40);
-    var spindle = model.addJoint(new Joint("spindle", JointType.Continuous, slide, carrier));
+    feed.limits = JointLimits(-0.02, 0, 0.1, 40);
+    final spindle = model.addJoint(Joint("spindle", JointType.Continuous, slide, carrier));
     spindle.axis = [0, 0, 1];
-    spindle.limits = new JointLimits(-1000, 1000, 60, 20);
-    var fixtureTravel = model.addJoint(new Joint("fixtureTravel", JointType.Prismatic, base, fixtureLink));
+    spindle.limits = JointLimits(-1000, 1000, 60, 20);
+    final fixtureTravel = model.addJoint(Joint("fixtureTravel", JointType.Prismatic, base, fixtureLink));
     fixtureTravel.axis = [0, 1, 0];
-    fixtureTravel.limits = new JointLimits(0, 0.04, 0.1, 100);
-    var sensor = model.addSensor(new Sensor("driver", "tool_screwdriver", 0));
-    var tipFrame = model.addFrame(new Frame("tip", carrier));
+    fixtureTravel.limits = JointLimits(0, 0.04, 0.1, 100);
+    final sensor = model.addSensor(Sensor("driver", "tool_screwdriver", 0));
+    final tipFrame = model.addFrame(Frame("tip", carrier));
     tipFrame.position = [0, 0, 0.103];
     sensor.frame = tipFrame;
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    blueprint.addTool(new robotkit.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum"));
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    blueprint.addTool(robotkit.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum"));
     blueprint.processModelJoints.push(1);
     blueprint.processModelJoints.push(2);
-    var runtime = harness.simulation.addRobot(blueprint);
+    final runtime = harness.simulation.addRobot(blueprint);
     // Support the presented body physically; an unsupported body falls before vacuum seals.
     harness.spawnBox([0, 0, 0.0959], [0.005, 0.005, 0.005]);
-    var planningArm = ScrewdriverArmKinematics.create(model, base.id, tipFrame.id, feed.id, spindle.id);
+    final planningArm = ScrewdriverArmKinematics.create(model, base.id, tipFrame.id, feed.id, spindle.id);
     check(planningArm.jointIndices().length == 1
       && planningArm.jointIndices()[0] == 0 && Math.abs(planningArm.tcpPose([0.01]).translation().x - 0.01) < 1e-9
       && Math.abs(planningArm.tcpPose([0.01]).translation().z - 0.103) < 1e-9,
       "Arm IK exposes the uncompressed bit while excluding the process-owned feed and spindle");
-    var screw = harness.spawnBox([0, 0, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
+    final screw = harness.spawnBox([0, 0, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
     // A separate supported member under the head: gravity acts until a qualified final preload joins it.
     harness.spawnBox([0.03, 0.03, 0.0959], [0.005, 0.005, 0.005]);
-    var clamped = harness.spawnBox([0.03, 0.03, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
-    var freeFixture = harness.space.session.createObject(nativekit.sim.MotionType.Kinematic,
+    final clamped = harness.spawnBox([0.03, 0.03, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
+    final freeFixture = harness.space.session.createObject(nativekit.sim.MotionType.Kinematic,
       nativekit.sim.SimShape.box(0.001, 0.001, 0.001),
-      new Transform3(0.02, 0.01, 0.1),
+      Transform3(0.02, 0.01, 0.1),
       0);
-    var channels:ScrewdriverChannelNames = {
+    final channels:ScrewdriverChannelNames = {
       start: "start",
       direction: "reverse",
       program: "program",
       vacuum: "vacuum"
     };
-    var observer = new SimulatedScrewdriver(harness.simulation,
+    final observer = SimulatedScrewdriver(harness.simulation,
       runtime,
       0,
       3,
@@ -341,11 +348,11 @@ class ScrewdriverSimulationTests {
       1,
       model.turningInertia(spindle),
       model.turningInertia(feed));
-    var head = new Transform3(0.02, 0, 0.1, 0, 0, 0, 1);
-    var body = new Transform3(0.02, 0, 0.101, 0, 0, 0, 1);
-    var fixture = new SimulationAssemblyPart("work-fixture",
+    final head = Transform3(0.02, 0, 0.1, 0, 0, 0, 1);
+    final body = Transform3(0.02, 0, 0.101, 0, 0, 0, 1);
+    var fixture = SimulationAssemblyPart("work-fixture",
       [0.0, 0.0, 0.0],
-      new ArticulatedPartCarrier(harness.simulation, {
+      ArticulatedPartCarrier(harness.simulation, {
         id: "work-fixture",
         robotIndex: 0,
         linkIndex: 4,
@@ -354,15 +361,15 @@ class ScrewdriverSimulationTests {
       }, []));
     var fixtureObject:Null<nativekit.sim.SimObject> = null;
     if (dynamicFixture) {
-      var member = harness.spawnBox([0, 0.07, 0.01], [0.001, 0.001, 0.001], true, 0.1);
+      final member = harness.spawnBox([0, 0.07, 0.01], [0.001, 0.001, 0.001], true, 0.1);
       fixture.retain(member, harness.simulation.objectPose(member));
       fixtureObject = member;
-      fixture = new SimulationAssemblyPart("work-fixture", [0.0, 0.0, 0.0],
-        new RigidObjectCarrier(harness.simulation, member, [0.0, 0.0, 0.0], []));
+      fixture = SimulationAssemblyPart("work-fixture", [0.0, 0.0, 0.0],
+        RigidObjectCarrier(harness.simulation, member, [0.0, 0.0, 0.0], []));
     }
     observer.configure(1,
       {
-        program: new TighteningProgram(program().settings, headSeat),
+        program: TighteningProgram(program().settings, headSeat),
         joint: joint(),
         screw: screw,
         hand: 1,
@@ -373,15 +380,15 @@ class ScrewdriverSimulationTests {
         physicalThreadMaxForceN: 200,
         physicalThreadStiffnessNPerM: 1.0e7,
         connection: {fastening: "transport-probe", member: "work-fixture", face: "bore"},
-        work: () -> (new ScrewdriverWorkState(head:,
+        work: () -> (ScrewdriverWorkState(head:,
           screwPose: body,
           engagementPoint: [0.02, 0.0, 0.1],
           hole: [0.02, 0.0, 0.1],
           direction: [0.0, 0.0, 1.0],
           damagedLeadIn: false))
       });
-    var id = harness.simulation.addStepObserver(observer);
-    var outputs = new ChannelScrewdriverOutputs(runtime, channels);
+    final id = harness.simulation.addStepObserver(observer);
+    final outputs = ChannelScrewdriverOutputs(runtime, channels);
     function step():Void {
       if (physicalStop) observer.prepareCarriage();
       harness.step();
@@ -391,7 +398,7 @@ class ScrewdriverSimulationTests {
     for (_ in 0...100) step();
     outputs.vacuum(true);
     step();
-    var pickupBody = harness.simulation.objectPose(screw);
+    final pickupBody = harness.simulation.objectPose(screw);
     check(observer.carried() == screw, "Pickup uses the actual identified socket, away from the work frame");
     check(Math.abs(harness.simulation.objectPose(screw).x) < 1e-5 && observer.reading().strokeMm == 0,
       "Pickup leaves the screw in the nest and the compliant feed uncompressed");
@@ -402,7 +409,7 @@ class ScrewdriverSimulationTests {
     }
     // Native holding consumes the carrier pose on the following physics tick.
     step();
-    var carried = harness.simulation.objectPose(screw);
+    final carried = harness.simulation.objectPose(screw);
     check(Math.abs(carried.x - 0.01) < 0.0001
       && Math.abs(carried.z - pickupBody.z) < 0.00001 && observer.reading().strokeMm == 0,
       'The screw follows the physical bit halfway to the hole without being pinned to the work (backend $backend, body ${materia.project.CanonicalJson.write(carried)}, reading ${materia.project.CanonicalJson.write(observer.reading())}, q ${materia.project.CanonicalJson.write(runtime.snapshot().q.toArray())}, safety ${runtime.snapshot().safety}, fault ${runtime.snapshot().faultCode}, program ${runtime.channelValue("program")}, vacuum ${runtime.channelValue("vacuum")})');
@@ -419,8 +426,8 @@ class ScrewdriverSimulationTests {
       check(observer.physicalThreadAttached(),
         "The measured lead-in acquires its physical thread before starting the probe");
     }
-    var compressionBody = physicalStop ? harness.simulation.objectPose(screw) : pickupBody;
-    var actualCompression = (0.104 - compressionBody.z) * 1000;
+    final compressionBody = physicalStop ? harness.simulation.objectPose(screw) : pickupBody;
+    final actualCompression = (0.104 - compressionBody.z) * 1000;
     check(Math.abs(observer.reading().strokeMm - actualCompression) < 0.01,
       'The slide compresses against its measured lead-in (physical $physicalStop, expected $actualCompression, actual ${observer.reading().strokeMm}, body ${materia.project.CanonicalJson.write(compressionBody)})');
     outputs.start(true);
@@ -428,7 +435,8 @@ class ScrewdriverSimulationTests {
       for (_ in 0...1000) {
         if (observer.reading().angle < 0.2 && observer.reading().result == 0) step();
       }
-      var activeModel = observer.model, interruptedAngle = observer.reading().angle;
+      final activeModel = observer.model;
+      final interruptedAngle = observer.reading().angle;
       check(observer.physicalThreadAttached() && interruptedAngle >= 0.2 && observer.reading().result == 0,
         "Physical stop probe interrupts an actually advancing thread");
       // The same output image the runtime declares for emergency stop, without altering its policy.
@@ -453,20 +461,20 @@ class ScrewdriverSimulationTests {
     }
     check(observer.reading().result == ScrewdriverContract.OK && observer.reading().torqueNm == expectedTorque,
       'A screw carried from the presenter completes its qualified pass on the real tool joints (head-seat $headSeat, measured torque ${observer.reading().torqueNm})');
-    var seated = harness.simulation.objectPose(screw);
-    var retainedTorque = observer.reading().torqueNm;
+    final seated = harness.simulation.objectPose(screw);
+    final retainedTorque = observer.reading().torqueNm;
     check(Math.abs(seated.z - 0.103) < 0.0001 && Math.abs(seated.x - 0.02) <= 0.00051,
       "The transported screw reaches its seat while retaining its actual lead-in contact offset");
     var continuation:Null<ScrewdriverSetup> = null;
     if (retighten) {
-      var settings = program().settings;
+      final settings = program().settings;
       // Explicit probe qualification; this does not add a production torque table entry.
       settings.targetTorque = 14;
       settings.finalTorqueLimit = 16;
       settings.minimumAngle = 0.6;
       settings.maximumAngle = 0.8;
-      var qualified:ScrewdriverSetup = {
-        program: new TighteningProgram(settings),
+      final qualified:ScrewdriverSetup = {
+        program: TighteningProgram(settings),
         joint: joint(),
         screw: screw,
         hand: 1,
@@ -474,7 +482,7 @@ class ScrewdriverSimulationTests {
         clamped: clamped,
         connection: {fastening: "transport-probe", member: "work-fixture", face: "bore"},
         retightening: true,
-        work: () -> (new ScrewdriverWorkState(head:,
+        work: () -> (ScrewdriverWorkState(head:,
           screwPose: body,
           engagementPoint: [0.02, 0.0, 0.1],
           hole: [0.02, 0.0, 0.1],
@@ -500,7 +508,7 @@ class ScrewdriverSimulationTests {
     for (_ in 0...1000) {
       if (runtime.snapshot().q.get(0) > 1e-5) step();
     }
-    var released = harness.simulation.objectPose(screw);
+    final released = harness.simulation.objectPose(screw);
     check(observer.carried() == null
       && Math.abs(released.x - seated.x) < 0.0001 && Math.abs(released.z - seated.z) < 0.0001,
       "Vacuum release retains the actual seated screw through retraction and gravity");
@@ -509,16 +517,16 @@ class ScrewdriverSimulationTests {
       "Final preload retains the named clamped member; a snug-only pass leaves it free");
     if (retighten) {
       if (continuation == null) throw "Retightening probe lost its qualification";
-      var qualified:ScrewdriverSetup = continuation;
-      var identity = qualified.connection;
+      final qualified:ScrewdriverSetup = continuation;
+      final identity = qualified.connection;
       if (identity == null) throw "Retightening probe lost its named connection";
       identity.face = "another-bore";
       refuses(() -> {
         observer.configure(2, qualified);
       });
       identity.face = "bore";
-      var other = harness.spawnBox([0.01, 0, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
-      var wrong:ScrewdriverSetup = {
+      final other = harness.spawnBox([0.01, 0, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
+      final wrong:ScrewdriverSetup = {
         program: qualified.program,
         joint: qualified.joint,
         screw: other,
@@ -531,10 +539,10 @@ class ScrewdriverSimulationTests {
       refuses(() -> {
         observer.configure(2, wrong);
       });
-      var wrongFixture = new SimulationAssemblyPart("different-fixture",
+      final wrongFixture = SimulationAssemblyPart("different-fixture",
         [0.0, 0.0, 0.0],
-        new RigidObjectCarrier(harness.simulation, freeFixture, [0.0, 0.0, 0.0], []));
-      var misplaced:ScrewdriverSetup = {
+        RigidObjectCarrier(harness.simulation, freeFixture, [0.0, 0.0, 0.0], []));
+      final misplaced:ScrewdriverSetup = {
         program: qualified.program,
         joint: qualified.joint,
         screw: screw,
@@ -549,19 +557,19 @@ class ScrewdriverSimulationTests {
       });
       // CAD members can share a native rigid parent. That parent alone does
       // not identify the member on which this particular joint was released.
-      var alias = fixtureObject != null ? new SimulationAssemblyPart("another-member",
+      final alias = fixtureObject != null ? SimulationAssemblyPart("another-member",
         [0.0, 0.0, 0.0],
-        new RigidObjectCarrier(harness.simulation, fixtureObject, [0.0, 0.0, 0.0], []))
-        : new SimulationAssemblyPart("another-member",
+        RigidObjectCarrier(harness.simulation, fixtureObject, [0.0, 0.0, 0.0], []))
+        : SimulationAssemblyPart("another-member",
         [0.0, 0.0, 0.0],
-        new ArticulatedPartCarrier(harness.simulation, {
+        ArticulatedPartCarrier(harness.simulation, {
           id: "another-member",
           robotIndex: 0,
           linkIndex: 4,
           offset: materia.assembly.AssemblyFrames.identity(),
           center: [0.0, 0.0, 0.0]
         }, []));
-      var aliased:ScrewdriverSetup = {
+      final aliased:ScrewdriverSetup = {
         program: qualified.program,
         joint: qualified.joint,
         screw: screw,
@@ -575,13 +583,13 @@ class ScrewdriverSimulationTests {
       refuses(() -> {
         observer.configure(2, aliased);
       });
-      var contact = observer.configure(2, qualified);
+      final contact = observer.configure(2, qualified);
       check(contact != null
         && Math.abs(contact.socket.translation().z - (released.z - 0.001)) < 1e-8 && contact.advanceMm > 1.9,
         "Final contact comes from the actual released body and retained calibrated advancement");
-      var prior = observer.model;
+      final prior = observer.model;
       if (prior == null) throw "Retightening probe lost its engaged model";
-      var retainedAngle = prior.reading.angle;
+      final retainedAngle = prior.reading.angle;
       outputs.selectProgram(2);
       step();
       check(observer.reading().result == ScrewdriverContract.NONE
@@ -619,13 +627,13 @@ class ScrewdriverSimulationTests {
       }
       check(fixture.carries(screw) && observer.carried() == null,
         "Successful final release returns the exact screw to its named fixture");
-      var settings = program().settings;
+      final settings = program().settings;
       settings.targetTorque = 18;
       settings.finalTorqueLimit = 20;
       settings.minimumAngle = 0.8;
       settings.maximumAngle = 1;
-      var higher:ScrewdriverSetup = {
-        program: new TighteningProgram(settings),
+      final higher:ScrewdriverSetup = {
+        program: TighteningProgram(settings),
         joint: joint(),
         screw: screw,
         hand: 1,
@@ -634,10 +642,10 @@ class ScrewdriverSimulationTests {
         retightening: true,
         work: qualified.work
       };
-      var eligible = observer.configure(3, higher);
+      final eligible = observer.configure(3, higher);
       check(eligible != null, "Ownership and reset tests start from a valid higher-target continuation");
       if (detached) {
-        var actual = harness.simulation.objectPose(screw);
+        final actual = harness.simulation.objectPose(screw);
         fixture.releaseRigid(screw);
         check(!fixture.carries(screw), "Native detachment removes the joint even when its body pose is unchanged");
         refuses(() -> {
@@ -656,41 +664,41 @@ class ScrewdriverSimulationTests {
         outputs.selectProgram(1);
       }
     }
-    var clampedBefore = harness.simulation.objectPose(clamped);
+    final clampedBefore = harness.simulation.objectPose(clamped);
     runtime.submitPosition(3, 0.01, retighten ? 7 : 4);
     for (_ in 0...1000) {
       if (Math.abs(runtime.snapshot().q.get(3) - 0.01) > 1e-5) step();
     }
     step();
-    var moved = harness.simulation.objectPose(screw);
+    final moved = harness.simulation.objectPose(screw);
     check(Math.abs(moved.y - released.y - 0.01) < 0.0001 && Math.abs(moved.z - released.z) < 0.0001,
       "The seated screw follows its moving fixture independently of the withdrawn bit");
     check(fixture.carries(clamped)
       && Math.abs(harness.simulation.objectPose(clamped).y - clampedBefore.y - 0.01) < 0.0001,
       "The clamped member travels with the threaded fixture after accepted final tightening");
-    var member = new SimulationAssemblyPart("free-fixture",
+    final member = SimulationAssemblyPart("free-fixture",
       [0.0, 0.0, 0.0],
-      new RigidObjectCarrier(harness.simulation, freeFixture, [0.0, 0.0, 0.0], []));
+      RigidObjectCarrier(harness.simulation, freeFixture, [0.0, 0.0, 0.0], []));
     fixture.releaseRigid(screw);
     member.retain(screw, moved);
-    freeFixture.drive(new Transform3(0.02, 0.02, 0.1));
+    freeFixture.drive(Transform3(0.02, 0.02, 0.1));
     step();
     step();
     check(member.carries(screw) && Math.abs(harness.simulation.objectPose(screw).y - moved.y - 0.01) < 0.0001,
       "A named environment fixture also carries its fastened screw without a robot-link guess");
-    refuses(() -> harness.simulation.holdObjectOnObject(screw, screw, new Transform3(0, 0, 0)));
-    var plate = harness.spawnBox([0.05, 0.05, 0.1], [0.0001, 0.0001, 0.0001], true, 0.01);
-    var assembly = new SimulationAssemblyPart("dynamic-plate", [0.0, 0.0, 0.0],
-      new RigidObjectCarrier(harness.simulation, plate, [0.0, 0.0, 0.0], []));
+    refuses(() -> harness.simulation.holdObjectOnObject(screw, screw, Transform3(0, 0, 0)));
+    final plate = harness.spawnBox([0.05, 0.05, 0.1], [0.0001, 0.0001, 0.0001], true, 0.01);
+    final assembly = SimulationAssemblyPart("dynamic-plate", [0.0, 0.0, 0.0],
+      RigidObjectCarrier(harness.simulation, plate, [0.0, 0.0, 0.0], []));
     member.releaseRigid(screw);
     fixture.releaseRigid(clamped);
-    var screwBeforeCarry = harness.simulation.objectPose(screw),
-      housingBeforeCarry = harness.simulation.objectPose(clamped);
+    final screwBeforeCarry = harness.simulation.objectPose(screw);
+    final housingBeforeCarry = harness.simulation.objectPose(clamped);
     assembly.retainRigid(screw);
-    var plateBeforeJoining = harness.simulation.objectPose(plate);
+    final plateBeforeJoining = harness.simulation.objectPose(plate);
     assembly.retainRigid(clamped);
-    var plateAfterJoining = harness.simulation.objectPose(plate),
-      housingAfterJoining = harness.simulation.objectPose(clamped);
+    final plateAfterJoining = harness.simulation.objectPose(plate);
+    final housingAfterJoining = harness.simulation.objectPose(clamped);
     check(Math.abs(plateAfterJoining.x - plateBeforeJoining.x) < 1e-6 && Math.abs(plateAfterJoining.y
       - plateBeforeJoining.y) < 1e-6 && Math.abs(plateAfterJoining.z - plateBeforeJoining.z) < 1e-6
       && Math.abs(housingAfterJoining.x - housingBeforeCarry.x) < 1e-6 && Math.abs(housingAfterJoining.y
@@ -706,16 +714,16 @@ class ScrewdriverSimulationTests {
       && Math.abs(harness.simulation.objectPose(screw).y - screwBeforeCarry.y - 0.01) < 0.0001
       && Math.abs(harness.simulation.objectPose(clamped).y - housingBeforeCarry.y - 0.01) < 0.0001,
       "Picking the dynamic plate carries its retained screw and physically fastened housing through the native carrier chain");
-    var adapter = new RuntimeRobotAdapter("screw-sensor-probe",
+    final adapter = RuntimeRobotAdapter("screw-sensor-probe",
       runtime,
       "Screw sensor probe",
       [for (link in model.links) '${link.id}'],
       [for (joint in model.joints) '${joint.id}']);
-    var state = adapter.snapshot();
-    var localization = new robotkit.simulation.SimulationTruthLocalization(harness.simulation, 0);
+    final state = adapter.snapshot();
+    final localization = robotkit.simulation.SimulationTruthLocalization(harness.simulation, 0);
     localization.update(state);
-    var checked = new ScrewdrivingRunner(new DriverMotionFixture(), new DriverDeviceFixture(), () -> true);
-    var samplePlan = new ScrewPlan("sensor-freshness",
+    final checked = ScrewdrivingRunner(DriverMotionFixture(), DriverDeviceFixture(), () -> true);
+    final samplePlan = ScrewPlan("sensor-freshness",
       1,
       program(),
       Transform3.identity(),
@@ -724,54 +732,56 @@ class ScrewdriverSimulationTests {
       2);
     refusesUnusableArmSpeeds(planningArm, adapter);
     refuses(() -> {
-      new processkit.screwdriving.skill.DriveScrew(checked, localization, () -> samplePlan, "");
+      processkit.screwdriving.skill.DriveScrew(checked, localization, () -> samplePlan, "");
     });
-    var skill = new processkit.screwdriving.skill.DriveScrew(checked, localization, () -> samplePlan, "driver");
+    final skill = processkit.screwdriving.skill.DriveScrew(checked, localization, () -> samplePlan, "driver");
     skill.start();
     skill.update(state, 0.01);
     skill.update(state, 2.01);
-    var staleResult = skill.result();
+    final staleResult = skill.result();
     check(staleResult != null && staleResult.message.contains("fresh frame") && !checked.running(),
       "Repeated cached sensor frames time out and stop the screwdriver skill");
     harness.simulation.removeStepObserver(id);
   }
   static function runBackend(backend:Int):Void {
-    var harness = new SimulationHarness(0.01, 1, backend);
+    final harness = SimulationHarness(0.01, 1, backend);
     defer harness.dispose();
-    var model = new RobotModel("driver observer probe");
-    var base = model.addLink(new Link("base")), arm = model.addLink(new Link("arm"));
-    var slide = model.addLink(new Link("slide")), carrier = model.addLink(new Link("carrier"));
-    var armJoint = model.addJoint(new Joint("arm", JointType.Revolute, base, arm));
+    final model = RobotModel("driver observer probe");
+    final base = model.addLink(Link("base"));
+    final arm = model.addLink(Link("arm"));
+    final slide = model.addLink(Link("slide"));
+    final carrier = model.addLink(Link("carrier"));
+    final armJoint = model.addJoint(Joint("arm", JointType.Revolute, base, arm));
     armJoint.axis = [0, 0, 1];
-    armJoint.limits = new JointLimits(-1, 1, 1, 10);
-    var feed = model.addJoint(new Joint("feed", JointType.Prismatic, base, slide));
+    armJoint.limits = JointLimits(-1, 1, 1, 10);
+    final feed = model.addJoint(Joint("feed", JointType.Prismatic, base, slide));
     feed.axis = [0, 0, 1];
-    feed.limits = new JointLimits(-0.02, 0, 0.1, 40);
+    feed.limits = JointLimits(-0.02, 0, 0.1, 40);
     // The compliant feed rests on its extended end stop, 1.1 mm past the soft limit as on the CAD screwdriver.
     feed.limits.overtravel = 0.0011;
-    var spindle = model.addJoint(new Joint("spindle", JointType.Continuous, slide, carrier));
+    final spindle = model.addJoint(Joint("spindle", JointType.Continuous, slide, carrier));
     spindle.axis = [0, 0, 1];
-    spindle.limits = new JointLimits(-1000, 1000, 60, 20);
-    var sensor = model.addSensor(new Sensor("driver", "tool_screwdriver", 0));
-    var tipFrame = model.addFrame(new Frame("tip", carrier));
+    spindle.limits = JointLimits(-1000, 1000, 60, 20);
+    final sensor = model.addSensor(Sensor("driver", "tool_screwdriver", 0));
+    final tipFrame = model.addFrame(Frame("tip", carrier));
     tipFrame.position = [0, 0, 0.103];
     sensor.frame = tipFrame;
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    blueprint.addTool(new robotkit.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum"));
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    blueprint.addTool(robotkit.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum"));
     blueprint.processModelJoints.push(1);
     blueprint.processModelJoints.push(2);
-    var runtime = harness.simulation.addRobot(blueprint);
+    final runtime = harness.simulation.addRobot(blueprint);
     // The default link box extends 50 mm from its origin; the probe socket lies beyond it.
     // Support the presented body physically; an unsupported body falls before vacuum seals.
     harness.spawnBox([0, 0, 0.0959], [0.005, 0.005, 0.005]);
-    var screw = harness.spawnBox([0, 0, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
-    var channels:ScrewdriverChannelNames = {
+    final screw = harness.spawnBox([0, 0, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
+    final channels:ScrewdriverChannelNames = {
       start: "start",
       direction: "reverse",
       program: "program",
       vacuum: "vacuum"
     };
-    var observer = new SimulatedScrewdriver(harness.simulation,
+    final observer = SimulatedScrewdriver(harness.simulation,
       runtime,
       0,
       3,
@@ -788,8 +798,8 @@ class ScrewdriverSimulationTests {
       1,
       model.turningInertia(spindle),
       model.turningInertia(feed));
-    var head = new Transform3(0, 0, 0.1, 0, 0, 0, 1);
-    var bodyPose = new Transform3(0, 0, 0.101, 0, 0, 0, 1);
+    final head = Transform3(0, 0, 0.1, 0, 0, 0, 1);
+    final bodyPose = Transform3(0, 0, 0.101, 0, 0, 0, 1);
     var armOwns = false;
     observer.configure(1,
       {
@@ -798,15 +808,15 @@ class ScrewdriverSimulationTests {
         screw: screw,
         hand: 1,
         armOwnsAxialMotion: () -> armOwns,
-        work: () -> (new ScrewdriverWorkState(head:,
+        work: () -> (ScrewdriverWorkState(head:,
           screwPose: bodyPose,
           engagementPoint: [0.0, 0.0, 0.1],
           hole: [0.0, 0.0, 0.1],
           direction: [0.0, 0.0, 1.0],
           damagedLeadIn: false))
       });
-    var observerId = harness.simulation.addStepObserver(observer);
-    var outputs = new ChannelScrewdriverOutputs(runtime, channels);
+    final observerId = harness.simulation.addStepObserver(observer);
+    final outputs = ChannelScrewdriverOutputs(runtime, channels);
     outputs.selectProgram(1);
     // MuJoCo resolves support contact after integration; seal after the nest settles.
     for (_ in 0...100) harness.step();
@@ -814,7 +824,7 @@ class ScrewdriverSimulationTests {
     harness.step();
     check(observer.carried() == screw && observer.reading().phase == ScrewdriverContract.IDLE,
       'Vacuum attaches the identified screw before start (backend $backend, reading ${materia.project.CanonicalJson.write(observer.reading())}, body ${materia.project.CanonicalJson.write(harness.simulation.objectPose(screw))}, link ${materia.project.CanonicalJson.write(harness.simulation.linkPose(0,3))})');
-    var contacted = harness.simulation.objectPose(screw);
+    final contacted = harness.simulation.objectPose(screw);
     check(Math.abs(observer.reading().strokeMm - (0.103 - contacted.z + 0.001) * 1000) < 0.001,
       'Stroke comes from free TCP depth against the actual contacted head (backend $backend, stroke ${observer.reading().strokeMm}, body ${materia.project.CanonicalJson.write(contacted)}, q ${materia.project.CanonicalJson.write(runtime.snapshot().q.toArray())}, link ${materia.project.CanonicalJson.write(harness.simulation.linkPose(0,3))})');
     refuses(() -> harness.simulation.driveProcessJoint(0, 0, 0.1, 0));
@@ -825,15 +835,15 @@ class ScrewdriverSimulationTests {
       "The spindle advances the real screw angle during run-down");
     check(observer.reading().speed == runtime.snapshot().dq.get(2),
       "Speed feedback comes from the actual spindle, independently of its program setpoint");
-    var process = observer.model;
+    final process = observer.model;
     if (process == null) throw "Started driver has no process model";
-    var paused = process.reading.angle;
+    final paused = process.reading.angle;
     outputs.start(false);
     harness.step();
     for (_ in 0...5000) {
       if (Math.abs(observer.reading().speed) > 0.01) harness.step();
     }
-    var measuredAngle = Math.max(0, runtime.snapshot().q.get(2) - (@:privateAccess observer.origin));
+    final measuredAngle = Math.max(0, runtime.snapshot().q.get(2) - (@:privateAccess observer.origin));
     check(process.reading.angle == paused && observer.reading().angle == measuredAngle
       && observer.carried() == screw && Math.abs(observer.reading().speed) <= 0.01,
       "Stop pauses process advance and retains the screw while feedback follows the settling physical shaft");
@@ -841,17 +851,17 @@ class ScrewdriverSimulationTests {
     for (_ in 0...5000) {
       if (observer.reading().result == 0) harness.step();
     }
-    var result = observer.reading();
+    final result = observer.reading();
     check(result.result == ScrewdriverContract.OK && Math.abs(result.torqueNm - 9.9) < 1e-9,
       'Measured spindle rotation reaches the qualified torque and angle window (backend $backend, ${materia.project.CanonicalJson.write(result)})');
     check(Math.abs(runtime.snapshot().q.get(1) + result.strokeMm / 1000) < 0.0001,
       "The physical feed follows the computed compression within 0.1 mm");
     check(Math.abs(runtime.snapshot().q.get(0) - 0.25) < 1e-5,
       "The driver preserves the unrelated arm's independent position command");
-    var posed = harness.simulation.objectPose(screw);
+    final posed = harness.simulation.objectPose(screw);
     check(Math.abs(posed.z - 0.103) < 0.00002,
       "The held body preserves its offset from the head while advancing to the seat");
-    var frames = runtime.snapshot().sensors.toArray();
+    final frames = runtime.snapshot().sensors.toArray();
     var found = false;
     for (frame in frames) {
       if (frame.sensorId == "driver") found = ScrewdriverContract.valid(frame.values.toArray());
@@ -888,7 +898,7 @@ class ScrewdriverSimulationTests {
         joint: joint(),
         screw: null,
         hand: 1,
-        work: () -> (new ScrewdriverWorkState(head:,
+        work: () -> (ScrewdriverWorkState(head:,
           screwPose: bodyPose,
           engagementPoint: [0.0, 0.0, 0.1],
           hole: [0.0, 0.0, 0.1],
@@ -913,7 +923,7 @@ class ScrewdriverSimulationTests {
         screw: screw,
         hand: 1,
         armOwnsAxialMotion: () -> armOwns,
-        work: () -> (new ScrewdriverWorkState(head:,
+        work: () -> (ScrewdriverWorkState(head:,
           screwPose: bodyPose,
           engagementPoint: [0.0, 0.0, 0.1],
           hole: [0.0, 0.0, 0.07],
@@ -941,10 +951,10 @@ class ScrewdriverSimulationTests {
         + 'reading ${materia.project.CanonicalJson.write(observer.reading())}, safety ${runtime.snapshot().safety}, '
         + 'fault ${runtime.snapshot().faultCode}, screw ${materia.project.CanonicalJson.write(harness.simulation.objectPose(screw))})');
     }
-    var welded = harness.simulation.objectPose(screw);
+    final welded = harness.simulation.objectPose(screw);
     armOwns = false;
     observer.prepareCarriage();
-    var regripped = harness.simulation.objectPose(screw);
+    final regripped = harness.simulation.objectPose(screw);
     check(!observer.welded() && observer.carried() == screw && Math.abs(regripped.x
       - welded.x) + Math.abs(regripped.y - welded.y) + Math.abs(regripped.z - welded.z) < 1e-9,
       'Handing back to the process model regrips the screw by vacuum where it stands (backend $backend, welded '
@@ -956,14 +966,14 @@ class ScrewdriverSimulationTests {
     check(observer.carried() == null, 'Vacuum off releases the regripped screw (backend $backend)');
     outputs.vacuum(true);
     harness.removeObject(screw);
-    var misalignedScrew = harness.spawnBox([0, 0, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
+    final misalignedScrew = harness.spawnBox([0, 0, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
     observer.configure(3,
       {
         program: program(),
         joint: joint(),
         screw: misalignedScrew,
         hand: 1,
-        work: () -> (new ScrewdriverWorkState(head:,
+        work: () -> (ScrewdriverWorkState(head:,
           screwPose: bodyPose,
           engagementPoint: [0.0, 0.0, 0.1],
           hole: [0.01, 0.0, 0.1],

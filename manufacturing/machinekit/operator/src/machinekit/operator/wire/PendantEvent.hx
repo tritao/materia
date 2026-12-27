@@ -28,7 +28,7 @@ class PendantEvent {
 
   public function encode():Bytes {
     check();
-    var out = Bytes.alloc(SIZE);
+    final out = Bytes.alloc(SIZE);
     var offset = 0;
     out.set(offset + 0, (sequence >> 0) & 0xFF);
     out.set(offset + 1, (sequence >> 8) & 0xFF);
@@ -55,7 +55,7 @@ class PendantEvent {
 
   public static function decode(input:Bytes):PendantEvent {
     if (input == null || input.length != SIZE) throw "PendantEvent must be 12 bytes";
-    var value = new PendantEvent();
+    final value = PendantEvent();
     var offset = 0;
     var sequenceRaw = 0;
     sequenceRaw |= input.get(offset + 0) << 0;

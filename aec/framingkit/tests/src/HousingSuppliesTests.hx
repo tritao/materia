@@ -20,7 +20,7 @@ function supplies(from:String = "", to:String = ""):SupplyCatalog {
 
 function house(source:String):HousingSupplies {
   final plan = FramingPipeline.load(source).unwrap();
-  final cost = new HousingCost(HousingMeasures.read(plan).unwrap(),
+  final cost = HousingCost(HousingMeasures.read(plan).unwrap(),
     HousingPrices.parse(HousingPrices.defaults()).unwrap());
   return HousingSupplies.read(plan, cost).unwrap();
 }
@@ -29,7 +29,8 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   '$actual, not $expected');
 
 @:test function houseCountsWhatItNeedsToBuy():Void {
-  final source = HouseFiles.source("housing-t2.hxon"), t2 = house(source);
+  final source = HouseFiles.source("housing-t2.hxon");
+  final t2 = house(source);
   final expected = [
     "window_tilt_and_turn_1200x1200" => 3,
     "window_tilt_and_turn_1200x1400" => 2,

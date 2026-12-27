@@ -38,7 +38,7 @@ class RecipeBlueprintAdapter {
     final ver = version ?? '${recipe.generatorVersion}.0.0';
     final params = recipe.parameters();
     final specs = [for (p in params) parameterToInputSpec(p)];
-    return new ComponentDescriptor(recipe.id, recipe.label(), ver, Code, specs, [],
+    return ComponentDescriptor(recipe.id, recipe.label(), ver, Code, specs, [],
       (resolved, _host) -> buildBlueprint(recipe, ver, resolved));
   }
 
@@ -79,7 +79,7 @@ class RecipeBlueprintAdapter {
       ? null : (isRadAngle ? param.minimum * RAD_TO_DEG : param.minimum);
     final maxBound:Null<Float> = param.maximum == null
       ? null : (isRadAngle ? param.maximum * RAD_TO_DEG : param.maximum);
-    final hints = new ParameterHints(choices, minBound, maxBound, catalog);
+    final hints = ParameterHints(choices, minBound, maxBound, catalog);
 
     final defaultValue:Null<Value> = switch param.defaultValue {
       case Unset: optional ? Value.Nil : null;
@@ -95,7 +95,7 @@ class RecipeBlueprintAdapter {
     };
 
     final required = !optional && param.defaultValue.match(Unset);
-    return new InputSpec(param.name, hxonType, defaultValue, unit, hints, "", required);
+    return InputSpec(param.name, hxonType, defaultValue, unit, hints, "", required);
   }
 
   /** Convert a MachineKit quaternion `AssemblyFrame` to a kernel-free orthonormal `BlueprintPose`. */
@@ -120,15 +120,15 @@ class RecipeBlueprintAdapter {
     final zy = cleanZero(2.0 * (y * z - x * w));
     final zz = cleanZero(1.0 - 2.0 * (x * x + y * y));
 
-    return new BlueprintPose(cleanZero(frame.x), cleanZero(frame.y), cleanZero(frame.z), xx, xy, xz, yx, yy, yz, zx,
+    return BlueprintPose(cleanZero(frame.x), cleanZero(frame.y), cleanZero(frame.z), xx, xy, xz, yx, yy, yz, zx,
       zy, zz);
   }
 
   static function buildBlueprint(recipe:ComponentType, version:String,
       resolved:Map<String, Value>):Result<Blueprint, String> {
     final params = recipe.parameters();
-    final values = new ComponentValues();
-    final canonicalInputs = new Map<String, Value>();
+    final values = ComponentValues();
+    final canonicalInputs = Map<String, Value>();
 
     for (p in params) {
       final raw = resolved.get(p.name);
@@ -152,7 +152,7 @@ class RecipeBlueprintAdapter {
 
     // Pure-data FeatureGraph body carrying deterministic recipe identity & resolved inputs (no CAD kernel call).
     final features:Array<BlueprintFeature> = [
-      new BlueprintFeature("recipe", "machinekit.recipe", [
+      BlueprintFeature("recipe", "machinekit.recipe", [
         "recipeId" => Text(recipe.id),
         "generatorVersion" => Number(recipe.generatorVersion, ""),
         "designation" => Text(component.designation),
@@ -168,16 +168,16 @@ class RecipeBlueprintAdapter {
 
     final ports = buildPorts(component);
     final facets = buildFacets(recipe, component, bom, partNumber, bomKey);
-    return Ok(new Blueprint(recipe.id, version, FeatureGraph(features), ports, facets, []));
+    return Ok(Blueprint(recipe.id, version, FeatureGraph(features), ports, facets, []));
   }
 
   static function buildPorts(component:MachineComponent):Array<BlueprintPort> {
     final ports:Array<BlueprintPort> = [];
-    final connectorByName = new Map<String, Connector>();
-    final usedNames = new Map<String, Bool>();
+    final connectorByName = Map<String, Connector>();
+    final usedNames = Map<String, Bool>();
 
     // Index service ports bound to specific connectors so we can enrich their metadata.
-    final serviceByConnector = new Map<String, ComponentPort>();
+    final serviceByConnector = Map<String, ComponentPort>();
     for (servicePort in component.ports()) {
       if (servicePort.connector != null && !serviceByConnector.exists(servicePort.connector)) {
         serviceByConnector.set(servicePort.connector, servicePort);
@@ -266,13 +266,13 @@ class RecipeBlueprintAdapter {
     ];
 
     final facets:Array<BlueprintFacet> = [
-      new BlueprintFacet("machinekit.purchasing", purchasingFields),
-      new BlueprintFacet("materialkit.material", materialFields)
+      BlueprintFacet("machinekit.purchasing", purchasingFields),
+      BlueprintFacet("materialkit.material", materialFields)
     ];
 
     final engMeta = EngineeringMetadata.of(component);
     if (engMeta != null) {
-      facets.push(new BlueprintFacet("machinekit.engineering-metadata", [
+      facets.push(BlueprintFacet("machinekit.engineering-metadata", [
         "ratingsBasis" => Text('${engMeta.ratingsBasis}'),
         "errorsBasis" => Text('${engMeta.errorsBasis}'),
         "source" => Text(engMeta.source)

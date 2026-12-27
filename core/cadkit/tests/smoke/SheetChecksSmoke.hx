@@ -37,10 +37,11 @@ class SheetChecksSmoke {
       check(SheetChecks.of(part).findings().length == 0,
         "P1-P5 have no manufacturability findings");
     }
-    var shortPart = new SheetBuilder(SheetDemoParts.materialA()), short = shortPart.sheet;
-    var base = shortPart.wall(WallOutline.rectangle(30, 30));
+    final shortPart = SheetBuilder(SheetDemoParts.materialA());
+    final short = shortPart.sheet;
+    final base = shortPart.wall(WallOutline.rectangle(30, 30));
     shortPart.flange(base, 1, 2, Math.PI / 2);
-    var shortReport = SheetChecks.of(short);
+    final shortReport = SheetChecks.of(short);
     check(shortReport.has(ShortFlange), "short flange finding");
     for (finding in shortReport.findings()) {
       if (finding.kind == ShortFlange) {
@@ -56,40 +57,41 @@ class SheetChecksSmoke {
         check(finding.geometry().length > 0, "finding carries its geometry");
       }
     }
-    var tapered = SheetDemoParts.p1();
-    var taperedBend = tapered.bends()[0];
+    final tapered = SheetDemoParts.p1();
+    final taperedBend = tapered.bends()[0];
     tapered.updateWallMaterial(taperedBend.wallB,
-      WallOutline.polygon([new Vec2(0, 0), new Vec2(2, 0), new Vec2(20, 100), new Vec2(0, 100)]));
+      WallOutline.polygon([Vec2(0, 0), Vec2(2, 0), Vec2(20, 100), Vec2(0, 100)]));
     near(FlangeDepth.minimum(tapered.wall(taperedBend.wallB).outline, taperedBend.edgeB),
       2,
       "minimum tapered leg is not its maximum envelope");
     check(SheetChecks.of(tapered).has(ShortFlange), "short tapered end triggers tooling finding");
-    var curved = SheetDemoParts.p1();
-    var curvedBend = curved.bends()[0];
-    var curvedWall = curved.updateWallMaterial(curvedBend.wallB,
-      new WallOutline([
-        Segment.line(new Vec2(0, 0), new Vec2(20, 0)),
-        Segment.line(new Vec2(20, 0), new Vec2(20, 32)),
-        Segment.arc(new Vec2(20, 50), 18, -Math.PI / 2, -Math.PI),
-        Segment.line(new Vec2(20, 68), new Vec2(20, 100)),
-        Segment.line(new Vec2(20, 100), new Vec2(0, 100)),
-        Segment.line(new Vec2(0, 100), new Vec2(0, 0))
+    final curved = SheetDemoParts.p1();
+    final curvedBend = curved.bends()[0];
+    final curvedWall = curved.updateWallMaterial(curvedBend.wallB,
+      WallOutline([
+        Segment.line(Vec2(0, 0), Vec2(20, 0)),
+        Segment.line(Vec2(20, 0), Vec2(20, 32)),
+        Segment.arc(Vec2(20, 50), 18, -Math.PI / 2, -Math.PI),
+        Segment.line(Vec2(20, 68), Vec2(20, 100)),
+        Segment.line(Vec2(20, 100), Vec2(0, 100)),
+        Segment.line(Vec2(0, 100), Vec2(0, 0))
       ]));
     near(FlangeDepth.minimum(curvedWall.outline, curvedBend.edgeB), 2, "arc notch minimum uses an analytic extremum");
     check(SheetChecks.of(curved).has(ShortFlange), "arc notch shortens the effective flange");
-    var stock = SheetDemoParts.materialA();
-    var ringPart = new SheetBuilder(stock), ring = ringPart.sheet;
-    var ringWalls = [for (_ in 0...4) ringPart.wall(WallOutline.rectangle(10, 3))];
+    final stock = SheetDemoParts.materialA();
+    final ringPart = SheetBuilder(stock);
+    final ring = ringPart.sheet;
+    final ringWalls = [for (_ in 0...4) ringPart.wall(WallOutline.rectangle(10, 3))];
     for (i in 0...4) {
       ringPart.bend(ringWalls[i].id,
-        new WallEdge(1),
+        WallEdge(1),
         ringWalls[(i + 1) % 4].id,
-        new WallEdge(3),
+        WallEdge(3),
         Math.PI / 2,
         1);
     }
     ring.rip(4);
-    var ringReport = SheetChecks.of(ring);
+    final ringReport = SheetChecks.of(ring);
     var freeStrip = false;
     for (finding in ringReport.findings()) {
       if (finding.kind == ShortFlange) {
@@ -102,43 +104,43 @@ class SheetChecksSmoke {
       }
     }
     check(freeStrip, "ripped strip does not borrow the detached wall's return length");
-    var limitedPart = new SheetBuilder(new SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process,
-      stock.mechanical, 2, 1)),
-      limited = limitedPart.sheet;
-    var root = limitedPart.wall(WallOutline.rectangle(30, 30));
+    final limitedPart = SheetBuilder(SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process,
+      stock.mechanical, 2, 1));
+    final limited = limitedPart.sheet;
+    final root = limitedPart.wall(WallOutline.rectangle(30, 30));
     limitedPart.flange(root, 1, 20, Math.PI / 2, 1);
     check(SheetChecks.of(limited).has(SmallRadius), "explicit material radius minimum");
     limited.updateBend(limited.bends()[0].id, Math.PI / 2, 1.5);
     check(SheetChecks.of(limited).findings().length == 0, "radius equal to the material minimum is accepted");
-    var grainedPart = new SheetBuilder(new SheetMaterial(stock.id,
+    final grainedPart = SheetBuilder(SheetMaterial(stock.id,
       stock.thickness,
       stock.kFactors,
       stock.process,
       stock.mechanical,
       null,
       null,
-      Math.PI / 2)),
-      grained = grainedPart.sheet;
-    var grainRoot = grainedPart.wall(WallOutline.rectangle(30, 30));
+      Math.PI / 2));
+    final grained = grainedPart.sheet;
+    final grainRoot = grainedPart.wall(WallOutline.rectangle(30, 30));
     grainedPart.flange(grainRoot, 1, 20, Math.PI / 2);
     check(SheetChecks.of(grained).has(AlongGrain), "parallel grain finding");
     for (offset in [0.0, 0.001]) {
-      var angledPart = new SheetBuilder(new SheetMaterial(stock.id,
+      final angledPart = SheetBuilder(SheetMaterial(stock.id,
         stock.thickness,
         stock.kFactors,
         stock.process,
         stock.mechanical,
         null,
         null,
-        Math.PI / 2 - Math.PI / 12 - offset)),
-        angled = angledPart.sheet;
-      var angledRoot = angledPart.wall(WallOutline.rectangle(30, 30));
+        Math.PI / 2 - Math.PI / 12 - offset));
+      final angled = angledPart.sheet;
+      final angledRoot = angledPart.wall(WallOutline.rectangle(30, 30));
       angledPart.flange(angledRoot, 1, 20, Math.PI / 2);
       check(SheetChecks.of(angled).has(AlongGrain) == (offset == 0), "15-degree grain boundary is inclusive");
     }
-    var drilled = SheetDemoParts.p1();
-    drilled.cutHole(1, [Segment.arc(new Vec2(55, 50), 1, 0, -2 * Math.PI)]);
-    var drilledReport = SheetChecks.of(drilled);
+    final drilled = SheetDemoParts.p1();
+    drilled.cutHole(1, [Segment.arc(Vec2(55, 50), 1, 0, -2 * Math.PI)]);
+    final drilledReport = SheetChecks.of(drilled);
     check(drilledReport.has(CutNearBend), "exact hole clearance finding");
     for (finding in drilledReport.findings()) {
       if (finding.kind == CutNearBend) {
@@ -152,62 +154,64 @@ class SheetChecksSmoke {
         }
       }
     }
-    var notched = SheetCutGeometry.apply(SheetDemoParts.p1(),
+    final notched = SheetCutGeometry.apply(SheetDemoParts.p1(),
       1,
-      new WallOutline([Segment.arc(new Vec2(57.5, -1), 2, 0, 2 * Math.PI)]),
+      WallOutline([Segment.arc(Vec2(57.5, -1), 2, 0, 2 * Math.PI)]),
       "end-notch");
     check(SheetChecks.of(notched).has(CutNearBend), "outer cut notch also triggers clearance");
-    var far = SheetCutGeometry.apply(SheetDemoParts.p1(),
+    final far = SheetCutGeometry.apply(SheetDemoParts.p1(),
       1,
-      new WallOutline([Segment.arc(new Vec2(-1, 50), 2, 0, 2 * Math.PI)]),
+      WallOutline([Segment.arc(Vec2(-1, 50), 2, 0, 2 * Math.PI)]),
       "far-notch");
     check(SheetChecks.of(far).findings().length == 0, "far notch is silent");
-    var relievedPart = new SheetBuilder(stock), relieved = relievedPart.sheet;
-    var raw = WallOutline.rectangle(30, 30);
-    var reliefRoot = relievedPart.wall(ReliefGeometry.cut(raw, raw.segment(0, 1), 0, 0, Rectangular, 1, 2, "relief"));
+    final relievedPart = SheetBuilder(stock);
+    final relieved = relievedPart.sheet;
+    final raw = WallOutline.rectangle(30, 30);
+    final reliefRoot = relievedPart.wall(ReliefGeometry.cut(raw, raw.segment(0, 1), 0, 0, Rectangular, 1, 2, "relief"));
     var selected = -1;
-    var identities = reliefRoot.outline.identities()[0];
+    final identities = reliefRoot.outline.identities()[0];
     for (i in 0...identities.length) {
       if (identities[i] == "0:1") selected = i;
     }
     if (selected < 0) throw "lost authored attachment";
     relievedPart.flange(reliefRoot, selected, 20, Math.PI / 2);
     check(SheetChecks.of(relieved).findings().length == 0, "explicit relief boundaries are exempt from cut clearance");
-    var internal = SheetDemoParts.p1();
-    var bend = internal.bends()[0];
-    var allowance = internal.bendAllowance(bend);
+    final internal = SheetDemoParts.p1();
+    final bend = internal.bends()[0];
+    final allowance = internal.bendAllowance(bend);
     internal.updateWallMaterial(bend.wallB,
       WallOutline.polygon([
-        new Vec2(-allowance, -5),
-        new Vec2(37.5, -5),
-        new Vec2(37.5, 100),
-        new Vec2(0, 100),
-        new Vec2(0, 0),
-        new Vec2(-allowance, 0)
+        Vec2(-allowance, -5),
+        Vec2(37.5, -5),
+        Vec2(37.5, 100),
+        Vec2(0, 100),
+        Vec2(0, 0),
+        Vec2(-allowance, 0)
       ]));
     check(SheetChecks.of(internal).has(MissingRelief), "fold line terminates inside the developed blank");
-    var overlappingPart = new SheetBuilder(stock), overlapping = overlappingPart.sheet;
-    var overlapRoot = overlappingPart.wall(WallOutline.rectangle(20, 20));
+    final overlappingPart = SheetBuilder(stock);
+    final overlapping = overlappingPart.sheet;
+    final overlapRoot = overlappingPart.wall(WallOutline.rectangle(20, 20));
     for (edge in [0, 1]) {
-      var side = overlappingPart.flange(overlapRoot, edge, 20, Math.PI / 2);
+      final side = overlappingPart.flange(overlapRoot, edge, 20, Math.PI / 2);
       overlapping.updateWallMaterial(side.id,
-        WallOutline.polygon([new Vec2(0, -10), new Vec2(20, -10), new Vec2(20, 30), new Vec2(0, 30)]));
+        WallOutline.polygon([Vec2(0, -10), Vec2(20, -10), Vec2(20, 30), Vec2(0, 30)]));
     }
     check(SheetChecks.of(overlapping).has(FlatOverlap), "extended adjacent flanges overlap when developed");
-    var line = Segment.line(new Vec2(-10, 0), new Vec2(10, 0));
-    near(SegmentDistance.toLine(Segment.arc(new Vec2(0, 5), 2, 0, 2 * Math.PI), line),
+    final line = Segment.line(Vec2(-10, 0), Vec2(10, 0));
+    near(SegmentDistance.toLine(Segment.arc(Vec2(0, 5), 2, 0, 2 * Math.PI), line),
       3,
       "circle clearance uses its arc, not its chord");
-    near(SegmentDistance.toLine(Segment.arc(new Vec2(0, 5), 2, 0, Math.PI), line),
+    near(SegmentDistance.toLine(Segment.arc(Vec2(0, 5), 2, 0, Math.PI), line),
       5,
       "excluded radial minimum falls back to arc endpoints");
-    near(SegmentDistance.support(Segment.arc(new Vec2(0, 0), 2, 0, 2 * Math.PI), new Vec2(0.6, 0.8)),
+    near(SegmentDistance.support(Segment.arc(Vec2(0, 0), 2, 0, 2 * Math.PI), Vec2(0.6, 0.8)),
       2,
       "arbitrary-direction support is exact");
     var refused = false;
     try {
       FlangeDepth.minimum(WallOutline.rectangle(10, 10),
-        new BendAttachment("missing", Segment.line(new Vec2(20, 0), new Vec2(20, 10))));
+        BendAttachment("missing", Segment.line(Vec2(20, 0), Vec2(20, 10))));
     } catch (error:SheetDiagnosis) {
       refused = error.code == "sheet.flange-depth";
     }

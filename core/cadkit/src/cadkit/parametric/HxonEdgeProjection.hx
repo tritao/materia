@@ -12,10 +12,10 @@ class HxonEdgeProjection {
   final items:ConstrainedSketch;
 
   public function new(id:String, sourceId:String, source:Feature, edge:Shape, sketch:ConstrainedSketch) {
-    final shape = source.currentShape() ?? throw new ParametricError("Missing projection source");
+    final shape = source.currentShape() ?? throw ParametricError("Missing projection source");
     final curve = ExternalProjection.edge(edge, sketch.plane, 1);
-    external = new ExternalGeometry(id, "edge", curve.shape, source, "reference", 0, TopologyFingerprint.capture(edge));
-    items = new ConstrainedSketch(sketch.plane, sketch.units);
+    external = ExternalGeometry(id, "edge", curve.shape, source, "reference", 0, TopologyFingerprint.capture(edge));
+    items = ConstrainedSketch(sketch.plane, sketch.units);
     ExternalProjection.build(external, curve, items);
     block = 'projectEdge #$id { source = "$sourceId" ${HxonEdgeSelector.fields(shape, edge)} }';
   }

@@ -24,9 +24,9 @@ class StockMeshes implements std.Disposable {
   public function new(stock:Stock, coloring:StockColoring) {
     // Size preview chunks to the stock's tile count so small workpieces remesh only
     // the local tiles a cut touches while large sheets stay bounded in part count.
-    var tiles = stock.tilesX() * stock.tilesY();
-    var chunkTiles = tiles <= 256 ? 1 : tiles <= 1024 ? 2 : 4;
-    preview = new StockPreviewWorker(stock, coloring, chunkTiles);
+    final tiles = stock.tilesX() * stock.tilesY();
+    final chunkTiles = tiles <= 256 ? 1 : tiles <= 1024 ? 2 : 4;
+    preview = StockPreviewWorker(stock, coloring, chunkTiles);
   }
 
   /** The stock changed: it is to be contoured again. */
@@ -49,9 +49,9 @@ class StockMeshes implements std.Disposable {
   public function take():Null<Map<Int, GeometryData>> return harvest(true);
 
   function harvest(publish:Bool):Null<Map<Int, GeometryData>> {
-    var updates = preview.take();
+    final updates = preview.take();
     if (updates.length == 0) return null;
-    var changedChunks:Map<Int, GeometryData> = new Map();
+    final changedChunks:Map<Int, GeometryData> = Map();
     for (update in updates) {
       if (chunkMeshes.length
         != update.chunksX * update.chunksY) {
@@ -80,10 +80,14 @@ class StockMeshes implements std.Disposable {
   public function dispose():Void preview.dispose();
 
   static function meshGeometry(meshes:Array<StockMesh>):GeometryData {
-    var vertices = 0, triangles = 0;
-    var positions:Bytes, normals:Bytes, colors:Bytes, indices:Bytes;
+    var vertices = 0;
+    var triangles = 0;
+    var positions:Bytes;
+    var normals:Bytes;
+    var colors:Bytes;
+    var indices:Bytes;
     if (meshes.length == 1) {
-      var mesh = meshes[0];
+      final mesh = meshes[0];
       vertices = mesh.vertexCount;
       triangles = mesh.triangleCount;
       positions = mesh.positions;
@@ -99,7 +103,8 @@ class StockMeshes implements std.Disposable {
       normals = Bytes.alloc(vertices * 12);
       colors = Bytes.alloc(vertices * 4);
       indices = Bytes.alloc(triangles * 12);
-      var vertexBase = 0, indexBase = 0;
+      var vertexBase = 0;
+      var indexBase = 0;
       for (mesh in meshes) {
         positions.blit(vertexBase * 12, mesh.positions, 0, mesh.vertexCount * 12);
         normals.blit(vertexBase * 12, mesh.normals, 0, mesh.vertexCount * 12);
@@ -113,18 +118,18 @@ class StockMeshes implements std.Disposable {
         indexBase += mesh.triangleCount * 3;
       }
     }
-    var geometry = new GeometryData();
+    final geometry = GeometryData();
     geometry.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, vertices, 12);
     geometry.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normals, vertices, 12);
     geometry.addStream(NksceneVertexSemantic.Color0, NksceneVertexFormat.Unorm8x4, colors, vertices, 4);
     geometry.setIndexBuffer(indices, triangles * 3);
     // Bounds of the meshes' own vertices, so a chunk culls as itself.
     if (vertices > 0) {
-      var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-      var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+      final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+      final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
       for (vertex in 0...vertices) {
         for (axis in 0...3) {
-          var value = positions.getFloat(vertex * 12 + axis * 4);
+          final value = positions.getFloat(vertex * 12 + axis * 4);
           if (value < low[axis]) low[axis] = value;
           if (value > high[axis]) high[axis] = value;
         }

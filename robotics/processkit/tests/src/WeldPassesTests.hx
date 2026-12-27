@@ -10,7 +10,7 @@ private class PassFixture implements Skill {
   public var cancels:Int = 0;
   public var updates:Int = 0;
   public var outcome:SkillStatus = Succeeded;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   public function new() {}
   public function start():Void {
     starts++;
@@ -41,9 +41,11 @@ class WeldPassesTests {
       false;
   };
   public static function run():Void {
-    var snapshot = new RobotSnapshot("weld", std.Int64.ofInt(0), std.Int64.ofInt(0), [], [], [], 0, 0);
-    var root = new PassFixture(), fill = new PassFixture(), cap = new PassFixture();
-    var weld = new WeldPasses([() -> root, () -> {
+    final snapshot = RobotSnapshot("weld", std.Int64.ofInt(0), std.Int64.ofInt(0), [], [], [], 0, 0);
+    final root = PassFixture();
+    final fill = PassFixture();
+    final cap = PassFixture();
+    final weld = WeldPasses([() -> root, () -> {
       check(root.updates > 0, "fill factory reads the completed root");
       return fill;
     }, () -> cap], [0.0, 0.5, 0.2]);
@@ -66,7 +68,7 @@ class WeldPassesTests {
     check(root.starts == 1 && fill.starts == 1 && cap.starts == 1, "each pass starts once");
     weld.start();
     root.outcome = Running;
-    var before = root.updates;
+    final before = root.updates;
     weld.update(snapshot, 0.01);
     check(root.updates == before + 1, "running pass updates once per snapshot");
     weld.cancel();
@@ -76,9 +78,10 @@ class WeldPassesTests {
     weld.update(snapshot, 0.1);
     weld.cancel();
     check(root.cancels == 1, "cancel during cooling has no active pass");
-    var failing = new PassFixture(), later = new PassFixture();
+    final failing = PassFixture();
+    final later = PassFixture();
     failing.outcome = Failed("arc fault");
-    var failed = new WeldPasses([() -> failing, () -> later], [0.0, 0.0]);
+    final failed = WeldPasses([() -> failing, () -> later], [0.0, 0.0]);
     failed.start();
     check(switch failed.update(snapshot, 0.1) {
       case Failed(message):

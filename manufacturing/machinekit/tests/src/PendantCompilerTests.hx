@@ -18,13 +18,15 @@ class PendantCompilerTests {
     if (!failed) throw 'Expected rejection: $message';
   }
   static function hex(b:Bytes):String {
-    var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"], out = "";
+    final digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"];
+    var out = "";
     for (i in 0...b.length) out += digits[b.get(i) >> 4] + digits[b.get(i) & 15];
     return out;
   }
   static function join(list:Array<Bytes>):String return list.length == 0 ? "-" : [for (b in list) hex(b)].join(";");
   static function digestHex(d:Int):String {
-    var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"], out = "";
+    final digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"];
+    var out = "";
     for (i in 0...8) out += digits[(d >> (28 - i * 4)) & 15];
     return out;
   }
@@ -32,19 +34,19 @@ class PendantCompilerTests {
   static function vectorPath(name:String = "profiles"):String {
     var dir = std.fs.Files.workingDirectory().toString();
     for (_ in 0...8) {
-      var path = dir + "/manufacturing/machinekit/operator_link/vectors/" + name + ".txt";
+      final path = dir + "/manufacturing/machinekit/operator_link/vectors/" + name + ".txt";
       if (std.fs.Files.metadata(dir + "/manufacturing/machinekit/operator_link").isOk()) return path;
       dir = dir + "/..";
     }
     throw "Cannot find manufacturing/machinekit/operator_link";
   }
   static function line(name:String, p:OperatorProfile):String {
-    var c = PendantCompiler.compile(p, [1, 10, 100], 50, 250);
+    final c = PendantCompiler.compile(p, [1, 10, 100], 50, 250);
     return [name, digestHex(c.digest), hex(c.profile), join(c.reasons), join(c.labels)].join(" ");
   }
 
   static function check(name:String, content:String):Void {
-    var path = vectorPath(name);
+    final path = vectorPath(name);
     if (std.process.Environment.variable("PENDANT_VECTORS") == "write") std.fs.Files.writeText(path, content).unwrap();
     else if (!std.fs.Files.metadata(path).isOk() || std.fs.Files.readText(path).unwrap()
       != content) {
@@ -55,34 +57,35 @@ class PendantCompilerTests {
 
   public static function run():Void {
     // The generated wire class pins the same bytes as the Rust codec test.
-    var s = new PendantState {sequence = 0x1234, wheel_delta = -2, position = 11, step = 2, buttons = 0x2A, flags = 1};
-    var b = s.encode(), expected = [0x34, 0x12, 0xFE, 0xFF, 0x0B, 0x02, 0x2A, 0x01];
+    final s = PendantState {sequence = 0x1234, wheel_delta = -2, position = 11, step = 2, buttons = 0x2A, flags = 1};
+    final b = s.encode();
+    final expected = [0x34, 0x12, 0xFE, 0xFF, 0x0B, 0x02, 0x2A, 0x01];
     for (i in 0...8) {
       if (b.get(i) != expected[i]) throw 'State byte $i is ${b.get(i)}';
     }
-    var back = PendantState.decode(b);
+    final back = PendantState.decode(b);
     if (back.sequence != 0x1234 || back.wheel_delta != -2 || back.position != 11) throw "State round trip";
     s.position = 12;
     rejects("position constraint on encode", () -> s.encode());
-    var bad = Bytes.alloc(8);
+    final bad = Bytes.alloc(8);
     bad.blit(0, b, 0, 8);
     bad.set(7, 4);
     rejects("flags mask on decode", () -> PendantState.decode(bad));
-    var config = new PendantConfig();
+    final config = PendantConfig();
     config.kind = 2;
     rejects("unknown config kind", () -> config.encode());
-    var negative = new PendantProfile {
+    final negative = PendantProfile {
       axes = [for (_ in 0...11) 255],
       timeout_ms = 50,
       host_timeout_ms = 250,
       step_units = [-1, 10, 100]
     };
-    var decoded = PendantProfile.decode(negative.encode());
+    final decoded = PendantProfile.decode(negative.encode());
     if (decoded.step_units[0] != -1 || decoded.step_units[2] != 100) throw "Signed 32-bit round trip";
 
     // Compilation: axes by index, conditions by bit, reasons by id.
-    var hobber = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 50, 250);
-    var record = PendantProfile.decode(hobber.profile);
+    final hobber = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 50, 250);
+    final record = PendantProfile.decode(hobber.profile);
     if (record.axes[0] != 2
       || record.axes[4] != 1 || record.axes[5] != 0 || record.axes[6] != 255) {
       throw "Axis indices";
@@ -93,18 +96,18 @@ class PendantCompilerTests {
     }
     if (hobber.reasons.length != 1 || hobber.labels.length != 14) throw "Reasons and labels";
     if (record.spindle_key != 1 || record.has_spindle != 1 || record.timeout_ms != 50) throw "Spindle key and timeout";
-    var plain = new OperatorProfile("plain",
-      [new OperatorAxis("x", "X")],
+    final plain = OperatorProfile("plain",
+      [OperatorAxis("x", "X")],
       ["x", null, null, null, null, null, null, null, null, null, null],
-      [new OperatorKey(Unused, ""), new OperatorKey(Unused, ""), new OperatorKey(Unused, "")],
+      [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
       [Auto, Jog],
       false,
       false,
       []);
-    var none = PendantCompiler.compile(plain, [1, 10, 100], 50, 250);
+    final none = PendantCompiler.compile(plain, [1, 10, 100], 50, 250);
     if (PendantProfile.decode(none.profile).spindle_key != 255) throw "No spindle key";
-    var same = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 50, 250);
-    var other = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 60, 250);
+    final same = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 50, 250);
+    final other = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 60, 250);
     if (same.digest != hobber.digest || other.digest == hobber.digest) throw "Digest follows content";
     rejects("zero step", () -> PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [0, 10, 100], 50, 250));
     rejects("host timeout", () -> PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 50, 0));
@@ -112,29 +115,29 @@ class PendantCompilerTests {
     rejects("timeout", () -> PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 0, 250));
 
     // Operator frames: layout, CRC and damage detection.
-    var state = new OperatorState {sequence = 7, jog_allowed = 1};
-    var framed = new OperatorFrame(OperatorFrame.STATE, state.encode()).encode();
+    final state = OperatorState {sequence = 7, jog_allowed = 1};
+    final framed = OperatorFrame(OperatorFrame.STATE, state.encode()).encode();
     if (framed.length != 16 || framed.get(0) != 0x4F || framed.get(4) != 4 || framed.get(6) != 4) throw "Frame layout";
     if (OperatorFrame.crc32(Bytes.ofString("123456789"), 9) != -873187034) throw "CRC check value"; // 0xCBF43926
-    var parsed = OperatorFrame.decode(framed);
+    final parsed = OperatorFrame.decode(framed);
     if (parsed.type != OperatorFrame.STATE
       || OperatorState.decode(parsed.payload).sequence != 7) {
       throw "Frame round trip";
     }
-    var damaged = Bytes.alloc(framed.length);
+    final damaged = Bytes.alloc(framed.length);
     damaged.blit(0, framed, 0, framed.length);
     damaged.set(8, 9);
     rejects("frame CRC", () -> OperatorFrame.decode(damaged));
-    rejects("wrong payload size", () -> new OperatorFrame(OperatorFrame.STATE, Bytes.alloc(3)));
-    rejects("unknown type", () -> new OperatorFrame(9, Bytes.alloc(4)));
+    rejects("wrong payload size", () -> OperatorFrame(OperatorFrame.STATE, Bytes.alloc(3)));
+    rejects("unknown type", () -> OperatorFrame(9, Bytes.alloc(4)));
 
     // Shared vectors: the Rust tests decode these same bytes. Set PENDANT_VECTORS=write to refresh.
-    var lines = [
+    final lines = [
       line("drill-tap", ReferenceOperatorProfiles.drillTap()),
       line("hobber", ReferenceOperatorProfiles.hobber())
     ].join("\n") + "\n";
-    var h = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 50, 250);
-    var event = new PendantEvent {
+    final h = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 50, 250);
+    final event = PendantEvent {
       sequence = 9,
       axis = 2,
       flags = 1,
@@ -143,12 +146,12 @@ class PendantCompilerTests {
       refusal = 6,
       reason = 0
     };
-    var frames = [
+    final frames = [
       "state-allowed " + hex(framed),
-      "event-move " + hex(new OperatorFrame(OperatorFrame.EVENT, event.encode()).encode()),
-      "profile-hobber " + hex(new OperatorFrame(OperatorFrame.PROFILE, h.profile).encode()),
-      "reason-hobber-0 " + hex(new OperatorFrame(OperatorFrame.REASON_TEXT, h.reasons[0]).encode()),
-      "config-hobber-axis-5 " + hex(new OperatorFrame(OperatorFrame.CONFIG, h.labels[4]).encode())
+      "event-move " + hex(OperatorFrame(OperatorFrame.EVENT, event.encode()).encode()),
+      "profile-hobber " + hex(OperatorFrame(OperatorFrame.PROFILE, h.profile).encode()),
+      "reason-hobber-0 " + hex(OperatorFrame(OperatorFrame.REASON_TEXT, h.reasons[0]).encode()),
+      "config-hobber-axis-5 " + hex(OperatorFrame(OperatorFrame.CONFIG, h.labels[4]).encode())
     ].join("\n") + "\n";
     check("profiles", lines);
     check("frames", frames);

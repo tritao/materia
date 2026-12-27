@@ -52,9 +52,9 @@ class WorldTcpIntegration {
 
   /** Checks a fresh robotd process against a serial device that stayed powered. */
   public static function runRestartCheck(host:String, port:Int):Void {
-    var runtime = Runtime.start();
-    var world = new RobotWorld();
-    var remote = new RemoteRobot(LOGICAL_ID, IntegrationCredentials.controller());
+    final runtime = Runtime.start();
+    final world = RobotWorld();
+    final remote = RemoteRobot(LOGICAL_ID, IntegrationCredentials.controller());
     world.attach(remote);
     var failure:Null<Exception> = null;
     try {
@@ -63,7 +63,7 @@ class WorldTcpIntegration {
         () -> remote.status() == RobotStatus.Ready,
         "restarted robotd did not become ready");
       waitUntil(runtime, () -> {
-        var state = remote.snapshot();
+        final state = remote.snapshot();
         return state.positions.length == 3 && state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP;
       }, "new host process did not latch the persistent device in emergency-stop");
       world.resetSafety(LOGICAL_ID);
@@ -72,7 +72,7 @@ class WorldTcpIntegration {
         "restarted serial session did not accept an explicit safety reset");
       remote.submit(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, 0.5)], null));
       waitUntil(runtime, () -> {
-        var state = remote.snapshot();
+        final state = remote.snapshot();
         return state.positions.length == 3 && state.positions.get(0) == 0.5;
       }, "restarted host sequence did not reach the still-powered device");
       println("robotd restart negotiated a new safe serial session and reset command sequence");
@@ -83,22 +83,22 @@ class WorldTcpIntegration {
   }
 
   public static function run(host:String, port:Int, cameraFixture:Bool = false):Void {
-    var runtime = Runtime.start();
-    var world = new RobotWorld();
-    var remote = new RemoteRobot(LOGICAL_ID, IntegrationCredentials.controller());
+    final runtime = Runtime.start();
+    final world = RobotWorld();
+    final remote = RemoteRobot(LOGICAL_ID, IntegrationCredentials.controller());
     if (cameraFixture) remote.enableCamera();
     world.attach(remote);
-    var simulationHarness = new robotkit.simulation.SimulationHarness();
-    var simulation = simulationHarness.simulation;
+    final simulationHarness = robotkit.simulation.SimulationHarness();
+    final simulation = simulationHarness.simulation;
     var failure:Null<Exception> = null;
     try {
-      var profile = new robotkit.profile.RobotProfile();
-      var model = new robotkit.model.RobotModel("demo-forklift");
-      var base = model.addLink(new robotkit.model.Link("base"));
-      var leftWheel = model.addLink(new robotkit.model.Link("left wheel", "link/left-wheel"));
-      var rightWheel = model.addLink(new robotkit.model.Link("right wheel", "link/right-wheel"));
-      var carriage = model.addLink(new robotkit.model.Link("fork carriage", "link/carriage"));
-      var leftWheelJoint = model.addJoint(new robotkit.model.Joint("left wheel joint",
+      final profile = robotkit.profile.RobotProfile();
+      final model = robotkit.model.RobotModel("demo-forklift");
+      final base = model.addLink(robotkit.model.Link("base"));
+      final leftWheel = model.addLink(robotkit.model.Link("left wheel", "link/left-wheel"));
+      final rightWheel = model.addLink(robotkit.model.Link("right wheel", "link/right-wheel"));
+      final carriage = model.addLink(robotkit.model.Link("fork carriage", "link/carriage"));
+      final leftWheelJoint = model.addJoint(robotkit.model.Joint("left wheel joint",
         robotkit.model.JointType.Continuous,
         base,
         leftWheel,
@@ -107,7 +107,7 @@ class WorldTcpIntegration {
       leftWheelJoint.limits.lower = -100.0;
       leftWheelJoint.limits.upper = 100.0;
       leftWheelJoint.limits.effort = 100.0;
-      var rightWheelJoint = model.addJoint(new robotkit.model.Joint("right wheel joint",
+      final rightWheelJoint = model.addJoint(robotkit.model.Joint("right wheel joint",
         robotkit.model.JointType.Continuous,
         base,
         rightWheel,
@@ -116,7 +116,7 @@ class WorldTcpIntegration {
       rightWheelJoint.limits.lower = -100.0;
       rightWheelJoint.limits.upper = 100.0;
       rightWheelJoint.limits.effort = 100.0;
-      var liftJoint = model.addJoint(new robotkit.model.Joint("mast lift",
+      final liftJoint = model.addJoint(robotkit.model.Joint("mast lift",
         robotkit.model.JointType.Prismatic,
         base,
         carriage,
@@ -126,34 +126,34 @@ class WorldTcpIntegration {
       liftJoint.limits.velocity = 2.0;
       liftJoint.limits.effort = 100.0;
       profile.mobileBase =
-        new robotkit.profile.RobotMobileConfiguration(robotkit.profile.RobotDriveConfiguration.Differential("joint/left-wheel",
+        robotkit.profile.RobotMobileConfiguration(robotkit.profile.RobotDriveConfiguration.Differential("joint/left-wheel",
         "joint/right-wheel", 0.1, 0.5),
         0.5,
         1.0,
         1.0,
         1.0);
-      profile.forkMechanism = new robotkit.profile.RobotForkConfiguration("joint/lift", 1000.0, 600.0, 1.0);
-      var mount = model.addFrame(new robotkit.model.Frame("sensor mount", base, "demo/sensor-mount"));
+      profile.forkMechanism = robotkit.profile.RobotForkConfiguration("joint/lift", 1000.0, 600.0, 1.0);
+      final mount = model.addFrame(robotkit.model.Frame("sensor mount", base, "demo/sensor-mount"));
       mount.position = [0.2, 0.0, 0.0];
       for (kind in ["joint_encoder", "imu", "lidar"]) {
-        var sensor = model.addSensor(new robotkit.model.Sensor(kind, kind, 0, 'demo/$kind'));
+        final sensor = model.addSensor(robotkit.model.Sensor(kind, kind, 0, 'demo/$kind'));
         sensor.frame = mount;
       }
       if (cameraFixture) {
-        var camera = model.addSensor(new robotkit.model.Sensor("camera", "camera", 0, "demo/camera"));
+        final camera = model.addSensor(robotkit.model.Sensor("camera", "camera", 0, "demo/camera"));
         camera.frame = mount;
       }
-      var localRuntime = simulation.addRobot(robotkit.runtime.RobotRuntimeCompiler.compile(model, profile));
-      var local = new robotkit.simulation.SimulatedRobot("local",
+      final localRuntime = simulation.addRobot(robotkit.runtime.RobotRuntimeCompiler.compile(model, profile));
+      final local = robotkit.simulation.SimulatedRobot("local",
         localRuntime,
         model.name,
         [for (link in model.links) link.name],
         [for (joint in model.joints) joint.name]);
       if (cameraFixture) {
-        var pixels = std.bytes.Bytes.alloc(6);
+        final pixels = std.bytes.Bytes.alloc(6);
         for (index in 0...6) pixels.set(index, index + 1);
         localRuntime.publishCameraFrame("demo/camera",
-          new robotkit.streams.CameraImage(2, 1, "rgb8", pixels),
+          robotkit.streams.CameraImage(2, 1, "rgb8", pixels),
           Int64.ofInt(1),
           Int64.ofInt(1),
           "camera.fixture");
@@ -163,45 +163,45 @@ class WorldTcpIntegration {
       simulationHarness.step(Int64.ofInt(2));
       remote.connect(host, port, runtime.events);
       waitUntil(runtime, () -> remote.status() == RobotStatus.Ready, "RemoteRobot did not become ready");
-      var families = remote.streamCapabilities();
+      final families = remote.streamCapabilities();
       if (!families.contains("essential") || !families.contains("sensor")
         || !families.contains("camera")) {
         throw "robotd Welcome did not report stream capabilities";
       }
       if (remote.id() != LOGICAL_ID) throw "world changed the logical robot ID";
-      var protocolId = remote.protocolRobotId();
+      final protocolId = remote.protocolRobotId();
       if (protocolId == null || Int64.compare(protocolId,
         Int64.ofInt(42)) != 0) {
         throw 'expected protocol robot ID 42, got ${protocolId}';
       }
       waitUntil(runtime, () -> {
-        var capabilities = remote.capabilities();
+        final capabilities = remote.capabilities();
         return capabilities.jointCount == 3 && capabilities.accepts(robotkit.core.JointTargetMode.Position)
           && capabilities.accepts(robotkit.core.JointTargetMode.Velocity)
           && capabilities.accepts(robotkit.core.JointTargetMode.Effort);
       }, "robotd did not advertise all joint target modes");
 
       waitUntil(runtime, () -> {
-        var state = world.snapshot().robot(LOGICAL_ID);
+        final state = world.snapshot().robot(LOGICAL_ID);
         return state != null && state.positions.length > 0;
       }, "remote robot did not publish its initial state");
       if (!remote.capabilities().execution.plans) throw "robotd did not advertise its native plan queue";
-      var initial = remote.snapshot().positions.toArray();
-      var target = initial.copy();
+      final initial = remote.snapshot().positions.toArray();
+      final target = initial.copy();
       target[0] += 0.1;
-      var generated = Trajectory.generateStateToState(initial,
+      final generated = Trajectory.generateStateToState(initial,
         [0.0, 0.0, 0.0],
         [0.0, 0.0, 0.0],
         target,
         [0.5, 0.5, 0.5],
         [0.5, 0.5, 0.5],
         [1.0, 1.0, 1.0]);
-      var planSegments:Array<TrajectorySegment> =
-        [for (segment in generated.segments()) new TrajectorySegment(segment.timeFromStartNs,
+      final planSegments:Array<TrajectorySegment> =
+        [for (segment in generated.segments()) TrajectorySegment(segment.timeFromStartNs,
         segment.durationNs,
         segment.coefficients)];
       generated.dispose();
-      remote.submit(robotkit.core.RobotCommand.ExecutionPlan(new ExecutionPlanSubmission(Int64.ofInt(1001),
+      remote.submit(robotkit.core.RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1001),
         Int64.ofInt(1),
         Int64.ofInt(0),
         0,
@@ -233,15 +233,15 @@ class WorldTcpIntegration {
       try remote.submit(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, 0.9)],
         Int64.ofInt(123))) catch (_:Exception) deadlineRejected = true;
       if (!deadlineRejected) throw "remote adapter forwarded an unmapped absolute deadline";
-      var behavior = new WorldBehaviorRunner(new HoldJointBehavior(0, 0.5));
+      final behavior = WorldBehaviorRunner(HoldJointBehavior(0, 0.5));
       if (behavior.update(remote) != 1) throw "transport-neutral behavior did not submit a remote command";
       waitUntil(runtime, () -> {
-        var state = world.snapshot().robot(LOGICAL_ID);
+        final state = world.snapshot().robot(LOGICAL_ID);
         return state != null && state.id == LOGICAL_ID && state.positions.length > 0 && state.positions.get(0) == 0.5;
       }, "translated world command did not update robotd state");
 
-      var state = world.snapshot().robot(LOGICAL_ID);
-      var position = state?.positions?.get(0) ?? 0.0;
+      final state = world.snapshot().robot(LOGICAL_ID);
+      final position = state?.positions?.get(0) ?? 0.0;
       waitUntil(runtime,
         () -> remote.streams().latestFrames().length == (cameraFixture ? 4 : 3),
         "bulk sensor connection did not publish all frames");
@@ -278,13 +278,13 @@ class WorldTcpIntegration {
       // Same behavior instance, fresh runner per adapter. Compare settled values,
       // not sequence numbers or timestamps from independently ticking clocks.
       var tick = 3;
-      var recordingPath = '/tmp/robotkit-world-tcp-${std.process.Environment.id()}.mcap';
-      var recording = new McapRobotRecording(recordingPath, 1024 * 1024);
-      var recordedTargets:Array<Float> = [];
+      final recordingPath = '/tmp/robotkit-world-tcp-${std.process.Environment.id()}.mcap';
+      final recording = McapRobotRecording(recordingPath, 1024 * 1024);
+      final recordedTargets:Array<Float> = [];
       for (goal in [-0.4, 0.75, 0.0]) {
-        var shared = new HoldJointBehavior(0, goal);
-        var localRunner = new WorldBehaviorRunner(shared);
-        var remoteRunner = new WorldBehaviorRunner(shared);
+        final shared = HoldJointBehavior(0, goal);
+        final localRunner = WorldBehaviorRunner(shared);
+        final remoteRunner = WorldBehaviorRunner(shared);
         if (localRunner.update(local) != 1
           || remoteRunner.update(remote) != 1) {
           throw "shared behavior did not emit one command on each adapter";
@@ -299,7 +299,7 @@ class WorldTcpIntegration {
         simulationHarness.step(Int64.ofInt(tick++));
         simulationHarness.step(Int64.ofInt(tick++));
         waitUntil(runtime, () -> {
-          var value = remote.snapshot();
+          final value = remote.snapshot();
           if (value.positions.length != 3 || value.positions.get(0) != goal) return false;
           for (sensor in value.sensors.toArray()) {
             if (sensor.kind == "joint_encoder"
@@ -309,8 +309,8 @@ class WorldTcpIntegration {
           }
           return false;
         }, "shared behavior failed to converge remotely");
-        var expected = local.snapshot();
-        var actual = remote.snapshot();
+        final expected = local.snapshot();
+        final actual = remote.snapshot();
         recording.recordSnapshot(actual);
         recordedTargets.push(goal);
         if (expected.positions.get(0) != goal || actual.positions.get(0) != expected.positions.get(0)
@@ -340,8 +340,8 @@ class WorldTcpIntegration {
               }
             }
             for (i in 0...sensor.values.length) {
-              var expectedValue = sensor.values.get(i);
-              var actualValue = other.values.get(i);
+              final expectedValue = sensor.values.get(i);
+              final actualValue = other.values.get(i);
               if (Math.abs(actualValue - expectedValue)
                 > 1e-9) {
                 throw 'sensor measurements differ for ${sensor.sensorId}[$i]: expected=$expectedValue actual=$actualValue';
@@ -352,15 +352,15 @@ class WorldTcpIntegration {
         }
       }
       recording.close();
-      var loaded = McapRecordingReader.load(recordingPath);
-      var replay = new ReplayRobot(LOGICAL_ID, loaded);
+      final loaded = McapRecordingReader.load(recordingPath);
+      final replay = ReplayRobot(LOGICAL_ID, loaded);
       for (index in 0...recordedTargets.length) {
         if (index > 0 && !replay.advance()) throw "replay ended before recorded observations";
         if (replay.snapshot().positions.get(0)
           != recordedTargets[index]) {
           throw "replay changed the recorded observation sequence";
         }
-        if (new WorldBehaviorRunner(new HoldJointBehavior(0,
+        if (WorldBehaviorRunner(HoldJointBehavior(0,
           recordedTargets[index])).update(replay) != 1) {
           throw "replayed observation changed behavior output";
         }
@@ -376,25 +376,25 @@ class WorldTcpIntegration {
       ],
         null));
       waitUntil(runtime, () -> {
-        var remoteState = remote.snapshot();
+        final remoteState = remote.snapshot();
         return remoteState.positions.length == 3
           && remoteState.positions.get(0) == 0.25 && remoteState.velocities.get(1) > 0.0
           && remoteState.efforts.get(2) != 0.0;
       }, "atomic mixed-mode target batch did not reach robotd runtime");
-      var mobileBase = MobileBase.fromRobot(remote, model, profile);
-      var localization = new WheelOdometryLocalization(mobileBase);
-      var current = remote.snapshot();
-      var estimate = localization.update(current);
-      var goalPose = new Pose2(estimate.pose.x + 0.1, estimate.pose.y, estimate.pose.yaw);
-      var grid = new OccupancyGrid2(0.1, new Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
-      var costmap = new Costmap2(grid, 0.25);
-      var navigation = new Navigation(mobileBase, localization, 0.2, 0.2, 0.8);
-      var navigator = new Navigator(navigation, new AStarPlanner(costmap), costmap);
-      var goTo = new GoTo(navigator, new NavigationGoal(goalPose, "odom", 0.01, 0.05), snapshot -> {
+      final mobileBase = MobileBase.fromRobot(remote, model, profile);
+      final localization = WheelOdometryLocalization(mobileBase);
+      final current = remote.snapshot();
+      final estimate = localization.update(current);
+      final goalPose = Pose2(estimate.pose.x + 0.1, estimate.pose.y, estimate.pose.yaw);
+      final grid = OccupancyGrid2(0.1, Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
+      final costmap = Costmap2(grid, 0.25);
+      final navigation = Navigation(mobileBase, localization, 0.2, 0.2, 0.8);
+      final navigator = Navigator(navigation, AStarPlanner(costmap), costmap);
+      final goTo = GoTo(navigator, NavigationGoal(goalPose, "odom", 0.01, 0.05), snapshot -> {
         localization.update(snapshot);
-        return new PerceptionSnapshot();
+        return PerceptionSnapshot();
       });
-      var skillRunner = new SkillRunner();
+      final skillRunner = SkillRunner();
       if (!(switch (skillRunner.start(goTo)) {
         case SkillStatus.Running: true;
         default: false;
@@ -410,7 +410,7 @@ class WorldTcpIntegration {
         throw "RemoteRobot GoTo did not remain active after its first update";
       }
       waitUntil(runtime, () -> {
-        var remoteState = remote.snapshot();
+        final remoteState = remote.snapshot();
         return remoteState.velocities.length == 3 && remoteState.velocities.get(0) > 0.0
           && remoteState.velocities.get(1) > 0.0;
       }, "GoTo did not send an atomic two-wheel velocity target through robotd");
@@ -423,28 +423,28 @@ class WorldTcpIntegration {
         throw "SkillRunner did not cancel RemoteRobot GoTo cleanly";
       }
 
-      var facility = new Facility("serial-facility", "Serial integration facility");
-      facility.addZone(new Zone("floor", "Floor", "map", robotkit.mobile.Footprint.rectangle(5.0, 5.0)));
-      var receiving = new Station("receiving", "Receiving", "floor", "map", new Pose2());
-      var staging = new Station("staging", "Staging", "floor", "map", new Pose2(0.1, 0.0, 0.0));
+      final facility = Facility("serial-facility", "Serial integration facility");
+      facility.addZone(Zone("floor", "Floor", "map", robotkit.mobile.Footprint.rectangle(5.0, 5.0)));
+      final receiving = Station("receiving", "Receiving", "floor", "map", Pose2());
+      final staging = Station("staging", "Staging", "floor", "map", Pose2(0.1, 0.0, 0.0));
       facility.addStation(receiving);
       facility.addStation(staging);
-      facility.addLane(new Lane("receiving-to-staging",
+      facility.addLane(Lane("receiving-to-staging",
         receiving.id,
         staging.id,
-        new Path([receiving.pose, staging.pose], "map"),
+        Path([receiving.pose, staging.pose], "map"),
         1.5,
         0.5));
-      var fleet = new Fleet("serial-fleet", world);
+      final fleet = Fleet("serial-fleet", world);
       fleet.addRobot(LOGICAL_ID);
-      var mission = new Mission("serial-transport",
+      final mission = Mission("serial-transport",
         "Serial robot transport",
-        [new Transport("transport-pallet", receiving.id, staging.id, new Payload(100.0, 0.8, 0.6, 0.4, 0.4))]);
-      var assignmentValue = new Dispatcher(fleet).dispatch(mission);
+        [Transport("transport-pallet", receiving.id, staging.id, Payload(100.0, 0.8, 0.6, 0.4, 0.4))]);
+      final assignmentValue = Dispatcher(fleet).dispatch(mission);
       if (assignmentValue == null) throw "serial robot was not assigned the facility mission";
-      var assignment:FleetAssignment = assignmentValue ?? throw new Exception("Missing assignment");
-      var missionFactory = new SerialTransportSkillFactory(model, profile);
-      var executor = new MissionExecutor(fleet, assignment, facility, missionFactory);
+      final assignment:FleetAssignment = assignmentValue ?? throw Exception("Missing assignment");
+      final missionFactory = SerialTransportSkillFactory(model, profile);
+      final executor = MissionExecutor(fleet, assignment, facility, missionFactory);
       executor.start();
       var missionStatus = executor.status;
       var missionTicks = 0;
@@ -503,25 +503,20 @@ class WorldTcpIntegration {
 }
 
 private class SerialTransportSkillFactory implements materia.automation.mission.TaskSkillFactory {
-  final model:robotkit.model.RobotModel;
-  final profile:robotkit.profile.RobotProfile;
 
-  public function new(model:robotkit.model.RobotModel, profile:robotkit.profile.RobotProfile) {
-    this.model = model;
-    this.profile = profile;
-  }
+  public function new(final model:robotkit.model.RobotModel, final profile:robotkit.profile.RobotProfile) {}
 
   public function create(task:Task, robot:robotkit.core.Robot, facility:Facility):robotkit.skill.Skill {
     return switch task.kind {
       case TaskKind.Transport:
-        var transport = cast(task, Transport);
-        var route = new FacilityRouter(facility).route(transport.pickupStationId, transport.destinationStationId);
-        var base = MobileBase.fromRobot(robot, model, profile);
-        var localization = new WheelOdometryLocalization(base, route.path.frameId);
-        var navigation = new Navigation(base, localization, 0.2, route.maximumSpeedMetersPerSecond, 1.0);
-        var goalStation = facility.station(transport.destinationStationId);
+        final transport = cast(task, Transport);
+        final route = FacilityRouter(facility).route(transport.pickupStationId, transport.destinationStationId);
+        final base = MobileBase.fromRobot(robot, model, profile);
+        final localization = WheelOdometryLocalization(base, route.path.frameId);
+        final navigation = Navigation(base, localization, 0.2, route.maximumSpeedMetersPerSecond, 1.0);
+        final goalStation = facility.station(transport.destinationStationId);
         if (goalStation == null) throw "transport mission destination is missing";
-        new FollowPath(navigation, route.path, new NavigationGoal(goalStation.pose, goalStation.frameId, 0.02, 0.1));
+        FollowPath(navigation, route.path, NavigationGoal(goalStation.pose, goalStation.frameId, 0.02, 0.1));
       case _:
         throw 'serial integration does not support task kind ${task.kind}';
     }

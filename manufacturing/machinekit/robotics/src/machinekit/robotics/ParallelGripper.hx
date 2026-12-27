@@ -11,17 +11,15 @@ import materia.assembly.AssemblyFrames;
 class ParallelGripper extends MachineAssembly {
   public static inline final FINGER_LEFT:String = "fingerLeft";
   public static inline final FINGER_RIGHT:String = "fingerRight";
-  public final spec:ParallelGripperSpec;
 
-  public function new(spec:ParallelGripperSpec) {
+  public function new(public final spec:ParallelGripperSpec) {
     super();
     if (spec == null) throw "Parallel gripper assembly needs one assumed size specification";
-    this.spec = spec;
-    var body = new ParallelGripperBody(spec);
-    var left = new ParallelGripperJaw(spec, -1);
-    var right = new ParallelGripperJaw(spec, 1);
-    var cylinder:PneumaticCylinder = spec.cylinder();
-    var cushion = cylinder.endStopCompliance;
+    final body = ParallelGripperBody(spec);
+    final left = ParallelGripperJaw(spec, -1);
+    final right = ParallelGripperJaw(spec, 1);
+    final cylinder:PneumaticCylinder = spec.cylinder();
+    final cushion = cylinder.endStopCompliance;
     withGroup("Guide and jaws", () -> {
       addComponent("body", body);
       addComponent("jawLeft", left);
@@ -29,8 +27,8 @@ class ParallelGripper extends MachineAssembly {
       addComponent("rod", cylinder.movingRod());
     });
     withGroup("Fingers", () -> {
-      addComponent(FINGER_LEFT, new ParallelGripperFinger(spec, -1));
-      addComponent(FINGER_RIGHT, new ParallelGripperFinger(spec, 1));
+      addComponent(FINGER_LEFT, ParallelGripperFinger(spec, -1));
+      addComponent(FINGER_RIGHT, ParallelGripperFinger(spec, 1));
     });
     addMateOnAxis("jaw-left-slide",
       "prismatic",
@@ -38,7 +36,7 @@ class ParallelGripper extends MachineAssembly {
       "leftGuide",
       "jawLeft",
       "start",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: spec.jawTravel(), velocity: spec.cylinderSpeed, effort: null, overtravel: cushion});
     addMateOnAxis("jaw-right-slide",
@@ -47,20 +45,20 @@ class ParallelGripper extends MachineAssembly {
       "rightGuide",
       "jawRight",
       "start",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       0,
       {lower: -spec.jawTravel(), upper: 0, velocity: spec.cylinderSpeed, effort: null, overtravel: cushion});
     addCoupling("jaw-mirror", "jaw-left-slide", "jaw-right-slide", -1);
     addMate("finger-left-mount", "fixed", "jawLeft", "fingerSeat", FINGER_LEFT, "mount");
     addMate("finger-right-mount", "fixed", "jawRight", "fingerSeat", FINGER_RIGHT, "mount");
-    var cylinderPose = AssemblyFrames.compose(AssemblyFrames.translation(spec.cylinderStartX(), 0,
+    final cylinderPose = AssemblyFrames.compose(AssemblyFrames.translation(spec.cylinderStartX(), 0,
       spec.cylinderAxisZ()),
       AssemblyFrames.turnY(Math.PI / 2));
     withGroup("Actuator", () -> addComponent("cylinder", cylinder, cylinderPose));
     // A side bracket carries the barrel without blocking its underside air ports.
-    var supportZ = spec.cylinderAxisZ() - cylinder.bodyWidth / 2;
-    var outsideY = spec.supportSideReach();
-    var bracket = new BlockBracket("gripper cylinder support",
+    final supportZ = spec.cylinderAxisZ() - cylinder.bodyWidth / 2;
+    final outsideY = spec.supportSideReach();
+    final bracket = BlockBracket("gripper cylinder support",
       [
         {
           min: [spec.cylinderStartX(), spec.bodyDepth / 2, supportZ],
@@ -76,7 +74,7 @@ class ParallelGripper extends MachineAssembly {
         }
       ]);
     withGroup("Actuator", () -> addComponent("cylinderBracket", bracket));
-    var bracketSeat = AssemblyFrames.axial(
+    final bracketSeat = AssemblyFrames.axial(
       -spec.bodyWidth / 2 + ParallelGripperSpec.CYLINDER_BRACKET_LAP / 2,
       spec.bodyDepth / 2,
       supportZ + ParallelGripperSpec.CYLINDER_BRACKET_LAP);
@@ -106,7 +104,7 @@ class ParallelGripper extends MachineAssembly {
         effort: null
       },
       0.25);
-    var gripWindow = spec.grippedTravelWindow();
+    final gripWindow = spec.grippedTravelWindow();
     addSwitch("gripped",
       "jaw-left-slide",
       {lower: gripWindow.lower, upper: gripWindow.upper, velocity: null, effort: null},

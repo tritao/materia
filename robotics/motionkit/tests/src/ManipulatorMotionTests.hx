@@ -52,44 +52,45 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
   }
 
   public function testCompiledManipulatorMotion():Void {
-    var fixture = buildContractArmFixture();
+    final fixture = buildContractArmFixture();
     for (joint in fixture.model.joints) joint.limits.maxAcceleration = 4.0;
-    var harness = new SimulationHarness(0.01);
-    var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
-    blueprint.channels.push(new ProcessChannelDeclaration("compiled.enabled", ProcessEventValue.Digital(false)));
-    var runtime = harness.simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot("compiled-arm",
+    final harness = SimulationHarness(0.01);
+    final blueprint = RobotRuntimeCompiler.compile(fixture.model, robotkit.profile.RobotProfile());
+    blueprint.channels.push(ProcessChannelDeclaration("compiled.enabled", ProcessEventValue.Digital(false)));
+    final runtime = harness.simulation.addRobot(blueprint);
+    final robot = SimulatedRobot("compiled-arm",
       runtime,
       fixture.model.name,
       [for (link in fixture.model.links) link.name],
       [for (joint in fixture.model.joints) joint.name]);
-    var solver = new ManipulatorKinematics(fixture.arm, 1e-8);
-    var compiler = new ProgramCompiler(solver,
-      new ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
+    final solver = ManipulatorKinematics(fixture.arm, 1e-8);
+    final compiler = ProgramCompiler(solver,
+      ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
       "work",
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 4.0],
       [for (_ in 0...6) 20.0],
       [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
-    var ready = false,
-      motion = new ManipulatorMotion(robot,
-        compiler,
-        _ -> EventValue.Digital(ready),
-        () -> runtime.pollEvents());
-    var origin = [for (_ in 0...6) 0.0], goal = origin.copy();
+    var ready = false;
+    final motion = ManipulatorMotion(robot,
+      compiler,
+      _ -> EventValue.Digital(ready),
+      () -> runtime.pollEvents());
+    final origin = [for (_ in 0...6) 0.0];
+    final goal = origin.copy();
     goal[0] = 0.02;
-    var program = new MotionProgram([
-      MotionOp.MoveJ(MoveTarget.JointTarget(goal), new MotionOptions(), Blend.ExactStop),
+    final program = MotionProgram([
+      MotionOp.MoveJ(MoveTarget.JointTarget(goal), MotionOptions(), Blend.ExactStop),
       MotionOp.SetOutput("compiled.enabled", EventValue.Digital(true)),
       MotionOp.WaitInput("ready", InputPredicate.Equals(EventValue.Digital(true)), 3.0),
       MotionOp.Dwell(0.1),
-      MotionOp.MoveJ(MoveTarget.JointTarget(origin), new MotionOptions(), Blend.ExactStop),
+      MotionOp.MoveJ(MoveTarget.JointTarget(origin), MotionOptions(), Blend.ExactStop),
       MotionOp.Dwell(0.1),
       MotionOp.SetOutput("compiled.enabled", EventValue.Digital(false))
     ]);
-    var compiled = compiler.compile(program, origin, Int64.ofInt(700));
-    var workers = ProgramPlanner.active();
+    final compiled = compiler.compile(program, origin, Int64.ofInt(700));
+    final workers = ProgramPlanner.active();
     throws(() -> motion.setSpeedOverride(0.5),
       "an executor without a published clock rejects feed override before submission");
     near(motion.speedOverride, 1.0, "rejected idle override preserves the validated execution clock", 0);
@@ -100,7 +101,9 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     check(ProgramPlanner.active() == workers, "precompiled submission starts no planning worker");
     throws(() -> motion.setSpeedOverride(0.5), "running compiled plans retain their validated process clock");
     near(motion.speedOverride, 1.0, "rejected compiled override does not change motion state", 0);
-    var tick = 0, sawWait = false, sawDwell = false;
+    var tick = 0;
+    var sawWait = false;
+    var sawDwell = false;
     for (i in 0...400) {
       switch motion.progress().barrier {
         case WaitInput(_, _, _):
@@ -118,7 +121,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       'precompiled motion completes through wait/dwell barriers: ${motion.failure}');
     near(robot.snapshot().positions.get(0), 0.0, "precompiled program reaches its selected endpoint", 1e-4);
     check(sawWait && sawDwell, "runtime progress identifies the actual wait and dwell barriers");
-    var fired = motion.firedEvents();
+    final fired = motion.firedEvents();
     check(fired.any(event -> event.channel == "compiled.enabled" && switch event.value {
       case ProcessEventValue.Digital(true):
         true;
@@ -131,13 +134,13 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       default:
         false;
     }), "precompiled runtime retains engagement off events");
-    var metrics = motion.planningMetrics();
+    final metrics = motion.planningMetrics();
     check(metrics.seconds == 0 && metrics.numericIkSolves == 0,
       "precompiled execution performs no additional compilation");
-    var stale = compiler.compile(program, origin, Int64.ofInt(700));
+    final stale = compiler.compile(program, origin, Int64.ofInt(700));
     throws(() -> motion.runCompiled(stale), "precompiled execution rejects previously used plan ids");
     stale.dispose();
-    motion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal), new MotionOptions(), Blend.ExactStop)]));
+    motion.run(MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal), MotionOptions(), Blend.ExactStop)]));
     for (_ in 0...300) {
       motion.update(0.01);
       harness.step(Int64.ofInt(++tick));
@@ -146,7 +149,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     check(motion.completed && motion.failure == null,
       "normal worker planning continues with unused ids after compiled execution");
     // A program started without waiting returns at once, runs while its first plan is made, and then goes like any other.
-    motion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(origin), new MotionOptions(),
+    motion.run(MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(origin), MotionOptions(),
       Blend.ExactStop)]),
       false);
     check(motion.running && !motion.completed && motion.failure == null,
@@ -159,14 +162,15 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     check(motion.completed && motion.failure == null, 'a program started without waiting completes: ${motion.failure}');
     // Adjacent plans shorter than an owner update must share the clock too:
     // submitting one plan per tick would introduce a dwell at every seam.
-    var shortOps:Array<MotionOp> = [];
+    final shortOps:Array<MotionOp> = [];
     for (i in 0...30) {
-      var target = origin.copy();
+      final target = origin.copy();
       target[0] = i % 2 == 0 ? 1e-8 : 0.0;
-      shortOps.push(MotionOp.MoveJ(MoveTarget.JointTarget(target), new MotionOptions(), Blend.ExactStop));
+      shortOps.push(MotionOp.MoveJ(MoveTarget.JointTarget(target), MotionOptions(), Blend.ExactStop));
     }
-    var shortPlans = compiler.compile(new MotionProgram(shortOps), origin, motion.compilationPlanId());
-    var expectedSeconds = 0.0, shortCount = 0;
+    final shortPlans = compiler.compile(MotionProgram(shortOps), origin, motion.compilationPlanId());
+    var expectedSeconds = 0.0;
+    var shortCount = 0;
     for (block in shortPlans.blocks) {
       for (plan in block.plans) {
         expectedSeconds += plan.durationSeconds;
@@ -175,7 +179,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     }
     check(shortCount == 30 && expectedSeconds < shortCount * 0.01,
       "the short-plan fixture retains thirty real plans shorter than an owner update");
-    var began = tick;
+    final began = tick;
     motion.runCompiled(shortPlans);
     for (_ in 0...200) {
       motion.update(0.01);
@@ -183,17 +187,17 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       if (motion.completed || motion.failure != null) break;
     }
     check(motion.completed && motion.failure == null, 'sub-tick compiled plans complete: ${motion.failure}');
-    var shortElapsed = (tick - began) * 0.01;
+    final shortElapsed = (tick - began) * 0.01;
     println('Sub-tick compiled clock: $shortElapsed executed, $expectedSeconds planned');
     // Round completion to the owner cadence before allowing the initial and
     // final observations. Repeated seam dwells would still cost thirty ticks.
-    var observedEnd = Math.ceil(expectedSeconds / 0.01) * 0.01;
+    final observedEnd = Math.ceil(expectedSeconds / 0.01) * 0.01;
     check(shortElapsed <= observedEnd + 2 * 0.01,
       'sub-tick plans add at most two owner observations: $shortElapsed vs $expectedSeconds');
     // Hold arrives deterministically before update can consume the first asynchronous plan.
-    var heldStart = robot.snapshot().setpointPositions.toArray();
-    var startupMove = new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),
-      new MotionOptions(),
+    final heldStart = robot.snapshot().setpointPositions.toArray();
+    final startupMove = MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),
+      MotionOptions(),
       Blend.ExactStop)]);
     motion.run(startupMove, false);
     motion.hold();
@@ -217,7 +221,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       motion.update(0.01);
       harness.step(Int64.ofInt(++tick));
     }
-    var heldPosition = robot.snapshot().setpointPositions;
+    final heldPosition = robot.snapshot().setpointPositions;
     for (joint in 0...heldStart.length) {
       near(heldPosition.get(joint),
         heldStart[joint],
@@ -232,7 +236,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       if (motion.completed || motion.failure != null) break;
     }
     check(motion.completed && motion.failure == null, "resuming a startup hold executes the program");
-    motion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(origin), new MotionOptions(),
+    motion.run(MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(origin), MotionOptions(),
       Blend.ExactStop)]),
       false);
     motion.hold();
@@ -255,8 +259,8 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     }
     check(motion.completed && motion.failure == null, "aborted startup hold does not leak into a later program");
     // One that cannot be planned fails when its plan is not made, not at the call, and leaves the motion idle.
-    motion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget([for (_ in origin) 1.0e6]),
-      new MotionOptions(),
+    motion.run(MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget([for (_ in origin) 1.0e6]),
+      MotionOptions(),
       Blend.ExactStop)]),
       false);
     check(motion.running && motion.failure == null,
@@ -272,21 +276,21 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
   }
 
   public function testManipulatorMotion():Void {
-    var fixture = buildContractArmFixture();
+    final fixture = buildContractArmFixture();
     for (joint in fixture.model.joints) joint.limits.maxAcceleration = 4.0;
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
-    blueprint.channels.push(new ProcessChannelDeclaration("sprayer.enabled", ProcessEventValue.Digital(false)));
-    var runtime = simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot("program-arm",
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final blueprint = RobotRuntimeCompiler.compile(fixture.model, robotkit.profile.RobotProfile());
+    blueprint.channels.push(ProcessChannelDeclaration("sprayer.enabled", ProcessEventValue.Digital(false)));
+    final runtime = simulation.addRobot(blueprint);
+    final robot = SimulatedRobot("program-arm",
       runtime,
       fixture.model.name,
       [for (link in fixture.model.links) link.name],
       [for (joint in fixture.model.joints) joint.name]);
-    var solver = new ManipulatorKinematics(fixture.arm, 1e-8);
-    var limits = new ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0));
-    var compiler = new ProgramCompiler(solver,
+    final solver = ManipulatorKinematics(fixture.arm, 1e-8);
+    final limits = ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0));
+    final compiler = ProgramCompiler(solver,
       limits,
       "work",
       [for (_ in 0...6) 2.0],
@@ -294,7 +298,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       [for (_ in 0...6) 20.0],
       [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
-    var unsupported = new RuntimeRobotAdapter("unsupported-arm",
+    final unsupported = RuntimeRobotAdapter("unsupported-arm",
       runtime,
       fixture.model.name,
       [for (link in fixture.model.links) link.name],
@@ -303,27 +307,27 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       false,
       "simulated runtime fault",
       robotkit.core.ExecutionCapabilities.unavailable());
-    throws(() -> new ManipulatorMotion(unsupported,
+    throws(() -> ManipulatorMotion(unsupported,
       compiler,
       _ -> null,
       () -> runtime.pollEvents()),
       "manipulator requires plan support at construction");
     var ready = false;
-    var motion = new ManipulatorMotion(robot,
+    final motion = ManipulatorMotion(robot,
       compiler,
       _ -> EventValue.Digital(ready),
       () -> runtime.pollEvents());
-    motion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget([0.1]),
-      new MotionOptions(), Blend.ExactStop)]));
+    motion.run(MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget([0.1]),
+      MotionOptions(), Blend.ExactStop)]));
     check(!motion.running && motion.failure != null && motion.failure.contains("Motion program op 0"),
       "manipulator reports compiler diagnostics");
-    var first = [0.02, 0.0, 0.0, 0.0, 0.0, 0.0];
-    var second = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
-    motion.run(new MotionProgram([
-      MotionOp.MoveJ(MoveTarget.JointTarget(first), new MotionOptions(), Blend.ExactStop),
+    final first = [0.02, 0.0, 0.0, 0.0, 0.0, 0.0];
+    final second = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    motion.run(MotionProgram([
+      MotionOp.MoveJ(MoveTarget.JointTarget(first), MotionOptions(), Blend.ExactStop),
       MotionOp.SetOutput("sprayer.enabled", EventValue.Digital(true)),
       MotionOp.WaitInput("ready", InputPredicate.Equals(EventValue.Digital(true)), 3.0),
-      MotionOp.MoveJ(MoveTarget.JointTarget(second), new MotionOptions(), Blend.ExactStop),
+      MotionOp.MoveJ(MoveTarget.JointTarget(second), MotionOptions(), Blend.ExactStop),
       MotionOp.SetOutput("sprayer.enabled", EventValue.Digital(false))
     ]));
     check(motion.progress().guarantees != null, "manipulator progress includes the active plan guarantees");
@@ -338,8 +342,8 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     near(robot.snapshot().positions.get(0), 0.0, "manipulator returns to initial joint position", 1e-3);
     check(motion.firedEvents().length >= 2, "manipulator reports process events from both blocks");
     ready = false;
-    motion.run(new MotionProgram([
-      MotionOp.MoveJ(MoveTarget.JointTarget(first), new MotionOptions(), Blend.ExactStop),
+    motion.run(MotionProgram([
+      MotionOp.MoveJ(MoveTarget.JointTarget(first), MotionOptions(), Blend.ExactStop),
       MotionOp.SetOutput("sprayer.enabled", EventValue.Digital(true)),
       MotionOp.WaitInput("ready", InputPredicate.Equals(EventValue.Digital(true)), 0.2)
     ]));
@@ -359,27 +363,27 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     }), "timeout abort produces a safe output transition");
     simulationHarness.dispose();
 
-    var pathSimulationHarness = new SimulationHarness(0.01);
-    var pathSimulation = pathSimulationHarness.simulation;
-    var pathBlueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
-    pathBlueprint.channels.push(new ProcessChannelDeclaration("sprayer.enabled", ProcessEventValue.Digital(false)));
-    var pathRuntime = pathSimulation.addRobot(pathBlueprint);
-    var pathRobot = new SimulatedRobot("path-arm",
+    final pathSimulationHarness = SimulationHarness(0.01);
+    final pathSimulation = pathSimulationHarness.simulation;
+    final pathBlueprint = RobotRuntimeCompiler.compile(fixture.model, robotkit.profile.RobotProfile());
+    pathBlueprint.channels.push(ProcessChannelDeclaration("sprayer.enabled", ProcessEventValue.Digital(false)));
+    final pathRuntime = pathSimulation.addRobot(pathBlueprint);
+    final pathRobot = SimulatedRobot("path-arm",
       pathRuntime,
       fixture.model.name,
       [for (link in fixture.model.links) link.name],
       [for (joint in fixture.model.joints) joint.name]);
-    var pathMotion = new ManipulatorMotion(pathRobot,
+    final pathMotion = ManipulatorMotion(pathRobot,
       compiler,
       _ -> null,
       () -> pathRuntime.pollEvents());
-    var origin = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
-    var destination = origin.copy();
+    final origin = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
+    final destination = origin.copy();
     destination[0] = 0.2;
     destination[0] += 0.2;
     var pathTick = 0;
-    pathMotion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(origin),
-      new MotionOptions(),
+    pathMotion.run(MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(origin),
+      MotionOptions(),
       Blend.ExactStop)]));
     for (_ in 0...500) {
       pathMotion.update(0.01);
@@ -387,16 +391,16 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       if (!pathMotion.running) break;
     }
     check(pathMotion.completed, 'arm reaches FollowPath start: ${pathMotion.failure}');
-    var path = new PosePath("work",
-      [new PoseLine(new PoseWaypoint(solver.forward(origin), 0.01, 0.04),
-      new PoseWaypoint(solver.forward(destination), 0.01, 0.04),
+    final path = PosePath("work",
+      [PoseLine(PoseWaypoint(solver.forward(origin), 0.01, 0.04),
+      PoseWaypoint(solver.forward(destination), 0.01, 0.04),
       OrientationPolicy.Interpolated,
       0.1,
       0.05)]);
-    pathMotion.run(new MotionProgram([MotionOp.FollowPath(path,
+    pathMotion.run(MotionProgram([MotionOp.FollowPath(path,
       "work",
       0.05,
-      [new PathEvent(path.length() * 0.95, "sprayer.enabled", EventValue.Digital(true), 0.0,
+      [PathEvent(path.length() * 0.95, "sprayer.enabled", EventValue.Digital(true), 0.0,
       HoldPolicy.SafeWhileHeld)])]));
     check(pathMotion.running, 'FollowPath starts: ${pathMotion.failure}');
     for (_ in 0...10) {
@@ -408,8 +412,8 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       pathMotion.update(0.01);
       pathSimulationHarness.step(Int64.ofInt(pathTick++));
     }
-    var heldDistance = pathMotion.progress().pathDistance;
-    var heldPose = solver.forward(pathRobot.snapshot().positions.toArray());
+    final heldDistance = pathMotion.progress().pathDistance;
+    final heldPose = solver.forward(pathRobot.snapshot().positions.toArray());
     check(motionkit.path.PoseMath.distance(heldPose, path.waypointAt(heldDistance).pose) < 0.02,
       "held FollowPath remains on the authored path");
     check(pathMotion.firedEvents().length == 0, "hold delays the later process event");
@@ -421,18 +425,18 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     }
     check(pathMotion.completed && pathMotion.firedEvents().length > 0,
       'held FollowPath completes and fires its event after resume: ${pathMotion.failure}');
-    pathMotion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(origin),
-      new MotionOptions(),
+    pathMotion.run(MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(origin),
+      MotionOptions(),
       Blend.ExactStop)]));
     for (_ in 0...5) {
       pathMotion.update(0.01);
       pathSimulationHarness.step(Int64.ofInt(pathTick++));
     }
     pathMotion.abort();
-    var independent = new ProgramPlanner(compiler,
-      new MotionProgram([
-        MotionOp.MoveJ(MoveTarget.JointTarget(destination), new MotionOptions(), Blend.ExactStop),
-        MotionOp.MoveJ(MoveTarget.JointTarget(origin), new MotionOptions(), Blend.ExactStop)
+    final independent = ProgramPlanner(compiler,
+      MotionProgram([
+        MotionOp.MoveJ(MoveTarget.JointTarget(destination), MotionOptions(), Blend.ExactStop),
+        MotionOp.MoveJ(MoveTarget.JointTarget(origin), MotionOptions(), Blend.ExactStop)
       ]),
       origin,
       Int64.ofInt(900),
@@ -456,37 +460,37 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
   /** An exact stop that a joint cannot reach inside its completion band faults after the in-position timeout. */
   public function testSettleTimeout():Void {
     for (sag in [0.0, 1e-3]) {
-      var fixture = buildContractArmFixture();
-      var harness = new SimulationHarness(0.01);
-      var runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model,
-        new robotkit.profile.RobotProfile()));
-      var robot = new SaggingArmRobot("sagging-arm",
+      final fixture = buildContractArmFixture();
+      final harness = SimulationHarness(0.01);
+      final runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model,
+        robotkit.profile.RobotProfile()));
+      final robot = SaggingArmRobot("sagging-arm",
         runtime,
         fixture.model.name,
         [for (link in fixture.model.links) link.name],
         [for (joint in fixture.model.joints) joint.name]);
       robot.sag = sag;
-      var solver = new ManipulatorKinematics(fixture.arm, 1e-8);
-      var compiler = new ProgramCompiler(solver,
-        new ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
+      final solver = ManipulatorKinematics(fixture.arm, 1e-8);
+      final compiler = ProgramCompiler(solver,
+        ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
         "work",
         [for (_ in 0...6) 2.0],
         [for (_ in 0...6) 4.0],
         [for (_ in 0...6) 20.0],
         [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
         StartTolerances.uniform(6, 0.02, 0.02, 0.02));
-      var motion = new ManipulatorMotion(robot,
+      final motion = ManipulatorMotion(robot,
         compiler,
         _ -> null,
         () -> runtime.pollEvents(),
         null,
         [for (_ in 0...6) 1e-4]);
-      var goal = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
+      final goal = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
       goal[0] += 0.05;
       var tick = 0;
       for (_ in 0...300) harness.step(Int64.ofInt(++tick));
-      motion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),
-        new MotionOptions(), Blend.ExactStop)]));
+      motion.run(MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),
+        MotionOptions(), Blend.ExactStop)]));
       while (motion.running && tick < 3000) {
         motion.update(0.01);
         harness.step(Int64.ofInt(++tick));
@@ -495,7 +499,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
         check(motion.completed, 'a joint inside its band completes the stop: ${motion.failure}');
       }
       else {
-        var failure = motion.failure ?? "";
+        final failure = motion.failure ?? "";
         check(!motion.completed && failure.contains("in-position band"),
           'a joint held ${sag} off its end faults after the in-position timeout: $failure');
       }
@@ -504,43 +508,43 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
   }
 
   public function testProcessRunVirtualArmRecovery():Void {
-    var fixture = buildContractArmFixture();
+    final fixture = buildContractArmFixture();
     for (joint in fixture.model.joints) joint.limits.maxAcceleration = 4.0;
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
-    blueprint.channels.push(new ProcessChannelDeclaration("paint.flow", ProcessEventValue.Analog(0.0)));
-    var runtime = simulation.addRobot(blueprint);
-    var robot = new FaultingArmRobot("process-arm",
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final blueprint = RobotRuntimeCompiler.compile(fixture.model, robotkit.profile.RobotProfile());
+    blueprint.channels.push(ProcessChannelDeclaration("paint.flow", ProcessEventValue.Analog(0.0)));
+    final runtime = simulation.addRobot(blueprint);
+    final robot = FaultingArmRobot("process-arm",
       runtime,
       fixture.model.name,
       [for (link in fixture.model.links) link.name],
       [for (joint in fixture.model.joints) joint.name]);
-    var solver = new ManipulatorKinematics(fixture.arm, 1e-8);
-    var compiler = new ProgramCompiler(solver,
-      new ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
+    final solver = ManipulatorKinematics(fixture.arm, 1e-8);
+    final compiler = ProgramCompiler(solver,
+      ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
       "work",
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 4.0],
       [for (_ in 0...6) 20.0],
       [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
-    var motion = new ManipulatorMotion(robot, compiler, (_) -> null, () -> runtime.pollEvents());
-    var origin = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
-    var destination = origin.copy();
+    final motion = ManipulatorMotion(robot, compiler, (_) -> null, () -> runtime.pollEvents());
+    final origin = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
+    final destination = origin.copy();
     destination[0] += 0.2;
-    var path = new PosePath("work",
-      [new PoseLine(new PoseWaypoint(solver.forward(origin), 0.01, 0.04),
-      new PoseWaypoint(solver.forward(destination), 0.01, 0.04),
+    final path = PosePath("work",
+      [PoseLine(PoseWaypoint(solver.forward(origin), 0.01, 0.04),
+      PoseWaypoint(solver.forward(destination), 0.01, 0.04),
       OrientationPolicy.Interpolated,
       0.1,
       0.05)]);
-    var sprayer = new SimulatedSprayer();
-    var adapter = new ChannelToolAdapter();
+    final sprayer = SimulatedSprayer();
+    final adapter = ChannelToolAdapter();
     adapter.bindSprayerFlow("paint.flow", sprayer, 1.0);
     var tick = 0;
-    var device = new ChannelProcessDevice(adapter, "paint.flow", () -> Int64.ofInt(tick * 10000000));
-    var recipe = new ProcessRecipe(0.05,
+    final device = ChannelProcessDevice(adapter, "paint.flow", () -> Int64.ofInt(tick * 10000000));
+    final recipe = ProcessRecipe(0.05,
       0.2,
       0.05,
       0.03,
@@ -550,12 +554,12 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       0.0,
       0.03,
       FeedChangePolicy.Adapt);
-    var run = new ProcessRun(recipe, path, device, "paint.flow",
+    final run = ProcessRun(recipe, path, device, "paint.flow",
       processkit.ProcessMotionState.planned(motion.session));
-    var approach = origin.copy();
+    final approach = origin.copy();
     approach[0] -= 0.05;
-    motion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(approach),
-      new MotionOptions(), Blend.ExactStop)]));
+    motion.run(MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(approach),
+      MotionOptions(), Blend.ExactStop)]));
     for (_ in 0...600) {
       motion.update(0.01);
       simulationHarness.step(Int64.ofInt(tick++));
@@ -572,7 +576,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     for (_ in 0...1200) {
       motion.update(0.01);
       simulationHarness.step(Int64.ofInt(tick++));
-      var records = motion.firedEvents();
+      final records = motion.firedEvents();
       run.applyRecords([for (i in applied...records.length) records[i]]);
       applied = records.length;
       distance = Math.max(distance, motion.progress().pathDistance);
@@ -599,7 +603,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     var settled = false;
     for (_ in 0...500) {
       simulationHarness.step(Int64.ofInt(tick++));
-      var snapshot = runtime.snapshot();
+      final snapshot = runtime.snapshot();
       if (snapshot.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE
         && !snapshot.trajectoryActive && snapshot.trajectoryQueueDepth == 0) {
         settled = true;
@@ -616,11 +620,11 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     simulationHarness.step(Int64.ofInt(tick++));
     run.update(distance);
     check(run.state == Recovery, "process run enters recovery after arm reset");
-    var continuation = run.takeProgram();
-    var restart = Math.max(0.0, distance - recipe.recoveryBackoff);
+    final continuation = run.takeProgram();
+    final restart = Math.max(0.0, distance - recipe.recoveryBackoff);
     near(run.lastProgramStart, restart, "recovery backs up along the authored path", 1e-6);
     check(run.lastProgramStart < run.interruptedAt, "recovery overlaps the interrupted pass");
-    var approachMatches = switch continuation.ops[0] {
+    final approachMatches = switch continuation.ops[0] {
       case MoveL(pose, _, _, _, _):
         motionkit.path.PoseMath.distance(pose, path.waypointAt(restart).pose) < 1e-6;
       case _:
@@ -635,9 +639,9 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     for (_ in 0...1200) {
       motion.update(0.01);
       simulationHarness.step(Int64.ofInt(tick++));
-      var records = motion.firedEvents();
+      final records = motion.firedEvents();
       for (i in applied...records.length) {
-        var record = records[i];
+        final record = records[i];
         if (record.channel == "paint.flow") {
           if (record.value is ProcessEventValue.Analog(value)) {
             if (value > 0.0) flowRestored = true;
@@ -658,33 +662,33 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
   }
 
   public function testManipulatorSessionTransitions():Void {
-    var fixture = buildContractArmFixture();
+    final fixture = buildContractArmFixture();
     for (joint in fixture.model.joints) joint.limits.maxAcceleration = 4.0;
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile()));
-    var robot = new FaultingArmRobot("session-arm",
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model, robotkit.profile.RobotProfile()));
+    final robot = FaultingArmRobot("session-arm",
       runtime,
       fixture.model.name,
       [for (link in fixture.model.links) link.name],
       [for (joint in fixture.model.joints) joint.name]);
-    var solver = new ManipulatorKinematics(fixture.arm, 1e-8);
-    var compiler = new ProgramCompiler(solver,
-      new ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
+    final solver = ManipulatorKinematics(fixture.arm, 1e-8);
+    final compiler = ProgramCompiler(solver,
+      ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
       "work",
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 4.0],
       [for (_ in 0...6) 20.0],
       [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
-    var motion = new ManipulatorMotion(robot, compiler, (_) -> null, () -> runtime.pollEvents());
-    var target = [0.08, 0.0, 0.0, 0.0, 0.0, 0.0];
-    var home = [for (_ in 0...6) 0.0];
-    var longMove = new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(target),
-      new MotionOptions(),
+    final motion = ManipulatorMotion(robot, compiler, (_) -> null, () -> runtime.pollEvents());
+    final target = [0.08, 0.0, 0.0, 0.0, 0.0, 0.0];
+    final home = [for (_ in 0...6) 0.0];
+    final longMove = MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(target),
+      MotionOptions(),
       Blend.ExactStop)]);
-    var homeMove = new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(home),
-      new MotionOptions(), Blend.ExactStop)]);
+    final homeMove = MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(home),
+      MotionOptions(), Blend.ExactStop)]);
     var tick = 0;
     motion.run(longMove);
     for (_ in 0...5) {
@@ -695,7 +699,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     check(Equality.equals(motion.sessionState(), Stopping(Discard)) && motion.running
       && robot.commandCount("abort") == 1,
       "arm abort keeps the program in Stopping while runtime slows");
-    var commandsAtStop = robot.commands.length;
+    final commandsAtStop = robot.commands.length;
     motion.run(homeMove);
     check(Equality.equals(motion.sessionState(), Stopping(Discard)) && motion.running
       && robot.commands.length == commandsAtStop,
@@ -749,7 +753,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       if (!robot.snapshot().trajectoryActive) break;
     }
     check(!robot.snapshot().trajectoryActive, "the owner finishes before the host observes completion");
-    var holdsBefore = robot.commandCount("hold");
+    final holdsBefore = robot.commandCount("hold");
     resumesBefore = robot.commandCount("resume");
     motion.hold();
     motion.update(0.01);
@@ -774,7 +778,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       simulationHarness.step(Int64.ofInt(tick++));
     }
     motion.abort();
-    var commandsBeforeFault = robot.commands.length;
+    final commandsBeforeFault = robot.commands.length;
     robot.faultOverride = 42;
     motion.update(0.01);
     check((switch (motion.sessionState()) {

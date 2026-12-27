@@ -75,8 +75,8 @@ class BlueprintIntegrityOverlay {
   public private(set) var clashPairs:Array<ClashPairHighlight> = [];
   public private(set) var floatingMateLinks:Array<FloatingMateLink> = [];
   public private(set) var clashSeverity:ClashSeverity = None;
-  public private(set) var occurrenceSeverity:Map<String, ClashSeverity> = new Map();
-  public private(set) var occurrenceHighlights:Map<String, OccurrenceHighlightState> = new Map();
+  public private(set) var occurrenceSeverity:Map<String, ClashSeverity> = Map();
+  public private(set) var occurrenceHighlights:Map<String, OccurrenceHighlightState> = Map();
   public private(set) var revision:Int = 0;
 
   public function new() {}
@@ -93,9 +93,9 @@ class BlueprintIntegrityOverlay {
       return;
     }
 
-    final nextClashing = new Map<String, Bool>();
-    final nextFloating = new Map<String, Bool>();
-    final nextSeverity = new Map<String, ClashSeverity>();
+    final nextClashing = Map<String, Bool>();
+    final nextFloating = Map<String, Bool>();
+    final nextSeverity = Map<String, ClashSeverity>();
     final nextClashPairs:Array<ClashPairHighlight> = [];
     final nextFloatingLinks:Array<FloatingMateLink> = [];
     var overallSeverity:ClashSeverity = None;
@@ -142,7 +142,7 @@ class BlueprintIntegrityOverlay {
 
     final sortedClashing = sortedKeys(nextClashing);
     final sortedFloating = sortedKeys(nextFloating);
-    final nextHighlights = new Map<String, OccurrenceHighlightState>();
+    final nextHighlights = Map<String, OccurrenceHighlightState>();
 
     for (id in sortedFloating) {
       nextHighlights.set(id, {
@@ -203,8 +203,8 @@ class BlueprintIntegrityOverlay {
     clashPairs = [];
     floatingMateLinks = [];
     clashSeverity = None;
-    occurrenceSeverity = new Map();
-    occurrenceHighlights = new Map();
+    occurrenceSeverity = Map();
+    occurrenceHighlights = Map();
     active = false;
     if (hadState) revision++;
   }
@@ -235,7 +235,7 @@ class BlueprintIntegrityOverlay {
   /** Per-scene-object diagnostic tint map (`"clash"` red vs `"floating"` amber), or null when inactive. */
   public function diagnosticHighlightMap():Null<Map<String, String>> {
     if (!enabled || !active) return null;
-    final out = new Map<String, String>();
+    final out = Map<String, String>();
     var count = 0;
     for (state in occurrenceHighlights) {
       out.set(state.sceneId, switch state.kind {
@@ -252,10 +252,10 @@ class BlueprintIntegrityOverlay {
     if (!enabled || !active) return [];
     final pairs:Array<SceneCollisionPair> = [];
     for (clash in clashPairs) {
-      pairs.push(new SceneCollisionPair(clash.sceneIdA, clash.sceneIdB, -0.001, clash.pointA, clash.pointB, true));
+      pairs.push(SceneCollisionPair(clash.sceneIdA, clash.sceneIdB, -0.001, clash.pointA, clash.pointB, true));
     }
     for (link in floatingMateLinks) {
-      pairs.push(new SceneCollisionPair(link.sceneIdFrom, link.sceneIdTo,
+      pairs.push(SceneCollisionPair(link.sceneIdFrom, link.sceneIdTo,
         link.gapMm * CadSceneGeometry.METRES_PER_MILLIMETRE, link.fromPoint, link.toPoint, false));
     }
     return pairs;

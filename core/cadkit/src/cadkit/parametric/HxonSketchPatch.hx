@@ -11,25 +11,20 @@ import std.expression.Value;
 
 /** Translate an authored sketch delta once at Apply. Only previously unseen items receive new IDs. */
 class HxonSketchPatch {
-  final ids = new Map<String, String>();
-  final candidate:ConstrainedSketch;
-  final solved:SolvedSketch;
+  final ids = Map<String, String>();
   public private(set) var source:String = "";
 
-  function new(candidate:ConstrainedSketch, solved:SolvedSketch) {
-    this.candidate = candidate;
-    this.solved = solved;
-  }
+  function new(final candidate:ConstrainedSketch, final solved:SolvedSketch) {}
 
   function ref(id:Null<String>):String {
-    if (id == null) throw new ParametricError("Missing sketch reference");
-    return ids.get(id) ?? throw new ParametricError('Unknown sketch reference $id');
+    if (id == null) throw ParametricError("Missing sketch reference");
+    return ids.get(id) ?? throw ParametricError('Unknown sketch reference $id');
   }
 
   public static function build(part:DocumentHxon, sketchId:String, original:ConstrainedSketch,
       candidate:ConstrainedSketch, solved:SolvedSketch, ?projections:Array<HxonEdgeProjection>,
       ?newBlock:String):Result<HxonSketchPatch, String> {
-    final patch = new HxonSketchPatch(candidate, solved);
+    final patch = HxonSketchPatch(candidate, solved);
     try {
       patch.source = try patch.write(part, sketchId, original, projections ?? [], newBlock);
       return Ok(patch);
@@ -51,7 +46,7 @@ class HxonSketchPatch {
       case Ok(next): next;
       case Err(problem): return Err(problem.describe(document.source));
     };
-    final circle = first.byId(id) ?? throw new ParametricError('Missing circle #$id');
+    final circle = first.byId(id) ?? throw ParametricError('Missing circle #$id');
     final second = switch first.setField(circle, "end", HxonBlockWriter.quote(end)) {
       case Ok(next): next;
       case Err(problem): return Err(problem.describe(first.source));
@@ -68,12 +63,12 @@ class HxonSketchPatch {
       case Ok(next): next;
       case Err(problem): return Err(problem.describe(document.source));
     };
-    final secondBlock = first.byId(id) ?? throw new ParametricError('Missing ellipse #$id');
+    final secondBlock = first.byId(id) ?? throw ParametricError('Missing ellipse #$id');
     final second = switch first.setField(secondBlock, "end", HxonBlockWriter.quote(end)) {
       case Ok(next): next;
       case Err(problem): return Err(problem.describe(first.source));
     };
-    final thirdBlock = second.byId(id) ?? throw new ParametricError('Missing ellipse #$id');
+    final thirdBlock = second.byId(id) ?? throw ParametricError('Missing ellipse #$id');
     final third = clockwise ? switch second.setField(thirdBlock, "clockwise", "true") {
       case Ok(next): next;
       case Err(problem): return Err(problem.describe(second.source));
@@ -280,7 +275,7 @@ class HxonSketchPatch {
           HxonBlockWriter.block("lineDistance", 'Offset $id', id).ref("point", first).ref("line", ref(c.second))
             .lengthMm("length", mmOf(c.value));
         case "distance":
-          final second = c.second ?? throw new ParametricError("Missing distance endpoint");
+          final second = c.second ?? throw ParametricError("Missing distance endpoint");
           final label = Math.abs(solved.x(c.first) - solved.x(second)) < 1e-7 ? "Height"
             : Math.abs(solved.y(c.first) - solved.y(second)) < 1e-7 ? "Width" : "Length";
           HxonBlockWriter.block("distance", '$label $id', id).ref("start", first).ref("end", ref(second))

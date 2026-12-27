@@ -24,37 +24,42 @@ class DiagnosisAgreementSmoke {
   }
 
   public static function run():Void {
-    var compared = 0, withGroups = 0, freed = 0;
+    var compared = 0;
+    var withGroups = 0;
+    var freed = 0;
     for (trial in 0...200) {
-      var sketch = randomSketch(trial);
-      var probe = SketchSolver.probe(sketch);
-      var poses = [probe.variables];
+      final sketch = randomSketch(trial);
+      final probe = SketchSolver.probe(sketch);
+      final poses = [probe.variables];
       var solved:Null<SolvedSketch> = null;
       try solved = sketch.solve() catch (_:Exception) {
         // Unsolvable random trials are still checked at the initial probe pose.
       }
       if (solved != null) poses.push(solvedVariables(sketch, solved));
       for (pose in poses) {
-        var residuals = [for (value in probe.residuals(pose)) value / probe.satisfiedWithin];
-        var jacobian = probe.jacobian(pose), variables = pose.length, rows = probe.owners.length;
-        var dense = ConstraintDiagnosis.diagnose({
+        final residuals = [for (value in probe.residuals(pose)) value / probe.satisfiedWithin];
+        final jacobian = probe.jacobian(pose);
+        final variables = pose.length;
+        final rows = probe.owners.length;
+        final dense = ConstraintDiagnosis.diagnose({
           jacobian: jacobian,
           variables: variables,
           owners: probe.owners,
           residuals: residuals,
           rankTolerance: ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE
         });
-        var sparseRows = [for (row in 0...rows) {
-          var index:Array<Int> = [], value:Array<Float> = [];
+        final sparseRows = [for (row in 0...rows) {
+          final index:Array<Int> = [];
+          final value:Array<Float> = [];
           for (column in 0...variables) {
             if (jacobian[row * variables + column] != 0) {
               index.push(column);
               value.push(jacobian[row * variables + column]);
             }
           }
-          new SparseRow(index:, value:);
+          SparseRow(index:, value:);
         }];
-        var sparse = ConstraintDiagnosis.diagnoseSparse(sparseRows,
+        final sparse = ConstraintDiagnosis.diagnoseSparse(sparseRows,
           variables,
           probe.owners,
           residuals,
@@ -68,15 +73,15 @@ class DiagnosisAgreementSmoke {
         compared++;
         if (dense.dependencyGroups.length > 0) withGroups++;
         // What is still free agrees with a dense Gram-Schmidt, on all rows and on a random subset (which frees geometry).
-        var subset = [for (row in sparseRows) if (subsetRandom() < 0.7) row];
+        final subset = [for (row in sparseRows) if (subsetRandom() < 0.7) row];
         for (system in [sparseRows, subset]) {
-          var fast = ConstraintDiagnosis.freedom(system, variables);
-          var reference:Array<Float> = @:privateAccess ConstraintDiagnosis.denseFreedom(system,
+          final fast = ConstraintDiagnosis.freedom(system, variables);
+          final reference:Array<Float> = @:privateAccess ConstraintDiagnosis.denseFreedom(system,
             variables,
             ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE);
           for (column in 0...variables) {
-            var a = fast[column] > ConstraintDiagnosis.FREE_TOLERANCE,
-              b = reference[column] > ConstraintDiagnosis.FREE_TOLERANCE;
+            final a = fast[column] > ConstraintDiagnosis.FREE_TOLERANCE;
+            final b = reference[column] > ConstraintDiagnosis.FREE_TOLERANCE;
             if (a != b || Math.abs(fast[column] - reference[column])
               > 1e-6) {
               throw 'trial $trial: variable $column freedom ${fast[column]} (envelope) vs ${reference[column]} (dense)';
@@ -99,7 +104,7 @@ class DiagnosisAgreementSmoke {
     .join(" ");
 
   static function solvedVariables(sketch:ConstrainedSketch, solved:SolvedSketch):Array<Float> {
-    var x:Array<Float> = [];
+    final x:Array<Float> = [];
     for (point in sketch.points()) {
       x.push(solved.x(point.id));
       x.push(solved.y(point.id));
@@ -120,19 +125,23 @@ class DiagnosisAgreementSmoke {
 
   /** Rectangles and triangles, some chained by a shared corner, then random extra constraints. */
   static function randomSketch(_trial:Int):ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    var shapes = 1 + (random() * 4).toInt(), previous:Null<String> = null;
-    var widths:Array<{shape:String, a:String, b:String, top:String, topEnd:String, length:Float}> = [];
+    final sketch = ConstrainedSketch();
+    final shapes = 1 + (random() * 4).toInt();
+    var previous:Null<String> = null;
+    final widths:Array<{shape:String, a:String, b:String, top:String, topEnd:String, length:Float}> = [];
     for (k in 0...shapes) {
-      var prefix = 's$k.', x0 = k * 25.0 + random(), y0 = random() * 3;
+      final prefix = 's$k.';
+      final x0 = k * 25.0 + random();
+      final y0 = random() * 3;
       if (random() < 0.6) {
-        var w = 5 + random() * 10, h = 3 + random() * 6;
-        var p = [for (i in 0...4) prefix + "p" + i];
-        sketch.addPoint(new SketchPoint(p[0], x0, y0)).addPoint(new SketchPoint(p[1],
+        final w = 5 + random() * 10;
+        final h = 3 + random() * 6;
+        final p = [for (i in 0...4) prefix + "p" + i];
+        sketch.addPoint(SketchPoint(p[0], x0, y0)).addPoint(SketchPoint(p[1],
           x0 + w + random(),
-          y0 + random() * 0.3)).addPoint(new SketchPoint(p[2],
+          y0 + random() * 0.3)).addPoint(SketchPoint(p[2],
           x0 + w + random() * 0.3,
-          y0 + h)).addPoint(new SketchPoint(p[3],
+          y0 + h)).addPoint(SketchPoint(p[3],
           x0 - random() * 0.3,
           y0 + h + random() * 0.3));
         sketch.addEntity(SketchEntity.line(prefix + "bottom", p[0], p[1])).addEntity(SketchEntity.line(prefix + "right",
@@ -157,9 +166,9 @@ class DiagnosisAgreementSmoke {
         widths.push({shape: prefix, a: p[0], b: p[1], top: p[2], topEnd: p[3], length: w});
         previous = p[1];
       } else {
-        var p = [for (i in 0...3) prefix + "p" + i];
-        sketch.addPoint(new SketchPoint(p[0],
-          x0, y0)).addPoint(new SketchPoint(p[1], x0 + 8 + random(), y0 + random())).addPoint(new SketchPoint(p[2],
+        final p = [for (i in 0...3) prefix + "p" + i];
+        sketch.addPoint(SketchPoint(p[0],
+          x0, y0)).addPoint(SketchPoint(p[1], x0 + 8 + random(), y0 + random())).addPoint(SketchPoint(p[2],
           x0 + 3 + random(),
           y0 + 5 + random()));
         sketch.addEntity(SketchEntity.line(prefix + "base", p[0], p[1]));
@@ -181,7 +190,9 @@ class DiagnosisAgreementSmoke {
     // Extra constraints: implied or duplicated (redundant), or contradicting (conflicting).
     for (extra in 0...(random() * 3).toInt()) {
       if (widths.length == 0) break;
-      var target = widths[(random() * widths.length).toInt()], id = target.shape + "extra" + extra, roll = random();
+      final target = widths[(random() * widths.length).toInt()];
+      final id = target.shape + "extra" + extra;
+      final roll = random();
       if (roll < 0.35) sketch.addConstraint(SketchConstraint.distance(id, target.top, target.topEnd, target.length));
       else if (roll < 0.55) sketch.addConstraint(SketchConstraint.distance(id, target.a, target.b, target.length));
       else if (roll < 0.75) {

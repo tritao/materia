@@ -5,14 +5,11 @@ import TrajectoryCore;
 import std.Int64;
 /** Owns a native piecewise-polynomial joint trajectory. */
 @:allow(motionkit.trajectory.ExecutionPlan) @:allow(motionkit.path.NativeJointPath) @:allow(motionkit.path.PathTimeLaw) class Trajectory implements TimedJointTrajectory implements std.Disposable {
-  final owner:Ownedmk_trajectory_handle;
   var disposed:Bool = false;
   /** Requested joint acceleration for controlled stops; independent of physical ratings. */
   public var controlAcceleration:Null<Array<Float>> = null;
 
-  @:allow(motionkit.planner.PathTimingStream) private function new(owner:Ownedmk_trajectory_handle) {
-    this.owner = owner;
-  }
+  @:allow(motionkit.planner.PathTimingStream) private function new(final owner:Ownedmk_trajectory_handle) {}
 
   /** Builds a native trajectory from already-timed polynomial segments. */
   public static function fromSegments(segments:Array<{
@@ -24,21 +21,21 @@ import std.Int64;
       || segments.length == 0 || segments[0].coefficients == null) {
       throw "Native trajectory needs segments";
     }
-    var count = segments[0].coefficients.length;
-    var created = TrajectoryCore.mk_trajectory_create(count);
+    final count = segments[0].coefficients.length;
+    final created = TrajectoryCore.mk_trajectory_create(count);
     check(created.status, "trajectory.create");
-    var result = new Trajectory(created.out_trajectory);
+    final result = Trajectory(created.out_trajectory);
     try {
-      var value = new mk_segment();
+      final value = new mk_segment();
       value.set_struct_size(mk_segment.byteSize());
       value.set_joint_count(count);
-      var coefficients = new mk_joint_coefficients();
+      final coefficients = new mk_joint_coefficients();
       for (segment in segments) {
         if (segment.coefficients == null
           || segment.coefficients.length != count) {
           throw "Native trajectory joint count changed";
         }
-        var degree = segment.coefficients[0].length - 1;
+        final degree = segment.coefficients[0].length - 1;
         if (degree < 0
           || degree > TrajectoryCoreConstants.MK_MAX_DEGREE) {
           throw "Native trajectory degree is out of range";
@@ -69,23 +66,23 @@ import std.Int64;
   public function retimed(clock:motionkit.path.PathTimeLaw, tolerance:Float):Trajectory {
     ensureLive();
     if (clock == null) throw "Materialized retiming requires a source clock";
-    var result = MotionKitNative.mk_trajectory_retime(owner.borrow(), clock.borrow(), tolerance);
+    final result = MotionKitNative.mk_trajectory_retime(owner.borrow(), clock.borrow(), tolerance);
     check(result.status, "trajectory.retime");
-    return new Trajectory(result.out_trajectory);
+    return Trajectory(result.out_trajectory);
   }
 
   /** Owned native polynomial copy of the selected joints; preserves the clock origin. */
   public function selectJoints(indices:Array<Int>):Trajectory {
     ensureLive();
     if (indices == null || indices.length == 0) throw "Joint selection needs indices";
-    var count = jointCount();
+    final count = jointCount();
     for (index in indices) {
       if (index < 0 || index >= count) throw "Joint selection index is out of range";
     }
-    var made = TrajectoryCore.mk_trajectory_select_joints(owner.borrow(), indices);
+    final made = TrajectoryCore.mk_trajectory_select_joints(owner.borrow(), indices);
     check(made.status, "trajectory.selectJoints");
-    var result = new Trajectory(made.out_trajectory);
-    var accel = controlAcceleration;
+    final result = Trajectory(made.out_trajectory);
+    final accel = controlAcceleration;
     if (accel != null) result.controlAcceleration = [for (index in indices) accel[index]];
     return result;
   }
@@ -93,9 +90,9 @@ import std.Int64;
   /** Copy an integer-clock range and rebase its first instant to zero. */
   public function sliceTicks(begin:Int64, end:Int64):Trajectory {
     if (disposed) throw "Trajectory has been disposed";
-    var made = TrajectoryCore.mk_trajectory_slice(owner.borrow(), begin, end);
+    final made = TrajectoryCore.mk_trajectory_slice(owner.borrow(), begin, end);
     check(made.status, "trajectory.slice");
-    var result = new Trajectory(made.out_trajectory);
+    final result = Trajectory(made.out_trajectory);
     result.controlAcceleration = controlAcceleration?.copy();
     return result;
   }
@@ -103,7 +100,7 @@ import std.Int64;
   /** A representable cut inside a polynomial, avoiding its one-sided knot states. */
   public function interiorTimeAtOrBefore(latest:Int64):Null<Int64> {
     ensureLive();
-    var found = TrajectoryCore.mk_trajectory_interior_time(owner.borrow(), latest);
+    final found = TrajectoryCore.mk_trajectory_interior_time(owner.borrow(), latest);
     check(found.status, "trajectory.interiorTime");
     return found.out_found == 0 ? null : found.out_time_ns;
   }
@@ -116,9 +113,9 @@ import std.Int64;
     for (part in parts) {
       if (part == null || part.disposed) throw "Cannot concatenate a released trajectory";
     }
-    var made = TrajectoryCore.mk_trajectory_create(parts[0].jointCount());
+    final made = TrajectoryCore.mk_trajectory_create(parts[0].jointCount());
     check(made.status, "trajectory.concatenate.create");
-    var result = new Trajectory(made.out_trajectory);
+    final result = Trajectory(made.out_trajectory);
     try {
       for (part in parts) {
         check(TrajectoryCore.mk_trajectory_append_copy(result.owner.borrow(), part.owner.borrow()),
@@ -126,10 +123,10 @@ import std.Int64;
       }
       // Preserve every explicit stop policy conservatively across the joined range.
       for (part in parts) {
-        var policy = part.controlAcceleration;
+        final policy = part.controlAcceleration;
         if (policy == null) continue;
         if (policy.length != result.jointCount()) throw "Control acceleration count does not match the trajectory";
-        var combined = result.controlAcceleration;
+        final combined = result.controlAcceleration;
         if (combined == null) result.controlAcceleration = policy.copy();
         else for (joint in 0...policy.length) combined[joint] = Math.min(combined[joint], policy[joint]);
       }
@@ -146,16 +143,16 @@ import std.Int64;
       || positions[0] == null) {
       throw "Native trajectory needs at least two position samples";
     }
-    var count = positions[0].length;
+    final count = positions[0].length;
     if (count < 1 || count > TrajectoryCoreConstants.MK_MAX_JOINTS) throw "Native trajectory exceeds the joint limit";
-    var samples:Array<mk_sample> = [];
+    final samples:Array<mk_sample> = [];
     var previous = Int64.ofInt(-1);
     for (index in 0...times.length) {
       if (positions[index] == null
         || positions[index].length != count) {
         throw "Native trajectory position count changed";
       }
-      var time = nanoseconds(times[index]);
+      final time = nanoseconds(times[index]);
       if (Int64.compare(time, previous) <= 0) {
         var duplicate = Int64.compare(time, previous) == 0;
         if (duplicate) {
@@ -169,7 +166,7 @@ import std.Int64;
         if (duplicate) continue;
         throw "Native trajectory has conflicting or decreasing sample times after nanosecond rounding";
       }
-      var value = new mk_sample();
+      final value = new mk_sample();
       value.set_struct_size(mk_sample.byteSize());
       value.set_time_ns(time);
       value.set_joint_count(count);
@@ -181,9 +178,9 @@ import std.Int64;
       previous = time;
     }
     if (samples.length < 2) throw "Native trajectory needs two distinct sample times";
-    var created = TrajectoryCore.mk_trajectory_from_samples(count, samples);
+    final created = TrajectoryCore.mk_trajectory_from_samples(count, samples);
     check(created.status, "trajectory.fromSamples");
-    return new Trajectory(created.out_trajectory);
+    return Trajectory(created.out_trajectory);
   }
 
   /**
@@ -205,7 +202,7 @@ import std.Int64;
       > TrajectoryCoreConstants.MK_MAX_JOINTS) {
       throw "Invalid generated trajectory joint count";
     }
-    var count = currentPosition.length;
+    final count = currentPosition.length;
     for (values in [
       currentVelocity,
       currentAcceleration,
@@ -217,7 +214,7 @@ import std.Int64;
       if (values == null || values.length != count) throw "Generated trajectory vector count mismatch";
     }
     if (targetVelocity != null && targetVelocity.length != count) throw "Generated trajectory vector count mismatch";
-    var request = new mk_state_to_state_request();
+    final request = new mk_state_to_state_request();
     request.set_struct_size(mk_state_to_state_request.byteSize());
     request.set_joint_count(count);
     request.set_synchronization(phase
@@ -234,17 +231,17 @@ import std.Int64;
       request.set_max_acceleration(joint, maximumAcceleration[joint]);
       request.set_max_jerk(joint, maximumJerk[joint]);
     }
-    var created = MotionKitNative.mk_generate_state_to_state(request);
+    final created = MotionKitNative.mk_generate_state_to_state(request);
     check(created.status, 'trajectory.generateStateToState (Ruckig ${created.out_ruckig_result})');
-    return new Trajectory(created.out_trajectory);
+    return Trajectory(created.out_trajectory);
   }
 
   /** Whole-interval position enclosure; null when finite bounds cannot be represented. */
   public function positionBounds(startNs:Int64, endNs:Int64):Null<{lower:Array<Float>, upper:Array<Float>}> {
     ensureLive();
-    var bounds = new mk_position_bounds();
+    final bounds = new mk_position_bounds();
     bounds.set_struct_size(mk_position_bounds.byteSize());
-    var status = TrajectoryCore.mk_trajectory_position_bounds(owner.borrow(), startNs, endNs, bounds);
+    final status = TrajectoryCore.mk_trajectory_position_bounds(owner.borrow(), startNs, endNs, bounds);
     if (status == TrajectoryCoreConstants.MK_ERROR_UNSUPPORTED) return null;
     check(status, "trajectory.positionBounds");
     return {
@@ -256,7 +253,7 @@ import std.Int64;
   /** Native piece count without copying coefficient arrays. */
   public function segmentCount():Int {
     ensureLive();
-    var count = TrajectoryCore.mk_trajectory_segment_count(owner.borrow());
+    final count = TrajectoryCore.mk_trajectory_segment_count(owner.borrow());
     check(count.status, "trajectory.segmentCount");
     return count.out_segment_count;
   }
@@ -264,20 +261,20 @@ import std.Int64;
   /** Copies polynomial coefficients for submission to an executor. */
   public function segments():Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> {
     ensureLive();
-    var count = TrajectoryCore.mk_trajectory_segment_count(owner.borrow());
+    final count = TrajectoryCore.mk_trajectory_segment_count(owner.borrow());
     check(count.status, "trajectory.segmentCount");
-    var segmentCount = count.out_segment_count;
-    var result:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
-    var native = new mk_segment();
+    final segmentCount = count.out_segment_count;
+    final result:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
+    final native = new mk_segment();
     native.set_struct_size(mk_segment.byteSize());
     for (index in 0...segmentCount) {
       check(TrajectoryCore.mk_trajectory_get_segment(owner.borrow(), index, native), "trajectory.segment");
-      var joints = native.get_joint_count();
-      var degreeCount = native.get_degree() + 1;
-      var coefficients:Array<Array<Float>> = [];
+      final joints = native.get_joint_count();
+      final degreeCount = native.get_degree() + 1;
+      final coefficients:Array<Array<Float>> = [];
       for (joint in 0...joints) {
-        var source = native.get_coefficients(joint);
-        var row:Array<Float> = [];
+        final source = native.get_coefficients(joint);
+        final row:Array<Float> = [];
         row.resize(degreeCount);
         for (degree in 0...degreeCount) row[degree] = source.get_value(degree);
         coefficients.push(row);
@@ -303,9 +300,9 @@ import std.Int64;
       || followers.length != offsets.length) {
       throw "Coupling terms must list a follower, leader, ratio and offset each";
     }
-    var created = MotionKitNative.mk_project_couplings(owner.borrow(), followers, leaders, ratios, offsets);
+    final created = MotionKitNative.mk_project_couplings(owner.borrow(), followers, leaders, ratios, offsets);
     check(created.status, "trajectory.projectCouplings");
-    return new Trajectory(created.out_trajectory);
+    return Trajectory(created.out_trajectory);
   }
 
   /**
@@ -322,13 +319,13 @@ import std.Int64;
       positionUpper:Array<Float>,
       maxSeconds:Float):Trajectory {
     ensureLive();
-    var count = positionTolerance.length;
+    final count = positionTolerance.length;
     if (velocityTolerance.length != count || accelerationTolerance.length != count || velocityLimit.length != count
       || accelerationLimit.length != count || positionLower.length != count || positionUpper.length
       != count) {
       throw "Merging segments needs a position, velocity and acceleration tolerance and limit and position bounds for each joint";
     }
-    var created = MotionKitNative.mk_merge_segments(owner.borrow(),
+    final created = MotionKitNative.mk_merge_segments(owner.borrow(),
       positionTolerance,
       velocityTolerance,
       accelerationTolerance,
@@ -338,7 +335,7 @@ import std.Int64;
       positionUpper,
       maxSeconds);
     check(created.status, "trajectory.mergeSegments");
-    return new Trajectory(created.out_trajectory);
+    return Trajectory(created.out_trajectory);
   }
 
   /** Merge within joint-position allowances and physical bounds, including jerk when claimed.
@@ -352,14 +349,14 @@ import std.Int64;
       maxSeconds:Float,
       ?jerkLimit:Array<Float>):Trajectory {
     ensureLive();
-    var count = positionTolerance.length;
+    final count = positionTolerance.length;
     if (velocityLimit.length != count || accelerationLimit.length != count || positionLower.length != count
       || positionUpper.length != count) {
       throw "Position-budget merging needs matching joint arrays";
     }
     if (jerkLimit != null && jerkLimit.length != count) throw "Position-budget merging needs one jerk bound per joint";
-    var jerk = jerkLimit ?? [for (_ in 0...count) Math.POSITIVE_INFINITY];
-    var created = MotionKitNative.mk_merge_segments_position_budget(owner.borrow(),
+    final jerk = jerkLimit ?? [for (_ in 0...count) Math.POSITIVE_INFINITY];
+    final created = MotionKitNative.mk_merge_segments_position_budget(owner.borrow(),
       positionTolerance,
       velocityLimit,
       accelerationLimit,
@@ -368,7 +365,7 @@ import std.Int64;
       positionUpper,
       maxSeconds);
     check(created.status, "trajectory.mergePositionBudget");
-    return new Trajectory(created.out_trajectory);
+    return Trajectory(created.out_trajectory);
   }
 
   /** The most impulses one joint's shaper may have (`MK_MAX_SHAPER_IMPULSES`). */
@@ -382,11 +379,13 @@ import std.Int64;
    **/
   public function shape(delays:Array<Array<Float>>, amplitudes:Array<Array<Float>>):Trajectory {
     ensureLive();
-    var count = delays.length;
+    final count = delays.length;
     if (amplitudes.length != count) throw "Shaping needs delays and amplitudes for each joint";
-    var counts:Array<Int> = [], flatDelays:Array<Float> = [], flatAmplitudes:Array<Float> = [];
+    final counts:Array<Int> = [];
+    final flatDelays:Array<Float> = [];
+    final flatAmplitudes:Array<Float> = [];
     for (joint in 0...count) {
-      var impulses = delays[joint].length;
+      final impulses = delays[joint].length;
       if (impulses < 1 || impulses > MAX_SHAPER_IMPULSES
         || amplitudes[joint].length != impulses) {
         throw "A joint's shaper needs between one and "
@@ -398,9 +397,9 @@ import std.Int64;
         flatAmplitudes.push(slot < impulses ? amplitudes[joint][slot] : 0.0);
       }
     }
-    var created = MotionKitNative.mk_shape_trajectory(owner.borrow(), counts, flatDelays, flatAmplitudes);
+    final created = MotionKitNative.mk_shape_trajectory(owner.borrow(), counts, flatDelays, flatAmplitudes);
     check(created.status, "trajectory.shape");
-    return new Trajectory(created.out_trajectory);
+    return Trajectory(created.out_trajectory);
   }
 
   /**
@@ -409,9 +408,9 @@ import std.Int64;
    **/
   public function advanceJoint(joint:Int, leadSeconds:Float, windowSeconds:Float):Trajectory {
     ensureLive();
-    var created = MotionKitNative.mk_advance_joint(owner.borrow(), joint, leadSeconds, windowSeconds);
+    final created = MotionKitNative.mk_advance_joint(owner.borrow(), joint, leadSeconds, windowSeconds);
     check(created.status, "trajectory.advanceJoint");
-    return new Trajectory(created.out_trajectory);
+    return Trajectory(created.out_trajectory);
   }
 
   /** Pressure advance with the true continuous-motion origin and end flag.
@@ -423,20 +422,20 @@ import std.Int64;
       origin:Int64,
       finalContext:Bool):Trajectory {
     ensureLive();
-    var created = MotionKitNative.mk_advance_joint_context(owner.borrow(),
+    final created = MotionKitNative.mk_advance_joint_context(owner.borrow(),
       joint,
       leadSeconds,
       windowSeconds,
       origin,
       finalContext ? 1 : 0);
     check(created.status, "trajectory.advanceJointContext");
-    return new Trajectory(created.out_trajectory);
+    return Trajectory(created.out_trajectory);
   }
 
   /** Evaluates the same native state while copying only joint positions into caller-owned storage. */
   public function evaluatePositionsInto(timeSeconds:Float, positions:Array<Float>):Void {
     ensureLive();
-    var state = TrajectoryStateBuffer.acquire();
+    final state = TrajectoryStateBuffer.acquire();
     defer TrajectoryStateBuffer.release();
     check(TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), nanoseconds(timeSeconds), state),
       "trajectory.evaluate");
@@ -445,7 +444,7 @@ import std.Int64;
 
   /** Evaluates the same native state while copying only joint positions. */
   public function evaluatePositions(timeSeconds:Float):Array<Float> {
-    var result:Array<Float> = [];
+    final result:Array<Float> = [];
     evaluatePositionsInto(timeSeconds, result);
     return result;
   }
@@ -457,24 +456,24 @@ import std.Int64;
   /** Evaluate on the executor clock without losing nanoseconds through a floating timestamp. */
   public function evaluateNanoseconds(timeNs:Int64):TrajectoryState {
     ensureLive();
-    var state = TrajectoryStateBuffer.acquire();
+    final state = TrajectoryStateBuffer.acquire();
     defer TrajectoryStateBuffer.release();
     check(TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), timeNs, state), "trajectory.evaluate");
-    var result = TrajectoryStateBuffer.copyOut();
+    final result = TrajectoryStateBuffer.copyOut();
     return result;
   }
 
   /** Degree-1 uses chord differences; degree 0 and degree >= 2 use analytic derivatives. */
   public function estimatePathDerivatives(timeSeconds:Float, windowSeconds:Float):PathDerivativeEstimate {
     ensureLive();
-    var estimate = new mk_path_derivative_estimate();
+    final estimate = new mk_path_derivative_estimate();
     estimate.set_struct_size(mk_path_derivative_estimate.byteSize());
     check(TrajectoryCore.mk_trajectory_estimate_path_derivatives(owner.borrow(),
       nanoseconds(timeSeconds),
       nanoseconds(windowSeconds),
       estimate),
       "trajectory.estimatePathDerivatives");
-    return new PathDerivativeEstimate(estimate);
+    return PathDerivativeEstimate(estimate);
   }
 
   public function durationSeconds():Float {
@@ -483,7 +482,7 @@ import std.Int64;
 
   public function durationNanoseconds():Int64 {
     ensureLive();
-    var result = TrajectoryCore.mk_trajectory_duration_ns(owner.borrow());
+    final result = TrajectoryCore.mk_trajectory_duration_ns(owner.borrow());
     check(result.status, "trajectory.duration");
     return result.out_duration_ns;
   }
@@ -492,7 +491,7 @@ import std.Int64;
 
   public function jointCount():Int {
     ensureLive();
-    var result = TrajectoryCore.mk_trajectory_joint_count(owner.borrow());
+    final result = TrajectoryCore.mk_trajectory_joint_count(owner.borrow());
     check(result.status, "trajectory.jointCount");
     return result.out_joint_count;
   }
@@ -500,10 +499,10 @@ import std.Int64;
   public function validate(limits:ValidationLimits):ValidationReport {
     ensureLive();
     if (limits.jointCount != jointCount()) throw "Validation joint count mismatch";
-    var report = new mk_validation_report();
+    final report = new mk_validation_report();
     report.set_struct_size(mk_validation_report.byteSize());
     check(TrajectoryCore.mk_validate(owner.borrow(), limits.nativeValue(), report), "trajectory.validate");
-    return new ValidationReport(report);
+    return ValidationReport(report);
   }
 
   public function dispose():Void {

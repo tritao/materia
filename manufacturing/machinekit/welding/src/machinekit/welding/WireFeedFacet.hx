@@ -5,15 +5,9 @@ import machinekit.component.MachineComponent;
 
 /** A wire feeder: the diameter of the wire it feeds in millimetres, its top wire speed in metres per minute, and the fraction of the wire that ends up in the weld. */
 class WireFeedFacet implements ComponentFacet {
-  public final wireDiameterMm:Float;
-  public final maxSpeedMPerMin:Float;
-  public final depositionEfficiency:Float;
 
-  public function new(wireDiameterMm:Float, maxSpeedMPerMin:Float, depositionEfficiency:Float) {
-    this.wireDiameterMm = wireDiameterMm;
-    this.maxSpeedMPerMin = maxSpeedMPerMin;
-    this.depositionEfficiency = depositionEfficiency;
-  }
+  public function new(public final wireDiameterMm:Float, public final maxSpeedMPerMin:Float,
+      public final depositionEfficiency:Float) {}
 
   public function check(component:MachineComponent):Void {
     if (!(wireDiameterMm > 0) || !(maxSpeedMPerMin

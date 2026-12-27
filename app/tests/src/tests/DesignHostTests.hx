@@ -11,7 +11,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 import std.fs.Files;
 
 class DesignHostTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   public static function run():Void {
     final directory = "build/design-host-tests";
@@ -23,7 +23,7 @@ class DesignHostTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     final session = editor.session;
     final manifest = directory + "/materia.project.hxon";
@@ -38,15 +38,15 @@ class DesignHostTests {
     editor.documents.dismissError();
     session.open(path);
     editor.documentChanged();
-    final frame = new LayoutFrame(1320, 900);
+    final frame = LayoutFrame(1320, 900);
     editor.submit(frame);
     codeReferences();
-    final editing = session.architecture ?? throw new Exception("Missing building session");
+    final editing = session.architecture ?? throw Exception("Missing building session");
     check(editor.workspace.isOpen("floor-plan"), "Missing plan panel");
     editor.workspace.activate("hxon-source");
     editor.submit(frame);
-    final index = new app.cad.HxonCodeIndex("// café\n" + source);
-    final root = index.definition("1") ?? throw new Exception("Missing indexed building");
+    final index = app.cad.HxonCodeIndex("// café\n" + source);
+    final root = index.definition("1") ?? throw Exception("Missing indexed building");
     check(root.header.start == 8, "Navigation lost Unicode offsets");
     final before = editing.accepted;
     editing.input(before.replace("Riverside", "Hillside"));
@@ -66,7 +66,7 @@ class DesignHostTests {
     editor.openNewTab();
     editor.submit(frame);
     check(editor.session != session && editor.session.architecture == null, "New tab reused building");
-    final reloaded = new ReferenceEditorApp(fonts, directory + "/reload.json");
+    final reloaded = ReferenceEditorApp(fonts, directory + "/reload.json");
     defer reloaded.dispose();
     reloaded.restoreLiveState(editor.liveState());
     check(reloaded.openTabs.length == 2 && reloaded.activeTabIndex == 1, "Reload lost inactive tabs");
@@ -87,7 +87,7 @@ class DesignHostTests {
     final source = 'defaults wall { height = 3m }\n'
       + 'wall "North" #north-wall { assembly = #ext-153 color = "#41484D" }\n'
       + 'layer #ext-153 { }\n' + 'space { bounds = [#north-wall, #East_2] }';
-    final index = new app.cad.HxonCodeIndex(source);
+    final index = app.cad.HxonCodeIndex(source);
     function token(text:String, ?after:String) {
       final start = after == null || after == "" ? source.startIndex() : (source.find(after) ?? source.startIndex());
       final found = source.find(text, start);
@@ -151,7 +151,7 @@ class DesignHostTests {
     editing.input(broken);
     final root = settle();
     check(!editing.restoredDraft && shows("Draft has errors"), "Wrong text has no error status");
-    final line = editing.code.problemLine(broken, editing.draftError) ?? throw new Exception("Error has no line");
+    final line = editing.code.problemLine(broken, editing.draftError) ?? throw Exception("Error has no line");
     check(line.anchor == 5, 'The error is on the wrong line: ${line.anchor}, ${editing.draftError}');
     UiQuery.click(editor.ui, UiQuery.require(root, editing.message, AccessibilityRole.Button));
     editor.submit(frame);

@@ -13,7 +13,8 @@ class ToolProfilePolygon {
     outline = points.copy();
     var twiceArea = 0.0;
     for (i in 0...outline.length) {
-      var a = outline[i], b = outline[(i + 1) % outline.length];
+      final a = outline[i];
+      final b = outline[(i + 1) % outline.length];
       if (a == null || b == null) throw "Tool profile has a null point";
       if (Math.abs(a.y - b.y) <= tolerance
         && Math.abs(a.z - b.z) <= tolerance) {
@@ -39,13 +40,14 @@ class ToolProfilePolygon {
 
   /** Ear clipping gives exact convex triangles of the authored polygon. */
   public function convexPieces():Array<Array<ToolProfilePoint>> {
-    var remaining = outline.copy();
-    var result:Array<Array<ToolProfilePoint>> = [];
+    final remaining = outline.copy();
+    final result:Array<Array<ToolProfilePoint>> = [];
     while (remaining.length > 3) {
       var found = false;
       for (i in 0...remaining.length) {
-        var a = remaining[(i + remaining.length - 1) % remaining.length];
-        var b = remaining[i], c = remaining[(i + 1) % remaining.length];
+        final a = remaining[(i + remaining.length - 1) % remaining.length];
+        final b = remaining[i];
+        final c = remaining[(i + 1) % remaining.length];
         if (cross(a, b, c) <= tolerance) continue;
         var occupied = false;
         for (p in remaining) {
@@ -83,7 +85,10 @@ class ToolProfilePolygon {
     b.z) + tolerance;
 
   static function intersects(a:ToolProfilePoint, b:ToolProfilePoint, c:ToolProfilePoint, d:ToolProfilePoint):Bool {
-    var abC = cross(a, b, c), abD = cross(a, b, d), cdA = cross(c, d, a), cdB = cross(c, d, b);
+    final abC = cross(a, b, c);
+    final abD = cross(a, b, d);
+    final cdA = cross(c, d, a);
+    final cdB = cross(c, d, b);
     return (((abC > tolerance && abD < -tolerance) || (abC < -tolerance
       && abD > tolerance)) && ((cdA > tolerance && cdB < -tolerance) || (cdA < -tolerance && cdB > tolerance)))
       || onSegment(a,

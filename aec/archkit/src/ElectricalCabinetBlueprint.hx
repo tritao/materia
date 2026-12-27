@@ -43,13 +43,13 @@ class ElectricalCabinetBlueprint {
   public static function descriptor():ComponentDescriptor {
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<ElectricalCabinetBlueprintParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid ElectricalCabinetBlueprintParams: $error');
+      case Err(error): throw Exception('Invalid ElectricalCabinetBlueprintParams: $error');
     };
     final hostInputs = [
-      new HostInputSpec("wallDepth", "quantity:length", false,
+      HostInputSpec("wallDepth", "quantity:length", false,
         "Thickness of the hosting wall checked against recessed cabinet depth")
     ];
-    return new ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, hostInputs, build, describe);
+    return ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, hostInputs, build, describe);
   }
 
   public static function host(wallDepth:Float):Map<String, Value>
@@ -58,23 +58,23 @@ class ElectricalCabinetBlueprint {
   static function describe(inputs:Map<String, Value>, host:Map<String, Value>):InterfaceState {
     final kind = readText(inputs, "kind") ?? "distribution";
     final isIted = kind == "ited_ati";
-    final controls = new Map<String, FieldControl>();
+    final controls = Map<String, FieldControl>();
 
-    controls.set("width", new FieldControl(new ParameterHints([], 200.0, 900.0), true, true, Number(400.0, "length")));
-    controls.set("height", new FieldControl(new ParameterHints([], 250.0, 1200.0), true, true,
+    controls.set("width", FieldControl(ParameterHints([], 200.0, 900.0), true, true, Number(400.0, "length")));
+    controls.set("height", FieldControl(ParameterHints([], 250.0, 1200.0), true, true,
       Number(isIted ? 500.0 : 600.0, "length")));
-    controls.set("depth", new FieldControl(new ParameterHints([], 80.0, 300.0), true, true,
+    controls.set("depth", FieldControl(ParameterHints([], 80.0, 300.0), true, true,
       Number(isIted ? 150.0 : 140.0, "length")));
     controls.set("circuits",
-      new FieldControl(new ParameterHints([], 0.0, 72.0), !isIted, !isIted, Number(isIted ? 0.0 : 16.0, "")));
+      FieldControl(ParameterHints([], 0.0, 72.0), !isIted, !isIted, Number(isIted ? 0.0 : 16.0, "")));
     controls.set("outlets",
-      new FieldControl(new ParameterHints([], 0.0, 48.0), isIted, isIted, Number(isIted ? 8.0 : 0.0, "")));
+      FieldControl(ParameterHints([], 0.0, 48.0), isIted, isIted, Number(isIted ? 8.0 : 0.0, "")));
 
     final findings:Array<ComponentDiagnostic> = [];
     if (decodeParams(inputs) is Ok(params)) {
       collectFindings(params, readLength(host, "wallDepth"), findings);
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(inputs:Map<String, Value>, host:Map<String, Value>):Result<Blueprint, String> {
@@ -158,13 +158,13 @@ class ElectricalCabinetBlueprint {
       : 'ARCH-DB-${dinModules}M-${params.recessed ? "REC" : "SRF"}';
 
     final facets:Array<BlueprintFacet> = [
-      new BlueprintFacet("archkit.electrical", electricalFields),
-      new BlueprintFacet("archkit.ifc", [
+      BlueprintFacet("archkit.electrical", electricalFields),
+      BlueprintFacet("archkit.ifc", [
         "entity" => Text(isIted ? "IfcCommunicationsAppliance" : "IfcElectricDistributionBoard"),
         "predefinedType" => Text(isIted ? "NETWORKHUB" : "DISTRIBUTIONBOARD"),
         "objectType" => Text('electrical_cabinet.${params.kind}')
       ]),
-      new BlueprintFacet("archkit.supply", [
+      BlueprintFacet("archkit.supply", [
         "category" => Text(isIted ? "telecom" : "electrical"),
         "sku" => Text(sku),
         "unit" => Text("ea"),
@@ -175,7 +175,7 @@ class ElectricalCabinetBlueprint {
       ])
     ];
 
-    return Ok(new Blueprint(ID, VERSION, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, VERSION, FeatureGraph(features), ports, facets, findings));
   }
 
   static function decodeParams(inputs:Map<String, Value>):Result<ElectricalCabinetBlueprintParams, String> {
@@ -189,7 +189,7 @@ class ElectricalCabinetBlueprint {
     final depthMm = params.depth.toMm();
     if (params.recessed && wallDepth != null && Math.isFinite(wallDepth) && wallDepth > 0.0
       && depthMm > wallDepth) {
-      out.push(new ComponentDiagnostic("electrical-cabinet.recess-depth", "depth",
+      out.push(ComponentDiagnostic("electrical-cabinet.recess-depth", "depth",
         'Recessed cabinet depth (${depthMm} mm) exceeds host wall depth (${wallDepth} mm)', Error));
     }
     if (params.kind == "ited_ati") {
@@ -198,12 +198,12 @@ class ElectricalCabinetBlueprint {
       final innerD = Math.max(0.0, depthMm - WALL_THICKNESS_BACK_MM);
       final volumeDm3 = round3((innerW * innerH * innerD) / 1000000.0);
       if (volumeDm3 < ITED_MIN_VOLUME_DM3) {
-        out.push(new ComponentDiagnostic("electrical-cabinet.ited-volume", "depth",
+        out.push(ComponentDiagnostic("electrical-cabinet.ited-volume", "depth",
           'ITED ATI internal volume (${volumeDm3} dm3) is below the required ${ITED_MIN_VOLUME_DM3} dm3 minimum',
           Error));
       }
       if (innerW < ITED_MIN_CLEAR_WIDTH_MM || innerH < ITED_MIN_CLEAR_HEIGHT_MM || innerD < ITED_MIN_CLEAR_DEPTH_MM) {
-        out.push(new ComponentDiagnostic("electrical-cabinet.ited-active-space", "depth",
+        out.push(ComponentDiagnostic("electrical-cabinet.ited-active-space", "depth",
           'ITED ATI clear interior (${innerW} x ${innerH} x ${innerD} mm) must fit at least 150 x 200 x 100 mm active equipment',
           Error));
       }
@@ -211,7 +211,7 @@ class ElectricalCabinetBlueprint {
   }
 
   static function boxFeature(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(x, "length"),
       "y" => Number(y, "length"),
       "z" => Number(z, "length"),

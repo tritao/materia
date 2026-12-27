@@ -16,9 +16,9 @@ class CabinetBackplateAssembly implements std.Disposable {
   public final placed:Array<String> = ["controller"];
   public function new(assets:CabinetExchangeAssets) {
     if (!assets.available.contains("terminals")) throw "Backplate assembly needs its actual smaller gripper";
-    layout = new CabinetBackplateLayout();
-    var moving = ["work/backplate"];
-    var whole = [for (part in assets.main) if (part.id == "work/cover") part].length == 1;
+    layout = CabinetBackplateLayout();
+    final moving = ["work/backplate"];
+    final whole = [for (part in assets.main) if (part.id == "work/cover") part].length == 1;
     if (whole) {
       moving.push("work/cover");
       for (c in layout.product.connections) moving.push("work/" + c.harness);
@@ -31,12 +31,13 @@ class CabinetBackplateAssembly implements std.Disposable {
       moving.push("work/" + id);
       for (i in 1...3) moving.push('work/$id-support$i');
     }
-    owner = new CabinetToolExchange(assets, null, moving);
+    owner = CabinetToolExchange(assets, null, moving);
     var createdRecipe:CabinetRecipeExecution;
     var createdHarnesses:CabinetHarnessExecution;
     try {
       // Initial prepared-plate/fixture receipts, with pose-preserving ownership.
-      var plate = "work/backplate", fixture = "fixture";
+      final plate = "work/backplate";
+      final fixture = "fixture";
       owner.cell.attach(plate, fixture, Transform3.identity(),
         owner.cell.pose(fixture).inverse().compose(owner.cell.pose(plate)), 0.0005, 0.02);
       for (id in layout.product.modules) {
@@ -50,14 +51,14 @@ class CabinetBackplateAssembly implements std.Disposable {
       if (whole) {
         for (prefix in ["plate-support", "cover-boss"]) {
           for (i in 1...5) {
-            var id = prefix + i;
+            final id = prefix + i;
             owner.cell.attach("work/" + id, "work/enclosure", owner.metricConnector("work/" + id, "mount"),
               owner.metricConnector("work/enclosure", prefix == "plate-support" ? 'support$i' : id), 0.0005, 0.02);
           }
         }
       }
-      createdRecipe = new CabinetRecipeExecution(layout.product, owner);
-      createdHarnesses = new CabinetHarnessExecution(layout.product, owner, createdRecipe);
+      createdRecipe = CabinetRecipeExecution(layout.product, owner);
+      createdHarnesses = CabinetHarnessExecution(layout.product, owner, createdRecipe);
     } catch (error:Exception) {
       owner.dispose();
       throw error;
@@ -73,22 +74,22 @@ class CabinetBackplateAssembly implements std.Disposable {
     poseInput = input;
   }
   static function raised(pose:Transform3, distance:Float):Transform3
-    return Transform3.from(pose.translation().add(new Vec3(0, 0, distance)), pose.rotation());
+    return Transform3.from(pose.translation().add(Vec3(0, 0, distance)), pose.rotation());
   public function place(id:String):Void {
     if (placed.contains(id)) throw "Module placement cannot be repeated without rework";
     recipe.requireReady('place-$id');
-    var chosen = layout.grip(id);
+    final chosen = layout.grip(id);
     if (owner.active != chosen.tool) throw "Module placement requires its actual compatible mounted gripper";
-    var input = poseInput;
+    final input = poseInput;
     if (input == null) throw "Module placement has no pose observation source";
-    var estimates = input.placement(id, std.Int64.fromFloat(owner.cell.timeSeconds * 1e9));
+    final estimates = input.placement(id, std.Int64.fromFloat(owner.cell.timeSeconds * 1e9));
     owner.planner.withCollisionChecks(() -> {
-      var module = "work/" + id, pose = estimates.part.pose;
-      var local = CabinetToolExchange.metric(layout.graspFrame(id, materia.assembly.AssemblyFrames.identity()));
-      var pick = pose.compose(local);
+      final module = "work/" + id, pose = estimates.part.pose;
+      final local = CabinetToolExchange.metric(layout.graspFrame(id, materia.assembly.AssemblyFrames.identity()));
+      final pick = pose.compose(local);
       owner.moveTool(raised(pick, 0.08));
       owner.moveTool(pick);
-      var actual = owner.activeToolFrame();
+      final actual = owner.activeToolFrame();
       if (actual.translation().sub(pick.translation()).norm() > 0.00005
         || actual.rotation().angularDistance(pick.rotation()) > 0.0001) {
         throw "Actual gripper is outside its declared grasp capture";
@@ -96,13 +97,14 @@ class CabinetBackplateAssembly implements std.Disposable {
       owner.gripWidth(chosen.widthMm, module);
       owner.captureModule(module, local);
       owner.moveTool(raised(pick, 0.12));
-      var transit = Transform3.from(new Vec3(-0.25, -0.15, 0.5), pick.rotation());
+      final transit = Transform3.from(Vec3(-0.25, -0.15, 0.5), pick.rotation());
       owner.moveTool(transit);
       // A 20 micrometre planning gap bounds IK residue at the intentional
       // support interface; acceptance still uses the authored 0.5 mm pose window.
-      var estimatedTarget = estimates.backplate.pose.compose(owner.metricConnector("work/backplate", id))
+      final estimatedTarget = estimates.backplate.pose.compose(owner.metricConnector("work/backplate", id))
         .compose(owner.metricConnector(module, "mount").inverse());
-      var target = raised(estimatedTarget, CabinetBackplateLayout.CONTACT_GAP_MM * 0.001), drop = target.compose(local);
+      final target = raised(estimatedTarget, CabinetBackplateLayout.CONTACT_GAP_MM * 0.001),
+        drop = target.compose(local);
       owner.moveTool(raised(drop, 0.08));
       owner.moveTool(drop);
       owner.seatModule(module, "work/backplate", owner.metricConnector(module, "mount"),
@@ -128,9 +130,9 @@ class CabinetBackplateAssembly implements std.Disposable {
     for (id in layout.product.modules) owner.requireSeatedModule("work/" + id);
     owner.select("driver");
     owner.approachFastening();
-    var missions = owner.assets.scene.missions;
+    final missions = owner.assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Backplate sequence needs its authored fastening mission";
-    var jobs = [for (step in missions[0].steps)
+    final jobs = [for (step in missions[0].steps)
       materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps)];
     fastenJobs([for (job in jobs) if (job != null
       && layout.product.modules.contains(job.clamped.removePrefix("work/"))) job.screw], absentScrew);
@@ -138,13 +140,13 @@ class CabinetBackplateAssembly implements std.Disposable {
   /** Module, plate and cover phases share the same canonical attachment owner. */
   public function fastenJobs(screws:Array<String>, ?absentScrew:String):Void {
     if (screws == null || screws.length == 0) throw "Fastening phase needs explicit screw identities";
-    var missions = owner.assets.scene.missions;
+    final missions = owner.assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Fastening phase needs its authored fastening mission";
-    var generation = recipe.run.generation;
+    final generation = recipe.run.generation;
     for (id in screws) {
-      var jobs = [for (step in missions[0].steps)
+      final jobs = [for (step in missions[0].steps)
         materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps)];
-      var selected = [for (job in jobs) if (job != null && job.screw == id) job];
+      final selected = [for (job in jobs) if (job != null && job.screw == id) job];
       if (selected.length != 1) throw "Unknown phase screw";
       recipe.requireJob(selected[0], generation);
     }
@@ -153,7 +155,7 @@ class CabinetBackplateAssembly implements std.Disposable {
       throw "Missing-screw input must be configured before fastening execution";
     }
     final seq = if (fastening != null) fastening else {
-      var created = new CabinetControllerSequence(owner, absentScrew, null, screws);
+      final created = CabinetControllerSequence(owner, absentScrew, null, screws);
       fastening = created;
       created;
     };

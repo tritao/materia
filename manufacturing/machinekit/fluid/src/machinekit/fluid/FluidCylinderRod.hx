@@ -12,14 +12,12 @@ import materia.assembly.AssemblyFrames;
 
 /** Cylinder rod mounted at its tip, extending along local -Z. */
 class FluidCylinderRod extends MachineComponent {
-  public final kind:PortKind;
-  public final diameter:Float;
-  public final length:Float;
   /** The cylinder purchase this rod comes in (its part number), or "" for a rod bought on its own. */
   public final purchasedWith:String;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(kind:PortKind, diameter:Float, length:Float, purchasedWith:String = "") {
+  public function new(public final kind:PortKind, public final diameter:Float, public final length:Float,
+      purchasedWith:String = "") {
     FluidManifold.requireKind(kind);
     if (!(diameter > 0 && length > 0) || !Math.isFinite(diameter + length))
       throw "Cylinder rod needs positive finite dimensions";
@@ -27,9 +25,6 @@ class FluidCylinderRod extends MachineComponent {
       'Reference $kind cylinder rod',
       "steel",
       true);
-    this.kind = kind;
-    this.diameter = diameter;
-    this.length = length;
     this.purchasedWith = purchasedWith;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     if (purchasedWith != "") includedInPurchase(purchasedWith);
@@ -48,14 +43,14 @@ class FluidCylinderRod extends MachineComponent {
   override public function massGeometry():Null<Part> return geometry(Envelope);
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.fluid.cylinder-rod",
+    return recipe.get(() -> ComponentType("machinekit.fluid.cylinder-rod",
       [
         ComponentRecipeSupport.choice("kind", ["Pneumatic", "Hydraulic"], "Pneumatic"),
         ComponentRecipeSupport.length("diameter", 10),
         ComponentRecipeSupport.length("length", 115),
         ComponentRecipeSupport.text("purchasedWith", "")
       ],
-      v -> new FluidCylinderRod(FluidManifold.parseKind(v.token("kind")),
+      v -> FluidCylinderRod(FluidManifold.parseKind(v.token("kind")),
       v.number("diameter"),
       v.number("length"),
       v.token("purchasedWith")))
@@ -65,7 +60,7 @@ class FluidCylinderRod extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setToken("kind",
+  override public function values():ComponentValues return ComponentValues().setToken("kind",
     '$kind').setNumber("diameter",
     diameter).setNumber("length",
     length).setToken("purchasedWith", purchasedWith).setToken("material",

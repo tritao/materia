@@ -16,12 +16,12 @@ class CastingMoldView {
    * the complete scene. This reference contributes no extra mass or collision.
    */
   public static function geometry(scene:SceneArtifactData, body:SceneArtifactPart):Void {
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null || scene.parts.any(part -> part.id
       == REFERENCE_ID)) {
       throw "Finished casting requires a unique assembly reference";
     }
-    var referencePart:SceneArtifactPart = {
+    final referencePart:SceneArtifactPart = {
       id: REFERENCE_ID,
       name: "Finished casting",
       closed: body.closed,
@@ -61,13 +61,13 @@ class CastingMoldView {
       moldToService:materia.assembly.AssemblyRecord.AssemblyFrame,
       liftingIds:Array<String>):Void {
     materia.assembly.AssemblyCodec.validateFrame(moldToService);
-    var presentation = scene.presentation;
+    final presentation = scene.presentation;
     if (presentation == null
       || scene.assemblyDefinition == null) {
       throw "Finished casting requires the mold presentation";
     }
-    var flat = AssemblyDefinitionFlattener.flattenView(scene.assemblyDefinition);
-    var shown = [REFERENCE_ID].concat(embedded);
+    final flat = AssemblyDefinitionFlattener.flattenView(scene.assemblyDefinition);
+    final shown = [REFERENCE_ID].concat(embedded);
     for (id in shown) {
       if (flat.occurrences.count(part -> part.id
         == id) != 1) {
@@ -80,7 +80,7 @@ class CastingMoldView {
         mode: Hidden
       });
     }
-    presentation.views.push(new PresentationView(REFERENCE_ID,
+    presentation.views.push(PresentationView(REFERENCE_ID,
       "Finished casting — installed",
       Frame([for (id in shown) {
         occurrence: id, subtree: false
@@ -91,9 +91,9 @@ class CastingMoldView {
       [],
       0,
       Generated("casting-mold")));
-    var installed = presentation.views[presentation.views.length - 1];
+    final installed = presentation.views[presentation.views.length - 1];
     installed.displayTransform = moldToService;
-    presentation.views.push(new PresentationView(AS_POURED_ID,
+    presentation.views.push(PresentationView(AS_POURED_ID,
       "Finished casting — as poured",
       installed.camera,
       [for (rule in installed.visibility) {
@@ -107,7 +107,7 @@ class CastingMoldView {
         if (!embedded.contains(id)) throw "Lifting point is not a source insert: " + id;
         for (pi in 0...scene.parts.length) {
           if (scene.parts[pi].id == id) {
-            var part = scene.parts[pi];
+            final part = scene.parts[pi];
             scene.parts[pi] = {
               id: part.id,
               name: "Lifting point · " + id + " (capacity pending)",
@@ -140,7 +140,7 @@ class CastingMoldView {
           }
         }
       }
-      presentation.views.push(new PresentationView(LIFTING_ID,
+      presentation.views.push(PresentationView(LIFTING_ID,
         "Lifting points — capacity pending",
         installed.camera,
         [for (part in flat.occurrences) {
@@ -169,7 +169,7 @@ class CastingMoldView {
         }]
       });
     }
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Casting mold scene is missing an assembly definition";
     materia.presentation.PresentationCodec.validate(definition, presentation);
   }

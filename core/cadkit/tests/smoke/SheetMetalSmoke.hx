@@ -24,7 +24,7 @@ class SheetMetalSmoke {
       action();
     } catch (error:Exception) {
       if ((error is SheetDiagnosis)) {
-        var failure = error as? SheetDiagnosis;
+        final failure = error as? SheetDiagnosis;
         if (failure == null) throw "unexpected error type";
         if (failure.code == code) return;
       }
@@ -34,37 +34,37 @@ class SheetMetalSmoke {
   }
 
   public static function shapeOf(feature:cadkit.parametric.Feature):cadkit.Shape {
-    var shape = feature.currentShape();
+    final shape = feature.currentShape();
     if (shape == null) throw "expected evaluated shape";
     return shape;
   }
 
   public static function docOf(feature:cadkit.parametric.Feature):cadkit.parametric.Document {
-    var doc = feature.document;
+    final doc = feature.document;
     if (doc == null) throw "expected attached document";
     return doc;
   }
 
   static function runCore():Void {
     assertions = 0;
-    var table = new KFactorTable([0, 1, 2], [0.3, 0.38, 0.5]);
-    var din = new KFactorTable([0, 1, 2], [0.6, 0.76, 1], true);
+    final table = KFactorTable([0, 1, 2], [0.3, 0.38, 0.5]);
+    final din = KFactorTable([0, 1, 2], [0.6, 0.76, 1], true);
     for (ratio in [0.0, 0.5, 1.0, 1.5, 2.0, 5.0]) near(din.at(ratio), table.at(ratio), "DIN input halves to ANSI");
     near(table.at(0.5), 0.34, "interpolation");
     near(table.at(5), 0.5, "upper clamp");
     near(table.at(0), 0.3, "lower clamp");
-    var ratios = [0.0, 2.0];
-    var factors = [0.3, 0.5];
-    var isolated = new KFactorTable(ratios, factors);
+    final ratios = [0.0, 2.0];
+    final factors = [0.3, 0.5];
+    final isolated = KFactorTable(ratios, factors);
     ratios[1] = 4;
     factors[0] = 0;
     near(isolated.at(1), 0.4, "table owns its input values");
-    var rule = new KFactorTable([0], [0.38]);
+    final rule = KFactorTable([0], [0.38]);
     // Hand-computed for T=2, R=1.64, K=.38.
-    var dimensionStock = new SheetMaterial("dimension-stock", 2, rule);
-    var angles = [Math.PI / 6, Math.PI / 2, 3 * Math.PI / 4];
-    var allowances = [1.2566370614359172, 3.7699111843077517, 5.654866776461628];
-    var setbacks = [0.975335060448, 3.64, 8.787737366];
+    final dimensionStock = SheetMaterial("dimension-stock", 2, rule);
+    final angles = [Math.PI / 6, Math.PI / 2, 3 * Math.PI / 4];
+    final allowances = [1.2566370614359172, 3.7699111843077517, 5.654866776461628];
+    final setbacks = [0.975335060448, 3.64, 8.787737366];
     for (i in 0...angles.length) {
       near(BendDimensions.allowance(dimensionStock, 1.64, angles[i]), allowances[i], "allowance");
       near(BendDimensions.allowance(dimensionStock, 1.64, -angles[i]), allowances[i], "down allowance");
@@ -85,25 +85,25 @@ class SheetMetalSmoke {
       "obtuse sharp length");
     near(BendDimensions.leg(10, LengthSpec.InnerSharp, 2, 1.64, -Math.PI / 2), 8.36, "down inner sharp length");
     near(BendDimensions.leg(10, LengthSpec.Leg, 2, 1.64, Math.PI), 10, "hem straight length");
-    var stock = new SheetMaterial("steel", 1.5, rule, null, {uts: 400, yield: 250, youngs: 205000});
+    final stock = SheetMaterial("steel", 1.5, rule, null, {uts: 400, yield: 250, youngs: 205000});
     near(stock.thickness, 1.5, "sheet stock thickness");
-    var mechanical = stock.mechanical;
+    final mechanical = stock.mechanical;
     if (mechanical == null) throw "missing test mechanical data";
     near(mechanical.youngs, 205000, "modulus in MPa");
     diagnosis("sheet.no-k-table", () -> {
-      BendDimensions.allowance(new SheetMaterial("no-rule", 2), 1, 1);
+      BendDimensions.allowance(SheetMaterial("no-rule", 2), 1, 1);
     });
     diagnosis("sheet.sharp-length-angle", () -> {
       BendDimensions.leg(10, LengthSpec.InnerSharp, 2, 1, Math.PI);
     });
     diagnosis("sheet.invalid-k-table", () -> {
-      new KFactorTable([1, 1], [0.3, 0.4]);
+      KFactorTable([1, 1], [0.3, 0.4]);
     });
     diagnosis("sheet.invalid-k-table", () -> {
-      new KFactorTable([0], [0.6]);
+      KFactorTable([0], [0.6]);
     });
     diagnosis("sheet.invalid-thickness", () -> {
-      BendDimensions.allowance(new SheetMaterial("bad-thickness", 0, rule), 1, 1);
+      BendDimensions.allowance(SheetMaterial("bad-thickness", 0, rule), 1, 1);
     });
     diagnosis("sheet.invalid-radius", () -> {
       BendDimensions.allowance(dimensionStock, -1, 1);
@@ -115,16 +115,16 @@ class SheetMetalSmoke {
       BendDimensions.leg(1, LengthSpec.OuterSharp, 2, 1, Math.PI / 2);
     });
     diagnosis("sheet.invalid-k-table", () -> {
-      new KFactorTable([], []);
+      KFactorTable([], []);
     });
     diagnosis("sheet.invalid-radius-ratio", () -> {
       table.at(-1);
     });
     diagnosis("sheet.invalid-mechanical-data", () -> {
-      new SheetMaterial("bad", 1, rule, null, {uts: 200, yield: 300, youngs: 70000});
+      SheetMaterial("bad", 1, rule, null, {uts: 200, yield: 300, youngs: 70000});
     });
     diagnosis("sheet.invalid-grain", () -> {
-      new SheetMaterial("bad-grain", 1, rule, null, null, null, null, Math.NaN);
+      SheetMaterial("bad-grain", 1, rule, null, null, null, null, Math.NaN);
     });
   }
 
@@ -164,7 +164,7 @@ class SheetMetalSmoke {
   static function main():Void {
     runCore();
     // Each smoke is a group: "-- --only SheetHemSmoke", "-- --list", "-- --keep-going" (std.test.Shards).
-    var everything = Shards.run([{name: "SheetCoreSmoke", run: () -> {
+    final everything = Shards.run([{name: "SheetCoreSmoke", run: () -> {
       assertions += SheetCoreSmoke.run();
     }
     },

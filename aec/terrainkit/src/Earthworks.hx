@@ -118,7 +118,9 @@ class Earthworks {
     var z = Math.NEGATIVE_INFINITY;
     final corners:Array<Vertex> = [];
     for (f in faces) {
-      final a = vertices[f.a], b = vertices[f.b], c = vertices[f.c];
+      final a = vertices[f.a];
+      final b = vertices[f.b];
+      final c = vertices[f.c];
       final det = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
       if (Math.abs(det) < 0.000002) continue;
       final u = ((x - a.x) * (c.y - a.y) - (y - a.y) * (c.x - a.x)) / det;
@@ -132,7 +134,7 @@ class Earthworks {
         if (!corners.exists(q -> q.x == p.x && q.y == p.y && q.z == p.z)) corners.push(p);
       }
     }
-    return corners.length == 0 ? null : new GradeSample(new Vertex(x, y, z), corners);
+    return corners.length == 0 ? null : GradeSample(Vertex(x, y, z), corners);
   }
 
   public function section(alongX:Bool, offset:Float):Array<Segment> {
@@ -149,10 +151,11 @@ class Earthworks {
     final out:Array<Vertex> = [];
     var a = poly[poly.length - 1];
     for (b in poly) {
-      final u = coord(a, axis) - limit, v = coord(b, axis) - limit;
+      final u = coord(a, axis) - limit;
+      final v = coord(b, axis) - limit;
       if (u * v < 0) {
         final t = u / (u - v);
-        out.push(new Vertex(axis == 0 ? limit : a.x + t * (b.x - a.x),
+        out.push(Vertex(axis == 0 ? limit : a.x + t * (b.x - a.x),
           axis == 1 ? limit : a.y + t * (b.y - a.y), axis == 2 ? limit : a.z + t * (b.z - a.z)));
       }
       if (above ? v >= 0 : v <= 0) out.push(b);
@@ -166,7 +169,7 @@ class Earthworks {
     vertices.push(a);
     vertices.push(b);
     vertices.push(c);
-    faces.push(new Triangle(i, i + 1, i + 2));
+    faces.push(Triangle(i, i + 1, i + 2));
     low = Math.min(low, Math.min(a.z, Math.min(b.z, c.z)));
     high = Math.max(high, Math.max(a.z, Math.max(b.z, c.z)));
   }
@@ -192,14 +195,16 @@ class Earthworks {
   // half the thickness mitres adjacent panels without overlapping them.
   internal function wall(a:Vertex, b:Vertex, c:Vertex, d:Vertex, g:Grading, polygon:Int):Void {
     if (fixedWalls) return;
-    final dx = b.x - a.x, dy = b.y - a.y;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
     final length = Math.sqrt(dx * dx + dy * dy);
     final area = length * ((a.z - c.z) + (b.z - d.z)) / 2e6;
     wallLength += length / 1000;
     wallM2 += area;
     wallM3 += area * g.thickness / 1000;
-    wallLines.push(new Segment(a, b));
-    final cx = g.west + g.width / 2, cy = g.south + g.depth / 2;
+    wallLines.push(Segment(a, b));
+    final cx = g.west + g.width / 2;
+    final cy = g.south + g.depth / 2;
     final sign = (a.x - cx) * (b.y - a.y) - (a.y - cy) * (b.x - a.x) > 0 ? 1 : -1;
     function offset(p:Vertex, side:Int, projection:Float = 0):Vertex {
       final width = g.thickness + 2 * projection;
@@ -209,17 +214,23 @@ class Earthworks {
         return g.footprint.wallPoint(polygon, p, (reverse ? side : -side) * width / 2, g.edge);
       }
       final w = sign * side * width;
-      return new Vertex(p.x + (p.x - cx) * w / g.width, p.y + (p.y - cy) * w / g.depth, p.z);
+      return Vertex(p.x + (p.x - cx) * w / g.width, p.y + (p.y - cy) * w / g.depth, p.z);
     }
     function face(p:Vertex, q:Vertex, r:Vertex):Void {
       final i = wallVertices.length;
       wallVertices.push(p);
       wallVertices.push(q);
       wallVertices.push(r);
-      wallFaces.push(new Triangle(i, i + 1, i + 2));
+      wallFaces.push(Triangle(i, i + 1, i + 2));
     }
-    final u = offset(a, 1), v = offset(b, 1), l = offset(c, 1), r = offset(d, 1);
-    final s = offset(a, -1), t = offset(b, -1), m = offset(c, -1), n = offset(d, -1);
+    final u = offset(a, 1);
+    final v = offset(b, 1);
+    final l = offset(c, 1);
+    final r = offset(d, 1);
+    final s = offset(a, -1);
+    final t = offset(b, -1);
+    final m = offset(c, -1);
+    final n = offset(d, -1);
     if (a.z > c.z) {
       face(u, l, r);
       face(s, n, m);
@@ -243,7 +254,7 @@ class Earthworks {
       final h = offset(c, -1, a.z - c.z < 1e-6 ? mid : base.heel);
       final k = offset(d, -1, b.z - d.z < 1e-6 ? mid : base.heel);
       final depth = base.thickness;
-      function down(p:Vertex):Vertex return new Vertex(p.x, p.y, p.z - depth);
+      function down(p:Vertex):Vertex return Vertex(p.x, p.y, p.z - depth);
       function panel(p:Vertex, q:Vertex, pr:Vertex, exposed:Bool):Void {
         final twice = (q.x - p.x) * (pr.y - p.y) - (q.y - p.y) * (pr.x - p.x);
         if (twice <= 1e-6) return;
@@ -269,8 +280,8 @@ class Earthworks {
         if (g.footprint.cap(polygon, b, g.edge)) side(y, k);
       }
       baseRings.push([x, y, k, h]);
-      wallLines.push(new Segment(x, y));
-      wallLines.push(new Segment(k, h));
+      wallLines.push(Segment(x, y));
+      wallLines.push(Segment(k, h));
       low = Math.min(low, Math.min(c.z, d.z) - base.thickness);
     }
     if (polygon >= 0 && g.footprint != null) {
@@ -294,9 +305,12 @@ class Earthworks {
   // The signed difference is affine on each triangle. Its integral equals
   // projected area times mean vertex depth, after splitting at zero depth.
   function patch(poly:Array<Vertex>, target:Surface):Float {
-    var area = 0.0, change = 0.0;
+    var area = 0.0;
+    var change = 0.0;
     for (i in 2...poly.length) {
-      final a = poly[0], b = poly[i - 1], c = poly[i];
+      final a = poly[0];
+      final b = poly[i - 1];
+      final c = poly[i];
       final m2 = ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / 2e6;
       if (m2 <= 1e-12) continue;
       area += m2;
@@ -304,19 +318,21 @@ class Earthworks {
         triangle(a, b, c);
       }
       else {
-        final u = target.value(a), v = target.value(b), w = target.value(c);
+        final u = target.value(a);
+        final v = target.value(b);
+        final w = target.value(c);
         change += m2 * ((a.z - u) + (b.z - v) + (c.z - w)) / 3000;
-        triangle(new Vertex(a.x, a.y, u), new Vertex(b.x, b.y, v), new Vertex(c.x, c.y, w));
+        triangle(Vertex(a.x, a.y, u), Vertex(b.x, b.y, v), Vertex(c.x, c.y, w));
       }
     }
     if (change != 0) {
-      final ground = new Surface(0, 0, 0, true);
+      final ground = Surface(0, 0, 0, true);
       if (change > 0) {
         cutM3 += change;
-        cutZones.push(new ChannelVolume(0, poly, target, ground));
+        cutZones.push(ChannelVolume(0, poly, target, ground));
       } else {
         fillM3 -= change;
-        fillZones.push(new ChannelVolume(0, poly, ground, target));
+        fillZones.push(ChannelVolume(0, poly, ground, target));
       }
     }
     return area;
@@ -327,9 +343,12 @@ class Earthworks {
   public function minimumGrade(west:Float, south:Float, east:Float, north:Float,
       ?shape:GradeFootprint):Result<Float, String> {
     final expected = shape == null ? (east - west) * (north - south) : shape.areaM2 * 1e6;
-    var lowest = Math.POSITIVE_INFINITY, area = 0.0;
+    var lowest = Math.POSITIVE_INFINITY;
+    var area = 0.0;
     for (f in faces) {
-      final a = vertices[f.a], b = vertices[f.b], c = vertices[f.c];
+      final a = vertices[f.a];
+      final b = vertices[f.b];
+      final c = vertices[f.c];
       if (Math.max(a.x, Math.max(b.x, c.x)) <= west || Math.min(a.x, Math.min(b.x, c.x)) >= east
         || Math.max(a.y, Math.max(b.y, c.y)) <= south || Math.min(a.y, Math.min(b.y, c.y)) >= north) {
         continue;
@@ -341,7 +360,9 @@ class Earthworks {
       for (poly in shape?.split(bounds) ?? [bounds]) {
         if (shape != null && shape.region(poly) != -1) continue;
         for (i in 2...poly.length) {
-          final u = poly[0], v = poly[i - 1], w = poly[i];
+          final u = poly[0];
+          final v = poly[i - 1];
+          final w = poly[i];
           final size = ((v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x)) / 2;
           if (size <= 1e-8) continue;
           area += size;
@@ -359,7 +380,9 @@ class Earthworks {
     final cap = clip(poly, 2, level, true);
     var volume = 0.0;
     for (i in 2...cap.length) {
-      final a = cap[0], b = cap[i - 1], c = cap[i];
+      final a = cap[0];
+      final b = cap[i - 1];
+      final c = cap[i];
       final twiceArea = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
       volume += twiceArea * ((a.z - level) + (b.z - level) + (c.z - level)) / 6e9;
     }
@@ -371,11 +394,13 @@ class Earthworks {
   function buriedM3(solids:Array<FoundationSolid>, trenches:Array<PolygonTrench>, baseCut:Null<ChannelCut>):Float {
     var total = 0.0;
     for (f in faces) {
-      final a = vertices[f.a], b = vertices[f.b], c = vertices[f.c];
+      final a = vertices[f.a];
+      final b = vertices[f.b];
+      final c = vertices[f.c];
       if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) <= 0) continue;
       if (baseCut != null) {
-        final grade = new Surface(0, 0, 0, true);
-        for (piece in baseCut.apply(new Patch([a, b, c], grade))) {
+        final grade = Surface(0, 0, 0, true);
+        for (piece in baseCut.apply(Patch([a, b, c], grade))) {
           final panel = -piece.plane.channel - 1;
           if (panel >= 0) total += wallBases[panel].buried(piece.poly, grade);
         }
@@ -391,8 +416,10 @@ class Earthworks {
         if (trench.bands.length == 0) buried(trench.concrete, trench.bottom);
         else for (band in trench.bands) buried(band.concrete, band.bottom);
       }
-      final west = Math.min(a.x, Math.min(b.x, c.x)), east = Math.max(a.x, Math.max(b.x, c.x));
-      final south = Math.min(a.y, Math.min(b.y, c.y)), north = Math.max(a.y, Math.max(b.y, c.y));
+      final west = Math.min(a.x, Math.min(b.x, c.x));
+      final east = Math.max(a.x, Math.max(b.x, c.x));
+      final south = Math.min(a.y, Math.min(b.y, c.y));
+      final north = Math.max(a.y, Math.max(b.y, c.y));
       for (s in solids) {
         if (east <= s.west || west >= s.east || north <= s.south || south >= s.north || s.top <= s.bottom) continue;
         if (s.shape != null) {
@@ -434,7 +461,9 @@ class Earthworks {
     var inside = cell;
     final bounds = [s.west, s.east, s.south, s.north, s.bottom, s.top];
     for (i in 0...6) {
-      final axis = i >> 1, low = i % 2 == 0, level = bounds[i];
+      final axis = i >> 1;
+      final low = i % 2 == 0;
+      final level = bounds[i];
       if (!inside.exists(p -> low ? coord(p, axis) < level : coord(p, axis) > level)) continue;
       final outside = clip(inside, axis, level, !low);
       if (outside.length >= 3) out.push(outside);
@@ -445,9 +474,11 @@ class Earthworks {
 
   function exposedSoil(solids:Array<FoundationSolid>, trenches:Array<PolygonTrench>,
       baseCut:Null<ChannelCut>):SoilMesh {
-    final mesh = new SoilMesh([], []);
+    final mesh = SoilMesh([], []);
     for (f in faces) {
-      final a = vertices[f.a], b = vertices[f.b], c = vertices[f.c];
+      final a = vertices[f.a];
+      final b = vertices[f.b];
+      final c = vertices[f.c];
       var cells = [[a, b, c]];
       final vertical = (b.x - a.x) * (c.y - a.y) == (b.y - a.y) * (c.x - a.x);
       if (!vertical) {
@@ -478,10 +509,10 @@ class Earthworks {
         }
       }
       if (!vertical && baseCut != null) {
-        final grade = new Surface(0, 0, 0, true);
+        final grade = Surface(0, 0, 0, true);
         final next:Array<Array<Vertex>> = [];
         for (cell in cells) {
-          for (piece in baseCut.apply(new Patch(cell, grade))) {
+          for (piece in baseCut.apply(Patch(cell, grade))) {
             final panel = -piece.plane.channel - 1;
             if (panel < 0) next.push(piece.poly);
             else wallBases[panel].expose(piece.poly, next);
@@ -493,9 +524,11 @@ class Earthworks {
         final first = mesh.vertices.length;
         for (v in cell) mesh.vertices.push(v);
         for (i in 2...cell.length) {
-          final p = cell[0], q = cell[i - 1], r = cell[i];
+          final p = cell[0];
+          final q = cell[i - 1];
+          final r = cell[i];
           if (vertical || (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x) > 1e-6)
-            mesh.faces.push(new Triangle(first, first + i - 1, first + i));
+            mesh.faces.push(Triangle(first, first + i - 1, first + i));
         }
       }
     }
@@ -528,7 +561,7 @@ class Earthworks {
         pieces = next;
         if (pieces.length == 0) break;
       }
-      for (piece in pieces) total += new GradeFootprint([piece]).areaM2;
+      for (piece in pieces) total += GradeFootprint([piece]).areaM2;
     }
     return total;
   }
@@ -564,7 +597,7 @@ class Earthworks {
     if (view.finished) view.soil = view.exposedSoil(solids, allTrenches, cut);
     view.excavationAreaM2 = dig.excavationAreaM2;
     view.outsideM2 = dig.outsideM2;
-    view.stages = new StageVolumes(dig.cutM3, dig.fillM3, finalGrade.cutM3, buried, Math.max(0, space - buried));
+    view.stages = StageVolumes(dig.cutM3, dig.fillM3, finalGrade.cutM3, buried, Math.max(0, space - buried));
     return Ok(view);
   }
 
@@ -579,7 +612,7 @@ class Earthworks {
       additional:Null<Array<Platform>>,
       trenches:Array<PolygonTrench>, polyPits:Array<PolygonPit>, channels:Null<ChannelCut>, layout:Null<Earthworks>,
       baseCut:Null<ChannelCut>):Result<Earthworks, String> {
-    final work = new Earthworks();
+    final work = Earthworks();
     if (layout != null) {
       work.fixedWalls = true;
       for (v in layout.wallVertices) {
@@ -595,14 +628,15 @@ class Earthworks {
       work.wallLength = layout.wallLength;
       work.wallBaseM3 = layout.wallBaseM3;
     }
-    final xs = [site.low.x, site.high.x], ys = [site.low.y, site.high.y];
-    final g = settings ?? new Grading(false, 0, 0, 0, 0, 0, 0, "vertical", 0, 0, 0);
+    final xs = [site.low.x, site.high.x];
+    final ys = [site.low.y, site.high.y];
+    final g = settings ?? Grading(false, 0, 0, 0, 0, 0, 0, "vertical", 0, 0, 0);
     _ = try g.validate();
     final pads = work.platforms;
     final others:Array<GradeEdges> = [];
     if (additional != null && additional.length > 0) {
       if (!g.bounded || grade == null) return Err("Enable grading and limit it to a platform first");
-      final primary = new Platform(site.id, grade, g);
+      final primary = Platform(site.id, grade, g);
       final limits:Array<GradeFootprint> = [];
       for (p in [primary].concat(additional)) {
         if (!p.level.isFinite()) return Err("Invalid platform grade");
@@ -618,7 +652,7 @@ class Earthworks {
         }
         limits.push(bounds);
         pads.push(p);
-        if (pads.length > 1) others.push(new GradeEdges(work, p.spec));
+        if (pads.length > 1) others.push(GradeEdges(work, p.spec));
       }
     }
     final allDigShapes:Array<GradeFootprint> = [];
@@ -642,8 +676,8 @@ class Earthworks {
     }
     if (allDigShapes.length > 0) work.outsideM2 = unionAreaM2(allDigShapes);
     final outline = baseCut == null ? channels?.outline : channels == null ? baseCut.outline
-      : new GradeFootprint(channels.outline.rings.concat(baseCut.outline.rings));
-    final sides = new GradeEdges(work, pads.length == 0 ? g : pads[0].spec, trenchEdges, outline);
+      : GradeFootprint(channels.outline.rings.concat(baseCut.outline.rings));
+    final sides = GradeEdges(work, pads.length == 0 ? g : pads[0].spec, trenchEdges, outline);
     final shape = g.bounded ? g.footprint : null;
     work.footprint = shape;
     if (g.bounded) {
@@ -673,12 +707,15 @@ class Earthworks {
     }
     xs.sort((a, b) -> std.Comparison.compare(a, b));
     ys.sort((a, b) -> std.Comparison.compare(a, b));
-    final nx = xs.length - 1, ny = ys.length - 1;
+    final nx = xs.length - 1;
+    final ny = ys.length - 1;
     if (nx * 1.0 * ny > 100000) return Err("Too many excavation boundaries");
     // Disjoint cells have one formation level, even at overlapping clearances.
     final limits = [for (_ in 0...nx * ny) Math.POSITIVE_INFINITY];
     for (p in pits) {
-      final x1 = xs.indexOf(p.east), y0 = ys.indexOf(p.south), y1 = ys.indexOf(p.north);
+      final x1 = xs.indexOf(p.east);
+      final y0 = ys.indexOf(p.south);
+      final y1 = ys.indexOf(p.north);
       for (i in xs.indexOf(p.west)...x1) {
         for (j in y0...y1) {
           final k = i * ny + j;
@@ -698,10 +735,10 @@ class Earthworks {
           // Polygonal trenches and pits already contribute their union footprint.
           // Count just the extra area of each pit cell outside all polygonal digs.
           var pieces = [[
-            new Vertex(xs[i], ys[j], 0),
-            new Vertex(xs[i + 1], ys[j], 0),
-            new Vertex(xs[i + 1], ys[j + 1], 0),
-            new Vertex(xs[i], ys[j + 1], 0)
+            Vertex(xs[i], ys[j], 0),
+            Vertex(xs[i + 1], ys[j], 0),
+            Vertex(xs[i + 1], ys[j + 1], 0),
+            Vertex(xs[i], ys[j + 1], 0)
           ]];
           for (digShape in allDigShapes) {
             final next:Array<Array<Vertex>> = [];
@@ -713,17 +750,21 @@ class Earthworks {
             pieces = next;
             if (pieces.length == 0) break;
           }
-          for (piece in pieces) work.outsideM2 += new GradeFootprint([piece]).areaM2;
+          for (piece in pieces) work.outsideM2 += GradeFootprint([piece]).areaM2;
         }
       }
     }
     for (f in site.faces) {
-      final a = site.vertices[f.a], b = site.vertices[f.b], c = site.vertices[f.c];
-      final west = Math.min(a.x, Math.min(b.x, c.x)), east = Math.max(a.x, Math.max(b.x, c.x));
+      final a = site.vertices[f.a];
+      final b = site.vertices[f.b];
+      final c = site.vertices[f.c];
+      final west = Math.min(a.x, Math.min(b.x, c.x));
+      final east = Math.max(a.x, Math.max(b.x, c.x));
       for (i in 0...nx) {
         if (xs[i + 1] <= west || xs[i] >= east) continue;
         final band = clip(clip([a, b, c], 0, xs[i], true), 0, xs[i + 1], false);
-        var south = Math.POSITIVE_INFINITY, north = -south;
+        var south = Math.POSITIVE_INFINITY;
+        var north = -south;
         for (v in band) {
           south = Math.min(south, v.y);
           north = Math.max(north, v.y);
@@ -732,7 +773,9 @@ class Earthworks {
           if (ys[j + 1] <= south || ys[j] >= north) continue;
           final poly = clip(clip(band, 1, ys[j], true), 1, ys[j + 1], false);
           if (poly.length < 3) continue;
-          final k = i * ny + j, mx = (xs[i] + xs[i + 1]) / 2, my = (ys[j] + ys[j + 1]) / 2;
+          final k = i * ny + j;
+          final mx = (xs[i] + xs[i + 1]) / 2;
+          final my = (ys[j] + ys[j + 1]) / 2;
           var cells = [poly];
           if (pads.length > 0) {
             for (p in pads) cells = [for (cell in cells) for (piece in p.shape.split(cell)) piece];
@@ -801,14 +844,14 @@ class Earthworks {
             for (base in parts) {
               for (part in channels?.apply(base) ?? [base]) {
                 if (part.plane.channel > 0) {
-                  final volume = new ChannelVolume(part.plane.channel, part.poly, part.plane, base.plane);
+                  final volume = ChannelVolume(part.plane.channel, part.poly, part.plane, base.plane);
                   work.channelM3 += volume.volume();
                   work.channelVolumes.push(volume);
                 }
                 for (piece in baseCut?.apply(part) ?? [part]) {
                   final panel = -piece.plane.channel - 1;
                   if (panel >= 0) {
-                    work.wallBaseCutM3 += new ChannelVolume(0, piece.poly, piece.plane, part.plane).volume();
+                    work.wallBaseCutM3 += ChannelVolume(0, piece.poly, piece.plane, part.plane).volume();
                   }
                   var area = 0.0;
                   for (depth in piece.splitDepth()) area += work.patch(depth.poly, depth.plane);

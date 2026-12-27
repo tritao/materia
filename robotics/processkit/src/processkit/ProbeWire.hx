@@ -14,17 +14,10 @@ import spatialkit.Vec3;
 /** The probe's wire in the shared collision description, with dimensions for stopping bounds. */
 class ProbeWire {
   public static inline final NAME:String = "contact sensing wire";
-  public final arm:Manipulator;
-  public final object:Int;
-  final link:LinkId;
-  final centre:Vec3;
   final extent:Float;
 
-  function new(arm:Manipulator, link:LinkId, centre:Vec3, radius:Float, halfLength:Float, object:Int) {
-    this.arm = arm;
-    this.link = link;
-    this.centre = centre;
-    this.object = object;
+  function new(public final arm:Manipulator, final link:LinkId, final centre:Vec3, radius:Float, halfLength:Float,
+      public final object:Int) {
     extent = Math.sqrt(halfLength * halfLength + radius * radius);
   }
 
@@ -43,11 +36,12 @@ class ProbeWire {
       || airMargin <= 0) {
       throw "Probe wire needs a matching description, CAD dimensions and its link-local tip";
     }
-    var radius = diameter / 2, halfLength = stickout / 2;
-    var offset = tip.compose(Transform3.from(new Vec3(0, 0, -stickout / 2), Quat.identity()));
-    var name = NAME;
+    final radius = diameter / 2;
+    final halfLength = stickout / 2;
+    final offset = tip.compose(Transform3.from(Vec3(0, 0, -stickout / 2), Quat.identity()));
+    final name = NAME;
     scene.addGeometry(name, Mechanism(scene.owner, link), CollisionGeometry.Cylinder(radius, halfLength), offset, true);
-    var index = scene.object(name);
+    final index = scene.object(name);
     for (tool in toolObjects) {
       scene.pair(name,
         scene.description.objects[tool].name,
@@ -64,12 +58,12 @@ class ProbeWire {
     }
     scene.description
       .note("Contact sensing wire: exact flat-ended cylinder matches the cut wire diameter and stickout, including the distal rim; no rounded-end assumption or box approximation");
-    return new ProbeWire(arm, link, offset.translation(), radius, halfLength, index);
+    return ProbeWire(arm, link, offset.translation(), radius, halfLength, index);
   }
 
   /** Distal lever bound of the same flat-ended cylinder used by native point and continuous collision queries. */
   public function extentFrom(q:Array<Float>, origin:Vec3):Float {
-    var pose = arm.linkPoses(q, [link])[0];
+    final pose = arm.linkPoses(q, [link])[0];
     return pose.transformPointVec(centre).sub(origin).norm() + extent;
   }
 }

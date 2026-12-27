@@ -32,7 +32,8 @@ internal class WallBounds {
   }
 
   public function near(room:Space):Array<Wall> {
-    var lo = 0, hi = ordered.length;
+    var lo = 0;
+    var hi = ordered.length;
     while (lo < hi) {
       final mid = (lo + hi) >> 1;
       if (ordered[mid].left() < room.east()) lo = mid + 1;

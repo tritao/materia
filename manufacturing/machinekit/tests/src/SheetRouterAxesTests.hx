@@ -15,21 +15,21 @@ class SheetRouterAxesTests {
    * components built before it, which depends on the groups that ran first, so its solid's content stands for it.
    */
   static function geometryIdentity(component:MachineComponent):String {
-    var key = component.geometryKey(Preview);
+    final key = component.geometryKey(Preview);
     if (!key.startsWith("instance|")) return key;
-    var part = component.geometry(Preview);
+    final part = component.geometry(Preview);
     defer part.close();
     return "solid|" + std.crypto.Sha256.digest(part.shape.toBytes()).toHex() + "|" + component.materialId;
   }
   static function baseline():Void {
-    var machines:Array<{name:String, machine:MachineAssembly}> = [
-      {name: 'desktop-router', machine: new machinekit.testing.CncRouterFixture()},
-      {name: 'gantry-picker', machine: new machinekit.testing.GantryPickerFixture()},
-      {name: 'gantry-welder', machine: new GantryWelderChecks.GantryWelderFixture()},
-      {name: 'overhead-arm', machine: new OverheadArmChecks.OverheadArmFixture()},
-      {name: 'corexy', machine: new machinekit.testing.CoreXyPlotterFixture()}
+    final machines:Array<{name:String, machine:MachineAssembly}> = [
+      {name: 'desktop-router', machine: machinekit.testing.CncRouterFixture()},
+      {name: 'gantry-picker', machine: machinekit.testing.GantryPickerFixture()},
+      {name: 'gantry-welder', machine: GantryWelderChecks.GantryWelderFixture()},
+      {name: 'overhead-arm', machine: OverheadArmChecks.OverheadArmFixture()},
+      {name: 'corexy', machine: machinekit.testing.CoreXyPlotterFixture()}
     ];
-    var expected = [
+    final expected = [
       "82e8008761a4bf985e320626521eafc9df207b24bd5e193092de4a2b19e9b7c8",
       "b9854c105938c6f7ca4f151db30751a6de72de78b644bcb701ddc9a484a4dd5c",
       "97d5ac3ddae1134cddbab076953e7b33afcdb68054fdacc6f4ebd26a9f787508",
@@ -38,7 +38,7 @@ class SheetRouterAxesTests {
     ];
     var index = 0;
     for (entry in machines) {
-      var digest = materia.project.CanonicalJson.digest({
+      final digest = materia.project.CanonicalJson.digest({
         definition: cadkit.parametric.DocumentCodec
           .parseJson(materia.assembly.AssemblyDefinitionCodec.encode(entry.machine.definition())),
         members: [for (member in entry.machine.components()) {

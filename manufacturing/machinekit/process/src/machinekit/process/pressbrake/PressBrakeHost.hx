@@ -22,10 +22,8 @@ import std.wire.WireFailure;
  */
 class PressBrakeHost {
   final authored:SceneArtifactPressBrake;
-  final machine:PressBrakeMachine;
-  final requests:(String) -> Null<EventValue>;
   var logic:PressBrakeInterface;
-  var request = new PressBrakeRobotRequest();
+  var request = PressBrakeRobotRequest();
   var selected:Int = 0;
   var configured:Int = -1;
   var positioning:Bool = false;
@@ -41,31 +39,29 @@ class PressBrakeHost {
   public private(set) var failure:Null<String> = null;
 
   public function new(authored:SceneArtifactPressBrake,
-      machine:PressBrakeMachine,
-      requests:(String) -> Null<EventValue>) {
+      final machine:PressBrakeMachine,
+      final requests:(String) -> Null<EventValue>) {
     if (authored == null || machine == null || requests == null)
       throw "A hosted press controller needs its program, machine and wired request inputs";
     if (authored.fingerSwitches.length != 2) throw "A hosted press controller needs both finger switches";
     if ((authored.gaugeR != null) != machine.hasGaugeR()) throw "Press program and machine disagree on the R axis";
     this.authored = switch JsonWire.decode<SceneArtifactPressBrake>(JsonWire.encode(authored)) {
       case Ok(copied): copied;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
-    this.machine = machine;
-    this.requests = requests;
-    var limits = this.authored.extraction;
+    final limits = this.authored.extraction;
     if (limits != null) {
       if (limits.stationarySeconds < 2 * machine.timestep() || !Math.isFinite(machine.ramReturnSpeedMmPerSecond())
         || limits.stationarySpeedMmPerSecond >= machine.ramReturnSpeedMmPerSecond()) {
         throw "Extraction standstill needs at least two controller scans and a speed below return travel";
       }
-      standstill = new PressRamStandstill(limits.stationarySpeedMmPerSecond,
+      standstill = PressRamStandstill(limits.stationarySpeedMmPerSecond,
         limits.stationarySeconds,
         this.authored.positionToleranceMm);
     }
-    logic = new PressBrakeInterface(this.authored.requestTimeoutSeconds);
+    logic = PressBrakeInterface(this.authored.requestTimeoutSeconds);
     readyAt = machine.simulationTime() + machine.timestep();
-    var clearance = this.authored.gaugeClearanceRmm;
+    final clearance = this.authored.gaugeClearanceRmm;
     for (step in this.authored.steps) {
       if (step.holdAfterDecompression == true && standstill == null)
         throw "Press extraction needs configured measured standstill";
@@ -88,23 +84,23 @@ class PressBrakeHost {
     <= authored.positionToleranceMm;
 
   function sensor(id:String):Null<Bool> {
-    var value = machine.switchClosed(id);
+    final value = machine.switchClosed(id);
     if (value == null) fail(InvalidFeedback, 'Press switch "$id" has no valid sampled feedback');
     return value;
   }
 
   function move(step:SceneArtifactPressBrakeStep, withdraw:Bool):Void {
     axisMoves = [];
-    var clearance = authored.gaugeClearanceRmm;
-    var route = !withdraw && authored.gaugeR != null && clearance != null
+    final clearance = authored.gaugeClearanceRmm;
+    final route = !withdraw && authored.gaugeR != null && clearance != null
       ? PressGaugeRoute.registration(machine.axisMm(GaugeX), machine.axisMm(GaugeR), step, clearance)
       : [{x: step.gaugeXmm + (withdraw ? step.withdrawalMm : 0), r: step.gaugeRmm}];
     for (point in route) {
-      var targets:Array<PressAxisTarget> = [
-        new PressAxisTarget(axis: Depth, mm: step.depthTravelMm),
-        new PressAxisTarget(axis: GaugeX, mm: point.x)
+      final targets:Array<PressAxisTarget> = [
+        PressAxisTarget(axis: Depth, mm: step.depthTravelMm),
+        PressAxisTarget(axis: GaugeX, mm: point.x)
       ];
-      if (authored.gaugeR != null) targets.push(new PressAxisTarget(axis: GaugeR, mm: point.r));
+      if (authored.gaugeR != null) targets.push(PressAxisTarget(axis: GaugeR, mm: point.r));
       axisMoves.push(targets);
     }
     advanceMove();
@@ -112,7 +108,7 @@ class PressBrakeHost {
   }
 
   function advanceMove():Void {
-    var next = axisMoves.shift();
+    final next = axisMoves.shift();
     if (next == null) throw "Press positioning route has no next axis move";
     machine.moveAxes(next, authored.positionToleranceMm);
   }
@@ -125,7 +121,7 @@ class PressBrakeHost {
       return;
     }
     machine.sample();
-    var fault = machine.runtimeFault();
+    final fault = machine.runtimeFault();
     if (fault != null) {
       fail(RuntimeFailure, 'Press runtime: $fault');
       return;
@@ -134,7 +130,7 @@ class PressBrakeHost {
       fail(InvalidProgramStep, 'Unknown press program step ${request.programStep}');
       return;
     }
-    var axes = [Depth, GaugeX].concat(authored.gaugeR == null ? [] : [GaugeR]);
+    final axes = [Depth, GaugeX].concat(authored.gaugeR == null ? [] : [GaugeR]);
     if (!Math.isFinite(machine.ramTravelMm()) || !Math.isFinite(machine.ramVelocityMmPerSecond())
       || [for (axis in axes) if (!Math.isFinite(machine.axisMm(axis))) axis].length > 0) {
       fail(InvalidFeedback, "Press axis feedback is not finite");
@@ -144,7 +140,7 @@ class PressBrakeHost {
       fail(InvalidFeedback, "Press cylinder effort feedback is not finite");
       return;
     }
-    var prior = outputs;
+    final prior = outputs;
     // Motion consumes events while it runs. The controller keeps consuming between axis moves,
     // when sampled analogue outputs still generate process events every tick.
     if (!positioning || !machine.axesRunning()) {
@@ -159,7 +155,7 @@ class PressBrakeHost {
       positioning = false;
       withdrawing = false;
     }
-    var step = authored.steps[selected];
+    final step = authored.steps[selected];
     if (configured != selected && (prior == null || prior.phase == Idle || prior.phase == Positioning)) {
       if (!positioning) move(step, false);
     }
@@ -172,7 +168,7 @@ class PressBrakeHost {
       move(step, false);
     }
     if (positioning && (prior == null || prior.alarm == None)) {
-      var moveFailure = machine.feedAxes();
+      final moveFailure = machine.feedAxes();
       if (moveFailure != null) {
         fail(AxisMotionFailure, 'Press positioning failed: $moveFailure');
         return;
@@ -184,38 +180,38 @@ class PressBrakeHost {
     }
     // Establish axis control before the first tick; switch frames arrive afterwards.
     if (machine.simulationTime() < readyAt) return;
-    var x = machine.axisMm(GaugeX);
-    var depthInPosition = closeTo(machine.axisMm(Depth), step.depthTravelMm);
-    var rInPosition = authored.gaugeR == null || closeTo(machine.axisMm(GaugeR), step.gaugeRmm);
-    var registered = closeTo(x, step.gaugeXmm) && rInPosition;
-    var withdrawn = closeTo(x, step.gaugeXmm + step.withdrawalMm) && rInPosition;
-    var travelMm = machine.ramTravelMm();
-    var atTop = sensor(authored.topSwitch);
+    final x = machine.axisMm(GaugeX);
+    final depthInPosition = closeTo(machine.axisMm(Depth), step.depthTravelMm);
+    final rInPosition = authored.gaugeR == null || closeTo(machine.axisMm(GaugeR), step.gaugeRmm);
+    final registered = closeTo(x, step.gaugeXmm) && rInPosition;
+    final withdrawn = closeTo(x, step.gaugeXmm + step.withdrawalMm) && rInPosition;
+    final travelMm = machine.ramTravelMm();
+    final atTop = sensor(authored.topSwitch);
     if (atTop == null) return;
-    var fingerLeft = sensor(authored.fingerSwitches[0]);
+    final fingerLeft = sensor(authored.fingerSwitches[0]);
     if (fingerLeft == null) return;
-    var fingerRight = sensor(authored.fingerSwitches[1]);
+    final fingerRight = sensor(authored.fingerSwitches[1]);
     if (fingerRight == null) return;
     // Loaded depth determines the manufactured angle. Axis positioning tolerance must
     // not acknowledge the stroke before the ram has reached that programmed depth.
-    var atBottom = travelMm >= step.depthTravelMm;
+    final atBottom = travelMm >= step.depthTravelMm;
     // A clamp-only handoff must reach actual sheet contact before stopping closing flow.
     // A position-tolerance acknowledgement can stop short and leave the robot as the only carrier.
-    var atClamp = !atBottom && travelMm >= step.clampTravelMm;
+    final atClamp = !atBottom && travelMm >= step.clampTravelMm;
     // Quasi-static unloading: measured lift plus low net closing actuator load. This is the
     // simulation's declared unloading model, not inferred chamber pressure.
-    var releaseOrigin = releaseFromMm;
-    var unloaded = !wasClosing || (releaseOrigin != null && travelMm <= releaseOrigin - authored.releaseTravelMm
+    final releaseOrigin = releaseFromMm;
+    final unloaded = !wasClosing || (releaseOrigin != null && travelMm <= releaseOrigin - authored.releaseTravelMm
       && Math.max(0, machine.closingForceN()) <= authored.releaseClosingForceN && prior != null
       && (prior.phase == Decompressing || prior.phase == AwaitingExtraction || prior.phase == Opening
       || prior.phase == Idle || prior.phase == Positioning));
-    var activeStandstill = standstill;
-    var stationary = activeStandstill != null && activeStandstill.update(machine.sampleSequence(),
+    final activeStandstill = standstill;
+    final stationary = activeStandstill != null && activeStandstill.update(machine.sampleSequence(),
       machine.simulationTime(),
       travelMm,
       machine.ramVelocityMmPerSecond(),
       prior != null && prior.phase == AwaitingExtraction && prior.command == Hold);
-    var image = new PressBrakeInput(request.requestStroke,
+    final image = PressBrakeInput(request.requestStroke,
       request.requestClampOnly,
       request.requestOpen,
       request.programStep,
@@ -237,7 +233,7 @@ class PressBrakeHost {
       step.holdAfterDecompression == true,
       stationary);
     inputs = image;
-    var result = logic.update(image, machine.timestep());
+    final result = logic.update(image, machine.timestep());
     outputs = result;
     if (result.alarm != None && (prior == null || prior.alarm == None)) machine.stop();
     if (result.command == CloseToClamp || result.command == CloseToDepth) wasClosing = true;
@@ -273,7 +269,8 @@ class PressBrakeHost {
   }
 
   function writeAlarmCode(alarm:PressBrakeAlarm):Void {
-    var code = PressBrakeChannels.alarmCode(alarm), bits = PressBrakeChannels.alarmCodeBits();
+    final code = PressBrakeChannels.alarmCode(alarm);
+    final bits = PressBrakeChannels.alarmCodeBits();
     for (index in 0...bits.length)
       machine.writeOutput(bits[index], Digital(PressBrakeChannels.alarmCodeBit(code, index)));
   }
@@ -284,9 +281,10 @@ class PressBrakeHost {
     machine.stop();
     machine.sample();
     // Retain the last measured feedback; a hosting failure cannot supply a new sample.
-    var measured = outputs, ready = machine.runtimeFault() == null;
+    final measured = outputs;
+    final ready = machine.runtimeFault() == null;
     if (measured != null) {
-      var faultOutputs = new PressBrakeOutputs(Fault,
+      final faultOutputs = PressBrakeOutputs(Fault,
         logic.alarm,
         Hold,
         false,
@@ -314,10 +312,10 @@ class PressBrakeHost {
   public function beforeReset():Void machine.stop();
 
   public function reset():Void {
-    var clearance = authored.gaugeClearanceRmm;
+    final clearance = authored.gaugeClearanceRmm;
     if (clearance != null) bound(GaugeR, clearance);
-    logic = new PressBrakeInterface(authored.requestTimeoutSeconds);
-    request = new PressBrakeRobotRequest();
+    logic = PressBrakeInterface(authored.requestTimeoutSeconds);
+    request = PressBrakeRobotRequest();
     selected = 0;
     configured = -1;
     positioning = false;
@@ -327,7 +325,7 @@ class PressBrakeHost {
     inputs = null;
     outputs = null;
     failure = null;
-    var activeStandstill = standstill;
+    final activeStandstill = standstill;
     activeStandstill?.reset();
     readyAt = machine.simulationTime() + machine.timestep();
   }

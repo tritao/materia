@@ -23,12 +23,12 @@ function countEntities(data:String, kind:String):Int return data.split("=" + kin
     .unwrap();
   Expect.equal(BuildingIfc.hasFraming(dormerPlan.building), true);
 
-  final dormerFrame = new ResolvedFraming(dormerPlan.building);
+  final dormerFrame = ResolvedFraming(dormerPlan.building);
   Expect.equal(dormerFrame.generalRoofs.length, 1);
   final dormerRf = dormerFrame.generalRoofs[0];
   Expect.equal(dormerRf.dormers.length, 1);
 
-  final dormerLive = new LiveModel(dormerPlan.building);
+  final dormerLive = LiveModel(dormerPlan.building);
   defer dormerLive.close();
   final dormerIfc = BuildingIfc.encode(dormerLive, dormerFrame);
 
@@ -53,7 +53,7 @@ function countEntities(data:String, kind:String):Int return data.split("=" + kin
 
   // Re-exporting from the same LiveModel is byte-for-byte deterministic, and reopening preserves all member GUIDs/IDs.
   Expect.equal(BuildingIfc.encode(dormerLive), dormerIfc);
-  final dormerReopened = new LiveModel(dormerPlan.building);
+  final dormerReopened = LiveModel(dormerPlan.building);
   defer dormerReopened.close();
   final reopenedIfc = BuildingIfc.encode(dormerReopened);
   Expect.equal(countEntities(reopenedIfc, "IFCMEMBER"), dormerRf.members.length);
@@ -78,13 +78,13 @@ function countEntities(data:String, kind:String):Int return data.split("=" + kin
     .unwrap();
   Expect.equal(BuildingIfc.hasFraming(valleyPlan.building), true);
 
-  final valleyFrame = new ResolvedFraming(valleyPlan.building);
+  final valleyFrame = ResolvedFraming(valleyPlan.building);
   Expect.equal(valleyFrame.generalRoofs.length, 1);
   final valleyRf = valleyFrame.generalRoofs[0];
   Expect.that(valleyRf.membersByRole(ValleyRafter).length >= 1);
   Expect.that(valleyRf.membersByRole(HipRafter).length >= 4);
 
-  final valleyLive = new LiveModel(valleyPlan.building);
+  final valleyLive = LiveModel(valleyPlan.building);
   defer valleyLive.close();
   final valleyIfc = BuildingIfc.encode(valleyLive, valleyFrame);
 

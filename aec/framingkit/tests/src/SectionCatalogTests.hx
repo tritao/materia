@@ -5,8 +5,8 @@ import framingkit.authoring.FramingPipeline;
 import std.test.Expect;
 
 @:test function nestedTrackUsesClearanceInsteadOfSwage():Void {
-  final frame = new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/sections.hxon")).unwrap().building);
-  final audit = new ConnectionAudit(frame);
+  final frame = ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/sections.hxon")).unwrap().building);
+  final audit = ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
   final run = frame.walls[1];
@@ -39,14 +39,15 @@ import std.test.Expect;
   final walls = plan.levels[0].walls;
   for (wall in walls) {
     if (wall.steelPreset == "") continue;
-    final stud = SteelFraming.preset(wall), track = SteelFraming.track(wall);
+    final stud = SteelFraming.preset(wall);
+    final track = SteelFraming.track(wall);
     Expect.equal(stud.manufacturer, "FERMAC");
     Expect.equal(stud.flange, 43.0);
     Expect.equal(stud.lip, 15.0);
     Expect.equal(track.inside(), stud.web);
     Expect.equal(track.thickness, 1.5);
   }
-  final audit = new ConnectionAudit(new ResolvedFraming(plan.building));
+  final audit = ConnectionAudit(ResolvedFraming(plan.building));
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
   Expect.equal(FramingPipeline.load(source.replace("FERMAC-LSF01", "FERMAC-LSF03")).isErr(), true);

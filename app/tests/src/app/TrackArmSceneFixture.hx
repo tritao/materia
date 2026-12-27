@@ -32,15 +32,15 @@ private class TrackArmAssembly extends LinearTrack {
 
   public function new() {
     super(3000);
-    arm = new RobotArmFixture(false);
+    arm = RobotArmFixture(false);
     tableTop = RobotArmFixture.TABLE_TOP + mountZero.z;
     group("Robot");
     includeArm("arm", arm);
     group("Workholding");
     addComponent("table",
-      new ArmTable(3500, 500, tableTop),
+      ArmTable(3500, 500, tableTop),
       AssemblyFrames.translation(1500, RobotArmFixture.TABLE_CENTRE_Y, 0));
-    var pad = new ArmBlock(RobotArmFixture.WORKPIECE_WIDTH + 20,
+    final pad = ArmBlock(RobotArmFixture.WORKPIECE_WIDTH + 20,
       RobotArmFixture.WORKPIECE_WIDTH + 20,
       RobotArmFixture.PAD_HEIGHT,
       "rubber",
@@ -51,7 +51,7 @@ private class TrackArmAssembly extends LinearTrack {
         AssemblyFrames.translation(station * axis.upper + RobotArmFixture.PICK_X, RobotArmFixture.WORK_Y, tableTop));
     }
     addComponent("workpiece",
-      new ArmBlock(RobotArmFixture.WORKPIECE_WIDTH,
+      ArmBlock(RobotArmFixture.WORKPIECE_WIDTH,
       RobotArmFixture.WORKPIECE_WIDTH,
       RobotArmFixture.WORKPIECE_HEIGHT,
       "birch plywood",
@@ -63,27 +63,27 @@ private class TrackArmAssembly extends LinearTrack {
 
 private class TrackWelderAssembly extends LinearTrack {
   public final arm:RobotArmFixture;
-  public final feeder = new WireFeeder(150, 240, 180);
-  public final source = new WeldingPowerSource();
-  public final cylinder = new GasCylinder();
-  public final clamp = new WorkClamp();
+  public final feeder = WireFeeder(150, 240, 180);
+  public final source = WeldingPowerSource();
+  public final cylinder = GasCylinder();
+  public final clamp = WorkClamp();
 
   public function new() {
     super(3000);
-    arm = new RobotArmFixture(false, new ArmWeldingToolFixture());
+    arm = RobotArmFixture(false, ArmWeldingToolFixture());
     group("Robot");
     includeArm("arm", arm);
-    var top = RobotArmFixture.TABLE_TOP + mountZero.z;
+    final top = RobotArmFixture.TABLE_TOP + mountZero.z;
     group("Workholding");
-    addComponent("table", new ArmTable(3500, 500, top),
+    addComponent("table", ArmTable(3500, 500, top),
       AssemblyFrames.translation(1500, RobotArmFixture.TABLE_CENTRE_Y, 0));
     addMemberConnector("table", "workSeat", AssemblyFrames.axial(0, 0, top));
-    var work = new MachineAssembly();
+    final work = MachineAssembly();
     work.group("Weldment");
-    work.addComponent("basePlate", new ArmBlock(3000, 180, 10, "steel", "Long base plate", true));
-    work.addComponent("upright", new ArmBlock(2600, 8, 80, "steel", "Long upright", true));
+    work.addComponent("basePlate", ArmBlock(3000, 180, 10, "steel", "Long base plate", true));
+    work.addComponent("upright", ArmBlock(2600, 8, 80, "steel", "Long upright", true));
     work.addMate("upright-mate", "fixed", "basePlate", "top", "upright", "base");
-    work.addComponent("weldMetal", new WeldMetal());
+    work.addComponent("weldMetal", WeldMetal());
     work.addMate("metal-mate", "fixed", "basePlate", "base", "weldMetal", "base");
     include("work", work);
     addMate("work-mate", "fixed", "table", "workSeat", "work/basePlate", "base");
@@ -123,7 +123,7 @@ private class TrackWelderAssembly extends LinearTrack {
     exposePort("control", "source", "control");
   }
 
-  public function weldment():Weldment return new Weldment("work/basePlate",
+  public function weldment():Weldment return Weldment("work/basePlate",
     ["work/basePlate", "work/upright"]).join("work/basePlate", "work/upright", 5, 1);
 
   public function equipment():WeldingEquipmentData return WeldingEquipment.of(this, [weldment()]);
@@ -132,10 +132,10 @@ private class TrackWelderAssembly extends LinearTrack {
 /** Self-contained 7-axis track-arm and track-welder fixtures built in-process for app/MuJoCo tests. */
 class TrackArmSceneFixture {
   public static function loadArm():GeneratedAssemblyScene {
-    var cell = new TrackArmAssembly();
+    final cell = TrackArmAssembly();
     var scene = AssemblyPreview.scene(cell, "track-arm");
     function ready(coordinate:Float):SceneArtifactMissionStep {
-      var targets:Array<SceneArtifactJointTarget> = [{joint: "track", position: coordinate / 1000}];
+      final targets:Array<SceneArtifactJointTarget> = [{joint: "track", position: coordinate / 1000}];
       for (joint in cell.arm.specs) targets.push({joint: "arm/" + joint.id, position: joint.initial});
       return {kind: "moveJoints", at: {occurrence: "arm/tool/cup", connector: "contact"}, joints: targets};
     }
@@ -171,7 +171,7 @@ class TrackArmSceneFixture {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    var generated = new ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    final generated = ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
     var found = false;
     for (record in generated.objects) {
       if (record.id == "project:workpiece") {
@@ -184,21 +184,22 @@ class TrackArmSceneFixture {
   }
 
   public static function loadWelder():GeneratedAssemblyScene {
-    var cell = new TrackWelderAssembly();
+    final cell = TrackWelderAssembly();
     cell.check().throwIfErrors();
     var scene = AssemblyPreview.scene(cell, "track-welder");
-    var robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool", cell.equipment());
-    var definition = scene.assemblyDefinition;
+    final robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool", cell.equipment());
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Track welder fixture has no assembly definition";
-    var state = new AssemblyState(definition);
-    var ready = [0.0, 0.25, Math.PI / 2 - 1.4, 0.0, Math.PI - 0.25 - 1.4, 0.0];
+    final state = AssemblyState(definition);
+    final ready = [0.0, 0.25, Math.PI / 2 - 1.4, 0.0, Math.PI - 0.25 - 1.4, 0.0];
     for (i in 0...ready.length) state.setJoint("arm/" + cell.arm.specs[i].id, ready[i]);
     state.forwardKinematics();
-    var weldment = cell.weldment();
-    var found = weldment.findIn(cell, cell.solvedPoses(state)).require();
-    var seams = [for (seam in found) if (seam.name() == "work/basePlate:block:box.+z|work/upright:block:box.+y") seam];
+    final weldment = cell.weldment();
+    final found = weldment.findIn(cell, cell.solvedPoses(state)).require();
+    final seams =
+      [for (seam in found) if (seam.name() == "work/basePlate:block:box.+z|work/upright:block:box.+y") seam];
     if (seams.length != 1) throw "The long T-joint must have one near-side seam";
-    var feeder = cell.feeder;
+    final feeder = cell.feeder;
     scene = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
@@ -230,6 +231,6 @@ class TrackArmSceneFixture {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    return new ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    return ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
   }
 }

@@ -24,13 +24,12 @@ class BendingCell extends BendingControllers {
   public final pressCarrier:String;
   public final baseFromPress:Transform3;
   public final cellFromPress:Transform3;
-  public final sourceFaceAUp:Bool;
 
-  public function new(part:BendingPartPlan, cls:CobotClass, riser:Float, standOff:Float, sourceFaceAUp:Bool = false) {
+  public function new(part:BendingPartPlan, cls:CobotClass, riser:Float, standOff:Float,
+      public final sourceFaceAUp:Bool = false) {
     super(part, cls, riser, standOff);
-    this.sourceFaceAUp = sourceFaceAUp;
-    var datums = press.pressGeometryDatums();
-    var originalBed = press.solvedPoses().get(datums.bed);
+    final datums = press.pressGeometryDatums();
+    final originalBed = press.solvedPoses().get(datums.bed);
     if (originalBed == null) throw "Bending cell lost its press or arm placement";
     pressCarrier = "press/" + datums.bed;
     pressFrame = {occurrence: pressCarrier, connector: "bendingOrigin"};
@@ -42,16 +41,19 @@ class BendingCell extends BendingControllers {
     outfeedSeat = {occurrence: "outfeedTable/top", connector: "seat"};
     regripStand = part.part == 1 ? null : {occurrence: "regripStand/top", connector: "seat"};
     outfeedStand = part.part == 1 ? null : {occurrence: "outfeedStand/top", connector: "seat"};
-    var tool = arm.tool;
+    final tool = arm.tool;
     if (tool == null || tool.primaryFrame == null) throw "Bending cell needs its mounted tool contact datum";
-    var contact = tool.workingFrameReference(tool.primaryFrame);
-    var local = transform(tool.memberConnectorFrame(contact.instanceId, contact.connectorName))
+    final contact = tool.workingFrameReference(tool.primaryFrame);
+    final local = transform(tool.memberConnectorFrame(contact.instanceId, contact.connectorName))
       .compose(BendingVacuumTool.gripFromTcp().inverse());
     bendToolFrame = {occurrence: "arm/tool/" + contact.instanceId, connector: "sheetGrip"};
-    var stockX = -50.0, stockY = 100.0;
+    var stockX = -50.0;
+    var stockY = 100.0;
     if (part.part > 1) {
-      var blank = new BendingBlank(part.sheet).geometry(), bounds = blank.shape.bounds();
-      var low = bounds.get_min(), high = bounds.get_max();
+      final blank = BendingBlank(part.sheet).geometry();
+      final bounds = blank.shape.bounds();
+      final low = bounds.get_min();
+      final high = bounds.get_max();
       if (high.get_x() - low.get_x() > 300 || high.get_y() - low.get_y() > 300) {
         blank.close();
         throw "Reference blank exceeds the source table";
@@ -60,69 +62,75 @@ class BendingCell extends BendingControllers {
       stockY = (sourceFaceAUp ? -1 : 1) * (low.get_y() + high.get_y()) / 2;
       blank.close();
     }
-    include("stockTable", new BendingSupportTable(300, 300, 800, stockX, stockY),
+    include("stockTable", BendingSupportTable(300, 300, 800, stockX, stockY),
       AssemblyFrames.translation(-600, -600, 0));
-    include("centringTable", new BendingSupportTable(250, 250, 800, -50, -50),
+    include("centringTable", BendingSupportTable(250, 250, 800, -50, -50),
       AssemblyFrames.translation(-350, -1200, 0));
-    include("regripTable", new BendingSupportTable(250, 250, 800, -50, -50),
+    include("regripTable", BendingSupportTable(250, 250, 800, -50, -50),
       AssemblyFrames.translation(400, -1200, 0));
     // Trial P1 support: the narrow top leaves the downward flange beyond its edge.
     include("outfeedTable",
-      new BendingSupportTable(part.part == 1 ? 50 : 250, part.part == 1 ? 120 : 250, 800, part.part == 1 ? -25 : 0,
+      BendingSupportTable(part.part == 1 ? 50 : 250, part.part == 1 ? 120 : 250, 800, part.part == 1 ? -25 : 0,
       part.part == 1 ? 50 : 0),
       AssemblyFrames.translation(975, -550, 0));
     if (part.part != 1) {
-      include("regripStand", new BendingRegripStand(), AssemblyFrames.translation(400, -900, 0));
-      include("outfeedStand", new BendingRegripStand(), AssemblyFrames.translation(975, -900, 0));
+      include("regripStand", BendingRegripStand(), AssemblyFrames.translation(400, -900, 0));
+      include("outfeedStand", BendingRegripStand(), AssemblyFrames.translation(975, -900, 0));
     }
     addFence();
-    var poses = solvedPoses();
-    var installedBed = poses.get(pressCarrier);
-    var base = poses.get("arm/baseFlange"), originalBase = arm.solvedPoses().get("baseFlange");
+    final poses = solvedPoses();
+    final installedBed = poses.get(pressCarrier);
+    final base = poses.get("arm/baseFlange");
+    final originalBase = arm.solvedPoses().get("baseFlange");
     if (installedBed == null || base == null || originalBase == null)
       throw "Bending cell lost its press or arm placement";
-    var solvedCellFromPress = transform(installedBed).compose(transform(originalBed).inverse());
-    var solvedCellFromArm = transform(base).compose(transform(originalBase).inverse());
-    var solvedBaseFromPress = solvedCellFromArm.inverse().compose(solvedCellFromPress);
+    final solvedCellFromPress = transform(installedBed).compose(transform(originalBed).inverse());
+    final solvedCellFromArm = transform(base).compose(transform(originalBase).inverse());
+    final solvedBaseFromPress = solvedCellFromArm.inverse().compose(solvedCellFromPress);
     if (solvedCellFromPress.translation().sub(cellFromPress.translation()).length() > 1e-6
       || solvedBaseFromPress.translation().sub(baseFromPress.translation()).length() > 1e-6) {
       throw "Bending cell placement drifted from its declared press and arm frames";
     }
     addMemberConnector(pressCarrier, pressFrame.connector, AssemblyFrames.inverse(originalBed));
-    var t = local.translation(), r = local.rotation();
+    final t = local.translation();
+    final r = local.rotation();
     addMemberConnector(bendToolFrame.occurrence, bendToolFrame.connector,
-      new AssemblyFrame(t.x * 1000, t.y * 1000, t.z * 1000, r.x, r.y, r.z, r.w));
+      AssemblyFrame(t.x * 1000, t.y * 1000, t.z * 1000, r.x, r.y, r.z, r.w));
   }
 
   /** Source stock is placed from its support connector, retaining its authored graph origin. */
   public function addStock(grip:machinekit.pressbrake.planning.SheetGrip):Void {
-    var model = new cadkit.modeling.AssemblyModel("mm");
+    final model = cadkit.modeling.AssemblyModel("mm");
     addTo(model, "");
-    var state = new cadkit.modeling.AssemblyState(model.definition("bending-cell"));
-    var seat = state.worldConnector(stockSeat.occurrence, stockSeat.connector);
-    var face = sourceFaceAUp ? Quat.identity() : Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI);
-    var rotation = new Quat(seat.qx, seat.qy, seat.qz, seat.qw).multiply(face);
+    final state = cadkit.modeling.AssemblyState(model.definition("bending-cell"));
+    final seat = state.worldConnector(stockSeat.occurrence, stockSeat.connector);
+    final face = sourceFaceAUp ? Quat.identity() : Quat.fromAxisAngle(Vec3(1, 0, 0), Math.PI);
+    final rotation = Quat(seat.qx, seat.qy, seat.qz, seat.qw).multiply(face);
     // Face A is the wall datum; its material extends one thickness toward face B.
-    addComponent("blank", new BendingBlank(part.sheet), new AssemblyFrame(seat.x, seat.y,
+    addComponent("blank", BendingBlank(part.sheet), AssemblyFrame(seat.x, seat.y,
       seat.z + (sourceFaceAUp ? part.sheet.thickness() : 0), rotation.x, rotation.y, rotation.z, rotation.w));
-    var plane = part.sheet.evaluate(part.sheet.flat()).wall(grip.wall).compose(grip.localFrame(part.sheet)).plane;
-    var x = plane.xDirection, y = plane.yDirection, z = plane.normal, p = plane.origin;
-    var contact = Transform3.from(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001),
+    final plane = part.sheet.evaluate(part.sheet.flat()).wall(grip.wall).compose(grip.localFrame(part.sheet)).plane;
+    final x = plane.xDirection;
+    final y = plane.yDirection;
+    final z = plane.normal;
+    final p = plane.origin;
+    final contact = Transform3.from(Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001),
       Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]))
       .compose(BendingVacuumTool.gripFromTcp());
-    var ct = contact.translation(), cr = contact.rotation();
+    final ct = contact.translation();
+    final cr = contact.rotation();
     addMemberConnector("blank", "grasp",
-      new AssemblyFrame(ct.x * 1000, ct.y * 1000, ct.z * 1000, cr.x, cr.y, cr.z, cr.w));
+      AssemblyFrame(ct.x * 1000, ct.y * 1000, ct.z * 1000, cr.x, cr.y, cr.z, cr.w));
   }
 
   /** Both the visual blank and the physical stock derive from the same current sheet graph. */
   override public function scene(program:machinekit.pressbrake.planning.BendProgram):SceneArtifactData {
-    var result = super.scene(program);
-    var motion = result.machineMotion;
+    final result = super.scene(program);
+    final motion = result.machineMotion;
     if (motion == null) throw "Bending cell lost its rebuilt press controller binding";
-    var pressBinding = motion.pressBrake;
+    final pressBinding = motion.pressBrake;
     if (pressBinding == null) throw "Bending cell lost its rebuilt press controller binding";
-    var updatedPress:materia.project.SceneArtifact.SceneArtifactPressBrake = {
+    final updatedPress:materia.project.SceneArtifact.SceneArtifactPressBrake = {
       controllerId: pressBinding.controllerId,
       ramJoint: pressBinding.ramJoint,
       depthAxis: pressBinding.depthAxis,
@@ -139,7 +147,7 @@ class BendingCell extends BendingControllers {
       gaugeClearanceRmm: pressBinding.gaugeClearanceRmm,
       extraction: pressBinding.extraction
     };
-    var updatedMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+    final updatedMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
       belts: motion.belts,
       program: motion.program,
       virtualDevice: motion.virtualDevice,
@@ -182,7 +190,7 @@ class BendingCell extends BendingControllers {
 
   /** Installed contact data is rebuilt once for the press, rather than copied into robot bend steps. */
   public function bendingRecord():SceneArtifactPressBending {
-    var geometry = machinekit.pressbrake.planning.PressGeometry.of(press);
+    final geometry = machinekit.pressbrake.planning.PressGeometry.of(press);
     return {
       frame: pressFrame,
       carrier: pressCarrier,
@@ -197,13 +205,15 @@ class BendingCell extends BendingControllers {
   }
 
   public function regripSupports():Array<SceneArtifactPlace> {
-    var result = [regripSeat], stand = regripStand;
+    final result = [regripSeat];
+    final stand = regripStand;
     if (stand != null) result.push(stand);
     return result;
   }
 
   public function outfeedSupports():Array<SceneArtifactPlace> {
-    var result = [outfeedSeat], stand = outfeedStand;
+    final result = [outfeedSeat];
+    final stand = outfeedStand;
     if (stand != null) result.push(stand);
     return result;
   }
@@ -211,13 +221,13 @@ class BendingCell extends BendingControllers {
   function addFence():Void {
     // Explicit cell-layout assumptions, not certified guarding dimensions.
     for (side in [-1, 1]) {
-      addComponent('fence-side-$side', new MillPanel(20, 3500, 1800),
+      addComponent('fence-side-$side', MillPanel(20, 3500, 1800),
         AssemblyFrames.translation(side * 1900, -350, 0));
     }
-    addComponent("fence-rear", new MillPanel(3780, 20, 1800), AssemblyFrames.translation(0, 1410, 0));
-    addComponent("fence-front", new MillPanel(3780, 20, 1800), AssemblyFrames.translation(0, -2110, 0));
+    addComponent("fence-rear", MillPanel(3780, 20, 1800), AssemblyFrames.translation(0, 1410, 0));
+    addComponent("fence-front", MillPanel(3780, 20, 1800), AssemblyFrames.translation(0, -2110, 0));
   }
 
-  static function transform(frame:AssemblyFrame):Transform3 return Transform3.from(new Vec3(frame.x * 0.001,
-    frame.y * 0.001, frame.z * 0.001), new Quat(frame.qx, frame.qy, frame.qz, frame.qw));
+  static function transform(frame:AssemblyFrame):Transform3 return Transform3.from(Vec3(frame.x * 0.001,
+    frame.y * 0.001, frame.z * 0.001), Quat(frame.qx, frame.qy, frame.qz, frame.qw));
 }

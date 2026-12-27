@@ -39,7 +39,7 @@ class InsertMaterials {
   public static inline final STAINLESS_14571_MINIMUM_TENSILE_MPA = 520;
 
   public static function specification(grade:InsertMaterial):InsertMaterialSpec {
-    var strength = switch grade {
+    final strength = switch grade {
       case C45Bright, C45Ground:
         C45_MINIMUM_TENSILE_MPA;
       case Stainless14571:
@@ -51,11 +51,11 @@ class InsertMaterials {
   }
 
   public static function snapshot(raw:std.json.JsonValue):InsertMaterialSpec {
-    var obj = CastingRecordCodec.requireObject(raw, "insert material");
+    final obj = CastingRecordCodec.requireObject(raw, "insert material");
     CastingRecordCodec.jsonFields(obj, ["grade", "minimumTensileStrengthMPa"]);
-    var grade = read(CastingRecordCodec.jsonString(obj, "grade"));
-    var expected = specification(grade);
-    var strength = CastingRecordCodec.jsonNumber(obj, "minimumTensileStrengthMPa");
+    final grade = read(CastingRecordCodec.jsonString(obj, "grade"));
+    final expected = specification(grade);
+    final strength = CastingRecordCodec.jsonNumber(obj, "minimumTensileStrengthMPa");
     if (strength
       != expected.minimumTensileStrengthMPa) {
       throw "Insert tensile strength disagrees with its stock specification";

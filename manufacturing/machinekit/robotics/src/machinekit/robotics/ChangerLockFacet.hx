@@ -5,11 +5,8 @@ import machinekit.component.MachineComponent;
 
 /** A tool changer lock worked through `inletPort`. */
 class ChangerLockFacet implements ComponentFacet {
-  public final inletPort:String;
 
-  public function new(inletPort:String) {
-    this.inletPort = inletPort;
-  }
+  public function new(public final inletPort:String) {}
 
   public function check(component:MachineComponent):Void {
     component.port(inletPort);

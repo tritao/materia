@@ -22,18 +22,16 @@ class FlangeBearingAssembly extends MachineAssembly {
   public static inline final ENGAGEMENT_DIAMETERS:Float = 1.5;
 
   public final housing:FlangeBearingHousing;
-  public final bearing:DeepGrooveBearing;
   public final screw:SocketHeadCapScrew;
 
   /**
    * `bearingFitted` false leaves the bore empty, as a housing is fastened before a later station presses its
    * bearing in; the housing stays sized for that bearing.
    */
-  public function new(bearing:DeepGrooveBearing, bearingFitted:Bool = true) {
+  public function new(public final bearing:DeepGrooveBearing, bearingFitted:Bool = true) {
     super();
-    this.bearing = bearing;
-    housing = new FlangeBearingHousing(bearing);
-    var diameter = housing.mountScrewPart(10).diameter;
+    housing = FlangeBearingHousing(bearing);
+    final diameter = housing.mountScrewPart(10).diameter;
     screw = housing.mountScrewPart(standardScrewLength(housing.depth + ENGAGEMENT_DIAMETERS * diameter));
     addComponent("housing", housing);
     exposeConnector("housingBore", "housing", "bore");
@@ -45,10 +43,10 @@ class FlangeBearingAssembly extends MachineAssembly {
       exposeConnector("bearingBack", "bearing", "back");
     }
     for (i in 1...5) {
-      var bolt = housing.connector('bolt$i').frame;
+      final bolt = housing.connector('bolt$i').frame;
       addMemberConnector("housing",
         'bolt${i}Head',
-        new AssemblyFrame(bolt.x, bolt.y, bolt.z + housing.depth, bolt.qx, bolt.qy, bolt.qz, bolt.qw));
+        AssemblyFrame(bolt.x, bolt.y, bolt.z + housing.depth, bolt.qx, bolt.qy, bolt.qz, bolt.qw));
       addComponent('screw$i', screw);
       addMate('screw$i-seat', "fixed", "housing", 'bolt${i}Head', 'screw$i', "head");
       exposeConnector('screw${i}Tip', 'screw$i', "tip");
@@ -57,7 +55,7 @@ class FlangeBearingAssembly extends MachineAssembly {
 
   /** Shortest ISO 4762 preferred length at least `minimum` millimetres. */
   public static function standardScrewLength(minimum:Float):Float {
-    var lengths:Array<Float> = [
+    final lengths:Array<Float> = [
       6.0,
       8.0,
       10.0,

@@ -15,20 +15,16 @@ interface AnalyticIk {
 /** A geometric branch and its legal periodic lift; singularities stay explicit. */
 class AnalyticBranch {
   public final q:Array<Float>;
-  public final branch:Int;
-  public final singular:Bool;
   /** Numeric fallback cannot classify geometric singularities. */
   public final singularityKnown:Bool;
   public final configuration:Null<SixAxisConfiguration>;
 
   public function new(q:Array<Float>,
-      branch:Int,
-      singular:Bool,
+      public final branch:Int,
+      public final singular:Bool,
       singularityKnown:Bool = true,
       ?configuration:SixAxisConfiguration) {
     this.q = q.copy();
-    this.branch = branch;
-    this.singular = singular;
     this.singularityKnown = singularityKnown;
     this.configuration = configuration;
   }

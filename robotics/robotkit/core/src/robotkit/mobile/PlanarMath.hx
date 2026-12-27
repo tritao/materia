@@ -4,7 +4,7 @@ package robotkit.mobile;
 class PlanarMath {
   public static function atan(value:Float):Float {
     if (!Math.isFinite(value)) throw "atan input must be finite";
-    var sign = value < 0.0 ? -1.0 : 1.0;
+    final sign = value < 0.0 ? -1.0 : 1.0;
     var x = Math.abs(value);
     var outerOffset = 0.0;
     var outerSign = 1.0;
@@ -19,7 +19,7 @@ class PlanarMath {
       localOffset = Math.PI * 0.25;
     }
     // Range reduction keeps the alternating series within |x| <= 0.5.
-    var squared = x * x;
+    final squared = x * x;
     var power = x;
     var result = x;
     for (index in 1...13) {

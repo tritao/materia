@@ -5,8 +5,6 @@ import materialkit.ValueBasis;
 /** Resolved motion and engineering allowances, in the coupling's units. */
 class TransmissionRelation {
   public var calibration:Null<materia.assembly.BeltCalibration> = null;
-  public var ratio:Float;
-  public var efficiency:Float;
   public var stiffness:Null<Float>;
   public var stiffnessLaw:Null<Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>> = null;
   /** How damped the coupling's response is, as a ratio of critical damping (of a coupling with a stiffness); the part states it. */
@@ -19,7 +17,7 @@ class TransmissionRelation {
   /** Assumptions are a projection of the field bases, so a stated override removes its label. */
   public var assumed:Array<String> {
     get {
-      var result:Array<String> = [];
+      final result:Array<String> = [];
       for (label in labels) {
         if (label != null && !result.contains(label)) result.push(label);
       }
@@ -43,29 +41,27 @@ class TransmissionRelation {
   }
 
   public function basis(field:String):ValueBasis {
-    var value = bases.get(field);
+    final value = bases.get(field);
     return value ?? Derived;
   }
 
   /** Assumption labels stay attached to the field that uses them. */
   public function assumptions():Array<materia.assembly.AssemblyDefinition.QuantityAssumption> {
-    var result:Array<materia.assembly.AssemblyDefinition.QuantityAssumption> = [];
+    final result:Array<materia.assembly.AssemblyDefinition.QuantityAssumption> = [];
     for (field => value in labels) {
-      var label = value;
+      final label = value;
       if (label != null) result.push({quantity: field == "followerSpeedCap" ? "speed limit" : field, label: label});
     }
     result.sort((a, b) -> std.Comparison.compare(a.quantity + "/" + a.label, b.quantity + "/" + b.label));
     return result;
   }
 
-  public function new(ratio:Float,
-      efficiency:Float,
+  public function new(public var ratio:Float,
+      public var efficiency:Float,
       ?stiffness:Float,
       ?backlash:Float,
       ?drag:Float,
       ?followerSpeedCap:Float) {
-    this.ratio = ratio;
-    this.efficiency = efficiency;
     this.stiffness = stiffness;
     this.backlash = backlash;
     this.drag = drag;

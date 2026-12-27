@@ -10,7 +10,7 @@ import std.fs.TempDir;
 /** ADR 004 step 8: a linked-only assembly is authored, saved and reopened without any catalog recipes. */
 @:access(machinekit.component.MachineKitComponents) @:access(machinekit.cache.Once)
 class LinkedCatalogTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function poses(project:app.blueprint.RecipeProject, ids:Array<String>):Array<Float> {
     final values:Array<Float> = [];
@@ -33,7 +33,7 @@ class LinkedCatalogTests {
   }
 
   public static function run():Void {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     // Running this group on its own also catches fallback to the process-wide catalog.
     final initial = MachineKitComponents.shared.slot;
     function empty(when:String):Void {
@@ -54,7 +54,7 @@ class LinkedCatalogTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    function host():ReferenceEditorApp return new ReferenceEditorApp(fonts, directory + "/workspace.json",
+    function host():ReferenceEditorApp return ReferenceEditorApp(fonts, directory + "/workspace.json",
       recipeRegistry: registry);
 
     final editor = host();
@@ -62,26 +62,26 @@ class LinkedCatalogTests {
     empty("Editor startup");
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final project = session.mechanical ?? throw new Exception("Linked pair did not open: " + editor.documents.error);
+    final project = session.mechanical ?? throw Exception("Linked pair did not open: " + editor.documents.error);
     final original = project.current.source;
     empty("Opened");
 
     // Pick the right lug's bore through the viewport, as a user would.
-    final camera = new app.ui.PerspectiveCamera();
+    final camera = app.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
     session.scene.select("recipe:c1");
-    final point = camera.project(0.05, 0.008, 0.008, 800, 600) ?? throw new Exception("Missing bore projection");
+    final point = camera.project(0.05, 0.008, 0.008, 800, 600) ?? throw Exception("Missing bore projection");
     final bore = app.blueprint.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", point.x, point.y, true)
-      ?? throw new Exception("Missing cylinder");
+      ?? throw Exception("Missing cylinder");
 
     final insertion = app.blueprint.PartInsertion.begin(session, project,
       app.blueprint.SubassemblyEdit.parts(session)[0]).unwrap();
     session.insertion = insertion;
     final fixed = project.current.cylinder("recipe:c2", bore.face);
     final moving = insertion.cylinders.find(entry -> entry.pick.name == fixed.name)
-      ?? throw new Exception("Draft did not expose the named bore");
+      ?? throw Exception("Draft did not expose the named bore");
     final tool = app.blueprint.MatePickTool.forInsertion(session, insertion, moving.pick);
     tool.pick("recipe:c2", bore.face);
     check(tool.finished, "Mate failed: " + tool.message);
@@ -112,7 +112,7 @@ class LinkedCatalogTests {
     final reopened = host();
     defer reopened.dispose();
     reopened.documents.requestOpenPath(manifest);
-    final again = reopened.session.mechanical ?? throw new Exception("Reopen failed: " + reopened.documents.error);
+    final again = reopened.session.mechanical ?? throw Exception("Reopen failed: " + reopened.documents.error);
     final loaded = again.current.source;
     check(loaded.document.source == saved, "Reopen changed the authored source");
     final kept = loaded.coaxialMates();

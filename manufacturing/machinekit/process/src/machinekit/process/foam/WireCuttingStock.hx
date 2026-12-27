@@ -50,7 +50,6 @@ private typedef WireStockInitial = {
  * a stale commit; disposal releases unaccepted candidates.
  */
 class WireStockSplit implements std.Disposable {
-  public final source:WireStock;
   public var parts:ReadonlyArray<WireStock> {
     get return ownedParts;
   }
@@ -65,8 +64,7 @@ class WireStockSplit implements std.Disposable {
   var disposed = false;
 
   @:allow(machinekit.process.foam.WireCuttingStock)
-  private function new(source:WireStock, parts:Array<WireStock>) {
-    this.source = source;
+  private function new(public final source:WireStock, parts:Array<WireStock>) {
     ownedParts = parts.copy();
     partHistories = [for (part in parts) part.stock.history.length];
     partRevisions = [for (part in parts) part.stock.tileRevisions().join(",")];
@@ -77,7 +75,7 @@ class WireStockSplit implements std.Disposable {
   }
 
   static function poseKey(part:WireStock):String {
-    var pose = part.poseRecord();
+    final pose = part.poseRecord();
     return pose.position.concat(pose.rotation).join(",");
   }
 
@@ -116,7 +114,6 @@ class WireStock implements std.Disposable {
   public static inline final DEFAULT_BATCH_TRAVEL = 0.0005;
   static inline final MAX_PENDING_SLABS = 128;
   public final occurrence:String;
-  public final sourceIndex:Int;
   public final density:Float;
   /** Owner-side reads flush buffered cuts before exposing native material. */
   @:borrowed public var stock:Stock {
@@ -129,7 +126,6 @@ class WireStock implements std.Disposable {
   internal function lattice():StockLattice return material.lattice;
 
   final material:Stock;
-  final batchTravel:Float;
   var pending:Array<CutMove> = [];
   var travel:Float = 0;
   public var pendingSlabs:Int {
@@ -150,31 +146,29 @@ class WireStock implements std.Disposable {
   var disposed = false;
 
   public function new(source:StockSource, pose:WireStockPose, spacing:Float,
-      ?targetMesh:processkit.foam.StockSource.StockMesh, batchTravel:Float = WireStock.DEFAULT_BATCH_TRAVEL,
-      ?nativeState:WireStockNativeState, sourceIndex:Int = 0) {
+      ?targetMesh:processkit.foam.StockSource.StockMesh, final batchTravel:Float = WireStock.DEFAULT_BATCH_TRAVEL,
+      ?nativeState:WireStockNativeState, public final sourceIndex:Int = 0) {
     if (!Math.isFinite(batchTravel) || batchTravel < 0)
       throw "Wire stock batching needs finite nonnegative travel";
-    this.batchTravel = batchTravel;
     occurrence = source.occurrence;
-    this.sourceIndex = sourceIndex;
     density = source.density;
     center = source.center.copy();
     this.pose = {position: pose.position.copy(), rotation: pose.rotation.copy()};
     observedPose = {position: pose.position.copy(), rotation: pose.rotation.copy()};
-    var low = [for (i in 0...3) source.minimum[i] - center[i]];
-    var high = [for (i in 0...3) source.maximum[i] - center[i]];
-    var lattice = StockLattice.covering(low[0], low[1], low[2], high[0], high[1], high[2], spacing);
+    final low = [for (i in 0...3) source.minimum[i] - center[i]];
+    final high = [for (i in 0...3) source.maximum[i] - center[i]];
+    final lattice = StockLattice.covering(low[0], low[1], low[2], high[0], high[1], high[2], spacing);
     material = nativeState?.material ?? Stock.fromTriangles(lattice,
       [for (i in 0...source.mesh.positions.length) source.mesh.positions[i] - center[i % 3]],
       source.mesh.indices);
     target = nativeState != null ? nativeState.target : targetMesh == null ? null : Stock.fromTriangles(lattice,
       [for (i in 0...targetMesh.positions.length) targetMesh.positions[i] - center[i % 3]],
       targetMesh.indices);
-    meshes = new StockMeshes(material, coloring());
+    meshes = StockMeshes(material, coloring());
   }
 
   function coloring():StockColoring {
-    var reference = target;
+    final reference = target;
     return reference == null ? BySource(_ -> 0xE3E6EAFF, 0xB4B9BFFF)
       : ByDeviation(reference, 0.0003, 0x6FB66FFF, 0xE0C040FF, 0xD04040FF);
   }
@@ -189,7 +183,7 @@ class WireStock implements std.Disposable {
    * source mesh, so the native body's origin is the centred CAD frame.
    */
   public function bodyPose():WireStockPose {
-    var offset = AssemblyRobot.rotate(pose.rotation, center);
+    final offset = AssemblyRobot.rotate(pose.rotation, center);
     return {position: [for (i in 0...3) pose.position[i] + offset[i]], rotation: pose.rotation.copy()};
   }
 
@@ -201,7 +195,7 @@ class WireStock implements std.Disposable {
     var norm = 0.0;
     for (value in rotation) norm += value * value;
     if (Math.abs(norm - 1) > 1e-9) throw "Wire piece pose needs a unit quaternion";
-    var offset = AssemblyRobot.rotate(rotation, center);
+    final offset = AssemblyRobot.rotate(rotation, center);
     for (i in 0...3) pose.position[i] = position[i] - offset[i];
     for (i in 0...4) pose.rotation[i] = rotation[i];
   }
@@ -211,10 +205,10 @@ class WireStock implements std.Disposable {
   public function advanceObservation():Void observedPose = poseRecord();
 
   function localIn(world:Array<Float>, frame:WireStockPose):Vec3 {
-    var q = frame.rotation;
-    var point = AssemblyRobot.rotate([-q[0], -q[1], -q[2], q[3]],
+    final q = frame.rotation;
+    final point = AssemblyRobot.rotate([-q[0], -q[1], -q[2], q[3]],
       [for (i in 0...3) world[i] - frame.position[i]]);
-    return new Vec3(point[0] - center[0], point[1] - center[1], point[2] - center[2]);
+    return Vec3(point[0] - center[0], point[1] - center[1], point[2] - center[2]);
   }
 
   /**
@@ -225,15 +219,17 @@ class WireStock implements std.Disposable {
   public function frameChordError(before:Array<Float>, after:Array<Float>):Float {
     var dot = 0.0;
     for (i in 0...4) dot += observedPose.rotation[i] * pose.rotation[i];
-    var angle = 2 * Math.acos(Math.max(-1, Math.min(1, Math.abs(dot))));
+    final angle = 2 * Math.acos(Math.max(-1, Math.min(1, Math.abs(dot))));
     if (angle == 0) return 0;
-    var oldCenter = AssemblyRobot.rotate(observedPose.rotation, center);
-    var newCenter = AssemblyRobot.rotate(pose.rotation, center);
+    final oldCenter = AssemblyRobot.rotate(observedPose.rotation, center);
+    final newCenter = AssemblyRobot.rotate(pose.rotation, center);
     var bound = 0.0;
     for (side in 0...2) {
-      var old = [for (i in 0...3) before[side * 3 + i] - observedPose.position[i] - oldCenter[i]];
-      var now = [for (i in 0...3) after[side * 3 + i] - pose.position[i] - newCenter[i]];
-      var r0 = 0.0, r1 = 0.0, delta = 0.0;
+      final old = [for (i in 0...3) before[side * 3 + i] - observedPose.position[i] - oldCenter[i]];
+      final now = [for (i in 0...3) after[side * 3 + i] - pose.position[i] - newCenter[i]];
+      var r0 = 0.0;
+      var r1 = 0.0;
+      var delta = 0.0;
       for (i in 0...3) {
         r0 += old[i] * old[i];
         r1 += now[i] * now[i];
@@ -264,7 +260,8 @@ class WireStock implements std.Disposable {
 
   public function flush():Void {
     if (pending.length == 0) return;
-    var report = material.cut(pending), volume = report.removedVolume();
+    final report = material.cut(pending);
+    final volume = report.removedVolume();
     removed += volume;
     rapidContacts += report.rapidContacts(1e-12).length;
     nativeCutBatches++;
@@ -297,7 +294,7 @@ class WireStock implements std.Disposable {
 
   /** Finished mesh delivery stays on the material owner, including retirement. */
   public function takePreview():Null<{count:Int, updates:Map<Int, GeometryData>}> {
-    var updates = meshes.take();
+    final updates = meshes.take();
     return updates == null ? null : {count: meshes.chunks(), updates: updates};
   }
 
@@ -307,7 +304,7 @@ class WireStock implements std.Disposable {
   }
 
   public function deviation():{leftover:Float, gouge:Float} {
-    var reference = target;
+    final reference = target;
     if (reference == null) throw "Wire stock has no target for comparison";
     var leftover = 0.0, gouge = 0.0;
     flush();
@@ -394,8 +391,7 @@ class WireCuttingStock implements std.Disposable {
   public private(set) var exposureMargin:Float = 0;
   final job:materia.project.SceneWireCutting;
   @:allow(machinekit.process.foam.WireOffcutPhysics) var lastMaterialBounds:Null<Array<Float>> = null;
-  final configuration:WireCutConfiguration;
-  final tool = new Tool(0, 0, 0.0001);
+  final tool = Tool(0, 0, 0.0001);
   final initial:Array<WireStockInitial> = [];
   var retiredRemoved = 0.0;
   var retiredRapidContacts = 0;
@@ -405,16 +401,15 @@ class WireCuttingStock implements std.Disposable {
   var previous:Array<WireGuideSample> = [];
   var disposed = false;
 
-  public function new(loaded:WireCutJob, configuration:WireCutConfiguration, poses:Array<WireStockPose>,
+  public function new(loaded:WireCutJob, final configuration:WireCutConfiguration, poses:Array<WireStockPose>,
       spacing:Float = SPACING, batchTravel:Float = WireStock.DEFAULT_BATCH_TRAVEL) {
     if (poses.length != loaded.stockSources.length || poses.length == 0)
       throw "Wire cutting needs every fixed stock pose";
-    this.configuration = configuration;
     job = loaded.specification;
     try {
       for (i in 0...poses.length) {
-        var source = loaded.stockSources[i];
-        var saved:StockSource = {
+        final source = loaded.stockSources[i];
+        final saved:StockSource = {
           occurrence: source.occurrence,
           minimum: source.minimum.copy(),
           maximum: source.maximum.copy(),
@@ -422,9 +417,9 @@ class WireCuttingStock implements std.Disposable {
           density: source.density,
           mesh: {positions: source.mesh.positions.copy(), indices: source.mesh.indices.copy()}
         };
-        var stock = new WireStock(saved, poses[i], spacing, loaded.target, batchTravel, null, i);
+        final stock = WireStock(saved, poses[i], spacing, loaded.target, batchTravel, null, i);
         stocks.push(stock);
-        var state:WireStockInitial = {
+        final state:WireStockInitial = {
           source: saved,
           pose: stock.poseRecord(),
           lattice: stock.stock.lattice,
@@ -445,7 +440,7 @@ class WireCuttingStock implements std.Disposable {
       provenance:Provenance):Void {
     if (disposed || samples.length != job.wires.length || plant.wires.length != samples.length)
       throw "Wire stock needs every installed wire observation and its live thermal plant";
-    var time = samples[0].time;
+    final time = samples[0].time;
     for (sample in samples) {
       if (sample.time != time || !Math.isFinite(time) || time < 0
         || sample.positions.length != 6 || sample.velocities.length != 6) {
@@ -454,21 +449,23 @@ class WireCuttingStock implements std.Disposable {
     }
     if (previous.length > 0 && time < previous[0].time) throw "Wire stock observation clock moved backwards";
     if (previous.length > 0 && time == previous[0].time) return;
-    var dt = previous.length == 0 ? 0.0 : time - previous[0].time;
+    final dt = previous.length == 0 ? 0.0 : time - previous[0].time;
     // Resolve every wire's complete radius partition before mutating any stock.
-    var planned:Array<Array<CutMove>> = [for (_ in stocks) []];
-    var influence = [for (_ in stocks) [for (wire in job.wires) wire.diameter / 2]];
-    var observationTravel = [for (_ in stocks) 0.0];
+    final planned:Array<Array<CutMove>> = [for (_ in stocks) []];
+    final influence = [for (_ in stocks) [for (wire in job.wires) wire.diameter / 2]];
+    final observationTravel = [for (_ in stocks) 0.0];
     if (dt > 0) {
       for (w in 0...samples.length) {
         if (plant.canCut(w)) {
           for (s in 0...stocks.length) {
-            var stock = stocks[s], before:Array<Float> = [], after:Array<Float> = [];
+            final stock = stocks[s];
+            var before:Array<Float> = [];
+            var after:Array<Float> = [];
             if (stock.frameChordError(previous[w].positions, samples[w].positions) > job.tolerance / 4)
               throw "Wire material rotation exceeds the observed-slab chord budget";
             for (side in 0...2) {
-              var a = stock.observedLocal(previous[w].positions.slice(side * 3, side * 3 + 3));
-              var b = stock.local(samples[w].positions.slice(side * 3, side * 3 + 3));
+              final a = stock.observedLocal(previous[w].positions.slice(side * 3, side * 3 + 3));
+              final b = stock.local(samples[w].positions.slice(side * 3, side * 3 + 3));
               before = before.concat([a.x, a.y, a.z]);
               after = after.concat([b.x, b.y, b.z]);
             }
@@ -483,37 +480,45 @@ class WireCuttingStock implements std.Disposable {
             if (travel <= 1e-12) continue;
             // Conservatively prune wire motion and axial spans strictly outside
             // this stock's lattice plus the maximum possible kerf radius.
-            var lat = stock.lattice();
-            var pad = Math.max(configuration.material.maxKerf, job.wires[w].diameter) / 2 + job.tolerance + lat.spacing;
-            var bMin = [lat.originX - pad, lat.originY - pad, lat.originZ - pad];
-            var bMax = [
+            final lat = stock.lattice();
+            final pad = Math.max(configuration.material.maxKerf,
+              job.wires[w].diameter) / 2 + job.tolerance + lat.spacing;
+            final bMin = [lat.originX - pad, lat.originY - pad, lat.originZ - pad];
+            final bMax = [
               lat.originX + (lat.countX - 1) * lat.spacing + pad,
               lat.originY + (lat.countY - 1) * lat.spacing + pad,
               lat.originZ + (lat.countZ - 1) * lat.spacing + pad
             ];
             var outsideStock = false;
             for (axis in 0...3) {
-              var wMin = Math.min(Math.min(before[axis], before[axis + 3]), Math.min(after[axis], after[axis + 3]));
-              var wMax = Math.max(Math.max(before[axis], before[axis + 3]), Math.max(after[axis], after[axis + 3]));
+              final wMin = Math.min(Math.min(before[axis], before[axis + 3]), Math.min(after[axis], after[axis + 3]));
+              final wMax = Math.max(Math.max(before[axis], before[axis + 3]), Math.max(after[axis], after[axis + 3]));
               if (wMax < bMin[axis] || wMin > bMax[axis]) {
                 outsideStock = true;
                 break;
               }
             }
             if (outsideStock) continue;
-            var sMin = 0.0, sMax = 1.0;
-            var y0a = before[1], y0b = before[4], y1a = after[1], y1b = after[4];
-            var d0 = y0b - y0a, d1 = y1b - y1a;
+            var sMin = 0.0;
+            var sMax = 1.0;
+            final y0a = before[1];
+            final y0b = before[4];
+            final y1a = after[1];
+            final y1b = after[4];
+            final d0 = y0b - y0a;
+            final d1 = y1b - y1a;
             if (d0 * d1 > 0 && Math.abs(d0) > 1e-9 && Math.abs(d1) > 1e-9) {
-              var lo0 = (bMin[1] - y0a) / d0, hi0 = (bMax[1] - y0a) / d0;
+              var lo0 = (bMin[1] - y0a) / d0;
+              var hi0 = (bMax[1] - y0a) / d0;
               if (lo0 > hi0) {
-                var tmp = lo0;
+                final tmp = lo0;
                 lo0 = hi0;
                 hi0 = tmp;
               }
-              var lo1 = (bMin[1] - y1a) / d1, hi1 = (bMax[1] - y1a) / d1;
+              var lo1 = (bMin[1] - y1a) / d1;
+              var hi1 = (bMax[1] - y1a) / d1;
               if (lo1 > hi1) {
-                var tmp = lo1;
+                final tmp = lo1;
                 lo1 = hi1;
                 hi1 = tmp;
               }
@@ -521,20 +526,20 @@ class WireCuttingStock implements std.Disposable {
               sMax = Math.min(1.0, Math.max(hi0, hi1));
               if (sMin >= sMax) continue;
             }
-            var sweep = new WireSweepKerf(before, after, dt, [0, 1, 0], configuration.material,
+            final sweep = WireSweepKerf(before, after, dt, [0, 1, 0], configuration.material,
               plant.cuttingPowerPerLength(w), job.wires[w].diameter);
-            var pieces = sweep.pieces(job.tolerance / 4, 4096, 24, sMin, sMax);
+            final pieces = sweep.pieces(job.tolerance / 4, 4096, 24, sMin, sMax);
             for (piece in pieces) {
               influence[s][w] = Math.max(influence[s][w], piece.radius);
-              var points = [
+              final points = [
                 sweep.point(piece.from, piece.start),
                 sweep.point(piece.to, piece.start),
                 sweep.point(piece.from, piece.end),
                 sweep.point(piece.to, piece.end)
               ];
-              var local = [for (point in points) new Vec3(point[0], point[1], point[2])];
-              planned[s].push(new CutMove(tool,
-                CutMotion.Wire(new WireSweep(local[0], local[1], local[2], local[3], piece.radius, job.tolerance / 4)),
+              final local = [for (point in points) Vec3(point[0], point[1], point[2])];
+              planned[s].push(CutMove(tool,
+                CutMotion.Wire(WireSweep(local[0], local[1], local[2], local[3], piece.radius, job.tolerance / 4)),
                 kind, op, provenance));
             }
           }
@@ -545,28 +550,31 @@ class WireCuttingStock implements std.Disposable {
     // Querying afterwards erases the cutting front from its own heat load.
     // Fractions use the same world guide span,
     // so unioning them avoids counting overlapping workpieces twice as heat load.
-    var lengths:Array<Float> = [], broken = plant.brokenWires();
+    final lengths:Array<Float> = [];
+    final broken = plant.brokenWires();
     for (w in 0...samples.length) {
-      var fractions:Array<StockExposureInterval> = [];
-      var points = samples[w].positions, span = 0.0;
+      final fractions:Array<StockExposureInterval> = [];
+      final points = samples[w].positions;
+      var span = 0.0;
       for (i in 0...3) span += Math.pow(points[i + 3] - points[i], 2);
       span = Math.sqrt(span);
       if (!broken.contains(job.wires[w].id)) {
         for (s in 0...stocks.length) {
-          var entry = stocks[s];
-          var contact = entry.exposure(entry.local(points.slice(0, 3)), entry.local(points.slice(3, 6)),
+          final entry = stocks[s];
+          final contact = entry.exposure(entry.local(points.slice(0, 3)), entry.local(points.slice(3, 6)),
             influence[s][w]);
           exposureMargin = Math.max(exposureMargin, contact.gridMargin);
           for (interval in contact.intervals) fractions.push(interval);
         }
       }
       fractions.sort((a, b) -> std.Comparison.compare(a.from, b.from));
-      var length = 0.0, end = 0.0;
+      var length = 0.0;
+      var end = 0.0;
       for (interval in fractions) {
         length += Math.max(0, interval.to - Math.max(end, interval.from));
         end = Math.max(end, interval.to);
       }
-      var actual = length * span;
+      final actual = length * span;
       if (!Math.isFinite(actual) || actual > job.wires[w].restLength)
         throw "Wire contact exceeds its heated physical length";
       lengths.push(actual);
@@ -589,14 +597,15 @@ class WireCuttingStock implements std.Disposable {
   }
 
   function piece(index:Int, pose:WireStockPose, material:Stock):WireStock {
-    var input = initial[index], reference:Null<Stock> = null;
+    final input = initial[index];
+    var reference:Null<Stock> = null;
     try {
-      var savedTarget = input.target;
+      final savedTarget = input.target;
       if (savedTarget != null) {
         reference = Stock.empty(input.lattice);
         reference.restore(savedTarget);
       }
-      return new WireStock(input.source, pose, input.lattice.spacing, null, input.batchTravel,
+      return WireStock(input.source, pose, input.lattice.spacing, null, input.batchTravel,
         {material: material, target: reference}, index);
     } catch (error:Exception) {
       material.dispose();
@@ -617,11 +626,11 @@ class WireCuttingStock implements std.Disposable {
    */
   @:allow(machinekit.process.foam.WireOffcutPhysics)
   static function materialWork(material:Stock, fragments:Int = 0):Int {
-    var l = material.lattice;
-    var columns = l.countX * 1.0 * l.countY + l.countX * 1.0 * l.countZ + l.countY * 1.0 * l.countZ;
-    var cuts = material.history.length * 1.0;
-    var cutWork = cuts > 0 ? cuts * (Math.ceil(Math.log(cuts + 1) / Math.log(2)) * 4 + 8) : 0.0;
-    var limit = 3 * columns + 6 * material.intervalCount() + cutWork + 100000000
+    final l = material.lattice;
+    final columns = l.countX * 1.0 * l.countY + l.countX * 1.0 * l.countZ + l.countY * 1.0 * l.countZ;
+    final cuts = material.history.length * 1.0;
+    final cutWork = cuts > 0 ? cuts * (Math.ceil(Math.log(cuts + 1) / Math.log(2)) * 4 + 8) : 0.0;
+    final limit = 3 * columns + 6 * material.intervalCount() + cutWork + 100000000
       + fragments * FRAGMENT_PROOF_WORK;
     if (!Math.isFinite(limit) || limit > 2147483647)
       throw "Wire grouping input exceeds the supported bounded work range";
@@ -636,10 +645,14 @@ class WireCuttingStock implements std.Disposable {
   public function prepareSplit(source:WireStock,
       ?classify:(ReadonlyArray<WireStock>) -> Array<Array<Int>>):Null<WireStockSplit> {
     if (disposed || !stocks.contains(source)) throw "Wire split needs a current owned piece";
-    var material = source.stock, components = material.components();
-    var x0 = Math.POSITIVE_INFINITY, x1 = Math.NEGATIVE_INFINITY;
-    var y0 = Math.POSITIVE_INFINITY, y1 = Math.NEGATIVE_INFINITY;
-    var z0 = Math.POSITIVE_INFINITY, z1 = Math.NEGATIVE_INFINITY;
+    final material = source.stock;
+    final components = material.components();
+    var x0 = Math.POSITIVE_INFINITY;
+    var x1 = Math.NEGATIVE_INFINITY;
+    var y0 = Math.POSITIVE_INFINITY;
+    var y1 = Math.NEGATIVE_INFINITY;
+    var z0 = Math.POSITIVE_INFINITY;
+    var z1 = Math.NEGATIVE_INFINITY;
     for (component in components) {
       if (!(component.volume > 0)) continue;
       if (component.min.x < x0) x0 = component.min.x;
@@ -649,11 +662,11 @@ class WireCuttingStock implements std.Disposable {
       if (component.min.z < z0) z0 = component.min.z;
       if (component.max.z > z1) z1 = component.max.z;
     }
-    var half = material.lattice.spacing * 0.5;
+    final half = material.lattice.spacing * 0.5;
     lastMaterialBounds = x1 >= x0 && y1 >= y0 && z1 > z0
       ? [x0 - half, x1 + half, y0 - half, y1 + half, z0, z1] : null;
     if (components.length < 2) return null;
-    var physical = [for (component in components) if (component.volume > 0) component];
+    final physical = [for (component in components) if (component.volume > 0) component];
     // A single mass-bearing component is still one physical body. Keep every
     // unresolved transverse interval in that aggregate; there is no split to
     // publish and no zero-volume fragment to discard or give invented mass.
@@ -665,7 +678,7 @@ class WireCuttingStock implements std.Disposable {
     // discarded-column masks; it can also show two massive raw pieces are
     // still connected. Every retained raw interval follows its proved group.
     var groups = material.componentGroups(materialWork(material, components.length));
-    var represented = [
+    final represented = [
       for (group in groups)
         if ([for (id in group) if (components[id].volume > 0) id].length > 0) group
     ];
@@ -675,11 +688,12 @@ class WireCuttingStock implements std.Disposable {
     // the complete source aggregate until subsequent cuts resolve it; never
     // discard its intervals or attach them to an arbitrarily chosen offcut.
     if (represented.length != groups.length) return null;
-    var saved = material.snapshot(), parts:Array<WireStock> = [];
+    final saved = material.snapshot();
+    var parts:Array<WireStock> = [];
     try {
       while (true) {
         for (group in groups) {
-          var copy = Stock.empty(material.lattice);
+          final copy = Stock.empty(material.lattice);
           try {
             copy.restore(saved);
             copy.retainComponents(group);
@@ -689,14 +703,15 @@ class WireCuttingStock implements std.Disposable {
           }
           parts.push(piece(source.sourceIndex, source.poseRecord(), copy));
         }
-        var split = new WireStockSplit(source, parts);
+        final split = WireStockSplit(source, parts);
         if (classify == null) {
           saved.dispose();
           return split;
         }
-        var partition = classify(split.parts);
+        final partition = classify(split.parts);
         split.validate();
-        var seen = [for (_ in parts) false], merged:Array<Array<Int>> = [];
+        final seen = [for (_ in parts) false];
+        final merged:Array<Array<Int>> = [];
         if (partition == null || partition.length == 0)
           throw "Wire separation classification needs a complete partition";
         for (cluster in partition) {
@@ -736,7 +751,7 @@ class WireCuttingStock implements std.Disposable {
   }
 
   public function commitSplit(split:WireStockSplit):Void {
-    var index = stocks.indexOf(split.source);
+    final index = stocks.indexOf(split.source);
     if (disposed || index < 0) throw "Wire split no longer names a current owned piece";
     split.accept();
     retiredRemoved += split.source.removed;
@@ -745,7 +760,7 @@ class WireCuttingStock implements std.Disposable {
     retiredBatches += split.source.nativeCutBatches;
     retiredExposureBudgetFlushes += split.source.exposureBudgetFlushes;
     stocks.splice(index, 1);
-    var parts = split.parts;
+    final parts = split.parts;
     for (i in 0...parts.length) stocks.insert(index + i, parts[i]);
     split.source.dispose();
   }
@@ -755,10 +770,10 @@ class WireCuttingStock implements std.Disposable {
   }
 
   public function reset():Void {
-    var fresh:Array<WireStock> = [];
+    final fresh:Array<WireStock> = [];
     try {
       for (i in 0...initial.length) {
-        var material = Stock.empty(initial[i].lattice);
+        final material = Stock.empty(initial[i].lattice);
         try material.restore(initial[i].material)
         catch (error:Exception) {
           material.dispose();

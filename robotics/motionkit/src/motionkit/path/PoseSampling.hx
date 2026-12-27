@@ -15,14 +15,19 @@ class PoseSampling {
       || angularResolution <= 0) {
       throw "Pose sampling requires a primitive and positive finite resolution";
     }
-    var length = primitive.length(), curvature = 0.0, angularRate = 0.0, turning = 0.0;
-    var wire = primitive as? RuledPathPrimitive;
+    final length = primitive.length();
+    var curvature = 0.0;
+    var angularRate = 0.0;
+    var turning = 0.0;
+    final wire = primitive as? RuledPathPrimitive;
     if (exactAffine && wire != null && wire.stationsLinear()) return 1;
     for (at in [0.0, 0.5 * length, length]) {
-      var derivatives = primitive.derivativesAt(at), second = derivatives.linearSecond, angular = derivatives.angular;
+      final derivatives = primitive.derivativesAt(at);
+      final second = derivatives.linearSecond;
+      final angular = derivatives.angular;
       curvature = Math.max(curvature, Math.sqrt(second[0] * second[0] + second[1] * second[1] + second[2] * second[2]));
       if (wire != null) {
-        var stationSecond = wire.stationSecondAt(at);
+        final stationSecond = wire.stationSecondAt(at);
         if (stationSecond == null || stationSecond.length != 6) throw "Ruled sampling needs both station derivatives";
         for (offset in [0, 3]) {
           curvature = Math.max(curvature,

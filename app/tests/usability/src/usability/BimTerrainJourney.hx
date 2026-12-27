@@ -43,14 +43,10 @@ class BimTerrainJourney {
   static final NORTH = {x: 4000.0, y: 8500.0};
   static final HOLLOW = {x: 4000.0, y: 2500.0};
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
   final bim:BimPlanDriver;
 
-  function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-    bim = new BimPlanDriver(suite, editor);
+  function new(final suite:UsabilitySuite, final editor:UiDriver) {
+    bim = BimPlanDriver(suite, editor);
   }
 
   public static function run(suite:UsabilitySuite):Void {
@@ -78,7 +74,7 @@ class BimTerrainJourney {
   /** An editor showing a copy of the example `name`, which opens without a complaint. */
   static function open(suite:UsabilitySuite, name:String):BimTerrainJourney {
     final editor = BimPlanDriver.openExample(suite, EXAMPLES + name);
-    final journey = new BimTerrainJourney(suite, editor);
+    final journey = BimTerrainJourney(suite, editor);
     journey.bim.checkAccepted("the example " + name);
     if (name == DRAINAGE) {
       UsabilitySuite.check(editor.visible(UsabilitySuite.CHECKS + "3 warnings", AccessibilityRole.Button),
@@ -236,7 +232,8 @@ class BimTerrainJourney {
 
   /** Cut / fill adds a legend whose volumes are the Inspector's, and takes it away again. */
   function compareStages():Void {
-    final cut = "Cut " + reading("Cut"), fill = "Fill " + reading("Fill");
+    final cut = "Cut " + reading("Cut");
+    final fill = "Fill " + reading("Fill");
     editor.click(COMPARE, AccessibilityRole.Button);
     UsabilitySuite.check(editor.isOn(COMPARE, AccessibilityRole.Button), "Cut / fill is on");
     bim.eachSize("cut and fill", at -> {

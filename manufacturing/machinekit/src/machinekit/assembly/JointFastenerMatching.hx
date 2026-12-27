@@ -23,45 +23,47 @@ typedef Placed = {member:String, face:BoltedFace, world:AssemblyFrame};
 @:allow(machinekit.assembly.JointFastenerJoin)
 class JointFastenerMatching {
   public static function derive(assembly:MachineAssembly, ?options:FastenerOptions):FastenerDerivation {
-    var result = new FastenerDerivation();
-    var tolerance = options == null || options.tolerance == null ? JointFasteners.TOLERANCE : options.tolerance;
-    var propertyClass = (options == null
+    final result = FastenerDerivation();
+    final tolerance = options == null || options.tolerance == null ? JointFasteners.TOLERANCE : options.tolerance;
+    final propertyClass = (options == null
       || options.propertyClass == null) ? PropertyClass.Steel129 : options.propertyClass;
-    var access = options == null || options.accessLength == null ? JointFasteners.ACCESS_LENGTH : options.accessLength;
-    var selection = options?.clampedMembers;
+    final access = options == null || options.accessLength == null
+      ? JointFasteners.ACCESS_LENGTH : options.accessLength;
+    final selection = options?.clampedMembers;
     if (selection != null) {
-      var names = [for (entry in assembly.components()) entry.id];
+      final names = [for (entry in assembly.components()) entry.id];
       for (id in selection) {
         if (!names.contains(id))
           result.diagnostics.error("fasteners.selection", id, 'Unknown clamped member "$id"');
       }
     }
-    var poses = assembly.solvedPoses();
-    var group = JointFasteners.rigidGroups(assembly);
-    var clamped:Array<Placed> = [], receiving:Array<Placed> = [];
+    final poses = assembly.solvedPoses();
+    final group = JointFasteners.rigidGroups(assembly);
+    final clamped:Array<Placed> = [];
+    final receiving:Array<Placed> = [];
     for (entry in assembly.components()) {
-      var pose = poses.get(entry.id);
+      final pose = poses.get(entry.id);
       if (pose == null) continue;
-      var seen = new Map<String, Bool>();
+      final seen = Map<String, Bool>();
       for (face in entry.component.fasteningFaces()) {
         if (seen.exists(face.id)) {
           result.diagnostics.error("fasteners.face", entry.id, 'Member ${entry.id} declares face "${face.id}" twice');
           continue;
         }
         seen.set(face.id, true);
-        var placed = {member: entry.id, face: face, world: AssemblyFrames.compose(pose, face.frame)};
+        final placed = {member: entry.id, face: face, world: AssemblyFrames.compose(pose, face.frame)};
         if (!face.isClamped() || selection == null || selection.contains(entry.id))
           (face.isClamped() ? clamped : receiving).push(placed);
       }
     }
-    var members = new Map<String, MachineComponent>();
+    final members = Map<String, MachineComponent>();
     for (entry in assembly.components()) members.set(entry.id, entry.component);
-    var matchedAlternatives = new Map<String, Bool>();
-    var unmatched:Array<{placed:Placed, subject:String}> = [];
-    var used = new Map<String, String>();
-    var derived = new Map<String, Array<{x:Float, y:Float, joint:String}>>();
+    final matchedAlternatives = Map<String, Bool>();
+    final unmatched:Array<{placed:Placed, subject:String}> = [];
+    final used = Map<String, String>();
+    final derived = Map<String, Array<{x:Float, y:Float, joint:String}>>();
     for (a in clamped) {
-      var subject = a.member + "#" + a.face.id;
+      final subject = a.member + "#" + a.face.id;
       var candidates = [for (b in receiving) if (b.member != a.member && meets(a, b, tolerance)) b];
       if (candidates.length == 0) {
         unmatched.push({placed: a, subject: subject});
@@ -71,22 +73,22 @@ class JointFastenerMatching {
       if (a.face.holes == null) {
         // Drilled to suit: it takes the pattern of each receiving face under it (a seat for several rail blocks).
         for (b in candidates) {
-          var bHoles = b.face.holes;
+          final bHoles = b.face.holes;
           if (bHoles == null) {
             result.diagnostics.error("fasteners.suit",
               subject,
               '$subject is drilled to suit and so is ${b.member}#${b.face.id}: neither knows the hole pattern');
             continue;
           }
-          var seat = AssemblyFrames.compose(AssemblyFrames.inverse(a.world), b.world);
-          var mapped:Array<BoltHole> = [for (hole in bHoles) {
-            var at = AssemblyFrames.transformPoint(seat, hole.x, hole.y, 0);
+          final seat = AssemblyFrames.compose(AssemblyFrames.inverse(a.world), b.world);
+          final mapped:Array<BoltHole> = [for (hole in bHoles) {
+            final at = AssemblyFrames.transformPoint(seat, hole.x, hole.y, 0);
             {
               x: at.x, y: at.y
             };
           }];
-          var paired = {member: a.member, face: a.face.paired(mapped), world: a.world};
-          var joint = JointFastenerJoin.joinFaces(result, paired, b, tolerance, propertyClass, access, group, members,
+          final paired = {member: a.member, face: a.face.paired(mapped), world: a.world};
+          final joint = JointFastenerJoin.joinFaces(result, paired, b, tolerance, propertyClass, access, group, members,
             used, derived);
           if (joint != null) result.joints.push(joint);
         }
@@ -94,7 +96,7 @@ class JointFastenerMatching {
       }
       if (candidates.length > 1) {
         // Several receiving faces in the plane (one per thread size of a cast insert): the one whose tapped holes the pattern lands on.
-        var covering = [for (b in candidates) if (covers(a, b, tolerance)) b];
+        final covering = [for (b in candidates) if (covers(a, b, tolerance)) b];
         if (covering.length == 1) candidates = covering;
       }
       if (candidates.length > 1) {
@@ -103,14 +105,14 @@ class JointFastenerMatching {
           '$subject meets several receiving faces: ${[for (b in candidates) b.member + "#" + b.face.id].join(", ")}');
         continue;
       }
-      var b = candidates[0];
-      var joint = JointFastenerJoin.joinFaces(result, a, b, tolerance, propertyClass, access, group, members, used,
+      final b = candidates[0];
+      final joint = JointFastenerJoin.joinFaces(result, a, b, tolerance, propertyClass, access, group, members, used,
         derived);
       if (joint != null) result.joints.push(joint);
     }
     // A face is unmatched unless it is one of a set of alternatives and another of them is bolted on.
     for (entry in unmatched) {
-      var alternative = entry.placed.face.alternative;
+      final alternative = entry.placed.face.alternative;
       if (alternative != null && matchedAlternatives.exists(entry.placed.member + "#" + alternative)) continue;
       result.diagnostics.error("fasteners.unmatched",
         entry.subject,
@@ -133,7 +135,9 @@ class JointFastenerMatching {
       function pair(a:String, b:String):Bool return (a == load.between[0] && b == load.between[1])
         || (a == load.between[1] && b == load.between[0]);
       function facePasses(a:String, b:String):Bool return load.face == null || a == load.face || b == load.face;
-      var screws:Array<SlipScrew> = [], pins:Array<SlipPin> = [], keys:Array<JointSlip.SlipKey> = [];
+      final screws:Array<SlipScrew> = [];
+      final pins:Array<SlipPin> = [];
+      final keys:Array<JointSlip.SlipKey> = [];
       for (joint in result.joints) {
         if (pair(joint.clampedMember, joint.receivingMember)
           && facePasses(joint.clampedFace, joint.receivingFace)) {
@@ -141,7 +145,7 @@ class JointFastenerMatching {
             id: joint.id,
             size: joint.size,
             propertyClass: joint.propertyClass,
-            points: [for (p in joint.worldHoles) new machinekit.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
+            points: [for (p in joint.worldHoles) machinekit.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
           });
           // The shoulders and keys a member declares for the face of this joint locate it (counted once per joint).
           if (members != null) {
@@ -149,7 +153,7 @@ class JointFastenerMatching {
               {m: joint.clampedMember, f: joint.clampedFace},
               {m: joint.receivingMember, f: joint.receivingFace}
             ]) {
-              var component = members.get(side.m);
+              final component = members.get(side.m);
               if (component != null) {
                 for (k in component.locatingKeys()) {
                   if (k.face == side.f
@@ -168,11 +172,11 @@ class JointFastenerMatching {
             id: joint.id,
             diameter: joint.diameter,
             engagement: Math.min(joint.engagementA, joint.engagementB),
-            points: [for (p in joint.worldHoles) new machinekit.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
+            points: [for (p in joint.worldHoles) machinekit.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
           });
         }
       }
-      var checked = JointSlip.check(load, screws, pins, keys);
+      final checked = JointSlip.check(load, screws, pins, keys);
       if (checked.length == 0) {
         result.diagnostics.error("fasteners.slip",
           load.label,
@@ -198,12 +202,12 @@ class JointFastenerMatching {
   static function derivePins(result:FastenerDerivation, assembly:MachineAssembly, poses:Map<String, AssemblyFrame>,
       group:Map<String, Int>,
       members:Map<String, MachineComponent>, tolerance:Float, selection:Null<Array<String>>):Void {
-    var diagnostics = result.diagnostics;
-    var pins:Array<{member:String, face:PinnedFace, world:AssemblyFrame}> = [];
+    final diagnostics = result.diagnostics;
+    final pins:Array<{member:String, face:PinnedFace, world:AssemblyFrame}> = [];
     for (entry in assembly.components()) {
-      var pose = poses.get(entry.id);
+      final pose = poses.get(entry.id);
       if (pose == null) continue;
-      var seen = new Map<String, Bool>();
+      final seen = Map<String, Bool>();
       for (face in entry.component.pinnedFaces()) {
         if (seen.exists(face.id)) {
           diagnostics.error("fasteners.face", entry.id, 'Member ${entry.id} declares pinned face "${face.id}" twice');
@@ -213,16 +217,17 @@ class JointFastenerMatching {
         pins.push({member: entry.id, face: face, world: AssemblyFrames.compose(pose, face.frame)});
       }
     }
-    var paired = [for (_ in pins) false];
+    final paired = [for (_ in pins) false];
     for (i in 0...pins.length) {
       for (j in i + 1...pins.length) {
-        var a = pins[i], b = pins[j];
+        final a = pins[i];
+        final b = pins[j];
         if (a.member == b.member) continue;
         if (selection != null && !selection.contains(a.member) && !selection.contains(b.member)) continue;
-        var local = AssemblyFrames.compose(AssemblyFrames.inverse(b.world), a.world);
-        var normal = AssemblyFrames.transformVector(local, 0, 0, 1);
+        final local = AssemblyFrames.compose(AssemblyFrames.inverse(b.world), a.world);
+        final normal = AssemblyFrames.transformVector(local, 0, 0, 1);
         if (normal.z > -0.9999 || Math.abs(local.z) > tolerance) continue;
-        var at = [for (hole in a.face.holes) AssemblyFrames.transformPoint(local, hole.x, hole.y, 0)];
+        final at = [for (hole in a.face.holes) AssemblyFrames.transformPoint(local, hole.x, hole.y, 0)];
         function onB(x:Float, y:Float):Bool {
           for (hole in b.face.holes) {
             if (Math.abs(hole.x - x) <= tolerance
@@ -237,7 +242,7 @@ class JointFastenerMatching {
           if (onB(p.x, p.y)) shared++;
         }
         if (shared == 0) continue;
-        var id = a.member + "#" + a.face.id + " ~ " + b.member + "#" + b.face.id;
+        final id = a.member + "#" + a.face.id + " ~ " + b.member + "#" + b.face.id;
         if (paired[i] || paired[j]) {
           diagnostics.error("fasteners.pin-duplicate", id, '$id: a pinned face is already paired with another');
           continue;
@@ -261,7 +266,7 @@ class JointFastenerMatching {
         }
         var spec:Null<machinekit.standard.DowelPinSpec> = null;
         for (designation in DowelPin.catalog().designations()) {
-          var candidate = DowelPin.catalog().get(designation);
+          final candidate = DowelPin.catalog().get(designation);
           if (Math.abs(candidate.diameter - a.face.diameter) < 1e-9) spec = candidate;
         }
         if (spec == null) {
@@ -269,33 +274,35 @@ class JointFastenerMatching {
             '$id: no ISO 8734 dowel pin of ${JointFastenerJoin.round(a.face.diameter)} mm');
           continue;
         }
-        var minEngagement = PinnedFace.ENGAGEMENT_DIAMETERS * spec.diameter;
-        var usableA = a.face.usable(), usableB = b.face.usable();
+        final minEngagement = PinnedFace.ENGAGEMENT_DIAMETERS * spec.diameter;
+        final usableA = a.face.usable();
+        final usableB = b.face.usable();
         if (usableA + 1e-9 < minEngagement || usableB + 1e-9 < minEngagement) {
           diagnostics.error("fasteners.dowel-depth",
             id,
             '$id: a ${JointFastenerJoin.round(spec.diameter)} mm dowel needs ${JointFastenerJoin.round(minEngagement)} mm in each part but the holes allow ${JointFastenerJoin.round(usableA)} and ${JointFastenerJoin.round(usableB)} mm');
           continue;
         }
-        var length = DowelPin.standardLengthAtLeast(2 * minEngagement);
+        final length = DowelPin.standardLengthAtLeast(2 * minEngagement);
         if (length == null || length > usableA + usableB + 1e-9) {
           diagnostics.error("fasteners.dowel-depth",
             id,
             '$id: no standard dowel length fits holes of ${JointFastenerJoin.round(usableA)} and ${JointFastenerJoin.round(usableB)} mm (at least ${JointFastenerJoin.round(2 * minEngagement)} mm needed)');
           continue;
         }
-        var engagementA = Math.min(usableA, Math.max(length / 2, length - usableB)), engagementB = length - engagementA;
-        var pin = DowelPin.metric(spec.size, length);
-        var cuts = [{p: a, member: a.member}, {p: b, member: b.member}];
+        final engagementA = Math.min(usableA, Math.max(length / 2, length - usableB));
+        final engagementB = length - engagementA;
+        final pin = DowelPin.metric(spec.size, length);
+        final cuts = [{p: a, member: a.member}, {p: b, member: b.member}];
         for (side in cuts) {
           if (!side.p.face.drawn) {
-            var sideMember = members.get(side.member);
+            final sideMember = members.get(side.member);
             if (sideMember == null || !sideMember.machinable()) {
               diagnostics.error("fasteners.machining", id,
                 '$id: ${side.member} has dowel holes its geometry does not draw and does not cut derived holes');
               continue;
             }
-            var holes = side.p == a ? a.face.holes : b.face.holes;
+            final holes = side.p == a ? a.face.holes : b.face.holes;
             var dowelHole = 0;
             for (hole in holes) {
               JointFastenerJoin.cutsOf(result, side.member).push({
@@ -312,7 +319,7 @@ class JointFastenerMatching {
             }
           }
         }
-        var margin = 0.01;
+        final margin = 0.01;
         result.dowels.push({
           id: id,
           memberA: a.member,
@@ -354,35 +361,39 @@ class JointFastenerMatching {
   }
 
   static function meets(a:Placed, b:Placed, tolerance:Float):Bool {
-    var local = AssemblyFrames.compose(AssemblyFrames.inverse(b.world), a.world);
-    var normal = AssemblyFrames.transformVector(local, 0, 0, 1);
+    final local = AssemblyFrames.compose(AssemblyFrames.inverse(b.world), a.world);
+    final normal = AssemblyFrames.transformVector(local, 0, 0, 1);
     if (normal.z > -0.9999 || Math.abs(local.z) > tolerance) return false;
     if (a.face.holes == null) {
       // A footprint takes the receiving face whose holes are centred inside it: a face that is merely beside it is another.
-      var tappedHoles = b.face.holes;
+      final tappedHoles = b.face.holes;
       if (tappedHoles == null) return true;
-      var cx = 0.0, cy = 0.0;
+      var cx = 0.0;
+      var cy = 0.0;
       for (hole in tappedHoles) {
         cx += hole.x / tappedHoles.length;
         cy += hole.y / tappedHoles.length;
       }
-      var at = AssemblyFrames.transformPoint(AssemblyFrames.inverse(local), cx, cy, 0);
+      final at = AssemblyFrames.transformPoint(AssemblyFrames.inverse(local), cx, cy, 0);
       return Math.abs(at.x) <= a.face.width / 2 + tolerance && Math.abs(at.y) <= a.face.height / 2 + tolerance;
     }
     // The holes' extent overlaps the receiving extent: a face that merely lies on the plane elsewhere is another face.
-    var lowX = Math.POSITIVE_INFINITY,
-      highX = Math.NEGATIVE_INFINITY,
-      lowY = Math.POSITIVE_INFINITY,
-      highY = Math.NEGATIVE_INFINITY;
+    var lowX = Math.POSITIVE_INFINITY;
+    var highX = Math.NEGATIVE_INFINITY;
+    var lowY = Math.POSITIVE_INFINITY;
+    var highY = Math.NEGATIVE_INFINITY;
     for (hole in a.face.holes) {
-      var at = AssemblyFrames.transformPoint(local, hole.x, hole.y, 0);
+      final at = AssemblyFrames.transformPoint(local, hole.x, hole.y, 0);
       lowX = Math.min(lowX, at.x);
       highX = Math.max(highX, at.x);
       lowY = Math.min(lowY, at.y);
       highY = Math.max(highY, at.y);
     }
-    var tapped = b.face.holes;
-    var bLowX = -b.face.width / 2, bHighX = b.face.width / 2, bLowY = -b.face.height / 2, bHighY = b.face.height / 2;
+    final tapped = b.face.holes;
+    var bLowX = -b.face.width / 2;
+    var bHighX = b.face.width / 2;
+    var bLowY = -b.face.height / 2;
+    var bHighY = b.face.height / 2;
     if (tapped != null) {
       bLowX = Math.POSITIVE_INFINITY;
       bHighX = Math.NEGATIVE_INFINITY;
@@ -401,11 +412,13 @@ class JointFastenerMatching {
 
   /** Whether every hole of `a` lands on a tapped hole of `b` (a receiving face that lists its holes). */
   static function covers(a:Placed, b:Placed, tolerance:Float):Bool {
-    var tapped = b.face.holes, holes = a.face.holes;
+    final tapped = b.face.holes;
+    final holes = a.face.holes;
     if (tapped == null || holes == null) return false;
-    var local = AssemblyFrames.compose(AssemblyFrames.inverse(b.world), a.world);
+    final local = AssemblyFrames.compose(AssemblyFrames.inverse(b.world), a.world);
     for (hole in holes) {
-      var at = AssemblyFrames.transformPoint(local, hole.x, hole.y, 0), found = false;
+      final at = AssemblyFrames.transformPoint(local, hole.x, hole.y, 0);
+      var found = false;
       for (t in tapped) {
         if (Math.abs(t.x - at.x) <= tolerance && Math.abs(t.y - at.y) <= tolerance) found = true;
       }
@@ -437,7 +450,7 @@ class JointFastenerMatching {
     }
     for (i in 0...holes.length) {
       for (j in i + 1...holes.length) {
-        var dx = holes[i].x - holes[j].x, dy = holes[i].y - holes[j].y, distance = Math.sqrt(dx * dx + dy * dy);
+        final dx = holes[i].x - holes[j].x, dy = holes[i].y - holes[j].y, distance = Math.sqrt(dx * dx + dy * dy);
         if (distance < 1e-3) {
           result.diagnostics.error("fasteners.duplicate",
             host,

@@ -8,15 +8,9 @@ import terrainkit.Terrain.Vertex;
 /** Only exposed centrelines bound the raft. Orient each with occupied
     space on the left so the same offset works around courtyards. */
 class PolygonMat {
-  public final loops:Array<Array<Corner>>;
-  public final deck:GradeFootprint;
-  public final rim:Null<GradeFootprint>;
 
-  function new(loops:Array<Array<Corner>>, deck:GradeFootprint, rim:Null<GradeFootprint>) {
-    this.loops = loops;
-    this.deck = deck;
-    this.rim = rim;
-  }
+  function new(public final loops:Array<Array<Corner>>, public final deck:GradeFootprint,
+      public final rim:Null<GradeFootprint>) {}
 
   public static function outline(rooms:Array<PolygonRoom>):Result<Array<Array<Corner>>, String> {
     final edges:Array<{a:Corner, b:Corner}> = [];
@@ -55,7 +49,7 @@ class PolygonMat {
   /** Exposed centrelines of every room on a level, polygon rooms first. */
   public static function footprint(level:Storey):Result<Array<Array<Corner>>, String> {
     final loops = try outline(level.polygons);
-    for (loop in try level.perimeters()) loops.push([for (p in loop.points) new Corner("", "", p.x, p.y)]);
+    for (loop in try level.perimeters()) loops.push([for (p in loop.points) Corner("", "", p.x, p.y)]);
     return Ok(loops);
   }
 
@@ -64,18 +58,20 @@ class PolygonMat {
   public static function offset(loops:Array<Array<Corner>>, distance:Float):Result<Array<Array<Corner>>, String> {
     final result:Array<Array<Corner>> = [];
     for (ring in loops) {
-      final points = [for (v in ring) new Vertex(v.x, v.y, 0)];
+      final points = [for (v in ring) Vertex(v.x, v.y, 0)];
       final path:Array<Corner> = [];
       for (i in 0...ring.length) {
         final v = GradeFootprint.mitre(points, i, -distance);
         if (!v.x.isFinite() || !v.y.isFinite() || Math.abs(v.x) > 2147483647 || Math.abs(v.y) > 2147483647)
           return Err("Raft offset exceeds coordinate range");
-        path.push(new Corner("", "", v.x, v.y));
+        path.push(Corner("", "", v.x, v.y));
       }
       if (!PolygonRoom.simple(path) || PolygonRoom.area(path) * PolygonRoom.area(ring) <= 0)
         return Err("Raft offsets intersect. Reduce the projection, edge width or clearance");
       for (i in 0...ring.length) {
-        final j = (i + 1) % ring.length, a = path[i], b = path[j];
+        final j = (i + 1) % ring.length;
+        final a = path[i];
+        final b = path[j];
         if ((b.x - a.x) * (ring[j].x - ring[i].x) + (b.y - a.y) * (ring[j].y - ring[i].y) <= 1e-6)
           return Err("Raft offset collapses an edge");
         for (other in result) {
@@ -93,7 +89,7 @@ class PolygonMat {
   // Even-odd scan across every loop keeps holes open and yields convex
   // disjoint pours for the CAD and earthwork consumers.
   static function cells(paths:Array<Array<Corner>>):GradeFootprint {
-    final shape = new GradeFootprint([for (path in paths) [for (p in path) new Vertex(p.x, p.y, 0)]]);
+    final shape = GradeFootprint([for (path in paths) [for (p in path) Vertex(p.x, p.y, 0)]]);
     var east = shape.west;
     for (edge in shape.edges) east = Math.max(east, edge.a.x);
     return shape.band(true, shape.west, east);
@@ -108,7 +104,7 @@ class PolygonMat {
     if (deck.areaM2 <= 0) return Err("Raft needs an enclosed area");
     final rim = width == 0 ? null : cells(outer.concat(try offset(loops, margin - width)));
     if (rim != null && rim.areaM2 > deck.areaM2) return Err("Raft edge exceeds footprint");
-    return Ok(new PolygonMat(loops, deck, rim));
+    return Ok(PolygonMat(loops, deck, rim));
   }
 
   public function trench(spec:RaftFoundation.RaftSpec, top:Float,
@@ -116,22 +112,25 @@ class PolygonMat {
     final dig = clearance == 0 ? this : try build(loops, spec.projection + clearance,
       spec.edgeDrop == 0 ? 0 : spec.edgeWidth + 2 * clearance);
     final seat = top - spec.thickness;
-    return Ok(new terrainkit.Earthworks.PolygonTrench(dig.deck, deck, seat, top, rim: dig.rim,
+    return Ok(terrainkit.Earthworks.PolygonTrench(dig.deck, deck, seat, top, rim: dig.rim,
       rimBase: seat - spec.edgeDrop));
   }
 
   public static function pour(shape:GradeFootprint, base:Float, top:Float, parts:Array<ConcreteBox>):Float {
     for (ring in shape.rings) {
-      var w = ring[0].x, e = w, s = ring[0].y, n = s;
+      var w = ring[0].x;
+      var e = w;
+      var s = ring[0].y;
+      var n = s;
       final path:Array<Corner> = [];
       for (p in ring) {
         w = Math.min(w, p.x);
         e = Math.max(e, p.x);
         s = Math.min(s, p.y);
         n = Math.max(n, p.y);
-        path.push(new Corner("", "", p.x, p.y));
+        path.push(Corner("", "", p.x, p.y));
       }
-      parts.push(new ConcreteBox(w, s, base, e, n, top, path));
+      parts.push(ConcreteBox(w, s, base, e, n, top, path));
     }
     return shape.areaM2 * 1e6;
   }

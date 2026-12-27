@@ -39,7 +39,7 @@ class SkillRunner {
 
   /** Updates the active skill once using one robot observation and elapsed time. */
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
-    var skill:Null<Skill> = currentSkill;
+    final skill:Null<Skill> = currentSkill;
     if (skill == null || !isRunning()) return currentStatus;
     if (snapshot == null || !Math.isFinite(durationSeconds) || durationSeconds <= 0.0) {
       failAndStop(skill, "SkillRunner update requires a snapshot and positive finite duration");
@@ -55,11 +55,11 @@ class SkillRunner {
 
   /** Cancels the active skill; terminal and idle runners are unchanged. */
   public function cancel():Void {
-    var skill:Null<Skill> = currentSkill;
+    final skill:Null<Skill> = currentSkill;
     if (skill == null || !isRunning()) return;
     try {
       skill.cancel();
-      var status = skill.status();
+      final status = skill.status();
       switch status {
         case Running, Idle:
           finish(skill, Cancelled);
@@ -96,7 +96,7 @@ class SkillRunner {
   function finish(skill:Skill, status:SkillStatus):Void {
     currentStatus = status;
     currentResult = skill.result();
-    if (currentResult == null) currentResult = new SkillResult(status, messageFor(status));
+    if (currentResult == null) currentResult = SkillResult(status, messageFor(status));
     currentSkill = null;
   }
 
@@ -114,12 +114,12 @@ class SkillRunner {
     } catch (error:Exception) {
       secondaryCancelError = error.message;
     }
-    var primary = message == null || message == "" ? "Skill failed" : message;
-    var detail = secondaryCancelError == null || secondaryCancelError == ""
+    final primary = message == null || message == "" ? "Skill failed" : message;
+    final detail = secondaryCancelError == null || secondaryCancelError == ""
       ? primary
       : '$primary (cancel cleanup failed: $secondaryCancelError)';
     currentStatus = Failed(detail);
-    currentResult = new SkillResult(currentStatus, messageFor(currentStatus));
+    currentResult = SkillResult(currentStatus, messageFor(currentStatus));
     currentSkill = null;
   }
 

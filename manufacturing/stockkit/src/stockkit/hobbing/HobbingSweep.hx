@@ -26,25 +26,31 @@ class HobbingSweep implements std.Disposable {
     this.tolerance = tolerance;
     batchDomains =
       (#if wasm (null:Null<String>) #else std.process.Environment.variable("STOCKKIT_RAKE_BATCH_DOMAINS") #end) == "1";
-    var vertices:Array<Float> = [], regions:Array<sk_rake_region> = [];
-    var xmin = 0.0, xmax = 0.0, ymin = 0.0, ymax = 0.0, zmin = 0.0, zmax = 0.0;
+    final vertices:Array<Float> = [];
+    final regions:Array<sk_rake_region> = [];
+    var xmin = 0.0;
+    var xmax = 0.0;
+    var ymin = 0.0;
+    var ymax = 0.0;
+    var zmin = 0.0;
+    var zmax = 0.0;
     for (gash in 0...hob.gashes) {
       for (tooth in firstTooth...lastTooth + 1) {
         var thread = tooth % hob.starts;
         if (thread < 0) thread += hob.starts;
-        var turn = ((tooth - thread) / hob.starts).toInt();
+        final turn = ((tooth - thread) / hob.starts).toInt();
         var raw = hob.rakeFaceRegion(gash, thread, turn);
         if (warp != null) {
           raw = [for (p in raw) {
-            var q = warp(p);
+            final q = warp(p);
             if (!Math.isFinite(q.x) || !Math.isFinite(q.y) || !Math.isFinite(q.z))
               throw "non-finite rake profile error";
             q;
           }];
         }
         // Keep polygon error below the swept-path convergence tolerance.
-        var points = simplify(raw, tolerance / 8);
-        var region = new sk_rake_region();
+        final points = simplify(raw, tolerance / 8);
+        final region = new sk_rake_region();
         region.set_struct_size(sk_rake_region.byteSize());
         region.set_first((vertices.length / 3).toInt());
         region.set_count(points.length);
@@ -66,10 +72,10 @@ class HobbingSweep implements std.Disposable {
     probes = [];
     for (x in [xmin, xmax]) {
       for (y in [ymin, ymax]) {
-        for (z in [zmin, zmax]) probes.push(new Vec3(x, y, z));
+        for (z in [zmin, zmax]) probes.push(Vec3(x, y, z));
       }
     }
-    var created = StockKitNative.sk_rake_tool_create(vertices, regions, hob.gashes);
+    final created = StockKitNative.sk_rake_tool_create(vertices, regions, hob.gashes);
     check(created.status, "create rake tool");
     owner = created.out_tool;
   }
@@ -87,36 +93,39 @@ class HobbingSweep implements std.Disposable {
       || !Math.isFinite(maxTimeStep) || maxTimeStep <= 0) {
       throw "invalid sweep refinement settings";
     }
-    var initial = stock.snapshot(), previous = RingStock.annulus(stock.grid), havePrevious = false;
+    final initial = stock.snapshot();
+    final previous = RingStock.annulus(stock.grid);
+    var havePrevious = false;
     try {
       var poseCount = 0;
       for (level in 0...maxRefinements + 1) {
         stock.restore(initial);
         poseCount = 0;
-        var stepTolerance = tolerance / (4 * Math.pow(4, level));
+        final stepTolerance = tolerance / (4 * Math.pow(4, level));
         for (pass in passes) {
           if (pass.gash >= hob.gashes) throw "scheduled gash is outside tool";
-          var poses = sample(axesAt, pass.start, pass.end, pass.center, stepTolerance, maxTimeStep, motionKnots);
+          final poses = sample(axesAt, pass.start, pass.end, pass.center, stepTolerance, maxTimeStep, motionKnots);
           check(StockKitNative.sk_ring_stock_sweep_rake(stock.borrowForSweep(),
             owner.borrow(), pass.gash, pass.pass, poses),
             "rake sweep");
           poseCount += poses.length;
         }
         if (havePrevious) {
-          var comparison = stock.compareStock(previous), worst = 0.0;
+          final comparison = stock.compareStock(previous);
+          var worst = 0.0;
           for (z in 0...stock.grid.axialCount) {
             for (r in 0...stock.grid.radialCount) {
-              var i = z * stock.grid.radialCount + r;
+              final i = z * stock.grid.radialCount + r;
               worst = Math.max(worst, (comparison.leftover[i] + comparison.gouge[i]) * stock.grid.radius(r));
             }
           }
           if (worst <= tolerance) {
             initial.dispose();
             previous.dispose();
-            return new HobbingReport(passes.length, poseCount, level, worst);
+            return HobbingReport(passes.length, poseCount, level, worst);
           }
         }
-        var saved = stock.snapshot();
+        final saved = stock.snapshot();
         previous.restore(saved);
         saved.dispose();
         havePrevious = true;
@@ -141,15 +150,17 @@ class HobbingSweep implements std.Disposable {
       || !Math.isFinite(maxTimeStep) || maxTimeStep <= 0) {
       throw "invalid converged multi-stock sweep";
     }
-    var initial = [for (stock in stocks) stock.snapshot()],
-      previous = [for (stock in stocks) RingStock.annulus(stock.grid)],
-      havePrevious = false;
+    final initial = [for (stock in stocks) stock.snapshot()];
+    final previous = [for (stock in stocks) RingStock.annulus(stock.grid)];
+    var havePrevious = false;
     try {
       var poses = 0;
       for (level in 0...maxRefinements + 1) {
         for (i in 0...stocks.length) stocks[i].restore(initial[i]);
         poses = 0;
-        var step = tolerance / (4 * Math.pow(4, level)), began = std.time.Clock.unixTime(), completed = 0;
+        final step = tolerance / (4 * Math.pow(4, level));
+        final began = std.time.Clock.unixTime();
+        var completed = 0;
         if (progress != null) progress(Start(level, step, stocks.length, passes.length));
         for (pass in passes) {
           poses += cutPassMany(stocks, axesAt, pass, step, maxTimeStep);
@@ -161,18 +172,19 @@ class HobbingSweep implements std.Disposable {
         }
 
         if (havePrevious) {
-          var worst = 0.0, worstDomain:Null<HobbingDomainChange> = null;
-          var domains:Array<HobbingDomainChange> = [];
+          var worst = 0.0;
+          var worstDomain:Null<HobbingDomainChange> = null;
+          final domains:Array<HobbingDomainChange> = [];
           for (i in 0...stocks.length) {
-            var stock = stocks[i],
-              comparison = stock.compareStock(previous[i]),
-              domainWorst = 0.0,
-              radial = -1,
-              axial = -1;
+            final stock = stocks[i];
+            final comparison = stock.compareStock(previous[i]);
+            var domainWorst = 0.0;
+            var radial = -1;
+            var axial = -1;
             for (z in 0...stock.grid.axialCount) {
               for (r in 0...stock.grid.radialCount) {
-                var index = z * stock.grid.radialCount + r;
-                var change = (comparison.leftover[index] + comparison.gouge[index]) * stock.grid.radius(r);
+                final index = z * stock.grid.radialCount + r;
+                final change = (comparison.leftover[index] + comparison.gouge[index]) * stock.grid.radius(r);
                 if (!Math.isFinite(change)) throw "non-finite multi-stock convergence comparison";
                 if (change > domainWorst) {
                   domainWorst = change;
@@ -181,7 +193,7 @@ class HobbingSweep implements std.Disposable {
                 }
               }
             }
-            var domainChange:HobbingDomainChange = new HobbingDomainChange(domain: i,
+            final domainChange:HobbingDomainChange = HobbingDomainChange(domain: i,
               maxArcChangeMm: domainWorst,
               radialIndex: radial,
               axialIndex: axial,
@@ -200,11 +212,11 @@ class HobbingSweep implements std.Disposable {
           if (worst <= tolerance) {
             for (saved in initial) saved.dispose();
             for (stock in previous) stock.dispose();
-            return new HobbingReport(passes.length, poses, level, worst);
+            return HobbingReport(passes.length, poses, level, worst);
           }
         }
         for (i in 0...stocks.length) {
-          var saved = stocks[i].snapshot();
+          final saved = stocks[i].snapshot();
           previous[i].restore(saved);
           saved.dispose();
         }
@@ -233,7 +245,7 @@ class HobbingSweep implements std.Disposable {
       || pathTolerance <= 0 || !Math.isFinite(maxTimeStep) || maxTimeStep <= 0) {
       throw "invalid sweep path sampling";
     }
-    var poses = sample(axesAt, pass.start, pass.end, pass.center, pathTolerance, maxTimeStep, motionKnots);
+    final poses = sample(axesAt, pass.start, pass.end, pass.center, pathTolerance, maxTimeStep, motionKnots);
     check(StockKitNative.sk_ring_stock_sweep_rake(stock.borrowForSweep(), owner.borrow(), pass.gash, pass.pass, poses),
       "rake sweep");
     return poses.length;
@@ -250,7 +262,7 @@ class HobbingSweep implements std.Disposable {
       || pathTolerance <= 0 || !Math.isFinite(maxTimeStep) || maxTimeStep <= 0) {
       throw "invalid sweep path sampling";
     }
-    var poses = sample(axesAt, pass.start, pass.end, pass.center, pathTolerance, maxTimeStep, motionKnots);
+    final poses = sample(axesAt, pass.start, pass.end, pass.center, pathTolerance, maxTimeStep, motionKnots);
     if (batchDomains) {
       var i = 0;
       while (i + 1 < stocks.length) {
@@ -284,38 +296,40 @@ class HobbingSweep implements std.Disposable {
       tol:Float,
       maxStep:Float,
       knots:Null<Array<Float>>):Array<sk_rake_pose> {
-    var result:Array<sk_rake_pose> = [];
+    final result:Array<sk_rake_pose> = [];
     // Slots 0..24 hold recursion-depth midpoints; 25 and 26 hold each span's initial endpoints.
-    var depthPoses = [for (_ in 0...27) [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
-    var a = at(start);
+    final depthPoses = [for (_ in 0...27) [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
+    final a = at(start);
     result.push(a.pose());
     function split(t0:Float,
         s0:HobbingAxes, p0:Array<Float>, t1:Float, s1:HobbingAxes, p1:Array<Float>, depth:Int):Void {
       if (depth > 24 || result.length > 1000000) throw "sweep path refinement exceeded limit";
-      var tm = (t0 + t1) / 2, sm = at(tm), pm = depthPoses[depth];
+      final tm = (t0 + t1) / 2;
+      final sm = at(tm);
+      final pm = depthPoses[depth];
       sm.poseValuesInto(pm);
       var error = 0.0;
       // Endpoints are cached through recursion. Identical affine arithmetic and
       // refinement tests, without allocating pose/delta arrays per node.
-      var dr0 = pm[0] - (p0[0] + p1[0]) / 2,
-        dr1 = pm[1] - (p0[1] + p1[1]) / 2,
-        dr2 = pm[2] - (p0[2] + p1[2]) / 2,
-        dr3 = pm[3] - (p0[3] + p1[3]) / 2,
-        dr4 = pm[4] - (p0[4] + p1[4]) / 2,
-        dr5 = pm[5] - (p0[5] + p1[5]) / 2,
-        dr6 = pm[6] - (p0[6] + p1[6]) / 2,
-        dr7 = pm[7] - (p0[7] + p1[7]) / 2,
-        dr8 = pm[8] - (p0[8] + p1[8]) / 2;
-      var dt0 = pm[9] - (p0[9] + p1[9]) / 2,
-        dt1 = pm[10] - (p0[10] + p1[10]) / 2,
-        dt2 = pm[11] - (p0[11] + p1[11]) / 2;
+      final dr0 = pm[0] - (p0[0] + p1[0]) / 2;
+      final dr1 = pm[1] - (p0[1] + p1[1]) / 2;
+      final dr2 = pm[2] - (p0[2] + p1[2]) / 2;
+      final dr3 = pm[3] - (p0[3] + p1[3]) / 2;
+      final dr4 = pm[4] - (p0[4] + p1[4]) / 2;
+      final dr5 = pm[5] - (p0[5] + p1[5]) / 2;
+      final dr6 = pm[6] - (p0[6] + p1[6]) / 2;
+      final dr7 = pm[7] - (p0[7] + p1[7]) / 2;
+      final dr8 = pm[8] - (p0[8] + p1[8]) / 2;
+      final dt0 = pm[9] - (p0[9] + p1[9]) / 2;
+      final dt1 = pm[10] - (p0[10] + p1[10]) / 2;
+      final dt2 = pm[11] - (p0[11] + p1[11]) / 2;
       for (v in probes) {
-        var dx = dt0 + dr0 * v.x + dr1 * v.y + dr2 * v.z;
-        var dy = dt1 + dr3 * v.x + dr4 * v.y + dr5 * v.z;
-        var dz = dt2 + dr6 * v.x + dr7 * v.y + dr8 * v.z;
+        final dx = dt0 + dr0 * v.x + dr1 * v.y + dr2 * v.z;
+        final dy = dt1 + dr3 * v.x + dr4 * v.y + dr5 * v.z;
+        final dz = dt2 + dr6 * v.x + dr7 * v.y + dr8 * v.z;
         error = Math.max(error, Math.sqrt(dx * dx + dy * dy + dz * dz));
       }
-      var angle = Math.max(Math.abs(s1.b - s0.b), Math.max(Math.abs(s1.c - s0.c), Math.abs(s1.a - s0.a)));
+      final angle = Math.max(Math.abs(s1.b - s0.b), Math.max(Math.abs(s1.c - s0.c), Math.abs(s1.a - s0.a)));
       if (t1 - t0 > maxStep || angle > 0.04 || error > tol) {
         split(t0, s0, p0, tm, sm, pm, depth + 1);
         split(tm, sm, pm, t1, s1, p1, depth + 1);
@@ -323,7 +337,7 @@ class HobbingSweep implements std.Disposable {
         result.push(HobbingAxes.nativePose(p1));
       }
     }
-    var times = [start, end];
+    final times = [start, end];
     if (center > start && center < end) times.push(center);
     if (knots != null) {
       for (t in knots) {
@@ -332,10 +346,12 @@ class HobbingSweep implements std.Disposable {
       }
     }
     times.sort((left, right) -> std.Comparison.compare(left, right));
-    var init0 = depthPoses[25], init1 = depthPoses[26];
+    final init0 = depthPoses[25];
+    final init1 = depthPoses[26];
     for (k in 1...times.length) {
       if (times[k] > times[k - 1]) {
-        var s0 = at(times[k - 1]), s1 = at(times[k]);
+        final s0 = at(times[k - 1]);
+        final s1 = at(times[k]);
         s0.poseValuesInto(init0);
         s1.poseValuesInto(init1);
         split(times[k - 1], s0, init0, times[k], s1, init1, 0);
@@ -344,31 +360,39 @@ class HobbingSweep implements std.Disposable {
     return result;
   }
   static function simplify(raw:Array<Vec3>, tolerance:Float):Array<Vec3> {
-    var points = raw.copy();
+    final points = raw.copy();
     points.pop();
-    var split = (points.length / 2).toInt();
+    final split = (points.length / 2).toInt();
     function reduce(a:Int, b:Int):Array<Vec3> {
-      var first = points[a], last = points[b], dx = last.x - first.x, dy = last.y - first.y, dz = last.z - first.z;
-      var length = dx * dx + dy * dy + dz * dz, worst = 0.0, index = -1;
+      final first = points[a];
+      final last = points[b];
+      final dx = last.x - first.x;
+      final dy = last.y - first.y;
+      final dz = last.z - first.z;
+      final length = dx * dx + dy * dy + dz * dz;
+      var worst = 0.0;
+      var index = -1;
       for (k in a + 1...b) {
-        var p = points[k],
-          t = length == 0 ? 0 : Math.max(0,
-            Math.min(1, ((p.x - first.x) * dx + (p.y - first.y) * dy + (p.z - first.z) * dz) / length));
-        var ex = p.x - first.x - t * dx,
-          ey = p.y - first.y - t * dy,
-          ez = p.z - first.z - t * dz,
-          d = Math.sqrt(ex * ex + ey * ey + ez * ez);
+        final p = points[k];
+        final t = length == 0 ? 0 : Math.max(0,
+          Math.min(1, ((p.x - first.x) * dx + (p.y - first.y) * dy + (p.z - first.z) * dz) / length));
+        final ex = p.x - first.x - t * dx;
+        final ey = p.y - first.y - t * dy;
+        final ez = p.z - first.z - t * dz;
+        final d = Math.sqrt(ex * ex + ey * ey + ez * ez);
         if (d > worst) {
           worst = d;
           index = k;
         }
       }
       if (worst <= tolerance || index < 0) return [first, last];
-      var left = reduce(a, index), right = reduce(index, b);
+      final left = reduce(a, index);
+      final right = reduce(index, b);
       left.pop();
       return left.concat(right);
     }
-    var a = reduce(0, split), b = reduce(split, points.length - 1);
+    final a = reduce(0, split);
+    final b = reduce(split, points.length - 1);
     a.pop();
     return a.concat(b);
   }

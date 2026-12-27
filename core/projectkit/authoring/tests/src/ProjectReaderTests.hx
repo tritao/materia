@@ -16,15 +16,15 @@ final generator = Embed.text("../../../../../manufacturing/machinekit/examples/l
 function build(project:ProjectModel):ProjectGenerator {
   return switch project.content {
     case Generator(data): data;
-    case Documents(_, _): throw new Exception("Expected a generator");
+    case Documents(_, _): throw Exception("Expected a generator");
   };
 }
 
 function rejects<T>(result:Result<T, String>, fragment:String):Void {
   switch result {
-    case Ok(_): throw new Exception("Expected rejection: " + fragment);
+    case Ok(_): throw Exception("Expected rejection: " + fragment);
     case Err(message):
-      if (!message.contains(fragment)) throw new Exception('Expected "$fragment" in "$message"');
+      if (!message.contains(fragment)) throw Exception('Expected "$fragment" in "$message"');
   }
 }
 
@@ -92,7 +92,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
       Expect.equal(root.label, "Annex");
       Expect.equal(root.source, "rooms/annex.hxon");
       Expect.equal(links.length, 3);
-    case Generator(_): throw new Exception("Expected documents");
+    case Generator(_): throw Exception("Expected documents");
   }
 }
 
@@ -178,7 +178,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   final rootChanged = ProjectReader.parseHxon(mixed.replace('root = #a1', 'root = #c1')).unwrap();
   switch rootChanged.content {
     case Documents(root, _): Expect.equal(root.id, "c1");
-    case Generator(_): throw new Exception("Expected documents");
+    case Generator(_): throw Exception("Expected documents");
   }
 }
 
@@ -274,7 +274,8 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
 
 @:test function linkedVariant():Void {
   scoped var temp = TempDir.create().unwrap();
-  final path = temp.path.join("Studio.project.hxon"), base = temp.path.join("lug.part.hxon");
+  final path = temp.path.join("Studio.project.hxon");
+  final base = temp.path.join("lug.part.hxon");
   final wide = temp.path.join("wide.part.hxon");
   Files.writeText(base, 'part "Lug" { hole "Pin" #a1 { width = 4mm } }').unwrap();
   Files.writeText(wide, 'variant "Wide" { base = "lug.part.hxon" set "a1" { width = 9mm } }').unwrap();
@@ -327,7 +328,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Files.writeText(path, manifestSource).unwrap();
   final opened = ProjectFiles.open(path).unwrap();
   final family = opened.documents[0].link.family;
-  if (family == null) throw new Exception("Expected a legacy family");
+  if (family == null) throw Exception("Expected a legacy family");
   Expect.that(family.base);
   Expect.equal(family.inputs.get("thickness") ?? "", "a1");
   Expect.equal(family.inputs.get("width") ?? "", "b2");
@@ -347,10 +348,10 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   switch ProjectReader.parseHxon(manifest('family { input "t" { param = "a1" } }')).unwrap().content {
     case Documents(root, links):
       final declared = root.family;
-      if (declared == null) throw new Exception("Expected a family");
+      if (declared == null) throw Exception("Expected a family");
       Expect.that(!declared.base && declared.inputs.get("t") == "a1");
       Expect.that(links[1].family?.base == false);
-    case Generator(_): throw new Exception("Expected documents");
+    case Generator(_): throw Exception("Expected documents");
   }
   rejects(ProjectReader.parseHxon(manifest('family {}', "assembly")), "only a part");
   rejects(ProjectReader.parseHxon(manifest('family {} family {}')), "duplicate family");
@@ -374,7 +375,8 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Expect.equal(reparsed.root, "project");
   Expect.equal(derived.kinds().join(","), reparsed.kinds().join(","));
   for (kind in derived.kinds()) {
-    final a = derived.rule(kind), b = reparsed.rule(kind);
+    final a = derived.rule(kind);
+    final b = reparsed.rule(kind);
     Expect.that(a != null && b != null, kind);
     if (a == null || b == null) continue;
     Expect.equal(a.labels, b.labels);
@@ -393,14 +395,14 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
 
 @:test function projectStructBindAndInheritedDefaults():Void {
   // Direct Hxon.bind<ProjectSchemaInput> decodes both document and generator manifests (including renamed `function`).
-  final docBound = Hxon.bind<ProjectSchemaInput>(mixed, ProjectReader.schema(), new Context(),
+  final docBound = Hxon.bind<ProjectSchemaInput>(mixed, ProjectReader.schema(), Context(),
     b -> b.kind == "document" ? 'document.id_${b.id ?? "x"}' : b.kind).unwrap();
   Expect.equal(docBound.value.version, 1);
   Expect.equal(docBound.value.root ?? "", "a1");
   Expect.equal(docBound.value.document.length, 3);
   Expect.equal(docBound.value.document[0].header.id ?? "", "a1");
 
-  final genBound = Hxon.bind<ProjectSchemaInput>(generator, ProjectReader.schema(), new Context(),
+  final genBound = Hxon.bind<ProjectSchemaInput>(generator, ProjectReader.schema(), Context(),
     b -> b.kind == "project" || b.kind == "uiExtension" ? b.kind : '${b.kind}.${b.labels[0]}').unwrap();
   Expect.equal(genBound.value.version, 1);
   Expect.equal(genBound.value.entrypoint.length, 2);
@@ -423,7 +425,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
     case Documents(root, _):
       Expect.that(root.family?.base == true);
       Expect.equal(root.family?.inputs?.get("t") ?? "", "a1");
-    case Generator(_): throw new Exception("Expected documents");
+    case Generator(_): throw Exception("Expected documents");
   }
 
   // Whitespace-only entries in dynamicParts are rejected.

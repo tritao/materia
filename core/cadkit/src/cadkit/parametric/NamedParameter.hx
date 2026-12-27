@@ -4,14 +4,12 @@ import std.collections.ReadonlyArray;
 
 /** Document-owned typed value, optionally derived from an expression and bound to feature slots. */
 class NamedParameter {
-  public final document:Document;
-  public final name:String;
   public final kind:String;
   public final unit:String;
   public private(set) var expression:Null<ParameterExpression>;
   public var value:Float {
     get {
-      if (document.isClosed()) throw new ParametricError("document is closed");
+      if (document.isClosed()) throw ParametricError("document is closed");
       if (expression != null) return document.expressionValue(this);
       return targets.length == 0 ? storedValue : targets[0].value;
     }
@@ -29,14 +27,12 @@ class NamedParameter {
   private var storedValue:Float;
   private final targets:Array<Parameter>;
 
-  public function new(document:Document,
-      name:String,
+  public function new(public final document:Document,
+      public final name:String,
       canonicalValue:Float,
       kind:String = "scalar",
       unit:String = "1",
       ?expression:ParameterExpression) {
-    this.document = document;
-    this.name = name;
     this.kind = ParameterKind.validate(kind);
     this.unit = UnitConversion.validateUnit(this.kind, unit);
     this.expression = expression;
@@ -48,8 +44,8 @@ class NamedParameter {
   public function describe(role:String, basis:String = "", note:String = ""):NamedParameter {
     ParameterRole.validate(role);
     if (expression != null && role != ParameterRole.Derived)
-      throw new ParametricError('expression parameter "$name" is derived, not $role');
-    if (basis == null || note == null) throw new ParametricError("parameter basis and note must not be null");
+      throw ParametricError('expression parameter "$name" is derived, not $role');
+    if (basis == null || note == null) throw ParametricError("parameter basis and note must not be null");
     declaredRole = role;
     this.basis = basis;
     this.note = note;
@@ -87,45 +83,45 @@ class NamedParameter {
   public function bind(parameter:Parameter):Void {
     if (document.isClosed() || parameter.ownerFeature().document
       != document) {
-      throw new ParametricError("named parameter binding belongs to another document");
+      throw ParametricError("named parameter binding belongs to another document");
     }
     if (!parameter.isRegistered()) {
-      throw new ParametricError("cannot bind an inactive feature parameter: "
+      throw ParametricError("cannot bind an inactive feature parameter: "
         + parameter.name);
     }
-    if (document.parameter(name) != this) throw new ParametricError("named parameter is not registered");
-    if (contains(parameter)) throw new ParametricError("duplicate named parameter binding");
+    if (document.parameter(name) != this) throw ParametricError("named parameter is not registered");
+    if (contains(parameter)) throw ParametricError("duplicate named parameter binding");
     if (kind != ParameterKind.Scalar && parameter.kind != kind) {
-      throw new ParametricError("named parameter type "
+      throw ParametricError("named parameter type "
         + kind + " cannot bind to " + parameter.kind + " feature parameter " + parameter.name);
     }
     for (named in document.namedParameters()) {
       if (named != this
         && named.contains(parameter)) {
-        throw new ParametricError("feature parameter is already named");
+        throw ParametricError("feature parameter is already named");
       }
     }
-    var canonical = value;
+    final canonical = value;
     parameter.validateValue(canonical);
     if (parameter.value
       != canonical) {
-      throw new ParametricError("named parameter binding value differs from its dimension");
+      throw ParametricError("named parameter binding value differs from its dimension");
     }
     targets.push(parameter);
   }
 
   public function unbind(parameter:Parameter):Void {
-    if (document.isClosed()) throw new ParametricError("document is closed");
-    var index = targets.indexOf(parameter);
-    if (index < 0) throw new ParametricError("feature parameter is not bound to " + name);
+    if (document.isClosed()) throw ParametricError("document is closed");
+    final index = targets.indexOf(parameter);
+    if (index < 0) throw ParametricError("feature parameter is not bound to " + name);
     if (targets.length == 1) storedValue = parameter.value;
     targets.splice(index, 1);
   }
 
   public function set(next:Float, ?inputUnit:String):Void {
-    if (document.isClosed()) throw new ParametricError("document is closed");
-    if (expression != null) throw new ParametricError("expression parameters are read-only");
-    var canonical = UnitConversion.toCanonical(next, kind, inputUnit ?? unit);
+    if (document.isClosed()) throw ParametricError("document is closed");
+    if (expression != null) throw ParametricError("expression parameters are read-only");
+    final canonical = UnitConversion.toCanonical(next, kind, inputUnit ?? unit);
     if (targets.length == 0) {
       document.setStandaloneNamedParameter(this, canonical);
       return;
@@ -153,10 +149,10 @@ class NamedParameter {
   }
 
   public function validateCanonical(next:Float):Void {
-    if (!Math.isFinite(next)) throw new ParametricError("named parameter must be finite: " + name);
+    if (!Math.isFinite(next)) throw ParametricError("named parameter must be finite: " + name);
     if (kind == ParameterKind.Count
       && next != next.toInt()) {
-      throw new ParametricError("count parameter must be an integer: " + name);
+      throw ParametricError("count parameter must be an integer: " + name);
     }
   }
 }

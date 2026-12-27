@@ -4,12 +4,10 @@ import humankit.HumanBody;
 
 /** Keeps the current animation and IK pose for a fixed duration. */
 class Wait extends HumanActionBase {
-  public final seconds:Float;
   var elapsed:Float = 0.0;
 
-  public function new(seconds:Float) {
+  public function new(public final seconds:Float) {
     super();
-    this.seconds = seconds;
   }
 
   override public function start(worker:HumanBody):Void {

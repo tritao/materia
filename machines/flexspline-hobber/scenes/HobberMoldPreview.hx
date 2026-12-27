@@ -5,9 +5,9 @@ import hobber.HobberSkeleton;
 class HobberMoldPreview {
   static function foundation(casting:HobberMoldCasting):machinekit.structural.MineralFoundation return switch casting {
     case HobberMoldCasting.Plinth:
-      new hobber.MineralCastBed(HobberSkeleton.reference());
+      hobber.MineralCastBed(HobberSkeleton.reference());
     case HobberMoldCasting.Column:
-      new hobber.MineralCastColumn(HobberSkeleton.reference());
+      hobber.MineralCastColumn(HobberSkeleton.reference());
     default:
       throw "Unknown hobber mold casting: " + casting;
   };
@@ -15,10 +15,10 @@ class HobberMoldPreview {
   public static function plinthScene():std.bytes.Bytes return linkedScene(HobberMoldCasting.Plinth);
   public static function columnScene():std.bytes.Bytes return linkedScene(HobberMoldCasting.Column);
   static function linkedScene(casting:HobberMoldCasting):std.bytes.Bytes {
-    var data = materia.project.SceneArtifact.decode(scene(casting));
-    var project = data.project;
+    final data = materia.project.SceneArtifact.decode(scene(casting));
+    final project = data.project;
     if (project == null) throw "Missing scene project metadata";
-    var updatedProject:materia.project.SceneArtifact.SceneArtifactProject = {
+    final updatedProject:materia.project.SceneArtifact.SceneArtifactProject = {
       sources: project.sources,
       histories: project.histories,
       navigation: [{
@@ -56,18 +56,19 @@ class HobberMoldPreview {
   }
 
   public static function scene(casting:HobberMoldCasting = HobberMoldCasting.Plinth):std.bytes.Bytes {
-    var foundation = foundation(casting);
-    var document = HobberMoldSetup.document(foundation, casting);
-    var plan = machinekit.tooling.CastingMoldCad.plan(document, HobberMoldSetup.options(document.input));
+    final foundation = foundation(casting);
+    final document = HobberMoldSetup.document(foundation, casting);
+    final plan = machinekit.tooling.CastingMoldCad.plan(document, HobberMoldSetup.options(document.input));
     return machinekit.tooling.CastingMoldExport.artifact(plan);
   }
 
   public static function main():Void {
-    var casting:HobberMoldCasting = std.process.Environment.arguments().contains("--column")
+    final casting:HobberMoldCasting = std.process.Environment.arguments().contains("--column")
       ? HobberMoldCasting.Column : HobberMoldCasting.Plinth;
-    var foundation = foundation(casting);
-    var document = HobberMoldSetup.document(foundation, casting), cwd = std.fs.Files.workingDirectory().toString();
-    var root = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
+    final foundation = foundation(casting);
+    final document = HobberMoldSetup.document(foundation, casting);
+    final cwd = std.fs.Files.workingDirectory().toString();
+    final root = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
       ? cwd + "/machines/flexspline-hobber" : cwd;
     CastingShopExport.write(document,
       HobberMoldSetup.options(document.input),

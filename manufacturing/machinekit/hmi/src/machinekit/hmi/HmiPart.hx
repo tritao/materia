@@ -28,9 +28,9 @@ class HmiPart extends MachineComponent {
 
   function new(id:String,
       label:String, material:String, parameters:Array<ComponentParameter>, ?inputs:ComponentValues) {
-    var v = ComponentRecipeSupport.resolve(parameters, inputs);
+    final v = ComponentRecipeSupport.resolve(parameters, inputs);
     if (v.get("material") == null) v.setToken("material", material);
-    var tag = v.token("basis");
+    final tag = v.token("basis");
     super(ComponentRecipeSupport.designationFor(id, tag, v), label, v.token("material"), false, v);
     stored = v.copy();
     basis = switch tag {
@@ -47,11 +47,11 @@ class HmiPart extends MachineComponent {
 
   /** The strong name of the one planar face of `shape` that looks toward the operator (+z); `what` names the part in the error. */
   public static function frontFace(shape:Shape, what:String):String {
-    var names = shape.elementNames(CadKit.ShapeKind.Face);
+    final names = shape.elementNames(CadKit.ShapeKind.Face);
     var found:Null<String> = null;
     for (index in 0...names.length) {
-      var face = shape.subshape(CadKit.ShapeKind.Face, index);
-      var front = face.surfaceKind() == CadKit.SurfaceKind.Plane && face.faceNormal().get_z() > 0.99;
+      final face = shape.subshape(CadKit.ShapeKind.Face, index);
+      final front = face.surfaceKind() == CadKit.SurfaceKind.Plane && face.faceNormal().get_z() > 0.99;
       face.close();
       if (front) {
         if (found != null) throw "The " + what + " has more than one front face";
@@ -102,7 +102,7 @@ class HmiPart extends MachineComponent {
 
   /** A cylinder of radius `r` up Z through (x, y), from z0 to z1. */
   public static function post(b:cadkit.parametric.recording.DocumentBuilder, r:Float, z0:Float, z1:Float, x:Float = 0,
-      y:Float = 0):cadkit.parametric.Feature return b.cylinderAlong(new Vector(x, y, 0), Vector.Z(), r, z0, z1);
+      y:Float = 0):cadkit.parametric.Feature return b.cylinderAlong(Vector(x, y, 0), Vector.Z(), r, z0, z1);
 
   /** A tube of outer radius `r` and bore `bore` up Z, from z0 to z1. */
   public static function tube(b:cadkit.parametric.recording.DocumentBuilder, r:Float, bore:Float, z0:Float,
@@ -119,14 +119,14 @@ class HmiPart extends MachineComponent {
       z0:Float, z1:Float, x:Float = 0,
       y:Float = 0):cadkit.parametric.Feature
     return b.extrude(b.roundedRectangle(w, h, radius,
-      new cadkit.modeling.Plane(new Vector(x, y, z0), Vector.X(), Vector.Z())), z1 - z0);
+      cadkit.modeling.Plane(Vector(x, y, z0), Vector.X(), Vector.Z())), z1 - z0);
 
   /** A device with bodies records them fused, one labelled step each. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var specs = bodies();
+    final specs = bodies();
     if (specs == null) return null;
-    var parts = [for (spec in specs) b.label(spec.record(b), spec.label)];
+    final parts = [for (spec in specs) b.label(spec.record(b), spec.label)];
     return b.label(b.unionAll(parts), "Device");
   }
 
@@ -135,27 +135,28 @@ class HmiPart extends MachineComponent {
    * purchase and carries the BOM line; the others are included in it. Each body takes a share of the declared mass by volume.
    */
   public function expand():Null<MachineAssembly> {
-    var specs = bodies();
+    final specs = bodies();
     if (specs == null) return null;
-    var volumes:Array<Float> = [], centres:Array<Vector> = [];
+    final volumes:Array<Float> = [];
+    final centres:Array<Vector> = [];
     var total = 0.0;
     for (spec in specs) {
-      var solid = spec.solid();
-      var physical = solid.massProperties();
+      final solid = spec.solid();
+      final physical = solid.massProperties();
       volumes.push(physical.volume);
       centres.push(physical.centerOfMass);
       total += physical.volume;
       solid.close();
     }
-    var assembly = new MachineAssembly();
-    var type = componentType();
+    final assembly = MachineAssembly();
+    final type = componentType();
     if (type == null) throw "Expanded HMI bodies require a declared recipe";
-    var definingKey = type.key(stored);
+    final definingKey = type.key(stored);
     for (i in 0...specs.length) {
-      var spec = specs[i];
-      var name = i == 0 ? designation : machinekit.component.PartNumbers.geometry("HMI", spec.id, definingKey);
+      final spec = specs[i];
+      final name = i == 0 ? designation : machinekit.component.PartNumbers.geometry("HMI", spec.id, definingKey);
       assembly.addComponent(spec.id,
-        new DeviceBody(name,
+        DeviceBody(name,
         spec.label,
         spec.material,
         spec,
@@ -174,7 +175,7 @@ class HmiPart extends MachineComponent {
         joint.id + "-fixed",
         joint.child,
         joint.id + "-turning",
-        new AssemblyVector(0, 0, 1),
+        AssemblyVector(0, 0, 1),
         joint.defaultValue,
         joint.limits);
     }
@@ -200,7 +201,7 @@ class HmiPart extends MachineComponent {
       behind:Float,
       body:Footprint,
       maxPanelThickness:Float = 1e9,
-      ?bosses:Array<PanelBoss>):Void addFacet(new PanelMountFacet(cutout,
+      ?bosses:Array<PanelBoss>):Void addFacet(PanelMountFacet(cutout,
     keepOut,
     holes,
     above,

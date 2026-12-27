@@ -16,8 +16,8 @@ class MachineAssemblyMassBridge {
   static function complete(assembly:MachineAssembly,
       state:Null<AssemblyState>, needInertia:Bool):MachineAssemblyMassProperties {
     if (assembly == null) throw "Machine assembly is required";
-    var mounted = assembly as? EndEffector;
-    var properties = mounted?.massPropertiesAtMount(state) ?? assembly.massProperties(state);
+    final mounted = assembly as? EndEffector;
+    final properties = mounted?.massPropertiesAtMount(state) ?? assembly.massProperties(state);
     if (properties.unaccounted.length
       != 0) {
       throw 'Machine assembly has unaccounted BOM mass: ${properties.unaccounted.join(", ")}';
@@ -28,13 +28,13 @@ class MachineAssemblyMassBridge {
       throw 'Machine assembly has missing inertia: ${properties.unaccountedInertia.join(", ")}';
     }
     if (mounted != null) {
-      var centre = EndEffectorFrames.pointYToZ(properties.centreOfMass.x,
+      final centre = EndEffectorFrames.pointYToZ(properties.centreOfMass.x,
         properties.centreOfMass.y,
         properties.centreOfMass.z);
-      var half = Math.sqrt(0.5);
+      final half = Math.sqrt(0.5);
       return {
         mass: properties.mass,
-        centreOfMass: new Vector(centre.x, centre.y, centre.z),
+        centreOfMass: Vector(centre.x, centre.y, centre.z),
         inertia: properties.inertia?.rotated(half, 0, 0, half),
         unaccounted: properties.unaccounted,
         unaccountedInertia: properties.unaccountedInertia
@@ -46,8 +46,8 @@ class MachineAssemblyMassBridge {
   /** Set a RobotKit link's mass, centre and centroidal inertia; mm and kg mm² become SI. */
   public static function applyToLink(assembly:MachineAssembly, link:Link, ?state:AssemblyState):Void {
     if (link == null) throw "Robot link is required";
-    var properties = complete(assembly, state, true);
-    var tensor = properties.inertia;
+    final properties = complete(assembly, state, true);
+    final tensor = properties.inertia;
     if (tensor == null) throw "Missing inertia tensor";
     link.mass = properties.mass;
     link.centerOfMass = [
@@ -77,9 +77,9 @@ class MachineAssemblyMassBridge {
       heightMeters:Float,
       ?state:AssemblyState):Null<String> {
     if (limits == null) throw "Load limits are required";
-    var properties = complete(assembly, state, false);
-    var centre = properties.centreOfMass;
-    var payload = new Payload(properties.mass,
+    final properties = complete(assembly, state, false);
+    final centre = properties.centreOfMass;
+    final payload = Payload(properties.mass,
       lengthMeters,
       widthMeters,
       heightMeters,

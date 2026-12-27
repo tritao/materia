@@ -20,7 +20,6 @@ class HumanGait {
   /** How long the idle pose takes to fade into a walk, as `HumanWalker` fades it. */
   static inline final FADE:Float = 0.3;
 
-  public final clip:Int;
   /** Metres per second at playback rate 1. */
   public final naturalSpeed:Float;
   /**
@@ -30,8 +29,7 @@ class HumanGait {
    */
   public final startTime:Float;
 
-  function new(clip:Int, naturalSpeed:Float, startTime:Float) {
-    this.clip = clip;
+  function new(public final clip:Int, naturalSpeed:Float, startTime:Float) {
     this.naturalSpeed = naturalSpeed;
     this.startTime = startTime;
   }
@@ -49,28 +47,30 @@ class HumanGait {
       speed:Float,
       candidate:Int,
       holdsFeet:Bool):Float {
-    var posture = new HumanPosture();
-    var step = 0.01, total = 1.2;
-    var time = duration * candidate / SAMPLES, travelled = 0.0;
-    var plantedAt:Array<Null<Array<Float>>> = [[standing[0][0], standing[0][1]], [standing[1][0], standing[1][1]]];
-    var lowFor = [0, 0];
-    var last:Array<Array<Float>> = [[standing[0][0], standing[0][1]], [standing[1][0], standing[1][1]]];
+    final posture = HumanPosture();
+    final step = 0.01;
+    final total = 1.2;
+    var time = duration * candidate / SAMPLES;
+    var travelled = 0.0;
+    final plantedAt:Array<Null<Array<Float>>> = [[standing[0][0], standing[0][1]], [standing[1][0], standing[1][1]]];
+    final lowFor = [0, 0];
+    final last:Array<Array<Float>> = [[standing[0][0], standing[0][1]], [standing[1][0], standing[1][1]]];
     var worst = 0.0;
-    var count = (total / step).toInt();
+    final count = (total / step).toInt();
     for (index in 1...count + 1) {
-      var seconds = index * step;
-      var velocity = Math.min(speed, speed / FADE * seconds);
+      final seconds = index * step;
+      final velocity = Math.min(speed, speed / FADE * seconds);
       travelled += velocity * step;
       time += velocity / speed * step;
-      var weight = Math.min(1.0, seconds / FADE);
-      var position = (time % duration) / duration * SAMPLES;
-      var low = Math.floor(position) % SAMPLES,
-        high = (low + 1) % SAMPLES,
-        share = position - Math.floor(position);
+      final weight = Math.min(1.0, seconds / FADE);
+      final position = (time % duration) / duration * SAMPLES;
+      final low = Math.floor(position) % SAMPLES;
+      final high = (low + 1) % SAMPLES;
+      final share = position - Math.floor(position);
       for (side in 0...2) {
-        var x = across[side][low][0] + (across[side][high][0] - across[side][low][0]) * share;
-        var y = across[side][low][1] + (across[side][high][1] - across[side][low][1]) * share;
-        var z = feet[side][low][1] + (feet[side][high][1] - feet[side][low][1]) * share;
+        final x = across[side][low][0] + (across[side][high][0] - across[side][low][0]) * share;
+        final y = across[side][low][1] + (across[side][high][1] - across[side][low][1]) * share;
+        final z = feet[side][low][1] + (feet[side][high][1] - feet[side][low][1]) * share;
         var worldX = travelled + (1.0 - weight) * standing[side][0] + weight * x;
         var worldY = (1.0 - weight) * standing[side][1] + weight * y;
         if (holdsFeet) {
@@ -80,11 +80,11 @@ class HumanGait {
           worldX += (standing[side][0] - worldX) * wanted;
           worldY += (standing[side][1] - worldY) * wanted;
         }
-        var height = (1.0 - weight) * standing[side][2] + weight * z;
-        var moved = Math.sqrt(Math.pow(worldX - last[side][0], 2) + Math.pow(worldY - last[side][1], 2)) / step;
+        final height = (1.0 - weight) * standing[side][2] + weight * z;
+        final moved = Math.sqrt(Math.pow(worldX - last[side][0], 2) + Math.pow(worldY - last[side][1], 2)) / step;
         last[side] = [worldX, worldY];
-        var onFloor = height <= standing[side][2] + Naturalness.PLANTED_HEIGHT;
-        var origin = plantedAt[side];
+        final onFloor = height <= standing[side][2] + Naturalness.PLANTED_HEIGHT;
+        final origin = plantedAt[side];
         if (origin == null) {
           lowFor[side] = onFloor && moved < Naturalness.PLANTED_SPEED ? lowFor[side] + 1 : 0;
           if (lowFor[side] >= 3) plantedAt[side] = [worldX, worldY];
@@ -110,23 +110,23 @@ class HumanGait {
       idleClip:Int = -1,
       holdsFeet:Bool = false):HumanGait {
     if (clip < 0 || clip >= asset.clipNames.length) throw 'Clip index $clip is out of range';
-    var duration = asset.clipDurations[clip];
+    final duration = asset.clipDurations[clip];
     if (!(duration > 0.0)) throw 'Clip "${asset.clipNames[clip]}" has no duration';
-    var instance = new AnimationInstance(asset);
-    var pose = new HumanPose(rig, instance.readJointMatrices());
-    var feet:Array<Array<Array<Float>>> = [[], []];
+    final instance = AnimationInstance(asset);
+    final pose = HumanPose(rig, instance.readJointMatrices());
+    final feet:Array<Array<Array<Float>>> = [[], []];
     // Each foot's place against the pelvis across the floor, for finding the moment that matches the idle stance.
-    var across:Array<Array<Array<Float>>> = [[], []];
+    final across:Array<Array<Array<Float>>> = [[], []];
     for (sample in 0...SAMPLES) {
       instance.setLayer(0, clip, duration * sample / SAMPLES, 1.0, true);
       instance.setLayer(1, -1, 0.0, 0.0);
       instance.evaluate();
       pose.update(instance.readJointMatrices());
-      var pelvis = pose.bonePosition(Pelvis);
+      final pelvis = pose.bonePosition(Pelvis);
       if (pelvis == null) throw 'Clip "${asset.clipNames[clip]}" is missing Pelvis bone';
       var side = 0;
       for (foot in [HumanBone.FootL, HumanBone.FootR]) {
-        var position = pose.bonePosition(foot);
+        final position = pose.bonePosition(foot);
         if (position == null) throw 'Clip "${asset.clipNames[clip]}" is missing foot bone';
         feet[side].push([position[0] - pelvis[0], position[2]]);
         across[side].push([position[0] - pelvis[0], position[1] - pelvis[1]]);
@@ -139,23 +139,24 @@ class HumanGait {
       instance.setLayer(1, -1, 0.0, 0.0);
       instance.evaluate();
       pose.update(instance.readJointMatrices());
-      var pelvis = pose.bonePosition(Pelvis);
+      final pelvis = pose.bonePosition(Pelvis);
       if (pelvis == null) throw 'Clip "${asset.clipNames[idleClip]}" is missing Pelvis bone';
       standing = [for (foot in [HumanBone.FootL, HumanBone.FootR]) {
-        var position = pose.bonePosition(foot);
+        final position = pose.bonePosition(foot);
         if (position == null) throw 'Clip "${asset.clipNames[idleClip]}" is missing foot bone';
         [position[0] - pelvis[0], position[1] - pelvis[1], position[2]];
       }];
     }
     instance.dispose();
-    var step = duration / SAMPLES;
-    var speeds:Array<Float> = [];
+    final step = duration / SAMPLES;
+    final speeds:Array<Float> = [];
     for (track in feet) {
       var lowest = Math.POSITIVE_INFINITY;
       for (sample in track) lowest = Math.min(lowest, sample[1]);
       for (index in 0...SAMPLES) {
         if (track[index][1] > lowest + PLANTED_HEIGHT) continue;
-        var before = track[(index + SAMPLES - 1) % SAMPLES], after = track[(index + 1) % SAMPLES];
+        final before = track[(index + SAMPLES - 1) % SAMPLES];
+        final after = track[(index + 1) % SAMPLES];
         // Backwards past the pelvis is forwards for the body.
         // (A backward gait is the other way round: the planted foot slides forwards past the pelvis.)
         speeds.push((backward ? 1.0 : -1.0) * (after[0] - before[0]) / (2.0 * step));
@@ -163,20 +164,20 @@ class HumanGait {
     }
     if (speeds.length == 0) throw 'Clip "${asset.clipNames[clip]}" never plants a foot';
     std.Comparison.sort(speeds);
-    var median = speeds[(speeds.length / 2).toInt()];
+    final median = speeds[(speeds.length / 2).toInt()];
     if (!(median > 0.0)) throw 'Clip "${asset.clipNames[clip]}" does not move ${backward ? "backwards" : "forwards"}';
     var start = 0.0;
     if (standing != null) {
       // Try every phase of the cycle as the start, and take the one whose fade from idle drags a foot least.
       var best = Math.POSITIVE_INFINITY;
       for (candidate in 0...SAMPLES) {
-        var slide = startSlide(across, feet, standing, duration, median, candidate, holdsFeet);
+        final slide = startSlide(across, feet, standing, duration, median, candidate, holdsFeet);
         if (slide < best - 1e-6) {
           best = slide;
           start = duration * candidate / SAMPLES;
         }
       }
     }
-    return new HumanGait(clip, median, start);
+    return HumanGait(clip, median, start);
   }
 }

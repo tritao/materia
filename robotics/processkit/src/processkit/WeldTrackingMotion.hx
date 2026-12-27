@@ -19,20 +19,10 @@ struct WeldTrackingReference {
 }
 
 class WeldTrackingTick {
-  public final capture:LaserProfileCapture;
-  public final correction:Vec3;
-  public final positionErrorMeters:Float;
-  public final orientationErrorRadians:Float;
-  public final atTarget:Bool;
 
-  public function new(capture:LaserProfileCapture, correction:Vec3, positionErrorMeters:Float,
-      orientationErrorRadians:Float, atTarget:Bool) {
-    this.capture = capture;
-    this.correction = correction;
-    this.positionErrorMeters = positionErrorMeters;
-    this.orientationErrorRadians = orientationErrorRadians;
-    this.atTarget = atTarget;
-  }
+  public function new(public final capture:LaserProfileCapture, public final correction:Vec3,
+      public final positionErrorMeters:Float,
+      public final orientationErrorRadians:Float, public final atTarget:Bool) {}
 }
 
 /** Observed Cartesian motion owner used for alignment and deposition.
@@ -40,10 +30,7 @@ class WeldTrackingTick {
  * The caller owns process phase/progress; this owner never substitutes a nominal
  * correction when observation fails. */
 class WeldTrackingMotion {
-  public final servo:ServoSession;
-  public final tracker:LaserSeamTracker;
   public private(set) var failure:Null<String> = null;
-  final capture:() -> Null<LaserProfileCapture>;
   final indices:ReadonlyArray<Int>;
   var sequence:Int = 0;
   var startedAt:Float = -1;
@@ -58,12 +45,10 @@ class WeldTrackingMotion {
   public static inline final ORIENTATION_TOLERANCE:Float = 0.002;
   public static inline final COMMAND_LIFETIME:Float = 0.05;
 
-  public function new(servo:ServoSession, tracker:LaserSeamTracker, capture:() -> Null<LaserProfileCapture>) {
+  public function new(public final servo:ServoSession, public final tracker:LaserSeamTracker,
+      final capture:() -> Null<LaserProfileCapture>) {
     if (servo == null || tracker == null || capture == null)
       throw "Tracking motion needs a servo owner and measured capture source";
-    this.servo = servo;
-    this.tracker = tracker;
-    this.capture = capture;
     indices = servo.manipulator.jointIndices();
   }
 
@@ -81,7 +66,7 @@ class WeldTrackingMotion {
 
   /** The process can recover only after this logical owner released the arm and it is observed stopped. */
   public function processMotionState():ProcessMotionState
-    return new ProcessMotionState(() -> !active && atRest());
+    return ProcessMotionState(() -> !active && atRest());
 
   /** Release after process shutdown; the same native owner cuts outputs and brakes. */
   public function stop():Void {
@@ -106,7 +91,7 @@ class WeldTrackingMotion {
   }
 
   public function atRest():Bool {
-    var snapshot = servo.robot.snapshot();
+    final snapshot = servo.robot.snapshot();
     if (snapshot.trajectoryActive || snapshot.trajectoryQueueDepth > 0
       || snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE) {
       return false;
@@ -125,8 +110,9 @@ class WeldTrackingMotion {
     if (failure != null) return null;
     if (!active) throw "Tracking motion has not acquired the arm";
     try {
-      var nowNs = servo.nowNs(), now = Int64.toFloat(nowNs) * 1e-9;
-      var packet = capture();
+      final nowNs = servo.nowNs();
+      final now = Int64.toFloat(nowNs) * 1e-9;
+      final packet = capture();
       if (packet == null || packet.profile.captureTime + 1e-9 < startedAt) {
         if (observed || now - startedAt > 2 * tracker.maxAgeSeconds)
           throw "Missing fresh laser observation for tracking motion";
@@ -134,49 +120,49 @@ class WeldTrackingMotion {
         return null;
       }
       tracker.receive(packet, now);
-      var measured = tracker.measure(now, jointReference ?? reference.translation(), tangent,
+      final measured = tracker.measure(now, jointReference ?? reference.translation(), tangent,
         faceA, faceB);
       observed = true;
-      var snapshot = servo.robot.snapshot();
-      var q = [for (index in indices) snapshot.positions.get(index)];
-      var actual = servo.manipulator.tcpPose(q);
-      var target = reference.translation().add(measured.correction);
-      var error = target.sub(actual.translation());
+      final snapshot = servo.robot.snapshot();
+      final q = [for (index in indices) snapshot.positions.get(index)];
+      final actual = servo.manipulator.tcpPose(q);
+      final target = reference.translation().add(measured.correction);
+      final error = target.sub(actual.translation());
       if (error.norm() > MAX_POSITION_ERROR) throw "Tracking motion exceeds its position error bound";
-      var rotation = rotationError(reference.rotation(), actual.rotation());
-      var linear = linearFeed.add(bounded(error.scale(POSITION_GAIN), MAX_FEEDBACK_SPEED));
-      var angular = angularFeed.add(bounded(rotation.scale(ORIENTATION_GAIN), MAX_FEEDBACK_ANGULAR_SPEED));
-      var deadline = nowNs + Int64.fromFloat(COMMAND_LIFETIME * 1e9);
-      var future = plannedReference;
-      var events = queuedEvents;
-      var correction = measured.correction;
-      var followingError = [for (i in 0...indices.length) q[i] - snapshot.setpointPositions.get(indices[i])];
-      var rejected = if (future == null) {
-        servo.command(new Twist6(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z), ++sequence, deadline);
+      final rotation = rotationError(reference.rotation(), actual.rotation());
+      final linear = linearFeed.add(bounded(error.scale(POSITION_GAIN), MAX_FEEDBACK_SPEED));
+      final angular = angularFeed.add(bounded(rotation.scale(ORIENTATION_GAIN), MAX_FEEDBACK_ANGULAR_SPEED));
+      final deadline = nowNs + Int64.fromFloat(COMMAND_LIFETIME * 1e9);
+      final future = plannedReference;
+      final events = queuedEvents;
+      final correction = measured.correction;
+      final followingError = [for (i in 0...indices.length) q[i] - snapshot.setpointPositions.get(indices[i])];
+      final rejected = if (future == null) {
+        servo.command(Twist6(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z), ++sequence, deadline);
       } else {
         final futureRef = future;
         final eventsFn = events;
         servo.follow((planned, advance, period) -> {
-          var currentEvents = eventsFn;
+          final currentEvents = eventsFn;
           if (currentEvents != null) servo.queueEvents(currentEvents(advance, period));
-          var desired = futureRef(advance);
+          final desired = futureRef(advance);
           // ServoPlan ramps from the queued velocity to the requested velocity
           // over this period. Its target feed belongs to the interval's end.
-          var endFeed = futureRef(advance + period);
-          var predicted = servo.manipulator.tcpPose([for (i in 0...planned.length) planned[i] + followingError[i]]);
-          var feedback = bounded(desired.pose.translation()
+          final endFeed = futureRef(advance + period);
+          final predicted = servo.manipulator.tcpPose([for (i in 0...planned.length) planned[i] + followingError[i]]);
+          final feedback = bounded(desired.pose.translation()
             .add(correction)
             .sub(predicted.translation())
             .scale(POSITION_GAIN), MAX_FEEDBACK_SPEED);
-          var spin = bounded(rotationError(desired.pose.rotation(), predicted.rotation()).scale(ORIENTATION_GAIN),
+          final spin = bounded(rotationError(desired.pose.rotation(), predicted.rotation()).scale(ORIENTATION_GAIN),
             MAX_FEEDBACK_ANGULAR_SPEED);
-          var move = endFeed.linear.add(feedback), turn = endFeed.angular.add(spin);
-          return new Twist6(move.x, move.y, move.z, turn.x, turn.y, turn.z);
+          final move = endFeed.linear.add(feedback), turn = endFeed.angular.add(spin);
+          return Twist6(move.x, move.y, move.z, turn.x, turn.y, turn.z);
         }, ++sequence, deadline);
       };
       if (rejected != null) throw 'Tracking servo command rejected: $rejected';
       servo.update();
-      return new WeldTrackingTick(packet, measured.correction, error.norm(), rotation.norm(),
+      return WeldTrackingTick(packet, measured.correction, error.norm(), rotation.norm(),
         error.norm() <= POSITION_TOLERANCE && rotation.norm() <= ORIENTATION_TOLERANCE);
     } catch (error:Exception) {
       abort('$error');
@@ -192,14 +178,15 @@ class WeldTrackingMotion {
   }
 
   static function bounded(value:Vec3, maximum:Float):Vec3 {
-    var length = value.norm();
+    final length = value.norm();
     return length > maximum ? value.scale(maximum / length) : value;
   }
 
   static function rotationError(target:Quat, actual:Quat):Vec3 {
-    var delta = target.multiply(actual.conjugate());
-    var sign = delta.w < 0 ? -1.0 : 1.0;
-    var vector = new Vec3(delta.x * sign, delta.y * sign, delta.z * sign), length = vector.norm();
+    final delta = target.multiply(actual.conjugate());
+    final sign = delta.w < 0 ? -1.0 : 1.0;
+    final vector = Vec3(delta.x * sign, delta.y * sign, delta.z * sign);
+    final length = vector.norm();
     return length < 1e-12 ? Vec3.zero() : vector.scale(2 * Math.atan2(length, delta.w * sign) / length);
   }
 }

@@ -30,11 +30,11 @@ class DocumentThumbnails implements Observable {
   public final directory:Null<String>;
 
   /** Pictures by file; null records one that is missing or unreadable, so the disk is asked once. */
-  @:unobservable final images:Map<String, Null<Image>> = new Map();
+  @:unobservable final images:Map<String, Null<Image>> = Map();
   /** The picture file of each document path asked for. */
-  @:unobservable final files:Map<String, String> = new Map();
+  @:unobservable final files:Map<String, String> = Map();
   /** Replaced pictures a view may still draw, until the view that asks for the new one replaces it. */
-  @:unobservable final replaced:Map<String, Image> = new Map();
+  @:unobservable final replaced:Map<String, Image> = Map();
   /** Changes with each saved picture, so a view that loaded one builds again. */
   var revision:Int = 0;
 
@@ -47,25 +47,25 @@ class DocumentThumbnails implements Observable {
     #if wasm
     return null;
     #else
-    var cache = std.process.Environment.cacheDirectory();
+    final cache = std.process.Environment.cacheDirectory();
     if (cache != null) return cache.join("Materia/thumbnails").toString();
-    var beside = Path.of(workspacePath).parent();
+    final beside = Path.of(workspacePath).parent();
     return beside?.join("thumbnails")?.toString() ?? "thumbnails";
     #end
   }
 
   /** The file that holds the picture of the document at `path`, the same for every path that names the document. */
   public function fileFor(path:String):Null<String> {
-    var root = directory;
+    final root = directory;
     if (root == null || path == "") return null;
-    var known = files.get(path);
+    final known = files.get(path);
     if (known != null) return known;
-    var canonical = switch Files.canonical(path) {
+    final canonical = switch Files.canonical(path) {
       case Ok(resolved): resolved.toString();
       case Err(_): null;
     };
-    var named = canonical ?? path;
-    var file = Path.of(root).join(Sha256.digest(Bytes.ofString(named)).toHex() + ".png").toString();
+    final named = canonical ?? path;
+    final file = Path.of(root).join(Sha256.digest(Bytes.ofString(named)).toHex() + ".png").toString();
     // A document that does not exist yet can resolve to another path once it does.
     if (canonical != null) files.set(path, file);
     return file;
@@ -76,14 +76,15 @@ class DocumentThumbnails implements Observable {
    * has drawn on a GPU, or with nothing in view, it leaves any earlier picture alone. Throws when capture or writing fails.
    */
   public function captureAndSave(path:String, viewport:Null<EditorPerspectiveViewport>):Bool {
-    var root = directory, file = fileFor(path);
+    final root = directory;
+    final file = fileFor(path);
     if (root == null || file == null || viewport == null || !viewport.hasRenderedImage()) return false;
-    var frame = viewport.captureFrame(WIDTH * OVERSAMPLING, HEIGHT * OVERSAMPLING);
-    var pixels = flatten(frame, WIDTH, HEIGHT, OVERSAMPLING, ViewportBackground.top(), ViewportBackground.bottom());
+    final frame = viewport.captureFrame(WIDTH * OVERSAMPLING, HEIGHT * OVERSAMPLING);
+    final pixels = flatten(frame, WIDTH, HEIGHT, OVERSAMPLING, ViewportBackground.top(), ViewportBackground.bottom());
     if (pixels == null) return false;
     FileAccess.createDirectory(root);
     FileAccess.writeAtomic(file, Png.rgba(WIDTH, HEIGHT, pixels));
-    var old = images.get(file);
+    final old = images.get(file);
     if (old != null) replaced.set(file, old);
     images.remove(file);
     revision++;
@@ -93,8 +94,8 @@ class DocumentThumbnails implements Observable {
   /** The picture of the document at `path`; null without one, or without a renderer to hold it. */
   public function load(path:String):Null<Image> {
     // Read for its dependency: the calling view builds again after the next capture.
-    var _ = revision;
-    var file = fileFor(path);
+    final _ = revision;
+    final file = fileFor(path);
     if (file == null) return null;
     if (images.exists(file)) return images.get(file);
     var image:Null<Image> = null;
@@ -104,7 +105,7 @@ class DocumentThumbnails implements Observable {
       }
     }
     images.set(file, image);
-    var old = replaced.get(file);
+    final old = replaced.get(file);
     if (old != null) {
       replaced.remove(file);
       old.dispose();
@@ -117,23 +118,27 @@ class DocumentThumbnails implements Observable {
    * from `top` to `bottom`. Null when the frame is entirely transparent.
    */
   static function flatten(frame:Bytes, width:Int, height:Int, scale:Int, top:Color, bottom:Color):Null<Bytes> {
-    var result = Bytes.alloc(width * height * 4), samples = scale * scale, covered = false;
-    var upper = [top.red, top.green, top.blue], lower = [bottom.red, bottom.green, bottom.blue];
-    var sums = [0, 0, 0, 0];
+    final result = Bytes.alloc(width * height * 4);
+    final samples = scale * scale;
+    var covered = false;
+    final upper = [top.red, top.green, top.blue];
+    final lower = [bottom.red, bottom.green, bottom.blue];
+    final sums = [0, 0, 0, 0];
     for (y in 0...height) {
-      var down = (y + 0.5) / height;
+      final down = (y + 0.5) / height;
       for (x in 0...width) {
         for (channel in 0...4) sums[channel] = 0;
         for (row in 0...scale) {
           for (column in 0...scale) {
-            var at = ((y * scale + row) * width * scale + x * scale + column) * 4;
+            final at = ((y * scale + row) * width * scale + x * scale + column) * 4;
             for (channel in 0...4) sums[channel] += frame.get(at + channel);
           }
         }
         if (sums[3] > 0) covered = true;
-        var clear = 1.0 - sums[3] / (255.0 * samples), out = (y * width + x) * 4;
+        final clear = 1.0 - sums[3] / (255.0 * samples);
+        final out = (y * width + x) * 4;
         for (channel in 0...3) {
-          var behind = (upper[channel] + (lower[channel] - upper[channel]) * down) * 255.0;
+          final behind = (upper[channel] + (lower[channel] - upper[channel]) * down) * 255.0;
           result.set(out + channel, Math.min(255.0, sums[channel] / samples + behind * clear + 0.5).toInt());
         }
         result.set(out + 3, 255);

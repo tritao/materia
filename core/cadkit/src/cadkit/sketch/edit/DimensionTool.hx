@@ -18,11 +18,11 @@ class DimensionTool implements SketchTool {
   public function name():String return "dimension";
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var picker = editor.picker();
-    var pick = picker?.pick(event.x, event.y, event.pixel);
+    final picker = editor.picker();
+    final pick = picker?.pick(event.x, event.y, event.pixel);
     if (pick != null) {
       // Picking adds to what will be dimensioned (up to two items).
-      var chosen = editor.selection.points().length + editor.selection.entities().length;
+      final chosen = editor.selection.points().length + editor.selection.entities().length;
       if (chosen >= 2)
         editor.selection.clear();
       if (pick.kind == "point")
@@ -36,7 +36,7 @@ class DimensionTool implements SketchTool {
 
   /** Dimensions what is selected (a click on empty space does this, and so does Enter). */
   private function commit(editor:SketchEditor):Void {
-    var result = SketchDimensions.create(editor, mode);
+    final result = SketchDimensions.create(editor, mode);
     message = result.message;
     lastCreated = result.ok ? result.created : null;
     mode = 0;
@@ -48,7 +48,7 @@ class DimensionTool implements SketchTool {
   public function key(editor:SketchEditor, key:String):Bool {
     switch key {
       case "m", "M", "Tab":
-        var count = SketchDimensions.modes(editor);
+        final count = SketchDimensions.modes(editor);
         mode = count <= 1 ? 0 : (mode + 1) % count;
         return true;
       case "Enter":
@@ -68,7 +68,7 @@ class DimensionTool implements SketchTool {
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     result.hint = message != "" ? message : "click what to dimension, then empty space to place it";
     return result;
   }

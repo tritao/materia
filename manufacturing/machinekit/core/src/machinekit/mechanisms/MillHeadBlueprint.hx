@@ -68,9 +68,9 @@ class MillHeadBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<MillHeadParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid MillHeadParams: $error');
+      case Err(error): throw Exception('Invalid MillHeadParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -87,23 +87,23 @@ class MillHeadBlueprint {
     final defRpm = isBt30 ? 12000.0 : 24000.0;
 
     final controls:Map<String, FieldControl> = [
-      "taper" => new FieldControl(new ParameterHints(taperChoices(), null, null, false), true, true, Text("BT30")),
-      "powerW" => new FieldControl(new ParameterHints([], minPower, maxPower, false), true, true,
+      "taper" => FieldControl(ParameterHints(taperChoices(), null, null, false), true, true, Text("BT30")),
+      "powerW" => FieldControl(ParameterHints([], minPower, maxPower, false), true, true,
         Number(defPower, Power.DIMENSION)),
-      "maxRpm" => new FieldControl(new ParameterHints([], minRpm, maxRpmLimit, false), true, true,
+      "maxRpm" => FieldControl(ParameterHints([], minRpm, maxRpmLimit, false), true, true,
         Number(defRpm, AngularVelocity.DIMENSION))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (!taperChoices().contains(taper)) {
-      findings.push(new ComponentDiagnostic("mill-head.taper.unknown", "taper", 'Unknown spindle taper "$taper"',
+      findings.push(ComponentDiagnostic("mill-head.taper.unknown", "taper", 'Unknown spindle taper "$taper"',
         Error));
     }
     if (isBt30 && !hasDrawbar) {
-      findings.push(new ComponentDiagnostic("mill-head.drawbar.manual", "hasDrawbar",
+      findings.push(ComponentDiagnostic("mill-head.drawbar.manual", "hasDrawbar",
         "BT30 spindle configured without pneumatic power drawbar; manual tool changes required", Warning));
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -186,7 +186,7 @@ class MillHeadBlueprint {
     final mountBoltFace = BoltedFaceFacet.clamped("mount", mountPose,
       BoltedFaceFacet.rectangularHoles(Length.mm(headW - 40.0), Length.mm(headH - 44.0)), mountClearance,
       Length.mm(24.0), mountBoltSize, null, true, true, null, "mount");
-    final motorFacet = new MotorDriveFacet('spindle-${params.taper}', power, ratedTorque, peakTorque, ratedSpeed,
+    final motorFacet = MotorDriveFacet('spindle-${params.taper}', power, ratedTorque, peakTorque, ratedSpeed,
       maxSpeed, false, "IP54", BUS_VOLTAGE, current, "spindle_nose", "mount");
 
     final drawbarCode = params.hasDrawbar ? "PDB" : "MAN";
@@ -210,7 +210,7 @@ class MillHeadBlueprint {
     if (params.hasDrawbar) {
       facets.push(PneumaticFacet.vacuumActuator("air_blast").toFacet());
     }
-    facets.push(new BlueprintFacet("machinekit.spindle-spec", [
+    facets.push(BlueprintFacet("machinekit.spindle-spec", [
       "taper" => Text(params.taper),
       "powerW" => Number(powerWVal, Power.DIMENSION),
       "maxRpm" => Number(maxRpmVal, ""),
@@ -218,7 +218,7 @@ class MillHeadBlueprint {
       "quillTravelMm" => Number(quillTravelMmVal, Length.DIMENSION),
       "hasDrawbar" => Boolean(params.hasDrawbar)
     ]));
-    facets.push(new BlueprintFacet("materialkit.material", [
+    facets.push(BlueprintFacet("materialkit.material", [
       "id" => Text("cast-iron-gg25"),
       "spindle" => Text("steel-4140")
     ]));
@@ -229,6 +229,6 @@ class MillHeadBlueprint {
     }
 
     final findings = describe(inputs, _host).findings;
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 }

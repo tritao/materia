@@ -12,7 +12,7 @@ import processkit.session.SessionProvider;
 class EnclosureGuardSessionProvider implements SessionProvider {
   public static inline final ID = "enclosure-guard";
   /** The process the guard stops while its door is open; a provider of such a process puts it here. */
-  public static final GUARDED = new SessionKey<GuardedProcess>("enclosure-guard.guarded",
+  public static final GUARDED = SessionKey<GuardedProcess>("enclosure-guard.guarded",
     raw -> raw as? GuardedProcess);
 
   public function new() {}
@@ -23,7 +23,7 @@ class EnclosureGuardSessionProvider implements SessionProvider {
   public static function player(members:SessionMembers):Null<EnclosureGuardPlayer> {
     for (member in members.membersOf(ID)) {
       return member as? EnclosureGuardPlayer
-        ?? throw new Exception("Expected EnclosureGuardPlayer session member");
+        ?? throw Exception("Expected EnclosureGuardPlayer session member");
     }
     return null;
   }
@@ -33,12 +33,12 @@ class EnclosureGuardSessionProvider implements SessionProvider {
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
 
   public function environmentBuilt(build:SessionBuild):Void {
-    var context = build.context;
-    var machine = context?.machineMotion();
+    final context = build.context;
+    final machine = context?.machineMotion();
     if (context == null || machine == null || machine.enclosureGuard == null) return;
-    var assembly = build.assembly;
+    final assembly = build.assembly;
     if (assembly == null) throw "Enclosure guard needs one assembled machine runtime";
-    build.add(ID, new EnclosureGuardPlayer(machine.enclosureGuard,
+    build.add(ID, EnclosureGuardPlayer(machine.enclosureGuard,
       assembly,
       build.session,
       context,

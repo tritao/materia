@@ -20,11 +20,13 @@ class ArcFitting {
       throw "arc fitting needs operations and a finite tolerance";
     }
     if (tolerance == 0.0) return ops.copy();
-    var result:Array<ToolpathOp> = [];
+    final result:Array<ToolpathOp> = [];
     var run:Array<Vec3> = [];
-    var runFeed = 0.0, runBlend = 0.0, runSpan:Null<Provenance> = null;
+    var runFeed = 0.0;
+    var runBlend = 0.0;
+    var runSpan:Null<Provenance> = null;
     function flush():Void {
-      var span = runSpan;
+      final span = runSpan;
       if (run.length >= 2 && span != null) emitRun(run, runFeed, runBlend, span, tolerance, result);
       run = [];
       runSpan = null;
@@ -32,7 +34,7 @@ class ArcFitting {
     for (op in ops) {
       switch op {
         case Move(Cut, Line(start, end), feed, blend, span) if (Math.abs(start.z - end.z) <= 1e-12):
-          var continues = run.length > 0 && runSpan == span && feed == runFeed && blend == runBlend
+          final continues = run.length > 0 && runSpan == span && feed == runFeed && blend == runBlend
             && run[run.length - 1].distanceTo(start) <= 1e-12 && Math.abs(start.z - run[0].z) <= 1e-12;
           if (!continues) {
             flush();
@@ -58,12 +60,14 @@ class ArcFitting {
       span:Provenance,
       tolerance:Float,
       result:Array<ToolpathOp>):Void {
-    var i = 0, last = points.length - 1;
+    var i = 0;
+    final last = points.length - 1;
     while (i < last) {
-      var best:Null<PathGeometry> = null, bestEnd = -1;
+      var best:Null<PathGeometry> = null;
+      var bestEnd = -1;
       var j = i + MIN_LINES;
       while (j <= last) {
-        var arc = circleThrough(points, i, j, tolerance);
+        final arc = circleThrough(points, i, j, tolerance);
         if (arc == null) break;
         best = arc;
         bestEnd = j;
@@ -83,34 +87,38 @@ class ArcFitting {
   static function circleThrough(points:Array<Vec3>, from:Int, to:Int, tolerance:Float):Null<PathGeometry> {
     // Open arcs must interpolate both ends: adjoining moves and G-code's modal start
     // refer to those exact points. Closed runs have coincident ends, so use thirds.
-    var a = points[from], end = points[to];
-    var closed = a.distanceTo(end) <= 1e-12;
-    var b = points[from + ((to - from) / (closed ? 3 : 2)).toInt()];
-    var c = closed ? points[from + (2 * (to - from) / 3).toInt()] : end;
-    var d = 2.0 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+    final a = points[from];
+    final end = points[to];
+    final closed = a.distanceTo(end) <= 1e-12;
+    final b = points[from + ((to - from) / (closed ? 3 : 2)).toInt()];
+    final c = closed ? points[from + (2 * (to - from) / 3).toInt()] : end;
+    final d = 2.0 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
     if (Math.abs(d) < 1e-18) return null;
-    var aa = a.x * a.x + a.y * a.y, bb = b.x * b.x + b.y * b.y, cc = c.x * c.x + c.y * c.y;
-    var cx = (aa * (b.y - c.y) + bb * (c.y - a.y) + cc * (a.y - b.y)) / d;
-    var cy = (aa * (c.x - b.x) + bb * (a.x - c.x) + cc * (b.x - a.x)) / d;
-    var radius = Math.sqrt((a.x - cx) * (a.x - cx) + (a.y - cy) * (a.y - cy));
-    var sweep = 0.0, direction = 0.0;
+    final aa = a.x * a.x + a.y * a.y;
+    final bb = b.x * b.x + b.y * b.y;
+    final cc = c.x * c.x + c.y * c.y;
+    final cx = (aa * (b.y - c.y) + bb * (c.y - a.y) + cc * (a.y - b.y)) / d;
+    final cy = (aa * (c.x - b.x) + bb * (a.x - c.x) + cc * (b.x - a.x)) / d;
+    final radius = Math.sqrt((a.x - cx) * (a.x - cx) + (a.y - cy) * (a.y - cy));
+    var sweep = 0.0;
+    var direction = 0.0;
     for (k in from...(to + 1)) {
-      var p = points[k];
+      final p = points[k];
       if (Math.abs(Math.sqrt((p.x - cx) * (p.x - cx) + (p.y - cy) * (p.y - cy)) - radius) > tolerance) return null;
       if (k == from) continue;
-      var q = points[k - 1];
-      var chord = q.distanceTo(p);
+      final q = points[k - 1];
+      final chord = q.distanceTo(p);
       if (chord >= 2.0 * radius) return null;
       // How far the arc bulges from this chord.
       if (radius - Math.sqrt(radius * radius - chord * chord / 4.0) > tolerance) return null;
-      var turn = Math.atan2((q.x - cx) * (p.y - cy) - (q.y - cy) * (p.x - cx),
+      final turn = Math.atan2((q.x - cx) * (p.y - cy) - (q.y - cy) * (p.x - cx),
         (q.x - cx) * (p.x - cx) + (q.y - cy) * (p.y - cy));
-      var sign = turn > 0.0 ? 1.0 : -1.0;
+      final sign = turn > 0.0 ? 1.0 : -1.0;
       if (direction != 0.0 && sign != direction) return null;
       direction = sign;
       sweep += turn;
     }
     if (Math.abs(sweep) > 2.0 * Math.PI + 1e-9) return null;
-    return Arc(new Vec3(cx, cy, a.z), radius, Math.atan2(a.y - cy, a.x - cx), sweep);
+    return Arc(Vec3(cx, cy, a.z), radius, Math.atan2(a.y - cy, a.x - cx), sweep);
   }
 }

@@ -11,7 +11,7 @@ function alignedOpeningOffset(plan:Plan, id:String):Int {
       }
     }
   }
-  throw new Exception("Missing opening " + id);
+  throw Exception("Missing opening " + id);
 }
 
 @:test function alignedOpeningCoordinates():Void {
@@ -77,7 +77,7 @@ function alignedOpeningOffset(plan:Plan, id:String):Int {
 @:test function alignedOpeningArrayDriver():Void {
   final base = Plan.load(Embed.text("../../examples/opening-types.hxon")).unwrap();
   final host = base.levels[0].walls.find(w -> w.owner == "a2" && w.face == "north");
-  if (host == null) throw new Exception("Missing host");
+  if (host == null) throw Exception("Missing host");
   final spec = archkit.OpeningSpec.resolve(base, false, "e5").unwrap();
   final array = Authoring.openingArray(base, host.id, spec, 3).unwrap();
   final driver = array.binding.value.level[0].openingArray[0].members[1];

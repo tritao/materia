@@ -31,10 +31,11 @@ class SketchDemo {
     click(scene, 85, 0);
     click(scene, 77, 6);
     scene.sketchKey("Escape");
-    var editor = scene.sketchEditor();
-    var snapshot = scene.sketchDraftSnapshot();
+    final editor = scene.sketchEditor();
+    final snapshot = scene.sketchDraftSnapshot();
     if (editor == null || snapshot == null) return true;
-    var circle:Null<String> = null, line:Null<SketchEntity> = null;
+    var circle:Null<String> = null;
+    var line:Null<SketchEntity> = null;
     for (entity in snapshot.entities()) {
       if (entity.kind == "circle") circle = entity.id;
       if (entity.kind == "line" && line == null) line = entity;
@@ -42,14 +43,14 @@ class SketchDemo {
     final circleId = circle;
     final lineEntity = line;
     editor.apply("demo dimensions", sketch -> {
-      sketch.addPoint(new SketchPoint("demo-a", -60, 35));
-      sketch.addPoint(new SketchPoint("demo-b", 60, 35));
+      sketch.addPoint(SketchPoint("demo-a", -60, 35));
+      sketch.addPoint(SketchPoint("demo-b", 60, 35));
       sketch.addEntity(SketchEntity.line("demo-axis", "demo-a", "demo-b", true));
-      var currentCircle = circleId;
+      final currentCircle = circleId;
       if (currentCircle != null) sketch.addConstraint(SketchConstraint.radius("demo-radius", currentCircle, 10.0));
-      var currentLine = lineEntity;
+      final currentLine = lineEntity;
       if (currentLine != null) {
-        var second = currentLine.second;
+        final second = currentLine.second;
         if (second != null)
           sketch.addConstraint(SketchConstraint.horizontalDistance("demo-width", currentLine.first, second, 80.0));
       }

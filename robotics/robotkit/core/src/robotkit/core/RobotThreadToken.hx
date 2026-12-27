@@ -8,7 +8,7 @@ extern abstract RobotThreadToken(runtime.NativeHandle<"hl_thread">) {
 #else
 /** Targets without HashLink threads run on one thread, so every caller shares its token. */
 class RobotThreadToken {
-  static final only = new RobotThreadToken();
+  static final only = RobotThreadToken();
 
   public static function current():RobotThreadToken return only;
 

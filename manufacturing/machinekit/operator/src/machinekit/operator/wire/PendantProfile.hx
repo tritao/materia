@@ -37,7 +37,7 @@ class PendantProfile {
 
   public function encode():Bytes {
     check();
-    var out = Bytes.alloc(SIZE);
+    final out = Bytes.alloc(SIZE);
     var offset = 0;
     for (i in 0...11) {
       out.set(offset + 0, (axes[i] >> 0) & 0xFF);
@@ -79,7 +79,7 @@ class PendantProfile {
 
   public static function decode(input:Bytes):PendantProfile {
     if (input == null || input.length != SIZE) throw "PendantProfile must be 54 bytes";
-    var value = new PendantProfile();
+    final value = PendantProfile();
     var offset = 0;
     for (i in 0...11) {
       var axesRaw = 0;

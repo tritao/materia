@@ -44,14 +44,14 @@ class SupplierHardware extends ExtrusionAccessory {
   public static function supports(id:String):Bool return ids().contains(id);
 
   public static function info(id:String):SupplierHardwareSource {
-    var description:String,
-      article:String,
-      sha:String,
-      url:String,
-      cache:String,
-      kind:String,
-      profile = "",
-      notice:String;
+    var description:String;
+    var article:String;
+    var sha:String;
+    var url:String;
+    var cache:String;
+    var kind:String;
+    var profile = "";
+    var notice:String;
     switch id {
       case BRACKET:
         description = "Motedis bracket 20x20 I-type slot 5 (S5IBR2020)";
@@ -104,8 +104,8 @@ class SupplierHardware extends ExtrusionAccessory {
   }
 
   static function sha256Text(text:String):String {
-    var digest = Sha256.digest(Bytes.ofString(text));
-    var hex = new StringBuilder();
+    final digest = Sha256.digest(Bytes.ofString(text));
+    final hex = StringBuilder();
     for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     return hex.toString();
   }
@@ -118,17 +118,23 @@ class SupplierHardware extends ExtrusionAccessory {
 
   public function new(id:String, text:String) {
     verify(id, text);
-    var source = info(id);
+    final source = info(id);
     super(source.kind, "I5", source.kind == "cap" ? "" : "M4", 1, source.profile, nominalSpec(id));
     productId = id;
     stepText = text;
-    addFacet(new ProcurementIntent(Buy("Motedis", source.article, null)));
+    addFacet(ProcurementIntent(Buy("Motedis", source.article, null)));
   }
 
   static function nominalSpec(id:String):machinekit.extrusion.ExtrusionAccessory.ExtrusionAccessoryNominal {
-    var source = info(id), mount = AssemblyFrames.identity(), cross = AssemblyFrames.identity();
-    var seat = AssemblyFrames.identity(), crossSeat = AssemblyFrames.identity();
-    var wall:Float = 0, minimum:Float = 0, maximum:Float = 0, penetration:Float = 0;
+    final source = info(id);
+    var mount = AssemblyFrames.identity();
+    var cross = AssemblyFrames.identity();
+    var seat = AssemblyFrames.identity();
+    var crossSeat = AssemblyFrames.identity();
+    var wall:Float = 0;
+    var minimum:Float = 0;
+    var maximum:Float = 0;
+    var penetration:Float = 0;
     switch id {
       case BRACKET:
         mount = mountFrame();
@@ -146,7 +152,7 @@ class SupplierHardware extends ExtrusionAccessory {
         maximum = 9.000001;
       case CAP20 | CAP2040:
         // The outer rim seats at source z=2.5; the rectangular source is centered at x=10 and rotated 90°.
-        var normalizedToSource = id == CAP20
+        final normalizedToSource = id == CAP20
           ? AssemblyFrames.translation(0, 0, 2.5)
           : AssemblyFrames.fromRotationMatrix(10, 0, 2.5, [0, 1, 0, -1, 0, 0, 0, 0, 1]);
         mount = AssemblyFrames.compose(normalizedToSource, AssemblyFrames.axial(0, 0, 0));
@@ -181,9 +187,9 @@ class SupplierHardware extends ExtrusionAccessory {
       detail:ComponentDetail):Null<cadkit.parametric.Feature> return null;
 
   override public function geometry(detail:ComponentDetail =
-    Preview):Part return new Part(Shape.importStepText(stepText));
+    Preview):Part return Part(Shape.importStepText(stepText));
   override public function componentType():Null<ComponentType> return null;
-  override public function values():ComponentValues return new ComponentValues()
+  override public function values():ComponentValues return ComponentValues()
     .setToken("supplier", productId)
     .setToken("sha256", info(productId).sha256)
     .setToken("material", materialSpec());

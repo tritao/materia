@@ -24,7 +24,6 @@ struct PathSourceBlock {
  * These values supply provenance for replanning, not an execution certificate.
  */
 @:allow(motionkit.path.PathTimeLaw) class PathTimingSource implements std.Disposable {
-  final law:PathTimeLaw;
   var disposed = false;
   public final outputEpochNs:Int64;
   public final rawBeginNs:Int64;
@@ -33,8 +32,7 @@ struct PathSourceBlock {
   public final blockCount:Int;
   public final impulseCount:Int;
 
-  function new(law:PathTimeLaw, info:mk_path_source_info) {
-    this.law = law;
+  function new(final law:PathTimeLaw, info:mk_path_source_info) {
     outputEpochNs = info.get_output_epoch_ns();
     rawBeginNs = info.get_raw_begin_ns();
     rawEndNs = info.get_raw_end_ns();
@@ -45,7 +43,7 @@ struct PathSourceBlock {
 
   public function retain():PathTimingSource {
     live();
-    var result = law.retainSource();
+    final result = law.retainSource();
     if (result == null) throw "Retained affine source lost its immutable preparation";
     return result;
   }
@@ -55,10 +53,10 @@ struct PathSourceBlock {
     live();
     if (maxStages <= 0 || rawStageCount > maxStages) throw "Retained raw source exceeds its explicit stage budget";
     return [for (index in 0...rawStageCount) {
-      var result = MotionKitNative.mk_time_law_source_stage(law.borrow(), index);
+      final result = MotionKitNative.mk_time_law_source_stage(law.borrow(), index);
       check(result.status, "stage");
-      var s = result.out_stage;
-      new PathTimeStage(s.get_start_ns(),
+      final s = result.out_stage;
+      PathTimeStage(s.get_start_ns(),
         s.get_duration_ns(),
         s.get_start_s(),
         s.get_speed(),
@@ -72,10 +70,10 @@ struct PathSourceBlock {
   public function block(index:Int):PathSourceBlock {
     live();
     if (index < 0 || index >= blockCount) throw "Retained affine block index is outside the source";
-    var result = MotionKitNative.mk_time_law_source_block(law.borrow(), index);
+    final result = MotionKitNative.mk_time_law_source_block(law.borrow(), index);
     check(result.status, "block");
-    var b = result.out_block;
-    return new PathSourceBlock(beginDistance: b.get_begin_s(),
+    final b = result.out_block;
+    return PathSourceBlock(beginDistance: b.get_begin_s(),
       endDistance: b.get_end_s(),
       maxVelocity: b.get_max_velocity(),
       maxAcceleration: b.get_max_acceleration(),
@@ -89,14 +87,15 @@ struct PathSourceBlock {
   public function blockAt(distance:Float):PathSourceBlock {
     live();
     if (!Math.isFinite(distance)) throw "Retained source needs a finite path distance";
-    var low = 0, high = blockCount;
+    var low = 0;
+    var high = blockCount;
     while (low < high) {
-      var middle = (low + high) >> 1;
+      final middle = (low + high) >> 1;
       if (block(middle).beginDistance <= distance) low = middle + 1;
       else high = middle;
     }
     if (low == 0) throw "Requested distance precedes the retained path";
-    var result = block(low - 1);
+    final result = block(low - 1);
     if (distance > result.endDistance) throw "Requested distance exceeds the retained path";
     return result;
   }
@@ -104,15 +103,16 @@ struct PathSourceBlock {
   public function impulses():Null<ShaperImpulses> {
     live();
     if (impulseCount == 0) return null;
-    var delays:Array<Float> = [], weights:Array<Float> = [];
+    final delays:Array<Float> = [];
+    final weights:Array<Float> = [];
     for (index in 0...impulseCount) {
-      var result = MotionKitNative.mk_time_law_source_impulse(law.borrow(), index);
+      final result = MotionKitNative.mk_time_law_source_impulse(law.borrow(), index);
       check(result.status, "impulse");
-      var impulse = result.out_impulse;
+      final impulse = result.out_impulse;
       delays.push(Int64.toFloat(impulse.get_delay_ns()) * 1e-9);
       weights.push(impulse.get_amplitude());
     }
-    return new ShaperImpulses(delays, weights);
+    return ShaperImpulses(delays, weights);
   }
 
   public function dispose():Void {

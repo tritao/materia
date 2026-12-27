@@ -34,11 +34,11 @@ import projectkit.scene.ProjectVariants;
   }
 
   static function run():Void {
-    var relativeSource = "app/tests/fixtures/project-variants/materia.jobs.project.hxon";
-    var manifest = projectkit.scene.RepositoryFiles.resolve(relativeSource);
-    var manifestText = std.fs.Files.readText(manifest).unwrap();
-    var root = ProjectVariants.parse(manifestText);
-    var jobs = root.variants;
+    final relativeSource = "app/tests/fixtures/project-variants/materia.jobs.project.hxon";
+    final manifest = projectkit.scene.RepositoryFiles.resolve(relativeSource);
+    final manifestText = std.fs.Files.readText(manifest).unwrap();
+    final root = ProjectVariants.parse(manifestText);
+    final jobs = root.variants;
     check(jobs.length == 5, "one welding project exposes five jobs");
     check(ProjectVariants.entrypoint(root, null) == "cell", "default job preserves the full weldment");
     for (variantId in [
@@ -48,7 +48,7 @@ import projectkit.scene.ProjectVariants;
       "woven-seam",
       "multipass"
     ]) {
-      var requirement = ProjectSourceLoader.executionRequirement(relativeSource, variantId);
+      final requirement = ProjectSourceLoader.executionRequirement(relativeSource, variantId);
       check(requirement.entrypoint == ProjectVariants.entrypoint(root, variantId),
         "loader selects the requested entrypoint");
     }
@@ -61,21 +61,21 @@ import projectkit.scene.ProjectVariants;
     check(ProjectVariants.entrypoint(plain, null) == "preview",
       "a project without variants opens its default entrypoint");
 
-    var directory = "build/mission-jobs-" + std.random.Random.fromEntropy().int(100000000);
+    final directory = "build/mission-jobs-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
     // A source that can be inspected but cannot build exercises replacement failure without invoking a compiler.
-    var source = directory + "/materia.project.hxon";
+    final source = directory + "/materia.project.hxon";
     std.fs.Files.writeText(source,
       manifestText.replace('manifest = "haxeon.toml"', 'manifest = "missing-haxeon.toml"')).unwrap();
-    var fonts = haxeon.ui.FontCollection.create();
+    final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json", null, null, null, null, null, null, true);
-    var generated = new GeneratedAssemblyScene {
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json", null, null, null, null, null, null, true);
+    final generated = GeneratedAssemblyScene {
       objects = editor.scene.records(),
-      geometryBySnapshot = new Map(),
+      geometryBySnapshot = Map(),
       assemblyDefinition = null,
       assemblyState = null,
-      localCentersByDefinition = new Map(),
+      localCentersByDefinition = Map(),
       metresPerUnit = 1.0,
       physical = {metresPerUnit: 1.0, parts: []},
       recipeDocument = null,
@@ -84,32 +84,32 @@ import projectkit.scene.ProjectVariants;
     };
     editor.session.openGeneratedProject(generated, source);
     editor.documentChanged();
-    var controller = editor.projectVariants;
+    final controller = editor.projectVariants;
     controller.update();
     check(controller.snapshot().selected == "single-seam", "controller reads installed selection");
     check(controller.snapshot().variants.length == 5, "controller exposes project jobs");
-    var saved = directory + "/selected.materia";
+    final saved = directory + "/selected.materia";
     editor.session.save(saved);
-    var record = SceneCodec.decodeProjectRoot(CanonicalJson.parseJson(std.fs.Files.readText(saved).unwrap()));
+    final record = SceneCodec.decodeProjectRoot(CanonicalJson.parseJson(std.fs.Files.readText(saved).unwrap()));
     check(record != null && record.variantId == "single-seam", "saved documents retain job selection");
-    var frame = new LayoutFrame(800, 600);
-    var panel = editor.ui.submit(new MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
+    final frame = LayoutFrame(800, 600);
+    final panel = editor.ui.submit(MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
       frame);
     check(UiQuery.find(panel, "Configuration") == null, "mission panel does not select project scenes");
-    var overlay =
-      editor.ui.submit(new ContextView(context -> editor.viewportWithControls(context, new Text("Scene"), 800)),
+    final overlay =
+      editor.ui.submit(ContextView(context -> editor.viewportWithControls(context, Text("Scene"), 800)),
       frame);
     check(UiQuery.find(overlay, "Configuration") != null
       && UiQuery.find(overlay, "Show mission", AccessibilityRole.Button) == null
       && UiQuery.find(overlay, "Show steps", AccessibilityRole.Button) == null,
       "project overlay selects welding configurations without inventing a mission");
 
-    var originalDocument = editor.session.document;
+    final originalDocument = editor.session.document;
     controller.select("multipass");
     check(controller.isLoading() && !controller.snapshot().switchAllowed, "job preparation locks switching");
     check(editor.session.document == originalDocument && editor.session.projectVariant == "single-seam",
       "loading retains the installed scene");
-    var deadline = std.time.Clock.unixTime() + 10.0;
+    final deadline = std.time.Clock.unixTime() + 10.0;
     while (controller.isLoading() && std.time.Clock.unixTime() < deadline) {
       controller.tick();
       std.time.Clock.sleep(0.005);
@@ -136,16 +136,16 @@ import projectkit.scene.ProjectVariants;
   }
 
   static function integration(manifest:String, directory:String):Void {
-    var editor = new ReferenceEditorApp(null, directory + "/integration-workspace.json");
-    var first = ProjectSourceLoader.load(manifest, null, null, "single-seam");
+    final editor = ReferenceEditorApp(null, directory + "/integration-workspace.json");
+    final first = ProjectSourceLoader.load(manifest, null, null, "single-seam");
     editor.session.openGeneratedProject(first, manifest);
     editor.documentChanged();
     check(editor.session.projectVariant == "single-seam" && editor.session.missions != null, "real seam job installs");
-    var original = editor.session.document;
-    var originalMission = CanonicalJson.write(Present.of(editor.session.missions)[0]);
+    final original = editor.session.document;
+    final originalMission = CanonicalJson.write(Present.of(editor.session.missions)[0]);
     editor.projectVariants.select("multipass");
     check(editor.session.document == original, "real job retains current document during preparation");
-    var deadline = std.time.Clock.unixTime() + 240.0;
+    final deadline = std.time.Clock.unixTime() + 240.0;
     while (editor.projectVariants.isLoading() && std.time.Clock.unixTime() < deadline) {
       editor.tick();
       std.time.Clock.sleep(0.01);
@@ -156,7 +156,7 @@ import projectkit.scene.ProjectVariants;
       && editor.session.document != original
       && CanonicalJson.write(Present.of(editor.session.missions)[0]) != originalMission,
       "replacement installs selected process and mission");
-    var file = directory + "/real-job.materia";
+    final file = directory + "/real-job.materia";
     editor.session.save(file);
     editor.session.newDocument();
     editor.session.open(file);

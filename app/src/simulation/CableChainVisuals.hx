@@ -21,12 +21,12 @@ private class ChainAttachment {
   public var world:AssemblyFrame = F.identity();
   public function new(project:ProjectDocumentSession, robot:AssemblyRobot, end:SceneArtifactChainEnd, scale:Float) {
     part = robot.part(project.assemblySceneId(end.occurrence));
-    var source = project.projectAssemblyDefinition;
+    final source = project.projectAssemblyDefinition;
     if (source == null) throw "Cable chain visuals need a physical assembly";
-    var definition = materia.assembly.AssemblyDefinitionFlattener.flattenView(source);
-    var occurrence = [for (o in definition.occurrences) if (o.id == end.occurrence) o][0];
-    var component = [for (c in definition.definitions) if (c.id == occurrence.definition) c][0];
-    var local = [for (c in component.connectors) if (c.name == end.connector) c.frame][0];
+    final definition = materia.assembly.AssemblyDefinitionFlattener.flattenView(source);
+    final occurrence = [for (o in definition.occurrences) if (o.id == end.occurrence) o][0];
+    final component = [for (c in definition.definitions) if (c.id == occurrence.definition) c][0];
+    final local = [for (c in component.connectors) if (c.name == end.connector) c.frame][0];
     connector = F.withTranslation(local, local.x * scale, local.y * scale, local.z * scale);
   }
 }
@@ -36,15 +36,15 @@ private class ChainDisplay {
   public final fixed:ChainAttachment;
   public final moving:ChainAttachment;
   public final chain:CableChain;
-  public final mesh = new PackedCableChainMesh();
+  public final mesh = PackedCableChainMesh();
   public var last:Null<Array<Float>> = null;
   public function new(project:ProjectDocumentSession,
       robot:AssemblyRobot, v:SceneArtifactCableChainVisual, scale:Float) {
     visual = v;
     part = robot.part(project.assemblySceneId(v.occurrence));
-    fixed = new ChainAttachment(project, robot, v.fixed, scale);
-    moving = new ChainAttachment(project, robot, v.moving, scale);
-    chain = new CableChain(new ComponentValues().setNumber("bendRadius", v.bendRadius).setNumber("innerWidth",
+    fixed = ChainAttachment(project, robot, v.fixed, scale);
+    moving = ChainAttachment(project, robot, v.moving, scale);
+    chain = CableChain(ComponentValues().setNumber("bendRadius", v.bendRadius).setNumber("innerWidth",
       v.innerWidth).setNumber("innerHeight",
       v.innerHeight).setNumber("wall",
       v.wall).setNumber("travel",
@@ -54,26 +54,22 @@ private class ChainDisplay {
 }
 /** Runtime replacement of the exported static mesh, from both live end poses. */
 class CableChainVisuals {
-  final project:ProjectDocumentSession;
-  final simulation:robotkit.simulation.Simulation;
   final scale:Float;
   final displays:Array<ChainDisplay> = [];
   public private(set) var updates = 0;
-  public function new(project:ProjectDocumentSession,
+  public function new(final project:ProjectDocumentSession,
       robot:AssemblyRobot,
-      simulation:robotkit.simulation.Simulation,
+      final simulation:robotkit.simulation.Simulation,
       chains:Array<SceneArtifactCableChainVisual>) {
-    this.project = project;
-    this.simulation = simulation;
-    var physical = project.projectPhysical;
+    final physical = project.projectPhysical;
     if (physical == null) throw "Cable chain visuals need physical units";
     scale = physical.metresPerUnit;
-    for (v in chains) displays.push(new ChainDisplay(project, robot, v, scale));
+    for (v in chains) displays.push(ChainDisplay(project, robot, v, scale));
   }
   function frame(part:AssemblyPart, poses:Null<SimulationPresentationSnapshot>):AssemblyFrame {
-    var link = poses?.linkPose(part.robotIndex, part.linkIndex);
+    final link = poses?.linkPose(part.robotIndex, part.linkIndex);
     if (link == null) {
-      var p = simulation.linkPose(part.robotIndex, part.linkIndex);
+      final p = simulation.linkPose(part.robotIndex, part.linkIndex);
       return AssemblyRobot.composeFrame(p.position, p.rotation, part.offset);
     }
     return AssemblyRobot.composeFrame(link.position, link.rotation, part.offset);
@@ -85,11 +81,11 @@ class CableChainVisuals {
     }
   }
   public function present(?poses:SimulationPresentationSnapshot):Void {
-    var changed:Map<String, GeometryData> = [];
+    final changed:Map<String, GeometryData> = [];
     for (d in displays) {
-      var inverse = F.inverse(frame(d.part, poses));
+      final inverse = F.inverse(frame(d.part, poses));
       for (end in [d.fixed, d.moving]) end.world = F.compose(frame(end.part, poses), end.connector);
-      var relative = F.compose(F.inverse(d.fixed.world), d.moving.world);
+      final relative = F.compose(F.inverse(d.fixed.world), d.moving.world);
       var position = relative.y / scale + d.chain.n("travel") / 2;
       // Physics has metre precision; tolerate a small display-only endpoint drift.
       if (Math.abs(relative.x / scale) > 0.05 || Math.abs(relative.z / scale - 2 * d.chain.n("bendRadius"))
@@ -101,10 +97,11 @@ class CableChainVisuals {
         throw "Live cable chain end exceeds its travel";
       }
       position = Math.max(0, Math.min(d.chain.n("travel"), position));
-      var inPart = F.compose(inverse, d.fixed.world);
-      var fixed = F.withTranslation(inPart, inPart.x / scale, inPart.y / scale, inPart.z / scale);
-      var key = [position, fixed.x, fixed.y, fixed.z, fixed.qx, fixed.qy, fixed.qz, fixed.qw];
-      var prior = d.last, same = prior != null;
+      final inPart = F.compose(inverse, d.fixed.world);
+      final fixed = F.withTranslation(inPart, inPart.x / scale, inPart.y / scale, inPart.z / scale);
+      final key = [position, fixed.x, fixed.y, fixed.z, fixed.qx, fixed.qy, fixed.qz, fixed.qw];
+      final prior = d.last;
+      var same = prior != null;
       if (prior != null) {
         for (i in 0...key.length) {
           if (Math.abs(key[i] - prior[i]) > 1e-7) same = false;
@@ -112,7 +109,8 @@ class CableChainVisuals {
       }
       if (same) continue;
       d.mesh.update(d.chain, position, scale, d.part.center, fixed);
-      var mesh = d.mesh, g = new GeometryData();
+      final mesh = d.mesh;
+      final g = GeometryData();
       g.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, mesh.positions, mesh.vertexCount, 12);
       g.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, mesh.normals, mesh.vertexCount, 12);
       g.setIndexBuffer(mesh.indices, mesh.indexCount);

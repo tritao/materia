@@ -23,11 +23,11 @@ class StandCheck {
         + "<integrator> <solver-iterations> <line-search-iterations>");
       std.process.Environment.exit(2);
     }
-    var model = RobotModelCodec.decode(FileAccess.read(args[0]));
-    var pose = Pose.load(args[1], args[2]);
-    var seconds = Float.parse(args[3].trim()).unwrapOr(Float.NaN),
-      period = Float.parse(args[4].trim()).unwrapOr(Float.NaN);
-    var harness = new SimulationHarness(period,
+    final model = RobotModelCodec.decode(FileAccess.read(args[0]));
+    final pose = Pose.load(args[1], args[2]);
+    final seconds = Float.parse(args[3].trim()).unwrapOr(Float.NaN);
+    final period = Float.parse(args[4].trim()).unwrapOr(Float.NaN);
+    final harness = SimulationHarness(period,
       Arguments.int(args[5], "substeps"),
       SimulationSpace.MUJOCO,
       {
@@ -35,18 +35,18 @@ class StandCheck {
         solverIterations: Arguments.int(args[7], "solver-iterations"),
         lineSearchIterations: Arguments.int(args[8], "line-search-iterations")
       });
-    var simulation = harness.simulation;
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    final simulation = harness.simulation;
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     blueprint.observedLimitTolerance = 0.05;
-    var runtime = simulation.addRobotAtPose(blueprint, pose.rootPosition, pose.rootRotation);
+    final runtime = simulation.addRobotAtPose(blueprint, pose.rootPosition, pose.rootRotation);
     harness.spawnPlane();
     simulation.setJointPositions(0, pose.jointPositions(model));
 
-    var actuators = new ActuatorMap(model);
-    var hold:Array<JointTarget> = [];
+    final actuators = ActuatorMap(model);
+    final hold:Array<JointTarget> = [];
     for (i in 0...model.actuators.length) {
-      var actuator = model.actuators[i];
-      var gear = actuators.gears[i];
+      final actuator = model.actuators[i];
+      final gear = actuators.gears[i];
       if (actuator.servoStiffness <= 0.0) continue;
       hold.push(JointTarget.servo(actuators.joints[i],
         pose.actuatorTarget(actuator.id) / gear,
@@ -58,22 +58,24 @@ class StandCheck {
     if (hold.length == 0) throw "the model has no actuators with servo gains";
     runtime.submitTargets(hold, 1);
 
-    var startHeight = pose.rootPosition[2], lowest = startHeight, worstTilt = 0.0;
-    var ticks = Math.round(seconds / period);
+    final startHeight = pose.rootPosition[2];
+    var lowest = startHeight;
+    var worstTilt = 0.0;
+    final ticks = Math.round(seconds / period);
     for (tick in 0...ticks) {
       harness.step(Int64.ofInt(tick));
-      var base = simulation.robotPose(0);
+      final base = simulation.robotPose(0);
       lowest = Math.min(lowest, base.position[2]);
       // Tilt: angle between the base's up axis and world up.
-      var q = base.rotation;
-      var upZ = 1.0 - 2.0 * (q[0] * q[0] + q[1] * q[1]);
+      final q = base.rotation;
+      final upZ = 1.0 - 2.0 * (q[0] * q[0] + q[1] * q[1]);
       worstTilt = Math.max(worstTilt, Math.acos(Math.max(-1.0, Math.min(1.0, upZ))));
       if ((tick + 1) % Math.round(1.0 / period)
         == 0) {
         println('t=${(tick + 1) * period}: base height ${base.position[2]}, tilt so far $worstTilt rad');
       }
     }
-    var finalHeight = simulation.robotPose(0).position[2];
+    final finalHeight = simulation.robotPose(0).position[2];
     harness.dispose();
     println('${model.name} holding "${pose.name}" for $seconds s: base height $startHeight -> $finalHeight '
       + '(lowest $lowest), worst tilt $worstTilt rad');

@@ -23,13 +23,13 @@ class HobbingSessionProvider implements SessionProvider implements SessionTimest
   public static function player(members:SessionMembers):Null<HobbingProgramPlayer> {
     for (member in members.membersOf(ID)) {
       return member as? HobbingProgramPlayer
-        ?? throw new Exception("Expected HobbingProgramPlayer session member");
+        ?? throw Exception("Expected HobbingProgramPlayer session member");
     }
     return null;
   }
 
   public function timestep(context:Null<SessionBuildContext>):Null<Float> {
-    var machine = context?.machineMotion();
+    final machine = context?.machineMotion();
     return machine == null || machine.hobbing == null ? null : 1 / machine.hobbing.controllerHz;
   }
 
@@ -38,14 +38,14 @@ class HobbingSessionProvider implements SessionProvider implements SessionTimest
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
 
   public function environmentBuilt(build:SessionBuild):Void {
-    var context = build.context;
-    var machine = context?.machineMotion();
+    final context = build.context;
+    final machine = context?.machineMotion();
     if (machine == null || machine.hobbing == null) return;
-    var assembly = build.assembly;
+    final assembly = build.assembly;
     if (assembly == null || context == null) throw "Hobbing needs its simulated assembly";
-    var player = new HobbingProgramPlayer(machine.hobbing, assembly, build.simulation, build.session, context);
+    final player = HobbingProgramPlayer(machine.hobbing, assembly, build.simulation, build.session, context);
     build.add(ID, player, SessionOrder.HOBBING);
-    var guarded:GuardedProcess = player;
+    final guarded:GuardedProcess = player;
     build.put(EnclosureGuardSessionProvider.GUARDED, guarded);
   }
 

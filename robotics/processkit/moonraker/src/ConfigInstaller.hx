@@ -24,11 +24,7 @@ class ConfigInstaller {
   public private(set) var written = false;
   /** Seconds between asks after the restart, and how long Klippy has to be ready again. */
   public final interval:Float;
-  public final readyTimeout:Float;
-  final client:MoonrakerClient;
-  final filename:String;
   final content:Bytes;
-  final expected:Map<String, Map<String, String>>;
   var started = false;
   var restarted = false;
   var ready = false;
@@ -38,18 +34,14 @@ class ConfigInstaller {
   var lastRefusal:Null<String> = null;
 
   /** `expected` is the file as sections and keys (the caller's own parser reads it). */
-  public function new(client:MoonrakerClient,
-      filename:String,
+  public function new(final client:MoonrakerClient,
+      final filename:String,
       text:String,
-      expected:Map<String, Map<String, String>>,
+      final expected:Map<String, Map<String, String>>,
       interval:Float = 0.25,
-      readyTimeout:Float = 30.0) {
-    this.client = client;
-    this.filename = filename;
+      public final readyTimeout:Float = 30.0) {
     this.content = Bytes.ofString(text);
-    this.expected = expected;
     this.interval = interval;
-    this.readyTimeout = readyTimeout;
   }
 
   function finish(problems:Array<String>):Void {
@@ -73,9 +65,9 @@ class ConfigInstaller {
   public function start(_now:Float):Void {
     if (started) throw "The config install has started";
     started = true;
-    var unknown = needs("Could not check whether the printer is printing");
+    final unknown = needs("Could not check whether the printer is printing");
     client.serverInfo(info -> {
-      var state = info?.string("klippy_state");
+      final state = info?.string("klippy_state");
       // Klippy that is not running prints nothing, and often is what the new file is to repair.
       if (state == "error" || state == "shutdown" || state == "disconnected") keepPrevious();
       else client.status(status -> {
@@ -86,14 +78,14 @@ class ConfigInstaller {
   }
 
   function keepPrevious():Void {
-    var unread = needs('Could not read the present $filename, so it was not replaced');
+    final unread = needs('Could not read the present $filename, so it was not replaced');
     client.downloadBytes("config", filename, previous -> {
       if (same(previous, content)) {
         write();
         return;
       }
       // Not named *.cfg, which a configuration that includes a pattern would read.
-      var name = filename + "." + stamp() + ".bak";
+      final name = filename + "." + stamp() + ".bak";
       client.uploadTo("config", name, previous, false, stored -> {
         backup = stored.path;
         write();
@@ -113,7 +105,7 @@ class ConfigInstaller {
   }
 
   static function stamp():String {
-    var at = DateTime.now();
+    final at = DateTime.now();
     function two(value:Int):String return value < 10 ? '0$value' : '$value';
     return '${at.year()}${two(at.month())}${two(at.day())}_${two(at.hour())}${two(at.minute())}${two(at.second())}';
   }
@@ -151,10 +143,10 @@ class ConfigInstaller {
     if (!ready) {
       client.serverInfo(info -> {
         inFlight = false;
-        var state = info?.string("klippy_state");
+        final state = info?.string("klippy_state");
         if (state == "ready") ready = true;
         else if (state == "error" || state == "shutdown") {
-          var why = info?.string("state_message");
+          final why = info?.string("state_message");
           stop('Klippy did not start ($state): ${why ?? "no message"}');
         }
       }, refused);

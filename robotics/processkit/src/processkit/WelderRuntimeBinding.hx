@@ -7,23 +7,16 @@ import std.Int64;
 
 /** Process-owned bridge from executed channels and supply feedback to the authored tool sensor. */
 class WelderRuntimeBinding {
-  public final runtime:RobotRuntime;
-  public final binding:WelderChannelBinding;
-  public final sensorId:String;
-  public final sourceClockId:String;
   var sequence:Int64 = Int64.ofInt(0);
   var previousTimestamp:Null<Int64> = null;
 
-  public function new(runtime:RobotRuntime, binding:WelderChannelBinding, sensorId:String, sourceClockId:String) {
+  public function new(public final runtime:RobotRuntime, public final binding:WelderChannelBinding,
+      public final sensorId:String, public final sourceClockId:String) {
     if (runtime == null || binding == null || sensorId == null
       || sensorId.trim() == "" || sourceClockId == null || sourceClockId.trim()
       == "") {
       throw "Welder runtime binding needs a runtime, supply, authored sensor and source clock";
     }
-    this.runtime = runtime;
-    this.binding = binding;
-    this.sensorId = sensorId;
-    this.sourceClockId = sourceClockId;
   }
 
   /** Poll time belongs to the transport owner; source time identifies the published observation. */
@@ -34,9 +27,9 @@ class WelderRuntimeBinding {
         previousTimestamp) < 0)) {
         throw "Welder observation clocks must be finite, nonnegative and monotonic";
       }
-      var reading = binding.update(now, runtime.channelValue);
-      var next = Int64.add(sequence, Int64.ofInt(1));
-      var frame = runtime.publishSensorFrameAndGet(sensorId,
+      final reading = binding.update(now, runtime.channelValue);
+      final next = Int64.add(sequence, Int64.ofInt(1));
+      final frame = runtime.publishSensorFrameAndGet(sensorId,
         WeldSensor.values(reading),
         next,
         sourceTimestampNs,

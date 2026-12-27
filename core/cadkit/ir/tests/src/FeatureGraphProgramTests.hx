@@ -11,24 +11,24 @@ function approx(a:Float, b:Float, tol:Float = 1e-6):Bool
 
 @:test function featureGraphProgramEncodesAllPrimitivesBooleansAndPatterns():Void {
   final prog = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("base", "box", [
+    BlueprintFeature("base", "box", [
       "x" => Units.lengthMm(100.0),
       "y" => Units.lengthMm(60.0),
       "z" => Units.lengthMm(10.0)
     ]),
-    new BlueprintFeature("boss", "cylinder", [
+    BlueprintFeature("boss", "cylinder", [
       "radius" => Units.lengthMm(12.0),
       "from" => Units.lengthMm(10.0),
       "to" => Units.lengthMm(25.0)
     ]),
-    new BlueprintFeature("merged", "fuse", ["first" => Text("base"), "second" => Text("boss")]),
-    new BlueprintFeature("bore", "hole", [
+    BlueprintFeature("merged", "fuse", ["first" => Text("base"), "second" => Text("boss")]),
+    BlueprintFeature("bore", "hole", [
       "target" => Text("merged"),
       "diameter" => Units.lengthMm(8.0),
       "from" => Units.lengthMm(-2.0),
       "to" => Units.lengthMm(28.0)
     ]),
-    new BlueprintFeature("ribs", "linear_pattern", [
+    BlueprintFeature("ribs", "linear_pattern", [
       "source" => Text("bore"),
       "count_x" => Number(3.0, ""),
       "count_y" => Number(2.0, ""),
@@ -36,7 +36,7 @@ function approx(a:Float, b:Float, tol:Float = 1e-6):Bool
       "step2" => List([Number(0.0, "length"), Number(15.0, "length"), Number(0.0, "length")]),
       "centered" => Boolean(true)
     ]),
-    new BlueprintFeature("ring", "circular_pattern", [
+    BlueprintFeature("ring", "circular_pattern", [
       "source" => Text("ribs"),
       "count" => Number(4.0, ""),
       "radius" => Units.lengthMm(50.0),
@@ -62,7 +62,7 @@ function approx(a:Float, b:Float, tol:Float = 1e-6):Bool
 
 @:test function featureGraphProgramTessellatesBulgeArcsShapesAndWinding():Void {
   final prog = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("plate", "extrude", [
+    BlueprintFeature("plate", "extrude", [
       "shape" => Text("rounded_rect"),
       "width" => Units.lengthMm(60.0),
       "height" => Units.lengthMm(40.0),
@@ -76,7 +76,7 @@ function approx(a:Float, b:Float, tol:Float = 1e-6):Bool
         ])
       ])
     ]),
-    new BlueprintFeature("capsule", "extrude", [
+    BlueprintFeature("capsule", "extrude", [
       "points" => List([
         List([Number(-10.0, "length"), Number(-8.0, "length"), Number(0.0, "")]),
         List([Number(10.0, "length"), Number(-8.0, "length"), Number(1.0, "")]),
@@ -102,7 +102,7 @@ function approx(a:Float, b:Float, tol:Float = 1e-6):Bool
 
   // Capsule bulge bounds must hit exact [-18, 18] x [-8, 8] x [0, 12].
   final capsuleOnly = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("capsule", "extrude", [
+    BlueprintFeature("capsule", "extrude", [
       "points" => List([
         List([Number(-10.0, "length"), Number(-8.0, "length"), Number(0.0, "")]),
         List([Number(10.0, "length"), Number(-8.0, "length"), Number(1.0, "")]),
@@ -222,18 +222,18 @@ part "Selective Filleted" #f2 {
 @:test function featureGraphEstimateBoundsHandlesCutRevolveTiltedCylinderAndPatterns():Void {
   // 1. Cut excludes subtracted tool bounds!
   final cutProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("body", "box", [
+    BlueprintFeature("body", "box", [
       "x" => Units.lengthMm(40.0),
       "y" => Units.lengthMm(20.0),
       "z" => Units.lengthMm(10.0)
     ]),
-    new BlueprintFeature("huge_tool", "box", [
+    BlueprintFeature("huge_tool", "box", [
       "x" => Units.lengthMm(500.0),
       "y" => Units.lengthMm(500.0),
       "z" => Units.lengthMm(500.0),
       "ox" => Units.lengthMm(100.0)
     ]),
-    new BlueprintFeature("cut_out", "cut", ["first" => Text("body"), "second" => Text("huge_tool")])
+    BlueprintFeature("cut_out", "cut", ["first" => Text("body"), "second" => Text("huge_tool")])
   ]).unwrap();
   final cutB = FeatureGraphProgram.estimateBounds(cutProg);
   Expect.that(cutB != null);
@@ -248,7 +248,7 @@ part "Selective Filleted" #f2 {
 
   // 2. Partial 180-deg revolve around Z axis: outer radius 25, inner 15, height [0, 12] -> X in [-25, 25], Y in [0, 25].
   final revProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("half_ring", "revolve", [
+    BlueprintFeature("half_ring", "revolve", [
       "points" => List([
         List([Number(15.0, "length"), Number(0.0, "length")]),
         List([Number(25.0, "length"), Number(0.0, "length")]),
@@ -273,7 +273,7 @@ part "Selective Filleted" #f2 {
 
   // 3. Cylinder along X axis with radius 10 from 0 to 50 -> X in [0, 50], Y/Z in [-10, 10].
   final cylProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("shaft", "cylinder", [
+    BlueprintFeature("shaft", "cylinder", [
       "radius" => Units.lengthMm(10.0),
       "from" => Units.lengthMm(0.0),
       "to" => Units.lengthMm(50.0),
@@ -293,12 +293,12 @@ part "Selective Filleted" #f2 {
 
   // 4. Circular pattern (4 copies of a 6x6x8 box at radius 30 around Z, orient=false) -> [-33, 33] x [-33, 33] x [0, 8].
   final patProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("lug", "box", [
+    BlueprintFeature("lug", "box", [
       "x" => Units.lengthMm(6.0),
       "y" => Units.lengthMm(6.0),
       "z" => Units.lengthMm(8.0)
     ]),
-    new BlueprintFeature("ring", "circular_pattern", [
+    BlueprintFeature("ring", "circular_pattern", [
       "source" => Text("lug"),
       "count" => Number(4.0, ""),
       "radius" => Units.lengthMm(30.0),
@@ -393,7 +393,7 @@ part "Face Datum Fallback" #fdf1 {
 @:test function featureGraphLoftAndSelectiveFilletEncodingAndBounds():Void {
   // 1. Multi-section square-to-circle loft encoding, profileLoopZ, JSON wire output, and tight bounds.
   final loftProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("reducer", "loft", [
+    BlueprintFeature("reducer", "loft", [
       "ruled" => Boolean(true),
       "sections" => List([
         Record([
@@ -437,18 +437,18 @@ part "Face Datum Fallback" #fdf1 {
 
   // 2. Selective fillet with feature_tag does NOT consume the referenced tag op!
   final bossProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("base", "box", [
+    BlueprintFeature("base", "box", [
       "x" => Units.lengthMm(60.0),
       "y" => Units.lengthMm(40.0),
       "z" => Units.lengthMm(10.0)
     ]),
-    new BlueprintFeature("boss", "cylinder", [
+    BlueprintFeature("boss", "cylinder", [
       "radius" => Units.lengthMm(10.0),
       "from" => Units.lengthMm(10.0),
       "to" => Units.lengthMm(25.0)
     ]),
-    new BlueprintFeature("body", "fuse", ["first" => Text("base"), "second" => Text("boss")]),
-    new BlueprintFeature("boss_fillet", "fillet", [
+    BlueprintFeature("body", "fuse", ["first" => Text("base"), "second" => Text("boss")]),
+    BlueprintFeature("boss_fillet", "fillet", [
       "source" => Text("body"),
       "radius" => Units.lengthMm(1.5),
       "edges" => List([Text("top")]),
@@ -488,7 +488,7 @@ part "Reducer" #aa11 {
 @:test function featureGraphSweepAndShellEncodingLoweringAndBounds():Void {
   // 1. Hollow circular pipe Sweep along 90-deg bend: pathXyz/pathPointCounts + tight bounds.
   final pipeProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("pipe", "sweep", [
+    BlueprintFeature("pipe", "sweep", [
       "shape" => Text("circle"),
       "radius" => Units.lengthMm(10.0),
       "holes" => List([
@@ -525,7 +525,7 @@ part "Reducer" #aa11 {
 
   // 2. Closed rectangular frame Sweep + bendRadius filleting on interior corners.
   final frameProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("frame", "sweep", [
+    BlueprintFeature("frame", "sweep", [
       "shape" => Text("rect"),
       "width" => Units.lengthMm(8.0),
       "height" => Units.lengthMm(8.0),
@@ -553,19 +553,19 @@ part "Reducer" #aa11 {
 
   // 3. Shell encoding: open faces + feature tag (non-consuming) + outward bounds expansion.
   final shellProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("base", "box", [
+    BlueprintFeature("base", "box", [
       "x" => Units.lengthMm(60.0),
       "y" => Units.lengthMm(40.0),
       "z" => Units.lengthMm(30.0)
     ]),
-    new BlueprintFeature("boss", "box", [
+    BlueprintFeature("boss", "box", [
       "x" => Units.lengthMm(20.0),
       "y" => Units.lengthMm(20.0),
       "z" => Units.lengthMm(10.0),
       "oz" => Units.lengthMm(30.0)
     ]),
-    new BlueprintFeature("joined", "fuse", ["first" => Text("base"), "second" => Text("boss")]),
-    new BlueprintFeature("hollow", "shell", [
+    BlueprintFeature("joined", "fuse", ["first" => Text("base"), "second" => Text("boss")]),
+    BlueprintFeature("hollow", "shell", [
       "source" => Text("joined"),
       "thickness" => Units.lengthMm(3.0),
       "openFaces" => List([Text("top"), Text("front")]),
@@ -648,13 +648,13 @@ part "Named Face Shell" #nfs1 {
 @:test function featureGraphMirrorDraftedExtrudeAndDraftEncodingBoundsAndLowering():Void {
   // 1. Mirror encoding (`plane: "YZ"`, `keepOriginal: true`, tilted normal) & exact reflected/unioned bounds.
   final mirCopyProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("arm", "box", [
+    BlueprintFeature("arm", "box", [
       "x" => Units.lengthMm(30.0),
       "y" => Units.lengthMm(12.0),
       "z" => Units.lengthMm(10.0),
       "align" => List([Text("min"), Text("min"), Text("min")])
     ]),
-    new BlueprintFeature("mir", "mirror", [
+    BlueprintFeature("mir", "mirror", [
       "source" => Text("arm"),
       "plane" => Text("YZ")
     ])
@@ -674,13 +674,13 @@ part "Named Face Shell" #nfs1 {
   }
 
   final mirJoinProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("arm", "box", [
+    BlueprintFeature("arm", "box", [
       "x" => Units.lengthMm(30.0),
       "y" => Units.lengthMm(12.0),
       "z" => Units.lengthMm(10.0),
       "align" => List([Text("min"), Text("min"), Text("min")])
     ]),
-    new BlueprintFeature("sym", "mirror", [
+    BlueprintFeature("sym", "mirror", [
       "source" => Text("arm"),
       "plane" => Text("YZ"),
       "keepOriginal" => Boolean(true)
@@ -696,7 +696,7 @@ part "Named Face Shell" #nfs1 {
 
   // 2. Drafted Extrude (`draft` angle quantity 10deg & negative outward flare -5deg) + exact bounds!
   final draftExtProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("taper", "extrude", [
+    BlueprintFeature("taper", "extrude", [
       "shape" => Text("rect"),
       "width" => Units.lengthMm(40.0),
       "height" => Units.lengthMm(40.0),
@@ -716,7 +716,7 @@ part "Named Face Shell" #nfs1 {
   }
 
   final flareExtProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("flare", "extrude", [
+    BlueprintFeature("flare", "extrude", [
       "shape" => Text("rect"),
       "width" => Units.lengthMm(40.0),
       "height" => Units.lengthMm(40.0),
@@ -734,19 +734,19 @@ part "Named Face Shell" #nfs1 {
 
   // 3. Draft op encoding (neutralOrigin, pull, angle quantity, non-consuming feature tag)
   final draftProg = FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("base", "box", [
+    BlueprintFeature("base", "box", [
       "x" => Units.lengthMm(60.0),
       "y" => Units.lengthMm(40.0),
       "z" => Units.lengthMm(20.0)
     ]),
-    new BlueprintFeature("boss", "box", [
+    BlueprintFeature("boss", "box", [
       "x" => Units.lengthMm(20.0),
       "y" => Units.lengthMm(20.0),
       "z" => Units.lengthMm(15.0),
       "oz" => Units.lengthMm(20.0)
     ]),
-    new BlueprintFeature("joined", "fuse", ["first" => Text("base"), "second" => Text("boss")]),
-    new BlueprintFeature("taper", "draft", [
+    BlueprintFeature("joined", "fuse", ["first" => Text("base"), "second" => Text("boss")]),
+    BlueprintFeature("taper", "draft", [
       "source" => Text("joined"),
       "angle" => Number(5.0 * (Math.PI / 180.0), "angle"),
       "pull" => List([Number(0.0, ""), Number(0.0, ""), Number(1.0, "")]),
@@ -826,14 +826,14 @@ part "Single Wall Draft" #swd1 {
 function expectOk<T>(res:Result<T, String>):T {
   return switch res {
     case Ok(v): v;
-    case Err(e): throw new Exception('Expected Ok, got Err($e)');
+    case Err(e): throw Exception('Expected Ok, got Err($e)');
   };
 }
 
 @:test function featureGraphProgramHelixAndRibEncodingAndLowering():Void {
   // 1. Helix resolution modes: (turns + pitch), (height + turns), (height + pitch), and 3-of-3 consistency
   final springProg = expectOk(FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("coil", "helix", [
+    BlueprintFeature("coil", "helix", [
       "radius" => Units.lengthMm(15.0),
       "turns" => Number(3.0, ""),
       "pitch" => Units.lengthMm(10.0),
@@ -863,7 +863,7 @@ function expectOk<T>(res:Result<T, String>):T {
 
   // Tapered conical left-handed helix with height + turns + startAngle + arbitrary axis + clamped segmentsPerTurn
   final coneProg = expectOk(FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("cone", "helix_sweep", [
+    BlueprintFeature("cone", "helix_sweep", [
       "radius" => Units.lengthMm(20.0),
       "endRadius" => Units.lengthMm(8.0),
       "height" => Units.lengthMm(24.0),
@@ -881,12 +881,12 @@ function expectOk<T>(res:Result<T, String>):T {
 
   // Helix boolean subtract on cylinder target (emits CYLINDER + SWEEP + CUT)
   final threadProg = expectOk(FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("shaft", "cylinder", [
+    BlueprintFeature("shaft", "cylinder", [
       "radius" => Units.lengthMm(12.0),
       "from" => Units.lengthMm(-2.0),
       "to" => Units.lengthMm(22.0)
     ]),
-    new BlueprintFeature("thread", "helix", [
+    BlueprintFeature("thread", "helix", [
       "target" => Text("shaft"),
       "boolean" => Text("subtract"),
       "radius" => Units.lengthMm(12.0),
@@ -907,7 +907,7 @@ function expectOk<T>(res:Result<T, String>):T {
 
   // Inconsistent 3-of-3 (turns * pitch != height) & missing params fail cleanly
   Expect.that(FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("bad", "helix", [
+    BlueprintFeature("bad", "helix", [
       "radius" => Units.lengthMm(10.0),
       "turns" => Number(3.0, ""),
       "pitch" => Units.lengthMm(10.0),
@@ -916,7 +916,7 @@ function expectOk<T>(res:Result<T, String>):T {
     ])
   ]).isErr());
   Expect.that(FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("bad2", "helix", [
+    BlueprintFeature("bad2", "helix", [
       "radius" => Units.lengthMm(10.0),
       "turns" => Number(3.0, ""),
       "wireRadius" => Units.lengthMm(1.0)
@@ -925,13 +925,13 @@ function expectOk<T>(res:Result<T, String>):T {
 
   // 2. Structural Rib encoding: closed gusset (midplane + positive + negative) & open web (straight + L-web + draft)
   final gussetProg = expectOk(FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("base", "box", [
+    BlueprintFeature("base", "box", [
       "x" => Units.lengthMm(40.0),
       "y" => Units.lengthMm(30.0),
       "z" => Units.lengthMm(5.0),
       "oz" => Units.lengthMm(-5.0)
     ]),
-    new BlueprintFeature("gusset", "rib", [
+    BlueprintFeature("gusset", "rib", [
       "target" => Text("base"),
       "plane" => Text("XZ"),
       "points" => List([
@@ -956,13 +956,13 @@ function expectOk<T>(res:Result<T, String>):T {
   }
 
   final webProg = expectOk(FeatureGraphProgram.fromFeatures([
-    new BlueprintFeature("plate", "box", [
+    BlueprintFeature("plate", "box", [
       "x" => Units.lengthMm(60.0),
       "y" => Units.lengthMm(50.0),
       "z" => Units.lengthMm(5.0),
       "oz" => Units.lengthMm(-5.0)
     ]),
-    new BlueprintFeature("web", "rib", [
+    BlueprintFeature("web", "rib", [
       "target" => Text("plate"),
       "path" => List([
         List([Number(-20.0, "length"), Number(0.0, "length")]),

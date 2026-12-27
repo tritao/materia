@@ -13,14 +13,14 @@ class SheetRouterAtcChecks {
     if (!ok) throw 'SR7: $message';
   }
   static function tools():Array<RouterTool> {
-    var result = SheetRouterAtc.savedTools(SheetRouterAtc.savedState(std.fs.Files
+    final result = SheetRouterAtc.savedTools(SheetRouterAtc.savedState(std.fs.Files
       .readText("manufacturing/machinekit/examples/sheet-router/atc/tool-table.json").unwrap()));
     result[0].measuredGaugeTipMm = 120;
     return result;
   }
   static function policy():Void {
-    var machine = new SheetRouter();
-    var cases = [
+    final machine = SheetRouter();
+    final cases = [
       {inject: "missing_tool", expected: "missing_tool"},
       {inject: "occupied_return_pocket", expected: "occupied_return_pocket"},
       {inject: "clamp_timeout", expected: "clamped_timeout"},
@@ -37,10 +37,12 @@ class SheetRouterAtcChecks {
       {inject: "axis_lease_missing", expected: "axis_lease_missing"},
       {inject: "axis_lease_lost", expected: "axis_lease_lost"}
     ];
-    var results:Array<{injection:String, result:RouterAtcRunResult}> = [];
+    final results:Array<{injection:String, result:RouterAtcRunResult}> = [];
     for (c in cases) {
-      var saved = "", atc = new SheetRouterAtc(machine, tools(), 1, json -> saved = json);
-      var sim = new SheetRouterAtcSimulation(atc, "", false, c.inject), result = sim.run(3);
+      var saved = "";
+      final atc = SheetRouterAtc(machine, tools(), 1, json -> saved = json);
+      final sim = SheetRouterAtcSimulation(atc, "", false, c.inject);
+      final result = sim.run(3);
       check(atc.fault == c.expected, '${c.inject}: expected ${c.expected}, got ' + atc.fault + ' trace=' + atc.trace);
       check(!atc.release
         && !atc.spindleRun && atc.motionAbort && atc.recoveryRequired && !result.ack && !atc.actuatorCommandsEnabled(),
@@ -51,60 +53,64 @@ class SheetRouterAtcChecks {
       }
       results.push({injection: c.inject, result: result});
     }
-    var writes = 0, saved = "", failed = new SheetRouterAtc(machine, tools(), 1, json -> {
+    var writes = 0;
+    var saved = "";
+    final failed = SheetRouterAtc(machine, tools(), 1, json -> {
       writes++;
       if (writes == 4) throw "injected disk failure";
       saved = json;
     });
-    var disk = new SheetRouterAtcSimulation(failed, "", false).run(3);
+    final disk = SheetRouterAtcSimulation(failed, "", false).run(3);
     check(failed.fault == "persistence_failed" && failed.loaded == 3 && !disk.ack,
       "completed physical exchange is not acknowledged when the final durable commit fails");
-    var recovered = SheetRouterAtc.fromJson(machine, saved, json -> {}), denied = false;
+    final recovered = SheetRouterAtc.fromJson(machine, saved, json -> {});
+    var denied = false;
     check(recovered.recoveryRequired, "interrupted state is not silently resumed");
     check(recovered.motionAbort && !recovered.actuatorCommandsEnabled() && !recovered.release && !recovered.spindleRun,
       "loading an interrupted checkpoint holds motion and cannot apply default actuator targets");
-    var outside = new SheetRouterAtc(machine, tools(), 1, json -> {}),
-      outsidePlant = new SheetRouterAtcSimulation(outside,
-        "",
-        false);
+    final outside = SheetRouterAtc(machine, tools(), 1, json -> {});
+    final outsidePlant = SheetRouterAtcSimulation(outside,
+      "",
+      false);
     check(!outside.actuatorCommandsEnabled(), "construction does not arm actuator targets");
     outside.request(3, 0, outsidePlant.feedback(), [100, machine.routerSpec.workY + 100, 0]);
     check(outside.fault == "change_start_outside_work_area" && outside.motionAbort
       && !outside.actuatorCommandsEnabled(),
       "an exchange cannot start from an unvalidated service-bay pose");
     try {
-      new SheetRouterAtcSimulation(recovered, "", false).run(1);
+      SheetRouterAtcSimulation(recovered, "", false).run(1);
     } catch (_:Exception) {
       denied = true;
     }
     check(denied, "in-progress disk state needs explicit physical recovery");
-    var controller = new CncController(),
-      noop = new SheetRouterAtc(machine, tools(), 1, json -> {
-        for (t in SheetRouterAtc.savedState(json).tools) {
-          var measured = t.measuredGaugeTipMm;
-          if (measured != null) controller.setToolLength(t.number, measured / 1000);
-        }
-      });
-    var noChangePlant = new SheetRouterAtcSimulation(noop, "", false), noChange = noChangePlant.run(1);
+    final controller = CncController();
+    final noop = SheetRouterAtc(machine, tools(), 1, json -> {
+      for (t in SheetRouterAtc.savedState(json).tools) {
+        final measured = t.measuredGaugeTipMm;
+        if (measured != null) controller.setToolLength(t.number, measured / 1000);
+      }
+    });
+    final noChangePlant = SheetRouterAtcSimulation(noop, "", false);
+    final noChange = noChangePlant.run(1);
     check(noChange.ack && !noop.release && Math.abs(controller.toolLength(1) - 0.12) < 1e-9,
       "same-tool acknowledgement still applies the measured H value");
     check(!noop.acknowledge("cnc.tool_change.1", noop.requestSerial - 1, noChangePlant.now, noChangePlant.feedback()),
       "a previous request cannot acknowledge a new barrier");
-    var lostClamp = noChangePlant.feedback();
+    final lostClamp = noChangePlant.feedback();
     lostClamp.clamped = false;
     check(!noop.acknowledge("cnc.tool_change.1",
       noop.requestSerial, noChangePlant.now, lostClamp) && noop.fault == "completion_feedback_lost",
       "completion feedback is revalidated at acknowledgement");
-    var unmeasured = tools();
+    final unmeasured = tools();
     unmeasured[0].measuredGaugeTipMm = null;
-    var unknownLength = new SheetRouterAtc(machine, unmeasured, 1, json -> {});
-    new SheetRouterAtcSimulation(unknownLength, "", false).run(1);
+    final unknownLength = SheetRouterAtc(machine, unmeasured, 1, json -> {});
+    SheetRouterAtcSimulation(unknownLength, "", false).run(1);
     check(unknownLength.fault == "tool_length_unmeasured" && !unknownLength.complete,
       "same-tool unmeasured request fails without hanging");
-    var cold = new SheetRouterAtc(machine, tools(), 0, json -> {}),
-      coldResult = new SheetRouterAtcSimulation(cold,
-        "",
-        false).run(3);
+    final cold = SheetRouterAtc(machine, tools(), 0, json -> {});
+    final coldResult = SheetRouterAtcSimulation(cold,
+      "",
+      false).run(3);
     check(coldResult.ack && cold.loaded == 3 && cold.pocketOwner[0] == 1 && cold.pocketOwner[2] == 0,
       "empty spindle pickup confirms released drawbar before insertion");
     std.fs.Files.writeText("build/sheet-router-work/sr7/faults.json",
@@ -121,27 +127,30 @@ class SheetRouterAtcChecks {
   static function sequence():Void {
     var sampler = std.process.Environment.variable("SHEET_ROUTER_PLANNER_SAMPLE");
     if (sampler == null) sampler = "build/sheet-router-work/sr7/planner-sample";
-    var reports:Array<{
+    final reports:Array<{
       workY:Float,
       result:RouterAtcRunResult,
       trace:Array<String>,
       measuredGaugeTipMm:Null<Float>
     }> = [];
-    var selectedBed = std.process.Environment.arguments().contains("--bed2600")
+    final selectedBed = std.process.Environment.arguments().contains("--bed2600")
       ? 2600 : std.process.Environment.arguments().contains("--bed3150") ? 3150 : 0;
-    var evidencePath = selectedBed
+    final evidencePath = selectedBed
       == 0 ? "build/sheet-router-work/sr7/sequence.json" : 'build/sheet-router-work/sr7/sequence-y$selectedBed.json';
-    var expectedChanges = selectedBed == 0 ? 4 : 2;
+    final expectedChanges = selectedBed == 0 ? 4 : 2;
     for (bed in [2600.0, 3150.0]) {
       if (selectedBed != 0 && selectedBed != bed) continue;
-      var machine = new SheetRouter(new SheetRouterSpec(bed)), inventory = tools();
-      var controller = new CncController(), statePath = 'build/sheet-router-work/sr7/state-y${bed.toInt()}.json';
-      var atc = new SheetRouterAtc(machine, inventory, 1, SheetRouterAtcState.checkpoint(statePath, controller));
-      var physical = new SheetRouterAtcAssembly(machine, inventory), state = new AssemblyState(physical.definition);
-      var clearance = new GantryClearanceChecks(machine, physical.definition, physical.interfaces);
+      final machine = SheetRouter(SheetRouterSpec(bed));
+      final inventory = tools();
+      final controller = CncController();
+      final statePath = 'build/sheet-router-work/sr7/state-y${bed.toInt()}.json';
+      final atc = SheetRouterAtc(machine, inventory, 1, SheetRouterAtcState.checkpoint(statePath, controller));
+      final physical = SheetRouterAtcAssembly(machine, inventory);
+      final state = AssemblyState(physical.definition);
+      final clearance = GantryClearanceChecks(machine, physical.definition, physical.interfaces);
       var time = 0.0;
       try {
-        var poses:Array<{label:String, q:Array<Float>, cover:Float, loaded:Int}> = [];
+        final poses:Array<{label:String, q:Array<Float>, cover:Float, loaded:Int}> = [];
         function pose(fixture:SheetRouterAtc, q:Array<Float>, label:String, cover:Float = 0):Void {
           state.setJoint("x", q[0]);
           state.setJoint("y", q[1]);
@@ -188,12 +197,13 @@ class SheetRouterAtcChecks {
           continue;
         }
         for (t in inventory) {
-          var returning = new SheetRouterAtc(machine, inventory, t.number, json -> {}),
-            empty = new SheetRouterAtc(machine,
-              inventory,
-              0,
-              json -> {});
-          var seat = atc.pocketGauge(t.number), entry = atc.approachGauge(t.number, seat[2] - 55);
+          final returning = SheetRouterAtc(machine, inventory, t.number, json -> {});
+          final empty = SheetRouterAtc(machine,
+            inventory,
+            0,
+            json -> {});
+          final seat = atc.pocketGauge(t.number);
+          final entry = atc.approachGauge(t.number, seat[2] - 55);
           pose(returning, entry, 'return high approach T${t.number}');
           for (lift in [55.0, 27.5, 0.0]) {
             pose(returning,
@@ -207,7 +217,7 @@ class SheetRouterAtcChecks {
               'pickup taper T${t.number} $lift');
           }
         }
-        var empty = new SheetRouterAtc(machine, inventory, 0, json -> {});
+        final empty = SheetRouterAtc(machine, inventory, 0, json -> {});
         for (cover in [0.0, 150.0, 300.0, 450.0, 600.0]) pose(empty, [0, 0, 0], "filled-rack cover", cover);
         std.fs.Files.writeText('build/sheet-router-work/sr7/pocket-poses-y${bed.toInt()}.json',
           std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({status: "PASS", poses: poses}),
@@ -219,17 +229,17 @@ class SheetRouterAtcChecks {
         state.setJoint("y", bed / 2);
         state.setJoint("z", 200);
         for (number in [3, 1]) {
-          var sim = new SheetRouterAtcSimulation(atc,
-            sampler, true, "", time, physical, state, clearance),
-            result = sim.run(number);
+          final sim = SheetRouterAtcSimulation(atc,
+            sampler, true, "", time, physical, state, clearance);
+          final result = sim.run(number);
           time = sim.now + 0.1;
           check(atc.complete && atc.loaded == number && result.ack, 'Y$bed T$number confirmed and acknowledged');
-          var expected = number == 3 ? 120.003 : 119.996;
+          final expected = number == 3 ? 120.003 : 119.996;
           check(Math.abs(controller.toolLength(number) * 1000 - expected) < 1e-7,
             'Y$bed measured H$number applied in SI before acknowledgement');
           check(Math.abs(controller.toolForH(number).diameter * 1000 - atc.tool(number).diameterMm) < 1e-8,
             "tool diameter applied without inventing flute reach");
-          var compiled = cnckit.CncCompiler.compileDetailed('G21 G90\nT$number M6\nG43 H$number\nG0 Z10\nM2\n',
+          final compiled = cnckit.CncCompiler.compileDetailed('G21 G90\nT$number M6\nG43 H$number\nG0 Z10\nM2\n',
             controller);
           check(compiled.diagnostics.length == 0, "next CNC segment compiles without diagnostics");
           var applied = false;
@@ -241,7 +251,7 @@ class SheetRouterAtcChecks {
           check(applied, "next CNC segment compiles with the newly measured G43 H value");
           check(result.relativeTimeError <= 0.1 && result.maximumTransferJumpMm < 1e-5,
             "timing and continuous body handoff");
-          var restored = SheetRouterAtcState.load(machine, statePath, new CncController());
+          final restored = SheetRouterAtcState.load(machine, statePath, CncController());
           check(restored.loaded == number && !restored.recoveryRequired,
             "completed inventory survives atomic persistence");
           reports.push({
@@ -282,9 +292,10 @@ class SheetRouterAtcChecks {
   static function coverAndSetter():Void {
     var assertions = 0;
     for (bed in [2600.0, 3150.0]) {
-      var machine = new SheetRouter(new SheetRouterSpec(bed)), definition = machine.definition();
-      var state = new AssemblyState(definition);
-      var clearance = new GantryClearanceChecks(machine,
+      final machine = SheetRouter(SheetRouterSpec(bed));
+      final definition = machine.definition();
+      final state = AssemblyState(definition);
+      final clearance = GantryClearanceChecks(machine,
         definition,
         [
           {a: "shoeLiftCylinder", b: "shoeLiftRod"},
@@ -303,8 +314,8 @@ class SheetRouterAtcChecks {
         assertions++;
       }
       state.setJoint("rackCoverLift", 0);
-      var trigger = state.worldConnector("setter", "trigger");
-      var target = machine.gaugeCoordinates(F.translation(trigger.x,
+      final trigger = state.worldConnector("setter", "trigger");
+      final target = machine.gaugeCoordinates(F.translation(trigger.x,
         trigger.y,
         trigger.z + machine.routerSpec.longestTool));
       if (target[0] < 0 || target[0] > 1600 || target[1] < 0

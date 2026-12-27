@@ -9,19 +9,17 @@ import std.collections.ReadonlyArray;
     so every cam takes the same path; the cosine cam reproduces `v = -(w0/2) sin 2 delta`. */
 class WaveDeformation {
   static final TABLE = 512;
-  public final cam:Cam;
   /** Neutral-line radius, mm. */
   public final neutralRadius:Float;
   final nodes:Array<Float> = [];
   final step:Float;
   final breaks:ReadonlyArray<Float>;
 
-  public function new(cam:Cam, neutralRadius:Float) {
+  public function new(public final cam:Cam, neutralRadius:Float) {
     if (!Math.isFinite(neutralRadius)
       || neutralRadius <= cam.w0()) {
       throw "neutral radius must exceed the cam amplitude";
     }
-    this.cam = cam;
     this.neutralRadius = neutralRadius;
     breaks = cam.breakpoints();
     step = Math.PI / 2 / TABLE;
@@ -34,7 +32,7 @@ class WaveDeformation {
 
   /** Integral of w from 0 to x, x in [0, pi/2]. */
   function accumulated(x:Float):Float {
-    var k = Math.min(TABLE - 1, Math.floor(x / step)).toInt();
+    final k = Math.min(TABLE - 1, Math.floor(x / step)).toInt();
     return nodes[k] + Quadrature.integrate(s -> cam.w(s), k * step, x, breaks, step);
   }
 
@@ -45,7 +43,7 @@ class WaveDeformation {
   public function dw(delta:Float):Float return cam.dw(delta);
 
   public function v(delta:Float):Float {
-    var x = delta - Math.PI * Math.floor(delta / Math.PI);
+    final x = delta - Math.PI * Math.floor(delta / Math.PI);
     return x <= Math.PI / 2 ? -accumulated(x) : accumulated(Math.PI - x);
   }
 
@@ -54,12 +52,14 @@ class WaveDeformation {
   /** Relative length error of the deformed neutral line, exact arc length against 2 pi rn.
       Zero to first order by construction; the remainder is second order in w0 / rn. */
   public function lengthStrain(samples:Int = 4096):Float {
-    var n = neutralRadius, sum = 0.0;
+    final n = neutralRadius;
+    var sum = 0.0;
     for (i in 0...samples) {
-      var d = 2 * Math.PI * (i + 0.5) / samples;
-      var vv = v(d);
+      final d = 2 * Math.PI * (i + 0.5) / samples;
+      final vv = v(d);
       // dP/d(delta) = (w' - v) e_r + (rn + w + v') e_phi, and w + v' = 0 leaves rn on e_phi.
-      var dr = dw(d) - vv, dt = n;
+      final dr = dw(d) - vv;
+      final dt = n;
       sum += Math.sqrt(dr * dr + dt * dt) * 2 * Math.PI / samples;
     }
     return sum / (2 * Math.PI * n) - 1;

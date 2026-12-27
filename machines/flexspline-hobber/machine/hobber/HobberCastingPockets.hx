@@ -17,57 +17,62 @@ class HobberCastingPockets {
 
   public static function plinth(skeleton:HobberSkeleton, width:Float, _depth:Float,
       height:Float):Array<CastingFeature> {
-    var layout = skeleton.xNominal();
-    var wall = WALL;
-    var footInset = 120.0, footBossHalf = MineralCastBed.FOOT_BOSS_WIDTH / 2;
-    var tableHalf = MineralCastBed.TABLE_INSERT_WIDTH / 2 + MineralCastBed.SOURCE_STEEL_COVER_MM,
-      ribHalf = MineralCastBed.PLINTH_CORE_WEB / 2;
-    var driveRibHalf = MineralCastBed.DRIVE_RIB_HALF_WIDTH;
-    var railCentre = skeleton.bedRailCentre, railBeamHalf = MineralCastBed.BED_RAIL_BEAM_WIDTH / 2;
-    var webCentre = 112.5;
-    var frontDeckRibX = 100.0, middleDeckRibX = 160.0, rearDeckRibX = 220.0, deckRibY = 80.0;
-    var deckRibHalf = DECK_RIB_WIDTH / 2;
-    var xFrontWall = -width / 2 + wall;
-    var xTableFront = -tableHalf - layout.bedCentre;
-    var xTableRear = tableHalf - layout.bedCentre;
-    var xCentreWebRight = ribHalf;
-    var xDriveRibRear = layout.floatingCentre - layout.bedCentre + driveRibHalf;
-    var xFrontDeckRibLeft = frontDeckRibX - deckRibHalf;
-    var xFrontDeckRibRight = frontDeckRibX + deckRibHalf;
-    var xMiddleDeckRibLeft = middleDeckRibX - deckRibHalf;
-    var xMiddleDeckRibRight = middleDeckRibX + deckRibHalf;
-    var xRearDeckRibLeft = rearDeckRibX - deckRibHalf;
-    var xRearDeckRibRight = rearDeckRibX + deckRibHalf;
-    var xRearFootFront = width / 2 - footInset - footBossHalf;
-    var xMotorRibFront = layout.screwStart - layout.bedCentre - driveRibHalf;
+    final layout = skeleton.xNominal();
+    final wall = WALL;
+    final footInset = 120.0;
+    final footBossHalf = MineralCastBed.FOOT_BOSS_WIDTH / 2;
+    final tableHalf = MineralCastBed.TABLE_INSERT_WIDTH / 2 + MineralCastBed.SOURCE_STEEL_COVER_MM;
+    final ribHalf = MineralCastBed.PLINTH_CORE_WEB / 2;
+    final driveRibHalf = MineralCastBed.DRIVE_RIB_HALF_WIDTH;
+    final railCentre = skeleton.bedRailCentre;
+    final railBeamHalf = MineralCastBed.BED_RAIL_BEAM_WIDTH / 2;
+    final webCentre = 112.5;
+    final frontDeckRibX = 100.0;
+    final middleDeckRibX = 160.0;
+    final rearDeckRibX = 220.0;
+    final deckRibY = 80.0;
+    final deckRibHalf = DECK_RIB_WIDTH / 2;
+    final xFrontWall = -width / 2 + wall;
+    final xTableFront = -tableHalf - layout.bedCentre;
+    final xTableRear = tableHalf - layout.bedCentre;
+    final xCentreWebRight = ribHalf;
+    final xDriveRibRear = layout.floatingCentre - layout.bedCentre + driveRibHalf;
+    final xFrontDeckRibLeft = frontDeckRibX - deckRibHalf;
+    final xFrontDeckRibRight = frontDeckRibX + deckRibHalf;
+    final xMiddleDeckRibLeft = middleDeckRibX - deckRibHalf;
+    final xMiddleDeckRibRight = middleDeckRibX + deckRibHalf;
+    final xRearDeckRibLeft = rearDeckRibX - deckRibHalf;
+    final xRearDeckRibRight = rearDeckRibX + deckRibHalf;
+    final xRearFootFront = width / 2 - footInset - footBossHalf;
+    final xMotorRibFront = layout.screwStart - layout.bedCentre - driveRibHalf;
     // The pocket stops a full cover land before the actual relocated socket tail.
-    var socketHalf = Math.max(MineralCastBed.TRAY_SOCKET_OUTSIDE_DIAMETER,
+    final socketHalf = Math.max(MineralCastBed.TRAY_SOCKET_OUTSIDE_DIAMETER,
       MineralCastBed.TRAY_SOCKET_TAIL_WIDTH) / 2;
-    var xRearSocketStart = width
+    final xRearSocketStart = width
       / 2 - MineralCastBed.TRAY_SOCKET_END_INSET - socketHalf - MineralCastBed.SOURCE_STEEL_COVER_MM;
-    var xRearWall = width / 2 - wall;
-    var xWellFront = MineralCastBed.WORK_WELL_CENTRE_X - layout.bedCentre - MineralCastBed.WORK_WELL_WIDTH / 2;
-    var xFrontSocketEnd = xWellFront;
-    var yLeftRailInside = -railCentre + railBeamHalf;
-    var yLeftTable = -tableHalf;
-    var yLeftWebOutside = -webCentre - ribHalf;
-    var yLeftDeckRibOutside = -deckRibY - deckRibHalf;
-    var yLeftWebInside = -webCentre + ribHalf;
-    var yLeftDeckRibInside = -deckRibY + deckRibHalf;
-    var yRightDeckRibInside = deckRibY - deckRibHalf;
-    var yRightWebInside = webCentre - ribHalf;
-    var yRightDeckRibOutside = deckRibY + deckRibHalf;
-    var yRightWebOutside = webCentre + ribHalf;
-    var yRightTable = tableHalf;
-    var yRightRailInside = railCentre - railBeamHalf;
-    var zFloor = MineralCastBed.PLINTH_CORE_FLOOR;
-    var zFootRoof = MineralCastBed.FOOT_SUPPORT_TOP;
-    var zCapSole = MineralCastBed.DRIVE_CAP_UNDERSIDE;
-    var zCapTop = DRIVE_CAP_TOP;
-    var zSocketSole = height - SOCKET_BOSS_DEPTH;
+    final xRearWall = width / 2 - wall;
+    final xWellFront = MineralCastBed.WORK_WELL_CENTRE_X - layout.bedCentre - MineralCastBed.WORK_WELL_WIDTH / 2;
+    final xFrontSocketEnd = xWellFront;
+    final yLeftRailInside = -railCentre + railBeamHalf;
+    final yLeftTable = -tableHalf;
+    final yLeftWebOutside = -webCentre - ribHalf;
+    final yLeftDeckRibOutside = -deckRibY - deckRibHalf;
+    final yLeftWebInside = -webCentre + ribHalf;
+    final yLeftDeckRibInside = -deckRibY + deckRibHalf;
+    final yRightDeckRibInside = deckRibY - deckRibHalf;
+    final yRightWebInside = webCentre - ribHalf;
+    final yRightDeckRibOutside = deckRibY + deckRibHalf;
+    final yRightWebOutside = webCentre + ribHalf;
+    final yRightTable = tableHalf;
+    final yRightRailInside = railCentre - railBeamHalf;
+    final zFloor = MineralCastBed.PLINTH_CORE_FLOOR;
+    final zFootRoof = MineralCastBed.FOOT_SUPPORT_TOP;
+    final zCapSole = MineralCastBed.DRIVE_CAP_UNDERSIDE;
+    final zCapTop = DRIVE_CAP_TOP;
+    final zSocketSole = height - SOCKET_BOSS_DEPTH;
     // Retain the full wall below the recessed tray seats, not only below the top.
-    var zRoof = height - wall - machinekit.enclosure.TraySeat.DEPTH;
-    var zWellFloor = MineralCastBed.TABLE_WELL_FLOOR_HEIGHT;
+    final zRoof = height - wall - machinekit.enclosure.TraySeat.DEPTH;
+    final zWellFloor = MineralCastBed.TABLE_WELL_FLOOR_HEIGHT;
     return [
       pocket("pocket-centreWebRight-leftCap-capTop",
         xCentreWebRight,

@@ -25,22 +25,22 @@ class ErobActuator extends MachineAssembly {
       ?overrides:ComponentValues, ?range:Float, ?acceleration:Float) {
     super();
     jointId = joint;
-    var values = overrides?.copy() ?? new ComponentValues();
+    final values = overrides?.copy() ?? ComponentValues();
     values.setToken("ratio", '$ratio').setToken("encoderBits", '$encoderBits').setBoolean("brake",
       brake);
-    housing = new ErobActuatorPart(values.copy().setToken("variant", ErobActuatorPart.HOUSING));
-    output = new ErobActuatorPart(values.copy().setToken("variant", ErobActuatorPart.OUTPUT));
+    housing = ErobActuatorPart(values.copy().setToken("variant", ErobActuatorPart.HOUSING));
+    output = ErobActuatorPart(values.copy().setToken("variant", ErobActuatorPart.OUTPUT));
     addComponent("housing", housing);
     addComponent("output", output);
     addMemberConnector("housing", "rotation", AssemblyFrames.axial(0, 0, 0));
-    var row = housing.ratioRow;
+    final row = housing.ratioRow;
     addMateOnAxis(joint,
       range == null ? AssemblyJointType.Continuous : AssemblyJointType.Revolute,
       "housing",
       "rotation",
       "output",
       "axis",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       0,
       {
         lower: range == null ? null : -range,

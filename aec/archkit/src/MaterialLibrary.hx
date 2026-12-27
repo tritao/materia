@@ -40,7 +40,7 @@ class MaterialLibrary {
       frame:String, panel:String, trim:String, casing:String = "",
       threshold:String = ""):Null<bimkit.core.OpeningMaterials> {
     if (frame == "" && panel == "" && trim == "" && casing == "" && threshold == "") return null;
-    return new bimkit.core.OpeningMaterials(links.get(frame)?.definition, links.get(panel)?.definition,
+    return bimkit.core.OpeningMaterials(links.get(frame)?.definition, links.get(panel)?.definition,
       links.get(trim)?.definition, links.get(casing)?.definition, links.get(threshold)?.definition);
   }
 
@@ -70,13 +70,13 @@ class MaterialLibrary {
 
   internal static function resolve(input:BuildingInput):Result<Map<String, {definition:MaterialDef,
     ref:MaterialRef}>, String> {
-    final local = new Map<String, MaterialDef>();
+    final local = Map<String, MaterialDef>();
     for (item in input.material) {
       final id = try Plan.identity(item.header);
       local.set(id, try MaterialProperties.basic(id, item.header.labels[0], try rgb(item.color), item.density));
     }
-    final catalog = new Map<String, MaterialDef>();
-    final links = new Map<String, {definition:MaterialDef, ref:MaterialRef}>();
+    final catalog = Map<String, MaterialDef>();
+    final links = Map<String, {definition:MaterialDef, ref:MaterialRef}>();
     function resolveLink(value:String, owner:String):Result<Bool, String> {
       if (value == "" || links.exists(value)) return Ok(false);
       final ref = MaterialRef.resolve(value, local.exists(value));

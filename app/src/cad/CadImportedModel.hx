@@ -24,36 +24,36 @@ class CadImportedModel implements CadSessionModel {
   public function new(document:Document) this.document = document;
 
   public static function create(path:String):CadImportedModel {
-    var stepText = FileAccess.readText(path);
-    var document = new Document();
+    final stepText = FileAccess.readText(path);
+    final document = Document();
     try {
-      document.setOutput(document.add(new ImportedShapeFeature(stepText)));
+      document.setOutput(document.add(ImportedShapeFeature(stepText)));
       document.recompute();
-      return new CadImportedModel(document);
+      return CadImportedModel(document);
     } catch (error:Exception) {
       document.close();
       throw error;
     }
   }
 
-  public static function decode(graph:String):CadImportedModel return new CadImportedModel(CadGraphSnapshot.decode(graph));
+  public static function decode(graph:String):CadImportedModel return CadImportedModel(CadGraphSnapshot.decode(graph));
 
   static inline final PRODUCT = "supplier.motedis.product";
 
   public function setSupplierProduct(product:machinekit.catalog.MotedisCatalog.MotedisProduct):Void {
-    var element = document.createObject("Supplier product identity");
+    final element = document.createObject("Supplier product identity");
     element.setProperty(cadkit.parametric.TypedProperty.text(PRODUCT,
       std.json.Json.print(CanonicalJson.toJsonValue({version: 1, product: product}))));
   }
 
   public function supplierProduct():Null<machinekit.catalog.MotedisCatalog.MotedisProduct> {
     for (element in document.allElements()) {
-      var property = element.property(PRODUCT);
+      final property = element.property(PRODUCT);
       if (property != null) {
-        var payload = JsonText.parse(property.value.asString(), "the supplier identity snapshot").asObject();
+        final payload = JsonText.parse(property.value.asString(), "the supplier identity snapshot").asObject();
         if (payload == null || payload.int("version") != 1) throw "Unsupported supplier identity snapshot";
-        var product = payload.object("product");
-        var sku = product?.string("sku");
+        final product = payload.object("product");
+        final sku = product?.string("sku");
         if (product == null || sku == null || product.string("id") != "motedis:" + sku)
           throw "Invalid supplier identity snapshot";
         return machinekit.catalog.MotedisProductCodec
@@ -70,7 +70,7 @@ class CadImportedModel implements CadSessionModel {
   public function close():Void document.close();
 
   public function geometryFor(source:Shape, ?preview:Bool):GeometryData {
-    var started = std.time.Clock.unixTime();
+    final started = std.time.Clock.unixTime();
     var mesh:cadkit.Mesh;
     try {
       mesh = source.tessellate(preview == true ? 0.5 : 0.1, preview == true ? 0.75 : 0.35);
@@ -79,9 +79,9 @@ class CadImportedModel implements CadSessionModel {
       lastTessellationSeconds = std.time.Clock.unixTime() - started;
       throw error;
     }
-    var conversionStarted = std.time.Clock.unixTime();
+    final conversionStarted = std.time.Clock.unixTime();
     try {
-      var result = CadSceneGeometry.fromMesh(mesh, source);
+      final result = CadSceneGeometry.fromMesh(mesh, source);
       lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       return result;
     } catch (error:Exception) {

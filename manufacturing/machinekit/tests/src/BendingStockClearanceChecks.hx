@@ -10,25 +10,27 @@ class BendingStockClearanceChecks {
 
   public static function run():Void {
     BendingSupportClearanceChecks.run();
-    var tool = new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50));
-    var contacts = BendingStockClearance.contacts(tool);
+    final tool = BendingVacuumTool().build(machinekit.robotics.RobotFlange(50));
+    final contacts = BendingStockClearance.contacts(tool);
     if (contacts.length != 4 || contacts.contains("bar") || !contacts.contains("cup1"))
       throw "Stock clearance must use the mounted tool's typed suction facets";
     for (described in [false, true]) {
       for (barGap in [0.0026, 0.01]) {
-        var scene = new CollisionDescription(0.005), carrier = scene.addBody("tool", 0, false);
-        var cup = scene.addObject("cup", carrier, new Transform3(0, 0, 0.002 + BendingVacuumTool.HOLD_GAP_METRES),
+        final scene = CollisionDescription(0.005);
+        final carrier = scene.addBody("tool", 0, false);
+        final cup = scene.addObject("cup", carrier, Transform3(0, 0, 0.002 + BendingVacuumTool.HOLD_GAP_METRES),
           CollisionGeometry.Box(0.005, 0.005, 0.002));
-        var bar = scene.addObject("bar", carrier, new Transform3(0, 0, barGap + 0.002),
+        final bar = scene.addObject("bar", carrier, Transform3(0, 0, barGap + 0.002),
           CollisionGeometry.Box(0.02, 0.02, 0.002));
         scene.setObjectRule(cup, bar, collisionkit.CollisionPairRule.Allow, collisionkit.CollisionPairStatus.Rigid);
-        var stock = scene.addFixed("stock", new Transform3(0, 0, -0.001),
+        final stock = scene.addFixed("stock", Transform3(0, 0, -0.001),
           CollisionGeometry.Box(0.1, 0.1, 0.001), 2);
         if (described) BendingStockClearance.describe(scene, [stock], [cup]);
-        var world = new NativeCollisionWorld(), build = scene.build(world);
+        final world = NativeCollisionWorld();
+        final build = scene.build(world);
         defer world.dispose();
         if (!described) BendingStockClearance.apply(world, [build.objects[stock]], [build.objects[cup]]);
-        var hit = world.violation(new CollisionMargins(3, 0.005));
+        final hit = world.violation(CollisionMargins(3, 0.005));
         if (barGap < 0.005) {
           if (hit == null || (hit.a != build.objects[bar] && hit.b != build.objects[bar]) || hit.required != 0.005)
             throw 'A 2.6 mm bar gap must be rejected at the 5 mm air margin despite a valid cup: described=$described bar=${build.objects[bar]} hit=${hit == null ? "null" : hit.a + "/" + hit.b + " distance=" + hit.distance + " required=" + hit.required}';

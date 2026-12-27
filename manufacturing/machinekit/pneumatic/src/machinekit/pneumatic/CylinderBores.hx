@@ -12,7 +12,7 @@ class CylinderBores {
    */
   public static function record(b:DocumentBuilder, bore:Float, rodBore:Float, cap:Float, length:Float,
       overrun:Float):Feature
-    return new Outline(0, cap).line(bore / 2, cap).line(bore / 2, length - cap).line(rodBore / 2,
+    return Outline(0, cap).line(bore / 2, cap).line(bore / 2, length - cap).line(rodBore / 2,
       length - cap).line(rodBore / 2, length + overrun)
       .line(0, length + overrun).close().turned(b);
 }

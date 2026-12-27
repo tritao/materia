@@ -20,26 +20,24 @@ typedef ExtrusionLibraryEntry = {
  * Each insertion owns its definition, so subsequent length edits affect only that occurrence.
  */
 class ExtrusionLibrary {
-  public final document:Document;
   var last:Null<{id:String, length:Float}>;
 
-  public function new(document:Document) {
+  public function new(public final document:Document) {
     if (document == null) throw "Extrusion library needs a document";
     ExtrusionComponents.registerDefault();
-    this.document = document;
   }
 
   public static function search(query:String = "", ?series:String, ?kind:String):Array<ExtrusionLibraryEntry> {
-    var entries:Array<ExtrusionLibraryEntry> = [];
+    final entries:Array<ExtrusionLibraryEntry> = [];
     for (id in ExtrusionCatalog.catalog().designations()) {
-      var profile = new ExtrusionProfile(id);
+      final profile = ExtrusionProfile(id);
       entries.push({
         id: 'profile:$id',
         title: profile.profileDescription(),
         series: profile.series.id,
         kind: "profile",
         type: ExtrusionMember.recipeType(),
-        values: new ExtrusionMember(id).values()
+        values: ExtrusionMember(id).values()
       });
       entries.push({
         id: 'cap:$id',
@@ -72,20 +70,20 @@ class ExtrusionLibrary {
         });
       }
     }
-    var words = splitWords(query);
+    final words = splitWords(query);
     return [for (entry in entries) if ((series == null || entry.series == series)
       && (kind == null || entry.kind == kind) && matches(entry, words)) entry];
   }
 
   static function splitWords(query:String):Array<String> {
-    var trimmed = query.trim().toLowerCase();
+    final trimmed = query.trim().toLowerCase();
     if (trimmed == "") return [];
-    var result:Array<String> = [];
-    var cursor = new std.text.TextCursor(trimmed);
+    final result:Array<String> = [];
+    final cursor = std.text.TextCursor(trimmed);
     while (!cursor.atEnd()) {
       cursor.skipWhile(code -> code == 32 || code == 9 || code == 10 || code == 13);
       if (cursor.atEnd()) break;
-      var start = cursor.index();
+      final start = cursor.index();
       cursor.skipWhile(code -> code != 32 && code != 9 && code != 10 && code != 13);
       result.push(cursor.sliceFrom(start));
     }
@@ -93,9 +91,9 @@ class ExtrusionLibrary {
   }
 
   static function matches(entry:ExtrusionLibraryEntry, words:Array<String>):Bool {
-    var system = entry.series.startsWith("I") ? "Type-I" : "Type-B";
-    var slot = entry.series == "" ? "" : entry.series.slice(entry.series.indexAfter(entry.series.startIndex()));
-    var text = (entry.id + " " + entry.title + " " + system + " slot " + slot).toLowerCase();
+    final system = entry.series.startsWith("I") ? "Type-I" : "Type-B";
+    final slot = entry.series == "" ? "" : entry.series.slice(entry.series.indexAfter(entry.series.startIndex()));
+    final text = (entry.id + " " + entry.title + " " + system + " slot " + slot).toLowerCase();
     for (word in words) {
       if (!text.contains(word)) return false;
     }
@@ -114,13 +112,13 @@ class ExtrusionLibrary {
 
   /** One undo step includes the definition and occurrence. Failed insertion cancels both. */
   public function insert(id:String, length:Float = 100):InstanceElement {
-    var part = component(id, length);
-    var type = part.type;
+    final part = component(id, length);
+    final type = part.type;
     if (type == null) throw 'Extrusion library part "$id" has no recipe type';
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     try {
-      var definition = MachineKitDocuments.define(document, type, part.values());
-      var instance = document.createInstance(part.designation, definition);
+      final definition = MachineKitDocuments.define(document, type, part.values());
+      final instance = document.createInstance(part.designation, definition);
       transaction.commit();
       last = {id: id, length: length};
       return instance;
@@ -140,7 +138,7 @@ class ExtrusionLibrary {
       throw "Length change needs an instance in this document and a finite positive length";
     if (document.definition(instance.definitionId).recipe != ExtrusionMember.recipeType().id)
       throw "Only extrusion members have a cut length";
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     try {
       instance.setOverride("length", length, "mm");
       transaction.commit();

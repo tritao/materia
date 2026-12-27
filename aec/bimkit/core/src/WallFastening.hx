@@ -13,5 +13,5 @@ struct WallFastening {
     return rivet == other.rivet && pitch == other.pitch && endDistance == other.endDistance
       && edgeDistance == other.edgeDistance && flangeSide == other.flangeSide && rowSide == other.rowSide;
 
-  public static final defaults = new WallFastening();
+  public static final defaults = WallFastening();
 }

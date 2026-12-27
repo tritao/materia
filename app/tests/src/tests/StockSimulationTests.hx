@@ -13,7 +13,7 @@ class StockSimulationTests {
   static function apply(scene:EditorScene, label:String, value:PropertyValue):Void {
     for (descriptor in scene.properties()) {
       if (descriptor.label == label) {
-        switch new PropertyBinding(descriptor, scene.context()).apply(value) {
+        switch PropertyBinding(descriptor, scene.context()).apply(value) {
           case Rejected(message):
             throw 'Stock simulation property "$label" rejected the edit: $message';
           case Pending(_):
@@ -46,13 +46,13 @@ class StockSimulationTests {
   }
 
   public static function main():Int {
-    var scene = new EditorScene([]);
+    final scene = EditorScene([]);
     try {
       check(scene.createStockSimulation(), "editor adds a stock simulation");
-      var id = scene.selectedId;
-      var created = scene.object(id);
+      final id = scene.selectedId;
+      final created = scene.object(id);
       check(created != null && created.kind == StockSimulationSession.KIND, "the new object is a stock simulation");
-      var simulation = scene.stockSimulation(id);
+      final simulation = scene.stockSimulation(id);
       check(simulation.moveCount() > 50, "the demo program has moves to simulate");
       check(text(scene, "Moves cut") == '${simulation.moveCount()}',
         "the simulation starts at the program's end");
@@ -61,12 +61,13 @@ class StockSimulationTests {
 
       // The block is 60 x 40 mm centred on the object; the pocket floor lies 15 mm left of
       // centre. Rays aim inside a column, off the mesh's quad edges.
-      var pocketX = -0.0151, pocketY = 0.0001;
+      final pocketX = -0.0151;
+      final pocketY = 0.0001;
       check(scene.selectAtRay(pocketX, pocketY, 1, 0, 0, -1) == id, "a ray onto the pocket floor hits the stock");
-      var picked = text(scene, "Picked surface");
+      final picked = text(scene, "Picked surface");
       check(picked.startsWith("Operation 1 · line "), 'the pocket floor names its operation: $picked');
-      var lineText = picked.removePrefix("Operation 1 · line ").splitOnce(":")?.before ?? "";
-      var line = (switch Int.parse(lineText.trim()) {
+      final lineText = picked.removePrefix("Operation 1 · line ").splitOnce(":")?.before ?? "";
+      final line = (switch Int.parse(lineText.trim()) {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });
@@ -88,10 +89,10 @@ class StockSimulationTests {
       check(simulation.colorBy == "deviation", "colouring switches to deviation");
       apply(scene, "Colour by", PropertyValue.Enum("operation"));
 
-      var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+      final reopened = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
       {
         defer reopened.dispose();
-        var loaded = reopened.object(id);
+        final loaded = reopened.object(id);
         check(loaded != null && loaded.kind == StockSimulationSession.KIND
           && reopened.stockSimulation(id).moveCount() == simulation.moveCount(),
           "a saved stock simulation reopens with the same program");

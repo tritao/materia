@@ -22,16 +22,16 @@ class CobotLink extends MachineComponent {
 
   public function new(a:Float, d:Float, alpha:Float, previous:CobotJoint, nextRadius:Float) {
     var radius = Math.max(12, previous.diameter * 0.23);
-    var cap = 4.0;
+    final cap = 4.0;
     if (Math.abs(a) < 1e-9 && Math.abs(alpha) > 1e-9) {
-      var gap = d - previous.length - nextRadius;
+      final gap = d - previous.length - nextRadius;
       if (!(gap > cap)) throw "Cobot module seats leave no room for their link";
       radius = Math.min(radius, (gap - cap) * 0.8);
       if (radius < 12) throw "Cobot tube section is too small; use a relieved structural elbow";
     }
     // Wider links use a lightweight 2 mm shell rather than scaling their wall with diameter.
-    var wall = Math.max(1, Math.min(2, radius * 0.12));
-    var seat:AssemblyFrame = new AssemblyFrame(a, 0, d - previous.length, Math.sin(alpha / 2), 0, 0,
+    final wall = Math.max(1, Math.min(2, radius * 0.12));
+    final seat:AssemblyFrame = AssemblyFrame(a, 0, d - previous.length, Math.sin(alpha / 2), 0, 0,
       Math.cos(alpha / 2));
     super('COBOT-LINK-${Dimension.format(a)}-${Dimension.format(d)}-${Dimension.format(alpha)}-'
       + '${Dimension.format(previous.diameter)}x${Dimension.format(previous.length)}-${Dimension.format(nextRadius)}',
@@ -44,28 +44,28 @@ class CobotLink extends MachineComponent {
     this.cap = cap;
     inputPadRadius = previous.diameter * 0.35;
     outputPadRadius = nextRadius * 0.7;
-    var axis = AssemblyFrames.transformVector(seat, 0, 0, 1);
-    var end = new Vector(seat.x - axis.x * (cap + radius),
+    final axis = AssemblyFrames.transformVector(seat, 0, 0, 1);
+    final end = Vector(seat.x - axis.x * (cap + radius),
       seat.y - axis.y * (cap + radius),
       seat.z - axis.z * (cap + radius));
-    var start = new Vector(0, 0, cap + radius);
+    final start = Vector(0, 0, cap + radius);
     if (a < 0 && Math.abs(alpha) < 1e-9) {
       // Parallel shoulder/elbow axes: leave both housings radially before
       // crossing from the rotor side of one to the stator side of the next.
       route = [
         start,
-        new Vector(-previous.diameter / 2 - radius, 0, start.z),
-        new Vector(a + nextRadius + radius, 0, end.z),
+        Vector(-previous.diameter / 2 - radius, 0, start.z),
+        Vector(a + nextRadius + radius, 0, end.z),
         end
       ];
     } else if (Math.abs(alpha) > 1e-9) {
       // Stay on the outside of the next stator plane before rising
       // alongside it; a diagonal would cut through the housing rim.
-      route = [start, new Vector(end.x, end.y, start.z), end];
+      route = [start, Vector(end.x, end.y, start.z), end];
     } else {
       route = [start, end];
     }
-    addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
+    addFacet(machinekit.component.ProcurementIntent(Make("welding and machining")));
     addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
   }
@@ -74,16 +74,18 @@ class CobotLink extends MachineComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var axis = AssemblyFrames.transformVector(seat, 0, 0, 1), along = new Vector(axis.x, axis.y, axis.z);
-    function back(distance:Float):Vector return new Vector(seat.x - axis.x * distance, seat.y - axis.y * distance,
+    final axis = AssemblyFrames.transformVector(seat, 0, 0, 1);
+    final along = Vector(axis.x, axis.y, axis.z);
+    function back(distance:Float):Vector return Vector(seat.x - axis.x * distance, seat.y - axis.y * distance,
       seat.z - axis.z * distance);
-    var parts:Array<cadkit.parametric.Feature> = [
+    final parts:Array<cadkit.parametric.Feature> = [
       b.label(b.cylinderZ(radius, 0, cap + radius), "Input cap"),
       b.label(b.cylinderAlong(back(cap + radius), along, radius, 0, cap + radius), "Output cap"),
       b.label(b.cylinderZ(inputPadRadius, 0, cap), "Input pad"),
       b.label(b.cylinderAlong(back(cap), along, outputPadRadius, 0, cap), "Output pad")
     ];
-    var holes:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final holes:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     // Spherical bends join the tube tangentially instead of leaving intersecting cylinder rims.
     for (i in 1...route.length - 1) {
       parts.push(b.label(b.sphere(route[i], radius), 'Bend $i'));
@@ -93,9 +95,10 @@ class CobotLink extends MachineComponent {
       }
     }
     for (i in 0...route.length - 1) {
-      var start = route[i], end = route[i + 1];
-      var delta = new Vector(end.x - start.x, end.y - start.y, end.z - start.z);
-      var length = Math.sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+      final start = route[i];
+      final end = route[i + 1];
+      final delta = Vector(end.x - start.x, end.y - start.y, end.z - start.z);
+      final length = Math.sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
       if (length <= 1e-6) continue;
       parts.push(b.label(b.cylinderAlong(start, delta, radius, 0, length), 'Tube $i'));
       if (detail != Envelope && length > 2 * wall) {
@@ -103,7 +106,7 @@ class CobotLink extends MachineComponent {
         labels.push('Bore $i');
       }
     }
-    var body = b.label(b.unionAll(parts), "Link");
+    final body = b.label(b.unionAll(parts), "Link");
     return holes.length == 0 ? body : b.label(b.cutAll(body, holes, labels), "Hollow link");
   }
 }

@@ -7,12 +7,12 @@ class PacedStepTests {
   static inline final TICK_NS = 10000000;
 
   static function trace(framePattern:Array<Int>):Array<Array<Float>> {
-    var scenario = RackScenario.build();
-    var poses:Array<Array<Float>> = [];
+    final scenario = RackScenario.build();
+    final poses:Array<Array<Float>> = [];
     var frame = 0;
     while (poses.length < 900 && !scenario.worker.currentJobDone()) {
-      var elapsed = std.Int64.ofInt(framePattern[frame++ % framePattern.length] * TICK_NS);
-      var due = scenario.session.dueTicks(elapsed, 1000);
+      final elapsed = std.Int64.ofInt(framePattern[frame++ % framePattern.length] * TICK_NS);
+      final due = scenario.session.dueTicks(elapsed, 1000);
       for (_ in 0...due) poses.push(scenario.tick());
     }
     if (!scenario.worker.currentJobDone()) throw "Paced job did not finish: " + scenario.worker.currentJobFailure();
@@ -21,10 +21,10 @@ class PacedStepTests {
   }
 
   public static function run():Void {
-    var smooth = trace([1]);
+    final smooth = trace([1]);
     // Frames of 1 to 12 ticks, well past the old three-tick lead.
-    var stalled = trace([1, 1, 12, 2, 1, 7, 1, 4]);
-    var count = smooth.length < stalled.length ? smooth.length : stalled.length;
+    final stalled = trace([1, 1, 12, 2, 1, 7, 1, 4]);
+    final count = smooth.length < stalled.length ? smooth.length : stalled.length;
     if (Math.abs(smooth.length - stalled.length)
       > 12) {
       throw 'Frame pattern changed the job length: ${smooth.length} vs ${stalled.length} ticks';

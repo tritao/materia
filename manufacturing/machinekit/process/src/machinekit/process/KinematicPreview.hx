@@ -24,10 +24,7 @@ class KinematicPreview implements Observable implements std.Disposable {
   public var barrier:Null<motionkit.robot.ProgramBarrier> {
     get return replay.barrier;
   }
-  final compiler:ProgramCompiler;
-  final program:MotionProgram;
   final initial:Array<Float>;
-  final present:(Array<Float>) -> Void;
   final follow:Null<(KinematicReplaySample) -> Void>;
   final resetMaterial:Null<() -> Void>;
   final materialStepNs:Int64;
@@ -37,10 +34,10 @@ class KinematicPreview implements Observable implements std.Disposable {
   var target:Float = Math.POSITIVE_INFINITY;
   var disposed:Bool = false;
 
-  public function new(compiler:ProgramCompiler,
-      program:MotionProgram,
+  public function new(final compiler:ProgramCompiler,
+      final program:MotionProgram,
       initial:Array<Float>,
-      present:(Array<Float>) -> Void,
+      final present:(Array<Float>) -> Void,
       ?follow:(KinematicReplaySample) -> Void,
       ?resetMaterial:() -> Void,
       materialStepSeconds:Float = 0.0025) {
@@ -51,17 +48,14 @@ class KinematicPreview implements Observable implements std.Disposable {
       throw "Material sample interval is below one nanosecond";
     this.follow = follow;
     this.resetMaterial = resetMaterial;
-    this.compiler = compiler;
-    this.program = program;
     this.initial = initial.copy();
-    this.present = present;
     nextMaterialNs = materialStepNs;
     replay = createReplay();
     resetState();
   }
 
   function createReplay():KinematicProgramReplay {
-    return new KinematicProgramReplay(new ProgramPlanner(compiler,
+    return KinematicProgramReplay(ProgramPlanner(compiler,
       program,
       initial,
       Int64.ofInt(1),
@@ -77,7 +71,7 @@ class KinematicPreview implements Observable implements std.Disposable {
     materialNs = Int64.ofInt(0);
     nextMaterialNs = materialStepNs;
     try {
-      var reset = resetMaterial;
+      final reset = resetMaterial;
       if (reset != null) reset();
       present(initial.copy());
     } catch (error:Exception) {
@@ -118,25 +112,25 @@ class KinematicPreview implements Observable implements std.Disposable {
   public function pump():Void {
     ensureLive();
     if (!playing || failure != null) return;
-    var until = std.time.Clock.unixTime() + 0.004;
+    final until = std.time.Clock.unixTime() + 0.004;
     try {
       for (_ in 0...128) {
         if (time >= target || completed) {
           playing = false;
           break;
         }
-        var remaining = target - time;
+        final remaining = target - time;
         var step = motionkit.trajectory.Trajectory.nanoseconds(Math.min(0.02, remaining));
         if (follow != null) {
-          var now = replay.simulationTimeNs();
-          var untilGrid = Int64.sub(nextMaterialNs, now);
+          final now = replay.simulationTimeNs();
+          final untilGrid = Int64.sub(nextMaterialNs, now);
           if (Int64.compare(untilGrid, step) < 0) step = untilGrid;
         }
         if (Int64.compare(step, Int64.ofInt(0)) <= 0) {
           playing = false;
           break;
         }
-        var sample = replay.next(step);
+        final sample = replay.next(step);
         if (sample == null) {
           if (completed || barrier != null) playing = false;
           break;
@@ -151,9 +145,9 @@ class KinematicPreview implements Observable implements std.Disposable {
   }
 
   function apply(sample:KinematicReplaySample):Void {
-    var consume = follow;
+    final consume = follow;
     if (consume != null && (sample.boundary || Int64.compare(sample.timeNs, nextMaterialNs) == 0)) {
-      var canonical = new KinematicReplaySample(sample.timeNs,
+      final canonical = KinematicReplaySample(sample.timeNs,
         Int64.sub(sample.timeNs, materialNs),
         sample.planId,
         sample.localTimeNs,
@@ -178,7 +172,7 @@ class KinematicPreview implements Observable implements std.Disposable {
     ensureLive();
     switch replay.barrier {
       case WaitInput(channel, Equals(value), _):
-        var sample = replay.provideInput(channel, value, Int64.ofInt(0));
+        final sample = replay.provideInput(channel, value, Int64.ofInt(0));
         if (sample != null) apply(sample);
         playing = !completed && time < target;
       case _:

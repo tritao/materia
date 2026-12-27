@@ -34,7 +34,6 @@ import trajectorykit.validation.ValidationGuarantee;
  * simulation so all robots observe one physics tick.
  */
 class RobotRuntime implements std.Disposable {
-  public final endpoint:RuntimeEndpoint;
   /** Current identity of the endpoint timeline, including its reset epoch. */
   public var sourceClockId:String {
     get return endpoint.sourceClockId();
@@ -48,13 +47,13 @@ class RobotRuntime implements std.Disposable {
   public final couplings:Array<robotkit.core.CoupledJoint>;
   final externalSensorLayout:Array<RobotRuntimeSensorBlueprint>;
   final externalState:Guarded<ExternalSensorState>;
-  final externalVersion = new AtomicInt(0);
+  final externalVersion = AtomicInt(0);
   var cachedSnapshot:Null<RobotSnapshot> = null;
   var cachedSourceClockId:String = "";
   var cachedExternalVersion:Int = -1;
   var cachedNativeSensorCount:Int = 0;
-  final sensorPoll = new Guarded(new SensorPollState());
-  final hasSensorPoller = new AtomicInt(0);
+  final sensorPoll = Guarded(SensorPollState());
+  final hasSensorPoller = AtomicInt(0);
 
   /**
    * Native output buffers reused across calls. `rk_robot_snapshot` is 17 KB and `rk_event_record_batch` 10 KB
@@ -64,27 +63,26 @@ class RobotRuntime implements std.Disposable {
    * released, so nothing retains a reference to the shared storage.
    */
   @:processWide("guards the shared native scratch buffers")
-  static final scratchMutex = new Mutex();
+  static final scratchMutex = Mutex();
   static final snapshotScratch = new rk_robot_snapshot();
   static final eventBatchScratch = new rk_event_record_batch();
   static final planHeaderScratch = new rk_plan_header();
-  static final jointMapScratch = new NativeArena(256);
+  static final jointMapScratch = NativeArena(256);
   static final EMPTY_FLOATS:ReadonlyArray<Float> = ReadonlyArray.fromArray([]);
   var disposed:Bool = false;
 
-  private function new(endpoint:RuntimeEndpoint, blueprint:RobotRuntimeBlueprint) {
-    this.endpoint = endpoint;
+  private function new(public final endpoint:RuntimeEndpoint, blueprint:RobotRuntimeBlueprint) {
     defaultMaxRates = [for (joint in blueprint.joints) joint.maxRate];
     defaultMaxEfforts = [for (joint in blueprint.joints) joint.maxEffort];
     sensorLayout = blueprint.nativeSensorLayout();
     channels = blueprint.channels.copy();
-    couplings = [for (coupling in blueprint.couplings) new robotkit.core.CoupledJoint(coupling.follower,
+    couplings = [for (coupling in blueprint.couplings) robotkit.core.CoupledJoint(coupling.follower,
       coupling.leader,
       coupling.ratio,
       coupling.offset)];
     externalSensorLayout = blueprint.externalSensorLayout();
-    final initialReferences = new JointReferenceState(blueprint);
-    final initialLimits = new LimitInputs(blueprint.switches, id -> {
+    final initialReferences = JointReferenceState(blueprint);
+    final initialLimits = LimitInputs(blueprint.switches, id -> {
       var index = -1;
       for (joint in 0...blueprint.jointCount) {
         if (blueprint.identity != null
@@ -94,8 +92,8 @@ class RobotRuntime implements std.Disposable {
       }
       index;
     });
-    references = new Guarded(new ReferenceStateBox(initialReferences));
-    externalState = new Guarded(new ExternalSensorState(initialLimits, initialReferences));
+    references = Guarded(ReferenceStateBox(initialReferences));
+    externalState = Guarded(ExternalSensorState(initialLimits, initialReferences));
     // Configure before any worker or shared simulation tick can admit motion.
     for (joint in 0...blueprint.jointCount) {
       if (initialReferences.requiresHome(joint)) {
@@ -127,7 +125,7 @@ class RobotRuntime implements std.Disposable {
   public static function create(blueprint:RobotRuntimeBlueprint, ?endpoint:RuntimeEndpoint):RobotRuntime {
     if (blueprint == null) throw "Runtime requires a compiled blueprint";
     if (endpoint == null) endpoint = RuntimeEndpoints.inMemory(blueprint);
-    try return new RobotRuntime(endpoint, blueprint) catch (error:Exception) {
+    try return RobotRuntime(endpoint, blueprint) catch (error:Exception) {
       endpoint.close();
       throw error;
     }
@@ -148,15 +146,15 @@ class RobotRuntime implements std.Disposable {
   /** Reads the endpoint's supported modes and bounded plan contracts. */
   public function capabilities(id:robotkit.core.RobotId):robotkit.core.RobotCapabilities {
     ensureLive();
-    var value = new rk_robot_capabilities();
+    final value = new rk_robot_capabilities();
     value.set_struct_size(rk_robot_capabilities.byteSize());
     check(endpoint.capabilities(value), "runtime.capabilities");
-    var modes:Array<robotkit.core.JointTargetMode> = [];
+    final modes:Array<robotkit.core.JointTargetMode> = [];
     if (value.get_supports_position_targets() != 0) modes.push(Position);
     if (value.get_supports_velocity_targets() != 0) modes.push(Velocity);
     if (value.get_supports_effort_targets() != 0) modes.push(Effort);
     if (value.get_supports_position_targets() != 0 && value.get_supports_effort_targets() != 0) modes.push(Servo);
-    var execution = value.get_supports_execution_plans() != 0 ? new robotkit.core.ExecutionCapabilities(true,
+    final execution = value.get_supports_execution_plans() != 0 ? robotkit.core.ExecutionCapabilities(true,
       TrajectoryCoreConstants.MK_MAX_DEGREE,
       RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_JOINTS,
       RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS,
@@ -164,11 +162,11 @@ class RobotRuntime implements std.Disposable {
       true,
       true,
       Proven) : robotkit.core.ExecutionCapabilities.unavailable();
-    return new robotkit.core.RobotCapabilities(id,
+    return robotkit.core.RobotCapabilities(id,
       value.get_joint_count(),
       modes,
       execution,
-      new robotkit.core.TimingCapabilities(true, true, Unchecked));
+      robotkit.core.TimingCapabilities(true, true, Unchecked));
   }
 
   /**
@@ -188,8 +186,8 @@ class RobotRuntime implements std.Disposable {
       ?timestampNs:Int64,
       ?expiresAtNs:Int64):Void {
     ensureLive();
-    var batch = robotkit.core.JointTarget.copyBatch(targets);
-    var command = new rk_robot_command();
+    final batch = robotkit.core.JointTarget.copyBatch(targets);
+    final command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
     command.set_timestamp_ns(timestampNs ?? Int64.ofInt(0));
@@ -197,8 +195,8 @@ class RobotRuntime implements std.Disposable {
     command.set_expires_at_ns(expiresAtNs ?? Int64.ofInt(0));
     command.set_target_count(batch.length);
     for (index in 0...batch.length) {
-      var targetValue = batch[index];
-      var target = new rk_joint_target();
+      final targetValue = batch[index];
+      final target = new rk_joint_target();
       target.set_joint(targetValue.joint);
       target.set_mode(switch targetValue.mode {
         case robotkit.core.JointTargetMode.Position:
@@ -211,7 +209,7 @@ class RobotRuntime implements std.Disposable {
           RobotKitRuntimeConstants.RK_TARGET_SERVO;
       });
       if (targetValue.mode == robotkit.core.JointTargetMode.Servo) {
-        var servo = new rk_joint_servo();
+        final servo = new rk_joint_servo();
         servo.set_velocity(targetValue.servoVelocity);
         servo.set_stiffness(targetValue.stiffness);
         servo.set_damping(targetValue.damping);
@@ -220,8 +218,8 @@ class RobotRuntime implements std.Disposable {
       }
       target.set_target(targetValue.target);
       // Native joint presence bits enforce the compiled caps. A command may further tighten them.
-      var rate = targetValue.joint < defaultMaxRates.length ? defaultMaxRates[targetValue.joint] : null;
-      var effort = targetValue.joint < defaultMaxEfforts.length ? defaultMaxEfforts[targetValue.joint] : null;
+      final rate = targetValue.joint < defaultMaxRates.length ? defaultMaxRates[targetValue.joint] : null;
+      final effort = targetValue.joint < defaultMaxEfforts.length ? defaultMaxEfforts[targetValue.joint] : null;
       if (rate != null) target.set_max_rate(rate);
       if (effort != null) target.set_max_effort(effort);
       command.set_targets(index, target);
@@ -239,24 +237,24 @@ class RobotRuntime implements std.Disposable {
   public function submitPlan(plan:ExecutionPlanSubmission, sequence:Int):Void {
     ensureLive();
     if (plan == null) throw "Execution plan is required";
-    var events = [for (event in plan.events) nativeEvent(event)];
+    final events = [for (event in plan.events) nativeEvent(event)];
     scratchMutex.acquire();
     defer scratchMutex.release();
-    var header = planHeader(plan, sequence);
-    var arrays = plan.arrays;
-    var status = if (arrays != null) {
+    final header = planHeader(plan, sequence);
+    final arrays = plan.arrays;
+    final status = if (arrays != null) {
       jointMapScratch.reset();
-      var map:RawPtr<Int> = jointMapScratch.alloc(arrays.jointMap.length);
+      final map:RawPtr<Int> = jointMapScratch.alloc(arrays.jointMap.length);
       for (joint in 0...arrays.jointMap.length) map.offset(joint).store(arrays.jointMap[joint]);
       endpoint.submitPlanSpan(header,
         arrays.starts,
         arrays.durations,
         arrays.degrees,
         arrays.coefficients,
-        new NativeSpan<Int>(map, arrays.jointMap.length),
+        NativeSpan<Int>(map, arrays.jointMap.length),
         events);
     } else {
-      var values = SegmentValues.of(plan.segments);
+      final values = SegmentValues.of(plan.segments);
       endpoint.submitPlanArrays(header,
         values.starts,
         values.durations,
@@ -270,7 +268,7 @@ class RobotRuntime implements std.Disposable {
 
   /** The plan's identity and start state, written into the shared header; call under scratchMutex. */
   static function planHeader(plan:ExecutionPlanSubmission, sequence:Int):rk_plan_header {
-    var header = planHeaderScratch;
+    final header = planHeaderScratch;
     header.set_struct_size(rk_plan_header.byteSize());
     header.set_sequence(Int64.ofInt(sequence));
     header.set_plan_id(plan.planId);
@@ -293,14 +291,14 @@ class RobotRuntime implements std.Disposable {
     header.set_replace_after_time_ns(plan.replaceAfterTimeNs);
     // The header is reused: explicitly clear a preceding controlled policy.
     header.set_path_clock(plan.pathClock?.nativeValue() ?? new rk_path_clock_policy());
-    var positions = plan.startPosition.toArray(),
-      velocities = plan.startVelocity.toArray(),
-      accelerations = plan.startAcceleration.toArray(),
-      positionTolerances = plan.positionTolerances.toArray(),
-      velocityTolerances = plan.velocityTolerances.toArray(),
-      accelerationTolerances = plan.accelerationTolerances.toArray();
+    final positions = plan.startPosition.toArray();
+    final velocities = plan.startVelocity.toArray();
+    final accelerations = plan.startAcceleration.toArray();
+    final positionTolerances = plan.positionTolerances.toArray();
+    final velocityTolerances = plan.velocityTolerances.toArray();
+    final accelerationTolerances = plan.accelerationTolerances.toArray();
     for (joint in 0...RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_JOINTS) {
-      var used = joint < positions.length;
+      final used = joint < positions.length;
       header.set_start_position(joint, used ? positions[joint] : 0.0);
       header.set_start_velocity(joint, used ? velocities[joint] : 0.0);
       header.set_start_acceleration(joint, used ? accelerations[joint] : 0.0);
@@ -313,9 +311,9 @@ class RobotRuntime implements std.Disposable {
   }
 
   static function nativeEvent(authored:ProcessTimedEvent):rk_timed_event {
-    var event = new rk_timed_event();
+    final event = new rk_timed_event();
     event.set_time_ns(authored.timeNs);
-    var channelBytes = authored.channel.utf8Bytes();
+    final channelBytes = authored.channel.utf8Bytes();
     for (i in 0...channelBytes.length) event.set_channel(i, channelBytes.get(i));
     event.set_value(ProcessEventCodec.encode(authored.value));
     event.set_hold_policy(switch authored.holdPolicy {
@@ -332,7 +330,7 @@ class RobotRuntime implements std.Disposable {
   /** Drains output changes produced by the runtime owner clock. */
   public function pollEvents():{events:Array<FiredProcessEvent>, overflow:Bool} {
     ensureLive();
-    var result:Array<FiredProcessEvent> = [];
+    final result:Array<FiredProcessEvent> = [];
     var overflow = false;
     scratchMutex.acquire();
     {
@@ -340,8 +338,8 @@ class RobotRuntime implements std.Disposable {
       eventBatchScratch.set_struct_size(rk_event_record_batch.byteSize());
       check(endpoint.pollEvents(eventBatchScratch), "runtime.pollEvents");
       for (index in 0...eventBatchScratch.get_count()) {
-        var record = eventBatchScratch.get_records(index);
-        result.push(new FiredProcessEvent(record.get_plan_id(),
+        final record = eventBatchScratch.get_records(index);
+        result.push(FiredProcessEvent(record.get_plan_id(),
           ProcessEventCodec.readChannel(record),
           ProcessEventCodec.decode(record.get_value()),
           record.get_scheduled_time_ns(),
@@ -359,7 +357,7 @@ class RobotRuntime implements std.Disposable {
    */
   public function channelValue(channel:String):ProcessEventValue {
     ensureLive();
-    var value = new rk_event_value();
+    final value = new rk_event_value();
     check(endpoint.channelValue(channel, value), 'runtime.channelValue("$channel")');
     return ProcessEventCodec.decode(value);
   }
@@ -372,7 +370,7 @@ class RobotRuntime implements std.Disposable {
       if (candidate.id == channel) declaration = candidate;
     }
     if (declaration == null) throw 'runtime.writeOutput("$channel"): undeclared channel';
-    var compatible = switch declaration.safeValue {
+    final compatible = switch declaration.safeValue {
       case Digital(_):
         switch value {
           case Digital(_):
@@ -391,7 +389,7 @@ class RobotRuntime implements std.Disposable {
         false;
     };
     if (!compatible) throw 'runtime.writeOutput("$channel"): output type does not match its declaration';
-    var native = new rk_event_value();
+    final native = new rk_event_value();
     switch value {
       case Digital(on):
         native.set_kind(RobotKitRuntimeConstants.RK_EVENT_DIGITAL);
@@ -414,7 +412,7 @@ class RobotRuntime implements std.Disposable {
   }
 
   public function submitPositions64(positions:Array<Float>, sequence:Int64, ?timestampNs:Int64):Void {
-    var targets:Array<robotkit.core.JointTarget> = [];
+    final targets:Array<robotkit.core.JointTarget> = [];
     for (index in 0...positions.length) targets.push(robotkit.core.JointTarget.position(index, positions[index]));
     submitTargets64(targets, sequence, timestampNs);
   }
@@ -431,7 +429,7 @@ class RobotRuntime implements std.Disposable {
 
   public function submitStop64(sequence:Int64, emergency:Bool):Void {
     ensureLive();
-    var command = new rk_robot_command();
+    final command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
     command.set_timestamp_ns(Int64.ofInt(0));
@@ -452,7 +450,7 @@ class RobotRuntime implements std.Disposable {
   public function submitFeedOverride(sequence:Int, scale:Float):Void {
     ensureLive();
     if (!Math.isFinite(scale) || scale <= 0) throw "Feed override must be finite and positive";
-    var command = new rk_robot_command();
+    final command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(Int64.ofInt(sequence));
     command.set_kind(RobotKitRuntimeConstants.RK_COMMAND_FEED_OVERRIDE);
@@ -462,7 +460,7 @@ class RobotRuntime implements std.Disposable {
 
   function submitLifecycle(sequence:Int, kind:Int):Void {
     ensureLive();
-    var command = new rk_robot_command();
+    final command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(Int64.ofInt(sequence));
     command.set_kind(kind);
@@ -476,7 +474,7 @@ class RobotRuntime implements std.Disposable {
 
   public function resetSafety64(sequence:Int64):Void {
     ensureLive();
-    var command = new rk_robot_command();
+    final command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
     command.set_timestamp_ns(Int64.ofInt(0));
@@ -506,10 +504,10 @@ class RobotRuntime implements std.Disposable {
   public function latchHome(switchId:String, counterPosition:Float, leaderCounterPosition:Null<Float> = null):Void {
     ensureLive();
     references.withVoid(refState -> {
-      var candidate = refState.current.copy();
+      final candidate = refState.current.copy();
       candidate.latch(switchId, counterPosition, leaderCounterPosition);
-      var joint = candidate.homeJoint(switchId);
-      var ready:Array<Int> = candidate.isReferenced(joint) ? [joint] : [];
+      final joint = candidate.homeJoint(switchId);
+      final ready:Array<Int> = candidate.isReferenced(joint) ? [joint] : [];
       check(endpoint.calibrateHome(candidate.coordinateOffsets(), ready), "runtime.latchHome");
       // Publish the new reference and its shared-switch pull-off allowance
       // together with respect to concurrent switch-frame aggregation.
@@ -531,17 +529,17 @@ class RobotRuntime implements std.Disposable {
     ensureLive();
     if (switchIds == null || switchIds.length == 0) throw "Motor calibration requires home switch IDs";
     return references.with(refState -> {
-      var candidate = refState.current.copy();
-      var joints:Array<Int> = [], zeros:Array<Float> = [];
+      final candidate = refState.current.copy();
+      final joints:Array<Int> = [], zeros:Array<Float> = [];
       for (id in switchIds) {
-        var joint = candidate.homeDriveJoint(id);
+        final joint = candidate.homeDriveJoint(id);
         if (joints.contains(joint)) throw "Motor calibration requires distinct side drives";
         if (!candidate.isReferenced(candidate.homeJoint(id))) throw "Motor calibration requires all side latches";
         joints.push(joint);
         zeros.push(candidate.homeDriveOffset(id));
       }
       candidate.markHomeDrivesCalibrated(switchIds);
-      var status = endpoint.calibrateHomeDrives(joints, zeros);
+      final status = endpoint.calibrateHomeDrives(joints, zeros);
       if (status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) return false;
       check(status, "runtime.calibrateHomeDrives");
       externalState.withVoid(ext -> ext.references = candidate);
@@ -574,7 +572,7 @@ class RobotRuntime implements std.Disposable {
     defer scratchMutex.release();
     snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
     check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalPositions");
-    var positions = [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_position(index)];
+    final positions = [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_position(index)];
     return positions;
   }
 
@@ -588,7 +586,7 @@ class RobotRuntime implements std.Disposable {
       defer scratchMutex.release();
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalTrackingObservation");
-      result = new RuntimeTrackingObservation([for (index in 0...snapshotScratch.get_joint_count())
+      result = RuntimeTrackingObservation([for (index in 0...snapshotScratch.get_joint_count())
         snapshotScratch.get_position(index)],
         [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_setpoint_position(index)],
         snapshotScratch.get_source_timestamp_ns());
@@ -604,7 +602,7 @@ class RobotRuntime implements std.Disposable {
     defer scratchMutex.release();
     snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
     check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalPositions");
-    var count = snapshotScratch.get_joint_count();
+    final count = snapshotScratch.get_joint_count();
     if (target.length != count) throw 'Physical-position target has ${target.length} entries; runtime has $count';
     for (index in 0...count) target[index] = snapshotScratch.get_position(index);
   }
@@ -644,7 +642,7 @@ class RobotRuntime implements std.Disposable {
       defer scratchMutex.release();
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.jointObservation");
-      result = new RuntimeJointObservation([for (index in 0...snapshotScratch.get_joint_count())
+      result = RuntimeJointObservation([for (index in 0...snapshotScratch.get_joint_count())
         snapshotScratch.get_position(index)],
         snapshotScratch.get_source_timestamp_ns());
     }
@@ -661,7 +659,7 @@ class RobotRuntime implements std.Disposable {
       defer scratchMutex.release();
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.jointObservation");
-      var count = snapshotScratch.get_joint_count();
+      final count = snapshotScratch.get_joint_count();
       if (target.length != count) throw 'Joint-observation target has ${target.length} entries; runtime has $count';
       for (index in 0...count) target[index] = snapshotScratch.get_position(index);
       sourceTimestampNs = snapshotScratch.get_source_timestamp_ns();
@@ -687,7 +685,7 @@ class RobotRuntime implements std.Disposable {
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.snapshot");
       clockId = endpoint.sourceClockId();
-      var cached = cachedSnapshot;
+      final cached = cachedSnapshot;
       if (!hasPoller && cached != null && cachedExternalVersion == version && cachedSourceClockId == clockId
         && Int64.compare(snapshotScratch.get_sequence(), Int64.ofInt(0)) != 0
         && Int64.compare(snapshotScratch.get_sequence(), cached.sequence) == 0
@@ -725,16 +723,16 @@ class RobotRuntime implements std.Disposable {
       });
     }
     if (externalSensorLayout.length == 0) return native;
-    var frames = native.sensors.toArray();
-    var nativeCount = frames.length;
+    final frames = native.sensors.toArray();
+    final nativeCount = frames.length;
     final currentVersion = externalState.with(ext -> {
       for (config in externalSensorLayout) {
-        var frame = ext.frames.get(config.id);
+        final frame = ext.frames.get(config.id);
         if (frame != null) frames.push(frame);
       }
       return externalVersion.load();
     });
-    var combined = native.withSensors(frames);
+    final combined = native.withSensors(frames);
     if (!hasPoller) {
       scratchMutex.acquire();
       defer scratchMutex.release();
@@ -747,11 +745,11 @@ class RobotRuntime implements std.Disposable {
   }
 
   static function sensorsUnchanged(raw:rk_robot_snapshot, cached:RobotSnapshot, nativeCount:Int):Bool {
-    var count = raw.get_sensor_count();
+    final count = raw.get_sensor_count();
     if (count == 0) return nativeCount == 0;
     var active = 0;
     for (i in 0...count) {
-      var sample = raw.get_sensors(i);
+      final sample = raw.get_sensors(i);
       if (Int64.compare(sample.get_sequence(), Int64.ofInt(0)) == 0) continue;
       if (active >= nativeCount) return false;
       if (Int64.compare(sample.get_sequence(), cached.sensors.get(active).sequence) != 0) return false;
@@ -886,11 +884,11 @@ class RobotRuntime implements std.Disposable {
         }
       case _:
     }
-    var resolvedValues = valuesOwned ?? (values.length == 0 ? ImmutableFloatArray.EMPTY
+    final resolvedValues = valuesOwned ?? (values.length == 0 ? ImmutableFloatArray.EMPTY
       : (values.length == 1 && values[0] == 0.0 ? ImmutableFloatArray.DIGITAL_ZERO
       : (values.length == 1 && values[0] == 1.0 ? ImmutableFloatArray.DIGITAL_ONE
       : null)));
-    var frame = new SensorFrame(config.id,
+    final frame = SensorFrame(config.id,
       config.kind,
       config.frameId,
       sequence,
@@ -906,14 +904,14 @@ class RobotRuntime implements std.Disposable {
       config.mount,
       resolvedValues);
     externalState.withVoid(ext -> {
-      var previous = ext.frames.get(sensorId);
+      final previous = ext.frames.get(sensorId);
       if (previous != null && Int64.compare(sequence, previous.sequence) <= 0)
         throw 'Sensor "$sensorId" received a stale sequence';
       ext.frames.set(sensorId, frame);
       externalVersion.increment();
-      var limitJoint = ext.limits.joint(sensorId);
+      final limitJoint = ext.limits.joint(sensorId);
       if (limitJoint != null) {
-        var active = ext.limits.activeForFrames(limitJoint, ext.frames, ext.references.isReferenced(limitJoint));
+        final active = ext.limits.activeForFrames(limitJoint, ext.frames, ext.references.isReferenced(limitJoint));
         // Serialize frame changes and native aggregation so concurrent publishers
         // cannot release one input over another's active update.
         check(endpoint.limitInput(limitJoint, active), "runtime.limitInput");
@@ -953,7 +951,7 @@ class RobotRuntime implements std.Disposable {
   }
 
   public static function check(status:Int, operation:String):Void {
-    if (status != RobotKitRuntimeConstants.RK_OK) throw new RobotRuntimeError(status, operation);
+    if (status != RobotKitRuntimeConstants.RK_OK) throw RobotRuntimeError(status, operation);
   }
   // Frozen external sensor frame contract; process behavior belongs to ProcessKit.
   static function validExternalWeldFrame(values:Array<Float>):Bool {
@@ -969,23 +967,15 @@ class RobotRuntime implements std.Disposable {
 
 /** Mutable reference state guarded by `RobotRuntime.references`. */
 private class ReferenceStateBox {
-  public var current:JointReferenceState;
 
-  public function new(current:JointReferenceState) {
-    this.current = current;
-  }
+  public function new(public var current:JointReferenceState) {}
 }
 
 /** Externally sourced sensor frames, limit-switch aggregation state, and published reference snapshot. */
 private class ExternalSensorState {
-  public final frames:Map<String, SensorFrame> = new Map();
-  public final limits:LimitInputs;
-  public var references:JointReferenceState;
+  public final frames:Map<String, SensorFrame> = Map();
 
-  public function new(limits:LimitInputs, references:JointReferenceState) {
-    this.limits = limits;
-    this.references = references;
-  }
+  public function new(public final limits:LimitInputs, public var references:JointReferenceState) {}
 }
 
 /** Optional device sensor poller serialized by `RobotRuntime.sensorPoll`. */
@@ -1005,7 +995,7 @@ private class SegmentValues {
   function new() {}
 
   public static function of(segments:Array<TrajectorySegment>):SegmentValues {
-    var values = new SegmentValues();
+    final values = SegmentValues();
     for (segment in segments) {
       values.starts.push(segment.timeFromStartNs);
       values.durations.push(segment.durationNs);
@@ -1025,22 +1015,11 @@ private class SegmentValues {
 
 /** Owned joint coordinates and their source time from one endpoint observation. */
 class RuntimeJointObservation {
-  public final positions:Array<Float>;
-  public final sourceTimestampNs:Int64;
-  public function new(positions:Array<Float>, sourceTimestampNs:Int64) {
-    this.positions = positions;
-    this.sourceTimestampNs = sourceTimestampNs;
-  }
+  public function new(public final positions:Array<Float>, public final sourceTimestampNs:Int64) {}
 }
 
 /** Owned physical measurements and commands from one endpoint publication. */
 class RuntimeTrackingObservation {
-  public final positions:Array<Float>;
-  public final setpointPositions:Array<Float>;
-  public final sourceTimestampNs:Int64;
-  public function new(positions:Array<Float>, setpointPositions:Array<Float>, sourceTimestampNs:Int64) {
-    this.positions = positions;
-    this.setpointPositions = setpointPositions;
-    this.sourceTimestampNs = sourceTimestampNs;
-  }
+  public function new(public final positions:Array<Float>, public final setpointPositions:Array<Float>,
+      public final sourceTimestampNs:Int64) {}
 }

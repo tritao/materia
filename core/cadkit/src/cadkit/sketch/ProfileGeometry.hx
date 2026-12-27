@@ -8,10 +8,8 @@ import std.collections.ReadonlyArray;
 
 /** Validated exact regions; native profiles and downstream models consume this same solved geometry. */
 class ProfileGeometry {
-  public final plane:Plane;
   final regionData:Array<ProfileRegion>;
-  public function new(plane:Plane, regions:Array<ProfileRegion>) {
-    this.plane = plane;
+  public function new(public final plane:Plane, regions:Array<ProfileRegion>) {
     regionData = regions.copy();
   }
   public function regions():ReadonlyArray<ProfileRegion> {
@@ -19,25 +17,25 @@ class ProfileGeometry {
   }
 
   public function build():Sketch {
-    var curves:Array<Curve> = [];
+    final curves:Array<Curve> = [];
     var result:Null<Sketch> = null;
     try {
       for (region in regionData) {
-        var outer = wire(region.outer());
+        final outer = wire(region.outer());
         curves.push(outer);
-        var holes:Array<Curve> = [];
+        final holes:Array<Curve> = [];
         for (hole in region.holes()) {
-          var curve = wire(hole);
+          final curve = wire(hole);
           curves.push(curve);
           holes.push(curve);
         }
-        var face = Sketch.named(Sketch.face(outer, holes, plane), region.id);
+        final face = Sketch.named(Sketch.face(outer, holes, plane), region.id);
         if (result == null) {
           result = face;
         }
         else {
           try {
-            var combined = result.combine(face);
+            final combined = result.combine(face);
             result.close();
             face.close();
             result = combined;
@@ -47,50 +45,50 @@ class ProfileGeometry {
           }
         }
       }
-      if (result == null) throw new ProfileError("ambiguous", [], "profile has no outer boundary");
+      if (result == null) throw ProfileError("ambiguous", [], "profile has no outer boundary");
       for (curve in curves) curve.close();
       return result;
     } catch (error:Exception) {
       for (curve in curves) curve.close();
       result?.close();
       if ((error is ProfileError)) throw error;
-      var ids:Array<String> = [];
+      final ids:Array<String> = [];
       for (region in regionData) {
         for (curve in region.outer()) ids.push(curve.entityId);
         for (hole in region.holes()) {
           for (curve in hole) ids.push(curve.entityId);
         }
       }
-      throw new ProfileError("invalid", ids, "native profile construction failed: " + '$error');
+      throw ProfileError("invalid", ids, "native profile construction failed: " + '$error');
     }
   }
   function wire(data:ReadonlyArray<ProfileCurve>):Curve {
-    var parts:Array<Curve> = [];
+    final parts:Array<Curve> = [];
     defer {
       for (part in parts) part.close();
     }
     for (curve in data) {
       var part:Curve;
-      var through = curve.through;
+      final through = curve.through;
       if (through != null) part = Curve.spline([for (point in through) plane.toWorld(point)]);
       else if (curve.center == null) {
         part = Curve.line(plane.toWorld(curve.start), plane.toWorld(curve.end));
       }
       else {
-        var center = curve.arcCenter();
+        final center = curve.arcCenter();
         if (Math.abs(curve.sweep) == 2 * Math.PI) {
           part = Curve.circle(curve.radius,
-            new Plane(plane.toWorld(center), plane.xDirection, plane.normal));
+            Plane(plane.toWorld(center), plane.xDirection, plane.normal));
         }
         else {
-          var a = curve.startAngle + curve.sweep / 2;
-          var middle = new Vector(center.x + curve.radius * Math.cos(a), center.y + curve.radius * Math.sin(a));
+          final a = curve.startAngle + curve.sweep / 2;
+          final middle = Vector(center.x + curve.radius * Math.cos(a), center.y + curve.radius * Math.sin(a));
           part = Curve.arc(plane.toWorld(curve.start), plane.toWorld(middle), plane.toWorld(curve.end));
         }
       }
       parts.push(Curve.named(part, "e." + curve.entityId));
     }
-    var result = Curve.wire(parts);
+    final result = Curve.wire(parts);
     return result;
   }
 }

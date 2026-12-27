@@ -17,7 +17,7 @@ import materia.assembly.AssemblyFrames;
 
 class HmiPartsTests {
   static function m(part:MachineComponent):PanelMountFacet {
-    var facet = PanelMountFacet.of(part);
+    final facet = PanelMountFacet.of(part);
     if (facet == null) throw part.designation + " states no panel mount";
     return facet;
   }
@@ -33,16 +33,17 @@ class HmiPartsTests {
 
   /** One part's solid against what it says about itself. */
   static function checkPart(part:HmiPart, name:String):Void {
-    var solid = part.geometry(Preview);
+    final solid = part.geometry(Preview);
     check(solid.solidCount() == 1 && solid.volume() > 0, '$name is one solid');
-    var b = solid.shape.bounds();
+    final b = solid.shape.bounds();
     if (m(part).above > 0) near(b.get_max().get_z(), m(part).above, '$name height above the face');
     else check(b.get_max().get_z() <= 1e-9, '$name stays behind the face');
     near(b.get_min().get_z(), -m(part).behind, '$name depth behind the face');
-    var keep = FootprintGeometry.halfExtent(m(part).keepOut),
-      body = FootprintGeometry.halfExtent(m(part).body),
-      cut = FootprintGeometry.halfExtent(m(part).cutout);
-    var hx = Math.max(keep.x, Math.max(body.x, cut.x)), hy = Math.max(keep.y, Math.max(body.y, cut.y));
+    final keep = FootprintGeometry.halfExtent(m(part).keepOut);
+    final body = FootprintGeometry.halfExtent(m(part).body);
+    final cut = FootprintGeometry.halfExtent(m(part).cutout);
+    final hx = Math.max(keep.x, Math.max(body.x, cut.x));
+    final hy = Math.max(keep.y, Math.max(body.y, cut.y));
     check(Math.max(Math.abs(b.get_min().get_x()), Math.abs(b.get_max().get_x())) <= hx + 1e-6,
       '$name plan width inside its footprints');
     check(Math.max(Math.abs(b.get_min().get_y()), Math.abs(b.get_max().get_y())) <= hy + 1e-6,
@@ -61,19 +62,19 @@ class HmiPartsTests {
       at:Array<Float>,
       direction:Array<Float>,
       ports:Array<{name:String, wires:Int}>):Void {
-    var c = part.connector(terminal);
+    final c = part.connector(terminal);
     check(c.role == Terminal, '$name: $terminal is a terminal frame');
     near(c.frame.x, at[0], '$name: $terminal x');
     near(c.frame.y, at[1], '$name: $terminal y');
     near(c.frame.z, at[2], '$name: $terminal z');
-    var tip = AssemblyFrames.transformPoint(c.frame, 0, 1, 0);
+    final tip = AssemblyFrames.transformPoint(c.frame, 0, 1, 0);
     near(tip.x - c.frame.x, direction[0], '$name: wires leave along x');
     near(tip.y - c.frame.y, direction[1], '$name: wires leave along y');
     near(tip.z - c.frame.z, direction[2], '$name: wires leave along z');
     check([for (p in part.ports()) p.name].join(",") == [for (p in ports) p.name].join(","),
       '$name ports: ' + [for (p in part.ports()) p.name].join(","));
     for (want in ports) {
-      var port = part.port(want.name);
+      final port = part.port(want.name);
       check(port.connector == terminal, '$name: ${want.name} is wired at $terminal');
       switch port.iface {
         case Plug(_, pins):
@@ -82,13 +83,13 @@ class HmiPartsTests {
           check(false, '$name: ${want.name} is a plug');
       }
     }
-    var bodies = part.expand();
+    final bodies = part.expand();
     if (bodies == null) return;
     var carried = 0;
     for (b in bodies.components()) {
       for (p in b.component.ports()) {
         carried++;
-        var connector = p.connector;
+        final connector = p.connector;
         if (connector == null) throw '$name: ${b.id} port ${p.name} has no connector';
         near(b.component.connector(connector).frame.z,
           part.connector(connector).frame.z,
@@ -100,12 +101,12 @@ class HmiPartsTests {
 
   /** The contract RecipeContractTests applies to every recipe, for these: each option and flag builds a valid solid, and a rebuilt part is identical. */
   static function checkRecipes():Void {
-    var registry = HmiComponents.registry();
+    final registry = HmiComponents.registry();
     var checked = 0;
     for (type in registry.all()) {
       if (!type.id.startsWith("machinekit.hmi.")) continue;
-      var base:MachineComponent = type.create(new ComponentValues());
-      var variants:Array<ComponentValues> = [base.values()];
+      final base:MachineComponent = type.create(ComponentValues());
+      final variants:Array<ComponentValues> = [base.values()];
       for (parameter in type.parameters()) {
         switch parameter.type {
           case Choice(options):
@@ -119,8 +120,8 @@ class HmiPartsTests {
         }
       }
       for (values in variants) {
-        var component = type.create(values);
-        var rebuilt = type.create(component.values());
+        final component = type.create(values);
+        final rebuilt = type.create(component.values());
         check(type.key(rebuilt.values()) == type.key(component.values()), '${type.id}: values changed after rebuild');
         check(rebuilt.designation == component.designation, '${type.id}: designation changed after rebuild');
         check(Same.connectors(component.connectors(), rebuilt.connectors()),
@@ -130,14 +131,15 @@ class HmiPartsTests {
           && component.bom.description == rebuilt.bom.description,
           '${type.id}: BOM changed after rebuild');
         for (detail in [ComponentDetail.Preview, ComponentDetail.Envelope]) {
-          var solid = component.geometry(detail);
+          final solid = component.geometry(detail);
           check(solid.solidCount() == 1 && solid.volume() > 0,
             '${type.id} ${type.key(values)} ${detail}: one valid solid');
           solid.close();
         }
-        var preview = component.geometry(ComponentDetail.Preview),
-          envelope = component.geometry(ComponentDetail.Envelope);
-        var inner = preview.shape.bounds(), outer = envelope.shape.bounds();
+        final preview = component.geometry(ComponentDetail.Preview);
+        final envelope = component.geometry(ComponentDetail.Envelope);
+        final inner = preview.shape.bounds();
+        final outer = envelope.shape.bounds();
         check(inner.get_min().get_z() >= outer.get_min().get_z() - 1e-3
           && inner.get_max().get_z() <= outer.get_max().get_z() + 1e-3 && inner.get_max().get_x()
           <= outer.get_max().get_x() + 1e-3 && inner.get_max().get_y() <= outer.get_max().get_y() + 1e-3,
@@ -154,25 +156,28 @@ class HmiPartsTests {
     // Every glyph of the stroke font builds a valid solid (a stroke that touches itself fails the polygon).
     var i = 0;
     for (glyph in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+./".graphemes()) {
-      var text = cadkit.modeling.StrokeText.solid(glyph, 3.0, 0.4, 0.0, 0.3, i % 2 == 0);
+      final text = cadkit.modeling.StrokeText.solid(glyph, 3.0, 0.4, 0.0, 0.3, i % 2 == 0);
       check(text.volume() > 0, 'Stroke glyph $glyph has volume');
       text.close();
       i++;
     }
     checkRecipes();
-    var registry = HmiComponents.registry();
+    final registry = HmiComponents.registry();
     for (id in ["hand-wheel", "emergency-stop", "rotary-switch", "push-button", "oled-module"]) {
       check(registry.category("machinekit.hmi." + id) == "Operator controls",
         'machinekit.hmi.$id is filed under Operator controls');
     }
 
-    var yumo = PartPresets.yumoIsm6045(),
-      vallder = PartPresets.vallderMpg(),
-      estop = PartPresets.xb2Es542(),
-      estop2 = PartPresets.xb2Es542(2);
-    var compact = PartPresets.compactEStop(), axis = PartPresets.rotarySwitch(12), step = PartPresets.rotarySwitch(3);
-    var button = PartPresets.pushButton16(), oled = PartPresets.oled242();
-    var entries:Array<{p:HmiPart, n:String}> = [
+    final yumo = PartPresets.yumoIsm6045();
+    final vallder = PartPresets.vallderMpg();
+    final estop = PartPresets.xb2Es542();
+    final estop2 = PartPresets.xb2Es542(2);
+    final compact = PartPresets.compactEStop();
+    final axis = PartPresets.rotarySwitch(12);
+    final step = PartPresets.rotarySwitch(3);
+    final button = PartPresets.pushButton16();
+    final oled = PartPresets.oled242();
+    final entries:Array<{p:HmiPart, n:String}> = [
       {p: yumo, n: "YUMO wheel"},
       {p: vallder, n: "Vallder wheel"},
       {p: estop, n: "E-stop"},
@@ -205,7 +210,7 @@ class HmiPartsTests {
       && axis.bom.description.contains("12 positions") && step.bom.description.contains("3 positions"),
       "Positions are in the part");
     // The contacts are ports to wire into a safety chain: one NC dry contact per block.
-    var contacts = estop2.ports();
+    final contacts = estop2.ports();
     check(contacts.length == 2 && contacts[0].name == "nc1" && contacts[1].name == "nc2"
       && contacts[0].required == true,
       "Two blocks, two required NC contact ports");
@@ -218,8 +223,8 @@ class HmiPartsTests {
       "Presets select catalog rows");
     check(ControlCatalogs.wheels().designations().join(",") == "CUSTOM,YUMO-ISM6045-100B,VALLDER-1165001",
       "Wheel designations");
-    var yumoMeta = ControlCatalogs.wheels().metadata(ControlCatalogs.YUMO);
-    var yumoVerified = yumoMeta.verifiedFields;
+    final yumoMeta = ControlCatalogs.wheels().metadata(ControlCatalogs.YUMO);
+    final yumoVerified = yumoMeta.verifiedFields;
     check(yumoVerified != null && yumoVerified.contains("studCircleDiameter")
       && yumoMeta.conformance == NominalEnvelope,
       "Wheel provenance");
@@ -227,19 +232,19 @@ class HmiPartsTests {
     check(compact.values().token("model") == ControlCatalogs.EAO && m(compact).behind < 20.0,
       "The compact E-stop row is shallow");
     rejects("a ring wider than the flange",
-      () -> new HandWheel(new ComponentValues().setToken("model", ControlCatalogs.CUSTOM).setNumber("ringDiameter",
+      () -> HandWheel(ComponentValues().setToken("model", ControlCatalogs.CUSTOM).setNumber("ringDiameter",
       70)));
-    rejects("too many contact blocks", () -> new EmergencyStop(new ComponentValues().setInteger("blocks", 4)));
+    rejects("too many contact blocks", () -> EmergencyStop(ComponentValues().setInteger("blocks", 4)));
 
     // Every wired control says where its wires attach, so a board can place its connectors near them.
-    var back = [0.0, 0.0, -1.0];
+    final back = [0.0, 0.0, -1.0];
     checkTerminals(button,
       "button",
       "terminals",
       [0, 0, -m(button).behind],
       back,
       [{name: "no", wires: 2}, {name: "led", wires: 2}]);
-    var plain = new PushButton(new ComponentValues().setBoolean("illuminated", false));
+    final plain = PushButton(ComponentValues().setBoolean("illuminated", false));
     checkTerminals(plain, "plain button", "terminals", [0, 0, -m(plain).behind], back, [{name: "no", wires: 2}]);
     checkTerminals(axis, "axis switch", "terminals", [0, 0, -m(axis).behind], back, [{name: "contacts", wires: 13}]);
     checkTerminals(step, "step switch", "terminals", [0, 0, -m(step).behind], back, [{name: "contacts", wires: 4}]);
@@ -258,13 +263,13 @@ class HmiPartsTests {
       [oled.connector("header").frame.x, oled.connector("header").frame.y, oled.connector("header").frame.z],
       [1.0, 0.0, 0.0],
       [{name: "header", wires: 7}]);
-    var blocks = estop2.connector("block2").frame.y - estop2.connector("block1").frame.y;
+    final blocks = estop2.connector("block2").frame.y - estop2.connector("block1").frame.y;
     near(blocks, estop2.n("blockThickness"), "The E-stop's blocks are a block apart");
     checkTerminals(estop, "E-stop", "block1", [0, 0, -m(estop).behind], back, [{name: "nc1", wires: 2}]);
     rejects("a handle outside the dial",
-      () -> new HandWheel(new ComponentValues().setToken("model", ControlCatalogs.CUSTOM).setNumber("handleRadius",
+      () -> HandWheel(ComponentValues().setToken("model", ControlCatalogs.CUSTOM).setNumber("handleRadius",
       30)));
-    rejects("an unknown model", () -> new HandWheel(new ComponentValues().setToken("model", "NOT-A-WHEEL")));
+    rejects("an unknown model", () -> HandWheel(ComponentValues().setToken("model", "NOT-A-WHEEL")));
     trace("hmi parts tests passed");
   }
   public static function main():Void run();

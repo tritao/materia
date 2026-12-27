@@ -48,7 +48,7 @@ class InsertManufacturingTests {
         positionTolerance: insert.positionTolerance,
         finish: insert.finish
       };
-  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return new AssemblyFrame(frame.x, frame.y, z,
+  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return AssemblyFrame(frame.x, frame.y, z,
     frame.qx, frame.qy, frame.qz, frame.qw);
   static function withHole(hole:InsertHole, frame:AssemblyFrame, depth:Float):InsertHole return {
     id: hole.id,
@@ -65,10 +65,11 @@ class InsertManufacturingTests {
     limits: hole.limits
   };
   public static function run():Void {
-    var material =
+    final material =
       materia.casting.InsertMaterial.InsertMaterials.specification(materia.casting.InsertMaterial.C45Bright);
-    var draft = Codec.draft(material), body = Primitive(Box(40, 30, 20));
-    var encoded = materia.project.CanonicalJson.write(Codec.record(draft));
+    var draft = Codec.draft(material);
+    final body = Primitive(Box(40, 30, 20));
+    final encoded = materia.project.CanonicalJson.write(Codec.record(draft));
     check(materia.project.CanonicalJson
       .write(Codec.record(Codec.snapshot(materia.casting.CastingRecordCodec.parseJsonValue(encoded)))) == encoded,
       "manufacturing choices round trip");
@@ -94,7 +95,7 @@ class InsertManufacturingTests {
       default:
         false;
     }, "undersize stock rejected");
-    var rotated = F.fromRotationMatrix(0, 0, 0, [0, -1, 0, 1, 0, 0, 0, 0, 1]);
+    final rotated = F.fromRotationMatrix(0, 0, 0, [0, -1, 0, 1, 0, 0, 0, 0, 1]);
     check((switch (InsertBlankFit.assess(body, Stock("rotated", Box(30, 40, 20), rotated))) {
       case Fits: true;
       default: false;
@@ -127,7 +128,7 @@ class InsertManufacturingTests {
       default:
         false;
     }, "a square with matching bounds does not fit inside smaller round stock");
-    var tilted = F.fromRotationMatrix(0, 0, 0, [0, 0, 1, 0, 1, 0, -1, 0, 0]);
+    final tilted = F.fromRotationMatrix(0, 0, 0, [0, 0, 1, 0, 1, 0, -1, 0, 0]);
     check(switch InsertBlankFit.assess(Primitive(Cylinder(8, 20)), Stock("oblique", Cylinder(30, 30), tilted)) {
       case Unsupported(_):
         true;
@@ -146,12 +147,12 @@ class InsertManufacturingTests {
     draft = withDraft(draft, null, null, [BlankDimensions(0.1), BlankDimensions(0.2)]);
     rejects(() -> Codec.record(draft), "Duplicate insert manufacturing inspection");
     draft = withDraft(draft, null, null, [MaterialIdentity, BlankDimensions(0.1), BondSurface]);
-    var copy = Codec.snapshot(Codec.record(draft));
+    final copy = Codec.snapshot(Codec.record(draft));
     copy.inspections.pop();
     check(draft.inspections.length == 3, "inspection choices are copied defensively");
     draft = withDraft(draft, null, null, null,
       materia.casting.CastingInput.CastingTextInput.Known("synthetic-shop-process"));
-    var holes = TestInsertHoles.through(5, 20);
+    final holes = TestInsertHoles.through(5, 20);
     var insert:CastingToolingInsert = {
       id: "synthetic-seat",
       body: body,
@@ -166,7 +167,7 @@ class InsertManufacturingTests {
       positionTolerance: 0.01,
       finish: materia.casting.InsertSpec.InsertFinish.AsSupplied
     };
-    var pending = InsertManufacturingPlan.build(insert);
+    final pending = InsertManufacturingPlan.build(insert);
     check(!pending.operations.any(op -> op.kind == Drill || op.kind == TransferDrill),
       "unassigned source hole generates no guessed drilling operation");
     check(pending.validation.count(v -> v.status == Pending && v.message.contains("hole route fixing"))
@@ -177,7 +178,7 @@ class InsertManufacturingTests {
     draft = withDraft(draft, null, [{holeId: "fixing", route: InsertHoleRoute.BeforeCasting}]);
     draft.inspections.push(HolePosition("fixing", 0.05));
     insert = withInsert(insert, materia.casting.InsertOrigin.Fabricated(draft));
-    var before = InsertManufacturingPlan.build(insert);
+    final before = InsertManufacturingPlan.build(insert);
     check(before.operations.count(op -> op.kind == Drill && op.stage == InsertOperationStage.BeforeCasting)
       == 1,
       "declared pre-cast source hole receives one drilling operation");
@@ -189,7 +190,7 @@ class InsertManufacturingTests {
       "an inspection plan never becomes a physical inspection result");
     draft = withDraft(draft, null, [{holeId: "fixing", route: InsertHoleRoute.TransferAfterCasting}]);
     insert = withInsert(insert, materia.casting.InsertOrigin.Fabricated(draft));
-    var after = InsertManufacturingPlan.build(insert);
+    final after = InsertManufacturingPlan.build(insert);
     check(materia.casting.InsertStages.holes({
       body: insert.body,
       holes: insert.holes,
@@ -227,7 +228,9 @@ class InsertManufacturingTests {
       relationshipIds: []
     }]);
     holes[0] = withHole(holes[0], withFrameZ(holes[0].frame, 19), 19);
-    var finishing = InsertManufacturingPlan.build(insert), grind = -1, transfer = -1;
+    final finishing = InsertManufacturingPlan.build(insert);
+    var grind = -1;
+    var transfer = -1;
     for (index in 0...finishing.operations.length) {
       if (finishing.operations[index].kind == GrindInterface) grind = index;
       if (finishing.operations[index].kind == TransferDrill) transfer = index;

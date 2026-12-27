@@ -15,21 +15,21 @@ import std.Int64;
 @:access(toolpathkit.motion.StockMeshes)
 class KinematicCubeAcceptanceTests {
   public static function run(_root:String):Void {
-    var generated = new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.cube());
-    var project = new ProjectDocumentSession(false);
+    final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.cube());
+    final project = ProjectDocumentSession(false);
     project.openGeneratedProject(generated, null);
-    var preview = new ProjectKinematicPreview(project, project.scene, 0.01, 0.00005);
+    final preview = ProjectKinematicPreview(project, project.scene, 0.01, 0.00005);
     defer {
       preview.dispose();
       project.dispose();
     }
-    var chunked = std.process.Environment.variable("KINEMATIC_CUBE_CHUNKED") == "1";
-    var started = std.time.Clock.unixTime(),
-      deadline = started + 1800.0,
-      assumptions = 0,
-      lastReport = started;
+    final chunked = std.process.Environment.variable("KINEMATIC_CUBE_CHUNKED") == "1";
+    final started = std.time.Clock.unixTime();
+    final deadline = started + 1800.0;
+    var assumptions = 0;
+    var lastReport = started;
     while (!preview.cursor.completed && preview.cursor.failure == null && std.time.Clock.unixTime() < deadline) {
-      var before = preview.cursor.time;
+      final before = preview.cursor.time;
       preview.cursor.pump();
       if (chunked) preview.present();
       if (preview.cursor.barrier is WaitInput(_, _, _)) {
@@ -44,10 +44,15 @@ class KinematicCubeAcceptanceTests {
     }
     if (!preview.cursor.completed || preview.cursor.failure != null)
       throw 'Kinematic cube did not complete: ${preview.cursor.status()}';
-    var replaySeconds = std.time.Clock.unixTime() - started, stock = preview.stock, job = project.printJob;
+    final replaySeconds = std.time.Clock.unixTime() - started;
+    final stock = preview.stock;
+    final job = project.printJob;
     if (stock == null || job == null) throw "Kinematic cube has no material/job";
-    var measured = PrinterProjectTests.checkPrintedCubeGeometry(stock, job, 20.0, false, true);
-    var beforeMesh = std.time.Clock.unixTime(), vertices = 0, chunks = 0, stockMeshBytes = 0.0;
+    final measured = PrinterProjectTests.checkPrintedCubeGeometry(stock, job, 20.0, false, true);
+    final beforeMesh = std.time.Clock.unixTime();
+    var vertices = 0;
+    var chunks = 0;
+    var stockMeshBytes = 0.0;
     if (chunked) {
       while (preview.needsFrame() && std.time.Clock.unixTime() < deadline) {
         preview.present();
@@ -66,7 +71,7 @@ class KinematicCubeAcceptanceTests {
         }
       }
     } else {
-      var mesh = stock.geometry();
+      final mesh = stock.geometry();
       vertices = mesh.vertexCount();
       if (vertices == 0) throw "Kinematic cube has no renderable material";
     }

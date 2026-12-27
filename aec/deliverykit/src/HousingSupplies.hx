@@ -63,23 +63,18 @@ class HousingSupplies implements SupplyMeasures {
     "^((window_(fixed|sliding|casement|tilt_and_turn)|(internal_)?door_(single|double|sliding))_[0-9]+x[0-9]+"
     + "|run_(water|waste|rain|extract|refrigerant|condensate|electrical|telecom)_[0-9]+_m|cable_[0-9]+(_[0-9]+)?_m|(breaker|rcbo)_[0-9]+a)$";
 
-  public final cost:HousingCost;
-  final sizedKey:Regex;
   final values:Map<String, Float> = [for (key in counts) key => 0];
 
-  function new(cost:HousingCost, sizedKey:Regex) {
-    this.cost = cost;
-    this.sizedKey = sizedKey;
-  }
+  function new(public final cost:HousingCost, final sizedKey:Regex) {}
 
   public static function fromPlan(plan:Plan, ?prices:HousingCost.HousingPrices):Result<HousingSupplies, String> {
     final resolvedPrices = prices ?? try HousingCost.HousingPrices.parse(HousingCost.HousingPrices.defaults());
     final measures = try HousingMeasures.read(plan);
-    return read(plan, new HousingCost(measures, resolvedPrices));
+    return read(plan, HousingCost(measures, resolvedPrices));
   }
 
   public static function read(plan:Plan, cost:HousingCost):Result<HousingSupplies, String> {
-    final house = new HousingSupplies(cost, try Regex.compile(sizedPattern).mapErr(error -> '$error'));
+    final house = HousingSupplies(cost, try Regex.compile(sizedPattern).mapErr(error -> '$error'));
     for (level in plan.building.storeys) {
       house.values.set("wall_height_mm", Math.max(house.values.get("wall_height_mm") ?? 0, level.clearHeight));
       for (wall in level.walls) {
@@ -88,7 +83,7 @@ class HousingSupplies implements SupplyMeasures {
       }
       for (room in level.spaces) house.add("room_" + room.use);
     }
-    for (fixture in new HousingFitout(plan.building).fixtures) {
+    for (fixture in HousingFitout(plan.building).fixtures) {
       switch fixture.role {
         case "storage", "corner", "pantry":
         case role: house.add("fixture_" + role.replace("-", "_"));
@@ -106,9 +101,10 @@ class HousingSupplies implements SupplyMeasures {
 
   function countServices(plan:Plan):Result<Void, String> {
     final routes = try ServiceLayout.routes(plan, plan.framing ?? FramingAuthoring.extension());
-    final heaters = new HousingFitout(plan.building).fixtures.filter(fixture -> fixture.role == "water-heater")
+    final heaters = HousingFitout(plan.building).fixtures.filter(fixture -> fixture.role == "water-heater")
       .map(fixture -> fixture.bounds.id);
-    final outlets:Array<String> = [], extracts:Array<String> = [];
+    final outlets:Array<String> = [];
+    final extracts:Array<String> = [];
     final ends:Map<String, Int> = [];
     for (point in routes.points) {
       if (point.device == "") continue;
@@ -183,7 +179,7 @@ class HousingSupplies implements SupplyMeasures {
   public function allowances(plan:SupplyPlan):Result<Array<AllowanceComparison>, String>
     return SupplyBudget.compareAllowances(plan, id -> {
       final price = cost.prices.rows.find(entry -> entry.id == id);
-      price == null ? null : new AllowanceTarget(price.quantity(cost.measures), price.unit, price.rate,
+      price == null ? null : AllowanceTarget(price.quantity(cost.measures), price.unit, price.rate,
         price.amount(cost.measures));
     });
 

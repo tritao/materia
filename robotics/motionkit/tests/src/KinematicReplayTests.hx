@@ -28,7 +28,8 @@ class KinematicReplayTests {
   }
 
   static function sameFloat(a:Float, b:Float):Bool {
-    var x = Bytes.alloc(8), y = Bytes.alloc(8);
+    final x = Bytes.alloc(8);
+    final y = Bytes.alloc(8);
     x.setDouble(0, a);
     y.setDouble(0, b);
     for (index in 0...8) {
@@ -42,8 +43,9 @@ class KinematicReplayTests {
 
   public static function plan(start:Float,
       end:Float, id:Int, duration:Int64, ?events:Array<TimedEvent>):ExecutionPlan {
-    var t = Int64.toFloat(duration) * 1e-9, d = end - start;
-    var trajectory = Trajectory.fromSegments([{
+    final t = Int64.toFloat(duration) * 1e-9;
+    final d = end - start;
+    final trajectory = Trajectory.fromSegments([{
       timeFromStartNs: Int64.ofInt(0),
       durationNs: duration,
       coefficients: [[
@@ -55,12 +57,12 @@ class KinematicReplayTests {
         6 * d / (t * t * t * t * t)
       ]]
     }]);
-    var limits = new ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(1));
+    final limits = ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(1));
     limits.position(0, -100, 100);
     limits.velocity(0, 100);
     limits.acceleration(0, 1000);
     limits.jerk(0, 100000);
-    var made = ExecutionPlan.create(trajectory,
+    final made = ExecutionPlan.create(trajectory,
       limits,
       Int64.ofInt(id),
       [start],
@@ -80,17 +82,17 @@ class KinematicReplayTests {
   }
 
   public static function run():Void {
-    var session = new KinematicSession<Int64>(time -> {
+    final session = KinematicSession<Int64>(time -> {
       if (same(time, Int64.ofInt(7))) throw "rejected source sample";
       return time;
     });
-    var levels = [
+    final levels = [
       SimulationFidelity.Kinematic,
       SimulationFidelity.Ideal,
       SimulationFidelity.Physical,
       SimulationFidelity.Test
     ];
-    var expected = [
+    final expected = [
       [true, false, false, false],
       [true, true, false, false],
       [true, true, true, false],
@@ -100,7 +102,7 @@ class KinematicReplayTests {
       for (minimum in 0...4) {
         var accepted = false;
         try {
-          var declared = new nativekit.sim.SimulationCheck("truth table", levels[minimum], levels[actual]);
+          final declared = nativekit.sim.SimulationCheck("truth table", levels[minimum], levels[actual]);
           declared.check(true, "supported property");
           accepted = true;
         } catch (_:Exception) {
@@ -111,7 +113,7 @@ class KinematicReplayTests {
     }
     throws(() -> session.acceptance("force accuracy", SimulationFidelity.Physical),
       "Kinematic cannot pass force acceptance");
-    var geometry = session.acceptance("timed geometry", SimulationFidelity.Kinematic);
+    final geometry = session.acceptance("timed geometry", SimulationFidelity.Kinematic);
     geometry.check(true, "exact samples");
     check(geometry.result().actual == "Kinematic", "results retain actual level");
     nativekit.sim.SimulationAcceptance.run("model-only declaration",
@@ -122,13 +124,13 @@ class KinematicReplayTests {
       "a declaration without a session cannot pass physics");
     throws(() -> nativekit.sim.SimulationAcceptance.run("model cannot simulate",
       nativekit.sim.SimulationRequirement.Model, () -> {
-        var wrong = new KinematicSession<Int>(time -> 0);
+        final wrong = KinematicSession<Int>(time -> 0);
         wrong.dispose();
       }),
         "model-only declaration rejects a simulation");
     throws(() -> nativekit.sim.SimulationAcceptance.run("physical cannot replay",
       nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Physical, false), () -> {
-        var wrong = new KinematicSession<Int>(time -> 0);
+        final wrong = KinematicSession<Int>(time -> 0);
         wrong.dispose();
       }),
         "Physical declaration rejects Kinematic evidence");
@@ -137,7 +139,7 @@ class KinematicReplayTests {
         nativekit.sim.SimulationAcceptance.observe(SimulationFidelity.Test);
       }),
         "diagnostic comparison cannot satisfy Physical");
-    var absent = {requirement: nativekit.sim.SimulationRequirement.Model};
+    final absent = {requirement: nativekit.sim.SimulationRequirement.Model};
     runtime.DynamicAccess.setField(absent, "requirement", null);
     throws(() -> nativekit.sim.SimulationAcceptance.run("missing declaration",
       absent.requirement, () -> {}),
@@ -146,17 +148,17 @@ class KinematicReplayTests {
       () -> {
         nativekit.sim.SimulationAcceptance.run("nested replay",
           nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Kinematic, false), () -> {
-            var wrong = new KinematicSession<Int>(time -> 0);
+            final wrong = KinematicSession<Int>(time -> 0);
             wrong.dispose();
           });
       }),
         "a nested declaration cannot bypass its parent's model-only contract");
     nativekit.sim.SimulationAcceptance.run("restored context",
       nativekit.sim.SimulationRequirement.AtLeast(SimulationFidelity.Kinematic, false), () -> {
-        var right = new KinematicSession<Int>(time -> 0);
+        final right = KinematicSession<Int>(time -> 0);
         right.dispose();
       });
-    var large = ns("1234567891234567");
+    final large = ns("1234567891234567");
     check(same(session.seek(large), large) && same(session.simulationTimeNs(), large),
       "Kinematic clock preserves integer nanoseconds");
     throws(() -> session.seek(Int64.ofInt(7)), "source failure propagates");
@@ -167,42 +169,44 @@ class KinematicReplayTests {
     session.dispose();
     throws(() -> session.seek(Int64.ofInt(0)), "disposed source cannot be used");
 
-    var duration = ns("2500000001"), step = ns("137000003");
-    var plans = [
+    final duration = ns("2500000001");
+    final step = ns("137000003");
+    final plans = [
       plan(0, 1, 1, duration, [
-        new TimedEvent(Int64.ofInt(0), "output", EventValue.Digital(true)),
-        new TimedEvent(ns("123456789"), "output", EventValue.Analog(0.5)),
-        new TimedEvent(duration, "output", EventValue.Digital(false))
+        TimedEvent(Int64.ofInt(0), "output", EventValue.Digital(true)),
+        TimedEvent(ns("123456789"), "output", EventValue.Analog(0.5)),
+        TimedEvent(duration, "output", EventValue.Digital(false))
       ]),
       plan(1, 0, 2, duration)
     ];
-    var compiled = new CompiledProgram([
-      new ProgramBlock([plans[0]], [4], motionkit.robot.ProgramBarrier.Dwell(0.3)),
-      new ProgramBlock([plans[1]],
+    final compiled = CompiledProgram([
+      ProgramBlock([plans[0]], [4], motionkit.robot.ProgramBarrier.Dwell(0.3)),
+      ProgramBlock([plans[1]],
         [5],
         motionkit.robot.ProgramBarrier.WaitInput("ready",
         motionkit.program.InputPredicate.Equals(EventValue.Digital(true)),
         1.0))
     ], []);
-    var replay = new KinematicProgramReplay(ProgramPlanner.fromCompiled(compiled, Int64.ofInt(1)), [0]);
-    var samples = 0, events = 0;
+    final replay = KinematicProgramReplay(ProgramPlanner.fromCompiled(compiled, Int64.ofInt(1)), [0]);
+    var samples = 0;
+    var events = 0;
     {
       defer replay.dispose();
       while (replay.barrier == null || switch replay.barrier {
         case Dwell(_): true;
         case _: false;
       }) {
-        var frame = replay.next(step);
+        final frame = replay.next(step);
         if (frame == null) {
           if (replay.barrier != null) break;
           continue;
         }
         check(frame.fidelity == SimulationFidelity.Kinematic, "sample records fidelity");
-        var id = frame.planId;
+        final id = frame.planId;
         if (id != null) {
-          var index = Int64.toInt(id) - 1;
-          var expectedState = plans[index].evaluateNanoseconds(frame.localTimeNs);
-          var boundary = same(frame.localTimeNs, Int64.ofInt(0))
+          final index = Int64.toInt(id) - 1;
+          final expectedState = plans[index].evaluateNanoseconds(frame.localTimeNs);
+          final boundary = same(frame.localTimeNs, Int64.ofInt(0))
             || same(frame.localTimeNs, plans[index].durationNs) || frame.events.length > 0;
           check(frame.boundary == boundary, "material boundary metadata is independent of caller cadence");
           for (values in [
@@ -230,21 +234,21 @@ class KinematicReplayTests {
       }
       check(events == 3, "every timed event is emitted exactly once");
       check(plans[0].isClosed() && plans[1].isClosed(), "consumed native windows are retired");
-      var at = Int64.add(Int64.add(duration, duration), ns("300000000"));
+      final at = Int64.add(Int64.add(duration, duration), ns("300000000"));
       check(same(replay.simulationTimeNs(), at), "whole clock is exact window durations plus dwell");
       check(replay.provideInput("ready", EventValue.Digital(false), ns("100000000")) == null,
         "mismatched input cannot open barrier");
       check(same(replay.simulationTimeNs(), at), "unresolved input does not fabricate elapsed time");
       throws(() -> replay.provideInput("ready", EventValue.Digital(true), ns("1000000001")),
         "input timeout is enforced");
-      var held = replay.provideInput("ready", EventValue.Digital(true), ns("123456789"));
+      final held = replay.provideInput("ready", EventValue.Digital(true), ns("123456789"));
       check(held != null && same(held.elapsedNs, ns("123456789")) && held.state.velocities[0] == 0,
         "explicit observation emits elapsed held geometry");
       check(replay.next(step) == null && replay.completed, "replay completes after the input barrier");
     }
 
-    var jump = plan(2, 3, 1, duration);
-    var invalid = new KinematicProgramReplay(ProgramPlanner.fromCompiled(new CompiledProgram([new ProgramBlock([jump],
+    final jump = plan(2, 3, 1, duration);
+    final invalid = KinematicProgramReplay(ProgramPlanner.fromCompiled(CompiledProgram([ProgramBlock([jump],
       [0], null)], []), Int64.ofInt(1)), [0]);
     throws(() -> invalid.next(step), "replay cannot hide a bad start admission");
     check(same(invalid.simulationTimeNs(), Int64.ofInt(0)), "rejected plan does not advance clock");

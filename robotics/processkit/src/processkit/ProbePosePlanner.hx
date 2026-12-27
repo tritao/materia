@@ -9,20 +9,18 @@ import spatialkit.Vec3;
 
 /** Prepare a normal contact search with checked air access and a reachable bounded sensing corridor. */
 class ProbePosePlanner {
-  public final motion:ProbeMotionPlanner;
-  public function new(motion:ProbeMotionPlanner) {
+  public function new(public final motion:ProbeMotionPlanner) {
     if (motion == null) throw "Probe pose preparation needs a checked motion planner";
-    this.motion = motion;
   }
   static function orientations(outward:Vec3, current:Quat, rolls:Int):Array<Quat> {
-    var z = outward.scale(-1);
-    var preferred = current.rotate(new Vec3(1, 0, 0));
-    var projected = preferred.sub(z.scale(preferred.dot(z)));
-    var fallback = Math.abs(z.x) < 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
-    var x = projected.norm() > 1e-8 ? projected.normalized() : fallback.sub(z.scale(fallback.dot(z))).normalized();
-    var y = z.cross(x);
-    var base = Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]);
-    var result = [for (i in 0...rolls) base.multiply(Quat.fromAxisAngle(new Vec3(0, 0, 1), 2 * Math.PI * i / rolls))];
+    final z = outward.scale(-1);
+    final preferred = current.rotate(Vec3(1, 0, 0));
+    final projected = preferred.sub(z.scale(preferred.dot(z)));
+    final fallback = Math.abs(z.x) < 0.9 ? Vec3(1, 0, 0) : Vec3(0, 1, 0);
+    final x = projected.norm() > 1e-8 ? projected.normalized() : fallback.sub(z.scale(fallback.dot(z))).normalized();
+    final y = z.cross(x);
+    final base = Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]);
+    final result = [for (i in 0...rolls) base.multiply(Quat.fromAxisAngle(Vec3(0, 0, 1), 2 * Math.PI * i / rolls))];
     result.sort((a, b) -> std.Comparison.compare(a.angularDistance(current), b.angularDistance(current)));
     return result;
   }
@@ -73,8 +71,8 @@ class ProbePosePlanner {
       > 0)) {
       throw "Probe candidate screening needs a unit normal, observed joints and finite search bounds";
     }
-    var current = motion.arm.tcpPose(start).rotation();
-    var fullTolerance = motion.compiler.ikTolerance;
+    final current = motion.arm.tcpPose(start).rotation();
+    final fullTolerance = motion.compiler.ikTolerance;
     // This is a cheap candidate screen, not the proof of a probe motion. A
     // free-about-tool solve tests the constrained position and wire axis while
     // avoiding sixteen full-orientation solves for every lattice point. The
@@ -82,22 +80,22 @@ class ProbePosePlanner {
     // plans the air move and proves the complete sensing corridor. A global
     // screen gets one free-roll sample; exhaustive branch search belongs to
     // the selected point, not every lattice candidate.
-    var screenTolerance = new IkTolerance(fullTolerance.position,
+    final screenTolerance = IkTolerance(fullTolerance.position,
       fullTolerance.orientation,
       Math.min(64, fullTolerance.maxIterations).toInt(),
       fullTolerance.damping,
       fullTolerance.candidateSeparation);
     for (lift in [0.0, 0.005, 0.01, 0.02, 0.04]) {
       if (lift > maxLift + 1e-9) break;
-      var at = point.add(outward.scale(normalTravel + airMargin + lift + motion.airPoseReserve));
-      var targets = [for (rotation in orientations(outward, current, 16)) Transform3.from(at, rotation)];
+      final at = point.add(outward.scale(normalTravel + airMargin + lift + motion.airPoseReserve));
+      final targets = [for (rotation in orientations(outward, current, 16)) Transform3.from(at, rotation)];
       for (q in axisGoals(targets[0], start,
         discover, 1, screenTolerance)) {
         if (axisMatches(q, at, outward) && motion.violation(q) == null) return lift;
       }
       // Try every roll on the observed branch before paying for global branch discovery.
       for (target in targets) {
-        var q = motion.inverse.solvePose(target, start, motion.compiler.ikTolerance);
+        final q = motion.inverse.solvePose(target, start, motion.compiler.ikTolerance);
         if (q != null && motion.violation(q) == null) return lift;
       }
     }
@@ -109,21 +107,21 @@ class ProbePosePlanner {
     // EAIK solves fixed orientations. The shared roll grid below supplies
     // that freedom; do not route a supported arm back through numeric IK.
     if ((motion.inverse is motionkit.robot.EaikKinematics)) return [];
-    var solveTolerance = tolerance ?? motion.compiler.ikTolerance;
+    final solveTolerance = tolerance ?? motion.compiler.ikTolerance;
     if (discover) {
       return motion.inverse.sampleCandidates(target,
         maxCandidates,
         solveTolerance,
         OrientationPolicy.FreeAboutTool);
     }
-    var q = motion.inverse.solvePose(target, start, solveTolerance, OrientationPolicy.FreeAboutTool);
+    final q = motion.inverse.solvePose(target, start, solveTolerance, OrientationPolicy.FreeAboutTool);
     return q == null ? [] : [q];
   }
 
   function axisMatches(q:Array<Float>, point:Vec3, outward:Vec3):Bool {
-    var actual = motion.arm.tcpPose(q);
-    var inward = actual.rotation().rotate(new Vec3(0, 0, 1));
-    var angle = Math.acos(Math.max(-1.0, Math.min(1.0, inward.dot(outward.scale(-1)))));
+    final actual = motion.arm.tcpPose(q);
+    final inward = actual.rotation().rotate(Vec3(0, 0, 1));
+    final angle = Math.acos(Math.max(-1.0, Math.min(1.0, inward.dot(outward.scale(-1)))));
     return actual.translation().sub(point).norm() <= motion.compiler.ikTolerance.position
       && angle <= motion.compiler.ikTolerance.orientation;
   }
@@ -167,11 +165,11 @@ class ProbePosePlanner {
       || rolls > 64) {
       throw "Probe pose preparation needs a unit plane normal, observed joints and finite search bounds";
     }
-    var current = motion.arm.tcpPose(start).rotation();
-    var candidates = orientations(outward, current, rolls);
-    var reasons:Array<String> = [];
+    final current = motion.arm.tcpPose(start).rotation();
+    final candidates = orientations(outward, current, rolls);
+    final reasons:Array<String> = [];
     function note(error:Exception):Void {
-      var reason = '$error';
+      final reason = '$error';
       if (reasons.length < 8 && !reasons.contains(reason)) reasons.push(reason);
     }
     // The CAD uncertainty sets the farthest possible contact plane. A low
@@ -179,30 +177,30 @@ class ProbePosePlanner {
     // try bounded extra lifts. Extend the commanded sensing distance by the
     // same lift: this moves the start pose outward without widening the
     // uncertainty interval the probe is allowed to search.
-    var lifts = [initialLift];
+    final lifts = [initialLift];
     for (lift in [0.0, 0.005, 0.01, 0.02, 0.04]) {
       if (lift > initialLift + 1e-9) lifts.push(lift);
     }
     for (lift in lifts) {
-      var standoff = airMargin + lift;
-      var approachPoint = point.add(outward.scale(normalTravel + standoff + motion.airPoseReserve));
-      var distance = 2 * normalTravel + standoff + motion.airPoseReserve;
+      final standoff = airMargin + lift;
+      final approachPoint = point.add(outward.scale(normalTravel + standoff + motion.airPoseReserve));
+      final distance = 2 * normalTravel + standoff + motion.airPoseReserve;
       for (pass in 0...(discover ? 2 : 1)) {
         // The contact task fixes the wire axis; a clear reachable roll is a choice,
         // not an extra orientation constraint. Lock the selected actual pose below.
-        var axisTarget = Transform3.from(approachPoint, candidates[0]);
+        final axisTarget = Transform3.from(approachPoint, candidates[0]);
         for (q in axisGoals(axisTarget, start, pass != 0)) {
           try {
             if (!axisMatches(q, approachPoint, outward)
               || motion.violation(q) != null) {
               throw "Probe axis candidate is outside the task or clearance bounds";
             }
-            var checked = pass == 0 ? motion.observedApproachJoints(q, start) : motion.approachJoints(q, start);
+            final checked = pass == 0 ? motion.observedApproachJoints(q, start) : motion.approachJoints(q, start);
             if (!motion.corridorReachable(checked.endJoints,
               outward.scale(-1), distance)) {
               throw "Probe sensing corridor leaves the reachable IK branch";
             }
-            return new ContactProbeRequest(motion.arm.tcpPose(checked.endJoints),
+            return ContactProbeRequest(motion.arm.tcpPose(checked.endJoints),
               outward.scale(-1),
               distance,
               0.01,
@@ -217,15 +215,15 @@ class ProbePosePlanner {
         // branch first, then on globally discovered branches.
         for (rotation in candidates) {
           try {
-            var approach = Transform3.from(approachPoint, rotation);
-            var checked = pass == 0 ? motion.observedApproach(approach, start) : motion.approach(approach, start);
+            final approach = Transform3.from(approachPoint, rotation);
+            final checked = pass == 0 ? motion.observedApproach(approach, start) : motion.approach(approach, start);
             // Contact is not yet localized, so a nominal contact move could penetrate the real plane.
             // Check corridor kinematics here; CAD region screening and measured servo/brake checks own obstruction checks.
             if (!motion.corridorReachable(checked.endJoints,
               outward.scale(-1), distance)) {
               throw "Probe sensing corridor leaves the reachable IK branch";
             }
-            return new ContactProbeRequest(approach,
+            return ContactProbeRequest(approach,
               outward.scale(-1),
               distance,
               0.01,

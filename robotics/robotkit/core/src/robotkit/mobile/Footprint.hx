@@ -11,10 +11,10 @@ class Footprint {
     var twiceArea = 0.0;
     var maxRadius = 0.0;
     for (index in 0...points.length) {
-      var point = points[index];
-      var next = points[(index + 1) % points.length];
+      final point = points[index];
+      final next = points[(index + 1) % points.length];
       if (point == null || next == null) throw "Footprint points cannot be null";
-      this.points.push(new FootprintPoint(point.x, point.y));
+      this.points.push(FootprintPoint(point.x, point.y));
       twiceArea += point.x * next.y - next.x * point.y;
       maxRadius = Math.max(maxRadius, Math.sqrt(point.x * point.x + point.y * point.y));
     }
@@ -26,7 +26,7 @@ class Footprint {
   }
 
   public function vertices():Array<FootprintPoint> {
-    return [for (point in points) new FootprintPoint(point.x, point.y)];
+    return [for (point in points) FootprintPoint(point.x, point.y)];
   }
 
   public static function rectangle(length:Float, width:Float):Footprint {
@@ -34,13 +34,13 @@ class Footprint {
       || length <= 0.0 || width <= 0.0) {
       throw "Footprint rectangle dimensions must be finite and positive";
     }
-    var halfLength = length * 0.5;
-    var halfWidth = width * 0.5;
-    return new Footprint([
-      new FootprintPoint(-halfLength, -halfWidth),
-      new FootprintPoint(halfLength, -halfWidth),
-      new FootprintPoint(halfLength, halfWidth),
-      new FootprintPoint(-halfLength, halfWidth)
+    final halfLength = length * 0.5;
+    final halfWidth = width * 0.5;
+    return Footprint([
+      FootprintPoint(-halfLength, -halfWidth),
+      FootprintPoint(halfLength, -halfWidth),
+      FootprintPoint(halfLength, halfWidth),
+      FootprintPoint(-halfLength, halfWidth)
     ]);
   }
 }

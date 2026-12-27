@@ -24,32 +24,28 @@ class HumanBodyView {
   static inline final SEGMENTS:Int = 12;
   static inline final CAP_RINGS:Int = 4;
 
-  final scene:Scene;
-  final proxy:HumanBodyProxy;
   final capsuleNodes:Array<NodeId> = [];
   final boneNodes:Array<NodeId> = [];
   final bones:Array<Array<HumanBone>> = [];
   var display:HumanDisplay = Mesh;
 
   /** Builds hidden capsule and skeleton nodes beneath parent (the character root). */
-  public function new(scene:Scene, parent:NodeId, proxy:HumanBodyProxy, rest:HumanPose) {
-    this.scene = scene;
-    this.proxy = proxy;
+  public function new(final scene:Scene, parent:NodeId, final proxy:HumanBodyProxy, rest:HumanPose) {
     for (pair in skeletonPairs(rest.rig)) bones.push(pair);
-    var capsuleMaterial = scene.createMaterial();
+    final capsuleMaterial = scene.createMaterial();
     scene.setMaterialData(capsuleMaterial, MaterialData.opaque(0.95, 0.55, 0.15).setRoughness(0.6));
-    var boneMaterial = scene.createMaterial();
+    final boneMaterial = scene.createMaterial();
     scene.setMaterialData(boneMaterial, MaterialData.opaque(0.2, 0.75, 0.95).setRoughness(0.5));
-    var shapes = [for (capsule in proxy.capsules) capsuleMesh(capsule.radius,
+    final shapes = [for (capsule in proxy.capsules) capsuleMesh(capsule.radius,
       capsule.length)].concat([for (pair in bones) GeometryData.box(BONE_THICKNESS,
       BONE_THICKNESS,
       Math.max(distance(rest, pair[0], pair[1]), 1e-3))]);
-    var geometries = scene.createGeometryBatch(shapes);
-    var transaction = scene.beginTransaction();
+    final geometries = scene.createGeometryBatch(shapes);
+    final transaction = scene.beginTransaction();
     defer transaction.dispose();
     for (index in 0...geometries.length) {
-      var node = transaction.createNode();
-      var isCapsule = index < proxy.capsules.length;
+      final node = transaction.createNode();
+      final isCapsule = index < proxy.capsules.length;
       transaction.setParent(node, parent);
       transaction.setName(node,
         isCapsule
@@ -66,7 +62,7 @@ class HumanBodyView {
   /** Shows the capsules, the skeleton, or neither (the mesh alone). */
   public function show(mode:HumanDisplay):Void {
     display = mode;
-    var transaction = scene.beginTransaction();
+    final transaction = scene.beginTransaction();
     defer transaction.dispose();
     for (node in capsuleNodes) transaction.setVisibility(node, mode == Capsules);
     for (node in boneNodes) transaction.setVisibility(node, mode == Skeleton);
@@ -75,17 +71,18 @@ class HumanBodyView {
 
   /** Places every part from a pose in model space. */
   public function update(pose:HumanPose):Void {
-    var transaction = scene.beginTransaction();
+    final transaction = scene.beginTransaction();
     defer transaction.dispose();
-    var placements = proxy.place(pose);
+    final placements = proxy.place(pose);
     for (index in 0...capsuleNodes.length) {
       transaction.setTransform(capsuleNodes[index],
         transform(placements[index].center, placements[index].rotation));
     }
     for (index in 0...boneNodes.length) {
-      var from = pose.bonePosition(bones[index][0]), to = pose.bonePosition(bones[index][1]);
+      final from = pose.bonePosition(bones[index][0]);
+      final to = pose.bonePosition(bones[index][1]);
       if (from == null || to == null) continue;
-      var center = [(from[0] + to[0]) * 0.5, (from[1] + to[1]) * 0.5, (from[2] + to[2]) * 0.5];
+      final center = [(from[0] + to[0]) * 0.5, (from[1] + to[1]) * 0.5, (from[2] + to[2]) * 0.5];
       transaction.setTransform(boneNodes[index],
         transform(center, HumanBodyProxy.rotationFromZ(Mat4.normalize(Mat4.subtract(to, from)))));
     }
@@ -96,8 +93,8 @@ class HumanBodyView {
 
   /** Parent-to-child bone pairs the rig provides, from the pelvis outwards. */
   static function skeletonPairs(rig:HumanoidRig):Array<Array<HumanBone>> {
-    var pairs:Array<Array<HumanBone>> = [];
-    var spine = [for (bone in [Pelvis, Spine, Spine2, Chest, Neck, Head]) if (rig.has(bone)) bone];
+    final pairs:Array<Array<HumanBone>> = [];
+    final spine = [for (bone in [Pelvis, Spine, Spine2, Chest, Neck, Head]) if (rig.has(bone)) bone];
     for (index in 1...spine.length) pairs.push([spine[index - 1], spine[index]]);
     for (chain in [
       [Chest, UpperArmL, ForearmL, HandL, MiddleL],
@@ -105,7 +102,7 @@ class HumanBodyView {
       [Pelvis, ThighL, ShinL, FootL, ToeTipL],
       [Pelvis, ThighR, ShinR, FootR, ToeTipR]
     ]) {
-      var present = [for (bone in chain) if (rig.has(bone)) bone];
+      final present = [for (bone in chain) if (rig.has(bone)) bone];
       for (index in 1...present.length) pairs.push([present[index - 1], present[index]]);
     }
     return pairs;
@@ -116,29 +113,31 @@ class HumanBodyView {
   }
 
   static function distance(pose:HumanPose, a:HumanBone, b:HumanBone):Float {
-    var from = pose.bonePosition(a), to = pose.bonePosition(b);
+    final from = pose.bonePosition(a);
+    final to = pose.bonePosition(b);
     if (from == null || to == null) return 0.0;
-    var delta = Mat4.subtract(to, from);
+    final delta = Mat4.subtract(to, from);
     return Math.sqrt(Mat4.dot(delta, delta));
   }
 
   /** A capsule along local Z: two hemispheres of CAP_RINGS rings joined by a cylinder. */
   static function capsuleMesh(radius:Float, length:Float):GeometryData {
-    var rings = CAP_RINGS * 2 + 2;
-    var columns = SEGMENTS + 1;
-    var positions = Bytes.alloc(rings * columns * 12), normals = Bytes.alloc(rings * columns * 12);
+    final rings = CAP_RINGS * 2 + 2;
+    final columns = SEGMENTS + 1;
+    final positions = Bytes.alloc(rings * columns * 12);
+    final normals = Bytes.alloc(rings * columns * 12);
     var vertex = 0;
     for (ring in 0...rings) {
       // Rings 0..CAP_RINGS cover the lower hemisphere, the rest the upper.
-      var upper = ring > CAP_RINGS;
-      var step = upper ? ring - CAP_RINGS - 1 : ring;
-      var latitude = (upper ? step : step - CAP_RINGS) * (Math.PI * 0.5 / CAP_RINGS);
-      var offset = (upper ? 0.5 : -0.5) * length;
+      final upper = ring > CAP_RINGS;
+      final step = upper ? ring - CAP_RINGS - 1 : ring;
+      final latitude = (upper ? step : step - CAP_RINGS) * (Math.PI * 0.5 / CAP_RINGS);
+      final offset = (upper ? 0.5 : -0.5) * length;
       for (column in 0...columns) {
-        var longitude = column * (Math.PI * 2.0 / SEGMENTS);
-        var nx = Math.cos(latitude) * Math.cos(longitude),
-          ny = Math.cos(latitude) * Math.sin(longitude),
-          nz = Math.sin(latitude);
+        final longitude = column * (Math.PI * 2.0 / SEGMENTS);
+        final nx = Math.cos(latitude) * Math.cos(longitude);
+        final ny = Math.cos(latitude) * Math.sin(longitude);
+        final nz = Math.sin(latitude);
         positions.setFloat(vertex * 12, nx * radius);
         positions.setFloat(vertex * 12 + 4, ny * radius);
         positions.setFloat(vertex * 12 + 8, nz * radius + offset);
@@ -148,19 +147,22 @@ class HumanBodyView {
         vertex++;
       }
     }
-    var indices = Bytes.alloc((rings - 1) * SEGMENTS * 6 * 4);
+    final indices = Bytes.alloc((rings - 1) * SEGMENTS * 6 * 4);
     var index = 0;
     for (ring in 0...rings - 1) {
       for (column in 0...SEGMENTS) {
-        var a = ring * columns + column, b = a + 1, c = a + columns, d = c + 1;
+        final a = ring * columns + column;
+        final b = a + 1;
+        final c = a + columns;
+        final d = c + 1;
         for (value in [a, b, d, a, d, c]) {
           indices.setInt32(index * 4, value);
           index++;
         }
       }
     }
-    var half = length * 0.5 + radius;
-    return new GeometryData().addStream(NksceneVertexSemantic.Position,
+    final half = length * 0.5 + radius;
+    return GeometryData().addStream(NksceneVertexSemantic.Position,
       NksceneVertexFormat.Float32x3, positions, vertex, 12).addStream(NksceneVertexSemantic.Normal,
       NksceneVertexFormat.Float32x3, normals, vertex, 12).setIndexBuffer(indices,
       index).setBounds(

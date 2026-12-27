@@ -25,7 +25,10 @@ class ServiceRouteGeometry {
   public static function add(routes:ServiceRoutes, records:Array<SceneObjectData>,
       mesh:(key:String, build:() -> GeometryData) -> Void):Void {
     for (s in routes.segments) {
-      final dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, dz = s.b.z - s.a.z, radius = s.diameter / 2;
+      final dx = s.b.x - s.a.x;
+      final dy = s.b.y - s.a.y;
+      final dz = s.b.z - s.a.z;
+      final radius = s.diameter / 2;
       final key = 'service-tube/$dx/$dy/$dz/${s.diameter}';
       mesh(key, () -> tube(dx, dy, dz, radius));
       final size = extent(dx, dy, dz, radius);
@@ -52,7 +55,7 @@ class ServiceRouteGeometry {
   }
 
   static function record(id:String, label:String, type:String, key:Null<String>, x:Float, y:Float, z:Float, width:Float,
-      height:Float, depth:Float, color:Int):SceneObjectData return new SceneObjectData {
+      height:Float, depth:Float, color:Int):SceneObjectData return SceneObjectData {
         id,
         label,
         type,
@@ -91,18 +94,23 @@ class ServiceRouteGeometry {
     final scale = Math.sqrt(cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2]);
     final u = [for (c in cross) c / scale];
     final v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]];
-    final mesh = new Triangles();
+    final mesh = Triangles();
     function normal(side:Int):Array<Float> {
-      final angle = 2 * Math.PI * side / SIDES, c = Math.cos(angle), s = Math.sin(angle);
+      final angle = 2 * Math.PI * side / SIDES;
+      final c = Math.cos(angle);
+      final s = Math.sin(angle);
       return [for (i in 0...3) u[i] * c + v[i] * s];
     }
     function point(n:Array<Float>, end:Float):Array<Float>
       return [for (i in 0...3) n[i] * radius + w[i] * length / 2 * end];
     final back = [for (c in w) -c];
     for (side in 0...SIDES) {
-      final n = normal(side), m = normal(side + 1);
-      final a = mesh.vertex(point(n, -1), n), b = mesh.vertex(point(m, -1), m);
-      final c = mesh.vertex(point(m, 1), m), d = mesh.vertex(point(n, 1), n);
+      final n = normal(side);
+      final m = normal(side + 1);
+      final a = mesh.vertex(point(n, -1), n);
+      final b = mesh.vertex(point(m, -1), m);
+      final c = mesh.vertex(point(m, 1), m);
+      final d = mesh.vertex(point(n, 1), n);
       mesh.face(a, b, c);
       mesh.face(a, c, d);
       mesh.face(mesh.vertex(point([0.0, 0.0, 0.0], 1), w), mesh.vertex(point(n, 1), w), mesh.vertex(point(m, 1), w));
@@ -113,16 +121,19 @@ class ServiceRouteGeometry {
   }
 
   static function ball(radius:Float):GeometryData {
-    final mesh = new Triangles();
+    final mesh = Triangles();
     function corner(ring:Int, side:Int):Int {
-      final polar = Math.PI * ring / RINGS, angle = 2 * Math.PI * side / SIDES;
+      final polar = Math.PI * ring / RINGS;
+      final angle = 2 * Math.PI * side / SIDES;
       final n = [Math.sin(polar) * Math.cos(angle), Math.sin(polar) * Math.sin(angle), Math.cos(polar)];
       return mesh.vertex([for (c in n) c * radius], n);
     }
     for (ring in 0...RINGS) {
       for (side in 0...SIDES) {
-        final a = corner(ring, side), b = corner(ring + 1, side);
-        final c = corner(ring + 1, side + 1), d = corner(ring, side + 1);
+        final a = corner(ring, side);
+        final b = corner(ring + 1, side);
+        final c = corner(ring + 1, side + 1);
+        final d = corner(ring, side + 1);
         if (ring < RINGS - 1) mesh.face(a, b, c);
         if (ring > 0) mesh.face(a, c, d);
       }
@@ -158,7 +169,7 @@ private class Triangles {
     final order = Bytes.alloc(indices.length * 4);
     for (i in 0...indices.length) order.setInt32(i * 4, indices[i]);
     final half = [for (s in size) s / 2000];
-    final mesh = new GeometryData();
+    final mesh = GeometryData();
     mesh.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, floats(positions), count, 12);
     mesh.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, floats(normals), count, 12);
     mesh.setIndexBuffer(order, indices.length);

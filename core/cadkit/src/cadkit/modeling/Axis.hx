@@ -1,23 +1,21 @@
 package cadkit.modeling;
 
 struct Axis implements Hashable {
-  public final origin:Vector;
   public final direction:Vector;
 
-  public function new(origin:Vector, direction:Vector) {
-    this.origin = origin;
+  public function new(public final origin:Vector, direction:Vector) {
     this.direction = direction.normalized();
   }
 
   public static function X():Axis {
-    return new Axis(new Vector(), Vector.X());
+    return Axis(Vector(), Vector.X());
   }
 
   public static function Y():Axis {
-    return new Axis(new Vector(), Vector.Y());
+    return Axis(Vector(), Vector.Y());
   }
 
   public static function Z():Axis {
-    return new Axis(new Vector(), Vector.Z());
+    return Axis(Vector(), Vector.Z());
   }
 }

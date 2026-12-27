@@ -13,7 +13,7 @@ class Wrench3 {
     this.torque = Vec3.checked(torque, "Wrench3 torque");
   }
 
-  public static function zero():Wrench3 return new Wrench3(Vec3.zero(), Vec3.zero());
+  public static function zero():Wrench3 return Wrench3(Vec3.zero(), Vec3.zero());
 
   /** Adjoint action: expresses this local-frame wrench in `frame`'s parent frame. */
   public function transformedBy(frame:Transform3):Wrench3 return SpatialOps.transformWrench(frame, this);

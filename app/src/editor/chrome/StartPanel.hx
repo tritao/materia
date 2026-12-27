@@ -45,24 +45,24 @@ class StartPanel {
 
   /** Opening is allowed only while nothing loads and the document is not blocked. */
   public static function build(app:ReferenceEditorApp, _context:BuildContext, width:Float = 1000.0):View {
-    var tokens = app.appearance.theme.tokens;
-    var interactive = app.startLoading == null && !app.documents.blocked();
-    var rows:Array<Keyed> = [new Keyed("title",
-      new Text("Start", null, tokens.textPrimary, TextStyleOverride.text(Length.px(22.0))))];
-    var loading = app.startLoading;
-    if (loading != null) rows.push(new Keyed("loading", loadingRow(app, loading)));
+    final tokens = app.appearance.theme.tokens;
+    final interactive = app.startLoading == null && !app.documents.blocked();
+    final rows:Array<Keyed> = [Keyed("title",
+      Text("Start", null, tokens.textPrimary, TextStyleOverride.text(Length.px(22.0))))];
+    final loading = app.startLoading;
+    if (loading != null) rows.push(Keyed("loading", loadingRow(app, loading)));
     else if (app.startFailure != null) {
-      rows.push(new Keyed("failure",
-        new Text(app.startFailure, null, tokens.danger, TextStyleOverride.text(Length.px(13.0)))));
+      rows.push(Keyed("failure",
+        Text(app.startFailure, null, tokens.danger, TextStyleOverride.text(Length.px(13.0)))));
     }
 
-    var contentWidth = Math.max(1.0, width - 48.0);
-    var cardWidth = Math.min(CARD_WIDTH, contentWidth);
+    final contentWidth = Math.max(1.0, width - 48.0);
+    final cardWidth = Math.min(CARD_WIDTH, contentWidth);
     // Four, two or one on a row, so that no card is left alone under three others.
-    var actionColumns = actionCardsFit(4, contentWidth) ? 4 : actionCardsFit(2, contentWidth) ? 2 : 1;
+    final actionColumns = actionCardsFit(4, contentWidth) ? 4 : actionCardsFit(2, contentWidth) ? 2 : 1;
     var actionWidth = Math.min(ACTION_CARD_WIDTH,
       Math.floor((contentWidth - CARD_GAP * (actionColumns - 1)) / actionColumns));
-    rows.push(new Keyed("new-heading", app.sectionHeading("NEW FILE")));
+    rows.push(Keyed("new-heading", app.sectionHeading("NEW FILE")));
     final shortcuts = [
       commandCard("empty", "editor.new", "Empty scene", IconName.NewFile, ["Start with a blank scene"], app,
         actionWidth),
@@ -75,75 +75,75 @@ class StartPanel {
     shortcuts.push(commandCard("open-folder", "editor.open-folder", "Open folder...", IconName.FolderOpen,
       ["Open a design with the files it uses"], app, actionWidth));
     #else
-    shortcuts.push(new Keyed("new-project", card(app, "New project...", IconName.NewFile,
+    shortcuts.push(Keyed("new-project", card(app, "New project...", IconName.NewFile,
       ["Start from an HXON design"], null, interactive && app.files != null && !app.simulation.isActive(),
       app.requestNewProject, actionWidth)));
     #end
-    rows.push(new Keyed("new", cardGrid(shortcuts, actionColumns)));
-    rows.push(new Keyed("buildings", buildingRow(app, interactive)));
+    rows.push(Keyed("new", cardGrid(shortcuts, actionColumns)));
+    rows.push(Keyed("buildings", buildingRow(app, interactive)));
 
     #if !wasm
     final canCreate = interactive && app.files != null && !app.simulation.isActive();
-    rows.push(new Keyed("templates-heading", app.sectionHeading("NEW PROJECT FROM TEMPLATE")));
-    rows.push(new Keyed("templates", cardRow([
-      new Keyed("building", card(app, "Building", IconName.Building, ["Empty ground floor"], null,
+    rows.push(Keyed("templates-heading", app.sectionHeading("NEW PROJECT FROM TEMPLATE")));
+    rows.push(Keyed("templates", cardRow([
+      Keyed("building", card(app, "Building", IconName.Building, ["Empty ground floor"], null,
         canCreate, () -> app.requestProjectTemplate(Building, "Building"), actionWidth)),
-      new Keyed("assembly", card(app, "Assembly", IconName.Hierarchy, ["Motor and mounting plate"], null,
+      Keyed("assembly", card(app, "Assembly", IconName.Hierarchy, ["Motor and mounting plate"], null,
         canCreate, () -> app.requestProjectTemplate(Assembly, "Assembly"), actionWidth)),
-      new Keyed("part", card(app, "Part", IconName.Cube, ["Pivot lug with editable sketch"], null,
+      Keyed("part", card(app, "Part", IconName.Cube, ["Pivot lug with editable sketch"], null,
         canCreate, () -> app.requestProjectTemplate(Part, "Part"), actionWidth))
     ])));
     #end
 
-    rows.push(new Keyed("recent-heading", app.sectionHeading("RECENT FILES")));
-    var recentCards:Array<Keyed> = [];
-    var recent = recentFiles(app);
+    rows.push(Keyed("recent-heading", app.sectionHeading("RECENT FILES")));
+    final recentCards:Array<Keyed> = [];
+    final recent = recentFiles(app);
     for (path in recent) {
-      recentCards.push(new Keyed("recent:" + path, recentCard(app, path, cardWidth, interactive)));
+      recentCards.push(Keyed("recent:" + path, recentCard(app, path, cardWidth, interactive)));
     }
-    rows.push(new Keyed("recent",
-      recentCards.length == 0 ? new Text("Files you open or save appear here.",
+    rows.push(Keyed("recent",
+      recentCards.length == 0 ? Text("Files you open or save appear here.",
       null,
       tokens.textSecondary,
       TextStyleOverride.text(Length.px(12.0))) : cardRow(recentCards)));
 
-    var browser = app.startExamples;
-    var available = ExampleCatalog.available();
-    var families = browser.filtered(available);
+    final browser = app.startExamples;
+    final available = ExampleCatalog.available();
+    final families = browser.filtered(available);
     var count = 0;
     for (family in families) count += family.examples.length;
-    rows.push(new Keyed("examples-heading", inlineRow([
-      new Keyed("heading", app.sectionHeading("EXAMPLES")),
-      new Keyed("count", new Text(count + (count == 1 ? " example" : " examples"), null, tokens.textSecondary,
+    rows.push(Keyed("examples-heading", inlineRow([
+      Keyed("heading", app.sectionHeading("EXAMPLES")),
+      Keyed("count", Text(count + (count == 1 ? " example" : " examples"), null, tokens.textSecondary,
         TextStyleOverride.text(Length.px(12.0))))
     ])));
-    rows.push(new Keyed("search", new SearchField(browser.query, value -> {
+    rows.push(Keyed("search", SearchField(browser.query, value -> {
       browser.search(value);
       app.invalidateView();
     }, null, "Search examples...")));
-    var filters:Array<Keyed> = [];
+    final filters:Array<Keyed> = [];
     for (category in ExampleBrowser.categories) {
-      var chosenCategory = category;
-      var button = new Button(category, null, () -> {
+      final chosenCategory = category;
+      final button = Button(category, null, () -> {
         browser.selectCategory(chosenCategory);
         app.invalidateView();
       }, null, browser.category == category ? ButtonVariant.Primary : ButtonVariant.Secondary,
         browser.category == category);
-      filters.push(new Keyed(category, button));
+      filters.push(Keyed(category, button));
     }
-    rows.push(new Keyed("categories", cardRow(filters)));
-    var columns = Math.max(1.0, Math.floor((contentWidth + CARD_GAP) / (CARD_WIDTH + CARD_GAP))).toInt();
-    var allFamilies = ExampleBrowser.families(available);
+    rows.push(Keyed("categories", cardRow(filters)));
+    final columns = Math.max(1.0, Math.floor((contentWidth + CARD_GAP) / (CARD_WIDTH + CARD_GAP))).toInt();
+    final allFamilies = ExampleBrowser.families(available);
     for (category in ExampleBrowser.categories) {
       if (category == "All") continue;
-      var categoryFamilies = [for (family in families) if (family.category == category) family];
+      final categoryFamilies = [for (family in families) if (family.category == category) family];
       if (categoryFamilies.length == 0) continue;
       if (browser.category == "All") {
-        rows.push(new Keyed("category-heading:" + category,
-          new Text(category, null, tokens.textPrimary, TextStyleOverride.text(Length.px(18.0)))));
+        rows.push(Keyed("category-heading:" + category,
+          Text(category, null, tokens.textPrimary, TextStyleOverride.text(Length.px(18.0)))));
       }
-      var singles:Array<Keyed> = [];
-      var groupedFamilies:Array<ExampleFamily> = [];
+      final singles:Array<Keyed> = [];
+      final groupedFamilies:Array<ExampleFamily> = [];
       for (family in categoryFamilies) {
         var grouped = false;
         for (original in allFamilies) {
@@ -154,30 +154,30 @@ class StartPanel {
         }
         else {
           var entry = family.examples[0];
-          singles.push(new Keyed(entry.id, exampleCard(app, family, entry, cardWidth, false, interactive)));
+          singles.push(Keyed(entry.id, exampleCard(app, family, entry, cardWidth, false, interactive)));
         }
       }
       if (singles.length > 0) {
-        rows.push(new Keyed("singles:" + category,
+        rows.push(Keyed("singles:" + category,
           cardGrid(singles, columns)));
       }
       for (family in groupedFamilies) {
-        rows.push(new Keyed("family-heading:" + family.id,
-          new Text(family.title, null, tokens.textSecondary, TextStyleOverride.text(Length.px(14.0)))));
-        var variants = [for (entry in family.examples) new Keyed(entry.id,
+        rows.push(Keyed("family-heading:" + family.id,
+          Text(family.title, null, tokens.textSecondary, TextStyleOverride.text(Length.px(14.0)))));
+        final variants = [for (entry in family.examples) Keyed(entry.id,
           exampleCard(app, family, entry, cardWidth, true, interactive))];
-        rows.push(new Keyed("family:" + family.id, cardGrid(variants, columns)));
+        rows.push(Keyed("family:" + family.id, cardGrid(variants, columns)));
       }
     }
     if (count == 0) {
-      rows.push(new Keyed("empty",
-        new Text(available.length == 0
+      rows.push(Keyed("empty",
+        Text(available.length == 0
         ? "No bundled examples were found next to this build." : "No examples match. Try another search or category.",
         null,
         tokens.textSecondary,
         TextStyleOverride.text(Length.px(12.0)))));
       if (available.length > 0) {
-        rows.push(new Keyed("clear", new Button("Clear filters", null, () -> {
+        rows.push(Keyed("clear", Button("Clear filters", null, () -> {
           browser.search("");
           browser.selectCategory("All");
           app.invalidateView();
@@ -185,16 +185,16 @@ class StartPanel {
       }
     }
 
-    var showAtStartup = app.preferences.showStartPage;
-    rows.push(new Keyed("startup", new Checkbox("Show this page at startup", showAtStartup, value -> {
+    final showAtStartup = app.preferences.showStartPage;
+    rows.push(Keyed("startup", Checkbox("Show this page at startup", showAtStartup, value -> {
       app.preferences.setShowStartPage(value);
       app.invalidateView();
     })));
 
-    var content = new Column(rows, contentStyle(app));
-    var scrollStyle = ReferenceEditorApp.fillStyle();
+    final content = Column(rows, contentStyle(app));
+    final scrollStyle = ReferenceEditorApp.fillStyle();
     scrollStyle.background = tokens.surface;
-    return new ScrollView(content, scrollStyle);
+    return ScrollView(content, scrollStyle);
   }
 
   /** Whether `count` new-file cards fit side by side in `width`. */
@@ -203,10 +203,10 @@ class StartPanel {
 
   /** Untitled buildings, on one line where it fits to keep the first examples in view. Saving one asks where to put it. */
   static function buildingRow(app:ReferenceEditorApp, enabled:Bool):View {
-    final items = [new Keyed("heading", app.sectionHeading("NEW BUILDING"))];
+    final items = [Keyed("heading", app.sectionHeading("NEW BUILDING"))];
     for (name in ["Empty", "House", "Apartment"]) {
       final template = name;
-      items.push(new Keyed(template, new Button(template, null, () -> app.requestRunInTab(() -> {
+      items.push(Keyed(template, Button(template, null, () -> app.requestRunInTab(() -> {
         app.session.newBuilding(template);
         app.workspace.close("start");
       }), enabled, ButtonVariant.Secondary, null, null, IconName.Building)));
@@ -216,19 +216,19 @@ class StartPanel {
 
   /** A section heading with its content beside it, continued below where the pane is too narrow. */
   static function inlineRow(items:Array<Keyed>):View {
-    final style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       childAlignY = LayoutAlignmentY.Center,
       wrapMode = LayoutWrapMode.Wrap,
       childGap = CARD_GAP,
       rowGap = CARD_GAP
     };
-    return new Row(items, style);
+    return Row(items, style);
   }
 
   /** The first few recent files that still exist. */
   static function recentFiles(app:ReferenceEditorApp):Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (path in app.preferences.recent) {
       if (!app.preferences.recentExists(path)) continue;
       if (result.length >= 3) break;
@@ -251,12 +251,12 @@ class StartPanel {
       width:Float,
       variant:Bool,
       enabled:Bool):View {
-    var tokens = app.appearance.theme.tokens;
-    var title = variant ? ExampleBrowser.variantTitle(entry) : entry.title;
-    var details = [new Keyed("title",
-      new Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
+    final tokens = app.appearance.theme.tokens;
+    final title = variant ? ExampleBrowser.variantTitle(entry) : entry.title;
+    var details = [Keyed("title",
+      Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
     details = details.concat(description(app, entry.description, exampleBadge(entry)));
-    var actionLabel = switch (entry.kind) {
+    final actionLabel = switch (entry.kind) {
       case Project(_) | DocumentProject(_):
         "Open project";
       case DesignFile(_):
@@ -264,11 +264,11 @@ class StartPanel {
       case Script(_) | WorkerRackToTable | WorkerGallery:
         "Open example";
     };
-    var actionStyle = new LayoutStyle {childAlignY = LayoutAlignmentY.Center, childGap = 4.0};
-    details.push(new Keyed("open-label",
-      new Row([
-        new Keyed("label", new Text(actionLabel, null, tokens.accent, TextStyleOverride.text(Length.px(12.0)))),
-        new Keyed("icon", new Icon(IconName.ArrowRight, Length.px(12.0), tokens.accent))
+    final actionStyle = LayoutStyle {childAlignY = LayoutAlignmentY.Center, childGap = 4.0};
+    details.push(Keyed("open-label",
+      Row([
+        Keyed("label", Text(actionLabel, null, tokens.accent, TextStyleOverride.text(Length.px(12.0)))),
+        Keyed("icon", Icon(IconName.ArrowRight, Length.px(12.0), tokens.accent))
       ],
       actionStyle)));
     return pictureCard(title,
@@ -282,14 +282,16 @@ class StartPanel {
 
   /** A recent file: with its picture when saving it left one, otherwise a plain card. */
   static function recentCard(app:ReferenceEditorApp, path:String, width:Float, enabled:Bool):View {
-    var name = std.fs.Path.of(path).name(), parent = std.fs.Path.of(path).parent();
-    var lines = [shorten(parent?.toString() ?? "", 34)];
+    final name = std.fs.Path.of(path).name();
+    final parent = std.fs.Path.of(path).parent();
+    final lines = [shorten(parent?.toString() ?? "", 34)];
     var open = () -> app.requestOpenPath(path);
-    var image = app.thumbnails.load(path);
+    final image = app.thumbnails.load(path);
     if (image == null) return card(app, name, IconName.NewFile, lines, null, enabled, open, width);
-    var tokens = app.appearance.theme.tokens, title = shorten(name, 28);
-    var details = [new Keyed("title",
-      new Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
+    final tokens = app.appearance.theme.tokens;
+    final title = shorten(name, 28);
+    final details = [Keyed("title",
+      Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
     return pictureCard(title,
       StartExamplePreview.framed(image, tokens.border, width),
       details.concat(description(app, lines, null)),
@@ -307,21 +309,21 @@ class StartPanel {
       enabled:Bool,
       onClick:() -> Void,
       accessibleName:String):View {
-    var detailsStyle = new LayoutStyle {
+    final detailsStyle = LayoutStyle {
       childGap = 4.0,
-      padding = new Insets(10.0, 10.0, 10.0, 10.0),
+      padding = Insets(10.0, 10.0, 10.0, 10.0),
       width = LayoutAxis.grow()
     };
-    var labelStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
-    var style = new LayoutStyle {
+    final labelStyle = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
+    final style = LayoutStyle {
       width = LayoutAxis.fixed(width),
       height = LayoutAxis.fit(),
-      padding = new Insets(0, 0, 0, 0)
+      padding = Insets(0, 0, 0, 0)
     };
-    var button = new Button(title, style, onClick, enabled, ButtonVariant.Secondary, null,
-      null, null, null, null, null, new Column([
-        new Keyed("preview", preview),
-        new Keyed("details", new Column(details, detailsStyle))
+    final button = Button(title, style, onClick, enabled, ButtonVariant.Secondary, null,
+      null, null, null, null, null, Column([
+        Keyed("preview", preview),
+        Keyed("details", Column(details, detailsStyle))
       ],
       labelStyle), null, null, accessibleName);
     return button;
@@ -329,74 +331,74 @@ class StartPanel {
 
   /** Explicit rows use the dock pane width rather than the scroll content's intrinsic width. */
   static function cardGrid(cards:Array<Keyed>, columns:Int):View {
-    var rows:Array<Keyed> = [];
+    final rows:Array<Keyed> = [];
     var index = 0;
     while (index < cards.length) {
-      var rowStyle = new LayoutStyle {width = LayoutAxis.grow(), childGap = CARD_GAP};
-      rows.push(new Keyed("row:" + index,
-        new Row(cards.slice(index, index + columns), rowStyle)));
+      final rowStyle = LayoutStyle {width = LayoutAxis.grow(), childGap = CARD_GAP};
+      rows.push(Keyed("row:" + index,
+        Row(cards.slice(index, index + columns), rowStyle)));
       index += columns;
     }
-    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = CARD_GAP};
-    return new Column(rows, style);
+    final style = LayoutStyle {width = LayoutAxis.grow(), childGap = CARD_GAP};
+    return Column(rows, style);
   }
 
   /** Spinner, current phase and elapsed time for a running build, with a Cancel button. */
   static function loadingRow(app:ReferenceEditorApp, entry:ExampleEntry):View {
-    var tokens = app.appearance.theme.tokens;
-    var status = ExampleLoadController.loadingStatus(app);
-    var text = status
+    final tokens = app.appearance.theme.tokens;
+    final status = ExampleLoadController.loadingStatus(app);
+    final text = status
       == null ? "Opening " + entry.title : status.title + " · " + status.phase + " · " + status.elapsedSeconds + " s";
-    var rowStyle = new LayoutStyle {
+    final rowStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,
       childAlignY = LayoutAlignmentY.Center,
       childGap = 10.0
     };
-    var items:Array<Keyed> = [
-      new Keyed("spinner", new Spinner("Opening " + entry.title)),
-      new Keyed("text", new Text(text, null, tokens.accent, TextStyleOverride.text(Length.px(13.0))))
+    final items:Array<Keyed> = [
+      Keyed("spinner", Spinner("Opening " + entry.title)),
+      Keyed("text", Text(text, null, tokens.accent, TextStyleOverride.text(Length.px(13.0))))
     ];
     if (status != null) {
-      var cancel = new Button("Cancel", null, () -> ExampleLoadController.cancelExampleLoad(app), !status.cancelling,
+      final cancel = Button("Cancel", null, () -> ExampleLoadController.cancelExampleLoad(app), !status.cancelling,
         ButtonVariant.Secondary);
-      items.push(new Keyed("cancel", cancel));
+      items.push(Keyed("cancel", cancel));
     }
-    return new Row(items, rowStyle);
+    return Row(items, rowStyle);
   }
 
   static function contentStyle(app:ReferenceEditorApp):LayoutStyle {
-    var style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fit(),
       direction = LayoutDirection.TopToBottom
     };
     // Tight enough for the first examples to show without scrolling in a 1600 x 1000 window.
     style.childGap = 8.0;
-    style.padding = new Insets(24.0, 12.0, 24.0, 20.0);
+    style.padding = Insets(24.0, 12.0, 24.0, 20.0);
     style.background = app.appearance.theme.tokens.surface;
     return style;
   }
 
   static function cardRow(cards:Array<Keyed>):View {
-    var style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,
       wrapMode = LayoutWrapMode.Wrap,
       childGap = CARD_GAP,
       rowGap = CARD_GAP
     };
-    return new Row(cards, style);
+    return Row(cards, style);
   }
 
   static function cardStyle(app:ReferenceEditorApp, width:Float):LayoutStyle {
-    var style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.fixed(width),
       // As tall as the tallest card beside it, whose description may take a line more.
       height = LayoutAxis.grow(),
       direction = LayoutDirection.TopToBottom,
       childGap = 4.0,
-      padding = new Insets(10.0, 8.0, 10.0, 8.0),
+      padding = Insets(10.0, 8.0, 10.0, 8.0),
       background = app.appearance.theme.tokens.surfaceRaised
     };
     return style;
@@ -404,12 +406,12 @@ class StartPanel {
 
   static function description(app:ReferenceEditorApp,
       lines:Array<String>, tag:Null<String>):Array<Keyed> {
-    var secondary = app.appearance.theme.tokens.textSecondary;
-    var result:Array<Keyed> = [for (index in 0...lines.length) new Keyed("line:" + index,
-      new Text(lines[index], null, secondary, TextStyleOverride.text(Length.px(12.0))))];
+    final secondary = app.appearance.theme.tokens.textSecondary;
+    final result:Array<Keyed> = [for (index in 0...lines.length) Keyed("line:" + index,
+      Text(lines[index], null, secondary, TextStyleOverride.text(Length.px(12.0))))];
     if (tag != null) {
-      result.push(new Keyed("tag",
-        new Text(tag, null, app.appearance.theme.tokens.accent, TextStyleOverride.text(Length.px(11.0)))));
+      result.push(Keyed("tag",
+        Text(tag, null, app.appearance.theme.tokens.accent, TextStyleOverride.text(Length.px(11.0)))));
     }
     return result;
   }
@@ -422,9 +424,9 @@ class StartPanel {
       enabled:Bool,
       onClick:() -> Void,
       width:Float):View {
-    var button = new Button(shorten(title, 28), null, onClick, enabled, ButtonVariant.Secondary, null, null, icon);
-    var rows = [new Keyed("action", button)].concat(description(app, lines, tag));
-    return new Column(rows, cardStyle(app, width));
+    final button = Button(shorten(title, 28), null, onClick, enabled, ButtonVariant.Secondary, null, null, icon);
+    final rows = [Keyed("action", button)].concat(description(app, lines, tag));
+    return Column(rows, cardStyle(app, width));
   }
 
   static function commandCard(key:String,
@@ -434,10 +436,10 @@ class StartPanel {
       lines:Array<String>,
       app:ReferenceEditorApp,
       width:Float):Keyed {
-    var button = new CommandButton(commandId, app.commands, variant: ButtonVariant.Secondary, displayLabel: title,
+    final button = CommandButton(commandId, app.commands, variant: ButtonVariant.Secondary, displayLabel: title,
       leadingIcon: icon);
-    var rows = [new Keyed("action", button)].concat(description(app, lines, null));
-    return new Keyed(key, new Column(rows, cardStyle(app, width)));
+    final rows = [Keyed("action", button)].concat(description(app, lines, null));
+    return Keyed(key, Column(rows, cardStyle(app, width)));
   }
 
   static function exampleIcon(entry:ExampleEntry):IconName return switch (entry.kind) {

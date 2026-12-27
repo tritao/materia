@@ -10,23 +10,22 @@ import machinekit.process.assembly.PlanningFasteningEvidence.PlanningFasteningRe
  */
 class CabinetRecipeExecution {
   public final run:AssemblyRun;
-  final owner:CabinetToolExchange;
-  final product:CabinetProduct;
   final receipts:Map<String, PlanningFasteningReceipt> = [];
   var receiptsGeneration = 0;
-  public function new(product:CabinetProduct, owner:CabinetToolExchange) {
-    this.owner = owner;
-    this.product = product;
-    var missions = owner.assets.scene.missions;
+  public function new(final product:CabinetProduct, final owner:CabinetToolExchange) {
+    final missions = owner.assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Planning recipe needs its authored mission";
-    var recipe = product.recipe(), seen:Map<String, Bool> = [];
+    final recipe = product.recipe();
+    final seen:Map<String, Bool> = [];
     for (step in missions[0].steps) {
-      var job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      final job = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
       if (job == null) throw "Planning recipe needs actual screw jobs";
-      var screw = productId(job.screw), member = productId(job.frame), module = productId(job.clamped);
+      final screw = productId(job.screw);
+      final member = productId(job.frame);
+      final module = productId(job.clamped);
       if (seen.exists(screw)) throw "Planning recipe needs distinct fasteners";
       seen.set(screw, true);
-      var checks = recipe.operation('fasten-$module').checks;
+      final checks = recipe.operation('fasten-$module').checks;
       var checkIndex = -1;
       for (i in 0...checks.length) {
         if (checks[i].subject == screw) {
@@ -35,7 +34,7 @@ class CabinetRecipeExecution {
         }
       }
       if (checkIndex < 0) throw "Executed fastening does not belong to its product operation";
-      var check = checks[checkIndex];
+      final check = checks[checkIndex];
       // Reference cycle budget, not supplier qualification. Every supplied
       // module/panel job is bound; recipe precedence gates its execution.
       checks[checkIndex] = {
@@ -58,7 +57,7 @@ class CabinetRecipeExecution {
       };
     }
     recipe.validate();
-    run = new AssemblyRun(recipe, "planning");
+    run = AssemblyRun(recipe, "planning");
     if (owner.cell.parent("work/backplate") != "fixture")
       throw "Prepared backplate needs its executed fixture attachment";
     run.complete("fixture-backplate", "planning", [{checkId: "fixture-clamped", passed: true}]);
@@ -80,12 +79,13 @@ class CabinetRecipeExecution {
       throw 'Cabinet recipe operation $operation is not ready';
   }
   public function requireJob(job:materia.project.SceneScrewDefinition.SceneScrew, generation:Int):Void {
-    var module = productId(job.clamped), screw = productId(job.screw);
+    final module = productId(job.clamped);
+    final screw = productId(job.screw);
     requireReady('fasten-$module');
     owner.requireSeatedModule(job.clamped);
-    var check = [for (c in run.recipe.operation('fasten-$module').checks) if (c.subject == screw) c][0];
+    final check = [for (c in run.recipe.operation('fasten-$module').checks) if (c.subject == screw) c][0];
     if (check == null || check.planningFastening == null) throw "Executed job has no bound planning policy";
-    var policy = check.planningFastening;
+    final policy = check.planningFastening;
     if (generation != run.generation || policy.fastening != job.fastening || policy.member != productId(job.frame)
       || PlanningFasteningEvidence.programHash(policy.program) != PlanningFasteningEvidence.programHash(job.program)
       || owner.cell.parent(job.screw) != null) {
@@ -93,12 +93,12 @@ class CabinetRecipeExecution {
     }
   }
   public function placed(id:String):Void {
-    var operation = id == "backplate" ? "install-backplate" : 'place-$id';
+    final operation = id == "backplate" ? "install-backplate" : 'place-$id';
     requireReady(operation);
     owner.requireSeatedModule('work/$id');
-    var actual = owner.cell.pose('work/$id').compose(owner.metricConnector('work/$id', "mount"));
-    var parent = (id == "backplate" || id == "cover") ? "work/enclosure" : "work/backplate";
-    var target = owner.cell.pose(parent).compose(owner.metricConnector(parent, id));
+    final actual = owner.cell.pose('work/$id').compose(owner.metricConnector('work/$id', "mount"));
+    final parent = (id == "backplate" || id == "cover") ? "work/enclosure" : "work/backplate";
+    final target = owner.cell.pose(parent).compose(owner.metricConnector(parent, id));
     run.complete(operation, "planning", [{
       checkId: '$id-seated',
       passed: true,
@@ -107,7 +107,9 @@ class CabinetRecipeExecution {
     }]);
   }
   public function fastened(completion:CabinetCompletedFastening, generation:Int):Void {
-    var job = completion.job, module = productId(job.clamped), screw = productId(job.screw);
+    final job = completion.job;
+    final module = productId(job.clamped);
+    final screw = productId(job.screw);
     requireReady('fasten-$module');
     owner.requireSeatedModule(job.clamped);
     if (generation != run.generation) throw "Fastening completion belongs to a stale recipe generation";
@@ -116,7 +118,7 @@ class CabinetRecipeExecution {
       receiptsGeneration = generation;
     }
     if (owner.cell.parent(job.screw) != job.frame) throw "Process result needs the executed named screw attachment";
-    var receipt:PlanningFasteningReceipt = {
+    final receipt:PlanningFasteningReceipt = {
       fastener: screw,
       programSha256: PlanningFasteningEvidence.programHash(job.program),
       result: completion.result,
@@ -126,8 +128,8 @@ class CabinetRecipeExecution {
       attachedTo: productId(job.frame),
       generation: generation
     };
-    var operation = run.recipe.operation('fasten-$module');
-    var check = [for (c in operation.checks) if (c.subject == screw) c][0];
+    final operation = run.recipe.operation('fasten-$module');
+    final check = [for (c in operation.checks) if (c.subject == screw) c][0];
     if (check == null || check.planningFastening == null
       || receipts.exists(screw)) {
       throw "Missing or repeated planning fastening policy";
@@ -146,16 +148,18 @@ class CabinetRecipeExecution {
   public function connected(id:String, generation:Int):Void {
     requireReady('connect-$id');
     if (generation != run.generation) throw "Harness result belongs to a stale recipe generation";
-    var c = new CabinetHarnessPlan(product).connection(id), member = "work/" + c.harness;
+    final c = CabinetHarnessPlan(product).connection(id);
+    final member = "work/" + c.harness;
     if (owner.cell.parent(member) != "work/backplate")
       throw "Harness completion needs the retained backplate attachment";
-    var position = 0.0, angle = 0.0;
+    var position = 0.0;
+    var angle = 0.0;
     for (end in ["from", "to"]) {
-      var named = end == "from" ? c.from : c.to;
+      final named = end == "from" ? c.from : c.to;
       owner.requireSeatedModule("work/" + named.part);
-      var actual = owner.worldPose(member)
+      final actual = owner.worldPose(member)
         .compose(CabinetToolExchange.metric(product.member(c.harness).component.connector(end).frame));
-      var expected = owner.worldPose("work/" + named.part)
+      final expected = owner.worldPose("work/" + named.part)
         .compose(CabinetToolExchange.metric(product.member(named.part).component.connector(named.connector).frame));
       position = Math.max(position, actual.translation().sub(expected.translation()).norm());
       angle = Math.max(angle, actual.rotation().angularDistance(expected.rotation()));

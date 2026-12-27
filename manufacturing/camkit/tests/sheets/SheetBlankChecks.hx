@@ -26,15 +26,15 @@ class SheetBlankChecks {
       partId: "part",
       partRevision: 3,
       quantity: quantity,
-      thicknessTolerance: new SheetTolerance(0.05, 0.1),
-      widthTolerance: new SheetTolerance(0.1, 0.2),
-      heightTolerance: new SheetTolerance(0.3, 0.4)
+      thicknessTolerance: SheetTolerance(0.05, 0.1),
+      widthTolerance: SheetTolerance(0.1, 0.2),
+      heightTolerance: SheetTolerance(0.3, 0.4)
     };
   }
   public static function run():Int {
     checks = 0;
-    var tray = SheetBlank.requirement(FlatPattern.of(SheetDemoParts.p5()), order("tray-stock"));
-    var depth = 22.5 + Math.PI / 2 * 1.57;
+    final tray = SheetBlank.requirement(FlatPattern.of(SheetDemoParts.p5()), order("tray-stock"));
+    final depth = 22.5 + Math.PI / 2 * 1.57;
     near(tray.blankWidth, 145 + 2 * depth, "hand-computed tray stock width");
     near(tray.blankHeight, 95 + 2 * depth, "hand-computed tray stock height");
     near(tray.thickness, 1.5, "sheet supplies nominal stock thickness");
@@ -48,7 +48,7 @@ class SheetBlankChecks {
     near(tray.thicknessToleranceMinus, 0.05, "authored thickness tolerance");
     near(tray.widthTolerancePlus, 0.2, "authored width tolerance");
     near(tray.heightToleranceMinus, 0.3, "authored height tolerance");
-    var grainedPart = new SheetBuilder(new SheetMaterial("blank-fixture",
+    final grainedPart = SheetBuilder(SheetMaterial("blank-fixture",
       1.5,
       SheetDemoParts.kFactorsA(),
       null,
@@ -56,16 +56,16 @@ class SheetBlankChecks {
       null,
       null,
       Math.PI / 4));
-    var grained = grainedPart.sheet;
+    final grained = grainedPart.sheet;
     grainedPart.wall(WallOutline.rectangle(20, 10));
-    var requirement = SheetBlank.requirement(FlatPattern.of(grained), order("grain-stock"));
+    final requirement = SheetBlank.requirement(FlatPattern.of(grained), order("grain-stock"));
     near(requirement.blankWidth, 30 / Math.sqrt(2), "arbitrary grain stock width");
     near(requirement.blankHeight, 30 / Math.sqrt(2), "arbitrary grain stock height");
     check(requirement.allowedRotations.length == 1
       && requirement.allowedRotations[0] == 0 && requirement.directionConstraint == "width-aligned",
       "exported grain axis is preserved on stock X");
-    var base = SheetProjectCodec.empty();
-    var project:materia.sheet.SheetProjectRecord = {
+    final base = SheetProjectCodec.empty();
+    final project:materia.sheet.SheetProjectRecord = {
       schemaVersion: base.schemaVersion,
       stockSpecs: base.stockSpecs,
       requirements: [requirement],
@@ -79,14 +79,14 @@ class SheetBlankChecks {
         physical: {density: 7850, spec: "assumed reference steel", friction: 0.6}
       }]
     };
-    var restored = SheetProjectCodec.decode(SheetProjectCodec.encode(project)).requirements[0];
+    final restored = SheetProjectCodec.decode(SheetProjectCodec.encode(project)).requirements[0];
     check(restored.id == requirement.id && restored.partRevision == 3 && restored.materialId == "blank-fixture",
       "ManufacturingKit codec accepts derived requirements");
     near(restored.blankWidth, requirement.blankWidth, "manufacturing stock dimensions round trip");
     check(restored.directionConstraint == "width-aligned"
       && restored.allowedRotations.length == 1 && restored.allowedRotations[0] == 0,
       "manufacturing grain constraints round trip");
-    var bad = order(" ");
+    final bad = order(" ");
     var refused = false;
     try {
       SheetBlank.requirement(FlatPattern.of(grained), bad);
@@ -94,15 +94,15 @@ class SheetBlankChecks {
       refused = error.code == "sheet.blank-order";
     }
     check(refused, "missing production identity is diagnosed");
-    var tooLoose:SheetBlankOrder = {
+    final tooLoose:SheetBlankOrder = {
       id: "bad-tolerance",
       revision: 1,
       partId: "part",
       partRevision: 1,
       quantity: 1,
-      thicknessTolerance: new SheetTolerance(1.5, 0),
-      widthTolerance: new SheetTolerance(0, 0),
-      heightTolerance: new SheetTolerance(0, 0)
+      thicknessTolerance: SheetTolerance(1.5, 0),
+      widthTolerance: SheetTolerance(0, 0),
+      heightTolerance: SheetTolerance(0, 0)
     };
     refused = false;
     try {
@@ -120,7 +120,7 @@ class SheetBlankChecks {
     check(refused, "empty production quantity is diagnosed");
     refused = false;
     try {
-      var tolerance = new SheetTolerance(0, 0);
+      final tolerance = SheetTolerance(0, 0);
       tolerance.validate(Math.NaN, "width");
     } catch (error:SheetDiagnosis) {
       refused = error.code == "sheet.blank-size";

@@ -98,9 +98,9 @@ class AssemblyMjcf {
     };
 
     // Index bodies, parent-child tree, and incoming joints.
-    final bodyById = new Map<String, AssemblyBodySpec>();
-    final childrenByParent = new Map<String, Array<String>>();
-    final incomingJointByChild = new Map<String, AssemblyJointSpec>();
+    final bodyById = Map<String, AssemblyBodySpec>();
+    final childrenByParent = Map<String, Array<String>>();
+    final incomingJointByChild = Map<String, AssemblyJointSpec>();
     final rootBodyIds:Array<String> = [];
 
     for (b in model.bodies) {
@@ -120,13 +120,13 @@ class AssemblyMjcf {
     }
 
     // Allocate unique XML names across every namespace so zero collisions can occur.
-    final usedBodyNames = new Map<String, Bool>();
-    final usedJointNames = new Map<String, Bool>();
-    final usedGeomNames = new Map<String, Bool>();
-    final usedSiteNames = new Map<String, Bool>();
-    final usedActuatorNames = new Map<String, Bool>();
-    final xmlBodyNameById = new Map<String, String>();
-    final xmlJointNameById = new Map<String, String>();
+    final usedBodyNames = Map<String, Bool>();
+    final usedJointNames = Map<String, Bool>();
+    final usedGeomNames = Map<String, Bool>();
+    final usedSiteNames = Map<String, Bool>();
+    final usedActuatorNames = Map<String, Bool>();
+    final xmlBodyNameById = Map<String, String>();
+    final xmlJointNameById = Map<String, String>();
 
     for (b in model.bodies) {
       xmlBodyNameById.set(b.id, allocUnique(usedBodyNames, sanitizeName(b.id, "body")));
@@ -137,14 +137,14 @@ class AssemblyMjcf {
       }
     }
 
-    final sb = new StringBuilder();
+    final sb = StringBuilder();
     sb.append('<?xml version="1.0" encoding="utf-8"?>\n');
     sb.append('<mujoco model="${escapeXmlAttr(modelName)}">\n');
     sb.append('  <compiler angle="radian" coordinate="local" inertiafromgeom="false"/>\n');
     sb.append('  <option timestep="${fmt(timestep)}" gravity="${fmt3(gravity[0], gravity[1], gravity[2])}" integrator="implicitfast"/>\n');
     sb.append('  <worldbody>\n');
 
-    final visited = new Map<String, Bool>();
+    final visited = Map<String, Bool>();
 
     function emitBody(bodyId:String, relPose:Transform3, incoming:Null<AssemblyJointSpec>, indent:String):Void {
       if (visited.exists(bodyId)) return;
@@ -230,7 +230,7 @@ class AssemblyMjcf {
 
     // Emit <contact><exclude> pairs for adjacent tree joints (and rest-overlapping bodies under RestFiltered).
     final excludePairs:Array<{a:String, b:String}> = [];
-    final seenPairs = new Map<String, Bool>();
+    final seenPairs = Map<String, Bool>();
     function addExclude(idA:String, idB:String):Void {
       if (idA == idB) return;
       final nameA = xmlBodyNameById.get(idA);
@@ -300,11 +300,11 @@ class AssemblyMjcf {
     if (xml.contains("NaN") || xml.contains("Infinity") || xml.contains("inf "))
       return Err('MJCF for "${model.assemblyName}" contains non-finite numeric values');
 
-    final bodyNames = new Map<String, Bool>();
-    final jointNames = new Map<String, Bool>();
-    final geomNames = new Map<String, Bool>();
-    final siteNames = new Map<String, Bool>();
-    final actuatorNames = new Map<String, Bool>();
+    final bodyNames = Map<String, Bool>();
+    final jointNames = Map<String, Bool>();
+    final geomNames = Map<String, Bool>();
+    final siteNames = Map<String, Bool>();
+    final actuatorNames = Map<String, Bool>();
     final excludeChecks:Array<{a:String, b:String}> = [];
     final actuatorTargets:Array<String> = [];
 
@@ -378,7 +378,7 @@ class AssemblyMjcf {
         return Err('MJCF actuator targets unknown joint "$target"');
     }
 
-    return Ok(new AssemblyMjcfStats(bodyCount, jointCount, geomCount, excludeCount, actuatorCount, xml.byteLength()));
+    return Ok(AssemblyMjcfStats(bodyCount, jointCount, geomCount, excludeCount, actuatorCount, xml.byteLength()));
   }
 
   static function computeMjcfInertial(body:AssemblyBodySpec):{
@@ -498,7 +498,7 @@ class AssemblyMjcf {
   static function sanitizeName(raw:String, fallback:String):String {
     final trimmed = raw.trim();
     if (trimmed == "") return fallback;
-    final out = new StringBuilder();
+    final out = StringBuilder();
     for (cp in trimmed.codePoints()) {
       final isAsciiAlphaNum = (cp >= 48 && cp <= 57) || (cp >= 65 && cp <= 90) || (cp >= 97 && cp <= 122);
       if (isAsciiAlphaNum || cp == 95 || cp == 45 || cp == 47 || cp == 46) {

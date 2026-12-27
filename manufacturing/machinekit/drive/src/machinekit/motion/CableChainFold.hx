@@ -19,7 +19,7 @@ import materia.assembly.AssemblyFrames;
  * `center` connector is the ring's centre, its +Y (a connector's axis) along the travel, local +X.
  */
 class CableChainFold extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final chain:CableChain;
 
   public function new(?chain:CableChain) {
@@ -36,11 +36,11 @@ class CableChainFold extends MachineComponent {
     return 'CHAIN-${Dimension.format(innerWidth)}x${Dimension.format(innerHeight)}-R${Dimension.format(bendRadius)}-FOLD';
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.cable-chain-fold", [
+    return recipe.get(() -> ComponentType("machinekit.motion.cable-chain-fold", [
       ComponentRecipeSupport.length("innerWidth", 25),
       ComponentRecipeSupport.length("innerHeight", 15),
       ComponentRecipeSupport.length("bendRadius", 75)
-    ], v -> new CableChainFold(CableChain.sized(v.number("innerWidth"), v.number("innerHeight"),
+    ], v -> CableChainFold(CableChain.sized(v.number("innerWidth"), v.number("innerHeight"),
       v.number("bendRadius"))))
       .numbered(v -> numberFor(v.number("innerWidth"), v.number("innerHeight"), v.number("bendRadius")))
       .procured(_ -> Buy(null, null, null))
@@ -50,7 +50,7 @@ class CableChainFold extends MachineComponent {
   override public function componentType():Null<ComponentType>
     return isExactly(CableChainFold) ? recipeType() : null;
 
-  override public function values():ComponentValues return new ComponentValues()
+  override public function values():ComponentValues return ComponentValues()
     .setNumber("innerWidth", chain.innerWidth())
     .setNumber("innerHeight", chain.innerHeight())
     .setNumber("bendRadius", chain.bendRadius())
@@ -59,16 +59,19 @@ class CableChainFold extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var r = chain.bendRadius(), outer = r + chain.linkHeight(), w = chain.outerWidth();
+    final r = chain.bendRadius();
+    final outer = r + chain.linkHeight();
+    final w = chain.outerWidth();
     // The half ring towards +X, in the plane of the travel (x) and the bend (z): the runs leave it at x = 0.
-    var centre = new Vector(0, 0, 0), quarter = Math.PI / 2;
-    var ring = b.profile([
+    final centre = Vector(0, 0, 0);
+    final quarter = Math.PI / 2;
+    final ring = b.profile([
       Named("links", Arc(centre, outer, -quarter, quarter, false)),
-      Named("upper-end", Straight(new Vector(0, outer, 0), new Vector(0, r, 0))),
+      Named("upper-end", Straight(Vector(0, outer, 0), Vector(0, r, 0))),
       Named("inside", Arc(centre, r, quarter, -quarter, true)),
-      Named("lower-end", Straight(new Vector(0, -r, 0), new Vector(0, -outer, 0)))
+      Named("lower-end", Straight(Vector(0, -r, 0), Vector(0, -outer, 0)))
     ],
-      new Plane(new Vector(0, w / 2, 0), Vector.X(), Vector.Y().scale(-1)));
+      Plane(Vector(0, w / 2, 0), Vector.X(), Vector.Y().scale(-1)));
     return b.label(b.extrude(ring, w), "Fold");
   }
 }

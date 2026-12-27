@@ -11,11 +11,13 @@ struct FootprintPart implements std.Equatable {
   /** Leave full-span trimmer strips and shorter header bays at an opening. */
   public function subtract(cut:FootprintPart, turned:Bool):Array<FootprintPart> {
     if (!overlaps(cut)) return [this];
-    final left = x.max(cut.x), right = east().min(cut.east());
-    final bottom = y.max(cut.y), top = north().min(cut.north());
+    final left = x.max(cut.x);
+    final right = east().min(cut.east());
+    final bottom = y.max(cut.y);
+    final top = north().min(cut.north());
     final result:Array<FootprintPart> = [];
     function add(a:Int, b:Int, c:Int, d:Int):Void {
-      if (c > a && d > b) result.push(new FootprintPart(id, a, b, c - a, d - b));
+      if (c > a && d > b) result.push(FootprintPart(id, a, b, c - a, d - b));
     }
     if (turned) {
       add(x, y, east(), bottom);

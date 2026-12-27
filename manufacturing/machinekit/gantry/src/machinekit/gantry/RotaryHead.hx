@@ -35,7 +35,6 @@ class RotaryHead extends AxisBuilder {
   public final rotaryJoints:Array<RotaryHeadJoint> = [];
   public final flange:RobotFlange;
   public final flangeZero:AssemblyFrame;
-  public final hasTilt:Bool;
   /** Driver phase current and brake-resistor demand derived from the installed motor curve. */
   public final driverPhaseCurrent:machinekit.power.PhaseRmsCurrent;
   public final regenerativePower:Float;
@@ -50,7 +49,7 @@ class RotaryHead extends AxisBuilder {
 
   function drawing(role:String):String return (hasTilt ? "CAHEAD" : "CHEAD") + "-" + role.toUpperCase();
 
-  public function new(hasTilt:Bool = false, cCableWrap:Float = Math.PI, aCableWrap:Float = Math.PI / 2) {
+  public function new(public final hasTilt:Bool = false, cCableWrap:Float = Math.PI, aCableWrap:Float = Math.PI / 2) {
     super();
     for (value in [cCableWrap, aCableWrap]) {
       if (!Math.isFinite(value) || value <= 0
@@ -58,10 +57,9 @@ class RotaryHead extends AxisBuilder {
         throw "A rotary head cable allowance must be positive and at most one full turn";
       }
     }
-    this.hasTilt = hasTilt;
-    flange = new RobotFlange(50);
-    var servo = ServoMotor.model(SERVO_DESIGNATION);
-    driverPhaseCurrent = new machinekit.power.PhaseRmsCurrent(servo.rating.peakTorque
+    flange = RobotFlange(50);
+    final servo = ServoMotor.model(SERVO_DESIGNATION);
+    driverPhaseCurrent = machinekit.power.PhaseRmsCurrent(servo.rating.peakTorque
       / servo.rating.electrical.torqueConstant);
     radialEnvelopeMm = hasTilt
       ? Math.sqrt(Math.pow(126 + servo.rating.bodyLength, 2) + Math.pow(servo.rating.bodyDiameter / 2,
@@ -74,27 +72,27 @@ class RotaryHead extends AxisBuilder {
       : AssemblyFrames.translation(0, 0, C_OUTPUT + flange.thickness);
     regenerativePower = (hasTilt ? 2 : 1) * servo.rating.peakTorque * servo.rating.ratedSpeed;
     place("mount",
-      new GantryBoredBracket(drawing("mount"), "rotary head mount", 100, 80, 8, AssemblyFrames.identity(),
+      GantryBoredBracket(drawing("mount"), "rotary head mount", 100, 80, 8, AssemblyFrames.identity(),
       flange.pilotDiameter + 0.5),
       AssemblyFrames.identity());
     addMemberConnector("mount", "mount", AssemblyFrames.axial(0, 0, 0));
     exposeConnector("mount", "mount", "mount");
     for (side in [-1, 1]) {
       attach(side < 0 ? "supportLeft" : "supportRight",
-        new GantryPlate(drawing("support"), "head motor support", 20, 80, 77),
+        GantryPlate(drawing("support"), "head motor support", 20, 80, 77),
         AssemblyFrames.translation(side * 40, 0, 8),
         "mount");
     }
     attach("motorPlate",
-      new GantryBoredBracket(drawing("motorPlate"), "head motor plate", 100, 80, 8, AssemblyFrames.identity(), 10.5),
+      GantryBoredBracket(drawing("motorPlate"), "head motor plate", 100, 80, 8, AssemblyFrames.identity(), 10.5),
       AssemblyFrames.translation(0, 0, 85),
       "supportLeft");
     attach("cMotor", ServoMotor.model(SERVO_DESIGNATION), AssemblyFrames.translation(0, 0, 85), "motorPlate");
-    attach("cGearbox", new Gearbox(130, 0.85, 60, 40, 10, true), AssemblyFrames.translation(0, 0, 93), "motorPlate");
+    attach("cGearbox", Gearbox(130, 0.85, 60, 40, 10, true), AssemblyFrames.translation(0, 0, 93), "motorPlate");
     turn("c",
       "cGearbox",
       "cShaft",
-      new GantryIdlerPin(drawing("cShaft"), 10, 18),
+      GantryIdlerPin(drawing("cShaft"), 10, 18),
       AssemblyFrames.translation(0, 0, C_OUTPUT),
       {x: 0, y: 0, z: 1},
       cCableWrap,
@@ -112,14 +110,14 @@ class RotaryHead extends AxisBuilder {
 
   function buildTilt(cableWrap:Float):Void {
     attach("forkBase",
-      new GantryPlate(drawing("forkBase"), "rotary fork base", 252, 180, 8),
+      GantryPlate(drawing("forkBase"), "rotary fork base", 252, 180, 8),
       AssemblyFrames.translation(0, 0, C_OUTPUT),
       "cShaft");
-    var axisFrame = AxisBuilder.orient(0, 0, A_AXIS - C_OUTPUT - 8, [0.0, 0, 1], [1.0, 0, 0]);
-    var bearing = DeepGrooveBearing.metric("6000");
+    final axisFrame = AxisBuilder.orient(0, 0, A_AXIS - C_OUTPUT - 8, [0.0, 0, 1], [1.0, 0, 0]);
+    final bearing = DeepGrooveBearing.metric("6000");
     for (side in [-1, 1]) {
       attach(side < 0 ? "forkLeft" : "forkRight",
-        new GantryBoredBracket(drawing(side < 0 ? "forkLeft" : "forkRight"), "rotary fork arm", 12, 180, 149, axisFrame,
+        GantryBoredBracket(drawing(side < 0 ? "forkLeft" : "forkRight"), "rotary fork arm", 12, 180, 149, axisFrame,
         side < 0 ? 10.5 : bearing.outside),
         AssemblyFrames.translation(side * 120, 0, C_OUTPUT + 8),
         "forkBase");
@@ -131,26 +129,26 @@ class RotaryHead extends AxisBuilder {
         0
       ]), "forkLeft");
     attach("aGearbox",
-      new Gearbox(130, 0.85, 60, 40, 10, true),
+      Gearbox(130, 0.85, 60, 40, 10, true),
       AxisBuilder.orient(-114, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
       "forkLeft");
     attach("aBearing", bearing, AxisBuilder.orient(114, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
       "forkRight");
     // The outer flange rim reaches a stop bar before the fork's lower bridge.
-    var radius = flange.flangeDiameter / 2;
-    var hardStop = Math.acos((A_STOP_TOP - A_AXIS) / Math.sqrt(A_REACH * A_REACH + radius * radius))
+    final radius = flange.flangeDiameter / 2;
+    final hardStop = Math.acos((A_STOP_TOP - A_AXIS) / Math.sqrt(A_REACH * A_REACH + radius * radius))
       - Math.atan2(radius,
       A_REACH);
     for (side in [-1, 1]) {
       attach(side < 0 ? "aStopNegative" : "aStopPositive",
-        new GantryPlate(drawing("aStop"), "A hard stop", 252, 40, 10),
+        GantryPlate(drawing("aStop"), "A hard stop", 252, 40, 10),
         AssemblyFrames.translation(0, side * 70, A_STOP_TOP - 10),
         "forkBase");
     }
     turn("a",
       "aGearbox",
       "aShaft",
-      new GantryIdlerPin(drawing("aShaft"), 10, 208),
+      GantryIdlerPin(drawing("aShaft"), 10, 208),
       AxisBuilder.orient(-74, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
       {x: 1, y: 0, z: 0},
       cableWrap,
@@ -158,7 +156,7 @@ class RotaryHead extends AxisBuilder {
       "aMotor",
       "aGearbox");
     attach("aStem",
-      new GantryBoredBracket(drawing("aStem"),
+      GantryBoredBracket(drawing("aStem"),
       "A flange stem",
       40,
       20,
@@ -179,7 +177,7 @@ class RotaryHead extends AxisBuilder {
       hardStop:Null<Float>,
       motor:String,
       gearbox:String):Void {
-    var bound = hardStop == null ? cableWrap : Math.min(cableWrap, hardStop);
+    final bound = hardStop == null ? cableWrap : Math.min(cableWrap, hardStop);
     hang(shaft, part, pose, parent);
     addMateOnAxis(id,
       "revolute",
@@ -212,7 +210,7 @@ class RotaryHead extends AxisBuilder {
     if (drivers.length != rotaryJoints.length) throw "Each rotary head motor needs a cabinet driver";
     function path(id:String):String return prefix == "" ? id : prefix + "/" + id;
     for (index in 0...rotaryJoints.length) {
-      var joint = rotaryJoints[index];
+      final joint = rotaryJoints[index];
       machine.addMotor(path(joint.id + "Drive"),
         path(joint.id),
         path(joint.motor),

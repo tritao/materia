@@ -9,27 +9,20 @@ import materia.project.ThreadSpecData.ThreadSpecDataValues;
 class ThreadSpec {
   /** ISO 724:2023 basic external minor-diameter reduction, in pitches. */
   public static inline final METRIC_EXTERNAL_MINOR_DIAMETER_RATIO:Float = 1.226869;
-  public final designation:String;
-  public final majorDiameter:Float;
-  public final pitch:Float;
-  public final starts:Int;
-  public final hand:ThreadHand;
-  public final internal:Bool;
   public final toleranceClass:String;
-  public final profile:ThreadProfile;
   public var lead:Float {
     get return pitch * starts;
   }
 
-  public function new(designation:String,
-      majorDiameter:Float,
-      pitch:Float,
-      starts:Int = 1,
-      hand:ThreadHand = RightHand,
-      internal:Bool = false,
+  public function new(public final designation:String,
+      public final majorDiameter:Float,
+      public final pitch:Float,
+      public final starts:Int = 1,
+      public final hand:ThreadHand = RightHand,
+      public final internal:Bool = false,
       toleranceClass:Null<String> = null,
-      profile:ThreadProfile = Metric) {
-    var tolerance = toleranceClass ?? (profile == Metric ? (internal ? "6H" : "6g") : "nominal");
+      public final profile:ThreadProfile = Metric) {
+    final tolerance = toleranceClass ?? (profile == Metric ? (internal ? "6H" : "6g") : "nominal");
     ThreadSpecDataValues.validate({
       designation: designation,
       majorDiameter: majorDiameter,
@@ -40,14 +33,7 @@ class ThreadSpec {
       toleranceClass: tolerance,
       profile: profile
     });
-    this.designation = designation;
-    this.majorDiameter = majorDiameter;
-    this.pitch = pitch;
-    this.starts = starts;
-    this.hand = hand;
-    this.internal = internal;
     this.toleranceClass = tolerance;
-    this.profile = profile;
   }
 
   public function data():ThreadSpecData return {
@@ -61,7 +47,7 @@ class ThreadSpec {
     profile: profile
   };
 
-  public static function fromData(data:ThreadSpecData):ThreadSpec return new ThreadSpec(data.designation,
+  public static function fromData(data:ThreadSpecData):ThreadSpec return ThreadSpec(data.designation,
     data.majorDiameter,
     data.pitch,
     data.starts,
@@ -80,7 +66,7 @@ class ThreadSpec {
   }
 
   /** The same nominal thread on its mating face. */
-  public function mating():ThreadSpec return new ThreadSpec(designation,
+  public function mating():ThreadSpec return ThreadSpec(designation,
     majorDiameter,
     pitch,
     starts,

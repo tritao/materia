@@ -8,10 +8,13 @@ class SceneWireJson {
   public static function preserveNumbers(source:String):String {
     final bytes = source.utf8Bytes();
     final len = bytes.length;
-    var output = new StringBuilder(), copied = 0, index = 0;
-    var quoted = false, escaped = false;
+    final output = StringBuilder();
+    var copied = 0;
+    var index = 0;
+    var quoted = false;
+    var escaped = false;
     while (index < len) {
-      var code = bytes.get(index);
+      final code = bytes.get(index);
       if (quoted) {
         if (escaped) escaped = false;
         else if (code == 92) escaped = true;
@@ -28,7 +31,8 @@ class SceneWireJson {
         index++;
         continue;
       }
-      var start = index, floating = false;
+      final start = index;
+      var floating = false;
       if (code == 45) index++;
       while (index < len && digit(bytes.get(index))) index++;
       if (index < len && bytes.get(index) == 46) {
@@ -43,7 +47,7 @@ class SceneWireJson {
         while (index < len && digit(bytes.get(index))) index++;
       }
       if (!floating) {
-        var number = Float.parse(source.slice(bytes.textIndex(start),
+        final number = Float.parse(source.slice(bytes.textIndex(start),
           bytes.textIndex(index)).trim()).unwrapOr(Float.NaN);
         if (number > 2147483647.0 || number < -2147483648.0) {
           output.append(source.slice(bytes.textIndex(copied), bytes.textIndex(index)));
@@ -76,7 +80,7 @@ class SceneWireJson {
     if (raw == null) throw "Scene wire field ID is missing";
     switch raw {
       case Text(label):
-        var prefix = label.splitOnce(":")?.before ?? label;
+        final prefix = label.splitOnce(":")?.before ?? label;
         final pBytes = prefix.utf8Bytes();
         if (pBytes.length == 0
           || (pBytes.length > 1 && pBytes.get(0) == 48)) {
@@ -86,12 +90,12 @@ class SceneWireJson {
           if (!digit(pBytes.get(index)))
             throw "Scene wire field ID is not decimal";
         }
-        var value = Float.parse(prefix.trim()).unwrapOr(Float.NaN);
+        final value = Float.parse(prefix.trim()).unwrapOr(Float.NaN);
         if (!Math.isFinite(value) || value < 1 || value > 2147483647.0) throw "Scene wire field ID is outside Int32";
         return value.toInt();
       case _:
         integer(raw);
-        var value = switch raw {
+        final value = switch raw {
           case Integer(v): v.toInt();
           case Number(v): v.toInt();
           case _: 0;
@@ -101,11 +105,11 @@ class SceneWireJson {
     }
   }
   static function pairs(raw:Null<JsonValue>):Array<Array<JsonValue>> {
-    var list = raw?.asList();
+    final list = raw?.asList();
     if (list == null) throw "Scene wire map needs its current tuple representation";
-    var result:Array<Array<JsonValue>> = [];
+    final result:Array<Array<JsonValue>> = [];
     for (item in list) {
-      var pair = item.asList();
+      final pair = item.asList();
       if (pair == null) throw "Scene wire field needs a tuple";
       if (pair.length != 2) throw "Scene wire field needs an ID and value";
       fieldId(pair[0]);
@@ -116,11 +120,11 @@ class SceneWireJson {
   /** Field IDs come from the current generated codec rather than a second authored schema. */
   public static function integerFields(raw:Null<JsonValue>, canonical:Null<JsonValue>, names:Array<String>):Void {
     fieldMaps(raw, canonical);
-    var ids:Array<Int> = [];
+    final ids:Array<Int> = [];
     for (pair in pairs(canonical)) {
-      var label = pair[0].asText();
+      final label = pair[0].asText();
       if (label == null) continue;
-      var split = label.splitOnce(":");
+      final split = label.splitOnce(":");
       if (split != null && names.contains(split.after)) ids.push(fieldId(pair[0]));
     }
     if (ids.length != names.length) throw "Scene wire integer fields are missing from the current codec";
@@ -130,15 +134,15 @@ class SceneWireJson {
   }
   /** Nested qualified frames and settings use the same strict annotated field IDs. */
   static function fieldMaps(raw:Null<JsonValue>, canonical:Null<JsonValue>):Void {
-    var expected = canonical?.asList();
-    var source = raw?.asList();
+    final expected = canonical?.asList();
+    final source = raw?.asList();
     if (expected == null || source == null || expected.length == 0) return;
-    var tuple = expected[0].asList();
+    final tuple = expected[0].asList();
     if (tuple != null && tuple.length == 2) {
-      var label = tuple[0].asText();
-      var colon = label?.find(":");
+      final label = tuple[0].asText();
+      final colon = label?.find(":");
       if (label != null && colon != null && !colon.equals(label.startIndex())) {
-        var fields = pairs(canonical);
+        final fields = pairs(canonical);
         for (pair in pairs(raw)) {
           for (field in fields) {
             if (fieldId(pair[0]) == fieldId(field[0])) {
@@ -156,12 +160,14 @@ class SceneWireJson {
   }
   /** Current enum arguments are the CAD job, the numeric snug slot or the named final reference. */
   public static function enumArguments(raw:Null<JsonValue>, canonical:Null<JsonValue>):Array<JsonValue> {
-    var source = pairs(raw), expected = pairs(canonical);
+    final source = pairs(raw);
+    final expected = pairs(canonical);
     if (source.length != 1 || expected.length != 1
       || fieldId(source[0][0]) != fieldId(expected[0][0])) {
       throw "Scene wire invocation needs one current variant";
     }
-    var actual = source[0][1].asList(), arguments = expected[0][1].asList();
+    final actual = source[0][1].asList();
+    final arguments = expected[0][1].asList();
     if (actual == null || arguments == null) throw "Scene wire invocation needs arguments";
     if (actual.length != arguments.length) throw "Scene wire invocation has the wrong argument count";
     for (index in 0...arguments.length) {

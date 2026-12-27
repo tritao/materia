@@ -32,14 +32,14 @@ class BlueprintPreviewController {
 
   public private(set) var previewSourceText:Null<String> = null;
   public private(set) var previewAuthoredAssembly:Null<EvaluatedAssembly> = null;
-  public private(set) var previewOwnedCompiledByHash:Map<String, CompiledBlueprint> = new Map();
+  public private(set) var previewOwnedCompiledByHash:Map<String, CompiledBlueprint> = Map();
   public private(set) var fastPreviewActive:Bool = false;
   public private(set) var fastPreviewCompileCount:Int = 0;
-  public var jointOverrides:Map<String, Float> = new Map();
+  public var jointOverrides:Map<String, Float> = Map();
 
-  var previewMeshesById:Map<String, FastPreviewMesh> = new Map();
-  var previewMeshesByHash:Map<String, FastPreviewMesh> = new Map();
-  var previewResolvedCompiledById:Map<String, CompiledBlueprint> = new Map();
+  var previewMeshesById:Map<String, FastPreviewMesh> = Map();
+  var previewMeshesByHash:Map<String, FastPreviewMesh> = Map();
+  var previewResolvedCompiledById:Map<String, CompiledBlueprint> = Map();
 
   public function new() {}
 
@@ -56,10 +56,10 @@ class BlueprintPreviewController {
       return Err(errors.join("; "));
     }
 
-    final nextPreviewMeshesById = new Map<String, FastPreviewMesh>();
-    final nextPreviewMeshesByHash = new Map<String, FastPreviewMesh>();
-    final nextResolvedCompiledById = new Map<String, CompiledBlueprint>();
-    final nextOwnedCompiledByHash = new Map<String, CompiledBlueprint>();
+    final nextPreviewMeshesById = Map<String, FastPreviewMesh>();
+    final nextPreviewMeshesByHash = Map<String, FastPreviewMesh>();
+    final nextResolvedCompiledById = Map<String, CompiledBlueprint>();
+    final nextOwnedCompiledByHash = Map<String, CompiledBlueprint>();
     final newlyCompiledOcct:Array<CompiledBlueprint> = [];
     var newlyPreviewedManifold = 0;
 
@@ -142,10 +142,10 @@ class BlueprintPreviewController {
     final owned = previewOwnedCompiledByHash;
     previewSourceText = null;
     previewAuthoredAssembly = null;
-    previewMeshesById = new Map();
-    previewMeshesByHash = new Map();
-    previewResolvedCompiledById = new Map();
-    previewOwnedCompiledByHash = new Map();
+    previewMeshesById = Map();
+    previewMeshesByHash = Map();
+    previewResolvedCompiledById = Map();
+    previewOwnedCompiledByHash = Map();
     fastPreviewActive = false;
     return owned;
   }
@@ -157,7 +157,7 @@ class BlueprintPreviewController {
 
   /** Clear live kinematic joint overrides. */
   public function resetJointOverrides():Void {
-    jointOverrides = new Map();
+    jointOverrides = Map();
   }
 
   /** Active Manifold fast-preview mesh for `occurrenceId`, or null. */
@@ -178,7 +178,7 @@ class BlueprintPreviewController {
     return switch base.withJointValues(pruned.pruned, registry) {
       case Ok(previewed): previewed;
       case Err(_):
-        jointOverrides = new Map();
+        jointOverrides = Map();
         base;
     };
   }
@@ -228,9 +228,15 @@ class BlueprintPreviewController {
       explodeFactor:Float):BlueprintPose {
     if (explodeFactor <= 1e-6) return occ.pose;
     if (eval == null || eval.resolved.length <= 1) return occ.pose;
-    var cx = 0.0, cy = 0.0, cz = 0.0;
-    var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
-    var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
+    var cx = 0.0;
+    var cy = 0.0;
+    var cz = 0.0;
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var minZ = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
+    var maxZ = Math.NEGATIVE_INFINITY;
     final n = eval.resolved.length;
     for (item in eval.resolved) {
       final p = item.pose;
@@ -250,7 +256,9 @@ class BlueprintPreviewController {
     final span = Math.max(40.0, Math.sqrt((maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY)
       + (maxZ - minZ) * (maxZ - minZ)));
     final p = occ.pose;
-    var dx = p.ox - cx, dy = p.oy - cy, dz = p.oz - cz;
+    var dx = p.ox - cx;
+    var dy = p.oy - cy;
+    var dz = p.oz - cz;
     final dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (dist < 1e-4) {
       // Deterministic vertical spread for occurrences sharing the centroid.
@@ -264,7 +272,7 @@ class BlueprintPreviewController {
       dy *= push;
       dz *= push;
     }
-    return new BlueprintPose(p.ox + dx * explodeFactor, p.oy + dy * explodeFactor, p.oz + dz * explodeFactor,
+    return BlueprintPose(p.ox + dx * explodeFactor, p.oy + dy * explodeFactor, p.oz + dz * explodeFactor,
       p.xx, p.xy, p.xz,
       p.yx, p.yy, p.yz,
       p.zx, p.zy, p.zz);

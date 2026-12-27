@@ -84,7 +84,7 @@ class FreeSpacePlannerTests {
     testFlyByThroughGap();
     testCompiledMotionCertificate();
     testConjunctionPlannerSpace();
-    var bench = std.process.Environment.variable("PLANNER_BENCH_DIR");
+    final bench = std.process.Environment.variable("PLANNER_BENCH_DIR");
     if (bench != null && bench != "") benchmark(bench);
     println('Planner tests passed ($assertions assertions)');
   }
@@ -95,19 +95,19 @@ class FreeSpacePlannerTests {
         world:NativeCollisionWorld,
         second:Int
       } {
-    var builder = new KinematicModelBuilder();
-    var root = builder.addBody("root"), link = builder.addBody("link"), tool = builder.addBody("tool");
+    final builder = KinematicModelBuilder();
+    final root = builder.addBody("root"), link = builder.addBody("link"), tool = builder.addBody("tool");
     builder.addJoint("turn", JointKind.Revolute, root, link, Transform3.identity(), Transform3.identity(),
-      new Vec3(0, 0, 1), -Math.PI, Math.PI);
+      Vec3(0, 0, 1), -Math.PI, Math.PI);
     builder.addJoint("tool", movable ? JointKind.Prismatic : JointKind.Fixed, link, tool,
-      Transform3.fromTranslation(0.205, 0, 0), Transform3.identity(), new Vec3(1, 0, 0),
+      Transform3.fromTranslation(0.205, 0, 0), Transform3.identity(), Vec3(1, 0, 0),
       movable ? -0.02 : 0, movable ? 0.02 : 0);
-    var model = builder.build(), description = new CollisionDescription();
-    var bodies = ModelBodies.describe(description, model, "rigid", 0, new KinematicState(model), "reference", true);
-    var first = description.addObject("first", bodies.bodies[link], Transform3.identity(),
+    final model = builder.build(), description = CollisionDescription();
+    final bodies = ModelBodies.describe(description, model, "rigid", 0, KinematicState(model), "reference", true);
+    final first = description.addObject("first", bodies.bodies[link], Transform3.identity(),
       CollisionGeometry.Sphere(0.1));
-    var carried = follower ? bodies.follow(tool, "carried", 0) : bodies.bodies[tool];
-    var second = description.addObject("second", carried, Transform3.identity(), CollisionGeometry.Sphere(0.1));
+    final carried = follower ? bodies.follow(tool, "carried", 0) : bodies.bodies[tool];
+    final second = description.addObject("second", carried, Transform3.identity(), CollisionGeometry.Sphere(0.1));
     // Held workpieces deliberately restore checks even against rigid tool members.
     description.setObjectRule(first, second, collisionkit.CollisionPairRule.Check,
       collisionkit.CollisionPairStatus.Checked);
@@ -115,17 +115,18 @@ class FreeSpacePlannerTests {
       description.addFixed("obstacle", Transform3.fromTranslation(0.205, 0, 0),
         CollisionGeometry.Sphere(0.01), 1);
     }
-    var world = new NativeCollisionWorld(), build = description.build(world);
+    final world = NativeCollisionWorld(), build = description.build(world);
     return {
-      space: new CollisionPlannerSpace(description, build, bodies,
-        new CollisionMargins(description.groupCount(), 0.004)),
+      space: CollisionPlannerSpace(description, build, bodies,
+        CollisionMargins(description.groupCount(), 0.004)),
       world: world,
       second: build.objects[second]
     };
   }
 
   static function testRigidMotionCertificates():Void {
-    var scene = rigidMotionScene(), space = scene.space;
+    final scene = rigidMotionScene();
+    final space = scene.space;
     space.depthLimit = 0;
     space.certifyRigidMotion = false;
     check(!space.edgesClear([-1.0, 1.0], 1)[0],
@@ -141,16 +142,16 @@ class FreeSpacePlannerTests {
     check(!space.edgesClear([-1.0, 1.0], 1)[0],
       "rigid interval certification still rejects geometric uncertainty inside the margin");
     scene.world.dispose();
-    var follower = rigidMotionScene(false, false, true);
+    final follower = rigidMotionScene(false, false, true);
     follower.space.depthLimit = 0;
     check(follower.space.edgesClear([-1.0, 1.0], 1)[0] && follower.space.boxesClear([0.0], [1.0], 1)[0],
       "a carried follower inherits only its model carrier's rigid co-motion certificate");
     follower.world.dispose();
-    var variable = rigidMotionScene(true);
+    final variable = rigidMotionScene(true);
     check(!variable.space.boxesClear([0.0, 0.0], [0.1, 0.01], 1)[0],
       "a movable joint cannot inherit its parent's rigid motion group");
     variable.world.dispose();
-    var outside = rigidMotionScene(false, true);
+    final outside = rigidMotionScene(false, true);
     check(outside.space.invalid([-1.0]) == null && outside.space.invalid([1.0]) == null,
       "foreign obstacle leaves the route's endpoints clear");
     check(!outside.space.edgesClear([-1.0, 1.0], 1)[0],
@@ -159,7 +160,8 @@ class FreeSpacePlannerTests {
   }
 
   static function testRelativeMotionCertificates():Void {
-    var scene = rigidMotionScene(true), space = scene.space;
+    final scene = rigidMotionScene(true);
+    final space = scene.space;
     check(space.boxesClear([0.0, 0.0], [1.0, 0.0002], 1)[0],
       "a movable pair certifies its small relative motion despite a large shared ancestor rotation");
     space.certifyRelativeMotion = false;
@@ -174,33 +176,37 @@ class FreeSpacePlannerTests {
     }
     check(!space.boxesClear([0.0, 0.0], [1.0, 0.002], 1)[0],
       "the relative certificate refuses descendant travel which can cross the required margin");
-    var edge = [-1.0, -0.0002, 1.0, 0.0002], before = space.queries;
+    final edge = [-1.0, -0.0002, 1.0, 0.0002];
+    var before = space.queries;
     check(space.edgesClear(edge, 1)[0], "the full common-motion edge is conservatively clear");
-    var relativeQueries = space.queries - before;
+    final relativeQueries = space.queries - before;
     space.certifyRelativeMotion = false;
     before = space.queries;
     check(space.edgesClear(edge, 1)[0], "the independent certificate agrees on the complete clear edge");
-    var independentQueries = space.queries - before;
+    final independentQueries = space.queries - before;
     check(relativeQueries * 8 < independentQueries,
       "common-frame bounds eliminate repeated halving while preserving the edge result");
     println('Relative motion certificate: $relativeQueries queries versus $independentQueries independent queries');
     scene.world.dispose();
-    var foreign = rigidMotionScene(true, true);
+    final foreign = rigidMotionScene(true, true);
     check(!foreign.space.boxesClear([0.0, 0.0], [1.0, 0.0002], 1)[0],
       "a foreign obstacle remains checked independently of the shared ancestor");
     foreign.world.dispose();
     // CAD bindings may omit a root without geometry; described-body order is not model-body order.
-    var source = rigidMotionScene(true), model = source.space.bodies.model;
-    var description = new CollisionDescription();
-    var link = description.addBody("link", 0, false), tool = description.addBody("tool", 0, false);
-    var first = description.addObject("bound-link", link, Transform3.identity(), CollisionGeometry.Sphere(0.1));
-    var second = description.addObject("bound-tool", tool, Transform3.identity(), CollisionGeometry.Sphere(0.1));
-    var bodies = ModelBodies.bind(description, model, new KinematicState(model));
+    final source = rigidMotionScene(true);
+    final model = source.space.bodies.model;
+    final description = CollisionDescription();
+    final link = description.addBody("link", 0, false);
+    final tool = description.addBody("tool", 0, false);
+    final first = description.addObject("bound-link", link, Transform3.identity(), CollisionGeometry.Sphere(0.1));
+    final second = description.addObject("bound-tool", tool, Transform3.identity(), CollisionGeometry.Sphere(0.1));
+    final bodies = ModelBodies.bind(description, model, KinematicState(model));
     description.setObjectRule(first, second, collisionkit.CollisionPairRule.Check,
       collisionkit.CollisionPairStatus.Checked);
     bodies.declare();
-    var world = new NativeCollisionWorld(), build = description.build(world);
-    var sparse = new CollisionPlannerSpace(description, build, bodies, new CollisionMargins(1, 0.004));
+    final world = NativeCollisionWorld();
+    final build = description.build(world);
+    final sparse = CollisionPlannerSpace(description, build, bodies, CollisionMargins(1, 0.004));
     check(sparse.boxesClear([0.0, 0.0], [1.0, 0.0002], 1)[0],
       "a geometry-only CAD binding maps common-frame coefficients to the actual model bodies");
     check(!sparse.boxesClear([0.0, 0.0], [1.0, 0.002], 1)[0] && sparse.invalid([0.0, -0.01]) != null,
@@ -215,35 +221,40 @@ class FreeSpacePlannerTests {
   }
 
   static function testRouteCacheLifetime():Void {
-    var raw = new CountingSpace(), planner = new RrtConnect(raw);
+    final raw = CountingSpace();
+    final planner = RrtConnect(raw);
     planner.maxIterations = 0;
     check(planner.plan([0.0], [0.5]).found(), "first route uses the current clear scene");
     raw.blocked = true;
     check(!planner.plan([0.0], [0.5]).found(), "the next route cannot inherit clearance after the scene changes");
     raw.blocked = false;
     check(planner.plan([0.0], [0.5]).found(), "a previously blocked route is rechecked in the restored scene");
-    var scene = maze(), from = [-0.8, 0.6], to = [0.8, 0.5];
-    var baseline = new RrtConnect(scene.space, 17);
+    final scene = maze();
+    final from = [-0.8, 0.6];
+    final to = [0.8, 0.5];
+    final baseline = RrtConnect(scene.space, 17);
     baseline.cacheQueries = false;
-    var cached = new RrtConnect(scene.space, 17);
-    var expected = baseline.plan(from, to), actual = cached.plan(from, to);
+    final cached = RrtConnect(scene.space, 17);
+    final expected = baseline.plan(from, to);
+    final actual = cached.plan(from, to);
     check(expected.found() && actual.found() && waypointsKey(expected.waypoints) == waypointsKey(actual.waypoints),
       "exact query reuse preserves the seeded checked route");
     scene.world.dispose();
   }
 
   static function testTrajectoryClockBounds():Void {
-    var epoch = Int64.parseString("9000000000000000000"), at = epoch + Int64.ofInt(123456789);
-    var motion = motionkit.trajectory.Trajectory.fromSegments([{
+    final epoch = Int64.parseString("9000000000000000000");
+    final at = epoch + Int64.ofInt(123456789);
+    final motion = motionkit.trajectory.Trajectory.fromSegments([{
       timeFromStartNs: epoch,
       durationNs: Int64.ofInt(1000000000),
       coefficients: [[0.0, 1.0]]
     }]);
-    var first = motion.evaluateNanoseconds(at).positions[0];
-    var second = motion.evaluateNanoseconds(at + Int64.ofInt(1)).positions[0];
+    final first = motion.evaluateNanoseconds(at).positions[0];
+    final second = motion.evaluateNanoseconds(at + Int64.ofInt(1)).positions[0];
     check(Math.abs(first - 0.123456789) < 1e-16 && second > first,
       "executor evaluation preserves adjacent nanoseconds at a long epoch");
-    var bounds = motion.positionBounds(at, at + Int64.ofInt(1));
+    final bounds = motion.positionBounds(at, at + Int64.ofInt(1));
     check(bounds != null && bounds.lower[0] <= first && bounds.upper[0] >= second,
       "closed polynomial enclosure contains both adjacent executor ticks");
     check(bounds != null && bounds.upper[0] - bounds.lower[0] < 1.01e-9,
@@ -253,20 +264,22 @@ class FreeSpacePlannerTests {
 
   /** A compiled handling route must certify its interior, even when both endpoint poses clear. */
   static function testCompiledMotionCertificate():Void {
-    var scene = maze();
-    var start = [-0.8, 0.6], goal = [0.8, 0.5];
-    var speed = [0.5, 0.5];
-    var timing = new motionkit.robot.JointPathTiming([for (v in speed) new JointMotionRates(velocity: v,
+    final scene = maze();
+    final start = [-0.8, 0.6];
+    final goal = [0.8, 0.5];
+    final speed = [0.5, 0.5];
+    final timing = motionkit.robot.JointPathTiming([for (v in speed) JointMotionRates(velocity: v,
       acceleration: 2.0, jerk: 20.0)]);
     check(scene.space.invalid(start) == null && scene.space.invalid(goal) == null,
       "handling certificate fixture has clear endpoints");
-    var blocked = timing.trajectory([start, goal]);
+    final blocked = timing.trajectory([start, goal]);
     var reason = "";
     check(!motionkit.robot.JointPathTiming.certified(scene.space, blocked, speed, 16, value -> reason = value),
       "compiled motion rejects a fixture between clear pickup endpoints");
     check(reason.contains("wall-high") && reason.contains("ns:"),
       "motion certificate identifies the obstructing member and its time interval");
-    var badDimension = false, badSpeed = false;
+    var badDimension = false;
+    var badSpeed = false;
     try motionkit.robot.JointPathTiming.certified(scene.space, blocked, [0.5],
       16) catch (_:Exception) badDimension = true;
     try motionkit.robot.JointPathTiming.certified(scene.space, blocked, [Math.NaN, 0.5],
@@ -274,19 +287,22 @@ class FreeSpacePlannerTests {
     check(badDimension, "motion certificate refuses mismatched joint bounds");
     check(badSpeed, "motion certificate refuses nonfinite joint bounds");
     blocked.dispose();
-    var routed = timing.trajectory([start, [-0.1, 0.0], [0.1, 0.0], goal]);
+    final routed = timing.trajectory([start, [-0.1, 0.0], [0.1, 0.0], goal]);
     check(motionkit.robot.JointPathTiming.certified(scene.space, routed, speed, 16),
       "compiled motion accepts the complete route around the fixture through its gap");
-    var limits = new motionkit.trajectory.ValidationLimits(2, Int64.ofInt(1), Int64.ofInt(1));
+    final limits = motionkit.trajectory.ValidationLimits(2, Int64.ofInt(1), Int64.ofInt(1));
     for (joint in 0...2) {
       limits.position(joint, -2.0, 2.0);
       limits.velocity(joint, speed[joint]);
       limits.acceleration(joint, 2.0);
       limits.jerk(joint, 20.0);
     }
-    var plan = motionkit.trajectory.ExecutionPlan.create(routed, limits, Int64.ofInt(97), start, [0.0, 0.0], [0.0, 0.0],
+    final plan = motionkit.trajectory.ExecutionPlan.create(routed, limits, Int64.ofInt(97), start, [0.0, 0.0], [
+      0.0,
+      0.0
+    ],
       [0.00001, 0.00001], [0.00001, 0.00001], [0.00001, 0.00001]);
-    var copied = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
+    final copied = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
     check(motionkit.robot.JointPathTiming.certified(scene.space, copied, speed, 16),
       "immutable compiled-plan coefficients retain the complete clearance certificate");
     copied.dispose();
@@ -296,12 +312,13 @@ class FreeSpacePlannerTests {
   }
 
   static function testExactQueryCache():Void {
-    var raw = new CountingSpace(), cached = new motionkit.planner.CachedPlannerSpace(raw, 2);
+    final raw = CountingSpace();
+    final cached = motionkit.planner.CachedPlannerSpace(raw, 2);
     check(cached.invalid([1.0]) == null && cached.invalid([1.0]) == null && raw.points == 1,
       "valid point answers are cached");
     check(cached.invalid([1.0 + 2.220446049250313e-16]) != null && raw.points == 2,
       "adjacent floating-point values have distinct cache keys");
-    var flags = cached.edgesClear([0.0, 0.5, 0.0, 0.5, 0.0, 1.5], 3);
+    final flags = cached.edgesClear([0.0, 0.5, 0.0, 0.5, 0.0, 1.5], 3);
     check(flags[0] && flags[1] && !flags[2] && raw.edges == 2,
       "duplicate edges are checked once, including blocked results");
     cached.edgesClear([0.0, 1.5], 1);
@@ -309,7 +326,7 @@ class FreeSpacePlannerTests {
     raw.blocked = true;
     cached.clear();
     check(!cached.edgesClear([0.0, 0.5], 1)[0], "clearing the context discards old answers");
-    var fresh = new motionkit.planner.CachedPlannerSpace(raw);
+    final fresh = motionkit.planner.CachedPlannerSpace(raw);
     check(!fresh.edgesClear([0.0, 0.5], 1)[0], "another scene instance cannot inherit cached clearance");
     cached.invalid([-1.0]);
     cached.invalid([-0.5]);
@@ -318,8 +335,10 @@ class FreeSpacePlannerTests {
   }
 
   static function testSavedRoutes():Void {
-    var scene = maze(), from = [-0.8, 0.6], to = [0.8, 0.5];
-    var path = [from, [-0.1, 0.0], [0.1, 0.0], to];
+    final scene = maze();
+    final from = [-0.8, 0.6];
+    final to = [0.8, 0.5];
+    final path = [from, [-0.1, 0.0], [0.1, 0.0], to];
     check(motionkit.planner.SavedPathValidation.failure(scene.space, path, from, to) == null,
       "saved complete route through the gap is recertified");
     check(motionkit.planner.SavedPathValidation.failure(scene.space, [from, to], from, to) != null,
@@ -338,47 +357,51 @@ class FreeSpacePlannerTests {
   }
 
   static function testTimingCache():Void {
-    var rates = [for (_ in 0...2) new JointMotionRates(velocity: 0.7,
+    final rates = [for (_ in 0...2) JointMotionRates(velocity: 0.7,
       acceleration: 1.5, jerk: 5.0)];
-    var timing = new motionkit.robot.JointPathTiming(rates);
-    var path = [[0.0, 0.0], [0.2, 0.3], [0.2, 0.3], [-0.3, 0.8], [0.0, 0.0]];
-    var original = timing.trajectory(path), expected = original.durationSeconds();
+    final timing = motionkit.robot.JointPathTiming(rates);
+    final path = [[0.0, 0.0], [0.2, 0.3], [0.2, 0.3], [-0.3, 0.8], [0.0, 0.0]];
+    final original = timing.trajectory(path);
+    final expected = original.durationSeconds();
     original.dispose();
     check(timing.duration(path) == expected && timing.duration(path) == expected,
       "cached duration exactly matches the original nanosecond trajectory");
     check(timing.durationCacheHits > 0, "repeated edge timings reuse native results");
-    var lower = timing.lowerBound(path[0], path[1]);
+    final lower = timing.lowerBound(path[0], path[1]);
     check(timing.lowerBound(path[0], path[1]) == lower && timing.lowerBoundCacheHits > 0,
       "repeated lower bounds are cached");
-    var slower = new motionkit.robot.JointPathTiming([for (_ in 0...2) new JointMotionRates(velocity: 0.1,
+    final slower = motionkit.robot.JointPathTiming([for (_ in 0...2) JointMotionRates(velocity: 0.1,
       acceleration: 0.2, jerk: 0.5)]);
     check(slower.duration(path) > expected, "timing caches do not cross rate configurations");
   }
 
   static function testScratchRoots():Void {
-    var scene = maze(), q = [-0.8, 0.0];
+    final scene = maze();
+    final q = [-0.8, 0.0];
     check(scene.space.invalid(q) == null, "scratch FK starts at the reference root");
     scene.space.bodies.reference.setRootPose(0, Transform3.fromTranslation(0.8, 0.6, 0));
     check(scene.space.invalid(q) != null, "scratch FK observes an updated reference root");
     scene.space.bodies.reference.setRootPose(0, Transform3.identity());
     check(scene.space.invalid(q) == null, "scratch FK clears after restoring the root");
-    var expected = scene.space.bodies.poses(scene.space.bodies.state(q)), out:Array<Float> = [42.0];
+    final expected = scene.space.bodies.poses(scene.space.bodies.state(q));
+    final out:Array<Float> = [42.0];
     scene.space.bodies.posesInto(scene.space.bodies.state(q), out);
     check(expected.join(",") == out.join(","), "caller-owned FK output matches allocating FK");
     scene.world.dispose();
   }
 
   static function testLargeEdgeBatch():Void {
-    var scene = maze(), edges:Array<Float> = [];
+    final scene = maze();
+    var edges:Array<Float> = [];
     // More edges than the bounded native buffers, interleaving wall crossings,
     // same-side travel and travel through the gap. Clear chunks must not end
     // the query early, and one blocked edge must not discard another edge.
     for (i in 0...257) {
-      var a = i % 3 == 2 ? [-0.8, 0.0] : [-0.8, 0.6];
-      var b = i % 3 == 0 ? [-0.8, -0.6] : i % 3 == 1 ? [0.8, 0.6] : [0.8, 0.0];
+      final a = i % 3 == 2 ? [-0.8, 0.0] : [-0.8, 0.6];
+      final b = i % 3 == 0 ? [-0.8, -0.6] : i % 3 == 1 ? [0.8, 0.6] : [0.8, 0.0];
       edges = edges.concat(a).concat(b);
     }
-    var checked = scene.space.edgesClear(edges, 257);
+    final checked = scene.space.edgesClear(edges, 257);
     check(checked.length == 257, "all large-batch edges have a result");
     for (i in 0...257) check(checked[i] == (i % 3 != 1), 'large-batch edge $i agrees with the wall and gap');
     check(scene.space.boxesClear([0.0, 0.6], [0.01, 0.01], 1)[0] == false, "reused box buffer detects the wall");
@@ -389,11 +412,11 @@ class FreeSpacePlannerTests {
   }
 
   static function testEndpointRounding():Void {
-    var scene = maze();
-    var planner = new RrtConnect(scene.space);
-    var start = [-1.0 - 2e-16, 0.0];
-    var goal = [-0.8, 1.0 + 2e-16];
-    var plan = planner.plan(start, goal);
+    final scene = maze();
+    final planner = RrtConnect(scene.space);
+    final start = [-1.0 - 2e-16, 0.0];
+    final goal = [-0.8, 1.0 + 2e-16];
+    final plan = planner.plan(start, goal);
     check(plan.found(), "One-ULP endpoint residue is snapped to the physical stop");
     check(start[0] < -1.0 && goal[1] > 1.0, "Endpoint snapping preserves caller coordinates");
     check(!planner.plan([-1.000001, 0.0], [-0.8, 0.0]).found(), "Real start overtravel remains invalid");
@@ -403,15 +426,15 @@ class FreeSpacePlannerTests {
 
   /** A 10 cm sphere carried by x and y slides, and a wall across x = 0 with a 16 cm gap at y = 0. */
   static function maze():{space:CollisionPlannerSpace, world:NativeCollisionWorld} {
-    var builder = new KinematicModelBuilder();
-    var base = builder.addBody("base"), slideX = builder.addBody("x"), slideY = builder.addBody("y");
+    final builder = KinematicModelBuilder();
+    final base = builder.addBody("base"), slideX = builder.addBody("x"), slideY = builder.addBody("y");
     builder.addJoint("x",
       JointKind.Prismatic,
       base,
       slideX,
       Transform3.identity(),
       Transform3.identity(),
-      new Vec3(1, 0, 0),
+      Vec3(1, 0, 0),
       -1,
       1);
     builder.addJoint("y",
@@ -420,35 +443,36 @@ class FreeSpacePlannerTests {
       slideY,
       Transform3.identity(),
       Transform3.identity(),
-      new Vec3(0, 1, 0),
+      Vec3(0, 1, 0),
       -1,
       1);
-    var model = builder.build();
-    var description = new CollisionDescription();
-    var bodies = ModelBodies.describe(description,
+    final model = builder.build();
+    final description = CollisionDescription();
+    final bodies = ModelBodies.describe(description,
       model,
       "point",
       0,
-      new KinematicState(model, [-0.8, 0.5]),
+      KinematicState(model, [-0.8, 0.5]),
       "start",
       true);
     description.addObject("ball", bodies.bodies[2], Transform3.identity(), CollisionGeometry.Sphere(0.05));
     bodies.declare();
     description.addFixed("wall-low", Transform3.fromTranslation(0, -0.58, 0), CollisionGeometry.Box(0.02, 0.5, 0.2), 1);
     description.addFixed("wall-high", Transform3.fromTranslation(0, 0.58, 0), CollisionGeometry.Box(0.02, 0.5, 0.2), 1);
-    var world = new NativeCollisionWorld();
-    var build = description.build(world);
+    final world = NativeCollisionWorld();
+    final build = description.build(world);
     // ds 5 mm, with a 2 mm planning slack.
-    return {space: new CollisionPlannerSpace(description, build, bodies, new CollisionMargins(2, 0.007)), world: world};
+    return {space: CollisionPlannerSpace(description, build, bodies, CollisionMargins(2, 0.007)), world: world};
   }
 
   static function onSegment(p:Array<Float>, a:Array<Float>, b:Array<Float>):Float {
-    var ab = 0.0, ap = 0.0;
+    var ab = 0.0;
+    var ap = 0.0;
     for (k in 0...p.length) {
       ab += (b[k] - a[k]) * (b[k] - a[k]);
       ap += (p[k] - a[k]) * (b[k] - a[k]);
     }
-    var t = ab == 0 ? 0.0 : Math.min(1, Math.max(0, ap / ab));
+    final t = ab == 0 ? 0.0 : Math.min(1, Math.max(0, ap / ab));
     var d = 0.0;
     for (k in 0...p.length) d += Math.pow(p[k] - (a[k] + t * (b[k] - a[k])), 2);
     return Math.sqrt(d);
@@ -460,33 +484,37 @@ class FreeSpacePlannerTests {
    * stays clear. Stopping at the corners is the certified fallback, so fly-by is never slower.
    */
   static function testFlyByThroughGap():Void {
-    var scene = maze();
-    var path = [[-0.8, 0.6], [-0.1, 0.0], [0.1, 0.0], [0.8, 0.5]];
+    final scene = maze();
+    final path = [[-0.8, 0.6], [-0.1, 0.0], [0.1, 0.0], [0.8, 0.5]];
     var edges:Array<Float> = [];
     for (k in 1...path.length) edges = edges.concat(path[k - 1]).concat(path[k]);
     for (clear in scene.space.edgesClear(edges, path.length - 1)) {
       check(clear,
         "the gap path's straight edges are clear");
     }
-    var rates = [for (_ in 0...2) new JointMotionRates(velocity: 0.5,
+    final rates = [for (_ in 0...2) JointMotionRates(velocity: 0.5,
       acceleration: 2.0, jerk: 20.0)];
-    var timing = new motionkit.robot.JointPathTiming(rates);
-    var stopped = timing.trajectory(path), blended = timing.blended(path, scene.space);
+    final timing = motionkit.robot.JointPathTiming(rates);
+    final stopped = timing.trajectory(path);
+    final blended = timing.blended(path, scene.space);
     check(blended.durationSeconds() < stopped.durationSeconds() - 0.1,
       'fly-by through the gap is faster than stopping at its corners (${blended.durationSeconds()} vs ${stopped.durationSeconds()} s)');
     var worst = "";
     for (i in 0...2001) {
-      var q = blended.evaluate(blended.durationSeconds() * i / 2000).positions.copy();
-      var found = scene.space.invalid(q);
+      final q = blended.evaluate(blended.durationSeconds() * i / 2000).positions.copy();
+      final found = scene.space.invalid(q);
       if (found != null && worst == "") worst = '$found at $q';
     }
     check(worst == "", 'the fly-by motion stays clear of the wall: $worst');
     // The runtime admits a plan only if its segments join within 1e-9 in position.
-    var pieces = blended.segments(), jump = 0.0;
+    final pieces = blended.segments();
+    var jump = 0.0;
     for (k in 1...pieces.length) {
-      var before = pieces[k - 1], seconds = Int64.toInt(before.durationNs) * 1e-9;
+      final before = pieces[k - 1];
+      final seconds = Int64.toInt(before.durationNs) * 1e-9;
       for (joint in 0...2) {
-        var reached = 0.0, power = 1.0;
+        var reached = 0.0;
+        var power = 1.0;
         for (c in before.coefficients[joint]) {
           reached += c * power;
           power *= seconds;
@@ -495,7 +523,7 @@ class FreeSpacePlannerTests {
       }
     }
     check(jump <= 1e-9, 'fly-by segments join in position (worst jump $jump)');
-    var end = blended.evaluate(blended.durationSeconds());
+    final end = blended.evaluate(blended.durationSeconds());
     check(Math.abs(end.positions[0] - 0.8) < 1e-9 && Math.abs(end.positions[1] - 0.5) < 1e-9
       && Math.abs(end.velocities[0]) < 1e-9 && Math.abs(end.velocities[1]) < 1e-9,
       "the fly-by motion stops at its goal");
@@ -506,21 +534,23 @@ class FreeSpacePlannerTests {
   }
 
   static function testNarrowPassage():Void {
-    var scene = maze();
-    var start = [-0.8, 0.6], goal = [0.8, 0.5];
+    final scene = maze();
+    final start = [-0.8, 0.6];
+    final goal = [0.8, 0.5];
     check(scene.space.edgesClear(start.concat(goal), 1)[0] == false, "the straight way is blocked by the wall");
-    var planner = new RrtConnect(scene.space, 11);
+    final planner = RrtConnect(scene.space, 11);
     planner.step = 0.2;
-    var plan = planner.plan(start, goal);
+    final plan = planner.plan(start, goal);
     check(plan.found(), 'a path through the gap is found (${plan.failure})');
-    var path:Array<Array<Float>> = plan.waypoints ?? throw new Exception("Missing path");
+    final path:Array<Array<Float>> = plan.waypoints ?? throw Exception("Missing path");
     check(path[0].join(",") == start.join(",") && path[path.length - 1].join(",") == goal.join(","),
       "from start to goal");
     // Every edge is clear (rechecked) and the path goes through the gap.
     var edges:Array<Float> = [];
     for (i in 1...path.length) edges = edges.concat(path[i - 1]).concat(path[i]);
     check(!scene.space.edgesClear(edges, path.length - 1).contains(false), "its edges are clear");
-    var shortcuts:Array<Float> = [], shortcutCount = 0;
+    var shortcuts:Array<Float> = [];
+    var shortcutCount = 0;
     for (i in 0...path.length - 2) {
       for (j in i + 2...path.length) {
         shortcuts = shortcuts.concat(path[i]).concat(path[j]);
@@ -532,8 +562,8 @@ class FreeSpacePlannerTests {
     var crossing = false;
     for (i in 1...path.length) {
       if ((path[i - 1][0] < 0) != (path[i][0] < 0)) {
-        var t = -path[i - 1][0] / (path[i][0] - path[i - 1][0]);
-        var y = path[i - 1][1] + t * (path[i][1] - path[i - 1][1]);
+        final t = -path[i - 1][0] / (path[i][0] - path[i - 1][0]);
+        final y = path[i - 1][1] + t * (path[i][1] - path[i - 1][1]);
         crossing = crossing || Math.abs(y) < 0.08;
       }
     }
@@ -543,28 +573,30 @@ class FreeSpacePlannerTests {
   }
 
   static function testEndpointsInCollision():Void {
-    var scene = maze();
-    var planner = new RrtConnect(scene.space, 3);
-    var inWall = [0.0, 0.6];
-    var a = planner.plan(inWall, [0.8, 0.5]);
+    final scene = maze();
+    final planner = RrtConnect(scene.space, 3);
+    final inWall = [0.0, 0.6];
+    final a = planner.plan(inWall, [0.8, 0.5]);
     check(!a.found() && a.failure.contains("start in collision")
       && a.failure.contains("ball") && a.failure.contains("wall-high"),
       'a start in the wall is named, not planned (${a.failure})');
-    var b = planner.plan([-0.8, 0.6], inWall);
+    final b = planner.plan([-0.8, 0.6], inWall);
     check(!b.found() && b.failure.contains("goal in collision"), 'so is a goal (${b.failure})');
     scene.world.dispose();
   }
 
   static function testDeterministicFromSeed():Void {
-    var scene = maze();
+    final scene = maze();
     function path(seed:Int):String {
-      var planner = new RrtConnect(scene.space, seed);
+      final planner = RrtConnect(scene.space, seed);
       planner.step = 0.2;
-      var plan = planner.plan([-0.8, 0.6], [0.8, 0.5]);
-      var waypoints = plan.waypoints;
+      final plan = planner.plan([-0.8, 0.6], [0.8, 0.5]);
+      final waypoints = plan.waypoints;
       return waypoints == null ? "none" : [for (q in waypoints) q.join(",")].join(";");
     }
-    var first = path(5), again = path(5), other = path(6);
+    final first = path(5);
+    final again = path(5);
+    final other = path(6);
     check(first != "none" && first == again, "the same seed plans the same path");
     check(other != first, "another seed plans another");
     scene.world.dispose();
@@ -577,8 +609,8 @@ class FreeSpacePlannerTests {
    * seeds: success, time, path length and the share of time in checks.
    */
   static function benchmark(dir:String):Void {
-    var maze = maze();
-    var scenes:Array<BenchmarkScene> = [{
+    final maze = maze();
+    final scenes:Array<BenchmarkScene> = [{
       name: "maze",
       space: maze.space,
       start: [-0.8, 0.6],
@@ -587,7 +619,7 @@ class FreeSpacePlannerTests {
       lower: null,
       upper: null
     }];
-    var post = postScene();
+    final post = postScene();
     scenes.push({
       name: "weld-arm-post",
       space: post.space,
@@ -598,14 +630,14 @@ class FreeSpacePlannerTests {
       upper: post.upper
     });
     for (scene in scenes) {
-      var lower:Array<Float> = scene.lower ?? scene.space.lower();
-      var upper:Array<Float> = scene.upper ?? scene.space.upper();
+      final lower:Array<Float> = scene.lower ?? scene.space.lower();
+      final upper:Array<Float> = scene.upper ?? scene.space.upper();
       writeScene('$dir/${scene.name}.scene', scene.space, scene.start, scene.goal, scene.step, lower, upper);
-      var rows:Array<String> = [];
+      final rows:Array<String> = [];
       for (seed in 1...21) {
-        var planner = new RrtConnect(new BoundedSpace(scene.space, lower, upper), seed);
+        final planner = RrtConnect(BoundedSpace(scene.space, lower, upper), seed);
         planner.step = scene.step;
-        var plan = planner.plan(scene.start, scene.goal);
+        final plan = planner.plan(scene.start, scene.goal);
         rows.push('$seed ${plan.found() ? 1 : 0} ${plan.totalSeconds} ${plan.found() ? plan.length() : -1} ${plan.checkSeconds} ${plan.edgeChecks} ${plan.nodes}');
       }
       std.fs.Files.writeText('$dir/${scene.name}.ours',
@@ -624,15 +656,15 @@ class FreeSpacePlannerTests {
     lower:Array<Float>,
     upper:Array<Float>
   } {
-    var arm:Manipulator = ArmFixture.arm().arm;
-    var model = arm.model;
-    var goal = START.copy();
+    final arm:Manipulator = ArmFixture.arm().arm;
+    final model = arm.model;
+    final goal = START.copy();
     goal[0] += 1.2;
-    var halfway = START.copy();
+    final halfway = START.copy();
     halfway[0] += 0.6;
-    var tip = arm.linkPoses(halfway, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.09));
-    var description = new CollisionDescription();
-    var bodies = ModelBodies.describe(description, model, "ur", 0, arm.stateOf(START), "start", true);
+    final tip = arm.linkPoses(halfway, ["wrist_3_link"])[0].transformPointVec(Vec3(0, D6, -0.09));
+    final description = CollisionDescription();
+    final bodies = ModelBodies.describe(description, model, "ur", 0, arm.stateOf(START), "start", true);
     description.addObject("torch",
       bodies.bodies[model.bodyIndex("wrist_3_link")],
       Transform3.identity(),
@@ -651,10 +683,10 @@ class FreeSpacePlannerTests {
       0.0,
       tip.z + 0.05)),
       1);
-    var world = new NativeCollisionWorld();
-    var build = description.build(world);
+    final world = NativeCollisionWorld();
+    final build = description.build(world);
     return {
-      space: new CollisionPlannerSpace(description, build, bodies, new CollisionMargins(2, 0.007)),
+      space: CollisionPlannerSpace(description, build, bodies, CollisionMargins(2, 0.007)),
       world: world,
       goal: goal,
       lower: [for (j in 0...6) Math.min(START[j], goal[j]) - 0.8],
@@ -670,32 +702,34 @@ class FreeSpacePlannerTests {
       step:Float,
       lower:Array<Float>,
       upper:Array<Float>):Void {
-    var out = new StringBuilder();
+    final out = StringBuilder();
     function line(label:String, values:Array<String>):Void out.append('$label ${values.length} ${values.join(" ")}\n');
     function reals(values:Array<Float>):Array<String> return [for (v in values) '$v'];
-    var model = space.bodies.model, description = space.description;
+    final model = space.bodies.model;
+    final description = space.description;
     line("ints", [for (v in kinematicskit.native.NativeKinematics.packInts(model)) '$v']);
     line("reals", reals(kinematicskit.native.NativeKinematics.packReals(model)));
-    var reference = space.bodies.reference;
+    final reference = space.bodies.reference;
     var roots:Array<Float> = [];
     for (body in 0...model.bodyCount()) {
-      var pose = model.bodyParentJoint[body] < 0 ? reference.rootPose(body) : Transform3.identity();
+      final pose = model.bodyParentJoint[body] < 0 ? reference.rootPose(body) : Transform3.identity();
       roots = roots.concat([pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw]);
     }
     line("roots", reals(roots));
-    var all = space.bodies.all();
+    final all = space.bodies.all();
     out.append('bodies ${description.bodies.length}\n');
     for (d in 0...description.bodies.length) {
-      var b = description.bodies[d], p = b.pose;
-      var index = all.indexOf(d);
-      var follows = index < 0
+      final b = description.bodies[d];
+      final p = b.pose;
+      final index = all.indexOf(d);
+      final follows = index < 0
         ? -1 : index < space.bodies.bodies.length ? index : space.bodies.followed[index - space.bodies.bodies.length];
       out.append('${b.group} ${b.fixed ? 1 : 0} ${p.x} ${p.y} ${p.z} ${p.qx} ${p.qy} ${p.qz} ${p.qw} $follows ${index < 0 ? 0 : description.bodyRadius(d)}\n');
     }
     out.append('objects ${description.objects.length}\n');
     for (o in description.objects) {
-      var f = o.offset;
-      var shape = switch o.geometry {
+      final f = o.offset;
+      final shape = switch o.geometry {
         case Box(x, y, z):
           'box 3 $x $y $z';
         case Sphere(r):
@@ -728,29 +762,29 @@ class FreeSpacePlannerTests {
 
   /** Main's weld arm turns its base 1.2 rad past a post its torch would sweep through: planned, timed and validated. */
   static function testPlannedMoveThroughValidation():Void {
-    var arm:Manipulator = ArmFixture.arm().arm;
-    var model = arm.model;
-    var goal = START.copy();
+    final arm:Manipulator = ArmFixture.arm().arm;
+    final model = arm.model;
+    final goal = START.copy();
     goal[0] += 1.2;
-    var torch:CollisionDescription = CollisionClearance.convex("torch",
+    final torch:CollisionDescription = CollisionClearance.convex("torch",
       "wrist_3_link",
       ArmFixture.box(-0.012, 0.012, D6 - 0.012, D6 + 0.012, -0.14, -0.03),
       true);
-    var table:CollisionDescription = CollisionClearance.convex("table",
+    final table:CollisionDescription = CollisionClearance.convex("table",
       "base_link",
       ArmFixture.box(-0.8, 0.8, -0.8, 0.8, -0.1, 0.0),
       false);
     // The post stands where the torch passes halfway round.
-    var halfway = START.copy();
+    final halfway = START.copy();
     halfway[0] += 0.6;
-    var tip = arm.linkPoses(halfway, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.09));
-    var post:CollisionDescription = CollisionClearance.convex("post",
+    final tip = arm.linkPoses(halfway, ["wrist_3_link"])[0].transformPointVec(Vec3(0, D6, -0.09));
+    final post:CollisionDescription = CollisionClearance.convex("post",
       "base_link",
       ArmFixture.box(tip.x - 0.03, tip.x + 0.03, tip.y - 0.03, tip.y + 0.03, 0.0, tip.z + 0.05),
       false);
     // The planner's world: the arm's bodies from its model, the same hulls.
-    var description = new CollisionDescription(0.005);
-    var bodies = ModelBodies.describe(description, model, "ur", 0, arm.stateOf(START), "start", true);
+    final description = CollisionDescription(0.005);
+    final bodies = ModelBodies.describe(description, model, "ur", 0, arm.stateOf(START), "start", true);
     description.addObject("torch",
       bodies.bodies[model.bodyIndex("wrist_3_link")],
       Transform3.identity(),
@@ -764,39 +798,39 @@ class FreeSpacePlannerTests {
       Transform3.identity(),
       CollisionGeometry.Convex(CollisionClearance.vertices(post.objects[0])),
       1);
-    var world = new NativeCollisionWorld();
-    var build = description.build(world);
-    var space = new CollisionPlannerSpace(description, build, bodies, new CollisionMargins(2, 0.007));
+    final world = NativeCollisionWorld();
+    final build = description.build(world);
+    final space = CollisionPlannerSpace(description, build, bodies, CollisionMargins(2, 0.007));
     // Bound the search to a neighbourhood of the move.
-    var planner = new RrtConnect(new BoundedSpace(space,
+    final planner = RrtConnect(BoundedSpace(space,
       [for (j in 0...6) Math.min(START[j], goal[j]) - 0.8],
       [for (j in 0...6) Math.max(START[j], goal[j]) + 0.8]),
       2);
     // Validation: the adapter on the same hulls, with CollisionClearance's margins.
-    var clearance = new CollisionClearance(arm, description, START, () -> new NativeCollisionWorld(), bodies);
+    final clearance = CollisionClearance(arm, description, START, () -> NativeCollisionWorld(), bodies);
     check(clearance.sweep(START, goal) != null, "the direct turn sweeps the torch through the post");
-    var compiler = processkit.WeldingPlanRunner.planning(arm,
-      2.0).compiler.withJointPathPlanner(new StructuredJointPathPlanner(arm,
+    final compiler = processkit.WeldingPlanRunner.planning(arm,
+      2.0).compiler.withJointPathPlanner(StructuredJointPathPlanner(arm,
       null,
       null,
       clearance,
       8,
       false));
     compiler.motionPlanner = planner;
-    var compiled = compiler.compile(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),
-      new MotionOptions(0, 0, 0, true), Blend.ExactStop)]),
+    final compiled = compiler.compile(MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),
+      MotionOptions(0, 0, 0, true), Blend.ExactStop)]),
       START,
       Int64.ofInt(1));
-    var plan = compiled.blocks[0].plans[0];
+    final plan = compiled.blocks[0].plans[0];
     check(plan.report.collision.status == TrajectoryCoreConstants.MK_CHECK_PASSED,
       "the planned move passes validation");
     // The timed path runs along the planned edges: replan with the same seed and compare.
-    var replay = planner.plan(START, goal);
-    var path:Array<Array<Float>> = replay.waypoints ?? throw new Exception("Missing path");
-    var motion = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
+    final replay = planner.plan(START, goal);
+    final path:Array<Array<Float>> = replay.waypoints ?? throw Exception("Missing path");
+    final motion = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
     var worst = 0.0;
     for (i in 0...200) {
-      var q = motion.evaluate(motion.durationSeconds() * i / 199).positions;
+      final q = motion.evaluate(motion.durationSeconds() * i / 199).positions;
       var nearest = Math.POSITIVE_INFINITY;
       for (k in 1...path.length) nearest = Math.min(nearest, onSegment(q, path[k - 1], path[k]));
       worst = Math.max(worst, nearest);
@@ -807,15 +841,15 @@ class FreeSpacePlannerTests {
     println('CL7 planned move: ${path.length - 1} edges, ${plan.report.collisionPair.nameA}/${plan.report.collisionPair.nameB} ${plan.report.collision.value} m, method ${plan.report.collision.method}');
     // The same route as planned joint moves joined by fly-bys: one motion through the detour, validated, faster.
     compiler.flyByCertificate = space;
-    var ops = [for (k in 1...path.length) MotionOp.MoveJ(MoveTarget.JointTarget(path[k]),
-      new MotionOptions(0, 0, 0, true),
+    final ops = [for (k in 1...path.length) MotionOp.MoveJ(MoveTarget.JointTarget(path[k]),
+      MotionOptions(0, 0, 0, true),
       k + 1 < path.length ? Blend.FlyBy : Blend.ExactStop)];
-    var flown = compiler.compile(new MotionProgram(ops), START, Int64.ofInt(2));
-    var flownPlans = [for (block in flown.blocks) for (each in block.plans) each];
+    final flown = compiler.compile(MotionProgram(ops), START, Int64.ofInt(2));
+    final flownPlans = [for (block in flown.blocks) for (each in block.plans) each];
     check(flownPlans.length == 1 && flownPlans[0].report.collision.status == TrajectoryCoreConstants.MK_CHECK_PASSED,
       "the fly-by route compiles to one validated motion");
-    var flownMotion = motionkit.trajectory.Trajectory.fromSegments(flownPlans[0].segments());
-    var stoppedMotion = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
+    final flownMotion = motionkit.trajectory.Trajectory.fromSegments(flownPlans[0].segments());
+    final stoppedMotion = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
     check(flownMotion.durationSeconds() <= stoppedMotion.durationSeconds(),
       'flying by the detour is no slower (${flownMotion.durationSeconds()} vs ${stoppedMotion.durationSeconds()} s)');
     println('CL7 fly-by: ${flownMotion.durationSeconds()} s against ${stoppedMotion.durationSeconds()} s stopping at each waypoint');
@@ -827,25 +861,25 @@ class FreeSpacePlannerTests {
   }
 
   static function testConjunctionPlannerSpace():Void {
-    var first = new CountingSpace();
-    var second = new CountingSpace();
+    final first = CountingSpace();
+    final second = CountingSpace();
     second.blocked = true;
     var emptyRejected = false;
-    try new motionkit.robot.ConjunctionPlannerSpace([]) catch (_:Exception) emptyRejected = true;
+    try motionkit.robot.ConjunctionPlannerSpace([]) catch (_:Exception) emptyRejected = true;
     check(emptyRejected, "conjunction planner space rejects empty state list");
     var boundsRejected = false;
-    try new motionkit.robot.ConjunctionPlannerSpace([first, new BoundedSpace(second, [-1.0], [1.0])])
+    try motionkit.robot.ConjunctionPlannerSpace([first, BoundedSpace(second, [-1.0], [1.0])])
     catch (_:Exception) boundsRejected = true;
     check(boundsRejected, "conjunction planner space rejects mismatched joint bounds");
-    var combined = new motionkit.robot.ConjunctionPlannerSpace([first, second]);
+    final combined = motionkit.robot.ConjunctionPlannerSpace([first, second]);
     check(combined.dimension() == 1, "conjunction preserves dimension");
     check(combined.invalid([0.5]) == null, "conjunction accepts mutually valid config");
     check(combined.invalid([1.5]) == "past boundary", "conjunction reports first invalid reason");
-    var cleared = combined.edgesClear([0.0, 0.5, 0.0, 0.2], 2);
+    final cleared = combined.edgesClear([0.0, 0.5, 0.0, 0.2], 2);
     check(cleared.length == 2 && !cleared[0] && !cleared[1],
       "conjunction marks edge blocked when any member space blocks it");
     second.blocked = false;
-    var reopened = combined.edgesClear([0.0, 0.5, 0.0, 1.5], 2);
+    final reopened = combined.edgesClear([0.0, 0.5, 0.0, 1.5], 2);
     check(reopened.length == 2 && reopened[0] && !reopened[1],
       "conjunction ANDs edge clearance across all member spaces");
   }
@@ -858,13 +892,11 @@ class FreeSpacePlannerTests {
 
 /** A planner space narrowed to joint bounds of its own. */
 class BoundedSpace implements motionkit.planner.PlannerSpace {
-  final inner:motionkit.planner.PlannerSpace;
   final low:Array<Float>;
   final high:Array<Float>;
 
-  public function new(inner:motionkit.planner.PlannerSpace, low:Array<Float>, high:Array<Float>) {
-    this.inner = inner;
-    var outer = [inner.lower(), inner.upper()];
+  public function new(final inner:motionkit.planner.PlannerSpace, low:Array<Float>, high:Array<Float>) {
+    final outer = [inner.lower(), inner.upper()];
     this.low = [for (k in 0...low.length) Math.max(low[k], outer[0][k])];
     this.high = [for (k in 0...high.length) Math.min(high[k], outer[1][k])];
   }

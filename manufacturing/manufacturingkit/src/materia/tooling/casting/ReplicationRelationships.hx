@@ -39,22 +39,24 @@ class ReplicationRelationships {
       instanceId:String,
       authored:InterfaceRelationship,
       context:CastingInterfaceContext):ToolingValidation {
-    var relationship = R.copy([authored])[0];
-    var rule = ruleId(instanceId, jig.id);
-    var ids = [jig.id], references:Array<MasterReference> = [];
+    final relationship = R.copy([authored])[0];
+    final rule = ruleId(instanceId, jig.id);
+    final ids = [jig.id];
+    final references:Array<MasterReference> = [];
     for (member in relationship.members) {
-      var key = R.memberKey(member),
-        masters = jig.masters.filter(master -> master.members.count(m -> R.memberKey(m) == key) == 1);
-      var sources = context.sources.filter(source -> CastingInterfaceContexts.sourceKey(source) == key);
+      final key = R.memberKey(member);
+      final masters = jig.masters.filter(master -> master.members.count(m -> R.memberKey(m) == key) == 1);
+      final sources = context.sources.filter(source -> CastingInterfaceContexts.sourceKey(source) == key);
       if (masters.length != 1 || sources.length != 1) {
         return result(rule,
           ids,
           ToolingCheckStatus.Fail,
           "Relationship requires one master and source reference for " + key);
       }
-      var master = masters[0], frame = F.compose(F.compose(jig.pose, master.pose), master.reference);
+      final master = masters[0];
+      final frame = F.compose(F.compose(jig.pose, master.pose), master.reference);
       if (!ids.contains(master.id)) ids.push(master.id);
-      var kind = switch sources[0] {
+      final kind = switch sources[0] {
         case Axis(_, _, _):
           LineReference;
         case Precision(owner, requirement, _):
@@ -71,7 +73,7 @@ class ReplicationRelationships {
               LineReference;
           }
       };
-      var direction = switch sources[0] {
+      final direction = switch sources[0] {
         case Precision(_, requirement, _):
           switch requirement.geometry {
             case Line(_):
@@ -89,7 +91,8 @@ class ReplicationRelationships {
         radius: ReplicationPlacement.stockRadius(master.body, master.reference)
       });
     }
-    var limit = R.maxDeviation(relationship.tolerance), worst = 0.0;
+    final limit = R.maxDeviation(relationship.tolerance);
+    var worst = 0.0;
     switch relationship.kind {
       case Straightness:
         return result(rule,
@@ -112,18 +115,18 @@ class ReplicationRelationships {
         }
         for (i in 0...references.length) {
           for (j in i + 1...references.length) {
-            var a = references[i],
-              b = references[j],
-              delta = subtract(b.point, a.point),
-              sine = length(cross(a.direction,
-                b.direction));
-            var ab = Math.abs(dot(delta, a.direction)) + b.radius * sine;
-            var ba = Math.abs(dot(delta, b.direction)) + a.radius * sine;
+            final a = references[i];
+            final b = references[j];
+            final delta = subtract(b.point, a.point);
+            final sine = length(cross(a.direction,
+              b.direction));
+            final ab = Math.abs(dot(delta, a.direction)) + b.radius * sine;
+            final ba = Math.abs(dot(delta, b.direction)) + a.radius * sine;
             worst = Math.max(worst, Math.max(ab, ba));
           }
         }
       case Parallel, Perpendicular:
-        var span = switch relationship.tolerance {
+        final span = switch relationship.tolerance {
           case PerLength(_, value):
             value;
           case Linear(_):
@@ -131,23 +134,25 @@ class ReplicationRelationships {
         };
         for (i in 0...references.length) {
           for (j in i + 1...references.length) {
-            var sine = length(cross(references[i].direction, references[j].direction));
-            var cosine = Math.abs(dot(references[i].direction, references[j].direction));
-            var mixed = references[i].kind != references[j].kind;
+            final sine = length(cross(references[i].direction, references[j].direction));
+            final cosine = Math.abs(dot(references[i].direction, references[j].direction));
+            final mixed = references[i].kind != references[j].kind;
             // Plane-line parallelism means a perpendicular normal and line direction.
-            var parallelDirections = (switch (relationship.kind) {
+            final parallelDirections = (switch (relationship.kind) {
               case Parallel: true;
               default: false;
             }) ? !mixed : mixed;
-            var rise = parallelDirections ? (cosine == 0 ? Math.POSITIVE_INFINITY
+            final rise = parallelDirections ? (cosine == 0 ? Math.POSITIVE_INFINITY
               : span * sine / cosine) : (sine == 0 ? Math.POSITIVE_INFINITY : span * cosine / sine);
             worst = Math.max(worst, rise);
           }
         }
       case Distance(separation):
-        var a = references[0], b = references[1], delta = subtract(b.point, a.point);
+        final a = references[0];
+        final b = references[1];
+        final delta = subtract(b.point, a.point);
         if (a.kind == PlaneReference && b.kind == PlaneReference) {
-          var sine = length(cross(a.direction, b.direction));
+          final sine = length(cross(a.direction, b.direction));
           worst = Math.max(Math.abs(Math.abs(dot(delta, a.direction)) - separation) + b.radius * sine,
             Math.abs(Math.abs(dot(delta, b.direction)) - separation) + a.radius * sine);
         } else if (a.kind == LineReference && b.kind == LineReference) {
@@ -187,7 +192,7 @@ class ReplicationRelationships {
   static function subtract(a:Point3, b:Point3):Point3 return {x: a.x - b.x, y: a.y - b.y, z: a.z - b.z};
   static function length(p:Point3):Float return Math.sqrt(dot(p, p));
   static function unit(p:Point3):Point3 {
-    var n = length(p);
+    final n = length(p);
     return {x: p.x / n, y: p.y / n, z: p.z / n};
   }
   static function result(rule:String,

@@ -51,11 +51,9 @@ class MissionBending {
   public private(set) var lastBend:Null<BendOperation> = null;
   /** Latest physical regrip operation, retained for release ownership checks. */
   public private(set) var lastRegrip:Null<Regrip> = null;
-  final host:MissionBendingHost;
   final adapter:Null<MissionBendingAdapter>;
 
-  public function new(host:MissionBendingHost, ?adapter:MissionBendingAdapter) {
-    this.host = host;
+  public function new(final host:MissionBendingHost, ?adapter:MissionBendingAdapter) {
     this.adapter = adapter;
   }
 
@@ -69,7 +67,7 @@ class MissionBending {
       || [for (step in mission.steps) if (step.kind == "bend") step].length == 0) {
       return null;
     }
-    var requests = PressBrakeChannels.requestDeclarations();
+    final requests = PressBrakeChannels.requestDeclarations();
     for (channel in requests) {
       if (!control.channels.contains(channel.id))
         throw 'Bending robot cabinet "${control.id}" has no wired output "${channel.id}"';
@@ -79,12 +77,14 @@ class MissionBending {
 
   /** Seed the robot-owned request image before the first wire sample; safety comes from the actual runtime. */
   public function initializePressMission():Void {
-    var motion = host.project.machineMotion(), configured = motion?.pressBrake;
+    final motion = host.project.machineMotion();
+    final configured = motion?.pressBrake;
     if (configured == null || configured.bending == null) return;
-    var programStep = 0, active = false;
+    var programStep = 0;
+    var active = false;
     for (step in host.mission.steps) {
       if (step.kind == "bend") {
-        var job = step.bend;
+        final job = step.bend;
         if (job == null) throw "Bending mission has no typed startup request image";
         programStep = job.programStep;
         active = true;
@@ -95,26 +95,26 @@ class MissionBending {
       if (step.kind == "regrip") active = true;
     }
     if (!active) return;
-    var write = host.signals.valueWriter();
+    final write = host.signals.valueWriter();
     if (write == null) throw "Bending mission has no typed startup request writer";
-    var snapshot = host.robot.robot.snapshot();
-    var safe = snapshot.faultCode == 0 && snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_READY;
-    var device = new PressBrakeDevice(host.signals.read, write);
-    device.request(new PressBrakeRobotRequest(false, false, false, programStep, false, false, false, safe));
+    final snapshot = host.robot.robot.snapshot();
+    final safe = snapshot.faultCode == 0 && snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_READY;
+    final device = PressBrakeDevice(host.signals.read, write);
+    device.request(PressBrakeRobotRequest(false, false, false, programStep, false, false, false, safe));
   }
 
   /** Handling channel allowed to release its tool right now during a bend or regrip, or null. */
   public function releasingChannel(activeStep:SceneArtifactMissionStep):Null<String> {
-    var regrip = lastRegrip;
+    final regrip = lastRegrip;
     if (activeStep.kind == "regrip" && regrip != null && regrip.placingStock()) {
-      var channel = host.handling.channelFor(activeStep);
+      final channel = host.handling.channelFor(activeStep);
       if (host.robot.runtime.channelValue(channel) is Digital(false)) {
         return channel;
       }
     }
-    var bend = lastBend;
+    final bend = lastBend;
     if (activeStep.kind == "bend" && bend != null && bend.bendRunner().regripping()) {
-      var channel = host.handling.channelFor(activeStep);
+      final channel = host.handling.channelFor(activeStep);
       if (host.robot.runtime.channelValue(channel) is Digital(false)) {
         return channel;
       }
@@ -123,17 +123,17 @@ class MissionBending {
   }
 
   public function bendSkill(step:SceneArtifactMissionStep):BendOperation {
-    var provider = adapter;
+    final provider = adapter;
     if (provider == null) throw "Bend mission has no installed press-brake bending adapter";
-    var operation = provider.bendSkill(step, host);
+    final operation = provider.bendSkill(step, host);
     lastBend = operation;
     return operation;
   }
 
   public function regripSkill(step:SceneArtifactMissionStep):Regrip {
-    var provider = adapter;
+    final provider = adapter;
     if (provider == null) throw "Regrip mission has no installed press-brake bending adapter";
-    var operation = provider.regripSkill(step, host);
+    final operation = provider.regripSkill(step, host);
     lastRegrip = operation;
     return operation;
   }

@@ -14,13 +14,10 @@ import materia.assembly.AssemblyFrames;
  * face's lateral offset. Dimensions are assumed engineering geometry in mm.
  */
 class ArmWristFork extends MachineComponent {
-  public final length:Float;
-  public final span:Float;
-  public final wall:Float;
-  public final depth:Float;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(length:Float, span:Float, wall:Float = 8, depth:Float = 24) {
+  public function new(public final length:Float, public final span:Float, public final wall:Float = 8,
+      public final depth:Float = 24) {
     for (value in [length,
       span, wall, depth]) {
       if (!Math.isFinite(value) || value <= 0) throw "Wrist fork needs finite positive dimensions";
@@ -30,29 +27,25 @@ class ArmWristFork extends MachineComponent {
       "Spherical wrist clevis, assumed dimensions",
       "aluminium 6061",
       true);
-    this.length = length;
-    this.span = span;
-    this.wall = wall;
-    this.depth = depth;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("start", Mount, AssemblyFrames.alongY(span / 2, 0, 0, 1, 0, 0));
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.robotics.arm-wrist-fork",
+    return recipe.get(() -> ComponentType("machinekit.robotics.arm-wrist-fork",
       [
         ComponentRecipeSupport.length("length", 60),
         ComponentRecipeSupport.length("span", 70),
         ComponentRecipeSupport.length("wall", 8),
         ComponentRecipeSupport.length("depth", 24)
       ],
-      v -> new ArmWristFork(v.number("length"), v.number("span"), v.number("wall"), v.number("depth")))
+      v -> ArmWristFork(v.number("length"), v.number("span"), v.number("wall"), v.number("depth")))
       .numbered(v -> 'ARM-FORK-${Dimension.format(v.number("length"))}x${Dimension.format(v.number("span"))}-W${Dimension.format(v.number("wall"))}-D${Dimension.format(v.number("depth"))}')
       .procured(_ -> Make("CNC machining")).requiringInputs(["length", "span", "wall", "depth"]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("length",
+  override public function values():ComponentValues return ComponentValues().setNumber("length",
     length).setNumber("span",
     span).setNumber("wall",
     wall).setNumber("depth",
@@ -61,11 +54,11 @@ class ArmWristFork extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var half = span / 2 + wall,
-      pieces:Array<cadkit.parametric.Feature> =
-        [b.label(b.boxBetween(-half, half, -depth / 2, depth / 2, length - wall, length), "Crossbar")];
+    final half = span / 2 + wall;
+    final pieces:Array<cadkit.parametric.Feature> =
+      [b.label(b.boxBetween(-half, half, -depth / 2, depth / 2, length - wall, length), "Crossbar")];
     for (side in [-1, 1]) {
-      var x = side * (span + wall) / 2;
+      final x = side * (span + wall) / 2;
       pieces.push(b.label(b.boxBetween(x - wall / 2, x + wall / 2, -depth / 2, depth / 2, 0, length),
         side < 0 ? "Left cheek" : "Right cheek"));
     }

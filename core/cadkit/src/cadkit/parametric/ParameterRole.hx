@@ -15,7 +15,7 @@ class ParameterRole {
   public static function validate(role:String):String {
     if (role != Editable && role != Derived
       && role != Fixed) {
-      throw new ParametricError("unknown parameter role: " + role);
+      throw ParametricError("unknown parameter role: " + role);
     }
     return role;
   }

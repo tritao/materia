@@ -34,13 +34,13 @@ typedef MotedisProduct = {
  * The snapshot covers the public CAD/technical database, not all shop inventory.
  */
 class MotedisCatalog {
-  static final snapshot = new machinekit.cache.Once<MotedisSnapshot>();
+  static final snapshot = machinekit.cache.Once<MotedisSnapshot>();
 
   static function read():MotedisSnapshot return snapshot.get(() -> {
-    var parsed = JsonText.parse(MotedisCatalogData.json(), "Motedis catalog");
-    var object = parsed.asObject();
-    var checkedDate = object?.string("checkedDate");
-    return new MotedisSnapshot(MotedisProductCodec.products(parsed), checkedDate ?? "");
+    final parsed = JsonText.parse(MotedisCatalogData.json(), "Motedis catalog");
+    final object = parsed.asObject();
+    final checkedDate = object?.string("checkedDate");
+    return MotedisSnapshot(MotedisProductCodec.products(parsed), checkedDate ?? "");
   });
 
   public static function all():ReadonlyArray<MotedisProduct> return read().products;
@@ -53,7 +53,7 @@ class MotedisCatalog {
   }
 
   public static function categories():Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (row in all()) {
       for (category in row.categories) {
         if (!result.contains(category)) result.push(category);
@@ -64,19 +64,19 @@ class MotedisCatalog {
   }
 
   public static function search(query:String = "", category:String = ""):Array<MotedisProduct> {
-    var words = splitWords(query);
+    final words = splitWords(query);
     return [for (row in all()) if (matches(row, words, category)) row];
   }
 
   static function splitWords(query:String):Array<String> {
-    var trimmed = query.trim().toLowerCase();
+    final trimmed = query.trim().toLowerCase();
     if (trimmed == "") return [];
-    var result:Array<String> = [];
-    var cursor = new std.text.TextCursor(trimmed);
+    final result:Array<String> = [];
+    final cursor = std.text.TextCursor(trimmed);
     while (!cursor.atEnd()) {
       cursor.skipWhile(code -> code == 32 || code == 9 || code == 10 || code == 13);
       if (cursor.atEnd()) break;
-      var start = cursor.index();
+      final start = cursor.index();
       cursor.skipWhile(code -> code != 32 && code != 9 && code != 10 && code != 13);
       result.push(cursor.sliceFrom(start));
     }
@@ -85,7 +85,7 @@ class MotedisCatalog {
 
   static function matches(row:MotedisProduct, words:Array<String>, category:String):Bool {
     if (category != "" && !row.categories.contains(category)) return false;
-    var text = (row.name + " " + row.sku + " " + row.articleNumber + " " + row.mpn + " " + row.categories.join(" ")
+    final text = (row.name + " " + row.sku + " " + row.articleNumber + " " + row.mpn + " " + row.categories.join(" ")
       + " " + [for (property in row.properties) property.name + " " + property.value].join(" ")).toLowerCase();
     for (word in words) {
       if (!text.contains(word)) return false;
@@ -98,11 +98,6 @@ class MotedisCatalog {
 
 /** The products and the day they were checked, read together. */
 private class MotedisSnapshot {
-  public final products:ReadonlyArray<MotedisProduct>;
-  public final checkedDate:String;
 
-  public function new(products:ReadonlyArray<MotedisProduct>, checkedDate:String) {
-    this.products = products;
-    this.checkedDate = checkedDate;
-  }
+  public function new(public final products:ReadonlyArray<MotedisProduct>, public final checkedDate:String) {}
 }

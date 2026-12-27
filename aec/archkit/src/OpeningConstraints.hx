@@ -6,16 +6,12 @@ import std.schema.Binding;
 /** Resolve positions against the proposed baseline before checking trims and
     collisions. Only literal offsets are writable. Loading HXON never solves. */
 internal class OpeningConstraints {
-  final base:Plan;
-  final binding:Binding<BuildingInput>;
-  final locks = new Map<String, Array<LockInput>>();
-  final arrays = new Map<String, Array<String>>();
-  final offsets = new Map<String, Int>();
+  final locks = Map<String, Array<LockInput>>();
+  final arrays = Map<String, Array<String>>();
+  final offsets = Map<String, Int>();
   final changes:Array<{field:std.document.Field, value:std.expression.Value}> = [];
 
-  public function new(base:Plan, binding:Binding<BuildingInput>) {
-    this.base = base;
-    this.binding = binding;
+  public function new(final base:Plan, final binding:Binding<BuildingInput>) {
     for (level in binding.value.level) {
       for (group in level.openingArray) {
         if (group.members.length > 0) arrays.set(group.members[0], group.members);
@@ -56,7 +52,7 @@ internal class OpeningConstraints {
   public function prepare(length:Int, doors:Array<archkit.BuildingInput.DoorInput>,
       windows:Array<archkit.BuildingInput.WindowInput>):Result<Void, String> {
     if (!arrays.keys().hasNext()) return Ok();
-    final widths = new Map<String, Int>();
+    final widths = Map<String, Int>();
     for (door in doors) {
       final id = try Plan.identity(door.header);
       widths.set(id, try Plan.mm(door.width, id, true));
@@ -77,7 +73,7 @@ internal class OpeningConstraints {
   public function along(id:String, length:Int, width:Int, original:Int):Result<Int, String> {
     final rules = locks.get(id);
     if (rules == null && !offsets.exists(id)) return Ok(original);
-    final position = new OpeningPosition(length, width, original);
+    final position = OpeningPosition(length, width, original);
     var desired = offsets.get(id) ?? -1;
     if (rules != null) {
       for (rule in rules) {

@@ -17,7 +17,9 @@ struct DimensionLayout {
   public final onRight:Bool;
 
   public static function place(frame:PlanFrame, level:Storey, span:FloorSpan):DimensionLayout {
-    var top = span.north, left = span.west, right = span.east;
+    var top = span.north;
+    var left = span.west;
+    var right = span.east;
     for (wall in level.walls) {
       if (wall.right() > span.west && wall.left() < span.east) top = Math.max(top, wall.top());
       if (wall.top() > span.south && wall.bottom() < span.north) {
@@ -26,17 +28,15 @@ struct DimensionLayout {
       }
     }
     final onRight = right - span.east < span.west - left;
-    return new DimensionLayout(frame.y(top) - 24, onRight ? frame.x(right) + 24 : frame.x(left) - 24, onRight);
+    return DimensionLayout(frame.y(top) - 24, onRight ? frame.x(right) + 24 : frame.x(left) - 24, onRight);
   }
 }
 
 /** Local, cancellable absolute measurement entry. Every preview uses the same snapshot. */
 class DimensionEdit implements Observable {
-  public private(set) var dimension:PlanDimension;
   public private(set) var centre = false;
   public private(set) var midpoint = false;
   final previous:String;
-  final scale:Float;
 
   public function distance():Float {
     final p = dimension.position;
@@ -63,10 +63,9 @@ class DimensionEdit implements Observable {
   public private(set) var problem:String = "";
   public private(set) var preview:Plan;
 
-  public function new(dimension:PlanDimension, scale:Float = 1.0, ?owner:ArchitectureSession) {
+  public function new(public private(set) var dimension:PlanDimension, final scale:Float = 1.0,
+      ?owner:ArchitectureSession) {
     this.owner = owner;
-    this.scale = scale;
-    this.dimension = dimension;
     previous = dimension.positionLock();
     midpoint = previous == "centred";
     centre = midpoint || previous == "centreOffset" || previous == "centreEnd";
@@ -78,16 +77,17 @@ class DimensionEdit implements Observable {
   public static function pick(editor:ArchitectureSession, frame:PlanFrame, id:Null<String>,
       x:Float, y:Float, selected:String = ""):Null<DimensionEdit> {
     if (editor.tool != "Select" || editor.draft != editor.accepted) return null;
-    final plan = editor.plan, index = editor.floorIndex;
+    final plan = editor.plan;
+    final index = editor.floorIndex;
     if (frame.level.polygons.length > 0) {
       for (item in PlanDimension.polygonLabels(plan, index, frame, selected)) {
-        if (item.hit(x, y, frame.view.scale)) return new DimensionEdit(item, frame.view.scale, editor);
+        if (item.hit(x, y, frame.view.scale)) return DimensionEdit(item, frame.view.scale, editor);
       }
       if (frame.level.spaces.length == 0) return null;
     }
     final chain = PlanDimension.chain(plan, index, frame, selected, editor.showTags);
     for (item in chain) {
-      if (item.hit(x, y, frame.view.scale)) return new DimensionEdit(item, frame.view.scale, editor);
+      if (item.hit(x, y, frame.view.scale)) return DimensionEdit(item, frame.view.scale, editor);
     }
     if (chain.length > 0) return null;
     final level = frame.level;
@@ -101,20 +101,20 @@ class DimensionEdit implements Observable {
       section = measure.clear;
       clear = true;
     } else {
-      section = room != null ? new FloorSpan(room.x, room.east(), room.y, room.north())
-        : new FloorSpan(frame.west, frame.east, frame.south, frame.north);
+      section = room != null ? FloorSpan(room.x, room.east(), room.y, room.north())
+        : FloorSpan(frame.west, frame.east, frame.south, frame.north);
     }
     final layout = DimensionLayout.place(frame, level, section);
     for (horizontal in [true, false]) {
       final px = horizontal ? frame.x(section.west) : layout.depthX;
       final py = horizontal ? layout.widthY : frame.y(section.south);
-      final item = new PlanDimension(plan, index, id, horizontal, horizontal ? section.width() : section.depth(),
+      final item = PlanDimension(plan, index, id, horizontal, horizontal ? section.width() : section.depth(),
         "extent", "", px, py, !horizontal && layout.onRight, selected);
       if (!item.hit(x, y, frame.view.scale)) continue;
-      if (!clear) return new DimensionEdit(item, frame.view.scale, editor);
+      if (!clear) return DimensionEdit(item, frame.view.scale, editor);
       return switch ClearDimension.bind(plan, index, id, horizontal) {
         case Err(_): null;
-        case Ok(value): new DimensionEdit(PlanDimension.room(value, px, py), frame.view.scale, editor);
+        case Ok(value): DimensionEdit(PlanDimension.room(value, px, py), frame.view.scale, editor);
       };
     }
     return null;

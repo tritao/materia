@@ -14,7 +14,7 @@ class SketchDraft {
   public final protectSourceConstraints:Bool;
   /** Auto-dimension newly drawn rectangles, circles and fillets. */
   public final dimensionedTools:Bool;
-  final protectedConstraints = new Map<String, Bool>();
+  final protectedConstraints = Map<String, Bool>();
 
   /** Automatic repairs must leave constraints from the opening source intact. */
   public function canRepair(ids:Array<String>):Bool {
@@ -30,7 +30,7 @@ class SketchDraft {
     if (protectSourceConstraints) {
       for (c in source.constraints()) protectedConstraints.set(c.id, true);
     }
-    editor = new SketchEditor(source);
+    editor = SketchEditor(source);
     editor.dragOnSelect = true;
     editor.solveFromAuthored = protectSourceConstraints;
   }
@@ -41,7 +41,7 @@ class SketchDraft {
   }
 
   public function edit(change:(ConstrainedSketch) -> Void):Bool {
-    if (!active) throw new Exception("Sketch draft is closed");
+    if (!active) throw Exception("Sketch draft is closed");
     return editor.edit("Edit", change);
   }
 

@@ -9,16 +9,9 @@ import robotkit.skill.SkillStatus;
 
 /** Sets one already-validated robot-owned wire without writing controller internals. */
 internal class MissionSignalSkill implements Skill {
-  final name:String;
-  final value:Bool;
-  final write:(String, Bool) -> Void;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
 
-  public function new(name:String, value:Bool, write:(String, Bool) -> Void) {
-    this.name = name;
-    this.value = value;
-    this.write = write;
-  }
+  public function new(final name:String, final value:Bool, final write:(String, Bool) -> Void) {}
 
   public function start():Void {
     lifecycle.begin();
@@ -34,19 +27,11 @@ internal class MissionSignalSkill implements Skill {
 
 /** Waits on a typed cell input using simulation time, not polling count or wall time. */
 internal class MissionWaitSkill implements Skill {
-  final name:String;
-  final expected:Bool;
-  final timeout:Float;
-  final read:(String) -> Null<EventValue>;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   var elapsed = 0.0;
 
-  public function new(name:String, expected:Bool, timeout:Float, read:(String) -> Null<EventValue>) {
-    this.name = name;
-    this.expected = expected;
-    this.timeout = timeout;
-    this.read = read;
-  }
+  public function new(final name:String, final expected:Bool, final timeout:Float,
+      final read:(String) -> Null<EventValue>) {}
 
   public function start():Void {
     elapsed = 0.0;
@@ -76,17 +61,10 @@ internal class MissionWaitSkill implements Skill {
 
 /** Applies a simulation-time deadline to one asynchronous handling or motion skill. */
 internal class MissionTimedSkill implements robotkit.skill.ResumableSkill {
-  final inner:Skill;
-  final label:String;
-  final timeout:Float;
-  final lifecycle = new SkillLifecycle();
+  final lifecycle = SkillLifecycle();
   var elapsed = 0.0;
 
-  public function new(inner:Skill, label:String, timeout:Float) {
-    this.inner = inner;
-    this.label = label;
-    this.timeout = timeout;
-  }
+  public function new(final inner:Skill, final label:String, final timeout:Float) {}
 
   public function canResume():Bool return (switch lifecycle.status() {
     case Cancelled:

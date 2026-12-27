@@ -15,26 +15,28 @@ class StepperQuantizationTests {
     var assertions = 0;
     for (scale in [16.0, -16.0, 1024.0, -1024.0]) {
       for (offset in [0.0, 0.25]) {
-        var model = new RobotModel("quantized shaft");
-        var base = model.addLink(new Link("base")), rotor = model.addLink(new Link("rotor"));
-        var joint = model.addJoint(new Joint("shaft", JointType.Revolute, base, rotor));
-        joint.limits = new JointLimits(-2, 2);
-        var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+        final model = RobotModel("quantized shaft");
+        final base = model.addLink(Link("base"));
+        final rotor = model.addLink(Link("rotor"));
+        final joint = model.addJoint(Joint("shaft", JointType.Revolute, base, rotor));
+        joint.limits = JointLimits(-2, 2);
+        final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
         blueprint.joints[0].stepperStepsPerUnit = scale;
         blueprint.joints[0].stepperOffset = offset;
-        var harness = new SimulationHarness(0.001);
+        final harness = SimulationHarness(0.001);
         defer harness.dispose();
-        var runtime = harness.simulation.addRobot(blueprint);
-        var tick = 0, sequence = 0;
-        var rawTargets = [-2.5, -1.5, -0.51, -0.5, -0.49, -1e-12, 0.0, 1e-12, 0.49, 0.5, 0.51, 1.5, 2.5];
-        var expected = [-3, -2, -1, -1, 0, 0, 0, 0, 0, 1, 1, 2, 3];
+        final runtime = harness.simulation.addRobot(blueprint);
+        var tick = 0;
+        var sequence = 0;
+        final rawTargets = [-2.5, -1.5, -0.51, -0.5, -0.49, -1e-12, 0.0, 1e-12, 0.49, 0.5, 0.51, 1.5, 2.5];
+        final expected = [-3, -2, -1, -1, 0, 0, 0, 0, 0, 1, 1, 2, 3];
         for (i in 0...rawTargets.length) {
-          var target = (rawTargets[i] - offset) / scale;
+          final target = (rawTargets[i] - offset) / scale;
           runtime.submitPosition(0, target, ++sequence);
           for (_ in 0...20) harness.step(Int64.ofInt(++tick));
-          var actual = runtime.snapshot().q.get(0);
-          var wanted = (expected[i] - offset) / scale;
-          var numerical = 64 * 2.220446049250313e-16 / Math.abs(scale);
+          final actual = runtime.snapshot().q.get(0);
+          final wanted = (expected[i] - offset) / scale;
+          final numerical = 64 * 2.220446049250313e-16 / Math.abs(scale);
           if (Math.abs(actual - wanted) > numerical)
             throw 'Nearest-step simulation mismatch: scale=$scale offset=$offset raw=${rawTargets[i]} actual=$actual wanted=$wanted';
           assertions++;

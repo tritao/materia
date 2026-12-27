@@ -4,11 +4,9 @@ import nativekit.scene.GeometryData;
 
 /** Complete sheet geometry for one captured frame; later captures never mutate these meshes. */
 class SheetStockPresentation {
-  public final id:String;
   public final meshes:Array<GeometryData>;
 
-  public function new(id:String, meshes:Array<GeometryData>) {
-    this.id = id;
+  public function new(public final id:String, meshes:Array<GeometryData>) {
     this.meshes = meshes.copy();
   }
 }

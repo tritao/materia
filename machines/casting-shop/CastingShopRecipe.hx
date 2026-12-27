@@ -53,8 +53,8 @@ class CastingShopRecipe {
       sealMarginMm:Float = 3,
       fixtureReceiver:FixtureReceiver = FixtureReceiver.IndependentDatums,
       ?serviceOpeningAxis:materia.tooling.casting.CastingStrategies.WithdrawalAxis):ToolingRecipe {
-    var baseStock = PanelJoints.stock(thickness);
-    var stock:materia.tooling.panel.PanelStockSpec = {
+    final baseStock = PanelJoints.stock(thickness);
+    final stock:materia.tooling.panel.PanelStockSpec = {
       materialSpec: "coated particleboard",
       nominalThickness: baseStock.nominalThickness,
       measuredThickness: baseStock.measuredThickness,
@@ -65,9 +65,9 @@ class CastingShopRecipe {
       allowedRotations: baseStock.allowedRotations,
       directionConstraint: baseStock.directionConstraint
     };
-    var formerStocks = [stock];
+    final formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var baseThicker = materia.tooling.ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
+      final baseThicker = materia.tooling.ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
       formerStocks.push({
         materialSpec: baseThicker.materialSpec,
         nominalThickness: 25,
@@ -234,7 +234,7 @@ class CastingShopRecipe {
 
   public static function cam(panels:Array<PanelPlan>):PanelCamSettings {
     if (panels.length == 0) throw "Panel machining requires panels";
-    var diameters:Array<Float> = [];
+    final diameters:Array<Float> = [];
     for (p in panels) {
       for (op in p.operations) {
         if (!diameters.contains(op.toolDiameter)) diameters.push(op.toolDiameter);
@@ -269,7 +269,7 @@ class CastingShopRecipe {
       stepDown: 0.003,
       stepOverFraction: 0.4,
       blankMargin: 0.012,
-      tools: [for (i in 0...diameters.length) new Tool(i + 1,
+      tools: [for (i in 0...diameters.length) Tool(i + 1,
         0,
         diameters[i] * 0.001,
         null,
@@ -277,9 +277,9 @@ class CastingShopRecipe {
         0.03,
         diameters[i] * 0.001)],
       fixtures: [],
-      travel: new TravelEnvelope(new Vec3(-0.1, -0.1, -0.1),
-        new Vec3(3, 3, 0.3)),
-      workOrigin: new Vec3(0,
+      travel: TravelEnvelope(Vec3(-0.1, -0.1, -0.1),
+        Vec3(3, 3, 0.3)),
+      workOrigin: Vec3(0,
         0,
         0),
       workholdingReference: null

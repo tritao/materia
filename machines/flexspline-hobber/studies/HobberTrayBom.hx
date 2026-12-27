@@ -8,24 +8,25 @@ import sourcing.SupplierOffer;
 /** Tray proposal BOM through the normal BOM/sourcing overlay; not added to the installed machine twice. */
 class HobberTrayBom {
   static function csv(value:Null<String>):String {
-    var s = value ?? "";
+    final s = value ?? "";
     return '"' + s.split('"').join('""') + '"';
   }
   public static function main():Void {
-    var proposal = new HobberTrayProposal(), folder = proposal.folder;
-    var data = R.parseJsonObject(proposal.read("tray-bom.json")),
-      sources = R.parseJsonObject(proposal.read("tray-anchor-sourcing.json"));
-    var lineNotes = R.requireFieldObject(data, "lineNotes", "tray BOM");
+    final proposal = HobberTrayProposal();
+    final folder = proposal.folder;
+    final data = R.parseJsonObject(proposal.read("tray-bom.json"));
+    final sources = R.parseJsonObject(proposal.read("tray-anchor-sourcing.json"));
+    final lineNotes = R.requireFieldObject(data, "lineNotes", "tray BOM");
     if (R.jsonString(data, "revision") != proposal.revision) throw "Stale tray BOM revision";
-    var items = R.jsonArray(data, "items"),
-      bom = new Bom(),
-      assembly = new machinekit.assembly.MachineAssembly(),
-      ids:Map<String, Bool> = [];
+    final items = R.jsonArray(data, "items");
+    final bom = Bom();
+    final assembly = machinekit.assembly.MachineAssembly();
+    final ids:Map<String, Bool> = [];
     assembly.group("Floor tray");
-    var materials:Map<String, Null<String>> = [];
+    final materials:Map<String, Null<String>> = [];
     for (entry in items) {
-      var raw = R.requireObject(entry, "tray BOM item");
-      var baseItem:BomItem = {
+      final raw = R.requireObject(entry, "tray BOM item");
+      final baseItem:BomItem = {
         partNumber: R.jsonString(raw, "partNumber"),
         description: R.jsonString(raw, "description"),
         quantity: R.jsonInteger(raw, "quantity"),
@@ -37,7 +38,7 @@ class HobberTrayBom {
       }
       ids.set(baseItem.partNumber, true);
       materials.set(baseItem.partNumber, baseItem.material);
-      var item:BomItem = {
+      final item:BomItem = {
         partNumber: baseItem.partNumber,
         description: baseItem.description,
         quantity: baseItem.quantity,
@@ -54,7 +55,7 @@ class HobberTrayBom {
       if (!lineNotes.has(item.partNumber))
         throw "BOM quantity needs a unit and review notes";
     }
-    var count = proposal.socketCount;
+    final count = proposal.socketCount;
     for (number in [
       R.jsonString(R.requireFieldObject(sources, "requirement", "tray sourcing"), "partNumber"),
       "HOBBER-TRAY-SCREW-ISO4762-M6X25",
@@ -67,13 +68,14 @@ class HobberTrayBom {
       != proposal.gasketPurchaseLengthM) {
       throw "Sheet/gasket quantity mismatch";
     }
-    var view =
+    final view =
       machinekit.component.BomJson.parse(materia.project.CanonicalJson.write(assembly.bomDocument("tray-proposal",
       "proposal", "2026-01-01T00:00:00Z"))).procurement;
-    var plan = new SourcingPlan(), offers = R.jsonArray(sources, "offers");
+    final plan = SourcingPlan();
+    final offers = R.jsonArray(sources, "offers");
     for (entry in offers) {
-      var raw = R.requireObject(entry, "tray offer");
-      var offer:SupplierOffer = {
+      final raw = R.requireObject(entry, "tray offer");
+      final offer:SupplierOffer = {
         id: R.jsonString(raw, "id"),
         partNumber: R.jsonString(raw, "partNumber"),
         supplierId: R.jsonString(raw, "supplierId"),
@@ -91,16 +93,16 @@ class HobberTrayBom {
       plan.add(offer, SourcingPlan.find(view, offer.partNumber));
     }
     for (entry in R.jsonArray(sources, "selections")) {
-      var selection = R.requireObject(entry, "tray selection");
+      final selection = R.requireObject(entry, "tray selection");
       plan.select(SourcingPlan.find(view, R.jsonString(selection, "partNumber")), R.jsonString(selection, "offerId"));
     }
-    var rows = plan.lines(view),
-      sleeve = [for (r in rows) if (r.requirement.partNumber == "HOBBER-TRAY-COMPRESSION-SLEEVE-PROPOSAL") r][0];
+    final rows = plan.lines(view);
+    final sleeve = [for (r in rows) if (r.requirement.partNumber == "HOBBER-TRAY-COMPRESSION-SLEEVE-PROPOSAL") r][0];
     if (sleeve.offers.length != 1 || sleeve.offers[0].supplierSku != "007.66.089" || sleeve.offers[0]
       .compatibilityVerified) {
       throw "Spacer candidate must retain its SKU and unverified compatibility";
     }
-    var out = folder + "/build/tray-mounting";
+    final out = folder + "/build/tray-mounting";
     FileAccess.createDirectory(out);
     FileAccess.writeText(out + "/tray-bom-sourced.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
@@ -115,10 +117,11 @@ class HobberTrayBom {
         availabilityPolicy: sources.field("availabilityPolicy")
       }),
       "  "));
-    var table =
+    final table =
       ["part_number,description,quantity,unit,material,sourcing_status,supplier_references,source_urls,review_status"];
     for (row in rows) {
-      var item = row.requirement, notes = R.requireFieldObject(lineNotes, item.partNumber, "tray line notes");
+      final item = row.requirement;
+      final notes = R.requireFieldObject(lineNotes, item.partNumber, "tray line notes");
       table.push([for (v in [
         item.partNumber,
         item.description,

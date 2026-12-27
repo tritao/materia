@@ -3,7 +3,7 @@ import std.test.Shards;
 /** Sharded sheet-router check and preview runner (`--shard I/N`, `--only A,B*`, `--list`, `--keep-going`). */
 class SheetRouterChecksRunner {
   public static function main():Void {
-    var args = std.process.Environment.arguments();
+    final args = std.process.Environment.arguments();
     if (args.length > 0 && !args[0].startsWith("--")) {
       switch args[0] {
         case "contour-sampler":

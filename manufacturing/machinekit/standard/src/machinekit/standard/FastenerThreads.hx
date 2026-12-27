@@ -7,16 +7,16 @@ import machinekit.component.Dimension;
 class FastenerThreads {
   /** Coarse pitch comes from the shared fastener catalog, never from a size-string guess. */
   public static function coarse(diameter:Float):ThreadSpec {
-    var name = "M" + Dimension.format(diameter);
-    var spec = SocketHeadCapScrew.catalog().get(name);
+    final name = "M" + Dimension.format(diameter);
+    final spec = SocketHeadCapScrew.catalog().get(name);
     return metric(diameter, spec.pitch);
   }
 
   public static function metric(diameter:Float, pitch:Float):ThreadSpec {
-    var name = "M" + Dimension.format(diameter);
-    var coarse = SocketHeadCapScrew.catalog();
-    var designation = (coarse.exists(name)
+    final name = "M" + Dimension.format(diameter);
+    final coarse = SocketHeadCapScrew.catalog();
+    final designation = (coarse.exists(name)
       && coarse.get(name).pitch == pitch) ? name : name + "x" + Dimension.format(pitch);
-    return new ThreadSpec(designation, diameter, pitch);
+    return ThreadSpec(designation, diameter, pitch);
   }
 }

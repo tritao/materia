@@ -11,32 +11,20 @@ package processkit.work;
  * it models terrain that a `BucketSweep` physically lowers over time.
  */
 class HeightMap {
-  public final frameId:String;
-  public final originX:Float;
-  public final originY:Float;
-  public final cellSize:Float;
-  public final columns:Int;
-  public final rows:Int;
 
   final elevation:Array<Float>;
 
-  public function new(frameId:String,
-      originX:Float,
-      originY:Float,
-      cellSize:Float,
-      columns:Int,
-      rows:Int,
+  public function new(public final frameId:String,
+      public final originX:Float,
+      public final originY:Float,
+      public final cellSize:Float,
+      public final columns:Int,
+      public final rows:Int,
       ?elevation:Array<Float>) {
     if (frameId == null || frameId == "") throw "Height map requires a non-empty frame id";
     if (!Math.isFinite(originX) || !Math.isFinite(originY)) throw "Height map origin must be finite";
     if (!Math.isFinite(cellSize) || cellSize <= 0.0) throw "Height map cell size must be positive and finite";
     if (columns < 2 || rows < 2) throw "Height map requires at least a 2x2 grid of vertices";
-    this.frameId = frameId;
-    this.originX = originX;
-    this.originY = originY;
-    this.cellSize = cellSize;
-    this.columns = columns;
-    this.rows = rows;
     if (elevation == null) {
       this.elevation = [for (_ in 0...(columns * rows)) 0.0];
     } else {
@@ -60,7 +48,7 @@ class HeightMap {
   public function lowerTo(col:Int, row:Int, z:Float):Void {
     if (col < 0 || col >= columns || row < 0 || row >= rows) throw 'Height map vertex ($col, $row) is out of bounds';
     if (!Math.isFinite(z)) throw "Height map elevation must be finite";
-    var index = row * columns + col;
+    final index = row * columns + col;
     if (z < elevation[index]) elevation[index] = z;
   }
 
@@ -72,13 +60,13 @@ class HeightMap {
   }
 
   /** Returns an independent mutable copy with the same grid and elevations. */
-  public function copy():HeightMap return new HeightMap(frameId, originX, originY, cellSize, columns, rows, elevation);
+  public function copy():HeightMap return HeightMap(frameId, originX, originY, cellSize, columns, rows, elevation);
 
   /** Bilinearly-interpolated elevation at an arbitrary in-plane point; throws outside the grid's extent. */
   public function bilinearSample(x:Float, y:Float):Float {
     if (!Math.isFinite(x) || !Math.isFinite(y)) throw "Height map sample point must be finite";
-    var fCol = (x - originX) / cellSize;
-    var fRow = (y - originY) / cellSize;
+    final fCol = (x - originX) / cellSize;
+    final fRow = (y - originY) / cellSize;
     if (fCol < 0.0 || fRow < 0.0
       || fCol > columns - 1 || fRow > rows - 1) {
       throw 'Height map sample ($x, $y) is outside the grid extent';
@@ -87,19 +75,19 @@ class HeightMap {
     var row0 = Math.floor(fRow);
     if (col0 >= columns - 1) col0 = columns - 2;
     if (row0 >= rows - 1) row0 = rows - 2;
-    var u = fCol - col0;
-    var v = fRow - row0;
-    var z00 = elevationAt(col0, row0);
-    var z10 = elevationAt(col0 + 1, row0);
-    var z01 = elevationAt(col0, row0 + 1);
-    var z11 = elevationAt(col0 + 1, row0 + 1);
+    final u = fCol - col0;
+    final v = fRow - row0;
+    final z00 = elevationAt(col0, row0);
+    final z10 = elevationAt(col0 + 1, row0);
+    final z01 = elevationAt(col0, row0 + 1);
+    final z11 = elevationAt(col0 + 1, row0 + 1);
     return z00 * (1.0 - u) * (1.0 - v) + z10 * u * (1.0 - v) + z01 * (1.0 - u) * v + z11 * u * v;
   }
 
   /** Whether `(x, y)` falls within this grid's extent. */
   public function contains(x:Float, y:Float):Bool {
-    var fCol = (x - originX) / cellSize;
-    var fRow = (y - originY) / cellSize;
+    final fCol = (x - originX) / cellSize;
+    final fRow = (y - originY) / cellSize;
     return fCol >= 0.0 && fRow >= 0.0 && fCol <= columns - 1 && fRow <= rows - 1;
   }
 
@@ -114,21 +102,22 @@ class HeightMap {
   public static function volumeBetween(existing:HeightMap,
       design:HeightMap, ?skipCell:(col:Int, row:Int) -> Bool):VolumeResult {
     ensureSameGrid(existing, design);
-    var area = existing.cellSize * existing.cellSize;
-    var cut = 0.0, fill = 0.0;
+    final area = existing.cellSize * existing.cellSize;
+    var cut = 0.0;
+    var fill = 0.0;
     for (row in 0...(existing.rows - 1)) {
       for (col in 0...(existing.columns - 1)) {
         if (skipCell != null && skipCell(col, row)) continue;
-        var d00 = existing.elevationAt(col, row) - design.elevationAt(col, row);
-        var d10 = existing.elevationAt(col + 1, row) - design.elevationAt(col + 1, row);
-        var d01 = existing.elevationAt(col, row + 1) - design.elevationAt(col, row + 1);
-        var d11 = existing.elevationAt(col + 1, row + 1) - design.elevationAt(col + 1, row + 1);
-        var avg = (d00 + d10 + d01 + d11) * 0.25;
+        final d00 = existing.elevationAt(col, row) - design.elevationAt(col, row);
+        final d10 = existing.elevationAt(col + 1, row) - design.elevationAt(col + 1, row);
+        final d01 = existing.elevationAt(col, row + 1) - design.elevationAt(col, row + 1);
+        final d11 = existing.elevationAt(col + 1, row + 1) - design.elevationAt(col + 1, row + 1);
+        final avg = (d00 + d10 + d01 + d11) * 0.25;
         if (avg > 0.0) cut += avg * area;
         else fill += -avg * area;
       }
     }
-    return new VolumeResult(cut, fill);
+    return VolumeResult(cut, fill);
   }
 
   public static function ensureSameGrid(a:HeightMap, b:HeightMap):Void {

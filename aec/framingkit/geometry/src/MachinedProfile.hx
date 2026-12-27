@@ -10,15 +10,15 @@ import framingkit.MemberPose.Vec3;
 
 /** Local profile axes are across the web, along the member, and up the flange. */
 class MachinedProfile {
-  public static function toVector(v:Vec3):Vector return new Vector(v.x, v.y, v.z);
+  public static function toVector(v:Vec3):Vector return Vector(v.x, v.y, v.z);
 
-  public static function fromVector(v:Vector):Vec3 return new Vec3(v.x, v.y, v.z);
+  public static function fromVector(v:Vector):Vec3 return Vec3(v.x, v.y, v.z);
 
   public static function toPlane(pose:MemberPose):Plane
-    return new Plane(toVector(pose.origin), toVector(pose.xDirection), toVector(pose.normal));
+    return Plane(toVector(pose.origin), toVector(pose.xDirection), toVector(pose.normal));
 
   public static function fromPlane(plane:Plane):MemberPose
-    return new MemberPose(fromVector(plane.origin), fromVector(plane.xDirection), fromVector(plane.normal));
+    return MemberPose(fromVector(plane.origin), fromVector(plane.xDirection), fromVector(plane.normal));
 
   /** Orient a profile about the centre of its nominal box in a wall or horizontal frame. */
   public static function placement(web:Float, flange:Float, length:Float, horizontal:Bool, flipped:Bool,
@@ -41,18 +41,18 @@ class MachinedProfile {
       if (b == null || op.kind == FlangeDimple) continue;
       if (m.strap != null) {
         tools.push(Part.cylinderAlong((op.diameter ?? 0) / 2,
-          new Vector(op.station - m.length / 2, -m.component.depth, 0),
+          Vector(op.station - m.length / 2, -m.component.depth, 0),
           Vector.Y(), 2 * m.component.depth));
         continue;
       }
       final center = (m.role == "block-clip"
-        || m.role == "opening-header") ? new Vector(b.x, op.station - m.length / 2, b.z)
-        : m.role == "stud" ? new Vector(b.x, b.y, op.station - m.length / 2)
-        : m.role == "joist" ? new Vector(b.y, op.station - m.length / 2, b.z)
-        : new Vector(op.station - m.length / 2, b.y, b.z);
-      final axis = new Vector(b.dx, b.dy, b.dz);
+        || m.role == "opening-header") ? Vector(b.x, op.station - m.length / 2, b.z)
+        : m.role == "stud" ? Vector(b.x, b.y, op.station - m.length / 2)
+        : m.role == "joist" ? Vector(b.y, op.station - m.length / 2, b.z)
+        : Vector(op.station - m.length / 2, b.y, b.z);
+      final axis = Vector(b.dx, b.dy, b.dz);
       if (m.braceRise != 0) {
-        final origin = new Vector(m.component.depth / 2 + b.y - 2, op.station, m.component.width / 2 + b.z);
+        final origin = Vector(m.component.depth / 2 + b.y - 2, op.station, m.component.width / 2 + b.z);
         tools.push(Part.cylinderAlong((op.diameter ?? 0) / 2, origin, Vector.X(), 4));
         continue;
       }
@@ -69,12 +69,12 @@ class MachinedProfile {
   static function undrilled(entry:framingkit.FramingMachining.MemberSchedule):Part {
     final member = entry.member;
     final item = member.component;
-    final section = item.section ?? throw new Exception('Missing section for ${item.id}');
+    final section = item.section ?? throw Exception('Missing section for ${item.id}');
     if (member.role == "opening-header")
       return build(item.width, item.height, section.lip, section.thickness, member.length, entry.operations);
     final piece = member.sheetPiece;
     if (piece != null) {
-      final points = [for (v in piece.points) new Vector(v.y - piece.centerY, v.z - piece.centerZ)];
+      final points = [for (v in piece.points) Vector(v.y - piece.centerY, v.z - piece.centerZ)];
       final stock = Part.prism(points, -member.length / 2, member.length / 2);
       defer stock.close();
       return stock.placed(Plane.YZ().location());
@@ -91,16 +91,17 @@ class MachinedProfile {
     final stock = build(item.depth, flange, section.lip, section.thickness,
       member.length + Math.abs(track) * flange, operations);
     defer stock.close();
-    final placed = stock.translated(new Vector(0, start, 0));
+    final placed = stock.translated(Vector(0, start, 0));
     defer placed.close();
-    final low = -1.0, high = flange + 1;
+    final low = -1.0;
+    final high = flange + 1;
     final tip = member.length - Math.max(0, head * flange);
     final cut = track != 0 ? [
-      new Vector(-track * low, low), new Vector(member.length - track * low, low),
-      new Vector(member.length - track * high, high), new Vector(-track * high, high)
+      Vector(-track * low, low), Vector(member.length - track * low, low),
+      Vector(member.length - track * high, high), Vector(-track * high, high)
     ] : [
-      new Vector(-1, low), new Vector(tip + head * low, low),
-      new Vector(tip + head * high, high), new Vector(-1, high)
+      Vector(-1, low), Vector(tip + head * low, low),
+      Vector(tip + head * high, high), Vector(-1, high)
     ];
     final prism = Part.prism(cut, -1, item.depth + 1);
     defer prism.close();
@@ -123,11 +124,12 @@ class MachinedProfile {
     }
     function add():Void {
       final last = points[points.length - 1];
-      if (last == null || last.x != at || last.y != y) points.push(new Vector(at, y));
+      if (last == null || last.x != at || last.y != y) points.push(Vector(at, y));
     }
-    points.push(new Vector(at, y));
+    points.push(Vector(at, y));
     for (op in swages) {
-      final lead = op.lead ?? 0, step = direction * (op.step ?? 0);
+      final lead = op.lead ?? 0;
+      final step = direction * (op.step ?? 0);
       if (op.station - y >= lead) {
         y = op.station - lead;
         add();
@@ -159,13 +161,13 @@ class MachinedProfile {
   static function box(x0:Float, x1:Float, y:Float, length:Float, z0:Float, z1:Float):Part {
     final blank = Part.box(x1 - x0, length, z1 - z0, Min, Min, Min);
     defer blank.close();
-    return blank.translated(new Vector(x0, y, z0));
+    return blank.translated(Vector(x0, y, z0));
   }
 
   static function flangeTool(points:Array<Vector>, x:Float, depth:Float, flange:Float):Part {
     final blank = Part.prism(points, 0, depth);
     defer blank.close();
-    return blank.placed(new Location(new Plane(new Vector(x, 0, flange), new Vector(0, 0, -1), new Vector(1, 0, 0))));
+    return blank.placed(Location(Plane(Vector(x, 0, flange), Vector(0, 0, -1), Vector(1, 0, 0))));
   }
 
   public static function build(web:Float, flange:Float, lip:Float, thickness:Float, length:Float,
@@ -198,11 +200,11 @@ class MachinedProfile {
           final lift = flange / 2 + op.flangeLift();
           final radius = (op.diameter ?? 0) / 2;
           for (x in [0.0, web - pocket])
-            tools.push(Part.cylinderAlong(radius, new Vector(x, y, lift), new Vector(1, 0, 0), pocket));
+            tools.push(Part.cylinderAlong(radius, Vector(x, y, lift), Vector(1, 0, 0), pocket));
           final seat = op.bore?.seat ?? 0;
           if (seat != 0) {
             tools.push(Part.cylinderAlong(op.bore?.seatRadius ?? framingkit.ConnectionPattern.headRadius,
-              new Vector(seat > 0 ? web - seat : 0, y, lift), Vector.X(), Math.abs(seat)));
+              Vector(seat > 0 ? web - seat : 0, y, lift), Vector.X(), Math.abs(seat)));
           }
         case LipNotch:
           final step = op.step ?? 0;
@@ -210,10 +212,10 @@ class MachinedProfile {
             final inner = left ? lip : web - lip;
             final outer = left ? thickness : web - thickness;
             tools.push(Part.prism([
-              new Vector(inner, y - step),
-              new Vector(outer, y),
-              new Vector(outer, y + size),
-              new Vector(inner, y + size + step)
+              Vector(inner, y - step),
+              Vector(outer, y),
+              Vector(outer, y + size),
+              Vector(inner, y + size + step)
             ], flange - pocket, flange));
           }
         case Chamfer:
@@ -223,10 +225,10 @@ class MachinedProfile {
           tools.push(box(web - lip - shift, web - thickness - shift, y, size, flange - pocket, flange));
           final tipY = op.reversed ? y + size : y;
           for (x in [0.0, web - pocket]) {
-            tools.push(flangeTool([new Vector(0, y), new Vector(size, tipY), new Vector(0, y + size)],
+            tools.push(flangeTool([Vector(0, y), Vector(size, tipY), Vector(0, y + size)],
               x, pocket, flange));
-            tools.push(flangeTool([new Vector(flange - size, tipY), new Vector(flange, y),
-              new Vector(flange, y + size)], x, pocket, flange));
+            tools.push(flangeTool([Vector(flange - size, tipY), Vector(flange, y),
+              Vector(flange, y + size)], x, pocket, flange));
           }
         case Swage | ConnectionHole:
       }

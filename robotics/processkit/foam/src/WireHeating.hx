@@ -10,17 +10,12 @@ import stockkit.Stock;
     Without that boundary the legacy gate requires power. Motion is independent
     of wire continuity. */
 class WireHeating {
-  public final plant:WireSupplyPlant;
-  public final heater:String;
-  final outputs:VirtualHeaters;
 
-  public function new(plant:WireSupplyPlant, outputs:VirtualHeaters, heater:String = "wire") {
-    var scale = outputs.outputFullScale(heater);
+  public function new(public final plant:WireSupplyPlant, final outputs:VirtualHeaters,
+      public final heater:String = "wire") {
+    final scale = outputs.outputFullScale(heater);
     if (scale == null || scale != plant.maxVolts)
       throw "Wire heating needs an open-loop output matching the supply voltage";
-    this.plant = plant;
-    this.outputs = outputs;
-    this.heater = heater;
   }
 
   public function step(seconds:Float):Void {
@@ -36,7 +31,7 @@ class WireHeating {
           throw "Wire heating only submits wire slabs";
       }
     }
-    return plant.canCut(wire) ? stock.cut(moves) : new CutReport([]);
+    return plant.canCut(wire) ? stock.cut(moves) : CutReport([]);
   }
 
   public function report():{brokenWires:Array<String>, supplyTripped:Bool, temperatures:Array<Float>} {

@@ -16,7 +16,7 @@ class HouseCheck {
 
   /** Costs are compared with `before` when it is given. */
   public static function read(plan:Plan, ?before:Plan):Result<HouseCheck, String> {
-    final check = new HouseCheck();
+    final check = HouseCheck();
     try check.clashes(plan);
     check.steel(plan);
     try check.rules(plan);
@@ -38,7 +38,7 @@ class HouseCheck {
   }
 
   function steel(plan:Plan):Void {
-    final audit = new framingkit.ConnectionAudit(new framingkit.ResolvedFraming(plan.building));
+    final audit = framingkit.ConnectionAudit(framingkit.ResolvedFraming(plan.building));
     section("Steel", audit.summary());
     headline.push('${audit.errors} steel errors');
     for (f in audit.findings) {

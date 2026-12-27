@@ -29,11 +29,8 @@ typedef CoverShape = {
  * must clear, with the folds themselves not drawn. The fixed flange carries skin 0, the moving flange skin `levels`.
  */
 class WayCoverPlan {
-  public final row:WayCoverRow;
   /** The clear opening the cover surrounds (the protected profile and its running clearance), mm. */
   public final width:Float;
-  public final height:Float;
-  public final stroke:Float;
   /** Folds (a bellows) or sections (telescopic); 0 for the other kind. */
   public final folds:Int;
   public final sections:Int;
@@ -71,27 +68,27 @@ class WayCoverPlan {
       reversed:Bool = false):CoverShape
     return {open: true, hostMin: hostMin, hostMax: hostMax, hostHalfWidth: hostHalfWidth, reversed: reversed};
 
-  public function new(row:WayCoverRow, width:Float, height:Float, stroke:Float, space:Float, ?shape:CoverShape) {
+  public function new(public final row:WayCoverRow, width:Float, public final height:Float, public final stroke:Float,
+      space:Float, ?shape:CoverShape) {
     if (!(width > 0) || !(height > 0) || !(stroke > 0) || !(space > 0) || !Math.isFinite(width + height + stroke
       + space)) {
       throw "A way cover needs a positive opening, stroke and space";
     }
-    this.row = row;
     this.shape = shape ?? ring();
     this.width = width;
-    this.height = height;
-    this.stroke = stroke;
     this.space = space;
     extended = space + stroke;
-    var reach = extended - 2 * row.flangeThickness;
-    var foldsValue:Int, sectionsValue:Int, bodyValue:Float;
+    final reach = extended - 2 * row.flangeThickness;
+    var foldsValue:Int;
+    var sectionsValue:Int;
+    var bodyValue:Float;
     switch row.kind {
       case Bellows:
         foldsValue = Math.ceil(reach / (row.ratio * row.foldCompressed) - 1e-9);
         sectionsValue = 0;
         bodyValue = foldsValue * row.foldCompressed;
       case Telescopic:
-        var needed = Math.ceil((reach - row.overlap) / (row.sectionLength - row.overlap) - 1e-9);
+        final needed = Math.ceil((reach - row.overlap) / (row.sectionLength - row.overlap) - 1e-9);
         sectionsValue = needed < 2 ? 2 : needed;
         foldsValue = 0;
         // The sections nest along the cover: each further one adds its end fold to the folded stack.
@@ -103,10 +100,10 @@ class WayCoverPlan {
     compressed = bodyValue + 2 * row.flangeThickness;
     if (compressed > space + 1e-9)
       throw 'Way cover ${row.id} needs ${foldsValue > 0 ? '$foldsValue folds' : '$sectionsValue sections'} to reach ${r(extended)} mm and folds to ${r(compressed)} mm, but only ${r(space)} mm is free at the end stop';
-    var skin = bodyValue - 2 * AXIAL_GAP;
+    final skin = bodyValue - 2 * AXIAL_GAP;
     if (!(skin > LIP + 1)) throw 'Way cover ${row.id} folds to ${bodyValue} mm: too short for its skins';
     // Each loose skin keeps its lip on the next smaller skin: neighbours are no farther apart than a skin is long less the lip.
-    var skins = Math.ceil((reach - bodyValue) / (skin - LIP) - 1e-9);
+    final skins = Math.ceil((reach - bodyValue) / (skin - LIP) - 1e-9);
     levels = skins < 1 ? 1 : skins;
   }
 

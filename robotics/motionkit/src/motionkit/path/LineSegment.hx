@@ -5,14 +5,10 @@ import std.collections.ReadonlyArray;
 /** Straight Cartesian path primitive. */
 class LineSegment implements PathPrimitive {
   public function kind():PathPrimitiveKind return PathPrimitiveKind.Line;
-  public final start:PathPoint;
-  public final end:PathPoint;
   final segmentLength:Float;
 
-  public function new(start:PathPoint, end:PathPoint) {
+  public function new(public final start:PathPoint, public final end:PathPoint) {
     if (start == null || end == null) throw "Line segment needs two points";
-    this.start = start;
-    this.end = end;
     segmentLength = start.distanceTo(end);
   }
 
@@ -23,7 +19,7 @@ class LineSegment implements PathPrimitive {
       || distance < 0.0 || distance > segmentLength) {
       throw "Line-segment distance is outside its length";
     }
-    var alpha = segmentLength <= 0.0 ? 0.0 : distance / segmentLength;
+    final alpha = segmentLength <= 0.0 ? 0.0 : distance / segmentLength;
     return start.lerp(end, alpha);
   }
 
@@ -41,15 +37,25 @@ class LineSegment implements PathPrimitive {
         if (!Math.isFinite(value)) throw "Line position proof needs finite controls";
       }
     }
-    var x = control[0], y = control[1], z = control[2];
-    var dx = end.x - start.x, dy = end.y - start.y, dz = end.z - start.z;
-    var low = from / segmentLength, width = (to - from) / segmentLength;
-    var largest = 0.0, scale = 0.0;
+    final x = control[0];
+    final y = control[1];
+    final z = control[2];
+    final dx = end.x - start.x;
+    final dy = end.y - start.y;
+    final dz = end.z - start.z;
+    final low = from / segmentLength;
+    final width = (to - from) / segmentLength;
+    var largest = 0.0;
+    var scale = 0.0;
     for (k in 0...6) {
-      var u = low + width * k / 5;
-      var rx = start.x + dx * u, ry = start.y + dy * u, rz = start.z + dz * u;
+      final u = low + width * k / 5;
+      final rx = start.x + dx * u;
+      final ry = start.y + dy * u;
+      final rz = start.z + dz * u;
       if (!Math.isFinite(rx) || !Math.isFinite(ry) || !Math.isFinite(rz)) return Math.POSITIVE_INFINITY;
-      var ex = x[k] - rx, ey = y[k] - ry, ez = z[k] - rz;
+      final ex = x[k] - rx;
+      final ey = y[k] - ry;
+      final ez = z[k] - rz;
       largest = Math.max(largest, ex * ex + ey * ey + ez * ez);
       scale = Math.max(scale, Math.abs(x[k]) + Math.abs(rx));
       scale = Math.max(scale, Math.abs(y[k]) + Math.abs(ry));

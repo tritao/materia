@@ -19,7 +19,7 @@ struct DrivingDimension {
   public function desired(driverStation:Float):Float return driverStation + offset;
 
   public static function ordered(items:Array<DrivingDimension>):Result<Array<DrivingDimension>, String> {
-    final incoming = new Map<String, DrivingDimension>();
+    final incoming = Map<String, DrivingDimension>();
     for (item in items) {
       final previous = incoming.get(item.target.key);
       if (previous != null)
@@ -27,7 +27,7 @@ struct DrivingDimension {
       incoming.set(item.target.key, item);
     }
     final result:Array<DrivingDimension> = [];
-    final done = new Map<String, Bool>();
+    final done = Map<String, Bool>();
     for (item in items) {
       final chain:Array<DrivingDimension> = [];
       var step:Null<DrivingDimension> = item;

@@ -34,35 +34,35 @@ class CollisionMuJoCoTests {
 
   /** Authored convex pose/contact reaches MuJoCo; query inflation stays in coal. */
   static function testConvexPoseAndInflation():Void {
-    var model = new RobotModel("posed-convex");
+    final model = RobotModel("posed-convex");
     model.collisionApproximation = robotkit.model.CollisionApproximation.None;
-    var link = model.addLink(new Link("base"));
-    var points = [for (i in 0...8) for (axis in 0...3)(((i >> axis) & 1) == 0 ? -1 : 1) * (axis == 0 ? 0.3 : 0.05)];
-    var shape = new CollisionShape(Convex(points),
+    final link = model.addLink(Link("base"));
+    final points = [for (i in 0...8) for (axis in 0...3)(((i >> axis) & 1) == 0 ? -1 : 1) * (axis == 0 ? 0.3 : 0.05)];
+    final shape = CollisionShape(Convex(points),
       [1.0, 0, 0],
       [0.0, 0.0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)]) {
         inflation = 0.1,
-        surface = new robotkit.model.CollisionShape.ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9),
+        surface = robotkit.model.CollisionShape.ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9),
         contact = robotkit.model.CollisionShape.ShapeContact.PairsAndEnvironment
       };
     link.collisionShapes.push(shape);
-    var description = new CollisionDescription();
-    RobotCollision.describe(description, model, new RobotCollisionOptions("posed"));
+    final description = CollisionDescription();
+    RobotCollision.describe(description, model, RobotCollisionOptions("posed"));
     // Make these checked pairs in the query world, including the fixed robot root.
     for (x in [1.0, 1.12]) {
-      var body = description.addBody("box", 1, false, Transform3.fromTranslation(x, 0.2, 0));
+      final body = description.addBody("box", 1, false, Transform3.fromTranslation(x, 0.2, 0));
       description.addObject("box", body, Transform3.identity(), Box(0.02, 0.02, 0.02));
     }
-    var world = new NativeCollisionWorld();
+    final world = NativeCollisionWorld();
     description.build(world);
     check(world.distances(0).length == 2, "coal signed distances apply the authored convex pose and inflation");
     check(world.colliding(0).length == 2, "convex collision queries agree with the inflated signed distances");
-    var harness = new SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
-    var runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(model, new RobotProfile()));
-    var physical = harness.spawnBox([1.0, 0.2, 0], [0.02, 0.02, 0.02], true, 1.0);
-    var near = harness.spawnBox([1.12, 0.2, 0], [0.02, 0.02, 0.02], true, 1.0);
+    final harness = SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
+    final runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(model, RobotProfile()));
+    final physical = harness.spawnBox([1.0, 0.2, 0], [0.02, 0.02, 0.02], true, 1.0);
+    final near = harness.spawnBox([1.12, 0.2, 0], [0.02, 0.02, 0.02], true, 1.0);
     harness.step();
-    var contacts = harness.simulation.robotContacts(runtime);
+    final contacts = harness.simulation.robotContacts(runtime);
     check(contacts.any(c -> c.active && c.otherObject == physical.handle.rawValue),
       "MuJoCo collides with the posed convex shape using its environment contact filter");
     check(!contacts.any(c -> c.active && c.otherObject == near.handle.rawValue),
@@ -73,17 +73,17 @@ class CollisionMuJoCoTests {
 
   /** Base -> shoulder (z) -> upper -> elbow (z, x = 1) -> fore: boxes along the links, a hull on the upper arm. */
   static function arm():RobotModel {
-    var model = new RobotModel("arm");
-    var base = model.addLink(new Link("base"));
-    var upper = model.addLink(new Link("upper"));
-    var fore = model.addLink(new Link("fore"));
-    var shoulder = model.addJoint(new Joint("shoulder", JointType.Revolute, base, upper));
+    final model = RobotModel("arm");
+    final base = model.addLink(Link("base"));
+    final upper = model.addLink(Link("upper"));
+    final fore = model.addLink(Link("fore"));
+    final shoulder = model.addJoint(Joint("shoulder", JointType.Revolute, base, upper));
     shoulder.axis = [0.0, 0, 1];
     shoulder.limits.lower = -3.1;
     shoulder.limits.upper = 3.1;
     shoulder.limits.velocity = 2;
     shoulder.limits.effort = 100;
-    var elbow = model.addJoint(new Joint("elbow", JointType.Revolute, upper, fore));
+    final elbow = model.addJoint(Joint("elbow", JointType.Revolute, upper, fore));
     elbow.axis = [0.0, 0, 1];
     elbow.limits.lower = -3.1;
     elbow.limits.upper = 3.1;
@@ -91,9 +91,9 @@ class CollisionMuJoCoTests {
     elbow.limits.effort = 100;
     elbow.parentFramePosition = [1.0, 0, 0];
     for (link in [base, upper, fore]) link.inertiaTensor = [0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01];
-    base.collisionShapes.push(new CollisionShape(Box(0.2, 0.2, 0.1)));
-    upper.collisionShapes.push(new CollisionShape(Box(0.4, 0.05, 0.05), [0.5, 0, 0]));
-    fore.collisionShapes.push(new CollisionShape(Box(0.5, 0.05, 0.05), [0.55, 0, 0]));
+    base.collisionShapes.push(CollisionShape(Box(0.2, 0.2, 0.1)));
+    upper.collisionShapes.push(CollisionShape(Box(0.4, 0.05, 0.05), [0.5, 0, 0]));
+    fore.collisionShapes.push(CollisionShape(Box(0.5, 0.05, 0.05), [0.55, 0, 0]));
     return model;
   }
 
@@ -102,36 +102,36 @@ class CollisionMuJoCoTests {
     == 0 ? x : axis == 1 ? y : z) + (((i >> axis) & 1) == 1 ? half : -half)];
 
   static function testSharedDescription():Void {
-    var model = arm();
-    var description = new CollisionDescription();
-    var options = new RobotCollisionOptions("arm");
-    model.links[1].collisionShapes.push(new CollisionShape(Convex(cube(0.3, 0, 0.0, 0.06))));
-    var robot = RobotCollision.describe(description, model, options);
-    var boxes = [for (box in BOXES) description.addFixed('box',
+    final model = arm();
+    final description = CollisionDescription();
+    final options = RobotCollisionOptions("arm");
+    model.links[1].collisionShapes.push(CollisionShape(Convex(cube(0.3, 0, 0.0, 0.06))));
+    final robot = RobotCollision.describe(description, model, options);
+    final boxes = [for (box in BOXES) description.addFixed('box',
       Transform3.fromTranslation(box[0], box[1], box[2]),
       CollisionGeometry.Box(box[3], box[4], box[5]),
       1)];
-    var world = new NativeCollisionWorld();
-    var build = description.build(world);
+    final world = NativeCollisionWorld();
+    final build = description.build(world);
     check(build.layoutErrors.length == 0, "the cell starts clear");
-    var excludes = RobotCollision.simulationExcludes(description, build, robot);
-    var pairs = [for (i in 0...(excludes.length / 2).toInt()) excludes[2 * i] + "-" + excludes[2 * i + 1]];
+    final excludes = RobotCollision.simulationExcludes(description, build, robot);
+    final pairs = [for (i in 0...(excludes.length / 2).toInt()) excludes[2 * i] + "-" + excludes[2 * i + 1]];
     check(pairs.join(",") == "0-1,1-2",
       'the description allows base-upper and upper-fore, and checks base-fore (${pairs.join(",")})');
-    var hulls = [for (shape in model.links[1].collisionShapes) if (switch shape.geometry {
+    final hulls = [for (shape in model.links[1].collisionShapes) if (switch shape.geometry {
       case Convex(_):
         true;
       case _:
         false;
-    }) new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(1, shape)];
+    }) robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(1, shape)];
     check(hulls.length == 1 && hulls[0].link == 1, "the description's hull feeds the simulation");
-    var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, RobotProfile());
 
     /** MuJoCo's contacts with the robot at `q` (a fresh simulation, one step), with or without the shared excludes. */
     function contactsAt(q:Array<Float>, shared:Bool):Array<{link:Int, otherLink:Int, box:Int, distance:Float}> {
-      var harness = new SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
-      var simulation = harness.simulation;
-      var runtime = simulation.addRobotAtPose(blueprint,
+      final harness = SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
+      final simulation = harness.simulation;
+      final runtime = simulation.addRobotAtPose(blueprint,
         [0, 0, 0],
         [0, 0, 0, 1],
         null,
@@ -143,10 +143,10 @@ class CollisionMuJoCoTests {
         null,
         false,
         shared ? excludes : null);
-      var objects = [for (box in BOXES) harness.spawnBox([box[0], box[1], box[2]], [box[3], box[4], box[5]])];
+      final objects = [for (box in BOXES) harness.spawnBox([box[0], box[1], box[2]], [box[3], box[4], box[5]])];
       simulation.setJointPositions(0, q);
       harness.step();
-      var found = [for (c in simulation.robotContacts(runtime)) if (c.active && c.distance <= 0) {
+      final found = [for (c in simulation.robotContacts(runtime)) if (c.active && c.distance <= 0) {
         var box = -1;
         for (i in 0...objects.length) {
           if (objects[i].handle.rawValue == c.otherObject) box = i;
@@ -162,34 +162,36 @@ class CollisionMuJoCoTests {
     // Folded back, the forearm reaches over the base. SimKit's own rule excludes the pair (its
     // bounding-radius test calls them overlapping at rest); the description checks it, and with its
     // excludes MuJoCo reports the contact, as coal does.
-    var folded = [0.0, 3.0];
+    final folded = [0.0, 3.0];
     function baseFore(found:Array<{link:Int, otherLink:Int, box:Int,
       distance:Float}>):Int return found.count(c -> (c.link == 0 && c.otherLink == 2)
       || (c.link == 2 && c.otherLink == 0));
     check(baseFore(contactsAt(folded, false)) == 0, "SimKit's own rule excludes the base and the forearm");
     check(baseFore(contactsAt(folded, true)) > 0, "with the description's excludes MuJoCo reports their contact");
     robot.bodies.place(build, robot.bodies.state(folded));
-    var baseBody = build.bodies[robot.linkBody("base")], foreBody = build.bodies[robot.linkBody("fore")];
+    final baseBody = build.bodies[robot.linkBody("base")];
+    final foreBody = build.bodies[robot.linkBody("fore")];
     check(world.colliding(0.0).any(p -> (p.bodyA == baseBody
       && p.bodyB == foreBody) || (p.bodyA == foreBody && p.bodyB == baseBody)),
       "and coal reports it too");
 
     // Sampled configurations: every MuJoCo contact is a collision in the coal world.
-    var rng = 7, contacts = 0;
+    var rng = 7;
+    var contacts = 0;
     function next():Float {
       rng = (rng * 1103515245 + 12345) & 0x7fffffff;
       return rng / 2147483647.0 * 2.0 - 1.0;
     }
     for (_ in 0...60) {
-      var q = [3.0 * next(), 3.0 * next()];
+      final q = [3.0 * next(), 3.0 * next()];
       robot.bodies.place(build, robot.bodies.state(q));
-      var colliding = world.colliding(1e-4);
+      final colliding = world.colliding(1e-4);
       for (contact in contactsAt(q, true)) {
         contacts++;
-        var a = build.bodies[robot.bodies.bodies[contact.link]];
-        var b = contact.otherLink >= 0 ? build.bodies[robot.bodies.bodies[contact.otherLink]]
+        final a = build.bodies[robot.bodies.bodies[contact.link]];
+        final b = contact.otherLink >= 0 ? build.bodies[robot.bodies.bodies[contact.otherLink]]
           : contact.box >= 0 ? build.bodies[description.objects[boxes[contact.box]].body] : -2;
-        var found = colliding.filter(p -> (p.bodyA == a && p.bodyB == b) || (p.bodyA == b && p.bodyB == a));
+        final found = colliding.filter(p -> (p.bodyA == a && p.bodyB == b) || (p.bodyA == b && p.bodyB == a));
         check(found.length > 0,
           'MuJoCo contact link ${contact.link} / ${contact.otherLink >= 0 ? "link " + contact.otherLink : "box " + contact.box} at q $q (depth ${contact.distance}) is a coal collision');
       }

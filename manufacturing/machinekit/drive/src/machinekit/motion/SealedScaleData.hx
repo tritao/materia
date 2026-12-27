@@ -109,7 +109,8 @@ class SealedScaleData {
   public static inline final CABLE_BEND_RADIUS = 75.0;
 
   static function range(from:Float, to:Float, step:Float):Array<Float> {
-    var out:Array<Float> = [], v = from;
+    final out:Array<Float> = [];
+    var v = from;
     while (v <= to + 1e-9) {
       out.push(v);
       v += step;
@@ -223,7 +224,7 @@ class SealedScaleData {
   /** The smallest standard measuring length of `series` that covers `travel`; throws past the longest. */
   public static function standardLength(name:String, travel:Float):Float {
     if (!(travel > 0) || !Math.isFinite(travel)) throw "Sealed scale needs a positive travel";
-    var s = series(name);
+    final s = series(name);
     for (ml in s.lengths) {
       if (ml >= travel - 1e-9) return ml;
     }

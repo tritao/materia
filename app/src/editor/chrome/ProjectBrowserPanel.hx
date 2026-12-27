@@ -98,73 +98,74 @@ class ProjectBrowserPanel {
   public static function build(documentTitle:String,
       sections:Array<ProjectBrowserSection>,
       tokens:ThemeTokens, ?actions:View):View {
-    var rootStyle = new LayoutStyle {
+    final rootStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.grow(),
       background = tokens.surface,
-      padding = new Insets(10.0, 10.0, 10.0, 10.0),
+      padding = Insets(10.0, 10.0, 10.0, 10.0),
       childGap = 8.0
     };
 
-    var contentStyle = new LayoutStyle {
+    final contentStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.TopToBottom,
       childGap = 12.0
     };
 
-    var itemBtnStyle = new LayoutStyle {
+    final itemBtnStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       childAlignX = LayoutAlignmentX.Start,
       childAlignY = LayoutAlignmentY.Center,
-      padding = new Insets(8.0, 5.0, 8.0, 5.0),
+      padding = Insets(8.0, 5.0, 8.0, 5.0),
       childGap = 8.0
     };
 
-    var sectionRows:Array<Keyed> = [];
+    final sectionRows:Array<Keyed> = [];
     for (section in sections) {
       if (section.items.length == 0) continue;
-      var secStyle = new LayoutStyle {
+      final secStyle = LayoutStyle {
         width = LayoutAxis.grow(),
         direction = LayoutDirection.TopToBottom,
         childGap = 2.0
       };
-      var rows:Array<Keyed> = [
-        new Keyed("heading", new Text(section.title, null, tokens.textSecondary,
+      final rows:Array<Keyed> = [
+        Keyed("heading", Text(section.title, null, tokens.textSecondary,
           TextStyleOverride.text(haxeon.ui.Length.px(11.0), haxeon.ui.Length.px(0.8))))
       ];
       for (item in section.items) {
-        rows.push(new Keyed(item.id, itemRow(item, itemBtnStyle, tokens)));
+        rows.push(Keyed(item.id, itemRow(item, itemBtnStyle, tokens)));
       }
-      sectionRows.push(new Keyed(section.id, new Column(rows, secStyle)));
+      sectionRows.push(Keyed(section.id, Column(rows, secStyle)));
     }
 
-    if (actions != null) sectionRows.push(new Keyed("project-actions", actions));
-    var scrollStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    if (actions != null) sectionRows.push(Keyed("project-actions", actions));
+    final scrollStyle = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
 
-    return new Column([
-      new Keyed("title",
-        new Text("Documents", null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(13.0)))),
-      new Keyed("document",
-        new Tooltip(new MiddleEllipsisText(documentTitle, true,
+    return Column([
+      Keyed("title",
+        Text("Documents", null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(13.0)))),
+      Keyed("document",
+        Tooltip(MiddleEllipsisText(documentTitle, true,
         TextStyleOverride.combine(TextStyleOverride.text(haxeon.ui.Length.px(12.0)),
         TextStyleOverride.foreground(tokens.textSecondary))),
-        new Text(documentTitle), placement: TooltipPlacement.Below, fillAnchor: true, onlyWhenTruncated: true)),
-      new Keyed("divider", new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)),
-      new Keyed("sections",
-        new ScrollView(new Column(sectionRows, contentStyle), scrollStyle, ScrollAxis.Vertical))
+        Text(documentTitle), placement: TooltipPlacement.Below, fillAnchor: true, onlyWhenTruncated: true)),
+      Keyed("divider", StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)),
+      Keyed("sections",
+        ScrollView(Column(sectionRows, contentStyle), scrollStyle, ScrollAxis.Vertical))
     ], rootStyle);
   }
 
   static function itemRow(item:ProjectBrowserItem, style:LayoutStyle, tokens:ThemeTokens):View {
-    final badge = item.badge, blocked = item.blocked;
-    final badgeView:Null<View> = badge == null ? null : new Text(badge, null, tokens.textSecondary,
+    final badge = item.badge;
+    final blocked = item.blocked;
+    final badgeView:Null<View> = badge == null ? null : Text(badge, null, tokens.textSecondary,
       TextStyleOverride.text(haxeon.ui.Length.px(11.0)));
-    final button = new Button(item.label, style, item.onSelect, blocked == null, ButtonVariant.Navigation, item.active,
+    final button = Button(item.label, style, item.onSelect, blocked == null, ButtonVariant.Navigation, item.active,
       [app.ui.EditorStyles.ToolbarButton], item.icon, trailingView: badgeView, ellipsizeLabel: true,
       iconSize: haxeon.ui.Length.px(14.0),
       accessibilityLabel: badge == null ? null : item.label + " (" + badge.toLowerCase() + ")");
     final hint = blocked ?? item.hint;
-    return new Tooltip(button, new Text(hint ?? item.label), placement: TooltipPlacement.Below, fillAnchor: true,
+    return Tooltip(button, Text(hint ?? item.label), placement: TooltipPlacement.Below, fillAnchor: true,
       onlyWhenTruncated: hint == null);
   }
 }

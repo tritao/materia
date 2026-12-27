@@ -20,7 +20,7 @@ class RobotProtocol {
     expect(frame, RobotMessageType.ImageDetectionObservation);
     return switch MessagePack.decode<ImageDetectionObservationMsg>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
   public static function hello(value:Hello,
@@ -130,11 +130,11 @@ class RobotProtocol {
       ?sequence:Int64 = null,
       ?timestampNs:Int64 = null):RobotFrame {
     validateCameraMetadata(value);
-    if (pixels == null) throw new WireFailure(Malformed("CameraFrame pixels are required"));
+    if (pixels == null) throw WireFailure(Malformed("CameraFrame pixels are required"));
     // CameraImage applies the same dimension and raw-format size checks used by
     // the world model before bytes cross the process boundary.
     validateCameraImage(value, pixels.length);
-    var wireValue = new CameraFrame(value.robotId,
+    final wireValue = CameraFrame(value.robotId,
       value.sensorId,
       value.kind,
       value.frameId,
@@ -144,13 +144,13 @@ class RobotProtocol {
       value.width,
       value.height,
       value.format,
-      new BufferRef(0, 0, pixels.length),
+      BufferRef(0, 0, pixels.length),
       value.linkId,
       value.mountPosition,
       value.mountRotation,
       value.sourceClockId,
       value.receivedClockId);
-    return new RobotFrame(RobotMessageType.CameraFrame,
+    return RobotFrame(RobotMessageType.CameraFrame,
       MessagePack.encode(wireValue),
       0,
       [copyBytes(pixels)],
@@ -171,7 +171,7 @@ class RobotProtocol {
     expect(frame, RobotMessageType.PlanSubmission);
     return switch MessagePack.decode<PlanSubmission>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
@@ -179,7 +179,7 @@ class RobotProtocol {
     expect(frame, RobotMessageType.PathControl);
     return switch MessagePack.decode<PathControl>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
@@ -204,26 +204,26 @@ class RobotProtocol {
 
   static function decodeHelloPayload(frame:RobotFrame):Hello {
     expect(frame, RobotMessageType.Hello);
-    var value:Hello = switch MessagePack.decode<Hello>(frame.payload) {
+    final value:Hello = switch MessagePack.decode<Hello>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     if (value.protocolVersion
       != RobotFrame.VERSION) {
-      throw new WireFailure(Malformed("Unsupported RobotKit protocol version"));
+      throw WireFailure(Malformed("Unsupported RobotKit protocol version"));
     }
     return value;
   }
 
   static function decodeWelcomePayload(frame:RobotFrame):Welcome {
     expect(frame, RobotMessageType.Welcome);
-    var value:Welcome = switch MessagePack.decode<Welcome>(frame.payload) {
+    final value:Welcome = switch MessagePack.decode<Welcome>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     if (value.protocolVersion
       != RobotFrame.VERSION) {
-      throw new WireFailure(Malformed("Unsupported RobotKit protocol version"));
+      throw WireFailure(Malformed("Unsupported RobotKit protocol version"));
     }
     return value;
   }
@@ -232,7 +232,7 @@ class RobotProtocol {
     expect(frame, RobotMessageType.JointTarget);
     return switch MessagePack.decode<JointTarget>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
@@ -240,7 +240,7 @@ class RobotProtocol {
     expect(frame, RobotMessageType.JointTargets);
     return switch MessagePack.decode<JointTargets>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
@@ -248,7 +248,7 @@ class RobotProtocol {
     expect(frame, RobotMessageType.Stop);
     return switch MessagePack.decode<Stop>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
@@ -256,7 +256,7 @@ class RobotProtocol {
     expect(frame, RobotMessageType.SafetyReset);
     return switch MessagePack.decode<SafetyReset>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
@@ -264,7 +264,7 @@ class RobotProtocol {
     expect(frame, RobotMessageType.ControlHeartbeat);
     return switch MessagePack.decode<ControlHeartbeat>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
@@ -272,37 +272,37 @@ class RobotProtocol {
     expect(frame, RobotMessageType.SensorFrame);
     return switch MessagePack.decode<SensorFrameMsg>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
   static function decodeCameraFramePayload(frame:RobotFrame):CameraFrameData {
     expect(frame, RobotMessageType.CameraFrame);
-    var value:CameraFrame = switch MessagePack.decode<CameraFrame>(frame.payload) {
+    final value:CameraFrame = switch MessagePack.decode<CameraFrame>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     validateCameraMetadata(value);
     if (value.pixels == null
       || value.pixels.attachment < 0 || value.pixels.attachment >= frame.attachments.length || value.pixels.offset < 0
       || value.pixels.length <= 0) {
-      throw new WireFailure(Malformed("CameraFrame has an invalid pixel buffer reference"));
+      throw WireFailure(Malformed("CameraFrame has an invalid pixel buffer reference"));
     }
-    var attachment = frame.attachments[value.pixels.attachment];
+    final attachment = frame.attachments[value.pixels.attachment];
     // Subtract before adding to avoid integer overflow on untrusted offsets.
     if (value.pixels.offset > attachment.length || value.pixels.length > attachment.length
       - value.pixels.offset) {
-      throw new WireFailure(LimitExceeded("CameraFrame pixel buffer exceeds its attachment"));
+      throw WireFailure(LimitExceeded("CameraFrame pixel buffer exceeds its attachment"));
     }
     validateCameraImage(value, value.pixels.length);
-    return new CameraFrameData(value, attachment, value.pixels.offset, value.pixels.length);
+    return CameraFrameData(value, attachment, value.pixels.offset, value.pixels.length);
   }
 
   static function decodeStatePayload(frame:RobotFrame):RobotStateMsg {
     expect(frame, RobotMessageType.RobotState);
     return switch MessagePack.decode<RobotStateMsg>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
@@ -310,7 +310,7 @@ class RobotProtocol {
     expect(frame, RobotMessageType.RobotDescription);
     return switch MessagePack.decode<RobotDescription>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
@@ -318,7 +318,7 @@ class RobotProtocol {
     expect(frame, RobotMessageType.RobotCapabilities);
     return switch MessagePack.decode<RobotCapabilities>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
@@ -326,7 +326,7 @@ class RobotProtocol {
     expect(frame, RobotMessageType.Fault);
     return switch MessagePack.decode<Fault>(frame.payload) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 
@@ -334,7 +334,7 @@ class RobotProtocol {
       payload:Bytes,
       ?sessionId:Int64 = null,
       ?sequence:Int64 = null,
-      ?timestampNs:Int64 = null):RobotFrame return new RobotFrame(type,
+      ?timestampNs:Int64 = null):RobotFrame return RobotFrame(type,
     payload,
     0,
     null,
@@ -347,31 +347,31 @@ class RobotProtocol {
       == "" || value.frameId == null || value.frameId == "" || value.linkId == null || value.sourceClockId == null
       || value.sourceClockId == "" || value.receivedClockId == null || value.receivedClockId
       == "") {
-      throw new WireFailure(Malformed("CameraFrame is missing sensor, frame, mount, or clock identity"));
+      throw WireFailure(Malformed("CameraFrame is missing sensor, frame, mount, or clock identity"));
     }
     if (value.mountPosition == null
       || value.mountPosition.length != 3 || value.mountRotation == null || value.mountRotation.length
       != 4) {
-      throw new WireFailure(Malformed("CameraFrame mount pose must contain three position and four rotation values"));
+      throw WireFailure(Malformed("CameraFrame mount pose must contain three position and four rotation values"));
     }
     for (component in value.mountPosition) {
       if (!Math.isFinite(component))
-        throw new WireFailure(Malformed("CameraFrame mount position must be finite"));
+        throw WireFailure(Malformed("CameraFrame mount position must be finite"));
     }
     for (component in value.mountRotation) {
       if (!Math.isFinite(component))
-        throw new WireFailure(Malformed("CameraFrame mount rotation must be finite"));
+        throw WireFailure(Malformed("CameraFrame mount rotation must be finite"));
     }
     if (std.Int64.compare(value.robotId, std.Int64.ofInt(0)) < 0 || std.Int64.compare(value.sequence,
       std.Int64.ofInt(0)) < 0 || std.Int64.compare(value.sourceTimestampNs,
       std.Int64.ofInt(0)) < 0 || std.Int64.compare(value.receivedTimestampNs,
       std.Int64.ofInt(0)) < 0) {
-      throw new WireFailure(Malformed("CameraFrame IDs, sequence, and timestamps must be non-negative"));
+      throw WireFailure(Malformed("CameraFrame IDs, sequence, and timestamps must be non-negative"));
     }
   }
 
   static function validateCameraImage(value:CameraFrame, byteLength:Int):Void {
-    var encoding = switch value.format {
+    final encoding = switch value.format {
       case PixelFormat.RGB8:
         "rgb8";
       case PixelFormat.Depth32F:
@@ -379,17 +379,17 @@ class RobotProtocol {
       case PixelFormat.JPEG:
         "jpeg";
       case _:
-        throw new WireFailure(Malformed("CameraFrame has an unsupported pixel format"));
+        throw WireFailure(Malformed("CameraFrame has an unsupported pixel format"));
     };
     try {
       CameraImage.validateBytes(value.width, value.height, encoding, byteLength);
     } catch (error:Exception) {
-      throw new WireFailure(Malformed('Invalid CameraFrame image: ${error}'));
+      throw WireFailure(Malformed('Invalid CameraFrame image: ${error}'));
     }
   }
 
   static function copySlice(source:Bytes, offset:Int, length:Int):Bytes {
-    var result = Bytes.alloc(length);
+    final result = Bytes.alloc(length);
     result.blit(0, source, offset, length);
     return result;
   }
@@ -399,7 +399,7 @@ class RobotProtocol {
   static function expect(frame:RobotFrame, expected:RobotMessageType):Void {
     if (frame.messageType
       != expected) {
-      throw new WireFailure(Malformed('Unexpected RobotKit message ${frame.messageType}, expected $expected'));
+      throw WireFailure(Malformed('Unexpected RobotKit message ${frame.messageType}, expected $expected'));
     }
   }
 }

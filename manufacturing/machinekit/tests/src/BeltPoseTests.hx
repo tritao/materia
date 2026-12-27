@@ -14,14 +14,14 @@ class BeltPoseTests {
 
   /** The constructor as it was: a full JSON copy, then the same changes. The reference the new copy must equal. */
   static function reference(mechanical:AssemblyDefinition):{definition:AssemblyDefinition, state:AssemblyState} {
-    var base:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(mechanical)).unwrap();
-    var definition:AssemblyDefinition = {schemaVersion: base.schemaVersion,
+    final base:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(mechanical)).unwrap();
+    final definition:AssemblyDefinition = {schemaVersion: base.schemaVersion,
       id: base.id,
       lengthUnit: base.lengthUnit,
       definitions: base.definitions,
       occurrences: base.occurrences,
       joints: [for (joint in base.joints) {
-        var l = joint.limits;
+        final l = joint.limits;
         {
           id: joint.id,
           type: joint.type,
@@ -62,21 +62,21 @@ class BeltPoseTests {
         elasticNetworks: null,
         sensors: base.sensors,
         switches: base.switches};
-    return {definition: definition, state: new AssemblyState(definition)};
+    return {definition: definition, state: AssemblyState(definition)};
   }
 
   public static function main():Void {
-    var plotter = new machinekit.testing.CoreXyPlotterFixture();
-    var mechanical = plotter.definition();
-    var before = JsonWire.encode(mechanical);
+    final plotter = machinekit.testing.CoreXyPlotterFixture();
+    final mechanical = plotter.definition();
+    final before = JsonWire.encode(mechanical);
     check(mechanical.couplings != null && mechanical.couplings.length > 0, "the plotter has couplings to drop");
     var bounded = 0;
     for (joint in mechanical.joints) {
       if (joint.limits.lower != null || joint.limits.upper != null) bounded++;
     }
     check(bounded > 0, "the plotter has bounded joints to unbound");
-    var expected = reference(mechanical);
-    var actual = new BeltPoseContext(mechanical);
+    final expected = reference(mechanical);
+    final actual = BeltPoseContext(mechanical);
     check(JsonWire.encode(actual.definition) == JsonWire.encode(expected.definition),
       "the probe definition equals the full copy's");
     check(JsonWire.encode(actual.state.definition) == JsonWire.encode(expected.state.definition),
@@ -91,10 +91,10 @@ class BeltPoseTests {
     expected.state.setJoint("x", 0);
     check(JsonWire.encode(mechanical) == before, "resetting the context leaves the source definition untouched");
     // Two contexts from one source do not see each other's changes.
-    var other = new BeltPoseContext(mechanical);
-    var firstJoint = other.definition.joints[0];
-    var fl = firstJoint.limits;
-    var otherJoints = other.definition.joints.copy();
+    final other = BeltPoseContext(mechanical);
+    final firstJoint = other.definition.joints[0];
+    final fl = firstJoint.limits;
+    final otherJoints = other.definition.joints.copy();
     otherJoints[0] = {
       id: firstJoint.id,
       type: firstJoint.type,
@@ -125,7 +125,7 @@ class BeltPoseTests {
       stop: firstJoint.stop,
       biasForce: firstJoint.biasForce
     };
-    var otherDef:AssemblyDefinition = {
+    final otherDef:AssemblyDefinition = {
       schemaVersion: other.definition.schemaVersion,
       id: other.definition.id,
       lengthUnit: other.definition.lengthUnit,

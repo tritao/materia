@@ -11,24 +11,25 @@ class TendingReachSetupChecks {
   static function digest(bytes:std.bytes.Bytes):String return std.encoding.Base64.encode(Sha256.digest(bytes));
 
   public static function run():Void {
-    var inputs = new TendingReachInputs(null);
+    final inputs = TendingReachInputs(null);
     require(TendingReachLayout.fingerprint(TendingCyclePlan.bearingBlocks(),
       inputs) == TendingReachLayout.decode(TendingReachCertificate.JSON).fingerprint,
       "direct scenes preserve the exact original fingerprint");
-    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(inputs.millScene);
+    final physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(inputs.millScene);
     require(physical.parts.length == inputs.millScene.parts.length,
       "direct preview data resolves material properties without decoding");
-    var root = "manufacturing/machinekit/examples/machine-tending/build/setup-check-"
+    final root = "manufacturing/machinekit/examples/machine-tending/build/setup-check-"
       + '${Math.random()}'.removePrefix("0.");
-    var path = root + "/nested/mill.scene", code = root + "/code";
+    final path = root + "/nested/mill.scene";
+    final code = root + "/code";
     var builds = 0;
     function build():materia.project.SceneArtifact.SceneArtifactData {
       builds++;
       return inputs.millScene;
     }
-    var cold = @:privateAccess TendingGeometryCache.artifact(path, build);
+    final cold = @:privateAccess TendingGeometryCache.artifact(path, build);
     require(builds == 1 && std.fs.Files.metadata(path).isOk(), "cold artifact is built and stored");
-    var warm = @:privateAccess TendingGeometryCache.artifact(path, build);
+    final warm = @:privateAccess TendingGeometryCache.artifact(path, build);
     require(builds == 1 && digest(cold.bytes) == digest(warm.bytes),
       "warm artifact skips construction and preserves exact bytes");
     require(digest(SceneArtifact.encode(warm.data)) == digest(cold.bytes),
@@ -36,22 +37,22 @@ class TendingReachSetupChecks {
     std.fs.Files.writeText(path, "truncated").unwrap();
     var repaired = @:privateAccess TendingGeometryCache.artifact(path, build);
     require(builds == 2 && digest(repaired.bytes) == digest(cold.bytes), "truncated cache rebuilds from source");
-    var corrupt = std.fs.Files.read(path).unwrap();
+    final corrupt = std.fs.Files.read(path).unwrap();
     corrupt.set(40, corrupt.get(40) ^ 1);
     std.fs.Files.write(path, corrupt).unwrap();
     repaired = @:privateAccess TendingGeometryCache.artifact(path, build);
     require(builds == 3 && digest(repaired.bytes) == digest(cold.bytes),
       "same-length corrupted cache rebuilds from source");
-    var bypass = @:privateAccess TendingGeometryCache.artifact(null, build);
+    final bypass = @:privateAccess TendingGeometryCache.artifact(null, build);
     require(builds == 4 && digest(bypass.bytes) == digest(cold.bytes), "disabled cache builds directly");
     std.fs.Files.writeText(code, "aaaa").unwrap();
-    var first = @:privateAccess TendingGeometryCache.contentKey([code]);
+    final first = @:privateAccess TendingGeometryCache.contentKey([code]);
     require(first == (@:privateAccess TendingGeometryCache.contentKey([code])),
       "unchanged code keeps its cache identity");
     std.fs.Files.writeText(code, "bbbb").unwrap();
     require(first != (@:privateAccess TendingGeometryCache.contentKey([code])),
       "same-length code changes invalidate the cache");
-    var unavailable = @:privateAccess TendingGeometryCache.artifact(code + "/mill.scene", build);
+    final unavailable = @:privateAccess TendingGeometryCache.artifact(code + "/mill.scene", build);
     require(builds == 5 && digest(unavailable.bytes) == digest(cold.bytes)
       && std.fs.Files.readText(code).unwrap() == "bbbb",
       "unwritable cache storage falls back without damaging the blocking file");

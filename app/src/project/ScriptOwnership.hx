@@ -20,13 +20,8 @@ typedef ScriptMaterialization = {
   var timestep:Float;
 }
 private class ScriptSettings {
-  public var backend:Int;
-  public var timestep:Float;
 
-  public function new(backend:Int, timestep:Float) {
-    this.backend = backend;
-    this.timestep = timestep;
-  }
+  public function new(public var backend:Int, public var timestep:Float) {}
 }
 
 /** Owns a script baseline plus stable-ID document overrides. Scripts are unsandboxed compiled Haxe. */
@@ -34,7 +29,6 @@ class ScriptOwnership implements std.Disposable {
   public static inline final OVERRIDE_VERSION:Int = 2;
   public static inline final SIMULATION_TARGET:String = "simulation";
   public final document:EditorDocument;
-  public private(set) var reference:String;
   public private(set) var configurationVersion:Int;
   public private(set) var configurationSha256:String;
   public private(set) var savedVersion:Int;
@@ -43,22 +37,22 @@ class ScriptOwnership implements std.Disposable {
   public private(set) var staleOverrides:Array<String> = [];
   public private(set) var identityMismatch:Null<String> = null;
   var baseline:ScriptedSetup;
-  final overrides:Map<String, ScriptOverrideRecord> = new Map();
+  final overrides:Map<String, ScriptOverrideRecord> = Map();
 
-  public function new(reference:String, ?record:ScriptOwnershipRecord, ?sharedDocument:EditorDocument) {
-    document = sharedDocument ?? new EditorDocument("script-overrides");
-    this.reference = reference;
+  public function new(public private(set) var reference:String, ?record:ScriptOwnershipRecord,
+      ?sharedDocument:EditorDocument) {
+    document = sharedDocument ?? EditorDocument("script-overrides");
     if (record == null) {
       overridesEnabled = false;
       savedVersion = 0;
     } else {
-      var loaded:ScriptOwnershipRecord = record;
+      final loaded:ScriptOwnershipRecord = record;
       overridesEnabled = loaded.overridesEnabled;
       savedVersion = loaded.version;
       for (item in loaded.overrides) overrides.set(key(item.targetId, item.property), copyOverride(item));
     }
-    baseline = new ScriptedSetup();
-    var provider = SetupScriptRegistry.provider(reference);
+    baseline = ScriptedSetup();
+    final provider = SetupScriptRegistry.provider(reference);
     try provider().evaluate(baseline) catch (error:Exception) {
       baseline.dispose();
       throw error;
@@ -79,8 +73,9 @@ class ScriptOwnership implements std.Disposable {
     document.markSaved();
   }
   public function reload():ScriptMaterialization {
-    var candidate = new ScriptedSetup(), previous = baseline;
-    var provider = SetupScriptRegistry.provider(reference);
+    final candidate = ScriptedSetup();
+    final previous = baseline;
+    final provider = SetupScriptRegistry.provider(reference);
     try provider().evaluate(candidate) catch (error:Exception) {
       candidate.dispose();
       throw error;
@@ -94,7 +89,7 @@ class ScriptOwnership implements std.Disposable {
     configurationSha256 = contentHash(candidate);
     refreshDiagnostics();
     try {
-      var result = materialize();
+      final result = materialize();
       previous.dispose();
       return result;
     } catch (error:Exception) {
@@ -107,19 +102,19 @@ class ScriptOwnership implements std.Disposable {
     }
   }
   public function materialize():ScriptMaterialization {
-    var source = baseline.sensors;
+    final source = baseline.sensors;
     if (source == null) throw "Script baseline sensors are unavailable";
-    var sensors = new SensorConfiguration(source.records(), document);
+    final sensors = SensorConfiguration(source.records(), document);
     try {
-      var objects = cloneObjects();
-      var settings = new ScriptSettings(baseline.backend, baseline.timestep);
+      final objects = cloneObjects();
+      final settings = ScriptSettings(baseline.backend, baseline.timestep);
       applyOverrides(sensors, objects, settings);
       validateSensors(sensors);
       if ((settings.backend != ApplicationSimulation.DETERMINISTIC && settings.backend != ApplicationSimulation.MUJOCO)
         || !Math.isFinite(settings.timestep) || settings.timestep <= 0) {
         throw "Invalid overridden simulation settings";
       }
-      var scene = new EditorScene(objects, document);
+      final scene = EditorScene(objects, document);
       return {scene: scene, sensors: sensors, backend: settings.backend, timestep: settings.timestep};
     } catch (error:Exception) {
       sensors.dispose();
@@ -128,8 +123,8 @@ class ScriptOwnership implements std.Disposable {
   }
   public function setOverridesEnabled(value:Bool):Bool {
     if (value == overridesEnabled) return false;
-    var before = overridesEnabled;
-    document.apply(new EditOperation(value ? "Enable script overrides" : "Disable script overrides",
+    final before = overridesEnabled;
+    document.apply(EditOperation(value ? "Enable script overrides" : "Disable script overrides",
       () -> overridesEnabled = value,
       () -> overridesEnabled = before));
     return true;
@@ -144,9 +139,10 @@ class ScriptOwnership implements std.Disposable {
     "updateRate");
   public function setOverride(targetId:String, property:String, kind:String, value:Null<Any>):Bool {
     if (!overridesEnabled) throw "Enable overrides before changing script-owned values";
-    var next = overrideRecord(targetId, property, kind, value);
+    final next = overrideRecord(targetId, property, kind, value);
     validateOverride(next);
-    final k = key(targetId, property), before = overrides.get(k);
+    final k = key(targetId, property);
+    final before = overrides.get(k);
     if (before != null && before.kind == next.kind && before.encodedValue == next.encodedValue) return false;
     overrides.set(k, next);
     try validateCandidate(k) catch (error:Exception) {
@@ -157,7 +153,7 @@ class ScriptOwnership implements std.Disposable {
     }
     if (before != null) overrides.set(k, before);
     else overrides.remove(k);
-    document.apply(new EditOperation("Override " + property, () -> overrides.set(k, next), () -> {
+    document.apply(EditOperation("Override " + property, () -> overrides.set(k, next), () -> {
       if (before != null) overrides.set(k, before);
       else overrides.remove(k);
     }));
@@ -165,10 +161,10 @@ class ScriptOwnership implements std.Disposable {
     return true;
   }
   public function revertOverride(targetId:String, property:String):Bool {
-    var k = key(targetId, property);
+    final k = key(targetId, property);
     final before = overrides.get(k);
     if (before == null) return false;
-    document.apply(new EditOperation("Revert " + property,
+    document.apply(EditOperation("Revert " + property,
       () -> overrides.remove(k),
       () -> overrides.set(k, before)));
     refreshDiagnostics();
@@ -181,13 +177,13 @@ class ScriptOwnership implements std.Disposable {
       properties:Array<String>):Array<String> return [for (property in properties) property + ": " + origin(targetId,
     property)];
   public function revertTarget(targetId:String):Bool {
-    var removed:Array<ScriptOverrideRecord> = [];
+    final removed:Array<ScriptOverrideRecord> = [];
     for (value in overrides) {
-      var item = value;
+      final item = value;
       if (item.targetId == targetId) removed.push(item);
     }
     if (removed.length == 0) return false;
-    document.apply(new EditOperation("Revert script overrides for " + targetId, () -> {
+    document.apply(EditOperation("Revert script overrides for " + targetId, () -> {
       for (item in removed) overrides.remove(key(item.targetId, item.property));
     }, () -> {
       for (item in removed) overrides.set(key(item.targetId, item.property), item);
@@ -197,12 +193,12 @@ class ScriptOwnership implements std.Disposable {
   }
   public function removeStaleOverrides():Bool {
     if (staleOverrides.length == 0) return false;
-    var removed:Array<ScriptOverrideRecord> = [];
+    final removed:Array<ScriptOverrideRecord> = [];
     for (k in staleOverrides) {
-      var item = overrides.get(k);
+      final item = overrides.get(k);
       if (item != null) removed.push(item);
     }
-    document.apply(new EditOperation("Remove stale script overrides", () -> {
+    document.apply(EditOperation("Remove stale script overrides", () -> {
       for (item in removed) overrides.remove(key(item.targetId, item.property));
     }, () -> {
       for (item in removed) overrides.set(key(item.targetId, item.property), item);
@@ -211,11 +207,11 @@ class ScriptOwnership implements std.Disposable {
     return true;
   }
   public function backend():Int {
-    var item = overrides.get(key(SIMULATION_TARGET, "backend"));
+    final item = overrides.get(key(SIMULATION_TARGET, "backend"));
     return overridesEnabled && item != null ? intValue(overrideValue(item)) : baseline.backend;
   }
   public function timestep():Float {
-    var item = overrides.get(key(SIMULATION_TARGET, "timestep"));
+    final item = overrides.get(key(SIMULATION_TARGET, "timestep"));
     return overridesEnabled && item != null ? numberValue(overrideValue(item)) : baseline.timestep;
   }
   public function markSaved():Void {
@@ -224,8 +220,8 @@ class ScriptOwnership implements std.Disposable {
     refreshDiagnostics();
   }
   public function record():ScriptOwnershipRecord {
-    var packageIdentity = SetupScriptRegistry.identity(reference);
-    var values:Array<ScriptOverrideRecord> = [];
+    final packageIdentity = SetupScriptRegistry.identity(reference);
+    final values:Array<ScriptOverrideRecord> = [];
     for (value in overrides) values.push(copyOverride(value));
     values.sort((a, b) -> std.Comparison.compare(a.targetId + "/" + a.property, b.targetId + "/" + b.property));
     return {
@@ -242,7 +238,7 @@ class ScriptOwnership implements std.Disposable {
     };
   }
   static function contentHash(value:ScriptedSetup):String {
-    var sensors = value.sensors;
+    final sensors = value.sensors;
     if (sensors == null) throw "Scripted setup has no sensors";
     return CanonicalJson.digest({
       version: value.version,
@@ -253,7 +249,7 @@ class ScriptOwnership implements std.Disposable {
     });
   }
   function verifyIdentity(record:ScriptOwnershipRecord):Void {
-    var packageIdentity = SetupScriptRegistry.identity(reference);
+    final packageIdentity = SetupScriptRegistry.identity(reference);
     // Earlier files have no identity. They acquire one on their next save.
     if (record.identityVersion == null && record.packageId == null
       && record.packageVersion == null && record.sourceSha256 == null && record.configurationSha256 == null) {
@@ -267,15 +263,15 @@ class ScriptOwnership implements std.Disposable {
     }
   }
   function applyOverrides(sensors:SensorConfiguration, objects:Array<SceneObjectData>, settings:ScriptSettings):Void {
-    var found = new Map<String, Bool>();
-    var orderedKeys = [for (k in overrides.keys()) k];
+    final found = Map<String, Bool>();
+    final orderedKeys = [for (k in overrides.keys()) k];
     orderedKeys.sort((left, right) -> {
-      var leftPriority = overrides.get(left)?.property == "mount.frameId" ? 0 : 1;
-      var rightPriority = overrides.get(right)?.property == "mount.frameId" ? 0 : 1;
+      final leftPriority = overrides.get(left)?.property == "mount.frameId" ? 0 : 1;
+      final rightPriority = overrides.get(right)?.property == "mount.frameId" ? 0 : 1;
       return leftPriority == rightPriority ? std.Comparison.compare(left, right) : leftPriority - rightPriority;
     });
     for (k in orderedKeys) {
-      var item = overrides.get(k) ?? throw "Missing script override: " + k;
+      final item = overrides.get(k) ?? throw "Missing script override: " + k;
       var applied = false;
       if (item.targetId == SIMULATION_TARGET) applied = applySimulation(item, settings);
       if (!applied) {
@@ -313,11 +309,11 @@ class ScriptOwnership implements std.Disposable {
   function refreshDiagnostics():Void {
     var sensors:Null<SensorConfiguration> = null;
     try {
-      var source = baseline.sensors;
+      final source = baseline.sensors;
       if (source == null) throw "Script baseline sensors are unavailable";
-      sensors = new SensorConfiguration(source.records());
-      var objects = cloneObjects();
-      var settings = new ScriptSettings(baseline.backend, baseline.timestep);
+      sensors = SensorConfiguration(source.records());
+      final objects = cloneObjects();
+      final settings = ScriptSettings(baseline.backend, baseline.timestep);
       applyOverrides(sensors, objects, settings);
       validateSensors(sensors);
     } catch (error:Exception) {
@@ -326,12 +322,12 @@ class ScriptOwnership implements std.Disposable {
     sensors?.dispose();
   }
   function validateCandidate(changedKey:String):Void {
-    var source = baseline.sensors;
+    final source = baseline.sensors;
     if (source == null) throw "Script baseline sensors are unavailable";
-    var sensors = new SensorConfiguration(source.records());
+    final sensors = SensorConfiguration(source.records());
     defer sensors.dispose();
-    var objects = cloneObjects();
-    var settings = new ScriptSettings(baseline.backend, baseline.timestep);
+    final objects = cloneObjects();
+    final settings = ScriptSettings(baseline.backend, baseline.timestep);
     applyOverrides(sensors, objects, settings);
     validateSensors(sensors);
     if (staleOverrides.contains(changedKey)) throw "Unknown override target or property: " + changedKey;
@@ -349,11 +345,11 @@ class ScriptOwnership implements std.Disposable {
     }
   }
   static function validateSensors(sensors:SensorConfiguration):Void for (robot in sensors.robotModels()) {
-    var issues = RobotRuntimeCompiler.validate(robot.model, robot.profile);
+    final issues = RobotRuntimeCompiler.validate(robot.model, robot.profile);
     if (issues.length > 0) throw issues[0].code + ": " + issues[0].message;
   }
   function cloneObjects():Array<SceneObjectData> {
-    var objects:Array<JsonValue> = [];
+    final objects:Array<JsonValue> = [];
     for (object in baseline.objects) objects.push(SceneCodec.encodeObject(object));
     return SceneCodec.decode(Json.print(CanonicalJson.toJsonValue({
       format: SceneCodec.FORMAT,
@@ -371,7 +367,7 @@ class ScriptOwnership implements std.Disposable {
       && value.backend != ApplicationSimulation.MUJOCO) {
       throw "Unsupported setup physics backend";
     }
-    var sensors:SensorConfiguration = value.sensors;
+    final sensors:SensorConfiguration = value.sensors;
     validateSensors(sensors);
   }
   function applySimulation(item:ScriptOverrideRecord, settings:ScriptSettings):Bool switch item.property {
@@ -403,7 +399,7 @@ class ScriptOwnership implements std.Disposable {
       return false;
   }
   function applySensor(item:ScriptOverrideRecord, sensor:robotkit.model.Sensor, model:robotkit.model.RobotModel):Bool {
-    var frame = sensor.frame;
+    final frame = sensor.frame;
     switch item.property {
       case "updateRate":
         if (item.kind != "number") return false;
@@ -450,13 +446,13 @@ class ScriptOwnership implements std.Disposable {
     switch item.property {
       case "position":
         if (item.kind != "vector") return false;
-        var value = vectorValue(item);
+        final value = vectorValue(item);
         object.x = value[0];
         object.y = value[1];
         object.z = value[2];
       case "dimensions":
         if (item.kind != "vector") return false;
-        var value = vectorValue(item);
+        final value = vectorValue(item);
         object.width = value[0];
         object.height = value[1];
         object.depth = value[2];
@@ -494,7 +490,7 @@ class ScriptOwnership implements std.Disposable {
     }
     switch item.kind {
       case "number":
-        var raw = overrideValue(item);
+        final raw = overrideValue(item);
         if (!(raw is Float)) throw "Override must be numeric";
         if (!Math.isFinite(numberValue(raw))) throw "Override must be finite";
       case "integer":
@@ -504,14 +500,14 @@ class ScriptOwnership implements std.Disposable {
       case "text":
         if (!(overrideValue(item) is String)) throw "Override must be text";
       case "vector":
-        var raw = overrideValue(item);
-        var value = raw as? Array;
+        final raw = overrideValue(item);
+        final value = raw as? Array;
         if (value == null || value.length < 2
           || value.length > 4) {
           throw "Override vector must contain two to four values";
         }
         for (component in value) {
-          var number = Float.parse('$component'.trim()).unwrapOr(Math.NaN);
+          final number = Float.parse('$component'.trim()).unwrapOr(Math.NaN);
           if ((component is Bool) || (component is String)
             || !Math.isFinite(number)) {
             throw "Override vector must be finite";
@@ -520,7 +516,7 @@ class ScriptOwnership implements std.Disposable {
       default:
         throw "Unsupported override type";
     }
-    var numeric:Float = (item.kind == "number" || item.kind == "integer") ? numberValue(overrideValue(item)) : 0.0;
+    final numeric:Float = (item.kind == "number" || item.kind == "integer") ? numberValue(overrideValue(item)) : 0.0;
     switch item.property {
       case "backend":
         if (item.kind != "integer" || (numeric != ApplicationSimulation.DETERMINISTIC
@@ -546,14 +542,14 @@ class ScriptOwnership implements std.Disposable {
         requireVector(item, 3);
       case "dimensions":
         requireVector(item, 3);
-        var dimensions = vectorValue(item);
+        final dimensions = vectorValue(item);
         for (component in dimensions) {
           if (component <= 0) throw "Object dimensions must be positive";
         }
       case "rotation" | "mount.rotation":
         requireVector(item, 4);
         var norm = 0.0;
-        var rotation = vectorValue(item);
+        final rotation = vectorValue(item);
         for (component in rotation) norm += component * component;
         if (Math.abs(norm - 1.0) > 0.000001) throw "Override rotation must be a unit quaternion";
       case "mount.position":
@@ -562,25 +558,25 @@ class ScriptOwnership implements std.Disposable {
     }
   }
   static function requireVector(item:ScriptOverrideRecord, length:Int):Void {
-    var value = overrideValue(item) as? Array;
+    final value = overrideValue(item) as? Array;
     if (item.kind != "vector" || value == null || value.length != length)
       throw 'Override ${item.property} requires $length values';
   }
   static function intValue(value:Any):Int {
     if (value is Int) return value;
-    throw new Exception("Override must be an integer");
+    throw Exception("Override must be an integer");
   }
   static function boolValue(value:Any):Bool {
     if (value is Bool) return value;
-    throw new Exception("Override must be boolean");
+    throw Exception("Override must be boolean");
   }
   static function numberValue(value:Any):Float {
     if (value is Float) return value;
     if (value is Int) return value;
-    throw new Exception("Override must be numeric");
+    throw Exception("Override must be numeric");
   }
   static function vectorValue(item:ScriptOverrideRecord):Array<Float> {
-    var value = overrideValue(item) as? Array;
+    final value = overrideValue(item) as? Array;
     if (value == null) throw 'Override ${item.property} requires vector values';
     return [for (component in value) numberValue(component)];
   }

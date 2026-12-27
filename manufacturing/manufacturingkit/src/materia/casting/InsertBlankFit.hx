@@ -18,7 +18,7 @@ class InsertBlankFit {
   static inline final EPS_MM = 1e-8;
   public static function assess(body:InsertBody, blank:InsertBlank):InsertBlankFitResult {
     InsertSpec.InsertBodyCodec.validate(body);
-    var selected = switch blank {
+    final selected = switch blank {
       case InsertBlank.Unselected:
         return InsertBlankFitResult.Unselected;
       case Stock(_, solid, frame):
@@ -27,17 +27,17 @@ class InsertBlankFit {
     CastingSolid.CastingSolidCodec.validate(selected.solid);
     materia.assembly.AssemblyCodec.validateFrame(selected.frame);
     // Use the same normalized rigid rotation as the native frame realization.
-    var frame = F.fromRotationMatrix(selected.frame.x,
+    final frame = F.fromRotationMatrix(selected.frame.x,
       selected.frame.y,
       selected.frame.z,
       F.toRotationMatrix(selected.frame));
-    var solid = switch body {
+    final solid = switch body {
       case Primitive(solid):
         solid;
       case CrimpedSocket(_, _):
         return Unsupported("Retention-tail blank containment requires its exact formed profile");
     };
-    var points:Array<{x:Float, y:Float, z:Float}> = [];
+    final points:Array<{x:Float, y:Float, z:Float}> = [];
     switch solid {
       case Box(width, depth, height):
         for (x in [-width / 2,
@@ -52,22 +52,22 @@ class InsertBlankFit {
           }
         }
       case Cylinder(diameter, height):
-        var axis = F.transformVector(frame,
-          0, 0, 1),
-          start = F.transformPoint(frame, 0, 0, 0),
-          end = F.transformPoint(frame,
-            0,
-            0,
-            height),
-          radius = diameter / 2;
+        final axis = F.transformVector(frame,
+          0, 0, 1);
+        final start = F.transformPoint(frame, 0, 0, 0);
+        final end = F.transformPoint(frame,
+          0,
+          0,
+          height);
+        final radius = diameter / 2;
         switch selected.solid {
           case Cylinder(stockDiameter, stockHeight):
-            var transverse = Math.sqrt(axis.x * axis.x + axis.y * axis.y);
+            final transverse = Math.sqrt(axis.x * axis.x + axis.y * axis.y);
             if ((height + radius) * transverse
               > EPS_MM) {
               return Unsupported("Oblique cylinder-in-cylinder blank containment requires exact curved-solid qualification");
             }
-            var offset = Math.max(Math.sqrt(start.x * start.x + start.y * start.y),
+            final offset = Math.max(Math.sqrt(start.x * start.x + start.y * start.y),
               Math.sqrt(end.x * end.x + end.y * end.y));
             if (offset + radius > stockDiameter / 2 + EPS_MM || Math.min(start.z,
               end.z) - radius * transverse < -EPS_MM || Math.max(start.z,
@@ -77,16 +77,17 @@ class InsertBlankFit {
             }
             return Fits;
           case Box(width, depth, stockHeight):
-            var starts = [start.x, start.y, start.z],
-              ends = [end.x, end.y, end.z],
-              directions = [
-                axis.x,
-                axis.y,
-                axis.z
-              ];
-            var low = [-width / 2, -depth / 2, 0.0], high = [width / 2, depth / 2, stockHeight];
+            final starts = [start.x, start.y, start.z];
+            final ends = [end.x, end.y, end.z];
+            final directions = [
+              axis.x,
+              axis.y,
+              axis.z
+            ];
+            final low = [-width / 2, -depth / 2, 0.0];
+            final high = [width / 2, depth / 2, stockHeight];
             for (index in 0...3) {
-              var span = radius * Math.sqrt(Math.max(0, 1 - directions[index] * directions[index]));
+              final span = radius * Math.sqrt(Math.max(0, 1 - directions[index] * directions[index]));
               if (Math.min(starts[index], ends[index]) - span < low[index] - EPS_MM || Math.max(starts[index],
                 ends[index]) + span
                 > high[index] + EPS_MM) {

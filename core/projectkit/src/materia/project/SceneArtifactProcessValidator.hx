@@ -11,19 +11,19 @@ import materia.project.artifact.SceneArtifactTypes;
 class SceneArtifactProcessValidator {
   static function validatePrinting(job:SceneArtifactPrinting, data:SceneArtifactData):Void {
     function fail(detail:String):Void throw 'Scene artifact print job $detail';
-    var assemblyDefinition = data.assemblyDefinition;
+    final assemblyDefinition = data.assemblyDefinition;
     if (assemblyDefinition == null) {
       fail("needs the printer's assembly definition");
       return;
     }
-    var definition = AssemblyDefinitionFlattener.flattenView(assemblyDefinition);
-    var joints = new Map<String, String>();
+    final definition = AssemblyDefinitionFlattener.flattenView(assemblyDefinition);
+    final joints = Map<String, String>();
     for (joint in definition.joints) joints.set(joint.id, '${joint.type}');
-    var occurrences = [for (item in definition.occurrences) item.id];
+    final occurrences = [for (item in definition.occurrences) item.id];
     if (job.source == null || job.source == "") fail("has no program");
     if (job.axes == null || job.axes.length != 3) fail("needs three axes");
     for (index in 0...3) {
-      var axis = job.axes[index];
+      final axis = job.axes[index];
       if (!joints.exists(axis) || joints.get(axis) != "prismatic"
         || job.axes.indexOf(axis) != index) {
         fail('axis "$axis" is not a distinct prismatic joint');
@@ -55,7 +55,7 @@ class SceneArtifactProcessValidator {
     if (job.controller == null || job.controller.stepTickHz <= 0) fail("needs a controller step rate");
     if (job.deposit != null && !occurrences.contains(job.deposit))
       fail('shows what is printed on "${job.deposit}", which is no occurrence');
-    var shaped = new Map<String, Bool>();
+    final shaped = Map<String, Bool>();
     if (job.shaping != null) {
       for (shaper in job.shaping) {
         if (!job.axes.contains(shaper.axis) || shaped.exists(shaper.axis))
@@ -78,7 +78,8 @@ class SceneArtifactProcessValidator {
       }
     }
     if (job.heaters == null || job.heaters.length == 0 || job.heaters.length > 2) fail("needs one or two heaters");
-    var slots = new Map<Int, Bool>(), channels = new Map<String, Bool>();
+    final slots = Map<Int, Bool>();
+    final channels = Map<String, Bool>();
     for (heater in job.heaters) {
       if (heater.slot < 0 || heater.slot > 7
         || slots.exists(heater.slot)) {
@@ -159,7 +160,8 @@ class SceneArtifactProcessValidator {
       definition:Null<AssemblyDefinition>):Void {
     if (offsets == null) return;
     if (definition == null || offsets.length > 512) throw "Power-up sides require a bounded machine layout";
-    var flat = AssemblyDefinitionFlattener.flattenView(definition), seen = new Map<String, Bool>();
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final seen = Map<String, Bool>();
     for (entry in offsets) {
       if (entry == null || entry.homeSwitch == null
         || !SceneArtifactValidator.finite(entry.offset)) {
@@ -188,14 +190,16 @@ class SceneArtifactProcessValidator {
       definition:Null<AssemblyDefinition>):Void {
     if (offsets == null) return;
     if (definition == null || offsets.length > 512) throw "Power-up offsets require a bounded machine layout";
-    var flat = AssemblyDefinitionFlattener.flattenView(definition), seen = new Map<String, Bool>();
+    final flat = AssemblyDefinitionFlattener.flattenView(definition);
+    final seen = Map<String, Bool>();
     for (entry in offsets) {
       if (entry == null || entry.joint == null || seen.exists(entry.joint)
         || !SceneArtifactValidator.finite(entry.offset)) {
         throw "Power-up offsets require distinct joints and finite SI displacements";
       }
       seen.set(entry.joint, true);
-      var found = false, home = false;
+      var found = false;
+      var home = false;
       for (joint in flat.joints) {
         if (joint.id == entry.joint && '${joint.type}' == "prismatic") found = true;
       }
@@ -241,10 +245,11 @@ class SceneArtifactProcessValidator {
       }
     }
     if (definition == null) throw "Scene artifact machining job needs the machine's assembly definition";
-    var occurrences = new Map<String, Bool>(), joints = new Map<String, Bool>();
+    final occurrences = Map<String, Bool>();
+    final joints = Map<String, Bool>();
     for (occurrence in definition.occurrences) occurrences.set(occurrence.id, true);
     for (joint in definition.joints) joints.set(joint.id, true);
-    var setupIds = new Map<String, Bool>();
+    final setupIds = Map<String, Bool>();
     if (machining.setupJoints != null) {
       for (condition in machining.setupJoints) {
         if (!joints.exists(condition.joint) || setupIds.exists(condition.joint)
@@ -262,7 +267,7 @@ class SceneArtifactProcessValidator {
     }
     if (machining.axes == null || machining.axes.length != 3) fail("needs three axes");
     for (index in 0...3) {
-      var axis = machining.axes[index];
+      final axis = machining.axes[index];
       if (!joints.exists(axis) || machining.axes.indexOf(axis) != index) fail('axis "$axis" is not a distinct joint');
     }
     if (machining.rotaryAxis != null
@@ -271,9 +276,10 @@ class SceneArtifactProcessValidator {
     }
     if (machining.kinematicPreview == true) {
       for (axis in machining.axes) {
-        var limit:materia.assembly.AssemblyDefinition.AssemblyJointLimits = [for (j in definition.joints) if (j.id
+        final limit:materia.assembly.AssemblyDefinition.AssemblyJointLimits = [for (j in definition.joints) if (j.id
           == axis) j.limits][0];
-        var velocity = limit.velocity, acceleration = limit.acceleration;
+        final velocity = limit.velocity;
+        final acceleration = limit.acceleration;
         if (velocity == null || acceleration == null
           || !SceneArtifactValidator.finite(velocity) || !SceneArtifactValidator.finite(acceleration) || velocity <= 0
           || acceleration
@@ -284,7 +290,7 @@ class SceneArtifactProcessValidator {
     }
     if (!occurrences.exists(machining.spindle)) fail('spindle "${machining.spindle}" is not an occurrence');
     if (machining.stocks == null) fail("needs a stock occurrence list");
-    var stockIds = new Map<String, Bool>();
+    final stockIds = Map<String, Bool>();
     for (stock in machining.stocks) {
       if (!occurrences.exists(stock)) fail('stock "$stock" is not an occurrence');
       if (stockIds.exists(stock)) fail('stock "$stock" is listed more than once');
@@ -306,13 +312,13 @@ class SceneArtifactProcessValidator {
       || !SceneArtifactValidator.finite(machining.workOffset[2])) {
       fail("needs a finite work offset");
     }
-    var load = machining.loadPosition;
+    final load = machining.loadPosition;
     if (load != null
       && (load.length != 3 || !SceneArtifactValidator.finite(load[0]) || !SceneArtifactValidator.finite(load[1])
       || !SceneArtifactValidator.finite(load[2]))) {
       fail("needs a finite three-axis load position");
     }
-    var offsets = new Map<Int, Bool>();
+    final offsets = Map<Int, Bool>();
     offsets.set(54, true);
     if (machining.workOffsets != null) {
       for (entry in machining.workOffsets) {
@@ -326,13 +332,13 @@ class SceneArtifactProcessValidator {
         offsets.set(entry.number, true);
       }
     }
-    var stockSpacing = machining.stockSpacing;
+    final stockSpacing = machining.stockSpacing;
     if (stockSpacing != null
       && (!SceneArtifactValidator.finite(stockSpacing) || stockSpacing <= 0)) {
       fail("needs positive finite stock spacing");
     }
-    var targetIds = new Map<String, Bool>();
-    var targets = machining.targets;
+    final targetIds = Map<String, Bool>();
+    final targets = machining.targets;
     if (targets != null) {
       if (machining.target != null) fail("cannot combine legacy target and per-part targets");
       for (entry in targets) {
@@ -350,7 +356,7 @@ class SceneArtifactProcessValidator {
       }
     }
     if (machining.tools == null || machining.tools.length == 0) fail("needs a tool table");
-    var numbers = new Map<Int, Bool>();
+    final numbers = Map<Int, Bool>();
     for (tool in machining.tools) {
       if (tool.number <= 0
         || numbers.exists(tool.number)) {
@@ -375,7 +381,7 @@ class SceneArtifactProcessValidator {
       && !parts.exists(machining.target)) {
       fail('target "${machining.target}" is not one of its parts');
     }
-    var controller = machining.controller;
+    final controller = machining.controller;
     if (controller != null && controller.stepTickHz < 1) fail("has a controller with no step rate");
   }
 }

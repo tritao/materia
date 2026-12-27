@@ -72,18 +72,20 @@ class DatumFixtureLocation {
       face:materia.assembly.AssemblyRecord.AssemblyFrame,
       panel:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement,
       fixings:Array<InsertFixtureFixing>):DatumLocationPlan {
-    var thickness = panel.panel.stock.measuredThickness;
-    var surface = DatumFixtures.contactSurface(panel, face);
+    final thickness = panel.panel.stock.measuredThickness;
+    final surface = DatumFixtures.contactSurface(panel, face);
     if (surface == null) throw "Insert face is not on its panel contact plane: " + source.id;
-    var basis = contactBasis(source, sourceToMold, face), inverse = F.inverse(panel.pose);
-    var outline = materia.tooling.panel.PanelContours.outside(panel.panel);
-    var footprint = footprintBounds(basis.footprint);
+    final basis = contactBasis(source, sourceToMold, face);
+    final inverse = F.inverse(panel.pose);
+    final outline = materia.tooling.panel.PanelContours.outside(panel.panel);
+    final footprint = footprintBounds(basis.footprint);
     if (footprint != null) {
-      var xs:Array<Float> = [], ys:Array<Float> = [];
+      final xs:Array<Float> = [];
+      final ys:Array<Float> = [];
       for (x in [footprint.x, footprint.x + footprint.width]) {
         for (y in [footprint.y, footprint.y + footprint.depth]) {
-          var world = F.transformPoint(basis.frame, x, y, basis.planeZ);
-          var local = F.transformPoint(inverse, world.x, world.y, world.z);
+          final world = F.transformPoint(basis.frame, x, y, basis.planeZ);
+          final local = F.transformPoint(inverse, world.x, world.y, world.z);
           xs.push(local.x);
           ys.push(local.y);
         }
@@ -95,16 +97,16 @@ class DatumFixtureLocation {
         throw "Insert contact footprint is outside its receiver panel: " + source.id;
       }
     }
-    var bounds = materia.casting.CastingProfileGeometry.bounds(outline);
-    var piece = materia.tooling.casting.CastingMoldPlanner.box(bounds.width,
+    final bounds = materia.casting.CastingProfileGeometry.bounds(outline);
+    final piece = materia.tooling.casting.CastingMoldPlanner.box(bounds.width,
       bounds.height,
       thickness,
       F.compose(panel.pose, F.translation(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0)));
-    var cuts:Array<MoldVolumeCut> = [];
+    final cuts:Array<MoldVolumeCut> = [];
     for (operation in panel.panel.operations) {
       if (operation.kind
         != materia.tooling.panel.PanelPlan.PanelOperationKind.OutsideProfile) {
-        var z = operation.side
+        final z = operation.side
           == materia.tooling.ToolingEnums.MachiningSide.PositiveZ ? thickness - operation.depth : 0.0;
         cuts.push({operation: operation, pose: F.compose(panel.pose, F.translation(0, 0, z))});
       }
@@ -115,13 +117,14 @@ class DatumFixtureLocation {
   static function contactBasis(source:CastingToolingInsert,
       sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
       face:materia.assembly.AssemblyRecord.AssemblyFrame):ContactBasis {
-    var normal = F.transformVector(face, 0, 0, 1);
-    var downward = Math.abs(normal.x) < EPS && Math.abs(normal.y) < EPS && Math.abs(normal.z + 1) < EPS;
-    var frame = downward ? F.identity() : F.compose(face, F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
-    var stock = F.compose(sourceToMold,
-      source.pose),
-      mouth = materia.casting.InsertSpec.InsertBodyCodec.mouth(source.body);
-    var scale = switch mouth {
+    final normal = F.transformVector(face, 0, 0, 1);
+    final downward = Math.abs(normal.x) < EPS && Math.abs(normal.y) < EPS && Math.abs(normal.z + 1) < EPS;
+    final frame = downward
+      ? F.identity() : F.compose(face, F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
+    final stock = F.compose(sourceToMold,
+      source.pose);
+    final mouth = materia.casting.InsertSpec.InsertBodyCodec.mouth(source.body);
+    final scale = switch mouth {
       case Box(width, depth, height):
         Math.max(width, Math.max(depth, height));
       case Cylinder(diameter, height):
@@ -131,7 +134,7 @@ class DatumFixtureLocation {
     switch mouth {
       case Box(width, depth, height):
         try {
-          var bounds = materia.tooling.casting.CastingMoldPlanner.box(width,
+          final bounds = materia.tooling.casting.CastingMoldPlanner.box(width,
             depth,
             height,
             F.compose(F.inverse(frame), stock));
@@ -148,7 +151,7 @@ class DatumFixtureLocation {
           footprint = ContactFootprint.Unsupported("Oblique steel contact needs an exact finite-face contact model");
         }
       case Cylinder(diameter, _):
-        var center = F.transformPoint(F.inverse(frame), face.x, face.y, face.z);
+        final center = F.transformPoint(F.inverse(frame), face.x, face.y, face.z);
         footprint = ContactFootprint.Disk(center.x, center.y, diameter / 2);
     };
     return {frame: frame, planeZ: downward ? face.z : 0, footprint: footprint, referenceLengthMm: scale};
@@ -176,13 +179,15 @@ class DatumFixtureLocation {
       case ContactFootprint.Unsupported(_):
         return null;
       case ContactFootprint.Disk(x, y, radius):
-        var nearestX = Math.max(patch.x, Math.min(x, patch.x + patch.width));
-        var nearestY = Math.max(patch.y, Math.min(y, patch.y + patch.depth));
-        var dx = nearestX - x, dy = nearestY - y, margin = radius - Math.sqrt(dx * dx + dy * dy);
+        final nearestX = Math.max(patch.x, Math.min(x, patch.x + patch.width));
+        final nearestY = Math.max(patch.y, Math.min(y, patch.y + patch.depth));
+        final dx = nearestX - x;
+        final dy = nearestY - y;
+        final margin = radius - Math.sqrt(dx * dx + dy * dy);
         if (margin <= 0) return null;
-        var inset = Math.min(Math.min(patch.width / 4, patch.depth / 4), margin / (4 * Math.sqrt(2)));
-        var centerX = Math.max(patch.x + inset, Math.min(nearestX, patch.x + patch.width - inset));
-        var centerY = Math.max(patch.y + inset, Math.min(nearestY, patch.y + patch.depth - inset));
+        final inset = Math.min(Math.min(patch.width / 4, patch.depth / 4), margin / (4 * Math.sqrt(2)));
+        final centerX = Math.max(patch.x + inset, Math.min(nearestX, patch.x + patch.width - inset));
+        final centerY = Math.max(patch.y + inset, Math.min(nearestY, patch.y + patch.depth - inset));
         return {x: centerX - inset, y: centerY - inset, z: 0, width: 2 * inset, depth: 2 * inset, height: 1};
     }
   }
@@ -195,40 +200,46 @@ class DatumFixtureLocation {
       cuts:Array<MoldVolumeCut>,
       hasProfiles:Bool,
       fixings:Array<InsertFixtureFixing>):DatumLocationPlan {
-    var pose = F.compose(sourceToMold, source.pose), basis = contactBasis(source, sourceToMold, face);
-    var inverse = F.inverse(basis.frame), localPose = F.compose(inverse, pose), plane = basis.planeZ;
-    var origin:FixtureVector = {x: face.x, y: face.y, z: face.z};
-    var scale = basis.referenceLengthMm;
-    var contacts:Array<FixtureConstraint> = [], reasons:Array<String> = [], patches:Array<Box3> = [];
+    final pose = F.compose(sourceToMold, source.pose);
+    final basis = contactBasis(source, sourceToMold, face);
+    final inverse = F.inverse(basis.frame);
+    final localPose = F.compose(inverse, pose);
+    final plane = basis.planeZ;
+    final origin:FixtureVector = {x: face.x, y: face.y, z: face.z};
+    final scale = basis.referenceLengthMm;
+    final contacts:Array<FixtureConstraint> = [];
+    final reasons:Array<String> = [];
+    var patches:Array<Box3> = [];
     if (basis.footprint is ContactFootprint.Unsupported(reason)) {
       reasons.push(reason);
     }
     if (hasProfiles) reasons.push("Profile-derived datum contact needs an exact finite-face contact model");
     if (reasons.length == 0) {
-      var footprint = footprintBounds(basis.footprint);
+      final footprint = footprintBounds(basis.footprint);
       if (footprint == null) throw "Missing datum fixture footprint bounds";
       for (world in pieces) {
-        var piece = materia.tooling.casting.CastingMoldPlanner.box(world.width,
+        final piece = materia.tooling.casting.CastingMoldPlanner.box(world.width,
           world.depth,
           world.height,
           F.compose(inverse, F.translation(world.x + world.width / 2, world.y + world.depth / 2, world.z)));
         if (Math.abs(piece.z + piece.height - plane) <= EPS) {
-          var patch = BoxAlgebra.intersection(footprint,
+          final patch = BoxAlgebra.intersection(footprint,
             {x: piece.x, y: piece.y, z: 0, width: piece.width, depth: piece.depth, height: 1});
           if (patch != null) patches.push(patch);
         }
       }
-      var excluded:Array<Box3> = [];
+      final excluded:Array<Box3> = [];
       for (hole in InsertFixturePlanner.holes(source)) {
-        var entry = F.compose(localPose, hole.frame), axis = F.transformVector(entry, 0, 0, 1);
-        var end = F.transformPoint(entry, 0, 0, hole.depth);
+        final entry = F.compose(localPose, hole.frame);
+        final axis = F.transformVector(entry, 0, 0, 1);
+        final end = F.transformPoint(entry, 0, 0, hole.depth);
         var diameter = hole.thread?.majorDiameter ?? hole.diameter;
         if (hole.counterbore != null) diameter = Math.max(diameter, hole.counterbore.diameter);
         if (hole.relief != null) diameter = Math.max(diameter, hole.relief.diameter);
-        var radius = diameter / 2;
-        var rx = radius * Math.sqrt(Math.max(0, 1 - axis.x * axis.x));
-        var ry = radius * Math.sqrt(Math.max(0, 1 - axis.y * axis.y));
-        var rz = radius * Math.sqrt(Math.max(0, 1 - axis.z * axis.z));
+        final radius = diameter / 2;
+        final rx = radius * Math.sqrt(Math.max(0, 1 - axis.x * axis.x));
+        final ry = radius * Math.sqrt(Math.max(0, 1 - axis.y * axis.y));
+        final rz = radius * Math.sqrt(Math.max(0, 1 - axis.z * axis.z));
         if (plane >= Math.min(entry.z,
           end.z) - rz - EPS && plane <= Math.max(entry.z, end.z) + rz + EPS) {
           excluded.push({
@@ -242,12 +253,14 @@ class DatumFixtureLocation {
         }
       }
       for (cut in cuts) {
-        var b = materia.casting.CastingProfileGeometry.bounds(cut.operation.contour);
-        var xs:Array<Float> = [], ys:Array<Float> = [], zs:Array<Float> = [];
+        final b = materia.casting.CastingProfileGeometry.bounds(cut.operation.contour);
+        final xs:Array<Float> = [];
+        final ys:Array<Float> = [];
+        final zs:Array<Float> = [];
         for (x in [b.x, b.x + b.width]) {
           for (y in [b.y, b.y + b.height]) {
             for (z in [0.0, cut.operation.depth]) {
-              var point = F.transformPoint(F.compose(inverse, cut.pose), x, y, z);
+              final point = F.transformPoint(F.compose(inverse, cut.pose), x, y, z);
               xs.push(point.x);
               ys.push(point.y);
               zs.push(point.z);
@@ -273,14 +286,14 @@ class DatumFixtureLocation {
           b) -> std.Comparison.compare(materia.tooling.ToolingCodec.canonical(a),
           materia.tooling.ToolingCodec.canonical(b)));
       }
-      var certified:Array<Box3> = [];
+      final certified:Array<Box3> = [];
       for (candidate in BoxAlgebra.subtract(patches, excluded)) {
-        var patch = certifiedPatch(basis.footprint, candidate);
+        final patch = certifiedPatch(basis.footprint, candidate);
         if (patch != null) certified.push(patch);
       }
       patches = certified;
       patches.sort((a, b) -> {
-        var area = std.Comparison.compare(b.width * b.depth, a.width * a.depth);
+        final area = std.Comparison.compare(b.width * b.depth, a.width * a.depth);
         return area != 0 ? area : std.Comparison.compare(materia.tooling.ToolingCodec.canonical(a),
           materia.tooling.ToolingCodec.canonical(b));
       });
@@ -289,7 +302,7 @@ class DatumFixtureLocation {
         reasons.push("No finite contact patch certified outside the source holes and datum cuts");
       }
       else {
-        var patch = patches[0];
+        final patch = patches[0];
         // Three non-collinear interior witnesses span the continuous plane's row space.
         for (index in 0...3) {
           contacts.push({
@@ -306,7 +319,7 @@ class DatumFixtureLocation {
       }
     }
     for (fixing in fixings) {
-      var axis = F.transformVector(fixing.entry, 0, 0, 1);
+      final axis = F.transformVector(fixing.entry, 0, 0, 1);
       contacts.push({
         id: fixing.hardwareId,
         sourceId: fixing.hardwareId,
@@ -326,7 +339,7 @@ class DatumFixtureLocation {
   }
 
   public static function validation(insertId:String, location:DatumLocationPlan):ToolingValidation {
-    var rule = "tooling.fixture.location." + insertId;
+    final rule = "tooling.fixture.location." + insertId;
     if (location.unsupportedReasons.length > 0) {
       return {
         rule: rule,
@@ -337,7 +350,7 @@ class DatumFixtureLocation {
         evidence: []
       };
     }
-    var directions:Array<String> = [];
+    final directions:Array<String> = [];
     for (motion in location.report.freeMotions) {
       for (coordinate in motion.affectedCoordinates) {
         if (!directions.contains(coordinate)) directions.push(coordinate);

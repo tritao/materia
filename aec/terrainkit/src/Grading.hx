@@ -66,25 +66,22 @@ struct Grading {
 
 /** One bounded grade in the project frame. */
 class Platform {
-  public final id:String;
-  public final level:Float;
   public final spec:Grading;
   public final shape:GradeFootprint;
   internal final plane:Surface;
 
-  public function new(id:String, level:Float, g:Grading) {
-    this.id = id;
-    this.level = level;
-    shape = g.footprint ?? new GradeFootprint([[
-      new Vertex(g.west, g.south, 0),
-      new Vertex(g.east(), g.south, 0),
-      new Vertex(g.east(), g.north(), 0),
-      new Vertex(g.west, g.north(), 0)
+  public function new(public final id:String, public final level:Float, g:Grading) {
+    shape = g.footprint ?? GradeFootprint([[
+      Vertex(g.west, g.south, 0),
+      Vertex(g.east(), g.south, 0),
+      Vertex(g.east(), g.north(), 0),
+      Vertex(g.west, g.north(), 0)
     ]]);
-    spec = new Grading(true, g.west, g.south, g.width, g.depth, g.slopeX, g.slopeY, g.edge, g.batter, g.thickness,
+    spec = Grading(true, g.west, g.south, g.width, g.depth, g.slopeX, g.slopeY, g.edge, g.batter, g.thickness,
       g.pitBatter, shape, g.base);
-    final sx = g.slopeX / 100, sy = g.slopeY / 100;
-    plane = new Surface(sx, sy, level - sx * shape.west - sy * shape.south);
+    final sx = g.slopeX / 100;
+    final sy = g.slopeY / 100;
+    plane = Surface(sx, sy, level - sx * shape.west - sy * shape.south);
   }
 }
 
@@ -97,7 +94,7 @@ internal struct Surface {
   public final channel:Int = 0; // Positive path ID or negative wall base panel ID, both 1-based
 
   public function value(p:Vertex):Float return ground ? p.z : x * p.x + y * p.y + z;
-  public function plus(b:Surface, k:Float):Surface return new Surface(x + k * b.x, y + k * b.y, z + k * b.z);
+  public function plus(b:Surface, k:Float):Surface return Surface(x + k * b.x, y + k * b.y, z + k * b.z);
 }
 
 internal struct Patch {
@@ -113,7 +110,7 @@ internal struct Patch {
       final e = a.value(q) - b.value(q);
       if (d * e < 0) {
         final t = d / (d - e);
-        result.push(new Vertex(p.x + t * (q.x - p.x), p.y + t * (q.y - p.y), p.z + t * (q.z - p.z)));
+        result.push(Vertex(p.x + t * (q.x - p.x), p.y + t * (q.y - p.y), p.z + t * (q.z - p.z)));
       }
       if (e >= 0) result.push(q);
       d = e;
@@ -124,35 +121,36 @@ internal struct Patch {
 
   /** Select the lower or higher surface, splitting only where they cross. */
   public function select(other:Surface, lower:Bool, out:Array<Patch>):Void {
-    final a = lower ? other : plane, b = lower ? plane : other;
+    final a = lower ? other : plane;
+    final b = lower ? plane : other;
     if (!poly.exists(p -> a.value(p) < b.value(p))) out.push(this);
     else if (!poly.exists(p -> a.value(p) > b.value(p))) {
-      out.push(new Patch(poly, other));
+      out.push(Patch(poly, other));
     }
     else {
-      out.push(new Patch(half(poly, a, b), plane));
-      out.push(new Patch(half(poly, b, a), other));
+      out.push(Patch(half(poly, a, b), plane));
+      out.push(Patch(half(poly, b, a), other));
     }
   }
 
   /** Axis cuts already isolate the rectangle. Beyond a corner the two
       perpendicular slopes meet at a mitre, along the equal-distance line. */
   public function ramp(r:Excavation, midX:Float, midY:Float, ratio:Float, platform:Bool, out:Array<Patch>):Void {
-    final dx = midX < r.west ? new Surface(-1, 0, r.west) : midX > r.east ? new Surface(1, 0, -r.east) : new Surface(0,
+    final dx = midX < r.west ? Surface(-1, 0, r.west) : midX > r.east ? Surface(1, 0, -r.east) : Surface(0,
       0, 0);
-    final dy = midY < r.south ? new Surface(0, -1, r.south) : midY > r.north ? new Surface(0, 1,
-      -r.north) : new Surface(0, 0, 0);
+    final dy = midY < r.south ? Surface(0, -1, r.south) : midY > r.north ? Surface(0, 1,
+      -r.north) : Surface(0, 0, 0);
     final distances:Array<Patch> = [];
-    new Patch(poly, dx).select(dy, false, distances);
+    Patch(poly, dx).select(dy, false, distances);
     for (d in distances) {
       if (platform) {
         // Clamp the survey between the falling fill and rising cut planes.
         final upper:Array<Patch> = [];
-        new Patch(d.poly, new Surface(0, 0, 0, true)).select(plane.plus(d.plane, 1 / ratio), true, upper);
+        Patch(d.poly, Surface(0, 0, 0, true)).select(plane.plus(d.plane, 1 / ratio), true, upper);
         for (u in upper) u.select(plane.plus(d.plane, -1 / ratio), false, out);
       } else {
-        final cap = new Surface(0, 0, r.bottom).plus(d.plane, 1 / ratio);
-        new Patch(d.poly, plane).select(cap, true, out);
+        final cap = Surface(0, 0, r.bottom).plus(d.plane, 1 / ratio);
+        Patch(d.poly, plane).select(cap, true, out);
       }
     }
   }
@@ -163,18 +161,19 @@ internal struct Patch {
     var cell = poly;
     final unchanged:Array<Patch> = [];
     for (s in planes) {
-      final a = cut ? plane : s, b = cut ? s : plane;
+      final a = cut ? plane : s;
+      final b = cut ? s : plane;
       if (!cell.exists(p -> a.value(p) - b.value(p) > 1e-7)) {
         out.push(this);
         return;
       }
       if (cell.exists(p -> b.value(p) - a.value(p) > 1e-7)) {
-        unchanged.push(new Patch(half(cell, b, a), plane));
+        unchanged.push(Patch(half(cell, b, a), plane));
         cell = half(cell, a, b);
       }
     }
     for (piece in unchanged) out.push(piece);
-    var inside = [new Patch(cell, planes[0])];
+    var inside = [Patch(cell, planes[0])];
     for (i in 1...planes.length) {
       final next:Array<Patch> = [];
       for (part in inside) part.select(planes[i], !cut, next);
@@ -192,11 +191,15 @@ internal struct Patch {
     for (i in 0...shape.edges.length) {
       if (shape.owners[i] != region || shape.treatment(i, fallback) != "batter") continue;
       final e = shape.edges[i];
-      final dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
-      final len = Math.sqrt(dx * dx + dy * dy), x = dx / len, y = dy / len;
-      final along = new Surface(x, y, -x * e.a.x - y * e.a.y);
-      final normal = new Surface(-y, x, y * e.a.x - x * e.a.y);
-      final start = new Surface(0, 0, pad.value(e.a)), end = new Surface(0, 0, pad.value(e.b));
+      final dx = e.b.x - e.a.x;
+      final dy = e.b.y - e.a.y;
+      final len = Math.sqrt(dx * dx + dy * dy);
+      final x = dx / len;
+      final y = dy / len;
+      final along = Surface(x, y, -x * e.a.x - y * e.a.y);
+      final normal = Surface(-y, x, y * e.a.x - x * e.a.y);
+      final start = Surface(0, 0, pad.value(e.a));
+      final end = Surface(0, 0, pad.value(e.b));
       final grade = start.plus(along, pad.x * x + pad.y * y);
       for (cut in passes) {
         final k = (cut ? 1 : -1) / ratio;
@@ -204,7 +207,7 @@ internal struct Patch {
           grade.plus(normal, k),
           grade.plus(normal, -k),
           start.plus(along, -k),
-          end.plus(new Surface(x, y, along.z - len), k)
+          end.plus(Surface(x, y, along.z - len), k)
         ];
         final next:Array<Patch> = [];
         for (part in parts) part.envelope(planes, cut, next);
@@ -217,8 +220,8 @@ internal struct Patch {
   // Apply the highest fill, then the lowest cut. Where they disagree
   // there is no surface that can satisfy both requested batter ratios.
   static function combine(poly:Array<Vertex>, pads:Array<Platform>, owner:Int):Result<Array<Patch>, String> {
-    if (owner >= 0) return Ok([new Patch(poly, pads[owner].plane)]);
-    var parts = [new Patch(poly, new Surface(0, 0, 0, true))];
+    if (owner >= 0) return Ok([Patch(poly, pads[owner].plane)]);
+    var parts = [Patch(poly, Surface(0, 0, 0, true))];
     final regions = [for (p in pads) p.shape.region(poly)];
     for (cut in [false, true]) {
       for (i in 0...pads.length) {
@@ -241,41 +244,43 @@ internal struct Patch {
 
   public static function form(poly:Array<Vertex>, mx:Float, my:Float, grade:Null<Float>, g:Grading,
       pits:Array<Excavation>, limit:Float, region:Int, pads:Array<Platform>, owner:Int):Result<Array<Patch>, String> {
-    final ground = new Surface(0, 0, 0, true);
+    final ground = Surface(0, 0, 0, true);
     var parts:Array<Patch> = [];
     if (pads.length > 0) parts = try combine(poly, pads, owner);
-    else if (grade == null) parts.push(new Patch(poly, ground));
-    else if (!g.bounded) parts.push(new Patch(poly, new Surface(0, 0, grade)));
+    else if (grade == null) parts.push(Patch(poly, ground));
+    else if (!g.bounded) parts.push(Patch(poly, Surface(0, 0, grade)));
     else if (g.footprint != null) {
-      final sx = g.slopeX / 100, sy = g.slopeY / 100;
-      final pad = new Surface(sx, sy, grade - sx * g.footprint.west - sy * g.footprint.south);
+      final sx = g.slopeX / 100;
+      final sy = g.slopeY / 100;
+      final pad = Surface(sx, sy, grade - sx * g.footprint.west - sy * g.footprint.south);
       if (region >= 0) {
-        parts = banks([new Patch(poly, ground)], pad, g.footprint, g.batter, region, g.edge, [
+        parts = banks([Patch(poly, ground)], pad, g.footprint, g.batter, region, g.edge, [
           true,
           false
         ]);
       }
       else {
-        parts.push(new Patch(poly, pad));
+        parts.push(Patch(poly, pad));
       }
     } else {
       final x = mx < g.west ? g.west : mx > g.east() ? g.east() : mx;
       final y = my < g.south ? g.south : my > g.north() ? g.north() : my;
-      final sx = x == mx ? g.slopeX / 100 : 0.0, sy = y == my ? g.slopeY / 100 : 0.0;
+      final sx = x == mx ? g.slopeX / 100 : 0.0;
+      final sy = y == my ? g.slopeY / 100 : 0.0;
       final base = grade + (x - g.west) * g.slopeX / 100 + (y - g.south) * g.slopeY / 100;
-      final pad = new Patch(poly, new Surface(sx, sy, base - sx * mx - sy * my));
+      final pad = Patch(poly, Surface(sx, sy, base - sx * mx - sy * my));
       if (mx == x && my == y) parts.push(pad);
       else if (g.edge == "batter") {
-        pad.ramp(new Excavation(g.west, g.south, g.east(), g.north(), grade), mx, my,
+        pad.ramp(Excavation(g.west, g.south, g.east(), g.north(), grade), mx, my,
           g.batter, true, parts);
       }
       else {
-        parts.push(new Patch(poly, ground));
+        parts.push(Patch(poly, ground));
       }
     }
     if (limit.isFinite()) {
       final capped:Array<Patch> = [];
-      for (part in parts) part.select(new Surface(0, 0, limit), true, capped);
+      for (part in parts) part.select(Surface(0, 0, limit), true, capped);
       parts = capped;
     }
     if (g.pitBatter > 0) {
@@ -294,14 +299,14 @@ internal struct Patch {
   }
 
   internal static function trenchBanks(parts:Array<Patch>, shape:GradeFootprint, bottom:Float, ratio:Float):Array<Patch>
-    return banks(parts, new Surface(0, 0, bottom), shape, ratio, 0, "batter", [true]);
+    return banks(parts, Surface(0, 0, bottom), shape, ratio, 0, "batter", [true]);
 
   public function splitDepth():Array<Patch> {
-    final ground = new Surface(0, 0, 0, true);
+    final ground = Surface(0, 0, 0, true);
     if (plane.ground || !poly.exists(p -> p.z < plane.value(p))
       || !poly.exists(p -> p.z > plane.value(p))) {
       return [this];
     }
-    return [new Patch(half(poly, ground, plane), plane), new Patch(half(poly, plane, ground), plane)];
+    return [Patch(half(poly, ground, plane), plane), Patch(half(poly, plane, ground), plane)];
   }
 }

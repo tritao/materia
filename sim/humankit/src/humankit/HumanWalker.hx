@@ -17,7 +17,6 @@ class HumanWalker {
    */
   static inline final BLEND_SECONDS:Float = 0.3;
 
-  public final character:HumanCharacter;
   public final gait:HumanGait;
   /** The gait of a walk that carries something, when the character has a clip for it; see setCarrying. */
   public final carryGait:Null<HumanGait>;
@@ -57,20 +56,19 @@ class HumanWalker {
   var retreating:Bool = false;
 
   /** Measures the walk clip's gait and starts the character idling at the origin. */
-  public function new(character:HumanCharacter, walkClip:String = "walk", idleClip:String = "idle") {
-    this.character = character;
-    var walk = character.asset.clipIndex(walkClip);
-    var idle = character.asset.clipIndex(idleClip);
+  public function new(public final character:HumanCharacter, walkClip:String = "walk", idleClip:String = "idle") {
+    final walk = character.asset.clipIndex(walkClip);
+    final idle = character.asset.clipIndex(idleClip);
     if (walk < 0 || idle < 0) throw 'The character needs "$walkClip" and "$idleClip" clips';
-    var holds = character.legsAreChains();
+    final holds = character.legsAreChains();
     gait = HumanGait.measure(character.asset, character.rig, walk, false, idle, holds);
     routeGait = gait;
-    var carry = character.asset.clipIndex("walk_carry");
+    final carry = character.asset.clipIndex("walk_carry");
     carryGait = carry < 0 ? null : HumanGait.measure(character.asset, character.rig, carry, false, idle, holds);
-    var back = character.asset.clipIndex("walk_bwd");
+    final back = character.asset.clipIndex("walk_bwd");
     backGait = back < 0 ? null : HumanGait.measure(character.asset, character.rig, back, true, idle, holds);
-    var left = HumanTurn.measure(character.asset, character.rig, character.asset.clipIndex("turn90_l"));
-    var right = HumanTurn.measure(character.asset, character.rig, character.asset.clipIndex("turn90_r"));
+    final left = HumanTurn.measure(character.asset, character.rig, character.asset.clipIndex("turn90_l"));
+    final right = HumanTurn.measure(character.asset, character.rig, character.asset.clipIndex("turn90_r"));
     // Each is used for the direction it turns, whatever its name says.
     turnLeft = left != null && left.angle > 0.0 ? left : right != null && right.angle > 0.0 ? right : null;
     turnRight = right != null && right.angle < 0.0 ? right : left != null && left.angle < 0.0 ? left : null;
@@ -100,7 +98,7 @@ class HumanWalker {
     facing = null;
     preserveHeading = false;
     retreating = false;
-    var carryWalk = carryGait;
+    final carryWalk = carryGait;
     routeGait = carrying && carryWalk != null ? carryWalk : gait;
     character.player.play(routeGait.clip, BLEND_SECONDS, true, routeGait.startTime);
   }
@@ -117,7 +115,7 @@ class HumanWalker {
    * than snapping to it, so what it carries does not swing.
    */
   public function continueAlong(route:Array<Array<Float>>, metresPerSecond:Float):Void {
-    var current = heading;
+    final current = heading;
     follow(route, metresPerSecond);
     heading = current;
   }
@@ -128,7 +126,7 @@ class HumanWalker {
     preserveHeading = true;
     retreating = true;
     // Backwards on the character's own backward walk, or else sliding in the idle pose.
-    var backWalk = backGait;
+    final backWalk = backGait;
     if (backWalk != null) routeGait = backWalk;
     character.player.play(backWalk?.clip ?? idleClip,
       BLEND_SECONDS,
@@ -170,7 +168,7 @@ class HumanWalker {
 
   /** Turns in place at turnRate, including after a route has ended. */
   public function face(angle:Float):Void {
-    var target = wrap(angle);
+    final target = wrap(angle);
     if (facing != null && turnsLeft > 0 && Math.abs(wrap(target - facing)) < 0.01) return;
     facing = target;
     planTurnClips();
@@ -183,12 +181,12 @@ class HumanWalker {
   function planTurnClips():Void {
     turnsLeft = 0;
     turnPlaying = null;
-    var target = facing;
+    final target = facing;
     if (walking || target == null) return;
-    var delta = wrap(target - heading);
-    var clip = delta > 0.0 ? turnLeft : turnRight;
+    final delta = wrap(target - heading);
+    final clip = delta > 0.0 ? turnLeft : turnRight;
     if (clip == null) return;
-    var steps = Math.min(2.0, Math.floor(Math.abs(delta) / Math.abs(clip.angle) + 0.33)).toInt();
+    final steps = Math.min(2.0, Math.floor(Math.abs(delta) / Math.abs(clip.angle) + 0.33)).toInt();
     if (steps < 1) return;
     turnsLeft = steps;
     turnSign = delta > 0.0 ? 1.0 : -1.0;
@@ -204,8 +202,8 @@ class HumanWalker {
    * in between while the walk fades in or out. A planted foot is held in the world while this is high.
    */
   public function stanceShare():Float {
-    var weight = character.player.fadeWeight();
-    var playing = character.player.currentClip();
+    final weight = character.player.fadeWeight();
+    final playing = character.player.currentClip();
     return playing == idleClip ? weight : (character.player.fading() ? 1.0 - weight : 0.0);
   }
 
@@ -231,10 +229,10 @@ class HumanWalker {
   /** Moves along the route and advances the animation by seconds. */
   public function advance(seconds:Float):Void {
     if (walking) {
-      var length = distances[distances.length - 1];
+      final length = distances[distances.length - 1];
       // Accelerate from rest over the fade into the walk; brake at the
       // same rate to stop exactly at the end of an open route.
-      var acceleration = speed / FADE_SECONDS;
+      final acceleration = speed / FADE_SECONDS;
       velocity = Math.min(speed, velocity + acceleration * seconds);
       if (!loop) velocity = Math.min(velocity, Math.sqrt(2.0 * acceleration * Math.max(0.0, length - travelled)));
       // The root follows the route exactly while the heading chases it, so a body that walks while facing away from the way it
@@ -247,21 +245,21 @@ class HumanWalker {
         travelled = length;
         stop();
       }
-      var point = pointAt(travelled);
+      final point = pointAt(travelled);
       x = point[0];
       y = point[1];
       if (!preserveHeading) {
-        var target = tangentAt(travelled);
-        var turn = wrap(target - heading);
-        var limit = turnRate * seconds;
+        final target = tangentAt(travelled);
+        final turn = wrap(target - heading);
+        final limit = turnRate * seconds;
         heading = wrap(heading + Math.max(-limit, Math.min(limit, turn)));
       }
     } else if (turnsLeft > 0) {
       advanceTurnClip(seconds);
     } else if (facing != null) {
-      var target = facing;
-      var turn = wrap(target - heading);
-      var limit = turnRate * seconds;
+      final target = facing;
+      final turn = wrap(target - heading);
+      final limit = turnRate * seconds;
       if (Math.abs(turn) <= limit) {
         heading = target;
         facing = null;
@@ -279,7 +277,7 @@ class HumanWalker {
    * the idle pose takes over, which is that pose turned the same way: nothing moves but the root.
    */
   function advanceTurnClip(seconds:Float):Void {
-    var clip = turnSign > 0.0 ? turnLeft : turnRight;
+    final clip = turnSign > 0.0 ? turnLeft : turnRight;
     if (clip == null) {
       turnsLeft = 0;
       return;
@@ -305,12 +303,14 @@ class HumanWalker {
 
   /** The character root: standing at the walker's position, turned to its heading. */
   public function rootTransform():Array<Float> {
-    var c = Math.cos(heading), s = Math.sin(heading);
+    final c = Math.cos(heading);
+    final s = Math.sin(heading);
     return [c, s, 0.0, 0.0, -s, c, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, x, y, 0.0, 1.0];
   }
 
   function segmentLength(index:Int):Float {
-    var dx = points[index + 1][0] - points[index][0], dy = points[index + 1][1] - points[index][1];
+    final dx = points[index + 1][0] - points[index][0];
+    final dy = points[index + 1][1] - points[index][1];
     return Math.sqrt(dx * dx + dy * dy);
   }
 
@@ -322,9 +322,9 @@ class HumanWalker {
   }
 
   function pointAt(along:Float):Array<Float> {
-    var index = segmentAt(along);
-    var span = distances[index + 1] - distances[index];
-    var t = span > 0.0 ? (along - distances[index]) / span : 0.0;
+    final index = segmentAt(along);
+    final span = distances[index + 1] - distances[index];
+    final t = span > 0.0 ? (along - distances[index]) / span : 0.0;
     return [
       points[index][0] + (points[index + 1][0] - points[index][0]) * t,
       points[index][1] + (points[index + 1][1] - points[index][1]) * t
@@ -332,7 +332,7 @@ class HumanWalker {
   }
 
   function tangentAt(along:Float):Float {
-    var index = segmentAt(along);
+    final index = segmentAt(along);
     return Math.atan2(points[index + 1][1] - points[index][1], points[index + 1][0] - points[index][0]);
   }
 

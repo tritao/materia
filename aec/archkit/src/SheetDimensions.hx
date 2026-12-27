@@ -28,7 +28,8 @@ class SheetDimensions {
   static function axis(view:Viewport, format:DimensionFormat, level:Storey, vertical:Bool, low:Float, high:Float,
       edge:Float, first:Float):Void {
     if (high <= low) return;
-    final jambs = [low, high], axes = [low, high];
+    final jambs = [low, high];
+    final axes = [low, high];
     function insert(points:Array<Float>, at:Float):Void {
       if (at > low && at < high && !points.contains(at)) points.push(at);
     }
@@ -69,9 +70,11 @@ class SheetDimensions {
     function line(a:Float, b:Float, c:Float, d:Float, pen:Float):Void {
       view.marks.push(vertical ? Line(b, a, d, c, Sheet.dark, pen) : Line(a, b, c, d, Sheet.dark, pen));
     }
-    var upperEnd = Math.NEGATIVE_INFINITY, lowerEnd = Math.NEGATIVE_INFINITY;
+    var upperEnd = Math.NEGATIVE_INFINITY;
+    var lowerEnd = Math.NEGATIVE_INFINITY;
     points.sort((a, b) -> std.Comparison.compare(a, b));
-    final low = points[0], high = points[points.length - 1];
+    final low = points[0];
+    final high = points[points.length - 1];
     line(paper(low), row, paper(high), row, DimensionFormat.linePen);
     function point(along:Float, across:Float):{x:Float, y:Float} return vertical ? {x: across, y: along} : {
       x: along,
@@ -102,7 +105,7 @@ class SheetDimensions {
           final r = DimensionFormat.dotRadius;
           final center = point(at, row);
           view.addMark(Circle(center.x, center.y, r, Sheet.dark, 0),
-            new MarkStyle(styleName: "dim-dot", fill: Sheet.dark));
+            MarkStyle(styleName: "dim-dot", fill: Sheet.dark));
         default:
           final d = DimensionFormat.tickHalf;
           line(at - d, row + d, at + d, row - d, DimensionFormat.tickPen);

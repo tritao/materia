@@ -8,7 +8,7 @@ function studioWindow(plan:Plan, id:String):bimkit.core.Opening {
       if (o.id == id) return o;
     }
   }
-  throw new Exception("Missing Studio window " + id);
+  throw Exception("Missing Studio window " + id);
 }
 
 @:test function studioAuthoredValuesSurviveSharedEdits():Void {
@@ -22,13 +22,15 @@ function studioWindow(plan:Plan, id:String):bimkit.core.Opening {
 
   // A local value equal to the shared value must remain local.
   final pinned = OpeningTypes.overrideProperty(base, "d4", "width", true).unwrap();
-  final changes = new Map<String, std.expression.Value>();
+  final changes = Map<String, std.expression.Value>();
   changes.set("width", Number(1600, "length"));
   changes.set("mullions", Number(3, ""));
   changes.set("frameFinish", Text("timber"));
   final next = OpeningTypes.configure(pinned, "e3", "Studio", changes).unwrap();
   final reopened = Plan.load(next.binding.document.source).unwrap();
-  final west = studioWindow(reopened, "d2"), middle = studioWindow(reopened, "d3"), east = studioWindow(reopened, "d4");
+  final west = studioWindow(reopened, "d2");
+  final middle = studioWindow(reopened, "d3");
+  final east = studioWindow(reopened, "d4");
   Expect.equal(west.width, 1600);
   Expect.equal(west.frameFinish, "timber");
   Expect.equal(west.paneCount(), 8);
@@ -59,7 +61,8 @@ function studioWindow(plan:Plan, id:String):bimkit.core.Opening {
 @:test function studioComponentContract():Void {
   final plan = Plan.load(Embed.text("../../examples/frame-types.hxon")).unwrap();
   final contract = OpeningTypes.parameters("window");
-  final doc = plan.binding.document, model = plan.binding.model;
+  final doc = plan.binding.document;
+  final model = plan.binding.model;
   final width = contract.inspect(doc, model, "d4", "width").unwrap();
   Expect.that(width.source.match(Inherited("e3")) && !width.canReset && !width.formula);
   Expect.that(width.value.match(Number(1800, "length")));

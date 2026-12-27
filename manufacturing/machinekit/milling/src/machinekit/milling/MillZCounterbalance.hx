@@ -23,7 +23,7 @@ class MillZCounterbalance extends MachineComponent implements machinekit.fluid.C
   public static inline final END_CAPS:Float = 60;
   public static inline final LUG:Float = 30;
   public static inline final PISTON:Float = 10;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final role:String;
 
   public static function parameters():Array<ComponentParameter>
@@ -39,13 +39,13 @@ class MillZCounterbalance extends MachineComponent implements machinekit.fluid.C
     ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.z-counterbalance", parameters(),
-      v -> new MillZCounterbalance(v))
+    return recipe.get(() -> ComponentType("machinekit.milling.z-counterbalance", parameters(),
+      v -> MillZCounterbalance(v))
       .numbered(v -> 'Z-COUNTERBALANCE-D${Dimension.format(v.number("bore"))}-S${Dimension.format(v.number("stroke"))}-${v.token("role").toUpperCase()}'));
   }
 
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     role = v.token("role");
     if (v.number("rod") >= v.number("bore") - 10 || v.number("footY") <= v.number("bore") / 2 + WALL
       || v.number("lugY") <= v.number("rod") / 2) {
@@ -83,10 +83,13 @@ class MillZCounterbalance extends MachineComponent implements machinekit.fluid.C
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var bore = parameterNumber("bore") / 2, side = bore + WALL, rod = parameterNumber("rod") / 2;
+    final bore = parameterNumber("bore") / 2;
+    final side = bore + WALL;
+    final rod = parameterNumber("rod") / 2;
     if (role == "barrel") {
-      var length = barrelLength(), footZ = parameterNumber("footZ");
-      var body = b.unionAll([
+      final length = barrelLength();
+      final footZ = parameterNumber("footZ");
+      final body = b.unionAll([
         b.label(b.boxBetween(-side, side, -side, side, 0, length), "Barrel"),
         b.label(b.boxBetween(-side, side, side - 1, parameterNumber("footY"), footZ, footZ + 40), "Foot")
       ]);
@@ -98,7 +101,7 @@ class MillZCounterbalance extends MachineComponent implements machinekit.fluid.C
         "Rod bore"
       ]), "Bored barrel");
     }
-    var length = rodLength(parameterNumber("gap"));
+    final length = rodLength(parameterNumber("gap"));
     return b.label(b.unionAll([
       b.label(b.boxBetween(-side, side, -side, parameterNumber("lugY"), 0, LUG), "Lug"),
       b.label(b.cylinderZ(rod, LUG, length), "Rod"),

@@ -43,7 +43,7 @@ struct RoomLabel {
       final shift = Math.max(0, halfText + gap - distance);
       y += above ? -shift : shift;
     }
-    return new RoomLabel(y, available > 20, available > 48 && wide);
+    return RoomLabel(y, available > 20, available > 48 && wide);
   }
 }
 
@@ -109,21 +109,12 @@ typedef PlanPresentation = {
 /** One paint pass, independent of the editor session and input handlers. */
 class FloorPlanRenderer {
   final occupied:Array<Rect> = [];
-  final view:PlanPresentation;
-  final surface:DrawingSurface;
-  final canvas:Canvas;
-  final fonts:Null<FontCollection>;
-  final t:ThemeTokens;
   final overlays:FloorPlanOverlays;
 
-  public function new(surface:DrawingSurface, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens,
-      view:PlanPresentation) {
-    this.surface = surface;
-    this.canvas = canvas;
-    this.fonts = fonts;
-    this.t = t;
-    this.view = view;
-    overlays = new FloorPlanOverlays(surface, canvas, fonts, t, view);
+  public function new(final surface:DrawingSurface, final canvas:Canvas, final fonts:Null<FontCollection>,
+      final t:ThemeTokens,
+      final view:PlanPresentation) {
+    overlays = FloorPlanOverlays(surface, canvas, fonts, t, view);
   }
 
   /** Format a model millimetre measurement using the building's `DimensionFormat`. */
@@ -164,18 +155,18 @@ class FloorPlanRenderer {
 
   final labelBounds:Array<Rect> = [];
   /** Where each room's name and area are drawn, by room id, for its warning badge to keep clear of. */
-  final roomLabelBounds = new Map<String, Rect>();
+  final roomLabelBounds = Map<String, Rect>();
 
   function drawGuide(line:archkit.PlanGuide, color:Color, preview:Bool = false):Void {
     final frame = view.frame;
     final pos = line.vertical ? frame.x(line.at) : frame.y(line.at);
     if (pos < 0 || pos > (line.vertical ? frame.width : frame.height)) return;
-    surface.guide(canvas, frame.view, new projectkit.drawing.DrawingSnap.SnapTarget(line.at, 0, Guide),
+    surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(line.at, 0, Guide),
       line.vertical, frame.width, frame.height, color, false, preview ? null : labelBounds);
   }
 
   function snapMarker(x:Float, y:Float, label:String, ink:Color):Void {
-    final path = new PathBuilder();
+    final path = PathBuilder();
     switch label {
       case "Midpoint":
         path.moveTo(x, y - 7);
@@ -202,7 +193,7 @@ class FloorPlanRenderer {
         path.lineTo(x - 6, y + 6);
         path.close();
       default:
-        canvas.drawRectBorder(new Rect(x - 6, y - 6, 12, 12), 2, ink);
+        canvas.drawRectBorder(Rect(x - 6, y - 6, 12, 12), 2, ink);
         return;
     }
     final marker = path.build();
@@ -219,7 +210,7 @@ class FloorPlanRenderer {
     for (i in 0...enclosures.length) {
       final face = enclosures[i];
       for (p in face.parts) {
-        canvas.fillRect(new Rect(frame.x(p.west), frame.y(p.north),
+        canvas.fillRect(Rect(frame.x(p.west), frame.y(p.north),
           frame.x(p.east) - frame.x(p.west), frame.y(p.south) - frame.y(p.north)), tint);
       }
       if (editingWall) continue;
@@ -229,11 +220,12 @@ class FloorPlanRenderer {
       final p = face.labelPart;
       final cx = (frame.x(p.west) + frame.x(p.east)) / 2;
       final cy = (frame.y(p.north) + frame.y(p.south)) / 2;
-      final w = frame.x(p.east) - frame.x(p.west), h = frame.y(p.south) - frame.y(p.north);
+      final w = frame.x(p.east) - frame.x(p.west);
+      final h = frame.y(p.south) - frame.y(p.north);
       if (w < 56 || h < 32) continue;
       final full = w >= 110 && h >= 72;
       if (frame.guides.length > 0) {
-        labelBounds.push(new Rect(cx - (full ? 54 : 31), cy - (full ? 26 : 10),
+        labelBounds.push(Rect(cx - (full ? 54 : 31), cy - (full ? 26 : 10),
           full ? 108 : 62, full ? 52 : 20));
       }
       if (full) surface.label(canvas, fonts, "Enclosure " + (i + 1), cx, cy - 17, w - 12, t.textPrimary, 13);
@@ -256,7 +248,7 @@ class FloorPlanRenderer {
     final tint = Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, 0.42);
     final frame = view.frame;
     for (part in parts) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       path.moveTo(frame.x(part.path[0].x), frame.y(part.path[0].y));
       for (i in 1...part.path.length) path.lineTo(frame.x(part.path[i].x), frame.y(part.path[i].y));
       path.close();
@@ -277,17 +269,20 @@ class FloorPlanRenderer {
       final picked = view.selectedId == "hxon:" + deck.id
         || view.selectedId.startsWith("hxon:" + deck.id + ":derived:");
       final ink = picked ? t.accent : t.textSecondary;
-      final x = frame.x(deck.west), y = frame.y(deck.north);
-      final w = (deck.east - deck.west) * scale, h = (deck.north - deck.south) * scale;
-      canvas.fillRect(new Rect(x, y, w, h), ink);
+      final x = frame.x(deck.west);
+      final y = frame.y(deck.north);
+      final w = (deck.east - deck.west) * scale;
+      final h = (deck.north - deck.south) * scale;
+      canvas.fillRect(Rect(x, y, w, h), ink);
       if (w > 2 && h > 2) {
-        canvas.fillRect(new Rect(x + 1, y + 1, w - 2, h - 2),
+        canvas.fillRect(Rect(x + 1, y + 1, w - 2, h - 2),
           picked ? selectedFill : t.surfaceRaised);
       }
       for (p in deck.planParts()) {
         if (p.id.contains(":derived:guard-")) {
-          final a = p.path[0], b = p.path[2];
-          canvas.fillRect(new Rect(frame.x(a.x), frame.y(b.y), (b.x - a.x) * scale, (b.y - a.y) * scale), ink);
+          final a = p.path[0];
+          final b = p.path[2];
+          canvas.fillRect(Rect(frame.x(a.x), frame.y(b.y), (b.x - a.x) * scale, (b.y - a.y) * scale), ink);
         }
       }
       if (w > 60 && h > 25) surface.label(canvas, fonts, deck.label, x + w / 2, y + h / 2, w - 12, ink, 12);
@@ -300,12 +295,12 @@ class FloorPlanRenderer {
       }
       final anchor = s.labelPart;
       final measure = clearMode ? plan.roomMeasure(level, s) : null;
-      final strip = measure?.anchor ?? new FloorSpan(anchor.x, anchor.east(), anchor.y, anchor.north());
+      final strip = measure?.anchor ?? FloorSpan(anchor.x, anchor.east(), anchor.y, anchor.north());
       final labelWidth = strip.width() * scale;
       final measuring = drag != null && drag.boundary && drag.connected.exists(s.id);
       final picked = measuring || (active != null && s.id == active.id);
       for (part in s.parts) {
-        canvas.fillRect(new Rect(frame.x(part.x), frame.y(part.north()),
+        canvas.fillRect(Rect(frame.x(part.x), frame.y(part.north()),
           part.width * scale, part.depth * scale), picked ? selectedFill : t.surfaceRaised);
       }
       if (!picked) drawFinish(s.id);
@@ -315,9 +310,10 @@ class FloorPlanRenderer {
         for (input in plan.binding.value.level) {
           for (r in input.room) {
             if (r.header.id == s.id) {
-              final x = frame.x(r.x.amount), y = frame.y(r.y.amount);
-              canvas.fillRoundedRect(new Rect(x - 5, y - 5, 10, 10), 5, t.surfaceRaised);
-              canvas.fillRoundedRect(new Rect(x - 3, y - 3, 6, 6), 3, t.accent);
+              final x = frame.x(r.x.amount);
+              final y = frame.y(r.y.amount);
+              canvas.fillRoundedRect(Rect(x - 5, y - 5, 10, 10), 5, t.surfaceRaised);
+              canvas.fillRoundedRect(Rect(x - 3, y - 3, 6, 6), 3, t.accent);
               if (r.x.amount >= strip.west && r.x.amount <= strip.east
                 && r.y.amount >= strip.south && r.y.amount <= strip.north) {
                 pointY = r.y.amount;
@@ -328,17 +324,21 @@ class FloorPlanRenderer {
       }
       for (item in s.furniture) {
         final b = item.bounds;
-        final x = frame.x(b.x), y = frame.y(b.north()), w = b.width * scale, h = b.depth * scale;
-        canvas.fillRect(new Rect(x, y, w, h), t.textSecondary);
-        if (w > 2 && h > 2) canvas.fillRect(new Rect(x + 1, y + 1, w - 2, h - 2), t.surfaceRaised);
+        final x = frame.x(b.x);
+        final y = frame.y(b.north());
+        final w = b.width * scale;
+        final h = b.depth * scale;
+        canvas.fillRect(Rect(x, y, w, h), t.textSecondary);
+        if (w > 2 && h > 2) canvas.fillRect(Rect(x + 1, y + 1, w - 2, h - 2), t.surfaceRaised);
         if (w > 24 && h > 15) surface.label(canvas, fonts, item.label, x + w / 2, y + h / 2, w - 4, t.textPrimary, 11);
       }
       if (editingWall || (s.furniture.length > 0 && !clearMode && !picked)) continue;
       final label = RoomLabel.place(frame, strip, pointY);
-      final cy = label.y, area = label.showArea;
+      final cy = label.y;
+      final area = label.showArea;
       if (frame.guides.length > 0 && label.showName) {
         final half = Math.min(labelWidth / 2, 80);
-        labelBounds.push(new Rect(cx - half, cy - (area ? 20 : 10), half * 2, area ? 40 : 20));
+        labelBounds.push(Rect(cx - half, cy - (area ? 20 : 10), half * 2, area ? 40 : 20));
       }
       if (label.showName) {
         final name = plan.roomTag(s.id, plan.roomLabel(level, s));
@@ -347,7 +347,7 @@ class FloorPlanRenderer {
         final tight = nameCount * NAME_ADVANCE > labelWidth - 12;
         final space = labelWidth - (tight ? 6 : 12);
         final half = Math.min(nameCount * NAME_ADVANCE, space) / 2;
-        roomLabelBounds.set(s.id, new Rect(cx - half, cy - (area ? 18 : 9), half * 2, area ? 37 : 18));
+        roomLabelBounds.set(s.id, Rect(cx - half, cy - (area ? 18 : 9), half * 2, area ? 37 : 18));
         surface.label(canvas, fonts, name, cx, cy - (area ? 9 : 0), space, picked ? t.accent : t.textPrimary,
           tight ? 11 : 13);
       }
@@ -361,7 +361,8 @@ class FloorPlanRenderer {
 
   function drawStair(s:bimkit.core.Stair, upper:Bool, ink:Color):Void {
     final frame = view.frame;
-    final edges = new PathBuilder(), steps = new PathBuilder();
+    final edges = PathBuilder();
+    final steps = PathBuilder();
     archkit.StairDrawing.lines(s, upper, (x, y, u, v, heavy) -> {
       final path = heavy ? edges : steps;
       path.moveTo(frame.x(x), frame.y(y));
@@ -373,16 +374,18 @@ class FloorPlanRenderer {
 
   function drawCut(o:bimkit.core.Opening, symbol:archkit.PlanDrawing.OpeningSymbol, depth:Float, breadth:Float,
       rotation:Float, editable:Bool):Void {
-    final frame = view.frame, scale = frame.view.scale, selectedId = view.selectedId;
+    final frame = view.frame;
+    final scale = frame.view.scale;
+    final selectedId = view.selectedId;
     final size = o.width * scale;
     final mark = selectedId == "hxon:" + o.id || view.hotId == o.id ? t.accent : t.textSecondary;
     canvas.save();
     canvas.translate(frame.x(symbol.x), frame.y(symbol.y));
     if (rotation != 0) canvas.rotate(rotation);
-    canvas.fillRect(new Rect(0, -breadth / 2, size, breadth), t.surfaceRaised);
+    canvas.fillRect(Rect(0, -breadth / 2, size, breadth), t.surfaceRaised);
     if (o.trim != null) {
       o.trim.plan(o, depth, (u, v, b, d, strip) -> {
-        final box = new Rect(u * scale, -(v + d) * scale, b * scale, d * scale);
+        final box = Rect(u * scale, -(v + d) * scale, b * scale, d * scale);
         if (strip) canvas.drawRectBorder(box, 1, mark);
         else canvas.fillRect(box, mark);
       });
@@ -390,12 +393,12 @@ class FloorPlanRenderer {
     final frameBreadth = o.depthIn(depth) * scale;
     if (o.sillThickness > 0) {
       final y = o.inside * (breadth / 2 + o.sillProjection * scale);
-      canvas.fillRect(new Rect(0, y - 0.5, size, 1), mark);
+      canvas.fillRect(Rect(0, y - 0.5, size, 1), mark);
     }
     canvas.save();
     canvas.translate(0, -o.frameCentre(depth) * scale);
     if (o.hinged()) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       o.sashLine(o.depthIn(depth), (x, y, u, v) -> {
         path.moveTo(x * scale, -y * scale);
         path.lineTo(u * scale, -v * scale);
@@ -403,7 +406,7 @@ class FloorPlanRenderer {
       canvas.strokeTransient(path.build(), mark, 2);
     } else if (o.sliding()) {
       for (i in 0...2) {
-        canvas.drawRectBorder(new Rect(o.trackStart(i) * scale,
+        canvas.drawRectBorder(Rect(o.trackStart(i) * scale,
           (i == 0 ? 0.1 : -0.4) * frameBreadth, o.clearWidth() * scale / 2, frameBreadth * 0.3), 1, mark);
       }
     } else if (o.kind == "door") {
@@ -411,29 +414,29 @@ class FloorPlanRenderer {
         final side = symbol.side;
         final hinge = o.hingeOffset(dir) * scale;
         final radius = o.swingRadius() * scale;
-        final arc = new PathBuilder();
+        final arc = PathBuilder();
         arc.moveTo(hinge + dir * radius, 0);
         for (i in 1...17) {
           final angle = Math.PI * i / 32;
           arc.lineTo(hinge + dir * radius * Math.cos(angle), side * radius * Math.sin(angle));
         }
         canvas.strokeTransient(arc.build(), mark, 1);
-        canvas.fillRect(new Rect(hinge - 1, side < 0 ? -radius : 0, 2, radius), mark);
+        canvas.fillRect(Rect(hinge - 1, side < 0 ? -radius : 0, 2, radius), mark);
       }
     } else {
-      canvas.drawRectBorder(new Rect(0, -frameBreadth / 2, size, frameBreadth), 1, mark);
-      canvas.fillRect(new Rect(0, -1, size, 2), mark);
+      canvas.drawRectBorder(Rect(0, -frameBreadth / 2, size, frameBreadth), 1, mark);
+      canvas.fillRect(Rect(0, -1, size, 2), mark);
     }
     for (u in o.uprights())
-      canvas.drawRectBorder(new Rect(u * scale, -frameBreadth / 2, o.frame() * scale, frameBreadth), 1, mark);
+      canvas.drawRectBorder(Rect(u * scale, -frameBreadth / 2, o.frame() * scale, frameBreadth), 1, mark);
     canvas.restore();
     if (selectedId == "hxon:" + o.id || view.hotId == o.id) {
-      canvas.drawRectBorder(new Rect(-2, -breadth / 2 - 2, size + 4, breadth + 4), 2, t.accent);
+      canvas.drawRectBorder(Rect(-2, -breadth / 2 - 2, size + 4, breadth + 4), 2, t.accent);
       if (editable && selectedId == "hxon:" + o.id) {
         final inset = Math.max(0, (24 - size) / 2);
         for (end in [-inset, size + inset]) {
-          canvas.fillRoundedRect(new Rect(end - 6, -6, 12, 12), 3, t.surfaceRaised);
-          canvas.fillRoundedRect(new Rect(end - 4, -4, 8, 8), 2, t.accent);
+          canvas.fillRoundedRect(Rect(end - 6, -6, 12, 12), 3, t.surfaceRaised);
+          canvas.fillRoundedRect(Rect(end - 4, -4, 8, 8), 2, t.accent);
         }
       }
     }
@@ -452,7 +455,8 @@ class FloorPlanRenderer {
     final reference = frame.reference;
     if (reference != null) {
       for (wall in reference.walls) {
-        final x = frame.x(wall.x), y = frame.y(wall.endY());
+        final x = frame.x(wall.x);
+        final y = frame.y(wall.endY());
         final dx = wall.vertical ? 0 : wall.length * scale;
         final dy = wall.vertical ? wall.length * scale : 0;
         if (x > width || y > height || x + dx < -1 || y + dy < -1) continue;
@@ -461,8 +465,10 @@ class FloorPlanRenderer {
       batch.flush(canvas, Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.38));
     }
     for (edge in level.boundaries) {
-      final dx = (edge.x2 - edge.x1) * scale, dy = (edge.y2 - edge.y1) * scale;
-      final x = frame.x(edge.x1), y = frame.y(edge.y2);
+      final dx = (edge.x2 - edge.x1) * scale;
+      final dy = (edge.y2 - edge.y1) * scale;
+      final x = frame.x(edge.x1);
+      final y = frame.y(edge.y2);
       if (x > width || y > height || x + dx < -1 || y + dy < -1) continue;
       batch.add(x, y, Math.max(dx, 1), Math.max(dy, 1));
     }
@@ -477,14 +483,15 @@ class FloorPlanRenderer {
       final y = frame.y(w.top()) - (w.vertical ? end : 0);
       final breadth = Math.max(2, w.assembly.thickness * scale);
       final length = w.span() * scale + start + end;
-      final dx = w.vertical ? breadth : length, dy = w.vertical ? length : breadth;
+      final dx = w.vertical ? breadth : length;
+      final dy = w.vertical ? length : breadth;
       // Door swings may extend into the clip even when the host is outside.
       if (w.openings.length == 0 && (x > width || y > height || x + dx < 0 || y + dy < 0)) continue;
       if (selectedId == "hxon:" + w.id || view.hotId == w.id) {
         batch.flush(canvas, t.textPrimary);
         final ink = selectedId == "hxon:" + w.id ? t.accent
           : Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.6).compositeOver(t.textPrimary);
-        canvas.fillRect(new Rect(x, y, dx, dy), ink);
+        canvas.fillRect(Rect(x, y, dx, dy), ink);
       } else {
         batch.add(x, y, dx, dy);
       }
@@ -498,20 +505,22 @@ class FloorPlanRenderer {
     if (view.showTags && view.tool == "Select" && view.drag == null) {
       for (tag in archkit.OpeningTag.layout(plan, level, frame.x(0), frame.y(0), scale)) {
         final moving = view.movingTag == tag.id && Math.abs(view.tagDx) + Math.abs(view.tagDy) > 4;
-        final cx = tag.x + (moving ? view.tagDx : 0), cy = tag.y + (moving ? view.tagDy : 0);
+        final cx = tag.x + (moving ? view.tagDx : 0);
+        final cy = tag.y + (moving ? view.tagDy : 0);
         if (tag.leader || moving) {
-          final path = new PathBuilder();
+          final path = PathBuilder();
           path.moveTo(tag.anchorX, tag.anchorY);
           path.lineTo(cx, cy);
           canvas.strokeTransient(path.build(), t.textSecondary, 1);
         }
         if (cx < -tag.width || cx > width + tag.width || cy < -tag.height || cy > height + tag.height) continue;
         final active = selectedId == "hxon:" + tag.id || view.hotId == tag.id;
-        final left = cx - tag.width / 2, top = cy - tag.height / 2;
-        if (view.showConstraints) occupied.push(new Rect(left, top, tag.width, tag.height));
-        canvas.fillRoundedRect(new Rect(left, top, tag.width, tag.height), 4, active ? t.accent : t.borderStrong);
+        final left = cx - tag.width / 2;
+        final top = cy - tag.height / 2;
+        if (view.showConstraints) occupied.push(Rect(left, top, tag.width, tag.height));
+        canvas.fillRoundedRect(Rect(left, top, tag.width, tag.height), 4, active ? t.accent : t.borderStrong);
         if (!active) {
-          canvas.fillRoundedRect(new Rect(left + 1, top + 1, tag.width - 2, tag.height - 2), 3,
+          canvas.fillRoundedRect(Rect(left + 1, top + 1, tag.width - 2, tag.height - 2), 3,
             t.surfaceRaised);
         }
         surface.label(canvas, fonts, tag.text, cx, cy, tag.width - 2, active ? t.textOnAccent : t.textSecondary, 11);
@@ -538,13 +547,15 @@ class FloorPlanRenderer {
       final size = 10 + 7 * text.codePointCount();
       // Try the opposite side before hiding a crowded badge. Tags stay put.
       for (side in [1, -1]) {
-        final cx = x + side * dx, cy = y + side * dy;
-        final left = cx - size / 2, top = cy - 8;
+        final cx = x + side * dx;
+        final cy = y + side * dy;
+        final left = cx - size / 2;
+        final top = cy - 8;
         if (occupied.exists(r -> left < r.x + r.width + 2 && left + size + 2 > r.x
           && top < r.y + r.height + 2 && top + 18 > r.y)) {
           continue;
         }
-        final box = new Rect(left, top, size, 16);
+        final box = Rect(left, top, size, 16);
         occupied.push(box);
         canvas.fillRoundedRect(box, 4, t.surfaceRaised);
         surface.label(canvas, fonts, text, cx, cy, size, t.success, 11);
@@ -580,11 +591,11 @@ class FloorPlanRenderer {
           final start = (wall.vertical ? wall.y : wall.x) * 1.0 + cut.along;
           final cross = wall.vertical ? wall.x : wall.y;
           final at = start + archkit.OpeningAlignment.inset(side, cut.width) + link.offset.amount;
-          final mark = new projectkit.drawing.DrawingSnap.SnapTarget(at, cross, Alignment);
+          final mark = projectkit.drawing.DrawingSnap.SnapTarget(at, cross, Alignment);
           surface.guide(canvas, frame.view, mark, !wall.vertical, width, height, t.success);
           final span = cut.width * frame.view.scale;
-          final rect = wall.vertical ? new Rect(frame.x(cross) - 1, frame.y(start + cut.width), 2, span)
-            : new Rect(frame.x(start), frame.y(cross) - 1, span, 2);
+          final rect = wall.vertical ? Rect(frame.x(cross) - 1, frame.y(start + cut.width), 2, span)
+            : Rect(frame.x(start), frame.y(cross) - 1, span, 2);
           canvas.fillRect(rect, t.success);
           return;
         }
@@ -602,7 +613,8 @@ class FloorPlanRenderer {
       surface.guide(canvas, frame.view, mark, !wall.vertical, width, height,
         opening.problem == "" ? t.success : t.danger);
     }
-    final x = frame.x(wall.x), y = frame.y(wall.y);
+    final x = frame.x(wall.x);
+    final y = frame.y(wall.y);
     final half = Math.max(1, wall.assembly.thickness * scale / 2);
     final cross = wall.vertical ? x : y;
     final extent = wall.vertical ? width : height;
@@ -623,7 +635,7 @@ class FloorPlanRenderer {
     if (view.tool != "Select" || opening.problem != "") {
       for (at in positions) {
         final left = Math.min(at, at + opening.width) * scale;
-        final r = new Rect(left, -half, Math.max(3, Math.abs(opening.width) * scale), half * 2);
+        final r = Rect(left, -half, Math.max(3, Math.abs(opening.width) * scale), half * 2);
         canvas.fillRect(r, Color.rgba(ink.red, ink.green, ink.blue, 0.45));
         canvas.drawRectBorder(r, 2, ink);
       }
@@ -647,11 +659,12 @@ class FloorPlanRenderer {
 
   function drawGrip(r:Rect, linked:Bool):Void {
     canvas.fillRoundedRect(r, 5, t.surfaceRaised);
-    canvas.fillRoundedRect(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), 4, linked ? t.success : t.accent);
-    final cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+    canvas.fillRoundedRect(Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), 4, linked ? t.success : t.accent);
+    final cx = r.x + r.width / 2;
+    final cy = r.y + r.height / 2;
     for (offset in [-2, 2]) {
-      final line = r.width > r.height ? new Rect(cx - 5, cy + offset - 1, 10, 2)
-        : new Rect(cx + offset - 1, cy - 5, 2, 10);
+      final line = r.width > r.height ? Rect(cx - 5, cy + offset - 1, 10, 2)
+        : Rect(cx + offset - 1, cy - 5, 2, 10);
       canvas.fillRect(line, t.textOnAccent);
     }
   }
@@ -665,19 +678,21 @@ class FloorPlanRenderer {
     final dim = active == null ? t.textSecondary : t.accent;
     if (spans != null && anchor != null) {
       // Mark the section endpoints without drawing through the label or the room point.
-      final cx = frame.x(anchor.centreX()), cy = frame.y(anchor.centreY());
+      final cx = frame.x(anchor.centreX());
+      final cy = frame.y(anchor.centreY());
       final length = Math.min(13, Math.min(spans.width(), spans.depth()) * scale / 3);
-      canvas.fillRect(new Rect(frame.x(spans.west), cy - 1, length, 2), t.accent);
-      canvas.fillRect(new Rect(frame.x(spans.east) - length, cy - 1, length, 2), t.accent);
-      canvas.fillRect(new Rect(cx - 1, frame.y(spans.north), 2, length), t.accent);
-      canvas.fillRect(new Rect(cx - 1, frame.y(spans.south) - length, 2, length), t.accent);
+      canvas.fillRect(Rect(frame.x(spans.west), cy - 1, length, 2), t.accent);
+      canvas.fillRect(Rect(frame.x(spans.east) - length, cy - 1, length, 2), t.accent);
+      canvas.fillRect(Rect(cx - 1, frame.y(spans.north), 2, length), t.accent);
+      canvas.fillRect(Rect(cx - 1, frame.y(spans.south) - length, 2, length), t.accent);
     }
     if (view.clearMode ? spans == null : view.level.spaces.length == 0 && view.level.walls.length == 0) return;
     final section = spans ?? bounds;
     final layout = DimensionLayout.place(frame, view.level, section);
     final widthLock = spans != null && active != null && DimensionLock.has(view.plan, active.id, true);
     final depthLock = spans != null && active != null && DimensionLock.has(view.plan, active.id, false);
-    final dx = section.width(), dy = section.depth();
+    final dx = section.width();
+    final dy = section.depth();
     final fmt = view.plan.dimensions;
     canvas.save();
     canvas.translate(frame.x(section.west), layout.widthY);
@@ -777,12 +792,12 @@ class FloorPlanRenderer {
       final cy = frame.y(marker.y);
       if (cx < -24 || cx > width + 24 || cy < -24 || cy > height + 24) continue;
       final ptr = marker.pointer(cx, cy, r);
-      final tri = new PathBuilder();
+      final tri = PathBuilder();
       tri.moveTo(ptr[0].x, ptr[0].y);
       for (i in 1...ptr.length) tri.lineTo(ptr[i].x, ptr[i].y);
       canvas.fillTransient(tri.close().build(), t.accent);
-      canvas.fillRoundedRect(new Rect(cx - r, cy - r, r * 2, r * 2), r, t.accent);
-      canvas.fillRoundedRect(new Rect(cx - r + 1.5, cy - r + 1.5, (r - 1.5) * 2, (r - 1.5) * 2), r - 1.5,
+      canvas.fillRoundedRect(Rect(cx - r, cy - r, r * 2, r * 2), r, t.accent);
+      canvas.fillRoundedRect(Rect(cx - r + 1.5, cy - r + 1.5, (r - 1.5) * 2, (r - 1.5) * 2), r - 1.5,
         t.surfaceRaised);
       surface.label(canvas, fonts, marker.code, cx, cy, r * 1.8, t.accent, 11);
     }
@@ -806,7 +821,7 @@ class FloorPlanRenderer {
       if (tip != null) {
         final tx = frame.x(tip.x);
         final ty = frame.y(tip.y);
-        final leader = new PathBuilder();
+        final leader = PathBuilder();
         if (note.elbow) {
           final bx = note.bendX(cx, tx, textSize);
           leader.moveTo(cx, cy);
@@ -817,9 +832,9 @@ class FloorPlanRenderer {
           leader.lineTo(tx, ty);
         }
         canvas.strokeTransient(leader.build(), ink, 1.2);
-        canvas.fillRoundedRect(new Rect(tx - 3, ty - 3, 6, 6), 3, ink);
+        canvas.fillRoundedRect(Rect(tx - 3, ty - 3, 6, 6), 3, ink);
       }
-      final box = new Rect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+      final box = Rect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
       canvas.fillRoundedRect(box, 4, t.surfaceRaised);
       canvas.drawRectBorder(box, active ? 1.5 : 1.0, active ? t.accent : t.borderStrong);
       surface.label(canvas, fonts, note.text, cx, cy, boxW - 6, active ? t.accent : t.textPrimary, textSize);
@@ -831,10 +846,10 @@ class FloorPlanRenderer {
     final cx = width - 28.0;
     final cy = 28.0;
     final r = 13.0;
-    canvas.fillRoundedRect(new Rect(cx - r - 5, cy - r - 5, (r + 5) * 2, (r + 5) * 2), r + 5,
+    canvas.fillRoundedRect(Rect(cx - r - 5, cy - r - 5, (r + 5) * 2, (r + 5) * 2), r + 5,
       Color.rgba(t.surfaceRaised.red, t.surfaceRaised.green, t.surfaceRaised.blue, 0.9));
     final pts = northArrowGeometry(view.plan, placing, cx, cy, r);
-    final arrow = new PathBuilder();
+    final arrow = PathBuilder();
     arrow.moveTo(pts[0].x, pts[0].y);
     for (i in 1...pts.length) arrow.lineTo(pts[i].x, pts[i].y);
     canvas.fillTransient(arrow.close().build(), t.textPrimary);
@@ -849,11 +864,11 @@ class FloorPlanRenderer {
     final top = height - 48.0;
     final barHeight = 6.0;
     final half = bar.span / 2.0;
-    canvas.fillRoundedRect(new Rect(left - 6, top - 16, bar.span + 34, 28), 4,
+    canvas.fillRoundedRect(Rect(left - 6, top - 16, bar.span + 34, 28), 4,
       Color.rgba(t.surfaceRaised.red, t.surfaceRaised.green, t.surfaceRaised.blue, 0.88));
-    canvas.fillRect(new Rect(left, top, half, barHeight), t.textPrimary);
-    canvas.fillRect(new Rect(left + half, top, half, barHeight), t.surfaceRaised);
-    canvas.drawRectBorder(new Rect(left, top, bar.span, barHeight), 1.0, t.textPrimary);
+    canvas.fillRect(Rect(left, top, half, barHeight), t.textPrimary);
+    canvas.fillRect(Rect(left + half, top, half, barHeight), t.surfaceRaised);
+    canvas.drawRectBorder(Rect(left, top, bar.span, barHeight), 1.0, t.textPrimary);
     surface.label(canvas, fonts, "0", left + 2, top - 8, 24, t.textSecondary, 10);
     surface.label(canvas, fonts, bar.label(), left + bar.span, top - 8, 60, t.textPrimary, 10);
   }
@@ -862,11 +877,13 @@ class FloorPlanRenderer {
     final angle = item.polygon;
     if (angle == null) return;
     final frame = view.frame;
-    final locked = item.locked(), ink = locked ? t.success : t.accent;
+    final locked = item.locked();
+    final ink = locked ? t.success : t.accent;
     if (item.kind == "wallAngle") {
       final radius = Math.min(34.0, angle.reach * frame.view.scale * 0.32);
-      final x = frame.x(angle.wall.start.x), y = frame.y(angle.wall.start.y);
-      final arc = new PathBuilder();
+      final x = frame.x(angle.wall.start.x);
+      final y = frame.y(angle.wall.start.y);
+      final arc = PathBuilder();
       arc.moveTo(x + radius * Math.cos(angle.reference), y - radius * Math.sin(angle.reference));
       for (i in 1...49) {
         final a = angle.reference + angle.sweep * i / 48;
@@ -877,12 +894,13 @@ class FloorPlanRenderer {
     final activeEntry = view.entry;
     if (activeEntry != null && activeEntry.dimension.kind == item.kind) return;
     final width = item.labelWidth();
-    canvas.fillRoundedRect(new Rect(item.x - width / 2, item.y - 11, width, 22), 5, t.surfaceRaised);
+    canvas.fillRoundedRect(Rect(item.x - width / 2, item.y - 11, width, 22), 5, t.surfaceRaised);
     if (locked) {
-      final x = item.x - width / 2 + 11, y = item.y;
-      canvas.fillRoundedRect(new Rect(x - 3.5, y - 6, 7, 9), 3.5, ink);
-      canvas.fillRoundedRect(new Rect(x - 2, y - 4.5, 4, 6), 2, t.surfaceRaised);
-      canvas.fillRoundedRect(new Rect(x - 5, y - 1, 10, 7), 1.5, ink);
+      final x = item.x - width / 2 + 11;
+      final y = item.y;
+      canvas.fillRoundedRect(Rect(x - 3.5, y - 6, 7, 9), 3.5, ink);
+      canvas.fillRoundedRect(Rect(x - 2, y - 4.5, 4, 6), 2, t.surfaceRaised);
+      canvas.fillRoundedRect(Rect(x - 5, y - 1, 10, 7), 1.5, ink);
     }
     surface.label(canvas, fonts, '${item.length}' + item.unit(), item.x + (locked ? 8 : 0), item.y,
       width - (locked ? 20 : 4), ink, 12);
@@ -913,7 +931,7 @@ class FloorPlanRenderer {
     final cy = horizontal ? y : y - span / 2;
     final bx = Math.max(size / 2 + 2, Math.min(frame.width - size / 2 - 2, cx));
     final by = Math.max(12, Math.min(frame.height - 12, cy));
-    canvas.fillRoundedRect(new Rect(bx - size / 2, by - 10, size, 20), 4, active ? color : t.surfaceRaised);
+    canvas.fillRoundedRect(Rect(bx - size / 2, by - 10, size, 20), 4, active ? color : t.surfaceRaised);
     surface.label(canvas, fonts, text, bx, by, size - 4, active ? t.textOnAccent : color, 12);
   }
 
@@ -936,7 +954,7 @@ class FloorPlanRenderer {
     final x = Math.max(50, Math.min(width - 50, axis.centreX() + (axis.horizontal ? 0 : lift)));
     final y = Math.max(14, Math.min(height - 44, axis.centreY() + (axis.horizontal ? lift : 0)));
     final value = entry.input == "" ? '${entry.distance()}' : entry.input;
-    canvas.fillRoundedRect(new Rect(x - 48, y - 12, 96, 24), 4, entry.problem == "" ? t.accent : t.danger);
+    canvas.fillRoundedRect(Rect(x - 48, y - 12, 96, 24), 4, entry.problem == "" ? t.accent : t.danger);
     surface.label(canvas, fonts, value + item.unit() + (entry.locked ? " L" : ""), x, y, 92, t.textOnAccent, 12);
   }
 
@@ -949,10 +967,10 @@ class FloorPlanRenderer {
     final tool = view.tool;
     final entry = view.entry;
     final drag = view.drag;
-    final background = new Rect(0, 0, width, height);
+    final background = Rect(0, 0, width, height);
     canvas.fillRoundedRect(background, 6, t.surfaceSunken);
     canvas.save();
-    canvas.clip(new Rect(0, 0, width, height - 30));
+    canvas.clip(Rect(0, 0, width, height - 30));
     if (view.grid) surface.grid(canvas, frame.view, width, height, 100, t.separator);
     final site = plan.building.terrain;
     final placing = tool == "Place";
@@ -975,7 +993,7 @@ class FloorPlanRenderer {
       for (polygon in level.polygons) {
         for (part in polygon.parts) {
           if (part.floor == floor) {
-            final path = new PathBuilder();
+            final path = PathBuilder();
             path.moveTo(frame.x(part.path[0].x), frame.y(part.path[0].y));
             for (i in 1...part.path.length) path.lineTo(frame.x(part.path[i].x), frame.y(part.path[i].y));
             path.close();
@@ -995,19 +1013,20 @@ class FloorPlanRenderer {
             final origin = part.point(o.along, 0);
             final dir = o.hinge == "end" ? -1 : 1;
             final side = plan.door(o.id)?.swing == "out" ? o.inside : -o.inside;
-            drawCut(o, new archkit.PlanDrawing.OpeningSymbol(origin.x, origin.y, dir, side), part.depth,
+            drawCut(o, archkit.PlanDrawing.OpeningSymbol(origin.x, origin.y, dir, side), part.depth,
               part.depth * frame.view.scale, -Math.atan2(part.uy(), part.ux()), false);
           }
         }
-        final cx = frame.x(polygon.center.x), cy = frame.y(polygon.center.y);
-        if (frame.guides.length > 0) labelBounds.push(new Rect(cx - 75, cy - 20, 150, 40));
+        final cx = frame.x(polygon.center.x);
+        final cy = frame.y(polygon.center.y);
+        if (frame.guides.length > 0) labelBounds.push(Rect(cx - 75, cy - 20, 150, 40));
         surface.label(canvas, fonts, polygon.label, cx, cy - 9, 150, t.textPrimary, 13);
         surface.label(canvas, fonts, polygon.usableM2.roundTo(2) + " m²", cx, cy + 10, 140,
           t.textSecondary, 12);
       }
     }
     if (tool == "Polygon" && view.polygonDraft.length > 0) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       final points = view.polygonDraft;
       path.moveTo(frame.x(points[0].x), frame.y(points[0].y));
       for (i in 1...points.length) path.lineTo(frame.x(points[i].x), frame.y(points[i].y));
@@ -1017,7 +1036,7 @@ class FloorPlanRenderer {
       if (points.length > 1 || pick != null) canvas.strokeTransient(path.build(), t.accent, 2);
       for (i in 0...points.length) {
         final r = i == 0 ? 6 : 4;
-        canvas.fillRoundedRect(new Rect(frame.x(points[i].x) - r, frame.y(points[i].y) - r, 2 * r, 2 * r), r, t.accent);
+        canvas.fillRoundedRect(Rect(frame.x(points[i].x) - r, frame.y(points[i].y) - r, 2 * r, 2 * r), r, t.accent);
       }
     }
     drawRooms(width, height - 30, editingWall);
@@ -1035,15 +1054,16 @@ class FloorPlanRenderer {
       for (finish in [false, true]) {
         final sx = frame.x(finish ? pickedWall.endX() : pickedWall.x);
         final sy = frame.y(finish ? pickedWall.endY() : pickedWall.y);
-        canvas.fillRoundedRect(new Rect(sx - 7, sy - 7, 14, 14), 3, t.surfaceRaised);
-        canvas.fillRoundedRect(new Rect(sx - 5, sy - 5, 10, 10), 2, t.accent);
+        canvas.fillRoundedRect(Rect(sx - 7, sy - 7, 14, 14), 3, t.surfaceRaised);
+        canvas.fillRoundedRect(Rect(sx - 5, sy - 5, 10, 10), 2, t.accent);
       }
     }
     if (tool == "Join") {
       for (seam in archkit.WallEdit.seams(level)) {
-        final sx = frame.x(seam.x), sy = frame.y(seam.y);
-        canvas.fillRoundedRect(new Rect(sx - 9, sy - 9, 18, 18), 9, t.surfaceRaised);
-        canvas.fillRoundedRect(new Rect(sx - 6, sy - 6, 12, 12), 6, t.accent);
+        final sx = frame.x(seam.x);
+        final sy = frame.y(seam.y);
+        canvas.fillRoundedRect(Rect(sx - 9, sy - 9, 18, 18), 9, t.surfaceRaised);
+        canvas.fillRoundedRect(Rect(sx - 6, sy - 6, 12, 12), 6, t.accent);
       }
     }
     final west = active == null ? frame.west : active.x;
@@ -1073,7 +1093,7 @@ class FloorPlanRenderer {
     else if (opening != null) drawOpening(opening, width, height - 30);
     else if (!placing && !editingOffset && !editingWall) {
       drawDimensions(width, height, measured,
-        new FloorSpan(west, eastEdge, south, north));
+        FloorSpan(west, eastEdge, south, north));
     }
     if (view.showPinnedDimensions && drag == null && entry == null && !placing)
       drawPinnedWallDimensions(chain);
@@ -1087,9 +1107,10 @@ class FloorPlanRenderer {
     final corners = tool == "Select" && view.editable && entry == null
       ? PlanHandles.polygonCorners(level, view.selectedId) : [];
     for (p in corners) {
-      final x = frame.x(p.x), y = frame.y(p.y);
-      canvas.fillRoundedRect(new Rect(x - 6, y - 6, 12, 12), 6, t.accent);
-      canvas.fillRoundedRect(new Rect(x - 4, y - 4, 8, 8), 4, t.surfaceRaised);
+      final x = frame.x(p.x);
+      final y = frame.y(p.y);
+      canvas.fillRoundedRect(Rect(x - 6, y - 6, 12, 12), 6, t.accent);
+      canvas.fillRoundedRect(Rect(x - 4, y - 4, 8, 8), 4, t.surfaceRaised);
     }
     if (tool == "Bearing" && view.floorIndex == 0) overlays.drawBearingLines();
     var caption = plan.dimensions.unit + "   ·   Scroll to zoom   ·   Middle drag to pan";
@@ -1109,7 +1130,7 @@ class FloorPlanRenderer {
           + " mm  ·  Edit parts in Inspector";
       }
       else if (view.editable) {
-        canvas.drawRectBorder(new Rect(frame.x(west), frame.y(north), active.width * scale, active.depth * scale),
+        canvas.drawRectBorder(Rect(frame.x(west), frame.y(north), active.width * scale, active.depth * scale),
           2, t.accent);
         if (frame.reference != null) caption = "Ctrl-click an aligned handle to link or unlink";
         for (face in PlanHandles.faces) {
@@ -1173,7 +1194,7 @@ class FloorPlanRenderer {
           if (p.id == point.id) {
             // A junction or dimension lock may project the requested target elsewhere.
             if (drag.problem == "" && (p.x != drag.target || p.y != drag.targetY))
-              polygonPick = new archkit.PolygonSnap(Math.round(p.x), Math.round(p.y), "Constrained");
+              polygonPick = archkit.PolygonSnap(Math.round(p.x), Math.round(p.y), "Constrained");
             caption = point.label + "  ·  X " + p.x + " mm  ·  Y " + p.y + " mm  ·  Esc cancels";
           }
         }
@@ -1184,7 +1205,7 @@ class FloorPlanRenderer {
         caption = mark.label() + "  ·  " + action + "  ·  Move " + distance + " mm";
       }
       if (active != null && drag.problem == "") {
-        final size = spans ?? new FloorSpan(west, eastEdge, south, north);
+        final size = spans ?? FloorSpan(west, eastEdge, south, north);
         final area = measured == null ? active.areaM2() : measured.areaM2;
         caption = (mark == null ? "" : mark.label() + "  ·  ") + size.width() + " × " + size.depth()
           + " mm  ·  " + area.roundTo(2) + " m²  ·  " + distance + " mm";
@@ -1193,11 +1214,11 @@ class FloorPlanRenderer {
         ink = t.danger;
         caption = drag.problem;
         if (corners.length > 0) {
-          canvas.fillRoundedRect(new Rect(frame.x(drag.target) - 5, frame.y(drag.targetY) - 5, 10, 10), 5, ink);
+          canvas.fillRoundedRect(Rect(frame.x(drag.target) - 5, frame.y(drag.targetY) - 5, 10, 10), 5, ink);
         } else if (opening == null) {
           final guide = drag.horizontal
-            ? new Rect(frame.x(drag.target) - 2, frame.y(north), 4, (north - south) * scale)
-            : new Rect(frame.x(west), frame.y(drag.target) - 2, (eastEdge - west) * scale, 4);
+            ? Rect(frame.x(drag.target) - 2, frame.y(north), 4, (north - south) * scale)
+            : Rect(frame.x(west), frame.y(drag.target) - 2, (eastEdge - west) * scale, 4);
           canvas.fillRect(guide, ink);
         }
       }
@@ -1254,7 +1275,7 @@ class FloorPlanRenderer {
       final anchor = view.wallStart;
       final creation = view.creation;
       if (anchor != null) {
-        canvas.fillRoundedRect(new Rect(frame.x(anchor.x) - 5, frame.y(anchor.y) - 5, 10, 10), 5,
+        canvas.fillRoundedRect(Rect(frame.x(anchor.x) - 5, frame.y(anchor.y) - 5, 10, 10), 5,
           t.accent);
       }
       if (creation != null) {
@@ -1267,7 +1288,8 @@ class FloorPlanRenderer {
           else canvas.drawRectBorder(drawn, 2, t.accent);
         }
         caption = creation.caption;
-        final gx = creation.guideX, gy = creation.guideY;
+        final gx = creation.guideX;
+        final gy = creation.guideY;
         if (gx != null) surface.guide(canvas, frame.view, gx, true, width, height - 30, t.success);
         if (gy != null) surface.guide(canvas, frame.view, gy, false, width, height - 30, t.success);
         if (gx != null || gy != null) {
@@ -1318,9 +1340,11 @@ class FloorPlanRenderer {
         && s.visible(level.id)) : null;
       final stair = tool == "Select" ? selected : view.creation?.stair;
       if (stair != null) {
-        final w = Math.min(232.0, width * 0.32), h = Math.min(190.0, height * 0.34);
-        final boxes = [for (x in [10.0, width - w - 10]) for (y in [10.0, height - h - 40]) new Rect(x, y, w, h)];
-        var box = boxes[0], best = -1.0;
+        final w = Math.min(232.0, width * 0.32);
+        final h = Math.min(190.0, height * 0.34);
+        final boxes = [for (x in [10.0, width - w - 10]) for (y in [10.0, height - h - 40]) Rect(x, y, w, h)];
+        var box = boxes[0];
+        var best = -1.0;
         for (candidate in boxes) {
           var distance = Math.POSITIVE_INFINITY;
           for (p in stair.footprint) {
@@ -1353,7 +1377,7 @@ class FloorPlanRenderer {
       drawConstraints(level);
     final hot = view.hotHandle;
     if (hot != null && drag == null && entry == null && view.editable)
-      canvas.drawRectBorder(new Rect(hot.x - 3, hot.y - 3, hot.width + 6, hot.height + 6), 2, t.accent);
+      canvas.drawRectBorder(Rect(hot.x - 3, hot.y - 3, hot.width + 6, hot.height + 6), 2, t.accent);
     if (tool == "Select" && entry == null && drag == null && view.message == "") {
       final checks = plan.warnings(level);
       if (checks.count > 0) {
@@ -1393,10 +1417,12 @@ class FloorPlanRenderer {
       }
     }
     if (tool == "Walls") {
-      final first = view.wallTools.source, draft = view.wallTools.preview;
+      final first = view.wallTools.source;
+      final draft = view.wallTools.preview;
       function segment(x:Int, y:Int, ex:Int, ey:Int, color:Color):Void {
-        final left = frame.x(x), top = frame.y(ey);
-        canvas.fillRect(new Rect(left - 2, top - 2, frame.x(ex) - left + 4, frame.y(y) - top + 4), color);
+        final left = frame.x(x);
+        final top = frame.y(ey);
+        canvas.fillRect(Rect(left - 2, top - 2, frame.x(ex) - left + 4, frame.y(y) - top + 4), color);
       }
       if (first != null) segment(first.x, first.y, first.endX(), first.endY(), t.accent);
       if (draft != null) {
@@ -1419,12 +1445,13 @@ class FloorPlanRenderer {
         final color = preview ? t.success : t.accent;
         for (index in 0...transform.paths.length) {
           final points = transform.paths[index];
-          final shape = new PathBuilder();
+          final shape = PathBuilder();
           for (i in 0...points.length) {
             final p = points[i];
             final at = preview ? transform.pathPoint(index, p) : p;
             final extra = instance > 1 ? instance - 1 : 0;
-            final x = frame.x(at.x + extra * 1.0 * transform.dx), y = frame.y(at.y + extra * 1.0 * transform.dy);
+            final x = frame.x(at.x + extra * 1.0 * transform.dx);
+            final y = frame.y(at.y + extra * 1.0 * transform.dy);
             if (i == 0) shape.moveTo(x, y);
             else shape.lineTo(x, y);
           }
@@ -1438,7 +1465,7 @@ class FloorPlanRenderer {
     final box = view.selectionBox;
     if (box != null && transform != null) {
       final color = box.crossing ? t.success : t.accent;
-      final rect = new Rect(frame.x(box.left), frame.y(box.top),
+      final rect = Rect(frame.x(box.left), frame.y(box.top),
         frame.x(box.right) - frame.x(box.left), frame.y(box.bottom) - frame.y(box.top));
       canvas.fillRect(rect, Color.rgba(color.red, color.green, color.blue, 0.10));
       canvas.drawRectBorder(rect, 1.5, color);
@@ -1487,13 +1514,14 @@ class FloorPlanRenderer {
     }
     final snap = view.transformSnap;
     if (snap != null) {
-      final gx = snap.guideX, gy = snap.guideY;
+      final gx = snap.guideX;
+      final gy = snap.guideY;
       if (gx != null) {
-        surface.guide(canvas, frame.view, new projectkit.drawing.DrawingSnap.SnapTarget(gx.x, gx.y, Alignment),
+        surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(gx.x, gx.y, Alignment),
           true, width, height - 30, t.success);
       }
       if (gy != null) {
-        surface.guide(canvas, frame.view, new projectkit.drawing.DrawingSnap.SnapTarget(gy.y, gy.x, Alignment),
+        surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(gy.y, gy.x, Alignment),
           false, width, height - 30, t.success);
       }
       if (gx != null && gy != null
@@ -1506,13 +1534,14 @@ class FloorPlanRenderer {
     if (pick != null) {
       final invalid = drag != null && drag.problem != "";
       final color = invalid ? t.danger : pick.label == "Grid" || pick.label == "" ? t.accent : t.success;
-      final gx = pick.guideX, gy = pick.guideY;
+      final gx = pick.guideX;
+      final gy = pick.guideY;
       if (gx != null) {
-        surface.guide(canvas, frame.view, new projectkit.drawing.DrawingSnap.SnapTarget(pick.x, gx, Alignment),
+        surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(pick.x, gx, Alignment),
           true, width, height - 30, color);
       }
       if (gy != null) {
-        surface.guide(canvas, frame.view, new projectkit.drawing.DrawingSnap.SnapTarget(pick.y, gy, Alignment),
+        surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(pick.y, gy, Alignment),
           false, width, height - 30, color);
       }
       snapMarker(frame.x(pick.x), frame.y(pick.y), pick.label, color);

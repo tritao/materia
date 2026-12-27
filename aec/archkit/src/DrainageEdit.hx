@@ -2,10 +2,6 @@ package archkit;
 
 /** A drainage draft always resolves against the original plan. Only Apply enters history. */
 class DrainageEdit {
-  public final base:Plan;
-  public final preview:Plan;
-  public final index:Int;
-  public final ids:Array<String>;
   public final existing:Bool;
   public final next:Array<String> = [];
 
@@ -22,14 +18,11 @@ class DrainageEdit {
     if (index < -1 || index > paths.length) return Err("Choose a drainage path");
     final ids = index < 0 ? points(plan.binding.value.terrain[0].drainOutlets)
       : index < paths.length ? points(paths[index]) : [];
-    return Ok(new DrainageEdit(plan, plan, index, ids));
+    return Ok(DrainageEdit(plan, plan, index, ids));
   }
 
-  function new(base:Plan, preview:Plan, index:Int, ids:Array<String>) {
-    this.base = base;
-    this.preview = preview;
-    this.index = index;
-    this.ids = ids;
+  function new(public final base:Plan, public final preview:Plan, public final index:Int,
+      public final ids:Array<String>) {
     existing = index >= 0 && index < channels(base).length;
     final flow = preview.building.drainage;
     if (flow != null && index >= 0 && ids.length > 0) {
@@ -74,10 +67,10 @@ class DrainageEdit {
         else paths.push(selected.join(" "));
       }
       else if (existing) paths.splice(index, 1);
-      else return Ok(new DrainageEdit(base, base, index, selected));
+      else return Ok(DrainageEdit(base, base, index, selected));
     }
     final plan = try Authoring.foundationOption(base, site.id, index < 0 ? "drainOutlets" : "drainChannels",
       Text(index < 0 ? selected.join(" ") : paths.join("; ")));
-    return Ok(new DrainageEdit(base, plan, index, selected));
+    return Ok(DrainageEdit(base, plan, index, selected));
   }
 }

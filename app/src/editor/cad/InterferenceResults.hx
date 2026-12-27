@@ -50,13 +50,13 @@ class InterferenceResults {
       final item = session.scene.object(RecipeScene.objectId(id));
       return (item == null ? "" : item.label + " ") + "#" + id;
     }
-    function line(key:String, message:String, ?color:Color):Void rows.push(new Keyed(key,
-      new Text(message, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    function line(key:String, message:String, ?color:Color):Void rows.push(Keyed(key,
+      Text(message, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     line("interference-summary", summary(report), report.clear() ? null : warning);
     for (index => pair in report.interfering) {
       if (index < SHOWN) {
-        rows.push(new Keyed('interference-$revision-$index',
-          new Button(describe(pair, name), null, () -> {
+        rows.push(Keyed('interference-$revision-$index',
+          Button(describe(pair, name), null, () -> {
             if (!blocked()) session.selectInterference(pair);
           }, !blocked())));
       }
@@ -84,10 +84,10 @@ class InterferenceResults {
   /** Advisory rows for a pending insertion: colliding part names and whether the check is incomplete. No actions. */
   public static function appendPreview(rows:Array<Keyed>, session:ProjectDocumentSession, report:InterferenceReport,
       draft:Null<PartInsertion>, warning:Color):Void {
-    function line(key:String, message:String, ?color:Color):Void rows.push(new Keyed(key,
-      new Text(message, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    function line(key:String, message:String, ?color:Color):Void rows.push(Keyed(key,
+      Text(message, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     final names:Array<String> = [];
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (pair in report.interfering) {
       for (path in [pair.a, pair.b]) {
         if (seen.exists(path)) continue;

@@ -15,20 +15,20 @@ import std.bytes.Bytes;
 class DhDualToolPreview {
   // Optimal OCCT bounds of imported spline faces are expensive. Cache source
   // bounds and transform their eight corners conservatively for each placement.
-  static var envelopes:Map<Shape, {low:Vector, high:Vector}> = new Map();
+  static var envelopes:Map<Shape, {low:Vector, high:Vector}> = Map();
   static function envelope(shape:Shape):{low:Vector, high:Vector} {
-    var found = envelopes.get(shape);
+    final found = envelopes.get(shape);
     if (found != null) return found;
-    var bounds = shape.bounds(), a = bounds.get_min(), b = bounds.get_max();
-    var result = {low: new Vector(a.get_x(), a.get_y(), a.get_z()), high: new Vector(b.get_x(), b.get_y(), b.get_z())};
+    final bounds = shape.bounds(), a = bounds.get_min(), b = bounds.get_max();
+    final result = {low: Vector(a.get_x(), a.get_y(), a.get_z()), high: Vector(b.get_x(), b.get_y(), b.get_z())};
     envelopes.set(shape, result);
     return result;
   }
   static function location(frame:AssemblyFrame):Location {
-    var m = AssemblyFrames.toRotationMatrix(frame);
-    return new Location(new Plane(new Vector(frame.x, frame.y, frame.z),
-      new Vector(m[0], m[3], m[6]),
-      new Vector(m[2], m[5], m[8])));
+    final m = AssemblyFrames.toRotationMatrix(frame);
+    return Location(Plane(Vector(frame.x, frame.y, frame.z),
+      Vector(m[0], m[3], m[6]),
+      Vector(m[2], m[5], m[8])));
   }
   static function seat(side:Int):AssemblyFrame {
     // Source +Y is approach. A: +Z, cable -X. B: +X, cable +Y.
@@ -41,41 +41,41 @@ class DhDualToolPreview {
   static function adapter():Part {
     // R3 internal root can be reached with a 6 mm cutter; the plate is machined
     // as one L-shaped billet rather than relying on an unmodelled bolted seam.
-    var result = machinekit.component.PartRecordings.evaluate(b -> {
-      var root = b.subtract(b.boxBetween(60, 63, -50, 50, 16, 19),
-        b.cylinderAlong(new Vector(60, 0, 19), Vector.Y(), 3, -51, 51));
-      var body = b.unionAll([b.boxBetween(-50, 75, -50, 50, 0, 16), b.boxBetween(63, 75, -50, 50, 16, 110), root]);
-      var tools:Array<cadkit.parametric.Feature> = [];
+    final result = machinekit.component.PartRecordings.evaluate(b -> {
+      final root = b.subtract(b.boxBetween(60, 63, -50, 50, 16, 19),
+        b.cylinderAlong(Vector(60, 0, 19), Vector.Y(), 3, -51, 51));
+      final body = b.unionAll([b.boxBetween(-50, 75, -50, 50, 0, 16), b.boxBetween(63, 75, -50, 50, 16, 110), root]);
+      final tools:Array<cadkit.parametric.Feature> = [];
       // Robot-side raised pilot in our existing RobotFlange reference.
       tools.push(b.cylinderZ(15.85, -1, 3.2));
-      var pin = 25 / Math.sqrt(2);
+      final pin = 25 / Math.sqrt(2);
       tools.push(b.cylinderZ(3.1, -1, 3.2, pin, pin));
       for (i in 0...4) {
-        var a = i * Math.PI / 2, x = 25 * Math.cos(a), y = 25 * Math.sin(a);
+        final a = i * Math.PI / 2, x = 25 * Math.cos(a), y = 25 * Math.sin(a);
         tools.push(b.cylinderZ(3.3, -1, 17, x, y));
         tools.push(b.cylinderZ(5.5, 9.5, 17, x, y));
       }
       // Supplier male centring boss: 31.5 diameter, protrudes 2.5 behind the seat.
       // M6 tap-drill geometry; drawings/tapping and screw lengths remain prototype checks.
       for (side in 0...2) {
-        var mount = seat(side);
+        final mount = seat(side);
         for (i in 0...4) {
-          var a = Math.PI / 4 + i * Math.PI / 2;
-          tools.push(b.placeFrame(b.cylinderAlong(new Vector(25 * Math.cos(a), 0, 25 * Math.sin(a)), Vector.Y(), 2.5,
+          final a = Math.PI / 4 + i * Math.PI / 2;
+          tools.push(b.placeFrame(b.cylinderAlong(Vector(25 * Math.cos(a), 0, 25 * Math.sin(a)), Vector.Y(), 2.5,
             -8, 0.5),
             mount));
         }
-        tools.push(b.placeFrame(b.cylinderAlong(new Vector(), Vector.Y(), 15.85, -2.7, 0.5), mount));
+        tools.push(b.placeFrame(b.cylinderAlong(Vector(), Vector.Y(), 15.85, -2.7, 0.5), mount));
       }
       // Low Expert splitter saddle on the exposed +Y edge: blind M3 tap drills.
       for (x in [-47.0, -3.0]) tools.push(b.cylinderZ(1.25, 8, 17, x, 44));
       // Blind M4 tap drills for cable support A; opposing pin/tap holes retain a web.
       for (y in [-39.0, -29.0]) tools.push(b.cylinderZ(1.65, 8, 17, -45, y));
       // B support anchors normal to the side plate.
-      for (z in [35.0, 45.0]) tools.push(b.cylinderAlong(new Vector(67, 45, z), Vector.X(), 1.65, 0, 9));
+      for (z in [35.0, 45.0]) tools.push(b.cylinderAlong(Vector(67, 45, z), Vector.X(), 1.65, 0, 9));
       b.cutAll(body, tools);
     });
-    var refined = result.refined();
+    final refined = result.refined();
     result.close();
     if (!refined.valid() || refined.solidCount() != 1) throw "Adapter is not one valid solid";
     return refined;
@@ -84,7 +84,7 @@ class DhDualToolPreview {
   static function support(side:Int, cap:Bool):Part {
     // A is constructed at z=33, then raised 4 mm to its 16 mm adapter seat.
     // Final cable centres: A (-143,0,37), tangent -X; B (96,143,60), tangent +Y.
-    var result = machinekit.component.PartRecordings.evaluate(b -> {
+    final result = machinekit.component.PartRecordings.evaluate(b -> {
       var body:cadkit.parametric.Feature = if (side == 0) cap ? b.boxBetween(-148, -138, -8, 8, 33.2, 41) : b.unionAll([
         b.boxBetween(-52, -40, -44, -24, 12, 27),
         b.boxBetween(-148, -40, -44, -26, 20, 25),
@@ -100,10 +100,10 @@ class DhDualToolPreview {
         if (side == 0) rear = b.translate(rear, 0, 0, -4);
         body = b.unionAll([body, rear]);
       }
-      var tools:Array<cadkit.parametric.Feature> = [side == 0 ? b.cylinderAlong(new Vector(-149, 0, 33), Vector.X(),
-        3.3, 0, 12) : b.cylinderAlong(new Vector(96, 0, 60), Vector.Y(), 3.3, 137, 149)];
+      final tools:Array<cadkit.parametric.Feature> = [side == 0 ? b.cylinderAlong(Vector(-149, 0, 33), Vector.X(),
+        3.3, 0, 12) : b.cylinderAlong(Vector(96, 0, 60), Vector.Y(), 3.3, 137, 149)];
       for (radial in [-6.0, 6.0]) {
-        var x = side == 0 ? -143.0 : 96 + radial, y = side == 0 ? radial : 143.0, z = side == 0 ? 33.0 : 60.0;
+        final x = side == 0 ? -143.0 : 96 + radial, y = side == 0 ? radial : 143.0, z = side == 0 ? 33.0 : 60.0;
         tools.push(b.cylinderZ(cap ? 1.7 : 1.25, z - 6, z + 9, x, y));
         if (cap) tools.push(b.cylinderZ(2.9, z + 5, z + 9, x, y));
       }
@@ -113,15 +113,15 @@ class DhDualToolPreview {
             tools.push(b.cylinderZ(2.25, 11, 28, -45, y * 5 / 6 - 34));
             tools.push(b.cylinderZ(3.75, 23, 28, -45, y * 5 / 6 - 34));
           } else {
-            tools.push(b.cylinderAlong(new Vector(74, 45, 40 + y * 5 / 6), Vector.X(), 2.25, 0, 31));
-            tools.push(b.cylinderAlong(new Vector(100, 45, 40 + y * 5 / 6), Vector.X(), 3.75, 0, 5));
+            tools.push(b.cylinderAlong(Vector(74, 45, 40 + y * 5 / 6), Vector.X(), 2.25, 0, 31));
+            tools.push(b.cylinderAlong(Vector(100, 45, 40 + y * 5 / 6), Vector.X(), 3.75, 0, 5));
           }
         }
       }
-      var cutBody:cadkit.parametric.Feature = b.cutAll(body, tools);
+      final cutBody:cadkit.parametric.Feature = b.cutAll(body, tools);
       side == 0 ? b.translate(cutBody, 0, 0, 4) : cutBody;
     });
-    var refined = result.refined();
+    final refined = result.refined();
     result.close();
     if (!refined.valid() || refined.solidCount() != 1) throw "Cable support is not one valid solid";
     return refined;
@@ -137,7 +137,7 @@ class DhDualToolPreview {
     near(DhGripperPreview.RETURN_MM, 40, "Return support return lead");
     // Cable tips A (-108,0,-73), B (-14,108,60). Saddles stop 10 mm
     // before those tips, leaving clearance for the supplier connector backshell.
-    var body:cadkit.parametric.Feature = side == 0 ? (cap ? b.boxBetween(-128, -118, -8, 8, -72.8, -65) : b.unionAll([
+    final body:cadkit.parametric.Feature = side == 0 ? (cap ? b.boxBetween(-128, -118, -8, 8, -72.8, -65) : b.unionAll([
       b.boxBetween(-128, -118, -44, -26, -81, 25),
       b.boxBetween(-128, -118, -44, 8, -81, -76),
       b.boxBetween(-128, -118, -8, 8, -81, -73)
@@ -145,35 +145,38 @@ class DhDualToolPreview {
       b.boxBetween(-22, 96, 118, 128, 43, 50),
       b.boxBetween(-22, -6, 118, 128, 50, 60)
     ]));
-    var tools:Array<cadkit.parametric.Feature> = [side == 0 ? b.cylinderAlong(new Vector(-129, 0, -73), Vector.X(),
-      3.3, 0, 12) : b.cylinderAlong(new Vector(-14, 0, 60), Vector.Y(), 3.3, 117, 129)];
+    final tools:Array<cadkit.parametric.Feature> = [side == 0 ? b.cylinderAlong(Vector(-129, 0, -73), Vector.X(),
+      3.3, 0, 12) : b.cylinderAlong(Vector(-14, 0, 60), Vector.Y(), 3.3, 117, 129)];
     for (radial in [-6.0, 6.0]) {
-      var x = side == 0 ? -123.0 : -14 + radial, y = side == 0 ? radial : 123.0, z = side == 0 ? -73.0 : 60.0;
+      final x = side == 0 ? -123.0 : -14 + radial;
+      final y = side == 0 ? radial : 123.0;
+      final z = side == 0 ? -73.0 : 60.0;
       tools.push(b.cylinderZ(cap ? 1.7 : 1.25, z - 9, z + 9, x, y));
       if (cap) tools.push(b.cylinderZ(2.9, z + 5, z + 9, x, y));
     }
     return b.cutAll(body, tools);
   }
   static function returnSupport(side:Int, cap:Bool):Part {
-    var result = machinekit.component.PartRecordings.evaluate(b -> recordReturnSupport(b, side, cap));
-    var refined = result.refined();
+    final result = machinekit.component.PartRecordings.evaluate(b -> recordReturnSupport(b, side, cap));
+    final refined = result.refined();
     result.close();
     if (!refined.valid() || refined.solidCount() != 1) throw "Return cable support is not one valid solid";
     return refined;
   }
   static function shapeAt(shape:Shape, frame:AssemblyFrame):Shape {
-    var placed = location(frame).apply(shape), bounds = envelope(shape);
-    var low = new Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
-      high = new Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
+    final placed = location(frame).apply(shape);
+    final bounds = envelope(shape);
+    var low = Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY);
+    var high = Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
     for (x in [bounds.low.x, bounds.high.x]) {
       for (y in [bounds.low.y, bounds.high.y]) {
         for (z in [
           bounds.low.z,
           bounds.high.z
         ]) {
-          var p = AssemblyFrames.transformPoint(frame, x, y, z);
-          low = new Vector(Math.min(low.x, p.x), Math.min(low.y, p.y), Math.min(low.z, p.z));
-          high = new Vector(Math.max(high.x, p.x), Math.max(high.y, p.y), Math.max(high.z, p.z));
+          final p = AssemblyFrames.transformPoint(frame, x, y, z);
+          low = Vector(Math.min(low.x, p.x), Math.min(low.y, p.y), Math.min(low.z, p.z));
+          high = Vector(Math.max(high.x, p.x), Math.max(high.y, p.y), Math.max(high.z, p.z));
         }
       }
     }
@@ -184,29 +187,36 @@ class DhDualToolPreview {
     if (!Math.isFinite(a) || Math.abs(a - b) > 0.001) throw '$label: $a != $b';
   }
   static function overlap(a:Shape, b:Shape, label:String):Void {
-    var common = a.common(b);
-    var volume = common.subshapeCount(CadKit.ShapeKind.Solid) > 0 ? common.volume() : 0;
+    final common = a.common(b);
+    final volume = common.subshapeCount(CadKit.ShapeKind.Solid) > 0 ? common.volume() : 0;
     common.close();
     if (volume > 0.001) throw '$label: overlap $volume mm3';
   }
   static function separation(a:Shape, b:Shape):Float {
-    var ab = envelope(a), bb = envelope(b), al = ab.low, ah = ab.high, bl = bb.low, bh = bb.high;
-    var dx = Math.max(0, Math.max(bl.x - ah.x, al.x - bh.x));
-    var dy = Math.max(0, Math.max(bl.y - ah.y, al.y - bh.y));
-    var dz = Math.max(0, Math.max(bl.z - ah.z, al.z - bh.z));
+    final ab = envelope(a);
+    final bb = envelope(b);
+    final al = ab.low;
+    final ah = ab.high;
+    final bl = bb.low;
+    final bh = bb.high;
+    final dx = Math.max(0, Math.max(bl.x - ah.x, al.x - bh.x));
+    final dy = Math.max(0, Math.max(bl.y - ah.y, al.y - bh.y));
+    final dz = Math.max(0, Math.max(bl.z - ah.z, al.z - bh.z));
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
   public static function preview():Bytes {
-    envelopes = new Map();
-    var source = SceneArtifact.decode(DhGripperPreview.previewCustom());
-    var directory = DhGripperPreview.directory() + "/build/dual";
+    envelopes = Map();
+    final source = SceneArtifact.decode(DhGripperPreview.previewCustom());
+    final directory = DhGripperPreview.directory() + "/build/dual";
     std.fs.Files.createDirectory(directory).unwrap();
-    var frame = DhGripperPreview.referenceFrame;
+    final frame = DhGripperPreview.referenceFrame;
     if (frame == null) throw "Single-gripper build did not publish its reference frame";
-    var flange = AssemblyFrames.translation(frame.flange[0], frame.flange[1], frame.flange[2]);
-    var placements = [for (side in 0...2) AssemblyFrames.compose(seat(side), AssemblyFrames.inverse(flange))];
-    var model = new AssemblyModel("mm"), parts:Array<SceneArtifactPart> = [], owned:Array<Shape> = [];
-    var masses:Array<{id:String, massKg:Float, centreMm:Array<Float>, basis:String}> = [];
+    final flange = AssemblyFrames.translation(frame.flange[0], frame.flange[1], frame.flange[2]);
+    final placements = [for (side in 0...2) AssemblyFrames.compose(seat(side), AssemblyFrames.inverse(flange))];
+    final model = AssemblyModel("mm");
+    final parts:Array<SceneArtifactPart> = [];
+    final owned:Array<Shape> = [];
+    final masses:Array<{id:String, massKg:Float, centreMm:Array<Float>, basis:String}> = [];
     function addMass(id:String, mass:Float, centre:Vector, basis:String):Void masses.push({
       id: id,
       massKg: mass,
@@ -214,12 +224,13 @@ class DhDualToolPreview {
       basis: basis
     });
     function addMetal(id:String, name:String, part:Part, colour:Array<Float>):Void {
-      var properties = part.massProperties(), mass = properties.volume * 2700e-9;
-      var shape = part.shape.cloneShape();
+      final properties = part.massProperties();
+      final mass = properties.volume * 2700e-9;
+      final shape = part.shape.cloneShape();
       owned.push(shape);
       part.close();
       shape.exportStep(directory + "/" + id + ".step");
-      var rendered = DhGripperPreview.render(id, name, shape, colour);
+      final rendered = DhGripperPreview.render(id, name, shape, colour);
       parts.push(rendered);
       addMass(id, mass, properties.centerOfMass, "CAD volume, aluminium density 2700 kg/m3");
       model.add(id);
@@ -248,13 +259,14 @@ class DhDualToolPreview {
           returnSupport(side, true),
           [0.58, 0.6, 0.63]);
       }
-      var metalCount = owned.length;
-      var definition = source.assemblyDefinition;
+      final metalCount = owned.length;
+      final definition = source.assemblyDefinition;
       if (definition == null) throw "Single gripper lost its kinematic definition";
       for (side in 0...2) {
-        var prefix = side == 0 ? "a-" : "b-", placement = placements[side];
+        final prefix = side == 0 ? "a-" : "b-";
+        final placement = placements[side];
         for (part in source.parts) {
-          var copy:SceneArtifactPart = {
+          final copy:SceneArtifactPart = {
             id: prefix + part.id,
             name: (side == 0 ? "A / " : "B / ") + part.name,
             red: part.red,
@@ -313,34 +325,34 @@ class DhDualToolPreview {
           "grasp",
           AssemblyFrames.translation(frame.grasp[0], frame.grasp[1], frame.grasp[2]));
         // Supplier CoG is unavailable: centre of housing envelope is an explicit planning estimate.
-        var centre = AssemblyFrames.transformPoint(placement, frame.flange[0], frame.flange[1] + 70, frame.flange[2]);
+        final centre = AssemblyFrames.transformPoint(placement, frame.flange[0], frame.flange[1] + 70, frame.flange[2]);
         addMass(prefix + "gripper",
           1,
-          new Vector(centre.x, centre.y, centre.z),
+          Vector(centre.x, centre.y, centre.z),
           "1 kg planning allowance; housing-centre CoG assumed; includes original fingers");
-        var grasp = AssemblyFrames.transformPoint(placement, frame.grasp[0], frame.grasp[1], frame.grasp[2]);
-        addMass(prefix + "blank", 0.1944, new Vector(grasp.x, grasp.y, grasp.z), "60 x 60 x 20 mm aluminium blank");
+        final grasp = AssemblyFrames.transformPoint(placement, frame.grasp[0], frame.grasp[1], frame.grasp[2]);
+        addMass(prefix + "blank", 0.1944, Vector(grasp.x, grasp.y, grasp.z), "60 x 60 x 20 mm aluminium blank");
         for (left in [true, false]) {
-          var finger = new machinekit.robotics.OffsetGripperFinger(left).geometry();
-          var translated = finger.shape.translate(new Vector(frame.offset[0],
+          final finger = machinekit.robotics.OffsetGripperFinger(left).geometry();
+          final translated = finger.shape.translate(Vector(frame.offset[0],
             frame.offset[1], frame.offset[2]).native());
           finger.close();
-          var world = shapeAt(translated, placement);
+          final world = shapeAt(translated, placement);
           translated.close();
-          var properties = world.massProperties();
+          final properties = world.massProperties();
           world.close();
           // Mass is correct at any opening. CoG budget uses the held-blank (q=17) state below.
-          var shift = location(placement).direction(new Vector(left ? -17 : 17, 0, 0));
+          final shift = location(placement).direction(Vector(left ? -17 : 17, 0, 0));
           addMass(prefix + (left ? "finger-left" : "finger-right"),
             properties.volume * 2700e-9,
             properties.centerOfMass.add(shift),
             "CNC finger CAD; conservatively added to full vendor allowance");
         }
       }
-      var wrist = new machinekit.robotics.RobotFlange(50);
+      final wrist = machinekit.robotics.RobotFlange(50);
       model.connector("adapter", "wrist-mount", wrist.pinAlignedFrame(0));
-      var baseDual = model.definition("dh-dual-electric-reference");
-      var dual:materia.assembly.AssemblyDefinition = {
+      final baseDual = model.definition("dh-dual-electric-reference");
+      final dual:materia.assembly.AssemblyDefinition = {
         schemaVersion: baseDual.schemaVersion,
         id: baseDual.id,
         lengthUnit: baseDual.lengthUnit,
@@ -366,14 +378,14 @@ class DhDualToolPreview {
         sensors: baseDual.sensors,
         switches: baseDual.switches
       };
-      var state = new AssemblyState(dual);
+      final state = AssemblyState(dual);
       state.setJoint("a-" + DhGripperJaws.MASTER, 17);
       state.setJoint("b-" + DhGripperJaws.MASTER, 17);
       // Exhaustive sampled cross-tool envelope check. Bounds separation is conservative even for
       // supplier housing surfaces: it never claims a false clearance from a missing solid.
       var groups:Array<Array<Shape>> = [];
       {
-        var group:Array<Shape> = [];
+        final group:Array<Shape> = [];
         for (file in [
           "pgc-140-50-local.step",
           "electrical-cable-local.step",
@@ -384,7 +396,7 @@ class DhDualToolPreview {
           "cable-end-connector-envelope.step",
           "blank-60-local.step"
         ]) {
-          var s = Shape.importStep(DhGripperPreview.directory() + "/build/" + file);
+          final s = Shape.importStep(DhGripperPreview.directory() + "/build/" + file);
           owned.push(s);
           group.push(s);
         }
@@ -393,37 +405,39 @@ class DhDualToolPreview {
       for (i in 0...metalCount) {
         for (j in i + 1...metalCount) overlap(owned[i], owned[j], 'Added metal $i / $j');
       }
-      var low = new Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
-        high = new Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
+      var low = Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY);
+      var high = Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
       function extend(shape:Shape):Void {
-        var bounds = envelope(shape), a = bounds.low, b = bounds.high;
-        low = new Vector(Math.min(low.x, a.x), Math.min(low.y, a.y), Math.min(low.z, a.z));
-        high = new Vector(Math.max(high.x, b.x), Math.max(high.y, b.y), Math.max(high.z, b.z));
+        final bounds = envelope(shape);
+        final a = bounds.low;
+        final b = bounds.high;
+        low = Vector(Math.min(low.x, a.x), Math.min(low.y, a.y), Math.min(low.z, a.z));
+        high = Vector(Math.max(high.x, b.x), Math.max(high.y, b.y), Math.max(high.z, b.z));
       }
       for (i in 0...metalCount) extend(owned[i]);
-      var cached:Array<Array<Array<Shape>>> = [[], []];
+      final cached:Array<Array<Array<Shape>>> = [[], []];
       println("Checking 121 dual-tool jaw combinations");
       var minimum = Math.POSITIVE_INFINITY;
       for (a in 0...11) {
         for (b in 0...11) {
           state.setJoint("a-" + DhGripperJaws.MASTER, a * 2.5);
           state.setJoint("b-" + DhGripperJaws.MASTER, b * 2.5);
-          var world:Array<Array<Shape>> = [];
+          final world:Array<Array<Shape>> = [];
           for (side in 0...2) {
-            var prefix = side == 0 ? "a-" : "b-",
-              ids = [
-                "pgc-140-50",
-                "electrical-cable",
-                "jaw-left",
-                "jaw-right",
-                "finger-left",
-                "finger-right",
-                "cable-end-connector",
-                "blank-60"
-              ];
-            var sample = side == 0 ? a : b;
+            final prefix = side == 0 ? "a-" : "b-";
+            final ids = [
+              "pgc-140-50",
+              "electrical-cable",
+              "jaw-left",
+              "jaw-right",
+              "finger-left",
+              "finger-right",
+              "cable-end-connector",
+              "blank-60"
+            ];
+            final sample = side == 0 ? a : b;
             if (cached[side].length <= sample) {
-              var placed = [for (i in 0...ids.length)(sample > 0
+              final placed = [for (i in 0...ids.length)(sample > 0
                 && (i < 2 || i > 5)) ? cached[side][0][i] : shapeAt(groups[side][i],
                 state.worldPose(prefix + ids[i]))];
               cached[side].push(placed);
@@ -444,12 +458,13 @@ class DhDualToolPreview {
                 }
               }
             }
-            var left = state.worldPose(prefix + "finger-left"), jaw = state.worldPose(prefix + "jaw-left");
-            var relativeLeft = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
+            final left = state.worldPose(prefix + "finger-left");
+            final jaw = state.worldPose(prefix + "jaw-left");
+            final relativeLeft = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
               left);
-            var relativeRight = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
+            final relativeRight = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
               state.worldPose(prefix + "finger-right"));
-            var expected = (side == 0 ? a : b) * 2.5;
+            final expected = (side == 0 ? a : b) * 2.5;
             near(relativeLeft.x, -expected, "Independent left jaw opening");
             near(relativeRight.x, expected, "Synchronized right jaw opening");
             near(relativeLeft.y, 0, "Local jaw Y drift");
@@ -482,33 +497,34 @@ class DhDualToolPreview {
       // Check routed cable against all added metal. A 0.1 mm nominal radial clamp gap
       // is geometric clearance only; compliant liners/preload need engineering validation.
       for (side in 0...2) {
-        var cable = shapeAt(groups[side][1], placements[side]);
+        final cable = shapeAt(groups[side][1], placements[side]);
         for (i in 0...metalCount) overlap(cable, owned[i], 'Cable $side / support metal $i');
         cable.close();
       }
-      var mass = 0.0, weighted = new Vector();
+      var mass = 0.0;
+      var weighted = Vector();
       for (item in masses) {
         mass += item.massKg;
-        weighted = weighted.add(new Vector(item.centreMm[0], item.centreMm[1], item.centreMm[2]).scale(item.massKg));
+        weighted = weighted.add(Vector(item.centreMm[0], item.centreMm[1], item.centreMm[2]).scale(item.massKg));
       }
       // Reserve includes mounting/clamp screws, liners and unweighed cable/connectors.
-      var reserve = 0.25;
+      final reserve = 0.25;
       addMass("hardware-and-service-reserve",
         reserve,
-        new Vector(0, 0, 60),
+        Vector(0, 0, 60),
         "Planning allowance, not a detailed fastener/cable BOM");
       mass += reserve;
-      weighted = weighted.add(new Vector(0, 0, 60).scale(reserve));
-      var cog = weighted.scale(1 / mass);
-      var moment = mass * 9.81 * cog.length() * 0.001;
-      var serviceAdapter = machinekit.robotics.DhDualGripperServices.adapter();
-      var servicePurchases = new machinekit.assembly.MachineAssembly();
+      weighted = weighted.add(Vector(0, 0, 60).scale(reserve));
+      final cog = weighted.scale(1 / mass);
+      final moment = mass * 9.81 * cog.length() * 0.001;
+      final serviceAdapter = machinekit.robotics.DhDualGripperServices.adapter();
+      final servicePurchases = machinekit.assembly.MachineAssembly();
       servicePurchases.group("Tool services");
       machinekit.robotics.DhDualGripperServices.addPurchases(servicePurchases);
       std.fs.Files.writeText(directory + "/service-bom.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(servicePurchases.billOfMaterials().lines()),
         "  ")).unwrap();
-      var report = {
+      final report = {
         selectedServiceAdapter: {
           manufacturerPartNumber: serviceAdapter.manufacturerPartNumber,
           supplierPartNumber: serviceAdapter.supplierPartNumber,
@@ -551,7 +567,7 @@ class DhDualToolPreview {
       };
       std.fs.Files.writeText(directory + "/report.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
-      var bytes = SceneArtifact.encode({
+      final bytes = SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
         parts: parts,
@@ -561,11 +577,11 @@ class DhDualToolPreview {
       std.fs.Files.write(directory + "/dual-electric-tool.mtrg", bytes).unwrap();
       println('Dual wrist: 121 jaw combinations checked; minimum cross-tool clearance >= $minimum mm; loaded budget $mass kg; gravity moment bound $moment Nm');
       for (shape in owned) shape.close();
-      envelopes = new Map();
+      envelopes = Map();
       return bytes;
     } catch (error:Exception) {
       for (shape in owned) shape.close();
-      envelopes = new Map();
+      envelopes = Map();
       throw error;
     }
   }

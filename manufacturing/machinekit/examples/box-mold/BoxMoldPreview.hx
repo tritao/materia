@@ -18,11 +18,11 @@ import spatialkit.Vec2;
 
 class BoxMoldPreview {
   static function meshes(a:MachineAssembly, dir:String, prefix:String):Void {
-    var poses = a.solvedPoses();
-    var rows:Array<{id:String, pose:Null<AssemblyFrame>, color:Array<Float>}> = [];
+    final poses = a.solvedPoses();
+    final rows:Array<{id:String, pose:Null<AssemblyFrame>, color:Array<Float>}> = [];
     for (row in a.components()) {
-      var mesh = AssemblyPreview.part(row.id, row.id, row.component.geometry(), row.component.materialId);
-      var stem = prefix + "-" + row.id;
+      final mesh = AssemblyPreview.part(row.id, row.id, row.component.geometry(), row.component.materialId);
+      final stem = prefix + "-" + row.id;
       std.fs.Files.write(dir + "/" + stem + ".vertices", mesh.vertices).unwrap();
       std.fs.Files.write(dir + "/" + stem + ".indices", mesh.indices).unwrap();
       rows.push({id: stem, pose: poses.get(row.id), color: [mesh.red, mesh.green, mesh.blue]});
@@ -31,7 +31,9 @@ class BoxMoldPreview {
   }
 
   public static function main():Void {
-    var thickness = 18.0, turn = false, bedCore = false;
+    var thickness = 18.0;
+    var turn = false;
+    var bedCore = false;
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--thickness=")) {
         thickness =
@@ -40,10 +42,10 @@ class BoxMoldPreview {
       if (arg == "--quarter-turn") turn = true;
       if (arg == "--bed-core") bedCore = true;
     }
-    var p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document(thickness,
-      turn, bedCore)),
-      report = BoxMoldCad.review(p),
-      cwd = std.fs.Files.workingDirectory().toString();
+    final p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document(thickness,
+      turn, bedCore));
+    final report = BoxMoldCad.review(p);
+    final cwd = std.fs.Files.workingDirectory().toString();
     var dir = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
       ? cwd + "/manufacturing/machinekit/examples/box-mold/build/review" : cwd + "/build/review";
     if (bedCore) dir += "-bed";
@@ -58,80 +60,85 @@ class BoxMoldPreview {
       }),
       "\t") + "\n").unwrap();
     for (m in p.panels.members.concat(p.supportPanels)) {
-      var panel = m.panel, base = PanelDrawing.drawing(panel), entities = base.entities().copy();
-      entities.push(Label(Text, new Vec2(0, -22), 3, "REVIEW ONLY: physical qualification pending"));
-      var drawing = new Drawing2D(entities);
+      final panel = m.panel;
+      final base = PanelDrawing.drawing(panel);
+      final entities = base.entities().copy();
+      entities.push(Label(Text, Vec2(0, -22), 3, "REVIEW ONLY: physical qualification pending"));
+      final drawing = Drawing2D(entities);
       std.fs.Files.writeText(dir + "/" + panel.id + ".svg", Svg.write(drawing)).unwrap();
       std.fs.Files.writeText(dir + "/" + panel.id + ".dxf", Dxf.write(drawing)).unwrap();
       std.fs.Files.writeText(dir + "/" + panel.id + ".panel.json", PanelCodec.encode(panel)).unwrap();
-      var part = ToolingPanel.fromPlan(panel, "coated particleboard").geometry();
+      final part = ToolingPanel.fromPlan(panel, "coated particleboard").geometry();
       part.shape.exportStep(dir + "/" + panel.id + ".step");
       part.close();
     }
     for (c in p.cores) {
-      var b = c.layers[0].block, component = ToolingBlock.fromBox(b, "EPS tooling");
-      var part = component.geometry();
+      final b = c.layers[0].block;
+      final component = ToolingBlock.fromBox(b, "EPS tooling");
+      final part = component.geometry();
       part.shape.exportStep(dir + "/" + c.id + ".step");
       part.close();
-      var record = materia.tooling.casting.MoldCores.singlePocketRecord(c, p.document.recipe);
-      var recordObj = materia.casting.CastingRecordCodec.asObject(record);
-      var entries = recordObj == null ? [] : [for (entry in recordObj) entry];
+      final record = materia.tooling.casting.MoldCores.singlePocketRecord(c, p.document.recipe);
+      final recordObj = materia.casting.CastingRecordCodec.asObject(record);
+      final entries = recordObj == null ? [] : [for (entry in recordObj) entry];
       entries.sort((left, right) -> std.Comparison.compare(left.name, right.name));
-      var cutting = std.json.JsonValue.Object(std.json.JsonObject.of(entries));
+      final cutting = std.json.JsonValue.Object(std.json.JsonObject.of(entries));
       std.fs.Files.writeText(dir + "/" + c.id + ".cutting.json",
         std.json.Json.print(cutting, "\t") + "\n").unwrap();
-      var lines = [
-        Curve(Outline, Segment.line(new Vec2(0, 0), new Vec2(b.width, 0))),
-        Curve(Outline, Segment.line(new Vec2(b.width, 0), new Vec2(b.width, b.height))),
-        Curve(Outline, Segment.line(new Vec2(b.width, b.height), new Vec2(0, b.height))),
-        Curve(Outline, Segment.line(new Vec2(0, b.height), new Vec2(0, 0))),
+      final lines = [
+        Curve(Outline, Segment.line(Vec2(0, 0), Vec2(b.width, 0))),
+        Curve(Outline, Segment.line(Vec2(b.width, 0), Vec2(b.width, b.height))),
+        Curve(Outline, Segment.line(Vec2(b.width, b.height), Vec2(0, b.height))),
+        Curve(Outline, Segment.line(Vec2(0, b.height), Vec2(0, 0))),
         Label(Text,
-          new Vec2(0, b.height + 8),
+          Vec2(0, b.height + 8),
           3,
           c.id + " finished EPS profile; wire +Y, span " + b.depth + " mm; no kerf allowance"),
         Label(Text,
-          new Vec2(0, -8),
+          Vec2(0, -8),
           3,
           "REVIEW ONLY; support " + c.support.kind + "; adhesive and thermal process pending")
       ];
-      var foot = c.support.foot;
+      final foot = c.support.foot;
       if (foot != null) {
-        var fb = foot.cutting.block, fp = ToolingBlock.fromBox(fb, "EPS tooling").geometry();
+        final fb = foot.cutting.block;
+        final fp = ToolingBlock.fromBox(fb, "EPS tooling").geometry();
         fp.shape.exportStep(dir + "/" + c.id + "-foot.step");
         fp.close();
         std.fs.Files.writeText(dir + "/" + c.id + "-foot.cutting.json",
           std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(foot), "\t") + "\n").unwrap();
-        var fd = new Drawing2D([
-          Curve(Outline, Segment.line(new Vec2(0, 0), new Vec2(fb.width, 0))),
-          Curve(Outline, Segment.line(new Vec2(fb.width, 0), new Vec2(fb.width, fb.height))),
-          Curve(Outline, Segment.line(new Vec2(fb.width, fb.height), new Vec2(0, fb.height))),
-          Curve(Outline, Segment.line(new Vec2(0, fb.height), new Vec2(0, 0))),
+        final fd = Drawing2D([
+          Curve(Outline, Segment.line(Vec2(0, 0), Vec2(fb.width, 0))),
+          Curve(Outline, Segment.line(Vec2(fb.width, 0), Vec2(fb.width, fb.height))),
+          Curve(Outline, Segment.line(Vec2(fb.width, fb.height), Vec2(0, fb.height))),
+          Curve(Outline, Segment.line(Vec2(0, fb.height), Vec2(0, 0))),
           Label(Text,
-            new Vec2(0, fb.height + 8),
+            Vec2(0, fb.height + 8),
             3,
             c.id + " locating foot; wire +Y; span " + fb.depth + " mm; no kerf allowance"),
           Label(Text,
-            new Vec2(0, -8),
+            Vec2(0, -8),
             3,
             "Glue lines above/below foot: " + c.support.adhesiveThickness + " mm each; qualification pending")
         ]);
         std.fs.Files.writeText(dir + "/" + c.id + "-foot.svg", Svg.write(fd)).unwrap();
         std.fs.Files.writeText(dir + "/" + c.id + "-foot.dxf", Dxf.write(fd)).unwrap();
       }
-      var drawing = new Drawing2D(lines);
+      final drawing = Drawing2D(lines);
       std.fs.Files.writeText(dir + "/" + c.id + ".svg", Svg.write(drawing)).unwrap();
       std.fs.Files.writeText(dir + "/" + c.id + ".dxf", Dxf.write(drawing)).unwrap();
     }
-    var casting = BoxMoldCad.reconstructed(p);
+    final casting = BoxMoldCad.reconstructed(p);
     casting.shape.exportStep(dir + "/reconstructed-casting.step");
     casting.close();
     machinekit.tooling.ToolingReleaseExport.write(p, machinekit.tooling.FormerShopExport.build(p), dir);
-    var assembled = BoxMoldCad.assembly(p), saved = assembled.encode();
+    final assembled = BoxMoldCad.assembly(p);
+    final saved = assembled.encode();
     MachineAssembly.decode(saved, machinekit.tooling.ToolingComponents.registry()).validate();
     meshes(assembled, dir, "assembled");
     std.fs.Files.writeText(dir + "/mold.assembly.json", saved).unwrap();
-    var baseScene = AssemblyPreview.scene(assembled, "box-mold");
-    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+    final baseScene = AssemblyPreview.scene(assembled, "box-mold");
+    final scene:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: baseScene.sheets,
       lengthUnit: baseScene.lengthUnit,
       metresPerUnit: baseScene.metresPerUnit,

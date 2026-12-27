@@ -125,7 +125,7 @@ private typedef ExportedParam = {
 class PurePartComponent {
   static final partSchema = switch Schema.parse(Embed.text("../../../cadkit/schemas/parametric.schema.hxon")) {
     case Ok(s): s;
-    case Err(e): throw new Exception('Invalid parametric.schema.hxon: $e');
+    case Err(e): throw Exception('Invalid parametric.schema.hxon: $e');
   };
 
   /** Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT. */
@@ -157,7 +157,7 @@ class PurePartComponent {
 
     final inputSpecs:Array<InputSpec> = [];
     final exported:Array<ExportedParam> = [];
-    final seenNames = new Map<String, Bool>();
+    final seenNames = Map<String, Bool>();
     final paramBlocks = [for (child in root.children) if (child.kind == "param") child];
 
     for (i in 0...input.param.length) {
@@ -206,8 +206,8 @@ class PurePartComponent {
         }
       }
 
-      final hints = new ParameterHints(param.choices ?? [], param.min, param.max, false);
-      inputSpecs.push(new InputSpec(name, inputType, defaultValue, unit, hints, param.description ?? "",
+      final hints = ParameterHints(param.choices ?? [], param.min, param.max, false);
+      inputSpecs.push(InputSpec(name, inputType, defaultValue, unit, hints, param.description ?? "",
         defaultValue == null));
       exported.push({
         name: name,
@@ -222,7 +222,7 @@ class PurePartComponent {
     _ = try extractTypedPorts(input.port);
 
     final partLabel = input.header.labels.length > 0 ? input.header.labels[0] : trimmedId;
-    final descriptor = new ComponentDescriptor(trimmedId, partLabel, trimmedVersion, sourceKind, inputSpecs, [],
+    final descriptor = ComponentDescriptor(trimmedId, partLabel, trimmedVersion, sourceKind, inputSpecs, [],
       (resolved, _host) -> buildBlueprint(trimmedId, trimmedVersion, sourceKind, baseBinding, exported, resolved, ctx));
     return Ok(descriptor);
   }
@@ -231,7 +231,7 @@ class PurePartComponent {
   public static function extractPorts(root:Block, model:Evaluator):Result<Array<BlueprintPort>, String> {
     final keys = evaluatorKeys(root);
     final result:Array<BlueprintPort> = [];
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (block in root.children) {
       if (block.kind != "port") continue;
       final name = labelOf(block);
@@ -251,7 +251,7 @@ class PurePartComponent {
 
   static function extractTypedPorts(ports:Array<PurePartPortInput>):Result<Array<BlueprintPort>, String> {
     final result:Array<BlueprintPort> = [];
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (port in ports) {
       final name = headerLabel(port.header);
       if (seen.exists(name)) return Err('Duplicate port "$name"');
@@ -287,7 +287,7 @@ class PurePartComponent {
       baseBinding:Binding<PurePartSchemaInput>, exported:Array<ExportedParam>, resolved:Map<String, Value>,
       ctx:Context):Result<Blueprint, String> {
     var currentDoc = baseBinding.document;
-    final effectiveParams = new Map<String, Value>();
+    final effectiveParams = Map<String, Value>();
     final unitFn = (dim:String) -> Units.canonicalSuffix(ctx, dim);
 
     for (entry in exported) {
@@ -322,7 +322,7 @@ class PurePartComponent {
         BlueprintBody.HxonPart(documentId, currentDoc.source, effectiveParams);
     };
 
-    return Ok(new Blueprint(documentId, version, body, ports, facets, []));
+    return Ok(Blueprint(documentId, version, body, ports, facets, []));
   }
 
   static function activePinnedAssets(assets:Array<PurePartPinnedAssetInput>):Array<PurePartPinnedAssetInput> {
@@ -342,7 +342,7 @@ class PurePartComponent {
     final result:Array<BlueprintFacet> = [];
     for (facet in facets) {
       final kind = headerLabel(facet.header);
-      final fields = new Map<String, Value>();
+      final fields = Map<String, Value>();
       if (facet.value != null) fields.set("value", Text(facet.value));
       if (facet.key != null && facet.text != null && facet.number == null) {
         fields.set(facet.key, Text(facet.text));
@@ -353,7 +353,7 @@ class PurePartComponent {
         if (facet.text != null) fields.set("text", Text(facet.text));
         if (facet.number != null) fields.set("number", Number(facet.number, ""));
       }
-      result.push(new BlueprintFacet(kind, fields));
+      result.push(BlueprintFacet(kind, fields));
     }
     return result;
   }
@@ -384,7 +384,7 @@ class PurePartComponent {
     final rawY = cross3(z, x);
     final yLen = len3(rawY);
     final y = [rawY[0] / yLen, rawY[1] / yLen, rawY[2] / yLen];
-    final pose = new BlueprintPose(ox, oy, oz, x[0], x[1], x[2], y[0], y[1], y[2], z[0], z[1], z[2]);
+    final pose = BlueprintPose(ox, oy, oz, x[0], x[1], x[2], y[0], y[1], y[2], z[0], z[1], z[2]);
     if (!pose.isValid()) return Err('port "$portName" produced an invalid datum frame');
     return Ok(pose);
   }
@@ -455,7 +455,7 @@ class PurePartComponent {
   static function evaluatorKeys(root:Block):Map<Block, String> {
     final nodes = [root];
     final prefixes:Array<String> = [];
-    final sharing = new Map<String, Int>();
+    final sharing = Map<String, Int>();
     var index = 0;
     while (index < nodes.length) {
       final node = nodes[index++];
@@ -464,8 +464,8 @@ class PurePartComponent {
       sharing.set(prefix, (sharing.get(prefix) ?? 0) + 1);
       for (child in node.children) nodes.push(child);
     }
-    final keys = new Map<Block, String>();
-    final order = new Map<String, Int>();
+    final keys = Map<Block, String>();
+    final order = Map<String, Int>();
     for (i in 0...nodes.length) {
       final prefix = prefixes[i];
       if (sharing.get(prefix) == 1) {

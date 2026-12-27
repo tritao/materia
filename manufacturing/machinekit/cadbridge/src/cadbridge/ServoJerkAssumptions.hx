@@ -20,28 +20,30 @@ class ServoJerkAssumptions {
       || metresPerUnit <= 0 || provenance == null || provenance.trim() == "") {
       throw "Servo jerk commissioning assumptions need axes, a stated torque-lag allocation, units and provenance";
     }
-    var loads = DriveLoads.of(model, null, axes);
+    final loads = DriveLoads.of(model, null, axes);
     if (loads.length != axes.length) throw "Servo jerk assumptions need every stated physical axis load";
-    var demand = new Map<String, Float>(), slew = new Map<String, Float>(), source = new Map<String, String>();
+    final demand = Map<String, Float>();
+    final slew = Map<String, Float>();
+    final source = Map<String, String>();
     for (load in loads) {
       for (motor in load.motors) {
-        var id = motor.actuator.id;
+        final id = motor.actuator.id;
         demand.set(id, (demand.exists(id) ? value(demand, id) : 0.0) + 1.0);
         if (slew.exists(id)) continue;
-        var driver = driverByActuator.get(id);
-        var loop = driver?.rating?.currentLoop;
+        final driver = driverByActuator.get(id);
+        final loop = driver?.rating?.currentLoop;
         if (driver == null || loop == null)
           throw 'Servo drive "$id" needs a stated current-loop bandwidth and source';
-        var drive = motor.actuator.drive;
-        var servo = drive?.servo();
-        var loopSource = loop.source;
+        final drive = motor.actuator.drive;
+        final servo = drive?.servo();
+        final loopSource = loop.source;
         if (servo == null || !(loop.bandwidthHz > 0) || !Math.isFinite(loop.bandwidthHz) || loopSource == null
           || loopSource.trim() == "") {
           throw 'Servo drive "$id" has invalid torque-slew assumption data';
         }
         // A first-order current loop tracking a torque ramp lags by rate/(2 pi f).
         // Allocate an explicitly stated fraction of rated torque to that lag.
-        var rate = 2 * Math.PI * loop.bandwidthHz * torqueLagFraction * servo.ratedTorque;
+        final rate = 2 * Math.PI * loop.bandwidthHz * torqueLagFraction * servo.ratedTorque;
         slew.set(id, rate);
         source.set(id,
           'OM-D2 ' + provenance + ': ' + driver.rating.designation
@@ -51,16 +53,18 @@ class ServoJerkAssumptions {
           + 'constant load/friction within each phase; replace with commissioned drive/load measurements');
       }
     }
-    var axisJ = new Map<String, Float>(), axisSource = new Map<String, String>();
+    final axisJ = Map<String, Float>();
+    final axisSource = Map<String, String>();
     for (load in loads) {
-      var limit = Math.POSITIVE_INFINITY, text = "";
+      var limit = Math.POSITIVE_INFINITY;
+      var text = "";
       for (motor in load.motors) {
-        var ratio = Math.abs(motor.ratio);
-        var coefficient = motor.rotorInertia * ratio + motor.share * load.mass / (ratio * motor.efficiency);
+        final ratio = Math.abs(motor.ratio);
+        final coefficient = motor.rotorInertia * ratio + motor.share * load.mass / (ratio * motor.efficiency);
         if (!(coefficient > 0) || !Math.isFinite(coefficient)) throw "Servo jerk needs positive reflected inertia";
-        var id = motor.actuator.id;
-        var participants:Float = value(demand, id);
-        var candidate = value(slew, id) / (participants * coefficient);
+        final id = motor.actuator.id;
+        final participants:Float = value(demand, id);
+        final candidate = value(slew, id) / (participants * coefficient);
         if (candidate < limit) {
           limit = candidate;
           text = source.get(id)
@@ -75,15 +79,16 @@ class ServoJerkAssumptions {
     }
     // Preserve the simultaneous axis box above. Its projected shaft bound is
     // a co-limit of that stated torque allocation, not an independent rating.
-    var shafts = new Map<String, Float>(), shaftSource = new Map<String, String>();
+    final shafts = Map<String, Float>();
+    final shaftSource = Map<String, String>();
     for (load in loads) {
       for (motor in load.motors) {
-        var id = '${motor.joint}';
-        var ratio = switch motor.actuator.transmission {
+        final id = '${motor.joint}';
+        final ratio = switch motor.actuator.transmission {
           case SimpleTransmission(_, r, _):
             Math.abs(r);
         };
-        var contribution = Math.abs(motor.ratio) / ratio * value(axisJ, load.axis);
+        final contribution = Math.abs(motor.ratio) / ratio * value(axisJ, load.axis);
         shafts.set(id, (shafts.exists(id) ? value(shafts, id) : 0.0) + contribution);
         shaftSource.set(id, (shaftSource.exists(id) ? shaftSource.get(id) + "; " : "") + axisSource.get(load.axis));
       }
@@ -98,7 +103,7 @@ class ServoJerkAssumptions {
   }
 
   static function value(values:Map<String, Float>, id:String):Float {
-    var result = values.get(id);
+    final result = values.get(id);
     if (result == null) throw 'Servo jerk assumption for "$id" is missing';
     return result;
   }
@@ -107,12 +112,12 @@ class ServoJerkAssumptions {
       id:String, value:Float, source:String, metresPerUnit:Float):Void {
     if (!(value > 0) || !Math.isFinite(value)) throw 'Servo joint "$id" needs a positive finite jerk assumption';
     for (i in 0...definition.joints.length) {
-      var joint = definition.joints[i];
+      final joint = definition.joints[i];
       if (joint.id == id) {
         // Convert SI prismatic jerk to the declared assembly length unit.
-        var scale = joint.type
+        final scale = joint.type
           == materia.assembly.AssemblyDefinition.AssemblyJointType.Prismatic ? 1.0 / metresPerUnit : 1.0;
-        var limits = joint.limits;
+        final limits = joint.limits;
         definition.joints[i] = {
           id: joint.id,
           type: joint.type,

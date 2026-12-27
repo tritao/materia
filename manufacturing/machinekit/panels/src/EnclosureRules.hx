@@ -47,7 +47,7 @@ typedef EnclosureViolation = {
 class EnclosureRules {
   public static function check(panels:Array<PanelUse>, needs:EnclosureRequirements):Array<EnclosureViolation> {
     if (!Math.isFinite(needs.maximumTemperatureC)) throw "Enclosure needs a finite maximum temperature";
-    var violations:Array<EnclosureViolation> = [];
+    final violations:Array<EnclosureViolation> = [];
     function issue(id:String, zone:String, rule:String, message:String):Void violations.push({
       panelId: id,
       zone: zone,
@@ -75,7 +75,7 @@ class EnclosureRules {
             "Provide guarded access at the open boundary");
         }
     }
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (use in panels) {
       if (use.panelId == null || use.panelId.trim() == ""
         || ids.exists(use.panelId)) {
@@ -83,9 +83,12 @@ class EnclosureRules {
       }
       ids.set(use.panelId, true);
       use.construction.validate();
-      var panel = use.construction, q = panel.qualifications;
+      final panel = use.construction;
+      final q = panel.qualifications;
       if (use.zones.length == 0) issue(use.panelId, "unassigned", "zone-required", "Assign at least one zone");
-      var acm = false, facing = false, polycarbonate = false;
+      var acm = false;
+      var facing = false;
+      var polycarbonate = false;
       for (layer in panel.layers) {
         if (layer.materialId == "fr-acm") acm = true;
         if (layer.materialId == "grp" || layer.materialId == "stainless-sheet") facing = true;
@@ -112,7 +115,7 @@ class EnclosureRules {
           "Supply an applicable construction fire classification");
       }
       for (zone in use.zones) {
-        var name = '$zone';
+        final name = '$zone';
         if (acm && (zone == WetChip || zone == Chute)) {
           issue(use.panelId,
             name,

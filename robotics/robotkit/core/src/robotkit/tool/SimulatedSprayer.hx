@@ -25,18 +25,11 @@ class SimulatedSprayer implements Sprayer {
 
   public function pressure():Float return pressureState;
 
-  function record(timestampNs:Int64):Void history.push(new SprayerEvent(flowState, pressureState, timestampNs));
+  function record(timestampNs:Int64):Void history.push(SprayerEvent(flowState, pressureState, timestampNs));
 }
 
 /** One recorded `SimulatedSprayer` state change. */
 class SprayerEvent {
-  public final flow:Float;
-  public final pressure:Float;
-  public final timestampNs:Int64;
 
-  public function new(flow:Float, pressure:Float, timestampNs:Int64) {
-    this.flow = flow;
-    this.pressure = pressure;
-    this.timestampNs = timestampNs;
-  }
+  public function new(public final flow:Float, public final pressure:Float, public final timestampNs:Int64) {}
 }

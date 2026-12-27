@@ -6,28 +6,24 @@ import robotkit.core.RobotSnapshot;
 import std.Int64;
 /** Immutable-by-ownership view of all observable world state. */
 class WorldSnapshot {
-  public final sequence:Int;
-  public final topologyRevision:Int;
   /** Zero for a mixed-clock world; inspect each robot's source timestamp. */
   public final sourceTimestampNs:Int64;
   public final receivedTimestampNs:Int64;
   final robotMap:Map<RobotId, RobotSnapshot>;
 
-  public function new(sequence:Int,
-      topologyRevision:Int,
+  public function new(public final sequence:Int,
+      public final topologyRevision:Int,
       sourceTimestampNs:Int64,
       source:Map<RobotId, RobotSnapshot>,
       ?receivedTimestampNs:Int64) {
-    this.sequence = sequence;
-    this.topologyRevision = topologyRevision;
     this.sourceTimestampNs = sourceTimestampNs;
     this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
-    robotMap = new Map<RobotId, RobotSnapshot>();
+    robotMap = Map<RobotId, RobotSnapshot>();
     for (id => entry in source) {
-      var value = entry;
+      final value = entry;
       if (value != null) {
         robotMap.set(id,
-          new RobotSnapshot(value.id,
+          RobotSnapshot(value.id,
           value.sourceSequence,
           value.sourceTimestampNs,
           value.positions.toArray(),
@@ -60,7 +56,7 @@ class WorldSnapshot {
   public function robot(id:RobotId):Null<RobotSnapshot> return robotMap.get(id);
 
   public function robotIds():Array<RobotId> {
-    var result:Array<RobotId> = [];
+    final result:Array<RobotId> = [];
     for (id in robotMap.keys()) result.push(id);
     result.sort((left, right) -> std.Comparison.compare(left, right));
     return result;
@@ -68,9 +64,9 @@ class WorldSnapshot {
 
   /** Returns a copy of the immutable observations in deterministic ID order. */
   public function robots():Array<RobotSnapshot> {
-    var result:Array<RobotSnapshot> = [];
+    final result:Array<RobotSnapshot> = [];
     for (id in robotIds()) {
-      var snap = robotMap.get(id);
+      final snap = robotMap.get(id);
       if (snap != null) result.push(snap);
     }
     return result;

@@ -68,21 +68,21 @@ class ProjectFamilies {
       final id = ProjectReader.projectPartId(block);
       if (id == null) continue;
       if (registry == null) {
-        registry = new ComponentRegistry();
+        registry = ComponentRegistry();
         for (builtin in MachineKitComponents.defaultRegistry().all()) registry.register(builtin);
       }
       if (registry.has(ProjectReader.PROJECT_PART + id)) continue;
-      final source = parts.get(id) ?? throw new Exception('Missing project part #$id');
+      final source = parts.get(id) ?? throw Exception('Missing project part #$id');
       final legacy = project.links.find(link -> link.id == id)?.family;
       final family = switch resolveFamily(source, legacy) {
         case Ok(found):
-          if (found == null) throw new Exception('Publish part #$id as a family before opening this assembly.');
+          if (found == null) throw Exception('Publish part #$id as a family before opening this assembly.');
           found;
-        case Err(reason): throw new Exception(reason);
+        case Err(reason): throw Exception(reason);
       };
       switch bind(project, id, source, family) {
         case Ok(type): registry.register(type);
-        case Err(reason): throw new Exception(reason);
+        case Err(reason): throw Exception(reason);
       }
     }
     return registry;

@@ -22,13 +22,13 @@ class PrintingPartTests {
     HeaterPolicyTests.run();
     PrintMaterialTests.run();
     // The 100k beta-3950 curve: 100k at 25 C, and the usual round numbers at 60, 100 and 210 C.
-    var thermistor = new Thermistor();
-    var frontEnd = new machinekit.control.ThermistorInput(4700, new machinekit.power.DcVoltage(3.3), 2, 30, 20, 4);
+    final thermistor = Thermistor();
+    final frontEnd = machinekit.control.ThermistorInput(4700, machinekit.power.DcVoltage(3.3), 2, 30, 20, 4);
     close(frontEnd.voltage(4700), 1.65, "matched NTC and pull-up halve the reference");
     close(frontEnd.voltage(0), 0, "shorted NTC reaches ground");
     close(frontEnd.voltage(Math.POSITIVE_INFINITY), 3.3, "open NTC reaches the reference");
     for (temperature in [25.0, 60.0, 100.0, 210.0, 285.0]) {
-      var resistance = thermistor.resistance(temperature);
+      final resistance = thermistor.resistance(temperature);
       close(thermistor.temperature(frontEnd.resistance(frontEnd.voltage(resistance))),
         temperature,
         "divider and beta curve invert at temperature",
@@ -37,9 +37,9 @@ class PrintingPartTests {
     var channelRejected = false;
     try frontEnd.inputName(2) catch (_:Exception) channelRejected = true;
     if (!channelRejected) throw "ADC front end accepted an unwired channel";
-    var frontEndRecipe = frontEnd.componentType();
+    final frontEndRecipe = frontEnd.componentType();
     if (frontEndRecipe == null) throw "Controller front end has no recipe";
-    var custom = cast(frontEndRecipe.create(frontEnd.values().setNumber("pullupOhm",
+    final custom = cast(frontEndRecipe.create(frontEnd.values().setNumber("pullupOhm",
       2200).setNumber("referenceVolts",
       5.0)), machinekit.control.ThermistorInput);
     close(custom.pullupOhm, 2200, "recipe retains custom pull-up");
@@ -67,16 +67,16 @@ class PrintingPartTests {
     if (!rejected) throw "A temperature below absolute zero has no resistance";
 
     // A 24 V, 40 W cartridge is 14.4 ohms and draws 40 W on 24 V, and a quarter of that on 12.
-    var cartridge = new HeaterCartridge();
+    final cartridge = HeaterCartridge();
     close(cartridge.resistance(), 14.4, "24 V / 40 W is 14.4 ohm");
     close(cartridge.power(24), 40, "40 W on its rating");
     close(cartridge.power(12), 10, "a quarter on half the voltage");
-    var bed = new HeatedBed();
+    final bed = HeatedBed();
     close(bed.resistance(), 24 * 24 / 300.0, "the bed heater is V^2 / P");
     close(bed.thickness(), 5.5, "plate and pad");
 
     // The hotend: an assumed block that melts at most 15 mm^3/s, losing more with the part fan on.
-    var hotend = new Hotend();
+    final hotend = Hotend();
     close(hotend.loss(210, 25, 0), 0.12 * 185, "heat lost to still air");
     close(hotend.loss(210, 25, 1), 0.17 * 185, "and with the fan at full duty");
     if (!(hotend.loss(210, 25, 0) < cartridge.spec.watts)) throw "the cartridge can hold 210 C in still air";
@@ -87,30 +87,31 @@ class PrintingPartTests {
     }
 
     // The extruder: a 7.3 mm hob feeds pi * 7.3 mm of filament a turn.
-    var extruder = new Extruder();
+    final extruder = Extruder();
     close(extruder.rotationPerMillimetre(), 2 / 7.3, "radians of hob per millimetre of filament");
     close(extruder.filamentPerRadian() * extruder.rotationPerMillimetre(), 1.0, "and back");
     close(2 * Math.PI * extruder.filamentPerRadian(), Math.PI * 7.3, "one turn feeds pi times the hob diameter");
-    var pinion = new SpurGear(0.5, 18, 6, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0, 5),
-      gear = new SpurGear(0.5,
-        54,
-        6,
-        SpurGear.STANDARD_PRESSURE_ANGLE,
-        0,
-        0,
-        5);
+    final pinion = SpurGear(0.5, 18, 6, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0, 5);
+    final gear = SpurGear(0.5,
+      54,
+      6,
+      SpurGear.STANDARD_PRESSURE_ANGLE,
+      0,
+      0,
+      5);
     close(gear.teeth / pinion.teeth, 3, "a 3:1 reduction");
 
     // The pancake stepper and the nozzle.
-    var pancake = NemaStepper.model("17HS08-1004S");
+    final pancake = NemaStepper.model("17HS08-1004S");
     close(pancake.bodyLength, 20, "a 20 mm pancake");
-    var rating:machinekit.motion.StepperMotorRating = pancake.rating() ?? throw new Exception("Missing rating");
+    final rating:machinekit.motion.StepperMotorRating = pancake.rating() ?? throw Exception("Missing rating");
     close(rating.holdingTorque, 0.13, "13 N cm");
-    var nozzle = new Nozzle();
+    final nozzle = Nozzle();
     close(nozzle.orificeArea(), Math.PI * 0.04, "a 0.4 mm orifice");
 
     // Fans: the blower has an outlet connector, the axial fan does not.
-    var blower = new Fan("BLOWER-5015-24V"), axial = new Fan("FAN-4010-24V");
+    final blower = Fan("BLOWER-5015-24V");
+    final axial = Fan("FAN-4010-24V");
     function has(component:machinekit.component.MachineComponent, name:String):Bool {
       for (connector in component.connectors()) {
         if (connector.name == name) return true;
@@ -129,7 +130,7 @@ class PrintingPartTests {
     close(bed.connector("mount").frame.z, -5.5, "its mount is under the pad");
 
     // Every part builds, has volume, a mass, and rebuilds from its recipe.
-    var registry = machinekit.printing.PrintingComponents.registerDefault();
+    final registry = machinekit.printing.PrintingComponents.registerDefault();
     for (component in [
       cast(thermistor, machinekit.component.MachineComponent),
       cartridge,
@@ -141,14 +142,14 @@ class PrintingPartTests {
       axial,
       frontEnd
     ]) {
-      var part = component.geometry(ComponentDetail.Preview);
+      final part = component.geometry(ComponentDetail.Preview);
       if (!(part.volume() > 0)) throw '${component.designation} has no volume';
       part.close();
-      var mass = component.massProperties().mass;
+      final mass = component.massProperties().mass;
       if (!(mass > 0 && mass < 5)) throw '${component.designation} has an unreasonable mass: $mass kg';
-      var recipe = component.componentType();
+      final recipe = component.componentType();
       if (recipe == null) throw '${component.designation} has no recipe';
-      var rebuilt = recipe.create(component.values());
+      final rebuilt = recipe.create(component.values());
       if (rebuilt.designation
         != component.designation) {
         throw '${component.designation} did not rebuild from its recipe';

@@ -16,7 +16,7 @@ class ConicTool implements SketchTool {
   public function name():String return "conic";
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
+    final snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
     current = snap;
     if (event.clicks >= 2 && clicks.length == 3) {
       create(editor, 0.5);
@@ -36,11 +36,14 @@ class ConicTool implements SketchTool {
 
   /** Rho for a shoulder point: its place between the middle of the chord and the apex, as a fraction of that distance. */
   private function rhoFor(shoulder:SketchSnap):Float {
-    var mx = (clicks[0].x + clicks[1].x) / 2, my = (clicks[0].y + clicks[1].y) / 2;
-    var dx = clicks[2].x - mx, dy = clicks[2].y - my, length2 = dx * dx + dy * dy;
+    final mx = (clicks[0].x + clicks[1].x) / 2;
+    final my = (clicks[0].y + clicks[1].y) / 2;
+    final dx = clicks[2].x - mx;
+    final dy = clicks[2].y - my;
+    final length2 = dx * dx + dy * dy;
     if (length2 < 1e-24)
       return 0.5;
-    var along = ((shoulder.x - mx) * dx + (shoulder.y - my) * dy) / length2;
+    final along = ((shoulder.x - mx) * dx + (shoulder.y - my) * dy) / length2;
     return Math.min(0.99, Math.max(0.01, along));
   }
 
@@ -65,21 +68,21 @@ class ConicTool implements SketchTool {
   }
 
   private function create(editor:SketchEditor, rho:Float):Void {
-    var held = clicks.copy();
+    final held = clicks.copy();
     clicks = [];
     editor.hud.reset();
     editor.edit("Conic", function(draft:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(draft);
-      var start = w.snapped(held[0]), end = w.snapped(held[1]), apex = w.snapped(held[2]);
-      var id = w.fresh("conic");
+      final w = SketchDraftWriter(draft);
+      final start = w.snapped(held[0]), end = w.snapped(held[1]), apex = w.snapped(held[2]);
+      final id = w.fresh("conic");
       draft.addEntity(cadkit.sketch.SketchEntity.conic(id, start, apex, end, rho));
     });
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     result.snap = current;
-    var points = clicks.copy();
+    final points = clicks.copy();
     final now = current;
     if (now != null) {
       result.hint = now.hint();
@@ -90,11 +93,12 @@ class ConicTool implements SketchTool {
     if (points.length == 2) {
       result.line(points[0].x, points[0].y, points[1].x, points[1].y);
     } else if (points.length >= 3) {
-      var rho = points.length == 4 ? rhoFor(points[3]) : 0.5, w = SketchConic.weight(rho);
+      final rho = points.length == 4 ? rhoFor(points[3]) : 0.5;
+      final w = SketchConic.weight(rho);
       var previous = SketchConic.point(points[0].x, points[0].y, points[2].x, points[2].y, points[1].x, points[1].y, w,
         0);
       for (step in 1...49) {
-        var next = SketchConic.point(points[0].x, points[0].y, points[2].x, points[2].y, points[1].x, points[1].y, w,
+        final next = SketchConic.point(points[0].x, points[0].y, points[2].x, points[2].y, points[1].x, points[1].y, w,
           step / 48);
         result.line(previous[0], previous[1], next[0], next[1]);
         previous = next;

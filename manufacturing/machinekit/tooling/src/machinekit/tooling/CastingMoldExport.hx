@@ -48,9 +48,10 @@ class CastingMoldExport {
     data(dir + "/design-change-requests.json", p.changeRequests);
     data(dir + "/process-options.json", p.options);
     for (m in p.panels.members.concat(p.supportPanels)) {
-      final base = PanelDrawing.drawing(m.panel), entities = base.entities().copy();
-      entities.push(Label(Text, new Vec2(0, -22), 3, "REVIEW ONLY: geometry, pending physical qualification"));
-      final drawing = new Drawing2D(entities);
+      final base = PanelDrawing.drawing(m.panel);
+      final entities = base.entities().copy();
+      entities.push(Label(Text, Vec2(0, -22), 3, "REVIEW ONLY: geometry, pending physical qualification"));
+      final drawing = Drawing2D(entities);
       text(dir + "/" + m.panel.id + ".svg", Svg.write(drawing));
       text(dir + "/" + m.panel.id + ".dxf", Dxf.write(drawing));
       text(dir + "/" + m.panel.id + ".panel.json", PanelCodec.encode(m.panel));
@@ -59,7 +60,8 @@ class CastingMoldExport {
     }
     for (c in p.cores) {
       for (job in MoldCores.cuttingJobs(c)) {
-        final cutting = job.cutting, id = job.id;
+        final cutting = job.cutting;
+        final id = job.id;
         data(dir + "/" + id + ".cutting.json", MoldCores.cuttingJobRecord(c, cutting));
         final part = ToolingVolume.fromCoreCutting(id, cutting).geometry();
         step(dir + "/" + id + ".step", part);
@@ -93,7 +95,8 @@ class CastingMoldExport {
       "Finished casting",
       casting,
       materialkit.MaterialLibrary.fromSpec("mineral cast"));
-    final assembled = CastingMoldCad.assembly(p), saved = assembled.encode();
+    final assembled = CastingMoldCad.assembly(p);
+    final saved = assembled.encode();
     final restored = MachineAssembly.decode(saved);
     restored.validate();
     if (restored.encode() != saved) throw "Assembly recipe did not restore exactly";
@@ -214,12 +217,12 @@ class CastingMoldExport {
       id:String,
       pose:Null<materia.assembly.AssemblyRecord.AssemblyFrame>,
       color:Array<Float>
-    }> = [],
-      poses = a.solvedPoses();
+    }> = [];
+    final poses = a.solvedPoses();
     for (row in a.components()) {
       final mesh = AssemblyPreview.part(row.id,
-        row.id, row.component.geometry(), row.component.materialId),
-        stem = id + "-" + row.id;
+        row.id, row.component.geometry(), row.component.materialId);
+      final stem = id + "-" + row.id;
       FileAccess.write(dir + "/" + stem + ".vertices", mesh.vertices);
       FileAccess.write(dir + "/" + stem + ".indices", mesh.indices);
       rows.push({id: stem, pose: poses.get(row.id), color: [mesh.red, mesh.green, mesh.blue]});

@@ -45,25 +45,25 @@ struct LoweredPlane3D {
   public final nz:Float;
 
   public static function planeXY(ox:Float = 0.0, oy:Float = 0.0, oz:Float = 0.0):LoweredPlane3D
-    return new LoweredPlane3D(ox, oy, oz, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
+    return LoweredPlane3D(ox, oy, oz, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
 
   public static function planeXZ(ox:Float = 0.0, oy:Float = 0.0, oz:Float = 0.0):LoweredPlane3D
-    return new LoweredPlane3D(ox, oy, oz, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0);
+    return LoweredPlane3D(ox, oy, oz, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0);
 
   public static function planeYZ(ox:Float = 0.0, oy:Float = 0.0, oz:Float = 0.0):LoweredPlane3D
-    return new LoweredPlane3D(ox, oy, oz, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0);
+    return LoweredPlane3D(ox, oy, oz, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0);
 
   /** Shift plane origin along its normal by `distance`. */
   public function offsetAlongNormal(distance:Float):LoweredPlane3D {
     if (distance == 0.0) return this;
-    return new LoweredPlane3D(ox + nx * distance, oy + ny * distance, oz + nz * distance, xx, xy, xz, yx, yy, yz,
+    return LoweredPlane3D(ox + nx * distance, oy + ny * distance, oz + nz * distance, xx, xy, xz, yx, yy, yz,
       nx, ny, nz);
   }
 
   /** Translate plane origin by `(dx, dy, dz)` in world space. */
   public function translateOrigin(dx:Float, dy:Float, dz:Float):LoweredPlane3D {
     if (dx == 0.0 && dy == 0.0 && dz == 0.0) return this;
-    return new LoweredPlane3D(ox + dx, oy + dy, oz + dz, xx, xy, xz, yx, yy, yz, nx, ny, nz);
+    return LoweredPlane3D(ox + dx, oy + dy, oz + dz, xx, xy, xz, yx, yy, yz, nx, ny, nz);
   }
 
   /** Construct an orthonormal plane from origin, xDirection, and normal (matching `cadkit.modeling.Plane`). */
@@ -86,7 +86,7 @@ struct LoweredPlane3D {
     final fyx = fny * fxz - fnz * fxy;
     final fyy = fnz * fxx - fnx * fxz;
     final fyz = fnx * fxy - fny * fxx;
-    return new LoweredPlane3D(ox, oy, oz, fxx, fxy, fxz, fyx, fyy, fyz, fnx, fny, fnz);
+    return LoweredPlane3D(ox, oy, oz, fxx, fxy, fxz, fyx, fyy, fyz, fnx, fny, fnz);
   }
 }
 
@@ -161,10 +161,10 @@ class FeatureGraphLowerer {
     final root = doc.roots[0];
 
     final ctx = Units.metricMm();
-    final bindings = new Map<String, Expression>();
-    final aliases = new Map<String, String>();
-    final prefixOf = new Map<Block, String>();
-    final counts = new Map<String, Int>();
+    final bindings = Map<String, Expression>();
+    final aliases = Map<String, String>();
+    final prefixOf = Map<Block, String>();
+    final counts = Map<String, Int>();
     final allNodes:Array<Block> = [];
 
     final queue:Array<Block> = [root];
@@ -177,7 +177,7 @@ class FeatureGraphLowerer {
       for (ch in b.children) queue.push(ch);
     }
 
-    final seen = new Map<String, Int>();
+    final seen = Map<String, Int>();
     for (b in allNodes) {
       final base = HxonPath.blockPath(b);
       final total = counts.get(base) ?? 1;
@@ -199,14 +199,14 @@ class FeatureGraphLowerer {
       HxonLowererValues.applyParamOverrides(root, prefixOf, params, ctx, bindings, aliases);
     }
 
-    final eval = new Evaluator(ctx, bindings, aliases);
+    final eval = Evaluator(ctx, bindings, aliases);
     final rootPrefix = prefixOf.get(root) ?? HxonPath.blockPath(root);
     if (HxonLowererValues.resolveText(eval, '$rootPrefix.length_unit', "mm") != "mm") return null;
 
-    final datumLookup = new Map<String, HxonBlockEntry>();
-    final datumPlanes = new Map<String, LoweredPlane3D>();
-    final datumAxes = new Map<String, HxonDatumAxis>();
-    final datumVisiting = new Map<String, Bool>();
+    final datumLookup = Map<String, HxonBlockEntry>();
+    final datumPlanes = Map<String, LoweredPlane3D>();
+    final datumAxes = Map<String, HxonDatumAxis>();
+    final datumVisiting = Map<String, Bool>();
 
     function registerDatum(node:Block):Void {
       final prefix = prefixOf.get(node) ?? HxonPath.blockPath(node);
@@ -258,10 +258,10 @@ class FeatureGraphLowerer {
     }
 
     final nodesInOrder:Array<HxonBlockEntry> = [];
-    final nodeLookup = new Map<String, HxonBlockEntry>();
-    final profileLookup = new Map<String, LoweredProfile2D>();
-    final pathLookup = new Map<String, HxonLoweredPath3D>();
-    final profileSupportLookup = new Map<String, String>();
+    final nodeLookup = Map<String, HxonBlockEntry>();
+    final profileLookup = Map<String, LoweredProfile2D>();
+    final pathLookup = Map<String, HxonLoweredPath3D>();
+    final profileSupportLookup = Map<String, String>();
 
     function registerProfile(prefix:String, blockPath:String, id:Null<String>, profile:LoweredProfile2D,
         ?supportId:String):Void {
@@ -373,11 +373,11 @@ class FeatureGraphLowerer {
     if (nodesInOrder.length == 0) return null;
 
     final loweredFeatures:Array<BlueprintFeature> = [];
-    final idByPrefix = new Map<String, String>();
-    final idByRef = new Map<String, String>();
-    final boxMetaById = new Map<String, HxonBoxTrackMeta>();
-    final consumed = new Map<String, Bool>();
-    final visiting = new Map<String, Bool>();
+    final idByPrefix = Map<String, String>();
+    final idByRef = Map<String, String>();
+    final boxMetaById = Map<String, HxonBoxTrackMeta>();
+    final consumed = Map<String, Bool>();
+    final visiting = Map<String, Bool>();
     var lastSolidId:Null<String> = null;
     var failed = false;
 
@@ -392,7 +392,7 @@ class FeatureGraphLowerer {
       return lowerRecord(targetRec);
     }
 
-    final state = new HxonLowererState(eval, profileLookup, pathLookup, profileSupportLookup, loweredFeatures,
+    final state = HxonLowererState(eval, profileLookup, pathLookup, profileSupportLookup, loweredFeatures,
       idByRef, boxMetaById, consumed, resolveRef, resolveDatumPlaneRef, resolveDatumAxisRef);
 
     lowerRecord = function(rec:HxonBlockEntry):Null<String> {
@@ -446,7 +446,7 @@ class FeatureGraphLowerer {
       if (unconsumedCount != 1 || soleUnconsumed != outputId) return null;
     }
 
-    return new LoweredFeatureGraph(loweredFeatures, outputId, "hxon-");
+    return LoweredFeatureGraph(loweredFeatures, outputId, "hxon-");
   }
 
   /** Validate that a 2D loop has `>= 3` non-degenerate edges and non-zero area. */

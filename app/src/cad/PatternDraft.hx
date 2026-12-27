@@ -12,13 +12,9 @@ import machinekit.authoring.RecipeDocument;
  * the scene, so cancelling is just dropping it.
  */
 class PatternDraft {
-  public final project:RecipeProject;
   public final base:RecipeDocument;
-  public final spec:PatternSpec;
   /** Evaluated values of the fields that formulas drive. */
   public final locked:Map<String, String>;
-  public final selectedId:String;
-  public final treeKey:String;
   public private(set) var preview:Result<OccurrencePattern, String>;
   /** Why the last Apply was refused. */
   public private(set) var error:Null<String>;
@@ -27,25 +23,22 @@ class PatternDraft {
   // Set while the inspector builds, where observable state cannot be written.
   @:unobservable var cancelled = false;
 
-  function new(project:RecipeProject, spec:PatternSpec, locked:Map<String, String>, selectedId:String,
-      treeKey:String) {
-    this.project = project;
+  function new(public final project:RecipeProject, public final spec:PatternSpec, locked:Map<String, String>,
+      public final selectedId:String,
+      public final treeKey:String) {
     base = project.current.source;
-    this.spec = spec;
     this.locked = locked;
-    this.selectedId = selectedId;
-    this.treeKey = treeKey;
     preview = PatternEdit.preview(base, spec);
   }
 
   public static function edit(session:ProjectDocumentSession, id:String, treeKey:String):PatternDraft {
-    final project = session.mechanical ?? throw new Exception("No assembly");
+    final project = session.mechanical ?? throw Exception("No assembly");
     final state = PatternEdit.read(project.current.source, id);
-    return new PatternDraft(project, state.spec, state.locked, session.scene.selectedId, treeKey);
+    return PatternDraft(project, state.spec, state.locked, session.scene.selectedId, treeKey);
   }
 
   public static function create(session:ProjectDocumentSession, kind:String, seed:String, treeKey:String):PatternDraft {
-    final project = session.mechanical ?? throw new Exception("No assembly");
+    final project = session.mechanical ?? throw Exception("No assembly");
     final space = PatternEdit.requiresSeedSpace(project.current.source, seed) ? "seed" : "world";
     final fields:Map<String, String> = kind == OccurrencePattern.LINEAR
       ? ["space" => space, "count" => "3", "dx" => "50", "dy" => "0", "dz" => "0"]
@@ -53,7 +46,7 @@ class PatternDraft {
     if (kind == OccurrencePattern.CIRCULAR) {
       for (key => value in defaultCentre(project, seed, space)) fields.set(key, value);
     }
-    return new PatternDraft(project, {id: null, kind: kind, seed: seed, fields: fields, suppressed: []}, [],
+    return PatternDraft(project, {id: null, kind: kind, seed: seed, fields: fields, suppressed: []}, [],
       session.scene.selectedId, treeKey);
   }
 

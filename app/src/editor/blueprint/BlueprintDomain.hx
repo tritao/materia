@@ -38,7 +38,7 @@ class BlueprintDomain implements EditorDomain {
   }
   public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
     final bp = session.blueprintAssembly;
-    return bp == null ? null : new BlueprintHierarchy(bp);
+    return bp == null ? null : BlueprintHierarchy(bp);
   }
   public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {}
   public function allowsGenericObjectEdits(session:ProjectDocumentSession):Bool return !isActive(session);
@@ -64,7 +64,7 @@ class BlueprintDomain implements EditorDomain {
     _ = scene;
     final bp = session.blueprintAssembly;
     if (viewport.parameters == null && bp != null && !bp.closed) {
-      viewport.parameters = new BlueprintViewportHandles(session, bp);
+      viewport.parameters = BlueprintViewportHandles(session, bp);
     }
   }
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool {
@@ -121,9 +121,9 @@ private class BlueprintHierarchy implements SceneHierarchyProvider {
     final assembly = session.assembly;
     if (assembly == null) return null;
     final rootKey = "blueprint-assembly";
-    final groups = new Map<String, SceneHierarchyGroup>();
-    final children = new Map<String, Array<String>>();
-    final parents = new Map<String, String>();
+    final groups = Map<String, SceneHierarchyGroup>();
+    final children = Map<String, Array<String>>();
+    final parents = Map<String, String>();
     final available = [for (id in objectIds) id => true];
     function addGroup(key:String, label:String, path:String, kind:String):Array<String> {
       groups.set(key, {

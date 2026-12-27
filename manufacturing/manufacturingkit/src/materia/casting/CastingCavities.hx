@@ -47,7 +47,7 @@ class CastingCavities {
   /** Tool realization of source intent, shared with the finished-region expression. */
   public static function cutRegion(body:Array<CastingPrism>, feature:CastingFeature):CastingRegion {
     if (feature.draft.degrees != 0) {
-      var section = CastingDraftSections.derive(body, feature);
+      final section = CastingDraftSections.derive(body, feature);
       return CastingRegion.Drafted(feature.id, section.opening, section.pose, section.depth, feature.draft.degrees);
     }
     return switch feature.geometry.solid {
@@ -64,13 +64,15 @@ class CastingCavities {
   }
 
   public static function bodyFaceNormal(body:Array<CastingPrism>, id:String):{x:Float, y:Float, z:Float} {
-    var faces = boundary(body).filter(face -> face.id == id);
+    final faces = boundary(body).filter(face -> face.id == id);
     if (faces.length == 0) throw "Unknown casting body face: " + id;
-    var plane = planeOf(faces[0].points);
+    final plane = planeOf(faces[0].points);
     return {x: plane.x, y: plane.y, z: plane.z};
   }
   public static function derive(body:Array<CastingPrism>, features:Array<CastingFeature>):Array<FinishedCastingCavity> {
-    var records = CastingFeatureCodec.copy(features), faces = boundary(body), result:Array<FinishedCastingCavity> = [];
+    final records = CastingFeatureCodec.copy(features);
+    final faces = boundary(body);
+    final result:Array<FinishedCastingCavity> = [];
     for (f in records) {
       for (opening in f.openings) {
         if (opening.kind == BodyFace && !faces.any(face -> face.id
@@ -78,13 +80,13 @@ class CastingCavities {
           throw "Unknown casting body face: " + opening.target;
         }
       }
-      var connectedNonBox = f.openings.any(opening -> opening.kind == Feature
+      final connectedNonBox = f.openings.any(opening -> opening.kind == Feature
         && CastingFeatureCodec.openingTargets(records,
         opening.target).any(other -> !CastingFeature.CastingGeometrySolids.isBox(other.geometry.solid)
         || other.draft.degrees != 0 || other.cornerRadius != 0));
       if (!CastingFeature.CastingGeometrySolids.isBox(f.geometry.solid)
         || f.draft.degrees != 0 || f.cornerRadius != 0 || connectedNonBox) {
-        var envelope = [for (prism in body) {
+        final envelope = [for (prism in body) {
           id: prism.id, profile: [for (point in prism.profile) {
             x: point.x, y: point.y
           }], height: prism.height, pose: CastingRecordCodec.frame(prism.pose)
@@ -92,21 +94,25 @@ class CastingCavities {
         result.push({featureId: f.id, geometry: SolidIntersection(envelope, f, records)});
         continue;
       }
-      var b = CastingBounds.feature(f), pieces:Array<CastingPrism> = [];
+      final b = CastingBounds.feature(f);
+      final pieces:Array<CastingPrism> = [];
       for (prism in body) {
         try CastingBounds.box({solid: Cut(CastingSolid.Box(1, 1,
           1)), pose: prism.pose}) catch (_:Exception) throw "Unsupported envelope orientation for feature: " + f.id;
-        var inverse = F.inverse(prism.pose);
-        var corners = [for (x in [b.x,
+        final inverse = F.inverse(prism.pose);
+        final corners = [for (x in [b.x,
           b.x + b.width]) for (y in [b.y, b.y + b.depth]) for (z in [b.z, b.z + b.height]) F.transformPoint(inverse,
           x,
           y,
           z)];
-        var xx = [for (p in corners) p.x], yy = [for (p in corners) p.y], zz = [for (p in corners) p.z];
+        final xx = [for (p in corners) p.x];
+        final yy = [for (p in corners) p.y];
+        final zz = [for (p in corners) p.z];
         std.Comparison.sort(xx);
         std.Comparison.sort(yy);
         std.Comparison.sort(zz);
-        var low = Math.max(0, zz[0]), high = Math.min(prism.height, zz[7]);
+        final low = Math.max(0, zz[0]);
+        final high = Math.min(prism.height, zz[7]);
         if (high - low <= 1e-9) continue;
         var profile = CastingPolygons.halfPlane(prism.profile, 1, 0, xx[7]);
         profile = CastingPolygons.halfPlane(profile, -1, 0, -xx[0]);
@@ -121,7 +127,7 @@ class CastingCavities {
         });
       }
       if (pieces.length == 0) throw "Casting cut does not reach body: " + f.id;
-      var reached:Array<String> = [];
+      final reached:Array<String> = [];
       for (face in faces) {
         if (faceMeetsBox(face, b) && !reached.contains(face.id)) reached.push(face.id);
       }
@@ -131,7 +137,7 @@ class CastingCavities {
           throw "Unreached declared opening: " + f.id + " " + o.target;
         }
         if (o.kind == Feature) {
-          var others = CastingFeatureCodec.openingTargets(records, o.target);
+          final others = CastingFeatureCodec.openingTargets(records, o.target);
           if (!others.any(other -> boxesMeet(b, CastingBounds.box(other.geometry))))
             throw "Unreached feature opening: " + f.id + " " + o.target;
         }
@@ -159,10 +165,11 @@ class CastingCavities {
 
   public static function boxes(cavity:FinishedCastingCavity):Array<Box3> {
     if (!supportsBoxes(cavity)) throw "Unsupported non-box finished cavity: " + cavity.featureId;
-    var result:Array<Box3> = [];
+    final result:Array<Box3> = [];
     for (p in prisms(cavity)) {
       if (!isBoxPrism(p)) throw "Unsupported non-box finished cavity: " + cavity.featureId;
-      var xs = [for (v in p.profile) v.x], ys = [for (v in p.profile) v.y];
+      final xs = [for (v in p.profile) v.x];
+      final ys = [for (v in p.profile) v.y];
       std.Comparison.sort(xs);
       std.Comparison.sort(ys);
       result.push(CastingBounds.box({
@@ -184,7 +191,8 @@ class CastingCavities {
 
   static function isBoxPrism(p:CastingPrism):Bool {
     if (p.profile.length != 4) return false;
-    var xs = [for (point in p.profile) point.x], ys = [for (point in p.profile) point.y];
+    final xs = [for (point in p.profile) point.x];
+    final ys = [for (point in p.profile) point.y];
     std.Comparison.sort(xs);
     std.Comparison.sort(ys);
     for (point in p.profile) {
@@ -205,7 +213,8 @@ class CastingCavities {
 
   /** Diagnostic only. Source callers declare openings; this must not populate intent. */
   public static function reachedOpenings(body:Array<CastingPrism>, geometry:CastingGeometry):Array<CastingOpening> {
-    var b = CastingBounds.box(geometry), ids:Array<String> = [];
+    final b = CastingBounds.box(geometry);
+    final ids:Array<String> = [];
     for (face in boundary(body)) {
       if (faceMeetsBox(face, b) && !ids.contains(face.id)) ids.push(face.id);
     }
@@ -216,7 +225,7 @@ class CastingCavities {
   }
 
   static function boxesMeet(a:Box3, b:Box3):Bool {
-    var overlaps = [
+    final overlaps = [
       Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x),
       Math.min(a.y + a.depth, b.y + b.depth) - Math.max(a.y, b.y),
       Math.min(a.z + a.height, b.z + b.height) - Math.max(a.z, b.z)
@@ -230,20 +239,23 @@ class CastingCavities {
     var points = face.points;
     for (axis in 0...3) {
       for (side in [0, 1]) {
-        var lo = [box.x, box.y, box.z],
-          hi = [box.x + box.width, box.y + box.depth, box.z + box.height],
-          out:Array<{
-            x:Float,
-            y:Float,
-            z:Float
-          }> = [];
+        final lo = [box.x, box.y, box.z];
+        final hi = [box.x + box.width, box.y + box.depth, box.z + box.height];
+        final out:Array<{
+          x:Float,
+          y:Float,
+          z:Float
+        }> = [];
         for (i in 0...points.length) {
-          var p = points[i], q = points[(i + 1) % points.length], a = [p.x, p.y, p.z], b = [q.x, q.y, q.z];
-          var u = side == 0 ? lo[axis] - a[axis] : a[axis] - hi[axis],
-            v = side == 0 ? lo[axis] - b[axis] : b[axis] - hi[axis];
+          final p = points[i];
+          final q = points[(i + 1) % points.length];
+          final a = [p.x, p.y, p.z];
+          final b = [q.x, q.y, q.z];
+          final u = side == 0 ? lo[axis] - a[axis] : a[axis] - hi[axis];
+          final v = side == 0 ? lo[axis] - b[axis] : b[axis] - hi[axis];
           if (u <= 1e-9) out.push(p);
           if ((u < -1e-9 && v > 1e-9) || (u > 1e-9 && v < -1e-9)) {
-            var t = u / (u - v);
+            final t = u / (u - v);
             out.push({x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y), z: p.z + t * (q.z - p.z)});
           }
         }
@@ -251,31 +263,32 @@ class CastingCavities {
         if (points.length < 3) return false;
       }
     }
-    var a = points[0], area = 0.0;
+    final a = points[0];
+    var area = 0.0;
     for (i in 1...points.length - 1) {
-      var b = points[i],
-        c = points[i + 1],
-        x = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y),
-        y = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z),
-        z = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+      final b = points[i];
+      final c = points[i + 1];
+      final x = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y);
+      final y = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
+      final z = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
       area += Math.sqrt(x * x + y * y + z * z) / 2;
     }
     return area > 1e-8;
   }
 
   public static function boundary(body:Array<CastingPrism>):Array<CastingFace3> {
-    var result:Array<CastingFace3> = [];
+    final result:Array<CastingFace3> = [];
     for (prism in body) {
       for (face in prismFaces(prism)) {
         var pieces = [face.points];
         for (other in body) {
           if (other.id != prism.id) {
-            var next:Array<Array<{x:Float, y:Float, z:Float}>> = [];
+            final next:Array<Array<{x:Float, y:Float, z:Float}>> = [];
             for (piece in pieces) {
               var inside = piece;
               for (planeFace in prismFaces(other)) {
-                var plane = planeOf(planeFace.points);
-                var outside = clip3(inside, -plane.x, -plane.y, -plane.z, -plane.d);
+                final plane = planeOf(planeFace.points);
+                final outside = clip3(inside, -plane.x, -plane.y, -plane.z, -plane.d);
                 // Points on the same plane belong to the intersection, not both partitions.
                 if (outside.length >= 3 && outside.any(p -> plane.x * p.x + plane.y * p.y + plane.z * p.z
                   > plane.d + 1e-8)) {
@@ -297,29 +310,29 @@ class CastingCavities {
   }
 
   static function prismFaces(prism:CastingPrism):Array<CastingFace3> {
-    var low = [for (p in prism.profile) F.transformPoint(prism.pose,
-      p.x, p.y, 0)],
-      high = [for (p in prism.profile) F.transformPoint(prism.pose,
-        p.x,
-        p.y,
-        prism.height)];
-    var bottom = low.copy();
+    final low = [for (p in prism.profile) F.transformPoint(prism.pose,
+      p.x, p.y, 0)];
+    final high = [for (p in prism.profile) F.transformPoint(prism.pose,
+      p.x,
+      p.y,
+      prism.height)];
+    final bottom = low.copy();
     bottom.reverse();
-    var rawFaces:Array<CastingFace3> = [{id: "", points: bottom}, {id: "", points: high}];
+    final rawFaces:Array<CastingFace3> = [{id: "", points: bottom}, {id: "", points: high}];
     for (i in 0...low.length) {
-      var j = (i + 1) % low.length;
+      final j = (i + 1) % low.length;
       rawFaces.push({id: prism.id + ".side-" + i, points: [low[i], low[j], high[j], high[i]]});
     }
-    var faces:Array<CastingFace3> = [];
+    final faces:Array<CastingFace3> = [];
     for (i in 0...rawFaces.length) {
-      var face = rawFaces[i],
-        plane = planeOf(face.points),
-        components = [plane.x, plane.y, plane.z],
-        names = [
-          "x",
-          "y",
-          "z"
-        ];
+      final face = rawFaces[i];
+      final plane = planeOf(face.points);
+      final components = [plane.x, plane.y, plane.z];
+      final names = [
+        "x",
+        "y",
+        "z"
+      ];
       var id = face.id;
       var named = false;
       for (axis in 0...3) {
@@ -354,15 +367,15 @@ class CastingCavities {
     y:Float,
     z:Float
   }> {
-    var result:Array<{x:Float, y:Float, z:Float}> = [];
+    final result:Array<{x:Float, y:Float, z:Float}> = [];
     for (i in 0...points.length) {
-      var a = points[i],
+      final a = points[i],
         b = points[(i + 1) % points.length],
         u = x * a.x + y * a.y + z * a.z - d,
         v = x * b.x + y * b.y + z * b.z - d;
       if (u <= 1e-9) result.push(a);
       if ((u < -1e-9 && v > 1e-9) || (u > 1e-9 && v < -1e-9)) {
-        var t = u / (u - v);
+        final t = u / (u - v);
         result.push({x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z)});
       }
     }

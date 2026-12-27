@@ -8,14 +8,16 @@ class TwoHandSweepTests {
   static var yaws:Array<Float> = [0.0, 0.7, -1.1];
 
   public static function run():Void {
-    var failures:Array<String> = [], report:Array<String> = [], runs = 0;
+    final failures:Array<String> = [];
+    final report:Array<String> = [];
+    var runs = 0;
     for (surface in surfaces) {
       for (yaw in yaws) {
         final label = 'both hands surface=$surface yaw=$yaw';
         final scenario = RackScenario.build(true,
           {hand: "both", surface: surface, yaw: yaw, partSize: [0.18, 0.08, 0.04]});
         final worker = scenario.worker;
-        final gate = new JobGate(worker, scenario.session, scenario.limbs(), [scenario.rack, scenario.table]);
+        final gate = JobGate(worker, scenario.session, scenario.limbs(), [scenario.rack, scenario.table]);
         var ticks = 0;
         while (!worker.currentJobDone() && ticks++ < 1500) {
           scenario.tick();

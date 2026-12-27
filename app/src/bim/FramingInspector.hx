@@ -29,11 +29,11 @@ class FramingInspector {
   static function resolved(state:ArchitectureSession):framingkit.ResolvedFraming {
     final current = state.geometry.framing;
     return (current != null
-      && current.building == state.plan.building) ? current : new framingkit.ResolvedFraming(state.plan.building);
+      && current.building == state.plan.building) ? current : framingkit.ResolvedFraming(state.plan.building);
   }
 
   public static function audit(state:ArchitectureSession):framingkit.ConnectionAudit
-    return new framingkit.ConnectionAudit(resolved(state));
+    return framingkit.ConnectionAudit(resolved(state));
 
   static function host(state:ArchitectureSession, selected:String):Null<{wall:Wall, storey:Storey}> {
     if (!selected.startsWith("hxon:")) return null;
@@ -142,7 +142,9 @@ class FramingInspector {
   /** Where an operation is on its member and its size, short enough for a value field. */
   static function operationText(op:MachiningOperation):String {
     final station = tenths(op.station) + " mm";
-    final length = op.length, diameter = op.diameter, step = op.step;
+    final length = op.length;
+    final diameter = op.diameter;
+    final step = op.step;
     if (diameter != null) return station + " · Ø " + tenths(diameter) + " mm";
     if (length == null) return station;
     return station + " · " + tenths(length) + (step == null ? " mm long" : " × " + tenths(step) + " mm");
@@ -156,12 +158,12 @@ class FramingInspector {
     final studChoices = [
       for (preset in SteelPreset.studs()) if (wall.assembly.coreThickness > 0
         ? preset.web == (wall.assembly.coreThickness == 153 ? 150 : wall.assembly.coreThickness)
-        : preset.web <= wall.assembly.thickness) new PropertyOption(preset.profile, preset.profile)
+        : preset.web <= wall.assembly.thickness) PropertyOption(preset.profile, preset.profile)
     ];
     final trackChoices = [
       for (s in SteelPreset.catalog()) if (SteelPreset.compatible(stud, s) && s.web <= wall.assembly.thickness
         && (wall.assembly.coreThickness == 0 || wall.assembly.coreThickness == s.web))
-        new PropertyOption(s.profile, s.profile)
+        PropertyOption(s.profile, s.profile)
     ];
     final hasRoofHead = wall.owner != "" && wall.neighbor == "";
     final automatic = hasRoofHead && plan.building.roofs.exists(r -> r.spec.form == "mono"
@@ -225,22 +227,22 @@ class FramingInspector {
     }
 
     // Fallback for implicit walls that do not yet have an authored `wall` override block.
-    result.push(new PropertyDescriptor("steel.preset", "Stud profile", PropertyType.Enum,
-      () -> PropertyValue.Enum(stud.profile), (_, _) -> {}, new PropertyDescriptorOptions {
+    result.push(PropertyDescriptor("steel.preset", "Stud profile", PropertyType.Enum,
+      () -> PropertyValue.Enum(stud.profile), (_, _) -> {}, PropertyDescriptorOptions {
         category = "Steel framing",
         recordHistory = false,
         readOnly = true,
         options = studChoices
       }));
-    result.push(new PropertyDescriptor("steel.track", "Track profile", PropertyType.Enum,
-      () -> PropertyValue.Enum(SteelFraming.track(wall).profile), (_, _) -> {}, new PropertyDescriptorOptions {
+    result.push(PropertyDescriptor("steel.track", "Track profile", PropertyType.Enum,
+      () -> PropertyValue.Enum(SteelFraming.track(wall).profile), (_, _) -> {}, PropertyDescriptorOptions {
         category = "Steel framing",
         recordHistory = false,
         readOnly = true,
         options = trackChoices
       }));
     if (hasRoofHead) {
-      final fit = new PropertyDescriptorOptions {category = "Steel framing",
+      final fit = PropertyDescriptorOptions {category = "Steel framing",
         recordHistory = false,
         readOnly = automatic || state.draft != state.accepted,
         commit = (_, value, _) -> switch value {
@@ -249,7 +251,7 @@ class FramingInspector {
           default: Rejected("Select the current steel wall");
         }
       };
-      result.push(new PropertyDescriptor("steel.roofHead",
+      result.push(PropertyDescriptor("steel.roofHead",
         automatic ? "Fit steel to roof (automatic)" : "Fit steel to roof", PropertyType.Bool,
         () -> PropertyValue.Bool(automatic || wall.steelRoofHead), (_, _) -> {}, fit));
     }
@@ -339,18 +341,18 @@ class FramingInspector {
       final detailed = state.detailedFramingWall == wallId;
       hasCore = wall.assembly.coreThickness > 0;
       if (detailed || hasCore || wall.machining != null || wall.openings.exists(opening -> opening.sill > 0)) {
-        actions.push(new Keyed("framing-detail", new Button(detailed ? "Nominal framing" : "Show machining", null,
+        actions.push(Keyed("framing-detail", Button(detailed ? "Nominal framing" : "Show machining", null,
           () -> state.showFramingDetail(detailed ? null : wallId))));
       }
     } else if (floorHost(state, selected) == null && roofHost(state, selected) == null) return;
     if (files == null) return;
     final dialogs = files;
     final exports = state.sheets;
-    if (exports.exporting) actions.push(new Keyed("framing-exporting", new Label(exports.exportLabel)));
+    if (exports.exporting) actions.push(Keyed("framing-exporting", Label(exports.exportLabel)));
     // The short text fits a narrow Inspector; the full name is read out, and titles the file dialog. A worker calls
     // `csv`, so it uses only its argument.
     function export(key:String, text:String, label:String, filename:String, csv:(Building) -> String):Void {
-      actions.push(new Keyed(key, new Button(text, null, () -> {
+      actions.push(Keyed(key, Button(text, null, () -> {
         if (exports.exporting) return;
         if (state.draft != state.accepted) {
           state.reportFramingStatus("Apply the HXON draft before exporting.");
@@ -378,7 +380,7 @@ class FramingInspector {
       }, enabled: !exports.exporting, accessibilityLabel: label)));
     }
     export("framing-audit", "Export audit", "Export connection audit", "connection-audit.csv",
-      building -> new framingkit.ConnectionAudit(new framingkit.ResolvedFraming(building)).csv());
+      building -> framingkit.ConnectionAudit(framingkit.ResolvedFraming(building)).csv());
     export("framing-cuts", "Export cut list", "Export cut list", "framing-cuts.csv",
       building -> SteelFraming.cutList(building));
     export("framing-export", "Export machining", "Export machining CSV", "framing-machining.csv",

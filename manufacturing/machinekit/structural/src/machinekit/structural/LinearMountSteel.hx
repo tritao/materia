@@ -18,7 +18,7 @@ import materia.casting.InsertMountHoleRequirement.InsertMountHoleRequirements;
  * Welded host pads remain separate parts; this member is bolted to them.
  */
 class LinearMountSteel extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final width:Float;
   public final length:Float;
   public final thickness:Float;
@@ -43,9 +43,9 @@ class LinearMountSteel extends MachineComponent {
   ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.structural.linear-mount-steel",
+    return recipe.get(() -> ComponentType("machinekit.structural.linear-mount-steel",
       inputs(),
-      v -> new LinearMountSteel(v),
+      v -> LinearMountSteel(v),
       false,
       false,
       null,
@@ -59,9 +59,10 @@ class LinearMountSteel extends MachineComponent {
    */
   static function numberFor(v:ComponentValues):String {
     if (v.token("partId") != "") return 'LM-${v.token("partId").toUpperCase()}';
-    var stock = v.token("stock") == "C45" ? "C45" : "MILD", role = v.token("role").toUpperCase();
-    var sizes = [v.number("width"), v.number("length"), v.number("thickness")];
-    var readable = 'LM-$stock-$role-' + [for (size in sizes) Dimension.format(size)].join("x");
+    final stock = v.token("stock") == "C45" ? "C45" : "MILD";
+    final role = v.token("role").toUpperCase();
+    final sizes = [v.number("width"), v.number("length"), v.number("thickness")];
+    final readable = 'LM-$stock-$role-' + [for (size in sizes) Dimension.format(size)].join("x");
     var exact = true;
     for (size in sizes) {
       if (Float.parse(Dimension.format(size).trim()).unwrapOr(Float.NaN) != size) exact = false;
@@ -72,7 +73,7 @@ class LinearMountSteel extends MachineComponent {
   }
 
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(inputs(), overrides, false);
+    final v = P.resolve(inputs(), overrides, false);
     width = v.number("width");
     length = v.number("length");
     thickness = v.number("thickness");
@@ -103,7 +104,7 @@ class LinearMountSteel extends MachineComponent {
       InsertMountHoleRequirements.snapshot(cadkit.parametric.DocumentCodec
       .parseJsonValue(v.token("mountingRequirements")));
     InsertMountHoleRequirements.references(lineage, drilling);
-    var box = {x: -width / 2, y: -length / 2, z: 0.0, width: width, depth: length, height: thickness};
+    final box = {x: -width / 2, y: -length / 2, z: 0.0, width: width, depth: length, height: thickness};
     for (hole in drilling) {
       var valid = false;
       try {
@@ -113,7 +114,7 @@ class LinearMountSteel extends MachineComponent {
         // Hole may sit on the integral mount foot; re-validated below against foot or box.
       }
       if (!valid && flangeWidth > 0) {
-        var foot = {
+        final foot = {
           x: -width / 2 - flangeThickness,
           y: -length / 2,
           z: 0.0,
@@ -129,13 +130,13 @@ class LinearMountSteel extends MachineComponent {
     v.setToken("holes", InsertHoles.fromNeutral(drilling));
     v.setToken("mountingRequirements",
       materia.project.CanonicalJson.write(InsertMountHoleRequirements.records(lineage)));
-    var material = v.token("stock") == "C45" ? "steel C45" : "mild steel sheet";
+    final material = v.token("stock") == "C45" ? "steel C45" : "mild steel sheet";
     super("LINEAR-MOUNT-STEEL", v.token("stock") + " linear-mount " + v.token("role"), material, false, v);
-    addFacet(new EngineeringMetadata(new ComponentValues()
+    addFacet(EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     lockManufacturingMaterial(material);
     addFacet(InsertHoles.facet(drilling, width, length, thickness));
-    var compliance = LinearMountCompliance.decode(v.token("compliance"));
+    final compliance = LinearMountCompliance.decode(v.token("compliance"));
     if (compliance != null) addFacet(compliance);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, thickness));
@@ -150,7 +151,7 @@ class LinearMountSteel extends MachineComponent {
   public static function receiver(width:Float,
       length:Float,
       thickness:Float,
-      derived:MountHoleDerivation.DerivedMountHoles):LinearMountSteel return new LinearMountSteel(new ComponentValues()
+      derived:MountHoleDerivation.DerivedMountHoles):LinearMountSteel return LinearMountSteel(ComponentValues()
     .setNumber("width",
     width).setNumber("length",
     length).setNumber("thickness",

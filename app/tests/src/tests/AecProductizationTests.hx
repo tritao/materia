@@ -49,7 +49,7 @@ import std.fs.TempDir;
  */
 class AecProductizationTests {
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception("AecProductizationTests failed: " + message);
+    if (!ok) throw Exception("AecProductizationTests failed: " + message);
   }
 
   static function expectThrows(action:() -> Void, expectedFragment:String, label:String):Void {
@@ -72,7 +72,7 @@ class AecProductizationTests {
     Files.writeText(t2Path, t2Source).unwrap();
     Files.writeText(t1Path, t1Source).unwrap();
 
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(t1Path);
     check(session.isVariantDocument, "ProjectDocumentSession marks opened variant as isVariantDocument");
@@ -145,14 +145,14 @@ class AecProductizationTests {
   }
 
   static function testAecDeliveryStateAndPanel():Void {
-    final ui = new UiContext(null, TestPaths.hostFonts());
-    final frame = new LayoutFrame(720, 1400);
+    final ui = UiContext(null, TestPaths.hostFonts());
+    final frame = LayoutFrame(720, 1400);
     final tokens = Theme.light().tokens;
 
     // 1. Live building delivery review on housing-t2.hxon
     final housePath = RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon");
     final housePlan = framingkit.authoring.FramingPipeline.loadFile(housePath).unwrap();
-    final state = new AecDeliveryState();
+    final state = AecDeliveryState();
     state.refreshFromPlan(housePlan, housePath);
 
     check(state.hasBuildingReport && !state.hasSiteReport, "building delivery state active for housing-t2");
@@ -228,16 +228,16 @@ class AecProductizationTests {
     Files.writeText(kitPath, kitSource).unwrap();
     Files.writeText(housePath, houseSource).unwrap();
 
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);
-    final editing = session.architecture ?? throw new Exception("Expected ArchitectureSession for clean-kit-house");
+    final editing = session.architecture ?? throw Exception("Expected ArchitectureSession for clean-kit-house");
     check(editing.importedFilePaths().length == 1,
       'clean-kit-house loaded 1 imported kit file (${editing.importedFilePaths().length})');
     check(session.watchedHxonDirectories().length >= 1, "watchedHxonDirectories includes building and kit dirs");
 
     var wakeCount = 0;
-    final wakeSignal = new std.thread.Semaphore(0);
+    final wakeSignal = std.thread.Semaphore(0);
     check(session.startFileWatch(() -> {
       wakeCount++;
       wakeSignal.release();
@@ -255,7 +255,7 @@ class AecProductizationTests {
     }
 
     final initialLiving = editing.plan.levels[0].spaces.find(s -> s.id == "a1")
-      ?? throw new Exception("Missing Living space #a1");
+      ?? throw Exception("Missing Living space #a1");
     check(initialLiving.depth == 4200, 'initial #a1 depth is 4200mm, got ${initialLiving.depth}');
     final initialSpanY = sceneSpanY();
     check(initialSpanY > 6.0, 'initial scene Y span reflects building footprint (${initialSpanY}m)');
@@ -308,14 +308,14 @@ class AecProductizationTests {
     }), "external edit during dirty draft raises non-destructive externalChangeNotice");
     check(editing.draft.contains("depth = 5300mm"), "unapplied Source tab draft preserved intact");
     final preservedLiving = editing.plan.levels[0].spaces.find(s -> s.id == "a1")
-      ?? throw new Exception("Missing #a1 after conflict");
+      ?? throw Exception("Missing #a1 after conflict");
     check(preservedLiving.depth == 5000,
       'accepted plan preserved at 5000mm during conflict (got ${preservedLiving.depth})');
 
     // Render Code panel with external-change conflict banner headlessly.
-    final ui = new UiContext(null, TestPaths.hostFonts());
+    final ui = UiContext(null, TestPaths.hostFonts());
     final codeTree = ui.submit(ArchKitPanel.build(session, true, null, null, Theme.light().tokens),
-      new LayoutFrame(640, 480));
+      LayoutFrame(640, 480));
     check(UiQuery.find(codeTree, "Reload from disk") != null,
       "Code panel displays non-destructive Reload from disk action when conflict notice is active");
 
@@ -324,7 +324,7 @@ class AecProductizationTests {
     check(session.externalChangeNotice == null && !session.isDirty() && !editing.hasUnappliedDraft(),
       "reloadFromDisk() cleared conflict notice, dirty state, and draft");
     final reloadedLiving = editing.plan.levels[0].spaces.find(s -> s.id == "a1")
-      ?? throw new Exception("Missing #a1 after reloadFromDisk");
+      ?? throw Exception("Missing #a1 after reloadFromDisk");
     check(reloadedLiving.depth == 6100, 'reloadFromDisk() applied external 6100mm depth (got ${reloadedLiving.depth})');
 
     // 6. Variant base layer external edit hot-reloads open variant cleanly!
@@ -335,7 +335,7 @@ class AecProductizationTests {
     Files.writeText(t2Path, t2Source).unwrap();
     Files.writeText(t1Path, t1Source).unwrap();
     session.open(t1Path);
-    final varEditing = session.architecture ?? throw new Exception("Expected ArchitectureSession for housing-t2-study");
+    final varEditing = session.architecture ?? throw Exception("Expected ArchitectureSession for housing-t2-study");
     check(session.isVariantDocument && session.isWatchingFiles(),
       "opening variant re-synced active OS file watcher");
     final updatedBase = t2Source.replace('space "Living + kitchen" #a1', 'space "Living Room + kitchen" #a1');
@@ -354,17 +354,17 @@ class AecProductizationTests {
   }
 
   static function testMultiBuildingSiteOpenComposeAndHotReload():Void {
-    final ui = new UiContext(null, TestPaths.hostFonts());
-    final frame = new LayoutFrame(720, 1400);
+    final ui = UiContext(null, TestPaths.hostFonts());
+    final frame = LayoutFrame(720, 1400);
     final tokens = Theme.light().tokens;
 
     // 1. Open plot-two-houses-warehouse.hxon directly in ProjectDocumentSession!
     final sitePath = RepositoryFiles.resolve("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(sitePath);
 
-    final siteSession = session.site ?? throw new Exception("Expected SiteSession for plot-two-houses-warehouse.hxon");
+    final siteSession = session.site ?? throw Exception("Expected SiteSession for plot-two-houses-warehouse.hxon");
     check(session.architecture == null, "opening Site does not activate single-building ArchitectureSession");
     check(siteSession.document.site.buildings.length == 3,
       'expected 3 placed buildings, got ${siteSession.document.site.buildings.length}');
@@ -375,7 +375,7 @@ class AecProductizationTests {
     check(siteSession.previewCacheEntries() > 0,
       'FastPreviewCache populated with building mesh entries (${siteSession.previewCacheEntries()})');
     final previewStats = siteSession.lastPreviewStats
-      ?? throw new Exception("Missing FastPreviewStats on SiteSession");
+      ?? throw Exception("Missing FastPreviewStats on SiteSession");
     check(previewStats.totalEntries > 0 && previewStats.totalTriangles > 0,
       'FastPreviewModel generated site preview geometry (${previewStats.totalEntries} entries, ${previewStats.totalTriangles} tris)');
 
@@ -392,8 +392,11 @@ class AecProductizationTests {
 
     function avgX(prefix:String):{count:Int, x:Float, y:Float, z:Float, minX:Float, minZ:Float} {
       var count = 0;
-      var sx = 0.0, sy = 0.0, sz = 0.0;
-      var minX = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
+      var sx = 0.0;
+      var sy = 0.0;
+      var sz = 0.0;
+      var minX = Math.POSITIVE_INFINITY;
+      var minZ = Math.POSITIVE_INFINITY;
       for (r in records) {
         if (!r.id.startsWith(prefix)) continue;
         count++;
@@ -439,12 +442,12 @@ class AecProductizationTests {
     // Verify AecDeliveryState & AecDeliveryPanel live population for the opened Site.
     final delivery = siteSession.delivery;
     check(delivery.hasSiteReport, "SiteSession auto-populated AecDeliveryState");
-    final sc = delivery.siteCheck ?? throw new Exception("Missing SiteCheck on SiteSession.delivery");
+    final sc = delivery.siteCheck ?? throw Exception("Missing SiteCheck on SiteSession.delivery");
     check(sc.buildingCount == 3 && sc.problems.length == 0,
       'SiteCheck reports 3 buildings and 0 problems (problems=${sc.problems.length})');
     check(sc.accessChecks.length == 1 && sc.accessChecks[0].compliant(),
       "SiteCheck evaluated truck access corridor as compliant");
-    final sb = delivery.siteBudget ?? throw new Exception("Missing SiteBudget on SiteSession.delivery");
+    final sb = delivery.siteBudget ?? throw Exception("Missing SiteBudget on SiteSession.delivery");
     check(sb.buildings.length == 3 && sb.totalSelfEur > 0 && sb.totalHiredEur > 0,
       'SiteBudget populated combined totals (self=${sb.totalSelfEur}, hired=${sb.totalHiredEur})');
     check(sb.account.items.length > 0 && sb.account.unresolved().length == 0,
@@ -501,7 +504,7 @@ class AecProductizationTests {
       && siteSession.previewCacheEntries() == 0,
       "replacing document disposed previous SiteSession LiveModels and FastPreviewCaches cleanly");
 
-    final tempSite = session.site ?? throw new Exception("Expected SiteSession for temp estate.hxon");
+    final tempSite = session.site ?? throw Exception("Expected SiteSession for temp estate.hxon");
     check(tempSite.liveModelCount() == 0, "estate opens via FastPreviewModel without eager OCCT LiveModels");
     check(tempSite.previewBuildingCount() == 1,
       'two studio placements share 1 FastPreviewCache (got ${tempSite.previewBuildingCount()})');
@@ -520,7 +523,7 @@ class AecProductizationTests {
         '90° yaw quaternion matches [0,0,sin(45°),cos(45°)] (got [${q[2]}, ${q[3]}])');
     }
 
-    final wakeSignal = new std.thread.Semaphore(0);
+    final wakeSignal = std.thread.Semaphore(0);
     check(session.startFileWatch(() -> wakeSignal.release()),
       "ProjectDocumentSession started native OS watcher for SiteSession");
     check(session.watchedHxonDirectories().length >= 2,
@@ -561,7 +564,7 @@ class AecProductizationTests {
   }
 
   static function testAllSevenAecBlueprints():Void {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     final ids = BlueprintAssemblySession.registerBuiltinBlueprints(registry).unwrap();
     final allAecDescriptors = AecComponentRegistry.descriptors().concat([KitchenCabinetBlueprint.descriptor()]);
     for (desc in allAecDescriptors) {
@@ -570,7 +573,7 @@ class AecProductizationTests {
     }
     check(registry.has(ServoBlueprint.ID), "builtin blueprint registry still includes mechanical blueprints");
 
-    final session = new BlueprintAssemblySession();
+    final session = BlueprintAssemblySession();
     defer session.dispose();
     final initialSource = 'assembly "AEC Kit Sandbox" {\n  length_unit = "mm"\n}\n';
     session.open(initialSource, registry).unwrap();
@@ -580,27 +583,27 @@ class AecProductizationTests {
       check(available.exists(d -> d.id == desc.id), 'BlueprintInspectorPanel exposes ${desc.id}');
     }
 
-    final ui = new UiContext(null, TestPaths.hostFonts());
-    final frame = new LayoutFrame(420, 1600);
+    final ui = UiContext(null, TestPaths.hostFonts());
+    final frame = LayoutFrame(420, 1600);
 
     var index = 0;
     var serviceFrameOccId = "";
     for (desc in allAecDescriptors) {
       final host = BlueprintAssemblySession.defaultHostInputs(desc);
-      final opts = new InsertComponentOptions(id: 'aec_$index', x: index * 3000.0, host:);
+      final opts = InsertComponentOptions(id: 'aec_$index', x: index * 3000.0, host:);
       final occId = session.insertComponent(desc.id, desc.label, opts).unwrap();
       if (desc.id == archkit.ServiceFrameBlueprint.ID) serviceFrameOccId = occId;
       final occ = session.occurrence(occId);
       check(occ != null && occ.componentId == desc.id, 'inserted ${desc.id} as #$occId');
       final params = session.inspect(occId).unwrap();
       check(params.length > 0, '${desc.id} exposes editable parameters in BlueprintAssemblySession');
-      final panelTree = ui.submit(new ContextView(ctx -> BlueprintInspectorPanel.build(session, occId, ctx)), frame);
+      final panelTree = ui.submit(ContextView(ctx -> BlueprintInspectorPanel.build(session, occId, ctx)), frame);
       check(UiQuery.find(panelTree, desc.label) != null, 'BlueprintInspectorPanel renders ${desc.label}');
       index++;
     }
 
     // Verify overview renders Component Library with all 7 AEC components available
-    final overviewTree = ui.submit(new ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(session, ctx)),
+    final overviewTree = ui.submit(ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(session, ctx)),
       frame);
     check(UiQuery.find(overviewTree, "Component Library") != null,
       "BlueprintInspectorPanel overview renders Component Library");
@@ -615,10 +618,10 @@ class AecProductizationTests {
 
   static function testDraftingWavesAToD():Void {
     final stackPath = RepositoryFiles.resolve("aec/archkit/examples/stack.hxon");
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(stackPath);
-    final editor = session.architecture ?? throw new Exception("Expected ArchitectureSession for stack.hxon");
+    final editor = session.architecture ?? throw Exception("Expected ArchitectureSession for stack.hxon");
 
     // --- Wave A: Title block details, revisions, drawingRegister, SheetExport.review & batch ZIP selection ---
     editor.setTool("Sheet");
@@ -665,20 +668,20 @@ class AecProductizationTests {
       "batch PDF ZIP review prepares named sheet entries cleanly");
 
     // Render SheetInspector UI headlessly
-    final ui = new UiContext(null, TestPaths.hostFonts());
-    final frame = new LayoutFrame(340, 1200);
+    final ui = UiContext(null, TestPaths.hostFonts());
+    final frame = LayoutFrame(340, 1200);
     final inspectorTree = ui.submit(SheetInspector.build(editor, null), frame);
     check(UiQuery.find(inspectorTree, "Stamp revision") != null, "SheetInspector renders Stamp revision button");
     check(UiQuery.find(inspectorTree, "Batch ZIP") != null, "SheetInspector renders Batch ZIP button");
 
     // --- Wave B: Room finish schedule mode & opening "summary" grouping ---
-    final qs = new QuantityState();
+    final qs = QuantityState();
     qs.choose(editor.plan, ":room-finishes");
     check(qs.roomMode && qs.roomFinishes, "QuantityState activates room finish schedule mode");
     final finishCols = qs.roomColumns();
     check(finishCols.join(",") == RoomSchedule.finishColumns().join(","),
       "QuantityState.roomColumns uses RoomSchedule.finishColumns when roomFinishes is enabled");
-    qs.applyOpenings(new OpeningQuery("doors", "", "summary"));
+    qs.applyOpenings(OpeningQuery("doors", "", "summary"));
     final doorSchedule = qs.openings;
     check(doorSchedule != null && doorSchedule.query.groupBy == "summary",
       "QuantityState supports opening summary grouping");
@@ -711,7 +714,7 @@ class AecProductizationTests {
     check(editor.create(NamedElevation.save(editor.plan, null, "South Elevation", South)),
       "NamedElevation.save adds a named elevation");
     final level = editor.plan.levels[editor.floorIndex];
-    final planFrame = new PlanFrame(level, 640, 480, editor.camera, null, null, editor.plan.building.columns);
+    final planFrame = PlanFrame(level, 640, 480, editor.camera, null, null, editor.plan.building.columns);
     final markers = FloorPlanRenderer.elevationMarkersFor(editor.plan, planFrame);
     check(markers.length >= 1 && markers[0].code.startsWith("S"),
       "FloorPlanRenderer.elevationMarkersFor resolves elevation marker on floor plan");
@@ -725,7 +728,7 @@ class AecProductizationTests {
       "FloorPlanRenderer.pinnedWallIds exposes pinned wall");
 
     // PlanNote
-    final noteAnchor = new NoteAnchor(level.walls[0].x, level.walls[0].y, wallId, 400);
+    final noteAnchor = NoteAnchor(level.walls[0].x, level.walls[0].y, wallId, 400);
     check(editor.create(PlanNote.add(editor.plan, level.id, "Check lintel bearing", 1200, 1200, noteAnchor, true)),
       "PlanNote.add inserts a plan note with elbow leader");
     final notes = FloorPlanRenderer.planNotesFor(editor.plan, editor.plan.levels[editor.floorIndex]);
@@ -743,11 +746,11 @@ class AecProductizationTests {
 
     // 2. ProjectDocumentSession + ArchitectureSession load and build Casa Serra T3 cleanly.
     final housePath = RepositoryFiles.resolve("aec/framingkit/examples/housing-two-storey-hip.hxon");
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(housePath);
     final editor = session.architecture
-      ?? throw new Exception("Expected ArchitectureSession for housing-two-storey-hip.hxon");
+      ?? throw Exception("Expected ArchitectureSession for housing-two-storey-hip.hxon");
     check(editor.plan.levels.length == 2,
       'expected 2 storeys for housing-two-storey-hip, got ${editor.plan.levels.length}');
     check(editor.plan.levels[0].spaces.length == 5 && editor.plan.levels[1].spaces.length == 7,
@@ -793,8 +796,8 @@ class AecProductizationTests {
     check(captured.contains("lockfile") && delivery.kitLockClean,
       "KitLockfile captured cleanly for housing-two-storey-hip");
 
-    final ui = new UiContext(null, TestPaths.hostFonts());
-    final frame = new LayoutFrame(720, 1400);
+    final ui = UiContext(null, TestPaths.hostFonts());
+    final frame = LayoutFrame(720, 1400);
     final tree = ui.submit(AecDeliveryPanel.build(delivery, editor, Theme.light().tokens, housePath), frame);
     check(UiQuery.find(tree, "House Check") != null, "AecDeliveryPanel renders House Check");
     check(UiQuery.find(tree, "Budget (inc. VAT)") != null, "AecDeliveryPanel renders BuildingBudget KPI card");

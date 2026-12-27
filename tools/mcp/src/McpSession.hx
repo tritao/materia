@@ -48,10 +48,10 @@ class McpSession implements std.Disposable {
   /** Sheet-metal extension commands operating on the open part. */
   public final sheet:SheetCommandHandler;
   public final assembly:AssemblyCommandHandler;
-  public final cnc = new CncCommandHandler();
+  public final cnc = CncCommandHandler();
   /** Cuts the open CNC program, and compares with the open part. */
   public final stock:StockCommandHandler;
-  public final simulation = new SimulationCommandHandler();
+  public final simulation = SimulationCommandHandler();
   public final blueprint:BlueprintCommandHandler;
   public final drawing:DrawingCommandHandler;
 
@@ -65,16 +65,16 @@ class McpSession implements std.Disposable {
   public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant,
       ?projectVariant:DocumentVariant, ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
     this.catalog = catalog ?? MateriaExtensions.builtin();
-    blueprint = new BlueprintCommandHandler(this.catalog);
-    cad = new CadCommandHandler(part, hxonPart, this.catalog.partExtensions());
-    sheet = new SheetCommandHandler(() -> cad.hxonDocument);
-    arch = new ArchCommandHandler(plan, variant == null ? null : new VariantFiles(variant).text,
+    blueprint = BlueprintCommandHandler(this.catalog);
+    cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions());
+    sheet = SheetCommandHandler(() -> cad.hxonDocument);
+    arch = ArchCommandHandler(plan, variant == null ? null : VariantFiles(variant).text,
       MateriaExtensions.buildingExtensions(this.catalog));
-    this.project = new ProjectCommandHandler(project, new OpenDocuments(cad, arch, cnc),
-      projectVariant == null ? null : new VariantFiles(projectVariant).text);
-    stock = new StockCommandHandler(new StockDocuments(cad, cnc));
-    assembly = new AssemblyCommandHandler(new ProjectAssembly(this.project));
-    drawing = new DrawingCommandHandler(new CadDrawingSourceProvider(cad, this.project));
+    this.project = ProjectCommandHandler(project, OpenDocuments(cad, arch, cnc),
+      projectVariant == null ? null : VariantFiles(projectVariant).text);
+    stock = StockCommandHandler(StockDocuments(cad, cnc));
+    assembly = AssemblyCommandHandler(ProjectAssembly(this.project));
+    drawing = DrawingCommandHandler(CadDrawingSourceProvider(cad, this.project));
     registerDomain("project", () -> projectCommands(this.project));
     registerDomain("arch", () -> archCommands(arch));
     registerDomain("blueprint", () -> blueprintCommands(blueprint));
@@ -109,7 +109,7 @@ class McpSession implements std.Disposable {
    * A protocol over the commands of the requested domains (or every registered domain when `domains` is null/empty).
    */
   public function protocol(?domains:Array<String>):McpProtocol {
-    final filter = new Map<String, Bool>();
+    final filter = Map<String, Bool>();
     final useFilter = domains != null && domains.length > 0;
     if (domains != null) {
       for (raw in domains) {
@@ -117,13 +117,13 @@ class McpSession implements std.Disposable {
         if (name != "") filter.set(name, true);
       }
     }
-    final registry = new CommandRegistry();
+    final registry = CommandRegistry();
     for (contributor in domainContributors) {
       if (!useFilter || filter.exists(contributor.name)) {
         registry.register(contributor.build());
       }
     }
-    return new McpProtocol(registry, "0.1.0", "materia");
+    return McpProtocol(registry, "0.1.0", "materia");
   }
 
   public function dispose():Void {
@@ -178,24 +178,18 @@ private class ProjectAssembly implements AssemblyDocument {
 
 /** The part, the plan and the CNC program as they are now, for the project commands to report. */
 private class OpenDocuments implements SessionDocuments {
-  final cad:CadCommandHandler;
-  final arch:ArchCommandHandler;
-  final cnc:CncCommandHandler;
 
-  public function new(cad:CadCommandHandler, arch:ArchCommandHandler, cnc:CncCommandHandler) {
-    this.cad = cad;
-    this.arch = arch;
-    this.cnc = cnc;
-  }
+  public function new(final cad:CadCommandHandler, final arch:ArchCommandHandler, final cnc:CncCommandHandler) {}
 
   public function part():Null<OpenPartSummary> {
     final open = cad.document;
     if (open == null) return null;
     final box = open.outputFeatureOrNull()?.currentShape()?.bounds();
-    final low = box?.get_min(), high = box?.get_max();
+    final low = box?.get_min();
+    final high = box?.get_max();
     return OpenPartSummary(open.lengthUnit,
       features: (0...open.featureCount()).count(index -> open.featureAt(index).active),
-      size: low == null || high == null ? null : new AssemblyVector(high.get_x() - low.get_x(),
+      size: low == null || high == null ? null : AssemblyVector(high.get_x() - low.get_x(),
       high.get_y() - low.get_y(), high.get_z() - low.get_z()));
   }
 
@@ -213,23 +207,22 @@ private class OpenDocuments implements SessionDocuments {
 
 /** The program and the part the stock commands work with, each as it is when a command asks. */
 private class StockDocuments implements StockSurroundings {
-  final cad:CadCommandHandler;
-  final cnc:CncCommandHandler;
 
-  public function new(cad:CadCommandHandler, cnc:CncCommandHandler) {
-    this.cad = cad;
-    this.cnc = cnc;
-  }
+  public function new(final cad:CadCommandHandler, final cnc:CncCommandHandler) {}
 
   public function program():Null<ToolpathProgram> return cnc.program;
 
   public function part(deflection:Float):Null<PartSolid> {
-    final open = cad.document, shape = open?.outputFeatureOrNull()?.currentShape();
+    final open = cad.document;
+    final shape = open?.outputFeatureOrNull()?.currentShape();
     if (open == null || shape == null) return null;
-    final metres = open.metresPerUnit, box = shape.bounds(), low = box.get_min(), high = box.get_max();
+    final metres = open.metresPerUnit;
+    final box = shape.bounds();
+    final low = box.get_min();
+    final high = box.get_max();
     final mesh = shape.tessellate(deflection / metres);
-    return PartSolid(new Vec3(low.get_x() * metres, low.get_y() * metres, low.get_z() * metres),
-      new Vec3(high.get_x() * metres, high.get_y() * metres, high.get_z() * metres),
+    return PartSolid(Vec3(low.get_x() * metres, low.get_y() * metres, low.get_z() * metres),
+      Vec3(high.get_x() * metres, high.get_y() * metres, high.get_z() * metres),
       [for (index in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(8 * index) * metres],
       [for (index in 0...mesh.indexCount) mesh.indices.getInt32(4 * index)]);
   }

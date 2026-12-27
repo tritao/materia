@@ -20,11 +20,11 @@ class ReliefGeometry {
     validate(boundary, gap1, gap2, type, width, depth);
     var result = outline;
     for (end in 0...2) {
-      var distance = end == 0 ? gap1 : boundary.length() - gap2 - width;
-      var origin = boundary.point(distance / boundary.length());
-      var dx = (boundary.end.x - boundary.start.x) / boundary.length();
-      var dy = (boundary.end.y - boundary.start.y) / boundary.length();
-      var tool = slot(type, width, depth, origin, dx, dy);
+      final distance = end == 0 ? gap1 : boundary.length() - gap2 - width;
+      final origin = boundary.point(distance / boundary.length());
+      final dx = (boundary.end.x - boundary.start.x) / boundary.length();
+      final dy = (boundary.end.y - boundary.start.y) / boundary.length();
+      final tool = slot(type, width, depth, origin, dx, dy);
       result = OutlineBoolean.subtract(result,
         tool,
         owner + ":relief:" + end,
@@ -37,41 +37,41 @@ class ReliefGeometry {
     if (type == None) return;
     if (!Math.isFinite(width) || !Math.isFinite(depth) || width <= 0
       || depth <= 0) {
-      throw new SheetDiagnosis("sheet.invalid-relief",
+      throw SheetDiagnosis("sheet.invalid-relief",
         "Relief width and depth must be finite and positive");
     }
     if (type == Obround && depth < width / 2) {
-      throw new SheetDiagnosis("sheet.invalid-relief",
+      throw SheetDiagnosis("sheet.invalid-relief",
         "An obround relief must contain its semicircular cap");
     }
     if (!boundary.isLine() || !Math.isFinite(gap1) || !Math.isFinite(gap2)
       || gap1 < 0 || gap2 < 0
       || gap1 + gap2 + 2 * width >= boundary.length() - 1e-9) {
-      throw new SheetDiagnosis("sheet.invalid-relief",
+      throw SheetDiagnosis("sheet.invalid-relief",
         "Reliefs and end gaps must leave a straight bend attachment");
     }
   }
   static function slot(type:ReliefType, width:Float, depth:Float, origin:Vec2, dx:Float, dy:Float):WallOutline {
-    var reach = Math.max(width, depth) + 1;
+    final reach = Math.max(width, depth) + 1;
     var local:Array<Segment>;
     if (type == Rectangular) {
       local = WallOutline.polygon([
-        new Vec2(0, -reach),
-        new Vec2(width, -reach),
-        new Vec2(width, depth),
-        new Vec2(0, depth)
+        Vec2(0, -reach),
+        Vec2(width, -reach),
+        Vec2(width, depth),
+        Vec2(0, depth)
       ]).loops()[0];
     }
     else {
-      var radius = width / 2;
+      final radius = width / 2;
       local = [
-        Segment.line(new Vec2(0, -reach), new Vec2(width, -reach)),
-        Segment.line(new Vec2(width, -reach), new Vec2(width, depth - radius)),
-        Segment.arc(new Vec2(radius, depth - radius), radius, 0, Math.PI),
-        Segment.line(new Vec2(0, depth - radius), new Vec2(0, -reach))
+        Segment.line(Vec2(0, -reach), Vec2(width, -reach)),
+        Segment.line(Vec2(width, -reach), Vec2(width, depth - radius)),
+        Segment.arc(Vec2(radius, depth - radius), radius, 0, Math.PI),
+        Segment.line(Vec2(0, depth - radius), Vec2(0, -reach))
       ];
     }
-    var transformed:Array<Segment> = [];
+    final transformed:Array<Segment> = [];
     for (segment in local) {
       if (segment.isLine()) {
         transformed.push(Segment.line(point(segment.start, origin, dx, dy),
@@ -84,9 +84,9 @@ class ReliefGeometry {
           segment.sweep));
       }
     }
-    return new WallOutline(transformed);
+    return WallOutline(transformed);
   }
   static function point(local:Vec2, origin:Vec2, dx:Float, dy:Float):Vec2 {
-    return new Vec2(origin.x + dx * local.x - dy * local.y, origin.y + dy * local.x + dx * local.y);
+    return Vec2(origin.x + dx * local.x - dy * local.y, origin.y + dy * local.x + dx * local.y);
   }
 }

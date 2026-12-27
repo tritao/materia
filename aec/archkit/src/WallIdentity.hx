@@ -12,7 +12,7 @@ internal class WallIdentity {
 
   public static function selector(w:Wall):String {
     final prefix = generated(w.owner, w.face, "", "");
-    final cursor = new TextCursor(w.id);
+    final cursor = TextCursor(w.id);
     final suffix = if (cursor.skipText(prefix)) w.id.slice(cursor.index()) else {
       final bytes = w.id.utf8Bytes();
       final off = prefix.byteLength();
@@ -20,7 +20,7 @@ internal class WallIdentity {
     };
     if (w.neighbor == "") return suffix;
     if (suffix == w.neighbor) return "shared";
-    final nCursor = new TextCursor(suffix);
+    final nCursor = TextCursor(suffix);
     if (nCursor.skipText(w.neighbor + "-")) return suffix.slice(nCursor.index());
     final bytes = suffix.utf8Bytes();
     final off = w.neighbor.byteLength() + 1;

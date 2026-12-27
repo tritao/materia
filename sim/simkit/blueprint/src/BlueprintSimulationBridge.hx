@@ -70,7 +70,7 @@ private typedef CachedPartGeometry = {
  * recomputation, and mass-property queries for every unchanged occurrence.
  */
 class BlueprintGeometryCache {
-  var entries:Map<String, CachedPartGeometry> = new Map();
+  var entries:Map<String, CachedPartGeometry> = Map();
   public private(set) var hits:Int = 0;
   public private(set) var occtTessellations:Int = 0;
   public private(set) var previewBuilds:Int = 0;
@@ -93,7 +93,7 @@ class BlueprintGeometryCache {
     poseOnlySyncs = 0;
   }
 
-  public function clear():Void entries = new Map();
+  public function clear():Void entries = Map();
 
   internal function get(key:String):Null<CachedPartGeometry> {
     final existing = entries.get(key);
@@ -162,8 +162,8 @@ class BlueprintSimulationBridge {
   public static function prepare(session:BlueprintSceneSource, generation:Int,
       ?geometryCache:BlueprintGeometryCache, skipSimulationCompile:Bool = false):PreparedBlueprintScene {
     final records:Array<SceneObjectData> = [];
-    final meshes = new Map<String, GeometryData>();
-    final localCenters = new Map<String, Array<Float>>();
+    final meshes = Map<String, GeometryData>();
+    final localCenters = Map<String, Array<Float>>();
     final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
     final assembly = session.assembly;
     if (assembly == null) {
@@ -208,11 +208,11 @@ class BlueprintSimulationBridge {
 
     // Measure exact OCCT CAD geometry or direct Manifold fast-preview meshes, bounding boxes (SI metres),
     // and resolved port frames, reusing cached managed geometry across unchanged hashes.
-    final cache = geometryCache ?? new BlueprintGeometryCache();
-    final activeCacheKeys = new Map<String, Bool>();
-    final cachedByOccId = new Map<String, CachedPartGeometry>();
-    final compiledBoundsByOccId = new Map<String, AssemblyProxyBox>();
-    final resolvedPortPoses = new Map<String, BlueprintPose>();
+    final cache = geometryCache ?? BlueprintGeometryCache();
+    final activeCacheKeys = Map<String, Bool>();
+    final cachedByOccId = Map<String, CachedPartGeometry>();
+    final compiledBoundsByOccId = Map<String, AssemblyProxyBox>();
+    final resolvedPortPoses = Map<String, BlueprintPose>();
     for (entry in sceneOccurrences) {
       final occ = entry.occ;
       final preview = entry.preview;
@@ -260,7 +260,7 @@ class BlueprintSimulationBridge {
       }
     };
 
-    final componentDefs = new Map<String, AssemblyComponentDefinition>();
+    final componentDefs = Map<String, AssemblyComponentDefinition>();
     final orderedDefs:Array<AssemblyComponentDefinition> = [];
     final occurrences:Array<AssemblyComponentOccurrence> = [];
     final physicalParts:Array<AssemblyPhysicalPart> = [];
@@ -289,7 +289,7 @@ class BlueprintSimulationBridge {
       final massKg = (bodySpec != null && bodySpec.motionType == MotionType.Dynamic && bodySpec.massKg > 0.0)
         ? bodySpec.massKg : occtMassKg;
 
-      final record = new SceneObjectData {
+      final record = SceneObjectData {
         id = objectId(occ.id),
         label = occ.label,
         type = "cad-preview",
@@ -342,7 +342,7 @@ class BlueprintSimulationBridge {
       ? {definition: null, state: null}
       : projectSimModel(assembly, simModel, componentDefs, orderedDefs, occurrences);
     if (projected.definition != null && projected.state != null) {
-      final liveState = new AssemblyState(projected.definition, projected.state);
+      final liveState = AssemblyState(projected.definition, projected.state);
       for (record in records) {
         final occId = record.id.removePrefix(OBJECT_PREFIX);
         final cached = cachedByOccId.get(occId);
@@ -375,7 +375,8 @@ class BlueprintSimulationBridge {
   static function buildPreviewPartGeometry(preview:FastPreviewMesh,
       computeCollisionHull:Bool = true):CachedPartGeometry {
     final bounds = preview.bounds;
-    final low = bounds.get_min(), high = bounds.get_max();
+    final low = bounds.get_min();
+    final high = bounds.get_max();
     final localCenter = [
       (low.get_x() + high.get_x()) / 2.0,
       (low.get_y() + high.get_y()) / 2.0,
@@ -396,7 +397,7 @@ class BlueprintSimulationBridge {
     final dx = Math.max(MIN_HULL_THICKNESS_MM, high.get_x() - low.get_x());
     final dy = Math.max(MIN_HULL_THICKNESS_MM, high.get_y() - low.get_y());
     final dz = Math.max(MIN_HULL_THICKNESS_MM, high.get_z() - low.get_z());
-    final proxyBox = new AssemblyProxyBox(Length.mm(localCenter[0]).toM(), Length.mm(localCenter[1]).toM(),
+    final proxyBox = AssemblyProxyBox(Length.mm(localCenter[0]).toM(), Length.mm(localCenter[1]).toM(),
       Length.mm(localCenter[2]).toM(), Length.mm(dx * 0.5).toM(), Length.mm(dy * 0.5).toM(),
       Length.mm(dz * 0.5).toM());
     final volume = (Math.isFinite(preview.volume) && preview.volume > 1e-6) ? preview.volume : (dx * dy * dz);
@@ -423,7 +424,8 @@ class BlueprintSimulationBridge {
 
   static function buildPartGeometry(shape:Shape):CachedPartGeometry {
     final bounds = shape.bounds();
-    final low = bounds.get_min(), high = bounds.get_max();
+    final low = bounds.get_min();
+    final high = bounds.get_max();
     final localCenter = [
       (low.get_x() + high.get_x()) / 2.0,
       (low.get_y() + high.get_y()) / 2.0,
@@ -437,7 +439,7 @@ class BlueprintSimulationBridge {
     final dx = Math.max(MIN_HULL_THICKNESS_MM, high.get_x() - low.get_x());
     final dy = Math.max(MIN_HULL_THICKNESS_MM, high.get_y() - low.get_y());
     final dz = Math.max(MIN_HULL_THICKNESS_MM, high.get_z() - low.get_z());
-    final proxyBox = new AssemblyProxyBox(Length.mm(localCenter[0]).toM(), Length.mm(localCenter[1]).toM(),
+    final proxyBox = AssemblyProxyBox(Length.mm(localCenter[0]).toM(), Length.mm(localCenter[1]).toM(),
       Length.mm(localCenter[2]).toM(), Length.mm(dx * 0.5).toM(), Length.mm(dy * 0.5).toM(),
       Length.mm(dz * 0.5).toM());
     var volume = dx * dy * dz;
@@ -510,7 +512,7 @@ class BlueprintSimulationBridge {
       parentDef.connectors.push(parentConn);
       childDef.connectors.push(childConn);
 
-      final axisVec = new AssemblyVector(jointSpec.axisLocal[0], jointSpec.axisLocal[1], jointSpec.axisLocal[2]);
+      final axisVec = AssemblyVector(jointSpec.axisLocal[0], jointSpec.axisLocal[1], jointSpec.axisLocal[2]);
       var lower:Null<Float> = null;
       var upper:Null<Float> = null;
       var defaultValue = 0.0;
@@ -579,7 +581,7 @@ class BlueprintSimulationBridge {
   }
 
   static function transform3ToMmFrame(t:Transform3):AssemblyFrame {
-    return new AssemblyFrame(Length.m(t.x).toMm(), Length.m(t.y).toMm(), Length.m(t.z).toMm(), t.qx, t.qy, t.qz, t.qw);
+    return AssemblyFrame(Length.m(t.x).toMm(), Length.m(t.y).toMm(), Length.m(t.z).toMm(), t.qx, t.qy, t.qz, t.qw);
   }
 
   static function clampFinite(value:Float, lower:Null<Float>, upper:Null<Float>):Float {

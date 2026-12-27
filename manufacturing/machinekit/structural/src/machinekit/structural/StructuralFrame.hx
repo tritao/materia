@@ -37,13 +37,12 @@ typedef FrameJoint = {
  * `FrameAnalysis.joined` reads the joints.
  */
 class StructuralFrame extends MachineComponent {
-  public final frame:FrameAssembly;
   public final members:Array<String>;
   public final seats:Array<FrameSeat>;
   public final joints:Array<FrameJoint>;
 
   public function new(name:String,
-      frame:FrameAssembly,
+      public final frame:FrameAssembly,
       members:Array<String>,
       seats:Array<FrameSeat>,
       joints:Array<FrameJoint>,
@@ -55,19 +54,18 @@ class StructuralFrame extends MachineComponent {
         if (!members.contains(id)) throw 'A joint of "$name" names "$id", which is not a member';
       }
     }
-    var welded = [for (joint in joints) switch joint.joining {
+    final welded = [for (joint in joints) switch joint.joining {
       case Welded(_): true;
       case Bolted: false;
     }].contains(true);
     super(PartNumbers.bounded('${welded ? "WELDED" : "BOLTED"}-FRAME-${name.toUpperCase().split(" ").join("-")}'),
       '${welded ? "Welded" : "Bolted"} frame: $name', material, true);
-    this.frame = frame;
     this.members = members.copy();
     this.seats = seats.copy();
     this.joints = joints.copy();
     if (drawing != null) declareDrawingNumber(drawing);
-    addFacet(new ProcurementIntent(Make(welded ? "welding" : "assembly")));
-    addFacet(new EngineeringMetadata(new ComponentValues()
+    addFacet(ProcurementIntent(Make(welded ? "welding" : "assembly")));
+    addFacet(EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     for (seat in seats) addConnector(seat.name, Mount, seat.frame);
   }
@@ -78,8 +76,9 @@ class StructuralFrame extends MachineComponent {
   public function requireBoltedJoints(contact:Float = 0.05):Void {
     for (joint in joints) {
       if (joint.joining.match(Bolted)) {
-        var a = frame.geometry(joint.a), b = frame.geometry(joint.b);
-        var gap = a.distance(b);
+        final a = frame.geometry(joint.a);
+        final b = frame.geometry(joint.b);
+        final gap = a.distance(b);
         a.close();
         b.close();
         if (gap > contact) throw 'Bolted joint ${joint.a}-${joint.b}: the members are $gap mm apart';
@@ -90,14 +89,14 @@ class StructuralFrame extends MachineComponent {
   /** The box of member `name`, in the frame's coordinates: the part of the frame something is bolted to. */
   public function memberBounds(name:String):{min:Array<Float>, max:Array<Float>} {
     if (!members.contains(name)) throw 'The frame has no member "$name"';
-    var part = frame.geometry(name);
-    var bounds = part.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
+    final part = frame.geometry(name);
+    final bounds = part.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
     part.close();
     return {min: [low.get_x(), low.get_y(), low.get_z()], max: [high.get_x(), high.get_y(), high.get_z()]};
   }
 
   override public function revisionFingerprint():Null<String> {
-    var inputs = [drawingNumber ?? designation, materialSpec()];
+    final inputs = [drawingNumber ?? designation, materialSpec()];
     for (line in cutList()) {
       inputs.push(line.designation);
       inputs.push('${line.quantity}');

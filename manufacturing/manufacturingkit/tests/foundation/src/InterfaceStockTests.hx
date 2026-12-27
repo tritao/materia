@@ -92,13 +92,13 @@ class InterfaceStockTests {
       default:
         false;
     }, "cylindrical finishing requires an exact profile model");
-    var raw = materia.casting.InsertSpec.InsertBody.Primitive(Box(40, 30, 21));
-    var ground = requirement();
-    var replica = requirement("replicated-face", Plane(F.translation(0, 0, 22)), InterfaceRoute.Replicated, 2,
+    final raw = materia.casting.InsertSpec.InsertBody.Primitive(Box(40, 30, 21));
+    final ground = requirement();
+    final replica = requirement("replicated-face", Plane(F.translation(0, 0, 22)), InterfaceRoute.Replicated, 2,
       [JigMaster]);
     switch materia.casting.InsertFinishing.assess(raw, [ground, replica]) {
       case Resolved(steel):
-        var box = materia.casting.InsertFinishing.box(steel);
+        final box = materia.casting.InsertFinishing.box(steel);
         check(box != null && box.height == 20 && box.z == 0, "service steel excludes the finishing layer");
         check(materia.casting.BoxAlgebra.volume(steel.removedSteel) == 1200, "removal uses exact disjoint box algebra");
         check(steel.replicatedLayers.length == 1
@@ -107,18 +107,18 @@ class InterfaceStockTests {
       default:
         throw "Expected resolved steel and a separate replication region";
     }
-    var conflict = requirement("conflicting-face", Plane(F.translation(0, 0, 19)), null, 2);
+    final conflict = requirement("conflicting-face", Plane(F.translation(0, 0, 19)), null, 2);
     check(switch materia.casting.InsertFinishing.assess(raw, [ground, conflict]) {
       case Invalid(issues):
         issues[0].interfaceIds.contains("stock-face");
       default:
         false;
     }, "conflicting finished faces retain their source interface IDs");
-    var underside = requirement("finished-underside",
+    final underside = requirement("finished-underside",
       Plane(F.fromRotationMatrix(0, 0, 1, [1, 0, 0, 0, -1, 0, 0, 0, -1])));
     switch materia.casting.InsertFinishing.assess(raw, [ground, underside]) {
       case Resolved(steel):
-        var box = materia.casting.InsertFinishing.box(steel);
+        final box = materia.casting.InsertFinishing.box(steel);
         check(box != null && box.z == 1 && box.height == 19,
           "opposed finishing faces preserve the authored coordinate frame");
         check(materia.casting.BoxAlgebra.volume(steel.removedSteel) == 2400,
@@ -126,10 +126,10 @@ class InterfaceStockTests {
       default:
         throw "Expected compatible opposite-face removal";
     }
-    var material =
+    final material =
       materia.casting.InsertMaterial.InsertMaterials.specification(materia.casting.InsertMaterial.C45Bright);
-    var draft = materia.casting.InsertManufacturing.InsertManufacturingCodec.draft(material);
-    var manufacturing:materia.casting.InsertManufacturing = {
+    final draft = materia.casting.InsertManufacturing.InsertManufacturingCodec.draft(material);
+    final manufacturing:materia.casting.InsertManufacturing = {
       material: draft.material,
       blank: draft.blank,
       holeRoutes: [{
@@ -140,19 +140,19 @@ class InterfaceStockTests {
       inspections: draft.inspections,
       processReference: draft.processReference
     };
-    var holes = TestInsertHoles.through(5, 20);
-    var spec:materia.casting.InsertSpec = {
+    final holes = TestInsertHoles.through(5, 20);
+    final spec:materia.casting.InsertSpec = {
       body: raw,
       holes: holes,
       anchorage: materia.casting.InsertAnchorage.Undeclared,
       origin: materia.casting.InsertOrigin.Fabricated(manufacturing),
       interfaces: [ground]
     };
-    var before = materia.casting.InsertStages.holes(spec, materia.casting.InsertStages.InsertStage.BeforeCasting);
+    final before = materia.casting.InsertStages.holes(spec, materia.casting.InsertStages.InsertStage.BeforeCasting);
     check(before.length == 1 && before[0].frame.z == 21 && before[0].depth == 21,
       "pre-cast drilling extends through disposable finishing stock");
     check(holes[0].frame.z == 20 && holes[0].depth == 20, "raw drilling derivation preserves the source service hole");
-    var service = materia.casting.InsertStages.holes(spec, materia.casting.InsertStages.InsertStage.Service);
+    final service = materia.casting.InsertStages.holes(spec, materia.casting.InsertStages.InsertStage.Service);
     check(service[0].frame.z == 20 && service[0].depth == 20, "service drilling remains on the finished steel face");
     println('InterfaceStockTests: $assertions assertions passed');
   }

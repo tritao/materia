@@ -39,8 +39,10 @@ class TrackedWeldingGpuTests {
   }
 
   public static function run(gpu:Renderer):Void {
-    var renderer = SceneRenderer.create(gpu.nativeHandle()), scene = Scene.create();
-    var geometry = scene.createGeometry(), mesh = new GeometryData();
+    final renderer = SceneRenderer.create(gpu.nativeHandle());
+    final scene = Scene.create();
+    final geometry = scene.createGeometry();
+    final mesh = GeometryData();
     for (y in [-0.1, 0.001, 0.1]) {
       for (z in [-0.1, 0.1]) mesh.addVertex(0.202 + Math.abs(y - 0.001), y, z);
     }
@@ -50,78 +52,82 @@ class TrackedWeldingGpuTests {
     mesh.addTriangle(2, 3, 5);
     mesh.setBounds(0.202, -0.1, -0.1, 0.303, 0.1, 0.1);
     scene.setGeometryData(geometry, mesh);
-    var material = scene.createMaterial();
+    final material = scene.createMaterial();
     scene.setMaterialData(material, MaterialData.opaque(0.5, 0.5, 0.5));
-    var transaction = scene.beginTransaction(), node = transaction.createNode();
+    final transaction = scene.beginTransaction();
+    final node = transaction.createNode();
     transaction.setGeometry(node, geometry);
     transaction.setMaterial(node, material);
     transaction.commit();
     var snapshot = scene.snapshot();
-    var model = new RobotModel("Tracked welding Cartesian fixture"),
-      base = model.addLink(new Link("base")),
-      parent = base;
-    var axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    final model = RobotModel("Tracked welding Cartesian fixture");
+    final base = model.addLink(Link("base"));
+    var parent = base;
+    final axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     for (i in 0...3) {
-      var child = model.addLink(new Link('axis$i'));
-      var joint = new Joint('q$i', JointType.Prismatic, parent, child) {
+      final child = model.addLink(Link('axis$i'));
+      final joint = Joint('q$i', JointType.Prismatic, parent, child) {
         axis = axes[i],
-        limits = new JointLimits(-0.1, 0.1, 0.1, 100, 1.0)
+        limits = JointLimits(-0.1, 0.1, 0.1, 100, 1.0)
       };
       if (i == 0) joint.parentFramePosition = [0.2, 0, 0];
       model.addJoint(joint);
       parent = child;
     }
-    var torchRotation = Quat.fromAxisAngle(new Vec3(0, 1, 0), -Math.PI / 2);
-    var tcp = new Frame("tcp", parent);
+    final torchRotation = Quat.fromAxisAngle(Vec3(0, 1, 0), -Math.PI / 2);
+    final tcp = Frame("tcp", parent);
     tcp.rotation = [torchRotation.x, torchRotation.y, torchRotation.z, torchRotation.w];
     model.addFrame(tcp);
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    var channels = {arc: "fixture.arc", wireSpeed: "fixture.wire", voltage: "fixture.voltage"};
-    blueprint.addChannel(new ProcessChannelDeclaration(channels.arc, ProcessEventValue.Digital(false)));
-    blueprint.addChannel(new ProcessChannelDeclaration(channels.wireSpeed, ProcessEventValue.Analog(0.0)));
-    blueprint.addChannel(new ProcessChannelDeclaration(channels.voltage, ProcessEventValue.Analog(0.0)));
-    var harness = new SimulationHarness(0.01), runtime = harness.simulation.addRobot(blueprint), tick = 0;
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    final channels = {arc: "fixture.arc", wireSpeed: "fixture.wire", voltage: "fixture.voltage"};
+    blueprint.addChannel(ProcessChannelDeclaration(channels.arc, ProcessEventValue.Digital(false)));
+    blueprint.addChannel(ProcessChannelDeclaration(channels.wireSpeed, ProcessEventValue.Analog(0.0)));
+    blueprint.addChannel(ProcessChannelDeclaration(channels.voltage, ProcessEventValue.Analog(0.0)));
+    final harness = SimulationHarness(0.01);
+    final runtime = harness.simulation.addRobot(blueprint);
+    var tick = 0;
     for (_ in 0...20) harness.step(Int64.ofInt(++tick));
-    var robot = new SimulatedRobot("tracked-weld",
+    final robot = SimulatedRobot("tracked-weld",
       runtime,
       model.name,
       [for (link in model.links) link.id],
       [for (joint in model.joints) joint.id]);
-    var arm = new Manipulator(model, base.id, "tcp");
-    var calibration = new LaserCalibration(128,
+    final arm = Manipulator(model, base.id, "tcp");
+    final calibration = LaserCalibration(128,
       64,
       0.4,
       0.01,
       1,
-      new LaserPoint(0, 0, 1),
+      LaserPoint(0, 0, 1),
       0,
-      new LaserPoint(0, -1, 0),
+      LaserPoint(0, -1, 0),
       0.01);
-    var clock = robot.snapshot().sourceClockId;
-    var source = new SceneLaserSource<Transform3>(new SceneLaserProfiler(calibration, 1), "camera", clock, 50, 0.02);
+    final clock = robot.snapshot().sourceClockId;
+    final source = SceneLaserSource<Transform3>(SceneLaserProfiler(calibration, 1), "camera", clock, 50, 0.02);
     var latest:Null<LaserProfileCapture> = null;
     function measured(packet:sensorkit.LaserDeliveryQueue.LaserDeliverySample<Transform3>):LaserProfileCapture {
-      var raw = packet.profile, points = raw.points;
-      var noisy = [
-        for (i in 0...points.length) new LaserPoint(points[i].x + 0.00002 * Math.sin(i * 3.7 + raw.sequence * 0.2),
+      final raw = packet.profile;
+      final points = raw.points;
+      final noisy = [
+        for (i in 0...points.length) LaserPoint(points[i].x + 0.00002 * Math.sin(i * 3.7 + raw.sequence * 0.2),
           points[i].y,
           points[i].z)
       ];
-      var profile = new LaserProfile(raw.frame, raw.sequence, raw.captureTime, raw.deliveryTime, raw.clock, noisy);
-      return new LaserProfileCapture(profile,
+      final profile = LaserProfile(raw.frame, raw.sequence, raw.captureTime, raw.deliveryTime, raw.clock, noisy);
+      return LaserProfileCapture(profile,
         calibration,
         packet.context,
         processkit.WeldingPlanRunner.FRAME,
         profile.captureTime,
         clock);
     }
-    var limits = motionkit.robot.PlanningLimits.ofGroup(arm,
+    final limits = motionkit.robot.PlanningLimits.ofGroup(arm,
       null,
       1.0,
       null,
       Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision));
-    var runner = new TrackedWeldingRunner(robot,
+    final runner = TrackedWeldingRunner(robot,
       arm,
       "camera",
       () -> latest,
@@ -129,10 +135,10 @@ class TrackedWeldingGpuTests {
       channels,
       limits,
       0.0012);
-    var start = Transform3.from(new Vec3(0.2, 0, 0), torchRotation),
-      stop = Transform3.from(new Vec3(0.2, 0, 0.01), torchRotation);
-    var joint = new WeldJointGeometry(start.translation(), stop.translation(), new Vec3(1, -1, 0), new Vec3(1, 1, 0));
-    var parameters:WeldParameters = {
+    final start = Transform3.from(Vec3(0.2, 0, 0), torchRotation);
+    final stop = Transform3.from(Vec3(0.2, 0, 0.01), torchRotation);
+    final joint = WeldJointGeometry(start.translation(), stop.translation(), Vec3(1, -1, 0), Vec3(1, 1, 0));
+    final parameters:WeldParameters = {
       wireSpeed: 8.0,
       voltage: 24.0,
       travelSpeed: 0.005,
@@ -141,32 +147,33 @@ class TrackedWeldingGpuTests {
       craterDwell: 0.10,
       burnback: 0.05
     };
-    var plan = new WeldPlan([new WeldSegment(start, stop, "rendered joint", new Vec3(1, 0, 0), joint)], parameters);
-    var contactStop = processkit.WeldContactPath.interiorEnds(plan, 0.0012).stop().translation().z;
-    var supply = new WeldArcModel(new WeldArcConfig(maxCurrentA: 350.0, efficiency: 0.88, wireDiameterMm: 1.2,
+    final plan = WeldPlan([WeldSegment(start, stop, "rendered joint", Vec3(1, 0, 0), joint)], parameters);
+    final contactStop = processkit.WeldContactPath.interiorEnds(plan, 0.0012).stop().translation().z;
+    final supply = WeldArcModel(WeldArcConfig(maxCurrentA: 350.0, efficiency: 0.88, wireDiameterMm: 1.2,
       stickoutMm: 15.0));
-    var phases = new Map<String, Bool>(),
-      moved = false,
-      maximumError = 0.0,
-      endpointOvershoot = 0.0,
-      sawArcDuringRelease = false;
-    var sawReducedDepositionFeed = false, sawRecipeCraterFeed = false;
+    final phases = Map<String, Bool>();
+    var moved = false;
+    var maximumError = 0.0;
+    var endpointOvershoot = 0.0;
+    var sawArcDuringRelease = false;
+    var sawReducedDepositionFeed = false;
+    var sawRecipeCraterFeed = false;
     function pose():Transform3 return arm.tcpPose([for (i in 0...3) robot.snapshot().positions.get(i)]);
     runner.run(plan);
     for (_ in 0...2000) {
-      var now = Int64.toFloat(robot.snapshot().sourceTimestampNs) * 1e-9;
+      final now = Int64.toFloat(robot.snapshot().sourceTimestampNs) * 1e-9;
       if (source.captureDue(now)) {
-        var camera = Transform3.from(pose().translation().add(new Vec3(-0.2, 0, 0)), Quat.identity()),
-          p = camera.translation();
-        source.capture(now, renderer, snapshot, Transform.identity().translated(p.x, p.y, p.z), new SceneView(),
+        final camera = Transform3.from(pose().translation().add(Vec3(-0.2, 0, 0)), Quat.identity());
+        final p = camera.translation();
+        source.capture(now, renderer, snapshot, Transform.identity().translated(p.x, p.y, p.z), SceneView(),
           camera);
       }
       for (packet in source.deliver(now)) latest = measured(packet);
-      var commandedArc = switch runtime.channelValue(channels.arc) {
+      final commandedArc = switch runtime.channelValue(channels.arc) {
         case Digital(value): value;
         default: false;
       };
-      var wire = switch runtime.channelValue(channels.wireSpeed) {
+      final wire = switch runtime.channelValue(channels.wireSpeed) {
         case Analog(value): value;
         default: 0.0;
       };
@@ -178,13 +185,13 @@ class TrackedWeldingGpuTests {
         && Math.abs(wire - parameters.wireSpeed) < 1e-12) {
         sawRecipeCraterFeed = true;
       }
-      var voltage = switch runtime.channelValue(channels.voltage) {
+      final voltage = switch runtime.channelValue(channels.voltage) {
         case Analog(value): value;
         default: 0.0;
       };
       // A physical supply model stands in for the device; no nominal seam observations enter the controller.
       supply.step(0.01,
-        new WeldArcInput(arcCommanded: commandedArc,
+        WeldArcInput(arcCommanded: commandedArc,
         wireSpeed: wire,
         voltageSet: voltage,
         supplyReady: true,
@@ -204,7 +211,7 @@ class TrackedWeldingGpuTests {
       }
       if (runner.phaseName() == "Depositing") {
         if (runner.distance > 0.004 && !moved) {
-          var change = scene.beginTransaction();
+          final change = scene.beginTransaction();
           change.setTransform(node, Transform.identity().translated(0.001, 0, 0));
           change.commit();
           snapshot.dispose();
@@ -235,9 +242,12 @@ class TrackedWeldingGpuTests {
     check(sawArcDuringRelease, "Normal wire-off release must preserve the native arc for checked burnback");
     runner.dispose();
     function faultTrial(mode:String):Void {
-      var injected = false, missing = false, stale = false, dropout = false;
+      var injected = false;
+      var missing = false;
+      var stale = false;
+      var dropout = false;
       function box(z0:Float, z1:Float, size:Float):Array<Float> {
-        var vertices:Array<Float> = [];
+        final vertices:Array<Float> = [];
         for (x in [-size, size]) {
           for (y in [-size, size]) {
             for (z in [z0, z1]) {
@@ -249,16 +259,16 @@ class TrackedWeldingGpuTests {
         }
         return vertices;
       }
-      var bodies = new collisionkit.CollisionDescription(0.003);
+      final bodies = collisionkit.CollisionDescription(0.003);
       bodies.append(robotkit.collision.CollisionClearance.convex("head", parent.id, box(-0.001, 0.001, 0.001)));
       bodies.append(robotkit.collision.CollisionClearance.convex("wall", base.id, box(0.05, 0.051, 1.0)));
-      var obstacle:Null<robotkit.collision.CollisionClearance> = mode == "clearance"
-        ? new robotkit.collision.CollisionClearance(arm,
+      final obstacle:Null<robotkit.collision.CollisionClearance> = mode == "clearance"
+        ? robotkit.collision.CollisionClearance(arm,
         bodies,
         [0.0, 0.0, 0.0],
-        () -> new collisionkit.native.NativeCollisionWorld()) : null;
+        () -> collisionkit.native.NativeCollisionWorld()) : null;
       var minimumGap = 1.0;
-      var trial = new TrackedWeldingRunner(robot,
+      final trial = TrackedWeldingRunner(robot,
         arm,
         "camera",
         () -> missing ? null : latest,
@@ -269,30 +279,30 @@ class TrackedWeldingGpuTests {
         obstacle,
         3,
         mode == "partition" ? [0.0, Math.PI] : null);
-      var device = new WeldArcModel(new WeldArcConfig(maxCurrentA: 350.0, efficiency: 0.88, wireDiameterMm: 1.2,
+      final device = WeldArcModel(WeldArcConfig(maxCurrentA: 350.0, efficiency: 0.88, wireDiameterMm: 1.2,
         stickoutMm: 15.0));
       var variant = plan;
       if (mode == "partition") {
         // This Cartesian arm cannot roll. Each half has an allowed physical
         // sheet view, while a continuous roll turn between them is unreachable.
-        var middle = new Vec3(0.2, 0.0, 0.005);
-        var other = torchRotation.multiply(Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), Math.PI));
-        variant = new WeldPlan([
-          new WeldSegment(start, Transform3.from(middle, torchRotation), "first view", new Vec3(1.0, 0.0, 0.0),
-            new WeldJointGeometry(start.translation(), middle, joint.faceA, joint.faceB)),
-          new WeldSegment(Transform3.from(middle, other), Transform3.from(stop.translation(), other), "opposite view",
-            new Vec3(1.0, 0.0, 0.0), new WeldJointGeometry(middle, stop.translation(), joint.faceA, joint.faceB))
+        final middle = Vec3(0.2, 0.0, 0.005);
+        final other = torchRotation.multiply(Quat.fromAxisAngle(Vec3(0.0, 0.0, 1.0), Math.PI));
+        variant = WeldPlan([
+          WeldSegment(start, Transform3.from(middle, torchRotation), "first view", Vec3(1.0, 0.0, 0.0),
+            WeldJointGeometry(start.translation(), middle, joint.faceA, joint.faceB)),
+          WeldSegment(Transform3.from(middle, other), Transform3.from(stop.translation(), other), "opposite view",
+            Vec3(1.0, 0.0, 0.0), WeldJointGeometry(middle, stop.translation(), joint.faceA, joint.faceB))
         ], parameters);
       }
       if (mode == "offset") {
-        variant = new WeldPlan(processkit.WeldPassPath.offset(plan.segments,
+        variant = WeldPlan(processkit.WeldPassPath.offset(plan.segments,
           [[joint.faceA, joint.faceB]],
           0.0005,
           0.0005),
           parameters);
       }
       if (mode == "weave") {
-        var woven:WeldParameters = {
+        final woven:WeldParameters = {
           wireSpeed: 8.0,
           voltage: 24.0,
           travelSpeed: 0.005,
@@ -300,35 +310,39 @@ class TrackedWeldingGpuTests {
           startDwell: 0.15,
           craterDwell: 0.10,
           burnback: 0.05,
-          weave: new motionkit.path.WeaveProfile(motionkit.path.WeavePattern.Sine, 0.001, 300.0, 0.005, 0.0)
+          weave: motionkit.path.WeaveProfile(motionkit.path.WeavePattern.Sine, 0.001, 300.0, 0.005, 0.0)
         };
-        variant = new WeldPlan(plan.segments, woven);
+        variant = WeldPlan(plan.segments, woven);
       }
-      var minimumY = Math.POSITIVE_INFINITY, maximumY = Math.NEGATIVE_INFINITY, offsetError = 0.0;
+      var minimumY = Math.POSITIVE_INFINITY;
+      var maximumY = Math.NEGATIVE_INFINITY;
+      var offsetError = 0.0;
       trial.run(variant);
-      var seenRun = trial.runIndex, ignitions = 0, previousArc = false;
+      var seenRun = trial.runIndex;
+      var ignitions = 0;
+      var previousArc = false;
       for (_ in 0...2500) {
-        var now = Int64.toFloat(robot.snapshot().sourceTimestampNs) * 1e-9;
+        final now = Int64.toFloat(robot.snapshot().sourceTimestampNs) * 1e-9;
         if (!stale && source.captureDue(now)) {
-          var camera = Transform3.from(pose().translation().add(new Vec3(-0.2, 0, 0)), Quat.identity()),
-            p = camera.translation();
-          source.capture(now, renderer, snapshot, Transform.identity().translated(p.x, p.y, p.z), new SceneView(),
+          final camera = Transform3.from(pose().translation().add(Vec3(-0.2, 0, 0)), Quat.identity());
+          final p = camera.translation();
+          source.capture(now, renderer, snapshot, Transform.identity().translated(p.x, p.y, p.z), SceneView(),
             camera);
         }
         if (!stale) {
           for (packet in source.deliver(now)) latest = measured(packet);
         }
-        var arc = switch runtime.channelValue(channels.arc) {
+        final arc = switch runtime.channelValue(channels.arc) {
           case Digital(value): value;
           default: false;
         };
         if (arc && !previousArc) ignitions++;
         previousArc = arc;
-        var wire = switch runtime.channelValue(channels.wireSpeed) {
+        final wire = switch runtime.channelValue(channels.wireSpeed) {
           case Analog(value): value;
           default: 0.0;
         };
-        var voltage = switch runtime.channelValue(channels.voltage) {
+        final voltage = switch runtime.channelValue(channels.voltage) {
           case Analog(value): value;
           default: 0.0;
         };
@@ -341,8 +355,8 @@ class TrackedWeldingGpuTests {
           if (mode == "stale") stale = true;
           if (mode == "crater-dropout") dropout = true;
           if (mode == "clearance") {
-            var wall = bodies.objects[1];
-            bodies.objects[1] = new collisionkit.DescribedObject(wall.name,
+            final wall = bodies.objects[1];
+            bodies.objects[1] = collisionkit.DescribedObject(wall.name,
               wall.body,
               wall.offset,
               collisionkit.CollisionGeometry.Convex(box(0.0095, 0.0105, 1.0)),
@@ -353,7 +367,7 @@ class TrackedWeldingGpuTests {
           }
         }
         device.step(0.01,
-          new WeldArcInput(arcCommanded: arc,
+          WeldArcInput(arcCommanded: arc,
           wireSpeed: wire,
           voltageSet: voltage,
           supplyReady: mode != "no-arc" && !drop && !dropout,
@@ -401,7 +415,7 @@ class TrackedWeldingGpuTests {
       if (mode == "arc-loss") {
         check(injected && trial.completed() && trial.restarts() == 1,
           'Tracked arc loss must complete through exactly one shared recovery: ${trial.failure()}');
-        var process:processkit.ProcessRun = trial.current ?? throw new Exception("Missing process");
+        final process:processkit.ProcessRun = trial.current ?? throw Exception("Missing process");
         check(Math.abs(process.lastProgramStart - Math.max(0.0, process.interruptedAt - process.recipe.recoveryBackoff))
           < 1e-9, "Tracked recovery must reuse the actual interrupted-distance backoff");
       } else if (mode == "crater-dropout") {
@@ -424,8 +438,8 @@ class TrackedWeldingGpuTests {
             'Measured root correction must preserve the authored weave: ${(maximumY - minimumY) * 1000} mm');
         }
       } else {
-        var reason = trial.failure();
-        var expected = mode == "missing" ? "Missing" : mode == "stale" ? "Stale" : mode == "clearance"
+        final reason = trial.failure();
+        final expected = mode == "missing" ? "Missing" : mode == "stale" ? "Stale" : mode == "clearance"
           ? "Servo clearance" : "the arc could not be held in 3 restarts";
         check(reason != null && reason.contains(expected), 'Tracked $mode must fail explicitly: $reason');
         if (mode == "clearance") {

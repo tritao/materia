@@ -32,7 +32,7 @@ class MillMissionTests {
       session:ProjectDocumentSession,
       fonts:haxeon.ui.FontCollection,
       id:String):Void {
-    var editor = new app.Main.ReferenceEditorApp(fonts,
+    final editor = app.Main.ReferenceEditorApp(fonts,
       RepositoryFiles.resolve("build/mill-speed-ui-" + std.random.Random.fromEntropy().int(100000000) + ".json"),
       null,
       null,
@@ -41,50 +41,53 @@ class MillMissionTests {
       null,
       null,
       true);
-    var panel = new app.editor.machine.CncPanel(), frame = new haxeon.ui.LayoutFrame(800, 600);
-    var player = CncSessionProvider.player(simulation);
+    final panel = app.editor.machine.CncPanel();
+    final frame = haxeon.ui.LayoutFrame(800, 600);
+    final player = CncSessionProvider.player(simulation);
     if (player == null) throw "Missing CNC player";
     function select(scale:Float):Void {
-      var tree = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session), frame);
-      var slider = UiQuery.find(tree, "Speed override", AccessibilityRole.Slider);
+      final tree = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+        frame);
+      final slider = UiQuery.find(tree, "Speed override", AccessibilityRole.Slider);
       if (slider == null) throw "Missing speed slider";
-      var resolved = slider.resolved;
+      final resolved = slider.resolved;
       if (resolved == null) throw "Speed slider has no layout";
-      var bounds = resolved.clippedViewportBounds();
+      final bounds = resolved.clippedViewportBounds();
       check(bounds.width > 20 && bounds.height > 0, "speed slider is visible");
-      var x = bounds.x + 10 + (scale - 0.05) / 0.95 * (bounds.width - 20), y = bounds.y + bounds.height / 2;
+      final x = bounds.x + 10 + (scale - 0.05) / 0.95 * (bounds.width - 20);
+      final y = bounds.y + bounds.height / 2;
       editor.ui.pointerDown(x, y, 0);
       editor.ui.pointerUp(x, y, 0);
-      var refreshed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+      final refreshed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
         frame);
       check(Math.abs(Present.of(player).speedOverride - scale) < 1e-9,
         id + " slider reaches " + scale + ", observed " + Present.of(player).speedOverride);
-      var updated = UiQuery.find(refreshed, "Speed override", AccessibilityRole.Slider);
+      final updated = UiQuery.find(refreshed, "Speed override", AccessibilityRole.Slider);
       check(updated != null && updated.semantics != null && Math.abs(updated.semantics.numericValue - scale) < 1e-9,
         "slider thumb agrees with player");
     }
     defer editor.dispose();
-    var diagnostic = "Motion program op 4: path.timing.stream.step failed with MotionKit error -6";
+    final diagnostic = "Motion program op 4: path.timing.stream.step failed with MotionKit error -6";
     @:privateAccess player.fail(diagnostic);
-    var failed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+    final failed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
       frame);
     check(find(failed, "Could not plan the next move") && !find(failed, diagnostic),
       "failure is explained with diagnostics initially hidden");
-    var detailButton = UiQuery.find(failed, "Technical details", AccessibilityRole.Button);
+    final detailButton = UiQuery.find(failed, "Technical details", AccessibilityRole.Button);
     if (detailButton == null || detailButton.resolved == null) throw "Missing error details action";
-    var detailBounds = Present.of(detailButton.resolved).clippedViewportBounds();
+    final detailBounds = Present.of(detailButton.resolved).clippedViewportBounds();
     editor.ui.pointerDown(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
     editor.ui.pointerUp(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
-    var expanded = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+    final expanded = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
       frame);
     check(find(expanded, diagnostic), "technical details disclose the exact diagnostic");
     check(simulation.reset(), "failed program can be reset");
-    var recovered = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+    final recovered = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
       frame);
     check(!find(recovered, diagnostic) && !find(recovered, "Could not plan the next move"),
       "reset clears the error presentation");
     for (scale in [0.05, 0.5, 1.0]) select(scale);
-    var timings:Array<Int> = [];
+    final timings:Array<Int> = [];
     for (scale in [0.5, 1.0, 2.0]) {
       check(simulation.reset(), "speed benchmark resets the real machine");
       select(1.0);
@@ -96,7 +99,8 @@ class MillMissionTests {
         player.setSpeedOverride(scale);
         check(player.speedOverride == 1, id + " caps API requests above 100 percent");
       }
-      var steps = 600, deadline = std.time.Clock.unixTime() + 180;
+      var steps = 600;
+      final deadline = std.time.Clock.unixTime() + 180;
       while (player.passes == 0 && player.failure == null && steps < 100000 && std.time.Clock.unixTime() < deadline) {
         simulation.step();
         steps++;
@@ -125,28 +129,30 @@ class MillMissionTests {
   }
   static function run():Void {
     if (!OptionalAssets.requireVallder("MillMissionTests")) return;
-    var fonts = haxeon.ui.FontCollection.create();
+    final fonts = haxeon.ui.FontCollection.create();
     fonts.add(RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     for (id in ["small", "compact-vmc"]) {
-      var path = RepositoryFiles.resolve("manufacturing/machinekit/examples/bench-mill/materia.project.hxon");
-      var scene = ProjectSourceLoader.load(path, null, null, id);
+      final path = RepositoryFiles.resolve("manufacturing/machinekit/examples/bench-mill/materia.project.hxon");
+      final scene = ProjectSourceLoader.load(path, null, null, id);
       println(id + " source loaded");
       _ = std.io.Stdio.stdout().flush();
       check(scene.cncJob != null && scene.cncJob.mission != null, "machining mission survives artifact loading");
-      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
+      final session = ProjectDocumentSession(false);
+      final simulation = ApplicationSimulation(RobotWorld());
       // This test exercises CNC motion and stock removal, not physical contact qualification.
       // Keep actual machine joints/masses/geometry; the CNC kernel checks cutter/holder contacts.
       for (object in scene.objects) object.collisionEnabled = false;
       simulation.setBackend(std.process.Environment.variable("MILL_MISSION_BACKEND")
         == "mujoco" ? ApplicationSimulation.MUJOCO : ApplicationSimulation.DETERMINISTIC);
       session.openGeneratedProject(scene, path);
-      var controller = new MissionController(session, simulation, () -> {}, _ -> {});
-      var ready = controller.snapshot(), mission = ready.machining;
+      final controller = MissionController(session, simulation, () -> {}, _ -> {});
+      final ready = controller.snapshot();
+      final mission = ready.machining;
       if (mission == null) throw "Missing machining mission";
       check(ready.hasWork && ready.machiningPreview
         && ready.mission == null && mission.id == "bearing-block" && ready.machiningStatus == "Ready · Play to start",
         id + " CNC mission ready without a robot mission");
-      var uiEditor = new app.Main.ReferenceEditorApp(fonts,
+      final uiEditor = app.Main.ReferenceEditorApp(fonts,
         RepositoryFiles.resolve("build/mill-mission-ui-" + std.random.Random.fromEntropy().int(100000000) + ".json"),
         null,
         null,
@@ -155,32 +161,32 @@ class MillMissionTests {
         null,
         null,
         true);
-      var panel = uiEditor.ui.submit(new MissionPanel().build(controller, uiEditor.appearance.theme.tokens),
-        new haxeon.ui.LayoutFrame(800, 600));
+      final panel = uiEditor.ui.submit(MissionPanel().build(controller, uiEditor.appearance.theme.tokens),
+        haxeon.ui.LayoutFrame(800, 600));
       check(find(panel, "Machine bearing block") && !find(panel, "This project has no mission."),
         id + " Mission panel displays the CNC mission");
-      var cncPanel = new app.editor.machine.CncPanel();
-      var preview = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
+      final cncPanel = app.editor.machine.CncPanel();
+      final preview = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
         session),
-        new haxeon.ui.LayoutFrame(800, 600));
-      var job = session.cncJob;
+        haxeon.ui.LayoutFrame(800, 600));
+      final job = session.cncJob;
       if (job == null) throw "Missing CNC source";
-      var originalSource = job.source;
+      final originalSource = job.source;
       check(find(preview, "Ready · Play to start") && find(preview, "    1  " + originalSource.split("\n")[0]),
         id + " program is readable before Play");
       check(!find(preview, "Hold"), id + " preview has no live execution controls");
-      var replacement = originalSource.split("\n");
+      final replacement = originalSource.split("\n");
       replacement[0] = "; Changed preview";
       job.source = replacement.join("\n");
-      var changed = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
+      final changed = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
         session),
-        new haxeon.ui.LayoutFrame(800, 600));
+        haxeon.ui.LayoutFrame(800, 600));
       check(find(changed, "    1  ; Changed preview"),
         id + " same-length program replacements refresh the displayed source");
       job.source = originalSource;
-      var empty = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
+      final empty = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
         uiEditor.session),
-        new haxeon.ui.LayoutFrame(800, 600));
+        haxeon.ui.LayoutFrame(800, 600));
       check(find(empty, "This project has no machining or print program.") && !find(empty, "Ready · Play to start"),
         id + " empty document clears prior source");
       uiEditor.dispose();
@@ -188,11 +194,11 @@ class MillMissionTests {
         session.scene, session), id + " simulation builds: " + simulation.error);
       println(id + " simulation ready");
       _ = std.io.Stdio.stdout().flush();
-      var player = CncSessionProvider.player(simulation);
+      final player = CncSessionProvider.player(simulation);
       if (player == null) throw "Missing CNC player";
-      var conditions = job.setupJoints;
+      final conditions = job.setupJoints;
       check(conditions != null && conditions.length == 1, id + " retains vise setup condition");
-      var expected = Present.of(conditions)[0].position;
+      final expected = Present.of(conditions)[0].position;
       Present.of(conditions)[0].position = expected + 0.01;
       simulation.step();
       check(player.failure != null && player.failure.contains("Workholding setup changed"),
@@ -222,14 +228,15 @@ class MillMissionTests {
       check(controller.snapshot().machiningStatus == "Paused", id + " mission follows transport pause");
       println(id + " hold and pause checks passed; executing the cut");
       _ = std.io.Stdio.stdout().flush();
-      var deadline = std.time.Clock.unixTime() + 180, steps = 0;
+      final deadline = std.time.Clock.unixTime() + 180;
+      var steps = 0;
       while (player.passes == 0 && player.failure == null && std.time.Clock.unixTime() < deadline && steps < 100000) {
         simulation.step();
         steps++;
       }
       check(player.failure == null, id + " CNC failure: " + player.failure);
       check(player.passes == 1, id + " mission completes within bounded simulation: " + steps + " steps");
-      var cut = player.stock;
+      final cut = player.stock;
       check(cut != null && cut.removed > 0, id + " mission actually cuts stock");
       check(controller.snapshot().machiningStatus == "Completed", id + " mission reports actual completion");
       for (_ in 0...10) simulation.step();

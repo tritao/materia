@@ -19,9 +19,13 @@ class ContactWorkTests {
     check(rejected, message);
   }
   static function square(axis:Int, size:Float):Array<Array<Array<Float>>> {
-    var points = [[-size, -size], [size, -size], [size, size], [-size, size]];
-    var vertices = [for (point in points) axis == 0 ? [0.0,
-      point[0], point[1]] : axis == 1 ? [point[0], 0.0, point[1]] : [
+    final points = [[-size, -size], [size, -size], [size, size], [-size, size]];
+    final vertices = [for (point in points) axis == 0 ? [0.0,
+      point[0], point[1]] : axis == 1 ? [
+        point[0],
+        0.0,
+        point[1]
+      ] : [
         point[0],
         point[1],
         0.0
@@ -101,13 +105,13 @@ class ContactWorkTests {
       };
 
   public static function run(data:SceneArtifactData, torch:SceneArtifactRobotTool):Void {
-    var work = job();
-    var scene = withData(data, [torch], [{steps: [{kind: "findWork", at: torch.contact, contactWork: work}]}]);
-    var bytes = SceneArtifact.encode(scene);
-    var decodedMissions = SceneArtifact.decode(bytes).missions;
-    var restored = decodedMissions == null ? null : decodedMissions[0];
+    final work = job();
+    final scene = withData(data, [torch], [{steps: [{kind: "findWork", at: torch.contact, contactWork: work}]}]);
+    final bytes = SceneArtifact.encode(scene);
+    final decodedMissions = SceneArtifact.decode(bytes).missions;
+    final restored = decodedMissions == null ? null : decodedMissions[0];
     if (restored == null || restored.steps[0].contactWork == null) throw "Contact mission lost its job";
-    var back:SceneContactWork = restored.steps[0].contactWork ?? throw new Exception("Missing restored record");
+    final back:SceneContactWork = restored.steps[0].contactWork ?? throw Exception("Missing restored record");
     check(restored.steps[0].kind == "findWork" && back.frame == "plate" && back.nominal.x == 1.7
       && back.nominal.qw == 1,
       "Contact mission preserves nominal assembly/work frame independently of scene millimetres");
@@ -121,13 +125,13 @@ class ContactWorkTests {
     bytes.setInt32(4, 16);
     rejects(() -> SceneArtifact.decode(bytes), "Previous scene schema is rejected without migration");
     function bad(candidate:SceneContactWork, message:String):Void {
-      var badScene = withData(data, [torch],
+      final badScene = withData(data, [torch],
         [{steps: [{kind: "findWork", at: torch.contact, contactWork: candidate}]}]);
       rejects(() -> SceneArtifact.encode(badScene), message);
     }
-    var base = job();
+    final base = job();
     bad(withWork(base, "missing"), "Unknown registration frame is rejected");
-    bad(withWork(base, null, new AssemblyFrame(base.nominal.x, base.nominal.y, base.nominal.z, base.nominal.qx,
+    bad(withWork(base, null, AssemblyFrame(base.nominal.x, base.nominal.y, base.nominal.z, base.nominal.qx,
       base.nominal.qy, base.nominal.qz, 2)), "Non-unit nominal frame rotation is rejected");
     bad(withWork(base, null, null, [-0.02, base.translation[1], base.translation[2]]),
       "Negative parking uncertainty is rejected");
@@ -148,12 +152,12 @@ class ContactWorkTests {
         base.faces[1],
         base.faces[2]
       ]), "Non-unit CAD plane normal is rejected");
-    var offChords = base.faces[0].chords.copy();
+    final offChords = base.faces[0].chords.copy();
     offChords[0] = [[0.001, offChords[0][0][1], offChords[0][0][2]], offChords[0][1]];
     bad(withWork(base, null, null, null, null, null, null, null,
       [withFace(base.faces[0], null, null, null, null, offChords), base.faces[1], base.faces[2]]),
       "Boundary vertices off the CAD plane are rejected");
-    var openChords = base.faces[0].chords.copy();
+    final openChords = base.faces[0].chords.copy();
     openChords.pop();
     bad(withWork(base, null, null, null, null, null, null, null,
       [withFace(base.faces[0], null, null, null, null, openChords), base.faces[1], base.faces[2]]),
@@ -161,13 +165,13 @@ class ContactWorkTests {
     bad(withWork(base, null, null, null, null, null, null, null,
       [withFace(base.faces[0], null, null, false), base.faces[1], base.faces[2]]),
       "Unobservable target plane basis is rejected");
-    var wrongAtScene = withData(data, [torch],
+    final wrongAtScene = withData(data, [torch],
       [{steps: [{kind: "findWork", at: {occurrence: "plate", connector: "tcp"}, contactWork: job()}]}]);
     rejects(() -> SceneArtifact.encode(wrongAtScene), "Contact probing needs the actual torch connector");
-    var valid = std.json.Json.parse(materia.project.CanonicalJson.write(job())).unwrap().asObject();
+    final valid = std.json.Json.parse(materia.project.CanonicalJson.write(job())).unwrap().asObject();
     if (valid == null) throw "contact work JSON must be an object";
-    var malformedFields = [
-      for (entry in valid) entry.name == "translation" ? new std.json.JsonField("translation",
+    final malformedFields = [
+      for (entry in valid) entry.name == "translation" ? std.json.JsonField("translation",
         std.json.JsonValue.List([
           std.json.JsonValue.Text("0.02"),
           std.json.JsonValue.Number(0.02),

@@ -10,16 +10,14 @@ import projectkit.authoring.ProjectReader;
 
 /** Assemble declarations, shared types, occurrences and mates in one source-preserving edit. */
 class RecipeInsert {
-  final source:RecipeDocument;
   var contract:RecipeContract;
   final declarations:Array<String> = [];
-  final taken = new Map<String, Bool>();
-  final labels = new Map<String, Bool>();
-  final types = new Map<String, String>();
+  final taken = Map<String, Bool>();
+  final labels = Map<String, Bool>();
+  final types = Map<String, String>();
   var failure:Null<String>;
 
-  public function new(source:RecipeDocument) {
-    this.source = source;
+  public function new(final source:RecipeDocument) {
     contract = source.binding;
   }
 

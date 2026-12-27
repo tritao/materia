@@ -14,7 +14,7 @@ private final class LaserRendererSlot {
 
   public function new(escaping value:() -> nativekit.scene.SceneRenderer) this.value = value;
 
-  public static function wrap(escaping value:() -> nativekit.scene.SceneRenderer):Any return new LaserRendererSlot(value);
+  public static function wrap(escaping value:() -> nativekit.scene.SceneRenderer):Any return LaserRendererSlot(value);
 }
 
 private final class PlantPosesSlot {
@@ -22,21 +22,21 @@ private final class PlantPosesSlot {
 
   public function new(escaping value:() -> Array<SimulationPoseVisual>) this.value = value;
 
-  public static function wrap(escaping value:() -> Array<SimulationPoseVisual>):Any return new PlantPosesSlot(value);
+  public static function wrap(escaping value:() -> Array<SimulationPoseVisual>):Any return PlantPosesSlot(value);
 }
 
 /** What the application supplies to the session providers of its workbenches (`BuiltinWorkbenches`). */
 class AppSessionProviders {
   /** The editor scene the session is built from. */
-  public static final SCENE = new SessionKey<EditorScene>("app.scene", raw -> raw as? EditorScene);
+  public static final SCENE = SessionKey<EditorScene>("app.scene", raw -> raw as? EditorScene);
   /** The document session the session simulates. */
-  public static final DOCUMENT = new SessionKey<ProjectDocumentSession>("app.document",
+  public static final DOCUMENT = SessionKey<ProjectDocumentSession>("app.document",
     raw -> raw as? ProjectDocumentSession);
   /** Factory for a scene depth renderer bound to the host's GPU device. */
-  public static final LASER_RENDERER = new SessionKey<() -> nativekit.scene.SceneRenderer>("app.laserRenderer",
+  public static final LASER_RENDERER = SessionKey<() -> nativekit.scene.SceneRenderer>("app.laserRenderer",
     raw -> (raw as? LaserRendererSlot)?.value, LaserRendererSlot.wrap);
   /** Live poses of the simulation's assembly parts and free objects. */
-  public static final PLANT_POSES = new SessionKey<() -> Array<SimulationPoseVisual>>("app.plantPoses",
+  public static final PLANT_POSES = SessionKey<() -> Array<SimulationPoseVisual>>("app.plantPoses",
     raw -> (raw as? PlantPosesSlot)?.value, PlantPosesSlot.wrap);
 
   /** Shares what the application supplies to its providers with a build before they are asked. */
@@ -51,7 +51,7 @@ class AppSessionProviders {
     if (plantPoses != null) build.put(PLANT_POSES, plantPoses);
     build.put(MissionSessionProvider.SERVICES, MissionCellAdapters.services);
     build.put(MissionSessionProvider.POWER,
-      (energy, mobileBase, robot, robotIndex, welder) -> new SimulatedMobilePower(energy,
+      (energy, mobileBase, robot, robotIndex, welder) -> SimulatedMobilePower(energy,
       mobileBase,
       robot,
       build.simulation,

@@ -39,19 +39,11 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
   public static inline final ANGULAR_RESOLUTION:Float = MAX_JOINT_JUMP / 2;
 
   /** Physical pad placement needs the same geometric precision in study and execution. */
-  public static function gripperTolerance():IkTolerance return new IkTolerance(0.0001, 0.0001, 300, 0.03);
+  public static function gripperTolerance():IkTolerance return IkTolerance(0.0001, 0.0001, 300, 0.03);
 
-  public final motion:ManipulatorMotion;
-  public final channel:String;
   public var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
   /** The arm's home joints, in its chain order, and the tool's pose there in the base frame. */
   public final home:Array<Float>;
-  public final homePose:Transform3;
-  public final approachHeight:Float;
-  public final travelSpeed:Float;
-  public final contactSpeed:Float;
-  public final dwell:Float;
-  public final pressDepth:Float;
   /** Open a physical gripper and allow its valve/stroke dwell before approaching a new part. */
   public final openBeforePick:Bool;
   /** Optional arm-base lift direction after sealing; approach still follows the contact normal. */
@@ -71,22 +63,22 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       openBeforePick:Bool = false,
       ?ikTolerance:IkTolerance,
       ?openReady:() -> Bool):HandlingPlanRunner {
-    var count = manipulator.group.count();
+    final count = manipulator.group.count();
     planning.requireGroup(manipulator);
-    var limits = planning.validation();
-    var solver = new ManipulatorKinematics(manipulator, 1e-8);
-    var indices = [for (target in manipulator.toJointTargets([for (_ in 0...count) 0.0])) target.joint];
-    var positions = robot.snapshot().setpointPositions;
+    final limits = planning.validation();
+    final solver = ManipulatorKinematics(manipulator, 1e-8);
+    final indices = [for (target in manipulator.toJointTargets([for (_ in 0...count) 0.0])) target.joint];
+    final positions = robot.snapshot().setpointPositions;
     // A positioning axis stays at its current station while the arm returns
     // to its home posture. Arm coordinates remain relative to the saved pose.
-    var home = [for (index in 0...count) manipulator.external[index] ? positions.get(indices[index]) : 0.0];
+    final home = [for (index in 0...count) manipulator.external[index] ? positions.get(indices[index]) : 0.0];
     // The authored poses use the home orientation. Prefer it softly where the
     // task leaves the tool free, in the ladder and its refinement alike;
     // omitted external ranges hold independent station axes.
     solver.preferredOrientation = solver.forward(home);
-    var pathPlanner = new StructuredJointPathPlanner(manipulator, null, null, null, 8, false, null, null, null, 0,
+    final pathPlanner = StructuredJointPathPlanner(manipulator, null, null, null, 8, false, null, null, null, 0,
       solver);
-    var compiler = new ProgramCompiler(solver,
+    final compiler = ProgramCompiler(solver,
       limits,
       FRAME,
       planning.velocity,
@@ -99,15 +91,15 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       MAX_JOINT_JUMP,
       0.002,
       0.02,
-      ikTolerance ?? new IkTolerance(2e-3, 5e-3, 300, 0.03),
+      ikTolerance ?? IkTolerance(2e-3, 5e-3, 300, 0.03),
       pathPlanner) {
         planningAssumptions = planning.assumptions.copy(),
         angularResolution = ANGULAR_RESOLUTION,
         planCheck = planning.check()
       };
-    var motion = new ManipulatorMotion(robot, compiler, _ -> null, eventSource, indices);
+    final motion = ManipulatorMotion(robot, compiler, _ -> null, eventSource, indices);
     // Arm joint values are relative to the robot's starting pose.
-    return new HandlingPlanRunner(motion,
+    return HandlingPlanRunner(motion,
       channel,
       home,
       solver.forward(home),
@@ -120,15 +112,15 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       openReady);
   }
 
-  public function new(motion:ManipulatorMotion,
-      channel:String,
+  public function new(public final motion:ManipulatorMotion,
+      public final channel:String,
       home:Array<Float>,
-      homePose:Transform3,
-      approachHeight:Float,
-      travelSpeed:Float,
-      contactSpeed:Float,
-      dwell:Float,
-      pressDepth:Float,
+      public final homePose:Transform3,
+      public final approachHeight:Float,
+      public final travelSpeed:Float,
+      public final contactSpeed:Float,
+      public final dwell:Float,
+      public final pressDepth:Float,
       openBeforePick:Bool = false,
       ?openReady:() -> Bool,
       ?pickupLiftAxis:Vec3) {
@@ -137,15 +129,7 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       || !Math.isFinite(approachHeight + travelSpeed + contactSpeed + dwell + pressDepth)) {
       throw "HandlingPlanRunner needs motion, a channel, a home pose and positive speeds";
     }
-    this.motion = motion;
-    this.channel = channel;
     this.home = home.copy();
-    this.homePose = homePose;
-    this.approachHeight = approachHeight;
-    this.travelSpeed = travelSpeed;
-    this.contactSpeed = contactSpeed;
-    this.dwell = dwell;
-    this.pressDepth = pressDepth;
     this.openBeforePick = openBeforePick;
     this.openReady = openReady;
     if (pickupLiftAxis != null && (!Math.isFinite(pickupLiftAxis.x) || !Math.isFinite(pickupLiftAxis.y)
@@ -169,13 +153,13 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       retract:Bool = true):MotionProgram {
     if (releaseAtContact && hold) throw "An in-place release cannot request a new hold";
     if (contact == null) throw "HandlingPlanRunner needs a contact point";
-    var lift = approach?.normalized() ?? new Vec3(0, 0, 1);
-    var q = orientation ?? new Quat(homePose.qx, homePose.qy, homePose.qz, homePose.qw);
-    var policy = orientation == null ? OrientationPolicy.FreeAboutTool : OrientationPolicy.Fixed;
-    var abovePoint = contact.add(lift.scale(approachHeight));
-    var atPoint = contact.sub(lift.scale(hold ? pressDepth : 0.0));
-    var above = new Transform3(abovePoint.x, abovePoint.y, abovePoint.z, q.x, q.y, q.z, q.w);
-    var at = new Transform3(atPoint.x, atPoint.y, atPoint.z, q.x, q.y, q.z, q.w);
+    final lift = approach?.normalized() ?? Vec3(0, 0, 1);
+    final q = orientation ?? Quat(homePose.qx, homePose.qy, homePose.qz, homePose.qw);
+    final policy = orientation == null ? OrientationPolicy.FreeAboutTool : OrientationPolicy.Fixed;
+    final abovePoint = contact.add(lift.scale(approachHeight));
+    final atPoint = contact.sub(lift.scale(hold ? pressDepth : 0.0));
+    final above = Transform3(abovePoint.x, abovePoint.y, abovePoint.z, q.x, q.y, q.z, q.w);
+    final at = Transform3(atPoint.x, atPoint.y, atPoint.z, q.x, q.y, q.z, q.w);
     var ops:Array<MotionOp> = [];
     if (hold && openBeforePick) {
       ops.push(MotionOp.SetOutput(channel, EventValue.Digital(false)));
@@ -193,15 +177,15 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
     }
     ops.push(MotionOp.SetOutput(channel, EventValue.Digital(hold)));
     ops.push(MotionOp.Dwell(dwell));
-    var liftAxis = pickupLiftAxis;
-    var lifted = hold && liftAxis != null ? contact.add(liftAxis.scale(approachHeight)) : abovePoint;
-    var retreat = new Transform3(lifted.x, lifted.y, lifted.z, q.x, q.y, q.z, q.w);
+    final liftAxis = pickupLiftAxis;
+    final lifted = hold && liftAxis != null ? contact.add(liftAxis.scale(approachHeight)) : abovePoint;
+    final retreat = Transform3(lifted.x, lifted.y, lifted.z, q.x, q.y, q.z, q.w);
     if (retract) ops.push(MotionOp.MoveL(retreat, FRAME, contactSpeed, Blend.ExactStop, policy));
     if (orientation == null && retract) {
       ops.push(MotionOp.MoveJ(MoveTarget.JointTarget(home),
-        new MotionOptions(), Blend.ExactStop));
+        MotionOptions(), Blend.ExactStop));
     }
-    return new MotionProgram(ops, configuration);
+    return MotionProgram(ops, configuration);
   }
 
   /** Derive a step's approach while retaining the tool's actuation policy. */
@@ -225,7 +209,7 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
   }
 
   function derive(height:Float, travel:Float, contact:Float, liftAxis:Null<Vec3>):HandlingPlanRunner {
-    var result = new HandlingPlanRunner(motion,
+    final result = HandlingPlanRunner(motion,
       channel,
       home,
       homePose,

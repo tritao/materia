@@ -10,23 +10,23 @@ class ExpressionDrivenWall {
   public private(set) var wall:BlockFeature;
 
   public function new() {
-    var built = build();
+    final built = build();
     document = built.document;
     wall = built.wall;
   }
 
   private static function build():{document:Document, wall:BlockFeature} {
-    var builder = new DocumentBuilder();
+    final builder = DocumentBuilder();
     try {
       builder.length("baseLevel.elevation", 0, "m");
       builder.length("upperLevel.elevation", 3, "m");
-      var width = builder.length("wall.width", 4, "m");
-      var depth = builder.length("wall.depth", 20, "cm");
-      var height = builder.expression("wall.height",
+      final width = builder.length("wall.width", 4, "m");
+      final depth = builder.length("wall.depth", 20, "cm");
+      final height = builder.expression("wall.height",
         ParameterKind.Length,
         "m",
         "upperLevel.elevation - baseLevel.elevation");
-      var wall = builder.box(width, depth, height);
+      final wall = builder.box(width, depth, height);
       builder.output(wall);
       return {document: builder.finish(), wall: wall};
     } catch (error:Exception) {
@@ -38,9 +38,9 @@ class ExpressionDrivenWall {
   public function setLevels(baseMetres:Float, upperMetres:Float):Void {
     if (!Math.isFinite(baseMetres) || !Math.isFinite(upperMetres)
       || upperMetres <= baseMetres) {
-      throw new ParametricError("upper level must be above the base level");
+      throw ParametricError("upper level must be above the base level");
     }
-    var transaction = document.beginTransaction();
+    final transaction = document.beginTransaction();
     try {
       document.parameter("baseLevel.elevation").set(baseMetres, "m");
       document.parameter("upperLevel.elevation").set(upperMetres, "m");

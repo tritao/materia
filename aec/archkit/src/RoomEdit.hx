@@ -19,9 +19,9 @@ internal class RoomEdit {
         final next = after.walls.find(n -> n.id == w.id);
         if (next == null) continue;
         if (w.vertical && w.x != next.x)
-          bands.push(new Strip(w.x.min(next.x), w.x.max(next.x), w.y, w.endY()));
+          bands.push(Strip(w.x.min(next.x), w.x.max(next.x), w.y, w.endY()));
         if (!w.vertical && w.y != next.y)
-          bands.push(new Strip(w.x, w.endX(), w.y.min(next.y), w.y.max(next.y)));
+          bands.push(Strip(w.x, w.endX(), w.y.min(next.y), w.y.max(next.y)));
       }
     }
     return bands;
@@ -30,8 +30,10 @@ internal class RoomEdit {
   static function overlaps(room:Space, face:Enclosure, bands:Array<Strip>):Bool {
     for (p in room.parts) {
       for (q in face.parts) {
-        final x = p.x.max(q.west), y = p.y.max(q.south);
-        final east = p.east().min(q.east), north = p.north().min(q.north);
+        final x = p.x.max(q.west);
+        final y = p.y.max(q.south);
+        final east = p.east().min(q.east);
+        final north = p.north().min(q.north);
         if (east <= x || north <= y) continue;
         // Connected translations sweep disjoint lengths of the same axis.
         var area = (east * 1.0 - x) * (north * 1.0 - y);
@@ -73,7 +75,7 @@ internal class RoomEdit {
     final faces = Enclosure.detect(after);
     final bands = swept(before, after);
     final fresh = Authoring.reserve(binding.document, plan.idHighWater);
-    final names = new RoomNames(before);
+    final names = RoomNames(before);
     final claimed:Array<Enclosure> = [];
     final remove:Array<String> = [];
     final insert:Array<String> = [];
@@ -86,7 +88,8 @@ internal class RoomEdit {
       if (room == null || block == null) return Err('Missing room #$key');
       final matches = faces.filter(f -> overlaps(room, f, bands));
       if (matches.length == 0) return Err('Wall edit would open room "${room.label}"');
-      final x = try Plan.mm(r.x, key), y = try Plan.mm(r.y, key);
+      final x = try Plan.mm(r.x, key);
+      final y = try Plan.mm(r.y, key);
       final onWall = after.walls.exists(w -> w.independent() && x >= w.x && x <= w.endX() && y >= w.y && y <= w.endY());
       final current = onWall ? null : matches.find(f -> f.contains(x, y));
       var keep = matches[0];

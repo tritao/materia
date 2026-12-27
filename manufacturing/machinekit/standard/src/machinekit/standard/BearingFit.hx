@@ -29,7 +29,7 @@ class BearingFit {
   }
 
   public static function shaftAllowance(fit:BearingShaftFit, nominal:Float):Float {
-    var allowance = baseAllowance(nominal);
+    final allowance = baseAllowance(nominal);
     return switch (fit) {
       case Slip:
         -allowance;
@@ -41,7 +41,7 @@ class BearingFit {
   }
 
   public static function housingAllowance(fit:BearingHousingFit, nominal:Float):Float {
-    var allowance = baseAllowance(nominal) * 2.5;
+    final allowance = baseAllowance(nominal) * 2.5;
     return switch (fit) {
       case Slip:
         allowance;

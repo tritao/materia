@@ -3,7 +3,7 @@ import archkit.Plan;
 import std.test.Expect;
 
 function flow(plan:Plan):terrainkit.Drainage {
-  final d = plan.building.drainage ?? throw new Exception("Missing runoff");
+  final d = plan.building.drainage ?? throw Exception("Missing runoff");
   var total = d.trappedM2;
   for (out in d.outlets) total += out.areaM2;
   Expect.that(Math.abs(total - 168) < 0.00001);
@@ -36,7 +36,8 @@ function flow(plan:Plan):terrainkit.Drainage {
   Expect.equal(d.nodes.length, finished.nodes.length);
   for (n in d.nodes) {
     if (n.next >= 0) {
-      final p = n.point, q = d.nodes[n.next].point;
+      final p = n.point;
+      final q = d.nodes[n.next].point;
       Expect.that(p.x != q.x || p.y != q.y);
       Expect.that(q.z <= p.z + 0.0001);
     }
@@ -63,7 +64,8 @@ function flow(plan:Plan):terrainkit.Drainage {
   for (n in level.nodes) {
     final p = n.point;
     Expect.equal(n.outlet, p.x == -3000 || p.x == 11000 || p.y == -3500 || p.y == 8500);
-    var at = n, hops = 0;
+    var at = n;
+    var hops = 0;
     while (at.next >= 0 && hops++ < level.nodes.length) at = level.nodes[at.next];
     Expect.that(at.outlet);
   }
@@ -72,8 +74,9 @@ function flow(plan:Plan):terrainkit.Drainage {
 @:test function roofToSite():Void {
   final source = Embed.text("../../examples/roof-to-site.hxon");
   function drop(plan:Plan):bimkit.core.RoofDrainage.DownpipeEnd
-    return plan.building.roofs[0].trim[0].runs[0].discharge ?? throw new Exception("Missing pipe discharge");
-  final plan = Plan.load(source).unwrap(), pipe = drop(plan);
+    return plan.building.roofs[0].trim[0].runs[0].discharge ?? throw Exception("Missing pipe discharge");
+  final plan = Plan.load(source).unwrap();
+  final pipe = drop(plan);
   Expect.that(pipe.surveyed);
   Expect.that(Math.abs(pipe.foot.y + 165) < 0.0001);
   Expect.that(Math.abs(pipe.foot.z - (-200 + pipe.foot.y * 0.1)) < 0.0001);
@@ -109,11 +112,11 @@ function flow(plan:Plan):terrainkit.Drainage {
   Expect.equal(checks.count(c -> c.kind == "trapped"), 1);
   Expect.that(!checks.exists(c -> c.kind == "crossing"));
   final incoming = checks.find(c -> c.kind == "foundation" && c.from.x == 4000 && c.from.y == 8500)
-    ?? throw new Exception("Missing incoming flow at north raft edge");
+    ?? throw Exception("Missing incoming flow at north raft edge");
   Expect.equal(incoming.y, 8200.0);
   final clash = Authoring.foundationOption(normal, "e7", "drainChannels", Text("a77 a74")).unwrap();
   final crossing = clash.building.drainageIssues.find(c -> c.kind == "crossing")
-    ?? throw new Exception("Channel crossing not detected");
+    ?? throw Exception("Channel crossing not detected");
   Expect.equal(crossing.y, 8120.0);
   Expect.that(!clash.building.drainageIssues.exists(c -> c.kind == "foundation" && c.from.x == 4000
     && c.from.y == 8500));
@@ -159,11 +162,11 @@ function flow(plan:Plan):terrainkit.Drainage {
   final source = Embed.text("../../examples/channel-section.hxon");
   final plan = Plan.load(source).unwrap();
   function work(p:Plan):terrainkit.Earthworks return p.building.earthworks
-    ?? throw new Exception("Missing channel cut");
+    ?? throw Exception("Missing channel cut");
   function close(actual:Float, expected:Float):Void {
     if (!actual.isFinite()
       || Math.abs(actual - expected) > 1e-6) {
-      throw new Exception('Expected $expected, got $actual');
+      throw Exception('Expected $expected, got $actual');
     }
   }
   // 14 m on plan, 5% longitudinal fall. Verify the actual surface and a transverse section.
@@ -174,7 +177,7 @@ function flow(plan:Plan):terrainkit.Drainage {
   close(bank.sample(1000, 2500)?.point?.z ?? 0, -1100);
   close(bank.sample(1000, 2850)?.point?.z ?? 0, -950);
   close(bank.sample(1000, 3050)?.point?.z ?? 0, -800);
-  final section = new bimkit.core.Orthographic(plan.building, Cut(false, 1000));
+  final section = bimkit.core.Orthographic(plan.building, Cut(false, 1000));
   Expect.that(section.proposed.exists(s -> Math.abs(s.z + 1100) < 1e-6 && Math.abs(s.endZ + 1100) < 1e-6));
   Expect.that(section.ground.exists(s -> Math.abs(s.z + 800) < 1e-6));
   final rect = Authoring.foundationOption(plan, "e7", "channelBatter", Number(0, "")).unwrap();
@@ -211,9 +214,9 @@ function flow(plan:Plan):terrainkit.Drainage {
 @:test function channelJunctions():Void {
   final source = Embed.text("../../examples/channel-section.hxon");
   final plan = Plan.load(source).unwrap();
-  final site = plan.building.terrain ?? throw new Exception("Missing terrain");
+  final site = plan.building.terrain ?? throw Exception("Missing terrain");
   final channel = [site.vertices[5], site.vertices[4], site.vertices[3]];
-  final profile = new terrainkit.ChannelCut.ChannelProfile(400, 300, 0);
+  final profile = terrainkit.ChannelCut.ChannelProfile(400, 300, 0);
   // Overlapping profiles must never double the volume.
   final cut = terrainkit.ChannelCut.create([channel, channel], profile).unwrap();
   final union = terrainkit.Earthworks.create(site, [], null, null, null, null, cut).unwrap();
@@ -221,12 +224,12 @@ function flow(plan:Plan):terrainkit.Drainage {
   final turn = Plan.load(Embed.text("../../examples/site-drainage.hxon")
     .replace('drainChannels = "a72 a71 a70"', 'cutChannels = true drainChannels = "a75 a74 a71"').replace("97m",
     "100m")).unwrap();
-  final work = turn.building.earthworks ?? throw new Exception("Missing bend");
+  final work = turn.building.earthworks ?? throw Exception("Missing bend");
   Expect.that(work.channelM3 > 0 && work.channelM3.isFinite());
   final dig = Plan.load(source.replace("cutChannels = true", "excavate = true cutChannels = true")).unwrap();
   final finalGrade = Authoring.foundationOption(dig, "e7", "earthworkStage", Text("finished")).unwrap();
   for (p in [dig, finalGrade]) {
-    final stage = p.building.earthworks ?? throw new Exception("Missing earthwork stage");
+    final stage = p.building.earthworks ?? throw Exception("Missing earthwork stage");
     Expect.that(stage.stages != null && Math.abs(stage.channelM3 - 2.94) < 1e-6);
     Expect.that(Math.abs((stage.sample(1000, 2500)?.point?.z ?? 0) + 1100) < 1e-6);
   }
@@ -248,9 +251,9 @@ function flow(plan:Plan):terrainkit.Drainage {
   Expect.equal(count(banks, "channelFoundation"), 1);
   Expect.equal(count(banks, "channelBuilding"), 1);
   final hit = banks.building.drainageIssues.find(i -> i.kind == "channelFoundation")
-    ?? throw new Exception("Missing physical hit");
+    ?? throw Exception("Missing physical hit");
   Expect.that(hit.y > 3800 && hit.y < 4000);
-  final section = new bimkit.core.Orthographic(banks.building, Cut(false, 1000));
+  final section = bimkit.core.Orthographic(banks.building, Cut(false, 1000));
   Expect.that(section.channelConflicts.exists(c -> c.concrete));
   for (c in section.channelConflicts) {
     if (c.concrete) {
@@ -258,8 +261,8 @@ function flow(plan:Plan):terrainkit.Drainage {
         Expect.that(p.y >= 3799.999 && p.y <= 4000.001 && p.z >= -750.001 && p.z <= -199.999);
     }
   }
-  Expect.equal(new bimkit.core.Orthographic(banks.building, Cut(true, 2500)).channelConflicts.length, 0);
-  Expect.equal(new bimkit.core.Orthographic(banks.building, Cut(false, 8000)).channelConflicts.length, 0);
+  Expect.equal(bimkit.core.Orthographic(banks.building, Cut(true, 2500)).channelConflicts.length, 0);
+  Expect.equal(bimkit.core.Orthographic(banks.building, Cut(false, 8000)).channelConflicts.length, 0);
   final below = model(2400, 1, "102m");
   Expect.equal(count(below, "channelFoundation"), 0);
   Expect.equal(count(below, "channelBuilding"), 1);
@@ -320,7 +323,9 @@ function flow(plan:Plan):terrainkit.Drainage {
     case Ok(_): "";
     case Err(text): text;
   }
-  final base = Plan.load(source).unwrap(), plan = graded("").unwrap(), d = flow(plan);
+  final base = Plan.load(source).unwrap();
+  final plan = graded("").unwrap();
+  final d = flow(plan);
   Expect.that(plan.building.earthworks != null);
   Expect.that(Math.abs(d.channelM - flow(base).channelM) < 1e-6);
   Expect.that(d.nodes.exists(n -> n.channel && n.surveyId == ""));

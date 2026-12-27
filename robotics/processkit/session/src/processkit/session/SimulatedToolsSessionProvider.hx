@@ -31,18 +31,18 @@ private final class ToolRobotsSlot {
 class SimulatedToolsSessionProvider implements SessionProvider {
   public static inline final ID = "tools";
   /** Each mounted screwdriver and welder by its tool channel, for the programs that drive them. */
-  public static final DRIVERS = new SessionKey<Map<String, SimulatedScrewdriver>>("tools.drivers",
-    raw -> (raw as? DriversSlot)?.value, value -> new DriversSlot(value));
-  public static final WELDERS = new SessionKey<Map<String, SimulatedWelder>>("tools.welders",
-    raw -> (raw as? WeldersSlot)?.value, value -> new WeldersSlot(value));
+  public static final DRIVERS = SessionKey<Map<String, SimulatedScrewdriver>>("tools.drivers",
+    raw -> (raw as? DriversSlot)?.value, value -> DriversSlot(value));
+  public static final WELDERS = SessionKey<Map<String, SimulatedWelder>>("tools.welders",
+    raw -> (raw as? WeldersSlot)?.value, value -> WeldersSlot(value));
   /** Custom suction payloads by scene id (e.g. physical sheet stock), overriding rigid bodies. */
   public static final SUCTION_PAYLOADS =
-    new SessionKey<Map<String, robotkit.simulation.SimulatedSuctionPayload>>("tools.suctionPayloads",
-    raw -> (raw as? SuctionPayloadsSlot)?.value, value -> new SuctionPayloadsSlot(value));
+    SessionKey<Map<String, robotkit.simulation.SimulatedSuctionPayload>>("tools.suctionPayloads",
+    raw -> (raw as? SuctionPayloadsSlot)?.value, value -> SuctionPayloadsSlot(value));
   /** Independent mounted CAD tool runtimes by tool channel, overriding controller lookup. */
   public static final TOOL_ROBOTS =
-    new SessionKey<Map<String, {robot:AssemblyRobot, index:Int}>>("tools.toolRobots",
-    raw -> (raw as? ToolRobotsSlot)?.value, value -> new ToolRobotsSlot(value));
+    SessionKey<Map<String, {robot:AssemblyRobot, index:Int}>>("tools.toolRobots",
+    raw -> (raw as? ToolRobotsSlot)?.value, value -> ToolRobotsSlot(value));
 
   public function new() {}
 
@@ -52,20 +52,20 @@ class SimulatedToolsSessionProvider implements SessionProvider {
   public static function tools(members:SessionMembers):Null<SimulatedTools> {
     for (member in members.membersOf(ID)) {
       return member as? SimulatedTools
-        ?? throw new Exception("Expected SimulatedTools session member");
+        ?? throw Exception("Expected SimulatedTools session member");
     }
     return null;
   }
 
   /** Scene ids of the objects the tool links are holding right now. */
   public static function heldIds(members:SessionMembers):Array<String> {
-    var tools = tools(members);
+    final tools = tools(members);
     return tools == null ? [] : tools.heldIds();
   }
 
   /** The simulated welder on the assembly's torch, or null when it has none. */
   public static function welder(members:SessionMembers):Null<SimulatedWelder> {
-    var tools = tools(members);
+    final tools = tools(members);
     return tools == null || tools.welders.length == 0 ? null : tools.welders[0];
   }
 
@@ -76,37 +76,39 @@ class SimulatedToolsSessionProvider implements SessionProvider {
   public function environmentBuilt(build:SessionBuild):Void {}
 
   public function sessionBuilt(build:SessionBuild):Void {
-    var tools = build.tools;
+    final tools = build.tools;
     if (tools == null) throw "Tools need the built environment";
-    var context = build.context, assembly = build.assembly, supplyFactory = build.welderSupplyFactory;
-    var driverByChannel = new Map<String, SimulatedScrewdriver>();
-    var welderByChannel = new Map<String, SimulatedWelder>();
-    var toolRobots = build.get(TOOL_ROBOTS);
+    final context = build.context;
+    final assembly = build.assembly;
+    final supplyFactory = build.welderSupplyFactory;
+    final driverByChannel = Map<String, SimulatedScrewdriver>();
+    final welderByChannel = Map<String, SimulatedWelder>();
+    final toolRobots = build.get(TOOL_ROBOTS);
     if (context != null && assembly != null) {
       for (tool in context.robotTools()) {
         var toolRobot = assembly;
         var toolIndex = build.assemblyIndex;
-        var independent = toolRobots?.get(tool.channel);
+        final independent = toolRobots?.get(tool.channel);
         if (independent != null) {
           toolRobot = independent.robot;
           toolIndex = independent.index;
         } else if (context.controllers().length > 0) {
           for (control in context.controllers()) {
-            var bound = build.robotOf(control.id);
+            final bound = build.robotOf(control.id);
             if (bound != null && bound.toolFrames.exists(tool.contact.occurrence)) {
               toolRobot = bound;
-              var index = build.indexOf(control.id);
+              final index = build.indexOf(control.id);
               if (index == null) throw 'Controller "${control.id}" has no simulated robot';
               toolIndex = index;
             }
           }
         }
         if (tool.kind == "screwdriver") {
-          var driver = tools.screwdriverFor(build.simulation, toolRobot, toolIndex, tool, context);
+          final driver = tools.screwdriverFor(build.simulation, toolRobot, toolIndex, tool, context);
           if (build.virtualNutrunner) {
-            var sensor = tool.sensor;
+            final sensor = tool.sensor;
             if (sensor == null) throw 'Screwdriver tool "${tool.channel}" has no sensor';
-            driver.supply = new processkit.screwdriving.simulation.VirtualNutrunnerSupply(build.simulation,
+            driver.supply = processkit.screwdriving.simulation.VirtualNutrunnerSupply(build.simulation,
               toolRobot.runtime,
               toolIndex,
               sensor,
@@ -120,11 +122,11 @@ class SimulatedToolsSessionProvider implements SessionProvider {
           continue;
         }
         if (tool.kind == "torch") {
-          var welder = tools.welderFor(build.simulation, toolRobot, toolIndex, tool, context);
+          final welder = tools.welderFor(build.simulation, toolRobot, toolIndex, tool, context);
           if (build.virtualWelder) {
-            var sensor = tool.sensor;
+            final sensor = tool.sensor;
             if (sensor == null) throw 'Torch tool "${tool.channel}" has no weld sensor';
-            welder.supply = new processkit.simulation.VirtualWelderSupply(build.simulation,
+            welder.supply = processkit.simulation.VirtualWelderSupply(build.simulation,
               toolRobot.runtime,
               toolIndex,
               sensor);
@@ -134,29 +136,29 @@ class SimulatedToolsSessionProvider implements SessionProvider {
           continue;
         }
         if (tool.kind == "gripper") {
-          var sensor = tool.sensor;
+          final sensor = tool.sensor;
           if (sensor == null) throw 'Gripper tool "${tool.channel}" has no jaw switch';
           // The gripper's controller pulses its valve; the simulation only observes what the jaws hold.
-          var controller = new robotkit.control.PneumaticGripperController(toolRobot.runtime,
+          final controller = robotkit.control.PneumaticGripperController(toolRobot.runtime,
             toolRobot.blueprint,
             tool.channel,
             sensor);
-          tools.addGripper(new robotkit.simulation.SimulatedGripperContacts(toolRobot.runtime,
+          tools.addGripper(robotkit.simulation.SimulatedGripperContacts(toolRobot.runtime,
             toolRobot.blueprint,
             sensor),
             controller);
-          build.simulation.addStepObserver(new robotkit.simulation.ControllerTickObserver(controller.update));
+          build.simulation.addStepObserver(robotkit.simulation.ControllerTickObserver(controller.update));
           continue;
         }
-        var carrier = toolRobot.part("project:" + tool.contact.occurrence);
-        var overrides = build.get(SUCTION_PAYLOADS);
-        var payloads:Array<robotkit.simulation.SimulatedSuctionPayload> = [for (entry in build.objects) {
-          var custom = overrides?.get(entry.id);
-          custom ?? new robotkit.simulation.SimulatedSuctionPayload.RigidSuctionPayload(entry.object);
+        final carrier = toolRobot.part("project:" + tool.contact.occurrence);
+        final overrides = build.get(SUCTION_PAYLOADS);
+        final payloads:Array<robotkit.simulation.SimulatedSuctionPayload> = [for (entry in build.objects) {
+          final custom = overrides?.get(entry.id);
+          custom ?? robotkit.simulation.SimulatedSuctionPayload.RigidSuctionPayload(entry.object);
         }];
-        var suction = tool.suction;
-        var sealedKpa = suction == null ? 80.0 : suction.sealedVacuumKpa;
-        build.simulation.addStepObserver(tools.add(new robotkit.simulation.SimulatedSuctionTool(build.simulation,
+        final suction = tool.suction;
+        final sealedKpa = suction == null ? 80.0 : suction.sealedVacuumKpa;
+        build.simulation.addStepObserver(tools.add(robotkit.simulation.SimulatedSuctionTool(build.simulation,
           toolRobot.runtime,
           toolIndex,
           carrier.linkIndex,

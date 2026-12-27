@@ -2,19 +2,13 @@ package machinekit.robotics;
 
 /** A proposed harness contract, not a vendor connector pinout or a robot OEM tool-I/O rating. */
 class ToolServiceSpec {
-  public final voltage:Float;
-  public final totalCurrent:Float;
-  public final branchCurrent:Float;
-  public final protocol:String;
-  public final connectorKey:String;
-  public final pins:Int;
   public final pinoutVerified:Bool;
-  public function new(voltage:Float = 24,
-      totalCurrent:Float = 5,
-      branchCurrent:Float = 2,
-      protocol:String = "Modbus RTU / RS485",
-      connectorKey:String = "provisional-tool-service-v1",
-      pins:Int = 8) {
+  public function new(public final voltage:Float = 24,
+      public final totalCurrent:Float = 5,
+      public final branchCurrent:Float = 2,
+      public final protocol:String = "Modbus RTU / RS485",
+      public final connectorKey:String = "provisional-tool-service-v1",
+      public final pins:Int = 8) {
     for (v in [voltage, totalCurrent,
       branchCurrent]) {
       if (!Math.isFinite(v) || v <= 0) throw "Tool service needs positive finite electrical ratings";
@@ -23,12 +17,6 @@ class ToolServiceSpec {
       || connectorKey == null || connectorKey == "" || pins < 4) {
       throw "Invalid tool-service contract";
     }
-    this.voltage = voltage;
-    this.totalCurrent = totalCurrent;
-    this.branchCurrent = branchCurrent;
-    this.protocol = protocol;
-    this.connectorKey = connectorKey;
-    this.pins = pins;
     pinoutVerified = false;
   }
   public function key():String return connectorKey + '-$voltage-V-$protocol';
@@ -40,7 +28,8 @@ class ToolServiceSpec {
       throw "Tool-service source voltage/current mismatch";
     }
     if (loads == null || loads.length == 0) throw "Tool service needs at least one load";
-    var total = 0.0, addresses = new Map<Int, Bool>();
+    var total = 0.0;
+    final addresses = Map<Int, Bool>();
     for (load in loads) {
       if (load == null || load.id == null
         || load.id == "" || !Math.isFinite(load.voltage) || Math.abs(load.voltage - voltage) > 0.001

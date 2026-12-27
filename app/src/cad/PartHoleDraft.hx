@@ -6,7 +6,6 @@ import cadkit.sketch.edit.DimensionInput;
 
 /** Face-local coordinates and lengths use canonical mm. Bare lengths follow the document unit. */
 class PartHoleDraft implements std.Observable implements app.cad.PartFeatureDraft.PartFeatureInput {
-  public final id:String;
   public final kind:String = "hole";
   public var style:String;
   public var mode:String;
@@ -17,14 +16,14 @@ class PartHoleDraft implements std.Observable implements app.cad.PartFeatureDraf
   final originalMode:String;
   final create:Null<(String) -> Result<String, String>>;
 
-  public function new(session:HxonDocumentSession, id:String, ?create:(String) -> Result<String, String>, x:Float = 0,
+  public function new(session:HxonDocumentSession, public final id:String, ?create:(String) -> Result<String, String>,
+      x:Float = 0,
       y:Float = 0) {
-    final doc = session.partDocument ?? throw new Exception("Missing part");
+    final doc = session.partDocument ?? throw Exception("Missing part");
     final tool = create == null ? doc.holeByBlockId(id) : null;
-    if (create == null && tool == null) throw new Exception("Give the hole a persistent ID first");
+    if (create == null && tool == null) throw Exception("Give the hole a persistent ID first");
     final block = doc.blockById(id);
     final mm = doc.document.metresPerUnit * 1000;
-    this.id = id;
     this.create = create;
     originalStyle = tool?.style ?? "plain";
     originalMode = tool?.mode ?? "through-all";
@@ -36,7 +35,7 @@ class PartHoleDraft implements std.Observable implements app.cad.PartFeatureDraf
     modeEditable = modeField == null || modeField.expression.match(Text(_));
     function field(key:String, label:String, value:Float):HoleInput {
       final editable = block?.field(key) == null || session.inspectorRow(id, key)?.isEditableLiteral == true;
-      return new HoleInput(key, label, value, editable);
+      return HoleInput(key, label, value, editable);
     }
     fields = [
       field("x", "X", tool == null ? x : tool.x.value * mm),
@@ -102,15 +101,9 @@ class PartHoleDraft implements std.Observable implements app.cad.PartFeatureDraf
 }
 
 class HoleInput implements std.Observable {
-  public final key:String;
-  public final label:String;
   public final original:String;
-  public final editable:Bool;
   public var text:String;
-  public function new(key:String, label:String, value:Float, editable:Bool) {
-    this.key = key;
-    this.label = label;
-    this.editable = editable;
+  public function new(public final key:String, public final label:String, value:Float, public final editable:Bool) {
     original = value + (key == "included_angle" ? " deg" : " mm");
     text = original;
   }

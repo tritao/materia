@@ -16,7 +16,7 @@ class SolidClashCli {
   public static function serviceVolumes(plan:Plan):Result<Array<ServiceVolume>, String> {
     final segments = try ServiceLayout.resolve(plan);
     final volumes:Array<ServiceVolume> = [
-      for (s in segments) ServiceVolume.pipe(s.id, new Vec3(s.a.x, s.a.y, s.a.z), new Vec3(s.b.x, s.b.y, s.b.z),
+      for (s in segments) ServiceVolume.pipe(s.id, Vec3(s.a.x, s.a.y, s.a.z), Vec3(s.b.x, s.b.y, s.b.z),
         s.diameter * 1.0, segment: s.index, system: s.system, label: s.label, level: s.a.level)
     ];
     for (box in SolidClashReview.serviceBoxVolumes(plan.building)) volumes.push(box);
@@ -26,7 +26,7 @@ class SolidClashCli {
   /** Run exact OCCT solid clash review on an already-loaded `Plan`. */
   public static function checkPlan(plan:Plan, ?options:SolidClashOptions):Result<SolidClashReport, String> {
     final volumes = try serviceVolumes(plan);
-    final frame = new ResolvedFraming(plan.building);
+    final frame = ResolvedFraming(plan.building);
     return SolidClashReview.checkFrame(frame, volumes, options);
   }
 
@@ -43,7 +43,7 @@ class SolidClashCli {
   /** Render human-readable summary plus clash details, or full CSV (`clashes` + `cleared_by_machining`). */
   public static function format(report:SolidClashReport, csv:Bool = false):String {
     if (csv) return report.csv();
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append(report.summary());
     for (clash in report.clashes) {
       out.append("\n  CLASH ");

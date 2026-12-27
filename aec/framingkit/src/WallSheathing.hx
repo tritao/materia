@@ -32,7 +32,8 @@ struct SheathingPiece {
 
   /** Elevation outline relative to the bounding box centre, counterclockwise. */
   public function outline():Array<Array<Float>> {
-    final x = component.width / 2, z = component.height / 2;
+    final x = component.width / 2;
+    final z = component.height / 2;
     final pts = [[-x, -z], [x, -z]];
     if (component.height + Math.min(0, rise) > 0.000001) pts.push([x, z + Math.min(0, rise)]);
     if (component.height - Math.max(0, rise) > 0.000001) pts.push([-x, z - Math.max(0, rise)]);
@@ -91,7 +92,8 @@ class WallSheathing {
     if (core == 0) return result;
     final height = heightAtPeak(wall, storey, head);
     final junctions = (network ?? storey.wallNetwork()).along(wall.id);
-    final startNode = junctions[0], endNode = junctions[junctions.length - 1];
+    final startNode = junctions[0];
+    final endNode = junctions[junctions.length - 1];
     final wrapStart = ownsWrap(wall, startNode, true);
     final wrapEnd = ownsWrap(wall, endNode, false);
     // FreeCAD's strip width is measured from its asymmetric wall frame datum.
@@ -110,7 +112,7 @@ class WallSheathing {
     }
     final openings = [for (o in wall.openings) o.framingCut()];
     openings.sort((a, b) -> std.Comparison.compare(a.along, b.along));
-    final clearOpenings = [for (opening in openings) new SheetCutout(opening.along - wall.startTrim,
+    final clearOpenings = [for (opening in openings) SheetCutout(opening.along - wall.startTrim,
       opening.along - wall.startTrim + opening.width, opening.cutBase(), opening.sill + opening.height)];
     for (opening in openings) {
       bands.push(opening.cutBase());
@@ -118,7 +120,8 @@ class WallSheathing {
     }
     bands.sort((a, b) -> std.Comparison.compare(a, b));
 
-    var inside = core / 2, outside = core / 2;
+    var inside = core / 2;
+    var outside = core / 2;
     final interiorCuts = clearOpenings.concat(interiorNotches);
     interiorCuts.sort((a, b) -> std.Comparison.compare(a.start, b.start));
     final exteriorCuts = clearOpenings.concat(exteriorNotches);
@@ -163,7 +166,8 @@ class WallSheathing {
       }
       rows.sort((a, b) -> std.Comparison.compare(a, b));
       for (band in 0...rows.length - 1) {
-        final bottom = rows[band], top = rows[band + 1];
+        final bottom = rows[band];
+        final top = rows[band + 1];
         if (top <= bottom) continue;
         var start = left;
         function boards(end:Float):Void {
@@ -177,9 +181,9 @@ class WallSheathing {
           for (panel in 0...count) {
             final panelWidth = panel == count - 1 ? end - start : balance ? length / count : 1200;
             final id = PieceIdentity.boardComponentId(layer.id, start, bottom, panelWidth, top - bottom);
-            final component = new WallComponent(id, layer.material + " " + layer.face, start, bottom,
+            final component = WallComponent(id, layer.material + " " + layer.face, start, bottom,
               panelWidth, top - bottom, layer.thickness, offset:);
-            result.push(new SheathingPiece(component, layer.material, layer.thickness, layer.face, source: layer,
+            result.push(SheathingPiece(component, layer.material, layer.thickness, layer.face, source: layer,
               closing:));
             start += panelWidth;
           }
@@ -212,9 +216,9 @@ class WallSheathing {
           final bottom = opening.cutBase() > 0 ? opening.cutBase() - prior : 0.0;
           function reveal(side:String, along:Float, base:Float, rWidth:Float, rHeight:Float):Void {
             final id = 'sheathing/${opening.id}/$side' + (copy == 0 ? "" : "/outer");
-            final component = new WallComponent(id, liningMaterial + " lining " + side, along, base, rWidth, rHeight,
+            final component = WallComponent(id, liningMaterial + " lining " + side, along, base, rWidth, rHeight,
               core);
-            result.push(new SheathingPiece(component, liningMaterial, thickness, "opening", source: liner));
+            result.push(SheathingPiece(component, liningMaterial, thickness, "opening", source: liner));
           }
           reveal("head", left, top, right - left + thickness, thickness);
           if (opening.cutBase() > 0)
@@ -237,7 +241,8 @@ class WallSheathing {
   public static function clip(out:Array<SheathingPiece>, piece:SheathingPiece, head:SteelRoofHead,
       inset:Float = 0):Void {
     final c = piece.component;
-    final left = c.along, end = left + c.width;
+    final left = c.along;
+    final end = left + c.width;
     final ridge = head.ridge;
     final edges = [left, end];
     if (ridge != null && ridge > left && ridge < end) edges.insert(1, ridge);
@@ -246,7 +251,8 @@ class WallSheathing {
       && (piece.face == "interior" || piece.face == "exterior" || piece.face == "cavity");
     var index = 0;
     for (i in 1...edges.length) {
-      final a = edges[i - 1], b = edges[i];
+      final a = edges[i - 1];
+      final b = edges[i];
       final slope = (head.at(b) - head.at(a)) / (b - a);
       final start = head.at(a) - inset * Math.sqrt(1 + slope * slope) - c.base;
       final cuts = [a, b];
@@ -259,8 +265,11 @@ class WallSheathing {
       cuts.sort((u, v) -> std.Comparison.compare(u, v));
       function at(x:Float):Float return Math.max(0, Math.min(c.height, start + slope * (x - a)));
       for (j in 1...cuts.length) {
-        final x = cuts[j - 1], y = cuts[j];
-        final low = at(x), high = at(y), height = Math.max(low, high);
+        final x = cuts[j - 1];
+        final y = cuts[j];
+        final low = at(x);
+        final high = at(y);
+        final height = Math.max(low, high);
         if (height < 0.000001 || y - x < 0.000001) continue;
         final rise = high - low;
         final id = fieldPiece && layer != null
@@ -295,7 +304,7 @@ class WallSheathing {
         final positive = (branch.along == 0) != wall.vertical;
         if ((positive == wall.exteriorPositive) != exterior) continue;
         final half = SteelFraming.preset(branch.wall).web / 2;
-        cuts.push(new SheetCutout(station - half, station + half, 0, height));
+        cuts.push(SheetCutout(station - half, station + half, 0, height));
       }
     }
     return cuts;
@@ -336,30 +345,30 @@ class WallSheathing {
       final opposite = wall.faceDepth(!wall.exteriorPositive);
       final x = start ? inset : wall.span() - inset - layer.thickness;
       final centre = (wall.exteriorPositive ? 1 : -1) * (inner - opposite) / 2;
-      final turn = new WallComponent('sheathing/wrap-return/$side/${layer.id}', layer.material + " wrap-return",
+      final turn = WallComponent('sheathing/wrap-return/$side/${layer.id}', layer.material + " wrap-return",
         x, 0, layer.thickness, height, inner + opposite, offset: centre);
-      result.push(new SheathingPiece(turn, layer.material, layer.thickness, "wrap-return", source: layer));
+      result.push(SheathingPiece(turn, layer.material, layer.thickness, "wrap-return", source: layer));
     }
-    final component = new WallComponent('sheathing/wrap-face/$side/${layer.id}', layer.material + " corner face",
+    final component = WallComponent('sheathing/wrap-face/$side/${layer.id}', layer.material + " corner face",
       along, 0, width, height, layer.thickness, offset:);
-    result.push(new SheathingPiece(component, layer.material, layer.thickness, "wrap-face", source: layer));
+    result.push(SheathingPiece(component, layer.material, layer.thickness, "wrap-face", source: layer));
   }
 
   static function endPanel(result:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float,
       start:Bool, role:String, low:Float, high:Float):Void {
     final side = start ? "start" : "end";
     final along = start ? -layer.thickness : wall.span();
-    final component = new WallComponent('sheathing/$role/$side/${layer.id}', layer.material + " " + role,
+    final component = WallComponent('sheathing/$role/$side/${layer.id}', layer.material + " " + role,
       along, 0, layer.thickness, height, high - low, offset: (low + high) / 2);
-    result.push(new SheathingPiece(component, layer.material, layer.thickness, role, source: layer));
+    result.push(SheathingPiece(component, layer.material, layer.thickness, role, source: layer));
   }
 
   /** Net installed quantities grouped by wall, material and nominal section or thickness. */
   public static function takeoff(building:Building, ?resolved:ResolvedFraming):String {
     if (resolved == null && ResolvedFraming.connected(building))
-      return takeoff(building, new ResolvedFraming(building));
+      return takeoff(building, ResolvedFraming(building));
     resolved?.requireSnapshot(building);
-    final csv = new StringBuilder();
+    final csv = StringBuilder();
     final stock = LatticeJoist.present(building) || BaseAnchor.present(building)
       || building.storeys.exists(l -> l.ceilings.length > 0 || l.slabs.exists(p -> p.floorFoundation > 0));
     function hardware(level:String, host:String, pins:Array<ConnectionPattern.Rivet>):Void {
@@ -409,7 +418,8 @@ class WallSheathing {
         });
       }
       for (member in members) {
-        final c = member.component, section = c.section;
+        final c = member.component;
+        final section = c.section;
         final blank = member.role == "blocking" && section != null
           ? c.depth + 2 * (c.height + section.lip - 2 * section.thickness) : (member.sheetPiece?.blank ?? 0);
         final area = blank * member.length;
@@ -437,7 +447,8 @@ class WallSheathing {
     function emitFloor(floor:ResolvedFraming.ResolvedFloorFraming):Void {
       row(floor.storey.id, floor.panel.id, floor.schedule.map(entry -> entry.member), floor.finishes);
       if (floor.foundations.length > 0) {
-        final p = floor.panel, n = floor.foundations.length;
+        final p = floor.panel;
+        final n = floor.foundations.length;
         final prefix = SteelFraming.quote(floor.storey.id) + "," + SteelFraming.quote(p.id) + ",";
         final area = 1.0 * p.part.width * p.part.depth;
         final net = area * p.floorFoundation - n * Math.PI * Math.pow(BaseAnchor.bit / 2, 2) * BaseAnchor.drillDepth;
@@ -482,7 +493,8 @@ class WallSheathing {
         }
         return;
       }
-      var area = 0.0, volume = 0.0;
+      var area = 0.0;
+      var volume = 0.0;
       for (panel in unit.panels) {
         area += panel.area();
         volume += panel.volume();

@@ -34,7 +34,7 @@ class ClearanceValidationTests {
   static var armValue:Null<Manipulator> = null;
   static var arm:Manipulator {
     get {
-      var value = armValue;
+      final value = armValue;
       if (value == null) throw "ClearanceValidationTests arm is not initialized";
       return value;
     }
@@ -74,16 +74,16 @@ class ClearanceValidationTests {
   };
 
   static function compiler(world:ClearanceWorld):ProgramCompiler return processkit.WeldingPlanRunner.planning(arm,
-    2.0).compiler.withJointPathPlanner(new StructuredJointPathPlanner(arm,
+    2.0).compiler.withJointPathPlanner(StructuredJointPathPlanner(arm,
     null,
     null,
     world,
     8,
     false));
 
-  static function moves(targets:Array<Array<Float>>):MotionProgram return new MotionProgram([for (target in targets)
+  static function moves(targets:Array<Array<Float>>):MotionProgram return MotionProgram([for (target in targets)
     MotionOp.MoveJ(MoveTarget.JointTarget(target),
-    new MotionOptions(),
+    MotionOptions(),
     Blend.ExactStop)]);
 
   static function reports(compiled:CompiledProgram):Array<ValidationReport> return [for (block in compiled.blocks)
@@ -94,10 +94,11 @@ class ClearanceValidationTests {
 
   /** A box given in the wrist frame at `q`, as base-frame vertices. */
   static function inWrist(q:Array<Float>, x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Array<Float> {
-    var wrist = arm.linkPoses(q, ["wrist_3_link"])[0];
-    var local = ArmFixture.box(x0, x1, y0, y1, z0, z1), out:Array<Float> = [];
+    final wrist = arm.linkPoses(q, ["wrist_3_link"])[0];
+    final local = ArmFixture.box(x0, x1, y0, y1, z0, z1);
+    final out:Array<Float> = [];
     for (i in 0...8) {
-      var p = wrist.transformPointVec(new Vec3(local[3 * i], local[3 * i + 1], local[3 * i + 2]));
+      final p = wrist.transformPointVec(Vec3(local[3 * i], local[3 * i + 1], local[3 * i + 2]));
       out.push(p.x);
       out.push(p.y);
       out.push(p.z);
@@ -112,8 +113,10 @@ class ClearanceValidationTests {
 
   /** Fixture roles and selected work are authored separately from collision queries. */
   static function cell(start:Array<Float>, margin:Float = 0.005, contactMargin:Float = 0.0005):CollisionFixture {
-    var fixture = new CollisionFixture(arm, start, margin, contactMargin);
-    var torchBody = torch(), neckBody = neck(), tableBody = table();
+    final fixture = CollisionFixture(arm, start, margin, contactMargin);
+    final torchBody = torch();
+    final neckBody = neck();
+    final tableBody = table();
     fixture.mechanism(torchBody.name, torchBody.link, torchBody.vertices, true);
     fixture.mechanism(neckBody.name, neckBody.link, neckBody.vertices, true);
     fixture.fixture(tableBody.name, tableBody.vertices, true);
@@ -121,10 +124,10 @@ class ClearanceValidationTests {
   }
 
   static function testPassingAndFailingCells():Void {
-    var world = cell(START).clearance();
-    var target = shifted(START, [0.4, 0.1, 0.0, 0.0, 0.0, 0.2]);
-    var compiled = compiler(world).compile(moves([target]), START, Int64.ofInt(1));
-    var report = reports(compiled)[0];
+    final world = cell(START).clearance();
+    final target = shifted(START, [0.4, 0.1, 0.0, 0.0, 0.0, 0.2]);
+    final compiled = compiler(world).compile(moves([target]), START, Int64.ofInt(1));
+    final report = reports(compiled)[0];
     check(report.collision.status == TrajectoryCoreConstants.MK_CHECK_PASSED, "a clear joint move passes");
     check(report.collision.method == TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
       'and its bound closes (method ${report.collision.method})');
@@ -135,7 +138,8 @@ class ClearanceValidationTests {
     println('CL4B passing cell: ${report.collisionPair.nameA}/${report.collisionPair.nameB} ${report.collision.value} m (needs ${report.collision.limit}), bound');
     compiled.dispose();
     // Without a clearance world the check stays unchecked.
-    var free = processkit.WeldingPlanRunner.planning(arm, 2.0).compiler.compile(moves([target]), START, Int64.ofInt(1));
+    final free = processkit.WeldingPlanRunner.planning(arm, 2.0).compiler.compile(moves([target]), START,
+      Int64.ofInt(1));
     check(reports(free)[0].collision.status == TrajectoryCoreConstants.MK_CHECK_UNCHECKED,
       "without a clearance world it is unchecked");
     free.dispose();
@@ -145,51 +149,56 @@ class ClearanceValidationTests {
     for (step in 1...40) {
       for (joint in [1, 2]) {
         if (low == null) {
-          var delta = [for (_ in 0...6) 0.0];
+          final delta = [for (_ in 0...6) 0.0];
           delta[joint] = step * 0.1;
-          var q = shifted(START, delta), hit = world.violation(q);
+          final q = shifted(START, delta);
+          final hit = world.violation(q);
           if (hit != null && hit.b == "table") low = q;
         }
       }
     }
     if (low == null) throw "assertion failed: no target reaches the table";
-    var target2:Array<Float> = low ?? throw new Exception("Missing second target");
-    var message = throwsWith(() -> compiler(world).compile(moves([target2]), START, Int64.ofInt(1)).dispose());
+    final target2:Array<Float> = low ?? throw Exception("Missing second target");
+    final message = throwsWith(() -> compiler(world).compile(moves([target2]), START, Int64.ofInt(1)).dispose());
     check(message.contains("table") && message.contains("clearance"),
       'a failing cell is refused with its pair ($message)');
   }
 
   /** A 1 mm bead swept across a half-millimetre plate: between the sampled check's samples, inside the bound's. */
   static function testBoundCatchesWhatSamplesMiss():Void {
-    var bead:ClearanceBodyData = {
+    final bead:ClearanceBodyData = {
       name: "bead",
       link: "wrist_3_link",
       vertices: ArmFixture.box(-0.0005, 0.0005, D6 - 0.0005, D6 + 0.0005, -0.1405, -0.1395),
       tool: true
     };
     // The arm reaches out, so the base's turn moves the bead about 12 mm between the sampled check's samples.
-    var reach = START, farthest = 0.0;
+    var reach = START;
+    var farthest = 0.0;
     for (i in 0...16) {
       for (k in 0...16) {
-        var q = [0.0, -1.5 + 0.1 * i, 0.1 * k, -1.5708, -1.5708, 0.0];
-        var p = arm.linkPoses(q, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.14));
-        var r = Math.sqrt(p.x * p.x + p.y * p.y);
+        final q = [0.0, -1.5 + 0.1 * i, 0.1 * k, -1.5708, -1.5708, 0.0];
+        final p = arm.linkPoses(q, ["wrist_3_link"])[0].transformPointVec(Vec3(0, D6, -0.14));
+        final r = Math.sqrt(p.x * p.x + p.y * p.y);
         if (r > farthest) {
           farthest = r;
           reach = q;
         }
       }
     }
-    var from = shifted(reach, [-0.47, 0, 0, 0, 0, 0]), to = shifted(reach, [0.53, 0, 0, 0, 0, 0]);
+    final from = shifted(reach, [-0.47, 0, 0, 0, 0, 0]);
+    final to = shifted(reach, [0.53, 0, 0, 0, 0, 0]);
     // Where the sampled check samples the base's turn (TrajectoryClearance: every 10 ms, and steps of at
     // most 0.02 rad between): the plate goes in the widest gap in the middle of the motion.
-    var free = processkit.WeldingPlanRunner.planning(arm, 2.0).compiler.compile(moves([to]), from, Int64.ofInt(1));
-    var motion = motionkit.trajectory.Trajectory.fromSegments(free.blocks[0].plans[0].segments());
-    var duration = motion.durationSeconds(), yaws:Array<Float> = [];
-    var steps = Math.ceil(duration / 0.01), previous = motion.evaluate(0.0).positions;
+    final free = processkit.WeldingPlanRunner.planning(arm, 2.0).compiler.compile(moves([to]), from, Int64.ofInt(1));
+    final motion = motionkit.trajectory.Trajectory.fromSegments(free.blocks[0].plans[0].segments());
+    final duration = motion.durationSeconds();
+    final yaws:Array<Float> = [];
+    final steps = Math.ceil(duration / 0.01);
+    var previous = motion.evaluate(0.0).positions;
     yaws.push(previous[0]);
     for (i in 1...steps + 1) {
-      var q = motion.evaluate(duration * i / steps).positions;
+      final q = motion.evaluate(duration * i / steps).positions;
       var parts = 1;
       for (j in 0...6) parts = Math.max(parts, Math.ceil(Math.abs(q[j] - previous[j]) / 0.02)).toInt();
       for (k in 0...parts + 1) yaws.push(previous[0] + (q[0] - previous[0]) * k / parts);
@@ -198,7 +207,8 @@ class ClearanceValidationTests {
     motion.dispose();
     free.dispose();
     yaws.sort((a, b) -> std.Comparison.compare(a, b));
-    var yawAt = 0.0, gap = 0.0;
+    var yawAt = 0.0;
+    var gap = 0.0;
     for (i in 1...yaws.length) {
       if (yaws[i - 1] > -0.2 && yaws[i] < 0.3 && yaws[i] - yaws[i - 1] > gap) {
         gap = yaws[i] - yaws[i - 1];
@@ -206,10 +216,13 @@ class ClearanceValidationTests {
       }
     }
     // The plate: a radial half-plane at that yaw, through the bead's sweep.
-    var crossing = shifted(reach, [yawAt, 0, 0, 0, 0, 0]);
-    var centre = arm.linkPoses(crossing, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.14));
-    var radius = Math.sqrt(centre.x * centre.x + centre.y * centre.y);
-    var yaw = Math.atan2(centre.y, centre.x), c = Math.cos(yaw), s = Math.sin(yaw), plate:Array<Float> = [];
+    final crossing = shifted(reach, [yawAt, 0, 0, 0, 0, 0]);
+    final centre = arm.linkPoses(crossing, ["wrist_3_link"])[0].transformPointVec(Vec3(0, D6, -0.14));
+    final radius = Math.sqrt(centre.x * centre.x + centre.y * centre.y);
+    final yaw = Math.atan2(centre.y, centre.x);
+    final c = Math.cos(yaw);
+    final s = Math.sin(yaw);
+    final plate:Array<Float> = [];
     for (x in [radius - 0.05, radius + 0.05]) {
       for (y in [-0.00025, 0.00025]) {
         for (z in [
@@ -222,12 +235,12 @@ class ClearanceValidationTests {
         }
       }
     }
-    var fixture = new CollisionFixture(arm, from, 0.0002, 0.0002);
+    final fixture = CollisionFixture(arm, from, 0.0002, 0.0002);
     fixture.mechanism(bead.name, bead.link, bead.vertices, true);
     fixture.fixture("plate", plate, true);
-    var world = fixture.clearance();
+    final world = fixture.clearance();
     check(world.violation(from) == null && world.violation(to) == null, "both ends are clear");
-    var message = throwsWith(() -> compiler(world).compile(moves([to]), from, Int64.ofInt(1)).dispose());
+    final message = throwsWith(() -> compiler(world).compile(moves([to]), from, Int64.ofInt(1)).dispose());
     check(message.contains("trajectory clearance bound (bead, plate)"),
       'the bound finds the contact the sampled check missed (radius $radius m, samples ${gap} rad apart: $message)');
     println('CL4B between samples: radius $radius m, samples $gap rad apart; $message');
@@ -235,13 +248,13 @@ class ClearanceValidationTests {
 
   /** With no bisection the bound cannot close, and the report says sampled over the open interval. */
   static function testDepthLimitIsSampled():Void {
-    var world = cell(START).clearance();
-    var shallow = compiler(world);
+    final world = cell(START).clearance();
+    final shallow = compiler(world);
     shallow.clearanceDepthLimit = 0;
     // A long base swing: even the motion's true joint range over one
     // undivided interval inflates the torch past the table.
-    var compiled = shallow.compile(moves([shifted(START, [2.4, 0.1, 0.0, 0.0, 0.0, 0.2])]), START, Int64.ofInt(1));
-    var report = reports(compiled)[0];
+    final compiled = shallow.compile(moves([shifted(START, [2.4, 0.1, 0.0, 0.0, 0.0, 0.2])]), START, Int64.ofInt(1));
+    final report = reports(compiled)[0];
     check(report.collision.status == TrajectoryCoreConstants.MK_CHECK_PASSED,
       "it still passes (the sampled check did)");
     check(report.collision.method == TrajectoryCoreConstants.MK_CHECK_METHOD_SAMPLED, "but as sampled");
@@ -263,20 +276,24 @@ class ClearanceValidationTests {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
       return seed / 0x7fffffff;
     }
-    var enclosed = true, tighter = true;
+    var enclosed = true;
+    var tighter = true;
     for (trial in 0...200) {
-      var degree = 1 + trial % 7;
-      var c = [for (_ in 0...degree + 1) next() * 4 - 2];
-      var a = next() * 3, b = a + 0.001 + next() * 2;
-      var hull = JointRangeBound.range(c, a, b);
+      final degree = 1 + trial % 7;
+      final c = [for (_ in 0...degree + 1) next() * 4 - 2];
+      final a = next() * 3;
+      final b = a + 0.001 + next() * 2;
+      final hull = JointRangeBound.range(c, a, b);
       for (i in 0...101) {
-        var u = a + (b - a) * i / 100, v = 0.0;
+        final u = a + (b - a) * i / 100;
+        var v = 0.0;
         for (k in 0...c.length) v = v * u + c[c.length - 1 - k];
         if (v < hull[0] - 1e-9 * (1 + Math.abs(v)) || v > hull[1] + 1e-9 * (1 + Math.abs(v))) enclosed = false;
       }
-      var mid = (a + b) / 2, half = (b - a) / 2;
-      var outer = hull[1] - hull[0];
-      var inner = JointRangeBound.range(c, mid - half / 8, mid + half / 8);
+      final mid = (a + b) / 2;
+      final half = (b - a) / 2;
+      final outer = hull[1] - hull[0];
+      final inner = JointRangeBound.range(c, mid - half / 8, mid + half / 8);
       if (inner[1] - inner[0] > outer + 1e-12) tighter = false;
     }
     check(enclosed, "every sampled polynomial value lies inside its interval hull");
@@ -285,66 +302,66 @@ class ClearanceValidationTests {
 
   /** A part grasped at the torch tip rides along, and stays where it is placed while the torch leaves it. */
   static function testGraspAndPlace():Void {
-    var part:ClearanceBodyData = {
+    final part:ClearanceBodyData = {
       name: "part",
       link: "base_link",
       vertices: inWrist(START, -0.012, -0.004, D6 - 0.004, D6 + 0.004, -0.146, -0.138),
       tool: false
     };
-    var fixture = cell(START, 0.001, 0.0005);
+    final fixture = cell(START, 0.001, 0.0005);
     fixture.fixture(part.name, part.vertices, true);
-    var world = fixture.clearance();
+    final world = fixture.clearance();
     check(world.violation(START) != null, "the grasped part touches the torch");
-    var carry = shifted(START, [0.5, -0.2, 0.0, 0.0, 0.0, 0.0]),
-      leave = shifted(carry,
-        [0.0, -0.25, 0.2, 0.0, 0.0, 0.0]);
-    var program = moves([carry, leave]);
-    var refused = throwsWith(() -> compiler(world).compile(program, START, Int64.ofInt(1)).dispose());
+    final carry = shifted(START, [0.5, -0.2, 0.0, 0.0, 0.0, 0.0]);
+    final leave = shifted(carry,
+      [0.0, -0.25, 0.2, 0.0, 0.0, 0.0]);
+    final program = moves([carry, leave]);
+    final refused = throwsWith(() -> compiler(world).compile(program, START, Int64.ofInt(1)).dispose());
     check(refused.contains("part"), 'without the grasp the part is in the torch ($refused)');
-    var replay = compiler(world);
+    final replay = compiler(world);
     replay.clearanceEvents = [
-      new ClearanceEvent(0, 0.0, ClearanceChange.Attach("part", "wrist_3_link", ["torch"])),
-      new ClearanceEvent(1, 0.0, ClearanceChange.Detach("part")),
-      new ClearanceEvent(1, 0.0, ClearanceChange.OpenWindow("torch", "part", null)),
-      new ClearanceEvent(1, 1e6, ClearanceChange.CloseWindow("torch", "part"))
+      ClearanceEvent(0, 0.0, ClearanceChange.Attach("part", "wrist_3_link", ["torch"])),
+      ClearanceEvent(1, 0.0, ClearanceChange.Detach("part")),
+      ClearanceEvent(1, 0.0, ClearanceChange.OpenWindow("torch", "part", null)),
+      ClearanceEvent(1, 1e6, ClearanceChange.CloseWindow("torch", "part"))
     ];
-    var compiled = replay.compile(program, START, Int64.ofInt(1));
-    var all = reports(compiled);
+    final compiled = replay.compile(program, START, Int64.ofInt(1));
+    final all = reports(compiled);
     check(all.length == 2 && all[0].collision.status == TrajectoryCoreConstants.MK_CHECK_PASSED
       && all[1].collision.status == TrajectoryCoreConstants.MK_CHECK_PASSED,
       "the grasp and the place replay clear");
     println('CL4B grasp and place: ${[for (r in all) r.collisionPair.nameA + "/" + r.collisionPair.nameB + " " + r.collision.value + " m"]}');
     compiled.dispose();
     // After the place, the part is where the torch left it, and the torch is clear of it.
-    var placed = world.closest(leave);
+    final placed = world.closest(leave);
     check(placed != null, "the scene carries on after the program");
   }
 
   /** The torch closes to 2 mm of its seam: inside the 5 mm margin, outside the window's 1 mm approach margin. */
   static function testTorchWindow():Void {
-    var seam:ClearanceBodyData = {
+    final seam:ClearanceBodyData = {
       name: "seam",
       link: "base_link",
       vertices: inWrist(START, -0.012, -0.006, D6 - 0.012, D6 + 0.012, -0.152, -0.142),
       tool: false
     };
-    var fixture = cell(START);
+    final fixture = cell(START);
     fixture.fixture(seam.name, seam.vertices, true);
-    var world = fixture.clearance();
-    var above = shifted(START, [0.0, -0.2, 0.15, 0.0, 0.0, 0.0]);
+    final world = fixture.clearance();
+    final above = shifted(START, [0.0, -0.2, 0.15, 0.0, 0.0, 0.0]);
     check(world.violation(above) == null, "the approach starts clear");
-    var closing = world.violation(START);
+    final closing = world.violation(START);
     check(closing != null && closing.a == "torch" && closing.b == "seam" && Math.abs(closing.distance - 0.002) < 1e-6,
       'the torch ends 2 mm from its seam (${closing == null ? "clear" : closing.a + "/" + closing.b + " " + closing.distance})');
-    var refused = throwsWith(() -> compiler(world).compile(moves([START]), above, Int64.ofInt(1)).dispose());
+    final refused = throwsWith(() -> compiler(world).compile(moves([START]), above, Int64.ofInt(1)).dispose());
     check(refused.contains("seam"), 'without a window the approach breaches the margin ($refused)');
-    var windowed = compiler(world);
+    final windowed = compiler(world);
     windowed.clearanceEvents = [
-      new ClearanceEvent(0, 0.0, ClearanceChange.OpenWindow("torch", "seam", 0.001)),
-      new ClearanceEvent(0, 1e6, ClearanceChange.CloseWindow("torch", "seam"))
+      ClearanceEvent(0, 0.0, ClearanceChange.OpenWindow("torch", "seam", 0.001)),
+      ClearanceEvent(0, 1e6, ClearanceChange.CloseWindow("torch", "seam"))
     ];
-    var compiled = windowed.compile(moves([START]), above, Int64.ofInt(1));
-    var report = reports(compiled)[0];
+    final compiled = windowed.compile(moves([START]), above, Int64.ofInt(1));
+    final report = reports(compiled)[0];
     check(report.collision.status == TrajectoryCoreConstants.MK_CHECK_PASSED,
       "inside the window the approach margin holds");
     println('CL4B torch window: ${report.collisionPair.nameA}/${report.collisionPair.nameB} ${report.collision.value} m (needs ${report.collision.limit}), method ${report.collision.method}');
@@ -353,16 +370,16 @@ class ClearanceValidationTests {
 
   /** CL5: jogging the torch down and sideways, the servo stops it at the margin above the table and slides along. */
   static function testServoStopsAboveTheTable():Void {
-    var description = new collisionkit.CollisionDescription();
-    var model = arm.model;
-    var bodies = collisionkit.kinematics.ModelBodies.describe(description,
+    final description = collisionkit.CollisionDescription();
+    final model = arm.model;
+    final bodies = collisionkit.kinematics.ModelBodies.describe(description,
       model,
       "ur",
       0,
       arm.stateOf(START),
       "start",
       true);
-    var wrist = bodies.bodies[model.bodyIndex("wrist_3_link")];
+    final wrist = bodies.bodies[model.bodyIndex("wrist_3_link")];
     description.addObject("torch",
       wrist,
       spatialkit.Transform3.identity(),
@@ -372,17 +389,21 @@ class ClearanceValidationTests {
       spatialkit.Transform3.identity(),
       collisionkit.CollisionGeometry.Convex(table().vertices),
       1);
-    var world = new NativeCollisionWorld();
-    var build = description.build(world);
+    final world = NativeCollisionWorld();
+    final build = description.build(world);
     check(build.layoutErrors.length == 0, "the arm starts clear of the table");
-    var servo = new motionkit.robot.ManipulatorServo(arm) {avoidanceSpeed = 0.2, avoidance = state -> {
+    final servo = motionkit.robot.ManipulatorServo(arm) {avoidanceSpeed = 0.2, avoidance = state -> {
       bodies.place(build, state);
       return bodies.avoidancePairs(build, world.distances(0.05), 0.005, 0.05);
     }
     };
-    var q = START.copy(), closest = Math.POSITIVE_INFINITY, slid = 0.0, start = arm.tcpPose(q).translation(), held = 0;
+    final q = START.copy();
+    var closest = Math.POSITIVE_INFINITY;
+    var slid = 0.0;
+    final start = arm.tcpPose(q).translation();
+    var held = 0;
     for (_ in 0...1500) {
-      var step = servo.step(q, new motionkit.kinematics.Twist6(0.05, 0.0, -0.2, 0, 0, 0), 0.01);
+      final step = servo.step(q, motionkit.kinematics.Twist6(0.05, 0.0, -0.2, 0, 0, 0), 0.01);
       if (step.avoided.length > 0) held++;
       for (j in 0...6) q[j] += step.velocity[j] * 0.01;
       bodies.place(build, arm.stateOf(q));

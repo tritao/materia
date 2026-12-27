@@ -22,7 +22,7 @@ class MachineKitSmoke {
   }
 
   static function runModelChecks():Void {
-    var groups:Array<std.test.Shards.TestGroup> = [{
+    final groups:Array<std.test.Shards.TestGroup> = [{
       name: "PartRecordingTests",
       run: PartRecordingTests.run,
       weight: 0.01
@@ -188,14 +188,14 @@ class MachineKitSmoke {
       weight: 1.0
     }, {
       name: "BenchMillGuideLoads.bare",
-      run: () -> BenchMillGuideLoads.run(new BenchMill(), SceneArtifact.decode(BenchMillPreview.mill()), ""),
+      run: () -> BenchMillGuideLoads.run(BenchMill(), SceneArtifact.decode(BenchMillPreview.mill()), ""),
       weight: 1.0
     }, {
       name: "BenchMillPreview.EnclosedMillChecks",
       run: () -> BenchMillPreview.EnclosedMillChecks.run(),
       weight: 1.0
     }, {name: "BenchMillGuideLoads.enclosed", run: () -> {
-      var cell = new EnclosedBenchMill();
+      final cell = EnclosedBenchMill();
       BenchMillGuideLoads.run(cell.mill, SceneArtifact.decode(BenchMillPreview.enclosure()), "mill/");
     }, weight: 1.0}, {name: "GuideSupportTests", run: () -> GuideSupportTests.run(), weight: 1.0}, {
       name: "TendingReach",
@@ -582,7 +582,7 @@ class MachineKitSmoke {
       run: () -> StationViewTests.run([]),
       weight: 1.0
     }];
-    var everything = Shards.run([for (entry in groups) {
+    final everything = Shards.run([for (entry in groups) {
       name: entry.name,
       weight: entry.weight,
       run: () -> nativekit.sim.SimulationAcceptance.run(entry.name,

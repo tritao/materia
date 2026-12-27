@@ -30,7 +30,7 @@ class ScenePropertyProvider {
   public static function common(scene:EditorScene,
       id:String, prefix:String, kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
     final result:Array<PropertyDescriptor> = [];
-    final name = new PropertyDescriptorOptions {category = "Object", validator = (_, value) -> switch (value) {
+    final name = PropertyDescriptorOptions {category = "Object", validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
         (text.trim() == ""
           || SceneCodec.containsNul(text)) ? "Name cannot be empty or contain NUL" : null;
@@ -38,7 +38,7 @@ class ScenePropertyProvider {
         "Name requires text";
     }
     };
-    result.push(new PropertyDescriptor(prefix + "name", "Name", PropertyType.Text, () -> {
+    result.push(PropertyDescriptor(prefix + "name", "Name", PropertyType.Text, () -> {
       final item = scene.object(id);
       if (item == null) throw "Unknown scene object: " + id;
       return PropertyValue.Text(item.label);
@@ -59,9 +59,9 @@ class ScenePropertyProvider {
         {key: "partNumber", label: "Part number", value: partNumber},
         {key: "occurrencePath", label: "Occurrence path", value: ViewportPresentation.occurrenceId(id)}
       ]) {
-        final identity = new PropertyDescriptorOptions {category = "Identity", readOnly = true, recordHistory = false};
+        final identity = PropertyDescriptorOptions {category = "Identity", readOnly = true, recordHistory = false};
         final text = field.value;
-        result.push(new PropertyDescriptor(prefix + field.key, field.label, PropertyType.Text,
+        result.push(PropertyDescriptor(prefix + field.key, field.label, PropertyType.Text,
           () -> PropertyValue.Text(text), (_, _) -> {}, identity));
       }
     }
@@ -70,9 +70,9 @@ class ScenePropertyProvider {
       for (axis in 0...3) result.push(ScenePropertyFields.dimensionProperty(scene, id, axis, prefix));
     }
     for (property in kindProperties) result.push(property);
-    final visibility = new PropertyDescriptorOptions();
+    final visibility = PropertyDescriptorOptions();
     visibility.category = "Rendering";
-    result.push(new PropertyDescriptor(prefix + "visible",
+    result.push(PropertyDescriptor(prefix + "visible",
       "Visible", PropertyType.Bool, () -> PropertyValue.Bool(scene.requiredObject(id).visible), (_,
       value) -> {
         switch (value) {
@@ -82,7 +82,7 @@ class ScenePropertyProvider {
             throw "Visibility requires a boolean";
         }
       }, visibility));
-    final colour = new PropertyDescriptorOptions {category = "Rendering", validator = (_, value) -> switch (value) {
+    final colour = PropertyDescriptorOptions {category = "Rendering", validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
         EditorScene.decodeColour(text) == null ? "Colour requires #RRGGBB" : null;
       default:
@@ -91,11 +91,11 @@ class ScenePropertyProvider {
     };
     // Property history stores the displayed text. Retain exact channel snapshots so
     // undoing a hex edit restores values loaded from a document without quantizing them.
-    final colourSnapshots:Map<String, Array<Float>> = new Map();
+    final colourSnapshots:Map<String, Array<Float>> = Map();
     final initialColour = scene.requiredObject(id);
     colourSnapshots.set(EditorScene.encodeColour(initialColour.red, initialColour.green, initialColour.blue),
       [initialColour.red, initialColour.green, initialColour.blue]);
-    result.push(new PropertyDescriptor(prefix + "colour", "Colour", PropertyType.Text, () -> {
+    result.push(PropertyDescriptor(prefix + "colour", "Colour", PropertyType.Text, () -> {
       final item = scene.requiredObject(id);
       return PropertyValue.Text(EditorScene.encodeColour(item.red, item.green, item.blue));
     }, (_, value) -> {
@@ -113,12 +113,12 @@ class ScenePropertyProvider {
           throw "Colour requires #RRGGBB";
       }
     }, colour));
-    final finishOptions = new PropertyDescriptorOptions();
+    final finishOptions = PropertyDescriptorOptions();
     finishOptions.category = "Rendering";
     final sourceFinish = scene.componentFinishes.get(id);
-    if (sourceFinish != null) finishOptions.options.push(new PropertyOption("component", "Component finish"));
-    for (material in MaterialLibrary.all()) finishOptions.options.push(new PropertyOption(material.id, material.name));
-    finishOptions.options.push(new PropertyOption("custom", "Custom"));
+    if (sourceFinish != null) finishOptions.options.push(PropertyOption("component", "Component finish"));
+    for (material in MaterialLibrary.all()) finishOptions.options.push(PropertyOption(material.id, material.name));
+    finishOptions.options.push(PropertyOption("custom", "Custom"));
     finishOptions.validator = (_, value) -> switch (value) {
       case PropertyValue.Enum(key):
         ((key == "component"
@@ -126,7 +126,7 @@ class ScenePropertyProvider {
       default:
         "Finish requires a preset";
     };
-    result.push(new PropertyDescriptor(prefix + "finish", "Finish", PropertyType.Enum, () -> {
+    result.push(PropertyDescriptor(prefix + "finish", "Finish", PropertyType.Enum, () -> {
       final item = scene.requiredObject(id);
       final appearance = item.appearance;
       final finish = sourceFinish;
@@ -155,7 +155,7 @@ class ScenePropertyProvider {
     }, finishOptions));
     for (channel in ["metallic", "roughness"]) {
       final field = channel;
-      final settings = new PropertyDescriptorOptions {category = "Rendering", minimum = 0.0, maximum = 1.0, step = 0.05,
+      final settings = PropertyDescriptorOptions {category = "Rendering", minimum = 0.0, maximum = 1.0, step = 0.05,
         validator = (_, value) -> {
           final number:Null<Float> = switch (value) {
             case PropertyValue.Float(next):
@@ -168,7 +168,7 @@ class ScenePropertyProvider {
           return number == null || !EditorScene.validColour(number) ? "Value must be between 0 and 1" : null;
         }
       };
-      result.push(new PropertyDescriptor(prefix + field,
+      result.push(PropertyDescriptor(prefix + field,
         field == "metallic" ? "Metallic" : "Roughness", PropertyType.Float, () -> {
           var current = scene.requiredObject(id).appearance;
           if (current == null) current = Appearances.neutral();

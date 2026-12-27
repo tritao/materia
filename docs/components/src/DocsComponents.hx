@@ -46,11 +46,11 @@ class DocsComponents {
 
   public static function main():Void {
     final write = std.process.Environment.variable("DOCS_COMPONENTS_WRITE") == "1";
-    var entries:Array<JsonValue> = [],
-      models = new Map<String, Bytes>(),
-      threadTextures = new Map<String, Bytes>(),
-      modelCount = 0,
-      failures:Array<String> = [];
+    final entries:Array<JsonValue> = [];
+    final models = Map<String, Bytes>();
+    final threadTextures = Map<String, Bytes>();
+    var modelCount = 0;
+    final failures:Array<String> = [];
     final registry = MachineKitComponents.standard();
     machinekit.control.ControlComponents.register(registry);
     machinekit.cover.CoverComponents.register(registry);
@@ -91,9 +91,9 @@ class DocsComponents {
     for (phi in PHIS) models.set('environment/${environmentName(phi)}', StudioEnvironment.hdr(look(), THETA, phi));
     // The viewers' display mapping, from the same look (docs/site/src/model-view.json has the rest).
     final exposure = look().exposure;
-    final display = new JsonBuilder().number("exposure", exposure > 0 ? exposure : 1.0)
+    final display = JsonBuilder().number("exposure", exposure > 0 ? exposure : 1.0)
       .text("toneMapping", exposure > 0 ? "neutral" : "none");
-    final text = Json.print(new JsonBuilder().put("display", display.build())
+    final text = Json.print(JsonBuilder().put("display", display.build())
       .put("categories", JsonBuilder.texts(registry.categoryNames()))
       .put("components", JsonValue.List(entries))
       .build(),
@@ -140,7 +140,7 @@ class DocsComponents {
 
   /** What every entry starts with, whether or not the recipe's defaults build. */
   static function identity(type:ComponentType, registry:ComponentRegistry):JsonBuilder
-    return new JsonBuilder().text("id", type.id)
+    return JsonBuilder().text("id", type.id)
       .text("label", type.label())
       .text("family", family(type.id))
       .text("category", registry.category(type.id))
@@ -153,10 +153,10 @@ class DocsComponents {
       } {
     final component = type.create();
     final parameters = [for (parameter in type.parameters()) describeParameter(parameter)];
-    final connectors = [for (connector in component.connectors()) new JsonBuilder().text("name", connector.name)
+    final connectors = [for (connector in component.connectors()) JsonBuilder().text("name", connector.name)
       .text("role", '${connector.role}')
       .build()];
-    final bom = new JsonBuilder().text("partNumber", component.bom.partNumber)
+    final bom = JsonBuilder().text("partNumber", component.bom.partNumber)
       .text("description", component.bom.description)
       .text("material", component.bom.material);
     final entry = identity(type, registry).text("designation", component.designation)
@@ -169,7 +169,7 @@ class DocsComponents {
     if (catalogs.length > 0) entry.put("catalogs", JsonValue.List(catalogs));
     try {
       final mass = component.massProperties();
-      entry.put("mass", new JsonBuilder().number("kg", round(mass.mass)).text("source", '${mass.source}').build());
+      entry.put("mass", JsonBuilder().number("kg", round(mass.mass)).text("source", '${mass.source}').build());
     } catch (_:Exception) {
       // Omit mass properties for components without computable mass or geometry.
     }
@@ -185,7 +185,7 @@ class DocsComponents {
   }
 
   static function describeParameter(parameter:ComponentParameter):JsonValue {
-    final described = new JsonBuilder().text("name", parameter.name)
+    final described = JsonBuilder().text("name", parameter.name)
       .text("type", typeName(parameter.type))
       .put("value", valueJson(parameter.defaultValue));
     if (parameter.unit != null) described.text("unit", parameter.unit);
@@ -249,7 +249,7 @@ class DocsComponents {
       if (unwrap(parameter.type) is CatalogDesignation(index)) {
         final rows = [for (designation in index.designations()) {
           final metadata:CatalogMetadata = index.metadata(designation);
-          final row = new JsonBuilder().text("designation", designation)
+          final row = JsonBuilder().text("designation", designation)
             .text("source", metadata.source)
             .text("dimensions", '${metadata.dimensionKind}')
             .text("conformance", '${metadata.conformance}');
@@ -257,7 +257,7 @@ class DocsComponents {
           if (metadata.verifiedFields != null) row.put("verified", JsonBuilder.texts(metadata.verifiedFields));
           row.build();
         }];
-        catalogs.push(new JsonBuilder().text("parameter", parameter.name).put("rows", JsonValue.List(rows)).build());
+        catalogs.push(JsonBuilder().text("parameter", parameter.name).put("rows", JsonValue.List(rows)).build());
       }
     }
     return catalogs;
@@ -281,7 +281,8 @@ class DocsComponents {
     final mesh = part.shape.tessellateRelative();
     final threads = Threads.renderData(part.shape);
     part.close();
-    final features = MeshFeatureEdges.ofMesh(mesh), edges:Array<Float> = [];
+    final features = MeshFeatureEdges.ofMesh(mesh);
+    final edges:Array<Float> = [];
     for (segment in 0...features.length) {
       if (features[segment]) {
         for (value in 0
@@ -290,7 +291,8 @@ class DocsComponents {
         }
       }
     }
-    final points:Array<Float> = [], normals:Array<Float> = [];
+    final points:Array<Float> = [];
+    final normals:Array<Float> = [];
     for (index in 0...mesh.vertexCount * 3) {
       points.push(mesh.vertices.getDouble(index * 8));
       normals.push(mesh.normals.getDouble(index * 8));
@@ -305,11 +307,13 @@ class DocsComponents {
     }
     var view = component.presentationView();
     if (view == null) view = ComponentView.derive(minimum, maximum);
-    final u = view.up, f = view.front;
+    final u = view.up;
+    final f = view.front;
     // Rows: the local directions that become glTF's +X, +Y (up) and +Z (towards the viewer); millimetres to metres.
     final axes = [[u[1] * f[2] - u[2] * f[1], u[2] * f[0] - u[0] * f[2], u[0] * f[1] - u[1] * f[0]], u, f];
     function turn(values:Array<Float>, scale:Float):Array<Float> return [for (index in 0...values.length) {
-      final base = index - index % 3, row = axes[index % 3];
+      final base = index - index % 3;
+      final row = axes[index % 3];
       (row[0] * values[base] + row[1] * values[base + 1] + row[2] * values[base + 2]) * scale;
     }];
     final visual = MaterialLibrary.require(component.materialId).visual;
@@ -317,11 +321,13 @@ class DocsComponents {
     // display roughness floor applies too, so highlights spread the same way.
     final color = [for (channel in visual.baseColor) srgbToLinear(channel)];
     final roughness = Math.max(visual.roughness, look().roughnessFloor);
-    final model = new Glb();
+    final model = Glb();
     final surface = model.material(color, visual.metallic, roughness);
     final threaded:Map<Int, Bool> = [];
     for (thread in threads) threaded.set(thread.faceIndex, true);
-    var baseIndices:Array<Int> = [], outsidePoints:Array<Float> = [], outsideNormals:Array<Float> = [];
+    final baseIndices:Array<Int> = [];
+    var outsidePoints:Array<Float> = [];
+    var outsideNormals:Array<Float> = [];
     for (range in mesh.faceRanges) {
       if (!threaded.exists(range.faceIndex)) {
         for (index in range.firstIndex...range
@@ -340,9 +346,9 @@ class DocsComponents {
           }
         }
       }
-      final frame = new Plane(new Vector(thread.origin[0], thread.origin[1], thread.origin[2]),
-        new Vector(thread.xDirection[0], thread.xDirection[1], thread.xDirection[2]),
-        new Vector(thread.direction[0], thread.direction[1], thread.direction[2]));
+      final frame = Plane(Vector(thread.origin[0], thread.origin[1], thread.origin[2]),
+        Vector(thread.xDirection[0], thread.xDirection[1], thread.xDirection[2]),
+        Vector(thread.direction[0], thread.direction[1], thread.direction[2]));
       final unwrapped = ThreadSurface.unwrap(thread.faceName,
         thread.spec,
         frame,
@@ -403,12 +409,12 @@ class DocsComponents {
    * shows its face rather than its edge; tall ones from closer to level.
    */
   static function view(model:Glb):JsonValue {
-    final width = model.max[0] - model.min[0],
-      height = model.max[1] - model.min[1],
-      depth = model.max[2] - model.min[2];
+    final width = model.max[0] - model.min[0];
+    final height = model.max[1] - model.min[1];
+    final depth = model.max[2] - model.min[2];
     final footprint = Math.max(width, depth);
     final phi = height < 0.35 * footprint ? PHIS[0] : height > 2.5 * footprint ? PHIS[2] : PHIS[1];
-    return new JsonBuilder().text("environment", '/components/environment/${environmentName(phi)}')
+    return JsonBuilder().text("environment", '/components/environment/${environmentName(phi)}')
       .number("phi", phi)
       .number("theta", THETA)
       .build();

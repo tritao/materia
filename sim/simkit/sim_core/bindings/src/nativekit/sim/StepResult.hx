@@ -13,6 +13,6 @@ class StepResult {
     stepIndex = value.get_step_index();
     simulationTime = value.get_simulation_time();
     physicsSubsteps = value.get_physics_substeps();
-    sceneChanges = new SceneChanges(value.get_scene_changes());
+    sceneChanges = SceneChanges(value.get_scene_changes());
   }
 }

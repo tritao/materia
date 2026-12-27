@@ -16,12 +16,7 @@ import visionkit.ImageView;
 import visionkit.UndistortMap;
 
 private class FrameMeta {
-  public final frame:SensorFrame;
-  public final nativeSequence:Int64;
-  public function new(frame:SensorFrame, nativeSequence:Int64) {
-    this.frame = frame;
-    this.nativeSequence = nativeSequence;
-  }
+  public function new(public final frame:SensorFrame, public final nativeSequence:Int64) {}
 }
 
 /** YOLO-style [cx,cy,w,h,score,class] detector over one rgb8 camera.
@@ -31,7 +26,7 @@ private class FrameMeta {
 class ObjectDetectorPipeline implements PerceptionPipeline implements std.Disposable {
   public static function install():Void {
     PerceptionPipelineRegistry.register("object_detector",
-      (config, producerId) -> new ObjectDetectorPipeline(producerId,
+      (config, producerId) -> ObjectDetectorPipeline(producerId,
       config.id,
       config.input,
       config.id,
@@ -45,19 +40,14 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
       config.dynamicHeight));
   }
 
-  final pipelineId:String;
   final inputSensorId:String;
-  final producerId:String;
-  final modelId:String;
   final modelDigest:String;
   final session:InferenceSession;
   final calibration:Null<CameraModel>;
   final rectification:Null<UndistortMap>;
   final threshold:Float;
-  final iouThreshold:Float;
   final targetWidth:Int;
   final targetHeight:Int;
-  final maxRateHz:Float;
   final submitted:Array<FrameMeta> = [];
   var lastSubmittedTimeNs:Int64 = Int64.ofInt(0);
   var lastSubmittedClockId:String = "";
@@ -66,15 +56,15 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
   var nextNativeSequence:Int64 = Int64.ofInt(1);
   var closed:Bool = false;
 
-  public function new(producerId:String,
-      pipelineId:String,
+  public function new(final producerId:String,
+      final pipelineId:String,
       sensorId:String,
-      modelId:String,
+      final modelId:String,
       modelPath:String,
       expectedDigest:String,
       scoreThreshold:Float = 0.4,
-      iouThreshold:Float = 0.5,
-      maxRateHz:Float = 0.0,
+      final iouThreshold:Float = 0.5,
+      final maxRateHz:Float = 0.0,
       threads:Int = 1,
       dynamicWidth:Int = 0,
       dynamicHeight:Int = 0,
@@ -89,17 +79,14 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
     }
     if (rectifyInput && calibration == null) throw "Rectified detector input requires calibration";
     this.calibration = calibration;
-    this.rectification = rectifyInput && calibration != null ? new UndistortMap(calibration) : null;
-    this.producerId = producerId;
-    this.pipelineId = pipelineId;
+    this.rectification = rectifyInput && calibration != null ? UndistortMap(calibration) : null;
     this.inputSensorId = sensorId;
-    this.modelId = modelId;
     if (expectedDigest == null
       || !HexDigits.matches(expectedDigest, 64)) {
       throw "Object detector needs a SHA-256 model digest";
     }
     modelDigest = expectedDigest.toLowerCase();
-    session = new InferenceSession(modelPath, threads, dynamicWidth, dynamicHeight, modelDigest);
+    session = InferenceSession(modelPath, threads, dynamicWidth, dynamicHeight, modelDigest);
     if (session.inputs.length != 1
       || session.outputs.length != 1 || session.inputs[0].elementType != 1 || session.inputs[0].shape.length != 4
       || Int64.toInt(session.inputs[0].shape[1]) != 3 || Int64.toInt(session.inputs[0].shape[0]) != 1
@@ -110,8 +97,6 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
     targetHeight = Int64.toInt(session.inputs[0].shape[2]);
     targetWidth = Int64.toInt(session.inputs[0].shape[3]);
     threshold = scoreThreshold;
-    this.iouThreshold = iouThreshold;
-    this.maxRateHz = maxRateHz;
   }
   public function id():String return pipelineId;
   public function sensorId():String return inputSensorId;
@@ -119,18 +104,18 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
   public function submit(frame:SensorFrame):Void {
     if (closed) throw "Object detector is closed";
     if (frame == null || frame.sensorId != inputSensorId) throw "Object detector received the wrong sensor";
-    var image = frame.image;
+    final image = frame.image;
     if (image == null || image.encoding != "rgb8") throw "Object detector accepts rgb8 camera frames only";
     if (maxRateHz > 0 && frame.receivedClockId == lastSubmittedClockId && Int64.compare(lastSubmittedTimeNs,
       Int64.ofInt(0)) > 0 && Int64.compare(frame.receivedTimestampNs,
       lastSubmittedTimeNs) >= 0) {
-      var elapsed = Int64.toFloat(Int64.sub(frame.receivedTimestampNs, lastSubmittedTimeNs));
+      final elapsed = Int64.toFloat(Int64.sub(frame.receivedTimestampNs, lastSubmittedTimeNs));
       if (elapsed < 1000000000.0 / maxRateHz) {
         filtered++;
         return;
       }
     }
-    var nativeSequence = nextNativeSequence;
+    final nativeSequence = nextNativeSequence;
     nextNativeSequence = Int64.add(nextNativeSequence, Int64.ofInt(1));
     if (calibration != null && (image.width != calibration.width
       || image.height != calibration.height)) {
@@ -138,13 +123,13 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
     }
     var pixels = image.bytes();
     if (rectification != null) {
-      var rectified = Bytes.alloc(pixels.length);
-      rectification.remap(new ImageView(image.width, image.height, image.width * 3, 1, pixels),
-        new ImageView(image.width, image.height, image.width * 3, 1, rectified));
+      final rectified = Bytes.alloc(pixels.length);
+      rectification.remap(ImageView(image.width, image.height, image.width * 3, 1, pixels),
+        ImageView(image.width, image.height, image.width * 3, 1, rectified));
       pixels = rectified;
     }
     session.submitRgb8(nativeSequence, image.width, image.height, pixels, targetWidth, targetHeight);
-    submitted.push(new FrameMeta(frame, nativeSequence));
+    submitted.push(FrameMeta(frame, nativeSequence));
     if (submitted.length > 1024) submitted.shift();
     lastSubmittedTimeNs = frame.receivedTimestampNs;
     lastSubmittedClockId = frame.receivedClockId;
@@ -152,7 +137,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
 
   public function poll():Array<ImageDetectionObservation> {
     if (closed) throw "Object detector is closed";
-    var ready = session.poll();
+    final ready = session.poll();
     if (ready == null) return [];
     var index = -1;
     for (i in 0...submitted.length) {
@@ -165,7 +150,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
       carriedDrops += Int64.toInt(ready.dropped);
       return [];
     }
-    var frame = submitted[index].frame;
+    final frame = submitted[index].frame;
     submitted.splice(0, index + 1);
     if (ready.status != 0) {
       carriedDrops += Int64.toInt(ready.dropped) + 1;
@@ -174,10 +159,10 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
     }
     var detections = decode(ready.output, ready, threshold, iouThreshold);
     if (calibration != null && rectification == null) detections = undistortBoxes(calibration, detections);
-    var dropped = Int64.toInt(ready.dropped) + filtered + carriedDrops;
+    final dropped = Int64.toInt(ready.dropped) + filtered + carriedDrops;
     filtered = 0;
     carriedDrops = 0;
-    return [new ImageDetectionObservation(producerId,
+    return [ImageDetectionObservation(producerId,
       pipelineId,
       inputSensorId,
       modelId,
@@ -205,19 +190,21 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
   /** Enclosing boxes in ideal pinhole pixels, using the four source corners. */
   public static function undistortBoxes(camera:CameraModel, boxes:Array<ImageDetection>):Array<ImageDetection> {
     if (camera == null || boxes == null) throw "Undistortion needs a camera and boxes";
-    var result:Array<ImageDetection> = [];
+    final result:Array<ImageDetection> = [];
     for (box in boxes) {
-      var rays = camera.unproject([
+      final rays = camera.unproject([
         {x: box.x, y: box.y},
         {x: box.x + box.width, y: box.y},
         {x: box.x, y: box.y + box.height},
         {x: box.x + box.width, y: box.y + box.height}
       ]);
-      var left = Math.POSITIVE_INFINITY, top = Math.POSITIVE_INFINITY;
-      var right = Math.NEGATIVE_INFINITY, bottom = Math.NEGATIVE_INFINITY;
+      var left = Math.POSITIVE_INFINITY;
+      var top = Math.POSITIVE_INFINITY;
+      var right = Math.NEGATIVE_INFINITY;
+      var bottom = Math.NEGATIVE_INFINITY;
       for (ray in rays) {
-        var x = camera.cx - camera.fx * ray.y / ray.x;
-        var y = camera.cy - camera.fy * ray.z / ray.x;
+        final x = camera.cx - camera.fx * ray.y / ray.x;
+        final y = camera.cy - camera.fy * ray.z / ray.x;
         left = Math.min(left, x);
         top = Math.min(top, y);
         right = Math.max(right, x);
@@ -228,7 +215,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
       top = Math.max(0, Math.min(camera.height, top));
       bottom = Math.max(0, Math.min(camera.height, bottom));
       if (right > left && bottom > top) {
-        result.push(new ImageDetection(box.label,
+        result.push(ImageDetection(box.label,
           box.score,
           left,
           top,
@@ -243,26 +230,29 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
   public static function decode(output:Bytes,
       transform:InferenceResult, scoreThreshold:Float, iouThreshold:Float):Array<ImageDetection> {
     if (output.length % 24 != 0 || transform.imageScale <= 0) throw "Detector output or letterbox transform is invalid";
-    var candidates:Array<ImageDetection> = [];
+    final candidates:Array<ImageDetection> = [];
     for (i in 0...(output.length / 24).toInt()) {
-      var base = i * 24;
-      var score = output.getFloat(base + 16);
+      final base = i * 24;
+      final score = output.getFloat(base + 16);
       if (!Math.isFinite(score) || score < scoreThreshold || score > 1) continue;
-      var cx = output.getFloat(base), cy = output.getFloat(base + 4);
-      var w = output.getFloat(base + 8), h = output.getFloat(base + 12);
-      var classValue = output.getFloat(base + 20);
-      var classId = Math.round(classValue);
+      final cx = output.getFloat(base);
+      final cy = output.getFloat(base + 4);
+      final w = output.getFloat(base + 8);
+      final h = output.getFloat(base + 12);
+      final classValue = output.getFloat(base + 20);
+      final classId = Math.round(classValue);
       if (!Math.isFinite(cx)
         || !Math.isFinite(cy) || !Math.isFinite(w) || !Math.isFinite(h) || !Math.isFinite(classValue)
         || Math.abs(classValue - classId) > 0.001 || w <= 0 || h <= 0 || classId < 0) {
         continue;
       }
-      var left = Math.max(0, Math.min(transform.sourceWidth, (cx - w / 2 - transform.padX) / transform.imageScale));
-      var top = Math.max(0, Math.min(transform.sourceHeight, (cy - h / 2 - transform.padY) / transform.imageScale));
-      var right = Math.max(0, Math.min(transform.sourceWidth, (cx + w / 2 - transform.padX) / transform.imageScale));
-      var bottom = Math.max(0, Math.min(transform.sourceHeight, (cy + h / 2 - transform.padY) / transform.imageScale));
+      final left = Math.max(0, Math.min(transform.sourceWidth, (cx - w / 2 - transform.padX) / transform.imageScale));
+      final top = Math.max(0, Math.min(transform.sourceHeight, (cy - h / 2 - transform.padY) / transform.imageScale));
+      final right = Math.max(0, Math.min(transform.sourceWidth, (cx + w / 2 - transform.padX) / transform.imageScale));
+      final bottom = Math.max(0,
+        Math.min(transform.sourceHeight, (cy + h / 2 - transform.padY) / transform.imageScale));
       if (right > left && bottom > top) {
-        candidates.push(new ImageDetection('class-$classId',
+        candidates.push(ImageDetection('class-$classId',
           score,
           left,
           top,
@@ -271,7 +261,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
       }
     }
     candidates.sort((a, b) -> std.Comparison.compare(b.score, a.score));
-    var accepted:Array<ImageDetection> = [];
+    final accepted:Array<ImageDetection> = [];
     for (candidate in candidates) {
       var suppressed = false;
       for (prior in accepted) {
@@ -286,9 +276,9 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
   }
 
   static function overlap(a:ImageDetection, b:ImageDetection):Float {
-    var width = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
-    var height = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
-    var intersection = width * height;
+    final width = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
+    final height = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+    final intersection = width * height;
     return intersection / (a.width * a.height + b.width * b.height - intersection);
   }
 }

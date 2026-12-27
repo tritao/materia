@@ -14,7 +14,7 @@ typedef MotorReceivingFace = {
 class MotorFlanges {
   public static function findings(face:MotorReceivingFace, flange:Null<MotorFlange>):Array<String> {
     if (flange == null) return ["Motor mounting dimensions are unspecified"];
-    var out:Array<String> = [];
+    final out:Array<String> = [];
     if (Math.abs(flange.pilotDiameter - face.pilot) > 0.001) out.push("Motor pilot diameter differs");
     if (face.pilotDepth == null) out.push("Motor pilot recess depth is unspecified");
     else if (flange.pilotHeight > face.pilotDepth) out.push("Motor pilot bottoms before face seats");
@@ -28,8 +28,8 @@ class MotorFlanges {
     }
     if (face.thread != null && flange.thread != null) out.push("Face and motor are both tapped");
     else if (face.thread != null) {
-      var thread = face.thread;
-      var diameter = Float.parse(thread == "" ? "" : thread.slice(thread.indexAfter(thread.startIndex())).trim())
+      final thread = face.thread;
+      final diameter = Float.parse(thread == "" ? "" : thread.slice(thread.indexAfter(thread.startIndex())).trim())
         .unwrapOr(Float.NaN);
       if (flange.holeDiameter < diameter) out.push("Face thread exceeds motor clearance hole");
       if (face.threadDepth == null) out.push("Motor thread depth is not published; screw engagement unqualified");

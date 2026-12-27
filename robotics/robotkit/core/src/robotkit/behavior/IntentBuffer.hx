@@ -13,7 +13,7 @@ class IntentBuffer {
   }
 
   public function current(nowNs:Int64):Null<JointTargetIntent> {
-    var intent = latest;
+    final intent = latest;
     if (intent == null) return null;
     if (Int64.compare(intent.expiryNs, Int64.ofInt(0)) != 0 && Int64.compare(intent.expiryNs, nowNs) <= 0) {
       latest = null;

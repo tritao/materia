@@ -28,16 +28,16 @@ class SketchFlipSmoke {
   static final STEPS = 24;
 
   public static function run():Void {
-    var failures:Array<String> = [];
+    final failures:Array<String> = [];
     for (fixture in fixtures()) {
       check(fixture, "sweep", failures);
       check(fixture, "jump", failures);
       check(fixture, "recompute", failures);
     }
-    var failedKeys = [for (failure in failures) failure.splitOnce(":")?.before ?? failure];
-    var unexpected =
+    final failedKeys = [for (failure in failures) failure.splitOnce(":")?.before ?? failure];
+    final unexpected =
       [for (failure in failures) if (!KNOWN.contains(failure.splitOnce(":")?.before ?? failure)) failure];
-    var fixed = [for (known in KNOWN) if (!failedKeys.contains(known)) known];
+    final fixed = [for (known in KNOWN) if (!failedKeys.contains(known)) known];
     if (unexpected.length > 0 || fixed.length > 0) {
       throw "Sketch branch behaviour changed.\nNew flips:\n  " + unexpected.join("\n  ")
         + "\nNow passing (remove from KNOWN):\n  " + fixed.join("\n  ");
@@ -50,8 +50,8 @@ class SketchFlipSmoke {
     the authored pose, as a document recompute does).
    */
   static function check(fixture:FlipFixture, run:String, failures:Array<String>):Void {
-    var sweep = run == "sweep";
-    var key = fixture.name + "/" + run;
+    final sweep = run == "sweep";
+    final key = fixture.name + "/" + run;
     var solution:SolvedSketch;
     try {
       solution = fixture.build(fixture.start).solve();
@@ -59,21 +59,21 @@ class SketchFlipSmoke {
       failures.push('$key: the authored pose does not solve: ${error.diagnostic.message}');
       return;
     }
-    var reference = fixture.branch(solution);
+    final reference = fixture.branch(solution);
     if (Math.abs(reference) < 1e-3) {
       failures.push('$key: the authored pose is not clear of the branch point ($reference)');
       return;
     }
-    var steps = sweep ? STEPS : 1;
+    final steps = sweep ? STEPS : 1;
     for (step in 1...steps + 1) {
-      var value = fixture.start + (fixture.end - fixture.start) * step / steps;
+      final value = fixture.start + (fixture.end - fixture.start) * step / steps;
       try {
         solution = run == "recompute" ? fixture.build(value).solve() : fixture.build(value).solve(solution);
       } catch (error:SketchSolveError) {
         failures.push('$key: no solution at $value: ${error.diagnostic.message}');
         return;
       }
-      var now = fixture.branch(solution);
+      final now = fixture.branch(solution);
       if (now * reference <= 0) {
         failures.push('$key: branch flipped at $value ($reference -> $now)');
         return;
@@ -98,15 +98,17 @@ class SketchFlipSmoke {
 
   /** Cross product of the vectors a->b and c->d. */
   static function cross(s:SolvedSketch, a:String, b:String, c:String, d:String):Float {
-    var abx = s.x(b) - s.x(a), aby = s.y(b) - s.y(a);
-    var cdx = s.x(d) - s.x(c), cdy = s.y(d) - s.y(c);
+    final abx = s.x(b) - s.x(a);
+    final aby = s.y(b) - s.y(a);
+    final cdx = s.x(d) - s.x(c);
+    final cdy = s.y(d) - s.y(c);
     return abx * cdy - aby * cdx;
   }
 
   /** A and B fixed 10 apart; C is 6 from B and `ac` from A. Above or below the line AB. */
   static function triangleApex(ac:Float):ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 10, 0)).addPoint(new SketchPoint("c", 5.6,
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("a", 0, 0)).addPoint(SketchPoint("b", 10, 0)).addPoint(SketchPoint("c", 5.6,
       5.2));
     sketch.addConstraint(SketchConstraint.fixed("fix-a", "a")).addConstraint(SketchConstraint.fixed("fix-b", "b"))
       .addConstraint(SketchConstraint.distance("ac", "a", "c", ac))
@@ -119,9 +121,9 @@ class SketchFlipSmoke {
     DC is 5. The two assembly modes put C on either side of the line BD.
    */
   static function fourBar(angle:Float):ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("d", 8, 0))
-      .addPoint(new SketchPoint("b", 1.5, 2.6)).addPoint(new SketchPoint("c", 5, 5.5));
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("a", 0, 0)).addPoint(SketchPoint("d", 8, 0))
+      .addPoint(SketchPoint("b", 1.5, 2.6)).addPoint(SketchPoint("c", 5, 5.5));
     sketch.addEntity(SketchEntity.line("ad", "a", "d")).addEntity(SketchEntity.line("ab", "a", "b"));
     sketch.addConstraint(SketchConstraint.fixed("fix-a", "a")).addConstraint(SketchConstraint.fixed("fix-d", "d"))
       .addConstraint(SketchConstraint.distance("crank", "a", "b", 3))
@@ -133,9 +135,9 @@ class SketchFlipSmoke {
 
   /** Circle O is fixed at the origin with radius 5. Circle C touches it from outside and its centre stays on the x axis: left or right. */
   static function tangentCircles(radius:Float):ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("o", 0, 0)).addPoint(new SketchPoint("c", 7.4,
-      0.3)).addPoint(new SketchPoint("axis-end", 20, 0));
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("o", 0, 0)).addPoint(SketchPoint("c", 7.4,
+      0.3)).addPoint(SketchPoint("axis-end", 20, 0));
     sketch.addEntity(SketchEntity.circle("big", "o", 5)).addEntity(SketchEntity.circle("small", "c", radius))
       .addEntity(SketchEntity.line("axis", "o", "axis-end"));
     sketch.addConstraint(SketchConstraint.fixed("fix-o", "o")).addConstraint(SketchConstraint.fixed("fix-end",
@@ -149,8 +151,8 @@ class SketchFlipSmoke {
 
   /** A line from fixed P, 8 long, touching the circle at the origin of radius `radius`: it can pass on either side of the circle. */
   static function tangentLine(radius:Float):ConstrainedSketch {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("o", 0, 0)).addPoint(new SketchPoint("p", 10, 0)).addPoint(new SketchPoint("q", 2.5,
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("o", 0, 0)).addPoint(SketchPoint("p", 10, 0)).addPoint(SketchPoint("q", 2.5,
       1.8));
     sketch.addEntity(SketchEntity.circle("disc", "o", radius)).addEntity(SketchEntity.line("pq", "p", "q"));
     sketch.addConstraint(SketchConstraint.fixed("fix-o", "o")).addConstraint(SketchConstraint.fixed("fix-p", "p"))

@@ -8,18 +8,14 @@ import spatialkit.Transform3;
  */
 class CabinetHarnessExecution {
   public final plan:CabinetHarnessPlan;
-  final owner:CabinetToolExchange;
-  final recipe:CabinetRecipeExecution;
   final kitPoses:Map<String, Transform3> = [];
-  public function new(product:CabinetProduct, owner:CabinetToolExchange, recipe:CabinetRecipeExecution) {
-    this.owner = owner;
-    this.recipe = recipe;
-    plan = new CabinetHarnessPlan(product);
+  public function new(product:CabinetProduct, final owner:CabinetToolExchange, final recipe:CabinetRecipeExecution) {
+    plan = CabinetHarnessPlan(product);
     for (i in 0...product.connections.length) {
-      var c = product.connections[i];
-      var pose = CabinetToolExchange.metric(plan.kitFrame(i));
+      final c = product.connections[i];
+      final pose = CabinetToolExchange.metric(plan.kitFrame(i));
       kitPoses.set(c.id, pose);
-      var member = "work/" + c.harness;
+      final member = "work/" + c.harness;
       if (owner.hasPart(member)) {
         if (owner.cell.parent(member) != null || owner.worldPose(member).translation().sub(pose.translation()).norm()
           > 0.000005 || owner.worldPose(member).rotation().angularDistance(pose.rotation()) > 0.00005) {
@@ -32,12 +28,14 @@ class CabinetHarnessExecution {
   }
   public function install(id:String, observation:CabinetHarnessObservation):Void {
     recipe.requireReady('connect-$id');
-    var c = plan.connection(id), member = "work/" + c.harness;
+    final c = plan.connection(id);
+    final member = "work/" + c.harness;
     if (owner.active != "gripper" || owner.cell.parent(member) != null)
       throw "Harness process needs the available handling tool and an uninstalled kit member";
     for (end in [c.from, c.to]) owner.requireSeatedModule("work/" + end.part);
-    var target = plan.target(owner.worldPose("work/backplate")), generation = recipe.run.generation;
-    var result = plan.qualify(id, target, owner.collisionParts(["work/" + c.from.part, "work/" + c.to.part]),
+    final target = plan.target(owner.worldPose("work/backplate"));
+    final generation = recipe.run.generation;
+    final result = plan.qualify(id, target, owner.collisionParts(["work/" + c.from.part, "work/" + c.to.part]),
       observation);
     // No state/time changes precede identity, precedence, mating and clearance
     // acceptance. Routing and two plug checks then consume the shared clock.
@@ -51,7 +49,7 @@ class CabinetHarnessExecution {
     _ = std.io.Stdio.stdout().flush();
   }
   public function requireInstalled():Void {
-    var completed = recipe.run.completed();
+    final completed = recipe.run.completed();
     for (c in plan.product.connections) {
       if (!completed.contains('connect-${c.id}') || owner.cell.parent("work/" + c.harness) != "work/backplate")
         throw "Harness recipe/attachment set is incomplete";
@@ -65,16 +63,17 @@ class CabinetHarnessExecution {
    * disconnect both ends and return the envelope to its named kit input.
    */
   public function remove(id:String):Void {
-    var c = plan.connection(id), member = "work/" + c.harness;
+    final c = plan.connection(id);
+    final member = "work/" + c.harness;
     if (owner.active != "gripper" || owner.cell.parent(member) != "work/backplate")
       throw "Harness removal needs its handling tool and retained installed member";
-    var result = plan.qualify(id, owner.worldPose(member), owner.collisionParts([
+    final result = plan.qualify(id, owner.worldPose(member), owner.collisionParts([
       "work/" + c.from.part,
       "work/" + c.to.part
     ]), plan.referenceKit(id));
     recipe.run.invalidate('connect-$id');
     owner.planner.wait(result.seconds);
-    var kitPose = kitPoses.get(id);
+    final kitPose = kitPoses.get(id);
     if (kitPose == null) throw "Unknown harness kit pose";
     owner.cell.detach(member);
     owner.cell.observe(member, kitPose);

@@ -5,17 +5,12 @@ package trajectorykit.validation;
  * must still pass the ordinary continuous certificate against accelerationStep.
  */
 class ClockStepCoordinate {
-  public final id:String;
-  public final unit:String;
-  public final accelerationStep:Float;
-  public final coefficientAccelerationResolution:Float;
-  public final source:String;
 
-  public function new(id:String,
-      unit:String,
-      accelerationStep:Float,
-      coefficientAccelerationResolution:Float,
-      source:String) {
+  public function new(public final id:String,
+      public final unit:String,
+      public final accelerationStep:Float,
+      public final coefficientAccelerationResolution:Float,
+      public final source:String) {
     for (value in [id, unit, source]) {
       if (value == null
         || value.trim() == "") {
@@ -31,10 +26,5 @@ class ClockStepCoordinate {
       > accelerationStep) {
       throw 'Executed coefficient resolution exceeds the physical clock-step allocation for $id';
     }
-    this.id = id;
-    this.unit = unit;
-    this.accelerationStep = accelerationStep;
-    this.coefficientAccelerationResolution = coefficientAccelerationResolution;
-    this.source = source;
   }
 }

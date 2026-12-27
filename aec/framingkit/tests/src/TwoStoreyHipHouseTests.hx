@@ -91,7 +91,7 @@ function codeFailureSummary(plan:Plan):String {
   Expect.that(run.routes.segments.exists(s -> s.system == "waste"));
 
   // ConnectionAudit & ManufacturingAudit: 0 errors, globally unique piece IDs.
-  final connAudit = new ConnectionAudit(framing);
+  final connAudit = ConnectionAudit(framing);
   Expect.equal(connAudit.errors, 0);
   Expect.that(connAudit.verifiedPins > 0);
   final mfgAudit = ManufacturingAudit.resolve(framing);
@@ -129,14 +129,14 @@ function codeFailureSummary(plan:Plan):String {
   HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile(twoStoreyHousePath).unwrap();
   final bed2Width = plan.binding.document.byId("u_bed2")?.field("width");
-  if (bed2Width == null) throw new Exception("Missing #u_bed2.width");
+  if (bed2Width == null) throw Exception("Missing #u_bed2.width");
 
   // Widen Bedroom 2 from 3300 mm -> 3600 mm and verify Bedroom 3 and centered window update cleanly.
   final editedBinding = plan.binding.edit([{field: bed2Width, value: Value.Number(3600.0, "length")}]).unwrap();
   final edited = FramingPipeline.resolve(editedBinding).unwrap();
   final upper = edited.levels[1];
-  final bed2 = upper.spaces.find(s -> s.id == "u_bed2") ?? throw new Exception("Missing u_bed2");
-  final bed3 = upper.spaces.find(s -> s.id == "u_bed3") ?? throw new Exception("Missing u_bed3");
+  final bed2 = upper.spaces.find(s -> s.id == "u_bed2") ?? throw Exception("Missing u_bed2");
+  final bed3 = upper.spaces.find(s -> s.id == "u_bed3") ?? throw Exception("Missing u_bed3");
   Expect.equal(bed2.width, 3600);
   Expect.equal(bed3.x, 3600);
   Expect.equal(bed3.width, 3000);
@@ -145,7 +145,7 @@ function codeFailureSummary(plan:Plan):String {
   Expect.equal(bed2Win.along, 1200);
 
   // Renaming block label preserves #id.field provenance intact.
-  final hdoc = new HxonDocument(plan.binding);
+  final hdoc = HxonDocument(plan.binding);
   final renamed = hdoc.renameBlock("u_bed2", "Guest bedroom").unwrap();
   final renamedPlan = FramingPipeline.resolve(renamed.binding).unwrap();
   Expect.equal(renamedPlan.levels[1].spaces.find(s -> s.id == "u_bed2")?.width ?? 0, 3300);
@@ -155,7 +155,7 @@ function codeFailureSummary(plan:Plan):String {
 @:test function twoStoreyHipFabricationSheetsExportDxfR12():Void {
   HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile(twoStoreyHousePath).unwrap();
-  final framing = new ResolvedFraming(plan.building);
+  final framing = ResolvedFraming(plan.building);
   final pages = FabricationSheets.pages(plan.building, framing);
   Expect.that(pages.length >= 20, 'Expected wall, floor, and roof fabrication sheets, got ${pages.length}');
 

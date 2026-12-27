@@ -952,39 +952,9 @@
      "doc": "Generalized, Pataias-independent materials + waste + explicit labour budget for both residential\nand industrial/warehouse buildings. Covers structural steel framing (shop + bought-in roof purlins/beams\n+ general roof framing), foundations & concrete slabs, floor finishes, roof panels & exterior cladding,\ninterior wall linings (delegated to `WallLiningBudget`), and doors/windows, reconciled into a single\nverified `supplykit.SupplyAccounting.QuantityAccount`.",
      "fields": [
       {
-       "name": "buildingId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "buildingLabel",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "floorAreaM2",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "measures",
-       "kind": "var",
-       "signature": ":HousingMeasures",
-       "final": true
-      },
-      {
-       "name": "rateSheet",
-       "kind": "var",
-       "signature": ":Null<HousingCost>",
-       "final": true
-      },
-      {
-       "name": "supplyBudget",
-       "kind": "var",
-       "signature": ":SupplyBudget",
        "final": true
       },
       {
@@ -997,12 +967,6 @@
        "name": "byCategory",
        "kind": "var",
        "signature": ":ReadonlyArray<BudgetCategorySummary>",
-       "final": true
-      },
-      {
-       "name": "wallLining",
-       "kind": "var",
-       "signature": ":Null<WallLiningBudget>",
        "final": true
       },
       {
@@ -1060,12 +1024,6 @@
        "final": true
       },
       {
-       "name": "totalOpenings",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "totalMaterialsExVat",
        "kind": "var",
        "signature": ":Float",
@@ -1111,6 +1069,48 @@
        "name": "grandTotalIncVat",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "buildingId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "buildingLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "measures",
+       "kind": "var",
+       "signature": ":HousingMeasures",
+       "final": true
+      },
+      {
+       "name": "rateSheet",
+       "kind": "var",
+       "signature": ":Null<HousingCost>",
+       "final": true
+      },
+      {
+       "name": "supplyBudget",
+       "kind": "var",
+       "signature": ":SupplyBudget",
+       "final": true
+      },
+      {
+       "name": "wallLining",
+       "kind": "var",
+       "signature": ":Null<WallLiningBudget>",
+       "final": true
+      },
+      {
+       "name": "totalOpenings",
+       "kind": "var",
+       "signature": ":Int",
        "final": true
       },
       {
@@ -1190,6 +1190,12 @@
        "final": true
       },
       {
+       "name": "prices",
+       "kind": "var",
+       "signature": ":Null<HousingPrices>",
+       "final": true
+      },
+      {
        "name": "extraLossAllowancePercent",
        "kind": "var",
        "signature": ":Float",
@@ -1205,12 +1211,6 @@
        "name": "option",
        "kind": "var",
        "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "prices",
-       "kind": "var",
-       "signature": ":Null<HousingPrices>",
        "final": true
       },
       {
@@ -1790,18 +1790,6 @@
        "final": true
       },
       {
-       "name": "measures",
-       "kind": "var",
-       "signature": ":HousingMeasures",
-       "final": true
-      },
-      {
-       "name": "prices",
-       "kind": "var",
-       "signature": ":HousingPrices",
-       "final": true
-      },
-      {
        "name": "totals",
        "kind": "var",
        "signature": ":Map<String, Float>",
@@ -1812,6 +1800,18 @@
        "kind": "var",
        "signature": ":Array<String>",
        "static": true,
+       "final": true
+      },
+      {
+       "name": "measures",
+       "kind": "var",
+       "signature": ":HousingMeasures",
+       "final": true
+      },
+      {
+       "name": "prices",
+       "kind": "var",
+       "signature": ":HousingPrices",
        "final": true
       },
       {
@@ -2132,18 +2132,6 @@
      "doc": "Resolved in-memory building delivery bundle ready to inspect or write to disk.",
      "fields": [
       {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "plan",
-       "kind": "var",
-       "signature": ":Plan",
-       "final": true
-      },
-      {
        "name": "sheets",
        "kind": "var",
        "signature": ":ReadonlyArray<Sheet>",
@@ -2153,6 +2141,18 @@
        "name": "files",
        "kind": "var",
        "signature": ":ReadonlyArray<PackageFile>",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan",
        "final": true
       },
       {
@@ -2376,15 +2376,15 @@
        "final": true
       },
       {
-       "name": "lockfile",
-       "kind": "var",
-       "signature": ":LockfileData",
-       "final": true
-      },
-      {
        "name": "entries",
        "kind": "var",
        "signature": ":ReadonlyArray<KitLockEntryStatus>",
+       "final": true
+      },
+      {
+       "name": "lockfile",
+       "kind": "var",
+       "signature": ":LockfileData",
        "final": true
       },
       {
@@ -2477,6 +2477,13 @@
      "file": "aec/deliverykit/src/KitLockfile.hx",
      "doc": "AEC kit pinning, blueprint-hash drift detection, and upgrade workflow built directly on\n`projectkit.authoring.ComponentLockfile` and `componentkit.BlueprintHash`.",
      "fields": [
+      {
+       "name": "registerDefaultBlueprints",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Result<Void, String>",
+       "static": true,
+       "doc": "Register all standard AEC and cabinetry component descriptors into `registry` (idempotent)."
+      },
       {
        "name": "defaultRegistry",
        "kind": "method",
@@ -3465,6 +3472,12 @@
      "doc": "Multi-building site budget and unified QuantityAccount across all placed buildings and shared earthworks.\nPrefixes every building's accounted items with `building/<id>/` so paths stay unique and quantities never double-count.",
      "fields": [
       {
+       "name": "buildings",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BuildingBudgetEntry>",
+       "final": true
+      },
+      {
        "name": "site",
        "kind": "var",
        "signature": ":Site",
@@ -3480,12 +3493,6 @@
        "name": "option",
        "kind": "var",
        "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "buildings",
-       "kind": "var",
-       "signature": ":ReadonlyArray<BuildingBudgetEntry>",
        "final": true
       },
       {
@@ -3714,12 +3721,6 @@
        "doc": "Minimum door width (3.0 m) classified as an industrial truck loading door."
       },
       {
-       "name": "site",
-       "kind": "var",
-       "signature": ":Site",
-       "final": true
-      },
-      {
        "name": "problems",
        "kind": "var",
        "signature": ":Array<String>",
@@ -3789,6 +3790,12 @@
        "name": "netBalanceM3",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "site",
+       "kind": "var",
+       "signature": ":Site",
        "final": true
       },
       {
@@ -4153,6 +4160,18 @@
      "doc": "Resolved in-memory multi-building site package ready to inspect or write to disk.",
      "fields": [
       {
+       "name": "buildingChecks",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BuildingCheckSummary>",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":ReadonlyArray<SitePackageFile>",
+       "final": true
+      },
+      {
        "name": "revision",
        "kind": "var",
        "signature": ":String",
@@ -4165,21 +4184,9 @@
        "final": true
       },
       {
-       "name": "buildingChecks",
-       "kind": "var",
-       "signature": ":ReadonlyArray<BuildingCheckSummary>",
-       "final": true
-      },
-      {
        "name": "budget",
        "kind": "var",
        "signature": ":SiteBudget",
-       "final": true
-      },
-      {
-       "name": "files",
-       "kind": "var",
-       "signature": ":ReadonlyArray<SitePackageFile>",
        "final": true
       },
       {
@@ -4542,12 +4549,6 @@
      "doc": "Computes a materials + sheet-count/waste + labour wall-linings budget directly from\n`bimkit.core.Building.wallFinishes` (net room wall finish areas around openings) and `SupplyKit`\nboard offers, reconciled into `supplykit.SupplyAccounting.QuantityAccount`.",
      "fields": [
       {
-       "name": "buildingLabel",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "roomLayers",
        "kind": "var",
        "signature": ":ReadonlyArray<RoomLayerBudget>",
@@ -4563,12 +4564,6 @@
        "name": "byRoom",
        "kind": "var",
        "signature": ":ReadonlyArray<RoomBudgetSummary>",
-       "final": true
-      },
-      {
-       "name": "account",
-       "kind": "var",
-       "signature": ":QuantityAccount",
        "final": true
       },
       {
@@ -4635,6 +4630,18 @@
        "name": "grandTotalIncVat",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "buildingLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "account",
+       "kind": "var",
+       "signature": ":QuantityAccount",
        "final": true
       },
       {
@@ -4765,6 +4772,1404 @@
        "kind": "case",
        "signature": "(index:Int)",
        "doc": "An entry of the connection audit's errors and reviews."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "deliverykit.commands",
+   "types": [
+    {
+     "name": "AecAuditFinding",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "connection",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(severity:String, code:String, host:String, member:String, connection:String, detail:String)"
+      }
+     ]
+    },
+    {
+     "name": "AecBudgetChapter",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "line_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "materials_ex_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materials_inc_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labour_ex_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labour_inc_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "total_ex_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "total_inc_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, title:String, line_count:Int, materials_ex_vat:Float, materials_inc_vat:Float, labour_ex_vat:Float, labour_inc_vat:Float, total_ex_vat:Float, total_inc_vat:Float)"
+      }
+     ]
+    },
+    {
+     "name": "AecBudgetRequest",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Parameters for `aec.budget`. Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Path to a building `.hxon` file (or variant)."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline building `.hxon` source text."
+      },
+      {
+       "name": "source_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional virtual file path used to resolve `import` directives when `source` is provided."
+      },
+      {
+       "name": "catalog_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional path to a `SupplyCatalog` `.hxon` file for catalog-backed pricing and supply-plan comparison."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, catalog_path:Null<String> = null)",
+       "doc": "Parameters for `aec.budget`. Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "AecBudgetResult",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Structured result returned by `aec.budget`.",
+     "fields": [
+      {
+       "name": "building_id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "building_label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "is_residential",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "floor_area_m2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grand_total_ex_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grand_total_inc_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "team_total_inc_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hired_total_inc_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "total_materials_ex_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "total_materials_inc_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "total_labour_ex_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "total_labour_inc_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "accounted_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "unresolved_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "reconciled",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "catalog_applied",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "chapters",
+       "kind": "var",
+       "signature": ":Array<AecBudgetChapter>",
+       "final": true
+      },
+      {
+       "name": "supply_plan",
+       "kind": "var",
+       "signature": ":Null<AecSupplyPlanSummary>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(building_id:String, building_label:String, is_residential:Bool, floor_area_m2:Float, grand_total_ex_vat:Float, grand_total_inc_vat:Float, team_total_inc_vat:Float, hired_total_inc_vat:Float, total_materials_ex_vat:Float, total_materials_inc_vat:Float, total_labour_ex_vat:Float, total_labour_inc_vat:Float, accounted_count:Int, unresolved_count:Int, reconciled:Bool, catalog_applied:Bool, chapters:Array<AecBudgetChapter>, supply_plan:Null<AecSupplyPlanSummary>)",
+       "doc": "Structured result returned by `aec.budget`."
+      }
+     ]
+    },
+    {
+     "name": "AecBuildingSummary",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "storeys",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "spaces",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "total_floor_area_m2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "openings",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "roofs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, storeys:Int, spaces:Int, total_floor_area_m2:Float, walls:Int, openings:Int, roofs:Int)"
+      }
+     ]
+    },
+    {
+     "name": "AecCheckHouseRequest",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Parameters for `aec.check_house`. Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Path to a building `.hxon` file (or variant)."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline building `.hxon` source text."
+      },
+      {
+       "name": "source_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional virtual file path used to resolve `import` directives when `source` is provided."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null)",
+       "doc": "Parameters for `aec.check_house`. Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "AecCheckHouseResult",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Structured result returned by `aec.check_house`.",
+     "fields": [
+      {
+       "name": "building",
+       "kind": "var",
+       "signature": ":AecBuildingSummary",
+       "final": true
+      },
+      {
+       "name": "framing",
+       "kind": "var",
+       "signature": ":AecFramingSummary",
+       "final": true
+      },
+      {
+       "name": "clashes",
+       "kind": "var",
+       "signature": ":AecClashesSummary",
+       "final": true
+      },
+      {
+       "name": "steel_audit",
+       "kind": "var",
+       "signature": ":AecSteelAuditSummary",
+       "final": true
+      },
+      {
+       "name": "codes_pt",
+       "kind": "var",
+       "signature": ":AecCodesPtSummary",
+       "final": true
+      },
+      {
+       "name": "problems",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(building:AecBuildingSummary, framing:AecFramingSummary, clashes:AecClashesSummary, steel_audit:AecSteelAuditSummary, codes_pt:AecCodesPtSummary, problems:Array<String>, ok:Bool)",
+       "doc": "Structured result returned by `aec.check_house`."
+      }
+     ]
+    },
+    {
+     "name": "AecClashesSummary",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "items",
+       "kind": "var",
+       "signature": ":Array<AecServiceClashItem>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(count:Int, items:Array<AecServiceClashItem>)"
+      }
+     ]
+    },
+    {
+     "name": "AecCodeRuleItem",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "rule",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "subject",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "found",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "required",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "law",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "article",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rule:String, subject:String, found:String, required:String, status:String, law:String, article:String)"
+      }
+     ]
+    },
+    {
+     "name": "AecCodesPtSummary",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "total",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "failed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "review",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "items",
+       "kind": "var",
+       "signature": ":Array<AecCodeRuleItem>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(total:Int, passed:Int, failed:Int, review:Int, items:Array<AecCodeRuleItem>)"
+      }
+     ]
+    },
+    {
+     "name": "AecCommandHandler",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandHandler.hx",
+     "implements": [
+      "AecCommandService"
+     ],
+     "doc": "Headless AEC verification, budgeting, sheet export, and multi-building site command handler.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "checkHouse",
+       "kind": "method",
+       "signature": "(request:AecCheckHouseRequest):Result<AecCheckHouseResult, CommandError>",
+       "doc": "Run full headless house verification on a building `.hxon` file or source: structural framing,\nMEP clash review, steel connection audit, and Portuguese building code (`codes-pt`) compliance."
+      },
+      {
+       "name": "budget",
+       "kind": "method",
+       "signature": "(request:AecBudgetRequest):Result<AecBudgetResult, CommandError>",
+       "doc": "Compute a reconciled materials + waste + labour building budget (and residential team-vs-hired\nrate-sheet totals when applicable), with optional `SupplyCatalog` pricing and supply-plan comparison."
+      },
+      {
+       "name": "exportSheets",
+       "kind": "method",
+       "signature": "(request:AecExportSheetsRequest):Result<AecExportSheetsResult, CommandError>",
+       "doc": "Compose and export architectural delivery sheets to `.pdf`, `.svg`, or `.dxf` (auto-generating\na delivery drawing set when the building has no authored sheets)."
+      },
+      {
+       "name": "exportPackage",
+       "kind": "method",
+       "signature": "(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError>",
+       "doc": "Build and save a complete building delivery package (PDF/SVG/DXF sheets, BOQ and budgets,\nsteel cut lists, House Assembly Manual, schedules, and Portuguese code compliance summary)."
+      },
+      {
+       "name": "siteCheck",
+       "kind": "method",
+       "signature": "(request:AecSiteCheckRequest):Result<AecSiteCheckResult, CommandError>",
+       "doc": "Load and verify a multi-building `Site` `.hxon` document: placed buildings, setbacks, conflicts,\naccess corridors, earthworks balance, coverage ratio, and reconciled site-wide budget."
+      }
+     ]
+    },
+    {
+     "name": "AecCommandService",
+     "kind": "interface",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Headless AEC analysis, budgeting, sheet export, and multi-building site verification commands.",
+     "fields": [
+      {
+       "name": "checkHouse",
+       "kind": "method",
+       "signature": "(request:AecCheckHouseRequest):Result<AecCheckHouseResult, CommandError>",
+       "doc": "Run full headless house verification on a building `.hxon` file or source: structural framing,\nMEP clash review, steel connection audit, and Portuguese building code (`codes-pt`) compliance."
+      },
+      {
+       "name": "budget",
+       "kind": "method",
+       "signature": "(request:AecBudgetRequest):Result<AecBudgetResult, CommandError>",
+       "doc": "Compute a reconciled materials + waste + labour building budget (and residential team-vs-hired\nrate-sheet totals when applicable), with optional `SupplyCatalog` pricing and supply-plan comparison."
+      },
+      {
+       "name": "exportSheets",
+       "kind": "method",
+       "signature": "(request:AecExportSheetsRequest):Result<AecExportSheetsResult, CommandError>",
+       "doc": "Compose and export architectural delivery sheets to `.pdf`, `.svg`, or `.dxf` (auto-generating\na delivery drawing set when the building has no authored sheets)."
+      },
+      {
+       "name": "exportPackage",
+       "kind": "method",
+       "signature": "(request:AecExportPackageRequest):Result<AecExportPackageResult, CommandError>",
+       "doc": "Build and save a complete building delivery package (PDF/SVG/DXF sheets, BOQ and budgets,\nsteel cut lists, House Assembly Manual, schedules, and Portuguese code compliance summary)."
+      },
+      {
+       "name": "siteCheck",
+       "kind": "method",
+       "signature": "(request:AecSiteCheckRequest):Result<AecSiteCheckResult, CommandError>",
+       "doc": "Load and verify a multi-building `Site` `.hxon` document: placed buildings, setbacks, conflicts,\naccess corridors, earthworks balance, coverage ratio, and reconciled site-wide budget."
+      }
+     ]
+    },
+    {
+     "name": "AecCommandService",
+     "kind": "module",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "aecCommands",
+       "kind": "method",
+       "signature": "(handler:AecCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "Returns the service dispatch table for `AecCommandService`."
+      }
+     ]
+    },
+    {
+     "name": "AecExportPackageRequest",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Parameters for `aec.export_package`. Provide `path` or `source`, plus `output_dir`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Path to a building `.hxon` file (or variant)."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline building `.hxon` source text."
+      },
+      {
+       "name": "source_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional virtual file path used to resolve `import` directives when `source` is provided."
+      },
+      {
+       "name": "output_dir",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Destination directory for the full building delivery package."
+      },
+      {
+       "name": "catalog_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional path to a `SupplyCatalog` `.hxon` file for catalog-backed pricing."
+      },
+      {
+       "name": "formats",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true,
+       "doc": "Optional subset of drawing sheet formats to include (`\"pdf\"`, `\"svg\"`, `\"dxf\"`). Defaults to all three."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_dir:String, catalog_path:Null<String> = null, formats:Null<Array<String>> = null)",
+       "doc": "Parameters for `aec.export_package`. Provide `path` or `source`, plus `output_dir`."
+      }
+     ]
+    },
+    {
+     "name": "AecExportPackageResult",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Structured result returned by `aec.export_package`.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "output_dir",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sheet_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "total_cost_ex_vat",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "total_cost_inc_vat",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "team_total_inc_vat",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "hired_total_inc_vat",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "problems",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String, output_dir:String, sheet_count:Int, files:Array<String>, total_cost_ex_vat:Null<Float>, total_cost_inc_vat:Null<Float>, team_total_inc_vat:Null<Float>, hired_total_inc_vat:Null<Float>, ok:Bool, problems:Array<String>, summary:String)",
+       "doc": "Structured result returned by `aec.export_package`."
+      }
+     ]
+    },
+    {
+     "name": "AecExportSheetsRequest",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Parameters for `aec.export_sheets`. Provide `path` or `source`, plus `output_path` or `output_dir`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Path to a building `.hxon` file (or variant)."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline building `.hxon` source text."
+      },
+      {
+       "name": "source_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional virtual file path used to resolve `import` directives when `source` is provided."
+      },
+      {
+       "name": "output_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Destination file path (for multi-page PDF or single-sheet PDF/SVG/DXF)."
+      },
+      {
+       "name": "output_dir",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Destination directory for per-sheet SVG/DXF exports or `drawings.pdf`."
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Export format: `\"pdf\"`, `\"svg\"`, or `\"dxf\"`."
+      },
+      {
+       "name": "sheet_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional sheet ID or sheet number (e.g. `\"A101\"`) to export a single sheet instead of the full set."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, output_path:Null<String> = null, output_dir:Null<String> = null, format:String, sheet_id:Null<String> = null)",
+       "doc": "Parameters for `aec.export_sheets`. Provide `path` or `source`, plus `output_path` or `output_dir`."
+      }
+     ]
+    },
+    {
+     "name": "AecExportSheetsResult",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Structured result returned by `aec.export_sheets`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sheet_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sheet_ids",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "sheet_numbers",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(format:String, sheet_count:Int, sheet_ids:Array<String>, sheet_numbers:Array<String>, files:Array<String>)",
+       "doc": "Structured result returned by `aec.export_sheets`."
+      }
+     ]
+    },
+    {
+     "name": "AecFramingHosts",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "total",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "floors",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "cassettes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "general_roofs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "purlins",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(total:Int, walls:Int, floors:Int, cassettes:Int, general_roofs:Int, purlins:Int)"
+      }
+     ]
+    },
+    {
+     "name": "AecFramingSummary",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "member_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "shop_member_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "roof_member_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "total_steel_kg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shop_steel_kg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "roof_steel_kg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hosts",
+       "kind": "var",
+       "signature": ":AecFramingHosts",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(member_count:Int, shop_member_count:Int, roof_member_count:Int, total_steel_kg:Float, shop_steel_kg:Float, roof_steel_kg:Float, hosts:AecFramingHosts)"
+      }
+     ]
+    },
+    {
+     "name": "AecServiceClashItem",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "run",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "segment",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "other",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "overlap_mm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(run:String, segment:Int, other:String, overlap_mm:Float)"
+      }
+     ]
+    },
+    {
+     "name": "AecSiteBuilding",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Site X coordinate in millimetres."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Site Y coordinate in millimetres."
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Site elevation (Z) in millimetres."
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Counterclockwise rotation in degrees."
+      },
+      {
+       "name": "footprint_m2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "floor_area_m2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, x:Float, y:Float, z:Float, yaw:Float, footprint_m2:Float, floor_area_m2:Float)"
+      }
+     ]
+    },
+    {
+     "name": "AecSiteCheckRequest",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Parameters for `aec.site_check`. Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Path to a multi-building `Site` `.hxon` file."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline `Site` `.hxon` source text."
+      },
+      {
+       "name": "source_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional virtual file path used to resolve relative building `source` paths when `source` is provided."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null)",
+       "doc": "Parameters for `aec.site_check`. Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "AecSiteCheckResult",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "doc": "Structured result returned by `aec.site_check`.",
+     "fields": [
+      {
+       "name": "site_id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "site_label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "buildings",
+       "kind": "var",
+       "signature": ":Array<AecSiteBuilding>",
+       "final": true
+      },
+      {
+       "name": "problems",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "plot_area_m2",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "buildable_area_m2",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "total_footprint_m2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "total_floor_area_m2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "coverage_ratio",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "coverage_percent",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "floor_area_ratio",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "budget_inc_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "budget_hired_inc_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "earthworks",
+       "kind": "var",
+       "signature": ":AecSiteEarthworks",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(site_id:String, site_label:String, buildings:Array<AecSiteBuilding>, problems:Array<String>, ok:Bool, plot_area_m2:Null<Float>, buildable_area_m2:Null<Float>, total_footprint_m2:Float, total_floor_area_m2:Float, coverage_ratio:Null<Float>, coverage_percent:Null<Float>, floor_area_ratio:Null<Float>, budget_inc_vat:Float, budget_hired_inc_vat:Float, earthworks:AecSiteEarthworks)",
+       "doc": "Structured result returned by `aec.site_check`."
+      }
+     ]
+    },
+    {
+     "name": "AecSiteEarthworks",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "present",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "grading_cut_m3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "foundation_excavation_m3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "total_excavation_m3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "formation_fill_m3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backfill_m3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "total_fill_m3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "buried_concrete_m3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "channel_cut_m3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "net_balance_m3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "excavation_area_m2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(present:Bool, grading_cut_m3:Float, foundation_excavation_m3:Float, total_excavation_m3:Float, formation_fill_m3:Float, backfill_m3:Float, total_fill_m3:Float, buried_concrete_m3:Float, channel_cut_m3:Float, net_balance_m3:Float, excavation_area_m2:Float)"
+      }
+     ]
+    },
+    {
+     "name": "AecSteelAuditSummary",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "verified_pins",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":Array<AecAuditFinding>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(errors:Int, warnings:Int, verified_pins:Int, summary:String, findings:Array<AecAuditFinding>)"
+      }
+     ]
+    },
+    {
+     "name": "AecSupplyPlanSummary",
+     "kind": "class",
+     "file": "aec/deliverykit/commands/src/AecCommandService.hx",
+     "fields": [
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "items",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "uncovered_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "unused_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "chosen_total_inc_vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(parts:Int, items:Int, uncovered_count:Int, unused_count:Int, chosen_total_inc_vat:Float)"
       }
      ]
     }

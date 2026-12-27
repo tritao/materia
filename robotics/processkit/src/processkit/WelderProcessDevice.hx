@@ -26,16 +26,12 @@ typedef WelderSetpoints = {voltage:Float};
  *   (above zero is on, as a process run emits it), the other two take analogue values.
  */
 class WelderProcessDevice implements ProcessDevice {
-  public final channels:WelderChannels;
-  public final setpoints:WelderSetpoints;
-  final outputs:WelderOutputs;
-  final feedback:WelderFeedback;
   var prepared = false;
 
-  public function new(outputs:WelderOutputs,
-      feedback:WelderFeedback,
-      channels:WelderChannels,
-      setpoints:WelderSetpoints) {
+  public function new(final outputs:WelderOutputs,
+      final feedback:WelderFeedback,
+      public final channels:WelderChannels,
+      public final setpoints:WelderSetpoints) {
     if (outputs == null || feedback == null || channels == null
       || setpoints == null) {
       throw "Welder process device needs outputs, feedback, channels and setpoints";
@@ -51,10 +47,6 @@ class WelderProcessDevice implements ProcessDevice {
       throw "Welder channels must be distinct";
     }
     if (!Math.isFinite(setpoints.voltage) || setpoints.voltage <= 0.0) throw "Welder setpoints need a positive voltage";
-    this.outputs = outputs;
-    this.feedback = feedback;
-    this.channels = channels;
-    this.setpoints = setpoints;
   }
 
   public function prepare():Void {
@@ -76,7 +68,7 @@ class WelderProcessDevice implements ProcessDevice {
 
   public function apply(records:Array<FiredProcessEvent>):Void {
     for (record in records) {
-      var value = record.value;
+      final value = record.value;
       if (record.channel == channels.arc) {
         outputs.setArc(switch value {
           case Digital(on):

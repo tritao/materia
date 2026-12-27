@@ -45,7 +45,7 @@ class JointPathSamples {
         }
       }
     }
-    var metadata:Array<Null<PathPieceMetadata>> = pieces?.copy() ?? [for (_ in 1...s.length) null];
+    final metadata:Array<Null<PathPieceMetadata>> = pieces?.copy() ?? [for (_ in 1...s.length) null];
     if (metadata.length != s.length - 1) throw "Joint path pieces must cover every span";
     this.pieces = metadata;
     this.s = s.copy();
@@ -62,7 +62,7 @@ class JointPathSamples {
   /** Exact constant rows of the admitted Hermite path, including its jets.
       Endpoint positions alone cannot exclude a loop between samples. */
   public function constantJoints():Array<Bool> {
-    var result = [for (_ in 0...jointCount) true];
+    final result = [for (_ in 0...jointCount) true];
     for (sample in 0...s.length) {
       for (joint in 0...jointCount) {
         if (result[joint]) {
@@ -90,7 +90,7 @@ class JointPathSamples {
         break;
       }
     }
-    var alpha = (distance - s[span]) / (s[span + 1] - s[span]);
+    final alpha = (distance - s[span]) / (s[span + 1] - s[span]);
     return [for (joint in 0...jointCount) q[span][joint] + (q[span + 1][joint] - q[span][joint]) * alpha];
   }
 

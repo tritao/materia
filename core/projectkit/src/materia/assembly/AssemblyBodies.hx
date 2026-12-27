@@ -26,27 +26,27 @@ typedef AssemblyBody = {
 class AssemblyBodies {
   /** Bodies in the order their first occurrence appears; only tree joints connect occurrences. */
   public static function of(definition:AssemblyDefinition):Array<AssemblyBody> {
-    var incoming = new Map<String, KinematicJoint>();
+    final incoming = Map<String, KinematicJoint>();
     for (joint in definition.joints) {
       if (joint.role == AssemblyJointRole.Tree) incoming.set(joint.child, joint);
     }
-    var limit = definition.occurrences.length;
+    final limit = definition.occurrences.length;
     function rootOf(id:String):String {
       var current = id;
       for (_ in 0...limit + 1) {
-        var joint = incoming.get(current);
+        final joint = incoming.get(current);
         if (joint == null || joint.type != AssemblyJointType.Fixed) return current;
         current = joint.parent;
       }
       throw 'Assembly joints form a cycle at "$id"';
     }
-    var bodies:Array<AssemblyBody> = [];
-    var byRoot = new Map<String, AssemblyBody>();
+    final bodies:Array<AssemblyBody> = [];
+    final byRoot = Map<String, AssemblyBody>();
     for (occurrence in definition.occurrences) {
-      var root = rootOf(occurrence.id);
+      final root = rootOf(occurrence.id);
       var body = byRoot.get(root);
       if (body == null) {
-        var carrier = incoming.get(root);
+        final carrier = incoming.get(root);
         body = {
           id: root,
           occurrences: [root],
@@ -67,7 +67,7 @@ class AssemblyBodies {
    * capitalised, and segments are joined with " › " (`tool/suctionCup` reads `Tool › Suction cup`).
    */
   public static function displayName(id:String):String {
-    var parts:Array<String> = [];
+    final parts:Array<String> = [];
     for (segment in id.split("/")) {
       if (segment != "") parts.push(words(segment));
     }
@@ -76,22 +76,22 @@ class AssemblyBodies {
 
   /** Role labels for one sibling set. Suffixes distinguish spelling variants without exposing paths. */
   public static function occurrenceLabels(ids:Array<String>):Map<String, String> {
-    var base = new Map<String, String>();
-    var counts = new Map<String, Int>();
+    final base = Map<String, String>();
+    final counts = Map<String, Int>();
     for (id in ids) {
-      var label = displayName(id.splitOnceLast("/")?.after ?? id);
+      final label = displayName(id.splitOnceLast("/")?.after ?? id);
       base.set(id, label);
-      var count = counts.get(label);
+      final count = counts.get(label);
       counts.set(label, count == null ? 1 : count + 1);
     }
-    var ordered = ids.copy();
+    final ordered = ids.copy();
     std.Comparison.sort(ordered);
-    var result = new Map<String, String>();
-    var used = new Map<String, Bool>();
+    final result = Map<String, String>();
+    final used = Map<String, Bool>();
     for (id in ordered) {
-      var label = base.get(id);
+      final label = base.get(id);
       if (label == null) throw 'Missing occurrence label "$id"';
-      var count = counts.get(label);
+      final count = counts.get(label);
       var shown = label;
       if (count != null && count > 1) {
         var index = 1;
@@ -107,7 +107,7 @@ class AssemblyBodies {
   static function isDigit(c:String):Bool {
     final bytes = c.utf8Bytes();
     if (bytes.length != 1) return false;
-    var code = bytes.get(0);
+    final code = bytes.get(0);
     return code >= 48 && code <= 57;
   }
 
@@ -115,29 +115,29 @@ class AssemblyBodies {
 
   /** Splits at a capital after a lower-case letter and at every letter/digit change. */
   static function words(segment:String):String {
-    var out = new StringBuilder();
+    final out = StringBuilder();
     var previous = "";
-    var chars = [for (idx in segment.indices()) segment.slice(idx, segment.indexAfter(idx))];
+    final chars = [for (idx in segment.indices()) segment.slice(idx, segment.indexAfter(idx))];
     for (index in 0...chars.length) {
-      var c = chars[index];
+      final c = chars[index];
       if (c == "-" || c == "_") {
         out.append(" ");
         previous = " ";
         continue;
       }
-      var next = index + 1 < chars.length ? chars[index + 1] : "";
-      var boundary = previous != ""
+      final next = index + 1 < chars.length ? chars[index + 1] : "";
+      final boundary = previous != ""
         && previous != " "
         && ((isUpper(c) && (!isUpper(previous) || next != next.toUpperCase())) || isDigit(c) != isDigit(previous));
       if (boundary) out.append(" ");
       out.append(c.toLowerCase());
       previous = c;
     }
-    var tokens = [for (token in out.toString().split(" ")) if (token != "")
+    final tokens = [for (token in out.toString().split(" ")) if (token != "")
       token == "x" || token == "y" || token == "z" ? token.toUpperCase() : token];
-    var text = tokens.join(" ");
+    final text = tokens.join(" ");
     if (text == "") return "";
-    var afterFirst = text.indexAfter(text.startIndex());
+    final afterFirst = text.indexAfter(text.startIndex());
     return text.slice(text.startIndex(), afterFirst).toUpperCase() + text.slice(afterFirst);
   }
 }

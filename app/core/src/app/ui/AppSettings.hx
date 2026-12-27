@@ -43,17 +43,17 @@ class AppSettings {
 
   /** A registry holding every setting the editor defines. */
   public static function registry():SettingsRegistry {
-    var registry = new SettingsRegistry();
+    final registry = SettingsRegistry();
     define(registry);
     return registry;
   }
 
   public static function define(registry:SettingsRegistry):Void {
-    var startPage = new SettingOptions();
+    final startPage = SettingOptions();
     startPage.tooltip = "Open the Start page when Materia starts without a file to open.";
     registry.define(SHOW_START_PAGE, PropertyType.Bool, PropertyValue.Bool(true), startPage);
 
-    var antialiasing = new SettingOptions {
+    final antialiasing = SettingOptions {
       label = "Anti-Aliasing Samples",
       tooltip = "Samples per pixel for edges in the 3D viewport; 1 turns anti-aliasing off.",
       minimum = 1,
@@ -65,27 +65,27 @@ class AppSettings {
       PropertyValue.Int(AppPreferences.DEFAULT_ANTIALIASING),
       antialiasing);
 
-    var scheme = new SettingOptions();
-    scheme.options = [new PropertyOption("light", "Light"), new PropertyOption("dark", "Dark")];
+    final scheme = SettingOptions();
+    scheme.options = [PropertyOption("light", "Light"), PropertyOption("dark", "Dark")];
     registry.define(COLOR_SCHEME, PropertyType.Enum, PropertyValue.Enum("light"), scheme);
 
-    var lighting = new SettingOptions {
+    final lighting = SettingOptions {
       tooltip = "How the 3D viewport lights the scene.",
       options = [
-        new PropertyOption("studio", "Studio"),
-        new PropertyOption("soft", "Soft"),
-        new PropertyOption("contrast", "Contrast")
+        PropertyOption("studio", "Studio"),
+        PropertyOption("soft", "Soft"),
+        PropertyOption("contrast", "Contrast")
       ]
     };
     registry.define(LIGHTING, PropertyType.Enum, PropertyValue.Enum("studio"), lighting);
 
-    var printer = new SettingOptions {
+    final printer = SettingOptions {
       label = "Moonraker Address",
       tooltip =
         "The host (and port, 7125 unless given) of the Klipper printer that Upload G-code and Upload and print… talk to."
     };
     registry.define(PRINTER_ENDPOINT, PropertyType.Text, PropertyValue.Text(""), printer);
-    var config = new SettingOptions {
+    final config = SettingOptions {
       label = "Klipper Config File",
       tooltip =
         "The printer.cfg that Install Klipper config uploads to the printer, restarts Klipper on, and reads back."
@@ -93,12 +93,12 @@ class AppSettings {
     registry.define(PRINTER_CONFIG, PropertyType.Text, PropertyValue.Text(""), config);
 
     registry.define(GRID_VISIBLE, PropertyType.Bool, PropertyValue.Bool(true));
-    var threads = new SettingOptions {
+    final threads = SettingOptions {
       label = "Show Cosmetic Threads",
       tooltip = "Draw the nominal threads on named bore and shank faces."
     };
     registry.define(COSMETIC_THREADS, PropertyType.Bool, PropertyValue.Bool(true), threads);
-    var overlays = new SettingOptions {
+    final overlays = SettingOptions {
       label = "Show Viewport Overlays",
       tooltip = "Show enabled inspection annotations and live mission overlays."
     };
@@ -122,16 +122,16 @@ class AppSettings {
         tooltip: "Reveal inspection aids hidden behind machine geometry."
       }
     ]) {
-      var option = new SettingOptions {label = entry.label, tooltip = entry.tooltip};
+      final option = SettingOptions {label = entry.label, tooltip = entry.tooltip};
       registry.define(entry.path, PropertyType.Bool, PropertyValue.Bool(false), option);
     }
-    var collisions = new SettingOptions {
+    final collisions = SettingOptions {
       label = "Show Collisions",
       tooltip =
         "While editing, tint objects that collide red and objects nearer than the near distance amber, and join their closest points."
     };
     registry.define(COLLISIONS_VISIBLE, PropertyType.Bool, PropertyValue.Bool(true), collisions);
-    var near = new SettingOptions {
+    final near = SettingOptions {
       label = "Near Distance",
       tooltip = "Objects closer than this are shown as near.",
       minimum = 0.0,
@@ -140,10 +140,10 @@ class AppSettings {
       unit = "mm"
     };
     registry.define(COLLISION_NEAR, PropertyType.Float, PropertyValue.Float(10.0), near);
-    var snap = new SettingOptions();
+    final snap = SettingOptions();
     snap.tooltip = "Round dragged and placed objects to the grid spacing.";
     registry.define(GRID_SNAP, PropertyType.Bool, PropertyValue.Bool(false), snap);
-    var spacing = new SettingOptions {minimum = 0.01, maximum = 10.0, step = 0.01, unit = "m"};
+    final spacing = SettingOptions {minimum = 0.01, maximum = 10.0, step = 0.01, unit = "m"};
     registry.define(GRID_SPACING, PropertyType.Float, PropertyValue.Float(EditorGrid.STEP), spacing);
   }
 }

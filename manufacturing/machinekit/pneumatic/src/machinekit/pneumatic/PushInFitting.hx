@@ -28,11 +28,11 @@ typedef PushInFittingRow = {
 /** A threaded push-in fitting from a maker's catalogue: thread to tube OD. Cylindrical envelope and centre/inertia
  * are approximations; the published weight is retained. */
 class PushInFitting extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<PushInFittingRow>>();
+  static final table = machinekit.cache.Once<Catalog<PushInFittingRow>>();
   public final spec:PushInFittingRow;
 
   public static function catalog():Catalog<PushInFittingRow> {
-    return table.get(() -> new Catalog("push-in fitting",
+    return table.get(() -> Catalog("push-in fitting",
       row -> row.designation,
       [{
         maker: "Schmalz",
@@ -55,11 +55,11 @@ class PushInFitting extends MachineComponent {
   }
 
   public function new(designation:String) {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(row.designation, '${row.maker} ${row.label} vacuum fitting', "brass");
     this.spec = row;
     if (isExactly(PushInFitting)) {
-      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", catalog().metadata(designation).source)));
     }
@@ -67,19 +67,21 @@ class PushInFitting extends MachineComponent {
     addPort({name: "hose", kind: Vacuum, role: Consumer, iface: PushIn(row.tubeOdMm), required: true});
     addPort({name: "thread", kind: Vacuum, role: Supply, iface: Thread(row.thread), required: false});
     addBridge("hose", "thread");
-    var r = row.envelopeDiameterMm / 2, h = row.envelopeLengthMm, m = row.massKg;
-    var transverse = m * (3 * r * r + h * h) / 12;
-    declareMass(m, new Vector(0, 0, -h / 2), new InertiaTensor(transverse, 0, 0, transverse, 0, m * r * r / 2));
+    final r = row.envelopeDiameterMm / 2;
+    final h = row.envelopeLengthMm;
+    final m = row.massKg;
+    final transverse = m * (3 * r * r + h * h) / 12;
+    declareMass(m, Vector(0, 0, -h / 2), InertiaTensor(transverse, 0, 0, transverse, 0, m * r * r / 2));
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.pneumatic.push-in-fitting",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.pneumatic.push-in-fitting",
       [ComponentRecipeSupport.catalog("designation", PushInFitting.catalog(), "10.08.02.00203")],
-      v -> new PushInFitting(v.token("designation")),
+      v -> PushInFitting(v.token("designation")),
       true).procured(v -> {
-        var row = catalog().get(v.token("designation"));
+        final row = catalog().get(v.token("designation"));
         return Buy(row.maker, row.designation, null);
       }));
   }
@@ -87,7 +89,7 @@ class PushInFitting extends MachineComponent {
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return isExactly(PushInFitting) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setToken("designation",
     spec.designation).setToken("material",
     materialSpec());

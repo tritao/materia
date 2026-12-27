@@ -44,7 +44,7 @@ class AsyncExportTests {
   static inline final LIMIT_SECONDS = 300.0;
 
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception(message);
+    if (!ok) throw Exception(message);
   }
 
   public static function main():Int {
@@ -90,7 +90,7 @@ class AsyncExportTests {
 
   /** Runs `work` as the panels do and polls until its result arrives. */
   static function through(events:EventPump, escaping work:() -> Result<Void, String>):Result<Void, String> {
-    final exports = new BackgroundExport();
+    final exports = BackgroundExport();
     final results:Array<Result<Void, String>> = [];
     exports.run(events, "Exporting…", work, result -> {
       check(!exports.running, "an export has ended when it reports its result");
@@ -105,12 +105,12 @@ class AsyncExportTests {
   static function written(events:EventPump, what:String, escaping work:() -> Result<Void, String>):Void
     switch through(events, work) {
       case Ok():
-      case Err(reason): throw new Exception('$what: $reason');
+      case Err(reason): throw Exception('$what: $reason');
     }
 
   static function refused(events:EventPump, path:String, reason:String, escaping work:() -> Result<Void, String>):Void {
     switch through(events, work) {
-      case Ok(): throw new Exception('$path was accepted');
+      case Ok(): throw Exception('$path was accepted');
       case Err(given): check(given.contains(reason), '$path was refused with "$given"');
     }
     check(Files.metadata(path).isErr(), 'a refused export writes nothing to $path');
@@ -118,11 +118,11 @@ class AsyncExportTests {
 
   /** One export at a time, and a thrown error ends the export instead of leaving it running. */
   static function queue(events:EventPump):Void {
-    switch through(events, () -> throw new Exception("disk gone")) {
+    switch through(events, () -> throw Exception("disk gone")) {
       case Err(reason): check(reason == "disk gone", 'a thrown error is the result, not "$reason"');
-      case Ok(): throw new Exception("a thrown error counted as success");
+      case Ok(): throw Exception("a thrown error counted as success");
     }
-    final exports = new BackgroundExport();
+    final exports = BackgroundExport();
     final order:Array<String> = [];
     exports.run(events, "First", () -> Ok(), _ -> order.push("first"));
     exports.run(events, "Second", () -> Ok(), result -> order.push(result.isErr() ? "refused" : "second"));
@@ -136,7 +136,8 @@ class AsyncExportTests {
     final plan = Plan.load(house).unwrap();
     final pages = plan.binding.value.sheet;
     check(pages.length > 1, "the house has a drawing set");
-    final single = folder.join("sheet.pdf").toString(), all = folder.join("set.pdf").toString();
+    final single = folder.join("sheet.pdf").toString();
+    final all = folder.join("set.pdf").toString();
     for (id in [pages[0].header.id, null]) {
       final path = id == null ? all : single;
       final direct = path + ".direct.pdf";
@@ -168,7 +169,8 @@ class AsyncExportTests {
 
   /** The renderer stamps each file with its time and an ID made from it. Everything else must be equal. */
   static function samePdf(path:String, direct:String):Void {
-    final a = Files.read(path).unwrap(), b = Files.read(direct).unwrap();
+    final a = Files.read(path).unwrap();
+    final b = Files.read(direct).unwrap();
     check(a.length > 1000 && a.getString(0, 5) == "%PDF-", '$path is a PDF');
     check(a.length == b.length, '$path has ${a.length} bytes, not ${b.length}');
     var different = 0;
@@ -184,7 +186,8 @@ class AsyncExportTests {
     final framed = source("aec/framingkit/examples/automatic-walls.hxon");
     check(BuildingIfc.hasFraming(framingkit.authoring.FramingPipeline.load(framed).unwrap().building),
       "the framing example has steel framing");
-    final without = folder.join("plain.ifc").toString(), with = folder.join("framed.ifc").toString();
+    final without = folder.join("plain.ifc").toString();
+    final with = folder.join("framed.ifc").toString();
     sameIfc(events, framed, without, false);
     sameIfc(events, framed, with, true);
     check(text(with).contains("IFCMEMBER(") && !text(without).contains("IFCMEMBER("),
@@ -198,7 +201,7 @@ class AsyncExportTests {
     final nameAt = content.find("FILE_NAME(");
     final name = nameAt == null ? "" : content.slice(nameAt);
     final time = name.split("'")[3];
-    final live = new LiveModel(framingkit.authoring.FramingPipeline.load(source).unwrap().building);
+    final live = LiveModel(framingkit.authoring.FramingPipeline.load(source).unwrap().building);
     defer live.close();
     final lines = content.split("\n");
     final direct = BuildingIfc.encode(live, timestamp: time, withFraming: framed).split("\n");
@@ -230,7 +233,8 @@ class AsyncExportTests {
   static function framing(events:EventPump, folder:Path):Void {
     final house = source("aec/framingkit/examples/automatic-walls.hxon");
     final building = framingkit.authoring.FramingPipeline.load(house).unwrap().building;
-    final cuts = folder.join("cuts.csv").toString(), machining = folder.join("machining.csv").toString();
+    final cuts = folder.join("cuts.csv").toString();
+    final machining = folder.join("machining.csv").toString();
     written(events, "Framing cut list",
       () -> FramingInspector.saveCsv(house, cuts, loaded -> SteelFraming.cutList(loaded)));
     written(events, "Framing machining",
@@ -243,9 +247,9 @@ class AsyncExportTests {
   static function schedules(events:EventPump, folder:Path):Void {
     final house = source("aec/archkit/examples/house.hxon");
     final plan = Plan.load(house).unwrap();
-    final materials = new QuantitySchedule(plan.building).summarize();
-    final rooms = new RoomSchedule(plan, new RoomQuery());
-    final doors = new OpeningSchedule(plan, new OpeningQuery("doors"));
+    final materials = QuantitySchedule(plan.building).summarize();
+    final rooms = RoomSchedule(plan, RoomQuery());
+    final doors = OpeningSchedule(plan, OpeningQuery("doors"));
     check(materials.rows.length > 0 && rooms.count > 0 && doors.count > 0, "the house fills every schedule");
     final path = folder.join("schedule.csv").toString();
     written(events, "Quantities", () -> QuantityPanel.saveSchedule(null, null, materials, null, path));
@@ -272,9 +276,10 @@ class AsyncExportTests {
       framingkit.authoring.FramingPipeline.loadFile(RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon"))
       .unwrap();
     final measures = HousingMeasures.read(plan).unwrap();
-    final cost = new HousingCost(measures, HousingPrices.parse(HousingPrices.defaults()).unwrap());
-    final layout = measures.panels ?? throw new Exception("The study has no roof panels");
-    final path = folder.join("costs.csv").toString(), cuts = folder.join("panels.csv").toString();
+    final cost = HousingCost(measures, HousingPrices.parse(HousingPrices.defaults()).unwrap());
+    final layout = measures.panels ?? throw Exception("The study has no roof panels");
+    final path = folder.join("costs.csv").toString();
+    final cuts = folder.join("panels.csv").toString();
     written(events, "Costs", () -> HousingCostState.saveCsv(cost, measures, false, path));
     written(events, "Roof panels", () -> HousingCostState.saveCsv(cost, measures, true, cuts));
     check(text(path) == cost.csv(measures), "the cost comparison matches");
@@ -282,13 +287,14 @@ class AsyncExportTests {
   }
 
   static function flatPatterns(events:EventPump, folder:Path):Void {
-    final corners = [new Vec2(0, 0), new Vec2(60, 0), new Vec2(60, 40), new Vec2(0, 40)];
+    final corners = [Vec2(0, 0), Vec2(60, 0), Vec2(60, 40), Vec2(0, 40)];
     final entities = [for (i in 0...corners.length)
       DrawingEntity.Curve(DrawingLayer.Outline, Segment.line(corners[i], corners[(i + 1) % corners.length]))];
-    entities.push(DrawingEntity.Curve(DrawingLayer.Outline, Segment.arc(new Vec2(30, 20), 5, 0, 2 * Math.PI)));
-    entities.push(DrawingEntity.Label(DrawingLayer.Text, new Vec2(5, 5), 2.5, "B1 UP 90 deg"));
-    final drawing = new Drawing2D(entities);
-    final dxf = folder.join("flat.dxf").toString(), svg = folder.join("flat.svg").toString();
+    entities.push(DrawingEntity.Curve(DrawingLayer.Outline, Segment.arc(Vec2(30, 20), 5, 0, 2 * Math.PI)));
+    entities.push(DrawingEntity.Label(DrawingLayer.Text, Vec2(5, 5), 2.5, "B1 UP 90 deg"));
+    final drawing = Drawing2D(entities);
+    final dxf = folder.join("flat.dxf").toString();
+    final svg = folder.join("flat.svg").toString();
     written(events, "DXF", () -> SceneCadFeatures.saveDrawing(drawing, dxf, false));
     written(events, "SVG", () -> SceneCadFeatures.saveDrawing(drawing, svg, true));
     check(text(dxf) == Dxf.write(drawing) && text(svg) == Svg.write(drawing), "the flat patterns match");
@@ -303,13 +309,13 @@ class AsyncExportTests {
       "a changed source is reported");
     final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, folder.join("workspace.json").toString(), null, null, null, null, null,
+    final editor = ReferenceEditorApp(fonts, folder.join("workspace.json").toString(), null, null, null, null, null,
       null, true);
     defer editor.dispose();
     final copy = folder.join("house.hxon").toString();
     Files.writeText(copy, source("aec/archkit/examples/house.hxon")).unwrap();
     editor.documents.requestOpenPath(copy);
-    final editing:ArchitectureSession = editor.session.architecture ?? throw new Exception("No building");
+    final editing:ArchitectureSession = editor.session.architecture ?? throw Exception("No building");
     final exported = editing.plan;
     SheetInspector.finish(editing, exported, "house.pdf", [], Ok());
     check(editing.sheets.exported == "Saved house.pdf", "an unchanged building needs no warning");

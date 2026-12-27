@@ -27,25 +27,21 @@ struct ProductionLimits {
 
   public function validate():Void {
     for (n in [deck, payload, shortBar, longBar, kerf, trim, startLoss, extra]) {
-      if (!n.isFinite() || n < 0) throw new Exception("Expected finite non-negative production limits");
+      if (!n.isFinite() || n < 0) throw Exception("Expected finite non-negative production limits");
     }
     if (deck == 0 || payload == 0 || shortBar <= trim + kerf || longBar < shortBar || (extra != 0 && extra <= longBar))
-      throw new Exception("Check deck, payload, stock lengths and cutting allowances");
+      throw Exception("Check deck, payload, stock lengths and cutting allowances");
   }
 }
 
 class ProductionPiece {
-  public final family:PartFamily;
-  public final part:ShopPart;
   public final length:Float;
   public final span:Float;
   public final kg:Float;
   public final key:String;
   public var dispatch:String = "";
 
-  public function new(family:PartFamily, part:ShopPart) {
-    this.family = family;
-    this.part = part;
+  public function new(public final family:PartFamily, public final part:ShopPart) {
     final member = part.entry.member;
     length = member.length;
     span = member.sheetPiece == null ? length : Math.max(length, member.sheetPiece.blank);
@@ -70,7 +66,7 @@ class StockBar {
   }
 
   public function finish(lengths:Array<Float>):Void {
-    length = lengths.find(n -> used <= n) ?? throw new Exception("Bar exceeds usable length");
+    length = lengths.find(n -> used <= n) ?? throw Exception("Bar exceeds usable length");
   }
 }
 
@@ -113,8 +109,8 @@ class ProductionBatch {
       }
       if (best == null) {
         final stock = lengths.find(n -> n >= limit && n >= need + rules.trim)
-          ?? throw new Exception("Missing stock size");
-        best = new StockBar(stock, rules.trim);
+          ?? throw Exception("Missing stock size");
+        best = StockBar(stock, rules.trim);
         result.push(best);
       }
       best.add(piece, rules.kerf);
@@ -130,7 +126,8 @@ class ProductionBatch {
   }
 
   static function better(option:Array<StockBar>, previous:Array<StockBar>):Bool {
-    final a = total(option), b = total(previous);
+    final a = total(option);
+    final b = total(previous);
     return a < b || (a == b && option.length < previous.length);
   }
 
@@ -138,7 +135,7 @@ class ProductionBatch {
     final perMm = families[0].kgPerMetre / 1000;
     final isolated:Array<StockBar> = [];
     for (f in families) {
-      final group = [for (part in f.parts) new ProductionPiece(f, part)];
+      final group = [for (part in f.parts) ProductionPiece(f, part)];
       group.sort((a, b) -> std.Comparison.compare(a.key, b.key));
       for (piece in group) {
         pieces.push(piece);
@@ -190,8 +187,6 @@ class ProductionPlan {
   public final batches:Array<ProductionBatch> = [];
   public final loads:Array<DispatchLoad> = [];
   public final held:Array<ProductionPiece> = [];
-  public final limits:ProductionLimits;
-  public final audit:ManufacturingAudit;
   public private(set) var stockHolds = 0;
   public private(set) var channelKg = 0.0;
   public private(set) var orderedKg = 0.0;
@@ -200,14 +195,12 @@ class ProductionPlan {
   public private(set) var trimKg = 0.0;
   public private(set) var tailKg = 0.0;
 
-  public function new(audit:ManufacturingAudit, limits:ProductionLimits) {
+  public function new(public final audit:ManufacturingAudit, public final limits:ProductionLimits) {
     limits.validate();
-    this.limits = limits;
-    this.audit = audit;
     final byStock:Map<String, ProductionBatch> = [];
     final shipping:Array<ProductionPiece> = [];
     for (family in audit.families) {
-      final batch = byStock.get(family.stock) ?? new ProductionBatch(family);
+      final batch = byStock.get(family.stock) ?? ProductionBatch(family);
       batch.families.push(family);
       byStock.set(family.stock, batch);
     }
@@ -236,7 +229,7 @@ class ProductionPlan {
       var index = 0;
       while (index < loads.length && loads[index].kg + piece.kg > limits.payload) index++;
       if (index == loads.length) {
-        loads.push(new DispatchLoad());
+        loads.push(DispatchLoad());
       }
       final load = loads[index];
       load.kg += piece.kg;
@@ -249,7 +242,7 @@ class ProductionPlan {
   static function number(v:Float):Float return v.roundTo(6);
 
   public function schedule():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("batch,profile,family,storey,host,member,mark,length_mm,kg,route,bar,stock_mm,start_mm,tail_mm,span_mm,dispatch\n");
     for (i in 0...batches.length) {
       final batch = batches[i];

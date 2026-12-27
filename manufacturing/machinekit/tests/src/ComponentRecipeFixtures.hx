@@ -8,7 +8,7 @@ class ComponentRecipeFixtures {
     == machinekit.tooling.ToolingSourceCasting.recipeType().id;
 
   public static function values(type:ComponentType):ComponentValues {
-    var overrides = new ComponentValues();
+    final overrides = ComponentValues();
     if (type.id == machinekit.structural.CastInsert.recipeType().id) {
       overrides.setToken("role",
         materia.casting.InsertSpec.InsertRole.GenericMount);

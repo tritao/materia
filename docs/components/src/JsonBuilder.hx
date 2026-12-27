@@ -11,7 +11,7 @@ class JsonBuilder {
   public function new() {}
 
   public function put(name:String, value:JsonValue):JsonBuilder {
-    fields.push(new JsonField(name, value));
+    fields.push(JsonField(name, value));
     return this;
   }
 

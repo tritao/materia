@@ -31,8 +31,8 @@ class PreviewPerformanceTrace {
       started = -1.0;
       return;
     }
-    var now = Clock.unixTime();
-    var frame = simulation.capturePresentationSnapshot();
+    final now = Clock.unixTime();
+    final frame = simulation.capturePresentationSnapshot();
     // Reset/rewind starts a new measurement rather than producing a negative ratio.
     if (started < 0.0 || frame.simulationTime < lastSimulation) {
       started = now;
@@ -54,27 +54,28 @@ class PreviewPerformanceTrace {
   }
 
   function report(simulation:ApplicationSimulation, now:Float, state:String):Void {
-    var elapsed = now - started, window = now - windowStarted;
-    var advanced = lastSimulation - initialSimulation;
+    final elapsed = now - started;
+    final window = now - windowStarted;
+    final advanced = lastSimulation - initialSimulation;
     // A cell may run a program on each controller; each is named only when there are several.
-    var missions = [for (member in simulation.membersOf(MissionSessionProvider.ID)) member as? MissionPlayer
-      ?? throw new Exception("Expected MissionPlayer session member")];
-    var labels = [for (mission in missions) {
-      var status = mission.presentation.status.detail;
+    final missions = [for (member in simulation.membersOf(MissionSessionProvider.ID)) member as? MissionPlayer
+      ?? throw Exception("Expected MissionPlayer session member")];
+    final labels = [for (mission in missions) {
+      final status = mission.presentation.status.detail;
       missions.length == 1 ? status : (mission.mission.controllerId ?? mission.robotId()) + ": " + status;
     }];
-    var label = labels.length == 0 ? null : labels.join(" | ");
+    final label = labels.length == 0 ? null : labels.join(" | ");
     println("PREVIEW_DESKTOP " + Json.print(JsonValue.Object(JsonObject.of([
-      new JsonField("state", JsonValue.Text(state)),
-      new JsonField("wallSeconds", JsonValue.Number(elapsed)),
-      new JsonField("simulationSeconds", JsonValue.Number(advanced)),
-      new JsonField("playbackRatio", JsonValue.Number(elapsed > 0.0 ? advanced / elapsed : 0.0)),
-      new JsonField("renderedFrames", JsonValue.Integer(Int64.ofInt(frames))),
-      new JsonField("windowSeconds", JsonValue.Number(window)),
-      new JsonField("windowRenderedFrames", JsonValue.Integer(Int64.ofInt(windowFrames))),
-      new JsonField("windowFramesPerSecond", JsonValue.Number(window > 0.0 ? windowFrames / window : 0.0)),
-      new JsonField("maximumFrameGapSeconds", JsonValue.Number(maximumGap)),
-      new JsonField("mission", label == null ? JsonValue.Null : JsonValue.Text(label))
+      JsonField("state", JsonValue.Text(state)),
+      JsonField("wallSeconds", JsonValue.Number(elapsed)),
+      JsonField("simulationSeconds", JsonValue.Number(advanced)),
+      JsonField("playbackRatio", JsonValue.Number(elapsed > 0.0 ? advanced / elapsed : 0.0)),
+      JsonField("renderedFrames", JsonValue.Integer(Int64.ofInt(frames))),
+      JsonField("windowSeconds", JsonValue.Number(window)),
+      JsonField("windowRenderedFrames", JsonValue.Integer(Int64.ofInt(windowFrames))),
+      JsonField("windowFramesPerSecond", JsonValue.Number(window > 0.0 ? windowFrames / window : 0.0)),
+      JsonField("maximumFrameGapSeconds", JsonValue.Number(maximumGap)),
+      JsonField("mission", label == null ? JsonValue.Null : JsonValue.Text(label))
     ]))));
     windowStarted = now;
     windowFrames = 0;

@@ -49,17 +49,17 @@ typedef ScrewSupportRow = {
 
 /** BK/BF/EF/FK/FF supports from the Vallder tables and pinned CAD, with HZMotion's reviewed drawings and STEP files. */
 class ScrewSupportCatalog {
-  static final cache = new machinekit.cache.Once<Map<String, ScrewSupportRow>>();
+  static final cache = machinekit.cache.Once<Map<String, ScrewSupportRow>>();
 
   public static function models():Array<String> return VallderSupportData.models().concat(["EF12"]);
 
   public static function get(model:String):ScrewSupportRow {
-    var rows = cache.get(() -> {
-      var built:Map<String, ScrewSupportRow> = [];
+    final rows = cache.get(() -> {
+      final built:Map<String, ScrewSupportRow> = [];
       for (name in models()) built.set(name, build(name));
       return built;
     });
-    var row = rows.get(model);
+    final row = rows.get(model);
     if (row == null) throw "Support needs interface review: " + model;
     return row;
   }
@@ -102,9 +102,10 @@ class ScrewSupportCatalog {
   };
 
   static function build(model:String):ScrewSupportRow {
-    var hzmotion = hzmotionSource(model);
+    final hzmotion = hzmotionSource(model);
     if (model == "EF12") {
-      var s = HzMotionCatalog.get(model), holes = s.baseHoles;
+      final s = HzMotionCatalog.get(model);
+      final holes = s.baseHoles;
       if (hzmotion == null) throw 'Missing HZMotion source for "$model"';
       return {
         model: model,
@@ -121,9 +122,9 @@ class ScrewSupportCatalog {
         sources: [hzmotion]
       };
     }
-    var v = VallderSupportData.get(model),
-      fixed = model.startsWith("BK") || model.startsWith("FK");
-    var sources:Array<ScrewSupportSource> = [{
+    final v = VallderSupportData.get(model);
+    final fixed = model.startsWith("BK") || model.startsWith("FK");
+    final sources:Array<ScrewSupportSource> = [{
       maker: "Vallder",
       reference: "https://vallder.com/",
       sku: v.sku,
@@ -134,7 +135,7 @@ class ScrewSupportCatalog {
       holeDiameter: v.clearance
     }];
     if (hzmotion != null) sources.push(hzmotion);
-    var hzBearing = hzmotion != null ? HzMotionCatalog.get(model).bearing : null;
+    final hzBearing = hzmotion != null ? HzMotionCatalog.get(model).bearing : null;
     return {
       model: model,
       bore: v.bore,
@@ -162,18 +163,20 @@ class ScrewSupportCatalog {
     })) {
       return null;
     }
-    var s = HzMotionCatalog.get(model), base = s.family != "FK";
-    var toSupport = base ? AssemblyFrames.translation(0, -s.shaftHeight, -s.length / 2) : AssemblyFrames.identity();
-    var holeDiameter = s.baseHoles.length > 0 ? s.baseHoles[0].diameter : 4.5;
+    final s = HzMotionCatalog.get(model);
+    final base = s.family != "FK";
+    final toSupport = base ? AssemblyFrames.translation(0, -s.shaftHeight, -s.length / 2) : AssemblyFrames.identity();
+    final holeDiameter = s.baseHoles.length > 0 ? s.baseHoles[0].diameter : 4.5;
     if (HzMotionCatalog.cadModels().contains(model)) {
-      var asset = HzMotionCatalog.cadAsset(model), t = asset.translation;
-      var boltSeat:Null<Float> = asset.interfaces != null && asset.interfaces.boltSeatY != null
+      final asset = HzMotionCatalog.cadAsset(model);
+      final t = asset.translation;
+      final boltSeat:Null<Float> = asset.interfaces != null && asset.interfaces.boltSeatY != null
         ? asset.interfaces.boltSeatY : null;
       // The DIN 471 ring's groove, measured on the pinned BF STEP files (foot frame z 14 and 14.5). The STEP also
       // models the ring loose, as supplied, as its third solid: the ring is its own part in an assembly.
-      var ringSeatZ:Null<Float> = model == "BF12" ? 14 - s.length / 2
+      final ringSeatZ:Null<Float> = model == "BF12" ? 14 - s.length / 2
         : model == "BF15" ? 14.5 - s.length / 2 : null;
-      var unitSolids:Null<Int> = model == "BF12" || model == "BF15" ? 2 : null;
+      final unitSolids:Null<Int> = model == "BF12" || model == "BF15" ? 2 : null;
       return {
         maker: "HZMotion",
         reference: HzMotionCatalog.sourceUrl(model),

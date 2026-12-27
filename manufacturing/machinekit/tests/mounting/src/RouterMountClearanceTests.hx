@@ -8,57 +8,59 @@ import machinekit.component.PartRecordings;
  * not a claim that an approved detailed mount exists. Frozen CAD is untouched. */
 class RouterMountClearanceTests {
   static function blank(b:Null<std.json.JsonValue>):Part {
-    var minX = materia.casting.CastingRecordCodec.number(b, "minX");
-    var maxX = materia.casting.CastingRecordCodec.number(b, "maxX");
-    var minY = materia.casting.CastingRecordCodec.number(b, "minY");
-    var maxY = materia.casting.CastingRecordCodec.number(b, "maxY");
-    var minZ = materia.casting.CastingRecordCodec.number(b, "minZ");
-    var maxZ = materia.casting.CastingRecordCodec.number(b, "maxZ");
+    final minX = materia.casting.CastingRecordCodec.number(b, "minX");
+    final maxX = materia.casting.CastingRecordCodec.number(b, "maxX");
+    final minY = materia.casting.CastingRecordCodec.number(b, "minY");
+    final maxY = materia.casting.CastingRecordCodec.number(b, "maxY");
+    final minZ = materia.casting.CastingRecordCodec.number(b, "minZ");
+    final maxZ = materia.casting.CastingRecordCodec.number(b, "maxZ");
     return PartRecordings.evaluate(doc -> doc.translate(doc.block(maxX - minX, maxY - minY, maxZ - minZ),
       (maxX + minX) / 2, (maxY + minY) / 2, (maxZ + minZ) / 2));
   }
   public static function main():Void {
-    var input = std.process.Environment.variable("ROUTER_MOUNT_SCREEN"),
-      output = std.process.Environment.variable("ROUTER_MOUNT_NATIVE");
+    final input = std.process.Environment.variable("ROUTER_MOUNT_SCREEN");
+    final output = std.process.Environment.variable("ROUTER_MOUNT_NATIVE");
     if (input == null || output == null) throw "Set absolute ROUTER_MOUNT_SCREEN and ROUTER_MOUNT_NATIVE paths";
-    var plan = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(input).unwrap()),
-      rows:Array<std.json.JsonValue> = [];
-    var beds = plan.array("beds");
+    final plan = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(input).unwrap());
+    final rows:Array<std.json.JsonValue> = [];
+    final beds = plan.array("beds");
     if (beds == null) throw "Router mount screen missing beds";
     for (bed in beds) {
-      var bedMm = materia.casting.CastingRecordCodec.number(bed, "bedMm");
-      var router = new SheetRouter(new SheetRouterSpec(bedMm));
-      var state = new AssemblyState(router.definition());
-      var flags = bed.asObject()?.array("nativeChecksRequired");
+      final bedMm = materia.casting.CastingRecordCodec.number(bed, "bedMm");
+      final router = SheetRouter(SheetRouterSpec(bedMm));
+      final state = AssemblyState(router.definition());
+      final flags = bed.asObject()?.array("nativeChecksRequired");
       if (flags == null) throw "Router mount screen missing nativeChecksRequired";
-      var candidates:Map<String, Part> = [], validated:Map<String, Bool> = [], cache = new PosedParts();
+      final candidates:Map<String, Part> = [];
+      final validated:Map<String, Bool> = [];
+      final cache = PosedParts();
       defer {
         for (p in candidates) p.close();
         cache.close();
       }
       for (flag in flags) {
-        var fields = flag.asObject(),
-          side = fields?.string("side"),
-          candidate = fields?.string("candidate"),
-          existingMember = fields?.string("existingMember");
+        final fields = flag.asObject();
+        final side = fields?.string("side");
+        final candidate = fields?.string("candidate");
+        final existingMember = fields?.string("existingMember");
         if (side == null || candidate == null || existingMember == null)
           throw "Router mount flag missing side, candidate, or existingMember";
-        var key = side + "/" + candidate;
+        final key = side + "/" + candidate;
         if (!candidates.exists(key)) {
           candidates.set(key,
             blank(materia.casting.CastingRecordCodec.field(materia.casting.CastingRecordCodec
             .field(materia.casting.CastingRecordCodec.field(bed, "candidateBoxes"),
             side), candidate)));
         }
-        var component = router.component(existingMember);
+        final component = router.component(existingMember);
         if (!validated.exists(existingMember)) {
           if (!cache.local(component).valid()) throw 'Invalid existing solid $existingMember';
           validated.set(existingMember, true);
         }
-        var minimum = Math.POSITIVE_INFINITY,
-          maximum = 0.0,
-          governing:Null<{x:Float, y:Float, z:Float}> = null,
-          checked = 0;
+        var minimum = Math.POSITIVE_INFINITY;
+        var maximum = 0.0;
+        var governing:Null<{x:Float, y:Float, z:Float}> = null;
+        var checked = 0;
         for (x in [0.0, 800.0, 1600.0]) {
           for (y in [0.0, bedMm / 2.0, bedMm]) {
             for (z in [0.0, 200.0]) {
@@ -66,9 +68,11 @@ class RouterMountClearanceTests {
               state.setJoint("y", y);
               state.setJoint("z", z);
               state.forwardKinematics();
-              var placed = cache.posed(component, state.worldPose(existingMember));
-              var target = candidates.get(key), common = placed.intersect(target);
-              var volume = common.volume(), gap = placed.distance(target);
+              final placed = cache.posed(component, state.worldPose(existingMember));
+              final target = candidates.get(key);
+              final common = placed.intersect(target);
+              final volume = common.volume();
+              final gap = placed.distance(target);
               common.close();
               placed.close();
               checked++;
@@ -81,7 +85,7 @@ class RouterMountClearanceTests {
             }
           }
         }
-        var result = {
+        final result = {
           bedMm: bedMm,
           side: side,
           candidate: candidate,

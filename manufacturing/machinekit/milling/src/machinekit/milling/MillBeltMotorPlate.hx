@@ -11,35 +11,34 @@ import materia.assembly.AssemblyFrames;
  * Fits a machined saddle recess; its pilot and bolt holes follow the selected motor's flange.
  */
 class MillBeltMotorPlate extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.belt-motor-plate",
+    return recipe.get(() -> ComponentType("machinekit.milling.belt-motor-plate",
       [ComponentRecipeSupport.choice("motor",
       machinekit.motion.LeadshineServo.catalog().designations(),
       "ELM2H-0400LA60F")],
-      v -> new MillBeltMotorPlate(v.token("motor"))).numbered(v -> 'MILL-X-RETURN-PLATE-${v.token("motor")}'));
+      v -> MillBeltMotorPlate(v.token("motor"))).numbered(v -> 'MILL-X-RETURN-PLATE-${v.token("motor")}'));
   }
-  public final motor:String;
-  public function new(motor:String = "ELM2H-0400LA60F") {
-    this.motor = motor;
+  public function new(public final motor:String = "ELM2H-0400LA60F") {
     super("MILL-X-RETURN-MOTOR-PLATE-" + motor,
       'Recessed X motor plate for $motor',
       "steel",
       false,
-      new ComponentValues().setToken("motor", motor));
+      ComponentValues().setToken("motor", motor));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     function through(r:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, 0, z), cadkit.modeling.Vector.Y(), r, y0, y1));
+      tools.push(b.cylinderAlong(cadkit.modeling.Vector(x, 0, z), cadkit.modeling.Vector.Y(), r, y0, y1));
       labels.push(label);
     }
     through(8.5, -7, 7, 0, 40, "shaft clearance");
-    var m = machinekit.motion.AxisMotor.of(machinekit.motion.LeadshineServo.model(motor)).flange;
+    final m = machinekit.motion.AxisMotor.of(machinekit.motion.LeadshineServo.model(motor)).flange;
     through((m.pilotDiameter + 0.2) / 2, -7, -6 + m.pilotHeight + 0.2, 0, 40, "pilot");
     for (k => p in m.holes) through(m.holeDiameter / 2, -7, 7, p.x, 40 + p.y, 'motor bolt ${k + 1}');
     var anchor = 0;

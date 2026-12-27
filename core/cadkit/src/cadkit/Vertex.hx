@@ -4,11 +4,8 @@ import CadKit;
 
 /** Semantic wrapper around an owning vertex subshape handle. */
 class Vertex implements std.Disposable {
-  private final shape:Shape;
 
-  public function new(shape:Shape) {
-    this.shape = shape;
-  }
+  public function new(private final shape:Shape) {}
 
   public function position():CadKit.Vec3 {
     return shape.position();

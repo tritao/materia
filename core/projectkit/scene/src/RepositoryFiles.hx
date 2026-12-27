@@ -31,7 +31,7 @@ class RepositoryFiles {
   /** `path` from the repository root; an absolute path, or any path outside a checkout, is returned as it is. */
   public static function resolve(path:String):String {
     if (std.fs.Path.of(path).isAbsolute()) return path;
-    var base = root();
+    final base = root();
     return base == null ? path : std.fs.Path.of(base).join(path).toString();
   }
 
@@ -41,7 +41,7 @@ class RepositoryFiles {
     var directory = start;
     while (directory != null && directory != "") {
       if (std.fs.Files.metadata(std.fs.Path.of(directory).join(MARKER).toString()).isOk()) return directory;
-      var parent = ({var _p = std.fs.Path.of(directory).parent();
+      final parent = ({final _p = std.fs.Path.of(directory).parent();
       _p?.toString() ?? "";
       });
       if (parent == directory) return null;

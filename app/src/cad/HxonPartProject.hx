@@ -36,52 +36,23 @@ import std.expression.Value;
 
 /** Cached reusable Manifold op template for zero-reparse live drag ticks. */
 private class CachedFastTemplate {
-  public final draftId:String;
-  public final draftKind:String;
-  public final prepared:PreparedManifoldGraph;
-  public final toolOpIndex:Int;
-  public final isPrefixCache:Bool;
-  public final symmetric:Bool;
-  public final planeOrigin:Vector;
-  public final planeNormal:Vector;
-  public final nudge:Float;
 
-  public function new(draftId:String, draftKind:String, prepared:PreparedManifoldGraph, toolOpIndex:Int,
-      isPrefixCache:Bool, symmetric:Bool, planeOrigin:Vector, planeNormal:Vector, nudge:Float) {
-    this.draftId = draftId;
-    this.draftKind = draftKind;
-    this.prepared = prepared;
-    this.toolOpIndex = toolOpIndex;
-    this.isPrefixCache = isPrefixCache;
-    this.symmetric = symmetric;
-    this.planeOrigin = planeOrigin;
-    this.planeNormal = planeNormal;
-    this.nudge = nudge;
-  }
+  public function new(public final draftId:String, public final draftKind:String,
+      public final prepared:PreparedManifoldGraph, public final toolOpIndex:Int,
+      public final isPrefixCache:Bool, public final symmetric:Bool, public final planeOrigin:Vector,
+      public final planeNormal:Vector, public final nudge:Float) {}
 }
 
 /** A refused edit, kept until it is repaired, replaced or discarded. */
 private class PartFailure {
-  public final step:String;
-  public final reason:String;
-  public final source:Null<String>;
-  public final picks:Array<HxonPickTarget>;
-  public final affected:Array<String>;
 
-  public function new(step:String, reason:String, source:Null<String>, picks:Array<HxonPickTarget>,
-      affected:Array<String>) {
-    this.step = step;
-    this.reason = reason;
-    this.source = source;
-    this.picks = picks;
-    this.affected = affected;
-  }
+  public function new(public final step:String, public final reason:String, public final source:Null<String>,
+      public final picks:Array<HxonPickTarget>,
+      public final affected:Array<String>) {}
 }
 
 /** Source snapshots belong to the desktop undo stack. A projection owns only the live CAD resources. */
 class HxonPartProject implements std.Observable {
-  public final scene:EditorScene;
-  public private(set) var current:HxonDocumentSession;
   public private(set) var revision:Int = 0;
   public private(set) var timeline:Array<HxonTimelineStep>;
   public private(set) var shownIndex:Int;
@@ -90,8 +61,6 @@ class HxonPartProject implements std.Observable {
     get return shownIndex < timeline.length - 1;
   }
 
-  public final objectId:String;
-  var faces:HxonFaceIndex;
   public var highlightedFaces:Array<Int> {
     get {
       final pick = scene.pickedFace;
@@ -214,15 +183,12 @@ class HxonPartProject implements std.Observable {
     feedback = message;
   }
 
-  function new(owner:EditorDocument, current:HxonDocumentSession, scene:EditorScene, activeSketch:Null<PartSketch>,
-      objectId:String, faces:HxonFaceIndex) {
-    this.objectId = objectId;
-    this.faces = faces;
-    this.edits = new ProjectEditCoordinator(owner);
-    this.current = current;
-    timeline = (current.partDocument ?? throw new Exception("Missing part")).timeline();
+  function new(owner:EditorDocument, public private(set) var current:HxonDocumentSession,
+      public final scene:EditorScene, activeSketch:Null<PartSketch>,
+      public final objectId:String, var faces:HxonFaceIndex) {
+    this.edits = ProjectEditCoordinator(owner);
+    timeline = (current.partDocument ?? throw Exception("Missing part")).timeline();
     shownIndex = timeline.length - 1;
-    this.scene = scene;
     this.selectedSketch = activeSketch;
     scene.part = this;
   }
@@ -236,7 +202,7 @@ class HxonPartProject implements std.Observable {
   static function loadPart(source:String, ?onFailure:(String) -> Void):HxonDocumentSession {
     return switch HxonDocumentSession.openPart(source, onFailure:) {
       case Ok(session): session;
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
     };
   }
 
@@ -246,16 +212,16 @@ class HxonPartProject implements std.Observable {
     final session = switch HxonDocumentSession.openPart(source, onFailure: id -> failed = id) {
       case Ok(value): value;
       case Err(reason):
-        if (failed == null) throw new Exception(reason);
+        if (failed == null) throw Exception(reason);
         recovery = HxonReferenceRepair.broken(source, MateriaExtensions.builtin().partExtensions());
-        if (recovery.find(target -> target.owner == failed) == null) throw new Exception(reason);
+        if (recovery.find(target -> target.owner == failed) == null) throw Exception(reason);
         openSupport(source, recovery);
     };
     try {
       final preview = project(session, 0, null, recovery.length == 0);
-      final faces = (session.partDocument ?? throw new Exception("Missing part")).faceIndex();
-      final scene = new EditorScene([preview.item], owner, null, preview.meshes);
-      final part = new HxonPartProject(owner, session, scene, preview.activeSketch, preview.item.id, faces);
+      final faces = (session.partDocument ?? throw Exception("Missing part")).faceIndex();
+      final scene = EditorScene([preview.item], owner, null, preview.meshes);
+      final part = HxonPartProject(owner, session, scene, preview.activeSketch, preview.item.id, faces);
       if (recovery.length > 0) part.enterRecovery(recovery);
       return part;
     } catch (failure:Exception) {
@@ -268,7 +234,7 @@ class HxonPartProject implements std.Observable {
     final support = switch HxonReferenceRepair.preview(source, issues[0].producer,
       MateriaExtensions.builtin().partExtensions()) {
         case Ok(part): part;
-        case Err(reason): throw new Exception('Could not open the part before ${issues[0].producer}: $reason');
+        case Err(reason): throw Exception('Could not open the part before ${issues[0].producer}: $reason');
       };
     return HxonDocumentSession.adoptPart(support);
   }
@@ -282,7 +248,7 @@ class HxonPartProject implements std.Observable {
 
   function enterRecovery(issues:Array<HxonPickTarget>):Void {
     recovery = issues;
-    final doc = current.partDocument ?? throw new Exception("Missing support");
+    final doc = current.partDocument ?? throw Exception("Missing support");
     final steps:Array<HxonTimelineStep> = [];
     function add(block:std.document.Block):Void {
       final id = block.id ?? doc.hxon.blockPath(block);
@@ -339,25 +305,27 @@ class HxonPartProject implements std.Observable {
   }
 
   static function meshCenter(shape:cadkit.Shape):Array<Float> {
-    final bounds = shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
+    final bounds = shape.bounds();
+    final low = bounds.get_min();
+    final high = bounds.get_max();
     return [(low.get_x() + high.get_x()) / 2, (low.get_y() + high.get_y()) / 2, (low.get_z() + high.get_z()) / 2];
   }
 
   static function project(session:HxonDocumentSession, revision:Int, ?preferred:String, withSketch:Bool = true,
       ?historyId:String, serial:Int = 0,
       ?support:cadkit.parametric.DocumentHxon, ?overrideShape:cadkit.Shape) {
-    final part = support ?? session.partDocument ?? throw new Exception("Missing part projection");
+    final part = support ?? session.partDocument ?? throw Exception("Missing part projection");
     final root = session.sceneTree()[0];
     final id = "part:" + root.id;
     final key = id + ":" + revision + ":" + part.document.rollbackIndex + ":" + serial;
     if (overrideShape == null && part.document.featureCount() == 0) {
-      final empty = new SceneObjectData {
+      final empty = SceneObjectData {
         id, label = root.label, type = "cad-preview", meshSnapshot = key, x = 0.0, y = 0.0, z = 0.0,
         width = EMPTY_VIEW_SIZE, height = EMPTY_VIEW_SIZE, depth = CadSceneGeometry.MIN_SCENE_SIZE,
         red = 0.54, green = 0.62, blue = 0.71, visible = false, mass = 0.0, dynamicBody = false,
         collisionEnabled = false
       };
-      return {item: empty, meshes: [key => new GeometryData()], activeSketch: null};
+      return {item: empty, meshes: [key => GeometryData()], activeSketch: null};
     }
     var visible = true;
     final shape = if (overrideShape != null) overrideShape else {
@@ -367,18 +335,18 @@ class HxonPartProject implements std.Observable {
         visible = feature.support != null;
         feature = feature.support ?? feature;
       }
-      feature?.currentShape() ?? throw new Exception("Feature has no evaluated shape");
+      feature?.currentShape() ?? throw Exception("Feature has no evaluated shape");
     };
     final scale = part.document.metresPerUnit;
     final center = meshCenter(shape);
     final size = CadSceneGeometry.dimensionsOf(shape, scale);
-    final meshes = new Map<String, GeometryData>();
+    final meshes = Map<String, GeometryData>();
     // A guide has no triangles. Its exact sketch curves are drawn by the shared overlay.
     final wire = shape.kind() == CadKit.ShapeKind.Wire;
     if (wire) visible = false;
-    meshes.set(key, wire ? new GeometryData() : CadSceneGeometry.fromMesh(shape.tessellate(0.00008 / scale, 0.4), shape,
+    meshes.set(key, wire ? GeometryData() : CadSceneGeometry.fromMesh(shape.tessellate(0.00008 / scale, 0.4), shape,
       center, scale));
-    final item = new SceneObjectData {
+    final item = SceneObjectData {
       id, label = root.label, type = "cad-preview", meshSnapshot = key,
       x = center[0] * scale, y = center[1] * scale, z = center[2] * scale,
       width = size.width, height = size.height, depth = size.depth,
@@ -394,7 +362,7 @@ class HxonPartProject implements std.Observable {
         break;
       }
     }
-    if (preferred != null && activeSketch == null) throw new Exception("The active sketch is no longer solved");
+    if (preferred != null && activeSketch == null) throw Exception("The active sketch is no longer solved");
     return {item: item, meshes: meshes, activeSketch: activeSketch};
   }
 
@@ -414,8 +382,8 @@ class HxonPartProject implements std.Observable {
   @:unobservable public private(set) var prefixCacheHits:Int = 0;
   /** Number of fast-preview drag ticks that fell back to exact OCCT evaluation. */
   @:unobservable public private(set) var exactFallbackCount:Int = 0;
-  @:unobservable final fastWorker = new LatestWinsAsyncWorker<Result<FastPreviewMesh, String>>();
-  @:unobservable final occtWorker = new LatestWinsAsyncWorker<Result<HxonDocumentSession, String>>();
+  @:unobservable final fastWorker = LatestWinsAsyncWorker<Result<FastPreviewMesh, String>>();
+  @:unobservable final occtWorker = LatestWinsAsyncWorker<Result<HxonDocumentSession, String>>();
   @:unobservable var cachedTemplate:Null<CachedFastTemplate> = null;
   @:unobservable var cachedSolvedProfiles:Null<Map<String, SolvedSketchProfile>> = null;
   @:unobservable var cachedSolvedProfilesRevision:Int = -1;
@@ -470,7 +438,7 @@ class HxonPartProject implements std.Observable {
         case Err(reason): report(reason);
           return false;
       };
-    final input = new PartReferenceDraft(repair, brokenPicks);
+    final input = PartReferenceDraft(repair, brokenPicks);
     final kept = featureDraft == null ? currentFailure() : heldFailure;
     try showReferenceSource(input) catch (problem:Exception) {
       repair.close();
@@ -481,7 +449,7 @@ class HxonPartProject implements std.Observable {
     heldFailure = kept;
     historyStep = timeline.find(step -> step.id == target.owner);
     focusedStep = historyStep;
-    featureDraft = new PartFeatureDraft(input);
+    featureDraft = PartFeatureDraft(input);
     scene.partFocusChanged();
     return true;
   }
@@ -532,7 +500,7 @@ class HxonPartProject implements std.Observable {
 
   function currentFailure():Null<PartFailure> {
     final step = failedStep;
-    return step == null ? null : new PartFailure(step, failureReason, failedSource, brokenPicks, affected);
+    return step == null ? null : PartFailure(step, failureReason, failedSource, brokenPicks, affected);
   }
 
   /** A draft reports its own failures. Set the committed part's aside until the draft ends. */
@@ -629,10 +597,10 @@ class HxonPartProject implements std.Observable {
           return false;
         }
       } else {
-        final draft = step.kind == "hole" ? new PartFeatureDraft(new PartHoleDraft(current, step.id), current.source)
+        final draft = step.kind == "hole" ? PartFeatureDraft(PartHoleDraft(current, step.id), current.source)
           : PartSolidDraft.title(step.kind) != ""
-          ? new PartFeatureDraft(new PartSolidDraft(current, timeline, step.id, step.kind), current.source)
-          : new PartFeatureDraft(new PartLengthDraft(current, step.id, step.kind), current.source);
+          ? PartFeatureDraft(PartSolidDraft(current, timeline, step.id, step.kind), current.source)
+          : PartFeatureDraft(PartLengthDraft(current, step.id, step.kind), current.source);
         showFeature(current, step.id);
         historyStep = step;
         featureDraft = draft;
@@ -670,7 +638,7 @@ class HxonPartProject implements std.Observable {
     final doc = current.partDocument;
     final profiles = doc != null
       ? FeatureGraphLowerer.solvedProfilesFromDocument(doc, 32)
-      : new Map<String, SolvedSketchProfile>();
+      : Map<String, SolvedSketchProfile>();
     cachedSolvedProfiles = profiles;
     cachedSolvedProfilesRevision = revision;
     return profiles;
@@ -713,8 +681,8 @@ class HxonPartProject implements std.Observable {
       };
     prefixCacheHits++;
     final lp = solvedProf.profile.plane;
-    return new CachedFastTemplate(length.id, length.kind, prepared, 1, true, false,
-      new Vector(lp.ox, lp.oy, lp.oz), new Vector(lp.nx, lp.ny, lp.nz), isPocket ? 0.02 : 0.01);
+    return CachedFastTemplate(length.id, length.kind, prepared, 1, true, false,
+      Vector(lp.ox, lp.oy, lp.oz), Vector(lp.nx, lp.ny, lp.nz), isPocket ? 0.02 : 0.01);
   }
 
   function tryCacheLoweredTemplate(doc:cadkit.parametric.DocumentHxon, draft:PartFeatureDraft,
@@ -729,16 +697,16 @@ class HxonPartProject implements std.Observable {
     final nudge = length.kind == "pocket" ? 0.02 : (length.kind == "pad" ? 0.01 : 0.0);
     final op = prepared.ops[toolIdx];
     final normVec = op.get_c();
-    final normal = new Vector(normVec.get_x(), normVec.get_y(), normVec.get_z()).normalized();
+    final normal = Vector(normVec.get_x(), normVec.get_y(), normVec.get_z()).normalized();
     final parsed = DimensionInput.parse(length.text, ParameterKind.Length, doc.part.length_unit);
     final amt = parsed.ok && Math.isFinite(parsed.canonical) ? parsed.canonical : Math.abs(op.get_p0());
     final sign = (length.kind == "pocket" ? -1.0 : 1.0) * (length.reversed ? -1.0 : 1.0);
     final opOrig = op.get_a();
-    final opOriginVec = new Vector(opOrig.get_x(), opOrig.get_y(), opOrig.get_z());
+    final opOriginVec = Vector(opOrig.get_x(), opOrig.get_y(), opOrig.get_z());
     final baseOrigin = symmetric
       ? opOriginVec.add(normal.scale(amt * 0.5))
       : opOriginVec.add(normal.scale(sign * nudge));
-    return new CachedFastTemplate(length.id, length.kind, prepared, toolIdx, false, symmetric, baseOrigin, normal,
+    return CachedFastTemplate(length.id, length.kind, prepared, toolIdx, false, symmetric, baseOrigin, normal,
       nudge);
   }
 
@@ -891,7 +859,7 @@ class HxonPartProject implements std.Observable {
             }
             try {
               final solid = draft.solid;
-              solid?.validate(trial.partDocument ?? throw new Exception("Missing preview"));
+              solid?.validate(trial.partDocument ?? throw Exception("Missing preview"));
               showFeature(trial, draft.input.id);
               draft.validSource = source;
               fastPreviewActive = false;
@@ -928,7 +896,7 @@ class HxonPartProject implements std.Observable {
       final trial = loadPart(source, markFailure);
       defer trial.dispose();
       final solid = draft.solid;
-      solid?.validate(trial.partDocument ?? throw new Exception("Missing preview"));
+      solid?.validate(trial.partDocument ?? throw Exception("Missing preview"));
       final replacement = draft.replacement;
       if (replacement == null) {
         showFeature(trial, draft.input.id);
@@ -1065,9 +1033,9 @@ class HxonPartProject implements std.Observable {
     final w = HxonBlockWriter.block("constrained", '$label ${alloc.number}', alloc.id);
     if (openPath) w.bool("open_path", true);
     final block = w.text("plane", plane).build(true);
-    final view = new PartSketch(alloc.id, new cadkit.sketch.ConstrainedSketch(frame), doc.part.length_unit, revision,
+    final view = PartSketch(alloc.id, cadkit.sketch.ConstrainedSketch(frame), doc.part.length_unit, revision,
       false, openPath:);
-    return openDraft(new HxonSketchDraft(this, view, block));
+    return openDraft(HxonSketchDraft(this, view, block));
   }
 
   /** Active datum planes authored in this `.part.hxon` document. */
@@ -1100,7 +1068,7 @@ class HxonPartProject implements std.Observable {
       final nodes = current.sceneTree();
       final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
       if (node == null) return Err("Give the supporting solid a persistent ID first");
-      final support = new HxonFaceSupport(doc, index, FaceWorkplane.xForNormal);
+      final support = HxonFaceSupport(doc, index, FaceWorkplane.xForNormal);
       final alloc = HxonBlockWriter.nextId(doc, "dp", nodes.map(n -> n.label), "Plane");
       final block = HxonBlockWriter.block("datumPlane", 'Plane ${alloc.number}', alloc.id)
         .text("mode", "offset").ref("support", node.id).rawFields(support.fields())
@@ -1124,9 +1092,9 @@ class HxonPartProject implements std.Observable {
     final w = HxonBlockWriter.block("constrained", '$label ${alloc.number}', alloc.id);
     if (openPath) w.bool("open_path", true);
     final block = w.ref("datum_plane", datumId).build(true);
-    final view = new PartSketch(alloc.id, new cadkit.sketch.ConstrainedSketch(frame), doc.part.length_unit, revision,
+    final view = PartSketch(alloc.id, cadkit.sketch.ConstrainedSketch(frame), doc.part.length_unit, revision,
       false, openPath:);
-    return openDraft(new HxonSketchDraft(this, view, block));
+    return openDraft(HxonSketchDraft(this, view, block));
   }
 
   /** Whether the current `.part.hxon` output is a sheet-metal solid. */
@@ -1267,14 +1235,14 @@ class HxonPartProject implements std.Observable {
     try {
       final output = doc.document.outputFeature();
       final node = current.sceneTree().find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
-      if (node == null) throw new Exception("Give the supporting solid a persistent ID first");
-      final support = new HxonFaceSupport(doc, index, FaceWorkplane.xForNormal);
+      if (node == null) throw Exception("Give the supporting solid a persistent ID first");
+      final support = HxonFaceSupport(doc, index, FaceWorkplane.xForNormal);
       final alloc = HxonBlockWriter.nextId(doc, "f", current.sceneTree().map(n -> n.label), "Face sketch");
       final block = HxonBlockWriter.block("constrained", 'Face sketch ${alloc.number}', alloc.id)
         .ref("support", node.id).rawFields(support.fields()).build(true);
-      final view = new PartSketch(alloc.id, new cadkit.sketch.ConstrainedSketch(support.plane), doc.part.length_unit,
+      final view = PartSketch(alloc.id, cadkit.sketch.ConstrainedSketch(support.plane), doc.part.length_unit,
         revision, true);
-      return openDraft(new HxonSketchDraft(this, view, block, node.id));
+      return openDraft(HxonSketchDraft(this, view, block, node.id));
     } catch (problem:Exception) {
       report(problem.message);
       return false;
@@ -1291,7 +1259,7 @@ class HxonPartProject implements std.Observable {
     final view = activeSketch;
     if (view == null || view.revision != revision) return false;
     if (binding != null) return true;
-    return openDraft(new HxonSketchDraft(this, view));
+    return openDraft(HxonSketchDraft(this, view));
   }
 
   function openDraft(next:HxonSketchDraft):Bool {
@@ -1469,12 +1437,12 @@ class HxonPartProject implements std.Observable {
     try {
       final original:cadkit.parametric.DocumentHxon = doc;
       final feature = newExtrusion(original, view, operation);
-      final draft = new PartLengthDraft(current, feature.id, operation,
+      final draft = PartLengthDraft(current, feature.id, operation,
         amount -> appendOutput(original, feature.id, feature.block(amount)));
       draft.setInput(EXTRUSION_DEPTH, false);
       focusStep(-1);
       holdFailure();
-      featureDraft = new PartFeatureDraft(draft);
+      featureDraft = PartFeatureDraft(draft);
       previewFeature();
       return true;
     } catch (problem:Exception) {
@@ -1555,29 +1523,29 @@ class HxonPartProject implements std.Observable {
     }
     try {
       final shape = doc.result();
-      final support = new HxonFaceSupport(doc, pick.index, cadkit.parametric.DocumentHxon.holeXDirection);
+      final support = HxonFaceSupport(doc, pick.index, cadkit.parametric.DocumentHxon.holeXDirection);
       final mm = doc.document.metresPerUnit * 1000;
       final center = meshCenter(shape);
-      final local = support.plane.toLocal(new Vector(center[0] + point[0] / mm, center[1] + point[1] / mm,
+      final local = support.plane.toLocal(Vector(center[0] + point[0] / mm, center[1] + point[1] / mm,
         center[2] + point[2] / mm));
       final nodes = current.sceneTree();
       final output = doc.document.outputFeature();
       final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
-      if (node == null) throw new Exception("Give the supporting solid a persistent ID first");
+      if (node == null) throw Exception("Give the supporting solid a persistent ID first");
       final alloc = HxonBlockWriter.nextId(doc, "b", nodes.map(n -> n.label), "Hole");
       final id = alloc.id;
       final number = alloc.number;
       final target = node.id;
       final original:cadkit.parametric.DocumentHxon = doc;
       final attachment = support.fields();
-      final hole = new PartHoleDraft(current, id, fields -> {
+      final hole = PartHoleDraft(current, id, fields -> {
         final block = HxonBlockWriter.block("hole", 'Hole $number', id)
           .ref("target", target).rawFields(attachment).rawFields(fields).build();
         return appendOutput(original, id, block);
       }, (local.x * mm).roundTo(3), (local.y * mm).roundTo(3));
       focusStep(-1);
       holdFailure();
-      featureDraft = new PartFeatureDraft(hole);
+      featureDraft = PartFeatureDraft(hole);
       previewFeature();
       return true;
     } catch (problem:Exception) {
@@ -1600,7 +1568,7 @@ class HxonPartProject implements std.Observable {
   public function beginSolid(kind:String):Bool {
     if (!canAddSolid(kind)) return false;
     try {
-      final doc = current.partDocument ?? throw new Exception("Missing part");
+      final doc = current.partDocument ?? throw Exception("Missing part");
       final label = PartSolidDraft.title(kind);
       final alloc = HxonBlockWriter.nextId(doc, "b", timeline.map(step -> step.label), label);
       final id = alloc.id;
@@ -1612,7 +1580,7 @@ class HxonPartProject implements std.Observable {
       if (kind == "sweep" && hasSweepEdge()) {
         final output = doc.document.outputFeature();
         final source = timeline.find(step -> doc.featureByBlockId(step.id) == output)
-          ?? throw new Exception("Assign a persistent ID to the path solid first");
+          ?? throw Exception("Assign a persistent ID to the path solid first");
         edgeSource = source;
         final shape = doc.result();
         final edge = shape.subshape(CadKit.ShapeKind.Edge, scene.partEdgeIndices[0]);
@@ -1621,16 +1589,16 @@ class HxonPartProject implements std.Observable {
       } else if (PartSolidDraft.needsFace(kind)) {
         final output = doc.document.outputFeature();
         final source = timeline.find(step -> doc.featureByBlockId(step.id) == output)
-          ?? throw new Exception("Assign a persistent ID to the supporting solid first");
-        support = new HxonFaceSupport(doc, scene.pickedFace?.index ?? -1, FaceWorkplane.xForNormal);
+          ?? throw Exception("Assign a persistent ID to the supporting solid first");
+        support = HxonFaceSupport(doc, scene.pickedFace?.index ?? -1, FaceWorkplane.xForNormal);
         attachment = 'source = "${source.id}" ${support.fields()} ';
       }
-      final input = new PartSolidDraft(current, timeline, id, kind, fields -> appendOutput(doc, id,
+      final input = PartSolidDraft(current, timeline, id, kind, fields -> appendOutput(doc, id,
         HxonBlockWriter.block(kind, '$label $number', id).rawFields(attachment).rawFields(fields).build()),
         preferred, support, edgeSource);
       focusStep(-1);
       holdFailure();
-      featureDraft = new PartFeatureDraft(input);
+      featureDraft = PartFeatureDraft(input);
       previewFeature();
       return true;
     } catch (problem:Exception) {
@@ -1677,8 +1645,8 @@ class HxonPartProject implements std.Observable {
       final output = doc.document.outputFeature();
       final nodes = current.sceneTree();
       final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
-      if (node == null) throw new Exception("Give the supporting solid a persistent ID first");
-      final picks = new cadkit.parametric.HxonEdgePicks(doc, node.id, []);
+      if (node == null) throw Exception("Give the supporting solid a persistent ID first");
+      final picks = cadkit.parametric.HxonEdgePicks(doc, node.id, []);
       picks.select(indices);
       final label = kind == "fillet" ? "Fillet" : "Chamfer";
       final field = kind == "fillet" ? "radius" : "distance";
@@ -1687,14 +1655,14 @@ class HxonPartProject implements std.Observable {
       final number = alloc.number;
       final sourceId = node.id;
       final original:cadkit.parametric.DocumentHxon = doc;
-      final draft = new PartLengthDraft(current, id, kind, amount -> {
+      final draft = PartLengthDraft(current, id, kind, amount -> {
         final block = HxonBlockWriter.block(kind, '$label $number', id)
           .ref("source", sourceId).lengthMm(field, amount).rawFields(picks.source()).build();
         return appendOutput(original, id, block);
       }, picks);
       focusStep(-1);
       holdFailure();
-      featureDraft = new PartFeatureDraft(draft);
+      featureDraft = PartFeatureDraft(draft);
       previewFeature();
       return true;
     } catch (problem:Exception) {
@@ -1859,27 +1827,27 @@ class HxonPartProject implements std.Observable {
     });
     try {
       if (patch != null) {
-        final view = activeSketch ?? throw new Exception("Missing active sketch");
+        final view = activeSketch ?? throw Exception("Missing active sketch");
         final actual = solvedFeature(next, view.id)?.solvedSketch();
         if (actual == null
           || !patch.matches(actual)) {
-          throw new Exception("The saved sketch would differ from the preview");
+          throw Exception("The saved sketch would differ from the preview");
         }
       }
       final preview = project(next, revision + 1, preferred, !partial);
-      final candidate = next.partDocument ?? throw new Exception("Missing part");
+      final candidate = next.partDocument ?? throw Exception("Missing part");
       final steps = candidate.timeline();
       if (order != null) {
-        if (steps.length != order.length) throw new Exception("Feature count changed");
+        if (steps.length != order.length) throw Exception("Feature count changed");
         for (i in 0...steps.length) {
-          if (steps[i].id != order[i]) throw new Exception("Dependencies require a different evaluation order");
+          if (steps[i].id != order[i]) throw Exception("Dependencies require a different evaluation order");
         }
-        final previous = current.partDocument ?? throw new Exception("Missing part");
+        final previous = current.partDocument ?? throw Exception("Missing part");
         final output = previous.document.outputFeature();
         for (step in timeline) {
           if (previous.featureByBlockId(step.id) == output
             && candidate.featureByBlockId(step.id) != candidate.document.outputFeature()) {
-            throw new Exception("Set an explicit output before changing the final solid");
+            throw Exception("Set an explicit output before changing the final solid");
           }
         }
       }

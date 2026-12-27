@@ -14,7 +14,7 @@ import haxeon.ui.widgets.layout.Stack.StackChild;
 /** Built-in Assembly workbench: mates, interference checks, exports, and extrusion framing. */
 class AssemblyWorkbench {
   public static function create():Workbench {
-    return new DeclaredWorkbench(new WorkbenchDescriptor("assembly", "Assembly", Assembly,
+    return DeclaredWorkbench(WorkbenchDescriptor("assembly", "Assembly", Assembly,
       "Join parts and mount extrusion accessories", true, [
         "assembly.mate-planar",
         "assembly.mate-coaxial",
@@ -36,8 +36,8 @@ class AssemblyWorkbench {
         "extrusion.mount-selected",
         "extrusion.detach",
         "motedis.browse"
-      ]), AssemblyCommands.register, [new ExtrusionObjectKind()], null, [
-        new DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube)
+      ]), AssemblyCommands.register, [ExtrusionObjectKind()], null, [
+        DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube)
       ], (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
           contents.push(DockPanelContent.observing("extrusions",
@@ -48,7 +48,7 @@ class AssemblyWorkbench {
         final bpContext = BlueprintContextBar.buildLayer(host);
         if (bpContext != null) {
           return [
-            new StackChild("blueprint-context-bar", bpContext, 0.0, 0.0, 3,
+            StackChild("blueprint-context-bar", bpContext, 0.0, 0.0, 3,
               LayoutAxis.grow(), LayoutAxis.grow(), false)
           ];
         }

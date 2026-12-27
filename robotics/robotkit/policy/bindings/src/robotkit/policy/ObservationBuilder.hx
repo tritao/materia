@@ -25,12 +25,9 @@ struct Observed {
  * `q` and `dq` are the policy joints' values in policy order.
  */
 class ObservationBuilder {
-  final spec:PolicySpec;
   final history:Array<Array<Float>> = [];
 
-  public function new(spec:PolicySpec) {
-    this.spec = spec;
-  }
+  public function new(final spec:PolicySpec) {}
 
   public function reset():Void history.truncate(0);
 
@@ -39,7 +36,7 @@ class ObservationBuilder {
 
   /** Builds one observation, pushes it into the history and returns the stacked input. */
   public function build(observed:Observed):Array<Float> {
-    var current:Array<Float> = [];
+    final current:Array<Float> = [];
     for (term in spec.observation) appendTerm(current, term, observed);
     if (history.length == 0) {
       for (_ in 0...spec.historyLength) history.push(current.copy());
@@ -48,7 +45,7 @@ class ObservationBuilder {
       history.shift();
       history.push(current.copy());
     }
-    var stacked:Array<Float> = [];
+    final stacked:Array<Float> = [];
     for (frame in history) {
       for (value in frame) stacked.push(value);
     }
@@ -56,7 +53,7 @@ class ObservationBuilder {
   }
 
   function appendTerm(out:Array<Float>, term:ObservationTerm, observed:Observed):Void {
-    var n = spec.joints.length;
+    final n = spec.joints.length;
     switch term {
       case AngularVelocity(scale):
         scaled(out, observed.angularVelocity, scale);
@@ -71,7 +68,7 @@ class ObservationBuilder {
       case LastAction(scale):
         scaled(out, observed.lastAction, scale);
       case GaitPhase(period):
-        var phase = (observed.gaitTime % period) / period;
+        final phase = (observed.gaitTime % period) / period;
         out.push(Math.sin(2.0 * Math.PI * phase));
         out.push(Math.cos(2.0 * Math.PI * phase));
     }

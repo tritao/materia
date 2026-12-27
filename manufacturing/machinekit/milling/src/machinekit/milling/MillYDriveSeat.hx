@@ -13,31 +13,31 @@ import materia.assembly.AssemblyFrames;
  * Tap bores are nominal machining requirements, not a joint strength calculation.
  */
 class MillYDriveSeat extends MachineComponent {
-  public final floating:Bool;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.hzmotion-y-drive-seat",
+    return recipe.get(() -> ComponentType("machinekit.milling.hzmotion-y-drive-seat",
       [P.flag("floating", false)],
-      v -> new MillYDriveSeat(v.boolean("floating"))).numbered(v -> v.boolean("floating")
+      v -> MillYDriveSeat(v.boolean("floating"))).numbered(v -> v.boolean("floating")
       ? "MILL-Y-BF12-SEAT" : "MILL-Y-BK12-C-SEAT"));
   }
-  public function new(floating:Bool = false) {
-    this.floating = floating;
+  public function new(public final floating:Bool = false) {
     super(floating ? "MILL-Y-BF12-SEAT-v1" : "MILL-Y-BK12-C-SEAT-v1",
       "Machined steel seat for selected HZMotion Y drive",
       "steel");
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setBoolean("floating", floating)
+  override public function values():ComponentValues return ComponentValues().setBoolean("floating", floating)
     .setToken("material", materialSpec());
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var depth = floating ? 20.0 : 83.0, up = Vector.Z();
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final depth = floating ? 20.0 : 83.0;
+    final up = Vector.Z();
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     function post(r:Float, z0:Float, z1:Float, x:Float, y:Float, label:String):Void {
-      tools.push(b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1));
+      tools.push(b.cylinderAlong(Vector(x, y, 0), up, r, z0, z1));
       labels.push(label);
     }
     if (!floating) {

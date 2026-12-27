@@ -12,19 +12,19 @@ import materia.tooling.casting.CastingToolingInput;
 
 /** A detached casting source, with one strict neutral encoding and exact cavities. */
 class ToolingSourceCasting extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  static function parameters():Array<ComponentParameter> return [new ComponentParameter("source", Text, Unset)];
+  static function parameters():Array<ComponentParameter> return [ComponentParameter("source", Text, Unset)];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.tooling.source-casting",
+    return recipe.get(() -> ComponentType("machinekit.tooling.source-casting",
       parameters(),
-      v -> new ToolingSourceCasting(v),
+      v -> ToolingSourceCasting(v),
       false,
       false,
       null,
       false,
-      new ComponentValues().setToken("source",
+      ComponentValues().setToken("source",
       ToolingCodec.encodeInput({
         id: "recipe-unit-sample",
         revision: 1,
@@ -46,15 +46,15 @@ class ToolingSourceCasting extends MachineComponent {
       .procured(_ -> Make("casting")));
   }
 
-  public static function fromInput(input:CastingToolingInput):ToolingSourceCasting return new ToolingSourceCasting(new ComponentValues()
+  public static function fromInput(input:CastingToolingInput):ToolingSourceCasting return ToolingSourceCasting(ComponentValues()
     .setToken("source",
     ToolingCodec.encodeInput(input)));
 
   public function new(values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
-    var input = ToolingCodec.decodeInput(v.token("source"));
+    final v = P.resolve(parameters(), values);
+    final input = ToolingCodec.decodeInput(v.token("source"));
     v.setToken("source", ToolingCodec.encodeInput(input));
-    var fp = ToolingCodec.inputFingerprint(input);
+    final fp = ToolingCodec.inputFingerprint(input);
     super("CASTING-" + fp.slice(fp.startIndex(), fp.utf8Bytes().textIndex(16)),
       "Casting from neutral source geometry",
       "mineral cast",
@@ -75,16 +75,17 @@ class ToolingSourceCasting extends MachineComponent {
   /** The source casting as recorded steps, as a `MineralCasting` records: its envelope, one cavity per feature, and its bolted anchors. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var source = input();
+    final source = input();
     machinekit.structural.CastingFeatureTypes.register();
-    var body = b.label(b.addFeature(new machinekit.structural.CastingFeatureTypes.CastingBodyFeature(source.envelope,
+    final body = b.label(b.addFeature(machinekit.structural.CastingFeatureTypes.CastingBodyFeature(source.envelope,
       source.features)), "Envelope");
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     for (f in source.features) {
-      tools.push(b.addFeature(new machinekit.structural.CastingFeatureTypes.CastingCavityFeature(body, f.id)));
+      tools.push(b.addFeature(machinekit.structural.CastingFeatureTypes.CastingCavityFeature(body, f.id)));
       labels.push((f.kind:String) + ": " + f.id);
     }
-    var embedded:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
+    final embedded:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
     for (insert in source.inserts) {
       if (insert.anchorage is Bolted(_, _)) {
         embedded.push({
@@ -101,7 +102,7 @@ class ToolingSourceCasting extends MachineComponent {
       }
     }
     if (embedded.length > 0) {
-      tools.push(b.addFeature(new machinekit.structural.CastingFeatureTypes.CastingAnchorsFeature(embedded)));
+      tools.push(b.addFeature(machinekit.structural.CastingFeatureTypes.CastingAnchorsFeature(embedded)));
       labels.push("embedded anchors");
     }
     return tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Cavities");

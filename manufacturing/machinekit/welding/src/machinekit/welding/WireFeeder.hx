@@ -17,9 +17,6 @@ import materia.assembly.AssemblyFrames;
  * `torchPower`, `torchGas`, `torchControl` and `torchWire`.
  */
 class WireFeeder extends MachineComponent {
-  public final width:Float;
-  public final length:Float;
-  public final height:Float;
   /**
    * The wire it feeds, in millimetres, and its top speed in metres per minute. `depositionEfficiency` is the fraction of
    * the melted wire that reaches the weld (the rest is spatter and fume): a property of the wire and its shielding gas,
@@ -27,29 +24,22 @@ class WireFeeder extends MachineComponent {
    * it from here, through the scene's torch block.
    */
   public final wireDiameterMm:Float;
-  public final maxSpeedMPerMin:Float;
-  public final depositionEfficiency:Float;
   public static inline final SOLID_WIRE_EFFICIENCY:Float = 0.95;
 
-  public function new(width:Float = 160,
-      length:Float = 400,
-      height:Float = 250,
+  public function new(public final width:Float = 160,
+      public final length:Float = 400,
+      public final height:Float = 250,
       wireDiameterMm:Float = 1.2,
-      maxSpeedMPerMin:Float = 20,
-      depositionEfficiency:Float = SOLID_WIRE_EFFICIENCY) {
+      public final maxSpeedMPerMin:Float = 20,
+      public final depositionEfficiency:Float = SOLID_WIRE_EFFICIENCY) {
     if (!(width > 0) || !(length > 0) || !(height > 0)) throw "Wire feeder needs positive dimensions";
     if (!(wireDiameterMm > 0) || !(maxSpeedMPerMin > 0)) throw "Wire feeder needs a positive wire diameter and speed";
     super('WIRE-FEEDER-${Dimension.format(width)}x${Dimension.format(length)}x${Dimension.format(height)}',
       "Wire feeder for robot MIG torch, 4-roll drive",
       "painted steel",
       true);
-    this.width = width;
-    this.length = length;
-    this.height = height;
     this.wireDiameterMm = wireDiameterMm;
-    this.maxSpeedMPerMin = maxSpeedMPerMin;
-    this.depositionEfficiency = depositionEfficiency;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("wireDiameter", "mm", null, null, wireDiameterMm),
       machinekit.component.Procurement.ProcurementCodec.requirement("wireSpeed", "m/min", maxSpeedMPerMin),
       machinekit.component.Procurement.ProcurementCodec.requirement("driveRolls", "1", null, null, 4)
@@ -73,13 +63,13 @@ class WireFeeder extends MachineComponent {
     addBridge("power", "torchPower");
     addBridge("gas", "torchGas");
     addBridge("control", "torchControl");
-    addFacet(new WireFeedFacet(wireDiameterMm, maxSpeedMPerMin, depositionEfficiency));
-    declareMass(14, new Vector(0, 0, height / 2));
+    addFacet(WireFeedFacet(wireDiameterMm, maxSpeedMPerMin, depositionEfficiency));
+    declareMass(14, Vector(0, 0, height / 2));
   }
 
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
-    var inputs = [
+    final number = machinekit.component.ComponentNumberKey.encode;
+    final inputs = [
       "WireFeeder",
       materialSpec(),
       number(width),

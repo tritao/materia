@@ -41,12 +41,12 @@ typedef HotendSpec = {
  * the top of the heatsink and the cartridge and thermistor seats are in the block.
  */
 class Hotend extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<HotendSpec>>();
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final table = machinekit.cache.Once<Catalog<HotendSpec>>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:HotendSpec;
 
   public static function catalog():Catalog<HotendSpec> {
-    return table.get(() -> new Catalog("hotend",
+    return table.get(() -> Catalog("hotend",
       s -> s.designation,
       [{
         designation: "GENERIC-V6-STYLE",
@@ -72,7 +72,7 @@ class Hotend extends MachineComponent {
   }
 
   public function new(designation:String = "GENERIC-V6-STYLE") {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(designation, "Hotend heatsink and heater block", "aluminium 6061");
     spec = row;
     if (isExactly(Hotend))
@@ -97,11 +97,11 @@ class Hotend extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.printing.hotend",
+    return recipe.get(() -> ComponentType("machinekit.printing.hotend",
       [ComponentRecipeSupport.catalog("designation", catalog(), "GENERIC-V6-STYLE")],
-      v -> new Hotend(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
+      v -> Hotend(v.token("designation"))).numbered(v -> v.token("designation")).procured(_ -> Buy(null, null,
       null)).requiring(v -> {
-        var row = catalog().get(v.token("designation"));
+        final row = catalog().get(v.token("designation"));
         return [
           machinekit.component.Procurement.ProcurementCodec.requirement("heatsinkDiameter", "mm", null, null,
             row.heatsinkDiameter),
@@ -113,19 +113,20 @@ class Hotend extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return isExactly(Hotend)
     ? recipeType() : null;
-  override public function values():ComponentValues return new ComponentValues().setToken("designation",
+  override public function values():ComponentValues return ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     if (detail == Envelope) return b.label(b.unionAll([block(b), plainSink(b)]), "Hotend");
     // The heatsink's fins: a core with a fin every 2.5 mm below a solid mounting collar at its top.
-    var r = spec.heatsinkDiameter / 2,
-      core = 0.4 * r,
-      base = spec.blockHeight + 3,
-      top = spec.blockHeight + spec.heatsinkLength,
-      collar = top - 8;
-    var section = new Outline(0, base).line(core, base), z = base;
+    final r = spec.heatsinkDiameter / 2;
+    final core = 0.4 * r;
+    final base = spec.blockHeight + 3;
+    final top = spec.blockHeight + spec.heatsinkLength;
+    final collar = top - 8;
+    final section = Outline(0, base).line(core, base);
+    var z = base;
     while (z + 2.5 <= collar) {
       section.line(core, z + 1.5).line(r, z + 1.5).line(r, z + 2.5).line(core, z + 2.5);
       z += 2.5;

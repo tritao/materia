@@ -1,6 +1,7 @@
 package app.simulation;
 
 import app.Main.ReferenceEditorApp;
+import app.editor.machine.LiveControls;
 import app.ui.EditorSessionManager;
 import processkit.moonraker.MoonrakerStatus;
 
@@ -24,7 +25,7 @@ class SimulationSessionController {
     if (app.simulation.supportsBackgroundBuild(app.scene, app.session)) {
       app.resumeAfterSimulationBuild = app.simulation.isRunning();
       app.afterSimulationBuild = after;
-      final job = new SimulationBuildJob(app.simulation, app.sensors, app.scene, app.session, app.hostContext?.events);
+      final job = SimulationBuildJob(app.simulation, app.sensors, app.scene, app.session, app.hostContext?.events);
       app.simulationBuild = job;
       app.simulationBuildPhase = job.control.currentPhase();
       app.invalidateView();
@@ -52,7 +53,7 @@ class SimulationSessionController {
       return;
     }
     if (app.simulationStop != null || app.simulationBuild != null || !app.simulation.isActive()) return;
-    app.simulationStop = new SimulationStopJob(app.simulation, app.hostContext?.events);
+    app.simulationStop = SimulationStopJob(app.simulation, app.hostContext?.events);
     app.invalidateView();
   }
 
@@ -80,7 +81,8 @@ class SimulationSessionController {
     }
 
     app.invalidateView();
-    final close = app.closeAfterSimulationStop, prepareNext = app.prepareAfterSimulationStop;
+    final close = app.closeAfterSimulationStop;
+    final prepareNext = app.prepareAfterSimulationStop;
     app.closeAfterSimulationStop = null;
     app.prepareAfterSimulationStop = null;
     if (close != null) close();
@@ -101,7 +103,7 @@ class SimulationSessionController {
   }
 
   public static function pollBuild(app:ReferenceEditorApp):Void {
-    var job = app.simulationBuild;
+    final job = app.simulationBuild;
     if (job == null) return;
     if (!job.isFinished()) {
       // The job wakes the host when its phase changes or it finishes, so waiting asks for no frames.
@@ -112,7 +114,8 @@ class SimulationSessionController {
       }
       return;
     }
-    var after = app.afterSimulationBuild, resume = app.resumeAfterSimulationBuild;
+    final after = app.afterSimulationBuild;
+    final resume = app.resumeAfterSimulationBuild;
     app.simulationBuild = null;
     app.afterSimulationBuild = null;
     var prepared:Null<ApplicationSimulation> = null;
@@ -135,9 +138,9 @@ class SimulationSessionController {
 
   /** Polls active simulation playback, kinematic preview, printer link, mission/laser diagnostics, and live controls. */
   public static function pollRuntime(app:ReferenceEditorApp):Void {
-    var preview = app.kinematicPreview;
+    final preview = app.kinematicPreview;
     if (preview != null) {
-      var transport = app.previewTransport;
+      final transport = app.previewTransport;
       transport?.advance();
       preview.present();
       app.invalidateView();
@@ -148,10 +151,10 @@ class SimulationSessionController {
       app.hostContext?.requestFrame();
     }
     app.printerLink.poll(std.time.Clock.unixTime());
-    var printerSummary = app.printerLink.summary();
-    var printerConfirm = app.printerLink.confirmation;
-    var printerPhase = app.printerLink.phase();
-    var printerChanged = printerSummary != app.reportedPrinterSummary
+    final printerSummary = app.printerLink.summary();
+    final printerConfirm = app.printerLink.confirmation;
+    final printerPhase = app.printerLink.phase();
+    final printerChanged = printerSummary != app.reportedPrinterSummary
       || printerConfirm != app.reportedPrinterConfirmation
       || printerPhase != app.reportedPrinterPhase;
     if (printerSummary != app.reportedPrinterSummary) app.reportedPrinterSummary = printerSummary;
@@ -164,14 +167,14 @@ class SimulationSessionController {
       app.printerRevision++;
       app.invalidateView();
     }
-    var missionStatus = app.missionController.status();
-    var missionFailure = missionStatus?.progress?.failure;
+    final missionStatus = app.missionController.status();
+    final missionFailure = missionStatus?.progress?.failure;
     if (missionFailure != app.reportedMissionFailure) {
       app.reportedMissionFailure = missionFailure;
       if (missionFailure != null) app.log("Mission failed: " + missionFailure);
     }
-    var laserHost = LaserProfileSessionProvider.host(app.simulation);
-    var laserFailure = laserHost?.failure;
+    final laserHost = LaserProfileSessionProvider.host(app.simulation);
+    final laserFailure = laserHost?.failure;
     if (laserFailure != app.reportedLaserFailure) {
       app.reportedLaserFailure = laserFailure;
       if (laserFailure != null) app.reportFailure("Laser profiler: " + laserFailure);
@@ -182,24 +185,24 @@ class SimulationSessionController {
     }
     for (text in app.scene.takeLiveDisplayNotices()) app.log(text);
     if (app.scene.hasLiveDisplays()
-      && app.scene.advanceLiveDisplays(new app.editor.machine.LiveControls(MachineControlModel.axes(app.session),
-      app.simulationStop == null ? app.editor.machine.LiveControls.simulated(app.simulation) : null))
+      && app.scene.advanceLiveDisplays(LiveControls(MachineControlModel.axes(app.session),
+      app.simulationStop == null ? LiveControls.simulated(app.simulation) : null))
       && app.hostContext != null) {
       app.hostContext.requestFrame();
     }
-    var jogs = app.scene.takeLiveJogs();
+    final jogs = app.scene.takeLiveJogs();
     if (jogs.length > 0) app.session.applyLiveJogs(jogs);
   }
 
   public static function startPrinterMirror(app:ReferenceEditorApp):Void {
-    var why = app.printerMirrorBlocked();
+    final why = app.printerMirrorBlocked();
     if (why != null) throw 'Cannot mirror the machine: $why';
-    app.mirrored = new PrinterMirror(app.session);
+    app.mirrored = PrinterMirror(app.session);
     app.cncPanel.mirrorNote = ReferenceEditorApp.PRINTER_MIRRORING;
   }
 
   public static function stopPrinterMirror(app:ReferenceEditorApp, ?why:String):String {
-    var mirror = app.mirrored;
+    final mirror = app.mirrored;
     app.mirrored = null;
     var note = why == null ? "Mirror is off." : 'Mirror stopped: $why.';
     // A closed tab has no model left to put back.
@@ -219,12 +222,12 @@ class SimulationSessionController {
 
   /** The twin follows the machine: each state the machine reports moves the printer in the model there. */
   public static function followPrinter(app:ReferenceEditorApp, status:MoonrakerStatus):Void {
-    var mirror = app.mirrored;
+    final mirror = app.mirrored;
     if (mirror == null) return;
     var why = app.session != mirror.project ? "another document is in front" : app.printerMirrorBlocked();
     if (why == null) {
       try {
-        var limit = mirror.follow(status);
+        final limit = mirror.follow(status);
         if (limit != null) {
           app.cncPanel.mirrorNote = '${ReferenceEditorApp.PRINTER_MIRRORING} $limit';
           app.log(limit);

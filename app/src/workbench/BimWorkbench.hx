@@ -13,14 +13,14 @@ import haxeon.ui.widgets.text.Text;
 /** Built-in BIM workbench: building hierarchy panel and plan tool escape command. */
 class BimWorkbench {
   public static function create():Workbench {
-    return new DeclaredWorkbench(new WorkbenchDescriptor("bim", "BIM", Architecture,
+    return DeclaredWorkbench(WorkbenchDescriptor("bim", "BIM", Architecture,
       "Inspect building hierarchy, floor plans, and architecture views", true, ["plan.leave-tool"]),
       (commands, host) -> {
         if (host is ReferenceEditorApp) {
-          commands.register(new Command("plan.leave-tool", "Leave the plan tool", host.leavePlanTool,
-            new Shortcut(UiKey.Escape), host.canLeavePlanTool), ReferenceEditorApp.PLAN_SCOPE);
+          commands.register(Command("plan.leave-tool", "Leave the plan tool", host.leavePlanTool,
+            Shortcut(UiKey.Escape), host.canLeavePlanTool), ReferenceEditorApp.PLAN_SCOPE);
         }
-      }, [], null, [new DockPanelDescriptor("bim", "BIM", false, true, IconName.Building)],
+      }, [], null, [DockPanelDescriptor("bim", "BIM", false, true, IconName.Building)],
         (_workspace, contents, host) -> {
       if (host is ReferenceEditorApp) {
         contents.push(DockPanelContent.observingWithWidth("bim", (context, _width) -> {
@@ -28,7 +28,7 @@ class BimWorkbench {
           if (sections != null) {
             return ProjectBrowserPanel.build(host.session.label(), sections, context.theme.tokens);
           }
-          return new Text("Open or create an .hxon building on the Start page to inspect its BIM hierarchy.");
+          return Text("Open or create an .hxon building on the Start page to inspect its BIM hierarchy.");
         }));
       }
     });

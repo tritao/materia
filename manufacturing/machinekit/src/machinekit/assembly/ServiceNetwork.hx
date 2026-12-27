@@ -24,7 +24,7 @@ class ServiceNetwork {
   public function new() {}
 
   public static function requirePort(flat:FlatAssembly, reference:PortRef):ComponentPort {
-    var component = flat.member(reference.instanceId);
+    final component = flat.member(reference.instanceId);
     if (reference.portName == null || reference.portName == ""
       || !component.hasPort(reference.portName)) {
       throw 'Unknown port "${reference.instanceId}/${reference.portName}"';
@@ -34,13 +34,15 @@ class ServiceNetwork {
 
   /** Connection faults, and with `required` every required consumer left without a supply. */
   public static function check(flat:FlatAssembly, result:Diagnostics, required:Bool = true):Void {
-    var connected:Map<String, Bool> = [];
+    final connected:Map<String, Bool> = [];
     for (connection in flat.connections) {
-      var id = connection.id;
-      var from = portRef(connection.fromInstance, connection.fromPort);
-      var to = portRef(connection.toInstance, connection.toPort);
-      var first = requirePort(flat, from), second = requirePort(flat, to);
-      var fromKey = portKey(from), toKey = portKey(to);
+      final id = connection.id;
+      final from = portRef(connection.fromInstance, connection.fromPort);
+      final to = portRef(connection.toInstance, connection.toPort);
+      final first = requirePort(flat, from);
+      final second = requirePort(flat, to);
+      final fromKey = portKey(from);
+      final toKey = portKey(to);
       if (fromKey == toKey) result.error("port.self-connection", id, 'Port connection "$id" joins a port to itself');
       if (connected.exists(fromKey) || connected.exists(toKey)) {
         result.error("port.reused",
@@ -72,11 +74,11 @@ class ServiceNetwork {
         for (port in member.component.ports()) {
           if (port.required
             && port.role == Consumer) {
-            var reference = portRef(member.id, port.name);
-            var subject = '${member.id}/${port.name}';
+            final reference = portRef(member.id, port.name);
+            final subject = '${member.id}/${port.name}';
             if (connected.exists(portKey(reference))) {
               try {
-                var found = trace(flat, reference);
+                final found = trace(flat, reference);
                 if (!found.supplied) result.error("port.unsupplied", subject, unsuppliedMessage(found.chain));
               } catch (error:Exception) result.error("port.service-cycle", subject, error.message);
             } else if (!isExposed(flat, member.id, port.name)) {
@@ -95,15 +97,15 @@ class ServiceNetwork {
       start:PortRef,
       ?stopAt:(machinekit.component.MachineComponent, ComponentPort) -> Bool):ServiceTrace {
     var current = start;
-    var seen:Map<String, Bool> = [];
-    var chain:Array<String> = [];
+    final seen:Map<String, Bool> = [];
+    final chain:Array<String> = [];
     while (true) {
-      var key = portKey(current);
+      final key = portKey(current);
       if (seen.exists(key)) throw 'Port service cycle at "${start.instanceId}/${start.portName}"';
       seen.set(key, true);
       chain.push('${current.instanceId}/${current.portName}');
-      var currentPort = requirePort(flat, current);
-      var component = flat.member(current.instanceId);
+      final currentPort = requirePort(flat, current);
+      final component = flat.member(current.instanceId);
       if (stopAt != null && currentPort.role == Supply && stopAt(component, currentPort)) {
         return {
           port: current,
@@ -112,7 +114,7 @@ class ServiceNetwork {
           chain: chain
         };
       }
-      var previous:Array<PortRef> = [];
+      final previous:Array<PortRef> = [];
       for (connection in flat.connections) {
         if (connection.toInstance == current.instanceId
           && connection.toPort == current.portName) {

@@ -8,17 +8,15 @@ import materia.assembly.AssemblyFrames;
 
 /** Assumed motor/gearbox or slide collar, kept as separate bodies for the real tool joints. */
 class ScrewdriverHousing extends MachineComponent {
-  public final length:Float;
-  public final radius:Float;
-  final powered:Bool;
 
-  public function new(name:String, length:Float, radius:Float, powered:Bool = false, ?maxTorque:Float, ?maxSpeed:Float,
+  public function new(name:String, public final length:Float, public final radius:Float, final powered:Bool = false,
+      ?maxTorque:Float, ?maxSpeed:Float,
       ?strokeMm:Float, ?springRate:Float, ?purchaseNumber:String) {
     if (!Math.isFinite(length) || length <= 0
       || !Math.isFinite(radius) || radius <= 0) {
       throw "Screwdriver body needs finite positive dimensions";
     }
-    var number = purchaseNumber
+    final number = purchaseNumber
       ?? MachineComponent.customDesignation(powered ? "SCREWDRIVER-DRIVE" : "SCREWDRIVER-SLIDE",
       {
         length: length,
@@ -29,7 +27,7 @@ class ScrewdriverHousing extends MachineComponent {
         springRate: springRate
       });
     super(number, name, "aluminium 6061", true);
-    var terms = [
+    final terms = [
       machinekit.component.Procurement.ProcurementCodec.choice("kind", powered ? "powered screwdriver" : "feed slide"),
       machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, length),
       machinekit.component.Procurement.ProcurementCodec.requirement("radius", "mm", null, null, radius)
@@ -50,10 +48,7 @@ class ScrewdriverHousing extends MachineComponent {
       terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("springRate",
         "N/mm", springRate));
     }
-    this.length = length;
-    this.radius = radius;
-    this.powered = powered;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), terms));
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), terms));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));

@@ -14,8 +14,10 @@ private typedef AxonFace = {points:Array<AxonPoint>, depth:Float, color:Color}
 class StairPreview {
   public static function paint(s:Stair, canvas:Canvas, t:ThemeTokens, bounds:Rect):Void {
     final faces:Array<AxonFace> = [];
-    var left = Math.POSITIVE_INFINITY, right = Math.NEGATIVE_INFINITY;
-    var top = left, bottom = right;
+    var left = Math.POSITIVE_INFINITY;
+    var right = Math.NEGATIVE_INFINITY;
+    var top = left;
+    var bottom = right;
     function project(x:Float, y:Float, z:Float):AxonPoint {
       final u = 0.84 * x + 0.54 * y;
       final v = 0.27 * x - 0.42 * y - 0.866 * z;
@@ -44,7 +46,8 @@ class StairPreview {
       }
       function ring(d:Float):Array<AxonPoint> return [for (v in p.path)
         p.horizontal ? project(v.u, v.z, d) : p.vertical ? project(d, v.u, v.z) : project(v.u, d, v.z)];
-      final a = ring(p.low), b = ring(p.high);
+      final a = ring(p.low);
+      final b = ring(p.high);
       face(a, 0.79);
       face(b, 0.96);
       for (j in 0...a.length) {
@@ -58,9 +61,11 @@ class StairPreview {
     canvas.fillRoundedRect(bounds, 8, t.surfaceRaised);
     faces.sort((a, b) -> std.Comparison.compare(a.depth, b.depth));
     for (f in faces) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       for (i in 0...f.points.length) {
-        final pt = f.points[i], x = cx + pt.x * scale, y = cy + pt.y * scale;
+        final pt = f.points[i];
+        final x = cx + pt.x * scale;
+        final y = cy + pt.y * scale;
         if (i == 0) path.moveTo(x, y);
         else path.lineTo(x, y);
       }

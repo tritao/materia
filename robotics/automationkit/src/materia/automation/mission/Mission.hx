@@ -5,21 +5,17 @@ import std.collections.ReadonlyArray;
 
 /** Ordered facility-level task sequence with an explicit terminal lifecycle. */
 class Mission {
-  public final id:String;
-  public final name:String;
   final work:Array<Task>;
   public private(set) var status:MissionStatus = Pending;
   var taskIndex:Int = 0;
 
-  public function new(id:String, name:String, tasks:Array<Task>) {
+  public function new(public final id:String, public final name:String, tasks:Array<Task>) {
     if (id == null || id == "" || name == null || name == ""
       || tasks == null || tasks.length == 0) {
       throw "Mission requires an ID, name, and at least one task";
     }
-    this.id = id;
-    this.name = name;
     work = [];
-    var taskIds = new Map<String, Bool>();
+    final taskIds = Map<String, Bool>();
     for (task in tasks) {
       if (task == null || taskIds.exists(task.id)) throw "Mission task IDs must be unique";
       taskIds.set(task.id, true);

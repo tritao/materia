@@ -7,17 +7,9 @@ import nativekit.scene.SceneView;
  * Shared by sketch `Slice` mode and general interactive viewport section planes.
  */
 struct ViewportClipPlane {
-  public final nx:Float;
-  public final ny:Float;
-  public final nz:Float;
-  public final distance:Float;
 
-  public function new(nx:Float, ny:Float, nz:Float, distance:Float) {
-    this.nx = nx;
-    this.ny = ny;
-    this.nz = nz;
-    this.distance = distance;
-  }
+  public function new(public final nx:Float, public final ny:Float, public final nz:Float,
+      public final distance:Float) {}
 
   /** Apply this clip plane to a native `SceneView` render or pick pass. */
   public function apply(view:SceneView):Void {
@@ -29,9 +21,11 @@ struct ViewportClipPlane {
       epsilon:Float = 1e-4):Null<ViewportClipPlane> {
     final len = Math.sqrt(nx * nx + ny * ny + nz * nz);
     if (!Math.isFinite(len) || len <= 1e-12) return null;
-    final ux = nx / len, uy = ny / len, uz = nz / len;
+    final ux = nx / len;
+    final uy = ny / len;
+    final uz = nz / len;
     final distance = -(ux * ox + uy * oy + uz * oz) + epsilon;
-    return new ViewportClipPlane(ux, uy, uz, distance);
+    return ViewportClipPlane(ux, uy, uz, distance);
   }
 
   /**
@@ -42,10 +36,12 @@ struct ViewportClipPlane {
       eyeX:Float, eyeY:Float, eyeZ:Float, epsilon:Float = 1e-4):Null<ViewportClipPlane> {
     final len = Math.sqrt(nx * nx + ny * ny + nz * nz);
     if (!Math.isFinite(len) || len <= 1e-12) return null;
-    final ux = nx / len, uy = ny / len, uz = nz / len;
+    final ux = nx / len;
+    final uy = ny / len;
+    final uz = nz / len;
     final facing = (eyeX - ox) * ux + (eyeY - oy) * uy + (eyeZ - oz) * uz >= 0.0 ? 1.0 : -1.0;
     final distance = facing * (ux * ox + uy * oy + uz * oz) + epsilon;
-    return new ViewportClipPlane(-facing * ux, -facing * uy, -facing * uz, distance);
+    return ViewportClipPlane(-facing * ux, -facing * uy, -facing * uz, distance);
   }
 }
 

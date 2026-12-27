@@ -14,7 +14,7 @@ class DhCustomFingers {
 
   public static function contact(left:Bool):Part return machinekit.robotics.OffsetFingerGeometry.contact(left);
   public static function make(left:Bool,
-      variant:String = "cnc-aluminium"):Part return new machinekit.robotics.OffsetGripperFinger(left,
+      variant:String = "cnc-aluminium"):Part return machinekit.robotics.OffsetGripperFinger(left,
     variant).geometry();
   public static function blank():Part {
     return machinekit.robotics.OffsetFingerGeometry.blank();
@@ -22,15 +22,15 @@ class DhCustomFingers {
   /** Audit another orientation of the same stock without changing the finger interface. */
   public static function checkBlankOrientation(stock:Shape, expectedPatch:Float):Void {
     for (left in [true, false]) {
-      var part = make(left);
+      final part = make(left);
       for (gap in [60.0, 65.0, 70.0, 76.0]) {
-        var finger = part.shape.translate(new Vector((left ? -1 : 1) * (gap - MIN_GAP) / 2, 0, 0).native());
+        final finger = part.shape.translate(Vector((left ? -1 : 1) * (gap - MIN_GAP) / 2, 0, 0).native());
         if (volumeOverlap(finger, stock) > 0.001) throw "Reoriented stock penetrates finger";
         if (Math.abs(finger.distance(stock) - (gap - 60) / 2) > 0.001) throw "Reoriented stock clearance changed";
         if (gap == 60) {
-          var area = bearingArea(finger,
+          final area = bearingArea(finger,
             stock,
-            new Vector(CENTRE_X + (left ? -30 : 30), 0, 0),
+            Vector(CENTRE_X + (left ? -30 : 30), 0, 0),
             Vector.X(),
             left ? -1 : 1);
           if (Math.abs(area - expectedPatch) > 0.1) throw 'Reoriented stock contact $area != $expectedPatch mm2';
@@ -42,20 +42,20 @@ class DhCustomFingers {
     }
   }
   static function volumeOverlap(a:Shape, b:Shape):Float {
-    var overlap = a.common(b);
-    var value = overlap.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : overlap.volume();
+    final overlap = a.common(b);
+    final value = overlap.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : overlap.volume();
     overlap.close();
     return value;
   }
   // Solid/solid booleans can omit tangential faces. Compare interior sections
   // projected onto the same plane, after independently checking zero separation.
   static function bearingArea(a:Shape, b:Shape, origin:Vector, axis:Vector, insideA:Float):Float {
-    var delta = axis.scale(insideA * 0.001);
-    var sa = a.section(origin.add(delta).native(), axis.native());
-    var sb = b.section(origin.subtract(delta).native(), axis.native());
-    var aligned = sb.translate(delta.scale(2).native());
-    var patch = sa.common(aligned);
-    var area = patch.subshapeCount(CadKit.ShapeKind.Face) > 0 ? patch.area() : 0;
+    final delta = axis.scale(insideA * 0.001);
+    final sa = a.section(origin.add(delta).native(), axis.native());
+    final sb = b.section(origin.subtract(delta).native(), axis.native());
+    final aligned = sb.translate(delta.scale(2).native());
+    final patch = sa.common(aligned);
+    final area = patch.subshapeCount(CadKit.ShapeKind.Face) > 0 ? patch.area() : 0;
     sa.close();
     sb.close();
     aligned.close();
@@ -68,24 +68,24 @@ class DhCustomFingers {
       carriages:Array<Shape>,
       fasteners:Array<Shape>,
       variant:String = "cnc-aluminium"):Void {
-    var sleeves:Array<Part> = [];
+    final sleeves:Array<Part> = [];
     for (side in [true, false]) {
-      for (part in new machinekit.robotics.OffsetGripperFinger(side,
+      for (part in machinekit.robotics.OffsetGripperFinger(side,
         variant).compressionSleeves()) {
         sleeves.push(part);
       }
     }
     for (i in 0...2) {
-      var finger = i == 0 ? left : right;
+      final finger = i == 0 ? left : right;
       if (finger.distance(carriages[i]) > 0.001) throw "Custom finger is disconnected from its supplier carriage";
       if (volumeOverlap(finger, carriages[i]) > 0.001) throw "Custom finger penetrates supplier carriage";
-      var mountArea = bearingArea(finger, carriages[i], new Vector(0, MOUNT_Y, 0), Vector.Y(), 1);
+      final mountArea = bearingArea(finger, carriages[i], Vector(0, MOUNT_Y, 0), Vector.Y(), 1);
       println('Finger $i carriage bearing area $mountArea mm2');
       if (mountArea < 50) throw "Finger mounting contact is only an edge or too small";
       for (j in 0...2) {
-        var screw = fasteners[i * 2 + j];
+        final screw = fasteners[i * 2 + j];
         if (volumeOverlap(finger, screw) > 0.001) throw "Custom finger obstructs retained supplier screw";
-        var seat = variant == "sls-pa12" ? sleeves[i * 2 + (i == 0 ? 1 - j : j)].shape : finger;
+        final seat = variant == "sls-pa12" ? sleeves[i * 2 + (i == 0 ? 1 - j : j)].shape : finger;
         if (seat.distance(screw) > 0.001) throw "Supplier screw head does not seat on counterbore floor";
         if (variant == "sls-pa12") {
           if (volumeOverlap(seat, finger) > 0.001 || volumeOverlap(seat,
@@ -97,21 +97,24 @@ class DhCustomFingers {
             throw "Compression sleeve load path is disconnected";
           }
         }
-        var area = bearingArea(seat, screw, new Vector(0, MOUNT_Y + 4.5, 0), Vector.Y(), -1);
+        final area = bearingArea(seat, screw, Vector(0, MOUNT_Y + 4.5, 0), Vector.Y(), -1);
         println('Finger $i screw $j bearing contact area $area mm2');
         if (area < 20) throw "Insufficient screw-head bearing contact";
-        var bounds = screw.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
-        var x = (lo.get_x() + hi.get_x()) / 2, z = (lo.get_z() + hi.get_z()) / 2;
+        final bounds = screw.bounds();
+        final lo = bounds.get_min();
+        final hi = bounds.get_max();
+        final x = (lo.get_x() + hi.get_x()) / 2;
+        final z = (lo.get_z() + hi.get_z()) / 2;
         // 6 mm diameter driver envelope, from the head front to open tool space.
-        var access = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(x, 0, z), Vector.Y(),
+        final access = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(Vector(x, 0, z), Vector.Y(),
           3, hi.get_y() + 0.1, 60));
         if (volumeOverlap(finger, access.shape) > 0.001) {
           access.close();
           throw "Driver cannot reach screw";
         }
         for (travel in [0.0, 12.5, 17.0, 25.0]) {
-          var opposite = (i == 0 ? right : left).translate(new Vector((i == 0 ? 2 : -2) * travel, 0, 0).native());
-          var overlap = volumeOverlap(opposite, access.shape);
+          final opposite = (i == 0 ? right : left).translate(Vector((i == 0 ? 2 : -2) * travel, 0, 0).native());
+          final overlap = volumeOverlap(opposite, access.shape);
           opposite.close();
           if (overlap > 0.001) {
             access.close();
@@ -122,13 +125,13 @@ class DhCustomFingers {
       }
     }
     for (sleeve in sleeves) sleeve.close();
-    var stock = blank();
+    final stock = blank();
     {
       defer stock.close();
       for (gap in [60.0, 65.0, 70.0, 76.0]) {
-        var travel = (gap - MIN_GAP) / 2;
-        var l = left.translate(new Vector(-travel, 0, 0).native());
-        var r = right.translate(new Vector(travel, 0, 0).native());
+        final travel = (gap - MIN_GAP) / 2;
+        final l = left.translate(Vector(-travel, 0, 0).native());
+        final r = right.translate(Vector(travel, 0, 0).native());
         defer {
           l.close();
           r.close();
@@ -136,10 +139,10 @@ class DhCustomFingers {
         for (finger in [l, r]) {
           if (volumeOverlap(finger, stock.shape) > 0.001) throw 'Finger intrudes into blank at $gap mm gap';
           if (gap == 60) {
-            var leftSide = finger == l;
-            var area = bearingArea(finger,
+            final leftSide = finger == l;
+            final area = bearingArea(finger,
               stock.shape,
-              new Vector(CENTRE_X + (leftSide ? -30 : 30), 0, 0),
+              Vector(CENTRE_X + (leftSide ? -30 : 30), 0, 0),
               Vector.X(),
               leftSide ? -1 : 1);
             println('Blank contact patch $area mm2 (zero penetration)');
@@ -151,11 +154,11 @@ class DhCustomFingers {
           }
         }
       }
-      var mass = stock.shape.volume() * 2700e-9;
-      var requiredPerJaw = 3 * mass * (9.81 + 10) / (2 * 0.1);
+      final mass = stock.shape.volume() * 2700e-9;
+      final requiredPerJaw = 3 * mass * (9.81 + 10) / (2 * 0.1);
       // Planning assumptions, not a manufacturer's finger-force rating.
-      var commanded = 80.0;
-      var lever = 40 - MOUNT_Y;
+      final commanded = 80.0;
+      final lever = 40 - MOUNT_Y;
       if (commanded * lever / 1000 > 7 || commanded * 13.2 / 1000 > 7
         || requiredPerJaw > commanded) {
         throw "Finger load assumptions exceed the preliminary design budget";

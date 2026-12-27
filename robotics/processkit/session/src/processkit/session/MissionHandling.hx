@@ -41,28 +41,20 @@ class MissionHandling {
   static inline final CERTIFIED_GRASP_TOLERANCE_RAD:Float = 1e-5;
 
   /** Handling tool definitions, planning contexts and physical contacts, keyed by their logical channel. */
-  public final tools:Map<String, SceneArtifactRobotTool> = new Map();
-  public final grippers:Map<String, SceneArtifactRobotTool> = new Map();
-  public final kinematics:Map<String, HandlingToolKinematics> = new Map();
+  public final tools:Map<String, SceneArtifactRobotTool> = Map();
+  public final grippers:Map<String, SceneArtifactRobotTool> = Map();
+  public final kinematics:Map<String, HandlingToolKinematics> = Map();
   /** The part each channel picked, and whether it carries it now. */
-  public final heldParts:Map<String, SceneArtifactPlace> = new Map();
-  public final carrying:Map<String, Bool> = new Map();
-  final runners:Map<String, HandlingPlanRunner> = new Map();
-  final makeRunner:Map<String, Void -> HandlingPlanRunner> = new Map();
-  final currentGrasps:Map<String, GraspFrame> = new Map();
-  final heldToolOffsets:Map<String, Vec3> = new Map();
-  public final heldToolRotations:Map<String, Quat> = new Map();
-  final heldToolYaws:Map<String, Float> = new Map();
-  final heldApproaches:Map<String, Vec3> = new Map();
+  public final heldParts:Map<String, SceneArtifactPlace> = Map();
+  public final carrying:Map<String, Bool> = Map();
+  final runners:Map<String, HandlingPlanRunner> = Map();
+  final makeRunner:Map<String, Void -> HandlingPlanRunner> = Map();
+  final currentGrasps:Map<String, GraspFrame> = Map();
+  final heldToolOffsets:Map<String, Vec3> = Map();
+  public final heldToolRotations:Map<String, Quat> = Map();
+  final heldToolYaws:Map<String, Float> = Map();
+  final heldApproaches:Map<String, Vec3> = Map();
 
-  final robot:AssemblyRobot;
-  final simulation:Simulation;
-  final robotIndex:Int;
-  final project:SessionBuildContext;
-  final assembly:Null<AssemblyDefinition>;
-  final metres:Float;
-  final assemblyParts:SimulationAssemblyParts;
-  final localization:Localization;
   /** What the robot's cameras measured: picks take measured parts, places a registered target's real places. */
   public var perception:Null<MissionPerception> = null;
 
@@ -71,65 +63,57 @@ class MissionHandling {
    * tool, and `acceleration` caps its joints where their drives give no limit.
    */
   public function new(definitions:Array<SceneArtifactRobotTool>,
-      robot:AssemblyRobot,
-      simulation:Simulation,
-      robotIndex:Int,
-      project:SessionBuildContext,
-      assembly:Null<AssemblyDefinition>,
-      metres:Float,
-      assemblyParts:SimulationAssemblyParts,
-      localization:Localization,
+      final robot:AssemblyRobot,
+      final simulation:Simulation,
+      final robotIndex:Int,
+      final project:SessionBuildContext,
+      final assembly:Null<AssemblyDefinition>,
+      final metres:Float,
+      final assemblyParts:SimulationAssemblyParts,
+      final localization:Localization,
       toolArm:(SceneArtifactRobotTool) -> Manipulator,
       acceleration:Float,
       ?orientedTool:(String) -> Bool) {
-    this.robot = robot;
-    this.simulation = simulation;
-    this.robotIndex = robotIndex;
-    this.project = project;
-    this.assembly = assembly;
-    this.metres = metres;
-    this.assemblyParts = assemblyParts;
-    this.localization = localization;
-    var suctions = [for (tool in definitions) if (tool.kind == "suction") tool].length;
-    var physical = [for (tool in definitions) if (tool.kind == "gripper") tool].length;
+    final suctions = [for (tool in definitions) if (tool.kind == "suction") tool].length;
+    final physical = [for (tool in definitions) if (tool.kind == "gripper") tool].length;
     if (suctions > 0 && physical > 0) throw "A handling mission cannot mix suction and physical gripper tools";
     for (tool in definitions) {
       if (tool.channel == null || tool.channel == "" || tools.exists(tool.channel))
         throw 'Handling tool channel "${tool.channel}" is missing or duplicated';
       if (tool.sensor == null || tool.sensor == "")
         throw 'Handling tool "${tool.channel}" has no grasp sensor';
-      var selectedTool = tool;
-      var isGripper = selectedTool.kind == "gripper";
+      final selectedTool = tool;
+      final isGripper = selectedTool.kind == "gripper";
       if (isGripper && selectedTool.gripper == null)
         throw 'Physical gripper "${selectedTool.channel}" has no jaw limits';
-      var arm = toolArm(selectedTool);
-      var carrier = robot.part("project:" + selectedTool.contact.occurrence);
-      var tip = robot.toolFrames.get(selectedTool.contact.occurrence);
+      final arm = toolArm(selectedTool);
+      final carrier = robot.part("project:" + selectedTool.contact.occurrence);
+      final tip = robot.toolFrames.get(selectedTool.contact.occurrence);
       if (tip == null) throw 'The robot has no frame for handling tool "${selectedTool.channel}"';
       kinematics.set(selectedTool.channel, {
         link: carrier.linkIndex,
-        tip: new AssemblyFrame(tip.position[0], tip.position[1], tip.position[2], tip.rotation[0], tip.rotation[1],
+        tip: AssemblyFrame(tip.position[0], tip.position[1], tip.position[2], tip.rotation[0], tip.rotation[1],
           tip.rotation[2], tip.rotation[3])
       });
-      var selectedArm = arm;
-      var sensor = selectedTool.sensor;
+      final selectedArm = arm;
+      final sensor = selectedTool.sensor;
       if (isGripper && sensor == null) throw 'Gripper tool "${selectedTool.channel}" has no jaw switch';
-      var opening = isGripper && sensor != null ? new PneumaticGripperFeedback(robot.blueprint, sensor) : null;
+      final opening = isGripper && sensor != null ? PneumaticGripperFeedback(robot.blueprint, sensor) : null;
       var openCheck:Null<() -> Bool> = null;
       if (opening != null) {
         final activeOpening = opening;
         openCheck = () -> activeOpening.isOpen(robot.runtime.snapshot(),
           robot.runtime.channelValue(selectedTool.channel));
       }
-      var isOriented = orientedTool != null && orientedTool(selectedTool.channel);
-      var make:() -> HandlingPlanRunner = () -> {
-        var state = robot.runtime.snapshot();
+      final isOriented = orientedTool != null && orientedTool(selectedTool.channel);
+      final make:() -> HandlingPlanRunner = () -> {
+        final state = robot.runtime.snapshot();
         return HandlingPlanRunner.create(robot.robot,
           selectedArm,
           () -> robot.runtime.pollEvents(),
           selectedTool.channel,
           PlanningLimits.ofGroup(selectedArm,
-          new SteadyLoads(),
+          SteadyLoads(),
           acceleration,
           null,
           state.modelRevision,
@@ -181,13 +165,14 @@ class MissionHandling {
 
   /** The skill that picks `step.at`, with arm moves pinned to `configuration`. */
   public function pick(step:SceneArtifactMissionStep, configuration:Null<SixAxisConfiguration>):HandlePart {
-    var at = step.at;
+    final at = step.at;
     if (at == null) throw "Pick needs a mission frame";
     final pickAt = at;
-    var channel = channelFor(step), tool = tools.get(channel);
+    final channel = channelFor(step);
+    final tool = tools.get(channel);
     if (tool == null) throw 'Pick selects unknown handling tool "$channel"';
     heldParts.set(channel, pickAt);
-    var runner = runnerFor(step, channel);
+    final runner = runnerFor(step, channel);
     runner.configuration = configuration;
     return HandlePart.pick(runner,
       localization,
@@ -200,15 +185,16 @@ class MissionHandling {
 
   /** The skill that sets the held part down on `step.at`. */
   public function place(step:SceneArtifactMissionStep, configuration:Null<SixAxisConfiguration>):HandlePart {
-    var at = step.at;
+    final at = step.at;
     if (at == null) throw "Place needs a mission frame";
     final placeAt = at;
-    var channel = channelFor(step), tool = tools.get(channel);
+    final channel = channelFor(step);
+    final tool = tools.get(channel);
     if (tool == null) throw 'Place selects unknown handling tool "$channel"';
     // A contact grip can slip during transit. Placement uses the currently
     // observed part-to-tool transform, frozen for this handling program.
     captureHeldTransform(channel);
-    var runner = runnerFor(step, channel);
+    final runner = runnerFor(step, channel);
     runner.configuration = configuration;
     return HandlePart.place(runner,
       localization,
@@ -221,11 +207,11 @@ class MissionHandling {
 
   /** A pick or place step finished: its channel now carries its part, or nothing. */
   public function finished(step:SceneArtifactMissionStep):Void {
-    var channel = channelFor(step);
+    final channel = channelFor(step);
     if (step.kind == "pick") {
       // The part has moved with the tool: its measured pose no longer holds.
-      var held = heldParts.get(channel);
-      var seen = perception;
+      final held = heldParts.get(channel);
+      final seen = perception;
       if (held != null && seen != null) seen.forget(held.occurrence);
       carrying.set(channel, true);
       captureHeldTransform(channel);
@@ -248,7 +234,7 @@ class MissionHandling {
   public function dropped(snapshot:RobotSnapshot, releasing:Null<String>):Null<String> {
     for (channel => value in carrying) {
       if (value == true && channel != releasing) {
-        var tool = tools.get(channel);
+        final tool = tools.get(channel);
         if (tool == null || !sensorActive(snapshot, tool)) return channel;
       }
     }
@@ -267,7 +253,7 @@ class MissionHandling {
   public function regrasp(snapshot:RobotSnapshot):Bool {
     for (channel => value in carrying) {
       if (value == true && grippers.exists(channel)) {
-        var tool = tools.get(channel);
+        final tool = tools.get(channel);
         if (tool == null || !sensorActive(snapshot, tool)) return false;
       }
     }
@@ -279,10 +265,11 @@ class MissionHandling {
 
   /** Each carried part's occurrence and the robot link carrying it. */
   public function carriers():Map<String, String> {
-    var result = new Map<String, String>();
+    final result = Map<String, String>();
     for (channel => value in carrying) {
       if (value == true) {
-        var held = heldParts.get(channel), tool = kinematics.get(channel);
+        final held = heldParts.get(channel);
+        final tool = kinematics.get(channel);
         if (held != null && tool != null) result.set(held.occurrence, robot.model.links[tool.link].id);
       }
     }
@@ -290,32 +277,32 @@ class MissionHandling {
   }
 
   public static function sensorActive(snapshot:RobotSnapshot, tool:SceneArtifactRobotTool):Bool {
-    var sensor = tool.sensor;
+    final sensor = tool.sensor;
     if (sensor == null) return false;
     for (index in 0...snapshot.sensors.length) {
-      var frame = snapshot.sensors.get(index);
+      final frame = snapshot.sensors.get(index);
       if (frame.sensorId == sensor) return frame.values.length > 0 && frame.values.get(0) >= graspThreshold(tool);
     }
     return false;
   }
 
   static function suctionPickupDepth(tool:SceneArtifactRobotTool):Float {
-    var model = tool.suction;
+    final model = tool.suction;
     if (model == null) throw 'Suction tool "${tool.channel}" has no pickup penetration assumption';
     return model.pickupPressDepthMetres;
   }
 
   public static function graspThreshold(tool:SceneArtifactRobotTool):Float {
     if (tool.kind == "gripper") return 0.5;
-    var model = tool.suction;
+    final model = tool.suction;
     if (model == null) throw 'Suction tool "${tool.channel}" has no grasp pressure assumption';
     return model.graspThresholdKpa;
   }
 
   public function runnerFor(step:SceneArtifactMissionStep, channel:String):HandlingPlanRunner {
-    var active = runners.get(channel);
+    final active = runners.get(channel);
     if (active == null) throw 'Handling tool "$channel" has no arm runner';
-    var approachDistance = step.approachDistance;
+    final approachDistance = step.approachDistance;
     return approachDistance == null ? active : active.withApproachDistance(approachDistance);
   }
 
@@ -325,28 +312,28 @@ class MissionHandling {
    */
   function graspPoint(at:SceneArtifactPlace, channel:String, ?certified:SceneArtifactGrasp):Vec3 {
     if (grippers.exists(channel)) {
-      var selected = findGrasp(at, channel);
+      final selected = findGrasp(at, channel);
       if (certified != null) {
-        var offset = new Vec3(selected.contact.x / 1000 - certified.x,
+        final offset = Vec3(selected.contact.x / 1000 - certified.x,
           selected.contact.y / 1000 - certified.y,
           selected.contact.z / 1000 - certified.z).norm();
-        var turn = selected.toolRotation.angularDistance(new Quat(certified.qx, certified.qy, certified.qz,
+        final turn = selected.toolRotation.angularDistance(Quat(certified.qx, certified.qy, certified.qz,
           certified.qw));
         if (offset > CERTIFIED_GRASP_TOLERANCE_M || turn > CERTIFIED_GRASP_TOLERANCE_RAD)
           throw 'The grasp of ${at.occurrence} differs from its certified grasp by ${offset * 1000} mm and $turn rad';
       }
       currentGrasps.set(channel, selected);
-      var frame = partFrame(at.occurrence);
-      var point = AssemblyFrames.transformPoint(frame,
+      final frame = partFrame(at.occurrence);
+      final point = AssemblyFrames.transformPoint(frame,
         selected.contact.x / 1000,
         selected.contact.y / 1000,
         selected.contact.z / 1000);
-      return new Vec3(point.x, point.y, point.z);
+      return Vec3(point.x, point.y, point.z);
     }
-    var frame = partFrame(at.occurrence);
-    var local = connectorFrame(at);
-    var point = AssemblyFrames.transformPoint(frame, local.x * metres, local.y * metres, local.z * metres);
-    return new Vec3(point.x, point.y, point.z);
+    final frame = partFrame(at.occurrence);
+    final local = connectorFrame(at);
+    final point = AssemblyFrames.transformPoint(frame, local.x * metres, local.y * metres, local.z * metres);
+    return Vec3(point.x, point.y, point.z);
   }
 
   /**
@@ -358,68 +345,69 @@ class MissionHandling {
       ?yaw:Float,
       channel:String,
       ?targetToolRotation:Array<Float>):Vec3 {
-    var held = heldParts.get(channel);
+    final held = heldParts.get(channel);
     if (held == null) throw "Nothing was picked to place";
-    var seat = liveConnectorFrame(at);
+    final seat = liveConnectorFrame(at);
     if (targetToolRotation != null) {
-      var offset = heldToolOffsets.get(channel), relative = heldToolRotations.get(channel);
+      final offset = heldToolOffsets.get(channel);
+      final relative = heldToolRotations.get(channel);
       if (offset == null || relative == null) throw "Oriented placement has no measured grasp transform";
-      var desired = rootRotation(new Quat(targetToolRotation[0], targetToolRotation[1], targetToolRotation[2],
+      final desired = rootRotation(Quat(targetToolRotation[0], targetToolRotation[1], targetToolRotation[2],
         targetToolRotation[3]));
-      var shifted = desired.multiply(relative.conjugate()).rotate(offset);
-      return new Vec3(seat.x + shifted.x, seat.y + shifted.y, seat.z + shifted.z);
+      final shifted = desired.multiply(relative.conjugate()).rotate(offset);
+      return Vec3(seat.x + shifted.x, seat.y + shifted.y, seat.z + shifted.z);
     }
     if (grippers.exists(channel)) {
-      var offset = heldToolOffsets.get(channel);
+      final offset = heldToolOffsets.get(channel);
       if (offset == null) throw "The gripper has no measured tool-to-part transform";
-      var rotation = placementRotation(at, yaw);
-      var shifted = rotation.rotate(offset);
-      return new Vec3(seat.x + shifted.x, seat.y + shifted.y, seat.z + shifted.z);
+      final rotation = placementRotation(at, yaw);
+      final shifted = rotation.rotate(offset);
+      return Vec3(seat.x + shifted.x, seat.y + shifted.y, seat.z + shifted.z);
     }
-    var origin = partFrame(held.occurrence);
-    var tool = toolContact(channel);
-    var offset = new Vec3(tool.x - origin.x, tool.y - origin.y, tool.z - origin.z);
+    final origin = partFrame(held.occurrence);
+    final tool = toolContact(channel);
+    var offset = Vec3(tool.x - origin.x, tool.y - origin.y, tool.z - origin.z);
     if (yaw != null) offset = yawRotation(yaw - frameYaw(origin)).rotate(offset);
-    return new Vec3(seat.x + offset.x, seat.y + offset.y, seat.z + offset.z);
+    return Vec3(seat.x + offset.x, seat.y + offset.y, seat.z + offset.z);
   }
 
   static function frameYaw(frame:AssemblyFrame):Float {
-    var x = new Quat(frame.qx, frame.qy, frame.qz, frame.qw).rotate(new Vec3(1, 0, 0));
+    final x = Quat(frame.qx, frame.qy, frame.qz, frame.qw).rotate(Vec3(1, 0, 0));
     return Math.atan2(x.y, x.x);
   }
 
-  static function yawRotation(yaw:Float):Quat return Quat.fromAxisAngle(new Vec3(0, 0, 1), yaw);
+  static function yawRotation(yaw:Float):Quat return Quat.fromAxisAngle(Vec3(0, 0, 1), yaw);
 
   /** The target tool roll is absolute; a held part carries the roll used when it was grasped. */
   function toolYawDelta(channel:String, targetYaw:Null<Float>):Float {
     if (targetYaw == null) return 0.0;
-    var pickedYaw = heldToolYaws.get(channel);
+    final pickedYaw = heldToolYaws.get(channel);
     return targetYaw - (pickedYaw ?? 0.0);
   }
 
   function rootRotation(local:Quat):Quat {
-    var state = localization.state();
+    final state = localization.state();
     if (state == null) throw "Handling orientation needs a localized robot root";
     return SpatialOps.fromPose2(state.pose).rotation().multiply(local);
   }
 
   /** Fix the part's heading while preserving the tool-to-part grasp rotation. */
   public function orientation(step:SceneArtifactMissionStep, channel:String):Null<() -> Quat> {
-    var explicit = step.toolRotation;
+    final explicit = step.toolRotation;
     if (explicit != null) {
-      var configured = explicit.copy();
-      return () -> rootRotation(new Quat(configured[0], configured[1], configured[2], configured[3]));
+      final configured = explicit.copy();
+      return () -> rootRotation(Quat(configured[0], configured[1], configured[2], configured[3]));
     }
     if (grippers.exists(channel)) {
       if (step.kind == "pick") {
         return () -> {
-          var selected = currentGrasps.get(channel);
-          var at = step.at;
+          final selected = currentGrasps.get(channel);
+          final at = step.at;
           if (selected == null || at == null) throw "Gripper grasp frame was not derived before motion";
-          var part = frameRotation(partFrame(at.occurrence));
+          final part = frameRotation(partFrame(at.occurrence));
           heldToolRotations.set(channel, selected.toolRotation);
           heldApproaches.set(channel, selected.approachAxis);
-          var targetYaw = step.toolYaw;
+          final targetYaw = step.toolYaw;
           if (targetYaw == null) {
             heldToolYaws.remove(channel);
             return part.multiply(selected.toolRotation);
@@ -431,34 +419,34 @@ class MissionHandling {
       }
       if (step.kind == "place") {
         return () -> {
-          var at = step.at;
-          var relative = heldToolRotations.get(channel);
+          final at = step.at;
+          final relative = heldToolRotations.get(channel);
           if (at == null || relative == null) throw "Gripper place has no measured grasp orientation";
-          var placed = placementRotation(at, step.yaw).multiply(relative);
-          var correction = toolYawDelta(channel, step.toolYaw);
+          final placed = placementRotation(at, step.yaw).multiply(relative);
+          final correction = toolYawDelta(channel, step.toolYaw);
           if (correction == 0.0) return placed;
-          var approach = heldApproaches.get(channel);
+          final approach = heldApproaches.get(channel);
           if (approach == null) throw "Gripper place has no grasp approach frame";
           return Grasp.rolledOrientation(placed, placementRotation(at, step.yaw).rotate(approach), correction);
         };
       }
       return null;
     }
-    var yaw = step.yaw;
-    var toolYaw = step.toolYaw;
+    final yaw = step.yaw;
+    final toolYaw = step.toolYaw;
     if (yaw == null && toolYaw == null) return null;
     return () -> {
       if (step.kind == "pick") {
-        var home = runnerFor(step, channel).homePose;
-        var state = localization.state();
+        final home = runnerFor(step, channel).homePose;
+        final state = localization.state();
         if (state == null) throw "Handling orientation needs a localized base";
-        var worldHome = SpatialOps.fromPose2(state.pose).rotation().multiply(new Quat(home.qx, home.qy, home.qz,
+        final worldHome = SpatialOps.fromPose2(state.pose).rotation().multiply(Quat(home.qx, home.qy, home.qz,
           home.qw));
-        var at = step.at;
+        final at = step.at;
         if (at == null) throw "Pick needs a mission frame";
-        var target = yaw == null
+        final target = yaw == null
           ? worldHome : yawRotation(yaw - frameYaw(partFrame(at.occurrence))).multiply(worldHome);
-        var activeToolYaw = toolYaw;
+        final activeToolYaw = toolYaw;
         if (activeToolYaw == null) {
           heldToolYaws.remove(channel);
           return target;
@@ -466,38 +454,38 @@ class MissionHandling {
         heldToolYaws.set(channel, activeToolYaw);
         return yawRotation(activeToolYaw).multiply(target);
       }
-      var held = heldParts.get(channel);
-      var tool = kinematics.get(channel);
+      final held = heldParts.get(channel);
+      final tool = kinematics.get(channel);
       if (held == null || tool == null) throw "A heading-constrained place needs a held part and tool";
-      var target = yaw == null ? toolRotation(channel)
+      final target = yaw == null ? toolRotation(channel)
         : yawRotation(yaw - frameYaw(partFrame(held.occurrence))).multiply(toolRotation(channel));
       if (toolYaw == null) return target;
-      var correction = toolYawDelta(channel, toolYaw);
+      final correction = toolYawDelta(channel, toolYaw);
       return correction == 0.0 ? target : yawRotation(correction).multiply(target);
     };
   }
 
   /** The world-space direction away from the grasp surface, used for approach and retract. */
   public function approach(step:SceneArtifactMissionStep, channel:String):Null<() -> Vec3> {
-    var explicit = step.approachAxis;
+    final explicit = step.approachAxis;
     if (explicit != null) {
-      var configured = explicit.copy();
-      return () -> rootRotation(Quat.identity()).rotate(new Vec3(configured[0], configured[1], configured[2]))
+      final configured = explicit.copy();
+      return () -> rootRotation(Quat.identity()).rotate(Vec3(configured[0], configured[1], configured[2]))
         .normalized();
     }
     if (!grippers.exists(channel)) return null;
     if (step.kind == "pick") {
       return () -> {
-        var selected = currentGrasps.get(channel);
-        var at = step.at;
+        final selected = currentGrasps.get(channel);
+        final at = step.at;
         if (selected == null || at == null) throw "Gripper approach was not derived before motion";
         return frameRotation(partFrame(at.occurrence)).rotate(selected.approachAxis).normalized();
       };
     }
     if (step.kind == "place") {
       return () -> {
-        var at = step.at;
-        var away = heldApproaches.get(channel);
+        final at = step.at;
+        final away = heldApproaches.get(channel);
         if (at == null || away == null) throw "Gripper place has no grasp approach frame";
         return placementRotation(at, step.yaw).rotate(away).normalized();
       };
@@ -506,40 +494,40 @@ class MissionHandling {
   }
 
   function findGrasp(at:SceneArtifactPlace, channel:String):GraspFrame {
-    var tool = grippers.get(channel);
+    final tool = grippers.get(channel);
     if (tool == null) throw "Mission gripper has no physical jaw limits";
-    var limit = tool.gripper;
+    final limit = tool.gripper;
     if (limit == null) throw "Mission gripper has no physical jaw limits";
-    var definitionId = definitionOf(at.occurrence);
-    var measuredFaces = project.assemblyPlanarFaces(definitionId);
-    var physical = project.physical();
+    final definitionId = definitionOf(at.occurrence);
+    final measuredFaces = project.assemblyPlanarFaces(definitionId);
+    final physical = project.physical();
     if (measuredFaces == null || physical == null)
       throw 'Part "${at.occurrence}" has no saved planar-face and collision-hull data for grasp planning';
-    var parts = [for (part in physical.parts) if (part.id == definitionId) part];
+    final parts = [for (part in physical.parts) if (part.id == definitionId) part];
     if (parts.length != 1) throw 'Part "${at.occurrence}" has no usable convex hull for grasp planning';
-    var vertices = parts[0].collisionHull;
+    final vertices = parts[0].collisionHull;
     if (vertices == null || vertices.length < 12 || vertices.length % 3 != 0)
       throw 'Part "${at.occurrence}" has no usable convex hull for grasp planning';
-    var millimetresPerUnit = metres * 1000;
-    var faces:Array<GraspPlane> = [
-      for (face in measuredFaces) new GraspPlane(origin: new Vec3(face.origin.x * millimetresPerUnit,
+    final millimetresPerUnit = metres * 1000;
+    final faces:Array<GraspPlane> = [
+      for (face in measuredFaces) GraspPlane(origin: Vec3(face.origin.x * millimetresPerUnit,
         face.origin.y * millimetresPerUnit,
         face.origin.z * millimetresPerUnit),
-        normal: new Vec3(face.normal.x, face.normal.y, face.normal.z))
+        normal: Vec3(face.normal.x, face.normal.y, face.normal.z))
     ];
-    var hull:Array<Vec3> = [];
+    final hull:Array<Vec3> = [];
     for (index in 0...(vertices.length / 3).toInt()) {
-      hull.push(new Vec3(vertices[index * 3] * millimetresPerUnit,
+      hull.push(Vec3(vertices[index * 3] * millimetresPerUnit,
         vertices[index * 3 + 1] * millimetresPerUnit,
         vertices[index * 3 + 2] * millimetresPerUnit));
     }
-    var connector = connectorFrame(at);
+    final connector = connectorFrame(at);
     // Face connectors define their outward normal on local +Y (ConnectorRole.Face),
     // including the top face's +Z normal. +Z is the gripper finger insertion axis.
-    var outward = AssemblyFrames.transformVector(connector, 0, 1, 0);
+    final outward = AssemblyFrames.transformVector(connector, 0, 1, 0);
     return Grasp.find(faces,
       hull,
-      new Vec3(outward.x, outward.y, outward.z),
+      Vec3(outward.x, outward.y, outward.z),
       limit.minimumPartWidthMm,
       limit.nominalPartWidthMm,
       limit.maximumPartWidthMm,
@@ -547,81 +535,81 @@ class MissionHandling {
   }
 
   public function captureHeldTransform(channel:String):Void {
-    var at = heldParts.get(channel);
+    final at = heldParts.get(channel);
     if (at == null) throw "Handling tool picked a part without a grasp occurrence";
-    var part = partFrame(at.occurrence);
-    var rotation = frameRotation(part);
-    var origin = new Vec3(part.x, part.y, part.z);
+    final part = partFrame(at.occurrence);
+    final rotation = frameRotation(part);
+    final origin = Vec3(part.x, part.y, part.z);
     heldToolOffsets.set(channel, rotation.conjugate().rotate(toolContact(channel).sub(origin)));
     heldToolRotations.set(channel, rotation.conjugate().multiply(toolRotation(channel)));
   }
 
   function toolRotation(channel:String):Quat {
-    var tool = kinematics.get(channel);
+    final tool = kinematics.get(channel);
     if (tool == null) throw 'The mission has no tool frame for "$channel"';
-    var tip = tool.tip;
-    var link = simulation.linkPose(robotIndex, tool.link);
-    return new Quat(link.rotation[0], link.rotation[1], link.rotation[2],
-      link.rotation[3]).multiply(new Quat(tip.qx, tip.qy, tip.qz, tip.qw));
+    final tip = tool.tip;
+    final link = simulation.linkPose(robotIndex, tool.link);
+    return Quat(link.rotation[0], link.rotation[1], link.rotation[2],
+      link.rotation[3]).multiply(Quat(tip.qx, tip.qy, tip.qz, tip.qw));
   }
 
   function placementRotation(at:SceneArtifactPlace, ?yaw:Float):Quat {
-    var registered = perception?.registeredPlace(at);
+    final registered = perception?.registeredPlace(at);
     // Registration gives the connector frame. Remove its authored local rotation
     // to retain the carrier-relative grasp convention used by ordinary placements.
-    var result = registered == null ? frameRotation(partFrame(at.occurrence))
+    final result = registered == null ? frameRotation(partFrame(at.occurrence))
       : frameRotation(registered).multiply(frameRotation(connectorFrame(at)).conjugate());
     if (yaw == null) return result;
-    var heading = result.rotate(new Vec3(1, 0, 0));
+    final heading = result.rotate(Vec3(1, 0, 0));
     return yawRotation(yaw - Math.atan2(heading.y, heading.x)).multiply(result);
   }
 
-  static function frameRotation(frame:AssemblyFrame):Quat return new Quat(frame.qx, frame.qy, frame.qz, frame.qw);
+  static function frameRotation(frame:AssemblyFrame):Quat return Quat(frame.qx, frame.qy, frame.qz, frame.qw);
 
   /** Where the tool's contact is now, in metres. */
   function toolContact(channel:String):Vec3 {
-    var tool = kinematics.get(channel);
+    final tool = kinematics.get(channel);
     if (tool == null) throw 'The mission has no tool frame for "$channel"';
-    var tip = tool.tip;
-    var link = simulation.linkPose(robotIndex, tool.link);
-    var at:AssemblyFrame = new AssemblyFrame(link.position[0], link.position[1], link.position[2], link.rotation[0],
+    final tip = tool.tip;
+    final link = simulation.linkPose(robotIndex, tool.link);
+    final at:AssemblyFrame = AssemblyFrame(link.position[0], link.position[1], link.position[2], link.rotation[0],
       link.rotation[1], link.rotation[2], link.rotation[3]);
-    var point = AssemblyFrames.transformPoint(at, tip.x, tip.y, tip.z);
-    return new Vec3(point.x, point.y, point.z);
+    final point = AssemblyFrames.transformPoint(at, tip.x, tip.y, tip.z);
+    return Vec3(point.x, point.y, point.z);
   }
 
   /** A CAD occurrence's live origin in metres, resolved across controller owners and free bodies. */
   public function partFrame(occurrence:String):AssemblyFrame {
-    var seen = perception;
-    var measured = seen?.measuredPart(occurrence);
+    final seen = perception;
+    final measured = seen?.measuredPart(occurrence);
     if (measured != null) return measured;
-    var pose = assemblyParts.get("project:" + occurrence).pose();
-    return new AssemblyFrame(pose.position[0], pose.position[1], pose.position[2], pose.rotation[0], pose.rotation[1],
+    final pose = assemblyParts.get("project:" + occurrence).pose();
+    return AssemblyFrame(pose.position[0], pose.position[1], pose.position[2], pose.rotation[0], pose.rotation[1],
       pose.rotation[2], pose.rotation[3]);
   }
 
   /** The named station follows its actual carrier; only connector translations need CAD-unit conversion. */
   public function liveConnectorFrame(at:SceneArtifactPlace):AssemblyFrame {
-    var seen = perception;
-    var registered = seen?.registeredPlace(at);
+    final seen = perception;
+    final registered = seen?.registeredPlace(at);
     if (registered != null) return registered;
-    var connector = connectorFrame(at);
+    final connector = connectorFrame(at);
     return AssemblyFrames.compose(partFrame(at.occurrence),
-      new AssemblyFrame(connector.x * metres, connector.y * metres, connector.z * metres, connector.qx, connector.qy,
+      AssemblyFrame(connector.x * metres, connector.y * metres, connector.z * metres, connector.qx, connector.qy,
       connector.qz, connector.qw));
   }
 
   /** An occurrence's frame as the assembly places it, never as a camera measured it: design geometry. */
   public function designFrame(occurrence:String):AssemblyFrame {
-    var pose = assemblyParts.get("project:" + occurrence).pose();
-    return new AssemblyFrame(pose.position[0], pose.position[1], pose.position[2], pose.rotation[0], pose.rotation[1],
+    final pose = assemblyParts.get("project:" + occurrence).pose();
+    return AssemblyFrame(pose.position[0], pose.position[1], pose.position[2], pose.rotation[0], pose.rotation[1],
       pose.rotation[2], pose.rotation[3]);
   }
 
   /** A part's design extent in its own frame, metres: the box its collision pieces span. */
   public function partBounds(occurrence:String):{minimum:Array<Float>, maximum:Array<Float>} {
-    var minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (piece in assemblyParts.get("project:" + occurrence).pieces) {
       for (index in 0...(piece.length / 3).toInt()) {
         for (axis in 0...3) {
@@ -635,13 +623,13 @@ class MissionHandling {
 
   /** The connector named by `at`, in its occurrence's frame and CAD units. */
   public function connectorFrame(at:SceneArtifactPlace):AssemblyFrame {
-    var flat = assembly;
+    final flat = assembly;
     if (flat == null) throw "The mission has no assembly";
     return AssemblyRobot.connectorFrame(flat, at);
   }
 
   function definitionOf(occurrence:String):String {
-    var flat = assembly;
+    final flat = assembly;
     if (flat == null) throw "The mission has no assembly";
     for (item in flat.occurrences) {
       if (item.id == occurrence) return item.definition;

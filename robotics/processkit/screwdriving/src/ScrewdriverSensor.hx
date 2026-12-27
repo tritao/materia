@@ -4,7 +4,7 @@ import robotkit.tool.ScrewdriverContract;
 
 /** Seven values in the canonical screwdriver contract. */
 class ScrewdriverSensor {
-  public static function idle():ScrewdriverReading return new ScrewdriverReading(torqueNm: 0,
+  public static function idle():ScrewdriverReading return ScrewdriverReading(torqueNm: 0,
     angle: 0,
     speed: 0,
     strokeMm: 0,
@@ -23,7 +23,7 @@ class ScrewdriverSensor {
   public static function valid(values:Array<Float>):Bool return ScrewdriverContract.valid(values);
   public static function reading(values:Array<Float>):ScrewdriverReading {
     if (!valid(values)) throw "Screwdriver sensor needs a valid seven-value frame";
-    return new ScrewdriverReading(torqueNm: values[ScrewdriverContract.TORQUE],
+    return ScrewdriverReading(torqueNm: values[ScrewdriverContract.TORQUE],
       angle: values[ScrewdriverContract.ANGLE],
       speed: values[ScrewdriverContract.SPEED],
       strokeMm: values[ScrewdriverContract.STROKE],

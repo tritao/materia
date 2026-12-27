@@ -31,24 +31,27 @@ class PackedCableChainMesh {
       minimum[i] = Math.POSITIVE_INFINITY;
       maximum[i] = Math.NEGATIVE_INFINITY;
     }
-    var delta = position - chain.n("travel") / 2, lower = position / 2, r = chain.n("bendRadius");
+    final delta = position - chain.n("travel") / 2;
+    final lower = position / 2;
+    final r = chain.n("bendRadius");
     section(chain, 0, 0, 0, scale, center, frame);
     if (lower > 1e-9) section(chain, lower, 0, 0, scale, center, frame);
     for (i in 1...33) {
-      var a = Math.PI * i / 32;
+      final a = Math.PI * i / 32;
       section(chain, lower + r * Math.sin(a), r * (1 - Math.cos(a)), a, scale, center, frame);
     }
     if (lower - delta > 1e-9) section(chain, delta, 2 * r, Math.PI, scale, center, frame);
     for (j in 0...count - 1) {
       for (k in 0...4) {
-        var a = j * 8 + k, b = j * 8 + (k + 1) % 4;
+        final a = j * 8 + k;
+        final b = j * 8 + (k + 1) % 4;
         quad(a, b, b + 8, a + 8);
         quad(a + 4, a + 12, b + 12, b + 4);
       }
     }
     for (k in 0...4) {
       quad(k, k + 4, (k + 1) % 4 + 4, (k + 1) % 4);
-      var end = (count - 1) * 8;
+      final end = (count - 1) * 8;
       quad(end + k, end + (k + 1) % 4, end + (k + 1) % 4 + 4, end + k + 4);
     }
     indexCount = (vertexCount / 4).toInt() * 6;
@@ -69,19 +72,23 @@ class PackedCableChainMesh {
       scale:Float,
       center:Array<Float>,
       frame:Null<AssemblyFrame>):Void {
-    var w = chain.n("innerWidth"), h = chain.n("innerHeight"), wall = chain.n("wall");
+    final w = chain.n("innerWidth");
+    final h = chain.n("innerHeight");
+    final wall = chain.n("wall");
     for (layer in 0...2) {
       for (k in 0...4) {
         var x = (k == 0 || k == 3 ? -1 : 1) * (w + (layer == 0 ? 2 * wall : 0)) / 2;
-        var sign = k < 2 ? -1 : 1, half = (h + (layer == 0 ? 2 * wall : 0)) / 2;
-        var yy = y - sign * half * Math.sin(a), zz = z + sign * half * Math.cos(a);
+        final sign = k < 2 ? -1 : 1;
+        final half = (h + (layer == 0 ? 2 * wall : 0)) / 2;
+        var yy = y - sign * half * Math.sin(a);
+        var zz = z + sign * half * Math.cos(a);
         if (frame != null) {
-          var transformed = F.transformPoint(frame, x, yy, zz);
+          final transformed = F.transformPoint(frame, x, yy, zz);
           x = transformed.x;
           yy = transformed.y;
           zz = transformed.z;
         }
-        var offset = (count * 8 + layer * 4 + k) * 3;
+        final offset = (count * 8 + layer * 4 + k) * 3;
         rings[offset] = x * scale - center[0];
         rings[offset + 1] = yy * scale - center[1];
         rings[offset + 2] = zz * scale - center[2];
@@ -90,22 +97,26 @@ class PackedCableChainMesh {
     count++;
   }
   function quad(a:Int, b:Int, c:Int, d:Int):Void {
-    var swap = b;
+    final swap = b;
     b = d;
     d = swap;
     a *= 3;
     b *= 3;
     c *= 3;
     d *= 3;
-    var ux = rings[b] - rings[a], uy = rings[b + 1] - rings[a + 1], uz = rings[b + 2] - rings[a + 2];
-    var vx = rings[c] - rings[a], vy = rings[c + 1] - rings[a + 1], vz = rings[c + 2] - rings[a + 2];
-    var nx = uy * vz - uz * vy,
-      ny = uz * vx - ux * vz,
-      nz = ux * vy - uy * vx,
-      length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    final ux = rings[b] - rings[a];
+    final uy = rings[b + 1] - rings[a + 1];
+    final uz = rings[b + 2] - rings[a + 2];
+    final vx = rings[c] - rings[a];
+    final vy = rings[c + 1] - rings[a + 1];
+    final vz = rings[c + 2] - rings[a + 2];
+    final nx = uy * vz - uz * vy;
+    final ny = uz * vx - ux * vz;
+    final nz = ux * vy - uy * vx;
+    final length = Math.sqrt(nx * nx + ny * ny + nz * nz);
     if (length < 1e-20) return;
     for (k in 0...4) {
-      var source = switch k {
+      final source = switch k {
         case 0:
           a;
         case 1:
@@ -115,9 +126,9 @@ class PackedCableChainMesh {
         default:
           d;
       };
-      var offset = vertexCount * 12;
+      final offset = vertexCount * 12;
       for (axis in 0...3) {
-        var v = rings[source + axis];
+        final v = rings[source + axis];
         positions.setFloat(offset + axis * 4, v);
         minimum[axis] = Math.min(minimum[axis], v);
         maximum[axis] = Math.max(maximum[axis], v);

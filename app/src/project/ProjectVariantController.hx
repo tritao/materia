@@ -26,12 +26,6 @@ typedef ProjectVariantState = {
 
 /** Prepares a replacement without disturbing the installed scene or its selection. */
 class ProjectVariantController implements Observable {
-  final session:ProjectDocumentSession;
-  final simulation:ApplicationSimulation;
-  final requestChange:(Void -> Void) -> Void;
-  final changed:() -> Void;
-  final installed:() -> Void;
-  final blocked:() -> Bool;
   final events:Null<() -> Null<EventPump>>;
   var generation = -1;
   var variants:Array<ProjectVariant> = [];
@@ -51,19 +45,13 @@ class ProjectVariantController implements Observable {
   /** The load behind `failure`, or null when the list of variants itself could not be read. */
   var failedLoad:Null<{id:String, target:Null<String>}> = null;
 
-  public function new(session:ProjectDocumentSession,
-      simulation:ApplicationSimulation,
-      requestChange:(Void -> Void) -> Void,
-      changed:() -> Void,
-      installed:() -> Void,
-      blocked:() -> Bool,
+  public function new(final session:ProjectDocumentSession,
+      final simulation:ApplicationSimulation,
+      final requestChange:(Void -> Void) -> Void,
+      final changed:() -> Void,
+      final installed:() -> Void,
+      final blocked:() -> Bool,
       ?events:() -> Null<EventPump>) {
-    this.session = session;
-    this.simulation = simulation;
-    this.requestChange = requestChange;
-    this.changed = changed;
-    this.installed = installed;
-    this.blocked = blocked;
     this.events = events;
   }
   public function update():Void sync();
@@ -79,7 +67,7 @@ class ProjectVariantController implements Observable {
     };
   }
   public function requestCancel():Void {
-    var task = loading;
+    final task = loading;
     if (task == null) return;
     task.control.phase("Cancelling");
     task.control.cancel();
@@ -109,14 +97,16 @@ class ProjectVariantController implements Observable {
     variants = [];
     failure = null;
     failedLoad = null;
-    var path = session.projectReference;
+    final path = session.projectReference;
     if (path != null && !ProjectSourceLoader.isPrebuilt(path)) {
       try variants =
         ProjectVariants.read(path) catch (error:Exception) failure = '$error';
     }
   }
   public function snapshot():ProjectVariantState {
-    var selected = session.projectVariant, summary = "", activeLabel:Null<String> = null;
+    final selected = session.projectVariant;
+    var summary = "";
+    var activeLabel:Null<String> = null;
     for (variant in variants) {
       if (variant.id == selected) {
         summary = variant.summary;
@@ -138,8 +128,9 @@ class ProjectVariantController implements Observable {
     };
   }
   public function navigation(occurrence:String):Null<materia.project.SceneSourceMap.SceneNavigation> {
-    var id = app.editor.viewport.ViewportPresentation.occurrenceId(occurrence);
-    var state = snapshot(), links = session.navigation;
+    final id = app.editor.viewport.ViewportPresentation.occurrenceId(occurrence);
+    final state = snapshot();
+    final links = session.navigation;
     if (links != null) {
       for (link in links) {
         if (link.occurrence == id
@@ -151,7 +142,7 @@ class ProjectVariantController implements Observable {
     return null;
   }
   public function navigate(link:materia.project.SceneSourceMap.SceneNavigation):Void {
-    var declared = navigation(link.occurrence);
+    final declared = navigation(link.occurrence);
     if (declared == null
       || declared.variant != link.variant || declared.target != link.target) {
       throw "Unknown scene navigation";
@@ -160,10 +151,11 @@ class ProjectVariantController implements Observable {
   }
   public function select(id:String, ?target:String):Void {
     attempt++;
-    var state = snapshot();
+    final state = snapshot();
     if (!state.switchAllowed || id == state.selected) return;
     if (state.variants.count(v -> v.id == id) != 1) throw 'Unknown project variant "$id"';
-    var path = session.projectReference, expectedGeneration = session.generation;
+    final path = session.projectReference;
+    final expectedGeneration = session.generation;
     if (path == null) return;
     final selectedPath = path;
     requestChange(() -> {
@@ -178,13 +170,13 @@ class ProjectVariantController implements Observable {
         if (variant.id == id) loadingLabel = variant.label;
       }
       final pump = events == null ? null : events();
-      loading = new ProjectLoadJob(selectedPath, id, pump == null ? null : new WakingLoadControl(pump));
+      loading = ProjectLoadJob(selectedPath, id, pump == null ? null : WakingLoadControl(pump));
       syncLoadingStatus();
       changed();
     });
   }
   public function tick():Void {
-    var task = loading;
+    final task = loading;
     if (task == null) return;
     if (syncLoadingStatus()) changed();
     if (session.generation != loadGeneration) {
@@ -197,11 +189,11 @@ class ProjectVariantController implements Observable {
     loading = null;
     if (!task.wasCancelled()) {
       try {
-        var candidate = task.take();
+        final candidate = task.take();
         if (simulation.isActive()) throw "Stop simulation before changing project variants";
-        var path = reference;
+        final path = reference;
         if (path == null) throw "Project source is missing";
-        var target = targetSelection;
+        final target = targetSelection;
         if (target != null && candidate.objects.count(item -> item.id
           == ProjectSceneId.of(target)) != 1) {
           throw "Linked project occurrence is missing: " + target;
@@ -234,10 +226,10 @@ class ProjectVariantController implements Observable {
   }
 
   function syncLoadingStatus():Bool {
-    var task = loading;
-    var phase = task?.control?.currentPhase() ?? "";
-    var elapsed = task?.elapsedSeconds()?.toInt() ?? 0;
-    var cancelling = task != null && task.control.isCancelled();
+    final task = loading;
+    final phase = task?.control?.currentPhase() ?? "";
+    final elapsed = task?.elapsedSeconds()?.toInt() ?? 0;
+    final cancelling = task != null && task.control.isCancelled();
     if (phase == loadingPhase && elapsed == loadingElapsedSeconds && cancelling == loadingCancelling)
       return false;
     loadingPhase = phase;

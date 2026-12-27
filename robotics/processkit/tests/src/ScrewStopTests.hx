@@ -49,7 +49,7 @@ private class StopOutputs implements ScrewdriverOutputs {
   public function vacuum(on:Bool):Void held = on;
 
   public function reading(result:Int = 0, speed:Float = 0,
-      angle:Float = 1):ScrewdriverReading return new ScrewdriverReading(torqueNm: 0.1,
+      angle:Float = 1):ScrewdriverReading return ScrewdriverReading(torqueNm: 0.1,
     angle:,
     speed:,
     strokeMm: 2,
@@ -64,7 +64,7 @@ class ScrewStopTests {
     if (!value) throw message;
   }
 
-  static function plan():ScrewPlan return new ScrewPlan("connection", 1, new TighteningProgram({
+  static function plan():ScrewPlan return ScrewPlan("connection", 1, TighteningProgram({
     runDownSpeed: 2,
     finalSpeed: 1,
     targetTorque: 0.1,
@@ -89,9 +89,9 @@ class ScrewStopTests {
   public static function run():Void {
     for (outcome in [ScrewdriverContract.OK, ScrewdriverContract.EARLY_HIGH_TORQUE]) {
       var acknowledged = false;
-      var motion = new StopMotion();
-      var outputs = new StopOutputs();
-      var runner = new ScrewdrivingRunner(motion, outputs, () -> true, null, () -> acknowledged);
+      final motion = StopMotion();
+      final outputs = StopOutputs();
+      final runner = ScrewdrivingRunner(motion, outputs, () -> true, null, () -> acknowledged);
       started(runner, outputs);
       runner.update(0.01, outputs.reading(outcome));
       for (_ in 0...40) runner.update(0.01, outputs.reading(outcome));
@@ -119,7 +119,7 @@ class ScrewStopTests {
         check(outputs.driving && outputs.reversing, "Acknowledged recovery permits the existing backout owner");
         acknowledged = false;
         runner.update(0.01, outputs.reading(outcome, 0, 0));
-        var moves = motion.moves;
+        final moves = motion.moves;
         for (_ in 0...30) runner.update(0.01, outputs.reading(outcome, 0, 0));
         check(motion.moves == moves && !outputs.driving,
           "Reverse stop cannot withdraw while acknowledgement is absent");
@@ -128,18 +128,18 @@ class ScrewStopTests {
         check(motion.moves > moves, "Acknowledged reversed rest permits recovery withdrawal");
       }
     }
-    var blockedOutputs = new StopOutputs();
-    var blocked = new ScrewdrivingRunner(new StopMotion(), blockedOutputs, () -> true, null, () -> false);
+    final blockedOutputs = StopOutputs();
+    final blocked = ScrewdrivingRunner(StopMotion(), blockedOutputs, () -> true, null, () -> false);
     started(blocked, blockedOutputs);
     blocked.update(0.01, blockedOutputs.reading(ScrewdriverContract.OK));
     for (_ in 0...220) blocked.update(0.01, blockedOutputs.reading(ScrewdriverContract.OK));
-    var timeout = blocked.failure();
+    final timeout = blocked.failure();
     check(!blocked.completed() && timeout != null && timeout.contains("stop was not confirmed")
       && blockedOutputs.held,
       "Missing acknowledgement must reach a bounded stop-confirmation fault without releasing the screw");
     var transportAcknowledged = false;
-    var transportOutputs = new StopOutputs();
-    var transport = new ScrewdrivingRunner(new StopMotion(), transportOutputs, () -> true, null,
+    final transportOutputs = StopOutputs();
+    final transport = ScrewdrivingRunner(StopMotion(), transportOutputs, () -> true, null,
       () -> transportAcknowledged);
     transport.run(plan());
     for (_ in 0...3) transport.update(0.01, transportOutputs.reading());
@@ -152,8 +152,8 @@ class ScrewStopTests {
     transport.update(0.01, transportOutputs.reading());
     check(transport.failure() != null && !transport.running(),
       "Acknowledged transport loss can finish its measured stop");
-    var legacyOutputs = new StopOutputs();
-    var legacy = new ScrewdrivingRunner(new StopMotion(), legacyOutputs, () -> true);
+    final legacyOutputs = StopOutputs();
+    final legacy = ScrewdrivingRunner(StopMotion(), legacyOutputs, () -> true);
     started(legacy, legacyOutputs);
     legacy.update(0.01, legacyOutputs.reading(ScrewdriverContract.OK));
     for (_ in 0...4) legacy.update(0.01, legacyOutputs.reading(ScrewdriverContract.OK));

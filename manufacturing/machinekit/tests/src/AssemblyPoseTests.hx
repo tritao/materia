@@ -21,8 +21,8 @@ class AssemblyPoseTests {
   }
 
   static function frames(pose:Transform3):FrameTree3 {
-    var result = new FrameTree3();
-    result.add(new FrameTransform3("cell", "camera", pose));
+    final result = FrameTree3();
+    result.add(FrameTransform3("cell", "camera", pose));
     return result;
   }
 
@@ -41,11 +41,11 @@ class AssemblyPoseTests {
   };
 
   static function observation(member:String = "part"):AssemblyPoseObservation {
-    var sequence = Int64.parseString("9007199254740993");
-    var time = Int64.parseString("9007199254740993");
+    final sequence = Int64.parseString("9007199254740993");
+    final time = Int64.parseString("9007199254740993");
     return {
       member: member,
-      frame: new SensorFrame("camera-1",
+      frame: SensorFrame("camera-1",
         "pose_estimate",
         "camera",
         sequence,
@@ -57,7 +57,7 @@ class AssemblyPoseTests {
         null,
         "scene",
         "scene"),
-      frameTmember: Transform3.from(new Vec3(0.1, 0.2, 0.7), Quat.fromRollPitchYaw(0.1, 0.2, 0.3)),
+      frameTmember: Transform3.from(Vec3(0.1, 0.2, 0.7), Quat.fromRollPitchYaw(0.1, 0.2, 0.3)),
       confidence: 0.95,
       positionErrorM: 0.000003,
       angleErrorRad: 0.000004
@@ -65,12 +65,13 @@ class AssemblyPoseTests {
   }
 
   public static function run():Void {
-    var calibration = Transform3.from(new Vec3(0.3, -0.2, 1), Quat.fromRollPitchYaw(0.2, -0.1, 0.7));
-    var authored = policy(),
-      input = new AssemblyPoseInput(frames(calibration), authored),
-      raw = observation(),
-      now = raw.frame.receivedTimestampNs;
-    var expected = calibration.compose(raw.frameTmember), estimated = input.qualify(raw, now);
+    final calibration = Transform3.from(Vec3(0.3, -0.2, 1), Quat.fromRollPitchYaw(0.2, -0.1, 0.7));
+    var authored = policy();
+    final input = AssemblyPoseInput(frames(calibration), authored);
+    final raw = observation();
+    final now = raw.frame.receivedTimestampNs;
+    final expected = calibration.compose(raw.frameTmember);
+    final estimated = input.qualify(raw, now);
     check(estimated.pose.translation().sub(expected.translation()).norm() < 1e-12
       && estimated.pose.rotation().angularDistance(expected.rotation()) < 1e-7,
       "Full 3D calibration must preserve height, roll, pitch and transform direction");
@@ -94,16 +95,18 @@ class AssemblyPoseTests {
       "angle",
       "nan"
     ]) {
-      var f = observation().frame;
-      var sourceTime = f.sourceTimestampNs, received = f.receivedTimestampNs, seq = f.sequence;
+      final f = observation().frame;
+      var sourceTime = f.sourceTimestampNs;
+      var received = f.receivedTimestampNs;
+      var seq = f.sequence;
       if (fault == "zero-sequence") seq = Int64.ofInt(0);
       if (fault == "stale") sourceTime = sourceTime - Int64.ofInt(50000001);
       if (fault == "future") sourceTime = sourceTime + Int64.ofInt(1);
       if (fault == "receipt") received = sourceTime - Int64.ofInt(1);
-      var baseBad = observation();
-      var bad:AssemblyPoseObservation = {
+      final baseBad = observation();
+      final bad:AssemblyPoseObservation = {
         member: baseBad.member,
-        frame: new SensorFrame(fault == "source" ? "other" : f.sensorId,
+        frame: SensorFrame(fault == "source" ? "other" : f.sensorId,
           fault == "kind" ? "lidar" : f.kind,
           fault == "frame" ? "other" : f.frameId,
           seq,
@@ -120,14 +123,14 @@ class AssemblyPoseTests {
         positionErrorM: fault == "position" ? 0.001 : (fault == "nan" ? Math.NaN : baseBad.positionErrorM),
         angleErrorRad: fault == "angle" ? 0.001 : baseBad.angleErrorRad
       };
-      var gate = new AssemblyPoseInput(frames(calibration), policy());
+      final gate = AssemblyPoseInput(frames(calibration), policy());
       refuses(() -> gate.qualify(bad, now));
       gate.qualify(observation(), now);
     }
-    var atomic = new AssemblyPoseInput(frames(calibration), policy()),
-      a = observation("part"),
-      baseB = observation("plate");
-    var bBad:AssemblyPoseObservation = {
+    final atomic = AssemblyPoseInput(frames(calibration), policy());
+    final a = observation("part");
+    final baseB = observation("plate");
+    final bBad:AssemblyPoseObservation = {
       member: baseB.member,
       frame: baseB.frame,
       frameTmember: baseB.frameTmember,
@@ -136,7 +139,7 @@ class AssemblyPoseTests {
       angleErrorRad: baseB.angleErrorRad
     };
     refuses(() -> atomic.qualifyBatch([a, bBad], now));
-    var b:AssemblyPoseObservation = {
+    final b:AssemblyPoseObservation = {
       member: baseB.member,
       frame: baseB.frame,
       frameTmember: baseB.frameTmember,
@@ -146,7 +149,7 @@ class AssemblyPoseTests {
     };
     check(atomic.qualifyBatch([a, b], now).length == 2,
       "A refused batch must not consume its valid member's sequence");
-    var duplicate = new AssemblyPoseInput(frames(calibration), policy());
+    final duplicate = AssemblyPoseInput(frames(calibration), policy());
     refuses(() -> duplicate.qualifyBatch([a, a], now));
     duplicate.qualify(a, now);
     authored = {
@@ -162,8 +165,8 @@ class AssemblyPoseTests {
       calibrationPositionErrorM: authored.calibrationPositionErrorM,
       calibrationAngleErrorRad: authored.calibrationAngleErrorRad
     };
-    var baseTooWide = observation("new");
-    var tooWide:AssemblyPoseObservation = {
+    final baseTooWide = observation("new");
+    final tooWide:AssemblyPoseObservation = {
       member: baseTooWide.member,
       frame: baseTooWide.frame,
       frameTmember: baseTooWide.frameTmember,
@@ -172,10 +175,10 @@ class AssemblyPoseTests {
       angleErrorRad: baseTooWide.angleErrorRad
     };
     refuses(() -> input.qualify(tooWide, now));
-    var baseLater = observation();
-    var later:AssemblyPoseObservation = {
+    final baseLater = observation();
+    final later:AssemblyPoseObservation = {
       member: baseLater.member,
-      frame: new SensorFrame("camera-1",
+      frame: SensorFrame("camera-1",
         "pose_estimate",
         "camera",
         raw.frame.sequence + Int64.ofInt(1),
@@ -193,11 +196,11 @@ class AssemblyPoseTests {
       angleErrorRad: baseLater.angleErrorRad
     };
     refuses(() -> input.qualify(later, now));
-    refuses(() -> new AssemblyPoseInput(new FrameTree3(), policy()));
+    refuses(() -> AssemblyPoseInput(FrameTree3(), policy()));
     // Estimator sees the authored calibration, while truth uses a separately
     // perturbed camera. The propagated bounds must contain this independent error.
-    var delta = Transform3.from(new Vec3(0.000001, 0, 0), Quat.fromRollPitchYaw(0, 0.000005, 0));
-    var actual = calibration.compose(delta).compose(raw.frameTmember);
+    final delta = Transform3.from(Vec3(0.000001, 0, 0), Quat.fromRollPitchYaw(0, 0.000005, 0));
+    final actual = calibration.compose(delta).compose(raw.frameTmember);
     check(actual.translation().sub(estimated.pose.translation()).norm() <= estimated.positionErrorM
       && actual.rotation().angularDistance(estimated.pose.rotation()) <= estimated.angleErrorRad,
       "Calibration/observation error must be checked against independent truth");

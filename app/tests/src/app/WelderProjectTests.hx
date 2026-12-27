@@ -43,9 +43,13 @@ class WelderProjectTests {
       legMm == 7 ? "materia.weave.project.hxon" : "materia.multipass.project.hxon",
       null,
       backend);
-    final mission = cell.mission, welder = cell.welder, simulation = cell.simulation;
+    final mission = cell.mission;
+    final welder = cell.welder;
+    final simulation = cell.simulation;
     final bead = cell.beads.beadOf(0).beads[0];
-    var strikes = 0, previousArc = false, tick = 0;
+    var strikes = 0;
+    var previousArc = false;
+    var tick = 0;
     final limit = Present.of(simulation.activeSession()).simulationTime() + 300;
     while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < limit) {
       simulation.step();
@@ -56,7 +60,7 @@ class WelderProjectTests {
         if (strikes > 1) {
           final previousLeg = bead.meanLeg(0.3, 0.7);
           check(previousLeg > (strikes == 2 ? 0.0045 : 0.0074), "later pass starts after preceding bead is deposited");
-          final deposited = new processkit.tool.WeldBeadWork(bead, () -> cell.beads.referenceOf(0));
+          final deposited = processkit.tool.WeldBeadWork(bead, () -> cell.beads.referenceOf(0));
           final tip = welder.tip();
           check(deposited.distance(tip[0], tip[1], tip[2]) < 0.0006, "later pass strikes on earlier bead metal");
           check(mission.depositedWeldHulls().length > 0, "later pass has deposited clearance geometry");
@@ -68,7 +72,8 @@ class WelderProjectTests {
         final local = cell.beads.toFrame(0, welder.tip());
         var along = 0.0;
         for (axis in 0...3) along += (local[axis] - bead.start[axis]) * bead.tangent[axis];
-        var nearest = bead.pointAt(Math.max(0, Math.min(bead.length, along))), distance = 0.0;
+        final nearest = bead.pointAt(Math.max(0, Math.min(bead.length, along)));
+        var distance = 0.0;
         for (axis in 0...3) distance += Math.pow(local[axis] - nearest[axis], 2);
         final violation = mission.clearanceViolation(Math.sqrt(distance) <= processkit.WeldPathPlanner.CONTACT_ZONE);
         check(violation == null,
@@ -112,7 +117,8 @@ class WelderProjectTests {
       singles.sort((a, b) -> std.Comparison.compare(a.y, b.y));
       mission.steps = [singles[0].step];
     }, ApplicationSimulation.MUJOCO);
-    final simulation = cell.simulation, mission = cell.mission;
+    final simulation = cell.simulation;
+    final mission = cell.mission;
     while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < 120) {
       simulation.step();
       if (mission.failure != null) throw 'far plate seam: ${mission.failure}';
@@ -149,7 +155,10 @@ class WelderProjectTests {
         if (index == null || index < 0 || index >= mission.steps.length) throw "Invalid gantry weld step filter";
         mission.steps = [mission.steps[index]];
       }, backend, example);
-    final simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
+    final simulation = cell.simulation;
+    final mission = cell.mission;
+    final welder = cell.welder;
+    final beads = cell.beads;
     final steps = mission.mission.steps;
     final expectedRuns = onlyStep == null && example != "track-arm" ? 4 : 1;
     check(steps.length == expectedRuns, 'the weld mission has $expectedRuns runs, got ${steps.length}');
@@ -161,12 +170,18 @@ class WelderProjectTests {
     check(seams == (onlyStep == null && example != "track-arm" ? 10 : cast(Present.of(steps[0].weld),
       materia.project.SceneArtifact.SceneArtifactWeld).path.length),
       'the runs hold the requested CAD seams, got $seams');
-    var strayed = 0.0, nearest = 1e9, wireError = 0.0;
+    var strayed = 0.0;
+    var nearest = 1e9;
+    var wireError = 0.0;
     var violation:Null<String> = null;
-    var trackStart:Null<Float> = null, trackLast = 0.0;
-    var armMargin = Math.POSITIVE_INFINITY, armJump = 0.0;
+    var trackStart:Null<Float> = null;
+    var trackLast = 0.0;
+    var armMargin = Math.POSITIVE_INFINITY;
+    var armJump = 0.0;
     var previousArm:Null<Array<Float>> = null;
-    var restarts = 0, done = 0, tick = 0;
+    var restarts = 0;
+    var done = 0;
+    var tick = 0;
     final finished:Array<Float> = [];
     final limit = Present.of(simulation.activeSession()).simulationTime() + 600;
     while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < limit) {
@@ -235,9 +250,9 @@ class WelderProjectTests {
             final desired = seam.poseAt(welding.travelled());
             final actual =
               motion.compiler.solver.forward([for (index in motion.jointIndices) observed.positions.get(index)]);
-            final axis = new spatialkit.Vec3(0, 0, 1);
-            final wanted = new spatialkit.Quat(desired.qx, desired.qy, desired.qz, desired.qw).rotate(axis);
-            final seen = new spatialkit.Quat(actual.qx, actual.qy, actual.qz, actual.qw).rotate(axis);
+            final axis = spatialkit.Vec3(0, 0, 1);
+            final wanted = spatialkit.Quat(desired.qx, desired.qy, desired.qz, desired.qw).rotate(axis);
+            final seen = spatialkit.Quat(actual.qx, actual.qy, actual.qz, actual.qw).rotate(axis);
             wireError = Math.max(wireError, Math.acos(Math.max(-1.0, Math.min(1.0, wanted.dot(seen)))));
           }
         }
@@ -346,9 +361,9 @@ class WelderProjectTests {
       }
     };
     if (adjust != null) adjust(generated);
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(backend ?? ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
     final mission = processkit.session.MissionSessionProvider.player(simulation),
@@ -376,7 +391,9 @@ class WelderProjectTests {
    */
   static function checkWeldCraterFault(root:String):Void {
     final cell = openWelder(root, "materia.seam.project.hxon");
-    final simulation = cell.simulation, mission = cell.mission, welder = cell.welder;
+    final simulation = cell.simulation;
+    final mission = cell.mission;
+    final welder = cell.welder;
     final path = cell.beads.beadOf(0);
     final bead = path.beads[0];
     var dropped = false;
@@ -422,7 +439,9 @@ class WelderProjectTests {
    * follows the seam in its real place, and the bead is as good as for the workpiece as designed.
    */
   static function checkWeldFollowsWorkpiece(root:String):Void {
-    final shiftX = 6.0, shiftY = -4.0, turn = 3.0 * Math.PI / 180.0;
+    final shiftX = 6.0;
+    final shiftY = -4.0;
+    final turn = 3.0 * Math.PI / 180.0;
     final cell = openWelder(root, "materia.seam.project.hxon", generated -> {
       final definition = generated.assemblyDefinition;
       if (definition == null) throw "the welding cell has an assembly";
@@ -431,7 +450,7 @@ class WelderProjectTests {
       final pose = table[0].initialPose;
       // The table's own origin is its centre; its pose is turned about it and moved (millimetres).
       final q = [pose.qx, pose.qy, pose.qz, pose.qw], r = [0.0, 0.0, Math.sin(turn / 2), Math.cos(turn / 2)];
-      table[0].initialPose = new AssemblyFrame(pose.x + shiftX,
+      table[0].initialPose = AssemblyFrame(pose.x + shiftX,
         pose.y + shiftY,
         pose.z,
         r[3] * q[0] + r[0] * q[3] + r[1] * q[2] - r[2] * q[1],
@@ -439,13 +458,16 @@ class WelderProjectTests {
         r[3] * q[2] + r[0] * q[1] - r[1] * q[0] + r[2] * q[3],
         r[3] * q[3] - r[0] * q[0] - r[1] * q[1] - r[2] * q[2]);
     });
-    final simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
+    final simulation = cell.simulation;
+    final mission = cell.mission;
+    final welder = cell.welder;
+    final beads = cell.beads;
     final generated = RobotWelderSceneFixture.loadSeam();
     final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(cast(Present.of(generated.missions)[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld);
     final live = beads.referenceOf(0);
     // Where the plate stood as designed: the seam's start in the world is the start in the plate's frame placed by the plate's pose.
-    final designed = new AssemblyState(Present.of(generated.assemblyDefinition),
+    final designed = AssemblyState(Present.of(generated.assemblyDefinition),
       generated.assemblyState).worldPose("work/basePlate");
     final moved = Math.sqrt(Math.pow(live.x - designed.x * 0.001,
       2) + Math.pow(live.y - designed.y * 0.001,
@@ -454,7 +476,8 @@ class WelderProjectTests {
     // The seam in the world as the plate really stands: the path's ends turned and placed by the plate's live pose.
     function world(point:Array<Float>):Array<Float> return live.transformPoint(point[0], point[1], point[2]).toArray();
     final segment = weld.path[0];
-    final from = world(segment.start.position), to = world(segment.stop.position);
+    final from = world(segment.start.position);
+    final to = world(segment.stop.position);
     final along = [for (axis in 0...3) to[axis] - from[axis]];
     final length = Math.sqrt(along[0] * along[0] + along[1] * along[1] + along[2] * along[2]);
     final unit = [for (axis in 0...3) along[axis] / length];
@@ -496,7 +519,10 @@ class WelderProjectTests {
    */
   static function checkWeldPost(root:String):Void {
     final cell = openWelder(root, "materia.post.project.hxon");
-    final simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
+    final simulation = cell.simulation;
+    final mission = cell.mission;
+    final welder = cell.welder;
+    final beads = cell.beads;
     final generated = RobotWelderSceneFixture.loadPost();
     final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(cast(Present.of(generated.missions)[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld);
@@ -563,19 +589,20 @@ class WelderProjectTests {
       end.position[1] += 0.03;
       end.position[2] += 0.03;
     }
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
-    final mission = processkit.session.MissionSessionProvider.player(simulation),
-      welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation),
-      beads = processkit.session.MissionSessionProvider.beads(simulation);
+    final mission = processkit.session.MissionSessionProvider.player(simulation);
+    final welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
+    final beads = processkit.session.MissionSessionProvider.beads(simulation);
     if (mission == null
       || welder == null || beads == null) {
       throw "the welding cell has no mission, welder or weld metal";
     }
-    var faults = 0, previous = 0;
+    var faults = 0;
+    var previous = 0;
     final limit = Present.of(simulation.activeSession()).simulationTime() + 120;
     while (mission.failure == null && Present.of(simulation.activeSession()).simulationTime() < limit) {
       simulation.step();
@@ -601,15 +628,15 @@ class WelderProjectTests {
     final work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     check(work != null && work.steps.length == 1 && work.steps[0].kind == "weld", "the cell's mission welds one seam");
     final seam:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(work.steps[0].weld);
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = new ApplicationSimulation(new RobotWorld());
+    final simulation = ApplicationSimulation(RobotWorld());
     simulation.setBackend(backend);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "the welding cell builds in the simulation: " + simulation.error);
-    final mission = processkit.session.MissionSessionProvider.player(simulation),
-      welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation),
-      beads = processkit.session.MissionSessionProvider.beads(simulation);
+    final mission = processkit.session.MissionSessionProvider.player(simulation);
+    final welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
+    final beads = processkit.session.MissionSessionProvider.beads(simulation);
     if (mission == null
       || welder == null || beads == null) {
       throw "the welding cell has no mission, welder or weld metal";
@@ -630,15 +657,16 @@ class WelderProjectTests {
           "a reset takes the bead off the weld metal part");
         simulation.step();
       }
-      var lost = false,
-        established = 0,
-        current = 0.0,
-        peak = 0.0,
-        lowest = 1e9,
-        previousArc = false,
-        ignited = 0.0,
-        strayed = 0.0;
-      var startDwellTicks = 0, craterDwellTicks = 0;
+      var lost = false;
+      var established = 0;
+      var current = 0.0;
+      var peak = 0.0;
+      var lowest = 1e9;
+      var previousArc = false;
+      var ignited = 0.0;
+      var strayed = 0.0;
+      var startDwellTicks = 0;
+      var craterDwellTicks = 0;
       final limit = Present.of(simulation.activeSession()).simulationTime() + 90;
       while (mission.completed < 1 && Present.of(simulation.activeSession()).simulationTime() < limit) {
         simulation.step();

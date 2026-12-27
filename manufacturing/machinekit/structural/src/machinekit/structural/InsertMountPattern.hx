@@ -29,22 +29,22 @@ class InsertMountPattern {
       clearanceReference:Null<String>,
       permitted:Array<InsertHoleRoute>,
       allocation:MountHoleErrorAllocation):CastInsert {
-    var spec = source.insertSpec();
-    var manufacturing = switch spec.origin {
+    final spec = source.insertSpec();
+    final manufacturing = switch spec.origin {
       case Fabricated(plan):
         plan;
       case Catalogue(_):
         throw "A catalogue insert cannot acquire fabricated mounting holes";
     };
-    var finished = switch materia.casting.InsertFinishing.assess(spec.body, spec.interfaces) {
+    final finished = switch materia.casting.InsertFinishing.assess(spec.body, spec.interfaces) {
       case Resolved(steel):
         steel;
       case Invalid(reason), Unsupported(reason):
         throw "Resolve mounting-hole steel: " + reason;
     };
-    var stock = materia.casting.InsertFinishing.box(finished);
+    final stock = materia.casting.InsertFinishing.box(finished);
     if (stock == null) throw "Unsupported non-box mounting-hole steel: " + componentPath;
-    var derived = MountHoleDerivation.derive(stock,
+    final derived = MountHoleDerivation.derive(stock,
       source.insertMaterial().grade,
       component,
       componentPath,
@@ -65,7 +65,7 @@ class InsertMountPattern {
     }
     for (requirement in derived.requirements) manufacturing.mountingRequirements.push(requirement);
     for (route in derived.routes) manufacturing.holeRoutes.push(route);
-    return new CastInsert(source.values().copy().setToken("holes",
+    return CastInsert(source.values().copy().setToken("holes",
       InsertHoles.fromNeutral(spec.holes)).setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
   }

@@ -13,7 +13,7 @@ import std.test.Expect;
   final routes = ServiceLayout.resolve(after).unwrap();
   Expect.that(routes.length >= 30);
   final m = HousingMeasures.read(after).unwrap();
-  final cost = new HousingCost(m, HousingPrices.parse(HousingPrices.defaults()).unwrap());
+  final cost = HousingCost(m, HousingPrices.parse(HousingPrices.defaults()).unwrap());
   Expect.that(cost.get("self_house") > 120000.0);
   final delta = m.get("steel_kg") - HousingMeasures.read(before).unwrap().get("steel_kg");
   Expect.that(Math.abs(delta + 0.530434) < 0.0005);
@@ -37,7 +37,7 @@ import std.test.Expect;
         final c = p.component;
         final start = c.id.contains("/start/");
         final face = parts.find(f -> f.component.id == c.id.replace("wrap-return", "wrap-face"))
-          ?? throw new Exception("Missing corner face");
+          ?? throw Exception("Missing corner face");
         final a = face.component;
         final sign = wall.exteriorPositive ? 1 : -1;
         Expect.equal(start ? c.along : c.along + c.width, start ? a.along : a.along + a.width);

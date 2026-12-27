@@ -384,7 +384,7 @@ class BlueprintQuantityInput {
   }
 
   static function buildLowercaseAliases():Map<String, String> {
-    final map = new Map<String, String>();
+    final map = Map<String, String>();
     // Unambiguous case-insensitive aliases (excluding case-sensitive pairs like mW/MW, mN/MN, Pa/pA).
     for (key in [
       "mm", "um", "cm", "in", "ft", "yd", "mm2", "cm2", "m2", "in2", "ft2", "mm3", "cm3", "m3", "in3", "ft3", "deg",

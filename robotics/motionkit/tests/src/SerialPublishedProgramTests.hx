@@ -51,40 +51,44 @@ import std.Int64;
   }
 
   function makeBlueprint():MotionSystemBlueprint {
-    var model = new RobotModel("referenced-serial-path-fixture");
-    var links = [for (i in 0...4) model.addLink(new Link('link-$i'))], ids = ["x", "y", "z"];
-    var axes:Array<MotionAxisBlueprint> = [];
+    final model = RobotModel("referenced-serial-path-fixture");
+    final links = [for (i in 0...4) model.addLink(Link('link-$i'))];
+    final ids = ["x", "y", "z"];
+    final axes:Array<MotionAxisBlueprint> = [];
     for (i in 0...3) {
-      var joint = model.addJoint(new Joint(ids[i], JointType.Prismatic, links[i], links[i + 1]));
+      final joint = model.addJoint(Joint(ids[i], JointType.Prismatic, links[i], links[i + 1]));
       joint.axis = [i == 0 ? 1.0 : 0.0, i == 1 ? 1.0 : 0.0, i == 2 ? 1.0 : 0.0];
       joint.limits.lower = -0.1;
       joint.limits.upper = 0.1;
       joint.limits.velocity = 0.04;
       joint.limits.maxAcceleration = 1;
       joint.limits.setJerk(10, "Synthetic serial runner drive envelope; not a hardware rating");
-      axes.push(new MotionAxisBlueprint(ids[i], [ids[i]], -0.1, 0.1, 0.04, 1));
+      axes.push(MotionAxisBlueprint(ids[i], [ids[i]], -0.1, 0.1, 0.04, 1));
     }
-    var blueprint = MotionSystemBlueprint.fromRobotModel(model, axes, 1, 0.001);
+    final blueprint = MotionSystemBlueprint.fromRobotModel(model, axes, 1, 0.001);
     blueprint.runtime.ownerPeriodNs = Int64.ofInt(1000000);
-    blueprint.runtime.channels.push(new ProcessChannelDeclaration("flow.enabled", ProcessEventValue.Digital(false)));
+    blueprint.runtime.channels.push(ProcessChannelDeclaration("flow.enabled", ProcessEventValue.Digital(false)));
     return blueprint;
   }
 
   function trial(shaped:Bool, drift:Int, overrideDuringRestart:Bool = false):Void {
-    var blueprint = makeBlueprint(), model = blueprint.model, ids = ["x", "y", "z"];
-    var device = new VirtualDeviceOptions {
+    final blueprint = makeBlueprint();
+    final model = blueprint.model;
+    final ids = ["x", "y", "z"];
+    final device = VirtualDeviceOptions {
       stepsPerUnit = [1e6, 1e6, 1e6],
       baud = 2000000,
       latencyNs = Int64.ofInt(2000000),
       driftPpm = drift,
       targetError = 1e-7
     };
-    var harness = new SimulationHarness(0.001), runtime = harness.simulation.addRobot(blueprint.runtime, null, device);
+    final harness = SimulationHarness(0.001);
+    final runtime = harness.simulation.addRobot(blueprint.runtime, null, device);
     var tick = 0;
     for (_ in 0...150) harness.step(Int64.ofInt(tick++));
-    var robot = new SimulatedRobot("serial-published", runtime, model.name, [for (link in model.links) link.name], ids);
-    var solver = new AxisKinematics(blueprint);
-    var limits = new ValidationLimits(3,
+    final robot = SimulatedRobot("serial-published", runtime, model.name, [for (link in model.links) link.name], ids);
+    final solver = AxisKinematics(blueprint);
+    final limits = ValidationLimits(3,
       Int64.ofInt(blueprint.runtime.revision),
       runtime.snapshot().calibrationRevision);
     for (i in 0...3) {
@@ -93,7 +97,7 @@ import std.Int64;
       limits.acceleration(i, 1);
       limits.jerk(i, 10);
     }
-    var compiler = new ProgramCompiler(solver,
+    final compiler = ProgramCompiler(solver,
       limits,
       "work",
       [0.04, 0.04, 0.04],
@@ -101,36 +105,36 @@ import std.Int64;
       [10.0, 10.0, 10.0],
       [for (_ in 0...3) "Synthetic serial runner drive envelope"],
       StartTolerances.uniform(3, 2e-6, 1e-6, 1e-6),
-      new AffinePathTiming(1e-9, solver.affineMap()));
+      AffinePathTiming(1e-9, solver.affineMap()));
     compiler.maximumPathPlanSeconds = 1;
     if (shaped) compiler.shapeJoints([for (_ in 0...3) InputShaper.named("zv", 25, 0.01)]);
-    var motion = new ManipulatorMotion(robot,
+    final motion = ManipulatorMotion(robot,
       compiler,
       _ -> null,
       () -> runtime.pollEvents(),
       null,
       [2e-6, 2e-6, 2e-6],
       null,
-      new PublishedPathClockSettings(0.001, 60, 0.001));
+      PublishedPathClockSettings(0.001, 60, 0.001));
     function step():Void {
       motion.update(0.001);
       harness.step(Int64.ofInt(tick++));
       check(motion.failure == null, 'serial published execution stays healthy: ${motion.failure}');
-      var q = robot.snapshot().setpointPositions;
+      final q = robot.snapshot().setpointPositions;
       check(Math.abs(q.get(1) - 0.25 * q.get(0)) <= 2e-6, "serial HOLD/restart stays on the admitted line");
     }
     try {
-      var path = new PosePath("work",
-        [new PoseLine(new PoseWaypoint(new Transform3(), 1e-5, 1e-5),
-        new PoseWaypoint(new Transform3(0.04, 0.01), 1e-5, 1e-5),
+      final path = PosePath("work",
+        [PoseLine(PoseWaypoint(Transform3(), 1e-5, 1e-5),
+        PoseWaypoint(Transform3(0.04, 0.01), 1e-5, 1e-5),
         OrientationPolicy.Interpolated,
         0.01,
         0.01)]);
-      var program = new MotionProgram([
+      final program = MotionProgram([
         MotionOp.FollowPath(path,
           "work",
           0.01,
-          [new PathEvent(0, "flow.enabled", EventValue.Digital(true), 0, HoldPolicy.RestoreOnResume)]),
+          [PathEvent(0, "flow.enabled", EventValue.Digital(true), 0, HoldPolicy.RestoreOnResume)]),
         MotionOp.SetOutput("flow.enabled", EventValue.Digital(false))
       ]);
       motion.setSpeedOverride(0.01);
@@ -144,15 +148,16 @@ import std.Int64;
       motion.setSpeedOverride(3);
       check(motion.speedOverride == 1, "serial override is capped at 100 percent");
       motion.run(program);
-      var began = tick;
+      final began = tick;
       for (_ in 0...600) step();
       motion.setSpeedOverride(0.5);
-      var requested = false, requestId = Int64.ofInt(0);
+      var requested = false;
+      var requestId = Int64.ofInt(0);
       for (_ in 0...4000) {
         step();
-        var state = robot.snapshot();
-        var source = motion.executor.stream.observedSourceTimeNs(state);
-        var at = source == null ? -1.0 : Int64.toFloat(source) * 1e-9;
+        final state = robot.snapshot();
+        final source = motion.executor.stream.observedSourceTimeNs(state);
+        final at = source == null ? -1.0 : Int64.toFloat(source) * 1e-9;
         if (at >= 0.985 && at < 0.995 && motion.executor.plan != null) {
           requestId = motion.executor.plan.planId;
           requested = true;
@@ -166,11 +171,11 @@ import std.Int64;
         if (motion.sessionState() == Held) break;
       }
       check(motion.sessionState() == Held, "serial runner observes its certified physical Held");
-      var held = motion.executor.heldSource();
+      final held = motion.executor.heldSource();
       check(held != null, "serial Held retains the materialized source owner");
       if (held == null) throw "Serial fixture lost its Held source";
       check(Int64.compare(held.plan.planId, requestId) > 0, "serial braking crosses to the queued successor owner");
-      var owned = held.plan.retainContext();
+      final owned = held.plan.retainContext();
       check(owned != null && (owned is PathExecutionContext), "serial Held preserves flat geometry history");
       if (owned != null) {
         check(cast(owned, PathExecutionContext).shaped == shaped, "serial Held preserves shaping ownership");
@@ -182,7 +187,7 @@ import std.Int64;
         case _:
           false;
       }, "serial Held applies the process safe value");
-      var stationary = robot.snapshot().setpointPositions.toArray();
+      final stationary = robot.snapshot().setpointPositions.toArray();
       for (_ in 0...25) step();
       // Queue status can precede the last position packet. The reconstructed
       // binary32 setpoint must stay inside the declared device error; after
@@ -193,11 +198,14 @@ import std.Int64;
           "serial Held setpoint stays inside its device allowance",
           device.targetError);
       }
-      var stopped = robot.snapshot().positions.toArray();
+      final stopped = robot.snapshot().positions.toArray();
       for (_ in 0...25) step();
       for (i in 0...3) near(robot.snapshot().positions.get(i), stopped[i], "serial Held emits no further steps", 1e-12);
       motion.resume();
-      var resumed = tick, x0 = Math.NaN, x1 = Math.NaN, requestedDuringRestart = false;
+      final resumed = tick;
+      var x0 = Math.NaN;
+      var x1 = Math.NaN;
+      var requestedDuringRestart = false;
       for (i in 0...15000) {
         step();
         if (overrideDuringRestart && !requestedDuringRestart && motion.executor.pendingRestart != null) {
@@ -215,13 +223,14 @@ import std.Int64;
       }
       check(motion.completed, "serial normal-planner restart finishes the original program");
       if (overrideDuringRestart) check(requestedDuringRestart, "override reaches an actual pending serial restart");
-      var expected = (overrideDuringRestart ? 0.004 : 0.005) * 0.04 / path.length();
+      final expected = (overrideDuringRestart ? 0.004 : 0.005) * 0.04 / path.length();
       check(Math.isFinite(x0) && Math.isFinite(x1), "serial resume exposes a steady half-feed interval");
       near(x1 - x0, expected, "Held restart retains half feed exactly once", expected * 0.03);
-      var q = robot.snapshot().setpointPositions;
+      final q = robot.snapshot().setpointPositions;
       near(q.get(0), 0.04, "serial restart reaches original X endpoint", 2e-6);
       near(q.get(1), 0.01, "serial restart reaches original Y endpoint", 2e-6);
-      var restores = 0, terminal = 0;
+      var restores = 0;
+      var terminal = 0;
       for (event in motion.firedEvents()) {
         if (event.cause == RobotKitRuntimeConstants.RK_EVENT_RESUME_RESTORE) restores++;
         if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED) {
@@ -234,18 +243,18 @@ import std.Int64;
       println((overrideDuringRestart
         ? "SERIAL_PENDING_OVERRIDE " : "SERIAL_PUBLISHED_PROGRAM ")
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("shaped", std.json.JsonValue.Bool(shaped)),
-          new std.json.JsonField("driftPpm", std.json.JsonValue.Number(drift)),
-          new std.json.JsonField("baud", std.json.JsonValue.Integer(Int64.ofInt(device.baud))),
-          new std.json.JsonField("oneWayNs", std.json.JsonValue.Integer(Int64.ofInt(2000000))),
-          new std.json.JsonField("ownerNs", std.json.JsonValue.Integer(Int64.ofInt(1000000))),
-          new std.json.JsonField("publicationSeconds", std.json.JsonValue.Integer(Int64.ofInt(1))),
-          new std.json.JsonField("cycleSeconds", std.json.JsonValue.Number((tick - began) * 0.001)),
-          new std.json.JsonField("resumeSeconds", std.json.JsonValue.Number((tick - resumed) * 0.001)),
-          new std.json.JsonField("steadyXVelocity", std.json.JsonValue.Number(x1 - x0)),
-          new std.json.JsonField("expectedSteadyXVelocity", std.json.JsonValue.Number(expected)),
-          new std.json.JsonField("restores", std.json.JsonValue.Integer(Int64.ofInt(restores))),
-          new std.json.JsonField("terminal", std.json.JsonValue.Integer(Int64.ofInt(terminal)))
+          std.json.JsonField("shaped", std.json.JsonValue.Bool(shaped)),
+          std.json.JsonField("driftPpm", std.json.JsonValue.Number(drift)),
+          std.json.JsonField("baud", std.json.JsonValue.Integer(Int64.ofInt(device.baud))),
+          std.json.JsonField("oneWayNs", std.json.JsonValue.Integer(Int64.ofInt(2000000))),
+          std.json.JsonField("ownerNs", std.json.JsonValue.Integer(Int64.ofInt(1000000))),
+          std.json.JsonField("publicationSeconds", std.json.JsonValue.Integer(Int64.ofInt(1))),
+          std.json.JsonField("cycleSeconds", std.json.JsonValue.Number((tick - began) * 0.001)),
+          std.json.JsonField("resumeSeconds", std.json.JsonValue.Number((tick - resumed) * 0.001)),
+          std.json.JsonField("steadyXVelocity", std.json.JsonValue.Number(x1 - x0)),
+          std.json.JsonField("expectedSteadyXVelocity", std.json.JsonValue.Number(expected)),
+          std.json.JsonField("restores", std.json.JsonValue.Integer(Int64.ofInt(restores))),
+          std.json.JsonField("terminal", std.json.JsonValue.Integer(Int64.ofInt(terminal)))
         ]))));
       check(motion.shutdownPlanning() == 0, "serial runner retires its planning worker");
     } catch (error:Exception) {
@@ -256,36 +265,42 @@ import std.Int64;
     harness.dispose();
   }
   public function testRapidDerivativeReserve():Void {
-    var settings = new PublishedPathClockSettings(0.001, 60, 0.001);
-    var scale = settings.sourceDerivativeScale(0.04, 1, 10, 0.04, 1, 10), d = settings.planningDerivativeBounds();
+    final settings = PublishedPathClockSettings(0.001, 60, 0.001);
+    final scale = settings.sourceDerivativeScale(0.04, 1, 10, 0.04, 1, 10);
+    final d = settings.planningDerivativeBounds();
     check(scale > 0 && scale < 1, "rapid reserves control authority without changing physical ratings");
     function fits(r:Float):Bool return r * 0.04 <= 0.04 * (1 - settings.derivativeMargin)
       && r * r + 0.04 * r * d.first <= 1 - settings.derivativeMargin
       && 10 * r * r * r + 3 * r * r * d.first + 0.04 * r * d.second <= 10 * (1 - settings.derivativeMargin);
     check(fits(scale) && !fits(scale * (1 + 1e-8)), "rapid time scale reaches its monotone chain-rule ceiling");
-    var limits = new ValidationLimits(3, Int64.ofInt(1), Int64.ofInt(1));
+    final limits = ValidationLimits(3, Int64.ofInt(1), Int64.ofInt(1));
     for (joint in 0...2) {
       limits.velocity(joint, 0.04);
       limits.acceleration(joint, 1);
       limits.jerk(joint, 10);
     }
-    var motors = new motionkit.robot.MotorSpaceConstraints([[1.0, 1.0, 0.0], [1.0, -1.0, 0.0]],
+    final motors = motionkit.robot.MotorSpaceConstraints([[1.0, 1.0, 0.0], [1.0, -1.0, 0.0]],
       [0.04, 0.04],
       null,
       [1.0, null],
       [10.0, null],
       ["Synthetic coupled-drive fixture; not a hardware rating", ""]);
-    var v = [0.04, 0.04, 0.04], a = [1.0, 1.0, 1.0], j = [10.0, 10.0, 10.0];
-    var r = motors.publicationScale([0, 0, 0], [0.04, 0.04, 0], v, a, j, limits, settings);
-    var motion = motors.move([0, 0, 0], [0.04, 0.04, 0], v, a, j, r);
+    final v = [0.04, 0.04, 0.04];
+    final a = [1.0, 1.0, 1.0];
+    final j = [10.0, 10.0, 10.0];
+    final r = motors.publicationScale([0, 0, 0], [0.04, 0.04, 0], v, a, j, limits, settings);
+    final motion = motors.move([0, 0, 0], [0.04, 0.04, 0], v, a, j, r);
     {
       defer motion.dispose();
       for (segment in motion.segments()) {
-        var row = [for (k in 0...segment.coefficients[0].length) segment.coefficients[0][k]
+        final row = [for (k in 0...segment.coefficients[0].length) segment.coefficients[0][k]
           + segment.coefficients[1][k]];
-        var h = Int64.toFloat(segment.durationNs) * 1e-9, bounds:Array<Float> = [];
+        final h = Int64.toFloat(segment.durationNs) * 1e-9;
+        final bounds:Array<Float> = [];
         for (order in 1...4) {
-          var coefficients:Array<Float> = [], power = 1.0, magnitude = 0.0;
+          final coefficients:Array<Float> = [];
+          var power = 1.0;
+          var magnitude = 0.0;
           for (k in 0...6) {
             var value = 0.0;
             if (k + order < row.length) {
@@ -320,17 +335,21 @@ import std.Int64;
   }
 
   public function testRapidHoldResume():Void {
-    var blueprint = makeBlueprint(), model = blueprint.model, ids = ["x", "y", "z"];
-    var harness = new SimulationHarness(0.001), device = new VirtualDeviceOptions();
+    final blueprint = makeBlueprint();
+    final model = blueprint.model;
+    final ids = ["x", "y", "z"];
+    final harness = SimulationHarness(0.001);
+    final device = VirtualDeviceOptions();
     device.stepsPerUnit = [1e6, 1e6, 1e6];
     device.baud = 2000000;
     device.latencyNs = Int64.ofInt(2000000);
     device.targetError = 1e-7;
-    var runtime = harness.simulation.addRobot(blueprint.runtime, null, device), tick = 0;
+    final runtime = harness.simulation.addRobot(blueprint.runtime, null, device);
+    var tick = 0;
     for (_ in 0...150) harness.step(Int64.ofInt(tick++));
-    var robot = new SimulatedRobot("serial-rapid", runtime, model.name, [for (link in model.links) link.name], ids);
-    var solver = new AxisKinematics(blueprint);
-    var limits = new ValidationLimits(3,
+    final robot = SimulatedRobot("serial-rapid", runtime, model.name, [for (link in model.links) link.name], ids);
+    final solver = AxisKinematics(blueprint);
+    final limits = ValidationLimits(3,
       Int64.ofInt(blueprint.runtime.revision),
       runtime.snapshot().calibrationRevision);
     for (i in 0...3) {
@@ -339,7 +358,7 @@ import std.Int64;
       limits.acceleration(i, 1);
       limits.jerk(i, 10);
     }
-    var compiler = new ProgramCompiler(solver,
+    final compiler = ProgramCompiler(solver,
       limits,
       "work",
       [0.04, 0.04, 0.04],
@@ -347,9 +366,9 @@ import std.Int64;
       [10.0, 10.0, 10.0],
       [for (_ in 0...3) "Synthetic serial rapid drive envelope; not a hardware rating"],
       StartTolerances.uniform(3, 2e-6, 1e-6, 1e-6),
-      new AffinePathTiming(1e-9, solver.affineMap()));
-    var settings = new PublishedPathClockSettings(0.001, 60, 0.001);
-    var motion = new ManipulatorMotion(robot,
+      AffinePathTiming(1e-9, solver.affineMap()));
+    final settings = PublishedPathClockSettings(0.001, 60, 0.001);
+    final motion = ManipulatorMotion(robot,
       compiler,
       _ -> null,
       () -> runtime.pollEvents(),
@@ -363,25 +382,25 @@ import std.Int64;
       check(motion.failure == null, 'published rapid preserves physical execution: ${motion.failure}');
     }
     try {
-      var program = new MotionProgram([MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget([0.04, 0.01, 0]),
-        new motionkit.MotionOptions(),
+      final program = MotionProgram([MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget([0.04, 0.01, 0]),
+        motionkit.MotionOptions(),
         motionkit.program.Blend.ExactStop)]);
-      var reference = Trajectory.generateStateToState([0, 0, 0],
+      final reference = Trajectory.generateStateToState([0, 0, 0],
         [0, 0, 0],
         [0, 0, 0],
         [0.04, 0.01, 0],
         [0.04, 0.04, 0.04],
         [1, 1, 1],
         [10, 10, 10]);
-      var originalSeconds = reference.durationSeconds();
+      final originalSeconds = reference.durationSeconds();
       reference.dispose();
       motion.run(program);
-      var began = tick;
+      final began = tick;
       for (_ in 0...400) step();
-      var source = motion.executor.plan;
+      final source = motion.executor.plan;
       if (source == null) throw "Rapid lost its running source";
-      var sourceSeconds = source.durationSeconds;
-      var entry = compiler.generateEntry([0, 0, 0], [0.04, 0.01, 0]);
+      final sourceSeconds = source.durationSeconds;
+      final entry = compiler.generateEntry([0, 0, 0], [0.04, 0.01, 0]);
       near(entry.durationSeconds(), sourceSeconds, "entry transitions use the same publication reserve", 1e-9);
       entry.dispose();
       check(!motion.completed, "rapid fixture requests control while moving");
@@ -393,18 +412,18 @@ import std.Int64;
         if (motion.sessionState() == Held) break;
       }
       check(motion.sessionState() == Held, "published rapid reaches certified Held");
-      var held = motion.executor.heldSource();
+      final held = motion.executor.heldSource();
       if (held == null) throw "Published rapid lost its Held owner";
-      var owned = held.plan.retainContext();
+      final owned = held.plan.retainContext();
       check(owned != null && (owned is PathExecutionContext), "rapid retains its materialized geometry owner");
       if (owned != null) {
-        var context = cast(owned, PathExecutionContext);
+        final context = cast(owned, PathExecutionContext);
         check(context.path == null && context.retimingBudget != null,
           "free motion retains a finite restart geometry reserve");
         owned.dispose();
       }
       for (_ in 0...25) step();
-      var stationary = robot.snapshot().positions.toArray();
+      final stationary = robot.snapshot().positions.toArray();
       for (_ in 0...25) step();
       for (i in 0...3) {
         near(robot.snapshot().positions.get(i),
@@ -422,14 +441,14 @@ import std.Int64;
       near(robot.snapshot().setpointPositions.get(0), 0.04, "rapid restart reaches X", 2e-6);
       near(robot.snapshot().setpointPositions.get(1), 0.01, "rapid restart reaches Y", 2e-6);
       println("SERIAL_PUBLISHED_RAPID " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("cycleSeconds", std.json.JsonValue.Number((tick - began) * 0.001)),
-        new std.json.JsonField("ownerNs", std.json.JsonValue.Integer(Int64.ofInt(1000000))),
-        new std.json.JsonField("oneWayNs", std.json.JsonValue.Integer(Int64.ofInt(2000000))),
-        new std.json.JsonField("baud", std.json.JsonValue.Integer(Int64.ofInt(device.baud))),
-        new std.json.JsonField("feedOverride", std.json.JsonValue.Number(motion.speedOverride)),
-        new std.json.JsonField("originalSourceSeconds", std.json.JsonValue.Number(originalSeconds)),
-        new std.json.JsonField("publishedSourceSeconds", std.json.JsonValue.Number(sourceSeconds)),
-        new std.json.JsonField("addedSourceSeconds", std.json.JsonValue.Number(sourceSeconds - originalSeconds))
+        std.json.JsonField("cycleSeconds", std.json.JsonValue.Number((tick - began) * 0.001)),
+        std.json.JsonField("ownerNs", std.json.JsonValue.Integer(Int64.ofInt(1000000))),
+        std.json.JsonField("oneWayNs", std.json.JsonValue.Integer(Int64.ofInt(2000000))),
+        std.json.JsonField("baud", std.json.JsonValue.Integer(Int64.ofInt(device.baud))),
+        std.json.JsonField("feedOverride", std.json.JsonValue.Number(motion.speedOverride)),
+        std.json.JsonField("originalSourceSeconds", std.json.JsonValue.Number(originalSeconds)),
+        std.json.JsonField("publishedSourceSeconds", std.json.JsonValue.Number(sourceSeconds)),
+        std.json.JsonField("addedSourceSeconds", std.json.JsonValue.Number(sourceSeconds - originalSeconds))
       ]))));
       check(motion.shutdownPlanning() == 0, "rapid planning worker retires");
     } catch (error:Exception) {

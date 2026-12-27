@@ -19,26 +19,27 @@ class MillFemChecks {
     rejected(() -> {
       MillFemExport.coordinate("1e999");
     }, "reject numeric overflow");
-    var mill = MillFemExport.build();
-    var layout = mill.frame.zAxis;
+    final mill = MillFemExport.build();
+    final layout = mill.frame.zAxis;
     if (layout == null) throw "Mill FEM checks require a Z axis layout";
-    var lower = layout.lower;
-    var state = MillFemExport.state(mill.assembly, 0, 0, lower / 2);
-    var origin = MillFemExport.datums(state), fixed = state.worldPose("frame/base/casting");
+    final lower = layout.lower;
+    final state = MillFemExport.state(mill.assembly, 0, 0, lower / 2);
+    final origin = MillFemExport.datums(state);
+    final fixed = state.worldPose("frame/base/casting");
     state.setJoint("xyStage/x", 10);
-    var x = MillFemExport.datums(state);
+    final x = MillFemExport.datums(state);
     near(x.workpieceReferenceMm.x - origin.workpieceReferenceMm.x, -10, "positive X joint moves table in world -X");
     near(x.toolTipMm.x, origin.toolTipMm.x, "tool independent of X table motion");
     state.setJoint("xyStage/y", 20);
-    var y = MillFemExport.datums(state);
+    final y = MillFemExport.datums(state);
     near(y.workpieceReferenceMm.y - x.workpieceReferenceMm.y, -20, "positive Y joint moves table in world -Y");
     near(y.toolTipMm.y, origin.toolTipMm.y, "tool independent of Y table motion");
     state.setJoint("zAxis/z", lower / 2 + 30);
-    var z = MillFemExport.datums(state);
+    final z = MillFemExport.datums(state);
     near(z.toolTipMm.z - origin.toolTipMm.z, 30, "tool follows Z");
     near(z.workpieceReferenceMm.z, origin.workpieceReferenceMm.z, "workpiece independent of Z");
     near(z.workpieceReferenceMm.z - z.tableTopMm.z, 50, "payload height above table");
-    var base = state.worldPose("frame/base/casting");
+    final base = state.worldPose("frame/base/casting");
     near(base.x, fixed.x, "base stationary X");
     near(base.y, fixed.y, "base stationary Y");
     near(base.z, fixed.z, "base stationary Z");
@@ -49,8 +50,8 @@ class MillFemChecks {
       MillFemExport.state(mill.assembly, 10000, 0, lower / 2);
     }, "reject travel outside limits");
     for (height in [lower, -0.01, 0.0]) {
-      var edge = MillFemExport.state(mill.assembly, 125, 80, height);
-      var directions = MillFemExport.jointDirections(edge);
+      final edge = MillFemExport.state(mill.assembly, 125, 80, height);
+      final directions = MillFemExport.jointDirections(edge);
       near(directions[0].positiveDirectionWorld.x, -1, "X world direction at travel limit");
       near(directions[1].positiveDirectionWorld.y, -1, "Y world direction at travel limit");
       near(directions[2].positiveDirectionWorld.z, 1, "Z world direction near travel limit");

@@ -8,10 +8,10 @@ import materia.project.Patterns;
 /** Recompute execution, staging/commit/rollback, hooks, dependency graph, and feature naming helpers for `Document`. */
 class DocumentRecompute {
   @:borrowed public static function featureByTag(doc:Document, tag:String):Null<Feature> {
-    var named = doc.featuresByName.get(tag);
+    final named = doc.featuresByName.get(tag);
     if (named != null) return named;
     if (!Patterns.compile("^f[0-9]+$").isMatch(tag)) return null;
-    var id = (switch Int.parse(tag.slice(tag.indexAfter(tag.startIndex())).trim()) {
+    final id = (switch Int.parse(tag.slice(tag.indexAfter(tag.startIndex())).trim()) {
       case Ok(v): v;
       case Err(_): null;
     });
@@ -20,14 +20,14 @@ class DocumentRecompute {
 
   public static function nameFeature(doc:Document, feature:Feature, name:String):Void {
     doc.ensureOpen();
-    if (feature.document != doc) throw new ParametricError("named feature belongs to another document");
+    if (feature.document != doc) throw ParametricError("named feature belongs to another document");
     if (feature.name == name) return;
     if (!validFeatureName(name))
-      throw new ParametricError('"$name" is not a step name: use lower-case letters, digits and . _ -');
-    var holder = doc.featuresByName.get(name);
-    if (holder != null) throw new ParametricError('step name "$name" is already used by feature ${holder.id.toInt()}');
+      throw ParametricError('"$name" is not a step name: use lower-case letters, digits and . _ -');
+    final holder = doc.featuresByName.get(name);
+    if (holder != null) throw ParametricError('step name "$name" is already used by feature ${holder.id.toInt()}');
     if (feature.tagIssued)
-      throw new ParametricError('feature ${Document.tagOf(feature)} is renamed after its faces were named; name it first');
+      throw ParametricError('feature ${Document.tagOf(feature)} is renamed after its faces were named; name it first');
     if (feature.name != "") doc.featuresByName.remove(feature.name);
     feature.assignName(name);
     doc.featuresByName.set(name, feature);
@@ -38,8 +38,9 @@ class DocumentRecompute {
     if (bytes.length == 0) return false;
     var numbered = bytes.length > 1 && bytes.get(0) == "f".code;
     for (i in 0...bytes.length) {
-      var c = bytes.get(i);
-      var lower = c >= "a".code && c <= "z".code, digit = c >= "0".code && c <= "9".code;
+      final c = bytes.get(i);
+      final lower = c >= "a".code && c <= "z".code;
+      final digit = c >= "0".code && c <= "9".code;
       if (!lower && !digit && (i == 0 || (c != ".".code && c != "_".code && c != "-".code))) return false;
       if (i > 0 && !digit) numbered = false;
     }
@@ -47,10 +48,10 @@ class DocumentRecompute {
   }
 
   public static function brokenReferences(doc:Document):Array<TopologyReference> {
-    var broken:Array<TopologyReference> = [];
+    final broken:Array<TopologyReference> = [];
     for (feature in doc.features) {
       for (index in 0...feature.topologyReferenceCount()) {
-        var reference = feature.topologyReferenceAt(index);
+        final reference = feature.topologyReferenceAt(index);
         if (reference.state == ReferenceState.Ambiguous || reference.state == ReferenceState.Unresolved
           || reference.state == ReferenceState.Deleted) {
           broken.push(reference);
@@ -95,7 +96,7 @@ class DocumentRecompute {
   }
 
   static function stampNames(feature:Feature, result:EvaluationResult, context:EvaluationContext):EvaluationResult {
-    var inputs:Array<Shape> = [];
+    final inputs:Array<Shape> = [];
     try {
       for (dependency in feature.dependencyFeatures()) {
         if (dependency.active) inputs.push(context.shape(dependency));
@@ -108,10 +109,10 @@ class DocumentRecompute {
   }
 
   public static function recomputeCore(doc:Document):Void {
-    if (doc.stagedInvalidations != null) throw new ParametricError("finish staging before recomputing");
+    if (doc.stagedInvalidations != null) throw ParametricError("finish staging before recomputing");
     doc.ensureOpen();
-    var started = std.time.Clock.unixTime();
-    var context = new EvaluationContext(doc);
+    final started = std.time.Clock.unixTime();
+    final context = EvaluationContext(doc);
     var order:Array<Feature>;
     try {
       runBeforeRecomputeHooks(doc);
@@ -122,22 +123,22 @@ class DocumentRecompute {
       recordRecomputeMetrics(doc, started, 0, context);
       throw error;
     }
-    var stagedFeatures:Array<Feature> = [];
-    var stagedResults:Array<EvaluationResult> = [];
-    var stagedByFeature:Map<Int, EvaluationResult> = new Map();
-    var stagedTopologyUpdates:Array<TopologyReferenceUpdate> = [];
-    var preparedRemapReport = new TopologyRemapReport();
-    var retiredFeatureShapes:Array<Shape> = [];
-    var retiredOperations:Array<Operation> = [];
-    var retiredReferences:Array<Shape> = [];
-    var retiredElements:Array<Shape> = [];
+    final stagedFeatures:Array<Feature> = [];
+    final stagedResults:Array<EvaluationResult> = [];
+    final stagedByFeature:Map<Int, EvaluationResult> = Map();
+    final stagedTopologyUpdates:Array<TopologyReferenceUpdate> = [];
+    final preparedRemapReport = TopologyRemapReport();
+    final retiredFeatureShapes:Array<Shape> = [];
+    final retiredOperations:Array<Operation> = [];
+    final retiredReferences:Array<Shape> = [];
+    final retiredElements:Array<Shape> = [];
     var evaluatedFeatureCount = 0;
     var current:Null<Feature> = null;
-    var previousStates:Map<Int, Array<Int>> = new Map();
+    final previousStates:Map<Int, Array<Int>> = Map();
     for (feature in doc.features) {
-      var generations:Array<Int> = [];
+      final generations:Array<Int> = [];
       for (index in 0...feature.topologyReferenceCount()) {
-        var reference = feature.topologyReferenceAt(index);
+        final reference = feature.topologyReferenceAt(index);
         generations.push(reference.stateGeneration());
       }
       previousStates.set(feature.id.toInt(), generations);
@@ -150,7 +151,7 @@ class DocumentRecompute {
         if (!feature.active || !feature.dirty) continue;
 
         evaluatedFeatureCount++;
-        var result:EvaluationResult = stampNames(feature, feature.evaluate(context), context);
+        final result:EvaluationResult = stampNames(feature, feature.evaluate(context), context);
         stagedFeatures.push(feature);
         stagedResults.push(result);
         stagedByFeature.set(feature.id.toInt(), result);
@@ -160,7 +161,7 @@ class DocumentRecompute {
 
       for (feature in stagedFeatures) {
         current = feature;
-        var updates = feature.prepareTopologyRemaps(stagedByFeature);
+        final updates = feature.prepareTopologyRemaps(stagedByFeature);
         for (update in updates) {
           stagedTopologyUpdates.push(update);
           preparedRemapReport.add(update.state, update.method);
@@ -171,31 +172,31 @@ class DocumentRecompute {
         if (feature.provenance != null) retiredOperations.push(feature.provenance);
       }
       for (update in stagedTopologyUpdates) {
-        var previous = update.skipped ? null : update.reference.currentShape();
+        final previous = update.skipped ? null : update.reference.currentShape();
         if (previous != null) retiredReferences.push(previous);
       }
       for (element in doc.elements) {
-        var previous = element.cachedPlacedShape();
+        final previous = element.cachedPlacedShape();
         if (previous != null) retiredElements.push(previous);
       }
       for (update in stagedTopologyUpdates) update.reference.validateRemapUpdate(update);
       context.checkCancelled();
     } catch (error:Exception) {
       for (feature in doc.features) feature.discardEvaluation();
-      doc.lastRemapReport = new TopologyRemapReport();
+      doc.lastRemapReport = TopologyRemapReport();
       var recomputeError:Null<RecomputeError> = null;
       if (current != null) {
-        recomputeError = new RecomputeError(current.id, error);
+        recomputeError = RecomputeError(current.id, error);
         if (recomputeError.referenceState != null) doc.lastRemapReport.add(recomputeError.referenceState);
       }
       if (recomputeError == null || recomputeError.referenceState == null) {
         for (feature in doc.features) {
-          var generations = previousStates.get(feature.id.toInt());
+          final generations = previousStates.get(feature.id.toInt());
           if (generations != null) doc.lastRemapReport.merge(feature.topologyReferenceReport(generations));
         }
       }
       for (index in 0...stagedResults.length) {
-        var reverse = stagedResults.length - index - 1;
+        final reverse = stagedResults.length - index - 1;
         stagedResults[reverse].dispose();
       }
       for (update in stagedTopologyUpdates) {
@@ -259,8 +260,8 @@ class DocumentRecompute {
       }
     }
     while (doc.features.length > start) {
-      var feature = doc.features.pop();
-      if (feature == null) throw new ParametricError("missing cancelled feature");
+      final feature = doc.features.pop();
+      if (feature == null) throw ParametricError("missing cancelled feature");
       doc.byId.remove(feature.id.toInt());
       feature.close();
     }
@@ -275,21 +276,21 @@ class DocumentRecompute {
 
   public static function propagate(doc:Document, pending:Array<DependencyNode>):Void {
     if (pending.length == 0) return;
-    var index = new DependencyIndex(doc);
-    var visited = new Map<String, Bool>();
+    final index = DependencyIndex(doc);
+    final visited = Map<String, Bool>();
     var cursor = 0;
     while (cursor < pending.length) {
-      var current = pending[cursor++];
-      var currentKey = DependencyIndex.key(current);
+      final current = pending[cursor++];
+      final currentKey = DependencyIndex.key(current);
       if (visited.exists(currentKey)) continue;
       visited.set(currentKey, true);
 
       switch (current) {
         case FeatureNode(featureId):
-          var feature = doc.featureById(featureId);
+          final feature = doc.featureById(featureId);
           if (feature != null) feature.dirty = true;
         case ElementNode(elementId):
-          var element = doc.findElement(new ElementId(elementId));
+          final element = doc.findElement(ElementId(elementId));
           element?.clearPlacedShape();
         case DefinitionNode(_), ParameterNode(_):
       }
@@ -299,10 +300,10 @@ class DocumentRecompute {
   }
 
   static function topologicalOrder(doc:Document):Array<Feature> {
-    var order:Array<Feature> = [];
-    var visiting = new Map<Int, Bool>();
-    var visited = new Map<Int, Bool>();
-    var limit = doc.rollbackIndex < 0 ? doc.features.length : doc.rollbackIndex + 1;
+    final order:Array<Feature> = [];
+    final visiting = Map<Int, Bool>();
+    final visited = Map<Int, Bool>();
+    final limit = doc.rollbackIndex < 0 ? doc.features.length : doc.rollbackIndex + 1;
     for (index in 0...limit) {
       if (doc.features[index].active) visit(doc, doc.features[index], visiting, visited, order);
     }
@@ -314,15 +315,15 @@ class DocumentRecompute {
       visiting:Map<Int, Bool>,
       visited:Map<Int, Bool>,
       order:Array<Feature>):Void {
-    var key = feature.id.toInt();
+    final key = feature.id.toInt();
     if (visited.exists(key)) return;
-    if (visiting.exists(key)) throw new ParametricError("feature dependency cycle detected");
+    if (visiting.exists(key)) throw ParametricError("feature dependency cycle detected");
 
     visiting.set(key, true);
     for (dependency in feature.dependencies()) {
-      var dependencyFeature = doc.byId.get(dependency.toInt());
-      if (dependencyFeature == null) throw new ParametricError("feature dependency is missing");
-      if (!dependencyFeature.active) throw new ParametricError("active feature depends on an inactive feature");
+      final dependencyFeature = doc.byId.get(dependency.toInt());
+      if (dependencyFeature == null) throw ParametricError("feature dependency is missing");
+      if (!dependencyFeature.active) throw ParametricError("active feature depends on an inactive feature");
       visit(doc, dependencyFeature, visiting, visited, order);
     }
     visiting.remove(key);

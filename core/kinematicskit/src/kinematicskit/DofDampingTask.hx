@@ -39,9 +39,9 @@ class DofDampingTask implements KinematicTask {
       residual:Array<Float>,
       jacobian:Array<Float>,
       row:Int):Void {
-    var w = layout.width;
+    final w = layout.width;
     for (i in 0...dofCount) {
-      var column = layout.columnOfDof[i];
+      final column = layout.columnOfDof[i];
       residual[row + i] = 0.0;
       for (c in 0...w) jacobian[(row + i) * w + c] = c == column ? weights[i] : 0.0;
     }

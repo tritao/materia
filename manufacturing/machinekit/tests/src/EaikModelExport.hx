@@ -23,20 +23,21 @@ class EaikModelExport {
     value.rotation().w
   ]);
   static function fixture(name:String, authored:MachineAssembly, _spherical:Bool):Void {
-    var scene =
+    final scene =
       materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(authored,
       name)));
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition
-      ?? throw new Exception("Missing assembly definition"),
+    final converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition
+      ?? throw Exception("Missing assembly definition"),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
-    var model = converted.model;
-    var flanges = [for (frame in model.frames) if (frame.name == "toolFlange robot flange") frame];
+    final model = converted.model;
+    final flanges = [for (frame in model.frames) if (frame.name == "toolFlange robot flange") frame];
     if (flanges.length != 1) throw "Expected one compiled flange";
-    var arm = new Manipulator(model, model.links[0].id, flanges[0].id);
-    var origins:Array<Vec3> = [], axes:Array<Vec3> = [];
+    final arm = Manipulator(model, model.links[0].id, flanges[0].id);
+    final origins:Array<Vec3> = [];
+    final axes:Array<Vec3> = [];
     var current = Transform3.identity();
     for (joint in arm.pathJoints()) {
-      var frame = current.compose(Transform3.fromArrays(joint.parentFramePosition, joint.parentFrameRotation));
+      final frame = current.compose(Transform3.fromArrays(joint.parentFramePosition, joint.parentFrameRotation));
       switch (joint.type) {
         case Revolute, Continuous:
           origins.push(frame.translation());
@@ -48,7 +49,7 @@ class EaikModelExport {
       current = frame.compose(Transform3.fromArrays(joint.childFramePosition, joint.childFrameRotation).inverse());
     }
     if (axes.length != 6) throw "Expected six compiled axes";
-    var zero = arm.tcpPose([for (_ in 0...6) 0.0]);
+    final zero = arm.tcpPose([for (_ in 0...6) 0.0]);
     lines.push(name);
     for (axis in axes) numbers(axis.toArray());
     numbers(origins[0].toArray());
@@ -60,8 +61,8 @@ class EaikModelExport {
     lines.push("0"); // Production fixtures no longer embed a retired solver descriptor.
     lines.push("1005");
     for (sample in 0...1000) {
-      var q = [for (joint in 0...6) {
-        var bounds = arm.group.limitsOf(joint);
+      final q = [for (joint in 0...6) {
+        final bounds = arm.group.limitsOf(joint);
         bounds.lower
           + (0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875)) * (bounds.upper - bounds.lower);
       }];
@@ -69,7 +70,7 @@ class EaikModelExport {
       pose(arm.tcpPose(q));
     }
     for (wrist in [0.0, 1e-12, -1e-12, 1e-7, Math.PI]) {
-      var q = [0.2, -0.3, 0.4, 0.5, wrist, 0.7];
+      final q = [0.2, -0.3, 0.4, 0.5, wrist, 0.7];
       numbers(q);
       pose(arm.tcpPose(q));
     }
@@ -77,14 +78,14 @@ class EaikModelExport {
   }
   public static function main():Void {
     lines.push("7");
-    fixture("RobotArm700", new RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach700), true);
-    fixture("RobotArm900", new RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach900), true);
-    fixture("RobotArm1300", new RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach1300), true);
-    fixture("Cobot500", new CobotArm(machinekit.robotics.CobotClass.Reach500), false);
-    fixture("Cobot850", new CobotArm(machinekit.robotics.CobotClass.Reach850), false);
-    fixture("Cobot900", new CobotArm(machinekit.robotics.CobotClass.Reach900), false);
-    fixture("Cobot1300", new CobotArm(machinekit.robotics.CobotClass.Reach1300), false);
-    var output = std.process.Environment.variable("EAIK_MODEL_FIXTURES");
+    fixture("RobotArm700", RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach700), true);
+    fixture("RobotArm900", RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach900), true);
+    fixture("RobotArm1300", RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach1300), true);
+    fixture("Cobot500", CobotArm(machinekit.robotics.CobotClass.Reach500), false);
+    fixture("Cobot850", CobotArm(machinekit.robotics.CobotClass.Reach850), false);
+    fixture("Cobot900", CobotArm(machinekit.robotics.CobotClass.Reach900), false);
+    fixture("Cobot1300", CobotArm(machinekit.robotics.CobotClass.Reach1300), false);
+    final output = std.process.Environment.variable("EAIK_MODEL_FIXTURES");
     if (output == null) throw "Set EAIK_MODEL_FIXTURES to the native spike input file";
     std.fs.Files.writeText(output, lines.join("\n") + "\n").unwrap();
   }

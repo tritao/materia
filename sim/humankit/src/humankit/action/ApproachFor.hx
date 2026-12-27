@@ -16,9 +16,6 @@ import humankit.HumanTargetBox;
  */
 class ApproachFor extends HumanActionBase {
   public private(set) var target:Array<Float>;
-  public final limb:HumanLimb;
-  public final speed:Float;
-  public final bothHands:Bool;
   /**
    * How far short of the surface's edge the belly ends, in metres, once the lean and the stretch are spent:
    * zero when the stance clears it. A surface too deep for the arm to reach over (a crouch does not help: it
@@ -50,17 +47,14 @@ class ApproachFor extends HumanActionBase {
   }
 
   public function new(target:Array<Float>,
-      limb:HumanLimb,
-      speed:Float = 1.0,
-      bothHands:Bool = false,
+      public final limb:HumanLimb,
+      public final speed:Float = 1.0,
+      public final bothHands:Bool = false,
       ?targetProvider:() -> Array<Float>,
       ?support:HumanTargetBox) {
     super();
     this.support = support;
     this.target = target.copy();
-    this.limb = limb;
-    this.speed = speed;
-    this.bothHands = bothHands;
     this.targetProvider = targetProvider;
   }
 
@@ -75,8 +69,8 @@ class ApproachFor extends HumanActionBase {
       fail("Approach requires an arm");
       return;
     }
-    var chosen = new StancePlanner(worker, target, limb, bothHands, support).plan();
-    var failure = chosen.failure;
+    final chosen = StancePlanner(worker, target, limb, bothHands, support).plan();
+    final failure = chosen.failure;
     if (failure != null) {
       fail(failure);
       return;
@@ -88,12 +82,12 @@ class ApproachFor extends HumanActionBase {
     hinge = chosen.hinge;
     worker.setLean(lean);
     worker.setArmsDown(support != null);
-    var root = worker.rootTransform();
-    var standX = target[0] - chosen.ux * chosen.standDistance + chosen.uy * chosen.lateral;
-    var standY = target[1] - chosen.uy * chosen.standDistance - chosen.ux * chosen.lateral;
+    final root = worker.rootTransform();
+    final standX = target[0] - chosen.ux * chosen.standDistance + chosen.uy * chosen.lateral;
+    final standY = target[1] - chosen.uy * chosen.standDistance - chosen.ux * chosen.lateral;
     faceAngle = Math.atan2(chosen.uy, chosen.ux) - (bothHands ? worker.standingTwist() : 0.0);
     if (Math.sqrt(Math.pow(standX - root[12], 2) + Math.pow(standY - root[13], 2)) > 0.005) {
-      var route = RouteAround.route([[root[12], root[13]], [standX, standY]], obstacles,
+      final route = RouteAround.route([[root[12], root[13]], [standX, standY]], obstacles,
         RouteAround.paddingFor(worker));
       // A crouched body does not walk: it stands up first, and the walk starts when it has.
       if (worker.downAmount() > 1e-3 || !worker.downReached()) {
@@ -110,8 +104,8 @@ class ApproachFor extends HumanActionBase {
   }
 
   override public function advance(seconds:Float):Void {
-    var worker = requireWorker();
-    var route = waiting;
+    final worker = requireWorker();
+    final route = waiting;
     if (route != null && worker.downAmount() <= 1e-3) {
       waiting = null;
       worker.walker.continueAlong(route, speed);
@@ -131,7 +125,7 @@ class ApproachFor extends HumanActionBase {
   }
 
   override public function isDone():Bool {
-    var worker = this.worker;
+    final worker = this.worker;
     return done || (worker != null && turnIssued && !worker.walker.isTurning()
       && postureIssued && worker.downReached() && worker.leanReached() && worker.walker.settled());
   }

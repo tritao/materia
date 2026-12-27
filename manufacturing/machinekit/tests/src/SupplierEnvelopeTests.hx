@@ -15,7 +15,7 @@ class SupplierEnvelopeTests {
 
   public static function run():Void {
     // Always verify multi-solid Preview vs single-solid Envelope hermetically using a generated STEP assembly.
-    var directory =
+    final directory =
       std.fs.Path.of(std.process.Environment.variable("TMPDIR") ?? "/tmp").join("materia-supplier-envelope-"
       + std.random.Random.fromEntropy().int(1000000000)).toString();
     std.fs.Files.createDirectory(directory).unwrap();
@@ -24,14 +24,14 @@ class SupplierEnvelopeTests {
         std.fs.Files.delete(std.fs.Path.of(directory).join(entry).toString()).unwrap();
       std.fs.Files.delete(directory).unwrap();
     }
-    var syntheticPath = std.fs.Path.of(directory).join("synthetic-assembly.step").toString();
-    var body = Shape.box(40, 30, 20),
-      bearing = Shape.box(12, 12, 8),
-      bearingPlaced = bearing.translate(new cadkit.modeling.Vector(55, 5, 4).native()),
-      compound = Shape.compound([body, bearingPlaced]);
+    final syntheticPath = std.fs.Path.of(directory).join("synthetic-assembly.step").toString();
+    final body = Shape.box(40, 30, 20);
+    final bearing = Shape.box(12, 12, 8);
+    final bearingPlaced = bearing.translate(cadkit.modeling.Vector(55, 5, 4).native());
+    final compound = Shape.compound([body, bearingPlaced]);
     compound.exportStep(syntheticPath);
     for (shape in [body, bearing, bearingPlaced, compound]) shape.close();
-    var synthetic = new SupplierCadComponent(syntheticPath,
+    final synthetic = SupplierCadComponent(syntheticPath,
       sha256(syntheticPath),
       "SYNTHETIC-SUPPLIER-CAD",
       "Synthetic multi-solid supplier STEP fixture");
@@ -39,24 +39,24 @@ class SupplierEnvelopeTests {
     verify(synthetic);
 
     // Additionally check optional external supplier STEP models when prepared in the local supplier library.
-    var components:Array<MachineComponent> = [];
+    final components:Array<MachineComponent> = [];
     for (model in ["BK12", "BF12"]) {
-      var assetPath = SupplierLibraries.asset(SupplierLibraries.vallder(), VallderSupportData.get(model).sha256);
+      final assetPath = SupplierLibraries.asset(SupplierLibraries.vallder(), VallderSupportData.get(model).sha256);
       if (std.fs.Files.metadata(assetPath).isOk()) components.push(ScrewSupportUnit.model(model, "vallder"));
       else println('Supplier envelope: $model (vallder) skipped, $assetPath is not in the supplier library');
     }
-    var zppPath = ZppComponent.directory() + "/CV15075.stp";
+    final zppPath = ZppComponent.directory() + "/CV15075.stp";
     var imported:Null<SupplierCadComponent> = null;
     defer {
       imported?.close();
     }
     if (std.fs.Files.metadata(zppPath).isOk()) {
-      imported = new SupplierCadComponent(zppPath,
+      imported = SupplierCadComponent(zppPath,
         ZppComponent.hash("CV15075"),
         "CV15075-SUPPLIER-CAD",
         "ZPP CV15075 complete supplier STEP");
-      components.push(new ZppComponent("body"));
-      components.push(new ZppComponent("positive-jaw"));
+      components.push(ZppComponent("body"));
+      components.push(ZppComponent("positive-jaw"));
       components.push(imported);
     } else {
       println('Supplier envelope: ZPP CV15075 skipped, $zppPath is not in the supplier library (python3 tools/suppliers/zppcnc.py --prepare)');
@@ -66,15 +66,19 @@ class SupplierEnvelopeTests {
   }
 
   static function verify(component:MachineComponent):Void {
-    var preview = component.geometry(Preview);
+    final preview = component.geometry(Preview);
     defer preview.close();
-    var envelope = component.geometry(Envelope);
+    final envelope = component.geometry(Envelope);
     defer envelope.close();
     check(preview.valid() && preview.solidCount() > 1,
       component.designation + " preserves supplier assembly solids");
     check(envelope.valid() && envelope.solidCount() == 1, component.designation + " has one envelope solid");
-    var actual = preview.shape.bounds(), outer = envelope.shape.bounds();
-    var lo = actual.get_min(), hi = actual.get_max(), lower = outer.get_min(), upper = outer.get_max();
+    final actual = preview.shape.bounds();
+    final outer = envelope.shape.bounds();
+    final lo = actual.get_min();
+    final hi = actual.get_max();
+    final lower = outer.get_min();
+    final upper = outer.get_max();
     check(lower.get_x() <= lo.get_x() + 1e-6 && lower.get_y() <= lo.get_y() + 1e-6
       && lower.get_z() <= lo.get_z() + 1e-6 && upper.get_x() >= hi.get_x() - 1e-6
       && upper.get_y() >= hi.get_y() - 1e-6 && upper.get_z() >= hi.get_z() - 1e-6,
@@ -82,7 +86,8 @@ class SupplierEnvelopeTests {
   }
 
   static function sha256(path:String):String {
-    var bytes = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), hex = new StringBuilder();
+    final bytes = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap());
+    final hex = StringBuilder();
     for (i in 0...bytes.length) hex.append(std.text.Format.hex(bytes.get(i), 2));
     return hex.toString();
   }

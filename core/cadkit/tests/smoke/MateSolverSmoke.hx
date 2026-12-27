@@ -16,11 +16,11 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class MateSolverSmoke {
   public static function run():Void {
     // A motor's flange on a bracket face with its shaft in the bore: one turn about the shaft stays free.
-    var seated = motorOnBracket([
+    final seated = motorOnBracket([
       mate("seat", AssemblyMateKind.Planar),
       mate("shaft", AssemblyMateKind.Coaxial, "bore", "axis")
     ]);
-    var result = AssemblyMateSolver.solve(seated);
+    final result = AssemblyMateSolver.solve(seated);
     check(result.converged && result.freeRoots.join(",") == "motor",
       'the motor is placed (${result.status}: ${result.message})');
     check(result.report.degreesOfFreedom == 1,
@@ -28,8 +28,9 @@ class MateSolverSmoke {
     check(result.implied.length == 0, 'planar + coaxial overlap on the axis but neither is implied: ${result.implied}');
     check(result.movable.join(",") == "motor",
       'the motor can still turn, the grounded bracket cannot: ${result.movable}');
-    var placed = new AssemblyState(AssemblyMateSolver.place(seated, result));
-    var flange = placed.worldConnector("motor", "flange"), axis = placed.worldConnector("motor", "axis");
+    final placed = AssemblyState(AssemblyMateSolver.place(seated, result));
+    final flange = placed.worldConnector("motor", "flange");
+    final axis = placed.worldConnector("motor", "axis");
     near(flange.z, 100, "the flange sits on the face");
     near(axis.x, 40, "the shaft is on the bore's axis (x)");
     near(axis.y, -20, "the shaft is on the bore's axis (y)");
@@ -39,58 +40,60 @@ class MateSolverSmoke {
     checkJoints(AssemblyMateSolver.place(seated, result));
 
     // Locked: fully placed, exactly on the target frame.
-    var locked = motorOnBracket([mate("weld", AssemblyMateKind.Lock)]);
-    var lockResult = AssemblyMateSolver.solve(locked);
+    final locked = motorOnBracket([mate("weld", AssemblyMateKind.Lock)]);
+    final lockResult = AssemblyMateSolver.solve(locked);
     check(lockResult.converged && lockResult.report.degreesOfFreedom == 0,
       'a lock places the motor fully (${lockResult.status})');
     check(lockResult.movable.length == 0, "a locked motor cannot move");
-    var lockedState = new AssemblyState(locked, lockResult.state(locked));
-    var face = lockedState.worldConnector("bracket", "face"), welded = lockedState.worldConnector("motor", "flange");
+    final lockedState = AssemblyState(locked, lockResult.state(locked));
+    final face = lockedState.worldConnector("bracket", "face");
+    final welded = lockedState.worldConnector("motor", "flange");
     near(welded.x, face.x, "the locked flange is on the face (x)");
     near(Math.abs(welded.qw * face.qw + welded.qx * face.qx + welded.qy * face.qy + welded.qz * face.qz),
       1,
       "and turned like it");
 
     // Two planar mates with different offsets cannot both hold.
-    var conflicting = motorOnBracket([
+    final conflicting = motorOnBracket([
       mate("seat", AssemblyMateKind.Planar),
       mate("lift", AssemblyMateKind.Planar, null, null, 5)
     ]);
-    var conflict = AssemblyMateSolver.solve(conflicting);
+    final conflict = AssemblyMateSolver.solve(conflicting);
     check(!conflict.converged
       && conflict.status == "conflicting" && conflict.report.conflictingOwners().join(",") == "lift,seat",
       'contradicting mates conflict: ${conflict.status} ${conflict.report.conflictingOwners()}');
 
     // The same mate twice is redundant, and still places the part.
-    var twice = motorOnBracket([mate("seat", AssemblyMateKind.Planar), mate("again", AssemblyMateKind.Planar)]);
-    var redundant = AssemblyMateSolver.solve(twice);
+    final twice = motorOnBracket([mate("seat", AssemblyMateKind.Planar), mate("again", AssemblyMateKind.Planar)]);
+    final redundant = AssemblyMateSolver.solve(twice);
     check(redundant.converged && redundant.report.redundantOwners().join(",") == "again,seat",
       'a repeated mate is redundant: ${redundant.report.redundantOwners()}');
     check(redundant.implied.join(",") == "seat,again" || redundant.implied.join(",") == "again,seat",
       'and each copy is implied by the other: ${redundant.implied}');
 
     // A mate between a jointed arm's tip and a fixture turns the arm's joint, not the grounded base.
-    var arm = armToFixture();
-    var reach = AssemblyMateSolver.solve(arm);
+    final arm = armToFixture();
+    final reach = AssemblyMateSolver.solve(arm);
     check(reach.converged && reach.freeRoots.length == 0 && reach.jointCoordinates.length == 1,
       'the arm reaches the fixture by its joint (${reach.status}, roots ${reach.freeRoots})');
-    var armState = new AssemblyState(arm, reach.state(arm));
-    var tip = armState.worldConnector("link", "tip"), target = armState.worldConnector("base", "fixture");
+    final armState = AssemblyState(arm, reach.state(arm));
+    final tip = armState.worldConnector("link", "tip");
+    final target = armState.worldConnector("base", "fixture");
     near(Math.sqrt(Math.pow(tip.x - target.x,
       2) + Math.pow(tip.y - target.y, 2)), 0, "the tip is on the fixture point");
     check(!reach.degenerate, "an ordinary placement is not degenerate");
 
     // A folded arm whose tip is already at the mated distance from a point on its line: there, both joints move the
     // tip across the distance, so its row vanishes; anywhere else on the solutions it does not. The witness tells.
-    var folded = foldedArm();
-    var singular = AssemblyMateSolver.solve(folded);
+    final folded = foldedArm();
+    final singular = AssemblyMateSolver.solve(folded);
     check(singular.converged && singular.degenerate && singular.report.degreesOfFreedom == 1,
       'a folded arm at its mated distance is a degenerate placement with one freedom (${singular.degenerate}, ${singular.report.degreesOfFreedom})');
   }
 
   /** Two links (100 and 40 mm) folded back along x, so the tip is at x = 60, 140 mm from a point at x = 200. */
   static function foldedArm():AssemblyDefinition {
-    var free:AssemblyJointLimits = {lower: null, upper: null, velocity: null, effort: null};
+    final free:AssemblyJointLimits = {lower: null, upper: null, velocity: null, effort: null};
     return {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "folded-arm",
@@ -114,7 +117,7 @@ class MateSolverSmoke {
           parentConnector: "pivot",
           child: "upper",
           childConnector: "root",
-          axis: new AssemblyVector(0, 0, 1),
+          axis: AssemblyVector(0, 0, 1),
           limits: free,
           defaultValue: 0
         },
@@ -126,7 +129,7 @@ class MateSolverSmoke {
           parentConnector: "elbow",
           child: "fore",
           childConnector: "root",
-          axis: new AssemblyVector(0, 0, 1),
+          axis: AssemblyVector(0, 0, 1),
           limits: free,
           defaultValue: Math.PI
         }
@@ -138,7 +141,7 @@ class MateSolverSmoke {
         firstConnector: "point",
         second: "fore",
         secondConnector: "tip",
-        axis: new AssemblyVector(0, 0, 1),
+        axis: AssemblyVector(0, 0, 1),
         value: 140
       }]
     };
@@ -149,32 +152,35 @@ class MateSolverSmoke {
     its shaft and it stays seated; pulled straight up, the mates hold it; a grounded part is not dragged.
    */
   static function checkDrag(placed:AssemblyDefinition):Void {
-    var start = new AssemblyState(placed).record();
-    var drag = new AssemblyMateDrag(placed, start, "motor", new spatialkit.Vec3(50, 0, 0));
-    var grabbed = drag.grabbedPoint();
-    var dx = grabbed.x - 40, dy = grabbed.y + 20;
+    final start = AssemblyState(placed).record();
+    final drag = AssemblyMateDrag(placed, start, "motor", spatialkit.Vec3(50, 0, 0));
+    final grabbed = drag.grabbedPoint();
+    final dx = grabbed.x - 40;
+    final dy = grabbed.y + 20;
     near(Math.sqrt(dx * dx + dy * dy), 50, "the grabbed point is 50 mm from the shaft");
-    var turn = 0.5, cosine = Math.cos(turn), sine = Math.sin(turn);
-    var target = new spatialkit.Vec3(40 + dx * cosine - dy * sine, -20 + dx * sine + dy * cosine, grabbed.z);
-    var result = drag.drag(target);
+    final turn = 0.5;
+    final cosine = Math.cos(turn);
+    final sine = Math.sin(turn);
+    final target = spatialkit.Vec3(40 + dx * cosine - dy * sine, -20 + dx * sine + dy * cosine, grabbed.z);
+    final result = drag.drag(target);
     check(result.following, 'pulled around the shaft, the motor follows: ${result.message}');
-    var flange = drag.previewPose("motor");
+    final flange = drag.previewPose("motor");
     near(flange.x, 40, "it stays on the shaft (x)");
     near(flange.y, -20, "it stays on the shaft (y)");
     near(flange.z, 100, "it stays on the face");
-    var up = drag.drag(new spatialkit.Vec3(target.x, target.y, target.z + 50));
+    final up = drag.drag(spatialkit.Vec3(target.x, target.y, target.z + 50));
     check(!up.following && up.message.startsWith("Held by its mates"),
       'pulled off the face, it is held: ${up.message}');
     near(drag.previewPose("motor").z, 100, "and stays on the face");
-    var committed = new AssemblyState(placed, drag.commit()).worldPose("motor");
+    final committed = AssemblyState(placed, drag.commit()).worldPose("motor");
     near(committed.x, flange.x, "the committed state is the preview (x)");
     near(Math.abs(committed.qz
       * flange.qz + committed.qw * flange.qw + committed.qx * flange.qx + committed.qy * flange.qy),
       1,
       "the committed state is the preview (turn)");
     var refused = false;
-    try new AssemblyMateDrag(placed,
-      start, "bracket", new spatialkit.Vec3(0, 0, 0)) catch (_:Exception) refused = true;
+    try AssemblyMateDrag(placed,
+      start, "bracket", spatialkit.Vec3(0, 0, 0)) catch (_:Exception) refused = true;
     check(refused, "the grounded bracket is not dragged");
   }
 
@@ -184,27 +190,28 @@ class MateSolverSmoke {
     leave a slide (prismatic); coaxial alone leaves two motions, which make no joint.
    */
   static function checkJoints(placed:AssemblyDefinition):Void {
-    var start = new AssemblyState(placed).record();
-    var revolute = AssemblyMateJoints.infer(placed, start, "motor");
+    final start = AssemblyState(placed).record();
+    final revolute = AssemblyMateJoints.infer(placed, start, "motor");
     check(revolute.type == AssemblyJointType.Revolute && revolute.parent == "bracket",
       'planar + coaxial is a revolute joint: ${revolute.reason}');
     near(revolute.point[0], 40, "on the shaft (x)");
     near(revolute.point[1], -20, "on the shaft (y)");
     near(Math.abs(revolute.axis[2]), 1, "about z");
-    var conversion = AssemblyMateJoints.convert(placed, start, revolute, "hinge");
-    var jointed = withJoint(placed, conversion);
-    var state = new AssemblyState(jointed);
-    var before = new AssemblyState(placed).worldPose("motor"), at = state.worldPose("motor");
+    final conversion = AssemblyMateJoints.convert(placed, start, revolute, "hinge");
+    final jointed = withJoint(placed, conversion);
+    final state = AssemblyState(jointed);
+    final before = AssemblyState(placed).worldPose("motor");
+    final at = state.worldPose("motor");
     near(at.x, before.x, "the joint keeps the placement (x)");
     near(at.y, before.y, "the joint keeps the placement (y)");
     near(at.z, before.z, "the joint keeps the placement (z)");
     near(Math.abs(at.qx * before.qx + at.qy * before.qy + at.qz * before.qz + at.qw * before.qw), 1, "and the turn");
     state.setJoint("hinge", 0.7);
-    var turned = state.worldConnector("motor", "flange");
+    final turned = state.worldConnector("motor", "flange");
     near(turned.x, 40, "turning the joint keeps the flange on the shaft (x)");
     near(turned.z, 100, "and on the face");
 
-    var sliding = motorOnBracket([
+    final sliding = motorOnBracket([
       mate("shaft", AssemblyMateKind.Coaxial, "bore", "axis"),
       {
         id: "square",
@@ -213,31 +220,31 @@ class MateSolverSmoke {
         firstConnector: "face",
         second: "motor",
         secondConnector: "flange",
-        axis: new AssemblyVector(1, 0, 0)
+        axis: AssemblyVector(1, 0, 0)
       }
     ]);
-    var slid = AssemblyMateSolver.place(sliding, AssemblyMateSolver.solve(sliding));
-    var prismatic = AssemblyMateJoints.infer(slid, new AssemblyState(slid).record(), "motor");
+    final slid = AssemblyMateSolver.place(sliding, AssemblyMateSolver.solve(sliding));
+    final prismatic = AssemblyMateJoints.infer(slid, AssemblyState(slid).record(), "motor");
     check(prismatic.type == AssemblyJointType.Prismatic,
       'coaxial + parallel x axes is a prismatic joint: ${prismatic.reason}');
     near(Math.abs(prismatic.axis[2]), 1, "along z");
 
-    var loose = motorOnBracket([mate("shaft", AssemblyMateKind.Coaxial, "bore", "axis")]);
-    var looseState = AssemblyMateSolver.place(loose, AssemblyMateSolver.solve(loose));
-    var none = AssemblyMateJoints.infer(looseState, new AssemblyState(looseState).record(), "motor");
+    final loose = motorOnBracket([mate("shaft", AssemblyMateKind.Coaxial, "bore", "axis")]);
+    final looseState = AssemblyMateSolver.place(loose, AssemblyMateSolver.solve(loose));
+    final none = AssemblyMateJoints.infer(looseState, AssemblyState(looseState).record(), "motor");
     check(none.type == null && none.reason.contains("2 motions"), 'coaxial alone makes no joint: ${none.reason}');
   }
 
   /** `definition` with `conversion`'s joint and connectors, without the mates it replaces. */
   static function withJoint(definition:AssemblyDefinition, conversion:AssemblyMateJointConversion):AssemblyDefinition {
-    var copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
+    final copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
     for (component in copy.definitions) {
       if (component.id == conversion.parentComponent) component.connectors.push(conversion.parentConnector);
       if (component.id == conversion.childComponent) component.connectors.push(conversion.childConnector);
     }
     copy.joints.push(conversion.joint);
-    var mates = copy.mates ?? [];
-    var updated:AssemblyDefinition = {
+    final mates = copy.mates ?? [];
+    final updated:AssemblyDefinition = {
       schemaVersion: copy.schemaVersion,
       id: copy.id,
       lengthUnit: copy.lengthUnit,
@@ -260,16 +267,16 @@ class MateSolverSmoke {
 
   /** Mates and grounded occurrences survive assembly documents and a document save and reload. */
   static function checkDocuments(definition:AssemblyDefinition):Void {
-    var document = new cadkit.parametric.Document();
-    var root = cadkit.parametric.AssemblyDocuments.fromDefinition(document, definition);
-    var reloaded = cadkit.parametric.DocumentCodec.decode(cadkit.parametric.DocumentCodec.encode(document),
+    final document = cadkit.parametric.Document();
+    final root = cadkit.parametric.AssemblyDocuments.fromDefinition(document, definition);
+    final reloaded = cadkit.parametric.DocumentCodec.decode(cadkit.parametric.DocumentCodec.encode(document),
       false,
       false);
-    var back = cadkit.parametric.AssemblyDocuments.toDefinition(reloaded.element(root.id));
-    var mates = back.mates ?? [];
-    var ids = [for (m in mates) m.id + ":" + m.kind + ":" + m.firstConnector + ">" + m.secondConnector];
+    final back = cadkit.parametric.AssemblyDocuments.toDefinition(reloaded.element(root.id));
+    final mates = back.mates ?? [];
+    final ids = [for (m in mates) m.id + ":" + m.kind + ":" + m.firstConnector + ">" + m.secondConnector];
     check(ids.join(",") == "seat:planar:face>flange,shaft:coaxial:bore>axis", 'mates survive documents: $ids');
-    var bracket = [for (o in back.occurrences) if (o.id == "bracket") o][0];
+    final bracket = [for (o in back.occurrences) if (o.id == "bracket") o][0];
     check(bracket.grounded == true, "grounded survives documents");
     check(AssemblyMateSolver.solve(back).report.degreesOfFreedom == 1, "the reloaded assembly solves the same");
     reloaded.close();
@@ -284,7 +291,7 @@ class MateSolverSmoke {
       firstConnector: first ?? "face",
       second: "motor",
       secondConnector: second ?? "flange",
-      axis: new AssemblyVector(0, 0, 1),
+      axis: AssemblyVector(0, 0, 1),
       value: value
     };
   }
@@ -313,7 +320,7 @@ class MateSolverSmoke {
 
   /** A grounded base with a fixture point, and a 1000 mm link on a revolute joint at the origin. */
   static function armToFixture():AssemblyDefinition {
-    var fixtureAngle = 0.9;
+    final fixtureAngle = 0.9;
     return {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "arm-to-fixture",
@@ -340,7 +347,7 @@ class MateSolverSmoke {
         parentConnector: "pivot",
         child: "link",
         childConnector: "root",
-        axis: new AssemblyVector(0, 0, 1),
+        axis: AssemblyVector(0, 0, 1),
         limits: {lower: null, upper: null, velocity: null, effort: null},
         defaultValue: 0.2
       }],
@@ -351,14 +358,14 @@ class MateSolverSmoke {
         firstConnector: "fixture",
         second: "link",
         secondConnector: "tip",
-        axis: new AssemblyVector(0, 0, 1)
+        axis: AssemblyVector(0, 0, 1)
       }]
     };
   }
 
-  static function frame(x:Float, y:Float, z:Float):AssemblyFrame return new AssemblyFrame(x, y, z, 0, 0, 0, 1);
+  static function frame(x:Float, y:Float, z:Float):AssemblyFrame return AssemblyFrame(x, y, z, 0, 0, 0, 1);
 
-  static function rotated(x:Float, y:Float, z:Float, angle:Float):AssemblyFrame return new AssemblyFrame(x, y, z,
+  static function rotated(x:Float, y:Float, z:Float, angle:Float):AssemblyFrame return AssemblyFrame(x, y, z,
     Math.sin(angle / 2) * 0.6, 0, Math.sin(angle / 2) * 0.8, Math.cos(angle / 2));
 
   static function near(value:Float, expected:Float, label:String):Void check(Math.abs(value - expected) < 1e-3,

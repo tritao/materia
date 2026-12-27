@@ -10,7 +10,7 @@ class PerceptionHost implements std.Disposable {
   public function new(pipelines:Array<PerceptionPipeline>) {
     if (pipelines == null) throw "PerceptionHost needs pipelines";
     this.pipelines = pipelines.copy();
-    var ids = new Map<String, Bool>();
+    final ids = Map<String, Bool>();
     for (pipeline in this.pipelines) {
       if (pipeline == null || pipeline.id() == null
         || pipeline.id() == "" || ids.exists(pipeline.id())) {
@@ -26,7 +26,7 @@ class PerceptionHost implements std.Disposable {
     }
   }
   public function poll():Array<ImageDetectionObservation> {
-    var output:Array<ImageDetectionObservation> = [];
+    final output:Array<ImageDetectionObservation> = [];
     for (pipeline in pipelines) {
       try {
         for (value in pipeline.poll()) output.push(value);

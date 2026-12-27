@@ -10,18 +10,15 @@ import cadkit.sketch.edit.SketchTool;
 
 /** Pick on the solid in screen space, before projecting onto the sketch plane. */
 class ProjectGeometryTool implements SketchTool {
-  public private(set) var edges:Array<Array<Vector>>;
   final faces:Null<ProjectionFaces>;
   public private(set) var hovered:Int = -1;
   public private(set) var message:String;
-  final accept:(Int) -> SketchActionResult;
   final hint:String;
 
-  public function new(label:String, edges:Array<Array<Vector>>, accept:(Int) -> SketchActionResult,
+  public function new(label:String, public private(set) var edges:Array<Array<Vector>>,
+      final accept:(Int) -> SketchActionResult,
       ?faces:ProjectionFaces) {
     this.faces = faces;
-    this.edges = edges;
-    this.accept = accept;
     hint = faces == null ? 'Pick an edge of $label' : 'Pick a face of $label';
     message = hint;
   }
@@ -42,11 +39,13 @@ class ProjectGeometryTool implements SketchTool {
       for (point in edges[i]) {
         final next = project(point);
         if (last != null && next != null) {
-          final dx = next.x - last.x, dy = next.y - last.y;
+          final dx = next.x - last.x;
+          final dy = next.y - last.y;
           final length2 = dx * dx + dy * dy;
           if (length2 > 1e-10) {
             final t = Math.max(0, Math.min(1, ((x - last.x) * dx + (y - last.y) * dy) / length2));
-            final u = x - last.x - t * dx, v = y - last.y - t * dy;
+            final u = x - last.x - t * dx;
+            final v = y - last.y - t * dy;
             final distance = u * u + v * v;
             final z = last.depth + (next.depth - last.depth) * t;
             if (distance < best - 1e-8 || (Math.abs(distance - best) <= 1e-8 && z < depth)) {
@@ -73,14 +72,14 @@ class ProjectGeometryTool implements SketchTool {
     }
     final result = accept(hovered);
     message = result.message;
-    if (result.ok) editor.setTool(new cadkit.sketch.edit.SelectTool());
+    if (result.ok) editor.setTool(cadkit.sketch.edit.SelectTool());
   }
   public function pointerMove(editor:SketchEditor, event:SketchPointerEvent):Void {}
   public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {}
   public function cancel(editor:SketchEditor):Bool return false;
   public function key(editor:SketchEditor, key:String):Bool return false;
   public function preview():SketchPreview {
-    final result = new SketchPreview();
+    final result = SketchPreview();
     result.hint = message;
     return result;
   }

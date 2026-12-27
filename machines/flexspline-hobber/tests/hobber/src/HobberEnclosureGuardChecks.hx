@@ -12,25 +12,28 @@ class HobberEnclosureGuardChecks {
     if (!ok) throw why;
   }
   public static function run(assembly:machinekit.assembly.MachineAssembly, stroke:Float):std.json.JsonValue {
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     assembly.addTo(model, "");
-    var state = model.initialState();
-    var cutEnabled = false, stop = true, locked = true, lockDelay = 0.0;
-    var controller = new HobberEnclosureControl(state, stroke, o -> {
+    final state = model.initialState();
+    var cutEnabled = false;
+    var stop = true;
+    var locked = true;
+    var lockDelay = 0.0;
+    final controller = HobberEnclosureControl(state, stroke, o -> {
       cutEnabled = o.allowCut;
       stop = o.stop;
     });
-    var input = new GuardInput {
+    final input = GuardInput {
       safetyReady = true,
       boundaryClear = true,
       spindleStandstill = true,
       axesStandstill = true,
       locked = true
     };
-    var dt = 0.01;
+    final dt = 0.01;
     function tick():GuardOutput {
       input.locked = locked;
-      var output = controller.update(input, dt);
+      final output = controller.update(input, dt);
       // Independent simulated lock feedback, delayed after its command; not inferred from door position alone.
       if (output.lock != locked) {
         lockDelay += dt;
@@ -65,10 +68,11 @@ class HobberEnclosureGuardChecks {
     for (_ in 0...10) tick();
     require(locked, "Moving axes still retain the lock");
     input.axesStandstill = true;
-    var elapsed = 0.0, previous = state.joint(HobberEnclosureControl.JOINT);
+    var elapsed = 0.0;
+    var previous = state.joint(HobberEnclosureControl.JOINT);
     while (!input.open && elapsed < 10) {
       output = tick();
-      var now = state.joint(HobberEnclosureControl.JOINT);
+      final now = state.joint(HobberEnclosureControl.JOINT);
       require(now >= previous && now - previous <= SlidingDoor.SPEED_MM_PER_SECOND * dt + 1e-8,
         "Door respects actuator rate");
       require(!cutEnabled, "Cutting stays inhibited throughout opening");
@@ -111,20 +115,20 @@ class HobberEnclosureGuardChecks {
     input.reset = true;
     output = tick();
     require(output.fault == None && !cutEnabled, "Safe reset does not restart the cut");
-    var definition = model.definition("hobber-guard-checks");
-    var sensors = definition.sensors;
+    final definition = model.definition("hobber-guard-checks");
+    final sensors = definition.sensors;
     if (sensors == null) throw "Exported assembly missing sensors";
-    var switches = [for (sensor in sensors) if (sensor.id == "enclosure/door/closed"
+    final switches = [for (sensor in sensors) if (sensor.id == "enclosure/door/closed"
       || sensor.id == "enclosure/door/open") sensor];
     require(switches.length == 2, "Exported assembly contains both door end switches");
     for (sensor in switches) {
       require(sensor.joint == HobberEnclosureControl.JOINT && sensor.kind == "joint_switch",
         "Door feedback binds to the actual sliding joint");
     }
-    var roundtrip = machinekit.assembly.MachineAssembly.decode(assembly.encode(), hobber.HobberComponents.registry()),
-      reopened = new AssemblyModel("mm");
+    final roundtrip = machinekit.assembly.MachineAssembly.decode(assembly.encode(), hobber.HobberComponents.registry());
+    final reopened = AssemblyModel("mm");
     roundtrip.addTo(reopened, "");
-    var reopenedSensors = reopened.definition("reopened").sensors;
+    final reopenedSensors = reopened.definition("reopened").sensors;
     if (reopenedSensors == null) throw "Reopened assembly missing sensors";
     require([for (s in reopenedSensors) if (s.id == "enclosure/door/closed"
       || s.id == "enclosure/door/open") s].length == 2,
@@ -143,8 +147,9 @@ class HobberEnclosureGuardChecks {
     });
   }
   public static function main():Void {
-    var fitted = HobberEnclosurePreview.cell(), report = run(fitted.assembly, fitted.shell.layout.stroke);
-    var output = std.fs.Files.workingDirectory().toString() + "/machines/flexspline-hobber/build/enclosure";
+    final fitted = HobberEnclosurePreview.cell();
+    final report = run(fitted.assembly, fitted.shell.layout.stroke);
+    final output = std.fs.Files.workingDirectory().toString() + "/machines/flexspline-hobber/build/enclosure";
     std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.writeText(output + "/guard-checks.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();

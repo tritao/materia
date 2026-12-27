@@ -8,26 +8,18 @@ import materia.assembly.AssemblyDefinition.AssemblyJointType;
  * limited with detents (a rotary switch that clicks between its positions).
  */
 class DeviceJointSpec {
-  public final id:String;
-  public final kind:AssemblyJointType;
   /** The id of the fixed body and of the one that turns. */
   public final parent:String;
-  public final child:String;
   /** Travel limits and detents, in radians; null for a free joint. */
   public final limits:Null<AssemblyJointLimits>;
-  public final defaultValue:Float;
 
-  public function new(id:String,
-      kind:AssemblyJointType,
+  public function new(public final id:String,
+      public final kind:AssemblyJointType,
       parent:String,
-      child:String,
+      public final child:String,
       ?limits:AssemblyJointLimits,
-      defaultValue:Float = 0.0) {
-    this.id = id;
-    this.kind = kind;
+      public final defaultValue:Float = 0.0) {
     this.parent = parent;
-    this.child = child;
     this.limits = limits;
-    this.defaultValue = defaultValue;
   }
 }

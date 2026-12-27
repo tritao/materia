@@ -23,40 +23,31 @@ class OutboundPolicy {
 }
 
 private class BulkSlot {
-  public final key:String;
-  public final family:OutboundFamily;
-  public var frame:RobotFrame;
-  public function new(key:String, family:OutboundFamily, frame:RobotFrame) {
-    this.key = key;
-    this.family = family;
-    this.frame = frame;
-  }
+  public function new(public final key:String, public final family:OutboundFamily, public var frame:RobotFrame) {}
 }
 
 /** Per-session latest-wins queue. The transport writer remains the only I/O thread. */
 class OutboundScheduler {
   public static inline final MIN_ESSENTIAL_RESERVE:Int = 65536;
-  final transport:TransportHandle;
   final budgetBytes:Int;
   final capacityBytes:Int;
-  final slots:Map<String, BulkSlot> = new Map<String, BulkSlot>();
+  final slots:Map<String, BulkSlot> = Map<String, BulkSlot>();
   final keys:Array<String> = [];
-  final lastSequence:Map<String, Int64> = new Map<String, Int64>();
-  final drops:Map<String, Int> = new Map<String, Int>();
-  final loggedDrops:Map<String, Int> = new Map<String, Int>();
-  final oversizeLogged:Map<String, Bool> = new Map<String, Bool>();
+  final lastSequence:Map<String, Int64> = Map<String, Int64>();
+  final drops:Map<String, Int> = Map<String, Int>();
+  final loggedDrops:Map<String, Int> = Map<String, Int>();
+  final oversizeLogged:Map<String, Bool> = Map<String, Bool>();
   var sequenceResets:Int = 0;
   var loggedSequenceResets:Int = 0;
-  final rates:Map<String, Float> = new Map<String, Float>();
-  final lastOfferNs:Map<String, Int64> = new Map<String, Int64>();
-  final lastSentNs:Map<String, Int64> = new Map<String, Int64>();
+  final rates:Map<String, Float> = Map<String, Float>();
+  final lastOfferNs:Map<String, Int64> = Map<String, Int64>();
+  final lastSentNs:Map<String, Int64> = Map<String, Int64>();
   var legacy:Bool = true;
   var nextKey:Int = 0;
   var lastLogNs:Int64 = Int64.ofInt(0);
 
-  public function new(transport:TransportHandle, budgetBytes:Int = 0) {
-    this.transport = transport;
-    var capacity = Int64.toInt(TransportInterop.sendQueue(transport).capacity);
+  public function new(final transport:TransportHandle, budgetBytes:Int = 0) {
+    final capacity = Int64.toInt(TransportInterop.sendQueue(transport).capacity);
     capacityBytes = capacity;
     this.budgetBytes = budgetBytes == 0 ? (capacity / 2).toInt() : budgetBytes;
     if (capacity <= MIN_ESSENTIAL_RESERVE || this.budgetBytes <= 0 || this.budgetBytes
@@ -66,12 +57,12 @@ class OutboundScheduler {
   }
 
   public function dropCount(family:OutboundFamily):Int {
-    var value = drops.get(family);
+    final value = drops.get(family);
     return value ?? 0;
   }
 
   public function configure(subscriptions:Array<StreamSubscription>):Void {
-    var validated:Map<String, Float> = new Map<String, Float>();
+    final validated:Map<String, Float> = Map<String, Float>();
     if (subscriptions != null) {
       for (item in subscriptions) {
         if (item == null
@@ -93,7 +84,7 @@ class OutboundScheduler {
     for (family => value in validated) rates.set(family, value);
     // A repeated Hello cannot leave unsubscribed bulk data queued.
     for (key in keys.copy()) {
-      var slot = slots.get(key);
+      final slot = slots.get(key);
       if (slot != null && !subscribed(slot.family)) {
         slots.remove(key);
         keys.remove(key);
@@ -108,24 +99,24 @@ class OutboundScheduler {
 
   /** Records each sensor sequence even when filtered, so old frames are not retried. */
   public function shouldOffer(family:OutboundFamily, sensorId:String, sequence:Int64, nowNs:Int64):Bool {
-    var key = family + ":" + sensorId;
+    final key = family + ":" + sensorId;
     if (!accepts(family, sensorId, sequence)) return false;
     if (!subscribed(family)) {
       rememberSequence(key, sequence);
       return false;
     }
-    var rate = rates.get(family);
+    final rate = rates.get(family);
     if (rate != null && rate > 0) {
-      var previous = lastOfferNs.get(key);
-      var interval = 1000000000.0 / rate;
+      final previous = lastOfferNs.get(key);
+      final interval = 1000000000.0 / rate;
       if (!slots.exists(key) && previous != null && Int64.toFloat(Int64.sub(nowNs, previous)) < interval) {
         rememberSequence(key, sequence);
         return false;
       }
       if (previous == null) lastOfferNs.set(key, nowNs);
       else if (!slots.exists(key)) {
-        var elapsed = Int64.toFloat(Int64.sub(nowNs, previous));
-        var steps = Math.ffloor(elapsed / interval);
+        final elapsed = Int64.toFloat(Int64.sub(nowNs, previous));
+        final steps = Math.ffloor(elapsed / interval);
         lastOfferNs.set(key, Int64.add(previous, Int64.fromFloat(steps * interval)));
       }
     }
@@ -133,12 +124,12 @@ class OutboundScheduler {
   }
 
   public function accepts(family:OutboundFamily, sensorId:String, sequence:Int64):Bool {
-    var previous = lastSequence.get(family + ":" + sensorId);
+    final previous = lastSequence.get(family + ":" + sensorId);
     return previous == null || Int64.compare(sequence, previous) != 0;
   }
 
   function rememberSequence(key:String, sequence:Int64):Void {
-    var previous = lastSequence.get(key);
+    final previous = lastSequence.get(key);
     if (previous != null && Int64.compare(sequence, previous) < 0) {
       sequenceResets++;
       lastOfferNs.remove(key);
@@ -150,13 +141,13 @@ class OutboundScheduler {
   public function offer(family:OutboundFamily, sensorId:String, sequence:Int64, frame:RobotFrame):Void {
     if (OutboundPolicy.family(frame.messageType) != family) throw "outbound frame family does not match its policy";
     if (family == OutboundFamily.Essential) throw "essential frames cannot enter bulk scheduler";
-    var key = family + ":" + sensorId;
+    final key = family + ":" + sensorId;
     if (!accepts(family, sensorId, sequence)) return;
-    var oldKey = (family == OutboundFamily.Camera ? OutboundFamily.Sensor : OutboundFamily.Camera) + ":" + sensorId;
-    var old = family == OutboundFamily.Observation ? null : slots.get(oldKey);
+    final oldKey = (family == OutboundFamily.Camera ? OutboundFamily.Sensor : OutboundFamily.Camera) + ":" + sensorId;
+    final old = family == OutboundFamily.Observation ? null : slots.get(oldKey);
     if (old != null) {
       slots.remove(oldKey);
-      var oldIndex = keys.indexOf(oldKey);
+      final oldIndex = keys.indexOf(oldKey);
       if (oldIndex >= 0) {
         keys.splice(oldIndex, 1);
         if (oldIndex < nextKey) nextKey--;
@@ -164,9 +155,9 @@ class OutboundScheduler {
       countDrop(old.family);
     }
     rememberSequence(key, sequence);
-    var slot = slots.get(key);
+    final slot = slots.get(key);
     if (slot == null) {
-      slots.set(key, new BulkSlot(key, family, frame));
+      slots.set(key, BulkSlot(key, family, frame));
       keys.push(key);
     } else {
       slot.frame = frame;
@@ -182,18 +173,18 @@ class OutboundScheduler {
       if (sent >= maxFrames) break;
       attempts--;
       if (nextKey >= keys.length) nextKey = 0;
-      var key = keys[nextKey];
-      var slot = slots.get(key);
+      final key = keys[nextKey];
+      final slot = slots.get(key);
       if (slot == null) throw "outbound slot index is inconsistent";
-      var rate = rates.get(slot.family);
-      var lastSent = lastSentNs.get(key);
-      var nowNs = NativeKit.nk_time_now_ns();
+      final rate = rates.get(slot.family);
+      final lastSent = lastSentNs.get(key);
+      final nowNs = NativeKit.nk_time_now_ns();
       if (rate != null && rate > 0 && lastSent != null && Int64.toFloat(Int64.sub(nowNs,
         lastSent)) < 1000000000.0 / rate) {
         nextKey++;
         continue;
       }
-      var queue = TransportInterop.sendQueue(transport);
+      final queue = TransportInterop.sendQueue(transport);
       var frameBytes = RobotFrame.HEADER_BYTES + slot.frame.payload.length;
       for (attachment in slot.frame.attachments) frameBytes += 4 + attachment.length;
       if (frameBytes > capacityBytes - MIN_ESSENTIAL_RESERVE) {
@@ -212,7 +203,7 @@ class OutboundScheduler {
         nextKey++;
         continue;
       }
-      var result = TransportInterop.sendStatus(transport, slot.frame.encode());
+      final result = TransportInterop.sendStatus(transport, slot.frame.encode());
       if (result == Result.ErrorQueueFull) {
         nextKey++;
         continue;
@@ -223,9 +214,9 @@ class OutboundScheduler {
           lastSentNs.set(key, nowNs);
         }
         else {
-          var interval = 1000000000.0 / rate;
-          var elapsed = Int64.toFloat(Int64.sub(nowNs, lastSent));
-          var steps = Math.ffloor(elapsed / interval);
+          final interval = 1000000000.0 / rate;
+          final elapsed = Int64.toFloat(Int64.sub(nowNs, lastSent));
+          final steps = Math.ffloor(elapsed / interval);
           lastSentNs.set(key, Int64.add(lastSent, Int64.fromFloat(steps * interval)));
         }
       }
@@ -240,11 +231,11 @@ class OutboundScheduler {
   public function logDrops(nowNs:Int64, sessionId:Int64):Void {
     if (Int64.compare(Int64.sub(nowNs, lastLogNs), Int64.ofInt(1000000000)) < 0) return;
     lastLogNs = nowNs;
-    var parts:Array<String> = [];
+    final parts:Array<String> = [];
     for (family in [OutboundFamily.Sensor, OutboundFamily.Camera, OutboundFamily.Observation]) {
-      var total = dropCount(family);
-      var logged = loggedDrops.get(family);
-      var delta = total - (logged ?? 0);
+      final total = dropCount(family);
+      final logged = loggedDrops.get(family);
+      final delta = total - (logged ?? 0);
       if (delta > 0) parts.push('$family=$delta');
       loggedDrops.set(family, total);
     }

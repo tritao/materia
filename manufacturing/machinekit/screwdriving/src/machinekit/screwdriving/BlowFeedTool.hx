@@ -11,17 +11,12 @@ import materia.assembly.AssemblyFrames;
 
 /** Custom receiving envelope and local tube route; external dress-pack routing is commissioned separately. */
 class BlowFeedTool extends ArmScrewdrivingTool {
-  public final screw:SocketHeadCapScrew;
-  public final innerDiameter:Float;
-  public final outerDiameter:Float;
-  public final minimumBendRadius:Float;
-  public final externalTubeLength:Float;
   public function new(bit:ScrewdriverBit,
-      screw:SocketHeadCapScrew,
-      innerDiameter:Float,
-      outerDiameter:Float,
-      minimumBendRadius:Float,
-      externalTubeLength:Float) {
+      public final screw:SocketHeadCapScrew,
+      public final innerDiameter:Float,
+      public final outerDiameter:Float,
+      public final minimumBendRadius:Float,
+      public final externalTubeLength:Float) {
     if (screw == null || bit == null
       || !bit.matches(screw.screwDrive())) {
       throw "Blow-feed tooling needs the actual compatible screw drive";
@@ -32,7 +27,8 @@ class BlowFeedTool extends ArmScrewdrivingTool {
         throw "Blow-feed tube dimensions must be finite and positive";
       }
     }
-    var gap = (innerDiameter - screw.spec.headDiameter) / 2, span = screw.length + screw.spec.headHeight;
+    final gap = (innerDiameter - screw.spec.headDiameter) / 2;
+    final span = screw.length + screw.spec.headHeight;
     if (externalTubeLength <= 2 * Math.PI * minimumBendRadius || gap <= 0
       || outerDiameter <= innerDiameter || innerDiameter / 2 <= bit.sleeveRadius || minimumBendRadius <= span / 2
       || minimumBendRadius - Math.sqrt(minimumBendRadius * minimumBendRadius - span * span / 4)
@@ -40,27 +36,25 @@ class BlowFeedTool extends ArmScrewdrivingTool {
       throw "Blow-feed tube cannot clear the commissioned screw envelope, sleeve or rigid-span bend";
     }
     super(bit);
-    this.screw = screw;
-    this.innerDiameter = innerDiameter;
-    this.outerDiameter = outerDiameter;
-    this.minimumBendRadius = minimumBendRadius;
-    this.externalTubeLength = externalTubeLength;
   }
   override public function build(flange:RobotFlange):EndEffector {
-    var result = super.build(flange), nose = new ReceivingNose(screw, innerDiameter, outerDiameter);
+    final result = super.build(flange);
+    final nose = ReceivingNose(screw, innerDiameter, outerDiameter);
     result.addComponent("receiver", nose);
-    var spindlePoses = spindle.solvedPoses(), slide = spindlePoses.get("slide"), carrier = spindlePoses.get("carrier");
+    final spindlePoses = spindle.solvedPoses();
+    final slide = spindlePoses.get("slide");
+    final carrier = spindlePoses.get("carrier");
     if (slide == null || carrier == null) throw "Blow-feed receiver cannot resolve the fitted slide and carrier poses";
-    var tcp = AssemblyFrames.compose(carrier, spindle.memberConnectorFrame("carrier", "tcp"));
-    var receiverMount = AssemblyFrames.compose(AssemblyFrames.inverse(slide),
+    final tcp = AssemblyFrames.compose(carrier, spindle.memberConnectorFrame("carrier", "tcp"));
+    final receiverMount = AssemblyFrames.compose(AssemblyFrames.inverse(slide),
       AssemblyFrames.compose(tcp, AssemblyFrames.inverse(nose.connector("receipt").frame)));
     // The named receipt datum meets the fitted bit TCP, including the slide's end connector offset.
     result.addMemberConnector("driver/slide", "receiverMount", receiverMount);
     result.addMate("receiver-mount", "fixed", "driver/slide", "receiverMount", "receiver", "mount");
     // This straight local section is carried by the non-rotating feed slide.
     result.addComponent("feedTube",
-      new machinekit.pneumatic.RoutedHose("CUSTOM-SCREW-FEED-TUBE",
-      [new Vector(50, 0, -100), new Vector(50, 0, 10)],
+      machinekit.pneumatic.RoutedHose("CUSTOM-SCREW-FEED-TUBE",
+      [Vector(50, 0, -100), Vector(50, 0, 10)],
       outerDiameter,
       innerDiameter,
       0.08,
@@ -77,18 +71,15 @@ class BlowFeedTool extends ArmScrewdrivingTool {
   }
 }
 private class ReceivingNose extends MachineComponent {
-  final inner:Float;
-  final outer:Float;
-  public function new(screw:SocketHeadCapScrew, inner:Float, outer:Float) {
+  public function new(screw:SocketHeadCapScrew, final inner:Float, final outer:Float) {
     super("CUSTOM-BLOW-FEED-NOSE-" + screw.designation, "Receiving nosepiece", "steel", true);
-    this.inner = inner;
-    this.outer = outer;
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
     addConnector("mount", Mount, AssemblyFrames.translation(0, 0, 0));
     addConnector("receipt", Mount, AssemblyFrames.translation(0, 0, 20));
     addConnector("inlet", Mount, AssemblyFrames.translation(50, 0, 10));
     addPort({name: "feed", kind: ScrewFeed, role: Consumer, iface: PushIn(outer), required: true, connector: "inlet"});
-    var r = inner / 2, o = outer / 2;
+    final r = inner / 2;
+    final o = outer / 2;
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes([
       [-o, -o, 0.0, -r, o, 12.0],
       [r, -o, 0.0, o, o, 12.0],
@@ -100,8 +91,8 @@ private class ReceivingNose extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var x0 = 29 - outer / 4 - (58 + outer / 2) / 2;
-    var body = b.label(b.boxBetween(x0, x0 + 58 + outer / 2, -outer / 2, outer / 2, 0, 12), "Nose");
+    final x0 = 29 - outer / 4 - (58 + outer / 2) / 2;
+    final body = b.label(b.boxBetween(x0, x0 + 58 + outer / 2, -outer / 2, outer / 2, 0, 12), "Nose");
     return b.label(b.cutAll(body, [b.cylinderZ(inner / 2, -0.1, 12.1)], ["Receipt bore"]), "Bored nose");
   }
 }

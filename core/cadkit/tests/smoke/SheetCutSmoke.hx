@@ -44,30 +44,30 @@ class SheetCutSmoke {
     check(Math.abs(actual - expected) < 1e-6, message);
   }
   static function rectangle(plane:Plane):ConstrainedSketch {
-    var result = new ConstrainedSketch(plane);
-    var points = [[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]];
+    final result = ConstrainedSketch(plane);
+    final points = [[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]];
     for (i in 0...4) {
-      result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      result.addPoint(SketchPoint("p" + i, points[i][0], points[i][1]));
       result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
       result.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     return result;
   }
   static function circle():ConstrainedSketch {
-    var result = new ConstrainedSketch();
-    result.addPoint(new SketchPoint("center", 0, 0));
+    final result = ConstrainedSketch();
+    result.addPoint(SketchPoint("center", 0, 0));
     result.addConstraint(SketchConstraint.fixed("fixed-center", "center"));
     result.addEntity(SketchEntity.circle("hole", "center", 1));
     result.addConstraint(SketchConstraint.radius("hole-radius", "hole", 1));
     return result;
   }
   static function pick(base:SheetBaseFeature, side:SheetSide):Shape {
-    var normal = base.sheet().evaluate(base.sheet().folded()).wall(1).plane.normal;
-    var shape = SheetMetalSmoke.shapeOf(base);
+    final normal = base.sheet().evaluate(base.sheet().folded()).wall(1).plane.normal;
+    final shape = SheetMetalSmoke.shapeOf(base);
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = shape.subshape(CadKit.ShapeKind.Face, i);
+      final face = shape.subshape(CadKit.ShapeKind.Face, i);
       if (face.surfaceKind() == CadKit.SurfaceKind.Plane) {
-        var sign = Vector.fromNative(face.faceNormal()).dot(normal);
+        final sign = Vector.fromNative(face.faceNormal()).dot(normal);
         if ((side == A && sign > 0.999) || (side == B && sign < -0.999)) return face;
       }
       face.close();
@@ -75,37 +75,37 @@ class SheetCutSmoke {
     throw "missing test wall surface";
   }
   static function names(cut:SheetCutFeature):String {
-    var result = SheetMetalSmoke.shapeOf(cut).elementNames(CadKit.ShapeKind.Face).copy();
+    final result = SheetMetalSmoke.shapeOf(cut).elementNames(CadKit.ShapeKind.Face).copy();
     std.Comparison.sort(result);
     return result.join("|");
   }
   public static function run():Int {
     assertions = 0;
-    var plane = new Plane(new Vector(7, 8, 9), Vector.Y(), Vector.X());
+    final plane = Plane(Vector(7, 8, 9), Vector.Y(), Vector.X());
     for (side in [SheetSide.A, SheetSide.B]) {
-      var document = new Document();
-      var profile = document.add(new ConstrainedSketchFeature(rectangle(plane)));
-      var base = document.add(new SheetBaseFeature(profile, SheetDemoParts.materialA()));
+      final document = Document();
+      final profile = document.add(ConstrainedSketchFeature(rectangle(plane)));
+      final base = document.add(SheetBaseFeature(profile, SheetDemoParts.materialA()));
       document.recompute();
-      var face = pick(base, side);
-      var hole = document.add(new ConstrainedSketchFeature(circle(), base, null, plane.xDirection, 0, false, face));
+      final face = pick(base, side);
+      final hole = document.add(ConstrainedSketchFeature(circle(), base, null, plane.xDirection, 0, false, face));
       face.close();
-      var cut = document.add(new SheetCutFeature(base, hole, 1, side));
+      final cut = document.add(SheetCutFeature(base, hole, 1, side));
       document.setOutput(cut);
       document.recompute();
       near(cut.sheet().wall(1).outline.area(), 200 - Math.PI, "exact attached circular cut area");
       near(SheetMetalSmoke.shapeOf(cut).volume(), (200 - Math.PI) * 1.5, "cut maps onto the rotated wall");
       check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(cut).borrowHandle()) != 0, "cut native solid is valid");
-      var originalPurpose = cut.sheet().wall(1).outline.origin(1, 0);
+      final originalPurpose = cut.sheet().wall(1).outline.origin(1, 0);
       check(switch (originalPurpose) {
         case Cut(_):
           true;
         case _:
           false;
       }, "cut holes carry explicit boundary purpose");
-      var originalNames = names(cut);
-      var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-      var restored = loaded.featureById(cut.id.toInt()) as? SheetCutFeature;
+      final originalNames = names(cut);
+      final loaded = DocumentCodec.decode(DocumentCodec.encode(document));
+      final restored = loaded.featureById(cut.id.toInt()) as? SheetCutFeature;
       if (restored == null) throw "unexpected saved cut type";
       check(purpose(restored.sheet().wall(1).outline.origin(1, 0)) == purpose(originalPurpose),
         "cut purpose derives again after codec rebuild");
@@ -129,15 +129,15 @@ class SheetCutSmoke {
       check(names(cut) == originalNames, "cut names survive thickness edits");
       check(purpose(cut.sheet().wall(1).outline.origin(1, 0)) == purpose(originalPurpose),
         "thickness edits retain cut purpose");
-      var volume = SheetMetalSmoke.shapeOf(cut).volume();
+      final volume = SheetMetalSmoke.shapeOf(cut).volume();
       hole.dimension("hole-radius").set(100);
       var refused = false;
       try {
         document.recompute();
       } catch (error:Exception) {
-        var failure = error as? RecomputeError;
+        final failure = error as? RecomputeError;
         if (failure != null) {
-          var diagnosis = failure.cause as? SheetDiagnosis;
+          final diagnosis = failure.cause as? SheetDiagnosis;
           if (diagnosis != null) refused = diagnosis.code == "sheet.cut-empty";
         }
       }
@@ -147,37 +147,37 @@ class SheetCutSmoke {
       loaded.close();
       document.close();
     }
-    var builder = new DocumentBuilder();
-    var profile = builder.constrainedSketch(rectangle(Plane.XY()), new Map());
-    var base = builder.sheetBase(profile, SheetDemoParts.materialA());
+    final builder = DocumentBuilder();
+    final profile = builder.constrainedSketch(rectangle(Plane.XY()), Map());
+    final base = builder.sheetBase(profile, SheetDemoParts.materialA());
     SheetMetalSmoke.docOf(base).recompute();
-    var hole = builder.attachedConstrainedSketch(circle(),
+    final hole = builder.attachedConstrainedSketch(circle(),
       base,
-      new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z()),
+      SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z()),
       Vector.X(),
-      new Map());
-    var output = builder.sheetCut(base, hole, 1);
+      Map());
+    final output = builder.sheetCut(base, hole, 1);
     builder.output(output);
-    var built = builder.finish();
+    final built = builder.finish();
     near(output.sheet().wall(1).outline.area(), 200 - Math.PI, "builder creates exact attached cut");
     built.close();
-    var part = SheetDemoParts.p1();
-    var edge = part.wall(1).outline.segment(0, 1);
-    var x = edge.start.x;
-    var tool = WallOutline.polygon([
-      new Vec2(x - 1, 40),
-      new Vec2(x + 1, 40),
-      new Vec2(x + 1, 42),
-      new Vec2(x - 1, 42)
+    final part = SheetDemoParts.p1();
+    final edge = part.wall(1).outline.segment(0, 1);
+    final x = edge.start.x;
+    final tool = WallOutline.polygon([
+      Vec2(x - 1, 40),
+      Vec2(x + 1, 40),
+      Vec2(x + 1, 42),
+      Vec2(x - 1, 42)
     ]);
-    var crossed = SheetCutGeometry.apply(part, 1, tool, "bend-cut");
+    final crossed = SheetCutGeometry.apply(part, 1, tool, "bend-cut");
     check(crossed.bends()[0].hasCuts(), "developed profile trims bend material as well as the wall");
-    var mismatch = new Document();
-    var mismatchedBaseProfile = mismatch.add(new ConstrainedSketchFeature(rectangle(Plane.XY())));
-    var mismatchedBase = mismatch.add(new SheetBaseFeature(mismatchedBaseProfile, SheetDemoParts.materialA()));
+    final mismatch = Document();
+    final mismatchedBaseProfile = mismatch.add(ConstrainedSketchFeature(rectangle(Plane.XY())));
+    final mismatchedBase = mismatch.add(SheetBaseFeature(mismatchedBaseProfile, SheetDemoParts.materialA()));
     mismatch.recompute();
-    var shifted = circle();
-    var shiftedPlane = new ConstrainedSketch(Plane.XY().offset(1));
+    final shifted = circle();
+    final shiftedPlane = ConstrainedSketch(Plane.XY().offset(1));
     for (point in shifted.points()) {
       shiftedPlane.addPoint(point);
     }
@@ -187,15 +187,15 @@ class SheetCutSmoke {
     for (constraint in shifted.constraints()) {
       shiftedPlane.addConstraint(constraint);
     }
-    var shiftedProfile = mismatch.add(new ConstrainedSketchFeature(shiftedPlane));
-    mismatch.add(new SheetCutFeature(mismatchedBase, shiftedProfile, 1));
+    final shiftedProfile = mismatch.add(ConstrainedSketchFeature(shiftedPlane));
+    mismatch.add(SheetCutFeature(mismatchedBase, shiftedProfile, 1));
     var planeRefused = false;
     try {
       mismatch.recompute();
     } catch (error:Exception) {
-      var failure = error as? RecomputeError;
+      final failure = error as? RecomputeError;
       if (failure != null) {
-        var diagnosis = failure.cause as? SheetDiagnosis;
+        final diagnosis = failure.cause as? SheetDiagnosis;
         if (diagnosis != null) planeRefused = diagnosis.code == "sheet.cut-plane";
       }
     }

@@ -10,7 +10,6 @@ import haxeon.ui.Path.PathBuilder;
 
 /** Snapshot per resolved model. Inspection never edits scene colours or visibility. */
 class ConnectionOverlay {
-  final frame:ResolvedFraming;
   public final audit:ConnectionAudit;
   public final issues:Array<AuditFinding>;
   public var selectedFloor = "";
@@ -36,9 +35,8 @@ class ConnectionOverlay {
     return cachedFocus;
   }
 
-  public function new(frame:ResolvedFraming) {
-    this.frame = frame;
-    audit = new ConnectionAudit(frame);
+  public function new(final frame:ResolvedFraming) {
+    audit = ConnectionAudit(frame);
     issues = audit.findings.filter(f -> f.severity != "info");
   }
 
@@ -72,11 +70,12 @@ class ConnectionOverlay {
     function line(id:String, color:Color, size:Float):Void {
       final axis = audit.memberAxis(id);
       if (axis.length == 0) return;
-      final a = axis[0], b = axis[1];
+      final a = axis[0];
+      final b = axis[1];
       final segment = camera.projectSegmentWithMatrix(matrix, a.x / 1000, a.y / 1000, a.z / 1000, b.x / 1000,
         b.y / 1000, b.z / 1000, width, height);
       if (segment == null) return;
-      final path = new PathBuilder();
+      final path = PathBuilder();
       path.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);
       canvas.strokeTransient(path.build(), dark, size + 2);
       canvas.strokeTransient(path.build(), color, size);
@@ -87,8 +86,10 @@ class ConnectionOverlay {
       final p = hole != null ? camera.project(hole.x / 1000, hole.y / 1000, hole.z / 1000, width, height)
         : obj != null ? camera.project(obj.x, obj.y, obj.z, width, height) : null;
       if (p == null) return;
-      final path = new PathBuilder();
-      final x = p.x, y = p.y, r = last ? 7.0 : 4.5;
+      final path = PathBuilder();
+      final x = p.x;
+      final y = p.y;
+      final r = last ? 7.0 : 4.5;
       if (problem) {
         path.moveTo(x - r, y - r).lineTo(x + r, y + r);
         path.moveTo(x - r, y + r).lineTo(x + r, y - r);

@@ -16,21 +16,12 @@ import haxeon.ui.Rect;
 
 private typedef RoofGrip = {end:RoofEnd, overhang:Bool, x:Float, y:Float, anchorX:Float, anchorY:Float}
 private class RoofDrag {
-  public final base:Plan;
-  public final id:String;
-  public final end:RoofEnd;
-  public final initial:Int;
-  public final overhang:Bool;
   public var value:Int;
   public var preview:Plan;
   public var valid:Bool;
 
-  public function new(base:Plan, id:String, end:RoofEnd, initial:Int, overhang:Bool) {
-    this.base = base;
-    this.id = id;
-    this.end = end;
-    this.initial = initial;
-    this.overhang = overhang;
+  public function new(public final base:Plan, public final id:String, public final end:RoofEnd,
+      public final initial:Int, public final overhang:Bool) {
     this.value = initial;
     this.preview = base;
     this.valid = true;
@@ -39,15 +30,10 @@ private class RoofDrag {
 
 /** Screen-space axes keep both gestures available from any camera angle. */
 class RoofParameterHandles implements ViewportParameters implements std.Disposable {
-  final state:ArchitectureSession;
-  final scene:EditorScene;
-  final surface = new DrawingSurface();
+  final surface = DrawingSurface();
   var drag:Null<RoofDrag>;
 
-  public function new(state:ArchitectureSession, scene:EditorScene) {
-    this.state = state;
-    this.scene = scene;
-  }
+  public function new(final state:ArchitectureSession, final scene:EditorScene) {}
 
   public function key():String return state.draft == state.accepted ? scene.selectedId : "";
 
@@ -65,13 +51,16 @@ class RoofParameterHandles implements ViewportParameters implements std.Disposab
       if (!pitch && !lengthEditable) continue;
       final edge = display.ends.find(e -> e.owner == end.owner && e.face == end.face);
       if (edge == null) continue;
-      final x = edge.x() / 1000, y = edge.y() / 1000, z = display.endHeight(edge) / 1000;
+      final x = edge.x() / 1000;
+      final y = edge.y() / 1000;
+      final z = display.endHeight(edge) / 1000;
       final at = camera.project(x, y, z, width, height);
       if (at == null) continue;
       final side = end.face == "north" || end.face == "east" ? 1 : -1;
       final outer = camera.project(x + (end.horizontal ? 0 : side), y + (end.horizontal ? side : 0), z, width, height);
       if (outer == null) continue;
-      final dx = outer.x - at.x, dy = outer.y - at.y;
+      final dx = outer.x - at.x;
+      final dy = outer.y - at.y;
       final length = Math.sqrt(dx * dx + dy * dy);
       if (length < 0.001) continue;
       if (at.x < 0 || at.x > width || at.y < 0 || at.y > height) continue;
@@ -96,10 +85,10 @@ class RoofParameterHandles implements ViewportParameters implements std.Disposab
     final handles = grips(roof, camera, width, height, display);
     final dark = Color.rgba(0.10, 0.19, 0.31, 1);
     for (g in handles) {
-      final line = new PathBuilder();
+      final line = PathBuilder();
       line.moveTo(g.anchorX, g.anchorY).lineTo(g.x, g.y);
       canvas.strokeTransient(line.build(), dark, 1);
-      canvas.fillRoundedRect(new Rect(g.anchorX - 3, g.anchorY - 3, 6, 6), 3, dark);
+      canvas.fillRoundedRect(Rect(g.anchorX - 3, g.anchorY - 3, 6, 6), 3, dark);
     }
     for (g in handles) {
       final current = active != null && active.end.owner == g.end.owner && active.end.face == g.end.face
@@ -107,7 +96,7 @@ class RoofParameterHandles implements ViewportParameters implements std.Disposab
       final ink = (active != null
         && current) ? (active.valid ? Color.rgba(0.06, 0.34, 0.8, 1) : Color.rgba(0.72, 0.12, 0.1, 1))
         : dark;
-      canvas.fillRoundedRect(new Rect(g.x - 39, g.y - 12, 78, 24), 6, ink);
+      canvas.fillRoundedRect(Rect(g.x - 39, g.y - 12, 78, 24), 6, ink);
       final amount = active != null && current ? active.value : value(roof, g);
       final text = g.overhang ? "↔ " + amount + " mm" : "↕ " + amount + "%";
       surface.label(canvas, fonts, text, g.x, g.y, 74, Color.rgba(1, 1, 1, 1), 13);
@@ -123,7 +112,7 @@ class RoofParameterHandles implements ViewportParameters implements std.Disposab
     for (g in grips(roof, camera, width, height, roof)) {
       if (Math.abs(x - g.x) <= 39 && Math.abs(y - g.y) <= 12) {
         final initial = value(roof, g);
-        drag = new RoofDrag(state.plan, roof.spec.id, g.end, initial, g.overhang);
+        drag = RoofDrag(state.plan, roof.spec.id, g.end, initial, g.overhang);
         return true;
       }
     }

@@ -7,7 +7,7 @@ import projectkit.drawing.DrawingCamera;
 import std.Observable;
 
 class ElevationSettings implements Observable {
-  public final camera = new DrawingCamera();
+  public final camera = DrawingCamera();
   public private(set) var active:Null<String>;
   public private(set) var side:Face = South;
   public var name = "";

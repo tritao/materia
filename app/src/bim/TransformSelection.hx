@@ -70,7 +70,7 @@ class TransformSelection implements std.Observable {
     if (ids.length == 0) return false;
     final text = DraftInput.type(input, key);
     if (text == null) return false;
-    if (snapped == null) snapped = new archkit.TransformSnap.TransformOffset(offset(dx) ?? 0, offset(dy) ?? 0);
+    if (snapped == null) snapped = archkit.TransformSnap.TransformOffset(offset(dx) ?? 0, offset(dy) ?? 0);
     input = text;
     refreshDistance();
     return true;
@@ -80,7 +80,7 @@ class TransformSelection implements std.Observable {
     if (input == "") return null;
     final label = typedOffset() != null ? "Enter to apply"
       : input.contains(",") || direction == null ? "Enter X,Y offsets" : "Use whole mm or metres like 2.5m";
-    return new archkit.TransformSnap.TransformOffset(offset(dx) ?? 0, offset(dy) ?? 0, null, null,
+    return archkit.TransformSnap.TransformOffset(offset(dx) ?? 0, offset(dy) ?? 0, null, null,
       input + " · " + label);
   }
 
@@ -99,10 +99,11 @@ class TransformSelection implements std.Observable {
   }
 
   public function preview(level:Storey, plan:archkit.Plan):Null<PlanTransform> {
-    final x = offset(dx), y = offset(dy);
+    final x = offset(dx);
+    final y = offset(dy);
     if (x == null || y == null || ids.length == 0) return null;
     final n = total();
-    return n < 0 ? null : new PlanTransform(level, ids, x, y, copy, mirror, turns, alignment, n, plan);
+    return n < 0 ? null : PlanTransform(level, ids, x, y, copy, mirror, turns, alignment, n, plan);
   }
 
   public static function paste(editor:ArchitectureSession, width:Float, height:Float):Void {
@@ -116,8 +117,9 @@ class TransformSelection implements std.Observable {
     final group = editor.groupEdit;
     group.ids = clip.ids.copy();
     group.copy = true;
-    final shape = new PlanTransform(level, group.ids, 0, 0, true, "");
-    var left = Math.POSITIVE_INFINITY, right = Math.NEGATIVE_INFINITY;
+    final shape = PlanTransform(level, group.ids, 0, 0, true, "");
+    var left = Math.POSITIVE_INFINITY;
+    var right = Math.NEGATIVE_INFINITY;
     for (path in shape.paths) {
       for (p in path) {
         left = Math.min(left, p.x);
@@ -129,7 +131,7 @@ class TransformSelection implements std.Observable {
     final offset = Math.round(extent.east - left) + 500;
     group.dx = '${offset}';
     editor.fit();
-    final frame = new app.bim.FloorPlanEdit.PlanFrame(level, width, height, editor.camera, editor.basis,
+    final frame = app.bim.FloorPlanEdit.PlanFrame(level, width, height, editor.camera, editor.basis,
       editor.referenceFloor(), editor.plan.building.columns);
     final span = frame.x(right + offset) - frame.x(extent.west);
     if (frame.x(right + offset) > width - 24) {

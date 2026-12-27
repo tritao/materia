@@ -12,7 +12,6 @@ import toolpathkit.setup.WireSet;
 /** The four tower axes and the installed wire's physical line/spring model.
     Travel is in logical tower metres, ordered left X/Y then right U/V. */
 class WireBinding {
-  public final kinematics:RuledKinematics;
   public final axisIds:Array<String>;
   public private(set) var lower:Null<Array<Float>> = null;
   public private(set) var upper:Null<Array<Float>> = null;
@@ -23,13 +22,12 @@ class WireBinding {
     process = value;
   }
 
-  public function new(kinematics:RuledKinematics, ?axisIds:Array<String>) {
+  public function new(public final kinematics:RuledKinematics, ?axisIds:Array<String>) {
     if (kinematics == null || kinematics.jointCount() != 4)
       throw "Wire binding needs installed four-axis wire geometry";
-    this.kinematics = kinematics;
     this.axisIds = axisIds?.copy() ?? ["x", "y", "u", "v"];
     if (this.axisIds.length != 4) throw "Wire binding needs four axes";
-    var used = new Map<String, Bool>();
+    final used = Map<String, Bool>();
     for (id in this.axisIds) {
       if (id == null || id == "" || used.exists(id)) throw "Wire binding needs four distinct named axes";
       used.set(id, true);
@@ -49,7 +47,9 @@ class WireBinding {
 
   /** Derive job offsets from installed geometry; origins cancel from vectors. */
   public function installedSet(frame:WireFrame):WireSet {
-    var q = [0.0, 0, 0, 0], base = kinematics.stationPoints(q), points:Array<Array<Float>>;
+    final q = [0.0, 0, 0, 0];
+    final base = kinematics.stationPoints(q);
+    var points:Array<Array<Float>>;
     final bundle = kinematics as? WireSetKinematics;
     if (bundle != null) {
       if (bundle.base != bundle.wires[0])
@@ -58,9 +58,10 @@ class WireBinding {
     } else {
       points = [base];
     }
-    var offsets = [new Vec3(0, 0, 0)], foundBase = false;
+    final offsets = [Vec3(0, 0, 0)];
+    var foundBase = false;
     for (wire in points) {
-      var delta = new Vec3(wire[0] - base[0], wire[1] - base[1], wire[2] - base[2]);
+      final delta = Vec3(wire[0] - base[0], wire[1] - base[1], wire[2] - base[2]);
       for (i in 0...3) {
         if (Math.abs((wire[i + 3] - base[i + 3]) - [delta.x, delta.y, delta.z][i]) > 1e-9)
           throw "Installed wire offsets differ between material faces";
@@ -69,18 +70,20 @@ class WireBinding {
         foundBase = true;
         continue;
       }
-      offsets.push(new Vec3(dot(delta, frame.u), dot(delta, frame.v), dot(delta, frame.direction)));
+      offsets.push(Vec3(dot(delta, frame.u), dot(delta, frame.v), dot(delta, frame.direction)));
     }
     if (!foundBase) throw "Installed wire set has no commanded base";
-    return new WireSet(offsets);
+    return WireSet(offsets);
   }
 
   public function validateSet(setup:Setup):Int {
-    var frame = setup.wireFrame;
+    final frame = setup.wireFrame;
     if (frame == null) throw "Wire binding needs a setup wire frame";
-    var actual = installedSet(frame), declared = setup.wireSet ?? WireSet.single();
+    final actual = installedSet(frame);
+    final declared = setup.wireSet ?? WireSet.single();
     if (actual.count != declared.count) throw "Setup wire count differs from the installed wire set";
-    var available = actual.offsets, requested = declared.offsets;
+    final available = actual.offsets;
+    final requested = declared.offsets;
     // Order also identifies thermal/broken-wire reports. A set comparison
     // would silently attach another wire's state to a generated slab.
     for (i in 0...available.length) {
@@ -94,34 +97,40 @@ class WireBinding {
       material stations describe the same line. Straight spans are exact;
       arcs use a conservative bound on their affine derivative. */
   public function rapidFeed(geometry:PathGeometry, frame:WireFrame, towerSpeed:Float):Float {
-    var map = kinematics.affineMap();
+    final map = kinematics.affineMap();
     if (map == null || map.coordinates != RuledStations || map.jointCount() != 4)
       throw "Wire rapid speed needs an affine tower map";
-    var pair = RuledGeometry.sides(geometry), length = RuledGeometry.length(geometry);
-    var linear = [0.0, 0, 0, 0], curved = [0.0, 0.0];
-    var sides = [pair.a, pair.b];
+    final pair = RuledGeometry.sides(geometry);
+    final length = RuledGeometry.length(geometry);
+    final linear = [0.0, 0, 0, 0];
+    final curved = [0.0, 0.0];
+    final sides = [pair.a, pair.b];
     for (side in 0...2) {
       switch sides[side] {
         case Line(a, b):
-          var world = frame.vector(new Vec3((b.x - a.x) / length, (b.y - a.y) / length, 0));
-          var values = side == 0 ? [world.x, world.y, world.z, 0.0, 0, 0] : [0.0, 0, 0, world.x, world.y, world.z];
-          var rates = map.mapCoordinates(values);
+          final world = frame.vector(Vec3((b.x - a.x) / length, (b.y - a.y) / length, 0));
+          final values = side == 0 ? [world.x, world.y, world.z, 0.0, 0, 0] : [0.0, 0, 0, world.x, world.y, world.z];
+          final rates = map.mapCoordinates(values);
           for (joint in 0...4) linear[joint] += rates[joint];
         case Arc(_, radius, _, sweep):
           // Largest singular value of each guide's local XY-to-tower XY
           // matrix bounds the entire rotating tangent, without sampling it.
-          var u = frame.u, v = frame.v, base = side * 3;
-          var x = [
+          final u = frame.u;
+          final v = frame.v;
+          final base = side * 3;
+          final x = [
             for (joint in 0...4)
               map.columns[base][joint] * u.x + map.columns[base + 1][joint] * u.y + map.columns[base + 2][joint] * u.z
           ];
-          var y = [
+          final y = [
             for (joint in 0...4)
               map.columns[base][joint] * v.x + map.columns[base + 1][joint] * v.y + map.columns[base + 2][joint] * v.z
           ];
           for (tower in 0...2) {
-            var j = tower * 2, a = x[j] * x[j] + x[j + 1] * x[j + 1], b = y[j] * y[j] + y[j + 1] * y[j + 1];
-            var c = x[j] * y[j] + x[j + 1] * y[j + 1];
+            final j = tower * 2;
+            final a = x[j] * x[j] + x[j + 1] * x[j + 1];
+            final b = y[j] * y[j] + y[j + 1] * y[j + 1];
+            final c = x[j] * y[j] + x[j + 1] * y[j + 1];
             curved[tower] += radius * Math.abs(sweep) / length
               * Math.sqrt((a + b + Math.sqrt((a - b) * (a - b) + 4 * c * c)) / 2);
           }
@@ -131,7 +140,7 @@ class WireBinding {
     }
     var rate = 0.0;
     for (tower in 0...2) {
-      var j = tower * 2;
+      final j = tower * 2;
       rate = Math.max(rate, Math.sqrt(linear[j] * linear[j] + linear[j + 1] * linear[j + 1]) + curved[tower]);
     }
     if (!(rate > 0) || !Math.isFinite(rate) || !Math.isFinite(towerSpeed) || towerSpeed <= 0)

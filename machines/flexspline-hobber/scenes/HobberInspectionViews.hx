@@ -7,13 +7,13 @@ import projectkit.presentation.Presentations;
 class HobberInspectionViews {
   public static function apply(scene:SceneArtifactData, machine:FlexsplineHobber,
       prefix:String = ""):SceneArtifactData {
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Hobber views require an assembly definition";
-    var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
-    var presentation = Presentations.assembled(definition, -1.1, 0.35, "hobber");
+    final flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
+    final presentation = Presentations.assembled(definition, -1.1, 0.35, "hobber");
     // Resolve the previous producer's name families once into exact occurrence selectors.
     // The stored record never uses prefix matching and will fail on renamed parts.
-    var cutaway = ["enclosure/"];
+    final cutaway = ["enclosure/"];
     for (id in [
       "bed",
       "foot",
@@ -42,8 +42,8 @@ class HobberInspectionViews {
         }, mode: mode
       }];
     }
-    var enclosure = rules(["enclosure/"], Hidden);
-    var scale = scene.metresPerUnit;
+    final enclosure = rules(["enclosure/"], Hidden);
+    final scale = scene.metresPerUnit;
     function view(id:String,
         label:String,
         anchor:String,
@@ -51,10 +51,10 @@ class HobberInspectionViews {
         span:Float,
         yaw:Float,
         pitch:Float,
-        visibility:Array<VisibilityRule>):PresentationView return new PresentationView(id,
+        visibility:Array<VisibilityRule>):PresentationView return PresentationView(id,
       label,
       Anchored({occurrence: prefix + anchor, subtree: false},
-      new AssemblyVector(offset[0] / scale, offset[1] / scale, offset[2] / scale),
+      AssemblyVector(offset[0] / scale, offset[1] / scale, offset[2] / scale),
       span / scale,
       yaw,
       pitch),
@@ -83,7 +83,7 @@ class HobberInspectionViews {
       {id: "enclosure-transparent", label: "Enclosure transparent", mode: Transparent},
       {id: "enclosure-hidden", label: "Enclosure hidden", mode: Hidden}
     ]) {
-      presentation.views.push(new PresentationView(choice.id,
+      presentation.views.push(PresentationView(choice.id,
         choice.label,
         presentation.views[0].camera,
         rules(["enclosure/"], choice.mode),
@@ -91,7 +91,7 @@ class HobberInspectionViews {
         0,
         Generated("hobber")));
     }
-    var external = [for (part in flat.occurrences) if (part.id.startsWith(prefix)
+    final external = [for (part in flat.occurrences) if (part.id.startsWith(prefix)
       && HobberEnclosureFit.external(part.id.removePrefix(prefix))) {
         select: {
           occurrence: part.id,

@@ -62,9 +62,9 @@ class MillGuidedXYStage extends AxisBuilder {
     ]) {
       if (!Math.isFinite(v) || v <= 0) throw "Cross slide dimensions must be finite and positive";
     }
-    var g = l.block.spec;
-    var xReach = l.xBlockSpan + g.blockLength / 2 + g.railEndMargin + l.xOvertravel;
-    var yReach = l.yBlockSpan + g.blockLength / 2 + g.railEndMargin + l.yOvertravel;
+    final g = l.block.spec;
+    final xReach = l.xBlockSpan + g.blockLength / 2 + g.railEndMargin + l.xOvertravel;
+    final yReach = l.yBlockSpan + g.blockLength / 2 + g.railEndMargin + l.yOvertravel;
     if (!Math.isFinite(l.xOvertravel) || !Math.isFinite(l.yOvertravel)
       || l.xOvertravel < 0 || l.yOvertravel < 0 || l.xRail.length / 2 < l.xHalfTravel + xReach - 1e-6
       || l.centreY - l.yHalfTravel - yReach < l.yRailStart - 1e-6 || l.centreY + l.yHalfTravel + yReach
@@ -77,9 +77,9 @@ class MillGuidedXYStage extends AxisBuilder {
         throw "Cross-slide guide blocks must match both rails";
       }
     }
-    var saddleBottom = l.yRailPlane + g.blockHeight;
-    var xRailPlane = saddleBottom + l.saddleHeight;
-    var tableBottom = xRailPlane + g.blockHeight + l.riserHeight;
+    final saddleBottom = l.yRailPlane + g.blockHeight;
+    final xRailPlane = saddleBottom + l.saddleHeight;
+    final tableBottom = xRailPlane + g.blockHeight + l.riserHeight;
     function horizontal(x:Float, y:Float, z:Float, alongX:Bool):AssemblyFrame return alongX
       ? AxisBuilder.orient(x,
       y,
@@ -90,9 +90,10 @@ class MillGuidedXYStage extends AxisBuilder {
       z,
       [0, 0, 1],
       [0, 1, 0]);
-    var mountingSize = g.blockMountThread;
-    var screw = SocketHeadCapScrew.metric(mountingSize, 16), clearance = screw.clearanceDiameter();
-    saddle = new MillCrossSaddle(new ComponentValues().setNumber("width", l.saddleWidth).setNumber("depth",
+    final mountingSize = g.blockMountThread;
+    final screw = SocketHeadCapScrew.metric(mountingSize, 16);
+    final clearance = screw.clearanceDiameter();
+    saddle = MillCrossSaddle(ComponentValues().setNumber("width", l.saddleWidth).setNumber("depth",
       l.saddleDepth).setNumber("height",
       l.saddleHeight).setNumber("bore",
       l.driveInterfaces ? 58 : 0).setNumber("boreZ",
@@ -110,7 +111,7 @@ class MillGuidedXYStage extends AxisBuilder {
       g.blockHoleSpacingAlong).setNumber("blockHolePitchC",
       g.blockHoleSpacingAcross).setNumber("blockClearance",
       clearance));
-    table = new MillCrossTable(l.tableDepth,
+    table = MillCrossTable(l.tableDepth,
       l.xRailSpacing,
       l.tableWidth,
       l.tableThickness,
@@ -118,7 +119,8 @@ class MillGuidedXYStage extends AxisBuilder {
       l.driveInterfaces ? 34 : Math.max(34, g.blockHoleSpacingAcross + 24),
       l.driveInterfaces);
     group("Y axis");
-    var yp:Array<AssemblyFrame> = [], xp:Array<AssemblyFrame> = [];
+    final yp:Array<AssemblyFrame> = [];
+    final xp:Array<AssemblyFrame> = [];
     for (placed in MillRailPlacement.y(l)) {
       if (placed.memberId == "railYLeft") place(placed.memberId, placed.rail, placed.pose);
       else attach(placed.memberId, placed.rail, placed.pose, "railYLeft");
@@ -142,10 +144,10 @@ class MillGuidedXYStage extends AxisBuilder {
     attach("saddle", saddle, F.translation(0, l.centreY, saddleBottom), "blockY0");
     for (i in 1...4) attach('blockY$i', l.block, yp[i], "saddle");
     // 12 mm retained sole, with one nominal diameter of thread engagement.
-    var boltLength = MillCrossSaddle.BLOCK_SEAT + screw.diameter;
+    final boltLength = MillCrossSaddle.BLOCK_SEAT + screw.diameter;
     for (i in 0...4) {
       for (hole in 1...5) {
-        var p = F.compose(yp[i], l.block.connector('mount$hole').frame);
+        final p = F.compose(yp[i], l.block.connector('mount$hole').frame);
         attach('blockYBolt$i-$hole',
           SocketHeadCapScrew.metric(mountingSize, boltLength),
           F.translation(p.x, p.y, saddleBottom + MillCrossSaddle.BLOCK_SEAT),

@@ -74,10 +74,10 @@ class CamWaterline {
         }
       }
       // Rings in from the region's edge; cut innermost first.
-      var rings:Array<Array<cadkit.PlanarRegion.PlanarLoop>> = [];
+      final rings:Array<Array<cadkit.PlanarRegion.PlanarLoop>> = [];
       var k = 0, areas:Array<Float> = [];
       while (!region.isEmpty()) {
-        var ring = k == 0 ? region : region.offset(-k * stepOver);
+        final ring = k == 0 ? region : region.offset(-k * stepOver);
         limits.owned.push(ring);
         if (ring.isEmpty() || ring.area() < 1e-6) break;
         areas.push(ring.area());
@@ -87,12 +87,12 @@ class CamWaterline {
       }
       var paths:Array<CamLevelLoop> = [], at:Null<Vec3> = null, here = polygons(region.loops());
       for (i in 0...rings.length) {
-        var ring = rings[rings.length - 1 - i].copy();
+        final ring = rings[rings.length - 1 - i].copy();
         while (ring.length > 0) {
           // Nearest loop of this ring next; feed across when it is a step away.
           var best = 0, bestLoop:Array<PathGeometry> = [], bestDistance = Math.POSITIVE_INFINITY;
           for (j in 0...ring.length) {
-            var candidate = closedPath(ring[j], level, at);
+            final candidate = closedPath(ring[j], level, at);
             if (j == 0 || candidate.distance < bestDistance) {
               best = j;
               bestLoop = candidate.loop;
@@ -100,12 +100,12 @@ class CamWaterline {
             }
           }
           ring.splice(best, 1);
-          var linked = at != null && bestDistance <= LengthUnit.mmToMetres(link * stepOver);
+          final linked = at != null && bestDistance <= LengthUnit.mmToMetres(link * stepOver);
           at = GeometryTools.pointAt(bestLoop[0], 0);
-          var above = cleared;
+          final above = cleared;
           if (!linked && above != null
             && !inside(above, {x: LengthUnit.metresToMm(at.x), y: LengthUnit.metresToMm(at.y)})) {
-            var entry = beside(bestLoop, above, here);
+            final entry = beside(bestLoop, above, here);
             paths.push(entry == null ? {path: bestLoop, linked: false, guarded: true} : {
               path: bestLoop,
               linked: false,
@@ -116,7 +116,7 @@ class CamWaterline {
           }
         }
       }
-      var shrunk = region.isEmpty() ? null : region.offset(-ENTRY_MARGIN);
+      final shrunk = region.isEmpty() ? null : region.offset(-ENTRY_MARGIN);
       if (shrunk != null) limits.owned.push(shrunk);
       cleared = shrunk == null || shrunk.isEmpty() ? [] : polygons(shrunk.loops());
       return paths;
@@ -134,37 +134,37 @@ class CamWaterline {
       allowance:Float, sampling:Float = 1.0, spacing:Float = 0.5, leadIn:Float = 1.0):Array<CamLevel> {
     if (!(spacing > 0)) throw "Waterline finishing spacing must be positive";
     return run(part, fixture, stock, top, levels, tool, allowance, sampling, (limits, level) -> {
-      var keep = limits.keep;
+      final keep = limits.keep;
       if (keep == null) return [];
-      var allowed = limits.fixture == null ? limits.reach : limits.reach.cut(limits.fixture);
+      final allowed = limits.fixture == null ? limits.reach : limits.reach.cut(limits.fixture);
       limits.owned.push(allowed);
-      var fence = polygons(allowed.loops()), keepPolygons = polygons(keep.loops());
-      var paths:Array<CamLevelLoop> = [];
+      final fence = polygons(allowed.loops()), keepPolygons = polygons(keep.loops());
+      final paths:Array<CamLevelLoop> = [];
       for (loop in keep.loops()) {
         // The keep-out's own loops run with it on the left; reversed, the part is on the right: climb milling.
-        var lap = loop.reversed(), n = lap.segments.length;
-        var intervals:Array<{segment:Int, from:Float, to:Float, ok:Bool}> = [];
+        final lap = loop.reversed(), n = lap.segments.length;
+        final intervals:Array<{segment:Int, from:Float, to:Float, ok:Bool}> = [];
         for (i in 0...n) {
-          var segment = lap.segments[i], count = Math.max(1, Math.ceil(segment.length() / spacing)).toInt();
+          final segment = lap.segments[i], count = Math.max(1, Math.ceil(segment.length() / spacing)).toInt();
           var previous = inside(fence, segment.pointAt(0));
           for (j in 0...count) {
-            var next = inside(fence, segment.pointAt((j + 1) / count));
+            final next = inside(fence, segment.pointAt((j + 1) / count));
             intervals.push({segment: i, from: j / count, to: (j + 1) / count, ok: previous && next});
             previous = next;
           }
         }
-        var blocked = [for (i in 0...intervals.length) if (!intervals[i].ok) i];
+        final blocked = [for (i in 0...intervals.length) if (!intervals[i].ok) i];
         // The lead-in point: off the path's start to its left, away from the part on a climbing lap, where the cutter
         // may be and clear of the part. Without one the tool comes down guarded.
         function entered(path:Array<PathGeometry>):CamLevelLoop {
-          var start = GeometryTools.pointAt(path[0], 0),
+          final start = GeometryTools.pointAt(path[0], 0),
             ahead = GeometryTools.pointAt(path[0], Math.min(1e-5, GeometryTools.length(path[0])));
-          var tx = ahead.x - start.x, ty = ahead.y - start.y, length = Math.sqrt(tx * tx + ty * ty);
+          final tx = ahead.x - start.x, ty = ahead.y - start.y, length = Math.sqrt(tx * tx + ty * ty);
           if (length > 0) {
-            var entry = new Vec3(start.x - ty / length * LengthUnit.mmToMetres(leadIn),
+            final entry = Vec3(start.x - ty / length * LengthUnit.mmToMetres(leadIn),
               start.y + tx / length * LengthUnit.mmToMetres(leadIn),
               start.z);
-            var at = {x: LengthUnit.metresToMm(entry.x), y: LengthUnit.metresToMm(entry.y)};
+            final at = {x: LengthUnit.metresToMm(entry.x), y: LengthUnit.metresToMm(entry.y)};
             if (inside(fence, at) && !inside(keepPolygons, at)) return {path: path, linked: false, entry: entry};
           }
           return {path: path, linked: false, guarded: true};
@@ -181,7 +181,7 @@ class CamWaterline {
         }
         var start = blocked[0], m = intervals.length, piece:Null<{segment:Int, from:Float, to:Float}> = null;
         for (k in 1...m + 1) {
-          var interval = intervals[(start + k) % m];
+          final interval = intervals[(start + k) % m];
           if (!interval.ok) {
             if (piece != null) run.push(cut(lap.segments[piece.segment], piece.from, piece.to, level));
             piece = null;
@@ -216,30 +216,31 @@ class CamWaterline {
       if (!Math.isFinite(levels[i]) || levels[i] >= (i == 0 ? top : levels[i - 1]))
         throw "Waterline levels must descend from below the stock top";
     }
-    var owned:Array<PlanarRegion> = [];
-    var partShadow = shadows(part, top, levels, sampling, owned);
-    var fixtureShadow:(Float) -> Null<PlanarRegion> = fixture == null ? (_ -> null) : shadows(fixture, top, levels,
+    final owned:Array<PlanarRegion> = [];
+    final partShadow = shadows(part, top, levels, sampling, owned);
+    final fixtureShadow:(Float) -> Null<PlanarRegion> = fixture == null ? (_ -> null) : shadows(fixture, top, levels,
       sampling, owned);
-    var result:Array<CamLevel> = [], prior = top;
+    final result:Array<CamLevel> = [];
+    var prior = top;
     {
       defer close(owned);
       for (level in levels) {
-        var section = PlanarRegion.section(stock, level + ABOVE);
+        final section = PlanarRegion.section(stock, level + ABOVE);
         owned.push(section);
         var paths:Array<CamLevelLoop> = [];
         if (!section.isEmpty()) {
           var reach = offset(section, tool.radius, 'stock', level);
           owned.push(reach);
           function grown(at:(Float) -> Null<PlanarRegion>, height:Float, by:Float, what:String):Null<PlanarRegion> {
-            var shadow = at(height);
+            final shadow = at(height);
             if (shadow == null || shadow.isEmpty()) return null;
-            var region = offset(shadow, by, what, level);
+            final region = offset(shadow, by, what, level);
             owned.push(region);
             return region;
           }
-          var keep = grown(partShadow, level, tool.radius + allowance, 'part shadow');
+          final keep = grown(partShadow, level, tool.radius + allowance, 'part shadow');
           // A fixture is not finished, so the cutter keeps only its radius off it.
-          var held = grown(fixtureShadow, level, tool.radius, 'fixture shadow');
+          final held = grown(fixtureShadow, level, tool.radius, 'fixture shadow');
           // The holder clears the part and the fixture above the stickout.
           for (holder in [
             grown(partShadow, level + tool.stickout, tool.holderRadius, 'holder shadow'),
@@ -250,9 +251,9 @@ class CamWaterline {
               owned.push(reach);
             }
           }
-          paths = cutLevel(new WaterlineLimits(reach, keep, held, owned), level);
+          paths = cutLevel(WaterlineLimits(reach, keep, held, owned), level);
         }
-        result.push(new CamLevel(z: LengthUnit.mmToMetres(level), prior: LengthUnit.mmToMetres(prior), loops: paths));
+        result.push(CamLevel(z: LengthUnit.mmToMetres(level), prior: LengthUnit.mmToMetres(prior), loops: paths));
         prior = level;
       }
     }
@@ -265,20 +266,20 @@ class CamWaterline {
    **/
   static function shadows(solid:Shape, top:Float, levels:Array<Float>, sampling:Float,
       owned:Array<PlanarRegion>):(Float) -> Null<PlanarRegion> {
-    var heights:Array<Float> = [],
-      bottom = levels[levels.length - 1],
-      h = Math.max(top, solid.bounds().get_max().get_z());
+    final heights:Array<Float> = [];
+    final bottom = levels[levels.length - 1];
+    var h = Math.max(top, solid.bounds().get_max().get_z());
     while (h > bottom + 1e-9) {
       heights.push(h);
       h -= sampling;
     }
     for (level in levels) heights.push(level);
     heights.sort((a, b) -> std.Comparison.compare(b, a));
-    var snapshots:Array<{height:Float, shadow:PlanarRegion}> = [];
+    final snapshots:Array<{height:Float, shadow:PlanarRegion}> = [];
     var shadow:Null<PlanarRegion> = null;
     for (height in heights) {
       if (snapshots.length > 0 && Math.abs(snapshots[snapshots.length - 1].height - height) < 1e-9) continue;
-      var section = PlanarRegion.section(solid, height + ABOVE);
+      final section = PlanarRegion.section(solid, height + ABOVE);
       owned.push(section);
       if (shadow == null) shadow = section;
       else if (!section.isEmpty()) {
@@ -300,14 +301,14 @@ class CamWaterline {
     try {
       return region.offset(distance);
     } catch (error:Exception) {
-      var loops = [for (loop in region.loops())
+      final loops = [for (loop in region.loops())
         '${loop.outer ? "outer" : "hole"} ${Math.round(loop.signedArea())} mm² in ${loop.segments.length}'];
       throw 'Waterline at $level cannot offset the $what by $distance (${loops.join(", ")}): $error';
     }
   }
 
   static function close(regions:Array<PlanarRegion>):Void {
-    var closed:Array<PlanarRegion> = [];
+    final closed:Array<PlanarRegion> = [];
     for (region in regions) {
       if (!closed.contains(region)) {
         closed.push(region);
@@ -321,13 +322,13 @@ class CamWaterline {
     loop:Array<PathGeometry>,
     distance:Float
   } {
-    var s = LengthUnit.METRES_PER_MM, z = LengthUnit.mmToMetres(level);
+    final s = LengthUnit.METRES_PER_MM, z = LengthUnit.mmToMetres(level);
     var bestIndex = 0, bestFraction = 0.0, bestDistance = Math.POSITIVE_INFINITY;
     if (from != null) {
       for (i in 0...loop.segments.length) {
-        var segment = loop.segments[i], fraction = nearest(segment, from.x / s, from.y / s);
-        var p = segment.pointAt(fraction), dx = p.x * s - from.x, dy = p.y * s - from.y;
-        var distance = Math.sqrt(dx * dx + dy * dy + (z - from.z) * (z - from.z));
+        final segment = loop.segments[i], fraction = nearest(segment, from.x / s, from.y / s);
+        final p = segment.pointAt(fraction), dx = p.x * s - from.x, dy = p.y * s - from.y;
+        final distance = Math.sqrt(dx * dx + dy * dy + (z - from.z) * (z - from.z));
         if (distance < bestDistance) {
           bestDistance = distance;
           bestIndex = i;
@@ -335,14 +336,14 @@ class CamWaterline {
         }
       }
     }
-    var n = loop.segments.length;
+    final n = loop.segments.length;
     if (bestFraction >= 1 - 1e-9) {
       // Starting at a segment's end is starting the next one.
       bestIndex = (bestIndex + 1) % n;
       bestFraction = 0;
     }
-    var pieces:Array<PathGeometry> = [];
-    var first = loop.segments[bestIndex], split = bestFraction > 1e-9;
+    final pieces:Array<PathGeometry> = [];
+    final first = loop.segments[bestIndex], split = bestFraction > 1e-9;
     pieces.push(cut(first, bestFraction, 1, level));
     for (j in 1...n) pieces.push(cut(loop.segments[(bestIndex + j) % n], 0, 1, level));
     if (split) pieces.push(cut(first, 0, bestFraction, level));
@@ -351,30 +352,35 @@ class CamWaterline {
 
   static function nearest(segment:cadkit.PlanarRegion.PlanarSegment, x:Float, y:Float):Float {
     if (!segment.arc) {
-      var dx = segment.x1 - segment.x0, dy = segment.y1 - segment.y0, l2 = dx * dx + dy * dy;
+      final dx = segment.x1 - segment.x0;
+      final dy = segment.y1 - segment.y0;
+      final l2 = dx * dx + dy * dy;
       if (l2 < 1e-18) return 0;
       return Math.max(0, Math.min(1, ((x - segment.x0) * dx + (y - segment.y0) * dy) / l2));
     }
     // The arc's own parameter for the point's angle, if it lies on the arc; otherwise the nearer end.
-    var angle = Math.atan2(y - segment.cy, x - segment.cx);
+    final angle = Math.atan2(y - segment.cy, x - segment.cx);
     for (turn in [-2, -1, 0, 1, 2]) {
-      var fraction = (angle + turn * 2 * Math.PI - segment.startAngle) / segment.sweep;
+      final fraction = (angle + turn * 2 * Math.PI - segment.startAngle) / segment.sweep;
       if (fraction >= 0 && fraction <= 1) return fraction;
     }
-    var a = segment.pointAt(0), b = segment.pointAt(1);
+    final a = segment.pointAt(0);
+    final b = segment.pointAt(1);
     return (a.x - x) * (a.x - x) + (a.y - y) * (a.y - y) <= (b.x - x) * (b.x - x) + (b.y - y) * (b.y - y) ? 0 : 1;
   }
 
   /** The part of `segment` from `from` to `to` (fractions) at `level` mm, in metres. */
   static function cut(segment:cadkit.PlanarRegion.PlanarSegment, from:Float, to:Float, level:Float):PathGeometry {
-    var s = LengthUnit.METRES_PER_MM, z = LengthUnit.mmToMetres(level);
+    final s = LengthUnit.METRES_PER_MM;
+    final z = LengthUnit.mmToMetres(level);
     if (segment.arc) {
-      return Arc(new Vec3(segment.cx * s, segment.cy * s, z), segment.radius * s,
+      return Arc(Vec3(segment.cx * s, segment.cy * s, z), segment.radius * s,
         segment.startAngle + segment.sweep * from,
         segment.sweep * (to - from));
     }
-    var a = segment.pointAt(from), b = segment.pointAt(to);
-    return Line(new Vec3(a.x * s, a.y * s, z), new Vec3(b.x * s, b.y * s, z));
+    final a = segment.pointAt(from);
+    final b = segment.pointAt(to);
+    return Line(Vec3(a.x * s, a.y * s, z), Vec3(b.x * s, b.y * s, z));
   }
 
   /* Every loop as a polygon, arcs within about 0.01 of their radius, for point tests. */
@@ -383,14 +389,14 @@ class CamWaterline {
     x:Float,
     y:Float
   }>>):Null<Vec3> {
-    var start = GeometryTools.pointAt(path[0], 0),
+    final start = GeometryTools.pointAt(path[0], 0),
       ahead = GeometryTools.pointAt(path[0], Math.min(1e-5, GeometryTools.length(path[0])));
-    var tx = ahead.x - start.x, ty = ahead.y - start.y, length = Math.sqrt(tx * tx + ty * ty);
+    final tx = ahead.x - start.x, ty = ahead.y - start.y, length = Math.sqrt(tx * tx + ty * ty);
     if (!(length > 0)) return null;
-    var step = LengthUnit.mmToMetres(2 * ENTRY_MARGIN);
+    final step = LengthUnit.mmToMetres(2 * ENTRY_MARGIN);
     for (side in [1.0, -1.0]) {
-      var entry = new Vec3(start.x - side * ty / length * step, start.y + side * tx / length * step, start.z);
-      var at = {x: LengthUnit.metresToMm(entry.x), y: LengthUnit.metresToMm(entry.y)};
+      final entry = Vec3(start.x - side * ty / length * step, start.y + side * tx / length * step, start.z);
+      final at = {x: LengthUnit.metresToMm(entry.x), y: LengthUnit.metresToMm(entry.y)};
       if (inside(above, at) && inside(here, at)) return entry;
     }
     return null;
@@ -398,9 +404,9 @@ class CamWaterline {
 
   static function polygons(loops:Array<cadkit.PlanarRegion.PlanarLoop>):Array<Array<{x:Float, y:Float}>> {
     return [for (loop in loops) {
-      var points:Array<{x:Float, y:Float}> = [];
+      final points:Array<{x:Float, y:Float}> = [];
       for (segment in loop.segments) {
-        var count = segment.arc ? Math.max(1, Math.ceil(Math.abs(segment.sweep) / 0.05)).toInt() : 1;
+        final count = segment.arc ? Math.max(1, Math.ceil(Math.abs(segment.sweep) / 0.05)).toInt() : 1;
         for (i in 0...count) points.push(segment.pointAt(i / count));
       }
       points;
@@ -411,9 +417,9 @@ class CamWaterline {
   static function inside(polygons:Array<Array<{x:Float, y:Float}>>, p:{x:Float, y:Float}):Bool {
     var crossings = 0;
     for (polygon in polygons) {
-      var n = polygon.length;
+      final n = polygon.length;
       for (i in 0...n) {
-        var a = polygon[i], b = polygon[(i + 1) % n];
+        final a = polygon[i], b = polygon[(i + 1) % n];
         if ((a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x)) crossings++;
       }
     }
@@ -424,17 +430,13 @@ class CamWaterline {
 /** What bounds the tool centre at one level: where it reaches stock and its holder clears part and fixture, and the grown
  * part shadow it keeps out of (none above the part). */
 private class WaterlineLimits {
-  public final reach:PlanarRegion;
-  public final keep:Null<PlanarRegion>;
   /** The fixture's shadow grown by the cutter radius: kept out of, never followed. */
   public final fixture:Null<PlanarRegion>;
   /** Regions to close when the pass is done. */
   public final owned:Array<PlanarRegion>;
 
-  public function new(reach:PlanarRegion, keep:Null<PlanarRegion>, fixture:Null<PlanarRegion>,
+  public function new(public final reach:PlanarRegion, public final keep:Null<PlanarRegion>, fixture:Null<PlanarRegion>,
       owned:Array<PlanarRegion>) {
-    this.reach = reach;
-    this.keep = keep;
     this.fixture = fixture;
     this.owned = owned;
   }

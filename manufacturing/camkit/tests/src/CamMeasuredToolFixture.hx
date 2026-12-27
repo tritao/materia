@@ -13,19 +13,19 @@ import toolpathkit.tool.Tool;
  **/
 class CamMeasuredToolFixture {
   public static function run(check:(Bool, String) -> Void):Void {
-    var contour = new CamContour([
-      new Vec3(0.01, 0.01, 0),
-      new Vec3(0.03, 0.01, 0),
-      new Vec3(0.03, 0.02, 0),
-      new Vec3(0.01, 0.02, 0)
+    final contour = CamContour([
+      Vec3(0.01, 0.01, 0),
+      Vec3(0.03, 0.01, 0),
+      Vec3(0.03, 0.02, 0),
+      Vec3(0.01, 0.02, 0)
     ]);
-    var mill = new Tool(31, 0.04, 0.002);
-    var drill = new Tool(32, 0.06, 0.001);
-    var unmeasured = new Tool(33, 0.0, 0.002);
+    final mill = Tool(31, 0.04, 0.002);
+    final drill = Tool(32, 0.06, 0.001);
+    final unmeasured = Tool(33, 0.0, 0.002);
     // The spindle starts 50 mm up with no offset active.
-    var job = new CamJob(0.005, 10000, new Vec3(0.002, 0.002, 0.05));
-    var program = job.profile(contour, mill, -0.003, 0.005, "outside", 0.002,
-      0.001).drill([new Vec3(0.018, 0.015, 0)],
+    final job = CamJob(0.005, 10000, Vec3(0.002, 0.002, 0.05));
+    final program = job.profile(contour, mill, -0.003, 0.005, "outside", 0.002,
+      0.001).drill([Vec3(0.018, 0.015, 0)],
       drill,
       -0.004,
       0.001,
@@ -37,7 +37,8 @@ class CamMeasuredToolFixture {
       0.002,
       0.001).finish();
 
-    var offsets:Array<String> = [], lowest = 1e9;
+    final offsets:Array<String> = [];
+    var lowest = 1e9;
     var afterOffset:Null<Vec3> = null;
     for (op in program.ops) {
       switch op {
@@ -54,7 +55,8 @@ class CamMeasuredToolFixture {
     check(afterOffset != null && Math.abs(afterOffset.z - (0.05 - 0.04)) < 1e-12,
       "the untouched spindle is re-expressed at the new tool's tip");
     // Before the 20 mm longer drill goes in, the mill retracts 20 mm above safe Z.
-    var drillChange = -1, highest = -1e9;
+    var drillChange = -1;
+    var highest = -1e9;
     for (index in 0...program.ops.length) {
       if (program.ops[index] is ToolChange(32, _)) {
         drillChange = index;
@@ -69,7 +71,8 @@ class CamMeasuredToolFixture {
       'the mill clears the longer drill\'s extra length before the change, at $highest');
     check(Math.abs(lowest + 0.004) < 1e-12, "drill depth is programmed at the tip");
 
-    var tips = CutMoves.fromProgram(program), lowestTip = 1e9;
+    final tips = CutMoves.fromProgram(program);
+    var lowestTip = 1e9;
     for (move in tips) {
       if (move.motion is Path(geometry)) {
         lowestTip = Math.min(lowestTip, GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).z);
@@ -77,20 +80,21 @@ class CamMeasuredToolFixture {
     }
     check(Math.abs(lowestTip + 0.004) < 1e-12, "stock simulation cuts at the programmed tip");
 
-    var machine = new CamTestRig();
+    final machine = CamTestRig();
     for (tool in [mill, drill, unmeasured]) machine.toolLibrary.set(tool);
-    var lowered = CamTestLowering.lower(program, machine);
-    var motion = lowered.program;
+    final lowered = CamTestLowering.lower(program, machine);
+    final motion = lowered.program;
     if (lowered.diagnostics.length > 0
       || motion == null) {
       throw 'measured-tool job lowers through MotionKit: ${lowered.diagnostics}';
     }
-    var gaugeStart = Math.NaN, previousEnd = Math.NaN;
-    var ends:Array<Float> = [];
+    var gaugeStart = Math.NaN;
+    var previousEnd = Math.NaN;
+    final ends:Array<Float> = [];
     var continuous = true;
     for (op in motion.ops) {
       if (op is MotionOp.FollowPath(path, _, _, _)) {
-        var start = path.poseAt(0.0).z;
+        final start = path.poseAt(0.0).z;
         if (Math.isNaN(gaugeStart)) gaugeStart = start;
         if (!Math.isNaN(previousEnd) && Math.abs(start - previousEnd) > 1e-12) continuous = false;
         previousEnd = path.poseAt(path.length()).z;
@@ -109,8 +113,8 @@ class CamMeasuredToolFixture {
     check(reaches(-0.003 + 0.04) && reaches(-0.004 + 0.06) && reaches(-0.001),
       "the machine drives the gauge line one tool length above each tip");
 
-    var imported = machine.compileDetailed(machine.export(program, CamTestSetup.standard()),
-      new Vec3(0.002, 0.002, 0.05));
+    final imported = machine.compileDetailed(machine.export(program, CamTestSetup.standard()),
+      Vec3(0.002, 0.002, 0.05));
     check(imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
       'measured-tool G-code round trip keeps operation order: ${imported.diagnostics}');
     for (index in 0...program.ops.length) {
@@ -128,23 +132,23 @@ class CamMeasuredToolFixture {
     // Blending lets a contour's cutting moves run on instead of stopping at every vertex: the
     // machine stops only at the sharp corners left in its paths.
     function paths(blend:Float):{count:Int, gcode:String} {
-      var blended = new CamJob(0.005, 10000, new Vec3(0.002, 0.002, 0.05), blend).pocket(contour,
+      final blended = CamJob(0.005, 10000, Vec3(0.002, 0.002, 0.05), blend).pocket(contour,
         mill,
         -0.002,
         0.005,
         0.0008,
         0.001,
         0.001).finish();
-      var blendedLowered = CamTestLowering.lower(blended, machine);
-      var blendedMotion = blendedLowered.program;
+      final blendedLowered = CamTestLowering.lower(blended, machine);
+      final blendedMotion = blendedLowered.program;
       if (blendedMotion == null) throw 'blended pocket lowers: ${blendedLowered.diagnostics}';
       var corners = 0;
       for (op in blendedMotion.ops) {
         if (op is MotionOp.FollowPath(path, _, _, _)) {
           for (k in 1...path.primitives.length) {
-            var before = path.primitives[k - 1];
-            var arriving = before.derivativesAt(before.length()).linear;
-            var leaving = path.primitives[k].derivativesAt(0.0).linear;
+            final before = path.primitives[k - 1];
+            final arriving = before.derivativesAt(before.length()).linear;
+            final leaving = path.primitives[k].derivativesAt(0.0).linear;
             if (Math.abs(arriving[0]
               - leaving[0]) + Math.abs(arriving[1] - leaving[1]) + Math.abs(arriving[2] - leaving[2]) > 1e-6) {
               corners++;
@@ -154,7 +158,8 @@ class CamMeasuredToolFixture {
       }
       return {count: corners, gcode: machine.export(blended, CamTestSetup.standard())};
     }
-    var exact = paths(0.0), smooth = paths(0.00001);
+    final exact = paths(0.0);
+    final smooth = paths(0.00001);
     check(smooth.count < exact.count,
       'a blended pocket stops at fewer corners: ${smooth.count} against ${exact.count}');
     check(smooth.gcode.contains("G64 P0.01") && !exact.gcode.contains("G64"),

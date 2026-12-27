@@ -19,15 +19,13 @@ import std.collections.ReadonlyArray;
  * `clonePart()`, or `cloneCompiled()` when an independently owned OCCT handle is required.
  */
 class CachedBlueprint {
-  final compiled:CompiledBlueprint;
   public final componentId:String;
   public final version:String;
   public final blueprintHash:String;
   public final ports:Map<String, ResolvedPort>;
   public final facets:ReadonlyArray<BlueprintFacet>;
 
-  internal function new(compiled:CompiledBlueprint) {
-    this.compiled = compiled;
+  internal function new(final compiled:CompiledBlueprint) {
     this.componentId = compiled.componentId;
     this.version = compiled.version;
     this.blueprintHash = compiled.blueprintHash;
@@ -50,7 +48,7 @@ class CachedBlueprint {
   public function cloneShape():Shape return compiled.part.shape.cloneShape();
 
   /** Return an independently owned `Part` clone. Caller owns and must close it. */
-  public function clonePart():Part return new Part(compiled.part.shape.cloneShape());
+  public function clonePart():Part return Part(compiled.part.shape.cloneShape());
 
   /** Return an independently owned `CompiledBlueprint` clone. Caller owns and must close it. */
   public function cloneCompiled():CompiledBlueprint return CompiledBlueprintCache.cloneCompiled(compiled);
@@ -61,18 +59,13 @@ class CachedBlueprint {
 }
 
 private class CacheEntry {
-  public final hash:String;
-  public final compiled:CompiledBlueprint;
   public final view:CachedBlueprint;
-  public var openingVerified:Bool;
   public var accessSeq:Int = 0;
   public var pinCount:Int = 0;
 
-  public function new(hash:String, compiled:CompiledBlueprint, openingVerified:Bool = false, accessSeq:Int = 0) {
-    this.hash = hash;
-    this.compiled = compiled;
-    this.view = new CachedBlueprint(compiled);
-    this.openingVerified = openingVerified;
+  public function new(public final hash:String, public final compiled:CompiledBlueprint,
+      public var openingVerified:Bool = false, accessSeq:Int = 0) {
+    this.view = CachedBlueprint(compiled);
     this.accessSeq = accessSeq;
   }
 }
@@ -90,7 +83,7 @@ private class CacheEntry {
  *   `retainHashes` / `retainHashList`, `clear`, and `close` / `dispose`.
  */
 class CompiledBlueprintCache implements std.Disposable {
-  var entries:Map<String, CacheEntry> = new Map();
+  var entries:Map<String, CacheEntry> = Map();
   var accessCounter:Int = 0;
 
   /** Maximum number of cached entries retained (`0` means unbounded). Pinned entries are never evicted. */
@@ -155,7 +148,7 @@ class CompiledBlueprintCache implements std.Disposable {
     } else {
       try BlueprintCompiler.compile(blueprint, assetResolver);
     };
-    final entry = new CacheEntry(hash, compiled, false, ++accessCounter);
+    final entry = CacheEntry(hash, compiled, false, ++accessCounter);
     entries.set(hash, entry);
     _ = evictOverflow();
     return Ok(entry.view);
@@ -197,7 +190,7 @@ class CompiledBlueprintCache implements std.Disposable {
       compiled.close();
       return Err('Compiled opening blueprint "${blueprint.componentId}" did not resolve "opening" port');
     }
-    final entry = new CacheEntry(hash, compiled, true, ++accessCounter);
+    final entry = CacheEntry(hash, compiled, true, ++accessCounter);
     entries.set(hash, entry);
     _ = evictOverflow();
     return Ok(entry.view);
@@ -229,18 +222,18 @@ class CompiledBlueprintCache implements std.Disposable {
    * `Shape.cloneShape()`. Closing the returned clone never closes `source`.
    */
   public static function cloneCompiled(source:CompiledBlueprint):CompiledBlueprint {
-    if (source.part.shape.isClosed()) throw new Exception("Cannot clone a closed CompiledBlueprint");
-    final clonedPart = new Part(source.part.shape.cloneShape());
-    final clonedChildren = new Map<String, CompiledBlueprint>();
+    if (source.part.shape.isClosed()) throw Exception("Cannot clone a closed CompiledBlueprint");
+    final clonedPart = Part(source.part.shape.cloneShape());
+    final clonedChildren = Map<String, CompiledBlueprint>();
     try {
       for (id => child in source.children) {
         clonedChildren.set(id, cloneCompiled(child));
       }
-      final copiedPorts = new Map<String, ResolvedPort>();
+      final copiedPorts = Map<String, ResolvedPort>();
       for (name => port in source.ports) {
         copiedPorts.set(name, port);
       }
-      return new CompiledBlueprint(source.componentId, source.version, source.blueprintHash, clonedPart, null,
+      return CompiledBlueprint(source.componentId, source.version, source.blueprintHash, clonedPart, null,
         copiedPorts, source.facets, clonedChildren);
     } catch (error:Exception) {
       clonedPart.close();
@@ -257,7 +250,7 @@ class CompiledBlueprintCache implements std.Disposable {
   public function absorb(hash:String, compiled:CompiledBlueprint, replaceExisting:Bool = false):CachedBlueprint {
     if (closed) {
       compiled.close();
-      throw new Exception("CompiledBlueprintCache is closed");
+      throw Exception("CompiledBlueprintCache is closed");
     }
     final existing = entries.get(hash);
     if (existing != null) {
@@ -275,7 +268,7 @@ class CompiledBlueprintCache implements std.Disposable {
       evictions++;
     }
     misses++;
-    final entry = new CacheEntry(hash, compiled, false, ++accessCounter);
+    final entry = CacheEntry(hash, compiled, false, ++accessCounter);
     entries.set(hash, entry);
     _ = evictOverflow();
     return entry.view;
@@ -356,7 +349,7 @@ class CompiledBlueprintCache implements std.Disposable {
 
   /** Dispose and remove every cached entry whose hash is NOT in `retained`. Returns evicted count. */
   public function retainHashList(retained:ReadonlyArray<String>):Int {
-    final keep = new Map<String, Bool>();
+    final keep = Map<String, Bool>();
     for (hash in retained) keep.set(hash, true);
     return retainHashes(keep);
   }
@@ -364,7 +357,7 @@ class CompiledBlueprintCache implements std.Disposable {
   /** Dispose all cached entries while keeping the cache open for reuse. Returns evicted count. */
   public function clear():Int {
     final snapshot = entries;
-    entries = new Map();
+    entries = Map();
     var count = 0;
     for (entry in snapshot) {
       entry.compiled.close();
@@ -379,7 +372,7 @@ class CompiledBlueprintCache implements std.Disposable {
     if (closed) return;
     closed = true;
     final snapshot = entries;
-    entries = new Map();
+    entries = Map();
     for (entry in snapshot) entry.compiled.close();
   }
 

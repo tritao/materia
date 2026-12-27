@@ -13,27 +13,23 @@ class ProgramBlock {
   public final pathLengths:Array<Float>;
   public final pathDistances:Array<Array<Float>>;
   public final pathTimes:Array<Array<Float>>;
-  public private(set) var barrier:Null<ProgramBarrier>;
-  public private(set) var complete:Bool;
 
   public function new(plans:Array<ExecutionPlan>,
       opIndices:Array<Int>,
-      barrier:Null<ProgramBarrier>,
+      public private(set) var barrier:Null<ProgramBarrier>,
       ?pathLengths:Array<Float>,
       ?pathDistances:Array<Array<Float>>,
       ?pathTimes:Array<Array<Float>>,
-      complete:Bool = true) {
+      public private(set) var complete:Bool = true) {
     this.plans = plans.copy();
     this.opIndices = opIndices.copy();
     this.pathLengths = pathLengths?.copy() ?? [for (_ in plans) 0.0];
     this.pathDistances = pathDistances == null ? [for (_ in plans) []] : [for (values in pathDistances) values.copy()];
     this.pathTimes = pathTimes == null ? [for (_ in plans) []] : [for (values in pathTimes) values.copy()];
-    this.barrier = barrier;
-    this.complete = complete;
   }
 
   /** An open block, to be filled by `add` and finished by `close`. */
-  public static function open():ProgramBlock return new ProgramBlock([], [], null, [], [], [], false);
+  public static function open():ProgramBlock return ProgramBlock([], [], null, [], [], [], false);
 
   public function add(plan:ExecutionPlan, opIndex:Int, length:Float, distances:Array<Float>, times:Array<Float>):Void {
     if (complete) throw "Program block is already complete";
@@ -48,13 +44,14 @@ class ProgramBlock {
    * This locates provenance; it never supplies joint positions or derivatives. */
   public function distanceAt(planIndex:Int, seconds:Float):Float {
     if (planIndex < 0 || planIndex >= plans.length) throw "Program progress needs a live plan";
-    var times = pathTimes[planIndex], distances = pathDistances[planIndex];
+    final times = pathTimes[planIndex];
+    final distances = pathDistances[planIndex];
     var distance = 0.0;
     if (times.length > 1) {
       distance = distances[distances.length - 1];
       for (index in 1...times.length) {
         if (seconds <= times[index]) {
-          var fraction = (seconds - times[index - 1]) / (times[index] - times[index - 1]);
+          final fraction = (seconds - times[index - 1]) / (times[index] - times[index - 1]);
           distance = distances[index - 1] + fraction * (distances[index] - distances[index - 1]);
           break;
         }
@@ -66,7 +63,7 @@ class ProgramBlock {
   /** Retire consumed native coefficients and their aligned path/event metadata. */
   public function retireFirstPlan():Void {
     if (plans.length == 0) throw "No consumed plan to retire";
-    var plan = plans[0];
+    final plan = plans[0];
     plans.shift();
     opIndices.shift();
     pathLengths.shift();

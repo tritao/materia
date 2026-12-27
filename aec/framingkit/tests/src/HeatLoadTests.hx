@@ -11,15 +11,16 @@ function loads(source:String):HeatLoadReview
   return HeatLoadReview.read(FramingPipeline.load(source).unwrap(), OesteClimate.design()).unwrap();
 
 function room(review:HeatLoadReview, name:String):RoomLoad
-  return review.rooms.find(load -> load.room.label == name) ?? throw new Exception('Missing $name');
+  return review.rooms.find(load -> load.room.label == name) ?? throw Exception('Missing $name');
 
 function near(actual:Float, expected:Float):Void Expect.that(Math.abs(actual - expected) < 0.5, '$actual');
 
 @:test function roomLosesHeatThroughEachOutsideFace():Void {
-  final review = loads(house()), bedroom = room(review, "Bedroom 1");
+  final review = loads(house());
+  final bedroom = room(review, "Bedroom 1");
   Expect.equal(review.rooms.length, 6);
   final wall = FramingPipeline.load(house()).unwrap().building.storeys[0].walls.find(w -> w.id == "g_b1_w")
-    ?? throw new Exception("Missing wall");
+    ?? throw Exception("Missing wall");
   // Lining 0.05, bridged wool 1.295, sheathing 0.034, EPS 2.105, render 0.0075 and films 0.17.
   final wallR = HeatResistance.wall(wall.assembly).unwrap();
   Expect.that(Math.abs(wallR - 3.662) < 0.001, '$wallR');
@@ -39,7 +40,8 @@ function near(actual:Float, expected:Float):Void Expect.that(Math.abs(actual - e
     'layer "Continuous insulation" #cb3 {\n      face = "exterior"\n      thickness = 40mm'));
   Expect.that(room(thin, "Bedroom 1").walls > room(base, "Bedroom 1").walls * 1.3);
   final bare = loads(house().replace("shadeProjection = 600mm", "shadeProjection = 0mm"));
-  final living = room(base, "Living + kitchen"), open = room(bare, "Living + kitchen");
+  final living = room(base, "Living + kitchen");
+  final open = room(bare, "Living + kitchen");
   Expect.equal(open.loss(), living.loss());
   // At 13h, half the sun on the garden door and living window: 5.22 m² × 0.6 × 0.7 × 697 × 0.5.
   near(open.gains[1] - living.gains[1], 764);
@@ -48,7 +50,7 @@ function near(actual:Float, expected:Float):Void Expect.that(Math.abs(actual - e
 @:test function unknownMaterialsAreReported():Void {
   final plan = FramingPipeline.load(house().replace('material "EPS"', 'material "Straw"')).unwrap();
   switch HeatLoadReview.read(plan, OesteClimate.design()) {
-    case Ok(_): throw new Exception("Expected an error");
+    case Ok(_): throw Exception("Expected an error");
     case Err(message): Expect.equal(message, "Missing conductivity for Straw");
   }
 }

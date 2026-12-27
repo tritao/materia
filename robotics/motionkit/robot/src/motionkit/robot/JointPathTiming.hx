@@ -25,11 +25,11 @@ class JointPathTiming {
 
   public function trajectory(path:Array<Array<Float>>):Trajectory {
     if (path == null || path.length < 2) throw "Joint path timing needs its two endpoints";
-    var zero = [for (_ in 0...velocity.length) 0.0];
-    var segments:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
+    final zero = [for (_ in 0...velocity.length) 0.0];
+    final segments:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
     var offset = Int64.ofInt(0);
     for (index in 1...path.length) {
-      var edge = Trajectory.generateStateToState(path[index - 1],
+      final edge = Trajectory.generateStateToState(path[index - 1],
         zero,
         zero,
         path[index],
@@ -64,11 +64,12 @@ class JointPathTiming {
       space:motionkit.planner.BoxClearanceSpace, depthLimit:Int = 14):Trajectory {
     if (path == null || path.length < 2) throw "Joint path timing needs its two endpoints";
     if (space.dimension() != velocity.length) throw "Blended joint timing needs a space of its joint dimension";
-    var count = velocity.length, last = path.length - 1;
+    final count = velocity.length;
+    final last = path.length - 1;
     if (last < 2) return trajectory(path);
-    var zero = [for (_ in 0...count) 0.0];
-    var restSeconds = [for (index in 1...path.length) {
-      var edge = Trajectory.generateStateToState(path[index - 1],
+    final zero = [for (_ in 0...count) 0.0];
+    final restSeconds = [for (index in 1...path.length) {
+      final edge = Trajectory.generateStateToState(path[index - 1],
         zero,
         zero,
         path[index],
@@ -76,21 +77,21 @@ class JointPathTiming {
         acceleration,
         jerk,
         true);
-      var seconds = edge.durationSeconds();
+      final seconds = edge.durationSeconds();
       edge.dispose();
       seconds;
     }];
-    var pass = [for (index in 0...path.length) {
+    final pass = [for (index in 0...path.length) {
       if (index == 0 || index == last || restSeconds[index - 1] <= 0 || restSeconds[index] <= 0) zero.copy();
       else [for (joint in 0...count) {
-        var incoming = (path[index][joint] - path[index - 1][joint]) / restSeconds[index - 1];
-        var outgoing = (path[index + 1][joint] - path[index][joint]) / restSeconds[index];
+        final incoming = (path[index][joint] - path[index - 1][joint]) / restSeconds[index - 1];
+        final outgoing = (path[index + 1][joint] - path[index][joint]) / restSeconds[index];
         incoming * outgoing <= 0
           ? 0.0 : (incoming > 0 ? 1.0 : -1.0) * Math.min(Math.min(Math.abs(incoming), Math.abs(outgoing)),
           velocity[joint]);
       }];
     }];
-    var scale = [for (_ in 0...path.length) 1.0];
+    final scale = [for (_ in 0...path.length) 1.0];
     function moving(index:Int):Bool {
       if (scale[index] == 0.0) return false;
       for (value in pass[index]) {
@@ -107,12 +108,14 @@ class JointPathTiming {
       var offset = Int64.ofInt(0);
       // Each segment starts from the state the previous one actually ends in: a segment that
       // ends moving lands within a nanosecond's travel of its waypoint, and the joins must be exact.
-      var position = path[0].copy(), current = zero.copy(), accelerationNow = zero.copy();
+      var position = path[0].copy();
+      var current = zero.copy();
+      var accelerationNow = zero.copy();
       for (index in 1...path.length) {
-        var from = index - 1;
-        var straight = !moving(from) && !moving(index);
+        final from = index - 1;
+        final straight = !moving(from) && !moving(index);
         // Stopped at both ends, the segment is the certified straight edge itself.
-        var motion = straight ? Trajectory.generateStateToState(position,
+        final motion = straight ? Trajectory.generateStateToState(position,
           zero,
           zero,
           path[index],
@@ -146,14 +149,15 @@ class JointPathTiming {
           end = piece.timeFromStartNs + piece.durationNs;
         }
         offset = offset + end;
-        var state = motion.evaluate(motion.durationSeconds());
+        final state = motion.evaluate(motion.durationSeconds());
         position = state.positions.copy();
         current = state.velocities.copy();
         accelerationNow = state.accelerations.copy();
         motion.dispose();
       }
     }
-    var result = Trajectory.fromSegments(timed), stopped = trajectory(path);
+    final result = Trajectory.fromSegments(timed);
+    final stopped = trajectory(path);
     if (result.durationSeconds() < stopped.durationSeconds()) {
       stopped.dispose();
       return result;
@@ -180,26 +184,32 @@ class JointPathTiming {
       if (!Math.isFinite(value) || value < 0)
         throw "Motion certification requires finite nonnegative joint speed bounds";
     }
-    var count = speed.length, lower = space.lower(), upper = space.upper();
-    var durationNs = motion.durationNanoseconds();
-    var two = Int64.ofInt(2);
+    final count = speed.length;
+    final lower = space.lower();
+    final upper = space.upper();
+    final durationNs = motion.durationNanoseconds();
+    final two = Int64.ofInt(2);
     var pending:Array<{start:Int64, end:Int64, depth:Int}> = [{start: Int64.ofInt(0), end: durationNs, depth: 0}];
     while (pending.length > 0) {
-      var centres:Array<Float> = [], widths:Array<Float> = [], middles:Array<Array<Float>> = [];
+      final centres:Array<Float> = [];
+      final widths:Array<Float> = [];
+      final middles:Array<Array<Float>> = [];
       for (interval in pending) {
-        var span = interval.end - interval.start, half = span / two;
-        var middle = motion.evaluateNanoseconds(interval.start + half).positions.copy();
+        final span = interval.end - interval.start;
+        final half = span / two;
+        final middle = motion.evaluateNanoseconds(interval.start + half).positions.copy();
         middles.push(middle);
         // Integer windows partition the executor clock without gaps,
         // including at long epochs where Float cannot represent every ns.
-        var bounds = motion.positionBounds(interval.start, interval.end);
+        final bounds = motion.positionBounds(interval.start, interval.end);
         for (joint in 0...count) {
-          var centre = middle[joint],
-            width = speed[joint] * Int64.toFloat(span - half) * 1e-9 * (1 + 1e-12) + 1e-15;
+          var centre = middle[joint];
+          var width = speed[joint] * Int64.toFloat(span - half) * 1e-9 * (1 + 1e-12) + 1e-15;
           if (bounds != null) {
-            var low = bounds.lower[joint], high = bounds.upper[joint];
-            var boundedCentre = low * 0.5 + high * 0.5;
-            var boundedWidth = Math.max(boundedCentre - low, high - boundedCentre) * (1 + 1e-12) + 1e-15;
+            final low = bounds.lower[joint];
+            final high = bounds.upper[joint];
+            final boundedCentre = low * 0.5 + high * 0.5;
+            final boundedWidth = Math.max(boundedCentre - low, high - boundedCentre) * (1 + 1e-12) + 1e-15;
             if (Math.isFinite(boundedCentre) && Math.isFinite(boundedWidth)) {
               centre = boundedCentre;
               width = boundedWidth;
@@ -209,7 +219,7 @@ class JointPathTiming {
           widths.push(width);
         }
       }
-      var clear = space.boxesClear(centres, widths, pending.length);
+      final clear = space.boxesClear(centres, widths, pending.length);
       // A box must also stay within the joint limits, which the curve can overshoot.
       for (index in 0...pending.length) {
         for (joint in 0...count) {
@@ -220,15 +230,16 @@ class JointPathTiming {
           }
         }
       }
-      var next:Array<{start:Int64, end:Int64, depth:Int}> = [];
+      final next:Array<{start:Int64, end:Int64, depth:Int}> = [];
       for (index in 0...pending.length) {
         if (!clear[index]) {
-          var interval = pending[index], middle = middles[index];
+          final interval = pending[index];
+          final middle = middles[index];
           var outside = false;
           for (joint in 0...count) {
             if (middle[joint] < lower[joint] || middle[joint] > upper[joint]) outside = true;
           }
-          var violation = outside ? "joint limit" : space.invalid(middle);
+          final violation = outside ? "joint limit" : space.invalid(middle);
           if (interval.depth >= depthLimit || Int64.compare(interval.end - interval.start, Int64.ofInt(1)) <= 0
             || violation != null) {
             if (onFailure != null) {
@@ -237,7 +248,7 @@ class JointPathTiming {
             }
             return false;
           }
-          var half = interval.start + (interval.end - interval.start) / two;
+          final half = interval.start + (interval.end - interval.start) / two;
           next.push({start: interval.start, end: half, depth: interval.depth + 1});
           next.push({start: half, end: interval.end, depth: interval.depth + 1});
         }
@@ -268,12 +279,13 @@ class JointPathTiming {
     if (!moving) return 0.0;
     var total = Int64.ofInt(0);
     for (index in 1...path.length) {
-      var from = path[index - 1], to = path[index];
-      var key = motionkit.planner.PlannerQueryKey.of(from) + motionkit.planner.PlannerQueryKey.of(to);
+      final from = path[index - 1];
+      final to = path[index];
+      final key = motionkit.planner.PlannerQueryKey.of(from) + motionkit.planner.PlannerQueryKey.of(to);
       var duration = edgeTimes.get(key);
       if (duration == null) {
-        var zero = [for (_ in velocity) 0.0];
-        var edge = Trajectory.generateStateToState(from, zero, zero, to, velocity, acceleration, jerk, true);
+        final zero = [for (_ in velocity) 0.0];
+        final edge = Trajectory.generateStateToState(from, zero, zero, to, velocity, acceleration, jerk, true);
         duration = edge.durationNanoseconds();
         edge.dispose();
         if (edgeTimeCount >= 8192) {
@@ -301,7 +313,8 @@ class JointPathTiming {
       != velocity.length) {
       throw "Joint path refinement needs a path, matching space and nonnegative pass count";
     }
-    var result = [for (point in path) point.copy()], originalEdges:Array<Float> = [];
+    final result = [for (point in path) point.copy()];
+    final originalEdges:Array<Float> = [];
     for (point in result) {
       if (point.length != velocity.length
         || space.invalid(point) != null) {
@@ -318,17 +331,19 @@ class JointPathTiming {
     for (pass in 0...passes) {
       var improved = false;
       for (offset in 1...result.length - 1) {
-        var index = pass % 2 == 0 ? offset : result.length - 1 - offset;
-        var before = result[index - 1], current = result[index], after = result[index + 1];
+        final index = pass % 2 == 0 ? offset : result.length - 1 - offset;
+        final before = result[index - 1];
+        final current = result[index];
+        final after = result[index + 1];
         var seconds = duration([before, current, after]);
         for (fraction in [1.0, 0.5, 0.25]) {
-          var candidate = [for (joint in 0...current.length) current[joint]
+          final candidate = [for (joint in 0...current.length) current[joint]
             + fraction * ((before[joint] + after[joint]) / 2 - current[joint])];
           if (space.invalid(candidate) != null) continue;
-          var proposed = duration([before, candidate, after]);
+          final proposed = duration([before, candidate, after]);
           if (proposed >= seconds - 1e-6) continue;
-          var edges = before.concat(candidate).concat(candidate).concat(after);
-          var clear = space.edgesClear(edges, 2);
+          final edges = before.concat(candidate).concat(candidate).concat(after);
+          final clear = space.edgesClear(edges, 2);
           if (!clear[0] || !clear[1]) continue;
           result[index] = candidate;
           seconds = proposed;
@@ -339,7 +354,9 @@ class JointPathTiming {
       // the stop only when that complete edge is clear and actually faster.
       var index = 1;
       while (index < result.length - 1) {
-        var before = result[index - 1], current = result[index], after = result[index + 1];
+        final before = result[index - 1];
+        final current = result[index];
+        final after = result[index + 1];
         if (duration([before, after]) < duration([before, current, after]) - 1e-6
           && space.edgesClear(before.concat(after),
           1)[0]) {
@@ -360,14 +377,14 @@ class JointPathTiming {
       || to.length != velocity.length) {
       throw "Joint timing endpoints must match the joint rates";
     }
-    var key = motionkit.planner.PlannerQueryKey.of(from) + motionkit.planner.PlannerQueryKey.of(to);
+    final key = motionkit.planner.PlannerQueryKey.of(from) + motionkit.planner.PlannerQueryKey.of(to);
     if (lowerTimes.exists(key)) {
       lowerBoundCacheHits++;
       return lowerTimes.get(key);
     }
     var seconds = 0.0;
     for (joint in 0...velocity.length) {
-      var motion = Trajectory.generateStateToState([from[joint]],
+      final motion = Trajectory.generateStateToState([from[joint]],
         [0.0],
         [0.0],
         [to[joint]],

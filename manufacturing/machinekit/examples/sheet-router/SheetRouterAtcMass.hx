@@ -4,40 +4,43 @@ import machinekit.structural.fem.AssemblyFemExport.FemPartRecord;
 import materia.assembly.AssemblyFrames as F;
 class SheetRouterAtcMass {
   public static function main():Void {
-    var saved = SheetRouterAtc.savedState(std.fs.Files
+    final saved = SheetRouterAtc.savedState(std.fs.Files
       .readText("manufacturing/machinekit/examples/sheet-router/atc/tool-table.json").unwrap());
     for (bed in [2600.0, 3150.0]) {
-      var machine = new SheetRouter(new SheetRouterSpec(bed)), tools = SheetRouterAtc.savedTools(saved);
-      var fixture = new SheetRouterAtcAssembly(machine, tools), state = new AssemblyState(fixture.definition);
+      final machine = SheetRouter(SheetRouterSpec(bed));
+      final tools = SheetRouterAtc.savedTools(saved);
+      final fixture = SheetRouterAtcAssembly(machine, tools);
+      final state = AssemblyState(fixture.definition);
       state.setJoint("x", 800);
       state.setJoint("y", bed / 2);
       state.setJoint("z", 200);
       state.setJoint("rackCoverLift", 600);
-      var atc = new SheetRouterAtc(machine, tools, 1, json -> {});
+      final atc = SheetRouterAtc(machine, tools, 1, json -> {});
       fixture.place(state, atc);
-      var rows:Array<FemPartRecord> = [], parents = machine.mateParents();
+      final rows:Array<FemPartRecord> = [];
+      final parents = machine.mateParents();
       for (member in machine.components()) {
-        var id = member.id;
+        final id = member.id;
         if (id != "rackSupport" && id != "setterPad" && id != "setter"
           && id != "chainYFixedBracket" && id != "toolRack" && id != "rackCover" && !id.startsWith("fork")
           && !id.startsWith("rackCoverLift") && !id.startsWith("atc")) {
           continue;
         }
-        var component = member.component,
-          pose = state.worldPose(id),
-          mass = component.massProperties(),
-          c = mass.centreOfMass;
-        var cache = new PosedParts();
-        var part = cache.posed(component, pose);
+        final component = member.component;
+        final pose = state.worldPose(id);
+        final mass = component.massProperties();
+        final c = mass.centreOfMass;
+        final cache = PosedParts();
+        final part = cache.posed(component, pose);
         defer {
           part.close();
           cache.close();
         }
-        var physical = part.massProperties(),
-          inertia = mass.inertia?.rotated(pose.qx,
-            pose.qy,
-            pose.qz,
-            pose.qw) ?? physical.inertiaAtDensity(mass.mass / physical.volume);
+        final physical = part.massProperties();
+        final inertia = mass.inertia?.rotated(pose.qx,
+          pose.qy,
+          pose.qz,
+          pose.qw) ?? physical.inertiaAtDensity(mass.mass / physical.volume);
         rows.push({
           id: id,
           parentId: parents.get(id),

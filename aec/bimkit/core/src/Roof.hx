@@ -87,9 +87,11 @@ struct Roof {
     final u = (edge.start + edge.end) / 2;
     for (segment in surface.edges) {
       if (segment.kind == Perimeter) {
-        final a = surface.vertices[segment.a], b = surface.vertices[segment.b];
+        final a = surface.vertices[segment.a];
+        final b = surface.vertices[segment.b];
         if ((edge.horizontal ? a.y : a.x) != edge.at || (edge.horizontal ? b.y : b.x) != edge.at) continue;
-        final l = edge.horizontal ? a.x : a.y, r = edge.horizontal ? b.x : b.y;
+        final l = edge.horizontal ? a.x : a.y;
+        final r = edge.horizontal ? b.x : b.y;
         if (l != r && u >= Math.min(l, r) && u <= Math.max(l, r))
           return a.z + (b.z - a.z) * (u - l) / (r - l) + spec.finishedDepth();
       }
@@ -118,11 +120,12 @@ struct Roof {
     final paths = surface.sections(!alongX(), alongX() ? (west + east) / 2 : (south + north) / 2);
     for (points in paths) {
       for (i in 1...points.length) {
-        final a = points[i - 1], b = points[i];
+        final a = points[i - 1];
+        final b = points[i];
         if (u >= a.u && u <= b.u) return a.z + (b.z - a.z) * ((u - a.u) / (b.u - a.u));
       }
     }
-    throw new Exception("Outside roof span");
+    throw Exception("Outside roof span");
   }
 
   public function profile():Array<ProfilePoint>
@@ -227,7 +230,7 @@ struct Roof {
     final overrides:Array<RoofEnd.GableSpec> = s.form == "hip" ? s.gables ?? [] : [];
     if (eaves.length > 0 || slopes.length > 0 || overrides.length > 0 || loops.length > 0
       || (loops.length == 0 && (level.spaces.length > 1 || level.spaces.exists(space -> space.parts.length > 1)))) {
-      var footprint = new RoofFootprint(level, s.overhang);
+      var footprint = RoofFootprint(level, s.overhang);
       ends = try footprint.ends(level, overrides, slopes, eaves);
       if (eaves.length > 0) {
         footprint = try footprint.adjusted(level, ends);
@@ -248,7 +251,7 @@ struct Roof {
         low = Math.max(low, plate - rate * (end.eave?.overhang ?? s.overhang));
       }
       if (eaves.length > 0 || slopes.length > 0 || overrides.length > 0 || !footprint.rectangular()) {
-        final built = new RoofPanels(footprint.panels(s, low, ends));
+        final built = RoofPanels(footprint.panels(s, low, ends));
         if (built.faces.length == 0 || Math.abs(built.area - footprint.area) > Math.max(0.001, footprint.area * 1e-12))
           return Err("Keep at least one sloping edge on each roof wing");
         panels = built;
@@ -263,13 +266,13 @@ struct Roof {
 
   static function resolveWallHeads(surface:RoofSurface, level:Storey, panels:Null<RoofPanels>, low:Float,
       rise:Float):Map<String, WallHead> {
-    final heads = new Map<String, WallHead>();
+    final heads = Map<String, WallHead>();
     // A cut through a highest point yields each axis' full upper envelope.
     final summit = surface.vertices.find(p -> Math.abs(p.z - (low + rise)) < 1e-6);
     if (rise > 0 && summit != null) {
       for (wall in level.walls) {
         if (!wall.independent() && wall.neighbor == "") {
-          final head = new WallHead(surface, wall, level, summit.x, summit.y, panels);
+          final head = WallHead(surface, wall, level, summit.x, summit.y, panels);
           if (head.volume > 0) heads.set(wall.id, head);
         }
       }
@@ -354,7 +357,7 @@ struct Roof {
     final details = try resolveOpeningsAndTrim(s, level, levels, surface, geom.ends, geom.low, geom.west, geom.south,
       geom.east, geom.north, ground, flow, exposure, initialArea, initialSurface);
     final layers = PanelLayer.resolve(s.assembly, details.area);
-    return Ok(new Roof(s, geom.west, geom.south, geom.east, geom.north, geom.low, geom.rise, surface, geom.panels,
+    return Ok(Roof(s, geom.west, geom.south, geom.east, geom.north, geom.low, geom.rise, surface, geom.panels,
       loops, geom.ends, layers, heads, details.trim, details.openings, details.area, details.netSurface));
   }
 }

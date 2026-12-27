@@ -15,7 +15,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * Recorded in its own frame, the table axis at the table seat (`frameFor`). Its inputs are the table it fits.
  */
 class HobberChipTray extends HobberMadePart {
-  static final trayRecipe = new machinekit.cache.Once<ComponentType>();
+  static final trayRecipe = machinekit.cache.Once<ComponentType>();
 
   static function inputs():Array<ComponentParameter> return [
     P.length("tableFaceDiameter", 200),
@@ -24,9 +24,9 @@ class HobberChipTray extends HobberMadePart {
     P.length("tableSeatHeight", 18)
   ];
 
-  public static function trayType():ComponentType return trayRecipe.get(() -> new ComponentType("machinekit.hobbing.chip-tray",
+  public static function trayType():ComponentType return trayRecipe.get(() -> ComponentType("machinekit.hobbing.chip-tray",
     inputs(),
-    v -> new HobberChipTray(v), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-CHIP-TRAY")
+    v -> HobberChipTray(v), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-CHIP-TRAY")
     .procured(_ -> Make("steel fabrication and machining")).requiringInputs([
       "tableFaceDiameter",
       "tableHousingDiameter",
@@ -46,25 +46,28 @@ class HobberChipTray extends HobberMadePart {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var faceD = b.length("tableFaceDiameter", values().number("tableFaceDiameter")).value;
-    var housingD = b.length("tableHousingDiameter", values().number("tableHousingDiameter")).value;
-    var faceH = b.length("tableFaceHeight", values().number("tableFaceHeight")).value;
-    var seatH = b.length("tableSeatHeight", values().number("tableSeatHeight")).value;
+    final faceD = b.length("tableFaceDiameter", values().number("tableFaceDiameter")).value;
+    final housingD = b.length("tableHousingDiameter", values().number("tableHousingDiameter")).value;
+    final faceH = b.length("tableFaceHeight", values().number("tableFaceHeight")).value;
+    final seatH = b.length("tableSeatHeight", values().number("tableSeatHeight")).value;
     // Heights from the seat (this frame's z 0).
-    var lip = faceD / 2 + 5, skirt = Math.max(housingD / 2 + 15, lip + 5);
-    var top = faceH - 3 - seatH, bottom = 0.0, shoulder = Math.max(bottom + 5, top - 61);
-    var ring = b.label(new cadkit.parametric.recording.Outline(lip + 2, top).to("outer-cone", skirt + 2,
+    final lip = faceD / 2 + 5;
+    final skirt = Math.max(housingD / 2 + 15, lip + 5);
+    final top = faceH - 3 - seatH;
+    final bottom = 0.0;
+    final shoulder = Math.max(bottom + 5, top - 61);
+    final ring = b.label(cadkit.parametric.recording.Outline(lip + 2, top).to("outer-cone", skirt + 2,
       shoulder).to("outer-wall", skirt + 2, bottom)
       .to("foot", skirt, bottom).to("inner-wall", skirt, shoulder).to("inner-cone", lip,
       top - 2).close("lip").turned(b), "Skirt");
-    var front = MineralCastBed.WORK_WELL_CENTRE_X - MineralCastBed.WORK_WELL_WIDTH / 2
+    final front = MineralCastBed.WORK_WELL_CENTRE_X - MineralCastBed.WORK_WELL_WIDTH / 2
       + MineralCastBed.CHIP_TRAY_WELL_CLEARANCE_MM;
-    var z = (native:Float) -> native - seatH;
-    var floor = b.boxBetween(front, 90, -170, 170, z(135), z(139));
-    var left = b.boxBetween(front, 90, -174, -170, z(135), z(164)),
-      right = b.boxBetween(front, 90, 170, 174, z(135), z(164));
-    var opening = b.boxBetween(-skirt, skirt, -skirt, skirt, z(134), z(165));
-    var tray = b.label(b.cutAll(b.unionAll([floor, left, right]), [opening], ["skirt opening"]), "Tray");
+    final z = (native:Float) -> native - seatH;
+    final floor = b.boxBetween(front, 90, -170, 170, z(135), z(139));
+    final left = b.boxBetween(front, 90, -174, -170, z(135), z(164));
+    final right = b.boxBetween(front, 90, 170, 174, z(135), z(164));
+    final opening = b.boxBetween(-skirt, skirt, -skirt, skirt, z(134), z(165));
+    final tray = b.label(b.cutAll(b.unionAll([floor, left, right]), [opening], ["skirt opening"]), "Tray");
     return b.label(b.unionAll([ring, tray]), "Chip tray");
   }
 }

@@ -22,7 +22,7 @@ class AnchorCapacityTests {
     try fn() catch (value:Exception) error = '$value';
     check(error.contains(expected), "Expected " + expected + ", got " + error);
   }
-  static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return new AssemblyFrame(x, frame.y, frame.z,
+  static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return AssemblyFrame(x, frame.y, frame.z,
     frame.qx, frame.qy, frame.qz, frame.qw);
   static function withHoleFrame(hole:InsertHole, frame:AssemblyFrame):InsertHole return {
     id: hole.id,
@@ -61,7 +61,9 @@ class AnchorCapacityTests {
             a: points[i], b: points[(i + 1) % points.length]
           }]
         };
-    var origin = {x: 0.0, y: 0.0, z: 0.0}, axis = {x: 0.0, y: 0.0, z: 1.0}, normal = {x: 0.0, y: 0.0, z: 1.0};
+    final origin = {x: 0.0, y: 0.0, z: 0.0};
+    final axis = {x: 0.0, y: 0.0, z: 1.0};
+    final normal = {x: 0.0, y: 0.0, z: 1.0};
     function rectangle(x0:Float, y0:Float, x1:Float, y1:Float, z:Float) return face([
       {x: x0, y: y0, z: z},
       {x: x1, y: y0, z: z},
@@ -69,7 +71,7 @@ class AnchorCapacityTests {
       {x: x0, y: y1, z: z}
     ],
       normal);
-    var horizontal = rectangle(-5, -5, 5, 5, 3);
+    final horizontal = rectangle(-5, -5, 5, 5, 3);
     near(InsertAnchorScreen.cylinderFace(origin, axis, 1, 1, horizontal), 2, "cylinder cap to finite plane");
     near(InsertAnchorScreen.cylinderFace(origin, axis, 1, 1, rectangle(2, 2, 3, 3, 0.5)),
       Math.sqrt(8) - 1,
@@ -77,7 +79,7 @@ class AnchorCapacityTests {
     near(InsertAnchorScreen.cylinderFace(origin, axis, 1, 1, rectangle(0.4, -0.1, 0.6, 0.1, 3)),
       2,
       "end-disc projection overlaps a face excluding its centre");
-    var generator = face([
+    final generator = face([
       {x: 3.0, y: -0.2, z: 0.3},
       {x: 3.0, y: 0.2, z: 0.3},
       {x: 3.0, y: 0.2, z: 0.7},
@@ -87,7 +89,7 @@ class AnchorCapacityTests {
     near(InsertAnchorScreen.cylinderFace(origin, axis, 1, 1, generator),
       2,
       "side generator overlaps only inside the cylinder height");
-    var diagonal = face([
+    final diagonal = face([
       {x: -5.0,
         y: -5.0, z: 10.0},
       {x: 10.0, y: -5.0, z: -5.0},
@@ -98,8 +100,8 @@ class AnchorCapacityTests {
     near(InsertAnchorScreen.cylinderFace(origin, axis, 1, 2, diagonal),
       Math.sqrt(2),
       "oblique plane uses exact cylindrical support");
-    var outer = rectangle(-5, -5, 5, 5, 3);
-    var holed:materia.casting.InsertAnchorage.AnchorFace = {
+    final outer = rectangle(-5, -5, 5, 5, 3);
+    final holed:materia.casting.InsertAnchorage.AnchorFace = {
       normal: outer.normal,
       edges: outer.edges.concat(rectangle(-2, -2, 2, 2, 3).edges)
     };
@@ -115,7 +117,7 @@ class AnchorCapacityTests {
   }
   public static function run(document:ToolingDocument):Void {
     screenDistances();
-    var pi = Math.PI;
+    final pi = Math.PI;
     near(Checks.projectedConeUnionArea([{x: 0, y: 0, radius: 1}, {x: 3, y: 0, radius: 1}]),
       2 * pi,
       "disjoint cone projections add");
@@ -135,7 +137,7 @@ class AnchorCapacityTests {
     near(Checks.projectedConeUnionArea([{x: 1e8, y: -1e8, radius: 1}, {x: 1e8 + 1, y: -1e8, radius: 1}]),
       4 * pi / 3 + Math.sqrt(3) / 2,
       "projection translation does not destroy small shared areas");
-    var baseInsert = ToolingCodec.copyInput(document.input).inserts[0];
+    final baseInsert = ToolingCodec.copyInput(document.input).inserts[0];
     var insert:CastingToolingInsert = {
       id: baseInsert.id,
       body: Primitive(Box(100, 100, 30)),
@@ -150,10 +152,11 @@ class AnchorCapacityTests {
       positionTolerance: baseInsert.positionTolerance,
       finish: baseInsert.finish
     };
-    var anchors:Array<InsertBoltAnchor> = [];
+    final anchors:Array<InsertBoltAnchor> = [];
     for (x in [-25.0, 25.0]) {
-      var id = x < 0 ? "anchor-left" : "anchor-right", baseHole = TestInsertHoles.through(5, 20)[0];
-      var hole:InsertHole = {
+      final id = x < 0 ? "anchor-left" : "anchor-right";
+      final baseHole = TestInsertHoles.through(5, 20)[0];
+      final hole:InsertHole = {
         id: id,
         frame: F.translation(x, 0, 0),
         diameter: baseHole.diameter,
@@ -215,7 +218,7 @@ class AnchorCapacityTests {
       });
     }
     TestInsertHoles.beforeCasting(insert);
-    var rules:InsertAnchorRules = {
+    final rules:InsertAnchorRules = {
       demand: {
         ruleId: "capacity-control-v1",
         factor: 1.5,
@@ -232,14 +235,14 @@ class AnchorCapacityTests {
     // Validate the controlled source fixture before exercising its capacity inputs.
     C.references(C.snapshot(C.record(insert.anchorage)), insert.body, insert.holes, insert.origin, insert.interfaces);
     near(C.demandN(rules), 15000, "named design factor applies to the resolved demand");
-    var anchorageRecord = materia.project.CanonicalJson.toJsonValue(C.record(insert.anchorage));
+    final anchorageRecord = materia.project.CanonicalJson.toJsonValue(C.record(insert.anchorage));
     function withFirstLocking(locking:Any):std.json.JsonValue
       return JsonEdit.set(anchorageRecord, "anchors.0.locking", locking);
-    var lockingRaw = withFirstLocking({
+    final lockingRaw = withFirstLocking({
       kind: "retaining-compound",
       reference: {kind: "known", value: "Declared process trial"}
     });
-    var knownLock = C.snapshot(lockingRaw);
+    final knownLock = C.snapshot(lockingRaw);
     check(switch knownLock {
       case Bolted(_, rows):
         switch rows[0].locking {
@@ -253,23 +256,23 @@ class AnchorCapacityTests {
     }, "retaining reference is an explicit typed input");
     rejects(() -> C.snapshot(withFirstLocking({kind: "unknown-stop"})), "Unknown anchor locking");
     rejects(() -> C.snapshot(withFirstLocking("retaining-compound")), "Invalid casting text: kind");
-    var facts = [for (anchor in anchors) {
+    final facts = [for (anchor in anchors) {
       anchorId: anchor.id, bearingAreaMm2: 80.0, embedmentMm: 20.0
     }];
-    var unknown = Checks.materialChecks(insert, facts, Unresolved("Bearing test"), Unresolved("Tensile test"));
+    final unknown = Checks.materialChecks(insert, facts, Unresolved("Bearing test"), Unresolved("Tensile test"));
     check(unknown.length == 4 && unknown.count(row -> row.status == Pending) == 4,
       "unknown mix strengths keep exactly the two checks per anchor Pending");
     check(unknown[0].message.contains("Bearing test") || unknown[0].message.contains("Tensile test"),
       "typed unresolved strength retains its missing-input reason");
-    var pass = Checks.materialChecks(insert, facts, Known(200), Known(6.3));
+    final pass = Checks.materialChecks(insert, facts, Known(200), Known(6.3));
     check(pass.length == 4 && !pass.any(row -> row.status != Pass),
       "both material checks pass only with sufficient supplied values");
-    var fail = Checks.materialChecks(insert, facts, Known(1), Known(1));
+    final fail = Checks.materialChecks(insert, facts, Known(1), Known(1));
     check(fail.count(row -> row.status == Fail) == 4, "insufficient supplied strengths fail both checks");
     insert = withInsert(insert, [
       for (hole in insert.holes) withHoleFrame(hole, withFrameX(hole.frame, hole.frame.x < 0 ? -10 : 10))
     ]);
-    var overlap = Checks.materialChecks(insert, facts, Known(200), Known(6.3));
+    final overlap = Checks.materialChecks(insert, facts, Known(200), Known(6.3));
     check(overlap.count(row -> row.rule.endsWith(".cone") && row.status == Fail) == 2,
       "simple projected cone overlap prevents counting the same mix area twice");
     check(overlap.count(row -> row.rule.endsWith(".bearing") && row.status == Pass) == 2,
@@ -278,10 +281,10 @@ class AnchorCapacityTests {
       check(row.affectedIds.contains(insert.id) && row.affectedIds.length == 2,
         "capacity finding names the source insert and anchor");
     }
-    var saved = ToolingCodec.canonical(insert);
+    final saved = ToolingCodec.canonical(insert);
     anchors.reverse();
     facts.reverse();
-    var reversed = Checks.materialChecks(insert, facts, Known(200), Known(6.3));
+    final reversed = Checks.materialChecks(insert, facts, Known(200), Known(6.3));
     check(ToolingCodec.canonical(reversed) == ToolingCodec.canonical(overlap),
       "anchor and fact order cannot change capacities or rule order");
     anchors.reverse();
@@ -296,14 +299,14 @@ class AnchorCapacityTests {
       withHoleFrame(insert.holes[0], withFrameX(insert.holes[0].frame, 0)),
       withHoleFrame(insert.holes[1], withFrameX(insert.holes[1].frame, 16.6 - 1e-14))
     ]);
-    var boundary = Checks.check(insert).filter(row -> row.rule.contains(".spacing."));
+    final boundary = Checks.check(insert).filter(row -> row.rule.contains(".spacing."));
     check(boundary.length == 1 && boundary[0].status == Pass,
       "exact minimum flange spacing admits floating-point roundoff");
     insert = withInsert(insert, [
       insert.holes[0],
       withHoleFrame(insert.holes[1], withFrameX(insert.holes[1].frame, insert.holes[1].frame.x - 0.0001))
     ]);
-    var below = Checks.check(insert).filter(row -> row.rule.contains(".spacing."));
+    final below = Checks.check(insert).filter(row -> row.rule.contains(".spacing."));
     check(below.length == 1 && below[0].status == Fail, "a real flange-spacing shortfall still fails");
     println('AnchorCapacityTests: $assertions assertions passed');
   }

@@ -16,13 +16,9 @@ import std.Int64;
 
 /** Immutable geometry metadata needed by both initial and resumed publications. */
 class StreamingPathGeometry {
-  public final jointPath:JointPathSamples;
   public final distances:Array<Float>;
-  public final refined:Bool;
-  public function new(jointPath:JointPathSamples, distances:Array<Float>, refined:Bool) {
-    this.jointPath = jointPath;
+  public function new(public final jointPath:JointPathSamples, distances:Array<Float>, public final refined:Bool) {
     this.distances = distances.copy();
-    this.refined = refined;
   }
 }
 
@@ -46,7 +42,7 @@ class StreamingPathMotion implements std.Disposable {
   final assigned:Array<Bool>;
   final eventClocks:Array<Null<Int64>>;
   final events:Array<TimedEvent> = [];
-  final laws = new TimedPathSeries();
+  final laws = TimedPathSeries();
   var end:Int64 = Int64.ofInt(0);
   var sourceFinished = false;
   var chunk:Null<TimedMotionChunk>;
@@ -94,23 +90,23 @@ class StreamingPathMotion implements std.Disposable {
   /** Null means this bounded step has not produced publishable execution yet. */
   public function step():Null<PendingMotion> {
     if (disposed || chunk != null) throw "Streaming motion cannot advance with an outstanding chunk";
-    var profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+    final profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
       == "1";
     var began = profiling ? std.time.Clock.processCpuTime() : 0.0;
-    var mark = (stage:String) -> {
+    final mark = (stage:String) -> {
       if (profiling) {
-        var now = std.time.Clock.processCpuTime();
+        final now = std.time.Clock.processCpuTime();
         println("PROCESS_PATH_STAGE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("stage", std.json.JsonValue.Text(stage)),
-          new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(now - began))
+          std.json.JsonField("stage", std.json.JsonValue.Text(stage)),
+          std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(now - began))
         ]))));
         began = now;
       }
     };
-    var candidate = buffer.preview();
+    final candidate = buffer.preview();
     mark("stream_filter_preview");
     if (candidate != null) {
-      var offered = offer(candidate);
+      final offered = offer(candidate);
       mark("stream_offer");
       return offered;
     }
@@ -125,8 +121,8 @@ class StreamingPathMotion implements std.Disposable {
         try {
           raw = preview.commitTiming();
           mark("stream_timing_commit");
-          var next = Int64.add(end, raw.trajectory.durationNanoseconds());
-          var timed = raw;
+          final next = Int64.add(end, raw.trajectory.durationNanoseconds());
+          final timed = raw;
           laws.append(timed, preview.startDistance, preview.endDistance, preview.firstStage);
           raw = null;
           sourceFinished = preview.isFinalWindow;
@@ -136,13 +132,13 @@ class StreamingPathMotion implements std.Disposable {
           for (i in 0...authored.length) {
             if (!assigned[i]
               && (sourceFinished || authored[i].distance <= preview.endDistance)) {
-              var event = authored[i];
+              final event = authored[i];
               var tick = Int64.add(end, Trajectory.nanoseconds(timed.distanceToTime(event.distance)));
               tick = Int64.sub(tick, Trajectory.nanoseconds(event.leadSeconds));
               if (Int64.compare(tick, Int64.ofInt(0)) < 0) tick = Int64.ofInt(0);
               tick = Int64.add(tick, Trajectory.nanoseconds(buffer.lagSeconds));
               if (Int64.compare(tick, buffer.publishedThrough()) < 0) throw "Streaming event arrived after publication";
-              events.push(new TimedEvent(tick, event.channel, event.value, event.holdPolicy));
+              events.push(TimedEvent(tick, event.channel, event.value, event.holdPolicy));
               assigned[i] = true;
               eventClocks[i] = tick;
             }
@@ -172,24 +168,28 @@ class StreamingPathMotion implements std.Disposable {
 
   function offer(candidate:TimedMotionChunk):PendingMotion {
     chunk = candidate;
-    var begin = Int64.toFloat(candidate.startNs) * 1e-9, finish = Int64.toFloat(candidate.endNs) * 1e-9;
-    var duration = candidate.trajectory.durationSeconds(), lag = buffer.lagSeconds;
-    var distances:Array<Float> = [], times:Array<Float> = [];
+    final begin = Int64.toFloat(candidate.startNs) * 1e-9;
+    final finish = Int64.toFloat(candidate.endNs) * 1e-9;
+    final duration = candidate.trajectory.durationSeconds();
+    final lag = buffer.lagSeconds;
+    final distances:Array<Float> = [];
+    final times:Array<Float> = [];
     // Explicit geometry samples and midpoints keep their exact distance-law times.
     for (i in 0...prepared.distances.length * 2 - 1) {
-      var at = i >> 1;
-      var distance = i % 2 == 0 ? prepared.distances[at] : (prepared.distances[at] + prepared.distances[at + 1]) * 0.5;
+      final at = i >> 1;
+      final distance = i % 2 == 0
+        ? prepared.distances[at] : (prepared.distances[at] + prepared.distances[at + 1]) * 0.5;
       if (distance < laws.firstDistance() || (distance > laws.lastDistance() && !sourceFinished)) continue;
-      var time = laws.distanceToTime(distance) + lag;
+      final time = laws.distanceToTime(distance) + lag;
       if (time >= begin && time <= finish) {
         distances.push(distance);
         times.push(time - begin);
       }
     }
-    var steps = affine ? 1 : Math.max(1, Math.ceil(duration / 0.001)).toInt();
-    var clocks = [for (i in 0...steps + 1) Math.min(Int64.toFloat(end) * 1e-9,
+    final steps = affine ? 1 : Math.max(1, Math.ceil(duration / 0.001)).toInt();
+    final clocks = [for (i in 0...steps + 1) Math.min(Int64.toFloat(end) * 1e-9,
       Math.max(0.0, begin + duration * i / steps - lag))];
-    var sampled = [for (distance in sampleDistances(clocks)) Math.max(0.0, Math.min(path.length(), distance))];
+    final sampled = [for (distance in sampleDistances(clocks)) Math.max(0.0, Math.min(path.length(), distance))];
     if (candidate.finalChunk) sampled[sampled.length - 1] = path.length();
     // A chunk may lie wholly between authored samples. Its progress map still
     // needs both clock boundaries: an empty map reports path distance zero and
@@ -202,19 +202,19 @@ class StreamingPathMotion implements std.Disposable {
       distances.push(sampled[sampled.length - 1]);
       times.push(duration);
     }
-    var selected:Array<TimedEvent> = [];
+    final selected:Array<TimedEvent> = [];
     for (event in events) {
       if (Int64.compare(event.timeNs, candidate.startNs) >= 0 && (Int64.compare(event.timeNs,
         candidate.endNs) < 0 || (candidate.finalChunk && Int64.compare(event.timeNs,
         candidate.endNs) == 0))) {
-        selected.push(new TimedEvent(Int64.sub(event.timeNs, candidate.startNs),
+        selected.push(TimedEvent(Int64.sub(event.timeNs, candidate.startNs),
           event.channel,
           event.value,
           event.holdPolicy));
       }
     }
-    var state = candidate.trajectory.evaluate(duration);
-    var pending = new PendingMotion(index,
+    final state = candidate.trajectory.evaluate(duration);
+    final pending = PendingMotion(index,
       startQ,
       state.positions,
       candidate.trajectory,
@@ -254,15 +254,15 @@ class StreamingPathMotion implements std.Disposable {
 
   function captureContext(candidate:TimedMotionChunk):motionkit.trajectory.ExecutionPlanContext {
     if (disposed || chunk != candidate) throw "Publication source context is stale";
-    var lag = Trajectory.nanoseconds(buffer.lagSeconds);
-    var inputEnd = laws.durationTicks();
+    final lag = Trajectory.nanoseconds(buffer.lagSeconds);
+    final inputEnd = laws.durationTicks();
     function covered(clock:Int64):Int64 {
       if (Int64.compare(clock, Int64.ofInt(0)) < 0) return Int64.ofInt(0);
       return Int64.compare(clock, inputEnd) > 0 ? inputEnd : clock;
     }
-    var clocks = timingSnapshot(covered(Int64.sub(candidate.startNs, lag)), covered(Int64.sub(candidate.endNs, lag)));
+    final clocks = timingSnapshot(covered(Int64.sub(candidate.startNs, lag)), covered(Int64.sub(candidate.endNs, lag)));
     defer clocks.dispose();
-    var result = PathExecutionContext.capture(clocks,
+    final result = PathExecutionContext.capture(clocks,
       candidate.startNs,
       candidate.endNs,
       lag,
@@ -279,17 +279,17 @@ class StreamingPathMotion implements std.Disposable {
   }
 
   function accept(plan:ExecutionPlan):Void {
-    var current = chunk;
+    final current = chunk;
     if (current == null) throw "Streaming chunk has already been retired";
-    var state = plan.evaluate(plan.durationSeconds);
+    final state = plan.evaluate(plan.durationSeconds);
     buffer.retireCertified(current);
     startQ = state.positions;
     startV = state.velocities;
     startA = state.accelerations;
     current.dispose();
     chunk = null;
-    var keep = buffer.retainedFrom();
-    var localKeep = keep;
+    final keep = buffer.retainedFrom();
+    final localKeep = keep;
     laws.releaseBefore(Int64.compare(localKeep, Int64.ofInt(0)) < 0 ? Int64.ofInt(0) : localKeep);
     if (offeredFinal) dispose();
   }

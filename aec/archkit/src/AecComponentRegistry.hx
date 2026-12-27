@@ -28,10 +28,10 @@ class AecComponentRegistry {
 
   /** Create a fresh scoped ComponentRegistry populated with all built-in AEC blueprints. */
   public static function create():ComponentRegistry {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     for (descriptor in descriptors()) {
       if (registry.register(descriptor) is Err(error)) {
-        throw new Exception('Failed to register AEC component "${descriptor.id}": $error');
+        throw Exception('Failed to register AEC component "${descriptor.id}": $error');
       }
     }
     return registry;

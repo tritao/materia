@@ -58,7 +58,7 @@ function assertAllRoofSolidsValid(rf:GeneralRoofFraming):Int {
     roof "Hip" #r1 { level = "10" form = "hip" ridge = "x" pitch = 30 thickness = 250mm overhang = 400mm }
   }')
     .unwrap();
-  final hipFrame = new ResolvedFraming(hipPlan.building);
+  final hipFrame = ResolvedFraming(hipPlan.building);
   Expect.equal(hipFrame.generalRoofs.length, 1);
   final hipRf = hipFrame.generalRoofs[0];
   Expect.equal(hipRf.membersByRole(RidgeBeam).length, 1);
@@ -95,7 +95,7 @@ function assertAllRoofSolidsValid(rf:GeneralRoofFraming):Int {
     roof "L Hip" #r1 { level = "10" form = "hip" ridge = "x" pitch = 30 thickness = 250mm overhang = 300mm }
   }')
     .unwrap();
-  final valleyFrame = new ResolvedFraming(valleyPlan.building);
+  final valleyFrame = ResolvedFraming(valleyPlan.building);
   Expect.equal(valleyFrame.generalRoofs.length, 1);
   final valleyRf = valleyFrame.generalRoofs[0];
   Expect.that(valleyRf.membersByRole(RidgeBeam).length >= 2);
@@ -119,7 +119,7 @@ function assertAllRoofSolidsValid(rf:GeneralRoofFraming):Int {
     }
   }')
     .unwrap();
-  final dormerFrame = new ResolvedFraming(dormerPlan.building);
+  final dormerFrame = ResolvedFraming(dormerPlan.building);
   Expect.equal(dormerFrame.generalRoofs.length, 1);
   final dormerRf = dormerFrame.generalRoofs[0];
   Expect.equal(dormerRf.dormers.length, 1);
@@ -139,7 +139,7 @@ function assertAllRoofSolidsValid(rf:GeneralRoofFraming):Int {
     }
   }')
     .unwrap();
-  final hipVentFrame = new ResolvedFraming(hipVentPlan.building);
+  final hipVentFrame = ResolvedFraming(hipVentPlan.building);
   Expect.equal(hipVentFrame.generalRoofs.length, 1);
   final ventRf = hipVentFrame.generalRoofs[0];
   Expect.equal(ventRf.penetrations.length, 1);
@@ -148,11 +148,11 @@ function assertAllRoofSolidsValid(rf:GeneralRoofFraming):Int {
   // Verify frameTargets wires in all generalRoofs members and respects includeGeneralRoofs option.
   final allTargets = SolidClashReview.frameTargets(hipVentFrame);
   Expect.equal(allTargets.length, ventRf.members.length);
-  final withoutRoofs = SolidClashReview.frameTargets(hipVentFrame, new SolidClashOptions(includeGeneralRoofs: false));
+  final withoutRoofs = SolidClashReview.frameTargets(hipVentFrame, SolidClashOptions(includeGeneralRoofs: false));
   Expect.equal(withoutRoofs.length, 0);
 
   // A vertical Ø200 pipe routed cleanly through the framed circular penetration at (4000, 1400) must have 0 clashes!
-  final clearPipe = ServiceVolume.pipe("flue-clear", new Vec3(4000, 1400, 2600), new Vec3(4000, 1400, 4400), 200,
+  final clearPipe = ServiceVolume.pipe("flue-clear", Vec3(4000, 1400, 2600), Vec3(4000, 1400, 4400), 200,
     segment: 1, system: "vent", label: "Framed flue pipe", level: "10");
   final clearReport = SolidClashReview.checkFrame(hipVentFrame, [clearPipe]).unwrap();
   Expect.equal(clearReport.clashes.length, 0);
@@ -160,16 +160,16 @@ function assertAllRoofSolidsValid(rf:GeneralRoofFraming):Int {
 
   // A pipe driven right through a hip rafter midpoint must be caught as an exact OCCT solid clash!
   final hipRafter = ventRf.membersByRole(HipRafter)[0];
-  final hipMid = hipRafter.pose.toWorld(new Vec3(0, hipRafter.length * 0.5, hipRafter.preset.web * 0.5));
-  final hipHitPipe = ServiceVolume.pipe("pipe-hit-hip", new Vec3(hipMid.x, hipMid.y, hipMid.z - 400),
-    new Vec3(hipMid.x, hipMid.y, hipMid.z + 400), 100, segment: 1, system: "vent", label: "Colliding hip pipe",
+  final hipMid = hipRafter.pose.toWorld(Vec3(0, hipRafter.length * 0.5, hipRafter.preset.web * 0.5));
+  final hipHitPipe = ServiceVolume.pipe("pipe-hit-hip", Vec3(hipMid.x, hipMid.y, hipMid.z - 400),
+    Vec3(hipMid.x, hipMid.y, hipMid.z + 400), 100, segment: 1, system: "vent", label: "Colliding hip pipe",
     level: "10");
 
   // And a pipe driven straight through a jack rafter midpoint must also be caught!
   final jackRafter = ventRf.membersByRole(JackRafter)[0];
-  final jackMid = jackRafter.pose.toWorld(new Vec3(0, jackRafter.length * 0.5, jackRafter.preset.web * 0.5));
-  final jackHitPipe = ServiceVolume.pipe("pipe-hit-jack", new Vec3(jackMid.x, jackMid.y, jackMid.z - 400),
-    new Vec3(jackMid.x, jackMid.y, jackMid.z + 400), 100, segment: 1, system: "vent", label: "Colliding jack pipe",
+  final jackMid = jackRafter.pose.toWorld(Vec3(0, jackRafter.length * 0.5, jackRafter.preset.web * 0.5));
+  final jackHitPipe = ServiceVolume.pipe("pipe-hit-jack", Vec3(jackMid.x, jackMid.y, jackMid.z - 400),
+    Vec3(jackMid.x, jackMid.y, jackMid.z + 400), 100, segment: 1, system: "vent", label: "Colliding jack pipe",
     level: "10");
 
   final clashReport = SolidClashReview.checkFrame(hipVentFrame, [clearPipe, hipHitPipe, jackHitPipe]).unwrap();

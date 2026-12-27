@@ -57,7 +57,7 @@ class DrillTapLayout {
 
   /** The drive cabinet's body (DT8): wall-standing, five DIN rows. */
   public static function cabinetValues():ComponentValues
-    return new ComponentValues().setNumber("width", 800).setNumber("depth", 300).setNumber("height",
+    return ComponentValues().setNumber("width", 800).setNumber("depth", 300).setNumber("height",
       1200).setInteger("dinRows", 5);
 
   /** The cabinet on the floor, turned so its door faces the operator (-Y). */
@@ -122,10 +122,11 @@ class DrillTapLayout {
   public final axisY:Float;
 
   public function new(?indexerValues:ComponentValues) {
-    housing = new ReferenceHousing();
-    tooling = new DrillTapTooling();
-    indexer = new MillIndexerSpec(indexerValues);
-    var h = indexer.number("centreHeight"), chuck = indexer.number("chuckLength");
+    housing = ReferenceHousing();
+    tooling = DrillTapTooling();
+    indexer = MillIndexerSpec(indexerValues);
+    final h = indexer.number("centreHeight");
+    final chuck = indexer.number("chuckLength");
     op1Along = chuck - ReferenceHousing.GRIP + ReferenceHousing.BAR_LENGTH / 2;
     op2Along = chuck + BRACKET_BASE + BRACKET_GAP + ReferenceHousing.RADIUS;
     tailstockSpan = chuck - ReferenceHousing.GRIP + ReferenceHousing.BAR_LENGTH;
@@ -137,9 +138,9 @@ class DrillTapLayout {
     }
     bracketLegEnd = ReferenceHousing.LINK_ROW + widest + TOOL_CLEARANCE;
     if (bracketLegEnd >= 0) throw "Link-hole holders leave no bracket leg on the front register";
-    var bar = ReferenceHousing.stock(),
-      inProcess = buildInProcessPart(housing),
-      bracket = buildBracketGeometry(bracketLegEnd);
+    final bar = ReferenceHousing.stock();
+    final inProcess = buildInProcessPart(housing);
+    final bracket = buildBracketGeometry(bracketLegEnd);
     op1Swing = computeSwing(bar, partFrameFrom(housing, op1Along, indexer, "op1", 0), indexer.number("centreHeight"));
     op2Swing = Math.max(computeSwing(inProcess,
       partFrameFrom(housing, op2Along, indexer, "op2", 0),
@@ -153,16 +154,17 @@ class DrillTapLayout {
     stackTop = Math.max(Math.max(bodyTop, tailstockTop),
       h + Math.max(indexer.rotatingRadius(), Math.max(op1Swing, op2Swing)));
     noseMin = Math.floor((stackTop + CLEARANCE) / 10) * 10 + 10;
-    var holder = new MillPowerDrawbarPart(new ComponentValues().setToken("role", "holder")).geometry();
-    var stud = new MillPowerDrawbarPart(new ComponentValues().setToken("role", "pullStud")).geometry();
+    final holder = MillPowerDrawbarPart(ComponentValues().setToken("role", "holder")).geometry();
+    final stud = MillPowerDrawbarPart(ComponentValues().setToken("role", "pullStud")).geometry();
     shankLength = Math.max(PosedParts.boxOf(holder).maxZ, PosedParts.boxOf(stud).maxZ);
     PosedParts.closeAll([holder, stud]);
     toolChangeHeight = Math.ceil((shankLength + CLEARANCE) / 10) * 10;
-    spindle = new MillDirectSpindle();
+    spindle = MillDirectSpindle();
     xDrive = MillSupportedScrewDrive.sfs3232X();
     yDrive = MillSupportedScrewDrive.sfs3232Y();
-    var yTravel = 300.0, zTravel = 380.0;
-    capacity = new MillCapacityLayout(400, yTravel, zTravel, {
+    final yTravel = 300.0;
+    final zTravel = 380.0;
+    capacity = MillCapacityLayout(400, yTravel, zTravel, {
       spindle: spindle,
       fixtureHeight: stackTop,
       noseMin: noseMin,
@@ -177,23 +179,26 @@ class DrillTapLayout {
       zTopGap: machinekit.guarding.BellowsCover.shortestGap(zTravel + toolChangeHeight)
     });
     // The turret disc swings in beside the head's front, pocket 0 on the spindle; the pivot sits beyond the column side.
-    var nose = new Bt30Cartridge().geometry(), flange = PosedParts.boxOf(nose).maxX;
+    final nose = Bt30Cartridge().geometry();
+    final flange = PosedParts.boxOf(nose).maxX;
     nose.close();
-    var chord = flange + DrillTapToolPart.TAPER_RADIUS + TOOL_CLEARANCE;
+    final chord = flange + DrillTapToolPart.TAPER_RADIUS + TOOL_CLEARANCE;
     turretPitch = Math.ceil(chord / (2 * Math.sin(Math.PI / TURRET_POCKETS)) / 5) * 5;
     turretPivotX = TURRET_PIVOT_X;
     turretPivotY = TURRET_PIVOT_Y;
-    var column = capacity.frame.columnWidth / 2, face = capacity.spindleY + turretPivotY;
+    final column = capacity.frame.columnWidth / 2;
+    final face = capacity.spindleY + turretPivotY;
     if (turretPivotX <= column
       || face >= 0) {
       throw "Turret pivot must stand beyond the column side, in front of its face";
     }
-    turret = new ComponentValues().setNumber("pitchRadius", turretPitch).setInteger("pockets",
+    turret = ComponentValues().setNumber("pitchRadius", turretPitch).setInteger("pockets",
       TURRET_POCKETS).setNumber("spindleX", -turretPivotX)
       .setNumber("spindleY", -turretPivotY).setNumber("bracketReachX", turretPivotX - column).setNumber("bracketReachY",
       -face + 60);
     faceplateX = -capacity.tableWidth / 2 + CLEARANCE + indexer.number("bodyLength") + indexer.number("faceThickness");
-    var front = indexer.number("bodyWidth") / 2 + indexer.number("motorWidth"), rear = indexer.number("bodyWidth") / 2;
+    final front = indexer.number("bodyWidth") / 2 + indexer.number("motorWidth");
+    final rear = indexer.number("bodyWidth") / 2;
     var slot:Null<Float> = null;
     for (k in [0, 1, -1, 2, -2]) {
       if (slot == null && k * SLOT_PITCH - front >= -capacity.tableDepth / 2
@@ -210,7 +215,8 @@ class DrillTapLayout {
   }
 
   static function computeTop(indexer:MillIndexerSpec, role:String):Float {
-    var part = new MillIndexerPart(indexer.values().setToken("role", role)).geometry(), z = PosedParts.boxOf(part).maxZ;
+    final part = MillIndexerPart(indexer.values().setToken("role", role)).geometry();
+    final z = PosedParts.boxOf(part).maxZ;
     part.close();
     return z;
   }
@@ -224,9 +230,13 @@ class DrillTapLayout {
       indexer:MillIndexerSpec,
       setup:String,
       degrees:Float):AssemblyFrame {
-    var s = housing.setup(setup), a = degrees * Math.PI / 180;
-    var w = s.axis, d = s.zero.scale(Math.cos(a)).add(w.cross(s.zero).scale(Math.sin(a))), y = d.cross(w);
-    var r = [w.x, w.y, w.z, y.x, y.y, y.z, d.x, d.y, d.z], c = s.centre;
+    final s = housing.setup(setup);
+    final a = degrees * Math.PI / 180;
+    final w = s.axis;
+    final d = s.zero.scale(Math.cos(a)).add(w.cross(s.zero).scale(Math.sin(a)));
+    final y = d.cross(w);
+    final r = [w.x, w.y, w.z, y.x, y.y, y.z, d.x, d.y, d.z];
+    final c = s.centre;
     return F.fromRotationMatrix(alongDist - (r[0] * c.x + r[1] * c.y + r[2] * c.z),
       -(r[3] * c.x + r[4] * c.y + r[5] * c.z),
       indexer.number("centreHeight") - (r[6] * c.x + r[7] * c.y + r[8] * c.z), r);
@@ -238,10 +248,11 @@ class DrillTapLayout {
     return partFrameFrom(housing, along(setup), indexer, setup, degrees);
 
   static function computeSwing(part:Part, frame:AssemblyFrame, h:Float):Float {
-    var posed = PosedParts.moved(part, frame), box = PosedParts.boxOf(posed);
+    final posed = PosedParts.moved(part, frame);
+    final box = PosedParts.boxOf(posed);
     posed.close();
-    var y = Math.max(Math.abs(box.minY), Math.abs(box.maxY)),
-      z = Math.max(Math.abs(box.minZ - h), Math.abs(box.maxZ - h));
+    final y = Math.max(Math.abs(box.minY), Math.abs(box.maxY));
+    final z = Math.max(Math.abs(box.minZ - h), Math.abs(box.maxZ - h));
     return Math.sqrt(y * y + z * z);
   }
 
@@ -250,7 +261,8 @@ class DrillTapLayout {
     return computeSwing(part, partFrame(setup, 0), indexer.number("centreHeight"));
 
   static function buildInProcessPart(housing:ReferenceHousing):Part {
-    var body = housing.geometry(), tabs = ReferenceHousing.tabs();
+    final body = housing.geometry();
+    final tabs = ReferenceHousing.tabs();
     defer {
       body.close();
       tabs.close();
@@ -262,8 +274,11 @@ class DrillTapLayout {
   public function inProcessPart():Part return buildInProcessPart(housing);
 
   static function buildBracketGeometry(legEnd:Float):Part {
-    var r = ReferenceHousing.RADIUS, front = ReferenceHousing.FRONT, base = r + BRACKET_GAP;
-    var half = ReferenceHousing.BAR / 2, flange = BRACKET_FLANGE;
+    final r = ReferenceHousing.RADIUS;
+    final front = ReferenceHousing.FRONT;
+    final base = r + BRACKET_GAP;
+    final half = ReferenceHousing.BAR / 2;
+    final flange = BRACKET_FLANGE;
     return machinekit.component.PartRecordings.evaluate(b -> b.unionAll([
       b.boxBetween(-half, half, base + BRACKET_BASE - 1, base + BRACKET_BASE + ReferenceHousing.GRIP, -half, half),
       b.boxBetween(-flange, flange, base, base + BRACKET_BASE, -half, front + BRACKET_LEG),
@@ -277,11 +292,11 @@ class DrillTapLayout {
 
   /** Workholding solids around `setup` at `degrees`, posed in the part frame. Rotating members follow the part. */
   public function workholding(setup:String, degrees:Float):Array<{id:String, part:Part}> {
-    var h = indexer.number("centreHeight"), out:Array<{id:String, part:Part}> = [], cache = new PosedParts();
+    final h = indexer.number("centreHeight"), out:Array<{id:String, part:Part}> = [], cache = PosedParts();
     defer cache.close();
-    var toPart = F.inverse(partFrame(setup, degrees)), rotating = F.inverse(partFrame(setup, 0));
+    final toPart = F.inverse(partFrame(setup, degrees)), rotating = F.inverse(partFrame(setup, 0));
     function add(id:String, role:String, pose:AssemblyFrame):Void {
-      var part = new MillIndexerPart(indexer.values().setToken("role", role).setNumber("grip",
+      final part = MillIndexerPart(indexer.values().setToken("role", role).setNumber("grip",
         ReferenceHousing.BAR / 2));
       out.push({id: id, part: cache.posed(part, pose)});
     }
@@ -299,29 +314,32 @@ class DrillTapLayout {
 
   /** Every tool on every feature at its index angle. */
   public function reaches():Array<ToolReach> {
-    var out:Array<ToolReach> = [];
+    final out:Array<ToolReach> = [];
     for (feature in housing.features) {
-      var setup = housing.setup(feature.setup), index:Null<Float> = setup.index(feature.approach);
+      final setup = housing.setup(feature.setup);
+      final index:Null<Float> = setup.index(feature.approach);
       if (index == null) throw '${feature.id} lies off its rotary plane';
-      var degrees:Float = index;
+      final degrees:Float = index;
       for (tool in tooling.toolsFor(feature)) {
-        var n = feature.approach, axisPoint = feature.entry;
+        final n = feature.approach;
+        var axisPoint = feature.entry;
         if (feature.kind == "contour") {
-          var radial = axisPoint.subtract(n.scale(axisPoint.dot(n))).normalized();
+          final radial = axisPoint.subtract(n.scale(axisPoint.dot(n))).normalized();
           axisPoint = axisPoint.add(radial.scale(tool.diameter / 2));
         }
         // Contours run down to the plane through A (the other half comes from the opposite index), the junction
         // blend down the drum's flank as far as the ball works it; the rest stop at their section depth.
-        var above = axisPoint.subtract(setup.centre).dot(n),
-          r = ReferenceHousing.RADIUS,
-          reach = DrillTapGuides.junctionReach();
-        var drop = switch feature.kind {
+        final above = axisPoint.subtract(setup.centre).dot(n);
+        final r = ReferenceHousing.RADIUS;
+        final reach = DrillTapGuides.junctionReach();
+        final drop = switch feature.kind {
           case "contour": above;
           case "blend": r - Math.sqrt(r * r - reach * reach);
           case _: feature.depth();
         };
-        var tip = axisPoint.subtract(n.scale(drop));
-        var frame = partFrame(feature.setup, degrees), placed = F.transformPoint(frame, tip.x, tip.y, tip.z);
+        final tip = axisPoint.subtract(n.scale(drop));
+        final frame = partFrame(feature.setup, degrees);
+        final placed = F.transformPoint(frame, tip.x, tip.y, tip.z);
         out.push({
           feature: feature,
           tool: tool,

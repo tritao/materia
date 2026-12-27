@@ -13,18 +13,12 @@ import materia.hardware.ContactSurfaceSpec.SurfaceResponseSpec;
  */
 class ContactSurface {
   public var friction:Array<Float>;
-  public var frictionDimensions:Int;
-  public var contactTimeConstant:Float;
-  public var contactDampingRatio:Float;
 
   public function new(?friction:Array<Float>,
-      frictionDimensions:Int = 0,
-      contactTimeConstant:Float = 0.0,
-      contactDampingRatio:Float = 0.0) {
+      public var frictionDimensions:Int = 0,
+      public var contactTimeConstant:Float = 0.0,
+      public var contactDampingRatio:Float = 0.0) {
     this.friction = friction ?? [0.0, 0.0, 0.0];
-    this.frictionDimensions = frictionDimensions;
-    this.contactTimeConstant = contactTimeConstant;
-    this.contactDampingRatio = contactDampingRatio;
   }
 
   public function validate():Null<String> {
@@ -46,7 +40,7 @@ class ContactSurface {
     return null;
   }
 
-  public static function fromSpec(spec:SurfaceResponseSpec):ContactSurface return new ContactSurface(spec.friction,
+  public static function fromSpec(spec:SurfaceResponseSpec):ContactSurface return ContactSurface(spec.friction,
     spec.frictionDimensions,
     spec.contactTimeConstant,
     spec.contactDampingRatio);
@@ -64,7 +58,6 @@ typedef ShapeContact = ContactFilter;
 
 /** One collision shape, posed in its link's frame. */
 class CollisionShape {
-  public var geometry:CollisionGeometry;
   public var inflation:Float = 0.0;
   /** Source identity, such as a CAD occurrence id. */
   public var name:String = "";
@@ -75,26 +68,32 @@ class CollisionShape {
   public var surface:Null<ContactSurface> = null;
   public var contact:ShapeContact = ShapeContact.Layers;
 
-  public function new(geometry:CollisionGeometry, ?position:Array<Float>, ?rotation:Array<Float>) {
+  public function new(public var geometry:CollisionGeometry, ?position:Array<Float>, ?rotation:Array<Float>) {
     if (geometry == null) throw "Collision shape geometry is required";
-    this.geometry = geometry;
     this.position = position ?? [0.0, 0.0, 0.0];
     this.rotation = rotation ?? [0.0, 0.0, 0.0, 1.0];
   }
 
   /** Convex vertices in the link frame, including this shape's pose. */
   public function convexVertices():Array<Float> {
-    var points = switch geometry {
+    final points = switch geometry {
       case Convex(value):
         value;
       case _:
         throw "Shape is not convex";
     };
-    var result:Array<Float> = [];
-    var qx = rotation[0], qy = rotation[1], qz = rotation[2], qw = rotation[3];
+    final result:Array<Float> = [];
+    final qx = rotation[0];
+    final qy = rotation[1];
+    final qz = rotation[2];
+    final qw = rotation[3];
     for (i in 0...(points.length / 3).toInt()) {
-      var x = points[3 * i], y = points[3 * i + 1], z = points[3 * i + 2];
-      var tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
+      final x = points[3 * i];
+      final y = points[3 * i + 1];
+      final z = points[3 * i + 2];
+      final tx = 2 * (qy * z - qz * y);
+      final ty = 2 * (qz * x - qx * z);
+      final tz = 2 * (qx * y - qy * x);
       result.push(position[0] + x + qw * tx + qy * tz - qz * ty);
       result.push(position[1] + y + qw * ty + qz * tx - qx * tz);
       result.push(position[2] + z + qw * tz + qx * ty - qy * tx);
@@ -106,7 +105,7 @@ class CollisionShape {
   public function validate():Null<String> {
     if (!Math.isFinite(inflation) || inflation < 0.0) return "collision inflation must be finite and non-negative";
     if (geometry == null) return "collision geometry is required";
-    var sizes = switch geometry {
+    final sizes = switch geometry {
       case Box(x, y, z):
         [x, y, z];
       case Sphere(radius):
@@ -142,7 +141,7 @@ class CollisionShape {
       norm += value * value;
     }
     if (Math.abs(norm - 1.0) > 1e-6) return "collision shape rotation must be a unit quaternion";
-    var surfaceValue = surface;
+    final surfaceValue = surface;
     return surfaceValue?.validate();
   }
 }

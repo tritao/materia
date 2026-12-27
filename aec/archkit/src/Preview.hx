@@ -16,12 +16,15 @@ class Preview {
 
   public static function svg(plan:Plan):String {
     final extent = PlanDrawing.bounds(plan.levels, plan.building.columns);
-    final left = extent.west, right = extent.east, top = extent.north, bottom = extent.south;
+    final left = extent.west;
+    final right = extent.east;
+    final top = extent.north;
+    final bottom = extent.south;
     final scale = (500.0 / (right * 1.0 - left).max(1.0)).min(400.0 / (top * 1.0 - bottom).max(1.0));
     final columns = plan.levels.length.min(2);
     final width = columns * 560 + 40;
     final height = ((plan.levels.length + 1) >> 1) * 530 + 164;
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append('<svg xmlns="http://www.w3.org/2000/svg" width="$width" height="$height" viewBox="0 0 $width $height" font-family="DejaVu Sans, sans-serif" fill="#183335">\n');
     out.append('<title>${xml(plan.label)} · Floor plans</title><rect width="100%" height="100%" fill="#fbfaf6"/>');
     out.append('<text x="50" y="38" font-size="12" letter-spacing="2" fill="#397361">MATERIA    /    ARCHKIT</text>');
@@ -40,7 +43,9 @@ class Preview {
       out.append('<text x="${x0+500}" y="${y0+26}" text-anchor="end" font-size="14">${Numbers.fixed(level.elevation/1000,2)} m  /  ${Numbers.fixed(level.areaM2(),1)} m²</text>');
       for (deck in level.decks) {
         for (p in deck.planParts()) {
-          final a = p.path[0], b = p.path[2], tint = p.id.contains(":derived:guard-") ? "#53677a" : "#e4ecec";
+          final a = p.path[0];
+          final b = p.path[2];
+          final tint = p.id.contains(":derived:guard-") ? "#53677a" : "#e4ecec";
           out.append('<rect x="${x(a.x)}" y="${y(b.y)}" width="${(b.x-a.x)*scale}" height="${(b.y-a.y)*scale}" fill="$tint"><title>${xml(p.label)}</title></rect>');
         }
       }
@@ -115,7 +120,7 @@ class Preview {
                 for (o in part.openings) {
                   final side = plan.door(o.id)?.swing == "out" ? o.inside : -o.inside;
                   drawOpening(o, part.depth * scale, part.depth,
-                    new PlanDrawing.OpeningSymbol(0, 0, o.hinge == "end" ? -1 : 1, side));
+                    PlanDrawing.OpeningSymbol(0, 0, o.hinge == "end" ? -1 : 1, side));
                 }
                 out.append('</g>');
               }
@@ -161,13 +166,15 @@ class Preview {
       }
       for (b in plan.building.beams) {
         if (b.spec.level == level.id) {
-          final bx = dx + (b.left - left) * scale, by = dy + (top - b.south - b.sizeY()) * scale;
+          final bx = dx + (b.left - left) * scale;
+          final by = dy + (top - b.south - b.sizeY()) * scale;
           out.append('<rect id="beam-${b.spec.id}" x="$bx" y="$by" width="${b.sizeX()*scale}" height="${b.sizeY()*scale}" fill="#55798b" fill-opacity="0.36"><title>${xml(b.spec.label)}</title></rect>');
         }
       }
       for (c in plan.building.columns) {
         if (c.crosses(level)) {
-          final w = c.width * scale, h = c.depth * scale;
+          final w = c.width * scale;
+          final h = c.depth * scale;
           out.append('<rect id="column-${level.id}-${c.id}" x="${x(c.x)-w/2}" y="${y(c.y)-h/2}" width="$w" height="$h" fill="#ad6b35"><title>${xml(c.label)}</title></rect>');
         }
       }
@@ -177,7 +184,7 @@ class Preview {
         final cy = cut.alongX ? y(cut.offset) : y(bottom) + 10;
         final line = cut.alongX ? 'M${x(left)} $cy H$cx' : 'M$cx ${y(top)} V$cy';
         final tag = if (cut.name.codePointCount() > 12) {
-          final cursor = new std.text.TextCursor(cut.name);
+          final cursor = std.text.TextCursor(cut.name);
           for (_ in 0...11) cursor.advance();
           cut.name.slice(cut.name.startIndex(), cursor.index()) + "…";
         } else {

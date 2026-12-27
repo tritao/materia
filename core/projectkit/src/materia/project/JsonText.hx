@@ -8,6 +8,6 @@ class JsonText {
   /** The value `text` holds; throws, naming `subject`, when it is not JSON. */
   public static function parse(text:String, subject:String):JsonValue return switch Json.parse(text) {
     case Ok(value): value;
-    case Err(error): throw new Exception('Invalid JSON in $subject: $error');
+    case Err(error): throw Exception('Invalid JSON in $subject: $error');
   };
 }

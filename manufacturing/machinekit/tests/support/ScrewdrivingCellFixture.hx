@@ -25,7 +25,6 @@ class ScrewdrivingCellFixture extends MachineAssembly {
   public final arm:RobotArmFixture;
   public final controller:TighteningController;
   public final presenter:ScrewPresenter;
-  public final fieldHeads:Bool;
   public final workSeatZMm:Float;
   static inline final DATUM_STOP_WIDTH = 80.0;
   public static inline final DATUM_BEVEL_RUN = 60.0;
@@ -42,32 +41,31 @@ class ScrewdrivingCellFixture extends MachineAssembly {
       presenterY:Float = -450,
       registrationDatums:Bool = false,
       bearingFitted:Bool = true,
-      fieldHeads:Bool = false,
+      public final fieldHeads:Bool = false,
       workSeatLiftMm:Float = 0) {
     super();
-    this.fieldHeads = fieldHeads;
     if (!Math.isFinite(workSeatLiftMm) || workSeatLiftMm < 0) throw "Fixture lift must be finite and nonnegative";
     workSeatZMm = RobotArmFixture.TABLE_TOP + workSeatLiftMm;
-    work = new FlangeBearingMount(bearing ?? DeepGrooveBearing.metric("608"),
+    work = FlangeBearingMount(bearing ?? DeepGrooveBearing.metric("608"),
       plateEdgeMargin,
       bearingFitted);
-    var fitted = bit ?? new ScrewdriverBit(work.flange.screw.screwDrive());
-    tool = blowSupply ? new machinekit.screwdriving.BlowFeedTool(fitted,
-      work.flange.screw, 14, 18, 200, 2500) : new ArmScrewdrivingTool(fitted);
-    arm = new RobotArmFixture(false, tool);
-    controller = new TighteningController();
+    final fitted = bit ?? ScrewdriverBit(work.flange.screw.screwDrive());
+    tool = blowSupply ? machinekit.screwdriving.BlowFeedTool(fitted,
+      work.flange.screw, 14, 18, 200, 2500) : ArmScrewdrivingTool(fitted);
+    arm = RobotArmFixture(false, tool);
+    controller = TighteningController();
     presenter = (automaticSupply
       || blowSupply)
-      ? new machinekit.screwdriving.AutomaticScrewPresenter(work.flange.screw) : new ScrewPresenter(work.flange.screw,
+      ? machinekit.screwdriving.AutomaticScrewPresenter(work.flange.screw) : ScrewPresenter(work.flange.screw,
       fieldHeads);
     group("Robot");
     include("arm", arm);
     group("Workholding");
-    addComponent("table", new ArmTable(700, 400, RobotArmFixture.TABLE_TOP), AssemblyFrames.translation(0, -520, 0));
+    addComponent("table", ArmTable(700, 400, RobotArmFixture.TABLE_TOP), AssemblyFrames.translation(0, -520, 0));
     group("Tool services");
     addComponent("controller", controller, AssemblyFrames.translation(-800, 200, 0));
     addComponent("vacuum",
-      new VacuumGenerator(60, null, machinekit.screwdriving.ScrewdrivingInterfaces.vacuum()),
+      VacuumGenerator(60, null, machinekit.screwdriving.ScrewdrivingInterfaces.vacuum()),
       AssemblyFrames.translation(-800, 350, 0));
     group("Workholding");
     include("work", work);
@@ -75,7 +73,7 @@ class ScrewdrivingCellFixture extends MachineAssembly {
     addMemberConnector("work/plate", "base", AssemblyFrames.axial(0, 0, 0));
     addMate("work-mount", "fixed", "table", "workSeat", "work/plate", "base");
     if (workSeatLiftMm > 0) {
-      addComponent("workSupport", new FixtureBlock(work.flange.housing.face, work.flange.housing.face, workSeatLiftMm));
+      addComponent("workSupport", FixtureBlock(work.flange.housing.face, work.flange.housing.face, workSeatLiftMm));
       addMemberConnector("table", "supportSeat", AssemblyFrames.axial(workX, 20, RobotArmFixture.TABLE_TOP));
       addMate("work-support-mount", "fixed", "table", "supportSeat", "workSupport", "mount");
     }
@@ -83,16 +81,16 @@ class ScrewdrivingCellFixture extends MachineAssembly {
       || fixtureHeight <= 0) {
       throw "Screwdriving fixture stops need a positive finite height";
     }
-    var fixtureWidth = registrationDatums ? DATUM_STOP_WIDTH : 20.0;
-    var stop = work.plate.width / 2 + fixtureWidth / 2 + (registrationDatums ? 10.0 : 0.0);
+    final fixtureWidth = registrationDatums ? DATUM_STOP_WIDTH : 20.0;
+    final stop = work.plate.width / 2 + fixtureWidth / 2 + (registrationDatums ? 10.0 : 0.0);
     for (side in [-1, 1]) {
-      var name = side < 0 ? "fixtureLeft" : "fixtureRight";
-      var fixture = registrationDatums ? new ScrewdrivingDatumStop(fixtureWidth,
+      final name = side < 0 ? "fixtureLeft" : "fixtureRight";
+      final fixture = registrationDatums ? ScrewdrivingDatumStop(fixtureWidth,
         work.plate.width,
         fixtureHeight + workSeatLiftMm,
         "steel",
         "Fixture",
-        side < 0) : new ArmBlock(fixtureWidth,
+        side < 0) : ArmBlock(fixtureWidth,
         work.plate.width,
         fixtureHeight + workSeatLiftMm,
         "steel",
@@ -124,22 +122,20 @@ class ScrewdrivingCellFixture extends MachineAssembly {
   public function configureSupplies():Void {}
 
   public function initializeState(state:cadkit.modeling.AssemblyState):Void {
-    var q = readyPose();
+    final q = readyPose();
     for (i in 0...q.length) state.setJoint('arm/j${i + 1}', q[i]);
   }
 }
 
 /** Registered examples use broad, top-accessible angled faces as explicit CAD datums. */
 private class ScrewdrivingDatumStop extends ArmBlock {
-  final innerX:Bool;
-  public function new(width:Float, depth:Float, height:Float, material:String, name:String, innerX:Bool) {
+  public function new(width:Float, depth:Float, height:Float, material:String, name:String, final innerX:Bool) {
     super(width, depth, height, material, name, true);
     if (width <= ScrewdrivingCellFixture.DATUM_BEVEL_RUN || height <= ScrewdrivingCellFixture.DATUM_BEVEL_DROP)
       throw "Screwdriver datum stop is too small for its chamfered reference face";
-    this.innerX = innerX;
   }
   override function get_bom():machinekit.component.BomItem {
-    var item = super.get_bom();
+    final item = super.get_bom();
     return {
       partNumber: "WORK-FIXTURE-" + machinekit.component.Dimension.format(width) + "x"
         + machinekit.component.Dimension.format(depth) + "x" + machinekit.component.Dimension.format(height)
@@ -162,7 +158,7 @@ private class ScrewdrivingDatumStop extends ArmBlock {
     };
   }
   override public function revisionFingerprint():Null<String> {
-    var parent = super.revisionFingerprint();
+    final parent = super.revisionFingerprint();
     if (parent == null) return null;
     return machinekit.component.BomRevision.fingerprint([
       parent,
@@ -172,23 +168,24 @@ private class ScrewdrivingDatumStop extends ArmBlock {
     ].join("|"), 1);
   }
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var block = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Block");
+    final block = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Block");
     if (detail == Envelope) return block;
-    var plane = innerX ? new Plane(new Vector(0, depth / 2, 0), Vector.X(),
-      new Vector(0, -1, 0)) : new Plane(new Vector(-width / 2, 0, 0),
+    final plane = innerX ? Plane(Vector(0, depth / 2, 0), Vector.X(),
+      Vector(0, -1, 0)) : Plane(Vector(-width / 2, 0, 0),
       Vector.Y(),
       Vector.X());
-    var run = ScrewdrivingCellFixture.DATUM_BEVEL_RUN, drop = ScrewdrivingCellFixture.DATUM_BEVEL_DROP;
-    var points = innerX ? [
-      new Vector(width / 2, height),
-      new Vector(width / 2, height - drop),
-      new Vector(width / 2 - run, height)
+    final run = ScrewdrivingCellFixture.DATUM_BEVEL_RUN;
+    final drop = ScrewdrivingCellFixture.DATUM_BEVEL_DROP;
+    final points = innerX ? [
+      Vector(width / 2, height),
+      Vector(width / 2, height - drop),
+      Vector(width / 2 - run, height)
     ] : [
-      new Vector(depth / 2, height),
-      new Vector(depth / 2, height - drop),
-      new Vector(depth / 2 - run, height)
+      Vector(depth / 2, height),
+      Vector(depth / 2, height - drop),
+      Vector(depth / 2 - run, height)
     ];
-    var wedge = b.label(b.extrude(b.polygon(points, plane), innerX ? depth : width), "Bevel");
+    final wedge = b.label(b.extrude(b.polygon(points, plane), innerX ? depth : width), "Bevel");
     return b.label(b.subtract(block, wedge), "Datum stop");
   }
 }

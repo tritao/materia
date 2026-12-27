@@ -30,39 +30,35 @@ class SkinnedModel {
 
   public final root:NodeId;
   public final primitiveNodes:Array<NodeId> = [];
-  public final instance:AnimationInstance;
 
-  final scene:Scene;
   final geometries:Array<Geometry> = [];
   final indices:Array<Bytes> = [];
   final texcoords:Array<Null<Bytes>> = [];
 
-  public function new(scene:Scene, instance:AnimationInstance, ?parent:NodeId, ?name:String) {
-    this.scene = scene;
-    this.instance = instance;
-    var asset = instance.asset;
-    var materials = createMaterials(scene, asset);
-    var fallback = scene.createMaterial();
+  public function new(final scene:Scene, public final instance:AnimationInstance, ?parent:NodeId, ?name:String) {
+    final asset = instance.asset;
+    final materials = createMaterials(scene, asset);
+    final fallback = scene.createMaterial();
     scene.setMaterialData(fallback, MaterialData.opaque(0.8, 0.8, 0.8));
 
     for (index in 0...asset.primitives.length) {
       indices.push(asset.readIndices(index));
       texcoords.push(asset.readTexcoords(index));
     }
-    var bounds = instance.bounds();
-    var data = [for (index in 0...asset.primitives.length)
+    final bounds = instance.bounds();
+    final data = [for (index in 0...asset.primitives.length)
       buildGeometryData(instance, indices[index], texcoords[index], index, bounds)];
     for (geometry in scene.createGeometryBatch(data)) geometries.push(geometry);
 
-    var transaction = scene.beginTransaction();
+    final transaction = scene.beginTransaction();
     defer transaction.dispose();
     root = transaction.createNode();
     if (parent != null) transaction.setParent(root, parent);
     transaction.setName(root, name ?? "Animated model");
     transaction.setTransform(root, Transform.identity());
     for (index in 0...asset.primitives.length) {
-      var primitive = asset.primitives[index];
-      var node = transaction.createNode();
+      final primitive = asset.primitives[index];
+      final node = transaction.createNode();
       transaction.setParent(node, root);
       transaction.setName(node, primitive.name);
       transaction.setGeometry(node, geometries[index]);
@@ -75,7 +71,7 @@ class SkinnedModel {
 
   /** Publishes the instance's current deformed geometry. Call after evaluating it. */
   public function update():Void {
-    var bounds = instance.bounds();
+    final bounds = instance.bounds();
     for (index in 0...geometries.length) scene.setGeometryData(geometries[index], geometryData(index, bounds));
   }
 
@@ -88,8 +84,8 @@ class SkinnedModel {
       uv:Null<Bytes>,
       index:Int,
       bounds:Array<Float>):GeometryData {
-    var vertexCount = instance.asset.primitives[index].vertexCount;
-    var data = new GeometryData().addStream(NksceneVertexSemantic.Position,
+    final vertexCount = instance.asset.primitives[index].vertexCount;
+    final data = GeometryData().addStream(NksceneVertexSemantic.Position,
       NksceneVertexFormat.Float32x3,
       instance.readPositions(index),
       vertexCount,
@@ -105,32 +101,32 @@ class SkinnedModel {
   }
 
   static function createMaterials(scene:Scene, asset:AnimationAsset):Array<Material> {
-    var textures:Array<Null<Texture>> = [];
-    var sampler = scene.createSampler();
-    scene.setSamplerData(sampler, new SamplerData());
+    final textures:Array<Null<Texture>> = [];
+    final sampler = scene.createSampler();
+    scene.setSamplerData(sampler, SamplerData());
     for (image in 0...asset.imageCount) {
-      var width = asset.imageWidth(image);
+      final width = asset.imageWidth(image);
       if (width == 0) {
         textures.push(null);
         continue;
       }
-      var sceneImage = scene.createImage();
-      scene.setImageData(sceneImage, new ImageData(width, asset.imageHeight(image)).setPixels(asset.readImage(image)));
-      var texture = scene.createTexture();
-      scene.setTextureData(texture, new TextureData(sceneImage));
+      final sceneImage = scene.createImage();
+      scene.setImageData(sceneImage, ImageData(width, asset.imageHeight(image)).setPixels(asset.readImage(image)));
+      final texture = scene.createTexture();
+      scene.setTextureData(texture, TextureData(sceneImage));
       textures.push(texture);
     }
-    var data:Array<MaterialData> = [];
+    final data:Array<MaterialData> = [];
     for (source in asset.materials) {
-      var color = source.baseColor;
-      var material = new MaterialData().setBaseColor(color[0],
+      final color = source.baseColor;
+      final material = MaterialData().setBaseColor(color[0],
         color[1], color[2],
         color[3]).setMetallic(source.metallic).setRoughness(source.roughness).setEmissive(source.emissive[0],
         source.emissive[1],
         source.emissive[2]).setAlphaMode(source.alphaMode).setDoubleSided(source.doubleSided);
       if (source.alphaMode == ALPHA_MASK) material.setAlphaCutoff(source.alphaCutoff);
       if (source.alphaMode == ALPHA_BLEND) material.setOpaque(false);
-      var baseTexture = source.baseColorImage >= 0 ? textures[source.baseColorImage] : null;
+      final baseTexture = source.baseColorImage >= 0 ? textures[source.baseColorImage] : null;
       if (baseTexture != null) material.setBaseColorTexture(baseTexture, sampler);
       data.push(material);
     }

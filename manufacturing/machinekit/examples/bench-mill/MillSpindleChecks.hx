@@ -22,36 +22,38 @@ class MillSpindleChecks {
   }
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6, '$label ($a vs $b)');
   public static function main():Void {
-    var reference = new BenchMill(false, false),
-      f = MillFramePreview.layout(reference),
-      l = MillFramePreview.zLayout(reference,
-        f);
-    var frame = BenchMillFrame.create(f, l, new MillXYStageLayout(f, l.spindleY, BenchMill.RAIL));
-    var assembly = MillFramePreview.concept(reference, frame);
+    final reference = BenchMill(false, false);
+    final f = MillFramePreview.layout(reference);
+    final l = MillFramePreview.zLayout(reference,
+      f);
+    final frame = BenchMillFrame.create(f, l, MillXYStageLayout(f, l.spindleY, BenchMill.RAIL));
+    final assembly = MillFramePreview.concept(reference, frame);
     assembly.validate();
     MillSpindleIntegrity.checkPayload(assembly, l).throwIfErrors();
     check(true, "actual payload and full XYZ stroke are clear");
     MillSpindleIntegrity.checkMotorRemoval(assembly, l.spindle.motorRemoval()).throwIfErrors();
     check(true, "motor withdraws upward 50 mm at nominal tension after drive disassembly");
-    var zero:Map<String, AssemblyFrame> = assembly.solvedPoses();
-    var motorPose = zero.get("spindle/motor");
+    final zero:Map<String, AssemblyFrame> = assembly.solvedPoses();
+    final motorPose = zero.get("spindle/motor");
     if (motorPose == null) throw "Missing solved pose for spindle/motor";
-    var cylinderMember = assembly.components().filter(m -> m.id == "spindle/cylinder")[0];
-    var compact = cylinderMember.component.geometry(), cb = PosedParts.boxOf(compact);
+    final cylinderMember = assembly.components().filter(m -> m.id == "spindle/cylinder")[0];
+    final compact = cylinderMember.component.geometry();
+    final cb = PosedParts.boxOf(compact);
     near(cb.maxX - cb.minX, MillDrawbarLayout.WIDTH, "compact cylinder width");
     near(cb.maxZ - cb.minZ, MillDrawbarLayout.HEIGHT, "compact cylinder height");
     for (role in ["piston", "pistonRod"]) {
-      var part = new MillPowerDrawbarPart(new machinekit.component.ComponentValues().setToken("role", role)).geometry();
+      final part = MillPowerDrawbarPart(machinekit.component.ComponentValues().setToken("role", role)).geometry();
       for (stroke in [MillDrawbarLayout.RELEASE_STROKE, MillDrawbarLayout.STUDY_STROKE]) {
-        var shifted = part.translated(new cadkit.modeling.Vector(0, 0, -stroke)), common = compact.intersect(shifted);
+        final shifted = part.translated(cadkit.modeling.Vector(0, 0, -stroke));
+        final common = compact.intersect(shifted);
         near(common.volume(), 0, 'compact $role clears cylinder at $stroke mm stroke');
         common.close();
         shifted.close();
       }
       part.close();
     }
-    var capProbe = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(5, cb.maxZ - 6, cb.maxZ - 2)),
-      capCommon = compact.intersect(capProbe);
+    final capProbe = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(5, cb.maxZ - 6, cb.maxZ - 2));
+    final capCommon = compact.intersect(capProbe);
     check(capCommon.volume() > 1, "upper pressure cap is closed above piston");
     capCommon.close();
     capProbe.close();
@@ -67,12 +69,12 @@ class MillSpindleChecks {
       < MillDrawbarLayout.CYLINDER_BOTTOM + MillDrawbarLayout.HEIGHT - MillDrawbarLayout.CAP,
       "retracted piston clears upper cap");
     near(motorPose.x, 0, "spindle motor lies on machine centerline");
-    var installedDrive = MillSpindleDrivePart.installed(l.headHeight);
+    final installedDrive = MillSpindleDrivePart.installed(l.headHeight);
     near(motorPose.y - l.spindleY, installedDrive.centres(), "selected motor sits behind release assembly");
     for (candidate in [assembly, MachineAssembly.decode(assembly.encode(), MillingComponents.registry())]) {
-      var model = new AssemblyModel("mm");
+      final model = AssemblyModel("mm");
       candidate.addTo(model, "");
-      var state = new AssemblyState(model.definition("bt30-package"));
+      final state = AssemblyState(model.definition("bt30-package"));
       state.setJoint("spindle/rotor-turn", 1.25);
       state.forwardKinematics();
       near(state.joint("spindle/motor-turn"),
@@ -80,7 +82,8 @@ class MillSpindleChecks {
         "motor follows selected belt ratio after recipe rebuild");
       state.setJoint("spindle/rotor-turn", 0);
       state.forwardKinematics();
-      var rod = state.worldPose("spindle/pistonRod").z, drawbar = state.worldPose("spindle/drawbar").z;
+      final rod = state.worldPose("spindle/pistonRod").z;
+      final drawbar = state.worldPose("spindle/drawbar").z;
       state.setJoint("spindle/drawbar-release", 4.5);
       state.setJoint("spindle/pistonRod-release", 6.5);
       state.forwardKinematics();
@@ -90,14 +93,14 @@ class MillSpindleChecks {
         state.worldPose("spindle/pistonRod").z + 287,
         "release rod contacts drawbar after gap take-up");
       near(state.worldPose("spindle/gripper").z, drawbar - 4.5, "gripper follows drawbar release");
-      var motionCache = new PosedParts();
+      final motionCache = PosedParts();
       for (movingId in ["spindle/piston", "spindle/pistonRod"]) {
-        var movingMember = candidate.components().filter(m -> m.id == movingId)[0];
-        var movingPart = motionCache.posed(movingMember.component, state.worldPose(movingId));
+        final movingMember = candidate.components().filter(m -> m.id == movingId)[0];
+        final movingPart = motionCache.posed(movingMember.component, state.worldPose(movingId));
         for (fixedId in ["spindle/cylinder", "spindle/reactionFrame", "spindle/rotor"]) {
-          var fixedMember = candidate.components().filter(m -> m.id == fixedId)[0];
-          var fixedPart = motionCache.posed(fixedMember.component, state.worldPose(fixedId));
-          var common = movingPart.intersect(fixedPart);
+          final fixedMember = candidate.components().filter(m -> m.id == fixedId)[0];
+          final fixedPart = motionCache.posed(fixedMember.component, state.worldPose(fixedId));
+          final common = movingPart.intersect(fixedPart);
           near(common.volume(), 0, 'release stroke clears $movingId/$fixedId');
           common.close();
           fixedPart.close();
@@ -105,20 +108,21 @@ class MillSpindleChecks {
         movingPart.close();
       }
       motionCache.close();
-      var zeroTool = state.worldPose("spindle/tool").z;
+      final zeroTool = state.worldPose("spindle/tool").z;
       state.setJoint("zAxis/z", l.lower);
       state.forwardKinematics();
       near(state.worldPose("spindle/tool").z, zeroTool + l.lower, "complete spindle follows Z");
       near(state.worldPose("spindle/tool").z,
-        (new MillXYStageLayout(f, l.spindleY, BenchMill.RAIL)).tableTop,
+        (MillXYStageLayout(f, l.spindleY, BenchMill.RAIL)).tableTop,
         "lower Z stop preserves original tool-tip/table datum");
     }
     for (adjustment in [-MillSpindleMotorLayout.ADJUSTMENT, MillSpindleMotorLayout.ADJUSTMENT]) {
-      var packageStudy = MillFramePreview.concept(reference, frame, new MillBeltSpindle(adjustment));
+      final packageStudy = MillFramePreview.concept(reference, frame, MillBeltSpindle(adjustment));
       MillSpindleIntegrity.checkPayload(packageStudy, l).throwIfErrors();
       check(true, "belt adjustment endpoint clears its carrier and guard");
     }
-    var cache = new PosedParts(), poses:Map<String, AssemblyFrame> = assembly.solvedPoses();
+    final cache = PosedParts();
+    final poses:Map<String, AssemblyFrame> = assembly.solvedPoses();
     for (pair in [
       ["zAxis/head", "spindle/motorCarrier"],
       ["spindle/motorCarrier", "spindle/motor"],
@@ -128,28 +132,30 @@ class MillSpindleChecks {
       ["spindle/reactionFrame", "spindle/cylinder"],
       ["spindle/beltGuard", "spindle/motorCarrier"]
     ]) {
-      var members = assembly.components(),
-        a = members.filter(m -> m.id == pair[0])[0],
-        b = members.filter(m -> m.id == pair[1])[0];
-      var poseA = poses.get(a.id), poseB = poses.get(b.id);
+      final members = assembly.components();
+      final a = members.filter(m -> m.id == pair[0])[0];
+      final b = members.filter(m -> m.id == pair[1])[0];
+      final poseA = poses.get(a.id);
+      final poseB = poses.get(b.id);
       if (poseA == null || poseB == null) throw 'Missing solved pose for ${pair[0]}/${pair[1]}';
-      var first = cache.posed(a.component, poseA), second = cache.posed(b.component, poseB);
+      final first = cache.posed(a.component, poseA);
+      final second = cache.posed(b.component, poseB);
       near(first.distance(second), 0, 'physical support ${pair[0]}/${pair[1]}');
       first.close();
       second.close();
     }
-    var carrierMember = assembly.components().filter(m -> m.id == "spindle/motorCarrier")[0];
-    var carrierPose = poses.get(carrierMember.id);
+    final carrierMember = assembly.components().filter(m -> m.id == "spindle/motorCarrier")[0];
+    final carrierPose = poses.get(carrierMember.id);
     if (carrierPose == null) throw 'Missing solved pose for ${carrierMember.id}';
-    var carrier = cache.posed(carrierMember.component, carrierPose);
+    final carrier = cache.posed(carrierMember.component, carrierPose);
     for (x in [-MillSpindleMotorLayout.FOOT_BOLT_X, MillSpindleMotorLayout.FOOT_BOLT_X]) {
       for (y in [
         MillSpindleMotorLayout.FOOT_BOLT_FRONT,
         MillSpindleMotorLayout.FOOT_BOLT_REAR
       ]) {
-        var tool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(3,
+        final tool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(3,
           l.headBottom + l.headHeight + 13, l.headBottom + l.headHeight + 110, x, l.spindleY + y));
-        var common = carrier.intersect(tool);
+        final common = carrier.intersect(tool);
         near(common.volume(), 0, "carrier anchor has vertical Allen-key access");
         common.close();
         tool.close();
@@ -157,9 +163,9 @@ class MillSpindleChecks {
     }
     for (member in assembly.components()) {
       if (member.id.startsWith("spindle/cylinderBolt")) {
-        var boltPose = poses.get(member.id);
+        final boltPose = poses.get(member.id);
         if (boltPose == null) throw 'Missing solved pose for ${member.id}';
-        var bolt = cache.posed(member.component, boltPose);
+        final bolt = cache.posed(member.component, boltPose);
         check(bolt.distance(carrier) >= 3, "compact cylinder bolt clears motor carrier by at least 3 mm");
         bolt.close();
       }
@@ -168,18 +174,20 @@ class MillSpindleChecks {
     cache.close();
     for (m in assembly.components()) {
       if (m.id.startsWith("spindle/")) {
-        var p = m.component.geometry();
+        final p = m.component.geometry();
         check(p.valid(), 'valid spindle solid ${m.id}');
         check(p.solidCount() == (m.id == "spindle/springs" ? 16 : 1), 'connected spindle part ${m.id}');
         p.close();
       }
     }
-    var probe = new MachineAssembly(), fixed = new MachineAssembly(), blocked = new MachineAssembly();
+    final probe = MachineAssembly();
+    final fixed = MachineAssembly();
+    final blocked = MachineAssembly();
     probe.addComponent("probe",
-      new MillPanel(20, 20, 20),
+      MillPanel(20, 20, 20),
       materia.assembly.AssemblyFrames.translation(0, l.spindleY, l.headBottom + l.headHeight + 150));
     fixed.addComponent("obstruction",
-      new MillPanel(20, 20, 20),
+      MillPanel(20, 20, 20),
       materia.assembly.AssemblyFrames.translation(0, l.spindleY, l.headBottom + l.headHeight - 50));
     blocked.include("spindle", probe);
     blocked.include("frame", fixed);

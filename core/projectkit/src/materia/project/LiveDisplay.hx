@@ -15,35 +15,27 @@ interface LiveInputs {
 
 /** What a model says about a display: the driver that fills it, the profile it serves and which joint feeds each of its signals. */
 class LiveDisplayConfig {
-  public final source:String;
-  public final profile:String;
   /** The joint (an assembly joint id) that feeds each signal the driver reads, by the driver's signal name. */
   public final bindings:Map<String, String>;
   /** Which output of the driver this display shows; empty for its main picture. */
   public final channel:String;
 
-  public function new(source:String, profile:String, bindings:Map<String, String>, channel:String = "") {
-    this.source = source;
-    this.profile = profile;
+  public function new(public final source:String, public final profile:String, bindings:Map<String, String>,
+      channel:String = "") {
     this.bindings = bindings;
     this.channel = channel;
   }
 
   public function joint(signal:String):String {
-    var joint = bindings.get(signal);
+    final joint = bindings.get(signal);
     return joint ?? "";
   }
 }
 
 /** A move a live device asks of the model: `delta` added to the position of `joint`, in the joint's display units (degrees or millimetres). */
 class LiveJog {
-  public final joint:String;
-  public final delta:Float;
 
-  public function new(joint:String, delta:Float) {
-    this.joint = joint;
-    this.delta = delta;
-  }
+  public function new(public final joint:String, public final delta:Float) {}
 }
 
 /** What fills a display in the scene while a simulation runs: a picture that changes. */
@@ -72,7 +64,7 @@ interface LiveDisplaySource {
 /** The drivers the editor can attach to a display, by the source name a model gives it (`SurfaceDetail.Display`). */
 class LiveDisplays {
   @:processWide("the display drivers the program links, guarded")
-  static final drivers = new std.thread.Guarded<Map<String, LiveDisplayConfig -> LiveDisplaySource>>([]);
+  static final drivers = std.thread.Guarded<Map<String, LiveDisplayConfig -> LiveDisplaySource>>([]);
 
   /** Makes `source` available; a package that knows how to drive a kind of display calls this once. */
   public static function register(source:String, make:(LiveDisplayConfig) -> LiveDisplaySource):Void {
@@ -81,7 +73,7 @@ class LiveDisplays {
 
   /** The driver for a display, or null when none is registered for its source. */
   public static function create(config:LiveDisplayConfig):Null<LiveDisplaySource> {
-    var make = driver(config.source);
+    final make = driver(config.source);
     return make == null ? null : make(config);
   }
 

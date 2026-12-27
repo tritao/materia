@@ -11,7 +11,7 @@ class PressCabinet extends MachineComponent {
   public function new() {
     super("PRESS-CABINET-350x400x205", "Press electrical cabinet with two trays", "steel", true);
     declareDrawingNumber("PRESS-CABINET");
-    addFacet(new ProcurementIntent(Make("steel fabrication and machining"), [
+    addFacet(ProcurementIntent(Make("steel fabrication and machining"), [
       ProcurementCodec.requirement("width", "mm", null, null, 350),
       ProcurementCodec.requirement("depth", "mm", null, null, 400),
       ProcurementCodec.requirement("height", "mm", null, null, 205)
@@ -29,13 +29,14 @@ class PressCabinet extends MachineComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var parts:Array<cadkit.parametric.Feature> = [
+    final parts:Array<cadkit.parametric.Feature> = [
       b.label(b.boxBetween(-175, 175, -200, 200, 0, 10), "floor"),
       b.label(b.boxBetween(-175, 175, -200, 200, 200, 205), "roof"),
       b.label(b.boxBetween(-170, 170, -195, 195, 100, 110), "upper-tray")
     ];
     for (side in [-1, 1]) {
-      var x = side * 172.5, y = side * 197.5;
+      final x = side * 172.5;
+      final y = side * 197.5;
       parts.push(b.label(b.boxBetween(x - 2.5, x + 2.5, -200, 200, 10, 200), side < 0 ? "left" : "right"));
       parts.push(b.label(b.boxBetween(-170, 170, y - 2.5, y + 2.5, 10, 200), side < 0 ? "front" : "rear"));
     }

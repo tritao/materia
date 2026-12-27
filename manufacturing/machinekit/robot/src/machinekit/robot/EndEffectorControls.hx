@@ -97,26 +97,13 @@ typedef ScrewdriverControl = {
  * depends on one.
  */
 class EndEffectorControls {
-  public final controls:Array<EndEffectorControl>;
-  public final vacuumSensor:Null<String>;
-  public final suctions:Array<SuctionContact>;
-  public final grippers:Array<GripperContact>;
-  public final arcs:Array<ArcTorchControl>;
-  public final drivers:Array<ScrewdriverControl>;
 
-  function new(controls:Array<EndEffectorControl>,
-      vacuumSensor:Null<String>,
-      suctions:Array<SuctionContact>,
-      grippers:Array<GripperContact>,
-      arcs:Array<ArcTorchControl>,
-      drivers:Array<ScrewdriverControl>) {
-    this.controls = controls;
-    this.vacuumSensor = vacuumSensor;
-    this.suctions = suctions;
-    this.grippers = grippers;
-    this.arcs = arcs;
-    this.drivers = drivers;
-  }
+  function new(public final controls:Array<EndEffectorControl>,
+      public final vacuumSensor:Null<String>,
+      public final suctions:Array<SuctionContact>,
+      public final grippers:Array<GripperContact>,
+      public final arcs:Array<ArcTorchControl>,
+      public final drivers:Array<ScrewdriverControl>) {}
 
   /** The first arc torch's channel, or null when the effector has none. */
   public function arcChannel():Null<String> return arcs.length == 0 ? null : arcs[0].channel;
@@ -145,14 +132,15 @@ class EndEffectorControls {
 
   public static function derive(configuration:EndEffector, prefix:String):EndEffectorControls {
     if (configuration == null) throw "End effector configuration is required";
-    var controls:Array<EndEffectorControl> = [];
-    var suctions:Array<SuctionContact> = [];
-    var grippers:Array<GripperContact> = [];
-    var arcs:Array<ArcTorchControl> = [];
-    var drivers:Array<ScrewdriverControl> = [];
+    final controls:Array<EndEffectorControl> = [];
+    final suctions:Array<SuctionContact> = [];
+    final grippers:Array<GripperContact> = [];
+    final arcs:Array<ArcTorchControl> = [];
+    final drivers:Array<ScrewdriverControl> = [];
     var sensorId:Null<String> = null;
-    var occurrences = materia.assembly.AssemblyDefinitionFlattener.flatten(configuration.definition()).occurrences;
-    var hasVacuum = false, hasLock = false;
+    final occurrences = materia.assembly.AssemblyDefinitionFlattener.flatten(configuration.definition()).occurrences;
+    var hasVacuum = false;
+    var hasLock = false;
     var hasExplicitVacuumValve = false;
     for (member in configuration.components()) {
       if (machinekit.pneumatic.VacuumValveFacet.of(member.component)
@@ -162,22 +150,23 @@ class EndEffectorControls {
     }
     for (member in configuration.components()) {
       for (facet in member.component.facets()) {
-        var name = '$prefix/${member.id}';
+        final name = '$prefix/${member.id}';
         switch facet {
           case grip is GripFacet:
             if (grip.openPort == grip.closePort) throw "Ambiguous gripper runtime ports";
             requireInlet(configuration, member.id, grip.openPort, [PortKind.Pneumatic, PortKind.Signal]);
             requireInlet(configuration, member.id, grip.closePort, [PortKind.Pneumatic, PortKind.Signal]);
             controls.push(Gripper('$name.close', member.id, grip.openPort, grip.closePort));
-            var owners = [for (occurrence in occurrences) if (occurrence.id == member.id) occurrence];
+            final owners = [for (occurrence in occurrences) if (occurrence.id == member.id) occurrence];
             if (owners.length != 1) throw "Gripper contact lost its CAD occurrence";
-            var scope = owners[0].includePath == null ? "" : owners[0].includePath;
-            var pads = [for (pad in grip.padMembers) scope == "" ? pad : scope + "/" + pad];
-            var envelope = [for (occurrence in occurrences) if ((occurrence.includePath ?? "") == scope) occurrence.id];
+            final scope = owners[0].includePath == null ? "" : owners[0].includePath;
+            final pads = [for (pad in grip.padMembers) scope == "" ? pad : scope + "/" + pad];
+            final envelope =
+              [for (occurrence in occurrences) if ((occurrence.includePath ?? "") == scope) occurrence.id];
             for (pad in pads) {
               if (!envelope.contains(pad)) throw 'Gripper has no CAD contact member "$pad"';
             }
-            var sensorParts:Array<String> = [];
+            final sensorParts:Array<String> = [];
             if (prefix != null && prefix != "") sensorParts.push(prefix);
             if (scope != "") sensorParts.push(scope);
             sensorParts.push(grip.graspSensor);
@@ -213,7 +202,7 @@ class EndEffectorControls {
           case sensor is machinekit.pneumatic.VacuumPressureSensorFacet:
             if (sensorId != null) throw "Ambiguous vacuum pressure sensors";
             requireInlet(configuration, member.id, sensor.vacuumPort, [PortKind.Vacuum]);
-            var signal = member.component.port(sensor.signalPort);
+            final signal = member.component.port(sensor.signalPort);
             if (signal.role != PortRole.Supply
               || signal.kind != PortKind.Signal) {
               throw 'Pressure sensor "$name" needs a signal supply';
@@ -224,11 +213,11 @@ class EndEffectorControls {
           case driver is machinekit.screwdriving.ScrewdriverFacet:
             requireInlet(configuration, member.id, driver.controlPort, [PortKind.Signal]);
             if (drivers.length > 0) throw "Ambiguous screwdriver runtime ports";
-            var bitMembers = [for (candidate in configuration.components()) if (candidate.component
+            final bitMembers = [for (candidate in configuration.components()) if (candidate.component
               == driver.bit) candidate.id];
             if (bitMembers.length != 1) throw 'Screwdriver "${member.id}" lost its unique CAD bit occurrence';
-            var parent = name.splitOnceLast("/")?.before;
-            var scope = parent == null ? "" : parent + "/";
+            final parent = name.splitOnceLast("/")?.before;
+            final scope = parent == null ? "" : parent + "/";
             controls.push(Driver('$name.drive',
               '$name.direction',
               '$name.program',
@@ -277,14 +266,14 @@ class EndEffectorControls {
       || suctions.length > 0)) {
       throw "A screwdriver cannot share its mounted end effector with another process tool";
     }
-    return new EndEffectorControls(controls, sensorId, suctions, grippers, arcs, drivers);
+    return EndEffectorControls(controls, sensorId, suctions, grippers, arcs, drivers);
   }
 
   static function requireInlet(configuration:EndEffector,
       instanceId:String, portName:String, allowed:Array<PortKind>):Void {
     for (member in configuration.components()) {
       if (member.id == instanceId) {
-        var port = member.component.port(portName);
+        final port = member.component.port(portName);
         if (port.role != PortRole.Consumer) throw 'Control port "$instanceId/$portName" must be a consumer';
         for (kind in allowed) {
           if (port.kind == kind) {

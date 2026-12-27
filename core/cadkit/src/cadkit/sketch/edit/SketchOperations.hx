@@ -28,24 +28,25 @@ class SketchOperations {
     arc that is left; crossed less it is deleted.
    */
   public static function trim(editor:SketchEditor, x:Float, y:Float, pixel:Float):SketchActionResult {
-    var solved = editor.solution();
+    final solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution to trim");
-    var solution:SolvedSketch = solved;
-    var draft = editor.peek();
-    var found = curveAt(draft, solution, x, y, pixel);
+    final solution:SolvedSketch = solved;
+    final draft = editor.peek();
+    final found = curveAt(draft, solution, x, y, pixel);
     if (found == null)
       return SketchActionResult.failure("click on a curve to trim");
-    var target:Found = found;
-    var maybeEntity = entityOf(draft, target.id);
+    final target:Found = found;
+    final maybeEntity = entityOf(draft, target.id);
     if (maybeEntity == null)
       return SketchActionResult.failure("click on a curve to trim");
-    var entity:SketchEntity = maybeEntity;
+    final entity:SketchEntity = maybeEntity;
     if (entity.kind == "spline")
       return SketchActionResult.failure("trimming a spline is not supported yet");
-    var whole = entity.kind == "circle" || entity.kind == "ellipse";
-    var cuts = cutsOf(draft, solution, target.id, whole);
-    var lower:Null<Cut> = null, upper:Null<Cut> = null;
+    final whole = entity.kind == "circle" || entity.kind == "ellipse";
+    final cuts = cutsOf(draft, solution, target.id, whole);
+    var lower:Null<Cut> = null;
+    var upper:Null<Cut> = null;
     for (cut in cuts) {
       if (cut.t < target.t && (lower == null || cut.t > lower.t))
         lower = cut;
@@ -56,12 +57,13 @@ class SketchOperations {
       if (cuts.length < 2)
         return editor.apply("Trim", function(d:ConstrainedSketch):Void deleteEntity(d, target.id));
       // Around the circle: the piece clicked lies between the cut before it and the cut after it, wrapping.
-      var before = lower ?? cuts[cuts.length - 1], after = upper ?? cuts[0];
+      final before = lower ?? cuts[cuts.length - 1];
+      final after = upper ?? cuts[0];
       return editor.apply("Trim", function(d:ConstrainedSketch):Void {
-        var w = new SketchDraftWriter(d);
-        var start = onCurve(w, after), end = onCurve(w, before);
+        final w = SketchDraftWriter(d);
+        final start = onCurve(w, after), end = onCurve(w, before);
         if (entity.kind == "ellipse") {
-          var major = entity.second;
+          final major = entity.second;
           if (major == null) throw "ellipse is missing major axis point";
           d.replaceEntity(SketchEntity.ellipseArc(target.id, entity.first, major, solution.radius(entity.id), start,
             end, false, entity.construction));
@@ -70,8 +72,9 @@ class SketchOperations {
         }
       });
     }
-    var ends = endsOf(entity);
-    var first = ends[0], last = ends[1];
+    final ends = endsOf(entity);
+    final first = ends[0];
+    final last = ends[1];
     final low = lower;
     final high = upper;
     if (low == null && high == null)
@@ -79,7 +82,7 @@ class SketchOperations {
     if (low == null && high != null) {
       final cut = high;
       return editor.apply("Trim", function(d:ConstrainedSketch):Void {
-        var p = onCurve(new SketchDraftWriter(d), cut);
+        final p = onCurve(SketchDraftWriter(d), cut);
         d.replaceEntity(withEnds(entity, p, last));
         dropIfUnused(d, first);
       });
@@ -87,7 +90,7 @@ class SketchOperations {
     if (high == null && low != null) {
       final cut = low;
       return editor.apply("Trim", function(d:ConstrainedSketch):Void {
-        var p = onCurve(new SketchDraftWriter(d), cut);
+        final p = onCurve(SketchDraftWriter(d), cut);
         d.replaceEntity(withEnds(entity, first, p));
         dropIfUnused(d, last);
       });
@@ -97,11 +100,11 @@ class SketchOperations {
     final cutLow = low;
     final cutHigh = high;
     return editor.apply("Trim", function(d:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(d);
-      var pLow = onCurve(w, cutLow), pHigh = onCurve(w, cutHigh);
+      final w = SketchDraftWriter(d);
+      final pLow = onCurve(w, cutLow), pHigh = onCurve(w, cutHigh);
       d.replaceEntity(withEnds(entity, first, pLow));
-      var second = withEnds(entity, pHigh, last);
-      var id = w.fresh(entity.kind);
+      final second = withEnds(entity, pHigh, last);
+      final id = w.fresh(entity.kind);
       d.addEntity(renamed(second, id));
       if (entity.kind == "arc" || entity.kind == "ellipseArc")
         w.equal(entity.id, id);
@@ -112,35 +115,35 @@ class SketchOperations {
 
   /** Divides the line or arc at the click into two, sharing a new point there (the halves stay collinear, or equal arcs of one centre). */
   public static function split(editor:SketchEditor, x:Float, y:Float, pixel:Float):SketchActionResult {
-    var solved = editor.solution();
+    final solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution to split");
-    var draft = editor.peek();
-    var found = curveAt(draft, solved, x, y, pixel);
+    final draft = editor.peek();
+    final found = curveAt(draft, solved, x, y, pixel);
     final target = found;
     if (target == null)
       return SketchActionResult.failure("click on a line or arc to split");
-    var maybeEntity = entityOf(draft, target.id);
+    final maybeEntity = entityOf(draft, target.id);
     if (maybeEntity == null || maybeEntity.kind == "circle" || maybeEntity.kind == "ellipse"
       || maybeEntity.kind == "ellipseArc" || maybeEntity.kind == "spline") {
       return SketchActionResult.failure(maybeEntity == null
         ? "click on a line or arc to split" : "only a line or an arc can be split");
     }
-    var entity:SketchEntity = maybeEntity;
-    var first:String = entity.kind == "line" ? entity.first : entity.second ?? throw "arc missing start point";
-    var last:String = (entity.kind == "line" ? entity.second : entity.third) ?? throw "entity missing end point";
+    final entity:SketchEntity = maybeEntity;
+    final first:String = entity.kind == "line" ? entity.first : entity.second ?? throw "arc missing start point";
+    final last:String = (entity.kind == "line" ? entity.second : entity.third) ?? throw "entity missing end point";
     final hitX = target.x;
     final hitY = target.y;
     for (id in [first, last]) {
-      var end = solved.viewPoint(id);
+      final end = solved.viewPoint(id);
       if (Math.abs(end[0] - hitX) + Math.abs(end[1] - hitY) < 1e-9)
         return SketchActionResult.failure("split inside the curve, away from its endpoints");
     }
     return editor.apply("Split", function(d:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(d);
-      var middle = w.point(hitX, hitY);
+      final w = SketchDraftWriter(d);
+      final middle = w.point(hitX, hitY);
       d.replaceEntity(withEnds(entity, first, middle));
-      var id = w.fresh(entity.kind);
+      final id = w.fresh(entity.kind);
       d.addEntity(renamed(withEnds(entity, middle, last), id));
       if (entity.kind == "line")
         w.add(SketchConstraint.collinear(w.fresh("collinear"), entity.id, id));
@@ -156,63 +159,67 @@ class SketchOperations {
     round its circle. Fails when there is nothing in the way.
    */
   public static function extend(editor:SketchEditor, x:Float, y:Float, pixel:Float):SketchActionResult {
-    var solved = editor.solution();
+    final solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution to extend");
-    var draft = editor.peek();
+    final draft = editor.peek();
     var best:Null<EndPick> = null;
-    var reach = REACH_PIXELS * pixel;
+    final reach = REACH_PIXELS * pixel;
     for (entity in draft.viewEntities()) {
       if (entity.kind == "circle" || entity.kind == "ellipse" || entity.kind == "ellipseArc" || entity.kind == "spline")
         continue;
-      var first:String = entity.kind == "line" ? entity.first : entity.second ?? throw "arc missing start point";
-      var last:String = (entity.kind == "line" ? entity.second : entity.third) ?? throw "entity missing end point";
+      final first:String = entity.kind == "line" ? entity.first : entity.second ?? throw "arc missing start point";
+      final last:String = (entity.kind == "line" ? entity.second : entity.third) ?? throw "entity missing end point";
       for (side in [0, 1]) {
-        var at = solved.viewPoint(side == 0 ? first : last);
-        var distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
+        final at = solved.viewPoint(side == 0 ? first : last);
+        final distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
         if (distance <= reach && (best == null || distance < best.distance))
-          best = new EndPick(entity, side == 1, distance);
+          best = EndPick(entity, side == 1, distance);
       }
     }
     final pick = best;
     if (pick == null)
       return SketchActionResult.failure("click near the end of a line or arc to extend it");
-    var entity = pick.entity;
-    var first:String = entity.kind == "line" ? entity.first : entity.second ?? throw "arc missing start point";
-    var last:String = (entity.kind == "line" ? entity.second : entity.third) ?? throw "entity missing end point";
-    var endId = pick.atEnd ? last : first, otherId = pick.atEnd ? first : last;
-    var end = solved.viewPoint(endId), other = solved.viewPoint(otherId);
+    final entity = pick.entity;
+    final first:String = entity.kind == "line" ? entity.first : entity.second ?? throw "arc missing start point";
+    final last:String = (entity.kind == "line" ? entity.second : entity.third) ?? throw "entity missing end point";
+    final endId = pick.atEnd ? last : first;
+    final otherId = pick.atEnd ? first : last;
+    final end = solved.viewPoint(endId);
+    final other = solved.viewPoint(otherId);
     // The curve the entity would follow, and what it meets beyond its end.
-    var specs = [for (spec in SketchGeometry.specsOf(draft, solved)) if (spec.id != entity.id) spec];
-    var reachAhead = extentOf(draft, solved) * 100 + 1e4;
+    final specs = [for (spec in SketchGeometry.specsOf(draft, solved)) if (spec.id != entity.id) spec];
+    final reachAhead = extentOf(draft, solved) * 100 + 1e4;
     var carrier:SketchCurveSpec;
     if (entity.kind == "line") {
-      var dx = end[0] - other[0], dy = end[1] - other[1], length = Math.sqrt(dx * dx + dy * dy);
+      final dx = end[0] - other[0];
+      final dy = end[1] - other[1];
+      final length = Math.sqrt(dx * dx + dy * dy);
       carrier = SketchCurveSpec.line("carrier", end[0], end[1], end[0] + dx / length * reachAhead,
         end[1] + dy / length * reachAhead);
     } else {
-      var center = solved.viewPoint(entity.first);
+      final center = solved.viewPoint(entity.first);
       carrier = SketchCurveSpec.circle("carrier", center[0], center[1], solved.radius(entity.id));
     }
     specs.push(carrier);
-    var geometry = SketchGeometry.fromSpecs(specs);
+    final geometry = SketchGeometry.fromSpecs(specs);
     var chosen:Null<Cut> = null;
     {
       defer geometry.close();
-      var travel = entity.kind == "arc" ? (entity.clockwise == pick.atEnd ? -1.0 : 1.0) : 1.0;
-      var from = entity.kind == "arc" ? Math.atan2(end[1] - solved.viewPoint(entity.first)[1],
+      final travel = entity.kind == "arc" ? (entity.clockwise == pick.atEnd ? -1.0 : 1.0) : 1.0;
+      final from = entity.kind == "arc" ? Math.atan2(end[1] - solved.viewPoint(entity.first)[1],
         end[0] - solved.viewPoint(entity.first)[0]) : 0.0;
       var ahead = Math.POSITIVE_INFINITY;
       for (hit in geometry.intersections()) {
         if (hit.overlap || (hit.first != "carrier" && hit.second != "carrier"))
           continue;
-        var carriedT = hit.first == "carrier" ? hit.firstT : hit.secondT;
-        var hitOther = hit.first == "carrier" ? hit.second : hit.first;
+        final carriedT = hit.first == "carrier" ? hit.firstT : hit.secondT;
+        final hitOther = hit.first == "carrier" ? hit.second : hit.first;
         var distance:Float;
         if (entity.kind == "line") {
           distance = carriedT * reachAhead;
         } else {
-          var center = solved.viewPoint(entity.first);
+          final center = solved.viewPoint(entity.first);
           var turn = travel * (Math.atan2(hit.y - center[1], hit.x - center[0]) - from);
           while (turn < 0) turn += 2 * Math.PI;
           while (turn >= 2 * Math.PI) turn -= 2 * Math.PI;
@@ -221,7 +228,7 @@ class SketchOperations {
         // Where the entity already ends is not "beyond".
         if (distance > (entity.kind == "line" ? 1e-9 * reachAhead : 1e-9) && distance < ahead) {
           ahead = distance;
-          chosen = new Cut(0, hit.x, hit.y, hitOther);
+          chosen = Cut(0, hit.x, hit.y, hitOther);
         }
       }
     }
@@ -231,7 +238,7 @@ class SketchOperations {
     final targetCut:Cut = cut;
     final atEnd = pick.atEnd;
     return editor.apply("Extend", function(d:ConstrainedSketch):Void {
-      var p = onCurve(new SketchDraftWriter(d), targetCut);
+      final p = onCurve(SketchDraftWriter(d), targetCut);
       d.replaceEntity(atEnd ? withEnds(entity, first, p) : withEnds(entity, p, last));
       dropIfUnused(d, endId);
     });
@@ -255,17 +262,17 @@ class SketchOperations {
 
   private static function corner(editor:SketchEditor, x:Float, y:Float, pixel:Float, size:Float, keepCorner:Bool,
       straight:Bool):SketchActionResult {
-    var solved = editor.solution();
+    final solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution");
-    var draft = editor.peek();
-    var name = straight ? "chamfer" : "fillet";
-    var reach = REACH_PIXELS * pixel;
+    final draft = editor.peek();
+    final name = straight ? "chamfer" : "fillet";
+    final reach = REACH_PIXELS * pixel;
     var cornerId:Null<String> = null;
     var best = Math.POSITIVE_INFINITY;
     for (point in draft.viewPoints()) {
-      var at = solved.viewPoint(point.id);
-      var distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
+      final at = solved.viewPoint(point.id);
+      final distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
       if (distance <= reach && distance < best) {
         best = distance;
         cornerId = point.id;
@@ -274,39 +281,42 @@ class SketchOperations {
     if (cornerId == null)
       return SketchActionResult.failure("click on a corner to " + name);
     final pid:String = cornerId;
-    var lines:Array<SketchEntity> = [];
+    final lines:Array<SketchEntity> = [];
     for (entity in draft.viewEntities()) {
       if (entity.pointIds().contains(pid))
         lines.push(entity);
     }
     if (lines.length != 2 || lines[0].kind != "line" || lines[1].kind != "line")
       return SketchActionResult.failure("a " + name + " needs a corner where exactly two lines meet");
-    var first = lines[0], second = lines[1];
-    var p = solved.viewPoint(pid);
-    var farOf = function(line:SketchEntity):String return line.first == pid
+    final first = lines[0];
+    final second = lines[1];
+    final p = solved.viewPoint(pid);
+    final farOf = function(line:SketchEntity):String return line.first == pid
       ? (line.second ?? throw "line missing end point") : line.first;
-    var a = solved.viewPoint(farOf(first)), b = solved.viewPoint(farOf(second));
-    var length1 = Math.sqrt((a[0] - p[0]) * (a[0] - p[0]) + (a[1] - p[1]) * (a[1] - p[1]));
-    var length2 = Math.sqrt((b[0] - p[0]) * (b[0] - p[0]) + (b[1] - p[1]) * (b[1] - p[1]));
+    final a = solved.viewPoint(farOf(first));
+    final b = solved.viewPoint(farOf(second));
+    final length1 = Math.sqrt((a[0] - p[0]) * (a[0] - p[0]) + (a[1] - p[1]) * (a[1] - p[1]));
+    final length2 = Math.sqrt((b[0] - p[0]) * (b[0] - p[0]) + (b[1] - p[1]) * (b[1] - p[1]));
     if (length1 < 1e-9 || length2 < 1e-9)
       return SketchActionResult.failure("the lines are too short to " + name);
-    var u1 = [(a[0] - p[0]) / length1, (a[1] - p[1]) / length1],
-      u2 = [(b[0] - p[0]) / length2, (b[1] - p[1]) / length2];
-    var cosine = u1[0] * u2[0] + u1[1] * u2[1];
-    var turn = u1[0] * u2[1] - u1[1] * u2[0];
+    final u1 = [(a[0] - p[0]) / length1, (a[1] - p[1]) / length1];
+    final u2 = [(b[0] - p[0]) / length2, (b[1] - p[1]) / length2];
+    final cosine = u1[0] * u2[0] + u1[1] * u2[1];
+    final turn = u1[0] * u2[1] - u1[1] * u2[0];
     if (Math.abs(turn) < 1e-9)
       return SketchActionResult.failure("the lines are parallel: there is no corner to " + name);
-    var angle = Math.acos(Math.max(-1.0, Math.min(1.0, cosine)));
-    var shorter = Math.min(length1, length2);
-    var radius = size > 0 || straight ? size : shorter / 4 * Math.tan(angle / 2);
+    final angle = Math.acos(Math.max(-1.0, Math.min(1.0, cosine)));
+    final shorter = Math.min(length1, length2);
+    final radius = size > 0 || straight ? size : shorter / 4 * Math.tan(angle / 2);
     // How far from the corner each line is cut back.
-    var cut:Float = straight ? (size > 0 ? size : shorter / 4) : radius / Math.tan(angle / 2);
+    final cut:Float = straight ? (size > 0 ? size : shorter / 4) : radius / Math.tan(angle / 2);
     if (cut >= shorter - 1e-9)
       return SketchActionResult.failure("the " + name + " is larger than the lines it cuts");
-    var t1 = [p[0] + u1[0] * cut, p[1] + u1[1] * cut], t2 = [p[0] + u2[0] * cut, p[1] + u2[1] * cut];
+    final t1 = [p[0] + u1[0] * cut, p[1] + u1[1] * cut];
+    final t2 = [p[0] + u2[0] * cut, p[1] + u2[1] * cut];
     return editor.apply(straight ? "Chamfer" : "Fillet", function(d:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(d);
-      var p1 = w.point(t1[0], t1[1]), p2 = w.point(t2[0], t2[1]);
+      final w = SketchDraftWriter(d);
+      final p1 = w.point(t1[0], t1[1]), p2 = w.point(t2[0], t2[1]);
       d.replaceEntity(first.first == pid ? SketchEntity.line(first.id, p1,
         first.second ?? throw "line missing end point", first.construction)
         : SketchEntity.line(first.id, first.first, p1, first.construction));
@@ -316,11 +326,11 @@ class SketchOperations {
       if (straight) {
         w.line(p1, p2);
       } else {
-        var bx = u1[0] + u2[0], by = u1[1] + u2[1], bl = Math.sqrt(bx * bx + by * by);
-        var reachCentre = radius / Math.sin(angle / 2);
-        var centre = w.point(p[0] + bx / bl * reachCentre, p[1] + by / bl * reachCentre);
+        final bx = u1[0] + u2[0], by = u1[1] + u2[1], bl = Math.sqrt(bx * bx + by * by);
+        final reachCentre = radius / Math.sin(angle / 2);
+        final centre = w.point(p[0] + bx / bl * reachCentre, p[1] + by / bl * reachCentre);
         // Both rays point away from the corner. The short arc turns opposite their cross product.
-        var arcId = w.arc(centre, p1, p2, turn > 0);
+        final arcId = w.arc(centre, p1, p2, turn > 0);
         w.tangent(arcId, first.id);
         w.tangent(arcId, second.id);
         w.radius(arcId, radius);
@@ -347,26 +357,26 @@ class SketchOperations {
    */
   public static function offset(editor:SketchEditor, x:Float, y:Float, pixel:Float, distance:Float, sideX:Float,
       sideY:Float):SketchActionResult {
-    var solved = editor.solution();
+    final solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution to offset");
-    var solution:SolvedSketch = solved;
-    var draft = editor.peek();
-    var found = curveAt(draft, solution, x, y, pixel);
+    final solution:SolvedSketch = solved;
+    final draft = editor.peek();
+    final found = curveAt(draft, solution, x, y, pixel);
     if (found == null)
       return SketchActionResult.failure("click on a curve to offset");
-    var picker = editor.picker();
-    var chain:Array<String> = picker?.chain(found.id) ?? [found.id];
+    final picker = editor.picker();
+    final chain:Array<String> = picker?.chain(found.id) ?? [found.id];
     var specs:Array<SketchCurveSpec> = [];
     try {
       // Measure against the selected chain even if another curve is closer to the second click.
-      var members = [for (id in chain) id => true];
-      var geometry = SketchGeometry.fromSpecs(SketchGeometry.specsOf(draft,
+      final members = [for (id in chain) id => true];
+      final geometry = SketchGeometry.fromSpecs(SketchGeometry.specsOf(draft,
         solution).filter(s -> members.exists(s.id)));
       defer geometry.close();
       var amount = distance;
       if (!(amount > 0)) {
-        var side = geometry.nearest(sideX, sideY, Math.POSITIVE_INFINITY);
+        final side = geometry.nearest(sideX, sideY, Math.POSITIVE_INFINITY);
         if (side == null)
           return SketchActionResult.failure("click on the side to offset to");
         amount = side.distance;
@@ -380,18 +390,18 @@ class SketchOperations {
     }
     if (specs.length == 0)
       return SketchActionResult.failure("nothing is left of the offset");
-    var made:Array<String> = [];
-    var result = editor.apply("Offset", function(d:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(d);
+    final made:Array<String> = [];
+    final result = editor.apply("Offset", function(d:ConstrainedSketch):Void {
+      final w = SketchDraftWriter(d);
       // Curves of the chain meet end to end: a point already made at the same place is shared.
-      var tolerance = 1e-7 * Math.max(1.0, extentOf(draft, solution));
-      var points:Array<{id:String, x:Float, y:Float}> = [];
-      var pointAt = function(px:Float, py:Float):String {
+      final tolerance = 1e-7 * Math.max(1.0, extentOf(draft, solution));
+      final points:Array<{id:String, x:Float, y:Float}> = [];
+      final pointAt = function(px:Float, py:Float):String {
         for (known in points) {
           if (Math.abs(known.x - px) < tolerance && Math.abs(known.y - py) < tolerance)
             return known.id;
         }
-        var id = w.point(px, py);
+        final id = w.point(px, py);
         points.push({id: id, x: px, y: py});
         return id;
       };
@@ -402,7 +412,7 @@ class SketchOperations {
         } else if (spec.kind == 2) {
           id = w.circle(w.point(spec.a, spec.b), spec.c);
         } else {
-          var centre = w.point(spec.a, spec.b);
+          final centre = w.point(spec.a, spec.b);
           id = w.arc(centre, pointAt(spec.a + spec.c * Math.cos(spec.d), spec.b + spec.c * Math.sin(spec.d)),
             pointAt(spec.a + spec.c * Math.cos(spec.e), spec.b + spec.c * Math.sin(spec.e)), spec.clockwise);
         }
@@ -428,33 +438,36 @@ class SketchOperations {
       continuity:String = "g1"):SketchActionResult {
     if (continuity != "g1" && continuity != "g2")
       return SketchActionResult.failure("continuity is g1 or g2");
-    var solved = editor.solution();
+    final solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution to blend");
-    var solution:SolvedSketch = solved;
-    var draft = editor.peek();
-    var first = endNear(draft, solution, ax, ay, pixel, null),
-      second = endNear(draft, solution, bx, by, pixel, first?.point);
+    final solution:SolvedSketch = solved;
+    final draft = editor.peek();
+    final first = endNear(draft, solution, ax, ay, pixel, null);
+    final second = endNear(draft, solution, bx, by, pixel, first?.point);
     if (first == null || second == null)
       return SketchActionResult.failure("click near the end of a line, arc or spline, then near the end of another");
-    var a:BlendEnd = first, b:BlendEnd = second;
-    var coordinates = function(id:String):Array<Float> return solution.viewPoint(id);
-    var stateA = SketchJoin.endState(a.entity, a.point, coordinates),
-      stateB = SketchJoin.endState(b.entity, b.point, coordinates);
-    var pa = solution.viewPoint(a.point), pb = solution.viewPoint(b.point);
-    var gap = Math.sqrt((pb[0] - pa[0]) * (pb[0] - pa[0]) + (pb[1] - pa[1]) * (pb[1] - pa[1]));
+    final a:BlendEnd = first;
+    final b:BlendEnd = second;
+    final coordinates = function(id:String):Array<Float> return solution.viewPoint(id);
+    final stateA = SketchJoin.endState(a.entity, a.point, coordinates);
+    final stateB = SketchJoin.endState(b.entity, b.point, coordinates);
+    final pa = solution.viewPoint(a.point);
+    final pb = solution.viewPoint(b.point);
+    final gap = Math.sqrt((pb[0] - pa[0]) * (pb[0] - pa[0]) + (pb[1] - pa[1]) * (pb[1] - pa[1]));
     if (gap < 1e-9)
       return SketchActionResult.failure("the two ends are the same place");
     // Each end's outgoing direction: away from its curve. The curvature vector's component along the left normal of that direction is the signed curvature of the blend there.
-    var out = function(state:Array<Float>):Array<Float> {
-      var length = Math.sqrt(state[0] * state[0] + state[1] * state[1]);
+    final out = function(state:Array<Float>):Array<Float> {
+      final length = Math.sqrt(state[0] * state[0] + state[1] * state[1]);
       return [-state[0] / length, -state[1] / length];
     };
-    var ta = out(stateA), tb = out(stateB);
-    var kappa = function(state:Array<Float>, t:Array<Float>):Float return state[2] * -t[1] + state[3] * t[0];
+    final ta = out(stateA);
+    final tb = out(stateB);
+    final kappa = function(state:Array<Float>, t:Array<Float>):Float return state[2] * -t[1] + state[3] * t[0];
     var controls:Array<Array<Float>> = [];
     if (continuity == "g1") {
-      var reach = gap / 3;
+      final reach = gap / 3;
       controls = [
         pa,
         [pa[0] + ta[0] * reach, pa[1] + ta[1] * reach],
@@ -462,24 +475,25 @@ class SketchOperations {
         pb
       ];
     } else {
-      var reach = gap / 4;
-      var shoulder = function(p:Array<Float>, t:Array<Float>, k:Float):Array<Array<Float>> {
-        var p1 = [p[0] + t[0] * reach, p[1] + t[1] * reach];
+      final reach = gap / 4;
+      final shoulder = function(p:Array<Float>, t:Array<Float>, k:Float):Array<Array<Float>> {
+        final p1 = [p[0] + t[0] * reach, p[1] + t[1] * reach];
         // P2 = P1 + reach t + beta n with beta = (5/4) kappa reach^2, so that the quintic has curvature kappa at its end.
-        var beta = 1.25 * k * reach * reach;
+        final beta = 1.25 * k * reach * reach;
         return [p1, [p1[0] + t[0] * reach - t[1] * beta, p1[1] + t[1] * reach + t[0] * beta]];
       };
-      var near = shoulder(pa, ta, kappa(stateA, ta)), far = shoulder(pb, tb, kappa(stateB, tb));
+      final near = shoulder(pa, ta, kappa(stateA, ta));
+      final far = shoulder(pb, tb, kappa(stateB, tb));
       controls = [pa, near[0], near[1], far[1], far[0], pb];
     }
     var created = "";
-    var result = editor.apply("Blend", function(d:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(d);
-      var ids:Array<String> = [a.point];
+    final result = editor.apply("Blend", function(d:ConstrainedSketch):Void {
+      final w = SketchDraftWriter(d);
+      final ids:Array<String> = [a.point];
       for (index in 1...controls.length - 1)
         ids.push(w.point(controls[index][0], controls[index][1]));
       ids.push(b.point);
-      var spline = w.spline(ids, controls.length - 1);
+      final spline = w.spline(ids, controls.length - 1);
       created = spline;
       w.add(continuity == "g1" ? SketchConstraint.g1(w.fresh("g1"), a.entity.id, spline,
         a.point) : SketchConstraint.g2(w.fresh("g2"), a.entity.id, spline, a.point));
@@ -496,17 +510,18 @@ class SketchOperations {
   /** The end point of a line, arc or spline nearest (x, y) within a few pixels, with one of its curves; `not` is a point to skip. */
   private static function endNear(draft:ConstrainedSketch, solved:SolvedSketch, x:Float, y:Float, pixel:Float,
       not:Null<String>):Null<BlendEnd> {
-    var reach = 2 * REACH_PIXELS * pixel, best = Math.POSITIVE_INFINITY;
+    final reach = 2 * REACH_PIXELS * pixel;
+    var best = Math.POSITIVE_INFINITY;
     var found:Null<BlendEnd> = null;
     for (entity in draft.viewEntities()) {
       for (id in SketchJoin.endsOf(entity)) {
         if (id == not)
           continue;
-        var at = solved.viewPoint(id);
-        var distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
+        final at = solved.viewPoint(id);
+        final distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
         if (distance <= reach && distance < best) {
           best = distance;
-          found = new BlendEnd(entity, id);
+          found = BlendEnd(entity, id);
         }
       }
     }
@@ -518,30 +533,30 @@ class SketchOperations {
   /** The entity under (x, y), the spot on it and where along it (0..1). */
   private static function curveAt(draft:ConstrainedSketch, solved:SolvedSketch, x:Float, y:Float,
       pixel:Float):Null<Found> {
-    var geometry = SketchGeometry.build(draft, solved);
+    final geometry = SketchGeometry.build(draft, solved);
     defer geometry.close();
-    var near = geometry.nearest(x, y, REACH_PIXELS * pixel);
-    return near == null ? null : new Found(near.entity, near.x, near.y, near.t);
+    final near = geometry.nearest(x, y, REACH_PIXELS * pixel);
+    return near == null ? null : Found(near.entity, near.x, near.y, near.t);
   }
 
   /** Where other curves cross the entity, by place along it (a curve that only touches an end of a line or arc is not a cut). */
   private static function cutsOf(draft:ConstrainedSketch, solved:SolvedSketch, id:String, circle:Bool):Array<Cut> {
-    var geometry = SketchGeometry.build(draft, solved);
-    var cuts:Array<Cut> = [];
+    final geometry = SketchGeometry.build(draft, solved);
+    final cuts:Array<Cut> = [];
     {
       defer geometry.close();
       for (hit in geometry.intersections()) {
         if (hit.overlap || (hit.first != id && hit.second != id))
           continue;
-        var t = hit.first == id ? hit.firstT : hit.secondT;
-        var other = hit.first == id ? hit.second : hit.first;
+        final t = hit.first == id ? hit.firstT : hit.secondT;
+        final other = hit.first == id ? hit.second : hit.first;
         if (!circle && (t < END || t > 1 - END))
           continue;
         var duplicate = false;
         for (known in cuts)
           duplicate = duplicate || Math.abs(known.t - t) < END;
         if (!duplicate)
-          cuts.push(new Cut(t, hit.x, hit.y, other));
+          cuts.push(Cut(t, hit.x, hit.y, other));
       }
     }
     cuts.sort((a, b) -> std.Comparison.compare(a.t, b.t));
@@ -550,7 +565,7 @@ class SketchOperations {
 
   /** A new point at the cut, held on the curve that makes it. */
   private static function onCurve(w:SketchDraftWriter, cut:Cut):String {
-    var id = w.point(cut.x, cut.y);
+    final id = w.point(cut.x, cut.y);
     w.pointOn(id, cut.other);
     return id;
   }
@@ -572,7 +587,7 @@ class SketchOperations {
       : SketchEntity.arc(entity.id, entity.first, first, last, entity.clockwise, entity.construction);
 
   private static function renamed(entity:SketchEntity, id:String):SketchEntity {
-    var ends = endsOf(entity);
+    final ends = endsOf(entity);
     return withEnds(entity, ends[0], ends[1]).withId(id);
   }
 
@@ -589,7 +604,7 @@ class SketchOperations {
 
   /** Removes an entity, and what only it used: the constraints that name it and the points no other entity or constraint needs. */
   public static function deleteEntity(draft:ConstrainedSketch, id:String):Void {
-    var entity = entityOf(draft, id);
+    final entity = entityOf(draft, id);
     if (entity == null)
       return;
     for (constraint in draft.constraints()) {
@@ -620,9 +635,10 @@ class SketchOperations {
   }
 
   private static function extentOf(draft:ConstrainedSketch, solved:SolvedSketch):Float {
-    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY], high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (point in draft.viewPoints()) {
-      var at = solved.viewPoint(point.id);
+      final at = solved.viewPoint(point.id);
       low = [Math.min(low[0], at[0]), Math.min(low[1], at[1])];
       high = [Math.max(high[0], at[0]), Math.max(high[1], at[1])];
     }
@@ -632,51 +648,21 @@ class SketchOperations {
 }
 
 private class Found {
-  public final id:String;
-  public final x:Float;
-  public final y:Float;
-  public final t:Float;
 
-  public function new(id:String, x:Float, y:Float, t:Float) {
-    this.id = id;
-    this.x = x;
-    this.y = y;
-    this.t = t;
-  }
+  public function new(public final id:String, public final x:Float, public final y:Float, public final t:Float) {}
 }
 
 private class Cut {
-  public final t:Float;
-  public final x:Float;
-  public final y:Float;
-  public final other:String;
 
-  public function new(t:Float, x:Float, y:Float, other:String) {
-    this.t = t;
-    this.x = x;
-    this.y = y;
-    this.other = other;
-  }
+  public function new(public final t:Float, public final x:Float, public final y:Float, public final other:String) {}
 }
 
 private class EndPick {
-  public final entity:SketchEntity;
-  public final atEnd:Bool;
-  public final distance:Float;
 
-  public function new(entity:SketchEntity, atEnd:Bool, distance:Float) {
-    this.entity = entity;
-    this.atEnd = atEnd;
-    this.distance = distance;
-  }
+  public function new(public final entity:SketchEntity, public final atEnd:Bool, public final distance:Float) {}
 }
 
 private class BlendEnd {
-  public final entity:SketchEntity;
-  public final point:String;
 
-  public function new(entity:SketchEntity, point:String) {
-    this.entity = entity;
-    this.point = point;
-  }
+  public function new(public final entity:SketchEntity, public final point:String) {}
 }

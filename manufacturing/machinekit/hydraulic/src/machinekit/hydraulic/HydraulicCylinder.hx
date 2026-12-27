@@ -16,13 +16,7 @@ import materia.assembly.AssemblyFrames;
  * Dimensions are mm; pressure is Pa and force is N. Setup owns the flow phase speeds.
  */
 class HydraulicCylinder extends MachineComponent implements CylinderSpec {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
-  public final bore:Float;
-  public final rod:Float;
-  public final stroke:Float;
-  public final wall:Float;
-  public final capLength:Float;
-  public final stemLength:Float;
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public var bodyLength:Float {
     get return stroke + 2 * capLength;
   }
@@ -30,8 +24,9 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
     get return bore + 2 * wall;
   }
 
-  public function new(bore:Float,
-      rod:Float, stroke:Float, wall:Float = 20, capLength:Float = 40, stemLength:Float = 50) {
+  public function new(public final bore:Float,
+      public final rod:Float, public final stroke:Float, public final wall:Float = 20,
+      public final capLength:Float = 40, public final stemLength:Float = 50) {
     if (!Math.isFinite(bore)
       || !Math.isFinite(rod) || !Math.isFinite(stroke) || !Math.isFinite(wall) || !Math.isFinite(capLength)
       || !Math.isFinite(stemLength) || !(bore > rod && rod > 0 && stroke > 0 && wall > 0 && capLength > 0
@@ -42,12 +37,6 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
       "Assumed double-acting press-brake cylinder body",
       "steel",
       true);
-    this.bore = bore;
-    this.rod = rod;
-    this.stroke = stroke;
-    this.wall = wall;
-    this.capLength = capLength;
-    this.stemLength = stemLength;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     if (!Math.isFinite(bodyLength + outerDiameter + stemLength)) throw "Hydraulic cylinder dimensions overflow";
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -77,15 +66,18 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
     return value;
   }
   public function movingRod():FluidCylinderRod {
-    return new FluidCylinderRod(Hydraulic, rod, stroke + capLength + stemLength, bom.partNumber);
+    return FluidCylinderRod(Hydraulic, rod, stroke + capLength + stemLength, bom.partNumber);
   }
   override public function hasGeometry():Bool return true;
   /** The barrel between its two end caps, bored for the piston and the rod bearing. Envelope detail keeps a plain barrel, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var r = outerDiameter / 2, neck = r - wall / 2, cap = capLength, top = bodyLength;
-    var barrel:cadkit.parametric.Feature = detail == Envelope ? b.cylinderZ(r, 0,
-      top) : new cadkit.parametric.recording.Outline(0, 0).line(r, 0).line(r, cap)
+    final r = outerDiameter / 2;
+    final neck = r - wall / 2;
+    final cap = capLength;
+    final top = bodyLength;
+    final barrel:cadkit.parametric.Feature = detail == Envelope ? b.cylinderZ(r, 0,
+      top) : cadkit.parametric.recording.Outline(0, 0).line(r, 0).line(r, cap)
       .line(neck, cap).line(neck, top - cap).line(r, top - cap).line(r, top).line(0, top).close().turned(b);
     return b.label(b.cutAll(b.label(barrel, "Barrel"),
       [machinekit.pneumatic.CylinderBores.record(b, bore, rod, cap, top, 1)]), "Bores");
@@ -93,7 +85,7 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
 
   override public function massGeometry():Null<Part> return geometry(Envelope);
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.pressbrake.hydraulic-cylinder",
+    return recipe.get(() -> ComponentType("machinekit.pressbrake.hydraulic-cylinder",
       [
         ComponentRecipeSupport.length("bore", 160),
         ComponentRecipeSupport.length("rod", 100),
@@ -102,7 +94,7 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
         ComponentRecipeSupport.length("capLength", 40),
         ComponentRecipeSupport.length("stemLength", 50)
       ],
-      v -> new HydraulicCylinder(v.number("bore"),
+      v -> HydraulicCylinder(v.number("bore"),
       v.number("rod"),
       v.number("stroke"),
       v.number("wall"),
@@ -112,7 +104,7 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
       .procured(_ -> Buy(null, null, null)).requiringInputs(["bore", "rod", "stroke"]));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("bore",
+  override public function values():ComponentValues return ComponentValues().setNumber("bore",
     bore).setNumber("rod",
     rod).setNumber("stroke",
     stroke).setNumber("wall",

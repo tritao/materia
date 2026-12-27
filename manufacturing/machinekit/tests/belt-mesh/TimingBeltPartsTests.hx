@@ -14,9 +14,10 @@ class TimingBeltPartsTests {
 
   /** Points by the millimetre square they lie in. */
   static function indexed(points:Array<Array<Float>>):Map<Int, Array<Array<Float>>> {
-    var result:Map<Int, Array<Array<Float>>> = new Map();
+    final result:Map<Int, Array<Array<Float>>> = Map();
     for (point in points) {
-      var key = bucket(point[0], point[1]), list = result.get(key);
+      final key = bucket(point[0], point[1]);
+      final list = result.get(key);
       if (list == null) result.set(key, [point]);
       else list.push(point);
     }
@@ -26,7 +27,7 @@ class TimingBeltPartsTests {
   static function near(points:Map<Int, Array<Array<Float>>>, point:Array<Float>, tolerance:Float):Bool {
     for (dx in -1...2) {
       for (dy in -1...2) {
-        var list = points.get(bucket(point[0] + dx, point[1] + dy));
+        final list = points.get(bucket(point[0] + dx, point[1] + dy));
         if (list != null) {
           for (other in list) {
             if (Math.abs(other[0] - point[0]) <= tolerance
@@ -42,9 +43,10 @@ class TimingBeltPartsTests {
 
   /** The placed corners of a part, in millimetres, and a check of its winding, normals and bounds. */
   static function placed(parts:TimingBeltParts, part:Int):Array<Array<Float>> {
-    var mesh = parts.meshes[part], at = parts.placements[part];
+    final mesh = parts.meshes[part];
+    final at = parts.placements[part];
     check(Math.abs(at.cos * at.cos + at.sin * at.sin - 1.0) < 1e-9, "a part is only turned and moved");
-    var local = [
+    final local = [
       for (vertex in 0...mesh.vertexCount) [for (axis in 0...3) mesh.positions.getFloat((vertex * 3 + axis) * 4)]
     ];
     for (corner in local) {
@@ -54,10 +56,13 @@ class TimingBeltPartsTests {
       }
     }
     for (triangle in 0...(mesh.indexCount / 3).toInt()) {
-      var index = [for (corner in 0...3) mesh.indices.getInt32((triangle * 3 + corner) * 4)];
-      var a = local[index[0]], b = local[index[1]], c = local[index[2]];
-      var u = [for (axis in 0...3) b[axis] - a[axis]], v = [for (axis in 0...3) c[axis] - a[axis]];
-      var n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      final index = [for (corner in 0...3) mesh.indices.getInt32((triangle * 3 + corner) * 4)];
+      final a = local[index[0]];
+      final b = local[index[1]];
+      final c = local[index[2]];
+      final u = [for (axis in 0...3) b[axis] - a[axis]];
+      final v = [for (axis in 0...3) c[axis] - a[axis]];
+      final n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
       var along = 0.0;
       for (axis in 0...3) along += n[axis] * mesh.normals.getFloat((index[0] * 3 + axis) * 4);
       check(along > 0.0, "faces wind round their normals");
@@ -73,56 +78,59 @@ class TimingBeltPartsTests {
 
   public static function main():Int {
     for (route in [
-      [new BeltWrap(0, 0, 10), new BeltWrap(200, 0, 10)],
-      [new BeltWrap(0, 0, 10), new BeltWrap(200, 0, 15), new BeltWrap(100, 150, 8)],
+      [BeltWrap(0, 0, 10), BeltWrap(200, 0, 10)],
+      [BeltWrap(0, 0, 10), BeltWrap(200, 0, 15), BeltWrap(100, 150, 8)],
       [
-        new BeltWrap(-66, 0, 6, 1),
-        new BeltWrap(88, -12, 6, -1),
-        new BeltWrap(100, -90, 6, 1),
-        new BeltWrap(100, 90, 6, 1),
-        new BeltWrap(-66, 90, 6, 1)
+        BeltWrap(-66, 0, 6, 1),
+        BeltWrap(88, -12, 6, -1),
+        BeltWrap(100, -90, 6, 1),
+        BeltWrap(100, 90, 6, 1),
+        BeltWrap(-66, 90, 6, 1)
       ]
     ]) {
       for (side in [
         -1,
         1
       ]) {
-        var belt = new TimingBelt(TimingBeltProfile.GT2, 9.0, route);
-        var parts = new TimingBeltParts(belt, side, belt.thickness, SCALE);
+        final belt = TimingBelt(TimingBeltProfile.GT2, 9.0, route);
+        final parts = TimingBeltParts(belt, side, belt.thickness, SCALE);
         check(parts.meshes.length == parts.placements.length && parts.meshes.length <= 1 + route.length * 4,
           "a belt is a band and at most two parts for each strand and wrap");
-        var meshes = parts.meshes.copy(), pitch = belt.length / belt.teeth;
+        final meshes = parts.meshes.copy();
+        final pitch = belt.length / belt.teeth;
         for (phase in [-3.17, 0.0, 0.7, 1.3, 2.0 - 1e-9, 5.17]) {
           parts.moveTo(phase);
           for (index in 0...meshes.length)
             check(parts.meshes[index] == meshes[index], "moving a belt keeps its meshes");
           check(parts.placements[0].x == 0.0 && parts.placements[0].sin == 0.0, "the band stays");
-          var teeth:Array<Array<Float>> = [];
+          final teeth:Array<Array<Float>> = [];
           for (part in 1...parts.meshes.length) {
             for (corner in placed(parts, part)) teeth.push(corner);
           }
-          var reference = TimingBeltMesh.build(belt, phase, side, belt.thickness);
-          var authored = [
+          final reference = TimingBeltMesh.build(belt, phase, side, belt.thickness);
+          final authored = [
             for (index in 0...(reference.positions.length / 3).toInt())
               [for (axis in 0...3) reference.positions[index * 3 + axis]]
           ];
           // A tooth is rigid, so one half on a wrap differs from the authored one bent round it by a little.
-          var tolerance = pitch * 0.05, present = indexed(teeth), expected = indexed(authored);
+          final tolerance = pitch * 0.05;
+          final present = indexed(teeth);
+          final expected = indexed(authored);
           for (corner in teeth) {
             check(near(expected, corner, tolerance),
               'a tooth lies where the authored mesh has none: $corner at phase $phase, side $side');
           }
           for (tooth in 0...belt.teeth) {
             for (fraction in [0.2, 0.35, 0.65, 0.8]) {
-              var point = belt.pointAt((phase / belt.pitch + tooth + fraction) * pitch);
-              var offset = belt.thickness * (fraction == 0.35 || fraction == 0.65 ? 0.65 : 0.1) * side;
+              final point = belt.pointAt((phase / belt.pitch + tooth + fraction) * pitch);
+              final offset = belt.thickness * (fraction == 0.35 || fraction == 0.65 ? 0.65 : 0.1) * side;
               for (height in [0.0, belt.width]) {
                 check(near(present, [point.x - point.dy * offset, point.y + point.dx * offset, height], tolerance),
                   'tooth $tooth is missing at phase $phase, side $side');
               }
             }
           }
-          var band = placed(parts, 0);
+          final band = placed(parts, 0);
           for (corner in band) {
             var nearest = false;
             for (offset in [-0.35, 0.1]) {
@@ -140,8 +148,9 @@ class TimingBeltPartsTests {
             }
             for (wrap in route) {
               for (offset in [-0.35, 0.1]) {
-                var dx = corner[0] - wrap.x, dy = corner[1] - wrap.y;
-                var radius = wrap.radius - offset * belt.thickness * side * wrap.side;
+                final dx = corner[0] - wrap.x;
+                final dy = corner[1] - wrap.y;
+                final radius = wrap.radius - offset * belt.thickness * side * wrap.side;
                 if (Math.abs(Math.sqrt(dx * dx + dy * dy) - radius) < 1e-3) nearest = true;
               }
             }

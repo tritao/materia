@@ -20,9 +20,8 @@ class CadSketchEditSession {
     get return draft.sketch;
   }
 
-  final owner:CadDocumentSession;
-
-  public function new(owner:CadDocumentSession, ?feature:ConstrainedSketchFeature, ?initialSketch:ConstrainedSketch) {
+  public function new(final owner:CadDocumentSession, ?feature:ConstrainedSketchFeature,
+      ?initialSketch:ConstrainedSketch) {
     if (owner == null || (feature == null
       && initialSketch == null)) {
       throw "CAD sketch edit sessions require an owner and a feature or draft";
@@ -31,13 +30,12 @@ class CadSketchEditSession {
       && feature.document != owner.document) {
       throw "constrained sketch feature belongs to a different CAD session";
     }
-    this.owner = owner;
     this.feature = feature;
     isNew = feature == null;
     var source = initialSketch;
     if (source == null && feature != null) source = feature.sketch();
     if (source == null) throw "CAD sketch edit sessions require an authored sketch";
-    draft = new SketchDraft(source);
+    draft = SketchDraft(source);
   }
 
   /** Solve an isolated edit while leaving the published document untouched. */
@@ -48,7 +46,7 @@ class CadSketchEditSession {
   /** Apply the current solved draft through document recompute and result publication. */
   public function apply():Void {
     ensureActive();
-    var target = feature;
+    final target = feature;
     if (target == null) throw "new sketch drafts must be applied through the editor document history";
     final targetFeature = target;
     if (!sketch.isSolved) throw "cannot apply a sketch draft with conflicting or invalid constraints";

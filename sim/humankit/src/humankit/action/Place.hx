@@ -14,7 +14,6 @@ class Place extends HumanActionBase {
   static inline final TOLERANCE = 0.005;
   public final target:Array<Float>;
   public final hands:Array<HumanLimb>;
-  public final ramp:Float;
   /** False once the part should be released by the simulation layer. */
   public private(set) var grip:Bool = true;
   /** True after the hands have reached the placing point. */
@@ -34,11 +33,10 @@ class Place extends HumanActionBase {
   /** How far the torso was pitched forward when the part went down. */
   var pitchWhenDown:Float = 0.0;
 
-  public function new(target:Array<Float>, hands:Array<HumanLimb>, ramp:Float = 0.35) {
+  public function new(target:Array<Float>, hands:Array<HumanLimb>, public final ramp:Float = 0.35) {
     super();
     this.target = target.copy();
     this.hands = hands.copy();
-    this.ramp = ramp;
   }
 
   override public function start(worker:HumanBody):Void {
@@ -52,17 +50,17 @@ class Place extends HumanActionBase {
     caps = [];
     previous = [];
     for (index in 0...hands.length) {
-      var hand = hands[index];
-      var wrist = worker.character.pose.bonePosition(hand == ArmL ? HandL : HandR);
+      final hand = hands[index];
+      final wrist = worker.character.pose.bonePosition(hand == ArmL ? HandL : HandR);
       if (wrist == null) {
         fail("Place needs a hand bone");
         return;
       }
-      var start = worker.toWorld(wrist);
+      final start = worker.toWorld(wrist);
       from.push(start);
       // First guess: carry the point's current offset from the wrist to the target.
-      var point = placedPoint(hand);
-      var goal = placeGoal(index);
+      final point = placedPoint(hand);
+      final goal = placeGoal(index);
       for (axis in 0...3) goal[axis] += start[axis] - point[axis];
       guesses.push(goal);
       caps.push(distance(start, point) + 0.1);
@@ -73,18 +71,18 @@ class Place extends HumanActionBase {
   }
 
   override public function advance(seconds:Float):Void {
-    var worker = requireWorker();
+    final worker = requireWorker();
     if (stage == 2) {
       // Keep the withdrawn reach until the caller has stepped clear. Releasing
       // IK here lets the idle or walking arm swing into the free part.
       elapsed += seconds;
-      var fraction = ramp == 0.0 ? 1.0 : Math.min(1.0, elapsed / ramp);
+      final fraction = ramp == 0.0 ? 1.0 : Math.min(1.0, elapsed / ramp);
       if (withdrawnFrom.length == 0) {
         // Where each wrist is against its shoulder as the part goes down, while the torso is still leaned.
         pitchWhenDown = worker.torsoPitch();
         for (index in 0...hands.length) {
-          var goal = worker.toModel(goals[index]);
-          var shoulder = worker.shoulderPosition(hands[index]);
+          final goal = worker.toModel(goals[index]);
+          final shoulder = worker.shoulderPosition(hands[index]);
           withdrawnFrom.push([for (axis in 0...3) goal[axis] - shoulder[axis]]);
         }
       }
@@ -92,8 +90,8 @@ class Place extends HumanActionBase {
         // Pull the wrist back toward the body, but never behind a hand's width in front of the
         // chest: a worker standing at the table has little room, and a wrist dragged through
         // the torso folds the arm into an elbow raised to the shoulder.
-        var from = turnedWithTorso(withdrawnFrom[index], worker.torsoPitch() - pitchWhenDown);
-        var back = Math.min(worker.posture.withdraw, Math.max(0.0, from[0] - worker.posture.minAhead)) * fraction;
+        final from = turnedWithTorso(withdrawnFrom[index], worker.torsoPitch() - pitchWhenDown);
+        final back = Math.min(worker.posture.withdraw, Math.max(0.0, from[0] - worker.posture.minAhead)) * fraction;
         // Against the shoulder, not the body's root, and turning with the torso: the torso straightens as the worker
         // steps away, and a point fixed in the root frame, or one that only follows the chest, ends up against
         // the shoulder, folding the arm into a flip or a bend sharper than an arm makes. Held to the shoulder the arm
@@ -106,8 +104,8 @@ class Place extends HumanActionBase {
     elapsed += seconds;
     var worst = 0.0;
     for (index in 0...hands.length) {
-      var hand = hands[index];
-      var solution = worker.solveReach(hand, placeGoal(index), () -> placedPoint(hand), guesses[index], caps[index]);
+      final hand = hands[index];
+      final solution = worker.solveReach(hand, placeGoal(index), () -> placedPoint(hand), guesses[index], caps[index]);
       if (solution.failure != null) {
         fail('Place target ${solution.failure}');
         return;
@@ -116,9 +114,10 @@ class Place extends HumanActionBase {
       goals[index] = solution.goal;
       worst = Math.max(worst, solution.error);
     }
-    var weight = stage == 1 || ramp == 0.0 ? 1.0 : Math.min(1.0, elapsed / ramp);
+    final weight = stage == 1 || ramp == 0.0 ? 1.0 : Math.min(1.0, elapsed / ramp);
     for (index in 0...hands.length) {
-      var start = from[index], goal = goals[index];
+      final start = from[index];
+      final goal = goals[index];
       worker.setReachWorld(hands[index], [for (axis in 0...3) start[axis] + (goal[axis] - start[axis]) * weight], 1.0);
     }
     if (stage == 0) {
@@ -134,8 +133,8 @@ class Place extends HumanActionBase {
     placementError = worst;
     var speed = 0.0;
     for (index in 0...hands.length) {
-      var point = placedPoint(hands[index]);
-      var last = previous[index];
+      final point = placedPoint(hands[index]);
+      final last = previous[index];
       if (last != null && seconds > 0.0) speed = Math.max(speed, distance(last, point) / seconds);
       previous[index] = point;
     }
@@ -156,23 +155,24 @@ class Place extends HumanActionBase {
 
   /** An offset from the chest turned about the body's side-to-side axis by `change` radians of forward pitch. */
   static function turnedWithTorso(offset:Array<Float>, change:Float):Array<Float> {
-    var cosine = Math.cos(change), sine = Math.sin(change);
+    final cosine = Math.cos(change);
+    final sine = Math.sin(change);
     return [offset[0] * cosine + offset[2] * sine, offset[1], -offset[0] * sine + offset[2] * cosine];
   }
 
   /** The point Place puts on target: the held object's point, else the palm. */
   function placedPoint(hand:HumanLimb):Array<Float> {
-    var worker = requireWorker();
-    var held = worker.heldPoint(hand);
+    final worker = requireWorker();
+    final held = worker.heldPoint(hand);
     return held ?? worker.gripPoint(hand);
   }
 
   /** One hand's target, spread across the object for two hands. */
   function placeGoal(index:Int):Array<Float> {
-    var worker = requireWorker();
-    var root = worker.rootTransform();
-    var side = hands[index] == ArmL ? 1.0 : -1.0;
-    var spread = hands.length == 2 ? worker.posture.handSpread : 0.0;
+    final worker = requireWorker();
+    final root = worker.rootTransform();
+    final side = hands[index] == ArmL ? 1.0 : -1.0;
+    final spread = hands.length == 2 ? worker.posture.handSpread : 0.0;
     return [target[0] + root[4] * side * spread, target[1] + root[5] * side * spread, target[2]];
   }
 

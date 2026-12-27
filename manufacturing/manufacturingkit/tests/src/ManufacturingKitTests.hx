@@ -2,7 +2,7 @@ import std.test.Shards;
 
 class ManufacturingKitTests {
   public static function main():Void {
-    var everything = Shards.run([
+    final everything = Shards.run([
       {name: "SheetCuttingTests", run: tests.SheetCuttingTests.run},
       {name: "FoundationModelTests", run: FoundationModelTests.main},
       {name: "CastingDraftSectionTests", run: CastingDraftSectionTests.main},

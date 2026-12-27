@@ -34,40 +34,26 @@ typedef MoonrakerUpload = {path:String, printStarted:Bool};
 
 /** One request, from when it is queued until it is answered, fails or is aborted. */
 class MoonrakerRequest {
-  public final lane:MoonrakerLane;
   /** Bytes of the body, and how many of them have gone out. */
   public final bodyBytes:Int;
   public private(set) var uploadedBytes = 0;
   /** Seconds it may take once it is sent. */
   public final timeout:Float;
-  internal final method:String;
-  internal final target:String;
-  internal final headers:Map<String, String>;
-  internal final body:Bytes;
-  internal final complete:(HttpResponse) -> Void;
-  internal final failed:Null<(MoonrakerError) -> Void>;
   internal var exchange:Null<HttpExchange> = null;
   internal var reply:Null<HttpResponse> = null;
   internal var failure:Null<MoonrakerError> = null;
   internal var deadline = 0.0;
 
-  internal function new(lane:MoonrakerLane,
-      method:String,
-      target:String,
-      headers:Map<String, String>,
-      body:Bytes,
+  internal function new(public final lane:MoonrakerLane,
+      internal final method:String,
+      internal final target:String,
+      internal final headers:Map<String, String>,
+      internal final body:Bytes,
       timeout:Float,
-      complete:(HttpResponse) -> Void,
-      failed:Null<(MoonrakerError) -> Void>) {
-    this.lane = lane;
-    this.method = method;
-    this.target = target;
-    this.headers = headers;
-    this.body = body;
+      internal final complete:(HttpResponse) -> Void,
+      internal final failed:Null<(MoonrakerError) -> Void>) {
     this.bodyBytes = body.length;
     this.timeout = timeout;
-    this.complete = complete;
-    this.failed = failed;
   }
 
   internal function setUploadedBytes(bytes:Int):Void uploadedBytes = bytes;
@@ -87,9 +73,6 @@ class MoonrakerRequest {
  */
 class MoonrakerClient implements std.Disposable {
   final client:HttpClient;
-  final secure:Bool;
-  public final host:String;
-  public final port:Int;
   /** Seconds a question may take. */
   public final timeout:Float;
   /** Seconds an order may take: Moonraker answers when the macro behind it has finished. */
@@ -119,18 +102,16 @@ class MoonrakerClient implements std.Disposable {
 
   static function fromHttpClient(host:String, port:Int, created:HttpClient, timeout:Float,
       secure:Bool):MoonrakerClient {
-    var instance = new MoonrakerClient(host, port, null, timeout, secure, created);
+    final instance = MoonrakerClient(host, port, null, timeout, secure, created);
     return instance;
   }
 
-  public function new(host:String, port:Int, events:Null<EventPump>, timeout:Float = 2.0, secure:Bool = false,
+  public function new(public final host:String, public final port:Int, events:Null<EventPump>, timeout:Float = 2.0,
+      final secure:Bool = false,
       ?existingClient:HttpClient) {
     if (!Math.isFinite(timeout) || timeout <= 0.0) throw "Invalid Moonraker timeout";
     if (host == null || host == "" || port <= 0 || port > 65535) throw "Invalid Moonraker endpoint";
-    this.host = host;
-    this.port = port;
     this.timeout = timeout;
-    this.secure = secure;
     if (existingClient != null) {
       client = existingClient;
     } else {
@@ -170,18 +151,18 @@ class MoonrakerClient implements std.Disposable {
       ?failed:(MoonrakerError) -> Void,
       ?lane:MoonrakerLane):std.Result<MoonrakerRequest, MoonrakerError> {
     if (closed || fault != null) return Err(Disconnected);
-    var chosen:MoonrakerLane = lane ?? MoonrakerLane.Query;
+    final chosen:MoonrakerLane = lane ?? MoonrakerLane.Query;
     if (queue.length >= 64 && chosen != MoonrakerLane.Urgent) return Err(QueueFull);
-    var headers = new Map<String, String>();
+    final headers = Map<String, String>();
     headers.set("Accept", accept);
     if (contentType != null) headers.set("Content-Type", contentType);
-    var content = body ?? Bytes.alloc(0);
-    var allowed = switch chosen {
+    final content = body ?? Bytes.alloc(0);
+    final allowed = switch chosen {
       case Query: timeout;
       case Action, Urgent: actionTimeout;
       case Transfer: transferTimeout(content.length);
     };
-    var request = new MoonrakerRequest(chosen, method, target, headers, content, allowed, complete, failed);
+    final request = MoonrakerRequest(chosen, method, target, headers, content, allowed, complete, failed);
     queue.push(request);
     return Ok(request);
   }
@@ -209,7 +190,7 @@ class MoonrakerClient implements std.Disposable {
   }
 
   static function stop(request:MoonrakerRequest):Void {
-    var exchange = request.exchange;
+    final exchange = request.exchange;
     request.exchange = null;
     exchange?.cancel();
   }
@@ -235,7 +216,7 @@ class MoonrakerClient implements std.Disposable {
   /** What the machine is doing now. */
   public function status(complete:(MoonrakerStatus) -> Void,
       ?failed:(MoonrakerError) -> Void):Void send("GET", MoonrakerStatus.QUERY, reply -> {
-        var read = MoonrakerStatus.parse(json(reply), lastStatus);
+        final read = MoonrakerStatus.parse(json(reply), lastStatus);
         lastStatus = read;
         complete(read);
       }, failed);
@@ -243,7 +224,7 @@ class MoonrakerClient implements std.Disposable {
   /** The server's own information (Klippy's state among it), as Moonraker's `result`. */
   public function serverInfo(complete:(Null<JsonObject>) -> Void,
       ?failed:(MoonrakerError) -> Void):Void send("GET", "/server/info", reply -> {
-        var root = json(reply).asObject();
+        final root = json(reply).asObject();
         complete(root?.object("result"));
       }, failed);
 
@@ -267,9 +248,9 @@ class MoonrakerClient implements std.Disposable {
       || filename.contains("\n")) {
       throw 'The file name "$filename" cannot be sent to the printer';
     }
-    var boundary = "----materia" + std.text.Format.hex(std.random.Random.fromEntropy().int(0x7fffffff),
+    final boundary = "----materia" + std.text.Format.hex(std.random.Random.fromEntropy().int(0x7fffffff),
       8).toUpperCase();
-    var body = new BytesBuffer();
+    final body = BytesBuffer();
     function field(name:String,
         value:String):Void body.addString('--$boundary\r\nContent-Disposition: form-data; name="$name"\r\n\r\n$value\r\n');
     field("root", root);
@@ -280,10 +261,10 @@ class MoonrakerClient implements std.Disposable {
     body.addString('\r\n--$boundary--\r\n');
     return sendBody("POST",
       "/server/files/upload", 'multipart/form-data; boundary=$boundary', body.getBytes(), reply -> {
-        var parsed = json(reply).asObject();
-        var item = parsed?.object("item");
-        var path = item?.string("path");
-        var started = parsed?.field("print_started");
+        final parsed = json(reply).asObject();
+        final item = parsed?.object("item");
+        final path = item?.string("path");
+        final started = parsed?.field("print_started");
         complete({
           path: path ?? filename,
           printStarted: started?.match(JsonValue.Bool(true)) ?? print
@@ -293,10 +274,11 @@ class MoonrakerClient implements std.Disposable {
 
   /** A query value with every byte outside the unreserved set as %XX (the name is UTF-8). */
   static function percentEncode(text:String):String {
-    var bytes = Bytes.ofString(text), out = new StringBuilder();
+    final bytes = Bytes.ofString(text);
+    final out = StringBuilder();
     for (index in 0...bytes.length) {
-      var code = bytes.get(index);
-      var plain = (code >= 48 && code <= 57) || (code >= 65
+      final code = bytes.get(index);
+      final plain = (code >= 48 && code <= 57) || (code >= 65
         && code <= 90) || (code >= 97 && code <= 122) || code == 45 || code == 46 || code == 95 || code == 126;
       if (plain) out.appendChar(code);
       else out.append("%" + std.text.Format.hex(code, 2).toUpperCase());
@@ -317,7 +299,7 @@ class MoonrakerClient implements std.Disposable {
       ?failed:(MoonrakerError) -> Void):Void {
     if (root != "config" && root != "gcodes") throw "Download requires an explicit config or gcodes root";
     if (path == null || path == "") throw "Download needs a relative file path";
-    var segments = path.split("/");
+    final segments = path.split("/");
     for (segment in segments) {
       if (segment == "" || segment == "."
         || segment == ".." || segment.contains("\\")) {
@@ -355,12 +337,12 @@ class MoonrakerClient implements std.Disposable {
   public function runningConfig(complete:{settings:Null<JsonObject>, warnings:Array<JsonValue>}->Void,
       ?failed:(MoonrakerError) -> Void):Void send("GET",
     "/printer/objects/query?configfile=settings,warnings", reply -> {
-      var root = json(reply).asObject();
-      var result = root?.object("result");
-      var status = result?.object("status");
-      var file = status?.object("configfile");
+      final root = json(reply).asObject();
+      final result = root?.object("result");
+      final status = result?.object("status");
+      final file = status?.object("configfile");
       if (file == null) throw "Moonraker reply has no configfile";
-      var warnings = file.array("warnings");
+      final warnings = file.array("warnings");
       complete({settings: file.object("settings"), warnings: warnings ?? []});
     }, failed);
 
@@ -394,14 +376,14 @@ class MoonrakerClient implements std.Disposable {
   }
 
   function fail(error:MoonrakerError):std.Result<Bool, MoonrakerError> {
-    var outstanding = running.concat(queue);
+    final outstanding = running.concat(queue);
     faultError = error;
     fault = MoonrakerErrors.format(error);
     try close() catch (_:Exception) {
       // Already tearing down after a link failure; a close error cannot change the outcome.
     }
     for (request in outstanding) {
-      var failed = request.failed;
+      final failed = request.failed;
       if (failed != null) {
         try failed(error) catch (_:Exception) {
           // One callback failing must not prevent the remaining queued requests from failing.
@@ -414,13 +396,14 @@ class MoonrakerClient implements std.Disposable {
   /** Ends one request with why it failed; the client goes on. */
   function reject(request:MoonrakerRequest, error:MoonrakerError):Void {
     lastFailure = error;
-    var failed = request.failed;
+    final failed = request.failed;
     if (failed != null) failed(error);
   }
 
   /** Gives a request its reply or its failure, if either has come by `now`. */
   function settle(request:MoonrakerRequest, now:Float):Void {
-    var reply = request.reply, failure = request.failure;
+    final reply = request.reply;
+    var failure = request.failure;
     if (reply == null && failure == null) {
       if (now < request.deadline) return;
       failure = Timeout;
@@ -453,7 +436,7 @@ class MoonrakerClient implements std.Disposable {
   }
 
   function dispatch(next:MoonrakerRequest, now:Float):Void {
-    var method = switch next.method {
+    final method = switch next.method {
       case "GET": HttpMethod.Get;
       case "POST": HttpMethod.Post;
       case "PUT": HttpMethod.Put;
@@ -467,13 +450,13 @@ class MoonrakerClient implements std.Disposable {
     };
     next.deadline = now + next.timeout;
     running.push(next);
-    var authority = (host.contains(":") ? "[" + host + "]" : host) + ":" + port;
-    var request = new HttpRequest(method, (secure ? "https://" : "http://") + authority + next.target);
+    final authority = (host.contains(":") ? "[" + host + "]" : host) + ":" + port;
+    final request = HttpRequest(method, (secure ? "https://" : "http://") + authority + next.target);
     for (name => value in next.headers) request.header(name, value);
     request.body = next.body;
     request.timeoutSeconds = next.timeout;
     request.maxResponseBytes = 64 * 1024 * 1024;
-    var sent = client.send(request);
+    final sent = client.send(request);
     next.exchange = sent;
     sent.onProgress(progress -> next.setUploadedBytes(progress.uploaded.toInt()));
     sent.complete.onComplete(outcome -> {
@@ -481,9 +464,9 @@ class MoonrakerClient implements std.Disposable {
       next.exchange = null;
       switch outcome {
         case Success(Ok(response)):
-          var headers = new Map<String, String>();
+          final headers = Map<String, String>();
           for (header in response.headers) headers.set(header.name, header.value);
-          next.reply = new HttpResponse(response.statusCode, "", headers, response.body);
+          next.reply = HttpResponse(response.statusCode, "", headers, response.body);
         case Success(Err(Network(TimedOut))):
           next.failure = Timeout;
         case Success(Err(error)):
@@ -497,7 +480,7 @@ class MoonrakerClient implements std.Disposable {
 
   /** Moves the conversation on and returns `Err` when the client faults. */
   public function tryPoll(now:Float):std.Result<Bool, MoonrakerError> {
-    var existing = faultError;
+    final existing = faultError;
     if (existing != null) return Err(existing);
     if (closed) return Err(Disconnected);
     try {
@@ -515,7 +498,7 @@ class MoonrakerClient implements std.Disposable {
     } catch (error:Exception) {
       return fail(Protocol(error.message));
     }
-    var ended = faultError;
+    final ended = faultError;
     return ended == null ? Ok(true) : Err(ended);
   }
 

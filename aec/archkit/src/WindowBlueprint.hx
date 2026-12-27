@@ -52,20 +52,20 @@ class WindowBlueprint {
   public static function descriptor():ComponentDescriptor {
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<WindowBlueprintParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid WindowBlueprintParams: $error');
+      case Err(error): throw Exception('Invalid WindowBlueprintParams: $error');
     };
     final hostInputs = [
-      new HostInputSpec("wallDepth", "quantity:length", true, "Total thickness of the hosting wall"),
-      new HostInputSpec("wallOpeningWidth", "quantity:length", false, "Available clear width in the hosting wall"),
-      new HostInputSpec("wallOpeningHeight", "quantity:length", false, "Available clear height in the hosting wall"),
-      new HostInputSpec("wallFace", "String", false, "Exterior wall orientation or face context")
+      HostInputSpec("wallDepth", "quantity:length", true, "Total thickness of the hosting wall"),
+      HostInputSpec("wallOpeningWidth", "quantity:length", false, "Available clear width in the hosting wall"),
+      HostInputSpec("wallOpeningHeight", "quantity:length", false, "Available clear height in the hosting wall"),
+      HostInputSpec("wallFace", "String", false, "Exterior wall orientation or face context")
     ];
-    return new ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, hostInputs, build, describe);
+    return ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, hostInputs, build, describe);
   }
 
   public static function host(wallDepth:Float, ?wallOpeningWidth:Float, ?wallOpeningHeight:Float,
       ?wallFace:String):Map<String, Value> {
-    final values = new Map<String, Value>();
+    final values = Map<String, Value>();
     values.set("wallDepth", Number(wallDepth, "length"));
     if (wallOpeningWidth != null) values.set("wallOpeningWidth", Number(wallOpeningWidth, "length"));
     if (wallOpeningHeight != null) values.set("wallOpeningHeight", Number(wallOpeningHeight, "length"));
@@ -76,7 +76,7 @@ class WindowBlueprint {
   static function describe(inputs:Map<String, Value>, host:Map<String, Value>):InterfaceState {
     final operation = readText(inputs, "operation") ?? "fixed";
     final framePosition = readText(inputs, "framePosition") ?? "centre";
-    final controls = new Map<String, FieldControl>();
+    final controls = Map<String, FieldControl>();
 
     final widthBounds = switch operation {
       case "casement": {min: 450.0, max: 1800.0};
@@ -100,17 +100,17 @@ class WindowBlueprint {
     };
 
     controls.set("width",
-      new FieldControl(new ParameterHints([], widthBounds.min, widthBounds.max), true, true, Number(1200.0, "length")));
+      FieldControl(ParameterHints([], widthBounds.min, widthBounds.max), true, true, Number(1200.0, "length")));
     controls.set("height",
-      new FieldControl(new ParameterHints([], heightBounds.min, heightBounds.max), true, true,
+      FieldControl(ParameterHints([], heightBounds.min, heightBounds.max), true, true,
       Number(1200.0, "length")));
     controls.set("mullions",
-      new FieldControl(new ParameterHints([], 0.0, maxMullions), true, true, Number(0.0, "")));
+      FieldControl(ParameterHints([], 0.0, maxMullions), true, true, Number(0.0, "")));
     controls.set("transoms",
-      new FieldControl(new ParameterHints([], 0.0, maxTransoms), true, true, Number(0.0, "")));
+      FieldControl(ParameterHints([], 0.0, maxTransoms), true, true, Number(0.0, "")));
     final customPos = framePosition == "custom";
     controls.set("setback",
-      new FieldControl(new ParameterHints([], 0.0, 350.0), customPos, customPos, Number(0.0, "length")));
+      FieldControl(ParameterHints([], 0.0, 350.0), customPos, customPos, Number(0.0, "length")));
 
     final findings:Array<ComponentDiagnostic> = [];
     if (decodeParams(inputs) is Ok(params)) {
@@ -118,7 +118,7 @@ class WindowBlueprint {
       final wallDepth = readLength(host, "wallDepth");
       collectFindings(params, opening, wallDepth, host, findings);
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(inputs:Map<String, Value>, host:Map<String, Value>):Result<Blueprint, String> {
@@ -214,7 +214,7 @@ class WindowBlueprint {
 
     // Schedule facet captures authored type properties only (independent of wallDepth)
     // so ADR-001 type schedule grouping stays identical across wall depths.
-    final scheduleFacet = new BlueprintFacet("archkit.opening-schedule", [
+    final scheduleFacet = BlueprintFacet("archkit.opening-schedule", [
       "kind" => Text("window"),
       "width" => Number(widthMm, "length"),
       "height" => Number(heightMm, "length"),
@@ -249,9 +249,9 @@ class WindowBlueprint {
       "fitsWall" => Boolean(opening.detailProblem(wallDepth) == null)
     ];
     if (wallFace != null) wallFitFields.set("wallFace", Text(wallFace));
-    final wallFitFacet = new BlueprintFacet("archkit.wall-fit", wallFitFields);
+    final wallFitFacet = BlueprintFacet("archkit.wall-fit", wallFitFields);
 
-    final materialFacet = new BlueprintFacet("materialkit.material", [
+    final materialFacet = BlueprintFacet("materialkit.material", [
       "id" => Text(materialId(params.frameFinish)),
       "finish" => Text(params.frameFinish),
       "role" => Text("frame")
@@ -260,7 +260,7 @@ class WindowBlueprint {
     final totalArea = widthMm * heightMm;
     final glazingAreaMm2 = clearWidth * clearHeight;
     final frameFraction = totalArea > 0.0 ? Math.max(0.0, 1.0 - glazingAreaMm2 / totalArea) : 1.0;
-    final thermalFacet = new BlueprintFacet("archkit.thermal", [
+    final thermalFacet = BlueprintFacet("archkit.thermal", [
       "uValue" => Number(thermalUValue(params.frameFinish, params.operation), ""),
       "glazingType" => Text("double-low-e"),
       "gValue" => Number(0.50, ""),
@@ -268,7 +268,7 @@ class WindowBlueprint {
       "frameFraction" => Number(frameFraction, "")
     ]);
 
-    final ifcFacet = new BlueprintFacet("archkit.ifc", [
+    final ifcFacet = BlueprintFacet("archkit.ifc", [
       "entity" => Text("IfcWindow"),
       "predefinedType" => Text("WINDOW"),
       "partitioningType" => Text(ifcPartitioningType(mullionCount, transomCount, params.operation)),
@@ -277,7 +277,7 @@ class WindowBlueprint {
       "overallHeight" => Number(heightMm, "length")
     ]);
 
-    final supplyFacet = new BlueprintFacet("archkit.supply", [
+    final supplyFacet = BlueprintFacet("archkit.supply", [
       "category" => Text("window"),
       "nominalSize" => Text('${Math.round(widthMm)}x${Math.round(heightMm)}'),
       "width" => Number(widthMm, "length"),
@@ -289,7 +289,7 @@ class WindowBlueprint {
       "quantity" => Number(1.0, "")
     ]);
 
-    return Ok(new Blueprint(ID, VERSION, FeatureGraph(features), ports, [
+    return Ok(Blueprint(ID, VERSION, FeatureGraph(features), ports, [
       scheduleFacet,
       wallFitFacet,
       materialFacet,
@@ -304,7 +304,7 @@ class WindowBlueprint {
   }
 
   static function toOpening(params:WindowBlueprintParams):Opening
-    return new Opening("window", LABEL, "window", 0, Math.round(params.width.toMm()), Math.round(params.height.toMm()),
+    return Opening("window", LABEL, "window", 0, Math.round(params.width.toMm()), Math.round(params.height.toMm()),
       Math.round(params.sill.toMm()), Math.round(params.frameWidth.toMm()), params.mullions, params.transoms,
       params.operation, frameFinish: params.frameFinish, frameDepth: Math.round(params.frameDepth.toMm()),
       framePosition: params.framePosition, setback: Math.round(params.setback.toMm()),
@@ -318,38 +318,38 @@ class WindowBlueprint {
     final lintelHeightMm = params.lintelHeight.toMm();
     final specProblem = opening.specificationProblem();
     if (specProblem != null) {
-      out.push(new ComponentDiagnostic("window.specification", "window", specProblem, Error));
+      out.push(ComponentDiagnostic("window.specification", "window", specProblem, Error));
     }
 
     if (wallDepth != null && Math.isFinite(wallDepth) && wallDepth > 0.0) {
       final effectiveDepth = opening.depthIn(wallDepth);
       if (effectiveDepth > wallDepth) {
-        out.push(new ComponentDiagnostic("window.frame-depth", "frameDepth",
+        out.push(ComponentDiagnostic("window.frame-depth", "frameDepth",
           'Window frame depth (${effectiveDepth}mm) exceeds host wall depth (${wallDepth}mm)', Error));
       } else if (specProblem == null) {
         final detailProblem = opening.detailProblem(wallDepth);
         if (detailProblem != null) {
-          out.push(new ComponentDiagnostic("window.wall-fit", "setback", detailProblem, Error));
+          out.push(ComponentDiagnostic("window.wall-fit", "setback", detailProblem, Error));
         }
       }
     }
 
     final hostWidth = readLength(host, "wallOpeningWidth");
     if (hostWidth != null && widthMm > hostWidth) {
-      out.push(new ComponentDiagnostic("window.host-width", "width",
+      out.push(ComponentDiagnostic("window.host-width", "width",
         'Window width (${widthMm}mm) exceeds wall opening width (${hostWidth}mm)', Error));
     }
 
     final hostHeight = readLength(host, "wallOpeningHeight");
     if (hostHeight != null && heightMm + lintelHeightMm > hostHeight) {
-      out.push(new ComponentDiagnostic("window.host-height", "height",
+      out.push(ComponentDiagnostic("window.host-height", "height",
         'Window height plus lintel (${heightMm + lintelHeightMm}mm) exceeds wall opening height (${hostHeight}mm)',
         Error));
     }
   }
 
   static function boxFeature(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(x, "length"),
       "y" => Number(y, "length"),
       "z" => Number(z, "length"),
@@ -361,7 +361,7 @@ class WindowBlueprint {
 
   static function cutFeature(id:String, target:String, x:Float, y:Float, z:Float, ox:Float, oy:Float,
       oz:Float):BlueprintFeature
-    return new BlueprintFeature(id, "cut", [
+    return BlueprintFeature(id, "cut", [
       "target" => Text(target),
       "x" => Number(x, "length"),
       "y" => Number(y, "length"),

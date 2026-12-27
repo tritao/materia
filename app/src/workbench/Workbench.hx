@@ -28,14 +28,13 @@ import std.collections.ReadonlyArray;
 
 /** The document a workbench contributes to, and the services the editor offers it there. */
 class WorkbenchContext {
-  public final documentDomain:WorkbenchDomain;
   public final scene:Null<EditorScene>;
   public final architectureSession:Null<ArchitectureSession>;
   public final files:Null<SceneFileDialogs>;
 
-  public function new(documentDomain:WorkbenchDomain, ?scene:EditorScene, ?architectureSession:ArchitectureSession,
+  public function new(public final documentDomain:WorkbenchDomain, ?scene:EditorScene,
+      ?architectureSession:ArchitectureSession,
       ?files:SceneFileDialogs) {
-    this.documentDomain = documentDomain;
     this.scene = scene;
     this.architectureSession = architectureSession;
     this.files = files;

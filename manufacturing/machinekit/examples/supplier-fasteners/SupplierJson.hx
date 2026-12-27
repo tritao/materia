@@ -10,48 +10,48 @@ class SupplierJson {
     return DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
 
   public static function text(record:JsonObject, field:String):String {
-    var value = record.string(field);
+    final value = record.string(field);
     if (value == null) throw missing(field);
     return value;
   }
 
   public static function int(record:JsonObject, field:String):Int {
-    var value = record.int(field);
+    final value = record.int(field);
     if (value == null) throw missing(field);
     return value;
   }
 
   public static function object(record:JsonObject, field:String):JsonObject {
-    var value = record.object(field);
+    final value = record.object(field);
     if (value == null) throw missing(field);
     return value;
   }
 
   public static function texts(record:JsonObject, field:String):Array<String> {
-    var items = record.array(field);
+    final items = record.array(field);
     if (items == null) throw missing(field);
     return [for (item in items) {
-      var value = item.asText();
+      final value = item.asText();
       if (value == null) throw invalid(field);
       value;
     }];
   }
 
   public static function numbers(record:JsonObject, field:String):Array<Float> {
-    var items = record.array(field);
+    final items = record.array(field);
     if (items == null) throw missing(field);
     return [for (item in items) {
-      var value = item.asNumber();
+      final value = item.asNumber();
       if (value == null) throw invalid(field);
       value;
     }];
   }
 
   public static function rows(record:JsonObject, field:String):Array<JsonObject> {
-    var items = record.array(field);
+    final items = record.array(field);
     if (items == null) throw missing(field);
     return [for (item in items) {
-      var value = item.asObject();
+      final value = item.asObject();
       if (value == null) throw invalid(field);
       value;
     }];
@@ -59,13 +59,13 @@ class SupplierJson {
 
   /** The unit price of a catalogue `entry` in minor units, or null when the supplier publishes none. */
   public static function priceMinor(entry:JsonObject):Null<Int> {
-    var raw = object(object(entry, "price"), "raw");
-    var text = switch raw.field("price") {
+    final raw = object(object(entry, "price"), "raw");
+    final text = switch raw.field("price") {
       case null, Null: return null;
       case Text(value): value;
       case _: throw "Invalid price minor units";
     };
-    var minor:Null<Int> = switch Int.parse(text.trim()) {
+    final minor:Null<Int> = switch Int.parse(text.trim()) {
       case Ok(value): value;
       case Err(_): null;
     };
@@ -76,7 +76,8 @@ class SupplierJson {
   /** The supplier's offer in a catalogue `entry` for an engineering part, its compatibility still to be reviewed. */
   public static function offer(entry:JsonObject, id:String, partNumber:String, supplierId:String, supplierSku:String,
       unitPriceMinor:Null<Int>):SupplierOffer {
-    var price = object(entry, "price"), raw = object(price, "raw");
+    final price = object(entry, "price");
+    final raw = object(price, "raw");
     return {
       id: id,
       partNumber: partNumber,
@@ -95,7 +96,7 @@ class SupplierJson {
 
   /** `record` with each of `changes` in place of its field of that name, or added when it has none. */
   public static function changed(record:JsonObject, changes:Array<JsonField>):JsonObject {
-    var kept = [for (entry in record) if (!changes.exists(change -> change.name == entry.name)) entry];
+    final kept = [for (entry in record) if (!changes.exists(change -> change.name == entry.name)) entry];
     return JsonObject.of(kept.concat(changes));
   }
 

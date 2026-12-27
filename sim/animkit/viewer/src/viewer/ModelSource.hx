@@ -23,9 +23,9 @@ class ModelSource implements SceneViewportSource implements std.Disposable {
     names = asset.clipNames;
     durations = asset.clipDurations;
     if (names.length == 0) throw '$path has no animation clips to view';
-    instance = new AnimationInstance(asset);
+    instance = AnimationInstance(asset);
     scene = Scene.create();
-    model = new SkinnedModel(scene, instance, null, "Model");
+    model = SkinnedModel(scene, instance, null, "Model");
     pose(0, 0.0);
   }
 

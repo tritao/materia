@@ -59,8 +59,6 @@ private enum SheetSection {
 
 /** What the panel shows beside its actions for one opened inventory. */
 private class SheetWorkflowState implements Observable {
-  public final path:String;
-  public final inventory:SheetInventory;
 
   /** The chosen plan and sheet. The first plan and nominal stock stand in for one that is not there. */
   public var planId = "";
@@ -79,10 +77,7 @@ private class SheetWorkflowState implements Observable {
   /** The plan and sheet whose finished cut waits for "Record cut". */
   public var confirming:Null<{planId:String, pieceId:String}> = null;
 
-  public function new(path:String, inventory:SheetInventory) {
-    this.path = path;
-    this.inventory = inventory;
-  }
+  public function new(public final path:String, public final inventory:SheetInventory) {}
 
   public function clear():Void {
     message = "";
@@ -100,7 +95,7 @@ private class SheetPlanFiles implements Observable {
 
 /** Keeps the shaped labels of one layout drawing. */
 private class SheetDrawingState implements Observable implements Disposable {
-  public final surface = new DrawingSurface();
+  public final surface = DrawingSurface();
 
   public function new() {}
 
@@ -109,29 +104,22 @@ private class SheetDrawingState implements Observable implements Disposable {
 
 /** The sheet to scale, with numbered blanks, saw cuts and kept remnants. The origin is at the lower left. */
 private struct SheetDrawing implements Stateful<SheetDrawingState> {
-  public static final Kind = new StyleType("sheet-cutting-layout");
-  final plan:SheetCutPlan;
-  final widthMm:Float;
-  final heightMm:Float;
-  final validation:Null<SheetPlanValidation>;
+  public static final Kind = StyleType("sheet-cutting-layout");
 
-  public function new(plan:SheetCutPlan, widthMm:Float, heightMm:Float, validation:Null<SheetPlanValidation>) {
-    this.plan = plan;
-    this.widthMm = widthMm;
-    this.heightMm = heightMm;
-    this.validation = validation;
-  }
+  public function new(final plan:SheetCutPlan, final widthMm:Float, final heightMm:Float,
+      final validation:Null<SheetPlanValidation>) {}
 
   public function kind():StyleType return Kind;
-  public function createState(context:BuildContext):SheetDrawingState return new SheetDrawingState();
+  public function createState(context:BuildContext):SheetDrawingState return SheetDrawingState();
 
   public function body(context:BuildContext, state:SheetDrawingState):ViewRoot {
-    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(220)};
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(220)};
     final node = context.createNode(context.rootId("layout"), LayoutVisualKind.Custom, style);
     final free = plan.freePlacements;
     final blanks = free == null ? plan.placements.length : free.length;
-    node.semantics = new Semantics(AccessibilityRole.Image, 'Cutting layout, $blanks blanks');
-    final t = context.theme.tokens, fonts = context.fonts;
+    node.semantics = Semantics(AccessibilityRole.Image, 'Cutting layout, $blanks blanks');
+    final t = context.theme.tokens;
+    final fonts = context.fonts;
     node.onPaint((canvas, bounds) -> {
       final surface = state.surface;
       surface.beginPaint();
@@ -139,10 +127,10 @@ private struct SheetDrawing implements Stateful<SheetDrawingState> {
       final scale = Math.min((bounds.width - 12) / widthMm, (bounds.height - 12) / heightMm);
       final left = (bounds.width - widthMm * scale) / 2, bottom = (bounds.height + heightMm * scale) / 2;
       function area(x:Float, y:Float, width:Float, height:Float):Rect
-        return new Rect(left + x * scale, bottom - (y + height) * scale, width * scale, height * scale);
+        return Rect(left + x * scale, bottom - (y + height) * scale, width * scale, height * scale);
       final sheet = area(0, 0, widthMm, heightMm);
       canvas.save();
-      canvas.clip(new Rect(0, 0, bounds.width, bounds.height));
+      canvas.clip(Rect(0, 0, bounds.width, bounds.height));
       canvas.fillRect(sheet, t.surfaceSunken);
       final checked = validation;
       if (checked != null) {
@@ -159,7 +147,7 @@ private struct SheetDrawing implements Stateful<SheetDrawingState> {
           final kerf = area(cut.x1Mm, cut.y1Mm, vertical ? cut.kerfMm : cut.x2Mm - cut.x1Mm,
             vertical ? cut.y2Mm - cut.y1Mm : cut.kerfMm);
           // A saw kerf is thinner than a pixel at this scale.
-          canvas.fillRect(new Rect(kerf.x, kerf.y, Math.max(1, kerf.width), Math.max(1, kerf.height)), t.danger);
+          canvas.fillRect(Rect(kerf.x, kerf.y, Math.max(1, kerf.width), Math.max(1, kerf.height)), t.danger);
         }
       }
       final shapes = free ?? [];
@@ -167,7 +155,7 @@ private struct SheetDrawing implements Stateful<SheetDrawingState> {
         final loops = shapes[i].loops;
         for (loop in loops) {
           if (loop.length > 2) {
-            final path = new PathBuilder();
+            final path = PathBuilder();
             path.moveTo(left + loop[0].x * scale, bottom - loop[0].y * scale);
             for (j in 1...loop.length) path.lineTo(left + loop[j].x * scale, bottom - loop[j].y * scale);
             canvas.strokeTransient(path.close().build(), t.accent, 1.5);
@@ -207,14 +195,14 @@ private struct SheetDrawing implements Stateful<SheetDrawingState> {
 class SheetWorkflowPanel {
   @:processWide("the inventory open in the panel, on the editor's thread")
   static var workflow:Null<SheetWorkflowState> = null;
-  static final files = new SheetPlanFiles();
+  static final files = SheetPlanFiles();
 
   /** The dock panel: the document's cutting plan, or how to make one. */
   public static function panel(app:ReferenceEditorApp):View {
     final style = ReferenceEditorApp.fillStyle();
-    style.padding = new Insets(12, 12, 12, 12);
+    style.padding = Insets(12, 12, 12, 12);
     style.background = app.appearance.theme.tokens.surface;
-    return new Column([new Keyed("plan", build(app) ?? emptyState(app))], style);
+    return Column([Keyed("plan", build(app) ?? emptyState(app))], style);
   }
 
   /** The Inspector's copy of an existing plan, which gives way to the dock panel while that is open. */
@@ -223,17 +211,19 @@ class SheetWorkflowPanel {
 
   /** Says that the document has no cutting plan, and offers to create one or, before that, to save the document. */
   public static function emptyState(app:ReferenceEditorApp):View {
-    final tokens = app.appearance.theme.tokens, path = planPath(app), locked = app.documents.blocked();
+    final tokens = app.appearance.theme.tokens;
+    final path = planPath(app);
+    final locked = app.documents.blocked();
     final action = path == null
-      ? new Button("Save project…", null, () -> _ = app.commands.execute("editor.save"), !locked)
-      : new Button("Create cutting plan", null, () -> createPlan(app), !locked, ButtonVariant.Primary);
-    return new Column([
-      new Keyed("heading", app.sectionHeading("Sheet cutting plan")),
-      new Keyed("empty", paragraph("This project has no cutting plan.", tokens.textPrimary)),
-      new Keyed("how", paragraph(path == null
+      ? Button("Save project…", null, () -> _ = app.commands.execute("editor.save"), !locked)
+      : Button("Create cutting plan", null, () -> createPlan(app), !locked, ButtonVariant.Primary);
+    return Column([
+      Keyed("heading", app.sectionHeading("Sheet cutting plan")),
+      Keyed("empty", paragraph("This project has no cutting plan.", tokens.textPrimary)),
+      Keyed("how", paragraph(path == null
         ? "A cutting plan is a file beside its project. Save the project first, then create the plan here."
         : "Creates " + path + " with one birch plywood sheet to start from.", tokens.textSecondary)),
-      new Keyed("action", action)
+      Keyed("action", action)
     ], sectionStyle());
   }
 
@@ -305,37 +295,37 @@ class SheetWorkflowPanel {
       selectedPlanId:String, selectedPlan:SheetCutPlan, selectedPieceId:String,
       selectedPiece:Null<materia.sheet.StockPiece>, stockSpec:materia.sheet.SheetStockSpec, path:String,
       tokens:ThemeTokens, planningChildren:Array<Keyed>):Void {
-    final planOptions = [for (plan in inventory.record.plans) new SelectOption<String>(plan.id, plan.id, plan.id)];
-    planningChildren.push(new Keyed("plan-label", paragraph("Cutting plan", tokens.textSecondary)));
-    planningChildren.push(new Keyed("plan-select", new Select<String>(planOptions, selectedPlanId, value -> {
+    final planOptions = [for (plan in inventory.record.plans) SelectOption<String>(plan.id, plan.id, plan.id)];
+    planningChildren.push(Keyed("plan-label", paragraph("Cutting plan", tokens.textSecondary)));
+    planningChildren.push(Keyed("plan-select", Select<String>(planOptions, selectedPlanId, value -> {
       state.planId = value;
       state.clear();
     }, selectStyle(), accessibilityLabel: "Cutting plan")));
-    final pieceOptions:Array<SelectOption<String>> = [new SelectOption<String>("nominal",
+    final pieceOptions:Array<SelectOption<String>> = [SelectOption<String>("nominal",
       "Nominal stock · " + fmt(stockSpec.width) + " × " + fmt(stockSpec.height) + " " + stockSpec.lengthUnit, "")];
     for (piece in inventory.record.stockPieces) {
-      pieceOptions.push(new SelectOption<String>(piece.id,
+      pieceOptions.push(SelectOption<String>(piece.id,
         piece.id + " · " + piece.state + " · measured " + fmt(piece.width) + " × " + fmt(piece.height) + " "
         + piece.lengthUnit, piece.id));
     }
-    planningChildren.push(new Keyed("source-label", paragraph("Stock sheet", tokens.textSecondary)));
-    planningChildren.push(new Keyed("source-select", new Select<String>(pieceOptions, selectedPieceId, value -> {
+    planningChildren.push(Keyed("source-label", paragraph("Stock sheet", tokens.textSecondary)));
+    planningChildren.push(Keyed("source-select", Select<String>(pieceOptions, selectedPieceId, value -> {
       state.pieceId = value;
       state.clear();
     }, selectStyle(), accessibilityLabel: "Stock sheet")));
-    planningChildren.push(new Keyed("stock-description",
+    planningChildren.push(Keyed("stock-description",
       paragraph(stockDescription(inventory, selectedPlan, selectedPiece), tokens.textSecondary)));
     for (requirementReference in selectedPlan.requirements) {
       final item = inventory.requirement(requirementReference.id);
-      planningChildren.push(new Keyed("finished-bom-" + item.id,
+      planningChildren.push(Keyed("finished-bom-" + item.id,
         paragraph("Finished part · " + item.partId + " rev " + item.partRevision + " · quantity " + item.quantity,
         tokens.textPrimary)));
     }
     if (selectedPlan.requirements.length == 0) {
-      planningChildren.push(new Keyed("no-parts",
+      planningChildren.push(Keyed("no-parts",
         paragraph("This plan has no parts yet. Add requirements and placements to " + path + ", then reload it.",
         tokens.textPrimary)));
-      planningChildren.push(new Keyed("reload", new Button("Reload plan file", null, reload)));
+      planningChildren.push(Keyed("reload", Button("Reload plan file", null, reload)));
     }
   }
 
@@ -343,53 +333,53 @@ class SheetWorkflowPanel {
       selectedPlanId:String, selectedPlan:SheetCutPlan, selectedPieceId:String,
       selectedPiece:Null<materia.sheet.StockPiece>, stockSpec:materia.sheet.SheetStockSpec,
       validation:Null<SheetPlanValidation>, problem:String, tokens:ThemeTokens, planningChildren:Array<Keyed>):Void {
-    planningChildren.push(new Keyed("validation",
+    planningChildren.push(Keyed("validation",
       problem != "" ? paragraph(problem, tokens.danger) : paragraph("Plan valid · area balance "
       + fmt(validation == null ? 0.0 : validation.areaBalanceErrorMm2) + " mm²", tokens.textPrimary)));
     final sheetUnit = selectedPiece == null ? stockSpec.lengthUnit : selectedPiece.lengthUnit;
-    planningChildren.push(new Keyed("layout", new SheetDrawing(selectedPlan,
+    planningChildren.push(Keyed("layout", SheetDrawing(selectedPlan,
       SheetPlanValidator.millimetres(selectedPiece == null ? stockSpec.width : selectedPiece.width, sheetUnit),
       SheetPlanValidator.millimetres(selectedPiece == null ? stockSpec.height : selectedPiece.height, sheetUnit),
       validation)));
-    planningChildren.push(new Keyed("layout-key",
+    planningChildren.push(Keyed("layout-key",
       paragraph("Numbered: blanks, listed below · red: saw cuts · green: remnants to keep · origin at the lower left",
       tokens.textSecondary)));
     for (index in 0...selectedPlan.placements.length) {
       final placement = selectedPlan.placements[index];
-      planningChildren.push(new Keyed("placement-line-" + placement.id,
+      planningChildren.push(Keyed("placement-line-" + placement.id,
         paragraph('${index + 1} · ${placement.id} · at (${fmt(placement.x)}, ${fmt(placement.y)}) · ${fmt(placement.width)} × ${fmt(placement.height)} ${selectedPlan.lengthUnit} · ${placement.rotation}°',
         tokens.textPrimary)));
     }
     final freeBlanks = selectedPlan.freePlacements;
     if (freeBlanks != null) {
       for (index in 0...freeBlanks.length) {
-        planningChildren.push(new Keyed("placement-line-"
+        planningChildren.push(Keyed("placement-line-"
           + freeBlanks[index].id, paragraph('${index + 1} · ${freeBlanks[index].id}', tokens.textPrimary)));
       }
     }
     if (validation != null) {
       for (region in validation.regions) {
         if (region.retained) {
-          planningChildren.push(new Keyed("remnant-" + region.id,
+          planningChildren.push(Keyed("remnant-" + region.id,
             paragraph('Remnant ${region.id} · ${fmt(region.widthMm)} × ${fmt(region.heightMm)} mm',
             tokens.textPrimary)));
         }
       }
     }
-    planningChildren.push(new Keyed("planning-actions",
-      new Row([new Keyed("validate", button(app, state, Planning, "Validate", () -> {
+    planningChildren.push(Keyed("planning-actions",
+      Row([Keyed("validate", button(app, state, Planning, "Validate", () -> {
         final result = inventory.preview(selectedPlanId, selectedPieceId);
         if (!result.valid) throw "Plan is invalid · " + result.messages.join(" · ");
         return "Plan is valid · area balance " + fmt(result.areaBalanceErrorMm2) + " mm²";
       })),
-        new Keyed("refresh", button(app, state, Planning, "Refresh references", () -> {
+        Keyed("refresh", button(app, state, Planning, "Refresh references", () -> {
       inventory.revalidatePlan(selectedPlanId);
       return "References refreshed";
     })),
-      new Keyed("export-csv",
-      new Button("Export CSV…", null, () -> exportPlan(app, state, selectedPlanId, selectedPieceId, "csv"))),
-      new Keyed("export-svg",
-      new Button("Export SVG…", null, () -> exportPlan(app, state, selectedPlanId, selectedPieceId, "svg")))],
+      Keyed("export-csv",
+      Button("Export CSV…", null, () -> exportPlan(app, state, selectedPlanId, selectedPieceId, "csv"))),
+      Keyed("export-svg",
+      Button("Export SVG…", null, () -> exportPlan(app, state, selectedPlanId, selectedPieceId, "svg")))],
       ReferenceEditorApp.actionRowStyle())));
     pushResult(planningChildren, state, Planning, tokens);
   }
@@ -408,51 +398,51 @@ class SheetWorkflowPanel {
       : selectedPiece.state == "allocated" ? "This sheet is allocated to " + selectedPiece.allocationPlanId + "."
       : "This sheet is " + selectedPiece.state + ".");
     final allocatedReason = needsSheet ?? (allocated ? null : "Allocate this sheet to the plan first.");
-    operationsChildren.push(new Keyed("stock-actions",
-      new Row([new Keyed("register", new Button("Register sheet…", null, () -> {
+    operationsChildren.push(Keyed("stock-actions",
+      Row([Keyed("register", Button("Register sheet…", null, () -> {
         state.clear();
         state.sheetWidth = fmt(stockSpec.width);
         state.sheetHeight = fmt(stockSpec.height);
         state.sheetThickness = fmt(stockSpec.thickness);
         state.registering = true;
       }, !state.registering)),
-        new Keyed("allocate", button(app, state, Operations, "Allocate", () -> {
+        Keyed("allocate", button(app, state, Operations, "Allocate", () -> {
       inventory.allocate(selectedPieceId, selectedPlanId);
       return "Allocated " + selectedPieceId + " to " + selectedPlanId;
     }, allocateReason)),
-      new Keyed("release", button(app, state, Operations, "Release", () -> {
+      Keyed("release", button(app, state, Operations, "Release", () -> {
       inventory.cancelAllocation(selectedPieceId, selectedPlanId);
       return "Released " + selectedPieceId;
     }, allocatedReason))], ReferenceEditorApp.actionRowStyle())));
     if (state.registering) {
-      operationsChildren.push(new Keyed("register-sheet",
+      operationsChildren.push(Keyed("register-sheet",
         registration(app, state, selectedPlan.stockSpecId, stockSpec.lengthUnit)));
     }
     else if (needsSheet != null) {
-      operationsChildren.push(new Keyed("needs-sheet",
+      operationsChildren.push(Keyed("needs-sheet",
         paragraph(needsSheet, tokens.textSecondary)));
     }
 
     final confirming = state.confirming;
     if (confirming != null && allocated && confirming.planId == selectedPlanId
       && confirming.pieceId == selectedPieceId) {
-      operationsChildren.push(new Keyed("confirm-cut",
+      operationsChildren.push(Keyed("confirm-cut",
         cutConfirmation(app, state, selectedPlan, selectedPieceId, validation, problem)));
     }
     else {
       final executions = inventory.record.executions;
       final lastCut = executions.length == 0 ? null : executions[executions.length - 1];
-      operationsChildren.push(new Keyed("confirm-actions",
-        new Row([new Keyed("confirm", HierarchyPanel.explained(new Button("Confirm cut…", null, () -> {
+      operationsChildren.push(Keyed("confirm-actions",
+        Row([Keyed("confirm", HierarchyPanel.explained(Button("Confirm cut…", null, () -> {
           state.clear();
           state.confirming = {planId: selectedPlanId, pieceId: selectedPieceId};
         }, enabled: allocatedReason == null, accessibilityLabel: "Confirm completed cutting…"), allocatedReason)),
-          new Keyed("revert-cut", button(app, state, Operations, "Revert last cut", () -> {
+          Keyed("revert-cut", button(app, state, Operations, "Revert last cut", () -> {
         final reverted = inventory.revertLastExecution();
         return "Reverted " + reverted.id + ": " + reverted.consumedPieceId + " is allocated to " + reverted.planId
           + " again";
       }, lastCut == null ? "No cut has been recorded." : null)),
-        new Keyed("copy-bom", button(app, state, Operations, "Copy parts list", () -> {
+        Keyed("copy-bom", button(app, state, Operations, "Copy parts list", () -> {
         final lines = ["Part\tQuantity\tMaterial"];
         for (requirementReference in selectedPlan.requirements) {
           final item = inventory.requirement(requirementReference.id);
@@ -465,16 +455,16 @@ class SheetWorkflowPanel {
     pushResult(operationsChildren, state, Operations, tokens);
     for (execution in inventory.record.executions) {
       if (execution.planId == selectedPlanId) {
-        operationsChildren.push(new Keyed("execution-" + execution.id,
+        operationsChildren.push(Keyed("execution-" + execution.id,
           paragraph("Recorded cut " + execution.id + " · consumed " + execution.consumedPieceId, tokens.textPrimary)));
         for (blank in execution.blanks) {
-          operationsChildren.push(new Keyed("blank-" + blank.id,
+          operationsChildren.push(Keyed("blank-" + blank.id,
             paragraph("Blank " + blank.partId + " · " + fmt(blank.widthMm) + " × " + fmt(blank.heightMm) + " mm · from "
             + blank.sourcePieceId, tokens.textPrimary)));
         }
         for (remnantId in execution.remnantPieceIds) {
           final remnant = inventory.piece(remnantId);
-          operationsChildren.push(new Keyed("output-remnant-" + remnantId,
+          operationsChildren.push(Keyed("output-remnant-" + remnantId,
             paragraph("Remnant " + remnant.id + " · " + fmt(remnant.width) + " × " + fmt(remnant.height) + " "
             + remnant.lengthUnit + " · " + remnant.state, tokens.textPrimary)));
         }
@@ -500,12 +490,12 @@ class SheetWorkflowPanel {
       properties.push(planNumber(app, state, inventory, selectedPlanId, "placement:" + placementId + ":height",
         placementId + " blank height", current -> placementValue(current, placementId, "height"),
         (current, value) -> setPlacement(current, placementId, "height", value), selectedPlan.lengthUnit, 0.001, 1));
-      final rotationOptions = new PropertyDescriptorOptions {
+      final rotationOptions = PropertyDescriptorOptions {
         category = "Part placements",
         recordHistory = false,
-        options = [new PropertyOption("0", "0°"), new PropertyOption("90", "90°")]
+        options = [PropertyOption("0", "0°"), PropertyOption("90", "90°")]
       };
-      properties.push(new PropertyDescriptor("sheet:" + selectedPlanId + ":placement:" + placementId + ":rotation",
+      properties.push(PropertyDescriptor("sheet:" + selectedPlanId + ":placement:" + placementId + ":rotation",
         placementId + " rotation", PropertyType.Enum, () -> PropertyValue.Enum('${placement.rotation}'),
         writes(app, state, rotationOptions, (value, _) -> switch value {
           case PropertyValue.Enum(key):
@@ -531,17 +521,18 @@ class SheetWorkflowPanel {
         }), rotationOptions));
     }
     for (index in 0...selectedPlan.cuts.length) {
-      final cutId = selectedPlan.cuts[index].id, cutIndex = index;
+      final cutId = selectedPlan.cuts[index].id;
+      final cutIndex = index;
       properties.push(planNumber(app, state, inventory, selectedPlanId, "cut:" + cutId + ":position",
         "Cut " + (index + 1) + " position", current -> cutPosition(current, cutId),
         (current, value) -> setCutPosition(current, cutId, value), selectedPlan.lengthUnit, 0.001, 1));
-      planningChildren.push(new Keyed("cut-order-" + cutId,
-        new Row([new Keyed("cut-id", new Text("Cut " + (index + 1) + " · " + cutId)),
-        new Keyed("move-up", button(app, state, Planning, "↑", () -> {
+      planningChildren.push(Keyed("cut-order-" + cutId,
+        Row([Keyed("cut-id", Text("Cut " + (index + 1) + " · " + cutId)),
+        Keyed("move-up", button(app, state, Planning, "↑", () -> {
           moveCut(inventory, selectedPlanId, cutIndex, -1);
           return "Moved " + cutId + " up";
         }, cutIndex > 0 ? null : "This is the first cut.", "Move " + cutId + " up")),
-          new Keyed("move-down", button(app, state, Planning, "↓", () -> {
+          Keyed("move-down", button(app, state, Planning, "↓", () -> {
         moveCut(inventory, selectedPlanId, cutIndex, 1);
         return "Moved " + cutId + " down";
       }, cutIndex < selectedPlan.cuts.length - 1 ? null : "This is the last cut.", "Move " + cutId + " down"))],
@@ -558,16 +549,16 @@ class SheetWorkflowPanel {
         requirementId + " blank height", item.lengthUnit, 0.001, 1));
       properties.push(requirementNumber(app, state, inventory, requirementId, "thickness",
         requirementId + " thickness", item.lengthUnit, 0.001, 0.1));
-      final materialOptions = new PropertyDescriptorOptions {category = "Part requirements", recordHistory = false};
+      final materialOptions = PropertyDescriptorOptions {category = "Part requirements", recordHistory = false};
       for (material in MaterialLibrary.all()) {
-        materialOptions.options.push(new PropertyOption(material.id,
+        materialOptions.options.push(PropertyOption(material.id,
           material.name));
       }
       if (inventory.record.customMaterials != null) {
         for (material in inventory.record.customMaterials)
-          materialOptions.options.push(new PropertyOption(material.id, material.name));
+          materialOptions.options.push(PropertyOption(material.id, material.name));
       }
-      properties.push(new PropertyDescriptor("sheet:" + selectedPlanId + ":requirement:" + requirementId + ":material",
+      properties.push(PropertyDescriptor("sheet:" + selectedPlanId + ":requirement:" + requirementId + ":material",
         requirementId + " material", PropertyType.Enum,
         () -> PropertyValue.Enum(inventory.requirement(requirementId).materialId),
         writes(app, state, materialOptions, (value, _) -> switch value {
@@ -595,13 +586,14 @@ class SheetWorkflowPanel {
     try {
       opened = open(path);
     } catch (error:Exception) {
-      return new Column([
-        new Keyed("heading", app.sectionHeading("Sheet cutting plan")),
-        new Keyed("error", paragraph("Could not open sheet records: " + error.message,
+      return Column([
+        Keyed("heading", app.sectionHeading("Sheet cutting plan")),
+        Keyed("error", paragraph("Could not open sheet records: " + error.message,
           app.appearance.theme.tokens.danger))
       ]);
     }
-    final state = opened, inventory = state.inventory;
+    final state = opened;
+    final inventory = state.inventory;
     final tokens = app.appearance.theme.tokens;
     if (inventory.record.plans.length == 0) return emptyState(app);
     var selectedPlanId = state.planId;
@@ -622,9 +614,9 @@ class SheetWorkflowPanel {
     final stockSpec = inventory.stockSpec(selectedPlan.stockSpecId);
 
     final planningChildren:Array<Keyed> = [
-      new Keyed("heading", app.sectionHeading("Cut planning")),
-      new Keyed("saving", paragraph("Changes are saved immediately.", tokens.textSecondary)),
-      new Keyed("history", historyActions(app, state))
+      Keyed("heading", app.sectionHeading("Cut planning")),
+      Keyed("saving", paragraph("Changes are saved immediately.", tokens.textSecondary)),
+      Keyed("history", historyActions(app, state))
     ];
     appendPlanSelectors(app, state, inventory, selectedPlanId, selectedPlan, selectedPieceId, selectedPiece, stockSpec,
       path, tokens, planningChildren);
@@ -641,25 +633,25 @@ class SheetWorkflowPanel {
       selectedPieceId, selectedPiece, stockSpec, validation, problem, tokens);
     final properties = buildPlanProperties(app, state, inventory, selectedPlanId, selectedPlan, planningChildren);
     // Each plan has its own mount, so edited controls reset when another plan is selected.
-    planningChildren.push(new Keyed("numeric-editors:" + selectedPlanId,
-      new PropertyInspector(properties, null, null, null, null, "Placements, cuts, and part requirements")));
+    planningChildren.push(Keyed("numeric-editors:" + selectedPlanId,
+      PropertyInspector(properties, null, null, null, null, "Placements, cuts, and part requirements")));
 
     final operationsSection:Array<Keyed> = [
-      new Keyed("operations-heading", app.sectionHeading("Operations")),
-      new Keyed("operations-toggle", new Button(state.operationsExpanded ? "Hide operations" : "Show operations", null,
+      Keyed("operations-heading", app.sectionHeading("Operations")),
+      Keyed("operations-toggle", Button(state.operationsExpanded ? "Hide operations" : "Show operations", null,
         () -> state.operationsExpanded = !state.operationsExpanded))
     ];
     if (state.operationsExpanded) {
-      operationsSection.push(new Keyed("operations-content",
-        new Column(operationsChildren, sectionStyle())));
+      operationsSection.push(Keyed("operations-content",
+        Column(operationsChildren, sectionStyle())));
     }
     final children:Array<Keyed> = [
-      new Keyed("cut-planning-section", new Column(planningChildren, sectionStyle())),
-      new Keyed("operations-section", new Column(operationsSection, sectionStyle()))
+      Keyed("cut-planning-section", Column(planningChildren, sectionStyle())),
+      Keyed("operations-section", Column(operationsSection, sectionStyle()))
     ];
     final scrollStyle = ReferenceEditorApp.fillStyle();
     scrollStyle.clipHorizontal = true;
-    return historyKeys(app, state).modify(new ScrollView(new Column(children, sectionStyle()), scrollStyle));
+    return historyKeys(app, state).modify(ScrollView(Column(children, sectionStyle()), scrollStyle));
   }
 
   /**
@@ -669,7 +661,7 @@ class SheetWorkflowPanel {
   static function open(path:String):SheetWorkflowState {
     final current = workflow;
     if (current != null && current.path == path) return current;
-    final created = new SheetWorkflowState(path, SheetInventory.open(path));
+    final created = SheetWorkflowState(path, SheetInventory.open(path));
     workflow = created;
     return created;
   }
@@ -685,7 +677,7 @@ class SheetWorkflowPanel {
       action:() -> String,
       ?reason:String,
       ?accessibilityLabel:String):View
-    return HierarchyPanel.explained(new Button(label, null, () -> attempt(app, state, section, action),
+    return HierarchyPanel.explained(Button(label, null, () -> attempt(app, state, section, action),
       enabled: reason == null, accessibilityLabel:), reason);
 
   /** Asks where to save the plan as `kind` ("csv" or "svg"), and shows the path it was saved to. */
@@ -717,7 +709,8 @@ class SheetWorkflowPanel {
   static function exported(inventory:SheetInventory, planId:String, pieceId:String, kind:String):String {
     final current = inventory.preview(planId, pieceId);
     if (!current.valid) throw "Fix the plan before exporting · " + current.messages.join(" · ");
-    final plan = inventory.plan(planId), stock = inventory.stockSpec(plan.stockSpecId);
+    final plan = inventory.plan(planId);
+    final stock = inventory.stockSpec(plan.stockSpecId);
     final requirements = [for (reference in plan.requirements) inventory.requirement(reference.id)];
     final piece = pieceId == "" ? null : inventory.piece(pieceId);
     return kind == "svg" ? SheetPlanExporter.svg(plan, stock, requirements, current, piece)
@@ -739,24 +732,25 @@ class SheetWorkflowPanel {
       state.registering = false;
       return "Registered " + sheet.id;
     });
-    final rows:Array<Keyed> = [new Keyed("question",
+    final rows:Array<Keyed> = [Keyed("question",
       paragraph("Measure the sheet. The fields start at its nominal size.", tokens.textPrimary))];
     function measurement(key:String, label:String, value:String, change:(String) -> Void):Void {
-      final name = label + " (" + unit + ")", style = new LayoutStyle();
+      final name = label + " (" + unit + ")";
+      final style = LayoutStyle();
       style.width = LayoutAxis.grow(0, 240);
-      rows.push(new Keyed(key + "-label", paragraph(name, tokens.textSecondary)));
-      rows.push(new Keyed(key, new TextField(value, change, style, name, onSubmit: _ -> register())));
+      rows.push(Keyed(key + "-label", paragraph(name, tokens.textSecondary)));
+      rows.push(Keyed(key, TextField(value, change, style, name, onSubmit: _ -> register())));
     }
     measurement("width", "Measured width", state.sheetWidth, value -> state.sheetWidth = value);
     measurement("height", "Measured height", state.sheetHeight, value -> state.sheetHeight = value);
     measurement("thickness", "Measured thickness", state.sheetThickness, value -> state.sheetThickness = value);
-    rows.push(new Keyed("actions",
-      new Row([new Keyed("add", new Button("Add sheet", null, register, variant: ButtonVariant.Primary)),
-      new Keyed("cancel", new Button("Cancel", null, () -> {
+    rows.push(Keyed("actions",
+      Row([Keyed("add", Button("Add sheet", null, register, variant: ButtonVariant.Primary)),
+      Keyed("cancel", Button("Cancel", null, () -> {
         state.clear();
         state.registering = false;
       }))], ReferenceEditorApp.actionRowStyle())));
-    return new Column(rows, sectionStyle());
+    return Column(rows, sectionStyle());
   }
 
   static function measured(text:String, name:String):Float {
@@ -766,7 +760,7 @@ class SheetWorkflowPanel {
   }
 
   static function selectStyle():LayoutStyle {
-    final style = new LayoutStyle {width = LayoutAxis.grow(0, 420), height = LayoutAxis.fixed(36)};
+    final style = LayoutStyle {width = LayoutAxis.grow(0, 420), height = LayoutAxis.fixed(36)};
     return style;
   }
 
@@ -800,19 +794,20 @@ class SheetWorkflowPanel {
   static function pushResult(rows:Array<Keyed>,
       state:SheetWorkflowState, section:SheetSection, tokens:ThemeTokens):Void {
     if (state.message != "" && state.section == section) {
-      rows.push(new Keyed("result",
+      rows.push(Keyed("result",
         paragraph(state.message, state.failed ? tokens.danger : tokens.textSecondary)));
     }
   }
 
   static function paragraph(text:String, color:Color):Text
-    return new Text(text, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter));
+    return Text(text, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter));
 
   static function historyActions(app:ReferenceEditorApp, state:SheetWorkflowState):Row {
-    final undoLabel = state.inventory.undoLabel(), redoLabel = state.inventory.redoLabel();
-    return new Row([
-      new Keyed("undo", historyButton(app, state, "Undo", undoLabel, () -> undo(state.inventory))),
-      new Keyed("redo", historyButton(app, state, "Redo", redoLabel, () -> redo(state.inventory)))
+    final undoLabel = state.inventory.undoLabel();
+    final redoLabel = state.inventory.redoLabel();
+    return Row([
+      Keyed("undo", historyButton(app, state, "Undo", undoLabel, () -> undo(state.inventory))),
+      Keyed("redo", historyButton(app, state, "Redo", redoLabel, () -> redo(state.inventory)))
     ], ReferenceEditorApp.actionRowStyle());
   }
 
@@ -823,8 +818,9 @@ class SheetWorkflowPanel {
       return button(app, state, Planning, verb, action,
         "Nothing to " + verb.toLowerCase() + " in the cutting plan.", verb + " in the cutting plan");
     }
-    final name = stepName(step), short = isCutStep(step) ? name : step.split(" ")[0];
-    return HierarchyPanel.explained(new Button(verb + ": " + short, null,
+    final name = stepName(step);
+    final short = isCutStep(step) ? name : step.split(" ")[0];
+    return HierarchyPanel.explained(Button(verb + ": " + short, null,
       () -> attempt(app, state, Planning, action), accessibilityLabel: verb + ": " + name), verb + ": " + step);
   }
 
@@ -869,7 +865,7 @@ class SheetWorkflowPanel {
       event.preventDefault();
       event.stopPropagation();
     }
-    return new RootModifier().on(UiEventKind.KeyDown, route).on(UiEventKind.KeyRepeat, route);
+    return RootModifier().on(UiEventKind.KeyDown, route).on(UiEventKind.KeyRepeat, route);
   }
 
   /** Recording a cut consumes real stock, so it names what changes and takes a second press. */
@@ -889,23 +885,23 @@ class SheetWorkflowPanel {
       }
     }
     final rows:Array<Keyed> = [
-      new Keyed("question", paragraph("Record this cut as finished?", tokens.textPrimary)),
-      new Keyed("plan", paragraph("Plan: " + plan.id, tokens.textPrimary)),
-      new Keyed("sheet", paragraph("Stock sheet to consume: " + pieceId, tokens.textPrimary)),
-      new Keyed("blanks", paragraph("Blanks (" + blanks.length + "): " + blanks.join(", "), tokens.textPrimary)),
-      new Keyed("remnants", paragraph(remnants.length == 0 ? "Remnants: none"
+      Keyed("question", paragraph("Record this cut as finished?", tokens.textPrimary)),
+      Keyed("plan", paragraph("Plan: " + plan.id, tokens.textPrimary)),
+      Keyed("sheet", paragraph("Stock sheet to consume: " + pieceId, tokens.textPrimary)),
+      Keyed("blanks", paragraph("Blanks (" + blanks.length + "): " + blanks.join(", "), tokens.textPrimary)),
+      Keyed("remnants", paragraph(remnants.length == 0 ? "Remnants: none"
         : "Remnants (" + remnants.length + "): " + remnants.join(", "), tokens.textPrimary))
     ];
-    if (problem != "") rows.push(new Keyed("problem", paragraph(problem, tokens.danger)));
-    rows.push(new Keyed("actions",
-      new Row([new Keyed("cancel", new Button("Cancel", null, () -> state.confirming = null)),
-      new Keyed("record", button(app, state, Operations, "Record cut", () -> {
+    if (problem != "") rows.push(Keyed("problem", paragraph(problem, tokens.danger)));
+    rows.push(Keyed("actions",
+      Row([Keyed("cancel", Button("Cancel", null, () -> state.confirming = null)),
+      Keyed("record", button(app, state, Operations, "Record cut", () -> {
         final id = "cut-" + plan.id + "-" + '${std.time.DateTime.now().unixSeconds() * 1000.0}';
         final execution = state.inventory.execute(plan.id, pieceId, id, true);
         return "Recorded " + execution.id + ": " + execution.blanks.length + " blanks, "
           + execution.remnantPieceIds.length + " remnants";
       }, problem == "" ? null : "Fix the plan first."))], ReferenceEditorApp.actionRowStyle())));
-    return new Column(rows, sectionStyle());
+    return Column(rows, sectionStyle());
   }
 
   /**
@@ -956,7 +952,7 @@ class SheetWorkflowPanel {
       unit:String,
       minimum:Float,
       step:Float):PropertyDescriptor {
-    final options = new PropertyDescriptorOptions {
+    final options = PropertyDescriptorOptions {
       category = "Placements and cuts",
       recordHistory = false,
       minimum,
@@ -964,7 +960,7 @@ class SheetWorkflowPanel {
       step,
       unit
     };
-    return new PropertyDescriptor("sheet:" + planId + ":" + id,
+    return PropertyDescriptor("sheet:" + planId + ":" + id,
       label, PropertyType.Float, () -> PropertyValue.Float(read(inventory.plan(planId))),
       writes(app, state, options, (value, key) -> {
         final number:Float = switch (value) {
@@ -1032,7 +1028,7 @@ class SheetWorkflowPanel {
       unit:String,
       minimum:Float,
       step:Float):PropertyDescriptor {
-    final options = new PropertyDescriptorOptions {
+    final options = PropertyDescriptorOptions {
       category = "Part requirements",
       recordHistory = false,
       minimum,
@@ -1040,7 +1036,7 @@ class SheetWorkflowPanel {
       step
     };
     if (unit != "") options.unit = unit;
-    return new PropertyDescriptor("sheet:requirement:" + id + ":" + field,
+    return PropertyDescriptor("sheet:requirement:" + id + ":" + field,
       label, PropertyType.Float, () -> PropertyValue.Float(requirementValue(inventory.requirement(id),
       field)), writes(app, state, options, (value, key) -> {
         final number:Float = switch (value) {

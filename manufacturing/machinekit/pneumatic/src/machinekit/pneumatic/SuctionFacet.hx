@@ -9,17 +9,13 @@ class SuctionFacet implements ComponentFacet {
   public final effectiveAreaMm2:Null<Float>;
   /** Rated tilting moment in N m, when known. */
   public final ratedMomentNm:Null<Float>;
-  public final vacuumPort:String;
-  public final contactConnector:String;
 
   public function new(effectiveAreaMm2:Null<Float>,
       ratedMomentNm:Null<Float>,
-      vacuumPort:String,
-      contactConnector:String) {
+      public final vacuumPort:String,
+      public final contactConnector:String) {
     this.effectiveAreaMm2 = effectiveAreaMm2;
     this.ratedMomentNm = ratedMomentNm;
-    this.vacuumPort = vacuumPort;
-    this.contactConnector = contactConnector;
   }
 
   public function check(component:MachineComponent):Void {

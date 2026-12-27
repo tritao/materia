@@ -35,7 +35,7 @@ class RobotRecordingCodec {
   public static inline final VERSION:Int = 9;
 
   public static function command(value:RobotCommand, robotId:RobotId):RecordingCommandMsg {
-    var result = new RecordingCommandMsg {
+    final result = RecordingCommandMsg {
       robotId,
       targets = [],
       expiryNs = Int64.ofInt(0),
@@ -69,7 +69,7 @@ class RobotRecordingCodec {
       JointTargets([for (target in msg.targets) readJointTarget(target)],
         Int64.compare(msg.expiryNs, Int64.ofInt(0)) == 0 ? null : msg.expiryNs);
     case 3:
-      var plan = msg.plan;
+      final plan = msg.plan;
       if (plan == null) throw "Recorded execution plan command is missing its plan";
       ExecutionPlan(readPlan(plan));
     case 4:
@@ -86,7 +86,7 @@ class RobotRecordingCodec {
   };
 
   static function jointTarget(value:JointTarget):RecordingJointTargetMsg {
-    var msg = new RecordingJointTargetMsg {joint = value.joint, mode = switch value.mode {
+    final msg = RecordingJointTargetMsg {joint = value.joint, mode = switch value.mode {
       case Position:
         1;
       case Velocity:
@@ -112,19 +112,19 @@ class RobotRecordingCodec {
       throw "Unsupported recorded joint target mode";
   };
   static function segmentMsg(value:TrajectorySegment):RecordingSegmentMsg {
-    var msg = new RecordingSegmentMsg {
+    final msg = RecordingSegmentMsg {
       timeFromStartNs = value.timeFromStartNs,
       durationNs = value.durationNs,
       coefficients = [for (row in value.coefficients) row.copy()]
     };
     return msg;
   }
-  static function readSegment(msg:RecordingSegmentMsg):TrajectorySegment return new TrajectorySegment(msg.timeFromStartNs,
+  static function readSegment(msg:RecordingSegmentMsg):TrajectorySegment return TrajectorySegment(msg.timeFromStartNs,
     msg.durationNs,
     msg.coefficients);
 
   static function planMsg(value:ExecutionPlanSubmission):RecordingPlanMsg {
-    var msg = new RecordingPlanMsg {
+    final msg = RecordingPlanMsg {
       planId = value.planId,
       modelRevision = value.modelRevision,
       calibrationRevision = value.calibrationRevision,
@@ -153,7 +153,7 @@ class RobotRecordingCodec {
     finiteArray(msg.positionTolerances, "plan position tolerances");
     finiteArray(msg.velocityTolerances, "plan velocity tolerances");
     finiteArray(msg.accelerationTolerances, "plan acceleration tolerances");
-    return new ExecutionPlanSubmission(msg.planId,
+    return ExecutionPlanSubmission(msg.planId,
       msg.modelRevision,
       msg.calibrationRevision,
       msg.requiredCapabilities,
@@ -175,7 +175,7 @@ class RobotRecordingCodec {
       msg.pathClock?.toWorld());
   }
   static function timedEvent(value:ProcessTimedEvent):RecordingTimedEventMsg {
-    var msg = new RecordingTimedEventMsg {timeNs = value.timeNs, channel = value.channel,
+    final msg = RecordingTimedEventMsg {timeNs = value.timeNs, channel = value.channel,
       value = processValue(value.value), holdPolicy = switch value.holdPolicy {
         case Keep:
           1;
@@ -187,7 +187,7 @@ class RobotRecordingCodec {
     };
     return msg;
   }
-  static function readTimedEvent(msg:RecordingTimedEventMsg):ProcessTimedEvent return new ProcessTimedEvent(msg.timeNs,
+  static function readTimedEvent(msg:RecordingTimedEventMsg):ProcessTimedEvent return ProcessTimedEvent(msg.timeNs,
     msg.channel, readProcessValue(msg.value), switch msg.holdPolicy {
       case 1:
         Keep;
@@ -199,7 +199,7 @@ class RobotRecordingCodec {
         throw "Unsupported recorded process hold policy";
     });
   static function processValue(value:ProcessEventValue):RecordingProcessValueMsg {
-    var msg = new RecordingProcessValueMsg {digital = false, analog = 0.0, command = "", argument = 0.0};
+    final msg = RecordingProcessValueMsg {digital = false, analog = 0.0, command = "", argument = 0.0};
     switch value {
       case Digital(enabled):
         msg.kind = 1;
@@ -226,7 +226,7 @@ class RobotRecordingCodec {
   };
 
   public static function sensor(value:SensorFrame, robotId:RobotId):RecordingSensorMsg {
-    var msg = new RecordingSensorMsg {
+    final msg = RecordingSensorMsg {
       robotId,
       sensorId = value.sensorId,
       kind = value.kind,
@@ -243,7 +243,7 @@ class RobotRecordingCodec {
       image = null
     };
     if (value.image != null) {
-      var image = new RecordingImageMsg {
+      final image = RecordingImageMsg {
         width = value.image.width,
         height = value.image.height,
         encoding = value.image.encoding,
@@ -264,7 +264,7 @@ class RobotRecordingCodec {
     var norm = 0.0;
     for (value in msg.mountRotation) norm += value * value;
     if (Math.abs(norm - 1.0) > 0.000001) throw "Recorded sensor mount rotation is not a unit quaternion";
-    return new SensorFrame(msg.sensorId,
+    return SensorFrame(msg.sensorId,
       msg.kind,
       msg.frameId,
       msg.sequence,
@@ -276,14 +276,14 @@ class RobotRecordingCodec {
       msg.mountRotation,
       msg.sourceClockId,
       msg.receivedClockId,
-      msg.image == null ? null : new CameraImage(msg.image.width,
+      msg.image == null ? null : CameraImage(msg.image.width,
       msg.image.height,
       msg.image.encoding,
       msg.image.pixels));
   }
 
   public static function snapshot(value:RobotSnapshot):RecordingSnapshotMsg {
-    var msg = new RecordingSnapshotMsg {
+    final msg = RecordingSnapshotMsg {
       id = value.id,
       sourceSequence = value.sourceSequence,
       sourceTimestampNs = value.sourceTimestampNs,
@@ -293,7 +293,7 @@ class RobotRecordingCodec {
       positions = value.positions.toArray(),
       velocities = value.velocities.toArray(),
       efforts = value.efforts.toArray(),
-      streamSequences = [for (stream in value.streamSequences) new robotkit.protocol.StreamSequenceMsg(stream.streamId,
+      streamSequences = [for (stream in value.streamSequences) robotkit.protocol.StreamSequenceMsg(stream.streamId,
         stream.kind,
         stream.sequence,
         stream.sourceClockId)],
@@ -318,7 +318,7 @@ class RobotRecordingCodec {
     finiteArray(msg.positions, "snapshot positions");
     finiteArray(msg.velocities, "snapshot velocities");
     finiteArray(msg.efforts, "snapshot efforts");
-    return new RobotSnapshot(msg.id,
+    return RobotSnapshot(msg.id,
       msg.sourceSequence,
       msg.sourceTimestampNs,
       msg.positions,
@@ -353,16 +353,16 @@ class RobotRecordingCodec {
   }
 
   public static function fault(value:RobotFault):RecordingFaultMsg {
-    var msg = new RecordingFaultMsg {id = value.id, code = value.code, message = value.message, fatal = value.fatal};
+    final msg = RecordingFaultMsg {id = value.id, code = value.code, message = value.message, fatal = value.fatal};
     return msg;
   }
-  public static function readFault(msg:RecordingFaultMsg):RobotFault return new RobotFault(msg.id,
+  public static function readFault(msg:RecordingFaultMsg):RobotFault return RobotFault(msg.id,
     msg.code,
     msg.message,
     msg.fatal);
 
   public static function world(value:WorldSnapshot):RecordingWorldMsg {
-    var msg = new RecordingWorldMsg {
+    final msg = RecordingWorldMsg {
       sequence = value.sequence,
       topologyRevision = value.topologyRevision,
       sourceTimestampNs = value.sourceTimestampNs,
@@ -372,16 +372,16 @@ class RobotRecordingCodec {
     return msg;
   }
   public static function readWorld(msg:RecordingWorldMsg):WorldSnapshot {
-    var robots = new Map<RobotId, RobotSnapshot>();
+    final robots = Map<RobotId, RobotSnapshot>();
     for (snapshot in msg.robots) {
-      var value = readSnapshot(snapshot);
+      final value = readSnapshot(snapshot);
       robots.set(value.id, value);
     }
-    return new WorldSnapshot(msg.sequence,
+    return WorldSnapshot(msg.sequence,
       msg.topologyRevision, msg.sourceTimestampNs, robots, msg.receivedTimestampNs);
   }
   public static function worldEvent(value:RobotWorldEvent):RecordingWorldEventMsg {
-    var msg = new RecordingWorldEventMsg();
+    final msg = RecordingWorldEventMsg();
     switch value {
       case RobotAttached(id):
         msg.kind = 1;
@@ -406,7 +406,7 @@ class RobotRecordingCodec {
       throw "Unsupported recorded world event";
   };
   public static function processEvent(value:FiredProcessEvent, robotId:RobotId):RecordingProcessEventMsg {
-    var msg = new RecordingProcessEventMsg {
+    final msg = RecordingProcessEventMsg {
       robotId,
       planId = value.planId,
       channel = value.channel,
@@ -417,7 +417,7 @@ class RobotRecordingCodec {
     };
     return msg;
   }
-  public static function readProcessEvent(msg:RecordingProcessEventMsg):FiredProcessEvent return new FiredProcessEvent(msg.planId,
+  public static function readProcessEvent(msg:RecordingProcessEventMsg):FiredProcessEvent return FiredProcessEvent(msg.planId,
     msg.channel,
     readProcessValue(msg.value),
     msg.scheduledTimeNs,

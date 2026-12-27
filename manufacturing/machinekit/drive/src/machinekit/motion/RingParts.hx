@@ -15,7 +15,7 @@ class RingParts {
   /** The envelope: the plain annulus (a disc without a bore). */
   public static function annulus(b:DocumentBuilder, outside:Float, bore:Float, height:Float):Feature {
     if (bore <= 0) return b.label(b.cylinderZ(outside / 2, 0, height), "Envelope");
-    return b.label(new Outline(bore / 2, 0).line(outside / 2, 0).to("outside", outside / 2, height).line(bore / 2,
+    return b.label(Outline(bore / 2, 0).line(outside / 2, 0).to("outside", outside / 2, height).line(bore / 2,
       height).close("bore").turned(b),
       "Envelope");
   }
@@ -26,15 +26,21 @@ class RingParts {
    * the rings' middles, as crossed-roller units are fixed.
    */
   public static function bearing(b:DocumentBuilder, outside:Float, bore:Float, height:Float, holes:Int = 0):Feature {
-    var outer = outside / 2, inner = bore / 2, wall = (outer - inner) / 3;
-    var c = Math.min(height, wall) * 0.1, recess = Math.min(0.4, height * 0.05), a = inner + wall, z = outer - wall;
-    var section = b.label(new Outline(inner + c, 0).line(a, 0).line(a, recess).line(z, recess).line(z,
+    final outer = outside / 2;
+    final inner = bore / 2;
+    final wall = (outer - inner) / 3;
+    final c = Math.min(height, wall) * 0.1;
+    final recess = Math.min(0.4, height * 0.05);
+    final a = inner + wall;
+    final z = outer - wall;
+    final section = b.label(Outline(inner + c, 0).line(a, 0).line(a, recess).line(z, recess).line(z,
       0).line(outer - c, 0).line(outer, c)
       .to("outside", outer, height - c).line(outer - c, height).line(z, height).line(z, height - recess).line(a,
       height - recess).line(a, height)
       .line(inner + c, height).line(inner, height - c).to("bore", inner, c).close().turned(b), "Rings and shield");
     if (holes <= 0) return section;
-    var diameter = Math.min(wall * 0.45, 9), start = Math.PI / holes;
+    final diameter = Math.min(wall * 0.45, 9);
+    final start = Math.PI / holes;
     return b.label(b.holes(section,
       MountingHoles.clearance(HolePattern.polar(holes, 2 * (outer - wall / 2), start), diameter, height, "outer-bolt")
       .concat(MountingHoles.clearance(HolePattern.polar(holes, 2 * (inner + wall / 2), start), diameter, height,
@@ -46,11 +52,15 @@ class RingParts {
    * 60 % of the height, and `holes` mounting holes through the hub.
    */
   public static function encoder(b:DocumentBuilder, outside:Float, bore:Float, height:Float, holes:Int = 6):Feature {
-    var outer = outside / 2, inner = bore / 2, hub = inner + (outer - inner) * 0.45, band = height * 0.2;
-    var body = b.label(new Outline(inner, 0).line(hub, 0).line(hub, band).line(outer, band).to("scale", outer,
+    final outer = outside / 2;
+    final inner = bore / 2;
+    final hub = inner + (outer - inner) * 0.45;
+    final band = height * 0.2;
+    final body = b.label(Outline(inner, 0).line(hub, 0).line(hub, band).line(outer, band).to("scale", outer,
       height - band).line(hub, height - band)
       .line(hub, height).line(inner, height).close("bore").turned(b), "Hub and scale band");
-    var circle = (inner + hub) / 2, diameter = Math.min(3.4, (hub - inner) * 0.5);
+    final circle = (inner + hub) / 2;
+    final diameter = Math.min(3.4, (hub - inner) * 0.5);
     return b.label(b.holes(body, MountingHoles.clearance(HolePattern.polar(holes, 2 * circle), diameter, height)),
       "Mounting holes");
   }
@@ -61,22 +71,26 @@ class RingParts {
    * lower face, so the part is one solid.
    */
   public static function framelessMotor(b:DocumentBuilder, outside:Float, bore:Float, height:Float):Feature {
-    var outer = outside / 2, inner = bore / 2, section = outer - inner;
-    var stator = outer - section * 0.4, rotor = inner + section * 0.4, gap = Math.min(0.5, (stator - rotor) / 2);
-    var c = Math.min(height, section) * 0.04,
-      turns = height * 0.12,
-      step = height * 0.08,
-      hub = inner + (rotor - inner) * 0.5;
+    final outer = outside / 2;
+    final inner = bore / 2;
+    final section = outer - inner;
+    final stator = outer - section * 0.4;
+    final rotor = inner + section * 0.4;
+    final gap = Math.min(0.5, (stator - rotor) / 2);
+    final c = Math.min(height, section) * 0.04;
+    final turns = height * 0.12;
+    final step = height * 0.08;
+    final hub = inner + (rotor - inner) * 0.5;
     // The stator iron runs to its inner face; the end turns stand off it, recessed from both faces.
-    var statorIron = new Outline(stator, 0).line(outer - c, 0).line(outer, c).to("outside", outer,
+    final statorIron = Outline(stator, 0).line(outer - c, 0).line(outer, c).to("outside", outer,
       height - c).line(outer - c, height)
       .line(stator, height).close().turned(b);
-    var teeth = new Outline(rotor + gap, turns).line(stator, turns).line(stator, height - turns).line(rotor + gap,
+    final teeth = Outline(rotor + gap, turns).line(stator, turns).line(stator, height - turns).line(rotor + gap,
       height - turns).close().turned(b);
-    var rotorBody = new Outline(inner, 0).line(hub, 0).line(hub, step).line(rotor, step).line(rotor,
+    final rotorBody = Outline(inner, 0).line(hub, 0).line(hub, step).line(rotor, step).line(rotor,
       height - step).line(inner, height - step)
       .close("bore").turned(b);
-    var sleeve = new Outline(rotor - 0.01, step).line(rotor + gap + 0.01, step).line(rotor + gap + 0.01,
+    final sleeve = Outline(rotor - 0.01, step).line(rotor + gap + 0.01, step).line(rotor + gap + 0.01,
       turns).line(rotor - 0.01, turns).close()
       .turned(b);
     return b.label(b.unionAll([

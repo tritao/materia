@@ -14,12 +14,11 @@ import materia.assembly.AssemblyFrames as F;
 
 /** Reviewed solid groups from pinned supplier STEP. Coordinates: X closes jaws, Y across jaws, Z up. */
 class ZppComponent extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   /** Supplier STEP imports by model, read once per file. */
   static final sources = machinekit.cache.Memos.shapes("zpp-step-imports", 8);
   /** A role's solids, unplaced, by model and role: a role's members are drawn many times, each from its own copy. */
   static final groups = machinekit.cache.Memos.parts("zpp-role-solids", 32);
-  public final role:String;
   public static inline final VISE_BOTTOM:Float = 23.3172156163821;
   public static inline final BED:Float = VISE_BOTTOM + 11.684;
   public static inline final RAW_GAP:Float = 59;
@@ -42,11 +41,10 @@ class ZppComponent extends MachineComponent {
     "stud96",
     "stud-link96"
   ];
-  public function new(role:String = "body") {
+  public function new(public final role:String = "body") {
     if (!roles().contains(role)) throw "Unknown ZPP workholding member";
-    this.role = role;
-    var suffix = if (isLink())(role == "stud-link96" ? "NOMINAL-M10x20" : "NOMINAL-M8x16") else {
-      var digest = hash(model());
+    final suffix = if (isLink())(role == "stud-link96" ? "NOMINAL-M10x20" : "NOMINAL-M8x16") else {
+      final digest = hash(model());
       digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(12));
     };
     super("ZPP-" + (isLink() ? (role == "stud-link96" ? "TS96-M10-LINK" : "TS52-M8-LINK") : model()) + "-"
@@ -56,7 +54,7 @@ class ZppComponent extends MachineComponent {
     addConnector("mount", Mount, F.axial(0, 0, 0));
     if (role == "ar-body") {
       for (i in 0...2) {
-        var name = i == 0 ? "airA" : "airB";
+        final name = i == 0 ? "airA" : "airB";
         addConnector(name, Face, F.alongY(77.5, i == 0 ? -11 : 11, 10, 1, 0, 0));
         addPort({name: name, kind: Pneumatic, role: Consumer, iface: Unspecified, required: false, connector: name});
       }
@@ -85,7 +83,7 @@ class ZppComponent extends MachineComponent {
     ? "ps20f" : role.startsWith("ar-") ? "AR155_I" : role == "plate" ? "TS52-108" : role == "stud"
     ? "ps16f" : "CV15075";
   static function source(model:String):Shape return sources.get(model, () -> {
-    var path = directory() + "/" + model + ".stp";
+    final path = directory() + "/" + model + ".stp";
     if (!std.fs.Files.metadata(path).isOk()) throw "Missing ZPP CAD; run python3 tools/suppliers/zppcnc.py --prepare";
     if (machinekit.catalog.PinnedCad.sha256(path) != hash(model)) throw "Unreviewed ZPP STEP: " + model;
     return machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
@@ -97,13 +95,14 @@ class ZppComponent extends MachineComponent {
   /** A stud link's nominal envelope; the supplier members are solids of a pinned STEP file (`geometry`). */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     if (!isLink()) return null;
-    var wide = role == "stud-link96", half = wide ? 10 : 8;
+    final wide = role == "stud-link96";
+    final half = wide ? 10 : 8;
     return b.label(b.cylinderZ(wide ? 5 : 4, -half, half), "Stud link");
   }
   override public function geometry(detail:ComponentDetail = Preview):Part {
     if (isLink()) return super.geometry(detail);
-    var group = groups.get(model() + "|" + role, () -> solids());
-    var pose = (role == "stud" || role == "stud96") ? F.fromRotationMatrix(0,
+    final group = groups.get(model() + "|" + role, () -> solids());
+    final pose = (role == "stud" || role == "stud96") ? F.fromRotationMatrix(0,
       0,
       role == "stud" ? -24.638 : -29.083,
       [0, 0, 1, 0, -1, 0, 1, 0, 0]) : role.startsWith("ar-") ? F.fromRotationMatrix(0,
@@ -114,13 +113,14 @@ class ZppComponent extends MachineComponent {
       (role == "plate" || role == "plate96") ? 0 : VISE_BOTTOM,
       [0, 0, 1, 1, 0, 0, 0, 1, 0]);
     defer group.close();
-    var result = machinekit.assembly.PosedParts.moved(group, pose);
+    final result = machinekit.assembly.PosedParts.moved(group, pose);
     return detail == Envelope ? Solids.envelope(result) : result;
   }
 
   /** This member's solids taken from the supplier STEP, as it places them. */
   function solids():Part {
-    var raw = source(model()), indices:Array<Int> = switch role {
+    final raw = source(model());
+    final indices:Array<Int> = switch role {
       case "body":
         [for (i in 0...81) i].concat([83]);
       case "positive-jaw":
@@ -148,28 +148,28 @@ class ZppComponent extends MachineComponent {
       default:
         throw "Unknown ZPP member";
     };
-    var expected = role.startsWith("ar-") ? 7 : (role == "plate96" || role == "stud96" || role == "stud") ? 1 : role
+    final expected = role.startsWith("ar-") ? 7 : (role == "plate96" || role == "stud96" || role == "stud") ? 1 : role
       == "plate" ? 5 : 99;
-    var pieces:Array<Shape> = [];
+    final pieces:Array<Shape> = [];
     defer {
       for (p in pieces) p.close();
       raw.close();
     }
     if (raw.subshapeCount(CadKit.ShapeKind.Solid) != expected) throw "ZPP solid layout changed";
     for (i in indices) pieces.push(raw.subshape(CadKit.ShapeKind.Solid, i));
-    var group = new Part(Shape.compound(pieces));
+    final group = Part(Shape.compound(pieces));
     return group;
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.zpp-supplier-member",
+    return recipe.get(() -> ComponentType("machinekit.milling.zpp-supplier-member",
       [P.choice("role", roles(), "body")],
-      v -> new ZppComponent(v.token("role")),
+      v -> ZppComponent(v.token("role")),
       true,
       false,
       null,
       false).numbered(v -> {
-        var member = v.token("role");
-        var product = member == "plate96" ? "TS96-155" : member == "stud96" ? "PS20F"
+        final member = v.token("role");
+        final product = member == "plate96" ? "TS96-155" : member == "stud96" ? "PS20F"
           : member == "stud-link96" ? "TS96-M10-LINK" : member == "stud-link" ? "TS52-M8-LINK"
           : member.startsWith("ar-") ? "AR155-I" : member == "plate" ? "TS52-108"
           : member == "stud" ? "PS16F" : "CV15075";
@@ -177,5 +177,5 @@ class ZppComponent extends MachineComponent {
       }).procured(_ -> Buy(null, null, null)));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("role", role);
+  override public function values():ComponentValues return ComponentValues().setToken("role", role);
 }

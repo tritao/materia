@@ -47,7 +47,7 @@ class DiskStore {
   }
 
   @:processWide("the one disk store of the process and resolution flag, guarded")
-  static final sharedState = new Guarded(new SharedDiskStoreState());
+  static final sharedState = Guarded(SharedDiskStoreState());
   @:processWide("a test hook, one value written whole")
   static var verifyOverride:Null<Bool>;
 
@@ -75,9 +75,9 @@ class DiskStore {
 
   /** Whether every persistent hit must be recomputed and compared. */
   public static function verifying():Bool {
-    var forced = verifyOverride;
+    final forced = verifyOverride;
     if (forced != null) return forced;
-    var value = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CACHE_VERIFY") #end);
+    final value = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CACHE_VERIFY") #end);
     return value != null && value != "" && value != "0";
   }
 
@@ -96,12 +96,12 @@ class DiskStore {
       #end
     }
     var megabytes:Float = defaultCapMegabytes;
-    var text = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CACHE_MAX_MB") #end);
+    final text = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CACHE_MAX_MB") #end);
     if (text != null && text != "") {
-      var parsed = Float.parse(text.trim()).unwrapOr(Float.NaN);
+      final parsed = Float.parse(text.trim()).unwrapOr(Float.NaN);
       if (!Math.isNaN(parsed) && parsed >= 0) megabytes = parsed;
     }
-    return new DiskStore(directory, megabytes * 1024 * 1024);
+    return DiskStore(directory, megabytes * 1024 * 1024);
   }
 
   /** The file name for a key. */
@@ -109,12 +109,12 @@ class DiskStore {
     + Sha256.digest(Bytes.ofString(key)).toHex() + ".memo";
 
   public function read(key:String):Null<Bytes> {
-    var path = fileFor(key);
-    var meta = switch std.fs.Files.metadata(path) {
+    final path = fileFor(key);
+    final meta = switch std.fs.Files.metadata(path) {
       case Ok(m): m;
       case Err(_): return null;
     };
-    var stored = switch std.fs.Files.read(path) {
+    final stored = switch std.fs.Files.read(path) {
       case Ok(bytes): bytes;
       case Err(_): return null;
     };
@@ -128,7 +128,7 @@ class DiskStore {
 
   /** Temp file, then rename over the destination: whole or absent to every reader. */
   static function publish(path:String, content:Bytes):Bool {
-    var temporary = path + "." + std.random.Random.fromEntropy().int(1 << 30) + "."
+    final temporary = path + "." + std.random.Random.fromEntropy().int(1 << 30) + "."
       + Math.round(std.time.Clock.unixTime() * 1000) + ".tmp";
     if (std.fs.Files.write(temporary, content) is Err(_)) {
       deleteQuietly(temporary);
@@ -145,7 +145,7 @@ class DiskStore {
 
   public function write(key:String, bytes:Bytes):Void {
     if (!ensureDirectory()) return;
-    var framed = Bytes.alloc(headerBytes + bytes.length);
+    final framed = Bytes.alloc(headerBytes + bytes.length);
     framed.setInt32(0, magic);
     framed.setInt32(4, bytes.length);
     framed.blit(headerBytes, bytes, 0, bytes.length);
@@ -171,7 +171,7 @@ class DiskStore {
   public function usage():Float {
     var total = 0.0;
     for (name in entries()) {
-      var meta = switch std.fs.Files.metadata(directory + "/" + name) {
+      final meta = switch std.fs.Files.metadata(directory + "/" + name) {
         case Ok(m): m;
         case Err(_): null;
       };
@@ -184,11 +184,11 @@ class DiskStore {
 
   /** Drops the least recently used entries until the store is at 90 % of its cap (or under it already). */
   public function evict():Void {
-    var items:Array<{path:String, size:Float, modified:Int}> = [];
+    final items:Array<{path:String, size:Float, modified:Int}> = [];
     var total = 0.0;
     for (name in entries()) {
-      var path = directory + "/" + name;
-      var meta = switch std.fs.Files.metadata(path) {
+      final path = directory + "/" + name;
+      final meta = switch std.fs.Files.metadata(path) {
         case Ok(m): m;
         case Err(_): null;
       };
@@ -199,7 +199,7 @@ class DiskStore {
     if (total <= capBytes) return;
     items.sort((a, b) -> a.modified < b.modified ? -1 : a.modified > b.modified ? 1 : std.Comparison.compare(a.path,
       b.path));
-    var target = capBytes * 0.9;
+    final target = capBytes * 0.9;
     for (item in items) {
       if (total <= target) break;
       deleteQuietly(item.path);
@@ -216,7 +216,7 @@ class DiskStore {
 
   function ensureDirectory():Bool {
     if (std.fs.Files.metadata(directory).isOk()) return true;
-    var parts = directory.split("/");
+    final parts = directory.split("/");
     var path = "";
     for (part in parts) {
       path = path == "" ? (part == "" ? "/" : part) : (path == "/" ? "/" + part : path + "/" + part);

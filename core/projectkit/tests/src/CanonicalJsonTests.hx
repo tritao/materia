@@ -45,16 +45,16 @@ class CanonicalJsonTests {
 
   static function values():Void {
     // The same value built in two field orders, one spelling an absent field as null.
-    var first = std.json.Json.parse('{"b":1,"a":{"y":null,"x":[1,null,2.5]}}').unwrap();
-    var numbers:Array<Null<Float>> = [1.0, null, 2.5];
-    var second = {a: {x: numbers}, b: 1.0};
+    final first = std.json.Json.parse('{"b":1,"a":{"y":null,"x":[1,null,2.5]}}').unwrap();
+    final numbers:Array<Null<Float>> = [1.0, null, 2.5];
+    final second = {a: {x: numbers}, b: 1.0};
     check(CanonicalJson.encode(first) == '{"a":{"x":[1,null,2.5]},"b":1}',
       "keys sorted, a null field left out, an array's null kept");
     check(CanonicalJson.encode(first) == CanonicalJson.encode(second)
       && CanonicalJson.digest(first) == CanonicalJson.digest(second),
       "field order and null-versus-absent do not change the identity");
-    var firstJson = std.json.Json.parse('{"b":1,"a":{"y":null,"x":[1,null,2.5]}}').unwrap();
-    var secondJson = std.json.Json.parse('{"a":{"x":[1.0,null,2.5]},"b":1.0}').unwrap();
+    final firstJson = std.json.Json.parse('{"b":1,"a":{"y":null,"x":[1,null,2.5]}}').unwrap();
+    final secondJson = std.json.Json.parse('{"a":{"x":[1.0,null,2.5]},"b":1.0}').unwrap();
     check(std.json.Json.print(firstJson) != std.json.Json.print(secondJson),
       "the JSON writer's text differs for them");
     check(CanonicalJson.digestText('{"b":1,"a":{"y":null,"x":[1,null,2.5]}}') == CanonicalJson.digest(second),
@@ -73,20 +73,21 @@ class CanonicalJsonTests {
 
   /** Frames and vectors are written as plain records of named numbers, wherever a record holds them. */
   static function placements():Void {
-    var frame = new AssemblyFrame(1.5, -2, 3, 0, 0, 0.6, 0.8), axis = new AssemblyVector(0, 0.5, 1);
-    var frameText = '{"qw":0.8,"qx":0,"qy":0,"qz":0.6,"x":1.5,"y":-2,"z":3}';
+    final frame = AssemblyFrame(1.5, -2, 3, 0, 0, 0.6, 0.8);
+    final axis = AssemblyVector(0, 0.5, 1);
+    final frameText = '{"qw":0.8,"qx":0,"qy":0,"qz":0.6,"x":1.5,"y":-2,"z":3}';
     check(CanonicalJson.write(frame) == frameText, "a frame alone");
     check(CanonicalJson.write({pose: AssemblyFrames.record(frame)}) == '{"pose":' + frameText + "}",
       "a frame in an untyped record");
-    var placed:PlacedRecord = {frame: frame, axes: [axis], optional: frame};
-    var absent:PlacedRecord = {frame: frame, axes: []};
+    final placed:PlacedRecord = {frame: frame, axes: [axis], optional: frame};
+    final absent:PlacedRecord = {frame: frame, axes: []};
     check(CanonicalJson.encode(placed) == '{"axes":[{"x":0,"y":0.5,"z":1}],"frame":' + frameText + ',"optional":'
       + frameText + "}", "frames and vectors in a typed record");
     check(CanonicalJson.encode(absent) == '{"axes":[],"frame":' + frameText + "}", "an absent frame is left out");
-    var frameWire = '[["1:x",1.5],["2:y",-2],["3:z",3],["4:qx",0],["5:qy",0],["6:qz",0.6],["7:qw",0.8]]';
+    final frameWire = '[["1:x",1.5],["2:y",-2],["3:z",3],["4:qx",0],["5:qy",0],["6:qz",0.6],["7:qw",0.8]]';
     check(JsonWire.encode(frame) == '{"version":1,"value":' + frameWire + "}",
       "a frame's wire text is its tagged fields");
-    var text = JsonWire.encode(placed);
+    final text = JsonWire.encode(placed);
     check(text
       == '{"version":1,"value":{"frame":' + frameWire + ',"axes":[[["1:x",0],["2:y",0.5],["3:z",1]]],"optional":'
       + frameWire + "}}", "frames and vectors in a wire record");
@@ -121,15 +122,16 @@ class CanonicalJsonTests {
       };
 
   static function artifacts(scene:SceneArtifactData):Void {
-    var occurrence = scene.parts[0].id;
-    var first = withScene(scene, '{"format":"cadkit.document","features":[]}', {
+    final occurrence = scene.parts[0].id;
+    final first = withScene(scene, '{"format":"cadkit.document","features":[]}', {
       variant: null,
       histories: [{occurrence: occurrence, document: '{"format":"cadkit.document","version":19,"features":[]}'}],
       dynamicParts: [],
       motions: []
     });
-    var spelled = SceneArtifact.encode(first), digest = SceneArtifact.digest(first);
-    var second = withScene(scene, '{"format":"cadkit.document","features":[]}', {
+    final spelled = SceneArtifact.encode(first);
+    final digest = SceneArtifact.digest(first);
+    final second = withScene(scene, '{"format":"cadkit.document","features":[]}', {
       motions: [],
       dynamicParts: [],
       histories: [{occurrence: occurrence, document: '{"features":[],"version":19,"format":"cadkit.document"}'}]
@@ -137,7 +139,7 @@ class CanonicalJsonTests {
     check(SceneArtifact.encode(second).compare(spelled) != 0, "the artifacts' bytes differ");
     check(SceneArtifact.digest(second) == digest,
       "a scene's identity ignores its JSON sections' key order and null fields, and its history documents'");
-    var third = withScene(scene, '{"format":"cadkit.document","features":[]}', {
+    final third = withScene(scene, '{"format":"cadkit.document","features":[]}', {
       motions: [],
       dynamicParts: [],
       histories: [{

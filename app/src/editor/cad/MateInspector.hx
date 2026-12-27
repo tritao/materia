@@ -42,8 +42,8 @@ class MateInspector {
     final joint = status.joint;
     if (joint != null) {
       final motion = joint.control.prismatic ? "Slide" : "Turn";
-      rows.push(new Keyed("joint-motion",
-        new Text('Joint motion · $motion' + (joint.editable ? "" : " · Driven by HXON"))));
+      rows.push(Keyed("joint-motion",
+        Text('Joint motion · $motion' + (joint.editable ? "" : " · Driven by HXON"))));
       return;
     }
     final motions = [for (motion in status.freedoms) switch motion {
@@ -55,7 +55,7 @@ class MateInspector {
     final parent = source.placementParent(id);
     final summary = parent != null ? 'Rigidly attached to #$parent' : motions.length == 0 ? "Fully constrained by mates"
       : "Free under mates (" + motions.length + ") · " + motions.join(", ");
-    rows.push(new Keyed("mate-freedom", new Text(summary)));
+    rows.push(Keyed("mate-freedom", Text(summary)));
     final handles:Array<String> = [];
     final formulas:Array<String> = [];
     for (handle in status.handles) {
@@ -66,7 +66,7 @@ class MateInspector {
       }
     }
     final direct = handles.length == 0 ? "None" : handles.join(", ");
-    rows.push(new Keyed("placement-handles", new Text((parent == null ? "Direct edits · " : "Parent axes · ") + direct
+    rows.push(Keyed("placement-handles", Text((parent == null ? "Direct edits · " : "Parent axes · ") + direct
       + (formulas.length == 0 ? "" : " · HXON · " + formulas.join(", ")))));
   }
 
@@ -127,19 +127,19 @@ class MateInspector {
     final scene = session.scene;
     final parent = scene.object(RecipeScene.objectId(mate.parent));
     final available = edits.available;
-    rows.push(new Keyed(prefix + "heading",
-      new Text("Concentric · Travel " + mate.axis.toUpperCase() + " · " + (parent?.label ?? mate.parent))));
+    rows.push(Keyed(prefix + "heading",
+      Text("Concentric · Travel " + mate.axis.toUpperCase() + " · " + (parent?.label ?? mate.parent))));
     function quantity(key:String, title:String, value:Null<Float>, editable:Bool, unlock:String,
         edit:(Null<Float>) -> Void):Void {
       final id = prefix + key + "-";
       if (!editable && value == null) {
-        rows.push(new Keyed(id + "driven", new Text(title + " · Travel already driven")));
+        rows.push(Keyed(id + "driven", Text(title + " · Travel already driven")));
         return;
       }
-      rows.push(new Keyed(id + "title", new Text(title + (editable ? " · Enter to apply" : " · Driven by HXON"))));
-      final input = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
-      rows.push(new Keyed(id + scene.contentRevision + "-" + session.mateRejectionRevision + "-" + value,
-        new TextField(value == null ? "" : "" + value, null, input, title, placeholder: "Free",
+      rows.push(Keyed(id + "title", Text(title + (editable ? " · Enter to apply" : " · Driven by HXON"))));
+      final input = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
+      rows.push(Keyed(id + scene.contentRevision + "-" + session.mateRejectionRevision + "-" + value,
+        TextField(value == null ? "" : "" + value, null, input, title, placeholder: "Free",
         enabled: available(), readOnly: !editable, onSubmit: text -> {
           if (editable) {
             edit(text.trim() == ""
@@ -147,24 +147,24 @@ class MateInspector {
           }
         })));
       if (value != null && editable) {
-        rows.push(new Keyed(id + "unlock",
-          new Button(unlock, null, () -> edit(null), available())));
+        rows.push(Keyed(id + "unlock",
+          Button(unlock, null, () -> edit(null), available())));
       }
     }
     function choice(key:String, title:String, first:String, second:String):Void {
       final values = Insertion.options(key);
       final options = [
-        new SelectOption(values[0], title + " · " + first, values[0]),
-        new SelectOption(values[1], title + " · " + second, values[1])
+        SelectOption(values[0], title + " · " + first, values[0]),
+        SelectOption(values[1], title + " · " + second, values[1])
       ];
-      final style = new LayoutStyle();
+      final style = LayoutStyle();
       style.width = LayoutAxis.grow();
       final editable = edits.editableInsertion(key);
-      rows.push(new Keyed(prefix + key + "-" + session.mateRejectionRevision,
-        new Select<String>(options, mate.insertion.value(key),
+      rows.push(Keyed(prefix + key + "-" + session.mateRejectionRevision,
+        Select<String>(options, mate.insertion.value(key),
         value -> edits.setInsertion(key, value),
         style, available() && editable, title)));
-      if (!editable) rows.push(new Keyed(prefix + key + "-fx", new Text(title + " is driven by HXON")));
+      if (!editable) rows.push(Keyed(prefix + key + "-fx", Text(title + " is driven by HXON")));
     }
     final axis = mate.axis.toUpperCase();
     choice("entrySide", "Enter from", "+" + axis, "−" + axis);
@@ -174,8 +174,8 @@ class MateInspector {
       choice("parentEnd", "Parent end", "Entry", "Exit");
       choice("childEnd", "Child end", "Leading", "Trailing");
     }
-    rows.push(new Keyed(prefix + "release",
-      new Button("Release concentric mate", null,
+    rows.push(Keyed(prefix + "release",
+      Button("Release concentric mate", null,
       edits.release, available())));
   }
 
@@ -205,17 +205,17 @@ class MateInspector {
     }
     function number(text:String):Float return Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN);
     function field(key:String, value:String, placeholder:String, editable:Bool, submit:(String) -> Void):Void {
-      final input = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
-      rows.push(new Keyed(prefix + key + "-" + session.scene.contentRevision + "-" + session.mateRejectionRevision,
-        new TextField(value, null, input, placeholder, enabled: available(), readOnly: !editable,
+      final input = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
+      rows.push(Keyed(prefix + key + "-" + session.scene.contentRevision + "-" + session.mateRejectionRevision,
+        TextField(value, null, input, placeholder, enabled: available(), readOnly: !editable,
         onSubmit: text -> {
           if (editable && available()) submit(text);
         })));
     }
-    rows.push(new Keyed(prefix + "heading", new Text('$kind joint #${joint.id} · mate #${mate.id}')));
+    rows.push(Keyed(prefix + "heading", Text('$kind joint #${joint.id} · mate #${mate.id}')));
     final editable = JointControls.editableValue(source, joint);
-    rows.push(new Keyed(prefix + "title",
-      new Text('$title ($unit) · ' + (editable ? "Enter to apply" : "Driven by HXON"))));
+    rows.push(Keyed(prefix + "title",
+      Text('$title ($unit) · ' + (editable ? "Enter to apply" : "Driven by HXON"))));
     field(title.toLowerCase(), "" + joint.value, '$title in $units', editable,
       text -> commit(() -> JointControls.setValue(source, joint, number(text))));
     for (limit in [
@@ -223,8 +223,8 @@ class MateInspector {
       {key: "upper", label: "Upper limit", value: joint.upper}
     ]) {
       final open = JointControls.editableLimit(source, joint, limit.key);
-      rows.push(new Keyed(prefix + limit.key + "-title",
-        new Text('${limit.label} ($unit) · ' + (open ? "Blank for none" : "Driven by HXON"))));
+      rows.push(Keyed(prefix + limit.key + "-title",
+        Text('${limit.label} ($unit) · ' + (open ? "Blank for none" : "Driven by HXON"))));
       final value = limit.value;
       field(limit.key, value == null ? "" : "" + value, '${limit.label} in $units', open,
         text -> commit(() -> JointControls.setLimit(source, joint, limit.key,
@@ -232,11 +232,11 @@ class MateInspector {
     }
     function remove(reset:Bool):Void
       commit(() -> JointControls.remove(source, joint, view.placementPose(mate.child), reset));
-    rows.push(new Keyed(prefix + "remove", new Button("Remove joint, keep pose", null, () -> remove(false),
+    rows.push(Keyed(prefix + "remove", Button("Remove joint, keep pose", null, () -> remove(false),
       available() && editable)));
     if (joint.value != 0) {
-      rows.push(new Keyed(prefix + "reset",
-        new Button("Remove joint and reset to zero", null, () -> remove(true), available() && editable)));
+      rows.push(Keyed(prefix + "reset",
+        Button("Remove joint and reset to zero", null, () -> remove(true), available() && editable)));
     }
   }
 
@@ -259,7 +259,7 @@ class MateInspector {
       }
     }
     function field():LayoutStyle {
-      final style = new LayoutStyle();
+      final style = LayoutStyle();
       style.width = LayoutAxis.grow();
       return style;
     }
@@ -267,53 +267,53 @@ class MateInspector {
         edit:(String) -> FaceMateEdit):Void {
       final literal = source.editableMateField(mate, key);
       // Select retains its last pick until the supplied value changes. Recreate it on rejection.
-      rows.push(new Keyed(prefix + key + "-" + session.mateRejectionRevision,
-        new Select<String>(options, current, value -> commit(edit(value)), field(),
+      rows.push(Keyed(prefix + key + "-" + session.mateRejectionRevision,
+        Select<String>(options, current, value -> commit(edit(value)), field(),
         available() && literal, label)));
-      if (!literal) rows.push(new Keyed(prefix + key + "-fx", new Text(label + " is driven by HXON")));
+      if (!literal) rows.push(Keyed(prefix + key + "-fx", Text(label + " is driven by HXON")));
     }
-    rows.push(new Keyed(prefix + "heading", new Text('Face mate #${mate.id} · $axis = $position mm')));
+    rows.push(Keyed(prefix + "heading", Text('Face mate #${mate.id} · $axis = $position mm')));
     final parents:Array<SelectOption<String>> = [];
     for (b in source.document.roots[0].children) {
       if (b.id != null && b.id != mate.child
         && (source.binding.isMember(b.kind)
         || (b.kind == "linkedPart" && session.scene.object(RecipeScene.objectId(b.id)) != null))) {
-        parents.push(new SelectOption(b.id, "Parent · " + b.labels[0] + " #" + b.id, b.id));
+        parents.push(SelectOption(b.id, "Parent · " + b.labels[0] + " #" + b.id, b.id));
       }
     }
     choice("parent", "Parent", parents, mate.parent, id -> SetParent(id));
     final picking = viewport?.activeMatePick();
     if (viewport != null && picking != null && picking.reparenting?.id == mate.id) {
-      rows.push(new Keyed(prefix + "pick-message", new Text(picking.message)));
-      rows.push(new Keyed(prefix + "pick-cancel", new Button("Cancel parent pick", null, () -> {
+      rows.push(Keyed(prefix + "pick-message", Text(picking.message)));
+      rows.push(Keyed(prefix + "pick-cancel", Button("Cancel parent pick", null, () -> {
         if (viewport.activeMatePick() == picking) viewport.cancelDrag();
       }, true)));
     } else {
       final pickable = picking == null && viewport != null && available() && source.editableMateField(mate, "parent");
-      rows.push(new Keyed(prefix + "pick-parent", new Button("Pick parent face", null, () -> {
+      rows.push(Keyed(prefix + "pick-parent", Button("Pick parent face", null, () -> {
         if (viewport != null && viewport.activeMatePick() == null && available())
           viewport.beginMatePick(app.blueprint.MatePickTool.forFaceParent(session, project, mate, blocked));
       }, pickable)));
     }
     choice("axis", "Axis", [for (name in ["x", "y", "z"])
-      new SelectOption(name, "Axis · " + name.toUpperCase(), name,
+      SelectOption(name, "Axis · " + name.toUpperCase(), name,
       name == mate.axis || source.placementValue(mate.child, name) != null)],
       mate.axis, name -> SetAxis(name, position));
     choice("side", "Parent face", [
-      new SelectOption("min", "Parent face · Minimum", "min"),
-      new SelectOption("max", "Parent face · Maximum", "max")
+      SelectOption("min", "Parent face · Minimum", "min"),
+      SelectOption("max", "Parent face · Maximum", "max")
     ], mate.sign > 0 ? "max" : "min", side -> SetSide(side));
     final editable = source.editableMateField(mate, "gap");
-    rows.push(new Keyed(prefix + "gap-title",
-      new Text(editable ? "Gap (mm) · Enter to apply" : "Gap (mm) · Driven by HXON")));
+    rows.push(Keyed(prefix + "gap-title",
+      Text(editable ? "Gap (mm) · Enter to apply" : "Gap (mm) · Driven by HXON")));
     final input = field();
     input.height = LayoutAxis.fixed(32);
-    rows.push(new Keyed(prefix + "gap-" + scene.contentRevision,
-      new TextField("" + mate.gap, null, input, "Gap in millimetres",
+    rows.push(Keyed(prefix + "gap-" + scene.contentRevision,
+      TextField("" + mate.gap, null, input, "Gap in millimetres",
       enabled: available(), readOnly: !editable, onSubmit: text -> {
         if (editable) commit(SetGap(Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN)));
       })));
-    rows.push(new Keyed(prefix + "release",
-      new Button("Release " + axis + " mate", null, () -> commit(null), available())));
+    rows.push(Keyed(prefix + "release",
+      Button("Release " + axis + " mate", null, () -> commit(null), available())));
   }
 }

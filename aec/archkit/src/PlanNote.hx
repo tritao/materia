@@ -16,7 +16,7 @@ struct NoteAnchor {
       final cut = wall.openings.find(o -> o.id == id);
       if (wall.id != id && cut == null) continue;
       final distance = cut == null ? Math.max(0, Math.min(wall.length, along)) : cut.along + cut.width / 2;
-      return new NoteAnchor(wall.x + (wall.vertical ? 0 : distance), wall.y + (wall.vertical ? distance : 0), id,
+      return NoteAnchor(wall.x + (wall.vertical ? 0 : distance), wall.y + (wall.vertical ? distance : 0), id,
         along);
     }
     return null;
@@ -30,12 +30,12 @@ struct NoteAnchor {
       final hit = attached(level, id, along);
       if (hit != null) return hit;
     }
-    return new NoteAnchor(x, y, "", 0);
+    return NoteAnchor(x, y, "", 0);
   }
 
   public static function resolve(level:Storey, note:archkit.BuildingInput.NoteInput):Null<NoteAnchor> {
     if (note.target != "") return attached(level, note.target, Math.round(note.along.amount));
-    return note.leader ? new NoteAnchor(note.tipX.amount, note.tipY.amount, "", 0) : null;
+    return note.leader ? NoteAnchor(note.tipX.amount, note.tipY.amount, "", 0) : null;
   }
 }
 
@@ -76,7 +76,7 @@ struct PlanNote {
     for (input in plan.binding.value.level) {
       if (input.header.id == level.id) {
         for (n in input.note) {
-          notes.push(new PlanNote(n.header.id ?? "", n.header.labels[0], n.x.amount, n.y.amount,
+          notes.push(PlanNote(n.header.id ?? "", n.header.labels[0], n.x.amount, n.y.amount,
             NoteAnchor.resolve(level, n), n.elbow));
         }
       }
@@ -140,7 +140,8 @@ struct PlanNote {
   public static function move(plan:Plan, id:String, x:Int, y:Int):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "note") return Err("Select a note");
-    final a = block.field("x"), b = block.field("y");
+    final a = block.field("x");
+    final b = block.field("y");
     if (a == null || b == null) return Err("Missing note position");
     for (field in [a, b]) {
       switch field.expression {

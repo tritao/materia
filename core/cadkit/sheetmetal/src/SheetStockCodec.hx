@@ -7,7 +7,8 @@ import materialkit.sheetmetal.KFactorTable;
 /** Feature documents and portable sheet graphs use one stock conversion. */
 class SheetStockCodec {
   public static function describe(stock:SheetMaterial):SheetStockRecord {
-    var table = stock.kFactors, process = stock.process;
+    final table = stock.kFactors;
+    final process = stock.process;
     return {
       id: stock.id,
       kFactors: table?.rows(),
@@ -20,9 +21,10 @@ class SheetStockCodec {
   }
 
   public static function restore(record:SheetStockRecord, thickness:Float):SheetMaterial {
-    var rows = record.kFactors, process = record.process;
-    return new SheetMaterial(record.id, thickness,
-      rows == null ? null : new KFactorTable([for (row in rows) row.ratio], [for (row in rows) row.k]),
+    final rows = record.kFactors;
+    final process = record.process;
+    return SheetMaterial(record.id, thickness,
+      rows == null ? null : KFactorTable([for (row in rows) row.ratio], [for (row in rows) row.k]),
       process == null ? null : ProcessBendRule.fromRecord(process), record.mechanical,
       record.defaultRadiusRatio, record.minRadiusRatio, record.grainAngle);
   }

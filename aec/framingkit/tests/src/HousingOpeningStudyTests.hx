@@ -16,7 +16,7 @@ import std.test.Expect;
   for (i in 0...models.length) {
     final plan = FramingPipeline.load(models[i]).unwrap();
     final m = HousingMeasures.read(plan).unwrap();
-    final cost = new HousingCost(m, prices);
+    final cost = HousingCost(m, prices);
     Expect.equal(cost.get("opening_package"), 9333.0);
     Expect.equal(cost.get("self_house"), 125544.59);
     Expect.equal(m.get("wall_members"), 213.0);

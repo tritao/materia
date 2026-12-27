@@ -17,15 +17,12 @@ package kinematicskit;
 class AvoidanceRows {
   /** Row-major, one row per pair, `layout.width` columns. */
   public final matrix:Array<Float>;
-  public final lower:Array<Float>;
-  public final upper:Array<Float>;
   /** The pairs the rows come from, in row order. */
   public final pairs:Array<AvoidancePair>;
 
-  function new(matrix:Array<Float>, lower:Array<Float>, upper:Array<Float>, pairs:Array<AvoidancePair>) {
+  function new(matrix:Array<Float>, public final lower:Array<Float>, public final upper:Array<Float>,
+      pairs:Array<AvoidancePair>) {
     this.matrix = matrix;
-    this.lower = lower;
-    this.upper = upper;
     this.pairs = pairs;
   }
 
@@ -41,21 +38,22 @@ class AvoidanceRows {
       || !Math.isFinite(xi) || !(dt > 0) || !Math.isFinite(dt)) {
       throw "Avoidance rows need a speed xi > 0 and dt > 0";
     }
-    var w = layout.width;
-    var near = [for (pair in pairs) if (pair.distance < pair.influence) pair];
-    var matrix = [for (_ in 0...near.length * w) 0.0];
-    var lower:Array<Float> = [], upper:Array<Float> = [];
-    var jacobian = [for (_ in 0...6 * w) 0.0];
+    final w = layout.width;
+    final near = [for (pair in pairs) if (pair.distance < pair.influence) pair];
+    final matrix = [for (_ in 0...near.length * w) 0.0];
+    final lower:Array<Float> = [];
+    final upper:Array<Float> = [];
+    final jacobian = [for (_ in 0...6 * w) 0.0];
     for (row in 0...near.length) {
-      var pair = near[row];
-      var n = pair.normal;
+      final pair = near[row];
+      final n = pair.normal;
       // n·J_b·Δ − n·J_a·Δ
       for (side in 0...2) {
-        var body = side == 0 ? pair.bodyA : pair.bodyB;
+        final body = side == 0 ? pair.bodyA : pair.bodyB;
         if (body < 0) continue;
-        var p = side == 0 ? pair.pointA : pair.pointB;
+        final p = side == 0 ? pair.pointA : pair.pointB;
         snapshot.pointJacobianColumns(body, p.x, p.y, p.z, layout, jacobian);
-        var sign = side == 0 ? -1.0 : 1.0;
+        final sign = side == 0 ? -1.0 : 1.0;
         for (column in 0...w) {
           matrix[row * w
             + column] += sign * (n.x * jacobian[column] + n.y * jacobian[w + column] + n.z * jacobian[2 * w + column]);
@@ -64,6 +62,6 @@ class AvoidanceRows {
       lower.push(-xi * (pair.distance - pair.safety) / (pair.influence - pair.safety) * dt);
       upper.push(Math.POSITIVE_INFINITY);
     }
-    return new AvoidanceRows(matrix, lower, upper, near);
+    return AvoidanceRows(matrix, lower, upper, near);
   }
 }

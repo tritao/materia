@@ -11,13 +11,13 @@ import std.thread.Thread;
 /** Construction-time fidelity survives shared ownership, ticks and reset. */
 class SimulationFidelityRuntime {
   static function main():Int {
-    var scene = Scene.create();
+    final scene = Scene.create();
     for (explicit in [false, true]) {
-      var options:SimWorldOptions = {timestep: 0.01};
+      final options:SimWorldOptions = {timestep: 0.01};
       if (explicit) options.fidelity = SimulationFidelity.Physical;
-      var world = MujocoSimWorld.create(scene, options);
-      var first = new SimSession(scene, world.nativeHandle());
-      var second = new SimSession(scene, world.nativeHandle());
+      final world = MujocoSimWorld.create(scene, options);
+      final first = SimSession(scene, world.nativeHandle());
+      final second = SimSession(scene, world.nativeHandle());
       if (!physical(first) || !physical(second)) return 1;
       second.dispose();
       first.step();
@@ -29,14 +29,14 @@ class SimulationFidelityRuntime {
     for (level in [SimulationFidelity.Kinematic, SimulationFidelity.Test]) {
       var rejected = false;
       try {
-        var unsupported = MujocoSimWorld.create(scene, {fidelity: level});
+        final unsupported = MujocoSimWorld.create(scene, {fidelity: level});
         unsupported.dispose();
       } catch (_:Exception) rejected = true;
       if (!rejected) return 3;
     }
-    var idealWorld = MujocoSimWorld.create(scene, {fidelity: SimulationFidelity.Ideal});
-    var idealSession = new SimSession(scene, idealWorld.nativeHandle());
-    var layers = idealSession.modelLayers;
+    final idealWorld = MujocoSimWorld.create(scene, {fidelity: SimulationFidelity.Ideal});
+    final idealSession = SimSession(scene, idealWorld.nativeHandle());
+    final layers = idealSession.modelLayers;
     if (idealSession.fidelity != SimulationFidelity.Ideal || !layers.dynamics || !layers.contacts
       || layers.driveEffects || layers.testDynamics) {
       return 4;
@@ -48,20 +48,20 @@ class SimulationFidelityRuntime {
     idealWorld.dispose();
     var rejectedModel = false;
     try SimulationAcceptance.run("model world rejection", SimulationRequirement.Model, () -> {
-      var invalid = MujocoSimWorld.create(scene);
+      final invalid = MujocoSimWorld.create(scene);
       invalid.dispose();
     }) catch (_:Exception) rejectedModel = true;
     if (!rejectedModel) return 6;
     var rejectedLower = false;
     try SimulationAcceptance.run("force needs Physical",
       SimulationRequirement.AtLeast(SimulationFidelity.Physical, false), () -> {
-        var invalid = MujocoSimWorld.create(scene, {fidelity: SimulationFidelity.Ideal});
+        final invalid = MujocoSimWorld.create(scene, {fidelity: SimulationFidelity.Ideal});
         invalid.dispose();
       }) catch (_:Exception) rejectedLower = true;
     if (!rejectedLower) return 7;
     SimulationAcceptance.run("restored world scope",
       SimulationRequirement.AtLeast(SimulationFidelity.Ideal, false), () -> {
-        var valid = MujocoSimWorld.create(scene, {fidelity: SimulationFidelity.Ideal});
+        final valid = MujocoSimWorld.create(scene, {fidelity: SimulationFidelity.Ideal});
         valid.dispose();
       });
     SimulationAcceptance.run("worker Physical evidence",
@@ -77,14 +77,14 @@ class SimulationFidelityRuntime {
   }
 
   static function ownedWorld(level:SimulationFidelity):Void {
-    var scene = Scene.create();
+    final scene = Scene.create();
     defer scene.dispose();
-    var world = MujocoSimWorld.create(scene, {fidelity: level});
+    final world = MujocoSimWorld.create(scene, {fidelity: level});
     world.dispose();
   }
 
   static function inWorker(body:() -> Void):Void {
-    var finished = new Semaphore();
+    final finished = Semaphore();
     var problem:Null<Exception> = null;
     Thread.spawn("SimulationFidelityRuntime", SimulationAcceptance.bindCurrentScope(() -> {
       try body() catch (error:Exception) problem = error;
@@ -101,7 +101,7 @@ class SimulationFidelityRuntime {
   }
 
   static function physical(session:SimSession):Bool {
-    var layers = session.modelLayers;
+    final layers = session.modelLayers;
     return session.fidelity == SimulationFidelity.Physical && layers.dynamics && layers.contacts
       && layers.driveEffects && !layers.testDynamics;
   }

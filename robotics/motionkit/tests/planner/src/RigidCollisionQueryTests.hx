@@ -29,16 +29,21 @@ class RigidCollisionQueryTests {
       "compound-override",
       "compound-external"
     ]) {
-      var builder = new KinematicModelBuilder(), base = builder.addBody("base"), slider = builder.addBody("slider");
+      final builder = KinematicModelBuilder();
+      final base = builder.addBody("base");
+      final slider = builder.addBody("slider");
       builder.addJoint("slide", JointKind.Prismatic, base, slider, Transform3.identity(), Transform3.identity(),
-        new Vec3(1, 0, 0), -2, 2);
-      var model = builder.build(), source = new CollisionDescription(0.005);
-      var mapping = ModelBodies.describe(source, model, "rigid-query", 0, new KinematicState(model, [-0.5]), "start",
+        Vec3(1, 0, 0), -2, 2);
+      final model = builder.build();
+      final source = CollisionDescription(0.005);
+      final mapping = ModelBodies.describe(source, model, "rigid-query", 0, KinematicState(model, [-0.5]), "start",
         true);
-      var a = mapping.carry(slider, "a", 1), b = mapping.carry(slider, "b", scenario == "groups" ? 2 : 1);
+      final a = mapping.carry(slider, "a", 1);
+      final b = mapping.carry(slider, "b", scenario == "groups" ? 2 : 1);
       if (scenario == "groups") source.setGroupMargins(1, 0, 0.03, 0.03);
-      var first = source.addObject("part-a", a, Transform3.identity(), Sphere(0.02));
-      var second = source.addObject("part-b", b, Transform3.fromTranslation(0, scenario == "overlap" ? 0.03 : 0.05, 0),
+      final first = source.addObject("part-a", a, Transform3.identity(), Sphere(0.02));
+      final second = source.addObject("part-b", b,
+        Transform3.fromTranslation(0, scenario == "overlap" ? 0.03 : 0.05, 0),
         Sphere(0.02));
       if (scenario == "rigid-compound" || scenario == "compound-override" || scenario == "compound-external")
         source.setBodyRule(a, b, CollisionPairRule.Allow, CollisionPairStatus.Rigid);
@@ -62,10 +67,12 @@ class RigidCollisionQueryTests {
       }
       if (scenario == "wall") source.addFixed("wall", Transform3.identity(), Box(0.01, 0.01, 0.2), 0);
       mapping.declare();
-      var query = RigidCollisionQuery.project(source, mapping), live = mapping.copyForDescription(query);
-      var world = new NativeCollisionWorld();
+      final query = RigidCollisionQuery.project(source, mapping);
+      final live = mapping.copyForDescription(query);
+      final world = NativeCollisionWorld();
       defer world.dispose();
-      var build = query.build(world), space = new CollisionPlannerSpace(query, build, live, query.margins);
+      final build = query.build(world);
+      final space = CollisionPlannerSpace(query, build, live, query.margins);
       check(source.objects[first].body != source.objects[second].body,
         "Projection must preserve the original transfer-capable description");
       check((query.objects[first].body == query.objects[second].body) == (scenario != "groups"),
@@ -83,7 +90,7 @@ class RigidCollisionQueryTests {
         check(space.lastViolation != null, "Invalid point must record lastViolation");
       } else {
         check(space.invalid([-0.5]) == null, "Valid rigid reference must remain clear");
-        var clear = space.edgesClear([-0.5, 0.5], 1)[0];
+        final clear = space.edgesClear([-0.5, 0.5], 1)[0];
         check(clear == (scenario != "wall" && scenario != "world-rule"),
           "Projection must preserve swept external obstacle refusal");
         if (!clear) {

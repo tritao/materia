@@ -41,10 +41,8 @@ typedef HeaterTuning = {
 
 /** One heater of the virtual device: where it is wired, and its `HeaterTuning`. */
 class HeaterSetup {
-  public final name:String;
   /** The external `tool_heater` sensor the readings are published to, and the board's slot (0 to 7) that feeds it. */
   public final sensorId:String;
-  public final sensorSlot:Int;
   /** Target channel: degrees Celsius, or output units for open loop. */
   public final targetChannel:String;
   public var fanChannel:Null<String> = null;
@@ -57,10 +55,9 @@ class HeaterSetup {
   /** The thermistor, controller and plant, as the caller stated them. */
   public final tuning:HeaterTuning;
 
-  public function new(name:String, sensorId:String, sensorSlot:Int, targetChannel:String, tuning:HeaterTuning) {
-    this.name = name;
+  public function new(public final name:String, sensorId:String, public final sensorSlot:Int, targetChannel:String,
+      tuning:HeaterTuning) {
     this.sensorId = sensorId;
-    this.sensorSlot = sensorSlot;
     this.targetChannel = targetChannel;
     this.tuning = tuning;
   }
@@ -68,21 +65,19 @@ class HeaterSetup {
 
 /** The deployment actuator that drives an extruder, and which way its step count goes when it pushes filament in. */
 class HeaterExtruder {
-  public final actuator:Int;
   /** +1 when the actuator's steps count up as filament is pushed in, -1 when they count down (a motor geared the other way round). */
   public final feed:Int;
 
-  public function new(actuator:Int, feed:Int) {
+  public function new(public final actuator:Int, feed:Int) {
     if (actuator < 0) throw "An extruder's actuator is a deployment index";
     if (feed != 1 && feed != -1) throw "An extruder's feed direction is +1 or -1";
-    this.actuator = actuator;
     this.feed = feed;
   }
 
   /** The extruder on a device channel whose actuator is `ratio` times the extruder joint (pushing filament turns the joint forward). */
   public static function onChannel(channel:Int, ratio:Float):HeaterExtruder {
     if (!(ratio != 0.0 && Math.isFinite(ratio))) throw "An extruder's channel ratio must be finite and non-zero";
-    return new HeaterExtruder(channel, ratio > 0.0 ? 1 : -1);
+    return HeaterExtruder(channel, ratio > 0.0 ? 1 : -1);
   }
 }
 
@@ -102,18 +97,13 @@ class VirtualHeaters {
   static inline final INPUTS_PER_HEATER:Int = 8;
   static inline final PARAMETERS_PER_HEATER:Int = 27;
 
-  final simulation:Simulation;
-  final runtime:RobotRuntime;
-  final robotIndex:Int;
   final setups:Array<HeaterSetup>;
   final sequences:Array<Int64>;
   final publications:Array<Int64>;
   final latest:Array<HeaterReading>;
 
-  public function new(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, setups:Array<HeaterSetup>) {
-    this.simulation = simulation;
-    this.runtime = runtime;
-    this.robotIndex = robotIndex;
+  public function new(final simulation:Simulation, final runtime:RobotRuntime, final robotIndex:Int,
+      setups:Array<HeaterSetup>) {
     this.setups = setups.copy();
     sequences = [for (_ in setups) Int64.ofInt(0)];
     publications = [for (_ in setups) Int64.ofInt(0)];
@@ -136,9 +126,9 @@ class VirtualHeaters {
       if (setup.openLoopFullScale != null) extended = true;
     }
     var parameters:Array<Float> = [setups.length];
-    var slots:Array<Int> = [];
+    final slots:Array<Int> = [];
     for (setup in setups) {
-      var tuning = setup.tuning;
+      final tuning = setup.tuning;
       slots.push(setup.sensorSlot);
       parameters = parameters.concat([
         setup.sensorSlot,
@@ -170,7 +160,7 @@ class VirtualHeaters {
         tuning.ambient
       ]);
       if (extended) {
-        var scale = setup.openLoopFullScale;
+        final scale = setup.openLoopFullScale;
         if (scale != null && (!(scale > 0) || !Math.isFinite(scale))) throw "Invalid open-loop full scale";
         parameters = parameters.concat([scale == null ? 0.0 : 1.0, scale ?? 0.0]);
       }
@@ -183,10 +173,10 @@ class VirtualHeaters {
   /** Publishes the device's latest report of each heater to its sensor, and returns the readings. */
   public function observe():Array<HeaterReading> {
     for (index in 0...setups.length) {
-      var value = simulation.virtualDeviceSensor(robotIndex, setups[index].sensorSlot);
-      var sample = value.get_sample();
+      final value = simulation.virtualDeviceSensor(robotIndex, setups[index].sensorSlot);
+      final sample = value.get_sample();
       if (Int64.compare(sample.get_sequence(), sequences[index]) <= 0) continue;
-      var values = [for (i in 0...sample.get_value_count()) value.get_values(i)];
+      final values = [for (i in 0...sample.get_value_count()) value.get_values(i)];
       if (!HeaterSensor.valid(values)) throw 'Malformed virtual heater sensor "${setups[index].sensorId}"';
       publications[index] = Int64.add(publications[index], Int64.ofInt(1));
       // The board and the runtime share one oscillator; observe the runtime first so a reset has advanced its clock epoch.

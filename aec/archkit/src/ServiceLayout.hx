@@ -43,7 +43,9 @@ struct ServiceSegment {
   public final b:ServicePoint;
 
   public function length():Float {
-    final x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
+    final x = b.x - a.x;
+    final y = b.y - a.y;
+    final z = b.z - a.z;
     return Math.sqrt(x * x + y * y + z * z);
   }
 
@@ -204,7 +206,7 @@ private class ServicePoints {
     return value == null ? Ok(0) : Plan.mm(value, id);
 
   function placed(p:ServicePointInput, id:String, level:String, x:Float, y:Float, z:Float):ServicePoint
-    return new ServicePoint(p.device, p.circuit, p.header.labels[0], id, level, p.fixture ?? "", x, y, z,
+    return ServicePoint(p.device, p.circuit, p.header.labels[0], id, level, p.fixture ?? "", x, y, z,
       p.joint ?? "");
 
   /** The height of a point: up from its storey, or down from what is above `x` and `y`. With nothing there, `above` counts. */
@@ -220,7 +222,8 @@ private class ServicePoints {
   function onGrid(p:ServicePointInput, id:String, effLevel:Null<String>):Result<ResolvedServicePoint, String> {
     final level = plan.levels.find(l -> l.id == effLevel);
     if (level == null) return Err('Unknown level for service point #$id');
-    var x:Float = try Plan.mm(p.x, id), y:Float = try Plan.mm(p.y, id);
+    var x:Float = try Plan.mm(p.x, id);
+    var y:Float = try Plan.mm(p.y, id);
     if (p.fixture != null) {
       final items =
         [for (room in level.spaces) for (item in room.furniture) if (item.bounds.id == p.fixture) item.bounds];
@@ -230,17 +233,19 @@ private class ServicePoints {
       y += b.y + b.depth / 2;
     }
     final pt = placed(p, id, level.id, x, y, try elevation(p, id, level, x, y));
-    return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, roomAt(level, x, y)));
+    return Ok(ResolvedServicePoint(pt, null, 0, 0.0, 0.0, roomAt(level, x, y)));
   }
 
   function offset(p:ServicePointInput, id:String, from:String):Result<ResolvedServicePoint, String> {
-    final origin = try point(from), x = origin.x + (try length(p.dx, id)), y = origin.y + (try length(p.dy, id));
+    final origin = try point(from);
+    final x = origin.x + (try length(p.dx, id));
+    final y = origin.y + (try length(p.dy, id));
     final level = plan.levels.find(l -> l.id == origin.level);
     if (level == null) return Err('Unknown level for service point #$id');
     final z = try elevation(p, id, level, x, y, overhead.get(from));
     final pt = placed(p, id, level.id, x, y,
       p.height != null || p.drop != null ? z : origin.z + (try length(p.dz, id)));
-    return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, roomAt(level, x, y)));
+    return Ok(ResolvedServicePoint(pt, null, 0, 0.0, 0.0, roomAt(level, x, y)));
   }
 
   function inSpace(p:ServicePointInput, id:String, space:String):Result<ResolvedServicePoint, String> {
@@ -248,9 +253,10 @@ private class ServicePoints {
       for (room in level.spaces) {
         if (room.id == space) {
           // Like furniture, a point is measured from the corner of the primary rectangle.
-          final x = room.parts[0].x * 1.0 + (try Plan.mm(p.x, id)), y = room.parts[0].y * 1.0 + (try Plan.mm(p.y, id));
+          final x = room.parts[0].x * 1.0 + (try Plan.mm(p.x, id));
+          final y = room.parts[0].y * 1.0 + (try Plan.mm(p.y, id));
           final pt = placed(p, id, level.id, x, y, try elevation(p, id, level, x, y));
-          return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, space));
+          return Ok(ResolvedServicePoint(pt, null, 0, 0.0, 0.0, space));
         }
       }
     }
@@ -260,12 +266,13 @@ private class ServicePoints {
           // The corner of the box around the room, which is the corner of the room itself when it is a rectangle.
           final west = room.corners.fold(Math.POSITIVE_INFINITY, (low, corner) -> Math.min(low, corner.x));
           final south = room.corners.fold(Math.POSITIVE_INFINITY, (low, corner) -> Math.min(low, corner.y));
-          final x = west + (try Plan.mm(p.x, id)), y = south + (try Plan.mm(p.y, id));
+          final x = west + (try Plan.mm(p.x, id));
+          final y = south + (try Plan.mm(p.y, id));
           // The box is larger than the room. A point can still be in one of its walls.
           if (!PolygonRoom.contains(room.outer, x, y))
             return Err('Service point #$id is outside space #$space. Its x and y are from the south-west corner of the box around the room');
           final pt = placed(p, id, level.id, x, y, try elevation(p, id, level, x, y));
-          return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, space));
+          return Ok(ResolvedServicePoint(pt, null, 0, 0.0, 0.0, space));
         }
       }
     }
@@ -286,15 +293,17 @@ private class ServicePoints {
       return Err('Service point #$id is beyond the end of wall #${hosted.wall.id}');
     final side = hosted.wall.owner == spaceId ? wf.side : -wf.side;
     final q = wf.at(hosted.along, side, offset);
-    final front = wf.at(hosted.along, side, 1), probe = offset > 0 ? q : front;
+    final front = wf.at(hosted.along, side, 1);
+    final probe = offset > 0 ? q : front;
     final pt = placed(p, id, hosted.level.id, q.x, q.y,
       try elevation(p, id, hosted.level, probe.x, probe.y, covering(hosted.level, front.x, front.y)));
-    return Ok(new ResolvedServicePoint(pt, hosted.wall.id, side, hosted.along * 1.0, offset * 1.0, spaceId));
+    return Ok(ResolvedServicePoint(pt, hosted.wall.id, side, hosted.along * 1.0, offset * 1.0, spaceId));
   }
 
   function onWall(p:ServicePointInput, id:String, wall:String,
       effSpace:Null<String>):Result<ResolvedServicePoint, String> {
-    final offset = try length(p.offset, id), back = p.fromEnd;
+    final offset = try length(p.offset, id);
+    final back = p.fromEnd;
     for (level in plan.levels) {
       final face = face(level, wall);
       if (face == null) continue;
@@ -311,12 +320,13 @@ private class ServicePoints {
       }
       final q = face.at(along, side, offset);
       // On the face or inside the wall, the ceiling is the one of the room in front.
-      final front = face.at(along, side, 1), probe = offset > 0 ? q : front;
+      final front = face.at(along, side, 1);
+      final probe = offset > 0 ? q : front;
       final pt = placed(p, id, level.id, q.x, q.y,
         try elevation(p, id, level, probe.x, probe.y, covering(level, front.x, front.y)));
       final straight = level.walls.find(w -> w.id == wall || plan.wallBlock(w.id)?.id == wall);
       final detectedSpace = effSpace ?? roomAt(level, front.x, front.y);
-      return Ok(new ResolvedServicePoint(pt, straight?.id, straight == null ? 0 : side, straight == null ? 0.0 : along,
+      return Ok(ResolvedServicePoint(pt, straight?.id, straight == null ? 0 : side, straight == null ? 0.0 : along,
         straight == null ? 0.0 : offset * 1.0, detectedSpace));
     }
     return Err('Unknown wall #$wall for service point #$id');
@@ -328,7 +338,7 @@ private class ServicePoints {
     for (room in level.polygons) {
       for (part in room.parts) {
         if (!part.floor && part.start.id == id) {
-          return new WallFace(part.start.x, part.start.y, part.ux(), part.uy(), part.length(), part.depth / 2,
+          return WallFace(part.start.x, part.start.y, part.ux(), part.uy(), part.length(), part.depth / 2,
             part.depth / 2, PolygonRoom.area(room.corners) > 0 ? 1 : -1);
         }
       }
@@ -367,7 +377,7 @@ class ServiceLayout {
 
   /** Resolve authored `servicePoint` blocks with wall/space hosting metadata without running MEP intent routing. */
   public static function authoredPoints(plan:Plan):Result<Array<ResolvedServicePoint>, String> {
-    final resolved = try new ServicePoints(plan).resolve();
+    final resolved = try ServicePoints(plan).resolve();
     final out:Array<ResolvedServicePoint> = [];
     for (id in resolved.order) {
       final item = resolved.details.get(id);
@@ -383,7 +393,7 @@ class ServiceLayout {
     if (cached != null && plan.cachedServiceExt == ext) return Ok(cached);
 
     final input = plan.binding.value;
-    final resolved = try new ServicePoints(plan).resolve();
+    final resolved = try ServicePoints(plan).resolve();
     final points = resolved.byId;
     final order = resolved.order.copy();
     final result:Array<ServiceSegment> = [];
@@ -396,7 +406,7 @@ class ServiceLayout {
       final edge = prior.id < p.id ? prior.id + "/" + p.id : p.id + "/" + prior.id;
       if (edges.exists(edge)) return Err('Repeated service segment on #$runId');
       edges.set(edge, true);
-      final segment = new ServiceSegment(runId, label, system, diameter, index, prior, p);
+      final segment = ServiceSegment(runId, label, system, diameter, index, prior, p);
       if ((p.level != prior.level && !segment.vertical()) || segment.length() == 0)
         return Err('Invalid service span on #$runId');
       if ((switch system {
@@ -426,7 +436,8 @@ class ServiceLayout {
       if (run.path.length < 2) return Err('Service run #$id needs two or more points');
       var prior:Null<ServicePoint> = null;
       for (i in 0...run.path.length) {
-        final key = run.path[i], p = points.get(key);
+        final key = run.path[i];
+        final p = points.get(key);
         if (p == null) return Err('Unknown service point #$key on #$id');
         try registerSystem(key, run.system);
         if (prior != null) try appendSegment(id, run.header.labels[0], run.system, diameter, i, prior, p);
@@ -453,7 +464,7 @@ class ServiceLayout {
         for (tid in c.targets) {
           final dst = points.get(tid);
           if (dst != null && dst.circuit == "" && dst.device != "board" && dst.device != "spare") {
-            points.set(tid, new ServicePoint(dst.device, c.circuit, dst.label, dst.id, dst.level, dst.fixture, dst.x,
+            points.set(tid, ServicePoint(dst.device, c.circuit, dst.label, dst.id, dst.level, dst.fixture, dst.x,
               dst.y, dst.z, dst.joint));
           }
         }
@@ -517,7 +528,7 @@ class ServiceLayout {
       final point = points.get(id);
       if (point != null) placed.push(point);
     }
-    final built = new ServiceRoutes(placed, result);
+    final built = ServiceRoutes(placed, result);
     plan.cachedServiceRoutes = built;
     plan.cachedServiceExt = ext;
     return Ok(built);
@@ -601,7 +612,8 @@ class ServiceLayout {
       && s.a.z < p.bottom + p.height) p];
     final steps = Math.ceil(s.length() / 50);
     for (i in 0...steps + 1) {
-      final x = s.a.x + (s.b.x - s.a.x) * i / steps, y = s.a.y + (s.b.y - s.a.y) * i / steps;
+      final x = s.a.x + (s.b.x - s.a.x) * i / steps;
+      final y = s.a.y + (s.b.y - s.a.y) * i / steps;
       if (!hollow.exists(p -> PolygonRoom.contains(p.path, x, y))) return false;
     }
     return true;
@@ -611,7 +623,7 @@ class ServiceLayout {
   public static function segments(plan:Plan, ?framing:FramingExtension):Array<ServiceSegment>
     return switch resolve(plan, framing) {
       case Ok(found): found;
-      case Err(error): throw new Exception('Invalid services in a resolved plan: $error');
+      case Err(error): throw Exception('Invalid services in a resolved plan: $error');
     };
 
   public static function csv(plan:Plan, ?framing:FramingExtension):String {
@@ -619,7 +631,8 @@ class ServiceLayout {
       ["run,segment,name,system,diameter_mm,level,start,end,start_fixture,end_fixture,x1_mm,y1_mm,z1_mm,x2_mm,y2_mm,z2_mm,length_mm"];
     final text = QuantityExport.field;
     for (r in segments(plan, framing)) {
-      final a = r.a, b = r.b;
+      final a = r.a;
+      final b = r.b;
       final fields = [
         text(r.id),
         '${r.index}',

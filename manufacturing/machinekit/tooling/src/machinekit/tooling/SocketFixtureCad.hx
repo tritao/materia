@@ -19,7 +19,7 @@ class SocketFixtureCad {
 
   /** This review enclosure deliberately accepts one exact rectangular casting envelope. */
   public static function cavity(plan:InsertPlatePlan):MoldBox {
-    var boxes = BoxAlgebra.material([for (prism in plan.document.input.envelope) {
+    final boxes = BoxAlgebra.material([for (prism in plan.document.input.envelope) {
       id: prism.id, profile: prism.profile, height: prism.height, pose: F.compose(plan.document.setup.sourceToMold,
         prism.pose)
     }], []);
@@ -29,9 +29,9 @@ class SocketFixtureCad {
 
   static function add(assembly:MachineAssembly,
       root:String, id:String, part:MachineComponent, pose:AssemblyFrame):Void {
-    var rootPose = assembly.solvedPoses().get(root);
+    final rootPose = assembly.solvedPoses().get(root);
     if (rootPose == null) throw 'Missing solved pose for "$root"';
-    var local = F.compose(F.inverse(rootPose), pose);
+    final local = F.compose(F.inverse(rootPose), pose);
     assembly.addComponent(id, part, pose);
     assembly.addMemberConnector(root, id + "-seat", local);
     assembly.addMemberConnector(id, "fixture-seat", F.identity());
@@ -42,37 +42,37 @@ class SocketFixtureCad {
     return InsertFixtureCad.checkAssembly(plan,
       assembly(plan, true),
       [
-        {id: "south-wall", direction: new cadkit.modeling.Vector(0, -1, 0)},
-        {id: "north-wall", direction: new cadkit.modeling.Vector(0, 1, 0)},
-        {id: "west-wall", direction: new cadkit.modeling.Vector(-1, 0, 0)},
-        {id: "east-wall", direction: new cadkit.modeling.Vector(1, 0, 0)}
+        {id: "south-wall", direction: cadkit.modeling.Vector(0, -1, 0)},
+        {id: "north-wall", direction: cadkit.modeling.Vector(0, 1, 0)},
+        {id: "west-wall", direction: cadkit.modeling.Vector(-1, 0, 0)},
+        {id: "east-wall", direction: cadkit.modeling.Vector(1, 0, 0)}
       ]);
   }
 
   /** Views refer to the single engineering assembly, in its length unit. */
   public static function presentation(plan:InsertPlatePlan, definition:AssemblyDefinition):AssemblyPresentation {
-    var result = Presentations.assembled(definition, -1.1, 0.35, "socket-fixture");
-    var plates = [for (member in plan.assembly.members) {
+    final result = Presentations.assembled(definition, -1.1, 0.35, "socket-fixture");
+    final plates = [for (member in plan.assembly.members) {
       occurrence: member.panel.id, subtree: false
     }];
-    var inserts = plan.document.input.inserts;
+    final inserts = plan.document.input.inserts;
     if (inserts.length < 2) throw "Socket fixture section needs two socket axes";
-    var first = F.compose(plan.document.setup.sourceToMold, inserts[0].pose);
-    var second = F.compose(plan.document.setup.sourceToMold, inserts[1].pose);
-    var axis = F.transformVector(first,
-      0, 0, 1),
-      dx = second.x - first.x,
-      dy = second.y - first.y,
-      dz = second.z - first.z;
+    final first = F.compose(plan.document.setup.sourceToMold, inserts[0].pose);
+    final second = F.compose(plan.document.setup.sourceToMold, inserts[1].pose);
+    final axis = F.transformVector(first,
+      0, 0, 1);
+    final dx = second.x - first.x;
+    final dy = second.y - first.y;
+    final dz = second.z - first.z;
     var normal = {x: dy * axis.z - dz * axis.y, y: dz * axis.x - dx * axis.z, z: dx * axis.y - dy * axis.x};
-    var length = Math.sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
+    final length = Math.sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
     if (length < 1e-9) throw "Socket axes must be distinct for the section view";
     normal = {x: normal.x / length, y: normal.y / length, z: normal.z / length};
-    var sockets:Array<PartSelector> = [for (insert in inserts) {
+    final sockets:Array<PartSelector> = [for (insert in inserts) {
       occurrence: materia.tooling.ToolingIds.derive("insert-", insert.id), subtree: false
     }];
     // Oblique elevation separates the hatched side-wall ends from the uncut north wall.
-    result.views.push(new PresentationView("see-inside",
+    result.views.push(PresentationView("see-inside",
       "See inside",
       Frame(sockets, -1.25, 0.65, 2.0),
       [for (select in plates) {
@@ -83,41 +83,43 @@ class SocketFixtureCad {
       }))),
       [{
         occurrence: null,
-        point: new AssemblyVector(first.x, first.y, first.z),
+        point: AssemblyVector(first.x, first.y, first.z),
         normal: AssemblyVector.of(normal)
       }],
       0,
       Generated("socket-fixture")));
-    var mounting:Array<PartSelector> = [];
+    final mounting:Array<PartSelector> = [];
     for (site in plan.sites.slice(0, 1)) {
       mounting.push({occurrence: site.id, subtree: false});
       mounting.push({occurrence: materia.tooling.ToolingIds.derive("", site.id, "-washer"), subtree: false});
     }
-    result.views.push(new PresentationView("socket-mounting",
+    result.views.push(PresentationView("socket-mounting",
       "Socket mounting",
       Frame(mounting, 0.6, -0.65, 2),
       [{select: plates[0], mode: Hidden}],
       [],
       0,
       Generated("socket-fixture")));
-    var offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>(), c = cavity(plan);
-    var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
-    var supporting = plan.assembly.members[0].panel.id, closing = plan.assembly.members[1].panel.id;
-    var insertIds = [for (insert in inserts) materia.tooling.ToolingIds.derive("insert-", insert.id)];
+    final offsets = Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
+    final c = cavity(plan);
+    final flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
+    final supporting = plan.assembly.members[0].panel.id;
+    final closing = plan.assembly.members[1].panel.id;
+    final insertIds = [for (insert in inserts) materia.tooling.ToolingIds.derive("insert-", insert.id)];
     for (row in flat.occurrences) {
-      var id = row.id;
+      final id = row.id;
       offsets.set(id,
-        if (id == supporting) new AssemblyVector(0, 0, -75)
-        else if (id == closing) new AssemblyVector(0, 0, -35)
-        else if (id == "cured-casting") new AssemblyVector(c.width + 150, 0, 80)
-        else if (id == "south-wall") new AssemblyVector(0, -100, 0)
-        else if (id == "north-wall") new AssemblyVector(0, 100, 0)
-        else if (id == "west-wall") new AssemblyVector(-100, 0, 0)
-        else if (id == "east-wall") new AssemblyVector(100, 0, 0)
-        else if (insertIds.count(insert -> insert == id) == 1) new AssemblyVector(0, 0, 60)
-        else new AssemblyVector(0, 0, -70));
+        if (id == supporting) AssemblyVector(0, 0, -75)
+        else if (id == closing) AssemblyVector(0, 0, -35)
+        else if (id == "cured-casting") AssemblyVector(c.width + 150, 0, 80)
+        else if (id == "south-wall") AssemblyVector(0, -100, 0)
+        else if (id == "north-wall") AssemblyVector(0, 100, 0)
+        else if (id == "west-wall") AssemblyVector(-100, 0, 0)
+        else if (id == "east-wall") AssemblyVector(100, 0, 0)
+        else if (insertIds.count(insert -> insert == id) == 1) AssemblyVector(0, 0, 60)
+        else AssemblyVector(0, 0, -70));
     }
-    var updated:AssemblyPresentation = {
+    final updated:AssemblyPresentation = {
       schemaVersion: result.schemaVersion,
       definition: result.definition,
       defaultView: result.defaultView,
@@ -130,9 +132,12 @@ class SocketFixtureCad {
   }
 
   public static function assembly(plan:InsertPlatePlan, cured:Bool = false):MachineAssembly {
-    var assembly = InsertFixtureCad.assembly(plan, cured), root = plan.assembly.members[0].panel.id;
-    var c = cavity(plan), t = plan.document.recipe.panel.measuredThickness, stock = plan.document.recipe.panel;
-    var walls = [
+    final assembly = InsertFixtureCad.assembly(plan, cured);
+    final root = plan.assembly.members[0].panel.id;
+    final c = cavity(plan);
+    final t = plan.document.recipe.panel.measuredThickness;
+    final stock = plan.document.recipe.panel;
+    final walls = [
       {
         id: "south-wall",
         width: c.width + 2 * t,

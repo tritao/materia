@@ -12,9 +12,11 @@ class RegripLifecycleChecks {
   public static function main():Void run();
 
   public static function run():Void {
-    var events:Array<String> = [], place = new RegripChild("place", events), pick = new RegripChild("pick", events);
-    var action = new Regrip(() -> place, () -> pick, () -> events.push("released"), () -> events.push("held"));
-    var snapshot = new RobotSnapshot("regrip-fixture", Int64.ofInt(0), Int64.ofInt(0), [], [], [], 0, 0);
+    final events:Array<String> = [];
+    final place = RegripChild("place", events);
+    final pick = RegripChild("pick", events);
+    final action = Regrip(() -> place, () -> pick, () -> events.push("released"), () -> events.push("held"));
+    final snapshot = RobotSnapshot("regrip-fixture", Int64.ofInt(0), Int64.ofInt(0), [], [], [], 0, 0);
     action.start();
     _ = action.update(snapshot, 0.01);
     if (events.join(",") != "place" || pick.started) throw "Regrip must not start pickup before confirmed placement";
@@ -23,20 +25,20 @@ class RegripLifecycleChecks {
     if (events.join(",") != "place,released,pick")
       throw "Regrip must observe released stock before constructing pickup";
     pick.outcome = Succeeded;
-    var complete = action.update(snapshot, 0.01);
+    final complete = action.update(snapshot, 0.01);
     switch complete {
       case Succeeded:
       case _: throw "Regrip did not finish after confirmed pickup";
     }
     if (events.join(",") != "place,released,pick,held") throw "Regrip completion must publish the confirmed new hold";
-    var failedEvents:Array<String> = [],
-      bad = new RegripChild("place", failedEvents),
-      unused = new RegripChild("pick", failedEvents);
-    var failed = new Regrip(() -> bad, () -> unused, () -> failedEvents.push("released"),
+    final failedEvents:Array<String> = [];
+    final bad = RegripChild("place", failedEvents);
+    final unused = RegripChild("pick", failedEvents);
+    final failed = Regrip(() -> bad, () -> unused, () -> failedEvents.push("released"),
       () -> failedEvents.push("held"));
     failed.start();
     bad.outcome = Failed("release not confirmed");
-    var rejected = failed.update(snapshot, 0.01);
+    final rejected = failed.update(snapshot, 0.01);
     switch rejected {
       case Failed(reason):
         if (!reason.contains("release not confirmed")) throw "Regrip lost its placement failure diagnosis";
@@ -44,11 +46,11 @@ class RegripLifecycleChecks {
     }
     if (unused.started || failedEvents.join(",") != "place" || !bad.cancelled)
       throw "A failed placement must stop its child without starting pickup or publishing a release";
-    var moved:Array<String> = [],
-      deposit = new RegripChild("place", moved),
-      transfer = new RegripChild("transfer", moved),
-      acquire = new RegripChild("pick", moved);
-    var routed = new Regrip(() -> deposit, () -> acquire, () -> moved.push("released"), () -> moved.push("held"),
+    final moved:Array<String> = [];
+    final deposit = RegripChild("place", moved);
+    final transfer = RegripChild("transfer", moved);
+    final acquire = RegripChild("pick", moved);
+    final routed = Regrip(() -> deposit, () -> acquire, () -> moved.push("released"), () -> moved.push("held"),
       () -> transfer);
     routed.start();
     deposit.outcome = Succeeded;
@@ -62,17 +64,17 @@ class RegripLifecycleChecks {
     if (moved.join(",") != "place,released,transfer,pick")
       throw "Pickup must observe stock after the completed transfer";
     acquire.outcome = Succeeded;
-    var acquired = routed.update(snapshot, 0.01);
+    final acquired = routed.update(snapshot, 0.01);
     switch acquired {
       case Succeeded:
       case _: throw "Transferred regrip did not confirm its new hold";
     }
     if (moved.join(",") != "place,released,transfer,pick,held") throw "Transferred regrip lost confirmation order";
-    var cancelledEvents:Array<String> = [],
-      seat = new RegripChild("place", cancelledEvents),
-      move = new RegripChild("transfer", cancelledEvents),
-      unusedPickup = new RegripChild("pick", cancelledEvents);
-    var interrupted = new Regrip(() -> seat, () -> unusedPickup, () -> cancelledEvents.push("released"),
+    final cancelledEvents:Array<String> = [];
+    final seat = RegripChild("place", cancelledEvents);
+    final move = RegripChild("transfer", cancelledEvents);
+    final unusedPickup = RegripChild("pick", cancelledEvents);
+    final interrupted = Regrip(() -> seat, () -> unusedPickup, () -> cancelledEvents.push("released"),
       () -> cancelledEvents.push("held"), () -> move);
     interrupted.start();
     seat.outcome = Succeeded;
@@ -88,13 +90,8 @@ private class RegripChild implements Skill {
   public var started:Bool = false;
   public var cancelled:Bool = false;
   public var outcome:SkillStatus = Running;
-  final name:String;
-  final events:Array<String>;
 
-  public function new(name:String, events:Array<String>) {
-    this.name = name;
-    this.events = events;
-  }
+  public function new(final name:String, final events:Array<String>) {}
 
   public function start():Void {
     started = true;

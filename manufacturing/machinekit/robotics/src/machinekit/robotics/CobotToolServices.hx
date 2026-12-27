@@ -9,9 +9,10 @@ class CobotToolServices {
   public static function install(arm:CobotArm, spec:ToolServiceSpec):ToolServiceModule {
     if (arm == null || spec == null) throw "Cobot tool service needs an arm and an electrical contract";
     if (arm.hasPort("toolPower")) throw "Cobot already has a tool electrical service";
-    var housing = arm.links[5] as? CobotToolLink ?? throw new Exception("Expected CobotToolLink at link 6");
-    var lower = new CobotToolServiceMount(housing, false), upper = new CobotToolServiceMount(housing, true);
-    var socket = new ToolServiceModule(spec);
+    final housing = arm.links[5] as? CobotToolLink ?? throw Exception("Expected CobotToolLink at link 6");
+    final lower = CobotToolServiceMount(housing, false);
+    final upper = CobotToolServiceMount(housing, true);
+    final socket = ToolServiceModule(spec);
     arm.addComponent("toolServiceLower", lower);
     arm.addComponent("toolServiceUpper", upper);
     arm.addMemberConnector("link6", "serviceCollar", AssemblyFrames.identity());

@@ -11,10 +11,10 @@ class VariantPreview {
   public static function mission():Bytes return box(10, true);
   public static function missionAlt():Bytes return box(20, true);
   static function box(size:Float, withMission:Bool = false):Bytes {
-    var shape = Shape.box(size, size, size);
+    final shape = Shape.box(size, size, size);
     defer shape.close();
-    var mesh = shape.tessellateRelative();
-    var bytes = SceneArtifact.encode({
+    final mesh = shape.tessellateRelative();
+    final bytes = SceneArtifact.encode({
       lengthUnit: "mm",
       metresPerUnit: 0.001,
       parts: [{
@@ -93,7 +93,7 @@ class VariantPreview {
           parentConnector: "rail",
           child: "slide",
           childConnector: "tip",
-          axis: new materia.assembly.AssemblyDefinition.AssemblyVector(1.0, 0.0, 0.0),
+          axis: materia.assembly.AssemblyDefinition.AssemblyVector(1.0, 0.0, 0.0),
           limits: {lower: 0.0, upper: 100.0, velocity: null, effort: null},
           defaultValue: 0.0
         }] : []

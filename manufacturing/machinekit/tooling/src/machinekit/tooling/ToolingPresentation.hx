@@ -13,21 +13,22 @@ class ToolingPresentation {
       artifact:SceneArtifactData,
       review:InsertFixtureCad.InsertFixtureReview,
       retainedScrewVolume:Float):AssemblyPresentation {
-    var definition = artifact.assemblyDefinition;
+    final definition = artifact.assemblyDefinition;
     if (definition == null) throw "Tooling presentation requires an assembly";
-    var result = SocketFixtureCad.presentation(plan,
-      definition),
-      fingerprint = PresentationGeometry.fingerprint(artifact);
-    var travel = review.removal.travelMm,
-      displacements = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
+    final result = SocketFixtureCad.presentation(plan,
+      definition);
+    final fingerprint = PresentationGeometry.fingerprint(artifact);
+    final travel = review.removal.travelMm;
+    final displacements = Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (direction in review.directions) {
       displacements.set(direction.id,
-        new AssemblyVector(direction.x * travel, direction.y * travel, direction.z * travel));
+        AssemblyVector(direction.x * travel, direction.y * travel, direction.z * travel));
     }
-    var rawOffsets = ToolingExplode.presentation(definition, "swept-removal", displacements).explode;
-    var depths = new Map<String, Int>(), visiting = new Map<String, Bool>();
+    final rawOffsets = ToolingExplode.presentation(definition, "swept-removal", displacements).explode;
+    final depths = Map<String, Int>();
+    final visiting = Map<String, Bool>();
     function depth(id:String):Int {
-      var known = depths.get(id);
+      final known = depths.get(id);
       if (known != null) return known;
       if (visiting.exists(id)) throw "Cyclic tooling withdrawal dependencies";
       visiting.set(id, true);
@@ -42,14 +43,14 @@ class ToolingPresentation {
       depths.set(id, value);
       return value;
     }
-    var offsets:Array<ExplodeOffset> = [for (offset in rawOffsets) {
+    final offsets:Array<ExplodeOffset> = [for (offset in rawOffsets) {
       select: offset.select,
       direction: offset.direction,
       distance: offset.distance,
       stage: depth(offset.select.occurrence),
       source: offset.source
     }];
-    var resultWithExplode:AssemblyPresentation = {
+    final resultWithExplode:AssemblyPresentation = {
       schemaVersion: result.schemaVersion,
       definition: result.definition,
       defaultView: result.defaultView,
@@ -57,10 +58,10 @@ class ToolingPresentation {
       explode: offsets,
       procedures: result.procedures
     };
-    var release:Array<PartSelector> = [for (id in review.releaseBeforeTranslation) {
+    final release:Array<PartSelector> = [for (id in review.releaseBeforeTranslation) {
       occurrence: id, subtree: false
     }];
-    var steps:Array<ProcedureStep> = [
+    final steps:Array<ProcedureStep> = [
       {
         id: "cure",
         title: "Confirm cure and handling",
@@ -78,9 +79,9 @@ class ToolingPresentation {
       }
     ];
     for (id in review.removal.removalOrder) {
-      var matches = offsets.filter(offset -> offset.select.occurrence == id);
+      final matches = offsets.filter(offset -> offset.select.occurrence == id);
       if (matches.length != 1) throw 'Missing planned withdrawal "$id"';
-      var offset = matches[0];
+      final offset = matches[0];
       steps.push({
         id: "withdraw-" + id,
         title: "Withdraw " + id,
@@ -90,14 +91,14 @@ class ToolingPresentation {
         action: Remove(offset.select,
           {
             path: [
-              new AssemblyVector(0, 0, 0),
-              new AssemblyVector(offset.direction.x * travel, offset.direction.y * travel, offset.direction.z * travel)
+              AssemblyVector(0, 0, 0),
+              AssemblyVector(offset.direction.x * travel, offset.direction.y * travel, offset.direction.z * travel)
             ],
             evidence: Checked("swept-removal", Passed, fingerprint, materia.project.CanonicalJson.write(review.removal))
           })
       });
     }
-    var disassembly:Procedure = {
+    final disassembly:Procedure = {
       id: "demould",
       label: "Demould the socket fixture",
       kind: Disassembly,
@@ -105,8 +106,8 @@ class ToolingPresentation {
       steps: steps,
       source: Generated("swept-removal")
     };
-    var rawAssembly = Procedures.reverse(disassembly, "assemble", "Assemble the socket fixture", []);
-    var assembly:Procedure = {
+    final rawAssembly = Procedures.reverse(disassembly, "assemble", "Assemble the socket fixture", []);
+    final assembly:Procedure = {
       id: rawAssembly.id,
       label: rawAssembly.label,
       kind: rawAssembly.kind,
@@ -128,13 +129,13 @@ class ToolingPresentation {
       } else step],
       source: rawAssembly.source
     };
-    var procedures:Array<Procedure> = [disassembly, assembly];
+    final procedures:Array<Procedure> = [disassembly, assembly];
     if (retainedScrewVolume
       <= review.removal.contactVolumeToleranceMm3) {
       throw "Negative control must have a measured obstruction";
     }
-    var plate = plan.assembly.members[1].panel.id,
-      offset = offsets.filter(value -> value.select.occurrence == plate)[0];
+    final plate = plan.assembly.members[1].panel.id;
+    final offset = offsets.filter(value -> value.select.occurrence == plate)[0];
     procedures.push({
       id: "screws-left-fitted",
       label: "Screws left fitted (negative control)",
@@ -150,8 +151,8 @@ class ToolingPresentation {
         action: Remove(offset.select,
           {
             path: [
-              new AssemblyVector(0, 0, 0),
-              new AssemblyVector(offset.direction.x * travel, offset.direction.y * travel, offset.direction.z * travel)
+              AssemblyVector(0, 0, 0),
+              AssemblyVector(offset.direction.x * travel, offset.direction.y * travel, offset.direction.z * travel)
             ],
             evidence: Checked("swept-removal",
               Failed,
@@ -163,7 +164,7 @@ class ToolingPresentation {
           })
       }]
     });
-    var finalResult:AssemblyPresentation = {
+    final finalResult:AssemblyPresentation = {
       schemaVersion: resultWithExplode.schemaVersion,
       definition: resultWithExplode.definition,
       defaultView: resultWithExplode.defaultView,
@@ -175,8 +176,8 @@ class ToolingPresentation {
     return finalResult;
   }
   static function assemble(procedure:Procedure, id:String, label:String):Procedure {
-    var result = Procedures.reverse(procedure, id, label, []);
-    var steps:Array<ProcedureStep> = [for (step in result.steps) switch step.action {
+    final result = Procedures.reverse(procedure, id, label, []);
+    final steps:Array<ProcedureStep> = [for (step in result.steps) switch step.action {
       case Note:
         if (step.id.startsWith("release-")) {
           {
@@ -230,11 +231,11 @@ class ToolingPresentation {
       id:String,
       label:String,
       semantic:Array<ProcedureStep>):AssemblyPresentation {
-    var definition = artifact.assemblyDefinition;
+    final definition = artifact.assemblyDefinition;
     if (definition == null) throw "Tooling presentation requires an assembly";
-    var fingerprint = PresentationGeometry.fingerprint(artifact), travel = report.travelMm;
-    var resolved = new Map<String, Array<String>>(),
-      deltas = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
+    final fingerprint = PresentationGeometry.fingerprint(artifact), travel = report.travelMm;
+    final resolved = Map<String, Array<String>>(),
+      deltas = Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (direction in directions) {
       var parts = [direction.id];
       for (group in groups) {
@@ -245,13 +246,13 @@ class ToolingPresentation {
       resolved.set(direction.id, parts);
       for (part in parts) {
         if (deltas.exists(part)) throw "Tooling movement belongs to multiple checked groups: " + part;
-        deltas.set(part, new AssemblyVector(direction.x * travel, direction.y * travel, direction.z * travel));
+        deltas.set(part, AssemblyVector(direction.x * travel, direction.y * travel, direction.z * travel));
       }
     }
-    var explode = ToolingExplode.presentation(definition, "swept-removal", deltas).explode;
-    var depths = new Map<String, Int>(), visiting = new Map<String, Bool>();
+    final explode = ToolingExplode.presentation(definition, "swept-removal", deltas).explode;
+    final depths = Map<String, Int>(), visiting = Map<String, Bool>();
     function depth(member:String):Int {
-      var known = depths.get(member);
+      final known = depths.get(member);
       if (known != null) return known;
       if (visiting.exists(member)) throw "Cyclic tooling withdrawal dependencies";
       visiting.set(member, true);
@@ -266,18 +267,18 @@ class ToolingPresentation {
       depths.set(member, value);
       return value;
     }
-    var byPart = new Map<String, Int>();
+    final byPart = Map<String, Int>();
     for (oi in 0...explode.length) byPart.set(explode[oi].select.occurrence, oi);
-    var steps = semantic.copy();
+    final steps = semantic.copy();
     for (member in report.removalOrder) {
-      var parts = resolved.get(member);
+      final parts = resolved.get(member);
       if (parts == null) throw "Missing checked tooling withdrawal direction: " + member;
-      var motions:Array<PartMotion> = [];
+      final motions:Array<PartMotion> = [];
       for (part in parts) {
-        var offsetIndex = byPart.get(part);
+        final offsetIndex = byPart.get(part);
         if (offsetIndex == null) throw "Missing tooling withdrawal offset: " + part;
-        var existingOffset = explode[offsetIndex];
-        var offset:ExplodeOffset = {
+        final existingOffset = explode[offsetIndex];
+        final offset:ExplodeOffset = {
           select: existingOffset.select,
           direction: existingOffset.direction,
           distance: existingOffset.distance,
@@ -289,8 +290,8 @@ class ToolingPresentation {
           select: offset.select,
           motion: {
             path: [
-              new AssemblyVector(0, 0, 0),
-              new AssemblyVector(offset.direction.x * offset.distance, offset.direction.y * offset.distance,
+              AssemblyVector(0, 0, 0),
+              AssemblyVector(offset.direction.x * offset.distance, offset.direction.y * offset.distance,
                 offset.direction.z * offset.distance)
             ],
             evidence: Checked("swept-removal",
@@ -306,7 +307,7 @@ class ToolingPresentation {
           }
         });
       }
-      var action:StepAction = motions.length == 0 ? Note : motions.length == 1 ? Remove(motions[0].select,
+      final action:StepAction = motions.length == 0 ? Note : motions.length == 1 ? Remove(motions[0].select,
         motions[0].motion) : RemoveGroup(motions);
       steps.push({
         id: "withdraw-" + member,
@@ -318,7 +319,7 @@ class ToolingPresentation {
         action: action
       });
     }
-    var procedure:Procedure = {
+    final procedure:Procedure = {
       id: id,
       label: label,
       kind: Disassembly,
@@ -326,7 +327,7 @@ class ToolingPresentation {
       steps: steps,
       source: Generated("swept-removal")
     };
-    var finalResult:AssemblyPresentation = {
+    final finalResult:AssemblyPresentation = {
       schemaVersion: result.schemaVersion,
       definition: result.definition,
       defaultView: result.defaultView,
@@ -341,9 +342,9 @@ class ToolingPresentation {
   public static function box(plan:materia.tooling.casting.CastingMoldPlan,
       artifact:SceneArtifactData,
       review:BoxMoldCad.BoxMoldReview):AssemblyPresentation {
-    var definition = artifact.assemblyDefinition;
+    final definition = artifact.assemblyDefinition;
     if (definition == null) throw "Box presentation requires an assembly definition";
-    var result = planned(artifact,
+    final result = planned(artifact,
       BoxMoldCad.presentation(plan, definition),
       review.demolding,
       review.demoldingMotions,
@@ -357,7 +358,7 @@ class ToolingPresentation {
         highlight: [],
         action: Note
       }]);
-    var finalResult:AssemblyPresentation = {
+    final finalResult:AssemblyPresentation = {
       schemaVersion: result.schemaVersion,
       definition: result.definition,
       defaultView: result.defaultView,
@@ -372,10 +373,10 @@ class ToolingPresentation {
   /** Adapt the ordered manufacturing plan without inventing operations, dependencies or paths. */
   static function assemblyProcedure(artifact:SceneArtifactData,
       plan:materia.tooling.casting.MoldAssemblyPlanner.MoldAssemblyPlan):Procedure {
-    var definition = artifact.assemblyDefinition;
+    final definition = artifact.assemblyDefinition;
     if (definition == null) throw "Assembly presentation requires a definition";
-    var displacements = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
-    var installed = new Map<String, Bool>();
+    final displacements = Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
+    final installed = Map<String, Bool>();
     for (step in plan.steps) {
       for (id in step.memberIds) {
         if (installed.exists(id)) throw "Duplicate planned installation: " + id;
@@ -383,7 +384,7 @@ class ToolingPresentation {
         displacements.set(id, step.clearance);
       }
     }
-    var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
+    final flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
     // Reserved rendering reference, not a physical tooling installation.
     for (part in flat.occurrences) {
       if (part.id != "finished-casting"
@@ -391,19 +392,20 @@ class ToolingPresentation {
         throw "Occurrence has no planned assembly operation: " + part.id;
       }
     }
-    var offsets = ToolingExplode.presentation(definition, "assembly-plan", displacements).explode;
-    var byPart = new Map<String, ExplodeOffset>();
+    final offsets = ToolingExplode.presentation(definition, "assembly-plan", displacements).explode;
+    final byPart = Map<String, ExplodeOffset>();
     for (offset in offsets) byPart.set(offset.select.occurrence, offset);
-    var fingerprint = PresentationGeometry.fingerprint(artifact), steps:Array<ProcedureStep> = [];
+    final fingerprint = PresentationGeometry.fingerprint(artifact);
+    final steps:Array<ProcedureStep> = [];
     for (planned in plan.steps) {
-      var movements:Array<PartMotion> = [];
+      final movements:Array<PartMotion> = [];
       for (id in planned.memberIds) {
-        var offset = byPart.get(id);
-        var clearance = offset == null ? new AssemblyVector(0, 0, 0)
-          : new AssemblyVector(offset.direction.x * offset.distance,
+        final offset = byPart.get(id);
+        final clearance = offset == null ? AssemblyVector(0, 0, 0)
+          : AssemblyVector(offset.direction.x * offset.distance,
           offset.direction.y * offset.distance,
           offset.direction.z * offset.distance);
-        var evidence:MotionEvidence = switch planned.evidence.kind {
+        final evidence:MotionEvidence = switch planned.evidence.kind {
           case CheckedSweep:
             Checked("swept-removal", Passed, fingerprint, materia.project.CanonicalJson.write(planned.evidence));
           case ManualOperation:
@@ -413,10 +415,10 @@ class ToolingPresentation {
         };
         movements.push({
           select: {occurrence: id, subtree: false},
-          motion: {path: [new AssemblyVector(0, 0, 0), clearance], evidence: evidence}
+          motion: {path: [AssemblyVector(0, 0, 0), clearance], evidence: evidence}
         });
       }
-      var action:StepAction = movements.length == 0 ? Note : movements.length == 1 ? Install(movements[0].select,
+      final action:StepAction = movements.length == 0 ? Note : movements.length == 1 ? Install(movements[0].select,
         movements[0].motion) : InstallGroup(movements);
       steps.push({
         id: planned.id,
@@ -441,9 +443,9 @@ class ToolingPresentation {
   public static function casting(plan:materia.tooling.casting.CastingMoldPlan,
       artifact:SceneArtifactData,
       review:CastingMoldCad.CastingMoldReview):AssemblyPresentation {
-    var definition = artifact.assemblyDefinition;
+    final definition = artifact.assemblyDefinition;
     if (definition == null) throw "Casting presentation requires an assembly definition";
-    var result = planned(artifact,
+    final result = planned(artifact,
       CastingMoldCad.presentation(plan, definition),
       review.demolding,
       review.demoldingMotions,
@@ -451,17 +453,18 @@ class ToolingPresentation {
       "demould",
       "Demould the casting mould",
       []);
-    var procedure = result.procedures[0], withdrawals = new Map<String, ProcedureStep>();
+    final procedure = result.procedures[0];
+    final withdrawals = Map<String, ProcedureStep>();
     for (step in procedure.steps) withdrawals.set(step.id, step);
-    var steps:Array<ProcedureStep> = [];
+    final steps:Array<ProcedureStep> = [];
     // The planner has already ordered the semantic dependencies and withdrawals.
     for (plannedStep in review.demoldingSteps) {
-      var withdrawal = withdrawals.get(plannedStep.id);
+      final withdrawal = withdrawals.get(plannedStep.id);
       if (withdrawal != null) {
         steps.push(withdrawal);
         continue;
       }
-      var highlights:Array<PartSelector> = [];
+      final highlights:Array<PartSelector> = [];
       for (member in plannedStep.memberIds) {
         if (member != "cured-casting") {
           highlights.push({
@@ -484,7 +487,7 @@ class ToolingPresentation {
         action: Note
       });
     }
-    var updatedProcedure:Procedure = {
+    final updatedProcedure:Procedure = {
       id: procedure.id,
       label: procedure.label,
       kind: procedure.kind,
@@ -492,7 +495,7 @@ class ToolingPresentation {
       steps: steps,
       source: procedure.source
     };
-    var finalResult:AssemblyPresentation = {
+    final finalResult:AssemblyPresentation = {
       schemaVersion: result.schemaVersion,
       definition: result.definition,
       defaultView: result.defaultView,

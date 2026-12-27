@@ -11,14 +11,12 @@ import materia.assembly.AssemblyFrames;
  * its clearance does not contribute mass a second time when the gearhead is installed.
  */
 class GearedArmJoint extends ArmJoint {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
-  public final pocketDiameter:Float;
-  public final pocketLength:Float;
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(diameter:Float,
       length:Float,
-      pocketDiameter:Float,
-      pocketLength:Float,
+      public final pocketDiameter:Float,
+      public final pocketLength:Float,
       ?flange:RobotFlange,
       ?servo:ServoMotor) {
     if (!Math.isFinite(pocketDiameter)
@@ -31,18 +29,16 @@ class GearedArmJoint extends ArmJoint {
       flange,
       servo,
       {diameter: pocketDiameter, length: pocketLength});
-    this.pocketDiameter = pocketDiameter;
-    this.pocketLength = pocketLength;
-    addFacet(new machinekit.component.GearboxPocketFacet(pocketDiameter, pocketLength));
+    addFacet(machinekit.component.GearboxPocketFacet(pocketDiameter, pocketLength));
     if (isExactly(GearedArmJoint)) {
-      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     }
     addConnector("gearbox", Mount, AssemblyFrames.axial(0, 0, 0.5));
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.robotics.geared-arm-joint",
+    return recipe.get(() -> ComponentType("machinekit.robotics.geared-arm-joint",
       [
         ComponentRecipeSupport.length("diameter", 100),
         ComponentRecipeSupport.length("length", 70),
@@ -58,11 +54,11 @@ class GearedArmJoint extends ArmJoint {
       .procured(_ -> Make("CNC machining")));
   }
   static function fromRecipe(v:ComponentValues):GearedArmJoint {
-    return new GearedArmJoint(v.number("diameter"),
+    return GearedArmJoint(v.number("diameter"),
       v.number("length"),
       v.number("pocketDiameter"),
       v.number("pocketLength"),
-      v.number("flangePitchCircle") == 0 ? null : new RobotFlange(v.number("flangePitchCircle")),
+      v.number("flangePitchCircle") == 0 ? null : RobotFlange(v.number("flangePitchCircle")),
       v.token("servo") == "none" ? null : ServoMotor.model(v.token("servo"),
       ServoMotor.basisFromToken(v.token("servoBasis"))));
   }
@@ -72,7 +68,7 @@ class GearedArmJoint extends ArmJoint {
     pocketLength);
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var base = super.record(b, detail);
+    final base = super.record(b, detail);
     if (base == null) return null;
     return b.label(b.cutAll(base, [b.cylinderZ(pocketDiameter / 2, -1, pocketLength)], ["Pocket"]),
       "Gearbox pocket");

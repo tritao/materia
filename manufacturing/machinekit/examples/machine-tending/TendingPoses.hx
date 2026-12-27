@@ -157,9 +157,9 @@ class TendingPoses {
       if (guideName(guide) == name) return Guide(guide);
     }
     for (tray in [InfeedTray, OutfeedTray]) {
-      var prefix = trayName(tray) + " look-";
+      final prefix = trayName(tray) + " look-";
       if (name.startsWith(prefix)) {
-        var view = (switch Int.parse(name.removePrefix(prefix).trim()) {
+        final view = (switch Int.parse(name.removePrefix(prefix).trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -181,13 +181,13 @@ class TendingPoses {
     if (name == "vise-load") return ViseLoad;
     for (prefix in ["infeed-", "outfeed-"]) {
       if (name.startsWith(prefix)) {
-        var rest = name.removePrefix(prefix);
-        var parts = rest.split("-");
-        var row = parts.length == 2 ? (switch Int.parse(parts[0].trim()) {
+        final rest = name.removePrefix(prefix);
+        final parts = rest.split("-");
+        final row = parts.length == 2 ? (switch Int.parse(parts[0].trim()) {
           case Ok(v): v;
           case Err(_): null;
-        }) : null,
-          column = parts.length == 2 ? (switch Int.parse(parts[1].trim()) {
+        }) : null;
+        final column = parts.length == 2 ? (switch Int.parse(parts[1].trim()) {
           case Ok(v): v;
           case Err(_): null;
         }) : null;

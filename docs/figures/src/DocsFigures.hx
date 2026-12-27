@@ -13,11 +13,11 @@ class DocsFigures {
   static inline final DATA = "data";
 
   public static function main():Void {
-    var write = std.process.Environment.variable("DOCS_FIGURES_WRITE") == "1";
+    final write = std.process.Environment.variable("DOCS_FIGURES_WRITE") == "1";
     var stale = 0;
     for (figure in [{name: "paths-vs-trajectories", data: PathsVsTrajectories.compute()}]) {
-      var path = '$DATA/${figure.name}.json';
-      var text = Json.print(figure.data) + "\n";
+      final path = '$DATA/${figure.name}.json';
+      final text = Json.print(figure.data) + "\n";
       if (write) {
         if (!std.fs.Files.metadata(DATA).isOk()) FileAccess.createDirectory(DATA);
         FileAccess.writeText(path, text);

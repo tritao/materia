@@ -26,7 +26,7 @@ final MACHINES:Array<MachineIntegritySpec> = [
 
 function main():Int {
   return TestRun.run([
-    new TestCase("allFourMotionMachinesPassOcctIntegrityWithZeroHandleLeaks",
+    TestCase("allFourMotionMachinesPassOcctIntegrityWithZeroHandleLeaks",
       allFourMotionMachinesPassOcctIntegrityWithZeroHandleLeaks)
   ]);
 }

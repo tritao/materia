@@ -17,12 +17,12 @@ class PlanTagCounter {
   final state:Guarded<PlanTagState>;
 
   /** The first tag handed out is `first`. */
-  public function new(first:Int64) state = new Guarded(new PlanTagState(first));
+  public function new(first:Int64) state = Guarded(PlanTagState(first));
 
   /** A tag nobody else has. */
   public function take():Int64 {
     return state.with(s -> {
-      var tag = s.next;
+      final tag = s.next;
       s.next = Int64.add(s.next, Int64.ofInt(1));
       tag;
     });

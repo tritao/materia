@@ -15,17 +15,12 @@ import spatialkit.Transform3;
 
 /** A named source shape on a robot link, using the shared CollisionShape vocabulary. */
 class RobotLinkShape {
-  public final link:Int;
-  public final name:String;
-  public final shape:CollisionShape;
   /** Optional margin class on a follower body; -1 keeps the link's class. */
   public final group:Int;
   public final member:String;
 
-  public function new(link:Int, name:String, shape:CollisionShape, group:Int = -1, ?member:String) {
-    this.link = link;
-    this.name = name;
-    this.shape = shape;
+  public function new(public final link:Int, public final name:String, public final shape:CollisionShape,
+      group:Int = -1, ?member:String) {
     this.group = group;
     this.member = member ?? name;
   }
@@ -33,7 +28,6 @@ class RobotLinkShape {
 
 /** How `RobotCollision.describe` places and groups a robot. */
 class RobotCollisionOptions {
-  public final name:String;
   /** Pair-class groups (CL-D4) of the links and of the tool. */
   public var linkGroup:Int = 0;
   public var toolGroup:Int = 1;
@@ -55,46 +49,34 @@ class RobotCollisionOptions {
   /** A cell builder can add follower bodies before declaring the articulation. */
   public var declareArticulation:Bool = true;
 
-  public function new(name:String) {
-    this.name = name;
-  }
+  public function new(public final name:String) {}
 }
 
 /** A robot in a `CollisionDescription`: its model bodies, and the described objects of its shapes, hulls and tool. */
 class RobotCollisionBodies {
-  public final robot:RobotModel;
-  public final model:KinematicModel;
-  public final bodies:ModelBodies;
   /** Per link, the described objects of its shapes, in `collisionShapes` order. */
   public final shapes:Array<Array<Int>>;
-  public final hulls:Array<Int>;
   /** Stable object ids of explicitly supplied live source shapes. */
   public final sourceObjects:Array<Int>;
   /** The tool's described body (following its flange link), or -1. */
   public final toolBody:Int;
-  public final toolObjects:Array<Int>;
 
-  public function new(robot:RobotModel,
-      model:KinematicModel,
-      bodies:ModelBodies,
+  public function new(public final robot:RobotModel,
+      public final model:KinematicModel,
+      public final bodies:ModelBodies,
       shapes:Array<Array<Int>>,
-      hulls:Array<Int>,
+      public final hulls:Array<Int>,
       toolBody:Int,
-      toolObjects:Array<Int>,
+      public final toolObjects:Array<Int>,
       sourceObjects:Array<Int>) {
-    this.robot = robot;
-    this.model = model;
-    this.bodies = bodies;
     this.shapes = shapes;
-    this.hulls = hulls;
     this.sourceObjects = sourceObjects;
     this.toolBody = toolBody;
-    this.toolObjects = toolObjects;
   }
 
   /** The described body of a link. */
   public function linkBody(link:String):Int {
-    var body = model.bodyIndex(link);
+    final body = model.bodyIndex(link);
     if (body < 0) throw 'Robot "${bodies.name}" has no link "$link"';
     return bodies.bodies[body];
   }
@@ -116,10 +98,10 @@ class RobotCollisionBodies {
 class RobotCollision {
   public static function describe(description:CollisionDescription,
       robot:RobotModel, options:RobotCollisionOptions):RobotCollisionBodies {
-    var model = RobotKinematics.compile(robot);
-    var reference = new KinematicState(model, options.reference ?? zeroWithinLimits(model));
+    final model = RobotKinematics.compile(robot);
+    final reference = KinematicState(model, options.reference ?? zeroWithinLimits(model));
     if (options.rootPose != null) {
-      var root = options.rootPose;
+      final root = options.rootPose;
       for (body in 0...model.bodyCount()) {
         if (model.bodyParentJoint[body] < 0) {
           reference.setRootPose(body,
@@ -127,8 +109,8 @@ class RobotCollision {
         }
       }
     }
-    var name = options.name;
-    var bodies = ModelBodies.describe(description,
+    final name = options.name;
+    final bodies = ModelBodies.describe(description,
       model,
       name,
       options.linkGroup,
@@ -138,14 +120,14 @@ class RobotCollision {
     if (!options.selfCollision)
       description.note('Robot "$name": the simulation\'s self-collision opt-out is simulation-only and ignored (CL-D10)');
 
-    var shapes:Array<Array<Int>> = [];
-    var hulls:Array<Int> = [];
+    final shapes:Array<Array<Int>> = [];
+    final hulls:Array<Int> = [];
     for (link in robot.links) {
-      var body = bodies.bodies[model.bodyIndex(link.id)];
-      var objects:Array<Int> = [];
+      final body = bodies.bodies[model.bodyIndex(link.id)];
+      final objects:Array<Int> = [];
       for (index in 0...(options.linkShapes == null ? link.collisionShapes.length : 0)) {
-        var shape = link.collisionShapes[index];
-        var object = description.addObject(shape.name == "" ? '$name/${link.id}/shape$index' : '$name/${shape.name}',
+        final shape = link.collisionShapes[index];
+        final object = description.addObject(shape.name == "" ? '$name/${link.id}/shape$index' : '$name/${shape.name}',
           body, offsetOf(shape), shape.geometry, shape.inflation, switch shape.geometry {
             case Convex(_):
               "hull";
@@ -156,7 +138,7 @@ class RobotCollision {
         if (shape.geometry is Convex(_)) {
           hulls.push(object);
         }
-        var simulationOnly = switch shape.contact {
+        final simulationOnly = switch shape.contact {
           case Layers:
             false;
           case _:
@@ -177,27 +159,28 @@ class RobotCollision {
     }
     if (options.linkShapes == null) {
       for (pair in robot.contactPairs) {
-        var a = shapes[linkIndex(pair.linkA)][pair.shapeA], b = shapes[linkIndex(pair.linkB)][pair.shapeB];
+        final a = shapes[linkIndex(pair.linkA)][pair.shapeA];
+        final b = shapes[linkIndex(pair.linkB)][pair.shapeB];
         description.setObjectRule(a, b, CollisionPairRule.Allow, CollisionPairStatus.DeclaredContact);
       }
     }
 
-    var sourceObjects:Array<Int> = [];
-    var hullBodies = new Map<String, Int>();
+    final sourceObjects:Array<Int> = [];
+    final hullBodies = Map<String, Int>();
     for (hull in options.linkShapes ?? []) {
-      var invalid = hull.shape.validate();
+      final invalid = hull.shape.validate();
       if (invalid != null) throw invalid;
       if (hull.link < 0 || hull.link >= robot.links.length) throw "Source shape needs a valid robot link";
-      var link = robot.links[hull.link];
+      final link = robot.links[hull.link];
       var body = bodies.bodies[model.bodyIndex(link.id)];
       if (hull.group >= 0) {
-        var existing = hullBodies.get(hull.member);
+        final existing = hullBodies.get(hull.member);
         body = existing ?? bodies.follow(model.bodyIndex(link.id), hull.member, hull.group);
         hullBodies.set(hull.member, body);
       }
       sourceObjects.push(description.addObject('$name/${hull.name}',
         body,
-        new Transform3(hull.shape.position[0],
+        Transform3(hull.shape.position[0],
         hull.shape.position[1],
         hull.shape.position[2],
         hull.shape.rotation[0],
@@ -211,27 +194,30 @@ class RobotCollision {
     }
 
     var toolBody = -1;
-    var toolObjects:Array<Int> = [];
-    var tool = options.tool;
-    var toolShape = tool?.collision ?? [];
-    var hasTool = toolShape.length > 0;
+    final toolObjects:Array<Int> = [];
+    final tool = options.tool;
+    final toolShape = tool?.collision ?? [];
+    final hasTool = toolShape.length > 0;
     if (hasTool && tool != null) {
-      var flangeBody:Int, flange:Transform3;
+      var flangeBody:Int;
+      var flange:Transform3;
       if (options.toolFrame != null) {
-        var frame = model.frameIndex(options.toolFrame);
+        final frame = model.frameIndex(options.toolFrame);
         if (frame < 0) throw 'Robot "$name" has no tool frame "${options.toolFrame}"';
         flangeBody = model.frameBody[frame];
         flange = model.frameTransform(frame);
       } else {
-        var link = options.toolLink ?? robot.links[robot.links.length - 1].id;
+        final link = options.toolLink ?? robot.links[robot.links.length - 1].id;
         flangeBody = model.bodyIndex(link);
         if (flangeBody < 0) throw 'Robot "$name" has no tool link "$link"';
         flange = Transform3.identity();
       }
       toolBody = bodies.follow(flangeBody, 'tool/${tool.id}', options.toolGroup);
       for (i in 0...toolShape.length) {
-        var shape = toolShape[i], p = shape.position, q = shape.rotation;
-        var local = new Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]);
+        final shape = toolShape[i];
+        final p = shape.position;
+        final q = shape.rotation;
+        final local = Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]);
         toolObjects.push(description.addObject('$name/tool/piece$i',
           toolBody,
           flange.compose(local),
@@ -243,7 +229,7 @@ class RobotCollision {
       }
     }
     if (options.declareArticulation) bodies.declare();
-    return new RobotCollisionBodies(robot, model, bodies, shapes, hulls, toolBody, toolObjects, sourceObjects);
+    return RobotCollisionBodies(robot, model, bodies, shapes, hulls, toolBody, toolObjects, sourceObjects);
   }
 
   /** Adds another description's carried shapes to this robot's model/tool bodies. */
@@ -251,15 +237,15 @@ class RobotCollision {
       robot:RobotCollisionBodies,
       data:CollisionDescription):Array<Int> {
     return [for (object in data.objects) {
-      var link = CollisionClearance.link(data, object);
-      var tool = CollisionClearance.isTool(object);
-      var on = tool ? robot.toolBody : robot.linkBody(link);
+      final link = CollisionClearance.link(data, object);
+      final tool = CollisionClearance.isTool(object);
+      final on = tool ? robot.toolBody : robot.linkBody(link);
       if (tool && on < 0) throw 'Tool shape "${object.name}" needs a declared tool body';
       if (tool && robot.model.bodyIndex(link) != robot.bodies
         .followed[robot.bodies.followers.indexOf(on)]) {
         throw 'Tool shape "${object.name}" is not on the tool link';
       }
-      var name = '${robot.bodies.name}/${object.name}';
+      final name = '${robot.bodies.name}/${object.name}';
       var existing = -1;
       for (i in 0...description.objects.length) {
         if (description.objects[i].name == name) {
@@ -268,7 +254,7 @@ class RobotCollision {
         }
       }
       if (existing >= 0) {
-        description.objects[existing] = new collisionkit.DescribedObject(name,
+        description.objects[existing] = collisionkit.DescribedObject(name,
           on,
           object.offset,
           object.geometry,
@@ -303,13 +289,13 @@ class RobotCollision {
   public static function simulationExcludes(description:CollisionDescription,
       build:collisionkit.CollisionBuild,
       robot:RobotCollisionBodies):Array<Int> {
-    var links = robot.model.bodyCount();
-    var objectsOf = [for (_ in 0...links) new Array<Int>()];
+    final links = robot.model.bodyCount();
+    final objectsOf = [for (_ in 0...links) Array<Int>()];
     for (index in 0...description.objects.length) {
-      var link = linkOf(robot, description.objects[index].body);
+      final link = linkOf(robot, description.objects[index].body);
       if (link >= 0) objectsOf[link].push(build.objects[index]);
     }
-    var pairs:Array<Int> = [];
+    final pairs:Array<Int> = [];
     for (a in 0...links) {
       for (b in a + 1...links) {
         var allowed = objectsOf[a].length == 0 || objectsOf[b].length == 0;
@@ -332,9 +318,9 @@ class RobotCollision {
 
   /** The robot link (model body) of a described body, a follower (the tool) counting as the link it follows, or -1. */
   static function linkOf(robot:RobotCollisionBodies, body:Int):Int {
-    var link = robot.bodies.bodies.indexOf(body);
+    final link = robot.bodies.bodies.indexOf(body);
     if (link >= 0) return link;
-    var follower = robot.bodies.followers.indexOf(body);
+    final follower = robot.bodies.followers.indexOf(body);
     return follower >= 0 ? robot.bodies.followed[follower] : -1;
   }
 
@@ -343,9 +329,9 @@ class RobotCollision {
     model.dofUpper[dof])];
 
   static function offsetOf(shape:CollisionShape):Transform3 {
-    var p = shape.position ?? [0.0, 0.0, 0.0];
-    var r = shape.rotation ?? [0.0, 0.0, 0.0, 1.0];
-    return new Transform3(p[0], p[1], p[2], r[0], r[1], r[2], r[3]);
+    final p = shape.position ?? [0.0, 0.0, 0.0];
+    final r = shape.rotation ?? [0.0, 0.0, 0.0, 1.0];
+    return Transform3(p[0], p[1], p[2], r[0], r[1], r[2], r[3]);
   }
 
 }

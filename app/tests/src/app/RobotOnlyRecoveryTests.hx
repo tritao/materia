@@ -11,7 +11,7 @@ class RobotOnlyRecoveryTests {
   public static function run(root:String):Void {
     _ = root;
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
-      var generated = CobotArmFixture.load(CobotClass.Reach850);
+      final generated = CobotArmFixture.load(CobotClass.Reach850);
       // Keep this control regression independent of the demonstration arm's motion route.
       // An unconnected external start remains unknown and cannot complete this wait.
       Present.of(generated.missions)[0].loop = false;
@@ -19,7 +19,8 @@ class RobotOnlyRecoveryTests {
         kind: "waitFor",
         waitFor: {name: "operator-start", value: true, timeout: 30}
       }];
-      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
+      final session = ProjectDocumentSession(false);
+      final simulation = ApplicationSimulation(RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.dispose();
@@ -30,7 +31,7 @@ class RobotOnlyRecoveryTests {
         session.scene, session)) {
         throw 'Robot recovery rebuild: ${simulation.error}';
       }
-      var mission = processkit.session.MissionSessionProvider.player(simulation);
+      final mission = processkit.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Robot recovery needs its controller program";
       simulation.step();
       if (!simulation.emergencyStopRobot(mission.robotId())) throw "Robot-only controller rejected targeted stop";
@@ -40,7 +41,8 @@ class RobotOnlyRecoveryTests {
       }
       if (mission.failure == null || mission.alarmCode != RobotCellAlarm.EmergencyStop)
         throw 'Robot-only stop must fail with the emergency alarm: ${mission.failure}, alarm ${mission.alarmCode}';
-      var completed = mission.completed, step = mission.stepIndex;
+      final completed = mission.completed;
+      final step = mission.stepIndex;
       if (!simulation.retryFailedStep()) throw "Robot-only mission must accept local retry";
       for (_ in 0...20) {
         simulation.step();

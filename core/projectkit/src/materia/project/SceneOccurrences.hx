@@ -15,30 +15,30 @@ class SceneOccurrences {
    * the scene's validation to report.
    */
   public static function remove(scene:SceneArtifactData, ids:Array<String>):SceneArtifactData {
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Removing occurrences needs the scene's assembly";
-    var gone = new Map<String, Bool>();
+    final gone = Map<String, Bool>();
     for (id in ids) {
       if (definition.occurrences.count(item -> item.id == id) != 1) throw 'The scene has no occurrence $id';
       gone.set(id, true);
     }
-    var occurrences = [for (item in definition.occurrences) if (!gone.exists(item.id)) item];
-    var joints = new Map<String, Bool>();
+    final occurrences = [for (item in definition.occurrences) if (!gone.exists(item.id)) item];
+    final joints = Map<String, Bool>();
     for (joint in definition.joints) {
       if (gone.exists(joint.parent) || gone.exists(joint.child)) {
         joints.set(joint.id,
           true);
       }
     }
-    var keptJoints = [for (joint in definition.joints) if (!joints.exists(joint.id)) joint];
-    var mates = definition.mates;
-    var keptMates = mates == null ? null
+    final keptJoints = [for (joint in definition.joints) if (!joints.exists(joint.id)) joint];
+    final mates = definition.mates;
+    final keptMates = mates == null ? null
       : [for (mate in mates) if (!gone.exists(mate.first) && !gone.exists(mate.second)) mate];
-    var exposed = definition.exposedConnectors;
-    var keptExposed = exposed == null ? null : [for (item in exposed) if (!gone.exists(item.occurrence)) item];
-    var used = new Map<String, Bool>();
+    final exposed = definition.exposedConnectors;
+    final keptExposed = exposed == null ? null : [for (item in exposed) if (!gone.exists(item.occurrence)) item];
+    final used = Map<String, Bool>();
     for (item in occurrences) used.set(item.definition, true);
-    var assemblies = definition.assemblies;
+    final assemblies = definition.assemblies;
     if (assemblies != null) {
       for (assembly in assemblies) {
         for (item in assembly.occurrences) {
@@ -47,9 +47,9 @@ class SceneOccurrences {
         }
       }
     }
-    var keptDefinitions = [for (item in definition.definitions) if (used.exists(item.id)) item];
-    var keptParts = [for (part in scene.parts) if (used.exists(part.id)) part];
-    var nextDefinition:materia.assembly.AssemblyDefinition = {
+    final keptDefinitions = [for (item in definition.definitions) if (used.exists(item.id)) item];
+    final keptParts = [for (part in scene.parts) if (used.exists(part.id)) part];
+    final nextDefinition:materia.assembly.AssemblyDefinition = {
       schemaVersion: definition.schemaVersion,
       id: definition.id,
       lengthUnit: definition.lengthUnit,
@@ -66,15 +66,15 @@ class SceneOccurrences {
       sensors: definition.sensors,
       switches: definition.switches
     };
-    var state = scene.assemblyState;
-    var nextState:Null<materia.assembly.AssemblyDefinition.AssemblyStateRecord> = state == null ? null : {
+    final state = scene.assemblyState;
+    final nextState:Null<materia.assembly.AssemblyDefinition.AssemblyStateRecord> = state == null ? null : {
       schemaVersion: state.schemaVersion,
       definition: state.definition,
       rootPoses: [for (root in state.rootPoses) if (!gone.exists(root.occurrence)) root],
       jointCoordinates: [for (coordinate in state.jointCoordinates) if (!joints.exists(coordinate.joint)) coordinate]
     };
-    var project = scene.project;
-    var nextProject:Null<materia.project.SceneArtifact.SceneArtifactProject> = project == null ? null : {
+    final project = scene.project;
+    final nextProject:Null<materia.project.SceneArtifact.SceneArtifactProject> = project == null ? null : {
       sources: project.sources == null ? null : {
         features: [for (feature in project.sources.features) if (!gone.exists(feature.occurrence)) feature],
         members: [for (member in project.sources.members) if (!gone.exists(member.occurrence)) member]

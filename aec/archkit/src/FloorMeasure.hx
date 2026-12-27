@@ -31,16 +31,17 @@ class FloorMeasure {
 
   internal static function fromWalls(space:Space, walls:Array<Wall>,
       ?obstacles:Array<bimkit.core.FootprintPart>):FloorMeasure
-    return new FloorMeasure([for (p in space.parts) new FloorSpan(p.x, p.east(), p.y, p.north())], walls, obstacles);
+    return FloorMeasure([for (p in space.parts) FloorSpan(p.x, p.east(), p.y, p.north())], walls, obstacles);
 
   public static function enclosure(level:Storey, face:Enclosure):FloorMeasure
-    return new FloorMeasure([for (p in face.parts) new FloorSpan(p.west, p.east, p.south, p.north)], level.walls);
+    return FloorMeasure([for (p in face.parts) FloorSpan(p.west, p.east, p.south, p.north)], level.walls);
 
   /** Continuous clear width and depth through an interior point. Stop at the first obstruction. */
   public function spansAt(x:Float, y:Float):Null<FloorSpan> {
     final hit = parts.find(p -> x > p.west && x < p.east && y >= p.south && y <= p.north);
     if (hit == null) return null;
-    var south = hit.south, north = hit.north;
+    var south = hit.south;
+    var north = hit.north;
     // Parts are in ascending band order. A gap must terminate the section.
     for (p in parts) {
       if (p.south == north && x > p.west && x < p.east) north = p.north;
@@ -51,7 +52,7 @@ class FloorMeasure {
       if (p.north == south && x > p.west && x < p.east) south = p.south;
     }
     if (y <= south || y >= north) return null;
-    return new FloorSpan(hit.west, hit.east, south, north);
+    return FloorSpan(hit.west, hit.east, south, north);
   }
 
   function new(footprint:Array<FloorSpan>, walls:Array<Wall>, ?obstacles:Array<bimkit.core.FootprintPart>) {
@@ -63,13 +64,13 @@ class FloorMeasure {
     }
     if (obstacles != null) {
       for (p in obstacles) {
-        cuts.push(new FloorSpan(p.x, p.east(), p.y, p.north()));
+        cuts.push(FloorSpan(p.x, p.east(), p.y, p.north()));
         rows.push(p.y);
         rows.push(p.north());
       }
     }
     for (w in walls) {
-      final cut = new FloorSpan(w.left(), w.right(), w.bottom(), w.top());
+      final cut = FloorSpan(w.left(), w.right(), w.bottom(), w.top());
       if (!footprint.exists(p -> cut.east > p.west && cut.west < p.east && cut.north > p.south && cut.south < p.north))
         continue;
       cuts.push(cut);
@@ -81,9 +82,11 @@ class FloorMeasure {
     cuts.sort((a, b) -> std.Comparison.compare(a.west, b.west));
     parts = [];
     var previous:Array<Int> = [];
-    var area = 0.0, perimeter = 0.0;
+    var area = 0.0;
+    var perimeter = 0.0;
     for (i in 1...rows.length) {
-      final y = rows[i - 1], top = rows[i];
+      final y = rows[i - 1];
+      final top = rows[i];
       if (y == top) continue;
       final band:Array<FloorSpan> = [];
       // Merge touching footprint intervals before subtracting the wall union.
@@ -91,13 +94,13 @@ class FloorMeasure {
         if (p.south <= y && p.north >= top) {
           final last = band.length - 1;
           if (last >= 0 && band[last].east == p.west)
-            band[last] = new FloorSpan(band[last].west, p.east, y, top);
-          else band.push(new FloorSpan(p.west, p.east, y, top));
+            band[last] = FloorSpan(band[last].west, p.east, y, top);
+          else band.push(FloorSpan(p.west, p.east, y, top));
         }
       }
       final current:Array<Int> = [];
       function emit(left:Float, right:Float):Void {
-        final span = new FloorSpan(left, right, y, top);
+        final span = FloorSpan(left, right, y, top);
         area += span.area();
         perimeter += 2 * (span.width() + span.depth());
         var index = parts.length;
@@ -108,7 +111,7 @@ class FloorMeasure {
           if (left == p.west && right == p.east) index = j;
         }
         if (index == parts.length) parts.push(span);
-        else parts[index] = new FloorSpan(left, right, parts[index].south, top);
+        else parts[index] = FloorSpan(left, right, parts[index].south, top);
         current.push(index);
       }
       for (p in band) {

@@ -38,15 +38,15 @@ class ViewportRobotAnnotations {
   /** Bearing of ray `index` of `count`, as `simulation_robot.cpp` casts it: a partial scan includes both its ends. */
   public static function rayAngle(index:Int, count:Int, startAngle:Float, fieldOfView:Float):Float {
     if (count <= 1) return startAngle;
-    var covered = fieldOfView > 0.0 ? fieldOfView : FULL_CIRCLE;
+    final covered = fieldOfView > 0.0 ? fieldOfView : FULL_CIRCLE;
     return startAngle + index * covered / (covered >= FULL_CIRCLE - 1e-9 ? count : count - 1);
   }
 
   public static function measured(robots:Array<SimulationRobotVisual>,
       ?authored:Array<ViewportRobotAnnotation>):Array<ViewportRobotAnnotation> {
-    var result:Array<ViewportRobotAnnotation> = [];
+    final result:Array<ViewportRobotAnnotation> = [];
     for (robot in robots) {
-      var sensors:Array<ViewportSensorAnnotation> = [
+      final sensors:Array<ViewportSensorAnnotation> = [
         for (sensor in robot.sensors)
           {
             id: sensor.sensorId,
@@ -67,7 +67,7 @@ class ViewportRobotAnnotations {
             for (sensor in definition.sensors) {
               var found = false;
               for (i in 0...sensors.length) {
-                var measured = sensors[i];
+                final measured = sensors[i];
                 if (measured.id == sensor.id) {
                   found = true;
                   // An observation carries ranges only; the configuration says where they point.
@@ -107,15 +107,15 @@ class ViewportRobotAnnotations {
   public static function authored(configuration:SensorConfiguration,
       ?assembly:materia.assembly.AssemblyDefinition.AssemblyStateRecord,
       metresPerUnit:Float = 1.0):Array<ViewportRobotAnnotation> {
-    var result:Array<ViewportRobotAnnotation> = [];
-    var robots = try configuration.robotModels() catch (_:Exception) [];
+    final result:Array<ViewportRobotAnnotation> = [];
+    final robots = try configuration.robotModels() catch (_:Exception) [];
     for (robot in robots) {
       try {
-        var model = RobotKinematics.compile(robot.model);
-        var state = new KinematicState(model);
+        final model = RobotKinematics.compile(robot.model);
+        final state = KinematicState(model);
         if (assembly != null) {
           for (dof in 0...model.dofCount()) {
-            var joint = robot.model.joints[model.dofJoint[dof]];
+            final joint = robot.model.joints[model.dofJoint[dof]];
             for (coordinate in assembly.jointCoordinates) {
               if (coordinate.joint == joint.id) {
                 state.q[dof] = coordinate.value * (joint.type == robotkit.model.JointType.Prismatic
@@ -124,14 +124,14 @@ class ViewportRobotAnnotations {
             }
           }
         }
-        var base = Transform3.fromArrays(robot.position, robot.rotation);
+        final base = Transform3.fromArrays(robot.position, robot.rotation);
         for (body in 0...model.bodyCount()) {
           if (model.bodyParentJoint[body] < 0)
             state.setRootPose(body, base);
         }
-        var snapshot = KinematicSnapshot.of(state);
-        var links:Array<SimulationPoseVisual> = [for (body in 0...model.bodyCount()) {
-          var pose = snapshot.bodyPose(body);
+        final snapshot = KinematicSnapshot.of(state);
+        final links:Array<SimulationPoseVisual> = [for (body in 0...model.bodyCount()) {
+          final pose = snapshot.bodyPose(body);
           {
             id: model.bodyIds[body], position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
           };
@@ -163,8 +163,8 @@ class ViewportRobotAnnotations {
   }
 
   static function mountRotation(sensor:robotkit.model.Sensor):Array<Float> {
-    var frame = sensor.frame;
-    var unit = frame == null ? null : SensorConfiguration.unitRotation(frame.rotation);
+    final frame = sensor.frame;
+    final unit = frame == null ? null : SensorConfiguration.unitRotation(frame.rotation);
     return unit ?? [0.0, 0.0, 0.0, 1.0];
   }
 }

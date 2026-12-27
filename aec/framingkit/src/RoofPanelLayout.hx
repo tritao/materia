@@ -26,9 +26,9 @@ struct PanelCut {
 /** Cassette-local X follows the eave and Y climbs the slope. No offcut reuse assumed. */
 class RoofPanelLayout {
   public static function catalog():Array<PanelProduct> return [
-    new PanelProduct("Alaço C5-1000 PIR 60", 60, 11.21, 2.53),
-    new PanelProduct("Alaço C5-1000 PIR 80", 80, 12.00, 3.39),
-    new PanelProduct("Alaço C5-1000 PIR 100", 100, 12.77, 4.26)
+    PanelProduct("Alaço C5-1000 PIR 60", 60, 11.21, 2.53),
+    PanelProduct("Alaço C5-1000 PIR 80", 80, 12.00, 3.39),
+    PanelProduct("Alaço C5-1000 PIR 100", 100, 12.77, 4.26)
   ];
 
   public final product:PanelProduct;
@@ -49,7 +49,8 @@ class RoofPanelLayout {
 
   /** Cover one slope. Rows are the upslope positions of the steel that can carry an end lap. */
   public function add(unit:RoofFace, rows:Array<Float>, limit:Int = 20000, lap:Int = 150):Result<Bool, String> {
-    final spec = unit.roof.spec, cover = spec.cassetteCover;
+    final spec = unit.roof.spec;
+    final cover = spec.cassetteCover;
     if (cover == null || cover.layers.length != 1 || cover.layers[0].material != product.material
       || cover.thickness != product.thickness || unit.roof.openings.length > 0) {
       return Err("Panel needs an uninterrupted matching single-layer cover");
@@ -79,9 +80,10 @@ class RoofPanelLayout {
       final x = i * product.cover;
       final width = Math.min(product.cover, unit.length - x);
       for (j in 0...spans.length) {
-        final s = spans[j], length = s.end - s.start;
+        final s = spans[j];
+        final length = s.end - s.start;
         final order = Math.ceil(length - 1e-8);
-        pieces.push(new PanelCut(unit.id, i + 1, j + 1, x, s.start, width, length, j == 0 ? 0 : lap, order));
+        pieces.push(PanelCut(unit.id, i + 1, j + 1, x, s.start, width, length, j == 0 ? 0 : lap, order));
         ordered += product.cover * 1.0 * order / 1e6;
         if (j > 0) endLaps += width * lap / 1e6;
       }

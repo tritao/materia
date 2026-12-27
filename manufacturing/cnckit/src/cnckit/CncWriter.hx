@@ -13,7 +13,7 @@ class CncWriter {
   public static function write(program:ToolpathProgram, controller:CncController, ?travel:TravelEnvelope):String {
     if (program == null || controller == null) throw "G-code export needs a program and controller";
     if (controller.dialect == HotWire) throw "Hot-wire G-code needs its dedicated tower-coordinate post";
-    var ops = program.ops;
+    final ops = program.ops;
     for (op in ops) {
       switch op {
         case Move(_, Ruled(_, _), _, _, span), MachineMove(_, Ruled(_, _), _, _, span):
@@ -21,7 +21,7 @@ class CncWriter {
         case _:
       }
     }
-    var printing = toolpathkit.path.PrinterOps.first(ops);
+    final printing = toolpathkit.path.PrinterOps.first(ops);
     if (printing
       != null) {
       throw 'CNC export line ${toolpathkit.path.PrinterOps.provenance(printing).line}: LinuxCNC has no extruder, heater or fan; '
@@ -29,8 +29,9 @@ class CncWriter {
     }
     var activeSetup = program.setups[0];
     // Each setup is validated alone, so it starts with the tool state in effect.
-    var activeTool:Null<ToolpathOp> = null, activeLength:Null<ToolpathOp> = null;
-    var bySetup = new Map<String, Array<ToolpathOp>>();
+    var activeTool:Null<ToolpathOp> = null;
+    var activeLength:Null<ToolpathOp> = null;
+    final bySetup = Map<String, Array<ToolpathOp>>();
     for (setup in program.setups) bySetup.set(setup.id, []);
     function setupOps(id:String):Array<ToolpathOp> {
       var list = bySetup.get(id);
@@ -63,10 +64,11 @@ class CncWriter {
       if (setup.stock != null) setup.validate(setupOps(setup.id), program.tools);
     }
     if (travel != null) {
-      var violations = travel.check(program);
+      final violations = travel.check(program);
       if (violations.length > 0) throw 'CNC export line ${violations[0].provenance.line}: ${violations[0].message()}';
     }
-    var lines = ["G21 G90 G17 G61"], plane = ArcPlane.XY;
+    final lines = ["G21 G90 G17 G61"];
+    var plane = ArcPlane.XY;
     var activeTolerance = 0.0;
     function setTolerance(tolerance:Float):Void {
       if (!Math.isFinite(tolerance) || tolerance < 0.0) throw "CNC G-code needs a nonnegative finite tolerance";
@@ -76,7 +78,7 @@ class CncWriter {
     }
     var index = 0;
     while (index < ops.length) {
-      var op = ops[index];
+      final op = ops[index];
       switch op {
         case SetSetup(id, _):
           lines.push('G${controller.gCodeForSetup(id)}');
@@ -114,8 +116,8 @@ class CncWriter {
                 command += "G17 ";
                 plane = XY;
               }
-              var start = GeometryTools.pointAt(geometry, 0.0);
-              var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+              final start = GeometryTools.pointAt(geometry, 0.0);
+              final end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
               command += '${sweep < 0.0 ? "G2" : "G3"} ${xyz(end)} '
                 + 'I${millimetres(center.x - start.x)} ' + 'J${millimetres(center.y - start.y)}';
             case Circular(center, _, _, sweep, arcPlane, _):
@@ -130,9 +132,9 @@ class CncWriter {
                 };
                 plane = arcPlane;
               }
-              var start = GeometryTools.pointAt(geometry, 0.0);
-              var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-              var clockwise = arcPlane == XZ ? sweep > 0.0 : sweep < 0.0;
+              final start = GeometryTools.pointAt(geometry, 0.0);
+              final end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+              final clockwise = arcPlane == XZ ? sweep > 0.0 : sweep < 0.0;
               command += '${clockwise ? "G2" : "G3"} ${xyz(end)} ';
               command += switch arcPlane {
                 case XY:
@@ -150,7 +152,7 @@ class CncWriter {
           lines.push('G4 P${number(seconds)}');
         case ToolChange(number, _):
           lines.push('T$number M6');
-          var tool = program.tools.tool(number);
+          final tool = program.tools.tool(number);
           lines.push('(T$number D${millimetres(tool.nominalDiameter)} measured ${millimetres(tool.diameter)}, ${tool.cutter == null ? "flat" : "profiled"})');
           if (tool.length == 0) lines.push("(touch off Z with this tool; no length offset)");
         case ToolLengthOffset(number, length, _):
@@ -206,8 +208,8 @@ class CncWriter {
   /** Six decimal places in millimetres avoid exponent syntax in G-code. */
   public static function number(value:Float):String {
     if (!Math.isFinite(value)) throw "CNC G-code cannot export non-finite values";
-    var sign = value < 0.0 ? "-" : "";
-    var magnitude = Math.abs(value);
+    final sign = value < 0.0 ? "-" : "";
+    final magnitude = Math.abs(value);
     var whole = Math.floor(magnitude);
     var fraction = Math.round((magnitude - whole) * 1000000.0);
     if (fraction == 1000000) {

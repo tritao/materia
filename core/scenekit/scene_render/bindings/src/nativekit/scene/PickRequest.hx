@@ -5,15 +5,10 @@ import nativekit.ffi.NativeKitGpu;
 
 /** Owns one asynchronous GPU ID-pass readback. */
 class PickRequest implements std.Disposable {
-  final renderer:SceneRenderer;
-  final owner:Ownednkscene_render_pick_request;
   var disposed:Bool = false;
 
-  @:allow(nativekit.scene.SceneRenderer) private function new(renderer:SceneRenderer,
-      owner:Ownednkscene_render_pick_request) {
-    this.renderer = renderer;
-    this.owner = owner;
-  }
+  @:allow(nativekit.scene.SceneRenderer) private function new(final renderer:SceneRenderer,
+      final owner:Ownednkscene_render_pick_request) {}
 
   /** Polls without blocking. The request is valid until disposed. */
   public function poll(snapshot:SceneSnapshot):PickPollResult {

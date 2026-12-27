@@ -96,8 +96,8 @@ class FasteningPolicy {
    * Constructor validation is retained; every other authored limit is copied.
    */
   public function withAdvanceM(value:Float):FasteningPolicy {
-    var copy = configuration();
-    return new FasteningPolicy({
+    final copy = configuration();
+    return FasteningPolicy({
       pitchM: copy.pitchM,
       advanceM: value,
       depthToleranceM: copy.depthToleranceM,

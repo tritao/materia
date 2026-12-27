@@ -2,14 +2,10 @@ package projectkit.authoring;
 
 /** A validated declaration. No runtime, filesystem or editor state. */
 class ProjectModel {
-  public final name:String;
   public final version:Int;
-  public final content:ProjectContent;
 
-  internal function new(name:String, content:ProjectContent) {
-    this.name = name;
+  internal function new(public final name:String, public final content:ProjectContent) {
     this.version = 1;
-    this.content = content;
   }
 
   static final validId = pattern("[A-Za-z0-9_][A-Za-z0-9_-]*");
@@ -17,11 +13,11 @@ class ProjectModel {
 
   internal static function pattern(source:String):std.regex.Regex return switch std.regex.Regex.compile(source) {
     case Ok(regex): regex;
-    case Err(error): throw new Exception('Invalid pattern "$source": $error');
+    case Err(error): throw Exception('Invalid pattern "$source": $error');
   };
 
   internal static function generator(name:String, build:ProjectGenerator):Result<ProjectModel, String> {
-    final entries = new Map<String, Bool>();
+    final entries = Map<String, Bool>();
     for (entry in build.entrypoints) {
       final id = entry.id;
       if (!validId.matchesWhole(id) || entries.exists(id)) return Err("Invalid or duplicate entrypoint " + id);
@@ -36,7 +32,7 @@ class ProjectModel {
       entries.set(id, true);
     }
     if (!entries.exists(build.defaultEntrypoint)) return Err("Unknown defaultEntrypoint " + build.defaultEntrypoint);
-    final variants = new Map<String, Bool>();
+    final variants = Map<String, Bool>();
     for (variant in build.variants) {
       final id = variant.id;
       if (!validId.matchesWhole(id) || variants.exists(id)) return Err("Invalid or duplicate variant " + id);
@@ -51,7 +47,7 @@ class ProjectModel {
     final selected = build.defaultVariant;
     if (selected == null && build.variants.length > 0) return Err("Missing defaultVariant");
     if (selected != null && !variants.exists(selected)) return Err("Unknown defaultVariant " + selected);
-    return Ok(new ProjectModel(name, Generator(build)));
+    return Ok(ProjectModel(name, Generator(build)));
   }
 }
 

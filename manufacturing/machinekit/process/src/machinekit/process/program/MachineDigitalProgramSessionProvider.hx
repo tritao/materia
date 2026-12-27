@@ -20,7 +20,7 @@ class MachineDigitalProgramSessionProvider implements SessionProvider {
   public static function player(members:SessionMembers):Null<MachineDigitalProgramPlayer> {
     for (member in members.membersOf(ID)) {
       return member as? MachineDigitalProgramPlayer
-        ?? throw new Exception("Expected MachineDigitalProgramPlayer session member");
+        ?? throw Exception("Expected MachineDigitalProgramPlayer session member");
     }
     return null;
   }
@@ -28,17 +28,17 @@ class MachineDigitalProgramSessionProvider implements SessionProvider {
   public function channels(build:SessionBuild, controller:SessionController):Void {}
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
-    var machine = MachineProgramSessionProvider.machineOf(build);
+    final machine = MachineProgramSessionProvider.machineOf(build);
     if (machine == null || machine.digitalProgram == null) return;
-    var digital = machine.digitalProgram;
+    final digital = machine.digitalProgram;
     // The robot's other work claims it too; a conflict with it is reported by the claim.
     build.claim(controller.robotId, SessionClaimKind.DigitalProgram);
-    var context = build.context;
+    final context = build.context;
     if (controller.controllerCount > 1 || machine.program != null || (context != null && context.missions() != null)
       || robot.mobile != null) {
       throw "Machine digital program needs exclusive assembly execution ownership";
     }
-    build.add(ID, new MachineDigitalProgramPlayer(digital, robot), SessionOrder.DIGITAL_PROGRAM);
+    build.add(ID, MachineDigitalProgramPlayer(digital, robot), SessionOrder.DIGITAL_PROGRAM);
   }
 
   public function environmentBuilt(build:SessionBuild):Void {}

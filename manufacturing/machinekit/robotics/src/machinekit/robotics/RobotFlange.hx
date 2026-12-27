@@ -50,7 +50,7 @@ typedef RobotFlangeSpec = {
  * the face; `mountingCutout` is the matching tool in that part's frame.
  */
 class RobotFlange extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<RobotFlangeSpec>>();
+  static final table = machinekit.cache.Once<Catalog<RobotFlangeSpec>>();
   static inline final MIN_WEB:Float = 1.0;
 
   public final spec:RobotFlangeSpec;
@@ -76,7 +76,7 @@ class RobotFlange extends MachineComponent {
 
   /** ISO 9409-1 sizes keyed by pitch circle diameter text ("31.5", "50", ...). */
   public static function catalog():Catalog<RobotFlangeSpec> {
-    return table.get(() -> new Catalog("ISO 9409-1 flange size",
+    return table.get(() -> Catalog("ISO 9409-1 flange size",
       spec -> Dimension.format(spec.pitchCircle),
       rows(),
       _ -> ({
@@ -92,22 +92,22 @@ class RobotFlange extends MachineComponent {
   /** `pitchCircleDiameter` selects the ISO 9409-1 size; `boltCount` overrides its bolt count. */
   public function new(pitchCircleDiameter:Float, ?boltCount:Int) {
     if (!(pitchCircleDiameter > 0)) throw "Robot flange needs a positive diameter";
-    var spec = catalog().get(Dimension.format(pitchCircleDiameter));
-    var count:Int = boltCount ?? spec.boltCount;
+    final spec = catalog().get(Dimension.format(pitchCircleDiameter));
+    final count:Int = boltCount ?? spec.boltCount;
     if (count < 3) throw "Robot flange needs at least 3 bolts";
-    var screw = SocketHeadCapScrew.metric(spec.screw, 10);
-    var radius = spec.pitchCircle / 2;
+    final screw = SocketHeadCapScrew.metric(spec.screw, 10);
+    final radius = spec.pitchCircle / 2;
     // The pin sits half a bolt spacing from its neighbours: its hole must clear theirs, and
     // adjacent screw heads must clear each other.
-    var pinToBolt = 2 * radius * Math.sin(Math.PI / (2 * count));
-    var boltToBolt = 2 * radius * Math.sin(Math.PI / count);
+    final pinToBolt = 2 * radius * Math.sin(Math.PI / (2 * count));
+    final boltToBolt = 2 * radius * Math.sin(Math.PI / count);
     if (!(pinToBolt >= (screw.clearanceDiameter(Medium) + spec.pinDiameter) / 2 + MIN_WEB)
       || !(boltToBolt >= screw.spec.headDiameter
       + MIN_WEB)) {
       throw 'Robot flange ${Dimension.format(spec.pitchCircle)} has too many bolts for its pitch circle';
     }
-    var size = '${Dimension.format(spec.pitchCircle)}-$count-${spec.screw}';
-    var standardPattern = count == spec.boltCount;
+    final size = '${Dimension.format(spec.pitchCircle)}-$count-${spec.screw}';
+    final standardPattern = count == spec.boltCount;
     super(standardPattern ? 'ISO9409-STYLE-$size' : 'FLANGE-$size',
       standardPattern ? 'Robot flange with ISO 9409-1-$size bolt pattern and raised pilot'
       : 'Robot flange $size (non-standard ISO 9409-1 bolt count)',
@@ -123,18 +123,18 @@ class RobotFlange extends MachineComponent {
     pilotHeight = 0.5 * screw.diameter;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("face", Face, pinAlignedFrame(0));
-    addFacet(new machinekit.component.RobotFlangeFacet("face"));
+    addFacet(machinekit.component.RobotFlangeFacet("face"));
     var i = 1;
     for (point in boltPattern()) addConnector('bolt${i++}', Mount, AssemblyFrames.axial(point.x, point.y, 0));
-    var pin = pinPoint();
+    final pin = pinPoint();
     addConnector("pin", Mount, AssemblyFrames.axial(pin.x, pin.y, 0));
   }
 
   /** Bolt centres on the mounting face, counter-clockwise from angle 0. */
   public function boltPattern():Array<{x:Float, y:Float}> {
-    var r = boltCircleDiameter / 2;
+    final r = boltCircleDiameter / 2;
     return [for (i in 0...boltCount) {
-      var angle = 2 * Math.PI * i / boltCount;
+      final angle = 2 * Math.PI * i / boltCount;
       {
         x: r * Math.cos(angle), y: r * Math.sin(angle)
       };
@@ -143,7 +143,7 @@ class RobotFlange extends MachineComponent {
 
   /** Locating pin position on the pitch circle, half a bolt spacing from the first bolt. */
   public function pinPoint():{x:Float, y:Float} {
-    var r = boltCircleDiameter / 2, angle = Math.PI / boltCount;
+    final r = boltCircleDiameter / 2, angle = Math.PI / boltCount;
     return {x: r * Math.cos(angle), y: r * Math.sin(angle)};
   }
 
@@ -156,14 +156,15 @@ class RobotFlange extends MachineComponent {
   /** The flange disc behind its face and the pilot boss ahead of it; the preview drills the pin and the bolt clearances. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body = b.label(b.unionAll([
+    final body = b.label(b.unionAll([
       b.label(b.cylinderZ(flangeDiameter / 2, -thickness, 0), "Flange"),
       b.label(b.cylinderZ(pilotDiameter / 2, 0,
         pilotHeight), "Pilot")
     ]), "Flange and pilot");
     if (detail == Envelope) return body;
-    var pin = pinPoint(), back = AssemblyFrames.translation(0, 0, -thickness);
-    var holes:Array<cadkit.parametric.HoleSpec> = [{
+    final pin = pinPoint();
+    final back = AssemblyFrames.translation(0, 0, -thickness);
+    final holes:Array<cadkit.parametric.HoleSpec> = [{
       frame: back,
       x: pin.x,
       y: pin.y,
@@ -212,8 +213,8 @@ class RobotFlange extends MachineComponent {
       fit:ClearanceFit = Medium):Array<cadkit.parametric.HoleSpec> {
     if (!(depth > pilotRecessDepth(pilotClearance)))
       throw "Robot flange mounting cutout must be deeper than the pilot recess";
-    var pin = pinPoint();
-    var holes:Array<cadkit.parametric.HoleSpec> = [
+    final pin = pinPoint();
+    final holes:Array<cadkit.parametric.HoleSpec> = [
       machinekit.component.MountingHoles.bore("pilot", pilotDiameter + pilotClearance, pilotRecessDepth(pilotClearance),
         false),
       {
@@ -244,7 +245,7 @@ class RobotFlange extends MachineComponent {
         pinDiameter: pinDiameter
       };
 
-  override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("mountingCutout",
+  override public function toolSpecs():Array<ToolSpec> return [ToolSpec("mountingCutout",
     [
       ComponentRecipeSupport.toolDepth(pilotRecessDepth() + 1),
       ComponentRecipeSupport.length("pilotClearance", 0.2),
@@ -260,18 +261,18 @@ class RobotFlange extends MachineComponent {
     return super.buildTool(name, values);
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.robotics.robot-flange",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.robot-flange",
       [ComponentRecipeSupport.length("pitchCircleDiameter", 40), ComponentRecipeSupport.count("boltCount", 4)],
-      v -> new RobotFlange(v.number("pitchCircleDiameter"), v.integer("boltCount"))).numbered(v -> {
-        var spec = catalog().get(Dimension.format(v.number("pitchCircleDiameter")));
-        var count = v.integer("boltCount");
-        var size = '${Dimension.format(spec.pitchCircle)}-$count-${spec.screw}';
+      v -> RobotFlange(v.number("pitchCircleDiameter"), v.integer("boltCount"))).numbered(v -> {
+        final spec = catalog().get(Dimension.format(v.number("pitchCircleDiameter")));
+        final count = v.integer("boltCount");
+        final size = '${Dimension.format(spec.pitchCircle)}-$count-${spec.screw}';
         return count == spec.boltCount ? 'ISO9409-STYLE-$size' : 'FLANGE-$size';
       }).procured(_ -> Make("CNC machining")).requiring(v -> {
-      var spec = catalog().get(Dimension.format(v.number("pitchCircleDiameter")));
+      final spec = catalog().get(Dimension.format(v.number("pitchCircleDiameter")));
       return [
         machinekit.component.Procurement.ProcurementCodec.requirement("pitchCircleDiameter", "mm", null, null,
           spec.pitchCircle),
@@ -289,7 +290,7 @@ class RobotFlange extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(RobotFlange) ? recipeType() : null;
 
   override public function values():ComponentValues {
-    return new ComponentValues().setNumber("pitchCircleDiameter", this.spec.pitchCircle).setInteger("boltCount",
+    return ComponentValues().setNumber("pitchCircleDiameter", this.spec.pitchCircle).setInteger("boltCount",
       this.boltCount).setToken("material",
       materialSpec());
   }

@@ -24,14 +24,14 @@ class StructuralComponents {
 
   /** A fresh registry holding MachineKit's built-in recipes plus all structural recipes. */
   public static function registry():ComponentRegistry {
-    var result = MachineKitComponents.standard();
+    final result = MachineKitComponents.standard();
     register(result);
     return result;
   }
 
   /** Ensures all structural recipes are registered in `MachineKitComponents.defaultRegistry()`. */
   public static function registerDefault():ComponentRegistry {
-    var result = MachineKitComponents.defaultRegistry();
+    final result = MachineKitComponents.defaultRegistry();
     register(result);
     return result;
   }

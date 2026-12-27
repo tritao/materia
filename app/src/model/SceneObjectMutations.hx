@@ -50,7 +50,7 @@ class SceneObjectMutations {
       ?cadGraph:String,
       ?meshSnapshot:String):Void {
     var phaseStarted = s.profileLoadStart();
-    var geometry = s.scene.createGeometry();
+    final geometry = s.scene.createGeometry();
     s.profileLoadEnd("geometryHandle", phaseStarted);
     var session:Null<CadDocumentSession> = null;
     var storedCadGraph = cadGraph;
@@ -72,13 +72,13 @@ class SceneObjectMutations {
       s.setGeometryData(geometry, geometryData);
       s.profileLoadEnd("geometryPublication", phaseStarted);
       phaseStarted = s.profileLoadStart();
-      var material = s.scene.createMaterial();
+      final material = s.scene.createMaterial();
       s.scene.setMaterialData(material, MaterialData.opaque(red, green, blue).setRoughness(0.65));
       s.profileLoadEnd("materialSetup", phaseStarted);
       phaseStarted = s.profileLoadStart();
-      var transaction = s.scene.beginTransaction();
+      final transaction = s.scene.beginTransaction();
       try {
-        var node = transaction.createNode();
+        final node = transaction.createNode();
         transaction.setName(node, label);
         transaction.setVisibility(node, visible);
         transaction.setGeometry(node, geometry);
@@ -90,7 +90,7 @@ class SceneObjectMutations {
         s.profileLoadEnd("transactionCommit", phaseStarted);
         phaseStarted = s.profileLoadStart();
         s.bridge.attach(id, node, geometry, material);
-        s.appendObject(new EditorSceneObject(id,
+        s.appendObject(EditorSceneObject(id,
           label,
           kind,
           width,
@@ -123,12 +123,12 @@ class SceneObjectMutations {
   /** Builds loaded resources in bulk, then publishes all loaded nodes in one transaction. */
   public static function addObjects(s:EditorScene, data:Array<SceneObjectData>):Void {
     if (data.length == 0) return;
-    var geometryData:Array<GeometryData> = [];
-    var geometryIndexes:Array<Int> = [];
-    var previewGeometryIndexes:Map<String, Int> = new Map();
-    var boxGeometryIndexes:Map<String, Int> = new Map();
-    var materialData:Array<MaterialData> = [];
-    var candidates:Array<EditorSceneObject> = [];
+    final geometryData:Array<GeometryData> = [];
+    final geometryIndexes:Array<Int> = [];
+    final previewGeometryIndexes:Map<String, Int> = Map();
+    final boxGeometryIndexes:Map<String, Int> = Map();
+    final materialData:Array<MaterialData> = [];
+    final candidates:Array<EditorSceneObject> = [];
     var preparationStarted = s.profileLoadStart();
     for (item in data) {
       var session:Null<CadDocumentSession> = null;
@@ -145,13 +145,13 @@ class SceneObjectMutations {
         geometryData.push(session.geometry());
         s.cadSessions.set(item.id, session);
       } else if (geometryIndex == null && ObjectKindRegistry.require(item.type).hasGeneratedGeometry()) {
-        var meshSnapshot = item.meshSnapshot;
+        final meshSnapshot = item.meshSnapshot;
         if (meshSnapshot == null) throw "CAD preview object has no mesh snapshot";
         geometryIndex = geometryData.length;
         geometryData.push(s.previewGeometry(meshSnapshot));
         previewGeometryIndexes.set(meshSnapshot, geometryIndex);
       } else if (geometryIndex == null) {
-        var key = EditorScene.boxKey(item.type, item.width, item.height, item.depth);
+        final key = EditorScene.boxKey(item.type, item.width, item.height, item.depth);
         if (key != null) geometryIndex = boxGeometryIndexes.get(key);
         if (geometryIndex == null) {
           geometryIndex = geometryData.length;
@@ -167,7 +167,7 @@ class SceneObjectMutations {
         item.appearance,
         item.type,
         item.meshSnapshot));
-      candidates.push(new EditorSceneObject(item.id,
+      candidates.push(EditorSceneObject(item.id,
         item.label,
         item.type,
         item.width,
@@ -193,20 +193,20 @@ class SceneObjectMutations {
     }
     s.profileLoadEnd("geometryData", preparationStarted);
 
-    var geometryStarted = s.profileLoadStart();
-    var geometries = s.createGeometryBatch(geometryData);
+    final geometryStarted = s.profileLoadStart();
+    final geometries = s.createGeometryBatch(geometryData);
     s.profileLoadEnd("geometryBatchCreatePublish", geometryStarted);
-    var materialStarted = s.profileLoadStart();
-    var materials = s.scene.createMaterialBatch(materialData);
+    final materialStarted = s.profileLoadStart();
+    final materials = s.scene.createMaterialBatch(materialData);
     s.profileLoadEnd("materialBatchCreatePublish", materialStarted);
 
-    var transaction = s.scene.beginTransaction();
-    var nodes:Array<NodeId> = [];
+    final transaction = s.scene.beginTransaction();
+    final nodes:Array<NodeId> = [];
     preparationStarted = s.profileLoadStart();
     try {
       for (index in 0...data.length) {
-        var item = data[index];
-        var node = transaction.createNode();
+        final item = data[index];
+        final node = transaction.createNode();
         transaction.setName(node, item.label);
         transaction.setVisibility(node, SceneVisibility.shown(item.visible, item.hiddenBy));
         transaction.setGeometry(node, geometries[geometryIndexes[index]]);
@@ -215,7 +215,7 @@ class SceneObjectMutations {
         nodes.push(node);
       }
       s.profileLoadEnd("transactionPrepare", preparationStarted);
-      var commitStarted = s.profileLoadStart();
+      final commitStarted = s.profileLoadStart();
       transaction.commit();
       s.profileLoadEnd("transactionCommit", commitStarted);
     } catch (error:Exception) {
@@ -223,9 +223,9 @@ class SceneObjectMutations {
       throw error;
     }
 
-    var bookkeepingStarted = s.profileLoadStart();
+    final bookkeepingStarted = s.profileLoadStart();
     for (index in 0...data.length) {
-      var item = data[index];
+      final item = data[index];
       s.bridge.attach(item.id, nodes[index], geometries[geometryIndexes[index]], materials[index]);
       s.appendObject(candidates[index]);
     }
@@ -234,12 +234,12 @@ class SceneObjectMutations {
 
   /** Replaces the authored worker payload in one undoable scene edit. */
   public static function setWorkerData(s:EditorScene, id:String, worker:WorkerObjectData):Bool {
-    var item = s.requiredObject(id);
+    final item = s.requiredObject(id);
     if (item.kind != "human-worker") throw 'Scene object "$id" is not a worker';
-    var before = s.records();
-    var after = s.records();
-    var previousWorker = item.worker;
-    var bounds:Null<Array<Float>> = (previousWorker == null
+    final before = s.records();
+    final after = s.records();
+    final previousWorker = item.worker;
+    final bounds:Null<Array<Float>> = (previousWorker == null
       || previousWorker.asset != worker.asset) ? HumanWorkerKind.boundsFor(worker.asset) : null;
     for (record in after) {
       if (record.id == id) {
@@ -251,7 +251,7 @@ class SceneObjectMutations {
         }
       }
     }
-    return s.document.apply(new EditOperation("Edit worker",
+    return s.document.apply(EditOperation("Edit worker",
       () -> s.replaceObjects(after, id),
       () -> s.replaceObjects(before, id),
       null,
@@ -263,18 +263,18 @@ class SceneObjectMutations {
   /** Sets an authored worker's only editable rotation, about the floor normal. */
   public static function setWorkerYaw(s:EditorScene, id:String, yaw:Float):Bool {
     if (!Math.isFinite(yaw)) throw "Worker yaw must be finite";
-    var item = s.requiredObject(id);
+    final item = s.requiredObject(id);
     if (item.kind != "human-worker") throw 'Scene object "$id" is not a worker';
-    var before = s.records();
-    var after = s.records();
-    var rotation = [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
+    final before = s.records();
+    final after = s.records();
+    final rotation = [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
     for (record in after) {
       if (record.id == id) {
         record.rotation = rotation;
         record.z = 0.0;
       }
     }
-    return s.document.apply(new EditOperation("Rotate worker",
+    return s.document.apply(EditOperation("Rotate worker",
       () -> s.replaceObjects(after, id),
       () -> s.replaceObjects(before, id),
       null,
@@ -285,7 +285,7 @@ class SceneObjectMutations {
 
   public static function setWorkerVisualsVisible(s:EditorScene, visible:Bool):Void {
     if (s.workerVisuals.iterator().hasNext() == false) return;
-    var transaction = s.scene.beginTransaction();
+    final transaction = s.scene.beginTransaction();
     defer transaction.dispose();
     for (visual in s.workerVisuals) transaction.setVisibility(visual.character.root, visible);
     transaction.commit();
@@ -294,12 +294,12 @@ class SceneObjectMutations {
 
   /** Keeps each worker's idle mesh attached to its authored scene node. */
   public static function syncWorkerVisuals(s:EditorScene):Void {
-    var active:Map<String, Bool> = new Map();
+    final active:Map<String, Bool> = Map();
     for (item in s.objects) {
-      var worker = item.worker;
+      final worker = item.worker;
       if (item.kind != "human-worker" || worker == null) continue;
       active.set(item.id, true);
-      var existing = s.workerVisuals.get(item.id);
+      final existing = s.workerVisuals.get(item.id);
       if (s.failedWorkerVisualAssets.get(item.id) == worker.asset) continue;
       s.failedWorkerVisualAssets.remove(item.id);
       if (existing != null && existing.assetPath == worker.asset) {
@@ -312,7 +312,7 @@ class SceneObjectMutations {
         s.workerVisuals.remove(item.id);
       }
       try {
-        var visual = new WorkerVisual(s.scene, s.runtimeFor(item.id).node, worker.asset);
+        final visual = WorkerVisual(s.scene, s.runtimeFor(item.id).node, worker.asset);
         s.workerVisuals.set(item.id, visual);
         for (node in visual.nodes()) s.bridge.mapNode(node, item.id);
       } catch (error:Exception) {
@@ -323,7 +323,7 @@ class SceneObjectMutations {
     }
     final staleVisuals = [for (id in s.workerVisuals.keys()) if (!active.exists(id)) id];
     for (id in staleVisuals) {
-      var old = s.workerVisuals.get(id);
+      final old = s.workerVisuals.get(id);
       if (old != null) {
         for (node in old.nodes()) s.bridge.unmapNode(node);
         old.dispose(s.scene, false);
@@ -337,8 +337,8 @@ class SceneObjectMutations {
 
   public static function importStep(s:EditorScene, path:String, ?supplierId:String):Bool {
     if (!s.canCreate()) return false;
-    var supplier = supplierId == null ? null : machinekit.catalog.MotedisCatalog.product(supplierId);
-    var model = CadImportedModel.create(path);
+    final supplier = supplierId == null ? null : machinekit.catalog.MotedisCatalog.product(supplierId);
+    final model = CadImportedModel.create(path);
     var graph:String;
     var dimensions:CadModelDimensions;
     {
@@ -347,12 +347,12 @@ class SceneObjectMutations {
       graph = model.encode();
       dimensions = model.sceneDimensions();
     }
-    var data = s.records();
-    var id = s.allocateId("step");
-    var fileName = std.fs.Path.of(path).name();
-    var pair = fileName.splitOnceLast(".");
-    var sourceName = supplier != null ? supplier.name : pair == null || pair.before == "" ? fileName : pair.before;
-    data.push(new SceneObjectData {
+    final data = s.records();
+    final id = s.allocateId("step");
+    final fileName = std.fs.Path.of(path).name();
+    final pair = fileName.splitOnceLast(".");
+    final sourceName = supplier != null ? supplier.name : pair == null || pair.before == "" ? fileName : pair.before;
+    data.push(SceneObjectData {
       id,
       label = sourceName,
       type = "cad-step",
@@ -380,14 +380,14 @@ class SceneObjectMutations {
       length:Float,
       ?slotMate:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool {
     if (!s.canCreate()) return false;
-    var component = machinekit.extrusion.ExtrusionLibrary.component(partId, length);
+    final component = machinekit.extrusion.ExtrusionLibrary.component(partId, length);
     var pose = materia.assembly.AssemblyFrames.identity();
     if (slotMate != null) {
-      var accessory = component as? machinekit.extrusion.ExtrusionAccessory
-        ?? throw new Exception("Choose an accessory to mount");
+      final accessory = component as? machinekit.extrusion.ExtrusionAccessory
+        ?? throw Exception("Choose an accessory to mount");
       pose = s.extrusionPlacement.frame(accessory, slotMate);
     }
-    var model = CadExtrusionModel.create(partId, length);
+    final model = CadExtrusionModel.create(partId, length);
     var graph:String;
     var dimensions:CadModelDimensions;
     {
@@ -396,8 +396,9 @@ class SceneObjectMutations {
       graph = model.encode();
       dimensions = model.sceneDimensions();
     }
-    var data = s.records(), id = s.allocateId("extrusion");
-    data.push(new SceneObjectData {
+    final data = s.records();
+    final id = s.allocateId("extrusion");
+    data.push(SceneObjectData {
       id,
       label = component.designation,
       type = ExtrusionObjectKind.KIND,
@@ -422,15 +423,17 @@ class SceneObjectMutations {
 
   public static function importSupplierHardware(s:EditorScene, path:String, productId:String):Bool {
     if (!s.canCreate()) return false;
-    var imported = CadExtrusionModel.createSupplierHardware(path, productId);
-    var graph:String, dimensions:CadModelDimensions;
+    final imported = CadExtrusionModel.createSupplierHardware(path, productId);
+    var graph:String;
+    var dimensions:CadModelDimensions;
     {
       defer imported.close();
       graph = imported.encode();
       dimensions = imported.sceneDimensions();
     }
-    var data = s.records(), id = s.allocateId("supplier-hardware");
-    data.push(new SceneObjectData {
+    final data = s.records();
+    final id = s.allocateId("supplier-hardware");
+    data.push(SceneObjectData {
       id,
       label = machinekit.catalog.MotedisCatalog.product(productId).name,
       type = ExtrusionObjectKind.KIND,
@@ -454,26 +457,26 @@ class SceneObjectMutations {
 
   public static function mountExtrusion(s:EditorScene, id:String,
       after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool {
-    var model = s.extrusionPlacement.model(id);
+    final model = s.extrusionPlacement.model(id);
     if (model == null) throw "Select an extrusion accessory";
-    var accessory = model.component() as? machinekit.extrusion.ExtrusionAccessory
-      ?? throw new Exception("Select an accessory");
+    final accessory = model.component() as? machinekit.extrusion.ExtrusionAccessory
+      ?? throw Exception("Select an accessory");
     s.extrusionPlacement.frame(accessory, after);
-    var before = model.slotMate();
+    final before = model.slotMate();
     return s.applyCadEdit(id, "Mount extrusion accessory", session -> {
-      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
+      final target = session.model as? CadExtrusionModel ?? throw Exception("Expected CadExtrusionModel");
       target.setSlotMate(after);
     }, session -> {
-      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
+      final target = session.model as? CadExtrusionModel ?? throw Exception("Expected CadExtrusionModel");
       target.setSlotMate(before);
     });
   }
 
   public static function setExtrusionLength(s:EditorScene, id:String, value:Float):Void {
     if (s.requiredObject(id).kind != ExtrusionObjectKind.KIND) throw "Select a library extrusion";
-    var model = s.requireCadSession(id).model as? CadExtrusionModel
-      ?? throw new Exception('Expected CadExtrusionModel for "$id"');
-    var previous = model.length();
+    final model = s.requireCadSession(id).model as? CadExtrusionModel
+      ?? throw Exception('Expected CadExtrusionModel for "$id"');
+    final previous = model.length();
     if (previous == null) throw "This accessory has no cut length";
     final previousLength = previous;
     if (previousLength == value) return;
@@ -481,49 +484,49 @@ class SceneObjectMutations {
     s.extrusionPlacement.validateLength(id, value);
     s.applyCadEdit(id, "Change extrusion length", session -> {
       s.extrusionPlacement.validateLength(id, value);
-      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
+      final target = session.model as? CadExtrusionModel ?? throw Exception("Expected CadExtrusionModel");
       target.setLength(value);
     }, session -> {
-      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
+      final target = session.model as? CadExtrusionModel ?? throw Exception("Expected CadExtrusionModel");
       target.setLength(previousLength);
     });
   }
 
   public static function setExtrusionSlotDistance(s:EditorScene, id:String, distance:Float):Void {
-    var model = s.extrusionPlacement.model(id);
+    final model = s.extrusionPlacement.model(id);
     if (model == null) throw "Select a mounted accessory";
-    var before = model.slotMate();
+    final before = model.slotMate();
     if (before == null) throw "This accessory is not mounted";
     if (before.end != null) throw "End caps follow the selected cut end";
-    var after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
+    final after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
       parent: before.parent,
       face: before.face,
       slot: before.slot,
       distance: distance
     };
-    var accessory = model.component() as? machinekit.extrusion.ExtrusionAccessory
-      ?? throw new Exception("Select an accessory");
+    final accessory = model.component() as? machinekit.extrusion.ExtrusionAccessory
+      ?? throw Exception("Select an accessory");
     s.extrusionPlacement.frame(accessory, after);
     s.applyCadEdit(id, "Move accessory along slot", session -> {
-      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
+      final target = session.model as? CadExtrusionModel ?? throw Exception("Expected CadExtrusionModel");
       target.setSlotMate(after);
     }, session -> {
-      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
+      final target = session.model as? CadExtrusionModel ?? throw Exception("Expected CadExtrusionModel");
       target.setSlotMate(before);
     });
   }
 
   public static function detachExtrusion(s:EditorScene, id:String):Bool {
-    var model = s.extrusionPlacement.model(id);
+    final model = s.extrusionPlacement.model(id);
     if (model == null) return false;
-    var before = model.slotMate();
+    final before = model.slotMate();
     if (before == null) return false;
     return s.applyCadEdit(id, "Detach extrusion accessory", session -> {
-      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
+      final target = session.model as? CadExtrusionModel ?? throw Exception("Expected CadExtrusionModel");
       target.setSlotMate(null);
       if (id == s.selectedId) s.selection.changed(s);
     }, session -> {
-      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
+      final target = session.model as? CadExtrusionModel ?? throw Exception("Expected CadExtrusionModel");
       target.setSlotMate(before);
       if (id == s.selectedId) s.selection.changed(s);
     });
@@ -585,9 +588,9 @@ class SceneObjectMutations {
 
   public static function setName(s:EditorScene, id:String, label:String):Void {
     s.model.validateLabel(label);
-    var item = s.object(id);
+    final item = s.object(id);
     if (item == null) throw "Unknown scene object: " + id;
-    var transaction = s.scene.beginTransaction();
+    final transaction = s.scene.beginTransaction();
     var changes:Null<ChangeSet> = null;
     try {
       transaction.setName(s.runtimeFor(id).node, label);
@@ -610,7 +613,7 @@ class SceneObjectMutations {
         rotation:Array<Float>
       }>):Void {
     if (transforms == null) throw "Assembly transforms are required";
-    var updates:Array<{
+    final updates:Array<{
       item:EditorSceneObject,
       runtime:EditorSceneRuntimeObject,
       x:Float,
@@ -618,7 +621,7 @@ class SceneObjectMutations {
       z:Float,
       rotation:Array<Float>
     }> = [];
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (value in transforms) {
       if (value == null || !s.kinematicOccurrences.exists(value.id) || seen.exists(value.id)
         || !EditorScene.finiteCoordinate(value.x) || !EditorScene.finiteCoordinate(value.y)
@@ -632,15 +635,15 @@ class SceneObjectMutations {
         norm += component * component;
       }
       if (Math.abs(norm - 1.0) > 1e-4) throw "Assembly occurrence rotation must be normalized";
-      var item = s.object(value.id);
-      var runtime = s.bridge.runtime(value.id);
+      final item = s.object(value.id);
+      final runtime = s.bridge.runtime(value.id);
       seen.set(value.id, true);
       if (item == null) continue;
       if (runtime == null) throw 'Assembly occurrence has no runtime node "${value.id}"';
       updates.push({item: item, runtime: runtime, x: value.x, y: value.y, z: value.z, rotation: value.rotation.copy()});
     }
     if (updates.length == 0) return;
-    var changed:Array<{
+    final changed:Array<{
       item:EditorSceneObject,
       runtime:EditorSceneRuntimeObject,
       x:Float,
@@ -656,7 +659,7 @@ class SceneObjectMutations {
       }
     }
     if (changed.length == 0) return;
-    var transaction = s.scene.beginTransaction();
+    final transaction = s.scene.beginTransaction();
     var changes:Null<ChangeSet> = null;
     try {
       for (update in changed) {
@@ -668,7 +671,7 @@ class SceneObjectMutations {
       transaction.dispose();
       throw error;
     }
-    var updatedNodes:Array<NodeId> = [];
+    final updatedNodes:Array<NodeId> = [];
     for (update in changed) {
       update.item.x = update.x;
       update.item.y = update.y;
@@ -684,7 +687,7 @@ class SceneObjectMutations {
       || Math.abs(value) > 1000000) {
       throw "Position requires a finite X or Y coordinate";
     }
-    var item = s.requiredObject(id);
+    final item = s.requiredObject(id);
     setPositionXY(s, id, axis == 0 ? value : item.x, axis == 1 ? value : item.y);
   }
 
@@ -693,11 +696,11 @@ class SceneObjectMutations {
     if (!EditorScene.finiteCoordinate(x) || !EditorScene.finiteCoordinate(y))
       throw "Position requires finite X and Y coordinates";
     if (!s.canMoveObject(id)) throw "Assembly occurrence positions are driven by their joints";
-    var item = s.object(id);
+    final item = s.object(id);
     if (item == null) throw "Unknown scene object: " + id;
-    var runtime = s.runtimeFor(id);
-    var current = EditorScene.objectTransform(x, y, item.z, item.rotation);
-    var transaction = s.scene.beginTransaction();
+    final runtime = s.runtimeFor(id);
+    final current = EditorScene.objectTransform(x, y, item.z, item.rotation);
+    final transaction = s.scene.beginTransaction();
     var changes:Null<ChangeSet> = null;
     try {
       transaction.setTransform(runtime.node, current);
@@ -721,7 +724,7 @@ class SceneObjectMutations {
     if (s.object(id) == null) throw "Unknown scene object: " + id;
     if (!s.canMoveObject(id)) return false;
     if (fromX == toX && fromY == toY) return false;
-    var recorded = s.document.record(new EditOperation("Move object",
+    final recorded = s.document.record(EditOperation("Move object",
       () -> setPositionXY(s, id, toX, toY),
       () -> setPositionXY(s, id, fromX, fromY)));
     if (recorded) s.noteSemanticAction("drag.commit", {id: id, from: [fromX, fromY], to: [toX, toY]});
@@ -729,26 +732,26 @@ class SceneObjectMutations {
   }
 
   public static function nudgeSelected(s:EditorScene, deltaX:Float, deltaY:Float):Bool {
-    var item = s.object(s.selectedId);
+    final item = s.object(s.selectedId);
     if (item == null || !EditorScene.finiteCoordinate(deltaX) || !EditorScene.finiteCoordinate(deltaY)
       || (deltaX == 0.0 && deltaY == 0.0) || !s.canMoveObject(s.selectedId)) {
       return false;
     }
-    var fromX = item.x;
-    var fromY = item.y;
-    var toX = Math.max(-1000000.0, Math.min(1000000.0, fromX + deltaX));
-    var toY = Math.max(-1000000.0, Math.min(1000000.0, fromY + deltaY));
+    final fromX = item.x;
+    final fromY = item.y;
+    final toX = Math.max(-1000000.0, Math.min(1000000.0, fromX + deltaX));
+    final toY = Math.max(-1000000.0, Math.min(1000000.0, fromY + deltaY));
     if (fromX == toX && fromY == toY) return false;
     final itemId = item.id;
-    return s.document.apply(new EditOperation("Nudge object",
+    return s.document.apply(EditOperation("Nudge object",
       () -> setPositionXY(s, itemId, toX, toY),
       () -> setPositionXY(s, itemId, fromX, fromY)));
   }
 
   public static function setVisible(s:EditorScene, id:String, visible:Bool):Void {
-    var item = s.object(id);
+    final item = s.object(id);
     if (item == null) throw "Unknown scene object: " + id;
-    var transaction = s.scene.beginTransaction();
+    final transaction = s.scene.beginTransaction();
     var changes:Null<ChangeSet> = null;
     try {
       transaction.setVisibility(s.runtimeFor(id).node, SceneVisibility.shown(visible, item.hiddenBy));
@@ -762,15 +765,15 @@ class SceneObjectMutations {
   }
 
   public static function setDimensions(s:EditorScene, id:String, width:Float, height:Float, ?depth:Float):Void {
-    var chosenDepth = depth ?? s.requiredObject(id).depth;
+    final chosenDepth = depth ?? s.requiredObject(id).depth;
     if (!EditorScene.validDimension(width) || !EditorScene.validDimension(height)
       || !EditorScene.validDimension(chosenDepth)) {
       throw "Rectangle dimensions must be finite and positive";
     }
-    var target = s.object(id);
+    final target = s.object(id);
     if (target == null) throw "Unknown scene object: " + id;
     if (EditorScene.isCadKind(target.kind)) {
-      var before = s.requireCadSession(id).model.sceneDimensions();
+      final before = s.requireCadSession(id).model.sceneDimensions();
       if (before.width == width && before.height == height && before.depth == chosenDepth) return;
       s.applyCadEdit(id,
         "Edit CAD dimensions",
@@ -780,9 +783,9 @@ class SceneObjectMutations {
     }
     if (ObjectKindRegistry.require(target.kind).isPrimitive()) {
       if (target.width == width && target.height == height && target.depth == chosenDepth) return;
-      var runtime = s.runtimeFor(id);
+      final runtime = s.runtimeFor(id);
       var geometry:Null<Geometry> = null;
-      var transaction = s.scene.beginTransaction();
+      final transaction = s.scene.beginTransaction();
       var changes:Null<ChangeSet> = null;
       try {
         geometry = s.scene.createGeometry();
@@ -804,7 +807,7 @@ class SceneObjectMutations {
       s.releaseGeometry(runtime.geometry);
       return;
     }
-    var data = s.records();
+    final data = s.records();
     for (item in data) {
       if (item.id == id) {
         item.width = width;
@@ -824,10 +827,10 @@ class SceneObjectMutations {
       || name == CadPlateModel.HOLE_Y) && !EditorScene.finiteCoordinate(value)) {
       throw "Hole position must be finite";
     }
-    var target = s.requiredObject(id);
+    final target = s.requiredObject(id);
     if (target.kind != "cad-plate") throw "Object is not a CAD plate";
-    var values = s.cadPlateModel(id).parameters();
-    var before:Float = switch (name) {
+    final values = s.cadPlateModel(id).parameters();
+    final before:Float = switch (name) {
       case CadPlateModel.WIDTH:
         values.width;
       case CadPlateModel.HEIGHT:
@@ -843,13 +846,13 @@ class SceneObjectMutations {
       default:
         throw "Unknown CAD parameter";
     };
-    var next = [{name: name, value: value}];
-    var previous = [{name: name, value: before}];
+    final next = [{name: name, value: value}];
+    final previous = [{name: name, value: before}];
     s.applyCadEdit(id, "Edit CAD parameter", session -> {
-      var model = session.model as? CadPlateModel ?? throw new Exception("Expected CadPlateModel");
+      final model = session.model as? CadPlateModel ?? throw Exception("Expected CadPlateModel");
       model.setMetreValues(next);
     }, session -> {
-      var model = session.model as? CadPlateModel ?? throw new Exception("Expected CadPlateModel");
+      final model = session.model as? CadPlateModel ?? throw Exception("Expected CadPlateModel");
       model.setMetreValues(previous);
     });
   }
@@ -859,7 +862,7 @@ class SceneObjectMutations {
       || !EditorScene.validColour(green) || !EditorScene.validColour(blue)) {
       throw "Rectangle colour channels must be finite values from 0 to 1";
     }
-    var item = s.requiredObject(id);
+    final item = s.requiredObject(id);
     setObjectAppearance(s, item, red, green, blue, item.appearance);
   }
 
@@ -868,12 +871,12 @@ class SceneObjectMutations {
       || !EditorScene.validColour(finish.metallic) || !EditorScene.validColour(finish.roughness)) {
       throw "Invalid surface finish";
     }
-    var item = s.requiredObject(id);
+    final item = s.requiredObject(id);
     setObjectAppearance(s, item, item.red, item.green, item.blue, finish);
   }
 
   public static function resetComponentFinish(s:EditorScene, id:String):Void {
-    var source = s.componentFinishes.get(id);
+    final source = s.componentFinishes.get(id);
     if (source == null) throw "Object has no component finish: " + id;
     setObjectAppearance(s, s.requiredObject(id), source.red, source.green, source.blue, source.appearance);
   }
@@ -885,9 +888,9 @@ class SceneObjectMutations {
       && EditorScene.sameFinish(item.appearance, finish)) {
       return;
     }
-    var runtime = s.runtimeFor(item.id);
+    final runtime = s.runtimeFor(item.id);
     var material:Null<Material> = null;
-    var transaction = s.scene.beginTransaction();
+    final transaction = s.scene.beginTransaction();
     var changes:Null<ChangeSet> = null;
     try {
       material = s.scene.createMaterial();

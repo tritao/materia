@@ -17,39 +17,31 @@ enum abstract EncoderFindingKind(String) from String to String {
 
 /** One fault an encoder found, latched at the first observation past the bound. */
 class EncoderFinding {
-  public final kind:EncoderFindingKind;
-  public final encoder:String;
   /** The joint the encoder reads. */
   public final joint:String;
   /** The motor's actuator, or empty when no motor is on the joint. */
   public final motor:String;
   /** Encoder position minus commanded position, in joint units. */
   public final error:Float;
-  public final bound:Float;
   /** Full steps the error stands for when the motor is a stepper, else 0. */
   public final steps:Float;
-  public final timeSeconds:Float;
 
-  public function new(kind:EncoderFindingKind,
-      encoder:String,
+  public function new(public final kind:EncoderFindingKind,
+      public final encoder:String,
       joint:String,
       motor:String,
       error:Float,
-      bound:Float,
+      public final bound:Float,
       steps:Float,
-      timeSeconds:Float) {
-    this.kind = kind;
-    this.encoder = encoder;
+      public final timeSeconds:Float) {
     this.joint = joint;
     this.motor = motor;
     this.error = error;
-    this.bound = bound;
     this.steps = steps;
-    this.timeSeconds = timeSeconds;
   }
 
   public function describe():String {
-    var where = 'encoder $encoder on $joint (${timeSeconds.roundTo(3)} s)';
+    final where = 'encoder $encoder on $joint (${timeSeconds.roundTo(3)} s)';
     return kind == EncoderFindingKind.LostSteps
       ? '$where: motor $motor lost about ${steps.roundTo(1)} steps (${format(error)} off its command, bound ${format(bound)})'
       : '$where: ${motor == "" ? "joint" : "motor " + motor} is ${format(error)} off its command, bound ${format(bound)}';
@@ -83,7 +75,6 @@ class EncoderMonitor {
   /** Counts a non-stepper motor may be from its command. */
   public static inline final DEFAULT_BOUND_COUNTS = 8.0;
 
-  public final model:RobotModel;
   public final readings:Array<EncoderReading> = [];
   /** Findings in the order they were made, one per encoder. */
   public final findings:Array<EncoderFinding> = [];
@@ -97,8 +88,7 @@ class EncoderMonitor {
   final faulted:Array<Bool> = [];
 
   /** `positions` are the joints' positions the encoders power up at; `bounds` maps joint ids to bounds in joint units. */
-  public function new(model:RobotModel, positions:Array<Float>, ?bounds:Map<String, Float>) {
-    this.model = model;
+  public function new(public final model:RobotModel, positions:Array<Float>, ?bounds:Map<String, Float>) {
     for (encoder in model.encoders) {
       var index = -1;
       for (joint in 0...model.joints.length) {
@@ -106,10 +96,10 @@ class EncoderMonitor {
       }
       if (index < 0 || index >= positions.length) throw 'Encoder ${encoder.id} reads a joint the robot does not have';
       jointIndex.push(index);
-      readings.push(new EncoderReading(encoder, positions[index]));
-      var motor = motorOn(encoder.joint);
+      readings.push(EncoderReading(encoder, positions[index]));
+      final motor = motorOn(encoder.joint);
       motors.push(motor);
-      var given = bounds?.get(encoder.joint);
+      final given = bounds?.get(encoder.joint);
       bound.push(given != null && given > 0.0 ? given : defaultBound(encoder, motor));
       lastError.push(0.0);
       peakError.push(0.0);
@@ -132,10 +122,10 @@ class EncoderMonitor {
 
   function defaultBound(encoder:Encoder, motor:Null<Actuator>):Float {
     if (motor != null) {
-      var drive = motor.drive;
+      final drive = motor.drive;
       if (drive != null && (drive is StepperDrive)) {
         // A step of the rotor is 2 pi / full steps radians of the actuator, which the transmission scales to the joint.
-        var ratio = switch motor.transmission {
+        final ratio = switch motor.transmission {
           case SimpleTransmission(_, ratio, _):
             Math.abs(ratio);
         }
@@ -157,26 +147,26 @@ class EncoderMonitor {
   /** Checks the readings as they are, such as counts a device reported, against the commanded joint positions. */
   public function evaluate(commanded:Array<Float>, timeSeconds:Float):Void {
     for (index in 0...readings.length) {
-      var error = readings[index].position() - commanded[jointIndex[index]];
+      final error = readings[index].position() - commanded[jointIndex[index]];
       lastError[index] = error;
       peakError[index] = Math.max(peakError[index], Math.abs(error));
       squares[index] += error * error;
       samples[index]++;
-      var motor = motors[index];
+      final motor = motors[index];
       if (motor == null || faulted[index] || Math.abs(error) <= bound[index]) continue;
       faulted[index] = true;
-      var encoder = readings[index].encoder;
-      var drive = motor.drive;
-      var stepper = drive != null && (drive is StepperDrive);
+      final encoder = readings[index].encoder;
+      final drive = motor.drive;
+      final stepper = drive != null && (drive is StepperDrive);
       var steps = 0.0;
       if (drive != null && (drive is StepperDrive)) {
-        var ratio = switch motor.transmission {
+        final ratio = switch motor.transmission {
           case SimpleTransmission(_, ratio, _):
             Math.abs(ratio);
         }
         steps = Math.abs(error) * ratio / (2.0 * Math.PI / drive.fullStepsPerRevolution);
       }
-      findings.push(new EncoderFinding(stepper ? EncoderFindingKind.LostSteps : EncoderFindingKind.FollowingError,
+      findings.push(EncoderFinding(stepper ? EncoderFindingKind.LostSteps : EncoderFindingKind.FollowingError,
         encoder.id,
         encoder.joint,
         motor.id,
@@ -208,7 +198,7 @@ class EncoderMonitor {
   public function reset(positions:Array<Float>):Void {
     while (findings.length > 0) findings.pop();
     for (index in 0...readings.length) {
-      readings[index] = new EncoderReading(readings[index].encoder, positions[jointIndex[index]]);
+      readings[index] = EncoderReading(readings[index].encoder, positions[jointIndex[index]]);
       lastError[index] = 0.0;
       peakError[index] = 0.0;
       squares[index] = 0.0;

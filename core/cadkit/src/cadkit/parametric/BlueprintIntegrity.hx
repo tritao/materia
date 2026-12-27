@@ -46,26 +46,14 @@ class BlueprintIntegrityDiagnostics {
 
   public function throwIfErrors():Void {
     final errors = [for (item in items) if (item.severity == Error) item.message];
-    if (errors.length > 0) throw new Exception(errors.join("\n"));
+    if (errors.length > 0) throw Exception(errors.join("\n"));
   }
 }
 
 private struct BlueprintPartBox {
-  public final minX:Float;
-  public final minY:Float;
-  public final minZ:Float;
-  public final maxX:Float;
-  public final maxY:Float;
-  public final maxZ:Float;
 
-  public function new(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float) {
-    this.minX = minX;
-    this.minY = minY;
-    this.minZ = minZ;
-    this.maxX = maxX;
-    this.maxY = maxY;
-    this.maxZ = maxZ;
-  }
+  public function new(public final minX:Float, public final minY:Float, public final minZ:Float,
+      public final maxX:Float, public final maxY:Float, public final maxZ:Float) {}
 }
 
 /** Pair of occurrences explicitly allowed to share up to `maxVolume` mm³ (unlimited when absent). */
@@ -115,15 +103,11 @@ typedef BlueprintMateContact = {
 
 /** Structured physical integrity report for an ADR-006 `EvaluatedAssembly`. */
 class BlueprintIntegrityReport {
-  public final diagnostics:BlueprintIntegrityDiagnostics;
-  public final occurrencesChecked:Int;
   public final overlaps:ReadonlyArray<BlueprintOverlap>;
   public final mateContacts:ReadonlyArray<BlueprintMateContact>;
 
-  public function new(diagnostics:BlueprintIntegrityDiagnostics, occurrencesChecked:Int,
+  public function new(public final diagnostics:BlueprintIntegrityDiagnostics, public final occurrencesChecked:Int,
       overlaps:Array<BlueprintOverlap>, mateContacts:Array<BlueprintMateContact>) {
-    this.diagnostics = diagnostics;
-    this.occurrencesChecked = occurrencesChecked;
     this.overlaps = overlaps;
     this.mateContacts = mateContacts;
   }
@@ -148,17 +132,12 @@ typedef BlueprintSweepSample = {
 
 /** Structured swept kinematic clearance report across sampled joint configurations. */
 class BlueprintSweepReport {
-  public final diagnostics:BlueprintIntegrityDiagnostics;
-  public final jointsSwept:Int;
-  public final samplesChecked:Int;
   public final samples:ReadonlyArray<BlueprintSweepSample>;
   public final collisionSamples:ReadonlyArray<BlueprintSweepSample>;
 
-  public function new(diagnostics:BlueprintIntegrityDiagnostics, jointsSwept:Int, samplesChecked:Int,
+  public function new(public final diagnostics:BlueprintIntegrityDiagnostics, public final jointsSwept:Int,
+      public final samplesChecked:Int,
       samples:Array<BlueprintSweepSample>, collisionSamples:Array<BlueprintSweepSample>) {
-    this.diagnostics = diagnostics;
-    this.jointsSwept = jointsSwept;
-    this.samplesChecked = samplesChecked;
     this.samples = samples;
     this.collisionSamples = collisionSamples;
   }
@@ -196,8 +175,8 @@ class BlueprintIntegrity {
   public static function check(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport {
     final opts = options ?? ({}:BlueprintIntegrityOptions);
-    final diagnostics = new BlueprintIntegrityDiagnostics();
-    final cache = opts.cache ?? new CompiledBlueprintCache();
+    final diagnostics = BlueprintIntegrityDiagnostics();
+    final cache = opts.cache ?? CompiledBlueprintCache();
     final ownsCache = opts.cache == null;
     defer {
       if (ownsCache) cache.close();
@@ -216,8 +195,8 @@ class BlueprintIntegrity {
       compiledByOccurrence:Map<String, CompiledBlueprint>,
       ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport {
     final opts = options ?? ({}:BlueprintIntegrityOptions);
-    return runChecks(assembly, compiledByOccurrence, opts, new BlueprintIntegrityDiagnostics(),
-      new Map<String, Bool>());
+    return runChecks(assembly, compiledByOccurrence, opts, BlueprintIntegrityDiagnostics(),
+      Map<String, Bool>());
   }
 
   /**
@@ -232,8 +211,8 @@ class BlueprintIntegrity {
     if (count < 1) return Err('samplesPerJoint must be >= 1 (got $count)');
 
     final opts = options ?? ({}:BlueprintIntegrityOptions);
-    final sweepDiagnostics = new BlueprintIntegrityDiagnostics();
-    final cache = opts.cache ?? new CompiledBlueprintCache();
+    final sweepDiagnostics = BlueprintIntegrityDiagnostics();
+    final cache = opts.cache ?? CompiledBlueprintCache();
     final ownsCache = opts.cache == null;
     defer {
       if (ownsCache) cache.close();
@@ -254,8 +233,8 @@ class BlueprintIntegrity {
     final count = samplesPerJoint ?? 3;
     if (count < 1) return Err('samplesPerJoint must be >= 1 (got $count)');
     final opts = options ?? ({}:BlueprintIntegrityOptions);
-    return runSweep(assembly, registry, compiledByOccurrence, count, opts, new BlueprintIntegrityDiagnostics(),
-      new Map<String, Bool>());
+    return runSweep(assembly, registry, compiledByOccurrence, count, opts, BlueprintIntegrityDiagnostics(),
+      Map<String, Bool>());
   }
 
   static function compileOccurrences(assembly:EvaluatedAssembly, registry:ComponentRegistry,
@@ -264,8 +243,8 @@ class BlueprintIntegrity {
         compileFailed:Map<String, Bool>
       } {
     final maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
-    final compiledByOcc = new Map<String, CompiledBlueprint>();
-    final compileFailed = new Map<String, Bool>();
+    final compiledByOcc = Map<String, CompiledBlueprint>();
+    final compileFailed = Map<String, Bool>();
     for (occ in assembly.resolved) {
       final bp = occ.blueprint;
       if (bp == null) {
@@ -313,10 +292,10 @@ class BlueprintIntegrity {
       jointsSwept++;
       final values = sweepSampleValues(lo, hi, mate.home, count);
       for (value in values) {
-        final overrides = new Map<String, Float>();
+        final overrides = Map<String, Float>();
         overrides.set(mateKey, value);
         final shifted = try assembly.withJointValues(overrides, registry);
-        final sampleReport = runChecks(shifted, compiledByOcc, opts, new BlueprintIntegrityDiagnostics(),
+        final sampleReport = runChecks(shifted, compiledByOcc, opts, BlueprintIntegrityDiagnostics(),
           compileFailed, true);
         final sample:BlueprintSweepSample = {
           mateId: mateLabel,
@@ -343,7 +322,7 @@ class BlueprintIntegrity {
       }
     }
 
-    return Ok(new BlueprintSweepReport(sweepDiagnostics, jointsSwept, samples.length, samples, collisionSamples));
+    return Ok(BlueprintSweepReport(sweepDiagnostics, jointsSwept, samples.length, samples, collisionSamples));
   }
 
   static function sweepSampleValues(lo:Float, hi:Float, home:Float, samplesPerJoint:Int):Array<Float> {
@@ -395,8 +374,8 @@ class BlueprintIntegrity {
         'Unresolved occurrence "${unresolved.id}" (${unresolved.alias}): ${unresolved.diagnostic.message}');
     }
 
-    final posedParts = new Map<String, Part>();
-    final boxes = new Map<String, BlueprintPartBox>();
+    final posedParts = Map<String, Part>();
+    final boxes = Map<String, BlueprintPartBox>();
     final checkedIds:Array<String> = [];
     defer {
       for (part in posedParts) part.close();
@@ -424,7 +403,7 @@ class BlueprintIntegrity {
         continue;
       }
       final placedShape = PlacementFrames.fromAssemblyFrame(frame).location.apply(compiled.part.shape);
-      final posed = new Part(placedShape);
+      final posed = Part(placedShape);
       posedParts.set(occ.id, posed);
       boxes.set(occ.id, boxOf(posed));
       checkedIds.push(occ.id);
@@ -435,12 +414,12 @@ class BlueprintIntegrity {
     final mateContacts = checkSupport(assembly, checkedIds, posedParts, boxes, contactTolerance, floorZ, diagnostics,
       sweepMode);
 
-    return new BlueprintIntegrityReport(diagnostics, checkedIds.length, overlaps, mateContacts);
+    return BlueprintIntegrityReport(diagnostics, checkedIds.length, overlaps, mateContacts);
   }
 
   static function buildAllowedVolumes(assembly:EvaluatedAssembly, opts:BlueprintIntegrityOptions,
       meshOverlapLimit:Float):Map<String, Float> {
-    final allowed = new Map<String, Float>();
+    final allowed = Map<String, Float>();
     function allowPair(a:String, b:String, volume:Float):Void {
       allowed.set(a + "|" + b, volume);
       allowed.set(b + "|" + a, volume);
@@ -501,7 +480,7 @@ class BlueprintIntegrity {
   static function checkSupport(assembly:EvaluatedAssembly, ids:Array<String>, parts:Map<String, Part>,
       boxes:Map<String, BlueprintPartBox>, contactTolerance:Float, floorZ:Null<Float>,
       diagnostics:BlueprintIntegrityDiagnostics, sweepMode:Bool = false):Array<BlueprintMateContact> {
-    final parent = new Map<String, String>();
+    final parent = Map<String, String>();
     function find(id:String):String {
       var current = id;
       while (true) {
@@ -513,8 +492,8 @@ class BlueprintIntegrity {
     function join(a:String, b:String):Void parent.set(find(a), find(b));
     for (id in ids) parent.set(id, id);
 
-    final carried = new Map<String, Bool>();
-    final declaredChildren = new Map<String, Array<String>>();
+    final carried = Map<String, Bool>();
+    final declaredChildren = Map<String, Array<String>>();
     final mateContacts:Array<BlueprintMateContact> = [];
 
     for (mate in assembly.mates) {
@@ -563,7 +542,7 @@ class BlueprintIntegrity {
       }
     }
 
-    final grounded = new Map<String, Bool>();
+    final grounded = Map<String, Bool>();
     for (id in ids) {
       final box = boxes.get(id);
       if (box == null) continue;
@@ -579,7 +558,7 @@ class BlueprintIntegrity {
       if (isGround) grounded.set(find(id), true);
     }
 
-    final loose = new Map<String, Array<String>>();
+    final loose = Map<String, Array<String>>();
     for (id in ids) {
       final root = find(id);
       if (grounded.exists(root)) continue;
@@ -604,7 +583,7 @@ class BlueprintIntegrity {
     final bounds = part.shape.bounds();
     final low = bounds.get_min();
     final high = bounds.get_max();
-    return new BlueprintPartBox(low.get_x(), low.get_y(), low.get_z(), high.get_x(), high.get_y(), high.get_z());
+    return BlueprintPartBox(low.get_x(), low.get_y(), low.get_z(), high.get_x(), high.get_y(), high.get_z());
   }
 
   static function boxesApart(a:BlueprintPartBox, b:BlueprintPartBox, margin:Float = BOX_APART_MARGIN):Bool
@@ -627,7 +606,7 @@ class BlueprintIntegrity {
 
   static function reaches(edges:Map<String, Array<String>>, start:String, target:String):Bool {
     if (start == target) return true;
-    final visited = new Map<String, Bool>();
+    final visited = Map<String, Bool>();
     final queue = [start];
     visited.set(start, true);
     var head = 0;

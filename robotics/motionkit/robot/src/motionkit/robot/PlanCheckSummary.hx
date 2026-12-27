@@ -18,7 +18,7 @@ class PlanCheckSummary {
   public private(set) var worstMotor:String = "";
   public private(set) var worstDeviation:Float = 0.0;
   public private(set) var worstAxis:String = "";
-  final byKind = new Map<String, Int>();
+  final byKind = Map<String, Int>();
 
   public function new() {}
 
@@ -45,7 +45,7 @@ class PlanCheckSummary {
 
   /** Findings of one kind. */
   public function count(kind:PlanDiagnosticKind):Int {
-    var found = byKind.get(kind);
+    final found = byKind.get(kind);
     return found ?? 0;
   }
 

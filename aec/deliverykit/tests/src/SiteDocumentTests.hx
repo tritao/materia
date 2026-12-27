@@ -44,8 +44,8 @@ function near(actual:Float, expected:Float, tol:Float = 1e-3):Void
   Expect.that(site.allSetbacksCompliant());
   Expect.that(!site.hasBuildingConflicts());
 
-  final work = site.earthworks ?? throw new Exception("Expected unified earthworks");
-  final stages = work.stages ?? throw new Exception("Expected earthwork stages");
+  final work = site.earthworks ?? throw Exception("Expected unified earthworks");
+  final stages = work.stages ?? throw Exception("Expected earthwork stages");
   Expect.that(stages.excavationM3 > 0);
   Expect.that(stages.foundationM3 > 0);
   Expect.that(work.channelM3 > 0);
@@ -204,7 +204,8 @@ Site #variant-drain {
   Expect.equal(reparsed.root, "Site");
   Expect.equal(derived.kinds().join(","), reparsed.kinds().join(","));
   for (kind in derived.kinds()) {
-    final a = derived.rule(kind), b = reparsed.rule(kind);
+    final a = derived.rule(kind);
+    final b = reparsed.rule(kind);
     Expect.that(a != null && b != null, kind);
     if (a == null || b == null) continue;
     Expect.equal(a.labels, b.labels);

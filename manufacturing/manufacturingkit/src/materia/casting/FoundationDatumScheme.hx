@@ -53,23 +53,23 @@ class FoundationDatums {
   public static function copy(scheme:FoundationDatumScheme):FoundationDatumScheme return snapshot(record(scheme));
 
   public static function snapshot(raw:std.json.JsonValue):FoundationDatumScheme {
-    var obj = CastingRecordCodec.requireObject(raw, "foundation datum scheme");
+    final obj = CastingRecordCodec.requireObject(raw, "foundation datum scheme");
     CastingRecordCodec.jsonFields(obj, ["id", "foundationId", "primary", "secondary", "tertiary"]);
-    var id = CastingRecordCodec.jsonString(obj, "id");
-    var foundation = CastingRecordCodec.jsonString(obj, "foundationId");
+    final id = CastingRecordCodec.jsonString(obj, "id");
+    final foundation = CastingRecordCodec.jsonString(obj, "foundationId");
     CastingFeatureCodec.identifier(id);
     CastingFeatureCodec.identifier(foundation);
-    var p = CastingRecordCodec.jsonField(obj, "primary");
-    var s = CastingRecordCodec.jsonField(obj, "secondary");
-    var t = CastingRecordCodec.jsonField(obj, "tertiary");
-    var result:FoundationDatumScheme = {
+    final p = CastingRecordCodec.jsonField(obj, "primary");
+    final s = CastingRecordCodec.jsonField(obj, "secondary");
+    final t = CastingRecordCodec.jsonField(obj, "tertiary");
+    final result:FoundationDatumScheme = {
       id: id,
       foundationId: foundation,
       primary: readDatum(p ?? std.json.JsonValue.Null),
       secondary: readDatum(s ?? std.json.JsonValue.Null),
       tertiary: readDatum(t ?? std.json.JsonValue.Null)
     };
-    var ids:Array<String> = [];
+    final ids:Array<String> = [];
     for (datum in ordered(result)) {
       if (ids.contains(datum.id)) throw "Duplicate foundation datum: " + datum.id;
       ids.push(datum.id);
@@ -78,7 +78,7 @@ class FoundationDatums {
   }
 
   public static function record(scheme:FoundationDatumScheme):std.json.JsonValue {
-    var s = scheme;
+    final s = scheme;
     return materia.project.CanonicalJson.toJsonValue({
       id: s.id,
       foundationId: s.foundationId,
@@ -102,7 +102,7 @@ class FoundationDatums {
   public static function sourceInventory(envelope:Array<CastingPrism>,
       features:Array<CastingFeature>,
       inserts:Array<FoundationDatumInsert>):FoundationDatumSources {
-    var result:FoundationDatumSources = {
+    final result:FoundationDatumSources = {
       bodyFaces: [],
       featureFaces: [],
       insertInterfaces: [],
@@ -115,7 +115,7 @@ class FoundationDatums {
     for (cavity in CastingCavities.derive(envelope, features)) {
       switch cavity.geometry {
         case Prisms(pieces):
-          var ids:Array<String> = [];
+          final ids:Array<String> = [];
           for (face in CastingCavities.boundary(pieces)) {
             if (!ids.contains(face.id)) ids.push(face.id);
           }
@@ -144,10 +144,10 @@ class FoundationDatums {
   public static function validateReferences(scheme:FoundationDatumScheme,
       sources:FoundationDatumSources,
       requirements:Array<InterfaceRequirement>):Array<UnresolvedFoundationDatum> {
-    var s = copy(scheme);
-    var unresolved:Array<UnresolvedFoundationDatum> = [];
+    final s = copy(scheme);
+    final unresolved:Array<UnresolvedFoundationDatum> = [];
     for (d in ordered(s)) {
-      var found = switch d.reference {
+      final found = switch d.reference {
         case BodyFace(face):
           sources.bodyFaces.contains(face);
         case FeatureFace(feature, face):
@@ -173,8 +173,8 @@ class FoundationDatums {
       features:Array<CastingFeature>,
       inserts:Array<FoundationDatumInsert>,
       interfaces:Array<InterfaceRequirement>):Array<UnresolvedFoundationDatum> {
-    var inventory = sourceInventory(envelope, features, inserts);
-    var result = validateReferences(scheme, inventory, interfaces);
+    final inventory = sourceInventory(envelope, features, inserts);
+    final result = validateReferences(scheme, inventory, interfaces);
     // Interface IDs belong to their owning insert, not one flattened ID space.
     for (insert in inserts) validateRequirementReferences(scheme, insert.interfaces);
     FoundationDatumGeometry.validate(scheme, envelope, features, inserts);
@@ -183,7 +183,7 @@ class FoundationDatums {
 
   static function validateRequirementReferences(scheme:FoundationDatumScheme,
       requirements:Array<InterfaceRequirement>):Void {
-    var ids = [for (datum in ordered(scheme)) datum.id];
+    final ids = [for (datum in ordered(scheme)) datum.id];
     for (requirement in InterfaceRequirements.copy(requirements)) {
       if (!ids.contains(requirement.datumReference))
         throw "Interface refers to an undeclared foundation datum: " + requirement.id;
@@ -191,16 +191,16 @@ class FoundationDatums {
   }
 
   static function contains(inventory:Map<String, Array<String>>, owner:String, feature:String):Bool {
-    var values = inventory.get(owner);
+    final values = inventory.get(owner);
     return values != null && values.contains(feature);
   }
 
   static function readDatum(raw:std.json.JsonValue):FoundationDatum {
-    var obj = CastingRecordCodec.requireObject(raw, "foundation datum");
+    final obj = CastingRecordCodec.requireObject(raw, "foundation datum");
     CastingRecordCodec.jsonFields(obj, ["id", "reference", "frame"]);
-    var id = CastingRecordCodec.jsonString(obj, "id");
+    final id = CastingRecordCodec.jsonString(obj, "id");
     CastingFeatureCodec.identifier(id);
-    var refRaw = CastingRecordCodec.jsonField(obj, "reference");
+    final refRaw = CastingRecordCodec.jsonField(obj, "reference");
     return {
       id: id,
       reference: readReference(refRaw ?? std.json.JsonValue.Null),
@@ -218,8 +218,8 @@ class FoundationDatums {
   }
 
   static function readReference(raw:std.json.JsonValue):DatumReference {
-    var obj = CastingRecordCodec.requireObject(raw, "foundation datum reference");
-    var result = switch CastingRecordCodec.jsonString(obj, "kind") {
+    final obj = CastingRecordCodec.requireObject(raw, "foundation datum reference");
+    final result = switch CastingRecordCodec.jsonString(obj, "kind") {
       case "body-face":
         CastingRecordCodec.jsonFields(obj, ["kind", "faceId"]);
         BodyFace(CastingRecordCodec.jsonString(obj, "faceId"));

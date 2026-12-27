@@ -20,7 +20,7 @@ class HelicalRack extends AssumedCatalogComponent {
   override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component.ComponentView
     .lengthAlongZ();
 
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("normalModule", 1.5),
     P.count("teeth", 20),
@@ -44,9 +44,9 @@ class HelicalRack extends AssumedCatalogComponent {
     addConnector("end", Mount, AssemblyFrames.axial(n("faceWidth") / 2, 0, length()));
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.transmission.helical-rack",
+    return recipe.get(() -> ComponentType("machinekit.transmission.helical-rack",
       inputs(),
-      v -> new HelicalRack(v))
+      v -> HelicalRack(v))
       .numbered(v -> 'RACK-ASSUMED-M${Dimension.format(v.number("normalModule"))}-${v.integer("teeth")}T-'
       + 'W${Dimension.format(v.number("faceWidth"))}-H${Dimension.format(v.number("helixAngle"))}-'
       + (v.token("hand") == "" ? "" : v.token("hand")
@@ -69,12 +69,14 @@ class HelicalRack extends AssumedCatalogComponent {
   public function recordBar(b:DocumentBuilder):Feature {
     // Bound OCCT wire validation cost at full-sheet lengths. Whole-pitch pieces
     // meet on square faces with identical tooth phase; their volumes do not overlap.
-    var total = parameterCount("teeth"), pitch = Math.PI * transverseModule();
+    final total = parameterCount("teeth");
+    final pitch = Math.PI * transverseModule();
     if (total <= SPAN) return recordTeeth(b, total);
-    var pieces:Array<Feature> = [], offset = 0;
+    final pieces:Array<Feature> = [];
+    var offset = 0;
     while (offset < total) {
       // Each span is lofted on its own rather than copied from the first, so that its faces have names of their own.
-      var count = Math.min(SPAN, total - offset).toInt();
+      final count = Math.min(SPAN, total - offset).toInt();
       pieces.push(b.label(b.translate(recordTeeth(b, count), 0, 0, offset * pitch), 'Span ${pieces.length + 1}'));
       offset += count;
     }
@@ -87,29 +89,30 @@ class HelicalRack extends AssumedCatalogComponent {
 
   /** `count` teeth from z = 0: a transverse rack profile skewed across the face, its ends trimmed square for whole-pitch joints. */
   function recordTeeth(b:DocumentBuilder, count:Int):Feature {
-    var p = Math.PI * transverseModule(),
-      add = n("normalModule"),
-      ded = 1.25 * add,
-      bottom = -ded - n("barHeight"),
-      slope = Math.tan(transversePressureAngle());
-    var extra = Math.ceil(n("faceWidth") * Math.tan(n("helixAngle")) / p) + 1;
-    var sections:Array<Feature> = [for (side in 0...2) {
-      var x = side * n("faceWidth"),
-        shift = (parameterToken("hand") == "right" ? 1 : -1) * x * Math.tan(n("helixAngle"));
+    final p = Math.PI * transverseModule();
+    final add = n("normalModule");
+    final ded = 1.25 * add;
+    final bottom = -ded - n("barHeight");
+    final slope = Math.tan(transversePressureAngle());
+    final extra = Math.ceil(n("faceWidth") * Math.tan(n("helixAngle")) / p) + 1;
+    final sections:Array<Feature> = [for (side in 0...2) {
+      final x = side * n("faceWidth");
+      final shift = (parameterToken("hand") == "right" ? 1 : -1) * x * Math.tan(n("helixAngle"));
       // In the plane across the rack at `x`: up the teeth (y), then along the rack (z).
-      var points = [new Vector(bottom, -extra * p + shift), new Vector(-ded, -extra * p + shift)];
+      final points = [Vector(bottom, -extra * p + shift), Vector(-ded, -extra * p + shift)];
       for (k in -extra...count + extra) {
-        var center = (k + 0.5) * p + shift, half = p / 4 - n("backlash") / 2;
-        points.push(new Vector(-ded, center - half - ded * slope));
-        points.push(new Vector(add, center - half + add * slope));
-        points.push(new Vector(add, center + half - add * slope));
-        points.push(new Vector(-ded, center + half + ded * slope));
+        final center = (k + 0.5) * p + shift;
+        final half = p / 4 - n("backlash") / 2;
+        points.push(Vector(-ded, center - half - ded * slope));
+        points.push(Vector(add, center - half + add * slope));
+        points.push(Vector(add, center + half - add * slope));
+        points.push(Vector(-ded, center + half + ded * slope));
       }
-      points.push(new Vector(-ded, (count + extra) * p + shift));
-      points.push(new Vector(bottom, (count + extra) * p + shift));
-      b.polygon(points, new Plane(new Vector(x, 0, 0), Vector.Y(), Vector.X()));
+      points.push(Vector(-ded, (count + extra) * p + shift));
+      points.push(Vector(bottom, (count + extra) * p + shift));
+      b.polygon(points, Plane(Vector(x, 0, 0), Vector.Y(), Vector.X()));
     }];
-    var trim = b.boxBetween(0, n("faceWidth"), bottom, add, 0, count * p);
+    final trim = b.boxBetween(0, n("faceWidth"), bottom, add, 0, count * p);
     return b.label(b.intersect(b.label(b.loft(sections, true), "Skewed teeth"), trim), "Square-ended teeth");
   }
   public function transverseModule():Float return n("normalModule") / Math.cos(n("helixAngle"));
@@ -124,7 +127,7 @@ class HelicalRack extends AssumedCatalogComponent {
     }
     require(parameterToken("hand") != pinion.parameterToken("hand"), "rack and pinion need opposite hands");
     require(Math.isFinite(alignment) && Math.abs(Math.abs(alignment) - 1) < 1e-10, "alignment must be +1 or -1");
-    var result = new TransmissionRelation(alignment * 2 / pinion.pitchDiameter(),
+    final result = TransmissionRelation(alignment * 2 / pinion.pitchDiameter(),
       n("efficiency"),
       n("meshStiffness"),
       n("backlash") + pinion.n("backlash"));

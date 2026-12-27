@@ -67,22 +67,15 @@ class BomAssemblyNode {
 class BomDocument {
   public final schema:String = "machinekit.bom";
   public final version:Int = 1;
-  public final machineId:String;
-  public final sourceCommit:String;
-  public final generatedAt:String;
-  public final assembly:BomAssemblyNode;
   public final procurement:Array<BomDocumentLine>;
 
-  public function new(machineId:String, sourceCommit:String, generatedAt:String, assembly:BomAssemblyNode,
+  public function new(public final machineId:String, public final sourceCommit:String, public final generatedAt:String,
+      public final assembly:BomAssemblyNode,
       ?releases:machinekit.component.BomReleases) {
     if (machineId == null || machineId == "" || sourceCommit == null || sourceCommit == ""
       || generatedAt == null || generatedAt == "") {
       throw "BOM provenance is required";
     }
-    this.machineId = machineId;
-    this.sourceCommit = sourceCommit;
-    this.generatedAt = generatedAt;
-    this.assembly = assembly;
     if (releases != null) applyReleases(assembly, releases);
     this.procurement = procurementView(assembly);
   }
@@ -90,9 +83,9 @@ class BomDocument {
   public static function occurrence(item:BomItem, kind:BomUseKind, path:String, count:Int,
       owner:Null<String>):BomDocumentLine {
     if (item == null || count <= 0 || item.quantity <= 0) throw "BOM occurrence needs positive quantity";
-    var properties = Bom.copyPanel(item.properties);
+    final properties = Bom.copyPanel(item.properties);
     if (properties != null && item.measure != null) throw "Panel area and explicit measure conflict";
-    var unit:BomUnit = properties != null ? SquareMetre : item.measure == null ? Piece : switch item.measure.unit {
+    final unit:BomUnit = properties != null ? SquareMetre : item.measure == null ? Piece : switch item.measure.unit {
       case "piece": Piece;
       case "m": Metre;
       case "m2": SquareMetre;
@@ -100,10 +93,11 @@ class BomDocument {
       case "l": Litre;
       case _: throw "Unknown BOM quantity unit";
     };
-    var perItem = properties != null ? properties.areaM2 : item.measure?.value ?? 1.0;
+    final perItem = properties != null ? properties.areaM2 : item.measure?.value ?? 1.0;
     if (!Math.isFinite(perItem) || perItem <= 0) throw "BOM measure must be finite and positive";
-    var amount = item.quantity * count * perItem;
-    var cuts:Array<BomCut> = [], cutLength = 0.0;
+    final amount = item.quantity * count * perItem;
+    final cuts:Array<BomCut> = [];
+    var cutLength = 0.0;
     if (item.cuts != null) {
       for (cut in item.cuts) {
         if (unit != Metre || !Math.isFinite(cut.length) || cut.length <= 0 || cut.count <= 0)
@@ -113,13 +107,13 @@ class BomDocument {
       }
     }
     if (cutLength > perItem + 0.000000001) throw "BOM cuts exceed the ordered length";
-    var requirements = machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements);
+    final requirements = machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements);
     if (item.procurement == null) throw 'BOM item "${item.partNumber}" requires procurement intent';
     if (item.maturity == null || item.maturity.trim() == "")
       throw 'BOM item "${item.partNumber}" requires engineering maturity';
     // An assumed part that is bought or made states what to select; one not supplied on its own (inside another
     // purchase) is selected by its owner's requirements.
-    var supplied = switch item.procurement {
+    final supplied = switch item.procurement {
       case NotSupplied: false;
       case _: true;
     };
@@ -130,7 +124,7 @@ class BomDocument {
       case Buy(_, _, _) | NotSupplied: material = null;
       default:
     }
-    var quantity:BomQuantity = {value: amount, unit: unit};
+    final quantity:BomQuantity = {value: amount, unit: unit};
     return {
       item: {
         partNumber: item.partNumber,
@@ -159,10 +153,10 @@ class BomDocument {
 
   static function applyReleases(node:BomAssemblyNode, releases:machinekit.component.BomReleases):Void {
     for (i in 0...node.lines.length) {
-      var line = node.lines[i];
-      var release = releases.find(line.item.partNumber);
+      final line = node.lines[i];
+      final release = releases.find(line.item.partNumber);
       if (release != null) {
-        var item = line.item;
+        final item = line.item;
         node.lines[i] = {
           item: {
             partNumber: item.partNumber,
@@ -194,7 +188,9 @@ class BomDocument {
   /** Roll up whole purchases from the retained engineering occurrences. */
   public static function procurementView(root:BomAssemblyNode):Array<BomDocumentLine> {
     validatePurchaseOwners(root);
-    var order:Array<BomDocumentLine> = [], byNumber:Map<String, BomDocumentLine> = [], owners:Array<String> = [];
+    final order:Array<BomDocumentLine> = [];
+    final byNumber:Map<String, BomDocumentLine> = [];
+    final owners:Array<String> = [];
     collect(root, order, byNumber, owners);
     for (owner in owners) {
       if (!byNumber.exists(owner)) throw 'Included purchase owner missing from BOM: $owner';
@@ -204,7 +200,7 @@ class BomDocument {
 
   /** A repeated part number in another subassembly cannot satisfy an orphan. */
   static function validatePurchaseOwners(node:BomAssemblyNode):Void {
-    var local:Map<String, Bool> = [];
+    final local:Map<String, Bool> = [];
     for (line in node.lines) {
       if (line.item.includedIn == null
         && line.item.procurement != null && line.item.procurement.kind != "NotSupplied") {
@@ -222,15 +218,15 @@ class BomDocument {
   static function collect(node:BomAssemblyNode, order:Array<BomDocumentLine>, byNumber:Map<String, BomDocumentLine>,
       owners:Array<String>):Void {
     for (line in node.lines) {
-      var item = line.item;
+      final item = line.item;
       if (item.includedIn != null) {
         owners.push(item.includedIn);
         continue;
       }
       if (item.procurement != null && item.procurement.kind == "NotSupplied") continue;
-      var existing = byNumber.get(item.partNumber);
+      final existing = byNumber.get(item.partNumber);
       if (existing == null) {
-        var copy:BomDocumentItem = {
+        final copy:BomDocumentItem = {
           partNumber: item.partNumber,
           description: item.description,
           quantity: {value: item.quantity.value, unit: item.quantity.unit},
@@ -250,11 +246,11 @@ class BomDocument {
           releasedRevision: item.releasedRevision,
           releaseCurrent: item.releaseCurrent
         };
-        var added:BomDocumentLine = {item: copy, uses: [for (use in line.uses) copyUse(use)]};
+        final added:BomDocumentLine = {item: copy, uses: [for (use in line.uses) copyUse(use)]};
         byNumber.set(item.partNumber, added);
         order.push(added);
       } else {
-        var old = existing.item;
+        final old = existing.item;
         if (old.description != item.description || old.material != item.material || old.typeId != item.typeId
           || old.valuesKey != item.valuesKey || old.familyId != item.familyId
           || old.manufacturingVariant != item.manufacturingVariant
@@ -270,7 +266,7 @@ class BomDocument {
           || old.releaseCurrent != item.releaseCurrent) {
           throw 'BOM part number "${item.partNumber}" has conflicting metadata or values';
         }
-        var updatedItem:BomDocumentItem = {
+        final updatedItem:BomDocumentItem = {
           partNumber: old.partNumber,
           description: old.description,
           quantity: {value: old.quantity.value + item.quantity.value, unit: old.quantity.unit},
@@ -292,9 +288,9 @@ class BomDocument {
         };
         for (use in line.uses) existing.uses.push(copyUse(use));
         for (cut in item.cuts) updatedItem.cuts.push({length: cut.length, count: cut.count});
-        var updatedLine:BomDocumentLine = {item: updatedItem, uses: existing.uses};
+        final updatedLine:BomDocumentLine = {item: updatedItem, uses: existing.uses};
         byNumber.set(item.partNumber, updatedLine);
-        var orderIndex = order.indexOf(existing);
+        final orderIndex = order.indexOf(existing);
         if (orderIndex >= 0) order[orderIndex] = updatedLine;
       }
     }

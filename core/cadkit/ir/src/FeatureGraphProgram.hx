@@ -127,7 +127,7 @@ class FeatureGraphProgram {
     if (features.length == 0) return Err('FeatureGraph for "$ownerLabel" has no features');
 
     final defaultCurveSegs = circularSegments > 0 ? circularSegments : FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS;
-    final state = new FeatureGraphBuildState(defaultCurveSegs);
+    final state = FeatureGraphBuildState(defaultCurveSegs);
 
     for (f in features) {
       final kind = f.kind.trim().toLowerCase();
@@ -192,7 +192,7 @@ class FeatureGraphProgram {
       outputOpIndex = resolvedOut;
     }
 
-    return Ok(new FeatureGraphProgramData(state.ops, state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+    return Ok(FeatureGraphProgramData(state.ops, state.profileXy, state.profileLoopCounts, state.profileLoopZ,
       state.pathXyz, state.pathPointCounts, outputOpIndex, state.idToOpIndex, state.consumed));
   }
 
@@ -202,7 +202,7 @@ class FeatureGraphProgram {
     final op = FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.BOX, FeatureGraphOpCode.NO_INPUT,
       FeatureGraphOpCode.NO_INPUT, cx - sx * 0.5, cy - sy * 0.5, cz - sz * 0.5, sx, sy, sz, 0.0, 0.0, 0.0,
       0.0, 0.0, 0.0, 0.0, 0, 0, 0, "");
-    return new FeatureGraphProgramData([op], [], [], [], [], [], -1, new Map(), new Map());
+    return FeatureGraphProgramData([op], [], [], [], [], [], -1, Map(), Map());
   }
 
   /** Serialize a `FeatureGraphProgramData` into canonical JSON wire fields for browser/Wasm/IPC consumers. */
@@ -210,29 +210,29 @@ class FeatureGraphProgram {
     final opsJson:Array<JsonValue> = [];
     for (op in program.ops) {
       opsJson.push(Object(JsonObject.of([
-        new JsonField("opcode", Integer(Int64.ofInt(op.opcode))),
-        new JsonField("flags", Integer(Int64.ofInt(op.flags))),
-        new JsonField("target", Integer(Int64.ofInt(op.target))),
-        new JsonField("tool", Integer(Int64.ofInt(op.tool))),
-        new JsonField("a", List([jsonNum(op.ax), jsonNum(op.ay), jsonNum(op.az)])),
-        new JsonField("b", List([jsonNum(op.bx), jsonNum(op.by), jsonNum(op.bz)])),
-        new JsonField("c", List([jsonNum(op.cx), jsonNum(op.cy), jsonNum(op.cz)])),
-        new JsonField("p0", jsonNum(op.p0)),
-        new JsonField("p1", jsonNum(op.p1)),
-        new JsonField("p2", jsonNum(op.p2)),
-        new JsonField("p3", jsonNum(op.p3)),
-        new JsonField("profileLoopOffset", Integer(Int64.ofInt(op.profileLoopOffset))),
-        new JsonField("profileLoopCount", Integer(Int64.ofInt(op.profileLoopCount)))
+        JsonField("opcode", Integer(Int64.ofInt(op.opcode))),
+        JsonField("flags", Integer(Int64.ofInt(op.flags))),
+        JsonField("target", Integer(Int64.ofInt(op.target))),
+        JsonField("tool", Integer(Int64.ofInt(op.tool))),
+        JsonField("a", List([jsonNum(op.ax), jsonNum(op.ay), jsonNum(op.az)])),
+        JsonField("b", List([jsonNum(op.bx), jsonNum(op.by), jsonNum(op.bz)])),
+        JsonField("c", List([jsonNum(op.cx), jsonNum(op.cy), jsonNum(op.cz)])),
+        JsonField("p0", jsonNum(op.p0)),
+        JsonField("p1", jsonNum(op.p1)),
+        JsonField("p2", jsonNum(op.p2)),
+        JsonField("p3", jsonNum(op.p3)),
+        JsonField("profileLoopOffset", Integer(Int64.ofInt(op.profileLoopOffset))),
+        JsonField("profileLoopCount", Integer(Int64.ofInt(op.profileLoopCount)))
       ])));
     }
     return [
-      new JsonField("outputOpIndex", Integer(Int64.ofInt(program.outputOpIndex))),
-      new JsonField("ops", List(opsJson)),
-      new JsonField("profileXy", List([for (v in program.profileXy) jsonNum(v)])),
-      new JsonField("profileLoopCounts", List([for (c in program.profileLoopCounts) Integer(Int64.ofInt(c))])),
-      new JsonField("profileLoopZ", List([for (z in program.profileLoopZ) jsonNum(z)])),
-      new JsonField("pathXyz", List([for (v in program.pathXyz) jsonNum(v)])),
-      new JsonField("pathPointCounts", List([for (c in program.pathPointCounts) Integer(Int64.ofInt(c))]))
+      JsonField("outputOpIndex", Integer(Int64.ofInt(program.outputOpIndex))),
+      JsonField("ops", List(opsJson)),
+      JsonField("profileXy", List([for (v in program.profileXy) jsonNum(v)])),
+      JsonField("profileLoopCounts", List([for (c in program.profileLoopCounts) Integer(Int64.ofInt(c))])),
+      JsonField("profileLoopZ", List([for (z in program.profileLoopZ) jsonNum(z)])),
+      JsonField("pathXyz", List([for (v in program.pathXyz) jsonNum(v)])),
+      JsonField("pathPointCounts", List([for (c in program.pathPointCounts) Integer(Int64.ofInt(c))]))
     ];
   }
 

@@ -61,7 +61,7 @@ class ToolingTests {
   }
 
   static function withFrame(f:AssemblyFrame, ?x:Float, ?z:Float,
-      ?qw:Float):AssemblyFrame return new AssemblyFrame(x ?? f.x, f.y, z ?? f.z, f.qx, f.qy, f.qz, qw ?? f.qw);
+      ?qw:Float):AssemblyFrame return AssemblyFrame(x ?? f.x, f.y, z ?? f.z, f.qx, f.qy, f.qz, qw ?? f.qw);
 
   static function withDraft(d:CastingDraft, ?degrees:Float,
       ?axis:{x:Float, y:Float, z:Float}):CastingDraft return {
@@ -371,8 +371,8 @@ class ToolingTests {
   };
 
   static function relievedFixing():Void {
-    var baseHole = TestInsertHoles.through(5, 25)[0];
-    var threadedLimits = {minEngagement: 6.0, minTipGap: 1.0};
+    final baseHole = TestInsertHoles.through(5, 25)[0];
+    final threadedLimits = {minEngagement: 6.0, minTipGap: 1.0};
     var hole = withHole(baseHole, null, F.identity(), null, null, Blind, {
       designation: "M6",
       majorDiameter: 6,
@@ -383,14 +383,14 @@ class ToolingTests {
       toleranceClass: "6H",
       profile: Metric
     }, 5, 6, 6.6, null, null, withHoleLimits(baseHole.limits, null, threadedLimits));
-    var hardware = fixture().recipe.hardware;
+    final hardware = fixture().recipe.hardware;
     check(materia.tooling.casting.InsertFixturePlanner.select(hole,
       F.identity(),
       F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
       hardware) == null,
       "short blind thread has no tip clearance without an explicit relief");
     hole = withHole(hole, null, null, null, null, null, null, null, null, null, null, {diameter: 6.2, start: 6});
-    var fixing = materia.tooling.casting.InsertFixturePlanner.select(hole,
+    final fixing = materia.tooling.casting.InsertFixturePlanner.select(hole,
       F.identity(),
       F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
       hardware);
@@ -406,7 +406,7 @@ class ToolingTests {
   }
 
   static function boardLimitedStrategy():Void {
-    var baseDoc = fixture();
+    final baseDoc = fixture();
     var feature = withFeature(baseDoc.input.features[0], ServiceOpening);
     var document = withDoc(baseDoc,
       withInput(baseDoc.input, null, [feature, baseDoc.input.features[1]]),
@@ -439,8 +439,8 @@ class ToolingTests {
     feature = withFeature(feature, null, withGeometry(feature.geometry,
       materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Box(100, 80, 61)),
       withFrame(feature.geometry.pose, null, -1)));
-    var stocks = document.recipe.former.stocks;
-    var updatedStocks = [for (i in 0...stocks.length) i == 0 ? withStock(stocks[i], null, 70) : stocks[i]];
+    final stocks = document.recipe.former.stocks;
+    final updatedStocks = [for (i in 0...stocks.length) i == 0 ? withStock(stocks[i], null, 70) : stocks[i]];
     document = withDoc(document,
       withInput(document.input, null, [feature, document.input.features[1]]),
       null,
@@ -448,10 +448,10 @@ class ToolingTests {
     selected = materia.tooling.casting.CastingStrategies.resolve(document)[0];
     check(selected.strategy == ReusableFormer,
       "Changing declared stock thickness changes the rule, not source geometry");
-    var rawList =
+    final rawList =
       CastingRecordCodec.asList(CastingRecordCodec.parseJsonValue(CanonicalJson.write(document.recipe.featureRules)));
     if (rawList == null) throw "Expected feature rules list";
-    var raw = std.json.JsonValue.List([
+    final raw = std.json.JsonValue.List([
       for (i in 0...rawList.length) i == 0
         ? CastingRecordCodec.withField(rawList[i], "useEPSAboveBoardThickness",
         "yes") : CanonicalJson.toJsonValue(rawList[i])
@@ -460,7 +460,7 @@ class ToolingTests {
   }
 
   static function epsFillPortal():Void {
-    var baseDoc = fixture();
+    final baseDoc = fixture();
     var feature = materia.casting.CastingPatterns.box("multiple-portals",
       Lightening,
       [for (face in ["body.y-min",
@@ -468,14 +468,14 @@ class ToolingTests {
       100,
       180,
       100);
-    var input = withInput(baseDoc.input, null, [feature], []);
+    final input = withInput(baseDoc.input, null, [feature], []);
     var document = withDoc(baseDoc,
       input,
       withSetup(baseDoc.setup, ToolingCodec.inputFingerprint(input)),
       withRecipe(baseDoc.recipe, null, [
         for (rule in baseDoc.recipe.featureRules) withStrategyRule(rule, X)
       ]));
-    var selected = materia.tooling.casting.CastingStrategies.resolve(document);
+    final selected = materia.tooling.casting.CastingStrategies.resolve(document);
     check(selected[0].withdrawal != null && selected[0].withdrawal.z == 1,
       "EPS with a fill-face opening uses that declared portal despite other open sides");
     feature.openings.reverse();
@@ -488,7 +488,7 @@ class ToolingTests {
   }
 
   static function routedSocketFaces():Void {
-    var rotations = [
+    final rotations = [
       [1.0, 0, 0, 0, 1, 0, 0, 0, 1],
       [1.0, 0, 0, 0, -1, 0, 0, 0, -1],
       [1.0, 0, 0, 0, 0, -1, 0, 1, 0],
@@ -498,47 +498,47 @@ class ToolingTests {
     ];
     for (rotation in rotations) {
       for (positive in [false, true]) {
-        var r = withRecipe(fixture().recipe, null, null, null, null, null, 2);
-        var basePanel = materia.tooling.panel.PanelJoints.blank("socket-receiver",
+        final r = withRecipe(fixture().recipe, null, null, null, null, null, 2);
+        final basePanel = materia.tooling.panel.PanelJoints.blank("socket-receiver",
           100,
           100,
           r.panel,
           r.routerDiameter,
           r.minimumLigament);
-        var panel = withPanel(basePanel,
+        final panel = withPanel(basePanel,
           positive
           ? materia.tooling.ToolingEnums.ContactFace.PositiveZ : materia.tooling.ToolingEnums.ContactFace.NegativeZ,
           positive
           ? materia.tooling.ToolingEnums.MachiningSide.NegativeZ
           : materia.tooling.ToolingEnums.MachiningSide.PositiveZ);
-        var receiver:PanelPlacement = {
+        final receiver:PanelPlacement = {
           panel: panel,
           pose: F.fromRotationMatrix(31, -27, 92, rotation),
           withdrawal: {x: 0, y: 0, z: 1}
         };
-        var frame = materia.tooling.casting.CoreSupports.socketFrame(receiver);
-        var cavity = materia.tooling.casting.CastingMoldPlanner.box(60,
+        final frame = materia.tooling.casting.CoreSupports.socketFrame(receiver);
+        final cavity = materia.tooling.casting.CastingMoldPlanner.box(60,
           40,
           30,
           F.compose(frame, F.translation(50, positive ? 50 : -50, 0)));
-        var built = materia.tooling.casting.CoreSupports.routedSocket(cavity, "side-pocket", r, receiver);
-        var core = built.core,
-          operation = receiver.panel.operations.filter(op -> op.id == core.support.socketOperationId)[0];
+        final built = materia.tooling.casting.CoreSupports.routedSocket(cavity, "side-pocket", r, receiver);
+        final core = built.core;
+        final operation = receiver.panel.operations.filter(op -> op.id == core.support.socketOperationId)[0];
         check(operation.side == (positive
           ? materia.tooling.ToolingEnums.MachiningSide.PositiveZ
           : materia.tooling.ToolingEnums.MachiningSide.NegativeZ),
           "Socket opens on the actual receiving face");
         check(built.penetration.panelId == panel.id && built.penetration.coreId == core.id,
           "Every socket penetration names its core and receiver");
-        var actual = materia.tooling.casting.MoldCores.singleBox(core.cavity, core.id);
+        final actual = materia.tooling.casting.MoldCores.singleBox(core.cavity, core.id);
         check(Math.abs(actual.x - cavity.x) + Math.abs(actual.y - cavity.y) + Math.abs(actual.z - cavity.z)
           + Math.abs(actual.width - cavity.width) + Math.abs(actual.depth - cavity.depth)
           + Math.abs(actual.height - cavity.height) < 1e-6,
           "Routed support preserves the exact source cavity on every Cartesian face");
-        var foot:materia.tooling.casting.CoreSupport.CoreFoot = core.support.foot
-          ?? throw new Exception("Missing foot");
+        final foot:materia.tooling.casting.CoreSupport.CoreFoot = core.support.foot
+          ?? throw Exception("Missing foot");
         check(foot != null && core.support.panelIds[0] == panel.id, "Routed EPS foot belongs to its actual panel");
-        var origin = F.transformPoint(F.inverse(frame),
+        final origin = F.transformPoint(F.inverse(frame),
           foot.cutting.stockToMold.x,
           foot.cutting.stockToMold.y,
           foot.cutting.stockToMold.z);
@@ -549,8 +549,9 @@ class ToolingTests {
   }
 
   static function fixtureFaces():Void {
-    var document = fixture(), baseHole = document.input.inserts[0].holes[0];
-    var hole = withHole(baseHole, null, F.fromRotationMatrix(0, 0, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]), 5, 12, Blind, {
+    final document = fixture();
+    final baseHole = document.input.inserts[0].holes[0];
+    final hole = withHole(baseHole, null, F.fromRotationMatrix(0, 0, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]), 5, 12, Blind, {
       designation: "M6",
       majorDiameter: 6,
       pitch: 1,
@@ -563,7 +564,7 @@ class ToolingTests {
       minEngagement: 6,
       minTipGap: 1
     }));
-    var rotations = [
+    final rotations = [
       [1.0, 0, 0, 0, 1, 0, 0, 0, 1],
       [1.0, 0, 0, 0, -1, 0, 0, 0, -1],
       [1.0, 0, 0, 0, 0, -1, 0, 1, 0],
@@ -572,12 +573,12 @@ class ToolingTests {
       [0.0, 0, -1, 0, 1, 0, 1, 0, 0]
     ];
     for (rotation in rotations) {
-      var pose = F.fromRotationMatrix(31, -27, 92, rotation);
-      var face = F.compose(pose, F.translation(0, 0, 20));
-      var selected = materia.tooling.casting.InsertFixturePlanner.select(hole, pose, face, document.recipe.hardware);
+      final pose = F.fromRotationMatrix(31, -27, 92, rotation);
+      final face = F.compose(pose, F.translation(0, 0, 20));
+      final selected = materia.tooling.casting.InsertFixturePlanner.select(hole, pose, face, document.recipe.hardware);
       check(selected != null && selected.engagement == 6 && selected.clearanceDiameter == 6.6,
         "Source fixing works on every Cartesian support face");
-      var wrongFace = F.compose(face, F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
+      final wrongFace = F.compose(face, F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
       check(materia.tooling.casting.InsertFixturePlanner.select(hole, pose, wrongFace, document.recipe.hardware)
         == null,
         "Opposite face orientation cannot select the source thread");
@@ -590,12 +591,12 @@ class ToolingTests {
   }
 
   static function fixturePanelFaces():Void {
-    var rectangle = materia.tooling.panel.PanelContours.rectangle(0, 0, 100, 40);
+    final rectangle = materia.tooling.panel.PanelContours.rectangle(0, 0, 100, 40);
     check(materia.casting.CastingProfileGeometry.containsRect(rectangle, 20, 0, 40, 40),
       "Receiver footprint may touch its straight panel boundary");
     check(!materia.casting.CastingProfileGeometry.containsRect(rectangle, 20, -0.01, 40, 40.01),
       "A real footprint breakout remains rejected");
-    var rotations = [
+    final rotations = [
       [1.0, 0, 0, 0, 1, 0, 0, 0, 1],
       [1.0, 0, 0, 0, -1, 0, 0, 0, -1],
       [1.0, 0, 0, 0, 0, -1, 0, 1, 0],
@@ -603,31 +604,33 @@ class ToolingTests {
       [0.0, 0, 1, 0, 1, 0, -1, 0, 0],
       [0.0, 0, -1, 0, 1, 0, 1, 0, 0]
     ];
-    var sample = fixture().input.inserts[0];
-    var size = materia.casting.InsertSpec.InsertBodyCodec.box(sample.body, sample.id);
-    var shapes = [
+    final sample = fixture().input.inserts[0];
+    final size = materia.casting.InsertSpec.InsertBodyCodec.box(sample.body, sample.id);
+    final shapes = [
       materia.casting.CastingSolid.Box(size.width, size.depth, size.height),
       materia.casting.CastingSolid.Cylinder(16, size.height),
       materia.casting.CastingSolid.Cylinder(8, size.height)
     ];
     for (shape in shapes) {
       for (rotation in rotations) {
-        var document = fixture(), baseSource = document.input.inserts[0];
-        var diameter:Null<Float> = switch shape {
+        final document = fixture();
+        final baseSource = document.input.inserts[0];
+        final diameter:Null<Float> = switch shape {
           case Cylinder(d, _):
             d;
           case Box(_, _, _):
             null;
         };
-        var thin = diameter != null && diameter == 8;
-        var source = withInsert(baseSource,
+        final thin = diameter != null && diameter == 8;
+        final source = withInsert(baseSource,
           materia.casting.InsertSpec.InsertBody.Primitive(shape),
           thin ? [withHole(baseSource.holes[0], null, null, 6, null, null, null, null, null, 6.6)] : baseSource.holes);
-        var transform = F.fromRotationMatrix(31, -27, 92, rotation), stock = F.compose(transform, source.pose);
-        var face = F.compose(stock,
-          F.translation(0, 0, size.height)),
-          thickness = document.recipe.panel.measuredThickness;
-        var pose = F.compose(F.compose(face, F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1])),
+        final transform = F.fromRotationMatrix(31, -27, 92, rotation);
+        final stock = F.compose(transform, source.pose);
+        final face = F.compose(stock,
+          F.translation(0, 0, size.height));
+        final thickness = document.recipe.panel.measuredThickness;
+        final pose = F.compose(F.compose(face, F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1])),
           F.translation(-50, -50, -thickness));
         var panel = withPanel(materia.tooling.panel.PanelJoints.blank("face-fixture", 100, 100, document.recipe.panel,
           6,
@@ -639,7 +642,7 @@ class ToolingTests {
           thin ? 6.6 : 9,
           materia.tooling.ToolingEnums.MachiningSide.PositiveZ,
           true));
-        var location = materia.tooling.casting.DatumFixtureLocation.onPanel(source,
+        final location = materia.tooling.casting.DatumFixtureLocation.onPanel(source,
           transform,
           face,
           {panel: panel, pose: pose, withdrawal: {x: 0, y: 0, z: 1}},
@@ -663,11 +666,12 @@ class ToolingTests {
         };
         check(materia.tooling.casting.DatumFixtures.panelOnFace([placement], face) == placement,
           "Negative-Z wall contact selects the same exact mounting plane");
-        var wallLocation = materia.tooling.casting.DatumFixtureLocation.onPanel(source, transform, face, placement, []);
+        final wallLocation = materia.tooling.casting.DatumFixtureLocation.onPanel(source, transform, face, placement,
+          []);
         check(wallLocation.unsupportedReasons.length == 0 && wallLocation.report.rank == 3,
           "Wall receiver preserves three real plane constraints");
         for (contact in location.contacts) {
-          var point = F.transformPoint(F.inverse(stock), contact.point.x, contact.point.y, contact.point.z);
+          final point = F.transformPoint(F.inverse(stock), contact.point.x, contact.point.y, contact.point.z);
           check(Math.abs(point.z - size.height) < 1e-7, "Contact witness lies on the actual steel mouth plane");
           check(diameter != null ? point.x * point.x + point.y * point.y <= diameter * diameter / 4 + 1e-7
             : Math.abs(point.x) <= size.width / 2 && Math.abs(point.y) <= size.depth / 2,
@@ -679,8 +683,10 @@ class ToolingTests {
   }
 
   static function unresolvedStockFixing():Void {
-    var d = fixture(), baseInsert = d.input.inserts[0], baseHole = baseInsert.holes[0];
-    var hole = withHole(baseHole, null, F.fromRotationMatrix(0, 0, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]), 5, 12, Blind, {
+    final d = fixture();
+    final baseInsert = d.input.inserts[0];
+    final baseHole = baseInsert.holes[0];
+    final hole = withHole(baseHole, null, F.fromRotationMatrix(0, 0, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]), 5, 12, Blind, {
       designation: "M6",
       majorDiameter: 6,
       pitch: 1,
@@ -693,13 +699,13 @@ class ToolingTests {
       minEngagement: 6,
       minTipGap: 1
     }));
-    var origin:InsertOrigin = switch baseInsert.origin {
+    final origin:InsertOrigin = switch baseInsert.origin {
       case Fabricated(manufacturing):
         Fabricated(withManufacturing(manufacturing, null, []));
       case Catalogue(_):
         throw "Fabricated fixture expected";
     };
-    var insert = withInsert(baseInsert,
+    final insert = withInsert(baseInsert,
       materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40, 30, 21)),
       [hole],
       origin,
@@ -714,15 +720,15 @@ class ToolingTests {
         datumReference: "primary",
         relationshipIds: []
       }]);
-    var pose = F.fromRotationMatrix(0, 0, 21, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
-    var face = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
-    var decision = materia.tooling.casting.InsertFixturePlanner.missingFixing(insert, pose, face, d.recipe.hardware);
+    final pose = F.fromRotationMatrix(0, 0, 21, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
+    final face = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
+    final decision = materia.tooling.casting.InsertFixturePlanner.missingFixing(insert, pose, face, d.recipe.hardware);
     check(decision.change == null && decision.check.rule == "tooling.fixture.hole-stage.seat",
       "unknown hole timing through finishing stock needs a route, not a new source thread");
     check(materia.tooling.casting.InsertFixturePlanner.holes(insert).length == 0,
       "hypothetical route evaluation does not create a physical hole");
     TestInsertHoles.beforeCasting(insert);
-    var precast = materia.tooling.casting.InsertFixturePlanner.holes(insert);
+    final precast = materia.tooling.casting.InsertFixturePlanner.holes(insert);
     check(precast.length == 1 && materia.tooling.casting.InsertFixturePlanner.select(precast[0],
       pose,
       face,
@@ -731,8 +737,10 @@ class ToolingTests {
   }
 
   static function sharedFixturePlate():Void {
-    var baseDoc = fixture(), baseInsert = baseDoc.input.inserts[0], baseHole = baseInsert.holes[0];
-    var hole = withHole(baseHole, null, null, 6.8, 16, Blind, {
+    final baseDoc = fixture();
+    final baseInsert = baseDoc.input.inserts[0];
+    final baseHole = baseInsert.holes[0];
+    final hole = withHole(baseHole, null, null, 6.8, 16, Blind, {
       designation: "M8",
       majorDiameter: 8,
       pitch: 1.25,
@@ -745,13 +753,13 @@ class ToolingTests {
       minEngagement: 8,
       minTipGap: 1
     }));
-    var insert = withInsert(baseInsert, null, [hole], null, null, null, withFrame(baseInsert.pose, null, 80));
-    var features = [
+    final insert = withInsert(baseInsert, null, [hole], null, null, null, withFrame(baseInsert.pose, null, 80));
+    final features = [
       for (feature in baseDoc.input.features) feature.owner == "seat"
         ? withFeature(feature, null, withGeometry(feature.geometry, null, withFrame(feature.geometry.pose, null, 80)))
         : feature
     ];
-    var input = withInput(baseDoc.input, null, features, [insert]);
+    final input = withInput(baseDoc.input, null, features, [insert]);
     var d = withDoc(baseDoc, input, withSetup(baseDoc.setup, ToolingCodec.inputFingerprint(input)));
     var options:InsertPlateOptions = {
       id: "test-carrier",
@@ -761,7 +769,7 @@ class ToolingTests {
       locatorEndInset: 40,
       locatorSideInset: 20,
       screwStock: [{
-        thread: hole.thread ?? throw new Exception("Missing hole thread"),
+        thread: hole.thread ?? throw Exception("Missing hole thread"),
         lengths: [25, 30, 35],
         threadedLength: 28,
         washerThickness: 1.6,
@@ -769,7 +777,7 @@ class ToolingTests {
         driverToolDiameter: 6
       }]
     };
-    var plan = materia.tooling.casting.InsertFixturePlanner.plate(d, options);
+    final plan = materia.tooling.casting.InsertFixturePlanner.plate(d, options);
     check(plan.sites.length == 1 && plan.sites[0].sourceHoleId == hole.id && plan.sites[0].screwLength == 30,
       "shared plate derives fixing site and selects stock screw from source depth budget");
     check(plan.penetrations.count(pen -> pen.kind == InsertSealed && pen.sourceHoleId == hole.id
@@ -780,15 +788,15 @@ class ToolingTests {
       "shared plate thickness and placement derive from measured stock");
     check(!materia.tooling.ToolingValidation.ToolingReadiness.evaluate(plan.validation).ready,
       "nominal fixture geometry does not qualify seal and accuracy");
-    var baseCounterbored = ToolingCodec.copy(d);
-    var cbInsert = baseCounterbored.input.inserts[0];
-    var cbHole = withHole(cbInsert.holes[0], null, null, null, null, null, null, null, 14, null,
+    final baseCounterbored = ToolingCodec.copy(d);
+    final cbInsert = baseCounterbored.input.inserts[0];
+    final cbHole = withHole(cbInsert.holes[0], null, null, null, null, null, null, null, 14, null,
       {diameter: 12, depth: 4});
-    var cbInput = withInput(baseCounterbored.input, null, null, [withInsert(cbInsert, null, [cbHole])]);
-    var counterbored = withDoc(baseCounterbored, cbInput,
+    final cbInput = withInput(baseCounterbored.input, null, null, [withInsert(cbInsert, null, [cbHole])]);
+    final counterbored = withDoc(baseCounterbored, cbInput,
       withSetup(baseCounterbored.setup, ToolingCodec.inputFingerprint(cbInput)));
     options = withPlateOptions(options, null, [withScrewStock(options.screwStock[0], [30, 32])]);
-    var bored = materia.tooling.casting.InsertFixturePlanner.plate(counterbored, options);
+    final bored = materia.tooling.casting.InsertFixturePlanner.plate(counterbored, options);
     check(bored.sites[0].screwLength == 32 && bored.sites[0].insertion >= 12,
       "carrier screw selection reaches full engagement beyond the source counterbore");
     options = withPlateOptions(options, null, [withScrewStock(options.screwStock[0], [30], 4)]);
@@ -796,37 +804,37 @@ class ToolingTests {
     options = withPlateOptions(options, null, [withScrewStock(options.screwStock[0], [25, 35], 28)]);
     materia.tooling.casting.InsertFixturePlanner.validatePlate(plan);
     check(plan.options.screwStock[0].lengths.length == 3, "fixture keeps a detached copy of declared stock choices");
-    var mutatedPlan = withPlatePlan(plan, [withPlateSite(plan.sites[0], 35)]);
+    final mutatedPlan = withPlatePlan(plan, [withPlateSite(plan.sites[0], 35)]);
     rejects(() -> materia.tooling.casting.InsertFixturePlanner.validatePlate(mutatedPlan),
       "Insert fixture plan differs");
     rejects(() -> materia.tooling.casting.InsertFixturePlanner.plate(d, options), "No stock fixture screw satisfies");
     options = withPlateOptions(options, ["seat", "seat"], [withScrewStock(options.screwStock[0], [30])]);
     rejects(() -> materia.tooling.casting.InsertFixturePlanner.plate(d, options), "Duplicate fixture insert");
     options = withPlateOptions(options, ["seat"]);
-    var baseSide = materia.casting.InsertHole.InsertHoleCodec
+    final baseSide = materia.casting.InsertHole.InsertHoleCodec
       .snapshot(CanonicalJson.toJsonValue([hole]))[0];
-    var side = withHole(baseSide, "side.service", F.fromRotationMatrix(20, 0, 10, [0, 0, -1, 0, 1, 0, 1, 0, 0]),
+    final side = withHole(baseSide, "side.service", F.fromRotationMatrix(20, 0, 10, [0, 0, -1, 0, 1, 0, 1, 0, 0]),
       null, 12, null, null, null, 10);
     d.input.inserts[0].holes.push(side);
     TestInsertHoles.beforeCasting(d.input.inserts[0]);
     d = withDoc(d, null, withSetup(d.setup, ToolingCodec.inputFingerprint(d.input)));
-    var withMask = materia.tooling.casting.InsertFixturePlanner.plate(d, options);
+    final withMask = materia.tooling.casting.InsertFixturePlanner.plate(d, options);
     check(withMask.sites.length == 1 && withMask.masks.length == 1
       && withMask.masks[0].protection.sourceHoleId == side.id,
       "unused source hole retains protection, including a valid derived ID for a dotted hole ID");
-    var emptyInsert = withInsert(d.input.inserts[0], null, []);
+    final emptyInsert = withInsert(d.input.inserts[0], null, []);
     TestInsertHoles.beforeCasting(emptyInsert);
-    var emptyInput = withInput(d.input, null, null, [emptyInsert]);
+    final emptyInput = withInput(d.input, null, null, [emptyInsert]);
     d = withDoc(d, emptyInput, withSetup(d.setup, ToolingCodec.inputFingerprint(emptyInput)));
-    var absent = materia.tooling.casting.InsertFixturePlanner.plate(d, options);
+    final absent = materia.tooling.casting.InsertFixturePlanner.plate(d, options);
     check(absent.sites.length == 0 && absent.changeRequests.length == 1
       && absent.validation.count(row -> row.rule == "tooling.fixture.source-hole.seat") == 1,
       "missing source thread blocks fixture without inventing a hole");
   }
 
   static function nominalProduct():Void {
-    var baseDoc = fixture();
-    var product:CatalogueInsert = {
+    final baseDoc = fixture();
+    final product:CatalogueInsert = {
       manufacturer: "fixture supplier",
       reference: "fixture-insert",
       revision: "fixture-v1",
@@ -837,28 +845,28 @@ class ToolingTests {
       evidence: []
     };
     function docWithProduct(p:CatalogueInsert):ToolingDocument {
-      var input = withInput(baseDoc.input, null, null,
+      final input = withInput(baseDoc.input, null, null,
         [withInsert(baseDoc.input.inserts[0], null, null, Catalogue(p))]);
       return withDoc(baseDoc, input, withSetup(baseDoc.setup, ToolingCodec.inputFingerprint(input)));
     }
     var document = docWithProduct(product);
-    var review = ToolingReview.inspect(document);
+    final review = ToolingReview.inspect(document);
     check(review.count(row -> row.ruleId == "tooling.insert.geometry.seat" && row.status == "pending") == 1,
       "input review retains nominal product geometry as pending");
-    var source = materia.tooling.casting.CastingMoldPlanner.sourceSupport(document.input);
+    final source = materia.tooling.casting.CastingMoldPlanner.sourceSupport(document.input);
     check(!materia.tooling.ToolingValidation.ToolingReadiness.evaluate(source).ready,
       "exactly supported box geometry does not clear nominal product qualification");
-    var fingerprint = ToolingCodec.inputFingerprint(document.input);
+    final fingerprint = ToolingCodec.inputFingerprint(document.input);
     document = docWithProduct(withCatalogue(product, "different-fixture-product"));
     check(ToolingCodec.inputFingerprint(document.input) != fingerprint,
       "product identity enters the source fingerprint");
     document = docWithProduct(withCatalogue(product, null, "fixture-v2"));
     check(ToolingCodec.inputFingerprint(document.input) != fingerprint,
       "catalogue revision enters the source fingerprint");
-    var badPolicyInput = withInput(baseDoc.input, null, null,
+    final badPolicyInput = withInput(baseDoc.input, null, null,
       [withInsert(baseDoc.input.inserts[0], null, null,
       Catalogue(withCatalogue(product, null, null, "other-policy")))]);
-    var badPolicyDoc = withDoc(baseDoc, badPolicyInput, baseDoc.setup);
+    final badPolicyDoc = withDoc(baseDoc, badPolicyInput, baseDoc.setup);
     rejects(() -> ToolingCodec.copy(badPolicyDoc), "Catalogue insert hole policy differs from product declaration");
     document = docWithProduct(product);
     runtime.DynamicAccess.setField(document.input.inserts[0], "origin", null);
@@ -866,7 +874,7 @@ class ToolingTests {
   }
 
   public static function fixture():ToolingDocument {
-    var input:CastingToolingInput = {
+    final input:CastingToolingInput = {
       id: "sample-foundation",
       revision: 1,
       lengthUnit: ToolingLengthUnit.Millimetres,
@@ -932,7 +940,7 @@ class ToolingTests {
       }]
     };
     TestInsertHoles.beforeCasting(input.inserts[0]);
-    var stock:PanelStockSpec = {
+    final stock:PanelStockSpec = {
       materialSpec: "melamine-faced particleboard, study",
       nominalThickness: 18,
       measuredThickness: 17.8,
@@ -943,12 +951,12 @@ class ToolingTests {
       allowedRotations: [0, 90],
       directionConstraint: StockDirection.Free
     };
-    var formerStocks = [stock];
+    final formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var thicker = withStock(ToolingCodec.stockSnapshot(CanonicalJson.toJsonValue(stock)), 25, 25);
+      final thicker = withStock(ToolingCodec.stockSnapshot(CanonicalJson.toJsonValue(stock)), 25, 25);
       formerStocks.push(thicker);
     }
-    var recipe:ToolingRecipe = {
+    final recipe:ToolingRecipe = {
       former: {
         pocketScrew: {diameterMm: 4, lengthMm: 30, jigAngleDegrees: 15, edgeDistanceMm: 20, maximumPitchMm: 100},
         stocks: formerStocks,
@@ -1038,25 +1046,25 @@ class ToolingTests {
   }
 
   static function withdrawalTie():Void {
-    var baseDoc = fixture();
-    var baseFeatures = baseDoc.input.features.filter(f -> f.kind
+    final baseDoc = fixture();
+    final baseFeatures = baseDoc.input.features.filter(f -> f.kind
       == materia.casting.CastingFeature.CastingFeatureKind.InsertRecess);
-    var through = materia.casting.CastingPatterns.box("through-opening",
+    final through = materia.casting.CastingPatterns.box("through-opening",
       ServiceOpening,
       [materia.casting.CastingPatterns.face("body.z-min"), materia.casting.CastingPatterns.face("body.z-max")],
       20,
       20,
       100);
-    var badThrough = withFeature(through, null, null, withDraft(through.draft, null, {x: 1, y: 0, z: 0}));
-    var badInput = withInput(baseDoc.input, null, baseFeatures.concat([badThrough]));
+    final badThrough = withFeature(through, null, null, withDraft(through.draft, null, {x: 1, y: 0, z: 0}));
+    final badInput = withInput(baseDoc.input, null, baseFeatures.concat([badThrough]));
     var d = withDoc(baseDoc, badInput, withSetup(baseDoc.setup, ToolingCodec.inputFingerprint(badInput)));
     rejects(() -> ToolingCodec.copy(d), "Ambiguous feature withdrawal");
-    var goodThrough = withFeature(through, null, null, withDraft(through.draft, null, {x: 0, y: 0, z: -1}));
-    var goodInput = withInput(baseDoc.input, null, baseFeatures.concat([goodThrough]));
+    final goodThrough = withFeature(through, null, null, withDraft(through.draft, null, {x: 0, y: 0, z: -1}));
+    final goodInput = withInput(baseDoc.input, null, baseFeatures.concat([goodThrough]));
     d = withDoc(baseDoc, goodInput, withSetup(baseDoc.setup, ToolingCodec.inputFingerprint(goodInput)));
-    var nominated = materia.tooling.casting.CastingStrategies.resolve(ToolingCodec.copy(d));
-    var expected = materia.assembly.AssemblyFrames.transformVector(d.setup.sourceToMold, 0, 0, -1);
-    var actual = nominated[0].withdrawal;
+    final nominated = materia.tooling.casting.CastingStrategies.resolve(ToolingCodec.copy(d));
+    final expected = materia.assembly.AssemblyFrames.transformVector(d.setup.sourceToMold, 0, 0, -1);
+    final actual = nominated[0].withdrawal;
     check(actual != null
       && Math.abs(actual.x - expected.x) + Math.abs(actual.y - expected.y) + Math.abs(actual.z - expected.z) < 1e-8,
       "source axis chooses the intended end and follows the source-to-mold orientation without an ID-keyed override");
@@ -1065,21 +1073,21 @@ class ToolingTests {
   }
 
   static function vocabularyRoundTrips():Void {
-    var d = fixture();
+    final d = fixture();
     for (role in materia.casting.InsertSpec.InsertRoles.values()) {
-      var input = withInput(d.input, null, null,
+      final input = withInput(d.input, null, null,
         [withInsert(d.input.inserts[0], null, null, null, null, null, null, role)]);
       check(ToolingCodec.decodeInput(ToolingCodec.encodeInput(input)).inserts[0].role == role,
         "Every insert role token survives the source codec");
     }
     for (finish in materia.casting.InsertSpec.InsertFinishes.values()) {
-      var input = withInput(d.input, null, null,
+      final input = withInput(d.input, null, null,
         [withInsert(d.input.inserts[0], null, null, null, null, null, null, null, finish)]);
       check(ToolingCodec.decodeInput(ToolingCodec.encodeInput(input)).inserts[0].finish == finish,
         "Every insert finish token survives the source codec");
     }
     for (grade in materia.casting.InsertMaterial.InsertMaterials.values()) {
-      var material = materia.casting.InsertMaterial.InsertMaterials.specification(grade);
+      final material = materia.casting.InsertMaterial.InsertMaterials.specification(grade);
       check(materia.casting.InsertMaterial.InsertMaterials
         .snapshot(CastingRecordCodec.parseJsonValue(CanonicalJson.write(material)))
         .grade
@@ -1103,7 +1111,8 @@ class ToolingTests {
           materia.casting.CastingFeature.CastingGeometrySolid.Insert(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(10,
           10, 10)))));
       }
-      var round = materia.casting.CastingFeatureCodec.decode(materia.casting.CastingFeatureCodec.encode([feature]))[0];
+      final round =
+        materia.casting.CastingFeatureCodec.decode(materia.casting.CastingFeatureCodec.encode([feature]))[0];
       check(round.kind == kind
         && round.adjustable.length == materia.casting.CastingFeature.CastingDimensions.values().length,
         "Feature kinds and adjustable dimension tokens survive the source codec");
@@ -1112,7 +1121,7 @@ class ToolingTests {
       .casting.CastingStrategies.StrategyOpenings.values()) {
       for (axis in materia.tooling.casting.CastingStrategies.WithdrawalAxes.values()) {
         for (strategy in materia.tooling.casting.CastingSetup.CoreStrategies.values()) {
-          var round = materia.tooling.casting.CastingStrategies.snapshotRules(CanonicalJson.toJsonValue([{
+          final round = materia.tooling.casting.CastingStrategies.snapshotRules(CanonicalJson.toJsonValue([{
             kind: "lightening",
             opening: (opening: String),
             strategy: (strategy: String),
@@ -1128,8 +1137,10 @@ class ToolingTests {
   }
 
   static function fixtureEnds():Void {
-    var d = fixture(), baseInsert = d.input.inserts[0], baseHole = baseInsert.holes[0];
-    var hole = withHole(baseHole, null, F.identity(), 5, 12, Blind, {
+    final d = fixture();
+    final baseInsert = d.input.inserts[0];
+    final baseHole = baseInsert.holes[0];
+    final hole = withHole(baseHole, null, F.identity(), 5, 12, Blind, {
       designation: "M6",
       majorDiameter: 6,
       pitch: 1,
@@ -1142,25 +1153,26 @@ class ToolingTests {
       minEngagement: 7.8,
       minTipGap: 1
     }));
-    var insert = withInsert(baseInsert, null, [hole]);
+    final insert = withInsert(baseInsert, null, [hole]);
     TestInsertHoles.beforeCasting(insert);
-    var face = materia.tooling.casting.InsertFixturePlanner.mountingFace(insert, F.identity(), d.recipe.hardware);
-    var normal = F.transformVector(face, 0, 0, 1);
+    final face = materia.tooling.casting.InsertFixturePlanner.mountingFace(insert, F.identity(), d.recipe.hardware);
+    final normal = F.transformVector(face, 0, 0, 1);
     check(Math.abs(face.z - insert.pose.z) < 1e-8 && normal.z < -1 + 1e-8,
       "A source underside thread selects the actual negative end, without moving the steel or hole");
     check(materia.tooling.casting.InsertFixturePlanner.physicalEnd(insert, F.identity(), face),
       "The selected fixture plane is a physical source end");
-    var moved = F.compose(F.translation(0, 0, 1), face);
+    final moved = F.compose(F.translation(0, 0, 1), face);
     check(!materia.tooling.casting.InsertFixturePlanner.physicalEnd(insert, F.identity(), moved),
       "An interior plane cannot be credited as a source contact face");
-    var socket = materia.casting.InsertSpec.InsertBody.CrimpedSocket(materia.casting.CastingSolid.Cylinder(8, 20),
+    final socket = materia.casting.InsertSpec.InsertBody.CrimpedSocket(materia.casting.CastingSolid.Cylinder(8, 20),
       {length: 25, width: 11, thickness: 2.2, wave: 1.4, blend: 0.5});
-    var ends = materia.casting.InsertSpec.InsertBodyCodec.planarEndFrames(socket);
+    final ends = materia.casting.InsertSpec.InsertBodyCodec.planarEndFrames(socket);
     check(ends.length == 1 && ends[0].z == 45, "A crimped retention tail does not invent a planar back receiver");
   }
 
   static function releaseContract():Void {
-    var source = fixture(), restored = ToolingCodec.decode(ToolingCodec.encode(source));
+    final source = fixture();
+    var restored = ToolingCodec.decode(ToolingCodec.encode(source));
     check(restored.recipe.releaseSystem.sealer.coats == 2 && restored.recipe.releaseSystem.agent.coats == 5,
       "The complete source codec stores the declared release coat counts");
     check(switch restored.recipe.releaseSystem.agent.drySeconds {
@@ -1169,14 +1181,14 @@ class ToolingTests {
       default:
         false;
     }, "Manufacturer timing remains an explicit unresolved source input after JSON roundtrip");
-    var before = ToolingCodec.recipeFingerprint(source.recipe);
+    final before = ToolingCodec.recipeFingerprint(source.recipe);
     restored = withDoc(restored, null, null, withRecipe(restored.recipe, null, null, null, null, null, null,
       withReleaseSystem(restored.recipe.releaseSystem,
       withReleaseAgent(restored.recipe.releaseSystem.agent, restored.recipe.releaseSystem.agent.coats + 1))));
     check(ToolingCodec.recipeFingerprint(restored.recipe) != before,
       "Release process changes enter the recipe fingerprint");
-    var raw = ToolingCodec.documentRecord(source);
-    var badRecipe = CastingRecordCodec.withField(CastingRecordCodec.withoutField(CastingRecordCodec.field(raw,
+    final raw = ToolingCodec.documentRecord(source);
+    final badRecipe = CastingRecordCodec.withField(CastingRecordCodec.withoutField(CastingRecordCodec.field(raw,
       "recipe"), "releaseSystem"),
       "releaseSpec", "legacy placeholder");
     rejects(() -> ToolingCodec.snapshot(CastingRecordCodec.withField(raw, "recipe", badRecipe)),
@@ -1184,39 +1196,40 @@ class ToolingTests {
   }
 
   static function fixtureReceiverContract():Void {
-    var source = fixture(), before = ToolingCodec.recipeFingerprint(source.recipe);
+    var source = fixture();
+    final before = ToolingCodec.recipeFingerprint(source.recipe);
     for (choice in [
       materia.tooling.ToolingRecipe.FixtureReceiver.IndependentDatums,
       materia.tooling.ToolingRecipe.FixtureReceiver.PanelWhenCoplanar
     ]) {
       source = withDoc(source, null, null, withRecipe(source.recipe, null, null, null, null,
         withHardware(source.recipe.hardware, choice)));
-      var restored = ToolingCodec.decode(ToolingCodec.encode(source));
+      final restored = ToolingCodec.decode(ToolingCodec.encode(source));
       check(restored.recipe.hardware.fixtureReceiver == choice, "Fixture receiver choices survive the source boundary");
     }
     check(ToolingCodec.recipeFingerprint(source.recipe) != before,
       "Fixture receiver selection enters the recipe fingerprint");
-    var raw = ToolingCodec.documentRecord(source);
-    var recipe = CastingRecordCodec.requireObject(CastingRecordCodec.jsonField(raw,
+    final raw = ToolingCodec.documentRecord(source);
+    final recipe = CastingRecordCodec.requireObject(CastingRecordCodec.jsonField(raw,
       "recipe") ?? throw "missing recipe");
-    var hardware = CastingRecordCodec.requireObject(CastingRecordCodec.jsonField(recipe, "hardware")
+    final hardware = CastingRecordCodec.requireObject(CastingRecordCodec.jsonField(recipe, "hardware")
       ?? throw "missing hardware");
-    var badHardware = CastingRecordCodec.withField(hardware, "fixtureReceiver", "unknown");
+    final badHardware = CastingRecordCodec.withField(hardware, "fixtureReceiver", "unknown");
     rejects(() -> ToolingCodec.snapshot(CastingRecordCodec.withField(raw, "recipe",
       CastingRecordCodec.withField(recipe, "hardware", badHardware))), "Unknown fixture receiver");
-    var noReceiverRecipe = CastingRecordCodec.withField(recipe, "hardware",
+    final noReceiverRecipe = CastingRecordCodec.withField(recipe, "hardware",
       CastingRecordCodec.withoutField(hardware, "fixtureReceiver"));
     rejects(() -> ToolingCodec.snapshot(CastingRecordCodec.withField(raw, "recipe", noReceiverRecipe)),
       "fixtureReceiver");
   }
 
   static function insertEnvelopeRecords():Void {
-    var baseDoc = fixture();
-    var source = withInsert(baseDoc.input.inserts[0],
+    final baseDoc = fixture();
+    final source = withInsert(baseDoc.input.inserts[0],
       materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(40, 20)));
-    var document = withDoc(baseDoc, withInput(baseDoc.input, null, null, [source]));
-    var before = ToolingCodec.canonical(source);
-    var region = materia.tooling.casting.MoldRegions.insert(document, source.id);
+    final document = withDoc(baseDoc, withInput(baseDoc.input, null, null, [source]));
+    final before = ToolingCodec.canonical(source);
+    final region = materia.tooling.casting.MoldRegions.insert(document, source.id);
     check(materia.tooling.casting.MoldRegions.boxes(region) == null,
       "Round steel envelopes never become rectangular material");
     switch region {
@@ -1255,9 +1268,9 @@ class ToolingTests {
     fixtureFaces();
     fixturePanelFaces();
     if (std.process.Environment.variable("TOOLING_ONLY") == "castability") {
-      var baseDoc = fixture();
-      var document = withDoc(baseDoc, null, null, withRecipe(baseDoc.recipe, null, null, null, null, null, 2)); // Same mold fixture as CastingMoldTests.run.
-      var plan = materia.tooling.casting.CastingMoldPlanner.plan(document, CastingMoldTests.options(document));
+      final baseDoc = fixture();
+      final document = withDoc(baseDoc, null, null, withRecipe(baseDoc.recipe, null, null, null, null, null, 2)); // Same mold fixture as CastingMoldTests.run.
+      final plan = materia.tooling.casting.CastingMoldPlanner.plan(document, CastingMoldTests.options(document));
       CastabilityTests.run(plan, SpecFixtures.process());
       return;
     }
@@ -1267,17 +1280,19 @@ class ToolingTests {
     sharedFixturePlate();
     unresolvedStockFixing();
     nominalProduct();
-    var original = fixture(), encoded = ToolingCodec.encode(original), decoded = ToolingCodec.decode(encoded);
+    final original = fixture();
+    final encoded = ToolingCodec.encode(original);
+    var decoded = ToolingCodec.decode(encoded);
     check(ToolingCodec.encode(decoded) == encoded, "canonical roundtrip");
-    var detachedSource = ToolingCodec.encodeInput(original.input);
+    final detachedSource = ToolingCodec.encodeInput(original.input);
     check(ToolingCodec.encodeInput(ToolingCodec.decodeInput(detachedSource)) == detachedSource,
       "detached casting source uses the same strict input records");
-    var sourceRecord = JsonEdit.set(CastingRecordCodec.parseJsonValue(detachedSource), "version",
+    final sourceRecord = JsonEdit.set(CastingRecordCodec.parseJsonValue(detachedSource), "version",
       ToolingCodec.VERSION - 1);
     rejects(() -> ToolingCodec.decodeInput(CanonicalJson.write(sourceRecord)),
       "Unsupported tooling source format or version");
-    var stored = CastingRecordCodec.parseJsonValue(encoded),
-      storedInsert = JsonEdit.at(stored, "document.input.inserts.0");
+    final stored = CastingRecordCodec.parseJsonValue(encoded);
+    final storedInsert = JsonEdit.at(stored, "document.input.inserts.0");
     check(JsonEdit.at(storedInsert, "body.kind").asText() == "primitive"
       && JsonEdit.at(storedInsert, "body.solid.kind").asText() == "box"
       && JsonEdit.at(storedInsert, "body.solid.width").asNumber() == 40
@@ -1285,14 +1300,14 @@ class ToolingTests {
       && !CastingRecordCodec.has(storedInsert, "depth")
       && !CastingRecordCodec.has(storedInsert, "height"),
       "one neutral body encoding without duplicate insert dimensions");
-    var widened = JsonEdit.set(stored, "document.input.inserts.0.width", 40);
+    final widened = JsonEdit.set(stored, "document.input.inserts.0.width", 40);
     rejects(() -> ToolingCodec.decode(CanonicalJson.write(widened)), "Unknown insert field: width");
-    var baseStock = fixture();
-    var groundMat = materia.casting.InsertMaterial.InsertMaterials.specification(C45Ground);
+    final baseStock = fixture();
+    final groundMat = materia.casting.InsertMaterial.InsertMaterials.specification(C45Ground);
     var stock = withDoc(baseStock, withInput(baseStock.input, null, null,
       [withInsert(baseStock.input.inserts[0], null, null, null, null, groundMat)]));
     rejects(() -> ToolingCodec.copyInput(stock.input), "Insert manufacturing grade differs from source stock");
-    var stockOrigin:InsertOrigin = switch stock.input.inserts[0].origin {
+    final stockOrigin:InsertOrigin = switch stock.input.inserts[0].origin {
       case Fabricated(manufacturing):
         Fabricated(withManufacturing(manufacturing, stock.input.inserts[0].material));
       case Catalogue(_):
@@ -1302,20 +1317,20 @@ class ToolingTests {
       [withInsert(stock.input.inserts[0], null, null, stockOrigin)]));
     check(ToolingCodec.inputFingerprint(stock.input) != ToolingCodec.inputFingerprint(original.input),
       "insert stock condition enters the source fingerprint");
-    var boreRules = decoded.input.inserts[0].holes[0].limits;
+    final boreRules = decoded.input.inserts[0].holes[0].limits;
     check(boreRules.threaded == null && !CastingRecordCodec.has(boreRules, "minEngagement"),
       "plain bores carry no placeholder engagement or tip-gap rules");
     check(decoded.input.features[0].id == "insert-seat", "features canonicalized by ID");
     check(original.input.features[0].id == "pocket", "canonicalization does not reorder caller arrays");
     check(decoded.input.inserts[0].holes[0].diameter == 8 && decoded.input.inserts[0].positionTolerance == 0.01,
       "insert manufacturing interfaces survive roundtrip");
-    var top = F.transformPoint(decoded.setup.sourceToMold, 0, 0, 100);
+    final top = F.transformPoint(decoded.setup.sourceToMold, 0, 0, 100);
     check(Math.abs(top.z) < 1e-9, "setup maps rail-side source top to bed");
     check(decoded.input.features[1].geometry.pose.z == -1
       && materia.casting.CastingFeature.CastingGeometrySolids.height(decoded.input.features[1].geometry.solid) == 61,
       "design-cut extensions preserved, not misrepresented as clipped cavity sizes");
-    var decodedEnvelope0 = decoded.input.envelope[0];
-    var decodedProfile = decodedEnvelope0.profile.copy();
+    final decodedEnvelope0 = decoded.input.envelope[0];
+    final decodedProfile = decodedEnvelope0.profile.copy();
     decodedProfile[0] = {x: -999, y: decodedProfile[0].y};
     decoded = withDoc(decoded, withInput(decoded.input,
       [withPrism(decodedEnvelope0, decodedProfile)],
@@ -1326,21 +1341,22 @@ class ToolingTests {
     check(original.input.envelope[0].profile[0].x == -100
       && original.input.inserts[0].pose.x == 80 && original.recipe.core.evidence.length == 0,
       "nested snapshots are detached");
-    var ordered = fixture(), fingerprint = ToolingCodec.documentFingerprint(ordered);
+    var ordered = fixture();
+    final fingerprint = ToolingCodec.documentFingerprint(ordered);
     ordered.input.features.reverse();
     check(ToolingCodec.documentFingerprint(ordered) == fingerprint,
       "named collection order does not change fingerprint");
-    var before = ToolingCodec.recipeFingerprint(ordered.recipe);
+    final before = ToolingCodec.recipeFingerprint(ordered.recipe);
     var defaults = fixture();
 
     var rules = materia.tooling.casting.CastingStrategies.resolve(ToolingCodec.copy(defaults));
     check(rules.length == 1 && rules[0].strategy == SacrificialEPS,
       "recipe rules select lightening cores without feature-ID tables");
-    var defaultFeatures = [
+    final defaultFeatures = [
       for (feature in defaults.input.features) feature.id == "pocket"
         ? withFeature(feature, ServiceOpening) : feature
     ];
-    var defaultInput = withInput(defaults.input, null, defaultFeatures);
+    final defaultInput = withInput(defaults.input, null, defaultFeatures);
     defaults = withDoc(defaults, defaultInput, withSetup(defaults.setup, ToolingCodec.inputFingerprint(defaultInput)));
     rules = materia.tooling.casting.CastingStrategies.resolve(ToolingCodec.copy(defaults));
     check(rules[0].strategy == ReusableFormer && rules[0].withdrawal != null && rules[0].withdrawal.z == 1,
@@ -1348,26 +1364,26 @@ class ToolingTests {
     ordered = withDoc(ordered, null, null,
       withRecipe(ordered.recipe, null, null, withStock(ordered.recipe.panel, null, 17.6)));
     check(ToolingCodec.recipeFingerprint(ordered.recipe) != before, "measured stock changes recipe fingerprint");
-    var size = materia.casting.CastingFeature.CastingGeometrySolids.box(ordered.input.features[1].geometry.solid,
+    final size = materia.casting.CastingFeature.CastingGeometrySolids.box(ordered.input.features[1].geometry.solid,
       "pocket");
-    var resizedFeature = withFeature(ordered.input.features[1], null, withGeometry(ordered.input.features[1].geometry,
+    final resizedFeature = withFeature(ordered.input.features[1], null, withGeometry(ordered.input.features[1].geometry,
       materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Box(size.width,
       size.depth, size.height + 1))));
     ordered = withDoc(ordered, withInput(ordered.input, null, [ordered.input.features[0], resizedFeature]));
     rejects(() -> ToolingCodec.encode(ordered), "Stale tooling setup");
     ordered = withDoc(ordered, null, withSetup(ordered.setup, ToolingCodec.inputFingerprint(ordered.input)));
     check(ToolingCodec.encode(ordered) != "", "explicitly rebind setup to updated source");
-    var baseAntipodal = fixture();
-    var antipodalFeature = withFeature(baseAntipodal.input.features[1], null,
+    final baseAntipodal = fixture();
+    final antipodalFeature = withFeature(baseAntipodal.input.features[1], null,
       withGeometry(baseAntipodal.input.features[1].geometry, null,
       withFrame(baseAntipodal.input.features[1].geometry.pose, null, null, -1)));
-    var antipodalInput = withInput(baseAntipodal.input, null, [baseAntipodal.input.features[0], antipodalFeature]);
-    var antipodal = withDoc(baseAntipodal, antipodalInput,
+    final antipodalInput = withInput(baseAntipodal.input, null, [baseAntipodal.input.features[0], antipodalFeature]);
+    final antipodal = withDoc(baseAntipodal, antipodalInput,
       withSetup(baseAntipodal.setup, ToolingCodec.inputFingerprint(antipodalInput)));
     check(ToolingCodec.encode(antipodal) != "", "antipodal quaternions describe the same insert pose");
 
     function corrupt(edit:(std.json.JsonValue) -> std.json.JsonValue, expected:String):Void {
-      var raw = edit(stored);
+      final raw = edit(stored);
       rejects(() -> ToolingCodec.decode(CanonicalJson.write(raw)), expected);
     }
     corrupt(r -> JsonEdit.set(r, "version", 7), "Unsupported tooling format");
@@ -1387,29 +1403,29 @@ class ToolingTests {
       "Duplicate casting feature");
     corrupt(r -> JsonEdit.set(r, "document.input.features.0.owner", "missing"), "Invalid insert reference");
     corrupt(r -> {
-      var x = JsonEdit.at(r, "document.input.features.0.geometry.pose.x").asNumber()
-        ?? throw new Exception("Missing feature position");
+      final x = JsonEdit.at(r, "document.input.features.0.geometry.pose.x").asNumber()
+        ?? throw Exception("Missing feature position");
       return JsonEdit.set(r, "document.input.features.0.geometry.pose.x", x + 1);
     }, "does not match insert");
     corrupt(r -> {
-      var moved = JsonEdit.set(r, "document.input.features.0.geometry.pose.qx", Math.sin(0.00005));
+      final moved = JsonEdit.set(r, "document.input.features.0.geometry.pose.qx", Math.sin(0.00005));
       return JsonEdit.set(moved, "document.input.features.0.geometry.pose.qw", Math.cos(0.00005));
     }, "does not match insert");
     corrupt(r -> JsonEdit.set(r, "document.input.features.1.kind", "hole"), "Unknown casting feature kind");
     corrupt(r -> JsonEdit.set(r, "document.input.features.1.owner", 17), "Invalid casting text");
     corrupt(r -> JsonEdit.editList(r, "document.input.features", features -> features.splice(0, 1)), "Missing recess");
     corrupt(r -> {
-      var moved = JsonEdit.set(r, "document.input.inserts.0.holes.0.diameter", 40);
+      final moved = JsonEdit.set(r, "document.input.inserts.0.holes.0.diameter", 40);
       return JsonEdit.set(moved, "document.input.inserts.0.holes.0.clearanceDiameter", 40);
     }, "bore consumes");
     corrupt(r -> JsonEdit.set(r, "document.input.inserts.0.role", "unrecognized"), "Invalid insert role");
     corrupt(r -> JsonEdit.set(r, "document.input.inserts.0.finish", "ground after casting"), "Invalid insert finish");
-    corrupt(r -> JsonEdit.set(r, "document.input.envelope", new Array<Any>()), "needs an envelope");
+    corrupt(r -> JsonEdit.set(r, "document.input.envelope", Array<Any>()), "needs an envelope");
     corrupt(r -> JsonEdit.set(r, "document.input.envelope",
       [for (_ in 0...513) JsonEdit.at(r, "document.input.envelope.0")]), "Too many tooling records");
-    corrupt(r -> JsonEdit.set(r, "document.recipe.featureRules", new Array<Any>()),
+    corrupt(r -> JsonEdit.set(r, "document.recipe.featureRules", Array<Any>()),
       "Missing or duplicate recipe strategy rule");
-    corrupt(r -> JsonEdit.set(r, "document.setup.features", new Array<Any>()), "Unknown setup field: features");
+    corrupt(r -> JsonEdit.set(r, "document.setup.features", Array<Any>()), "Unknown setup field: features");
     corrupt(r -> JsonEdit.set(r, "document.recipe.featureRules.0.strategy", "guess"), "Invalid casting rule strategy");
     corrupt(r -> JsonEdit.set(r, "document.recipe.panel.thicknessVariation", 18), "variation consumes");
     corrupt(r -> JsonEdit.set(r, "document.recipe.panel.coatedFace", "up"), "Invalid coated face");
@@ -1431,7 +1447,7 @@ class ToolingTests {
     rejects(() -> ToolingCodec.decode("".padStart(ToolingCodec.MAX_TEXT_BYTES + 1, "x")), "exceeds size limit");
     rejects(() -> ToolingCodec.decode("".padStart((ToolingCodec.MAX_TEXT_BYTES / 2).toInt() + 1, "é")),
       "exceeds size limit");
-    var baseInvalid = fixture();
+    final baseInvalid = fixture();
     var invalid = withDoc(baseInvalid,
       withInput(baseInvalid.input, [withPrism(baseInvalid.input.envelope[0], null, Math.NaN)]));
     rejects(() -> ToolingCodec.encode(invalid), "finite tooling number");
@@ -1439,8 +1455,8 @@ class ToolingTests {
       withInput(invalid.input, [withPrism(invalid.input.envelope[0], null, Math.POSITIVE_INFINITY)]));
     rejects(() -> ToolingCodec.inputFingerprint(invalid.input), "finite tooling number");
 
-    var review = ToolingReview.inspect(fixture());
-    var pendingRules = [for (diagnostic in review) if (diagnostic.status == "pending") diagnostic.ruleId];
+    final review = ToolingReview.inspect(fixture());
+    final pendingRules = [for (diagnostic in review) if (diagnostic.status == "pending") diagnostic.ruleId];
     for (rule in ["tooling.geometry", "tooling.process", "tooling.loads", "tooling.core-stock"]) {
       check(pendingRules.contains(rule),
         "unknown qualification remains pending: " + rule);
@@ -1449,11 +1465,11 @@ class ToolingTests {
       check(pendingRules.contains("tooling.insert.anchorage." + insert.id + ".source"),
         "undeclared source anchorage remains pending: " + insert.id);
     }
-    var unsupported = ToolingTestRules.first(fixture(), Unsupported, null);
+    final unsupported = ToolingTestRules.first(fixture(), Unsupported, null);
     check(ToolingReview.inspect(unsupported).count(d -> d.status == "unsupported") == 1,
       "explicit unsupported strategy survives serialization and review");
     var reusable = ToolingTestRules.first(fixture(), ReusableFormer, {x: 0, y: 0, z: 1});
-    var restoredDirection = materia.tooling.casting.CastingStrategies
+    final restoredDirection = materia.tooling.casting.CastingStrategies
       .resolve(ToolingCodec.decode(ToolingCodec.encode(reusable)))[0].withdrawal;
     check(restoredDirection != null && restoredDirection.z == 1, "explicit reusable former direction");
     reusable = withDoc(reusable, null, null, withRecipe(reusable.recipe, null, null, null,

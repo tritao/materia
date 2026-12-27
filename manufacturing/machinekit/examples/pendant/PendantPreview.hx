@@ -15,16 +15,16 @@ class PendantPreview {
     return SceneArtifact.encode(PendantScene.build(savedDocument));
 
   public static function main():Void {
-    var bytes = preview();
+    final bytes = preview();
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/pendant/PendantPreview.hx").isOk()) {
-      var parent = ({var _p = std.fs.Path.of(root).parent();
+      final parent = ({final _p = std.fs.Path.of(root).parent();
       _p?.toString() ?? "";
       });
       if (parent == root || parent.length == 0) throw "Cannot locate pendant example repository";
       root = parent;
     }
-    var output = root + "/manufacturing/machinekit/examples/pendant/build";
+    final output = root + "/manufacturing/machinekit/examples/pendant/build";
     std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.write(output + "/pendant.scene", bytes).unwrap();
     println("Pendant scene written");

@@ -11,27 +11,19 @@ import std.Int64;
  * when it was accepted (zero/unknown until stamped).
  */
 class PointCloud {
-  public final frameId:String;
   public final points:Array<Vec3>;
-  public final sourceTimestampNs:Int64;
   public final receivedTimestampNs:Int64;
-  public final sourceClockId:String;
-  public final receivedClockId:String;
 
-  public function new(frameId:String,
+  public function new(public final frameId:String,
       points:Array<Vec3>,
-      sourceTimestampNs:Int64,
+      public final sourceTimestampNs:Int64,
       ?receivedTimestampNs:Int64,
-      sourceClockId:String = "unspecified",
-      receivedClockId:String = "robotkit.monotonic") {
+      public final sourceClockId:String = "unspecified",
+      public final receivedClockId:String = "robotkit.monotonic") {
     if (frameId == null || frameId == "") throw "PointCloud requires a non-empty frame id";
     if (points == null) throw "PointCloud requires a points array";
-    this.frameId = frameId;
     this.points = points.copy();
-    this.sourceTimestampNs = sourceTimestampNs;
     this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
-    this.sourceClockId = sourceClockId;
-    this.receivedClockId = receivedClockId;
   }
 
   public function size():Int return points.length;

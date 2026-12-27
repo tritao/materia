@@ -18,11 +18,11 @@ class SketchAnnotations {
    */
   public static function compute(sketch:ConstrainedSketch, solved:SolvedSketch, pixel:Float,
       ?moved:Map<String, Array<Float>>):Array<SketchAnnotation> {
-    final entities = new Map<String, SketchEntity>();
+    final entities = Map<String, SketchEntity>();
     for (entity in sketch.viewEntities()) entities.set(entity.id, entity);
     final result:Array<SketchAnnotation> = [];
     final centre = centreOf(sketch, solved);
-    final used = new Map<String, Int>();
+    final used = Map<String, Int>();
     for (constraint in sketch.viewConstraints()) {
       final made = annotate(constraint, entities, solved, pixel, centre, moved?.get(constraint.id));
       if (made == null) continue;
@@ -38,25 +38,32 @@ class SketchAnnotations {
   static function annotate(constraint:SketchConstraint, entities:Map<String, SketchEntity>, solved:SolvedSketch,
       pixel:Float,
       centre:Array<Float>, ?moved:Array<Float>):Null<AnnotationLayout> {
-    final mx = moved == null ? 0.0 : moved[0], my = moved == null ? 0.0 : moved[1];
-    final first = constraint.first, second = constraint.second;
+    final mx = moved == null ? 0.0 : moved[0];
+    final my = moved == null ? 0.0 : moved[1];
+    final first = constraint.first;
+    final second = constraint.second;
     final offset = STAND_OFF * pixel;
     switch constraint.kind {
       case "distance", "horizontalDistance", "verticalDistance":
-        final p = point(solved, first), q = second == null ? null : point(solved, second);
+        final p = point(solved, first);
+        final q = second == null ? null : point(solved, second);
         if (p == null || q == null) return null;
         return dimensionBetween(constraint, p, q, offset, solved, centre, mx, my);
       case "lineDistance":
-        final p = point(solved, first), line = second == null ? null : entities.get(second);
+        final p = point(solved, first);
+        final line = second == null ? null : entities.get(second);
         final lineSecond = line?.second;
         if (p == null || line == null || lineSecond == null) return null;
-        final a = point(solved, line.first), b = point(solved, lineSecond);
+        final a = point(solved, line.first);
+        final b = point(solved, lineSecond);
         if (a == null || b == null) return null;
-        final dx = b[0] - a[0], dy = b[1] - a[1], length = Math.sqrt(dx * dx + dy * dy);
+        final dx = b[0] - a[0];
+        final dy = b[1] - a[1];
+        final length = Math.sqrt(dx * dx + dy * dy);
         if (length < 1e-12) return null;
         final t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (length * length);
         final foot = [a[0] + dx * t, a[1] + dy * t];
-        return new AnnotationLayout((p[0] + foot[0]) / 2 + mx, (p[1] + foot[1]) / 2 + my, valueText(constraint, solved),
+        return AnnotationLayout((p[0] + foot[0]) / 2 + mx, (p[1] + foot[1]) / 2 + my, valueText(constraint, solved),
           [
             p[0],
             p[1],
@@ -68,11 +75,13 @@ class SketchAnnotations {
         if (circle == null) return null;
         final circleCentre = point(solved, circle.first);
         if (circleCentre == null) return null;
-        final r = solved.radius(first), c = Math.cos(Math.PI / 4), s = Math.sin(Math.PI / 4);
+        final r = solved.radius(first);
+        final c = Math.cos(Math.PI / 4);
+        final s = Math.sin(Math.PI / 4);
         final rim = [circleCentre[0] + r * c, circleCentre[1] + r * s];
         final from = constraint.kind == "diameter" ? [circleCentre[0] - r * c, circleCentre[1] - r * s] : circleCentre;
         final out = [rim[0] + offset * 0.6 * c + mx, rim[1] + offset * 0.6 * s + my];
-        return new AnnotationLayout(out[0], out[1], valueText(constraint, solved), [
+        return AnnotationLayout(out[0], out[1], valueText(constraint, solved), [
           from[0],
           from[1],
           rim[0],
@@ -89,9 +98,9 @@ class SketchAnnotations {
         final arcSecond = arc?.second;
         final arcThird = arc?.third;
         if (arc == null || arcSecond == null || arcThird == null) return null;
-        final arcCentre = point(solved, arc.first),
-          start = point(solved, arcSecond),
-          end = point(solved, arcThird);
+        final arcCentre = point(solved, arc.first);
+        final start = point(solved, arcSecond);
+        final end = point(solved, arcThird);
         if (arcCentre == null || start == null || end == null) return null;
         final r = solved.radius(first);
         var mid = Math.atan2(start[1] - arcCentre[1], start[0] - arcCentre[0]);
@@ -103,7 +112,7 @@ class SketchAnnotations {
         while (sweep <= 1e-12) sweep += 2 * Math.PI;
         mid += (arc.clockwise ? -1.0 : 1.0) * sweep / 2;
         final at = r + offset * 0.5;
-        return new AnnotationLayout(arcCentre[0] + at * Math.cos(mid) + mx, arcCentre[1] + at * Math.sin(mid) + my,
+        return AnnotationLayout(arcCentre[0] + at * Math.cos(mid) + mx, arcCentre[1] + at * Math.sin(mid) + my,
           valueText(constraint, solved), [], []);
       default:
     }
@@ -112,12 +121,12 @@ class SketchAnnotations {
     if (glyph == null) return null;
     final anchor = anchorOf(first, entities, solved, constraint.kind);
     if (anchor == null) return null;
-    return new AnnotationLayout(anchor[0], anchor[1], glyph, [], []);
+    return AnnotationLayout(anchor[0], anchor[1], glyph, [], []);
   }
 
   static function finish(constraint:SketchConstraint, made:AnnotationLayout, slot:Int):SketchAnnotation {
     final dimension = SketchConstraint.isDimension(constraint.kind);
-    return new SketchAnnotation(constraint.id, constraint.kind, dimension ? "" : made.text, dimension ? made.text : "",
+    return SketchAnnotation(constraint.id, constraint.kind, dimension ? "" : made.text, dimension ? made.text : "",
       dimension, constraint.reference,
       constraint.inactive, made.x, made.y, made.lines, made.curve, slot);
   }
@@ -144,8 +153,10 @@ class SketchAnnotations {
 
   /** The middle of the sketch's points: dimensions are placed on the side away from it. */
   static function centreOf(sketch:ConstrainedSketch, solved:SolvedSketch):Array<Float> {
-    var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY;
-    var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
     for (item in sketch.viewPoints()) {
       final at = point(solved, item.id);
       if (at == null) continue;
@@ -192,7 +203,7 @@ class SketchAnnotations {
       // Dimensions stand outside the drawing: above the points when they are in its upper half, else below.
       final up = (p[1] + q[1]) / 2 >= centre[1];
       final y = (up ? Math.max(p[1], q[1]) + offset : Math.min(p[1], q[1]) - offset) + my;
-      return new AnnotationLayout((p[0] + q[0]) / 2, y, text, [
+      return AnnotationLayout((p[0] + q[0]) / 2, y, text, [
         p[0],
         p[1],
         p[0],
@@ -210,7 +221,7 @@ class SketchAnnotations {
     if (constraint.kind == "verticalDistance") {
       final right = (p[0] + q[0]) / 2 >= centre[0];
       final x = (right ? Math.max(p[0], q[0]) + offset : Math.min(p[0], q[0]) - offset) + mx;
-      return new AnnotationLayout(x, (p[1] + q[1]) / 2, text, [
+      return AnnotationLayout(x, (p[1] + q[1]) / 2, text, [
         p[0],
         p[1],
         x,
@@ -225,16 +236,22 @@ class SketchAnnotations {
         q[1]
       ], []);
     }
-    final dx = q[0] - p[0], dy = q[1] - p[1], length = Math.sqrt(dx * dx + dy * dy);
-    var nx = length < 1e-12 ? 0.0 : -dy / length, ny = length < 1e-12 ? 1.0 : dx / length;
+    final dx = q[0] - p[0];
+    final dy = q[1] - p[1];
+    final length = Math.sqrt(dx * dx + dy * dy);
+    var nx = length < 1e-12 ? 0.0 : -dy / length;
+    var ny = length < 1e-12 ? 1.0 : dx / length;
     if ((((p[0] + q[0]) / 2 - centre[0]) * nx + ((p[1] + q[1]) / 2 - centre[1]) * ny) < 0) {
       nx = -nx;
       ny = -ny;
     }
     // Dragging moves the measure line along its normal.
     final lift = offset + mx * nx + my * ny;
-    final ax = p[0] + nx * lift, ay = p[1] + ny * lift, bx = q[0] + nx * lift, by = q[1] + ny * lift;
-    return new AnnotationLayout((ax + bx) / 2, (ay + by) / 2, text, [
+    final ax = p[0] + nx * lift;
+    final ay = p[1] + ny * lift;
+    final bx = q[0] + nx * lift;
+    final by = q[1] + ny * lift;
+    return AnnotationLayout((ax + bx) / 2, (ay + by) / 2, text, [
       p[0],
       p[1],
       ax,
@@ -253,16 +270,20 @@ class SketchAnnotations {
   static function angleDimension(constraint:SketchConstraint, entities:Map<String, SketchEntity>, solved:SolvedSketch,
       offset:Float, mx:Float, my:Float):Null<AnnotationLayout> {
     final second = constraint.second;
-    final one = entities.get(constraint.first), two = second == null ? null : entities.get(second);
+    final one = entities.get(constraint.first);
+    final two = second == null ? null : entities.get(second);
     final oneSecond = one?.second;
     final twoSecond = two?.second;
     if (one == null || two == null || oneSecond == null || twoSecond == null) return null;
-    final a0 = point(solved, one.first),
-      a1 = point(solved, oneSecond),
-      b0 = point(solved, two.first),
-      b1 = point(solved, twoSecond);
+    final a0 = point(solved, one.first);
+    final a1 = point(solved, oneSecond);
+    final b0 = point(solved, two.first);
+    final b1 = point(solved, twoSecond);
     if (a0 == null || a1 == null || b0 == null || b1 == null) return null;
-    final d1x = a1[0] - a0[0], d1y = a1[1] - a0[1], d2x = b1[0] - b0[0], d2y = b1[1] - b0[1];
+    final d1x = a1[0] - a0[0];
+    final d1y = a1[1] - a0[1];
+    final d2x = b1[0] - b0[0];
+    final d2y = b1[1] - b0[1];
     // The corner: where the two infinite lines cross, or the lines' midpoints' mean when they are parallel.
     final cross = d1x * d2y - d1y * d2x;
     var corner:Array<Float>;
@@ -284,7 +305,7 @@ class SketchAnnotations {
       curve.push(corner[1] + radius * Math.sin(angle));
     }
     final mid = start + sweep / 2;
-    return new AnnotationLayout(corner[0] + (radius + offset * 0.5) * Math.cos(mid) + mx,
+    return AnnotationLayout(corner[0] + (radius + offset * 0.5) * Math.cos(mid) + mx,
       corner[1] + (radius + offset * 0.5) * Math.sin(mid) + my, valueText(constraint, solved), [], curve);
   }
 
@@ -308,18 +329,11 @@ class SketchAnnotations {
 
 /** The geometry of one annotation before its slot is known. */
 private class AnnotationLayout {
-  public final x:Float;
-  public final y:Float;
   /** The glyph (geometric constraint) or the value text (dimension). */
   public final text:String;
-  public final lines:Array<Float>;
-  public final curve:Array<Float>;
 
-  public function new(x:Float, y:Float, text:String, lines:Array<Float>, curve:Array<Float>) {
-    this.x = x;
-    this.y = y;
+  public function new(public final x:Float, public final y:Float, text:String, public final lines:Array<Float>,
+      public final curve:Array<Float>) {
     this.text = text;
-    this.lines = lines;
-    this.curve = curve;
   }
 }

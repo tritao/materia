@@ -123,7 +123,7 @@ class FabricationSpecs {
   }
 
   static function strings(v:Null<std.json.JsonValue>, ids:Bool = false):Void {
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (x in list(v)) {
       final s = x.asText();
       if (s == null) throw "Invalid fabrication text";
@@ -139,7 +139,7 @@ class FabricationSpecs {
   static function checkTexts(values:Null<Array<String>>, ids:Bool = false):Array<String> {
     if (values == null) throw "Invalid fabrication array";
     if (values.length > 1000) throw "Fabrication array exceeds limit";
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (s in values) {
       if (s == null || s.trim() == "" || s.byteLength() > 1000 || hasNul(s) || seen.exists(s))
         throw "Invalid/duplicate fabrication text";

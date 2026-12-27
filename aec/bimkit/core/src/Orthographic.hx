@@ -89,8 +89,10 @@ class Orthographic {
     final hits:Array<Float> = [];
     var a = path[path.length - 1];
     for (b in path) {
-      final u = alongX ? a.x : a.y, v = alongX ? b.x : b.y;
-      final p = alongX ? a.y : a.x, q = alongX ? b.y : b.x;
+      final u = alongX ? a.x : a.y;
+      final v = alongX ? b.x : b.y;
+      final p = alongX ? a.y : a.x;
+      final q = alongX ? b.y : b.x;
       if (exterior) {
         project(id, kind, Math.min(u, v), Math.max(u, v), low, high, (fromHigh ? -1 : 1) * (p + q) / 2);
       } else if ((p > offset) != (q > offset)) hits.push(u + (offset - p) * (v - u) / (q - p));
@@ -132,7 +134,9 @@ class Orthographic {
     var i = 0;
     while (i < cuts.length) {
       final first = cuts[i++];
-      var end = first.right, base = first.base, low = base;
+      var end = first.right;
+      var base = first.base;
+      var low = base;
       final path:Array<Roof.ProfilePoint> = [{u: first.left, z: strip.top}, {u: first.left, z: base}];
       while (i < cuts.length && Math.abs(cuts[i].left - end) < 0.000001) {
         final next = cuts[i++];
@@ -150,7 +154,7 @@ class Orthographic {
       else {
         path.push({u: end, z: base});
         path.push({u: end, z: strip.top});
-        faces.push(new SectionFace(strip.id, Floor, first.left, end, low, strip.top, path));
+        faces.push(SectionFace(strip.id, Floor, first.left, end, low, strip.top, path));
       }
     }
   }
@@ -179,7 +183,7 @@ class Orthographic {
         path.push({u: run.right, z: seat});
       }
       path.push({u: run.right, z: raft.top});
-      faces.push(new SectionFace(raft.id, Floor, run.left, run.right, cursor == run.left ? seat : raft.bottom,
+      faces.push(SectionFace(raft.id, Floor, run.left, run.right, cursor == run.left ? seat : raft.bottom,
         raft.top, path));
     }
   }
@@ -195,15 +199,20 @@ class Orthographic {
 
   function addSlopingPart(part:PolygonRoom.PolygonPart, kind:SectionKind, low:Float):Void {
     // A rectangular outdoor course has parallel, pitched upper and lower faces.
-    final a = part.path[0], b = part.path[2];
-    final l = alongX ? a.x : a.y, r = alongX ? b.x : b.y;
-    final near = alongX ? a.y : a.x, far = alongX ? b.y : b.x;
+    final a = part.path[0];
+    final b = part.path[2];
+    final l = alongX ? a.x : a.y;
+    final r = alongX ? b.x : b.y;
+    final near = alongX ? a.y : a.x;
+    final far = alongX ? b.y : b.x;
     if (!exterior && (offset < near || offset >= far)) return;
     function rise(u:Float, v:Float):Float return alongX ? part.rise(u, v) : part.rise(v, u);
     function course(leftVal:Float, rightVal:Float, height:Float, depth:Float, layer:Null<Layer>, index:Int):Void {
-      final x = reverse ? -r : l, y = reverse ? -l : r;
-      final from = reverse ? rightVal : leftVal, to = reverse ? leftVal : rightVal;
-      final face = new SectionFace(part.id, kind, x, y, Math.min(from, to), Math.max(from, to) + height,
+      final x = reverse ? -r : l;
+      final y = reverse ? -l : r;
+      final from = reverse ? rightVal : leftVal;
+      final to = reverse ? leftVal : rightVal;
+      final face = SectionFace(part.id, kind, x, y, Math.min(from, to), Math.max(from, to) + height,
         [{u: x, z: from}, {u: y, z: to}, {u: y, z: to + height}, {u: x, z: from + height}], layer, index);
       if (exterior) layers.push({face: face, depth: depth, order: layers.length});
       else faces.push(face);
@@ -217,7 +226,8 @@ class Orthographic {
       course(low + lower, low + lower + rise(r, depth) - rise(l, depth), part.height + extra,
         fromHigh ? -depth : depth, null, 0);
     } else {
-      final leftVal = low + rise(l, offset), rightVal = low + rise(r, offset);
+      final leftVal = low + rise(l, offset);
+      final rightVal = low + rise(r, offset);
       final courses = part.layers();
       if (courses.length == 0) course(leftVal, rightVal, part.height, 0, null, 0);
       for (j in 0...courses.length) {
@@ -233,13 +243,16 @@ class Orthographic {
     final cuts:Array<Float> = [];
     var prev = path[3];
     for (p in path) {
-      final x = alongX ? prev.x : prev.y, y = alongX ? prev.y : prev.x;
-      final u = alongX ? p.x : p.y, v = alongX ? p.y : p.x;
+      final x = alongX ? prev.x : prev.y;
+      final y = alongX ? prev.y : prev.x;
+      final u = alongX ? p.x : p.y;
+      final v = alongX ? p.y : p.x;
       if ((y > offset) != (v > offset)) cuts.push(x + (offset - y) * (u - x) / (v - y));
       prev = p;
     }
     if (cuts.length != 2) return;
-    final cutLeft = Math.min(cuts[0], cuts[1]), cutRight = Math.max(cuts[0], cuts[1]);
+    final cutLeft = Math.min(cuts[0], cuts[1]);
+    final cutRight = Math.max(cuts[0], cuts[1]);
     if (fill == null) subtract(first, true, cutLeft, cutRight, sill + start, sill + end);
     else add(o.id, fill, cutLeft, cutRight, sill + start, sill + end);
   }
@@ -247,7 +260,8 @@ class Orthographic {
   function addPolygonParts(building:Building, level:Storey):Void {
     for (part in building.polygonParts(level)) {
       final first = faces.length;
-      final low = part.bottom, high = low + part.height;
+      final low = part.bottom;
+      final high = low + part.height;
       final kind = part.floor ? Floor : WallBody;
       if (part.sloping()) {
         addSlopingPart(part, kind, low);
@@ -262,7 +276,7 @@ class Orthographic {
           var base = low;
           for (j in 0...courses.length) {
             final layer = courses[j];
-            faces.push(new SectionFace(part.id, kind, hits[i - 1], hits[i], base, base + layer.thickness, null, layer,
+            faces.push(SectionFace(part.id, kind, hits[i - 1], hits[i], base, base + layer.thickness, null, layer,
               j));
             base += layer.thickness;
           }
@@ -275,8 +289,10 @@ class Orthographic {
           final normal = alongX ? part.ux() : -part.uy();
           if (Math.abs(normal) < 1e-8) continue;
           final faceSide = (normal > 0) == fromHigh ? part.depth / 2 : -part.depth / 2;
-          final a = part.point(o.along, faceSide), b = part.point(o.along + o.width, faceSide);
-          final u = alongX ? a.x : a.y, v = alongX ? b.x : b.y;
+          final a = part.point(o.along, faceSide);
+          final b = part.point(o.along + o.width, faceSide);
+          final u = alongX ? a.x : a.y;
+          final v = alongX ? b.x : b.y;
           final depth = fromHigh ? -Math.max(alongX ? a.y : a.x, alongX ? b.y : b.x)
             : Math.min(alongX ? a.y : a.x, alongX ? b.y : b.x);
           project(o.id, o.kind == "door" ? Door : Window, Math.min(u, v), Math.max(u, v), sill, sill + o.height,
@@ -304,13 +320,14 @@ class Orthographic {
         for (i in 0...slab.layers.length) {
           final part = slab.layers[i];
           final low = z - slab.thickness + part.offset;
-          faces.push(new SectionFace(slab.id, Floor, alongX ? p.x : p.y, alongX ? p.east() : p.north(),
+          faces.push(SectionFace(slab.id, Floor, alongX ? p.x : p.y, alongX ? p.east() : p.north(),
             low, low + part.layer.thickness, null, part.layer, i));
         }
       }
       if (!exterior) {
         for (cut in slab.pockets) {
-          final x = p.x + cut.x, y = p.y + cut.y;
+          final x = p.x + cut.x;
+          final y = p.y + cut.y;
           if (alongX ? offset >= y && offset < y + cut.depth : offset >= x && offset < x + cut.width)
             subtract(firstSlab, true, alongX ? x : y, alongX ? x + cut.width : y + cut.depth, z - cut.drop, z);
         }
@@ -372,7 +389,11 @@ class Orthographic {
         final upper = highProfiles[0];
         upper.reverse();
         for (p in upper) basePath.push(p);
-        var l = Math.POSITIVE_INFINITY, h = Math.NEGATIVE_INFINITY, lo = l, hi = h, depth = l;
+        var l = Math.POSITIVE_INFINITY;
+        var h = Math.NEGATIVE_INFINITY;
+        var lo = l;
+        var hi = h;
+        var depth = l;
         for (v in w.bottom.faces[0]) depth = Math.min(depth, (alongX ? v.y : v.x) * (fromHigh ? -1 : 1));
         final path = [for (p in basePath) reverse ? {u: -p.u, z: p.z} : p];
         for (p in path) {
@@ -381,26 +402,28 @@ class Orthographic {
           lo = Math.min(lo, p.z);
           hi = Math.max(hi, p.z);
         }
-        final face = new SectionFace(r.owner(part), Cover, l, h, lo, hi, path, part.layer, 1);
+        final face = SectionFace(r.owner(part), Cover, l, h, lo, hi, path, part.layer, 1);
         if (exterior) layers.push({face: face, depth: depth, order: layers.length});
         else faces.push(face);
       }
     }
     for (part in r.trim) {
       for (face in part.panels.faces) {
-        final section = new RoofPanels([face]);
+        final section = RoofPanels([face]);
         var depth = Math.POSITIVE_INFINITY;
         for (p in face) depth = Math.min(depth, (alongX ? p.y : p.x) * (fromHigh ? -1 : 1));
         for (path in section.profiles(alongX, exterior ? null : offset)) {
-          final l = path[0].u, h = path[path.length - 1].u;
+          final l = path[0].u;
+          final h = path[path.length - 1].u;
           final rawOutline = Roof.band(path, 0, part.height);
-          var lo = rawOutline[0].z, hi = lo;
+          var lo = rawOutline[0].z;
+          var hi = lo;
           final outline = [for (p in rawOutline) reverse ? {u: -p.u, z: p.z} : p];
           for (p in outline) {
             lo = Math.min(lo, p.z);
             hi = Math.max(hi, p.z);
           }
-          final f = new SectionFace(r.owner(part), Cover, reverse ? -h : l, reverse ? -l : h, lo, hi, outline,
+          final f = SectionFace(r.owner(part), Cover, reverse ? -h : l, reverse ? -l : h, lo, hi, outline,
             part.layer, 1);
           if (exterior) layers.push({face: f, depth: depth, order: layers.length});
           else faces.push(f);
@@ -452,7 +475,8 @@ class Orthographic {
     final terrain = building.terrain;
     if (!exterior && terrain != null) {
       for (s in terrain.section(alongX, offset)) {
-        final u = alongX ? s.a.x : s.a.y, endU = alongX ? s.b.x : s.b.y;
+        final u = alongX ? s.a.x : s.a.y;
+        final endU = alongX ? s.b.x : s.b.y;
         if (faces.length == 0 && ground.length == 0) {
           left = u;
           right = u;
@@ -479,7 +503,8 @@ class Orthographic {
         final tip = path[path.length - 1];
         var found = false;
         for (i in 0...segments.length) {
-          final a = projectPoint(segments[i].a), b = projectPoint(segments[i].b);
+          final a = projectPoint(segments[i].a);
+          final b = projectPoint(segments[i].b);
           if (!near(tip, a) && !near(tip, b)) continue;
           path.push(near(tip, a) ? b : a);
           segments.splice(i, 1);
@@ -490,14 +515,17 @@ class Orthographic {
       }
       if (path.length < 4 || !near(path[0], path[path.length - 1])) continue;
       path.pop();
-      var l = path[0].u, r = l, lo = path[0].z, hi = lo;
+      var l = path[0].u;
+      var r = l;
+      var lo = path[0].z;
+      var hi = lo;
       for (p in path) {
         l = Math.min(l, p.u);
         r = Math.max(r, p.u);
         lo = Math.min(lo, p.z);
         hi = Math.max(hi, p.z);
       }
-      faces.push(new SectionFace(id, WallBody, l, r, lo, hi, path, null, 1));
+      faces.push(SectionFace(id, WallBody, l, r, lo, hi, path, null, 1));
       left = Math.min(left, l);
       right = Math.max(right, r);
       bottom = Math.min(bottom, lo);
@@ -507,7 +535,8 @@ class Orthographic {
 
   /** Slice a prism across its polygon, or retain its outline for a parallel cut. */
   function sleeve(id:String, s:RoofPenetration.RoofSleeve, layer:Layer):Void {
-    final centre = alongX ? s.x : s.y, depth = alongX ? s.y : s.x;
+    final centre = alongX ? s.x : s.y;
+    final depth = alongX ? s.y : s.x;
     final plane = exterior ? depth : offset;
     final half = s.span(alongX, plane, false);
     if (half <= 0) return;
@@ -515,8 +544,9 @@ class Orthographic {
     function edge(u:Float):Roof.ProfilePoint
       return {u: reverse ? -u : u, z: alongX ? s.z(u, plane) : s.z(plane, u)};
     function face(l:Float, h:Float):Void {
-      final a = edge(l), b = edge(h);
-      final f = new SectionFace(id, Cover, Math.min(a.u, b.u), Math.max(a.u, b.u),
+      final a = edge(l);
+      final b = edge(h);
+      final f = SectionFace(id, Cover, Math.min(a.u, b.u), Math.max(a.u, b.u),
         Math.min(a.z, b.z), Math.max(a.z, b.z) + s.height, Roof.band([a, b], 0, s.height), layer, 1);
       if (exterior) {
         layers.push({
@@ -542,10 +572,13 @@ class Orthographic {
       profile:Array<Roof.ProfilePoint>, startDepth:Float, endDepth:Float, ?layer:Layer):Void {
     final parallel = !flat && alongX != vertical;
     final swap = flat && !alongX;
-    var l = Math.POSITIVE_INFINITY, h = Math.NEGATIVE_INFINITY;
-    var low = l, high = h;
+    var l = Math.POSITIVE_INFINITY;
+    var h = Math.NEGATIVE_INFINITY;
+    var low = l;
+    var high = h;
     for (point in profile) {
-      final u = swap ? point.z : point.u, z = swap ? point.u : point.z;
+      final u = swap ? point.z : point.u;
+      final z = swap ? point.u : point.z;
       l = Math.min(l, u);
       h = Math.max(h, u);
       low = Math.min(low, z);
@@ -554,7 +587,7 @@ class Orthographic {
     if (parallel) {
       if (!exterior && (offset < startDepth || offset >= endDepth)) return;
       final path = [for (v in profile) {u: reverse ? -v.u : v.u, z: base + v.z}];
-      final face = new SectionFace(id, kind, reverse ? -h : l, reverse ? -l : h, base + low, base + high, path, layer);
+      final face = SectionFace(id, kind, reverse ? -h : l, reverse ? -l : h, base + low, base + high, path, layer);
       if (exterior) layers.push({face: face, depth: fromHigh ? -endDepth : startDepth, order: layers.length});
       else faces.push(face);
       return;
@@ -568,9 +601,11 @@ class Orthographic {
     var a = profile[profile.length - 1];
     final cutU = !flat || swap;
     for (b in profile) {
-      final x = cutU ? a.u : a.z, y = cutU ? b.u : b.z;
+      final x = cutU ? a.u : a.z;
+      final y = cutU ? b.u : b.z;
       if ((x > offset) != (y > offset)) {
-        final start = cutU ? a.z : a.u, end = cutU ? b.z : b.u;
+        final start = cutU ? a.z : a.u;
+        final end = cutU ? b.z : b.u;
         hits.push(start + (end - start) * (offset - x) / (y - x));
       }
       a = b;
@@ -589,11 +624,12 @@ class Orthographic {
       final f = faces[--i];
       final l = parallel ? Math.max(f.left, start) : f.left;
       final r = parallel ? Math.min(f.right, end) : f.right;
-      final low = Math.max(bottom, f.bottom), high = Math.min(top, f.top);
+      final low = Math.max(bottom, f.bottom);
+      final high = Math.min(top, f.top);
       if (l >= r || low >= high) continue;
       faces.splice(i, 1);
       function keep(a:Float, b:Float, c:Float, d:Float):Void {
-        if (a < b && c < d) faces.push(new SectionFace(f.id, f.kind, a, b, c, d, null, f.layer, f.layerIndex));
+        if (a < b && c < d) faces.push(SectionFace(f.id, f.kind, a, b, c, d, null, f.layer, f.layerIndex));
       }
       keep(f.left, l, f.bottom, f.top);
       keep(r, f.right, f.bottom, f.top);
@@ -616,7 +652,8 @@ class Orthographic {
 
   function insertPieces(o:Opening, t:Float,
       piece:(SectionKind, Float, Float, Float, Float, Float, Float) -> Void):Void {
-    final d = o.depthIn(t), y = o.frameStart(t);
+    final d = o.depthIn(t);
+    final y = o.frameStart(t);
     final trim = o.trim;
     if (trim != null) {
       final pieces = trim.casing(o, t);
@@ -636,7 +673,8 @@ class Orthographic {
         o.height + o.lintelHeight);
     }
     if (exterior) return;
-    final f = o.frame(), h = o.height - f;
+    final f = o.frame();
+    final h = o.height - f;
     final door = o.kind == "door";
     final bottom = door ? o.thresholdRise() * 1.0 : f;
     for (x in o.uprights()) piece(WallBody, x, x + f, y, y + d, o.thresholdRise(), o.height);
@@ -645,7 +683,8 @@ class Orthographic {
     final pane = o.panelDepth(d);
     if (o.sliding()) {
       for (i in 0...2) {
-        final x = o.trackStart(i), centre = y + d * (i == 0 ? 0.25 : 0.75);
+        final x = o.trackStart(i);
+        final centre = y + d * (i == 0 ? 0.25 : 0.75);
         piece(door ? Door : Window, x, x + o.clearWidth() / 2, centre - pane / 2, centre + pane / 2, bottom, h);
       }
     } else if (door) {
@@ -656,9 +695,11 @@ class Orthographic {
       final cols = o.hinged() ? 1 : o.mullions + 1;
       final rows = o.hinged() ? 1 : o.transoms + 1;
       for (col in 0...cols) {
-        final x = f + col * (o.width - f) / cols, end = (col + 1) * (o.width - f) / cols;
+        final x = f + col * (o.width - f) / cols;
+        final end = (col + 1) * (o.width - f) / cols;
         for (row in 0...rows) {
-          final low = f + row * h / rows, high = (row + 1) * h / rows;
+          final low = f + row * h / rows;
+          final high = (row + 1) * h / rows;
           if (row > 0) piece(WallBody, x, end, y, y + d, low - f, low);
           piece(Window, x, end, centre - pane / 2, centre + pane / 2, low, high);
         }
@@ -673,7 +714,8 @@ class Orthographic {
     final host = faces.splice(first, faces.length - first);
     for (i in 0...parts.length) {
       final part = parts[i];
-      final start = part.low(w), end = start + part.layer.thickness;
+      final start = part.low(w);
+      final end = start + part.layer.thickness;
       if (!transverse && (offset < start || offset >= end)) continue;
       for (face in host) {
         final l = transverse ? Math.max(face.left, start) : face.left;
@@ -692,16 +734,18 @@ class Orthographic {
           if (top <= face.bottom) continue;
           outline.push({u: r, z: face.bottom});
         }
-        faces.push(new SectionFace(w.id, WallBody, l, r, face.bottom, top, outline, part.layer, i));
+        faces.push(SectionFace(w.id, WallBody, l, r, face.bottom, top, outline, part.layer, i));
       }
     }
   }
 
   function wallProfile(w:Wall, head:WallHead, bottomZ:Float):Void {
-    final near = alongX ? w.bottom() : w.left(), far = alongX ? w.top() : w.right();
+    final near = alongX ? w.bottom() : w.left();
+    final far = alongX ? w.top() : w.right();
     if (!exterior && (offset < near || offset >= far)) return;
     final path = exterior ? (alongX ? head.x : head.y) : head.section(alongX, offset);
-    final l = path[0].u, h = path[path.length - 1].u;
+    final l = path[0].u;
+    final h = path[path.length - 1].u;
     var high = head.base;
     final outline:Array<Roof.ProfilePoint> = [{u: reverse ? -l : l, z: bottomZ}];
     for (p in path) {
@@ -710,7 +754,7 @@ class Orthographic {
     }
     if (high <= bottomZ) return;
     outline.push({u: reverse ? -h : h, z: bottomZ});
-    final face = new SectionFace(w.id, WallBody, reverse ? -h : l, reverse ? -l : h, bottomZ, high, outline);
+    final face = SectionFace(w.id, WallBody, reverse ? -h : l, reverse ? -l : h, bottomZ, high, outline);
     if (exterior) layers.push({face: face, depth: fromHigh ? -far : near, order: layers.length});
     else faces.push(face);
   }
@@ -723,25 +767,28 @@ class Orthographic {
       var paths = r.surface.sections(alongX, offset);
       for (cut in r.openings) paths = cut.cut(paths, alongX, offset);
       for (path in paths) {
-        final l = path[0].u, h = path[path.length - 1].u;
+        final l = path[0].u;
+        final h = path[path.length - 1].u;
         if (r.layers.length == 0) {
           final outline = Roof.band(path, 0, r.spec.thickness);
-          var lo = outline[0].z, hi = lo;
+          var lo = outline[0].z;
+          var hi = lo;
           for (point in outline) {
             lo = Math.min(lo, point.z);
             hi = Math.max(hi, point.z);
           }
-          faces.push(new SectionFace(r.spec.id, Cover, l, h, lo, hi, outline));
+          faces.push(SectionFace(r.spec.id, Cover, l, h, lo, hi, outline));
         }
         for (i in 0...r.layers.length) {
           final part = r.layers[i];
           final outline = Roof.band(path, part.offset, part.layer.thickness);
-          var lo = outline[0].z, hi = lo;
+          var lo = outline[0].z;
+          var hi = lo;
           for (p in outline) {
             lo = Math.min(lo, p.z);
             hi = Math.max(hi, p.z);
           }
-          faces.push(new SectionFace(r.spec.id, Cover, l, h, lo, hi, outline, part.layer, i));
+          faces.push(SectionFace(r.spec.id, Cover, l, h, lo, hi, outline, part.layer, i));
         }
       }
       return;
@@ -752,26 +799,30 @@ class Orthographic {
       final lower = exterior ? panels.profiles(alongX, null, false, fromHigh) : upper;
       for (i in 0...upper.length) {
         final path = upper[i];
-        final l = path[0].u, h = path[path.length - 1].u;
+        final l = path[0].u;
+        final h = path[path.length - 1].u;
         final outline = [for (p in lower[i]) {u: reverse ? -p.u : p.u, z: p.z}];
         var j = path.length;
         while (j > 0) {
           final p = path[--j];
           outline.push({u: reverse ? -p.u : p.u, z: p.z + r.spec.thickness});
         }
-        var lo = outline[0].z, hi = lo;
+        var lo = outline[0].z;
+        var hi = lo;
         for (p in outline) {
           lo = Math.min(lo, p.z);
           hi = Math.max(hi, p.z);
         }
-        final face = new SectionFace(r.spec.id, Cover, reverse ? -h : l, reverse ? -l : h, lo, hi, outline);
+        final face = SectionFace(r.spec.id, Cover, reverse ? -h : l, reverse ? -l : h, lo, hi, outline);
         if (exterior) layers.push({face: face, depth: fromHigh ? -far : near, order: layers.length});
         else faces.push(face);
       }
       return;
     }
-    final l = alongX ? r.west : r.south, h = alongX ? r.east : r.north;
-    var low = r.low, high = r.peak();
+    final l = alongX ? r.west : r.south;
+    final h = alongX ? r.east : r.north;
+    var low = r.low;
+    var high = r.peak();
     var outline:Null<Array<Roof.ProfilePoint>> = null;
     if (!exterior) {
       final path = r.section(alongX, offset);
@@ -792,7 +843,7 @@ class Orthographic {
       outline = path;
     } else if (alongX != r.alongX() && r.rise > 0) outline = r.profile();
     if (outline != null && reverse) outline = [for (p in outline) {u: -p.u, z: p.z}];
-    final face = new SectionFace(r.spec.id, Cover, reverse ? -h : l, reverse ? -l : h, low, high, outline);
+    final face = SectionFace(r.spec.id, Cover, reverse ? -h : l, reverse ? -l : h, low, high, outline);
     if (exterior) layers.push({face: face, depth: fromHigh ? -far : near, order: layers.length});
     else faces.push(face);
   }
@@ -810,12 +861,12 @@ class Orthographic {
   function project(id:String, kind:SectionKind, l:Float, r:Float, low:Float, high:Float, depth:Float,
       ?layer:Layer):Void {
     if (l >= r || low >= high) return;
-    final face = new SectionFace(id, kind, reverse ? -r : l, reverse ? -l : r, low, high, null, layer);
+    final face = SectionFace(id, kind, reverse ? -r : l, reverse ? -l : r, low, high, null, layer);
     layers.push({face: face, depth: depth, order: layers.length});
   }
 
   function add(id:String, kind:SectionKind, l:Float, r:Float, low:Float, high:Float, ?layer:Layer):Void {
-    if (l < r && low < high) faces.push(new SectionFace(id, kind, l, r, low, high, null, layer));
+    if (l < r && low < high) faces.push(SectionFace(id, kind, l, r, low, high, null, layer));
   }
 
   /** Match paint order where continuous columns pass through intermediate slabs. */

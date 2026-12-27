@@ -8,11 +8,11 @@ import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspaceSnapshotCodec;
 import std.thread.Condition;
 
 class WorkspaceSaveWorkerTests {
-  static function snapshot(id:String):DockWorkspaceSnapshot return new DockWorkspaceSnapshot(DockNode.Panel(id), id);
+  static function snapshot(id:String):DockWorkspaceSnapshot return DockWorkspaceSnapshot(DockNode.Panel(id), id);
 
   public static function main():Int {
-    var idleStorage = new CountingWorkspaceStorage();
-    var idle = new WorkspaceSaveWorker(idleStorage, "idle");
+    final idleStorage = CountingWorkspaceStorage();
+    final idle = WorkspaceSaveWorker(idleStorage, "idle");
     idle.schedule(snapshot("quiet"));
     idle.awaitIdle();
     if (!idle.isIdle() || idleStorage.writes != 1) throw "Idle barrier did not wait for the queued save";
@@ -23,33 +23,33 @@ class WorkspaceSaveWorkerTests {
     if (!idle.isIdle() || idleStorage.writes != 2) throw "End barrier did not include the action save";
     idle.close();
 
-    var storage = new BlockingWorkspaceStorage();
-    var worker = new WorkspaceSaveWorker(storage, "test");
+    final storage = BlockingWorkspaceStorage();
+    final worker = WorkspaceSaveWorker(storage, "test");
     worker.schedule(snapshot("first"));
     storage.waitForFirstWrite();
     worker.schedule(snapshot("second"));
     worker.schedule(snapshot("latest"));
     storage.releaseWrites();
-    var error = worker.close();
+    final error = worker.close();
     if (error != null) throw "Workspace worker failed: " + error;
     if (storage.writes.length != 2) throw "Workspace worker did not coalesce queued changes";
-    var saved = DockWorkspaceSnapshotCodec.decode(storage.writes[1]);
+    final saved = DockWorkspaceSnapshotCodec.decode(storage.writes[1]);
     if (saved == null || saved.activePanelId != "latest") throw "Workspace worker did not flush the latest snapshot";
-    var explicit = new WorkspaceSaveWorker(storage, "test");
+    final explicit = WorkspaceSaveWorker(storage, "test");
     if (explicit.saveNow(snapshot("explicit")) != null) throw "Explicit workspace save failed";
     explicit.close();
-    var explicitSaved = DockWorkspaceSnapshotCodec.decode(storage.writes[2]);
+    final explicitSaved = DockWorkspaceSnapshotCodec.decode(storage.writes[2]);
     if (explicitSaved == null
       || explicitSaved.activePanelId != "explicit") {
       throw "Explicit workspace save did not wait for storage";
     }
-    var failing = new WorkspaceSaveWorker(new FailingWorkspaceStorage(), "test");
+    final failing = WorkspaceSaveWorker(FailingWorkspaceStorage(), "test");
     if (failing.saveNow(snapshot("failure"))
       != "disk full") {
       throw "Workspace save failure was not returned to the UI thread";
     }
     failing.close();
-    var asynchronousFailure = new WorkspaceSaveWorker(new FailingWorkspaceStorage(), "test");
+    final asynchronousFailure = WorkspaceSaveWorker(FailingWorkspaceStorage(), "test");
     asynchronousFailure.schedule(snapshot("failure"));
     asynchronousFailure.awaitIdle();
     if (!asynchronousFailure.isIdle() || asynchronousFailure.takeError() != "disk full"
@@ -75,7 +75,7 @@ private class FailingWorkspaceStorage implements DockWorkspacePersistence {
 }
 
 private class BlockingWorkspaceStorage implements DockWorkspacePersistence {
-  final state = new Condition();
+  final state = Condition();
   var firstWriteStarted = false;
   var writesReleased = false;
   public final writes:Array<String> = [];

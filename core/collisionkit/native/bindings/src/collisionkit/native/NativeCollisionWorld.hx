@@ -23,17 +23,17 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
   var capacity = 32;
 
   public function new() {
-    var version = CollisionKitNative.ck_api_version();
+    final version = CollisionKitNative.ck_api_version();
     if (version != CollisionKitNativeConstants.CK_API_VERSION)
       throw 'CollisionKit native API v$version is unsupported; expected v${CollisionKitNativeConstants.CK_API_VERSION}; rebuild the native library';
-    var created = CollisionKitNative.ck_world_create();
+    final created = CollisionKitNative.ck_world_create();
     check(created.status, "world.create");
     owner = created.out_world;
   }
 
   public function addBody(group:Int):Int {
     requireLive();
-    var result = CollisionKitNative.ck_add_body(owner.borrow(), group);
+    final result = CollisionKitNative.ck_add_body(owner.borrow(), group);
     check(result.status, "add_body");
     bodies++;
     return result.out_body;
@@ -62,9 +62,9 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
 
   public function add(body:Int, offset:Transform3, geometry:CollisionGeometry):Int {
     requireLive();
-    var at = flat(offset);
-    var shape = (kind:Int, params:Array<Float>) -> {
-      var result = CollisionKitNative.ck_add_shape(owner.borrow(),
+    final at = flat(offset);
+    final shape = (kind:Int, params:Array<Float>) -> {
+      final result = CollisionKitNative.ck_add_shape(owner.borrow(),
         body,
         at,
         kind,
@@ -84,15 +84,15 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
       case HalfSpace(nx, ny, nz, offsetAlong):
         shape(CollisionKitNativeConstants.CK_SHAPE_HALFSPACE, [nx, ny, nz, offsetAlong]);
       case Convex(points):
-        var result = CollisionKitNative.ck_add_convex(owner.borrow(), body, at, points);
+        final result = CollisionKitNative.ck_add_convex(owner.borrow(), body, at, points);
         check(result.status, "add convex");
         result.out_object;
       case Mesh(vertices, indices):
-        var result = CollisionKitNative.ck_add_mesh(owner.borrow(), body, at, vertices, indices);
+        final result = CollisionKitNative.ck_add_mesh(owner.borrow(), body, at, vertices, indices);
         check(result.status, "add mesh");
         result.out_object;
       case HeightField(xSize, ySize, heights, rows, minHeight):
-        var result = CollisionKitNative.ck_add_height_field(owner.borrow(),
+        final result = CollisionKitNative.ck_add_height_field(owner.borrow(),
           body,
           at,
           xSize,
@@ -107,7 +107,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
 
   public function setInflation(object:Int, radius:Float):Void {
     requireLive();
-    var status = CollisionKitNative.ck_set_inflation(owner.borrow(), object, radius);
+    final status = CollisionKitNative.ck_set_inflation(owner.borrow(), object, radius);
     if (status == CollisionKitNativeConstants.CK_ERROR_UNSUPPORTED)
       throw 'Collision object $object cannot be inflated (only primitives and convex sets can)';
     check(status, "set_inflation");
@@ -150,7 +150,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
 
   public function pairStatus(a:Int, b:Int):CollisionPairStatus {
     requireLive();
-    var result = CollisionKitNative.ck_pair_status(owner.borrow(), a, b);
+    final result = CollisionKitNative.ck_pair_status(owner.borrow(), a, b);
     check(result.status, "pair_status");
     return switch result.out_status {
       case 0:
@@ -180,7 +180,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
 
   public function allowOverlapping(bodies:Array<Int>):Int {
     requireLive();
-    var result = CollisionKitNative.ck_allow_overlapping(owner.borrow(), bodies);
+    final result = CollisionKitNative.ck_allow_overlapping(owner.borrow(), bodies);
     check(result.status, "allow_overlapping");
     return result.out_count;
   }
@@ -188,49 +188,50 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
   public function colliding(margin:Float):Array<CollisionPair> {
     requireLive();
     while (true) {
-      var result = CollisionKitNative.ck_check(owner.borrow(), margin, 4 * capacity);
+      final result = CollisionKitNative.ck_check(owner.borrow(), margin, 4 * capacity);
       check(result.status, "check");
-      var count:Int = result.out_count;
+      final count:Int = result.out_count;
       if (count > capacity) {
         capacity = count;
         continue;
       }
-      var ids = result.out_pairs;
-      return [for (i in 0...count) new CollisionPair(ids[4 * i], ids[4 * i + 1], ids[4 * i + 2], ids[4 * i + 3])];
+      final ids = result.out_pairs;
+      return [for (i in 0...count) CollisionPair(ids[4 * i], ids[4 * i + 1], ids[4 * i + 2], ids[4 * i + 3])];
     }
   }
 
   public function distances(queryDistance:Float):Array<CollisionDistance> {
     requireLive();
     while (true) {
-      var result = CollisionKitNative.ck_distances(owner.borrow(), queryDistance, 4 * capacity, 10 * capacity);
+      final result = CollisionKitNative.ck_distances(owner.borrow(), queryDistance, 4 * capacity, 10 * capacity);
       check(result.status, "distances");
-      var count:Int = result.out_count;
+      final count:Int = result.out_count;
       if (count > capacity) {
         capacity = count;
         continue;
       }
-      var ids = result.out_pairs, rows = result.out_results;
+      final ids = result.out_pairs;
+      final rows = result.out_results;
       return [for (i in 0...count) row(ids[4 * i], ids[4 * i + 1], ids[4 * i + 2], ids[4 * i + 3], rows, 10 * i)];
     }
   }
 
   public function pairDistances(pairs:Array<CollisionPair>):Array<CollisionDistance> {
     requireLive();
-    var ids:Array<Int> = [];
+    final ids:Array<Int> = [];
     for (pair in pairs) {
       ids.push(pair.a);
       ids.push(pair.b);
     }
-    var result = CollisionKitNative.ck_pair_distances(owner.borrow(), ids, 10 * pairs.length);
+    final result = CollisionKitNative.ck_pair_distances(owner.borrow(), ids, 10 * pairs.length);
     check(result.status, "pair_distances");
-    var rows = result.out_results;
+    final rows = result.out_results;
     return [for (i in 0...pairs.length) row(pairs[i].a, pairs[i].b, pairs[i].bodyA, pairs[i].bodyB, rows, 10 * i)];
   }
 
   public function violation(margins:CollisionMargins, ?inflation:Array<Float>):Null<CollisionViolation> {
     requireLive();
-    var result = CollisionKitNative.ck_violation(owner.borrow(),
+    final result = CollisionKitNative.ck_violation(owner.borrow(),
       margins.flat(),
       margins.contact ? 1 : 0,
       margins.ceiling ?? -1.0,
@@ -243,7 +244,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
 
   public function closest(margins:CollisionMargins):Null<CollisionViolation> {
     requireLive();
-    var result = CollisionKitNative.ck_closest(owner.borrow(),
+    final result = CollisionKitNative.ck_closest(owner.borrow(),
       margins.flat(),
       margins.contact ? 1 : 0,
       margins.ceiling ?? -1.0,
@@ -256,7 +257,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
   public function firstViolation(poses:Array<Float>,
       margins:CollisionMargins, ?inflation:Array<Float>):Null<CollisionViolation> {
     requireLive();
-    var result = CollisionKitNative.ck_violation_batch(owner.borrow(),
+    final result = CollisionKitNative.ck_violation_batch(owner.borrow(),
       poses,
       inflation ?? [],
       margins.flat(),
@@ -270,8 +271,8 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
 
   public function violations(poses:Array<Float>, margins:CollisionMargins, ?inflation:Array<Float>):Array<Bool> {
     requireLive();
-    var sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
-    var result = CollisionKitNative.ck_violation_sets(owner.borrow(),
+    final sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
+    final result = CollisionKitNative.ck_violation_sets(owner.borrow(),
       poses,
       inflation ?? [],
       margins.flat(),
@@ -279,7 +280,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
       margins.ceiling ?? -1.0,
       sets);
     check(result.status, "violation_sets");
-    var flags = result.out_flags;
+    final flags = result.out_flags;
     return [for (s in 0...sets) flags[s] != 0];
   }
 
@@ -287,8 +288,8 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
       ?inflation:Array<Float>):Array<Bool> {
     requireLive();
     if (rigidGroups == null || rigidGroups.length != bodies) throw "Rigid motion groups need one entry per body";
-    var sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
-    var result = CollisionKitNative.ck_violation_sets_rigid(owner.borrow(),
+    final sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
+    final result = CollisionKitNative.ck_violation_sets_rigid(owner.borrow(),
       poses,
       inflation ?? [],
       rigidGroups,
@@ -304,8 +305,8 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
       relativeInflation:Array<Float>, ?inflation:Array<Float>):Array<Bool> {
     requireLive();
     if (bodyPairs == null || relativeInflation == null) throw "Relative motion requires body pairs and bounds";
-    var sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
-    var result = CollisionKitNative.ck_violation_sets_relative(owner.borrow(),
+    final sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
+    final result = CollisionKitNative.ck_violation_sets_relative(owner.borrow(),
       poses,
       inflation ?? [],
       bodyPairs,
@@ -325,7 +326,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
   }
 
   static function violationOf(ids:Array<Int>,
-      values:Array<Float>, set:Int):CollisionViolation return new CollisionViolation(ids[0],
+      values:Array<Float>, set:Int):CollisionViolation return CollisionViolation(ids[0],
     ids[1],
     ids[2],
     ids[3],
@@ -334,7 +335,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     set);
 
   static function row(a:Int,
-      b:Int, bodyA:Int, bodyB:Int, rows:Array<Float>, r:Int):CollisionDistance return new CollisionDistance(a,
+      b:Int, bodyA:Int, bodyB:Int, rows:Array<Float>, r:Int):CollisionDistance return CollisionDistance(a,
     b,
     bodyA,
     bodyB,
@@ -344,7 +345,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     [rows[r + 7], rows[r + 8], rows[r + 9]]);
 
   static function flat(pose:Transform3):Array<Float> {
-    var out:Array<Float> = [];
+    final out:Array<Float> = [];
     pose.writeTo(out);
     return out;
   }

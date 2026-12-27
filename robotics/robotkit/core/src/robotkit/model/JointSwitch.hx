@@ -5,17 +5,10 @@ import materia.hardware.JointSwitchSpec.SwitchRole;
 
 /** A physical home or limit switch, expressed in the monitored joint's SI coordinate. */
 class JointSwitch {
-  public final id:String;
-  public final joint:JointId;
-  public final frameId:FrameId;
-  public final role:String;
   /** -1 trips toward decreasing coordinates, +1 toward increasing coordinates. */
   public final side:Int;
-  public final trip:Float;
-  public final hysteresis:Float;
   /** Bounded closing-position variation, rather than noise on every tick. */
   public final repeatability:Float;
-  public final seed:Int;
   /** Optional motor follower sensed by this physical side, rather than the shared leader. */
   public final driveJoint:Null<JointId>;
   public final homeAfter:Array<String>;
@@ -25,15 +18,15 @@ class JointSwitch {
    */
   public final limitOnceReferenced:Bool;
 
-  public function new(id:String,
-      joint:JointId,
-      frameId:FrameId,
-      role:String,
+  public function new(public final id:String,
+      public final joint:JointId,
+      public final frameId:FrameId,
+      public final role:String,
       side:Int,
-      trip:Float,
-      hysteresis:Float,
+      public final trip:Float,
+      public final hysteresis:Float,
       repeatability:Float,
-      seed:Int = 1,
+      public final seed:Int = 1,
       ?driveJoint:JointId,
       ?homeAfter:Array<String>,
       limitOnceReferenced:Bool = false) {
@@ -51,7 +44,7 @@ class JointSwitch {
     }
     if (driveJoint != null && driveJoint.trim() == "") throw "Switch drive joint is empty";
     this.homeAfter = homeAfter?.copy() ?? [];
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (homeId in this.homeAfter) {
       if (role != "home" || homeId == null || homeId.trim() == ""
         || homeId == joint || seen.exists(homeId)) {
@@ -60,19 +53,12 @@ class JointSwitch {
       seen.set(homeId, true);
     }
     this.driveJoint = driveJoint;
-    this.id = id;
-    this.joint = joint;
-    this.frameId = frameId;
-    this.role = role;
     this.side = side;
-    this.trip = trip;
-    this.hysteresis = hysteresis;
     this.repeatability = repeatability;
-    this.seed = seed;
     this.limitOnceReferenced = limitOnceReferenced;
   }
 
-  public static function fromSpec(spec:JointSwitchSpec):JointSwitch return new JointSwitch(spec.id,
+  public static function fromSpec(spec:JointSwitchSpec):JointSwitch return JointSwitch(spec.id,
     spec.joint,
     spec.frameId,
     switch spec.role {

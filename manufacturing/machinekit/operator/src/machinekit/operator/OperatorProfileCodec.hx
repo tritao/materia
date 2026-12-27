@@ -46,9 +46,9 @@ class OperatorProfileCodec {
   }
 
   public static function fromRecord(value:JsonValue):OperatorProfile {
-    var record = value.asObject();
-    var version = record?.field("schemaVersion");
-    var validVersion = version != null && switch version {
+    final record = value.asObject();
+    final version = record?.field("schemaVersion");
+    final validVersion = version != null && switch version {
       case Integer(v):
         v == OperatorProfile.CURRENT_VERSION;
       case Number(v):
@@ -61,7 +61,7 @@ class OperatorProfileCodec {
     for (entry in record) {
       if (!FIELDS.contains(entry.name)) throw 'Invalid OperatorProfile field ${entry.name}';
     }
-    var pendant:Array<Null<String>> = [];
+    final pendant:Array<Null<String>> = [];
     for (item in list(record, "pendantAxes")) {
       switch item {
         case Null:
@@ -72,16 +72,16 @@ class OperatorProfileCodec {
           throw "Invalid OperatorProfile pendant axis";
       }
     }
-    return new OperatorProfile(text(record, "name"),
-      [for (a in list(record, "axes")) new OperatorAxis(text(requireObj(a, "axes"), "id"),
+    return OperatorProfile(text(record, "name"),
+      [for (a in list(record, "axes")) OperatorAxis(text(requireObj(a, "axes"), "id"),
       text(requireObj(a, "axes"), "label"))],
       pendant,
-      [for (k in list(record, "keys")) new OperatorKey(readAction(text2(requireObj(k, "keys"), "action")),
+      [for (k in list(record, "keys")) OperatorKey(readAction(text2(requireObj(k, "keys"), "action")),
       text2(requireObj(k, "keys"), "label"))],
       [for (m in list(record, "modes")) readMode(name(m))],
       flag(record, "hasSpindle"),
       flag(record, "hasDoor"),
-      [for (r in list(record, "jogRules")) new JogRule(text(requireObj(r, "jogRules"), "axis"),
+      [for (r in list(record, "jogRules")) JogRule(text(requireObj(r, "jogRules"), "axis"),
       readCondition(text(requireObj(r, "jogRules"), "blockedWhen")),
       text(requireObj(r, "jogRules"), "reason"))]);
   }
@@ -158,22 +158,22 @@ class OperatorProfileCodec {
   };
 
   static function name(value:JsonValue):String {
-    var text = value.asText();
+    final text = value.asText();
     if (text == null) throw "Invalid OperatorProfile name";
     return text;
   }
   static function requireObj(value:JsonValue, fieldName:String):JsonObject {
-    var obj = value.asObject();
+    final obj = value.asObject();
     if (obj == null) throw 'Invalid OperatorProfile field $fieldName';
     return obj;
   }
   static function required(obj:JsonObject, name:String):JsonValue {
     if (!obj.has(name)) throw 'Missing OperatorProfile field $name';
-    var field = obj.field(name);
+    final field = obj.field(name);
     return field ?? JsonValue.Null;
   }
   static function list(obj:JsonObject, name:String):Array<JsonValue> {
-    var result = required(obj, name);
+    final result = required(obj, name);
     return switch result {
       case List(items):
         items;
@@ -182,18 +182,18 @@ class OperatorProfileCodec {
     };
   }
   static function text(obj:JsonObject, name:String):String {
-    var result = required(obj, name).asText();
+    final result = required(obj, name).asText();
     if (result == null || result.trim() == "") throw 'Invalid OperatorProfile field $name';
     return result;
   }
   /** Like `text` but allows the empty string, which an unused key's label is. */
   static function text2(obj:JsonObject, name:String):String {
-    var result = required(obj, name).asText();
+    final result = required(obj, name).asText();
     if (result == null) throw 'Invalid OperatorProfile field $name';
     return result;
   }
   static function flag(obj:JsonObject, name:String):Bool {
-    var result = required(obj, name).asBool();
+    final result = required(obj, name).asBool();
     if (result == null) throw 'Invalid OperatorProfile field $name';
     return result;
   }

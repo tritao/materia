@@ -7,20 +7,14 @@ import materia.assembly.AssemblyFrames;
 
 /** Free stock for the tending cell, with a top datum for saved pick references. */
 class TendingBlank extends MachineComponent {
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
 
-  public function new(width:Float, depth:Float, height:Float) {
+  public function new(public final width:Float, public final depth:Float, public final height:Float) {
     if (!positive(width)
       || !positive(depth) || !positive(height)) {
       throw "Tending blank needs positive stock dimensions";
     }
     super('TENDING-BLANK-${width}x${depth}x${height}', "Aluminium bearing block blank", "aluminium 6061", true);
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(machinekit.component.ProcurementIntent(NotSupplied));
     addConnector("grasp", Face, AssemblyFrames.alongY(0, 0, height, 0, 0, 1));
   }
 

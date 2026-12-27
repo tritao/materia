@@ -18,14 +18,15 @@ class OrbitFrameTests {
   public static function run():Void TestEventRuntime.withEvents(orbit);
 
   static function orbit(events:EventPump):Void {
-    var directory = "build/orbit-frame-tests";
+    final directory = "build/orbit-frame-tests";
     std.fs.Files.createDirectory(directory).unwrap();
-    var fonts = TestPaths.hostFonts();
-    var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json", null, null,
+    final fonts = TestPaths.hostFonts();
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json", null, null,
       UiHostContext.detached(fonts, events));
     defer editor.dispose();
     editor.workspace.close("start");
-    var frame = new LayoutFrame(1320, 900), viewport = editor.perspectiveViewport;
+    final frame = LayoutFrame(1320, 900);
+    final viewport = editor.perspectiveViewport;
     if (viewport == null) throw "the editor has a 3D view";
     for (_ in 0...3) editor.submit(frame);
     // Pressing the button may change what the window shows; moving with it held may not.
@@ -33,12 +34,13 @@ class OrbitFrameTests {
     editor.submit(frame);
     check(viewport.orbiting(), "the drag orbits the view");
     for (step in 0...STEPS) {
-      var yaw = viewport.camera.yaw, painted = viewport.submittedPaintKey;
+      final yaw = viewport.camera.yaw;
+      final painted = viewport.submittedPaintKey;
       viewport.benchmarkOrbitStep(editor.ui);
       editor.submit(frame);
       check(viewport.camera.yaw != yaw && viewport.submittedPaintKey != painted,
         'step $step repaints the moved view');
-      var metrics = editor.ui.frameMetrics;
+      final metrics = editor.ui.frameMetrics;
       check(metrics != null && metrics.reusedSubmission, 'step $step does not build the window again');
     }
     println("Orbit frame tests passed");

@@ -12,23 +12,19 @@ import materia.assembly.AssemblyFrames;
 
 /** One required inlet and N bridged outlets of the same fluid service. */
 class FluidManifold extends MachineComponent {
-  public final kind:PortKind;
-  public final outlets:Int;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(kind:PortKind, outlets:Int) {
+  public function new(public final kind:PortKind, public final outlets:Int) {
     requireKind(kind);
     if (outlets < 1 || outlets > 64) throw "Fluid manifold needs 1 to 64 outlets";
     super('MANIFOLD-$kind-$outlets',
       'Reference $outlets-outlet $kind manifold',
       kind == Hydraulic ? "steel" : "aluminium 6061",
       true);
-    this.kind = kind;
-    this.outlets = outlets;
     if (isExactly(FluidManifold))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
-    var iface:PortInterface = kind == Hydraulic ? Thread("G1/2") : PushIn(6);
+    final iface:PortInterface = kind == Hydraulic ? Thread("G1/2") : PushIn(6);
     addPort({name: "input", kind: kind, role: Consumer, iface: iface, required: true});
     for (i in 1...outlets + 1) {
       addPort({name: 'out$i', kind: kind, role: Supply, iface: iface, required: false});
@@ -52,10 +48,10 @@ class FluidManifold extends MachineComponent {
   };
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.fluid.manifold", [
+    return recipe.get(() -> ComponentType("machinekit.fluid.manifold", [
       ComponentRecipeSupport.choice("kind", ["Pneumatic", "Hydraulic"], "Pneumatic"),
-      new machinekit.component.ComponentParameter("outlets", Count, Integer(2), null, 1, 64)
-    ], v -> new FluidManifold(parseKind(v.token("kind")), v.integer("outlets")), true)
+      machinekit.component.ComponentParameter("outlets", Count, Integer(2), null, 1, 64)
+    ], v -> FluidManifold(parseKind(v.token("kind")), v.integer("outlets")), true)
       .numbered(v -> v.token("kind") == "Hydraulic"
       ? 'HYD-MANIFOLD-ASSUMED-${v.integer("outlets")}OUT' : 'MANIFOLD-${v.integer("outlets")}')
       .procured(_ -> Buy(null, null, null)).requiring(v -> v.token("kind") == "Hydraulic" ? [
@@ -69,7 +65,7 @@ class FluidManifold extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return isExactly(FluidManifold) ? recipeType() : null;
 
-  override public function values():ComponentValues return new ComponentValues().setToken("kind",
+  override public function values():ComponentValues return ComponentValues().setToken("kind",
     '$kind').setInteger("outlets",
     outlets).setToken("material",
     materialSpec());
@@ -79,8 +75,9 @@ class FluidManifold extends MachineComponent {
   /** The distribution bar with its outlets drilled. Envelope detail is the bar, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var width = kind == Hydraulic ? 24 : 20, depth = kind == Hydraulic ? 24 : 10;
-    var length = kind == Hydraulic ? 16 + 12 * outlets : 12 + 8 * outlets;
+    final width = kind == Hydraulic ? 24 : 20;
+    final depth = kind == Hydraulic ? 24 : 10;
+    final length = kind == Hydraulic ? 16 + 12 * outlets : 12 + 8 * outlets;
     return detail == Envelope ? machinekit.contracts.DeviceHousing.envelope(b, width, depth,
       length) : FluidBodies.manifold(b, width, depth, length, outlets);
   }

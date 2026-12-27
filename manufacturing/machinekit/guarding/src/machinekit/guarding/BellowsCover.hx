@@ -9,15 +9,8 @@ class BellowsCover {
   public static inline final COMPRESSED:Float = 0.12;
   public static inline final FRAME:Float = 10;
 
-  public final extendedLength:Float;
-  public final width:Float;
-  public final height:Float;
-
-  public function new(extendedLength:Float, width:Float, height:Float) {
+  public function new(public final extendedLength:Float, public final width:Float, public final height:Float) {
     if (!(extendedLength > 0) || !(width > 0) || !(height > 0)) throw "Bellows cover needs a positive size";
-    this.extendedLength = extendedLength;
-    this.width = width;
-    this.height = height;
   }
 
   public function compressed():Float return COMPRESSED * extendedLength + 2 * FRAME;
@@ -30,7 +23,7 @@ class BellowsCover {
 
   /** The bellows that extends to `longest`, if it folds into `shortest`. */
   public static function spanning(shortest:Float, longest:Float, width:Float, height:Float):Null<BellowsCover> {
-    var cover = new BellowsCover(longest, width, height);
+    final cover = BellowsCover(longest, width, height);
     return cover.compressed() <= shortest + 1e-9 ? cover : null;
   }
 }

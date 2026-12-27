@@ -14,7 +14,7 @@ class AssemblyStagingTests {
 
   static function freeAtCurrentPose():Void {
     for (freed in ["parent", "middle"]) {
-      var model = new AssemblyModel("mm");
+      final model = AssemblyModel("mm");
       for (id in ["parent", "middle", "leaf"]) {
         model.add(id);
         model.connector(id, "in", AssemblyFrames.identity());
@@ -22,9 +22,10 @@ class AssemblyStagingTests {
       }
       model.mate("first", "fixed", "parent", "out", "middle", "in");
       model.mate("second", "fixed", "middle", "out", "leaf", "in");
-      var definition = model.definition(), before = new AssemblyState(definition);
-      var baseRoot = AssemblyFrames.turnY(0.7);
-      var root = new AssemblyFrame(100.0, -80.0, 35.0, baseRoot.qx, baseRoot.qy, baseRoot.qz, baseRoot.qw);
+      final definition = model.definition();
+      final before = AssemblyState(definition);
+      final baseRoot = AssemblyFrames.turnY(0.7);
+      final root = AssemblyFrame(100.0, -80.0, 35.0, baseRoot.qx, baseRoot.qy, baseRoot.qz, baseRoot.qw);
       before.setRootPose("parent", root);
       var scene:SceneArtifactData = {
         metresPerUnit: 0.001,
@@ -33,16 +34,17 @@ class AssemblyStagingTests {
         assemblyState: before.record()
       };
       scene = AssemblyStaging.freeAtCurrentPose(scene, [freed]);
-      var stagedDef = scene.assemblyDefinition;
+      final stagedDef = scene.assemblyDefinition;
       if (stagedDef == null) throw "Staged scene lost its assembly definition";
-      var after = new AssemblyState(stagedDef, scene.assemblyState);
+      final after = AssemblyState(stagedDef, scene.assemblyState);
       for (id in ["parent", "middle", "leaf"]) {
-        var a = before.worldPose(id), b = after.worldPose(id);
+        final a = before.worldPose(id);
+        final b = after.worldPose(id);
         for (delta in [a.x - b.x, a.y - b.y, a.z - b.z, a.qx - b.qx, a.qy - b.qy, a.qz - b.qz, a.qw - b.qw]) {
           if (Math.abs(delta) > 1e-10) throw 'Staging "$freed" moved "$id"';
         }
       }
-      var record = scene.assemblyState;
+      final record = scene.assemblyState;
       var refused = false;
       try AssemblyStaging.freeAtCurrentPose(scene, ["missing"]) catch (_:Exception) refused = true;
       if (!refused || scene.assemblyState != record) throw "Invalid staging must refuse without changing the scene";
@@ -50,13 +52,13 @@ class AssemblyStagingTests {
       try AssemblyStaging.freeAtCurrentPose(scene, [freed, freed]) catch (_:Exception) refused = true;
       if (!refused || scene.assemblyState != record) throw "Duplicate staging must refuse without changing the scene";
     }
-    var moving = new AssemblyModel("mm");
+    final moving = AssemblyModel("mm");
     for (id in ["base", "slider"]) {
       moving.add(id);
       moving.connector(id, "mount", AssemblyFrames.identity());
     }
     moving.mate("slide", "prismatic", "base", "mount", "slider", "mount", 3);
-    var scene:SceneArtifactData = {
+    final scene:SceneArtifactData = {
       metresPerUnit: 0.001,
       parts: [],
       assemblyDefinition: moving.definition(),
@@ -70,7 +72,7 @@ class AssemblyStagingTests {
 
   static function screwStaging():Void {
     for (example in [false, true]) {
-      var model = new AssemblyModel("mm");
+      final model = AssemblyModel("mm");
       for (id in ["base", "leader", "follower", "screw", "template"]) {
         model.add(id);
         model.connector(id, "mount", AssemblyFrames.identity());
@@ -78,7 +80,7 @@ class AssemblyStagingTests {
       model.mate("leader-slide", "prismatic", "base", "mount", "leader", "mount", 3);
       model.mate("follower-slide", "prismatic", "base", "mount", "follower", "mount", 6);
       model.couple("follow", "leader-slide", "follower-slide", -1, 2);
-      var before = model.initialState();
+      final before = model.initialState();
       before.setJoint("leader-slide", 4);
       before.setRootPose("template", AssemblyFrames.translation(100, 80, 60));
       var scene:SceneArtifactData = {
@@ -87,17 +89,18 @@ class AssemblyStagingTests {
         assemblyDefinition: model.definition(),
         assemblyState: before.record()
       };
-      var supplies = [{body: "screw", template: "template", like: "screw"}];
+      final supplies = [{body: "screw", template: "template", like: "screw"}];
       if (example) scene = machinekit.testing.ScrewdrivingExecutionFixture.stage(scene, supplies);
       else scene = machinekit.process.screwdriving.ScrewdrivingScene.stage(scene, supplies);
-      var stagedDef = scene.assemblyDefinition;
+      final stagedDef = scene.assemblyDefinition;
       if (stagedDef == null) throw "Staged screw scene lost its assembly definition";
-      var after = new AssemblyState(stagedDef, scene.assemblyState);
+      final after = AssemblyState(stagedDef, scene.assemblyState);
       for (id in ["leader-slide", "follower-slide"]) {
         if (after.joint(id) != before.joint(id))
           throw "Screw staging changed a coupled observed coordinate";
       }
-      var expected = before.worldPose("template"), actual = after.worldPose("screw");
+      final expected = before.worldPose("template");
+      final actual = after.worldPose("screw");
       if (Math.abs(expected.x - actual.x) + Math.abs(expected.y - actual.y) + Math.abs(expected.z - actual.z) > 1e-10)
         throw "Screw staging lost its named presenter pose";
     }

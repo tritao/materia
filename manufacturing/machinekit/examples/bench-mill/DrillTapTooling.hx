@@ -32,32 +32,13 @@ enum DrillTapCutter {
  * nose of `holderDiameter`, and above the nose the holder is treated as that cylinder up to the gauge line.
  */
 class DrillTapTool {
-  public final id:String;
-  public final label:String;
-  public final cutter:DrillTapCutter;
-  public final diameter:Float;
-  public final holder:String;
-  public final holderDiameter:Float;
-  public final length:Float;
-  public final stickout:Float;
-  public final basis:ValueBasis;
-  public final source:String;
 
-  public function new(id:String, label:String, cutter:DrillTapCutter, diameter:Float, holder:String,
-      holderDiameter:Float, length:Float,
-      stickout:Float, basis:ValueBasis, source:String) {
+  public function new(public final id:String, public final label:String, public final cutter:DrillTapCutter,
+      public final diameter:Float, public final holder:String,
+      public final holderDiameter:Float, public final length:Float,
+      public final stickout:Float, public final basis:ValueBasis, public final source:String) {
     if (!(diameter > 0) || !(holderDiameter > 0) || !(stickout > 0) || !(length > stickout))
       throw 'Tool $id needs a positive cutter inside its gauge length';
-    this.id = id;
-    this.label = label;
-    this.cutter = cutter;
-    this.diameter = diameter;
-    this.holder = holder;
-    this.holderDiameter = holderDiameter;
-    this.length = length;
-    this.stickout = stickout;
-    this.basis = basis;
-    this.source = source;
   }
 
   /** The widest the cutting end reaches across, mm: its countersink, or a form tap's core. */
@@ -70,15 +51,19 @@ class DrillTapTool {
 
   /** Its shape from the tip, metres: the cutting end over the stickout, then the holder up to the gauge line. */
   public function profile():CutterProfile {
-    var m = 0.001, r = diameter / 2 * m, top = stickout * m, h = holderDiameter / 2 * m;
+    final m = 0.001;
+    final r = diameter / 2 * m;
+    final top = stickout * m;
+    final h = holderDiameter / 2 * m;
     function cone(radius:Float, angle:Float):Float return radius / Math.tan(angle / 2 * Math.PI / 180);
-    var segments:Array<CutterSegment> = switch cutter {
+    final segments:Array<CutterSegment> = switch cutter {
       case EndMill, BoringBar, Probe: [Line(0, 0, r, 0, Cutting), Line(r, 0, r, top, Cutting)];
       case Ball: [Arc(0, r, 0, 0, r, r, Cutting), Line(r, r, r, top, Cutting)];
       case Spot(angle): [Line(0, 0, r, cone(r, angle), Cutting), Line(r, cone(r, angle), r, top, Cutting)];
       case Drill(point): [Line(0, 0, r, cone(r, point), Cutting), Line(r, cone(r, point), r, top, Cutting)];
       case CountersinkDrill(point, sink, from):
-        var s = sink / 2 * m, start = from * m;
+        final s = sink / 2 * m;
+        final start = from * m;
         [
           Line(0, 0, r, cone(r, point), Cutting),
           Line(r, cone(r, point), r, start, Cutting),
@@ -86,16 +71,16 @@ class DrillTapTool {
           Line(s, start + (s - r), s, top, Cutting)
         ];
       case FormTap(_, core):
-        var c = core / 2 * m;
+        final c = core / 2 * m;
         [Line(0, 0, c, 0, Cutting), Line(c, 0, c, top, Cutting)];
     };
-    var edge = switch segments[segments.length - 1] {
+    final edge = switch segments[segments.length - 1] {
       case Line(_, _, r1, _, _): r1;
       case Arc(_, _, _, _, r1, _, _): r1;
     };
     if (Math.abs(edge - h) > 1e-12) segments.push(Line(edge, top, h, top, Holder));
     segments.push(Line(h, top, h, length * m, Holder));
-    return new CutterProfile(segments);
+    return CutterProfile(segments);
   }
 }
 
@@ -135,7 +120,7 @@ class DrillTapTooling {
   static function tool(id:String, label:String, cutter:DrillTapCutter, diameter:Float, holder:String,
       holderDiameter:Float, length:Float,
       stickout:Float):DrillTapTool
-    return new DrillTapTool(id, label, cutter, diameter, holder, holderDiameter, length, stickout, Assumed, HOLDERS);
+    return DrillTapTool(id, label, cutter, diameter, holder, holderDiameter, length, stickout, Assumed, HOLDERS);
 
   public function get(id:String):DrillTapTool {
     for (tool in tools) {
@@ -168,7 +153,7 @@ class DrillTapTooling {
 
   /** Tools that cut `feature`, in cutting order. */
   public function toolsFor(feature:HousingFeature):Array<DrillTapTool> {
-    var ids = switch feature.kind {
+    final ids = switch feature.kind {
       case "face": ["T01"];
       // The rougher leaves an allowance; the finisher takes it off every wall it reaches, the boring head the H7/K6 sizes.
       case "bore", "pocket": ["T02", "T03"];
@@ -207,20 +192,20 @@ class DrillTapToolPart extends MachineComponent {
 
   public static function recipeType():ComponentType {
     if (recipe == null) {
-      recipe = new ComponentType("machinekit.example.drill-tap-tool", parameters(),
-        v -> new DrillTapToolPart(v))
+      recipe = ComponentType("machinekit.example.drill-tap-tool", parameters(),
+        v -> DrillTapToolPart(v))
         .numbered(v -> "DRILL-TAP-TOOL-" + v.token("tool"));
     }
     return recipe;
   }
 
   public static function of(tool:DrillTapTool):DrillTapToolPart
-    return new DrillTapToolPart(new ComponentValues().setToken("tool", tool.id).setNumber("diameter", tool.diameter)
+    return DrillTapToolPart(ComponentValues().setToken("tool", tool.id).setNumber("diameter", tool.diameter)
       .setNumber("holderDiameter", tool.holderDiameter).setNumber("length", tool.length).setNumber("stickout",
       tool.stickout));
 
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("DRILL-TAP-TOOL-" + v.token("tool"), "BT30 tool assembly " + v.token("tool") + " — catalogue-class envelope",
       "steel", false, v);
     addConnector("gauge", Mount, materia.assembly.AssemblyFrames.identity());
@@ -231,8 +216,9 @@ class DrillTapToolPart extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var length = parameterNumber("length"), nose = length - parameterNumber("stickout");
-    var taper = new Outline(0, 0).to("gauge-face", TAPER_RADIUS, 0).to("taper", 10.042, 40).to("small-end", 0, 40)
+    final length = parameterNumber("length");
+    final nose = length - parameterNumber("stickout");
+    final taper = Outline(0, 0).to("gauge-face", TAPER_RADIUS, 0).to("taper", 10.042, 40).to("small-end", 0, 40)
       .close("axis").turned(b);
     return b.label(b.unionAll([
       b.label(b.cylinderZ(5.4, 39, 55), "Pull stud"),

@@ -15,14 +15,12 @@ typedef AxisPlanRequest = {
 /** Joint-axis planner with immutable machine configuration and no request state. */
 class AxisPlanner {
   final axes:Array<MotionAxis>;
-  final fixedTimestepSeconds:Float;
   /** The joints that follow several axes, which the planner projects (see `MotionAxisCouplings.derived`). */
   final derived:CouplingProjection;
 
   /** `derived` are the joints that follow several axes (see `MotionAxisCouplings.derived`); the planner projects them. */
-  public function new(axes:Array<MotionAxis>, fixedTimestepSeconds:Float, ?derived:CouplingProjection) {
+  public function new(axes:Array<MotionAxis>, final fixedTimestepSeconds:Float, ?derived:CouplingProjection) {
     this.axes = axes.copy();
-    this.fixedTimestepSeconds = fixedTimestepSeconds;
     this.derived = derived ?? CouplingProjection.of([], 0);
   }
 
@@ -37,15 +35,15 @@ class AxisPlanner {
   }
 
   public function plan(start:Array<Float>, request:AxisPlanRequest):PlanningResult {
-    var targets = request.targets;
-    var options = request.options;
+    final targets = request.targets;
+    final options = request.options;
     if (targets == null || targets.length == 0) throw "Axis move needs at least one target";
-    var movedAxes:Array<MotionAxis> = [];
-    var logicalGoal:Array<Float> = [];
-    var seen = new Map<String, Bool>();
+    final movedAxes:Array<MotionAxis> = [];
+    final logicalGoal:Array<Float> = [];
+    final seen = Map<String, Bool>();
     for (target in targets) {
       if (target == null) throw "Axis move cannot contain a null target";
-      var axisValue = axis(target.axis);
+      final axisValue = axis(target.axis);
       if (axisValue == null) throw 'Unknown motion axis "${target.axis}"';
       if (seen.exists(target.axis)) throw 'Axis move targets "${target.axis}" more than once';
       if (target.position < axisValue.lowerLimit || target.position
@@ -56,7 +54,7 @@ class AxisPlanner {
       logicalGoal.push(target.position);
       seen.set(target.axis, true);
     }
-    var chosenOptions = options ?? new MotionOptions();
+    final chosenOptions = options ?? MotionOptions();
     return {
       trajectory: planLogical(start, movedAxes, logicalGoal, resolveLimits(targets, chosenOptions)),
       report: null,
@@ -69,11 +67,11 @@ class AxisPlanner {
       velocity:Float,
       durationSeconds:Float,
       acceleration:Float):PlanningResult {
-    var startLogical = axisValue.logicalPosition(start);
-    var requestedEnd = startLogical + velocity * durationSeconds;
-    var endLogical = Math.max(axisValue.lowerLimit, Math.min(axisValue.upperLimit, requestedEnd));
+    final startLogical = axisValue.logicalPosition(start);
+    final requestedEnd = startLogical + velocity * durationSeconds;
+    final endLogical = Math.max(axisValue.lowerLimit, Math.min(axisValue.upperLimit, requestedEnd));
     return {
-      trajectory: planLogical(start, [axisValue], [endLogical], new MotionLimits(Math.abs(velocity), acceleration)),
+      trajectory: planLogical(start, [axisValue], [endLogical], MotionLimits(Math.abs(velocity), acceleration)),
       report: null,
       diagnostics: []
     };
@@ -84,18 +82,18 @@ class AxisPlanner {
       velocity:Float,
       durationSeconds:Float,
       acceleration:Float):PlanningResult {
-    var target = state.positions.copy();
-    var logical = axisValue.logicalPosition(target);
-    var end = Math.max(axisValue.lowerLimit, Math.min(axisValue.upperLimit, logical + velocity * durationSeconds));
+    final target = state.positions.copy();
+    final logical = axisValue.logicalPosition(target);
+    final end = Math.max(axisValue.lowerLimit, Math.min(axisValue.upperLimit, logical + velocity * durationSeconds));
     axisValue.writeLogicalPosition(target, end);
-    var currentLogicalVelocity = axisValue.logicalPosition([for (joint in 0
+    final currentLogicalVelocity = axisValue.logicalPosition([for (joint in 0
       ...state.velocities.length) state.positions[joint] + state.velocities[joint]]) - logical;
     return {
       trajectory: nativeLogicalPlan(state.positions,
         state.velocities,
         state.accelerations,
         target,
-        new MotionLimits(Math.max(Math.abs(velocity), Math.abs(currentLogicalVelocity)), acceleration)),
+        MotionLimits(Math.max(Math.abs(velocity), Math.abs(currentLogicalVelocity)), acceleration)),
       report: null,
       diagnostics: []
     };
@@ -103,11 +101,11 @@ class AxisPlanner {
 
   public function planRetarget(state:TrajectoryState,
       targets:Array<AxisTarget>, options:Null<MotionOptions>):PlanningResult {
-    var target = state.positions.copy();
-    var seen = new Map<String, Bool>();
+    final target = state.positions.copy();
+    final seen = Map<String, Bool>();
     for (requested in targets) {
       if (requested == null) throw "Axis move cannot contain a null target";
-      var axisValue = axis(requested.axis);
+      final axisValue = axis(requested.axis);
       if (axisValue == null) throw 'Unknown motion axis "${requested.axis}"';
       if (seen.exists(requested.axis)) throw 'Axis move targets "${requested.axis}" more than once';
       if (requested.position < axisValue.lowerLimit || requested.position
@@ -117,7 +115,7 @@ class AxisPlanner {
       axisValue.writeLogicalPosition(target, requested.position);
       seen.set(requested.axis, true);
     }
-    var limits = resolveLimits(targets, options ?? new MotionOptions());
+    final limits = resolveLimits(targets, options ?? MotionOptions());
     return {
       trajectory: nativeLogicalPlan(state.positions, state.velocities, state.accelerations, target, limits),
       report: null,
@@ -133,7 +131,7 @@ class AxisPlanner {
    */
   function planLogical(start:Array<Float>,
       movedAxes:Array<MotionAxis>, logicalGoal:Array<Float>, limits:MotionLimits):Trajectory {
-    var target = start.copy();
+    final target = start.copy();
     for (index in 0...movedAxes.length) movedAxes[index].writeLogicalPosition(target, logicalGoal[index]);
     var stationary = true;
     for (joint in 0...start.length) {
@@ -148,25 +146,30 @@ class AxisPlanner {
       acceleration:Array<Float>,
       target:Array<Float>,
       limits:MotionLimits):Trajectory {
-    var logicalStart:Array<Float> = [], logicalVelocity:Array<Float> = [];
-    var logicalAcceleration:Array<Float> = [], logicalTarget:Array<Float> = [];
-    var maxVelocity:Array<Float> = [], maxAcceleration:Array<Float> = [], maxJerk:Array<Float> = [];
-    var mapped = [for (_ in start) false];
+    final logicalStart:Array<Float> = [];
+    final logicalVelocity:Array<Float> = [];
+    final logicalAcceleration:Array<Float> = [];
+    final logicalTarget:Array<Float> = [];
+    final maxVelocity:Array<Float> = [];
+    final maxAcceleration:Array<Float> = [];
+    final maxJerk:Array<Float> = [];
+    final mapped = [for (_ in start) false];
     for (axisValue in axes) {
       for (joint in axisValue.jointIndices) {
         if (mapped[joint]) throw 'Joint $joint belongs to more than one logical axis';
         mapped[joint] = true;
       }
-      var primary = axisValue.jointIndices[0], scale = axisValue.jointScale(0);
+      final primary = axisValue.jointIndices[0];
+      final scale = axisValue.jointScale(0);
       logicalStart.push(axisValue.logicalPosition(start));
       logicalVelocity.push(velocity[primary] / scale);
       logicalAcceleration.push(acceleration[primary] / scale);
       logicalTarget.push(axisValue.logicalPosition(target));
-      var speed = limits.maxVelocity > 0.0 ? Math.min(axisValue.maxVelocity,
+      final speed = limits.maxVelocity > 0.0 ? Math.min(axisValue.maxVelocity,
         limits.maxVelocity) : axisValue.maxVelocity;
-      var accel = limits.maxAcceleration > 0.0 ? Math.min(axisValue.maxAcceleration,
+      final accel = limits.maxAcceleration > 0.0 ? Math.min(axisValue.maxAcceleration,
         limits.maxAcceleration) : axisValue.maxAcceleration;
-      var jerk = limits.maxJerk > 0.0 ? limits.maxJerk : accel / fixedTimestepSeconds;
+      final jerk = limits.maxJerk > 0.0 ? limits.maxJerk : accel / fixedTimestepSeconds;
       if (speed <= 0.0 || accel <= 0.0
         || jerk <= 0.0) {
         throw 'Axis "${axisValue.id}" needs positive velocity, acceleration and jerk limits';
@@ -183,19 +186,19 @@ class AxisPlanner {
         throw 'Moving joint $joint needs a logical axis mapping';
       }
     }
-    var native = Trajectory.generateStateToState(logicalStart,
+    final native = Trajectory.generateStateToState(logicalStart,
       logicalVelocity,
       logicalAcceleration,
       logicalTarget,
       maxVelocity,
       maxAcceleration,
       maxJerk);
-    var lowered = native.segments();
-    var physical:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
+    final lowered = native.segments();
+    final physical:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
     for (segment in lowered) {
-      var coefficients:Array<Array<Float>> = [for (_ in start) []];
+      final coefficients:Array<Array<Float>> = [for (_ in start) []];
       for (power in 0...segment.coefficients[0].length) {
-        var values = power == 0 ? start.copy() : [for (_ in start) 0.0];
+        final values = power == 0 ? start.copy() : [for (_ in start) 0.0];
         for (index in 0...axes.length) {
           if (power == 0) axes[index].writeLogicalPosition(values, segment.coefficients[index][power]);
           else axes[index].writeLogicalDelta(values, segment.coefficients[index][power]);
@@ -210,10 +213,10 @@ class AxisPlanner {
       });
     }
     native.dispose();
-    var result = Trajectory.fromSegments(physical);
-    var caps = [for (_ in start) 0.0];
+    final result = Trajectory.fromSegments(physical);
+    final caps = [for (_ in start) 0.0];
     for (index in 0...axes.length) {
-      var mappedCaps = [for (_ in start) 0.0];
+      final mappedCaps = [for (_ in start) 0.0];
       axes[index].writeLogicalDelta(mappedCaps, maxAcceleration[index]);
       for (joint in 0...start.length) {
         if (axes[index].containsJoint(joint)) caps[joint] = Math.abs(mappedCaps[joint]);
@@ -227,13 +230,13 @@ class AxisPlanner {
   function resolveLimits(targets:Array<AxisTarget>, options:MotionOptions):MotionLimits {
     var maxVelocity = options.maxVelocity;
     var maxAcceleration = options.maxAcceleration;
-    var maxJerk = options.maxJerk;
+    final maxJerk = options.maxJerk;
     for (target in targets) {
-      var axisValue = axis(target.axis);
+      final axisValue = axis(target.axis);
       if (axisValue == null) throw 'Unknown motion axis "${target.axis}"';
-      var resolvedAxis = axisValue;
-      var axisVelocity = resolvedAxis.maxVelocity;
-      var axisAcceleration = resolvedAxis.maxAcceleration;
+      final resolvedAxis = axisValue;
+      final axisVelocity = resolvedAxis.maxVelocity;
+      final axisAcceleration = resolvedAxis.maxAcceleration;
       if (axisVelocity > 0.0) maxVelocity = maxVelocity <= 0.0 ? axisVelocity : Math.min(maxVelocity, axisVelocity);
       if (axisAcceleration > 0.0) {
         maxAcceleration = maxAcceleration <= 0.0
@@ -241,6 +244,6 @@ class AxisPlanner {
           axisAcceleration);
       }
     }
-    return new MotionLimits(maxVelocity, maxAcceleration, maxJerk);
+    return MotionLimits(maxVelocity, maxAcceleration, maxJerk);
   }
 }

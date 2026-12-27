@@ -36,17 +36,15 @@ typedef CollisionOwnership = {
 class CollisionSceneBuilder {
   public final description:CollisionDescription;
   public final bodies:ModelBodies;
-  public final arm:KinematicGroup;
   public final reference:Array<Float>;
-  public final owner:String;
-  public final ownership:Map<String, CollisionOwnership> = new Map();
-  public final objects:Map<String, Int> = new Map();
-  final memberBodies:Map<String, Int> = new Map();
+  public final ownership:Map<String, CollisionOwnership> = Map();
+  public final objects:Map<String, Int> = Map();
+  final memberBodies:Map<String, Int> = Map();
   var sealed = false;
 
-  public function new(arm:KinematicGroup,
+  public function new(public final arm:KinematicGroup,
       reference:Array<Float>,
-      owner:String,
+      public final owner:String,
       margin:Float,
       ?observed:kinematicskit.KinematicState,
       ?hulls:Array<robotkit.collision.RobotCollision.RobotLinkShape>) {
@@ -54,10 +52,8 @@ class CollisionSceneBuilder {
       || margin < 0) {
       throw "Cell collision scene needs an owner and finite nonnegative margin";
     }
-    this.arm = arm;
     this.reference = reference.copy();
-    this.owner = owner;
-    description = new CollisionDescription(margin);
+    description = CollisionDescription(margin);
     if (observed != null) {
       if (observed.model.dofCount() != arm.model.dofCount()) throw "Observed state belongs to another mechanism";
       for (dof in 0...arm.model.dofCount()) {
@@ -67,21 +63,22 @@ class CollisionSceneBuilder {
         }
       }
     }
-    var state = arm.stateOf(reference, observed?.q);
-    var options = new RobotCollisionOptions(owner) {
+    final state = arm.stateOf(reference, observed?.q);
+    final options = RobotCollisionOptions(owner) {
       reference = state.q,
       linkGroup = CollisionMarginClass.Installed,
       referenceName = "cell snapshot",
       declareArticulation = false
     };
     if (hulls != null) options.linkShapes = hulls;
-    var converted = RobotCollision.describe(description, arm.robot, options);
+    final converted = RobotCollision.describe(description, arm.robot, options);
     bodies = converted.bodies;
     // Preserve the source's stable object ids; the adapter owns all geometry and adjacency.
     if (hulls != null) {
       for (i in 0...hulls.length) {
-        var index = converted.sourceObjects[i], before = description.objects[index];
-        description.objects[index] = new collisionkit.DescribedObject(hulls[i].name,
+        final index = converted.sourceObjects[i];
+        final before = description.objects[index];
+        description.objects[index] = collisionkit.DescribedObject(hulls[i].name,
           before.body,
           before.offset,
           before.geometry,
@@ -94,10 +91,10 @@ class CollisionSceneBuilder {
     // The other coordinates are held by this snapshot. In particular a
     // stopped mobile wheel is not a moving obstacle to its support floor.
     for (index in bodies.all()) {
-      var before = description.bodies[index];
-      var fixed = !arm.moves(bodies.model.bodyIds[bodies.carrier(index)]);
+      final before = description.bodies[index];
+      final fixed = !arm.moves(bodies.model.bodyIds[bodies.carrier(index)]);
       if (before.fixed != fixed) {
-        description.bodies[index] = new collisionkit.DescribedBody(before.name,
+        description.bodies[index] = collisionkit.DescribedBody(before.name,
           before.group,
           fixed,
           before.pose);
@@ -113,10 +110,10 @@ class CollisionSceneBuilder {
 
   /** Ownership facts for an object already emitted by a canonical source adapter. */
   public function identify(id:String, owner:CollisionOwner):Void {
-    var index = object(id);
+    final index = object(id);
     ownership.set(id, {owner: owner});
-    var object = description.objects[index];
-    description.objects[index] = new collisionkit.DescribedObject(object.name,
+    final object = description.objects[index];
+    description.objects[index] = collisionkit.DescribedObject(object.name,
       object.body,
       object.offset,
       object.geometry,
@@ -150,7 +147,7 @@ class CollisionSceneBuilder {
     if (sealed) throw "Cell collision scene is already built";
     if (objects.exists(id)) throw 'Duplicate cell collision id "$id"';
     var offset = at ?? Transform3.identity();
-    var group:Int = switch owner {
+    final group:Int = switch owner {
       case Held(_, _):
         CollisionMarginClass.Held;
       case Mechanism(controller, _):
@@ -162,11 +159,11 @@ class CollisionSceneBuilder {
         CollisionMarginClass.Air;
     };
     var body:Int;
-    var physical = member ?? id;
-    var existing = memberBodies.get(physical);
+    final physical = member ?? id;
+    final existing = memberBodies.get(physical);
     if (existing != null) {
       body = existing;
-      var bodyPose = description.bodies[body].pose;
+      final bodyPose = description.bodies[body].pose;
       switch owner {
         case Mechanism(controller, _) | Held(controller, _):
           if (controller != this.owner) offset = bodyPose.inverse().compose(offset);
@@ -177,7 +174,7 @@ class CollisionSceneBuilder {
       switch owner {
         case Mechanism(controller, link) | Held(controller, link):
           if (controller == this.owner) {
-            var index = bodies.model.bodyIndex(link);
+            final index = bodies.model.bodyIndex(link);
             if (index < 0) throw 'Hull "$id" has unknown link "$link"';
             body = switch owner {
               case Held(_, _):
@@ -207,7 +204,8 @@ class CollisionSceneBuilder {
       ?margin:Float,
       ?contactMargin:Float):Void {
     if (sealed) throw "Cell collision scene is already built";
-    var a = object(first), b = object(second);
+    final a = object(first);
+    final b = object(second);
     description.setObjectRule(a, b, rule, reason);
     description.setObjectMargins(a, b, margin, contactMargin);
   }
@@ -218,7 +216,7 @@ class CollisionSceneBuilder {
       rule:CollisionPairRule,
       reason:CollisionPairStatus,
       contactMargin:Float):Void {
-    var held = object(id);
+    final held = object(id);
     description.setHeldContacts(description.objects[held].body,
       [for (i in 0...description.objects.length) if (contacts.contains(description.objects[i].name)
       || contacts.contains(description.objects[i].member)) i],
@@ -228,7 +226,7 @@ class CollisionSceneBuilder {
   }
 
   public function contacts(members:Array<String>):Array<String> {
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (object in description.objects) {
       if (members.contains(object.member)) result.push(object.name);
     }
@@ -239,7 +237,7 @@ class CollisionSceneBuilder {
   public function memberObjects(members:Array<String>):Array<Int> return [for (name in contacts(members)) object(name)];
 
   public function toolObjects():Array<Int> {
-    var result:Array<Int> = [];
+    final result:Array<Int> = [];
     for (i in 0...description.objects.length) {
       if (description.objects[i].tool) result.push(i);
     }
@@ -247,7 +245,7 @@ class CollisionSceneBuilder {
   }
 
   public function object(id:String):Int {
-    var found = objects.get(id);
+    final found = objects.get(id);
     if (found == null) throw 'Cell collision scene has no object "$id"';
     return found;
   }
@@ -257,11 +255,11 @@ class CollisionSceneBuilder {
     if (sealed) throw "Cell collision scene is already built";
     for (index in indices) {
       if (index < 0 || index >= description.objects.length) throw "Collision adapter returned an unknown object";
-      var object = description.objects[index];
+      final object = description.objects[index];
       if (objects.exists(object.name)) throw 'Duplicate cell collision id "${object.name}"';
       objects.set(object.name, index);
       ownership.set(object.name, {owner: owner});
-      description.objects[index] = new collisionkit.DescribedObject(object.name,
+      description.objects[index] = collisionkit.DescribedObject(object.name,
         object.body,
         object.offset,
         object.geometry,
@@ -279,7 +277,7 @@ class CollisionSceneBuilder {
   public function build(world:CollisionWorld):CollisionBuild {
     sealed = true;
     bodies.declare();
-    var build = description.build(world);
+    final build = description.build(world);
     return build;
   }
 
@@ -287,6 +285,6 @@ class CollisionSceneBuilder {
   public function clearance(makeWorld:() -> CollisionWorld):robotkit.collision.CollisionClearance {
     sealed = true;
     bodies.declare();
-    return new robotkit.collision.CollisionClearance(arm, description, reference, makeWorld, bodies);
+    return robotkit.collision.CollisionClearance(arm, description, reference, makeWorld, bodies);
   }
 }

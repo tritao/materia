@@ -13,7 +13,7 @@ import std.fs.Files;
 import std.fs.TempDir;
 
 class NestedAssemblyTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-5,
     message + ": " + a + " != " + b);
@@ -28,19 +28,19 @@ class NestedAssemblyTests {
 
   static function rejects(source:String, parts:Map<String, String>, reason:String):Void {
     switch load(source, parts) {
-      case Ok(_): throw new Exception("Accepted: " + reason);
+      case Ok(_): throw Exception("Accepted: " + reason);
       case Err(message): check(message.contains(reason), 'Expected "$reason" in: $message');
     }
   }
 
   static function paths(view:app.blueprint.RecipeProject.RecipeProjection):String
-    return [for (entry in (view.assembly ?? throw new Exception("No view")).occurrences()) entry.path].join(" ");
+    return [for (entry in (view.assembly ?? throw Exception("No view")).occurrences()) entry.path].join(" ");
 
   static function composition(pair:String, lug:String):Void {
     final middle = assembly(link("ab1", "c1") + 'placement #d1 { member = "ab1" z = 30mm yaw = 90deg }');
     final top = assembly(link("e1", "f1") + link("e2", "f1") + 'linkedPart "Loose" #c1 { document = "b1" }\n'
       + 'placement #d1 { member = "e2" x = 200mm yaw = 90deg }');
-    final project = new RecipeProject("nested", load(top, ["b1" => lug, "c1" => pair, "f1" => middle]).unwrap());
+    final project = RecipeProject("nested", load(top, ["b1" => lug, "c1" => pair, "f1" => middle]).unwrap());
     defer project.close();
     final view = project.current;
     check(paths(view) == "e1/ab1/c1 e1/ab1/c2 e2/ab1/c1 e2/ab1/c2 c1", "Wrong paths: " + paths(view));
@@ -60,7 +60,7 @@ class NestedAssemblyTests {
     near(x.x, -1, "composed rotation");
     near(view.volume("e2/ab1/c1"), view.volume("c1"), "shared geometry");
     check(view.lines().length == 0, "Containers or linked leaves were purchased");
-    final entry = (view.assembly ?? throw new Exception("No view")).occurrence("e2/ab1/c2");
+    final entry = (view.assembly ?? throw Exception("No view")).occurrence("e2/ab1/c2");
     check(entry.occurrenceId == "e2/ab1/c2" && entry.source.id == "e2" && entry.source.kind == "linkedAssembly"
       && entry.part == "b1", "Wrong ownership");
     check(view.memberOf(RecipeScene.objectId("e2/ab1/c2")) == "e2/ab1/c2", "Selection lost its path");
@@ -73,7 +73,7 @@ class NestedAssemblyTests {
       linkedPart "Base" #c2 { document = "b1" }
       placement #d1 { member = "c1" parent = "c2" x = 10mm }
       placement #d2 { member = "c2" x = 30mm yaw = 90deg }');
-    final fixture = new RecipeProject("mounted", load(top, ["b1" => lug, "c1" => mounted, "f1" => middle]).unwrap());
+    final fixture = RecipeProject("mounted", load(top, ["b1" => lug, "c1" => mounted, "f1" => middle]).unwrap());
     defer fixture.close();
     final tool = fixture.current.placementOrigin("e1/ab1/c1");
     near(tool[0], -10, "nested attachment x");
@@ -84,7 +84,7 @@ class NestedAssemblyTests {
   /** Nesting adds no purchases to the hardware around it. */
   static function purchases(pair:String, lug:String, motor:String):Void {
     function lines(source:RecipeDocument):String {
-      final project = new RecipeProject("bom", source);
+      final project = RecipeProject("bom", source);
       defer project.close();
       return [for (line in project.current.lines()) line.partNumber + " x" + line.quantity].join(", ");
     }
@@ -146,10 +146,10 @@ class NestedAssemblyTests {
     Files.writeText(directory + "/pair.hxon", pair).unwrap();
     Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
 
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Nested project did not open");
-    final opened = session.mechanical ?? throw new Exception("Missing projection");
+    final opened = session.mechanical ?? throw Exception("Missing projection");
     check(session.scene.records().length == 5 && session.canSaveAssembly(), "Wrong nested scene");
     session.scene.select("recipe:e2/c1");
     check(opened.current.memberOf(session.scene.selectedId) == "e2/c1", "Wrong selected path");
@@ -161,7 +161,7 @@ class NestedAssemblyTests {
     check(Files.readText(directory + "/rows.hxon").unwrap() == opened.current.source.document.source
       && Files.readText(directory + "/pair.hxon").unwrap() == pair, "Save wrote the wrong owner");
     check(session.tryOpenDesign(manifest), "Reopen failed");
-    final reopened = session.mechanical ?? throw new Exception("Missing reopened projection");
+    final reopened = session.mechanical ?? throw Exception("Missing reopened projection");
     near(reopened.current.placementOrigin("c9")[2], 25, "saved placement");
     near(reopened.current.placementOrigin("e1/c2")[1], -40, "nested placement after reopen");
 
@@ -181,7 +181,7 @@ class NestedAssemblyTests {
     Files.writeText(directory + "/pair.hxon", pair).unwrap();
 
     final files = ProjectFiles.open(std.fs.Path.of(manifest)).unwrap();
-    final top = files.byId("a1") ?? throw new Exception("Missing root");
+    final top = files.byId("a1") ?? throw Exception("Missing root");
     check(top.parts.exists("c1") && top.parts.exists("b1"), "Missing transitive snapshots");
   }
 
@@ -200,30 +200,30 @@ class NestedAssemblyTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     editor.documents.requestOpenPath(manifest);
     final parent = editor.session;
-    final project = parent.designProject ?? throw new Exception("Missing project");
-    final link = project.links.find(candidate -> candidate.id == "c1") ?? throw new Exception("Missing pair link");
+    final project = parent.designProject ?? throw Exception("Missing project");
+    final link = project.links.find(candidate -> candidate.id == "c1") ?? throw Exception("Missing pair link");
     editor.openProjectLink(project, link);
     final child = editor.session;
-    final opened = child.mechanical ?? throw new Exception("Missing linked assembly");
+    final opened = child.mechanical ?? throw Exception("Missing linked assembly");
     final source = opened.current.source;
     check(opened.apply(source, source.setPlacement("c1", "x", -70)).unwrap(), "Child edit failed");
-    near((parent.mechanical ?? throw new Exception("Lost parent")).current.placementOrigin("e1/c1")[0], -50,
+    near((parent.mechanical ?? throw Exception("Lost parent")).current.placementOrigin("e1/c1")[0], -50,
       "Unsaved child leaked into the parent");
     editor.documents.save();
     check(editor.documents.error == null && !child.isDirty(), "Child save failed");
-    near((parent.mechanical ?? throw new Exception("Lost parent")).current.placementOrigin("e1/c1")[0], -70,
+    near((parent.mechanical ?? throw Exception("Lost parent")).current.placementOrigin("e1/c1")[0], -70,
       "Parent did not refresh");
 
     // Each child change should reach both instances of the pair together, and only on Save.
-    final part = project.links.find(candidate -> candidate.id == "b1") ?? throw new Exception("Missing part link");
+    final part = project.links.find(candidate -> candidate.id == "b1") ?? throw Exception("Missing part link");
     final added = SubassemblyEdit.insertPart(child, opened, opened.current.source, part).unwrap();
     function checkParent(present:Bool):Void {
-      final current = (parent.mechanical ?? throw new Exception("Lost parent")).current;
-      final assembly = current.assembly ?? throw new Exception("Missing parent assembly");
+      final current = (parent.mechanical ?? throw Exception("Lost parent")).current;
+      final assembly = current.assembly ?? throw Exception("Missing parent assembly");
       check(assembly.partQuantity(part.id) == (present ? 6 : 4), "Wrong quantity after child edit");
       for (row in ["e1", "e2"]) {
         check((parent.scene.object(RecipeScene.objectId(row + "/" + added)) != null) == present,
@@ -248,10 +248,10 @@ class NestedAssemblyTests {
     final body = link("e1", "c1") + link("e2", "c1")
       + 'linkedPart "Seed" #c1 { document = "b1" }\n'
       + 'linearPattern "Row" #f1 { seed = "c1" count = 4 dy = 60mm suppress = [2] }';
-    final project = new RecipeProject("mixed paths", load(assembly(body), parts).unwrap());
+    final project = RecipeProject("mixed paths", load(assembly(body), parts).unwrap());
     defer project.close();
     final view = project.current;
-    final published = view.assembly ?? throw new Exception("Missing assembly view");
+    final published = view.assembly ?? throw Exception("Missing assembly view");
     AssemblyViewTests.verify(view);
     check(published.relations.dependsOn("e1/c1").length == 0 && published.relations.usedBy("e1/c1").length == 0,
       "A nested leaf inherited relations from a matching root ID");

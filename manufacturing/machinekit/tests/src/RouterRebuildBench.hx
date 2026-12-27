@@ -4,9 +4,9 @@ import machinekit.testing.CncRouterFixture;
 class RouterRebuildBench {
   public static function main():Void {
     for (belts in [false, true]) {
-      var router = new CncRouterFixture(belts);
+      final router = CncRouterFixture(belts);
       router.describe();
-      var started = std.time.Clock.unixTime();
+      final started = std.time.Clock.unixTime();
       for (_ in 0...3) {
         router.describe();
       }

@@ -7,26 +7,18 @@ import processkit.tool.WeldSensor.WeldReading;
 
 /** Binds executed robot process channels to a supply without changing the authored weld program. */
 class WelderChannelBinding {
-  public final channels:WelderChannels;
-  final outputs:WelderOutputs;
-  final feedback:WelderFeedback;
-  final pollDevice:(Float) -> Void;
   var inhibited = false;
   var previousArc:Null<Bool> = null;
   var previousWire:Null<Float> = null;
   var previousVoltage:Null<Float> = null;
 
-  public function new(channels:WelderChannels,
-      outputs:WelderOutputs, feedback:WelderFeedback, pollDevice:(Float) -> Void) {
+  public function new(public final channels:WelderChannels,
+      final outputs:WelderOutputs, final feedback:WelderFeedback, final pollDevice:(Float) -> Void) {
     if (channels == null || outputs == null || feedback == null
       || pollDevice == null) {
       throw "Welder binding needs channels, outputs, feedback and a device poll";
     }
     processkit.tool.WeldContract.declarations(channels.arc, channels.wireSpeed, channels.voltage);
-    this.channels = channels;
-    this.outputs = outputs;
-    this.feedback = feedback;
-    this.pollDevice = pollDevice;
   }
 
   /** Called on the process owner's clock, including while engagement or shutdown is waiting. */
@@ -54,7 +46,7 @@ class WelderChannelBinding {
         wire = 0.0;
       }
     }
-    var voltage = analog(read(channels.voltage));
+    final voltage = analog(read(channels.voltage));
     if (previousVoltage == null || previousVoltage != voltage) {
       outputs.setVoltage(voltage);
       previousVoltage = voltage;
@@ -69,7 +61,7 @@ class WelderChannelBinding {
       previousArc = arc;
     }
     pollDevice(now);
-    var reading = feedback.reading();
+    final reading = feedback.reading();
     if (!WeldSensor.valid(WeldSensor.values(reading))) throw "Welder binding received malformed feedback";
     if (reading.fault != 0) safe();
     return reading;

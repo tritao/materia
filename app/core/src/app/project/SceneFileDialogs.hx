@@ -22,7 +22,7 @@ class SceneFileDialogs implements std.Disposable {
 
   /** Native Save / Don't Save / Cancel; null asks the caller to use its fallback UI. */
   public function confirmUnsaved(label:String, complete:(Null<String>) -> Void):Void {
-    var options = new haxeon.platform.dialog.MessageDialogOptions("Save changes to " + label + " before continuing?") {
+    var options = haxeon.platform.dialog.MessageDialogOptions("Save changes to " + label + " before continuing?") {
       title = "Unsaved changes",
       kind = MessageKind.Warning,
       buttons = MessageButtons.Save | MessageButtons.DontSave | MessageButtons.Cancel
@@ -83,7 +83,7 @@ class SceneFileDialogs implements std.Disposable {
       current:Null<String>,
       complete:(Null<String>, Null<String>) -> Void,
       several:Bool = false):Void {
-    var options = new haxeon.platform.dialog.FileDialogOptions();
+    var options = haxeon.platform.dialog.FileDialogOptions();
     options.title = title;
     if (save) {
       options.flags = DialogFlags.ConfirmOverwrite;
@@ -161,7 +161,8 @@ class SceneFileDialogs implements std.Disposable {
       complete(tops[0], null);
       return;
     }
-    final item = items[read.length], future = host.events.requests.loadResource(item);
+    final item = items[read.length];
+    final future = host.events.requests.loadResource(item);
     final mine = ++ticket;
     stopPending = () -> {
       future.cancel();
@@ -175,7 +176,7 @@ class SceneFileDialogs implements std.Disposable {
           complete(null, 'Could not read ${item.displayName ?? "the chosen file"}: ${error.describe()}');
         case Success(Ok(data)):
           final name = std.fs.Path.of(BrowserFiles.pathFor(item.displayName)).name();
-          readPicked(items, read.concat([new BrowserFiles.OpenedFile(name, data)]), complete);
+          readPicked(items, read.concat([BrowserFiles.OpenedFile(name, data)]), complete);
         case Cancelled | Stopped:
           complete(null, null);
       }
@@ -184,7 +185,7 @@ class SceneFileDialogs implements std.Disposable {
   #end
 
   public function dispose():Void {
-    var stop = stopPending;
+    final stop = stopPending;
     if (stop == null) return;
     // Cancel the native dialog, then stop observing so a late completion never reaches the caller.
     ticket++;
@@ -205,16 +206,16 @@ class SceneFileDialogs implements std.Disposable {
     var encoded = uri.removePrefix("file://");
     if (encoded.startsWith("localhost/")) encoded = encoded.removePrefix("localhost");
     if (!encoded.startsWith("/")) throw "Choose a local file for this scene";
-    var source = Bytes.ofString(encoded);
-    var output = Bytes.alloc(source.length);
+    final source = Bytes.ofString(encoded);
+    final output = Bytes.alloc(source.length);
     var count = 0;
     var i = 0;
     while (i < source.length) {
       var value = source.get(i++);
       if (value == 37) {
         if (i + 1 >= source.length) throw "Invalid file URI escape";
-        var high = hex(source.get(i++));
-        var low = hex(source.get(i++));
+        final high = hex(source.get(i++));
+        final low = hex(source.get(i++));
         if (high < 0 || low < 0) throw "Invalid file URI escape";
         value = high * 16 + low;
       }

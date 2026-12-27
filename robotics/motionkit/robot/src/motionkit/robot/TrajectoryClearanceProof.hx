@@ -12,14 +12,10 @@ import std.Int64;
 class ClearanceEvent {
   /** The program op whose motion it happens in. */
   public final op:Int;
-  public final timeSeconds:Float;
-  public final change:ClearanceChange;
 
-  public function new(op:Int, timeSeconds:Float, change:ClearanceChange) {
+  public function new(op:Int, public final timeSeconds:Float, public final change:ClearanceChange) {
     if (!Math.isFinite(timeSeconds) || timeSeconds < 0) throw "A clearance event needs a time from the motion's start";
     this.op = op;
-    this.timeSeconds = timeSeconds;
-    this.change = change;
   }
 }
 
@@ -62,30 +58,16 @@ class TrajectoryClearanceProof {
   public private(set) var closest:Null<ClearanceViolation> = null;
   public private(set) var closestTime:Float = 0.0;
 
-  final world:ClearanceWorld;
-  final trajectory:TimedJointTrajectory;
-  final velocity:Array<Float>;
-  final contact:Bool;
-  final contactAt:Null<(Array<Float>) -> Bool>;
-  final neighbourhood:Null<(Array<Float>, Float) -> Bool>;
-  final depthLimit:Int;
   final ranges:Null<JointRangeBound>;
 
-  function new(world:ClearanceWorld,
-      trajectory:TimedJointTrajectory,
-      velocity:Array<Float>,
-      contact:Bool,
-      contactAt:Null<(Array<Float>) -> Bool>,
-      neighbourhood:Null<(Array<Float>, Float) -> Bool>,
-      depthLimit:Int) {
-    this.world = world;
-    this.trajectory = trajectory;
-    this.velocity = velocity;
-    this.contact = contact;
-    this.contactAt = contactAt;
-    this.neighbourhood = neighbourhood;
-    this.depthLimit = depthLimit;
-    ranges = trajectory is Trajectory ? new JointRangeBound(trajectory) : null;
+  function new(final world:ClearanceWorld,
+      final trajectory:TimedJointTrajectory,
+      final velocity:Array<Float>,
+      final contact:Bool,
+      final contactAt:Null<(Array<Float>) -> Bool>,
+      final neighbourhood:Null<(Array<Float>, Float) -> Bool>,
+      final depthLimit:Int) {
+    ranges = trajectory is Trajectory ? JointRangeBound(trajectory) : null;
   }
 
   /**
@@ -107,17 +89,17 @@ class TrajectoryClearanceProof {
       < 0) {
       throw "A trajectory clearance proof needs a world, a motion, joint speed bounds and a depth limit";
     }
-    var proof = new TrajectoryClearanceProof(world,
+    final proof = TrajectoryClearanceProof(world,
       trajectory, velocity, contact, contactAt, neighbourhood, depthLimit);
-    var changes = events?.copy() ?? [];
+    final changes = events?.copy() ?? [];
     changes.sort((x, y) -> std.Comparison.compare(x.timeSeconds, y.timeSeconds));
     var scene:Null<ClearanceScene> = null;
     if (changes.length > 0) {
       if (!(world is ClearanceScene)) throw "Clearance events need a world that replays changes (a ClearanceScene)";
       scene = world;
     }
-    var duration = trajectory.duration();
-    var bounds = [0.0];
+    final duration = trajectory.duration();
+    final bounds = [0.0];
     for (event in changes) {
       if (event.timeSeconds > bounds[bounds.length - 1]
         && event.timeSeconds < duration) {
@@ -127,10 +109,11 @@ class TrajectoryClearanceProof {
     bounds.push(duration);
     var next = 0;
     for (k in 0...bounds.length - 1) {
-      var start = bounds[k], end = bounds[k + 1];
+      final start = bounds[k];
+      final end = bounds[k + 1];
       // Changes at or before this interval's start happen first, with the arm where it then is.
       while (next < changes.length && changes[next].timeSeconds <= start + 1e-12) {
-        var at = trajectory.evaluate(Math.min(changes[next].timeSeconds, duration)).positions;
+        final at = trajectory.evaluate(Math.min(changes[next].timeSeconds, duration)).positions;
         scene?.apply(changes[next].change, at);
         next++;
       }
@@ -157,9 +140,9 @@ class TrajectoryClearanceProof {
 
   /** The configuration at `t` as it is; records a real violation. */
   function check(t:Float):Void {
-    var q = trajectory.evaluate(t).positions;
+    final q = trajectory.evaluate(t).positions;
     queries++;
-    var found = world.violation(q, contactIn(q));
+    final found = world.violation(q, contactIn(q));
     if (found != null && failure == null) {
       failure = found;
       failureTime = t;
@@ -168,13 +151,14 @@ class TrajectoryClearanceProof {
 
   function piece(t0:Float, t1:Float, depth:Int):Void {
     if (failure != null) return;
-    var t = 0.5 * (t0 + t1), half = 0.5 * (t1 - t0);
-    var q = trajectory.evaluate(t).positions;
-    var errors:Array<Float> = [];
+    final t = 0.5 * (t0 + t1);
+    final half = 0.5 * (t1 - t0);
+    final q = trajectory.evaluate(t).positions;
+    final errors:Array<Float> = [];
     var bounded = true;
-    var local = ranges?.deviation(t0, t1, q);
+    final local = ranges?.deviation(t0, t1, q);
     for (j in 0...q.length) {
-      var speed = j < velocity.length ? velocity[j] : Math.POSITIVE_INFINITY;
+      final speed = j < velocity.length ? velocity[j] : Math.POSITIVE_INFINITY;
       var error = Math.isFinite(speed) && speed >= 0 ? speed * half * (1 + 1e-9) + 1e-12 : Math.POSITIVE_INFINITY;
       if (local != null && local[j] < error) error = local[j];
       if (!Math.isFinite(error)) bounded = false;
@@ -183,11 +167,11 @@ class TrajectoryClearanceProof {
     if (bounded) {
       var bound = contact;
       if (contactAt != null) {
-        var guard = neighbourhood;
+        final guard = neighbourhood;
         bound = guard != null && guard(q, world.tcpDisplacementBound(q, errors));
       }
       queries++;
-      var inflation = world.displacementBounds(q, errors);
+      final inflation = world.displacementBounds(q, errors);
       if (world.violation(q, bound, null, inflation) == null) return;
     }
     check(t);
@@ -206,9 +190,9 @@ class TrajectoryClearanceProof {
 
   function sampleClosest(t0:Float, t1:Float, count:Int):Void {
     for (i in 0...count) {
-      var t = t0 + (t1 - t0) * (i + 0.5) / count;
-      var q = trajectory.evaluate(t).positions;
-      var found = world.closest(q, contactIn(q));
+      final t = t0 + (t1 - t0) * (i + 0.5) / count;
+      final q = trajectory.evaluate(t).positions;
+      final found = world.closest(q, contactIn(q));
       if (found != null && (closest == null || found.distance < closest.distance)) {
         closest = found;
         closestTime = t;
@@ -240,21 +224,24 @@ class JointRangeBound {
   /** The largest distance of each joint from `at` over [t0, t1], or null. */
   public function deviation(t0:Float, t1:Float, at:Array<Float>):Null<Array<Float>> {
     if (starts.length == 0 || at.length != joints) return null;
-    var lower = [for (_ in 0...joints) Math.POSITIVE_INFINITY],
-      upper = [for (_ in 0...joints) Math.NEGATIVE_INFINITY];
+    final lower = [for (_ in 0...joints) Math.POSITIVE_INFINITY];
+    final upper = [for (_ in 0...joints) Math.NEGATIVE_INFINITY];
     // The first segment that ends after t0.
-    var lo = 0, hi = starts.length - 1;
+    var lo = 0;
+    var hi = starts.length - 1;
     while (lo < hi) {
-      var mid = (lo + hi) >> 1;
+      final mid = (lo + hi) >> 1;
       if (starts[mid] + durations[mid] < t0) lo = mid + 1 else hi = mid;
     }
-    var k = lo, covered = false;
+    var k = lo;
+    var covered = false;
     while (k < starts.length && starts[k] <= t1) {
-      var a = Math.max(0.0, t0 - starts[k]), b = Math.min(durations[k], t1 - starts[k]);
+      final a = Math.max(0.0, t0 - starts[k]);
+      final b = Math.min(durations[k], t1 - starts[k]);
       if (b >= a) {
         covered = true;
         for (j in 0...joints) {
-          var hull = range(coefficients[k][j], a, b);
+          final hull = range(coefficients[k][j], a, b);
           if (hull[0] < lower[j]) lower[j] = hull[0];
           if (hull[1] > upper[j]) upper[j] = hull[1];
         }
@@ -263,7 +250,7 @@ class JointRangeBound {
     }
     if (!covered) return null;
     return [for (j in 0...joints) {
-      var d = Math.max(upper[j] - at[j], at[j] - lower[j]);
+      final d = Math.max(upper[j] - at[j], at[j] - lower[j]);
       // Relative slack covers rounding in the shift and hull.
       Math.max(0.0, d) * (1 + 1e-9) + 1e-12 * (1 + Math.abs(at[j]));
     }];
@@ -271,10 +258,10 @@ class JointRangeBound {
 
   /** [min, max] enclosing p(u) = sum c_i u^i over u in [a, b]. */
   public static function range(c:Array<Float>, a:Float, b:Float):Array<Float> {
-    var n = c.length - 1;
+    final n = c.length - 1;
     if (n < 0) return [0.0, 0.0];
     // Taylor shift to a: p(a + x) = sum d_i x^i.
-    var d = c.copy();
+    final d = c.copy();
     for (i in 0...n) {
       var r = n;
       while (r > i) {
@@ -283,15 +270,18 @@ class JointRangeBound {
       }
     }
     // Scale to v in [0, 1]: x = w v.
-    var w = b - a, scale = 1.0;
+    final w = b - a;
+    var scale = 1.0;
     for (i in 0...n + 1) {
       d[i] *= scale;
       scale *= w;
     }
     // Bernstein control points: b_i = sum_{k<=i} C(i,k)/C(n,k) d_k.
-    var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
+    var low = Math.POSITIVE_INFINITY;
+    var high = Math.NEGATIVE_INFINITY;
     for (i in 0...n + 1) {
-      var value = 0.0, ratio = 1.0;
+      var value = 0.0;
+      var ratio = 1.0;
       for (k in 0...i + 1) {
         value += ratio * d[k];
         // C(i,k+1)/C(n,k+1) = C(i,k)/C(n,k) * (i-k)/(n-k)

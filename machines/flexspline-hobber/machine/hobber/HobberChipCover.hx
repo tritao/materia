@@ -40,12 +40,12 @@ class HobberChipCover extends MachineComponent {
     "Xskirt"
   ];
 
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [machinekit.component.ComponentRecipeSupport
     .choice("role", MADE, "XleftFront")];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.chip-cover", parameters(),
-      v -> new HobberChipCover(HobberSkeleton.reference(), v), false, false, null, false)
+    return recipe.get(() -> ComponentType("machinekit.hobbing.chip-cover", parameters(),
+      v -> HobberChipCover(HobberSkeleton.reference(), v), false, false, null, false)
       .versioned(2).numbered(v -> "HOBBER-GUARD-" + v.token("role").toUpperCase())
       .procured(v -> Make(v.token("role") == "Xrear" ? "cut plate" : "cut and formed sheet"))
       .requiring(v -> routeFor(v.token("role")).requirements()));
@@ -53,7 +53,8 @@ class HobberChipCover extends MachineComponent {
   /** The layout this cover is made for. */
   public final skeleton:HobberSkeleton;
   public function new(skeleton:HobberSkeleton, ?overrides:ComponentValues) {
-    final v = machinekit.component.ComponentRecipeSupport.resolve(parameters(), overrides), r = v.token("role");
+    final v = machinekit.component.ComponentRecipeSupport.resolve(parameters(), overrides);
+    final r = v.token("role");
     super("HOBBER-GUARD-" + r.toUpperCase(), "Chip shield: " + r, "steel", false, v);
     role = r;
     this.skeleton = skeleton;
@@ -137,7 +138,8 @@ class HobberChipCover extends MachineComponent {
     if (r.parent != "Xbridge") r.id].concat([for (p in plugs(skeleton)) p.id]);
   public static function lidY(skeleton:HobberSkeleton):Float return (footY(skeleton) + 11 + OUTER_HALF_WIDTH - 4) / 2;
   public static function footY(skeleton:HobberSkeleton):Float {
-    final d = HobberDrives.x(skeleton), b = HobberDrives.barBounds(d, "fixed");
+    final d = HobberDrives.x(skeleton);
+    final b = HobberDrives.barBounds(d, "fixed");
     return (b[4] - b[1]) / 2 + 2 + 5;
   }
   public static function footZ(skeleton:HobberSkeleton):Float return HobberDrives.barBounds(HobberDrives.x(skeleton),
@@ -145,7 +147,8 @@ class HobberChipCover extends MachineComponent {
   public static function footX(skeleton:HobberSkeleton, front:Bool):Float {
     final points = HobberDrives.seatHoles(HobberDrives.x(skeleton),
       "fixed").concat(HobberDrives.seatHoles(HobberDrives.x(skeleton), "floating"));
-    var low = 1e9, high = -1e9;
+    var low = 1e9;
+    var high = -1e9;
     for (p in points) {
       low = Math.min(low, p.position[0]);
       high = Math.max(high, p.position[0]);
@@ -198,7 +201,8 @@ class HobberChipCover extends MachineComponent {
   }
   public function toolHoles():Array<ManufacturingRoute.RouteHole> {
     if (role != "Xfront" && role != "Xrear") return [];
-    final front = role == "Xfront", z = front ? 224.0 : 234.0;
+    final front = role == "Xfront";
+    final z = front ? 224.0 : 234.0;
     return [for (side in [-1, 1]) {
       id: "tool-port" + side,
       kind: "bore",
@@ -212,17 +216,20 @@ class HobberChipCover extends MachineComponent {
     }];
   }
   public static function coverage(skeleton:HobberSkeleton):Array<String> {
-    final b = nutBounds(skeleton), front = 20 + b.minX - 3, rear = 115 + b.maxX + 3;
-    final frontOverlap = front - (120 + 115), rearOverlap = (386 + 20) - rear;
+    final b = nutBounds(skeleton);
+    final front = 20 + b.minX - 3;
+    final rear = 115 + b.maxX + 3;
+    final frontOverlap = front - (120 + 115);
+    final rearOverlap = (386 + 20) - rear;
     if (frontOverlap < 10 || rearOverlap < 10) throw "X chip-shield end overlap is insufficient";
     return ['Chip shields: X end overlaps ${frontOverlap} / ${rearOverlap} mm over travel plus 5 mm overtravel; side flat overlap 6 mm (projected edge 10 mm). '
       + 'Z rail bellows are checked separately; offset-screw ingress remains unqualified. No channel drain declared: no fall or bore is modelled.'];
   }
   public static function nutBounds(skeleton:HobberSkeleton):machinekit.assembly.PosedParts.PartBox {
-    final drive = HobberDrives.x(skeleton),
-      block = HobberDrives.nutBlock(drive, new machinekit.motion.BallNut()),
-      cache = new PosedParts();
-    final b = cache.box(block, HobberDrives.nutBlockPose(drive, new machinekit.motion.BallNut()));
+    final drive = HobberDrives.x(skeleton);
+    final block = HobberDrives.nutBlock(drive, machinekit.motion.BallNut());
+    final cache = PosedParts();
+    final b = cache.box(block, HobberDrives.nutBlockPose(drive, machinekit.motion.BallNut()));
     cache.close();
     return b;
   }
@@ -243,7 +250,7 @@ class HobberChipCover extends MachineComponent {
     edge:(Int) -> String
   } {
     final n = points.length;
-    final corners = [for (p in points) new Vector(p[0], mirrored ? -p[1] : p[1])];
+    final corners = [for (p in points) Vector(p[0], mirrored ? -p[1] : p[1])];
     if (mirrored) corners.reverse();
     final base = b.label(b.sheetBase(b.label(b.polygonSketch(corners, topPlane(top)), "Outline"), stock()), "Blank");
     return {base: base, edge: i -> "sketch:e" + (mirrored ? (2 * n - 2 - i) % n : i)};
@@ -253,18 +260,19 @@ class HobberChipCover extends MachineComponent {
   static function flange(b:DocumentBuilder, from:SheetFeature, wall:Int, edge:String, leg:Float, up:Bool,
       start:Float = 0, end:Float = 0,
       mirrored:Bool = false):SheetEdgeFlangeFeature
-    return b.sheetFlange(from, [new SheetSelectedEdge(wall:, identity: edge)], leg,
+    return b.sheetFlange(from, [SheetSelectedEdge(wall:, identity: edge)], leg,
       up ? Math.PI / 2 : -Math.PI / 2, RADIUS, Leg,
       BendOutside, 0,
       mirrored ? end : start, mirrored ? start : end);
 
   /** Side cover: a roof with an upstand on its outer edge, and a web down its inner edge to a foot on the drive seat. */
   static function side(skeleton:HobberSkeleton, b:DocumentBuilder, front:Bool, mirrored:Bool):Feature {
-    final x0 = front ? 179.0 : 250.0,
-      x1 = front ? 279.0 : REAR_END,
-      roof = front ? 220.0 : 230.0,
-      top = front ? 228.0 : 242.0;
-    final web = front ? 179.0 : 378.0, inner = footY(skeleton) + 11;
+    final x0 = front ? 179.0 : 250.0;
+    final x1 = front ? 279.0 : REAR_END;
+    final roof = front ? 220.0 : 230.0;
+    final top = front ? 228.0 : 242.0;
+    final web = front ? 179.0 : 378.0;
+    final inner = footY(skeleton) + 11;
     final s = sheet(b, [[x0, inner], [x1, inner], [x1, 66], [x0, 66]], roof + THICKNESS, mirrored);
     final upstand = b.label(flange(b, s.base, 1, s.edge(2), top - (roof + 4), true), "Upstand");
     final down = b.label(flange(b, upstand, 1, s.edge(0), roof - 2 - (footZ(skeleton) + 4), false, web - x0,
@@ -273,18 +281,21 @@ class HobberChipCover extends MachineComponent {
   }
 
   /** The cover's top plane, where its blank is sketched (material below). */
-  static function topPlane(z:Float):Plane return new Plane(new Vector(0, 0, z), Vector.X(), Vector.Z());
+  static function topPlane(z:Float):Plane return Plane(Vector(0, 0, z), Vector.X(), Vector.Z());
 
   /** Lid: the front one turns down over the skirt end; both carry the tool ports, cut in the blank. */
   static function lid(skeleton:HobberSkeleton, b:DocumentBuilder, front:Bool):Feature {
-    final nut = nutBounds(skeleton), end = 20 + nut.minX - 3, start = 115 + nut.maxX + 3, top = front ? 224.0 : 234.0;
+    final nut = nutBounds(skeleton);
+    final end = 20 + nut.minX - 3;
+    final start = 115 + nut.maxX + 3;
+    final top = front ? 224.0 : 234.0;
     final body:SheetFeature = if (front) {
       final s = sheet(b, [[174, -65], [end, -65], [end, 65], [174, 65]], top, false);
       b.label(flange(b, s.base, 1, s.edge(3), 5, false), "Front lip");
     } else {
       sheet(b, [[start, -65], [REAR_END, -65], [REAR_END, 65], [start, 65]], top, false).base;
     }
-    final ports = b.label(b.circlesSketch([for (y in [-footY(skeleton), footY(skeleton)]) new Vector(footX(skeleton,
+    final ports = b.label(b.circlesSketch([for (y in [-footY(skeleton), footY(skeleton)]) Vector(footX(skeleton,
       front), y)], machinekit.standard.PanelHolePlug.HOLE / 2,
       topPlane(top)), "Port circles");
     return b.label(b.sheetCut(body, ports, 1), "Tool ports");
@@ -296,10 +307,12 @@ class HobberChipCover extends MachineComponent {
    * cut in the blank.
    */
   static function skirt(skeleton:HobberSkeleton, b:DocumentBuilder):Feature {
-    final spans = [124.0, 160, 180, 340, 360, 382], notches = [-76.0, -73, -65, 65, 73, 76];
+    final spans = [124.0, 160, 180, 340, 360, 382];
+    final notches = [-76.0, -73, -65, 65, 73, 76];
     final points = [for (x in spans) [x, -76.0]].concat([for (y in notches.slice(1, 5)) [382, y]])
       .concat([for (i in 0...spans.length) [spans[spans.length - 1 - i], 76.0]]);
-    final s = sheet(b, points, 248, false), n = points.length;
+    final s = sheet(b, points, 248, false);
+    final n = points.length;
     var walls:SheetFeature = s.base;
     // Edges 0..4 run along y = -76 and 10..14 along y = +76 (even: skirt spans, odd: tabs); 5..9 are the far end, 15 the near end.
     for (i in [5, 7, 9, n - 1]) walls = b.label(flange(b, walls, 1, s.edge(i), 5.5, false), "End lip");
@@ -308,12 +321,16 @@ class HobberChipCover extends MachineComponent {
       final riser = b.label(flange(b, walls, 1, s.edge(i), 6, true), "Tab riser");
       walls = b.label(flange(b, riser, riser.wallIds()[0], "flange:tip", 28, false), "Tab");
     }
-    final nut = nutBounds(skeleton), x0 = nut.minX - 3, x1 = nut.maxX + 3, y0 = nut.minY - 3, y1 = nut.maxY + 3;
+    final nut = nutBounds(skeleton);
+    final x0 = nut.minX - 3;
+    final x1 = nut.maxX + 3;
+    final y0 = nut.minY - 3;
+    final y1 = nut.maxY + 3;
     final outline = b.label(b.polygonSketch([
-      new Vector(x0, y0),
-      new Vector(x1, y0),
-      new Vector(x1, y1),
-      new Vector(x0, y1)
+      Vector(x0, y0),
+      Vector(x1, y0),
+      Vector(x1, y1),
+      Vector(x0, y1)
     ], topPlane(248)),
       "Nut clearance outline");
     return b.label(b.sheetCut(walls, outline, 1), "Nut clearance");

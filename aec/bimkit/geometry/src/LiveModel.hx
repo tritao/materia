@@ -17,14 +17,7 @@ import cadkit.parametric.LevelElement;
 import cadkit.parametric.features.BlockFeature;
 
 private class SnapshotChange implements DocumentChange {
-  final install:(Building) -> Void;
-  final before:Building;
-  final after:Building;
-  public function new(install:(Building) -> Void, before:Building, after:Building) {
-    this.install = install;
-    this.before = before;
-    this.after = after;
-  }
+  public function new(final install:(Building) -> Void, final before:Building, final after:Building) {}
   public function undo():Void install(before);
   public function redo():Void install(after);
 }
@@ -38,11 +31,11 @@ class LiveModel implements std.Disposable {
   final hooks:CadProjectionHooks;
   final ownsBlueprintCache:Bool;
   // Invalidate on history replay. CadKit restores individual elements in reverse order.
-  var solids = new SolidChecks();
+  var solids = SolidChecks();
   var index:Null<Map<String, Element>>;
 
   function restore(snapshot:Building):Void {
-    solids = new SolidChecks();
+    solids = SolidChecks();
     building = snapshot;
     index = null;
   }
@@ -50,7 +43,7 @@ class LiveModel implements std.Disposable {
   public function new(initial:Building, ?blueprintCache:CompiledBlueprintCache) {
     building = initial;
     final owns = blueprintCache == null;
-    final cache = blueprintCache ?? new CompiledBlueprintCache();
+    final cache = blueprintCache ?? CompiledBlueprintCache();
     final built = try Materialize.buildChecked(building, solids, cache) catch (error:Exception) {
       if (owns) cache.close();
       throw error;
@@ -64,7 +57,7 @@ class LiveModel implements std.Disposable {
 
   /** Content hashes of all opening blueprints currently referenced by live CAD definitions. */
   public function activeBlueprintHashes():Array<String> {
-    final seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     final out:Array<String> = [];
     for (def in cad.allDefinitions()) {
       final prop = def.property("ifc.ArchKit.BlueprintHash");
@@ -105,12 +98,12 @@ class LiveModel implements std.Disposable {
 
   function elements():Map<String, Element> {
     if (index != null) return index;
-    final result = new Map<String, Element>();
+    final result = Map<String, Element>();
     for (e in cad.allElements()) {
       final tag = e.property(Materialize.SourceProperty);
       if (tag == null) continue;
       final key = tag.value.asString();
-      if (result.exists(key)) throw new Exception("Duplicate source ID " + key);
+      if (result.exists(key)) throw Exception("Duplicate source ID " + key);
       result.set(key, e);
     }
     index = result;
@@ -121,13 +114,13 @@ class LiveModel implements std.Disposable {
 
   public function element(id:String):Element {
     final e = lookup(id);
-    if (e == null) throw new Exception("No live element for " + id);
+    if (e == null) throw Exception("No live element for " + id);
     return e;
   }
 
   // Retain a live element only while its role, parent, and blueprint dimensions still match.
   static function parents(p:Building):Map<String, String> {
-    final keys = new Map<String, String>();
+    final keys = Map<String, String>();
     for (pad in p.pads) keys.set(pad.id, pad.key());
     final raft = p.raft;
     if (raft != null) keys.set(raft.id, raft.key());
@@ -173,7 +166,7 @@ class LiveModel implements std.Disposable {
   // These outputs belong exclusively to the projected solids and may refer to retired datums.
   function deactivate(id:String):Void {
     final output = element(id).output;
-    if (output == null) throw new Exception("Missing solid output for " + id);
+    if (output == null) throw Exception("Missing solid output for " + id);
     cad.setFeatureActive(output, false);
   }
 
@@ -187,7 +180,7 @@ class LiveModel implements std.Disposable {
       for (child in feature.dependencyFeatures()) retirePanel(child);
     }
     function removeConcrete(id:String):Void {
-      final output = element(id).output ?? throw new Exception("Missing foundation");
+      final output = element(id).output ?? throw Exception("Missing foundation");
       retirePanel(output);
       CadProjection.stageRemoveSlab(cad, element(id).id);
       elements().remove(id);
@@ -204,7 +197,7 @@ class LiveModel implements std.Disposable {
         if (removed(s.spec.id + group)) {
           final member = element(s.spec.id + group);
           final output = member.output;
-          if (output == null) throw new Exception("Missing stair solid");
+          if (output == null) throw Exception("Missing stair solid");
           retirePanel(output);
           CadProjection.stageRemoveStair(cad, member.id);
           elements().remove(s.spec.id + group);
@@ -214,7 +207,7 @@ class LiveModel implements std.Disposable {
     function removeRoof(id:String):Void {
       final member = element(id);
       final output = member.output;
-      if (output == null) throw new Exception("Missing roof output");
+      if (output == null) throw Exception("Missing roof output");
       retirePanel(output);
       CadProjection.stageRemoveRoof(cad, member.id);
       elements().remove(id);
@@ -245,13 +238,13 @@ class LiveModel implements std.Disposable {
           final member = element(part.id);
           for (o in part.openings) {
             final instance = element(o.id) as? InstanceElement
-              ?? throw new Exception("Expected opening instance for " + o.id);
+              ?? throw Exception("Expected opening instance for " + o.id);
             final type = cad.definition(instance.definitionId);
             CadProjection.removeOpening(cad, instance.id);
             _ = cad.removeUnusedDefinition(type);
             elements().remove(o.id);
           }
-          retirePanel(member.output ?? throw new Exception("Missing polygon body"));
+          retirePanel(member.output ?? throw Exception("Missing polygon body"));
           if (part.floor) CadProjection.stageRemoveSlab(cad, member.id);
           else CadProjection.stageRemoveWall(cad, member.id);
           elements().remove(part.id);
@@ -261,7 +254,7 @@ class LiveModel implements std.Disposable {
         for (o in w.openings) {
           if (removed(o.id)) {
             final instance = element(o.id) as? InstanceElement
-              ?? throw new Exception("Expected opening instance for " + o.id);
+              ?? throw Exception("Expected opening instance for " + o.id);
             final type = cad.definition(instance.definitionId);
             CadProjection.removeOpening(cad, instance.id);
             _ = cad.removeUnusedDefinition(type);
@@ -279,7 +272,7 @@ class LiveModel implements std.Disposable {
       for (p in l.slabs) {
         if (removed(p.id)) {
           final output = element(p.id).output;
-          if (output == null) throw new Exception("Missing slab output");
+          if (output == null) throw Exception("Missing slab output");
           retirePanel(output);
           CadProjection.stageRemoveSlab(cad, element(p.id).id);
           elements().remove(p.id);
@@ -303,7 +296,7 @@ class LiveModel implements std.Disposable {
   }
 
   function datum(key:String, label:String, z:Int):Void {
-    final level = element(key) as? LevelElement ?? throw new Exception("Expected level element for " + key);
+    final level = element(key) as? LevelElement ?? throw Exception("Expected level element for " + key);
     level.rename(label);
     level.setElevation(z);
   }
@@ -312,8 +305,8 @@ class LiveModel implements std.Disposable {
       sizeX:Float, sizeY:Float, sizeZ:Float):Void {
     member.rename(label);
     final output = member.output;
-    if (output == null) throw new Exception("Missing member output for " + label);
-    final box = output as? BlockFeature ?? throw new Exception("Expected block output for " + label);
+    if (output == null) throw Exception("Missing member output for " + label);
+    final box = output as? BlockFeature ?? throw Exception("Expected block output for " + label);
     box.x.set(sizeX);
     box.y.set(sizeY);
     box.z.set(sizeZ);
@@ -322,7 +315,7 @@ class LiveModel implements std.Disposable {
 
   function stage(next:Building):Void {
     retire(next);
-    final types = new Map<String, cadkit.parametric.Definition>();
+    final types = Map<String, cadkit.parametric.Definition>();
     for (type in cad.allDefinitions()) types.set(type.name, type);
     element(":project").rename(next.label);
     element(":site").rename(next.label + " site");
@@ -334,7 +327,7 @@ class LiveModel implements std.Disposable {
         register(":base:" + l.id, base);
         register(":top:" + l.id, top);
         register(l.id, CadProjection.createStorey(cad, l.label, element(next.id).id,
-          new ElementReference(cad.id, base.id), new ElementReference(cad.id, top.id)));
+          ElementReference(cad.id, base.id), ElementReference(cad.id, top.id)));
       }
       datum(":base:" + l.id, l.label, l.elevation);
       datum(":top:" + l.id, l.label + " top", l.elevation + l.height);
@@ -419,14 +412,14 @@ class LiveModel implements std.Disposable {
         final wall = if (existing != null) existing else {
           final created = CadProjection.stageLevelWall(cad, w.assembly.label + " " + w.id, w.span(),
             w.assembly.thickness,
-            new ElementReference(cad.id, element(":base:" + l.id).id),
-            new ElementReference(cad.id, element(":top:" + l.id).id), 0, l.clearHeight - l.height);
+            ElementReference(cad.id, element(":base:" + l.id).id),
+            ElementReference(cad.id, element(":top:" + l.id).id), 0, l.clearHeight - l.height);
           register(w.id, created);
           _ = CadProjection.stageAddToStorey(cad, element(l.id).id, created.id);
           created;
         };
         final body = CadProjection.wallRole(cad, wall.id).levelBody;
-        if (body == null) throw new Exception("Expected a level wall " + w.id);
+        if (body == null) throw Exception("Expected a level wall " + w.id);
         wall.rename(w.assembly.label + " " + w.id);
         body.width.set(w.span());
         body.depth.set(w.assembly.thickness);
@@ -439,7 +432,7 @@ class LiveModel implements std.Disposable {
         for (o in w.openings) {
           if (lookup(o.id) == null) continue;
           final instance = element(o.id) as? InstanceElement
-            ?? throw new Exception("Expected opening instance for " + o.id);
+            ?? throw Exception("Expected opening instance for " + o.id);
           instance.rename(o.label);
           CadProjection.stageOpeningDimension(cad, instance, "depth", w.assembly.thickness);
           CadProjection.stageOpeningPosition(cad, instance.id, o.along - w.startTrim, o.sill);
@@ -470,14 +463,14 @@ class LiveModel implements std.Disposable {
       final member = element(b.spec.id);
       final origin = cad.worldPlacement(member).location.plane.origin;
       if (origin.x != b.left || origin.y != b.south || origin.z != b.bottom)
-        throw new Exception("Beam placement mismatch " + b.spec.id);
+        throw Exception("Beam placement mismatch " + b.spec.id);
       checks.check(member, b.volume(), solids);
     }
     for (c in next.columns) {
       final member = element(c.id);
       final origin = cad.worldPlacement(member).location.plane.origin;
       if (origin.x != c.left() || origin.y != c.south() || origin.z != c.bottom)
-        throw new Exception("Column placement mismatch " + c.id);
+        throw Exception("Column placement mismatch " + c.id);
       checks.check(member, c.volume(), solids);
     }
     for (l in next.storeys) {
@@ -488,7 +481,7 @@ class LiveModel implements std.Disposable {
         final wall = element(w.id);
         final origin = cad.worldPlacement(wall).location.plane.origin;
         if (origin.z != l.elevation || origin.y != w.bottom() || origin.x != (w.vertical ? w.right() : w.left()))
-          throw new Exception("Wall placement mismatch " + w.id);
+          throw Exception("Wall placement mismatch " + w.id);
         var area = w.span() * l.clearHeight;
         for (o in w.openings) area -= o.cutArea();
         checks.check(wall, area * w.assembly.thickness + (bimkit.core.Roof.headFor(next, w)?.volume ?? 0.0), solids);
@@ -499,14 +492,14 @@ class LiveModel implements std.Disposable {
   /** Project a verified candidate before committing. A rejected projection cancels the CAD transaction. */
   public function apply(next:Building, ?project:(Building) -> Void):Void {
     if (next == building) return;
-    if (building.id != next.id) throw new Exception("Open a new document to replace the building ID");
-    final checks = new SolidChecks();
+    if (building.id != next.id) throw Exception("Open a new document to replace the building ID");
+    final checks = SolidChecks();
     final tx = cad.beginTransaction();
     try {
       cad.batchInvalidations(() -> stage(next));
       cad.recompute();
       verify(next, checks);
-      cad.recordDocumentChange(new SnapshotChange(restore, building, next));
+      cad.recordDocumentChange(SnapshotChange(restore, building, next));
       if (project != null) project(next);
     } catch (error:Exception) {
       tx.cancel();

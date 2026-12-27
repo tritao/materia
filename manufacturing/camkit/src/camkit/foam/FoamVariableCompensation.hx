@@ -27,51 +27,42 @@ class FoamVariableCompensation {
     if (!Math.isFinite(tolerance) || tolerance <= 0 || maxSegments < 1 || maxCalculations < 1) {
       throw "Variable foam compensation needs a field and positive tolerance/budgets";
     }
-    var nominal = new RuledCurves(root, tip, syncPoints, maxSegments);
-    var resolvedTolerance = Math.min(tolerance, field.wireDiameter / 8);
-    var trace = new FoamKerfTrace(nominal, field, feed, root.signedArea, resolvedTolerance / 8, maxCalculations);
-    var builder = new VariableCompensationBuilder(nominal, trace, resolvedTolerance, maxSegments, maxCalculations);
+    final nominal = RuledCurves(root, tip, syncPoints, maxSegments);
+    final resolvedTolerance = Math.min(tolerance, field.wireDiameter / 8);
+    final trace = FoamKerfTrace(nominal, field, feed, root.signedArea, resolvedTolerance / 8, maxCalculations);
+    final builder = VariableCompensationBuilder(nominal, trace, resolvedTolerance, maxSegments, maxCalculations);
     builder.spend(trace.cells);
-    var sync = syncPoints ?? (root.segments.length == tip.segments.length ? [
-      for (i in 0...root.segments.length) new ProfileSync(i, i)
-    ] : [new ProfileSync(0, 0)]);
-    var left = builder.boundary(root, true);
-    var right = builder.boundary(tip, false);
-    var alignedA = new FoamProfileAlignment(left,
+    final sync = syncPoints ?? (root.segments.length == tip.segments.length ? [
+      for (i in 0...root.segments.length) ProfileSync(i, i)
+    ] : [ProfileSync(0, 0)]);
+    final left = builder.boundary(root, true);
+    final right = builder.boundary(tip, false);
+    final alignedA = FoamProfileAlignment(left,
       FoamProfileAlignment.queries(root, [for (p in sync) p.a], builder.distances(root, [for (p in sync) p.a], true)),
       maxSegments);
-    var alignedB = new FoamProfileAlignment(right,
+    final alignedB = FoamProfileAlignment(right,
       FoamProfileAlignment.queries(tip, [for (p in sync) p.b], builder.distances(tip, [for (p in sync) p.b], false)),
       maxSegments);
     this.trace = trace;
     a = alignedA.profile;
     b = alignedB.profile;
-    this.syncPoints = [for (i in 0...sync.length) new ProfileSync(alignedA.knots[i], alignedB.knots[i])];
-    curves = new RuledCurves(a, b, this.syncPoints, maxSegments);
+    this.syncPoints = [for (i in 0...sync.length) ProfileSync(alignedA.knots[i], alignedB.knots[i])];
+    curves = RuledCurves(a, b, this.syncPoints, maxSegments);
     calculations = builder.used;
   }
 }
 
 private class VariableCompensationBuilder {
-  final nominal:RuledCurves;
-  final trace:FoamKerfTrace;
-  final tolerance:Float;
-  final maxSegments:Int;
-  final maxCalculations:Int;
   final featureRadiiA:Array<Float>;
   final featureRadiiB:Array<Float>;
   public private(set) var used:Int = 0;
 
-  public function new(nominal:RuledCurves, trace:FoamKerfTrace, tolerance:Float, maxSegments:Int, maxCalculations:Int) {
-    this.nominal = nominal;
-    this.trace = trace;
-    this.tolerance = tolerance;
-    this.maxSegments = maxSegments;
-    this.maxCalculations = maxCalculations;
-    var entryA = [for (_ in nominal.spans) 0.0];
-    var exitA = entryA.copy();
-    var entryB = entryA.copy();
-    var exitB = entryA.copy();
+  public function new(final nominal:RuledCurves, final trace:FoamKerfTrace, final tolerance:Float,
+      final maxSegments:Int, final maxCalculations:Int) {
+    final entryA = [for (_ in nominal.spans) 0.0];
+    final exitA = entryA.copy();
+    final entryB = entryA.copy();
+    final exitB = entryA.copy();
     for (chord in trace.chords) {
       if (chord.from == 0) {
         entryA[chord.sourceSpan] = chord.start.kerfA / 2;
@@ -96,9 +87,9 @@ private class VariableCompensationBuilder {
   }
 
   public function boundary(original:FoamProfile, left:Bool):FoamProfile {
-    var bodies:Array<VariableBody> = [for (_ in nominal.spans) new VariableBody([], [])];
+    final bodies:Array<VariableBody> = [for (_ in nominal.spans) VariableBody([], [])];
     for (chord in trace.chords) {
-      var body = bodies[chord.sourceSpan];
+      final body = bodies[chord.sourceSpan];
       if (body.points.length == 0) {
         body.points.push(left ? chord.start.centerA : chord.start.centerB);
         body.radii.push((left ? chord.start.kerfA : chord.start.kerfB) / 2);
@@ -106,19 +97,19 @@ private class VariableCompensationBuilder {
       body.points.push(left ? chord.end.centerA : chord.end.centerB);
       body.radii.push((left ? chord.end.kerfA : chord.end.kerfB) / 2);
     }
-    var turns:Array<Float> = [];
+    final turns:Array<Float> = [];
     for (i in 0...bodies.length) {
-      var previous = (i + bodies.length - 1) % bodies.length;
-      var incoming = side(previous, left);
-      var outgoing = side(i, left);
-      var x = GeometryTools.tangentAt(incoming, GeometryTools.length(incoming));
-      var y = GeometryTools.tangentAt(outgoing, 0);
-      var angle = Math.atan2(x.x * y.y - x.y * y.x, x.x * y.x + x.y * y.y);
+      final previous = (i + bodies.length - 1) % bodies.length;
+      final incoming = side(previous, left);
+      final outgoing = side(i, left);
+      final x = GeometryTools.tangentAt(incoming, GeometryTools.length(incoming));
+      final y = GeometryTools.tangentAt(outgoing, 0);
+      final angle = Math.atan2(x.x * y.y - x.y * y.x, x.x * y.x + x.y * y.y);
       turns.push(angle);
       if (angle * original.signedArea < -1e-12) trim(bodies[previous], bodies[i]);
     }
-    var points:Array<Vec3> = [];
-    var radii:Array<Float> = [];
+    final points:Array<Vec3> = [];
+    final radii:Array<Float> = [];
     function append(point:Vec3, radius:Float):Void {
       if (points.length > 0 && points[points.length - 1].distanceTo(point) < 1e-12) {
         radii[radii.length - 1] = Math.max(radii[radii.length - 1], radius);
@@ -129,30 +120,30 @@ private class VariableCompensationBuilder {
       radii.push(radius);
     }
     for (i in 0...bodies.length) {
-      var body = bodies[i];
-      var previous = bodies[(i + bodies.length - 1) % bodies.length];
-      var from = previous.points[previous.points.length - 1];
-      var to = body.points[0];
+      final body = bodies[i];
+      final previous = bodies[(i + bodies.length - 1) % bodies.length];
+      final from = previous.points[previous.points.length - 1];
+      final to = body.points[0];
       if (turns[i] * original.signedArea >= -1e-12 && from.distanceTo(to) >= 1e-12) {
-        var center = GeometryTools.pointAt(side(i, left), 0);
-        var start = Math.atan2(from.y - center.y, from.x - center.x);
-        var r0 = previous.radii[previous.radii.length - 1];
-        var r1 = body.radii[0];
-        var angle = turns[i];
-        var curvature = Math.max(r0, r1) * angle * angle + 2 * Math.abs((r1 - r0) * angle);
-        var pieces = Math.max(1,
+        final center = GeometryTools.pointAt(side(i, left), 0);
+        final start = Math.atan2(from.y - center.y, from.x - center.x);
+        final r0 = previous.radii[previous.radii.length - 1];
+        final r1 = body.radii[0];
+        final angle = turns[i];
+        final curvature = Math.max(r0, r1) * angle * angle + 2 * Math.abs((r1 - r0) * angle);
+        final pieces = Math.max(1,
           Math.max(Math.ceil(Math.sqrt(curvature / tolerance)), Math.ceil(Math.abs(r1 - r0) / (tolerance / 8))));
         if (!Math.isFinite(pieces) || pieces > maxSegments - points.length) {
           throw "Variable foam corner join budget exhausted";
         }
         append(from, r0);
-        var pieceCount = pieces.toInt();
+        final pieceCount = pieces.toInt();
         for (j in 1...pieceCount) {
           spend();
-          var t = j / pieces;
-          var radius = r0 + t * (r1 - r0);
-          var theta = start + t * angle;
-          append(new Vec3(center.x + radius * Math.cos(theta), center.y + radius * Math.sin(theta), center.z), radius);
+          final t = j / pieces;
+          final radius = r0 + t * (r1 - r0);
+          final theta = start + t * angle;
+          append(Vec3(center.x + radius * Math.cos(theta), center.y + radius * Math.sin(theta), center.z), radius);
         }
       }
       for (j in 0...body.points.length) append(body.points[j], body.radii[j]);
@@ -163,25 +154,25 @@ private class VariableCompensationBuilder {
       radii.pop();
     }
     validate(points, radii, original);
-    return new FoamProfile([for (i in 0...points.length) Line(points[i], points[(i + 1) % points.length])]);
+    return FoamProfile([for (i in 0...points.length) Line(points[i], points[(i + 1) % points.length])]);
   }
 
   function side(index:Int, left:Bool):PathGeometry {
-    var pair = RuledGeometry.sides(nominal.spans[index]);
+    final pair = RuledGeometry.sides(nominal.spans[index]);
     return left ? pair.a : pair.b;
   }
 
   function trim(incoming:VariableBody, outgoing:VariableBody):Void {
     var found = false;
     for (back in 0...incoming.points.length - 1) {
-      var i = incoming.points.length - 2 - back;
+      final i = incoming.points.length - 2 - back;
       for (j in 0...outgoing.points.length - 1) {
         spend();
-        var hit = FoamBoundaryDistance.intersection(incoming.points[i], incoming.points[i + 1], outgoing.points[j],
+        final hit = FoamBoundaryDistance.intersection(incoming.points[i], incoming.points[i + 1], outgoing.points[j],
           outgoing.points[j + 1]);
         if (hit == null) continue;
-        var r0 = incoming.radii[i] + hit.t * (incoming.radii[i + 1] - incoming.radii[i]);
-        var r1 = outgoing.radii[j] + hit.u * (outgoing.radii[j + 1] - outgoing.radii[j]);
+        final r0 = incoming.radii[i] + hit.t * (incoming.radii[i + 1] - incoming.radii[i]);
+        final r1 = outgoing.radii[j] + hit.u * (outgoing.radii[j + 1] - outgoing.radii[j]);
         incoming.points = incoming.points.slice(0, i + 1);
         incoming.points.push(hit.point);
         incoming.radii = incoming.radii.slice(0, i + 1);
@@ -199,13 +190,13 @@ private class VariableCompensationBuilder {
   function validate(points:Array<Vec3>, radii:Array<Float>, original:FoamProfile):Void {
     // CamContour validates finite/nondegenerate planar area. Its proper
     // crossing check is supplemented with endpoint/collinear contact below.
-    var contour = new CamContour(points, true);
+    final contour = CamContour(points, true);
     if (contour.signedArea * original.signedArea <= 0)
       throw "Variable foam compensation reverses the retained boundary";
     for (i in 0...points.length) {
-      var a = points[i];
-      var b = points[(i + 1) % points.length];
-      var radius = Math.max(radii[i], radii[(i + 1) % points.length]);
+      final a = points[i];
+      final b = points[(i + 1) % points.length];
+      final radius = Math.max(radii[i], radii[(i + 1) % points.length]);
       spend(original.segments.length);
       if (FoamBoundaryDistance.contains(original, a)) throw "Variable foam compensation enters the retained part";
       for (curve in original.segments) {
@@ -226,13 +217,13 @@ private class VariableCompensationBuilder {
 
   public function distances(profile:FoamProfile, indices:Array<Int>, left:Bool):Array<Float> {
     return [for (index in indices) {
-      var vertex = GeometryTools.pointAt(profile.segments[index], 0);
+      final vertex = GeometryTools.pointAt(profile.segments[index], 0);
       var best = Math.POSITIVE_INFINITY;
       var selected = 0;
       for (i in 0...nominal.spans.length) {
         spend();
-        var point = GeometryTools.pointAt(side(i, left), 0);
-        var distance = point.distanceTo(vertex);
+        final point = GeometryTools.pointAt(side(i, left), 0);
+        final distance = point.distanceTo(vertex);
         if (distance < best) {
           best = distance;
           selected = i;
@@ -245,11 +236,6 @@ private class VariableCompensationBuilder {
 }
 
 private class VariableBody {
-  public var points:Array<Vec3>;
-  public var radii:Array<Float>;
 
-  public function new(points:Array<Vec3>, radii:Array<Float>) {
-    this.points = points;
-    this.radii = radii;
-  }
+  public function new(public var points:Array<Vec3>, public var radii:Array<Float>) {}
 }

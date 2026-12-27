@@ -11,13 +11,7 @@ class WebSocketMessage {
   public static inline final PING:Int = 9;
   public static inline final PONG:Int = 10;
 
-  public final opcode:Int;
-  public final payload:Bytes;
-
-  public function new(opcode:Int, payload:Bytes) {
-    this.opcode = opcode;
-    this.payload = payload;
-  }
+  public function new(public final opcode:Int, public final payload:Bytes) {}
 
   public function text():String return payload.toString();
 }
@@ -33,8 +27,8 @@ class WebSocketFrames {
 
   /** A fresh `Sec-WebSocket-Key`: sixteen random bytes in base64. */
   public static function newKey():String {
-    var bytes = Bytes.alloc(16);
-    var random = std.random.Random.fromEntropy();
+    final bytes = Bytes.alloc(16);
+    final random = std.random.Random.fromEntropy();
     for (index in 0...16) bytes.set(index, random.int(256));
     return Base64.encode(bytes);
   }
@@ -44,9 +38,9 @@ class WebSocketFrames {
 
   /** One whole frame (FIN set). A masked frame gets `mask` (four bytes) applied to its payload. */
   public static function encode(opcode:Int, payload:Bytes, ?mask:Bytes):Bytes {
-    var out = new BytesBuffer();
+    final out = BytesBuffer();
     out.addByte(0x80 | opcode);
-    var masked = mask != null ? 0x80 : 0;
+    final masked = mask != null ? 0x80 : 0;
     if (payload.length < 126) out.addByte(masked | payload.length);
     else if (payload.length < 65536) {
       out.addByte(masked | 126);
@@ -69,8 +63,8 @@ class WebSocketFrames {
 
   /** A client's text frame with a fresh random mask. */
   public static function clientText(text:String):Bytes {
-    var mask = Bytes.alloc(4);
-    var random = std.random.Random.fromEntropy();
+    final mask = Bytes.alloc(4);
+    final random = std.random.Random.fromEntropy();
     for (index in 0...4) mask.set(index, random.int(256));
     return encode(WebSocketMessage.TEXT, Bytes.ofString(text), mask);
   }
@@ -79,7 +73,7 @@ class WebSocketFrames {
 /** Splits a byte stream into WebSocket messages: frames are unmasked, fragments joined, control frames passed as they come. */
 class WebSocketReader {
   var buffer:Bytes = Bytes.alloc(0);
-  var fragments = new BytesBuffer();
+  var fragments = BytesBuffer();
   var fragmentOpcode = 0;
   var fragmentLength = 0;
 
@@ -87,7 +81,7 @@ class WebSocketReader {
 
   public function feed(bytes:Bytes):Void {
     if (bytes.length == 0) return;
-    var joined = Bytes.alloc(buffer.length + bytes.length);
+    final joined = Bytes.alloc(buffer.length + bytes.length);
     joined.blit(0, buffer, 0, buffer.length);
     joined.blit(buffer.length, bytes, 0, bytes.length);
     buffer = joined;
@@ -97,11 +91,14 @@ class WebSocketReader {
   public function next():Null<WebSocketMessage> {
     while (true) {
       if (buffer.length < 2) return null;
-      var first = buffer.get(0), second = buffer.get(1);
-      var fin = (first & 0x80) != 0, opcode = first & 0x0F;
+      final first = buffer.get(0);
+      final second = buffer.get(1);
+      final fin = (first & 0x80) != 0;
+      final opcode = first & 0x0F;
       if ((first & 0x70) != 0) throw "WebSocket frame uses a reserved bit";
-      var masked = (second & 0x80) != 0;
-      var length = second & 0x7F, at = 2;
+      final masked = (second & 0x80) != 0;
+      var length = second & 0x7F;
+      var at = 2;
       if (length == 126) {
         if (buffer.length < 4) return null;
         length = (buffer.get(2) << 8) | buffer.get(3);
@@ -116,20 +113,20 @@ class WebSocketReader {
         at = 10;
       }
       if (length < 0 || length > WebSocketFrames.MAX_MESSAGE) throw "WebSocket frame is too large";
-      var maskAt = at;
+      final maskAt = at;
       if (masked) at += 4;
       if (buffer.length < at + length) return null;
-      var payload = Bytes.alloc(length);
+      final payload = Bytes.alloc(length);
       for (index in 0...length) {
         payload.set(index,
           masked ? buffer.get(at + index) ^ buffer.get(maskAt + (index & 3)) : buffer.get(at + index));
       }
-      var rest = Bytes.alloc(buffer.length - at - length);
+      final rest = Bytes.alloc(buffer.length - at - length);
       rest.blit(0, buffer, at + length, rest.length);
       buffer = rest;
       if (opcode >= 8) {
         if (!fin || length > 125) throw "WebSocket control frame is fragmented or too long";
-        return new WebSocketMessage(opcode, payload);
+        return WebSocketMessage(opcode, payload);
       }
       if (opcode == 0) {
         if (fragmentOpcode == 0) throw "WebSocket continuation without a message";
@@ -141,8 +138,8 @@ class WebSocketReader {
       if (fragmentLength > WebSocketFrames.MAX_MESSAGE) throw "WebSocket message is too large";
       fragments.add(payload);
       if (fin) {
-        var message = new WebSocketMessage(fragmentOpcode, fragments.getBytes());
-        fragments = new BytesBuffer();
+        final message = WebSocketMessage(fragmentOpcode, fragments.getBytes());
+        fragments = BytesBuffer();
         fragmentOpcode = 0;
         fragmentLength = 0;
         return message;

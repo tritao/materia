@@ -4,9 +4,9 @@ package tests;
 class Files {
   /** Path of a file relative to robotics/robotkit/, e.g. "policy/tests/fixtures/affine_state.onnx". */
   public static function robotkit(relative:String):String {
-    var cwd = std.fs.Files.workingDirectory().toString();
+    final cwd = std.fs.Files.workingDirectory().toString();
     for (prefix in ["/", "/../", "/../../", "/../../../"]) {
-      var candidate = cwd + prefix + "robotics/robotkit/" + relative;
+      final candidate = cwd + prefix + "robotics/robotkit/" + relative;
       if (std.fs.Files.metadata(candidate).isOk()) return candidate;
     }
     throw 'cannot find robotics/robotkit/$relative from $cwd';

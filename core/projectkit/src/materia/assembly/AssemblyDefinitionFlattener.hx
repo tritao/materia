@@ -26,8 +26,6 @@ private typedef FlatMember = {
 }
 
 private class FlatBuilder {
-  public final schemaVersion:Int;
-  public final id:String;
   public final lengthUnit:Null<String>;
   public final definitions:Array<AssemblyComponentDefinition> = [];
   public final occurrences:Array<AssemblyComponentOccurrence> = [];
@@ -42,15 +40,13 @@ private class FlatBuilder {
   /** Occurrences expanded so far, subassembly references included. */
   public var visited = 0;
 
-  public function new(schemaVersion:Int,
-      id:String,
+  public function new(public final schemaVersion:Int,
+      public final id:String,
       ?lengthUnit:String,
       hasActuators:Bool = false,
       hasEncoders:Bool = false,
       hasSensors:Bool = false,
       hasElasticNetworks:Bool = false) {
-    this.schemaVersion = schemaVersion;
-    this.id = id;
     this.lengthUnit = lengthUnit;
     this.actuators = hasActuators ? [] : null;
     this.encoders = hasEncoders ? [] : null;
@@ -93,8 +89,8 @@ class AssemblyDefinitionFlattener {
       || source.assemblies.length == 0 || state == null || state.rootPoses == null) {
       return state;
     }
-    var flat = flatten(source);
-    var incoming = new Map<String, Bool>();
+    final flat = flatten(source);
+    final incoming = Map<String, Bool>();
     for (joint in flat.joints) {
       if (joint.role
         == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) {
@@ -102,19 +98,20 @@ class AssemblyDefinitionFlattener {
           true);
       }
     }
-    var roots:Array<AssemblyRootPose> = [];
+    final roots:Array<AssemblyRootPose> = [];
     for (root in state.rootPoses) {
       if (root == null || root.occurrence == null) {
         roots.push(root);
         continue;
       }
-      var authored = assemblyPose(source, root.occurrence);
+      final authored = assemblyPose(source, root.occurrence);
       if (authored == null) {
         roots.push(root);
         continue;
       }
-      var prefix = root.occurrence + "/", count = 0;
-      var inverse = AssemblyFrames.inverse(authored);
+      final prefix = root.occurrence + "/";
+      var count = 0;
+      final inverse = AssemblyFrames.inverse(authored);
       for (member in flat.occurrences) {
         if (member.id.startsWith(prefix) && !incoming.exists(member.id)) {
           roots.push({
@@ -147,9 +144,9 @@ class AssemblyDefinitionFlattener {
    * Flattened output therefore resolves to itself: pass the original definition to recover nested sources.
    */
   public static function sourceOf(source:AssemblyDefinition, path:String):Null<AssemblyOccurrenceSource> {
-    var chain = occurrenceChain(source, path);
+    final chain = occurrenceChain(source, path);
     if (chain == null) return null;
-    var leaf = chain[chain.length - 1];
+    final leaf = chain[chain.length - 1];
     return leaf.assembly != null ? null : {
       assembly: chain.length == 1 ? null : chain[chain.length - 2].assembly,
       occurrence: leaf.id,
@@ -158,7 +155,7 @@ class AssemblyDefinitionFlattener {
   }
 
   static function assemblyPose(source:AssemblyDefinition, path:String):Null<AssemblyFrame> {
-    var chain = occurrenceChain(source, path);
+    final chain = occurrenceChain(source, path);
     if (chain == null || chain[chain.length - 1].assembly == null) return null;
     var pose = AssemblyFrames.identity();
     for (occurrence in chain) pose = AssemblyFrames.compose(pose, occurrence.initialPose);
@@ -167,14 +164,14 @@ class AssemblyDefinitionFlattener {
 
   /** The authored occurrences along `path`, outermost first, or null when a segment is missing. */
   static function occurrenceChain(source:AssemblyDefinition, path:String):Null<Array<AssemblyComponentOccurrence>> {
-    var library = new Map<String, AssemblySubdefinition>();
-    var assemblies = source.assemblies;
+    final library = Map<String, AssemblySubdefinition>();
+    final assemblies = source.assemblies;
     if (assemblies != null) {
       for (entry in assemblies) library.set(entry.id, entry);
     }
-    var segments = assemblies == null || assemblies.length == 0 ? [path] : path.split("/");
+    final segments = assemblies == null || assemblies.length == 0 ? [path] : path.split("/");
     var members = source.occurrences;
-    var chain:Array<AssemblyComponentOccurrence> = [];
+    final chain:Array<AssemblyComponentOccurrence> = [];
     for (index in 0...segments.length) {
       var found:Null<AssemblyComponentOccurrence> = null;
       for (member in members) {
@@ -183,8 +180,8 @@ class AssemblyDefinitionFlattener {
       if (found == null) return null;
       chain.push(found);
       if (index == segments.length - 1) return chain;
-      var assemblyId = found.assembly;
-      var next = assemblyId == null ? null : library.get(assemblyId);
+      final assemblyId = found.assembly;
+      final next = assemblyId == null ? null : library.get(assemblyId);
       if (next == null) return null;
       members = next.occurrences;
     }
@@ -201,12 +198,12 @@ class AssemblyDefinitionFlattener {
   /** An independent flat copy, for a caller that edits it or outlives edits to `source`. Read through flattenView. */
   public static function flatten(source:AssemblyDefinition):AssemblyDefinition {
     if (source == null) throw "Assembly definition is null";
-    var sourceAssemblies = source.assemblies;
+    final sourceAssemblies = source.assemblies;
     if (sourceAssemblies == null
       || sourceAssemblies.length == 0) {
       return copy(source);
     }
-    var library = new Map<String, AssemblySubdefinition>();
+    final library = Map<String, AssemblySubdefinition>();
     for (assembly in sourceAssemblies) {
       if (assembly == null || !validName(assembly.id)
         || library.exists(assembly.id)) {
@@ -214,15 +211,15 @@ class AssemblyDefinitionFlattener {
       }
       library.set(assembly.id, assembly);
     }
-    var flat = new FlatBuilder(source.schemaVersion,
+    final flat = FlatBuilder(source.schemaVersion,
       source.id,
       source.lengthUnit,
       source.actuators != null,
       source.encoders != null,
       source.sensors != null,
       source.elasticNetworks != null);
-    var active = new Map<String, Bool>();
-    var rootMembers = expand("",
+    final active = Map<String, Bool>();
+    final rootMembers = expand("",
       AssemblyFrames.identity(),
       source.definitions,
       source.occurrences,
@@ -239,7 +236,7 @@ class AssemblyDefinitionFlattener {
       source.switches);
     exposed(source.exposedConnectors ?? [], rootMembers, source.id);
     for (entry in sourceAssemblies) {
-      var unused = new FlatBuilder(source.schemaVersion,
+      final unused = FlatBuilder(source.schemaVersion,
         entry.id,
         null,
         entry.actuators != null,
@@ -247,7 +244,7 @@ class AssemblyDefinitionFlattener {
         entry.sensors != null,
         entry.elasticNetworks != null);
       active.set(entry.id, true);
-      var members = expand("",
+      final members = expand("",
         AssemblyFrames.identity(),
         entry.definitions,
         entry.occurrences,
@@ -272,7 +269,7 @@ class AssemblyDefinitionFlattener {
   /** `definition` with every nested record and array its own, through the binary form of its saved schema. */
   static function copy(definition:AssemblyDefinition):AssemblyDefinition return switch MessagePack.decode<AssemblyDefinition>(MessagePack.encode(definition)) {
     case Ok(copied): copied;
-    case Err(error): throw new WireFailure(error);
+    case Err(error): throw WireFailure(error);
   };
 
   /** A copy of `actuator` under a new id, on a new joint, with every drive field. */
@@ -283,7 +280,7 @@ class AssemblyDefinitionFlattener {
 
   static function copyActuatorWithEncoder(actuator:AssemblyActuator,
       id:String, joint:String, prefix:String, encoder:Null<String>):AssemblyActuator {
-    var cylinder = actuator.cylinder == null ? null : {
+    final cylinder = actuator.cylinder == null ? null : {
       bore: actuator.cylinder.bore,
       rod: actuator.cylinder.rod,
       stroke: actuator.cylinder.stroke,
@@ -294,12 +291,12 @@ class AssemblyDefinitionFlattener {
       control: actuator.cylinder.control,
       supply: prefix + actuator.cylinder.supply
     };
-    var processVelocity = actuator.processVelocity == null ? null : {
+    final processVelocity = actuator.processVelocity == null ? null : {
       speedChannel: prefix + actuator.processVelocity.speedChannel,
       directionChannel: prefix + actuator.processVelocity.directionChannel,
       radiansPerSpeedUnit: actuator.processVelocity.radiansPerSpeedUnit
     };
-    var brake = actuator.brake == null ? null : {
+    final brake = actuator.brake == null ? null : {
       id: prefix + actuator.brake.id,
       releaseChannel: prefix + actuator.brake.releaseChannel,
       releasedSensor: prefix + actuator.brake.releasedSensor,
@@ -309,10 +306,10 @@ class AssemblyDefinitionFlattener {
       releaseTimeoutMs: actuator.brake.releaseTimeoutMs,
       feedbackMaxAgeMs: actuator.brake.feedbackMaxAgeMs
     };
-    var assumptions = actuator.assumptions == null ? null : [for (value in actuator.assumptions) {
+    final assumptions = actuator.assumptions == null ? null : [for (value in actuator.assumptions) {
       quantity: value.quantity, label: value.label
     }];
-    var assumed = actuator.assumed != null && actuator.assumed.length > 0 ? [for (label in actuator.assumed) label]
+    final assumed = actuator.assumed != null && actuator.assumed.length > 0 ? [for (label in actuator.assumed) label]
       : null;
     return {
       id: id,
@@ -438,8 +435,8 @@ class AssemblyDefinitionFlattener {
       || occurrences == null || joints == null) {
       throw "Nested assembly has missing members or joints";
     }
-    var localDefinitions = new Map<String, AssemblyComponentDefinition>();
-    var emittedDefinitions = new Map<String, Bool>();
+    final localDefinitions = Map<String, AssemblyComponentDefinition>();
+    final emittedDefinitions = Map<String, Bool>();
     for (definition in definitions) {
       if (definition == null || !validName(definition.id) || localDefinitions.exists(definition.id))
         throw "Nested assembly has an invalid or duplicate component definition";
@@ -447,7 +444,7 @@ class AssemblyDefinitionFlattener {
         || definition.connectors.length > 100) {
         throw 'Nested component "${definition.id}" has invalid connectors';
       }
-      var connectorNames = new Map<String, Bool>();
+      final connectorNames = Map<String, Bool>();
       for (connector in definition.connectors) {
         if (connector == null
           || connector.name == null || connector.name.trim() == ""
@@ -459,24 +456,24 @@ class AssemblyDefinitionFlattener {
       }
       localDefinitions.set(definition.id, definition);
     }
-    var members = new Map<String, FlatMember>();
+    final members = Map<String, FlatMember>();
     for (occurrence in occurrences) {
       if (occurrence == null || !validName(occurrence.id)
         || members.exists(occurrence.id)) {
         throw "Nested assembly has an invalid or duplicate occurrence";
       }
-      var path = scoped(prefix, occurrence.id);
+      final path = scoped(prefix, occurrence.id);
       if (++flat.visited > AssemblyDefinitionCodec.MAX_EXPANSION)
         throw 'Assembly expansion exceeds ${AssemblyDefinitionCodec.MAX_EXPANSION} occurrences at "$path"';
-      var worldPose = AssemblyFrames.compose(pose, occurrence.initialPose);
-      var connectors = new Map<String, FlatEndpoint>();
+      final worldPose = AssemblyFrames.compose(pose, occurrence.initialPose);
+      var connectors = Map<String, FlatEndpoint>();
       if (occurrence.assembly != null) {
         if (occurrence.definition != occurrence.assembly || active.exists(occurrence.assembly))
           throw 'Assembly nesting contains a cycle or invalid reference at "$path"';
-        var nested = library.get(occurrence.assembly);
+        final nested = library.get(occurrence.assembly);
         if (nested == null) throw 'Assembly "$path" references a missing nested definition';
         active.set(nested.id, true);
-        var children = expand(path,
+        final children = expand(path,
           worldPose,
           nested.definitions,
           nested.occurrences,
@@ -496,10 +493,10 @@ class AssemblyDefinitionFlattener {
         active.remove(nested.id);
         connectors = exposed(nested.exposedConnectors ?? [], children, path);
       } else {
-        var component = localDefinitions.get(occurrence.definition);
+        final component = localDefinitions.get(occurrence.definition);
         if (component == null) throw 'Assembly "$path" references a missing component definition';
         if (!emittedDefinitions.exists(component.id)) {
-          var copied:AssemblyComponentDefinition = {
+          final copied:AssemblyComponentDefinition = {
             id: scoped(prefix, component.id),
             connectors: component.connectors,
             robotFlangeConnector: component.robotFlangeConnector,
@@ -509,7 +506,7 @@ class AssemblyDefinitionFlattener {
           flat.definitions.push(copied);
           emittedDefinitions.set(component.id, true);
         }
-        var flatOccurrence:AssemblyComponentOccurrence = {
+        final flatOccurrence:AssemblyComponentOccurrence = {
           id: path,
           definition: scoped(prefix, occurrence.definition),
           initialPose: worldPose,
@@ -530,9 +527,9 @@ class AssemblyDefinitionFlattener {
       members.set(occurrence.id, {connectors: connectors});
     }
     for (joint in joints) {
-      var parent = endpoint(members, joint.parent, joint.parentConnector, prefix);
-      var child = endpoint(members, joint.child, joint.childConnector, prefix);
-      var expanded:KinematicJoint = {
+      final parent = endpoint(members, joint.parent, joint.parentConnector, prefix);
+      final child = endpoint(members, joint.child, joint.childConnector, prefix);
+      final expanded:KinematicJoint = {
         id: scoped(prefix, joint.id),
         type: joint.type,
         role: joint.role,
@@ -566,7 +563,7 @@ class AssemblyDefinitionFlattener {
 
     if (couplings != null) {
       for (coupling in couplings) {
-        var expanded:AssemblyJointCoupling = {
+        final expanded:AssemblyJointCoupling = {
           id: scoped(prefix, coupling.id),
           source: scoped(prefix, coupling.source),
           target: scoped(prefix, coupling.target),
@@ -597,7 +594,7 @@ class AssemblyDefinitionFlattener {
         flat.actuators = flatActuators;
       }
       for (actuator in actuators) {
-        var encoder = actuator.encoder == null ? null : scoped(prefix, actuator.encoder);
+        final encoder = actuator.encoder == null ? null : scoped(prefix, actuator.encoder);
         flatActuators.push(copyActuatorWithEncoder(actuator,
           scoped(prefix, actuator.id),
           scoped(prefix, actuator.joint),
@@ -632,8 +629,8 @@ class AssemblyDefinitionFlattener {
         flat.switches = flatSwitches;
       }
       for (contact in switches) {
-        var part = switchEndpoint(members, flat, contact.part, contact.connector, prefix);
-        var trigger = switchEndpoint(members, flat, contact.trigger, contact.triggerConnector, prefix);
+        final part = switchEndpoint(members, flat, contact.part, contact.connector, prefix);
+        final trigger = switchEndpoint(members, flat, contact.trigger, contact.triggerConnector, prefix);
         flatSwitches.push({
           id: scoped(prefix, contact.id),
           joint: scoped(prefix, contact.joint),
@@ -655,9 +652,9 @@ class AssemblyDefinitionFlattener {
     }
     if (mates != null) {
       for (mate in mates) {
-        var first = endpoint(members, mate.first, mate.firstConnector, prefix);
-        var second = endpoint(members, mate.second, mate.secondConnector, prefix);
-        var expanded:AssemblyMate = {
+        final first = endpoint(members, mate.first, mate.firstConnector, prefix);
+        final second = endpoint(members, mate.second, mate.secondConnector, prefix);
+        final expanded:AssemblyMate = {
           id: scoped(prefix, mate.id),
           kind: mate.kind,
           first: first.occurrence,
@@ -680,7 +677,7 @@ class AssemblyDefinitionFlattener {
 
   static function exposed(items:Array<AssemblyExposedConnector>, members:Map<String, FlatMember>,
       path:String):Map<String, FlatEndpoint> {
-    var result = new Map<String, FlatEndpoint>();
+    final result = Map<String, FlatEndpoint>();
     if (items != null) {
       for (item in items) {
         if (item == null || !validExposedName(item.name)
@@ -700,7 +697,7 @@ class AssemblyDefinitionFlattener {
       connector:String,
       prefix:String):FlatEndpoint {
     if (members.exists(occurrence)) return endpoint(members, occurrence, connector, prefix);
-    var path = scoped(prefix, occurrence);
+    final path = scoped(prefix, occurrence);
     for (item in flat.occurrences) {
       if (item.id == path) {
         for (definition in flat.definitions) {
@@ -723,8 +720,8 @@ class AssemblyDefinitionFlattener {
 
   static function endpoint(members:Map<String, FlatMember>, occurrence:String, connector:String,
       path:String):FlatEndpoint {
-    var member = members.get(occurrence);
-    var result = member?.connectors?.get(connector);
+    final member = members.get(occurrence);
+    final result = member?.connectors?.get(connector);
     if (result == null) throw 'Assembly "$path" has a missing connector "$occurrence.$connector"';
     return result;
   }
@@ -737,7 +734,7 @@ class AssemblyDefinitionFlattener {
    */
   static function includeGroup(groupPrefix:String, occurrence:AssemblyComponentOccurrence):String {
     if (occurrence.groupPath == null) return groupPrefix;
-    var own = (occurrence.groupPath == "Ungrouped"
+    final own = (occurrence.groupPath == "Ungrouped"
       && groupPrefix != "") ? groupPrefix : (groupPrefix == "" ? "" : groupPrefix + "/") + occurrence.groupPath;
     return occurrence.includeFolder == false ? own : own + "/" + occurrence.id;
   }

@@ -18,7 +18,7 @@ class CastingDraftSectionTests {
     try fn() catch (error:Exception) message = '$error';
     check(message.contains(expected), "Expected " + expected + ", got " + message);
   }
-  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return new AssemblyFrame(frame.x, frame.y, z,
+  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return AssemblyFrame(frame.x, frame.y, z,
     frame.qx, frame.qy, frame.qz, frame.qw);
   static function withDraft(draft:CastingDraft, ?degrees:Float,
       ?axis:{x:Float, y:Float, z:Float}):CastingDraft return {
@@ -45,25 +45,33 @@ class CastingDraftSectionTests {
   };
   public static function main():Void run();
   public static function run():Void {
-    var opening = P.rectangle(-20, -15, 40, 30);
+    final opening = P.rectangle(-20, -15, 40, 30);
     near(G.area(O.inward(opening, 2)), 36 * 26, "rectangular walls move by their normal distance");
     near(G.area(opening), 1200, "opening dimensions stay authored");
     near(G.area(O.inward(P.circle(3, -2, 10), 2)), 64 * Math.PI, "circular draft retains exact half arcs");
-    var round = P.roundedRectangle(-20, -15, 40, 30, 4), inner = O.inward(round, 2);
+    final round = P.roundedRectangle(-20, -15, 40, 30, 4);
+    final inner = O.inward(round, 2);
     near(G.area(inner), 36 * 26 - (4 - Math.PI) * 4, "rounded draft offsets both lines and corner radii");
     check(inner.length == round.length, "rounded section keeps one-to-one wall correspondence");
-    var concave = P.polygon([{x: 0,
-      y: 0}, {x: 30, y: 0}, {x: 30, y: 10}, {x: 10, y: 10}, {x: 10, y: 30}, {x: 0, y: 30}]);
+    final concave = P.polygon([
+      {x: 0,
+        y: 0},
+      {x: 30, y: 0},
+      {x: 30, y: 10},
+      {x: 10, y: 10},
+      {x: 10, y: 30},
+      {x: 0, y: 30}
+    ]);
     near(G.area(O.inward(concave, 1)), 28 * 28 - 20 * 20, "reentrant line walls intersect analytically");
-    var tangent = P.obround(0, 0, 40, 20);
+    final tangent = P.obround(0, 0, 40, 20);
     near(G.area(O.inward(tangent, 2)), 20 * 16 + 64 * Math.PI, "obround retains tangent line and arc joins");
-    var unchanged = O.inward(round, 0);
+    final unchanged = O.inward(round, 0);
     unchanged[0] = withSegmentStartX(unchanged[0], unchanged[0].start.x + 1);
     check(unchanged[0].start.x != round[0].start.x, "zero draft returns detached records");
     rejects(() -> O.inward(round, 4), "arc collapses");
     rejects(() -> O.inward(opening, 16), "edge collapses");
     rejects(() -> O.inward(opening, -1), "Invalid draft section offset");
-    var body:Array<materia.casting.CastingPrism> = [{
+    final body:Array<materia.casting.CastingPrism> = [{
       id: "body",
       profile: [{x: -60.0, y: -50.0}, {x: 60.0, y: -50.0}, {x: 60.0, y: 50.0}, {x: -60.0, y: 50.0}],
       height: 80,
@@ -80,8 +88,8 @@ class CastingDraftSectionTests {
       20);
     feature = withFeature(feature, null, null, withDraft(feature.draft, 2));
     var sections = materia.casting.CastingDraftSections.derive(body,
-      feature),
-      offset = 60 * Math.tan(2 * Math.PI / 180);
+      feature);
+    final offset = 60 * Math.tan(2 * Math.PI / 180);
     near(sections.depth, 60, "draft depth ends at body opening, independent of arbitrary cut overshoot");
     near(G.area(sections.opening), 1200, "authored dimensions belong to opening");
     near(G.area(sections.inner),
@@ -118,11 +126,11 @@ class CastingDraftSectionTests {
       "a collapsing section is a design error rather than a missing geometry capability");
     rejects(() -> materia.casting.CastingDraftSections.derive(body, feature), "edge collapses");
     feature = withFeature(feature, null, null, {degrees: 2, axis: {x: 0.6, y: 0, z: 0.8}});
-    var obliqueReason = materia.casting.CastingDraftSections.unsupportedReason(body, feature);
+    final obliqueReason = materia.casting.CastingDraftSections.unsupportedReason(body, feature);
     check(obliqueReason != null && obliqueReason.contains("oblique"),
       "an unrealized oblique draft has an explicit capability reason");
     feature = withFeature(feature, null, null, withDraft(feature.draft, null, {x: 0, y: 0, z: 1}));
-    var unavailableReason = materia.casting.CastingDraftSections.unsupportedReason(body, feature);
+    final unavailableReason = materia.casting.CastingDraftSections.unsupportedReason(body, feature);
     check(unavailableReason != null && unavailableReason.contains("declared planar withdrawal opening"),
       "an unavailable withdrawal plane stays explicitly unsupported");
     rejects(() -> materia.casting.CastingDraftSections.derive(body, feature), "Casting feature side-former");

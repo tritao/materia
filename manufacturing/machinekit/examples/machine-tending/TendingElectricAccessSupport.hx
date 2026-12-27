@@ -53,19 +53,20 @@ typedef AccessBody = {
 /** Shared frame, scene, snapshot and doorway-routing helpers for `TendingElectricAccess`. */
 class TendingElectricAccessSupport {
   public static function digest(bytes:Bytes):String {
-    var value = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
+    final value = std.crypto.Sha256.digest(bytes);
+    final out = StringBuilder();
     for (i in 0...value.length) out.append(std.text.Format.hex(value.get(i), 2));
     return out.toString();
   }
 
-  public static function cp(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
+  public static function cp(f:AssemblyFrame):Transform3 return Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
 
-  public static function metric(f:AssemblyFrame):Transform3 return Transform3.from(new Vec3(f.x / 1000,
+  public static function metric(f:AssemblyFrame):Transform3 return Transform3.from(Vec3(f.x / 1000,
     f.y / 1000,
     f.z / 1000),
-    new Quat(f.qx, f.qy, f.qz, f.qw));
+    Quat(f.qx, f.qy, f.qz, f.qw));
 
-  public static function yaw(a:Float):AssemblyFrame return new AssemblyFrame(0, 0, 0, 0, 0, Math.sin(a / 2),
+  public static function yaw(a:Float):AssemblyFrame return AssemblyFrame(0, 0, 0, 0, 0, Math.sin(a / 2),
     Math.cos(a / 2));
 
   public static function shift(f:AssemblyFrame,
@@ -99,10 +100,12 @@ class TendingElectricAccessSupport {
   };
 
   public static function requirePose(a:AssemblyFrame, b:AssemblyFrame, label:String):Void {
-    var dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
-    var dot = Math.abs(a.qx * b.qx + a.qy * b.qy + a.qz * b.qz + a.qw * b.qw);
-    var na = a.qx * a.qx + a.qy * a.qy + a.qz * a.qz + a.qw * a.qw,
-      nb = b.qx * b.qx + b.qy * b.qy + b.qz * b.qz + b.qw * b.qw;
+    final dx = a.x - b.x;
+    final dy = a.y - b.y;
+    final dz = a.z - b.z;
+    final dot = Math.abs(a.qx * b.qx + a.qy * b.qy + a.qz * b.qz + a.qw * b.qw);
+    final na = a.qx * a.qx + a.qy * a.qy + a.qz * a.qz + a.qw * a.qw;
+    final nb = b.qx * b.qx + b.qy * b.qy + b.qz * b.qz + b.qw * b.qw;
     if (!(Math.abs(na - 1) < 0.000001
       && Math.abs(nb - 1) < 0.000001 && Math.sqrt(dx * dx + dy * dy + dz * dz) <= 0.06 && 2 * Math.acos(Math.min(1,
       dot)) <= 0.0003)) {
@@ -116,14 +119,17 @@ class TendingElectricAccessSupport {
   }
 
   public static function nearSeat(a:AssemblyFrame, b:AssemblyFrame):Bool {
-    var dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    final dx = a.x - b.x;
+    final dy = a.y - b.y;
+    final dz = a.z - b.z;
     return Math.sqrt(dx * dx + dy * dy + dz * dz) <= 20 + TendingElectricAccess.MARGIN;
   }
 
   public static function mechanical(id:String):Bool return id != "powerSupply" && !id.startsWith("driver");
 
   public static function mesh(p:SceneArtifactPart):CollisionGeometry {
-    var vertices:Array<Float> = [], indices:Array<Int> = [];
+    final vertices:Array<Float> = [];
+    final indices:Array<Int> = [];
     for (i in 0...p.vertexCount * 3) vertices.push(p.vertices.getDouble(i * 8));
     for (i in 0...p.indexCount) indices.push(p.indices.getInt32(i * 4));
     return Mesh(vertices, indices);
@@ -160,18 +166,20 @@ class TendingElectricAccessSupport {
       includeArm:Bool,
       hidden:Null<String>,
       ?work:TendingElectricApproach):Void {
-    var parts:Array<SceneArtifactPart> = [], model = new AssemblyModel("mm");
+    final parts:Array<SceneArtifactPart> = [];
+    final model = AssemblyModel("mm");
     function add(scene:SceneArtifactData, state:AssemblyState, prefix:String, root:AssemblyFrame):Void {
       for (o in state.definition.occurrences) {
         if ((prefix == "arm/" && !mechanical(o.id)) || (prefix == "cell/" && o.id == hidden)) continue;
-        var id = prefix + o.id, red = false;
+        final id = prefix + o.id;
+        var red = false;
         for (hit in hits) {
           if (hit.first == id || hit.second == id) red = true;
         }
-        var p = find(scene, o.definition);
+        final p = find(scene, o.definition);
         parts.push(copyPart(p, id, id, red));
-        var activeWork = work;
-        var placed = (prefix == "tool/" && activeWork != null
+        final activeWork = work;
+        final placed = (prefix == "tool/" && activeWork != null
           && activeWork.stockFixed() && o.id == activeWork.side + "-blank-60") ? activeWork.stockPose(state)
           : AssemblyFrames.compose(root, state.worldPose(o.id));
         model.add(id, placed);
@@ -181,7 +189,8 @@ class TendingElectricAccessSupport {
     add(fixtures, fs, "cell/", AssemblyFrames.identity());
     if (includeArm) add(arm, as_, "arm/", placement);
     add(tool, ts, "tool/", wrist);
-    var definition:materia.assembly.AssemblyDefinition = {var raw = model.definition("electric-access-static-snapshot");
+    final definition:materia.assembly.AssemblyDefinition =
+      {final raw = model.definition("electric-access-static-snapshot");
     {
       schemaVersion: raw.schemaVersion,
       id: raw.id,
@@ -217,11 +226,11 @@ class TendingElectricAccessSupport {
 
   /** Same physical 60 x 60 x 20 blank, turned within the existing finger pair for top entry. */
   public static function topEntry(tool:SceneArtifactData, offset:Array<Float>):Void {
-    var blank = TendingElectricAccess.topBlank();
-    var placed = blank.shape.translate(new Vector(offset[0], offset[1], offset[2]).native());
+    final blank = TendingElectricAccess.topBlank();
+    final placed = blank.shape.translate(Vector(offset[0], offset[1], offset[2]).native());
     blank.close();
     for (id in ["a-blank-60", "b-blank-60"]) {
-      var rendered = DhGripperPreview.render(id, "Top-entry 60 x 60 x 20 blank", placed, [0.55, 0.67, 0.78]);
+      final rendered = DhGripperPreview.render(id, "Top-entry 60 x 60 x 20 blank", placed, [0.55, 0.67, 0.78]);
       for (i in 0...tool.parts.length) {
         if (tool.parts[i].id == id) tool.parts[i] = rendered;
       }
@@ -230,7 +239,9 @@ class TendingElectricAccessSupport {
   }
 
   public static function path(from:AssemblyFrame, to:AssemblyFrame):Array<AssemblyFrame> {
-    var dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+    final dx = to.x - from.x;
+    final dy = to.y - from.y;
+    final dz = to.z - from.z;
     var n = Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) / TendingElectricAccess.STEP);
     if (n < 1) n = 1;
     return [for (i in 0...n + 1) shift(from, dx * i / n, dy * i / n, dz * i / n)];
@@ -242,27 +253,28 @@ class TendingElectricAccessSupport {
       ts:AssemblyState,
       cell:EnclosedBenchMill,
       side:String):Array<AssemblyFrame> {
-    var approach = AssemblyFrames.transformVector(ts.worldPose(side + "-pgc-140-50"), 0, -1, 0);
-    var direction = AssemblyFrames.transformVector(wrist, approach.x, approach.y, approach.z);
-    var approachDistance = station.vise ? TendingElectricAccess.VISE_APPROACH : 100.0;
-    var start = shift(wrist,
+    final approach = AssemblyFrames.transformVector(ts.worldPose(side + "-pgc-140-50"), 0, -1, 0);
+    final direction = AssemblyFrames.transformVector(wrist, approach.x, approach.y, approach.z);
+    final approachDistance = station.vise ? TendingElectricAccess.VISE_APPROACH : 100.0;
+    final start = shift(wrist,
       approachDistance * direction.x,
       approachDistance * direction.y,
       approachDistance * direction.z);
     if (!station.vise) return path(start, wrist);
     // Fit the complete open-jaw tool and service envelope through the actual
     // aperture, then sample its crossing and transfer to the vise approach.
-    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-      high = [
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY,
-        Math.NEGATIVE_INFINITY
-      ];
-    var relative = shift(wrist, -station.pose.x, -station.pose.y, -station.pose.z);
+    final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final high = [
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY
+    ];
+    final relative = shift(wrist, -station.pose.x, -station.pose.y, -station.pose.z);
     for (o in ts.definition.occurrences) {
-      var p = find(tool, o.definition), pose = AssemblyFrames.compose(relative, ts.worldPose(o.id));
+      final p = find(tool, o.definition);
+      final pose = AssemblyFrames.compose(relative, ts.worldPose(o.id));
       for (i in 0...p.vertexCount) {
-        var point = AssemblyFrames.transformPoint(pose,
+        final point = AssemblyFrames.transformPoint(pose,
           p.vertices.getDouble(i * 24),
           p.vertices.getDouble(i * 24 + 8),
           p.vertices.getDouble(i * 24 + 16));
@@ -276,33 +288,37 @@ class TendingElectricAccessSupport {
     }
     // Mesh extrema can understate analytic cable bounds by the tessellation tolerance.
     // Keep a 1 mm planning reserve beyond the required 5 mm air clearance.
-    var apertureMargin = TendingElectricAccess.MARGIN + TendingElectricAccess.APERTURE_RESERVE;
-    var x0 = cell.opening.x - cell.openingWidth / 2 - low[0] + apertureMargin,
-      x1 = cell.opening.x + cell.openingWidth / 2 - high[0] - apertureMargin;
-    var z0 = cell.opening.z - low[2] + apertureMargin,
-      z1 = cell.opening.z + cell.openingHeight - high[2] - apertureMargin;
+    final apertureMargin = TendingElectricAccess.MARGIN + TendingElectricAccess.APERTURE_RESERVE;
+    final x0 = cell.opening.x - cell.openingWidth / 2 - low[0] + apertureMargin;
+    final x1 = cell.opening.x + cell.openingWidth / 2 - high[0] - apertureMargin;
+    final z0 = cell.opening.z - low[2] + apertureMargin;
+    final z1 = cell.opening.z + cell.openingHeight - high[2] - apertureMargin;
     if (x0 > x1 || z0 > z1) return []; // conservative whole-envelope aperture screen
-    var x = (x0 + x1) / 2,
-      z = Math.max(z0, Math.min(station.pose.z + TendingElectricAccess.VISE_GATE_LIFT, z1));
+    final x = (x0 + x1) / 2;
+    final z = Math.max(z0, Math.min(station.pose.z + TendingElectricAccess.VISE_GATE_LIFT, z1));
     function at(px:Float, py:Float, pz:Float):AssemblyFrame return shift(wrist,
       px - station.pose.x,
       py - station.pose.y,
       pz - station.pose.z);
-    var outside = at(x, cell.opening.y - high[1] - 50, z), inside = at(x, cell.opening.y - low[1] + 50, z);
+    final outside = at(x, cell.opening.y - high[1] - 50, z);
+    final inside = at(x, cell.opening.y - low[1] + 50, z);
     // Align laterally beside the parked head before advancing. A diagonal transfer
     // brings the companion blank past the head before it has reached this clearance.
-    var insideY = cell.opening.y - low[1] + 50;
-    var lateral = at(station.pose.x, insideY, z);
+    final insideY = cell.opening.y - low[1] + 50;
+    final lateral = at(station.pose.x, insideY, z);
     // Lift only to the seated stock datum while the wrist is under the header.
     // That clears the bare table; defer the full approach lift until the arm is inside.
-    var stockSafeZ = Math.max(z, station.pose.z), clearTable = at(station.pose.x, insideY, stockSafeZ);
-    var stageY = Math.max(insideY, station.pose.y - 100);
-    var stage = at(station.pose.x, stageY, stockSafeZ),
-      transferZ = Math.max(stockSafeZ, station.pose.z + approachDistance);
-    var lift = at(station.pose.x, stageY, transferZ), over = at(station.pose.x, station.pose.y, transferZ);
-    var points = [outside, inside, lateral, clearTable, stage, lift, over, start, wrist], out:Array<AssemblyFrame> = [];
+    final stockSafeZ = Math.max(z, station.pose.z);
+    final clearTable = at(station.pose.x, insideY, stockSafeZ);
+    final stageY = Math.max(insideY, station.pose.y - 100);
+    final stage = at(station.pose.x, stageY, stockSafeZ);
+    final transferZ = Math.max(stockSafeZ, station.pose.z + approachDistance);
+    final lift = at(station.pose.x, stageY, transferZ);
+    final over = at(station.pose.x, station.pose.y, transferZ);
+    final points = [outside, inside, lateral, clearTable, stage, lift, over, start, wrist];
+    final out:Array<AssemblyFrame> = [];
     for (i in 0...points.length - 1) {
-      var segment = path(points[i], points[i + 1]);
+      final segment = path(points[i], points[i + 1]);
       for (j in 0...segment.length) {
         if (i == 0 || j > 0) out.push(segment[j]);
       }

@@ -15,28 +15,28 @@ class SceneAtomicityTests {
   }
 
   static function runtimeNodeCount(scene:EditorScene):Int {
-    var snapshot = scene.bridge.scene.snapshot();
+    final snapshot = scene.bridge.scene.snapshot();
     defer snapshot.dispose();
-    var result = snapshot.nodeCount();
+    final result = snapshot.nodeCount();
     return result;
   }
 
   static function runtimeRevision(scene:EditorScene):Int64 {
-    var snapshot = scene.bridge.scene.snapshot();
+    final snapshot = scene.bridge.scene.snapshot();
     defer snapshot.dispose();
-    var result = snapshot.revision();
+    final result = snapshot.revision();
     return result;
   }
 
   static function creationFailure(point:String):Void {
-    var scene = new EditorScene();
-    var oldObjects = scene.items().length;
-    var oldNodes = runtimeNodeCount(scene);
-    var oldUndo = scene.document.history.undoCount;
+    final scene = EditorScene();
+    final oldObjects = scene.items().length;
+    final oldNodes = runtimeNodeCount(scene);
+    final oldUndo = scene.document.history.undoCount;
     scene.failureInjection = current -> {
       if (current == point) throw 'injected failure at $point';
     };
-    var cachePublicationFailure = point.startsWith("publish.");
+    final cachePublicationFailure = point.startsWith("publish.");
     if (cachePublicationFailure) {
       check(scene.createRectangle(), 'cache failure keeps the committed edit at ' + point);
     } else {
@@ -44,7 +44,7 @@ class SceneAtomicityTests {
     }
     scene.failureInjection = null;
 
-    var present = scene.object("rectangle-1") != null;
+    final present = scene.object("rectangle-1") != null;
     if (present) {
       check(scene.items().length == oldObjects + 1, point + ": committed object is listed");
       check(scene.document.history.undoCount == oldUndo + 1, point + ": committed object has its undo entry");
@@ -53,7 +53,7 @@ class SceneAtomicityTests {
         point + ": stale render snapshot rebuilds from the committed edit");
       if (cachePublicationFailure) {
         // A new object is placed clear of the others, so pick it where it is.
-        var created = scene.object("rectangle-1") ?? throw point + ": committed object is missing";
+        final created = scene.object("rectangle-1") ?? throw point + ": committed object is missing";
         check(scene.pick(created.x, created.y) == "rectangle-1",
           point + ": stale spatial index rebuilds before picking");
       }
@@ -73,20 +73,20 @@ class SceneAtomicityTests {
   }
 
   static function existingObjectFailure(point:String, edit:(EditorScene) -> Void):Void {
-    var scene = new EditorScene();
-    var before = scene.object("box");
+    final scene = EditorScene();
+    final before = scene.object("box");
     if (before == null) throw "atomicity fixture is missing box";
-    var oldWidth = before.width;
-    var oldRed = before.red;
-    var oldUndo = scene.document.history.undoCount;
-    var oldNativeRevision = runtimeRevision(scene);
+    final oldWidth = before.width;
+    final oldRed = before.red;
+    final oldUndo = scene.document.history.undoCount;
+    final oldNativeRevision = runtimeRevision(scene);
     scene.failureInjection = current -> {
       if (current == point) throw 'injected failure at $point';
     };
     rejects(() -> edit(scene), 'existing-object edit fails at ' + point);
     scene.failureInjection = null;
 
-    var after = scene.object("box");
+    final after = scene.object("box");
     if (after == null) throw point + ": edit removed the box";
     check(after.width == oldWidth && after.red == oldRed, point + ": rejected edit preserves candidate object fields");
     check(scene.document.history.undoCount == oldUndo, point + ": rejected edit does not create a history entry");
@@ -98,10 +98,10 @@ class SceneAtomicityTests {
   }
 
   static function cadPreparationFailure():Void {
-    var scene = new EditorScene();
-    var oldObjects = scene.items().length;
-    var oldNodes = runtimeNodeCount(scene);
-    var oldUndo = scene.document.history.undoCount;
+    final scene = EditorScene();
+    final oldObjects = scene.items().length;
+    final oldNodes = runtimeNodeCount(scene);
+    final oldUndo = scene.document.history.undoCount;
     scene.failureInjection = point -> {
       if (point == "prepare.cad-session") throw "injected CAD session preparation failure";
     };

@@ -9,26 +9,16 @@ import spatialkit.Transform3;
  * reference between an articulation and anything outside it (CL-D3).
  */
 class CollisionBuild {
-  public final world:CollisionWorld;
   /** Live geometry and policy after transfers; the original build input remains reusable. */
   public final description:CollisionDescription;
-  public final bodies:Array<Int>;
-  public final objects:Array<Int>;
-  public final overlapsAtReference:Int;
-  public final layoutErrors:Array<CollisionPair>;
 
-  public function new(world:CollisionWorld,
-      bodies:Array<Int>,
-      objects:Array<Int>,
-      overlapsAtReference:Int,
-      layoutErrors:Array<CollisionPair>,
+  public function new(public final world:CollisionWorld,
+      public final bodies:Array<Int>,
+      public final objects:Array<Int>,
+      public final overlapsAtReference:Int,
+      public final layoutErrors:Array<CollisionPair>,
       description:CollisionDescription) {
     this.description = description.copy();
-    this.world = world;
-    this.bodies = bodies;
-    this.objects = objects;
-    this.overlapsAtReference = overlapsAtReference;
-    this.layoutErrors = layoutErrors;
   }
 
   /**
@@ -43,20 +33,20 @@ class CollisionBuild {
       ?contacts:Array<Int>,
       ?releasedPolicy:CollisionDescription):Void {
     if (body < 0 || body >= bodies.length) throw "Attachment needs a described body";
-    var namedContacts = contacts ?? [];
+    final namedContacts = contacts ?? [];
     // Validate and author policy before mutating the physical world.
     if (releasedPolicy == null) description.setHeldContacts(body, namedContacts);
     else description.restoreBodyPolicy(body, releasedPolicy);
-    var from = Transform3.checked(current, "Attachment source pose");
-    var to = Transform3.checked(target, "Attachment target pose");
-    var delta = to.inverse().compose(from);
+    final from = Transform3.checked(current, "Attachment source pose");
+    final to = Transform3.checked(target, "Attachment target pose");
+    final delta = to.inverse().compose(from);
     for (i in 0...description.objects.length) {
-      var shape = description.objects[i];
+      final shape = description.objects[i];
       if (shape.body != body) continue;
-      var offset = delta.compose(shape.offset);
+      final offset = delta.compose(shape.offset);
       world.attach(objects[i], bodies[body], offset);
       description.replaceObject(i,
-        new DescribedObject(shape.name,
+        DescribedObject(shape.name,
         body,
         offset,
         shape.geometry,
@@ -74,8 +64,8 @@ class CollisionBuild {
         }
       }
     }
-    var previous = description.bodies[body];
-    description.replaceBody(body, new DescribedBody(previous.name, previous.group, fixed, target));
+    final previous = description.bodies[body];
+    description.replaceBody(body, DescribedBody(previous.name, previous.group, fixed, target));
     world.setBodyPose(bodies[body], target);
     world.setBodyStatic(bodies[body], fixed);
     for (other in 0...bodies.length) {
@@ -94,7 +84,7 @@ class CollisionBuild {
 
   /** Restore an authored rule after a temporary process window. */
   public function restoreBodyRule(first:Int, second:Int):Void {
-    var rule = description.bodyRule(first, second);
+    final rule = description.bodyRule(first, second);
     world.setBodyRule(bodies[first],
       bodies[second],
       rule?.rule ?? CollisionPairRule.Default,
@@ -142,7 +132,7 @@ class CollisionBuild {
     for (a in first) {
       for (b in second) {
         if (a != b) {
-          var rule = description.objectRule(a, b);
+          final rule = description.objectRule(a, b);
           world.setObjectRule(objects[a],
             objects[b],
             rule?.rule ?? CollisionPairRule.Default,

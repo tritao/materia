@@ -9,10 +9,12 @@ class ManufacturingReport {
 
   public static function read(frame:ResolvedFraming, window:Float = 15):String {
     final audit = ManufacturingAudit.resolve(frame, window);
-    final checks = new ConnectionAudit(frame);
-    final out = new StringBuilder();
+    final checks = ConnectionAudit(frame);
+    final out = StringBuilder();
     final profiles:Map<String, Array<PartFamily>> = [];
-    var singles = 0, longParts = 0, maxLength = 0.0;
+    var singles = 0;
+    var longParts = 0;
+    var maxLength = 0.0;
     for (f in audit.families) {
       final profile = f.parts[0].entry.member.profile;
       final rows = profiles.get(profile) ?? [];
@@ -59,7 +61,10 @@ class ManufacturingReport {
     for (name in names) {
       final rows = profiles.get(name) ?? [];
       final sizes:Map<String, Bool> = [];
-      var count = 0, one = 0, mass = 0.0, ops = 0;
+      var count = 0;
+      var one = 0;
+      var mass = 0.0;
+      var ops = 0;
       for (f in rows) {
         sizes.set(f.blank, true);
         count += f.parts.length;
@@ -79,7 +84,8 @@ class ManufacturingReport {
       + 'Stock changes cover only the affected pieces. No savings are booked.\n\n');
     if (audit.options.length == 0) out.append('No matching alternatives.\n');
     for (o in audit.options) {
-      final source = o.source.parts[0], target = o.target.parts[0];
+      final source = o.source.parts[0];
+      final target = o.target.parts[0];
       out.append('- **${o.source.id} → ${o.target.id}** · ${o.source.parts.length} × ${source.entry.member.profile}, '
         + '${source.host}/${source.entry.member.component.id} → ${target.host}/${target.entry.member.component.id}. '
         + 'Cut ${rounded(o.source.length)} → ${rounded(o.target.length)} mm, maximum station shift ${rounded(o.shift)} mm, '
@@ -87,17 +93,17 @@ class ManufacturingReport {
     }
     out.append('\n## Connection checks\n\nOriginal frame · ${checks.verifiedPins} verified pins, ${checks.errors} errors, ${checks.reviews} reviews.\n');
     if (frame.cassettes.exists(unit -> unit.bearings.length > 0)) {
-      final trial = new ResolvedFraming(frame.building, true);
+      final trial = ResolvedFraming(frame.building, true);
       final comparison = ManufacturingAudit.resolve(trial, window);
-      final other = new ConnectionAudit(trial);
+      final other = ConnectionAudit(trial);
       out.append('\nCentred eave foot trial · ${comparison.members} pieces, ${comparison.families.length} families, '
         + '${comparison.operations} operations, ${rounded(comparison.kg)} kg, ${other.verifiedPins} verified pins, '
         + '${other.errors} errors, ${other.reviews} reviews.\n\n');
       for (unit in frame.cassettes) {
-        final next = trial.cassettes.find(c -> c.id == unit.id) ?? throw new Exception("Missing trial cassette");
+        final next = trial.cassettes.find(c -> c.id == unit.id) ?? throw Exception("Missing trial cassette");
         for (seat in unit.bearings) {
           final after = next.bearings.find(s -> s.wall.id == seat.wall.id)
-            ?? throw new Exception("Missing trial bearing");
+            ?? throw Exception("Missing trial bearing");
           for (i in 0...seat.stations.length) {
             final movement = after.stations[i] - seat.stations[i];
             if (Math.abs(movement) > 1e-6) {

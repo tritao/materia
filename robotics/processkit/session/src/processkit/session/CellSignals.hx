@@ -12,21 +12,18 @@ typedef CellSignalInputOverride = {
 /** Carries digital and analog cabinet outputs to the other controller on the next simulation tick. */
 class CellSignals implements SessionMember {
   final wires:Array<SceneArtifactCellSignal>;
-  final readOutput:(String, String) -> EventValue;
-  final publishInput:(String, String, EventValue, Int64, Int64) -> Void;
   final writeOutput:Null<(String, String, EventValue) -> Void>;
-  final simulationTime:() -> Float;
   final measuredInput:Null<(String, String) -> Null<CellSignalInputOverride>>;
-  var values = new Map<String, EventValue>();
+  var values = Map<String, EventValue>();
   var sequence = 0;
 
   public function new(wires:Array<SceneArtifactCellSignal>,
-      simulationTime:() -> Float,
-      readOutput:(String, String) -> EventValue,
-      publishInput:(String, String, EventValue, Int64, Int64) -> Void,
+      final simulationTime:() -> Float,
+      final readOutput:(String, String) -> EventValue,
+      final publishInput:(String, String, EventValue, Int64, Int64) -> Void,
       ?writeOutput:(String, String, EventValue) -> Void,
       ?measuredInput:(String, String) -> Null<CellSignalInputOverride>) {
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (wire in wires) {
       if (wire.from.controller == wire.to.controller)
         throw 'Cell signal "${wire.name}" wires controller "${wire.from.controller}" to itself';
@@ -34,20 +31,17 @@ class CellSignals implements SessionMember {
       seen.set(wire.name, true);
     }
     this.wires = wires.copy();
-    this.simulationTime = simulationTime;
-    this.readOutput = readOutput;
-    this.publishInput = publishInput;
     this.writeOutput = writeOutput;
     this.measuredInput = measuredInput;
   }
 
   public function input(controller:String, channel:String):Null<EventValue> {
-    var measured = measuredInput == null ? null : measuredInput(controller, channel);
+    final measured = measuredInput == null ? null : measuredInput(controller, channel);
     if (measured != null) return measured.value;
     for (wire in wires) {
       if (wire.to.controller == controller
         && (wire.name == channel || wire.to.port == channel)) {
-        var canonical = measuredInput == null ? null : measuredInput(controller, wire.name);
+        final canonical = measuredInput == null ? null : measuredInput(controller, wire.name);
         if (canonical != null) return canonical.value;
         return values.get(wire.name);
       }
@@ -59,7 +53,7 @@ class CellSignals implements SessionMember {
 
   /** Writes a declared digital wire at its source controller's process-output boundary. */
   public function writeSignal(name:String, value:Bool):Void {
-    var writer = writeOutput;
+    final writer = writeOutput;
     if (writer == null) throw "This cell signal bus has no controller output writer";
     for (wire in wires) {
       if (wire.name == name) {
@@ -84,7 +78,7 @@ class CellSignals implements SessionMember {
   /** Writes a typed process value through the cabinet that owns its wire. */
   public function writeControllerValue(controller:String, name:String, value:EventValue):Void {
     validateValue(name, value);
-    var writer = writeOutput;
+    final writer = writeOutput;
     if (writer == null) throw "This cell signal bus has no controller output writer";
     for (wire in wires) {
       if (wire.name == name) {
@@ -98,15 +92,15 @@ class CellSignals implements SessionMember {
 
   public function feed():Void {
     sequence++;
-    var stamp = Int64.fromFloat(simulationTime() * 1e9);
-    var number = Int64.ofInt(sequence);
-    var image:Array<Null<EventValue>> = [];
+    final stamp = Int64.fromFloat(simulationTime() * 1e9);
+    final number = Int64.ofInt(sequence);
+    final image:Array<Null<EventValue>> = [];
     for (wire in wires) {
       if (measuredInput != null && measuredInput(wire.to.controller, wire.name) != null) {
         image.push(null);
         continue;
       }
-      var value = readOutput(wire.from.controller, wire.name);
+      final value = readOutput(wire.from.controller, wire.name);
       validateValue(wire.name, value);
       switch value {
         case Analog(_) if (!wire.analog):
@@ -118,9 +112,9 @@ class CellSignals implements SessionMember {
       image.push(value);
     }
     for (index in 0...wires.length) {
-      var value = image[index];
+      final value = image[index];
       if (value == null) continue;
-      var wire = wires[index];
+      final wire = wires[index];
       values.set(wire.name, value);
       publishInput(wire.to.controller, wire.name, value, number, stamp);
     }

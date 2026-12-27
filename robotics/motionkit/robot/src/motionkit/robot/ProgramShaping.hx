@@ -49,15 +49,17 @@ class ProgramShaping {
       == null) {
       throw "Input shaping needs a machine whose joints are an exact affine map of the tool (Cartesian axes)";
     }
-    var sources:Array<Null<ShaperImpulses>> = [for (shaper in shapers) shaper == null
-      ? null : new ShaperImpulses(shaper.impulses.delays,
+    final sources:Array<Null<ShaperImpulses>> = [for (shaper in shapers) shaper == null
+      ? null : ShaperImpulses(shaper.impulses.delays,
       shaper.impulses.amplitudes)];
-    var coordinated = ShaperImpulses.coordinated(sources);
-    var impulses = coordinated.impulses, reference = coordinated.meanDelay;
-    var tail = coordinated.tail, squares = 0.0;
+    final coordinated = ShaperImpulses.coordinated(sources);
+    final impulses = coordinated.impulses;
+    final reference = coordinated.meanDelay;
+    final tail = coordinated.tail;
+    var squares = 0.0;
     for (joint in 0...shapers.length) {
-      var shaper = shapers[joint];
-      var lined = impulses[joint];
+      final shaper = shapers[joint];
+      final lined = impulses[joint];
       // Taylor: |sum a_i x(t - T_i) - x(t - d)| <= A / 2 * sum a_i (T_i - d)^2, with d the mean delay and A the
       // largest acceleration (the velocity term cancels because d is the mean).
       if (shaper != null) {
@@ -69,7 +71,8 @@ class ProgramShaping {
         }
         // The joint's travel per metre of its axis; a shaped joint that moves with more than one axis (a CoreXY motor)
         // is shaped through its axes instead.
-        var perMetre = 0.0, axes = 0;
+        var perMetre = 0.0;
+        var axes = 0;
         for (column in map.columns) {
           if (column[joint] != 0.0) {
             perMetre = Math.abs(column[joint]);
@@ -77,7 +80,7 @@ class ProgramShaping {
           }
         }
         if (axes != 1) throw 'Joint $joint is shaped but is not one Cartesian axis: shape the axes it follows';
-        var metres = 0.5 * sum * maxAcceleration[joint] / perMetre;
+        final metres = 0.5 * sum * maxAcceleration[joint] / perMetre;
         // The axes' deviations are independent components of the tool's.
         squares += metres * metres;
       }
@@ -98,13 +101,13 @@ class ProgramShaping {
       pressureAdvanceWindow:Float,
       ?geometry:JointPathSamples):MotionFilterSettings {
     if (shapingSources != null && geometry != null) {
-      var active = ShaperImpulses.coordinated(shapingSources, geometry.constantJoints());
-      return new MotionFilterSettings(pressureAdvance:,
+      final active = ShaperImpulses.coordinated(shapingSources, geometry.constantJoints());
+      return MotionFilterSettings(pressureAdvance:,
         pressureAdvanceWindow:,
         shaping: active.impulses,
         shapingDelay: active.meanDelay);
     }
-    return new MotionFilterSettings(pressureAdvance:,
+    return MotionFilterSettings(pressureAdvance:,
       pressureAdvanceWindow:,
       shaping:,
       shapingDelay:);

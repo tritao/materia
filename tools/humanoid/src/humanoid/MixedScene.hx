@@ -41,11 +41,11 @@ class MixedScene {
   static var failures = 0;
 
   static function arm():RobotRuntimeBlueprint {
-    var model = new RobotModel("mixed-scene arm");
-    var base = model.addLink(new Link("base", "link/base"));
-    var names = ["shoulder_link", "upper_arm_link", "forearm_link", "wrist_1_link", "wrist_2_link", "wrist_3_link"];
-    var links = [base].concat([for (name in names) model.addLink(new Link(name, 'link/$name'))]);
-    var offsets = [
+    final model = RobotModel("mixed-scene arm");
+    final base = model.addLink(Link("base", "link/base"));
+    final names = ["shoulder_link", "upper_arm_link", "forearm_link", "wrist_1_link", "wrist_2_link", "wrist_3_link"];
+    final links = [base].concat([for (name in names) model.addLink(Link(name, 'link/$name'))]);
+    final offsets = [
       [0.0, 0.0, 0.089159],
       [0.0, 0.13585, 0.0],
       [0.0, -0.1197, 0.425],
@@ -53,9 +53,9 @@ class MixedScene {
       [0.0, 0.10915, 0.0],
       [0.0, 0.0, 0.09465]
     ];
-    var axes = [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]];
+    final axes = [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]];
     for (i in 0...6) {
-      var joint = model.addJoint(new Joint('joint$i', JointType.Revolute, links[i], links[i + 1], 'joint/$i'));
+      final joint = model.addJoint(Joint('joint$i', JointType.Revolute, links[i], links[i + 1], 'joint/$i'));
       joint.parentFramePosition = offsets[i];
       joint.axis = axes[i];
       joint.limits.lower = -2.0 * Math.PI;
@@ -63,16 +63,16 @@ class MixedScene {
       joint.limits.velocity = null;
       joint.limits.maxAcceleration = 0.3;
     }
-    return RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    return RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
   }
 
   static function gantry():RobotRuntimeBlueprint {
-    return MachineKitRobotCompiler.compileGantry(new Gantry(new GantrySpec(200, 200, 200)), 0.02, 0.08).runtime;
+    return MachineKitRobotCompiler.compileGantry(Gantry(GantrySpec(200, 200, 200)), 0.02, 0.08).runtime;
   }
 
   /** The scripted job: positions for the arm's and the gantry's joints at a tick. */
   static function armTargets(tick:Int):Array<Float> {
-    var t = tick * TIMESTEP;
+    final t = tick * TIMESTEP;
     return [
       0.4 * Math.sin(t),
       -1.0 + 0.3 * Math.sin(1.7 * t),
@@ -84,15 +84,16 @@ class MixedScene {
   }
 
   static function gantryTargets(blueprint:RobotRuntimeBlueprint, tick:Int):Array<Float> {
-    var t = tick * TIMESTEP;
-    var positions = [for (_ in blueprint.joints) 0.0];
+    final t = tick * TIMESTEP;
+    final positions = [for (_ in blueprint.joints) 0.0];
     for (i in 0...3) {
-      var joint = blueprint.joints[i];
-      var frequency = 1.1 + 0.6 * i;
-      var mid = 0.5 * (joint.lowerLimit + joint.upperLimit);
-      var rate = joint.maxRate, acceleration = joint.maxAcceleration;
+      final joint = blueprint.joints[i];
+      final frequency = 1.1 + 0.6 * i;
+      final mid = 0.5 * (joint.lowerLimit + joint.upperLimit);
+      final rate = joint.maxRate;
+      final acceleration = joint.maxAcceleration;
       if (rate == null || acceleration == null) throw "Mixed-scene gantry needs physical drive limits";
-      var span = Math.min(0.3 * (joint.upperLimit - joint.lowerLimit),
+      final span = Math.min(0.3 * (joint.upperLimit - joint.lowerLimit),
         Math.min(rate * 0.5 / frequency, acceleration * 0.5 / (frequency * frequency)));
       positions[i] = mid + span * Math.sin(frequency * t);
     }
@@ -108,14 +109,14 @@ class MixedScene {
   static function robotsTrace(simulation:Simulation, robots:Array<RobotRuntime>, links:Array<Int>):Array<Float> {
     var values:Array<Float> = [];
     for (index in 0...robots.length) {
-      var snapshot = robots[index].snapshot();
+      final snapshot = robots[index].snapshot();
       for (i in 0...snapshot.q.length) {
         values.push(snapshot.q.get(i));
         values.push(snapshot.dq.get(i));
         values.push(snapshot.effort.get(i));
       }
       for (link in 0...links[index]) {
-        var pose = simulation.linkPose(index, link);
+        final pose = simulation.linkPose(index, link);
         values = values.concat(pose.position).concat(pose.rotation);
       }
     }
@@ -137,20 +138,20 @@ class MixedScene {
     humanoidSafety:Int,
     record:Int
   } {
-    var harness = new SimulationHarness(TIMESTEP, SUBSTEPS, SimulationSpace.MUJOCO);
+    final harness = SimulationHarness(TIMESTEP, SUBSTEPS, SimulationSpace.MUJOCO);
     defer harness.dispose();
-    var simulation = harness.simulation;
-    var armBlueprint = arm(), gantryBlueprint = gantry();
-    var armRuntime = simulation.addRobotAtPose(armBlueprint, [0.0, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0]);
-    var gantryRuntime = simulation.addRobotAtPose(gantryBlueprint, [3.0, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0]);
-    var present = [armRuntime, gantryRuntime];
-    var counts = [armBlueprint.links.length, gantryBlueprint.links.length];
+    final simulation = harness.simulation;
+    final armBlueprint = arm(), gantryBlueprint = gantry();
+    final armRuntime = simulation.addRobotAtPose(armBlueprint, [0.0, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0]);
+    final gantryRuntime = simulation.addRobotAtPose(gantryBlueprint, [3.0, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0]);
+    final present = [armRuntime, gantryRuntime];
+    final counts = [armBlueprint.links.length, gantryBlueprint.links.length];
     var g1:Null<RobotRuntime> = null;
     var g1Zero:Array<Float> = [];
     if (humanoid != null) {
       // The compiler's default of no observed-limit tolerance: a G1 pressed onto
       // a joint stop faults, as it does in an application scene.
-      var blueprint = RobotRuntimeCompiler.compile(humanoid, new robotkit.profile.RobotProfile());
+      final blueprint = RobotRuntimeCompiler.compile(humanoid, robotkit.profile.RobotProfile());
       // Dropped tilted 0.6 rad forward, so that it topples and faults.
       g1 = simulation.addRobotAtPose(blueprint, [10.0, 0.0, 0.8], [0.0, Math.sin(0.3), 0.0, Math.cos(0.3)]);
       g1Zero = [for (_ in humanoid.joints) 0.0];
@@ -184,26 +185,26 @@ class MixedScene {
 
   /** Drops the G1 onto a robot link; returns the G1's base height after `seconds`. */
   static function dropOnto(humanoid:RobotModel, name:String, surfaceTop:Float, seconds:Float):Float {
-    var harness = new SimulationHarness(TIMESTEP, SUBSTEPS, SimulationSpace.MUJOCO);
+    final harness = SimulationHarness(TIMESTEP, SUBSTEPS, SimulationSpace.MUJOCO);
     defer harness.dispose();
-    var simulation = harness.simulation;
+    final simulation = harness.simulation;
     var blueprint:RobotRuntimeBlueprint;
     if (name == "gantry bed") {
       blueprint = gantry();
     } else {
       blueprint = arm();
     }
-    var boxes:Array<Null<Array<Float>>> = [for (index in 0...blueprint.links.length) index == 0 ? [0.4,
+    final boxes:Array<Null<Array<Float>>> = [for (index in 0...blueprint.links.length) index == 0 ? [0.4,
       0.4, 0.05] : null];
     // The bed or base link is centred on the robot's origin, 0.5 m up: top at 0.55.
     simulation.addRobotAtPose(blueprint, [3.0, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0], null, boxes);
-    var g1Blueprint = RobotRuntimeCompiler.compile(humanoid, new robotkit.profile.RobotProfile());
+    final g1Blueprint = RobotRuntimeCompiler.compile(humanoid, robotkit.profile.RobotProfile());
     g1Blueprint.observedLimitTolerance = 0.05;
     // G1's authored base height puts its feet on the floor: 0.793 m up.
-    var g1 = simulation.addRobotAtPose(g1Blueprint, [3.0, 0.0, surfaceTop + 0.793 + 0.02], [0.0, 0.0, 0.0, 1.0]);
+    final g1 = simulation.addRobotAtPose(g1Blueprint, [3.0, 0.0, surfaceTop + 0.793 + 0.02], [0.0, 0.0, 0.0, 1.0]);
     harness.spawnPlane();
     g1.submitPositions([for (_ in humanoid.joints) 0.0], 1);
-    var ticks = Math.round(seconds / TIMESTEP);
+    final ticks = Math.round(seconds / TIMESTEP);
     for (tick in 0...ticks) harness.step(Int64.ofInt(tick));
     return simulation.robotPose(1).position[2];
   }
@@ -213,21 +214,24 @@ class MixedScene {
       println("usage: mixed <g1 robot.json>");
       std.process.Environment.exit(2);
     }
-    var g1 = RobotModelCodec.decode(FileAccess.read(args[0]));
+    final g1 = RobotModelCodec.decode(FileAccess.read(args[0]));
     if (!g1.floatingBase) throw "mixed needs a floating-base robot";
 
-    var alone = job(null);
+    final alone = job(null);
     check(alone.failedSteps == 0, 'the arm and the gantry alone fail ${alone.failedSteps} steps');
-    var mixed = job(g1);
+    final mixed = job(g1);
     check(alone.trace.length == mixed.trace.length, "the traces differ in length");
     // Both robots share one MuJoCo solve with the G1, so their trajectories
     // match to solver round-off (see MIXED_SCENE.md).
-    var armWorst = 0.0, gantryWorst = 0.0, armLength = 6 * 3 + 7 * 7, record = mixed.record;
+    var armWorst = 0.0;
+    var gantryWorst = 0.0;
+    final armLength = 6 * 3 + 7 * 7;
+    final record = mixed.record;
     var armTravel = 0.0;
     for (tick in 0...TICKS) armTravel = Math.max(armTravel, Math.abs(mixed.trace[tick * record] - mixed.trace[0]));
     check(armTravel > 0.05, 'the mixed-scene arm stayed frozen (joint travel $armTravel rad)');
     for (i in 0...alone.trace.length) {
-      var difference = Math.abs(alone.trace[i] - mixed.trace[i]);
+      final difference = Math.abs(alone.trace[i] - mixed.trace[i]);
       if (i % record < armLength) armWorst = Math.max(armWorst, difference);
       else gantryWorst = Math.max(gantryWorst, difference);
     }
@@ -242,7 +246,7 @@ class MixedScene {
     check(armWorst < 1e-9, 'the arm trajectory changed by $armWorst with the G1 in the session');
 
     for (name in ["gantry bed", "arm base"]) {
-      var height = dropOnto(g1, name, 0.55, 0.5);
+      final height = dropOnto(g1, name, 0.55, 0.5);
       println('G1 dropped onto the $name: base height ${height} after 0.5 s (0.55 + 0.79 = 1.34 on it, 0.79 through it)');
       check(height > 1.2, 'the G1 fell through the $name (height $height)');
     }

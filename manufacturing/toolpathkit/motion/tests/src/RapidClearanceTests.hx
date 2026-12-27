@@ -10,23 +10,23 @@ import toolpathkit.tool.ToolLibrary;
 
 class RapidClearanceTests {
   public static function main():Void {
-    var tools = new ToolLibrary();
-    tools.set(new Tool(1, 0.03, 0.01));
-    var span = new Provenance(7, 1, 8);
-    var setup = new Setup("work", new Vec3(0.1, 0.2, 0));
-    var stocks = [{minimum: [0.09, 0.19, 0.0], maximum: [0.11, 0.21, 0.02]}];
+    final tools = ToolLibrary();
+    tools.set(Tool(1, 0.03, 0.01));
+    final span = Provenance(7, 1, 8);
+    final setup = Setup("work", Vec3(0.1, 0.2, 0));
+    final stocks = [{minimum: [0.09, 0.19, 0.0], maximum: [0.11, 0.21, 0.02]}];
     function protect(op:ToolpathOp, length:Float = 0.03):Array<ToolpathOp> {
-      var program = new ToolpathProgram([
+      final program = ToolpathProgram([
         ToolChange(1, span),
         ToolLengthOffset(1, length, span),
         op,
-        Move(Cut, Line(new Vec3(0, 0, 0.01), new Vec3(0, 0, 0)), 0.003, 0.0001, span)
+        Move(Cut, Line(Vec3(0, 0, 0.01), Vec3(0, 0, 0)), 0.003, 0.0001, span)
       ],
         tools,
         [setup]);
       return RapidClearance.apply(program, stocks, [0.001, 0.001, 0.002]).ops;
     }
-    var down = protect(Move(Rapid, Line(new Vec3(0, 0, 0.06), new Vec3(0, 0, 0.01)), 0, 0, span));
+    final down = protect(Move(Rapid, Line(Vec3(0, 0, 0.06), Vec3(0, 0, 0.01)), 0, 0, span));
     if (down.length != 5) throw "Descent must split before the expanded stock";
     switch down[2] {
       case Move(Rapid, Line(start, end), _, tolerance, source):
@@ -47,7 +47,7 @@ class RapidClearanceTests {
         throw "Expected feed approach";
     }
     // G53 ignores G54/G43 geometry translation but the real 30 mm tool still hangs from the gauge line.
-    var absolute = protect(MachineMove(Rapid, Line(new Vec3(0.1, 0.2, 0.09), new Vec3(0.1, 0.2, 0.04)), 0, 0, span),
+    final absolute = protect(MachineMove(Rapid, Line(Vec3(0.1, 0.2, 0.09), Vec3(0.1, 0.2, 0.04)), 0, 0, span),
       0.1);
     switch absolute[2] {
       case MachineMove(Rapid, Line(_, end), _, _, _):
@@ -55,7 +55,7 @@ class RapidClearanceTests {
       case _:
         throw "Expected machine rapid split";
     }
-    var wrongH = protect(Move(Rapid, Line(new Vec3(0, 0, 0.06), new Vec3(0, 0, 0.01)), 0, 0, span), 0.02);
+    final wrongH = protect(Move(Rapid, Line(Vec3(0, 0, 0.06), Vec3(0, 0, 0.01)), 0, 0, span), 0.02);
     switch wrongH[2] {
       case Move(Rapid, Line(_, end), _, _, _):
         if (Math.abs(end.z - 0.032)
@@ -66,9 +66,9 @@ class RapidClearanceTests {
         throw "Expected an approach adjusted for actual tool length";
     }
     // A traverse above the expanded stock stays rapid; a near-wall traverse feeds before its cutter can enter the band.
-    var high = protect(Move(Rapid, Line(new Vec3(-0.04, 0, 0.03), new Vec3(0.04, 0, 0.03)), 0, 0, span));
+    final high = protect(Move(Rapid, Line(Vec3(-0.04, 0, 0.03), Vec3(0.04, 0, 0.03)), 0, 0, span));
     if (high.length != 4) throw "A clear rapid must stay unchanged";
-    var across = protect(Move(Rapid, Line(new Vec3(-0.04, 0, 0.01), new Vec3(0.04, 0, 0.01)), 0, 0, span));
+    final across = protect(Move(Rapid, Line(Vec3(-0.04, 0, 0.01), Vec3(0.04, 0, 0.01)), 0, 0, span));
     if (across.length != 6) throw "Traverse must feed through the cutter-expanded stock and retain clear ends";
     switch across[2] {
       case Move(Rapid, Line(_, end), _, _, _):
@@ -76,14 +76,14 @@ class RapidClearanceTests {
       case _:
         throw "Expected rapid outside the wall";
     }
-    var up = protect(Move(Rapid, Line(new Vec3(0, 0, 0.01), new Vec3(0, 0, 0.06)), 0, 0, span));
+    final up = protect(Move(Rapid, Line(Vec3(0, 0, 0.01), Vec3(0, 0, 0.06)), 0, 0, span));
     switch up[2] {
       case Move(Cut, _, _, _, _):
       case _:
         throw "Retracting from the stock must feed until clear";
     }
     for (kind in [MoveKind.Link, MoveKind.Retract]) {
-      var linked = protect(Move(kind, Line(new Vec3(0, 0, 0.01), new Vec3(0, 0, 0.06)), 0, 0, span));
+      final linked = protect(Move(kind, Line(Vec3(0, 0, 0.01), Vec3(0, 0, 0.06)), 0, 0, span));
       switch linked[2] {
         case Move(Cut, _, _, _, _):
         case _:
@@ -99,9 +99,9 @@ class RapidClearanceTests {
     // Without a cutting feed, an unsafe rapid cannot silently become a zero-speed or full-speed approach.
     var refused = false;
     try {
-      RapidClearance.apply(new ToolpathProgram([
+      RapidClearance.apply(ToolpathProgram([
         ToolChange(1, span),
-        Move(Rapid, Line(new Vec3(0, 0, 0.06), new Vec3(0, 0, 0.01)), 0, 0, span)
+        Move(Rapid, Line(Vec3(0, 0, 0.06), Vec3(0, 0, 0.01)), 0, 0, span)
       ],
         tools,
         [setup]),

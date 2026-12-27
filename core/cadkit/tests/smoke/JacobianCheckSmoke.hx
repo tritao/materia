@@ -5,16 +5,16 @@ class JacobianCheckSmoke {
   public static function run():Void {
     var seed = 12345;
     for (_ in 0...20) {
-      var x = [for (_ in 0...4) {
+      final x = [for (_ in 0...4) {
         seed = (seed * 1103515245 + 12345) & 0x7fffffff;
         (seed / 0x7fffffff) * 20 - 10;
       }];
-      var result = JacobianCheck.compare(residual, jacobian, x);
+      final result = JacobianCheck.compare(residual, jacobian, x);
       check(result.passed, 'a correct Jacobian passes: $result');
     }
 
-    var wrong = JacobianCheck.compare(residual, x -> {
-      var j = jacobian(x);
+    final wrong = JacobianCheck.compare(residual, x -> {
+      final j = jacobian(x);
       j[1 * 4 + 1] = -j[1 * 4 + 1];
       return j;
     }, [1.5, -2, 3, 0.25]);
@@ -27,13 +27,15 @@ class JacobianCheckSmoke {
 
   /** Products, a transcendental term and a distance, like real constraint rows. */
   static function residual(x:Array<Float>):Array<Float> {
-    var dx = x[2] - x[0], dy = x[3] - x[1];
+    final dx = x[2] - x[0];
+    final dy = x[3] - x[1];
     return [x[0] * x[1] - 3, Math.sin(x[0]) + x[1] * x[1], Math.sqrt(dx * dx + dy * dy) - 2];
   }
 
   static function jacobian(x:Array<Float>):Array<Float> {
-    var dx = x[2] - x[0], dy = x[3] - x[1];
-    var length = Math.sqrt(dx * dx + dy * dy);
+    final dx = x[2] - x[0];
+    final dy = x[3] - x[1];
+    final length = Math.sqrt(dx * dx + dy * dy);
     return [x[1], x[0], 0, 0, Math.cos(x[0]), 2 * x[1], 0, 0, -dx / length, -dy / length, dx / length, dy / length];
   }
 

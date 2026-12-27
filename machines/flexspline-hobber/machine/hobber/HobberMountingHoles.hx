@@ -14,13 +14,15 @@ import materia.casting.InsertManufacturing.InsertHoleRoute;
 class HobberMountingHoles {
   public static function derive(skeleton:HobberSkeleton, kind:String,
       rows:Array<CastInsertPlacement>):Array<CastInsertPlacement> {
-    var result = rows.copy();
+    final result = rows.copy();
     for (placed in skeleton.rails(kind, rows)) {
-      var indices = [for (index in 0...result.length) if (result[index].id == placed.insertId) index];
+      final indices = [for (index in 0...result.length) if (result[index].id == placed.insertId) index];
       if (indices.length != 1) throw "Placed bought part needs one source seat: " + placed.insertId;
-      var index = indices[0], row = result[index], clearance = placed.rail.mountingHole();
-      var toInsert = F.compose(F.inverse(F.compose(skeleton.foundationDatum(kind), row.pose)), placed.pose);
-      var part = InsertMountPattern.derive(row.part,
+      final index = indices[0];
+      final row = result[index];
+      final clearance = placed.rail.mountingHole();
+      final toInsert = F.compose(F.inverse(F.compose(skeleton.foundationDatum(kind), row.pose)), placed.pose);
+      final part = InsertMountPattern.derive(row.part,
         placed.rail,
         "hobber-" + kind + "/" + placed.memberId,
         skeleton.railFingerprint(placed),
@@ -51,7 +53,7 @@ class HobberMountingHoles {
       for (placed in skeleton.rails(kind, rows)) {
         for (index in 0...result.length) {
           if (result[index].id == placed.insertId) {
-            var row = result[index];
+            final row = result[index];
             result[index] = {
               id: row.id,
               purpose: row.purpose,
@@ -66,7 +68,7 @@ class HobberMountingHoles {
     // The drive pad bar's screws: the pad declares its pattern (`HobberPadBolts`), the cast insert under it is tapped to suit.
     for (index in 0...result.length) {
       if (result[index].id == "driveSeat") {
-        var row = result[index];
+        final row = result[index];
         result[index] = {
           id: row.id,
           purpose: row.purpose,
@@ -80,7 +82,7 @@ class HobberMountingHoles {
       for (pad in skeleton.columnSolePads()) {
         for (index in 0...result.length) {
           if (result[index].id == pad.id) {
-            var row = result[index];
+            final row = result[index];
             result[index] = {
               id: row.id,
               purpose: row.purpose,
@@ -98,25 +100,28 @@ class HobberMountingHoles {
   /** The made upper bracket owns its source drilling pattern. Transfer after
    * indicating it on the existing rail insert; no independent hole list. */
   static function addBellowsHoles(skeleton:HobberSkeleton, row:CastInsertPlacement, side:Int):CastInsert {
-    var mount = skeleton.zBellowsFixedUpperMount(), face = mount.fasteningFaces().filter(f -> f.id == "column")[0];
-    var toInsert = F.compose(F.inverse(F.compose(skeleton.foundationDatum("column"), row.pose)),
+    final mount = skeleton.zBellowsFixedUpperMount();
+    final face = mount.fasteningFaces().filter(f -> f.id == "column")[0];
+    final toInsert = F.compose(F.inverse(F.compose(skeleton.foundationDatum("column"), row.pose)),
       F.compose(skeleton.zBellowsPose(side, true, true), face.frame));
-    var part = row.part, spec = part.insertSpec(), thickness = part.boxDimensions(row.id).height;
-    var size = switch face.role {
+    final part = row.part;
+    final spec = part.insertSpec();
+    final thickness = part.boxDimensions(row.id).height;
+    final size = switch face.role {
       case Clamped(thread, _, _, _): if (thread == null) throw "Bellows bracket needs its selected thread";
         thread;
       case _: throw "Bellows source must follow a clamped face";
     };
-    var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
+    final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
       .coarse(threadNominalMm(size))
-      .mating()),
-      n = 0;
-    var holes = face.holes;
+      .mating());
+    var n = 0;
+    final holes = face.holes;
     if (holes == null) throw "Bellows bracket face has no holes";
     for (point in holes) {
-      var h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
-      var holeId = "bellowsUpper" + (++n);
-      var frame = F.compose(F.compose(toInsert, F.translation(point.x, point.y, 0)),
+      final h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
+      final holeId = "bellowsUpper" + (++n);
+      final frame = F.compose(F.compose(toInsert, F.translation(point.x, point.y, 0)),
         F.fromRotationMatrix(0, 0, 0, [
           1.0,
           0,
@@ -147,7 +152,7 @@ class HobberMountingHoles {
         case _: throw "Bellows bracket needs a made insert";
       }
     }
-    return new CastInsert(part.values().copy().setToken("holes",
+    return CastInsert(part.values().copy().setToken("holes",
       InsertHoles.fromNeutral(spec.holes)).setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
   }
@@ -156,30 +161,30 @@ class HobberMountingHoles {
    * cast anchors. The clamped face owns the pattern; no second hole list. */
   static function addSoleHoles(skeleton:HobberSkeleton, row:CastInsertPlacement,
       pad:HobberSkeleton.ColumnSolePad):CastInsert {
-    var face = HobberXCarriage.columnSoleFace(skeleton, pad);
-    var size = switch face.role {
+    final face = HobberXCarriage.columnSoleFace(skeleton, pad);
+    final size = switch face.role {
       case Clamped(thread, _, _, _): if (thread == null) throw "Sole joint needs a selected thread";
         thread;
       case _: throw "Sole source needs its clamped joint face";
     };
-    var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
+    final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
       .coarse(threadNominalMm(size))
       .mating());
-    var part = row.part;
-    var spec = part.insertSpec();
-    var thickness = part.boxDimensions(row.id).height;
-    var toInsert = F.compose(F.inverse(F.compose(skeleton.foundationDatum("column"), row.pose)), face.frame);
+    final part = row.part;
+    final spec = part.insertSpec();
+    final thickness = part.boxDimensions(row.id).height;
+    final toInsert = F.compose(F.inverse(F.compose(skeleton.foundationDatum("column"), row.pose)), face.frame);
     var n = 0;
-    var holes = face.holes;
+    final holes = face.holes;
     if (holes == null) throw "Sole joint face has no holes";
     for (point in holes) {
-      var q = F.transformPoint(toInsert, point.x, point.y, 0);
+      final q = F.transformPoint(toInsert, point.x, point.y, 0);
       if (Math.abs(q.z - thickness) > 1e-6) throw "Sole joint source drilling misses insert top: " + row.id;
-      var h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
-      var holeId = "soleJoint" + (++n);
+      final h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
+      final holeId = "soleJoint" + (++n);
       spec.holes.push({
         id: holeId,
-        frame: new AssemblyFrame(q.x, q.y, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
+        frame: AssemblyFrame(q.x, q.y, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
         diameter: h.diameter,
         depth: h.depth,
         extent: h.extent,
@@ -199,7 +204,7 @@ class HobberMountingHoles {
         case Catalogue(_): throw "Sole source must be a made insert";
       }
     }
-    return new CastInsert(part.values().copy().setToken("holes", InsertHoles.fromNeutral(spec.holes))
+    return CastInsert(part.values().copy().setToken("holes", InsertHoles.fromNeutral(spec.holes))
       .setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
   }
@@ -207,23 +212,23 @@ class HobberMountingHoles {
   /** Source threads follow each short bar's clamped joint, not a second list.
    * Guard feet have their own threads in the insert, off both ground bars. */
   static function addPadHoles(skeleton:HobberSkeleton, kind:String, row:CastInsertPlacement):CastInsert {
-    var d = kind == "bed" ? HobberDrives.x(skeleton) : HobberDrives.z(skeleton),
-      part = row.part,
-      spec = part.insertSpec();
-    var inverse = F.inverse(F.compose(skeleton.foundationDatum(kind), row.pose)),
-      thickness = part.boxDimensions(row.id).height;
+    final d = kind == "bed" ? HobberDrives.x(skeleton) : HobberDrives.z(skeleton);
+    final part = row.part;
+    final spec = part.insertSpec();
+    final inverse = F.inverse(F.compose(skeleton.foundationDatum(kind), row.pose));
+    final thickness = part.boxDimensions(row.id).height;
     for (support in ["fixed", "floating"]) {
-      var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
-        .coarse(threadNominalMm(HobberPadBolts.thread(d, support))).mating()),
-        n = 0;
+      final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
+        .coarse(threadNominalMm(HobberPadBolts.thread(d, support))).mating());
+      var n = 0;
       for (point in HobberPadBolts.points(d, support)) {
-        var q = F.transformPoint(inverse, point.x, point.y, point.z);
+        final q = F.transformPoint(inverse, point.x, point.y, point.z);
         if (Math.abs(q.z - thickness) > 1e-6) throw "Ground bar misses insert plane";
-        var h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
-        var holeId = support + "Bar" + (++n);
+        final h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
+        final holeId = support + "Bar" + (++n);
         spec.holes.push({
           id: holeId,
-          frame: new AssemblyFrame(q.x, q.y, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
+          frame: AssemblyFrame(q.x, q.y, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
           diameter: h.diameter,
           depth: h.depth,
           extent: h.extent,
@@ -243,12 +248,12 @@ class HobberMountingHoles {
     }
     if (kind == "bed") {
       for (face in HobberChipCover.insertReceivers(skeleton)) {
-        var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(3).mating());
-        var q = F.transformPoint(F.compose(inverse, face.frame), 0, 0, 0),
-          h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
+        final choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(3).mating());
+        final q = F.transformPoint(F.compose(inverse, face.frame), 0, 0, 0);
+        final h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
         spec.holes.push({
           id: face.id,
-          frame: new AssemblyFrame(q.x, q.y, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
+          frame: AssemblyFrame(q.x, q.y, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
           diameter: h.diameter,
           depth: h.depth,
           extent: h.extent,
@@ -266,15 +271,16 @@ class HobberMountingHoles {
         }
       }
     }
-    return new CastInsert(part.values().copy().setToken("holes", InsertHoles.fromNeutral(spec.holes))
+    return CastInsert(part.values().copy().setToken("holes", InsertHoles.fromNeutral(spec.holes))
       .setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
   }
 
   static function addFixture(skeleton:HobberSkeleton, id:String, part:CastInsert):CastInsert {
-    var spec = part.insertSpec(), stations = [for (hole in spec.holes) hole.frame.y];
+    final spec = part.insertSpec();
+    final stations = [for (hole in spec.holes) hole.frame.y];
     std.Comparison.sort(stations);
-    var gaps:Array<Float> = [];
+    final gaps:Array<Float> = [];
     for (index in 1...stations.length) {
       if (stations[index] - stations[index - 1]
         > 1e-7) {
@@ -282,15 +288,15 @@ class HobberMountingHoles {
       }
     }
     gaps.sort((a, b) -> {
-      var distance = std.Comparison.compare(Math.abs(a), Math.abs(b));
+      final distance = std.Comparison.compare(Math.abs(a), Math.abs(b));
       return distance == 0 ? std.Comparison.compare(a, b) : distance;
     });
     if (gaps.length == 0) throw "No inter-station land for the declared fixture thread: " + id;
-    var thickness = part.boxDimensions(id).height;
-    var h = InsertHoles.records(skeleton.fixtureHoles(thickness))[0];
+    final thickness = part.boxDimensions(id).height;
+    final h = InsertHoles.records(skeleton.fixtureHoles(thickness))[0];
     spec.holes.push({
       id: h.id,
-      frame: new AssemblyFrame(h.frame.x, gaps[0], h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
+      frame: AssemblyFrame(h.frame.x, gaps[0], h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
       diameter: h.diameter,
       depth: h.depth,
       extent: h.extent,
@@ -308,13 +314,13 @@ class HobberMountingHoles {
       case Catalogue(_):
         throw "A catalogue insert cannot acquire a fabricated fixture thread: " + id;
     }
-    return new CastInsert(part.values().copy().setToken("holes",
+    return CastInsert(part.values().copy().setToken("holes",
       InsertHoles.fromNeutral(spec.holes)).setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
   }
 
   static function threadNominalMm(size:String):Float {
-    var rest = size == "" ? "" : size.slice(size.indexAfter(size.startIndex()));
+    final rest = size == "" ? "" : size.slice(size.indexAfter(size.startIndex()));
     return Float.parse(rest.trim()).unwrapOr(Float.NaN);
   }
 }

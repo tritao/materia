@@ -22,8 +22,8 @@ import materia.assembly.AssemblyFrames;
 class MillSpindleDrivePart extends MachineComponent {
   /** Shared installed Leadshine selection; belt and carrier remain fabricated parts. */
   public static function installed(headHeight:Float):MillSpindleDrivePart {
-    var motor = LeadshineServo.model("ELM2L-1500LA100FT-H MS1AE");
-    return new MillSpindleDrivePart(new ComponentValues().setToken("motor", motor.designation).setInteger("motorTeeth",
+    final motor = LeadshineServo.model("ELM2L-1500LA100FT-H MS1AE");
+    return MillSpindleDrivePart(ComponentValues().setToken("motor", motor.designation).setInteger("motorTeeth",
       60).setInteger("spindleTeeth",
       20).setNumber("centres",
       110).setNumber("guardRearLimit",
@@ -31,8 +31,8 @@ class MillSpindleDrivePart extends MachineComponent {
       251 + motor.rating.shaftLength).setNumber("mountBottom",
       Bt30Cartridge.SEAT + headHeight));
   }
-  static final recipe = new machinekit.cache.Once<ComponentType>();
-  static final guardRecipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
+  static final guardRecipe = machinekit.cache.Once<ComponentType>();
   public static function parameters(role:String = "carrier"):Array<ComponentParameter> return [
     P.choice("role", [role], role),
     P.choice("motor",
@@ -47,16 +47,16 @@ class MillSpindleDrivePart extends MachineComponent {
   ];
   public static function recipeType(role:String = "carrier"):ComponentType {
     if (role == "guard") {
-      return guardRecipe.get(() -> new ComponentType("machinekit.milling.spindle-drive-study-guard",
+      return guardRecipe.get(() -> ComponentType("machinekit.milling.spindle-drive-study-guard",
         parameters("guard"),
-        v -> new MillSpindleDrivePart(v)).numbered(v -> 'MILL-SPINDLE-DRIVE-${v.token("role").toUpperCase()}'));
+        v -> MillSpindleDrivePart(v)).numbered(v -> 'MILL-SPINDLE-DRIVE-${v.token("role").toUpperCase()}'));
     }
-    return recipe.get(() -> new ComponentType("machinekit.milling.spindle-drive-study-part",
+    return recipe.get(() -> ComponentType("machinekit.milling.spindle-drive-study-part",
       parameters(),
-      v -> new MillSpindleDrivePart(v)).numbered(v -> 'MILL-SPINDLE-DRIVE-${v.token("role").toUpperCase()}'));
+      v -> MillSpindleDrivePart(v)).numbered(v -> 'MILL-SPINDLE-DRIVE-${v.token("role").toUpperCase()}'));
   }
   public function new(?v:ComponentValues) {
-    var role = v != null && v.get("role") != null ? v.token("role") : "carrier";
+    final role = v != null && v.get("role") != null ? v.token("role") : "carrier";
     if (role != "carrier" && role != "guard") throw "Unknown drive part role";
     v = P.resolve(parameters(role), v);
     if (v.integer("motorTeeth") < 8 || v.integer("motorTeeth") > 160 || v.integer("spindleTeeth") < 8
@@ -79,13 +79,14 @@ class MillSpindleDrivePart extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   public function motor():ServoMotor return parameterToken("motor")
-    == "ASSUMED-BT30-MOTOR-2200W" ? new Bt30SpindleMotor() : LeadshineServo.model(parameterToken("motor"));
+    == "ASSUMED-BT30-MOTOR-2200W" ? Bt30SpindleMotor() : LeadshineServo.model(parameterToken("motor"));
   public function motorTeeth():Int return parameterCount("motorTeeth");
   public function spindleTeeth():Int return parameterCount("spindleTeeth");
   public function speedRatio():Float return motorTeeth() / spindleTeeth();
   public function face():Float return parameterNumber("faceZ");
   function mounting():machinekit.motion.MotorFlange {
-    var m = motor(), mount = m.mounting();
+    final m = motor();
+    final mount = m.mounting();
     if (mount == null) throw 'Motor ${m.designation} has no mounting dimensions';
     return mount;
   }
@@ -96,28 +97,30 @@ class MillSpindleDrivePart extends MachineComponent {
   public function mountingHoles():Array<{x:Float, y:Float}> return mounting().holes;
   public function holeDiameter():Float return mounting().holeDiameter;
   public function screwSize():String {
-    var d = holeDiameter();
+    final d = holeDiameter();
     return d < 5 ? "M4" : d < 6 ? "M5" : d < 7 ? "M6" : d < 10 ? "M8" : "M12";
   }
-  public function motorPulley():TimingPulley return new TimingPulley(HTD5M,
+  public function motorPulley():TimingPulley return TimingPulley(HTD5M,
     motorTeeth(),
     motor().rating.shaftDiameter,
     18);
-  public function spindlePulley():TimingPulley return new TimingPulley(HTD5M, spindleTeeth(), 20, 18);
+  public function spindlePulley():TimingPulley return TimingPulley(HTD5M, spindleTeeth(), 20, 18);
   /** Solve the exact unequal-pulley pitch path for the nearest whole-tooth belt. */
   public function centres():Float {
-    var nominal = parameterNumber("centres");
-    var target = Math.round(TimingBelt.twoPulley(HTD5M, spindleTeeth(), motorTeeth(), nominal, 15).length / 5) * 5;
-    var lo = nominal - 5, hi = nominal + 5;
+    final nominal = parameterNumber("centres");
+    final target = Math.round(TimingBelt.twoPulley(HTD5M, spindleTeeth(), motorTeeth(), nominal, 15).length / 5) * 5;
+    var lo = nominal - 5;
+    var hi = nominal + 5;
     for (_ in 0...40) {
-      var mid = (lo + hi) / 2;
+      final mid = (lo + hi) / 2;
       if (TimingBelt.twoPulley(HTD5M, spindleTeeth(), motorTeeth(), mid, 15).length < target) lo = mid;
       else hi = mid;
     }
     return (lo + hi) / 2;
   }
   public function guardRadius():Float {
-    var screw = machinekit.standard.SocketHeadCapScrew.metric(screwSize(), 20), boltRadius = 0.0;
+    final screw = machinekit.standard.SocketHeadCapScrew.metric(screwSize(), 20);
+    var boltRadius = 0.0;
     for (p in mountingHoles()) boltRadius = Math.max(boltRadius, Math.sqrt(p.x * p.x + p.y * p.y));
     return Math.max(Math.max(60, Math.max(motorPulley().pitchDiameter, spindlePulley().pitchDiameter) / 2 + 10),
       boltRadius + screw.spec.headDiameter / 2 + 9);
@@ -132,37 +135,42 @@ class MillSpindleDrivePart extends MachineComponent {
 
   /** A hole of radius `r` up Z through (x, y), from z0 to z1. */
   static function hole(b:DocumentBuilder, r:Float, z0:Float, z1:Float, x:Float, y:Float):Feature
-    return b.cylinderAlong(new Vector(x, y, 0), Vector.Z(), r, z0, z1);
+    return b.cylinderAlong(Vector(x, y, 0), Vector.Z(), r, z0, z1);
 
   /** A slot of radius `r` along Y centred on (x, y), from z0 to z1: it covers the whole-tooth centre correction and the
    * full +/-5 mm belt adjustment. */
   static function slot(b:DocumentBuilder, r:Float, y:Float, z0:Float, z1:Float, x:Float = 0):Feature
-    return b.extrude(b.slot(20 + 2 * r, 2 * r, new Plane(new Vector(x, y, z0), Vector.Y(), Vector.Z())), z1 - z0);
+    return b.extrude(b.slot(20 + 2 * r, 2 * r, Plane(Vector(x, y, z0), Vector.Y(), Vector.Z())), z1 - z0);
 
   override public function componentType():Null<ComponentType> return recipeType(parameterToken("role"));
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var front = 34.0, rear = plateRear(), width = plateWidth();
-    var bottom = parameterNumber("mountBottom"), plate = face() - 12, nominal = parameterNumber("centres");
-    var tools:Array<Feature> = [], labels:Array<String> = [];
+    final front = 34.0;
+    final rear = plateRear();
+    final width = plateWidth();
+    final bottom = parameterNumber("mountBottom");
+    final plate = face() - 12;
+    final nominal = parameterNumber("centres");
+    final tools:Array<Feature> = [];
+    final labels:Array<String> = [];
     function cut(tool:Feature, label:String):Void {
       tools.push(tool);
       labels.push(label);
     }
     function sided(side:Int):String return side < 0 ? "left" : "right";
     if (parameterToken("role") == "carrier") {
-      var parts:Array<Feature> = [b.label(box(b, width, rear - front, plate, face(), 0, (front + rear) / 2),
+      final parts:Array<Feature> = [b.label(box(b, width, rear - front, plate, face(), 0, (front + rear) / 2),
         "Motor plate")];
       for (side in [-1, 1]) {
         parts.push(b.label(box(b, 32, 38, bottom, bottom + 10, side * 72, 119), "Foot " + sided(side)));
         parts.push(b.label(box(b, 12, 38, bottom, plate + 1, side * 82, 119), "Web " + sided(side)));
       }
-      var body = b.label(b.unionAll(parts), "Carrier");
+      final body = b.label(b.unionAll(parts), "Carrier");
       // Keep the release bridge and cylinder separate from the drive carrier.
       cut(box(b, 144, 104, plate - 1, face() + 1), "release clearance");
       for (side in [-1, 1]) {
         for (y in [110.0, 130.0]) {
-          var at = sided(side) + (y < 120 ? " front" : " rear");
+          final at = sided(side) + (y < 120 ? " front" : " rear");
           cut(hole(b, 3.3, bottom - 1, bottom + 11, side * 68, y), 'anchor bolt $at');
           cut(hole(b, 5.5, plate - 1, face() + 1, side * 68, y), 'anchor access $at');
         }
@@ -171,7 +179,7 @@ class MillSpindleDrivePart extends MachineComponent {
       }
       cut(slot(b, (motor().rating.shaftDiameter + 2) / 2, nominal, plate - 1, face() + 1), "shaft slot");
       cut(slot(b, (pilotDiameter() + 0.2) / 2, nominal, face() - pilotHeight() - 0.2, face() + 1), "pilot slot");
-      var screw = machinekit.standard.SocketHeadCapScrew.metric(screwSize(), 20);
+      final screw = machinekit.standard.SocketHeadCapScrew.metric(screwSize(), 20);
       var i = 0;
       for (p in mountingHoles()) {
         i++;
@@ -182,23 +190,26 @@ class MillSpindleDrivePart extends MachineComponent {
       }
       return b.label(b.cutAll(body, tools, labels), "Clearances, anchor bolts and motor slots");
     }
-    var radius = guardRadius(), centre = centres(), top = face() - 10, limit = parameterNumber("guardRearLimit");
+    final radius = guardRadius();
+    final centre = centres();
+    final top = face() - 10;
+    final limit = parameterNumber("guardRearLimit");
     function capsule(r:Float, z:Float, h:Float, name:String, inner:Bool = false):Feature {
-      var body = b.extrude(b.slot(centre + 2 * r, 2 * r,
-        new Plane(new Vector(0, centre / 2, z), Vector.Y(), Vector.Z())), h);
+      final body = b.extrude(b.slot(centre + 2 * r, 2 * r,
+        Plane(Vector(0, centre / 2, z), Vector.Y(), Vector.Z())), h);
       if (limit <= 0) return b.label(body, name);
-      var capsuleRear = limit - (inner ? 2 : 0);
+      final capsuleRear = limit - (inner ? 2 : 0);
       return b.label(b.intersect(body,
         box(b, 2 * r + 2, capsuleRear + r + 1, z - 1, z + h + 1, 0, (capsuleRear - r - 1) / 2)), name);
     }
-    var wall = b.label(b.cutAll(capsule(radius, 250, top - 250, "Wall"),
+    final wall = b.label(b.cutAll(capsule(radius, 250, top - 250, "Wall"),
       [capsule(radius - 2, 249, top - 248, "Inside", true)], ["inside"]), "Wall");
-    var parts:Array<Feature> = [wall, capsule(radius, top - 2, 2, "Lid")];
+    final parts:Array<Feature> = [wall, capsule(radius, top - 2, 2, "Lid")];
     for (side in [-1, 1]) {
       parts.push(b.label(box(b, 20, 20, top - 4, top - 2, side * (radius + 4), guardBoltY()),
         "Bolt lug " + sided(side)));
     }
-    var body = b.label(b.unionAll(parts), "Guard");
+    final body = b.label(b.unionAll(parts), "Guard");
     cut(box(b, width + 2, rear - front, top - 3, top + 1, 0, (front + rear) / 2), "plate clearance");
     cut(hole(b, 12, 249, top + 1, 0, 0), "drawbar clearance");
     if (top > MillDrawbarLayout.BRIDGE_BOTTOM - 8) cut(box(b, 144, 104, top - 3, top + 1), "bridge clearance");

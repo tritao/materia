@@ -28,7 +28,8 @@ class ShapeKey {
 
   /** SHA-256 of `bytes` as hex text. */
   public static function bytesHash(bytes:std.bytes.Bytes):String {
-    var digest = Sha256.digest(bytes), out = new StringBuilder();
+    final digest = Sha256.digest(bytes);
+    final out = StringBuilder();
     for (index in 0...digest.length) out.append(std.text.Format.hex(digest.get(index), 2).toUpperCase());
     return out.toString();
   }
@@ -38,9 +39,9 @@ class ShapeKey {
 
   /** The key of `name` with `params` applied to `inputs`; null when an input has no key. */
   public static function op(name:String, params:String, inputs:Array<Shape>):Null<String> {
-    var keys:Array<String> = [];
+    final keys:Array<String> = [];
     for (input in inputs) {
-      var key = input.key;
+      final key = input.key;
       if (key == null) return null;
       keys.push(key);
     }

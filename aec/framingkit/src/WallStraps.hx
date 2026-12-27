@@ -25,62 +25,76 @@ struct StrapLine {
 
 class WallStraps {
   public static function apply(run:ResolvedWallFraming):Void {
-    final w = run.wall, spec = w.bracing;
+    final w = run.wall;
+    final spec = w.bracing;
     if (spec == null || (spec.pattern == "none" && spec.bridge == 0)) return;
-    function fail(reason:String):Void throw new Exception('Bracing on #${w.id}: $reason');
+    function fail(reason:String):Void throw Exception('Bracing on #${w.id}: $reason');
     if (w.panelBreak != null) fail("Use separate walls for independently braced panels");
     if (w.steelRoofHead || run.schedule.exists(e -> e.member.trackSlope != 0)) fail("Straps require a level head");
     final rule = w.fastening ?? bimkit.core.WallFastening.defaults;
-    final edge = rule.edgeDistance, width = spec.width, t = spec.gauge;
+    final edge = rule.edgeDistance;
+    final width = spec.width;
+    final t = spec.gauge;
     if (width < 2 * edge) fail("Strap width must cover both edge distances");
     final studs = run.schedule.filter(e -> e.member.role == "stud");
     final first = studs.find(e -> e.member.component.id == "end-start");
     final last = studs.find(e -> e.member.component.id == "end-end");
-    if (first == null || last == null) throw new Exception('Missing strap end stud on #${w.id}');
+    if (first == null || last == null) throw Exception('Missing strap end stud on #${w.id}');
     final panel = first.member.panel;
     final inset = Math.min(7, first.member.component.width / 2 - edge);
-    final left = first.member.centerX() + inset, right = last.member.centerX() - inset;
+    final left = first.member.centerX() + inset;
+    final right = last.member.centerX() - inset;
     final track = run.schedule.find(e -> e.member.role == "top-track")
-      ?? throw new Exception('Missing wall top track on #${w.id}');
+      ?? throw Exception('Missing wall top track on #${w.id}');
     final wallHeight = track.member.elevation;
-    final low = 150.0, high = wallHeight - low;
+    final low = 150.0;
+    final high = wallHeight - low;
     if (right - left < 2 * edge || high <= low) fail("Insufficient span or height");
     final system = SteelFraming.preset(w);
     function add(name:String, side:Float, a:Float, b:Float):Void {
       final id = "wall-strap/" + name;
-      final span = right - left, rise = b - a;
-      final distance = Math.sqrt(span * span + rise * rise), length = distance + 2 * edge;
-      final dx = span / distance, dz = rise / distance;
-      final line = new StrapLine(left - edge * dx, a - edge * dz, dx, dz, width, []);
-      final x = line.x - Math.abs(dz) * width / 2, z = Math.min(line.z, line.height(length)) - dx * width / 2;
-      final extent = dx * length + Math.abs(dz) * width, height = Math.abs(dz) * length + dx * width;
+      final span = right - left;
+      final rise = b - a;
+      final distance = Math.sqrt(span * span + rise * rise);
+      final length = distance + 2 * edge;
+      final dx = span / distance;
+      final dz = rise / distance;
+      final line = StrapLine(left - edge * dx, a - edge * dz, dx, dz, width, []);
+      final x = line.x - Math.abs(dz) * width / 2;
+      final z = Math.min(line.z, line.height(length)) - dx * width / 2;
+      final extent = dx * length + Math.abs(dz) * width;
+      final height = Math.abs(dz) * length + dx * width;
       if (x < 0 || x + extent > w.span() || z < 50 || z + height > wallHeight - 50)
         fail("Strip exceeds the clear wall face");
       if (run.sheathing.exists(p -> p.component.offset * side > 0)) fail("Selected face is covered by sheathing");
       for (o in w.openings) {
         final start = o.along - w.startTrim;
-        final za = a + (start - left) * dz / dx, zb = za + o.width * dz / dx;
+        final za = a + (start - left) * dz / dx;
+        final zb = za + o.width * dz / dx;
         if (Math.max(za, zb) + width / (2 * dx) >= o.cutBase()
           && Math.min(za, zb) - width / (2 * dx) <= o.sill + o.height) {
           fail('Strip crosses opening #${o.id}');
         }
       }
       final y = side * system.web / 2;
-      final item = new WallComponent(id, "Wall strap " + name, x, z, extent, height, t,
-        new WallSection(t, 0, true, false), y + side * t / 2);
-      final piece = new SheetPiece([
-        new SectionPoint(0.0, 0.0),
-        new SectionPoint(t, 0.0),
-        new SectionPoint(t, width * 1.0),
-        new SectionPoint(0.0, width * 1.0)
+      final item = WallComponent(id, "Wall strap " + name, x, z, extent, height, t,
+        WallSection(t, 0, true, false), y + side * t / 2);
+      final piece = SheetPiece([
+        SectionPoint(0.0, 0.0),
+        SectionPoint(t, 0.0),
+        SectionPoint(t, width * 1.0),
+        SectionPoint(0.0, width * 1.0)
       ],
         0, width);
-      final entry = new MemberSchedule(new CutMember(item, 'Strap ${width}x$t', length, "wall-strap", line.z, false,
+      final entry = MemberSchedule(CutMember(item, 'Strap ${width}x$t', length, "wall-strap", line.z, false,
         panel, sheetPiece: piece, strap: line), []);
       for (e in studs) {
-        final m = e.member, c = m.component;
+        final m = e.member;
+        final c = m.component;
         final at = c.id == "end-start" ? left : c.id == "end-end" ? right : m.centerX();
-        final station = edge + (at - left) / dx, h = line.height(station), s = h - c.base;
+        final station = edge + (at - left) / dx;
+        final h = line.height(station);
+        final s = h - c.base;
         if (s < 0 || s > m.length) {
           if (c.id == "end-start" || c.id == "end-end") fail("Unsupported strap end");
           continue;
@@ -96,11 +110,11 @@ class WallStraps {
             fail('Fixing conflicts with ${op.kind} on ${c.id}');
         }
         final key = w.id + "/fastener/" + id + "/" + c.id;
-        final pin = new Rivet(key, at, y, h, side, 0, t, system.thickness, id, c.id, code: rule.rivet);
-        entry.operations.push(new MachiningOperation(ConnectionHole, station, diameter: pin.spec().hole,
-          bore: new Bore(key, -side * t / 2, 0, side, 0), mate: c.id));
-        e.operations.push(new MachiningOperation(ConnectionHole, s, diameter: pin.spec().hole,
-          bore: new Bore(key, y, 0, side, 0, x: at - m.centerX()), mate: id));
+        final pin = Rivet(key, at, y, h, side, 0, t, system.thickness, id, c.id, code: rule.rivet);
+        entry.operations.push(MachiningOperation(ConnectionHole, station, diameter: pin.spec().hole,
+          bore: Bore(key, -side * t / 2, 0, side, 0), mate: c.id));
+        e.operations.push(MachiningOperation(ConnectionHole, s, diameter: pin.spec().hole,
+          bore: Bore(key, y, 0, side, 0, x: at - m.centerX()), mate: id));
         line.targets.push(c.id);
         run.rivets.push(pin);
       }

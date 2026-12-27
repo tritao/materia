@@ -13,21 +13,17 @@ class HobbingHandling implements Observable {
   public private(set) var liftMm:Float = LIFT_MM;
   public private(set) var clamp = 0.0;
   public private(set) var frontMm = 0.0;
-  public final frontApproachMm:Float;
-  public final loadingLiftMm:Float;
   public private(set) var inspection = "sequence";
-  public function new(frontApproachMm:Float = 0, loadingLiftMm:Float = LIFT_MM) {
+  public function new(public final frontApproachMm:Float = 0, public final loadingLiftMm:Float = LIFT_MM) {
     if (!Math.isFinite(frontApproachMm)
       || frontApproachMm < 0 || !Math.isFinite(loadingLiftMm) || loadingLiftMm <= 0) {
       throw "Invalid loading envelope";
     }
-    this.frontApproachMm = frontApproachMm;
-    this.loadingLiftMm = loadingLiftMm;
     frontMm = frontApproachMm;
     liftMm = loadingLiftMm;
   }
   static function smooth(value:Float):Float {
-    var x = Math.max(0, Math.min(1, value));
+    final x = Math.max(0, Math.min(1, value));
     return x * x * (3 - 2 * x);
   }
   public function load(seconds:Float):Bool {

@@ -33,7 +33,7 @@ struct BuiltRoofMember {
 class GeneralRoofGeometry {
   static inline final MAX_CUT_DEG = 75.0;
   static inline final CUT_ANGLE_EPS = 0.05;
-  static final LOCAL_SWEEP_PLANE = new Plane(new Vector(), new Vector(0, 0, 1), new Vector(0, 1, 0));
+  static final LOCAL_SWEEP_PLANE = Plane(Vector(), Vector(0, 0, 1), Vector(0, 1, 0));
 
   /** True when `role` uses a plain U-track section (zero return lip) rather than a lipped C-channel. */
   public static function isTrackRole(role:RoofMemberRole):Bool return switch role {
@@ -56,7 +56,7 @@ class GeneralRoofGeometry {
       return Err('Invalid cross-section or length on general roof member ${member.id}');
     if (lip < 0 || (lip > 0 && (lip <= thickness || web <= 2 * lip)))
       return Err('Invalid lip dimension on general roof member ${member.id}');
-    return Ok(new RoofMemberProfile(web, flange, lip, thickness, length, track));
+    return Ok(RoofMemberProfile(web, flange, lip, thickness, length, track));
   }
 
   /** Conservative world-space AABB for `member` derived directly from its `MemberPose` and section bounds. */
@@ -128,7 +128,7 @@ class GeneralRoofGeometry {
     for (member in framing.members) {
       switch solid(member) {
         case Ok(part):
-          built.push(new BuiltRoofMember(member, part));
+          built.push(BuiltRoofMember(member, part));
         case Err(reason):
           for (item in built) item.solid.close();
           return Err(reason);
@@ -145,8 +145,10 @@ class GeneralRoofGeometry {
   static function applyEndCuts(stock:Part, p:RoofMemberProfile, startCut:EndCut, endCut:EndCut):Part {
     final startTan = cutTangents(startCut);
     final endTan = cutTangents(endCut);
-    var sx = startTan.tx, sz = startTan.tz;
-    var ex = endTan.tx, ez = endTan.tz;
+    var sx = startTan.tx;
+    var sz = startTan.tz;
+    var ex = endTan.tx;
+    var ez = endTan.tz;
     if (sx == 0 && sz == 0 && ex == 0 && ez == 0) return stock;
 
     // Ensure opposing end cuts never cross on short jack rafters or dormer studs.
@@ -163,7 +165,7 @@ class GeneralRoofGeometry {
     final span = 2.0 * (p.length + p.web + p.flange + 200.0);
     var current = stock;
     if (sx > 0 || sz > 0) {
-      final halfSpace = makeHalfSpace(new Vector(-p.flange / 2, 0.0, 0.0), new Vector(-sx, 1.0, -sz), span);
+      final halfSpace = makeHalfSpace(Vector(-p.flange / 2, 0.0, 0.0), Vector(-sx, 1.0, -sz), span);
       defer halfSpace.close();
       final next = try current.intersect(halfSpace) catch (error:Exception) {
         current.close();
@@ -173,7 +175,7 @@ class GeneralRoofGeometry {
       current = next;
     }
     if (ex > 0 || ez > 0) {
-      final halfSpace = makeHalfSpace(new Vector(p.flange / 2, p.length, p.web), new Vector(ex, -1.0, ez), span);
+      final halfSpace = makeHalfSpace(Vector(p.flange / 2, p.length, p.web), Vector(ex, -1.0, ez), span);
       defer halfSpace.close();
       final next = try current.intersect(halfSpace) catch (error:Exception) {
         current.close();
@@ -218,29 +220,29 @@ class GeneralRoofGeometry {
     final t = thickness;
     if (lip <= 0) {
       return [
-        new Vector(0, -half),
-        new Vector(web, -half),
-        new Vector(web, half),
-        new Vector(web - t, half),
-        new Vector(web - t, -half + t),
-        new Vector(t, -half + t),
-        new Vector(t, half),
-        new Vector(0, half)
+        Vector(0, -half),
+        Vector(web, -half),
+        Vector(web, half),
+        Vector(web - t, half),
+        Vector(web - t, -half + t),
+        Vector(t, -half + t),
+        Vector(t, half),
+        Vector(0, half)
       ];
     }
     return [
-      new Vector(0, -half),
-      new Vector(web, -half),
-      new Vector(web, half),
-      new Vector(web - lip, half),
-      new Vector(web - lip, half - t),
-      new Vector(web - t, half - t),
-      new Vector(web - t, -half + t),
-      new Vector(t, -half + t),
-      new Vector(t, half - t),
-      new Vector(lip, half - t),
-      new Vector(lip, half),
-      new Vector(0, half)
+      Vector(0, -half),
+      Vector(web, -half),
+      Vector(web, half),
+      Vector(web - lip, half),
+      Vector(web - lip, half - t),
+      Vector(web - t, half - t),
+      Vector(web - t, -half + t),
+      Vector(t, -half + t),
+      Vector(t, half - t),
+      Vector(lip, half - t),
+      Vector(lip, half),
+      Vector(0, half)
     ];
   }
 

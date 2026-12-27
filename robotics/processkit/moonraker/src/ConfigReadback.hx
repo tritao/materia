@@ -15,7 +15,7 @@ class ConfigReadback {
   public static inline final TOLERANCE:Float = 1e-6;
 
   static function number(text:String):Null<Float> {
-    var trimmed = text.trim();
+    final trimmed = text.trim();
     if (trimmed == "") return null;
     for (code in trimmed.codePoints()) {
       if (!((code >= 48
@@ -23,7 +23,7 @@ class ConfigReadback {
         return null;
       }
     }
-    var value = Float.parse(trimmed.trim()).unwrapOr(Float.NaN);
+    final value = Float.parse(trimmed.trim()).unwrapOr(Float.NaN);
     return Math.isFinite(value) ? value : null;
   }
 
@@ -53,36 +53,36 @@ class ConfigReadback {
   /** The differences, each a sentence: a section or key the machine does not have, a value that differs, a warning Klipper gave. */
   public static function compare(expected:Map<String, Map<String, String>>, settings:Null<JsonObject>,
       warnings:Array<JsonValue>):Array<String> {
-    var problems:Array<String> = [];
+    final problems:Array<String> = [];
     if (settings == null) return ["Klipper reports no running configuration"];
-    var sections = [for (name in expected.keys()) name];
+    final sections = [for (name in expected.keys()) name];
     std.Comparison.sort(sections);
     for (name in sections) {
-      var running = settings.object(name.toLowerCase());
+      final running = settings.object(name.toLowerCase());
       if (running == null) {
         problems.push('[$name] is not in the running configuration');
         continue;
       }
-      var keys = expected.get(name);
+      final keys = expected.get(name);
       if (keys == null) continue;
-      var names = [for (key in keys.keys()) key];
+      final names = [for (key in keys.keys()) key];
       std.Comparison.sort(names);
       for (key in names) {
-        var rawWanted = keys.get(key);
-        var wanted = (rawWanted ?? "").trim();
-        var actual = running.field(key.toLowerCase());
+        final rawWanted = keys.get(key);
+        final wanted = (rawWanted ?? "").trim();
+        final actual = running.field(key.toLowerCase());
         if (actual == null || actual == JsonValue.Null) {
           problems.push('[$name] $key is not in the running configuration');
           continue;
         }
-        var same = switch actual {
+        final same = switch actual {
           case List(_):
             // A list Klipper parsed (`gear_ratio: 54:18` is [[54, 18]]): the same numbers in the same order.
-            var values = flatten(actual);
-            var parts = [for (part in Patterns.compile("[,:\\n]").split(wanted)) number(part)];
+            final values = flatten(actual);
+            final parts = [for (part in Patterns.compile("[,:\\n]").split(wanted)) number(part)];
             var ok = parts.length == values.length;
             for (index in 0...parts.length) {
-              var part = parts[index];
+              final part = parts[index];
               if (!ok) break;
               ok = part != null && Math.abs(part - values[index]) <= TOLERANCE * Math.max(1.0, Math.abs(part));
             }
@@ -90,11 +90,11 @@ class ConfigReadback {
           case Bool(b):
             wanted.toLowerCase() == (b ? "true" : "false");
           case Integer(i):
-            var parsed = number(wanted);
-            var value = i.toFloat();
+            final parsed = number(wanted);
+            final value = i.toFloat();
             parsed != null && Math.abs(parsed - value) <= TOLERANCE * Math.max(1.0, Math.abs(parsed));
           case Number(value):
-            var parsed = number(wanted);
+            final parsed = number(wanted);
             parsed != null && Math.abs(parsed - value) <= TOLERANCE * Math.max(1.0, Math.abs(parsed));
           case _:
             describeValue(actual).trim().toLowerCase() == wanted.toLowerCase();
@@ -103,8 +103,8 @@ class ConfigReadback {
       }
     }
     for (warning in warnings) {
-      var obj = warning.asObject();
-      var message = obj?.string("message");
+      final obj = warning.asObject();
+      final message = obj?.string("message");
       problems.push("Klipper warns: " + (message ?? describeValue(warning)));
     }
     return problems;

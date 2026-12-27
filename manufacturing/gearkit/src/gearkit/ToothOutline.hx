@@ -13,8 +13,8 @@ class ToothOutline {
   /** The default evaluation window, the whole unrounded flank and face between radii `lo` and `hi`, or the
       spec's own window when it lies within them. */
   public static function evaluationRange(spec:GearSpec, lo:Float, hi:Float):GearEvaluationRange {
-    var result = spec.evaluation;
-    if (result == null) return new GearEvaluationRange(lo, hi, 0, spec.faceWidth);
+    final result = spec.evaluation;
+    if (result == null) return GearEvaluationRange(lo, hi, 0, spec.faceWidth);
     if (result.radiusMin < lo || result.radiusMax > hi || result.axialMax
       > spec.faceWidth) {
       throw "evaluation window must lie on the unrounded flank and within the face";
@@ -25,7 +25,7 @@ class ToothOutline {
   /** Closed polygon of one pitch built from a profile's root blend, flank and tip blend. */
   public static function of(profile:ToothProfile, samples:Int):Array<Vec2> {
     if (samples < 4) throw "profile needs at least four samples per segment";
-    var side:Array<Vec2> = [];
+    final side:Array<Vec2> = [];
     for (i in 0...samples + 1) side.push(profile.rootFillet(1 - i / samples));
     for (i in 1...samples + 1) side.push(profile.flank(i / samples));
     for (i in 1...samples + 1) side.push(profile.tipFillet(i / samples));
@@ -36,35 +36,37 @@ class ToothOutline {
       the root join, tip (blend and land) from the tip join on, whatever the gear kind. The join points
       themselves belong to the blends (to 1e-9 mm, so outline points built at a join classify consistently). */
   public static function regionAt(profile:ToothProfile, radius:Float):ToothRegion {
-    var sign = profile.gearSpec().sign(), rootJoin = profile.rootJoinRadius();
-    var along = sign * (radius - rootJoin), span = sign * (profile.tipJoinRadius() - rootJoin);
+    final sign = profile.gearSpec().sign();
+    final rootJoin = profile.rootJoinRadius();
+    final along = sign * (radius - rootJoin);
+    final span = sign * (profile.tipJoinRadius() - rootJoin);
     return along <= 1e-9 ? Root : along >= span - 1e-9 ? Tip : Flank;
   }
 
   public static function close(spec:GearSpec, side:Array<Vec2>, samples:Int):Array<Vec2> {
-    var result:Array<Vec2> = [];
-    var pitchHalf = Math.PI / spec.teeth;
-    result.push(new Vec2(-spec.rootRadius() * Math.sin(pitchHalf), spec.rootRadius() * Math.cos(pitchHalf)));
-    var rootAngle = Math.atan2(side[0].x, side[0].y);
+    final result:Array<Vec2> = [];
+    final pitchHalf = Math.PI / spec.teeth;
+    result.push(Vec2(-spec.rootRadius() * Math.sin(pitchHalf), spec.rootRadius() * Math.cos(pitchHalf)));
+    final rootAngle = Math.atan2(side[0].x, side[0].y);
     for (i in 1...samples + 1) {
-      var angle = -pitchHalf + (pitchHalf - rootAngle) * i / samples;
-      result.push(new Vec2(spec.rootRadius() * Math.sin(angle), spec.rootRadius() * Math.cos(angle)));
+      final angle = -pitchHalf + (pitchHalf - rootAngle) * i / samples;
+      result.push(Vec2(spec.rootRadius() * Math.sin(angle), spec.rootRadius() * Math.cos(angle)));
     }
     var j = 1;
     while (j < side.length) {
-      result.push(new Vec2(-side[j].x, side[j].y));
+      result.push(Vec2(-side[j].x, side[j].y));
       j++;
     }
-    var tipAngle = Math.atan2(side[side.length - 1].x, side[side.length - 1].y);
+    final tipAngle = Math.atan2(side[side.length - 1].x, side[side.length - 1].y);
     for (i in 1...samples + 1) {
-      var angle = -tipAngle + 2 * tipAngle * i / samples;
-      result.push(new Vec2(spec.tipRadius() * Math.sin(angle), spec.tipRadius() * Math.cos(angle)));
+      final angle = -tipAngle + 2 * tipAngle * i / samples;
+      result.push(Vec2(spec.tipRadius() * Math.sin(angle), spec.tipRadius() * Math.cos(angle)));
     }
     j = side.length - 2;
     while (j >= 0) result.push(side[j--]);
     for (i in 1...samples + 1) {
-      var angle = rootAngle + (pitchHalf - rootAngle) * i / samples;
-      result.push(new Vec2(spec.rootRadius() * Math.sin(angle), spec.rootRadius() * Math.cos(angle)));
+      final angle = rootAngle + (pitchHalf - rootAngle) * i / samples;
+      result.push(Vec2(spec.rootRadius() * Math.sin(angle), spec.rootRadius() * Math.cos(angle)));
     }
     // The last-to-first edge follows the root chord across a pitch; repeat/rotate for a full gear.
     result.push(result[0]);

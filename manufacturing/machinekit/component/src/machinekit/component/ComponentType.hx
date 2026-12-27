@@ -16,10 +16,9 @@ import std.thread.ThreadLocal;
 
 /** Stable recipe for one kind of single part. */
 class ComponentType {
-  static final nextToken = new std.thread.AtomicInt(1);
+  static final nextToken = std.thread.AtomicInt(1);
   /** Only for in-memory caches. Different providers can implement the same saved recipe ID. */
   public final cacheIdentity:Int;
-  public final id:String;
   public private(set) var manufacturingFamily:Null<ComponentFamily>;
 
   /** False when a typed mechanical input already determines the material. */
@@ -34,8 +33,6 @@ class ComponentType {
   final build:(ComponentValues) -> MachineComponent;
   /** The generator before the material input is applied: what material these inputs give by themselves. */
   final naturalBuild:(ComponentValues) -> MachineComponent;
-  final keepDesignation:Bool;
-  final materialInDesignation:Bool;
   /** The material the generator gives at the default inputs; settled on first use (`settle`). */
   var defaultMaterial:String {
     get return settle().material;
@@ -56,32 +53,29 @@ class ComponentType {
    * component.
    */
   public static final masses:machinekit.cache.Memo<MassProperties> =
-    new machinekit.cache.Memo<MassProperties>("component-masses", 8192);
+    machinekit.cache.Memo<MassProperties>("component-masses", 8192);
 
   /** The recipes whose default part the calling thread is building, outermost first; null before its first. */
-  static final settling = new ThreadLocal<Array<ComponentType>>();
+  static final settling = ThreadLocal<Array<ComponentType>>();
 
-  public function new(id:String,
+  public function new(public final id:String,
       inputs:ReadonlyArray<ComponentParameter>,
       build:(ComponentValues) -> MachineComponent,
-      keepDesignation:Bool = false,
-      materialInDesignation:Bool = false,
+      final keepDesignation:Bool = false,
+      final materialInDesignation:Bool = false,
       ?bomExcludedInputs:Array<String>,
       materialEditable:Bool = true,
       ?metadataInputs:ComponentValues) {
     if (id == null || id == "" || inputs == null || build == null) throw "Incomplete component type";
-    this.id = id;
     cacheIdentity = nextToken.fetchAdd(1);
     this.materialEditable = materialEditable;
-    this.keepDesignation = keepDesignation;
-    this.materialInDesignation = materialInDesignation;
     this.bomExcludedInputs = bomExcludedInputs == null ? [] : bomExcludedInputs.copy();
     final seen:Map<String, Bool> = [];
     for (input in inputs) {
       if (seen.exists(input.name)) throw 'Duplicate component input "${input.name}"';
       seen.set(input.name, true);
     }
-    baseline = new ComponentValues();
+    baseline = ComponentValues();
     // Required inputs can have a representative metadata instance without becoming defaults.
     for (input in inputs) {
       final sample = metadataInputs?.get(input.name);
@@ -147,7 +141,7 @@ class ComponentType {
     final all = declared.copy(), named = seenIndex(all, "material");
     if (materialEditable
       && named < 0) {
-      all.push(new ComponentParameter("material", Choice(MaterialLibrary.specs()), Token(material)));
+      all.push(ComponentParameter("material", Choice(MaterialLibrary.specs()), Token(material)));
     }
     else if (materialEditable) {
       final given = switch all[named].defaultValue {
@@ -278,7 +272,8 @@ class ComponentType {
   }
 
   public function create(?values:ComponentValues):MachineComponent {
-    final resolved = resolve(values), component = build(resolved);
+    final resolved = resolve(values);
+    final component = build(resolved);
     if (manufacturingFamily != null) {
       final variant = manufacturingFamily.variant(resolved.token(manufacturingFamily.variantParameter));
       if (component.materialSpec() != variant.material) throw "Component material differs from manufacturing variant";
@@ -345,7 +340,8 @@ class ComponentType {
 
   function naturalMaterial(component:MachineComponent):String {
     if (component.materialSpec() == defaultMaterial) return defaultMaterial;
-    final values = valuesOf(component), inputs = new ComponentValues();
+    final values = valuesOf(component);
+    final inputs = ComponentValues();
     for (name in values.names()) {
       if (name != "material") {
         final val = values.get(name);

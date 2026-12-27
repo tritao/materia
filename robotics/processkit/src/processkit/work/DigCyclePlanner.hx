@@ -25,11 +25,11 @@ import spatialkit.Vec3;
 class DigCyclePlanner {
   /** `Rz(atan2(y, x)) * Ry(pitch)`: the one tip orientation this chain shape can reach at `(x, y)`. */
   public static function poseAt(x:Float, y:Float, z:Float, pitch:Float):Transform3 {
-    var slew = Math.atan2(y, x);
-    var rotation = Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0),
-      slew).multiply(Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0),
+    final slew = Math.atan2(y, x);
+    final rotation = Quat.fromAxisAngle(Vec3(0.0, 0.0, 1.0),
+      slew).multiply(Quat.fromAxisAngle(Vec3(0.0, 1.0, 0.0),
       pitch));
-    return Transform3.from(new Vec3(x, y, z), rotation);
+    return Transform3.from(Vec3(x, y, z), rotation);
   }
 
   /**
@@ -74,43 +74,44 @@ class DigCyclePlanner {
     if (!Math.isFinite(feedRate) || feedRate <= 0.0) throw "Dig cycle feed rate must be positive and finite";
     if (swingSteps < 1) throw "Dig cycle swing requires at least one step";
 
-    var cutDepthZ = groundZ - depth;
+    final cutDepthZ = groundZ - depth;
     var sweepFrom = entry;
     var sweepTo = exit;
-    var dx = exit.x - entry.x, dy = exit.y - entry.y;
-    var length = Math.sqrt(dx * dx + dy * dy);
+    final dx = exit.x - entry.x;
+    final dy = exit.y - entry.y;
+    final length = Math.sqrt(dx * dx + dy * dy);
     if (length > 2.0 * bucketHalfWidth + 1e-9) {
-      var offsetX = dx / length * bucketHalfWidth;
-      var offsetY = dy / length * bucketHalfWidth;
-      sweepFrom = new Vec2(entry.x + offsetX, entry.y + offsetY);
-      sweepTo = new Vec2(exit.x - offsetX, exit.y - offsetY);
+      final offsetX = dx / length * bucketHalfWidth;
+      final offsetY = dy / length * bucketHalfWidth;
+      sweepFrom = Vec2(entry.x + offsetX, entry.y + offsetY);
+      sweepTo = Vec2(exit.x - offsetX, exit.y - offsetY);
     }
-    var points:Array<ToolpathPoint> = [];
+    final points:Array<ToolpathPoint> = [];
     // 1. Entry: cutting edge just above the ground at the entry point.
-    points.push(new ToolpathPoint(poseAt(sweepFrom.x, sweepFrom.y, groundZ + 0.05, digPitch), feedRate, false));
+    points.push(ToolpathPoint(poseAt(sweepFrom.x, sweepFrom.y, groundZ + 0.05, digPitch), feedRate, false));
     // 2. Cut: advance along the trench line down to the target depth, engaged with the ground.
-    points.push(new ToolpathPoint(poseAt(sweepTo.x, sweepTo.y, cutDepthZ, digPitch), feedRate, true));
+    points.push(ToolpathPoint(poseAt(sweepTo.x, sweepTo.y, cutDepthZ, digPitch), feedRate, true));
     // 3. Curl: still engaged, rotate the bucket closed to retain the cut material.
-    points.push(new ToolpathPoint(poseAt(sweepTo.x, sweepTo.y, cutDepthZ, curlPitch), feedRate, true));
+    points.push(ToolpathPoint(poseAt(sweepTo.x, sweepTo.y, cutDepthZ, curlPitch), feedRate, true));
     // 4. Lift: raise clear of the trench, bucket still closed.
-    points.push(new ToolpathPoint(poseAt(sweepTo.x, sweepTo.y, clearanceZ, curlPitch), feedRate, false));
+    points.push(ToolpathPoint(poseAt(sweepTo.x, sweepTo.y, clearanceZ, curlPitch), feedRate, false));
     // 5. Swing: sweep toward the dump point at clearance height, dense enough to stay on the manifold.
     for (step in 1...(swingSteps + 1)) {
-      var t = step / swingSteps;
-      var x = sweepTo.x + (dump.x - sweepTo.x) * t;
-      var y = sweepTo.y + (dump.y - sweepTo.y) * t;
-      points.push(new ToolpathPoint(poseAt(x, y, clearanceZ, curlPitch), feedRate, false));
+      final t = step / swingSteps;
+      final x = sweepTo.x + (dump.x - sweepTo.x) * t;
+      final y = sweepTo.y + (dump.y - sweepTo.y) * t;
+      points.push(ToolpathPoint(poseAt(x, y, clearanceZ, curlPitch), feedRate, false));
     }
     // 6. Descend to the dump elevation, still curled (holding the material).
-    points.push(new ToolpathPoint(poseAt(dump.x, dump.y, dumpZ, curlPitch), feedRate, false));
+    points.push(ToolpathPoint(poseAt(dump.x, dump.y, dumpZ, curlPitch), feedRate, false));
     // 7. Dump: open the bucket in place (position held, only pitch changes) --
     // kept as its own point (rather than combined with the descent above) so
     // every waypoint changes at most one of "position" or "pitch" at a time,
     // keeping each step's own 3R (boom/stick/bucket) sub-problem well away
     // from the reachable-workspace boundary a combined jump could cross.
-    points.push(new ToolpathPoint(poseAt(dump.x, dump.y, dumpZ, dumpPitch), feedRate, false));
+    points.push(ToolpathPoint(poseAt(dump.x, dump.y, dumpZ, dumpPitch), feedRate, false));
 
-    var toolpath = new Toolpath(frameId, points);
-    return new DigCyclePlan(toolpath, entry, exit, bucketHalfWidth, cutDepthZ, sweepFrom, sweepTo);
+    final toolpath = Toolpath(frameId, points);
+    return DigCyclePlan(toolpath, entry, exit, bucketHalfWidth, cutDepthZ, sweepFrom, sweepTo);
   }
 }

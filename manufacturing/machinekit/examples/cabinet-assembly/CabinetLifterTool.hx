@@ -35,7 +35,7 @@ private class CabinetLifterFrame extends MachineComponent {
     addConnector("contact", Face, AssemblyFrames.translation(0, 0, 230));
     addPort({name: "vacuum", kind: Vacuum, role: Consumer, iface: PushIn(4), required: true});
     for (i in 0...CabinetLifterTool.sites().length) {
-      var p = CabinetLifterTool.sites()[i];
+      final p = CabinetLifterTool.sites()[i];
       addConnector('cup$i', Mount, AssemblyFrames.axial(p.x, p.y, 220));
       addPort({name: 'cup$i', kind: Vacuum, role: Supply, iface: PushIn(4), required: false});
       addBridge("vacuum", 'cup$i');
@@ -45,7 +45,8 @@ private class CabinetLifterFrame extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var labels = ["Tool plate", "Stem", "Spreader", "Left arm", "Right arm"], leg = 0;
+    final labels = ["Tool plate", "Stem", "Spreader", "Left arm", "Right arm"];
+    var leg = 0;
     return b.label(b.unionAll([for (k => box in boxes) b.label(b.boxBetween(box[0], box[3], box[1], box[4], box[2],
       box[5]), k < labels.length ? labels[k] : 'Leg ${++leg}')]), "Frame");
   }
@@ -54,7 +55,7 @@ private class CabinetLifterFrame extends MachineComponent {
 private class CabinetLifterCup extends SuctionCup {
   public function new() {
     super(20, 10, null, null, machinekit.component.PortInterface.PushIn(4));
-    addFacet(new CollisionHullFacet([CollisionHullFacet.cylinder(10, 0, 10)]));
+    addFacet(CollisionHullFacet([CollisionHullFacet.cylinder(10, 0, 10)]));
   }
 }
 
@@ -71,19 +72,19 @@ class CabinetLifterTool implements ArmTool {
     arm.exposePort("vacuumEnable", "tool/valve", "control");
   }
   public function build(flange:RobotFlange):EndEffector {
-    var result = new EndEffector();
-    result.addComponent("plate", new EndEffectorPlate(flange));
-    result.addComponent("frame", new CabinetLifterFrame());
+    final result = EndEffector();
+    result.addComponent("plate", EndEffectorPlate(flange));
+    result.addComponent("frame", CabinetLifterFrame());
     result.mount("plate", "robot");
     result.addMate("frame-mount", "fixed", "plate", "tool", "frame", "mount");
-    result.addComponent("valve", new VacuumControlValve(4));
-    result.addComponent("sensor", new VacuumPressureSensor(4));
+    result.addComponent("valve", VacuumControlValve(4));
+    result.addComponent("sensor", VacuumPressureSensor(4));
     result.addMate("valve-mount", "fixed", "frame", "valve", "valve", "mount");
     result.addMate("sensor-mount", "fixed", "frame", "sensor", "sensor", "mount");
     result.connectPorts("valve-sensor", "valve", "vacuumOut", "sensor", "vacuumIn");
     result.connectPorts("sensor-manifold", "sensor", "vacuumOut", "frame", "vacuum");
     for (i in 0...sites().length) {
-      result.addComponent('cup$i', new CabinetLifterCup());
+      result.addComponent('cup$i', CabinetLifterCup());
       result.addMate('cup$i-mount', "fixed", "frame", 'cup$i', 'cup$i', "mount");
       result.connectPorts('cup$i-vacuum', "frame", 'cup$i', 'cup$i', "vacuum");
       result.workingFrame('cup$i', 'cup$i', "contact");

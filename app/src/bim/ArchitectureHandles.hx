@@ -12,20 +12,18 @@ class ArchitectureHandles implements ViewportParameters implements std.Disposabl
   final tools:Array<ViewportParameters> = [];
   var owner:Null<ViewportParameters>;
 
-  final state:ArchitectureSession;
   final focus:Null<() -> Void>;
   final region:Null<(Float, Float, Float, Float) -> Void>;
 
-  public function new(state:ArchitectureSession, scene:EditorScene, ?focus:() -> Void,
+  public function new(final state:ArchitectureSession, scene:EditorScene, ?focus:() -> Void,
       ?region:(Float, Float, Float, Float) -> Void) {
-    this.state = state;
     this.focus = focus;
     this.region = region;
     if (region != null) state.frameRegion = region;
     if (focus != null) state.frameSelection = focus;
-    for (tool in state.workbenches.collectViewportHandles(new WorkbenchContext(Architecture, scene, state)))
+    for (tool in state.workbenches.collectViewportHandles(WorkbenchContext(Architecture, scene, state)))
       tools.push(tool);
-    tools.push(new RoofParameterHandles(state, scene));
+    tools.push(RoofParameterHandles(state, scene));
   }
 
   public function key():String return [for (tool in tools) tool.key()].join("|");

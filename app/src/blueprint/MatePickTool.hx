@@ -15,14 +15,12 @@ private enum MateTarget {
 
 /** Two compatible picks on distinct occurrences. Insertion supplies its child from the Inspector. */
 class MatePickTool {
-  public final kind:AssemblyMateKind;
   public private(set) var message:String;
   public private(set) var finished:Bool = false;
   public private(set) var mateId:Null<String> = null;
   /** The face mate whose parent this tool is replacing, or null when it adds a mate. */
   public private(set) var reparenting:Null<FaceMate> = null;
   var reparentLive:Null<() -> Bool>;
-  final session:ProjectDocumentSession;
   final unchanged:() -> Bool;
   final linked:Bool;
   var first:Null<MateTarget>;
@@ -30,7 +28,7 @@ class MatePickTool {
 
   public static function forInsertion(session:ProjectDocumentSession, draft:PartInsertion,
       child:CylinderPick):MatePickTool {
-    return new MatePickTool(session, AssemblyMateKind.Coaxial) {
+    return MatePickTool(session, AssemblyMateKind.Coaxial) {
       pending = {draft: draft, child: child},
       message = "Pick a cylinder on an existing part (Esc cancels pick)"
     };
@@ -39,7 +37,7 @@ class MatePickTool {
   /** Picks a new parent for an existing face mate. The child, axis, side and gap stay as they are. */
   public static function forFaceParent(session:ProjectDocumentSession, project:RecipeProject, mate:FaceMate,
       blocked:() -> Bool):MatePickTool {
-    final tool = new MatePickTool(session, AssemblyMateKind.Planar);
+    final tool = MatePickTool(session, AssemblyMateKind.Planar);
     final view = project.current;
     tool.reparenting = mate;
     tool.reparentLive = () -> !blocked() && session.canSaveAssembly() && session.mechanical == project
@@ -58,9 +56,7 @@ class MatePickTool {
       : insertion.draft.live(session) && insertion.draft.concentric == null);
   }
 
-  public function new(session:ProjectDocumentSession, kind:AssemblyMateKind) {
-    this.session = session;
-    this.kind = kind;
+  public function new(final session:ProjectDocumentSession, public final kind:AssemblyMateKind) {
     unchanged = session.matePickCheck();
     linked = switch session.assemblyAuthority() {
       case LinkedAssembly(_): true;
@@ -112,14 +108,14 @@ class MatePickTool {
       }
       switch [parent, target] {
         case [Face(a, from), Face(b, to)]:
-          if (a == b) throw new Exception("Pick a face of another part");
+          if (a == b) throw Exception("Pick a face of another part");
           try mateId = session.addAssemblyFaceMate(kind, a, from, b, to)
-          catch (error:Exception) throw new Exception("Could not add the mate: " + error);
+          catch (error:Exception) throw Exception("Could not add the mate: " + error);
           message = session.assemblyMateStatus() ?? "Mate added";
         case [Cylinder(a), Cylinder(b)]:
           addConcentric(a, b);
           message = "Concentric mate added";
-        case _: throw new Exception("Incompatible mate selections");
+        case _: throw Exception("Incompatible mate selections");
       }
       finished = true;
     } catch (error:Exception) message = error.message;
@@ -141,17 +137,17 @@ class MatePickTool {
 
   /** Throws to reject a face and keep picking. */
   function reparent(mate:FaceMate, sceneId:Null<String>, index:Int):Void {
-    final project = session.mechanical ?? throw new Exception("Missing assembly");
+    final project = session.mechanical ?? throw Exception("Missing assembly");
     final view = project.current;
     final source = view.source;
     final id = sceneId == null || index < 0 ? null : view.memberOf(sceneId);
-    if (id == null || id.contains("/")) throw new Exception("Pick a flat face of an assembly part");
-    if (id == mate.child) throw new Exception("Pick a face of another part");
-    if (id == mate.parent) throw new Exception("That part is already the parent");
+    if (id == null || id.contains("/")) throw Exception("Pick a flat face of an assembly part");
+    if (id == mate.child) throw Exception("Pick a face of another part");
+    if (id == mate.parent) throw Exception("That part is already the parent");
     final plane = OuterFaces.at(view.shape(id), index, ["x", "y", "z"].indexOf(mate.axis));
     if (plane == null || plane.sign != mate.sign) {
       final side = mate.sign > 0 ? "maximum" : "minimum";
-      throw new Exception('Pick the flat $side ${mate.axis.toUpperCase()} face of the new parent');
+      throw Exception('Pick the flat $side ${mate.axis.toUpperCase()} face of the new parent');
     }
     switch project.apply(source, source.editFace(mate, SetParent(id))) {
       case Err(reason):
@@ -168,24 +164,24 @@ class MatePickTool {
 
   function resolve(sceneId:Null<String>, index:Int):MateTarget {
     if (linked) {
-      if (sceneId == null) throw new Exception("Pick a cylindrical face");
-      final project = session.mechanical ?? throw new Exception("Missing assembly");
+      if (sceneId == null) throw Exception("Pick a cylindrical face");
+      final project = session.mechanical ?? throw Exception("Missing assembly");
       return Cylinder(project.current.cylinder(sceneId, index));
     }
     if (sceneId == null || index < 0 || session.assemblyOccurrenceId(sceneId) == null)
-      throw new Exception("Pick a face of an assembly part");
+      throw Exception("Pick a face of an assembly part");
     final feature = session.assemblyFaceFeature(sceneId, index)
-      ?? throw new Exception("That face offers nothing to mate; pick a flat or round face");
+      ?? throw Exception("That face offers nothing to mate; pick a flat or round face");
     if (!GeometricConnectors.compatible(feature, kind))
-      throw new Exception('That face is a $feature; a $kind mate cannot use it');
+      throw Exception('That face is a $feature; a $kind mate cannot use it');
     return Face(sceneId, index);
   }
 
   function addConcentric(parent:CylinderPick, child:CylinderPick):Void {
-    final project = session.mechanical ?? throw new Exception("Missing assembly");
+    final project = session.mechanical ?? throw Exception("Missing assembly");
     final source = project.current.source;
     switch project.apply(source, source.constrainCylinders(parent, child)) {
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
       case Ok(_):
         mateId = project.current.source.coaxialMates().find(m -> m.child == child.member && m.axis == parent.axis)?.id;
         session.scene.select(RecipeScene.objectId(child.member));

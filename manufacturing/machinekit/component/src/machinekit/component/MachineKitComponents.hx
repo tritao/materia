@@ -15,14 +15,14 @@ class MachineKitComponents {
   @:processWide("registered builtin providers, under providerLock")
   static var providers:Null<Array<(ComponentRegistry) -> Void>>;
 
-  static final shared = new machinekit.cache.Once<ComponentRegistry>();
+  static final shared = machinekit.cache.Once<ComponentRegistry>();
 
   static function __init__():Void sharedLock();
 
   static function sharedLock():std.thread.Mutex {
     var known = providerLock;
     if (known == null) {
-      known = new std.thread.Mutex();
+      known = std.thread.Mutex();
       providerLock = known;
     }
     return known;
@@ -35,12 +35,12 @@ class MachineKitComponents {
   public static function registerBuiltinProvider(id:String, provider:(ComponentRegistry) -> Void):Void {
     if (id == null || id.trim() == "") throw "Builtin component provider id must not be empty";
     if (provider == null) throw "Builtin component provider must not be null";
-    var held = sharedLock();
+    final held = sharedLock();
     held.acquire();
     defer held.release();
     var ids = providerIds;
     if (ids == null) {
-      ids = new Map();
+      ids = Map();
       providerIds = ids;
     }
     if (ids.exists(id)) return;
@@ -55,9 +55,9 @@ class MachineKitComponents {
 
   /** A new registry holding only the built-in recipes contributed by linked packages. */
   public static function standard():ComponentRegistry {
-    var registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     var snapshot:Array<(ComponentRegistry) -> Void>;
-    var held = sharedLock();
+    final held = sharedLock();
     held.acquire();
     snapshot = providers?.copy() ?? [];
     held.release();

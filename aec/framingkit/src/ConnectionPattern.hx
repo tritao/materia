@@ -77,25 +77,27 @@ class ConnectionPattern {
   public static inline final headHeight = 1.5;
 
   static function member(unit:RoofCassette, id:String):MemberSchedule
-    return unit.schedule.find(e -> e.member.component.id == id) ?? throw new Exception('Missing connection member $id');
+    return unit.schedule.find(e -> e.member.component.id == id) ?? throw Exception('Missing connection member $id');
 
   static function drill(entry:MemberSchedule, id:String, x:Float, y:Float, z:Float, dy:Float, dz:Float):Void {
     final m = entry.member;
     final station = x - m.component.along;
-    if (station < 8 || station > m.length - 8) throw new Exception('Insufficient end clearance for $id');
-    final bore = new Bore(id, y - m.component.offset, z - m.centerZ(), dy, dz);
-    entry.operations.push(new MachiningOperation(ConnectionHole, station, diameter: hole, bore:));
+    if (station < 8 || station > m.length - 8) throw Exception('Insufficient end clearance for $id');
+    final bore = Bore(id, y - m.component.offset, z - m.centerZ(), dy, dz);
+    entry.operations.push(MachiningOperation(ConnectionHole, station, diameter: hole, bore:));
   }
 
   public static function apply(unit:RoofCassette, other:Null<RoofCassette>, walls:Array<ResolvedWallFraming>,
       preferCentredFeet:Bool = false):Void {
-    final joint = unit.joint, t = joint.gauge;
+    final joint = unit.joint;
+    final t = joint.gauge;
     final depth = unit.roof.spec.thickness;
-    final c = unit.normal.z, s = unit.y.z;
+    final c = unit.normal.z;
+    final s = unit.y.z;
     function attach(name:String, first:MemberSchedule, x:Float, y:Float, z:Float, dy:Float, dz:Float,
         back:Float):String {
       final id = unit.id + "/fastener/" + name;
-      unit.rivets.push(new Rivet(id, x, y, z, dy, dz, t, back));
+      unit.rivets.push(Rivet(id, x, y, z, dy, dz, t, back));
       drill(first, id, x, y, z, dy, dz);
       return id;
     }
@@ -109,18 +111,20 @@ class ConnectionPattern {
         final gap = posts[i] - posts[i - 1] - joint.leg;
         if (gap < 24) continue;
         final x = posts[i] - gap / 2;
-        final y = unit.width - joint.setback, z = depth - joint.leg / 2;
+        final y = unit.width - joint.setback;
+        final z = depth - joint.leg / 2;
         final id = attach("return/" + i, track, x, y, z, 1, 0, t);
         drill(chord, id, x, y, z, 1, 0);
       }
       // One owner for the shared seam. The opposite eave runs in reverse.
       if (unit.index == 1) {
         final count = Math.ceil(unit.length / 600);
-        final y = unit.width - joint.leg * s / 2, z = depth - joint.leg * c / 2;
+        final y = unit.width - joint.leg * s / 2;
+        final z = depth - joint.leg * c / 2;
         for (i in 0...count) {
           final x = (i + 0.5) * unit.length / count;
           final id = unit.id + "/fastener/seam/" + (i + 1);
-          unit.rivets.push(new Rivet(id, x, y, z, -c, s, 2 * t, 2 * t));
+          unit.rivets.push(Rivet(id, x, y, z, -c, s, 2 * t, 2 * t));
           for (face in [unit, other]) {
             final station = face.index == 1 ? x : face.length - x;
             final line = face.width - joint.leg * s / 2;
@@ -132,10 +136,11 @@ class ConnectionPattern {
     }
     for (seat in unit.bearings) {
       final wall = seat.wall;
-      final run = walls.find(w -> w.wall.id == wall.id) ?? throw new Exception("Missing seat support");
+      final run = walls.find(w -> w.wall.id == wall.id) ?? throw Exception("Missing seat support");
       final points = seat.section.points;
       final upper = (Math.max(seat.row, points[7].y) + Math.min(seat.row + SteelPreset.DEFAULT.web, points[6].y)) / 2;
-      final y = (points[0].y + points[1].y) / 2, z = (points[0].z + points[1].z) / 2;
+      final y = (points[0].y + points[1].y) / 2;
+      final z = (points[0].z + points[1].z) / 2;
       final radius = EaveBearing.clipLength / 2;
       function footAt(x:Float):Null<EaveFixing> {
         // Keep the entire bearing footprint clear of the service opening.
@@ -158,7 +163,7 @@ class ConnectionPattern {
             - (e.member.flipped ? e.member.component.width : 0)) < 7)) {
             continue;
           }
-          return new EaveFixing(support, along, x + shift);
+          return EaveFixing(support, along, x + shift);
         }
         return null;
       }
@@ -170,7 +175,8 @@ class ConnectionPattern {
       final tieHole = seat.row + (seat.high ? SteelPreset.DEFAULT.web - 20 : 20);
       final edge = seat.tie.points[1];
       final down = EaveBearing.drop - system.flange / 2;
-      final wallY = edge.y + down * s, wallZ = edge.z + down * c;
+      final wallY = edge.y + down * s;
+      final wallZ = edge.z + down * c;
       final separation = radius + half + 2;
       for (j in 0...seat.bays.length) {
         final bay = seat.bays[j];
@@ -192,7 +198,7 @@ class ConnectionPattern {
             && Math.abs(along - support.member.component.along - op.station) < 10)) {
             continue;
           }
-          ties.push(new EaveFixing(support, along, x));
+          ties.push(EaveFixing(support, along, x));
         }
         // Try the existing seat first. Include exact seat/tie contact limits
         // so rounding to the search grid cannot lose a close-fitting pair.
@@ -223,9 +229,11 @@ class ConnectionPattern {
           }
           if (tie != null && (!preferCentredFeet || centred)) break;
         }
-        final foot = chosen ?? throw new Exception('No clear top-track hole for $seatName');
+        final foot = chosen ?? throw Exception('No clear top-track hole for $seatName');
         if (matched != null) {
-          final x = matched.x, support = matched.support, along = matched.along;
+          final x = matched.x;
+          final support = matched.support;
+          final along = matched.along;
           final name = "uplift-tie/" + wall.id + "/" + bay.index;
           final tie = seat.addTie(name, x, t);
           unit.schedule.push(tie);
@@ -243,7 +251,7 @@ class ConnectionPattern {
         final lower = attach(seatName + "/foot", shifted, foot.x, y, z, s, c, system.thickness);
         drill(foot.support, lower, foot.along, 0, foot.support.member.elevation, 0, 1);
       }
-      if (seat.tieStations.length == 0) throw new Exception('No clear uplift tie location on wall #${wall.id}');
+      if (seat.tieStations.length == 0) throw Exception('No clear uplift tie location on wall #${wall.id}');
     }
   }
 }

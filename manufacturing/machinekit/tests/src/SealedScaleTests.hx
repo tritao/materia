@@ -18,7 +18,7 @@ class SealedScaleTests {
     check(failed, message);
   }
   static function part(series:String, ml:Float, variant:String = "housing",
-      plate:Bool = false):SealedScalePart return new SealedScalePart(new ComponentValues().setToken("series",
+      plate:Bool = false):SealedScalePart return SealedScalePart(ComponentValues().setToken("series",
     series).setNumber("measuringLength", ml).setToken("variant", variant).setBoolean("mountingPlate", plate));
 
   public static function main():Void {
@@ -30,12 +30,13 @@ class SealedScaleTests {
     recipes();
     faces();
     options();
-    var compared = SealedScaleStepTests.run();
+    final compared = SealedScaleStepTests.run();
     println('Sealed scale: length selection, overall length, mass, connectors, tolerances, feedback and ${compared} of 3 supplier STEP comparisons passed');
   }
 
   static function lengths():Void {
-    var slim = SealedScaleData.slim().lengths, full = SealedScaleData.full().lengths;
+    final slim = SealedScaleData.slim().lengths;
+    final full = SealedScaleData.full().lengths;
     check(slim.length == 27 && slim[0] == 70 && slim[15] == 820 && slim[16] == 920 && slim[17] == 1020
       && slim[18] == 1140
       && slim[26] == 2040, "JFT-40 list: 16 steps of 50, then 920, 1020, 1140..1840 by 100, 2040");
@@ -56,16 +57,16 @@ class SealedScaleTests {
     fails(() -> SealedScaleData.standardLength("JFT-40", 0), "zero travel rejected");
     fails(() -> SealedScaleData.standardLength("JFT-99", 100), "unknown series rejected");
     fails(() -> part("JFT-40", 100), "non-standard ML rejected");
-    var x = SealedScalePart.pair("JFT-40", 95),
-      z = SealedScalePart.pair("JFT-40", 270, "5"),
-      y = SealedScalePart.pair("JFT-40", 40, "5");
+    final x = SealedScalePart.pair("JFT-40", 95);
+    final z = SealedScalePart.pair("JFT-40", 270, "5");
+    final y = SealedScalePart.pair("JFT-40", 40, "5");
     near(x.housing.measuringLength, 120, "X ML 120");
     near(z.housing.measuringLength, 270, "Z ML 270");
     near(y.housing.measuringLength, 70, "Y ML 70");
   }
 
   static function sizes():Void {
-    var h = part("JFT-40", 120);
+    final h = part("JFT-40", 120);
     near(h.overallLength(), 258, "JFT-40 ML+138");
     near(part("JFT-40", 120, "housing", true).overallLength(), 225, "JFT-40 with plate ML+105");
     near(part("JFT-10", 140).overallLength(), 261, "JFT-10 ML+121");
@@ -78,11 +79,12 @@ class SealedScaleTests {
     near(part("JFT-10", 140).mounting().headParallelism, 0.2, "JFT-10 head parallelism");
     near(part("JFT-10", 140).mounting().gap, 1.5, "JFT-10 gap");
     // Mass: 0.2 + 0.5 kg/m (JFT-40), 0.4 + 2.6 kg/m (JFT-10), head included in the fixed part.
-    var total40 = part("JFT-40", 520).massProperties().mass + part("JFT-40", 520, "head").massProperties().mass;
+    final total40 = part("JFT-40", 520).massProperties().mass + part("JFT-40", 520, "head").massProperties().mass;
     near(total40, 0.2 + 0.5 * 0.52 + 0.2, "JFT-40 housing+head mass", 1e-9);
     near(part("JFT-10", 1040).massProperties().mass, 0.4 + 2.6 * 1.04, "JFT-10 housing mass", 1e-9);
     // Geometry.
-    var g = h.geometry(), b = g.shape.bounds();
+    final g = h.geometry();
+    final b = g.shape.bounds();
     near(b.get_min().get_z(), 0, "housing starts at z=0");
     near(b.get_max().get_z(), 258, "housing ends at ML+138");
     near(b.get_max().get_y(), 18, "housing thickness (along the fixing holes)");
@@ -90,8 +92,9 @@ class SealedScaleTests {
     near(b.get_max().get_x(), 18.7, "reading face 18.7 from the hole axis");
     check(g.solidCount() == 1 && g.volume() < h.geometry(Envelope).volume(), "end holes cut");
     g.close();
-    var head = part("JFT-40", 120, "head").geometry(), hb = head.shape.bounds();
-    var body = part("JFT-40", 120, "head").bodyBox();
+    final head = part("JFT-40", 120, "head").geometry();
+    final hb = head.shape.bounds();
+    final body = part("JFT-40", 120, "head").bodyBox();
     near(body[5] - body[4], 97.5, "head body 97.5");
     near(body[4] - SealedScaleData.slim().bootLength, hb.get_min().get_z() + SealedScaleData.slim().cableStraight,
       "boot and cable stub beyond the body");
@@ -105,14 +108,15 @@ class SealedScaleTests {
     check(part("JFT-40", 1340, "housing", true).mountingPlate, "plate accepted");
     check(SealedScalePart.pair("JFT-40", 1300).housing.mountingPlate, "pair adds the mandatory plate");
     fails(() -> part("JFT-10", 140, "housing", true), "JFT-10 has no plate");
-    fails(() -> new SealedScalePart(new ComponentValues().setToken("series", "JFT-10").setNumber("measuringLength",
+    fails(() -> SealedScalePart(ComponentValues().setToken("series", "JFT-10").setNumber("measuringLength",
       3240)), "+-3 um stops at 3040");
-    check(new SealedScalePart(new ComponentValues().setToken("series", "JFT-10").setNumber("measuringLength",
+    check(SealedScalePart(ComponentValues().setToken("series", "JFT-10").setNumber("measuringLength",
       3240).setToken("accuracy", "5")).accuracy == 5, "+-5 um beyond");
   }
 
   static function connectorsAndGap():Void {
-    var h = part("JFT-40", 120), head = part("JFT-40", 120, "head");
+    final h = part("JFT-40", 120);
+    final head = part("JFT-40", 120, "head");
     near(h.connector("mount").frame.y, 18, "housing mounting face");
     near(h.connector("axis").frame.z, 16.5, "measuring start");
     near(h.connector("end1").frame.z, 11.5, "end hole 1");
@@ -134,25 +138,25 @@ class SealedScaleTests {
   }
 
   static function feedback():Void {
-    var h = part("JFT-40", 120);
-    var asEncoder:EncoderPart = h;
-    var e = asEncoder.encoder("x", "X");
+    final h = part("JFT-40", 120);
+    final asEncoder:EncoderPart = h;
+    final e = asEncoder.encoder("x", "X");
     check(e.kind == "absolute" && e.joint == "X" && e.index == null, "absolute, no index");
     near(e.counts, 200000, "5 nm -> 200000 counts/mm");
-    near(new SealedScalePart(new ComponentValues().setToken("resolution", "2.5")).encoder("x", "X").counts, 400000,
+    near(SealedScalePart(ComponentValues().setToken("resolution", "2.5")).encoder("x", "X").counts, 400000,
       "2.5 nm");
-    near(new SealedScalePart(new ComponentValues().setToken("resolution", "10")).encoder("x", "X").counts, 100000,
+    near(SealedScalePart(ComponentValues().setToken("resolution", "10")).encoder("x", "X").counts, 100000,
       "10 nm");
-    var head:EncoderPart = part("JFT-40", 120, "head");
+    final head:EncoderPart = part("JFT-40", 120, "head");
     near(head.encoder("x", "X").counts, 200000, "head reads the same");
-    var precisionErrors = PrecisionErrors.of(h);
+    final precisionErrors = PrecisionErrors.of(h);
     if (precisionErrors == null) throw "missing precision errors";
-    var errors = precisionErrors.all();
+    final errors = precisionErrors.all();
     check(errors[0].quantity == "scaleAccuracy" && errors[0].bound == 3 && errors[0].unit == "um", "accuracy +-3 um");
     near(errors[1].bound, 8, "glass expansion 8e-6/K");
     near(part("JFT-40", 120, "housing", true).thermalExpansion(), 9e-6, "with plate 9e-6/K");
     // A scale on a carriage joint wires like the tape did.
-    var a = new MachineAssembly();
+    final a = MachineAssembly();
     a.addComponent("housing", h);
     a.addComponent("head", part("JFT-40", 120, "head"));
     check(a.components().length == 2, "both parts in an assembly");
@@ -160,12 +164,14 @@ class SealedScaleTests {
 
   /** The fastening faces: the housing's two M8 through the end holes (Ø15 counterbore 5.75 from each face), the head's two M4 through its slots into the carrier. */
   static function faces():Void {
-    var h = part("JFT-40", 120), head = part("JFT-40", 120, "head");
-    var housing = h.fasteningFaces(), clampedHead = head.fasteningFaces();
+    final h = part("JFT-40", 120);
+    final head = part("JFT-40", 120, "head");
+    final housing = h.fasteningFaces();
+    final clampedHead = head.fasteningFaces();
     check(housing.length == 1 && clampedHead.length == 1, "one face each");
-    var clamped = housing[0],
-      holes:Array<machinekit.component.BoltedFace.BoltHole> = clamped.holes ?? [],
-      pair:Array<machinekit.component.BoltedFace.BoltHole> = clampedHead[0].holes ?? [];
+    final clamped = housing[0];
+    final holes:Array<machinekit.component.BoltedFace.BoltHole> = clamped.holes ?? [];
+    final pair:Array<machinekit.component.BoltedFace.BoltHole> = clampedHead[0].holes ?? [];
     check(clamped.isClamped() && holes.length == 2 && Math.abs(holes[0].x - 11.5) < 1e-9
       && Math.abs(holes[1].x - (h.overallLength() - 11.5)) < 1e-9,
       "the housing's two M8 sit 11.5 mm from each end");
@@ -185,18 +191,19 @@ class SealedScaleTests {
     check(pair.length == 2 && Math.abs(pair[1].x - 38.5) < 1e-9 && Math.abs(pair[0].x + 17.5) < 1e-9,
       "the head's M4 pair 56 mm apart, 10.5 mm past the reading finger's centre");
     // The counterbores are cut from both faces and the holes run through the thickness: the mounting face keeps no Ø15 bearing ring beyond the relief.
-    var body = h.geometry(),
-      full = machinekit.component.PartRecordings.evaluate(b -> b.label(b.boxBetween(-13.5, 18.7, 0, 18, 0,
-        h.overallLength()), "ref"));
-    var removed = full.volume() - body.volume(),
-      expected = 2 * Math.PI / 4 * (9.6 * 9.6 * 18 + 2 * (15 * 15 - 9.6 * 9.6) * 5.75);
+    final body = h.geometry();
+    final full = machinekit.component.PartRecordings.evaluate(b -> b.label(b.boxBetween(-13.5, 18.7, 0, 18, 0,
+      h.overallLength()), "ref"));
+    final removed = full.volume() - body.volume();
+    final expected = 2 * Math.PI / 4 * (9.6 * 9.6 * 18 + 2 * (15 * 15 - 9.6 * 9.6) * 5.75);
     check(Math.abs(removed - expected) < 0.5 * expected / 100,
       'the end holes remove ${removed} mm3, expected ${expected}');
     body.close();
     full.close();
-    var headBody = head.geometry(), envelope = head.geometry(Envelope);
+    final headBody = head.geometry();
+    final envelope = head.geometry(Envelope);
     // The drawn volume is the envelope's less both slots (each a Ø4.6 x 2.4 stadium through the 18 mm, with a Ø7.6 x 2.4 stadium 5 deep from each face).
-    var oneSlot = Math.PI / 4 * 4.6 * 4.6 * 18 + 4.6 * 2.4 * 18 + 2
+    final oneSlot = Math.PI / 4 * 4.6 * 4.6 * 18 + 4.6 * 2.4 * 18 + 2
       * (Math.PI / 4 * (7.6 * 7.6 - 4.6 * 4.6) * 5 + (7.6 - 4.6) * 2.4 * 5);
     check(Math.abs(envelope.volume() - headBody.volume() - 2 * oneSlot) < 0.01 * 2 * oneSlot,
       'the head\'s two slots are drawn: ${envelope.volume() - headBody.volume()} mm3, expected ${2 * oneSlot}');
@@ -206,40 +213,43 @@ class SealedScaleTests {
 
   /** Installation choices: head side mirrors the pair, the air port and the cable's bend add their envelopes. */
   static function options():Void {
-    var mirrored = new SealedScalePart(new ComponentValues().setNumber("measuringLength", 120).setToken("variant",
+    final mirrored = SealedScalePart(ComponentValues().setNumber("measuringLength", 120).setToken("variant",
       "head").setToken("headSide", "-x"));
-    var g = mirrored.geometry(), b = g.shape.bounds();
+    final g = mirrored.geometry();
+    final b = g.shape.bounds();
     near(b.get_min().get_x(), -32.7, "mirrored head at -X");
     near(b.get_max().get_x(), -19.7, "mirrored head at -X, far face");
     g.close();
-    var housing = new SealedScalePart(new ComponentValues().setNumber("measuringLength", 120).setToken("variant",
+    final housing = SealedScalePart(ComponentValues().setNumber("measuringLength", 120).setToken("variant",
       "housing").setToken("airPort", "end"));
-    var a = housing.geometry(), ab = a.shape.bounds();
+    final a = housing.geometry();
+    final ab = a.shape.bounds();
     check(a.solidCount() == 1, "air fitting joins the housing");
     near(ab.get_max().get_z(), 258 + 18 + 25, "fitting and tube past the end face", 1e-6);
     near(housing.connector("air").frame.x, 11.7, "air port 7 below the reading face");
     near(housing.connector("air").frame.z, 258, "air port on the far end face");
     a.close();
-    var bent = new SealedScalePart(new ComponentValues().setNumber("measuringLength", 120).setToken("variant",
+    final bent = SealedScalePart(ComponentValues().setNumber("measuringLength", 120).setToken("variant",
       "head").setToken("cableBend", "-y"));
-    var c = bent.geometry(), cb = c.shape.bounds();
+    final c = bent.geometry();
+    final cb = c.shape.bounds();
     check(c.solidCount() == 1, "cable bend joins the head");
     // Stub end at z -100.5, y 9: quarter bend of 75 toward -y ends at y -66, then 37 straight on.
     near(cb.get_min().get_y(), 9 - 75 - 37, "cable end after the bend and its straight run", 0.5);
     c.close();
-    fails(() -> new SealedScalePart(new ComponentValues().setToken("series", "JFT-10").setNumber("measuringLength",
+    fails(() -> SealedScalePart(ComponentValues().setToken("series", "JFT-10").setNumber("measuringLength",
       140).setToken("airPort", "end")), "JFT-10 has no air port");
   }
 
   static function recipes():Void {
-    var h = part("JFT-40", 270);
+    final h = part("JFT-40", 270);
     check(h.designation == "JFT-40-ML270-A3-R5-BISSC", "designation " + h.designation);
-    var scaleType = h.componentType();
+    final scaleType = h.componentType();
     if (scaleType == null) throw "missing component type";
-    var rebuilt = cast(scaleType.create(h.values()), SealedScalePart);
+    final rebuilt = cast(scaleType.create(h.values()), SealedScalePart);
     check(rebuilt.designation == h.designation && rebuilt.measuringLength == 270, "recipe rebuilds");
     check(h.bom.procurement != null, "bought");
-    var tag = part("JFT-40", 270, "head").designation;
+    final tag = part("JFT-40", 270, "head").designation;
     check(tag == "JFT-40-ML270-A3-R5-BISSC-HEAD", "head designation " + tag);
   }
 }

@@ -9,22 +9,19 @@ import machinekit.structural.FrameAssembly.SectionBounds;
 class RoundTube implements FrameAssembly.RecordedProfile {
   public final designation:String;
   public final description:String;
-  public final outerDiameter:Float;
-  public final wall:Float;
 
-  public function new(outerDiameter:Float, wall:Float) {
+  public function new(public final outerDiameter:Float, public final wall:Float) {
     if (!(outerDiameter > 0) || !(wall > 0)) throw "Round tube needs a positive outer diameter and wall";
     if (!(2 * wall < outerDiameter)) throw "Round tube wall is too thick for its diameter";
-    this.outerDiameter = outerDiameter;
-    this.wall = wall;
-    var od = Dimension.format(outerDiameter), wallText = Dimension.format(wall);
+    final od = Dimension.format(outerDiameter);
+    final wallText = Dimension.format(wall);
     designation = 'ROUND-${od}x$wallText';
     description = 'Round tube $od OD x $wallText wall';
   }
 
   public function record(b:cadkit.parametric.recording.DocumentBuilder, length:Float):cadkit.parametric.Feature {
     if (!(length > 0)) throw "Round tube needs a positive length";
-    var outer = b.label(b.cylinderZ(outerDiameter / 2, 0, length), "Tube");
+    final outer = b.label(b.cylinderZ(outerDiameter / 2, 0, length), "Tube");
     return b.label(b.cutAll(outer, [b.cylinderZ(outerDiameter / 2 - wall, -0.1,
       length + 0.1)], ["Bore"]), "Hollow tube");
   }
@@ -33,7 +30,7 @@ class RoundTube implements FrameAssembly.RecordedProfile {
 
   /** A round tube's polar moment. */
   public function torsionConstant():Float {
-    var inner = outerDiameter - 2 * wall;
+    final inner = outerDiameter - 2 * wall;
     return Math.PI / 32 * (Math.pow(outerDiameter, 4) - Math.pow(inner, 4));
   }
 

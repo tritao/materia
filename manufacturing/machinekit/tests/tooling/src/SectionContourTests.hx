@@ -13,13 +13,13 @@ class SectionContourTests {
   static function near(value:Float, expected:Float, message:String):Void check(Math.abs(value - expected) < 1e-6,
     message + ": " + value + " vs " + expected);
   public static function main():Void {
-    var scope = new Scope();
+    final scope = Scope();
     {
       defer scope.close();
-      var outer = scope.own(PartRecordings.evaluate(b -> b.cylinder(20, 40)));
-      var ring = scope.own(PartRecordings.evaluate(b -> b.subtract(b.cylinder(20, 40), b.cylinder(10, 40))));
-      var section = S.section(ring, F.translation(0, 0, 20), "annulus");
-      var summary = materia.tooling.ToolingCodec.canonical([for (row in section) {
+      final outer = scope.own(PartRecordings.evaluate(b -> b.cylinder(20, 40)));
+      final ring = scope.own(PartRecordings.evaluate(b -> b.subtract(b.cylinder(20, 40), b.cylinder(10, 40))));
+      final section = S.section(ring, F.translation(0, 0, 20), "annulus");
+      final summary = materia.tooling.ToolingCodec.canonical([for (row in section) {
         depth: row.depth, area: G.area(row.contour), bounds: G.bounds(row.contour)
       }]);
       check(section.length == 2 && section[0].depth == 0 && section[1].depth == 1,
@@ -27,47 +27,48 @@ class SectionContourTests {
       near(G.area(section[0].contour) - G.area(section[1].contour), 300 * Math.PI, "exact annular section area");
       check(section[0].contour.length == 2 && !section[0].contour.any(segment -> segment.center == null),
         "full circles remain exact half arcs");
-      var nested = scope.own(PartRecordings.evaluate(b -> b.unionAll([
+      final nested = scope.own(PartRecordings.evaluate(b -> b.unionAll([
         b.subtract(b.cylinder(20, 40), b.cylinder(10, 40)),
         b.cylinder(5, 40)
       ])));
-      var loops = S.section(nested, F.translation(0, 0, 20), "nested");
+      final loops = S.section(nested, F.translation(0, 0, 20), "nested");
       check(loops.length == 3 && loops[2].depth == 2, "nested material islands retain their containment depth");
       near(G.area(loops[0].contour) - G.area(loops[1].contour) + G.area(loops[2].contour),
         325 * Math.PI,
         "nested circular section area");
       check(S.section(ring, F.translation(0, 0, 60), "above-ring").length == 0,
         "an absent section never becomes a stock-bounds profile");
-      var blind = scope.own(PartRecordings.evaluate(b -> b.subtract(b.block(40, 40, 40), b.cylinderZ(10, 30, 45))));
+      final blind = scope.own(PartRecordings.evaluate(b -> b.subtract(b.block(40, 40, 40), b.cylinderZ(10, 30, 45))));
       for (height in [20.0, 30.0, 35.0, 40.0]) {
-        var material = S.section(blind, F.translation(0, 0, height), "blind-floor"), area = 0.0;
+        final material = S.section(blind, F.translation(0, 0, height), "blind-floor");
+        var area = 0.0;
         for (row in material) area += (row.depth % 2 == 0 ? 1 : -1) * G.area(row.contour);
         near(area,
           height <= 30 ? 1600 : 1600 - 100 * Math.PI,
           "a blind-hole floor is material, not a spurious inner wire at a critical level");
       }
-      var placement = F.fromRotationMatrix(30, -17, 8, [0, 0, 1, 1, 0, 0, 0, 1, 0]);
-      var placed = scope.own(PartRecordings.evaluate(b -> b.placeFrame(b.subtract(b.cylinder(20, 40),
+      final placement = F.fromRotationMatrix(30, -17, 8, [0, 0, 1, 1, 0, 0, 0, 1, 0]);
+      final placed = scope.own(PartRecordings.evaluate(b -> b.placeFrame(b.subtract(b.cylinder(20, 40),
         b.cylinder(10, 40)), placement)));
-      var posed = S.section(placed, F.compose(placement, F.translation(0, 0, 20)), "placed-ring");
+      final posed = S.section(placed, F.compose(placement, F.translation(0, 0, 20)), "placed-ring");
       near(G.area(posed[0].contour) - G.area(posed[1].contour),
         300 * Math.PI,
         "section plane follows the declared fixture frame");
-      var draft = materia.casting.CastingDraftSections.sections("rounded-draft",
+      final draft = materia.casting.CastingDraftSections.sections("rounded-draft",
         materia.casting.CastingProfiles.roundedRectangle(-20, -15, 40, 30, 4),
         F.identity(),
         60,
         2);
-      var former = scope.own(machinekit.structural.CastingProfileCad.drafted(draft));
+      final former = scope.own(machinekit.structural.CastingProfileCad.drafted(draft));
       for (height in [0.0, 30.0, 60.0]) {
-        var profile = S.section(former, F.translation(0, 0, height), "rounded-draft");
-        var offset = (60 - height) * Math.tan(2 * Math.PI / 180);
+        final profile = S.section(former, F.translation(0, 0, height), "rounded-draft");
+        final offset = (60 - height) * Math.tan(2 * Math.PI / 180);
         check(profile.length == 1, "draft section has one closed boundary");
         near(G.area(profile[0].contour),
           (40 - 2 * offset) * (30 - 2 * offset) - (4 - Math.PI) * (4 - offset) * (4 - offset),
           "exact draft section agrees with the analytic changing radius");
       }
-      var record:materia.tooling.casting.CastingMoldPlan.MoldVolume = {
+      final record:materia.tooling.casting.CastingMoldPlan.MoldVolume = {
         id: "ring-former",
         material: FormerStock,
         pieces: [],
@@ -82,14 +83,14 @@ class SectionContourTests {
             pose: F.identity()
           })])]
       };
-      var sheet = machinekit.tooling.ToolingSectionDrawing.sheet(record, F.identity(), [10, 30]);
-      var directional = machinekit.tooling.ToolingSectionDrawing.byDirection(record, {x: 0, y: 0, z: 1});
+      final sheet = machinekit.tooling.ToolingSectionDrawing.sheet(record, F.identity(), [10, 30]);
+      final directional = machinekit.tooling.ToolingSectionDrawing.byDirection(record, {x: 0, y: 0, z: 1});
       check(directional.sections.length == 3
         && Math.abs(directional.sections[0].plane.z) < 1e-9 && Math.abs(directional.sections[2].plane.z - 40) < 1e-9,
         "drawing end sections use actual geometry extrema rather than inflated stock bounds: "
         + [for (view in directional.sections) view.plane.z].join(","));
-      var baseDrafted = materia.tooling.casting.MoldRegions.MoldVolumeRecords.copy(record);
-      var drafted:materia.tooling.casting.CastingMoldPlan.MoldVolume = {
+      final baseDrafted = materia.tooling.casting.MoldRegions.MoldVolumeRecords.copy(record);
+      final drafted:materia.tooling.casting.CastingMoldPlan.MoldVolume = {
         id: "draft-former",
         material: baseDrafted.material,
         pieces: baseDrafted.pieces,
@@ -105,9 +106,10 @@ class SectionContourTests {
         "drafted walls support reproducible end and middle reference sections");
       check(sheet.sections.length == 2 && sheet.sections[0].contours[1].depth == 1,
         "finished section records remain available separately from paper layout");
-      var dxf = drawingkit.dxf.Dxf.read(drawingkit.dxf.Dxf.write(sheet.drawing));
+      final dxf = drawingkit.dxf.Dxf.read(drawingkit.dxf.Dxf.write(sheet.drawing));
       check(dxf.curves.length == 8, "DXF retains every exact arc from the section records");
-      var outsideArea = 0.0, insideArea = 0.0;
+      var outsideArea = 0.0;
+      var insideArea = 0.0;
       for (curve in dxf.curves) {
         if (curve.layer == "OUTSIDE_PROFILE") outsideArea += curve.segment.area();
         if (curve.layer == "INSIDE_PROFILE") insideArea += curve.segment.area();
@@ -115,7 +117,7 @@ class SectionContourTests {
       near(outsideArea - insideArea, 600 * Math.PI, "DXF section geometry retains both annular material areas");
       check(drawingkit.dxf.Svg.write(sheet.drawing).contains(" A "),
         "SVG uses existing exact circular drawing entities");
-      var tilted = F.fromRotationMatrix(0,
+      final tilted = F.fromRotationMatrix(0,
         0,
         20,
         [1, 0, 0, 0, Math.sqrt(0.5), -Math.sqrt(0.5), 0, Math.sqrt(0.5), Math.sqrt(0.5)]);

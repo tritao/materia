@@ -94,7 +94,7 @@ class SteelTemplates {
 
   /** Stage all replacements before solving, including switches between different core depths. */
   public static function apply(plan:Plan, ids:Array<String>, system:String):Result<Plan, String> {
-    final assignments = new Map<String, String>();
+    final assignments = Map<String, String>();
     for (id in ids) assignments.set(id, system);
     return assign(plan, assignments, true);
   }
@@ -143,7 +143,7 @@ class SteelTemplates {
           };
         }
       }
-      final block = doc.byId(key) ?? throw new Exception("Missing framing target");
+      final block = doc.byId(key) ?? throw Exception("Missing framing target");
       if (block.field("assembly") == null) {
         doc = switch doc.setField(block, "assembly", quote(target.system)) {
           case Ok(updated): updated;

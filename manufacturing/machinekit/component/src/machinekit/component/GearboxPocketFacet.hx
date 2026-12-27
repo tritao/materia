@@ -2,13 +2,8 @@ package machinekit.component;
 
 /** Marks a motor housing that encloses a separate gearbox in a machined pocket of bounded diameter and length. */
 class GearboxPocketFacet implements ComponentFacet {
-  public final pocketDiameter:Float;
-  public final pocketLength:Float;
 
-  public function new(pocketDiameter:Float, pocketLength:Float) {
-    this.pocketDiameter = pocketDiameter;
-    this.pocketLength = pocketLength;
-  }
+  public function new(public final pocketDiameter:Float, public final pocketLength:Float) {}
 
   public function check(component:MachineComponent):Void {}
 

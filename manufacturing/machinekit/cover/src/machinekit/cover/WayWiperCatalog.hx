@@ -31,7 +31,7 @@ typedef WayWiperRow = {
 
 /** The block wipers a design can choose from, and the BOM line for a set of them. */
 class WayWiperCatalog {
-  static final cached = new machinekit.cache.Once<ReadonlyArray<WayWiperRow>>();
+  static final cached = machinekit.cache.Once<ReadonlyArray<WayWiperRow>>();
 
   public static function rows():ReadonlyArray<WayWiperRow> {
     return cached.get(() -> [
@@ -73,7 +73,7 @@ class WayWiperCatalog {
 
   /** One BOM line for `ends` block ends fitted with wiper `id`. */
   public static function bomItem(id:String, ends:Int):BomItem {
-    var row = get(id);
+    final row = get(id);
     return {
       partNumber: row.id, description: row.description, quantity: ends, material: null,
       fingerprint: BomRevision.fingerprint('way-wiper|${row.id}|${row.profile}', 1),

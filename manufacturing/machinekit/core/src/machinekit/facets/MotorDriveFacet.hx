@@ -68,13 +68,13 @@ struct MotorDriveFacet {
     if (ratedCurrent != null) fields.set("ratedCurrent", FacetCodec.currentValue(ratedCurrent));
     if (shaftPort != null && shaftPort.trim() != "") fields.set("shaftPort", Text(shaftPort));
     if (flangePort != null && flangePort.trim() != "") fields.set("flangePort", Text(flangePort));
-    return new BlueprintFacet(KIND, fields);
+    return BlueprintFacet(KIND, fields);
   }
 
   public static function fromFacet(facet:BlueprintFacet):Result<MotorDriveFacet, String> {
     _ = try FacetCodec.requireKind(facet, KIND);
     final f = facet.fields;
-    final decoded = new MotorDriveFacet(try FacetCodec.requireText(f, "series"),
+    final decoded = MotorDriveFacet(try FacetCodec.requireText(f, "series"),
       try FacetCodec.requirePower(f, "power"), try FacetCodec.requireTorque(f, "ratedTorque"),
       try FacetCodec.requireTorque(f, "peakTorque"), try FacetCodec.requireRpm(f, "ratedRpm"),
       try FacetCodec.requireRpm(f, "maxRpm"), try FacetCodec.requireBool(f, "brake"),

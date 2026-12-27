@@ -98,7 +98,8 @@ struct OfferInput {
 
   /** Square metres of one sheet. Null for an offer without a size. */
   public function sheet():Null<Float> {
-    final across = width, along = length;
+    final across = width;
+    final along = length;
     return across == null || along == null ? null : across.amount * along.amount / 1e6;
   }
 
@@ -185,13 +186,10 @@ class SupplyCatalog {
     .split(" ");
   static final contract = Schema.fromType<SupplyCatalogInput>("SupplyCatalog");
 
-  public final input:SupplyCatalogInput;
   final suppliers:Map<String, SupplierInput> = [];
   final products:Map<String, ProductInput> = [];
 
-  function new(input:SupplyCatalogInput) {
-    this.input = input;
-  }
+  function new(public final input:SupplyCatalogInput) {}
 
   public static function schema():Result<Schema, String> return contract;
 
@@ -207,13 +205,13 @@ class SupplyCatalog {
       path:String = ""):Result<SupplyCatalog, String> {
     final bound = try Hxon.bindWithImports<SupplyCatalogInput>(source, try contract, units(),
       block -> block.kind + "_" + block.file + "_" + block.start, resolve, path);
-    final catalog = new SupplyCatalog(bound.value);
+    final catalog = SupplyCatalog(bound.value);
     _ = try catalog.check();
     return Ok(catalog);
   }
 
   static function units():Context {
-    final context = new Context();
+    final context = Context();
     context.units.set("mm", {factor: 1, dimension: "length"});
     context.units.set("m", {factor: 1000, dimension: "length"});
     return context;
@@ -242,7 +240,8 @@ class SupplyCatalog {
       if (shipment.basis.trim() == "") return Err('$name needs a basis');
     }
     for (supplier in input.supplier) {
-      final id = supplier.header.id, name = supplier.name();
+      final id = supplier.header.id;
+      final name = supplier.name();
       if (id == null) return Err('Supplier "$name" needs an ID');
       if (supplier.country.codePointCount() != 2 || supplier.country != supplier.country.toUpperCase())
         return Err('Supplier "$name" needs a two-letter country code');
@@ -250,7 +249,8 @@ class SupplyCatalog {
     }
     for (category in input.category) {
       for (product in category.product) {
-        final id = product.header.id, name = product.name();
+        final id = product.header.id;
+        final name = product.name();
         if (id == null) return Err('Product "$name" needs an ID');
         if (product.unit.trim() == "") return Err('Product "$name" needs a unit');
         products.set(id, product);

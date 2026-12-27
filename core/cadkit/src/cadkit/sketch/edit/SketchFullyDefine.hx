@@ -19,12 +19,12 @@ class SketchFullyDefine {
 
   /** Runs Fully Define as one undoable edit; the result's message says how it ended. */
   public static function run(editor:SketchEditor, ?options:FullyDefineOptions):SketchActionResult {
-    var settings = options ?? new FullyDefineOptions();
-    var seed = editor.solution();
+    final settings = options ?? FullyDefineOptions();
+    final seed = editor.solution();
     if (seed == null)
       return SketchActionResult.failure("the sketch has no solution to complete");
     var work = editor.peek().copy();
-    var added:Array<SketchConstraint> = [];
+    final added:Array<SketchConstraint> = [];
     var current:SolvedSketch;
     try {
       current = work.solve(seed);
@@ -34,10 +34,10 @@ class SketchFullyDefine {
     var steps = 0;
     var datumSet = hasFixed(work);
     while (current.diagnostic.degreesOfFreedom > 0 && steps++ < MAX_STEPS) {
-      var dof = current.diagnostic.degreesOfFreedom;
+      final dof = current.diagnostic.degreesOfFreedom;
       var step:Null<Step> = null;
       if (!datumSet && current.freePoints.length > 0) {
-        var datum = (settings.datum != null
+        final datum = (settings.datum != null
           && current.freePoints.contains(settings.datum)) ? settings.datum : current.freePoints[0];
         if (datum != null)
           step = tryOne(work, current, SketchConstraint.fixed(name(work, added, "fixed"), datum), dof);
@@ -51,12 +51,12 @@ class SketchFullyDefine {
       current = step.solved;
       added.push(step.constraint);
     }
-    var remaining = current.diagnostic.degreesOfFreedom;
+    final remaining = current.diagnostic.degreesOfFreedom;
     if (added.length == 0) {
       return SketchActionResult.failure(remaining == 0 ? "the sketch is already fully defined"
         : "no constraint could be added (" + remaining + " degrees of freedom remain)");
     }
-    var result = editor.apply("Fully define", function(draft:ConstrainedSketch):Void {
+    final result = editor.apply("Fully define", function(draft:ConstrainedSketch):Void {
       for (constraint in added)
         draft.addConstraint(constraint);
     });
@@ -74,7 +74,7 @@ class SketchFullyDefine {
   }
 
   private static function name(work:ConstrainedSketch, _added:Array<SketchConstraint>, kind:String):String {
-    var taken = new Map<String, Bool>();
+    final taken = Map<String, Bool>();
     for (point in work.viewPoints()) taken.set(point.id, true);
     for (entity in work.viewEntities()) taken.set(entity.id, true);
     for (constraint in work.viewConstraints()) taken.set(constraint.id, true);
@@ -87,12 +87,12 @@ class SketchFullyDefine {
   /** Tries the candidates in order and returns the first that works. */
   private static function firstThatWorks(work:ConstrainedSketch, solved:SolvedSketch, added:Array<SketchConstraint>,
       settings:FullyDefineOptions, dof:Int):Null<Step> {
-    var candidates = new Candidates(work, solved, added, settings);
+    final candidates = Candidates(work, solved, added, settings);
     while (true) {
-      var next = candidates.next();
+      final next = candidates.next();
       if (next == null)
         return null;
-      var step = tryOne(work, solved, next, dof);
+      final step = tryOne(work, solved, next, dof);
       if (step != null)
         return step;
     }
@@ -101,15 +101,15 @@ class SketchFullyDefine {
   /** The sketch with `constraint` added if it solves, is not redundant and has fewer degrees of freedom than `dof`. */
   private static function tryOne(work:ConstrainedSketch, solved:SolvedSketch, constraint:SketchConstraint,
       dof:Int):Null<Step> {
-    var trial = work.copy();
+    final trial = work.copy();
     trial.addConstraint(constraint);
     try {
-      var result = trial.solve(solved);
+      final result = trial.solve(solved);
       // Existing dependencies elsewhere must not disqualify an independent
       // addition. Every row of this candidate must remove one free direction.
       final rows = constraint.kind == "fixed" || constraint.kind == "coincident" ? 2 : 1;
       if (dof - result.diagnostic.degreesOfFreedom != rows) return null;
-      return new Step(trial, result, constraint);
+      return Step(trial, result, constraint);
     } catch (_:SketchSolveError) {
       return null;
     }
@@ -117,36 +117,23 @@ class SketchFullyDefine {
 }
 
 private class Step {
-  public final sketch:ConstrainedSketch;
-  public final solved:SolvedSketch;
-  public final constraint:SketchConstraint;
 
-  public function new(sketch:ConstrainedSketch, solved:SolvedSketch, constraint:SketchConstraint) {
-    this.sketch = sketch;
-    this.solved = solved;
-    this.constraint = constraint;
-  }
+  public function new(public final sketch:ConstrainedSketch, public final solved:SolvedSketch,
+      public final constraint:SketchConstraint) {}
 }
 
 /** The constraints Fully Define would try, in order, made one at a time from the current solved sketch. */
 private class Candidates {
-  final work:ConstrainedSketch;
-  final solved:SolvedSketch;
-  final added:Array<SketchConstraint>;
-  final settings:FullyDefineOptions;
   final queue:Array<SketchConstraint> = [];
   var stage = 0;
   final scale:Float;
 
-  public function new(work:ConstrainedSketch, solved:SolvedSketch, added:Array<SketchConstraint>,
-      settings:FullyDefineOptions) {
-    this.work = work;
-    this.solved = solved;
-    this.added = added;
-    this.settings = settings;
-    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY], high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+  public function new(final work:ConstrainedSketch, final solved:SolvedSketch, final added:Array<SketchConstraint>,
+      final settings:FullyDefineOptions) {
+    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (point in work.viewPoints()) {
-      var at = solved.viewPoint(point.id);
+      final at = solved.viewPoint(point.id);
       low = [Math.min(low[0], at[0]), Math.min(low[1], at[1])];
       high = [Math.max(high[0], at[0]), Math.max(high[1], at[1])];
     }
@@ -164,7 +151,7 @@ private class Candidates {
   }
 
   function id(kind:String):String {
-    var taken = new Map<String, Bool>();
+    final taken = Map<String, Bool>();
     for (point in work.viewPoints()) taken.set(point.id, true);
     for (entity in work.viewEntities()) taken.set(entity.id, true);
     for (constraint in work.viewConstraints()) taken.set(constraint.id, true);
@@ -187,16 +174,18 @@ private class Candidates {
     return [for (entity in work.viewEntities()) if (solved.freeEntities.contains(entity.id)) entity];
 
   function vector(line:SketchEntity):Array<Float> {
-    var a = solved.viewPoint(line.first), b = solved.viewPoint(line.second ?? throw "line missing end point");
+    final a = solved.viewPoint(line.first);
+    final b = solved.viewPoint(line.second ?? throw "line missing end point");
     return [b[0] - a[0], b[1] - a[1]];
   }
 
   function relations():Void {
-    var lines = [for (entity in work.viewEntities()) if (entity.kind == "line") entity];
+    final lines = [for (entity in work.viewEntities()) if (entity.kind == "line") entity];
     for (line in freeEntities()) {
       if (line.kind != "line")
         continue;
-      var d = vector(line), length = Math.sqrt(d[0] * d[0] + d[1] * d[1]);
+      final d = vector(line);
+      final length = Math.sqrt(d[0] * d[0] + d[1] * d[1]);
       if (length < 1e-12)
         continue;
       if (Math.abs(d[1]) < HOLDS_TOLERANCE * length)
@@ -207,15 +196,17 @@ private class Candidates {
     for (line in freeEntities()) {
       if (line.kind != "line")
         continue;
-      var d = vector(line), length = Math.sqrt(d[0] * d[0] + d[1] * d[1]);
+      final d = vector(line);
+      final length = Math.sqrt(d[0] * d[0] + d[1] * d[1]);
       for (other in lines) {
         if (other.id == line.id)
           continue;
-        var e = vector(other), otherLength = Math.sqrt(e[0] * e[0] + e[1] * e[1]);
+        final e = vector(other);
+        final otherLength = Math.sqrt(e[0] * e[0] + e[1] * e[1]);
         if (length < 1e-12 || otherLength < 1e-12)
           continue;
-        var cross = (d[0] * e[1] - d[1] * e[0]) / (length * otherLength),
-          dot = (d[0] * e[0] + d[1] * e[1]) / (length * otherLength);
+        final cross = (d[0] * e[1] - d[1] * e[0]) / (length * otherLength);
+        final dot = (d[0] * e[0] + d[1] * e[1]) / (length * otherLength);
         if (Math.abs(cross) < HOLDS_TOLERANCE)
           queue.push(SketchConstraint.parallel(id("parallel"), line.id, other.id));
         else if (Math.abs(dot) < HOLDS_TOLERANCE)
@@ -224,7 +215,7 @@ private class Candidates {
           queue.push(SketchConstraint.equal(id("equal"), line.id, other.id));
       }
     }
-    var round = [for (entity in work.viewEntities()) if (entity.kind != "line") entity];
+    final round = [for (entity in work.viewEntities()) if (entity.kind != "line") entity];
     for (entity in freeEntities()) {
       if (entity.kind == "line")
         continue;
@@ -237,11 +228,11 @@ private class Candidates {
       }
     }
     for (pointId in solved.freePoints) {
-      var at = solved.viewPoint(pointId);
+      final at = solved.viewPoint(pointId);
       for (other in work.viewPoints()) {
         if (other.id == pointId)
           continue;
-        var there = solved.viewPoint(other.id);
+        final there = solved.viewPoint(other.id);
         if (Math.abs(there[0] - at[0]) < HOLDS_TOLERANCE * scale
           && Math.abs(there[1] - at[1]) < HOLDS_TOLERANCE * scale) {
           queue.push(SketchConstraint.coincident(id("coincident"), pointId, other.id));
@@ -255,7 +246,8 @@ private class Candidates {
     for (entity in freeEntities()) {
       if (entity.kind == "line") {
         final second = entity.second;
-        var d = vector(entity), length = Math.sqrt(d[0] * d[0] + d[1] * d[1]);
+        final d = vector(entity);
+        final length = Math.sqrt(d[0] * d[0] + d[1] * d[1]);
         if (second != null && length > 1e-9)
           queue.push(SketchConstraint.distance(id("length"), entity.first, second, round(length)));
       } else {
@@ -269,13 +261,15 @@ private class Candidates {
       final ref = reference(pointId);
       if (ref == null)
         continue;
-      var a = solved.viewPoint(ref), b = solved.viewPoint(pointId);
-      var dx = b[0] - a[0], dy = b[1] - a[1];
+      final a = solved.viewPoint(ref);
+      final b = solved.viewPoint(pointId);
+      final dx = b[0] - a[0];
+      final dy = b[1] - a[1];
       if (Math.abs(dx) > 1e-9)
         queue.push(SketchConstraint.horizontalDistance(id("dx"), ref, pointId, round(dx)));
       if (Math.abs(dy) > 1e-9)
         queue.push(SketchConstraint.verticalDistance(id("dy"), ref, pointId, round(dy)));
-      var d = Math.sqrt(dx * dx + dy * dy);
+      final d = Math.sqrt(dx * dx + dy * dy);
       if (d > 1e-9)
         queue.push(SketchConstraint.distance(id("distance"), ref, pointId, round(d)));
     }
@@ -294,14 +288,14 @@ private class Candidates {
     }
     if (settings.scheme == "baseline")
       return fixed == pointId ? null : fixed;
-    var at = solved.viewPoint(pointId);
+    final at = solved.viewPoint(pointId);
     var best:Null<String> = null;
     var bestDistance = Math.POSITIVE_INFINITY;
     for (point in work.viewPoints()) {
       if (point.id == pointId || solved.freePoints.contains(point.id))
         continue;
-      var there = solved.viewPoint(point.id);
-      var distance = Math.sqrt((there[0] - at[0]) * (there[0] - at[0]) + (there[1] - at[1]) * (there[1] - at[1]));
+      final there = solved.viewPoint(point.id);
+      final distance = Math.sqrt((there[0] - at[0]) * (there[0] - at[0]) + (there[1] - at[1]) * (there[1] - at[1]));
       if (distance < bestDistance) {
         bestDistance = distance;
         best = point.id;

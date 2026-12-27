@@ -29,8 +29,6 @@ typedef ExtrusionPurchase = {
  */
 class ExtrusionStockPlan {
   public final bars:Array<ExtrusionStockBar> = [];
-  public final kerf:Float;
-  public final reusableMinimum:Float;
   public private(set) var purchasedLength:Float = 0;
   public private(set) var cutLength:Float = 0;
   public private(set) var kerfLoss:Float = 0;
@@ -40,21 +38,20 @@ class ExtrusionStockPlan {
 
   public function new(lines:Array<ExtrusionCutLine>,
       stockLengths:Array<Float>,
-      kerf:Float = 3,
-      reusableMinimum:Float = 100,
+      public final kerf:Float = 3,
+      public final reusableMinimum:Float = 100,
       ?offcuts:Array<ExtrusionOffcut>) {
     if (!Math.isFinite(kerf) || kerf < 0 || !Math.isFinite(reusableMinimum) || reusableMinimum < 0)
       throw "Kerf and minimum reusable offcut must be finite and nonnegative";
     if (stockLengths.length == 0 || stockLengths.length > 100) throw "Enter 1 to 100 available stock lengths";
-    var stocks:Array<Float> = [];
+    final stocks:Array<Float> = [];
     for (value in stockLengths) {
       positive(value);
       if (!stocks.contains(value)) stocks.push(value);
     }
     std.Comparison.sort(stocks);
-    this.kerf = kerf;
-    this.reusableMinimum = reusableMinimum;
-    var groups:Map<String, Array<Float>> = [], inventory:Array<ExtrusionOffcut> = [];
+    final groups:Map<String, Array<Float>> = [];
+    final inventory:Array<ExtrusionOffcut> = [];
     var count = 0;
     for (line in lines) {
       positive(line.length);
@@ -80,12 +77,12 @@ class ExtrusionStockPlan {
         inventory.push(item);
       }
     }
-    var profiles = [for (profile in groups.keys()) profile];
+    final profiles = [for (profile in groups.keys()) profile];
     std.Comparison.sort(profiles);
     for (profile in profiles) {
-      var pending = groups.get(profile);
+      final pending = groups.get(profile);
       pending.sort((a, b) -> std.Comparison.compare(b, a));
-      var available:Array<Float> = [];
+      final available:Array<Float> = [];
       for (item in inventory) {
         if (item.profile == profile) {
           for (_ in 0...item.quantity) available.push(item.length);
@@ -94,7 +91,7 @@ class ExtrusionStockPlan {
       // Short offcuts first, preserving long stock when a shorter one can do the job.
       std.Comparison.sort(available);
       for (length in available) {
-        var bar = pack(profile, length, true, pending, false);
+        final bar = pack(profile, length, true, pending, false);
         if (bar.cuts.length > 0) {
           pack(profile, length, true, pending, true);
           bars.push(bar);
@@ -103,7 +100,7 @@ class ExtrusionStockPlan {
       while (pending.length > 0) {
         var best:Null<ExtrusionStockBar> = null;
         for (length in stocks) {
-          var candidate = pack(profile, length, false, pending, false);
+          final candidate = pack(profile, length, false, pending, false);
           if (candidate.cuts.length == 0) continue;
           // A new bar must fit the longest remaining cut, avoiding starvation.
           if (candidate.cuts[0] != pending[0]) continue;
@@ -132,14 +129,15 @@ class ExtrusionStockPlan {
       reused:Bool,
       pending:Array<Float>,
       consume:Bool):ExtrusionStockBar {
-    var cuts:Array<Float> = [];
+    final cuts:Array<Float> = [];
     var remaining = length;
     var kerfLoss = 0.0;
-    var selected:Array<Int> = [];
+    final selected:Array<Int> = [];
     for (i in 0...pending.length) {
-      var cut = pending[i], gap = remaining - cut;
+      final cut = pending[i];
+      final gap = remaining - cut;
       if (gap < -EPS || (gap > EPS && gap + EPS < kerf)) continue;
-      var loss = gap <= EPS ? 0 : kerf;
+      final loss = gap <= EPS ? 0 : kerf;
       cuts.push(cut);
       selected.push(i);
       remaining = Math.max(0, gap - loss);
@@ -160,7 +158,7 @@ class ExtrusionStockPlan {
   }
 
   public function purchases():Array<ExtrusionPurchase> {
-    var result:Array<ExtrusionPurchase> = [];
+    final result:Array<ExtrusionPurchase> = [];
     for (bar in bars) {
       if (!bar.reused) {
         var found = false;
@@ -184,9 +182,10 @@ class ExtrusionStockPlan {
   }
 
   public function csv():String {
-    var rows = ["bar,profile,source,stock_length_mm,cut_sequence_mm,kerf_loss_mm,reusable_offcut_mm,scrap_mm"];
+    final rows = ["bar,profile,source,stock_length_mm,cut_sequence_mm,kerf_loss_mm,reusable_offcut_mm,scrap_mm"];
     for (i in 0...bars.length) {
-      var bar = bars[i], reusable = bar.remaining + EPS >= reusableMinimum;
+      final bar = bars[i];
+      final reusable = bar.remaining + EPS >= reusableMinimum;
       rows.push([
         '${i + 1}',
         cell(bar.profile),

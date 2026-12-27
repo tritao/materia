@@ -9,23 +9,20 @@ import std.collections.ReadonlyArray;
  * is insufficient. Wall chord, bend mapping and tool-profile builders supply this contract.
  */
 class PressCollisionBody {
-  public final owner:PressCollisionOwner;
-  public final error:Float;
   final solids:Array<ConvexPrism>;
-  public function new(owner:PressCollisionOwner, pieces:ReadonlyArray<ConvexPrism>, error:Float) {
+  public function new(public final owner:PressCollisionOwner, pieces:ReadonlyArray<ConvexPrism>,
+      public final error:Float) {
     if (owner == null || pieces == null || !Math.isFinite(error)
       || error < 0) {
-      throw new SheetDiagnosis("press.collision-body",
+      throw SheetDiagnosis("press.collision-body",
         "Collision ownership, pieces and finite nonnegative error are required");
     }
     for (piece in pieces) {
       if (piece == null) {
-        throw new SheetDiagnosis("press.collision-body",
+        throw SheetDiagnosis("press.collision-body",
           "Collision body has a null material piece");
       }
     }
-    this.owner = owner;
-    this.error = error;
     solids = pieces.copy();
   }
   public function pieces():ReadonlyArray<ConvexPrism> return solids;
@@ -35,9 +32,9 @@ class PressCollisionBody {
    * lie within `error` of it, so their bounds grown by `error` contain it. Computed once.
    */
   public function materialBounds():Array<Float> {
-    var cached = bounds;
+    final cached = bounds;
     if (cached != null) return cached;
-    var b = [
+    final b = [
       Math.POSITIVE_INFINITY,
       Math.POSITIVE_INFINITY,
       Math.POSITIVE_INFINITY,

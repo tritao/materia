@@ -75,9 +75,9 @@ class VacuumHeadBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<VacuumHeadParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid VacuumHeadParams: $error');
+      case Err(error): throw Exception('Invalid VacuumHeadParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -87,12 +87,12 @@ class VacuumHeadBlueprint {
     final vacuumKpa = readNumber(inputs, "vacuumKpa", 65.0);
 
     final controls:Map<String, FieldControl> = [
-      "cupCount" => new FieldControl(new ParameterHints([], 1.0, 8.0, false), true, true, Number(4.0, "")),
-      "cupDiameterMm" => new FieldControl(new ParameterHints([], 10.0, 50.0, false), true, true,
+      "cupCount" => FieldControl(ParameterHints([], 1.0, 8.0, false), true, true, Number(4.0, "")),
+      "cupDiameterMm" => FieldControl(ParameterHints([], 10.0, 50.0, false), true, true,
         Number(30.0, Length.DIMENSION)),
-      "vacuumKpa" => new FieldControl(new ParameterHints([], 10.0, 95.0, false), true, true,
+      "vacuumKpa" => FieldControl(ParameterHints([], 10.0, 95.0, false), true, true,
         Number(65.0, Pressure.DIMENSION)),
-      "hasYawAxis" => new FieldControl(new ParameterHints(), true, true, Boolean(false))
+      "hasYawAxis" => FieldControl(ParameterHints(), true, true, Boolean(false))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
@@ -100,7 +100,7 @@ class VacuumHeadBlueprint {
     if (lowVac != null) findings.push(lowVac);
     final oversized = oversizedArrayFinding(cupCount, Length.mm(cupDia));
     if (oversized != null) findings.push(oversized);
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -156,9 +156,9 @@ class VacuumHeadBlueprint {
 
     // Exact outer-surface DatumFrame ports.
     final mountPose = BlueprintPose.identity();
-    final vacuumInPose = new BlueprintPose(0.0, round3(manifoldD * 0.5), round3(zManifoldTop - manifoldH * 0.5),
+    final vacuumInPose = BlueprintPose(0.0, round3(manifoldD * 0.5), round3(zManifoldTop - manifoldH * 0.5),
       -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0);
-    final pickTcpPose = new BlueprintPose(0.0, 0.0, zPickTip, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
+    final pickTcpPose = BlueprintPose(0.0, 0.0, zPickTip, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
 
     final perCupArea = singleCupArea(cupDia);
     final effectiveArea = perCupArea * params.cupCount;
@@ -201,7 +201,7 @@ class VacuumHeadBlueprint {
     final facets:Array<BlueprintFacet> = [for (cupFacet in cupSuctionFacets) cupFacet.toFacet()];
     facets.push(valveFacet.toFacet());
     facets.push(mountBoltedFace.toFacet());
-    facets.push(new BlueprintFacet("machinekit.vacuum-spec", [
+    facets.push(BlueprintFacet("machinekit.vacuum-spec", [
       "cupCount" => Number(params.cupCount, ""),
       "cupDiameterMm" => Number(round3(cupDiaMm), Length.DIMENSION),
       "vacuumKpa" => Number(round3(vacuumKpaVal), Pressure.DIMENSION),
@@ -213,7 +213,7 @@ class VacuumHeadBlueprint {
       "manifoldDepth" => Number(manifoldD, Length.DIMENSION),
       "overallHeight" => Number(overallHeight, Length.DIMENSION)
     ]));
-    facets.push(new BlueprintFacet("machinekit.purchasing", [
+    facets.push(BlueprintFacet("machinekit.purchasing", [
       "policy" => Text("make-assembly"),
       "category" => Text("end-effector"),
       "manufacturer" => Text("MachineKit Pneumatics"),
@@ -223,7 +223,7 @@ class VacuumHeadBlueprint {
       "valveCount" => Number(1.0, ""),
       "mass" => Number(round3(estMass.toKg()), Mass.DIMENSION)
     ]));
-    facets.push(new BlueprintFacet("materialkit.material", [
+    facets.push(BlueprintFacet("materialkit.material", [
       "id" => Text("aluminum-6061"),
       "manifold" => Text("aluminum-6061"),
       "cups" => Text("nbr-rubber")
@@ -235,18 +235,18 @@ class VacuumHeadBlueprint {
     final oversized = oversizedArrayFinding(params.cupCount, cupDia);
     if (oversized != null) findings.push(oversized);
 
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 
   static function lowVacuumFinding(vacuum:Pressure):Null<ComponentDiagnostic> {
     if (vacuum >= LOW_VACUUM_THRESHOLD) return null;
-    return new ComponentDiagnostic("vacuum-head.vacuum.low", "vacuumKpa",
+    return ComponentDiagnostic("vacuum-head.vacuum.low", "vacuumKpa",
       'Operating vacuum ${vacuum.toKpa()} kPa is below 30 kPa; verify holding force margin', Warning);
   }
 
   static function oversizedArrayFinding(cupCount:Int, cupDiameter:Length):Null<ComponentDiagnostic> {
     if (cupCount <= 6 || cupDiameter <= Length.mm(45.0)) return null;
-    return new ComponentDiagnostic("vacuum-head.manifold.oversized", "cupDiameterMm",
+    return ComponentDiagnostic("vacuum-head.manifold.oversized", "cupDiameterMm",
       '$cupCount cups at ${cupDiameter.toMm()} mm diameter produce a large manifold; verify wrist moment capacity',
       Warning);
   }
@@ -257,7 +257,7 @@ class VacuumHeadBlueprint {
   }
 
   static function box(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature {
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(round3(x), Length.DIMENSION),
       "y" => Number(round3(y), Length.DIMENSION),
       "z" => Number(round3(z), Length.DIMENSION),
@@ -269,7 +269,7 @@ class VacuumHeadBlueprint {
 
   static function cylinderZ(id:String, ox:Float, oy:Float, fromZ:Float, toZ:Float,
       diameter:Float):BlueprintFeature {
-    return new BlueprintFeature(id, "cylinder", [
+    return BlueprintFeature(id, "cylinder", [
       "diameter" => Number(round3(diameter), Length.DIMENSION),
       "ox" => Number(round3(ox), Length.DIMENSION),
       "oy" => Number(round3(oy), Length.DIMENSION),

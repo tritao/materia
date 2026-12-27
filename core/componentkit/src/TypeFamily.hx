@@ -15,7 +15,8 @@ struct TypeFamily {
   public final field:String = "type";
 
   public function check(schema:Schema):Result<Void, String> {
-    final spec = schema.rule(definition), item = schema.rule(instance);
+    final spec = schema.rule(definition);
+    final item = schema.rule(instance);
     if (spec == null || item == null || !links(item.fields.get(field)?.type ?? ""))
       return Err('Invalid family $definition for $instance.$field');
     for (name => property in spec.fields) {

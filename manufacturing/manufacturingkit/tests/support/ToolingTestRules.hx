@@ -22,21 +22,21 @@ class ToolingTestRules {
         break;
       }
     }
-    var feature = featureIndex < 0 ? null : d.input.features[featureIndex];
+    final feature = featureIndex < 0 ? null : d.input.features[featureIndex];
     if (feature == null || feature.kind == InsertRecess) throw "Invalid test source feature: " + id;
-    var opening = !feature.openings.any(o -> o.kind == BodyFace) ? Enclosed : BodyOpening;
+    final opening = !feature.openings.any(o -> o.kind == BodyFace) ? Enclosed : BodyOpening;
     var ruleIndex = -1;
     for (i in 0...d.recipe.featureRules.length) {
-      var candidate = d.recipe.featureRules[i];
+      final candidate = d.recipe.featureRules[i];
       if (candidate.kind == feature.kind && candidate.opening == opening) {
         ruleIndex = i;
         break;
       }
     }
-    var rule = d.recipe.featureRules[ruleIndex];
+    final rule = d.recipe.featureRules[ruleIndex];
     var preferredAxis = rule.preferredAxis;
     if (direction != null) {
-      var axis = F.transformVector(F.inverse(d.setup.sourceToMold), direction.x, direction.y, direction.z);
+      final axis = F.transformVector(F.inverse(d.setup.sourceToMold), direction.x, direction.y, direction.z);
       d.input.features[featureIndex] = {
         id: feature.id,
         kind: feature.kind,

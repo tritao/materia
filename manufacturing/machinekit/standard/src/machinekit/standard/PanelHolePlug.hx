@@ -21,13 +21,13 @@ class PanelHolePlug extends MachineComponent {
   public static inline final FLANGE_THICKNESS = 1.5;
   public static inline final STEM = 9.8;
   public static inline final STEM_LENGTH = 3.0;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.standard.panel-hole-plug", parameters(),
-      v -> new PanelHolePlug(v), false, false, null, false)
+    return recipe.get(() -> ComponentType("machinekit.standard.panel-hole-plug", parameters(),
+      v -> PanelHolePlug(v), false, false, null, false)
       .numbered(_ -> "HOLE-PLUG-ASSUMED-D10-P2-NBR").procured(_ -> Buy(null, null, null)).requiring(_ -> {
-        var out = [for (p in [
+        final out = [for (p in [
           {name: "holeDiameter", value: HOLE},
           {name: "panelThickness", value: PANEL},
           {name: "flangeDiameter", value: FLANGE},
@@ -42,17 +42,17 @@ class PanelHolePlug extends MachineComponent {
       }));
   }
   public function new(?overrides:ComponentValues) {
-    var v = machinekit.component.ComponentRecipeSupport.resolve(parameters(), overrides);
+    final v = machinekit.component.ComponentRecipeSupport.resolve(parameters(), overrides);
     v.setToken("ratingsBasis", "Assumed").setToken("errorsBasis", "Assumed").setToken("source",
       "FRAME_PLAN P4: assumed panel-plug procurement envelope");
     super("HOLE-PLUG-ASSUMED-D10-P2-NBR", "Push-in NBR tool-port plug, assumed D10 / panel 2", "nitrile rubber NBR",
       false, v);
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addConnector("mount", Mount, F.axial(0, 0, 0));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function fastensByForm():Bool return true;
-  override public function mountingFace():Null<MountingFace> return new MountingFace(FLANGE, FLANGE,
+  override public function mountingFace():Null<MountingFace> return MountingFace(FLANGE, FLANGE,
     depth -> [MountingHoles.bore("hole", HOLE, depth)],
     F.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]));
   override public function hasGeometry():Bool return true;

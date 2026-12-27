@@ -27,11 +27,12 @@ class Sections {
   static inline final SLICE:Float = 1.0;
 
   public static function of(profile:StructuralProfile):SectionProperties {
-    var slice = profile.geometry(SLICE);
+    final slice = profile.geometry(SLICE);
     try {
-      var properties = slice.massProperties();
+      final properties = slice.massProperties();
       slice.close();
-      var area = properties.volume / SLICE, axial = area * SLICE * SLICE * SLICE / 12;
+      final area = properties.volume / SLICE;
+      final axial = area * SLICE * SLICE * SLICE / 12;
       return {
         area: area,
         centroidX: properties.centerOfMass.x,

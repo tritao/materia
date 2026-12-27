@@ -10,16 +10,16 @@ class ProcessPathSlice {
       || startDistance >= path.length()) {
       throw "Process path restart distance lies outside the path";
     }
-    var pieces:Array<PosePrimitive> = [];
+    final pieces:Array<PosePrimitive> = [];
     var offset = 0.0;
     for (primitive in path.primitives) {
-      var end = offset + primitive.length();
+      final end = offset + primitive.length();
       if (end > startDistance + 1e-12) {
-        var localStart = Math.max(0.0, startDistance - offset);
-        pieces.push(new motionkit.path.PoseSlice(primitive, localStart, primitive.length()));
+        final localStart = Math.max(0.0, startDistance - offset);
+        pieces.push(motionkit.path.PoseSlice(primitive, localStart, primitive.length()));
       }
       offset = end;
     }
-    return new PosePath(path.frameId, pieces);
+    return PosePath(path.frameId, pieces);
   }
 }

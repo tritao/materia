@@ -15,32 +15,30 @@ import materialkit.MaterialLibrary;
 
 /** Rectangular panel: width along X, layer stack along Y, height from Z=0. */
 class EnclosurePanel extends MachineComponent {
-  public final width:Float;
-  public final height:Float;
   public final construction:LaminatedPanel;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(width:Float, height:Float, constructionId:String = "fr-acm-4") {
+  public function new(public final width:Float, public final height:Float, constructionId:String = "fr-acm-4") {
     if (!(width > 0)
       || !(height > 0) || !Math.isFinite(width + height)) {
       throw "Enclosure panel needs finite positive dimensions";
     }
     final panel = PanelCatalogue.require(constructionId);
-    super(numberFor(new ComponentValues().setToken("construction", constructionId)
+    super(numberFor(ComponentValues().setToken("construction", constructionId)
       .setNumber("width", width).setNumber("height", height)),
       "Enclosure infill panel",
       MaterialLibrary.require(panel.layers[0].materialId).physical.spec);
-    this.width = width;
-    this.height = height;
     construction = panel;
-    var thickness = panel.thicknessMm(), cursor = -thickness / 2, moment = 0.0;
+    final thickness = panel.thicknessMm();
+    var cursor = -thickness / 2;
+    var moment = 0.0;
     for (layer in panel.layers) {
       final mass = MaterialLibrary.require(layer.materialId).physical.density * layer.thicknessMm / 1000;
       moment += mass * (cursor + layer.thicknessMm / 2);
       cursor += layer.thicknessMm;
     }
     declareMass(width * height * 1e-6 * panel.arealMassKgM2(),
-      new Vector(0, moment / panel.arealMassKgM2(), height / 2));
+      Vector(0, moment / panel.arealMassKgM2(), height / 2));
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes([[
       -width / 2,
       -thickness / 2,
@@ -92,13 +90,13 @@ class EnclosurePanel extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.enclosure.panel",
+    return recipe.get(() -> ComponentType("machinekit.enclosure.panel",
       [
         ComponentRecipeSupport.length("width", 600),
         ComponentRecipeSupport.length("height", 800),
         ComponentRecipeSupport.choice("construction", [for (panel in PanelCatalogue.all()) panel.id], "fr-acm-4")
       ],
-      v -> new EnclosurePanel(v.number("width"), v.number("height"), v.token("construction")),
+      v -> EnclosurePanel(v.number("width"), v.number("height"), v.token("construction")),
       false,
       false,
       null,
@@ -120,7 +118,7 @@ class EnclosurePanel extends MachineComponent {
     return machinekit.component.PartNumbers.geometry("P", v.token("construction"), key);
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setNumber("width",
+  override public function values():ComponentValues return ComponentValues().setNumber("width",
     width).setNumber("height",
     height).setToken("construction",
     construction.id);

@@ -56,7 +56,8 @@ class ExtrusionBrowser implements Observable {
 
   internal static function isUnsignedDecimal(text:String, allowExponent:Bool):Bool {
     if (text == "") return false;
-    var cursor = new std.text.TextCursor(text), digits = 0;
+    final cursor = std.text.TextCursor(text);
+    var digits = 0;
     while (!cursor.atEnd()) {
       final code = cursor.peek();
       if (code >= "0".code && code <= "9".code) {
@@ -153,7 +154,7 @@ class ExtrusionBrowser implements Observable {
       if (!isUnsignedDecimal(text.trim(), false)) throw "Enter frame dimensions in mm";
       numbers.push(Float.parse(text.trim()).unwrapOr(Math.NaN));
     }
-    return new machinekit.extrusion.ExtrusionFrameBuilder(frameProfile, numbers[0], numbers[1], numbers[2]);
+    return machinekit.extrusion.ExtrusionFrameBuilder(frameProfile, numbers[0], numbers[1], numbers[2]);
   }
 
   public function stockPlan(schedule:machinekit.extrusion.ExtrusionSchedule):machinekit.extrusion.ExtrusionStockPlan {
@@ -182,7 +183,7 @@ class ExtrusionBrowser implements Observable {
       if (!profiles.contains(offcut.profile))
         throw "Offcut profile is not in this cut list: " + offcut.profile;
     }
-    return new machinekit.extrusion.ExtrusionStockPlan(schedule.cutList(), stocks, number(sawKerf),
+    return machinekit.extrusion.ExtrusionStockPlan(schedule.cutList(), stocks, number(sawKerf),
       number(reusableMinimum), offcuts);
   }
 
@@ -193,7 +194,9 @@ class ExtrusionBrowser implements Observable {
 
   /** `query` with sizes such as "20 × 40", "20 X 40" and "20*40" written "20x40", as the catalog's titles have them. */
   static function compactDimensions(query:String):String {
-    var result = "", index = query.startIndex(), end = query.endIndex();
+    var result = "";
+    var index = query.startIndex();
+    final end = query.endIndex();
     while (index.isBefore(end)) {
       final next = afterDimensionSign(query, index);
       if (next == null) {
@@ -211,7 +214,8 @@ class ExtrusionBrowser implements Observable {
   /** Where the second number starts when only a multiplication sign and spaces part it from one ending at `start`, or null. */
   static function afterDimensionSign(text:String, start:std.text.TextIndex):Null<std.text.TextIndex> {
     if (start.equals(text.startIndex()) || !isDigitAt(text, text.indexBefore(start))) return null;
-    var index = start, end = text.endIndex();
+    var index = start;
+    final end = text.endIndex();
     while (index.isBefore(end) && text.codePointAt(index) == " ".code) index = text.indexAfter(index);
     if (!index.isBefore(end)) return null;
     final sign = text.codePointAt(index);
@@ -271,7 +275,8 @@ class ExtrusionBrowser implements Observable {
 
   /** The typed cut length in mm. It may name its unit: mm, cm, m or in. */
   public function length():Float {
-    var text = lengthText.trim().toLowerCase(), scale = 1.0;
+    var text = lengthText.trim().toLowerCase();
+    var scale = 1.0;
     for (unit in [
       {suffix: "mm", scale: 1.0},
       {suffix: "cm", scale: 10.0},
@@ -310,13 +315,14 @@ class ExtrusionBrowser implements Observable {
     if (selected == null || (selected.kind != "nut" && selected.kind != "bracket" && selected.kind != "cap"))
       throw "Choose a nut, bracket or end cap";
     return ExtrusionLibrary.component(selected.id) as? ExtrusionAccessory
-      ?? throw new Exception("Choose a nut, bracket or end cap");
+      ?? throw Exception("Choose a nut, bracket or end cap");
   }
 
   public function useTarget(scene:EditorScene, id:String):Void {
     mountTarget = "";
     previewPending = false;
-    final target = scene.extrusionPlacement.target(id), part = accessory();
+    final target = scene.extrusionPlacement.target(id);
+    final part = accessory();
     if (target.member.section.series.id != part.series.id) throw "The profile and accessory use different series";
     if (part.kind == "cap") {
       final spec:ExtrusionSlotMate = {parent: id, face: 0, slot: 0, distance: 0, end: mountEnd};
@@ -395,7 +401,9 @@ class ExtrusionBrowser implements Observable {
       }
       return changed;
     }
-    var id:String, cutLength:Float, mate:Null<ExtrusionSlotMate> = null;
+    var id:String;
+    var cutLength:Float;
+    var mate:Null<ExtrusionSlotMate> = null;
     if (repeat) {
       final previous = last;
       if (previous == null) throw "Insert a library part before repeating it";
@@ -461,7 +469,9 @@ class ExtrusionBrowser implements Observable {
   public function preview(?scene:EditorScene):Null<Mesh> {
     if (mountEnabled) {
       if (scene == null) return null;
-      final spec = mountSpec(scene), parent = scene.extrusionPlacement.target(spec.parent), part = accessory();
+      final spec = mountSpec(scene);
+      final parent = scene.extrusionPlacement.target(spec.parent);
+      final part = accessory();
       final key = "mount:" + mountExistingId + ":" + selectedId + ":" + ExtrusionMount.encode(spec) + ":"
         + parent.member.section.spec.designation + ":" + parent.member.length;
       return built(key, () -> {
@@ -472,7 +482,8 @@ class ExtrusionBrowser implements Observable {
     }
     final selected = selection();
     if (selected == null) return null;
-    var id = selected.id, cutLength:Float;
+    final id = selected.id;
+    var cutLength:Float;
     try cutLength = selected.kind == "profile" ? length() : 100 catch (_:Exception) return null;
     return built(id + ":" + cutLength, () -> {
       final part = ExtrusionLibrary.component(id, cutLength).geometry();

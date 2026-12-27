@@ -12,18 +12,10 @@ class MachineBinding {
   public var spindleDrive:Null<SpindleDriveBinding> = null;
   public var gearFollowers:Array<String> = [];
   public var gearJointIds:Array<String> = [];
-  public var gearEncoders:Map<String, GearEncoderTiming> = new Map();
-  public final channels:ToolpathChannels;
-  public final heaters:Map<String, HeaterBinding> = new Map<String, HeaterBinding>();
-  public final frameId:String;
-  public final xAxisId:String;
-  public final yAxisId:String;
-  public final zAxisId:String;
+  public var gearEncoders:Map<String, GearEncoderTiming> = Map();
+  public final heaters:Map<String, HeaterBinding> = Map<String, HeaterBinding>();
   /** Point-machine tip speed, or maximum guide speed for a wire machine. */
   public final rapidSpeed:Float;
-  public final positionTolerance:Float;
-  public final orientationTolerance:Float;
-  public final maxBlendTurnAngleRadians:Float;
   public private(set) var travel:Null<TravelEnvelope> = null;
   /**
     The acceleration the machine gives in the XY plane, metres per second squared: what bounds the speed of a rounded
@@ -44,15 +36,15 @@ class MachineBinding {
   /** Four tower axes instead of the XYZ controlled point. */
   public private(set) var wire:Null<WireBinding> = null;
 
-  public function new(frameId:String,
-      xAxisId:String,
-      yAxisId:String,
-      zAxisId:String,
+  public function new(public final frameId:String,
+      public final xAxisId:String,
+      public final yAxisId:String,
+      public final zAxisId:String,
       rapidSpeed:Float,
-      channels:ToolpathChannels,
-      positionTolerance:Float = 0.0005,
-      orientationTolerance:Float = 0.02,
-      maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0) {
+      public final channels:ToolpathChannels,
+      public final positionTolerance:Float = 0.0005,
+      public final orientationTolerance:Float = 0.02,
+      public final maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0) {
     if (frameId == null || frameId == "" || xAxisId == null || yAxisId == null
       || zAxisId == null || xAxisId == "" || yAxisId == "" || zAxisId == "" || xAxisId == yAxisId
       || xAxisId == zAxisId || yAxisId == zAxisId) {
@@ -65,22 +57,14 @@ class MachineBinding {
       throw "machine binding needs positive speed and tolerances";
     }
     if (channels == null) throw "machine binding needs its controller channels";
-    this.channels = channels;
-    this.frameId = frameId;
-    this.xAxisId = xAxisId;
-    this.yAxisId = yAxisId;
-    this.zAxisId = zAxisId;
     this.rapidSpeed = rapidSpeed;
-    this.positionTolerance = positionTolerance;
-    this.orientationTolerance = orientationTolerance;
-    this.maxBlendTurnAngleRadians = maxBlendTurnAngleRadians;
   }
 
   public static function forWire(frameId:String, wire:WireBinding, rapidSpeed:Float, channels:ToolpathChannels,
       positionTolerance:Float = 0.0005, orientationTolerance:Float = 0.02):MachineBinding {
     if (wire == null) throw "Wire machine needs its four-axis binding";
     // The XYZ names belong only to point bindings. Wire bindings use axisIds.
-    var result = new MachineBinding(frameId, wire.axisIds[0], wire.axisIds[1], wire.axisIds[2], rapidSpeed, channels,
+    final result = MachineBinding(frameId, wire.axisIds[0], wire.axisIds[1], wire.axisIds[2], rapidSpeed, channels,
       positionTolerance, orientationTolerance);
     result.setWire(wire);
     return result;

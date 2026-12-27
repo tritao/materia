@@ -29,7 +29,7 @@ class BimEditorProjectionTests {
   }
 
   static function propertyValue(element:cadkit.parametric.Element, name:String):Bool {
-    var property = element.property(name);
+    final property = element.property(name);
     if (property == null) throw "missing property " + name;
     return cast(property.value, Bool);
   }
@@ -69,13 +69,13 @@ class BimEditorProjectionTests {
     scoped var temp = std.fs.TempDir.create().unwrap();
     final path = temp.path.join("services.hxon").toString();
     std.fs.Files.writeText(path, SERVICES).unwrap();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
-    final editing = session.architecture ?? throw new Exception("Missing building");
+    final editing = session.architecture ?? throw Exception("Missing building");
     final scene = session.scene;
     function at(id:String):projectkit.scene.SceneObjectData
-      return scene.records().find(r -> r.id == id) ?? throw new Exception("Missing 3D object " + id);
+      return scene.records().find(r -> r.id == id) ?? throw Exception("Missing 3D object " + id);
     function count():Int
       return scene.records().count(r -> r.id.contains(":derived:segment/") || r.id.startsWith("hxon:p"));
     function placed(id:String, x:Float, y:Float, z:Float, message:String):Void {
@@ -90,7 +90,8 @@ class BimEditorProjectionTests {
     placed("hxon:r1:derived:segment/1", 3.9, 1, 1.45, "a run on a wall");
     placed("hxon:r1:derived:segment/2", 3.4, 1.5, 2.4, "a run from another point");
     placed("hxon:r2:derived:segment/1", 11, 2.5, 5.4, "a run in a polygon room");
-    final riser = at("hxon:r1:derived:segment/1"), slanted = at("hxon:r1:derived:segment/2");
+    final riser = at("hxon:r1:derived:segment/1");
+    final slanted = at("hxon:r1:derived:segment/2");
     check(Math.abs(riser.width - 0.025) + Math.abs(riser.height - 0.025) + Math.abs(riser.depth - 1.9) < 1e-6,
       "the riser has the run's diameter and length");
     check(slanted.width > 1 && slanted.width < 1.025 && Math.abs(slanted.depth - 0.025) < 1e-6, "a run can be oblique");
@@ -131,8 +132,8 @@ class BimEditorProjectionTests {
 
     // The tree lists every run with its points, and a point can be inspected.
     final ids = [for (r in scene.records()) r.id];
-    final tree = new app.editor.bim.ArchitectureHierarchy(() -> editing.plan.building, () -> editing.shownServices())
-      .build(ids, id -> at(id).label) ?? throw new Exception("Missing tree");
+    final tree = app.editor.bim.ArchitectureHierarchy(() -> editing.plan.building, () -> editing.shownServices())
+      .build(ids, id -> at(id).label) ?? throw Exception("Missing tree");
     check(tree.children["arch:service:r1"]?.join(",")
       == "hxon:p2,hxon:r1:derived:segment/1,hxon:p3,hxon:r1:derived:segment/2,hxon:p4",
       "a run lists its points in order");
@@ -144,7 +145,8 @@ class BimEditorProjectionTests {
     }
 
     // Hiding them leaves the building, the plan and the file alone.
-    final before = scene.records().length, source = editing.accepted;
+    final before = scene.records().length;
+    final source = editing.accepted;
     editing.toggleServices();
     check(count() == 0 && scene.records().length == before - 12, "hide the routes");
     check(editing.create(editing.plan.setLength("a0", "width", 3800)) && count() == 0,
@@ -160,14 +162,14 @@ class BimEditorProjectionTests {
   }
 
   static function cadInspectorDescriptors():Void {
-    final cad = new Document(null, false);
+    final cad = Document(null, false);
     defer cad.close();
     final level = cad.createLevel("Base", 0);
     final elem = cad.createObject("Wall");
     elem.setProperty(TypedProperty.boolean("bim.loadBearing", true));
     elem.setProperty(TypedProperty.quantity("bim.designThickness", QuantityKind.Length, 200, "mm"));
     elem.setProperty(TypedProperty.token("bim.material", "masonry", "bim.material"));
-    elem.setProperty(TypedProperty.elementReference("bim.baseLevel", new ElementReference(cad.id, level.id)));
+    elem.setProperty(TypedProperty.elementReference("bim.baseLevel", ElementReference(cad.id, level.id)));
 
     final properties = BimInspectorDescriptors.forElement(elem);
     final loadBearing = descriptor(properties, ":property:bim.loadBearing");
@@ -177,8 +179,8 @@ class BimEditorProjectionTests {
     check(loadBearing.type == PropertyType.Bool && thickness.type == PropertyType.Float
       && thickness.unit == "mm" && material.type == PropertyType.Text && levelReference.readOnly,
       "generic property inspector maps typed values and persistent references to suitable editors");
-    final editorDocument = new EditorDocument("bim-inspector-test");
-    final binding = new PropertyBinding(loadBearing, new CommandContext(editorDocument));
+    final editorDocument = EditorDocument("bim-inspector-test");
+    final binding = PropertyBinding(loadBearing, CommandContext(editorDocument));
     switch binding.apply(PropertyValue.Bool(false)) {
       case PropertyEditResult.Applied:
       default:
@@ -196,7 +198,7 @@ class BimEditorProjectionTests {
         DefinitionInput.integer("count", 2),
         DefinitionInput.token("detail", "preview", ["preview", "envelope"])
       ],
-      [new DefinitionOutput("body", DefinitionOutput.Geometry)]);
+      [DefinitionOutput("body", DefinitionOutput.Geometry)]);
     final typedDescriptors = BimInspectorDescriptors.forDefinition(typedDefinition);
     final boolInput = descriptor(typedDescriptors, ":input:enabled");
     final countInput = descriptor(typedDescriptors, ":input:count");
@@ -204,9 +206,9 @@ class BimEditorProjectionTests {
     check(boolInput.type == PropertyType.Bool
       && countInput.type == PropertyType.Int && tokenInput.type == PropertyType.Enum && tokenInput.options.length == 2,
       "typed inputs select checkbox, integer, and dropdown editors");
-    new PropertyBinding(boolInput, new CommandContext(editorDocument)).apply(PropertyValue.Bool(false));
-    new PropertyBinding(countInput, new CommandContext(editorDocument)).apply(PropertyValue.Int(3));
-    new PropertyBinding(tokenInput, new CommandContext(editorDocument)).apply(PropertyValue.Enum("envelope"));
+    PropertyBinding(boolInput, CommandContext(editorDocument)).apply(PropertyValue.Bool(false));
+    PropertyBinding(countInput, CommandContext(editorDocument)).apply(PropertyValue.Int(3));
+    PropertyBinding(tokenInput, CommandContext(editorDocument)).apply(PropertyValue.Enum("envelope"));
     check(typedDefinition.input("enabled").defaultValue == false
       && typedDefinition.input("count").defaultValue == 3 && typedDefinition.input("detail").defaultValue == "envelope",
       "typed inspector edits definition inputs");

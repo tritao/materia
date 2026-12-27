@@ -30,7 +30,7 @@ class StockSimulationKind implements ObjectKindProvider {
   public function supportsSketchEdit():Bool return false;
   public function isPrimitive():Bool return false;
 
-  public function createDefaultRecord(id:String):SceneObjectData return new SceneObjectData {
+  public function createDefaultRecord(id:String):SceneObjectData return SceneObjectData {
     id,
     label = "Stock simulation",
     type = StockSimulationSession.KIND,
@@ -56,10 +56,10 @@ class StockSimulationKind implements ObjectKindProvider {
   public function commands(scene:EditorScene, id:String):Array<String> return [];
 
   public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> {
-    var result:Array<PropertyDescriptor> = [];
-    var session = scene.stockSimulation(id);
+    final result:Array<PropertyDescriptor> = [];
+    final session = scene.stockSimulation(id);
 
-    var timeline = options(false);
+    final timeline = options(false);
     timeline.minimum = 0;
     timeline.maximum = session.moveCount();
     timeline.step = 1;
@@ -69,7 +69,7 @@ class StockSimulationKind implements ObjectKindProvider {
       default:
         "Timeline position requires a whole number of moves";
     };
-    result.push(new PropertyDescriptor(prefix + "stock-timeline", "Moves cut",
+    result.push(PropertyDescriptor(prefix + "stock-timeline", "Moves cut",
       PropertyType.Int, () -> PropertyValue.Int(scene.stockSimulation(id).position()), (_,
       value) -> switch value {
         case PropertyValue.Int(position):
@@ -78,10 +78,10 @@ class StockSimulationKind implements ObjectKindProvider {
           throw "Timeline position requires a whole number of moves";
       }, timeline));
 
-    var colouring = options(false);
+    final colouring = options(false);
     colouring.options = [
-      new PropertyOption("operation", "Operation"),
-      new PropertyOption("deviation", "Deviation from part")
+      PropertyOption("operation", "Operation"),
+      PropertyOption("deviation", "Deviation from part")
     ];
     colouring.validator = (_, value) -> switch value {
       case PropertyValue.Enum("operation" | "deviation"):
@@ -89,7 +89,7 @@ class StockSimulationKind implements ObjectKindProvider {
       default:
         "Colour by operation or deviation";
     };
-    result.push(new PropertyDescriptor(prefix + "stock-colouring", "Colour by",
+    result.push(PropertyDescriptor(prefix + "stock-colouring", "Colour by",
       PropertyType.Enum, () -> PropertyValue.Enum(scene.stockSimulation(id).colorBy), (_,
       value) -> switch value {
         case PropertyValue.Enum(mode):
@@ -99,12 +99,12 @@ class StockSimulationKind implements ObjectKindProvider {
       }, colouring));
 
     result.push(readOnly(prefix + "stock-picked", "Picked surface", () -> {
-      var simulation = scene.stockSimulation(id);
-      var move = simulation.picked;
+      final simulation = scene.stockSimulation(id);
+      final move = simulation.picked;
       return move == null ? "Click the stock to name the move that cut it" : simulation.describe(move);
     }));
     result.push(readOnly(prefix + "stock-program", "Program", () -> {
-      var simulation = scene.stockSimulation(id);
+      final simulation = scene.stockSimulation(id);
       return '${simulation.moveCount()} moves, ${simulation.gcode.length} G-code lines';
     }));
     result.push(readOnly(prefix + "stock-rapids",
@@ -120,14 +120,14 @@ class StockSimulationKind implements ObjectKindProvider {
   }
 
   static function options(history:Bool):PropertyDescriptorOptions {
-    var result = new PropertyDescriptorOptions {category = "Simulation", recordHistory = history};
+    final result = PropertyDescriptorOptions {category = "Simulation", recordHistory = history};
     return result;
   }
 
   static function readOnly(id:String, label:String, text:() -> String):PropertyDescriptor {
-    var settings = options(false);
+    final settings = options(false);
     settings.readOnly = true;
-    return new PropertyDescriptor(id,
+    return PropertyDescriptor(id,
       label,
       PropertyType.Text,
       () -> PropertyValue.Text(text()),

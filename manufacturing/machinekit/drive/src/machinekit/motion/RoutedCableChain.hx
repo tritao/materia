@@ -13,18 +13,13 @@ import materia.assembly.AssemblyFrames as F;
 /** Initial routed chain body. The machine owns the axis coordinate and asks
  * the source chain for posed geometry when updating its preview. */
 class RoutedCableChain extends MachineComponent {
-  public final chain:CableChain;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
-  public final fixedHost:String;
-  public final movingHost:String;
-  public final axis:String;
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final endConnector:String;
-  public final positionOffset:Float;
-  public function new(chain:CableChain,
-      fixedHost:String = "fixedHost",
-      movingHost:String = "movingHost",
-      axis:String = "x",
-      positionOffset:Float = 0) {
+  public function new(public final chain:CableChain,
+      public final fixedHost:String = "fixedHost",
+      public final movingHost:String = "movingHost",
+      public final axis:String = "x",
+      public final positionOffset:Float = 0) {
     super(chain.designation + "-ROUTED",
       chain.description,
       chain.materialSpec(),
@@ -33,11 +28,6 @@ class RoutedCableChain extends MachineComponent {
       fixedHost).setToken("movingHost", movingHost).setToken("axis", axis).setNumber("positionOffset",
       positionOffset));
     chain.movingFrame(positionOffset);
-    this.positionOffset = positionOffset;
-    this.chain = chain;
-    this.fixedHost = fixedHost;
-    this.movingHost = movingHost;
-    this.axis = axis;
     this.endConnector = "chain-" + axis + "-end";
     addFacet(EngineeringMetadata.assumed(""));
     addConnector("fixed", Mount, F.identity());
@@ -52,22 +42,22 @@ class RoutedCableChain extends MachineComponent {
         P.text("axis", "x"),
         P.length("positionOffset", 0)
       ]);
-      return new ComponentType("machinekit.motion.routed-cable-chain", inputs, v -> {
-        var cv = new ComponentValues();
+      return ComponentType("machinekit.motion.routed-cable-chain", inputs, v -> {
+        final cv = ComponentValues();
         for (p in CableChain.recipeType().parameters()) {
-          var val = v.get(p.name);
+          final val = v.get(p.name);
           if (val != null) cv.set(p.name, val);
         }
-        return new RoutedCableChain(new CableChain(cv),
+        return RoutedCableChain(CableChain(cv),
           v.token("fixedHost"),
           v.token("movingHost"),
           v.token("axis"),
           v.number("positionOffset"));
       }, false, false, ["fixedHost", "movingHost", "axis", "positionOffset"])
         .numbered(CableChain.partNumber).procured(_ -> Buy(null, null, null)).requiring(v -> {
-        var cv = new ComponentValues();
+        final cv = ComponentValues();
         for (p in CableChain.recipeType().parameters()) {
-          var val = v.get(p.name);
+          final val = v.get(p.name);
           if (val != null) cv.set(p.name, val);
         }
         return CableChain.recipeType().requirements(cv);

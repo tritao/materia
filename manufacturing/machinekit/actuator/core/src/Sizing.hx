@@ -67,11 +67,11 @@ class Sizing {
    * - Thermal rise solves the exact periodic first-order ODE with linear copper resistance scaling.
    */
   public static function evaluate(spec:JointSpec, c:ActuatorCandidate):SizingResult {
-    var m = c.motor;
-    var r = c.reducer;
-    var ratio = r.ratio.value;
-    var etaVal = r.efficiency(spec.ratedTorqueNm, spec.speedAtRatedRpm * ratio);
-    var eta = etaVal.value;
+    final m = c.motor;
+    final r = c.reducer;
+    final ratio = r.ratio.value;
+    final etaVal = r.efficiency(spec.ratedTorqueNm, spec.speedAtRatedRpm * ratio);
+    final eta = etaVal.value;
     if (!(eta > 0 && eta <= 1)) throw "invalid efficiency";
     if (!(c.motorRatedOperatingSpeedRpm.value > 0 && Math.isFinite(c.motorRatedOperatingSpeedRpm.value)))
       throw "invalid rated operating speed";
@@ -80,30 +80,30 @@ class Sizing {
       throw "invalid candidate length";
     }
 
-    var rated = Math.min(r.ratedTorqueNm.value, m.ratedTorqueNm.value * ratio * eta);
-    var ratedVal = Values.derived(rated, [r.ratedTorqueNm.basis, m.ratedTorqueNm.basis, r.ratio.basis, etaVal.basis]);
-    var peak = Math.min(r.peakTorqueNm.value, m.peakTorqueNm.value * ratio * eta);
-    var peakVal = Values.derived(peak, [r.peakTorqueNm.basis, m.peakTorqueNm.basis, r.ratio.basis, etaVal.basis]);
+    final rated = Math.min(r.ratedTorqueNm.value, m.ratedTorqueNm.value * ratio * eta);
+    final ratedVal = Values.derived(rated, [r.ratedTorqueNm.basis, m.ratedTorqueNm.basis, r.ratio.basis, etaVal.basis]);
+    final peak = Math.min(r.peakTorqueNm.value, m.peakTorqueNm.value * ratio * eta);
+    final peakVal = Values.derived(peak, [r.peakTorqueNm.basis, m.peakTorqueNm.basis, r.ratio.basis, etaVal.basis]);
 
-    var voltageSpeed = MotorModel.speedRpm(m, rated / (ratio * eta)) / ratio;
-    var voltageSpeedVal = Values.derived(voltageSpeed, [
+    final voltageSpeed = MotorModel.speedRpm(m, rated / (ratio * eta)) / ratio;
+    final voltageSpeedVal = Values.derived(voltageSpeed, [
       m.input.busVoltageV.basis, m.ktNmPerA.basis, m.hotResistanceOhm.basis, m.inductanceH.basis,
       ratedVal.basis, r.ratio.basis, etaVal.basis
     ]);
-    var speed = Math.min(voltageSpeed, c.motorRatedOperatingSpeedRpm.value / ratio);
-    var speedVal = Values.derived(speed, [voltageSpeedVal.basis, c.motorRatedOperatingSpeedRpm.basis, r.ratio.basis]);
+    final speed = Math.min(voltageSpeed, c.motorRatedOperatingSpeedRpm.value / ratio);
+    final speedVal = Values.derived(speed, [voltageSpeedVal.basis, c.motorRatedOperatingSpeedRpm.basis, r.ratio.basis]);
 
-    var reqVoltageSpeed = MotorModel.speedRpm(m, spec.ratedTorqueNm / (ratio * eta)) / ratio;
-    var requiredSpeed = Math.min(reqVoltageSpeed, c.motorRatedOperatingSpeedRpm.value / ratio);
-    var requiredSpeedVal = Values.derived(requiredSpeed, [
+    final reqVoltageSpeed = MotorModel.speedRpm(m, spec.ratedTorqueNm / (ratio * eta)) / ratio;
+    final requiredSpeed = Math.min(reqVoltageSpeed, c.motorRatedOperatingSpeedRpm.value / ratio);
+    final requiredSpeedVal = Values.derived(requiredSpeed, [
       m.input.busVoltageV.basis, m.ktNmPerA.basis, m.hotResistanceOhm.basis, m.inductanceH.basis,
       r.ratio.basis, etaVal.basis, c.motorRatedOperatingSpeedRpm.basis
     ]);
 
-    var mass = m.input.massKg.value + r.massKg.value + c.additionalMassKg.value;
-    var massVal = Values.derived(mass, [m.input.massKg.basis, r.massKg.basis, c.additionalMassKg.basis]);
-    var inertia = (m.rotorInertiaKgM2.value + r.inertiaInputKgM2.value) * ratio * ratio;
-    var inertiaVal = Values.derived(inertia, [m.rotorInertiaKgM2.basis, r.inertiaInputKgM2.basis, r.ratio.basis]);
+    final mass = m.input.massKg.value + r.massKg.value + c.additionalMassKg.value;
+    final massVal = Values.derived(mass, [m.input.massKg.basis, r.massKg.basis, c.additionalMassKg.basis]);
+    final inertia = (m.rotorInertiaKgM2.value + r.inertiaInputKgM2.value) * ratio * ratio;
+    final inertiaVal = Values.derived(inertia, [m.rotorInertiaKgM2.basis, r.inertiaInputKgM2.basis, r.ratio.basis]);
 
     var stackedLen:Float;
     var radialNestOk = true;
@@ -117,11 +117,11 @@ class Sizing {
         radialNestOk = r.envelope.outerDiameterMm.value <= m.input.innerBoreMm.value
           || m.outerDiameterMm.value <= r.envelope.boreMm.value;
     }
-    var stackedLenVal = Values.derived(stackedLen, [
+    final stackedLenVal = Values.derived(stackedLen, [
       m.input.lengthMm.basis, r.envelope.lengthMm.basis, c.brakeLengthMm.basis, c.additionalLengthMm.basis
     ]);
 
-    var failures:Array<String> = [];
+    final failures:Array<String> = [];
     if (rated < spec.ratedTorqueNm) addFailure(failures, "rated torque");
     if (peak < spec.peakTorqueNm) addFailure(failures, "peak torque");
     if (r.shockTorqueNm.value < spec.shockTorqueNm) addFailure(failures, "shock torque");
@@ -153,36 +153,36 @@ class Sizing {
     }
 
     if (spec.dutyProfile.length == 0) throw "empty duty profile";
-    var r20 = m.resistance20COhm.value;
-    var alpha = m.input.copperTempCoeffPerK.value;
-    var tAmb = m.input.ambientTempC.value;
-    var rAmb = MotorModel.resistanceAtTemp(m, tAmb);
-    var rTh = m.input.windingToHousingKPerW.value;
-    var tau = m.input.thermalTimeConstantS.value;
-    var vMax = m.input.busVoltageV.value / Math.sqrt(6.0);
+    final r20 = m.resistance20COhm.value;
+    final alpha = m.input.copperTempCoeffPerK.value;
+    final tAmb = m.input.ambientTempC.value;
+    final rAmb = MotorModel.resistanceAtTemp(m, tAmb);
+    final rTh = m.input.windingToHousingKPerW.value;
+    final tau = m.input.thermalTimeConstantS.value;
+    final vMax = m.input.busVoltageV.value / Math.sqrt(6.0);
 
     var decay = 1.0;
     var offset = 0.0;
     var sumI2t = 0.0;
     var duration = 0.0;
     var dutyPeakCurrent = 0.0;
-    var dutyEtaBases:Array<Basis> = [];
-    var segTorque:Array<Float> = [];
-    var segCurrent:Array<Float> = [];
-    var segA:Array<Float> = [];
-    var segB:Array<Float> = [];
+    final dutyEtaBases:Array<Basis> = [];
+    final segTorque:Array<Float> = [];
+    final segCurrent:Array<Float> = [];
+    final segA:Array<Float> = [];
+    final segB:Array<Float> = [];
 
     for (sample in spec.dutyProfile) {
       if (!(sample.durationS > 0)) throw "invalid duty duration";
-      var eVal = r.efficiency(Math.abs(sample.torqueNm), Math.abs(sample.speedRpm) * ratio);
-      var e = eVal.value;
+      final eVal = r.efficiency(Math.abs(sample.torqueNm), Math.abs(sample.speedRpm) * ratio);
+      final e = eVal.value;
       if (!(e > 0 && e <= 1)) throw "invalid efficiency";
       dutyEtaBases.push(eVal.basis);
 
-      var isRegen = sample.torqueNm * sample.speedRpm < 0;
-      var motorTorque = isRegen ? (sample.torqueNm * e / ratio) : (sample.torqueNm / (ratio * e));
-      var current = Math.abs(motorTorque) / m.ktNmPerA.value;
-      var motorSpeedRpm = sample.speedRpm * ratio;
+      final isRegen = sample.torqueNm * sample.speedRpm < 0;
+      final motorTorque = isRegen ? (sample.torqueNm * e / ratio) : (sample.torqueNm / (ratio * e));
+      final current = Math.abs(motorTorque) / m.ktNmPerA.value;
+      final motorSpeedRpm = sample.speedRpm * ratio;
 
       if (current > m.input.maxPhaseCurrentRmsA.value || current > spec.maxPhaseCurrentRmsA)
         addFailure(failures, "duty current");
@@ -196,9 +196,9 @@ class Sizing {
       if (MotorModel.phaseVoltageRms(m, motorTorque, motorSpeedRpm) > vMax)
         addFailure(failures, "duty speed voltage");
 
-      var beta = 3.0 * current * current * r20 * alpha * rTh;
-      var gamma = (1.0 - beta) / tau;
-      var u = 3.0 * current * current * rAmb * rTh / tau;
+      final beta = 3.0 * current * current * r20 * alpha * rTh;
+      final gamma = (1.0 - beta) / tau;
+      final u = 3.0 * current * current * rAmb * rTh / tau;
       var a:Float;
       var b:Float;
       if (Math.abs(gamma * sample.durationS) > 1e-9) {
@@ -226,23 +226,23 @@ class Sizing {
       maxTemp = Math.POSITIVE_INFINITY;
       addFailure(failures, "duty thermal overrun");
       for (idx in 0...spec.dutyProfile.length) {
-        var sample = spec.dutyProfile[idx];
-        var mechW = segTorque[idx] * (sample.speedRpm * ratio * 2.0 * Math.PI / 60.0);
-        var pCuAmb = 3.0 * segCurrent[idx] * segCurrent[idx] * rAmb;
-        var busW = mechW + pCuAmb;
+        final sample = spec.dutyProfile[idx];
+        final mechW = segTorque[idx] * (sample.speedRpm * ratio * 2.0 * Math.PI / 60.0);
+        final pCuAmb = 3.0 * segCurrent[idx] * segCurrent[idx] * rAmb;
+        final busW = mechW + pCuAmb;
         if (busW < 0 && -busW > peakRegenW) peakRegenW = -busW;
       }
     } else {
       var temp = offset / (1.0 - decay);
       maxTemp = temp;
       for (idx in 0...spec.dutyProfile.length) {
-        var sample = spec.dutyProfile[idx];
-        var nextTemp = temp * segA[idx] + segB[idx];
+        final sample = spec.dutyProfile[idx];
+        final nextTemp = temp * segA[idx] + segB[idx];
         // Use the cooler endpoint of the segment for lower copper loss (conservative peak regen to bus).
-        var rSeg = MotorModel.resistanceAtTemp(m, tAmb + Math.min(temp, nextTemp));
-        var mechW = segTorque[idx] * (sample.speedRpm * ratio * 2.0 * Math.PI / 60.0);
-        var pCuMin = 3.0 * segCurrent[idx] * segCurrent[idx] * rSeg;
-        var busW = mechW + pCuMin;
+        final rSeg = MotorModel.resistanceAtTemp(m, tAmb + Math.min(temp, nextTemp));
+        final mechW = segTorque[idx] * (sample.speedRpm * ratio * 2.0 * Math.PI / 60.0);
+        final pCuMin = 3.0 * segCurrent[idx] * segCurrent[idx] * rSeg;
+        final busW = mechW + pCuMin;
         if (busW < 0 && -busW > peakRegenW) peakRegenW = -busW;
         temp = nextTemp;
         if (temp > maxTemp) maxTemp = temp;
@@ -250,16 +250,16 @@ class Sizing {
       if (maxTemp > m.input.maxWindingRiseK.value) addFailure(failures, "duty thermal overrun");
     }
 
-    var dutyEtaBasis = Values.weakest(dutyEtaBases);
-    var dutyCurrentBases = [r.ratio.basis, dutyEtaBasis, m.ktNmPerA.basis];
-    var dutyRmsVal = Values.derived(Math.sqrt(sumI2t / duration), dutyCurrentBases);
-    var dutyPeakIVal = Values.derived(dutyPeakCurrent, dutyCurrentBases);
-    var dutyThermalBases = dutyCurrentBases.concat([
+    final dutyEtaBasis = Values.weakest(dutyEtaBases);
+    final dutyCurrentBases = [r.ratio.basis, dutyEtaBasis, m.ktNmPerA.basis];
+    final dutyRmsVal = Values.derived(Math.sqrt(sumI2t / duration), dutyCurrentBases);
+    final dutyPeakIVal = Values.derived(dutyPeakCurrent, dutyCurrentBases);
+    final dutyThermalBases = dutyCurrentBases.concat([
       m.resistance20COhm.basis, m.input.copperTempCoeffPerK.basis,
       m.input.ambientTempC.basis, m.input.windingToHousingKPerW.basis, m.input.thermalTimeConstantS.basis
     ]);
-    var dutyPeakRiseVal = Values.derived(maxTemp, dutyThermalBases);
-    var dutyRegenVal = Values.derived(peakRegenW, dutyThermalBases);
+    final dutyPeakRiseVal = Values.derived(maxTemp, dutyThermalBases);
+    final dutyRegenVal = Values.derived(peakRegenW, dutyThermalBases);
 
     return {
       ratedTorqueNm: ratedVal,

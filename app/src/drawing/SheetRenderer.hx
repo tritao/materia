@@ -29,19 +29,21 @@ class SheetRenderer {
       switch marks[index] {
         case Polygon(points, ink, stroke):
           if (points.length < 3) continue;
-          final path = new PathBuilder();
+          final path = PathBuilder();
           path.moveTo(left + points[0].x * scale, top + points[0].y * scale);
           for (i in 1...points.length) path.lineTo(left + points[i].x * scale, top + points[i].y * scale);
           final shape = path.close().build();
           canvas.fillTransient(shape, parseHex(ink));
           if (stroke > 0) canvas.strokeTransient(shape, parseHex(Sheet.dark), Math.max(0.6, stroke * scale));
         case Box(x, y, w, h, ink, stroke):
-          final r = new Rect(left + x * scale, top + y * scale, w * scale, h * scale);
+          final r = Rect(left + x * scale, top + y * scale, w * scale, h * scale);
           if (ink != "none" && ink != "") canvas.fillRect(r, parseHex(ink));
           if (stroke > 0) canvas.drawRectBorder(r, Math.max(0.6, stroke * scale), parseHex(Sheet.dark));
         case Line(x, y, u, v, ink, stroke):
-          final x0 = left + x * scale, y0 = top + y * scale;
-          final x1 = left + u * scale, y1 = top + v * scale;
+          final x0 = left + x * scale;
+          final y0 = top + y * scale;
+          final x1 = left + u * scale;
+          final y1 = top + v * scale;
           final sw = Math.max(0.6, stroke * scale);
           final c = parseHex(ink);
           final dash = style?.dashArray;
@@ -49,7 +51,7 @@ class SheetRenderer {
             strokeDashed(canvas, x0, y0, x1, y1, dash, scale, c, sw);
           }
           else {
-            final path = new PathBuilder();
+            final path = PathBuilder();
             path.moveTo(x0, y0).lineTo(x1, y1);
             canvas.strokeTransient(path.build(), c, sw);
           }
@@ -57,9 +59,11 @@ class SheetRenderer {
           final fillHex = style?.fill;
           final hasFill = fillHex != null && fillHex != "" && fillHex != "none";
           if (Math.isFinite(r) && r > 1e-6 && (stroke > 0 || hasFill)) {
-            final px = left + cx * scale, py = top + cy * scale, pr = r * scale;
+            final px = left + cx * scale;
+            final py = top + cy * scale;
+            final pr = r * scale;
             if (hasFill && fillHex != null) {
-              final fillPath = new PathBuilder();
+              final fillPath = PathBuilder();
               appendArcBezier(fillPath, px, py, pr, 0.0, Math.PI * 2.0, true);
               canvas.fillTransient(fillPath.close().build(), parseHex(fillHex));
             }
@@ -72,7 +76,9 @@ class SheetRenderer {
           }
         case Arc(cx, cy, r, startDeg, sweepDeg, ink, stroke):
           if (Math.isFinite(r) && r > 1e-6 && Math.isFinite(startDeg) && Math.isFinite(sweepDeg) && stroke > 0) {
-            final px = left + cx * scale, py = top + cy * scale, pr = r * scale;
+            final px = left + cx * scale;
+            final py = top + cy * scale;
+            final pr = r * scale;
             final sw = Math.max(0.6, stroke * scale);
             final c = parseHex(ink);
             final dash = style?.dashArray;
@@ -107,18 +113,20 @@ class SheetRenderer {
 
   static function strokeDashed(canvas:Canvas, x0:Float, y0:Float, x1:Float, y1:Float, dashSpec:String,
       scale:Float, color:Color, strokeWidth:Float):Void {
-    final dx = x1 - x0, dy = y1 - y0;
+    final dx = x1 - x0;
+    final dy = y1 - y0;
     final len = Math.sqrt(dx * dx + dy * dy);
     if (len < 1e-4) return;
     final pattern = parseDashPattern(dashSpec, scale);
     if (pattern.length < 2) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       path.moveTo(x0, y0).lineTo(x1, y1);
       canvas.strokeTransient(path.build(), color, strokeWidth);
       return;
     }
-    final ux = dx / len, uy = dy / len;
-    final path = new PathBuilder();
+    final ux = dx / len;
+    final uy = dy / len;
+    final path = PathBuilder();
     var pos = 0.0;
     var idx = 0;
     var drawOn = true;
@@ -148,10 +156,14 @@ class SheetRenderer {
     for (i in 0...segments) {
       final t0 = startRad + step * i;
       final t1 = t0 + step;
-      final cos0 = Math.cos(t0), sin0 = Math.sin(t0);
-      final cos1 = Math.cos(t1), sin1 = Math.sin(t1);
-      final x0 = cx + cos0 * r, y0 = cy + sin0 * r;
-      final x3 = cx + cos1 * r, y3 = cy + sin1 * r;
+      final cos0 = Math.cos(t0);
+      final sin0 = Math.sin(t0);
+      final cos1 = Math.cos(t1);
+      final sin1 = Math.sin(t1);
+      final x0 = cx + cos0 * r;
+      final y0 = cy + sin0 * r;
+      final x3 = cx + cos1 * r;
+      final y3 = cy + sin1 * r;
       path.cubicTo(x0 - alpha * r * sin0,
         y0 + alpha * r * cos0,
         x3 + alpha * r * sin1,
@@ -169,7 +181,7 @@ class SheetRenderer {
     final sweepRad = clampedSweep * Math.PI / 180.0;
     final pattern = dashSpec != null && dashSpec != "" ? parseDashPattern(dashSpec, scale) : [];
     if (pattern.length < 2) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       appendArcBezier(path, cx, cy, r, startRad, sweepRad, true);
       if (Math.abs(clampedSweep) >= 359.999) path.close();
       canvas.strokeTransient(path.build(), color, strokeWidth);
@@ -177,7 +189,7 @@ class SheetRenderer {
     }
     final totalLen = r * Math.abs(sweepRad);
     final dir = sweepRad >= 0.0 ? 1.0 : -1.0;
-    final path = new PathBuilder();
+    final path = PathBuilder();
     var pos = 0.0;
     var idx = 0;
     var drawOn = true;

@@ -22,12 +22,12 @@ typedef ProximitySwitchSpec = {
 
 /** Assumed generic M8/M12 inductive sensor envelope, with an explicit sensing gap. */
 class ProximitySwitch extends MachineComponent implements SwitchPart {
-  static final table = new machinekit.cache.Once<Catalog<ProximitySwitchSpec>>();
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final table = machinekit.cache.Once<Catalog<ProximitySwitchSpec>>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final spec:ProximitySwitchSpec;
 
   public static function catalog():Catalog<ProximitySwitchSpec> {
-    return table.get(() -> new Catalog("assumed inductive switch",
+    return table.get(() -> Catalog("assumed inductive switch",
       s -> s.designation,
       [
         {
@@ -58,7 +58,7 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
   }
 
   public function new(designation:String = "GENERIC-INDUCTIVE-M8") {
-    var row = catalog().get(designation);
+    final row = catalog().get(designation);
     super(designation, "Assumed generic inductive proximity switch", "steel");
     spec = row;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
@@ -72,12 +72,12 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
   public function switchHysteresis():Float return spec.hysteresis;
   public function switchRepeatability():Float return spec.repeatability;
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.proximity-switch",
+    return recipe.get(() -> ComponentType("machinekit.motion.proximity-switch",
       [ComponentRecipeSupport.catalog("designation", catalog(), "GENERIC-INDUCTIVE-M8")],
-      v -> new ProximitySwitch(v.token("designation"))).numbered(v -> v.token("designation").startsWith("GENERIC-")
+      v -> ProximitySwitch(v.token("designation"))).numbered(v -> v.token("designation").startsWith("GENERIC-")
       ? "SWITCH-ASSUMED-" + v.token("designation").removePrefix("GENERIC-") : v.token("designation"))
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
-        var row = catalog().get(v.token("designation"));
+        final row = catalog().get(v.token("designation"));
         return [
           machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null, row.diameter),
           machinekit.component.Procurement.ProcurementCodec.requirement("sensingDistance", "mm", row.sensingDistance),
@@ -87,7 +87,7 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
       }));
   }
   override public function componentType():Null<ComponentType> return isExactly(ProximitySwitch) ? recipeType() : null;
-  override public function values():ComponentValues return new ComponentValues().setToken("designation",
+  override public function values():ComponentValues return ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
@@ -98,9 +98,12 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var d = spec.diameter, l = spec.length, connector = l * 0.22, cap = l * 0.08;
+    final d = spec.diameter;
+    final l = spec.length;
+    final connector = l * 0.22;
+    final cap = l * 0.08;
     if (detail == Envelope) return machinekit.motion.RingParts.annulus(b, d, 0, l);
-    var turned = new cadkit.parametric.recording.Outline(0, 0).line(d * 0.4, 0).line(d * 0.4,
+    final turned = cadkit.parametric.recording.Outline(0, 0).line(d * 0.4, 0).line(d * 0.4,
       connector * 0.6).line(d * 0.46, connector * 0.6)
       .line(d * 0.46, connector).line(d / 2, connector).to("barrel", d / 2, l - cap).line(d * 0.45,
       l - cap).line(d * 0.45, l).line(0, l).close().turned(b);

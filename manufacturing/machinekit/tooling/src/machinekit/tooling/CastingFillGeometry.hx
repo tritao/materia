@@ -15,7 +15,6 @@ import std.collections.ReadonlyArray;
  * The caller owns returned parts and closes this backend independently.
  */
 class CastingFillGeometry implements std.Disposable {
-  public final sourceId:String;
   final source:Part;
   final low:Vector;
   final high:Vector;
@@ -24,13 +23,12 @@ class CastingFillGeometry implements std.Disposable {
   var heightsCache:Null<Array<Float>>;
   static inline final EPS = 1e-7;
 
-  public function new(sourceId:String, part:Part) {
+  public function new(public final sourceId:String, part:Part) {
     if (part.volume() <= EPS || part.shape.subshapeCount(CadKit.ShapeKind.Solid)
       == 0) {
       throw "Fill geometry needs a positive solid: " + sourceId;
     }
     final bounds = part.shape.bounds();
-    this.sourceId = sourceId;
     low = Vector.fromNative(bounds.get_min());
     high = Vector.fromNative(bounds.get_max());
     padding = Math.max(1, high.subtract(low).length());
@@ -39,7 +37,7 @@ class CastingFillGeometry implements std.Disposable {
     final unnamed = cloned.withoutNames();
     cloned.close();
     unnamed.key = null;
-    source = new Part(unnamed);
+    source = Part(unnamed);
   }
 
   function ensureOpen():Void {
@@ -51,10 +49,12 @@ class CastingFillGeometry implements std.Disposable {
    */
   public function heightInterval():Array<Float> {
     ensureOpen();
-    final scope = new Scope();
+    final scope = Scope();
     defer scope.close();
-    final lower = low.z - padding, upper = high.z + padding;
-    final bottom = scope.own(plane(lower)), top = scope.own(plane(upper));
+    final lower = low.z - padding;
+    final upper = high.z + padding;
+    final bottom = scope.own(plane(lower));
+    final top = scope.own(plane(upper));
     final result = [lower + source.shape.distance(bottom.shape), upper - source.shape.distance(top.shape)];
     return result;
   }
@@ -68,17 +68,19 @@ class CastingFillGeometry implements std.Disposable {
   public function criticalHeights():ReadonlyArray<Float> {
     ensureOpen();
     if (heightsCache != null) return heightsCache;
-    final scope = new Scope();
+    final scope = Scope();
     try {
-      final lower = low.z - padding, upper = high.z + padding;
-      final bottom = scope.own(plane(lower)), top = scope.own(plane(upper));
+      final lower = low.z - padding;
+      final upper = high.z + padding;
+      final bottom = scope.own(plane(lower));
+      final top = scope.own(plane(upper));
       final heights:Array<Float> = [];
       for (index in 0...source.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
-        final vertex = scope.own(new Model(source.shape.subshape(CadKit.ShapeKind.Vertex, index)));
+        final vertex = scope.own(Model(source.shape.subshape(CadKit.ShapeKind.Vertex, index)));
         heights.push(vertex.shape.position().get_z());
       }
       for (index in 0...source.shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-        final edge = scope.own(new Model(source.shape.subshape(CadKit.ShapeKind.Edge, index)));
+        final edge = scope.own(Model(source.shape.subshape(CadKit.ShapeKind.Edge, index)));
         final kind = edge.shape.curveKind();
         if (kind == CadKit.CurveKind.Line) continue;
         if (kind == CadKit.CurveKind.Circle) {
@@ -121,29 +123,29 @@ class CastingFillGeometry implements std.Disposable {
   function plane(height:Float):Sketch {
     return Sketch.rectangle(high.x - low.x + 2 * padding,
       high.y - low.y + 2 * padding,
-      new Plane(new Vector((low.x + high.x) / 2, (low.y + high.y) / 2, height), Vector.X(), Vector.Z()));
+      Plane(Vector((low.x + high.x) / 2, (low.y + high.y) / 2, height), Vector.X(), Vector.Z()));
   }
 
   function clipBox(minZ:Float, maxZ:Float):Part {
     final raw = Shape.box(high.x - low.x + 2 * padding, high.y - low.y + 2 * padding, maxZ - minZ);
     final unnamed = raw.withoutNames();
     raw.close();
-    final shifted = unnamed.translate(new Vector(low.x - padding, low.y - padding, minZ).native());
+    final shifted = unnamed.translate(Vector(low.x - padding, low.y - padding, minZ).native());
     unnamed.close();
     shifted.key = null;
-    return new Part(shifted);
+    return Part(shifted);
   }
 
   function clipShapeSolids(target:Shape, minZ:Float, maxZ:Float):Part {
     ensureOpen();
     if (!Math.isFinite(minZ + maxZ) || maxZ <= minZ) throw "Invalid fill clipping interval: " + sourceId;
     final count = target.subshapeCount(CadKit.ShapeKind.Solid);
-    if (count == 0) return new Part(Shape.compound([]));
+    if (count == 0) return Part(Shape.compound([]));
     return Scope.run(scope -> {
       final solids:Array<Shape> = [];
       final straddling:Array<Shape> = [];
       for (index in 0...count) {
-        final solid = scope.own(new Model(target.subshape(CadKit.ShapeKind.Solid, index))).shape;
+        final solid = scope.own(Model(target.subshape(CadKit.ShapeKind.Solid, index))).shape;
         final b = solid.bounds();
         final z0 = b.get_min().get_z(), z1 = b.get_max().get_z();
         if (z1 <= minZ + EPS || z0 >= maxZ - EPS) continue;
@@ -155,19 +157,19 @@ class CastingFillGeometry implements std.Disposable {
       }
       if (straddling.length > 0) {
         final tool = scope.own(clipBox(minZ, maxZ));
-        final input = straddling.length == 1 ? straddling[0] : scope.own(new Model(Shape.compound(straddling))).shape;
+        final input = straddling.length == 1 ? straddling[0] : scope.own(Model(Shape.compound(straddling))).shape;
         input.key = null;
-        final common = scope.own(new Model(input.common(tool.shape)));
+        final common = scope.own(Model(input.common(tool.shape)));
         // At an exact event plane the common may also contain a cap face or
         // edge. Only solids are air/resin volume; retain no lower-dimensional
         // contact as a connection or as a stand-in solid.
         for (index in 0...common.shape.subshapeCount(CadKit.ShapeKind.Solid)) {
-          solids.push(scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Solid, index))).shape);
+          solids.push(scope.own(Model(common.shape.subshape(CadKit.ShapeKind.Solid, index))).shape);
         }
       }
       final result = Shape.compound(solids);
       result.key = null;
-      return scope.own(new Part(result));
+      return scope.own(Part(result));
     });
   }
 
@@ -179,8 +181,8 @@ class CastingFillGeometry implements std.Disposable {
   public function clipAboveRegion(region:Part, height:Float):Part {
     ensureOpen();
     if (!Math.isFinite(height)) throw "Invalid fill height: " + sourceId;
-    if (height >= high.z + padding) return new Part(Shape.compound([]));
-    if (height <= low.z - padding) return new Part(region.shape.cloneShape());
+    if (height >= high.z + padding) return Part(Shape.compound([]));
+    if (height <= low.z - padding) return Part(region.shape.cloneShape());
     return clipShapeSolids(region.shape, height, high.z + padding);
   }
 
@@ -191,7 +193,7 @@ class CastingFillGeometry implements std.Disposable {
       for (index in 0...region.shape.subshapeCount(CadKit.ShapeKind.Solid)) {
         final s = region.shape.subshape(CadKit.ShapeKind.Solid, index);
         s.key = null;
-        final part = new Part(s);
+        final part = Part(s);
         if (part.volume() > EPS) parts.push(part);
         else part.close();
       }
@@ -230,33 +232,34 @@ class CastingFillGeometry implements std.Disposable {
   public function below(height:Float):Part {
     ensureOpen();
     if (!Math.isFinite(height)) throw "Invalid fill height: " + sourceId;
-    if (height <= low.z - padding) return new Part(Shape.compound([]));
-    if (height >= high.z + padding) return new Part(source.shape.cloneShape());
+    if (height <= low.z - padding) return Part(Shape.compound([]));
+    if (height >= high.z + padding) return Part(source.shape.cloneShape());
     return clipped(low.z - padding, height);
   }
 
   public function above(height:Float):Part {
     ensureOpen();
     if (!Math.isFinite(height)) throw "Invalid fill height: " + sourceId;
-    if (height >= high.z + padding) return new Part(Shape.compound([]));
-    if (height <= low.z - padding) return new Part(source.shape.cloneShape());
+    if (height >= high.z + padding) return Part(Shape.compound([]));
+    if (height <= low.z - padding) return Part(source.shape.cloneShape());
     return clipped(height, high.z + padding);
   }
 
   public function section(height:Float):Model {
     ensureOpen();
     if (!Math.isFinite(height)) throw "Invalid fill section height: " + sourceId;
-    return new Model(source.shape.section(new Vector(0, 0, height).native(), Vector.Z().native()));
+    return Model(source.shape.section(Vector(0, 0, height).native(), Vector.Z().native()));
   }
 
   /** Boolean solids preserve positive-area connectivity. A mere point or edge
    * at an event plane cannot join two air volumes into one solid.
    */
   public function airComponents(height:Float):Array<Part> {
-    final region = above(height), parts:Array<Part> = [];
+    final region = above(height);
+    final parts:Array<Part> = [];
     try {
       for (index in 0...region.shape.subshapeCount(CadKit.ShapeKind.Solid)) {
-        final part = new Part(region.shape.subshape(CadKit.ShapeKind.Solid, index));
+        final part = Part(region.shape.subshape(CadKit.ShapeKind.Solid, index));
         if (part.volume() > EPS) parts.push(part);
         else part.close();
       }
@@ -286,7 +289,9 @@ class CastingFillGeometry implements std.Disposable {
    * than resolved by native topology order. Rounding is for identity only.
    */
   public static function componentKey(part:Part):String {
-    final p = part.massProperties(), c = p.centerOfMass, t = p.inertia;
+    final p = part.massProperties();
+    final c = p.centerOfMass;
+    final t = p.inertia;
     final values = [p.volume, p.surfaceArea, c.x, c.y, c.z, t.xx, t.xy, t.xz, t.yy, t.yz, t.zz];
     final quantized = [for (value in values) value.roundTo(6)];
     var vertices:Array<Array<Float>> = [];
@@ -314,14 +319,15 @@ class CastingFillGeometry implements std.Disposable {
 
   public function highestPoint():Vector {
     ensureOpen();
-    final heights = criticalHeights(), height = heights[heights.length - 1];
-    final scope = new Scope();
+    final heights = criticalHeights();
+    final height = heights[heights.length - 1];
+    final scope = Scope();
     defer scope.close();
     final cap = scope.own(plane(height));
-    final common = scope.own(new Model(source.shape.common(cap.shape)));
+    final common = scope.own(Model(source.shape.common(cap.shape)));
     final points:Array<Vector> = [];
     for (index in 0...common.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
-      final vertex = scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Vertex, index)));
+      final vertex = scope.own(Model(common.shape.subshape(CadKit.ShapeKind.Vertex, index)));
       points.push(Vector.fromNative(vertex.shape.position()));
     }
     points.sort((a, b) -> a.x != b.x ? std.Comparison.compare(a.x, b.x) : std.Comparison.compare(a.y, b.y));
@@ -341,10 +347,10 @@ class CastingFillGeometry implements std.Disposable {
     return Scope.run(scope -> {
       final contact = scope.own(section(height)), upper = scope.own(above(height));
       if (upper.volume() <= EPS) return contact;
-      final sweep = scope.own(SweptRemoval.sweep(upper, new Vector(0, 0, -(high.z - height + padding))));
+      final sweep = scope.own(SweptRemoval.sweep(upper, Vector(0, 0, -(high.z - height + padding))));
       final projected =
-        scope.own(new Model(sweep.shape.section(new Vector(0, 0, height).native(), Vector.Z().native())));
-      return scope.own(new Model(projected.shape.fuse(contact.shape)));
+        scope.own(Model(sweep.shape.section(Vector(0, 0, height).native(), Vector.Z().native())));
+      return scope.own(Model(projected.shape.fuse(contact.shape)));
     });
   }
 
@@ -358,7 +364,7 @@ class CastingFillGeometry implements std.Disposable {
     final refined = source.refined(), result:Array<{widthMm:Float, face:Model}> = [];
     try {
       for (index in 0...refined.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-        var face = new Model(refined.shape.subshape(CadKit.ShapeKind.Face, index));
+        var face = Model(refined.shape.subshape(CadKit.ShapeKind.Face, index));
         try {
           var kind = face.shape.surfaceKind(), possible = false;
           if (kind == CadKit.SurfaceKind.Plane) possible = face.shape.faceNormal().get_z() > 1e-10;
@@ -375,7 +381,7 @@ class CastingFillGeometry implements std.Disposable {
             face.close();
             continue;
           }
-          final remaining = new Model(face.shape.cut(opening.shape));
+          final remaining = Model(face.shape.cut(opening.shape));
           face.close();
           face = remaining;
           if (face.shape.area() <= EPS) {

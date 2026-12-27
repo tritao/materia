@@ -79,10 +79,10 @@ class HeaterControlPolicy {
         throw "First-order heater tuning needs positive finite C, P and loss";
       }
     }
-    var tau = capacity / loss;
-    var kp = capacity / (power * (tau * spec.responseTimeFraction));
-    var ki = kp / (tau * spec.integralTimeFraction);
-    var window = Math.max(spec.gainWindowMinSeconds, tau * spec.gainWindowFraction);
+    final tau = capacity / loss;
+    final kp = capacity / (power * (tau * spec.responseTimeFraction));
+    final ki = kp / (tau * spec.integralTimeFraction);
+    final window = Math.max(spec.gainWindowMinSeconds, tau * spec.gainWindowFraction);
     for (number in [tau,
       kp, ki, window]) {
       if (!Math.isFinite(number) || number <= 0) throw "Heater tuning exceeds numeric range";

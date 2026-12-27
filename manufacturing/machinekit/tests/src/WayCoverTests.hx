@@ -36,16 +36,16 @@ class WayCoverTests {
     builder:AxisBuilder,
     cover:WayCover
   } {
-    var builder = new AxisBuilder();
-    var plan = new WayCoverPlan(WayCoverCatalog.get(rowId), 40, 40, stroke, space);
-    var hx = plan.outerWidth() / 2 + 20, hy = plan.outerHeight() / 2 + 20;
-    builder.place("base", new TestSlab("BASE", [80 - hx, -hy, -20], [80 + hx, hy, 0],
+    final builder = AxisBuilder();
+    final plan = WayCoverPlan(WayCoverCatalog.get(rowId), 40, 40, stroke, space);
+    final hx = plan.outerWidth() / 2 + 20, hy = plan.outerHeight() / 2 + 20;
+    builder.place("base", TestSlab("BASE", [80 - hx, -hy, -20], [80 + hx, hy, 0],
       [BoltedFace.drilledToSuit("top", BoltedFace.frameOf({x: 80, y: 0, z: 0}, down, across), plan.outerWidth() + 20,
       plan.outerHeight() + 20, 12, 20, CastIron)],
       bore ? {x: 80, y: 0, diameter: 12} : null), AssemblyFrames.translation(0, 0, 0));
-    var up3 = [1.0, 0, 0], along = [0.0, 0, 1];
-    var length = stroke + space + 200;
-    builder.place("column", new TestSlab("COLUMN", [-48, -30, -10], [-8, 30, 10 + length + 20],
+    final up3 = [1.0, 0, 0], along = [0.0, 0, 1];
+    final length = stroke + space + 200;
+    builder.place("column", TestSlab("COLUMN", [-48, -30, -10], [-8, 30, 10 + length + 20],
       [BoltedFace.drilledToSuit("seat",
       BoltedFace.frameOf({x: -8, y: 0, z: 10 + length / 2}, {x: -1.0, y: 0.0, z: 0.0}, {
         x: 0.0,
@@ -56,11 +56,11 @@ class WayCoverTests {
     builder.attach("rail", LinearRail.metric("MGN12C", length), AxisBuilder.orient(0, 0, 10, up3, along), "column");
     builder.slideOn({id: "z", lower: 0, upper: stroke, initial: 0}, "rail", "block", LinearRailBlock.metric("MGN12C"),
       space + 15 - 10);
-    builder.attach("carriage", new TestSlab("CARRIAGE", [5, -hy, space], [80 + hx, hy, space + 30],
+    builder.attach("carriage", TestSlab("CARRIAGE", [5, -hy, space], [80 + hx, hy, space + 30],
       [BoltedFace.drilledToSuit("bottom", BoltedFace.frameOf({x: 80, y: 0, z: space}, up, across),
       plan.outerWidth() + 20, plan.outerHeight() + 20, 12, 30, CastIron)]),
       AssemblyFrames.translation(0, 0, 0), "block");
-    var cover = WayCover.install(builder, {
+    final cover = WayCover.install(builder, {
       id: "cover", row: rowId, fixedParent: "base", movingParent: "carriage", leader: {
         id: "z",
         lower: 0,
@@ -78,22 +78,22 @@ class WayCoverTests {
   public static function run():Void {
     machinekit.cover.CoverComponents.registerDefault();
     plans();
-    var sound = axis("BELLOWS-PU-6x8", 120, 300);
+    final sound = axis("BELLOWS-PU-6x8", 120, 300);
     var report = AssemblyIntegrity.check(sound.builder, {runningGap: 1.0});
     check(report.errors().length == 0,
       "a bellows between base and carriage should be sound, found: " + messages(report));
     check(sound.cover.skinMembers.length == sound.cover.plan.levels - 1, "one member per loose skin");
     // A post inside the cover's envelope is found by the sweep at some state of the joint.
-    var blocked = axis("BELLOWS-PU-6x8", 120, 300, b -> b.attach("post", new TestSlab("POST", [112, -5, 5], [
+    final blocked = axis("BELLOWS-PU-6x8", 120, 300, b -> b.attach("post", TestSlab("POST", [112, -5, 5], [
       118,
       5,
       200
     ]), AssemblyFrames.translation(0, 0, 0), "base"));
-    var found = codes(AssemblyIntegrity.check(blocked.builder));
+    final found = codes(AssemblyIntegrity.check(blocked.builder));
     check(found.contains("integrity.sweep") || found.contains("integrity.overlap"),
       "a post inside the cover is found, found: " + found);
     // A telescopic cover too.
-    var tele = axis("TELESCOPIC-SS-250", 300, 600);
+    final tele = axis("TELESCOPIC-SS-250", 300, 600);
     check(tele.cover.plan.sections >= 3, "a telescopic cover of 600 mm stroke has several sections");
     report = AssemblyIntegrity.check(tele.builder, {runningGap: 1.0});
     check(report.errors().length == 0, "a telescopic cover should be sound, found: " + messages(report));
@@ -108,21 +108,21 @@ class WayCoverTests {
   /** Save full mount stock/interfaces and derived holes, including a locating dowel. */
   static function mountRecipes():Void {
     for (foot in [false, true]) {
-      var frame = AssemblyFrames.identity();
-      var attachment:Null<machinekit.cover.WayCoverMount.MountAttachment> = foot ? {
+      final frame = AssemblyFrames.identity();
+      final attachment:Null<machinekit.cover.WayCoverMount.MountAttachment> = foot ? {
         stock: [{x0: 30.0, x1: 50.0, y0: -10.0, y1: 0.0, z0: -14.0, z1: 0.0}],
         bolted: [BoltedFace.clamped("foot", frame, [{x: 40.0, y: -5.0}], 5.5, 14, "M5", null, false)],
-        pinned: [new machinekit.component.BoltedFace.PinnedFace("locate", frame,
+        pinned: [machinekit.component.BoltedFace.PinnedFace("locate", frame,
           [{x: 35.0, y: -5.0}], 4, 7, false, false, "H7")]
       } : null;
-      var mount = new machinekit.cover.WayCoverMount("TEST-COVER-MOUNT" + (foot ? "-FOOT" : ""), 50, 50, 14,
+      final mount = machinekit.cover.WayCoverMount("TEST-COVER-MOUNT" + (foot ? "-FOOT" : ""), 50, 50, 14,
         [{x: -20.0, y: 25.0, d: 8.0}], [{x0: 10.0, x1: 25.0, y0: 0.0, y1: 18.0}], 5, attachment);
       // Drilled down from the top face (z = 0) through the 14 mm stock: the face frame's +Z points into the material.
-      var top = AssemblyFrames.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
+      final top = AssemblyFrames.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
       mount.machine([{frame: top, x: 0.0, y: -30.0, diameter: 5.0, depth: 14.0, through: true, kind: Clearance({})}]);
-      var assembly = new machinekit.assembly.MachineAssembly();
+      final assembly = machinekit.assembly.MachineAssembly();
       assembly.addComponent("mount", mount);
-      var restored = machinekit.assembly.MachineAssembly.decode(assembly.encode()).components()[0].component;
+      final restored = machinekit.assembly.MachineAssembly.decode(assembly.encode()).components()[0].component;
       check(mount.bom.partNumber == restored.bom.partNumber && mount.bom.fingerprint == restored.bom.fingerprint,
         "a mount retains its drawing identity and drilled revision");
       check(mount.values().token("attachment") == restored.values().token("attachment"),
@@ -130,8 +130,11 @@ class WayCoverTests {
       check(materia.project.CanonicalJson.write(mount.machinedCuts())
         == materia.project.CanonicalJson.write(restored.machinedCuts()),
         "saved mounts retain derived drilling");
-      var a = mount.geometry(), b = restored.geometry(), added = a.subtract(b), removed = b.subtract(a);
-      var difference = added.volume() + removed.volume();
+      final a = mount.geometry();
+      final b = restored.geometry();
+      final added = a.subtract(b);
+      final removed = b.subtract(a);
+      final difference = added.volume() + removed.volume();
       a.close();
       b.close();
       added.close();
@@ -149,13 +152,13 @@ class WayCoverTests {
     cover:WayCover,
     plan:WayCoverPlan
   } {
-    var builder = new AxisBuilder();
-    var shape = WayCoverPlan.boxCover(13, 100, reversed ? 50 : 100000, reversed);
-    var plan = new WayCoverPlan(WayCoverCatalog.get(rowId), 60, 25, stroke, space, shape);
-    var half = plan.outerWidth() / 2 + 10, wallTop = plan.outerHeight() + 20;
-    var across = {x: 1.0, y: 0.0, z: 0.0};
-    var length = stroke + space + 100;
-    builder.place("bed", new TestSlab("BED", [-half - 20, -60, -30], [half + 20, space + stroke + 200, 0],
+    final builder = AxisBuilder();
+    final shape = WayCoverPlan.boxCover(13, 100, reversed ? 50 : 100000, reversed);
+    final plan = WayCoverPlan(WayCoverCatalog.get(rowId), 60, 25, stroke, space, shape);
+    final half = plan.outerWidth() / 2 + 10, wallTop = plan.outerHeight() + 20;
+    final across = {x: 1.0, y: 0.0, z: 0.0};
+    final length = stroke + space + 100;
+    builder.place("bed", TestSlab("BED", [-half - 20, -60, -30], [half + 20, space + stroke + 200, 0],
       [BoltedFace.drilledToSuit("seat",
       BoltedFace.frameOf({x: 0, y: length / 2 + 10, z: 0}, {x: 0.0, y: 0.0, z: -1.0}, {
         x: 1.0,
@@ -163,7 +166,7 @@ class WayCoverTests {
         z: 0.0
       }), 40, length + 30, 12, 30, CastIron)]),
       AssemblyFrames.translation(0, 0, 0));
-    builder.attach("wall", new TestSlab("WALL", [-half, -24, 0], [half, 0, wallTop],
+    builder.attach("wall", TestSlab("WALL", [-half, -24, 0], [half, 0, wallTop],
       [BoltedFace.drilledToSuit("cover", BoltedFace.frameOf({x: 0, y: 0, z: wallTop / 2}, {x: 0.0, y: -1.0, z: 0.0},
       across), 2 * half, wallTop, 16, 24, CastIron)]),
       AssemblyFrames.translation(0, 0, 0), "bed");
@@ -179,11 +182,11 @@ class WayCoverTests {
       ]), "bed");
     builder.slideOn({id: "y", lower: 0, upper: stroke, initial: 0}, "rail", "block", LinearRailBlock.metric("MGN12C"),
       space + 20);
-    builder.attach("carriage", new TestSlab("CARRIAGE", [-half - 40, space, 13], [half + 40, space + 60, 200],
+    builder.attach("carriage", TestSlab("CARRIAGE", [-half - 40, space, 13], [half + 40, space + 60, 200],
       [BoltedFace.drilledToSuit("cover", BoltedFace.frameOf({x: 0, y: space, z: 106.5}, {x: 0.0, y: 1.0, z: 0.0},
       across), 2 * half + 80, 187, 12, 60, CastIron)]),
       AssemblyFrames.translation(0, 0, 0), "block");
-    var cover = WayCover.install(builder, {
+    final cover = WayCover.install(builder, {
       id: "box", row: rowId, fixedParent: "wall", movingParent: "carriage", leader: {
         id: "y",
         lower: 0,
@@ -198,133 +201,134 @@ class WayCoverTests {
 
   static function boxes():Void {
     for (row in ["BELLOWS-LAMELLA-8x8", "TELESCOPIC-SS-150"]) {
-      var space = row == "BELLOWS-LAMELLA-8x8" ? 60.0 : 200.0;
-      var sound = bed(row, space, 250);
-      var plan = sound.plan;
+      final space = row == "BELLOWS-LAMELLA-8x8" ? 60.0 : 200.0;
+      final sound = bed(row, space, 250);
+      final plan = sound.plan;
       check(plan.shape.open && plan.outerHigh(0) > plan.height && plan.outerLow(0) == WayCoverPlan.FLOOR_GAP,
         "a box cover stands on the surface: no bottom wall, feet at the floor gap");
-      var report = AssemblyIntegrity.check(sound.builder, {runningGap: 1.0});
+      final report = AssemblyIntegrity.check(sound.builder, {runningGap: 1.0});
       check(report.errors().length == 0,
         "box cover " + row + " should be sound on its bed, found: " + messages(report));
-      var derived = sound.builder.deriveFasteners();
-      var flanges = [for (joint in derived.joints) if (joint.clampedMember.startsWith("box-")) joint];
+      final derived = sound.builder.deriveFasteners();
+      final flanges = [for (joint in derived.joints) if (joint.clampedMember.startsWith("box-")) joint];
       check(flanges.length == 2, "two box flange joints for " + row + ", found " + flanges.length);
       for (joint in flanges) check(joint.count >= 4, "the box flange has screws round it: " + joint.count);
       // The rail is screwed down before the cover goes over it; without that order its screws are under the cover's skin.
-      var open = AssemblyIntegrity.fasteners(sound.builder);
+      final open = AssemblyIntegrity.fasteners(sound.builder);
       check(codes(open).contains("fasteners.access"),
         "the cover stands over the rail screws until they are fitted first: " + codes(open));
-      var order:Array<machinekit.assembly.AssemblyIntegrity.FastenerFitOrder> =
+      final order:Array<machinekit.assembly.AssemblyIntegrity.FastenerFitOrder> =
         [for (id in sound.cover.members().concat(["wall"])) {
           member: id,
           fastened: ["rail", "bed"]
         }];
-      var fasteners = AssemblyIntegrity.fasteners(sound.builder, {fittedBefore: order});
+      final fasteners = AssemblyIntegrity.fasteners(sound.builder, {fittedBefore: order});
       check(fasteners.errors().length == 0, "the box flange screws fit on " + row + ": " + messages(fasteners));
       // A post across the bed inside the envelope is found by the sweep.
-      var blocked = bed(row, space, 250, b -> b.attach("post", new TestSlab("POST", [-5, space + 100, 0], [
+      final blocked = bed(row, space, 250, b -> b.attach("post", TestSlab("POST", [-5, space + 100, 0], [
         5,
         space + 110,
         30
       ]), AssemblyFrames.translation(0, 0, 0), "bed"));
-      var found = codes(AssemblyIntegrity.check(blocked.builder));
+      final found = codes(AssemblyIntegrity.check(blocked.builder));
       check(found.contains("integrity.sweep") || found.contains("integrity.overlap"),
         "a post inside the box cover is found, found: " + found);
     }
     // The nesting can grow toward the fixed end instead: the moving flange then carries the smallest skin, no wider than its host face.
-    var small = bed("BELLOWS-LAMELLA-8x8", 60, 250, null, true);
+    final small = bed("BELLOWS-LAMELLA-8x8", 60, 250, null, true);
     check(small.plan.movingLevel() == 0 && small.plan.fixedLevel() == small.plan.levels,
       "reversed nesting: the fixed flange carries the largest skin");
     check(small.plan.plateHalf() <= 50 + 1e-9, "a flange plate is no wider than the host face it is bolted to");
-    var moving = small.builder.component("box-moving");
+    final moving = small.builder.component("box-moving");
     check(cast(moving, machinekit.cover.WayCoverSection).holes().length >= 3,
       "the narrow flange still has holes on the host");
-    var report = AssemblyIntegrity.check(small.builder, {runningGap: 1.0});
+    final report = AssemblyIntegrity.check(small.builder, {runningGap: 1.0});
     check(report.errors().length == 0, "reversed box cover should be sound on its bed, found: " + messages(report));
-    var order:Array<machinekit.assembly.AssemblyIntegrity.FastenerFitOrder> =
+    final order:Array<machinekit.assembly.AssemblyIntegrity.FastenerFitOrder> =
       [for (id in small.cover.members().concat(["wall"])) {
         member: id,
         fastened: ["rail", "bed"]
       }];
-    var screws = AssemblyIntegrity.fasteners(small.builder, {fittedBefore: order});
+    final screws = AssemblyIntegrity.fasteners(small.builder, {fittedBefore: order});
     check(screws.errors().length == 0, "the reversed cover's flange screws fit: " + messages(screws));
     for (id in small.cover.members()) {
-      var component = small.builder.component(id);
-      var componentType = component.componentType();
+      final component = small.builder.component(id);
+      final componentType = component.componentType();
       if (componentType == null) throw "reversed cover member " + id + " has no recipe";
-      var again = componentType.create(component.values());
+      final again = componentType.create(component.values());
       check(again.designation == component.designation, "reversed cover member " + id + " rebuilds from its values");
     }
     // A box cover is refused where it cannot fold into the space, with the numbers.
     var thrown = false;
-    try new WayCoverPlan(WayCoverCatalog.get("TELESCOPIC-SS-150"), 60, 25, 250, 60,
+    try WayCoverPlan(WayCoverCatalog.get("TELESCOPIC-SS-150"), 60, 25, 250, 60,
       WayCoverPlan.boxCover()) catch (e:Exception) thrown = '$e'.contains("only 60");
     check(thrown, "a telescopic box cover that cannot fold into 60 mm is refused");
   }
 
   static function plans():Void {
-    var plan = new WayCoverPlan(WayCoverCatalog.get("BELLOWS-PU-6x8"), 40, 40, 300, 120);
+    final plan = WayCoverPlan(WayCoverCatalog.get("BELLOWS-PU-6x8"), 40, 40, 300, 120);
     check(plan.extended == 420, "the cover must reach space + stroke");
     check(plan.compressed <= 120 + 1e-9 && plan.body == plan.folds * 6, "folds and folded length " + plan.compressed);
     check(plan.body * 8 >= 420 - 2 * 3 - 1e-9, "the folds extend as far as the stroke needs: " + plan.folds);
     var thrown = false;
-    try new WayCoverPlan(WayCoverCatalog.get("BELLOWS-PU-6x8"), 40, 40, 3000,
+    try WayCoverPlan(WayCoverCatalog.get("BELLOWS-PU-6x8"), 40, 40, 3000,
       60) catch (e:Exception) thrown = '$e'.contains("only 60");
     check(thrown, "a cover that cannot fold into the space at the end stop is refused, with the numbers");
   }
 
   static function fasteners():Void {
-    var parts = axis("BELLOWS-PU-6x8", 120, 300);
-    var derived = parts.builder.deriveFasteners();
-    var flanges = [for (joint in derived.joints) if (joint.clampedMember.startsWith("cover-")) joint];
+    final parts = axis("BELLOWS-PU-6x8", 120, 300);
+    final derived = parts.builder.deriveFasteners();
+    final flanges = [for (joint in derived.joints) if (joint.clampedMember.startsWith("cover-")) joint];
     check(flanges.length == 2, "two flange joints, found " + flanges.length);
     for (joint in flanges) {
       check(joint.size == "M5" && joint.count >= 4,
         "M5 screws around the flange: " + joint.size + " x " + joint.count);
     }
-    var report = AssemblyIntegrity.fasteners(parts.builder);
+    final report = AssemblyIntegrity.fasteners(parts.builder);
     check(report.errors().length == 0, "the flange screws fit: " + messages(report));
-    var lines =
+    final lines =
       [for (line in parts.builder.billOfMaterials().lines()) if (line.partNumber.startsWith("WAYCOVER")) line];
     check(lines.length == 1 && lines[0].quantity == 1, "the whole cover is one purchase line, found " + lines.length);
     // Every member of the cover rebuilds from its recipe values (the saved form), to the same part.
     for (id in parts.cover.members()) {
-      var component = parts.builder.component(id), type = component.componentType();
+      final component = parts.builder.component(id);
+      final type = component.componentType();
       if (type == null) throw "cover member " + id + " has a recipe";
-      var again = type.create(component.values());
+      final again = type.create(component.values());
       check(again.designation == component.designation && again.bom.partNumber == component.bom.partNumber,
         "cover member " + id + " rebuilds from its values");
     }
   }
 
   static function drain():Void {
-    var floorDrain:ChannelDrain = {
+    final floorDrain:ChannelDrain = {
       high: [80.0, -20, -0.0],
       low: [80.0, 0, -0.1],
       drain: "base",
       diameter: 12.0,
       outletZ: -20.0
     };
-    var none = axis("BELLOWS-PU-6x8", 120, 300,
+    final none = axis("BELLOWS-PU-6x8", 120, 300,
       b -> b.addDesignRequirement(GuardedChannel("chan", "base", ["cover-fixed"], [])));
     var found = codes(AssemblyIntegrity.check(none.builder));
     check(found.contains("integrity.drain.chan"), "a guarded channel without a drain is refused, found " + found);
-    var flat = axis("BELLOWS-PU-6x8", 120, 300,
+    final flat = axis("BELLOWS-PU-6x8", 120, 300,
       b -> b.addDesignRequirement(GuardedChannel("chan", "base", ["cover-fixed"], [floorDrain])), true);
     found = codes(AssemblyIntegrity.check(flat.builder));
     check(found.contains("integrity.drain.chan"), "a floor falling 0.1 mm over 20 is too flat, found " + found);
-    var good:ChannelDrain = {
+    final good:ChannelDrain = {
       high: [80.0, -20, 0.0],
       low: [80.0, 0, -0.4 - 1.6],
       drain: "base",
       diameter: 12.0,
       outletZ: -20.0
     };
-    var ok = axis("BELLOWS-PU-6x8", 120, 300,
+    final ok = axis("BELLOWS-PU-6x8", 120, 300,
       b -> b.addDesignRequirement(GuardedChannel("chan", "base", ["cover-fixed"], [good])), true);
-    var report = AssemblyIntegrity.check(ok.builder);
+    final report = AssemblyIntegrity.check(ok.builder);
     check(report.errors().length == 0, "a falling floor with its bore is sound: " + messages(report));
-    var missing = axis("BELLOWS-PU-6x8", 120, 300,
+    final missing = axis("BELLOWS-PU-6x8", 120, 300,
       b -> b.addDesignRequirement(GuardedChannel("chan", "base", ["cover-fixed"], [good])), false);
     found = codes(AssemblyIntegrity.check(missing.builder));
     check(found.contains("integrity.drain.chan"), "a drain that is not cut in the base is refused, found " + found);
@@ -333,14 +337,14 @@ class WayCoverTests {
   static function service():Void {
     // A block on the base removed upward; a cover plate over it must come off first.
     function build(withPrerequisite:Bool, steps:Int = 1):AxisBuilder {
-      var builder = new AxisBuilder();
-      builder.place("base", new TestSlab("BASE", [-100, -100, -10], [100, 100, 0]),
+      final builder = AxisBuilder();
+      builder.place("base", TestSlab("BASE", [-100, -100, -10], [100, 100, 0]),
         AssemblyFrames.translation(0, 0, 0));
-      builder.attach("unit", new TestSlab("UNIT", [-20, -20, 0], [20, 20, 40]), AssemblyFrames.translation(0, 0, 0),
+      builder.attach("unit", TestSlab("UNIT", [-20, -20, 0], [20, 20, 40]), AssemblyFrames.translation(0, 0, 0),
         "base");
-      builder.attach("post", new TestSlab("POST", [-60, -60, 0], [-45, 60, 60]), AssemblyFrames.translation(0, 0, 0),
+      builder.attach("post", TestSlab("POST", [-60, -60, 0], [-45, 60, 60]), AssemblyFrames.translation(0, 0, 0),
         "base");
-      builder.attach("lid", new TestSlab("LID", [-60, -60, 60], [60, 60, 70]), AssemblyFrames.translation(0, 0, 0),
+      builder.attach("lid", TestSlab("LID", [-60, -60, 60], [60, 60, 70]), AssemblyFrames.translation(0, 0, 0),
         "post");
       builder.addDesignRequirement(ServiceRemoval("unit", ["unit"], [{direction: [0.0, 0, 1], distance: 100.0}],
         withPrerequisite ? ["lid"] : [], []));
@@ -351,7 +355,7 @@ class WayCoverTests {
       "the lid blocks the unit: " + messages(found));
     found = AssemblyIntegrity.check(build(true));
     check(found.errors().length == 0, "with the lid off the unit comes out: " + messages(found));
-    var scoped = build(false);
+    final scoped = build(false);
     scoped.addDesignRequirement(ServiceRemoval("free", ["unit"], [{direction: [0.0, 0, 1], distance: 100.0}], ["lid"],
       []));
     check(codes(AssemblyIntegrity.service(scoped)).contains("integrity.service.unit"),

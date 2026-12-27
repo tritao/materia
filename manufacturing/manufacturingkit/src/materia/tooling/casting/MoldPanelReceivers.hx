@@ -17,13 +17,14 @@ class MoldPanelReceivers {
       bed:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement,
       volume:MoldVolume,
       pocketId:String):Void {
-    var operations = bed.panel.operations.filter(operation -> operation.id == pocketId);
+    final operations = bed.panel.operations.filter(operation -> operation.id == pocketId);
     if (operations.length != 1 || operations[0].through
       || operations[0].side != materia.tooling.ToolingEnums.MachiningSide.PositiveZ) {
       throw "Datum closure needs its actual blind receiver: " + pocketId;
     }
-    var operation = operations[0], copied = MoldRegions.MoldVolumeRecords.copy(volume);
-    var gross:MoldVolume = {
+    final operation = operations[0];
+    final copied = MoldRegions.MoldVolumeRecords.copy(volume);
+    final gross:MoldVolume = {
       id: copied.id,
       material: copied.material,
       pieces: copied.pieces,
@@ -31,7 +32,7 @@ class MoldPanelReceivers {
       profiles: copied.profiles,
       cuts: []
     };
-    var sealId = materia.tooling.ToolingIds.derive("receiver-seal-", volume.id);
+    final sealId = materia.tooling.ToolingIds.derive("receiver-seal-", volume.id);
     plan.seals.push({
       panelId: bed.panel.id,
       insertId: insertId,
@@ -52,18 +53,20 @@ class MoldPanelReceivers {
         }]
       }
     });
-    var openings = plan.openings.filter(opening -> opening.panelId == bed.panel.id && opening.operationId == pocketId);
+    final openings =
+      plan.openings.filter(opening -> opening.panelId == bed.panel.id && opening.operationId == pocketId);
     if (openings.length != 1) throw "Datum closure needs one receiver opening: " + pocketId;
     openings[0].sealingIds.push(sealId);
   }
 
   public static function add(plan:CastingMoldPlan):Void {
-    var d = plan.document, r = d.recipe;
+    final d = plan.document;
+    final r = d.recipe;
     for (panelIndex in 0...plan.panels.members.length) {
-      var panel = plan.panels.members[panelIndex];
+      final panel = plan.panels.members[panelIndex];
       var withdrawal = panel.withdrawal;
-      var t = panel.panel.stock.measuredThickness;
-      var sign = switch panel.panel.contactFace {
+      final t = panel.panel.stock.measuredThickness;
+      final sign = switch panel.panel.contactFace {
         case materia.tooling.ToolingEnums.ContactFace.PositiveZ:
           -1.0;
         case materia.tooling.ToolingEnums.ContactFace.NegativeZ:
@@ -74,13 +77,14 @@ class MoldPanelReceivers {
           throw "Unknown receiver panel contact face: " + panel.panel.id;
       };
       if (sign == 0) continue;
-      var surface = sign < 0 ? t : 0.0;
+      final surface = sign < 0 ? t : 0.0;
       for (insert in d.input.inserts) {
         for (end in materia.casting.InsertSpec.InsertBodyCodec.planarEndFrames(insert.body)) {
-          var pose = F.compose(d.setup.sourceToMold, insert.pose);
-          var face = F.compose(pose, end);
-          var local = F.compose(F.inverse(panel.pose), face), normal = F.transformVector(local, 0, 0, 1);
-          var depth = (local.z - surface) * sign;
+          final pose = F.compose(d.setup.sourceToMold, insert.pose);
+          final face = F.compose(pose, end);
+          final local = F.compose(F.inverse(panel.pose), face);
+          final normal = F.transformVector(local, 0, 0, 1);
+          final depth = (local.z - surface) * sign;
           if (depth <= 1e-7) continue;
           if (normal.z * sign
             < 1 - 1e-7) {
@@ -93,9 +97,9 @@ class MoldPanelReceivers {
           // A blind proud-steel receiver cannot slide vertically past
           // its insert. Release this panel along its outward normal;
           // the exact graph then requires the bed to leave its slot first.
-          var outward = F.transformVector(panel.pose, 0, 0, sign);
+          final outward = F.transformVector(panel.pose, 0, 0, sign);
           withdrawal = {x: outward.x, y: outward.y, z: outward.z};
-          var clearance = r.jointClearance;
+          final clearance = r.jointClearance;
           var contour = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(insert.body) {
             case Box(width, height, _):
               PanelContours.relievedRectangle(0, 0, width + 2 * clearance, height + 2 * clearance,
@@ -103,13 +107,13 @@ class MoldPanelReceivers {
             case Cylinder(diameter, _):
               PanelContours.circle(0, 0, diameter / 2 + clearance);
           };
-          var u = F.transformVector(local, 1, 0, 0);
+          final u = F.transformVector(local, 1, 0, 0);
           contour = PanelContours.placed(contour, Math.atan2(u.y, u.x), local.x, local.y);
-          var id = materia.tooling.ToolingIds.derive("steel-rebate-", insert.id, "-" + panel.panel.id);
-          var side = sign < 0
+          final id = materia.tooling.ToolingIds.derive("steel-rebate-", insert.id, "-" + panel.panel.id);
+          final side = sign < 0
             ? materia.tooling.ToolingEnums.MachiningSide.PositiveZ
             : materia.tooling.ToolingEnums.MachiningSide.NegativeZ;
-          var operation = PanelJoints.operation(id,
+          final operation = PanelJoints.operation(id,
             Pocket,
             contour,
             depth,
@@ -119,7 +123,7 @@ class MoldPanelReceivers {
             r.routerDiameter);
           panel.panel.operations.push(operation);
           panel.panel.contactOpenings.push(id);
-          var sealId = materia.tooling.ToolingIds.derive("steel-seal-", insert.id, "-" + panel.panel.id);
+          final sealId = materia.tooling.ToolingIds.derive("steel-seal-", insert.id, "-" + panel.panel.id);
           plan.seals.push({
             panelId: panel.panel.id,
             insertId: insert.id,
@@ -159,14 +163,15 @@ class MoldPanelReceivers {
   }
   /** Choose a dry label rectangle from exact cut-boundary candidates. */
   static function placeLabel(panel:materia.tooling.panel.PanelPlan):materia.tooling.panel.PanelPlan {
-    var halfW = PanelCodec.LABEL_WIDTH_MM / 2, halfH = PanelCodec.LABEL_HEIGHT_MM / 2;
-    var outline = panel.operations.filter(op -> op.kind == OutsideProfile)[0].contour;
-    var bounds = materia.casting.CastingProfileGeometry.bounds(outline);
-    var xs = [panel.labelX, bounds.x + halfW, bounds.x + bounds.width - halfW];
-    var ys = [panel.labelY, bounds.y + halfH, bounds.y + bounds.height - halfH];
+    final halfW = PanelCodec.LABEL_WIDTH_MM / 2;
+    final halfH = PanelCodec.LABEL_HEIGHT_MM / 2;
+    final outline = panel.operations.filter(op -> op.kind == OutsideProfile)[0].contour;
+    final bounds = materia.casting.CastingProfileGeometry.bounds(outline);
+    final xs = [panel.labelX, bounds.x + halfW, bounds.x + bounds.width - halfW];
+    final ys = [panel.labelY, bounds.y + halfH, bounds.y + bounds.height - halfH];
     for (op in panel.operations) {
       if (op.kind != OutsideProfile) {
-        var b = materia.casting.CastingProfileGeometry.bounds(op.contour);
+        final b = materia.casting.CastingProfileGeometry.bounds(op.contour);
         xs.push(b.x - halfW);
         xs.push(b.x + b.width + halfW);
         ys.push(b.y - halfH);
@@ -182,7 +187,7 @@ class MoldPanelReceivers {
         var clear = true;
         for (op in panel.operations) {
           if (op.kind != OutsideProfile) {
-            var b = materia.casting.CastingProfileGeometry.bounds(op.contour);
+            final b = materia.casting.CastingProfileGeometry.bounds(op.contour);
             if (b.x < x + halfW && b.x + b.width > x - halfW && b.y < y + halfH && b.y + b.height > y - halfH) {
               clear = false;
               break;

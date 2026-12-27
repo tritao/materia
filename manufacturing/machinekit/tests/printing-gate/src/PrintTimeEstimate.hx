@@ -35,20 +35,20 @@ class PrintTimeEstimate {
         seconds:Float,
         segments:Int
       } {
-    var segments = segmentsOf(program, axisSpeed, axisAcceleration);
-    var n = segments.length;
+    final segments = segmentsOf(program, axisSpeed, axisAcceleration);
+    final n = segments.length;
     if (n == 0) return {seconds: 0.0, segments: 0};
     // junction[i] is the speed between segment i-1 and i; the first and last are rest.
-    var junction = [for (_ in 0...(n + 1)) 0.0];
+    final junction = [for (_ in 0...(n + 1)) 0.0];
     for (i in 1...n) {
-      var before = segments[i - 1], after = segments[i];
-      var cosTheta = Math.max(
+      final before = segments[i - 1], after = segments[i];
+      final cosTheta = Math.max(
         -1.0,
         Math.min(1.0, -(before.ux * after.ux + before.uy * after.uy + before.uz * after.uz)));
       var limit = Math.min(before.speed, after.speed);
       if (cosTheta > -0.999999) {
-        var sinHalf = Math.sqrt(0.5 * (1.0 - cosTheta));
-        var acceleration = Math.min(before.acceleration, after.acceleration);
+        final sinHalf = Math.sqrt(0.5 * (1.0 - cosTheta));
+        final acceleration = Math.min(before.acceleration, after.acceleration);
         limit = Math.min(limit, Math.sqrt(acceleration * junctionDeviation * sinHalf / (1.0 - sinHalf)));
       }
       junction[i] = limit;
@@ -65,12 +65,12 @@ class PrintTimeEstimate {
     }
     var seconds = 0.0;
     for (k in 0...n) {
-      var segment = segments[k], entry = junction[k], exit = junction[k + 1], a = segment.acceleration;
+      final segment = segments[k], entry = junction[k], exit = junction[k + 1], a = segment.acceleration;
       var peak = Math.min(segment.speed, Math.sqrt((2.0 * a * segment.length + entry * entry + exit * exit) / 2.0));
       peak = Math.max(peak, Math.max(entry, exit));
-      var accelerating = (peak * peak - entry * entry) / (2.0 * a), braking = (peak * peak - exit * exit) / (2.0 * a);
-      var cruise = Math.max(0.0, segment.length - accelerating - braking);
-      var taken = (peak - entry) / a + (peak - exit) / a + (cruise > 0.0 ? cruise / peak : 0.0);
+      final accelerating = (peak * peak - entry * entry) / (2.0 * a), braking = (peak * peak - exit * exit) / (2.0 * a);
+      final cruise = Math.max(0.0, segment.length - accelerating - braking);
+      final taken = (peak - entry) / a + (peak - exit) / a + (cruise > 0.0 ? cruise / peak : 0.0);
       if (!Math.isFinite(taken))
         throw 'estimate: segment $k of $n takes $taken s (length ${segment.length}, entry $entry, exit $exit, peak $peak, speed ${segment.speed}, acceleration $a)';
       seconds += taken;
@@ -80,13 +80,16 @@ class PrintTimeEstimate {
 
   static function segmentsOf(program:ToolpathProgram,
       axisSpeed:Array<Float>, axisAcceleration:Array<Float>):Array<Segment> {
-    var result:Array<Segment> = [];
+    final result:Array<Segment> = [];
     function add(from:spatialkit.Vec3, to:spatialkit.Vec3, feed:Float):Void {
-      var dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
-      var length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      final dx = to.x - from.x;
+      final dy = to.y - from.y;
+      final dz = to.z - from.z;
+      final length = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (length < 1e-12) return;
-      var u = [dx / length, dy / length, dz / length];
-      var speed = feed, acceleration = Math.POSITIVE_INFINITY;
+      final u = [dx / length, dy / length, dz / length];
+      var speed = feed;
+      var acceleration = Math.POSITIVE_INFINITY;
       for (axis in 0...3) {
         if (Math.abs(u[axis]) > 1e-9) {
           speed = Math.min(speed, axisSpeed[axis] / Math.abs(u[axis]));
@@ -101,19 +104,19 @@ class PrintTimeEstimate {
     }
     for (op in program.ops) {
       if (op is Move(_, geometry, feed, _, _)) {
-        var length = GeometryTools.length(geometry);
-        var pieces = switch geometry {
+        final length = GeometryTools.length(geometry);
+        final pieces = switch geometry {
           case Line(_, _):
             1;
           case Ruled(_, _):
             throw "estimate: print time estimate cannot represent wire station paths";
           case Arc(_, radius, _, sweep), Circular(_, radius, _, sweep, _, _):
-            var step = 2.0 * Math.acos(Math.max(0.0, 1.0 - CHORD_SAGITTA / radius));
+            final step = 2.0 * Math.acos(Math.max(0.0, 1.0 - CHORD_SAGITTA / radius));
             Math.max(1, Math.ceil(Math.abs(sweep) / Math.max(step, 1e-3))).toInt();
         };
         var previous = GeometryTools.pointAt(geometry, 0.0);
         for (piece in 1...(pieces + 1)) {
-          var next = GeometryTools.pointAt(geometry, piece == pieces ? length : length * piece / pieces);
+          final next = GeometryTools.pointAt(geometry, piece == pieces ? length : length * piece / pieces);
           add(previous, next, feed);
           previous = next;
         }

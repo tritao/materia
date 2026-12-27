@@ -42,7 +42,7 @@ class Sheets {
   }
 
   internal static function validate(plan:Plan):Result<Plan, String> {
-    final numbers = new Map<String, Bool>();
+    final numbers = Map<String, Bool>();
     for (sheet in plan.binding.value.sheet) {
       _ = try Plan.identity(sheet.header);
       _ = try Sheet.size(sheet.paper);
@@ -52,7 +52,7 @@ class Sheets {
       for (text in [sheet.drawnBy, sheet.checkedBy, sheet.status]) {
         if (text.contains("\n") || text.contains("\r")) return Err("Use one line per title block field");
       }
-      final codes = new Map<String, Bool>();
+      final codes = Map<String, Bool>();
       var previous = "";
       for (entry in sheet.revision) {
         _ = try Plan.identity(entry.header);
@@ -67,7 +67,7 @@ class Sheets {
         if (entry.description.trim() == "" || entry.description.contains("\n") || entry.description.contains("\r"))
           return Err("Enter a one-line revision description");
       }
-      final viewportIds = new Map<String, Bool>();
+      final viewportIds = Map<String, Bool>();
       for (v in sheet.viewport) {
         final id = try Plan.identity(v.header);
         viewportIds.set(id, true);
@@ -94,7 +94,7 @@ class Sheets {
           return Err('Viewport #$id references missing view #${v.view}');
         }
       }
-      final detailIds = new Map<String, Bool>();
+      final detailIds = Map<String, Bool>();
       for (d in sheet.detail) {
         final id = try Plan.identity(d.header);
         if (!viewportIds.exists(d.parent))
@@ -116,7 +116,8 @@ class Sheets {
         final y1 = try finiteMm(c.y1, 'Section cut #$id y1');
         final x2 = try finiteMm(c.x2, 'Section cut #$id x2');
         final y2 = try finiteMm(c.y2, 'Section cut #$id y2');
-        final dx = x2 - x1, dy = y2 - y1;
+        final dx = x2 - x1;
+        final dy = y2 - y1;
         if (dx * dx + dy * dy <= 1e-4) return Err('Section cut #$id needs distinct endpoints');
         if (!c.lookX.isFinite() || !c.lookY.isFinite())
           return Err('Section cut #$id look direction must be finite');
@@ -147,7 +148,8 @@ class Sheets {
     if (block == null) return Err('Missing viewport #$id');
     if (block.kind == "detail") {
       var sheetId = "";
-      var curDx = 0.0, curDy = 0.0;
+      var curDx = 0.0;
+      var curDy = 0.0;
       for (s in plan.binding.value.sheet) {
         for (d in s.detail) {
           if (d.header.id == id) {
@@ -197,9 +199,9 @@ class Sheets {
     final def = plan.binding.value.sheet.find(s -> s.header.id == id);
     if (def == null) return Err('Unknown sheet #$id');
     final latest = def.revision.length == 0 ? null : def.revision[def.revision.length - 1];
-    final page = new Sheet(id, plan.label, def.header.labels[0], def.number, def.paper, def.portrait, block,
-      new SheetDetails(def.drawnBy, def.checkedBy, def.status),
-      latest == null ? null : new DrawingRevision(latest.header.labels[0], latest.date, latest.description));
+    final page = Sheet(id, plan.label, def.header.labels[0], def.number, def.paper, def.portrait, block,
+      SheetDetails(def.drawnBy, def.checkedBy, def.status),
+      latest == null ? null : DrawingRevision(latest.header.labels[0], latest.date, latest.description));
     var quantities:Null<bimkit.core.QuantitySchedule> = null;
     for (v in def.viewport) {
       if (v.view == registerView) {
@@ -209,19 +211,19 @@ class Sheets {
       }
       final schedule = Schedules.find(plan, v.view);
       if (schedule != null && OpeningSchedule.supports(schedule.type)) {
-        final openings = new OpeningSchedule(plan, OpeningSchedule.fromDefinition(schedule));
+        final openings = OpeningSchedule(plan, OpeningSchedule.fromDefinition(schedule));
         final table = try openings.layout(schedule.header.labels[0], Schedules.columns(schedule));
         page.views.push(Viewport.paper(v.header.id ?? "", v.x.amount, v.y.amount, table));
         continue;
       }
       if (schedule != null && schedule.type == "rooms") {
-        final rooms = new RoomSchedule(plan, RoomSchedule.query(schedule));
+        final rooms = RoomSchedule(plan, RoomSchedule.query(schedule));
         final table = try rooms.layout(schedule.header.labels[0], Schedules.columns(schedule));
         page.views.push(Viewport.paper(v.header.id ?? "", v.x.amount, v.y.amount, table));
         continue;
       }
       if (schedule != null) {
-        final data = quantities ?? new bimkit.core.QuantitySchedule(plan.building);
+        final data = quantities ?? bimkit.core.QuantitySchedule(plan.building);
         quantities = data;
         final result = data.summarize(Schedules.query(schedule));
         final table = try ScheduleTable.layout(schedule, result);
@@ -263,8 +265,8 @@ class Sheets {
         final cut = NamedSection.find(plan, v.view);
         final front = NamedElevation.find(plan, v.view);
         var drawing:Orthographic;
-        if (cut != null) drawing = new Orthographic(plan.building, Cut(cut.alongX, cut.offset));
-        else if (front != null) drawing = new Orthographic(plan.building, Exterior(front.side));
+        if (cut != null) drawing = Orthographic(plan.building, Cut(cut.alongX, cut.offset));
+        else if (front != null) drawing = Orthographic(plan.building, Exterior(front.side));
         else return Err('Missing drawing #${v.view}');
         page.views.push(SectionDetail.cropped(v) ? SectionDetail.compose(drawing, v) : vertical(drawing, v,
           plan.dimensions));
@@ -272,12 +274,12 @@ class Sheets {
     }
     for (cut in def.sectionCut) {
       _ = SheetAnnotations.appendSectionCut(page,
-        new SectionCutSpec(cut.header.labels[0], cut.view, cut.x1.amount, cut.y1.amount, cut.x2.amount,
+        SectionCutSpec(cut.header.labels[0], cut.view, cut.x1.amount, cut.y1.amount, cut.x2.amount,
         cut.y2.amount, cut.lookX, cut.lookY));
     }
     for (d in def.detail) {
       final detailId = d.header.id ?? "";
-      final spec = new DetailCalloutSpec(detailId, d.header.labels[0], d.parent, d.cx.amount, d.cy.amount,
+      final spec = DetailCalloutSpec(detailId, d.header.labels[0], d.parent, d.cx.amount, d.cy.amount,
         d.r.amount, d.mag);
       final detailVp = SheetAnnotations.buildDetailViewport(page, spec, d.dx.amount, d.dy.amount);
       if (detailVp != null) page.views.push(detailVp);
@@ -285,7 +287,7 @@ class Sheets {
     for (ad in def.assocDim) {
       final viewId = ad.header.labels[0].trim();
       _ = SheetAnnotations.appendAssocDim(page,
-        new AssocDimSpec(ad.header.id ?? "", viewId, ad.x1.amount, ad.y1.amount, ad.x2.amount, ad.y2.amount,
+        AssocDimSpec(ad.header.id ?? "", viewId, ad.x1.amount, ad.y1.amount, ad.x2.amount, ad.y2.amount,
         ad.offset.amount));
     }
     return Ok(page);
@@ -296,7 +298,7 @@ class Sheets {
 
   static function frame(v:ViewportInput, format:DimensionFormat, left:Float, bottom:Float, right:Float, top:Float,
       ?widthSpan:{left:Float, right:Float}):Viewport {
-    final view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, left, bottom,
+    final view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, left, bottom,
       right, top, captionInset: widthSpan == null ? null : planInset);
     final y = view.py(bottom) + 6;
     final start = widthSpan?.left ?? left;
@@ -340,7 +342,10 @@ class Sheets {
 
   static function floor(plan:Plan, level:Storey, v:ViewportInput):Viewport {
     final ext = PlanDrawing.bounds([level], plan.building.columns);
-    var left:Float = ext.west, bottom:Float = ext.south, right:Float = ext.east, top:Float = ext.north;
+    var left:Float = ext.west;
+    var bottom:Float = ext.south;
+    var right:Float = ext.east;
+    var top:Float = ext.north;
     for (w in level.walls) {
       left = Math.min(left, w.left());
       right = Math.max(right, w.right());
@@ -351,7 +356,10 @@ class Sheets {
     final strips = foundation != null && foundation.spec.level == level.id ? foundation.parts : [];
     final profiles = foundation != null && foundation.spec.level == level.id ? foundation.profiles : [];
     final pads = [for (pad in plan.building.pads) if (pad.column.base == level.id) pad.footprint];
-    var minX = left, minY = bottom, maxX = right, maxY = top;
+    var minX = left;
+    var minY = bottom;
+    var maxX = right;
+    var maxY = top;
     final raft = plan.building.raft;
     final mat = raft != null && raft.spec.level == level.id ? raft.footprint : [];
     final polygonMat = raft != null && raft.spec.level == level.id ? raft.polygon : null;
@@ -394,7 +402,7 @@ class Sheets {
         maxY = Math.max(maxY, p.y + 100);
       }
     }
-    final pins = new SheetWallDimensions(plan, level, v.scale, v.pinnedDimensions);
+    final pins = SheetWallDimensions(plan, level, v.scale, v.pinnedDimensions);
     minX = Math.min(minX, pins.west);
     minY = Math.min(minY, pins.south);
     maxX = Math.max(maxX, pins.east);
@@ -426,7 +434,8 @@ class Sheets {
     for (m in markers) {
       // Deduct the viewport margins from the symbol's paper extent.
       // Leave half a millimetre clear of the width dimension at the bottom.
-      final radius = 2.25, tip = 3.75;
+      final radius = 2.25;
+      final tip = 3.75;
       minX = Math.min(minX, m.x + (6 - (m.dx < 0 ? tip : radius)) * v.scale);
       maxX = Math.max(maxX, m.x - (6 - (m.dx > 0 ? tip : radius)) * v.scale);
       minY = Math.min(minY, m.y + (5.5 - (m.dy > 0 ? tip : radius)) * v.scale);
@@ -436,7 +445,10 @@ class Sheets {
     if (v.dimensions) {
       // A leaf may swing beyond the facade. Enlarge the paper envelope, while
       // keeping the dimension endpoints on the actual building.
-      var west = minX, south = minY, east = maxX, north = maxY;
+      var west = minX;
+      var south = minY;
+      var east = maxX;
+      var north = maxY;
       for (w in level.walls) {
         for (cut in w.openings) {
           if (cut.kind == "door") {
@@ -457,7 +469,7 @@ class Sheets {
       final tags = OpeningTag.layout(plan, level, 0, 0, 1.0 / v.scale, 2.0, true).filter(t -> !t.leader);
       final eastRow = SheetDimensions.firstRow([for (t in tags) t.x + t.width / 2 - east / v.scale]);
       final southRow = SheetDimensions.firstRow([for (t in tags) t.y + t.height / 2 + south / v.scale]);
-      view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
+      view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
         west, south, east, north, 22 + eastRow - SheetDimensions.near, 16 + southRow - SheetDimensions.near,
         captionInset: planInset);
       // Terraces belong on the drawing. The overall figures are for the house, from wall face to wall face.
@@ -476,7 +488,7 @@ class Sheets {
       }
       SheetDimensions.draw(view, level, left, bottom, right, top, east, south, eastRow, southRow, plan.dimensions);
     } else if (pins.empty()) view = frame(v, plan.dimensions, minX, minY, maxX, maxY, widthSpan);
-    else view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, minX, minY, maxX,
+    else view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, minX, minY, maxX,
       maxY, captionInset: planInset);
     final mid = view.height - 5;
     view.marks.push(Polygon(PlanNorth.arrow(PlanNorth.degrees(plan), 4, mid, 3.6), Sheet.accent, 0));
@@ -497,7 +509,8 @@ class Sheets {
       final vertices = site.vertices;
       function surveyLine(indices:Array<Int>, closed:Bool):Void {
         for (i in 0...(closed ? indices.length : indices.length - 1)) {
-          final a = vertices[indices[i]], b = vertices[indices[(i + 1) % indices.length]];
+          final a = vertices[indices[i]];
+          final b = vertices[indices[(i + 1) % indices.length]];
           view.marks.push(Line(view.px(a.x), view.py(a.y), view.px(b.x), view.py(b.y), closed ? "#106b66" : "#7d4abc",
             closed ? 0.45 : 0.3));
         }
@@ -549,13 +562,16 @@ class Sheets {
             }
             function rect(l:Float, r:Float, a:Float, b:Float, color:String):Void
               view.marks.push(Polygon([xy(l, a), xy(r, a), xy(r, b), xy(l, b)], color, 0.1));
-            final t = part.depth / 2, d = o.depthIn(part.depth) / 2, c = o.frameCentre(part.depth);
+            final t = part.depth / 2;
+            final d = o.depthIn(part.depth) / 2;
+            final c = o.frameCentre(part.depth);
             rect(0, o.width, -t, t, "#ffffff");
             if (o.kind == "window") rect(0, o.width, c - d, c + d, "#a7dae3");
             for (u in o.uprights()) rect(u, u + o.frame(), c - d, c + d, Sheet.dark);
             final side = plan.door(o.id)?.swing == "out" ? -o.inside : o.inside;
             for (dir in o.swings(o.hinge == "end" ? -1 : 1)) {
-              final hinge = o.hingeOffset(dir), radius = o.swingRadius();
+              final hinge = o.hingeOffset(dir);
+              final radius = o.swingRadius();
               final h = xy(hinge, c);
               final open = xy(hinge, c + side * radius);
               final closed = xy(hinge + dir * radius, c);
@@ -563,7 +579,8 @@ class Sheets {
             }
           }
         }
-        final x = view.px(polygon.center.x), y = view.py(polygon.center.y);
+        final x = view.px(polygon.center.x);
+        final y = view.py(polygon.center.y);
         view.label(x, y - 2, polygon.label, 3.2, 40);
         view.label(x, y + 2, Numbers.fixed(polygon.usableM2, 1) + " m²", 2.7, 40, Sheet.accent);
       }
@@ -584,7 +601,8 @@ class Sheets {
     final boxes = NoteBox.layout(notes, view.px, view.py, textSize, 2.4);
     for (s in level.spaces) {
       final p = s.labelPart;
-      final x = view.px(p.x + p.width / 2), centre = view.py(p.y + p.depth / 2);
+      final x = view.px(p.x + p.width / 2);
+      final centre = view.py(p.y + p.depth / 2);
       final limit = p.width / v.scale - 4;
       for (item in s.furniture) {
         final b = item.bounds;
@@ -599,11 +617,13 @@ class Sheets {
         final obstacles = boxes.copy();
         for (item in s.furniture) {
           final b = item.bounds;
-          obstacles.push(new NoteBox(view.px(b.x + b.width / 2), view.py(b.y + b.depth / 2),
+          obstacles.push(NoteBox(view.px(b.x + b.width / 2), view.py(b.y + b.depth / 2),
             b.width / v.scale / 2, b.depth / v.scale / 2));
         }
-        final topY = view.py(p.north()) + 2.0, bottomY = view.py(p.y) - 2.0;
-        final leftX = view.px(p.x) + 2.0, rightX = view.px(p.east()) - 2.0;
+        final topY = view.py(p.north()) + 2.0;
+        final bottomY = view.py(p.y) - 2.0;
+        final leftX = view.px(p.x) + 2.0;
+        final rightX = view.px(p.east()) - 2.0;
         final roomTitle = plan.roomTag(s.id, plan.roomLabel(level, s));
         final halfW = Math.min(limit / 2, Math.max(8.0, roomTitle.codePointCount() * 0.9));
         final halfH = 3.8;
@@ -682,7 +702,8 @@ class Sheets {
         }
         if (o.sliding()) {
           for (i in 0...2) {
-            final p = start + o.trackStart(i), q = p + o.clearWidth() / 2;
+            final p = start + o.trackStart(i);
+            final q = p + o.clearWidth() / 2;
             final cross = crossCentre + (i == 0 ? -0.25 : 0.25) * (w.vertical ? -1 : 1) * depth;
             if (w.vertical) {
               view.marks.push(Line(view.px(cross), view.py(p), view.px(cross), view.py(q), Sheet.dark,
@@ -731,7 +752,7 @@ class Sheets {
         if (start < end) {
           view.addMark(cut.alongX ? Line(start, at, end, at, Sheet.accent, 0.18)
             : Line(at, start, at, end, Sheet.accent, 0.18),
-            new MarkStyle(dashArray: "3 2", styleName: "section-cut"));
+            MarkStyle(dashArray: "3 2", styleName: "section-cut"));
         }
         view.label(cut.alongX ? end + 3 : at, cut.alongX ? at : end + 2, cut.name, 3, 5, Sheet.accent);
       }
@@ -748,15 +769,19 @@ class Sheets {
     for (note in notes) {
       final tip = note.tip;
       if (tip == null) continue;
-      final x = view.px(tip.x), y = view.py(tip.y);
-      final noteX = view.px(note.x), cy = view.py(note.y);
+      final x = view.px(tip.x);
+      final y = view.py(tip.y);
+      final noteX = view.px(note.x);
+      final cy = view.py(note.y);
       final end = note.elbow ? note.bendX(noteX, x, textSize) : noteX;
       view.marks.push(Line(x, y, end, cy, Sheet.accent, 0.22));
       if (note.elbow) view.marks.push(Line(end, cy, noteX, cy, Sheet.accent, 0.22));
-      view.addMark(Circle(x, y, 0.75, Sheet.accent, 0), new MarkStyle(styleName: "note-dot", fill: Sheet.accent));
+      view.addMark(Circle(x, y, 0.75, Sheet.accent, 0), MarkStyle(styleName: "note-dot", fill: Sheet.accent));
     }
     for (note in notes) {
-      final x = view.px(note.x), y = view.py(note.y), w = note.width(textSize);
+      final x = view.px(note.x);
+      final y = view.py(note.y);
+      final w = note.width(textSize);
       view.marks.push(Box(x - w / 2, y - 2.4, w, 4.8, "#ffffff", 0));
       view.marks.push(Label(x, y, note.text, textSize, Sheet.dark));
     }
@@ -781,7 +806,10 @@ class Sheets {
       }
     }
     for (r in routes) {
-      final x = view.px(r.a.x), y = view.py(r.a.y), u = view.px(r.b.x), t = view.py(r.b.y);
+      final x = view.px(r.a.x);
+      final y = view.py(r.a.y);
+      final u = view.px(r.b.x);
+      final t = view.py(r.b.y);
       if (x != u || y != t) view.marks.push(Line(x, y, u, t, r.ink(), 0.55));
       else view.marks.push(Box(x - 0.8, y - 0.8, 1.6, 1.6, r.ink(), 0.12));
     }
@@ -812,7 +840,8 @@ class Sheets {
       for (h in CeilingHatch.of(plan)) {
         if (h.level == level.id)
           {
-          final x = view.px(h.x + h.width / 2), y = view.py(h.y + h.depth / 2);
+          final x = view.px(h.x + h.width / 2);
+          final y = view.py(h.y + h.depth / 2);
           view.marks.push(Box(x - 3, y - 1.8, 6, 3.6, "#fff3c4", 0));
           view.label(x, y, h.label, 2.6, 6, "#7a4b00");
         }
@@ -829,7 +858,10 @@ class Sheets {
   /** Overhead 2D roof plan showing footprint walls, roof planes, ridge/hip/valley/eave lines, dormers, and penetrations. */
   static function roofPlan(plan:Plan, v:ViewportInput):Viewport {
     final ext = PlanDrawing.bounds(plan.levels, plan.building.columns, false);
-    var minX:Float = ext.west, minY:Float = ext.south, maxX:Float = ext.east, maxY:Float = ext.north;
+    var minX:Float = ext.west;
+    var minY:Float = ext.south;
+    var maxX:Float = ext.east;
+    var maxY:Float = ext.north;
     for (roof in plan.building.roofs) {
       minX = Math.min(minX, roof.west);
       minY = Math.min(minY, roof.south);
@@ -873,7 +905,8 @@ class Sheets {
         view.marks.push(Polygon([for (idx in face) {x: view.px(pts[idx].x), y: view.py(pts[idx].y)}], "#edf2f5", 0));
       }
       for (edge in roof.surface.edges) {
-        final a = pts[edge.a], b = pts[edge.b];
+        final a = pts[edge.a];
+        final b = pts[edge.b];
         final style = switch edge.kind {
           case Ridge: {ink: Sheet.dark, pen: 0.55};
           case Hip: {ink: Sheet.dark, pen: 0.40};
@@ -911,7 +944,7 @@ class Sheets {
         if (pen.round()) {
           final r = pen.width / 2.0;
           view.addMark(Circle(view.px(pen.x), view.py(pen.y), r / v.scale, Sheet.dark, 0.25),
-            new MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
+            MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
         } else {
           view.rect(pen.x - pen.width / 2.0, pen.y - pen.sizeY() / 2.0,
             pen.x + pen.width / 2.0, pen.y + pen.sizeY() / 2.0, "#c89262", 0.25);
@@ -934,6 +967,6 @@ class Sheets {
     while (sweepDeg <= -180.0) sweepDeg += 360.0;
     while (sweepDeg > 180.0) sweepDeg -= 360.0;
     view.addMark(Arc(hx, hy, radius, startDeg, sweepDeg, Sheet.dark, 0.12),
-      new MarkStyle(styleName: "door-swing"));
+      MarkStyle(styleName: "door-swing"));
   }
 }

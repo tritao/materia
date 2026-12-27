@@ -73,9 +73,9 @@ class SheetDefinitions {
   }
 
   public static function decode(text:String):SheetDefinition {
-    var value:SheetDefinition = switch JsonWire.decode<SheetDefinition>(text) {
+    final value:SheetDefinition = switch JsonWire.decode<SheetDefinition>(text) {
       case Ok(decoded): decoded;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     validateVersion(value);
     return value;

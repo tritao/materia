@@ -5,27 +5,17 @@ import spatialkit.Pose2;
 
 /** Extracts planar obstacle clusters from XYZ point-cloud sensor frames. */
 class PointCloudObstaclePerception implements Perception {
-  public final maxRangeMeters:Float;
-  public final minRangeMeters:Float;
-  public final minHeightMeters:Float;
-  public final maxHeightMeters:Float;
-  public final obstacleRadiusMeters:Float;
-  public final minConfidence:Float;
-  public final clusterDistanceMeters:Float;
-  public final minClusterPoints:Int;
-  public final maxPointCount:Int;
-  public final sensorKind:String;
 
-  public function new(maxRangeMeters:Float,
-      obstacleRadiusMeters:Float,
-      minRangeMeters:Float = 0.05,
-      minConfidence:Float = 0.85,
-      clusterDistanceMeters:Float = 0.25,
-      minHeightMeters:Float = -0.25,
-      maxHeightMeters:Float = 2.5,
-      minClusterPoints:Int = 3,
-      maxPointCount:Int = 100000,
-      sensorKind:String = "point_cloud") {
+  public function new(public final maxRangeMeters:Float,
+      public final obstacleRadiusMeters:Float,
+      public final minRangeMeters:Float = 0.05,
+      public final minConfidence:Float = 0.85,
+      public final clusterDistanceMeters:Float = 0.25,
+      public final minHeightMeters:Float = -0.25,
+      public final maxHeightMeters:Float = 2.5,
+      public final minClusterPoints:Int = 3,
+      public final maxPointCount:Int = 100000,
+      public final sensorKind:String = "point_cloud") {
     if (!Math.isFinite(maxRangeMeters) || maxRangeMeters <= 0.0
       || !Math.isFinite(obstacleRadiusMeters) || obstacleRadiusMeters <= 0.0 || !Math.isFinite(minRangeMeters)
       || minRangeMeters < 0.0 || minRangeMeters >= maxRangeMeters || !Math.isFinite(minConfidence)
@@ -35,47 +25,37 @@ class PointCloudObstaclePerception implements Perception {
       || sensorKind == null || sensorKind == "") {
       throw "Point-cloud perception configuration is invalid";
     }
-    this.maxRangeMeters = maxRangeMeters;
-    this.obstacleRadiusMeters = obstacleRadiusMeters;
-    this.minRangeMeters = minRangeMeters;
-    this.minConfidence = minConfidence;
-    this.clusterDistanceMeters = clusterDistanceMeters;
-    this.minHeightMeters = minHeightMeters;
-    this.maxHeightMeters = maxHeightMeters;
-    this.minClusterPoints = minClusterPoints;
-    this.maxPointCount = maxPointCount;
-    this.sensorKind = sensorKind;
   }
 
   public function observe(frames:Array<SensorFrame>):PerceptionSnapshot {
     if (frames == null) throw "Perception requires sensor frames";
-    var detections:Array<Detection> = [];
-    var obstacles:Array<Obstacle> = [];
+    final detections:Array<Detection> = [];
+    final obstacles:Array<Obstacle> = [];
     for (frame in frames) {
       if (frame == null || frame.kind != sensorKind || frame.values.length == 0) continue;
       if (frame.values.length % 3 != 0) throw 'Point-cloud sensor "${frame.sensorId}" must provide XYZ triples';
-      var count = (frame.values.length / 3).toInt();
+      final count = (frame.values.length / 3).toInt();
       if (count > maxPointCount) throw 'Point-cloud sensor "${frame.sensorId}" exceeds the configured point limit';
-      var points:Array<CloudPoint> = [];
-      var cellSize = clusterDistanceMeters;
-      var buckets = new Map<String, Array<Int>>();
+      final points:Array<CloudPoint> = [];
+      final cellSize = clusterDistanceMeters;
+      final buckets = Map<String, Array<Int>>();
       for (index in 0...count) {
-        var x = frame.values.get(index * 3);
-        var y = frame.values.get(index * 3 + 1);
-        var z = frame.values.get(index * 3 + 2);
+        final x = frame.values.get(index * 3);
+        final y = frame.values.get(index * 3 + 1);
+        final z = frame.values.get(index * 3 + 2);
         if (!Math.isFinite(x)
           || !Math.isFinite(y) || !Math.isFinite(z) || z < minHeightMeters || z > maxHeightMeters) {
           continue;
         }
-        var rangeSquared = x * x + y * y + z * z;
+        final rangeSquared = x * x + y * y + z * z;
         if (rangeSquared <= minRangeMeters * minRangeMeters
           || rangeSquared >= maxRangeMeters * maxRangeMeters) {
           continue;
         }
-        var point = new CloudPoint(index, x, y);
-        var pointIndex = points.length;
+        final point = CloudPoint(index, x, y);
+        final pointIndex = points.length;
         points.push(point);
-        var key = bucketKey(cellSize, x, y);
+        final key = bucketKey(cellSize, x, y);
         var bucket = buckets.get(key);
         if (bucket == null) {
           bucket = [];
@@ -84,29 +64,29 @@ class PointCloudObstaclePerception implements Perception {
         bucket.push(pointIndex);
       }
 
-      var visited:Array<Bool> = [for (_ in 0...points.length) false];
-      var distanceSquared = clusterDistanceMeters * clusterDistanceMeters;
+      final visited:Array<Bool> = [for (_ in 0...points.length) false];
+      final distanceSquared = clusterDistanceMeters * clusterDistanceMeters;
       for (seed in 0...points.length) {
         if (visited[seed]) continue;
-        var queue:Array<Int> = [seed];
-        var cluster:Array<Int> = [];
+        final queue:Array<Int> = [seed];
+        final cluster:Array<Int> = [];
         visited[seed] = true;
         var cursor = 0;
         while (cursor < queue.length) {
-          var currentIndex = queue[cursor++];
+          final currentIndex = queue[cursor++];
           cluster.push(currentIndex);
-          var current = points[currentIndex];
-          var cellX = Math.floor(current.x / cellSize);
-          var cellY = Math.floor(current.y / cellSize);
+          final current = points[currentIndex];
+          final cellX = Math.floor(current.x / cellSize);
+          final cellY = Math.floor(current.y / cellSize);
           for (neighborX in (cellX - 1)...(cellX + 2)) {
             for (neighborY in (cellY - 1)...(cellY + 2)) {
-              var neighbors = buckets.get('$neighborX,$neighborY');
+              final neighbors = buckets.get('$neighborX,$neighborY');
               if (neighbors == null) continue;
               for (neighborIndex in neighbors) {
                 if (visited[neighborIndex]) continue;
-                var neighbor = points[neighborIndex];
-                var dx = current.x - neighbor.x;
-                var dy = current.y - neighbor.y;
+                final neighbor = points[neighborIndex];
+                final dx = current.x - neighbor.x;
+                final dy = current.y - neighbor.y;
                 if (dx * dx + dy * dy <= distanceSquared) {
                   visited[neighborIndex] = true;
                   queue.push(neighborIndex);
@@ -120,7 +100,7 @@ class PointCloudObstaclePerception implements Perception {
         var centerY = 0.0;
         var firstIndex = count;
         for (pointIndex in cluster) {
-          var point = points[pointIndex];
+          final point = points[pointIndex];
           centerX += point.x;
           centerY += point.y;
           if (point.sourceIndex < firstIndex) firstIndex = point.sourceIndex;
@@ -129,15 +109,15 @@ class PointCloudObstaclePerception implements Perception {
         centerY /= cluster.length;
         var extent = 0.0;
         for (pointIndex in cluster) {
-          var point = points[pointIndex];
-          var dx = point.x - centerX;
-          var dy = point.y - centerY;
-          var distance = Math.sqrt(dx * dx + dy * dy);
+          final point = points[pointIndex];
+          final dx = point.x - centerX;
+          final dy = point.y - centerY;
+          final distance = Math.sqrt(dx * dx + dy * dy);
           if (distance > extent) extent = distance;
         }
-        var point = new Pose2(centerX, centerY);
-        var outputFrame = frame.frameId;
-        var detection = new Detection('${frame.sensorId}:${frame.sequence}:$firstIndex',
+        final point = Pose2(centerX, centerY);
+        final outputFrame = frame.frameId;
+        final detection = Detection('${frame.sensorId}:${frame.sequence}:$firstIndex',
           "obstacle",
           minConfidence,
           point,
@@ -148,10 +128,10 @@ class PointCloudObstaclePerception implements Perception {
           frame.sourceClockId,
           frame.receivedClockId);
         detections.push(detection);
-        obstacles.push(new Obstacle(detection, obstacleRadiusMeters + extent));
+        obstacles.push(Obstacle(detection, obstacleRadiusMeters + extent));
       }
     }
-    return new PerceptionSnapshot(detections, obstacles);
+    return PerceptionSnapshot(detections, obstacles);
   }
 
   static function bucketKey(cellSize:Float,
@@ -159,13 +139,6 @@ class PointCloudObstaclePerception implements Perception {
 }
 
 private class CloudPoint {
-  public final sourceIndex:Int;
-  public final x:Float;
-  public final y:Float;
 
-  public function new(sourceIndex:Int, x:Float, y:Float) {
-    this.sourceIndex = sourceIndex;
-    this.x = x;
-    this.y = y;
-  }
+  public function new(public final sourceIndex:Int, public final x:Float, public final y:Float) {}
 }

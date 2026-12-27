@@ -4,12 +4,7 @@ import cadkit.sheetmetal.FlatDomain.FlatOwner;
 
 /** One mapped material patch retains its graph owner for design findings. */
 class FlatDomain {
-  public final owner:FlatOwner;
-  public final outline:WallOutline;
-  public function new(owner:FlatOwner, outline:WallOutline) {
-    this.owner = owner;
-    this.outline = outline;
-  }
+  public function new(public final owner:FlatOwner, public final outline:WallOutline) {}
   public function identity():String {
     return switch (owner) {
       case Wall(id):

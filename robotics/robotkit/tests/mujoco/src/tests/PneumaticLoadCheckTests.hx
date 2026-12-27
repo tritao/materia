@@ -14,24 +14,25 @@ import robotkit.simulation.SimulationHarness;
 class PneumaticLoadCheckTests {
   /** Trapped finite pressure still yields to a load exceeding pressure times area. */
   public static function run():Void {
-    var result = new RobotModel("load-check-overload");
-    var root = result.addLink(new Link("base")), ram = result.addLink(new Link("ram"));
+    final result = RobotModel("load-check-overload");
+    final root = result.addLink(Link("base"));
+    final ram = result.addLink(Link("ram"));
     ram.mass = 100;
-    var joint = result.addJoint(new Joint("ram", JointType.Prismatic, root, ram));
+    final joint = result.addJoint(Joint("ram", JointType.Prismatic, root, ram));
     joint.axis = [0.0, 0.0, 1.0];
     joint.limits.lower = -0.2;
     joint.limits.upper = 0.2;
-    var drive = new PneumaticDrive(0.032, 0.012, 0.4, 0.03, 600000, "air", "valve/a", "valve/b", false, 1, true);
-    var actuator = new Actuator("cylinder",
+    final drive = PneumaticDrive(0.032, 0.012, 0.4, 0.03, 600000, "air", "valve/a", "valve/b", false, 1, true);
+    final actuator = Actuator("cylinder",
       drive.extensionForce(),
       drive.ratedSpeed,
       Transmission.SimpleTransmission(joint.id, 1, 0));
     actuator.drive = drive;
     result.addActuator(actuator);
-    var overload = new SimulationHarness(0.001, 1, robotkit.simulation.SimulationSpace.MUJOCO);
+    final overload = SimulationHarness(0.001, 1, robotkit.simulation.SimulationSpace.MUJOCO);
     defer overload.dispose();
-    var runtime = overload.simulation.addRobot(RobotRuntimeCompiler.compile(result,
-      new robotkit.profile.RobotProfile()));
+    final runtime = overload.simulation.addRobot(RobotRuntimeCompiler.compile(result,
+      robotkit.profile.RobotProfile()));
     runtime.writeDigitalOutput("valve/a", true);
     runtime.writeDigitalOutput("valve/b", false);
     overload.step();

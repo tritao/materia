@@ -2,31 +2,23 @@ package robotkit.mobile;
 
 /** Configurable speed and acceleration limits for planar base commands. */
 class MotionLimits {
-  public final maxLinearSpeed:Float;
-  public final maxAngularSpeed:Float;
-  public final maxLinearAcceleration:Float;
-  public final maxAngularAcceleration:Float;
   public final maxLateralSpeed:Float;
   public final maxLateralAcceleration:Float;
 
-  public function new(maxLinearSpeed:Float,
-      maxAngularSpeed:Float,
-      maxLinearAcceleration:Float = 1.0e300,
-      maxAngularAcceleration:Float = 1.0e300,
+  public function new(public final maxLinearSpeed:Float,
+      public final maxAngularSpeed:Float,
+      public final maxLinearAcceleration:Float = 1.0e300,
+      public final maxAngularAcceleration:Float = 1.0e300,
       maxLateralSpeed:Float = -1.0,
       maxLateralAcceleration:Float = -1.0) {
     requirePositive(maxLinearSpeed, "maxLinearSpeed");
     requirePositive(maxAngularSpeed, "maxAngularSpeed");
     requirePositive(maxLinearAcceleration, "maxLinearAcceleration");
     requirePositive(maxAngularAcceleration, "maxAngularAcceleration");
-    var lateralSpeed = maxLateralSpeed < 0.0 ? maxLinearSpeed : maxLateralSpeed;
-    var lateralAcceleration = maxLateralAcceleration < 0.0 ? maxLinearAcceleration : maxLateralAcceleration;
+    final lateralSpeed = maxLateralSpeed < 0.0 ? maxLinearSpeed : maxLateralSpeed;
+    final lateralAcceleration = maxLateralAcceleration < 0.0 ? maxLinearAcceleration : maxLateralAcceleration;
     requirePositive(lateralSpeed, "maxLateralSpeed");
     requirePositive(lateralAcceleration, "maxLateralAcceleration");
-    this.maxLinearSpeed = maxLinearSpeed;
-    this.maxAngularSpeed = maxAngularSpeed;
-    this.maxLinearAcceleration = maxLinearAcceleration;
-    this.maxAngularAcceleration = maxAngularAcceleration;
     this.maxLateralSpeed = lateralSpeed;
     this.maxLateralAcceleration = lateralAcceleration;
   }
@@ -42,12 +34,12 @@ class MotionLimits {
         || durationSeconds <= 0.0) {
         throw "Acceleration limiting requires a finite positive duration";
       }
-      var origin = previous ?? Twist2.zero();
+      final origin = previous ?? Twist2.zero();
       linear = approach(origin.linear, linear, maxLinearAcceleration * durationSeconds);
       angular = approach(origin.angular, angular, maxAngularAcceleration * durationSeconds);
       lateral = approach(origin.lateral, lateral, maxLateralAcceleration * durationSeconds);
     }
-    return new Twist2(linear, angular, lateral);
+    return Twist2(linear, angular, lateral);
   }
 
   static function clamp(value:Float, magnitude:Float):Float {

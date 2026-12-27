@@ -27,7 +27,7 @@ class OrderProbe {
 
   static function parse(source:String):Document return switch Document.parse(source) {
     case Ok(value): value;
-    case Err(problem): throw new Exception(problem.describe(source));
+    case Err(problem): throw Exception(problem.describe(source));
   };
 
   static function load(source:String):RecipeDocument
@@ -37,10 +37,10 @@ class OrderProbe {
   static function poses(source:RecipeDocument):Map<String, Array<Float>> {
     final cad = source.project().unwrap();
     defer cad.close();
-    final result = new Map<String, Array<Float>>();
+    final result = Map<String, Array<Float>>();
     for (element in cad.allElements()) {
       if (element.kind == "instance") {
-        final key = element.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing occurrence");
+        final key = element.property(RecipeDocument.occurrenceProperty) ?? throw Exception("Missing occurrence");
         final p = cad.worldPlacement(cast(element, InstanceElement)).location.plane;
         result.set(cast(key.value, String), [
           p.origin.x,
@@ -74,24 +74,25 @@ class OrderProbe {
         }
       }
     }
-    throw new Exception("No cylinder on #" + id);
+    throw Exception("No cylinder on #" + id);
   }
 
   static function difference(a:Map<String, Array<Float>>, b:Map<String, Array<Float>>):Float {
-    var worst = 0.0, seen = 0;
+    var worst = 0.0;
+    var seen = 0;
     for (id => pose in a) {
-      final other = b.get(id) ?? throw new Exception("Lost occurrence #" + id);
+      final other = b.get(id) ?? throw Exception("Lost occurrence #" + id);
       for (i in 0...pose.length) worst = Math.max(worst, Math.abs(pose[i] - other[i]));
       seen++;
     }
-    if (seen != [for (id in b.keys()) id].length) throw new Exception("Occurrence count changed");
+    if (seen != [for (id in b.keys()) id].length) throw Exception("Occurrence count changed");
     return worst;
   }
 
   static function order():Void {
     var source = load(base);
     source = source.constrainCylinders(pick(source, "c1"), pick(source, "c2")).unwrap();
-    source = source.setOffset(source.coaxialMates()[0], 30, new Placement(Plane.XY())).unwrap();
+    source = source.setOffset(source.coaxialMates()[0], 30, Placement(Plane.XY())).unwrap();
     source = source.makeRevolute(source.coaxialMates()[0]).unwrap();
     source = source.setJointAngle(source.revoluteJoints()[0], 35).unwrap();
     final text = source.document.source.trim();
@@ -115,7 +116,8 @@ class OrderProbe {
     report("reversed", [for (i in 0...count) count - 1 - i]);
     var seed = 7;
     for (sample in 0...10) {
-      final left = [for (i in 0...count) i], next:Array<Int> = [];
+      final left = [for (i in 0...count) i];
+      final next:Array<Int> = [];
       while (left.length > 0) {
         seed = (seed * 1103 + 12345) % 65536;
         final at = seed % left.length;
@@ -139,7 +141,7 @@ class OrderProbe {
   static function omit():Void {
     final source = load(base).constrainFace("c3", "c1", "z", 1, 4).unwrap();
     for (id in ["c1", "c2", "c3", "c4"]) {
-      final block = source.document.byId(id) ?? throw new Exception("Missing block");
+      final block = source.document.byId(id) ?? throw Exception("Missing block");
       switch source.document.restructure([Delete(block)], componentkit.ComponentContract.path) {
         case Err(problem): println('omit #$id: structure refuses: ${problem.message}');
         case Ok(next): switch RecipeDocument.loadRegistered(next, ["b1" => lug]) {
@@ -172,7 +174,7 @@ class OrderProbe {
           firstConnector: "face",
           second: "b",
           secondConnector: "face",
-          axis: new AssemblyVector(0, 0, 1)
+          axis: AssemblyVector(0, 0, 1)
         }]
       };
       final result = AssemblyMateSolver.solve(definition);

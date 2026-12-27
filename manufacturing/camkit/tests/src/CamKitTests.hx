@@ -51,7 +51,7 @@ class CamKitTests {
   }
 
   public static function main():Void {
-    var only = std.process.Environment.variable("CAM_ONLY");
+    final only = std.process.Environment.variable("CAM_ONLY");
     if (only == "kerf") {
       FoamKerfFieldTests.run();
       FoamKerfTraceTests.run();
@@ -81,7 +81,7 @@ class CamKitTests {
       println('Additive slicer tests passed (${AdditiveSlicerTests.run()} assertions)');
       return;
     }
-    var everything = Shards.run([
+    final everything = Shards.run([
       {name: "CamKitCore", run: runCore},
       {name: "FoamCamTests", run: runFoam},
       {name: "HobbingCamTests", run: HobbingCamTests.main},
@@ -107,17 +107,17 @@ class CamKitTests {
     assertions += CamCastingContourTests.run();
     // One tooth of a two-flute 6 mm mill at 8000 rpm and 1200 mm/min removes a 0.075 mm chip; 2 mm deep
     // in a material of 800 N/mm² that takes 120 N.
-    var twoFlute = new Tool(1, 0.03, 0.006, null, null, null, null, 2);
+    final twoFlute = Tool(1, 0.03, 0.006, null, null, null, null, 2);
     near(MillingForces.peakToothForce(800, twoFlute, 0.02, 8000, 0.002), 120, "milling tooth force is kc · ap · fz");
-    var unknownFlutes = new Tool(2, 0.03, 0.006);
+    final unknownFlutes = Tool(2, 0.03, 0.006);
     var refused = false;
     try MillingForces.peakToothForce(800, unknownFlutes, 0.02, 8000, 0.002) catch (_:Exception) refused = true;
     check(refused, "milling force refuses a tool of unknown flute count");
     // A tended machine's program ends parked at its load position: straight up in machine coordinates, then across.
-    var parkTool = new Tool(3, 0.0, 0.002);
-    var parked = new CamJob(0.005, 12000.0).drill([new Vec3(0.01, 0.02, 0.0)], parkTool, -0.003, 0.001, 0.002)
-      .endAt(new Vec3(0.3, 0.1, 0.25)).finish(new Setup("1", new Vec3(0.1, 0.05, 0.02)));
-    var machineMoves:Array<Array<Vec3>> = [];
+    final parkTool = Tool(3, 0.0, 0.002);
+    final parked = CamJob(0.005, 12000.0).drill([Vec3(0.01, 0.02, 0.0)], parkTool, -0.003, 0.001, 0.002)
+      .endAt(Vec3(0.3, 0.1, 0.25)).finish(Setup("1", Vec3(0.1, 0.05, 0.02)));
+    final machineMoves:Array<Array<Vec3>> = [];
     for (op in parked.ops) {
       if (op is ToolpathOp.MachineMove(_, Line(from, to), _, _, _)) {
         machineMoves.push([from, to]);
@@ -134,10 +134,10 @@ class CamKitTests {
       case _: false;
     }, "the program still ends after parking");
     var low = false;
-    try new CamJob(0.005, 12000.0).drill([new Vec3(0.01, 0.02, 0.0)], parkTool, -0.003, 0.001, 0.002)
-      .endAt(new Vec3(0.0, 0.0, 0.0)).finish() catch (_:Exception) low = true;
+    try CamJob(0.005, 12000.0).drill([Vec3(0.01, 0.02, 0.0)], parkTool, -0.003, 0.001, 0.002)
+      .endAt(Vec3(0.0, 0.0, 0.0)).finish() catch (_:Exception) low = true;
     check(low, "a CAM end position below the last retract is refused");
-    var placement:materia.sheet.SheetPartPlacement = {
+    final placement:materia.sheet.SheetPartPlacement = {
       id: "gantry-bracket",
       requirementId: "bracket",
       x: 10.0,
@@ -147,8 +147,8 @@ class CamKitTests {
       rotation: 0,
       regionId: "sheet-a"
     };
-    var contour = CamSheetProfiles.placement(placement, "mm");
-    var sheetPlan:materia.sheet.SheetCutPlan = {
+    final contour = CamSheetProfiles.placement(placement, "mm");
+    final sheetPlan:materia.sheet.SheetCutPlan = {
       schemaVersion: 1,
       id: "gantry-sheet",
       revision: 1,
@@ -168,29 +168,29 @@ class CamKitTests {
       "manufacturingkit sheet plan feeds CAM directly");
     near(contour.vertices[0].x, 0.01, "sheet placement X becomes metres");
     near(contour.signedArea, 0.0002, "sheet rectangle area");
-    var sketch = new ConstrainedSketch();
-    var coordinates = [[10.0, 10.0], [30.0, 10.0], [30.0, 20.0], [10.0, 20.0]];
+    final sketch = ConstrainedSketch();
+    final coordinates = [[10.0, 10.0], [30.0, 10.0], [30.0, 20.0], [10.0, 20.0]];
     for (index in 0...4) {
-      sketch.addPoint(new SketchPoint('p$index', coordinates[index][0], coordinates[index][1]));
+      sketch.addPoint(SketchPoint('p$index', coordinates[index][0], coordinates[index][1]));
       sketch.addConstraint(SketchConstraint.fixed('fixed$index', 'p$index'));
       sketch.addEntity(SketchEntity.line('edge$index', 'p$index', 'p${(index + 1) % 4}'));
     }
-    var fromSketch = CamContour.fromSketch(sketch, sketch.solve());
+    final fromSketch = CamContour.fromSketch(sketch, sketch.solve());
     near(fromSketch.signedArea, contour.signedArea, "solved cadkit sketch becomes a CAM contour");
-    var cadFace = Sketch.polygon([new Vector(10, 10), new Vector(30, 10), new Vector(30, 20), new Vector(10, 20)]);
-    var face = cadFace.shape.faces().at(0);
-    var fromFace = CamContour.fromFace(face);
+    final cadFace = Sketch.polygon([Vector(10, 10), Vector(30, 10), Vector(30, 20), Vector(10, 20)]);
+    final face = cadFace.shape.faces().at(0);
+    final fromFace = CamContour.fromFace(face);
     near(Math.abs(fromFace.signedArea), Math.abs(contour.signedArea), "cadkit face edges become a CAM contour");
     face.close();
     cadFace.close();
 
-    var tool = new Tool(2, 0.0, 0.002);
-    var job = new CamJob(0.005, 12000.0);
+    final tool = Tool(2, 0.0, 0.002);
+    final job = CamJob(0.005, 12000.0);
     job.profile(contour, tool, -0.002, 0.01);
     job.pocket(contour, tool, -0.001, 0.01, 0.001);
-    job.drill([new Vec3(0.015, 0.015, 0.0), new Vec3(0.025, 0.015, 0.0)], tool, -0.003, 0.001, 0.005);
-    var program = job.finish();
-    var moveKinds = new Map<String, Bool>();
+    job.drill([Vec3(0.015, 0.015, 0.0), Vec3(0.025, 0.015, 0.0)], tool, -0.003, 0.001, 0.005);
+    final program = job.finish();
+    final moveKinds = Map<String, Bool>();
     for (op in program.ops) {
       if (op is ToolpathOp.Move(kind, _, _, _, _)) {
         moveKinds.set('$kind', true);
@@ -209,8 +209,8 @@ class CamKitTests {
       }
     }
     check(outsideArcs == 4, "rectangular outside profile has one round join per corner");
-    var stepped = new CamJob(0.005, 12000.0).profile(contour, tool, -0.005, 0.01, "outside", 0.002).finish();
-    var levels:Array<Float> = [];
+    final stepped = CamJob(0.005, 12000.0).profile(contour, tool, -0.005, 0.01, "outside", 0.002).finish();
+    final levels:Array<Float> = [];
     for (op in stepped.ops) {
       if (op is ToolpathOp.Move(Cut, PathGeometry.Arc(center, _, _, _), _, _, _)) {
         if (levels.length == 0 || Math.abs(center.z - levels[levels.length - 1]) > 1e-9) levels.push(center.z);
@@ -222,7 +222,7 @@ class CamKitTests {
     near(levels[2], -0.005, "final profile depth");
     for (x in 11...30) {
       for (y in 11...20) {
-        var sample = new Vec3(x * 0.001, y * 0.001, -0.001);
+        final sample = Vec3(x * 0.001, y * 0.001, -0.001);
         var best = Math.POSITIVE_INFINITY;
         for (op in program.ops) {
           if (op is ToolpathOp.Move(Cut, PathGeometry.Line(a, b), _, _, span)) {
@@ -235,27 +235,29 @@ class CamKitTests {
         check(best <= tool.diameter * 0.5 + 1e-8, 'pocket clears grid point $x,$y within cutter radius');
       }
     }
-    var concave = new CamContour([
-      new Vec3(0, 0, 0),
-      new Vec3(0.02, 0, 0),
-      new Vec3(0.02, 0.01, 0),
-      new Vec3(0.01, 0.005, 0),
-      new Vec3(0, 0.01, 0)
+    final concave = CamContour([
+      Vec3(0, 0, 0),
+      Vec3(0.02, 0, 0),
+      Vec3(0.02, 0.01, 0),
+      Vec3(0.01, 0.005, 0),
+      Vec3(0, 0.01, 0)
     ]);
-    check(new CamJob(0.005, 12000.0).pocket(concave, tool, -0.001, 0.01, 0.001).finish().ops.length > 0,
+    check(CamJob(0.005, 12000.0).pocket(concave, tool, -0.001, 0.01, 0.001).finish().ops.length > 0,
       "concave pocket clearing generates cutter passes");
-    var machine = new CamTestRig();
+    final machine = CamTestRig();
     machine.toolLibrary.set(tool);
-    var lowered = CamTestLowering.lower(program, machine);
+    final lowered = CamTestLowering.lower(program, machine);
     check(lowered.diagnostics.length == 0 && lowered.program != null,
       "CAM IR lowers directly to executable MotionKit paths");
-    var tight = new CamTestRig();
+    final tight = CamTestRig();
     tight.setTravelEnvelope([0.0, 0.0, -0.01], [0.02, 0.02, 0.01]);
     var travelMessage = "";
     try CamTestLowering.lower(program, tight) catch (error:Exception) travelMessage = '$error';
     check(travelMessage.contains("X travel") && travelMessage.contains("cam:1"),
       "direct CAM lowering checks machine travel with operation source span");
-    var hasProfileSpan = false, hasPocketSpan = false, hasDrillSpan = false;
+    var hasProfileSpan = false;
+    var hasPocketSpan = false;
+    var hasDrillSpan = false;
     for (entry in lowered.sourceMap.entries) {
       if (entry.provenance.line == 1) hasProfileSpan = true;
       if (entry.provenance.line == 2) hasPocketSpan = true;
@@ -264,17 +266,17 @@ class CamKitTests {
     check(hasProfileSpan && hasPocketSpan && hasDrillSpan, "CAM source map identifies each authored operation");
     // A fitted open arc must retain the authored endpoint even when samples only
     // approximately lie on a circle. Otherwise the next arc's relative I/J is wrong.
-    var samples = [for (index in 0...13) new Vec3(0.04 + 0.002 * Math.cos(index * Math.PI / 24),
+    final samples = [for (index in 0...13) Vec3(0.04 + 0.002 * Math.cos(index * Math.PI / 24),
       0.02 + 0.002 * Math.sin(index * Math.PI / 24),
       -0.001)];
-    samples[12] = new Vec3(samples[12].x + 0.000005, samples[12].y, samples[12].z);
-    var sampleSpan = Provenance.cam(99);
-    var sampled:Array<ToolpathOp> = [for (index in 1...samples.length) ToolpathOp.Move(Cut,
+    samples[12] = Vec3(samples[12].x + 0.000005, samples[12].y, samples[12].z);
+    final sampleSpan = Provenance.cam(99);
+    final sampled:Array<ToolpathOp> = [for (index in 1...samples.length) ToolpathOp.Move(Cut,
       PathGeometry.Line(samples[index - 1], samples[index]),
       0.01,
       0.0,
       sampleSpan)];
-    var fitted = toolpathkit.path.ArcFitting.fit(sampled, 0.00002);
+    final fitted = toolpathkit.path.ArcFitting.fit(sampled, 0.00002);
     check(fitted.length == 1, "an approximate open circle still fits one arc");
     switch fitted[0] {
       case Move(_, geometry, _, _, _):
@@ -286,47 +288,47 @@ class CamKitTests {
       case _:
         throw "expected a fitted cutting move";
     }
-    var gcode = machine.export(program, CamTestSetup.standard());
-    var parsed = machine.compileDetailed(gcode);
+    final gcode = machine.export(program, CamTestSetup.standard());
+    final parsed = machine.compileDetailed(gcode);
     check(parsed.diagnostics.length == 0, 'CAM G-code recompiles: ${parsed.diagnostics}');
     check(parsed.program.ops.length == program.ops.length, "CAM round trip keeps the operation count");
     for (index in 0...program.ops.length) equalOp(program.ops[index], parsed.program.ops[index], index);
-    var cadProgram = new CamJob(0.005, 12000.0).profile(fromFace, tool, -0.002, 0.01).finish();
-    var cadCode = machine.export(cadProgram, CamTestSetup.standard());
-    var cadBack = machine.compileDetailed(cadCode);
+    final cadProgram = CamJob(0.005, 12000.0).profile(fromFace, tool, -0.002, 0.01).finish();
+    final cadCode = machine.export(cadProgram, CamTestSetup.standard());
+    final cadBack = machine.compileDetailed(cadCode);
     check(cadBack.diagnostics.length == 0, 'CAD-to-CAM round trip recompiles: ${cadBack.diagnostics}');
     check(cadBack.program.ops.length == cadProgram.ops.length, "CAD-to-CAM round trip keeps operation count");
     for (index in 0...cadProgram.ops.length) equalOp(cadProgram.ops[index], cadBack.program.ops[index], index);
     check(gcode.contains("T2 M6")
       && gcode.contains("S12000 M3") && gcode.contains("M5") && gcode.contains("M2"),
       "LinuxCNC export includes tool, spindle, and program commands");
-    var switchMachine = new CamTestRig();
+    final switchMachine = CamTestRig();
     switchMachine.controller.setWorkOffset(54, 0.1, 0.0, 0.0);
     switchMachine.controller.setWorkOffset(55, 0.2, 0.0, 0.0);
-    var source = Provenance.cam(99);
-    var switchedProgram = new ToolpathProgram([
+    final source = Provenance.cam(99);
+    final switchedProgram = ToolpathProgram([
       ToolpathOp.SetSetup("1", source),
       ToolpathOp.Move(Rapid,
-        PathGeometry.Line(new Vec3(0.0, 0.0, 0.01), new Vec3(0.01, 0.0, 0.01)),
+        PathGeometry.Line(Vec3(0.0, 0.0, 0.01), Vec3(0.01, 0.0, 0.01)),
         0.0,
         0.0,
         source),
       ToolpathOp.SetSetup("2", source),
       ToolpathOp.Move(Rapid,
-        PathGeometry.Line(new Vec3(-0.09, 0.0, 0.01), new Vec3(0.01, 0.0, 0.01)),
+        PathGeometry.Line(Vec3(-0.09, 0.0, 0.01), Vec3(0.01, 0.0, 0.01)),
         0.0,
         0.0,
         source),
       ToolpathOp.End(source)
     ],
-      new ToolLibrary(),
-      [new Setup("1", new Vec3(0.1, 0, 0)), new Setup("2", new Vec3(0.2, 0, 0))]);
-    var switchCode = switchMachine.export(switchedProgram,
-      new Setup("1", new Vec3(0.1, 0, 0), new SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005)));
+      ToolLibrary(),
+      [Setup("1", Vec3(0.1, 0, 0)), Setup("2", Vec3(0.2, 0, 0))]);
+    final switchCode = switchMachine.export(switchedProgram,
+      Setup("1", Vec3(0.1, 0, 0), SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005)));
     check(switchCode.contains("G54") && switchCode.contains("G55"), "setup switches write G54 and G55");
-    var switchedBack = switchMachine.compileDetailed(switchCode);
+    final switchedBack = switchMachine.compileDetailed(switchCode);
     check(switchedBack.diagnostics.length == 0, 'G54/G55 round trip recompiles: ${switchedBack.diagnostics}');
-    var setupIds:Array<String> = [];
+    final setupIds:Array<String> = [];
     var lastWorkX = 0.0;
     for (op in switchedBack.program.ops) {
       switch op {
@@ -354,8 +356,8 @@ class CamKitTests {
   static function equalOp(left:ToolpathOp, right:ToolpathOp, index:Int):Void {
     switch [left, right] {
       case [ToolpathOp.Move(kindA, a, speedA, blendA, _), ToolpathOp.Move(kindB, b, speedB, blendB, _)]:
-        var travelA = kindA == Rapid || kindA == Link || kindA == Retract;
-        var travelB = kindB == Rapid || kindB == Link || kindB == Retract;
+        final travelA = kindA == Rapid || kindA == Link || kindA == Retract;
+        final travelB = kindB == Rapid || kindB == Link || kindB == Retract;
         check(travelA == travelB, 'move class $index');
         equalGeometry(a, b, index);
         if (!travelA) {
@@ -377,17 +379,18 @@ class CamKitTests {
   static function equalGeometry(a:PathGeometry, b:PathGeometry, index:Int):Void {
     near(GeometryTools.length(a), GeometryTools.length(b), 'geometry length $index', 1e-8);
     for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) {
-      var first = GeometryTools.pointAt(a, GeometryTools.length(a) * fraction);
-      var second = GeometryTools.pointAt(b, GeometryTools.length(b) * fraction);
+      final first = GeometryTools.pointAt(a, GeometryTools.length(a) * fraction);
+      final second = GeometryTools.pointAt(b, GeometryTools.length(b) * fraction);
       near(first.distanceTo(second), 0.0, 'geometry sample $index/$fraction', 1e-8);
     }
   }
 
   static function distanceToLine(point:Vec3, a:Vec3, b:Vec3):Float {
-    var dx = b.x - a.x, dy = b.y - a.y;
-    var denominator = dx * dx + dy * dy;
-    var fraction = denominator == 0.0 ? 0.0 : Math.max(0.0,
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
+    final denominator = dx * dx + dy * dy;
+    final fraction = denominator == 0.0 ? 0.0 : Math.max(0.0,
       Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / denominator));
-    return point.distanceTo(new Vec3(a.x + fraction * dx, a.y + fraction * dy, point.z));
+    return point.distanceTo(Vec3(a.x + fraction * dx, a.y + fraction * dy, point.z));
   }
 }

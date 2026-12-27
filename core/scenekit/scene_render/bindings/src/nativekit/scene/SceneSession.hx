@@ -13,26 +13,24 @@ import haxeon.gpu.Renderer;
 class SceneSession implements std.Disposable {
   final sceneValue:Scene;
   final rendererValue:SceneRenderer;
-  final gpuOwner:Null<Renderer>;
   final viewValue:SceneView;
   var disposed:Bool = false;
 
-  private function new(scene:Scene, renderer:SceneRenderer, view:SceneView, gpuOwner:Null<Renderer> = null) {
+  private function new(scene:Scene, renderer:SceneRenderer, view:SceneView, final gpuOwner:Null<Renderer> = null) {
     sceneValue = scene;
     rendererValue = renderer;
-    this.gpuOwner = gpuOwner;
     viewValue = view;
   }
 
   /** Creates a session using the headless resource and command executor. */
-  public static function createHeadless():SceneSession return new SceneSession(Scene.create(),
+  public static function createHeadless():SceneSession return SceneSession(Scene.create(),
     SceneRenderer.createHeadless(),
-    new SceneView());
+    SceneView());
 
   /** Creates a session attached to an externally owned GPU renderer. */
-  public static function create(renderer:Renderer):SceneSession return new SceneSession(Scene.create(),
+  public static function create(renderer:Renderer):SceneSession return SceneSession(Scene.create(),
     SceneRenderer.create(renderer.nativeHandle()),
-    new SceneView(),
+    SceneView(),
     renderer);
 
   public function scene():Scene {

@@ -34,8 +34,6 @@ typedef AssemblyPosePolicy = {
  * qualify grip/seating forces. Detection/image processing remains upstream.
  */
 class AssemblyPoseEstimate {
-  public final member:String;
-  public final pose:Transform3;
   public final frameId:String;
   public final calibrationId:String;
   public final clockId:String;
@@ -44,14 +42,12 @@ class AssemblyPoseEstimate {
   public final positionErrorM:Float;
   public final angleErrorRad:Float;
 
-  public function new(member:String,
-      pose:Transform3,
+  public function new(public final member:String,
+      public final pose:Transform3,
       policy:AssemblyPosePolicy,
       source:SensorFrame,
       position:Float,
       angle:Float) {
-    this.member = member;
-    this.pose = pose;
     frameId = policy.targetFrame;
     calibrationId = policy.calibrationId;
     clockId = policy.clockId;
@@ -113,14 +109,15 @@ class AssemblyPoseInput {
   public function qualifyBatch(observations:Array<AssemblyPoseObservation>, nowNs:Int64):Array<AssemblyPoseEstimate> {
     if (observations == null || observations.length == 0 || Int64.compare(nowNs, Int64.ofInt(0)) < 0)
       throw "Pose input needs a nonempty observation batch and current clock";
-    var seen:Map<String, Bool> = [], accepted:Array<AssemblyPoseEstimate> = [];
+    final seen:Map<String, Bool> = [];
+    final accepted:Array<AssemblyPoseEstimate> = [];
     for (observation in observations) {
       if (observation == null || observation.member == null || observation.member == ""
         || seen.exists(observation.member)) {
         throw "Pose batch needs distinct identified members";
       }
       seen.set(observation.member, true);
-      var f = observation.frame;
+      final f = observation.frame;
       if (f == null || f.sensorId != policy.sensorId || f.frameId != policy.sourceFrame
         || (switch f.kind {
           case "camera" | "camera_detections" | "pose_estimate": false;
@@ -129,14 +126,14 @@ class AssemblyPoseInput {
           || f.sourceClockId != policy.clockId || f.receivedClockId != policy.clockId) {
         throw "Pose observation source/frame/clock does not match calibration";
       }
-      var zero = Int64.ofInt(0);
+      final zero = Int64.ofInt(0);
       if (Int64.compare(f.sequence, zero) <= 0 || Int64.compare(f.sourceTimestampNs, zero) < 0
         || Int64.compare(f.receivedTimestampNs, f.sourceTimestampNs) < 0
         || Int64.compare(nowNs, f.receivedTimestampNs) < 0
         || Int64.compare(nowNs - f.sourceTimestampNs, policy.maximumAgeNs) > 0) {
         throw "Pose observation is stale, future-dated or has invalid sequence/receipt time";
       }
-      var last = previous.get(observation.member);
+      final last = previous.get(observation.member);
       if (last != null && (Int64.compare(f.sequence, last.sequence) <= 0
         || Int64.compare(f.sourceTimestampNs, last.time) < 0)) {
         throw "Pose observation was repeated or its source clock regressed";
@@ -152,13 +149,13 @@ class AssemblyPoseInput {
       validatePose(observation.frameTmember);
       // A calibration rotation moves the observed origin by a range-dependent
       // chord. Pose errors are bounds, not covariances or confidence scores.
-      var position = policy.calibrationPositionErrorM + observation.positionErrorM
+      final position = policy.calibrationPositionErrorM + observation.positionErrorM
         + 2 * (observation.frameTmember.translation().norm() + observation.positionErrorM)
         * Math.sin(policy.calibrationAngleErrorRad / 2);
-      var angle = policy.calibrationAngleErrorRad + observation.angleErrorRad;
+      final angle = policy.calibrationAngleErrorRad + observation.angleErrorRad;
       if (position > policy.maximumPositionErrorM || angle > policy.maximumAngleErrorRad)
         throw "Pose observation plus calibration exceeds the operation error budget";
-      accepted.push(new AssemblyPoseEstimate(observation.member,
+      accepted.push(AssemblyPoseEstimate(observation.member,
         targetTsource.compose(observation.frameTmember),
         policy,
         f,

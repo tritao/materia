@@ -42,16 +42,14 @@ private class CabinetChangerHalf extends ToolChangerTool {
  * interfaces are planning inputs; supplier lock/payload qualification is open.
  */
 class CabinetToolSet implements ArmTool {
-  public final selected:String;
   public private(set) var set:Null<EndEffectorSet>;
   var fitted:Null<EndEffector>;
   final available:Array<String>;
-  public function new(selected:String, ?available:Array<String>) {
+  public function new(public final selected:String, ?available:Array<String>) {
     if (selected != "gripper" && selected != "driver" && selected != "master" && selected != "terminals"
       && selected != "lifter") {
       throw "Unknown cabinet changer tool";
     }
-    this.selected = selected;
     this.available = available == null
       ? (selected == "lifter" ? cabinetTools() : selected == "terminals" ? backplateTools() : [
         "gripper",
@@ -59,26 +57,26 @@ class CabinetToolSet implements ArmTool {
       ]) : available.copy();
   }
   public function build(flange:RobotFlange):EndEffector {
-    var design = reference(flange, available);
+    final design = reference(flange, available);
     set = design;
-    var built = selected == "master" ? design : design.configuration(selected);
+    final built = selected == "master" ? design : design.configuration(selected);
     fitted = built;
     return built;
   }
   public function expose(arm:MachineAssembly):Void {
-    var configuration = fitted;
+    final configuration = fitted;
     if (configuration == null || configuration.primaryFrame == null) throw "Cabinet changer tool has not been built";
-    var contact = configuration.workingFrameReference(configuration.primaryFrame);
+    final contact = configuration.workingFrameReference(configuration.primaryFrame);
     arm.exposeConnector("toolContact", "tool/" + contact.instanceId, contact.connectorName);
     for (name in configuration.portNames()) {
-      var port = configuration.port(name);
+      final port = configuration.port(name);
       arm.exposePort(name, "tool/" + port.instanceId, port.portName);
     }
   }
   public static function reference(flange:RobotFlange, ?available:Array<String>):EndEffectorSet {
-    var result = new EndEffectorSet();
-    result.addComponent("plate", new EndEffectorPlate(flange));
-    result.addComponent("master", new CabinetChangerMaster());
+    final result = EndEffectorSet();
+    result.addComponent("plate", EndEffectorPlate(flange));
+    result.addComponent("master", CabinetChangerMaster());
     result.mount("plate", "robot");
     result.addMate("master-mount", "fixed", "plate", "tool", "master", "robot");
     result.workingFrame("coupling", "master", "tool", true);
@@ -89,7 +87,7 @@ class CabinetToolSet implements ArmTool {
     }
     result.exposePort("signal", "master", "signalIn");
     result.exposePort("coupledSignal", "master", "signalOut");
-    var mapping = [
+    final mapping = [
       {robot: "coupledAir1", tool: "air1"},
       {robot: "coupledAir2", tool: "air2"},
       {robot: "coupledSignal", tool: "signal"}
@@ -106,36 +104,36 @@ class CabinetToolSet implements ArmTool {
   public static function backplateTools():Array<String> return ["gripper", "terminals", "driver"];
   public static function cabinetTools():Array<String> return ["gripper", "terminals", "driver", "lifter"];
   public static function gripperTool(id:String):ArmGripperTool return switch id {
-    case "gripper": new ArmGripperTool(32, 70, 40, 16);
-    case "terminals": new ArmGripperTool(25, 20, 40, 8);
+    case "gripper": ArmGripperTool(32, 70, 40, 16);
+    case "terminals": ArmGripperTool(25, 20, 40, 8);
     case _: throw "Selected tool is not a cabinet gripper";
   }
   /** Independent tool half and payload, suitable for the parked-tool scene. */
   public static function tool(flange:RobotFlange, id:String):EndEffector {
-    var payload:EndEffector = switch id {
+    final payload:EndEffector = switch id {
       case "gripper": gripperTool(id).build(flange);
       case "terminals": gripperTool(id).build(flange);
-      case "driver": new ArmScrewdrivingTool(ScrewdriverBit.forSocketScrew(SocketHeadCapScrew.metric("M3", 12), 45, 4,
+      case "driver": ArmScrewdrivingTool(ScrewdriverBit.forSocketScrew(SocketHeadCapScrew.metric("M3", 12), 45, 4,
         0.03)).build(flange);
-      case "lifter": new CabinetLifterTool().build(flange);
+      case "lifter": CabinetLifterTool().build(flange);
       case _: throw "Unknown cabinet changer payload";
     };
-    var result = new EndEffector();
-    result.addComponent("half", new CabinetChangerHalf());
+    final result = EndEffector();
+    result.addComponent("half", CabinetChangerHalf());
     result.include("payload", payload);
-    var mount = payload.mountReference();
+    final mount = payload.mountReference();
     result.mount("half", "master");
     result.addMate("payload-mount", "fixed", "half", "payload", "payload/" + mount.instanceId, mount.connectorName);
     for (i in 1...3) result.exposePort('air$i', "half", 'airIn$i');
     result.exposePort("signal", "half", "signalIn");
     for (service in services()) result.exposePort(service.name, "half", service.name + "In");
     for (name in payload.portNames()) {
-      var port = payload.port(name);
-      var channel = selectedService(id == "terminals" ? "gripper" : id, name);
+      final port = payload.port(name);
+      final channel = selectedService(id == "terminals" ? "gripper" : id, name);
       result.connectPorts("service/" + name, "half", channel, "payload/" + port.instanceId, port.portName);
     }
     for (name in payload.workingFrameNames()) {
-      var frame = payload.workingFrameReference(name);
+      final frame = payload.workingFrameReference(name);
       result.workingFrame(name == "tcp" ? "contact" : name, "payload/" + frame.instanceId, frame.connectorName,
         payload.primaryFrame == name);
     }

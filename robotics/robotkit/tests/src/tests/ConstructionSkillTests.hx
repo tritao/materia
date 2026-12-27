@@ -79,43 +79,43 @@ class ConstructionSkillTests {
   }
 
   static function testConstructionSkillsOnSimulationAndReplay():Void {
-    var fixture = buildFixture();
-    var model = fixture.model;
-    var manipulator = fixture.arm;
-    var linkNames = [for (link in model.links) link.name];
-    var jointNames = [for (joint in model.joints) joint.name];
-    var blueprint = RobotRuntimeCompiler.compile(model, fixture.profile);
-    blueprint.channels.push(new ProcessChannelDeclaration("surface.process", ProcessEventValue.Digital(false)));
+    final fixture = buildFixture();
+    final model = fixture.model;
+    final manipulator = fixture.arm;
+    final linkNames = [for (link in model.links) link.name];
+    final jointNames = [for (joint in model.joints) joint.name];
+    final blueprint = RobotRuntimeCompiler.compile(model, fixture.profile);
+    blueprint.channels.push(ProcessChannelDeclaration("surface.process", ProcessEventValue.Digital(false)));
 
-    var simulationHarness = new SimulationHarness(0.02);
+    final simulationHarness = SimulationHarness(0.02);
 
-    var simulation = simulationHarness.simulation;
-    var recordingPath = '/tmp/robotkit-${std.process.Environment.id()}-construction-skills.mcap';
-    var writer = new McapRobotRecording(recordingPath, 4 * 1024 * 1024);
-    var runtime = simulation.addRobot(blueprint);
-    var sourceRobot = new SimulatedRobot("construction-robot", runtime, model.name, linkNames, jointNames);
-    var robot = new RecordingRobot(sourceRobot, writer);
+    final simulation = simulationHarness.simulation;
+    final recordingPath = '/tmp/robotkit-${std.process.Environment.id()}-construction-skills.mcap';
+    final writer = McapRobotRecording(recordingPath, 4 * 1024 * 1024);
+    final runtime = simulation.addRobot(blueprint);
+    final sourceRobot = SimulatedRobot("construction-robot", runtime, model.name, linkNames, jointNames);
+    final robot = RecordingRobot(sourceRobot, writer);
 
-    var base = MobileBase.fromBlueprint(robot, blueprint);
-    var plant = new HolonomicDrivePlant(simulationHarness, 0, base);
-    var localization = new HolonomicOdometryLocalization([0, 1, 2], fixture.wheelRadius, fixture.baseRadius);
-    var navigation = new Navigation(base, localization, 0.2, 0.3, 1.0);
-    var grid = new OccupancyGrid2(0.1, new Pose2(-2.0, -2.0), 40, 40, "odom", OccupancyCell.Free);
-    var baseFootprint = base.footprint;
+    final base = MobileBase.fromBlueprint(robot, blueprint);
+    final plant = HolonomicDrivePlant(simulationHarness, 0, base);
+    final localization = HolonomicOdometryLocalization([0, 1, 2], fixture.wheelRadius, fixture.baseRadius);
+    final navigation = Navigation(base, localization, 0.2, 0.3, 1.0);
+    final grid = OccupancyGrid2(0.1, Pose2(-2.0, -2.0), 40, 40, "odom", OccupancyCell.Free);
+    final baseFootprint = base.footprint;
     if (baseFootprint == null) throw "construction skill fixture did not provide a base footprint";
-    var costmap = new Costmap2(grid, baseFootprint.radius);
-    var navigator = new Navigator(navigation, new AStarPlanner(costmap), costmap);
+    final costmap = Costmap2(grid, baseFootprint.radius);
+    final navigator = Navigator(navigation, AStarPlanner(costmap), costmap);
 
     var tick = 0;
-    var timestep = 0.02;
+    final timestep = 0.02;
     var latestSnapshot:RobotSnapshot = plant.step(Int64.ofInt(tick++));
     localization.update(latestSnapshot);
-    var observe:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
+    final observe:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
       latestSnapshot = snapshot;
       localization.update(snapshot);
-      return new PerceptionSnapshot();
+      return PerceptionSnapshot();
     };
-    var runner = new SkillRunner();
+    final runner = SkillRunner();
     function runToCompletion(skill:Skill):SkillStatus {
       var status = runner.start(skill);
       var steps = 0;
@@ -123,7 +123,7 @@ class ConstructionSkillTests {
         case SkillStatus.Running: true;
         default: false;
       }) && steps < 20000) {
-        var snapshot = plant.step(Int64.ofInt(tick++));
+        final snapshot = plant.step(Int64.ofInt(tick++));
         observe(snapshot);
         status = runner.update(snapshot, timestep);
         steps++;
@@ -132,44 +132,44 @@ class ConstructionSkillTests {
     }
 
     // -- design surface (small wall; see PlacementTests for this exact map_T_surface convention) --
-    var boundary = new Polygon2([
-      new Vec2(-0.25, 0.0),
-      new Vec2(0.25, 0.0),
-      new Vec2(0.25, 0.3),
-      new Vec2(-0.25, 0.3)
+    final boundary = Polygon2([
+      Vec2(-0.25, 0.0),
+      Vec2(0.25, 0.0),
+      Vec2(0.25, 0.3),
+      Vec2(-0.25, 0.3)
     ]);
-    var rotation = Quat.fromColumnMajorMatrix([0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
-    var map_T_surface = Transform3.from(new Vec3(-0.47, 0.0, -0.15), rotation);
-    var design = new WorkSurface("skill-wall", "odom", map_T_surface, boundary);
+    final rotation = Quat.fromColumnMajorMatrix([0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
+    final map_T_surface = Transform3.from(Vec3(-0.47, 0.0, -0.15), rotation);
+    final design = WorkSurface("skill-wall", "odom", map_T_surface, boundary);
 
     // -- ScanSurface --
-    var trueOffset = Transform3.from(new Vec3(0.0, 0.0, 0.003), Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), 0.004));
-    var scan = new ScanSurface(() -> {
+    final trueOffset = Transform3.from(Vec3(0.0, 0.0, 0.003), Quat.fromAxisAngle(Vec3(0.0, 1.0, 0.0), 0.004));
+    final scan = ScanSurface(() -> {
       return SimulatedSurfaceScanner.scan(design, trueOffset, 0.0015, 0.02, 0.0003, 5, Int64.ofInt(0));
     });
     check((switch (runToCompletion(scan)) {
       case SkillStatus.Succeeded: true;
       default: false;
     }), "ScanSurface completes through SkillRunner");
-    var cloud = scan.cloud;
+    final cloud = scan.cloud;
     check(cloud != null && cloud.size() > 20, "ScanSurface captures a non-trivial point cloud");
     if (cloud == null) throw "ScanSurface did not capture a point cloud";
 
     // -- RegisterSurface --
-    var register = new RegisterSurface(design, cloud, 5);
+    final register = RegisterSurface(design, cloud, 5);
     check((switch (runToCompletion(register)) {
       case SkillStatus.Succeeded: true;
       default: false;
     }), "RegisterSurface completes through SkillRunner");
-    var registrationOutcome = register.registration;
+    final registrationOutcome = register.registration;
     check(registrationOutcome != null && registrationOutcome.accepted, "RegisterSurface accepts the injected offset");
     if (registrationOutcome == null
       || registrationOutcome.registered == null) {
       throw "RegisterSurface did not produce a registered surface";
     }
-    var registered:WorkSurface = registrationOutcome.registered;
+    final registered:WorkSurface = registrationOutcome.registered;
 
-    var spec:FinishSpec = {
+    final spec:FinishSpec = {
       toolWidth: 0.08,
       overlap: 0.2,
       standoff: 0.02,
@@ -183,22 +183,22 @@ class ConstructionSkillTests {
       footprintRadius: 0.04,
       maxJointStep: 4.0 * Math.PI
     };
-    var seed = [0.2, -1.0, 1.3, -0.3, 0.5, 0.0];
+    final seed = [0.2, -1.0, 1.3, -0.3, 0.5, 0.0];
 
     // -- Paint --
-    var sprayer = new SimulatedSprayer();
+    final sprayer = SimulatedSprayer();
     function eventSource():{events:Array<robotkit.execution.FiredProcessEvent>, overflow:Bool} {
-      var batch = runtime.pollEvents();
+      final batch = runtime.pollEvents();
       for (event in batch.events) writer.recordProcessEvent(robot.id(), event);
       return batch;
     }
-    var paintMotion = SurfacePlanRunner.create(robot,
+    final paintMotion = SurfacePlanRunner.create(robot,
       manipulator,
       eventSource,
       spec.feedRate,
       PlanningLimits.ofGroup(manipulator, null, spec.maxAcceleration),
       spec.maxJointStep);
-    var paint = new Paint(navigator,
+    final paint = Paint(navigator,
       manipulator,
       robot,
       registered.frame_T_surface,
@@ -214,7 +214,7 @@ class ConstructionSkillTests {
       case SkillStatus.Succeeded: true;
       default: false;
     }), 'Paint completes through SkillRunner (${paint.status()})');
-    var paintCoverage = paint.coverage();
+    final paintCoverage = paint.coverage();
     check(paintCoverage != null && paintCoverage.coverageFraction() >= 0.9,
       'Paint covers at least 90% of the wall (got ${paintCoverage?.coverageFraction() ?? -1.0})');
     var sprayedOn = false;
@@ -224,14 +224,14 @@ class ConstructionSkillTests {
     check(sprayedOn, "Paint commands the simulated sprayer while the raster is process-on");
 
     // -- Sand --
-    var sander = new SimulatedSander();
-    var sandMotion = SurfacePlanRunner.create(robot,
+    final sander = SimulatedSander();
+    final sandMotion = SurfacePlanRunner.create(robot,
       manipulator,
       eventSource,
       spec.feedRate,
       PlanningLimits.ofGroup(manipulator, null, spec.maxAcceleration),
       spec.maxJointStep);
-    var sand = new Sand(navigator,
+    final sand = Sand(navigator,
       manipulator,
       robot,
       registered.frame_T_surface,
@@ -255,33 +255,33 @@ class ConstructionSkillTests {
 
     // A skill must pass its mounted tool and cell obstacles to the planner,
     // then stop before navigation or process output when the tool is blocked.
-    var mounted = new Tool("paint-head",
+    final mounted = Tool("paint-head",
       "paint head",
       Transform3.identity(),
-      ToolGeometry.box(new Vec3(0.05, 0.05, 0.05)));
-    var obstacles = new CollisionDescription();
+      ToolGeometry.box(Vec3(0.05, 0.05, 0.05)));
+    final obstacles = CollisionDescription();
     obstacles.addFixed("wall", Transform3.identity(), Box(10, 10, 10), 0);
     var worlds = 0;
-    var cell = new ToolPlanningContext(mounted, obstacles, () -> {
+    final cell = ToolPlanningContext(mounted, obstacles, () -> {
       worlds++;
-      return new NativeCollisionWorld();
+      return NativeCollisionWorld();
     });
-    var preparedBeforeSkill = cell.obstacles.objects.length;
-    var blockedPaint = new Paint(navigator,
+    final preparedBeforeSkill = cell.obstacles.objects.length;
+    final blockedPaint = Paint(navigator,
       manipulator,
       robot,
       registered.frame_T_surface,
       registered,
       spec,
       observe,
-      new SimulatedSprayer(),
+      SimulatedSprayer(),
       0.3,
       2.0,
       seed,
       paintMotion,
       null,
       cell);
-    var blockedStatus = runToCompletion(blockedPaint);
+    final blockedStatus = runToCompletion(blockedPaint);
     check(cell.obstacles.objects.length == preparedBeforeSkill && worlds > 0,
       "FinishSurface preserves the planning description and uses its collision backend");
     check(switch blockedStatus {
@@ -292,49 +292,49 @@ class ConstructionSkillTests {
     }, "Paint rejects a path blocked by a 3D obstacle at planning time");
     check(blockedPaint.coverage() == null, "Blocked Paint does not start coverage or process execution");
 
-    var wrongTcp = new Tool("wrong-tcp",
+    final wrongTcp = Tool("wrong-tcp",
       "wrong TCP",
-      Transform3.from(new Vec3(0.01, 0.0, 0.0), Quat.identity()),
-      ToolGeometry.box(new Vec3(0.05, 0.05, 0.05)));
+      Transform3.from(Vec3(0.01, 0.0, 0.0), Quat.identity()),
+      ToolGeometry.box(Vec3(0.05, 0.05, 0.05)));
     var rejected = false;
     try {
-      new Paint(navigator,
+      Paint(navigator,
         manipulator,
         robot,
         registered.frame_T_surface,
         registered,
         spec,
         observe,
-        new SimulatedSprayer(),
+        SimulatedSprayer(),
         0.3,
         2.0,
         seed,
         paintMotion,
         null,
-        new ToolPlanningContext(wrongTcp, cell.obstacles, cell.makeWorld));
+        ToolPlanningContext(wrongTcp, cell.obstacles, cell.makeWorld));
     } catch (_:Exception) rejected = true;
     check(rejected, "Paint rejects a tool whose TCP differs from the manipulator TCP");
 
     writer.close();
     robot.close();
     simulationHarness.dispose();
-    var recording = McapRecordingReader.load(recordingPath);
+    final recording = McapRecordingReader.load(recordingPath);
     check(recording.commands.length > 10 && recording.snapshots.length > 10,
       "construction skill run is recorded to MCAP");
 
     // Replay the plan command stream and inspect its recorded process output.
-    var replayDescription = new RobotDescription("construction-robot",
+    final replayDescription = RobotDescription("construction-robot",
       "recorded construction robot",
       linkNames,
       jointNames);
-    var replayCapabilities = new RobotCapabilities("construction-robot",
+    final replayCapabilities = RobotCapabilities("construction-robot",
       jointNames.length,
       [
         robotkit.core.JointTargetMode.Position,
         robotkit.core.JointTargetMode.Velocity,
         robotkit.core.JointTargetMode.Effort
       ],
-      new robotkit.core.ExecutionCapabilities(true,
+      robotkit.core.ExecutionCapabilities(true,
       5,
       64,
       4096,
@@ -342,8 +342,8 @@ class ConstructionSkillTests {
       true,
       true,
       trajectorykit.validation.ValidationGuarantee.Unchecked),
-      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
-    var replay = new ReplayRobot("construction-robot", recording, replayDescription, replayCapabilities);
+      robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
+    final replay = ReplayRobot("construction-robot", recording, replayDescription, replayCapabilities);
     for (command in recording.commands) {
       replay.submit(command);
       replay.advance();
@@ -367,28 +367,28 @@ class ConstructionSkillTests {
     wheelRadius:Float,
     baseRadius:Float
   } {
-    var profile = new robotkit.profile.RobotProfile();
-    var model = new RobotModel("construction-skill-robot");
-    var base = model.addLink(new Link("base", "link/base"));
+    final profile = robotkit.profile.RobotProfile();
+    final model = RobotModel("construction-skill-robot");
+    final base = model.addLink(Link("base", "link/base"));
 
-    var wheelRadius = 0.05;
-    var baseRadius = 0.3;
-    var wheelAngles = [Math.PI * 0.5, Math.PI * 0.5 + Math.PI * 2.0 / 3.0, Math.PI * 0.5 + Math.PI * 4.0 / 3.0];
-    var wheelIds:Array<String> = [];
+    final wheelRadius = 0.05;
+    final baseRadius = 0.3;
+    final wheelAngles = [Math.PI * 0.5, Math.PI * 0.5 + Math.PI * 2.0 / 3.0, Math.PI * 0.5 + Math.PI * 4.0 / 3.0];
+    final wheelIds:Array<String> = [];
     for (i in 0...3) {
-      var wheel = model.addLink(new Link('wheel$i', 'link/wheel$i'));
-      var joint = new Joint('wheel$i-joint', JointType.Continuous, base, wheel, 'joint/wheel$i');
+      final wheel = model.addLink(Link('wheel$i', 'link/wheel$i'));
+      final joint = Joint('wheel$i-joint', JointType.Continuous, base, wheel, 'joint/wheel$i');
       // A continuous joint still compiles to a bounded native revolute joint
       // (RobotRuntimeCompiler has no separate "unbounded" native type), so
       // lower/upper must be set wide -- the default JointLimits() is [0, 0],
       // which rejects any nonzero wheel position with RK_ERROR_LIMIT.
-      joint.limits = new JointLimits(-1000.0, 1000.0, 20.0, 1000.0, 1.0);
+      joint.limits = JointLimits(-1000.0, 1000.0, 20.0, 1000.0, 1.0);
       joint.parentFramePosition = [baseRadius * Math.cos(wheelAngles[i]), baseRadius * Math.sin(wheelAngles[i]), 0.0];
       joint.axis = [0.0, 1.0, 0.0];
       model.addJoint(joint);
       wheelIds.push(joint.id);
     }
-    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Holonomic(wheelIds, wheelRadius,
+    profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Holonomic(wheelIds, wheelRadius,
       baseRadius),
       0.4,
       0.6,
@@ -397,7 +397,7 @@ class ConstructionSkillTests {
       0.5,
       0.5);
 
-    var d1 = 0.089159,
+    final d1 = 0.089159,
       shoulderOffset = 0.13585,
       elbowOffset = -0.1197,
       a2 = 0.425,
@@ -405,18 +405,25 @@ class ConstructionSkillTests {
       d4 = 0.10915,
       d5 = 0.09465,
       d6 = 0.0823;
-    var linkNames = ["shoulder_link", "upper_arm_link", "forearm_link", "wrist_1_link", "wrist_2_link", "wrist_3_link"];
-    var links = [base].concat([for (name in linkNames) model.addLink(new Link(name, 'link/$name'))]);
-    var offsets = [
-      new Vec3(0.0, 0.0, d1),
-      new Vec3(0.0, shoulderOffset, 0.0),
-      new Vec3(0.0, elbowOffset, a2),
-      new Vec3(0.0, 0.0, a3),
-      new Vec3(0.0, d4, 0.0),
-      new Vec3(0.0, 0.0, d5)
+    final linkNames = [
+      "shoulder_link",
+      "upper_arm_link",
+      "forearm_link",
+      "wrist_1_link",
+      "wrist_2_link",
+      "wrist_3_link"
     ];
-    var axes = [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]];
-    var jointNames = [
+    final links = [base].concat([for (name in linkNames) model.addLink(Link(name, 'link/$name'))]);
+    final offsets = [
+      Vec3(0.0, 0.0, d1),
+      Vec3(0.0, shoulderOffset, 0.0),
+      Vec3(0.0, elbowOffset, a2),
+      Vec3(0.0, 0.0, a3),
+      Vec3(0.0, d4, 0.0),
+      Vec3(0.0, 0.0, d5)
+    ];
+    final axes = [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]];
+    final jointNames = [
       "shoulder_pan_joint",
       "shoulder_lift_joint",
       "elbow_joint",
@@ -425,7 +432,7 @@ class ConstructionSkillTests {
       "wrist_3_joint"
     ];
     for (i in 0...6) {
-      var joint = model.addJoint(new Joint(jointNames[i],
+      final joint = model.addJoint(Joint(jointNames[i],
         JointType.Revolute,
         links[i],
         links[i + 1],
@@ -438,9 +445,9 @@ class ConstructionSkillTests {
       joint.limits.effort = 150.0;
       joint.limits.maxAcceleration = 0.3;
     }
-    var flange = model.addFrame(new Frame("flange", links[6], "frame/flange"));
+    final flange = model.addFrame(Frame("flange", links[6], "frame/flange"));
     flange.position = [0.0, d6, 0.0];
-    var arm = new Manipulator(model, base.id, flange.id, null, null, null, profile);
+    final arm = Manipulator(model, base.id, flange.id, null, null, null, profile);
     return {model: model, profile: profile, arm: arm, wheelRadius: wheelRadius, baseRadius: baseRadius};
   }
 

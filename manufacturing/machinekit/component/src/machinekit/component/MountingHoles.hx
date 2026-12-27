@@ -50,7 +50,7 @@ class MountingHoles {
   public static function tapped(points:Array<{x:Float, y:Float}>, thread:String, depth:Float, through:Bool = true,
       prefix:String = "bolt"):Array<HoleSpec> {
     if (!(depth > 0)) throw "Mounting tapped holes need a positive depth";
-    var kind = tappedKind(thread), drill = tapDrill(thread);
+    final kind = tappedKind(thread), drill = tapDrill(thread);
     return [for (k => p in points) {
       frame: AssemblyFrames.identity(),
       x: p.x,
@@ -69,13 +69,14 @@ class MountingHoles {
    */
   public static function tappedAt(name:String, thread:String, depth:Float, x:Float, y:Float, z:Float,
       normal:cadkit.modeling.Vector):HoleSpec {
-    var along = [-normal.x, -normal.y, -normal.z], up = Math.abs(normal.z) < 0.9 ? [0.0, 0, 1] : [1.0, 0, 0];
-    var side = [
+    final along = [-normal.x, -normal.y, -normal.z];
+    final up = Math.abs(normal.z) < 0.9 ? [0.0, 0, 1] : [1.0, 0, 0];
+    final side = [
       up[1] * along[2] - up[2] * along[1],
       up[2] * along[0] - up[0] * along[2],
       up[0] * along[1] - up[1] * along[0]
     ];
-    var frame = AssemblyFrames.fromRotationMatrix(x, y, z, [
+    final frame = AssemblyFrames.fromRotationMatrix(x, y, z, [
       side[0],
       up[0],
       along[0],
@@ -86,7 +87,7 @@ class MountingHoles {
       up[2],
       along[2]
     ]);
-    var hole = placed(tapped([{x: 0, y: 0}], thread, depth, false), frame)[0];
+    final hole = placed(tapped([{x: 0, y: 0}], thread, depth, false), frame)[0];
     return {
       frame: hole.frame,
       x: hole.x,
@@ -107,15 +108,15 @@ class MountingHoles {
    * mouth (the whole bore when absent), holding a screw that needs `engagement` mm of it (unchecked when absent).
    */
   public static function tappedKind(thread:String, ?length:Float, ?engagement:Float):HoleKind {
-    var screw = machinekit.catalog.MetricThreadCatalog.catalog().get(thread);
+    final screw = machinekit.catalog.MetricThreadCatalog.catalog().get(thread);
     if (screw == null) throw 'No catalogue thread "$thread" for tapped holes';
-    var spec = new cadkit.threads.ThreadSpec(thread, screw.diameter, screw.pitch, 1, RightHand, true);
+    final spec = cadkit.threads.ThreadSpec(thread, screw.diameter, screw.pitch, 1, RightHand, true);
     return Tapped({spec: spec.data(), length: length, engagement: engagement});
   }
 
   /** The catalogue tap drill for the metric `thread` (`M6`), mm. */
   public static function tapDrill(thread:String):Float {
-    var screw = machinekit.catalog.MetricThreadCatalog.catalog().get(thread);
+    final screw = machinekit.catalog.MetricThreadCatalog.catalog().get(thread);
     if (screw == null) throw 'No catalogue thread "$thread" for tapped holes';
     return screw.tapDrill;
   }
@@ -138,12 +139,12 @@ class MountingHoles {
 
   /** The holes' cutting tools fused into one solid in the face frame (each from 1 mm outside the face); the caller closes it. */
   public static function tool(holes:Array<HoleSpec>):Part {
-    var tools = cadkit.parametric.features.HolesFeature.tools(holes);
+    final tools = cadkit.parametric.features.HolesFeature.tools(holes);
     if (tools.length == 1) return tools[0];
     defer {
       for (part in tools) part.close();
     }
-    var fused = Part.fuseAll(tools);
+    final fused = Part.fuseAll(tools);
     return fused;
   }
 }

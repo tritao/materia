@@ -28,7 +28,7 @@ class MillIndexerPart extends MachineComponent {
   /** Centre point and quill ahead of the tailstock body. */
   public static inline final QUILL_REACH:Float = 40;
 
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final role:String;
   public final spec:MillIndexerSpec;
 
@@ -42,8 +42,8 @@ class MillIndexerPart extends MachineComponent {
     return MillIndexerSpec.parameters().concat([P.choice("role", roles(), "body"), P.length("grip", 45)]);
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.indexer-part", parameters(),
-      v -> new MillIndexerPart(v))
+    return recipe.get(() -> ComponentType("machinekit.milling.indexer-part", parameters(),
+      v -> MillIndexerPart(v))
       .numbered(v -> switch v.token("role") {
         case "body": "INDEXER-180-CLASS";
         case "faceplate": "INDEXER-180-CLASS-FACEPLATE";
@@ -54,10 +54,10 @@ class MillIndexerPart extends MachineComponent {
   }
 
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     role = v.token("role");
-    spec = new MillIndexerSpec(v);
-    var h = spec.number("centreHeight");
+    spec = MillIndexerSpec(v);
+    final h = spec.number("centreHeight");
     super(switch role {
       case "body": "INDEXER-180-CLASS";
       case "faceplate": "INDEXER-180-CLASS-FACEPLATE";
@@ -75,9 +75,10 @@ class MillIndexerPart extends MachineComponent {
       case "body":
         addConnector("mount", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0));
         addConnector("rotation", Axis, F.alongY(-spec.number("faceThickness"), 0, h, 1, 0, 0));
-        var length = spec.number("bodyLength"), width = spec.number("bodyWidth") + spec.number("motorWidth");
-        var mass = spec.number("mass") - spec.number("rotatingMass");
-        declareMass(mass, new Vector(-spec.number("faceThickness") - length / 2, -spec.number("motorWidth") / 2, h / 2),
+        final length = spec.number("bodyLength");
+        final width = spec.number("bodyWidth") + spec.number("motorWidth");
+        final mass = spec.number("mass") - spec.number("rotatingMass");
+        declareMass(mass, Vector(-spec.number("faceThickness") - length / 2, -spec.number("motorWidth") / 2, h / 2),
           boxInertia(mass, length, width, spec.bodyTop()));
         // Optional until the mill models its air and electrical services (DRILL_TAP_PLAN.md DT8).
         addPort({name: "brakeAir", kind: Pneumatic, role: Consumer, iface: Unspecified, required: false});
@@ -90,39 +91,44 @@ class MillIndexerPart extends MachineComponent {
       case "faceplate":
         addConnector("axis", Axis, F.alongY(-spec.number("faceThickness"), 0, 0, 1, 0, 0));
         addConnector("work", Mount, F.alongY(0, 0, 0, 1, 0, 0));
-        var m = spec.number("rotatingMass"), r = spec.number("faceDiameter") / 2, t = spec.number("faceThickness");
-        declareMass(m, new Vector(-t / 2, 0, 0), new InertiaTensor(m * r * r / 2, 0, 0, m * (3 * r * r + t * t) / 12, 0,
+        final m = spec.number("rotatingMass");
+        final r = spec.number("faceDiameter") / 2;
+        final t = spec.number("faceThickness");
+        declareMass(m, Vector(-t / 2, 0, 0), InertiaTensor(m * r * r / 2, 0, 0, m * (3 * r * r + t * t) / 12, 0,
           m * (3 * r * r + t * t) / 12));
       case "tailstock":
         addConnector("mount", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0));
         addConnector("centre", Axis, F.alongY(0, 0, h, -1, 0, 0));
-        var m = spec.number("tailstockMass"), length = spec.number("tailstockLength");
-        declareMass(m, new Vector(QUILL_REACH + length / 2, 0, h / 2),
+        final m = spec.number("tailstockMass");
+        final length = spec.number("tailstockLength");
+        declareMass(m, Vector(QUILL_REACH + length / 2, 0, h / 2),
           boxInertia(m, length, spec.number("tailstockWidth"), h));
       case "chuck":
         addConnector("seat", Mount, F.alongY(0, 0, 0, 1, 0, 0));
         addConnector("work", Mount, F.alongY(spec.number("chuckLength"), 0, 0, 1, 0, 0));
-        var m = spec.number("chuckMass"), r = spec.number("chuckDiameter") / 2, l = spec.number("chuckLength");
-        declareMass(m, new Vector(l / 2, 0, 0), new InertiaTensor(m * r * r / 2, 0, 0, m * (3 * r * r + l * l) / 12, 0,
+        final m = spec.number("chuckMass");
+        final r = spec.number("chuckDiameter") / 2;
+        final l = spec.number("chuckLength");
+        declareMass(m, Vector(l / 2, 0, 0), InertiaTensor(m * r * r / 2, 0, 0, m * (3 * r * r + l * l) / 12, 0,
           m * (3 * r * r + l * l) / 12));
         // Clamp and release pistons, an air-gauge seat check on the jaw faces and a face blow-off.
         for (channel in unionChannels())
           addPort({name: channel, kind: Pneumatic, role: Consumer, iface: Unspecified, required: false});
       default:
         addConnector("guide", Mount, F.identity());
-        declareMass(spec.number("jawMass"), new Vector(JAW_LENGTH / 2, 0, jawSpan(v.number("grip")) / 2));
+        declareMass(spec.number("jawMass"), Vector(JAW_LENGTH / 2, 0, jawSpan(v.number("grip")) / 2));
     }
   }
 
   /** Radial jaw height from the grip face to just inside the chuck body's rim. */
   function jawSpan(grip:Float):Float {
-    var span = spec.number("chuckDiameter") / 2 - 10 - grip;
+    final span = spec.number("chuckDiameter") / 2 - 10 - grip;
     if (!(span > 10)) throw "Jaw grip leaves no jaw inside the chuck";
     return span;
   }
 
   static function boxInertia(m:Float, x:Float, y:Float, z:Float):InertiaTensor
-    return new InertiaTensor(m * (y * y + z * z) / 12, 0, 0, m * (x * x + z * z) / 12, 0, m * (x * x + y * y) / 12);
+    return InertiaTensor(m * (y * y + z * z) / 12, 0, 0, m * (x * x + z * z) / 12, 0, m * (x * x + y * y) / 12);
 
   override public function componentType():Null<ComponentType> return recipeType();
 
@@ -144,16 +150,17 @@ class MillIndexerPart extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var h = spec.number("centreHeight"), bore = spec.number("bore") / 2;
+    final h = spec.number("centreHeight");
+    final bore = spec.number("bore") / 2;
     /** A cylinder about A at height `z`, from x0 to x1. */
     function about(radius:Float, z:Float, x0:Float, x1:Float):Feature
-      return b.cylinderAlong(new Vector(0, 0, z), Vector.X(), radius, x0, x1);
+      return b.cylinderAlong(Vector(0, 0, z), Vector.X(), radius, x0, x1);
     return switch role {
       case "body":
-        var front = -spec.number("faceThickness"),
-          back = front - spec.number("bodyLength"),
-          side = spec.number("bodyWidth") / 2;
-        var envelope = b.unionAll([
+        final front = -spec.number("faceThickness");
+        final back = front - spec.number("bodyLength");
+        final side = spec.number("bodyWidth") / 2;
+        final envelope = b.unionAll([
           b.label(b.boxBetween(back, front, -side, side, 0, h), "Pedestal"),
           b.label(about(spec.number("housingRadius"), h, back, front), "Housing"),
           b.label(b.boxBetween(back, front, -side - spec.number("motorWidth"), -side, 0, spec.number("motorHeight")),
@@ -162,11 +169,12 @@ class MillIndexerPart extends MachineComponent {
         b.label(b.cutAll(b.label(envelope, "Rotary body"), [about(bore, h, back - 1, front + 1)], ["Bore"]),
           "Bored body");
       case "faceplate":
-        var back = -spec.number("faceThickness");
+        final back = -spec.number("faceThickness");
         b.label(b.cutAll(b.label(about(spec.number("faceDiameter") / 2, 0, back, 0), "Faceplate"),
           [about(bore, 0, back - 1, 1)], ["Bore"]), "Bored faceplate");
       case "tailstock":
-        var back = QUILL_REACH + spec.number("tailstockLength"), side = spec.number("tailstockWidth") / 2;
+        final back = QUILL_REACH + spec.number("tailstockLength");
+        final side = spec.number("tailstockWidth") / 2;
         b.label(b.unionAll([
           b.label(b.boxBetween(QUILL_REACH, back, -side, side, 0, h), "Body"),
           b.label(about(side - 10, h, QUILL_REACH, back), "Barrel"),
@@ -174,7 +182,7 @@ class MillIndexerPart extends MachineComponent {
           b.label(about(5, h, 0, 10), "Centre")
         ]), "Tailstock");
       case "chuck":
-        var front = spec.number("chuckLength") - JAW_LENGTH;
+        final front = spec.number("chuckLength") - JAW_LENGTH;
         b.label(b.cutAll(b.label(about(spec.number("chuckDiameter") / 2, 0, 0, front), "Chuck"),
           [about(bore, 0, -1, front + 1)], ["Bore"]), "Bored chuck");
       default:

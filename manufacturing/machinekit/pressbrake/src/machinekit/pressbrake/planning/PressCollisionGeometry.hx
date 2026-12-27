@@ -17,16 +17,16 @@ class PressCollisionGeometry {
       evaluation:cadkit.sheetmetal.SheetEvaluation,
       placement:cadkit.modeling.Location,
       maximumError:Float = 0.01):Array<PressCollisionBody> {
-    var result:Array<PressCollisionBody> = [];
+    final result:Array<PressCollisionBody> = [];
     for (wall in source.walls()) {
-      var profile = SheetPrismProfile.of("wall:" + wall.id, wall.outline, source.thickness(), maximumError);
-      result.push(new PressCollisionBody(SheetWall(wall.id),
+      final profile = SheetPrismProfile.of("wall:" + wall.id, wall.outline, source.thickness(), maximumError);
+      result.push(PressCollisionBody(SheetWall(wall.id),
         [for (piece in profile.pieces()) piece.placed(placement.compose(evaluation.wall(wall.id)))],
         profile.curveError));
     }
     for (bend in source.bends()) {
-      var profile = BendPrismProfile.of(bend, evaluation.bend(bend.id), maximumError);
-      result.push(new PressCollisionBody(SheetBend(bend.id),
+      final profile = BendPrismProfile.of(bend, evaluation.bend(bend.id), maximumError);
+      result.push(PressCollisionBody(SheetBend(bend.id),
         [for (piece in profile.pieces()) piece.placed(placement)],
         profile.error));
     }
@@ -38,12 +38,13 @@ class PressCollisionGeometry {
       ramTravel:Float, maximumError:Float = 0.01):Array<PressCollisionBody> {
     travel(ramTravel, press.ramTravel, "ram");
     if (!Math.isFinite(maximumError) || maximumError <= 0) {
-      throw new SheetDiagnosis("press.collision-error",
+      throw SheetDiagnosis("press.collision-error",
         "Tool collision error must be finite positive mm");
     }
-    var result:Array<PressCollisionBody> = [];
+    final result:Array<PressCollisionBody> = [];
     for (station in press.installedTools.stations()) {
-      var contact = press.station(station.id), offset = station.offset - press.bedLength / 2;
+      final contact = press.station(station.id);
+      final offset = station.offset - press.bedLength / 2;
       row(result,
         station.punches,
         offset,
@@ -64,27 +65,29 @@ class PressCollisionGeometry {
       station:String,
       punch:Bool,
       error:Float):Void {
-    var placed = row.placements(offset);
+    final placed = row.placements(offset);
     for (i in 0...placed.length) {
-      var segment = placed[i], pieces:Array<ConvexPrism> = [];
-      var label = (punch ? "punch:" : "die:") + station + ":segment:" + i;
+      final segment = placed[i];
+      final pieces:Array<ConvexPrism> = [];
+      final label = (punch ? "punch:" : "die:") + station + ":segment:" + i;
       for (prism in segment.segment.collisionPrisms(error)) {
-        var polygon = [for (point in prism.section.points()) new Vector(segment.start + prism.start,
+        final polygon = [for (point in prism.section.points()) Vector(segment.start + prism.start,
           y + point.y,
           z + point.z)];
-        pieces.push(new ConvexPrism(label + ":piece:" + pieces.length,
+        pieces.push(ConvexPrism(label + ":piece:" + pieces.length,
           polygon,
-          new Vector(prism.end - prism.start, 0, 0)));
+          Vector(prism.end - prism.start, 0, 0)));
       }
-      result.push(new PressCollisionBody(punch ? Punch(station, i) : Die(station, i), pieces, error));
+      result.push(PressCollisionBody(punch ? Punch(station, i) : Die(station, i), pieces, error));
     }
   }
   /** Analytic sections share the installed row placements and retain every groove and horn. */
   public static function toolContacts(press:PressGeometry, ramTravel:Float):Array<PressToolContact> {
     travel(ramTravel, press.ramTravel, "ram");
-    var result:Array<PressToolContact> = [];
+    final result:Array<PressToolContact> = [];
     for (station in press.installedTools.stations()) {
-      var contact = press.station(station.id), offset = station.offset - press.bedLength / 2;
+      final contact = press.station(station.id);
+      final offset = station.offset - press.bedLength / 2;
       contactRow(result,
         station.punches,
         offset,
@@ -103,11 +106,12 @@ class PressCollisionGeometry {
       z:Float,
       station:String,
       punch:Bool):Void {
-    var placed = row.placements(offset);
+    final placed = row.placements(offset);
     for (i in 0...placed.length) {
-      var segment = placed[i], prisms:Array<ToolContactPrism> = [];
+      final segment = placed[i];
+      final prisms:Array<ToolContactPrism> = [];
       for (prism in segment.segment.contactPrisms()) prisms.push(prism.placed(segment.start, y, z));
-      result.push(new PressToolContact(punch ? Punch(station, i) : Die(station, i), prisms));
+      result.push(PressToolContact(punch ? Punch(station, i) : Die(station, i), prisms));
     }
   }
 
@@ -118,24 +122,27 @@ class PressCollisionGeometry {
     travel(gaugeX, press.backgaugeX, "backgauge-X");
     travel(gaugeR, press.backgaugeR, "backgauge-R");
     travel(depthTravel, press.depthTravel, "depth");
-    var result:Array<PressCollisionBody> = [];
+    final result:Array<PressCollisionBody> = [];
     for (member in press.machineMembers()) result.push(member.at(ramTravel, gaugeX, gaugeR, depthTravel));
     return result;
   }
   public static function box(owner:PressCollisionOwner,
       id:String, envelope:PressEnvelope, shift:Vector):PressCollisionBody {
-    var x = envelope.minX + shift.x, y = envelope.minY + shift.y, z = envelope.minZ + shift.z;
-    var highX = envelope.maxX + shift.x, highY = envelope.maxY + shift.y;
-    return new PressCollisionBody(owner,
-      [new ConvexPrism(id,
-      [new Vector(x, y, z), new Vector(highX, y, z), new Vector(highX, highY, z), new Vector(x, highY, z)],
-      new Vector(0, 0, envelope.maxZ - envelope.minZ))],
+    final x = envelope.minX + shift.x;
+    final y = envelope.minY + shift.y;
+    final z = envelope.minZ + shift.z;
+    final highX = envelope.maxX + shift.x;
+    final highY = envelope.maxY + shift.y;
+    return PressCollisionBody(owner,
+      [ConvexPrism(id,
+      [Vector(x, y, z), Vector(highX, y, z), Vector(highX, highY, z), Vector(x, highY, z)],
+      Vector(0, 0, envelope.maxZ - envelope.minZ))],
       0);
   }
   static function travel(value:Float, range:PressTravel, member:String):Void {
     if (!Math.isFinite(value) || value < range.lower - 1e-8
       || value > range.upper + 1e-8) {
-      throw new SheetDiagnosis("press.collision-travel",
+      throw SheetDiagnosis("press.collision-travel",
         "Collision pose exceeds nominal travel",
         [member]);
     }

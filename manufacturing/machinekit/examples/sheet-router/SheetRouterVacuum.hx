@@ -82,7 +82,7 @@ class SheetRouterVacuum {
     return Math.floor(x / (widthM / columns)) + columns * Math.floor(y / (lengthM / rows));
   }
   function lossCoefficient(diameter:Float, length:Float, fittings:Float):Float {
-    var area = Math.PI * diameter * diameter / 4;
+    final area = Math.PI * diameter * diameter / 4;
     return airDensityKgM3 / 2 * (fittings + hoseFriction * length / diameter) / (area * area);
   }
   public function operatingPoint(open:Array<Bool>, conductance:Array<Float>):RouterVacuumPoint {
@@ -90,15 +90,18 @@ class SheetRouterVacuum {
     for (value in conductance) {
       if (!Math.isFinite(value) || value < 0) throw "Invalid zone conductance";
     }
-    var branch = lossCoefficient(branchIdM, branchLengthM, branchFittingK);
-    var trunk = lossCoefficient(trunkIdM,
+    final branch = lossCoefficient(branchIdM, branchLengthM, branchFittingK);
+    final trunk = lossCoefficient(trunkIdM,
       trunkLengthM, trunkFittingK) + filterLossAtFreeFlowPa / (freeFlowM3PerS * freeFlowM3PerS);
     function at(header:Float):RouterVacuumPoint {
-      var pressure:Array<Float> = [], flows:Array<Float> = [], total = 0.0;
+      final pressure:Array<Float> = [];
+      final flows:Array<Float> = [];
+      var total = 0.0;
       for (i in 0...zoneCount) {
-        var p = 0.0, q = 0.0;
+        var p = 0.0;
+        var q = 0.0;
         if (open[i]) {
-          var alpha = branch * conductance[i] * conductance[i];
+          final alpha = branch * conductance[i] * conductance[i];
           p = 2 * header / (1 + Math.sqrt(1 + 4 * alpha * header));
           q = conductance[i] * p;
         }
@@ -115,10 +118,12 @@ class SheetRouterVacuum {
         open: open.copy()
       };
     }
-    var low = 0.0, high = shutoffPa;
+    var low = 0.0;
+    var high = shutoffPa;
     for (_ in 0...80) {
-      var mid = (low + high) / 2, p = at(mid);
-      var supplied = freeFlowM3PerS * Math.max(0, 1 - p.blowerPressurePa / shutoffPa);
+      final mid = (low + high) / 2;
+      final p = at(mid);
+      final supplied = freeFlowM3PerS * Math.max(0, 1 - p.blowerPressurePa / shutoffPa);
       if (supplied > p.totalFlowM3PerHour / 3600) low = mid;
       else high = mid;
     }
@@ -157,17 +162,18 @@ class SheetRouterVacuum {
       || effectiveAreaFactor > 1 || !Math.isFinite(safetyFactor) || safetyFactor < 1) {
       throw "Invalid hold-down factors";
     }
-    var coveredFlow:Array<Float> = [for (_ in 0...zoneCount) 0.0], minimumThickness = Math.POSITIVE_INFINITY;
-    var boardResistance = viscosityPaS * spoilThicknessM / spoilPermeabilityM2,
-      cellArea = stock.grid.spacing * stock.grid.spacing;
-    var components = StockComponents.fromRows(stock.grid, row -> {
-      var rays = stock.rays(0, row, stock.grid.countU, 1);
+    final coveredFlow:Array<Float> = [for (_ in 0...zoneCount) 0.0];
+    var minimumThickness = Math.POSITIVE_INFINITY;
+    final boardResistance = viscosityPaS * spoilThicknessM / spoilPermeabilityM2;
+    final cellArea = stock.grid.spacing * stock.grid.spacing;
+    final components = StockComponents.fromRows(stock.grid, row -> {
+      final rays = stock.rays(0, row, stock.grid.countU, 1);
       for (i in 0...rays.length) {
         for (interval in rays[i]) {
           if (interval.lo <= 1e-12 && interval.hi > 1e-12) {
-            var r = zone(stock.grid.u(i), stock.grid.v(row)), height = interval.hi;
+            final r = zone(stock.grid.u(i), stock.grid.v(row)), height = interval.hi;
             minimumThickness = Math.min(minimumThickness, height);
-            var resistance = sheetPermeabilityM2 == 0
+            final resistance = sheetPermeabilityM2 == 0
               ? Math.POSITIVE_INFINITY : viscosityPaS * height / sheetPermeabilityM2;
             coveredFlow[r] += cellArea / (boardResistance + resistance);
           }
@@ -175,28 +181,32 @@ class SheetRouterVacuum {
       }
       return rays;
     }, 0, 1e-12, zoneCount, (x, y) -> zone(x, y));
-    var covered:Array<Float> = [for (_ in 0...zoneCount) 0.0];
+    final covered:Array<Float> = [for (_ in 0...zoneCount) 0.0];
     for (component in components) {
       for (i in 0...zoneCount) covered[i] += component.supportByRegion[i];
     }
-    var conductance:Array<Float> = [], automatic:Array<Bool> = [];
+    final conductance:Array<Float> = [];
+    final automatic:Array<Bool> = [];
     for (i in 0...zoneCount) {
-      var scale = covered[i] > zoneAreaM2 ? zoneAreaM2 / covered[i] : 1.0;
+      final scale = covered[i] > zoneAreaM2 ? zoneAreaM2 / covered[i] : 1.0;
       conductance.push(Math.max(0, zoneAreaM2 - covered[i]) / boardResistance + coveredFlow[i] * scale);
       automatic.push(covered[i] > 1e-12);
     }
-    var open = openMask?.copy() ?? automatic,
-      point = operatingPoint(open,
-        conductance);
-    var line = stock.history.length == 0 ? 0 : stock.history[stock.history.length - 1].provenance.line;
-    var holds:Array<RouterPartHold> = [], warnings:Array<{line:Int, component:Int, code:String}> = [];
+    final open = openMask?.copy() ?? automatic;
+    final point = operatingPoint(open,
+      conductance);
+    final line = stock.history.length == 0 ? 0 : stock.history[stock.history.length - 1].provenance.line;
+    final holds:Array<RouterPartHold> = [];
+    final warnings:Array<{line:Int, component:Int, code:String}> = [];
     for (index in 0...components.length) {
-      var component = components[index], normal = 0.0;
+      final component = components[index];
+      var normal = 0.0;
       for (i in 0...zoneCount) normal += component.supportByRegion[i] * point.zonePressurePa[i] * effectiveAreaFactor;
-      var capacity = friction * normal, required = safetyFactor * forcePerPartN;
-      var resolved = Math.min(component.max[0] - component.min[0],
+      final capacity = friction * normal;
+      final required = safetyFactor * forcePerPartN;
+      final resolved = Math.min(component.max[0] - component.min[0],
         component.max[1] - component.min[1]) >= 10 * stock.grid.spacing;
-      var passes = capacity >= required && resolved;
+      final passes = capacity >= required && resolved;
       holds.push({
         component: index,
         supportAreaM2: component.supportArea,
@@ -225,10 +235,11 @@ class SheetRouterVacuum {
       if (initialCoverage.length != zoneCount) throw "Initial coverage zone count mismatch";
       for (i in 0...zoneCount) kerfArea += Math.max(0, initialCoverage[i] - covered[i]);
     }
-    var kerfWidth = stock.history.length == 0 ? 0 : stock.history[stock.history.length - 1].tool.diameter;
+    final kerfWidth = stock.history.length == 0 ? 0 : stock.history[stock.history.length - 1].tool.diameter;
     var thin = false;
     if (components.length == 1) {
-      var c = components[0], rectangle = (c.max[0] - c.min[0]) * (c.max[1] - c.min[1]);
+      final c = components[0];
+      final rectangle = (c.max[0] - c.min[0]) * (c.max[1] - c.min[1]);
       // Connectivity does not establish tab/skin strength. Conservatively
       // flag connected stock with a thin skin or missing support footprint.
       thin = minimumThickness + 1e-9 < c.max[2] - c.min[2] || rectangle - c.supportArea > cellArea / 2;

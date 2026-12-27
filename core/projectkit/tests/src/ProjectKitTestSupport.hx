@@ -219,7 +219,7 @@ class ProjectKitTestSupport {
       };
 
   public static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float, ?z:Float,
-      ?qw:Float):AssemblyFrame return new AssemblyFrame(x ?? f.x, y ?? f.y, z ?? f.z,
+      ?qw:Float):AssemblyFrame return AssemblyFrame(x ?? f.x, y ?? f.y, z ?? f.z,
     f.qx, f.qy, f.qz, qw ?? f.qw);
 
   public static function definition():AssemblyDefinition {
@@ -241,7 +241,7 @@ class ProjectKitTestSupport {
         parentConnector: "pin",
         child: "arm",
         childConnector: "pin",
-        axis: new AssemblyVector(0.0, 0.0, 1.0),
+        axis: AssemblyVector(0.0, 0.0, 1.0),
         limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
         defaultValue: 0.0
       }]
@@ -249,7 +249,9 @@ class ProjectKitTestSupport {
   }
 
   public static function sceneData():materia.project.SceneArtifact.SceneArtifactData {
-    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96);
+    final normals = Bytes.alloc(96);
+    final indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);

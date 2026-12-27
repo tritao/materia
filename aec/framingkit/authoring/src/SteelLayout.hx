@@ -43,14 +43,8 @@ struct SteelRules {
     proposed walls, floors and roofs, while the connection audit covers the complete building. */
 class SteelLayout {
 
-  public final base:Plan;
-  public final candidate:Plan;
-  public final rules:SteelRules;
   public final frame:ResolvedFraming;
   public final audit:ConnectionAudit;
-  public final changed:Map<String, String>;
-  public final skipped:Int;
-  public final supports:SteelSupports;
   public final anchors:Array<framingkit.BaseAnchor>;
   public final bearings:Array<framingkit.FrameBearing>;
   public final members:Int;
@@ -71,13 +65,13 @@ class SteelLayout {
   static function build(plan:Plan, rules:SteelRules, check:Null<JunctionCheck>,
       alternative:Null<SteelRules>):Result<SteelLayout, String> {
     if (rules.rimPanel != "" && alternative == null) {
-      final supports = new SteelSupports();
-      final frame = new ResolvedFraming(plan.building);
+      final supports = SteelSupports();
+      final frame = ResolvedFraming(plan.building);
       final panel = frame.floors.find(f -> f.panel.id == rules.rimPanel && f.panel.ceiling == null);
       if (panel == null || !rules.autoBase) return Err("Select an existing floor to connect.");
       final connected = try supports.seatFloors(plan, frame, panel.storey.id, rules.rimPanel);
       if (supports.reviews.length == 0 && supports.seats.length == 0) return Err("No eligible missing rim fixings.");
-      final result = new SteelLayout(plan, connected, rules, [], 0, supports);
+      final result = SteelLayout(plan, connected, rules, [], 0, supports);
       return Ok(check == null ? result : result.resolve(check));
     }
     final systems = SteelTemplates.list(plan);
@@ -85,8 +79,8 @@ class SteelLayout {
       if (id != "" && !systems.exists(s -> s.id == id)) return Err('Missing framing system #$id');
     }
     if (rules.level != "" && !plan.levels.exists(l -> l.id == rules.level)) return Err("Choose a current storey");
-    final changes = new Map<String, String>();
-    final supports = new SteelSupports();
+    final changes = Map<String, String>();
+    final supports = SteelSupports();
     var skipped = 0;
     for (level in plan.levels) {
       if (rules.level == "" || level.id == rules.level) {
@@ -118,7 +112,7 @@ class SteelLayout {
       final affected = supports.supportedWalls.concat([for (id in supports.proposed.keys()) id]);
       for (id in affected) {
         if (!changes.exists(id)) {
-          changes.set(id, supports.selected.get(id) ?? throw new Exception("Missing system"));
+          changes.set(id, supports.selected.get(id) ?? throw Exception("Missing system"));
           skipped--;
         }
       }
@@ -126,7 +120,7 @@ class SteelLayout {
         && supports.reviews.length == 0) {
         return Err("No framing changes in scope. Check storey and available hosts.");
       }
-      final result = new SteelLayout(plan, candidate, rules, changes, skipped, supports);
+      final result = SteelLayout(plan, candidate, rules, changes, skipped, supports);
       for (id in changes.keys()) {
         if (!result.walls.contains(id)) return Err('Missing generated framing for #$id');
       }
@@ -134,22 +128,17 @@ class SteelLayout {
     } catch (e:Exception) return Err(e.message);
   }
 
-  function new(base:Plan, candidate:Plan, rules:SteelRules, changed:Map<String, String>, skipped:Int,
-      supports:SteelSupports) {
-    this.base = base;
-    this.candidate = candidate;
-    this.rules = rules;
-    this.changed = changed;
-    this.skipped = skipped;
-    frame = new ResolvedFraming(candidate.building);
-    this.supports = supports;
+  function new(public final base:Plan, public final candidate:Plan, public final rules:SteelRules,
+      public final changed:Map<String, String>, public final skipped:Int,
+      public final supports:SteelSupports) {
+    frame = ResolvedFraming(candidate.building);
     bearings = frame.bearings.filter(b -> supports.seats.contains(b.spec.id));
     anchors = frame.anchors.filter(a -> supports.proposed.exists(a.run.wall.id));
     for (id in supports.proposed.keys()) {
       if (!anchors.exists(a -> a.run.wall.id == id))
-        throw new Exception('Missing base attachments on #$id');
+        throw Exception('Missing base attachments on #$id');
     }
-    audit = new ConnectionAudit(frame);
+    audit = ConnectionAudit(frame);
     var count = 0;
     function include(schedule:Array<framingkit.FramingMachining.MemberSchedule>):Void {
       for (entry in schedule) {
@@ -202,7 +191,7 @@ class SteelLayout {
         case Err(_): return null;
       };
       final next = try {
-        new SteelLayout(base, plan, rules, changed, skipped, supports);
+        SteelLayout(base, plan, rules, changed, skipped, supports);
       } catch (_:Exception) {
         return null;
       };
@@ -247,15 +236,19 @@ class SteelLayout {
     }
     // Move only full-height intermediate studs with slack between both neighbours.
     for (part in parts) {
-      final id = part.host, key = id + "/" + part.member;
+      final id = part.host;
+      final key = id + "/" + part.member;
       if (tried.exists(key)) continue;
       tried.set(key, true);
       final run = frame.walls.find(r -> r.wall.id == id);
       if (run == null || run.wall.studOverrides.exists(o -> o.member == part.member)) continue;
       final entry = run.schedule.find(e -> e.member.component.id == part.member);
       if (entry == null || entry.member.role != "stud" || entry.member.bayEnd == "") continue;
-      final m = entry.member, start = m.component.along, w = run.wall;
-      var left = Math.NEGATIVE_INFINITY, right = Math.POSITIVE_INFINITY;
+      final m = entry.member;
+      final start = m.component.along;
+      final w = run.wall;
+      var left = Math.NEGATIVE_INFINITY;
+      var right = Math.POSITIVE_INFINITY;
       for (other in run.schedule) {
         final n = other.member;
         if (n.role != "stud" || n.panel != m.panel || n.component.height < m.component.height - 0.01) continue;

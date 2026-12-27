@@ -34,7 +34,7 @@ class SectionMarkers {
         if (cut.alongX) x -= w + 4;
         else y -= 26;
       }
-      if (x >= 0 && y >= 0) result.push({cut: cut, at: at, tag: new Rect(x, y, w, h), lines: lines});
+      if (x >= 0 && y >= 0) result.push({cut: cut, at: at, tag: Rect(x, y, w, h), lines: lines});
     }
     return result;
   }
@@ -54,7 +54,7 @@ class SectionMarkers {
     final marks = layout(plan, frame, width, height);
     final ink = Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.62);
     for (m in marks) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       final extent = m.cut.alongX ? width : height;
       var pos = 0.0;
       while (pos < extent) {

@@ -7,17 +7,21 @@ import materia.tooling.panel.PanelPlan.PanelOperation;
  */
 class PanelToolOrder {
   public static function order(operations:Array<PanelOperation>, number:(PanelOperation) -> Int):Array<PanelOperation> {
-    var tools = [for (op in operations) number(op)], unique:Array<Int> = [];
+    final tools = [for (op in operations) number(op)];
+    final unique:Array<Int> = [];
     for (tool in tools) {
       if (!unique.contains(tool)) unique.push(tool);
     }
     unique.sort((a, b) -> std.Comparison.compare(a, b));
-    var states:Array<Array<PanelOperation>> = [[]], seen = new Map<String, Bool>(), cursor = 0;
+    final states:Array<Array<PanelOperation>> = [[]];
+    final seen = Map<String, Bool>();
+    var cursor = 0;
     while (cursor < states.length) {
-      var done = states[cursor++];
+      final done = states[cursor++];
       if (done.length == operations.length) return done;
       for (tool in unique) {
-        var next = done.copy(), changed = true;
+        final next = done.copy();
+        var changed = true;
         while (changed) {
           changed = false;
           for (op in operations) {
@@ -30,9 +34,9 @@ class PanelToolOrder {
           }
         }
         if (next.length == done.length) continue;
-        var ids = [for (op in next) op.id];
+        final ids = [for (op in next) op.id];
         std.Comparison.sort(ids);
-        var key = ids.join("|");
+        final key = ids.join("|");
         if (!seen.exists(key)) {
           seen.set(key, true);
           states.push(next);

@@ -9,17 +9,14 @@ import visionkit.CameraModel;
 
 /** Synchronous image-to-planar adapter. Depth is axial camera X in metres. */
 class ImageDetectionLifter implements Perception {
-  public final camera:CameraModel;
-  public final cameraSensorId:String;
   public final depthSensorId:Null<String>;
   public final parentFrameId:Null<String>;
   public final parentFromCamera:Null<Transform3>;
-  final observations:(SensorFrame) -> ImageDetectionObservation;
 
   /** Supply depthSensorId for aligned depth, or a camera mount and parent frame for floor intersection. */
-  public function new(camera:CameraModel,
-      cameraSensorId:String,
-      observations:(SensorFrame) -> ImageDetectionObservation,
+  public function new(public final camera:CameraModel,
+      public final cameraSensorId:String,
+      final observations:(SensorFrame) -> ImageDetectionObservation,
       ?depthSensorId:String,
       ?parentFrameId:String,
       ?parentFromCamera:Transform3) {
@@ -31,9 +28,6 @@ class ImageDetectionLifter implements Perception {
       || parentFromCamera == null)) {
       throw "Image lifter requires exactly one depth or ground-plane mode";
     }
-    this.camera = camera;
-    this.cameraSensorId = cameraSensorId;
-    this.observations = observations;
     this.depthSensorId = depthSensorId;
     this.parentFrameId = parentFrameId;
     this.parentFromCamera = parentFromCamera;
@@ -57,7 +51,7 @@ class ImageDetectionLifter implements Perception {
       || source.image.height != camera.height) {
       throw "Image lifter requires a matching rgb8 camera frame";
     }
-    var observation = observations(source);
+    final observation = observations(source);
     if (observation == null
       || observation.sensorId != source.sensorId || observation.sourceFrameId != source.frameId
       || Int64.compare(observation.sequence,
@@ -79,24 +73,24 @@ class ImageDetectionLifter implements Perception {
         throw "Aligned depth frame does not match camera frame";
       }
     }
-    var result:Array<Detection> = [];
+    final result:Array<Detection> = [];
     var index = 0;
     for (box in observation.detections) {
-      var pixel = {x: box.x + box.width * 0.5, y: depth == null ? box.y + box.height : box.y + box.height * 0.5};
-      var ray = camera.unproject([pixel])[0];
+      final pixel = {x: box.x + box.width * 0.5, y: depth == null ? box.y + box.height : box.y + box.height * 0.5};
+      final ray = camera.unproject([pixel])[0];
       var point:{x:Float, y:Float, z:Float};
       var frameId:String;
       if (depth != null) {
-        var depthImage = depth.image;
+        final depthImage = depth.image;
         if (depthImage == null) throw "Aligned depth frame has no depth image";
-        var values:Array<Float> = [];
-        var left = Math.max(0, Math.floor(box.x)).toInt();
-        var top = Math.max(0, Math.floor(box.y)).toInt();
-        var right = Math.min(camera.width, Math.ceil(box.x + box.width)).toInt();
-        var bottom = Math.min(camera.height, Math.ceil(box.y + box.height)).toInt();
+        final values:Array<Float> = [];
+        final left = Math.max(0, Math.floor(box.x)).toInt();
+        final top = Math.max(0, Math.floor(box.y)).toInt();
+        final right = Math.min(camera.width, Math.ceil(box.x + box.width)).toInt();
+        final bottom = Math.min(camera.height, Math.ceil(box.y + box.height)).toInt();
         for (y in top...bottom) {
           for (x in left...right) {
-            var value = depthImage.depthAt(x, y);
+            final value = depthImage.depthAt(x, y);
             if (Math.isFinite(value) && value > 0) values.push(value);
           }
         }
@@ -105,29 +99,29 @@ class ImageDetectionLifter implements Perception {
           continue;
         }
         values.sort((a, b) -> std.Comparison.compare(a, b));
-        var metres = values[(values.length / 2).toInt()];
+        final metres = values[(values.length / 2).toInt()];
         point = {x: metres, y: metres * ray.y / ray.x, z: metres * ray.z / ray.x};
         frameId = source.frameId;
       } else {
-        var mount = parentFromCamera;
-        var parentFrame = parentFrameId;
+        final mount = parentFromCamera;
+        final parentFrame = parentFrameId;
         if (mount == null
           || parentFrame == null) {
           throw "Ground-plane projection requires a camera mount and parent frame";
         }
-        var rotated = mount.transformVector(ray.x, ray.y, ray.z);
+        final rotated = mount.transformVector(ray.x, ray.y, ray.z);
         if (rotated.z >= -1e-9 || mount.z <= 0) {
           index++;
           continue;
         }
-        var scale = -mount.z / rotated.z;
+        final scale = -mount.z / rotated.z;
         point = {x: mount.x + scale * rotated.x, y: mount.y + scale * rotated.y, z: 0};
         frameId = parentFrame;
       }
-      result.push(new Detection(observation.pipelineId + "/" + '$index',
+      result.push(Detection(observation.pipelineId + "/" + '$index',
         box.label,
         box.score,
-        new Pose2(point.x, point.y, 0),
+        Pose2(point.x, point.y, 0),
         frameId,
         observation.sequence,
         observation.sourceTimestampNs,
@@ -136,6 +130,6 @@ class ImageDetectionLifter implements Perception {
         observation.receivedClockId));
       index++;
     }
-    return new PerceptionSnapshot(result);
+    return PerceptionSnapshot(result);
   }
 }

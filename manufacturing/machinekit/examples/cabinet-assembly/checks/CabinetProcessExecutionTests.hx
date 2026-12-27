@@ -16,23 +16,24 @@ class CabinetProcessExecutionTests {
     check(failed, "Invalid acceptance stage must refuse");
   }
   public static function main():Void {
-    var product = new CabinetProduct(),
-      assets = CabinetToolExchange.prepare(CabinetScrewdrivingCell.scene(false, true, product.modules, false, true),
-        CabinetToolSet.backplateTools());
-    var assembly = new CabinetBackplateAssembly(assets), owner = assembly.owner;
-    var program = new CabinetProcessProgram(product, "reference-process-unit"),
-      process = new CabinetProcessExecution(assembly, program);
+    final product = CabinetProduct();
+    final assets = CabinetToolExchange.prepare(CabinetScrewdrivingCell.scene(false, true, product.modules, false, true),
+      CabinetToolSet.backplateTools());
+    final assembly = CabinetBackplateAssembly(assets);
+    final owner = assembly.owner;
+    final program = CabinetProcessProgram(product, "reference-process-unit");
+    final process = CabinetProcessExecution(assembly, program);
     defer assembly.dispose();
     var clock = owner.cell.timeSeconds;
     refuses(() -> process.execute("test-backplate", program.reference("test-backplate", clock, 0)));
     check(owner.cell.timeSeconds == clock, "Premature electrical testing must preserve the clock");
     HarnessExecutionTests.prepare(assembly);
-    owner.moveTool(Transform3.from(new Vec3(-0.25, -0.15, 0.5), new Quat(1, 0, 0, 0)));
+    owner.moveTool(Transform3.from(Vec3(-0.25, -0.15, 0.5), Quat(1, 0, 0, 0)));
     assembly.installHarnesses(assembly.harnesses.plan.referenceKit);
     clock = owner.cell.timeSeconds;
     process.execute("inspect-backplate", program.reference("inspect-backplate", clock, 0));
-    var badBase = program.reference("test-backplate", owner.cell.timeSeconds, 0);
-    var bad:CabinetProcessProgram.CabinetProcessSample = {
+    final badBase = program.reference("test-backplate", owner.cell.timeSeconds, 0);
+    final bad:CabinetProcessProgram.CabinetProcessSample = {
       unit: badBase.unit,
       source: badBase.source,
       clock: badBase.clock,
@@ -53,10 +54,10 @@ class CabinetProcessExecutionTests {
     refuses(() -> process.execute("test-backplate", bad));
     check(owner.cell.timeSeconds == clock, "Replay of a previous process window must refuse before consuming time");
     process.execute("test-backplate", program.reference("test-backplate", owner.cell.timeSeconds, 0));
-    var clampedBase = program.reference("release-fixture", owner.cell.timeSeconds, 0);
-    var clampedValues = clampedBase.values.copy();
+    final clampedBase = program.reference("release-fixture", owner.cell.timeSeconds, 0);
+    final clampedValues = clampedBase.values.copy();
     clampedValues[0] = {id: clampedValues[0].id, value: 0};
-    var clamped:CabinetProcessProgram.CabinetProcessSample = {
+    final clamped:CabinetProcessProgram.CabinetProcessSample = {
       unit: clampedBase.unit,
       source: clampedBase.source,
       clock: clampedBase.clock,
@@ -72,7 +73,7 @@ class CabinetProcessExecutionTests {
       && !assembly.recipe.run.completed().contains("release-fixture"),
       "Uncleared clamps must preserve fixture ownership and block release");
     process.execute("release-fixture", program.reference("release-fixture", owner.cell.timeSeconds, 0));
-    var connection = product.connections[2];
+    final connection = product.connections[2];
     assembly.harnesses.remove(connection.id);
     check(assembly.recipe.run.generation == 1 && !assembly.recipe.run.completed().contains("test-backplate")
       && !assembly.recipe.run.completed().contains("release-fixture"),
@@ -81,11 +82,11 @@ class CabinetProcessExecutionTests {
     clock = owner.cell.timeSeconds;
     refuses(() -> process.execute("inspect-backplate", program.reference("inspect-backplate", clock, 0)));
     check(owner.cell.timeSeconds == clock, "Stale generation must not complete renewed inspection");
-    var missions = assets.scene.missions;
+    final missions = assets.scene.missions;
     if (missions == null || missions.length == 0) throw "Missing backplate mission";
-    var job = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
+    final job = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
     if (job == null) throw "Missing retained fixture screw";
-    var retained = owner.worldPose(job.screw);
+    final retained = owner.worldPose(job.screw);
     owner.cell.detach(job.screw);
     refuses(() -> process.execute("inspect-backplate", program.reference("inspect-backplate", clock, 1)));
     check(owner.cell.timeSeconds == clock,
@@ -95,14 +96,15 @@ class CabinetProcessExecutionTests {
     owner.planner.observationsChanged();
     process.execute("inspect-backplate", program.reference("inspect-backplate", clock, 1));
     process.execute("test-backplate", program.reference("test-backplate", owner.cell.timeSeconds, 1));
-    var results = process.results(), failed = results.filter(r -> r.failed.length > 0);
+    final results = process.results();
+    final failed = results.filter(r -> r.failed.length > 0);
     check(failed.length == 2 && failed[0].failed[0] == "continuity/power-controller"
       && failed[1].failed[0] == "clamps-clear",
       "Process results must retain the numerical failure channels and consumed clock windows");
     check(!results.any(r -> r.unit != "reference-process-unit"),
       "Every result must retain its bound unit identity");
-    var r0 = results[0];
-    var r0Values = r0.values.copy();
+    final r0 = results[0];
+    final r0Values = r0.values.copy();
     r0Values[0] = {id: r0Values[0].id, value: 0};
     results[0] = {
       unit: "mutated-unit",

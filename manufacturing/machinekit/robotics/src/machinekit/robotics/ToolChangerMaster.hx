@@ -17,11 +17,9 @@ import materia.assembly.AssemblyFrames;
 
 /** Generic robot-side changer half with bridged air and signal channels. */
 class ToolChangerMaster extends MachineComponent {
-  public final airChannels:Int;
-  public final diameter:Float;
-  public final thickness:Float;
 
-  public function new(airChannels:Int, diameter:Float = 60, thickness:Float = 15) {
+  public function new(public final airChannels:Int, public final diameter:Float = 60,
+      public final thickness:Float = 15) {
     if (airChannels < 1 || !Math.isFinite(diameter) || diameter <= 0 || !Math.isFinite(thickness)
       || thickness <= 0) {
       throw "Tool changer master needs positive channels and dimensions";
@@ -30,10 +28,7 @@ class ToolChangerMaster extends MachineComponent {
       'Generic $airChannels-channel robot-side tool changer',
       "aluminium 6061",
       true);
-    this.airChannels = airChannels;
-    this.diameter = diameter;
-    this.thickness = thickness;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addConnector("robot", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("tool", Mount, AssemblyFrames.axial(0, 0, thickness));
     for (i in 1...airChannels + 1) {
@@ -45,20 +40,20 @@ class ToolChangerMaster extends MachineComponent {
     addPort({name: "signalOut", kind: Signal, role: Supply, iface: Plug("generic", 4), required: false});
     addBridge("signalIn", "signalOut");
     addPort({name: "lock", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
-    addFacet(new ChangerLockFacet("lock"));
-    addFacet(new machinekit.component.CouplingFacet('generic:$airChannels:${Dimension.format(diameter)}', "tool"));
+    addFacet(ChangerLockFacet("lock"));
+    addFacet(machinekit.component.CouplingFacet('generic:$airChannels:${Dimension.format(diameter)}', "tool"));
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.robotics.tool-changer-master",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.robotics.tool-changer-master",
       [
         ComponentRecipeSupport.count("airChannels", 2),
         ComponentRecipeSupport.length("diameter", 60),
         ComponentRecipeSupport.length("thickness", 15)
       ],
-      v -> new ToolChangerMaster(v.integer("airChannels"), v.number("diameter"), v.number("thickness")),
+      v -> ToolChangerMaster(v.integer("airChannels"), v.number("diameter"), v.number("thickness")),
       true));
   }
 
@@ -66,7 +61,7 @@ class ToolChangerMaster extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(ToolChangerMaster)
     ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setInteger("airChannels",
     airChannels).setNumber("diameter",
     diameter).setNumber("thickness",
@@ -78,8 +73,9 @@ class ToolChangerMaster extends MachineComponent {
   /** The body with its coupling boss on the tool side and an air port on its rim for each channel. Envelope detail is the cylinder, which also sets the mass. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     if (detail == Envelope || thickness < 6) return disc(b);
-    var r = diameter / 2, rim = Math.max(1.0, thickness - 3);
-    var body = b.label(b.unionAll([
+    final r = diameter / 2;
+    final rim = Math.max(1.0, thickness - 3);
+    final body = b.label(b.unionAll([
       b.label(b.cylinderZ(r, 0, rim), "Body"),
       b.label(b.cylinderZ(0.6 * r, rim - 0.01, thickness), "Coupling boss")
     ]), "Changer half");
@@ -89,8 +85,8 @@ class ToolChangerMaster extends MachineComponent {
   /** A blind radial port in the rim of a changer half of radius `r` for each air channel, `z` up. */
   public static function airPorts(b:DocumentBuilder, channels:Int, r:Float, z:Float):Array<Feature>
     return [for (i in 0...channels) {
-      var angle = 2 * Math.PI * i / channels;
-      b.label(b.cylinderAlong(new Vector(0, 0, z), new Vector(Math.cos(angle), Math.sin(angle), 0), 1.5, r - 6,
+      final angle = 2 * Math.PI * i / channels;
+      b.label(b.cylinderAlong(Vector(0, 0, z), Vector(Math.cos(angle), Math.sin(angle), 0), 1.5, r - 6,
         r + 0.1), 'Air port ${i + 1}');
     }];
 

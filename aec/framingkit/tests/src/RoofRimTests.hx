@@ -14,11 +14,12 @@ function moisture(source:String):Array<Array<String>> {
   final parts = roof.trim.filter(p -> p.id.contains(":derived:rim-"));
   Expect.equal(parts.length, 2);
   // Finished faces are 11149 x 8749 mm apart. Rings sit 6 mm behind them.
-  final width = 11149.0 - 12, depth = 8749.0 - 12;
+  final width = 11149.0 - 12;
+  final depth = 8749.0 - 12;
   final ring = 2 * 80 * (width + depth) - 4 * 80 * 80;
-  final insulation = parts.find(p -> p.layer.id == "de8") ?? throw new Exception("Missing rim insulation");
+  final insulation = parts.find(p -> p.layer.id == "de8") ?? throw Exception("Missing rim insulation");
   Expect.that(Math.abs(insulation.panels.area - ring) < 0.01);
-  final cover = roof.trim.find(p -> p.covering) ?? throw new Exception("Missing panel");
+  final cover = roof.trim.find(p -> p.covering) ?? throw Exception("Missing panel");
   for (part in parts) {
     for (face in part.panels.faces) {
       for (p in face) {

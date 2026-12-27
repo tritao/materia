@@ -21,13 +21,13 @@ import materia.assembly.AssemblyFrames;
  */
 class ProfileRailShapes {
   /** The section plane at `z`: sketch x and y are the frame's, extruded along +Z. */
-  public static function sectionAt(z:Float):Plane return new Plane(new Vector(0, 0, z), Vector.X(), Vector.Z());
+  public static function sectionAt(z:Float):Plane return Plane(Vector(0, 0, z), Vector.X(), Vector.Z());
 
   /** A `width` x `height` box section from y = `bottom`, its bottom edge named `bottomName` and top edge `topName`, from z0 to z1. */
   public static function envelope(b:DocumentBuilder, width:Float, bottom:Float, height:Float, z0:Float, z1:Float,
       bottomName:String,
       topName:String):Feature {
-    var section = new Outline(-width / 2, bottom).to(bottomName, width / 2, bottom).line(width / 2, bottom + height)
+    final section = Outline(-width / 2, bottom).to(bottomName, width / 2, bottom).line(width / 2, bottom + height)
       .to(topName, -width / 2, bottom + height).close();
     return b.label(section.extruded(b, sectionAt(z0), z1 - z0), "Envelope");
   }
@@ -37,13 +37,16 @@ class ProfileRailShapes {
    * one on MGN-type miniature ones), and counterbored mounting holes at `holes` (z).
    */
   public static function rail(b:DocumentBuilder, spec:LinearRailProfileSpec, length:Float, holes:Array<Float>):Feature {
-    var w = spec.railWidth / 2, h = spec.railHeight, chamfer = Math.min(spec.railWidth, h) * 0.06;
-    var section = new Outline(-w, -h).to("base", w, -h).line(w, -chamfer).line(w - chamfer, 0).to("top", -w + chamfer,
+    final w = spec.railWidth / 2;
+    final h = spec.railHeight;
+    final chamfer = Math.min(spec.railWidth, h) * 0.06;
+    final section = Outline(-w, -h).to("base", w, -h).line(w, -chamfer).line(w - chamfer, 0).to("top", -w + chamfer,
       0)
       .line(-w, -chamfer).close().extruded(b, sectionAt(0), length);
-    var groove = h * 0.11, tracks = spec.rail.startsWith("MGN") ? [-h * 0.3] : [-h * 0.22, -h * 0.62];
-    var body = b.label(b.cutAll(section,
-      [for (side in [-w, w]) for (y in tracks) b.cylinderAlong(new Vector(side, y, 0), Vector.Z(), groove,
+    final groove = h * 0.11;
+    final tracks = spec.rail.startsWith("MGN") ? [-h * 0.3] : [-h * 0.22, -h * 0.62];
+    final body = b.label(b.cutAll(section,
+      [for (side in [-w, w]) for (y in tracks) b.cylinderAlong(Vector(side, y, 0), Vector.Z(), groove,
       -0.1, length + 0.1)]), "Rail and ball tracks");
     return holes.length == 0 ? body : b.label(b.holes(body, railHoles(spec, holes)), "Mounting holes");
   }
@@ -54,8 +57,8 @@ class ProfileRailShapes {
    */
   public static function railHoles(spec:LinearRailProfileSpec, holes:Array<Float>):Array<HoleSpec> {
     // The face's x is the rail's, its y runs along -Z, its z up into the rail.
-    var base = AssemblyFrames.fromRotationMatrix(0, -spec.railHeight, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]),
-      bore = spec.railBore;
+    final base = AssemblyFrames.fromRotationMatrix(0, -spec.railHeight, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
+    final bore = spec.railBore;
     return [for (k => z in holes) {
       frame: base,
       x: 0,
@@ -74,25 +77,33 @@ class ProfileRailShapes {
    * four tapped mounting holes at the catalogue's spacings across and along the rail.
    */
   public static function block(b:DocumentBuilder, spec:LinearRailProfileSpec):Feature {
-    var w = spec.blockWidth / 2, top = spec.blockHeight - spec.railHeight, l = spec.blockLength;
-    var cap = l * 0.12, seal = l * 0.03, steel = l - 2 * (cap + seal), c = Math.min(spec.blockWidth, top) * 0.08;
-    var screw = SocketHeadCapScrew.catalog().get(spec.blockMountThread);
-    var depth = spec.blockMountThreadDepth == null ? Math.min(top * 0.6, screw.diameter * 2) : Math.min(top * 0.8,
+    final w = spec.blockWidth / 2;
+    final top = spec.blockHeight - spec.railHeight;
+    final l = spec.blockLength;
+    final cap = l * 0.12;
+    final seal = l * 0.03;
+    final steel = l - 2 * (cap + seal);
+    final c = Math.min(spec.blockWidth, top) * 0.08;
+    final screw = SocketHeadCapScrew.catalog().get(spec.blockMountThread);
+    final depth = spec.blockMountThreadDepth == null ? Math.min(top * 0.6, screw.diameter * 2) : Math.min(top * 0.8,
       spec.blockMountThreadDepth);
-    var pieces = [b.label(new Outline(-w, 0).line(w, 0).line(w, top - c).line(w - c, top).to("top", -w + c,
+    final pieces = [b.label(Outline(-w, 0).line(w, 0).line(w, top - c).line(w - c, top).to("top", -w + c,
       top).line(-w, top - c).close()
       .extruded(b, sectionAt(-steel / 2), steel), "Steel body")];
     for (end in [-1.0, 1.0]) {
-      var capW = w * 0.94, capTop = top * 0.9, sealW = capW * 0.97, sealTop = capTop * 0.95;
-      var capStart = end > 0 ? steel / 2 : -steel / 2 - cap,
-        sealStart = end > 0 ? steel / 2 + cap : -steel / 2 - cap - seal;
+      final capW = w * 0.94;
+      final capTop = top * 0.9;
+      final sealW = capW * 0.97;
+      final sealTop = capTop * 0.95;
+      final capStart = end > 0 ? steel / 2 : -steel / 2 - cap;
+      final sealStart = end > 0 ? steel / 2 + cap : -steel / 2 - cap - seal;
       pieces.push(b.boxBetween(-capW, capW, 0, capTop, capStart, capStart + cap));
       pieces.push(b.boxBetween(-sealW, sealW, 0, sealTop, sealStart, sealStart + seal));
     }
-    var body = b.label(b.unionAll(pieces), "Body, end caps and seals");
+    final body = b.label(b.unionAll(pieces), "Body, end caps and seals");
     // Down from the top: the face's x is the block's, its y runs along the rail (+Z).
-    var face = AssemblyFrames.fromRotationMatrix(0, top, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
-    var points = [for (x in [-1.0, 1.0]) for (z in [-1.0, 1.0]) {
+    final face = AssemblyFrames.fromRotationMatrix(0, top, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
+    final points = [for (x in [-1.0, 1.0]) for (z in [-1.0, 1.0]) {
       x: x * spec.blockHoleSpacingAcross / 2,
       y: z * spec.blockHoleSpacingAlong / 2
     }];

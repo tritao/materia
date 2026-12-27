@@ -23,7 +23,7 @@ class PressRamStandstillTests {
 
   public static function run():Void {
     assertions = 0;
-    var measured = new PressRamStandstill(0.1, 0.02, 0.05);
+    final measured = PressRamStandstill(0.1, 0.02, 0.05);
     check(!sample(measured, 1, 0, 82, 0, false), "a non-neutral command cannot establish hold readiness");
     check(!sample(measured, 2, 0.01), "the first neutral sample starts the dwell");
     check(!sample(measured, 3, 0.02), "one stationary interval is shorter than the dwell");
@@ -46,13 +46,13 @@ class PressRamStandstillTests {
     check(!sample(measured, 0, 0), "reset accepts a new measurement epoch with a fresh dwell");
     check(sample(measured, 1, 0.03), "a new measurement epoch establishes its own standstill");
     rejects(() -> {
-      new PressRamStandstill(0, 0.02, 0.05);
+      PressRamStandstill(0, 0.02, 0.05);
     }, "zero speed band is invalid");
     rejects(() -> {
-      new PressRamStandstill(0.1, -1, 0.05);
+      PressRamStandstill(0.1, -1, 0.05);
     }, "negative dwell is invalid");
     rejects(() -> {
-      new PressRamStandstill(0.1, 0.02, Math.NaN);
+      PressRamStandstill(0.1, 0.02, Math.NaN);
     }, "invalid position band is rejected");
     rejects(() -> {
       sample(measured, 2, Math.NaN);

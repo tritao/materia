@@ -23,28 +23,30 @@ private typedef GuideSeat = {
  * drive's encoder and its comb. Board targets do not determine cut geometry.
  */
 class WireGuideObserver {
-  final simulation:Simulation;
   final seats:Array<Array<GuideSeat>> = [];
   var lastTime:Float = -1;
   var previous:Array<Array<Float>> = [];
   var cached:Array<WireGuideSample> = [];
 
   public function new(job:SceneWireCutting, geometry:WireSetKinematics,
-      robot:AssemblyRobot, simulation:Simulation, project:ProjectDocumentSession) {
-    this.simulation = simulation;
-    var definition = project.projectAssemblyDefinition, physical = project.projectPhysical;
+      robot:AssemblyRobot, final simulation:Simulation, project:ProjectDocumentSession) {
+    final definition = project.projectAssemblyDefinition;
+    final physical = project.projectPhysical;
     if (definition == null || physical == null) throw "Physical wire guides need their CAD assembly";
-    var placement = new AssemblyState(definition, project.projectAssemblyState);
-    var coordinates = [for (axis in job.axes) placement.joint(axis) * physical.metresPerUnit];
-    var parts = new SimulationAssemblyParts(simulation, [robot], [], new ProjectSessionBuildContext(project));
+    final placement = AssemblyState(definition, project.projectAssemblyState);
+    final coordinates = [for (axis in job.axes) placement.joint(axis) * physical.metresPerUnit];
+    final parts = SimulationAssemblyParts(simulation, [robot], [], ProjectSessionBuildContext(project));
     for (w in 0...job.wires.length) {
-      var wire = job.wires[w], expected = geometry.wires[w].guides(coordinates);
-      var pair:Array<GuideSeat> = [];
-      var towers = [wire.left, wire.right], wanted = [expected.left, expected.right];
+      final wire = job.wires[w];
+      final expected = geometry.wires[w].guides(coordinates);
+      final pair:Array<GuideSeat> = [];
+      final towers = [wire.left, wire.right];
+      final wanted = [expected.left, expected.right];
       for (side in 0...2) {
-        var mount = towers[side].mount, id = project.assemblySceneId(mount.occurrence);
-        var authored = placement.worldConnector(mount.occurrence, mount.connector);
-        var point = [
+        final mount = towers[side].mount;
+        final id = project.assemblySceneId(mount.occurrence);
+        final authored = placement.worldConnector(mount.occurrence, mount.connector);
+        final point = [
           authored.x * physical.metresPerUnit,
           authored.y * physical.metresPerUnit,
           authored.z * physical.metresPerUnit
@@ -69,12 +71,12 @@ class WireGuideObserver {
     if (!Math.isFinite(time) || time < 0 || time < lastTime)
       throw "Wire guide observation clock moved backwards or is invalid";
     if (time == lastTime) return copy(cached);
-    var dt = lastTime < 0 ? 0.0 : time - lastTime;
-    var samples:Array<WireGuideSample> = [];
-    var observed = positions();
+    final dt = lastTime < 0 ? 0.0 : time - lastTime;
+    final samples:Array<WireGuideSample> = [];
+    final observed = positions();
     for (w in 0...seats.length) {
-      var pos = observed[w];
-      var velocity = [for (i in 0...6) dt > 0 ? (pos[i] - previous[w][i]) / dt : 0.0];
+      final pos = observed[w];
+      final velocity = [for (i in 0...6) dt > 0 ? (pos[i] - previous[w][i]) / dt : 0.0];
       for (value in pos.concat(velocity)) {
         if (!Math.isFinite(value)) throw "Physical wire guides have a nonfinite observation";
       }
@@ -96,8 +98,8 @@ class WireGuideObserver {
     return [for (pair in seats) {
       var result:Array<Float> = [];
       for (seat in pair) {
-        var pose = if (frame == null) AssemblyRobot.partPose(simulation, seat.part) else {
-          var captured = frame.linkPose(seat.part.robotIndex, seat.part.linkIndex);
+        final pose = if (frame == null) AssemblyRobot.partPose(simulation, seat.part) else {
+          final captured = frame.linkPose(seat.part.robotIndex, seat.part.linkIndex);
           if (captured == null) throw "Wire display frame is missing a physical guide link";
           AssemblyRobot.compose({position: captured.position, rotation: captured.rotation}, seat.part.offset);
         };

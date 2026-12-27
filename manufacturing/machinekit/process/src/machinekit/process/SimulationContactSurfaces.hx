@@ -21,13 +21,13 @@ class SimulationContactSurfaces {
   }
 
   /** A machine or robot part with its material's friction and the simulator's default contact. */
-  public static function robotPart(friction:Float = 0.5):ContactSurface return new ContactSurface([friction, 0.0, 0.0]);
+  public static function robotPart(friction:Float = 0.5):ContactSurface return ContactSurface([friction, 0.0, 0.0]);
 
   /** A part's declared contact; the material gives the friction it leaves unset. */
   public static function declared(surface:SceneContactSurface, friction:Float):ContactSurface {
     final values = surface.friction.copy();
     if (!(values[0] > 0.0)) values[0] = friction;
-    return new ContactSurface(values,
+    return ContactSurface(values,
       surface.frictionDimensions,
       surface.contactTimeConstant,
       surface.contactDampingRatio);
@@ -43,7 +43,7 @@ class SimulationContactSurfaces {
       || !Math.isFinite(torsionalFrictionM)) {
       throw "Gripper pad friction must be finite and positive";
     }
-    return new ContactSurface([frictionCoefficient, torsionalFrictionM, 0.0], 4, HoldingContact.TIME_CONSTANT, 1.0);
+    return ContactSurface([frictionCoefficient, torsionalFrictionM, 0.0], 4, HoldingContact.TIME_CONSTANT, 1.0);
   }
 
   /**
@@ -51,9 +51,9 @@ class SimulationContactSurfaces {
    * the physics step; elsewhere MuJoCo floors the time constant at two steps, as hard as the step allows.
    */
   public static function workpiece(friction:Float, filter:SimContactFilter):SimContactSurface
-    return new SimContactSurface([friction, 0.0, 0.0], 0, HoldingContact.TIME_CONSTANT, 1.0, filter);
+    return SimContactSurface([friction, 0.0, 0.0], 0, HoldingContact.TIME_CONSTANT, 1.0, filter);
 
   /** A fixed environment part with its material's friction. */
   public static function environmentPart(friction:Float):SimContactSurface
-    return new SimContactSurface([friction, 0.0, 0.0]);
+    return SimContactSurface([friction, 0.0, 0.0]);
 }

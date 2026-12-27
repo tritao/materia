@@ -8,17 +8,13 @@ class SplineFoot {
   public final u:Float;
   /** The unit normal of the curve there. */
   public final nx:Float;
-  public final ny:Float;
   /** Control point `first + j` has the basis weight `weights[j]` there. */
   public final first:Int;
-  public final weights:Array<Float>;
 
-  public function new(r:Float, u:Float, nx:Float, ny:Float, first:Int, weights:Array<Float>) {
+  public function new(r:Float, u:Float, nx:Float, public final ny:Float, first:Int, public final weights:Array<Float>) {
     this.r = r;
     this.u = u;
     this.nx = nx;
-    this.ny = ny;
     this.first = first;
-    this.weights = weights;
   }
 }

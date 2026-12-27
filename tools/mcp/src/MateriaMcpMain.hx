@@ -37,7 +37,7 @@ struct OpenedProject {
  * written as it comes, before the answer.
  */
 function serve(server:McpProtocol, input:Reader, output:Writer):Result<Void, IoError> {
-  final lines = new BufferedReader(input);
+  final lines = BufferedReader(input);
   function send(message:String):Result<Void, IoError> {
     try output.writeText(message + "\n");
     return output.flush();
@@ -128,7 +128,7 @@ function run():Result<Void, String> {
     return Ok();
   }
   final mcpArgs = rawArgs.length > 0 && rawArgs[0] == "serve" ? rawArgs.slice(1) : rawArgs;
-  final arguments = new ArgumentParser("materia-mcp",
+  final arguments = ArgumentParser("materia-mcp",
     "Serves Materia's project, building, CAD, assembly, CNC, stock and simulation commands to an MCP client over standard input and output, or runs direct CLI subcommands (check, inspect, render, export).")
     .option("project",
     "Open a scene artifact (.mtrg), an .assembly.hxon file or a variant of one, or an .assembly.json definition")
@@ -144,9 +144,10 @@ function run():Result<Void, String> {
     case Err(error): return Err('$error\n\n${arguments.help()}');
   };
   final domains = try parseDomains(given.value("domains"));
-  final project = try openProject(given.value("project")), plan = try openPlan(given.value("building"));
+  final project = try openProject(given.value("project"));
+  final plan = try openPlan(given.value("building"));
   final openedPart = try openPart(given.value("part"));
-  final session = new McpSession(project?.document, openedPart?.document, plan?.plan, plan?.variant,
+  final session = McpSession(project?.document, openedPart?.document, plan?.plan, plan?.variant,
     project?.variant, openedPart?.hxon);
   defer session.dispose();
   Stdio.setBinary();

@@ -11,22 +11,22 @@ import materia.project.SceneSourceMap;
  * geometry, and rewrites that part's step rows to match.
  */
 class PartHistories {
-  final entries:Map<String, PartHistory> = new Map();
+  final entries:Map<String, PartHistory> = Map();
 
   public function new() {}
 
   /** Remember the history of scene object `objectId`; `origin` and `scale` are the frame of its static geometry. */
   public function register(objectId:String, graph:String, origin:Array<Float>, scale:Float):Void {
-    var previous = entries.get(objectId);
+    final previous = entries.get(objectId);
     previous?.dispose();
-    entries.set(objectId, new PartHistory(graph, origin, scale));
+    entries.set(objectId, PartHistory(graph, origin, scale));
   }
 
   public function has(objectId:String):Bool return entries.exists(objectId);
 
   /** The part's live session, opened on first use. */
   public function session(objectId:String):CadDocumentSession {
-    var entry = entries.get(objectId);
+    final entry = entries.get(objectId);
     if (entry == null) throw "No recorded history for " + objectId;
     return entry.open();
   }
@@ -38,7 +38,7 @@ class PartHistories {
 
   /** The step with document feature id `featureId` as an index into the document, or -1. */
   public function featureIndex(objectId:String, featureId:Int):Int {
-    var document = session(objectId).document;
+    final document = session(objectId).document;
     for (index in 0...document.featureCount()) {
       if (document.featureAt(index).id.toInt() == featureId) return index;
     }
@@ -47,7 +47,7 @@ class PartHistories {
 
   /** The index the view ends at: the marker, or the last feature when the whole history is shown. */
   public function shownIndex(objectId:String):Int {
-    var document = session(objectId).document;
+    final document = session(objectId).document;
     return document.rollbackIndex < 0 ? document.featureCount() - 1 : document.rollbackIndex;
   }
 
@@ -56,25 +56,25 @@ class PartHistories {
    * the marker are labelled as rolled back and own no faces. The first call remembers the original rows.
    */
   public function restyleSteps(objectId:String, occurrence:String, map:SceneSourceMap):Void {
-    var entry = entries.get(objectId);
+    final entry = entries.get(objectId);
     if (entry == null) return;
-    var document = entry.open().document;
-    var rows = new Map<Int, cadkit.parametric.TimelineModel.TimelineRow>();
+    final document = entry.open().document;
+    final rows = Map<Int, cadkit.parametric.TimelineModel.TimelineRow>();
     for (row in TimelineModel.of(document)) rows.set(row.id, row);
     for (i in 0...map.features.length) {
-      var feature = map.features[i];
+      final feature = map.features[i];
       if (feature.occurrence != occurrence) continue;
       var original = entry.original.get(feature.id);
       if (original == null) {
         original = {label: feature.label, faces: feature.faces};
         entry.original.set(feature.id, original);
       }
-      var pair = feature.id.splitOnceLast("#");
-      var id = pair == null ? null : (switch Int.parse(pair.after.trim()) {
+      final pair = feature.id.splitOnceLast("#");
+      final id = pair == null ? null : (switch Int.parse(pair.after.trim()) {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });
-      var row = id == null ? null : rows.get(id);
+      final row = id == null ? null : rows.get(id);
       var nextLabel:String;
       var nextFaces:Array<Int>;
       if (document.rollbackIndex < 0) {
@@ -99,25 +99,18 @@ class PartHistories {
 }
 
 private class PartHistory implements std.Disposable {
-  final graph:String;
-  final origin:Array<Float>;
-  final scale:Float;
   var session:Null<CadDocumentSession> = null;
   /** The step rows as the project wrote them, by source id. */
-  public final original:Map<String, {label:String, faces:Array<Int>}> = new Map();
+  public final original:Map<String, {label:String, faces:Array<Int>}> = Map();
 
-  public function new(graph:String, origin:Array<Float>, scale:Float) {
-    this.graph = graph;
-    this.origin = origin;
-    this.scale = scale;
-  }
+  public function new(final graph:String, final origin:Array<Float>, final scale:Float) {}
 
   public function open():CadDocumentSession {
     var opened = session;
     if (opened != null) return opened;
-    var model = CadPartModel.decodeHistory(graph, origin, scale);
+    final model = CadPartModel.decodeHistory(graph, origin, scale);
     try {
-      opened = new CadDocumentSession(model);
+      opened = CadDocumentSession(model);
     } catch (error:Exception) {
       model.close();
       throw error;
@@ -127,7 +120,7 @@ private class PartHistory implements std.Disposable {
   }
 
   public function dispose():Void {
-    var opened = session;
+    final opened = session;
     opened?.close();
     session = null;
   }

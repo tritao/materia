@@ -45,10 +45,10 @@ typedef ForceSpeedResult = {
 class ForceSpeedChecks {
   static final fine = 0.00005;
   static function signature(stock:RingStock):{hash:String, values:Array<Float>, sources:Array<Int>} {
-    var text = new StringBuilder(), values:Array<Float> = [], sources:Array<Int> = [];
+    final text = StringBuilder(), values:Array<Float> = [], sources:Array<Int> = [];
     for (z in 0...stock.grid.axialCount) {
       for (r in 0...stock.grid.radialCount) {
-        var intervals = stock.circle(r, z);
+        final intervals = stock.circle(r, z);
         sources.push(intervals.length);
         for (i in intervals) {
           text.append('${z}/${r}:${i.lo},${i.hi},${i.loGash},${i.loPass},${i.hiGash},${i.hiPass};');
@@ -71,15 +71,16 @@ class ForceSpeedChecks {
       tol:Float,
       threads:Int,
       ?seed:RingSnapshot):ForceSpeedResult {
-    var stock = RingStock.fromGearBlank(spec, 0.6, 0.05, 1);
+    final stock = RingStock.fromGearBlank(spec, 0.6, 0.05, 1);
     stock.setThreads(threads);
     if (seed != null) stock.restore(seed);
-    var sweep = new HobbingSweep(hob, -10, 10, tol),
-      loads = new HobbingForces(stock,
-        spec.pitchRadius(),
-        spec.form.pressureAngle(),
-        1);
-    var history = new HobbingForceHistory(), started = std.time.Clock.unixTime();
+    final sweep = HobbingSweep(hob, -10, 10, tol);
+    final loads = HobbingForces(stock,
+      spec.pitchRadius(),
+      spec.form.pressureAngle(),
+      1);
+    final history = HobbingForceHistory();
+    final started = std.time.Clock.unixTime();
     defer {
       loads.dispose();
       sweep.dispose();
@@ -89,9 +90,10 @@ class ForceSpeedChecks {
       sweep.cutPass(stock, motion.axesAt, p, tol / 16);
       history.add(loads.afterPass(p, motion.axesAt(p.start), motion.axesAt(p.end), 16));
     }
-    var elapsed = std.time.Clock.unixTime() - started,
-      stats = history.statistics(passes[0].start, passes[passes.length - 1].end);
-    var text = new StringBuilder(), loadValues:Array<Float> = [];
+    final elapsed = std.time.Clock.unixTime() - started;
+    final stats = history.statistics(passes[0].start, passes[passes.length - 1].end);
+    final text = StringBuilder();
+    final loadValues:Array<Float> = [];
     for (s in history.samples) {
       text.append('${s.removedVolume},${s.radialForce},${s.tangentialForce},${s.power};');
       for (value in [
@@ -106,8 +108,8 @@ class ForceSpeedChecks {
         loadValues.push(value);
       }
     }
-    var geometry = signature(stock);
-    var result:ForceSpeedResult = {
+    final geometry = signature(stock);
+    final result:ForceSpeedResult = {
       summary: {
         peakTangentialN: loads.maxTangential,
         meanRadialN: stats.radialMeanN,
@@ -146,34 +148,37 @@ class ForceSpeedChecks {
     return true;
   }
   static function summaryJson(s:ForceSpeedSummary):JsonValue return Object(JsonObject.of([
-    new JsonField("peakTangentialN", Number(s.peakTangentialN)),
-    new JsonField("meanRadialN", Number(s.meanRadialN)),
-    new JsonField("peakRadialN", Number(s.peakRadialN)),
-    new JsonField("radialStdDevN", Number(s.radialStdDevN)),
-    new JsonField("perPassRadialMaxStepN", Number(s.perPassRadialMaxStepN)),
-    new JsonField("perPassRadialRmsStepN", Number(s.perPassRadialRmsStepN)),
-    new JsonField("volumeMm3", Number(s.volumeMm3)),
-    new JsonField("toleranceMm", Number(s.toleranceMm)),
-    new JsonField("pathToleranceMm", Number(s.pathToleranceMm)),
-    new JsonField("threads", Integer(Int64.ofInt(s.threads))),
-    new JsonField("windows", Integer(Int64.ofInt(s.windows))),
-    new JsonField("wallSeconds", Number(s.wallSeconds))
+    JsonField("peakTangentialN", Number(s.peakTangentialN)),
+    JsonField("meanRadialN", Number(s.meanRadialN)),
+    JsonField("peakRadialN", Number(s.peakRadialN)),
+    JsonField("radialStdDevN", Number(s.radialStdDevN)),
+    JsonField("perPassRadialMaxStepN", Number(s.perPassRadialMaxStepN)),
+    JsonField("perPassRadialRmsStepN", Number(s.perPassRadialRmsStepN)),
+    JsonField("volumeMm3", Number(s.volumeMm3)),
+    JsonField("toleranceMm", Number(s.toleranceMm)),
+    JsonField("pathToleranceMm", Number(s.pathToleranceMm)),
+    JsonField("threads", Integer(Int64.ofInt(s.threads))),
+    JsonField("windows", Integer(Int64.ofInt(s.windows))),
+    JsonField("wallSeconds", Number(s.wallSeconds))
   ]));
 
   public static function run(threadsOnly:Bool = false):Void {
-    var spec = new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180)),
-      hob = new HobDesign(ConjugateRack.of(spec.profile()),
-        1,
-        32,
-        12);
-    var motion = new IdealHobbingJob(spec, hob, 3000, 1.05, 0.5, 4);
-    var warm = RingStock.fromGearBlank(spec, 0.6, 0.05, 1);
+    final spec = GearSpec(0.3, 200, 8, Involute(20 * Math.PI / 180));
+    final hob = HobDesign(ConjugateRack.of(spec.profile()),
+      1,
+      32,
+      12);
+    final motion = IdealHobbingJob(spec, hob, 3000, 1.05, 0.5, 4);
+    final warm = RingStock.fromGearBlank(spec, 0.6, 0.05, 1);
     warm.setThreads(4);
-    var schedule = motion.schedule(warm.grid), split = 0;
-    var seedTolerance = 0.001, warmSweep = new HobbingSweep(hob, -10, 10, seedTolerance);
-    var seedSeconds = 200 * 60 / 3000.0, started = std.time.Clock.unixTime();
+    final schedule = motion.schedule(warm.grid);
+    var split = 0;
+    final seedTolerance = 0.001;
+    final warmSweep = HobbingSweep(hob, -10, 10, seedTolerance);
+    final seedSeconds = 200 * 60 / 3000.0;
+    final started = std.time.Clock.unixTime();
     while (split < schedule.length && schedule[split].start < seedSeconds) {
-      var p = schedule[split];
+      final p = schedule[split];
       warmSweep.cutPass(warm, motion.axesAt, p, seedTolerance / 16);
       split++;
       if (split % 400 == 0) {
@@ -181,22 +186,24 @@ class ForceSpeedChecks {
         _ = std.io.Stdio.stdout().flush();
       }
     }
-    var seed = warm.snapshot();
+    final seed = warm.snapshot();
     warmSweep.dispose();
     warm.dispose();
     println('FORCE_SEED_SECONDS ${std.time.Clock.unixTime()-started}');
     _ = std.io.Stdio.stdout().flush();
-    var virgin = new IdealHobbingJob(spec, hob, 3000, 0.05, 0.5, 4);
-    var grid = RingStock.fromGearBlank(spec, 0.6, 0.05, 1), virginPasses = virgin.schedule(grid.grid);
+    final virgin = IdealHobbingJob(spec, hob, 3000, 0.05, 0.5, 4);
+    final grid = RingStock.fromGearBlank(spec, 0.6, 0.05, 1);
+    final virginPasses = virgin.schedule(grid.grid);
     grid.dispose();
-    var candidates = [0.0002, 0.0005, 0.001, 0.002];
-    var valid = [for (_ in candidates) true];
+    final candidates = [0.0002, 0.0005, 0.001, 0.002];
+    final valid = [for (_ in candidates) true];
     try {
       for (fixture in ["virgin-midface", "common-precut-midface"]) {
-        var passes = fixture == "virgin-midface" ? virginPasses : schedule.slice(split),
-          at = fixture == "virgin-midface" ? virgin : motion;
-        var snapshot = fixture == "virgin-midface" ? null : seed;
-        var one = cut(spec, hob, at, passes, fine, 1, snapshot), many = cut(spec, hob, at, passes, fine, 4, snapshot);
+        final passes = fixture == "virgin-midface" ? virginPasses : schedule.slice(split);
+        final at = fixture == "virgin-midface" ? virgin : motion;
+        final snapshot = fixture == "virgin-midface" ? null : seed;
+        final one = cut(spec, hob, at, passes, fine, 1, snapshot);
+        final many = cut(spec, hob, at, passes, fine, 4, snapshot);
         if (one.stockHash != many.stockHash || one.loadHash != many.loadHash || !sameFloats(one.stockValues,
           many.stockValues) || !sameInts(one.stockSources,
           many.stockSources) || !sameFloats(one.loadValues,
@@ -204,37 +211,37 @@ class ForceSpeedChecks {
           throw 'thread count changes stock or per-pass loads: $fixture';
         }
         println('FORCE_THREADS ' + Json.print(Object(JsonObject.of([
-          new JsonField("fixture", Text(fixture)),
-          new JsonField("one", summaryJson(one.summary)),
-          new JsonField("many", summaryJson(many.summary)),
-          new JsonField("stockHash", Text(one.stockHash)),
-          new JsonField("loadHash", Text(one.loadHash)),
-          new JsonField("identical", Bool(true)),
-          new JsonField("exactScalarComparison", Bool(true))
+          JsonField("fixture", Text(fixture)),
+          JsonField("one", summaryJson(one.summary)),
+          JsonField("many", summaryJson(many.summary)),
+          JsonField("stockHash", Text(one.stockHash)),
+          JsonField("loadHash", Text(one.loadHash)),
+          JsonField("identical", Bool(true)),
+          JsonField("exactScalarComparison", Bool(true))
         ]))));
         _ = std.io.Stdio.stdout().flush();
         if (threadsOnly) continue;
         for (i in 0...candidates.length) {
-          var trial = cut(spec, hob, at, passes, candidates[i], 4, snapshot);
-          var peak = Math.abs(trial.summary.peakTangentialN / one.summary.peakTangentialN - 1);
-          var mean = Math.abs(trial.summary.meanRadialN / one.summary.meanRadialN - 1);
-          var stddev = Math.abs(trial.summary.radialStdDevN / one.summary.radialStdDevN - 1);
-          var maxStep = Math.abs(trial.summary.perPassRadialMaxStepN / one.summary.perPassRadialMaxStepN - 1);
-          var rmsStep = Math.abs(trial.summary.perPassRadialRmsStepN / one.summary.perPassRadialRmsStepN - 1);
-          var ok = peak < 0.01
+          final trial = cut(spec, hob, at, passes, candidates[i], 4, snapshot);
+          final peak = Math.abs(trial.summary.peakTangentialN / one.summary.peakTangentialN - 1);
+          final mean = Math.abs(trial.summary.meanRadialN / one.summary.meanRadialN - 1);
+          final stddev = Math.abs(trial.summary.radialStdDevN / one.summary.radialStdDevN - 1);
+          final maxStep = Math.abs(trial.summary.perPassRadialMaxStepN / one.summary.perPassRadialMaxStepN - 1);
+          final rmsStep = Math.abs(trial.summary.perPassRadialRmsStepN / one.summary.perPassRadialRmsStepN - 1);
+          final ok = peak < 0.01
             && mean < 0.01 && stddev < 0.01 && maxStep < 0.01 && rmsStep < 0.01 && Math.isFinite(peak)
             && Math.isFinite(mean) && Math.isFinite(stddev) && Math.isFinite(maxStep) && Math.isFinite(rmsStep);
           valid[i] = valid[i] && ok;
-          var row = Object(JsonObject.of([
-            new JsonField("fixture", Text(fixture)),
-            new JsonField("reference", summaryJson(one.summary)),
-            new JsonField("candidate", summaryJson(trial.summary)),
-            new JsonField("peakRelativeChange", Number(peak)),
-            new JsonField("meanRelativeChange", Number(mean)),
-            new JsonField("radialStdDevRelativeChange", Number(stddev)),
-            new JsonField("perPassMaxStepRelativeChange", Number(maxStep)),
-            new JsonField("perPassRmsStepRelativeChange", Number(rmsStep)),
-            new JsonField("passesOnePercent", Bool(ok))
+          final row = Object(JsonObject.of([
+            JsonField("fixture", Text(fixture)),
+            JsonField("reference", summaryJson(one.summary)),
+            JsonField("candidate", summaryJson(trial.summary)),
+            JsonField("peakRelativeChange", Number(peak)),
+            JsonField("meanRelativeChange", Number(mean)),
+            JsonField("radialStdDevRelativeChange", Number(stddev)),
+            JsonField("perPassMaxStepRelativeChange", Number(maxStep)),
+            JsonField("perPassRmsStepRelativeChange", Number(rmsStep)),
+            JsonField("passesOnePercent", Bool(ok))
           ]));
           println('FORCE_TOLERANCE ' + Json.print(row));
           _ = std.io.Stdio.stdout().flush();
@@ -251,13 +258,13 @@ class ForceSpeedChecks {
       }
       if (selected == fine) throw "no coarser force tolerance passed the 1 percent peak/mean criterion";
       println('FORCE_SPEED_ACCEPTANCE ' + Json.print(Object(JsonObject.of([
-        new JsonField("recommendedToleranceMm", Number(selected)),
-        new JsonField("threads", Integer(Int64.ofInt(4))),
-        new JsonField("fineToleranceMm", Number(fine)),
-        new JsonField("relativeForceCriterion", Number(0.01)),
-        new JsonField("threadStockAndPerPassLoadsIdentical", Bool(true)),
-        new JsonField("seedToleranceMm", Number(seedTolerance)),
-        new JsonField("scope",
+        JsonField("recommendedToleranceMm", Number(selected)),
+        JsonField("threads", Integer(Int64.ofInt(4))),
+        JsonField("fineToleranceMm", Number(fine)),
+        JsonField("relativeForceCriterion", Number(0.01)),
+        JsonField("threadStockAndPerPassLoadsIdentical", Bool(true)),
+        JsonField("seedToleranceMm", Number(seedTolerance)),
+        JsonField("scope",
           Text("short reference-geometry virgin engagement plus common-precut midface; full-stroke peak/mean validation still required; metrology tolerance unchanged"))
       ]))));
     } catch (e:Exception) {

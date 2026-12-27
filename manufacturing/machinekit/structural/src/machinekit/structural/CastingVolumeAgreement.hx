@@ -11,17 +11,20 @@ class CastingVolumeAgreement {
 
   /** Throws when `casting` has no analytic volume or it differs from the solid; `label` names it in the error. */
   public static function check(casting:MineralCasting, label:String):Void {
-    var analytic = casting.analyticVolume();
+    final analytic = casting.analyticVolume();
     if (analytic == null) throw "Casting volume has no analytic form: " + label;
-    var part = casting.geometry(), solid = part.massProperties();
+    final part = casting.geometry();
+    final solid = part.massProperties();
     part.close();
-    var c = solid.centerOfMass, i = solid.inertia, a = analytic.inertia;
+    final c = solid.centerOfMass;
+    final i = solid.inertia;
+    final a = analytic.inertia;
     if (Math.abs(analytic.volume - solid.volume) > RELATIVE * solid.volume)
       throw 'Analytic casting volume differs: $label: ${analytic.volume} vs ${solid.volume}';
-    var dc = Math.sqrt(Math.pow(c.x - analytic.centre.x, 2) + Math.pow(c.y - analytic.centre.y, 2)
+    final dc = Math.sqrt(Math.pow(c.x - analytic.centre.x, 2) + Math.pow(c.y - analytic.centre.y, 2)
       + Math.pow(c.z - analytic.centre.z, 2));
     if (dc > CENTRE_MM) throw 'Analytic casting centre differs by $dc mm: $label';
-    var scale = Math.max(i.xx, Math.max(i.yy, i.zz));
+    final scale = Math.max(i.xx, Math.max(i.yy, i.zz));
     for (pair in [[i.xx, a.xx], [i.yy, a.yy], [i.zz, a.zz], [i.xy, a.xy], [i.xz, a.xz], [i.yz, a.yz]]) {
       if (Math.abs(pair[0] - pair[1]) > RELATIVE * scale) throw 'Analytic casting inertia differs: $label: $pair';
     }

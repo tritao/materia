@@ -28,7 +28,9 @@ import std.bytes.Bytes;
 /** Missions of robots and mobile bases, and the controllers that run them. */
 class SceneMissionTests {
   public static function mobileBase():Void {
-    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96);
+    final normals = Bytes.alloc(96);
+    final indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
@@ -44,7 +46,7 @@ class SceneMissionTests {
           parentConnector: "pin",
           child: child,
           childConnector: "pin",
-          axis: new AssemblyVector(0.0, 1.0, 0.0),
+          axis: AssemblyVector(0.0, 1.0, 0.0),
           limits: {lower: null, upper: null, velocity: 10.0, effort: 1.0},
           defaultValue: 0.0
         };
@@ -291,8 +293,8 @@ class SceneMissionTests {
     final pinnedMission = pinnedMissions == null ? null : pinnedMissions[0];
     if (pinnedMission == null || pinnedMission.steps[0].configuration == null) throw "Mission configuration was lost";
     final restoredPin:materia.project.SceneArtifact.SceneArtifactArmConfiguration =
-      pinnedMission.steps[0].configuration ?? throw new Exception("Missing restored pin");
-    final restoredTurns:Array<Int> = restoredPin.turns ?? throw new Exception("Missing restored turns");
+      pinnedMission.steps[0].configuration ?? throw Exception("Missing restored pin");
+    final restoredTurns:Array<Int> = restoredPin.turns ?? throw Exception("Missing restored turns");
     check(restoredTurns[5] == 2, "mission configuration and physical turns round trip");
     rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, false, null, null, null, false, null,
       false, [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
@@ -326,16 +328,17 @@ class SceneMissionTests {
     };
     final missionData = withData(placedData, null, null, null, false, null, null, null, false, null, false, [mission]);
     final decoded = SceneArtifact.decode(SceneArtifact.encode(missionData));
-    final placed = decoded.mobileBase, decodedMissions = decoded.missions;
+    final placed = decoded.mobileBase;
+    final decodedMissions = decoded.missions;
     final restoredMission = decodedMissions == null ? null : decodedMissions[0];
     if (placed == null
       || placed.origin == null || restoredMission == null) {
       throw "mobile base mission round trip lost data";
     }
     final firstPose:materia.project.SceneArtifact.SceneArtifactFloorPose = restoredMission.steps[0].pose
-      ?? throw new Exception("Missing first pose");
+      ?? throw Exception("Missing first pose");
     final origin:materia.project.SceneArtifact.SceneArtifactFloorPose = placed.origin
-      ?? throw new Exception("Missing origin");
+      ?? throw Exception("Missing origin");
     check(origin.yaw == 0.25 && restoredMission.steps.length == 2
       && restoredMission.steps[0].kind == "goTo" && firstPose.yaw == Math.PI && restoredMission.loop == true,
       "mobile base origin and mission round trip");
@@ -365,10 +368,11 @@ class SceneMissionTests {
       [pickMission], false, [baseSuctionTool]);
     final picked = SceneArtifact.decode(SceneArtifact.encode(pickData));
     final pickedMissions = picked.missions;
-    final picking = pickedMissions == null ? null : pickedMissions[0], tools = picked.robotTools;
+    final picking = pickedMissions == null ? null : pickedMissions[0];
+    final tools = picked.robotTools;
     if (picking == null || tools == null || picking.steps[2].at == null) throw "picking mission round trip lost data";
     final pickAt:materia.project.SceneArtifact.SceneArtifactPlace = picking.steps[2].at
-      ?? throw new Exception("Missing pick place");
+      ?? throw Exception("Missing pick place");
     check(pickAt.occurrence == "mast" && picking.steps[2].yaw == 0.3
       && picking.steps[2].toolYaw == Math.PI / 2 && tools.length == 1 && tools[0].channel == "tool/cup.enable"
       && tools[0].contact.connector == "pin" && tools[0].sensor == "tool/sensor.pressureSignal",
@@ -382,7 +386,8 @@ class SceneMissionTests {
     final orientedData = withData(pickData, null, null, null, false, null, null, null, false, null, false,
       [{loop: true, steps: [mission.steps[0], mission.steps[1], orientedStep]}], false, [orientedTool]);
     final oriented = SceneArtifact.decode(SceneArtifact.encode(orientedData));
-    final orientedMissions = oriented.missions, orientedTools = oriented.robotTools;
+    final orientedMissions = oriented.missions;
+    final orientedTools = oriented.robotTools;
     if (orientedMissions == null || orientedTools == null || orientedTools[0].suction == null)
       throw "oriented handling round trip lost its model";
     final orientedRot = orientedMissions[0].steps[2].toolRotation;
@@ -708,7 +713,7 @@ class SceneMissionTests {
       parentConnector: "pin",
       child: "arm2",
       childConnector: "pin",
-      axis: new AssemblyVector(0.0, 0.0, 1.0),
+      axis: AssemblyVector(0.0, 0.0, 1.0),
       limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
       defaultValue: 0.0
     });
@@ -721,7 +726,7 @@ class SceneMissionTests {
         parentConnector: "pin",
         child: mount[1],
         childConnector: "pin",
-        axis: new AssemblyVector(0.0, 0.0, 1.0),
+        axis: AssemblyVector(0.0, 0.0, 1.0),
         limits: {lower: null, upper: null, velocity: null, effort: null},
         defaultValue: 0.0
       });
@@ -846,7 +851,7 @@ class SceneMissionTests {
       parentConnector: "pin",
       child: "master",
       childConnector: "pin",
-      axis: new AssemblyVector(0.0, 0.0, 1.0),
+      axis: AssemblyVector(0.0, 0.0, 1.0),
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0.0
     });
@@ -939,7 +944,7 @@ class SceneMissionTests {
       parentConnector: "pin",
       child: "toolB",
       childConnector: "pin",
-      axis: new AssemblyVector(0.0, 0.0, 1.0),
+      axis: AssemblyVector(0.0, 0.0, 1.0),
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0.0
     });
@@ -951,7 +956,7 @@ class SceneMissionTests {
       parentConnector: "pin",
       child: "toolB/tip",
       childConnector: "pin",
-      axis: new AssemblyVector(0.0, 0.0, 1.0),
+      axis: AssemblyVector(0.0, 0.0, 1.0),
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0.0
     });

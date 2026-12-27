@@ -15,12 +15,12 @@ class RecipeScene {
     meshes:Map<String, GeometryData>
   } {
     final records:Array<SceneObjectData> = [];
-    final meshes = new Map<String, GeometryData>();
+    final meshes = Map<String, GeometryData>();
     final source = view.source;
     for (block in source.document.roots[0].children) {
       if (source.binding.isMember(block.kind)
         || block.kind == "linkedPart") {
-        final id = block.id ?? throw new Exception("Missing occurrence ID");
+        final id = block.id ?? throw Exception("Missing occurrence ID");
         if (block.kind == "linkedPart" && LinkedPartSuppression.suppressed(source, id)) continue;
         records.push(CadSceneGeometry.preview(view.shape(id), objectId(id), block.labels[0],
           "recipe:" + generation + ":" + id, meshes));
@@ -36,7 +36,7 @@ class RecipeScene {
           view.occurrenceInstance(entry.path).name, "recipe:" + generation + ":" + id, meshes));
       }
     }
-    if (records.length == 0) throw new Exception("No component occurrences to display");
+    if (records.length == 0) throw Exception("No component occurrences to display");
     return {records: records, meshes: meshes};
   }
 }

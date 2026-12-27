@@ -23,13 +23,13 @@ class PressBrakeSessionProvider implements SessionProvider {
   public static function player(members:SessionMembers):Null<PressBrakeControllerPlayer> {
     for (member in members.membersOf(ID)) {
       return member as? PressBrakeControllerPlayer
-        ?? throw new Exception("Expected PressBrakeControllerPlayer session member");
+        ?? throw Exception("Expected PressBrakeControllerPlayer session member");
     }
     return null;
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {
-    var press = config(build);
+    final press = config(build);
     if (press == null || !controller.owns(press.controllerId)) return;
     build.claim(controller.robotId, SessionClaimKind.Press);
     build.claim(SessionClaims.CELL, SessionClaimKind.Press);
@@ -38,17 +38,18 @@ class PressBrakeSessionProvider implements SessionProvider {
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
     if (!build.claimed(controller.robotId, SessionClaimKind.Press)) return;
-    var press = config(build);
+    final press = config(build);
     if (press == null) throw "Press controller lost its press";
-    var signals = build.signals, controllerId = controller.id();
+    final signals = build.signals;
+    final controllerId = controller.id();
     if (signals == null || controllerId == null) throw "Press controller needs wired cell request inputs";
     build.add(ID,
-      new PressBrakeControllerPlayer(press, robot, build.session, signals.inputFor(controllerId)),
+      PressBrakeControllerPlayer(press, robot, build.session, signals.inputFor(controllerId)),
       SessionOrder.PRESS);
   }
 
   public function environmentBuilt(build:SessionBuild):Void {
-    var press = config(build);
+    final press = config(build);
     if (press != null && !build.claimed(SessionClaims.CELL, SessionClaimKind.Press))
       throw "Press program has no controller owning its axes";
   }
@@ -56,8 +57,8 @@ class PressBrakeSessionProvider implements SessionProvider {
   public function sessionBuilt(build:SessionBuild):Void {}
 
   static function config(build:SessionBuild):Null<SceneArtifactPressBrake> {
-    var context = build.context;
-    var machine = context?.machineMotion();
+    final context = build.context;
+    final machine = context?.machineMotion();
     return machine?.pressBrake;
   }
 }

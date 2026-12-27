@@ -22,9 +22,9 @@ class Dxf {
       DxfR12.number(output, 31, 0);
       return;
     }
-    var circle = Math.abs(Math.abs(segment.sweep) - 2 * Math.PI) < 1e-10;
-    var clockwise = segment.sweep < 0;
-    var center = segment.arcCenter();
+    final circle = Math.abs(Math.abs(segment.sweep) - 2 * Math.PI) < 1e-10;
+    final clockwise = segment.sweep < 0;
+    final center = segment.arcCenter();
     DxfR12.pair(output, 0, circle ? "CIRCLE" : "ARC");
     DxfR12.pair(output, 8, Drawing2D.layerName(layer));
     // Autodesk's arbitrary-axis rule gives OCS X=-world X, Y=world Y for normal -Z.
@@ -33,8 +33,8 @@ class Dxf {
     DxfR12.number(output, 30, 0);
     DxfR12.number(output, 40, segment.radius);
     if (!circle) {
-      var start = clockwise ? Math.PI - segment.startAngle : segment.startAngle;
-      var end = clockwise ? Math.PI - segment.startAngle - segment.sweep : segment.startAngle + segment.sweep;
+      final start = clockwise ? Math.PI - segment.startAngle : segment.startAngle;
+      final end = clockwise ? Math.PI - segment.startAngle - segment.sweep : segment.startAngle + segment.sweep;
       DxfR12.number(output, 50, DxfR12.radiansToDegrees(start));
       DxfR12.number(output, 51, DxfR12.radiansToDegrees(end));
     }
@@ -45,7 +45,7 @@ class Dxf {
     }
   }
   public static function write(drawing:Drawing2D):String {
-    var output = new StringBuilder();
+    final output = StringBuilder();
     DxfR12.pair(output, 999, "Materia exact drawing; coordinates in millimetres");
     DxfR12.pair(output, 0, "SECTION");
     DxfR12.pair(output, 2, "HEADER");
@@ -68,7 +68,7 @@ class Dxf {
           curve(output, layer, segment);
         case Label(layer, position, height, value):
           if (!Math.isFinite(height) || height <= 0) throw "DXF text height must be positive millimetres";
-          var bytes = Bytes.ofString(value);
+          final bytes = Bytes.ofString(value);
           for (i in 0...bytes.length) {
             if (bytes.get(i) < 32
               || bytes.get(i) > 126) {

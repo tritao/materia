@@ -46,8 +46,8 @@ class CastingFeaturePatterns {
       stemSize:Float,
       accessOpenings:Array<CastingOpening>,
       stemOpenings:Array<CastingOpening>):Array<CastingFeature> {
-    var centre = alongX ? x : y;
-    var low = Math.min(centre - accessWidth / 2, edge), high = Math.max(centre + accessWidth / 2, edge);
+    final centre = alongX ? x : y;
+    final low = Math.min(centre - accessWidth / 2, edge), high = Math.max(centre + accessWidth / 2, edge);
     return [
       box(ids.access,
         ServiceOpening,

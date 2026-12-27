@@ -6,10 +6,8 @@ import toolpathkit.path.Provenance;
 class CncComment {
   /** The text after `;` (or inside parentheses), trimmed. */
   public final text:String;
-  public final span:Provenance;
 
-  public function new(text:String, span:Provenance) {
+  public function new(text:String, public final span:Provenance) {
     this.text = text;
-    this.span = span;
   }
 }

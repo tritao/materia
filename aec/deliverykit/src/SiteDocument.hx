@@ -262,20 +262,9 @@ struct SiteAccessRoute {
 class SiteDocument {
   static final contract = Schema.fromStruct(typeInfo<SiteInput>(), "Site");
 
-  public final site:Site;
-  public final input:SiteInput;
-  public final sourcePath:String;
-  public final plans:Map<String, Plan>;
-  public final accessRoutes:Array<SiteAccessRoute>;
-
-  function new(site:Site, input:SiteInput, sourcePath:String, plans:Map<String, Plan>,
-      accessRoutes:Array<SiteAccessRoute>) {
-    this.site = site;
-    this.input = input;
-    this.sourcePath = sourcePath;
-    this.plans = plans;
-    this.accessRoutes = accessRoutes;
-  }
+  function new(public final site:Site, public final input:SiteInput, public final sourcePath:String,
+      public final plans:Map<String, Plan>,
+      public final accessRoutes:Array<SiteAccessRoute>) {}
 
   public static function schema():Result<Schema, String> return contract;
 
@@ -328,7 +317,7 @@ class SiteDocument {
       final rawSource = entry.source.trim();
       if (rawSource == "") return Err('Building #$id requires a source path');
       final resolvedPath = resolveSourcePath(baseDir, rawSource);
-      var plan = planCache.get(resolvedPath);
+      final plan = planCache.get(resolvedPath);
       final resolvedPlan:Plan = if (plan != null) {
         plan;
       } else {
@@ -347,7 +336,7 @@ class SiteDocument {
       plans.set(id, resolvedPlan);
       final label = resolveBuildingLabel(entry);
       final clearance = entry.excavationClearance?.amount;
-      placed.push(new PlacedBuilding(id, resolvedPlan.building, entry.x.amount, entry.y.amount, entry.elevation.amount,
+      placed.push(PlacedBuilding(id, resolvedPlan.building, entry.x.amount, entry.y.amount, entry.elevation.amount,
         entry.rotation, label, clearance));
     }
 
@@ -355,7 +344,7 @@ class SiteDocument {
     final site = try Site.create(siteId, siteLabel, terrain, placed, null, benchmarks, platforms, null, null,
       defaultClearance, input.earthworkStage, drains, input.minBuildingSeparation.amount);
     final accessRoutes = try buildAccessRoutes(input, plans);
-    return Ok(new SiteDocument(site, input, sourcePath, plans, accessRoutes));
+    return Ok(SiteDocument(site, input, sourcePath, plans, accessRoutes));
   }
 
   static function buildAccessRoutes(input:SiteInput, plans:Map<String, Plan>):Result<Array<SiteAccessRoute>, String> {
@@ -389,7 +378,7 @@ class SiteDocument {
           final x = pt.x.amount;
           final y = pt.y.amount;
           if (!x.isFinite() || !y.isFinite()) return Err('Invalid coordinates on access point #$ptId');
-          points.push(new SiteAccessPoint(ptId, ptLabel == "" ? ptId : ptLabel, x, y));
+          points.push(SiteAccessPoint(ptId, ptLabel == "" ? ptId : ptLabel, x, y));
         }
       } else if (entry.path.trim() != "") {
         final parsed = try parsePathPoints(id, entry.path);
@@ -403,7 +392,7 @@ class SiteDocument {
       final apronY = entry.apronY?.amount ?? last.y;
       if (!apronX.isFinite() || !apronY.isFinite())
         return Err('Invalid apron coordinates on access route #$id');
-      routes.push(new SiteAccessRoute(id, label, widthMm, minWidthMm, turningRadiusMm, target, apronX, apronY,
+      routes.push(SiteAccessRoute(id, label, widthMm, minWidthMm, turningRadiusMm, target, apronX, apronY,
         points));
     }
     return Ok(routes);
@@ -422,7 +411,7 @@ class SiteDocument {
       final x = try parseCoordMm(coords[0], routeId);
       final y = try parseCoordMm(coords[1], routeId);
       idx++;
-      result.push(new SiteAccessPoint('$routeId-pt-$idx', 'Point $idx', x, y));
+      result.push(SiteAccessPoint('$routeId-pt-$idx', 'Point $idx', x, y));
     }
     return Ok(result);
   }
@@ -442,15 +431,15 @@ class SiteDocument {
 
   static function buildTerrain(input:SiteTerrainInput):Result<Terrain, String> {
     final terrainId = blockId(input.header, "terrain");
-    final frame = input.origin.length == 0 ? new SurveyFrame(0, 0, 0, 0) : {final o = input.origin[0];
-    new SurveyFrame(o.easting.amount, o.northing.amount, o.datum.amount, o.gridAngle);
+    final frame = input.origin.length == 0 ? SurveyFrame(0, 0, 0, 0) : {final o = input.origin[0];
+    SurveyFrame(o.easting.amount, o.northing.amount, o.datum.amount, o.gridAngle);
     };
     final points:Array<SurveyPoint> = [];
     for (i in 0...input.surveyPoint.length) {
       final p = input.surveyPoint[i];
       final id = blockId(p.header, 'sp-${i + 1}');
       final label = headerLabel(p.header);
-      points.push(new SurveyPoint(id, label, p.easting.amount, p.northing.amount, p.elevation.amount));
+      points.push(SurveyPoint(id, label, p.easting.amount, p.northing.amount, p.elevation.amount));
     }
     final parcel = input.parcel.length == 0 ? null : try buildParcel(input.parcel[0]);
     return Terrain.create(terrainId, frame, points, input.interval.amount, input.faces, input.siteBoundary,
@@ -461,7 +450,7 @@ class SiteDocument {
     final vertices:Array<Vertex> = [];
     final setbacks:Array<Float> = [];
     for (corner in input.corner) {
-      vertices.push(new Vertex(corner.x.amount, corner.y.amount, 0));
+      vertices.push(Vertex(corner.x.amount, corner.y.amount, 0));
       setbacks.push(corner.setback.amount);
     }
     return Parcel.create(vertices, setbacks);
@@ -473,7 +462,7 @@ class SiteDocument {
       final bm = input.benchmark[i];
       final id = blockId(bm.header, 'bm-${i + 1}');
       final label = headerLabel(bm.header);
-      benchmarks.push(new SiteBenchmark(id, label == "" ? id : label, bm.easting.amount, bm.northing.amount,
+      benchmarks.push(SiteBenchmark(id, label == "" ? id : label, bm.easting.amount, bm.northing.amount,
         bm.elevation.amount));
     }
     return Ok(benchmarks);
@@ -484,15 +473,15 @@ class SiteDocument {
     for (i in 0...input.platform.length) {
       final p = input.platform[i];
       final id = blockId(p.header, 'platform-${i + 1}');
-      final base = p.wallBase ? new WallBaseSpec(p.wallBaseThickness.amount, p.wallToe.amount,
+      final base = p.wallBase ? WallBaseSpec(p.wallBaseThickness.amount, p.wallToe.amount,
         p.wallHeel.amount) : null;
       final shape = p.rings.trim() == "" ? null : try Survey.footprint(p.rings);
       if (shape == null && (p.width.amount <= 0 || p.depth.amount <= 0))
         return Err('Platform #$id requires positive width and depth, or polygon rings');
-      final spec = new Grading(true, p.x.amount, p.y.amount, p.width.amount, p.depth.amount, p.slopeX, p.slopeY,
+      final spec = Grading(true, p.x.amount, p.y.amount, p.width.amount, p.depth.amount, p.slopeX, p.slopeY,
         p.edge, p.batter, p.wallThickness.amount, p.pitBatter, shape, base);
       _ = try spec.validate();
-      platforms.push(new Platform(id, p.elevation.amount, spec));
+      platforms.push(Platform(id, p.elevation.amount, spec));
     }
     return Ok(platforms);
   }
@@ -506,9 +495,10 @@ class SiteDocument {
     final channelPaths:Array<String> = [];
     var profile:Null<ChannelProfile> = null;
     if (input.channelWidth != null || input.channelDepth != null) {
-      final w = input.channelWidth, d = input.channelDepth;
+      final w = input.channelWidth;
+      final d = input.channelDepth;
       if (w == null || d == null) return Err("Terrain channel profile requires both channelWidth and channelDepth");
-      profile = new ChannelProfile(w.amount, d.amount, input.channelBatter);
+      profile = ChannelProfile(w.amount, d.amount, input.channelBatter);
     }
 
     for (i in 0...input.channel.length) {
@@ -520,7 +510,7 @@ class SiteDocument {
         final w = ch.width ?? input.channelWidth;
         final d = ch.depth ?? input.channelDepth;
         if (w == null || d == null) return Err('Channel #$id requires both width and depth to cut a profile');
-        final candidate = new ChannelProfile(w.amount, d.amount, ch.batter ?? input.channelBatter);
+        final candidate = ChannelProfile(w.amount, d.amount, ch.batter ?? input.channelBatter);
         if (profile != null
           && (profile.width != candidate.width || profile.depth != candidate.depth
           || profile.batter != candidate.batter)) {
@@ -529,7 +519,7 @@ class SiteDocument {
         profile = candidate;
       }
     }
-    return Ok(new DrainSpec(outletIds.join(" "), channelPaths.join("; "), profile, true));
+    return Ok(DrainSpec(outletIds.join(" "), channelPaths.join("; "), profile, true));
   }
 
   static function resolveSourcePath(baseDir:Null<Path>, rawSource:String):String {
@@ -566,7 +556,7 @@ class SiteDocument {
   }
 
   static function units():Context {
-    final ctx = new Context();
+    final ctx = Context();
     ctx.units.set("mm", {factor: 1.0, dimension: "length"});
     ctx.units.set("cm", {factor: 10.0, dimension: "length"});
     ctx.units.set("m", {factor: 1000.0, dimension: "length"});

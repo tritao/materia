@@ -10,26 +10,26 @@ import spatialkit.Transform3;
 /** Runtime smoke for scene ownership, simulation stepping, and Haxe resource cleanup. */
 class SimBindingRuntime {
   static function main():Int {
-    var scene = Scene.create();
-    var transaction = scene.beginTransaction();
-    var node = transaction.createNode();
+    final scene = Scene.create();
+    final transaction = scene.beginTransaction();
+    final node = transaction.createNode();
     transaction.setTransform(node, Transform.identity().translated(0.0, 0.0, 10.0));
-    var initialChanges = transaction.commitWithChanges();
+    final initialChanges = transaction.commitWithChanges();
     initialChanges.dispose();
 
-    var world = new SimWorld(scene, {timestep: 0.1, physicsSubsteps: 2, gravity: [0.0, 0.0, -9.81]});
-    var body = world.createBody(node, MotionType.Dynamic, 1.0);
-    var step = world.step();
+    final world = SimWorld(scene, {timestep: 0.1, physicsSubsteps: 2, gravity: [0.0, 0.0, -9.81]});
+    final body = world.createBody(node, MotionType.Dynamic, 1.0);
+    final step = world.step();
     if (std.Int64.toInt(step.stepIndex) != 1 || step.physicsSubsteps != 2) return 1;
     if (step.simulationTime <= 0.0) return 2;
     if (std.Int64.toInt(step.sceneChanges.revision()) < 2) return 3;
     step.sceneChanges.dispose();
 
-    var state = body.state();
+    final state = body.state();
     if (state.z >= 10.0 || state.linearVelocityZ >= 0.0) return 4;
-    var snapshot = world.snapshot();
+    final snapshot = world.snapshot();
     if (snapshot.bodyCount() != 1) return 5;
-    var snapshotState = snapshot.bodyAt(0);
+    final snapshotState = snapshot.bodyAt(0);
     if (snapshotState.z != state.z) return 6;
     snapshot.dispose();
 
@@ -41,45 +41,45 @@ class SimBindingRuntime {
 
   /** A shared session with a falling object and a keyframed actor. */
   static function sessionRuntime():Int {
-    var scene = Scene.create();
-    var world = new SimWorld(scene, {fidelity: SimulationFidelity.Test, timestep: 0.01, gravity: [0.0, 0.0, -9.81]});
+    final scene = Scene.create();
+    final world = SimWorld(scene, {fidelity: SimulationFidelity.Test, timestep: 0.01, gravity: [0.0, 0.0, -9.81]});
     var rejected = false;
     try {
-      var unsupported = new SimWorld(scene, {fidelity: SimulationFidelity.Kinematic});
+      final unsupported = SimWorld(scene, {fidelity: SimulationFidelity.Kinematic});
       unsupported.dispose();
     } catch (_:Exception) rejected = true;
     if (!rejected) return 22;
-    var session = new SimSession(scene, world.nativeHandle());
+    final session = SimSession(scene, world.nativeHandle());
     if (session.fidelity != SimulationFidelity.Test || !session.modelLayers.testDynamics
       || session.modelLayers.dynamics || session.modelLayers.contacts
       || session.modelLayers.driveEffects) {
       return 21;
     }
-    var crate = session.createObject(MotionType.Dynamic, SimShape.box(0.2, 0.2, 0.2), new Transform3(3.0, 0.0, 5.0),
+    final crate = session.createObject(MotionType.Dynamic, SimShape.box(0.2, 0.2, 0.2), Transform3(3.0, 0.0, 5.0),
       1.0);
-    var walker = session.createActor([SimShape.capsule(0.15, 0.8)], [new Transform3(0.0, 0.0, 0.6)]);
-    walker.pushKeyframe(0.0, [new Transform3(0.0, 0.0, 0.6)]);
-    walker.pushKeyframe(1.0, [new Transform3(1.0, 0.0, 0.6)]);
+    final walker = session.createActor([SimShape.capsule(0.15, 0.8)], [Transform3(0.0, 0.0, 0.6)]);
+    walker.pushKeyframe(0.0, [Transform3(0.0, 0.0, 0.6)]);
+    walker.pushKeyframe(1.0, [Transform3(1.0, 0.0, 0.6)]);
     for (_ in 0...50) session.step();
     if (std.Int64.toInt(session.stepIndex()) != 50 || Math.abs(session.simulationTime() - 0.5) > 1e-9) return 10;
     var frame = session.capture();
-    var walked = frame.actorPose(walker, 0);
+    final walked = frame.actorPose(walker, 0);
     if (Math.abs(walked.x - 0.5) > 1e-6 || Math.abs(walked.z - 0.6) > 1e-6) return 11;
     if (frame.objectPose(crate).z >= 5.0) return 12;
     frame.dispose();
-    var hit = session.raycast(new Transform3(-1.0, 0.0, 0.6), 1.0, 0.0, 0.0, 10.0);
+    final hit = session.raycast(Transform3(-1.0, 0.0, 0.6), 1.0, 0.0, 0.0, 10.0);
     if (Math.abs(hit - 1.35) > 1e-6) return 13;
-    var originalShape = crate.shape;
-    var originalBody = session.objectBody(crate);
+    final originalShape = crate.shape;
+    final originalBody = session.objectBody(crate);
     var hostedRefused = false;
     try crate.reconfigure(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1),
       0.8) catch (_:Exception) hostedRefused = true;
     if (!hostedRefused || crate.shape != originalShape) return 15;
     session.stop();
-    var archived = session.capture();
-    var before = archived.objectPose(crate);
-    var clock = session.simulationTime();
-    var pieces:Array<Array<Float>> = [];
+    final archived = session.capture();
+    final before = archived.objectPose(crate);
+    final clock = session.simulationTime();
+    final pieces:Array<Array<Float>> = [];
     for (side in 0...2) {
       var vertices:Array<Float> = [];
       for (z in [-0.2, 0.2]) {
@@ -90,8 +90,8 @@ class SimBindingRuntime {
       }
       pieces.push(vertices);
     }
-    var compound = SimShape.compoundConvex(pieces);
-    var inertia = new nativekit.sim.SimInertialProperties([0.0, 0.0, 0.0],
+    final compound = SimShape.compoundConvex(pieces);
+    final inertia = nativekit.sim.SimInertialProperties([0.0, 0.0, 0.0],
       [
         0.8 * (0.16 + 0.16) / 12.0,
         0.0,
@@ -112,7 +112,7 @@ class SimBindingRuntime {
     frame = session.capture();
     if (frame.objectPose(crate).z != before.z || crate.overlapsVolume(before, [0.01, 0.01, 0.01])) return 17;
     frame.dispose();
-    var primitive = SimShape.box(0.1, 0.1, 0.1);
+    final primitive = SimShape.box(0.1, 0.1, 0.1);
     crate.reconfigure(MotionType.Dynamic, primitive, 0.8);
     if (crate.shape != primitive || session.objectBody(crate).rawValue != originalBody.rawValue) return 18;
     var invalidRefused = false;

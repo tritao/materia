@@ -8,9 +8,7 @@ import terrainkit.Terrain.Vertex;
 /** Local millimetres. The first ring bounds the formation, subsequent rings
     leave the surveyed surface in place. Winding is immaterial. */
 class GradeFootprint {
-  public final rings:Array<Array<Vertex>>;
   // Strip profiles are adjacent pieces of one pour, with disjoint interiors.
-  final disjoint:Bool;
   public final edges:Array<Segment> = [];
   public final treatments:Array<String>;
   public final owners:Array<Int> = [];
@@ -18,15 +16,14 @@ class GradeFootprint {
   public private(set) var south = Math.POSITIVE_INFINITY;
   public private(set) var areaM2 = 0.0;
 
-  public function new(rings:Array<Array<Vertex>>, ?modes:Array<String>, disjoint:Bool = false) {
-    this.disjoint = disjoint;
-    this.rings = rings;
+  public function new(public final rings:Array<Array<Vertex>>, ?modes:Array<String>, final disjoint:Bool = false) {
     for (i in 0...rings.length) {
       final ring = rings[i];
       var area = 0.0;
       for (j in 0...ring.length) {
-        final a = ring[j], b = ring[(j + 1) % ring.length];
-        edges.push(new Segment(a, b));
+        final a = ring[j];
+        final b = ring[(j + 1) % ring.length];
+        edges.push(Segment(a, b));
         owners.push(disjoint ? 0 : i);
         area += cross(ring[0], a, b);
         west = Math.min(west, a.x);
@@ -48,28 +45,35 @@ class GradeFootprint {
     final eps = 1e-6;
     for (i in 0...source.length) {
       final edge = source[i];
-      final a = edge.a, b = edge.b;
-      final dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy);
-      final x = dx / len, y = dy / len;
+      final a = edge.a;
+      final b = edge.b;
+      final dx = b.x - a.x;
+      final dy = b.y - a.y;
+      final len = Math.sqrt(dx * dx + dy * dy);
+      final x = dx / len;
+      final y = dy / len;
       final joins:Array<{start:Float, end:Float}> = [];
       for (j in 0...source.length) {
         if (i == j) continue;
         final other = source[j];
-        final p = other.a, q = other.b;
+        final p = other.a;
+        final q = other.b;
         if (Math.abs((p.x - a.x) * y - (p.y - a.y) * x) > eps
           || Math.abs((q.x - a.x) * y - (q.y - a.y) * x) > eps) {
           continue;
         }
-        final u = (p.x - a.x) * x + (p.y - a.y) * y, v = (q.x - a.x) * x + (q.y - a.y) * y;
-        final l = Math.max(0, Math.min(u, v)), r = Math.min(len, Math.max(u, v));
+        final u = (p.x - a.x) * x + (p.y - a.y) * y;
+        final v = (q.x - a.x) * x + (q.y - a.y) * y;
+        final l = Math.max(0, Math.min(u, v));
+        final r = Math.min(len, Math.max(u, v));
         if (r - l > eps) joins.push({start: l, end: r});
       }
       joins.sort((p, q) -> std.Comparison.compare(p.start, q.start));
       var cursor = 0.0;
       function emit(end:Float):Void {
         if (end - cursor <= eps) return;
-        edges.push(new Segment(cursor == 0 ? a : new Vertex(a.x + x * cursor, a.y + y * cursor, 0),
-          end == len ? b : new Vertex(a.x + x * end, a.y + y * end, 0)));
+        edges.push(Segment(cursor == 0 ? a : Vertex(a.x + x * cursor, a.y + y * cursor, 0),
+          end == len ? b : Vertex(a.x + x * end, a.y + y * end, 0)));
         owners.push(0);
       }
       for (join in joins) {
@@ -86,7 +90,7 @@ class GradeFootprint {
   public function band(x:Bool, lo:Float, hi:Float):GradeFootprint {
     function along(p:Vertex):Float return x ? p.x : p.y;
     function across(p:Vertex):Float return x ? p.y : p.x;
-    function point(u:Float, v:Float):Vertex return x ? new Vertex(u, v, 0) : new Vertex(v, u, 0);
+    function point(u:Float, v:Float):Vertex return x ? Vertex(u, v, 0) : Vertex(v, u, 0);
     function at(e:Segment, u:Float):Float {
       final t = (u - along(e.a)) / (along(e.b) - along(e.a));
       return across(e.a) + t * (across(e.b) - across(e.a));
@@ -101,15 +105,20 @@ class GradeFootprint {
     cuts.sort((a, b) -> std.Comparison.compare(a, b));
     final pieces:Array<Array<Vertex>> = [];
     for (i in 1...cuts.length) {
-      final l = cuts[i - 1], r = cuts[i];
+      final l = cuts[i - 1];
+      final r = cuts[i];
       if (r - l < 1e-6) continue;
       final mid = (l + r) / 2;
       final hits = edges.filter(e -> (along(e.a) > mid) != (along(e.b) > mid));
       hits.sort((a, b) -> std.Comparison.compare(at(a, mid), at(b, mid)));
       var j = 1;
       while (j < hits.length) {
-        final a = hits[j - 1], b = hits[j];
-        final p = at(a, l), q = at(a, r), s = at(b, r), t = at(b, l);
+        final a = hits[j - 1];
+        final b = hits[j];
+        final p = at(a, l);
+        final q = at(a, r);
+        final s = at(b, r);
+        final t = at(b, l);
         final path = [point(l, p), point(r, q)];
         if (s - q > 1e-6) path.push(point(r, s));
         if (t - p > 1e-6) path.push(point(l, t));
@@ -117,7 +126,7 @@ class GradeFootprint {
         j += 2;
       }
     }
-    return new GradeFootprint(pieces, disjoint: true);
+    return GradeFootprint(pieces, disjoint: true);
   }
 
   public function treatment(i:Int, fallback:String):String
@@ -129,11 +138,17 @@ class GradeFootprint {
   // Intersection of the two left-offset edge lines at one corner.
   public static function mitre(ring:Array<Vertex>, i:Int, w:Float):Vertex {
     final n = ring.length;
-    final a = ring[(i + n - 1) % n], b = ring[i], c = ring[(i + 1) % n];
-    final dx = b.x - a.x, dy = b.y - a.y, ex = c.x - b.x, ey = c.y - b.y;
-    final u = Math.sqrt(dx * dx + dy * dy), v = Math.sqrt(ex * ex + ey * ey);
+    final a = ring[(i + n - 1) % n];
+    final b = ring[i];
+    final c = ring[(i + 1) % n];
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
+    final ex = c.x - b.x;
+    final ey = c.y - b.y;
+    final u = Math.sqrt(dx * dx + dy * dy);
+    final v = Math.sqrt(ex * ex + ey * ey);
     final scale = w / (1 + (dx * ex + dy * ey) / (u * v));
-    return new Vertex(b.x - scale * (dy / u + ey / v), b.y + scale * (dx / u + ex / v), 0);
+    return Vertex(b.x - scale * (dy / u + ey / v), b.y + scale * (dx / u + ex / v), 0);
   }
 
   // At a transition the last wall ends square to its own edge.
@@ -145,9 +160,10 @@ class GradeFootprint {
     final p = ring[i];
     if (!before && !after) return p;
     final edge = edges[start + (after ? i : prev)];
-    final dx = edge.b.x - edge.a.x, dy = edge.b.y - edge.a.y;
+    final dx = edge.b.x - edge.a.x;
+    final dy = edge.b.y - edge.a.y;
     final scale = w / Math.sqrt(dx * dx + dy * dy);
-    return new Vertex(p.x - dy * scale, p.y + dx * scale, 0);
+    return Vertex(p.x - dy * scale, p.y + dx * scale, 0);
   }
 
   internal function checkWalls(thickness:Float, fallback:String):Result<GradeFootprint, String> {
@@ -159,7 +175,8 @@ class GradeFootprint {
       final shifted:Array<Array<Vertex>> = [];
       var start = 0;
       for (k in 0...rings.length) {
-        final ring = rings[k], n = ring.length;
+        final ring = rings[k];
+        final n = ring.length;
         var area = 0.0;
         for (i in 0...n) area += cross(ring[0], ring[i], ring[(i + 1) % n]);
         final w = ((area > 0) == (k == 0) ? side : -side) * thickness / 2;
@@ -174,7 +191,7 @@ class GradeFootprint {
         }
         shifted.push(face);
       }
-      final face = new GradeFootprint(shifted);
+      final face = GradeFootprint(shifted);
       if (face.validate().isErr()) return Err(error);
       if (side == -1) outer = face;
     }
@@ -184,18 +201,20 @@ class GradeFootprint {
   // Interpolate on the offset edge so adjacent survey facets share exactly
   // the same wall endpoints, including where the grade changes sign.
   internal function wallPoint(index:Int, p:Vertex, w:Float, fallback:String):Vertex {
-    final edge = edges[index], dx = edge.b.x - edge.a.x, dy = edge.b.y - edge.a.y;
+    final edge = edges[index];
+    final dx = edge.b.x - edge.a.x;
+    final dy = edge.b.y - edge.a.y;
     final t = ((p.x - edge.a.x) * dx + (p.y - edge.a.y) * dy) / (dx * dx + dy * dy);
     var i = index;
     for (ring in rings) {
       if (i < ring.length) {
-        final a = corner(ring, i, index - i, w, fallback),
-          b = corner(ring, (i + 1) % ring.length, index - i, w, fallback);
-        return new Vertex(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), p.z);
+        final a = corner(ring, i, index - i, w, fallback);
+        final b = corner(ring, (i + 1) % ring.length, index - i, w, fallback);
+        return Vertex(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), p.z);
       }
       i -= ring.length;
     }
-    throw new Exception("Unknown platform edge");
+    throw Exception("Unknown platform edge");
   }
 
   internal function cap(index:Int, p:Vertex, fallback:String):Bool {
@@ -233,7 +252,10 @@ class GradeFootprint {
   public function overlaps(other:GradeFootprint):Bool {
     for (e in edges) {
       for (f in other.edges) {
-        final a = e.a, b = e.b, c = f.a, d = f.b;
+        final a = e.a;
+        final b = e.b;
+        final c = f.a;
+        final d = f.b;
         if (!separate(a.x, b.x, c.x, d.x) && !separate(a.y, b.y, c.y, d.y)
           && cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0) {
           return true;
@@ -244,14 +266,17 @@ class GradeFootprint {
   }
 
   public static function pointToSegmentDistance(px:Float, py:Float, a:Vertex, b:Vertex):Float {
-    final dx = b.x - a.x, dy = b.y - a.y;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
     final len2 = dx * dx + dy * dy;
     if (len2 <= 1e-12) {
-      final ux = px - a.x, uy = py - a.y;
+      final ux = px - a.x;
+      final uy = py - a.y;
       return Math.sqrt(ux * ux + uy * uy);
     }
     final t = Math.max(0.0, Math.min(1.0, ((px - a.x) * dx + (py - a.y) * dy) / len2));
-    final cx = a.x + t * dx - px, cy = a.y + t * dy - py;
+    final cx = a.x + t * dx - px;
+    final cy = a.y + t * dy - py;
     return Math.sqrt(cx * cx + cy * cy);
   }
 
@@ -265,31 +290,36 @@ class GradeFootprint {
   /** Whether (x, y) lies inside or on the boundary of the graded footprint. */
   public function containsPoint(x:Float, y:Float, tol:Float = 1e-6):Bool {
     if (onBoundary(x, y, tol)) return true;
-    return region([new Vertex(x, y, 0)]) == -1;
+    return region([Vertex(x, y, 0)]) == -1;
   }
 
   /** Whether (x, y) lies strictly inside the graded footprint, clear of all edges. */
   public function containsPointStrict(x:Float, y:Float, tol:Float = 1e-6):Bool {
     if (onBoundary(x, y, tol)) return false;
-    return region([new Vertex(x, y, 0)]) == -1;
+    return region([Vertex(x, y, 0)]) == -1;
   }
 
   static function strictCross(a:Vertex, b:Vertex, c:Vertex, d:Vertex):Bool {
     if (separate(a.x, b.x, c.x, d.x) || separate(a.y, b.y, c.y, d.y)) return false;
-    final c1 = cross(a, b, c), c2 = cross(a, b, d);
-    final c3 = cross(c, d, a), c4 = cross(c, d, b);
+    final c1 = cross(a, b, c);
+    final c2 = cross(a, b, d);
+    final c3 = cross(c, d, a);
+    final c4 = cross(c, d, b);
     return ((c1 > 1e-7 && c2 < -1e-7) || (c1 < -1e-7 && c2 > 1e-7))
       && ((c3 > 1e-7 && c4 < -1e-7) || (c3 < -1e-7 && c4 > 1e-7));
   }
 
   static function segmentHits(a:Vertex, b:Vertex, otherEdges:Array<Segment>):Array<Float> {
     final cuts = [0.0, 1.0];
-    final dx = b.x - a.x, dy = b.y - a.y;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
     for (e in otherEdges) {
-      final ex = e.b.x - e.a.x, ey = e.b.y - e.a.y;
+      final ex = e.b.x - e.a.x;
+      final ey = e.b.y - e.a.y;
       final det = dx * ey - dy * ex;
       if (Math.abs(det) > 1e-8) {
-        final rx = e.a.x - a.x, ry = e.a.y - a.y;
+        final rx = e.a.x - a.x;
+        final ry = e.a.y - a.y;
         final t = (rx * ey - ry * ex) / det;
         final s = (rx * dy - ry * dx) / det;
         if (t > 1e-9 && t < 1 - 1e-9 && s >= -1e-9 && s <= 1 + 1e-9) cuts.push(t);
@@ -314,7 +344,8 @@ class GradeFootprint {
     final ys = [for (p in ring) p.y];
     ys.sort((u, v) -> std.Comparison.compare(u, v));
     var bestSpan = -1.0;
-    var sampleX = 0.0, sampleY = 0.0;
+    var sampleX = 0.0;
+    var sampleY = 0.0;
     for (i in 1...ys.length) {
       if (ys[i] - ys[i - 1] <= 1e-7) continue;
       final midY = (ys[i] + ys[i - 1]) / 2;
@@ -337,17 +368,19 @@ class GradeFootprint {
         j += 2;
       }
     }
-    return bestSpan > 0 ? new Vertex(sampleX, sampleY, 0) : null;
+    return bestSpan > 0 ? Vertex(sampleX, sampleY, 0) : null;
   }
 
   /** Whether two footprints share positive interior area (touching along an edge or corner returns false). */
   public function overlapsInterior(other:GradeFootprint):Bool {
-    var east = west, north = south;
+    var east = west;
+    var north = south;
     for (e in edges) {
       east = Math.max(east, Math.max(e.a.x, e.b.x));
       north = Math.max(north, Math.max(e.a.y, e.b.y));
     }
-    var oEast = other.west, oNorth = other.south;
+    var oEast = other.west;
+    var oNorth = other.south;
     for (e in other.edges) {
       oEast = Math.max(oEast, Math.max(e.a.x, e.b.x));
       oNorth = Math.max(oNorth, Math.max(e.a.y, e.b.y));
@@ -408,7 +441,7 @@ class GradeFootprint {
     }
     if (!disjoint && rings.length > 1) {
       for (i in 1...rings.length) {
-        final hole = new GradeFootprint([rings[i]]);
+        final hole = GradeFootprint([rings[i]]);
         if (hole.overlapsInterior(inner)) return false;
       }
     }
@@ -451,7 +484,9 @@ class GradeFootprint {
         var clipped = false;
         final n = poly.length;
         for (i in 0...n) {
-          final prev = poly[(i + n - 1) % n], curr = poly[i], next = poly[(i + 1) % n];
+          final prev = poly[(i + n - 1) % n];
+          final curr = poly[i];
+          final next = poly[(i + 1) % n];
           if (cross(prev, curr, next) <= 1e-8) continue;
           var empty = true;
           for (j in 0...n) {
@@ -477,7 +512,7 @@ class GradeFootprint {
     if (!disjoint && rings.length > 1) {
       var cells = result;
       for (i in 1...rings.length) {
-        final hole = new GradeFootprint([rings[i]]);
+        final hole = GradeFootprint([rings[i]]);
         final nextCells:Array<Array<Vertex>> = [];
         for (cell in cells) {
           for (piece in hole.split(cell)) {
@@ -505,14 +540,17 @@ class GradeFootprint {
       final n = ring.length;
       if (n < 3) return Err("Each platform or exclusion needs at least three corners");
       for (i in 0...n) {
-        final a = ring[i], b = ring[(i + 1) % n], prev = ring[(i + n - 1) % n];
+        final a = ring[i];
+        final b = ring[(i + 1) % n];
+        final prev = ring[(i + n - 1) % n];
         if (!a.x.isFinite() || !a.y.isFinite() || (a.x == b.x && a.y == b.y))
           return Err("Invalid or repeated platform corner");
         if (cross(prev, a, b) == 0 && (prev.x - a.x) * (b.x - a.x) + (prev.y - a.y) * (b.y - a.y) > 0)
           return Err("Platform edges cannot double back");
         for (j in 0...start + i) {
           if ((j == start + i - 1 && i > 0) || (j == start && i == n - 1)) continue;
-          final c = edges[j].a, d = edges[j].b;
+          final c = edges[j].a;
+          final d = edges[j].b;
           if (!separate(a.x, b.x, c.x, d.x) && !separate(a.y, b.y, c.y, d.y)
             && cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0) {
             return Err("Platform and exclusion edges cannot cross or touch");
@@ -534,7 +572,8 @@ class GradeFootprint {
   }
 
   public function region(poly:Array<Vertex>):Int {
-    var x = 0.0, y = 0.0;
+    var x = 0.0;
+    var y = 0.0;
     for (p in poly) {
       x += p.x;
       y += p.y;
@@ -544,7 +583,8 @@ class GradeFootprint {
       y /= poly.length;
       var hit = false;
       for (e in edges) {
-        final a = e.a, b = e.b;
+        final a = e.a;
+        final b = e.b;
         if ((a.y > y) != (b.y > y) && x < a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y)) hit = !hit;
       }
       return hit ? -1 : 0;
@@ -560,11 +600,14 @@ class GradeFootprint {
   // The resulting cells never straddle a boundary, even at reentrant corners.
   public function split(poly:Array<Vertex>):Array<Array<Vertex>> {
     var cells = [poly];
-    final zero = new Surface(0, 0, 0);
+    final zero = Surface(0, 0, 0);
     for (edge in edges) {
-      final a = edge.a, b = edge.b;
-      final dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy);
-      final side = new Surface(-dy / len, dx / len, (dy * a.x - dx * a.y) / len);
+      final a = edge.a;
+      final b = edge.b;
+      final dx = b.x - a.x;
+      final dy = b.y - a.y;
+      final len = Math.sqrt(dx * dx + dy * dy);
+      final side = Surface(-dy / len, dx / len, (dy * a.x - dx * a.y) / len);
       final next:Array<Array<Vertex>> = [];
       for (cell in cells) {
         if (cell.exists(p -> side.value(p) > 1e-7) && cell.exists(p -> side.value(p) < -1e-7)

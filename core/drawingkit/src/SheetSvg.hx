@@ -18,7 +18,7 @@ class SheetSvg {
 
   static function lineAttrs(style:Null<MarkStyle>):String {
     if (style == null) return "";
-    final out = new StringBuilder();
+    final out = StringBuilder();
     final lineCap = style.lineCap;
     if (lineCap != null) out.append(' stroke-linecap="${xml(lineCap)}"');
     final dashArray = style.dashArray;
@@ -29,7 +29,7 @@ class SheetSvg {
 
   static function shapeAttrs(style:Null<MarkStyle>):String {
     if (style == null) return "";
-    final out = new StringBuilder();
+    final out = StringBuilder();
     final dashArray = style.dashArray;
     if (dashArray != null) out.append(' stroke-dasharray="${xml(dashArray)}"');
     appendMeta(out, style);
@@ -38,7 +38,7 @@ class SheetSvg {
 
   static function textAttrs(style:Null<MarkStyle>):String {
     if (style == null) return "";
-    final out = new StringBuilder();
+    final out = StringBuilder();
     final anchor = style.textAnchor;
     if (anchor != null) out.append(' text-anchor="${xml(anchor)}"');
     appendMeta(out, style);
@@ -48,8 +48,9 @@ class SheetSvg {
   public static function render(sheet:Sheet):Result<String, String> {
     final issue = sheet.problem();
     if (issue != "") return Err(issue);
-    final out = new StringBuilder();
-    final w = sheet.width, h = sheet.height;
+    final out = StringBuilder();
+    final w = sheet.width;
+    final h = sheet.height;
     out.append('<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 $w $h" font-family="Liberation Sans, Helvetica, Arial" text-anchor="middle">\n');
     function draw(marks:Array<Mark>, styles:Map<Int, MarkStyle>):Void {
       for (index in 0...marks.length) {

@@ -27,16 +27,10 @@ enum FaceDetail {
  * a scale on a skirt and a display on a glass are recorded this way, in the part's history.
  */
 class FaceDetailFeature extends Feature {
-  public final source:Feature;
-  public final face:String;
-  public final detail:FaceDetail;
 
-  public function new(source:Feature, face:String, detail:FaceDetail) {
+  public function new(public final source:Feature, public final face:String, public final detail:FaceDetail) {
     super();
-    if (face == "") throw new ParametricError("a face detail names its face");
-    this.source = source;
-    this.face = face;
-    this.detail = detail;
+    if (face == "") throw ParametricError("a face detail names its face");
   }
 
   override public function serializationType():String return "face-detail";
@@ -53,7 +47,7 @@ class FaceDetailFeature extends Feature {
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var shape = context.shape(source);
+    final shape = context.shape(source);
     return EvaluationResult.fromShape(switch detail {
       case Thread(spec, start, length, offset): Threads.attach(shape, faceName(), spec, start, length, offset);
       case Surface(surface): Details.attach(shape, faceName(), surface);

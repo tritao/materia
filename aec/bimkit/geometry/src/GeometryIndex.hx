@@ -4,8 +4,8 @@ import bimkit.core.Building;
 
 /** Geometry inputs in millimetres. Labels and finish names never invalidate a mesh. */
 class GeometryIndex {
-  final prototypes = new Map<String, String>();
-  final keys = new Map<String, String>();
+  final prototypes = Map<String, String>();
+  final keys = Map<String, String>();
 
   public function new(snapshot:Building) {
     for (pad in snapshot.pads) keys.set(pad.id, pad.key());

@@ -21,7 +21,7 @@ class IfcSolidMesh {
       if (known == null) {
         final next = vertices.length;
         byPoint.set(key, next);
-        vertices.push(new Vector(x, y, z));
+        vertices.push(Vector(x, y, z));
         remap.push(next);
       } else {
         remap.push(known);
@@ -35,7 +35,7 @@ class IfcSolidMesh {
       final direction = a < b ? 1 : -1;
       if (old == 0) edges.set(key, direction);
       else if (old == -direction) edges.set(key, 2);
-      else throw new Exception('Nonmanifold IFC tessellation for $source');
+      else throw Exception('Nonmanifold IFC tessellation for $source');
     }
     for (i in 0...(mesh.indexCount / 3).toInt()) {
       final byte = i * 12;
@@ -51,7 +51,7 @@ class IfcSolidMesh {
       indices.push(c);
     }
     if (indices.length == 0 || edges.valueArray().any(value -> value != 2))
-      throw new Exception('Open IFC tessellation for $source');
+      throw Exception('Open IFC tessellation for $source');
     return Tessellation(vertices, indices);
   }
 

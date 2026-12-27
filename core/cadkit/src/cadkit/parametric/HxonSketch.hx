@@ -23,7 +23,7 @@ class HxonSketch {
   }
 
   static function id(header:BlockHeader):String {
-    return header.id ?? throw new ParametricError('Missing persistent ID on sketch item ${header.kind}');
+    return header.id ?? throw ParametricError('Missing persistent ID on sketch item ${header.kind}');
   }
 
   /** Convert millimetres into this part's model coordinate units. */
@@ -36,7 +36,7 @@ class HxonSketch {
 
   /** Scale a model-coordinate sketch plane into millimetre world space for `SketchSpace`. */
   public static function worldPlaneMm(plane:Plane, units:String):Plane
-    return new Plane(plane.origin.scale(spatialkit.LengthUnit.millimetresPerUnit(units)), plane.xDirection,
+    return Plane(plane.origin.scale(spatialkit.LengthUnit.millimetresPerUnit(units)), plane.xDirection,
       plane.normal);
 
   public static function build(data:HxonPartConstrained, plane:Plane, units:String,
@@ -46,25 +46,25 @@ class HxonSketch {
     // SketchProfile scales its local coordinates to mm. DocumentHxon already
     // normalizes all geometry (including the plane and extrusion) to model
     // coordinates, so the profile must have a scale of one here.
-    final sketch = new ConstrainedSketch(plane, "mm");
+    final sketch = ConstrainedSketch(plane, "mm");
     final externals:Array<ExternalGeometry> = [];
     for (p in projections) {
       final key = p.key;
       final source = p.source;
-      final shape = source.currentShape() ?? throw new ParametricError('Missing source shape for projectEdge #$key');
+      final shape = source.currentShape() ?? throw ParametricError('Missing source shape for projectEdge #$key');
       final edge = p.recipe.resolve(shape)[0];
       defer edge.close();
       final curve = ExternalProjection.edge(edge, plane, 1);
-      final external = new ExternalGeometry(key, "edge", curve.shape, source, "reference", 0,
+      final external = ExternalGeometry(key, "edge", curve.shape, source, "reference", 0,
         TopologyFingerprint.capture(edge));
       ExternalProjection.build(external, curve, sketch);
       externals.push(external);
     }
     for (p in data.point)
-      sketch.addPoint(new SketchPoint(id(p.header), toModel(p.x.value, units), toModel(p.y.value, units)));
+      sketch.addPoint(SketchPoint(id(p.header), toModel(p.x.value, units), toModel(p.y.value, units)));
     // Generated bindings group children by kind. Path direction depends on the first defining entity.
     final ordered = data.open_path && owner != null;
-    final curves = new Map<String, SketchEntity>();
+    final curves = Map<String, SketchEntity>();
     function add(entity:SketchEntity):Void {
       if (ordered) curves.set(entity.id, entity);
       else sketch.addEntity(entity);
@@ -150,9 +150,9 @@ class HxonSketch {
     for (c in data.g1) sketch.addConstraint(SketchConstraint.g1(id(c.header), c.first, c.second, c.joint));
     for (c in data.g2) sketch.addConstraint(SketchConstraint.g2(id(c.header), c.first, c.second, c.joint));
     for (p in data.pattern)
-      sketch.addPattern(new cadkit.sketch.SketchPattern(id(p.header), p.count, p.members, p.links, p.helpers));
-    final feature = attachment == null ? new ConstrainedSketchFeature(sketch, openPath: data.open_path)
-      : new ConstrainedSketchFeature(sketch, attachment.source, attachment.recipe, attachment.x,
+      sketch.addPattern(cadkit.sketch.SketchPattern(id(p.header), p.count, p.members, p.links, p.helpers));
+    final feature = attachment == null ? ConstrainedSketchFeature(sketch, openPath: data.open_path)
+      : ConstrainedSketchFeature(sketch, attachment.source, attachment.recipe, attachment.x,
       openPath: data.open_path);
     if (externals.length > 0) feature.restoreExternals(externals);
     return feature;

@@ -8,7 +8,7 @@ import projectkit.scene.PreparedSceneCaches;
 /** In-process mobile base cell scene fixture for app/MuJoCo tests. */
 class MobileBaseSceneFixture {
   public static function loadCell():GeneratedAssemblyScene {
-    var generated = new ProjectArtifactLoader(PreparedSceneCaches.current()).load(MobileBasePreviewFixture.cell());
+    final generated = ProjectArtifactLoader(PreparedSceneCaches.current()).load(MobileBasePreviewFixture.cell());
     var found = false;
     for (record in generated.objects) {
       if (record.id == "project:workpiece") {

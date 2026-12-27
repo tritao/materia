@@ -47,15 +47,13 @@ private typedef CompileOutput = {
 
 /** Bound HXON device layout compiled to a validated DeviceLayout with lossless editing support. */
 class DeviceLayoutHxon {
-  public final document:HxonDocument<HxonDeviceLayout>;
   public final name:String;
   public final stepTickHz:Null<Int>;
   public final layout:DeviceLayout;
   public final boards:Array<DeviceBoardSpec>;
   public final encoders:Array<DeviceEncoderSpec>;
 
-  function new(document:HxonDocument<HxonDeviceLayout>, compiled:CompileOutput) {
-    this.document = document;
+  function new(public final document:HxonDocument<HxonDeviceLayout>, compiled:CompileOutput) {
     this.name = compiled.name;
     this.stepTickHz = compiled.stepTickHz;
     this.layout = compiled.layout;
@@ -87,7 +85,7 @@ class DeviceLayoutHxon {
   /** Compile an already-bound `HxonDocument<HxonDeviceLayout>` into a validated DeviceLayout. */
   public static function fromDocument(document:HxonDocument<HxonDeviceLayout>):Result<DeviceLayoutHxon, String> {
     final compiled = try compile(document.value);
-    return Ok(new DeviceLayoutHxon(document, compiled));
+    return Ok(DeviceLayoutHxon(document, compiled));
   }
 
   /** Load an HXON device layout file from disk and compile it to a validated DeviceLayout. */
@@ -161,8 +159,8 @@ class DeviceLayoutHxon {
     final inputs:Array<DeviceInput> = [];
     final boards:Array<DeviceBoardSpec> = [];
     final encoders:Array<DeviceEncoderSpec> = [];
-    final seenSwitches = new Map<String, Bool>();
-    final seenPins = new Map<String, Bool>();
+    final seenSwitches = Map<String, Bool>();
+    final seenPins = Map<String, Bool>();
 
     for (board in doc.board) {
       final boardName = labelOf(board.header);
@@ -191,7 +189,7 @@ class DeviceLayoutHxon {
 
         final skewBound = resolveSkewBound(axis.skew_bound, axisName)?;
 
-        channels.push(new DeviceChannel(channelIndex, axis.actuator, axis.direction, setupTicks, skewBound));
+        channels.push(DeviceChannel(channelIndex, axis.actuator, axis.direction, setupTicks, skewBound));
       }
 
       for (enc in board.encoder) {
@@ -231,7 +229,7 @@ class DeviceLayoutHxon {
           return Err('device layout input "$inputName" debounce must be finite and non-negative');
         seenSwitches.set(switchId, true);
         if (inp.pin != "") seenPins.set(inp.pin, true);
-        inputs.push(new DeviceInput(inputIndex, switchId, inp.actuator, inp.active_high, inp.pin));
+        inputs.push(DeviceInput(inputIndex, switchId, inp.actuator, inp.active_high, inp.pin));
       }
 
       boards.push({
@@ -251,7 +249,7 @@ class DeviceLayoutHxon {
     return Ok({
       name: layoutName,
       stepTickHz: rootTickHz,
-      layout: new DeviceLayout(channels, inputs),
+      layout: DeviceLayout(channels, inputs),
       boards: boards,
       encoders: encoders
     });
@@ -300,7 +298,7 @@ class DeviceLayoutHxon {
         final dim = raw.field("dimension")?.asText();
         if (amount == null || dim == null || dim == "")
           return Err('device layout axis "$axisName" skew_bound must be a length or angle quantity');
-        new Quantity(amount, dim);
+        Quantity(amount, dim);
       default:
         return Err('device layout axis "$axisName" skew_bound must be a length or angle quantity');
     };

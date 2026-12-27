@@ -4,11 +4,8 @@ package machinekit.pressbrake;
  * The die top is z=0; shoulder circle centres are at z=-shoulderRadius.
  */
 class DieGroove {
-  public final vWidth:Float;
-  public final includedAngle:Float;
-  public final shoulderRadius:Float;
 
-  public function new(vWidth:Float, includedAngle:Float, shoulderRadius:Float) {
+  public function new(public final vWidth:Float, public final includedAngle:Float, public final shoulderRadius:Float) {
     if (!Math.isFinite(vWidth) || !(vWidth > 0)) throw "Die groove needs a positive opening";
     if (!Math.isFinite(includedAngle) || !(includedAngle > 0
       && includedAngle < Math.PI)) {
@@ -18,9 +15,6 @@ class DieGroove {
       || shoulderRadius < 0) {
       throw "Die groove needs a finite nonnegative shoulder radius";
     }
-    this.vWidth = vWidth;
-    this.includedAngle = includedAngle;
-    this.shoulderRadius = shoulderRadius;
     if (!(tangentY() > 0)) throw "Die groove shoulders consume its opening";
   }
 

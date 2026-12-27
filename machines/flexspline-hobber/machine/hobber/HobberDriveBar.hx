@@ -21,12 +21,12 @@ import hobber.HobberDrives.HobberDriveAxis;
  * bar towards the support.
  */
 class HobberDriveBar extends HobberMadePart {
-  static final barRecipe = new machinekit.cache.Once<ComponentType>();
+  static final barRecipe = machinekit.cache.Once<ComponentType>();
 
   /** Its own recipe: which axis and which end; every dimension follows from the drive and its support. */
-  public static function barType():ComponentType return barRecipe.get(() -> new ComponentType("machinekit.hobbing.drive-bar",
+  public static function barType():ComponentType return barRecipe.get(() -> ComponentType("machinekit.hobbing.drive-bar",
     [P.choice("axis", ["X", "Z"], "X"), P.choice("support", ["fixed", "floating"], "fixed")],
-    v -> new HobberDriveBar(HobberSkeleton.reference(), v.token("axis"), v.token("support")), false, false, null,
+    v -> HobberDriveBar(HobberSkeleton.reference(), v.token("axis"), v.token("support")), false, false, null,
     false).versioned(1)
     .numbered(v -> 'HOBBER-GE-${v.token("axis")}-${v.token("support").toUpperCase()}-DRIVE-BAR')
     .procured(_ -> Make("steel fabrication and machining")).requiring(v -> route(v.token("axis") == "X"
@@ -42,16 +42,19 @@ class HobberDriveBar extends HobberMadePart {
   /** The mating plane of the parts bolted on a pad or bracket: the faces of `axis`'s `support` seat, drilled and tapped to suit what stands on it. */
   public static function seatFace(axis:HobberDriveAxis, support:String, thickness:Float,
       ?clip:Array<Float>):BoltedFace {
-    var b = clip ?? HobberDrives.padBounds(axis, support, PAD_WIDTH, thickness),
-      n = axis.axis.normal,
-      a = axis.axis.direction,
-      ni = 0,
-      ai = 0;
+    final b = clip ?? HobberDrives.padBounds(axis, support, PAD_WIDTH, thickness);
+    final n = axis.axis.normal;
+    final a = axis.axis.direction;
+    var ni = 0;
+    var ai = 0;
     for (i in 0...3) {
       if (Math.abs(n[i]) > 0.5) ni = i;
       if (Math.abs(a[i]) > 0.5) ai = i;
     }
-    var ci = 3 - ni - ai, origin = [0.0, 0, 0], into = [0.0, 0, 0], across = [0.0, 0, 0];
+    final ci = 3 - ni - ai;
+    final origin = [0.0, 0, 0];
+    final into = [0.0, 0, 0];
+    final across = [0.0, 0, 0];
     origin[ni] = n[ni] > 0 ? b[ni + 3] : b[ni];
     origin[ai] = (b[ai] + b[ai + 3]) / 2;
     origin[ci] = (b[ci] + b[ci + 3]) / 2;
@@ -70,8 +73,8 @@ class HobberDriveBar extends HobberMadePart {
   /** The nut block's base end on the carriage, saddle or seat that carries it: two clearance holes for the block's tapped base, `grip` of material, in this part's frame (`origin` is the part frame's origin in the work frame). */
   public static function nutBlockFace(axis:HobberDriveAxis, grip:Float, origin:Array<Float>,
       ?recess:machinekit.component.BoltedFace.BoltRecess):BoltedFace {
-    var block = HobberDrives.nutBlock(axis, new machinekit.motion.BallNut());
-    var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(machinekit.motion.NutBlock.BASE_THREAD);
+    final block = HobberDrives.nutBlock(axis, machinekit.motion.BallNut());
+    final screw = machinekit.standard.SocketHeadCapScrew.catalog().get(machinekit.motion.NutBlock.BASE_THREAD);
     return BoltedFace.clamped("nut-block", nutBlockFrame(axis, origin), [for (u in block.baseHoleXs()) {
       x: u,
       y: 0.0
@@ -81,11 +84,11 @@ class HobberDriveBar extends HobberMadePart {
   /** The face frame of the nut block's base end on its carrier (this part's frame; `origin` is the part frame's origin in the work frame). */
   public static function nutBlockFrame(axis:HobberDriveAxis,
       origin:Array<Float>):AssemblyFrame {
-    var block = HobberDrives.nutBlock(axis, new machinekit.motion.BallNut()),
-      pose = HobberDrives.nutBlockPose(axis, new machinekit.motion.BallNut());
-    var at = F.transformPoint(pose, 0, -block.centreHeight, block.thickness / 2),
-      out = F.transformVector(pose, 0, -1, 0),
-      x = F.transformVector(pose, 1, 0, 0);
+    final block = HobberDrives.nutBlock(axis, machinekit.motion.BallNut());
+    final pose = HobberDrives.nutBlockPose(axis, machinekit.motion.BallNut());
+    final at = F.transformPoint(pose, 0, -block.centreHeight, block.thickness / 2);
+    final out = F.transformVector(pose, 0, -1, 0);
+    final x = F.transformVector(pose, 1, 0, 0);
     return BoltedFace.frameOf({x: at.x - origin[0], y: at.y - origin[1], z: at.z - origin[2]}, {
       x: out.x,
       y: out.y,
@@ -98,8 +101,8 @@ class HobberDriveBar extends HobberMadePart {
   }
   /** The dowels of a pinned nut block in its carrier (X deck, Z saddle plate): the block's two, blind `NUT_PIN_DEPTH` deep. */
   public static function nutBlockPins(axis:HobberDriveAxis, origin:Array<Float>):PinnedFace {
-    var block = HobberDrives.nutBlock(axis, new machinekit.motion.BallNut());
-    return new PinnedFace("nut-block-pins", nutBlockFrame(axis, origin), [for (u in block.pinXs()) {x: u, y: 0.0}],
+    final block = HobberDrives.nutBlock(axis, machinekit.motion.BallNut());
+    return PinnedFace("nut-block-pins", nutBlockFrame(axis, origin), [for (u in block.pinXs()) {x: u, y: 0.0}],
       machinekit.motion.NutBlock.PIN_DIAMETER, NUT_PIN_DEPTH);
   }
   /** Depth of the carrier's dowel bores for the nut block, mm: one diameter of engagement plus the relief, with a millimetre over (the carrier is 20 and 13 thick). */
@@ -107,9 +110,9 @@ class HobberDriveBar extends HobberMadePart {
   /** The dowels of the supports on a pad or bracket: each support's two, the seat's half of `SupportedScrewDrive.dowelPoints` (the foot's half is the support's own). */
   public static function padPins(axis:HobberDriveAxis, supports:Array<String>, thickness:Float,
       ?clip:Array<Float>):Array<PinnedFace> {
-    var faces = [];
+    final faces = [];
     for (support in supports) {
-      var holes = [for (h in HobberDrives.seatRouteHoles(axis, support)) if (h.kind == "dowel") h];
+      final holes = [for (h in HobberDrives.seatRouteHoles(axis, support)) if (h.kind == "dowel") h];
       if (holes.length == 0) continue;
       faces.push(PinnedFace.atPoints("pins-" + support, seatFace(axis, support, thickness, clip).frame,
         [for (h in holes) {x: h.position[0], y: h.position[1], z: h.position[2]}], holes[0].nominal,
@@ -127,7 +130,7 @@ class HobberDriveBar extends HobberMadePart {
   public function new(skeleton:HobberSkeleton, axis:String = "X", support:String = "fixed") {
     if ((axis != "X" && axis != "Z") || (support != "fixed" && support != "floating")) throw "Unknown drive bar";
     super("GE-" + axis + "-" + support + "-drive-bar",
-      new ComponentValues().setToken("axis", axis).setToken("support", support));
+      ComponentValues().setToken("axis", axis).setToken("support", support));
     this.skeleton = skeleton;
     finish(true);
   }
@@ -135,66 +138,69 @@ class HobberDriveBar extends HobberMadePart {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var axis = barAxis(skeleton, designId),
-      support = barSupport(designId),
-      bounds = HobberDrives.barBounds(axis, support);
-    var ni = 0, ai = 0;
+    final axis = barAxis(skeleton, designId);
+    final support = barSupport(designId);
+    final bounds = HobberDrives.barBounds(axis, support);
+    var ni = 0;
+    var ai = 0;
     for (i in 0...3) {
       if (Math.abs(axis.axis.normal[i]) > 0.5) ni = i;
       if (Math.abs(axis.axis.direction[i]) > 0.5) ai = i;
     }
-    var ci = 3 - ni - ai;
+    final ci = 3 - ni - ai;
     var blank:Null<cadkit.parametric.Feature> = null;
     b.group("Stock", () -> {
-      var length = b.length("bar.length", bounds[ai + 3] - bounds[ai])
+      final length = b.length("bar.length", bounds[ai + 3] - bounds[ai])
         .derivedBy("tapped seat holes along the screw + 3 diameters, up to 5 mm"
         + (support == "floating" ? "; at least the support's foot" : ""));
-      var width = b.length("bar.width",
+      final width = b.length("bar.width",
         bounds[ci + 3] - bounds[ci]).derivedBy("tapped seat holes across + 3 diameters, up to 5 mm");
-      var thickness = b.length("bar.thickness",
+      final thickness = b.length("bar.thickness",
         bounds[ni + 3] - bounds[ni]).fixedBy("ground flat bar, matched pair for the axis");
       blank = b.label(b.block(length, width, thickness), "Ground bar");
     });
-    var resolvedBlank = blank;
+    final resolvedBlank = blank;
     if (resolvedBlank == null) throw "Drive bar stock was not created";
     var body:Null<cadkit.parametric.Feature> = resolvedBlank;
     if (axis.id == "Z" && support == "floating") {
-      var tools = runningClearance(axis, support, b);
+      final tools = runningClearance(axis, support, b);
       body = b.label(b.cutAll(resolvedBlank, tools, [for (i in 0...tools.length) 'swivel head sweep ${i + 1}']),
         "Z running clearance");
     }
     // Its two interfaces: the pad face on the casting (the frame itself) and the seat the support stands on (the far face).
-    b.datum("pad", new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()));
+    b.datum("pad", Plane(Vector(0, 0, 0), Vector.X(), Vector.Z()));
     // The seat's in-plane axis follows the drive's convention (the support's dowels are laid out in it), so it is the drive's
     // seat frame expressed in this bar's frame, not one written here.
-    var seat = F.compose(F.inverse(frameFor(axis, support)),
+    final seat = F.compose(F.inverse(frameFor(axis, support)),
       seatFace(axis, support, bounds[ni + 3] - bounds[ni], bounds).frame);
-    var o = F.transformPoint(seat, 0, 0, 0),
-      x = F.transformVector(seat, 1, 0, 0),
-      z = F.transformVector(seat, 0, 0, 1);
-    b.datum("seat", new Plane(new Vector(o.x, o.y, o.z), new Vector(x.x, x.y, x.z), new Vector(z.x, z.y, z.z)));
+    final o = F.transformPoint(seat, 0, 0, 0);
+    final x = F.transformVector(seat, 1, 0, 0);
+    final z = F.transformVector(seat, 0, 0, 1);
+    b.datum("seat", Plane(Vector(o.x, o.y, o.z), Vector(x.x, x.y, x.z), Vector(z.x, z.y, z.z)));
     return body;
   }
 
   /** The swivel head's swept envelope over Z's stroke and overtravel, with its running gap, as tools in this bar's frame. */
   function runningClearance(axis:HobberDriveAxis, support:String,
       b:cadkit.parametric.recording.DocumentBuilder):Array<cadkit.parametric.Feature> {
-    var range = HobberScales.stroke(skeleton, "Z"), over = skeleton.overtravel;
-    var toOwn = F.inverse(frameFor(axis, support));
-    var zLow = skeleton.nativeHobCentreZ + range.lower - over,
-      zHigh = skeleton.nativeHobCentreZ + range.upper + over;
-    var tools:Array<cadkit.parametric.Feature> = [];
+    final range = HobberScales.stroke(skeleton, "Z");
+    final over = skeleton.overtravel;
+    final toOwn = F.inverse(frameFor(axis, support));
+    final zLow = skeleton.nativeHobCentreZ + range.lower - over;
+    final zHigh = skeleton.nativeHobCentreZ + range.upper + over;
+    final tools:Array<cadkit.parametric.Feature> = [];
     function own(x:Float, y:Float, z:Float):Vector {
-      var p = F.transformPoint(toOwn, x, y, z);
-      return new Vector(p.x, p.y, p.z);
+      final p = F.transformPoint(toOwn, x, y, z);
+      return Vector(p.x, p.y, p.z);
     }
-    var along = F.transformVector(toOwn, 1, 0, 0);
+    final along = F.transformVector(toOwn, 1, 0, 0);
     for (s in skeleton.envelopeSegments(skeleton.zRunningGap)) {
       for (z in [zLow, zHigh]) {
-        tools.push(b.cylinderAlong(own(0, 0, z), new Vector(along.x, along.y, along.z),
+        tools.push(b.cylinderAlong(own(0, 0, z), Vector(along.x, along.y, along.z),
           s.r, s.x0, s.x1));
       }
-      var a = own(s.x0, -s.r, zLow), c = own(s.x1, s.r, zHigh);
+      final a = own(s.x0, -s.r, zLow);
+      final c = own(s.x1, s.r, zHigh);
       tools.push(b.boxBetween(Math.min(a.x, c.x), Math.max(a.x, c.x), Math.min(a.y, c.y), Math.max(a.y, c.y),
         Math.min(a.z, c.z), Math.max(a.z, c.z)));
     }
@@ -202,8 +208,8 @@ class HobberDriveBar extends HobberMadePart {
   }
   override public function machinable():Bool return true;
   /** The supports' dowels, at the seat datum. */
-  override public function pinnedFaces():Array<PinnedFace> return {var axis = barAxis(skeleton, designId),
-    support = barSupport(designId);
+  override public function pinnedFaces():Array<PinnedFace> return {final axis = barAxis(skeleton, designId);
+  final support = barSupport(designId);
   [for (pins in padPins(axis, [support], HobberDrives.barThickness(axis), HobberDrives.barBounds(axis, support)))
     pins.at(recordedDatum("seat"))];
   };
@@ -226,8 +232,9 @@ class HobberDriveBar extends HobberMadePart {
     ]);
   };
   override public function fasteningFaces():Array<BoltedFace> {
-    var faces:Array<BoltedFace>= [];
-    var axis = barAxis(skeleton, designId), support = barSupport(designId);
+    final faces:Array<BoltedFace>= [];
+    final axis = barAxis(skeleton, designId);
+    final support = barSupport(designId);
     // The faces' holes and roles come from the drive; the recording's datums place them.
     faces.push(seatFace(axis, support, HobberDrives.barThickness(axis),
       HobberDrives.barBounds(axis, support)).at(recordedDatum("seat")));

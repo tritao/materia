@@ -36,27 +36,12 @@ typedef JointGizmoHandle = {
 }
 
 private class ActiveJointDrag {
-  public final jointKey:String;
-  public final kind:String;
-  public final pivot:Array<Float>;
-  public final axis:Array<Float>;
-  public final tangentU:Array<Float>;
-  public final tangentV:Array<Float>;
-  public final startValue:Float;
-  public final startCoord:Float;
   public var previousAngleDeg:Float;
   public var accumulatedDeltaDeg:Float;
 
-  public function new(jointKey:String, kind:String, pivot:Array<Float>, axis:Array<Float>, tangentU:Array<Float>,
-      tangentV:Array<Float>, startValue:Float, startCoord:Float) {
-    this.jointKey = jointKey;
-    this.kind = kind;
-    this.pivot = pivot;
-    this.axis = axis;
-    this.tangentU = tangentU;
-    this.tangentV = tangentV;
-    this.startValue = startValue;
-    this.startCoord = startCoord;
+  public function new(public final jointKey:String, public final kind:String, public final pivot:Array<Float>,
+      public final axis:Array<Float>, public final tangentU:Array<Float>,
+      public final tangentV:Array<Float>, public final startValue:Float, public final startCoord:Float) {
     this.previousAngleDeg = startCoord;
     this.accumulatedDeltaDeg = 0.0;
   }
@@ -74,15 +59,12 @@ class BlueprintJointGizmo {
   public static inline final DEFAULT_RING_RADIUS_M:Float = 0.06;
   public static inline final MIN_PRISMATIC_SPAN_M:Float = 0.08;
 
-  final session:BlueprintAssemblySession;
   var activeDrag:Null<ActiveJointDrag> = null;
 
   public private(set) var hoveredJointKey:Null<String> = null;
   public private(set) var revision:Int = 0;
 
-  public function new(session:BlueprintAssemblySession) {
-    this.session = session;
-  }
+  public function new(final session:BlueprintAssemblySession) {}
 
   /** Whether a 3D pointer drag is currently in progress. */
   public function isDragging():Bool return activeDrag != null;
@@ -158,7 +140,7 @@ class BlueprintJointGizmo {
       handle.tangentV, rayOrigin, dir);
     if (startCoord == null) return Err('Pointer ray is parallel to joint "${handle.jointKey}" drag constraint');
 
-    activeDrag = new ActiveJointDrag(handle.jointKey, handle.kind, handle.pivot.copy(), handle.axis.copy(),
+    activeDrag = ActiveJointDrag(handle.jointKey, handle.kind, handle.pivot.copy(), handle.axis.copy(),
       handle.tangentU.copy(), handle.tangentV.copy(), handle.previewValue, startCoord);
     touch();
     return Ok(handle);
@@ -307,7 +289,7 @@ class BlueprintJointGizmo {
     if (fromWorld != null) return fromWorld;
     final toWorld = session.resolvePortWorldPose(childOcc, toPortName);
     if (toWorld != null) return toWorld;
-    return new BlueprintPose(childOcc.pose.ox, childOcc.pose.oy, childOcc.pose.oz,
+    return BlueprintPose(childOcc.pose.ox, childOcc.pose.oy, childOcc.pose.oz,
       parentOcc.pose.xx, parentOcc.pose.xy, parentOcc.pose.xz,
       parentOcc.pose.yx, parentOcc.pose.yy, parentOcc.pose.yz,
       parentOcc.pose.zx, parentOcc.pose.zy, parentOcc.pose.zz);

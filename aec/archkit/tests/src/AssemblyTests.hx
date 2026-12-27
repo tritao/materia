@@ -30,7 +30,7 @@ import std.test.Expect;
   Expect.equal(AssemblyEdit.current(entry, "b1"), "e2");
   Expect.that(entry.binding.document.byId("b2") != null);
   final wall = entry.levels[0].walls.find(w -> w.id != "b1");
-  if (wall == null) throw new Exception("Missing generated wall");
+  if (wall == null) throw Exception("Missing generated wall");
   final assigned = AssemblyEdit.assign(entry, wall.id, "e2").unwrap();
   Expect.equal(AssemblyEdit.users(assigned, "e2"), 3);
   final shared = AssemblyEdit.edit(assigned, "e4", "Wool", 160).unwrap();

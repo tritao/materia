@@ -2,7 +2,6 @@ package processkit.pressbrake;
 
 /** Pure press-side handshake; progress follows observations, never nominal flow time. */
 class PressBrakeInterface {
-  public final requestTimeoutSeconds:Float;
   var phase:PressBrakePhase = Idle;
   public private(set) var alarm:PressBrakeAlarm = None;
   var elapsed:Float = 0;
@@ -12,27 +11,26 @@ class PressBrakeInterface {
   var extractionRequested:Bool = false;
   var extractionReadyPublished:Bool = false;
 
-  public function new(requestTimeoutSeconds:Float) {
+  public function new(public final requestTimeoutSeconds:Float) {
     if (!Math.isFinite(requestTimeoutSeconds) || requestTimeoutSeconds <= 0)
       throw "Press interface timeout must be finite and positive";
-    this.requestTimeoutSeconds = requestTimeoutSeconds;
   }
 
   /** Consume one sampled image. A maintained request never starts a second stroke. */
   public function update(input:PressBrakeInput, dt:Float):PressBrakeOutputs {
     if (input == null || !Math.isFinite(dt) || dt <= 0)
       throw "Press interface needs finite positive controller time";
-    var old = previous;
-    var stroke = input.requestStroke && (old == null || !old.requestStroke);
-    var clamp = input.requestClampOnly && (old == null || !old.requestClampOnly);
-    var resume = stroke && phase == Clamped && clampOnly;
-    var open = input.requestOpen && (old == null || !old.requestOpen);
-    var reset = input.faultReset && (old == null || !old.faultReset);
-    var clearance = input.clear && (old == null || !old.clear);
-    var extractionClearance = clearance && phase == AwaitingExtraction && extractionReadyPublished
+    final old = previous;
+    final stroke = input.requestStroke && (old == null || !old.requestStroke);
+    final clamp = input.requestClampOnly && (old == null || !old.requestClampOnly);
+    final resume = stroke && phase == Clamped && clampOnly;
+    final open = input.requestOpen && (old == null || !old.requestOpen);
+    final reset = input.faultReset && (old == null || !old.faultReset);
+    final clearance = input.clear && (old == null || !old.clear);
+    final extractionClearance = clearance && phase == AwaitingExtraction && extractionReadyPublished
       && input.ramStationary;
     previous = input;
-    var valid = Math.isFinite(input.ramPositionMm) && input.programStep >= 0 && input.configuredStep >= 0
+    final valid = Math.isFinite(input.ramPositionMm) && input.programStep >= 0 && input.configuredStep >= 0
       && !(input.atTop && (input.atClamp || input.atBottom)) && !(input.atClamp && input.atBottom);
     if (alarm == None && !valid) fail(InvalidFeedback);
     if (alarm == None && !input.safetyReady) fail(SafetyInterlock);
@@ -99,7 +97,7 @@ class PressBrakeInterface {
       begin(Positioning);
     }
     if (alarm == None) {
-      var entered = phase;
+      final entered = phase;
       switch phase {
         case Positioning:
           if (input.configuredStep == step && input.axesInPosition && input.depthStopInPosition) {
@@ -128,7 +126,7 @@ class PressBrakeInterface {
         if (elapsed >= requestTimeoutSeconds) fail(timeoutAlarm());
       }
     }
-    var command:PressBrakeCommand = switch phase {
+    final command:PressBrakeCommand = switch phase {
       case ClosingToClamp:
         CloseToClamp;
       case Working:
@@ -140,11 +138,11 @@ class PressBrakeInterface {
       case _:
         Hold;
     };
-    var owned = phase == Clamped || phase == Withdrawing || phase == Working || phase == Bottom
+    final owned = phase == Clamped || phase == Withdrawing || phase == Working || phase == Bottom
       || phase == Decompressing;
-    var extractionReady = alarm == None && phase == AwaitingExtraction && input.decompressed && input.ramStationary;
+    final extractionReady = alarm == None && phase == AwaitingExtraction && input.decompressed && input.ramStationary;
     extractionReadyPublished = extractionReady;
-    return new PressBrakeOutputs(phase,
+    return PressBrakeOutputs(phase,
       alarm,
       command,
       alarm == None && phase == Idle && input.atTop && input.decompressed && input.axesInPosition

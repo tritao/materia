@@ -6,15 +6,15 @@ class SheetRouterFabrication {
     if (root == null) root = "build/sheet-router-work/sr6/native";
     if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     for (length in [2600.0, 3150.0]) {
-      var report = root + '/y' + length.toInt() + '.json';
+      final report = root + '/y' + length.toInt() + '.json';
       if (std.fs.Files.metadata(report).isOk()) std.fs.Files.delete(report).unwrap();
-      var machine = new SheetRouter(new SheetRouterSpec(length));
-      var prep = new SheetRouterFramePreparation(machine);
+      final machine = SheetRouter(SheetRouterSpec(length));
+      final prep = SheetRouterFramePreparation(machine);
       prep.findSeams();
-      var service = SheetRouterServiceChecks.check(machine, prep);
-      var folder = root + '/y' + length.toInt();
+      final service = SheetRouterServiceChecks.check(machine, prep);
+      final folder = root + '/y' + length.toInt();
       if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
-      var members:Array<{
+      final members:Array<{
         id:String,
         sourceStock:String,
         profile:String,
@@ -26,7 +26,7 @@ class SheetRouterFabrication {
         stepFile:String
       }> = [];
       for (piece in prep.pieces) {
-        var path = folder + '/' + piece.id + '.step';
+        final path = folder + '/' + piece.id + '.step';
         piece.part.shape.exportStep(path);
         members.push({
           id: piece.id,
@@ -40,10 +40,10 @@ class SheetRouterFabrication {
           stepFile: path
         });
       }
-      var groups:Map<String, {designation:String, description:String, quantity:Int, totalLength:Float}> = new Map();
+      final groups:Map<String, {designation:String, description:String, quantity:Int, totalLength:Float}> = Map();
       for (m in members) {
-        var g = groups.get(m.profile);
-        var next = g == null ? {
+        final g = groups.get(m.profile);
+        final next = g == null ? {
           designation: m.profile,
           description: m.profile,
           quantity: 1,
@@ -56,11 +56,11 @@ class SheetRouterFabrication {
         };
         groups.set(m.profile, next);
       }
-      var feet = [for (side in 0...2) for (station in 0...4) {
+      final feet = [for (side in 0...2) for (station in 0...4) {
         id: 'foot$side$station', x: machine.zeroPose('foot$side$station').x,
         y: machine.zeroPose('foot$side$station').y, z: machine.zeroPose('foot$side$station').z
       }];
-      var result = {
+      final result = {
         status: prep.failures.length == 0 ? "Prepared contacts and seam graph pass; shop checklist still gates release"
           : "Prepared frame checks failed; no release",
         workY: length,

@@ -20,98 +20,98 @@ private struct UnitEntry {
 class QuantityUnits {
   static final ENTRIES:ReadonlyArray<UnitEntry> = [
     // Length (SI: m, display: mm)
-    new UnitEntry("mm", "length", 1.0, true),
-    new UnitEntry("um", "length", 0.001),
-    new UnitEntry("cm", "length", 10.0),
-    new UnitEntry("m", "length", 1000.0),
-    new UnitEntry("km", "length", 1e6),
-    new UnitEntry("in", "length", 25.4),
-    new UnitEntry("ft", "length", 304.8),
+    UnitEntry("mm", "length", 1.0, true),
+    UnitEntry("um", "length", 0.001),
+    UnitEntry("cm", "length", 10.0),
+    UnitEntry("m", "length", 1000.0),
+    UnitEntry("km", "length", 1e6),
+    UnitEntry("in", "length", 25.4),
+    UnitEntry("ft", "length", 304.8),
     // Area (SI: m2, display: mm2)
-    new UnitEntry("mm2", "area", 1.0, true),
-    new UnitEntry("cm2", "area", 100.0),
-    new UnitEntry("m2", "area", 1e6),
-    new UnitEntry("in2", "area", 25.4 * 25.4),
-    new UnitEntry("ft2", "area", 304.8 * 304.8),
+    UnitEntry("mm2", "area", 1.0, true),
+    UnitEntry("cm2", "area", 100.0),
+    UnitEntry("m2", "area", 1e6),
+    UnitEntry("in2", "area", 25.4 * 25.4),
+    UnitEntry("ft2", "area", 304.8 * 304.8),
     // Volume (SI: m3, display: mm3)
-    new UnitEntry("mm3", "volume", 1.0, true),
-    new UnitEntry("cm3", "volume", 1000.0),
-    new UnitEntry("L", "volume", 1e6),
-    new UnitEntry("m3", "volume", 1e9),
-    new UnitEntry("in3", "volume", 25.4 * 25.4 * 25.4),
-    new UnitEntry("ft3", "volume", 304.8 * 304.8 * 304.8),
+    UnitEntry("mm3", "volume", 1.0, true),
+    UnitEntry("cm3", "volume", 1000.0),
+    UnitEntry("L", "volume", 1e6),
+    UnitEntry("m3", "volume", 1e9),
+    UnitEntry("in3", "volume", 25.4 * 25.4 * 25.4),
+    UnitEntry("ft3", "volume", 304.8 * 304.8 * 304.8),
     // Angle (SI: rad, display: deg)
-    new UnitEntry("deg", "angle", 1.0, true),
-    new UnitEntry("rad", "angle", 180.0 / Math.PI),
-    new UnitEntry("mrad", "angle", 0.18 / Math.PI),
-    new UnitEntry("rev", "angle", 360.0),
+    UnitEntry("deg", "angle", 1.0, true),
+    UnitEntry("rad", "angle", 180.0 / Math.PI),
+    UnitEntry("mrad", "angle", 0.18 / Math.PI),
+    UnitEntry("rev", "angle", 360.0),
     // Angular velocity (SI: rad_s, display: rpm)
-    new UnitEntry("rpm", "angular_velocity", 1.0, true),
-    new UnitEntry("rad_s", "angular_velocity", 30.0 / Math.PI),
-    new UnitEntry("deg_s", "angular_velocity", 1.0 / 6.0),
+    UnitEntry("rpm", "angular_velocity", 1.0, true),
+    UnitEntry("rad_s", "angular_velocity", 30.0 / Math.PI),
+    UnitEntry("deg_s", "angular_velocity", 1.0 / 6.0),
     // Pressure (SI: Pa, display: kPa)
-    new UnitEntry("kPa", "pressure", 1.0, true),
-    new UnitEntry("Pa", "pressure", 0.001),
-    new UnitEntry("MPa", "pressure", 1000.0),
-    new UnitEntry("GPa", "pressure", 1e6),
-    new UnitEntry("bar", "pressure", 100.0),
-    new UnitEntry("psi", "pressure", 6.894757293168361),
+    UnitEntry("kPa", "pressure", 1.0, true),
+    UnitEntry("Pa", "pressure", 0.001),
+    UnitEntry("MPa", "pressure", 1000.0),
+    UnitEntry("GPa", "pressure", 1e6),
+    UnitEntry("bar", "pressure", 100.0),
+    UnitEntry("psi", "pressure", 6.894757293168361),
     // Power (SI: W, display: W)
-    new UnitEntry("W", "power", 1.0, true),
-    new UnitEntry("mW", "power", 0.001),
-    new UnitEntry("kW", "power", 1000.0),
-    new UnitEntry("MW", "power", 1e6),
+    UnitEntry("W", "power", 1.0, true),
+    UnitEntry("mW", "power", 0.001),
+    UnitEntry("kW", "power", 1000.0),
+    UnitEntry("MW", "power", 1e6),
     // Torque (SI: Nm, display: Nm)
-    new UnitEntry("Nm", "torque", 1.0, true),
-    new UnitEntry("mNm", "torque", 0.001),
-    new UnitEntry("Nmm", "torque", 0.001),
-    new UnitEntry("lbf_ft", "torque", 1.3558179483314004),
+    UnitEntry("Nm", "torque", 1.0, true),
+    UnitEntry("mNm", "torque", 0.001),
+    UnitEntry("Nmm", "torque", 0.001),
+    UnitEntry("lbf_ft", "torque", 1.3558179483314004),
     // Force (SI: N, display: N)
-    new UnitEntry("N", "force", 1.0, true),
-    new UnitEntry("mN", "force", 0.001),
-    new UnitEntry("kN", "force", 1000.0),
-    new UnitEntry("lbf", "force", 4.4482216152605),
+    UnitEntry("N", "force", 1.0, true),
+    UnitEntry("mN", "force", 0.001),
+    UnitEntry("kN", "force", 1000.0),
+    UnitEntry("lbf", "force", 4.4482216152605),
     // Mass (SI: kg, display: kg)
-    new UnitEntry("kg", "mass", 1.0, true),
-    new UnitEntry("g", "mass", 0.001),
-    new UnitEntry("mg", "mass", 1e-6),
-    new UnitEntry("t", "mass", 1000.0),
-    new UnitEntry("lb", "mass", 0.45359237),
+    UnitEntry("kg", "mass", 1.0, true),
+    UnitEntry("g", "mass", 0.001),
+    UnitEntry("mg", "mass", 1e-6),
+    UnitEntry("t", "mass", 1000.0),
+    UnitEntry("lb", "mass", 0.45359237),
     // Time (SI: s, display: s)
-    new UnitEntry("s", "time", 1.0, true),
-    new UnitEntry("ms", "time", 0.001),
-    new UnitEntry("us", "time", 1e-6),
-    new UnitEntry("ns", "time", 1e-9),
-    new UnitEntry("min", "time", 60.0),
+    UnitEntry("s", "time", 1.0, true),
+    UnitEntry("ms", "time", 0.001),
+    UnitEntry("us", "time", 1e-6),
+    UnitEntry("ns", "time", 1e-9),
+    UnitEntry("min", "time", 60.0),
     // Voltage (SI: V, display: V)
-    new UnitEntry("V", "voltage", 1.0, true),
-    new UnitEntry("mV", "voltage", 0.001),
-    new UnitEntry("kV", "voltage", 1000.0),
+    UnitEntry("V", "voltage", 1.0, true),
+    UnitEntry("mV", "voltage", 0.001),
+    UnitEntry("kV", "voltage", 1000.0),
     // Current (SI: A, display: A)
-    new UnitEntry("A", "current", 1.0, true),
-    new UnitEntry("mA", "current", 0.001),
-    new UnitEntry("uA", "current", 1e-6),
+    UnitEntry("A", "current", 1.0, true),
+    UnitEntry("mA", "current", 0.001),
+    UnitEntry("uA", "current", 1e-6),
     // Frequency (SI: Hz, display: Hz)
-    new UnitEntry("Hz", "frequency", 1.0, true),
-    new UnitEntry("kHz", "frequency", 1000.0),
-    new UnitEntry("MHz", "frequency", 1e6),
+    UnitEntry("Hz", "frequency", 1.0, true),
+    UnitEntry("kHz", "frequency", 1000.0),
+    UnitEntry("MHz", "frequency", 1e6),
     // Linear velocity (SI: m_s, display: m_s)
-    new UnitEntry("m_s", "linear_velocity", 1.0, true),
-    new UnitEntry("mm_s", "linear_velocity", 0.001),
-    new UnitEntry("km_h", "linear_velocity", 1.0 / 3.6),
+    UnitEntry("m_s", "linear_velocity", 1.0, true),
+    UnitEntry("mm_s", "linear_velocity", 0.001),
+    UnitEntry("km_h", "linear_velocity", 1.0 / 3.6),
     // Energy (SI: J, display: J)
-    new UnitEntry("J", "energy", 1.0, true),
-    new UnitEntry("mJ", "energy", 0.001),
-    new UnitEntry("kJ", "energy", 1000.0),
-    new UnitEntry("MJ", "energy", 1e6),
-    new UnitEntry("Wh", "energy", 3600.0),
-    new UnitEntry("kWh", "energy", 3.6e6),
+    UnitEntry("J", "energy", 1.0, true),
+    UnitEntry("mJ", "energy", 0.001),
+    UnitEntry("kJ", "energy", 1000.0),
+    UnitEntry("MJ", "energy", 1e6),
+    UnitEntry("Wh", "energy", 3600.0),
+    UnitEntry("kWh", "energy", 3.6e6),
     // Linear stiffness (SI: N_m, display: N_m)
-    new UnitEntry("N_m", "stiffness", 1.0, true),
-    new UnitEntry("N_mm", "stiffness", 1000.0),
-    new UnitEntry("kN_m", "stiffness", 1000.0),
+    UnitEntry("N_m", "stiffness", 1.0, true),
+    UnitEntry("N_mm", "stiffness", 1000.0),
+    UnitEntry("kN_m", "stiffness", 1000.0),
     // Rotational stiffness (SI: Nm_rad, display: Nm_rad)
-    new UnitEntry("Nm_rad", "rotational_stiffness", 1.0, true)
+    UnitEntry("Nm_rad", "rotational_stiffness", 1.0, true)
   ];
 
   /** Default Materia display / assembly HXON unit suffix for a physical quantity dimension. */
@@ -194,9 +194,9 @@ class QuantityUnits {
       if (expDigits > 0) i = j;
     }
 
-    final numBuf = new StringBuilder();
+    final numBuf = StringBuilder();
     for (k in 0...i) numBuf.appendChar(cps[k]);
-    final suffixBuf = new StringBuilder();
+    final suffixBuf = StringBuilder();
     for (k in i...len) suffixBuf.appendChar(cps[k]);
 
     final amount = switch Float.parse(numBuf.toString()) {

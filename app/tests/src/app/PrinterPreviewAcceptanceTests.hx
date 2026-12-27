@@ -23,7 +23,7 @@ class PrinterPreviewAcceptanceTests {
 
   static function scrub(preview:ProjectKinematicPreview, seconds:Float):Void {
     preview.cursor.seek(seconds);
-    var deadline = std.time.Clock.unixTime() + 30.0;
+    final deadline = std.time.Clock.unixTime() + 30.0;
     while (preview.cursor.playing && std.time.Clock.unixTime() < deadline) {
       preview.cursor.pump();
       std.time.Clock.sleep(0.001);
@@ -34,29 +34,29 @@ class PrinterPreviewAcceptanceTests {
   }
 
   public static function run(root:String):Void {
-    var generated = new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
-    var job = generated.printJob;
+    final generated = ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer());
+    final job = generated.printJob;
     if (job == null) throw "Printer fixture has no print job";
     // A short test program, preserving the generated machine/drive data.
     job.source =
       "G21\nG90\nM82\nG92 E0\nG1 X115 Y110 Z0.6 F3000\n;LAYER_CHANGE\n;Z:0.6\n;HEIGHT:0.2\n;TYPE:External perimeter\nG1 X120 Y110 E0.2 F1200\n";
-    var buildDir = root + "/app/tests/project-source/build";
+    final buildDir = root + "/app/tests/project-source/build";
     if (!std.fs.Files.metadata(buildDir).isOk()) std.fs.Files.createDirectory(buildDir).unwrap();
-    var tempDir = buildDir + "/sf5";
+    final tempDir = buildDir + "/sf5";
     if (!std.fs.Files.metadata(tempDir).isOk()) std.fs.Files.createDirectory(tempDir).unwrap();
-    var editor = new ReferenceEditorApp(null, tempDir + "/preview-workspace.json");
+    final editor = ReferenceEditorApp(null, tempDir + "/preview-workspace.json");
     defer editor.dispose();
     editor.session.openGeneratedProject(generated, null);
     editor.documentChanged();
     editor.previewFidelity = SimulationFidelity.Kinematic;
     check(editor.commands.execute("sim.preview"), "the editor exposes the preview command");
-    var preview = editor.kinematicPreview;
+    final preview = editor.kinematicPreview;
     if (preview == null) throw 'Preview did not open: ${editor.logLines.join(" | ")}';
     check(!editor.simulation.isActive() && editor.simulation.activeSession() == null,
       "geometry preview creates no application physics/device session");
-    var initial = CanonicalJson.write(preview.poses());
+    final initial = CanonicalJson.write(preview.poses());
     scrub(preview, 0.05);
-    var posed = CanonicalJson.write(preview.poses());
+    final posed = CanonicalJson.write(preview.poses());
     check(posed != initial, "CAD poses follow the certified motion");
     scrub(preview, 0);
     check(CanonicalJson.write(preview.poses()) == initial, "backward scrub restores all CAD part poses");
@@ -70,21 +70,23 @@ class PrinterPreviewAcceptanceTests {
       std.time.Clock.sleep(0.001);
     }
     check(preview.cursor.completed && preview.cursor.failure == null, "the deposition fixture completes");
-    var material = preview.stock;
+    final material = preview.stock;
     if (material == null) throw "Preview did not create material stock";
-    var volume = material.stock.volume(), endTime = preview.cursor.time, beads = material.beads;
+    final volume = material.stock.volume();
+    final endTime = preview.cursor.time;
+    final beads = material.beads;
     check(material.beads > 0 && volume > 0, "planned filament creates deposited material");
-    var mesh = material.geometry();
+    final mesh = material.geometry();
     check(mesh.vertexCount() > 0, "preview material has a visible contour mesh");
     scrub(preview, 0);
-    var empty = preview.stock;
+    final empty = preview.stock;
     if (empty == null) throw "Rewind did not reset material stock";
     check(empty.stock.volume() == 0 && empty.beads == 0, "rewind removes material from the future");
     // Non-grid forward stops must not change the stock at the same final clock.
     scrub(preview, 0.011);
     scrub(preview, 0.037);
     scrub(preview, endTime);
-    var rebuilt = preview.stock;
+    final rebuilt = preview.stock;
     if (rebuilt == null) throw "Replay lost its material stock";
     check(rebuilt.stock.volume() == volume && rebuilt.beads == beads,
       "material volume and bead count are identical after rewind and irregular forward scrubs");
@@ -94,7 +96,7 @@ class PrinterPreviewAcceptanceTests {
       std.time.Clock.sleep(0.001);
     }
     check(!preview.needsFrame(), "current material meshes finish publishing after a scrub");
-    var snapshot = new ApplicationPresentationSnapshot(null,
+    final snapshot = ApplicationPresentationSnapshot(null,
       [],
       preview.poses(),
       SimulationFidelity.Kinematic,
@@ -115,7 +117,7 @@ class PrinterPreviewAcceptanceTests {
       std.time.Clock.sleep(0.001);
     }
     check(editor.simulation.isActive(), 'physical preparation succeeds: ${editor.logLines.join(" | ")}');
-    var active = editor.simulation.activeSession();
+    final active = editor.simulation.activeSession();
     if (active == null) throw "Play installed no simulation session";
     active.acceptance("editor Physical Play", SimulationFidelity.Physical)
       .check(active.fidelity == SimulationFidelity.Physical, "Play installs an actual Physical session");
@@ -134,22 +136,22 @@ class PrinterPreviewAcceptanceTests {
    * are told apart, orders that make no sense yet are disabled, and a missing address is told in the status bar.
    */
   public static function checkPrinterPanel(_root:String):Void {
-    var runtime = Runtime.start();
-    var fonts = FontCollection.create();
+    final runtime = Runtime.start();
+    final fonts = FontCollection.create();
     fonts.addDefaultFonts();
-    var editor = new ReferenceEditorApp(fonts,
+    final editor = ReferenceEditorApp(fonts,
       "/tmp/materia-printer-panel-" + std.process.Environment.id() + "/workspace.json");
-    editor.session.openGeneratedProject(new ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer()), null);
+    editor.session.openGeneratedProject(ProjectArtifactLoader().load(CoreXyPrinterPreviewFixture.printer()), null);
     editor.documentChanged();
     editor.workspace.setRoot(haxeon.ui.docking.DockNode.Panel("perspective"));
     check(editor.commands.execute("workspace.show.cnc") && editor.workspace.isOpen("cnc"),
       "a command brings the CNC panel back");
-    var frame = new LayoutFrame(1600, 1000);
+    final frame = LayoutFrame(1600, 1000);
     editor.submit(frame);
     var shown = editor.submit(frame);
     function shows(text:String):Bool return tests.UiQuery.first(shown, node -> node.text == text) != null;
     function enabled(label:String):Bool {
-      var states = tests.UiQuery.require(shown, label, AccessibilityRole.Button).semantics?.states;
+      final states = tests.UiQuery.require(shown, label, AccessibilityRole.Button).semantics?.states;
       return states != null && !states.contains(haxeon.ui.semantics.Semantics.AccessibilityState.Disabled);
     }
     check(shows("REAL PRINTER") && shows("Printer: Not connected") && shows("SIMULATED PRINT"),
@@ -175,11 +177,11 @@ class PrinterPreviewAcceptanceTests {
 
   /** The editor registers the printer's commands again for other documents: the new ones end a mirror the old ones began. */
   static function checkMirrorOutlivesCommands(editor:ReferenceEditorApp):Void {
-    var job = editor.session.printJob;
+    final job = editor.session.printJob;
     if (job == null) throw "the printer project has no print to mirror";
-    var axis = job.axes[0];
+    final axis = job.axes[0];
     function at():Null<Float> {
-      var state = editor.session.projectAssemblyState;
+      final state = editor.session.projectAssemblyState;
       if (state != null) {
         for (joint in state.jointCoordinates) {
           if (joint.joint == axis) return joint.value;
@@ -187,24 +189,24 @@ class PrinterPreviewAcceptanceTests {
       }
       return null;
     }
-    var design = at(),
-      cold = new processkit.moonraker.MoonrakerStatus.MoonrakerHeater(temperature: 20.0, target: 0.0),
-      position = [
-        30.0,
-        20.0,
-        5.0,
-        3.0
-      ];
+    final design = at();
+    final cold = processkit.moonraker.MoonrakerStatus.MoonrakerHeater(temperature: 20.0, target: 0.0);
+    final position = [
+      30.0,
+      20.0,
+      5.0,
+      3.0
+    ];
     check(design != null, "the printer's X axis has a pose");
     editor.startPrinterMirror();
-    var follow = editor.printerLink.onStatus;
+    final follow = editor.printerLink.onStatus;
     if (follow != null) {
-      follow(new processkit.moonraker.MoonrakerStatus("printing", "part.gcode", 0.5, position, 0.0,
+      follow(processkit.moonraker.MoonrakerStatus("printing", "part.gcode", 0.5, position, 0.0,
         0.0,
         position, cold, cold, ""));
     }
     check(editor.mirrorPrinter && at() != design, "the model follows the machine");
-    var again = new haxeon.ui.core.CommandRegistry();
+    final again = haxeon.ui.core.CommandRegistry();
     app.editor.commands.MachiningCommands.register(again, editor);
     check(again.execute("printer.mirror") && !editor.mirrorPrinter && at() == design,
       "ending the mirror puts the design pose back");

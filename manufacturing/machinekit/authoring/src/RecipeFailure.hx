@@ -12,6 +12,6 @@ internal class RecipeFailure extends Exception {
 
   public function new(code:String, id:String, message:String) {
     super(message);
-    issue = new ComponentDiagnostic(code, id, message);
+    issue = ComponentDiagnostic(code, id, message);
   }
 }

@@ -13,25 +13,25 @@ class HxonFaceSupport {
 
   public static function recipe(normal:Vector, name:Null<String>, position:String,
       explicitPosition:Bool):SelectionRecipe {
-    if (name == null) return new SelectionRecipe("face", "plane", normal, position, normal);
-    if (explicitPosition) throw new ParametricError("Choose either face_name or face_position");
+    if (name == null) return SelectionRecipe("face", "plane", normal, position, normal);
+    if (explicitPosition) throw ParametricError("Choose either face_name or face_position");
     DocumentHxon.requireStableName(name);
-    return new SelectionRecipe("face", "plane", normal, "all", normal, 1, 0.000001, name);
+    return SelectionRecipe("face", "plane", normal, "all", normal, 1, 0.000001, name);
   }
 
   public function new(doc:DocumentHxon, index:Int, xDirection:(Vector) -> Vector) {
     final shape = doc.result();
     if (index < 0
       || index >= shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      throw new ParametricError("Select a face again");
+      throw ParametricError("Select a face again");
     }
     final face = shape.subshape(CadKit.ShapeKind.Face, index);
     defer face.close();
-    if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw new ParametricError("Select a flat face");
+    if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw ParametricError("Select a flat face");
     normal = Vector.fromNative(face.faceNormal()).normalized();
     name = shape.elementName(CadKit.ShapeKind.Face, index);
     final selection = recipe(normal, name, "max", false);
-    plane = FaceWorkplane.resolve(shape, selection, xDirection(normal), 0, false, new EvaluationContext(doc.document));
+    plane = FaceWorkplane.resolve(shape, selection, xDirection(normal), 0, false, EvaluationContext(doc.document));
   }
 
   public function fields():String

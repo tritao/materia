@@ -22,10 +22,10 @@ class HobberLayoutProjectTests {
   }
 
   static function layout(session:ProjectDocumentSession):InstanceElement {
-    var recipe = session.recipeDocument;
+    final recipe = session.recipeDocument;
     if (recipe == null) throw "the hobber project has no recipe document";
     for (element in recipe.allElements()) {
-      var identity = element.property("machinekit.occurrence");
+      final identity = element.property("machinekit.occurrence");
       if (element.kind == "instance" && identity != null && identity.value == OCCURRENCE) {
         return cast(element,
           InstanceElement);
@@ -35,9 +35,9 @@ class HobberLayoutProjectTests {
   }
 
   static function snapshot(session:ProjectDocumentSession, id:String):String {
-    var found = session.scene.object("project:" + id);
+    final found = session.scene.object("project:" + id);
     if (found == null) throw 'the scene has no "$id"';
-    var object:EditorSceneObject = found;
+    final object:EditorSceneObject = found;
     return Present.of(object.meshSnapshot);
   }
 
@@ -54,22 +54,23 @@ class HobberLayoutProjectTests {
 
   static function run():Void {
     if (!OptionalAssets.requireVallder("HobberLayoutProjectTests")) return;
-    var manifest = TestPaths.of("machines/flexspline-hobber/materia.project.hxon");
-    var generated = MateriaProjectRunner.loadProject(manifest);
+    final manifest = TestPaths.of("machines/flexspline-hobber/materia.project.hxon");
+    final generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.recipeDocument != null, "the hobber scene carries its layout recipe");
-    var session = new ProjectDocumentSession();
-    var destination = "/tmp/materia-hobber-layout-" + std.process.Environment.id() + ".materia.json";
+    final session = ProjectDocumentSession();
+    final destination = "/tmp/materia-hobber-layout-" + std.process.Environment.id() + ".materia.json";
     session.openGeneratedScene(generated.objects, manifest, generated.geometryBySnapshot, generated.assemblyDefinition,
       generated.assemblyState, generated.localCentersByDefinition, generated.metresPerUnit, generated.physical,
       generated.recipeDocument);
-    var carriage = layout(session);
+    final carriage = layout(session);
     check(carriage.resolved("xCarriageThickness") == 20 && carriage.resolved("bedRailCentre") == 220,
       "the reference layout is the default");
-    var plate = snapshot(session, OCCURRENCE), rail = snapshot(session, "machine/railXLeft");
+    final plate = snapshot(session, OCCURRENCE);
+    final rail = snapshot(session, "machine/railXLeft");
 
     session.applyRecipeEdit("Carriage thickness", () -> carriage.setTypedOverride("xCarriageThickness", 25.0));
     check(layout(session).resolved("xCarriageThickness") == 25, "the carriage thickness is edited");
-    var thicker = snapshot(session, OCCURRENCE);
+    final thicker = snapshot(session, OCCURRENCE);
     check(thicker != plate, "a thicker carriage is rebuilt");
     session.applyRecipeEdit("Bed rail centre", () -> layout(session).setTypedOverride("bedRailCentre", 230.0));
     check(snapshot(session, "machine/railXLeft") != rail || snapshot(session, OCCURRENCE) != thicker,
@@ -81,7 +82,7 @@ class HobberLayoutProjectTests {
     session.scene.document.redo();
     check(layout(session).resolved("bedRailCentre") == 230, "redo moves the rails again");
 
-    var before = snapshot(session, OCCURRENCE);
+    final before = snapshot(session, OCCURRENCE);
     var refused:Null<String> = null;
     try {
       session.applyRecipeEdit("Bed rail centre", () -> layout(session).setTypedOverride("bedRailCentre", 400.0));
@@ -97,7 +98,7 @@ class HobberLayoutProjectTests {
     check(std.fs.Files.readText(destination).unwrap().contains("recipeDocument"),
       "the saved project keeps the layout recipe");
     session.open(destination);
-    var reopened = layout(session);
+    final reopened = layout(session);
     check(reopened.resolved("xCarriageThickness") == 25 && reopened.resolved("bedRailCentre") == 230,
       "the reopened project keeps its layout overrides");
     check(snapshot(session, OCCURRENCE) == before, "the reopened machine is the edited one");

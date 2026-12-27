@@ -35,8 +35,8 @@ import haxeon.ui.widgets.text.Text;
 import std.Observable;
 
 class SheetState implements Observable implements Disposable {
-  public final cache = new SheetCache();
-  public final canvas = new PaperSheetCanvasState();
+  public final cache = SheetCache();
+  public final canvas = PaperSheetCanvasState();
   public function new() {}
   public function dispose():Void canvas.dispose();
 }
@@ -53,7 +53,7 @@ class SheetCache {
     if (previous == plan && current != null && current.id == id) return current;
     final result = switch Sheets.compose(plan, id) {
       case Ok(sheet): sheet;
-      case Err(reason): throw new Exception('Could not compose sheet #$id: $reason');
+      case Err(reason): throw Exception('Could not compose sheet #$id: $reason');
     };
     previous = plan;
     cached = result;
@@ -72,45 +72,39 @@ struct SheetView implements View {
   /** Tried in order after the scale in the sheet's form, until the plan fits the paper. */
   static final SCALES = [50, 75, 100, 125, 150, 200, 250, 500, 1000, 2000, 5000];
 
-  final editor:ArchitectureSession;
-  final id:String;
-
-  public function new(editor:ArchitectureSession, id:String) {
-    this.editor = editor;
-    this.id = id;
-  }
+  public function new(final editor:ArchitectureSession, final id:String) {}
 
   public function build(context:BuildContext):ViewRoot {
-    final layers = [new StackChild("canvas", new SheetCanvas(editor, id), 0.0, 0.0, 0, LayoutAxis.grow(),
+    final layers = [StackChild("canvas", SheetCanvas(editor, id), 0.0, 0.0, 0, LayoutAxis.grow(),
       LayoutAxis.grow())];
     final sheet = editor.plan.binding.value.sheet.find(s -> s.header.id == id);
     if (sheet != null && sheet.viewport.length == 0) {
-      layers.push(new StackChild("empty",
+      layers.push(StackChild("empty",
         ViewportOverlayCard.cornerLayer("empty-sheet", prompt(context.theme.tokens), LayoutAlignmentX.Center,
         LayoutDistribution.Center), 0.0, 0.0, 1, LayoutAxis.grow(), LayoutAxis.grow()));
     }
-    return new Stack(layers).build(context);
+    return Stack(layers).build(context);
   }
 
   function prompt(tokens:ThemeTokens):View {
     final level = editor.plan.levels[editor.floorIndex];
-    final actions = new LayoutStyle {
+    final actions = LayoutStyle {
       width = LayoutAxis.grow(),
       childGap = 8,
       rowGap = 6,
       wrapMode = LayoutWrapMode.Wrap
     };
     return ViewportOverlayCard.card([
-      new Keyed("title", new Text("This sheet is empty", null, tokens.textPrimary)),
-      new Keyed("help", new Text("Start with the plan of " + level.label
+      Keyed("title", Text("This sheet is empty", null, tokens.textPrimary)),
+      Keyed("help", Text("Start with the plan of " + level.label
         + ", or create sheets with every floor plan, the elevations and a section. Other views are under Place a view in the Inspector.",
         null, tokens.textSecondary,
         TextStyleOverride.paragraph(TextWrap.Word))),
-      new Keyed("actions", new Row([
-        new Keyed("place", new Button("Place active plan", null, () -> placePlan(), null, ButtonVariant.Primary)),
-        new Keyed("set", new Button("Create drawing set", null, () -> editor.sheets.addSet(editor)))
+      Keyed("actions", Row([
+        Keyed("place", Button("Place active plan", null, () -> placePlan(), null, ButtonVariant.Primary)),
+        Keyed("set", Button("Create drawing set", null, () -> editor.sheets.addSet(editor)))
       ], actions))
-    ], tokens, LayoutAxis.grow(0, 340, 1, 0), new Insets(16.0, 14.0, 16.0, 14.0), 10.0, 1.0, 1.0);
+    ], tokens, LayoutAxis.grow(0, 340, 1, 0), Insets(16.0, 14.0, 16.0, 14.0), 10.0, 1.0, 1.0);
   }
 
   /** Places the active level at the form's scale, or at the next smaller standard one that fits the paper. */
@@ -134,17 +128,12 @@ struct SheetView implements View {
 
 /** Architectural sheet canvas delegating paper framing, pan/zoom, and viewport drag to `PaperSheetCanvas`. */
 private struct SheetCanvas implements Stateful<SheetState> {
-  public static final Kind = new StyleType("architecture-sheet");
-  final editor:ArchitectureSession;
-  final id:String;
+  public static final Kind = StyleType("architecture-sheet");
 
-  public function new(editor:ArchitectureSession, id:String) {
-    this.editor = editor;
-    this.id = id;
-  }
+  public function new(final editor:ArchitectureSession, final id:String) {}
 
   public function kind():StyleType return Kind;
-  public function createState(context:BuildContext):SheetState return new SheetState();
+  public function createState(context:BuildContext):SheetState return SheetState();
 
   public function body(context:BuildContext, state:SheetState):ViewRoot {
     final plan = editor.plan;

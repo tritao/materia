@@ -30,12 +30,12 @@ class RobotRecording implements RobotRecordingSink {
   public function recordCommand(command:RobotCommand, robotId:RobotId = ""):Void {
     switch command {
       case JointTargets(targets, expiryNs):
-        var copy = RobotCommand.JointTargets(JointTarget.copyBatch(targets), expiryNs);
+        final copy = RobotCommand.JointTargets(JointTarget.copyBatch(targets), expiryNs);
         commands.push(copy);
         events.push(RobotRecordingEvent.Command(copy));
         append(RobotRecordingEvent.Command(copy), robotId);
       case ExecutionPlan(plan):
-        var copy = RobotCommand.ExecutionPlan(plan.copy());
+        final copy = RobotCommand.ExecutionPlan(plan.copy());
         commands.push(copy);
         events.push(RobotRecordingEvent.Command(copy));
         append(RobotRecordingEvent.Command(copy), robotId);
@@ -47,26 +47,26 @@ class RobotRecording implements RobotRecordingSink {
   }
 
   public function recordSnapshot(snapshot:RobotSnapshot):Void {
-    var copy = copyRobotSnapshot(snapshot);
+    final copy = copyRobotSnapshot(snapshot);
     snapshots.push(copy);
     events.push(RobotRecordingEvent.RobotSnapshot(copyRobotSnapshot(copy)));
     append(RobotRecordingEvent.RobotSnapshot(copyRobotSnapshot(copy)), copy.id);
   }
 
   public function recordFault(fault:RobotFault):Void {
-    var copy = new RobotFault(fault.id, fault.code, fault.message, fault.fatal);
+    final copy = RobotFault(fault.id, fault.code, fault.message, fault.fatal);
     faults.push(copy);
-    events.push(RobotRecordingEvent.Fault(new RobotFault(copy.id, copy.code, copy.message, copy.fatal)));
-    append(RobotRecordingEvent.Fault(new RobotFault(copy.id, copy.code, copy.message, copy.fatal)), copy.id);
+    events.push(RobotRecordingEvent.Fault(RobotFault(copy.id, copy.code, copy.message, copy.fatal)));
+    append(RobotRecordingEvent.Fault(RobotFault(copy.id, copy.code, copy.message, copy.fatal)), copy.id);
   }
 
   public function recordWorld(snapshot:WorldSnapshot):Void {
-    var source = new Map<RobotId, RobotSnapshot>();
+    final source = Map<RobotId, RobotSnapshot>();
     for (id in snapshot.robotIds()) {
-      var robot = snapshot.robot(id);
+      final robot = snapshot.robot(id);
       if (robot != null) source.set(id, robot);
     }
-    var copy = new WorldSnapshot(snapshot.sequence,
+    final copy = WorldSnapshot(snapshot.sequence,
       snapshot.topologyRevision,
       snapshot.sourceTimestampNs,
       source,
@@ -77,7 +77,7 @@ class RobotRecording implements RobotRecordingSink {
   }
 
   public function recordSensor(robotId:RobotId, sensor:SensorFrame):Void {
-    var copy = sensor.copy();
+    final copy = sensor.copy();
     events.push(RobotRecordingEvent.Sensor(robotId, copy));
     append(RobotRecordingEvent.Sensor(robotId, copy.copy()), robotId);
   }
@@ -101,7 +101,7 @@ class RobotRecording implements RobotRecordingSink {
 
   public function recordChannel(robotId:RobotId, name:String, payload:Any):Void {
     if (name == null || name == "" || payload == null) throw "Recording channel requires a name and payload";
-    var event = RobotRecordingEvent.Channel(robotId, name, payload);
+    final event = RobotRecordingEvent.Channel(robotId, name, payload);
     events.push(event);
     append(event, robotId);
   }
@@ -122,7 +122,7 @@ class RobotRecording implements RobotRecordingSink {
     return world.subscribe(recordEvent);
   }
 
-  public static function copyRobotSnapshot(value:RobotSnapshot):RobotSnapshot return new RobotSnapshot(value.id,
+  public static function copyRobotSnapshot(value:RobotSnapshot):RobotSnapshot return RobotSnapshot(value.id,
     value.sourceSequence,
     value.sourceTimestampNs,
     value.positions.toArray(),
@@ -172,7 +172,7 @@ class RobotRecording implements RobotRecordingSink {
       case _:
         // Event-specific fields remain zero when the source contract has none.
     }
-    entries.push(new RobotRecordingEntry(nextOrdinal, robotId, event, sequence, timestamp, clock));
+    entries.push(RobotRecordingEntry(nextOrdinal, robotId, event, sequence, timestamp, clock));
     nextOrdinal = Int64.add(nextOrdinal, Int64.ofInt(1));
   }
 
@@ -187,7 +187,7 @@ class RobotRecording implements RobotRecordingSink {
       case RobotSnapshot(value):
         snapshots.push(copyRobotSnapshot(value));
       case Fault(value):
-        faults.push(new RobotFault(value.id, value.code, value.message, value.fatal));
+        faults.push(RobotFault(value.id, value.code, value.message, value.fatal));
       case World(value):
         worlds.push(value);
       case ProcessEvent(value):

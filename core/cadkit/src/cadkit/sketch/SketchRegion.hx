@@ -8,21 +8,17 @@ package cadkit.sketch;
 class SketchRegion {
   /** `r.` and the entities of the outer boundary, then the holes' after `|`; stable under dimension edits. */
   public var name:String;
-  public final area:Float;
   /** A point strictly inside the region, in sketch coordinates. */
   public final insideX:Float;
-  public final insideY:Float;
   /** Curves crossed by a ray from the inside point to infinity: odd for what an even-odd fill would fill. */
   public final crossings:Int;
   /** Outer boundary first, then each hole, in walking order (the outer counterclockwise, holes clockwise). */
   public final pieces:Array<SketchRegionPiece>;
 
-  public function new(name:String, area:Float, insideX:Float, insideY:Float, crossings:Int,
+  public function new(name:String, public final area:Float, insideX:Float, public final insideY:Float, crossings:Int,
       pieces:Array<SketchRegionPiece>) {
     this.name = name;
-    this.area = area;
     this.insideX = insideX;
-    this.insideY = insideY;
     this.crossings = crossings;
     this.pieces = pieces;
   }
@@ -33,7 +29,7 @@ class SketchRegion {
 
   /** The pieces of each loop: the outer boundary at index 0, then the holes. */
   public function loops():Array<Array<SketchRegionPiece>> {
-    var result:Array<Array<SketchRegionPiece>> = [];
+    final result:Array<Array<SketchRegionPiece>> = [];
     for (piece in pieces) {
       while (result.length <= piece.loop)
         result.push([]);

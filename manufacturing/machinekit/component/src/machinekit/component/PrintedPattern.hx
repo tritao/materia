@@ -33,42 +33,45 @@ class PrintedPatterns {
       ax:Array<Float>,
       ay:Array<Float>,
       az:Array<Float>):AssemblyFrame {
-    var m00 = ax[0],
-      m10 = ax[1],
-      m20 = ax[2],
-      m01 = ay[0],
-      m11 = ay[1],
-      m21 = ay[2],
-      m02 = az[0],
-      m12 = az[1],
-      m22 = az[2];
-    var trace = m00 + m11 + m22;
-    var qx = 0.0, qy = 0.0, qz = 0.0, qw = 1.0;
+    final m00 = ax[0];
+    final m10 = ax[1];
+    final m20 = ax[2];
+    final m01 = ay[0];
+    final m11 = ay[1];
+    final m21 = ay[2];
+    final m02 = az[0];
+    final m12 = az[1];
+    final m22 = az[2];
+    final trace = m00 + m11 + m22;
+    var qx = 0.0;
+    var qy = 0.0;
+    var qz = 0.0;
+    var qw = 1.0;
     if (trace > 0) {
-      var s = 2 * Math.sqrt(trace + 1);
+      final s = 2 * Math.sqrt(trace + 1);
       qw = s / 4;
       qx = (m21 - m12) / s;
       qy = (m02 - m20) / s;
       qz = (m10 - m01) / s;
     } else if (m00 > m11 && m00 > m22) {
-      var s = 2 * Math.sqrt(1 + m00 - m11 - m22);
+      final s = 2 * Math.sqrt(1 + m00 - m11 - m22);
       qw = (m21 - m12) / s;
       qx = s / 4;
       qy = (m01 + m10) / s;
       qz = (m02 + m20) / s;
     } else if (m11 > m22) {
-      var s = 2 * Math.sqrt(1 + m11 - m00 - m22);
+      final s = 2 * Math.sqrt(1 + m11 - m00 - m22);
       qw = (m02 - m20) / s;
       qx = (m01 + m10) / s;
       qy = s / 4;
       qz = (m12 + m21) / s;
     } else {
-      var s = 2 * Math.sqrt(1 + m22 - m00 - m11);
+      final s = 2 * Math.sqrt(1 + m22 - m00 - m11);
       qw = (m10 - m01) / s;
       qx = (m02 + m20) / s;
       qy = (m12 + m21) / s;
       qz = s / 4;
     }
-    return new AssemblyFrame(x, y, z, qx, qy, qz, qw);
+    return AssemblyFrame(x, y, z, qx, qy, qz, qw);
   }
 }

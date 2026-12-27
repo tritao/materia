@@ -28,16 +28,16 @@ class ManipulatorServoTests extends MotionKitTestSupport {
   }
 
   public function testManipulatorServo():Void {
-    var fixture = buildContractArmFixture();
-    var arm = fixture.arm;
-    var servo = new ManipulatorServo(arm, 1e-3);
-    var q = [0.3, -0.8, 1.1, -0.5, 0.4, 0.2];
-    var twist = new Twist6(0.05, -0.02, 0.03, 0.1, -0.05, 0.08);
-    var unlimited = [for (_ in 0...6) Math.POSITIVE_INFINITY];
+    final fixture = buildContractArmFixture();
+    final arm = fixture.arm;
+    final servo = ManipulatorServo(arm, 1e-3);
+    final q = [0.3, -0.8, 1.1, -0.5, 0.4, 0.2];
+    final twist = Twist6(0.05, -0.02, 0.03, 0.1, -0.05, 0.08);
+    final unlimited = [for (_ in 0...6) Math.POSITIVE_INFINITY];
 
     // Far from every bound it is the damped least-squares step at the same damping.
-    var free = servo.step(q, twist, 0.01, unlimited);
-    var expected = LinearAlgebra.dampedStep(arm.tcpJacobian(q),
+    final free = servo.step(q, twist, 0.01, unlimited);
+    final expected = LinearAlgebra.dampedStep(arm.tcpJacobian(q),
       6,
       6,
       [for (i in 0...6) i],
@@ -53,8 +53,8 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     }
 
     // Velocity limits hold exactly.
-    var fast = new Twist6(2.0, -1.0, 1.5, 3.0, -2.0, 2.5);
-    var capped = servo.step(q, fast, 0.01, [for (_ in 0...6) 0.5]);
+    final fast = Twist6(2.0, -1.0, 1.5, 3.0, -2.0, 2.5);
+    final capped = servo.step(q, fast, 0.01, [for (_ in 0...6) 0.5]);
     for (joint in 0...6) {
       check(Math.abs(capped.velocity[joint]) <= 0.5 + 1e-12,
         "servo velocities stay within their limits");
@@ -63,15 +63,15 @@ class ManipulatorServoTests extends MotionKitTestSupport {
 
     // Turning the whole arm about the base axis (the tool twist v = ω × p, ω = z) is the base joint's
     // own motion; a steady turn drives it into its +2π stop and holds it there.
-    var state = q.copy();
+    final state = q.copy();
     var crossed = false;
     for (_ in 0...1200) {
-      var tcp = arm.tcpPose(state).translation();
-      var yaw = new Twist6(-tcp.y, tcp.x, 0.0, 0.0, 0.0, 1.0);
-      var tick = servo.step(state, yaw, 0.01, [for (_ in 0...6) 2.0]);
+      final tcp = arm.tcpPose(state).translation();
+      final yaw = Twist6(-tcp.y, tcp.x, 0.0, 0.0, 0.0, 1.0);
+      final tick = servo.step(state, yaw, 0.01, [for (_ in 0...6) 2.0]);
       for (joint in 0...6) {
         state[joint] += tick.velocity[joint] * 0.01;
-        var limits = arm.group.limitsOf(joint);
+        final limits = arm.group.limitsOf(joint);
         if (state[joint] > limits.upper + 1e-12 || state[joint] < limits.lower - 1e-12) crossed = true;
       }
     }
@@ -79,11 +79,11 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     near(state[0], 2.0 * Math.PI, "the base joint ends on its stop", 1e-9);
 
     // With a limit gain the base slows into its stop instead of arriving in one tick.
-    var soft = q.copy();
+    final soft = q.copy();
     for (_ in 0...1200) {
-      var tcp = arm.tcpPose(soft).translation();
-      var tick = servo.step(soft,
-        new Twist6(-tcp.y, tcp.x, 0.0, 0.0, 0.0, 1.0),
+      final tcp = arm.tcpPose(soft).translation();
+      final tick = servo.step(soft,
+        Twist6(-tcp.y, tcp.x, 0.0, 0.0, 0.0, 1.0),
         0.01,
         [for (_ in 0...6) 2.0],
         1000,
@@ -94,7 +94,7 @@ class ManipulatorServoTests extends MotionKitTestSupport {
       "a limit gain slows the base into its stop without touching it");
 
     // A QP that runs out of iterations falls back to the clamped damped step, still within limits.
-    var starved = servo.step(q, fast, 0.01, [for (_ in 0...6) 0.5], 1);
+    final starved = servo.step(q, fast, 0.01, [for (_ in 0...6) 0.5], 1);
     if (starved.fallback) {
       for (joint in 0...6) {
         check(Math.abs(starved.velocity[joint]) <= 0.5 + 1e-12,
@@ -106,26 +106,27 @@ class ManipulatorServoTests extends MotionKitTestSupport {
 
   /** Servoing through short plans, on the plan-executing runtime and on the virtual device. */
   public function testServoPlans():Void {
-    var fixture = buildContractArmFixture();
+    final fixture = buildContractArmFixture();
     for (joint in fixture.model.joints) {
       joint.limits.velocity = 2.0;
       joint.limits.maxAcceleration = 4.0;
     }
-    var velocity = [for (_ in 0...6) 0.5], acceleration = [for (_ in 0...6) 1.2];
+    final velocity = [for (_ in 0...6) 0.5];
+    final acceleration = [for (_ in 0...6) 1.2];
     velocity[1] = 9.0;
     acceleration[1] = 9.0;
-    var caps = new ServoPlanOptions(Int64.ofInt(1), Int64.ofInt(1), 0.02, acceleration,
+    final caps = ServoPlanOptions(Int64.ofInt(1), Int64.ofInt(1), 0.02, acceleration,
       velocity);
     velocity[0] = 8.0;
     acceleration[0] = 8.0;
-    var plan = new motionkit.robot.ServoPlan(caps, fixture.arm, 6);
+    final plan = motionkit.robot.ServoPlan(caps, fixture.arm, 6);
     near(plan.velocityLimits[0], 0.5, "servo planning caps own their caller arrays", 1e-12);
     near(plan.accelerationLimits[0], 1.2 * 0.999, "servo ramps retain the explicit planning acceleration", 1e-12);
     near(plan.velocityLimits[1], 2.0, "servo planning caps cannot exceed hardware velocity", 1e-12);
     near(plan.accelerationLimits[1], 4.0 * 0.999, "servo planning caps cannot exceed hardware acceleration", 1e-12);
-    throws(() -> new ServoPlanOptions(Int64.ofInt(1), Int64.ofInt(1), 0.02, null, [0.0]),
+    throws(() -> ServoPlanOptions(Int64.ofInt(1), Int64.ofInt(1), 0.02, null, [0.0]),
       "servo planning caps reject nonpositive values");
-    throws(() -> new motionkit.robot.ServoPlan(new ServoPlanOptions(Int64.ofInt(1),
+    throws(() -> motionkit.robot.ServoPlan(ServoPlanOptions(Int64.ofInt(1),
       Int64.ofInt(1), 0.02, null, [0.5]), fixture.arm, 6), "servo planning caps reject another group's count");
     for (virtual in [false, true]) servoPlanTrial(virtual);
     // A coarse rest threshold must not turn the last braking remainder into
@@ -134,73 +135,75 @@ class ManipulatorServoTests extends MotionKitTestSupport {
   }
 
   function servoPlanTrial(virtual:Bool, restVelocity:Float = 1e-4):Void {
-    var label = virtual ? "virtual device" : "plan runtime";
-    var fixture = buildContractArmFixture();
+    final label = virtual ? "virtual device" : "plan runtime";
+    final fixture = buildContractArmFixture();
     for (joint in fixture.model.joints) {
       joint.limits.velocity = 2.0;
       joint.limits.maxAcceleration = 4.0;
     }
     fixture.model.joints[0].limits.upper = 1.2;
-    var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
-    blueprint.addChannel(new robotkit.execution.ProcessChannelDeclaration("servo.output",
+    final blueprint = RobotRuntimeCompiler.compile(fixture.model, robotkit.profile.RobotProfile());
+    blueprint.addChannel(robotkit.execution.ProcessChannelDeclaration("servo.output",
       robotkit.execution.ProcessEventValue.Digital(false)));
-    blueprint.addChannel(new robotkit.execution.ProcessChannelDeclaration("servo.rate",
+    blueprint.addChannel(robotkit.execution.ProcessChannelDeclaration("servo.rate",
       robotkit.execution.ProcessEventValue.Analog(0)));
-    blueprint.addChannel(new robotkit.execution.ProcessChannelDeclaration("servo.voltage",
+    blueprint.addChannel(robotkit.execution.ProcessChannelDeclaration("servo.voltage",
       robotkit.execution.ProcessEventValue.Analog(0)));
-    var harness = new SimulationHarness(0.01);
+    final harness = SimulationHarness(0.01);
     var options:Null<VirtualDeviceOptions> = null;
     if (virtual) {
-      options = new VirtualDeviceOptions();
+      options = VirtualDeviceOptions();
       // 1e-4 rad steps: up to 2 rad/s fits the default 40 kHz step clock.
       options.stepsPerUnit = [for (_ in 0...6) 10000.0];
       processkit.simulation.VirtualWelderSupply.configure(options, blueprint,
         {arc: "servo.output", wireSpeed: "servo.rate", voltage: "servo.voltage"}, 0.88);
     }
-    var runtime = harness.simulation.addRobot(blueprint, null, options);
+    final runtime = harness.simulation.addRobot(blueprint, null, options);
     if (virtual) harness.simulation.setVirtualDeviceInput(0, 1, 0, 1.0);
     var tick = 0;
     for (_ in 0...20) harness.step(Int64.ofInt(++tick));
-    var robot = new SimulatedRobot('servo-plans-$virtual',
+    final robot = SimulatedRobot('servo-plans-$virtual',
       runtime,
       fixture.model.name,
       [for (link in fixture.model.links) link.name],
       [for (joint in fixture.model.joints) joint.name]);
-    var arm = fixture.arm;
+    final arm = fixture.arm;
     function positions():Array<Float> return [for (i in 0...6) robot.snapshot().positions.get(i)];
-    var model = Int64.ofInt(blueprint.revision), calibration = Int64.ofInt(blueprint.calibrationRevision);
+    final model = Int64.ofInt(blueprint.revision);
+    final calibration = Int64.ofInt(blueprint.calibrationRevision);
 
-    var quantumStart = virtual ? 1e-4 : 1e-9;
+    final quantumStart = virtual ? 1e-4 : 1e-9;
     // Reach the start with one rest-to-rest quintic (the virtual device takes plans only).
-    var from = positions();
-    var start = [0.3, -0.8, 1.1, -0.5, 0.4, 0.2];
-    var span = 2.0;
-    var coefficients = [for (j in 0...6) {
-      var d = start[j] - from[j];
+    final from = positions();
+    final start = [0.3, -0.8, 1.1, -0.5, 0.4, 0.2];
+    final span = 2.0;
+    final coefficients = [for (j in 0...6) {
+      final d = start[j] - from[j];
       [from[j], 0.0, 0.0, 10.0 * d / Math.pow(span, 3), -15.0 * d / Math.pow(span, 4), 6.0 * d / Math.pow(span, 5)];
     }];
-    var zero = [for (_ in 0...6) 0.0];
-    robot.submit(RobotCommand.ExecutionPlan(new ExecutionPlanSubmission(Int64.ofInt(1),
+    final zero = [for (_ in 0...6) 0.0];
+    robot.submit(RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1),
       model,
       calibration,
       1,
       from,
       zero,
       zero,
-      [new TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(span * 1e9), coefficients)])));
+      [TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(span * 1e9), coefficients)])));
     for (_ in 0...260) harness.step(Int64.ofInt(++tick));
     for (j in 0...6) near(positions()[j], start[j], '$label: the arm reaches its start (joint $j)', 2.0 * quantumStart);
 
-    var lead = 0.04;
-    var session = new ServoSession(robot, arm, 0.01, 1e-3, restVelocity,
-      new ServoPlanOptions(model, calibration, lead));
-    var ms = Int64.ofInt(1000000);
-    var accel = 4.0, dt = 0.01;
+    final lead = 0.04;
+    final session = ServoSession(robot, arm, 0.01, 1e-3, restVelocity,
+      ServoPlanOptions(model, calibration, lead));
+    final ms = Int64.ofInt(1000000);
+    final accel = 4.0;
+    final dt = 0.01;
     // Joint motion is judged from the measured positions: second differences bound the acceleration.
-    var quantum = virtual ? 2e-4 : 1e-9;
-    var trace:Array<Array<Float>> = [positions()];
+    final quantum = virtual ? 2e-4 : 1e-9;
+    final trace:Array<Array<Float>> = [positions()];
     // Source time of each traced sample: a device may report the same sample on two ticks.
-    var stamps:Array<Float> = [Int64.toFloat(robot.snapshot().sourceTimestampNs) * 1e-9];
+    final stamps:Array<Float> = [Int64.toFloat(robot.snapshot().sourceTimestampNs) * 1e-9];
     var sequence = 0;
     function advance():Void {
       harness.step(Int64.ofInt(++tick));
@@ -212,13 +215,13 @@ class ManipulatorServoTests extends MotionKitTestSupport {
         check(session.command(refresh, ++sequence, session.nowNs() + ms * 100) == null,
           '$label: a fresh command is accepted');
       }
-      var result = session.update();
+      final result = session.update();
       advance();
       return result;
     }
-    var hold = new Twist6(0, 0, 0, 0, 0, 0);
-    var controlledStart = positions();
-    var evaluated:Array<{q:Array<Float>, ahead:Float, period:Float}> = [];
+    final hold = Twist6(0, 0, 0, 0, 0, 0);
+    final controlledStart = positions();
+    final evaluated:Array<{q:Array<Float>, ahead:Float, period:Float}> = [];
     check(session.follow((q, ahead, period) -> {
       evaluated.push({q: q.copy(), ahead: ahead, period: period});
       q[0] = 999;
@@ -227,7 +230,8 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     session.update();
     advance();
     check(evaluated.length >= 2, '$label: each queued chunk evaluates its own controller');
-    var firstControlled = evaluated[0], lastControlled = evaluated[evaluated.length - 1];
+    final firstControlled = evaluated[0];
+    final lastControlled = evaluated[evaluated.length - 1];
     check(firstControlled.ahead == 0 && lastControlled.ahead >= dt,
       '$label: queued controller references account for execution lead');
     for (joint in 0...6) {
@@ -235,7 +239,7 @@ class ManipulatorServoTests extends MotionKitTestSupport {
         '$label: callback state copies preserve the queued arm state (joint $joint)', 2.0 * quantumStart);
     }
     check(lastControlled.period == dt, '$label: callbacks receive the bounded control period');
-    var evaluatedBeforeStop = evaluated.length;
+    final evaluatedBeforeStop = evaluated.length;
     session.stop();
     for (_ in 0...10) {
       session.update();
@@ -243,8 +247,8 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     }
     check(evaluated.length == evaluatedBeforeStop, '$label: stopping releases the controller before braking');
     function boardReading():processkit.tool.WeldSensor.WeldReading {
-      var sample = harness.simulation.virtualDeviceSensor(0, 0);
-      var header = sample.get_sample();
+      final sample = harness.simulation.virtualDeviceSensor(0, 0);
+      final header = sample.get_sample();
       return processkit.tool.WeldSensor.reading([for (i in 0...header.get_value_count()) sample.get_values(i)]);
     }
     function outputOn():Bool return virtual ? boardReading().arc : switch runtime.channelValue("servo.output") {
@@ -255,18 +259,18 @@ class ManipulatorServoTests extends MotionKitTestSupport {
       '$label: output stream starts from a live command');
     var invalidRejected = false;
     try session.queueEvents([
-      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.output",
+      robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.output",
         robotkit.execution.ProcessEventValue.Digital(true)),
-      new robotkit.execution.ProcessTimedEvent(ms * 10, "servo.rate",
+      robotkit.execution.ProcessTimedEvent(ms * 10, "servo.rate",
         robotkit.execution.ProcessEventValue.Analog(8))
     ]) catch (_:Exception) invalidRejected = true;
     check(invalidRejected, '$label: a batch outside the next chunk is rejected before any output is queued');
-    var queued = [
-      new robotkit.execution.ProcessTimedEvent(ms * 5, "servo.output",
+    final queued = [
+      robotkit.execution.ProcessTimedEvent(ms * 5, "servo.output",
         robotkit.execution.ProcessEventValue.Digital(true)),
-      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.rate",
+      robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.rate",
         robotkit.execution.ProcessEventValue.Analog(3.5)),
-      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.voltage",
+      robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.voltage",
         robotkit.execution.ProcessEventValue.Analog(19.2))
     ];
     session.queueEvents(queued);
@@ -280,22 +284,22 @@ class ManipulatorServoTests extends MotionKitTestSupport {
         case _: false;
       }, '$label: the accepted servo chunk executes its analog output');
     session.queueEvents([
-      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.rate",
+      robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.rate",
         robotkit.execution.ProcessEventValue.Analog(0)),
-      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.output",
+      robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.output",
         robotkit.execution.ProcessEventValue.Digital(false))
     ]);
     for (_ in 0...10) tickOnce(hold);
     check(!outputOn(), '$label: a later chunk changes an output while keeping the same motion owner');
     if (!virtual) {
-      var outputRecords = runtime.pollEvents();
+      final outputRecords = runtime.pollEvents();
       check(!outputRecords.overflow && outputRecords.events.length == 5,
         '$label: output records fire once, without replay on subsequent chunks');
       check(outputRecords.events[3].channel == "servo.rate" && outputRecords.events[4].channel == "servo.output",
         '$label: equal-time outputs retain the owner ordering when executed');
     }
     session.queueEvents([
-      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.output",
+      robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.output",
         robotkit.execution.ProcessEventValue.Digital(true))
     ]);
     session.stop();
@@ -306,11 +310,14 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     check(!outputOn(), '$label: stopping discards unsubmitted outputs');
     // Second differences over distinct samples, on the samples' own clock.
     function worstAcceleration(startIndex:Int):Float {
-      var distinct = [for (i in startIndex...trace.length) if (i == startIndex || stamps[i] > stamps[i - 1]) i];
+      final distinct = [for (i in startIndex...trace.length) if (i == startIndex || stamps[i] > stamps[i - 1]) i];
       var worst = 0.0;
       for (k in 2...distinct.length) {
-        var a = distinct[k - 2], b = distinct[k - 1], c = distinct[k];
-        var h1 = stamps[b] - stamps[a], h2 = stamps[c] - stamps[b];
+        final a = distinct[k - 2];
+        final b = distinct[k - 1];
+        final c = distinct[k];
+        final h1 = stamps[b] - stamps[a];
+        final h2 = stamps[c] - stamps[b];
         for (j in 0...6) {
           worst = Math.max(worst,
             Math.abs(2.0 * ((trace[c][j] - trace[b][j]) / h2 - (trace[b][j] - trace[a][j]) / h1) / (h1 + h2)));
@@ -329,7 +336,7 @@ class ManipulatorServoTests extends MotionKitTestSupport {
       return worst;
     }
     function still(count:Int):Bool {
-      var last = trace.length - 1;
+      final last = trace.length - 1;
       for (i in (last - count)...last) {
         for (j in 0...6) {
           if (Math.abs(trace[i + 1][j] - trace[i][j])
@@ -340,20 +347,21 @@ class ManipulatorServoTests extends MotionKitTestSupport {
       }
       return true;
     }
-    var slack = accel + 2.0 * quantum / (dt * dt);
+    final slack = accel + 2.0 * quantum / (dt * dt);
 
     // Stream 5 cm/s along x for 1.5 s.
-    var pull = new Twist6(0.05, 0.0, 0.0, 0.0, 0.0, 0.0);
+    final pull = Twist6(0.05, 0.0, 0.0, 0.0, 0.0, 0.0);
     var first = trace.length - 1;
-    var samples:Array<{t:Float, x:Float, y:Float}> = [];
+    final samples:Array<{t:Float, x:Float, y:Float}> = [];
     for (i in 0...150) {
       tickOnce(pull);
       if (i >= 100) {
-        var tool = arm.tcpPose(positions()).translation();
+        final tool = arm.tcpPose(positions()).translation();
         samples.push({t: i * dt, x: tool.x, y: tool.y});
       }
     }
-    var a = samples[0], b = samples[samples.length - 1];
+    final a = samples[0];
+    final b = samples[samples.length - 1];
     near((b.x - a.x) / (b.t - a.t), 0.05, '$label: the tool moves at the streamed 5 cm/s', 0.0025);
     near((b.y - a.y) / (b.t - a.t), 0.0, '$label: the tool does not drift sideways', 0.0025);
     check(worstAcceleration(first) <= slack,
@@ -361,10 +369,11 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     check(worstSpeed(first) <= 2.0 + quantum / dt, '$label: streaming stays within the velocity limits');
 
     // The operator stops (the host keeps updating): the arm brakes to rest.
-    var peak = worstSpeed(trace.length - 2);
+    final peak = worstSpeed(trace.length - 2);
     session.stop();
     first = trace.length - 1;
-    var rested = false, ticks = 0;
+    var rested = false;
+    var ticks = 0;
     while (!rested && ticks < 200) {
       rested = session.update().atRest;
       advance();
@@ -384,8 +393,8 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     first = trace.length - 1;
     var overshoot = 0.0;
     for (_ in 0...400) {
-      var tool = arm.tcpPose(positions()).translation();
-      tickOnce(new Twist6(-tool.y * 1.5, tool.x * 1.5, 0.0, 0.0, 0.0, 1.5));
+      final tool = arm.tcpPose(positions()).translation();
+      tickOnce(Twist6(-tool.y * 1.5, tool.x * 1.5, 0.0, 0.0, 0.0, 1.5));
       overshoot = Math.max(overshoot, positions()[0] - 1.2);
     }
     check(overshoot <= quantum, '$label: the base joint never passes its stop ($overshoot)');
@@ -395,16 +404,17 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     // Last, as a device latches its stop: the host stalls mid-stream, the queue runs dry within the lead,
     // and the robot brakes every joint by itself.
     first = trace.length - 1;
-    var back = new Twist6(0.0, 0.0, -0.08, 0.0, 0.0, 0.0);
+    final back = Twist6(0.0, 0.0, -0.08, 0.0, 0.0, 0.0);
     for (_ in 0...60) tickOnce(back);
-    var moving = worstSpeed(trace.length - 2);
+    final moving = worstSpeed(trace.length - 2);
     check(moving > 0.05, '$label: the arm is moving when the host stalls ($moving rad/s)');
-    var stalledAt = trace.length - 1, stoppedAt = -1;
+    final stalledAt = trace.length - 1;
+    var stoppedAt = -1;
     for (_ in 0...100) {
       advance();
       if (stoppedAt < 0 && still(1)) stoppedAt = trace.length - 2;
     }
-    var stopSeconds = (stoppedAt - stalledAt) * dt;
+    final stopSeconds = (stoppedAt - stalledAt) * dt;
     check(stoppedAt >= 0 && stopSeconds <= lead + moving / accel + 0.04,
       '$label: a stalled host leaves the arm stopping within the lead plus v/a ($stopSeconds s)');
     check(still(40), '$label: the stalled arm stays at rest');
@@ -431,32 +441,35 @@ class ManipulatorServoTests extends MotionKitTestSupport {
    * arm to rest within its acceleration limits, and driving into a joint stop ends exactly on it.
    */
   public function testServoSession():Void {
-    var fixture = buildContractArmFixture();
+    final fixture = buildContractArmFixture();
     for (joint in fixture.model.joints) {
       joint.limits.velocity = 2.0;
       joint.limits.maxAcceleration = 4.0;
     }
     fixture.model.joints[0].limits.upper = 1.2;
-    var harness = new SimulationHarness(0.01);
-    var runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model,
-      new robotkit.profile.RobotProfile()));
-    var robot = new SimulatedRobot("servo-arm",
+    final harness = SimulationHarness(0.01);
+    final runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model,
+      robotkit.profile.RobotProfile()));
+    final robot = SimulatedRobot("servo-arm",
       runtime,
       fixture.model.name,
       [for (link in fixture.model.links) link.name],
       [for (joint in fixture.model.joints) joint.name]);
-    var arm = fixture.arm;
+    final arm = fixture.arm;
     var tick = 0;
     function positions():Array<Float> return [for (i in 0...6) robot.snapshot().positions.get(i)];
     // Start away from singularities.
-    var start = [0.3, -0.8, 1.1, -0.5, 0.4, 0.2];
+    final start = [0.3, -0.8, 1.1, -0.5, 0.4, 0.2];
     robot.submit(RobotCommand.JointTargets([for (i in 0...6) JointTarget.position(i, start[i])], null));
     for (_ in 0...300) harness.step(Int64.ofInt(tick++));
-    var session = new ServoSession(robot, arm);
+    final session = ServoSession(robot, arm);
     session.update();
-    var ms = Int64.ofInt(1000000);
-    var accel = 4.0, dt = 0.01;
-    var worstJump = 0.0, fastest = 0.0, sequence = 0;
+    final ms = Int64.ofInt(1000000);
+    final accel = 4.0;
+    final dt = 0.01;
+    var worstJump = 0.0;
+    var fastest = 0.0;
+    var sequence = 0;
     var previous = [for (_ in 0...6) 0.0];
     function tickOnce(refresh:Null<Twist6>) {
       if (refresh != null) {
@@ -464,7 +477,7 @@ class ManipulatorServoTests extends MotionKitTestSupport {
           "a fresh command is accepted");
       }
       harness.step(Int64.ofInt(tick++));
-      var result = session.update();
+      final result = session.update();
       for (i in 0...6) {
         worstJump = Math.max(worstJump, Math.abs(result.velocity[i] - previous[i]));
         fastest = Math.max(fastest, Math.abs(result.velocity[i]));
@@ -474,17 +487,18 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     }
 
     // Stream 5 cm/s along x for 1.5 s; the tool should settle at that speed.
-    var pull = new Twist6(0.05, 0.0, 0.0, 0.0, 0.0, 0.0);
-    var samples:Array<{t:Float, x:Float, y:Float, z:Float}> = [];
+    final pull = Twist6(0.05, 0.0, 0.0, 0.0, 0.0, 0.0);
+    final samples:Array<{t:Float, x:Float, y:Float, z:Float}> = [];
     for (i in 0...150) {
       tickOnce(pull);
       if (i >= 100) {
-        var tool = arm.tcpPose(positions()).translation();
+        final tool = arm.tcpPose(positions()).translation();
         samples.push({t: i * dt, x: tool.x, y: tool.y, z: tool.z});
       }
     }
-    var first = samples[0], last = samples[samples.length - 1];
-    var span = last.t - first.t;
+    final first = samples[0];
+    final last = samples[samples.length - 1];
+    final span = last.t - first.t;
     near((last.x - first.x) / span, 0.05, "the tool moves at the streamed 5 cm/s", 0.0025);
     near((last.y - first.y) / span, 0.0, "the tool does not drift sideways", 0.0025);
     check(worstJump <= accel * dt + 1e-9, 'joint velocities change by at most a·dt per tick ($worstJump)');
@@ -496,10 +510,11 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     // The operator goes quiet: once the deadline passes the arm brakes to rest within its limits.
     var peak = 0.0;
     for (v in previous) peak = Math.max(peak, Math.abs(v));
-    var braking = 0, rested = false;
+    var braking = 0;
+    var rested = false;
     worstJump = 0.0;
     while (braking < 200 && !rested) {
-      var result = tickOnce(null);
+      final result = tickOnce(null);
       if (result.braking) braking++;
       rested = result.atRest;
     }
@@ -513,8 +528,8 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     worstJump = 0.0;
     var overshoot = 0.0;
     for (_ in 0...400) {
-      var tool = arm.tcpPose(positions()).translation();
-      tickOnce(new Twist6(-tool.y * 1.5, tool.x * 1.5, 0.0, 0.0, 0.0, 1.5));
+      final tool = arm.tcpPose(positions()).translation();
+      tickOnce(Twist6(-tool.y * 1.5, tool.x * 1.5, 0.0, 0.0, 0.0, 1.5));
       overshoot = Math.max(overshoot, positions()[0] - 1.2);
     }
     check(overshoot <= 1e-9, 'the base joint never passes its stop ($overshoot)');
@@ -522,18 +537,19 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     check(worstJump <= accel * dt + 1e-9, 'approaching the stop stays within the acceleration limits ($worstJump)');
 
     // The host stalls mid-stream: the runtime enforces the deadline itself and brakes every joint.
-    var back = new Twist6(0.0, 0.0, -0.08, 0.0, 0.0, 0.0);
+    final back = Twist6(0.0, 0.0, -0.08, 0.0, 0.0, 0.0);
     for (_ in 0...60) tickOnce(back);
     // The last targets sent carry the last command's 100 ms deadline.
-    var stalledAt = session.nowNs();
+    final stalledAt = session.nowNs();
     var seen = [for (i in 0...6) robot.snapshot().velocities.get(i)];
     var moving = 0.0;
     for (v in seen) moving = Math.max(moving, Math.abs(v));
     check(moving > 0.05, 'the arm is moving when the host stalls ($moving rad/s)');
-    var stalledJump = 0.0, stoppedAfter = -1.0;
+    var stalledJump = 0.0;
+    var stoppedAfter = -1.0;
     for (_ in 0...200) {
       harness.step(Int64.ofInt(tick++));
-      var now = [for (i in 0...6) robot.snapshot().velocities.get(i)];
+      final now = [for (i in 0...6) robot.snapshot().velocities.get(i)];
       var fastestNow = 0.0;
       for (i in 0...6) {
         stalledJump = Math.max(stalledJump, Math.abs(now[i] - seen[i]));

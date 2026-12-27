@@ -5,8 +5,8 @@ import projectkit.presentation.PresentationEvaluator;
 
 class ToolingPresentationTests {
   public static function main():Void {
-    var rotation = F.fromRotationMatrix(0, 0, 0, [0, -1, 0, 1, 0, 0, 0, 0, 1]);
-    var definition:AssemblyDefinition = {
+    final rotation = F.fromRotationMatrix(0, 0, 0, [0, -1, 0, 1, 0, 0, 0, 0, 1]);
+    final definition:AssemblyDefinition = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
       id: "rotated-review",
       definitions: [{id: "part", connectors: [{name: "seat", frame: F.identity()}]}],
@@ -22,15 +22,16 @@ class ToolingPresentationTests {
         parentConnector: "seat",
         child: "cover",
         childConnector: "seat",
-        axis: new AssemblyVector(0, 0, 1),
+        axis: AssemblyVector(0, 0, 1),
         defaultValue: 0,
         limits: {lower: null, upper: null, velocity: null, effort: null}
       }]
     };
-    var offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
-    offsets.set("cover", new AssemblyVector(10, 0, 0));
-    var record = ToolingExplode.presentation(definition, "test", offsets), cursor = PresentationEvaluator.reset(record);
-    var solved = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
+    var offsets = Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
+    offsets.set("cover", AssemblyVector(10, 0, 0));
+    var record = ToolingExplode.presentation(definition, "test", offsets);
+    var cursor = PresentationEvaluator.reset(record);
+    var solved = Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
     solved.set("base", rotation);
     solved.set("cover", F.translation(30, 0, 0));
     cursor = cursor.withExplode(1);
@@ -39,7 +40,7 @@ class ToolingPresentationTests {
       || Math.abs(moved.y) > 1e-8) {
       throw "Review offsets must be expressed in the rotated joint parent frame";
     }
-    var nested:AssemblyDefinition = {
+    final nested:AssemblyDefinition = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
       id: "nested-review",
       definitions: [],
@@ -52,12 +53,12 @@ class ToolingPresentationTests {
         joints: []
       }]
     };
-    offsets = new Map();
-    offsets.set("unit/cover", new AssemblyVector(10, 0, 0));
+    offsets = Map();
+    offsets.set("unit/cover", AssemblyVector(10, 0, 0));
     record = ToolingExplode.presentation(nested, "test", offsets);
     cursor = PresentationEvaluator.reset(record);
     cursor = cursor.withExplode(1);
-    solved = new Map();
+    solved = Map();
     solved.set("unit/cover", F.compose(rotation, F.translation(30, 0, 0)));
     moved = PresentationEvaluator.evaluate(nested, solved, record, cursor, "").poses.get("unit/cover");
     if (moved == null || Math.abs(moved.x - 10) > 1e-8

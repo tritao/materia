@@ -50,7 +50,8 @@ class HousingMeasures {
   function new() {}
 
   public static function read(plan:Plan, ?resolved:ResolvedFraming):Result<HousingMeasures, String> {
-    final m = new HousingMeasures(), b = plan.building;
+    final m = HousingMeasures();
+    final b = plan.building;
     m.add("grid_m2", plan.areaM2());
     m.add("usable_m2", plan.usableAreaM2());
     final raft = b.raft;
@@ -76,12 +77,14 @@ class HousingMeasures {
         m.add("outside_survey_m2", works.outsideM2);
       }
     }
-    final frame = resolved ?? new ResolvedFraming(b);
+    final frame = resolved ?? ResolvedFraming(b);
     final profiles = SteelPreset.catalog();
-    final sizes:Map<String, Bool> = [], patterns:Map<String, Bool> = [];
+    final sizes:Map<String, Bool> = [];
+    final patterns:Map<String, Bool> = [];
     function steel(entries:Array<MemberSchedule>, key:String, gauge:Float):Result<Bool, String> {
       for (entry in entries) {
-        final part = entry.member, sheet = part.sheetPiece;
+        final part = entry.member;
+        final sheet = part.sheetPiece;
         var kg = 0.0;
         if (sheet != null) {
           kg = part.length * sheet.blank * gauge * 7850 / 1e9;
@@ -89,11 +92,11 @@ class HousingMeasures {
         else {
           final section = part.component.section;
           final profile:Null<steelkit.Channel> = part.role == "blocking" && section != null
-            ? new steelkit.Channel(part.profile, part.component.depth, part.component.height, section.lip,
+            ? steelkit.Channel(part.profile, part.component.depth, part.component.height, section.lip,
             section.thickness)
             : profiles.find(p -> p.profile == part.profile)
             ?? (section == null ? null
-            : new steelkit.Channel(part.profile, part.component.depth, part.component.height, section.lip,
+            : steelkit.Channel(part.profile, part.component.depth, part.component.height, section.lip,
             section.thickness));
           if (profile == null) return Err("Missing section mass for " + part.profile);
           kg = profile.stockKg(part.length);
@@ -202,7 +205,7 @@ class HousingMeasures {
         final hasFramedCover = roof.spec.cassetteCover != null
           && (frame.cassettes.exists(u -> u.roof.spec.id == roof.spec.id)
           || frame.purlins.exists(p -> p.roof.spec.id == roof.spec.id));
-        if (hasFramedCover) roofLayouts.set(roof.spec.id, new RoofPanelLayout(product));
+        if (hasFramedCover) roofLayouts.set(roof.spec.id, RoofPanelLayout(product));
       }
     }
 
@@ -347,7 +350,7 @@ class HousingMeasures {
         }
       }
     }
-    final fit = new HousingFitout(b);
+    final fit = HousingFitout(b);
     for (f in fit.fixtures) {
       final r = f.bounds;
       if (f.standard()) m.add("storage_bases_600", 1);
@@ -378,7 +381,7 @@ class HousingMeasures {
     // Several runs may leave the one cabinet that telecom routes need.
     if (services.exists(s -> s.a.device == "cabinet")) m.add("telecom_cabinets", 1);
     m.add("rain_chambers", chambers.length);
-    final review = new ServiceReview(services);
+    final review = ServiceReview(services);
     m.add("shared_containment_m", review.shared);
     m.add("peak_circuit_groups", review.peak);
     m.add("longest_board_path_m", review.longest);

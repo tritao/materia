@@ -45,11 +45,13 @@ class SheetDefinitionSmoke {
     return SheetDefinitionCodec.restore(SheetDefinitions.decode(SheetDefinitions.encode(SheetDefinitionCodec.describe(source))));
 
   static function compare(source:Sheet):Void {
-    var copy = restored(source);
-    var beforeFlat = FlatPattern.of(source), afterFlat = FlatPattern.of(copy);
+    final copy = restored(source);
+    final beforeFlat = FlatPattern.of(source);
+    final afterFlat = FlatPattern.of(copy);
     near(afterFlat.area(), beforeFlat.area(), "Developed material survives the saved graph");
     vector(afterFlat.plane.xDirection, beforeFlat.plane.xDirection, "Authored grain sets the same developed axis");
-    var beforeFindings = SheetChecks.of(source).findings(), afterFindings = SheetChecks.of(copy).findings();
+    final beforeFindings = SheetChecks.of(source).findings();
+    final afterFindings = SheetChecks.of(copy).findings();
     check(beforeFindings.length == afterFindings.length,
       "Manufacturability findings survive restored cut/relief purpose");
     for (i in 0...beforeFindings.length) {
@@ -59,20 +61,22 @@ class SheetDefinitionSmoke {
     check(copy.walls().length == source.walls().length && copy.bends().length == source.bends().length,
       "Graph identity counts survive");
     for (fraction in [0.0, 0.5, 1.0]) {
-      var state = new SheetState();
+      final state = SheetState();
       for (bend in source.bends()) {
         state.set(bend.id, bend.angle * fraction);
       }
-      var before = source.evaluate(state), after = copy.evaluate(state);
+      final before = source.evaluate(state);
+      final after = copy.evaluate(state);
       for (wall in source.walls()) {
-        var a = before.wall(wall.id).plane, b = after.wall(wall.id).plane;
+        final a = before.wall(wall.id).plane;
+        final b = after.wall(wall.id).plane;
         vector(a.origin, b.origin, "Folded wall origin");
         vector(a.xDirection, b.xDirection, "Folded wall axis");
         vector(a.normal, b.normal, "Folded wall normal");
       }
-      var a = SheetSolid.build(source, state);
+      final a = SheetSolid.build(source, state);
       defer a.close();
-      var b = SheetSolid.build(copy, state);
+      final b = SheetSolid.build(copy, state);
       defer b.close();
       near(a.volume(), b.volume(), "Actual solid material survives graph persistence");
     }
@@ -87,31 +91,36 @@ class SheetDefinitionSmoke {
     checks = 0;
     for (source in [SheetDemoParts.p1(), SheetDemoParts.p2(), SheetDemoParts.p3(), SheetDemoParts.p4()])
       compare(source);
-    var placement = new Location(new Plane(new Vector(25, -70, 11), new Vector(0, 1, 0), Vector.Z()));
-    var placedPart = new SheetBuilder(SheetDemoParts.materialA(), placement), placed = placedPart.sheet;
-    var wall = placedPart.wall(WallOutline.rectangle(40, 20));
-    var circle = new WallOutline([Segment.arc(new Vec2(20, 10), 2, 0, 2 * Math.PI)]);
+    final placement = Location(Plane(Vector(25, -70, 11), Vector(0, 1, 0), Vector.Z()));
+    final placedPart = SheetBuilder(SheetDemoParts.materialA(), placement);
+    final placed = placedPart.sheet;
+    final wall = placedPart.wall(WallOutline.rectangle(40, 20));
+    final circle = WallOutline([Segment.arc(Vec2(20, 10), 2, 0, 2 * Math.PI)]);
     compare(SheetCutGeometry.apply(placed, wall.id, circle, "round-hole"));
-    var source = SheetDemoParts.p1(), bend = source.bends()[0], allowance = source.bendAllowance(bend);
-    var seamHole = new WallOutline([Segment.arc(new Vec2(bend.edgeA.span.start.x + allowance / 2, 50), 4, 0,
+    final source = SheetDemoParts.p1();
+    final bend = source.bends()[0];
+    final allowance = source.bendAllowance(bend);
+    final seamHole = WallOutline([Segment.arc(Vec2(bend.edgeA.span.start.x + allowance / 2, 50), 4, 0,
       2 * Math.PI)]);
     compare(SheetCutGeometry.apply(source, bend.wallA, seamHole, "seam-hole"));
-    var rippedPart = new SheetBuilder(SheetDemoParts.materialA()), ripped = rippedPart.sheet;
-    var ring = [for (_ in 0...4) rippedPart.wall(WallOutline.rectangle(10, 3))];
-    var seams = [for (i in 0...4) rippedPart.bend(ring[i].id, new WallEdge(1), ring[(i + 1) % 4].id,
-      new WallEdge(3), Math.PI / 2, 1)];
+    final rippedPart = SheetBuilder(SheetDemoParts.materialA());
+    final ripped = rippedPart.sheet;
+    final ring = [for (_ in 0...4) rippedPart.wall(WallOutline.rectangle(10, 3))];
+    final seams = [for (i in 0...4) rippedPart.bend(ring[i].id, WallEdge(1), ring[(i + 1) % 4].id,
+      WallEdge(3), Math.PI / 2, 1)];
     ripped.rip(seams[3].id);
     compare(ripped);
-    var outline = WallOutline.rectangle(40, 20);
-    var relief = ReliefGeometry.cut(outline, outline.segment(0, 1), 0, 0, Rectangular, 1, 2, "flange");
-    var relievedPart = new SheetBuilder(SheetDemoParts.materialA()), relieved = relievedPart.sheet;
+    final outline = WallOutline.rectangle(40, 20);
+    final relief = ReliefGeometry.cut(outline, outline.segment(0, 1), 0, 0, Rectangular, 1, 2, "flange");
+    final relievedPart = SheetBuilder(SheetDemoParts.materialA());
+    final relieved = relievedPart.sheet;
     relievedPart.wall(relief);
     compare(relieved);
-    var tooling = new ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 0.5);
-    var table = new CalibrationTable([new CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2)]);
-    var stock = new SheetMaterial("process-steel", 1.5, SheetDemoParts.kFactorsA(),
-      new ProcessBendRule(tooling, table, "lot-a"), {uts: 400, yield: 250, youngs: 205000}, null, null, 0.7);
-    var calibrated = SheetDemoParts.p3(stock);
+    final tooling = ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 0.5);
+    final table = CalibrationTable([CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2)]);
+    final stock = SheetMaterial("process-steel", 1.5, SheetDemoParts.kFactorsA(),
+      ProcessBendRule(tooling, table, "lot-a"), {uts: 400, yield: 250, youngs: 205000}, null, null, 0.7);
+    final calibrated = SheetDemoParts.p3(stock);
     compare(calibrated);
     near(restored(calibrated).material.defaultRadius(Math.PI / 2), 2,
       "Restored measured radius is used by the process rule");

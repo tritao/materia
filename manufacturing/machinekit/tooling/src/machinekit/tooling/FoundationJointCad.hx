@@ -26,17 +26,21 @@ class FoundationJointCad {
 
   /** Reconstruct only standard/source geometry recorded in the fingerprint. */
   public static function review(input:materia.tooling.casting.CastingToolingInput):Array<ToolingValidation> {
-    var result:Array<ToolingValidation> = [], context = input.interfaceContext;
+    final result:Array<ToolingValidation> = [];
+    final context = input.interfaceContext;
     if (context == null) return result;
-    var source = context.jointSources;
-    var screws:Map<String, machinekit.component.MachineComponent> = [], poses:Map<String, AssemblyFrame> = [];
+    final source = context.jointSources;
+    final screws:Map<String, machinekit.component.MachineComponent> = [];
+    final poses:Map<String, AssemblyFrame> = [];
     for (row in source.inserts) poses.set(row.member, row.pose);
     for (row in source.screws) {
-      var screw:machinekit.component.MachineComponent, bearing:AssemblyFrame;
-      var thread:cadkit.threads.ThreadSpec, threadedLength:Float;
+      var screw:machinekit.component.MachineComponent;
+      var bearing:AssemblyFrame;
+      var thread:cadkit.threads.ThreadSpec;
+      var threadedLength:Float;
       switch row.kind {
         case Iso4762Steel88:
-          var selected = machinekit.standard.SocketHeadCapScrew.metric(row.thread.designation,
+          final selected = machinekit.standard.SocketHeadCapScrew.metric(row.thread.designation,
             row.shankLength,
             machinekit.standard.PropertyClass.Steel88);
           screw = selected;
@@ -44,7 +48,7 @@ class FoundationJointCad {
           thread = selected.threadSpec();
           threadedLength = selected.threadedLength();
         case Iso4026NominalSteel:
-          var selected =
+          final selected =
             machinekit.standard.SocketSetScrew.forThread(machinekit.structural.InsertHoles.threadSpec(row.thread),
             row.shankLength);
           screw = selected;
@@ -64,15 +68,15 @@ class FoundationJointCad {
       poses.set(row.member, F.compose(row.bearingFrame, F.inverse(bearing)));
     }
     for (instance in context.foundationJoints) {
-      var prefix = "tooling.foundation-joint.cad."
+      final prefix = "tooling.foundation-joint.cad."
         + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex();
       for (contact in contacts(source, instance.joint, id -> {
-        var screw = screws.get(id);
+        final screw = screws.get(id);
         if (screw != null) return screw.geometry();
         return machinekit.structural.InsertGeometry.part(J.insert(source, id).spec,
           materia.casting.InsertStages.InsertStage.Service);
       }, id -> {
-        var pose = poses.get(id);
+        final pose = poses.get(id);
         if (pose == null) throw "Missing source joint pose: " + id;
         return pose;
       })) {

@@ -6,9 +6,8 @@ import toolpathkit.tool.ToolLibrary;
 
 /** Controller-specific G54–G59, G28/G30, and H/D number mapping. */
 class CncController {
-  public final dialect:CncDialect;
-  final offsets:Map<Int, Array<Float>> = new Map();
-  final homes:Map<Int, Array<Float>> = new Map();
+  final offsets:Map<Int, Array<Float>> = Map();
+  final homes:Map<Int, Array<Float>> = Map();
   public final toolLibrary:ToolLibrary;
   /** Filament and firmware-retract settings; present exactly for the printer dialect. */
   public final printer:Null<PrinterSettings>;
@@ -19,17 +18,16 @@ class CncController {
     interpolated with X, Y and Z. Null until `setRotaryAxis`; A words are refused without it.
    **/
   public private(set) var rotaryJoint:Null<String> = null;
-  final hTools:Map<Int, Int> = new Map();
-  final dTools:Map<Int, Int> = new Map();
+  final hTools:Map<Int, Int> = Map();
+  final dTools:Map<Int, Int> = Map();
 
-  public function new(dialect:CncDialect = LinuxCnc,
+  public function new(public final dialect:CncDialect = LinuxCnc,
       ?toolLibrary:ToolLibrary, ?printer:PrinterSettings, ?hotwire:cnckit.hotwire.HotWireSettings) {
     if (dialect != Printer && printer != null) throw "only a printer controller has printer settings";
     if ((dialect == HotWire) != (hotwire != null)) throw "Hot-wire controller needs explicit wire settings";
-    this.dialect = dialect;
-    this.printer = dialect == Printer ? (printer ?? new PrinterSettings()) : null;
+    this.printer = dialect == Printer ? (printer ?? PrinterSettings()) : null;
     this.hotwire = hotwire;
-    this.toolLibrary = toolLibrary ?? new ToolLibrary();
+    this.toolLibrary = toolLibrary ?? ToolLibrary();
     for (code in 54...60) offsets.set(code, [0.0, 0.0, 0.0]);
     homes.set(28, [0.0, 0.0, 0.0]);
     homes.set(30, [0.0, 0.0, 0.0]);
@@ -41,7 +39,7 @@ class CncController {
   }
 
   public function gCodeForSetup(id:String):Int {
-    var number = (switch Int.parse(id.trim()) {
+    final number = (switch Int.parse(id.trim()) {
       case Ok(v): v;
       case Err(_): null;
     });
@@ -74,7 +72,7 @@ class CncController {
 
   public function workOffset(code:Int):ReadonlyArray<Float> {
     setupId(code);
-    var offset = offsets.get(code);
+    final offset = offsets.get(code);
     if (offset == null) throw 'Unknown CNC work offset G$code';
     return offset;
   }
@@ -88,7 +86,7 @@ class CncController {
   }
 
   public function homePosition(code:Int):ReadonlyArray<Float> {
-    var result = homes.get(code);
+    final result = homes.get(code);
     if (result == null) throw 'Unknown CNC home G$code';
     return result;
   }
@@ -104,20 +102,20 @@ class CncController {
   }
 
   public function toolForH(number:Int):Tool {
-    var mapped = hTools.get(number);
+    final mapped = hTools.get(number);
     return toolLibrary.tool(mapped ?? number);
   }
 
   public function toolForD(number:Int):Tool {
-    var mapped = dTools.get(number);
+    final mapped = dTools.get(number);
     return toolLibrary.tool(mapped ?? number);
   }
 
   public function setToolLength(h:Int, length:Float):Void {
-    var mapped = hTools.get(h);
-    var toolId = mapped ?? h;
-    var old:Null<Tool> = try toolLibrary.tool(toolId) catch (_:Exception) null;
-    toolLibrary.set(old?.withLength(length) ?? new Tool(toolId, length, 0.0));
+    final mapped = hTools.get(h);
+    final toolId = mapped ?? h;
+    final old:Null<Tool> = try toolLibrary.tool(toolId) catch (_:Exception) null;
+    toolLibrary.set(old?.withLength(length) ?? Tool(toolId, length, 0.0));
   }
 
   public function toolLength(h:Int):Float return toolForH(h).length;

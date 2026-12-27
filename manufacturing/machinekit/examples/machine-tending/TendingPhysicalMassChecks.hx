@@ -19,9 +19,9 @@ class TendingPhysicalMassChecks {
       centerOfMass: [0, 0, 10],
       inertia: [24000000, 0, 0, 0, 24000000, 0, 0, 0, 43200000]
     };
-    var resolved = AssemblyPhysicalPartView.massProperties(part,
-      0.001),
-      tensor:robotkit.spatial.Inertia3 = resolved.inertia ?? throw new Exception("Missing inertia");
+    final resolved = AssemblyPhysicalPartView.massProperties(part,
+      0.001);
+    final tensor:robotkit.spatial.Inertia3 = resolved.inertia ?? throw Exception("Missing inertia");
     near(resolved.massKg, 0.1944);
     near(resolved.centerOfMass.z, 0.01);
     near(tensor.xx, 0.0000648);
@@ -36,9 +36,9 @@ class TendingPhysicalMassChecks {
       inertia: part.inertia,
       physicalMassKg: 0.3888
     };
-    var declared = AssemblyPhysicalPartView.massProperties(part,
-      0.001),
-      scaled:robotkit.spatial.Inertia3 = declared.inertia ?? throw new Exception("Missing inertia");
+    final declared = AssemblyPhysicalPartView.massProperties(part,
+      0.001);
+    final scaled:robotkit.spatial.Inertia3 = declared.inertia ?? throw Exception("Missing inertia");
     near(declared.massKg, 0.3888);
     near(scaled.xx, 0.0001296);
     part = {
@@ -51,9 +51,9 @@ class TendingPhysicalMassChecks {
       physicalMassKg: part.physicalMassKg,
       physicalInertiaKgM2: [0.0002, 0, 0, 0, 0.0003, 0, 0, 0, 0.0004]
     };
-    var explicit = AssemblyPhysicalPartView.massProperties(part,
-      0.001),
-      chosen:robotkit.spatial.Inertia3 = explicit.inertia ?? throw new Exception("Missing inertia");
+    final explicit = AssemblyPhysicalPartView.massProperties(part,
+      0.001);
+    final chosen:robotkit.spatial.Inertia3 = explicit.inertia ?? throw Exception("Missing inertia");
     near(chosen.xx, 0.0002);
     near(chosen.zz, 0.0004);
     near(explicit.centerOfMass.x, 0.002);
@@ -74,7 +74,7 @@ class TendingPhysicalMassChecks {
     rejected = false;
     try AssemblyPhysicalPartView.massProperties(part, 0.001) catch (_:Exception) rejected = true;
     if (!rejected) throw "Invalid physical mass accepted";
-    var report = {
+    final report = {
       passed: true,
       analyticBoxUnits: true,
       declaredMassPreserved: true,

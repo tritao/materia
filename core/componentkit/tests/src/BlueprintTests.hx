@@ -68,8 +68,8 @@ struct TypedPhysicalParams {
 }
 
 @:test function blueprintHashDetectsChangesAndNormalizesOrder():Void {
-  final bp1 = new Blueprint("acme.servo", "1.0", FeatureGraph([
-    new BlueprintFeature("body", "box", [
+  final bp1 = Blueprint("acme.servo", "1.0", FeatureGraph([
+    BlueprintFeature("body", "box", [
       "x" => Number(60.0, "length"),
       "y" => Number(60.0, "length"),
       "z" => Number(-0.0, "length")
@@ -78,14 +78,14 @@ struct TypedPhysicalParams {
     BlueprintPort.datum("shaft", "machinekit.shaft", BlueprintPose.translate(0, 0, 120)),
     BlueprintPort.topology("flange", "machinekit.flange", "body", Face, "front")
   ], [
-    new BlueprintFacet("machinekit.motor-rating",
+    BlueprintFacet("machinekit.motor-rating",
       ["power" => Number(400, "power"), "torque" => Number(1.27, "torque")]),
-    new BlueprintFacet("materialkit.material", ["id" => Text("aluminum-6061")])
+    BlueprintFacet("materialkit.material", ["id" => Text("aluminum-6061")])
   ], []);
 
   // Reversed port, facet and map key order + positive 0.0 must hash identically
-  final bp2 = new Blueprint("acme.servo", "1.0", FeatureGraph([
-    new BlueprintFeature("body", "box", [
+  final bp2 = Blueprint("acme.servo", "1.0", FeatureGraph([
+    BlueprintFeature("body", "box", [
       "z" => Number(0.0, "length"),
       "y" => Number(60.0, "length"),
       "x" => Number(60.0, "length")
@@ -94,16 +94,16 @@ struct TypedPhysicalParams {
     BlueprintPort.topology("flange", "machinekit.flange", "body", Face, "front"),
     BlueprintPort.datum("shaft", "machinekit.shaft", BlueprintPose.translate(0, 0, 120))
   ], [
-    new BlueprintFacet("materialkit.material", ["id" => Text("aluminum-6061")]),
-    new BlueprintFacet("machinekit.motor-rating", ["torque" => Number(1.27, "torque"), "power" => Number(400, "power")])
+    BlueprintFacet("materialkit.material", ["id" => Text("aluminum-6061")]),
+    BlueprintFacet("machinekit.motor-rating", ["torque" => Number(1.27, "torque"), "power" => Number(400, "power")])
   ], []);
 
   Expect.equal(bp1.hash(), bp2.hash());
   Expect.equal(bp1.hash().codePointCount(), 64);
 
   // Changing feature geometry without bumping version MUST change hash
-  final bp3 = new Blueprint("acme.servo", "1.0", FeatureGraph([
-    new BlueprintFeature("body", "box", [
+  final bp3 = Blueprint("acme.servo", "1.0", FeatureGraph([
+    BlueprintFeature("body", "box", [
       "x" => Number(62.0, "length"),
       "y" => Number(60.0, "length"),
       "z" => Number(0.0, "length")
@@ -116,11 +116,11 @@ struct TypedPhysicalParams {
 }
 
 @:test function descriptorDescribeBuildAndHostInputs():Void {
-  final window = new ComponentDescriptor("archkit.window", "Studio Window", "1.0", Code, [
-    new InputSpec("width", "quantity:length", Number(1200, "length"), "mm", new ParameterHints([], 400, 3000)),
-    new InputSpec("style", "String", Text("fixed"), null, new ParameterHints(["fixed", "casement"]))
+  final window = ComponentDescriptor("archkit.window", "Studio Window", "1.0", Code, [
+    InputSpec("width", "quantity:length", Number(1200, "length"), "mm", ParameterHints([], 400, 3000)),
+    InputSpec("style", "String", Text("fixed"), null, ParameterHints(["fixed", "casement"]))
   ], [
-    new HostInputSpec("wallDepth", "quantity:length", true, "Thickness of hosting wall")
+    HostInputSpec("wallDepth", "quantity:length", true, "Thickness of hosting wall")
   ], (inputs, host) -> {
     final w = switch inputs.get("width") {
       case Number(n, _): n;
@@ -130,12 +130,12 @@ struct TypedPhysicalParams {
       case Number(n, _): n;
       default: 200.0;
     };
-    Ok(new Blueprint("archkit.window", "1.0", FeatureGraph([
-      new BlueprintFeature("frame", "box", ["x" => Number(w, "length"), "y" => Number(wallDepth, "length")])
+    Ok(Blueprint("archkit.window", "1.0", FeatureGraph([
+      BlueprintFeature("frame", "box", ["x" => Number(w, "length"), "y" => Number(wallDepth, "length")])
     ]), [
       BlueprintPort.datum("opening", "archkit.wall-opening", BlueprintPose.identity())
     ], [
-      new BlueprintFacet("archkit.schedule", [
+      BlueprintFacet("archkit.schedule", [
         "width" => Number(w, "length"),
         "wallDepth" => Number(wallDepth, "length")
       ])
@@ -146,13 +146,13 @@ struct TypedPhysicalParams {
       default: "fixed";
     };
     final maxWidth = style == "casement" ? 1800.0 : 3000.0;
-    new InterfaceState([
-      "width" => new FieldControl(new ParameterHints([], 400, maxWidth), true, true, Number(1200, "length"))
+    InterfaceState([
+      "width" => FieldControl(ParameterHints([], 400, maxWidth), true, true, Number(1200, "length"))
     ], []);
   });
 
   // Missing required host input is rejected
-  Expect.that(window.build(new Map()).isErr());
+  Expect.that(window.build(Map()).isErr());
 
   // Dynamic bound from describe() rejects casement width 2200mm, allows fixed width 2200mm
   final host250:Map<String, Value> = ["wallDepth" => Number(250, "length")];
@@ -170,19 +170,19 @@ struct TypedPhysicalParams {
 }
 
 @:test function descriptorAppliesDynamicDefaultsForUnauthoredFields():Void {
-  final motor = new ComponentDescriptor("acme.motor", "Motor", "1.0", Code, [
-    new InputSpec("series", "String", Text("60mm"), null, new ParameterHints(["40mm", "60mm"], null, null, true)),
-    new InputSpec("power", "quantity:power", Number(400, "power"), "W", new ParameterHints([], 50, 1000))
-  ], [], (inputs, _) -> Ok(new Blueprint("acme.motor", "1.0", FeatureGraph([]), [], [
-    new BlueprintFacet("rating", ["power" => inputs.get("power") ?? Nil])
+  final motor = ComponentDescriptor("acme.motor", "Motor", "1.0", Code, [
+    InputSpec("series", "String", Text("60mm"), null, ParameterHints(["40mm", "60mm"], null, null, true)),
+    InputSpec("power", "quantity:power", Number(400, "power"), "W", ParameterHints([], 50, 1000))
+  ], [], (inputs, _) -> Ok(Blueprint("acme.motor", "1.0", FeatureGraph([]), [], [
+    BlueprintFacet("rating", ["power" => inputs.get("power") ?? Nil])
   ], [])), (inputs, _) -> {
     final series = switch inputs.get("series") {
       case Text(s): s;
       default: "60mm";
     };
     final isSmall = series == "40mm";
-    new InterfaceState([
-      "power" => new FieldControl(new ParameterHints([], isSmall ? 50 : 200, isSmall ? 200 : 1000), true, true,
+    InterfaceState([
+      "power" => FieldControl(ParameterHints([], isSmall ? 50 : 200, isSmall ? 200 : 1000), true, true,
         Number(isSmall ? 100 : 400, "power"))
     ], []);
   });
@@ -207,7 +207,7 @@ struct TypedPhysicalParams {
   final inputs = StructDescriptor.inputsFrom(typeInfo<SampleServoParams>()).unwrap();
   Expect.equal(inputs.length, 7);
 
-  final byName = new Map<String, InputSpec>();
+  final byName = Map<String, InputSpec>();
   for (s in inputs) byName.set(s.name, s);
 
   final power = byName.get("power");
@@ -251,16 +251,16 @@ struct TypedPhysicalParams {
 }
 
 @:test function scopedRegistryIsolatesForksAndVersions():Void {
-  final base = new ComponentRegistry();
-  final d1 = new ComponentDescriptor("acme.lug", "Lug", "1.0", HxonPart, [], [],
-    (_, _) -> Ok(new Blueprint("acme.lug", "1.0", PinnedAsset("lug.step", "abc", "step"), [], [], [])));
+  final base = ComponentRegistry();
+  final d1 = ComponentDescriptor("acme.lug", "Lug", "1.0", HxonPart, [], [],
+    (_, _) -> Ok(Blueprint("acme.lug", "1.0", PinnedAsset("lug.step", "abc", "step"), [], [], [])));
   Expect.that(base.register(d1).isOk());
   Expect.that(base.register(d1).isErr());
 
   final projectA = base.fork();
   final projectB = base.fork();
-  final d2 = new ComponentDescriptor("acme.lug", "Lug", "2.0", HxonPart, [], [],
-    (_, _) -> Ok(new Blueprint("acme.lug", "2.0", PinnedAsset("lug2.step", "def", "step"), [], [], [])));
+  final d2 = ComponentDescriptor("acme.lug", "Lug", "2.0", HxonPart, [], [],
+    (_, _) -> Ok(Blueprint("acme.lug", "2.0", PinnedAsset("lug2.step", "def", "step"), [], [], [])));
   Expect.that(projectA.register(d2).isOk());
 
   Expect.equal(projectA.resolve("acme.lug", "2.0").unwrap().version, "2.0");
@@ -316,11 +316,11 @@ part "Mount Plate" #p0 {
   final crlfReformatted = reformatted.replace("\n", "\r\n");
   final docFormatted = Document.parse(compact).unwrap().format().unwrap().source;
 
-  final bpCompact = new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", compact, new Map()), [], [], []);
-  final bpReformatted = new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", reformatted, new Map()), [], [],
+  final bpCompact = Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", compact, Map()), [], [], []);
+  final bpReformatted = Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", reformatted, Map()), [], [],
     []);
-  final bpCrlf = new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", crlfReformatted, new Map()), [], [], []);
-  final bpDocFmt = new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", docFormatted, new Map()), [], [], []);
+  final bpCrlf = Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", crlfReformatted, Map()), [], [], []);
+  final bpDocFmt = Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", docFormatted, Map()), [], [], []);
 
   final baseHash = bpCompact.hash();
   Expect.equal(baseHash.codePointCount(), 64);
@@ -331,29 +331,29 @@ part "Mount Plate" #p0 {
   // Semantic changes must all produce distinct hashes:
   // 1. Param value change
   final paramChanged = compact.replace("value = 12mm", "value = 14mm");
-  Expect.that(new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", paramChanged, new Map()), [], [], [])
+  Expect.that(Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", paramChanged, Map()), [], [], [])
     .hash() != baseHash);
   // 2. Material change
   final materialChanged = compact.replace("aluminum-6061", "steel-304");
-  Expect.that(new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", materialChanged, new Map()), [], [], [])
+  Expect.that(Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", materialChanged, Map()), [], [], [])
     .hash() != baseHash);
   // 3. Block dimension change
   final dimChanged = compact.replace("x = 100mm", "x = 105mm");
-  Expect.that(new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", dimChanged, new Map()), [], [], [])
+  Expect.that(Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", dimChanged, Map()), [], [], [])
     .hash() != baseHash);
   // 4. Port change
   final portChanged = compact.replace("z = 0mm", "z = 5mm");
-  Expect.that(new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", portChanged, new Map()), [], [], [])
+  Expect.that(Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", portChanged, Map()), [], [], [])
     .hash() != baseHash);
   // 5. Facet change
   final facetChanged = compact.replace("PLT-100X80X12", "PLT-100X80X14");
-  Expect.that(new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", facetChanged, new Map()), [], [], [])
+  Expect.that(Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", facetChanged, Map()), [], [], [])
     .hash() != baseHash);
 
   // Unparseable source falls back safely without throwing and remains sensitive to edits.
-  final invalidA = new Blueprint("parts/raw", "1.0.0", HxonPart("parts/raw", "not { valid hxon", new Map()), [], [],
+  final invalidA = Blueprint("parts/raw", "1.0.0", HxonPart("parts/raw", "not { valid hxon", Map()), [], [],
     []);
-  final invalidB = new Blueprint("parts/raw", "1.0.0", HxonPart("parts/raw", "not { valid hxon!", new Map()), [], [],
+  final invalidB = Blueprint("parts/raw", "1.0.0", HxonPart("parts/raw", "not { valid hxon!", Map()), [], [],
     []);
   Expect.equal(invalidA.hash().codePointCount(), 64);
   Expect.that(invalidA.hash() != invalidB.hash());
@@ -362,7 +362,7 @@ part "Mount Plate" #p0 {
 @:test function structDescriptorAutoDerivesPhysicalQuantitiesAndRoundTrips():Void {
   final inputs = StructDescriptor.inputsFrom(typeInfo<TypedPhysicalParams>()).unwrap();
   Expect.equal(inputs.length, 14);
-  final byName = new Map<String, InputSpec>();
+  final byName = Map<String, InputSpec>();
   for (s in inputs) byName.set(s.name, s);
 
   function expectQuantitySpec(name:String, expectedType:String, expectedUnit:String, expectedDefault:Float,
@@ -463,8 +463,8 @@ part "Mount Plate" #p0 {
   Expect.that(decodedHxon.shaftDiameter.approxEqual(19mm, 1e-6mm));
   Expect.that(decodedHxon.vacuum.approxEqual(70kPa, 1e-3Pa));
 
-  final desc = new ComponentDescriptor("test.typed", "Typed", "1.0", Code, inputs, [],
-    (_, _) -> Ok(new Blueprint("test.typed", "1.0", FeatureGraph([]), [], [], [])));
+  final desc = ComponentDescriptor("test.typed", "Typed", "1.0", Code, inputs, [],
+    (_, _) -> Ok(Blueprint("test.typed", "1.0", FeatureGraph([]), [], [], [])));
   final contract = desc.contract("typedType", "typed").unwrap();
   Expect.equal(contract.parameters.length, 14);
   Expect.equal(contract.unitSuffix("length") ?? "", "mm");

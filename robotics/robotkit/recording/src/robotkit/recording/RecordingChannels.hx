@@ -14,49 +14,33 @@ import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
 
 class DecodedRecordingPayload {
-  public final robotId:RobotId;
-  public final event:RobotRecordingEvent;
-  public function new(robotId:RobotId, event:RobotRecordingEvent) {
-    this.robotId = robotId;
-    this.event = event;
-  }
+  public function new(public final robotId:RobotId, public final event:RobotRecordingEvent) {}
 }
 
 class RegisteredChannel {
-  public final name:String;
-  public final wireClass:String;
-  public final schemaData:String;
-  final encoder:(RobotRecordingEntry) -> Bytes;
-  final decoder:(Bytes) -> DecodedRecordingPayload;
-  public function new(name:String,
-      wireClass:String,
-      schemaData:String,
-      encoder:(RobotRecordingEntry) -> Bytes,
-      decoder:(Bytes) -> DecodedRecordingPayload) {
-    this.name = name;
-    this.wireClass = wireClass;
-    this.schemaData = schemaData;
-    this.encoder = encoder;
-    this.decoder = decoder;
-  }
+  public function new(public final name:String,
+      public final wireClass:String,
+      public final schemaData:String,
+      final encoder:(RobotRecordingEntry) -> Bytes,
+      final decoder:(Bytes) -> DecodedRecordingPayload) {}
   public function encode(entry:RobotRecordingEntry):Bytes return encoder(entry);
   public function decode(bytes:Bytes):DecodedRecordingPayload return decoder(bytes);
 }
 
 /** Heterogeneous registry with a typed codec at each registration site. */
 class RecordingChannels {
-  final byName:Map<String, RegisteredChannel> = new Map<String, RegisteredChannel>();
+  final byName:Map<String, RegisteredChannel> = Map<String, RegisteredChannel>();
   final ordered:Array<RegisteredChannel> = [];
 
   public function new() {
-    register(new CoreCommandChannel());
-    register(new CoreSnapshotChannel());
-    register(new CoreSensorChannel());
-    register(new CoreFaultChannel());
-    register(new CoreWorldChannel());
-    register(new CoreWorldEventChannel());
-    register(new CoreProcessEventChannel());
-    register(new PerceptionRecordingChannel());
+    register(CoreCommandChannel());
+    register(CoreSnapshotChannel());
+    register(CoreSensorChannel());
+    register(CoreFaultChannel());
+    register(CoreWorldChannel());
+    register(CoreWorldEventChannel());
+    register(CoreProcessEventChannel());
+    register(PerceptionRecordingChannel());
   }
 
   public function register<T>(channel:RecordingChannel<T>):Void {
@@ -65,10 +49,10 @@ class RecordingChannels {
       || byName.exists(channel.name())) {
       throw "Invalid or duplicate recording channel";
     }
-    var entry = new RegisteredChannel(channel.name(), channel.wireClass(),
+    final entry = RegisteredChannel(channel.name(), channel.wireClass(),
       channel.schemaData(), value -> channel.encode(channel.toWire(value)), bytes -> {
-        var value = channel.decode(bytes);
-        return new DecodedRecordingPayload(channel.robotId(value), channel.fromWire(value));
+        final value = channel.decode(bytes);
+        return DecodedRecordingPayload(channel.robotId(value), channel.fromWire(value));
       });
     byName.set(entry.name, entry);
     ordered.push(entry);

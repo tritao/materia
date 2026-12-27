@@ -16,13 +16,13 @@ class TendingReachInputs {
 
   public function new(customCell:Null<EnclosedBenchMill>, persistent:Bool = false) {
     // A supplied cell may have runtime overrides: never reuse its disk artifact.
-    var cache = new TendingGeometryCache(persistent && customCell == null);
-    this.cell = customCell ?? new EnclosedBenchMill();
+    final cache = TendingGeometryCache(persistent && customCell == null);
+    this.cell = customCell ?? EnclosedBenchMill();
     tool = TendingReach.tendingTool();
-    source = new CobotArm(TendingReach.ARM_CLASS, tool);
+    source = CobotArm(TendingReach.ARM_CLASS, tool);
     assembly = TendingReach.armAssembly(source);
-    var mill = cache.scene("reach-mill", () -> AssemblyPreview.scene(this.cell, "reach-mill"));
-    var arm = cache.scene("reach-arm", () -> AssemblyPreview.scene(assembly, "reach-arm"));
+    final mill = cache.scene("reach-mill", () -> AssemblyPreview.scene(this.cell, "reach-mill"));
+    final arm = cache.scene("reach-arm", () -> AssemblyPreview.scene(assembly, "reach-arm"));
     millScene = mill.data;
     armScene = arm.data;
   }

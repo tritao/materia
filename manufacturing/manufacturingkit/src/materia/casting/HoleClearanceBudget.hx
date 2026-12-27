@@ -40,7 +40,7 @@ enum HoleRouteDecision {
 
 class HoleClearanceBudgets {
   public static function snapshot(raw:JsonValue):HoleClearanceBudget {
-    var obj = CastingRecordCodec.requireObject(raw, "hole clearance budget");
+    final obj = CastingRecordCodec.requireObject(raw, "hole clearance budget");
     CastingRecordCodec.jsonFields(obj,
       [
         "boltDiameterMm",
@@ -55,19 +55,19 @@ class HoleClearanceBudgets {
         "requiredMarginMm"
       ]);
     function nonnegative(name:String):Float {
-      var value = CastingRecordCodec.jsonNumber(obj, name);
+      final value = CastingRecordCodec.jsonNumber(obj, name);
       if (value < 0) throw "Negative hole clearance budget: " + name;
       return value;
     }
     function input(name:String):CastingInput {
-      var field = CastingRecordCodec.jsonField(obj, name);
-      var result = I.number(field ?? JsonValue.Null);
+      final field = CastingRecordCodec.jsonField(obj, name);
+      final result = I.number(field ?? JsonValue.Null);
       if (result is Known(value)) {
         if (value < 0) throw "Negative hole clearance budget: " + name;
       }
       return result;
     }
-    var result:HoleClearanceBudget = {
+    final result:HoleClearanceBudget = {
       boltDiameterMm: nonnegative("boltDiameterMm"),
       clearanceDiameterMm: input("clearanceDiameterMm"),
       distanceFromDatumMm: nonnegative("distanceFromDatumMm"),
@@ -79,16 +79,16 @@ class HoleClearanceBudgets {
       pitchAccumulationMm: input("pitchAccumulationMm"),
       requiredMarginMm: input("requiredMarginMm")
     };
-    var diameter = result.clearanceDiameterMm;
-    var invalidDiameter = switch diameter {
+    final diameter = result.clearanceDiameterMm;
+    final invalidDiameter = switch diameter {
       case Known(value):
         value <= 0;
       case Unresolved(_):
         false;
     };
     if (result.boltDiameterMm <= 0 || invalidDiameter) throw "Hole clearance budget diameters must be positive";
-    var angle = result.placementAngleRad;
-    var invalidAngle = switch angle {
+    final angle = result.placementAngleRad;
+    final invalidAngle = switch angle {
       case Known(value):
         value > Math.PI;
       case Unresolved(_):
@@ -120,8 +120,8 @@ class HoleClearanceBudgets {
    * its drill/guide error and the required clearance margin still apply.
    */
   public static function assess(raw:HoleClearanceBudget):HoleClearanceAssessment {
-    var budget = copy(raw);
-    var missing = I.missing([
+    final budget = copy(raw);
+    final missing = I.missing([
       budget.clearanceDiameterMm,
       budget.placementOffsetMm,
       budget.placementAngleRad,
@@ -131,13 +131,13 @@ class HoleClearanceBudgets {
       budget.pitchAccumulationMm,
       budget.requiredMarginMm
     ]);
-    var transferMissing = I.missing([budget.clearanceDiameterMm, budget.machiningErrorMm, budget.requiredMarginMm]);
-    var transfer:Null<Float> = transferMissing.length > 0 ? null : (I.require(budget.clearanceDiameterMm)
+    final transferMissing = I.missing([budget.clearanceDiameterMm, budget.machiningErrorMm, budget.requiredMarginMm]);
+    final transfer:Null<Float> = transferMissing.length > 0 ? null : (I.require(budget.clearanceDiameterMm)
       - budget.boltDiameterMm) / 2 - I.require(budget.machiningErrorMm) - I.require(budget.requiredMarginMm);
     var before:Null<Float> = null;
     if (missing.length == 0) {
       if (transfer == null) throw "Missing clearance transfer value";
-      var available:Float = transfer;
+      final available:Float = transfer;
       before = available - I.require(budget.placementOffsetMm)
         - 2 * budget.distanceFromDatumMm * Math.sin(I.require(budget.placementAngleRad) / 2)
         - I.require(budget.assemblyAdjustmentMm) - I.require(budget.cureBowMm) - I.require(budget.pitchAccumulationMm);
@@ -152,7 +152,7 @@ class HoleClearanceBudgets {
 
   public static function choose(raw:HoleClearanceBudget, permitted:Array<InsertHoleRoute>):HoleRouteDecision {
     if (permitted == null) throw "Missing permitted hole routes";
-    var seen:Array<InsertHoleRoute> = [];
+    final seen:Array<InsertHoleRoute> = [];
     for (route in permitted) {
       if (route != InsertHoleRoute.BeforeCasting
         && route != InsertHoleRoute.TransferAfterCasting) {
@@ -161,9 +161,11 @@ class HoleClearanceBudgets {
       if (seen.contains(route)) throw "Duplicate permitted hole route";
       seen.push(route);
     }
-    var result = assess(raw), before = result.beforeCastingMarginMm, transfer = result.transferMarginMm;
-    var allowBefore = permitted.contains(InsertHoleRoute.BeforeCasting);
-    var allowTransfer = permitted.contains(InsertHoleRoute.TransferAfterCasting);
+    final result = assess(raw);
+    final before = result.beforeCastingMarginMm;
+    final transfer = result.transferMarginMm;
+    final allowBefore = permitted.contains(InsertHoleRoute.BeforeCasting);
+    final allowTransfer = permitted.contains(InsertHoleRoute.TransferAfterCasting);
     if (allowBefore && before != null && before >= 0) return UsePreCast(before);
     if (allowTransfer) {
       if (transfer == null) return ProposeTransfer(result.missingTransferInputs);

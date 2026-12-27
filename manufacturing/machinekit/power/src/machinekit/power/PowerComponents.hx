@@ -21,7 +21,7 @@ class PowerComponents {
   }
 
   public static function registry():ComponentRegistry {
-    var result = new ComponentRegistry();
+    final result = ComponentRegistry();
     register(result);
     return result;
   }

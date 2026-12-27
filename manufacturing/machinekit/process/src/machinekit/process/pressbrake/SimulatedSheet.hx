@@ -27,11 +27,8 @@ import spatialkit.Vec3;
 class SimulatedSheet implements std.Disposable {
   public final root:SimObject;
   public final mass:Float;
-  final session:SimSession;
   final sheet:Sheet;
-  final density:Float;
   final mechanical:MaterialMechanical;
-  final maximumError:Float;
   final bodies:Array<SheetBody> = [];
   final joints:Array<SimFixedJoint> = [];
   final reference:Transform3;
@@ -53,7 +50,7 @@ class SimulatedSheet implements std.Disposable {
       maximumError:Float = 0.05,
       ?actualMechanical:MaterialMechanical):SimulatedSheet {
     final pose = PressSheetPose.manufactured(sheet, initial, bend, tooling, station, orientation);
-    return new SimulatedSheet(session,
+    return SimulatedSheet(session,
       sheet,
       initial,
       pressFrame.compose(transform(pose.placement)),
@@ -63,29 +60,26 @@ class SimulatedSheet implements std.Disposable {
   }
 
   /** Density is explicit kg/m³. The optional actual lot changes recovery, never the authored blank. */
-  public function new(session:SimSession,
+  public function new(final session:SimSession,
       sheet:Sheet,
       initial:SheetState,
       placement:Transform3,
-      density:Float,
-      maximumError:Float = 0.05,
+      final density:Float,
+      final maximumError:Float = 0.05,
       ?actualMechanical:MaterialMechanical) {
     if (!Math.isFinite(density) || density <= 0) {
-      throw new SheetDiagnosis("press.stock-density",
+      throw SheetDiagnosis("press.stock-density",
         "Physical stock needs positive density in kg/m³");
     }
-    this.session = session;
     this.sheet = sheet.copy();
-    this.density = density;
-    this.maximumError = maximumError;
     final selected = actualMechanical ?? sheet.material.mechanical;
     if (selected == null) {
-      throw new SheetDiagnosis("sheet.no-mechanical-data",
+      throw SheetDiagnosis("sheet.no-mechanical-data",
         "Physical stock needs strength and elastic modulus");
     }
     if (!Math.isFinite(selected.uts) || !Math.isFinite(selected.yield) || !Math.isFinite(selected.youngs)
       || selected.yield <= 0 || selected.uts < selected.yield || selected.youngs <= selected.yield) {
-      throw new SheetDiagnosis("sheet.invalid-mechanical-data",
+      throw SheetDiagnosis("sheet.invalid-mechanical-data",
         "Actual stock needs positive yield, tensile strength above yield and modulus above yield");
     }
     mechanical = {uts: selected.uts, yield: selected.yield, youngs: selected.youngs};
@@ -100,7 +94,7 @@ class SimulatedSheet implements std.Disposable {
     editSessionTopology(session, () -> {
       for (i in 0...geometry.length) {
         final part = geometry[i], object = createSheetBody(session, density, part, placements[i]);
-        bodies.push(new SheetBody(part, object));
+        bodies.push(SheetBody(part, object));
       }
     });
     for (part in geometry) total += part.properties.mass(density * 1e-9);
@@ -128,7 +122,7 @@ class SimulatedSheet implements std.Disposable {
     for (body in bodies) {
       if (body.geometry.wall == id) return body.object;
     }
-    throw new SheetDiagnosis("sheet.missing-wall", "Physical sheet has no wall body", ["wall:" + id]);
+    throw SheetDiagnosis("sheet.missing-wall", "Physical sheet has no wall body", ["wall:" + id]);
   }
 
   /** Measured world placement of the authored wall origin, in metres. */
@@ -141,7 +135,7 @@ class SimulatedSheet implements std.Disposable {
           -center.z * 0.001));
       }
     }
-    throw new SheetDiagnosis("sheet.missing-wall", "Physical sheet has no wall frame", ["wall:" + id]);
+    throw SheetDiagnosis("sheet.missing-wall", "Physical sheet has no wall frame", ["wall:" + id]);
   }
 
   /** The caller owns the clock and reads ram depth; this transfers motion ownership to the press carrier. */
@@ -153,18 +147,18 @@ class SimulatedSheet implements std.Disposable {
       carrier:PressCarrier):Void {
     ensureLive();
     if (carrier == null || carrier.session != session)
-      throw new SheetDiagnosis("press.carrier-session", "The press carrier must belong to the stock's session");
-    if (stroke != null) throw new SheetDiagnosis("press.sheet-stroke", "Sheet already has an active stroke");
+      throw SheetDiagnosis("press.carrier-session", "The press carrier must belong to the stock's session");
+    if (stroke != null) throw SheetDiagnosis("press.sheet-stroke", "Sheet already has an active stroke");
     if (actual.angle(bend) != 0) {
-      throw new SheetDiagnosis("press.sheet-rebend",
+      throw SheetDiagnosis("press.sheet-rebend",
         "A new stroke requires an unbent active strip",
         ["bend:" + bend]);
     }
-    final motion = new ManufacturedSheetMotion(sheet, actual, bend, tooling, station, orientation);
+    final motion = ManufacturedSheetMotion(sheet, actual, bend, tooling, station, orientation);
     final first = motion.atDepth(motion.contactDepth);
     session.stop();
     rebuildChildren(actual, bend, false, Math.abs(motion.limitAngle));
-    stroke = new SheetStroke(motion, pressFrame, carrier);
+    stroke = SheetStroke(motion, pressFrame, carrier);
     drive(first);
   }
 
@@ -172,13 +166,13 @@ class SimulatedSheet implements std.Disposable {
   public function driveAtDepth(depth:Float):Void {
     ensureLive();
     final active = stroke;
-    if (active == null) throw new SheetDiagnosis("press.sheet-stroke", "Sheet has no active stroke");
+    if (active == null) throw SheetDiagnosis("press.sheet-stroke", "Sheet has no active stroke");
     drive(active.motion.atDepth(depth));
   }
 
   function drive(pose:PressSheetPose):Void {
     final active = stroke;
-    if (active == null) throw new SheetDiagnosis("press.sheet-stroke", "Sheet has no active stroke");
+    if (active == null) throw SheetDiagnosis("press.sheet-stroke", "Sheet has no active stroke");
     final desired:Array<Transform3> = [];
     for (body in bodies)
       desired.push(active.pressFrame.compose(transform(pose.placement.compose(body.geometry.frame(pose.evaluation)))));
@@ -196,10 +190,12 @@ class SimulatedSheet implements std.Disposable {
   public function measuredAngle(id:Int):Float {
     ensureLive();
     final bend = sheet.bend(id);
-    final a = observed(wallObject(bend.wallA)), b = observed(wallObject(bend.wallB));
-    final normalA = a.rotation().rotate(new Vec3(0, 0, 1)), normalB = b.rotation().rotate(new Vec3(0, 0, 1));
+    final a = observed(wallObject(bend.wallA));
+    final b = observed(wallObject(bend.wallB));
+    final normalA = a.rotation().rotate(Vec3(0, 0, 1));
+    final normalB = b.rotation().rotate(Vec3(0, 0, 1));
     final edge = Sheet.edgeFrame(bend.edgeA.span).plane.yDirection;
-    final axis = a.rotation().rotate(new Vec3(edge.x, edge.y, edge.z));
+    final axis = a.rotation().rotate(Vec3(edge.x, edge.y, edge.z));
     return Math.atan2(-axis.dot(normalA.cross(normalB)), normalA.dot(normalB));
   }
 
@@ -207,7 +203,7 @@ class SimulatedSheet implements std.Disposable {
   public function release():Float {
     ensureLive();
     final active = stroke;
-    if (active == null) throw new SheetDiagnosis("press.sheet-stroke", "Sheet has no active stroke");
+    if (active == null) throw SheetDiagnosis("press.sheet-stroke", "Sheet has no active stroke");
     final bend = sheet.bend(active.motion.bend);
     final zone = sheet.evaluate(sheet.flat()).bend(bend.id);
     final released = AirBending.releasedAngle(measuredAngle(bend.id),
@@ -287,7 +283,7 @@ class SimulatedSheet implements std.Disposable {
       for (i in 1...geometry.length) {
         final part = geometry[i], local = rootFrame.inverse().compose(transform(part.frame(evaluation)));
         var body = retained.get(part.wall);
-        if (body == null) body = new SheetBody(part, createBody(part, creationRoot.compose(local)));
+        if (body == null) body = SheetBody(part, createBody(part, creationRoot.compose(local)));
         bodies.push(body);
         if (rigid) joints.push(session.createFixedJoint(root, body.object));
       }
@@ -300,7 +296,7 @@ class SimulatedSheet implements std.Disposable {
     final nativeBodies = [for (body in bodies) {
       final found = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), body.object.handle);
       if (found.status != 0) {
-        throw new SheetDiagnosis("press.sheet-body",
+        throw SheetDiagnosis("press.sheet-body",
           "Physical patch has no native body",
           [body.geometry.id]);
       }
@@ -337,7 +333,7 @@ class SimulatedSheet implements std.Disposable {
       try {
         session.endTopologyUpdate();
       } catch (cleanup:Exception) {
-        throw new SheetDiagnosis("press.sheet-topology",
+        throw SheetDiagnosis("press.sheet-topology",
           "Topology edit failed: " + '$failure' + "; closing the batch also failed: " + '$cleanup');
       }
       throw failure;
@@ -358,7 +354,7 @@ class SimulatedSheet implements std.Disposable {
       point.z
     ]) coordinate * 0.001]];
     final tensor = geometry.properties.inertia.scaled(density * 1e-15);
-    final inertial = new SimInertialProperties([0, 0, 0],
+    final inertial = SimInertialProperties([0, 0, 0],
       [tensor.xx, tensor.xy, tensor.xz, tensor.xy, tensor.yy, tensor.yz, tensor.xz, tensor.yz, tensor.zz]);
     return session.createObject(MotionType.Dynamic,
       SimShape.compoundConvex(vertices),
@@ -372,29 +368,30 @@ class SimulatedSheet implements std.Disposable {
   function observed(object:SimObject):Transform3 return session.objectPose(object);
 
   function ensureLive():Void {
-    if (disposed) throw new SheetDiagnosis("press.sheet-disposed", "Physical sheet has been disposed");
+    if (disposed) throw SheetDiagnosis("press.sheet-disposed", "Physical sheet has been disposed");
   }
 
   static function transform(location:Location):Transform3 {
-    final p = location.plane, x = p.xDirection, y = p.yDirection, z = p.normal;
-    return Transform3.from(new Vec3(p.origin.x * 0.001, p.origin.y * 0.001, p.origin.z * 0.001),
+    final p = location.plane;
+    final x = p.xDirection;
+    final y = p.yDirection;
+    final z = p.normal;
+    return Transform3.from(Vec3(p.origin.x * 0.001, p.origin.y * 0.001, p.origin.z * 0.001),
       Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
   }
 }
 
 private class SheetBody {
-  public final geometry:SheetBodyGeometry;
   var current:Null<SimObject>;
   public var object:SimObject {
     get {
       final value = current;
-      if (value == null) throw new SheetDiagnosis("press.sheet-body", "Physical patch has no live body", [geometry.id]);
+      if (value == null) throw SheetDiagnosis("press.sheet-body", "Physical patch has no live body", [geometry.id]);
       return value;
     }
   }
 
-  public function new(geometry:SheetBodyGeometry, object:SimObject) {
-    this.geometry = geometry;
+  public function new(public final geometry:SheetBodyGeometry, object:SimObject) {
     current = object;
   }
 
@@ -410,15 +407,9 @@ private class SheetBody {
 }
 
 private class SheetStroke {
-  public final motion:ManufacturedSheetMotion;
-  public final pressFrame:Transform3;
-  public final carrier:PressCarrier;
 
-  public function new(motion:ManufacturedSheetMotion, pressFrame:Transform3, carrier:PressCarrier) {
-    this.motion = motion;
-    this.pressFrame = pressFrame;
-    this.carrier = carrier;
-  }
+  public function new(public final motion:ManufacturedSheetMotion, public final pressFrame:Transform3,
+      public final carrier:PressCarrier) {}
 }
 
 /** One current physical patch, with local millimetre geometry and its native carrier. */

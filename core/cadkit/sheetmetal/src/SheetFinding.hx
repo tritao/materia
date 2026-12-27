@@ -6,21 +6,13 @@ import std.collections.ReadonlyArray;
 
 /** One named finding keeps the measured rule and its exact geometry together. */
 class SheetFinding {
-  public final kind:SheetCheckKind;
   public final code:String;
-  public final message:String;
-  public final assumed:Bool;
-  public final measure:SheetCheckMeasure;
   final geometryData:Array<SheetCheckGeometry>;
-  public function new(kind:SheetCheckKind,
-      message:String,
-      assumed:Bool,
-      measure:SheetCheckMeasure,
+  public function new(public final kind:SheetCheckKind,
+      public final message:String,
+      public final assumed:Bool,
+      public final measure:SheetCheckMeasure,
       geometry:Array<SheetCheckGeometry>) {
-    this.kind = kind;
-    this.message = message;
-    this.assumed = assumed;
-    this.measure = measure;
     geometryData = geometry.copy();
     code = switch (kind) {
       case FlatOverlap:

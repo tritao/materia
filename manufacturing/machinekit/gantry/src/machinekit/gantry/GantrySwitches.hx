@@ -21,9 +21,9 @@ class GantrySwitches {
       outboardAxis:Int,
       sign:Int,
       direction:Array<Float>):Void {
-    var spec = gantry.spec;
-    var drive = suffix == "X" ? spec.driveX : suffix == "Z" ? spec.driveZ : spec.driveY;
-    var driveJoint = switch drive {
+    final spec = gantry.spec;
+    final drive = suffix == "X" ? spec.driveX : suffix == "Z" ? spec.driveZ : spec.driveY;
+    final driveJoint = switch drive {
       case Screw(_):
         "screw" + suffix + "-turn";
       case Belt(_, _, _):
@@ -31,10 +31,10 @@ class GantrySwitches {
       case Rack(_, _, _) | HelicalRack(_, _, _, _):
         "pinion" + suffix + "-turn";
     };
-    var bounds = GantrySupports.mountBounds(gantry.component(moving), gantry.zeroPose(moving));
-    var point = [for (i in 0...3)(bounds.min[i] + bounds.max[i]) / 2];
+    final bounds = GantrySupports.mountBounds(gantry.component(moving), gantry.zeroPose(moving));
+    final point = [for (i in 0...3)(bounds.min[i] + bounds.max[i]) / 2];
     point[outboardAxis] = (sign < 0 ? bounds.min[outboardAxis] : bounds.max[outboardAxis]) + sign * 18;
-    var dimensions = [10.0, 10.0, 6.0];
+    final dimensions = [10.0, 10.0, 6.0];
     var customTrigger:Null<MachineComponent> = null;
     dimensions[outboardAxis] = 40;
     for (i in 0...3) {
@@ -47,7 +47,7 @@ class GantrySwitches {
         true;
     }) {
       // Keep the sensor's descending leg ahead of a wide Z motor.
-      var motor = GantrySupports.mountBounds(gantry.component("motorZ"), gantry.zeroPose("motorZ"));
+      final motor = GantrySupports.mountBounds(gantry.component("motorZ"), gantry.zeroPose("motorZ"));
       if (motor.min[1] < bounds.min[1]) {
         point[1] = Math.min(point[1], motor.min[1] - 18);
         dimensions[1] = 2 * (bounds.min[1] - point[1] + 3);
@@ -76,7 +76,7 @@ class GantrySwitches {
         // Rack supports stay outboard; the sensor and offset flag use
         // the opposite face, with a short integral attachment tab.
         point[outboardAxis] = (sign < 0 ? bounds.max[outboardAxis] : bounds.min[outboardAxis]) - sign * 27;
-        customTrigger = new GantrySwitchTrigger(gantry.drawing("switchTrigger" + suffix), dimensions[0], dimensions[1],
+        customTrigger = GantrySwitchTrigger(gantry.drawing("switchTrigger" + suffix), dimensions[0], dimensions[1],
           dimensions[2], 20, 6, sign * 17, 0);
       }
     }
@@ -87,10 +87,10 @@ class GantrySwitches {
       // by 3 mm without reaching the Y rails or frame at the X travel corners.
       point[outboardAxis] = (sign < 0 ? bounds.min[outboardAxis] : bounds.max[outboardAxis]) + sign * 10;
       dimensions[outboardAxis] = 26;
-      var column = GantrySupports.mountBounds(gantry.component(fixed), gantry.zeroPose(fixed));
-      var rearBeam = GantrySupports.mountBounds(gantry.component("beam"), gantry.zeroPose("beam"));
-      var rearFoot = GantrySupports.mountBounds(gantry.component("beamFootLeft"), gantry.zeroPose("beamFootLeft"));
-      var rearLimit = Math.min(rearBeam.min[1], rearFoot.min[1]);
+      final column = GantrySupports.mountBounds(gantry.component(fixed), gantry.zeroPose(fixed));
+      final rearBeam = GantrySupports.mountBounds(gantry.component("beam"), gantry.zeroPose("beam"));
+      final rearFoot = GantrySupports.mountBounds(gantry.component("beamFootLeft"), gantry.zeroPose("beamFootLeft"));
+      final rearLimit = Math.min(rearBeam.min[1], rearFoot.min[1]);
       // End the tab below the foot and its Y sensor mounts at the zero corner.
       point[2] = bounds.min[2] + 6;
       dimensions[2] = 6;
@@ -101,9 +101,9 @@ class GantrySwitches {
       if (column.min[0] < bounds.min[0] - 3) {
         point[0] = column.min[0] - 13;
         dimensions[0] = 20;
-        var bridgeWidth = bounds.min[0] + 3 - (point[0] - dimensions[0] / 2);
-        var bridgeDepth = column.min[1] - bounds.max[1];
-        customTrigger = new GantrySwitchTrigger(gantry.drawing("switchTrigger" + suffix),
+        final bridgeWidth = bounds.min[0] + 3 - (point[0] - dimensions[0] / 2);
+        final bridgeDepth = column.min[1] - bounds.max[1];
+        customTrigger = GantrySwitchTrigger(gantry.drawing("switchTrigger" + suffix),
           dimensions[0],
           dimensions[1],
           dimensions[2],
@@ -114,24 +114,24 @@ class GantrySwitches {
       }
     }
 
-    var target:MachineComponent = customTrigger ?? new GantryPlate(gantry.drawing("switchTrigger" + suffix),
+    final target:MachineComponent = customTrigger ?? GantryPlate(gantry.drawing("switchTrigger" + suffix),
       "switch trigger",
       dimensions[0],
       dimensions[1],
       dimensions[2]);
     target.setMaterial("steel");
-    var trigger = "switchTrigger" + suffix;
+    final trigger = "switchTrigger" + suffix;
     gantry.attach(trigger, target, AssemblyFrames.translation(point[0], point[1], point[2] - dimensions[2] / 2),
       moving);
     var half = 0.0;
     for (i in 0...3) half += Math.abs(direction[i]) * dimensions[i] / 2;
-    var room = gantry.axisOvertravel(axis.id);
+    final room = gantry.axisOvertravel(axis.id);
     if (room <= 1) throw "Gantry switches need more than 1 mm of guide overtravel";
     for (kind in ["home", "negativeLimit", "positiveLimit"]) {
-      var side = kind == "positiveLimit" ? 1 : -1;
-      var travel = (side < 0 ? axis.lower : axis.upper) + side * room * (kind == "home" ? 0.25 : 0.75);
-      var id = "switch" + suffix + kind;
-      var sensor = new machinekit.motion.ProximitySwitch();
+      final side = kind == "positiveLimit" ? 1 : -1;
+      final travel = (side < 0 ? axis.lower : axis.upper) + side * room * (kind == "home" ? 0.25 : 0.75);
+      final id = "switch" + suffix + kind;
+      final sensor = machinekit.motion.ProximitySwitch();
       // Sense perpendicular to travel so the trigger can pass the tube safely.
       var normal = suffix == "X" || suffix == "Z" ? [0.0, 1, 0] : [0.0, 0, 1];
       // Give home its own side-facing approach. The two independent
@@ -145,16 +145,16 @@ class GantrySwitches {
           0
         ];
       }
-      var face = [for (i in 0...3) point[i] + direction[i] * (travel + side * half) - normal[i] * dimensions[i] / 2];
-      var contact = [for (i in 0...3) face[i] - direction[i] * travel];
+      final face = [for (i in 0...3) point[i] + direction[i] * (travel + side * half) - normal[i] * dimensions[i] / 2];
+      final contact = [for (i in 0...3) face[i] - direction[i] * travel];
       gantry.addMemberConnector(trigger,
         kind + suffix,
         AssemblyFrames.translation(contact[0] - point[0],
         contact[1] - point[1],
         contact[2] - point[2] + dimensions[2] / 2));
-      var origin = [for (i in 0...3) face[i] - normal[i] * (sensor.spec.length + sensor.spec.sensingDistance)];
-      var pose = AxisBuilder.orient(origin[0], origin[1], origin[2], direction, normal);
-      var mount = id + "Mount";
+      final origin = [for (i in 0...3) face[i] - normal[i] * (sensor.spec.length + sensor.spec.sensingDistance)];
+      final pose = AxisBuilder.orient(origin[0], origin[1], origin[2], direction, normal);
+      final mount = id + "Mount";
       mountSwitch(gantry, mount, fixed, moving, trigger, suffix, origin, pose, sensor.spec.diameter);
       gantry.attach(id, sensor, pose, mount);
       gantry.addTripSwitch(id,
@@ -177,22 +177,25 @@ class GantrySwitches {
       origin:Array<Float>,
       sensorPose:AssemblyFrame,
       diameter:Float):Void {
-    var spec = gantry.spec;
-    var host = GantrySupports.mountBounds(gantry.component(fixed), gantry.zeroPose(fixed));
-    var target = GantrySupports.mountBounds(gantry.component(trigger), gantry.zeroPose(trigger));
-    var half = 6.0, clearance = 3.0;
+    final spec = gantry.spec;
+    final host = GantrySupports.mountBounds(gantry.component(fixed), gantry.zeroPose(fixed));
+    final target = GantrySupports.mountBounds(gantry.component(trigger), gantry.zeroPose(trigger));
+    final half = 6.0;
+    final clearance = 3.0;
     var path:Array<Array<Float>>;
     if (suffix == "X") {
-      var carried = movingBounds(gantry, moving);
-      var rear = carried.max[1], top = carried.max[2];
+      final carried = movingBounds(gantry, moving);
+      var rear = carried.max[1];
+      var top = carried.max[2];
       // Also clear the fixed X drive where a field bracket passes its motor.
       for (member in ["motorX", spec.catalogueRackMount ? "pinionXPreload" : "motorXPlate"]) {
-        var envelope = GantrySupports.mountBounds(gantry.component(member), gantry.zeroPose(member));
+        final envelope = GantrySupports.mountBounds(gantry.component(member), gantry.zeroPose(member));
         rear = Math.max(rear, envelope.max[1]);
         top = Math.max(top, envelope.max[2]);
       }
-      var rearPost = rear + half + clearance, overhead = top + half + clearance;
-      var baseZ = host.min[2] + half;
+      final rearPost = rear + half + clearance;
+      final overhead = top + half + clearance;
+      final baseZ = host.min[2] + half;
       path = [
         [origin[0], host.max[1] - half, baseZ],
         [origin[0], rearPost, baseZ],
@@ -201,8 +204,8 @@ class GantrySwitches {
         origin
       ];
     } else if (suffix == "Z") {
-      var overhead = target.max[2] + gantry.axisOvertravel("z") + half + clearance;
-      var anchorZ = Math.max(host.min[2] + half, Math.min(host.max[2] - half, overhead));
+      final overhead = target.max[2] + gantry.axisOvertravel("z") + half + clearance;
+      final anchorZ = Math.max(host.min[2] + half, Math.min(host.max[2] - half, overhead));
       path = [
         [host.min[0] + half, host.min[1] + half, anchorZ],
         [host.min[0] + half, host.min[1] + half, overhead],
@@ -211,25 +214,25 @@ class GantrySwitches {
         origin
       ];
     } else if ((spec.catalogueRackMount || gantry.rackMounts.exists(fixed)) && suffix.startsWith("Y")) {
-      var inboard = suffix == "YLeft" ? 1.0 : -1.0;
-      var anchorX = (inboard > 0 ? host.max[0] : host.min[0]) + inboard * half;
-      var baseZ = host.max[2] - 2 * half;
+      final inboard = suffix == "YLeft" ? 1.0 : -1.0;
+      final anchorX = (inboard > 0 ? host.max[0] : host.min[0]) + inboard * half;
+      final baseZ = host.max[2] - 2 * half;
       if (id.endsWith("homeMount")) {
         // Move inboard before returning along Y, away from the
         // neighbouring negative-limit holder and its root.
         // Short example axes have about 30 mm between home and the negative
         // limit; return towards positive Y so their holders cannot coincide.
         // Retain the approved catalogue router's separate return station.
-        var anchorY = origin[1] + (spec.catalogueRackMount ? -30 : 30);
+        final anchorY = origin[1] + (spec.catalogueRackMount ? -30 : 30);
         path = [[anchorX, anchorY, baseZ], [origin[0], anchorY, baseZ], [origin[0], anchorY, origin[2]], origin];
       } else if (id.endsWith("positiveLimitMount")) {
         // Rise clear of the rear cross-member at a separate anchor
         // station, then cross above it. No low arm through frameBack.
-        var anchorY = spec.catalogueRackMount
+        final anchorY = spec.catalogueRackMount
           ? origin[1] - 140 : GantrySupports.mountBounds(gantry.component("frameBack"),
           gantry.zeroPose("frameBack")).min[1] - half - clearance;
-        var postX = anchorX + inboard * clearance;
-        var overhead = host.max[2] + spec.railPadHeight + 2 * half + clearance;
+        final postX = anchorX + inboard * clearance;
+        final overhead = host.max[2] + spec.railPadHeight + 2 * half + clearance;
         // Leave the frame face below its pad, then rise 3 mm clear of
         // the pad edge. A tangent post is not a tolerance clearance.
         path = !spec.catalogueRackMount ? [
@@ -246,36 +249,37 @@ class GantrySwitches {
           origin
         ];
       } else {
-        var anchor = [anchorX, origin[1], baseZ];
+        final anchor = [anchorX, origin[1], baseZ];
         path = [anchor, [origin[0], origin[1], anchor[2]], origin];
       }
     } else {
-      var anchor = [for (i in 0...3) Math.max(host.min[i], Math.min(host.max[i], origin[i]))];
+      final anchor = [for (i in 0...3) Math.max(host.min[i], Math.min(host.max[i], origin[i]))];
       path = [anchor, origin];
     }
-    var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    var sections:Array<Array<Float>> = [];
+    final lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final sections:Array<Array<Float>> = [];
     for (index in 1...path.length) {
-      var a = path[index - 1], b = path[index];
-      var lower = [for (i in 0...3) Math.min(a[i], b[i]) - half];
-      var upper = [for (i in 0...3) Math.max(a[i], b[i]) + half];
+      final a = path[index - 1];
+      final b = path[index];
+      final lower = [for (i in 0...3) Math.min(a[i], b[i]) - half];
+      final upper = [for (i in 0...3) Math.max(a[i], b[i]) + half];
       for (i in 0...3) {
         lo[i] = Math.min(lo[i], lower[i]);
         hi[i] = Math.max(hi[i], upper[i]);
       }
       sections.push(lower.concat(upper));
     }
-    var pose = AssemblyFrames.translation((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]);
+    final pose = AssemblyFrames.translation((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]);
     for (section in sections) {
       for (i in 0...3) {
-        var offset = i == 2 ? lo[2] : (lo[i] + hi[i]) / 2;
+        final offset = i == 2 ? lo[2] : (lo[i] + hi[i]) / 2;
         section[i] -= offset;
         section[i + 3] -= offset;
       }
     }
     gantry.attach(id,
-      new GantryBoredBracket(gantry.drawing(id),
+      GantryBoredBracket(gantry.drawing(id),
       id,
       hi[0] - lo[0],
       hi[1] - lo[1],
@@ -288,13 +292,15 @@ class GantrySwitches {
   }
 
   static function movingBounds(gantry:Gantry, moving:String):GantryBox {
-    var definition = gantry.definition();
-    var state = new AssemblyState(definition);
-    var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    var head = gantry.head;
+    final definition = gantry.definition();
+    final state = AssemblyState(definition);
+    final lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final head = gantry.head;
     for (member in gantry.components()) {
-      var cursor = member.id, carried = false, movesZ = false;
+      var cursor = member.id;
+      var carried = false;
+      var movesZ = false;
       for (_ in 0...definition.joints.length + 1) {
         if (cursor == moving) {
           carried = true;
@@ -314,7 +320,7 @@ class GantrySwitches {
       if (!carried || !member.component.hasGeometry()) continue;
       var box:GantryBox;
       if (head != null && member.id.startsWith("head/")) {
-        var origin = gantry.headMountZero ?? throw "The gantry head has no mount pose";
+        final origin = gantry.headMountZero ?? throw "The gantry head has no mount pose";
         box = {
           min: [origin.x - head.radialEnvelopeMm, origin.y - head.radialEnvelopeMm, origin.z - head.axialEnvelopeMm],
           max: [origin.x + head.radialEnvelopeMm, origin.y + head.radialEnvelopeMm, origin.z]

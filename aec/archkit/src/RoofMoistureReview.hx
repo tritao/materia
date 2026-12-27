@@ -30,9 +30,9 @@ struct LoftSection {
 class RoofMoistureReview {
   public static inline final INSIDE = 20.0;
   static final CLIMATES = [
-    new RoofClimate("coldest-month-mean", 10.3, 80),
-    new RoofClimate("cold-spell", 5, 100),
-    new RoofClimate("freezing-night", 0, 100)
+    RoofClimate("coldest-month-mean", 10.3, 80),
+    RoofClimate("cold-spell", 5, 100),
+    RoofClimate("freezing-night", 0, 100)
   ];
 
   /** Saturation pressure over water in Pa. */
@@ -46,7 +46,8 @@ class RoofMoistureReview {
 
   /** One section for each roof and kind of ceiling. */
   public static function sections(plan:Plan):Result<Array<LoftSection>, String> {
-    final film = HeatResistance.INSIDE, result:Array<LoftSection> = [];
+    final film = HeatResistance.INSIDE;
+    final result:Array<LoftSection> = [];
     for (roof in plan.building.roofs) {
       final cover = roof.spec.cassetteCover;
       final resistance = cover == null || cover.layers.length != 1 ? null
@@ -62,7 +63,7 @@ class RoofMoistureReview {
           seen.set(ceiling.id, true);
           // Two still-air films bound the loft on each side of the ceiling and panel.
           final below = 2 * film + try HeatResistance.layers(ceiling.layers);
-          result.push(new LoftSection(roof, ceiling, below, film + resistance + HeatResistance.OUTSIDE, closed));
+          result.push(LoftSection(roof, ceiling, below, film + resistance + HeatResistance.OUTSIDE, closed));
         }
       }
     }
@@ -70,14 +71,16 @@ class RoofMoistureReview {
   }
 
   public static function csv(plan:Plan):Result<String, String> {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("roof,ceiling,climate,outside_c,loft_c,panel_underside_c,room_pa,underside_rh_pct,limit_pct,"
       + "u_w_m2k,rim,status\n");
     for (section in try sections(plan)) {
       for (c in CLIMATES) {
         final flux = (INSIDE - c.outside) / (section.below + section.above);
-        final loft = INSIDE - flux * section.below, face = loft - flux * HeatResistance.INSIDE;
-        final vapour = room(c.outside), rh = 100 * vapour / saturation(face);
+        final loft = INSIDE - flux * section.below;
+        final face = loft - flux * HeatResistance.INSIDE;
+        final vapour = room(c.outside);
+        final rh = 100 * vapour / saturation(face);
         out.append('${section.roof.spec.id},${section.ceiling.id},${c.name},${show(c.outside)},${show(loft)},'
           + '${show(face)},${show(vapour)},${show(rh)},${show(c.limit)},${show(section.transmittance())},'
           + '${section.closed ? "closed" : "open"},${section.closed && rh <= c.limit ? "OK" : "REVIEW"}\n');

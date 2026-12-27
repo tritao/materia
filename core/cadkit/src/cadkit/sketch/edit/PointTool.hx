@@ -11,14 +11,14 @@ class PointTool implements SketchTool {
   public function name():String return "point";
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
+    final snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
     if (snap.pointId != null) {
       // A point is already there.
       editor.selection.selectPoint(snap.pointId);
       return;
     }
-    var made:Array<String> = [];
-    editor.edit("Point", function(draft:ConstrainedSketch):Void made.push(new SketchDraftWriter(draft).snapped(snap)));
+    final made:Array<String> = [];
+    editor.edit("Point", function(draft:ConstrainedSketch):Void made.push(SketchDraftWriter(draft).snapped(snap)));
     editor.selection.clear();
     for (id in made)
       editor.selection.addPoint(id);
@@ -32,7 +32,7 @@ class PointTool implements SketchTool {
   public function cancel(editor:SketchEditor):Bool return false;
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     result.snap = current;
     final now = current;
     if (now != null) {

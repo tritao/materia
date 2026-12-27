@@ -4,12 +4,10 @@ import NativeKitSceneRender;
 
 /** Typed Haxe result for one renderer picking query. */
 class PickResult {
-  final picked:nkscene_render_pick_result;
   final pickedNode:NodeId;
 
   @:allow(nativekit.scene.SceneRenderer, nativekit.scene.SceneInteraction,
-    nativekit.scene.SpatialIndex) private function new(picked:nkscene_render_pick_result) {
-    this.picked = picked;
+    nativekit.scene.SpatialIndex) private function new(final picked:nkscene_render_pick_result) {
     pickedNode = NodeId.fromNative(picked.get_node());
   }
 
@@ -23,7 +21,7 @@ class PickResult {
 
   /** Zero-based renderer section plane, or -1 for a real surface/edge. Caps have no face id. */
   public function capPlane():Int {
-    var id = picked.get_subelement();
+    final id = picked.get_subelement();
     return (id & 0x80000000) != 0 ? id & 31 : -1;
   }
 

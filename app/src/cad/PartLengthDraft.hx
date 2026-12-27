@@ -7,27 +7,24 @@ import std.expression.Units;
 
 /** Rebuild every trial from the committed snapshot, preserving untouched units and expressions. */
 class PartLengthDraft implements std.Observable implements app.cad.PartFeatureDraft.PartFeatureInput {
-  public final id:String;
   public final canReverse:Bool;
   public private(set) var text:String;
   public final label:String;
-  public final kind:String;
   public final picks:Null<cadkit.parametric.HxonEdgePicks>;
   final field:String;
   final create:Null<(Float) -> Result<String, String>>;
   public private(set) var reversed:Bool;
   final originalAmount:Float;
   final originalDirection:Bool;
-  public function new(session:HxonDocumentSession, id:String, kind:String, ?create:(Float) -> Result<String, String>,
+  public function new(session:HxonDocumentSession, public final id:String, public final kind:String,
+      ?create:(Float) -> Result<String, String>,
       ?edges:cadkit.parametric.HxonEdgePicks) {
-    this.kind = kind;
-    this.id = id;
     this.create = create;
     field = switch kind {
       case "fillet": "radius";
       case "chamfer": "distance";
       case "extrude", "pad", "pocket": "amount";
-      default: throw new Exception("Unsupported feature");
+      default: throw Exception("Unsupported feature");
     };
     label = field == "radius" ? "Radius" : field == "distance" ? "Distance" : "Depth";
     var amount = 0.0;
@@ -36,13 +33,13 @@ class PartLengthDraft implements std.Observable implements app.cad.PartFeatureDr
     final model = session.partDocument;
     picks = create == null && model != null ? cadkit.parametric.HxonEdgePicks.existing(model, id) : edges;
     if (create == null) {
-      final doc = session.partDocument ?? throw new Exception("Missing part");
-      final block = doc.blockById(id) ?? throw new Exception("Assign a persistent feature ID first");
+      final doc = session.partDocument ?? throw Exception("Missing part");
+      final block = doc.blockById(id) ?? throw Exception("Assign a persistent feature ID first");
       final row = session.inspectorRow(id, field);
-      if (row == null || !row.isEditableLiteral) throw new Exception("Edit the driving expression in HXON");
+      if (row == null || !row.isEditableLiteral) throw Exception("Edit the driving expression in HXON");
       amount = switch row.evaluatedValue {
         case Number(value, dimension) if (dimension == Units.LENGTH): value;
-        default: throw new Exception("Expected a length");
+        default: throw Exception("Expected a length");
       };
       final feature = doc.featureByBlockId(id);
       final standalone = feature as? ExtrudeFeature;

@@ -17,9 +17,9 @@ class FacilityWalk {
    * would leave the walker's ending heading undefined.
    */
   public static function routeFromPath(path:Path):Array<Array<Float>> {
-    var points:Array<Array<Float>> = [];
+    final points:Array<Array<Float>> = [];
     for (pose in path.poses()) {
-      var point = [pose.x, pose.y];
+      final point = [pose.x, pose.y];
       if (points.length == 0 || distance(points[points.length - 1], point) > 1e-3) points.push(point);
     }
     if (points.length < 2) throw "A facility path needs at least two distinct points to walk";
@@ -30,7 +30,8 @@ class FacilityWalk {
   public static function routeFromFacilityRoute(route:FacilityRoute):Array<Array<Float>> return routeFromPath(route.path);
 
   static function distance(a:Array<Float>, b:Array<Float>):Float {
-    var dx = a[0] - b[0], dy = a[1] - b[1];
+    final dx = a[0] - b[0];
+    final dy = a[1] - b[1];
     return Math.sqrt(dx * dx + dy * dy);
   }
 }

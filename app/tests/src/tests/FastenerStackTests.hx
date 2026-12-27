@@ -13,11 +13,11 @@ import std.fs.TempDir;
 
 /** Through bolt, washer and nut stacks on the drilled servo mount fixture. */
 class FastenerStackTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function rejects(result:Result<RecipeDocument, String>, expected:String):Void {
     switch result {
-      case Ok(_): throw new Exception("Accepted: " + expected);
+      case Ok(_): throw Exception("Accepted: " + expected);
       case Err(reason): check(reason.contains(expected), 'Expected "$expected", got: $reason');
     }
   }
@@ -40,27 +40,27 @@ class FastenerStackTests {
 
   static function hostSelection(fixture:String):Void {
     final parsed = std.document.Document.parse(fixture).unwrap();
-    final selected = new machinekit.component.ComponentRegistry();
+    final selected = machinekit.component.ComponentRegistry();
     final defaults = machinekit.component.MachineKitComponents.defaultRegistry();
     selected.register(defaults.byId("machinekit.motion.servo-motor"));
     rejects(RecipeDocument.loadRegistered(parsed, null, selected), "machinekit.assembly.motor-plate");
     selected.register(defaults.byId("machinekit.assembly.motor-plate"));
     final limited = RecipeDocument.loadRegistered(parsed, null, selected).unwrap();
-    final edit = new MotorMountEdit(limited);
+    final edit = MotorMountEdit(limited);
     rejects(edit.placeBoltStack("c2", "bolt1"), "Unavailable assembly recipe");
     check(selected.all().length == 2, "Hardware insertion changed the host registry");
     selected.register(machinekit.standard.FlatWasher.recipeType());
     selected.register(machinekit.standard.SocketHeadCapScrew.recipeType());
     selected.register(machinekit.standard.HexNut.recipeType());
     // A fresh helper on the same revision must not pick up the later registrations either.
-    rejects(new MotorMountEdit(limited).placeBoltStack("c2", "bolt1"), "Unavailable assembly recipe");
+    rejects(MotorMountEdit(limited).placeBoltStack("c2", "bolt1"), "Unavailable assembly recipe");
     final reopened = RecipeDocument.loadRegistered(parsed, null, selected).unwrap();
-    new MotorMountEdit(reopened).placeBoltStack("c2", "bolt1").unwrap();
+    MotorMountEdit(reopened).placeBoltStack("c2", "bolt1").unwrap();
   }
 
   static function domainRules(fixture:String):Void {
     final initial = load(fixture);
-    final edit = new MotorMountEdit(initial);
+    final edit = MotorMountEdit(initial);
     check(edit.throughBolted("c2") && edit.screwSeats("c2").match(Err(_)), "Drilled flange offered screws");
     final seats = edit.boltSeats("c2").unwrap();
     final hardware = seats[0].hardware;
@@ -69,31 +69,31 @@ class FastenerStackTests {
       && !seats.exists(seat -> seat.occupant != null), "Derived " + hardware.size + " x " + hardware.length);
     rejects(edit.placeBoltStack("c1", "bolt1"), "motor plates only");
     rejects(edit.placeBoltStack("c2", "bolt9"), "No bolt seat");
-    final mate = initial.document.byId("d1") ?? throw new Exception("Missing fixture mate");
+    final mate = initial.document.byId("d1") ?? throw Exception("Missing fixture mate");
     final detached = initial.document.restructure([Delete(mate)], componentkit.ComponentContract.path).unwrap();
     final unmounted = RecipeDocument.loadRegistered(detached).unwrap();
-    rejects(new MotorMountEdit(unmounted).placeBoltStack("c2", "bolt1"), "Mate the plate to its motor");
+    rejects(MotorMountEdit(unmounted).placeBoltStack("c2", "bolt1"), "Mate the plate to its motor");
     final tight = load(fixture.replace("thickness = 8mm", "thickness = 8mm margin = 0mm"));
-    rejects(new MotorMountEdit(tight).placeBoltStack("c2", "bolt1"), "plate edge is too close");
+    rejects(MotorMountEdit(tight).placeBoltStack("c2", "bolt1"), "plate edge is too close");
     // This stepper's 5.1 mm holes are below the M5 clearance the fastener rules require.
     final stepper = load(fixture.replace("machinekit.motion.servo-motor", "machinekit.motion.nema-stepper")
       .replace('designation = "ELM2H-0400LA60F"', 'model = "23HS22-2804S"')
       .replace("motor.id_c1.designation", "motor.id_c1.model"));
-    rejects(new MotorMountEdit(stepper).placeBoltStack("c2", "bolt1"), "do not pass");
+    rejects(MotorMountEdit(stepper).placeBoltStack("c2", "bolt1"), "do not pass");
     final unstated = load(fixture.replace("machinekit.motion.servo-motor", "machinekit.motion.nema-stepper")
       .replace('designation = "ELM2H-0400LA60F"', 'model = "34HS31-5504S"')
       .replace("motor.id_c1.designation", "motor.id_c1.model"));
-    rejects(new MotorMountEdit(unstated).placeBoltStack("c2", "bolt1"), "does not state its bolt hole diameter");
+    rejects(MotorMountEdit(unstated).placeBoltStack("c2", "bolt1"), "does not state its bolt hole diameter");
 
     // Formulas, comments and an alias taken by another generator stay as written.
     final busy = load(fixture.replace("version = 1\n  //", 'version = 1\n'
       + '  recipe "washer" "machinekit.assembly.motor-plate" #b3 { version = 1 }\n  //'));
-    final placed = new MotorMountEdit(busy).placeBoltStack("c2", "bolt2").unwrap();
+    final placed = MotorMountEdit(busy).placeBoltStack("c2", "bolt2").unwrap();
     final text = placed.document.source;
     check(text.contains('recipe "washer2" "machinekit.standard.flat-washer"')
       && text.contains("// A drilled 60 mm servo flange") && text.contains("motor = motor.id_c1.designation")
       && count(text, "washer2Type ") == 1 && count(text, "childConnector = ") == 5, "Alias, comments or mates");
-    final placedEdit = new MotorMountEdit(placed);
+    final placedEdit = MotorMountEdit(placed);
     rejects(placedEdit.placeBoltStack("c2", "bolt2"), "already holds");
     check(placedEdit.boltSeats("c2").unwrap().count(seat -> seat.occupant != null) == 1, "Occupancy");
     // A later edit that leaves the screw too short for its nut is refused.
@@ -106,7 +106,7 @@ class FastenerStackTests {
       + '  recipe "nut" "machinekit.standard.hex-nut" #b3 { version = 1 }\n'
       + '  nutType "Loose" #a3 { size = "M5" }\n  nut "Loose" #c3 { type = "a3" }\n'
       + '  placement #e1 { member = "c3" x = 24.748737mm y = 24.748737mm z = -12mm }\n  //'));
-    final looseEdit = new MotorMountEdit(loose);
+    final looseEdit = MotorMountEdit(loose);
     final taken = looseEdit.boltSeats("c2").unwrap().filter(seat -> seat.occupant == "c3");
     check(taken.length == 1, "A positioned nut did not occupy its hole");
     rejects(looseEdit.placeBoltStack("c2", taken[0].connector), "already holds");
@@ -124,12 +124,12 @@ class FastenerStackTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
-    final frame = new LayoutFrame(1320, 900);
+    final frame = LayoutFrame(1320, 900);
     editor.documents.requestOpenPath(manifest);
     final session = editor.session;
-    final project = session.mechanical ?? throw new Exception("Fixture did not open");
+    final project = session.mechanical ?? throw Exception("Fixture did not open");
     final initial = project.current.source;
     check(stacks(project.current, 0), "Fixture already has hardware");
 
@@ -144,7 +144,7 @@ class FastenerStackTests {
     // Bearing faces: washer on the plate, screw on the washer, washer and nut behind the flange.
     final view = project.current;
     AssemblyViewTests.verify(view);
-    final seat = new MotorMountEdit(first).boltSeats("c2").unwrap()[0];
+    final seat = MotorMountEdit(first).boltSeats("c2").unwrap()[0];
     check(seat.occupant != null, "Seat left free");
     final heights = [for (id in ["c3", "c4", "c5", "c6"]) view.placementOrigin(id)[2]
       - view.placementOrigin("c2")[2]];
@@ -170,13 +170,13 @@ class FastenerStackTests {
 
     session.save();
     check(Files.readText(path).unwrap() == text, "Save");
-    final reopened = new ProjectDocumentSession(false);
+    final reopened = ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
-    final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
+    final again = reopened.mechanical ?? throw Exception("Missing reopened assembly");
     AssemblyViewTests.verify(again.current);
     check(stacks(again.current, 2)
-      && new MotorMountEdit(again.current.source).boltSeats("c2").unwrap().count(s -> s.occupant != null) == 2,
+      && MotorMountEdit(again.current.source).boltSeats("c2").unwrap().count(s -> s.occupant != null) == 2,
       "Reopened BOM or seats");
   }
 }

@@ -59,7 +59,7 @@ class Table {
       line(headings, "#dbe9ed", Sheet.dark);
       for (i in start...end) line(rows[i], i % 2 == 0 ? "#ffffff" : "#f1f6f7", Sheet.dark);
       if (last && footer != null) line(footer, "#dbe9ed", Sheet.accent);
-      pages.push(new PaperContent(fullWidth, height, marks));
+      pages.push(PaperContent(fullWidth, height, marks));
       start = end;
     }
     return Ok(pages);

@@ -14,7 +14,7 @@ import projectkit.drawing.DrawingSnap.SnapTarget;
 
 /** Consecutive opaque rectangles share one transient path and paint. */
 class DrawingRects {
-  final path = new PathBuilder();
+  final path = PathBuilder();
   var pending = false;
   public function new() {}
 
@@ -40,7 +40,7 @@ class DrawingSurface implements Disposable {
   final labels:Array<TextLayout> = [];
   var used:Int = 0;
   public function new() {}
-  public final rectangles = new DrawingRects();
+  public final rectangles = DrawingRects();
 
   public function beginPaint():Void {
     used = 0;
@@ -51,11 +51,11 @@ class DrawingSurface implements Disposable {
       max:Float, color:Color, size:Float = 12):Void {
     if (fonts == null || max < 8) return;
     if (used == labels.length)
-      labels.push(TextLayout.create(fonts, text, 4096, new TextStyle(size), new ParagraphStyle(TextWrap.None)));
+      labels.push(TextLayout.create(fonts, text, 4096, TextStyle(size), ParagraphStyle(TextWrap.None)));
     final layout = labels[used++];
     if (layout.textStyle.fontSize != size) {
-      layout.update(text, 4096, new TextStyle(size),
-        new ParagraphStyle(TextWrap.None));
+      layout.update(text, 4096, TextStyle(size),
+        ParagraphStyle(TextWrap.None));
     }
     else if (layout.text != text) layout.setText(text);
     layout.setColor(color);
@@ -80,7 +80,7 @@ class DrawingSurface implements Disposable {
     var pitch = interval * frame.scale;
     if (pitch <= 0 || !Math.isFinite(pitch)) return;
     while (pitch < 14) pitch *= 10;
-    final path = new PathBuilder();
+    final path = PathBuilder();
     var x = frame.originX % pitch;
     while (x <= width) {
       path.moveTo(x, 0).lineTo(x, height);
@@ -100,7 +100,7 @@ class DrawingSurface implements Disposable {
     final x = frame.x(horizontal ? witness : mark.across);
     final y = frame.y(horizontal ? mark.across : witness);
     final length = horizontal ? height : width;
-    final path = new PathBuilder();
+    final path = PathBuilder();
     // A guide should remain legible across solid walls without striking through room names.
     final gaps = labels?.filter(r -> horizontal
       ? x >= r.x && x <= r.x + r.width : y >= r.y && y <= r.y + r.height);
@@ -125,14 +125,14 @@ class DrawingSurface implements Disposable {
       i += 9;
     }
     canvas.strokeTransient(path.build(), color, 1.5);
-    if (marker) canvas.drawRectBorder(new Rect(x - 5, y - 5, 10, 10), 2, color);
+    if (marker) canvas.drawRectBorder(Rect(x - 5, y - 5, 10, 10), 2, color);
   }
 
   /** A horizontal dimension in local coordinates. Rotate the canvas for vertical spans. */
   public function dimension(canvas:Canvas, fonts:Null<FontCollection>, span:Float, text:String, ink:Color,
       paper:Color, reverseWitness:Bool = false, chain:Bool = false):Void {
     if (span < (chain ? 1 : 42)) return;
-    final path = new PathBuilder();
+    final path = PathBuilder();
     path.moveTo(0, 0).lineTo(span, 0);
     for (x in [0.0, span]) {
       path.moveTo(x, reverseWitness ? 6 : -6).lineTo(x, reverseWitness ? -21 : 21);
@@ -141,7 +141,7 @@ class DrawingSurface implements Disposable {
     canvas.strokeTransient(path.build(), ink, 1);
     if (text == "" || span < 28) return;
     final gap = Math.min(span - (chain ? 4 : 12), 14 + text.codePointCount() * 8);
-    canvas.fillRect(new Rect((span - gap) / 2, -9, gap, 18), paper);
+    canvas.fillRect(Rect((span - gap) / 2, -9, gap, 18), paper);
     label(canvas, fonts, text, span / 2, 0, gap, ink, span >= 52 ? 13 : span >= 42 ? 11 : 10);
   }
 

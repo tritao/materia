@@ -28,12 +28,12 @@ class PrinterWriter {
       || controller.printer == null) {
       throw "printer G-code export needs a printer controller";
     }
-    var settings = controller.printer;
-    var filamentArea = settings.filamentArea();
-    var lines = ["G21 ; millimetres", "G90 ; absolute axes", "M83 ; relative extruder"];
+    final settings = controller.printer;
+    final filamentArea = settings.filamentArea();
+    final lines = ["G21 ; millimetres", "G90 ; absolute axes", "M83 ; relative extruder"];
     if (home) lines.push("G28 ; home");
     if (flavour == Klipper) {
-      var seen = new Map<String, Bool>();
+      final seen = Map<String, Bool>();
       for (op in program.ops) {
         if (op is PrintObject(name, true, _)) {
           if (!seen.exists(name)) {
@@ -43,19 +43,19 @@ class PrinterWriter {
         }
       }
     }
-    var objectIndex = new Map<String, Int>();
+    final objectIndex = Map<String, Int>();
     var area = 0.0;
-    var printed:Array<String> = ["", "", ""];
+    final printed:Array<String> = ["", "", ""];
     var printedFeed = "";
     function axis(index:Int, value:Float, letter:String):String {
-      var text = CncWriter.millimetres(value);
+      final text = CncWriter.millimetres(value);
       if (printed[index] == text) return "";
       printed[index] = text;
       return ' $letter$text';
     }
     function feedWord(speed:Float):String {
       if (!(speed > 0.0)) return "";
-      var text = CncWriter.number(speed * 60000.0);
+      final text = CncWriter.number(speed * 60000.0);
       if (text == printedFeed) return "";
       printedFeed = text;
       return ' F$text';
@@ -67,23 +67,23 @@ class PrinterWriter {
       return text + feedWord(speed);
     }
     for (index in 0...program.ops.length) {
-      var op = program.ops[index];
+      final op = program.ops[index];
       switch op {
         case SetSetup(id, _):
           if (id != "1") throw 'printer G-code has no work offsets: setup $id';
         case Move(kind, geometry, speed, _, _):
-          var extrude = kind == Cut && area > 0.0;
+          final extrude = kind == Cut && area > 0.0;
           if (kind == Cut && !(speed > 0.0)) throw "printer G-code feed needs positive speed";
-          var command = kind == Cut || kind == Plunge || kind == Ramp ? "G1" : "G0";
+          final command = kind == Cut || kind == Plunge || kind == Ramp ? "G1" : "G0";
           switch geometry {
             case Ruled(_, _):
               throw "Printer G-code cannot represent wire station paths";
             case Line(_, end):
               lines.push(line3(command, end, speed, GeometryTools.length(geometry), extrude));
             case Arc(_, _, _, _), Circular(_, _, _, _, _, _):
-              var begin = GeometryTools.pointAt(geometry, 0.0);
-              var finish = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-              var plane = switch geometry {
+              final begin = GeometryTools.pointAt(geometry, 0.0);
+              final finish = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+              final plane = switch geometry {
                 case Circular(_, _, _, _, p, _):
                   p;
                 case _:
@@ -91,13 +91,13 @@ class PrinterWriter {
               };
               if (plane != XY) throw "printer G-code arcs are in the XY plane";
               if (settings.arcs) {
-                var center = switch geometry {
+                final center = switch geometry {
                   case Arc(c, _, _, _), Circular(c, _, _, _, _, _):
                     c;
                   case _:
                     throw "unreachable";
                 };
-                var sweep = switch geometry {
+                final sweep = switch geometry {
                   case Arc(_, _, _, s), Circular(_, _, _, s, _, _):
                     s;
                   case _:
@@ -110,24 +110,24 @@ class PrinterWriter {
                 lines.push(text + feedWord(speed));
               } else {
                 // Controllers without arcs get chords no more than 2 um off the arc.
-                var total = GeometryTools.length(geometry);
-                var radius = switch geometry {
+                final total = GeometryTools.length(geometry);
+                final radius = switch geometry {
                   case Arc(_, r, _, _), Circular(_, r, _, _, _, _):
                     r;
                   case _:
                     1.0;
                 };
-                var sweepAngle = switch geometry {
+                final sweepAngle = switch geometry {
                   case Arc(_, _, _, s), Circular(_, _, _, s, _, _):
                     Math.abs(s);
                   case _:
                     0.0;
                 };
-                var step = radius > 4e-6 ? 2.0 * Math.acos(1.0 - 2e-6 / radius) : Math.PI / 2.0;
-                var count = Math.max(1.0, Math.ceil(sweepAngle / step)).toInt();
+                final step = radius > 4e-6 ? 2.0 * Math.acos(1.0 - 2e-6 / radius) : Math.PI / 2.0;
+                final count = Math.max(1.0, Math.ceil(sweepAngle / step)).toInt();
                 var previous = begin;
                 for (piece in 1...count + 1) {
-                  var point = GeometryTools.pointAt(geometry, total * piece / count);
+                  final point = GeometryTools.pointAt(geometry, total * piece / count);
                   lines.push(line3(command, point, speed, previous.distanceTo(point), extrude));
                   previous = point;
                 }
@@ -190,26 +190,26 @@ class PrinterWriter {
   }
 
   static function heatLine(heater:String, celsius:Float, wait:Bool, flavour:PrinterFlavour):String {
-    var target = CncWriter.number(celsius);
+    final target = CncWriter.number(celsius);
     function hotend(tool:String):String return (wait
       ? "M109" : "M104") + (tool == "" ? "" : ' T$tool') + ' S$target';
     if (heater == "hotend") return hotend("");
     if (heater.startsWith("hotend")) {
-      var suffix = heater.removePrefix("hotend");
+      final suffix = heater.removePrefix("hotend");
       if (Int.parse(suffix.trim()).isOk()) return hotend(suffix);
     }
     if (heater == "bed") return (wait ? "M190" : "M140") + ' S$target';
     if (heater == "chamber") return (wait ? "M191" : "M141") + ' S$target';
     if (flavour == Marlin) throw 'Marlin has no heater "$heater"';
-    var set = 'SET_HEATER_TEMPERATURE HEATER=$heater TARGET=$target';
+    final set = 'SET_HEATER_TEMPERATURE HEATER=$heater TARGET=$target';
     return wait ? set + '\nTEMPERATURE_WAIT SENSOR=$heater MINIMUM=${CncWriter.number(celsius - 1.0)}' : set;
   }
 
   static function fanLine(fan:String, duty:Float, flavour:PrinterFlavour):String {
-    var value = Math.round(duty * 255.0);
+    final value = Math.round(duty * 255.0);
     if (fan == "part") return duty <= 0.0 ? "M107" : 'M106 S$value';
     if (fan.startsWith("fan") && flavour == Marlin) {
-      var suffix = fan.removePrefix("fan");
+      final suffix = fan.removePrefix("fan");
       if (Int.parse(suffix.trim()).isOk()) return duty <= 0.0 ? 'M107 P$suffix' : 'M106 P$suffix S$value';
     }
     if (flavour == Marlin) throw 'Marlin has no fan "$fan"';
@@ -238,7 +238,7 @@ class PrinterWriter {
 
   static function objectName(name:String):String {
     for (code in name.codePoints()) {
-      var ok = (code >= 48 && code <= 57)
+      final ok = (code >= 48 && code <= 57)
         || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code == 95 || code == 45 || code == 46;
       if (!ok) throw 'object name "$name" must use letters, digits, "_", "-" and "."';
     }

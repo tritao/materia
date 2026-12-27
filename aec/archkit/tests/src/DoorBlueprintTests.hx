@@ -33,7 +33,7 @@ function doorFeatureById(blueprint:Blueprint, id:String):Null<BlueprintFeature> 
 function doorFeatureLength(feature:BlueprintFeature, key:String):Float {
   return switch feature.fields.get(key) {
     case Number(n, _): n;
-    default: throw new Exception('Missing numeric field "$key" on feature "${feature.id}"');
+    default: throw Exception('Missing numeric field "$key" on feature "${feature.id}"');
   };
 }
 
@@ -43,21 +43,21 @@ function expectDoorNumber(value:Null<Value>, expected:Float, dimension:String):V
       Expect.equal(n, expected);
       Expect.equal(dim, dimension);
     default:
-      throw new Exception('Expected Number($expected, "$dimension"), got $value');
+      throw Exception('Expected Number($expected, "$dimension"), got $value');
   }
 }
 
 function expectDoorText(value:Null<Value>, expected:String):Void {
   switch value {
     case Text(s): Expect.equal(s, expected);
-    default: throw new Exception('Expected Text("$expected"), got $value');
+    default: throw Exception('Expected Text("$expected"), got $value');
   }
 }
 
 function expectDoorBool(value:Null<Value>, expected:Bool):Void {
   switch value {
     case Boolean(b): Expect.equal(b, expected);
-    default: throw new Exception('Expected Boolean($expected), got $value');
+    default: throw Exception('Expected Boolean($expected), got $value');
   }
 }
 
@@ -70,18 +70,18 @@ function expectDoorBool(value:Null<Value>, expected:Bool):Void {
   Expect.that(descriptor.hostInputs[0].name == "wallDepth" && descriptor.hostInputs[0].required);
 
   // Verify StructDescriptor ranges and choices.
-  final widthSpec = descriptor.input("width") ?? throw new Exception("Missing width spec");
+  final widthSpec = descriptor.input("width") ?? throw Exception("Missing width spec");
   Expect.that(widthSpec.hints.minimum == 600.0 && widthSpec.hints.maximum == 2600.0);
-  final opSpec = descriptor.input("operation") ?? throw new Exception("Missing operation spec");
+  final opSpec = descriptor.input("operation") ?? throw Exception("Missing operation spec");
   Expect.equal(opSpec.hints.choices.join(","), "hinged,sliding,double");
-  final swingSpec = descriptor.input("swing") ?? throw new Exception("Missing swing spec");
+  final swingSpec = descriptor.input("swing") ?? throw Exception("Missing swing spec");
   Expect.equal(swingSpec.hints.choices.join(","), "inward,outward");
 
   // Missing or invalid host wallDepth fails cleanly.
-  Expect.that(descriptor.build(new Map()).isErr());
-  Expect.that(descriptor.build(new Map(), new Map()).isErr());
-  Expect.that(descriptor.build(new Map(), DoorBlueprint.host(0.0)).isErr());
-  Expect.that(descriptor.build(new Map(), DoorBlueprint.host(-100.0)).isErr());
+  Expect.that(descriptor.build(Map()).isErr());
+  Expect.that(descriptor.build(Map(), Map()).isErr());
+  Expect.that(descriptor.build(Map(), DoorBlueprint.host(0.0)).isErr());
+  Expect.that(descriptor.build(Map(), DoorBlueprint.host(-100.0)).isErr());
 }
 
 @:test function oneAuthoredDoorAcrossWallDepthsPreservesFacetsAndAdaptsGeometry():Void {
@@ -111,15 +111,15 @@ function expectDoorBool(value:Null<Value>, expected:Bool):Void {
   // Schedule, thermal, IFC, supply, and material facets are identical across wall depths.
   for (kind in ["archkit.opening-schedule", "archkit.thermal", "archkit.ifc", "archkit.supply",
     "materialkit.material"]) {
-    final f150 = bp150.facet(kind) ?? throw new Exception('Missing $kind facet');
-    final f250 = bp250.facet(kind) ?? throw new Exception('Missing $kind facet');
-    final f350 = bp350.facet(kind) ?? throw new Exception('Missing $kind facet');
+    final f150 = bp150.facet(kind) ?? throw Exception('Missing $kind facet');
+    final f250 = bp250.facet(kind) ?? throw Exception('Missing $kind facet');
+    final f350 = bp350.facet(kind) ?? throw Exception('Missing $kind facet');
     Expect.equal(doorFacetSignature(f150), doorFacetSignature(f250));
     Expect.equal(doorFacetSignature(f250), doorFacetSignature(f350));
   }
 
   // Verify IFC, thermal, and supply facet payloads.
-  final ifc = bp250.facet("archkit.ifc") ?? throw new Exception("Missing ifc");
+  final ifc = bp250.facet("archkit.ifc") ?? throw Exception("Missing ifc");
   expectDoorText(ifc.fields.get("entity"), "IfcDoor");
   expectDoorText(ifc.fields.get("predefinedType"), "DOOR");
   expectDoorText(ifc.fields.get("operationType"), "SINGLE_SWING_RIGHT");
@@ -128,12 +128,12 @@ function expectDoorBool(value:Null<Value>, expected:Bool):Void {
   expectDoorNumber(ifc.fields.get("overallHeight"), 2100.0, "length");
   expectDoorNumber(ifc.fields.get("clearWidth"), 790.0, "length");
 
-  final thermal = bp250.facet("archkit.thermal") ?? throw new Exception("Missing thermal");
+  final thermal = bp250.facet("archkit.thermal") ?? throw Exception("Missing thermal");
   expectDoorNumber(thermal.fields.get("uValue"), 1.4, "");
   expectDoorText(thermal.fields.get("coreType"), "solid-timber");
   expectDoorNumber(thermal.fields.get("leafThickness"), 40.0, "length");
 
-  final supply = bp250.facet("archkit.supply") ?? throw new Exception("Missing supply");
+  final supply = bp250.facet("archkit.supply") ?? throw Exception("Missing supply");
   expectDoorText(supply.fields.get("category"), "door");
   expectDoorText(supply.fields.get("nominalSize"), "900x2100");
   expectDoorText(supply.fields.get("finish"), "timber");
@@ -153,32 +153,32 @@ function expectDoorBool(value:Null<Value>, expected:Bool):Void {
   Expect.that(bpAlum.hash() != bp250.hash());
 
   // Jamb placement (oy) and threshold depth (y) adapt cleanly to wall depth.
-  final jamb150 = doorFeatureById(bp150, "jamb_left") ?? throw new Exception("Missing jamb_left");
-  final jamb250 = doorFeatureById(bp250, "jamb_left") ?? throw new Exception("Missing jamb_left");
-  final jamb350 = doorFeatureById(bp350, "jamb_left") ?? throw new Exception("Missing jamb_left");
+  final jamb150 = doorFeatureById(bp150, "jamb_left") ?? throw Exception("Missing jamb_left");
+  final jamb250 = doorFeatureById(bp250, "jamb_left") ?? throw Exception("Missing jamb_left");
+  final jamb350 = doorFeatureById(bp350, "jamb_left") ?? throw Exception("Missing jamb_left");
   Expect.equal(doorFeatureLength(jamb150, "oy"), 30.0);
   Expect.equal(doorFeatureLength(jamb250, "oy"), 80.0);
   Expect.equal(doorFeatureLength(jamb350, "oy"), 130.0);
-  Expect.equal(doorFeatureLength(doorFeatureById(bp150, "threshold") ?? throw new Exception("Missing threshold"), "y"),
+  Expect.equal(doorFeatureLength(doorFeatureById(bp150, "threshold") ?? throw Exception("Missing threshold"), "y"),
     150.0);
-  Expect.equal(doorFeatureLength(doorFeatureById(bp350, "threshold") ?? throw new Exception("Missing threshold"), "y"),
+  Expect.equal(doorFeatureLength(doorFeatureById(bp350, "threshold") ?? throw Exception("Missing threshold"), "y"),
     350.0);
 
   // Wall-fit facet adapts per wall depth.
-  final fit150 = bp150.facet("archkit.wall-fit") ?? throw new Exception("Missing wall-fit");
-  final fit350 = bp350.facet("archkit.wall-fit") ?? throw new Exception("Missing wall-fit");
+  final fit150 = bp150.facet("archkit.wall-fit") ?? throw Exception("Missing wall-fit");
+  final fit350 = bp350.facet("archkit.wall-fit") ?? throw Exception("Missing wall-fit");
   expectDoorNumber(fit150.fields.get("exteriorReveal"), 30.0, "length");
   expectDoorNumber(fit350.fields.get("exteriorReveal"), 130.0, "length");
   expectDoorText(fit150.fields.get("wallFace"), "east");
   expectDoorBool(fit150.fields.get("fitsWall"), true);
 
   // Ports: opening, threshold, exterior_face.
-  final openingPort = bp250.port("opening") ?? throw new Exception("Missing opening port");
+  final openingPort = bp250.port("opening") ?? throw Exception("Missing opening port");
   Expect.equal(openingPort.kind, "archkit.wall-opening");
   expectDoorNumber(openingPort.metadata.get("cutWidth"), 900.0, "length");
   expectDoorNumber(openingPort.metadata.get("cutHeight"), 2100.0, "length");
   expectDoorNumber(openingPort.metadata.get("cutDepth"), 252.0, "length");
-  final extPort = bp250.port("exterior_face") ?? throw new Exception("Missing exterior_face port");
+  final extPort = bp250.port("exterior_face") ?? throw Exception("Missing exterior_face port");
   switch extPort.anchor {
     case TopologyAnchor(target):
       Expect.equal(target.feature, "jamb_left");
@@ -217,7 +217,7 @@ function expectDoorBool(value:Null<Value>, expected:Bool):Void {
   ], host200).unwrap();
   Expect.that(!doubleBp.hasErrors());
   Expect.that(doorFeatureById(doubleBp, "leaf_1") != null && doorFeatureById(doubleBp, "leaf_2") != null);
-  expectDoorText((doubleBp.facet("archkit.ifc") ?? throw new Exception("Missing ifc")).fields.get("operationType"),
+  expectDoorText((doubleBp.facet("archkit.ifc") ?? throw Exception("Missing ifc")).fields.get("operationType"),
     "DOUBLE_DOOR_SINGLE_SWING");
 
   final slidingBp = descriptor.build([
@@ -225,8 +225,8 @@ function expectDoorBool(value:Null<Value>, expected:Bool):Void {
     "width" => Number(1600.0, "length")
   ], host200).unwrap();
   Expect.that(!slidingBp.hasErrors());
-  final slidingLeaf1 = doorFeatureById(slidingBp, "leaf_1") ?? throw new Exception("Missing leaf_1");
-  final slidingLeaf2 = doorFeatureById(slidingBp, "leaf_2") ?? throw new Exception("Missing leaf_2");
+  final slidingLeaf1 = doorFeatureById(slidingBp, "leaf_1") ?? throw Exception("Missing leaf_1");
+  final slidingLeaf2 = doorFeatureById(slidingBp, "leaf_2") ?? throw Exception("Missing leaf_2");
   Expect.equal(doorFeatureLength(slidingLeaf1, "y"), 30.0);
   Expect.that(doorFeatureLength(slidingLeaf1, "oy") != doorFeatureLength(slidingLeaf2, "oy"));
 
@@ -264,7 +264,7 @@ function expectDoorBool(value:Null<Value>, expected:Bool):Void {
   final contract = descriptor.contract("doorType", "door").unwrap();
   Expect.equal(contract.parameters.length, descriptor.inputs.length);
 
-  final ctx = new Context();
+  final ctx = Context();
   ctx.units.set("mm", {factor: 1.0, dimension: "length"});
   ctx.units.set("m", {factor: 1000.0, dimension: "length"});
 

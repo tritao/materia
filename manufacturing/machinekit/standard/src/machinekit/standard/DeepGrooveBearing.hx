@@ -37,10 +37,8 @@ typedef DeepGrooveBearingSpec = {
  * Connectors: `front`, `back` (faces) and `axis` (mid-width), all with +Y along +Z.
  */
 class DeepGrooveBearing extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<DeepGrooveBearingSpec>>();
+  static final table = machinekit.cache.Once<Catalog<DeepGrooveBearingSpec>>();
 
-  public final spec:DeepGrooveBearingSpec;
-  public final shielded:Bool;
   public var bore:Float {
     get return spec.bore;
   }
@@ -77,7 +75,7 @@ class DeepGrooveBearing extends MachineComponent {
   ];
 
   public static function catalog():Catalog<DeepGrooveBearingSpec> {
-    return table.get(() -> new Catalog("deep groove bearing",
+    return table.get(() -> Catalog("deep groove bearing",
       spec -> spec.designation,
       rows(),
       _ -> ({
@@ -92,24 +90,25 @@ class DeepGrooveBearing extends MachineComponent {
 
   /** `designation` is the basic series number; shielded bearings add the "-2Z" suffix. */
   public static function metric(designation:String,
-      shielded:Bool = true):DeepGrooveBearing return new DeepGrooveBearing(catalog().get(designation),
+      shielded:Bool = true):DeepGrooveBearing return DeepGrooveBearing(catalog().get(designation),
     shielded);
 
   /** Build a bearing from explicit, unverified dimensions without assigning a catalog recipe. */
   public static function custom(spec:DeepGrooveBearingSpec,
-      shielded:Bool = true):DeepGrooveBearing return new DeepGrooveBearing(spec,
+      shielded:Bool = true):DeepGrooveBearing return DeepGrooveBearing(spec,
     shielded,
     true);
 
-  private function new(spec:DeepGrooveBearingSpec, shielded:Bool = true, codeOnly:Bool = false) {
-    var section = (spec.outside - spec.bore) / 2;
+  private function new(public final spec:DeepGrooveBearingSpec, public final shielded:Bool = true,
+      codeOnly:Bool = false) {
+    final section = (spec.outside - spec.bore) / 2;
     if (!(spec.bore > 0) || !(spec.outside > spec.bore)
       || !(spec.width > 0) || !(spec.chamfer >= 0) || spec.chamfer >= 0.3 * section
       || 2 * spec.chamfer >= Math.min(spec.width,
       section)) {
       throw 'Invalid deep groove bearing "${spec.designation}"';
     }
-    var designation = spec.designation + (shielded ? "-2Z" : "");
+    final designation = spec.designation + (shielded ? "-2Z" : "");
     super(codeOnly ? MachineComponent.customDesignation("BEARING-" + spec.designation, {
       spec: spec,
       shielded: shielded
@@ -118,10 +117,8 @@ class DeepGrooveBearing extends MachineComponent {
       + '${Dimension.format(spec.bore)}x${Dimension.format(spec.outside)}x${Dimension.format(spec.width)}',
       "bearing steel",
       codeOnly);
-    this.spec = spec;
-    this.shielded = shielded;
-    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    if (codeOnly) addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 15")));
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
@@ -135,23 +132,27 @@ class DeepGrooveBearing extends MachineComponent {
   override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var ri = bore / 2, ro = outside / 2, w = width;
+    final ri = bore / 2;
+    final ro = outside / 2;
+    final w = width;
     if (detail == Envelope) {
-      return b.label(new Outline(ri, 0).line(ro, 0).to("outside", ro, w).line(ri, w)
+      return b.label(Outline(ri, 0).line(ro, 0).to("outside", ro, w).line(ri, w)
         .close("bore").turned(b), "Envelope");
     }
     // Ring shoulders at 30% of the section height; the recess shows the shield or ball gap.
-    var c = spec.chamfer, section = ro - ri;
-    var a = ri + 0.3 * section, o = ro - 0.3 * section;
-    var e = shielded ? Math.min(0.5, 0.06 * w) : 0.2 * w;
-    var rings = b.label(new Outline(ri + c, 0).line(a, 0).line(a, e).line(o, e).line(o, 0).line(ro - c, 0).line(ro, c)
+    final c = spec.chamfer;
+    final section = ro - ri;
+    final a = ri + 0.3 * section;
+    final o = ro - 0.3 * section;
+    final e = shielded ? Math.min(0.5, 0.06 * w) : 0.2 * w;
+    final rings = b.label(Outline(ri + c, 0).line(a, 0).line(a, e).line(o, e).line(o, 0).line(ro - c, 0).line(ro, c)
       .to("outside", ro, w - c).line(ro - c, w).line(o, w).line(o, w - e).line(a, w - e).line(a, w).line(ri + c, w)
       .line(ri, w - c).to("bore", ri, c).close().turned(b), "Rings");
     if (!shielded) return rings;
     // The enclosed raceway approximates the unmodelled ball and cage space while
     // retaining one connected solid for preview and downstream shape consumers.
-    var start = Math.max(e + 0.1, 0.15 * w);
-    var cavity = new Outline(a, start).line(o, start).line(o, w - start).line(a, w - start).close().turned(b);
+    final start = Math.max(e + 0.1, 0.15 * w);
+    final cavity = Outline(a, start).line(o, start).line(o, w - start).line(a, w - start).close().turned(b);
     return b.label(b.cutAll(rings, [cavity], ["Cavity"]), "Bearing");
   }
 
@@ -160,27 +161,27 @@ class DeepGrooveBearing extends MachineComponent {
    */
   public function shieldGeometry():Part {
     if (!shielded) throw "Open bearings have no shields";
-    var section = (outside - bore) / 2;
-    var inner = bore / 2 + 0.3 * section;
-    var outer = outside / 2 - 0.3 * section;
-    var recess = Math.min(0.5, 0.06 * width);
+    final section = (outside - bore) / 2;
+    final inner = bore / 2 + 0.3 * section;
+    final outer = outside / 2 - 0.3 * section;
+    final recess = Math.min(0.5, 0.06 * width);
     return machinekit.component.PartRecordings.evaluate(b -> b.unionAll([
-      new Outline(inner, recess * 0.25).line(outer, recess * 0.25).line(outer, recess * 0.7).line(inner, recess * 0.7)
+      Outline(inner, recess * 0.25).line(outer, recess * 0.25).line(outer, recess * 0.7).line(inner, recess * 0.7)
         .close().turned(b),
-      new Outline(inner, width - recess * 0.7).line(outer, width - recess * 0.7).line(outer, width - recess * 0.25)
+      Outline(inner, width - recess * 0.7).line(outer, width - recess * 0.7).line(outer, width - recess * 0.25)
         .line(inner, width - recess * 0.25).close().turned(b)
     ]));
   }
 
   /** Cutting tool for a housing bore, using a named fit and a diametral allowance. */
   public function housingSeat(?depth:Float, fit:BearingHousingFit = Slip):Part {
-    var length = depth ?? width;
+    final length = depth ?? width;
     return housingSeatAllowance(length, BearingFit.housingAllowance(fit, outside));
   }
 
   /** Housing seat tool with an explicit diametral allowance for drawing-specific fits. */
   public function housingSeatAllowance(?depth:Float, allowance:Float):Part {
-    var length = depth ?? width;
+    final length = depth ?? width;
     if (!(length > 0) || !Math.isFinite(length)) throw "Bearing housing seat depth must be positive";
     if (!(outside + allowance > bore)) throw "Bearing housing seat allowance leaves no bearing wall";
     return machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ((outside + allowance) / 2, 0, length));
@@ -197,7 +198,7 @@ class DeepGrooveBearing extends MachineComponent {
     return bore + allowance;
   }
 
-  override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("bearingSeat",
+  override public function toolSpecs():Array<ToolSpec> return [ToolSpec("bearingSeat",
     [
       ComponentRecipeSupport.toolDepth(width),
       ComponentRecipeSupport.choice("fit", ["Slip", "Transition", "Interference"], "Slip")
@@ -211,10 +212,10 @@ class DeepGrooveBearing extends MachineComponent {
     return super.buildTool(name, values);
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.deep-groove-bearing",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.standard.deep-groove-bearing",
       [
         ComponentRecipeSupport.catalog("designation", DeepGrooveBearing.catalog(), "608"),
         ComponentRecipeSupport.flag("shielded", true)
@@ -226,7 +227,7 @@ class DeepGrooveBearing extends MachineComponent {
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("designation", Token(this.spec.designation)).set("shielded",
+    return ComponentValues().set("designation", Token(this.spec.designation)).set("shielded",
       Boolean(this.shielded)).setToken("material",
       materialSpec());
   }

@@ -16,12 +16,12 @@ import std.fs.TempDir;
 /** Regression suite for `app.cad.HxonDocumentSession` across `.part.hxon` and `.assembly.hxon`. */
 class HxonDocumentSessionTests {
   public static function check(condition:Bool, message:String):Void {
-    if (!condition) throw new Exception("HxonDocumentSessionTests failed: " + message);
+    if (!condition) throw Exception("HxonDocumentSessionTests failed: " + message);
   }
 
   public static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.05):Void {
     if (Math.abs(actual - expected) > tolerance) {
-      throw new Exception('HxonDocumentSessionTests failed ($message): expected $expected, got $actual');
+      throw Exception('HxonDocumentSessionTests failed ($message): expected $expected, got $actual');
     }
   }
 
@@ -31,7 +31,7 @@ class HxonDocumentSessionTests {
       if (Files.metadata(cursor + "/core/cadkit/examples/mounting-plate.part.hxon").isOk()) return cursor;
       final parent = Path.of(cursor).parent();
       if (parent == null || parent.toString() == cursor) {
-        throw new Exception("Could not locate Materia repository root for HXON example fixtures");
+        throw Exception("Could not locate Materia repository root for HXON example fixtures");
       }
       cursor = parent.toString();
     }
@@ -398,7 +398,7 @@ part "Mini Block" #c001 {
     final row = session.inspectorRow("41", "length");
     check(row != null && row.isEditableLiteral, "reach is a driving dimension");
     session.editField("41", "length", Units.lengthMm(75)).unwrap();
-    final part = session.partDocument ?? throw new Exception("Missing edited lug");
+    final part = session.partDocument ?? throw Exception("Missing edited lug");
     near(part.result().bounds().get_min().get_x(), -75, "edited reach");
     check(session.editField("41", "length", Units.lengthMm(-5)).isErr(), "reject negative reach");
     check(session.undoCount == 1 && session.source == source.replace("60mm", "75mm"), "atomic rejected edit");
@@ -442,11 +442,11 @@ part "Mini Block" #c001 {
       .replace("#aa03 {", '#aa03 { length_unit = "cm" // keep this comment');
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
-    final part = scene.part ?? throw new Exception("Missing cm part");
+    final part = scene.part ?? throw Exception("Missing cm part");
     function type(id:String, keys:Array<String>):Void {
       check(scene.sketchBeginDimensionEdit(id), "open shared dimension " + id);
       for (key in keys) check(scene.sketchKey(key), "type " + key);
@@ -484,7 +484,7 @@ part "Mini Block" #c001 {
     final dependent = source.replace("amount = 12mm", "amount = 75mm - distance.reach.length");
     Files.writeText(path, dependent).unwrap();
     session.open(path);
-    final driven = session.scene.part ?? throw new Exception("Missing dependent part");
+    final driven = session.scene.part ?? throw Exception("Missing dependent part");
     final mesh = session.scene.records()[0].meshSnapshot;
     check(session.scene.sketchBeginDimensionEdit("41"), "open dependent reach");
     for (key in ["7", ".", "5", "Enter"]) session.scene.sketchKey(key);
@@ -498,7 +498,7 @@ part "Mini Block" #c001 {
     check(session.scene.applySelectedSketchEdit() && driven.current.source == dependent.replace("60mm", "70mm"),
       "correct the draft and preserve the dependent formula");
     session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
-    final multi = session.scene.part ?? throw new Exception("Missing two-sketch part");
+    final multi = session.scene.part ?? throw Exception("Missing two-sketch part");
     check(session.scene.sketchBeginDimensionEdit("41") && !multi.selectSketch("a2"), "protect target while editing");
     check(session.scene.cancelSelectedSketchEdit(), "shared cancel command");
     check(multi.selectSketch("a2") && !session.scene.sketchBeginDimensionEdit("41"), "reject foreign dimension");
@@ -508,18 +508,18 @@ part "Mini Block" #c001 {
     final file = root + "/core/cadkit/examples/lug.part.hxon";
     final path =
       std.process.Environment.temporaryDirectory().join("lug-" + std.time.Clock.unixTime() + ".part.hxon").toString();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
-    final controller = new SceneDocumentController(session, (_, _, done) -> done(file, null),
+    final controller = SceneDocumentController(session, (_, _, done) -> done(file, null),
       () -> {}, () -> {}, () -> {});
     controller.requestOpen();
     check(!controller.needsTrustConfirmation() && controller.error == null, "open a data-only HXON part");
-    final part = session.scene.part ?? throw new Exception("Missing part host");
+    final part = session.scene.part ?? throw Exception("Missing part host");
     final source = part.current.source;
     final initial = session.scene.records()[0];
     near(initial.width, 0.080, "initial viewport metres", 0.00001);
     check(!session.isDirty() && !session.scene.canMoveObject(initial.id), "source owns part placement");
-    final dims = part.activeSketch ?? throw new Exception("Missing dimensions");
+    final dims = part.activeSketch ?? throw Exception("Missing dimensions");
     check(dims.annotations(0.1).length == 2 && session.scene.sketchBeginDimensionEdit("41"), "reach annotation");
     for (key in ["7", "5", "Enter"]) check(session.scene.sketchKey(key), "dimension key " + key);
     check(part.current.source == source && session.scene.records()[0].meshSnapshot == initial.meshSnapshot,
@@ -538,9 +538,9 @@ part "Mini Block" #c001 {
     check(session.document.redo() && part.current.source == edited, "redo to edited");
     final rows = app.editor.cad.PartInspector.rows(part);
     check(rows.length == 3, "driving dimensions and extrusion");
-    final amount = rows.find(row -> row.id == "part.b1.amount") ?? throw new Exception("Missing extrusion");
-    final commit = amount.commit ?? throw new Exception("Missing inspector commit");
-    final context = new haxeon.ui.core.Command.CommandContext(session.document);
+    final amount = rows.find(row -> row.id == "part.b1.amount") ?? throw Exception("Missing extrusion");
+    final commit = amount.commit ?? throw Exception("Missing inspector commit");
+    final context = haxeon.ui.core.Command.CommandContext(session.document);
     check(commit(context, Float(16), null).isApplied(), "inspector commit");
     near(session.scene.records()[0].depth, 0.016, "inspector regeneration", 0.00001);
     check(!commit(context, Float(17), null).isApplied(), "stale inspector row rejected");
@@ -620,13 +620,13 @@ part "Mini Block" #c001 {
     final below = [for (path in [files.base, files.roof, files.wall]) path => Files.readText(path).unwrap()];
     function untouched():Bool return [for (path => text in below) if (Files.readText(path).unwrap() != text) path]
       .length == 0;
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
-    final controller = new SceneDocumentController(session, (_, _, done) -> done(files.both, null),
+    final controller = SceneDocumentController(session, (_, _, done) -> done(files.both, null),
       () -> {}, () -> {}, () -> {});
     controller.requestOpen();
     check(controller.error == null, "open a variant from the file dialog: " + controller.error);
-    final editing = session.architecture ?? throw new Exception("Missing building");
+    final editing = session.architecture ?? throw Exception("Missing building");
     check(session.path == files.both && !session.isDirty(), "the variant is the open document");
     check(session.variant?.summary() == "Stack + High roof + Thick walls + Both", "the whole stack is known");
     check(editing.plan.levels[1].height == 3400 && session.scene.records().length > 0,
@@ -669,7 +669,7 @@ part "Mini Block" #c001 {
     editing.create(editing.plan.setLength("c1", "height", 3600));
     final live = session.liveState();
     Files.writeText(files.wall, "changed on disk").unwrap();
-    final reloaded = new ProjectDocumentSession(false);
+    final reloaded = ProjectDocumentSession(false);
     defer reloaded.dispose();
     reloaded.restoreLiveState(live);
     Files.writeText(files.wall, below.get(files.wall) ?? "").unwrap();
@@ -701,7 +701,7 @@ part "Mini Block" #c001 {
   /** Which file opens when several are given together. */
   static function documentSets():Void {
     function tops(files:Array<{path:String, text:Null<String>}>):String {
-      final set = new DocumentSet();
+      final set = DocumentSet();
       for (file in files) set.add(file.path, file.text);
       return set.tops().join(" ");
     }
@@ -740,7 +740,7 @@ part "Mini Block" #c001 {
     scoped var temp = TempDir.create().unwrap();
     final files = variantFiles(temp.path);
     final project = DesignProject.create(temp.path.join("Studio.project.hxon"), Existing(Path.of(files.both)));
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.openLinked(project);
     check(upperHeight(session) == 3400 && session.variant?.layers?.length == 4,
@@ -750,15 +750,16 @@ part "Mini Block" #c001 {
 
   static function partVariant(root:String):Void {
     scoped var temp = TempDir.create().unwrap();
-    final base = temp.path.join("lug.part.hxon").toString(), long = temp.path.join("long.part.hxon").toString();
+    final base = temp.path.join("lug.part.hxon").toString();
+    final long = temp.path.join("long.part.hxon").toString();
     final lug = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
     Files.writeText(base, lug).unwrap();
     Files.writeText(long, 'variant "Long" { base = "lug.part.hxon" set "41" { length = 75mm } }').unwrap();
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(long);
     near(session.scene.records()[0].width, 0.095, "the composed part is shown", 0.00001);
-    final part = session.scene.part ?? throw new Exception("Missing part");
+    final part = session.scene.part ?? throw Exception("Missing part");
     part.edit("41", "length", Units.lengthMm(80), part.revision).unwrap();
     session.save();
     check(Files.readText(base).unwrap() == lug && Files.readText(long).unwrap().contains("80mm")

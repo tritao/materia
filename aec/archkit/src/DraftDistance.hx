@@ -11,7 +11,9 @@ class DraftDistance {
     final unit = text.endsWith("mm") ? "mm" : text.endsWith("m") ? "m" : "";
     final value = text.removeSuffix(unit);
     final digits = unit == "m" ? 3 : 0;
-    var decimal = false, places = 0, mm = 0;
+    var decimal = false;
+    var places = 0;
+    var mm = 0;
     for (code in value.codePoints()) {
       if (code == 46 && !decimal) {
         decimal = true;

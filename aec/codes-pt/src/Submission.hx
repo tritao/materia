@@ -37,18 +37,18 @@ class Submission {
   final plan:Plan;
   final details:SubmissionDetails;
   final rules:Array<RuleResult>;
-  final words = new Words();
+  final words = Words();
   final texts:SubmissionTexts;
 
   public static function create(plan:Plan, details:SubmissionDetails):Result<Submission, String>
-    return Ok(new Submission(plan, details, try RuleResult.all(plan)));
+    return Ok(Submission(plan, details, try RuleResult.all(plan)));
 
   function new(plan:Plan, details:SubmissionDetails, rules:Array<RuleResult>) {
     this.plan = plan;
     this.details = details;
     this.rules = rules;
     words.add(plan.label, details.or("titulo", "Moradia unifamiliar"));
-    texts = new SubmissionTexts(plan, details, rules, words);
+    texts = SubmissionTexts(plan, details, rules, words);
   }
 
   function sheetsOf(s:Specialty):Result<Array<SheetInput>, String> {
@@ -71,7 +71,7 @@ class Submission {
         if (v.scale > 1 && !scales.contains(v.scale)) scales.push(v.scale);
       }
       scales.sort((a, b) -> std.Comparison.compare(a, b));
-      final block = new TitleBlock([
+      final block = TitleBlock([
         "Requerente: " + details.get("requerente"),
         "Local: " + details.get("local"),
         "Autor: " + details.get("autor." + s.key)
@@ -104,7 +104,7 @@ class Submission {
           case "plan", "elevation", "section", "detail", "drawings": try drawn(specialty, cells[4], cells[5]);
           default: "Rascunho por completar e assinar";
         }
-        result.push(new SubmissionPiece(specialty, cells[1], state, cells[5], cells[2], cells[3]));
+        result.push(SubmissionPiece(specialty, cells[1], state, cells[5], cells[2], cells[3]));
       }
     }
     return Ok(result);
@@ -216,7 +216,7 @@ class Submission {
       args.push(source.toString());
       args.push(files[i].path.toString());
     }
-    return switch new Command("uv").args(args).directory(dir.path).output(60) {
+    return switch Command("uv").args(args).directory(dir.path).output(60) {
       case Err(e): Err('The drafts need uv on PATH: $e');
       case Ok(process): process.succeeded() ? Ok() : Err("Cannot write the drafts: " + process.stderrText().trim());
     }

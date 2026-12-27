@@ -43,7 +43,7 @@ class GroundStock {
     parallelism:Float,
     source:String
   } {
-    var thin = thickness <= 12;
+    final thin = thickness <= 12;
     if (kind == "flat bar") {
       return {
         tolerance: thin ? 0.03 : 0.05, flatness: 0.05, parallelism: 0.03,
@@ -63,7 +63,8 @@ class GroundStock {
   }
 
   static function row(kind:String, material:String, thickness:Float):GroundStockRow {
-    var tag = kind == "plate" ? "GROUND-PLATE" : "GROUND-BAR", f = figures(kind, material, thickness);
+    final tag = kind == "plate" ? "GROUND-PLATE" : "GROUND-BAR";
+    final f = figures(kind, material, thickness);
     return {
       id: tag + "-" + (material == STEEL ? "STEEL" : "AL") + "-" + Dimension.format(thickness),
       kind: kind,
@@ -101,7 +102,7 @@ class GroundStock {
 
   /** The smallest standard `kind` thickness of at least `thickness`, mm: the stock a part of that thickness is cut from. */
   public static function atLeast(kind:String, thickness:Float):Float {
-    var sizes = switch kind {
+    final sizes = switch kind {
       case "plate": plateThicknesses();
       case "flat bar": barThicknesses();
       default: throw 'Unknown ground stock kind "$kind"';

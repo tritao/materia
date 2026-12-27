@@ -10,9 +10,9 @@ class HobberYStage extends HobberUnit {
   public final yModule:ScrewLinearModule;
   public function new(skeleton:HobberSkeleton) {
     super("yStage", skeleton);
-    yModule = new ScrewLinearModule(layout.moduleSpec(),
-      new HobberYPart(layout, new ComponentValues().setToken("role", "base")),
-      new HobberYPart(layout, new ComponentValues().setToken("role", "carriage")));
+    yModule = ScrewLinearModule(layout.moduleSpec(),
+      HobberYPart(layout, ComponentValues().setToken("role", "base")),
+      HobberYPart(layout, ComponentValues().setToken("role", "carriage")));
     yModule.takeServiceRemoval("carriage");
     include("Ymodule", yModule, heights.yModule);
     externalMate("Ymodule-mount", "Ymodule/base", "aHead", "output",

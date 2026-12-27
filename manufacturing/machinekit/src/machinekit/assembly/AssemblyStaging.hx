@@ -13,11 +13,13 @@ class AssemblyStaging {
   public static function freeAtCurrentPose(scene:SceneArtifactData,
       ids:Array<String>,
       preserveChildren:Bool = false):SceneArtifactData {
-    var definition = scene.assemblyDefinition, previous = scene.assemblyState;
+    final definition = scene.assemblyDefinition;
+    final previous = scene.assemblyState;
     if (definition == null || previous == null) throw "Assembly staging needs its authored assembly and solved state";
-    var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(flat, previous);
-    var freed:Map<String, Bool> = [];
-    var poses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
+    var flat = AssemblyDefinitionFlattener.flatten(definition);
+    final state = AssemblyState(flat, previous);
+    final freed:Map<String, Bool> = [];
+    final poses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
     for (part in flat.occurrences) poses.set(part.id, state.worldPose(part.id));
     for (id in ids) {
       if (freed.exists(id) || [for (part in flat.occurrences) if (part.id == id) part].length != 1)
@@ -33,10 +35,10 @@ class AssemblyStaging {
     // A populated subassembly may be freed from its parent while retaining
     // its fixed children. The original independent-part mode still severs
     // both sides, as needed when staging loose screws/modules.
-    var nextJoints = [for (joint in flat.joints)
+    final nextJoints = [for (joint in flat.joints)
       if (!freed.exists(joint.child) && (preserveChildren || !freed.exists(joint.parent))) joint];
-    var existingMates = flat.mates;
-    var nextMates = existingMates == null ? null : [for (mate in existingMates)
+    final existingMates = flat.mates;
+    final nextMates = existingMates == null ? null : [for (mate in existingMates)
       if ((!freed.exists(mate.first) && !freed.exists(mate.second))
       || (preserveChildren && [for (joint in nextJoints)
       if ((joint.parent == mate.first && joint.child == mate.second)
@@ -58,16 +60,17 @@ class AssemblyStaging {
       sensors: flat.sensors,
       switches: flat.switches
     };
-    var execution = new AssemblyState(flat), joints:Map<String, Bool> = [];
+    final execution = AssemblyState(flat);
+    final joints:Map<String, Bool> = [];
     for (joint in flat.joints) joints.set(joint.id, true);
     for (coordinate in state.record().jointCoordinates) {
       if (joints.exists(coordinate.joint))
         execution.setJoint(coordinate.joint, coordinate.value);
     }
-    var roots = materia.assembly.AssemblyDefinitionCodec.rootOccurrences(flat);
+    final roots = materia.assembly.AssemblyDefinitionCodec.rootOccurrences(flat);
     for (part in flat.occurrences) {
       if (roots.exists(part.id)) {
-        var pose = poses.get(part.id);
+        final pose = poses.get(part.id);
         if (pose != null) execution.setRootPose(part.id, pose);
       }
     }

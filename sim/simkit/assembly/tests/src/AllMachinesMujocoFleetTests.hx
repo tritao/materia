@@ -127,56 +127,56 @@ class AllMachinesMujocoFleetTests {
 
   static function fleet():Array<FleetMachineBundle> {
     return [
-      new FleetMachineBundle("bench-mill", BENCH_MILL_ASM, BENCH_MILL_LOCK,
-        [new FleetPartBundle("machines.bench-mill.mineral-cast-base", BENCH_MILL_BASE)], []),
-      new FleetMachineBundle("cabinet-assembly", CABINET_ASM, CABINET_LOCK,
-        [new FleetPartBundle("machines.cabinet-assembly.din-backpanel", CABINET_PANEL)], []),
-      new FleetMachineBundle("cnc-router", CNC_ASM, CNC_LOCK,
-        [new FleetPartBundle("parts/nema-mount-plate", CNC_PLATE)], []),
-      new FleetMachineBundle("cobot-arm", COBOT_ASM, COBOT_LOCK, [], []),
-      new FleetMachineBundle("corexy", COREXY_ASM, COREXY_LOCK, [], []),
-      new FleetMachineBundle("foam-cutter", FOAM_ASM, FOAM_LOCK, [], []),
-      new FleetMachineBundle("gantry-picker", PICKER_ASM, PICKER_LOCK,
-        [new FleetPartBundle("parts/vacuum-ejector", PICKER_EJECTOR)], []),
-      new FleetMachineBundle("gantry-welder", GWELDER_ASM, GWELDER_LOCK, [
-        new FleetPartBundle("parts/mig-power-source", GWELDER_PSU),
-        new FleetPartBundle("parts/gas-supply", GWELDER_GAS)
+      FleetMachineBundle("bench-mill", BENCH_MILL_ASM, BENCH_MILL_LOCK,
+        [FleetPartBundle("machines.bench-mill.mineral-cast-base", BENCH_MILL_BASE)], []),
+      FleetMachineBundle("cabinet-assembly", CABINET_ASM, CABINET_LOCK,
+        [FleetPartBundle("machines.cabinet-assembly.din-backpanel", CABINET_PANEL)], []),
+      FleetMachineBundle("cnc-router", CNC_ASM, CNC_LOCK,
+        [FleetPartBundle("parts/nema-mount-plate", CNC_PLATE)], []),
+      FleetMachineBundle("cobot-arm", COBOT_ASM, COBOT_LOCK, [], []),
+      FleetMachineBundle("corexy", COREXY_ASM, COREXY_LOCK, [], []),
+      FleetMachineBundle("foam-cutter", FOAM_ASM, FOAM_LOCK, [], []),
+      FleetMachineBundle("gantry-picker", PICKER_ASM, PICKER_LOCK,
+        [FleetPartBundle("parts/vacuum-ejector", PICKER_EJECTOR)], []),
+      FleetMachineBundle("gantry-welder", GWELDER_ASM, GWELDER_LOCK, [
+        FleetPartBundle("parts/mig-power-source", GWELDER_PSU),
+        FleetPartBundle("parts/gas-supply", GWELDER_GAS)
       ], []),
-      new FleetMachineBundle("machine-tending", TENDING_ASM, TENDING_LOCK, [
-        new FleetPartBundle("machines.machine-tending.cnc-column-base", TENDING_CNC),
-        new FleetPartBundle("machines.machine-tending.tending-drawer-tray", TENDING_DRAWER)
-      ], [new FleetSubAssemblyBundle("machines.robot-arm", ROBOT_ARM_ASM)]),
-      new FleetMachineBundle("mobile-base", MOBILE_ASM, MOBILE_LOCK,
-        [new FleetPartBundle("project.mobile-base.sensor-deck", MOBILE_DECK)], []),
-      new FleetMachineBundle("overhead-arm", OVERHEAD_ASM, OVERHEAD_LOCK,
-        [new FleetPartBundle("machines.overhead-arm.overhead-mount-plate", OVERHEAD_PLATE)], []),
-      new FleetMachineBundle("picking-station", PICKING_ASM, PICKING_LOCK,
-        [new FleetPartBundle("machines.picking-station.picking-tote", PICKING_TOTE)], []),
-      new FleetMachineBundle("press-brake", PRESS_ASM, PRESS_LOCK,
-        [new FleetPartBundle("machines.press-brake.backgauge-finger", PRESS_FINGER)], []),
-      new FleetMachineBundle("printer", PRINTER_ASM, PRINTER_LOCK,
-        [new FleetPartBundle("project.printer.print-bed", PRINTER_BED)], []),
-      new FleetMachineBundle("robot-arm", ROBOT_ARM_ASM, ROBOT_ARM_LOCK,
-        [new FleetPartBundle("machines.robot-arm.robot-pedestal", ROBOT_ARM_PED)], []),
-      new FleetMachineBundle("robot-screwdriver", SCREWDRIVER_ASM, SCREWDRIVER_LOCK,
-        [new FleetPartBundle("machines.robot-screwdriver.screw-feeder-bowl", SCREWDRIVER_FEEDER)], []),
-      new FleetMachineBundle("robot-welder", RWELDER_ASM, RWELDER_LOCK, [
-        new FleetPartBundle("machines.robot-welder.welder-pedestal", RWELDER_PED),
-        new FleetPartBundle("machines.robot-welder.mig-torch-eoat", RWELDER_TORCH)
-      ], [new FleetSubAssemblyBundle("machines.robot-welder.welding-robot-unit", RWELDER_UNIT)]),
-      new FleetMachineBundle("sheet-router", SHEET_ASM, SHEET_LOCK,
-        [new FleetPartBundle("project.sheet-router.spindle-carriage-plate", SHEET_PLATE)], []),
-      new FleetMachineBundle("track-arm", TRACK_ASM, TRACK_LOCK,
-        [new FleetPartBundle("machines.track-arm.track-riser-plate", TRACK_RISER)], []),
-      new FleetMachineBundle("xyz-stage", XYZ_ASM, XYZ_LOCK, [], [])
+      FleetMachineBundle("machine-tending", TENDING_ASM, TENDING_LOCK, [
+        FleetPartBundle("machines.machine-tending.cnc-column-base", TENDING_CNC),
+        FleetPartBundle("machines.machine-tending.tending-drawer-tray", TENDING_DRAWER)
+      ], [FleetSubAssemblyBundle("machines.robot-arm", ROBOT_ARM_ASM)]),
+      FleetMachineBundle("mobile-base", MOBILE_ASM, MOBILE_LOCK,
+        [FleetPartBundle("project.mobile-base.sensor-deck", MOBILE_DECK)], []),
+      FleetMachineBundle("overhead-arm", OVERHEAD_ASM, OVERHEAD_LOCK,
+        [FleetPartBundle("machines.overhead-arm.overhead-mount-plate", OVERHEAD_PLATE)], []),
+      FleetMachineBundle("picking-station", PICKING_ASM, PICKING_LOCK,
+        [FleetPartBundle("machines.picking-station.picking-tote", PICKING_TOTE)], []),
+      FleetMachineBundle("press-brake", PRESS_ASM, PRESS_LOCK,
+        [FleetPartBundle("machines.press-brake.backgauge-finger", PRESS_FINGER)], []),
+      FleetMachineBundle("printer", PRINTER_ASM, PRINTER_LOCK,
+        [FleetPartBundle("project.printer.print-bed", PRINTER_BED)], []),
+      FleetMachineBundle("robot-arm", ROBOT_ARM_ASM, ROBOT_ARM_LOCK,
+        [FleetPartBundle("machines.robot-arm.robot-pedestal", ROBOT_ARM_PED)], []),
+      FleetMachineBundle("robot-screwdriver", SCREWDRIVER_ASM, SCREWDRIVER_LOCK,
+        [FleetPartBundle("machines.robot-screwdriver.screw-feeder-bowl", SCREWDRIVER_FEEDER)], []),
+      FleetMachineBundle("robot-welder", RWELDER_ASM, RWELDER_LOCK, [
+        FleetPartBundle("machines.robot-welder.welder-pedestal", RWELDER_PED),
+        FleetPartBundle("machines.robot-welder.mig-torch-eoat", RWELDER_TORCH)
+      ], [FleetSubAssemblyBundle("machines.robot-welder.welding-robot-unit", RWELDER_UNIT)]),
+      FleetMachineBundle("sheet-router", SHEET_ASM, SHEET_LOCK,
+        [FleetPartBundle("project.sheet-router.spindle-carriage-plate", SHEET_PLATE)], []),
+      FleetMachineBundle("track-arm", TRACK_ASM, TRACK_LOCK,
+        [FleetPartBundle("machines.track-arm.track-riser-plate", TRACK_RISER)], []),
+      FleetMachineBundle("xyz-stage", XYZ_ASM, XYZ_LOCK, [], [])
     ];
   }
 
   static function buildFullRegistry(machines:Array<FleetMachineBundle>):ComponentRegistry {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     MachineKitBlueprints.registerAll(registry).unwrap();
 
-    final seenParts = new Map<String, Bool>();
+    final seenParts = Map<String, Bool>();
     for (m in machines) {
       for (p in m.parts) {
         if (seenParts.exists(p.id)) continue;
@@ -185,7 +185,7 @@ class AllMachinesMujocoFleetTests {
       }
     }
 
-    final seenSubs = new Map<String, Bool>();
+    final seenSubs = Map<String, Bool>();
     for (m in machines) {
       for (s in m.subAssemblies) {
         if (seenSubs.exists(s.id)) continue;

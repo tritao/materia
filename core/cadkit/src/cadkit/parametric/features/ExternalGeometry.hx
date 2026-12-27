@@ -58,7 +58,7 @@ class ExternalGeometry {
 
   /** Drops the link, remembering what it was. */
   public function detach():Void {
-    var ref = reference;
+    final ref = reference;
     if (ref == null)
       return;
     fingerprint = ref.fingerprintData();
@@ -67,7 +67,7 @@ class ExternalGeometry {
   }
 
   public function copy():ExternalGeometry {
-    var result = new ExternalGeometry(id, kind, shape, source, mode, axis, fingerprint, group) {
+    final result = ExternalGeometry(id, kind, shape, source, mode, axis, fingerprint, group) {
       state,
       message,
       reference
@@ -90,7 +90,7 @@ class ExternalGeometry {
 
   /** The hidden constraints that hold the geometry where it was projected. */
   public function constraintIds():Array<String> {
-    var result = [for (point in pointIds()) "ext." + point + ".fixed"];
+    final result = [for (point in pointIds()) "ext." + point + ".fixed"];
     if (shape == "circle")
       result.push("ext." + id + ".on");
     return result;

@@ -2,11 +2,8 @@ package machinekit.component;
 
 /** Marks a component as a digital field sensor head (reed, presence, scanner, or pressure switch). */
 class DigitalSensorFacet implements ComponentFacet {
-  public final kind:String;
 
-  public function new(kind:String) {
-    this.kind = kind;
-  }
+  public function new(public final kind:String) {}
 
   public function check(component:MachineComponent):Void {}
 

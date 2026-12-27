@@ -15,18 +15,18 @@ import spatialkit.Transform3;
 /** Independent fine-mesh coverage and exact-solid audit at the previously flagged self-clearance. */
 class TendingArmCollisionAudit {
   static function placed(shape:Shape, f:AssemblyFrame):Shape {
-    var m = AssemblyFrames.toRotationMatrix(f);
-    return new Location(new Plane(new Vector(f.x,
-      f.y, f.z), new Vector(m[0], m[3], m[6]), new Vector(m[2], m[5], m[8]))).apply(shape);
+    final m = AssemblyFrames.toRotationMatrix(f);
+    return Location(Plane(Vector(f.x,
+      f.y, f.z), Vector(m[0], m[3], m[6]), Vector(m[2], m[5], m[8]))).apply(shape);
   }
   static function adapterAudit(source:CobotArm):Void {
-    var directory = DhGripperPreview.directory()
+    final directory = DhGripperPreview.directory()
       + "/../machine-tending/build/electric-expert-access-setback-50-trays-case-infeedTray-1-2-b";
-    var current = std.process.Environment.arguments().contains("--current-adapter");
-    var sourceFile = !current && std.fs.Files.metadata(directory + "/report-before-extended-seeds.json").isOk()
+    final current = std.process.Environment.arguments().contains("--current-adapter");
+    final sourceFile = !current && std.fs.Files.metadata(directory + "/report-before-extended-seeds.json").isOk()
       ? directory + "/report-before-extended-seeds.json" : directory + "/report.json";
-    var bytes = std.fs.Files.read(sourceFile).unwrap(),
-      report = TendingRecordReader.parse(bytes.toString(), "Access report");
+    final bytes = std.fs.Files.read(sourceFile).unwrap();
+    final report = TendingRecordReader.parse(bytes.toString(), "Access report");
     var solved:Null<TendingAccessRow> = null;
     for (row in TendingElectricReports.accessRows(report)) {
       if (solved == null
@@ -36,31 +36,32 @@ class TendingArmCollisionAudit {
       }
     }
     if (solved == null) throw "No solved adapter posture";
-    var q = solved.q;
-    var model = new AssemblyModel("mm");
+    final q = solved.q;
+    final model = AssemblyModel("mm");
     source.addTo(model, "");
-    var state = model.initialState("adapter-audit");
+    final state = model.initialState("adapter-audit");
     for (j in 0...6) state.setJoint("j" + (j + 1), q[j]);
-    var placement = report.frame("armPlacement"),
-      wrist = AssemblyFrames.compose(placement, state.worldPose("toolFlange"));
-    var tool = materia.project.SceneArtifact.decode(std.fs.Files.read(DhGripperPreview.directory()
+    final placement = report.frame("armPlacement");
+    final wrist = AssemblyFrames.compose(placement, state.worldPose("toolFlange"));
+    final tool = materia.project.SceneArtifact.decode(std.fs.Files.read(DhGripperPreview.directory()
       + "/build/expert/dual-expert-tool.mtrg").unwrap());
-    var toolDef = tool.assemblyDefinition;
+    final toolDef = tool.assemblyDefinition;
     if (toolDef == null) throw "Missing tool assembly definition";
-    var ts = new AssemblyState(toolDef, tool.assemblyState);
-    var raw = Shape.importStep(DhGripperPreview.directory() + "/build/dual/adapter.step");
-    var adapter = placed(raw, AssemblyFrames.compose(wrist, ts.worldPose("adapter")));
+    final ts = AssemblyState(toolDef, tool.assemblyState);
+    final raw = Shape.importStep(DhGripperPreview.directory() + "/build/dual/adapter.step");
+    final adapter = placed(raw, AssemblyFrames.compose(wrist, ts.worldPose("adapter")));
     raw.close();
-    var checks:Array<{arm:String, exactGapMm:Float, overlapMm3:Float}> = [];
+    final checks:Array<{arm:String, exactGapMm:Float, overlapMm3:Float}> = [];
     for (entry in source.components()) {
       if (entry.id == "joint4" || entry.id == "link4") {
-        var part = entry.component.geometry(),
-          shape = placed(part.shape,
-            AssemblyFrames.compose(placement, state.worldPose(entry.id)));
+        final part = entry.component.geometry();
+        final shape = placed(part.shape,
+          AssemblyFrames.compose(placement, state.worldPose(entry.id)));
         part.close();
-        var gap = adapter.distance(shape), overlap = 0.0;
+        final gap = adapter.distance(shape);
+        var overlap = 0.0;
         if (gap < 0.001) {
-          var common = adapter.common(shape);
+          final common = adapter.common(shape);
           if (common.subshapeCount(CadKit.ShapeKind.Solid) > 0) overlap = common.volume();
           common.close();
         }
@@ -80,16 +81,16 @@ class TendingArmCollisionAudit {
       "  ")).unwrap();
   }
   static function tableAudit(source:CobotArm):Void {
-    var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise-setback-50";
-    var witnessFile = directory + "/table-collision-witness.json";
-    var bytes = std.fs.Files.read(witnessFile).unwrap(),
-      report = TendingRecordReader.parse(bytes.toString(), "Table collision witness");
-    var layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
-    var tables = new TendingCellTable(layout.tableWidth, layout.tableDepth, layout.tableTop, layout.tableOffset);
-    var armComponent = [for (e in source.components()) if (e.id == "link2") e.component][0];
-    var armPart = armComponent.geometry();
-    var top = [for (e in tables.components()) if (e.id == "right-table/worktop/top") e.component][0].geometry();
-    var checks:Array<{
+    final directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise-setback-50";
+    final witnessFile = directory + "/table-collision-witness.json";
+    final bytes = std.fs.Files.read(witnessFile).unwrap();
+    final report = TendingRecordReader.parse(bytes.toString(), "Table collision witness");
+    final layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
+    final tables = TendingCellTable(layout.tableWidth, layout.tableDepth, layout.tableTop, layout.tableOffset);
+    final armComponent = [for (e in source.components()) if (e.id == "link2") e.component][0];
+    final armPart = armComponent.geometry();
+    final top = [for (e in tables.components()) if (e.id == "right-table/worktop/top") e.component][0].geometry();
+    final checks:Array<{
       station:String,
       side:String,
       failedEdge:Null<Int>,
@@ -98,23 +99,29 @@ class TendingArmCollisionAudit {
       overlapMm3:Float,
       armPose:TendingFrameRecord,
       tablePose:TendingFrameRecord
-    }> = [],
-      rows = report.records("checks");
+    }> = [];
+    final rows = report.records("checks");
     if (rows.length != 2) throw "Table regression needs both captured flagged poses";
     for (row in rows) {
-      var station = row.text("station"), armPose = row.frame("armPose"), tablePose = row.frame("tablePose");
-      var a = placed(armPart.shape, armPose), b = placed(top.shape, tablePose);
-      var gap = a.distance(b), overlap = 0.0;
-      var world = new NativeCollisionWorld(), armBody = world.addBody(0), tableBody = world.addBody(1);
+      final station = row.text("station");
+      final armPose = row.frame("armPose");
+      final tablePose = row.frame("tablePose");
+      final a = placed(armPart.shape, armPose);
+      final b = placed(top.shape, tablePose);
+      final gap = a.distance(b);
+      var overlap = 0.0;
+      final world = NativeCollisionWorld();
+      final armBody = world.addBody(0);
+      final tableBody = world.addBody(1);
       world.setBodyPose(armBody,
-        new Transform3(armPose.x, armPose.y, armPose.z, armPose.qx, armPose.qy, armPose.qz, armPose.qw));
+        Transform3(armPose.x, armPose.y, armPose.z, armPose.qx, armPose.qy, armPose.qz, armPose.qw));
       world.setBodyPose(tableBody,
-        new Transform3(tablePose.x, tablePose.y, tablePose.z, tablePose.qx, tablePose.qy, tablePose.qz,
+        Transform3(tablePose.x, tablePose.y, tablePose.z, tablePose.qx, tablePose.qy, tablePose.qz,
         tablePose.qw));
-      var facet = CollisionHullFacet.of(armComponent);
+      final facet = CollisionHullFacet.of(armComponent);
       if (facet == null) throw "Missing collision hull facet for arm link2";
       for (hull in facet.hulls) world.add(armBody, Transform3.identity(), Convex(hull));
-      var mesh = top.shape.tessellate(0.01);
+      final mesh = top.shape.tessellate(0.01);
       world.add(tableBody,
         Transform3.identity(),
         Convex(spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.001,
@@ -125,7 +132,7 @@ class TendingArmCollisionAudit {
       if (proxy > gap + 0.01) throw "Arm/table proxy understates exact geometry";
       if (proxy < 5) throw "Aligned arm hull regressed to a table clearance flag";
       if (gap < 0.001) {
-        var common = a.common(b);
+        final common = a.common(b);
         if (common.subshapeCount(CadKit.ShapeKind.Solid) > 0) overlap = common.volume();
         common.close();
       }
@@ -156,28 +163,31 @@ class TendingArmCollisionAudit {
       "  ")).unwrap();
   }
   public static function main():Void {
-    var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise";
-    var report = TendingRecordReader.parse(std.fs.Files.readText(directory + "/report.json").unwrap(), "Access report");
-    var prior =
+    final directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise";
+    final report = TendingRecordReader.parse(std.fs.Files.readText(directory + "/report.json").unwrap(),
+      "Access report");
+    final prior =
       TendingRecordReader.parse(std.fs.Files.readText(directory + "/planner-before-arm-refinement.json").unwrap(),
       "Planner report");
-    var source = new CobotArm(Reach1300), model = new AssemblyModel("mm");
+    final source = CobotArm(Reach1300);
+    final model = AssemblyModel("mm");
     source.addTo(model, "");
-    var state = model.initialState("refined-arm-audit"), placement = report.frame("armPlacement");
+    final state = model.initialState("refined-arm-audit");
+    final placement = report.frame("armPlacement");
     if (std.process.Environment.arguments().contains("--adapter-only")) {
       adapterAudit(source);
       return;
     }
-    var locals:Map<String, Shape> = [],
-      hulls:Map<String, Array<Array<Float>>> = [],
-      coverage:Array<{
-        part:String,
-        pieces:Int,
-        vertices:Int,
-        coveredTriangles:Int,
-        deflectionMm:Float
-      }> = [];
-    var directions:Array<Array<Float>> = [];
+    final locals:Map<String, Shape> = [];
+    final hulls:Map<String, Array<Array<Float>>> = [];
+    final coverage:Array<{
+      part:String,
+      pieces:Int,
+      vertices:Int,
+      coveredTriangles:Int,
+      deflectionMm:Float
+    }> = [];
+    final directions:Array<Array<Float>> = [];
     for (x in [-1.0, 0.0,
       1.0]) {
       for (y in [-1.0, 0.0, 1.0]) {
@@ -194,30 +204,32 @@ class TendingArmCollisionAudit {
     }
     for (entry in source.components()) {
       if (entry.id == "link2" || entry.id == "link3" || entry.id == "link5") {
-        var part = entry.component.geometry(), shape = part.shape.cloneShape();
+        final part = entry.component.geometry();
+        final shape = part.shape.cloneShape();
         part.close();
         locals.set(entry.id, shape);
-        var facet = CollisionHullFacet.of(entry.component), mesh = shape.tessellate(0.01);
+        final facet = CollisionHullFacet.of(entry.component);
+        final mesh = shape.tessellate(0.01);
         if (entry.id != "link5"
           && (facet == null || facet.hulls.length < 2)) {
           throw "Long arm needs routed collision pieces";
         }
-        var pieces = facet?.hulls ?? [spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices,
+        final pieces = facet?.hulls ?? [spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices,
           mesh.vertexCount,
           0.001,
           0.05).vertices];
         hulls.set(entry.id, pieces);
         if (entry.id != "link5") {
-          var link = cast(entry.component, machinekit.robotics.CobotArmLink);
-          var axes = directions.slice(0, 26);
+          final link = cast(entry.component, machinekit.robotics.CobotArmLink);
+          final axes = directions.slice(0, 26);
           for (d in axes) {
-            var v = AssemblyFrames.transformVector(link.serviceFrame, d[0], d[1], d[2]);
+            final v = AssemblyFrames.transformVector(link.serviceFrame, d[0], d[1], d[2]);
             directions.push([v.x, v.y, v.z]);
           }
         }
-        var supports:Array<Array<Float>> = [];
+        final supports:Array<Array<Float>> = [];
         for (hull in pieces) {
-          var planes:Array<Float> = [];
+          final planes:Array<Float> = [];
           for (d in directions) {
             var most = Math.NEGATIVE_INFINITY;
             for (i in 0...(hull.length / 3).toInt()) {
@@ -228,16 +240,16 @@ class TendingArmCollisionAudit {
           }
           supports.push(planes);
         }
-        var membership:Array<Int> = [];
+        final membership:Array<Int> = [];
         for (i in 0...mesh.vertexCount) {
-          var x = mesh.vertices.getDouble(i * 24),
-            y = mesh.vertices.getDouble(i * 24 + 8),
-            z = mesh.vertices.getDouble(i * 24 + 16),
-            mask = 0;
+          final x = mesh.vertices.getDouble(i * 24);
+          final y = mesh.vertices.getDouble(i * 24 + 8);
+          final z = mesh.vertices.getDouble(i * 24 + 16);
+          var mask = 0;
           for (h in 0...supports.length) {
             var inside = true;
             for (j in 0...directions.length) {
-              var d = directions[j];
+              final d = directions[j];
               if (x * d[0] + y * d[1] + z * d[2] > supports[h][j] + 0.000001) {
                 inside = false;
                 break;
@@ -250,9 +262,9 @@ class TendingArmCollisionAudit {
         }
         var common = 0;
         for (i in 0...(mesh.indexCount / 3).toInt()) {
-          var a = mesh.indices.getInt32(i * 12),
-            b = mesh.indices.getInt32(i * 12 + 4),
-            c = mesh.indices.getInt32(i * 12 + 8);
+          final a = mesh.indices.getInt32(i * 12);
+          final b = mesh.indices.getInt32(i * 12 + 4);
+          final c = mesh.indices.getInt32(i * 12 + 8);
           if ((membership[a] & membership[b] & membership[c]) != 0) common++;
         }
         if (common
@@ -270,7 +282,7 @@ class TendingArmCollisionAudit {
         _ = std.io.Stdio.stdout().flush();
       }
     }
-    var checks:Array<{
+    final checks:Array<{
       station:String,
       side:String,
       q:Array<Float>,
@@ -281,35 +293,39 @@ class TendingArmCollisionAudit {
     }> = [];
     for (row in prior.records("results")) {
       if (row.text("side") == "b") {
-        var station = row.text("station"), values = row.samples("routeQ")[row.integer("failedApproachEdge") + 1];
+        final station = row.text("station");
+        final values = row.samples("routeQ")[row.integer("failedApproachEdge") + 1];
         for (j in 0...6) state.setJoint("j" + (j + 1), values[j]);
-        var world = new NativeCollisionWorld(), a = world.addBody(0), b = world.addBody(1);
-        var first = AssemblyFrames.compose(placement, state.worldPose("link3")),
-          second = AssemblyFrames.compose(placement,
-            state.worldPose("link5"));
+        final world = NativeCollisionWorld();
+        final a = world.addBody(0);
+        final b = world.addBody(1);
+        final first = AssemblyFrames.compose(placement, state.worldPose("link3"));
+        final second = AssemblyFrames.compose(placement,
+          state.worldPose("link5"));
         for (pair in [{id: "link3", body: a, pose: first}, {id: "link5", body: b, pose: second}]) {
           world.setBodyPose(pair.body,
-            new Transform3(pair.pose.x,
+            Transform3(pair.pose.x,
             pair.pose.y,
             pair.pose.z,
             pair.pose.qx,
             pair.pose.qy,
             pair.pose.qz,
             pair.pose.qw));
-          var idHulls = hulls.get(pair.id);
+          final idHulls = hulls.get(pair.id);
           if (idHulls == null) throw 'Missing collision hulls for ${pair.id}';
           for (hull in idHulls) world.add(pair.body, Transform3.identity(), Convex(hull));
         }
         var gap = Math.POSITIVE_INFINITY;
         for (distance in world.distances(1000)) gap = Math.min(gap, distance.distance);
-        var link3 = locals.get("link3"), link5 = locals.get("link5");
+        final link3 = locals.get("link3");
+        final link5 = locals.get("link5");
         if (link3 == null || link5 == null) throw "Missing link3/link5 local shapes";
-        var x = placed(link3, first),
-          y = placed(link5, second),
-          exact = x.distance(y),
-          overlap = 0.0;
+        final x = placed(link3, first);
+        final y = placed(link5, second);
+        final exact = x.distance(y);
+        var overlap = 0.0;
         if (exact < 0.001) {
-          var shared = x.common(y);
+          final shared = x.common(y);
           if (shared.subshapeCount(CadKit.ShapeKind.Solid) > 0) overlap = shared.volume();
           shared.close();
         }

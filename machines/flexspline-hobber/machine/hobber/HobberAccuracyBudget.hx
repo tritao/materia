@@ -83,8 +83,8 @@ class HobberAccuracyInputs {
   public var unlistedCompliance:Float = 1.0;
 
   /** The purchased table's values by name (`RotaryAxisSpec`) and their bases. */
-  public var table:Map<String, Float> = new Map();
-  public var tableBasis:Map<String, String> = new Map();
+  public var table:Map<String, Float> = Map();
+  public var tableBasis:Map<String, String> = Map();
   public var tablePivotMm:Float = 100;
 
   /** A swivel: output encoder accuracy and repeatability (arcsec, catalogue), torsional stiffness (assumed), hob's lever about A (mm). */
@@ -138,99 +138,52 @@ class HobberAccuracyInputs {
 
 /** One error source: its value and basis, how it maps to each gear parameter, and what would improve it. */
 class AccuracyContributor {
-  public final id:String;
-  public final group:String;
-  public final value:Float;
-  public final unit:String;
   /** Catalog, Model (value read from the machine), Stated (quoted in the docs), Derived or Assumed. */
   public final basis:String;
-  public final note:String;
-  public final sensitivity:String;
   /** Bound on fp, Fp, Fr, Falpha, Fbeta from this source alone, micrometres. */
   public final impact:Array<Float>;
   /** Tooth thickness (size) effect, micrometres; not an ISO 1328 parameter (set by the first-article trim). */
   public final size:Float;
-  public final improve:String;
   /** Rows that share one physical cause (the four hob-chain axial runouts) are ranked together by root sum of squares. */
   public var family:String;
-  public function new(id:String, group:String, value:Float, unit:String, basis:String, note:String,
-      sensitivity:String, impact:Array<Float>, size:Float, improve:String) {
-    this.id = id;
-    this.group = group;
-    this.value = value;
-    this.unit = unit;
+  public function new(public final id:String, public final group:String, public final value:Float,
+      public final unit:String, basis:String, public final note:String,
+      public final sensitivity:String, impact:Array<Float>, size:Float, public final improve:String) {
     this.basis = basis;
-    this.note = note;
-    this.sensitivity = sensitivity;
     this.impact = impact;
     this.size = size;
-    this.improve = improve;
     this.family = id;
   }
 }
 
 /** One smoothness disturbance of the C table as position error: its torque (or encoder error), harmonic order, frequency, loop stiffness there, and angle amplitude. */
 class TrackingTerm {
-  public final id:String;
-  public final kind:String;
-  public final basis:String;
   /** Disturbance amplitude: N m (arcsec for the interpolation term). */
   public final amplitude:Float;
-  public final angle:Float;
-  public final order:Float;
-  public final frequencyHz:Float;
-  public final stiffness:Float;
-  public final note:String;
-  public final improve:String;
-  public final toothPass:Bool;
-  public function new(id:String, kind:String, basis:String, amplitude:Float, angle:Float, order:Float,
-      frequencyHz:Float, stiffness:Float, note:String, improve:String, toothPass:Bool) {
-    this.id = id;
-    this.kind = kind;
-    this.basis = basis;
+  public function new(public final id:String, public final kind:String, public final basis:String, amplitude:Float,
+      public final angle:Float, public final order:Float,
+      public final frequencyHz:Float, public final stiffness:Float, public final note:String,
+      public final improve:String, public final toothPass:Bool) {
     this.amplitude = amplitude;
-    this.angle = angle;
-    this.order = order;
-    this.frequencyHz = frequencyHz;
-    this.stiffness = stiffness;
-    this.note = note;
-    this.improve = improve;
-    this.toothPass = toothPass;
   }
 }
 
 class AccuracyResult {
-  public final contributors:Array<AccuracyContributor>;
-  public final compensated:Bool;
   /** Per parameter (`HobberAccuracyBudget.PARAMETERS`): root-sum-square and worst-case (sum) totals, micrometres. */
   public final rss:Array<Float>;
-  public final worst:Array<Float>;
-  public final sizeRss:Float;
-  public final sizeWorst:Float;
   /** ISO class limits at the target class and one finer, micrometres. */
   public final limitTarget:Array<Float>;
-  public final limitFiner:Array<Float>;
   /** Integer class (null: worse than 11) and fractional equivalent class from the unrounded formula, for the RSS and worst totals. */
   public final classRss:Array<Null<Int>>;
-  public final classWorst:Array<Null<Int>>;
-  public final equivalentRss:Array<Float>;
-  public final equivalentWorst:Array<Float>;
-  public function new(contributors:Array<AccuracyContributor>, compensated:Bool, rss:Array<Float>, worst:Array<Float>,
-      sizeRss:Float, sizeWorst:Float,
-      limitTarget:Array<Float>, limitFiner:Array<Float>, classRss:Array<Null<Int>>, classWorst:Array<Null<Int>>,
-      equivalentRss:Array<Float>, equivalentWorst:Array<Float>) {
-    this.contributors = contributors;
-    this.compensated = compensated;
+  public function new(public final contributors:Array<AccuracyContributor>, public final compensated:Bool,
+      rss:Array<Float>, public final worst:Array<Float>,
+      public final sizeRss:Float, public final sizeWorst:Float,
+      limitTarget:Array<Float>, public final limitFiner:Array<Float>, classRss:Array<Null<Int>>,
+      public final classWorst:Array<Null<Int>>,
+      public final equivalentRss:Array<Float>, public final equivalentWorst:Array<Float>) {
     this.rss = rss;
-    this.worst = worst;
-    this.sizeRss = sizeRss;
-    this.sizeWorst = sizeWorst;
     this.limitTarget = limitTarget;
-    this.limitFiner = limitFiner;
     this.classRss = classRss;
-    this.classWorst = classWorst;
-    this.equivalentRss = equivalentRss;
-    this.equivalentWorst = equivalentWorst;
   }
 }
 
@@ -259,18 +212,18 @@ class HobberAccuracyBudget {
   static function rowOf(list:Array<AccuracyContributor>, id:String, group:String, value:Float, unit:String,
       basis:String, note:String, sensitivity:String, fp:Float, Fp:Float, Fr:Float,
       Fa:Float, Fb:Float, size:Float, improve:String):Void {
-    list.push(new AccuracyContributor(id, group, value, unit, basis, note, sensitivity, [fp, Fp, Fr, Fa, Fb], size,
+    list.push(AccuracyContributor(id, group, value, unit, basis, note, sensitivity, [fp, Fp, Fr, Fa, Fb], size,
       improve));
   }
 
   static function tv(inputs:HobberAccuracyInputs, name:String):Float {
-    var v = inputs.table.get(name);
+    final v = inputs.table.get(name);
     if (v == null) throw "table value missing: " + name;
     return v;
   }
 
   static function tb(inputs:HobberAccuracyInputs, name:String):String {
-    var v = inputs.tableBasis.get(name);
+    final v = inputs.tableBasis.get(name);
     if (v == null) throw "table basis missing: " + name;
     return v;
   }
@@ -285,9 +238,9 @@ class HobberAccuracyBudget {
   static function runoutRows(inputs:HobberAccuracyInputs, list:Array<AccuracyContributor>, sinA:Float,
       cosA:Float):Void {
     for (u in inputs.runouts) {
-      var partIsHob = u.part == "hob";
-      var before = list.length;
-      var where = partIsHob ? "hob" : u.part;
+      final partIsHob = u.part == "hob";
+      final before = list.length;
+      final where = partIsHob ? "hob" : u.part;
       if (u.quantity == "radialRunout") {
         rowOf(list, where + ".radialRunout", "B hob chain", u.micrometres, "um TIR", u.basis,
           "part facet PrecisionErrors, " + u.part,
@@ -316,16 +269,27 @@ class HobberAccuracyBudget {
 
   /** The rows. `compensated`: the controller's tilt table is loaded, so the Abbe error of the linear axes is left at its residual share. */
   public static function build(inputs:HobberAccuracyInputs, compensated:Bool):Array<AccuracyContributor> {
-    var spec = inputs.spec, list:Array<AccuracyContributor> = [];
-    var r = spec.pitchRadius(), z = spec.teeth, b = spec.faceWidth, a = inputs.pressureAngle;
-    var sinA = Math.sin(a), cosA = Math.cos(a), tan2 = 2 * Math.tan(a), um = 1000.0;
-    var theta = inputs.guideAngleArcsec * ARC;
-    var omegaB = inputs.hobRpm * 2 * Math.PI / 60;
-    var perToothIndex = Math.abs(Math.sin(Math.PI / z));
+    final spec = inputs.spec;
+    final list:Array<AccuracyContributor> = [];
+    final r = spec.pitchRadius();
+    final z = spec.teeth;
+    final b = spec.faceWidth;
+    final a = inputs.pressureAngle;
+    final sinA = Math.sin(a);
+    final cosA = Math.cos(a);
+    final tan2 = 2 * Math.tan(a);
+    final um = 1000.0;
+    final theta = inputs.guideAngleArcsec * ARC;
+    final omegaB = inputs.hobRpm * 2 * Math.PI / 60;
+    final perToothIndex = Math.abs(Math.sin(Math.PI / z));
 
     // ---- Linear axes -------------------------------------------------------------------------------------------------------------
-    var gx = "X radial depth", gy = "Y hob shift", gz = "Z feed";
-    var x = axis(inputs, "X"), y = axis(inputs, "Y"), zz = axis(inputs, "Z");
+    final gx = "X radial depth";
+    final gy = "Y hob shift";
+    final gz = "Z feed";
+    final x = axis(inputs, "X");
+    final y = axis(inputs, "Y");
+    final zz = axis(inputs, "Z");
     if (x != null) {
       rowOf(list, "X.scale", gx, x.accuracyUm, "um (+-)", "Catalog",
         x.scale + ", accuracy over its measuring length " + r2(x.measuringLengthMm) + " mm",
@@ -333,14 +297,14 @@ class HobberAccuracyBudget {
         + " per um of radial error; static during the finish pass, so no class parameter", 0, 0, 0, 0, 0,
         tan2 * x.accuracyUm,
         "Trim the first article (X offset); a +-3 um scale is already the best catalogue grade");
-      var abbe = x.abbeMm * theta * um * (compensated ? inputs.compensationResidual : 1.0);
+      final abbe = x.abbeMm * theta * um * (compensated ? inputs.compensationResidual : 1.0);
       rowOf(list, compensated ? "X.abbe(compensated)" : "X.abbe(uncompensated)", gx, abbe, "um", "Assumed",
         "Abbe offset " + r2(x.abbeMm) + " mm (model, scale line to hob centre) x guide angle "
         + inputs.guideAngleArcsec + "\" (assumed, no rail class in the catalogue)"
         + (compensated ? " x " + inputs.compensationResidual + " residual after the tilt table (assumed)" : ""),
         "size: 2 tan(alpha) x offset x angle", 0, 0, 0, 0, 0, tan2 * abbe,
         "Load the pitch/yaw tilt table (x-compensate-tilt procedure); measure the real guide error");
-      var thermal = (inputs.alphaSteel * x.steelLoopMm + inputs.alphaCast * x.castLoopMm) * inputs.deltaKelvin
+      final thermal = (inputs.alphaSteel * x.steelLoopMm + inputs.alphaCast * x.castLoopMm) * inputs.deltaKelvin
         * um;
       rowOf(list, "X.thermal", gx, thermal, "um", "Assumed",
         "frame: steel " + r2(x.steelLoopMm) + " mm (head to hob) x " + inputs.alphaSteel * 1e6
@@ -365,7 +329,7 @@ class HobberAccuracyBudget {
         "none for the class: a hob shift moves along the hob axis, so the tooth phase moves with it and the blank follows; its radial share is the lead angle x tan2a",
         0, 0, 0, 0, 0,
         tan2 * Math.sin(inputs.hobLeadAngle) * y.accuracyUm, "");
-      var abbeY = y.abbeMm * theta * um * (compensated ? inputs.compensationResidual : 1.0);
+      final abbeY = y.abbeMm * theta * um * (compensated ? inputs.compensationResidual : 1.0);
       rowOf(list, compensated ? "Y.abbe(compensated)" : "Y.abbe(uncompensated)", gy, abbeY, "um", "Assumed",
         "Abbe offset " + r2(y.abbeMm) + " mm (model) x guide angle " + inputs.guideAngleArcsec + "\" (assumed)"
         + (compensated ? " x " + inputs.compensationResidual + " residual (assumed)" : ""),
@@ -377,7 +341,7 @@ class HobberAccuracyBudget {
         zz.scale + ", accuracy over its measuring length " + r2(zz.measuringLengthMm) + " mm",
         "none for a spur gear: Z only places the 8 mm band along the face; the flank line runs along Z", 0, 0,
         0, 0, 0, 0, "");
-      var abbeZ = zz.abbeMm * theta * um * (compensated ? inputs.compensationResidual : 1.0);
+      final abbeZ = zz.abbeMm * theta * um * (compensated ? inputs.compensationResidual : 1.0);
       rowOf(list, compensated ? "Z.abbe(compensated)" : "Z.abbe(uncompensated)", gz, abbeZ, "um", "Assumed",
         "Abbe offset " + r2(zz.abbeMm) + " mm (model) x guide angle " + inputs.guideAngleArcsec + "\" (assumed)"
         + (compensated ? " x " + inputs.compensationResidual + " residual (assumed)" : ""),
@@ -386,7 +350,7 @@ class HobberAccuracyBudget {
         "angular error of the Z saddle about X tilts the hob axis (the tilt table corrects the position, not the orientation); rail class assumed",
         "helix: face width x angle = " + r3(b * ARC * um) + " um per arcsec", 0, 0, 0, 0, b * theta * um, 0,
         "Rail grade; trim A against it at the first article");
-      var line = inputs.straightnessUm * Math.min(1.0, b / inputs.strokeMm);
+      final line = inputs.straightnessUm * Math.min(1.0, b / inputs.strokeMm);
       rowOf(list, "Z.straightness", gz, inputs.straightnessUm, "um over " + r2(inputs.strokeMm) + " mm",
         "Assumed",
         "rail running parallelism (precision class, assumed) shared linearly over the " + r2(b)
@@ -396,11 +360,11 @@ class HobberAccuracyBudget {
     }
 
     // ---- Structural deflection under cutting load --------------------------------------------------------------------------------
-    var kHob = inputs.noseStiffness + inputs.outboardStiffness;
-    var tilt = Math.pow(LengthUnit.mmToMetres(inputs.hobHeightMm), 2) / inputs.soleTilt * 1e6;
-    var compliance = (1 / kHob + 1 / inputs.tableRadialStiffness + tilt + inputs.saddleTipCompliance)
+    final kHob = inputs.noseStiffness + inputs.outboardStiffness;
+    final tilt = Math.pow(LengthUnit.mmToMetres(inputs.hobHeightMm), 2) / inputs.soleTilt * 1e6;
+    final compliance = (1 / kHob + 1 / inputs.tableRadialStiffness + tilt + inputs.saddleTipCompliance)
       * (1 + inputs.unlistedCompliance);
-    var deflection = inputs.radialForceN * compliance;
+    final deflection = inputs.radialForceN * compliance;
     rowOf(list, "structure.radial", "Structure under load", deflection, "um", "Assumed",
       "radial force " + r2(inputs.radialForceN) + " N (HB10 peak) / [hob side nose " + inputs.noseStiffness
       + " N/um (assumed) + outboard " + inputs.outboardStiffness + " N/um (model); table "
@@ -411,16 +375,16 @@ class HobberAccuracyBudget {
       "size: 2 tan(alpha) x deflection; flank line: the force changes along the 8 mm band, x sin(alpha) = "
       + r3(sinA), 0, 0, 0, 0, deflection * sinA, tan2 * deflection,
       "Stiffer hob side (cartridge nose stiffness, two-sided outboard), a thicker Z saddle plate (the saddle is now the largest listed structural term), FE of the column and rails to replace the assumed unlisted share");
-    var rollTilt = tv(inputs, "momentStiffness");
+    final rollTilt = tv(inputs, "momentStiffness");
     if (rollTilt > 0) {
-      var angle = inputs.radialForceN * LengthUnit.mmToMetres(inputs.tablePivotMm) / rollTilt;
+      final angle = inputs.radialForceN * LengthUnit.mmToMetres(inputs.tablePivotMm) / rollTilt;
       rowOf(list, "table.tilt", "Structure under load", angle * 1e6, "urad",
         tb(inputs, "momentStiffness"),
         "radial force x pivot depth " + r2(inputs.tablePivotMm) + " mm / moment stiffness "
         + rollTilt + " N m/rad", "helix: face width x tilt", 0, 0, 0, 0, b * angle * um, 0,
         "Moment stiffness of the table bearing (vendor)");
     }
-    var aAngle = inputs.tangentialForceN * LengthUnit.mmToMetres(inputs.aLeverMm) / inputs.aTorsionStiffness;
+    final aAngle = inputs.tangentialForceN * LengthUnit.mmToMetres(inputs.aLeverMm) / inputs.aTorsionStiffness;
     rowOf(list, "A.torsion", "A swivel", aAngle * 1e6, "urad", "Assumed",
       "cutting force " + r2(inputs.tangentialForceN) + " N (load study peak) x lever " + r2(inputs.aLeverMm)
       + " mm about A (hob centre offset from the A axis (model) plus " + r2(inputs.aEngagementMm)
@@ -428,9 +392,9 @@ class HobberAccuracyBudget {
       + " N m/rad (assumed: strain-wave size class, not in the maker data we hold; brake holding path unknown)",
       "helix: face width x angle", 0, 0, 0, 0, b * aAngle * um, 0,
       "Torsional stiffness and brake rigidity from ZeroErr; trim A at the first article against the load");
-    var fC = cSpeedHz(inputs);
-    var kRev = loopStiffness(inputs, inputs.cLoopVelocityHz, fC);
-    var dTorque = inputs.tableTorqueNm / kRev;
+    final fC = cSpeedHz(inputs);
+    final kRev = loopStiffness(inputs, inputs.cLoopVelocityHz, fC);
+    final dTorque = inputs.tableTorqueNm / kRev;
     rowOf(list, "C.reaction", "C table", dTorque * 1e6, "urad", "Derived",
       "table torque bound " + inputs.tableTorqueNm + " N m (HB10), varying once per revolution (" + r3(fC)
       + " Hz), / loop dynamic stiffness there "
@@ -438,7 +402,7 @@ class HobberAccuracyBudget {
       2 * r * dTorque * um, 0, 0, 0, 0, "Feedforward of the load torque from B torque; higher loop bandwidth");
 
     // ---- Rotary axes ------------------------------------------------------------------------------------------------------------
-    var gc = "C table";
+    final gc = "C table";
     function harmonic(id:String, basis:String, amplitude:Float, order:Float, note:String, improve:String):Void {
       rowOf(list, id, gc, amplitude / ARC, "arcsec", basis, note,
         "pitch: Fp = 2 r x angle = " + r3(2 * r * um * ARC)
@@ -449,13 +413,13 @@ class HobberAccuracyBudget {
     harmonic("C.accuracy", tb(inputs, "absoluteAccuracy"), tv(inputs, "absoluteAccuracy"), 4,
       "table positioning accuracy (catalogue), assumed order 4: encoder error is read by the loop, so it is not rejected",
       "Calibrate the table (error map in the controller)");
-    var rep = tv(inputs, "repeatability");
+    final rep = tv(inputs, "repeatability");
     rowOf(list, "C.repeatability", gc, rep / ARC, "arcsec", tb(inputs, "repeatability"),
       "table repeatability (catalogue); acts tooth to tooth",
       "pitch: fp = Fp = 2 r x angle", 2 * r * rep * um, 2 * r * rep * um, 0, 0, 0, 0,
       "Direct-drive table with a finer encoder; repeatability is the floor for fp");
     for (t in trackingTerms(inputs, inputs.cLoopVelocityHz)) {
-      var note = t.note + "; " + r3(t.frequencyHz) + " Hz at " + r2(fC * 60) + " rpm" + (t.stiffness > 0
+      final note = t.note + "; " + r3(t.frequencyHz) + " Hz at " + r2(fC * 60) + " rpm" + (t.stiffness > 0
         ? ", dynamic stiffness " + r2(t.stiffness) + " N m/rad (loop " + inputs.cLoopVelocityHz + " Hz)" : "");
       if (t.toothPass) {
         // Every hob facet cuts every tooth at the same C phase (order = gashes x z aliases to zero): no pitch error, a ripple on the flank normal (u cos(alpha)).
@@ -466,10 +430,10 @@ class HobberAccuracyBudget {
         harmonic(t.id, t.basis, t.angle, t.order, note, t.improve);
       }
     }
-    var omegaC = 2 * Math.PI * fC;
-    var kp = 2 * Math.PI * inputs.cLoopVelocityHz / inputs.cPositionRatio;
-    var wf = 2 * Math.PI * inputs.bRippleOrder * inputs.hobRpm / 60;
-    var lag = omegaC * inputs.bSpeedRipple / Math.max(kp, wf) * inputs.cFeedforwardResidual;
+    final omegaC = 2 * Math.PI * fC;
+    final kp = 2 * Math.PI * inputs.cLoopVelocityHz / inputs.cPositionRatio;
+    final wf = 2 * Math.PI * inputs.bRippleOrder * inputs.hobRpm / 60;
+    final lag = omegaC * inputs.bSpeedRipple / Math.max(kp, wf) * inputs.cFeedforwardResidual;
     rowOf(list, "C.trackLag", gc, lag / ARC, "arcsec", "Assumed",
       "B speed ripple " + inputs.bSpeedRipple * 100 + " % (assumed) at " + r2(inputs.bRippleOrder * inputs.hobRpm
       / 60) + " Hz reaches the C reference as speed variation; the position loop (Kp " + r2(kp)
@@ -478,18 +442,18 @@ class HobberAccuracyBudget {
       + inputs.cFeedforwardResidual + " left after the master's velocity feedforward (assumed)",
       "pitch: 2 r x angle; order " + inputs.bRippleOrder * z + " per revolution", 2 * r * lag * um,
       2 * r * lag * um, 0, 0, 0, 0, "Velocity feedforward from the B master; faster cycle");
-    var runout = tv(inputs, "radialRunout") * um;
+    final runout = tv(inputs, "radialRunout") * um;
     rowOf(list, "C.radialRunout", gc, runout, "um TIR", tb(inputs, "radialRunout"),
       "table radial runout (total, periodic plus non-repeatable); the teeth are cut about the table axis, the bore datum is eccentric to it",
       "runout and pitch about the bore: Fr = Fp = TIR; fp = TIR x sin(pi/z)", runout * perToothIndex, runout,
       runout, 0, 0, 0, "Table bearing runout grade; tap the mandrel in on the table");
-    var comp = 2 * inputs.radialForceN / inputs.tableRadialStiffness;
+    final comp = 2 * inputs.radialForceN / inputs.tableRadialStiffness;
     rowOf(list, "C.radialCompliance", gc, comp, "um", "Assumed",
       "radial force " + r2(inputs.radialForceN) + " N / table radial stiffness " + inputs.tableRadialStiffness
       + " N/um (model, assumed) x 2 (force 0 to peak and back)",
       "runout: Fr = Fp = value", comp * perToothIndex, comp, comp, 0, 0, 0, "Table radial stiffness (vendor)");
 
-    var ga = "A swivel";
+    final ga = "A swivel";
     rowOf(list, "A.setting", ga, inputs.aAbsoluteArcsec, "arcsec (+-)", "Catalog",
       "eRob output encoder absolute accuracy " + inputs.aAbsoluteArcsec + "\" (repeatability "
       + inputs.aRepeatArcsec + "\"), model PrecisionErrors; the hob axis is set to the lead angle",
@@ -498,22 +462,22 @@ class HobberAccuracyBudget {
       "Trim A at the first article (leaves the " + inputs.aRepeatArcsec
       + "\" repeatability); a dial-indicator check of the hob axis against the work axis");
 
-    var gb = "B spindle and sync";
-    var bAtC = inputs.bAccuracyArcsec * ARC * inputs.hobStarts / z;
+    final gb = "B spindle and sync";
+    final bAtC = inputs.bAccuracyArcsec * ARC * inputs.hobStarts / z;
     rowOf(list, "B.encoder", gb, inputs.bAccuracyArcsec, "arcsec", "Assumed",
       "B master encoder accuracy over a revolution, assumed (" + inputs.bCounts + " counts = "
       + r2(1296000 / inputs.bCounts) + "\" per count; MACHINE_DESIGN example 40\")",
       "pitch: the error reaches C divided by z/starts = " + z / inputs.hobStarts
       + "; Fp = fp = 2 r x angle x starts/z", 2 * r * bAtC * um, 2 * r * bAtC * um, 0, 0, 0, 0,
       "Not limiting; no action");
-    var tau = omegaB * inputs.syncDelayUs * 1e-6 * inputs.hobStarts / z;
+    final tau = omegaB * inputs.syncDelayUs * 1e-6 * inputs.hobStarts / z;
     rowOf(list, "sync.delay", gb, inputs.syncDelayUs, "us", "Assumed",
       "unknown delay between the B sample and the C command (distributed-clock jitter, assumed 1 us) at "
       + r2(inputs.hobRpm) + " rpm",
       "pitch: 2 r x omega_B x delay x starts/z = " + r3(2 * r * um * omegaB * 1e-6 * inputs.hobStarts / z)
       + " um per us (1 ms uncompensated = 47 um, PLAN.md)", 2 * r * tau * um, 2 * r * tau * um, 0, 0, 0, 0,
       "Timestamped B sample with fixed compensated latency");
-    var ripple = omegaB * inputs.cyclePeriodUs * 1e-6 * inputs.bSpeedRipple * inputs.hobStarts / z;
+    final ripple = omegaB * inputs.cyclePeriodUs * 1e-6 * inputs.bSpeedRipple * inputs.hobStarts / z;
     rowOf(list, "sync.loop", gb, inputs.cyclePeriodUs, "us cycle", "Assumed",
       "cycle " + inputs.cyclePeriodUs + " us (4 kHz, assumed) x B speed ripple " + inputs.bSpeedRipple * 100
       + " % (assumed), no feedforward credit",
@@ -522,8 +486,8 @@ class HobberAccuracyBudget {
     runoutRows(inputs, list, sinA, cosA);
 
     // ---- Workholding --------------------------------------------------------------------------------------------------------------
-    var gw = "Workholding";
-    var ecc = 2 * inputs.mandrelEccentricityUm;
+    final gw = "Workholding";
+    final ecc = 2 * inputs.mandrelEccentricityUm;
     rowOf(list, "mandrel.eccentricity", gw, inputs.mandrelEccentricityUm, "um amplitude", "Model",
       "clamped mandrel eccentricity (ExpandingMandrel), TIR = 2 x amplitude",
       "runout and pitch about the bore: Fr = Fp = TIR; fp = TIR x sin(pi/z)", ecc * perToothIndex, ecc, ecc, 0, 0,
@@ -541,39 +505,41 @@ class HobberAccuracyBudget {
   /** Totals, classes and limits for one list of rows. */
   public static function summarise(inputs:HobberAccuracyInputs, rows:Array<AccuracyContributor>,
       compensated:Bool):AccuracyResult {
-    var n = PARAMETERS.length,
-      rss = [],
-      worst = [],
-      cls:Array<Null<Int>> = [],
-      clw:Array<Null<Int>> = [],
-      eqr = [],
-      eqw = [],
-      lt = [],
-      lf = [];
-    var spec = inputs.spec;
+    final n = PARAMETERS.length;
+    final rss = [];
+    final worst = [];
+    final cls:Array<Null<Int>> = [];
+    final clw:Array<Null<Int>> = [];
+    final eqr = [];
+    final eqw = [];
+    final lt = [];
+    final lf = [];
+    final spec = inputs.spec;
     for (p in 0...n) {
-      var s2 = 0.0, s1 = 0.0;
+      var s2 = 0.0;
+      var s1 = 0.0;
       for (c in rows) {
         s2 += c.impact[p] * c.impact[p];
         s1 += c.impact[p];
       }
       rss.push(Math.sqrt(s2));
       worst.push(s1);
-      var name = PARAMETERS[p];
+      final name = PARAMETERS[p];
       cls.push(Iso1328.grade(spec, name, Math.sqrt(s2)));
       clw.push(Iso1328.grade(spec, name, s1));
-      var base = Iso1328.tolerance(spec, name, 5, false);
+      final base = Iso1328.tolerance(spec, name, 5, false);
       eqr.push(equivalent(Math.sqrt(s2), base));
       eqw.push(equivalent(s1, base));
       lt.push(Iso1328.tolerance(spec, name, TARGET_CLASS));
       lf.push(Iso1328.tolerance(spec, name, TARGET_CLASS - 1));
     }
-    var sz2 = 0.0, sz1 = 0.0;
+    var sz2 = 0.0;
+    var sz1 = 0.0;
     for (c in rows) {
       sz2 += c.size * c.size;
       sz1 += c.size;
     }
-    return new AccuracyResult(rows, compensated, rss, worst, Math.sqrt(sz2), sz1, lt, lf, cls, clw, eqr, eqw);
+    return AccuracyResult(rows, compensated, rss, worst, Math.sqrt(sz2), sz1, lt, lf, cls, clw, eqr, eqw);
   }
 
   /** Fractional class: the ISO step is 2^(1/2) per class, class 5 at `base`. */
@@ -587,22 +553,24 @@ class HobberAccuracyBudget {
 
   /** One ranked cause: rows of one family combined by root sum of squares. */
   public static function families(result:AccuracyResult):Array<AccuracyContributor> {
-    var names:Array<String> = [], out:Array<AccuracyContributor> = [];
+    final names:Array<String> = [];
+    final out:Array<AccuracyContributor> = [];
     for (c in result.contributors) {
-      var at = names.indexOf(c.family);
+      final at = names.indexOf(c.family);
       if (at < 0) {
         names.push(c.family);
         out.push(c);
       } else {
-        var first = out[at], members = [for (d in result.contributors) if (d.family == c.family) d];
-        var impact = [for (p in 0...PARAMETERS.length) {
+        final first = out[at];
+        final members = [for (d in result.contributors) if (d.family == c.family) d];
+        final impact = [for (p in 0...PARAMETERS.length) {
           var s2 = 0.0;
           for (d in members) s2 += d.impact[p] * d.impact[p];
           Math.sqrt(s2);
         }];
         var sz = 0.0;
         for (d in members) sz += d.size * d.size;
-        var merged = new AccuracyContributor(c.family, first.group, 0, "", first.basis,
+        final merged = AccuracyContributor(c.family, first.group, 0, "", first.basis,
           members.length + " rows: " + [for (d in members) d.id].join(", "), first.sensitivity, impact,
           Math.sqrt(sz), first.improve);
         out[at] = merged;
@@ -615,7 +583,7 @@ class HobberAccuracyBudget {
   public static function share(c:AccuracyContributor, limits:Array<Float>):{fraction:Float, parameter:String} {
     var best = 0.0, name = "";
     for (p in 0...PARAMETERS.length) {
-      var f = c.impact[p] / limits[p];
+      final f = c.impact[p] / limits[p];
       if (f > best) {
         best = f;
         name = PARAMETERS[p];
@@ -626,9 +594,9 @@ class HobberAccuracyBudget {
 
   /** Causes (families) ranked by their share of the target class limit, largest first. */
   public static function ranked(result:AccuracyResult):Array<AccuracyContributor> {
-    var rows = families(result);
+    final rows = families(result);
     rows.sort((a, b) -> {
-      var fa = share(a, result.limitTarget).fraction, fb = share(b, result.limitTarget).fraction;
+      final fa = share(a, result.limitTarget).fraction, fb = share(b, result.limitTarget).fraction;
       return fa > fb ? -1 : fa < fb ? 1 : 0;
     });
     return rows;
@@ -636,9 +604,9 @@ class HobberAccuracyBudget {
 
   /** Gate: the parameters whose predicted (RSS) class is worse than `TARGET_CLASS`; empty means the budget passes. */
   public static function failures(result:AccuracyResult):Array<String> {
-    var out = [];
+    final out = [];
     for (p in 0...PARAMETERS.length) {
-      var c = result.classRss[p];
+      final c = result.classRss[p];
       if (c == null || c > TARGET_CLASS) {
         out.push(PARAMETERS[p] + ": predicted class " + (c == null
           ? "worse than 11" : '$c') + " (" + r2(result.rss[p]) + " um against the class " + TARGET_CLASS
@@ -665,15 +633,15 @@ class HobberAccuracyBudget {
     stiffness:Float,
     transmission:Float
   } {
-    var j = cInertia(inputs),
+    final j = cInertia(inputs),
       wv = 2 * Math.PI * velocityHz,
       kv = j * wv,
       kp = wv / inputs.cPositionRatio,
       wi = wv / inputs.cIntegralRatio,
       w = 2 * Math.PI * Math.max(hz, 1e-6);
-    var nr = kv * (kp + wi), ni = kv * (w - wi * kp / w);
-    var dr = nr - j * w * w, di = ni;
-    var d = Math.sqrt(dr * dr + di * di);
+    final nr = kv * (kp + wi), ni = kv * (w - wi * kp / w);
+    final dr = nr - j * w * w, di = ni;
+    final d = Math.sqrt(dr * dr + di * di);
     return {stiffness: d, transmission: Math.sqrt(nr * nr + ni * ni) / d};
   }
 
@@ -687,17 +655,20 @@ class HobberAccuracyBudget {
    * signal-period frequency. Angle amplitudes, radians. `scalable` terms are the ones the vendor's smoothness numbers set (the RFQ spec).
    */
   public static function trackingTerms(inputs:HobberAccuracyInputs, velocityHz:Float):Array<TrackingTerm> {
-    var out:Array<TrackingTerm> = [], fC = cSpeedHz(inputs), z = inputs.spec.teeth;
+    final out:Array<TrackingTerm> = [];
+    final fC = cSpeedHz(inputs);
+    final z = inputs.spec.teeth;
     function torque(id:String, kind:String, basis:String, amplitudeNm:Float, order:Float, note:String,
         improve:String, tooth:Bool = false):Void {
-      var f = fC * order, k = loopStiffness(inputs, velocityHz, f);
-      out.push(new TrackingTerm(id, kind, basis, amplitudeNm, amplitudeNm / k, order, f, k, note, improve,
+      final f = fC * order;
+      final k = loopStiffness(inputs, velocityHz, f);
+      out.push(TrackingTerm(id, kind, basis, amplitudeNm, amplitudeNm / k, order, f, k, note, improve,
         tooth));
     }
     torque("C.trk.cogging", "cogging", tb(inputs, "coggingTorque"), tv(inputs, "coggingTorque"), 48,
       "cogging torque " + tv(inputs, "coggingTorque") + " N m peak, 48th harmonic",
       "Cogging compensation table; skewed or low-cogging motor; vendor value");
-    var rip = inputs.cTorqueRipple * tv(inputs, "continuousTorque");
+    final rip = inputs.cTorqueRipple * tv(inputs, "continuousTorque");
     for (h in 1...4) {
       torque("C.trk.ripple" + h, "ripple", "Assumed", rip / Math.pow(2, h - 1), h,
         "torque ripple " + inputs.cTorqueRipple * 100 / Math.pow(2, h - 1) + " % of continuous torque " + tv(inputs,
@@ -711,11 +682,11 @@ class HobberAccuracyBudget {
       "cutting torque variation " + inputs.cCutRippleShare * 100 + " % (assumed) of the " + inputs.tableTorqueNm
       + " N m reaction at the gash-pass frequency (" + inputs.hobGashes + " gashes)",
       "Hob with more gashes; none needed", true);
-    var order = 4096,
-      f = fC * order,
-      tr = loopTerms(inputs, velocityHz, f).transmission,
-      amp = tv(inputs, "interpolationError");
-    var t = new TrackingTerm("C.trk.interpolation", "interpolation", tb(inputs, "interpolationError"),
+    final order = 4096;
+    final f = fC * order;
+    final tr = loopTerms(inputs, velocityHz, f).transmission;
+    final amp = tv(inputs, "interpolationError");
+    final t = TrackingTerm("C.trk.interpolation", "interpolation", tb(inputs, "interpolationError"),
       amp / ARC, amp * tr, order, f, 0, "encoder interpolation " + r2(amp / ARC) + "\" at the 4096th harmonic ("
       + r2(f) + " Hz) x loop transmission " + '${tr.roundTo(4)}' + " there",
       "Encoder with a stated, low interpolation error; two read heads", false);
@@ -730,40 +701,41 @@ class HobberAccuracyBudget {
    */
   public static function smoothnessSpec(inputs:HobberAccuracyInputs, rows:Array<AccuracyContributor>, limit:Float,
       bandwidths:Array<Float>):Array<String> {
-    var lines = [], r2x = 2 * inputs.spec.pitchRadius() * 1000;
+    final lines = [];
+    final r2x = 2 * inputs.spec.pitchRadius() * 1000;
     var others = 0.0;
     for (c in rows) {
       if (!c.id.startsWith("C.trk.")) others += c.impact[1] * c.impact[1];
     }
-    var room = limit * limit - others;
+    final room = limit * limit - others;
     lines.push("C table smoothness spec (Fp class " + TARGET_CLASS + " limit " + r2(limit)
       + " um; every row outside the C smoothness terms uses " + r2(Math.sqrt(others)) + " um RSS, room "
       + (room > 0 ? '${r2(Math.sqrt(room))}' : "none") + " um):");
     for (fv in bandwidths) {
-      var terms = trackingTerms(inputs, fv),
-        total = 0.0,
-        kinds:Map<String, Float> = new Map(),
-        amps:Map<String, Float> = new Map();
+      final terms = trackingTerms(inputs, fv);
+      var total = 0.0;
+      final kinds:Map<String, Float> = Map();
+      final amps:Map<String, Float> = Map();
       for (t in terms) {
         if (!t.toothPass) {
-          var fp = r2x * t.angle;
+          final fp = r2x * t.angle;
           total += fp * fp;
-          var k0 = got(kinds, t.kind);
+          final k0 = got(kinds, t.kind);
           kinds.set(t.kind, k0 + fp * fp);
-          var a0 = got(amps, t.kind);
+          final a0 = got(amps, t.kind);
           amps.set(t.kind, a0 + t.amplitude);
         }
       }
       function alone(kind:String, unit:Float, name:String):String {
-        var sumSq = got(kinds, kind),
-          own:Float = Math.sqrt(sumSq),
-          rest = total - own * own,
-          left = room - rest;
+        final sumSq = got(kinds, kind);
+        final own:Float = Math.sqrt(sumSq);
+        final rest = total - own * own;
+        final left = room - rest;
         if (left <= 0) return name + " none";
-        var first = got(amps, kind);
+        final first = got(amps, kind);
         return name + " <= " + '${(first * Math.sqrt(left) / own / unit).roundTo(3)}';
       }
-      var k = room > 0 ? Math.sqrt(room / total) : 0.0;
+      final k = room > 0 ? Math.sqrt(room / total) : 0.0;
       lines.push("  velocity loop " + fv + " Hz (position " + r2(fv / inputs.cPositionRatio)
         + " Hz): Fp from the assumed smoothness set " + r2(Math.sqrt(total)) + " um; each alone: "
         + alone("cogging", 1, "cogging N m")
@@ -778,18 +750,20 @@ class HobberAccuracyBudget {
   }
 
   static function got(m:Map<String, Float>, k:String):Float {
-    var v = m.get(k);
+    final v = m.get(k);
     return v ?? 0.0;
   }
 
   /** The earlier view for comparison: the once-per-turn speed ripple integrated to angle, and what the position loop leaves of it. */
   public static function speedRippleCrossCheck(inputs:HobberAccuracyInputs):Array<String> {
-    var rho = tv(inputs, "speedRipple"),
-      r = inputs.spec.pitchRadius(),
-      fC = cSpeedHz(inputs),
-      kp = 2 * Math.PI * inputs.cLoopVelocityHz / inputs.cPositionRatio;
-    var open = 2 * r * rho * 1000, w = 2 * Math.PI * fC, sp = w / Math.sqrt(w * w + kp * kp);
-    var equivalentTorque = rho * w * cInertia(inputs) * w;
+    final rho = tv(inputs, "speedRipple");
+    final r = inputs.spec.pitchRadius();
+    final fC = cSpeedHz(inputs);
+    final kp = 2 * Math.PI * inputs.cLoopVelocityHz / inputs.cPositionRatio;
+    final open = 2 * r * rho * 1000;
+    final w = 2 * Math.PI * fC;
+    final sp = w / Math.sqrt(w * w + kp * kp);
+    final equivalentTorque = rho * w * cInertia(inputs) * w;
     return [
       "Cross-check (the earlier view): a " + rho * 100 + " % once-per-turn speed ripple at " + r2(fC * 60)
         + " rpm integrated to angle is " + r2(open) + " um of Fp (2 r x " + rho
@@ -813,8 +787,8 @@ class HobberAccuracyBudget {
 
   /** The printed report of one result: a table per group, totals, class, ranking. */
   public static function report(inputs:HobberAccuracyInputs, result:AccuracyResult, rows:Bool = true):Array<String> {
-    var lines:Array<String> = [];
-    var spec = inputs.spec;
+    final lines:Array<String> = [];
+    final spec = inputs.spec;
     lines.push('Accuracy budget (tilt table ${result.compensated ? "loaded" : "NOT loaded"}), reference gear m ${spec.module} z ${spec.teeth} alpha ${r2(inputs.pressureAngle * 180 / Math.PI)} deg b ${spec.faceWidth} mm, d ${r2(spec.pitchDiameter())} mm');
     lines.push("Each row: bound on the parameter from that source alone, micrometres (size: tooth thickness, not an ISO parameter). Basis: Catalog (maker data), Model (read from the machine), Stated (quoted in the docs), Derived, Assumed.");
     lines.push(pad("source", 26) + pad("value", 22) + pad("basis", 9) + pad("fp", 8) + pad("Fp", 8) + pad("Fr",
@@ -845,7 +819,8 @@ class HobberAccuracyBudget {
     lines.push(pad("predicted class, worst case",
       57) + [for (p in 0...PARAMETERS.length) pad(classText(result.classWorst[p]) + " ("
       + result.equivalentWorst[p].roundTo(1) + ")", 8)].join(""));
-    var overall = 0, unknown = false;
+    var overall = 0;
+    var unknown = false;
     for (c in result.classRss) {
       if (c == null) unknown = true;
       else overall = Math.max(overall, c).toInt();
@@ -856,10 +831,11 @@ class HobberAccuracyBudget {
 
   /** The top `count` limiting rows with their improvements. */
   public static function limiting(result:AccuracyResult, count:Int = 3):Array<String> {
-    var lines = [];
-    var rows = ranked(result);
+    final lines = [];
+    final rows = ranked(result);
     for (i in 0...Math.min(count, rows.length).toInt()) {
-      var c = rows[i], s = share(c, result.limitTarget);
+      final c = rows[i];
+      final s = share(c, result.limitTarget);
       lines.push((i + 1) + ". " + c.id + " (" + c.basis + "): " + f(c.impact[PARAMETERS.indexOf(s.parameter)])
         + " um on " + s.parameter + " = " + Math.round(s.fraction * 100) + " % of the class "
         + TARGET_CLASS + " limit (" + c.note + "). Improve: " + c.improve);

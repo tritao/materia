@@ -39,8 +39,8 @@ class RemoteRobot implements Robot implements std.Disposable {
   var currentSnapshot:RobotSnapshot;
   var currentFault:Null<RobotFault> = null;
   var currentSensors:Array<SensorFrame> = [];
-  final eventRing = new RobotEventRing();
-  final sensorStreams = new robotkit.streams.SensorStreams();
+  final eventRing = RobotEventRing();
+  final sensorStreams = robotkit.streams.SensorStreams();
   var lastWireObservationOrdinal:Int64 = Int64.ofInt(0);
   final sensorSourceReceipts:Map<String, Int64> = [];
   var changeListener:Null<(RobotId) -> Void> = null;
@@ -48,9 +48,9 @@ class RemoteRobot implements Robot implements std.Disposable {
   public function new(id:RobotId, ?credentials:robotkit.auth.ClientCredentials) {
     if (id == null || id == "") throw "RemoteRobot requires a non-empty logical ID";
     logicalId = id;
-    client = new RobotClient("materia-world-" + id, "controller", credentials);
-    bulkClient = new RobotClient("materia-streams-" + id, "stream", credentials);
-    currentSnapshot = new RobotSnapshot(id, Int64.ofInt(0), Int64.ofInt(0), [], [], [], 0, 0);
+    client = RobotClient("materia-world-" + id, "controller", credentials);
+    bulkClient = RobotClient("materia-streams-" + id, "stream", credentials);
+    currentSnapshot = RobotSnapshot(id, Int64.ofInt(0), Int64.ofInt(0), [], [], [], 0, 0);
     client.stateListener = onState;
     client.faultListener = onFault;
     client.statusListener = onStatus;
@@ -77,7 +77,7 @@ class RemoteRobot implements Robot implements std.Disposable {
   }
 
   public function streamCapabilities():Array<String> {
-    var value = client.welcome;
+    final value = client.welcome;
     return value?.capabilities?.copy() ?? [];
   }
 
@@ -85,7 +85,7 @@ class RemoteRobot implements Robot implements std.Disposable {
 
   /** Negotiated wire identity, exposed for transport diagnostics only. */
   public function protocolRobotId():Null<Int64> {
-    var value = client.welcome;
+    final value = client.welcome;
     return value?.robotId;
   }
 
@@ -111,24 +111,24 @@ class RemoteRobot implements Robot implements std.Disposable {
   }
 
   public function description():RobotDescription {
-    var value = client.description;
-    return value == null ? new RobotDescription(logicalId, logicalId, [], []) : new RobotDescription(logicalId,
+    final value = client.description;
+    return value == null ? RobotDescription(logicalId, logicalId, [], []) : RobotDescription(logicalId,
       value.name,
       value.links,
       value.joints);
   }
 
   public function capabilities():RobotCapabilities {
-    var value = client.capabilities;
-    return value == null ? new RobotCapabilities(logicalId,
+    final value = client.capabilities;
+    return value == null ? RobotCapabilities(logicalId,
       0,
       [],
       ExecutionCapabilities.unavailable(),
-      new TimingCapabilities(false, false, Unchecked)) : robotkit.protocol.CapabilityCodec.decode(value,
+      TimingCapabilities(false, false, Unchecked)) : robotkit.protocol.CapabilityCodec.decode(value,
       logicalId);
   }
 
-  public function snapshot():RobotSnapshot return new RobotSnapshot(currentSnapshot.id,
+  public function snapshot():RobotSnapshot return RobotSnapshot(currentSnapshot.id,
     currentSnapshot.sourceSequence,
     currentSnapshot.sourceTimestampNs,
     currentSnapshot.positions.toArray(),
@@ -162,20 +162,20 @@ class RemoteRobot implements Robot implements std.Disposable {
 
   public function publishObservation(value:robotkit.streams.ImageDetectionObservation):RobotEvent {
     sensorStreams.publish(robotkit.streams.SensorStreamSample.inference(value));
-    var event = eventRing.publish(value);
+    final event = eventRing.publish(value);
     notifyChanged();
     return event;
   }
 
   function onImageDetection(value:robotkit.protocol.ImageDetectionObservationMsg):Void {
-    var welcome = client.welcome;
+    final welcome = client.welcome;
     if (welcome != null && Int64.compare(value.robotId, welcome.robotId) != 0) return;
     try {
-      var observation = value.toObservation();
+      final observation = value.toObservation();
       if (Int64.compare(value.ordinal, lastWireObservationOrdinal) > 0) {
-        var gap = Int64.sub(value.ordinal, lastWireObservationOrdinal);
+        final gap = Int64.sub(value.ordinal, lastWireObservationOrdinal);
         if (Int64.compare(gap, Int64.ofInt(1)) > 0) {
-          var missing = Int64.sub(gap, Int64.ofInt(1));
+          final missing = Int64.sub(gap, Int64.ofInt(1));
           if (Int64.compare(missing, Int64.ofInt(2147483647)) > 0) throw "Observation gap exceeds supported range";
           eventRing.skip(Int64.toInt(missing));
         }
@@ -224,7 +224,7 @@ class RemoteRobot implements Robot implements std.Disposable {
 
   function onState(value:RobotStateMsg):Void {
     connectBulk();
-    currentSnapshot = new RobotSnapshot(logicalId,
+    currentSnapshot = RobotSnapshot(logicalId,
       value.sequence,
       value.sourceTimestampNs,
       value.q,
@@ -253,14 +253,14 @@ class RemoteRobot implements Robot implements std.Disposable {
   }
 
   function onFault(value:robotkit.protocol.Fault):Void {
-    currentFault = new RobotFault(logicalId, value.code, value.message, value.fatal);
+    currentFault = RobotFault(logicalId, value.code, value.message, value.fatal);
     notifyChanged();
   }
 
   function onSensor(value:SensorFrameMsg):Void {
-    var welcome = client.welcome;
+    final welcome = client.welcome;
     if (welcome != null && Int64.compare(value.robotId, welcome.robotId) != 0) return;
-    var frame = new SensorFrame(value.sensorId,
+    final frame = SensorFrame(value.sensorId,
       value.kind,
       value.frameId,
       value.sequence,
@@ -274,11 +274,11 @@ class RemoteRobot implements Robot implements std.Disposable {
   }
 
   function onCamera(value:CameraFrameData):Void {
-    var metadata = value.frame;
-    var welcome = client.welcome;
+    final metadata = value.frame;
+    final welcome = client.welcome;
     if (welcome != null && Int64.compare(metadata.robotId, welcome.robotId) != 0) return;
-    var image = value.image();
-    var frame = new SensorFrame(metadata.sensorId,
+    final image = value.image();
+    final frame = SensorFrame(metadata.sensorId,
       metadata.kind,
       metadata.frameId,
       metadata.sequence,
@@ -298,7 +298,7 @@ class RemoteRobot implements Robot implements std.Disposable {
     var replaced = false;
     for (index in 0...currentSensors.length) {
       if (currentSensors[index].sensorId == frame.sensorId) {
-        var old = currentSensors[index];
+        final old = currentSensors[index];
         if (old.sequence == frame.sequence && old.sourceTimestampNs == frame.sourceTimestampNs
           && sensorSourceReceipts.get(frame.sensorId) == sourceReceipt) {
           return;
@@ -321,7 +321,7 @@ class RemoteRobot implements Robot implements std.Disposable {
   }
 
   function notifyChanged():Void {
-    var listener = changeListener;
+    final listener = changeListener;
     if (listener != null) listener(logicalId);
   }
 }

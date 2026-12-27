@@ -66,8 +66,8 @@ class WorkPatchPlanner {
       > standoffDistanceMax) {
       throw "Work patch planning requires standoffDistanceMin <= standoffDistanceMax";
     }
-    var obstacleList = obstacles ?? new CollisionDescription();
-    var toolObstacleList = toolObstacles ?? new CollisionDescription();
+    final obstacleList = obstacles ?? CollisionDescription();
+    final toolObstacleList = toolObstacles ?? CollisionDescription();
     if (toolObstacleList.objects.length > 0
       && toolCollision == null) {
       throw "Tool obstacles require a tool collision shape";
@@ -77,100 +77,102 @@ class WorkPatchPlanner {
       throw "Work obstacles require a collision backend";
     }
 
-    var bounds = design.boundary.bounds();
-    var width = bounds.maxX - bounds.minX;
+    final bounds = design.boundary.bounds();
+    final width = bounds.maxX - bounds.minX;
     var columns = Math.ceil(width / maxPatchWidth);
     if (columns < 1) columns = 1;
-    var columnWidth = width / columns;
-    var patchCenterY = (bounds.minY + bounds.maxY) * 0.5;
+    final columnWidth = width / columns;
+    final patchCenterY = (bounds.minY + bounds.maxY) * 0.5;
 
-    var patches:Array<WorkPatch> = [];
+    final patches:Array<WorkPatch> = [];
     var fullyPlanned = true;
 
     for (col in 0...columns) {
-      var colMinX = bounds.minX + col * columnWidth;
-      var colMaxX = colMinX + columnWidth;
-      var patchBoundary = new Polygon2([
-        new Vec2(colMinX, bounds.minY),
-        new Vec2(colMaxX, bounds.minY),
-        new Vec2(colMaxX, bounds.maxY),
-        new Vec2(colMinX, bounds.maxY)
+      final colMinX = bounds.minX + col * columnWidth;
+      final colMaxX = colMinX + columnWidth;
+      final patchBoundary = Polygon2([
+        Vec2(colMinX, bounds.minY),
+        Vec2(colMaxX, bounds.minY),
+        Vec2(colMaxX, bounds.maxY),
+        Vec2(colMinX, bounds.maxY)
       ]);
-      var patchExclusions:Array<Polygon2> = [];
+      final patchExclusions:Array<Polygon2> = [];
       for (exclusion in design.exclusions) {
-        var exclusionBounds = exclusion.bounds();
-        var clippedMinX = Math.max(exclusionBounds.minX, colMinX);
-        var clippedMaxX = Math.min(exclusionBounds.maxX, colMaxX);
+        final exclusionBounds = exclusion.bounds();
+        final clippedMinX = Math.max(exclusionBounds.minX, colMinX);
+        final clippedMaxX = Math.min(exclusionBounds.maxX, colMaxX);
         if (clippedMaxX - clippedMinX <= 1e-9) continue;
-        patchExclusions.push(new Polygon2([
-          new Vec2(clippedMinX, exclusionBounds.minY),
-          new Vec2(clippedMaxX, exclusionBounds.minY),
-          new Vec2(clippedMaxX, exclusionBounds.maxY),
-          new Vec2(clippedMinX, exclusionBounds.maxY)
+        patchExclusions.push(Polygon2([
+          Vec2(clippedMinX, exclusionBounds.minY),
+          Vec2(clippedMaxX, exclusionBounds.minY),
+          Vec2(clippedMaxX, exclusionBounds.maxY),
+          Vec2(clippedMinX, exclusionBounds.maxY)
         ]));
       }
 
-      var patchSurface = new WorkSurface('${design.id}:patch$col',
+      final patchSurface = WorkSurface('${design.id}:patch$col',
         design.frameId,
         design.frame_T_surface,
         patchBoundary,
         patchExclusions,
         design.tolerance,
         design.materialTag,
-        new Provenance(design.provenance.designElementId, SourceKind.Work),
+        Provenance(design.provenance.designElementId, SourceKind.Work),
         '${design.surfaceFrameId}:patch$col');
-      var patchToolpath = RasterToolpathGenerator.generate(patchSurface,
+      final patchToolpath = RasterToolpathGenerator.generate(patchSurface,
         toolWidth,
         overlap,
         standoff,
         feedRate,
         leadInOut);
 
-      var midX = (colMinX + colMaxX) * 0.5;
-      var patchWidthHalf = (colMaxX - colMinX) * 0.5;
+      final midX = (colMinX + colMaxX) * 0.5;
+      final patchWidthHalf = (colMaxX - colMinX) * 0.5;
 
       var best:Null<ReachabilityResult> = null;
       var bestPose:Null<Pose2> = null;
       for (standoffStep in 0...standoffSteps) {
-        var d = standoffSteps == 1 ? standoffDistanceMin
+        final d = standoffSteps == 1 ? standoffDistanceMin
           : standoffDistanceMin + (standoffDistanceMax - standoffDistanceMin) * (standoffStep / (standoffSteps - 1));
         for (lateralStep in 0...lateralSteps) {
-          var lateral = lateralSteps
+          final lateral = lateralSteps
             == 1 ? 0.0 : -patchWidthHalf + (2.0 * patchWidthHalf) * (lateralStep / (lateralSteps - 1));
-          var candidateLocal = new Vec3(midX + lateral, patchCenterY, d);
-          var candidatePosMap = map_T_surface.transformPointVec(candidateLocal);
-          var wallPointMap = map_T_surface.transformPointVec(new Vec3(midX + lateral, patchCenterY, 0.0));
+          final candidateLocal = Vec3(midX + lateral, patchCenterY, d);
+          final candidatePosMap = map_T_surface.transformPointVec(candidateLocal);
+          final wallPointMap = map_T_surface.transformPointVec(Vec3(midX + lateral, patchCenterY, 0.0));
 
           if (obstacleList.objects.length > 0) {
-            var createWorld = makeWorld;
+            final createWorld = makeWorld;
             if (createWorld == null) throw "Work obstacles require a collision backend";
             if (!CollisionClearance.placementClear(obstacleList, candidatePosMap, clearance, createWorld)) continue;
           }
 
-          var yaw = Math.atan2(wallPointMap.y - candidatePosMap.y, wallPointMap.x - candidatePosMap.x);
-          var candidateTransform = Transform3.from(candidatePosMap, Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), yaw));
-          var candidatePose = SpatialOps.toPose2(candidateTransform);
-          var base_T_work = candidateTransform.inverse().compose(map_T_surface);
+          final yaw = Math.atan2(wallPointMap.y - candidatePosMap.y, wallPointMap.x - candidatePosMap.x);
+          final candidateTransform = Transform3.from(candidatePosMap, Quat.fromAxisAngle(Vec3(0.0, 0.0, 1.0), yaw));
+          final candidatePose = SpatialOps.toPose2(candidateTransform);
+          final base_T_work = candidateTransform.inverse().compose(map_T_surface);
           var collisionChecker:Null<CollisionClearance> = null;
           if (toolCollision != null && toolObstacleList.objects.length > 0) {
-            var scene = new CollisionDescription();
+            final scene = CollisionDescription();
             for (link in manipulator.robot.links) {
               scene.append(CollisionClearance.shapes(link.id,
                 link.collisionShapes));
             }
-            var flange = manipulator.model.frameTransform(manipulator.model.frameIndex(manipulator.flangeFrame));
-            var prepared:Array<CollisionShape> = [];
+            final flange = manipulator.model.frameTransform(manipulator.model.frameIndex(manipulator.flangeFrame));
+            final prepared:Array<CollisionShape> = [];
             for (i in 0...toolCollision.length) {
-              var shape = toolCollision[i], p = shape.position, q = shape.rotation;
-              var at = flange.compose(new Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]));
-              var posed = new CollisionShape(shape.geometry, [at.x, at.y, at.z], [at.qx, at.qy, at.qz, at.qw]) {
+              final shape = toolCollision[i];
+              final p = shape.position;
+              final q = shape.rotation;
+              final at = flange.compose(Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]));
+              final posed = CollisionShape(shape.geometry, [at.x, at.y, at.z], [at.qx, at.qy, at.qz, at.qw]) {
                 name = shape.name == "" ? 'tool$i' : shape.name,
                 inflation = shape.inflation
               };
               prepared.push(posed);
             }
             scene.append(CollisionClearance.shapes(manipulator.flangeLink, prepared, true));
-            var posedObstacles = toolObstacleList.copy();
+            final posedObstacles = toolObstacleList.copy();
             for (body in posedObstacles.bodies) body.pose = candidateTransform.inverse().compose(body.pose);
             scene.append(posedObstacles);
             for (first in 0...scene.groupCount()) {
@@ -181,9 +183,9 @@ class WorkPatchPlanner {
                   toolClearance);
               }
             }
-            var createWorld = makeWorld;
+            final createWorld = makeWorld;
             if (createWorld == null) throw "Work obstacles require a collision backend";
-            collisionChecker = new CollisionClearance(manipulator, scene, seed, createWorld);
+            collisionChecker = CollisionClearance(manipulator, scene, seed, createWorld);
           }
           var result:ReachabilityChecker.ReachabilityResult;
           {
@@ -219,9 +221,9 @@ class WorkPatchPlanner {
         throw 'Work patch planner found no viable base candidate for patch $col (all candidates blocked by obstacles)';
       }
       if (!best.fullyReachable()) fullyPlanned = false;
-      patches.push(new WorkPatch(patchSurface, patchToolpath, bestPose, best.reachableFraction));
+      patches.push(WorkPatch(patchSurface, patchToolpath, bestPose, best.reachableFraction));
     }
 
-    return new WorkPatchPlanResult(patches, fullyPlanned);
+    return WorkPatchPlanResult(patches, fullyPlanned);
   }
 }

@@ -51,30 +51,28 @@ class DrillTapAtc {
   public static inline final Z_RAPID:Float = 500;
   public static inline final Z_ACCELERATION:Float = 5000;
 
-  public final turret:MillToolTurret;
   public final exchangeZ:Float;
   /** Pocket of each tool; the spindle's tool keeps its pocket while it is out. */
   public final pocketOf:Map<String, Int> = [];
-  public private(set) var loaded:String;
 
-  public function new(turret:MillToolTurret, toolChangeHeight:Float, tools:Array<String>, loaded:String) {
-    this.turret = turret;
+  public function new(public final turret:MillToolTurret, toolChangeHeight:Float, tools:Array<String>,
+      public private(set) var loaded:String) {
     exchangeZ = -toolChangeHeight;
     if (tools.length > turret.pockets) throw "More tools than turret pockets";
     for (i in 0...tools.length) pocketOf.set(tools[i], i);
     if (!pocketOf.exists(loaded)) throw 'Unknown loaded tool $loaded';
-    this.loaded = loaded;
   }
 
   public function pocket(tool:String):Int {
-    var found = pocketOf.get(tool);
+    final found = pocketOf.get(tool);
     if (found == null) throw 'Unknown tool $tool';
     return found;
   }
 
   /** Trapezoidal (or triangular) move time. */
   public static function moveSeconds(distance:Float, speed:Float, acceleration:Float):Float {
-    var d = Math.abs(distance), ramp = speed * speed / acceleration;
+    final d = Math.abs(distance);
+    final ramp = speed * speed / acceleration;
     return d <= ramp ? 2 * Math.sqrt(d / acceleration) : d / speed + speed / acceleration;
   }
 
@@ -114,55 +112,62 @@ class DrillTapAtc {
   public function plan(next:String):Array<TurretStep> {
     if (!pocketOf.exists(next)) throw 'Unknown tool $next';
     if (next == loaded) return [];
-    var home = pocket(loaded), target = pocket(next), n = turret.pockets;
-    var steps = (target - home + n) % n, pocketsTurned:Float = Math.min(steps, n - steps);
-    var index = turret.indexFor(target), pullOut = -exchangeZ;
-    var door = require("door open", s -> s.doorClosed, s -> withSignals(s, null, null, null, null, null, null, null,
+    final home = pocket(loaded);
+    final target = pocket(next);
+    final n = turret.pockets;
+    final steps = (target - home + n) % n;
+    final pocketsTurned:Float = Math.min(steps, n - steps);
+    final index = turret.indexFor(target);
+    final pullOut = -exchangeZ;
+    final door = require("door open", s -> s.doorClosed, s -> withSignals(s, null, null, null, null, null, null, null,
       null, null, null, true), s -> withSignals(s, null, null, null, null, null, null, null, null, null, null, false));
-    var stopped = require("spindle turning", s -> s.spindleStopped, s -> withSignals(s, true),
+    final stopped = require("spindle turning", s -> s.spindleStopped, s -> withSignals(s, true),
       s -> withSignals(s, false));
-    var oriented = require("spindle not oriented", s -> s.oriented, s -> withSignals(s, null, true),
+    final oriented = require("spindle not oriented", s -> s.oriented, s -> withSignals(s, null, true),
       s -> withSignals(s, null, false));
-    var air = require("air pressure low", s -> s.airPa >= MIN_AIR, s -> withSignals(s, null, null, MIN_AIR + 100000),
+    final air = require("air pressure low", s -> s.airPa >= MIN_AIR, s -> withSignals(s, null, null, MIN_AIR + 100000),
       s -> withSignals(s, null, null, MIN_AIR - 100000));
-    var atZ = require("Z not at target", s -> s.zAtTarget, s -> withSignals(s, null, null, null, null, null, null, null,
+    final atZ = require("Z not at target", s -> s.zAtTarget,
+      s -> withSignals(s, null, null, null, null, null, null, null,
       null, null, true), s -> withSignals(s, null, null, null, null, null, null, null, null, null, false));
-    var homeFree = require("home pocket occupied", s -> !s.pocketOccupied[home], s -> {
-      var occ = s.pocketOccupied.copy();
+    final homeFree = require("home pocket occupied", s -> !s.pocketOccupied[home], s -> {
+      final occ = s.pocketOccupied.copy();
       occ[home] = false;
       return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     }, s -> {
-      var occ = s.pocketOccupied.copy();
+      final occ = s.pocketOccupied.copy();
       occ[home] = true;
       return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     });
-    var swungIn = require("turret not swung in", s -> s.swungIn, s -> withSignals(s, null, null, null, null, null, null,
+    final swungIn = require("turret not swung in", s -> s.swungIn,
+      s -> withSignals(s, null, null, null, null, null, null,
       true), s -> withSignals(s, null, null, null, null, null, null, false));
-    var released = require("drawbar not released", s -> s.released && !s.clamped,
+    final released = require("drawbar not released", s -> s.released && !s.clamped,
       s -> withSignals(s, null, null, null, false, true), s -> withSignals(s, null, null, null, null, false));
-    var returned = require("returned tool not in its pocket", s -> s.pocketOccupied[home], s -> {
-      var occ = s.pocketOccupied.copy();
+    final returned = require("returned tool not in its pocket", s -> s.pocketOccupied[home], s -> {
+      final occ = s.pocketOccupied.copy();
       occ[home] = true;
       return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     }, s -> {
-      var occ = s.pocketOccupied.copy();
+      final occ = s.pocketOccupied.copy();
       occ[home] = false;
       return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     });
-    var waiting = require("next tool missing", s -> s.pocketOccupied[target], s -> {
-      var occ = s.pocketOccupied.copy();
+    final waiting = require("next tool missing", s -> s.pocketOccupied[target], s -> {
+      final occ = s.pocketOccupied.copy();
       occ[target] = true;
       return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     }, s -> {
-      var occ = s.pocketOccupied.copy();
+      final occ = s.pocketOccupied.copy();
       occ[target] = false;
       return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     });
-    var indexed = require("turret not indexed", s -> s.indexed, s -> withSignals(s, null, null, null, null, null, null,
+    final indexed = require("turret not indexed", s -> s.indexed,
+      s -> withSignals(s, null, null, null, null, null, null,
       null, null, true), s -> withSignals(s, null, null, null, null, null, null, null, null, false));
-    var clamped = require("tool not clamped", s -> s.clamped && !s.released && s.toolPresent,
+    final clamped = require("tool not clamped", s -> s.clamped && !s.released && s.toolPresent,
       s -> withSignals(s, null, null, null, true, false, true), s -> withSignals(s, null, null, null, false));
-    var parked = require("turret not parked", s -> s.parked, s -> withSignals(s, null, null, null, null, null, null,
+    final parked = require("turret not parked", s -> s.parked, s -> withSignals(s, null, null, null, null, null, null,
       null, true), s -> withSignals(s, null, null, null, null, null, null, null, false));
     return [
       {

@@ -15,7 +15,7 @@ import std.text.StringBuilder;
  */
 class ConfiguratorWasm {
   @:processWide("single-threaded Wasm GC configurator input buffer accumulated across @:expose calls")
-  static var input = new StringBuilder();
+  static var input = StringBuilder();
 
   @:processWide("single-threaded Wasm GC configurator session state initialized once on startup")
   static var instance:Null<MachineConfigurator> = null;
@@ -47,7 +47,7 @@ class ConfiguratorWasm {
 
   /** Clear any buffered input characters. */
   @:expose("cfg_clear") public static function clear():Void {
-    input = new StringBuilder();
+    input = StringBuilder();
   }
 
   /** Print the JSON catalog of all 20 machines and return 0 on success, 1 on error. */
@@ -74,7 +74,7 @@ class ConfiguratorWasm {
    */
   @:expose("cfg_dispatch") public static function dispatch():Int {
     final payload = input.toString();
-    input = new StringBuilder();
+    input = StringBuilder();
     final cfg = ensureReady();
     if (cfg == null) {
       printError(initError ?? "Configurator failed to initialize");
@@ -157,8 +157,8 @@ class ConfiguratorWasm {
 
   static function makeError(message:String):JsonValue {
     return Object(JsonObject.of([
-      new JsonField("ok", Bool(false)),
-      new JsonField("error", Text(message))
+      JsonField("ok", Bool(false)),
+      JsonField("error", Text(message))
     ]));
   }
 

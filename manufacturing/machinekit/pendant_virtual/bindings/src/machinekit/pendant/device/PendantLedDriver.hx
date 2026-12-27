@@ -22,7 +22,7 @@ class PendantLedDriver implements LiveDisplaySource implements std.Disposable {
 
   /** Makes this driver available to the editor under `PendantDisplaySignals.LED_SOURCE`. */
   public static function register():Void {
-    LiveDisplays.register(PendantDisplaySignals.LED_SOURCE, config -> new PendantLedDriver(config));
+    LiveDisplays.register(PendantDisplaySignals.LED_SOURCE, config -> PendantLedDriver(config));
   }
 
   public function new(config:LiveDisplayConfig) {
@@ -50,11 +50,11 @@ class PendantLedDriver implements LiveDisplaySource implements std.Disposable {
 
   public function advance(nowMs:Int, inputs:LiveInputs):Null<Bytes> {
     device.update(nowMs, inputs);
-    var on = (device.leds(nowMs) >> bit) & 1;
+    final on = (device.leds(nowMs) >> bit) & 1;
     if (on == shown) return null;
     shown = on;
-    var scale = on == 1 ? 1.0 : OFF;
-    var out = Bytes.alloc(SIZE * SIZE * 4);
+    final scale = on == 1 ? 1.0 : OFF;
+    final out = Bytes.alloc(SIZE * SIZE * 4);
     for (i in 0...SIZE * SIZE) {
       out.set(i * 4, (colour[0] * scale).toInt());
       out.set(i * 4 + 1, (colour[1] * scale).toInt());

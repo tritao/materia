@@ -16,12 +16,12 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class MachineAssemblyExport {
   public static function deriveFasteners(assembly:MachineAssembly, ?options:FastenerOptions):FastenerDerivation {
     if (assembly.fastenersDerived != null) throw "The joint fasteners of this assembly are already derived";
-    var derived = JointFasteners.deriveOverlay(assembly, options);
+    final derived = JointFasteners.deriveOverlay(assembly, options);
     derived.fasteners.require();
     for (line in derived.fasteners.lines()) assembly.addBomItem(line.item, line.quantity);
     // The derived holes become part of the parts' geometry, so the solids and every export show what the joints need.
     for (entry in assembly.components()) {
-      var cuts = derived.overlay.cutsFor(entry.id);
+      final cuts = derived.overlay.cutsFor(entry.id);
       if (cuts.length > 0) entry.component.machine(cuts);
     }
     assembly.fastenersDerived = derived.fasteners;
@@ -30,13 +30,13 @@ class MachineAssemblyExport {
 
   public static function checkJointLoads(assembly:MachineAssembly,
       loads:Array<machinekit.assembly.JointSlip.JointLoad>):Void {
-    var derivation = assembly.fastenersDerived;
+    final derivation = assembly.fastenersDerived;
     if (derivation == null) throw "The joint fasteners of this assembly are not derived yet";
-    var before = derivation.diagnostics.items.length;
-    var members = new Map<String, MachineComponent>();
+    final before = derivation.diagnostics.items.length;
+    final members = Map<String, MachineComponent>();
     for (entry in assembly.components()) members.set(entry.id, entry.component);
     JointFasteners.slip(derivation, loads, members);
-    var errors = [for (item in derivation.diagnostics.items.slice(before)) if (item.severity
+    final errors = [for (item in derivation.diagnostics.items.slice(before)) if (item.severity
       == machinekit.assembly.Diagnostics.DiagnosticSeverity.Error) item.message];
     if (errors.length > 0) throw errors.join("\n");
   }
@@ -65,14 +65,14 @@ class MachineAssemblyExport {
     partNumber:String,
     route:machinekit.component.ManufacturingRoute
   }> {
-    var seen = new Map<String, Bool>();
-    var result:Array<{partNumber:String, route:machinekit.component.ManufacturingRoute}> = [];
+    final seen = Map<String, Bool>();
+    final result:Array<{partNumber:String, route:machinekit.component.ManufacturingRoute}> = [];
     for (member in assembly.flat().members) {
-      var route = machinekit.component.ManufacturingRoute.of(member.component);
+      final route = machinekit.component.ManufacturingRoute.of(member.component);
       if (route == null) continue;
-      var item = member.component.bom;
-      var procurement = item.procurement;
-      var process = procurement == null
+      final item = member.component.bom;
+      final procurement = item.procurement;
+      final process = procurement == null
         ? null : machinekit.component.Procurement.ProcurementCodec.document(procurement).process;
       if (process != route.process())
         throw 'Part "${item.partNumber}" routes as "${route.process()}" but its Make process is "$process"';
@@ -84,13 +84,13 @@ class MachineAssemblyExport {
   }
 
   public static function bomTree(assembly:MachineAssembly, prefix:String):BomDocument.BomAssemblyNode {
-    var node = new BomDocument.BomAssemblyNode(prefix);
+    final node = BomDocument.BomAssemblyNode(prefix);
     for (id in assembly.mechanical.order) {
-      var path = prefix == "" ? id : prefix + "/" + id;
-      var member = assembly.mechanical.member(id);
+      final path = prefix == "" ? id : prefix + "/" + id;
+      final member = assembly.mechanical.member(id);
       if (member != null) {
-        var included = machinekit.component.IncludedInPurchase.of(member.component);
-        var item = member.component.bom;
+        final included = machinekit.component.IncludedInPurchase.of(member.component);
+        final item = member.component.bom;
         if (item.typeId == null && member.component.drawingNumber == null) {
           if (item.procurement is Make(_)) {
             throw 'Made component at "$path" requires a drawing number';
@@ -99,13 +99,13 @@ class MachineAssemblyExport {
         node.lines.push(BomDocument.occurrence(item, Member, path, 1,
           included?.ownerPartNumber));
       } else {
-        var child = assembly.mechanical.requireSubassembly(id);
+        final child = assembly.mechanical.requireSubassembly(id);
         node.children.push(bomTree(child.assembly, path));
       }
     }
     for (i in 0...assembly.inventory.items.length) {
-      var entry = assembly.inventory.items[i];
-      var path = (prefix == "" ? "" : prefix + "/") + "@inventory/" + i;
+      final entry = assembly.inventory.items[i];
+      final path = (prefix == "" ? "" : prefix + "/") + "@inventory/" + i;
       node.lines.push(BomDocument.occurrence(entry.item, Inventory, path, entry.quantity, null));
     }
     return node;
@@ -116,16 +116,16 @@ class MachineAssemblyExport {
       model:AssemblyModel,
       prefix:String,
       ?pose:AssemblyFrame):Void {
-    var flat = assembly.derived();
-    var structure = new Diagnostics();
+    final flat = assembly.derived();
+    final structure = Diagnostics();
     MechanicalAssembly.checkStructure(flat, structure);
     structure.throwIfErrors();
     assembly.diagnostics.throwIfErrors();
     flat.diagnostics.throwIfErrors();
-    var mechanical = flat.definition;
+    final mechanical = flat.definition;
     for (occurrence in mechanical.occurrences) {
-      var localPose = pose == null ? occurrence.initialPose : AssemblyFrames.compose(pose, occurrence.initialPose);
-      var id = MachineAssembly.join(prefix, occurrence.id);
+      final localPose = pose == null ? occurrence.initialPose : AssemblyFrames.compose(pose, occurrence.initialPose);
+      final id = MachineAssembly.join(prefix, occurrence.id);
       model.add(id, localPose);
       for (connector in flat.requireDefinition(occurrence.definition).connectors) {
         model.connector(id,
@@ -157,7 +157,7 @@ class MachineAssemblyExport {
           joint.limits);
       }
       if (joint.passive == true) model.setPassive(MachineAssembly.join(prefix, joint.id));
-      var stop = joint.stop;
+      final stop = joint.stop;
       if (stop != null) model.setJointStop(MachineAssembly.join(prefix, joint.id), stop);
     }
     for (occurrence in mechanical.occurrences) {
@@ -201,7 +201,7 @@ class MachineAssemblyExport {
           id -> MachineAssembly.join(prefix, id)));
       }
     }
-    var compiled = DriveSystem.compileMotors(flat);
+    final compiled = DriveSystem.compileMotors(flat);
     for (actuator in compiled.actuators) {
       var copy = materia.assembly.AssemblyDefinitionFlattener.copyActuator(actuator,
         MachineAssembly.join(prefix, actuator.id),
@@ -254,7 +254,7 @@ class MachineAssemblyExport {
         sensor.id,
         prefix));
     }
-    var biases = DriveSystem.compileCounterbalances(flat);
+    final biases = DriveSystem.compileCounterbalances(flat);
     for (joint => force in biases) model.setJointBias(MachineAssembly.join(prefix, joint), force);
   }
 
@@ -263,9 +263,9 @@ class MachineAssemblyExport {
       prefix:String,
       pose:Null<AssemblyFrame>,
       top:Bool):Void {
-    var map = prefix == "" ? same : (id:String) -> prefix + "/" + id;
+    final map = prefix == "" ? same : (id:String) -> prefix + "/" + id;
     for (id in assembly.mechanical.order) {
-      var member = assembly.mechanical.member(id);
+      final member = assembly.mechanical.member(id);
       if (member != null) {
         flat.addMember(map(id),
           member.component,
@@ -273,8 +273,8 @@ class MachineAssemblyExport {
           prefix);
         continue;
       }
-      var entry = assembly.mechanical.requireSubassembly(id);
-      var local = entry.pose ?? AssemblyFrames.identity();
+      final entry = assembly.mechanical.requireSubassembly(id);
+      final local = entry.pose ?? AssemblyFrames.identity();
       flattenInto(entry.assembly,
         flat,
         map(id),
@@ -287,7 +287,7 @@ class MachineAssemblyExport {
         entry.frame);
     }
     for (joint in assembly.mechanical.joints) {
-      var copy = MechanicalAssembly.copyJoint(joint, map);
+      final copy = MechanicalAssembly.copyJoint(joint, map);
       flat.definition.joints.push({
         id: copy.id,
         type: copy.type,
@@ -308,7 +308,7 @@ class MachineAssemblyExport {
       });
     }
     if (assembly.mechanical.couplings.length > 0) {
-      var couplings = flat.definition.couplings;
+      final couplings = flat.definition.couplings;
       if (couplings == null) throw "Missing couplings list on FlatAssembly";
       for (coupling in assembly.mechanical.couplings) couplings.push(MechanicalAssembly.copyCoupling(coupling, map));
     }
@@ -359,8 +359,8 @@ class MachineAssemblyExport {
               Point(kg, centre);
             }
             else {
-              var point = AssemblyFrames.transformPoint(pose, centre.x, centre.y, centre.z);
-              Point(kg, new Vector(point.x, point.y, point.z));
+              final point = AssemblyFrames.transformPoint(pose, centre.x, centre.y, centre.z);
+              Point(kg, Vector(point.x, point.y, point.z));
             }
         }
       });

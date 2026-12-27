@@ -16,9 +16,9 @@ struct MaterialRef {
 
   /** Unqualified legacy references resolve locally first. */
   public static function resolve(value:String, local:Bool):MaterialRef {
-    final cursor = new TextCursor(value);
-    if (cursor.skipText("project:")) return new MaterialRef(Project, value.slice(cursor.index()));
-    if (cursor.skipText("catalog:")) return new MaterialRef(Catalog, value.slice(cursor.index()));
-    return new MaterialRef(local ? Project : Catalog, value);
+    final cursor = TextCursor(value);
+    if (cursor.skipText("project:")) return MaterialRef(Project, value.slice(cursor.index()));
+    if (cursor.skipText("catalog:")) return MaterialRef(Catalog, value.slice(cursor.index()));
+    return MaterialRef(local ? Project : Catalog, value);
   }
 }

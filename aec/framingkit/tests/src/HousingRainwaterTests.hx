@@ -13,7 +13,7 @@ function review(source:String):Array<Array<String>> {
 }
 
 function status(rows:Array<Array<String>>, id:String, type:String):String {
-  final row = rows.find(r -> r[0] == type && r[1] == id) ?? throw new Exception('Missing $type $id');
+  final row = rows.find(r -> r[0] == type && r[1] == id) ?? throw Exception('Missing $type $id');
   return row[row.length - 1];
 }
 
@@ -57,5 +57,5 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
   Expect.equal(m.get("downpipes"), 2.0);
   Expect.that(m.get("gutter_m") > 20.0);
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  Expect.that(new HousingCost(m, rates).get("self_house") > 120000.0);
+  Expect.that(HousingCost(m, rates).get("self_house") > 120000.0);
 }

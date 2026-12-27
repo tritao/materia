@@ -7,7 +7,7 @@ class ComponentNumberKey {
   public static function encode(value:Float):String {
     if (!Math.isFinite(value)) throw "Recipe number must be finite";
     // Positive and negative zero describe the same engineering value.
-    var bits = FloatBits.toInt64(value == 0 ? 0.0 : value);
+    final bits = FloatBits.toInt64(value == 0 ? 0.0 : value);
     return std.Int64.toStr(bits);
   }
 }

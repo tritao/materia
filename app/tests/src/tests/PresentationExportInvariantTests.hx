@@ -11,25 +11,28 @@ class PresentationExportInvariantTests {
       assembly:machinekit.assembly.MachineAssembly,
       viewport:app.ui.EditorPerspectiveViewport,
       directory:String):Void {
-    var controller = viewport.presentation;
+    final controller = viewport.presentation;
     if (controller == null) throw "Missing export-test presentation";
-    var stepPath = directory + "/engineering.step", bomPath = directory + "/engineering-bom.json";
+    final stepPath = directory + "/engineering.step";
+    final bomPath = directory + "/engineering-bom.json";
     var checks = 0;
     function check(ok:Bool, message:String):Void {
       checks++;
       if (!ok) throw message;
     }
     function exportStep():std.bytes.Bytes {
-      var definition = session.projectAssemblyDefinition, state = session.projectAssemblyState;
+      final definition = session.projectAssemblyDefinition;
+      final state = session.projectAssemblyState;
       if (definition == null || state == null) throw "Missing engineering export state";
-      var runtime = new AssemblyState(definition, state), parts:Array<Part> = [];
+      final runtime = AssemblyState(definition, state);
+      final parts:Array<Part> = [];
       defer for (part in parts) part.close();
       for (row in assembly.components()) {
-        var local = row.component.geometry();
+        final local = row.component.geometry();
         defer local.close();
         parts.push(PosedParts.moved(local, runtime.worldPose(row.id)));
       }
-      var shape = cadkit.Shape.compound([for (part in parts) part.shape]);
+      final shape = cadkit.Shape.compound([for (part in parts) part.shape]);
       {
         defer shape.close();
         shape.exportStep(stepPath);
@@ -40,16 +43,17 @@ class PresentationExportInvariantTests {
       std.fs.Files.writeText(bomPath, materia.project.CanonicalJson.write(assembly.billOfMaterials().lines())).unwrap();
       return std.fs.Files.readText(bomPath).unwrap();
     }
-    var oldEpoch = std.process.Environment.variable("SOURCE_DATE_EPOCH");
+    final oldEpoch = std.process.Environment.variable("SOURCE_DATE_EPOCH");
     std.process.Environment.setVariable("SOURCE_DATE_EPOCH", "0");
     function restore():Void if (oldEpoch == null) std.process.Environment.removeVariable("SOURCE_DATE_EPOCH")
       else std.process.Environment.setVariable("SOURCE_DATE_EPOCH", Present.of(oldEpoch));
     try {
       viewport.resetPresentation();
-      var baseline = exportStep(), bom = exportBom();
+      final baseline = exportStep();
+      final bom = exportBom();
       std.fs.Files.write(directory + "/baseline.step", baseline).unwrap();
-      var imported = cadkit.Shape.importStep(stepPath);
-      var volume = imported.volume();
+      final imported = cadkit.Shape.importStep(stepPath);
+      final volume = imported.volume();
       imported.close();
       check(Math.abs(volume - 2000) < 1e-6, "Reproducible STEP retains both engineering solids");
       check(baseline.toString().contains("1970-01-01T00:00:00"), "STEP export honors the fixed creation timestamp");

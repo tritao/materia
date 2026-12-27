@@ -20,7 +20,7 @@ function loadT2InMemory():archkit.Plan {
 
 @:test function headlessAecDeliveryStateRunsOnHostAndWasm():Void {
   final plan = loadT2InMemory();
-  final state = new AecDeliveryState();
+  final state = AecDeliveryState();
   Expect.that(!state.hasBuildingReport && !state.hasSiteReport);
   Expect.equal(state.revision, 0);
 
@@ -85,7 +85,7 @@ function loadT2InMemory():archkit.Plan {
   Expect.equal(BuildingWarnings.count(plan), warnings.length);
 
   // HousingCostState pure comparison & CSV export.
-  final costs = new HousingCostState();
+  final costs = HousingCostState();
   costs.refresh(plan);
   Expect.that(costs.current == null, "Inactive cost state stays idle");
 

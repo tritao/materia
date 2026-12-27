@@ -74,138 +74,139 @@ class AutomationTests {
   static var assertions = 0;
 
   static function main():Void {
-    var nativeRuntime = Runtime.start();
-    var world = new RobotWorld();
+    final nativeRuntime = Runtime.start();
+    final world = RobotWorld();
     var worldClosed = false;
-    var robotDefinition = configuredMobileRobotModel();
-    var robotModel = robotDefinition.model;
-    var robot = new AutomationFakeRobot("forklift-1", robotModel);
+    final robotDefinition = configuredMobileRobotModel();
+    final robotModel = robotDefinition.model;
+    final robot = AutomationFakeRobot("forklift-1", robotModel);
     try {
-      var payload = new Payload(500.0, 1.2, 0.8, 0.15, 0.6);
-      var facility = new Facility("warehouse", "Warehouse A");
-      facility.addZone(new Zone("main", "Main floor", "map", Footprint.rectangle(40.0, 20.0)));
-      var inbound = new Station("inbound", "Inbound", "main", "map", new Pose2(0.0, 0.0));
-      var outbound = new Station("outbound", "Outbound", "main", "map", new Pose2(4.0, 0.0));
-      var rack = new Rack("rack-4",
+      final payload = Payload(500.0, 1.2, 0.8, 0.15, 0.6);
+      final facility = Facility("warehouse", "Warehouse A");
+      facility.addZone(Zone("main", "Main floor", "map", Footprint.rectangle(40.0, 20.0)));
+      final inbound = Station("inbound", "Inbound", "main", "map", Pose2(0.0, 0.0));
+      final outbound = Station("outbound", "Outbound", "main", "map", Pose2(4.0, 0.0));
+      final rack = Rack("rack-4",
         "Rack 4",
         "main",
         "map",
-        new Pose2(2.0, 1.0, Math.PI / 2),
-        [new RackSlot("A1", new RackSlotPose(0.2, 0.1, 0.8)), new RackSlot("A2", new RackSlotPose(0.2, -0.1, 1.2))]);
-      var charger = new Charger("charger-2", "Charger 2", "main", "map", new Pose2(-1.0, 0.0), "type-2", 11.0);
+        Pose2(2.0, 1.0, Math.PI / 2),
+        [RackSlot("A1", RackSlotPose(0.2, 0.1, 0.8)), RackSlot("A2", RackSlotPose(0.2, -0.1, 1.2))]);
+      final charger = Charger("charger-2", "Charger 2", "main", "map", Pose2(-1.0, 0.0), "type-2", 11.0);
       facility.addStation(inbound);
       facility.addStation(outbound);
       facility.addRack(rack);
       facility.addCharger(charger);
-      facility.addLane(new Lane("inbound-outbound",
+      facility.addLane(Lane("inbound-outbound",
         inbound.id,
         outbound.id,
-        new Path([inbound.pose, outbound.pose], "map"),
+        Path([inbound.pose, outbound.pose], "map"),
         2.0,
         0.2,
         false));
-      facility.addLane(new Lane("inbound-rack",
+      facility.addLane(Lane("inbound-rack",
         inbound.id,
         rack.id,
-        new Path([inbound.pose, new Pose2(2.0, 0.0), rack.pose], "map"),
+        Path([inbound.pose, Pose2(2.0, 0.0), rack.pose], "map"),
         1.5,
         1.5));
-      facility.addLane(new Lane("rack-outbound",
+      facility.addLane(Lane("rack-outbound",
         rack.id,
         outbound.id,
-        new Path([rack.pose, new Pose2(3.0, 1.0), outbound.pose], "map"),
+        Path([rack.pose, Pose2(3.0, 1.0), outbound.pose], "map"),
         1.5,
         0.3));
-      facility.addIntersection(new Intersection("crossing",
+      facility.addIntersection(Intersection("crossing",
         "Main crossing",
         "main",
         "map",
         ["inbound-outbound", "inbound-rack"]));
-      var lane:Lane = facility.lane("inbound-outbound") ?? throw new Exception("Missing lane");
-      var storedRack:Rack = facility.rack("rack-4") ?? throw new Exception("Missing stored rack");
+      final lane:Lane = facility.lane("inbound-outbound") ?? throw Exception("Missing lane");
+      final storedRack:Rack = facility.rack("rack-4") ?? throw Exception("Missing stored rack");
       equal(facility.stations().length, 4, "facility indexes stations and specialized locations");
       check(storedRack.hasSlot("A2"), "rack exposes a known slot");
-      var slotPose = storedRack.slotPose("A2");
+      final slotPose = storedRack.slotPose("A2");
       check(Math.abs(slotPose.x - 2.1) < 1e-9 && Math.abs(slotPose.y - 1.2) < 1e-9
         && Math.abs(slotPose.z - 1.2) < 1e-9 && Math.abs(slotPose.yaw - Math.PI / 2) < 1e-9,
         "rack transforms its relative slot into the facility frame");
       equal(lane.centerline.frameId, "map", "lane preserves its facility frame");
-      throws(() -> facility.addLane(new Lane("bad-frame",
+      throws(() -> facility.addLane(Lane("bad-frame",
         inbound.id,
         outbound.id,
-        new Path([inbound.pose, outbound.pose], "odom"),
+        Path([inbound.pose, outbound.pose], "odom"),
         1.0,
         0.5)),
         "facility rejects a lane whose frame differs from its stations");
-      throws(() -> new Rack("bad-rack",
+      throws(() -> Rack("bad-rack",
         "Bad",
         "main",
         "map",
-        new Pose2(),
-        [new RackSlot("A", new RackSlotPose(0, 0, 1)), new RackSlot("A", new RackSlotPose(0, 0, 2))]),
+        Pose2(),
+        [RackSlot("A", RackSlotPose(0, 0, 1)), RackSlot("A", RackSlotPose(0, 0, 2))]),
         "rack rejects duplicate slot IDs");
       // A surface is the top a worker reaches over, positioned relative to its owner and turning with it.
-      var top = new Surface(0.3, 0.2, 1.05, 0.5, 0.0, 0.25);
-      var topCenter = top.centerIn(new Pose2(2.0, 1.0, Math.PI / 2));
+      final top = Surface(0.3, 0.2, 1.05, 0.5, 0.0, 0.25);
+      final topCenter = top.centerIn(Pose2(2.0, 1.0, Math.PI / 2));
       check(Math.abs(topCenter.x - 2.0) < 1e-9
         && Math.abs(topCenter.y - 1.5) < 1e-9 && Math.abs(topCenter.yaw - (Math.PI / 2 + 0.25)) < 1e-9,
         "a surface's centre and turn follow the pose of its owner");
-      throws(() -> new Surface(0.0, 0.2, 1.0), "a surface needs a positive width");
-      throws(() -> new Surface(0.3, Math.NaN, 1.0), "a surface needs a finite depth");
-      var bench = new Station("bench", "Bench", "main", "map", new Pose2(1.0, 0.0), top);
+      throws(() -> Surface(0.0, 0.2, 1.0), "a surface needs a positive width");
+      throws(() -> Surface(0.3, Math.NaN, 1.0), "a surface needs a finite depth");
+      final bench = Station("bench", "Bench", "main", "map", Pose2(1.0, 0.0), top);
       check(bench.surface == top && outbound.surface == null, "a station keeps the surface it was given, or none");
-      var shelf = new Rack("shelf",
+      final shelf = Rack("shelf",
         "Shelf",
         "main",
         "map",
-        new Pose2(6.0, 0.0),
-        [new RackSlot("S1", new RackSlotPose(0, 0, 1.0), [0.05, 0.04, 0.03])],
-        new Surface(0.4, 0.3, 0.9));
-      var shelfSlot = shelf.slot("S1"), plainSlot = storedRack.slot("A1");
-      var shelfItem = shelfSlot?.itemHalfExtents;
+        Pose2(6.0, 0.0),
+        [RackSlot("S1", RackSlotPose(0, 0, 1.0), [0.05, 0.04, 0.03])],
+        Surface(0.4, 0.3, 0.9));
+      final shelfSlot = shelf.slot("S1");
+      final plainSlot = storedRack.slot("A1");
+      final shelfItem = shelfSlot?.itemHalfExtents;
       check(shelf.surface != null && shelfItem != null
         && shelfItem[1] == 0.04 && storedRack.surface == null && plainSlot != null && plainSlot.itemHalfExtents == null,
         "a rack keeps its surface, and its slots keep the size of what they hold, through its defensive copy");
-      throws(() -> new RackSlot("S", new RackSlotPose(0, 0, 1), [0.05, 0.04]),
+      throws(() -> RackSlot("S", RackSlotPose(0, 0, 1), [0.05, 0.04]),
         "a slot's item extents need x, y, and z");
-      throws(() -> new RackSlot("S", new RackSlotPose(0, 0, 1), [0.05, -0.04, 0.03]),
+      throws(() -> RackSlot("S", RackSlotPose(0, 0, 1), [0.05, -0.04, 0.03]),
         "a slot's item extents must be positive");
-      var router = new FacilityRouter(facility);
-      var route = router.route(inbound.id, outbound.id);
-      var routeLegs = route.legs();
+      final router = FacilityRouter(facility);
+      final route = router.route(inbound.id, outbound.id);
+      final routeLegs = route.legs();
       check(routeLegs.length == 2 && routeLegs[0].lane.id == "inbound-rack"
         && route.maximumSpeedMetersPerSecond == 0.3 && route.path.frameId == "map"
         && route.path.start().x == inbound.pose.x && route.path.goal().x == outbound.pose.x,
         "facility router chooses the fastest lane sequence and composes its framed path");
-      var routeSpeedLimits = route.speedLimits();
+      final routeSpeedLimits = route.speedLimits();
       check(routeSpeedLimits.length == 2 && routeSpeedLimits[0].maximumSpeedMetersPerSecond == 1.5
         && routeSpeedLimits[1].maximumSpeedMetersPerSecond == 0.3
         && Math.abs(routeSpeedLimits[0].endDistanceMeters - routeSpeedLimits[1].startDistanceMeters) < 1e-9,
         "facility route preserves each lane speed interval along the composed path");
-      var reverseRoute = router.route(outbound.id, inbound.id);
-      var reverseLegs = reverseRoute.legs();
+      final reverseRoute = router.route(outbound.id, inbound.id);
+      final reverseLegs = reverseRoute.legs();
       check(reverseLegs.length == 2 && reverseLegs[0].reversed && reverseLegs[1].reversed,
         "facility router traverses bidirectional lanes while excluding one-way lanes");
 
-      var tasks:Array<Task> = [
-        new Pick("pick-1", rack.id, "A1", payload),
-        new Transport("move-1", inbound.id, outbound.id, payload),
-        new Place("place-1", rack.id, "A2", payload),
-        new Charge("charge-1", charger.id, 0.9)
+      final tasks:Array<Task> = [
+        Pick("pick-1", rack.id, "A1", payload),
+        Transport("move-1", inbound.id, outbound.id, payload),
+        Place("place-1", rack.id, "A2", payload),
+        Charge("charge-1", charger.id, 0.9)
       ];
-      var mission = new Mission("mission-17", "Restock order 17", tasks);
-      var firstTask:Task = mission.currentTask() ?? throw new Exception("Missing first task");
+      final mission = Mission("mission-17", "Restock order 17", tasks);
+      final firstTask:Task = mission.currentTask() ?? throw Exception("Missing first task");
       equal(firstTask.id, "pick-1", "mission starts at its first task");
       equal(mission.tasks().length, 4, "mission owns a copy of its task sequence");
-      var source:Array<Task> = tasks;
+      final source:Array<Task> = tasks;
       source.pop();
       equal(mission.tasks().length, 4, "mutating input cannot change the mission");
 
       world.attach(robot);
-      var fleet = new Fleet("warehouse-east", world);
+      final fleet = Fleet("warehouse-east", world);
       fleet.addRobot(robot.id());
-      var dispatcher = new Dispatcher(fleet);
-      var assignment:FleetAssignment = dispatcher.dispatch(mission) ?? throw new Exception("Missing assignment");
+      final dispatcher = Dispatcher(fleet);
+      final assignment:FleetAssignment = dispatcher.dispatch(mission) ?? throw Exception("Missing assignment");
       check(assignment != null && assignment.robotId == robot.id(),
         "dispatcher assigns a pending mission to the first ready robot");
       check(switch mission.status {
@@ -215,16 +216,16 @@ class AutomationTests {
           false;
       }, "dispatch starts the mission lifecycle");
       equal(fleet.availableRobotIds().length, 0, "assigned robots are unavailable to other missions");
-      var secondMission = new Mission("mission-18", "Second order", [new Charge("charge-2", charger.id, 0.8)]);
+      final secondMission = Mission("mission-18", "Second order", [Charge("charge-2", charger.id, 0.8)]);
       equal(dispatcher.dispatch(secondMission), null, "dispatcher leaves work queued when no robot is free");
 
-      var secondRobot = new AutomationFakeRobot("forklift-2", robotModel);
+      final secondRobot = AutomationFakeRobot("forklift-2", robotModel);
       world.attach(secondRobot);
       fleet.addRobot(secondRobot.id());
-      var secondAssignment:FleetAssignment = dispatcher.dispatch(secondMission)
-        ?? throw new Exception("Missing second assignment");
+      final secondAssignment:FleetAssignment = dispatcher.dispatch(secondMission)
+        ?? throw Exception("Missing second assignment");
       equal(secondAssignment.robotId, secondRobot.id(), "dispatcher assigns the next mission to the next ready robot");
-      var traffic = new TrafficManager(facility, fleet);
+      final traffic = TrafficManager(facility, fleet);
       check(traffic.reserve("inbound-outbound", robot.id()), "fleet member reserves a free lane");
       check(traffic.reserve("inbound-outbound", robot.id()), "lane reservation is idempotent for its owner");
       check(!traffic.reserve("inbound-outbound", secondRobot.id()),
@@ -240,8 +241,8 @@ class AutomationTests {
         secondRobot.id()) && traffic.release("inbound-rack",
         secondRobot.id()),
         "intersecting lanes require exclusive passage through their shared region");
-      traffic.setSpeedZone(new TrafficSpeedZone("slow-rack", ["inbound-rack"], 0.1));
-      var slowed = traffic.route(inbound.id, outbound.id);
+      traffic.setSpeedZone(TrafficSpeedZone("slow-rack", ["inbound-rack"], 0.1));
+      final slowed = traffic.route(inbound.id, outbound.id);
       check(slowed.legs().length == 1
         && slowed.legs()[0].lane.id == "inbound-outbound" && traffic.clearSpeedZone("slow-rack"),
         "a temporary speed cap changes the fastest route and can be cleared");
@@ -271,7 +272,7 @@ class AutomationTests {
       equal(fleet.availableRobotIds().length, 2, "terminal releases return robots to the fleet");
       equal(fleet.assignmentForMission(mission.id), null, "terminal release removes the assignment");
 
-      var thirdRobot = new AutomationFakeRobot("forklift-3", robotModel);
+      final thirdRobot = AutomationFakeRobot("forklift-3", robotModel);
       world.attach(thirdRobot);
       fleet.addRobot(thirdRobot.id());
       check(traffic.reserveRoute(route, robot.id(), 1),
@@ -282,7 +283,7 @@ class AutomationTests {
         thirdRobot.id(),
         10),
         "conflicting route reservations wait without holding partial resources");
-      var routeQueue = traffic.waitingForLane("inbound-rack");
+      final routeQueue = traffic.waitingForLane("inbound-rack");
       check(routeQueue.length == 2 && routeQueue[0] == thirdRobot.id() && routeQueue[1] == secondRobot.id(),
         "traffic route waiters are ordered by priority and then arrival");
       check(!traffic.releaseRoute(reverseRoute, secondRobot.id()) && traffic.waitingForLane("inbound-rack").length == 1
@@ -306,13 +307,13 @@ class AutomationTests {
         robot.id()),
         "clearing a lane block allows a complete route reservation");
 
-      var executableMission = new Mission("mission-19",
+      final executableMission = Mission("mission-19",
         "Execute work order",
-        [new Transport("move-2", inbound.id, outbound.id, payload), new Charge("charge-3", charger.id, 0.95)]);
-      var executableAssignment:FleetAssignment = dispatcher.dispatch(executableMission)
-        ?? throw new Exception("Missing executable assignment");
-      var skillFactory = new ScriptedTaskSkillFactory();
-      var executor = new MissionExecutor(fleet, executableAssignment, facility, skillFactory);
+        [Transport("move-2", inbound.id, outbound.id, payload), Charge("charge-3", charger.id, 0.95)]);
+      final executableAssignment:FleetAssignment = dispatcher.dispatch(executableMission)
+        ?? throw Exception("Missing executable assignment");
+      final skillFactory = ScriptedTaskSkillFactory();
+      final executor = MissionExecutor(fleet, executableAssignment, facility, skillFactory);
       executor.start();
       check(switch executor.status {
         case MissionExecutionStatus.Running:
@@ -345,11 +346,11 @@ class AutomationTests {
         null,
         "mission executor releases its fleet assignment at completion");
 
-      var rejectedMission = new Mission("mission-20", "Rejected task", [new Charge("charge-4", charger.id, 0.8)]);
-      var rejectedAssignment:FleetAssignment = dispatcher.dispatch(rejectedMission)
-        ?? throw new Exception("Missing rejected assignment");
-      var rejectingFactory = new ScriptedTaskSkillFactory(true);
-      var rejectedExecutor = new MissionExecutor(fleet, rejectedAssignment, facility, rejectingFactory);
+      final rejectedMission = Mission("mission-20", "Rejected task", [Charge("charge-4", charger.id, 0.8)]);
+      final rejectedAssignment:FleetAssignment = dispatcher.dispatch(rejectedMission)
+        ?? throw Exception("Missing rejected assignment");
+      final rejectingFactory = ScriptedTaskSkillFactory(true);
+      final rejectedExecutor = MissionExecutor(fleet, rejectedAssignment, facility, rejectingFactory);
       rejectedExecutor.start();
       check(switch rejectedExecutor.status {
         case MissionExecutionStatus.Failed(_):
@@ -365,13 +366,13 @@ class AutomationTests {
       }, "executor failure propagates to mission status");
       equal(fleet.assignmentForMission(rejectedMission.id), null, "failed mission releases its fleet assignment");
 
-      var cancellableMission = new Mission("mission-22",
+      final cancellableMission = Mission("mission-22",
         "Cancellable order",
-        [new Charge("charge-5", charger.id, 0.85)]);
-      var cancellableAssignment:FleetAssignment = dispatcher.dispatch(cancellableMission)
-        ?? throw new Exception("Missing cancellable assignment");
-      var pendingSkillFactory = new ScriptedTaskSkillFactory(false, false);
-      var cancellableExecutor = new MissionExecutor(fleet, cancellableAssignment, facility, pendingSkillFactory);
+        [Charge("charge-5", charger.id, 0.85)]);
+      final cancellableAssignment:FleetAssignment = dispatcher.dispatch(cancellableMission)
+        ?? throw Exception("Missing cancellable assignment");
+      final pendingSkillFactory = ScriptedTaskSkillFactory(false, false);
+      final cancellableExecutor = MissionExecutor(fleet, cancellableAssignment, facility, pendingSkillFactory);
       cancellableExecutor.start();
       cancellableExecutor.cancel();
       check(switch cancellableExecutor.status {
@@ -386,7 +387,7 @@ class AutomationTests {
         case _:
           false;
       }, "executor cancellation propagates to mission status");
-      var lastSkill = pendingSkillFactory.lastSkill;
+      final lastSkill = pendingSkillFactory.lastSkill;
       check(lastSkill != null && switch lastSkill.status() {
         case SkillStatus.Cancelled:
           true;
@@ -395,15 +396,15 @@ class AutomationTests {
       }, "executor cancellation reaches the active RobotKit skill");
       equal(fleet.assignmentForMission(cancellableMission.id), null, "cancelled mission releases its fleet assignment");
 
-      var transportMission = new Mission("mission-21",
+      final transportMission = Mission("mission-21",
         "Drive between stations",
-        [new Transport("move-3", inbound.id, outbound.id, payload)]);
-      var transportAssignment:FleetAssignment = dispatcher.dispatch(transportMission)
-        ?? throw new Exception("Missing transport assignment");
-      var transportExecutor = new MissionExecutor(fleet,
+        [Transport("move-3", inbound.id, outbound.id, payload)]);
+      final transportAssignment:FleetAssignment = dispatcher.dispatch(transportMission)
+        ?? throw Exception("Missing transport assignment");
+      final transportExecutor = MissionExecutor(fleet,
         transportAssignment,
         facility,
-        new FacilityTransportSkillFactory(robotModel, robotDefinition.profile));
+        FacilityTransportSkillFactory(robotModel, robotDefinition.profile));
       transportExecutor.start();
       check(switch transportExecutor.update(0.02) {
         case MissionExecutionStatus.Succeeded:
@@ -446,88 +447,88 @@ class AutomationTests {
   }
 
   static function configuredMobileRobotModel():robotkit.model.RobotDefinition {
-    var model = new RobotModel("authored-automation-forklift");
-    var profile = new robotkit.profile.RobotProfile();
-    var base = model.addLink(new Link("base", "link/base"));
-    var lift = model.addLink(new Link("mast", "link/mast"));
-    var leftWheel = model.addLink(new Link("left wheel", "link/left-wheel"));
-    var rightWheel = model.addLink(new Link("right wheel", "link/right-wheel"));
-    var liftJoint = model.addJoint(new Joint("mast lift", JointType.Prismatic, base, lift, "joint/lift"));
-    liftJoint.limits = new JointLimits(0.0, 1.0, 1.0, 100.0);
-    var leftJoint = model.addJoint(new Joint("left wheel joint",
+    final model = RobotModel("authored-automation-forklift");
+    final profile = robotkit.profile.RobotProfile();
+    final base = model.addLink(Link("base", "link/base"));
+    final lift = model.addLink(Link("mast", "link/mast"));
+    final leftWheel = model.addLink(Link("left wheel", "link/left-wheel"));
+    final rightWheel = model.addLink(Link("right wheel", "link/right-wheel"));
+    final liftJoint = model.addJoint(Joint("mast lift", JointType.Prismatic, base, lift, "joint/lift"));
+    liftJoint.limits = JointLimits(0.0, 1.0, 1.0, 100.0);
+    final leftJoint = model.addJoint(Joint("left wheel joint",
       JointType.Continuous,
       base,
       leftWheel,
       "joint/left-wheel"));
     leftJoint.axis = [0.0, 1.0, 0.0];
-    leftJoint.limits = new JointLimits(-100.0, 100.0, 100.0, 100.0);
-    var rightJoint = model.addJoint(new Joint("right wheel joint",
+    leftJoint.limits = JointLimits(-100.0, 100.0, 100.0, 100.0);
+    final rightJoint = model.addJoint(Joint("right wheel joint",
       JointType.Continuous,
       base,
       rightWheel,
       "joint/right-wheel"));
     rightJoint.axis = [0.0, 1.0, 0.0];
-    rightJoint.limits = new JointLimits(-100.0, 100.0, 100.0, 100.0);
-    profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
+    rightJoint.limits = JointLimits(-100.0, 100.0, 100.0, 100.0);
+    profile.mobileBase = RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
       "joint/right-wheel", 0.1, 0.5),
       1.0,
       1.0);
-    return new robotkit.model.RobotDefinition(model, profile);
+    return robotkit.model.RobotDefinition(model, profile);
   }
 
   static function testSimulatedMissionReplay(model:RobotModel, profile:robotkit.profile.RobotProfile):Void {
-    var simulationHarness = new SimulationHarness(0.01);
+    final simulationHarness = SimulationHarness(0.01);
 
-    var simulation = simulationHarness.simulation;
-    var world = new RobotWorld();
+    final simulation = simulationHarness.simulation;
+    final world = RobotWorld();
     var replayWorld:Null<RobotWorld> = null;
-    var recordingPath = '/tmp/materia-automation-${std.process.Environment.id()}-mission.mcap';
+    final recordingPath = '/tmp/materia-automation-${std.process.Environment.id()}-mission.mcap';
     var writer:Null<McapRobotRecording> = null;
     var closed = false;
     try {
-      writer = new McapRobotRecording(recordingPath, 4 * 1024 * 1024);
-      var linkNames = [for (link in model.links) link.name];
-      var jointNames = [for (joint in model.joints) joint.name];
-      var blueprint = RobotRuntimeCompiler.compile(model, profile);
-      var simulationRobot = new SimulatedRobot("mission-forklift",
+      writer = McapRobotRecording(recordingPath, 4 * 1024 * 1024);
+      final linkNames = [for (link in model.links) link.name];
+      final jointNames = [for (joint in model.joints) joint.name];
+      final blueprint = RobotRuntimeCompiler.compile(model, profile);
+      final simulationRobot = SimulatedRobot("mission-forklift",
         simulation.addRobot(blueprint),
         "mission forklift",
         linkNames,
         jointNames);
-      var liveRobot = new RecordingRobot(simulationRobot, writer ?? throw new Exception("Missing writer"));
+      final liveRobot = RecordingRobot(simulationRobot, writer ?? throw Exception("Missing writer"));
       world.attach(liveRobot);
 
-      var facility = new Facility("test-warehouse", "Test warehouse");
-      facility.addZone(new Zone("floor", "Floor", "map", Footprint.rectangle(10.0, 5.0)));
-      var origin = new Station("origin", "Origin", "floor", "map", new Pose2());
-      var destination = new Station("destination", "Destination", "floor", "map", new Pose2(0.18, 0.0, 0.0));
+      final facility = Facility("test-warehouse", "Test warehouse");
+      facility.addZone(Zone("floor", "Floor", "map", Footprint.rectangle(10.0, 5.0)));
+      final origin = Station("origin", "Origin", "floor", "map", Pose2());
+      final destination = Station("destination", "Destination", "floor", "map", Pose2(0.18, 0.0, 0.0));
       facility.addStation(origin);
       facility.addStation(destination);
-      facility.addLane(new Lane("main-lane",
+      facility.addLane(Lane("main-lane",
         origin.id,
         destination.id,
-        new Path([origin.pose, destination.pose], "map"),
+        Path([origin.pose, destination.pose], "map"),
         1.5,
         0.5));
 
-      var fleet = new Fleet("test-fleet", world);
+      final fleet = Fleet("test-fleet", world);
       fleet.addRobot(liveRobot.id());
-      var dispatcher = new Dispatcher(fleet);
-      var task = new Transport("transport-1", origin.id, destination.id, new Payload(100.0, 0.8, 0.6, 0.4, 0.4));
-      var mission = new Mission("sim-mission", "Simulated station transfer", [task]);
-      var assignment:FleetAssignment = dispatcher.dispatch(mission) ?? throw new Exception("Missing assignment");
-      var liveFactory = new MobileTransportSkillFactory(model, profile);
-      var trafficRobot = new AutomationFakeRobot("traffic-owner", model);
+      final dispatcher = Dispatcher(fleet);
+      final task = Transport("transport-1", origin.id, destination.id, Payload(100.0, 0.8, 0.6, 0.4, 0.4));
+      final mission = Mission("sim-mission", "Simulated station transfer", [task]);
+      final assignment:FleetAssignment = dispatcher.dispatch(mission) ?? throw Exception("Missing assignment");
+      final liveFactory = MobileTransportSkillFactory(model, profile);
+      final trafficRobot = AutomationFakeRobot("traffic-owner", model);
       world.attach(trafficRobot);
       fleet.addRobot(trafficRobot.id());
-      var traffic = new TrafficManager(facility, fleet);
-      var route = new FacilityRouter(facility).route(origin.id, destination.id);
+      final traffic = TrafficManager(facility, fleet);
+      final route = FacilityRouter(facility).route(origin.id, destination.id);
       check(traffic.reserveRoute(route, trafficRobot.id()),
         "another fleet robot can hold a transport route before mission execution");
-      var executor = new MissionExecutor(fleet, assignment, facility, liveFactory, traffic);
+      final executor = MissionExecutor(fleet, assignment, facility, liveFactory, traffic);
       executor.start();
-      var waitingNavigation:Navigation = liveFactory.lastNavigation
-        ?? throw new Exception("Missing waiting navigation");
+      final waitingNavigation:Navigation = liveFactory.lastNavigation
+        ?? throw Exception("Missing waiting navigation");
       check(switch executor.status {
         case MissionExecutionStatus.Running:
           true;
@@ -544,7 +545,7 @@ class AutomationTests {
         && traffic.waitingForLane("main-lane").contains(liveRobot.id()),
         "mission waits for an occupied route before starting its transport skill");
       traffic.releaseRoute(route, trafficRobot.id());
-      var acquiredStatus = executor.update(0.01);
+      final acquiredStatus = executor.update(0.01);
       check(switch acquiredStatus {
         case MissionExecutionStatus.Running:
           true;
@@ -594,11 +595,11 @@ class AutomationTests {
 
       check(traffic.reserveRoute(route, trafficRobot.id()),
         "another robot can reserve the route for a pending-mission cancellation check");
-      var cancelledMission = new Mission("cancelled-transport", "Cancel a queued transport", [task]);
-      var cancelledAssignment:FleetAssignment = dispatcher.dispatch(cancelledMission)
-        ?? throw new Exception("Missing cancelled assignment");
-      var cancelledFactory = new MobileTransportSkillFactory(model, profile);
-      var cancelledExecutor = new MissionExecutor(fleet, cancelledAssignment, facility, cancelledFactory, traffic);
+      final cancelledMission = Mission("cancelled-transport", "Cancel a queued transport", [task]);
+      final cancelledAssignment:FleetAssignment = dispatcher.dispatch(cancelledMission)
+        ?? throw Exception("Missing cancelled assignment");
+      final cancelledFactory = MobileTransportSkillFactory(model, profile);
+      final cancelledExecutor = MissionExecutor(fleet, cancelledAssignment, facility, cancelledFactory, traffic);
       cancelledExecutor.start();
       check(traffic.waitingForLane("main-lane").contains(liveRobot.id()),
         "queued transport records its robot in the route waiter list");
@@ -611,25 +612,25 @@ class AutomationTests {
             false;
         }, "cancelling a queued mission removes its waiter and preserves the route owner");
       traffic.releaseRoute(route, trafficRobot.id());
-      var liveNavigation:Navigation = liveFactory.lastNavigation ?? throw new Exception("Missing live navigation");
-      var liveEstimateValue:LocalizationState = liveNavigation.localization.state()
-        ?? throw new Exception("Missing live estimate");
+      final liveNavigation:Navigation = liveFactory.lastNavigation ?? throw Exception("Missing live navigation");
+      final liveEstimateValue:LocalizationState = liveNavigation.localization.state()
+        ?? throw Exception("Missing live estimate");
       check(Math.abs(liveEstimateValue.pose.x - destination.pose.x) <= 0.02,
         "mission executor leaves the live odometry at the station goal");
       check(liveRobot.recordingError == null, "recording adapter preserves an error-free live run");
 
-      var liveWriter:McapRobotRecording = writer ?? throw new Exception("Missing live writer");
+      final liveWriter:McapRobotRecording = writer ?? throw Exception("Missing live writer");
       check(Int64.compare(liveWriter.status().dropped, Int64.ofInt(0)) == 0,
         "MCAP writer has no dropped mission events before shutdown");
       liveWriter.close();
       writer = null;
-      var recording = McapRecordingReader.load(recordingPath);
+      final recording = McapRecordingReader.load(recordingPath);
       check(recording.commands.length > 0, "RecordingRobot captures the skill's joint target batches in MCAP");
       check(recording.snapshots.length > 1, "RecordingRobot captures the mission's observation stream in MCAP");
-      var replay = new ReplayRobot(liveRobot.id(),
+      final replay = ReplayRobot(liveRobot.id(),
         recording,
-        new RobotDescription(liveRobot.id(), "recorded mission forklift", linkNames, jointNames),
-        new RobotCapabilities(liveRobot.id(),
+        RobotDescription(liveRobot.id(), "recorded mission forklift", linkNames, jointNames),
+        RobotCapabilities(liveRobot.id(),
         jointNames.length,
         [
           robotkit.core.JointTargetMode.Position,
@@ -637,18 +638,18 @@ class AutomationTests {
           robotkit.core.JointTargetMode.Effort
         ],
         robotkit.core.ExecutionCapabilities.unavailable(),
-        new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked)));
-      replayWorld = new RobotWorld();
+        robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked)));
+      replayWorld = RobotWorld();
       replayWorld.attach(replay);
-      var replayFleet = new Fleet("replay-fleet", replayWorld);
+      final replayFleet = Fleet("replay-fleet", replayWorld);
       replayFleet.addRobot(replay.id());
-      var replayDispatcher = new Dispatcher(replayFleet);
-      var replayMission = new Mission("replay-mission", "Replay station transfer", [task]);
-      var replayAssignment:FleetAssignment = replayDispatcher.dispatch(replayMission)
-        ?? throw new Exception("Missing replay assignment");
-      var replayFactory = new MobileTransportSkillFactory(model, profile);
-      var replayTraffic = new TrafficManager(facility, replayFleet);
-      var replayExecutor = new MissionExecutor(replayFleet, replayAssignment, facility, replayFactory, replayTraffic);
+      final replayDispatcher = Dispatcher(replayFleet);
+      final replayMission = Mission("replay-mission", "Replay station transfer", [task]);
+      final replayAssignment:FleetAssignment = replayDispatcher.dispatch(replayMission)
+        ?? throw Exception("Missing replay assignment");
+      final replayFactory = MobileTransportSkillFactory(model, profile);
+      final replayTraffic = TrafficManager(facility, replayFleet);
+      final replayExecutor = MissionExecutor(replayFleet, replayAssignment, facility, replayFactory, replayTraffic);
       replayExecutor.start();
       var replayStatus = replayExecutor.status;
       var replayTicks = 0;
@@ -690,8 +691,8 @@ class AutomationTests {
               case JointTargets(replayTargets, _):
                 if (sourceTargets.length != replayTargets.length) commandsMatch = false;
                 else for (targetIndex in 0...sourceTargets.length) {
-                  var sourceTarget = sourceTargets[targetIndex];
-                  var replayTarget = replayTargets[targetIndex];
+                  final sourceTarget = sourceTargets[targetIndex];
+                  final replayTarget = replayTargets[targetIndex];
                   if (sourceTarget.joint != replayTarget.joint
                     || '${sourceTarget.mode}' != '${replayTarget.mode}'
                     || Math.abs(sourceTarget.target - replayTarget.target) > 1e-9) {
@@ -706,10 +707,10 @@ class AutomationTests {
         }
       }
       check(commandsMatch, "MCAP skill commands replay with the same joint targets and values");
-      var replayNavigation:Navigation = replayFactory.lastNavigation
-        ?? throw new Exception("Missing replay navigation");
-      var replayEstimateValue:LocalizationState = replayNavigation.localization.state()
-        ?? throw new Exception("Missing replay estimate");
+      final replayNavigation:Navigation = replayFactory.lastNavigation
+        ?? throw Exception("Missing replay navigation");
+      final replayEstimateValue:LocalizationState = replayNavigation.localization.state()
+        ?? throw Exception("Missing replay estimate");
       check(Math.abs(replayEstimateValue.pose.x - destination.pose.x) <= 0.02,
         "replayed mission reaches the same facility station pose");
 
@@ -733,7 +734,7 @@ class AutomationTests {
 
   static function cleanupRecording(path:String):Void {
     for (suffix in ["", ".incomplete", ".incomplete.status"]) {
-      var candidate = path + suffix;
+      final candidate = path + suffix;
       if (std.fs.Files.metadata(candidate).isOk()) std.fs.Files.delete(candidate).unwrap();
     }
   }
@@ -748,10 +749,10 @@ private class AutomationFakeRobot implements Robot {
 
   public function new(id:RobotId, model:RobotModel) {
     logicalId = id;
-    var links = [for (link in model.links) link.name];
-    var joints = [for (joint in model.joints) joint.name];
-    descriptionValue = new RobotDescription(logicalId, model.name, links, joints);
-    capabilitiesValue = new RobotCapabilities(logicalId,
+    final links = [for (link in model.links) link.name];
+    final joints = [for (joint in model.joints) joint.name];
+    descriptionValue = RobotDescription(logicalId, model.name, links, joints);
+    capabilitiesValue = RobotCapabilities(logicalId,
       joints.length,
       [
         robotkit.core.JointTargetMode.Position,
@@ -759,8 +760,8 @@ private class AutomationFakeRobot implements Robot {
         robotkit.core.JointTargetMode.Effort
       ],
       robotkit.core.ExecutionCapabilities.unavailable(),
-      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
-    snapshotValue = new RobotSnapshot(logicalId,
+      robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
+    snapshotValue = RobotSnapshot(logicalId,
       Int64.ofInt(0),
       Int64.ofInt(0),
       [for (_ in joints) 0.0],
@@ -774,7 +775,7 @@ private class AutomationFakeRobot implements Robot {
   public function description():RobotDescription return descriptionValue;
   public function capabilities():RobotCapabilities return capabilitiesValue;
   public function snapshot():RobotSnapshot return snapshotValue;
-  public function streams():robotkit.streams.SensorStreams return new robotkit.streams.SensorStreams();
+  public function streams():robotkit.streams.SensorStreams return robotkit.streams.SensorStreams();
   public function events(afterOrdinal:Int64, max:Int):Array<robotkit.core.RobotEvent> return [];
   public function fault():Null<RobotFault> return null;
   public function submit(command:RobotCommand):Void {}
@@ -787,18 +788,13 @@ private class AutomationFakeRobot implements Robot {
 private class ScriptedTaskSkillFactory implements TaskSkillFactory {
   public final createdTaskIds:Array<String> = [];
   public private(set) var lastSkill:Null<ScriptedTaskSkill> = null;
-  final rejectCreation:Bool;
-  final finishOnUpdate:Bool;
 
-  public function new(rejectCreation:Bool = false, finishOnUpdate:Bool = true) {
-    this.rejectCreation = rejectCreation;
-    this.finishOnUpdate = finishOnUpdate;
-  }
+  public function new(final rejectCreation:Bool = false, final finishOnUpdate:Bool = true) {}
 
   public function create(task:Task, robot:Robot, facility:Facility):Skill {
     if (rejectCreation) throw "no configured skill for task";
     createdTaskIds.push(task.id);
-    lastSkill = new ScriptedTaskSkill(finishOnUpdate);
+    lastSkill = ScriptedTaskSkill(finishOnUpdate);
     return lastSkill;
   }
 }
@@ -835,29 +831,24 @@ private class ScriptedTaskSkill implements Skill {
 }
 
 private class FacilityTransportSkillFactory implements TaskSkillFactory {
-  final model:RobotModel;
-  final profile:robotkit.profile.RobotProfile;
 
-  public function new(model:RobotModel, profile:robotkit.profile.RobotProfile) {
-    this.model = model;
-    this.profile = profile;
-  }
+  public function new(final model:RobotModel, final profile:robotkit.profile.RobotProfile) {}
 
   public function create(task:Task, robot:Robot, facility:Facility):Skill {
     return switch task.kind {
       case TaskKind.Transport:
-        var transport = cast(task, Transport);
-        var pickup:Station = facility.station(transport.pickupStationId) ?? throw new Exception("Missing pickup");
-        var destination:Station = facility.station(transport.destinationStationId)
-          ?? throw new Exception("Missing destination");
+        final transport = cast(task, Transport);
+        final pickup:Station = facility.station(transport.pickupStationId) ?? throw Exception("Missing pickup");
+        final destination:Station = facility.station(transport.destinationStationId)
+          ?? throw Exception("Missing destination");
         if (pickup == null || destination == null) throw "transport task references an unknown facility station";
-        var base = MobileBase.fromRobot(robot, model, profile);
-        var localization = new FixedPoseLocalization(destination.pose);
-        var navigation = new Navigation(base, localization, 0.2, 0.2, 0.8);
-        var route = new FacilityRouter(facility).route(pickup.id, destination.id);
-        new FollowPath(navigation,
+        final base = MobileBase.fromRobot(robot, model, profile);
+        final localization = FixedPoseLocalization(destination.pose);
+        final navigation = Navigation(base, localization, 0.2, 0.2, 0.8);
+        final route = FacilityRouter(facility).route(pickup.id, destination.id);
+        FollowPath(navigation,
           route.path,
-          new NavigationGoal(destination.pose, destination.frameId),
+          NavigationGoal(destination.pose, destination.frameId),
           route.speedLimits());
       case _:
         throw 'unsupported task kind ${task.kind}';
@@ -872,7 +863,7 @@ private class FixedPoseLocalization implements Localization {
   public function new(pose:Pose2) this.pose = pose;
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
-    currentState = new LocalizationState(snapshot.sourceSequence,
+    currentState = LocalizationState(snapshot.sourceSequence,
       pose,
       "map",
       "base",
@@ -890,31 +881,26 @@ private class FixedPoseLocalization implements Localization {
 }
 
 private class MobileTransportSkillFactory implements TaskSkillFactory {
-  final model:RobotModel;
-  final profile:robotkit.profile.RobotProfile;
   public private(set) var lastNavigation:Null<Navigation> = null;
 
-  public function new(model:RobotModel, profile:robotkit.profile.RobotProfile) {
-    this.model = model;
-    this.profile = profile;
-  }
+  public function new(final model:RobotModel, final profile:robotkit.profile.RobotProfile) {}
 
   public function create(task:Task, robot:Robot, facility:Facility):Skill {
     return switch task.kind {
       case TaskKind.Transport:
-        var transport = cast(task, Transport);
-        var pickup:Station = facility.station(transport.pickupStationId) ?? throw new Exception("Missing pickup");
-        var destination:Station = facility.station(transport.destinationStationId)
-          ?? throw new Exception("Missing destination");
+        final transport = cast(task, Transport);
+        final pickup:Station = facility.station(transport.pickupStationId) ?? throw Exception("Missing pickup");
+        final destination:Station = facility.station(transport.destinationStationId)
+          ?? throw Exception("Missing destination");
         if (pickup == null || destination == null) throw "transport task references an unknown facility station";
-        var base = MobileBase.fromRobot(robot, model, profile);
-        var localization = new WheelOdometryLocalization(base, destination.frameId);
-        var navigation = new Navigation(base, localization, 0.2, 0.2, 0.8);
+        final base = MobileBase.fromRobot(robot, model, profile);
+        final localization = WheelOdometryLocalization(base, destination.frameId);
+        final navigation = Navigation(base, localization, 0.2, 0.2, 0.8);
         lastNavigation = navigation;
-        var route = new FacilityRouter(facility).route(pickup.id, destination.id);
-        new FollowPath(navigation,
+        final route = FacilityRouter(facility).route(pickup.id, destination.id);
+        FollowPath(navigation,
           route.path,
-          new NavigationGoal(destination.pose, destination.frameId, 0.02, 0.1),
+          NavigationGoal(destination.pose, destination.frameId, 0.02, 0.1),
           route.speedLimits());
       case _:
         throw 'unsupported task kind ${task.kind}';

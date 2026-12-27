@@ -12,10 +12,11 @@ struct ObjectSnap {
   /** Crossings and T junctions, excluding ordinary end-to-end corners. */
   public static function junction(a:Wall, b:Wall):Null<ObjectSnap> {
     if (a.vertical == b.vertical) return null;
-    final h = a.vertical ? b : a, v = a.vertical ? a : b;
+    final h = a.vertical ? b : a;
+    final v = a.vertical ? a : b;
     if (v.x < h.x || v.x > h.endX() || h.y < v.y || h.y > v.endY()) return null;
     if ((v.x == h.x || v.x == h.endX()) && (h.y == v.y || h.y == v.endY())) return null;
-    return new ObjectSnap(v.x, h.y, "Intersection");
+    return ObjectSnap(v.x, h.y, "Intersection");
   }
 
   public static function pick(level:Storey, x:Float, y:Float, scale:Float, ?from:{x:Int, y:Int}):Null<ObjectSnap> {
@@ -33,7 +34,7 @@ struct ObjectSnap {
       }
       best = d;
       rank = priority;
-      hit = new ObjectSnap(u, v, label);
+      hit = ObjectSnap(u, v, label);
     }
     for (w in level.walls) {
       if (x < w.x - radius || y < w.y - radius || x > w.endX() + radius || y > w.endY() + radius) continue;

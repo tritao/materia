@@ -11,7 +11,6 @@ import motionkit.trajectory.InputShaper;
 class PrinterBinding {
   /** The robot-model joint of the filament drive gear. */
   public final extruderJoint:String;
-  public final filamentDiameter:Float;
   /** The effective radius at which the drive gear grips the filament, metres. */
   public final gearRadius:Float;
   /** The hotend's greatest volumetric flow, m^3/s: a bead is laid no faster than this melts. */
@@ -23,12 +22,12 @@ class PrinterBinding {
   /** The window over which the extruder's velocity is averaged for the advance, seconds: it keeps the advance within the drive's limits. */
   public final pressureAdvanceWindow:Float;
   /** Input shapers by axis id (the axes of the machine binding): those axes' motion is shaped, everything else is delayed to match. */
-  public final shapers:Map<String, InputShaper> = new Map<String, InputShaper>();
+  public final shapers:Map<String, InputShaper> = Map<String, InputShaper>();
   /** The extruder joint's index in the machine, set by the `ToolpathMotionBinding` that finds it. */
   public private(set) var extruderIndex:Int = -1;
 
   public function new(extruderJoint:String,
-      filamentDiameter:Float,
+      public final filamentDiameter:Float,
       gearRadius:Float,
       maxFlow:Float,
       rampLength:Float = 0.0005,
@@ -46,7 +45,6 @@ class PrinterBinding {
       throw "Pressure advance is from 0 to 1 second";
     }
     this.extruderJoint = extruderJoint;
-    this.filamentDiameter = filamentDiameter;
     this.gearRadius = gearRadius;
     if (!Math.isFinite(pressureAdvanceWindow)
       || pressureAdvanceWindow <= 0.0) {

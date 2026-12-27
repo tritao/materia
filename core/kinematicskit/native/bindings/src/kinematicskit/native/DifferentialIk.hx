@@ -19,7 +19,6 @@ class DifferentialStep {
   public final velocity:Array<Float>;
   /** Why the QP stopped (`KinematicsKitNativeConstants.KK_QP_*`), or -1 when it threw. */
   public final status:Int;
-  public final iterations:Int;
   /** True when the QP did not solve and the clamped damped step was used instead. */
   public final fallback:Bool;
   /** Columns whose step sits on a bound. */
@@ -30,14 +29,13 @@ class DifferentialStep {
 
   public function new(velocity:Array<Float>,
       status:Int,
-      iterations:Int,
+      public final iterations:Int,
       fallback:Bool = false,
       ?limited:Array<Int>,
       ?avoided:Array<AvoidancePair>,
       ?relaxed:Array<AvoidancePair>) {
     this.velocity = velocity;
     this.status = status;
-    this.iterations = iterations;
     this.fallback = fallback;
     this.limited = limited ?? [];
     this.avoided = avoided ?? [];
@@ -85,27 +83,29 @@ class DifferentialIk {
       || gain > 1.0 || !(damping >= 0.0)) {
       throw "Differential IK needs dt > 0, gain in (0, 1] and damping >= 0";
     }
-    var layout = problem.layout();
-    var width = layout.width;
+    final layout = problem.layout();
+    final width = layout.width;
     if (qp.width != width) throw 'Differential IK QP has ${qp.width} variables, the problem ${width}';
-    var work = workspace ?? new SolverWorkspace();
+    final work = workspace ?? SolverWorkspace();
     work.prepare(problem);
-    var snapshot = work.preparedSnapshot();
-    var rows = problem.rowCount();
+    final snapshot = work.preparedSnapshot();
+    final rows = problem.rowCount();
     problem.evaluate(state, snapshot, work.residual, work.jacobian);
-    var jacobian = work.jacobian.slice(0, rows * width);
-    var residual = [for (row in 0...rows) gain * work.residual[row]];
-    var lower = [for (_ in 0...width) 0.0], upper = [for (_ in 0...width) 0.0];
-    (limits ?? new StepLimits()).bounds(problem, state, dt, lower, upper);
+    final jacobian = work.jacobian.slice(0, rows * width);
+    final residual = [for (row in 0...rows) gain * work.residual[row]];
+    final lower = [for (_ in 0...width) 0.0];
+    final upper = [for (_ in 0...width) 0.0];
+    (limits ?? StepLimits()).bounds(problem, state, dt, lower, upper);
     var delta:Null<Array<Float>> = null;
-    var status = -1, iterations = 0;
-    var avoidRows = avoidance == null || avoidance.length == 0 ? null : AvoidanceRows.build(layout,
+    var status = -1;
+    var iterations = 0;
+    final avoidRows = avoidance == null || avoidance.length == 0 ? null : AvoidanceRows.build(layout,
       snapshot,
       avoidance,
       xi,
       dt);
     var relaxed:Array<AvoidancePair> = [];
-    var outcome = avoidRows == null || avoidRows.count() == 0 ? qp.solve(jacobian,
+    final outcome = avoidRows == null || avoidRows.count() == 0 ? qp.solve(jacobian,
       residual,
       lower,
       upper,
@@ -136,12 +136,12 @@ class DifferentialIk {
         iterations = iters;
         if (partial != null && avoidRows != null) relaxed = [for (row in partial.relaxed) avoidRows.pairs[row]];
     }
-    var fallback = delta == null;
+    final fallback = delta == null;
     var result:Array<Float> = delta ?? [];
     if (fallback && avoidRows != null && avoidRows.count() > 0) {
       result = [for (_ in 0...width) 0.0];
     } else if (fallback) {
-      var damped = LinearAlgebra.dampedStep(jacobian,
+      final damped = LinearAlgebra.dampedStep(jacobian,
         rows,
         width,
         [for (column in 0...width) column],
@@ -150,9 +150,9 @@ class DifferentialIk {
       result = damped ?? [for (_ in 0...width) 0.0];
       for (column in 0...width) result[column] = Math.min(Math.max(result[column], lower[column]), upper[column]);
     }
-    var limited = [for (column in 0...width) if (result[column] <= lower[column] + 1e-12
+    final limited = [for (column in 0...width) if (result[column] <= lower[column] + 1e-12
       || result[column] >= upper[column] - 1e-12) column];
-    return new DifferentialStep([for (value in result) value / dt],
+    return DifferentialStep([for (value in result) value / dt],
       status,
       iterations,
       fallback,

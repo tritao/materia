@@ -25,40 +25,41 @@ class WeldWeaveTests {
     startDwell: 0.15,
     craterDwell: 0.15,
     burnback: 0.1,
-    weave: new WeaveProfile(WeavePattern.Sine, 0.002, 50.0, speed)
+    weave: WeaveProfile(WeavePattern.Sine, 0.002, 50.0, speed)
   };
   static function path(rotation:Quat, speed:Float):PosePath {
-    var segment = new WeldSegment(Transform3.from(new Vec3(0.0, 0.0, 0.0), rotation),
-      Transform3.from(new Vec3(0.18, 0.0, 0.0), rotation),
+    final segment = WeldSegment(Transform3.from(Vec3(0.0, 0.0, 0.0), rotation),
+      Transform3.from(Vec3(0.18, 0.0, 0.0), rotation),
       "fillet",
-      new Vec3(0.0, 0.0, 1.0));
-    return new PosePath(WeldingPlanRunner.FRAME,
-      WeldingPlanRunner.pathOf(new WeldPlan([segment], parameters(speed)),
+      Vec3(0.0, 0.0, 1.0));
+    return PosePath(WeldingPlanRunner.FRAME,
+      WeldingPlanRunner.pathOf(WeldPlan([segment], parameters(speed)),
       speed,
-      new WristLimits(3.0, 2.0),
+      WristLimits(3.0, 2.0),
       [0]));
   }
   public static function run():Void {
-    var a = path(Quat.identity(), 0.01);
-    var b = path(Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), Math.PI / 2), 0.01);
+    final a = path(Quat.identity(), 0.01);
+    final b = path(Quat.fromAxisAngle(Vec3(0.0, 0.0, 1.0), Math.PI / 2), 0.01);
     check(Math.abs(a.length() - 0.18) < 1e-12, "woven travel remains seam progress");
     var maximum = 0.0;
     for (i in 0...101) {
-      var s = 0.18 * i / 100;
-      var p = a.poseAt(s), q = b.poseAt(s);
+      final s = 0.18 * i / 100;
+      final p = a.poseAt(s);
+      final q = b.poseAt(s);
       maximum = Math.max(maximum, Math.abs(p.y));
       check(Math.abs(p.x - q.x) < 1e-12 && Math.abs(p.y - q.y) < 1e-12 && Math.abs(p.z - q.z) < 1e-12,
         "weave direction is independent of the torch roll");
     }
     check(maximum > 0.0019, "the native preflight path contains the authored weave");
-    var area = 0.007 * 0.007 / 2.0;
-    var speed = (8.0 / 60.0) * Math.PI * 0.0012 * 0.0012 / 4.0 * 0.95 / area;
-    var woven = path(Quat.identity(), speed);
-    var bead = new WeldBead([0.0, 0.0, 0.0], [0.18, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0], 1.2, 0.95);
-    var steps = Math.ceil(woven.length() / (speed * 0.002));
-    var dt = woven.length() / speed / steps;
+    final area = 0.007 * 0.007 / 2.0;
+    final speed = (8.0 / 60.0) * Math.PI * 0.0012 * 0.0012 / 4.0 * 0.95 / area;
+    final woven = path(Quat.identity(), speed);
+    final bead = WeldBead([0.0, 0.0, 0.0], [0.18, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0], 1.2, 0.95);
+    final steps = Math.ceil(woven.length() / (speed * 0.002));
+    final dt = woven.length() / speed / steps;
     for (i in 0...steps) {
-      var p = woven.poseAt(woven.length() * (i + 0.5) / steps);
+      final p = woven.poseAt(woven.length() * (i + 0.5) / steps);
       bead.step(dt, true, 8.0, [p.x, p.y, p.z]);
     }
     check(Math.abs(bead.meanLeg(0.15, 0.85) - 0.007) < 0.0005,

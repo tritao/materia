@@ -8,12 +8,11 @@ import framingkit.PurlinRoof.RoofSteelPart;
 /** Posts and rails in one plane at the room side, so no pipe behind them needs a hole in the steel.
     Cleats, feet and fixings stay with the supplier. */
 class ServiceFrameSteel {
-  public final spec:ServiceFrame;
   public final parts:Array<RoofSteelPart> = [];
 
-  function new(spec:ServiceFrame, section:RoofSection) {
-    this.spec = spec;
-    final s = spec, web = section.depth;
+  function new(public final spec:ServiceFrame, section:RoofSection) {
+    final s = spec;
+    final web = section.depth;
     // Unit vector out of the frame into the room.
     final out:RoofVertex = switch s.face {
       case North: {x: 0, y: 1, z: 0};
@@ -28,11 +27,12 @@ class ServiceFrameSteel {
       - (out.x + out.y) * deep;
     function at(u:Float, z:Float):RoofVertex return s.alongX() ? {x: s.x + u, y: front, z: s.elevation + z}
       : {x: front, y: s.y + u, z: s.elevation + z};
-    final up:RoofVertex = {x: 0, y: 0, z: 1}, forward = along.x + along.y > 0;
+    final up:RoofVertex = {x: 0, y: 0, z: 1};
+    final forward = along.x + along.y > 0;
     // A post's outline grows against the sweep direction of a rail.
     final posts = centres(s.run(), web, s.spacing);
     for (i => centre in posts) {
-      parts.push(new RoofSteelPart('${s.id}/post/${i + 1}', 'Post ${i + 1}', "post", section,
+      parts.push(RoofSteelPart('${s.id}/post/${i + 1}', 'Post ${i + 1}', "post", section,
         at(centre + (forward ? web / 2 : -web / 2), 0), out, up, s.height));
     }
     final levels = [0.0];
@@ -40,15 +40,17 @@ class ServiceFrameSteel {
     levels.push(s.height - web);
     for (row => z in levels) {
       for (i in 1...posts.length) {
-        final left = posts[i - 1] + web / 2, right = posts[i] - web / 2;
-        parts.push(new RoofSteelPart('${s.id}/rail/${row + 1}/$i', 'Rail ${row + 1}.$i', "rail", section,
+        final left = posts[i - 1] + web / 2;
+        final right = posts[i] - web / 2;
+        parts.push(RoofSteelPart('${s.id}/rail/${row + 1}/$i', 'Rail ${row + 1}.$i', "rail", section,
           at(forward ? left : right, z), out, along, right - left));
       }
     }
   }
 
   static function centres(run:Float, web:Float, spacing:Float):Array<Float> {
-    final clear = run - web, bays = Math.max(1, Math.ceil(clear / spacing - 0.000001)).toInt();
+    final clear = run - web;
+    final bays = Math.max(1, Math.ceil(clear / spacing - 0.000001)).toInt();
     return [for (i in 0...bays + 1) web / 2 + clear * i / bays];
   }
 
@@ -97,7 +99,7 @@ class ServiceFrameSteel {
       if (z < floor) return Err('Rails on service frame #${spec.id} overlap or are out of order');
       floor = z + section.depth;
     }
-    return Ok(new ServiceFrameSteel(spec, section));
+    return Ok(ServiceFrameSteel(spec, section));
   }
 
   public static function check(building:Building):Result<Void, String> {
@@ -109,6 +111,6 @@ class ServiceFrameSteel {
   public static function resolve(building:Building):Array<ServiceFrameSteel>
     return [for (spec in building.serviceFrames) switch build(spec) {
       case Ok(steel): steel;
-      case Err(error): throw new Exception(error);
+      case Err(error): throw Exception(error);
     }];
 }

@@ -7,16 +7,11 @@ package processkit.foam;
     diffusion, axial wire temperature, dwell duration or phase-change fronts.
     A coefficient inferred from electrical input alone is not a calibration. */
 class WireFoamThermalModel {
-  public final conductancePerLength:Float;
-  public final cuttingOnsetCelsius:Float;
-  public final assumed:Bool;
 
-  public function new(conductancePerLength:Float, cuttingOnsetCelsius:Float, assumed:Bool = true) {
+  public function new(public final conductancePerLength:Float, public final cuttingOnsetCelsius:Float,
+      public final assumed:Bool = true) {
     if (!Math.isFinite(conductancePerLength) || conductancePerLength <= 0 || !Math.isFinite(cuttingOnsetCelsius))
       throw "Foam heat transfer needs positive finite conductance and a cutting onset";
-    this.conductancePerLength = conductancePerLength;
-    this.cuttingOnsetCelsius = cuttingOnsetCelsius;
-    this.assumed = assumed;
   }
 
   /** Total heat delivered to the foam reservoir, W/m, including preheating. */
@@ -45,7 +40,7 @@ class WireFoamThermalModel {
     }
     if (wireCelsius <= ambient || immersedLength <= 0 || foamWatts <= 0 || cuttingOnsetCelsius <= ambient)
       throw "Foam heat calibration needs positive independently measured heat and contact length";
-    return new WireFoamThermalModel(foamWatts / immersedLength / (wireCelsius - ambient), cuttingOnsetCelsius, false);
+    return WireFoamThermalModel(foamWatts / immersedLength / (wireCelsius - ambient), cuttingOnsetCelsius, false);
   }
 
   static function checked(value:Float):Float {

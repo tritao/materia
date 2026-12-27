@@ -18,8 +18,11 @@ typedef WireFinding = {
  **/
 class WireOps {
   public static function validate(ops:ReadonlyArray<ToolpathOp>, setups:Array<Setup>):Array<WireFinding> {
-    var setup = setups[0], previous:Null<RuledGeometry.StationPoints> = null, toolLength = 0.0, depositing = false;
-    var findings:Array<WireFinding> = [];
+    var setup = setups[0];
+    var previous:Null<RuledGeometry.StationPoints> = null;
+    var toolLength = 0.0;
+    var depositing = false;
+    final findings:Array<WireFinding> = [];
     for (index in 0...ops.length) {
       switch ops[index] {
         case SetSetup(id, _):
@@ -37,25 +40,26 @@ class WireOps {
           try {
             switch geometry {
               case Ruled(a, b):
-                var frame = setup.wireFrame;
+                final frame = setup.wireFrame;
                 if (frame == null) throw "Ruled motion needs a wire frame in its setup";
                 if (depositing) throw "Wire motion cannot deposit filament";
                 if (toolLength != 0) throw "Wire motion does not use a tool-length offset";
-                var total = RuledGeometry.length(geometry);
-                var start = RuledGeometry.pointsAt(geometry, 0), end = RuledGeometry.pointsAt(geometry, total);
+                final total = RuledGeometry.length(geometry);
+                final start = RuledGeometry.pointsAt(geometry, 0);
+                final end = RuledGeometry.pointsAt(geometry, total);
                 for (p in [start.a, end.a]) {
                   if (Math.abs(p.z - frame.stationA) > 1e-12) throw "Side A is outside station plane A";
                 }
                 for (p in [start.b, end.b]) {
                   if (Math.abs(p.z - frame.stationB) > 1e-12) throw "Side B is outside station plane B";
                 }
-                var machineMove = switch ops[index] {
+                final machineMove = switch ops[index] {
                   case MachineMove(_, _, _, _, _):
                     true;
                   case _:
                     false;
                 };
-                var physicalStart = {
+                final physicalStart = {
                   a: physical(frame, setup.workOrigin, start.a, machineMove),
                   b: physical(frame, setup.workOrigin, start.b, machineMove)
                 };
@@ -84,7 +88,7 @@ class WireOps {
                 previous = null;
             }
           } catch (error:Exception) {
-            var source = span.operationId == null ? 'G-code line ${span.line}' : 'CAM operation ${span.operationId}';
+            final source = span.operationId == null ? 'G-code line ${span.line}' : 'CAM operation ${span.operationId}';
             throw 'wire path op $index ($source): $error';
           }
         case _:
@@ -94,7 +98,7 @@ class WireOps {
   }
 
   static function physical(frame:WireFrame, origin:Vec3, point:Vec3, machine:Bool):Vec3 {
-    var q = frame.point(point);
-    return machine ? q : new Vec3(q.x + origin.x, q.y + origin.y, q.z + origin.z);
+    final q = frame.point(point);
+    return machine ? q : Vec3(q.x + origin.x, q.y + origin.y, q.z + origin.z);
   }
 }

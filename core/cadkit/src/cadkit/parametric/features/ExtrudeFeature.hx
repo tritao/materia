@@ -15,7 +15,6 @@ import std.collections.ReadonlyArray;
 
 /** Sweeps a face or wire feature by a translation vector, with optional wall draft angle (radians). */
 class ExtrudeFeature extends Feature {
-  public final source:Feature;
   public var x:Parameter {
     get return parameter("extrude.x");
   }
@@ -29,33 +28,28 @@ class ExtrudeFeature extends Feature {
   public var draft:Parameter {
     get return parameter("extrude.draft");
   }
-  public final reversed:Bool;
-  public final symmetric:Bool;
 
-  public function new(source:Feature,
+  public function new(public final source:Feature,
       xValue:Float,
       yValue:Float,
       zValue:Float,
       amountValue:Null<Float> = null,
-      reversed:Bool = false,
-      symmetric:Bool = false,
+      public final reversed:Bool = false,
+      public final symmetric:Bool = false,
       draftAngle:Float = 0.0) {
     super();
-    this.source = source;
-    this.reversed = reversed;
-    this.symmetric = symmetric;
     // Components may be zero; the native operation rejects only a zero vector.
-    new Parameter(this, "extrude.x", xValue, -1.0e300);
-    new Parameter(this, "extrude.y", yValue, -1.0e300);
-    new Parameter(this, "extrude.z", zValue, -1.0e300);
-    amount = amountValue == null ? null : new Parameter(this,
+    Parameter(this, "extrude.x", xValue, -1.0e300);
+    Parameter(this, "extrude.y", yValue, -1.0e300);
+    Parameter(this, "extrude.z", zValue, -1.0e300);
+    amount = amountValue == null ? null : Parameter(this,
       "extrude.amount",
       amountValue,
       0,
       false,
       Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    new Parameter(this,
+    Parameter(this,
       "extrude.draft",
       draftAngle,
       -Math.PI * 0.47,
@@ -70,8 +64,8 @@ class ExtrudeFeature extends Feature {
       reversed:Bool = false,
       symmetric:Bool = false,
       draftAngle:Float = 0.0):ExtrudeFeature {
-    var unit = direction.normalized();
-    return new ExtrudeFeature(source, unit.x, unit.y, unit.z, amount, reversed, symmetric, draftAngle);
+    final unit = direction.normalized();
+    return ExtrudeFeature(source, unit.x, unit.y, unit.z, amount, reversed, symmetric, draftAngle);
   }
 
   override public function serializationType():String {
@@ -91,7 +85,7 @@ class ExtrudeFeature extends Feature {
     final baseOp:Operation = if (amount == null) {
       srcShape.extrudeOperation(Geometry.vec3(x.value, y.value, z.value));
     } else {
-      final direction = new Vector(x.value, y.value, z.value).normalized();
+      final direction = Vector(x.value, y.value, z.value).normalized();
       final sign = reversed ? -1 : 1;
       final delta = direction.scale(amount.value * sign);
       if (!symmetric) {
@@ -104,10 +98,11 @@ class ExtrudeFeature extends Feature {
     if (Math.abs(draftRad) <= 1e-9) return EvaluationResult.fromOperation(baseOp);
 
     final pull = amount == null
-      ? new Vector(x.value, y.value, z.value).normalized()
-      : new Vector(x.value, y.value, z.value).normalized().scale(reversed ? -1.0 : 1.0);
+      ? Vector(x.value, y.value, z.value).normalized()
+      : Vector(x.value, y.value, z.value).normalized().scale(reversed ? -1.0 : 1.0);
     final srcBounds = srcShape.bounds();
-    final lo = srcBounds.get_min(), hi = srcBounds.get_max();
+    final lo = srcBounds.get_min();
+    final hi = srcBounds.get_max();
     final cx = (lo.get_x() + hi.get_x()) * 0.5;
     final cy = (lo.get_y() + hi.get_y()) * 0.5;
     final cz = (lo.get_z() + hi.get_z()) * 0.5;
@@ -141,7 +136,7 @@ class ExtrudeFeature extends Feature {
         break;
       }
       try {
-        final nextOp = new Operation(CadKit.draftOperationChecked(target.borrowHandle(), wallFace.borrowHandle(),
+        final nextOp = Operation(CadKit.draftOperationChecked(target.borrowHandle(), wallFace.borrowHandle(),
           pull.native(), neutralOffset, draftRad), [currentShape]);
         wallFace.close();
         solid?.close();

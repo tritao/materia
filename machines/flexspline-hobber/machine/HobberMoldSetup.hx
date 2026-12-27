@@ -18,14 +18,15 @@ enum HobberMoldCasting:String {
 class HobberMoldSetup {
   public static function document(foundation:MineralFoundation,
       casting:HobberMoldCasting = HobberMoldCasting.Plinth):ToolingDocument {
-    var sourceId = "hobber-" + casting.rawValue;
-    var input = FoundationToolingAdapter.snapshot(foundation, sourceId, 1);
-    var column = casting == HobberMoldCasting.Column;
-    var height = foundation.body.parameterNumber("height"), depth = foundation.body.parameterNumber("depth");
+    final sourceId = "hobber-" + casting.rawValue;
+    final input = FoundationToolingAdapter.snapshot(foundation, sourceId, 1);
+    final column = casting == HobberMoldCasting.Column;
+    final height = foundation.body.parameterNumber("height");
+    final depth = foundation.body.parameterNumber("depth");
     // The rail faces lie on source +Y in the column; the underside core openings run along
     // mold Y in that orientation rather than along the plinth's mold Z.
-    var serviceOpeningAxis:Null<WithdrawalAxis> = column ? WithdrawalAxis.Y : null;
-    var recipe = CastingShopRecipe.tooling(
+    final serviceOpeningAxis:Null<WithdrawalAxis> = column ? WithdrawalAxis.Y : null;
+    final recipe = CastingShopRecipe.tooling(
       sourceId + "-panel-eps-review",
       // Pour mounting faces toward the bed: the existing source threads are
       // reached through dry datum posts, rather than submerged cross-carriers.

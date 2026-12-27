@@ -17,11 +17,13 @@ class PortInterfaces {
       case [PushIn(_), PushIn(_)]:
         (first == second);
       case [Thread(a), Thread(b)]:
-        var aMale = a.endsWith("-M"), aFemale = a.endsWith("-F");
-        var bMale = b.endsWith("-M"), bFemale = b.endsWith("-F");
+        final aMale = a.endsWith("-M");
+        final aFemale = a.endsWith("-F");
+        final bMale = b.endsWith("-M");
+        final bFemale = b.endsWith("-F");
         if ((aMale || aFemale) && (bMale || bFemale)) {
-          var aBase = a.removeSuffix(aMale ? "-M" : "-F");
-          var bBase = b.removeSuffix(bMale ? "-M" : "-F");
+          final aBase = a.removeSuffix(aMale ? "-M" : "-F");
+          final bBase = b.removeSuffix(bMale ? "-M" : "-F");
           aBase == bBase && ((aMale && bFemale) || (aFemale && bMale));
         } else {
           (first == second);

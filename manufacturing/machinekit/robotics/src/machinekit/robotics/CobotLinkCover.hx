@@ -9,10 +9,8 @@ import materia.assembly.AssemblyFrames;
 class CobotLinkCover extends MachineComponent {
   public static inline final GAP:Float = 0.25;
   public static inline final THICKNESS:Float = 2;
-  public final length:Float;
-  public final width:Float;
-  public final gasket:Bool;
-  public function new(drawing:String, length:Float, width:Float, gasket:Bool = false) {
+  public function new(drawing:String, public final length:Float, public final width:Float,
+      public final gasket:Bool = false) {
     if (!Math.isFinite(length) || !Math.isFinite(width)
       || length < 40 || width < 30) {
       throw "Link service cover has no room for its opening and four fasteners";
@@ -21,12 +19,9 @@ class CobotLinkCover extends MachineComponent {
       gasket ? "Arm service-cover gasket" : "Removable arm service cover",
       gasket ? "nitrile rubber NBR" : "aluminium 6061",
       true);
-    this.length = length;
-    this.width = width;
-    this.gasket = gasket;
     declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make(gasket ? "gasket cutting" : "CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(machinekit.component.ProcurementIntent(Make(gasket ? "gasket cutting" : "CNC machining")));
+    addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("back", Mount, AssemblyFrames.axial(0, 0, 0));
     var index = 1;
@@ -38,7 +33,7 @@ class CobotLinkCover extends MachineComponent {
   public static function boltPoints(length:Float, width:Float):Array<Vector> return [for (x in [-1, 1]) for (y in [
     -1,
     1
-  ]) new Vector(x * (length / 2 - 4),
+  ]) Vector(x * (length / 2 - 4),
     y * (width / 2 - 4),
     0)];
   override public function revisionFingerprint():Null<String> {
@@ -54,9 +49,11 @@ class CobotLinkCover extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body = b.label(CobotArmLink.recordRoundedPlate(b, length, width, gasket ? GAP : THICKNESS, 4, gasket ? 0 : GAP),
+    final body = b.label(CobotArmLink.recordRoundedPlate(b, length, width, gasket ? GAP : THICKNESS, 4,
+      gasket ? 0 : GAP),
       gasket ? "Gasket" : "Cover");
-    var cuts:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final cuts:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     if (gasket) {
       cuts.push(CobotArmLink.recordRoundedPlate(b, length - 16 + 0.4, width - 16 + 0.4, GAP + 0.2, 3, -0.1));
       labels.push("Opening");

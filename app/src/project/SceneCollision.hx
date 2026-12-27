@@ -21,21 +21,16 @@ import spatialkit.Transform3;
 class SceneCollisionPair {
   /** Scene object ids, in a stable order. */
   public final a:String;
-  public final b:String;
   /** Signed distance in metres: negative is penetration depth. */
   public final distance:Float;
   /** The closest points, in world metres (on `a`, then on `b`). */
   public final pointA:Array<Float>;
-  public final pointB:Array<Float>;
-  final overlapping:Bool;
 
-  public function new(a:String, b:String, distance:Float, pointA:Array<Float>, pointB:Array<Float>, overlapping:Bool) {
+  public function new(a:String, public final b:String, distance:Float, pointA:Array<Float>,
+      public final pointB:Array<Float>, final overlapping:Bool) {
     this.a = a;
-    this.b = b;
     this.distance = distance;
     this.pointA = pointA;
-    this.pointB = pointB;
-    this.overlapping = overlapping;
   }
 
   /** Overlapping by more than the contact tolerance; resting or flush objects are only touching. */
@@ -67,7 +62,6 @@ class SceneCollision implements std.Disposable {
   /** How many times the world was built; a pose-only change must not add one. */
   public private(set) var builds:Int = 0;
 
-  final makeWorld:() -> CollisionWorld;
   var world:Null<CollisionWorld> = null;
   var build:Null<CollisionBuild> = null;
   var contentKey:Null<String> = null;
@@ -83,9 +77,8 @@ class SceneCollision implements std.Disposable {
   var queried:Array<SceneCollisionPair> = [];
 
   /** `makeWorld` gives an empty world (a `NativeCollisionWorld`). */
-  public function new(makeWorld:() -> CollisionWorld) {
+  public function new(final makeWorld:() -> CollisionWorld) {
     if (makeWorld == null) throw "Scene collision needs a world";
-    this.makeWorld = makeWorld;
   }
 
   /**
@@ -102,12 +95,12 @@ class SceneCollision implements std.Disposable {
       posesRevision:Int = 0):Array<SceneCollisionPair> {
     if (!Math.isFinite(near) || near < 0) throw "The near distance must be finite and nonnegative";
     if (!Math.isFinite(contact) || contact < 0) throw "The contact tolerance must be finite and nonnegative";
-    var revision = scene.revision + ":" + contact + (poses == null ? "" : ":sim" + posesRevision);
+    final revision = scene.revision + ":" + contact + (poses == null ? "" : ":sim" + posesRevision);
     if (revision == queriedRevision && near == queriedNear) return queried;
-    var generation = project == null ? -1 : project.generation;
+    final generation = project == null ? -1 : project.generation;
     if (contentKey == null || contentScene != scene || contentRevision != scene.contentRevision
       || contentProject != project || contentGeneration != generation) {
-      var key = keyOf(scene, project);
+      final key = keyOf(scene, project);
       if (key != contentKey) rebuild(scene, project, key);
       contentScene = scene;
       contentRevision = scene.contentRevision;
@@ -126,12 +119,13 @@ class SceneCollision implements std.Disposable {
    */
   public static function summary(pairs:Array<SceneCollisionPair>, name:(String) -> String):Null<String> {
     if (pairs.length == 0) return null;
-    var colliding = [for (pair in pairs) if (pair.colliding()) pair].length, near = pairs.length - colliding;
-    var counts:Array<String> = [];
+    final colliding = [for (pair in pairs) if (pair.colliding()) pair].length;
+    final near = pairs.length - colliding;
+    final counts:Array<String> = [];
     if (colliding > 0) counts.push(colliding + (colliding == 1 ? " collision" : " collisions"));
     if (near > 0) counts.push(near + " near");
-    var closest = pairs[0];
-    var millimetres = Math.fround(Math.abs(closest.distance) * 10000.0) / 10.0;
+    final closest = pairs[0];
+    final millimetres = Math.fround(Math.abs(closest.distance) * 10000.0) / 10.0;
     return counts.join(", ") + " · " + name(closest.a)
       + " / " + name(closest.b) + " " + millimetres + (closest.colliding() ? " mm deep" : " mm apart");
   }
@@ -146,10 +140,10 @@ class SceneCollision implements std.Disposable {
 
   /** What the world is built from; poses are left out on purpose. */
   static function keyOf(scene:EditorScene, project:Null<ProjectDocumentSession>):String {
-    var parts:Array<String> = [];
+    final parts:Array<String> = [];
     if (project != null) {
-      var open:ProjectDocumentSession = project;
-      var assembly = open.projectAssemblyDefinition;
+      final open:ProjectDocumentSession = project;
+      final assembly = open.projectAssemblyDefinition;
       if (assembly != null
         && open.projectPhysical != null) {
         parts.push('assembly:${open.generation}:${assembly.occurrences.length}');
@@ -157,7 +151,7 @@ class SceneCollision implements std.Disposable {
     }
     for (item in scene.items()) {
       if (item.collisionEnabled) {
-        var bounds = scene.isCadPart(item.id) ? scene.cadSession(item.id).collisionBounds : null;
+        final bounds = scene.isCadPart(item.id) ? scene.cadSession(item.id).collisionBounds : null;
         parts.push(item.id + "|" + item.kind + "|" + item.width + "|" + item.height + "|" + item.depth + (bounds
           == null ? "" : "|" + bounds.center.x + "," + bounds.center.y + ","
           + bounds.center.z + "," + bounds.halfExtents.x + "," + bounds.halfExtents.y + "," + bounds.halfExtents.z));
@@ -168,15 +162,15 @@ class SceneCollision implements std.Disposable {
 
   function rebuild(scene:EditorScene, project:Null<ProjectDocumentSession>, key:String):Void {
     world?.dispose();
-    var description = new CollisionDescription();
+    final description = CollisionDescription();
     bodyObjects = [];
     bodyCentres = [];
-    var assemblyObjects = describeAssembly(description, scene, project);
+    final assemblyObjects = describeAssembly(description, scene, project);
     for (item in scene.items()) {
       if (item.collisionEnabled
         && !assemblyObjects.exists(item.id) && scene.hasCollisionBody(item.id)) {
-        var box = boxOf(scene, item);
-        var body = description.addBody(item.id, 0, false, posed(item, null));
+        final box = boxOf(scene, item);
+        final body = description.addBody(item.id, 0, false, posed(item, null));
         description.addObject(item.id,
           body,
           Transform3.fromTranslation(box.offset[0], box.offset[1], box.offset[2]),
@@ -187,7 +181,7 @@ class SceneCollision implements std.Disposable {
         bodyCentres.push(null);
       }
     }
-    var created = makeWorld();
+    final created = makeWorld();
     build = description.build(created);
     world = created;
     contentKey = key;
@@ -200,31 +194,32 @@ class SceneCollision implements std.Disposable {
    */
   function describeAssembly(description:CollisionDescription,
       scene:EditorScene, project:Null<ProjectDocumentSession>):Map<String, Bool> {
-    var described = new Map<String, Bool>();
+    final described = Map<String, Bool>();
     if (project == null) return described;
-    var open:ProjectDocumentSession = project;
-    var assembly = open.projectAssemblyDefinition, physical = open.projectPhysical;
+    final open:ProjectDocumentSession = project;
+    final assembly = open.projectAssemblyDefinition;
+    final physical = open.projectPhysical;
     if (assembly == null || physical == null) return described;
-    var flat = AssemblyDefinitionFlattener.flattenView(assembly);
-    var scale = physical.metresPerUnit;
-    var designed = new AssemblyState(assembly);
-    var components = new Map<String, AssemblyComponentDefinition>();
+    final flat = AssemblyDefinitionFlattener.flattenView(assembly);
+    final scale = physical.metresPerUnit;
+    final designed = AssemblyState(assembly);
+    final components = Map<String, AssemblyComponentDefinition>();
     for (component in flat.definitions) components.set(component.id, component);
-    var parts = new Map<String, materia.assembly.AssemblyPhysical.AssemblyPhysicalPart>();
+    final parts = Map<String, materia.assembly.AssemblyPhysical.AssemblyPhysicalPart>();
     for (part in physical.parts) parts.set(part.id, part);
-    var bodyOf = new Map<String, Int>();
+    final bodyOf = Map<String, Int>();
     for (occurrence in flat.occurrences) {
-      var id = open.assemblySceneId(occurrence.id);
-      var item = scene.object(id);
+      final id = open.assemblySceneId(occurrence.id);
+      final item = scene.object(id);
       if (item == null || !item.collisionEnabled) continue;
-      var component = components.get(occurrence.definition);
+      final component = components.get(occurrence.definition);
       if (component == null) continue;
-      var pieces = materia.assembly.AssemblyPhysical.collisionPieces(occurrence.id,
+      final pieces = materia.assembly.AssemblyPhysical.collisionPieces(occurrence.id,
         component,
         parts.get(occurrence.definition));
       if (pieces.length == 0) continue;
-      var frame = designed.worldPose(occurrence.id);
-      var body = description.addBody(id, 0, false, AssemblyFrames.toTransform(frame, scale));
+      final frame = designed.worldPose(occurrence.id);
+      final body = description.addBody(id, 0, false, AssemblyFrames.toTransform(frame, scale));
       for (index in 0...pieces.length) {
         description.addObject('$id#$index',
           body,
@@ -233,7 +228,7 @@ class SceneCollision implements std.Disposable {
           0.0,
           "assembly hull");
       }
-      var centre = open.assemblyPreviewCenter(occurrence.definition);
+      final centre = open.assemblyPreviewCenter(occurrence.definition);
       if (centre == null) throw 'Assembly component "${occurrence.definition}" has no preview centre';
       bodyObjects.push(id);
       bodyCentres.push([for (value in centre) value * scale]);
@@ -241,15 +236,15 @@ class SceneCollision implements std.Disposable {
       described.set(id, true);
     }
     // CL-D3: one rigid body never collides with itself, nor with the bodies one moving joint away.
-    var rigid = AssemblyBodies.of(flat);
-    var members = new Map<String, Array<Int>>();
+    final rigid = AssemblyBodies.of(flat);
+    final members = Map<String, Array<Int>>();
     for (group in rigid) members.set(group.id, [for (id in group.occurrences) if (bodyOf.exists(id)) bodyOf.get(id)]);
     function membersOf(group:String):Array<Int> {
-      var found = members.get(group);
+      final found = members.get(group);
       return found ?? [];
     }
     for (group in rigid) {
-      var mine = membersOf(group.id);
+      final mine = membersOf(group.id);
       for (i in 0...mine.length) {
         for (j in i + 1...mine.length) {
           description.setBodyRule(mine[i],
@@ -259,7 +254,7 @@ class SceneCollision implements std.Disposable {
         }
       }
       // A body's parent is named by its root occurrence, which is the parent group's id.
-      var parent = group.parent;
+      final parent = group.parent;
       if (parent != null) {
         for (x in mine) {
           for (y in membersOf(parent)) {
@@ -271,7 +266,7 @@ class SceneCollision implements std.Disposable {
         }
       }
     }
-    var all = [for (id in bodyOf) id];
+    final all = [for (id in bodyOf) id];
     if (all.length > 1) description.addArticulation("assembly", all, "as designed");
     return described;
   }
@@ -281,39 +276,41 @@ class SceneCollision implements std.Disposable {
       near:Float,
       contact:Float,
       poses:Null<Array<SimulationPoseVisual>>):Array<SceneCollisionPair> {
-    var current = world, built = build;
+    final current = world;
+    final built = build;
     if (current == null || built == null || bodyObjects.length == 0) return [];
-    var items = new Map<String, EditorSceneObject>();
+    final items = Map<String, EditorSceneObject>();
     for (item in scene.items()) items.set(item.id, item);
-    var simulated = new Map<String, SimulationPoseVisual>();
+    final simulated = Map<String, SimulationPoseVisual>();
     if (poses != null) {
       for (pose in poses) simulated.set(pose.id, pose);
     }
     for (index in 0...bodyObjects.length) {
-      var item = items.get(bodyObjects[index]);
+      final item = items.get(bodyObjects[index]);
       if (item == null) throw 'Scene object "${bodyObjects[index]}" vanished without a rebuild';
-      var live = simulated.get(item.id);
+      final live = simulated.get(item.id);
       current.setBodyPose(built.bodies[index],
         live == null ? posed(item, bodyCentres[index]) : placed(live.position, live.rotation, bodyCentres[index]));
     }
-    var closest = new Map<String, SceneCollisionPair>();
+    final closest = Map<String, SceneCollisionPair>();
     for (found in current.distances(near)) {
-      var a = bodyObjects[built.bodyOf(found.bodyA)], b = bodyObjects[built.bodyOf(found.bodyB)];
-      var swap = a > b;
-      var key = swap ? b + "\n" + a : a + "\n" + b;
-      var known = closest.get(key);
+      final a = bodyObjects[built.bodyOf(found.bodyA)];
+      final b = bodyObjects[built.bodyOf(found.bodyB)];
+      final swap = a > b;
+      final key = swap ? b + "\n" + a : a + "\n" + b;
+      final known = closest.get(key);
       if (known != null && known.distance <= found.distance) continue;
-      var overlapping = found.distance < -contact;
+      final overlapping = found.distance < -contact;
       closest.set(key,
-        swap ? new SceneCollisionPair(b,
-        a, found.distance, found.pointB, found.pointA, overlapping) : new SceneCollisionPair(a,
+        swap ? SceneCollisionPair(b,
+        a, found.distance, found.pointB, found.pointA, overlapping) : SceneCollisionPair(a,
         b,
         found.distance,
         found.pointA,
         found.pointB,
         overlapping));
     }
-    var result = [for (pair in closest) pair];
+    final result = [for (pair in closest) pair];
     result.sort((x, y) -> x.distance < y.distance ? -1 : x.distance > y.distance ? 1 : std.Comparison.compare(x.a + x.b,
       y.a + y.b));
     return result;
@@ -333,10 +330,10 @@ class SceneCollision implements std.Disposable {
 
   /** A geometry-centred pose as the body's pose (less the preview centre, for an assembly occurrence). */
   static function placed(position:Array<Float>, rotation:Null<Array<Float>>, centre:Null<Array<Float>>):Transform3 {
-    var r = rotation ?? [0.0, 0.0, 0.0, 1.0];
-    if (centre == null) return new Transform3(position[0], position[1], position[2], r[0], r[1], r[2], r[3]);
-    var offset = ApplicationSimulation.rotateOffset(centre[0], centre[1], centre[2], rotation);
-    return new Transform3(position[0] - offset[0],
+    final r = rotation ?? [0.0, 0.0, 0.0, 1.0];
+    if (centre == null) return Transform3(position[0], position[1], position[2], r[0], r[1], r[2], r[3]);
+    final offset = ApplicationSimulation.rotateOffset(centre[0], centre[1], centre[2], rotation);
+    return Transform3(position[0] - offset[0],
       position[1] - offset[1],
       position[2] - offset[2],
       r[0],
@@ -353,7 +350,7 @@ class SceneCollision implements std.Disposable {
         half: [item.width / 2.0, item.height / 2.0, item.depth / 2.0]
       };
     }
-    var bounds = scene.cadSession(item.id).collisionBounds;
+    final bounds = scene.cadSession(item.id).collisionBounds;
     if (bounds == null) throw "CAD collision bounds are unavailable for: " + item.id;
     return {
       offset: [bounds.center.x, bounds.center.y, bounds.center.z],

@@ -6,23 +6,14 @@ import cadkit.solve.SparseRow;
 
 /** A part's diagnosis (`ConstraintDiagnosis`) and its witness pose (plan decision CS-D6). */
 class SketchPartDiagnosis {
-  final layout:SketchLayout;
-  final equations:SketchEquations;
-  final partition:SketchPartition;
-  final solver:SketchPartSolver;
 
-  public function new(layout:SketchLayout, equations:SketchEquations, partition:SketchPartition,
-      solver:SketchPartSolver) {
-    this.layout = layout;
-    this.equations = equations;
-    this.partition = partition;
-    this.solver = solver;
-  }
+  public function new(final layout:SketchLayout, final equations:SketchEquations, final partition:SketchPartition,
+      final solver:SketchPartSolver) {}
 
   /** Local Jacobian rows of `part` at `at`, reused across `diagnose` and `freeVariables` when the pose is the same. */
   public function localRows(at:Array<Float>, part:SketchPart, rowCount:Int):Array<SparseRow> {
-    var rowData = solver.rows(at, part, rowCount);
-    var local:Array<SparseRow> = [];
+    final rowData = solver.rows(at, part, rowCount);
+    final local:Array<SparseRow> = [];
     local.reserve(rowData.length);
     for (row in rowData) local.push(partition.localEntries(row, part));
     return local;
@@ -35,9 +26,9 @@ class SketchPartDiagnosis {
    */
   public function diagnose(at:Array<Float>, part:SketchPart, set:SketchResidualSet,
       ?rows:RowStructure, ?precomputed:Array<SparseRow>):DiagnosisReport {
-    var local = precomputed ?? localRows(at, part, set.values.length);
-    var satisfiedWithin = layout.solveTolerance * 10;
-    var scaled:Array<Float> = [];
+    final local = precomputed ?? localRows(at, part, set.values.length);
+    final satisfiedWithin = layout.solveTolerance * 10;
+    final scaled:Array<Float> = [];
     scaled.reserve(set.values.length);
     for (value in set.values) scaled.push(value / satisfiedWithin);
     return ConstraintDiagnosis.diagnoseSparse(local, part.variables.length, set.owners, scaled,
@@ -50,8 +41,9 @@ class SketchPartDiagnosis {
    */
   public function freeVariables(at:Array<Float>, part:SketchPart, set:SketchResidualSet,
       ?rows:RowStructure, ?precomputed:Array<SparseRow>):Array<Int> {
-    var local = precomputed ?? localRows(at, part, set.values.length);
-    var freedom = ConstraintDiagnosis.freedom(local, part.variables.length, layout.sketch.settings.rankTolerance, rows);
+    final local = precomputed ?? localRows(at, part, set.values.length);
+    final freedom = ConstraintDiagnosis.freedom(local, part.variables.length, layout.sketch.settings.rankTolerance,
+      rows);
     return [for (index in 0...part.variables.length) if (freedom[index] > ConstraintDiagnosis.FREE_TOLERANCE)
       part.variables[index]];
   }
@@ -62,13 +54,13 @@ class SketchPartDiagnosis {
     structure stands. Null if the row count does not match `rows`.
    */
   public function structuralRows(part:SketchPart, rows:Int):Null<RowStructure> {
-    var rowVariables:Array<Array<Int>> = [];
+    final rowVariables:Array<Array<Int>> = [];
     for (index in part.constraints) {
       for (_ in 0...SketchEquations.rowCount(layout.constraintList[index].kind))
         rowVariables.push(partition.references[index]);
     }
     if (rowVariables.length != rows) return null;
-    return ConstraintDiagnosis.rowGraph([for (list in rowVariables) new SparseRow(index: list,
+    return ConstraintDiagnosis.rowGraph([for (list in rowVariables) SparseRow(index: list,
       value: [for (_ in list) 1.0])]);
   }
 
@@ -81,16 +73,16 @@ class SketchPartDiagnosis {
    */
   public function witnessPose(x:Array<Float>, part:SketchPart):Null<Array<Float>> {
     var seed = 20260930;
-    var trial = x.copy();
+    final trial = x.copy();
     for (variable in part.variables) {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
       trial[variable] += (seed / 0x7fffffff - 0.5) * 0.02 * layout.variableScale(variable);
     }
     for (entity in layout.sketch.entities()) {
-      var r = layout.radiusIndex.get(entity.id);
+      final r = layout.radiusIndex.get(entity.id);
       if (r != null && partition.partOf(r) == part.id) trial[r] = Math.max(trial[r], 0.5 * x[r]);
     }
-    var solved = solver.solve(trial, part, true, false);
+    final solved = solver.solve(trial, part, true, false);
     return solved.norm <= layout.solveTolerance ? solved.x : null;
   }
 }

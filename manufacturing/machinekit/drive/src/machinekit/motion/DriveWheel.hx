@@ -15,11 +15,6 @@ import materia.assembly.AssemblyFrames;
  * floor contact is `radius` from the axle.
  */
 class DriveWheel extends MachineComponent {
-  public final diameter:Float;
-  public final width:Float;
-  public final boreDiameter:Float;
-  public final hubDiameter:Float;
-  public final hubLength:Float;
   public var radius:Float {
     get return diameter / 2;
   }
@@ -28,7 +23,8 @@ class DriveWheel extends MachineComponent {
   static inline final DISH_DEPTH:Float = 3;
   static inline final TREAD_RING:Float = 12;
 
-  public function new(diameter:Float, width:Float, boreDiameter:Float, hubDiameter:Float, hubLength:Float) {
+  public function new(public final diameter:Float, public final width:Float, public final boreDiameter:Float,
+      public final hubDiameter:Float, public final hubLength:Float) {
     for (value in [diameter, width,
       boreDiameter, hubDiameter, hubLength]) {
       if (!Math.isFinite(value)) throw "Drive wheel dimensions must be finite";
@@ -38,26 +34,21 @@ class DriveWheel extends MachineComponent {
       >= 0)) {
       throw "Drive wheel needs a bore inside its hub, the hub inside its tread, and a positive width";
     }
-    var text = 'D${Dimension.format(diameter)}-W${Dimension.format(width)}-B${Dimension.format(boreDiameter)}';
+    final text = 'D${Dimension.format(diameter)}-W${Dimension.format(width)}-B${Dimension.format(boreDiameter)}';
     super('DRIVE-WHEEL-$text-H${Dimension.format(hubDiameter)}x${Dimension.format(hubLength)}',
       'Drive wheel, ${Dimension.format(diameter)} x ${Dimension.format(width)} mm, ${Dimension.format(boreDiameter)} mm bore',
       "polyurethane PU",
       true);
-    this.diameter = diameter;
-    this.width = width;
-    this.boreDiameter = boreDiameter;
-    this.hubDiameter = hubDiameter;
-    this.hubLength = hubLength;
     if (isExactly(DriveWheel))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("bore", Shaft, AssemblyFrames.axial(0, 0, 0));
     addConnector("centre", Axis, AssemblyFrames.axial(0, 0, hubLength + width / 2));
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.drive-wheel",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.motion.drive-wheel",
       [
         ComponentRecipeSupport.length("diameter", 150),
         ComponentRecipeSupport.length("width", 40),
@@ -65,7 +56,7 @@ class DriveWheel extends MachineComponent {
         ComponentRecipeSupport.length("hubDiameter", 40),
         ComponentRecipeSupport.length("hubLength", 10)
       ],
-      v -> new DriveWheel(v.number("diameter"),
+      v -> DriveWheel(v.number("diameter"),
       v.number("width"),
       v.number("boreDiameter"),
       v.number("hubDiameter"),
@@ -76,7 +67,7 @@ class DriveWheel extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return isExactly(DriveWheel) ? recipeType() : null;
 
-  override public function values():ComponentValues return new ComponentValues().setNumber("diameter",
+  override public function values():ComponentValues return ComponentValues().setNumber("diameter",
     diameter).setNumber("width",
     width).setNumber("boreDiameter",
     boreDiameter).setNumber("hubDiameter",
@@ -89,11 +80,11 @@ class DriveWheel extends MachineComponent {
   /** Turned: the hub and the tread, the outer face dished between the hub and the tread ring, on its bore; the envelope is solid. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var outer = hubLength + width,
-      r = diameter / 2,
-      hub = hubDiameter / 2,
-      inner = detail == Envelope ? 0.0 : boreDiameter / 2;
-    var section = new cadkit.parametric.recording.Outline(inner, 0);
+    final outer = hubLength + width;
+    final r = diameter / 2;
+    final hub = hubDiameter / 2;
+    final inner = detail == Envelope ? 0.0 : boreDiameter / 2;
+    final section = cadkit.parametric.recording.Outline(inner, 0);
     if (hubLength > 0) section.line(hub, 0).line(hub, hubLength);
     section.line(r, hubLength).to("tread", r, outer);
     if (detail != Envelope) {

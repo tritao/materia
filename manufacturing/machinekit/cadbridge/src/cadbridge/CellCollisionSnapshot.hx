@@ -31,15 +31,13 @@ typedef CellHullObservation = {
 
 /** Geometry and live poses collected once, before choosing a collision consumer. */
 class CellCollisionSnapshot {
-  public final controller:String;
-  public final root:Transform3;
   public final hulls:Array<CellHullObservation> = [];
   public final parts:Array<CellCadObservation> = [];
   final ignored:Array<String>;
-  final ids = new Map<String, Bool>();
-  final primaryLinks = new Map<String, Transform3>();
+  final ids = Map<String, Bool>();
+  final primaryLinks = Map<String, Transform3>();
   var observed:Null<kinematicskit.KinematicState> = null;
-  final physical = new Map<String, {points:Array<Float>, fixed:Bool}>();
+  final physical = Map<String, {points:Array<Float>, fixed:Bool}>();
 
   public static function observation(id:String,
       owner:CollisionOwner,
@@ -57,12 +55,10 @@ class CellCollisionSnapshot {
         geometry: geometry
       };
 
-  public function new(controller:String,
-      root:Transform3,
+  public function new(public final controller:String,
+      public final root:Transform3,
       ignored:Array<String>,
       ?observations:Array<CellHullObservation>) {
-    this.controller = controller;
-    this.root = root;
     this.ignored = ignored.copy();
     if (observations != null) {
       for (hull in observations) {
@@ -85,7 +81,7 @@ class CellCollisionSnapshot {
       ?toolMembers:Array<String>,
       ?state:kinematicskit.KinematicState):Void {
     if (poses.length != model.links.length) throw "Cell mechanism needs one current pose per link";
-    var compiled = robotkit.kinematics.RobotKinematics.compile(model);
+    final compiled = robotkit.kinematics.RobotKinematics.compile(model);
     if (owner == controller) {
       for (i in 0...poses.length) primaryLinks.set(model.links[i].id, poses[i]);
     }
@@ -99,8 +95,8 @@ class CellCollisionSnapshot {
       }
       observed = state.copy();
     }
-    var pieces = new Map<String, Array<RobotRuntimeLinkShape>>();
-    var members:Array<String> = [];
+    final pieces = Map<String, Array<RobotRuntimeLinkShape>>();
+    final members:Array<String> = [];
     for (hull in geometry) {
       if (!ignored.contains(hull.shape.name)) {
         if (hull.link < 0 || hull.link >= model.links.length) throw 'Cell hull "${hull.shape.name}" lost its link';
@@ -114,10 +110,10 @@ class CellCollisionSnapshot {
       }
     }
     for (member in members) {
-      var list = pieces.get(member);
+      final list = pieces.get(member);
       if (list == null || list.length == 0) throw "Observed CAD member lost its pieces";
-      var link = list[0].link;
-      var points:Array<Float> = [];
+      final link = list[0].link;
+      final points:Array<Float> = [];
       for (piece in list) {
         if (piece.link != link) throw 'Physical CAD member "$member" spans different mechanical links';
         for (point in robotkit.collision.CollisionClearance.placed(piece.shape.convexVertices(),
@@ -125,17 +121,17 @@ class CellCollisionSnapshot {
           points.push(point);
         }
       }
-      var fixed = compiled.bodyChain[compiled.bodyIndex(model.links[link].id)].length == 0;
+      final fixed = compiled.bodyChain[compiled.bodyIndex(model.links[link].id)].length == 0;
       if (ids.exists(member)) {
-        var first = physical.get(member);
+        final first = physical.get(member);
         if (first == null || !first.fixed || !fixed || !same(first.points,
           points)) {
           throw 'Cell occurrence "$member" has conflicting controller geometry or moving ownership';
         }
         // All pieces of a shared fixed occurrence remain one environment object set.
         for (piece in 0...list.length) {
-          var id = list.length == 1 ? member : '$member/piece$piece';
-          var world = robotkit.collision.CollisionClearance.placed(list[piece].shape.convexVertices(), poses[link]);
+          final id = list.length == 1 ? member : '$member/piece$piece';
+          final world = robotkit.collision.CollisionClearance.placed(list[piece].shape.convexVertices(), poses[link]);
           for (i in 0...hulls.length) {
             if (hulls[i].id == id) {
               hulls[i] = observation(id,
@@ -149,10 +145,10 @@ class CellCollisionSnapshot {
         }
         continue;
       }
-      var tool = toolMembers != null && toolMembers.contains(member);
-      var pose = owner == controller ? Transform3.identity() : root.inverse().compose(poses[link]);
+      final tool = toolMembers != null && toolMembers.contains(member);
+      final pose = owner == controller ? Transform3.identity() : root.inverse().compose(poses[link]);
       for (piece in 0...list.length) {
-        var id = list.length == 1 ? member : '$member/piece$piece';
+        final id = list.length == 1 ? member : '$member/piece$piece';
         add(observation(id,
           Mechanism(owner, model.links[link].id),
           list[piece].shape.convexVertices(),
@@ -180,7 +176,7 @@ class CellCollisionSnapshot {
     }
     var local = root.inverse().compose(worldPose);
     if (carrier != null) {
-      var frame = primaryLinks.get(carrier);
+      final frame = primaryLinks.get(carrier);
       if (frame == null) throw 'Object "$id" has unknown carrier "$carrier"';
       local = frame.inverse().compose(worldPose);
       owner = Held(controller, carrier);
@@ -228,17 +224,17 @@ class CellCollisionSnapshot {
 
   /** The same fixed cell geometry viewed from another robot parking pose. */
   public function at(root:Transform3):CellCollisionSnapshot {
-    var result = new CellCollisionSnapshot(controller, root, ignored);
+    final result = CellCollisionSnapshot(controller, root, ignored);
     for (part in parts) result.part(part);
-    var state = observed;
+    final state = observed;
     if (state != null) result.observed = state.copy();
-    var relocation = root.compose(this.root.inverse());
+    final relocation = root.compose(this.root.inverse());
     for (id => value in primaryLinks) {
-      var pose = value;
+      final pose = value;
       if (pose != null) result.primaryLinks.set(id, relocation.compose(pose));
     }
     for (hull in hulls) {
-      var independent = switch hull.owner {
+      final independent = switch hull.owner {
         case Mechanism(owner, _) | Held(owner, _):
           owner != controller;
         case Fixture | Loose:
@@ -253,7 +249,7 @@ class CellCollisionSnapshot {
         hull.geometry));
     }
     for (id => value in physical) {
-      var observation = value;
+      final observation = value;
       if (observation == null) continue;
       var movesWithPrimary = false;
       for (hull in hulls) {
@@ -283,31 +279,31 @@ class CellCollisionSnapshot {
       mechanism:AssemblySimulationBridge.AssemblySimulationModel,
       ignored:Array<String>,
       ?toolMembers:Array<String>):CellCollisionSnapshot {
-    var result = new CellCollisionSnapshot(controller, Transform3.identity(), ignored);
-    var model = robotkit.kinematics.RobotKinematics.compile(mechanism.model);
-    var snapshot = new kinematicskit.KinematicSnapshot(model);
-    snapshot.evaluate(new kinematicskit.KinematicState(model));
+    final result = CellCollisionSnapshot(controller, Transform3.identity(), ignored);
+    final model = robotkit.kinematics.RobotKinematics.compile(mechanism.model);
+    final snapshot = kinematicskit.KinematicSnapshot(model);
+    snapshot.evaluate(kinematicskit.KinematicState(model));
     result.mechanism(controller,
       mechanism.model,
       AssemblySimulationBridge.shapes(mechanism.model),
       [for (link in mechanism.model.links)
       snapshot.bodyPose(model.bodyIndex(link.id))],
       toolMembers);
-    var excluded = ignored.copy();
+    final excluded = ignored.copy();
     for (part in mechanism.partLinks.keys()) {
       if (!excluded.contains(part)) excluded.push(part);
     }
-    var partData = new Map<String, materia.assembly.AssemblyPhysical.AssemblyPhysicalPart>();
+    final partData = Map<String, materia.assembly.AssemblyPhysical.AssemblyPhysicalPart>();
     for (part in physical.parts) partData.set(part.id, part);
-    var flat = materia.assembly.AssemblyDefinitionFlattener.flatten(definition);
-    var components = new Map<String, materia.assembly.AssemblyDefinition.AssemblyComponentDefinition>();
+    final flat = materia.assembly.AssemblyDefinitionFlattener.flatten(definition);
+    final components = Map<String, materia.assembly.AssemblyDefinition.AssemblyComponentDefinition>();
     for (component in flat.definitions) components.set(component.id, component);
     for (occurrence in flat.occurrences) {
       if (!excluded.contains(occurrence.id)) {
-        var source = partData.get(occurrence.definition);
-        var component = components.get(occurrence.definition);
+        final source = partData.get(occurrence.definition);
+        final component = components.get(occurrence.definition);
         if (component == null) throw 'Cell part "${occurrence.id}" needs its component definition';
-        var pieces = [for (hull in materia.assembly.AssemblyPhysical.collisionPieces(occurrence.id, component,
+        final pieces = [for (hull in materia.assembly.AssemblyPhysical.collisionPieces(occurrence.id, component,
           source)) hull.copy()];
         if (pieces.length == 0) throw 'Cell part "${occurrence.id}" needs its physical CAD collision geometry';
         result.part({
@@ -323,30 +319,30 @@ class CellCollisionSnapshot {
 
   /** Fixed world bounds for floor navigation, derived from the same captured hulls. */
   public function fixedBounds():Array<{id:String, minimum:Array<Float>, maximum:Array<Float>}> {
-    var result:Array<{id:String, minimum:Array<Float>, maximum:Array<Float>}> = [];
+    final result:Array<{id:String, minimum:Array<Float>, maximum:Array<Float>}> = [];
     for (part in parts) {
-      var description = new collisionkit.CollisionDescription();
-      var indices = CadCollision.describePart(description,
+      final description = collisionkit.CollisionDescription();
+      final indices = CadCollision.describePart(description,
         part.member,
         part.frame,
         part.metresPerUnit,
         part.collision,
         0);
       for (index in indices) {
-        var object = description.objects[index], body = description.bodies[object.body];
-        var vertices = switch object.geometry {
+        final object = description.objects[index], body = description.bodies[object.body];
+        final vertices = switch object.geometry {
           case Convex(points):
             points;
           case _:
             throw "Fixed CAD bounds need finite convex geometry";
         };
-        var points = robotkit.collision.CollisionClearance.placed(vertices,
+        final points = robotkit.collision.CollisionClearance.placed(vertices,
           Transform3.fromArrays([body.pose.x, body.pose.y, body.pose.z],
           [body.pose.qx, body.pose.qy, body.pose.qz, body.pose.qw]));
-        var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-        var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+        final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+        final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
         for (i in 0...points.length) {
-          var axis = i % 3;
+          final axis = i % 3;
           low[axis] = Math.min(low[axis], points[i]);
           high[axis] = Math.max(high[axis], points[i]);
         }
@@ -354,18 +350,18 @@ class CellCollisionSnapshot {
       }
     }
     for (hull in hulls) {
-      var independent = switch hull.owner {
+      final independent = switch hull.owner {
         case Mechanism(owner, _) | Held(owner, _):
           owner != controller;
         case Fixture | Loose:
           true;
       };
       if (!independent) continue;
-      var points = robotkit.collision.CollisionClearance.placed(hull.vertices, root.compose(hull.pose));
-      var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-      var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+      final points = robotkit.collision.CollisionClearance.placed(hull.vertices, root.compose(hull.pose));
+      final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+      final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
       for (i in 0...points.length) {
-        var axis = i % 3;
+        final axis = i % 3;
         low[axis] = Math.min(low[axis], points[i]);
         high[axis] = Math.max(high[axis], points[i]);
       }
@@ -376,7 +372,7 @@ class CellCollisionSnapshot {
 
   /** Build in the compiled model's cell frame, without changing the captured geometry. */
   public function describe(arm:KinematicGroup, reference:Array<Float>, margin:Float):CollisionSceneBuilder {
-    var mechanismHulls:Array<robotkit.collision.RobotCollision.RobotLinkShape> = [];
+    final mechanismHulls:Array<robotkit.collision.RobotCollision.RobotLinkShape> = [];
     for (hull in hulls) {
       switch hull.owner {
         case Mechanism(owner, link) if (owner == controller):
@@ -385,9 +381,9 @@ class CellCollisionSnapshot {
             if (arm.robot.links[i].id == link) index = i;
           }
           if (index < 0) throw 'Observed hull "${hull.id}" has unknown link "$link"';
-          mechanismHulls.push(new robotkit.collision.RobotCollision.RobotLinkShape(index,
+          mechanismHulls.push(robotkit.collision.RobotCollision.RobotLinkShape(index,
             hull.id,
-            new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(robotkit.collision.CollisionClearance
+            robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(robotkit.collision.CollisionClearance
             .placed(hull.vertices,
             hull.pose))),
             hull.tool ? collisionkit.CollisionMarginClass.Tool : collisionkit.CollisionMarginClass.Installed,
@@ -395,7 +391,7 @@ class CellCollisionSnapshot {
         case _:
       }
     }
-    var scene = new CollisionSceneBuilder(arm, reference, controller, margin, observed, mechanismHulls);
+    final scene = CollisionSceneBuilder(arm, reference, controller, margin, observed, mechanismHulls);
     // Observed independent geometry is already in the controller root's
     // frame. The selected arm group's root can be a descendant of it.
     for (hull in hulls) {
@@ -403,19 +399,20 @@ class CellCollisionSnapshot {
         case Mechanism(owner, _) if (owner == controller):
           scene.identify(hull.id, hull.owner);
         case _:
-          var geometry = hull.geometry;
+          final geometry = hull.geometry;
           if (geometry == null) scene.add(hull.id, hull.owner, hull.vertices, hull.pose, hull.tool, hull.member);
           else scene.addGeometry(hull.id, hull.owner, geometry, hull.pose, hull.tool, hull.member);
       }
     }
     for (part in parts) {
-      var scale = part.metresPerUnit, frame = part.frame;
-      var at = root.inverse().compose(Transform3.fromArrays([frame.x * scale, frame.y * scale, frame.z * scale],
+      final scale = part.metresPerUnit;
+      final frame = part.frame;
+      final at = root.inverse().compose(Transform3.fromArrays([frame.x * scale, frame.y * scale, frame.z * scale],
         [frame.qx, frame.qy, frame.qz, frame.qw]));
-      var posed:AssemblyFrame = new AssemblyFrame(at.translation().x / scale, at.translation().y / scale,
+      final posed:AssemblyFrame = AssemblyFrame(at.translation().x / scale, at.translation().y / scale,
         at.translation().z / scale, at.rotation().x, at.rotation().y, at.rotation().z, at.rotation().w);
-      var owner:CollisionOwner = part.owner ?? Fixture;
-      var group:Int = switch owner {
+      final owner:CollisionOwner = part.owner ?? Fixture;
+      final group:Int = switch owner {
         case Loose:
           collisionkit.CollisionMarginClass.Work;
         case Fixture:
@@ -423,15 +420,15 @@ class CellCollisionSnapshot {
         case _:
           throw "A CAD part observation must be independent fixture or loose stock";
       };
-      var indices = CadCollision.describePart(scene.description, part.member, posed, scale, part.collision, group);
+      final indices = CadCollision.describePart(scene.description, part.member, posed, scale, part.collision, group);
       scene.register(indices, owner);
     }
     // Initial held objects get the same collision policy as a live transfer;
     // subsequent process policy names the actual permitted contacts.
-    var heldBodies:Array<Int> = [];
+    final heldBodies:Array<Int> = [];
     for (hull in hulls) {
       if (hull.owner is Held(_, _)) {
-        var body = scene.description.objects[scene.object(hull.id)].body;
+        final body = scene.description.objects[scene.object(hull.id)].body;
         if (!heldBodies.contains(body)) {
           scene.description.setHeldContacts(body, []);
           heldBodies.push(body);

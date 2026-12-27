@@ -70,7 +70,7 @@ class MineralCastBed extends machinekit.structural.MineralFoundation {
     : MineralCastBed.TRAY_SOCKET_OUTSIDE_DIAMETER) / 2 + MineralCastBed.SOURCE_STEEL_COVER_MM;
 
   public function new(skeleton:HobberSkeleton) {
-    var source = HobberFoundationSizing.resolve(skeleton, "bed");
+    final source = HobberFoundationSizing.resolve(skeleton, "bed");
     super(source.body, source.placements, null, null, source.liftingPoints);
   }
 }

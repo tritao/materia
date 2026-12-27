@@ -26,9 +26,9 @@ function jsonText(value:JsonValue):String return switch value {
   Expect.equal(left.component.along, 250.0);
   Expect.equal(left.component.offset, 330.0);
   final reference = Json.parse(Embed.text("../fixtures/freecad-base.json")).unwrap().asList()
-    ?? throw new Exception("Expected array");
+    ?? throw Exception("Expected array");
   final expected = [for (row in reference)
-    [for (value in row.asList() ?? throw new Exception("Expected row")) jsonText(value)].join("|")];
+    [for (value in row.asList() ?? throw Exception("Expected row")) jsonText(value)].join("|")];
   for (cabinet in 0...4) {
     final actual = [for (part in parts.slice(cabinet * 6, cabinet * 6 + 6))
       [
@@ -88,9 +88,9 @@ function jsonText(value:JsonValue):String return switch value {
   final tallParams = KitchenCabinetBlueprint.defaultParams("tall").with(width: 800mm, doorStyle: "shaker");
 
   final entries = [
-    new BlueprintCabinetEntry("cab/base", "Base 600", baseParams, storey: "10", wall: "a1"),
-    new BlueprintCabinetEntry("cab/wall", "Wall 600", wallParams, storey: "10", wall: "a1"),
-    new BlueprintCabinetEntry("cab/tall", "Tall 800", tallParams, storey: "10", wall: "a2")
+    BlueprintCabinetEntry("cab/base", "Base 600", baseParams, storey: "10", wall: "a1"),
+    BlueprintCabinetEntry("cab/wall", "Wall 600", wallParams, storey: "10", wall: "a1"),
+    BlueprintCabinetEntry("cab/tall", "Tall 800", tallParams, storey: "10", wall: "a2")
   ];
 
   final csv = BaseCabinets.cutListForBlueprints(entries);

@@ -30,7 +30,7 @@ import haxeon.ui.widgets.text.TextField;
  * BOM callout balloons, ISO 1101 GD&T frames, linear dimensions, undo/redo, and `.drawing.hxon` persistence.
  */
 class MechanicalDrawingPanel {
-  static final exports = new BackgroundExport();
+  static final exports = BackgroundExport();
 
   /**
    * Per-frame presentation hook for the `"drawing"` dock.
@@ -59,22 +59,22 @@ class MechanicalDrawingPanel {
     // Observe only committed drawingRevision (never 60fps parameterPreviewRevision / jointPreviewRevision).
     final _bpDrawingRev = activeBp != null ? activeBp.drawingRevision : 0;
     final tokens = context.theme.tokens;
-    final toolbarStyle = new LayoutStyle {
+    final toolbarStyle = LayoutStyle {
       width = LayoutAxis.grow(),
-      padding = new Insets(8.0, 6.0, 8.0, 6.0),
+      padding = Insets(8.0, 6.0, 8.0, 6.0),
       childGap = 6.0,
       rowGap = 4.0,
       wrapMode = LayoutWrapMode.Wrap
     };
 
     function pill(key:String, label:String, active:Bool, onClick:() -> Void, enabled:Bool = true):Keyed {
-      return new Keyed(key, new Button(label, null, () -> {
+      return Keyed(key, Button(label, null, () -> {
         onClick();
         app.invalidateView();
       }, enabled, active ? ButtonVariant.Primary : ButtonVariant.Secondary));
     }
 
-    final viewRow = new Row([pill("v-front", "Front", drawing.includeFront, () -> drawing.toggleView("front")),
+    final viewRow = Row([pill("v-front", "Front", drawing.includeFront, () -> drawing.toggleView("front")),
       pill("v-top", "Top", drawing.includeTop, () -> drawing.toggleView("top")),
       pill("v-right", "Right", drawing.includeRight, () -> drawing.toggleView("right")),
       pill("v-iso", "Iso", drawing.includeIso, () -> drawing.toggleView("iso")),
@@ -92,7 +92,7 @@ class MechanicalDrawingPanel {
         _ = drawing.refresh(app.scene, activeBp);
       })], toolbarStyle);
 
-    final formatRow = new Row([pill("fmt-a4", "A4", drawing.format == "A4", () -> drawing.setFormat("A4")),
+    final formatRow = Row([pill("fmt-a4", "A4", drawing.format == "A4", () -> drawing.setFormat("A4")),
       pill("fmt-a3", "A3", drawing.format == "A3", () -> drawing.setFormat("A3")),
       pill("fmt-a2", "A2", drawing.format == "A2", () -> drawing.setFormat("A2")),
       pill("fmt-port", drawing.portrait ? "Portrait" : "Landscape", drawing.portrait, () -> drawing.togglePortrait()),
@@ -135,33 +135,33 @@ class MechanicalDrawingPanel {
       pill("exp-svg", "Export SVG", false, () -> exportDrawing(app, "svg")),
       pill("exp-dxf", "Export DXF", false, () -> exportDrawing(app, "dxf"))], toolbarStyle);
 
-    final fieldStyle = new LayoutStyle {width = LayoutAxis.fixed(92.0)};
-    final titleRowItems:Array<Keyed> = [new Keyed("tb-lbl", new Text("Title block:", null, tokens.textSecondary)),
-      new Keyed("tb-num", new TextField(drawing.sheetNumber, v -> {
+    final fieldStyle = LayoutStyle {width = LayoutAxis.fixed(92.0)};
+    final titleRowItems:Array<Keyed> = [Keyed("tb-lbl", Text("Title block:", null, tokens.textSecondary)),
+      Keyed("tb-num", TextField(drawing.sheetNumber, v -> {
         drawing.setTitleBlock(v, null, null, null);
         app.invalidateView();
       }, fieldStyle, "Sheet number", placeholder: "Sheet #")),
-        new Keyed("tb-drawn", new TextField(drawing.drawnBy, v -> {
+        Keyed("tb-drawn", TextField(drawing.drawnBy, v -> {
       drawing.setTitleBlock(null, v, null, null);
       app.invalidateView();
     }, fieldStyle, "Drawn by", placeholder: "Drawn by")),
-      new Keyed("tb-chk", new TextField(drawing.checkedBy, v -> {
+      Keyed("tb-chk", TextField(drawing.checkedBy, v -> {
       drawing.setTitleBlock(null, null, v, null);
       app.invalidateView();
     }, fieldStyle, "Checked by", placeholder: "Checked by")),
-      new Keyed("tb-rev", new TextField(drawing.revisionCode, v -> {
+      Keyed("tb-rev", TextField(drawing.revisionCode, v -> {
       drawing.setTitleBlock(null, null, null, v);
       app.invalidateView();
-    }, new LayoutStyle {width = LayoutAxis.fixed(52.0)}, "Revision", placeholder: "Rev"))];
+    }, LayoutStyle {width = LayoutAxis.fixed(52.0)}, "Revision", placeholder: "Rev"))];
     if (activeBp != null) {
       final exploded = activeBp.explodeFactor > 0.01;
       titleRowItems.push(pill("tb-exp", exploded ? "Unexplode" : "Explode Iso", exploded, () -> {
         activeBp.setExplodeFactor(exploded ? 0.0 : 0.75);
       }));
     }
-    final titleRow = new Row(titleRowItems, toolbarStyle);
+    final titleRow = Row(titleRowItems, toolbarStyle);
 
-    final rootStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 0.0};
+    final rootStyle = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 0.0};
     final scheduler = app.files?.host?.scheduler;
     final sheetResult = drawing.syncForDock(true, app.scene, activeBp, scheduler, () -> app.invalidateView())
       ?? Err("Open a .part.hxon part or .assembly.hxon assembly to generate a 2D engineering drawing.");
@@ -179,7 +179,7 @@ class MechanicalDrawingPanel {
 
     final body:Keyed = switch sheetResult {
       case Ok(sheet):
-        new Keyed("canvas", new PaperSheetCanvas(sheet, drawing.camera, {rootKey: "mech-sheet",
+        Keyed("canvas", PaperSheetCanvas(sheet, drawing.camera, {rootKey: "mech-sheet",
           accessibilityLabel: "Mechanical 2D engineering drawing sheet",
           footerHeight: 28.0,
           marginPx: 16.0,
@@ -232,13 +232,13 @@ class MechanicalDrawingPanel {
         }
         }));
       case Err(reason):
-        new Keyed("empty", new Text(reason, null, tokens.textSecondary));
+        Keyed("empty", Text(reason, null, tokens.textSecondary));
     };
 
-    return new Column([
-      new Keyed("views", viewRow),
-      new Keyed("format", formatRow),
-      new Keyed("title-block", titleRow),
+    return Column([
+      Keyed("views", viewRow),
+      Keyed("format", formatRow),
+      Keyed("title-block", titleRow),
       body
     ], rootStyle);
   }

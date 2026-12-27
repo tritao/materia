@@ -56,9 +56,9 @@ class SpindleBlueprint {
   static final HIGH_VOLTAGE_THRESHOLD:Power = Power.watts(3000.0);
 
   static final COLLETS:Array<ColletSeriesRow> = [
-    new ColletSeriesRow("ER11", Length.mm(19.0), Length.mm(24.0), Length.mm(7.0)),
-    new ColletSeriesRow("ER16", Length.mm(28.0), Length.mm(30.0), Length.mm(10.0)),
-    new ColletSeriesRow("ER20", Length.mm(34.0), Length.mm(36.0), Length.mm(13.0))
+    ColletSeriesRow("ER11", Length.mm(19.0), Length.mm(24.0), Length.mm(7.0)),
+    ColletSeriesRow("ER16", Length.mm(28.0), Length.mm(30.0), Length.mm(10.0)),
+    ColletSeriesRow("ER20", Length.mm(34.0), Length.mm(36.0), Length.mm(13.0))
   ];
 
   public static function colletRow(collet:String):Null<ColletSeriesRow> {
@@ -106,9 +106,9 @@ class SpindleBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<SpindleParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid SpindleParams: $error');
+      case Err(error): throw Exception('Invalid SpindleParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -129,28 +129,28 @@ class SpindleBlueprint {
     final defaultCooling = recommendsWaterCooling(power) ? "water" : "air";
 
     final controls:Map<String, FieldControl> = [
-      "powerW" => new FieldControl(new ParameterHints([], 300.0, 6000.0, false), true, true,
+      "powerW" => FieldControl(ParameterHints([], 300.0, 6000.0, false), true, true,
         Number(2200.0, Power.DIMENSION)),
-      "collet" => new FieldControl(new ParameterHints(allowedCollets, null, null, true), true, true,
+      "collet" => FieldControl(ParameterHints(allowedCollets, null, null, true), true, true,
         Text(defaultCollet)),
-      "cooling" => new FieldControl(new ParameterHints(coolingChoices(), null, null, false), true, true,
+      "cooling" => FieldControl(ParameterHints(coolingChoices(), null, null, false), true, true,
         Text(defaultCooling)),
-      "maxRpm" => new FieldControl(new ParameterHints([], 6000.0, 36000.0, false), true, true,
+      "maxRpm" => FieldControl(ParameterHints([], 6000.0, 36000.0, false), true, true,
         Number(24000.0, AngularVelocity.DIMENSION))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (colletRow(collet) == null) {
-      findings.push(new ComponentDiagnostic("spindle.collet.unknown", "collet",
+      findings.push(ComponentDiagnostic("spindle.collet.unknown", "collet",
         'Unknown collet series "$collet"', Error));
     }
     if (!coolingChoices().contains(cooling)) {
-      findings.push(new ComponentDiagnostic("spindle.cooling.unknown", "cooling",
+      findings.push(ComponentDiagnostic("spindle.cooling.unknown", "cooling",
         'Unknown cooling method "$cooling"', Error));
     }
     final coolingWarn = coolingFinding(power, cooling);
     if (coolingWarn != null) findings.push(coolingWarn);
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -202,10 +202,10 @@ class SpindleBlueprint {
     ];
 
     // Exact outer-surface DatumFrame ports.
-    final mountPose = new BlueprintPose(0.0, mountBackY, zClampMid, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0);
-    final toolTipPose = new BlueprintPose(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
+    final mountPose = BlueprintPose(0.0, mountBackY, zClampMid, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0);
+    final toolTipPose = BlueprintPose(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
     final powerInPose = BlueprintPose.translate(0.0, 0.0, round3(zCapTop));
-    final coolantPose = new BlueprintPose(0.0, round3(bodyDia * 0.5), round3(zBodyTop - 15.0), -1.0, 0.0, 0.0, 0.0,
+    final coolantPose = BlueprintPose(0.0, round3(bodyDia * 0.5), round3(zBodyTop - 15.0), -1.0, 0.0, 0.0, 0.0,
       0.0, 1.0, 0.0, 1.0, 0.0);
 
     final torqueRated = ratedTorque(power, maxSpeed);
@@ -239,7 +239,7 @@ class SpindleBlueprint {
       ])
     ];
 
-    final motorFacet = new MotorDriveFacet('${colletSpec.collet}-${params.cooling}', power, torqueRated, torquePeak,
+    final motorFacet = MotorDriveFacet('${colletSpec.collet}-${params.cooling}', power, torqueRated, torquePeak,
       maxSpeed, maxSpeed, false, sealing, voltage, current, "tool_tip", "mount");
 
     final mountBoltedFace = BoltedFaceFacet.clamped("mount", mountPose,
@@ -249,7 +249,7 @@ class SpindleBlueprint {
     final facets:Array<BlueprintFacet> = [
       motorFacet.toFacet(),
       mountBoltedFace.toFacet(),
-      new BlueprintFacet("machinekit.spindle-spec", [
+      BlueprintFacet("machinekit.spindle-spec", [
         "powerW" => Number(round3(powerWVal), Power.DIMENSION),
         "collet" => Text(colletSpec.collet),
         "cooling" => Text(params.cooling),
@@ -260,7 +260,7 @@ class SpindleBlueprint {
         "overallLength" => Number(round3(zCapTop), Length.DIMENSION),
         "estimatedMass" => Number(round3(estMass.toKg()), Mass.DIMENSION)
       ]),
-      new BlueprintFacet("machinekit.purchasing", [
+      BlueprintFacet("machinekit.purchasing", [
         "policy" => Text("buy"),
         "category" => Text("spindle"),
         "manufacturer" => Text("MachineKit Machining"),
@@ -270,7 +270,7 @@ class SpindleBlueprint {
         "cooling" => Text(params.cooling),
         "mass" => Number(round3(estMass.toKg()), Mass.DIMENSION)
       ]),
-      new BlueprintFacet("materialkit.material", [
+      BlueprintFacet("materialkit.material", [
         "id" => Text("stainless-304"),
         "housing" => Text("stainless-304"),
         "clamp" => Text("aluminum-6061")
@@ -281,12 +281,12 @@ class SpindleBlueprint {
     final coolingWarn = coolingFinding(power, params.cooling);
     if (coolingWarn != null) findings.push(coolingWarn);
 
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 
   static function coolingFinding(power:Power, cooling:String):Null<ComponentDiagnostic> {
     if (cooling == "water" || !recommendsWaterCooling(power)) return null;
-    return new ComponentDiagnostic("spindle.cooling.water-recommended", "cooling",
+    return ComponentDiagnostic("spindle.cooling.water-recommended", "cooling",
       'Water cooling recommended for ${power.toWatts()} W spindle (>= 1500 W)', Warning);
   }
 
@@ -296,7 +296,7 @@ class SpindleBlueprint {
   }
 
   static function box(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature {
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(round3(x), Length.DIMENSION),
       "y" => Number(round3(y), Length.DIMENSION),
       "z" => Number(round3(z), Length.DIMENSION),
@@ -308,7 +308,7 @@ class SpindleBlueprint {
 
   static function cylinderZ(id:String, ox:Float, oy:Float, fromZ:Float, toZ:Float,
       diameter:Float):BlueprintFeature {
-    return new BlueprintFeature(id, "cylinder", [
+    return BlueprintFeature(id, "cylinder", [
       "diameter" => Number(round3(diameter), Length.DIMENSION),
       "ox" => Number(round3(ox), Length.DIMENSION),
       "oy" => Number(round3(oy), Length.DIMENSION),

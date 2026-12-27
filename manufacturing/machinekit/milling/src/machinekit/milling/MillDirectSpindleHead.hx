@@ -14,20 +14,22 @@ class MillDirectSpindleHead extends MillSpindlePayload {
   public function new(l:MillZAxisLayout, spindle:MillDirectSpindle) {
     super();
     gauge = F.translation(0, l.spindleY, l.headBottom - Bt30Cartridge.SEAT);
-    var z = gauge.z, y = l.spindleY, down = [1.0, 0, 0, 0, -1, 0, 0, 0, -1];
-    function part(role:String):MillDirectSpindlePart return new MillDirectSpindlePart(new ComponentValues()
+    final z = gauge.z;
+    final y = l.spindleY;
+    final down = [1.0, 0, 0, 0, -1, 0, 0, 0, -1];
+    function part(role:String):MillDirectSpindlePart return MillDirectSpindlePart(ComponentValues()
       .setToken("role", role));
-    addComponent("spindle", new Bt30Cartridge(), gauge);
-    rotating("rotor", new MillPowerDrawbarPart(new ComponentValues().setToken("role", "rotor")), gauge, "spindle",
+    addComponent("spindle", Bt30Cartridge(), gauge);
+    rotating("rotor", MillPowerDrawbarPart(ComponentValues().setToken("role", "rotor")), gauge, "spindle",
       "rotor-turn",
       spindle.motor.rating.maxSpeed);
     for (role in ["springs", "pullStud", "holder"])
-      fixed(role, new MillPowerDrawbarPart(new ComponentValues().setToken("role", role)), gauge, "rotor");
+      fixed(role, MillPowerDrawbarPart(ComponentValues().setToken("role", role)), gauge, "rotor");
     moving("drawbar", part("drawbar"), gauge, "rotor", MillDirectSpindle.DRAWBAR_STROKE);
-    fixed("gripper", new MillPowerDrawbarPart(new ComponentValues().setToken("role", "gripper")), gauge, "drawbar");
+    fixed("gripper", MillPowerDrawbarPart(ComponentValues().setToken("role", "gripper")), gauge, "drawbar");
     fixed("coupling", part("coupling"), gauge, "rotor");
     for (i in 0...6) {
-      var a = i * Math.PI / 3;
+      final a = i * Math.PI / 3;
       fixed('collarBolt$i', SocketHeadCapScrew.metric("M6", 30),
         F.fromRotationMatrix(53.5 * Math.cos(a), y + 53.5 * Math.sin(a), z + 40, down),
         "spindle");
@@ -39,10 +41,10 @@ class MillDirectSpindleHead extends MillSpindlePayload {
         "adapter");
     }
     // Shaft down into the coupling, connectors to the side: the motor body stands above its face.
-    var motor = spindle.motor;
+    final motor = spindle.motor;
     fixed("motor", motor, F.fromRotationMatrix(0, y, z + MillDirectSpindle.FACE, down), "adapter");
     var i = 0;
-    var motorMounting = motor.mounting();
+    final motorMounting = motor.mounting();
     if (motorMounting == null) throw "Spindle motor has no mounting flange";
     for (p in motorMounting.holes) {
       fixed('motorBolt${i++}', SocketHeadCapScrew.metric("M12", 30),

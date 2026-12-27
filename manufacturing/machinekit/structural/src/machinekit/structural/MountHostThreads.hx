@@ -17,10 +17,11 @@ class MountHostThreads {
       throw "No mount-host thread policy for " + material;
   };
   public static function blindM8(material:String, thickness:Float, frame:AssemblyFrame, id:String):InsertHole {
-    var engagement = minimumEngagement(material);
+    final engagement = minimumEngagement(material);
     if (thickness < (material == "steel" ? 30 : 40)) throw "Blind mount thread requires thick host stock";
-    var depth = material == "steel" ? 24.0 : 31.0;
-    var h = InsertHoles.records(InsertHoles.tappedThrough(InsertHoles.metricThread(FastenerThreads.coarse(8).mating()),
+    final depth = material == "steel" ? 24.0 : 31.0;
+    final h =
+      InsertHoles.records(InsertHoles.tappedThrough(InsertHoles.metricThread(FastenerThreads.coarse(8).mating()),
       depth))[0];
     return {
       id: id,
@@ -45,8 +46,8 @@ class MountHostThreads {
     };
   }
   public static function validate(h:InsertHole, material:String, thickness:Float):Void {
-    var expected = blindM8(material, thickness, h.frame, h.id);
-    var rules = h.limits.threaded;
+    final expected = blindM8(material, thickness, h.frame, h.id);
+    final rules = h.limits.threaded;
     if (rules == null) throw "Host tapping requires explicit engagement limits";
     if (h.thread == null || h.thread.designation != "M8" || h.thread.pitch != 1.25 || h.extent != Blind || h.depth
       != expected.depth || h.threadDepth != expected.threadDepth || h.limits.policyId != expected.limits.policyId
@@ -59,7 +60,7 @@ class MountHostThreads {
    * safety factor1.5. Returns allowable N; final reaction envelope still required. */
   public static function strippingCapacityN(material:String, engagement:Float):Float {
     minimumEngagement(material);
-    var yield = material == "steel" ? 235.0 : 240.0;
+    final yield = material == "steel" ? 235.0 : 240.0;
     return 0.5 * Math.PI * (FastenerThreads.coarse(8).majorDiameter
       - FastenerThreads.coarse(8).pitch) * engagement * yield / Math.sqrt(3) / 1.5;
   }

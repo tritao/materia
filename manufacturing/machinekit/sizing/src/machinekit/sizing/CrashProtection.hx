@@ -48,15 +48,15 @@ class CrashProtection {
       trip:Float = FOLLOWING_ERROR_TRIP):CrashLimit {
     if (!(designTorque > 0) || !(thrustPerNm > 0) || !(trip > 0) || !Math.isFinite(designTorque + thrustPerNm + trip))
       throw "Crash protection needs a positive sizing torque, thrust per torque and trip";
-    var step = STEP * motor.ratedTorque,
-      steps = Math.floor(DESIGN_FACTOR * designTorque / step + 1e-9),
-      torque = steps * step;
+    final step = STEP * motor.ratedTorque;
+    final steps = Math.floor(DESIGN_FACTOR * designTorque / step + 1e-9);
+    final torque = steps * step;
     if (torque < MIN_HEADROOM * designTorque - 1e-9) {
       throw 'Crash protection: no torque limit in steps of ${STEP * 100} % of rated holds ${MIN_HEADROOM} x the sizing torque ${designTorque} N m'
         + ' and stays under ${DESIGN_FACTOR} x it';
     }
     if (torque > motor.peakTorque + 1e-9) throw "Crash protection: the torque limit exceeds the motor's peak torque";
-    var thrust = torque * thrustPerNm;
+    final thrust = torque * thrustPerNm;
     return {
       designTorque: designTorque, designThrust: designTorque * thrustPerNm, torqueLimit: torque,
       ratedShare: torque / motor.ratedTorque, thrust: thrust,

@@ -69,20 +69,22 @@ class DrillTapErrorBudget {
   }
 
   public static function main():Void {
-    var l = new DrillTapLayout(),
-      c = l.capacity,
-      housing = l.housing,
-      spans = DrillTapAxisSizing.spans(DrillTapStudy.build(l));
-    var arcsec = Math.PI / 648000,
-      index = l.indexer.number("indexAccuracy"),
-      repeat = l.indexer.number("repeatability");
-    var shoulder = housing.feature("bearing-shoulder"), front = housing.feature("front-face");
-    var stack = front.entry.z - (shoulder.entry.z - shoulder.depth());
-    var socket = housing.feature("link-socket"), socketRadius = socket.diameter() / 2;
-    var socketFloor = socket.entry.y - socket.approach.y * socket.depth(),
-      socketFromA = Math.abs(socketFloor - ReferenceHousing.BAR_CENTRE.y);
-    var zStroke = c.zTravel + l.toolChangeHeight;
-    var budgets:Array<{target:String, limit:Float, terms:Array<BudgetTerm>}> = [];
+    final l = DrillTapLayout();
+    final c = l.capacity;
+    final housing = l.housing;
+    final spans = DrillTapAxisSizing.spans(DrillTapStudy.build(l));
+    final arcsec = Math.PI / 648000;
+    final index = l.indexer.number("indexAccuracy");
+    final repeat = l.indexer.number("repeatability");
+    final shoulder = housing.feature("bearing-shoulder");
+    final front = housing.feature("front-face");
+    final stack = front.entry.z - (shoulder.entry.z - shoulder.depth());
+    final socket = housing.feature("link-socket");
+    final socketRadius = socket.diameter() / 2;
+    final socketFloor = socket.entry.y - socket.approach.y * socket.depth();
+    final socketFromA = Math.abs(socketFloor - ReferenceHousing.BAR_CENTRE.y);
+    final zStroke = c.zTravel + l.toolChangeHeight;
+    final budgets:Array<{target:String, limit:Float, terms:Array<BudgetTerm>}> = [];
 
     // Positioning after pitch compensation, per axis: thermal growth of the screw is the floor without a thermal model.
     for (axis in [{name: "X", travel: c.xTravel}, {name: "Y", travel: c.yTravel}, {name: "Z", travel: zStroke}]) {
@@ -110,8 +112,9 @@ class DrillTapErrorBudget {
     });
 
     // Bore coaxiality: the Op 1 stack is bored at one index in one clamping, down the bore depth.
-    var bar = Math.PI * Math.pow(BORING_BAR, 4) / 64, reach = l.tooling.get("T12").stickout;
-    var boringDeflection = BORING_FORCE * Math.pow(reach, 3) / (3 * 200000 * bar) * 1000;
+    final bar = Math.PI * Math.pow(BORING_BAR, 4) / 64;
+    final reach = l.tooling.get("T12").stickout;
+    final boringDeflection = BORING_FORCE * Math.pow(reach, 3) / (3 * 200000 * bar) * 1000;
     budgets.push({
       target: "bore coaxiality (Ø0.01 over the stack)",
       limit: 10,
@@ -150,10 +153,12 @@ class DrillTapErrorBudget {
       ]
     });
 
-    var rows:Array<BudgetResult> = [];
+    final rows:Array<BudgetResult> = [];
     for (b in budgets) {
-      var r = rss(b.terms), w = worst(b.terms), limit = largest(b.terms);
-      var verdict = r <= b.limit
+      final r = rss(b.terms);
+      final w = worst(b.terms);
+      final limit = largest(b.terms);
+      final verdict = r <= b.limit
         ? (w <= b.limit ? "meets it worst-case" : "meets it statistically") : 'limited by ${limit.name}';
       rows.push({
         target: b.target,
@@ -179,10 +184,10 @@ class DrillTapErrorBudget {
         '${r.target} names its limit');
     }
     // The DT0 setup sheet gives the shoulder at 62.5 mm from the stock face, which sits above the faced front.
-    var stockTop = ReferenceHousing.BAR_CENTRE.z + ReferenceHousing.BAR / 2;
+    final stockTop = ReferenceHousing.BAR_CENTRE.z + ReferenceHousing.BAR / 2;
     check(Math.abs(stack + stockTop - front.entry.z - 62.5) < 1e-9,
       "Bore stack depth agrees with the setup sheet: " + stack);
-    var dir = std.process.Environment.variable("MATERIA_ROOT")
+    final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/error-budget.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

@@ -30,7 +30,7 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
       closeGround(m.get("backfill_m3"), i == 1 ? 13.5378 : 8.9928);
       closeGround(m.get("soil_balance_m3"), m.get("raft_m3"));
     }
-    final c = new HousingCost(m, prices);
+    final c = HousingCost(m, prices);
     Expect.equal(c.get("foundation_package"), 16396.49);
     Expect.equal(c.get("floor_package"), 8042.78);
     Expect.equal(c.get("ground_package"), 24439.27);
@@ -50,7 +50,8 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
         final f = row.split(",");
         if (f[0] != axis || f[1] != batch) continue;
         sheets.set(f[2] + "/" + f[3], true);
-        final w = Float.parse(f[9]).unwrapOr(Math.NaN), h = Float.parse(f[10]).unwrapOr(Math.NaN);
+        final w = Float.parse(f[9]).unwrapOr(Math.NaN);
+        final h = Float.parse(f[10]).unwrapOr(Math.NaN);
         Expect.that(Float.parse(f[7]).unwrapOr(Math.NaN) + w <= 1200
           && Float.parse(f[8]).unwrapOr(Math.NaN) + h <= 600);
         area += w * h;

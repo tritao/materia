@@ -26,11 +26,11 @@ class Glb {
   /** A metallic-roughness material; `color` is linear RGB. Returns its index. */
   public function material(color:Array<Float>,
       metallic:Float, roughness:Float, ?colorImage:String, ?normalImage:String):Int {
-    var pbr = new JsonBuilder().put("baseColorFactor", JsonBuilder.numbers([color[0], color[1], color[2], 1.0]))
+    final pbr = JsonBuilder().put("baseColorFactor", JsonBuilder.numbers([color[0], color[1], color[2], 1.0]))
       .number("metallicFactor", metallic)
       .number("roughnessFactor", roughness);
     if (colorImage != null) pbr.put("baseColorTexture", textureReference(colorImage));
-    var material = new JsonBuilder().put("pbrMetallicRoughness", pbr.build());
+    final material = JsonBuilder().put("pbrMetallicRoughness", pbr.build());
     if (normalImage != null) material.put("normalTexture", textureReference(normalImage));
     materials.push(material.build());
     return materials.length - 1;
@@ -39,9 +39,9 @@ class Glb {
   /** An unlit material of linear RGBA `color`, for lines. */
   public function unlitMaterial(color:Array<Float>):Int {
     unlit = true;
-    materials.push(new JsonBuilder().put("pbrMetallicRoughness",
-      new JsonBuilder().put("baseColorFactor", JsonBuilder.numbers(color)).build())
-      .put("extensions", new JsonBuilder().put("KHR_materials_unlit", new JsonBuilder().build()).build())
+    materials.push(JsonBuilder().put("pbrMetallicRoughness",
+      JsonBuilder().put("baseColorFactor", JsonBuilder.numbers(color)).build())
+      .put("extensions", JsonBuilder().put("KHR_materials_unlit", JsonBuilder().build()).build())
       .build());
     return materials.length - 1;
   }
@@ -53,13 +53,13 @@ class Glb {
       indices:Array<Int>,
       material:Int):Void {
     if (indices.length == 0) return;
-    var attributes = new JsonBuilder().number("POSITION", vectors(positions, true))
+    final attributes = JsonBuilder().number("POSITION", vectors(positions, true))
       .number("NORMAL", vectors(normals, false));
     if (uvs != null) attributes.number("TEXCOORD_0", coordinates(uvs));
-    var bytes = Bytes.alloc(indices.length * 4);
+    final bytes = Bytes.alloc(indices.length * 4);
     for (index in 0...indices.length) bytes.setInt32(index * 4, indices[index]);
     accessors.push(accessor(view(bytes, 34963), 5125, indices.length, "SCALAR").build());
-    primitives.push(new JsonBuilder().put("attributes", attributes.build())
+    primitives.push(JsonBuilder().put("attributes", attributes.build())
       .number("indices", accessors.length - 1)
       .number("material", material)
       .build());
@@ -68,8 +68,8 @@ class Glb {
   /** Line segments: flat xyz, two points per segment. */
   public function lines(points:Array<Float>, material:Int):Void {
     if (points.length == 0) return;
-    primitives.push(new JsonBuilder().put("attributes",
-      new JsonBuilder().number("POSITION", vectors(points, true)).build())
+    primitives.push(JsonBuilder().put("attributes",
+      JsonBuilder().number("POSITION", vectors(points, true)).build())
       .number("mode", 1)
       .number("material", material)
       .build());
@@ -77,29 +77,29 @@ class Glb {
 
   public function bytes():Bytes {
     var binaryLength = 0;
-    var bufferViews:Array<JsonValue> = [];
+    final bufferViews:Array<JsonValue> = [];
     for (entry in views) {
-      bufferViews.push(new JsonBuilder().number("buffer", 0)
+      bufferViews.push(JsonBuilder().number("buffer", 0)
         .number("byteOffset", binaryLength)
         .number("byteLength", entry.bytes.length)
         .number("target", entry.target)
         .build());
       binaryLength += entry.bytes.length;
     }
-    var gltf = new JsonBuilder().put("asset",
-      new JsonBuilder().text("version", "2.0").text("generator", "Materia docs/components").build())
+    final gltf = JsonBuilder().put("asset",
+      JsonBuilder().text("version", "2.0").text("generator", "Materia docs/components").build())
       .number("scene", 0)
-      .put("scenes", JsonValue.List([new JsonBuilder().put("nodes", JsonBuilder.numbers([0])).build()]))
-      .put("nodes", JsonValue.List([new JsonBuilder().number("mesh", 0).build()]))
-      .put("meshes", JsonValue.List([new JsonBuilder().put("primitives", JsonValue.List(primitives)).build()]))
+      .put("scenes", JsonValue.List([JsonBuilder().put("nodes", JsonBuilder.numbers([0])).build()]))
+      .put("nodes", JsonValue.List([JsonBuilder().number("mesh", 0).build()]))
+      .put("meshes", JsonValue.List([JsonBuilder().put("primitives", JsonValue.List(primitives)).build()]))
       .put("materials", JsonValue.List(materials))
-      .put("buffers", JsonValue.List([new JsonBuilder().number("byteLength", binaryLength).build()]))
+      .put("buffers", JsonValue.List([JsonBuilder().number("byteLength", binaryLength).build()]))
       .put("bufferViews", JsonValue.List(bufferViews))
       .put("accessors", JsonValue.List(accessors));
     if (unlit) gltf.put("extensionsUsed", JsonBuilder.texts(["KHR_materials_unlit"]));
     if (images.length > 0) {
       // Repeat in both directions with trilinear filtering: thread textures tile along their helix.
-      var sampler = new JsonBuilder().number("magFilter", 9729)
+      final sampler = JsonBuilder().number("magFilter", 9729)
         .number("minFilter", 9987)
         .number("wrapS", 10497)
         .number("wrapT", 10497);
@@ -109,9 +109,9 @@ class Glb {
     }
     var text = Json.print(gltf.build());
     while (Bytes.ofString(text).length % 4 != 0) text += " ";
-    var json = Bytes.ofString(text);
-    var total = 12 + 8 + json.length + 8 + binaryLength;
-    var out = Bytes.alloc(total);
+    final json = Bytes.ofString(text);
+    final total = 12 + 8 + json.length + 8 + binaryLength;
+    final out = Bytes.alloc(total);
     out.setInt32(0, 0x46546C67); // "glTF"
     out.setInt32(4, 2);
     out.setInt32(8, total);
@@ -128,13 +128,13 @@ class Glb {
     return out;
   }
 
-  function textureReference(uri:String):JsonValue return new JsonBuilder().number("index", texture(uri)).build();
+  function textureReference(uri:String):JsonValue return JsonBuilder().number("index", texture(uri)).build();
 
   function texture(uri:String):Int {
     var image = imageIndex.get(uri);
     if (image == null) {
-      images.push(new JsonBuilder().text("uri", uri).build());
-      textures.push(new JsonBuilder().number("sampler", 0).number("source", images.length - 1).build());
+      images.push(JsonBuilder().text("uri", uri).build());
+      textures.push(JsonBuilder().number("sampler", 0).number("source", images.length - 1).build());
       image = images.length - 1;
       imageIndex.set(uri, image);
     }
@@ -148,24 +148,25 @@ class Glb {
 
   /** An accessor's description so far; the caller may add its bounds. */
   static function accessor(bufferView:Int, componentType:Int, count:Int, type:String):JsonBuilder
-    return new JsonBuilder().number("bufferView", bufferView)
+    return JsonBuilder().number("bufferView", bufferView)
       .number("componentType", componentType)
       .number("count", count)
       .text("type", type);
 
   function vectors(values:Array<Float>, bounded:Bool):Int {
-    var count = (values.length / 3).toInt();
-    var bytes = Bytes.alloc(count * 12);
-    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    final count = (values.length / 3).toInt();
+    final bytes = Bytes.alloc(count * 12);
+    final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (index in 0...values.length) {
       bytes.setFloat(index * 4, values[index]);
       // Bounds must be the stored 32-bit values, so read each one back.
-      var stored = bytes.getFloat(index * 4), axis = index % 3;
+      final stored = bytes.getFloat(index * 4);
+      final axis = index % 3;
       if (stored < low[axis]) low[axis] = stored;
       if (stored > high[axis]) high[axis] = stored;
     }
-    var described = accessor(view(bytes, 34962), 5126, count, "VEC3");
+    final described = accessor(view(bytes, 34962), 5126, count, "VEC3");
     if (bounded) {
       described.put("min", JsonBuilder.numbers(low)).put("max", JsonBuilder.numbers(high));
       for (axis in 0...3) {
@@ -178,7 +179,7 @@ class Glb {
   }
 
   function coordinates(values:Array<Float>):Int {
-    var bytes = Bytes.alloc(values.length * 4);
+    final bytes = Bytes.alloc(values.length * 4);
     for (index in 0...values.length) bytes.setFloat(index * 4, values[index]);
     accessors.push(accessor(view(bytes, 34962), 5126, (values.length / 2).toInt(), "VEC2").build());
     return accessors.length - 1;

@@ -17,8 +17,10 @@ class RefinementTests {
     check(b.valid() && b.solidCount() == a.solidCount(), "Validity and solid count");
     near(a.volume(), b.volume(), "Volume");
     near(a.shape.area(), b.shape.area(), "Area");
-    var ab = a.shape.bounds(), bb = b.shape.bounds();
-    var x = ab.get_min(), y = bb.get_min();
+    final ab = a.shape.bounds();
+    final bb = b.shape.bounds();
+    var x = ab.get_min();
+    var y = bb.get_min();
     near(x.get_x(), y.get_x(), "Min X");
     near(x.get_y(), y.get_y(), "Min Y");
     near(x.get_z(), y.get_z(), "Min Z");
@@ -29,16 +31,19 @@ class RefinementTests {
     near(x.get_z(), y.get_z(), "Max Z");
   }
   public static function main():Void {
-    var a = Part.box(10, 10, 10), raw = Part.box(10, 10, 10), b = raw.translated(new Vector(5, 0, 0));
+    final a = Part.box(10, 10, 10);
+    final raw = Part.box(10, 10, 10);
+    final b = raw.translated(Vector(5, 0, 0));
     raw.close();
-    var joined = Part.fuseAll([a, b]);
-    var labels = [for (i in 0...joined.shape.subshapeCount(Face)) 'mount-face-$i'];
-    var named = new Part(joined.shape.withElementNames(Face, labels));
-    var refined = named.refined();
+    final joined = Part.fuseAll([a, b]);
+    final labels = [for (i in 0...joined.shape.subshapeCount(Face)) 'mount-face-$i'];
+    final named = Part(joined.shape.withElementNames(Face, labels));
+    final refined = named.refined();
     invariant(named, refined);
     check(refined.shape.subshapeCount(Face) == 6, "Coplanar faces merged to six box faces");
     check(named.shape.subshapeCount(Face) > 6, "Source remains unrefined");
-    var names = refined.shape.elementNames(Face), aliases = refined.shape.elementAliases(Face);
+    final names = refined.shape.elementNames(Face);
+    final aliases = refined.shape.elementAliases(Face);
     for (name in named.shape.elementNames(Face)) {
       var found = names.contains(name);
       for (list in aliases) {
@@ -46,36 +51,37 @@ class RefinementTests {
       }
       check(found, 'Merged face reference lost: $name');
     }
-    var again = refined.refined();
+    final again = refined.refined();
     invariant(refined, again);
     check(again.shape.subshapeCount(Edge) == refined.shape.subshapeCount(Edge), "Idempotent edge count");
     check(std.json.Json.print(std.json.JsonValue.List([for (name in again.shape.elementNames(Face))
       std.json.JsonValue.Text(name)])) == std.json.Json.print(std.json.JsonValue.List([for (name in names)
       std.json.JsonValue.Text(name)])),
       "Stable repeated face names");
-    var path = "/tmp/cadkit-refinement-roundtrip.step";
+    final path = "/tmp/cadkit-refinement-roundtrip.step";
     refined.exportStep(path);
-    var imported = new Part(Shape.importStep(path));
+    final imported = Part(Shape.importStep(path));
     invariant(refined, imported);
     std.fs.Files.delete(path).unwrap();
     // Refine a primitive threaded cylinder through the operation's metadata path.
-    var cylinder = Part.cylinder(3, 10);
-    var faceNames = cylinder.shape.elementNames(Face), wall = "";
+    final cylinder = Part.cylinder(3, 10);
+    final faceNames = cylinder.shape.elementNames(Face);
+    var wall = "";
     for (i in 0...faceNames.length) {
-      var face = cylinder.shape.subshape(Face, i);
+      final face = cylinder.shape.subshape(Face, i);
       if (face.surfaceKind() == Cylinder) wall = faceNames[i];
       face.close();
     }
-    var thread = Threads.attach(cylinder.shape, wall, new ThreadSpec("M6", 6, 1), AxisMinimum, 8);
-    var finished = thread.refined();
+    final thread = Threads.attach(cylinder.shape, wall, ThreadSpec("M6", 6, 1), AxisMinimum, 8);
+    final finished = thread.refined();
     check(finished.threadedFaces().length == 1, "Thread interval survives refinement");
-    var threadLength = finished.threadedFaces()[0].length;
+    final threadLength = finished.threadedFaces()[0].length;
     if (threadLength == null) throw "Thread interval lost its length";
     near(threadLength, 8, "Thread length");
     // Separate bodies stay separate, even when their planes share a domain.
-    var distant = a.translated(new Vector(30, 0, 0));
-    var compound = new Part(Shape.compound([a.shape, distant.shape]));
-    var separated = compound.refined();
+    final distant = a.translated(Vector(30, 0, 0));
+    final compound = Part(Shape.compound([a.shape, distant.shape]));
+    final separated = compound.refined();
     invariant(compound, separated);
     check(separated.solidCount() == 2, "No cross-solid joining");
     separated.close();

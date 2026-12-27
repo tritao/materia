@@ -22,7 +22,7 @@ class SketchBuilder {
   private var counter:Int = 0;
 
   public function new(?plane:Plane, units:String = "mm", ?settings:SolverSettings) {
-    result = new ConstrainedSketch(plane, units, settings);
+    result = ConstrainedSketch(plane, units, settings);
   }
 
   /** The sketch so far (a copy: later calls do not change it). */
@@ -35,20 +35,20 @@ class SketchBuilder {
   // ---- Geometry -------------------------------------------------------------------------------------------
 
   public function point(x:Float, y:Float, ?id:String):String {
-    var name = next("p", id);
-    result.addPoint(new SketchPoint(name, x, y));
+    final name = next("p", id);
+    result.addPoint(SketchPoint(name, x, y));
     return name;
   }
 
   public function line(start:String, end:String, ?id:String, construction:Bool = false):String {
-    var name = next("line", id);
+    final name = next("line", id);
     result.addEntity(SketchEntity.line(name, start, end, construction));
     return name;
   }
 
   /** A circle about the point `center`; `radius` is where it starts (a radius constraint fixes it). */
   public function circle(center:String, radius:Float, ?id:String, construction:Bool = false):String {
-    var name = next("circle", id);
+    final name = next("circle", id);
     result.addEntity(SketchEntity.circle(name, center, radius, construction));
     return name;
   }
@@ -56,7 +56,7 @@ class SketchBuilder {
   /** An arc from the point `start` to the point `end` about `center`, counterclockwise unless `clockwise`. */
   public function arc(center:String, start:String, end:String, clockwise:Bool = false, ?id:String,
       construction:Bool = false):String {
-    var name = next("arc", id);
+    final name = next("arc", id);
     result.addEntity(SketchEntity.arc(name, center, start, end, clockwise, construction));
     return name;
   }
@@ -68,14 +68,17 @@ class SketchBuilder {
   public function arcByAngles(center:String, radius:Float, startAngle:Float, endAngle:Float, clockwise:Bool = false,
       ?id:String,
       construction:Bool = false):String {
-    var name = next("arc", id);
+    final name = next("arc", id);
     ArcAngles.addWithJoins(result, name, center, radius, startAngle, endAngle, clockwise, construction);
     return name;
   }
 
   /** Four corner points and four lines of an axis-aligned rectangle; returns the line ids (bottom, right, top, left). */
   public function rectangle(x0:Float, y0:Float, x1:Float, y1:Float):Array<String> {
-    var a = point(x0, y0), b = point(x1, y0), c = point(x1, y1), d = point(x0, y1);
+    final a = point(x0, y0);
+    final b = point(x1, y0);
+    final c = point(x1, y1);
+    final d = point(x0, y1);
     return [line(a, b), line(b, c), line(c, d), line(d, a)];
   }
 

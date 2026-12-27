@@ -56,9 +56,9 @@ class CastingPatterns {
       || columns * rows > 256 || wall <= 0 || sole < 0 || roof < 0 || rib <= 0) {
       throw "Invalid casting grid";
     }
-    var w = (width - 2 * wall - (columns - 1) * rib) / columns,
-      d = (depth - 2 * wall - (rows - 1) * rib) / rows,
-      h = height - sole - roof;
+    final w = (width - 2 * wall - (columns - 1) * rib) / columns;
+    final d = (depth - 2 * wall - (rows - 1) * rib) / rows;
+    final h = height - sole - roof;
     if (w <= 0 || d <= 0 || h <= 0) throw "Casting cores leave no usable space";
     return [for (x in 0...columns) for (y in 0...rows) box('core-$x-$y',
       Lightening,

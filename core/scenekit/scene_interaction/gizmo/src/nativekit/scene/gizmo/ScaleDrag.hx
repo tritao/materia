@@ -2,36 +2,30 @@ package nativekit.scene.gizmo;
 
 /** Absolute dimensionless factor from pointer-down; invalid/zero/negative factors retain the last proposal. */
 class ScaleDrag {
-  public final handle:ScaleHandle;
   public private(set) var lastFactor:Float = 1;
   public private(set) var closed:Bool = false;
   final startX:Float;
   final startY:Float;
   final directionX:Float;
   final directionY:Float;
-  final span:Float;
-  final snap:Float;
-  @:allow(nativekit.scene.gizmo.ScaleGizmo) private function new(handle:ScaleHandle,
+  @:allow(nativekit.scene.gizmo.ScaleGizmo) private function new(public final handle:ScaleHandle,
       x:Float,
       y:Float,
       dx:Float,
       dy:Float,
-      span:Float,
-      snap:Float) {
+      final span:Float,
+      final snap:Float) {
     if (!Math.isFinite(snap) || snap < 0 || snap > 1) throw "Invalid scale factor snap";
-    this.handle = handle;
     startX = x;
     startY = y;
     directionX = dx;
     directionY = dy;
-    this.span = span;
-    this.snap = snap;
   }
   public function update(x:Float, y:Float):Null<Float> {
     if (closed) throw "Scale drag is closed";
     if (!Math.isFinite(x) || !Math.isFinite(y)) return null;
-    var movement = ((x - startX) * directionX + (y - startY) * directionY) / span;
-    var factor = 1 + (snap == 0 ? movement : Math.fround(movement / snap) * snap);
+    final movement = ((x - startX) * directionX + (y - startY) * directionY) / span;
+    final factor = 1 + (snap == 0 ? movement : Math.fround(movement / snap) * snap);
     if (!Math.isFinite(factor) || factor <= 0 || factor > 1000000) return null;
     lastFactor = factor;
     return factor;

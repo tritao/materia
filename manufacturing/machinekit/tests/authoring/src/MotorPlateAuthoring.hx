@@ -13,12 +13,12 @@ import machinekit.motion.NemaStepper;
 /** Exercise the existing recipe and CAD document without a second parameter resolver. */
 class MotorPlateAuthoring {
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception(message);
+    if (!ok) throw Exception(message);
   }
 
   static function verifyPlate(instance:InstanceElement, thickness:Float):Void {
     final recipe = MotorPlate.recipeType();
-    final expected = recipe.create(new ComponentValues().setNumber("thickness", thickness));
+    final expected = recipe.create(ComponentValues().setNumber("thickness", thickness));
     final actual = MachineKitRecipes.component(instance);
     check(instance.resolved("thickness") == thickness, "Wrong effective thickness");
     check(actual.designation == expected.designation && actual.materialSpec() == expected.materialSpec(),
@@ -33,7 +33,7 @@ class MotorPlateAuthoring {
   static function inputKinds():Void {
     final length = ComponentRecipeSupport.optionalLength("offset");
     final missing = ComponentRecipeSupport.resolve([length]);
-    final zero = ComponentRecipeSupport.resolve([length], new ComponentValues().setNumber("offset", 0));
+    final zero = ComponentRecipeSupport.resolve([length], ComponentValues().setNumber("offset", 0));
     check(switch missing.get("offset") {
       case Unset: true;
       default: false;
@@ -63,7 +63,7 @@ class MotorPlateAuthoring {
         if (property != null && property.value == id) return instance;
       }
     }
-    throw new Exception("Missing occurrence " + id);
+    throw Exception("Missing occurrence " + id);
   }
 
   static function additionalContracts():Void {
@@ -137,7 +137,8 @@ class MotorPlateAuthoring {
     check(next.inspect("c2", "thickness").unwrap().canReset, "Lost explicit local override");
     final cad = next.project().unwrap();
     defer cad.close();
-    final left = occurrence(cad, "c1"), right = occurrence(cad, "c2");
+    final left = occurrence(cad, "c1");
+    final right = occurrence(cad, "c2");
     verifyPlate(left, 8);
     verifyPlate(right, 6);
     check(left.shape().volume() > right.shape().volume(), "Thickness did not change volume");
@@ -179,7 +180,7 @@ class MotorPlateAuthoring {
     for (element in doc.allElements()) {
       if (element.property("cadkit.assembly.kind")?.value == "root") {
         final assembly = machinekit.document.MachineAssemblyDocuments.rebuildAssembly(element);
-        final solved = assembly.solvedPoses().get("c2") ?? throw new Exception("Missing reconstructed member");
+        final solved = assembly.solvedPoses().get("c2") ?? throw Exception("Missing reconstructed member");
         check(Math.abs(solved.x - motor.x) < 1e-6 && Math.abs(solved.y - motor.y) < 1e-6
           && Math.abs(solved.z - motor.z) < 1e-6, "CAD and reconstructed assembly disagree");
         rebuilt = true;
@@ -190,7 +191,7 @@ class MotorPlateAuthoring {
     check(relations.length == 1 && relations[0].sourceElement() == base && relations[0].targetElement() == top,
       "Lost assembly joint endpoints");
     function joint(key:String):String {
-      final field = relations[0].property("cadkit.assembly." + key) ?? throw new Exception("Missing " + key);
+      final field = relations[0].property("cadkit.assembly." + key) ?? throw Exception("Missing " + key);
       return cast(field.value, String);
     }
     check(joint("id") == "d1" && joint("type") == "fixed" && joint("parentConnector") == "bolt1"
@@ -262,12 +263,12 @@ class MotorPlateAuthoring {
       case Choice(options): options.contains(defaults.token("motor"));
       default: false;
     }, "Motor input should expose a choice");
-    final invalid = type.resolve(new ComponentValues().setNumber("railSpacing", 30));
+    final invalid = type.resolve(ComponentValues().setNumber("railSpacing", 30));
     var rejected = false;
     try type.create(invalid) catch (_:Exception) rejected = true;
     check(rejected, "Profile dimensions without a profile must fail at construction");
 
-    final doc = new Document();
+    final doc = Document();
     defer doc.close();
     final definition = MachineKitDocuments.define(doc, type);
     final first = doc.createInstance("Left", definition);

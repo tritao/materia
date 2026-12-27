@@ -32,18 +32,18 @@ class TransmissionResolver {
       || !Math.isFinite(record.dampingRatio))) {
       throw "Transmission damping ratio must be non-negative";
     }
-    var alignment = SenseTools.sign(record.sense);
+    final alignment = SenseTools.sign(record.sense);
     function gear(id:String):SpurGear {
       return member(id) as? SpurGear
-        ?? throw new TransmissionDesignError('Transmission "${record.coupling}": "$id" is not a spur gear');
+        ?? throw TransmissionDesignError('Transmission "${record.coupling}": "$id" is not a spur gear');
     }
-    var relation = switch record.source {
+    final relation = switch record.source {
       case LeadScrew(screwId, nutId):
         final screw = member(screwId) as? machinekit.motion.LeadScrew
-          ?? throw new TransmissionDesignError("Transmission needs a lead screw");
+          ?? throw TransmissionDesignError("Transmission needs a lead screw");
         final nut = member(nutId) as? machinekit.motion.LeadScrewNut
-          ?? throw new TransmissionDesignError("Transmission needs a lead screw nut");
-        var result = machinekit.motion.LeadScrew.relation(screw,
+          ?? throw TransmissionDesignError("Transmission needs a lead screw nut");
+        final result = machinekit.motion.LeadScrew.relation(screw,
           nut, alignment);
         if (record.near != null && record.far != null) {
           result.followerSpeedCap = screw.criticalSpeed(record.near,
@@ -62,9 +62,9 @@ class TransmissionResolver {
         RackGeometry.relation(member(pinion), rack == null ? null : member(rack), alignment);
       case TimingBelt(beltId, pulleyId) | BeltIdler(beltId, pulleyId):
         final loop = member(beltId) as? TimingBelt
-          ?? throw new TransmissionDesignError("Transmission needs a timing belt");
+          ?? throw TransmissionDesignError("Transmission needs a timing belt");
         final pulley = member(pulleyId) as? TimingPulley
-          ?? throw new TransmissionDesignError("Transmission needs a timing pulley");
+          ?? throw TransmissionDesignError("Transmission needs a timing pulley");
         TimingBelt.relation(loop, pulley, alignment, switch record.source {
           case BeltIdler(_, _):
             true;
@@ -72,21 +72,23 @@ class TransmissionResolver {
             false;
         });
       case BeltReduction(beltId, driverId, drivenId):
-        var belt = member(beltId), driver = member(driverId), driven = member(drivenId);
+        final belt = member(beltId);
+        final driver = member(driverId);
+        final driven = member(drivenId);
         if (!(belt is TimingBelt) || !(driver is TimingPulley) || !(driven is TimingPulley))
-          throw new TransmissionDesignError("Belt reduction needs a timing belt and two timing pulleys");
+          throw TransmissionDesignError("Belt reduction needs a timing belt and two timing pulleys");
         TimingBelt.reduction(belt, driver, driven, alignment);
       case RollerChain(chain, sprocketId):
         final wheel = member(sprocketId) as? Sprocket
-          ?? throw new TransmissionDesignError("Transmission needs a sprocket");
+          ?? throw TransmissionDesignError("Transmission needs a sprocket");
         if (chain != null) {
           final source = member(chain) as? RollerChainSource
-            ?? throw new TransmissionDesignError('Transmission "${record.coupling}": "$chain" is not a roller chain; use a chain matching the sprocket');
-          var spec = source.chainSpec();
+            ?? throw TransmissionDesignError('Transmission "${record.coupling}": "$chain" is not a roller chain; use a chain matching the sprocket');
+          final spec = source.chainSpec();
           if (spec.pitch != wheel.pitch
             || spec.rollerDiameter != wheel.rollerDiameter || (wheel.chain != null && spec.designation != wheel.chain))
             {
-            throw new TransmissionDesignError('Transmission "${record.coupling}": chain and sprocket differ; update the chain to match the sprocket');
+            throw TransmissionDesignError('Transmission "${record.coupling}": chain and sprocket differ; update the chain to match the sprocket');
           }
         }
         Sprocket.relation(wheel, alignment);

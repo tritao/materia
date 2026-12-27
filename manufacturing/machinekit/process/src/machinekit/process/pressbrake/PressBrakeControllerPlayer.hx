@@ -21,8 +21,8 @@ class PressBrakeControllerPlayer implements SessionMember {
       robot:AssemblyRobot,
       session:SimSession,
       requests:(String) -> Null<EventValue>) {
-    machine = new AssemblyPressBrakeMachine(authored, robot, session);
-    host = new PressBrakeHost(authored, machine, requests);
+    machine = AssemblyPressBrakeMachine(authored, robot, session);
+    host = PressBrakeHost(authored, machine, requests);
   }
 
   function observe():Void {

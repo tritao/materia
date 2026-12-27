@@ -22,8 +22,8 @@ import spatialkit.Radians;
 /** Inspector fields of scene objects, CAD features and sketch drafts, each bound to a stable object or feature id. */
 class ScenePropertyFields {
   public static function positionProperty(scene:EditorScene, id:String, axis:Int, prefix:String):PropertyDescriptor {
-    var settings = new PropertyDescriptorOptions {category = "Transform", unit = "m", step = 0.1};
-    return new PropertyDescriptor(prefix + (axis == 0 ? "position-x" : "position-y"),
+    final settings = PropertyDescriptorOptions {category = "Transform", unit = "m", step = 0.1};
+    return PropertyDescriptor(prefix + (axis == 0 ? "position-x" : "position-y"),
       axis == 0 ? "Position X" : "Position Y", PropertyType.Float,
       () -> PropertyValue.Float(axis == 0 ? scene.requiredObject(id).x : scene.requiredObject(id).y), (_,
       value) -> {
@@ -39,11 +39,11 @@ class ScenePropertyFields {
   }
 
   public static function dimensionProperty(scene:EditorScene, id:String, axis:Int, prefix:String):PropertyDescriptor {
-    var settings = new PropertyDescriptorOptions {category = "Geometry",
+    final settings = PropertyDescriptorOptions {category = "Geometry",
       recordHistory = !EditorScene.isCadKind(scene.requiredObject(id).kind), unit = "m", minimum = 0.000001,
       maximum = 1000000.0,
       step = 0.1, validator = (_, value) -> {
-        var number:Null<Float> = switch (value) {
+        final number:Null<Float> = switch (value) {
           case PropertyValue.Float(next):
             next;
           case PropertyValue.Int(next):
@@ -54,13 +54,14 @@ class ScenePropertyFields {
         return number == null || !EditorScene.validDimension(number) ? "Dimension must be finite and positive" : null;
       }
     };
-    var key = ["width", "height", "depth"][axis], label = ["Width", "Height", "Depth"][axis];
-    return new PropertyDescriptor(prefix + key, label, PropertyType.Float, () -> {
-      var item = scene.requiredObject(id);
+    final key = ["width", "height", "depth"][axis];
+    final label = ["Width", "Height", "Depth"][axis];
+    return PropertyDescriptor(prefix + key, label, PropertyType.Float, () -> {
+      final item = scene.requiredObject(id);
       return PropertyValue.Float(axis == 0 ? item.width : axis == 1 ? item.height : item.depth);
     }, (_, value) -> {
-      var item = scene.requiredObject(id);
-      var number:Float = switch (value) {
+      final item = scene.requiredObject(id);
+      final number:Float = switch (value) {
         case PropertyValue.Float(next):
           next;
         case PropertyValue.Int(next):
@@ -77,9 +78,9 @@ class ScenePropertyFields {
 
   public static function cadProperty(scene:EditorScene, id:String, name:String, label:String, signed:Bool,
       prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Geometry", unit = "m", step = 0.001,
+    final options = PropertyDescriptorOptions {recordHistory = false, category = "Geometry", unit = "m", step = 0.001,
       minimum = signed ? -1000000.0 : 0.000001, maximum = 1000000.0, validator = (_, value) -> {
-        var number:Null<Float> = switch value {
+        final number:Null<Float> = switch value {
           case Float(v):
             v;
           case Int(v):
@@ -94,12 +95,12 @@ class ScenePropertyFields {
         return null;
       }
     };
-    return new PropertyDescriptor(prefix + name, label, PropertyType.Float, () -> {
-      var values = scene.cadPlateModel(id).parameters();
+    return PropertyDescriptor(prefix + name, label, PropertyType.Float, () -> {
+      final values = scene.cadPlateModel(id).parameters();
       return PropertyValue.Float(name == CadPlateModel.HOLE_DIAMETER
         ? values.holeDiameter : name == CadPlateModel.HOLE_X ? values.holeX : values.holeY);
     }, (_, value) -> {
-      var number:Float = switch value {
+      final number:Float = switch value {
         case Float(v):
           v;
         case Int(v):
@@ -117,9 +118,9 @@ class ScenePropertyFields {
       read:(CadBracketModel) -> Float,
       write:(Float) -> Void,
       prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Geometry", unit = "m", step = 0.001,
+    final options = PropertyDescriptorOptions {recordHistory = false, category = "Geometry", unit = "m", step = 0.001,
       minimum = 0.000001, maximum = 1000000.0, validator = (_, value) -> {
-        var number:Null<Float> = switch value {
+        final number:Null<Float> = switch value {
           case Float(v):
             v;
           case Int(v):
@@ -130,10 +131,10 @@ class ScenePropertyFields {
         return number == null || !Math.isFinite(number) || number <= 0 ? "Dimension must be finite and positive" : null;
       }
     };
-    return new PropertyDescriptor(prefix + key, label, PropertyType.Float, () -> {
+    return PropertyDescriptor(prefix + key, label, PropertyType.Float, () -> {
       return PropertyValue.Float(read(scene.cadBracketModel(id)));
     }, (_, value) -> {
-      var number:Float = switch value {
+      final number:Float = switch value {
         case Float(v):
           v;
         case Int(v):
@@ -147,9 +148,9 @@ class ScenePropertyFields {
 
   public static function extrusionDepthProperty(scene:EditorScene, id:String, featureId:Int,
       prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Feature", unit = "mm",
+    final options = PropertyDescriptorOptions {recordHistory = false, category = "Feature", unit = "mm",
       minimum = 0.000001, maximum = 1000000.0, step = 1.0, validator = (_, value) -> {
-        var number:Null<Float> = switch (value) {
+        final number:Null<Float> = switch (value) {
           case PropertyValue.Float(next):
             next;
           case PropertyValue.Int(next):
@@ -161,13 +162,13 @@ class ScenePropertyFields {
           || !Math.isFinite(number) || number <= 0) ? "Extrusion depth must be finite and positive" : null;
       }
     };
-    return new PropertyDescriptor(prefix + "extrusion-depth", "Extrusion depth", PropertyType.Float, () -> {
-      var extrusion = scene.requireCadSession(id).document.featureById(featureId) as? ExtrudeFeature
-        ?? throw new Exception("selected extrusion is no longer available");
+    return PropertyDescriptor(prefix + "extrusion-depth", "Extrusion depth", PropertyType.Float, () -> {
+      final extrusion = scene.requireCadSession(id).document.featureById(featureId) as? ExtrudeFeature
+        ?? throw Exception("selected extrusion is no longer available");
       if (extrusion.amount == null) throw "extrusion has no editable depth parameter";
       return PropertyValue.Float(extrusion.amount.value);
     }, (_, value) -> {
-      var depth:Float = switch (value) {
+      final depth:Float = switch (value) {
         case PropertyValue.Float(next):
           next;
         case PropertyValue.Int(next):
@@ -181,9 +182,9 @@ class ScenePropertyFields {
 
   public static function filletRadiusProperty(scene:EditorScene, id:String, featureId:Int,
       prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {recordHistory = false, category = "Feature", unit = "mm",
+    final options = PropertyDescriptorOptions {recordHistory = false, category = "Feature", unit = "mm",
       minimum = 0.000001, maximum = 1000000.0, step = 0.5, validator = (_, value) -> {
-        var number:Null<Float> = switch (value) {
+        final number:Null<Float> = switch (value) {
           case PropertyValue.Float(next):
             next;
           case PropertyValue.Int(next):
@@ -195,12 +196,12 @@ class ScenePropertyFields {
           || !Math.isFinite(number) || number <= 0) ? "Fillet radius must be finite and positive" : null;
       }
     };
-    return new PropertyDescriptor(prefix + "fillet-radius", "Fillet radius", PropertyType.Float, () -> {
-      var fillet = scene.requireCadSession(id).document.featureById(featureId) as? FilletFeature
-        ?? throw new Exception("selected fillet is no longer available");
+    return PropertyDescriptor(prefix + "fillet-radius", "Fillet radius", PropertyType.Float, () -> {
+      final fillet = scene.requireCadSession(id).document.featureById(featureId) as? FilletFeature
+        ?? throw Exception("selected fillet is no longer available");
       return PropertyValue.Float(fillet.radius.value);
     }, (_, value) -> {
-      var radius:Float = switch (value) {
+      final radius:Float = switch (value) {
         case PropertyValue.Float(next):
           next;
         case PropertyValue.Int(next):
@@ -218,13 +219,13 @@ class ScenePropertyFields {
       read:(EditorSceneObject) -> Bool,
       category:String,
       prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions();
+    final options = PropertyDescriptorOptions();
     options.category = category;
-    return new PropertyDescriptor(prefix + key,
+    return PropertyDescriptor(prefix + key,
       label, PropertyType.Bool, () -> PropertyValue.Bool(read(scene.requiredObject(id))), (_,
       value) -> switch value {
         case Bool(next):
-          var data = scene.records();
+          final data = scene.records();
           for (item in data) {
             if (item.id == id) {
               if (key == "collision") item.collisionEnabled = next;
@@ -246,17 +247,17 @@ class ScenePropertyFields {
       unit:String,
       category:String,
       prefix:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {
+    final options = PropertyDescriptorOptions {
       category,
       minimum = min,
       maximum = max,
       unit,
       step = 0.1
     };
-    return new PropertyDescriptor(prefix + key,
+    return PropertyDescriptor(prefix + key,
       label, PropertyType.Float, () -> PropertyValue.Float(read(scene.requiredObject(id))), (_,
       value) -> {
-        var next:Float = switch value {
+        final next:Float = switch value {
           case Float(v):
             v;
           case Int(v):
@@ -265,7 +266,7 @@ class ScenePropertyFields {
             throw label + " requires a number";
         };
         if (!Math.isFinite(next) || next < min || next > max) throw label + " is out of range";
-        var data = scene.records();
+        final data = scene.records();
         for (item in data) {
           if (item.id == id) item.mass = next;
         }
@@ -275,10 +276,10 @@ class ScenePropertyFields {
 
   public static function appendSheetProperties(scene:EditorScene, result:Array<PropertyDescriptor>, id:String,
       prefix:String):Void {
-    var selected = scene.selectedCadFeature(id);
-    var base = selected as? SheetBaseFeature;
-    var flange = selected as? SheetEdgeFlangeFeature;
-    var fields:Array<{name:String, label:String, unit:String}> = [];
+    final selected = scene.selectedCadFeature(id);
+    final base = selected as? SheetBaseFeature;
+    final flange = selected as? SheetEdgeFlangeFeature;
+    final fields:Array<{name:String, label:String, unit:String}> = [];
     if (base != null) fields.push({name: "sheet.thickness", label: "Sheet thickness", unit: "mm"});
     if (flange != null) {
       fields.push({name: "sheet.length", label: "Flange length", unit: "mm"});
@@ -299,14 +300,14 @@ class ScenePropertyFields {
       }
     }
     if (selected == null || !selected.active) return;
-    var featureId = selected.id.toInt();
-    var sheet = selected as? SheetFeature;
+    final featureId = selected.id.toInt();
+    final sheet = selected as? SheetFeature;
     if (sheet != null) {
-      var viewSettings = new PropertyDescriptorOptions {category = "Sheet metal", recordHistory = false};
-      result.push(new PropertyDescriptor(prefix + "sheet.flat-view", "Flat pattern",
+      final viewSettings = PropertyDescriptorOptions {category = "Sheet metal", recordHistory = false};
+      result.push(PropertyDescriptor(prefix + "sheet.flat-view", "Flat pattern",
         PropertyType.Bool, () -> PropertyValue.Bool(scene.requireCadSession(id).sheetFlatView), (_,
         value) -> {
-          var flat = switch value {
+          final flat = switch value {
             case Bool(v):
               v;
             default:
@@ -319,16 +320,16 @@ class ScenePropertyFields {
         }, viewSettings));
     }
     for (field in fields) {
-      var entry = field;
-      var isDegrees = entry.unit == "deg";
-      var settings = new PropertyDescriptorOptions {category = "Sheet metal", unit = entry.unit, recordHistory = false};
-      result.push(new PropertyDescriptor(prefix + entry.name, entry.label, PropertyType.Float, () -> {
-        var current = scene.requireCadSession(id).document.featureById(featureId);
+      final entry = field;
+      final isDegrees = entry.unit == "deg";
+      final settings = PropertyDescriptorOptions {category = "Sheet metal", unit = entry.unit, recordHistory = false};
+      result.push(PropertyDescriptor(prefix + entry.name, entry.label, PropertyType.Float, () -> {
+        final current = scene.requireCadSession(id).document.featureById(featureId);
         if (current == null) throw "The sheet feature is no longer available";
-        var raw = current.parameter(entry.name).value;
+        final raw = current.parameter(entry.name).value;
         return PropertyValue.Float(isDegrees ? Radians.of(raw).toDegrees().value : raw);
       }, (_, value) -> {
-        var number:Float = switch value {
+        final number:Float = switch value {
           case Float(v):
             v;
           case Int(v):
@@ -346,27 +347,27 @@ class ScenePropertyFields {
 
   public static function appendSketchDraftProperties(scene:EditorScene, result:Array<PropertyDescriptor>,
       draft:CadSketchEditSession, prefix:String):Void {
-    var authored = draft.sketch.snapshot();
+    final authored = draft.sketch.snapshot();
     for (point in authored.points()) {
-      var pointId = point.id;
+      final pointId = point.id;
       result.push(sketchDraftNumberProperty(prefix + "sketch-point-" + pointId + "-x",
         "Point " + pointId + " X", authored.units,
         false, () -> sketchPoint(scene, pointId).x, value -> editSketchDraft(scene, sketch -> {
-          var current = sketchPoint(scene, pointId);
-          sketch.replacePoint(new SketchPoint(pointId, value, current.y));
+          final current = sketchPoint(scene, pointId);
+          sketch.replacePoint(SketchPoint(pointId, value, current.y));
         })));
       result.push(sketchDraftNumberProperty(prefix + "sketch-point-" + pointId + "-y",
         "Point " + pointId + " Y", authored.units,
         false, () -> sketchPoint(scene, pointId).y, value -> editSketchDraft(scene, sketch -> {
-          var current = sketchPoint(scene, pointId);
-          sketch.replacePoint(new SketchPoint(pointId, current.x, value));
+          final current = sketchPoint(scene, pointId);
+          sketch.replacePoint(SketchPoint(pointId, current.x, value));
         })));
     }
     for (constraint in authored.constraints()) {
       if (!SketchConstraint.isDimension(constraint.kind)) continue;
-      var constraintId = constraint.id;
-      var unit = constraint.kind == "angle" ? "rad" : authored.units;
-      var positive = constraint.kind != "angle";
+      final constraintId = constraint.id;
+      final unit = constraint.kind == "angle" ? "rad" : authored.units;
+      final positive = constraint.kind != "angle";
       if (constraint.reference) {
         // A reference dimension shows what the solved sketch measures; it cannot be edited.
         result.push(sketchDraftNumberProperty(prefix + "sketch-dimension-" + constraintId,
@@ -391,7 +392,7 @@ class ScenePropertyFields {
 
   /** A reference dimension's measured value in the draft's solution (its stored value until it has one). */
   static function measuredDimension(scene:EditorScene, constraintId:String):Float {
-    var solution = scene.sketchController.solution();
+    final solution = scene.sketchController.solution();
     if (solution != null) {
       try return solution.measured(constraintId) catch (_:Exception) {
         // The solution has no measurement for it yet: the stored value stands.
@@ -405,14 +406,14 @@ class ScenePropertyFields {
    * sketch does not jump.
    */
   static function sketchReferenceProperty(scene:EditorScene, key:String, constraintId:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {category = "Sketch draft", recordHistory = false};
-    return new PropertyDescriptor(key, "Reference " + constraintId + " (measured)",
+    final options = PropertyDescriptorOptions {category = "Sketch draft", recordHistory = false};
+    return PropertyDescriptor(key, "Reference " + constraintId + " (measured)",
       PropertyType.Bool, () -> PropertyValue.Bool(sketchConstraint(scene, constraintId).reference), (_,
       value) -> switch (value) {
         case PropertyValue.Bool(reference):
-          var current = sketchConstraint(scene, constraintId);
+          final current = sketchConstraint(scene, constraintId);
           if (current.reference == reference) return;
-          var measured = reference ? current.value : measuredDimension(scene, constraintId);
+          final measured = reference ? current.value : measuredDimension(scene, constraintId);
           editSketchDraft(scene, sketch -> sketch.replaceConstraint(current.withValue(measured)
             .asReference(reference)));
         default:
@@ -427,9 +428,9 @@ class ScenePropertyFields {
       positive:Bool,
       read:() -> Float,
       write:Null<(Float) -> Void>):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {category = "Sketch draft", recordHistory = false, readOnly = write
+    final options = PropertyDescriptorOptions {category = "Sketch draft", recordHistory = false, readOnly = write
       == null, unit, minimum = positive ? 0.000001 : null, step = 0.1, validator = (_, value) -> {
-        var number:Null<Float> = switch (value) {
+        final number:Null<Float> = switch (value) {
           case PropertyValue.Float(next):
             next;
           case PropertyValue.Int(next):
@@ -442,10 +443,10 @@ class ScenePropertyFields {
           ? (positive ? "Value must be finite and positive" : "Value must be finite") : null;
       }
     };
-    var descriptor = new PropertyDescriptor(key,
+    final descriptor = PropertyDescriptor(key,
       label, PropertyType.Float, () -> PropertyValue.Float(read()), (_,
       value) -> {
-        var number:Float = switch (value) {
+        final number:Float = switch (value) {
           case PropertyValue.Float(next):
             next;
           case PropertyValue.Int(next):
@@ -458,7 +459,7 @@ class ScenePropertyFields {
           throw (positive
             ? "Value must be finite and positive" : "Value must be finite");
         }
-        var apply = write;
+        final apply = write;
         if (apply == null) throw "This value is measured, not edited";
         apply(number);
       }, options);
@@ -466,7 +467,7 @@ class ScenePropertyFields {
   }
 
   static function sketchPoint(scene:EditorScene, id:String):SketchPoint {
-    var draft = scene.activeSketchEdit;
+    final draft = scene.activeSketchEdit;
     if (draft == null) throw "Sketch draft is no longer active";
     for (point in draft.sketch.snapshot().points()) {
       if (point.id == id) return point;
@@ -475,7 +476,7 @@ class ScenePropertyFields {
   }
 
   static function sketchConstraint(scene:EditorScene, id:String):SketchConstraint {
-    var draft = scene.activeSketchEdit;
+    final draft = scene.activeSketchEdit;
     if (draft == null) throw "Sketch draft is no longer active";
     for (constraint in draft.sketch.snapshot().constraints()) {
       if (constraint.id == id) return constraint;

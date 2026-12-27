@@ -27,9 +27,9 @@ class RackMountTravelChecks {
     || id.startsWith("switchY") || id.startsWith("switchTriggerY");
   static function norm(v:Array<Float>):Float return Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
   static function boxDistance(a:PartBox, b:PartBox):Float {
-    var x = Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX));
-    var y = Math.max(0, Math.max(a.minY - b.maxY, b.minY - a.maxY));
-    var z = Math.max(0, Math.max(a.minZ - b.maxZ, b.minZ - a.maxZ));
+    final x = Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX));
+    final y = Math.max(0, Math.max(a.minY - b.maxY, b.minY - a.maxY));
+    final z = Math.max(0, Math.max(a.minZ - b.maxZ, b.minZ - a.maxZ));
     return Math.sqrt(x * x + y * y + z * z);
   }
   static function swept(p:TravelPart, lo:Array<Float>, hi:Array<Float>, inflate:Float):PartBox {
@@ -37,58 +37,61 @@ class RackMountTravelChecks {
   }
   static function sweptBox(box:PartBox,
       motion:Array<Array<Float>>, lo:Array<Float>, hi:Array<Float>, inflate:Float):PartBox {
-    var low = [box.minX - inflate, box.minY - inflate, box.minZ - inflate];
-    var high = [box.maxX + inflate, box.maxY + inflate, box.maxZ + inflate];
+    final low = [box.minX - inflate, box.minY - inflate, box.minZ - inflate];
+    final high = [box.maxX + inflate, box.maxY + inflate, box.maxZ + inflate];
     for (k in 0...motion.length) {
       for (d in 0...3) {
         low[d] += Math.min(motion[k][d] * lo[k], motion[k][d] * hi[k]);
         high[d] += Math.max(motion[k][d] * lo[k], motion[k][d] * hi[k]);
       }
     }
-    return new PartBox(low[0], low[1], low[2], high[0], high[1], high[2]);
+    return PartBox(low[0], low[1], low[2], high[0], high[1], high[2]);
   }
   public static function run(machine:Gantry, bed:Float, ?onlyAxis:String):Void {
-    var definition = machine.definition(), parents:Map<String, KinematicJoint> = [];
+    final definition = machine.definition();
+    final parents:Map<String, KinematicJoint> = [];
     for (j in definition.joints) {
       if (j.role == AssemblyJointRole.Tree) parents.set(j.child, j);
     }
-    var axes = ["x", "y", "z"],
-      lo = [for (a in machine.axes) a.lower - machine.axisOvertravel(a.id)],
-      hi = [for (a in machine.axes) a.upper + machine.axisOvertravel(a.id)];
-    var directions = [for (id in axes) machine.axisDirection(id).copy()],
-      state = new cadkit.modeling.AssemblyState(definition);
+    final axes = ["x", "y", "z"];
+    final lo = [for (a in machine.axes) a.lower - machine.axisOvertravel(a.id)];
+    final hi = [for (a in machine.axes) a.upper + machine.axisOvertravel(a.id)];
+    final directions = [for (id in axes) machine.axisDirection(id).copy()];
+    final state = cadkit.modeling.AssemblyState(definition);
     for (j in definition.joints) {
       if (j.role == AssemblyJointRole.Tree
         && j.type == AssemblyJointType.Prismatic && !axes.contains(j.id)) {
-        var lower = j.limits.lower, upper = j.limits.upper;
+        final lower = j.limits.lower;
+        final upper = j.limits.upper;
         if (lower == null || upper == null) throw "Unbounded accessory slide: " + j.id;
         if (j.defaultValue != 0) throw "Accessory sweep needs a zero-coordinate geometry datum: " + j.id;
-        var room = j.limits.overtravel ?? 0;
+        final room = j.limits.overtravel ?? 0;
         axes.push(j.id);
         lo.push(lower - room);
         hi.push(upper + room);
-        var parent = state.worldConnector(j.parent, j.parentConnector),
-          v = F.transformVector(parent,
-            j.axis.x,
-            j.axis.y,
-            j.axis.z);
-        var scale = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+        final parent = state.worldConnector(j.parent, j.parentConnector);
+        final v = F.transformVector(parent,
+          j.axis.x,
+          j.axis.y,
+          j.axis.z);
+        final scale = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         directions.push([v.x / scale, v.y / scale, v.z / scale]);
       }
     }
-    var parts:Array<TravelPart> = [],
-      failures:Array<std.json.JsonValue> = [],
-      proofs = 0,
-      nativeCalls = 0,
-      skippedFits = 0,
-      qualifiedFits:Array<std.json.JsonValue> = [],
-      pinionSweeps:Array<std.json.JsonValue> = [];
+    final parts:Array<TravelPart> = [];
+    final failures:Array<std.json.JsonValue> = [];
+    var proofs = 0;
+    var nativeCalls = 0;
+    var skippedFits = 0;
+    final qualifiedFits:Array<std.json.JsonValue> = [];
+    final pinionSweeps:Array<std.json.JsonValue> = [];
     function ancestors(id:String):Array<KinematicJoint> {
-      var rows:Array<KinematicJoint> = [], seen:Map<String, Bool> = [];
+      final rows:Array<KinematicJoint> = [];
+      final seen:Map<String, Bool> = [];
       while (parents.exists(id)) {
         if (seen.exists(id)) throw "Joint cycle";
         seen.set(id, true);
-        var j = parents.get(id);
+        final j = parents.get(id);
         if (j == null) throw "Missing parent joint";
         rows.push(j);
         id = j.parent;
@@ -103,7 +106,7 @@ class RackMountTravelChecks {
         var ancestry = ancestors(m.id), motion = [for (_ in axes) [0.0, 0, 0]], hinge:Null<String> = null;
         for (j in ancestry) {
           if (j.type == AssemblyJointType.Prismatic) {
-            var k = axes.indexOf(j.id);
+            final k = axes.indexOf(j.id);
             if (k < 0) throw "Unmodelled translating joint " + j.id;
             motion[k] = directions[k];
           }
@@ -134,14 +137,14 @@ class RackMountTravelChecks {
               }
             }
             if ((m.component is machinekit.transmission.HelicalPinion)) {
-              var pinion = cast(m.component, machinekit.transmission.HelicalPinion);
+              final pinion = cast(m.component, machinekit.transmission.HelicalPinion);
               // The diagonal of a gear's square bounding box is not its tip
               // radius. Prove containment of the actual lofted teeth instead.
-              var gearRadius = pinion.pitchDiameter() / 2 + pinion.n("normalModule") + 0.05;
-              var faceWidth = pinion.n("faceWidth");
-              var local = machinekit.component.PartRecordings.evaluate(b -> b.cylinder(gearRadius, faceWidth));
-              var outside = cache.local(m.component).subtract(local);
-              var escapedVolume = outside.volume();
+              final gearRadius = pinion.pitchDiameter() / 2 + pinion.n("normalModule") + 0.05;
+              final faceWidth = pinion.n("faceWidth");
+              final local = machinekit.component.PartRecordings.evaluate(b -> b.cylinder(gearRadius, faceWidth));
+              final outside = cache.local(m.component).subtract(local);
+              final escapedVolume = outside.volume();
               outside.close();
               local.close();
               if (!Math.isFinite(escapedVolume)
@@ -149,12 +152,12 @@ class RackMountTravelChecks {
                 throw "Pinion rotation envelope does not contain its native teeth: " + m.id;
               }
               if (hinge != null) {
-                var joint = parents.get(hinge);
+                final joint = parents.get(hinge);
                 if (joint == null || joint.defaultValue != 0 || joint.limits.lower == null
                   || joint.limits.upper == null) {
                   throw "Pinion pivot needs bounded zero-datum angular limits";
                 }
-                var pivot = state.worldConnector(joint.parent,
+                final pivot = state.worldConnector(joint.parent,
                   joint.parentConnector),
                   inverse = F.inverse(machine.zeroPose(m.id)),
                   h = F.transformPoint(inverse,
@@ -173,10 +176,10 @@ class RackMountTravelChecks {
                   > 1e-6) {
                   throw "Pinion passive pivot must be parallel to its shaft";
                 }
-                var low:Float = joint.limits.lower ?? throw new Exception("Missing lower"),
-                  high:Float = joint.limits.upper ?? throw new Exception("Missing upper");
+                final low:Float = joint.limits.lower ?? throw Exception("Missing lower"),
+                  high:Float = joint.limits.upper ?? throw Exception("Missing upper");
                 if (low > 0 || high < 0 || high - low > Math.PI) throw "Unsupported pinion pivot sweep";
-                var mid = (low + high) / 2 * (axis.z < 0 ? -1 : 1),
+                final mid = (low + high) / 2 * (axis.z < 0 ? -1 : 1),
                   reach = Math.sqrt(h.x * h.x + h.y * h.y),
                   extra = 2 * reach * Math.sin((high - low) / 4) + 0.001,
                   cx = h.x - Math.cos(mid) * h.x + Math.sin(mid) * h.y,
@@ -184,13 +187,13 @@ class RackMountTravelChecks {
                 // Every centre on the pivot arc lies within this chord-radius
                 // disk about its midpoint. The rotor disk is invariant about Z;
                 // their Minkowski sum encloses the complete passive stroke.
-                var envelope = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(gearRadius
+                final envelope = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(gearRadius
                   + extra, -0.001, faceWidth + 0.001, cx, cy), machine.zeroPose(m.id)));
                 for (angle in [low, 0.0, high]) {
                   state.setJoint(joint.id, angle);
                   state.forwardKinematics();
-                  var moved = cache.posed(m.component, state.worldPose(m.id));
-                  var escaped = moved.subtract(envelope), volume = escaped.volume();
+                  final moved = cache.posed(m.component, state.worldPose(m.id));
+                  final escaped = moved.subtract(envelope), volume = escaped.volume();
                   escaped.close();
                   moved.close();
                   if (!Math.isFinite(volume)
@@ -221,7 +224,7 @@ class RackMountTravelChecks {
             } else if ((m.component is machinekit.motion.SteppedShaft)) {
               // Preserve actual shoulders; a single max-radius cylinder would fill
               // the gearbox's smaller bore with an imaginary shaft collar.
-              var shaft = cast(m.component, machinekit.motion.SteppedShaft);
+              final shaft = cast(m.component, machinekit.motion.SteppedShaft);
               posed = machinekit.component.PartRecordings.evaluate(b -> {
                 var segments:Array<cadkit.parametric.Feature> = [], z0 = 0.0;
                 for (section in shaft.sections) {
@@ -235,10 +238,10 @@ class RackMountTravelChecks {
                 own.maxZ), machine.zeroPose(m.id)));
             }
             // Refuse a silently off-axis envelope if the joint's shaft is elsewhere.
-            var shaft = machine.zeroPose(rotary[0].child),
+            final shaft = machine.zeroPose(rotary[0].child),
               relative = F.compose(F.inverse(shaft),
                 machine.zeroPose(m.id));
-            var z = F.transformVector(relative, 0, 0, 1);
+            final z = F.transformVector(relative, 0, 0, 1);
             if (Math.abs(relative.x) + Math.abs(relative.y) > 1e-6
               || Math.abs(z.x) + Math.abs(z.y) > 1e-6) {
               posed?.close();
@@ -251,8 +254,8 @@ class RackMountTravelChecks {
         if (posed == null) throw 'Missing local shape for ${m.id}';
         var radius = 0.0;
         if (hinge != null && !pivotEnclosed) {
-          var relative = F.compose(F.inverse(machine.zeroPose(hinge)), machine.zeroPose(m.id));
-          var bounds = PosedParts.carried(cache.box(m.component, F.identity()), relative);
+          final relative = F.compose(F.inverse(machine.zeroPose(hinge)), machine.zeroPose(m.id));
+          final bounds = PosedParts.carried(cache.box(m.component, F.identity()), relative);
           for (x in [bounds.minX, bounds.maxX]) {
             for (y in [bounds.minY, bounds.maxY]) {
               radius = Math.max(radius,
@@ -272,15 +275,15 @@ class RackMountTravelChecks {
       }
       println('Mount continuous sweep prepared ' + parts.length + ' parts, bed ' + bed);
       _ = std.io.Stdio.stdout().flush();
-      var maximumAngle = machinekit.structural.RadialPinionAssembly.upperAngle();
-      var sweptBoxes = [for (p in parts) swept(p, lo, hi, 0)];
+      final maximumAngle = machinekit.structural.RadialPinionAssembly.upperAngle();
+      final sweptBoxes = [for (p in parts) swept(p, lo, hi, 0)];
       for (i in 0...parts.length) {
         for (j in i + 1...parts.length) {
-          var a = parts[i], b = parts[j];
+          final a = parts[i], b = parts[j];
           if (!focused(a.id) && !focused(b.id)) continue;
-          var relative = [for (k in 0...axes.length) [for (d in 0...3) a.motion[k][d] - b.motion[k][d]]];
-          var weights = [for (v in relative) norm(v)];
-          var only = onlyAxis;
+          final relative = [for (k in 0...axes.length) [for (d in 0...3) a.motion[k][d] - b.motion[k][d]]];
+          final weights = [for (v in relative) norm(v)];
+          final only = onlyAxis;
           if (only != null && weights[axes.indexOf(only)] == 0) continue;
           var weightSum = 0.0;
           for (w in weights) weightSum += w;
@@ -295,19 +298,19 @@ class RackMountTravelChecks {
             && b.id == "rackYRight") || (b.id == "pinionYRight" && a.id == "rackYRight")) {
             continue;
           }
-          var inflation = a.hinge == b.hinge ? 0 : (a.hingeRadius + b.hingeRadius) * maximumAngle;
-          var boxGap = boxDistance(sweptBoxes[i], sweptBoxes[j]);
+          final inflation = a.hinge == b.hinge ? 0 : (a.hingeRadius + b.hingeRadius) * maximumAngle;
+          final boxGap = boxDistance(sweptBoxes[i], sweptBoxes[j]);
           if (boxGap >= 1.5 + inflation) {
             proofs++;
             continue;
           }
-          var fit = RackMountInterfaces.boundedMotionFit(machine, a.id, b.id);
+          final fit = RackMountInterfaces.boundedMotionFit(machine, a.id, b.id);
           if (fit != null) {
             qualifiedFits.push(materia.project.CanonicalJson.toJsonValue({a: a.id, b: b.id, qualification: fit}));
             continue;
           }
-          var tolerance = RackMountInterfaces.sameFitAssembly(machine, a.id, b.id) ? 0.15 : 1.5;
-          var required = tolerance + inflation;
+          final tolerance = RackMountInterfaces.sameFitAssembly(machine, a.id, b.id) ? 0.15 : 1.5;
+          final required = tolerance + inflation;
           // Remove common translation before bounding the pair. This remains an
           // enclosure of every relative pose, including simultaneous axis motion.
           if (boxGap >= required || boxDistance(sweptBox(a.box, relative, lo, hi, 0), b.box) >= required) {
@@ -329,7 +332,7 @@ class RackMountTravelChecks {
               failed = true;
               break;
             }
-            var cell = cells.pop();
+            final cell = cells.pop();
             if (cell == null) throw "Missing interval cell";
             if (boxDistance(sweptBox(a.box, relative, cell.low, cell.high, 0), b.box) >= required) continue;
             var mid = [for (k in 0...axes.length)(cell.low[k] + cell.high[k]) / 2],
@@ -338,7 +341,7 @@ class RackMountTravelChecks {
               split = -1,
               largest = 0.0;
             for (k in 0...axes.length) {
-              var span = weights[k] * (cell.high[k] - cell.low[k]) / 2;
+              final span = weights[k] * (cell.high[k] - cell.low[k]) / 2;
               radius += span;
               if (span > largest) {
                 largest = span;
@@ -346,8 +349,8 @@ class RackMountTravelChecks {
               }
               for (d in 0...3) delta[d] += relative[k][d] * mid[k];
             }
-            var moved = a.shape.translated(new cadkit.modeling.Vector(delta[0], delta[1], delta[2]));
-            var distance = moved.distance(b.shape);
+            final moved = a.shape.translated(cadkit.modeling.Vector(delta[0], delta[1], delta[2]));
+            final distance = moved.distance(b.shape);
             moved.close();
             nativeCalls++;
             if (nativeCalls % 1000 == 0) {
@@ -371,7 +374,7 @@ class RackMountTravelChecks {
               failed = true;
               break;
             }
-            var left = {low: cell.low.copy(), high: cell.high.copy()},
+            final left = {low: cell.low.copy(), high: cell.high.copy()},
               right = {
                 low: cell.low.copy(),
                 high: cell.high.copy()
@@ -385,7 +388,7 @@ class RackMountTravelChecks {
         }
       }
     });
-    var output = {
+    final output = {
       bedMm: bed,
       toleranceMm: 1.5,
       rangeMm: {axes: axes, low: lo, high: hi},
@@ -406,10 +409,10 @@ class RackMountTravelChecks {
     if (failures.length > 0) throw "Mount travel clearance failed; see report";
   }
   public static function main():Void {
-    var bed = std.process.Environment.arguments().length > 0
+    final bed = std.process.Environment.arguments().length > 0
       ? Float.parse((std.process.Environment.arguments()[0]).trim()).unwrapOr(Float.NaN) : 2600.0;
     if (bed != 2600 && bed != 3150) throw "Choose a supported bed";
-    var machine = new SheetRouter(new SheetRouterSpec(bed));
+    final machine = SheetRouter(SheetRouterSpec(bed));
     machine.check().throwIfErrors();
     run(machine, bed);
   }

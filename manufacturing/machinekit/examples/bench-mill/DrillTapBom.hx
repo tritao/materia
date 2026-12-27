@@ -27,7 +27,8 @@ class DrillTapBom {
 
   /** Sourcing class by part-number family; an unknown family stops the list so nothing is silently dropped. */
   public static function classify(line:BomItem):SourcingClass {
-    var p = line.partNumber, type = line.typeId ?? "";
+    final p = line.partNumber;
+    final type = line.typeId ?? "";
     switch type {
       case "machinekit.motion.hg-rail", "machinekit.motion.sfu-nut", "machinekit.motion.stepped-shaft",
         "machinekit.motion.sfs-nut",
@@ -119,8 +120,11 @@ class DrillTapBom {
   }
 
   public static function main():Void {
-    var l = new DrillTapLayout(), a = DrillTapStudy.build(l), lines = a.billOfMaterials().lines();
-    var groups:Map<String, Array<BomItem>> = [], unknown:Array<String> = [];
+    final l = DrillTapLayout();
+    final a = DrillTapStudy.build(l);
+    final lines = a.billOfMaterials().lines();
+    final groups:Map<String, Array<BomItem>> = [];
+    final unknown:Array<String> = [];
     for (line in lines) {
       try classify(line) catch (_:Exception) unknown.push(line.partNumber.substr(0,
         70) + " | type " + line.typeId
@@ -131,7 +135,7 @@ class DrillTapBom {
       }
     }
     for (line in lines) {
-      var group:String = classify(line);
+      final group:String = classify(line);
       var bucket = groups.get(group);
       if (bucket == null) {
         bucket = [];
@@ -140,17 +144,18 @@ class DrillTapBom {
       bucket.push(line);
     }
     for (group in [Pinned, CatalogueClass, Hardware, Made, Stock]) {
-      var rows = groups.get(group) ?? [];
+      final rows = groups.get(group) ?? [];
       var count = 0;
       for (r in rows) count += r.quantity;
       println('$group: ${rows.length} lines, $count parts');
     }
     check(lines.length > 0, "The drill-tap model has a parts list");
     // The DT3 screens agree with the drives the model places (DT3b).
-    var drives = DrillTapAxisSizing.select(l, a),
-      selected:Array<{axis:String, screw:String, motor:String, supports:String}> = [];
+    final drives = DrillTapAxisSizing.select(l, a);
+    final selected:Array<{axis:String, screw:String, motor:String, supports:String}> = [];
     for (axis in drives) {
-      var drive = DrillTapAxisSizing.chosenDrive(axis), label = '${axis.axis}: a DT3 drive is selected';
+      final drive = DrillTapAxisSizing.chosenDrive(axis);
+      final label = '${axis.axis}: a DT3 drive is selected';
       check(drive != null, label);
       if (drive == null) throw label;
       selected.push({
@@ -160,12 +165,12 @@ class DrillTapBom {
         supports: "BK25 / BF25 (Vallder data pinned)"
       });
     }
-    var placed = [l.xDrive.motor.designation, l.yDrive.motor.designation, l.capacity.zLayout().motor.designation];
+    final placed = [l.xDrive.motor.designation, l.yDrive.motor.designation, l.capacity.zLayout().motor.designation];
     for (i in 0...3) {
       check(selected[i].motor == placed[i],
         'The placed ${drives[i].axis} servo is the screened one');
     }
-    var dir = std.process.Environment.variable("MATERIA_ROOT")
+    final dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/parts-list.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

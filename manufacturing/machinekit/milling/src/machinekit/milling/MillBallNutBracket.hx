@@ -12,18 +12,18 @@ import materia.assembly.AssemblyFrames;
 
 /** SFU1605 flange bracket, shaft +Z, up +Y. Optional top foot attaches under a table. */
 class MillBallNutBracket extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter> return [P.flag("tableFoot", false)];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.ball-nut-bracket",
+    return recipe.get(() -> ComponentType("machinekit.milling.ball-nut-bracket",
       parameters(),
-      v -> new MillBallNutBracket(v)).numbered(_ -> "MILL-BALL-NUT-BRACKET"));
+      v -> MillBallNutBracket(v)).numbered(_ -> "MILL-BALL-NUT-BRACKET"));
   }
 
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     super("MILL-BALL-NUT-BRACKET", "SFU1605 flange bracket", "steel", false, v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
@@ -34,20 +34,22 @@ class MillBallNutBracket extends MachineComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var foot = values().boolean("tableFoot"), up = Vector.Z();
+    final foot = values().boolean("tableFoot");
+    final up = Vector.Z();
     function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
-      return b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1);
-    var pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-42, 42, -30, 30, 0, 10), "Plate")];
+      return b.cylinderAlong(Vector(x, y, 0), up, r, z0, z1);
+    final pieces:Array<cadkit.parametric.Feature> = [b.label(b.boxBetween(-42, 42, -30, 30, 0, 10), "Plate")];
     if (foot) pieces.push(b.label(b.boxBetween(-42, 42, 30, 48, 0, 40), "Foot"));
-    var tools:Array<cadkit.parametric.Feature> = [post(9, -1, 11)], labels = ["shaft clearance"];
-    for (k => p in new BallNut().boltPattern()) {
+    final tools:Array<cadkit.parametric.Feature> = [post(9, -1, 11)];
+    final labels = ["shaft clearance"];
+    for (k => p in BallNut().boltPattern()) {
       tools.push(post(2.75, -1, 11, p.x, p.y));
       labels.push('flange bolt ${k + 1}');
     }
     var anchor = 0;
     if (foot) {
       for (x in [-25.0, 25.0]) {
-        tools.push(b.cylinderAlong(new Vector(x, 0, 20), Vector.Y(), 2.5, 29, 49));
+        tools.push(b.cylinderAlong(Vector(x, 0, 20), Vector.Y(), 2.5, 29, 49));
         labels.push('foot bolt ${++anchor}');
       }
     } else {

@@ -5,16 +5,13 @@ package cnckit.hotwire;
   configuration value, separate from the CAM operation's wire preheat.
  **/
 class HotWirePostSettings {
-  public final tolerance:Float;
-  public final maxSegments:Int;
   public final settleSeconds:Null<Float>;
-  public final relativeTimeTolerance:Float;
   public final rapidGuideSpeed:Null<Float>;
 
-  public function new(tolerance:Float = 0.00001,
-      maxSegments:Int = 100000,
+  public function new(public final tolerance:Float = 0.00001,
+      public final maxSegments:Int = 100000,
       ?settleSeconds:Float,
-      relativeTimeTolerance:Float = 0.000001,
+      public final relativeTimeTolerance:Float = 0.000001,
       ?rapidGuideSpeed:Float) {
     if (!Math.isFinite(tolerance) || tolerance < 1e-8 || maxSegments < 1 || !Math.isFinite(relativeTimeTolerance)
       || relativeTimeTolerance <= 0 || relativeTimeTolerance > 0.01) {
@@ -25,9 +22,6 @@ class HotWirePostSettings {
     if (rapidGuideSpeed != null && (!Math.isFinite(rapidGuideSpeed) || rapidGuideSpeed <= 0))
       throw "Post rapid guide speed must be finite and positive";
     this.rapidGuideSpeed = rapidGuideSpeed;
-    this.tolerance = tolerance;
-    this.maxSegments = maxSegments;
     this.settleSeconds = settleSeconds;
-    this.relativeTimeTolerance = relativeTimeTolerance;
   }
 }

@@ -20,21 +20,17 @@ enum UiRule {
 
 /** One thing in a shown frame that would trip a user. */
 class UiFinding {
-  public final rule:UiRule;
   /** The control or text it is about, such as `button "Save"`. */
   public final subject:String;
   /** Where it is in the window: the named panels and rows around it. */
   public final place:String;
   /** What is wrong, with the measured sizes. */
   public final detail:String;
-  public final bounds:Rect;
 
-  public function new(rule:UiRule, subject:String, place:String, detail:String, bounds:Rect) {
-    this.rule = rule;
+  public function new(public final rule:UiRule, subject:String, place:String, detail:String, public final bounds:Rect) {
     this.subject = subject;
     this.place = place;
     this.detail = detail;
-    this.bounds = bounds;
   }
 
   /** The same problem in two frames has the same key, though its measurements may differ. */
@@ -49,18 +45,13 @@ class UiFinding {
 
 /** What auditing one frame found, and how much it looked at. */
 class UiAuditReport {
-  public final findings:Array<UiFinding>;
-  public final controls:Int;
-  public final texts:Int;
   /** Texts shortened with an ellipsis by design, which are not findings. */
   public final ellipsized:Int;
   /** Texts of several styles, which are not measured. */
   public final unmeasured:Int;
 
-  public function new(findings:Array<UiFinding>, controls:Int, texts:Int, ellipsized:Int, unmeasured:Int) {
-    this.findings = findings;
-    this.controls = controls;
-    this.texts = texts;
+  public function new(public final findings:Array<UiFinding>, public final controls:Int, public final texts:Int,
+      ellipsized:Int, unmeasured:Int) {
     this.ellipsized = ellipsized;
     this.unmeasured = unmeasured;
   }
@@ -84,26 +75,21 @@ class UiAudit {
   /** Layout snaps to whole pixels, so smaller differences are rounding. */
   static inline final TOLERANCE = 1.5;
 
-  final fonts:FontCollection;
-  final frame:LayoutFrame;
   final findings:Array<UiFinding> = [];
-  final named:Map<String, Array<RenderNode>> = new Map();
+  final named:Map<String, Array<RenderNode>> = Map();
   final names:Array<String> = [];
   var controls = 0;
   var texts = 0;
   var ellipsized = 0;
   var unmeasured = 0;
 
-  function new(frame:LayoutFrame, fonts:FontCollection) {
-    this.frame = frame;
-    this.fonts = fonts;
-  }
+  function new(final frame:LayoutFrame, final fonts:FontCollection) {}
 
   public static function inspect(root:RenderNode, frame:LayoutFrame, fonts:FontCollection):UiAuditReport {
-    final audit = new UiAudit(frame, fonts);
+    final audit = UiAudit(frame, fonts);
     audit.visit(modalOf(root) ?? root);
     audit.reportDuplicates();
-    return new UiAuditReport(audit.findings, audit.controls, audit.texts, audit.ellipsized, audit.unmeasured);
+    return UiAuditReport(audit.findings, audit.controls, audit.texts, audit.ellipsized, audit.unmeasured);
   }
 
   public static function ruleName(rule:UiRule):String return switch rule {
@@ -237,7 +223,7 @@ class UiAudit {
       final nodes = named.get(name);
       if (nodes == null || nodes.length < 2) continue;
       final places = [for (node in nodes) place(node)];
-      findings.push(new UiFinding(DuplicateLabel, name, "", nodes.length + " visible controls share this name: "
+      findings.push(UiFinding(DuplicateLabel, name, "", nodes.length + " visible controls share this name: "
         + [for (index => where in places)(where == "" ? "window" : where) + " at "
         + Math.round(nodes[index].viewportBounds().x) + ","
         + Math.round(nodes[index].viewportBounds().y)].join("; "), nodes[0].viewportBounds()));
@@ -245,7 +231,7 @@ class UiAudit {
   }
 
   function report(rule:UiRule, node:RenderNode, detail:String):Void
-    findings.push(new UiFinding(rule, UiDriver.describe(node), place(node), detail, node.viewportBounds()));
+    findings.push(UiFinding(rule, UiDriver.describe(node), place(node), detail, node.viewportBounds()));
 
   /** The named containers around `node`, outermost first. */
   static function place(node:RenderNode):String {

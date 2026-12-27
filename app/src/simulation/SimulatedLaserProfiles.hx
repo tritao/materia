@@ -28,15 +28,10 @@ import spatialkit.Vec3;
 import std.Int64;
 
 class LaserProfileSubscription implements MissionLaserSubscription implements std.Disposable {
-  final source:SimulatedLaserProfiles;
-  final id:String;
   var active:Bool = true;
 
   @:allow(app.simulation.SimulatedLaserProfiles)
-  function new(source:SimulatedLaserProfiles, id:String) {
-    this.source = source;
-    this.id = id;
-  }
+  function new(final source:SimulatedLaserProfiles, final id:String) {}
 
   public function dispose():Void {
     if (!active) return;
@@ -48,20 +43,12 @@ class LaserProfileSubscription implements MissionLaserSubscription implements st
 /** Plant geometry produces measurements; encoder FK/localization supplies their capture context. */
 class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThread implements MissionLaserHost {
   public private(set) var failure:Null<String> = null;
-  final robot:AssemblyRobot;
-  final simulation:Simulation;
-  final robotIndex:Int;
-  final scene:EditorScene;
-  final renderer:SceneRenderer;
-  final configurations:Array<SceneArtifactRobotSensor>;
-  final poses:() -> Array<SimulationPoseVisual>;
-  final rootEstimate:(RobotSnapshot) -> Null<Transform3>;
   final model:kinematicskit.KinematicModel;
   final kinematics:KinematicSnapshot;
   final jointIndices:Array<Int>;
-  var sources = new Map<String, SceneLaserSource<Transform3>>();
-  var latest = new Map<String, LaserDeliverySample<Transform3>>();
-  final subscribers = new Map<String, Int>();
+  var sources = Map<String, SceneLaserSource<Transform3>>();
+  var latest = Map<String, LaserDeliverySample<Transform3>>();
+  final subscribers = Map<String, Int>();
 
   /** GPU depth capture runs on the session owner's thread. */
   public function needsOwnerThread():Bool return true;
@@ -78,7 +65,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
     } else {
       subscribers.set(id, count + 1);
     }
-    return new LaserProfileSubscription(this, id);
+    return LaserProfileSubscription(this, id);
   }
 
   @:allow(app.simulation.LaserProfileSubscription)
@@ -95,26 +82,19 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
     source?.clear();
   }
 
-  public function new(robot:AssemblyRobot,
-      simulation:Simulation,
-      robotIndex:Int,
-      scene:EditorScene,
-      renderer:SceneRenderer,
-      configurations:Array<SceneArtifactRobotSensor>,
-      poses:() -> Array<SimulationPoseVisual>,
-      rootEstimate:(RobotSnapshot) -> Null<Transform3>) {
-    this.robot = robot;
-    this.simulation = simulation;
-    this.robotIndex = robotIndex;
-    this.scene = scene;
-    this.renderer = renderer;
-    this.configurations = configurations;
-    this.poses = poses;
-    this.rootEstimate = rootEstimate;
+  public function new(final robot:AssemblyRobot,
+      final simulation:Simulation,
+      final robotIndex:Int,
+      final scene:EditorScene,
+      final renderer:SceneRenderer,
+      final configurations:Array<SceneArtifactRobotSensor>,
+      final poses:() -> Array<SimulationPoseVisual>,
+      final rootEstimate:(RobotSnapshot) -> Null<Transform3>) {
     model = RobotKinematics.compile(robot.model);
-    kinematics = new KinematicSnapshot(model);
+    kinematics = KinematicSnapshot(model);
     jointIndices = [for (dof in 0...model.dofCount()) {
-      var id = model.dofId(dof), index = -1;
+      final id = model.dofId(dof);
+      var index = -1;
       for (j in 0...robot.model.joints.length) {
         if (robot.model.joints[j].id == id) index = j;
       }
@@ -125,13 +105,13 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
   }
 
   public function reset():Void {
-    sources = new Map();
-    latest = new Map();
+    sources = Map();
+    latest = Map();
     failure = null;
     final clock = robot.robot.snapshot().sourceClockId;
     for (configuration in configurations) {
       final c = configuration.laser ?? throw 'Laser source "${configuration.id}" has no calibration';
-      final calibration = new LaserCalibration(c.width,
+      final calibration = LaserCalibration(c.width,
         c.height,
         c.fovY,
         c.nearMeters,
@@ -141,7 +121,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
         point(c.transverseAxis),
         c.maxSurfaceStepMeters);
       sources.set(configuration.id,
-        new SceneLaserSource(new SceneLaserProfiler(calibration, 1),
+        SceneLaserSource(SceneLaserProfiler(calibration, 1),
         configuration.id,
         clock,
         configuration.updateRate ?? 0.0,
@@ -151,7 +131,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
 
   public function beforeReset():Void {
     for (source in sources) source.clear();
-    latest = new Map();
+    latest = Map();
   }
 
   public function present():Void {}
@@ -170,7 +150,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
       final estimate = rootEstimate(snapshot);
       // Homing may not yet have a synchronized localization observation.
       if (estimate == null) return;
-      final state = new KinematicState(model, [for (index in jointIndices) snapshot.positions.get(index)]);
+      final state = KinematicState(model, [for (index in jointIndices) snapshot.positions.get(index)]);
       kinematics.evaluate(state);
       final root = kinematics.bodyPose(model.bodyIndex(robot.rootLink));
       var plant:Null<Array<SimulationPoseVisual>> = null;
@@ -190,7 +170,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
           final cameraWorld = renderTransform(camera);
           // No viewport need be open to have built the threads the laser sees.
           scene.prepareFrame();
-          final view = scene.configureRenderView(new SceneView(), source.sensor.viewProjection(cameraWorld), plant);
+          final view = scene.configureRenderView(SceneView(), source.sensor.viewProjection(cameraWorld), plant);
           source.capture(now, renderer, scene.renderSnapshot(), cameraWorld, view, context);
         }
         for (packet in source.deliver(now)) {
@@ -224,10 +204,11 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
   /** A configured source can have no delivered packet during initial acquisition. */
   public function latestObservation(id:String, workFrame:String, mapToWork:Transform3):Null<LaserProfileCapture> {
     if (failure != null) throw 'Laser source failed: $failure';
-    final packet = latest.get(id), source = sources.get(id);
+    final packet = latest.get(id);
+    final source = sources.get(id);
     if (source == null) throw 'Unknown laser source "$id"';
     if (packet == null) return null;
-    return new LaserProfileCapture(packet.profile,
+    return LaserProfileCapture(packet.profile,
       source.sensor.profiler.calibration,
       mapToWork.inverse().compose(packet.context),
       workFrame,
@@ -242,13 +223,13 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
     return packet;
   }
 
-  static function point(values:Array<Float>):LaserPoint return new LaserPoint(values[0], values[1], values[2]);
+  static function point(values:Array<Float>):LaserPoint return LaserPoint(values[0], values[1], values[2]);
 
   static function renderTransform(pose:Transform3):Transform {
     final result = Transform.identity();
     final rot = pose.rotation();
     final pos = pose.translation();
-    final axes = [rot.rotate(new Vec3(1, 0, 0)), rot.rotate(new Vec3(0, 1, 0)), rot.rotate(new Vec3(0, 0, 1))];
+    final axes = [rot.rotate(Vec3(1, 0, 0)), rot.rotate(Vec3(0, 1, 0)), rot.rotate(Vec3(0, 0, 1))];
     for (column in 0...3) {
       final a = axes[column];
       result.set(column * 4, a.x).set(column * 4 + 1, a.y).set(column * 4 + 2, a.z);

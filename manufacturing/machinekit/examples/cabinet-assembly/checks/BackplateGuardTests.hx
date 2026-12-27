@@ -8,10 +8,11 @@ class BackplateGuardTests {
     check(failed, "Invalid assembly stage must refuse");
   }
   public static function main():Void {
-    var assets = CabinetToolExchange.prepare(CabinetBackplateCell.scene(), CabinetToolSet.backplateTools());
-    var assembly = new CabinetBackplateAssembly(assets);
+    final assets = CabinetToolExchange.prepare(CabinetBackplateCell.scene(), CabinetToolSet.backplateTools());
+    final assembly = CabinetBackplateAssembly(assets);
     try {
-      var clock = assembly.owner.cell.timeSeconds, before = assembly.owner.cell.pose("work/power");
+      final clock = assembly.owner.cell.timeSeconds;
+      final before = assembly.owner.cell.pose("work/power");
       refuses(() -> assembly.owner.requireSeatedModule("work/power"));
       refuses(() -> assembly.place("terminals"));
       refuses(() -> assembly.place("power"));
@@ -22,21 +23,21 @@ class BackplateGuardTests {
         "Failed placement/capture guards must preserve the kit, ownership and clock");
       var failed:Null<String> = null;
       try {
-        var unexpected = new CabinetControllerSequence(assembly.owner);
+        final unexpected = CabinetControllerSequence(assembly.owner);
         unexpected.dispose();
       } catch (error:Exception) failed = '${error}';
       check(failed != null && failed.contains("not seated") && assembly.owner.cell.timeSeconds == clock,
         "An unseated module set must refuse before motion or attachment");
-      var book = assembly.recipe.run;
+      final book = assembly.recipe.run;
       check(book.mode == "planning" && book.completed().length == 8 && !book.finished(),
         "Only the explicit prepared fixture/support/controller inputs may start complete");
       refuses(() -> book.complete("fasten-controller", "planning", [
         {checkId: "controller-screw1-secured", passed: true},
         {checkId: "controller-screw2-secured", passed: true}
       ]));
-      var missions = assets.scene.missions;
+      final missions = assets.scene.missions;
       if (missions == null || missions.length == 0) throw "Missing backplate mission";
-      var foundJob = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
+      final foundJob = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
       if (foundJob == null) throw "Missing controller job";
       final job = foundJob;
       refuses(() -> assembly.recipe.fastened({
@@ -53,7 +54,7 @@ class BackplateGuardTests {
       }, book.generation));
       check(book.completed().length == 8 && assembly.owner.cell.parent(job.screw) == null,
         "An OK result without the actual screw attachment must leave recipe completion pending");
-      var alteredProgram:materia.project.SceneScrewDefinition.TighteningSettings = {
+      final alteredProgram:materia.project.SceneScrewDefinition.TighteningSettings = {
         runDownSpeed: job.program.runDownSpeed,
         finalSpeed: job.program.finalSpeed,
         targetTorque: job.program.targetTorque + 0.01,
@@ -66,7 +67,7 @@ class BackplateGuardTests {
         maximumStroke: job.program.maximumStroke,
         targetTorqueSource: job.program.targetTorqueSource
       };
-      var alteredJob:materia.project.SceneScrewDefinition.SceneScrew = {
+      final alteredJob:materia.project.SceneScrewDefinition.SceneScrew = {
         fastening: job.fastening,
         screw: job.screw,
         frame: job.frame,

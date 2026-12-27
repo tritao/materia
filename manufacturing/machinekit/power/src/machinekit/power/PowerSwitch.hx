@@ -30,27 +30,22 @@ enum PowerSwitchKind {
  * Sizes are typical module widths, assumed.
  */
 class PowerSwitch extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
-  public final kind:PowerSwitchKind;
-  public final ratedCurrent:Float;
-  public final ratedVoltage:Float;
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public final width:Float;
   public final height:Float;
   public final depth:Float;
 
-  public function new(kind:PowerSwitchKind, ratedCurrent:Float, ratedVoltage:Float = 240) {
+  public function new(public final kind:PowerSwitchKind, public final ratedCurrent:Float,
+      public final ratedVoltage:Float = 240) {
     if (!(ratedCurrent > 0) || !Math.isFinite(ratedCurrent) || !(ratedVoltage > 0) || !Math.isFinite(ratedVoltage))
       throw "A power switch needs a finite positive current and voltage rating";
-    var name = switch kind {
+    final name = switch kind {
       case Isolator: "Main isolator switch";
       case Contactor: "Contactor";
       case PhaseAngleRegulator: "Phase-angle power regulator";
     };
     super(numberFor(kind, ratedCurrent, ratedVoltage),
       '$name, ${Dimension.format(ratedCurrent)} A ${Dimension.format(ratedVoltage)} V', "plastic");
-    this.kind = kind;
-    this.ratedCurrent = ratedCurrent;
-    this.ratedVoltage = ratedVoltage;
     // Module widths of 18 mm: a 2-module isolator, a 3-module contactor; a regulator is a heatsinked block.
     width = switch kind {
       case Isolator: 36.0;
@@ -86,7 +81,7 @@ class PowerSwitch extends MachineComponent {
   };
 
   static function numberFor(kind:PowerSwitchKind, ratedCurrent:Float, ratedVoltage:Float):String {
-    var label = switch kind {
+    final label = switch kind {
       case Isolator: "ISOLATOR";
       case Contactor: "CONTACTOR";
       case PhaseAngleRegulator: "SCR-REGULATOR";
@@ -95,11 +90,11 @@ class PowerSwitch extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.power.power-switch", [
+    return recipe.get(() -> ComponentType("machinekit.power.power-switch", [
       ComponentRecipeSupport.choice("kind", ["isolator", "contactor", "phase-angle-regulator"], "contactor"),
-      new ComponentParameter("ratedCurrent", ComponentParameterType.Scalar, ComponentValue.Number(25), "A", 0.001),
-      new ComponentParameter("ratedVoltage", ComponentParameterType.Scalar, ComponentValue.Number(240), "V", 0.001)
-    ], v -> new PowerSwitch(kindFromToken(v.token("kind")), v.number("ratedCurrent"), v.number("ratedVoltage")))
+      ComponentParameter("ratedCurrent", ComponentParameterType.Scalar, ComponentValue.Number(25), "A", 0.001),
+      ComponentParameter("ratedVoltage", ComponentParameterType.Scalar, ComponentValue.Number(240), "V", 0.001)
+    ], v -> PowerSwitch(kindFromToken(v.token("kind")), v.number("ratedCurrent"), v.number("ratedVoltage")))
       .numbered(v -> numberFor(kindFromToken(v.token("kind")), v.number("ratedCurrent"), v.number("ratedVoltage")))
       .procured(_ -> Buy(null, null, null))
       .requiringInputs(["kind", "ratedVoltage"], ["ratedCurrent"], []));
@@ -108,7 +103,7 @@ class PowerSwitch extends MachineComponent {
   override public function componentType():Null<ComponentType>
     return isExactly(PowerSwitch) ? recipeType() : null;
 
-  override public function values():ComponentValues return new ComponentValues()
+  override public function values():ComponentValues return ComponentValues()
     .setToken("kind", kindToken(kind))
     .setNumber("ratedCurrent", ratedCurrent)
     .setNumber("ratedVoltage", ratedVoltage)

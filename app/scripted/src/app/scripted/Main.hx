@@ -13,25 +13,26 @@ import std.json.JsonValue;
 /** Headless evaluator/validator/instantiator for the same registered setups Materia opens. */
 class Main {
   static function main():Int {
-    var args = std.process.Environment.arguments(),
-      verify = args.contains("--verify"),
-      reference = TwoRobotSetupScript.REFERENCE;
+    final args = std.process.Environment.arguments();
+    final verify = args.contains("--verify");
+    var reference = TwoRobotSetupScript.REFERENCE;
     for (arg in args) {
       if (arg != "--verify") reference = arg;
     }
-    var ownership:Null<ScriptOwnership> = null, world:Null<RobotWorld> = null;
+    var ownership:Null<ScriptOwnership> = null;
+    var world:Null<RobotWorld> = null;
     var simulation:Null<ApplicationSimulation> = null;
     try {
-      ownership = new ScriptOwnership(reference);
+      ownership = ScriptOwnership(reference);
       var setup = ownership.materialize();
       if (setup.sensors.configuredRobotIds().length != 2 || setup.scene.records().length != 1 || setup.backend
         != ApplicationSimulation.MUJOCO) {
         throw "Scripted setup does not match the authoritative contract";
       }
       if (verify) {
-        var lidar:robotkit.model.Sensor = setup.sensors.selected()
-          ?? throw new Exception("Scripted setup selects no sensor");
-        var target = setup.sensors.robotId + "/" + lidar.id;
+        final lidar:robotkit.model.Sensor = setup.sensors.selected()
+          ?? throw Exception("Scripted setup selects no sensor");
+        final target = setup.sensors.robotId + "/" + lidar.id;
         ownership.setOverridesEnabled(true);
         ownership.setOverride(target, "noiseStddev", "number", 0.03125);
         ownership.setOverride(target, "mount.position", "vector", [0.5, 0.0, 0.25]);
@@ -40,30 +41,30 @@ class Main {
         setup.scene.dispose();
         setup.sensors.dispose();
         setup = ownership.materialize();
-        var overridden:robotkit.model.Sensor = setup.sensors.selected()
-          ?? throw new Exception("Scripted setup selects no sensor");
-        var frame:robotkit.model.Frame = overridden.frame
-          ?? throw new Exception("Overridden sensor has no mounting frame");
+        final overridden:robotkit.model.Sensor = setup.sensors.selected()
+          ?? throw Exception("Scripted setup selects no sensor");
+        final frame:robotkit.model.Frame = overridden.frame
+          ?? throw Exception("Overridden sensor has no mounting frame");
         if (overridden.noiseStddev != 0.03125 || frame.position[2] != 0.25 || setup.scene.records()[0].height != 1.5
           || setup.timestep != 0.02) {
           throw "Typed script overrides do not reproduce headlessly";
         }
       }
-      world = new RobotWorld();
-      simulation = new ApplicationSimulation(world);
+      world = RobotWorld();
+      simulation = ApplicationSimulation(world);
       simulation.setBackend(setup.backend);
       simulation.setTimestep(setup.timestep);
       if (!simulation.rebuild(setup.sensors, setup.scene)) {
         throw simulation.error ?? "Simulation rebuild failed";
       }
       println(Json.print(JsonValue.Object(JsonObject.of([
-        new JsonField("reference", JsonValue.Text(reference)),
-        new JsonField("version", JsonValue.Integer(Int64.ofInt(ownership.configurationVersion))),
-        new JsonField("robots",
+        JsonField("reference", JsonValue.Text(reference)),
+        JsonField("version", JsonValue.Integer(Int64.ofInt(ownership.configurationVersion))),
+        JsonField("robots",
           JsonValue.List([for (id in setup.sensors.configuredRobotIds()) JsonValue.Text(id)])),
-        new JsonField("objects", JsonValue.Integer(Int64.ofInt(setup.scene.records().length))),
-        new JsonField("backend", JsonValue.Text(simulation.userBackendName())),
-        new JsonField("timestep", JsonValue.Number(simulation.timestep))
+        JsonField("objects", JsonValue.Integer(Int64.ofInt(setup.scene.records().length))),
+        JsonField("backend", JsonValue.Text(simulation.userBackendName())),
+        JsonField("timestep", JsonValue.Number(simulation.timestep))
       ]))));
       setup.scene.dispose();
       setup.sensors.dispose();

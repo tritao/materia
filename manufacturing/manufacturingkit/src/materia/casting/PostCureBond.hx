@@ -23,23 +23,24 @@ class PostCureBonds {
     })];
 
   public static function snapshot(raw:JsonValue):Array<PostCureBond> {
-    var rows = raw.asList();
+    final rows = raw.asList();
     if (rows == null) throw "Invalid post-cure bond list";
-    var result:Array<PostCureBond> = [], seen = new Map<String, Bool>();
+    final result:Array<PostCureBond> = [];
+    final seen = Map<String, Bool>();
     for (rowValue in rows) {
-      var row = CastingRecordCodec.requireObject(rowValue, "post-cure bond");
+      final row = CastingRecordCodec.requireObject(rowValue, "post-cure bond");
       CastingRecordCodec.jsonFields(row, ["insertId", "receiver", "adhesive"]);
-      var id = CastingRecordCodec.jsonString(row, "insertId");
+      final id = CastingRecordCodec.jsonString(row, "insertId");
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate post-cure insert: " + id;
       seen.set(id, true);
-      var receiver = CastingRecordCodec.jsonField(row, "receiver");
-      var hole = InsertHoleCodec.snapshot(JsonValue.List([receiver ?? JsonValue.Null]))[0];
+      final receiver = CastingRecordCodec.jsonField(row, "receiver");
+      final hole = InsertHoleCodec.snapshot(JsonValue.List([receiver ?? JsonValue.Null]))[0];
       if (hole.thread != null || hole.extent != Blind
         || hole.counterbore != null || hole.relief != null) {
         throw "Bonded receiver must be a plain blind bore: " + id;
       }
-      var adhesive = CastingRecordCodec.jsonField(row, "adhesive");
+      final adhesive = CastingRecordCodec.jsonField(row, "adhesive");
       result.push({
         insertId: id,
         receiver: hole,

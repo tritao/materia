@@ -72,7 +72,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     if (retreat != null) {
       if (retreat.length != group.group.count()) throw "Retreat target must match compiled joints";
       for (joint in 0...retreat.length) {
-        var limits = group.group.limitsOf(joint);
+        final limits = group.group.limitsOf(joint);
         if (!Math.isFinite(retreat[joint]) || (limits.lower < limits.upper && (retreat[joint] < limits.lower
           || retreat[joint] > limits.upper))) {
           throw 'Retreat target violates joint $joint planning limits';
@@ -98,18 +98,18 @@ class StructuredJointPathPlanner implements JointPathPlanner {
    * positioner turns. `preferences` supplies posture and orientation costs.
    */
   public static function forGroup(group:KinematicGroup, ?preferences:ManipulatorKinematics):StructuredJointPathPlanner {
-    var sampling = new CandidateSamplingOptions(12, 3, 8, true, null, null, null, true);
-    var weights = !group.external.contains(true) ? null : [
+    final sampling = CandidateSamplingOptions(12, 3, 8, true, null, null, null, true);
+    final weights = !group.external.contains(true) ? null : [
       for (external in group.external) external ? EXTERNAL_MOTION_COST : 1.0
     ];
-    return new StructuredJointPathPlanner(group, sampling, null, null, 8, false, null, null, weights, 0, preferences);
+    return StructuredJointPathPlanner(group, sampling, null, null, 8, false, null, null, weights, 0, preferences);
   }
   public function withConfiguration(configuration:motionkit.kinematics.SixAxisConfiguration):JointPathPlanner {
     if (configuration == null) throw "Configuration pin is required";
-    var original = sampling ?? new CandidateSamplingOptions();
-    var existing = original.configuration;
+    final original = sampling ?? CandidateSamplingOptions();
+    final existing = original.configuration;
     if (existing != null) {
-      var geometric = new motionkit.kinematics.SixAxisConfiguration(configuration.shoulder,
+      final geometric = motionkit.kinematics.SixAxisConfiguration(configuration.shoulder,
         configuration.elbow,
         configuration.wrist);
       if (!geometric.accepts(existing) || (existing.turns != null && configuration.turns != null
@@ -118,8 +118,8 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       }
       if (configuration.turns == null) configuration = existing;
     }
-    var settings = original.withConfiguration(configuration);
-    return new StructuredJointPathPlanner(group,
+    final settings = original.withConfiguration(configuration);
+    return StructuredJointPathPlanner(group,
       settings,
       coarse,
       clearance,
@@ -143,7 +143,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       case _:
         throw "Structured planner worker requires compiled group kinematics";
     }
-    return new StructuredJointPathPlanner(workerGroup,
+    return StructuredJointPathPlanner(workerGroup,
       sampling,
       coarse,
       clearance?.withGroup(workerGroup),
@@ -184,8 +184,8 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   public function allowsFreeStart():Bool return sampling != null && !sampling.pinStart;
   function contactAt(q:Array<Float>):Bool {
     if (contactPose == null) return contact;
-    var fk = group.tcpPose(q);
-    return contactPose(new spatialkit.Transform3(fk.translation().x,
+    final fk = group.tcpPose(q);
+    return contactPose(spatialkit.Transform3(fk.translation().x,
       fk.translation().y,
       fk.translation().z,
       fk.rotation().x,
@@ -201,11 +201,11 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       && retained.covers(path, tolerance)) {
       return true;
     }
-    var proof = new JointCurveClearance(clearance,
-      path, tolerance, contact, contactPose, contactGuard),
-      began = std.time.Clock.unixTime();
+    final proof = JointCurveClearance(clearance,
+      path, tolerance, contact, contactPose, contactGuard);
+    final began = std.time.Clock.unixTime();
     if (!proof.check()) {
-      var failure = proof.failure;
+      final failure = proof.failure;
       if (failure == null) throw 'refined curve clearance failed at span ${proof.failedSpan}';
       throw 'refined curve clearance (${failure.a}, ${failure.b}): ${failure.distance} < ${failure.required} at span ${proof.failedSpan}';
     }
@@ -214,12 +214,12 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       == "1") {
       println("PROCESS_PATH_GEOMETRY_CLEARANCE "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
-          new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(path.s.length - 1))),
-          new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
-          new std.json.JsonField("loweringTolerance", std.json.JsonValue.List([for (value in tolerance)
+          std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
+          std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(path.s.length - 1))),
+          std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
+          std.json.JsonField("loweringTolerance", std.json.JsonValue.List([for (value in tolerance)
             std.json.JsonValue.Number(value)])),
-          new std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
+          std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
         ]))));
     }
     return true;
@@ -228,15 +228,15 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       velocity:Array<Float>,
       events:Array<ClearanceEvent>,
       depthLimit:Int):Null<TrajectoryClearanceProof> {
-    var world = clearance;
+    final world = clearance;
     if (world == null) return null;
-    var guard = contactGuard;
+    final guard = contactGuard;
     var neighbourhood:Null<(Array<Float>, Float) -> Bool> = null;
     if (guard != null) {
       final activeGuard = guard;
       neighbourhood = (q:Array<Float>, reach:Float) -> {
-        var fk = group.tcpPose(q);
-        return activeGuard(new spatialkit.Transform3(fk.translation().x,
+        final fk = group.tcpPose(q);
+        return activeGuard(spatialkit.Transform3(fk.translation().x,
           fk.translation().y,
           fk.translation().z,
           fk.rotation().x,
@@ -280,12 +280,14 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       || request.distances[0] != 0) {
       throw "Joint path sections require a complete sampled request";
     }
-    var offsets:Array<Float> = [], providers:Array<PosePathRefinement> = [], total = 0.0;
+    final offsets:Array<Float> = [];
+    final providers:Array<PosePathRefinement> = [];
+    var total = 0.0;
     for (path in paths) {
       if (path == null) throw "Missing authored path section";
       if (path.frameId != paths[0].frameId) throw "Joint path sections must share a task frame";
       offsets.push(total);
-      providers.push(new PosePathRefinement(path));
+      providers.push(PosePathRefinement(path));
       total += path.length();
     }
     if (request.distances[request.distances.length - 1]
@@ -296,8 +298,8 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     // sampled; the incoming task must describe the same hard geometry.
     for (section in 1...paths.length) {
       if (!request.distances.contains(offsets[section])) throw "Timing stop must be a sampled route knot";
-      var incoming = paths[section - 1].primitives[paths[section - 1].primitives.length - 1];
-      var outgoing = paths[section].primitives[0];
+      final incoming = paths[section - 1].primitives[paths[section - 1].primitives.length - 1];
+      final outgoing = paths[section].primitives[0];
       if (!sameFreedom(incoming.orientationPolicy(), outgoing.orientationPolicy())
         || PoseMath.distance(incoming.endWaypoint().pose,
         outgoing.startWaypoint().pose) > request.tolerance.position
@@ -315,8 +317,8 @@ class StructuredJointPathPlanner implements JointPathPlanner {
           break;
         }
       }
-      var local = Math.max(0.0, Math.min(paths[section].length(), request.distances[i] - offsets[section]));
-      var task = providers[section].at(local);
+      final local = Math.max(0.0, Math.min(paths[section].length(), request.distances[i] - offsets[section]));
+      final task = providers[section].at(local);
       if (!sameFreedom(task.freedom,
         request.freedoms[i])) {
         throw 'Joint path request differs from authored freedom at sample $i';
@@ -328,7 +330,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
         throw 'Joint path request differs from authored geometry at sample $i';
       }
     }
-    var tasks:Array<AnalyticPathRefiner.RefinementTarget> = [];
+    final tasks:Array<AnalyticPathRefiner.RefinementTarget> = [];
     for (distance in request.distances) {
       var section = paths.length - 1;
       for (k in 1...paths.length) {
@@ -339,20 +341,20 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       }
       tasks.push(providers[section].at(Math.max(0.0, Math.min(paths[section].length(), distance - offsets[section]))));
     }
-    var sections = [for (section in 0...paths.length) {
+    final sections = [for (section in 0...paths.length) {
       first: request.distances.indexOf(offsets[section]),
       last: section + 1 < paths.length ? request.distances.indexOf(offsets[section + 1]) : request.distances.length - 1
     }];
     return select(request, pinStart, entryCheck, exitCheck, tasks, sections, (refiner, section) -> {
-      var offset = offsets[section],
+      final offset = offsets[section],
         end = section + 1 < paths.length ? offsets[section + 1] : request.distances[request.distances.length - 1];
-      var distances = [for (distance in request.distances) if (distance >= offset && distance <= end) distance];
-      var provider = providers[section], length = paths[section].length();
-      var curve = refiner.refineSection(distances,
+      final distances = [for (distance in request.distances) if (distance >= offset && distance <= end) distance];
+      final provider = providers[section], length = paths[section].length();
+      final curve = refiner.refineSection(distances,
         distance -> provider.at(Math.max(0.0, Math.min(length, distance - offset))));
-      var local = [for (distance in curve.s) Math.max(0.0, Math.min(length, distance - offset))];
+      final local = [for (distance in curve.s) Math.max(0.0, Math.min(length, distance - offset))];
       local[local.length - 1] = length;
-      return new JointPathSamples(local,
+      return JointPathSamples(local,
         curve.q,
         curve.qPrime,
         curve.qDoublePrime,
@@ -368,16 +370,18 @@ class StructuredJointPathPlanner implements JointPathPlanner {
    */
   public function planSamples(request:PathRequest, ?pinStart:Bool):JointPathSamples {
     if (request == null || request.distances.length < 2) throw "Joint path samples require at least two poses";
-    var n = request.distances.length, tasks:Array<AnalyticPathRefiner.RefinementTarget> = [];
+    final n = request.distances.length;
+    final tasks:Array<AnalyticPathRefiner.RefinementTarget> = [];
     for (i in 0...n) {
-      var a = request.poses[i > 0 ? i - 1 : 0], b = request.poses[i + 1 < n ? i + 1 : n - 1];
-      var span = request.distances[i + 1 < n ? i + 1 : n - 1] - request.distances[i > 0 ? i - 1 : 0];
-      var turn = new spatialkit.Quat(b.qx, b.qy, b.qz, b.qw)
-        .multiply(new spatialkit.Quat(a.qx, a.qy, a.qz, a.qw).conjugate());
-      var sign = turn.w < 0 ? -1.0 : 1.0,
-        length = Math.sqrt(turn.x * turn.x + turn.y * turn.y + turn.z * turn.z);
-      var factor = (length > 1e-12 ? sign * 2 * Math.atan2(length, sign * turn.w) / length : 2.0) / span;
-      tasks.push(new AnalyticPathRefiner.RefinementTarget(request.poses[i],
+      final a = request.poses[i > 0 ? i - 1 : 0];
+      final b = request.poses[i + 1 < n ? i + 1 : n - 1];
+      final span = request.distances[i + 1 < n ? i + 1 : n - 1] - request.distances[i > 0 ? i - 1 : 0];
+      final turn = spatialkit.Quat(b.qx, b.qy, b.qz, b.qw)
+        .multiply(spatialkit.Quat(a.qx, a.qy, a.qz, a.qw).conjugate());
+      final sign = turn.w < 0 ? -1.0 : 1.0;
+      final length = Math.sqrt(turn.x * turn.x + turn.y * turn.y + turn.z * turn.z);
+      final factor = (length > 1e-12 ? sign * 2 * Math.atan2(length, sign * turn.w) / length : 2.0) / span;
+      tasks.push(AnalyticPathRefiner.RefinementTarget(request.poses[i],
         request.freedoms[i],
         [(b.x - a.x) / span, (b.y - a.y) / span, (b.z - a.z) / span, factor * turn.x, factor * turn.y, factor * turn.z],
         [0.0, 0, 0, 0, 0, 0]));
@@ -396,48 +400,48 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     selectionCost = null;
     var settings = sampling;
     if (pinStart != null) {
-      var original = settings ?? new CandidateSamplingOptions();
+      final original = settings ?? CandidateSamplingOptions();
       settings = original.withPinStart(pinStart);
     }
-    var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+    final profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
       == "1";
-    var buildStarted = profile ? std.time.Clock.unixTime() : 0.0;
-    var preferences = preferenceSource == null ? null : new JointPathPreferences(preferenceSource);
+    final buildStarted = profile ? std.time.Clock.unixTime() : 0.0;
+    final preferences = preferenceSource == null ? null : JointPathPreferences(preferenceSource);
     var orientationAtTarget:Null<(spatialkit.Transform3) -> Null<spatialkit.Transform3>> = null;
     if (preferences != null) {
       final activePreferences = preferences;
       orientationAtTarget = target -> activePreferences.orientationAt(target);
     }
-    var problem = new CandidateProblem(group,
+    final problem = CandidateProblem(group,
       request,
       settings,
       true,
       weights,
       orientationAtTarget);
     problem.pruneUnreachableBounds();
-    var buildSeconds = profile ? std.time.Clock.unixTime() - buildStarted : 0.0;
+    final buildSeconds = profile ? std.time.Clock.unixTime() - buildStarted : 0.0;
     var refinementSeconds = 0.0, refinementAttempts = 0;
     fallbackDiagnostic = problem.diagnostic;
     var refined:Null<Array<JointPathSamples>> = null;
     function refine(route:motionkit.robot.StructuredLadder.LadderSelection):Array<JointPathSamples> {
-      var refiner = new AnalyticPathRefiner(group, problem, route, weights, preferences);
+      final refiner = AnalyticPathRefiner(group, problem, route, weights, preferences);
       refiner.constrain(tasks, sections);
       return [for (section in 0...sections.length) sectionCurve(refiner, section)];
     }
-    var world = clearance;
-    var preferenceCost:(Int,
+    final world = clearance;
+    final preferenceCost:(Int,
       motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = preferences?.forProblem(group,
       problem) ?? ((sample,
       candidate) -> 0.0);
-    var baseCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = stateCost
+    final baseCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = stateCost
       ?? ((_, _) -> 0.0);
     var cost:Null<(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float> = preferences == null
       ? stateCost : (sample:Int,
       candidate:motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> baseCost(sample,
       candidate) + preferenceCost(sample, candidate);
     if (exitCheck != null && retreat != null) {
-      var destination:Array<Float> = retreat.copy();
-      var precedingCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = cost
+      final destination:Array<Float> = retreat.copy();
+      final precedingCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = cost
         ?? ((_, _) -> 0.0);
       cost = (sample:Int,
         candidate:motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> {
@@ -458,14 +462,14 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       }
       return false;
     }
-    var continuousClearance = contactPose == null || contactGuard != null;
-    var searchStarted = profile ? std.time.Clock.unixTime() : 0.0;
+    final continuousClearance = contactPose == null || contactGuard != null;
+    final searchStarted = profile ? std.time.Clock.unixTime() : 0.0;
     var selected:motionkit.robot.StructuredLadder.LadderSelection;
     if (world == null) {
       selected = StructuredLadder.search(problem, weights, rollWeight, cost, coarse);
     } else {
       final activeWorld = world;
-      var entry:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>> = problem.pinnedStart ? null
+      final entry:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>> = problem.pinnedStart ? null
         : entryCheck ?? ((from, to) -> activeWorld.sweep(from,
         to,
         contact,
@@ -475,34 +479,34 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       // The continuous certificate rejects the actual refined path and feeds
       // its failed span back to lazy edge blocking. Checking the discarded
       // sampled ladder path first duplicates work and can reject a safe fit.
-      var candidateCheck:(Array<Float>) -> Null<ClearanceViolation> = continuousClearance
+      final candidateCheck:(Array<Float>) -> Null<ClearanceViolation> = continuousClearance
         ? q -> null : q -> activeWorld.violation(q, contactAt(q));
-      var candidateSweep:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>> = continuousClearance
+      final candidateSweep:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>> = continuousClearance
         ? null : (from, to) -> activeWorld.sweep(from, to, contact, 0.02, null, contactAt, true);
       final activeEntry = entry;
       final activeExitCheck = exitCheck;
       selected = LazyCollisionLadder.selectWithChecks(problem, candidateCheck, collisionRounds, candidateSweep, coarse,
         route -> {
-          var refinementStarted = profile ? std.time.Clock.unixTime() : 0.0;
-          var curves = refine(route);
+          final refinementStarted = profile ? std.time.Clock.unixTime() : 0.0;
+          final curves = refine(route);
           if (profile) {
             refinementSeconds += std.time.Clock.unixTime() - refinementStarted;
             refinementAttempts++;
           }
           for (section in 0...curves.length) {
-            var curve = curves[section], base = sections[section].first;
+            final curve = curves[section], base = sections[section].first;
             if (continuousClearance) {
-              var proofBegan = std.time.Clock.unixTime(),
-                proof = new JointCurveClearance(activeWorld,
+              final proofBegan = std.time.Clock.unixTime(),
+                proof = JointCurveClearance(activeWorld,
                   curve,
                   [for (_ in 0...curve.jointCount) 1e-6],
                   contact,
                   contactPose,
                   contactGuard);
               if (!proof.check()) {
-                var failure = proof.failure;
+                final failure = proof.failure;
                 if (failure == null) throw 'refined curve clearance failed at span ${proof.failedSpan}';
-                return new motionkit.robot.LazyCollisionLadder.RefinedCollision(base + proof.failedSpan + 1,
+                return motionkit.robot.LazyCollisionLadder.RefinedCollision(base + proof.failedSpan + 1,
                   true,
                   failure);
               }
@@ -510,26 +514,26 @@ class StructuredJointPathPlanner implements JointPathPlanner {
               if (profile) {
                 println("PROCESS_PATH_GEOMETRY_CLEARANCE "
                   + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-                    new std.json.JsonField("section", std.json.JsonValue.Integer(std.Int64.ofInt(section))),
-                    new std.json.JsonField("seconds",
+                    std.json.JsonField("section", std.json.JsonValue.Integer(std.Int64.ofInt(section))),
+                    std.json.JsonField("seconds",
                       std.json.JsonValue.Number(std.time.Clock.unixTime() - proofBegan)),
-                    new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(curve.s.length - 1))),
-                    new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
-                    new std.json.JsonField("loweringTolerance", std.json.JsonValue.Number(1e-6)),
-                    new std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
+                    std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(curve.s.length - 1))),
+                    std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
+                    std.json.JsonField("loweringTolerance", std.json.JsonValue.Number(1e-6)),
+                    std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
                   ]))));
               }
             } else {
               for (i in 0...curve.q.length) {
                 var sample = base + i, failure = activeWorld.violation(curve.q[i], contactAt(curve.q[i]));
                 if (failure != null) {
-                  return new motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, false,
+                  return motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, false,
                     failure);
                 }
                 if (i > 0) {
                   failure = activeWorld.sweep(curve.q[i - 1], curve.q[i], contact, 0.02, null, contactAt);
                   if (failure != null) {
-                    return new motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, true,
+                    return motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, true,
                       failure);
                   }
                 }
@@ -538,17 +542,19 @@ class StructuredJointPathPlanner implements JointPathPlanner {
           }
           // Entry and exit motions were checked against the route's end
           // states; refinement may move a free one. Check what is executed.
-          var first = curves[0].q[0], lastCurve = curves[curves.length - 1], end = lastCurve.q[lastCurve.q.length - 1];
-          var entryFn = activeEntry;
+          final first = curves[0].q[0],
+            lastCurve = curves[curves.length - 1],
+            end = lastCurve.q[lastCurve.q.length - 1];
+          final entryFn = activeEntry;
           if (entryFn != null && moved(first, route.candidates[0].q)) {
-            var failure = entryFn(request.startQ, first);
-            if (failure != null) return new motionkit.robot.LazyCollisionLadder.RefinedCollision(0, false, failure);
+            final failure = entryFn(request.startQ, first);
+            if (failure != null) return motionkit.robot.LazyCollisionLadder.RefinedCollision(0, false, failure);
           }
-          var exitFn = activeExitCheck;
+          final exitFn = activeExitCheck;
           if (exitFn != null && moved(end, route.candidates[route.candidates.length - 1].q)) {
-            var failure = exitFn(end);
+            final failure = exitFn(end);
             if (failure != null) {
-              return new motionkit.robot.LazyCollisionLadder.RefinedCollision(route.candidates.length - 1, false,
+              return motionkit.robot.LazyCollisionLadder.RefinedCollision(route.candidates.length - 1, false,
                 failure);
             }
           }
@@ -558,10 +564,10 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     }
     if (selected.diagnostic != null)
       throw 'Joint path selection failed at sample ${selected.failedSample}, distance ${selected.failedDistance}: ${selected.diagnostic}';
-    var searchAndChecksSeconds = profile ? std.time.Clock.unixTime() - searchStarted - refinementSeconds : 0.0;
+    final searchAndChecksSeconds = profile ? std.time.Clock.unixTime() - searchStarted - refinementSeconds : 0.0;
     var finalCurves = refined;
     if (finalCurves == null) {
-      var refinementStarted = profile ? std.time.Clock.unixTime() : 0.0;
+      final refinementStarted = profile ? std.time.Clock.unixTime() : 0.0;
       finalCurves = refine(selected);
       if (profile) {
         refinementSeconds += std.time.Clock.unixTime() - refinementStarted;
@@ -572,13 +578,13 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       var candidates = 0;
       for (layer in problem.samples) candidates += layer.candidates.length;
       println("PROCESS_PATH_PROFILE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("family", std.json.JsonValue.Text(problem.family)),
-        new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(problem.samples.length))),
-        new std.json.JsonField("candidates", std.json.JsonValue.Integer(std.Int64.ofInt(candidates))),
-        new std.json.JsonField("buildSeconds", std.json.JsonValue.Number(buildSeconds)),
-        new std.json.JsonField("searchAndChecksSeconds", std.json.JsonValue.Number(searchAndChecksSeconds)),
-        new std.json.JsonField("refinementSeconds", std.json.JsonValue.Number(refinementSeconds)),
-        new std.json.JsonField("refinementAttempts", std.json.JsonValue.Integer(std.Int64.ofInt(refinementAttempts)))
+        std.json.JsonField("family", std.json.JsonValue.Text(problem.family)),
+        std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(problem.samples.length))),
+        std.json.JsonField("candidates", std.json.JsonValue.Integer(std.Int64.ofInt(candidates))),
+        std.json.JsonField("buildSeconds", std.json.JsonValue.Number(buildSeconds)),
+        std.json.JsonField("searchAndChecksSeconds", std.json.JsonValue.Number(searchAndChecksSeconds)),
+        std.json.JsonField("refinementSeconds", std.json.JsonValue.Number(refinementSeconds)),
+        std.json.JsonField("refinementAttempts", std.json.JsonValue.Integer(std.Int64.ofInt(refinementAttempts)))
       ]))));
     }
     selectionCost = selected.cost;

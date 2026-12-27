@@ -8,13 +8,13 @@ import materia.project.artifact.SceneArtifactTypes;
 @:allow(materia.project)
 class SceneArtifactMotionValidator {
   static function validateMachineMotion(motion:SceneArtifactMachineMotion, data:SceneArtifactData):Void {
-    var source = data.assemblyDefinition;
+    final source = data.assemblyDefinition;
     if (source == null) throw "Machine motion needs an assembly";
     if (motion.belts == null || motion.belts.length > 128) throw "Machine motion needs a bounded belt list";
-    var definition = AssemblyDefinitionFlattener.flattenView(source);
-    var occurrences = [for (value in definition.occurrences) value.id];
-    var joints = [for (value in definition.joints) value.id];
-    var guard = motion.enclosureGuard;
+    final definition = AssemblyDefinitionFlattener.flattenView(source);
+    final occurrences = [for (value in definition.occurrences) value.id];
+    final joints = [for (value in definition.joints) value.id];
+    final guard = motion.enclosureGuard;
     if (guard != null) {
       if (motion.program != null || motion.digitalProgram != null
         || motion.pressBrake != null || motion.virtualDevice == true || data.machining != null || data.printing != null
@@ -41,7 +41,7 @@ class SceneArtifactMotionValidator {
         >= guard.timeoutSeconds) {
         throw "Standstill confirmation must fit inside the guard timeout";
       }
-      var observed = [guard.doorJoint];
+      final observed = [guard.doorJoint];
       for (id in guard.spindleJoints.concat(guard.axisJoints)) {
         if (!joints.contains(id)
           || observed.contains(id)) {
@@ -68,7 +68,7 @@ class SceneArtifactMotionValidator {
       }
     }
 
-    var hobbing = motion.hobbing;
+    final hobbing = motion.hobbing;
     if (hobbing != null) {
       if (hobbing.scenario != null && ((switch hobbing.scenario {
         case "idle" | "cutting" | "loading": false;
@@ -114,7 +114,7 @@ class SceneArtifactMotionValidator {
         || hobbing.pressureAngle >= Math.PI / 2) {
         throw "Invalid hobbing gear or controller";
       }
-      var circles = Math.ceil((2.25
+      final circles = Math.ceil((2.25
         * hobbing.module + hobbing.wall) / hobbing.radialStep) * Math.ceil(hobbing.width / hobbing.axialStep);
       if (!Math.isFinite(circles) || circles > 250000 || hobbing.module * hobbing.teeth
         / 2 - 1.25 * hobbing.module - hobbing.wall <= 0) {
@@ -138,7 +138,7 @@ class SceneArtifactMotionValidator {
           || wrap.radius <= 0.0 || (wrap.side != 1 && wrap.side != -1)) {
           throw "Invalid moving belt wrap";
         }
-        var occurrence = [for (value in definition.occurrences) if (value.id == wrap.occurrence) value][0];
+        final occurrence = [for (value in definition.occurrences) if (value.id == wrap.occurrence) value][0];
         var found = false;
         for (component in definition.definitions) {
           if (component.id
@@ -154,10 +154,10 @@ class SceneArtifactMotionValidator {
         if (!found) throw "Moving belt wrap connector is missing";
       }
     }
-    var chains = motion.cableChains;
+    final chains = motion.cableChains;
     if (chains != null) {
       if (chains.length > 128) throw "Too many moving cable chains";
-      var seen:Map<String, Bool> = [];
+      final seen:Map<String, Bool> = [];
       for (chain in chains) {
         if (!occurrences.contains(chain.occurrence) || seen.exists(chain.occurrence)
           || !joints.contains(chain.axisJoint)) {
@@ -191,17 +191,17 @@ class SceneArtifactMotionValidator {
         }
       }
     }
-    var contacts = motion.contacts;
+    final contacts = motion.contacts;
     if (contacts != null) {
       if (contacts.length > 1000) throw "Machine contact surface list is too large";
-      var seen = new Map<String, Bool>();
+      final seen = Map<String, Bool>();
       for (contact in contacts) {
         if (!occurrences.contains(contact.occurrence)
           || seen.exists(contact.occurrence)) {
           throw "Machine contact surfaces need distinct known occurrences";
         }
         seen.set(contact.occurrence, true);
-        var surface = contact.surface;
+        final surface = contact.surface;
         if (surface == null || surface.friction == null || surface.friction.length != 3
           || surface.filter == null) {
           throw "Machine contact surface needs friction and a filter";
@@ -225,7 +225,7 @@ class SceneArtifactMotionValidator {
         }
       }
     }
-    var patterns = motion.printedPatterns;
+    final patterns = motion.printedPatterns;
     if (patterns != null) {
       if (patterns.length > 1000) throw "Printed pattern list is too large";
       for (pattern in patterns) {
@@ -250,7 +250,8 @@ class SceneArtifactMotionValidator {
           || pattern.heightMm <= 0) {
           throw "A printed pattern needs a positive size";
         }
-        var marker = pattern.marker, board = pattern.board;
+        final marker = pattern.marker;
+        final board = pattern.board;
         if ((marker == null) == (board == null)) throw "A printed pattern is exactly one marker or board";
         if (marker != null && (marker.dictionary < 1 || marker.dictionary > 3
           || marker.id < 0)) {
@@ -264,15 +265,15 @@ class SceneArtifactMotionValidator {
         }
       }
     }
-    var press = motion.pressBrake;
+    final press = motion.pressBrake;
     if (press != null) {
       if (motion.digitalProgram != null
         || motion.virtualDevice == true) {
         throw "Press controller cannot share timed outputs or a virtual axis device";
       }
-      var owned = [press.ramJoint, press.depthAxis, press.gaugeX];
+      final owned = [press.ramJoint, press.depthAxis, press.gaugeX];
       if (press.gaugeR != null) owned.push(press.gaugeR);
-      var seen = new Map<String, Bool>();
+      final seen = Map<String, Bool>();
       for (id in owned) {
         if (id == null || !joints.contains(id)
           || seen.exists(id)) {
@@ -291,7 +292,7 @@ class SceneArtifactMotionValidator {
       }
       for (id in [press.topSwitch].concat(press.fingerSwitches)) {
         var found = false;
-        var sensors = definition.sensors;
+        final sensors = definition.sensors;
         if (sensors != null) {
           for (sensor in sensors) {
             if (sensor.id == id && sensor.kind == "joint_switch") found = true;
@@ -310,7 +311,7 @@ class SceneArtifactMotionValidator {
           throw "Press controller needs positive finite tolerances and unloading limits";
         }
       }
-      var extraction = press.extraction;
+      final extraction = press.extraction;
       if (extraction != null) {
         for (value in [extraction.stationarySpeedMmPerSecond, extraction.stationarySeconds]) {
           if (!SceneArtifactValidator.finite(value)
@@ -326,8 +327,8 @@ class SceneArtifactMotionValidator {
       function pressTravel(id:String, millimetres:Float):Void {
         for (joint in definition.joints) {
           if (joint.id == id) {
-            var bounds = joint.limits;
-            var coordinate = millimetres * 0.001 / data.metresPerUnit;
+            final bounds = joint.limits;
+            final coordinate = millimetres * 0.001 / data.metresPerUnit;
             if (bounds == null || bounds.lower == null || bounds.upper == null || coordinate < bounds.lower
               || coordinate > bounds.upper) {
               throw 'Press program exceeds bounded travel of axis "$id"';
@@ -335,9 +336,9 @@ class SceneArtifactMotionValidator {
           }
         }
       }
-      var gaugeClearanceRmm = press.gaugeClearanceRmm;
+      final gaugeClearanceRmm = press.gaugeClearanceRmm;
       if (gaugeClearanceRmm != null) {
-        var gaugeR = press.gaugeR;
+        final gaugeR = press.gaugeR;
         if (gaugeR == null || !SceneArtifactValidator.finite(gaugeClearanceRmm))
           throw "Press gauge clearance needs a finite R coordinate";
         pressTravel(gaugeR, gaugeClearanceRmm);
@@ -368,9 +369,9 @@ class SceneArtifactMotionValidator {
         pressTravel(press.gaugeX, step.gaugeXmm + step.withdrawalMm);
         if (press.gaugeR != null) pressTravel(press.gaugeR, step.gaugeRmm);
       }
-      var controls = data.controllers;
+      final controls = data.controllers;
       if (controls != null && controls.length > 0) {
-        var matches = [for (control in controls) if (control.id == press.controllerId) control];
+        final matches = [for (control in controls) if (control.id == press.controllerId) control];
         if (matches.length != 1) throw "Press controller binding is missing";
         for (id in owned) {
           if (!matches[0].joints.contains(id)) throw 'Press controller does not own joint "$id"';
@@ -381,7 +382,7 @@ class SceneArtifactMotionValidator {
           }
         }
       } else if (press.controllerId != null) throw "Press controller binding names an absent cabinet";
-      var bending = press.bending;
+      final bending = press.bending;
       if (bending != null) {
         SceneBending.validatePress(bending, at -> SceneArtifactValidator.frameExists(definition, at),
           id -> occurrences.contains(id));
@@ -391,7 +392,7 @@ class SceneArtifactMotionValidator {
         }
       }
     }
-    var digital = motion.digitalProgram;
+    final digital = motion.digitalProgram;
     if (digital != null) {
       if (motion.program != null || motion.virtualDevice == true || data.machining != null
         || data.missions != null) {
@@ -403,20 +404,20 @@ class SceneArtifactMotionValidator {
         throw "Machine digital program needs a bounded duration and output list";
       }
       var previous = 0.0;
-      var times = new Map<String, Float>();
+      final times = Map<String, Float>();
       for (event in digital.events) {
         if (!SceneArtifactValidator.finite(event.timeSec)
           || event.timeSec < previous || event.timeSec >= digital.durationSec || event.channel == null
           || event.channel == "") {
           throw "Machine digital events need ordered times before the end and a channel";
         }
-        var last = times.get(event.channel);
+        final last = times.get(event.channel);
         if (last != null && last == event.timeSec) throw "Machine digital output is assigned twice at one time";
         times.set(event.channel, event.timeSec);
         previous = event.timeSec;
       }
     }
-    var program = motion.program;
+    final program = motion.program;
     if (motion.virtualDevice == true && program == null) throw "A virtual machine device needs an axis program";
     if (program != null) {
       if (program.positionTolerance != null && (!Math.isFinite(program.positionTolerance)
@@ -427,7 +428,7 @@ class SceneArtifactMotionValidator {
         || program.waypoints.length < 1 || program.waypoints.length > 10000) {
         throw "Invalid machine axis program";
       }
-      var seen = new Map<String, Bool>();
+      final seen = Map<String, Bool>();
       for (id in program.axes) {
         if (!joints.contains(id) || seen.exists(id)) throw "Machine program needs distinct known axes";
         seen.set(id, true);

@@ -10,12 +10,12 @@ class BendingCellMotion {
 
   public static function configure(definition:AssemblyDefinition, prefix:String):Void {
     for (index in 0...6) {
-      var id = prefix + "j" + (index + 1);
+      final id = prefix + "j" + (index + 1);
       var found = false;
       for (jIndex in 0...definition.joints.length) {
-        var joint = definition.joints[jIndex];
+        final joint = definition.joints[jIndex];
         if (joint.id == id) {
-          var l = joint.limits;
+          final l = joint.limits;
           if (l.acceleration != null && l.acceleration < ARM_ACCELERATION)
             throw 'Bending cell acceleration exceeds the stated drive limit for "$id"';
           definition.joints[jIndex] = {

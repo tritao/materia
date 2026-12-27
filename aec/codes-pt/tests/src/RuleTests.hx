@@ -47,7 +47,7 @@ function rows(text:String, rule:String):Array<RuleResult>
   // Extend lighting circuit c01 with a long run so voltage drop exceeds 3% at default load (10 A)
   // while passing at explicit load = 4 A.
   final base = loadT2Source();
-  final split = base.splitOnceLast("}") ?? throw new Exception("Expected closing brace");
+  final split = base.splitOnceLast("}") ?? throw Exception("Expected closing brace");
   final extra =
     '
   servicePoint "Long run bend" #pt_long { space = #a1 x = 500mm y = 500mm height = 2800mm }
@@ -59,7 +59,7 @@ function rows(text:String, rule:String):Array<RuleResult>
   final longHouse = (split.before + extra
     + "}\n").replace('circuit "Lighting" #c01 {\n    code = "01"\n    type = "lighting"\n    group = "A"',
     'circuit "Lighting" #c01 {\n    code = "01"\n    type = "lighting"\n    group = "A"\n    load = 4');
-  final board = BoardSchedule.resolve(house(longHouse)).unwrap() ?? throw new Exception("Missing board");
+  final board = BoardSchedule.resolve(house(longHouse)).unwrap() ?? throw Exception("Missing board");
   Expect.that(board.circuits[0].farthest > 30);
   final full = rows(changed(longHouse, 'group = "A"\n    load = 4', 'group = "A"'), "Queda de tensão");
   Expect.equal([for (r in full) if (r.status == Fail) r.subject].join(", "), "01 Lighting");
@@ -113,13 +113,13 @@ function rows(text:String, rule:String):Array<RuleResult>
 }
 
 @:test function circlesNeedOpenFloor():Void {
-  final room = new FloorSpan(0, 2000, 0, 2000);
-  Expect.that(new ClearFloor([room], []).holds(2000));
-  Expect.that(!new ClearFloor([room], []).holds(2010));
-  Expect.that(!new ClearFloor([room], [new FloorSpan(900, 1100, 900, 1100)]).holds(1200));
+  final room = FloorSpan(0, 2000, 0, 2000);
+  Expect.that(ClearFloor([room], []).holds(2000));
+  Expect.that(!ClearFloor([room], []).holds(2010));
+  Expect.that(!ClearFloor([room], [FloorSpan(900, 1100, 900, 1100)]).holds(1200));
   // Two spans that touch are one floor.
-  final joined = new ClearFloor([room, new FloorSpan(2000, 4000, 0, 2000)], [new FloorSpan(0, 900, 0, 2000)]);
+  final joined = ClearFloor([room, FloorSpan(2000, 4000, 0, 2000)], [FloorSpan(0, 900, 0, 2000)]);
   Expect.that(joined.holds(2000));
   // A corner post leaves room for a circle beside it.
-  Expect.that(new ClearFloor([room], [new FloorSpan(0, 300, 0, 300)]).holds(1900));
+  Expect.that(ClearFloor([room], [FloorSpan(0, 300, 0, 300)]).holds(1900));
 }

@@ -29,7 +29,8 @@ struct ConcreteBox {
     if (path != null) {
       var a = path[path.length - 1];
       for (b in path) {
-        final dx = b.x - a.x, dy = b.y - a.y;
+        final dx = b.x - a.x;
+        final dy = b.y - a.y;
         if (dx * (y - a.y) - dy * (x - a.x) < margin * Math.sqrt(dx * dx + dy * dy)) return false;
         a = b;
       }
@@ -38,18 +39,22 @@ struct ConcreteBox {
   }
 
   public function subtract(b:ConcreteBox, out:Array<ConcreteBox>):Void {
-    final x = Math.max(west, b.west), y = Math.max(south, b.south), z = Math.max(bottom, b.bottom);
-    final r = Math.min(east, b.east), n = Math.min(north, b.north), h = Math.min(top, b.top);
+    final x = Math.max(west, b.west);
+    final y = Math.max(south, b.south);
+    final z = Math.max(bottom, b.bottom);
+    final r = Math.min(east, b.east);
+    final n = Math.min(north, b.north);
+    final h = Math.min(top, b.top);
     if (x >= r || y >= n || z >= h) {
       out.push(this);
       return;
     }
-    if (bottom < z) out.push(new ConcreteBox(west, south, bottom, east, north, z));
-    if (h < top) out.push(new ConcreteBox(west, south, h, east, north, top));
-    if (west < x) out.push(new ConcreteBox(west, south, z, x, north, h));
-    if (r < east) out.push(new ConcreteBox(r, south, z, east, north, h));
-    if (south < y) out.push(new ConcreteBox(x, south, z, r, y, h));
-    if (n < north) out.push(new ConcreteBox(x, n, z, r, north, h));
+    if (bottom < z) out.push(ConcreteBox(west, south, bottom, east, north, z));
+    if (h < top) out.push(ConcreteBox(west, south, h, east, north, top));
+    if (west < x) out.push(ConcreteBox(west, south, z, x, north, h));
+    if (r < east) out.push(ConcreteBox(r, south, z, east, north, h));
+    if (south < y) out.push(ConcreteBox(x, south, z, r, y, h));
+    if (n < north) out.push(ConcreteBox(x, n, z, r, north, h));
   }
 }
 
@@ -58,14 +63,12 @@ class PadFooting {
   public final column:Column;
   public final footprint:StripRect;
   public final bottom:Float;
-  public final parts:Array<ConcreteBox>;
 
-  function new(c:Column, base:ConcreteBox, parts:Array<ConcreteBox>) {
+  function new(c:Column, base:ConcreteBox, public final parts:Array<ConcreteBox>) {
     column = c;
     id = c.id + ":derived:pad";
-    footprint = new StripRect(base.west, base.south, base.east, base.north);
+    footprint = StripRect(base.west, base.south, base.east, base.north);
     bottom = base.bottom;
-    this.parts = parts;
   }
 
   public function volume():Float {
@@ -114,10 +117,10 @@ class PadFooting {
         || c.y + d / 2 > 2147483647.0) {
         return Err('Invalid footing dimensions #${c.id}');
       }
-      final base = new ConcreteBox(c.x - w / 2, c.y - d / 2, seat - s.thickness, c.x + w / 2, c.y + d / 2, seat);
+      final base = ConcreteBox(c.x - w / 2, c.y - d / 2, seat - s.thickness, c.x + w / 2, c.y + d / 2, seat);
       final gross = [base];
       if (s.pedestal > 0) {
-        gross.push(new ConcreteBox(c.left() - 75, c.south() - 75, seat,
+        gross.push(ConcreteBox(c.left() - 75, c.south() - 75, seat,
           c.left() + c.width + 75, c.south() + c.depth + 75, top));
       }
       var parts = gross;
@@ -137,7 +140,7 @@ class PadFooting {
         for (box in parts) strip.clipPad(box, shape, clipped);
         parts = clipped;
       }
-      if (parts.length > 0) pads.push(new PadFooting(c, base, parts));
+      if (parts.length > 0) pads.push(PadFooting(c, base, parts));
     }
     return Ok(pads);
   }

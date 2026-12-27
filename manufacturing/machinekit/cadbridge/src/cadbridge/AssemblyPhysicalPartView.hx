@@ -15,13 +15,13 @@ class AssemblyPhysicalPartView {
       || part.inertia.length != 9) {
       throw "Physical mass properties require a valid solid and unit scale";
     }
-    var physicalMassKg = part.physicalMassKg;
-    var mass = physicalMassKg ?? part.volume * part.density * Math.pow(metresPerUnit, 3);
+    final physicalMassKg = part.physicalMassKg;
+    final mass = physicalMassKg ?? part.volume * part.density * Math.pow(metresPerUnit, 3);
     if (!Math.isFinite(mass) || mass < 0) throw "Invalid resolved physical mass";
-    var center = new spatialkit.Vec3(part.centerOfMass[0] * metresPerUnit,
+    final center = spatialkit.Vec3(part.centerOfMass[0] * metresPerUnit,
       part.centerOfMass[1] * metresPerUnit,
       part.centerOfMass[2] * metresPerUnit);
-    if (mass == 0) return new robotkit.tool.MassProperties(0, center, robotkit.spatial.Inertia3.zero());
+    if (mass == 0) return robotkit.tool.MassProperties(0, center, robotkit.spatial.Inertia3.zero());
     var tensor = part.physicalInertiaKgM2;
     if (tensor
       == null) {
@@ -35,9 +35,9 @@ class AssemblyPhysicalPartView {
       6], [5, 7]]) {
       if (Math.abs(tensor[pair[0]] - tensor[pair[1]]) > 1e-12) throw "Physical inertia must be symmetric";
     }
-    return new robotkit.tool.MassProperties(mass,
+    return robotkit.tool.MassProperties(mass,
       center,
-      new robotkit.spatial.Inertia3(tensor[0], tensor[1], tensor[2], tensor[4], tensor[5], tensor[8]));
+      robotkit.spatial.Inertia3(tensor[0], tensor[1], tensor[2], tensor[4], tensor[5], tensor[8]));
   }
 
   public static function fromSceneArtifact(scene:SceneArtifactData):AssemblyPhysicalData {
@@ -45,19 +45,19 @@ class AssemblyPhysicalPartView {
       || scene.metresPerUnit <= 0.0 || scene.parts == null) {
       throw "Physical-part view needs a valid scene artifact";
     }
-    var parts:Array<AssemblyPhysicalPart> = [];
+    final parts:Array<AssemblyPhysicalPart> = [];
     for (part in scene.parts) {
-      var materialId = part.materialId;
-      var materialDensity = part.materialDensity;
-      var volume = part.volume;
-      var centerOfMass = part.centerOfMass;
-      var inertia = part.inertia;
+      final materialId = part.materialId;
+      final materialDensity = part.materialDensity;
+      final volume = part.volume;
+      final centerOfMass = part.centerOfMass;
+      final inertia = part.inertia;
       if (materialId == null || materialDensity == null || volume == null || centerOfMass == null
         || inertia == null) {
         throw 'Physical-part view needs resolved material and mass for "${part.id}"';
       }
-      var physicalInertiaKgM2 = part.physicalInertiaKgM2;
-      var hull = ConvexHullVertices.fromMesh(part.vertices, part.vertexCount);
+      final physicalInertiaKgM2 = part.physicalInertiaKgM2;
+      final hull = ConvexHullVertices.fromMesh(part.vertices, part.vertexCount);
       parts.push({
         id: part.id,
         materialId: materialId,

@@ -30,37 +30,32 @@ class ViewportOverlays {
   static final SENSOR_MARKER_COLOR = Color.rgba(1.0, 0.75, 0.2, 0.95);
   static final SENSOR_RAY_COLOR = Color.rgba(0.25, 0.8, 1.0, 0.22);
 
-  final scene:EditorScene;
-  final camera:PerspectiveCamera;
   // Kept between paints: a scan is hundreds of segments a frame.
-  final linkMarkerPath = new PathBuilder();
-  final sensorMarkerPath = new PathBuilder();
-  final sensorRayPath = new PathBuilder();
+  final linkMarkerPath = PathBuilder();
+  final sensorMarkerPath = PathBuilder();
+  final sensorRayPath = PathBuilder();
 
-  public function new(scene:EditorScene, camera:PerspectiveCamera) {
-    this.scene = scene;
-    this.camera = camera;
-  }
+  public function new(final scene:EditorScene, final camera:PerspectiveCamera) {}
 
   /** The world axes through the origin, as far as the view shows them. */
   public function paintWorkplane(canvas:Canvas, gridStep:Float, width:Float, height:Float):Void {
     // The workplane is a UI overlay that extends beyond scene geometry. Its
     // projection must not inherit the scene's tightly fitted depth range.
-    var projection = camera.viewProjection(width / Math.max(1.0, height),
+    final projection = camera.viewProjection(width / Math.max(1.0, height),
       Math.max(0.001, camera.distance / 10000.0),
       Math.max(100.0, camera.distance * 100.0));
-    var extent = visibleAxisExtent(gridStep, width, height);
-    var xAxis = new PathBuilder();
+    final extent = visibleAxisExtent(gridStep, width, height);
+    final xAxis = PathBuilder();
     if (appendWorldSegment(xAxis, projection, -extent, 0.0, 0.0, extent, 0.0, 0.0, width, height)) {
       canvas.strokeTransient(xAxis.build(), Color.rgba(0.72, 0.25, 0.22, 0.72), 1.5);
     }
-    var yAxis = new PathBuilder();
+    final yAxis = PathBuilder();
     if (appendWorldSegment(yAxis, projection, 0.0, -extent, 0.0, 0.0, extent, 0.0, width, height)) {
       canvas.strokeTransient(yAxis.build(), Color.rgba(0.18, 0.52, 0.35, 0.72), 1.5);
     }
     // Seen straight down, the Z axis is a point; a hair off it, perspective stretches it across the sketch.
     if (scene.hasActiveSketchEdit()) return;
-    var zAxis = new PathBuilder();
+    final zAxis = PathBuilder();
     if (appendWorldSegment(zAxis,
       projection,
       0.0,
@@ -76,24 +71,25 @@ class ViewportOverlays {
   }
 
   function visibleAxisExtent(gridStep:Float, width:Float, height:Float):Float {
-    var eye = camera.eyePosition();
+    final eye = camera.eyePosition();
     var extent = Math.max(gridStep * 8.0, camera.distance * 1.5);
-    var hasIntersection = false, hasHorizon = false;
+    var hasIntersection = false;
+    var hasHorizon = false;
     for (screenX in [0.0, width]) {
       for (screenY in [0.0, height]) {
-        var ray = camera.screenRay(screenX, screenY, width, height);
+        final ray = camera.screenRay(screenX, screenY, width, height);
         if (Math.abs(ray.directionZ) < 0.000001) {
           hasHorizon = true;
           continue;
         }
-        var distance = -eye[2] / ray.directionZ;
+        final distance = -eye[2] / ray.directionZ;
         if (distance <= 0.0) {
           hasHorizon = true;
           continue;
         }
         hasIntersection = true;
-        var x = eye[0] + ray.directionX * distance;
-        var y = eye[1] + ray.directionY * distance;
+        final x = eye[0] + ray.directionX * distance;
+        final y = eye[1] + ray.directionY * distance;
         extent = Math.max(extent, Math.max(Math.abs(x - camera.targetX), Math.abs(y - camera.targetY)) * 1.2);
       }
     }
@@ -111,7 +107,7 @@ class ViewportOverlays {
       z1:Float,
       width:Float,
       height:Float):Bool {
-    var projected = camera.projectSegmentWithMatrix(projection, x0, y0, z0, x1, y1, z1, width, height);
+    final projected = camera.projectSegmentWithMatrix(projection, x0, y0, z0, x1, y1, z1, width, height);
     if (projected == null) return false;
     path.moveTo(projected[0].x, projected[0].y).lineTo(projected[1].x, projected[1].y);
     return true;
@@ -120,7 +116,7 @@ class ViewportOverlays {
   /** Edge segments of `item`, as x0, y0, z0, x1, y1, z1 from its centre: the edges picked on a part. */
   public function paintPartEdges(canvas:Canvas, item:EditorSceneObject, segments:Array<Array<Float>>, width:Float,
       height:Float):Void {
-    final path = new PathBuilder();
+    final path = PathBuilder();
     var drawn = false;
     for (p in segments) {
       final a = camera.project(item.x + p[0], item.y + p[1], item.z + p[2], width, height);
@@ -140,10 +136,12 @@ class ViewportOverlays {
       linkMarkerPath.clear();
       sensorMarkerPath.clear();
       sensorRayPath.clear();
-      var hasLinkMarkers = false, hasSensorMarkers = false, visibleRays = 0;
+      var hasLinkMarkers = false;
+      var hasSensorMarkers = false;
+      var visibleRays = 0;
       if (annotations.linksVisible()) {
         for (link in robot.links) {
-          var point = camera.projectWithMatrix(projection,
+          final point = camera.projectWithMatrix(projection,
             link.position[0],
             link.position[1],
             link.position[2],
@@ -158,10 +156,11 @@ class ViewportOverlays {
         }
       }
       for (sensor in robot.sensors) {
-        var showMount = annotations.mountVisible(robot.id, sensor.id);
-        var showReadings = annotations.readingsVisible(robot.id, sensor.id);
+        final showMount = annotations.mountVisible(robot.id, sensor.id);
+        final showReadings = annotations.readingsVisible(robot.id, sensor.id);
         if (!showMount && !showReadings) continue;
-        var linkPosition = robot.position, linkRotation = robot.rotation;
+        var linkPosition = robot.position;
+        var linkRotation = robot.rotation;
         for (link in robot.links) {
           if (link.id == sensor.linkId) {
             linkPosition = link.position;
@@ -169,49 +168,59 @@ class ViewportOverlays {
             break;
           }
         }
-        var mountPosition = sensor.position;
-        var mx = mountPosition[0], my = mountPosition[1], mz = mountPosition[2];
-        var qx = linkRotation[0], qy = linkRotation[1], qz = linkRotation[2], qw = linkRotation[3];
-        var tx = 2 * (qy * mz - qz * my), ty = 2 * (qz * mx - qx * mz), tz = 2 * (qx * my - qy * mx);
-        var originX = linkPosition[0] + mx + qw * tx + qy * tz - qz * ty;
-        var originY = linkPosition[1] + my + qw * ty + qz * tx - qx * tz;
-        var originZ = linkPosition[2] + mz + qw * tz + qx * ty - qy * tx;
-        var mount = camera.projectWithMatrix(projection, originX, originY, originZ, width, height);
+        final mountPosition = sensor.position;
+        final mx = mountPosition[0];
+        final my = mountPosition[1];
+        final mz = mountPosition[2];
+        final qx = linkRotation[0];
+        final qy = linkRotation[1];
+        final qz = linkRotation[2];
+        final qw = linkRotation[3];
+        final tx = 2 * (qy * mz - qz * my);
+        final ty = 2 * (qz * mx - qx * mz);
+        final tz = 2 * (qx * my - qy * mx);
+        final originX = linkPosition[0] + mx + qw * tx + qy * tz - qz * ty;
+        final originY = linkPosition[1] + my + qw * ty + qz * tx - qx * tz;
+        final originZ = linkPosition[2] + mz + qw * tz + qx * ty - qy * tx;
+        final mount = camera.projectWithMatrix(projection, originX, originY, originZ, width, height);
         if (mount == null) continue;
-        var visibleMount = visible(occlusionView, originX, originY, originZ,
+        final visibleMount = visible(occlusionView, originX, originY, originZ,
           mount.x, mount.y, width, height);
         if (showMount && visibleMount) {
           appendMarker(sensorMarkerPath, mount.x, mount.y, 3.0);
           hasSensorMarkers = true;
         }
-        var mountRotation = sensor.rotation;
-        var rx = qw
+        final mountRotation = sensor.rotation;
+        final rx = qw
           * mountRotation[0] + qx * mountRotation[3] + qy * mountRotation[2] - qz * mountRotation[1];
-        var ry = qw
+        final ry = qw
           * mountRotation[1] - qx * mountRotation[2] + qy * mountRotation[3] + qz * mountRotation[0];
-        var rz = qw
+        final rz = qw
           * mountRotation[2] + qx * mountRotation[1] - qy * mountRotation[0] + qz * mountRotation[3];
-        var rw = qw
+        final rw = qw
           * mountRotation[3] - qx * mountRotation[0] - qy * mountRotation[1] - qz * mountRotation[2];
         if (showMount && visibleMount) {
           paintFrame(canvas, projection, [originX, originY, originZ],
             [rx, ry, rz, rw], width, height, occlusionView);
         }
-        var reading = sensor.reading;
+        final reading = sensor.reading;
         if (!showReadings || sensor.kind != "lidar" || reading == null || reading.values.length == 0
           || !visibleMount) {
           continue;
         }
-        var values = reading.values;
+        final values = reading.values;
         for (index in 0...values.length) {
-          var angle = ViewportRobotAnnotations.rayAngle(index, values.length, sensor.startAngle, sensor.fieldOfView);
-          var vx = Math.cos(angle), vy = Math.sin(angle);
-          var dx = -2 * rz * vy, dy = 2 * rz * vx, dz = 2 * (rx * vy - ry * vx);
-          var directionX = vx + rw * dx + ry * dz - rz * dy;
-          var directionY = vy + rw * dy + rz * dx - rx * dz;
-          var directionZ = rw * dz + rx * dy - ry * dx;
-          var distance = values.get(index);
-          var hit = camera.projectWithMatrix(projection,
+          final angle = ViewportRobotAnnotations.rayAngle(index, values.length, sensor.startAngle, sensor.fieldOfView);
+          final vx = Math.cos(angle);
+          final vy = Math.sin(angle);
+          final dx = -2 * rz * vy;
+          final dy = 2 * rz * vx;
+          final dz = 2 * (rx * vy - ry * vx);
+          final directionX = vx + rw * dx + ry * dz - rz * dy;
+          final directionY = vy + rw * dy + rz * dx - rx * dz;
+          final directionZ = rw * dz + rx * dy - ry * dx;
+          final distance = values.get(index);
+          final hit = camera.projectWithMatrix(projection,
             originX + directionX * distance,
             originY + directionY * distance,
             originZ + directionZ * distance,
@@ -234,19 +243,19 @@ class ViewportOverlays {
 
   function paintFrame(canvas:Canvas, projection:Transform, position:Array<Float>, rotation:Array<Float>,
       width:Float, height:Float, occlusionView:Null<SceneView>):Void {
-    var frame = Transform3.fromArrays(position, rotation);
-    var length = camera.distance * 0.025;
-    var colors = [Color.rgba(0.85, 0.25, 0.2, 0.9), Color.rgba(0.2, 0.7, 0.3, 0.9), Color.rgba(0.25, 0.5, 1, 0.9)];
+    final frame = Transform3.fromArrays(position, rotation);
+    final length = camera.distance * 0.025;
+    final colors = [Color.rgba(0.85, 0.25, 0.2, 0.9), Color.rgba(0.2, 0.7, 0.3, 0.9), Color.rgba(0.25, 0.5, 1, 0.9)];
     for (axis in 0...3) {
-      var end = frame.transformPointVec(new Vec3(axis == 0 ? length : 0,
+      final end = frame.transformPointVec(Vec3(axis == 0 ? length : 0,
         axis == 1 ? length : 0, axis == 2 ? length : 0));
-      var segment = camera.projectSegmentWithMatrix(projection, position[0], position[1], position[2],
+      final segment = camera.projectSegmentWithMatrix(projection, position[0], position[1], position[2],
         end.x, end.y, end.z, width, height);
       if (segment == null || !visible(occlusionView, end.x, end.y, end.z,
         segment[1].x, segment[1].y, width, height)) {
         continue;
       }
-      var path = new PathBuilder();
+      final path = PathBuilder();
       path.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);
       canvas.strokeTransient(path.build(), colors[axis], 1.5);
     }
@@ -262,12 +271,12 @@ class ViewportOverlays {
   function visible(view:Null<SceneView>, x:Float, y:Float, z:Float,
       screenX:Float, screenY:Float, width:Float, height:Float):Bool {
     if (view == null) return true;
-    var ray = camera.screenRay(screenX, screenY, width, height);
-    var distance = (x - ray.originX) * ray.directionX + (y - ray.originY) * ray.directionY
+    final ray = camera.screenRay(screenX, screenY, width, height);
+    final distance = (x - ray.originX) * ray.directionX + (y - ray.originY) * ray.directionY
       + (z - ray.originZ) * ray.directionZ;
-    var hit = scene.pickHitRayWithView(view, ray.originX, ray.originY, ray.originZ,
+    final hit = scene.pickHitRayWithView(view, ray.originX, ray.originY, ray.originZ,
       ray.directionX, ray.directionY, ray.directionZ);
-    var hitDistance:Null<Float> = hit.id == "scene" ? null : (hit.x - ray.originX) * ray.directionX
+    final hitDistance:Null<Float> = hit.id == "scene" ? null : (hit.x - ray.originX) * ray.directionX
       + (hit.y - ray.originY) * ray.directionY + (hit.z - ray.originZ) * ray.directionZ;
     return ViewportAnnotations.unobstructed(distance, hitDistance, Math.max(0.00001, distance * 0.00001));
   }
@@ -279,20 +288,21 @@ class ViewportOverlays {
     for (pair in pairs) {
       if (!annotations.collisionVisible(pair.a, pair.b, selected)) continue;
       if (drawn++ >= MAX_DRAWN_COLLISIONS) break;
-      var a = pair.pointA, b = pair.pointB;
-      var color = pair.colliding() ? Color.rgba(0.95, 0.2, 0.18, 0.95) : Color.rgba(1.0, 0.66, 0.18, 0.95);
+      final a = pair.pointA;
+      final b = pair.pointB;
+      final color = pair.colliding() ? Color.rgba(0.95, 0.2, 0.18, 0.95) : Color.rgba(1.0, 0.66, 0.18, 0.95);
       var visiblePoints = 0;
       for (point in [a, b]) {
-        var at = camera.project(point[0], point[1], point[2], width, height);
+        final at = camera.project(point[0], point[1], point[2], width, height);
         if (at != null && visible(occlusionView, point[0], point[1], point[2], at.x, at.y, width, height)) {
-          canvas.fillRect(new Rect(at.x - 3, at.y - 3, 6, 6), color);
+          canvas.fillRect(Rect(at.x - 3, at.y - 3, 6, 6), color);
           visiblePoints++;
         }
       }
       if (visiblePoints != 2) continue;
-      var segment = camera.projectSegment(a[0], a[1], a[2], b[0], b[1], b[2], width, height);
+      final segment = camera.projectSegment(a[0], a[1], a[2], b[0], b[1], b[2], width, height);
       if (segment == null) continue;
-      var path = new PathBuilder();
+      final path = PathBuilder();
       path.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);
       canvas.strokeTransient(path.build(), color, 2.0);
     }
@@ -304,7 +314,8 @@ class ViewportOverlays {
     if (a == b) return true;
     if (a == null || b == null || a.length != b.length) return false;
     for (index in 0...a.length) {
-      var left = a[index], right = b[index];
+      final left = a[index];
+      final right = b[index];
       if (left.a != right.a
         || left.b != right.b || left.distance != right.distance || left.colliding() != right.colliding()) {
         return false;
@@ -321,27 +332,28 @@ class ViewportOverlays {
 
   /** The pull line from the grabbed point to the cursor: green while following, amber when it cannot. */
   public function paintAssemblyDrag(canvas:Canvas, drag:FrameAssemblyDrag, width:Float, height:Float):Void {
-    var from = drag.grabbedPoint(), to = drag.target();
-    var color = drag.following() ? Color.rgba(0.25, 0.85, 0.45, 0.95) : Color.rgba(1.0, 0.62, 0.15, 0.95);
-    var target = camera.project(to[0], to[1], to[2], width, height);
-    if (target != null) canvas.fillRect(new Rect(target.x - 4, target.y - 4, 8, 8), color);
-    var segment = camera.projectSegment(from[0], from[1], from[2], to[0], to[1], to[2], width, height);
+    final from = drag.grabbedPoint();
+    final to = drag.target();
+    final color = drag.following() ? Color.rgba(0.25, 0.85, 0.45, 0.95) : Color.rgba(1.0, 0.62, 0.15, 0.95);
+    final target = camera.project(to[0], to[1], to[2], width, height);
+    if (target != null) canvas.fillRect(Rect(target.x - 4, target.y - 4, 8, 8), color);
+    final segment = camera.projectSegment(from[0], from[1], from[2], to[0], to[1], to[2], width, height);
     if (segment == null) return;
-    var path = new PathBuilder();
+    final path = PathBuilder();
     path.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);
     canvas.strokeTransient(path.build(), color, 2.0);
   }
 
   /** Screen-sized ring at the actual orbit pivot (the camera target without one), drawn above scene geometry. */
   public function paintOrbitPivot(canvas:Canvas, pivot:Null<Array<Float>>, width:Float, height:Float):Void {
-    var point = pivot == null ? camera.project(camera.targetX,
+    final point = pivot == null ? camera.project(camera.targetX,
       camera.targetY, camera.targetZ, width, height) : camera.project(pivot[0],
       pivot[1],
       pivot[2],
       width,
       height);
     if (point == null) return;
-    var path = new PathBuilder().roundRect(point.x - 6, point.y - 6, 12, 12, 6);
+    final path = PathBuilder().roundRect(point.x - 6, point.y - 6, 12, 12, 6);
     canvas.strokeTransient(path.build(), Color.rgba(0.05, 0.06, 0.08, 0.85), 3.5);
     canvas.strokeTransient(path.build(), Color.rgba(1.0, 1.0, 1.0, 0.95), 1.5);
   }

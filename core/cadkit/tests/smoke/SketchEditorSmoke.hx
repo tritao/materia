@@ -31,22 +31,22 @@ class SketchEditorSmoke {
 
   /** Ids stay unique across add, copy and remove (they are tracked, not rescanned), and a removed id can be used again. */
   static function ids():Void {
-    var sketch = new ConstrainedSketch();
-    sketch.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 1, 0)).addEntity(SketchEntity.line("ab",
+    final sketch = ConstrainedSketch();
+    sketch.addPoint(SketchPoint("a", 0, 0)).addPoint(SketchPoint("b", 1, 0)).addEntity(SketchEntity.line("ab",
       "a", "b"));
     var failed = false;
-    try sketch.addPoint(new SketchPoint("ab", 2, 2)) catch (_:Exception) failed = true;
+    try sketch.addPoint(SketchPoint("ab", 2, 2)) catch (_:Exception) failed = true;
     expect(failed, "an entity's id cannot be used for a point");
-    var copy = sketch.copy();
+    final copy = sketch.copy();
     failed = false;
     try copy.addEntity(SketchEntity.line("a", "a", "b")) catch (_:Exception) failed = true;
     expect(failed, "a copy knows its ids too");
-    copy.addPoint(new SketchPoint("c", 5, 5));
+    copy.addPoint(SketchPoint("c", 5, 5));
     failed = false;
-    try sketch.addPoint(new SketchPoint("c", 5, 5)) catch (_:Exception) failed = true;
+    try sketch.addPoint(SketchPoint("c", 5, 5)) catch (_:Exception) failed = true;
     expect(!failed, "and the original does not know the copy's new ones");
     copy.removeEntity("ab");
-    copy.addPoint(new SketchPoint("ab", 3, 3));
+    copy.addPoint(SketchPoint("ab", 3, 3));
     expect(copy.points().length == 4, "a removed id can be used again");
     expect(sketch.entities().length == 1 && sketch.viewEntities().length == 1 && sketch.viewPoints().length == 3,
       "the original is untouched");
@@ -55,14 +55,14 @@ class SketchEditorSmoke {
   // ---- Dimension input ------------------------------------------------------------------------------------
 
   static function dimensionInput():Void {
-    var named = function(name:String):Null<ExpressionValue> return switch name {
-      case "width": new ExpressionValue(40, ParameterKind.Length);
-      case "count": new ExpressionValue(3, ParameterKind.Scalar);
-      case "turn": new ExpressionValue(Math.PI / 2, ParameterKind.Angle);
+    final named = function(name:String):Null<ExpressionValue> return switch name {
+      case "width": ExpressionValue(40, ParameterKind.Length);
+      case "count": ExpressionValue(3, ParameterKind.Scalar);
+      case "turn": ExpressionValue(Math.PI / 2, ParameterKind.Angle);
       default: null;
     };
-    var length = (text:String, units:String) -> DimensionInput.parse(text, ParameterKind.Length, units, named);
-    var angle = (text:String) -> DimensionInput.parse(text, ParameterKind.Angle, "mm", named);
+    final length = (text:String, units:String) -> DimensionInput.parse(text, ParameterKind.Length, units, named);
+    final angle = (text:String) -> DimensionInput.parse(text, ParameterKind.Angle, "mm", named);
 
     near(length("42", "mm").canonical, 42, "a bare number is in the sketch's unit");
     near(length("42", "in").canonical, 42 * 25.4, "a bare number in inches");
@@ -84,9 +84,9 @@ class SketchEditorSmoke {
     near(angle("90").shown, 90, "shown back in degrees");
     near(length("25.4 mm", "in").shown, 1, "shown back in the sketch's unit");
 
-    var assignment = length("x = 42 mm", "mm");
+    final assignment = length("x = 42 mm", "mm");
     expect(assignment.ok && assignment.name == "x" && assignment.canonical == 42, "x = 42 mm names a parameter");
-    var derived = length("half = width / 2", "mm");
+    final derived = length("half = width / 2", "mm");
     expect(derived.name == "half" && derived.expression == "width / 2", "a derived parameter keeps its expression");
     expectError(length("", "mm"), "type a value");
     expectError(length("wide", "mm"), "unknown parameter wide");
@@ -103,22 +103,23 @@ class SketchEditorSmoke {
 
   static function sketchSpace():Void {
     // A millimetre sketch on the XY plane of a part placed at (1, 2, 3): 10 mm is 10 mm in the scene, not 10 m.
-    var placed = new SketchSpace(Plane.XY(), "mm", new Vector(1, 2, 3));
-    var world = placed.toWorld(10, 20);
+    final placed = SketchSpace(Plane.XY(), "mm", Vector(1, 2, 3));
+    final world = placed.toWorld(10, 20);
     near(world.x, 1.01, "x in metres at the part's place");
     near(world.y, 2.02, "y in metres at the part's place");
     near(world.z, 3, "z on the sketch plane");
-    near(new SketchSpace(Plane.XY(), "in").toWorld(1, 0).x, 0.0254, "an inch is 25.4 mm is 0.0254 m");
-    near(new SketchSpace(Plane.XY(), "mm").unitsPerMetre(), 1000, "1000 mm per metre");
+    near(SketchSpace(Plane.XY(), "in").toWorld(1, 0).x, 0.0254, "an inch is 25.4 mm is 0.0254 m");
+    near(SketchSpace(Plane.XY(), "mm").unitsPerMetre(), 1000, "1000 mm per metre");
 
     // Round trips on a tilted plane, a placed and rotated part, and an offset: every point comes back.
-    var turn = Math.sin(0.4), turnW = Math.cos(0.4);
-    var axis = new Vector(1, 2, 3).normalized();
-    var rotation = [axis.x * turn, axis.y * turn, axis.z * turn, turnW];
+    final turn = Math.sin(0.4);
+    final turnW = Math.cos(0.4);
+    final axis = Vector(1, 2, 3).normalized();
+    final rotation = [axis.x * turn, axis.y * turn, axis.z * turn, turnW];
     for (units in ["mm", "cm", "in"]) {
-      var space = new SketchSpace(Plane.XZ().offset(7), units, new Vector(-2, 0.5, 4), rotation);
+      final space = SketchSpace(Plane.XZ().offset(7), units, Vector(-2, 0.5, 4), rotation);
       for (point in [[0.0, 0.0], [3.5, -2.0], [-120.0, 40.0]]) {
-        var back = space.toLocal(space.toWorld(point[0], point[1]));
+        final back = space.toLocal(space.toWorld(point[0], point[1]));
         near(back.x, point[0], "round trip x in " + units, 1e-9);
         near(back.y, point[1], "round trip y in " + units, 1e-9);
         near(back.offset, 0, "on the sketch plane in " + units, 1e-9);
@@ -126,39 +127,40 @@ class SketchEditorSmoke {
     }
 
     // A ray through a world point of the plane lands on that sketch point, from any side; one parallel or pointing away misses.
-    var space = new SketchSpace(Plane.XZ().offset(7), "mm", new Vector(-2, 0.5, 4), rotation);
-    var target = space.toWorld(12, -5);
-    var eye = target.add(new Vector(0.3, -0.8, 0.5));
-    var hit = space.rayToLocal(eye, target.subtract(eye));
+    final space = SketchSpace(Plane.XZ().offset(7), "mm", Vector(-2, 0.5, 4), rotation);
+    final target = space.toWorld(12, -5);
+    final eye = target.add(Vector(0.3, -0.8, 0.5));
+    final hit = space.rayToLocal(eye, target.subtract(eye));
     expect(hit != null, "the ray meets the plane");
-    var spot:{x:Float, y:Float} = hit ?? throw new Exception("Missing spot");
+    final spot:{x:Float, y:Float} = hit ?? throw Exception("Missing spot");
     near(spot.x, 12, "ray x", 1e-7);
     near(spot.y, -5, "ray y", 1e-7);
     expect(space.rayToLocal(eye, eye.subtract(target)) == null, "a ray pointing away misses");
-    var inPlane = space.toWorld(1, 0).subtract(space.toWorld(0, 0));
+    final inPlane = space.toWorld(1, 0).subtract(space.toWorld(0, 0));
     expect(space.rayToLocal(eye, inPlane) == null, "a ray parallel to the plane misses");
   }
 
   // ---- The editor -----------------------------------------------------------------------------------------
 
   static function newEditor():SketchToolHarness {
-    var editor = new SketchEditor(new ConstrainedSketch());
-    return new SketchToolHarness(editor);
+    final editor = SketchEditor(ConstrainedSketch());
+    return SketchToolHarness(editor);
   }
 
   /** Draws a 10 x 5 rectangle by dragging, with the rectangle tool. */
   static function rectangle(harness:SketchToolHarness):Void {
-    harness.editor.setTool(new RectangleTool());
+    harness.editor.setTool(RectangleTool());
     harness.drag(0, 0, 10, 5);
     harness.editor.cancel(); // back to select
   }
 
   static function rectangleAndUndo():Void {
-    var harness = newEditor(), editor = harness.editor;
-    editor.setTool(new RectangleTool());
+    final harness = newEditor();
+    final editor = harness.editor;
+    editor.setTool(RectangleTool());
     // Two clicks and a drag both draw one; a degenerate one draws nothing.
     harness.click(0, 0).click(10, 5);
-    var sketch = editor.sketch();
+    final sketch = editor.sketch();
     expect(sketch.points().length == 4 && sketch.entities().length == 4 && sketch.constraints().length == 4,
       "a rectangle is 4 points, 4 lines, 4 constraints");
     expect(editor.selection.entities().length == 4, "the new lines are selected");
@@ -180,9 +182,9 @@ class SketchEditorSmoke {
     expect(!editor.canRedo(), "a new edit drops what could be redone");
 
     // Repeated edits with one key are one undo step.
-    var merged = newEditor().editor;
+    final merged = newEditor().editor;
     for (step in 0...3) {
-      merged.edit("Nudge", function(draft:ConstrainedSketch):Void draft.addPoint(new SketchPoint("n" + step, step, 0)),
+      merged.edit("Nudge", function(draft:ConstrainedSketch):Void draft.addPoint(SketchPoint("n" + step, step, 0)),
         "nudge");
     }
     expect(merged.sketch().points().length == 3 && merged.undo() && merged.sketch().points().length == 0,
@@ -190,11 +192,13 @@ class SketchEditorSmoke {
   }
 
   static function selecting():Void {
-    var harness = newEditor(), editor = harness.editor, selection = editor.selection;
+    final harness = newEditor();
+    final editor = harness.editor;
+    final selection = editor.selection;
     rectangle(harness);
     selection.clear();
-    var circle = editor.edit("Circle", function(draft:ConstrainedSketch):Void {
-      draft.addPoint(new SketchPoint("hub", 20, 2)).addEntity(SketchEntity.circle("ring", "hub", 3));
+    final circle = editor.edit("Circle", function(draft:ConstrainedSketch):Void {
+      draft.addPoint(SketchPoint("hub", 20, 2)).addEntity(SketchEntity.circle("ring", "hub", 3));
     });
     expect(circle, "a circle is added");
 
@@ -231,7 +235,7 @@ class SketchEditorSmoke {
 
     // A double click takes the chain; a line that touches nothing is not part of it.
     editor.edit("Loose line", function(draft:ConstrainedSketch):Void {
-      draft.addPoint(new SketchPoint("l0", 30, 0)).addPoint(new SketchPoint("l1", 34,
+      draft.addPoint(SketchPoint("l0", 30, 0)).addPoint(SketchPoint("l1", 34,
         3)).addEntity(SketchEntity.line("loose", "l0", "l1"));
     });
     harness.doubleClick(5, 0.01);
@@ -242,7 +246,7 @@ class SketchEditorSmoke {
 
     // Joining two lines with a coincident constraint joins their chain.
     editor.edit("Join", function(draft:ConstrainedSketch):Void {
-      draft.addPoint(new SketchPoint("l2", 34.1, 3.1)).addPoint(new SketchPoint("l3", 40,
+      draft.addPoint(SketchPoint("l2", 34.1, 3.1)).addPoint(SketchPoint("l3", 40,
         3)).addEntity(SketchEntity.line("tail", "l2", "l3"));
       draft.addConstraint(cadkit.sketch.SketchConstraint.coincident("join", "l1", "l2"));
     });
@@ -252,11 +256,12 @@ class SketchEditorSmoke {
   }
 
   static function dragging():Void {
-    var harness = newEditor(), editor = harness.editor;
+    final harness = newEditor();
+    final editor = harness.editor;
     rectangle(harness);
     // Pulling the free corner (10, 5) to (12, 7) carries its neighbours along the horizontal and vertical sides.
     harness.drag(10, 5, 12, 7, 10);
-    var after = solved(editor);
+    final after = solved(editor);
     expect(after.x("p2") > 11.5 && after.y("p2") > 6.5,
       "the corner follows the pointer: " + after.point("p2").join(","));
     near(after.x("p1"), after.x("p2"), "the vertical side stays vertical", 1e-6);
@@ -268,10 +273,11 @@ class SketchEditorSmoke {
     expect(editor.undoLabel() == "Rectangle", "after the move comes the rectangle");
 
     // Escape in the middle of a drag puts everything back and does not leave a step behind.
-    var second = newEditor(), other = second.editor;
+    final second = newEditor();
+    final other = second.editor;
     rectangle(second);
-    other.pointerDown(new cadkit.sketch.edit.SketchPointerEvent(10, 5, 0.05));
-    other.pointerMove(new cadkit.sketch.edit.SketchPointerEvent(14, 9, 0.05));
+    other.pointerDown(cadkit.sketch.edit.SketchPointerEvent(10, 5, 0.05));
+    other.pointerMove(cadkit.sketch.edit.SketchPointerEvent(14, 9, 0.05));
     expect(other.isDragging(), "the drag is under way");
     expect(other.keyDown("Escape") && !other.isDragging(), "Escape abandons it");
     near(solved(other).x("p2"), 10, "the corner is where it was", 1e-6);
@@ -279,7 +285,8 @@ class SketchEditorSmoke {
   }
 
   static function deleting():Void {
-    var harness = newEditor(), editor = harness.editor;
+    final harness = newEditor();
+    final editor = harness.editor;
     rectangle(harness);
     harness.click(5, 0.01); // the bottom line
     harness.key("Delete");
@@ -302,8 +309,9 @@ class SketchEditorSmoke {
   }
 
   static function escape():Void {
-    var harness = newEditor(), editor = harness.editor;
-    editor.setTool(new RectangleTool());
+    final harness = newEditor();
+    final editor = harness.editor;
+    editor.setTool(RectangleTool());
     harness.click(0, 0);
     expect(editor.preview().lines.length == 16, "the half-drawn rectangle is previewed");
     expect(editor.cancel(), "the first Escape drops the rectangle in progress");
@@ -311,7 +319,7 @@ class SketchEditorSmoke {
     expect(editor.cancel() && editor.tool().name() == "select", "the second leaves the tool");
     harness.click(0, 0).click(10, 5);
     expect(editor.sketch().entities().length == 0, "now in select, clicks draw nothing");
-    editor.setTool(new RectangleTool());
+    editor.setTool(RectangleTool());
     harness.click(0, 0).click(10, 5);
     editor.cancel();
     expect(!editor.selection.isEmpty() && editor.cancel() && editor.selection.isEmpty(), "then the selection goes");
@@ -319,13 +327,13 @@ class SketchEditorSmoke {
   }
 
   static function sorted(ids:ReadonlyArray<String>):String {
-    var copy = ids.copy();
+    final copy = ids.copy();
     std.Comparison.sort(copy);
     return copy.join(",");
   }
 
   static function solved(editor:SketchEditor):SolvedSketch {
-    var result = editor.solution();
+    final result = editor.solution();
     if (result == null)
       throw "SketchEditorSmoke: the draft has no solution";
     return result;
@@ -335,7 +343,7 @@ class SketchEditorSmoke {
     expect(Math.abs(actual - expected) <= tolerance, '$what: expected $expected, got $actual');
 
   static function expectError(result:DimensionInput, contains:String):Void {
-    var error = result.error;
+    final error = result.error;
     expect(!result.ok && (contains == "" || (error != null && error.contains(contains))),
       "expected an error containing \"" + contains + "\", got "
       + (result.ok ? "a value " + result.canonical : error));

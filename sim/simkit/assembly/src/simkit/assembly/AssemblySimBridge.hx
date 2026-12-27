@@ -40,35 +40,15 @@ import std.units.Time;
  * live body poses and joint states.
  */
 class AssemblySimBridge implements std.Disposable {
-  public final model:AssemblySimModel;
-  public final backend:AssemblyBackend;
 
-  final scene:Scene;
-  final world:SimWorld;
-  final nodesByBodyId:Map<String, NodeId>;
-  final bodiesById:Map<String, Body>;
-  final jointsById:Map<String, Joint>;
-  final specsByJointId:Map<String, AssemblyJointSpec>;
-  final shapes:Array<Shape>;
-  final worldTimestepSec:Float;
   var totalSteps:Int = 0;
   var simTimeSec:Float = 0.0;
   var disposed:Bool = false;
 
-  private function new(model:AssemblySimModel, backend:AssemblyBackend, scene:Scene, world:SimWorld,
-      nodesByBodyId:Map<String, NodeId>, bodiesById:Map<String, Body>, jointsById:Map<String, Joint>,
-      specsByJointId:Map<String, AssemblyJointSpec>, shapes:Array<Shape>, worldTimestepSec:Float) {
-    this.model = model;
-    this.backend = backend;
-    this.scene = scene;
-    this.world = world;
-    this.nodesByBodyId = nodesByBodyId;
-    this.bodiesById = bodiesById;
-    this.jointsById = jointsById;
-    this.specsByJointId = specsByJointId;
-    this.shapes = shapes;
-    this.worldTimestepSec = worldTimestepSec;
-  }
+  private function new(public final model:AssemblySimModel, public final backend:AssemblyBackend, final scene:Scene,
+      final world:SimWorld,
+      final nodesByBodyId:Map<String, NodeId>, final bodiesById:Map<String, Body>, final jointsById:Map<String, Joint>,
+      final specsByJointId:Map<String, AssemblyJointSpec>, final shapes:Array<Shape>, final worldTimestepSec:Float) {}
 
   /** Compiles an `EvaluatedAssembly` and instantiates a live headless SimKit / MuJoCo simulation. */
   public static function fromEvaluated(assembly:EvaluatedAssembly, ?registry:ComponentRegistry,
@@ -95,7 +75,7 @@ class AssemblySimBridge implements std.Disposable {
     try {
       final liveScene = Scene.create();
       scene = liveScene;
-      final nodesByBodyId = new Map<String, NodeId>();
+      final nodesByBodyId = Map<String, NodeId>();
       final tx = liveScene.beginTransaction();
       defer tx.dispose();
       for (bodySpec in model.bodies) {
@@ -107,14 +87,14 @@ class AssemblySimBridge implements std.Disposable {
       initChanges.dispose();
 
       final liveWorld:SimWorld = switch chosenBackend {
-        case Core: new SimWorld(liveScene, effectiveWorldOpts);
+        case Core: SimWorld(liveScene, effectiveWorldOpts);
         case Mujoco: MujocoSimWorld.create(liveScene, effectiveWorldOpts).asSimWorld();
       };
       world = liveWorld;
 
-      final bodiesById = new Map<String, Body>();
-      final jointsById = new Map<String, Joint>();
-      final specsByJointId = new Map<String, AssemblyJointSpec>();
+      final bodiesById = Map<String, Body>();
+      final jointsById = Map<String, Joint>();
+      final specsByJointId = Map<String, AssemblyJointSpec>();
       final shapes:Array<Shape> = [];
 
       final layer = switch collisionMode {
@@ -139,7 +119,7 @@ class AssemblySimBridge implements std.Disposable {
           shapes.push(shape);
         }
         final inertial:Null<SimInertialProperties> = bodySpec.motionType == MotionType.Dynamic
-          ? new SimInertialProperties([for (v in bodySpec.centerOfMassM) v],
+          ? SimInertialProperties([for (v in bodySpec.centerOfMassM) v],
           [for (v in bodySpec.inertiaTensorKgM2) v])
           : null;
         final bodyOpts:SimBodyOptions = {
@@ -190,7 +170,7 @@ class AssemblySimBridge implements std.Disposable {
 
       final timestepSec = (effectiveWorldOpts.timestep != null && Math.isFinite(effectiveWorldOpts.timestep)
         && effectiveWorldOpts.timestep > 0.0) ? effectiveWorldOpts.timestep : 0.005;
-      return Ok(new AssemblySimBridge(model, chosenBackend, liveScene, liveWorld, nodesByBodyId, bodiesById, jointsById,
+      return Ok(AssemblySimBridge(model, chosenBackend, liveScene, liveWorld, nodesByBodyId, bodiesById, jointsById,
         specsByJointId, shapes, timestepSec));
     } catch (error:Exception) {
       if (world != null && !world.isDisposed()) world.dispose();
@@ -414,7 +394,7 @@ class AssemblySimBridge implements std.Disposable {
   public function driveToTargetsAuthoring(targetsAuthoring:Map<String, Float>, maxSteps:Int = 300,
       toleranceSi:Float = 1e-3):Bool {
     ensureLive();
-    final targetsSi = new Map<String, Float>();
+    final targetsSi = Map<String, Float>();
     for (key => val in targetsAuthoring) {
       final resolved = resolveActuatedJoint(key);
       final targetSi = resolved.spec.authoringToSi(val);
@@ -480,7 +460,7 @@ class AssemblySimBridge implements std.Disposable {
   /** Snapshot of all compiled bodies' live world poses in SI metres. */
   public function allBodyPoses():Map<String, Transform3> {
     ensureLive();
-    final out = new Map<String, Transform3>();
+    final out = Map<String, Transform3>();
     for (b in model.bodies) out.set(b.id, bodyPose(b.id));
     return out;
   }

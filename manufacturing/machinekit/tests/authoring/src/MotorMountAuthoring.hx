@@ -11,7 +11,7 @@ import machinekit.standard.SocketHeadCapScrew;
 
 class MotorMountAuthoring {
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception(message);
+    if (!ok) throw Exception(message);
   }
 
   static function binding():RecipeContract return RecipeContract.compileAssembly([
@@ -21,22 +21,22 @@ class MotorMountAuthoring {
 
   static function verify(cad:Document, model:String, thickness:Float):Void {
     final motor = NemaStepper.model(model);
-    final plate = new MotorPlate(motor, thickness);
+    final plate = MotorPlate(motor, thickness);
     final screw = plate.mountScrew();
-    final parts = new Map<String, InstanceElement>();
+    final parts = Map<String, InstanceElement>();
     for (element in cad.allElements()) {
       if (element.kind == "instance") {
-        final tag = element.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing identity");
+        final tag = element.property(RecipeDocument.occurrenceProperty) ?? throw Exception("Missing identity");
         final id = cast(tag.value, String);
         check(!parts.exists(id), "Duplicate member " + id);
         parts.set(id, cast(element, InstanceElement));
       }
     }
-    function part(id:String):InstanceElement return parts.get(id) ?? throw new Exception("Missing member " + id);
+    function part(id:String):InstanceElement return parts.get(id) ?? throw Exception("Missing member " + id);
     function equivalent(id:String, expected:MachineComponent):Void {
       final instance = part(id);
       final actual = MachineKitRecipes.component(instance);
-      final recipe = expected.componentType() ?? throw new Exception("Expected a recipe");
+      final recipe = expected.componentType() ?? throw Exception("Expected a recipe");
       check(actual.componentType() == recipe && actual.materialId == expected.materialId
         && actual.bom.partNumber == expected.bom.partNumber
         && recipe.bomKey(actual.values()) == recipe.bomKey(expected.values()), "Recipe mismatch on " + id);

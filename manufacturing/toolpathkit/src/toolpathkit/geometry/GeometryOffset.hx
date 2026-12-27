@@ -27,7 +27,7 @@ class GeometryOffset {
     };
   }
 
-  static function point(value:Vec3, offset:Array<Float>):Vec3 return new Vec3(value.x + offset[0],
+  static function point(value:Vec3, offset:Array<Float>):Vec3 return Vec3(value.x + offset[0],
     value.y + offset[1],
     value.z + offset[2]);
   /** Round corners that open toward the cutter and trim the other joins. */
@@ -36,10 +36,11 @@ class GeometryOffset {
       || !Math.isFinite(depth)) {
       throw "profile offset needs a contour, positive radius and finite depth";
     }
-    var count = vertices.length;
+    final count = vertices.length;
     var signedArea = 0.0;
     for (i in 0...count) {
-      var a = vertices[i], b = vertices[(i + 1) % count];
+      final a = vertices[i];
+      final b = vertices[(i + 1) % count];
       if (a == null || b == null || !Math.isFinite(a.x) || !Math.isFinite(a.y) || !Math.isFinite(a.z)
         || !Math.isFinite(b.x) || !Math.isFinite(b.y) || !Math.isFinite(b.z) || Math.abs(a.z - b.z) > 1e-8
         || a.distanceTo(b) < 1e-10) {
@@ -49,74 +50,83 @@ class GeometryOffset {
     }
     signedArea *= 0.5;
     if (Math.abs(signedArea) < 1e-14) throw "profile offset needs a nonzero contour area";
-    var orientation = signedArea > 0.0 ? 1.0 : -1.0;
-    var shiftedStarts:Array<Vec3> = [], shiftedEnds:Array<Vec3> = [];
-    var convex:Array<Bool> = [];
+    final orientation = signedArea > 0.0 ? 1.0 : -1.0;
+    final shiftedStarts:Array<Vec3> = [];
+    final shiftedEnds:Array<Vec3> = [];
+    final convex:Array<Bool> = [];
     for (i in 0...count) {
-      var a = vertices[i], b = vertices[(i + 1) % count];
-      var dx = b.x - a.x, dy = b.y - a.y;
-      var length = Math.sqrt(dx * dx + dy * dy);
-      var direction = outside ? 1.0 : -1.0;
-      var nx = direction * orientation * dy * radius / length;
-      var ny = -direction * orientation * dx * radius / length;
-      shiftedStarts.push(new Vec3(a.x + nx, a.y + ny, depth));
-      shiftedEnds.push(new Vec3(b.x + nx, b.y + ny, depth));
+      final a = vertices[i];
+      final b = vertices[(i + 1) % count];
+      final dx = b.x - a.x;
+      final dy = b.y - a.y;
+      final length = Math.sqrt(dx * dx + dy * dy);
+      final direction = outside ? 1.0 : -1.0;
+      final nx = direction * orientation * dy * radius / length;
+      final ny = -direction * orientation * dx * radius / length;
+      shiftedStarts.push(Vec3(a.x + nx, a.y + ny, depth));
+      shiftedEnds.push(Vec3(b.x + nx, b.y + ny, depth));
     }
     for (i in 0...count) {
-      var previous = (i + count - 1) % count;
-      var a = vertices[previous], b = vertices[i];
-      var c = vertices[(i + 1) % count];
-      var abx = b.x - a.x, aby = b.y - a.y;
-      var bcx = c.x - b.x, bcy = c.y - b.y;
-      var turn = orientation
+      final previous = (i + count - 1) % count;
+      final a = vertices[previous];
+      final b = vertices[i];
+      final c = vertices[(i + 1) % count];
+      final abx = b.x - a.x;
+      final aby = b.y - a.y;
+      final bcx = c.x - b.x;
+      final bcy = c.y - b.y;
+      final turn = orientation
         * (abx * bcy - aby * bcx) / (Math.sqrt(abx * abx + aby * aby) * Math.sqrt(bcx * bcx + bcy * bcy));
-      var rounded = outside ? turn > 1e-9 : turn < -1e-9;
+      final rounded = outside ? turn > 1e-9 : turn < -1e-9;
       convex.push(rounded);
       if (rounded) continue;
       if (Math.abs(turn) <= 1e-9) {
-        var meeting = shiftedEnds[previous];
+        final meeting = shiftedEnds[previous];
         shiftedStarts[i] = meeting;
         continue;
       }
-      var p = shiftedStarts[previous], q = shiftedStarts[i];
-      var rx = shiftedEnds[previous].x - p.x;
-      var ry = shiftedEnds[previous].y - p.y;
-      var sx = shiftedEnds[i].x - q.x;
-      var sy = shiftedEnds[i].y - q.y;
-      var denominator = rx * sy - ry * sx;
+      final p = shiftedStarts[previous];
+      final q = shiftedStarts[i];
+      final rx = shiftedEnds[previous].x - p.x;
+      final ry = shiftedEnds[previous].y - p.y;
+      final sx = shiftedEnds[i].x - q.x;
+      final sy = shiftedEnds[i].y - q.y;
+      final denominator = rx * sy - ry * sx;
       if (Math.abs(denominator) < 1e-14) throw "CAM profile offset has a degenerate corner";
-      var t = ((q.x - p.x) * sy - (q.y - p.y) * sx) / denominator;
-      var u = ((q.x - p.x) * ry - (q.y - p.y) * rx) / denominator;
+      final t = ((q.x - p.x) * sy - (q.y - p.y) * sx) / denominator;
+      final u = ((q.x - p.x) * ry - (q.y - p.y) * rx) / denominator;
       if (t < -1e-9
         || t > 1.0 + 1e-9 || u < -1e-9 || u > 1.0 + 1e-9) {
         throw "CAM profile offset exceeds a narrow feature";
       }
-      var meeting = new Vec3(p.x + t * rx, p.y + t * ry, depth);
+      final meeting = Vec3(p.x + t * rx, p.y + t * ry, depth);
       shiftedEnds[previous] = meeting;
       shiftedStarts[i] = meeting;
     }
-    var result:Array<PathGeometry> = [];
+    final result:Array<PathGeometry> = [];
     for (i in 0...count) {
-      var a = vertices[i], b = vertices[(i + 1) % count];
-      var start = shiftedStarts[i], end = shiftedEnds[i];
-      var forward = (end.x - start.x) * (b.x - a.x) + (end.y - start.y) * (b.y - a.y);
+      final a = vertices[i];
+      final b = vertices[(i + 1) % count];
+      final start = shiftedStarts[i];
+      final end = shiftedEnds[i];
+      final forward = (end.x - start.x) * (b.x - a.x) + (end.y - start.y) * (b.y - a.y);
       if (forward <= 1e-12) throw "CAM profile offset collapses a narrow feature";
       result.push(PathGeometry.Line(start, end));
-      var nextIndex = (i + 1) % count;
+      final nextIndex = (i + 1) % count;
       if (!convex[nextIndex]) continue;
-      var vertex = vertices[(i + 1) % count];
-      var next = shiftedStarts[nextIndex];
-      var startAngle = Math.atan2(end.y - vertex.y, end.x - vertex.x);
-      var endAngle = Math.atan2(next.y - vertex.y, next.x - vertex.x);
+      final vertex = vertices[(i + 1) % count];
+      final next = shiftedStarts[nextIndex];
+      final startAngle = Math.atan2(end.y - vertex.y, end.x - vertex.x);
+      final endAngle = Math.atan2(next.y - vertex.y, next.x - vertex.x);
       var sweep = endAngle - startAngle;
-      var arcDirection = outside ? orientation : -orientation;
+      final arcDirection = outside ? orientation : -orientation;
       if (arcDirection > 0.0) {
         while (sweep <= 0.0) sweep += 2.0 * Math.PI;
       }
       else {
         while (sweep >= 0.0) sweep -= 2.0 * Math.PI;
       }
-      result.push(PathGeometry.Arc(new Vec3(vertex.x, vertex.y, depth), radius, startAngle, sweep));
+      result.push(PathGeometry.Arc(Vec3(vertex.x, vertex.y, depth), radius, startAngle, sweep));
     }
     validateProfile(vertices, result, radius, !outside);
     return result;
@@ -126,9 +136,10 @@ class GeometryOffset {
       path:Array<PathGeometry>,
       radius:Float,
       expectedInside:Bool):Void {
-    var points = vertices, count = points.length;
+    final points = vertices;
+    final count = points.length;
     for (geometry in path) {
-      var length = GeometryTools.length(geometry);
+      final length = GeometryTools.length(geometry);
       switch geometry {
         case Line(start, end):
           for (i in 0...count) {
@@ -138,10 +149,10 @@ class GeometryOffset {
             }
           }
         case Arc(_, _, _, sweep):
-          var samples = Math.max(32, Math.ceil(Math.abs(sweep) * 128.0)).toInt();
+          final samples = Math.max(32, Math.ceil(Math.abs(sweep) * 128.0)).toInt();
           for (sample in 0...(samples + 1)) {
             // Preserve the exact endpoint; multiply/divide can round past it.
-            var point = GeometryTools.pointAt(geometry, sample == samples ? length : length * sample / samples);
+            final point = GeometryTools.pointAt(geometry, sample == samples ? length : length * sample / samples);
             for (i in 0...count) {
               if (pointSegmentDistance(point,
                 points[i], points[(i + 1) % count]) < radius - 1e-8) {
@@ -152,7 +163,7 @@ class GeometryOffset {
         case _:
           throw "CAM profile offset needs planar lines and arcs";
       }
-      var midpoint = GeometryTools.pointAt(geometry, length * 0.5);
+      final midpoint = GeometryTools.pointAt(geometry, length * 0.5);
       if (insidePolygon(midpoint, points) != expectedInside) throw "CAM profile offset crosses its source contour";
     }
   }
@@ -160,7 +171,8 @@ class GeometryOffset {
   static function insidePolygon(point:Vec3, polygon:Array<Vec3>):Bool {
     var inside = false;
     for (i in 0...polygon.length) {
-      var a = polygon[i], b = polygon[(i + 1) % polygon.length];
+      final a = polygon[i];
+      final b = polygon[(i + 1) % polygon.length];
       if ((a.y > point.y) != (b.y > point.y)
         && point.x < a.x + (point.y - a.y) * (b.x - a.x) / (b.y - a.y)) {
         inside = !inside;
@@ -170,12 +182,14 @@ class GeometryOffset {
   }
 
   static function segmentDistance(a:Vec3, b:Vec3, c:Vec3, d:Vec3):Float {
-    var ax = b.x - a.x, ay = b.y - a.y;
-    var cx = d.x - c.x, cy = d.y - c.y;
-    var denominator = ax * cy - ay * cx;
+    final ax = b.x - a.x;
+    final ay = b.y - a.y;
+    final cx = d.x - c.x;
+    final cy = d.y - c.y;
+    final denominator = ax * cy - ay * cx;
     if (Math.abs(denominator) > 1e-14) {
-      var t = ((c.x - a.x) * cy - (c.y - a.y) * cx) / denominator;
-      var u = ((c.x - a.x) * ay - (c.y - a.y) * ax) / denominator;
+      final t = ((c.x - a.x) * cy - (c.y - a.y) * cx) / denominator;
+      final u = ((c.x - a.x) * ay - (c.y - a.y) * ax) / denominator;
       if (t >= 0.0 && t <= 1.0 && u >= 0.0 && u <= 1.0) return 0.0;
     }
     return Math.min(Math.min(pointSegmentDistance(a, c, d), pointSegmentDistance(b, c, d)),
@@ -183,9 +197,11 @@ class GeometryOffset {
   }
 
   static function pointSegmentDistance(point:Vec3, a:Vec3, b:Vec3):Float {
-    var dx = b.x - a.x, dy = b.y - a.y;
-    var t = Math.max(0.0, Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy)));
-    var x = point.x - a.x - t * dx, y = point.y - a.y - t * dy;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
+    final t = Math.max(0.0, Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy)));
+    final x = point.x - a.x - t * dx;
+    final y = point.y - a.y - t * dy;
     return Math.sqrt(x * x + y * y);
   }
 

@@ -14,36 +14,26 @@ struct KitLimits {
   public function validate():Void {
     final bytes = revision.utf8Bytes();
     if (bytes.length == 0 || bytes.length > 16)
-      throw new Exception("Choose a revision code of 1 to 16 characters");
+      throw Exception("Choose a revision code of 1 to 16 characters");
     for (i in 0...bytes.length) {
       final c = bytes.get(i);
       final ok = (c >= "a".code && c <= "z".code) || (c >= "A".code && c <= "Z".code)
         || (c >= "0".code && c <= "9".code) || c == ".".code || c == "_".code || c == "-".code;
-      if (!ok) throw new Exception("Invalid revision code");
+      if (!ok) throw Exception("Invalid revision code");
     }
     if (!mass.isFinite() || !span.isFinite() || mass <= 0 || count <= 0 || span <= 0)
-      throw new Exception("Kit mass, count and span must be positive");
+      throw Exception("Kit mass, count and span must be positive");
   }
 }
 
 class AssemblyKit {
-  public final id:String;
-  public final panel:String;
-  public final dispatch:String;
-  public final handling:String;
-  public final stockHold:Bool;
   public function status():String return stockHold ? "HOLD_STOCK / " + dispatch : dispatch;
   public final pieces:Array<ProductionPiece> = [];
   public private(set) var kg = 0.0;
   public private(set) var span = 0.0;
 
-  public function new(id:String, panel:String, dispatch:String, handling:String, stockHold:Bool) {
-    this.id = id;
-    this.panel = panel;
-    this.dispatch = dispatch;
-    this.handling = handling;
-    this.stockHold = stockHold;
-  }
+  public function new(public final id:String, public final panel:String, public final dispatch:String,
+      public final handling:String, public final stockHold:Bool) {}
 
   public function add(piece:ProductionPiece):Void {
     pieces.push(piece);
@@ -55,23 +45,13 @@ class AssemblyKit {
 }
 
 class AssemblyHost {
-  public final level:String;
-  public final id:String;
-  public final label:String;
-  public final stage:String;
-  public final supports:Array<String>;
   public final kits:Array<AssemblyKit> = [];
   public final pieces:Array<ProductionPiece> = [];
   public var kg = 0.0;
   public var span = 0.0;
 
-  public function new(level:String, id:String, label:String, stage:String, supports:Array<String>) {
-    this.level = level;
-    this.id = id;
-    this.label = label;
-    this.stage = stage;
-    this.supports = supports;
-  }
+  public function new(public final level:String, public final id:String, public final label:String,
+      public final stage:String, public final supports:Array<String>) {}
 }
 
 /** Review order for loose-part preparation. Structural erection remains a separate release. */
@@ -80,19 +60,15 @@ class AssemblyPlan {
   public final kits:Array<AssemblyKit> = [];
   public final production:ProductionPlan;
   public final checks:ConnectionAudit;
-  public final frame:ResolvedFraming;
-  public final limits:KitLimits;
   public final label:String;
   public private(set) var special = 0;
   final stockHolds:Map<String, Bool> = [];
 
-  public function new(frame:ResolvedFraming, limits:KitLimits, delivery:ProductionLimits) {
+  public function new(public final frame:ResolvedFraming, public final limits:KitLimits, delivery:ProductionLimits) {
     limits.validate();
-    this.frame = frame;
-    this.limits = limits;
     label = frame.building.label;
-    checks = new ConnectionAudit(frame);
-    production = new ProductionPlan(ManufacturingAudit.resolve(frame), delivery);
+    checks = ConnectionAudit(frame);
+    production = ProductionPlan(ManufacturingAudit.resolve(frame), delivery);
     for (batch in production.batches) {
       for (piece in batch.oversize) stockHolds.set(piece.key, true);
     }
@@ -103,7 +79,7 @@ class AssemblyPlan {
       final floors = frame.floors.filter(f -> f.storey.id == level.id);
       for (floor in floors) {
         if (floor.panel.floorFoundation != 0)
-          hosts.push(new AssemblyHost(level.id, floor.panel.id, "Base frame", "Base", ["foundation"]));
+          hosts.push(AssemblyHost(level.id, floor.panel.id, "Base frame", "Base", ["foundation"]));
       }
       for (outside in [true, false]) {
         for (run in frame.walls) {
@@ -116,7 +92,7 @@ class AssemblyPlan {
               supports.push(anchor.supportId);
             }
           }
-          hosts.push(new AssemblyHost(level.id, wall.id, wall.label, outside ? "Exterior" : "Interior", supports));
+          hosts.push(AssemblyHost(level.id, wall.id, wall.label, outside ? "Exterior" : "Interior", supports));
         }
       }
       for (floor in floors) {
@@ -128,29 +104,29 @@ class AssemblyPlan {
               supports.push(b.spec.target);
             }
           }
-          hosts.push(new AssemblyHost(level.id, floor.panel.id, floor.panel.ceiling == null ? "Floor" : "Ceiling",
+          hosts.push(AssemblyHost(level.id, floor.panel.id, floor.panel.ceiling == null ? "Floor" : "Ceiling",
             "Horizontal", supports));
         }
       }
       for (unit in frame.cassettes) {
         if (unit.roof.spec.level == level.id) {
           final supports = [for (seat in unit.bearings) seat.wall.id];
-          hosts.push(new AssemblyHost(level.id, unit.id, "Roof cassette " + unit.index, "Roof", supports));
+          hosts.push(AssemblyHost(level.id, unit.id, "Roof cassette " + unit.index, "Roof", supports));
         }
       }
       for (roofFrame in frame.generalRoofs) {
         if (roofFrame.roof.spec.level == level.id) {
-          hosts.push(new AssemblyHost(level.id, roofFrame.id, roofFrame.roof.spec.label, "Roof", []));
+          hosts.push(AssemblyHost(level.id, roofFrame.id, roofFrame.roof.spec.label, "Roof", []));
         }
       }
     }
     final seen:Map<String, Bool> = [];
     for (batch in production.batches) {
       for (piece in batch.pieces) {
-        if (seen.exists(piece.key)) throw new Exception("Duplicate assembly member " + piece.key);
+        if (seen.exists(piece.key)) throw Exception("Duplicate assembly member " + piece.key);
         seen.set(piece.key, true);
         final host = hosts.find(h -> h.level == piece.part.storey && h.id == piece.part.host)
-          ?? throw new Exception("Unassigned assembly member " + piece.key);
+          ?? throw Exception("Unassigned assembly member " + piece.key);
         host.pieces.push(piece);
       }
     }
@@ -176,7 +152,7 @@ class AssemblyPlan {
         ? host.kits.find(k -> !k.stockHold && k.panel == panel && k.dispatch == piece.dispatch && k.handling == "GROUP"
         && k.pieces.length < limits.count && k.kg + piece.kg <= limits.mass) : null;
       if (kit == null) {
-        kit = new AssemblyKit("K" + (kits.length + 1), panel, piece.dispatch, handling, stockHold);
+        kit = AssemblyKit("K" + (kits.length + 1), panel, piece.dispatch, handling, stockHold);
         kits.push(kit);
         host.kits.push(kit);
         if (handling != "GROUP") special++;
@@ -188,12 +164,13 @@ class AssemblyPlan {
   }
 
   public function register():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("revision,stage,storey,host,panel,kit,tag,member,mark,family,profile,role,flipped,length_mm,span_mm,kg,kit_kg,handling,dispatch,stock_hold,received,checked\n");
     for (h in hosts) {
       for (kit in h.kits) {
         for (i in 0...kit.pieces.length) {
-          final p = kit.pieces[i], m = p.part.entry.member;
+          final p = kit.pieces[i];
+          final m = p.part.entry.member;
           final values = [
             limits.revision,
             h.stage,

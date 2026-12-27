@@ -12,21 +12,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** An axis-aligned box, in mm. */
 struct PartBox implements Hashable {
-  public final minX:Float;
-  public final minY:Float;
-  public final minZ:Float;
-  public final maxX:Float;
-  public final maxY:Float;
-  public final maxZ:Float;
 
-  public function new(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float) {
-    this.minX = minX;
-    this.minY = minY;
-    this.minZ = minZ;
-    this.maxX = maxX;
-    this.maxY = maxY;
-    this.maxZ = maxZ;
-  }
+  public function new(public final minX:Float, public final minY:Float, public final minZ:Float,
+      public final maxX:Float, public final maxY:Float, public final maxZ:Float) {}
 }
 
 /**
@@ -51,7 +39,8 @@ class PosedParts implements std.Disposable {
 
   /** `component`'s geometry in its own frame, built on first use and kept by this object (do not close it). */
   public function local(component:MachineComponent, detail:ComponentDetail = Preview):Part {
-    var key = component.geometryCacheKey(detail), local = locals.get(key);
+    final key = component.geometryCacheKey(detail);
+    var local = locals.get(key);
     if (local == null) {
       local = component.geometry(detail);
       locals.set(key, local);
@@ -66,11 +55,12 @@ class PosedParts implements std.Disposable {
 
   /** `part` moved to `pose`: a new owned part. */
   public static function moved(part:Part, pose:AssemblyFrame):Part {
-    var x = AssemblyFrames.transformVector(pose, 1, 0, 0), z = AssemblyFrames.transformVector(pose, 0, 0, 1);
+    final x = AssemblyFrames.transformVector(pose, 1, 0, 0);
+    final z = AssemblyFrames.transformVector(pose, 0, 0, 1);
     // A posed part is displayed and measured, never edited, so it keeps no operation history: placing the shape does not record one.
-    return new Part(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
-      new Vector(x.x, x.y, x.z),
-      new Vector(z.x, z.y, z.z))).apply(part.shape));
+    return Part(Location(Plane(Vector(pose.x, pose.y, pose.z),
+      Vector(x.x, x.y, x.z),
+      Vector(z.x, z.y, z.z))).apply(part.shape));
   }
 
   /**
@@ -79,7 +69,8 @@ class PosedParts implements std.Disposable {
    * are `apart` here is apart in fact.
    */
   public function box(component:MachineComponent, pose:AssemblyFrame, detail:ComponentDetail = Preview):PartBox {
-    var key = component.geometryCacheKey(detail), own = localBoxes.get(key);
+    final key = component.geometryCacheKey(detail);
+    var own = localBoxes.get(key);
     if (own == null) {
       own = boxOf(local(component, detail));
       localBoxes.set(key, own);
@@ -97,8 +88,9 @@ class PosedParts implements std.Disposable {
       poseB:AssemblyFrame,
       detail:ComponentDetail = Preview):Float {
     if (apart(box(a, poseA, detail), box(b, poseB, detail))) return 0;
-    var first = posed(a, poseA, detail), second = posed(b, poseB, detail);
-    var shared = sharedVolume(first, second);
+    final first = posed(a, poseA, detail);
+    final second = posed(b, poseB, detail);
+    final shared = sharedVolume(first, second);
     first.close();
     second.close();
     return shared;
@@ -128,10 +120,11 @@ class PosedParts implements std.Disposable {
       others:Array<String>,
       describe:(String, String, Float) -> String,
       limit:Float = 1e-3):Void {
-    var ids = moving.concat(others), components = [for (id in ids) component(assembly, label, id)];
-    var poses = [for (id in ids) state.worldPose(id)];
-    var boxes = [for (index in 0...ids.length) box(components[index], poses[index])];
-    var placed:Array<Null<Part>> = [for (_ in ids) null];
+    final ids = moving.concat(others);
+    final components = [for (id in ids) component(assembly, label, id)];
+    final poses = [for (id in ids) state.worldPose(id)];
+    final boxes = [for (index in 0...ids.length) box(components[index], poses[index])];
+    final placed:Array<Null<Part>> = [for (_ in ids) null];
     function at(index:Int):Part {
       var part = placed[index];
       if (part == null) {
@@ -145,7 +138,7 @@ class PosedParts implements std.Disposable {
     for (a in 0...moving.length) {
       for (b in moving.length...ids.length) {
         if (apart(boxes[a], boxes[b])) continue;
-        var shared = sharedVolume(at(a), at(b));
+        final shared = sharedVolume(at(a), at(b));
         if (shared > limit) throw describe(ids[a], ids[b], shared);
       }
     }
@@ -160,7 +153,7 @@ class PosedParts implements std.Disposable {
 
   /** Runs `body` with a new `PosedParts` and closes it afterwards, including when `body` throws. */
   public static function scope(body:(PosedParts) -> Void):Void {
-    var parts = new PosedParts();
+    final parts = PosedParts();
     defer parts.close();
     body(parts);
   }
@@ -177,8 +170,10 @@ class PosedParts implements std.Disposable {
   }
 
   public static function boxOf(part:Part):PartBox {
-    var bounds = part.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
-    return new PartBox(low.get_x(), low.get_y(), low.get_z(), high.get_x(), high.get_y(), high.get_z());
+    final bounds = part.shape.bounds();
+    final low = bounds.get_min();
+    final high = bounds.get_max();
+    return PartBox(low.get_x(), low.get_y(), low.get_z(), high.get_x(), high.get_y(), high.get_z());
   }
 
   /**
@@ -209,12 +204,16 @@ class PosedParts implements std.Disposable {
 
   /** The axis-aligned box holding `box` moved by the rigid `pose`: the box around its eight moved corners. */
   public static function carried(box:PartBox, pose:AssemblyFrame):PartBox {
-    var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
-    var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var minZ = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
+    var maxZ = Math.NEGATIVE_INFINITY;
     for (x in [box.minX, box.maxX]) {
       for (y in [box.minY, box.maxY]) {
         for (z in [box.minZ, box.maxZ]) {
-          var corner = AssemblyFrames.transformPoint(pose, x, y, z);
+          final corner = AssemblyFrames.transformPoint(pose, x, y, z);
           minX = Math.min(minX, corner.x);
           minY = Math.min(minY, corner.y);
           minZ = Math.min(minZ, corner.z);
@@ -224,7 +223,7 @@ class PosedParts implements std.Disposable {
         }
       }
     }
-    return new PartBox(minX, minY, minZ, maxX, maxY, maxZ);
+    return PartBox(minX, minY, minZ, maxX, maxY, maxZ);
   }
 
   public static function closeAll(parts:Array<Part>):Void for (part in parts) part.close();

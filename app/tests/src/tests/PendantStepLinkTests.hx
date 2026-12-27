@@ -15,22 +15,25 @@ import materia.project.SceneArtifact;
     return 0;
   }
   public static function run():Void {
-    var bytes = SceneArtifact.encode(machinekit.pendant.PendantScene.build());
-    var session = new app.project.ProjectDocumentSession(false);
-    session.openGeneratedProject(new app.project.ProjectArtifactLoader().load(bytes), "/tmp/pendant-steps.mtrg");
-    var scene = session.scene, tree = new EditorSceneTree(scene, session.projectAssemblyDefinition);
-    var map = scene.sourceMap;
+    final bytes = SceneArtifact.encode(machinekit.pendant.PendantScene.build());
+    final session = app.project.ProjectDocumentSession(false);
+    session.openGeneratedProject(app.project.ProjectArtifactLoader().load(bytes), "/tmp/pendant-steps.mtrg");
+    final scene = session.scene;
+    final tree = EditorSceneTree(scene, session.projectAssemblyDefinition);
+    final map = scene.sourceMap;
     if (map == null) throw "The pendant scene has no source map";
-    var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;
+    final before = materia.project.CanonicalJson.write(scene.records());
+    final history = scene.document.history.undoCount;
     {
       defer session.dispose();
-      var perPart = new Map<String, Int>();
+      final perPart = Map<String, Int>();
       for (feature in map.features) {
         perPart.set(feature.occurrence,
           (perPart.exists(feature.occurrence) ? perPart.get(feature.occurrence) : 0) + 1);
       }
       for (occurrence => value in perPart) {
-        var rows = 0, key = "project:" + occurrence;
+        var rows = 0;
+        final key = "project:" + occurrence;
         for (index in 0...tree.childCount(key)) {
           if (tree.childKeyAt(key, index).startsWith("source:"))
             rows++;
@@ -43,10 +46,10 @@ import materia.project.SceneArtifact;
         tree.selectKey("source:" + feature.id);
         check(tree.selectionKey() == "source:" + feature.id, "Selecting " + feature.label + " keeps the step selected");
         scene.prepareFrame();
-        var active = scene.presentation.sourceFaces.active.length;
+        final active = scene.presentation.sourceFaces.active.length;
         check(active == feature.faces.length,
           feature.label + ": " + active + " faces lit for " + feature.faces.length + " declared");
-        var shown = new Map<Int, Bool>();
+        final shown = Map<Int, Bool>();
         for (entry in scene.presentation.sourceFaces.entries) {
           if (entry.face >= 0) shown.set(entry.face, true);
         }

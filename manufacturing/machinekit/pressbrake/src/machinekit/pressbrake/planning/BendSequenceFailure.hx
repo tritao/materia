@@ -6,23 +6,17 @@ import std.collections.ReadonlyArray;
 /** A failed action retains its completed state and authored bend/station identities. */
 class BendSequenceFailure {
   final done:Array<Int>;
-  public final bend:Int;
-  public final station:String;
-  public final diagnosis:SheetDiagnosis;
   public final orientation:Null<BendOrientation>;
   public final gaugeEdge:Null<GaugeEdge>;
   public final grip:Null<SheetGrip>;
   public function new(completed:Array<Int>,
-      bend:Int,
-      station:String,
-      diagnosis:SheetDiagnosis,
+      public final bend:Int,
+      public final station:String,
+      public final diagnosis:SheetDiagnosis,
       ?orientation:BendOrientation,
       ?gaugeEdge:GaugeEdge,
       ?grip:SheetGrip) {
     done = completed.copy();
-    this.bend = bend;
-    this.station = station;
-    this.diagnosis = diagnosis;
     this.orientation = orientation;
     this.gaugeEdge = gaugeEdge;
     this.grip = grip;
@@ -56,19 +50,22 @@ class BendSequenceFailure {
     for (i in 0...diagnosis.elements.length) {
       if (diagnosis.elements[i] != other.diagnosis.elements[i]) return false;
     }
-    var a = orientation, b = other.orientation;
+    final a = orientation;
+    final b = other.orientation;
     if ((a == null) != (b == null)) return false;
     if (a != null
       && b != null && (a.faceAUp != b.faceAUp || a.reverse != b.reverse || a.bedCenter != b.bedCenter)) {
       return false;
     }
-    var ga = gaugeEdge, gb = other.gaugeEdge;
+    final ga = gaugeEdge;
+    final gb = other.gaugeEdge;
     if ((ga == null) != (gb == null)) return false;
     if (ga != null && gb != null
       && (ga.wall != gb.wall || ga.edge.loop != gb.edge.loop || ga.edge.segment != gb.edge.segment)) {
       return false;
     }
-    var first = grip, second = other.grip;
+    final first = grip;
+    final second = other.grip;
     if ((first == null) != (second == null)) return false;
     return first == null || second == null || BendTimeModel.sameGrip(first, second);
   }

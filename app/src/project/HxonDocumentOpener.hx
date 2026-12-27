@@ -33,10 +33,10 @@ interface HxonDocumentOpener {
 /** Registry dispatching `.hxon` design files to registered `HxonDocumentOpener`s in priority order. */
 class HxonDocumentOpenerRegistry {
   static final defaultOpeners:Array<HxonDocumentOpener> = [
-    new BuildingDocumentOpener(),
-    new SiteDocumentOpener(),
-    new BlueprintAssemblyDocumentOpener(),
-    new MechanicalRecipeDocumentOpener()
+    BuildingDocumentOpener(),
+    SiteDocumentOpener(),
+    BlueprintAssemblyDocumentOpener(),
+    MechanicalRecipeDocumentOpener()
   ];
   @:processWide("registered custom HXON document openers, configured at startup or in tests")
   static final customOpeners:Array<HxonDocumentOpener> = [];
@@ -61,21 +61,21 @@ class HxonDocumentOpenerRegistry {
         return;
       }
     }
-    throw new Exception("Unsupported design document " + context.rootKind);
+    throw Exception("Unsupported design document " + context.rootKind);
   }
 
   /** Open a building `.hxon` source directly on `session`. */
   public static function openBuilding(session:ProjectDocumentSession, absolute:Null<String>, source:String,
       ?importBase:String):Void {
-    final editing = new ArchitectureSession(session, source, importBase ?? absolute, session.sharedBlueprintCache);
+    final editing = ArchitectureSession(session, source, importBase ?? absolute, session.sharedBlueprintCache);
     final owner = ProjectDocumentSession.createDocument();
     var next:Null<EditorScene> = null;
     var sensors:SensorConfiguration;
     try {
       final data = editing.geometry.prepare(editing.live, editing.live.building,
         services: editing.shownServices());
-      next = new EditorScene(data.records, owner, null, data.meshes);
-      sensors = new SensorConfiguration(null, owner);
+      next = EditorScene(data.records, owner, null, data.meshes);
+      sensors = SensorConfiguration(null, owner);
     } catch (error:Exception) {
       next?.dispose();
       editing.dispose();
@@ -90,15 +90,15 @@ class HxonDocumentOpenerRegistry {
 
   /** Open a multi-building `.site.hxon` source directly on `session`. */
   public static function openSite(session:ProjectDocumentSession, absolute:Null<String>, source:String):Void {
-    final siteSession = new SiteSession(source, absolute, session.sharedBlueprintCache);
+    final siteSession = SiteSession(source, absolute, session.sharedBlueprintCache);
     final owner = ProjectDocumentSession.createDocument();
     var next:Null<EditorScene> = null;
     var nextSensors:Null<SensorConfiguration> = null;
     var handedOff = false;
     try {
       final prepared = siteSession.prepareScene();
-      next = new EditorScene(prepared.records, owner, null, prepared.meshes, viewOnly: true);
-      nextSensors = new SensorConfiguration(null, owner);
+      next = EditorScene(prepared.records, owner, null, prepared.meshes, viewOnly: true);
+      nextSensors = SensorConfiguration(null, owner);
       handedOff = true;
       session.replace(next, nextSensors, absolute, null, owner);
       session.site = siteSession;

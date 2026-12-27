@@ -7,10 +7,6 @@ import cadkit.parametric.Document;
 
 /** Persistent identity and metadata for one independently addressable document output. */
 class Element implements Observable {
-  public final document:Document;
-  public final id:ElementId;
-  public final kind:String;
-  public private(set) var name:String;
   public private(set) var output:Null<Feature>;
   public private(set) var localPlacement:Placement;
   public private(set) var placementParent:Null<ElementReference>;
@@ -21,17 +17,14 @@ class Element implements Observable {
   private var directShape:Null<Shape>;
   private var placedShape:Null<Shape>;
 
-  public function new(document:Document, id:ElementId, name:String, kind:String, ?output:Feature) {
-    this.document = document;
-    this.id = id;
-    this.name = name;
-    this.kind = kind;
+  public function new(public final document:Document, public final id:ElementId, public private(set) var name:String,
+      public final kind:String, ?output:Feature) {
     this.output = output;
     committedOutput = output;
     localPlacement = Placement.identity();
     placementParent = null;
     placementDerived = false;
-    propertyValues = new Map();
+    propertyValues = Map();
     placedShape = null;
     directShape = null;
   }
@@ -39,8 +32,8 @@ class Element implements Observable {
   @:borrowed public function shape():Shape {
     var result:Null<Shape> = directShape;
     if (result == null && committedOutput != null) result = committedOutput.currentShape();
-    if (result == null) throw new ParametricError("element has no committed geometry: " + id.value);
-    var world = document.worldPlacement(this);
+    if (result == null) throw ParametricError("element has no committed geometry: " + id.value);
+    final world = document.worldPlacement(this);
     if (world.isIdentity()) return result;
     if (placedShape == null) placedShape = world.location.apply(result);
     return placedShape;
@@ -54,14 +47,14 @@ class Element implements Observable {
   public function property(name:String):Null<TypedProperty> return propertyValues.get(name);
 
   public function properties():Array<TypedProperty> {
-    var names = [for (name in propertyValues.keys()) name];
+    final names = [for (name in propertyValues.keys()) name];
     std.Comparison.sort(names);
     return [for (name in names) propertyValues.get(name)];
   }
 
   /** Internal document history and codec path. */
   public function restoreProperty(name:String, value:Null<TypedProperty>):Void {
-    var next = new Map<String, TypedProperty>();
+    final next = Map<String, TypedProperty>();
     for (key => existing in propertyValues) {
       if (key != name) next.set(key, existing);
     }

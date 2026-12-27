@@ -36,10 +36,10 @@ class DrainageReview {
 
   static function rect(x:Float, y:Float, right:Float, north:Float):Array<Corner>
     return [
-      new Corner("", "", x, y),
-      new Corner("", "", right, y),
-      new Corner("", "", right, north),
-      new Corner("", "", x, north)
+      Corner("", "", x, y),
+      Corner("", "", right, y),
+      Corner("", "", right, north),
+      Corner("", "", x, north)
     ];
 
   static function foundations(building:Building):Array<Array<Corner>> {
@@ -66,14 +66,19 @@ class DrainageReview {
   // Split at boundary crossings, then test interval interiors. A tangent
   // or a run along the outside edge does not pass through the footprint.
   static function entry(path:Array<Corner>, a:Vertex, b:Vertex):Null<Float> {
-    final dx = b.x - a.x, dy = b.y - a.y;
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
     final cuts = [0.0, 1.0];
     var last = path[path.length - 1];
     for (p in path) {
-      final u = p.x - last.x, v = p.y - last.y, det = dx * v - dy * u;
+      final u = p.x - last.x;
+      final v = p.y - last.y;
+      final det = dx * v - dy * u;
       if (Math.abs(det) > 1e-8) {
-        final x = last.x - a.x, y = last.y - a.y;
-        final t = (x * v - y * u) / det, s = (x * dy - y * dx) / det;
+        final x = last.x - a.x;
+        final y = last.y - a.y;
+        final t = (x * v - y * u) / det;
+        final s = (x * dy - y * dx) / det;
         if (t > 0 && t < 1 && s >= 0 && s <= 1) cuts.push(t);
       }
       last = p;
@@ -81,10 +86,13 @@ class DrainageReview {
     cuts.sort((u, v) -> std.Comparison.compare(u, v));
     for (i in 1...cuts.length) {
       if (cuts[i] - cuts[i - 1] < 1e-10) continue;
-      final t = (cuts[i] + cuts[i - 1]) / 2, x = a.x + t * dx, y = a.y + t * dy;
+      final t = (cuts[i] + cuts[i - 1]) / 2;
+      final x = a.x + t * dx;
+      final y = a.y + t * dy;
       if (!PolygonRoom.contains(path, x, y)) continue;
-      final q = new Corner("", "", x, y);
-      var edge = path[path.length - 1], onEdge = false;
+      final q = Corner("", "", x, y);
+      var edge = path[path.length - 1];
+      var onEdge = false;
       for (p in path) {
         if (PolygonRoom.intersects(q, q, edge, p)) onEdge = true;
         edge = p;
@@ -116,8 +124,9 @@ class DrainageReview {
       else group.push(piece);
     }
     function checkPath(path:Array<Corner>, ?bottom:Float, ?top:Float):Void {
-      final shape = new GradeFootprint([[for (p in path) new Vertex(p.x, p.y, 0)]]);
-      var east = shape.west, north = shape.south;
+      final shape = GradeFootprint([[for (p in path) Vertex(p.x, p.y, 0)]]);
+      var east = shape.west;
+      var north = shape.south;
       for (p in path) {
         east = Math.max(east, p.x);
         north = Math.max(north, p.y);
@@ -138,7 +147,7 @@ class DrainageReview {
           if (piece.area() > largest.area()) largest = piece;
         }
         final hit = largest.centre();
-        issues.push(new DrainageIssue(kind, "Channel " + id + " " + description, hit.x, hit.y, hit, hit, pieces));
+        issues.push(DrainageIssue(kind, "Channel " + id + " " + description, hit.x, hit.y, hit, hit, pieces));
       }
       groups.clear();
     }
@@ -174,10 +183,11 @@ class DrainageReview {
     if (flow == null) return issues;
     var grade = Math.POSITIVE_INFINITY;
     for (level in building.storeys) grade = Math.min(grade, level.elevation);
-    final walls = footprint(building.storeys, grade), bases = foundations(building);
+    final walls = footprint(building.storeys, grade);
+    final bases = foundations(building);
     conflicts(building, walls, issues);
     function add(kind:String, label:String, a:Vertex, b:Vertex, t:Float):Void
-      issues.push(new DrainageIssue(kind, label, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), a, b));
+      issues.push(DrainageIssue(kind, label, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), a, b));
     function tag(n:FlowNode, link:String):String return n.name == "" ? "" : " " + link + " " + n.name;
     for (roof in building.roofs) {
       for (part in roof.trim) {

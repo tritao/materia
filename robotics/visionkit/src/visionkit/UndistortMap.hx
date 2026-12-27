@@ -9,9 +9,9 @@ class UndistortMap implements std.Disposable {
   var disposed:Bool = false;
 
   public function new(model:CameraModel, cropValid:Bool = false) {
-    var rect = new vk_camera_model();
+    final rect = new vk_camera_model();
     rect.set_struct_size(vk_camera_model.byteSize());
-    var created = VisionKitNative.vk_undistort_map_create(model.native(), cropValid ? 1 : 0, rect);
+    final created = VisionKitNative.vk_undistort_map_create(model.native(), cropValid ? 1 : 0, rect);
     if (created.status != VkResult.Ok) throw 'Map creation failed with VisionKit error ${created.status}';
     owner = created.out_map;
     rectified = CameraModel.fromNative(rect);
@@ -19,7 +19,7 @@ class UndistortMap implements std.Disposable {
 
   public function remap(src:ImageView, dst:ImageView):Void {
     if (disposed) throw "Undistort map has been disposed";
-    var result = VisionKitNative.vk_undistort_image(owner.borrow(), src.native(), dst.native());
+    final result = VisionKitNative.vk_undistort_image(owner.borrow(), src.native(), dst.native());
     if (result != VkResult.Ok) throw 'Remap failed with VisionKit error $result';
   }
 

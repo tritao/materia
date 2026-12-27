@@ -14,13 +14,11 @@ class ZppWorkholding extends MachineAssembly {
   public static inline final PNEUMATIC_SEAT:Float = 126;
   public static inline final RELEASE_CLEARANCE:Float =
     2; // per jaw, packaging preview assumption; not a rated pneumatic stroke
-  public final pneumatic:Bool;
   public static inline final PARALLELS:Float = 12;
   public final seat:AssemblyFrame;
   final zero:Map<String, AssemblyFrame> = [];
-  public function new(stockWidth:Float = 60, stockDepth:Float = 60, pneumatic:Bool = true) {
+  public function new(stockWidth:Float = 60, stockDepth:Float = 60, public final pneumatic:Bool = true) {
     super();
-    this.pneumatic = pneumatic;
     if (!Math.isFinite(stockWidth + stockDepth)
       || stockWidth <= 0 || stockDepth <= 0) {
       throw "Workholding requires finite positive blank dimensions";
@@ -34,11 +32,12 @@ class ZppWorkholding extends MachineAssembly {
       > 90) {
       throw "CV15075 forward jaws require a 10–90 mm opening; these parallels support 50–75 mm wide blanks";
     }
-    var plateHeight = pneumatic ? PLATE : 25, base = ADAPTER + plateHeight;
+    final plateHeight = pneumatic ? PLATE : 25;
+    final base = ADAPTER + plateHeight;
     seat = F.translation(0, 0, base + (pneumatic ? PNEUMATIC_SEAT : ZppComponent.BED + PARALLELS));
-    fixed("body", new MillFixtureAdapter(ADAPTER, pneumatic), F.identity(), null);
-    fixed("plate", new ZppComponent(pneumatic ? "plate96" : "plate"), F.translation(0, 0, ADAPTER), "body");
-    var mountHalf = pneumatic ? 64 : 41;
+    fixed("body", MillFixtureAdapter(ADAPTER, pneumatic), F.identity(), null);
+    fixed("plate", ZppComponent(pneumatic ? "plate96" : "plate"), F.translation(0, 0, ADAPTER), "body");
+    final mountHalf = pneumatic ? 64 : 41;
     for (x in [-mountHalf, mountHalf]) {
       for (y in [-mountHalf, mountHalf]) {
         fixed('plateBolt$x-$y',
@@ -47,14 +46,15 @@ class ZppWorkholding extends MachineAssembly {
           "plate");
       }
     }
-    fixed("vise", new ZppComponent(pneumatic ? "ar-body" : "body"), F.translation(0, 0, base), "plate");
-    if (!pneumatic) fixed("screw", new ZppComponent("screw"), F.translation(0, 0, base), "vise");
-    var rawGap = pneumatic ? 59.5 : ZppComponent.RAW_GAP, delta = (stockDepth - rawGap) / 2;
+    fixed("vise", ZppComponent(pneumatic ? "ar-body" : "body"), F.translation(0, 0, base), "plate");
+    if (!pneumatic) fixed("screw", ZppComponent("screw"), F.translation(0, 0, base), "vise");
+    final rawGap = pneumatic ? 59.5 : ZppComponent.RAW_GAP;
+    final delta = (stockDepth - rawGap) / 2;
     for (side in [-1, 1]) {
-      var id = side < 0 ? "negative-jaw" : "positive-jaw";
-      var pose = F.translation(side * delta, 0, base);
+      final id = side < 0 ? "negative-jaw" : "positive-jaw";
+      final pose = F.translation(side * delta, 0, base);
       addComponent(id,
-        new ZppComponent(pneumatic ? (side < 0 ? "ar-negative-carrier" : "ar-positive-carrier") : id),
+        ZppComponent(pneumatic ? (side < 0 ? "ar-negative-carrier" : "ar-positive-carrier") : id),
         pose);
       zero.set(id, pose);
       addMemberConnector("vise", id + "Guide", F.translation(-side * rawGap / 2, 0, 0));
@@ -65,7 +65,7 @@ class ZppWorkholding extends MachineAssembly {
         id + "Guide",
         id,
         "guide",
-        new AssemblyVector(side, 0, 0),
+        AssemblyVector(side, 0, 0),
         stockDepth / 2,
         {
           lower: pneumatic ? stockDepth / 2 : 0,
@@ -76,28 +76,28 @@ class ZppWorkholding extends MachineAssembly {
       if (pneumatic) {
         for (kind in ["soft-jaw", "hard-jaw"]) {
           fixed((side < 0 ? "negative-" : "positive-") + kind,
-            new ZppComponent("ar-" + (side < 0 ? "negative-" : "positive-") + kind),
+            ZppComponent("ar-" + (side < 0 ? "negative-" : "positive-") + kind),
             pose,
             id);
         }
       }
     }
     addCoupling("self-centering", "half-opening", "opposite-jaw", 1);
-    var studHalf = pneumatic ? 48 : 26;
+    final studHalf = pneumatic ? 48 : 26;
     var studIndex = 0;
     for (x in [-studHalf, studHalf]) {
       for (y in [-studHalf, studHalf]) {
         studIndex++;
-        var z = base + 5.08;
-        fixed("pullStud" + studIndex, new ZppComponent(pneumatic ? "stud96" : "stud"), F.translation(x, y, z), "vise");
-        fixed("studLink" + studIndex, new ZppComponent(pneumatic ? "stud-link96" : "stud-link"), F.translation(x, y, z),
+        final z = base + 5.08;
+        fixed("pullStud" + studIndex, ZppComponent(pneumatic ? "stud96" : "stud"), F.translation(x, y, z), "vise");
+        fixed("studLink" + studIndex, ZppComponent(pneumatic ? "stud-link96" : "stud-link"), F.translation(x, y, z),
           "vise");
       }
     }
     if (!pneumatic) {
       for (side in [-1, 1]) {
         fixed("parallel" + side,
-          new MillPanel(stockDepth - 0.2, 5, PARALLELS),
+          MillPanel(stockDepth - 0.2, 5, PARALLELS),
           F.translation(0, side * (stockWidth / 2 - 2.5), base + ZppComponent.BED),
           "vise");
       }
@@ -119,16 +119,16 @@ class ZppWorkholding extends MachineAssembly {
         },
         0.01);
     }
-    var washer = FlatWasher.metric("M6");
+    final washer = FlatWasher.metric("M6");
     for (x in pneumatic ? [-85, 85] : [-70, 70]) {
       for (y in [-80, 80]) {
-        var tag = x + "-" + y;
+        final tag = x + "-" + y;
         fixed("washer" + tag, washer, F.translation(x, y, ADAPTER), "body");
         fixed("tableBolt" + tag,
           SocketHeadCapScrew.metric("M6", 35),
           F.translation(x, y, ADAPTER + washer.thickness),
           "body");
-        fixed("slotNut" + tag, new SlideInSlotNut(17.4, 24, 5.8, 9.6, 2, "M6"), F.translation(x, y, -6.2), "body");
+        fixed("slotNut" + tag, SlideInSlotNut(17.4, 24, 5.8, 9.6, 2, "M6"), F.translation(x, y, -6.2), "body");
       }
     }
     addMemberConnector("body", "stockSeat", seat);
@@ -139,7 +139,7 @@ class ZppWorkholding extends MachineAssembly {
     addComponent(id, c, p);
     zero.set(id, p);
     if (parent == null) return;
-    var parentPose = zero.get(parent);
+    final parentPose = zero.get(parent);
     if (parentPose == null) throw 'Missing zero pose for "$parent"';
     addMemberConnector(parent, "to-" + id, F.compose(F.inverse(parentPose), p));
     addMemberConnector(id, "seat", F.identity());

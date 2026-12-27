@@ -83,10 +83,10 @@ class KinematicModel {
   public final closureTolerance:Array<Null<Float>>;
   public final closureValue:Array<Float>;
 
-  final bodyIndexById = new Map<String, Int>();
-  final jointIndexById = new Map<String, Int>();
-  final frameIndexById = new Map<String, Int>();
-  final closureIndexById = new Map<String, Int>();
+  final bodyIndexById = Map<String, Int>();
+  final jointIndexById = Map<String, Int>();
+  final frameIndexById = Map<String, Int>();
+  final closureIndexById = Map<String, Int>();
 
   @:allow(kinematicskit.KinematicModelBuilder) function new(parts:KinematicModelParts) {
     this.bodyIds = parts.bodyIds;
@@ -149,7 +149,7 @@ class KinematicModel {
 
   /** The DOF a joint ID drives directly; -1 when the joint is fixed, coupled, or absent. */
   public function dofIndex(jointId:String):Int {
-    var joint = jointIndex(jointId);
+    final joint = jointIndex(jointId);
     return joint >= 0 && jointSource[joint] == -1 ? jointDof[joint] : -1;
   }
 
@@ -243,7 +243,7 @@ class KinematicModel {
 
   static function indexIn(map:Map<String, Int>, id:String):Int {
     if (id == null) return -1;
-    var index = map.get(id);
+    final index = map.get(id);
     return index ?? -1;
   }
 }

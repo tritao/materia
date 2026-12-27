@@ -43,10 +43,11 @@ class SceneArtifactTests {
       [withPart(base.parts[0], "body", [{faceIndex: 0, firstIndex: 0, indexCount: 12}])],
       definition(), false, null, null, null, false, null, false, null, false, null, false, null, false, null, null,
       false, null, false, {dynamicParts: [], motions: [], sources: map, navigation: nav});
-    final encoded = SceneArtifact.encode(data), decoded = SceneArtifact.decode(encoded);
+    final encoded = SceneArtifact.encode(data);
+    final decoded = SceneArtifact.decode(encoded);
     final project:materia.project.SceneArtifact.SceneArtifactProject = decoded.project
-      ?? throw new Exception("Missing project");
-    final copied:materia.project.SceneSourceMap = project.sources ?? throw new Exception("Missing scene sources");
+      ?? throw Exception("Missing project");
+    final copied:materia.project.SceneSourceMap = project.sources ?? throw Exception("Missing scene sources");
     check(materia.project.SceneSourceMap.SceneSourceMaps.tooling(copied, "seat")[0] == "arm",
       "Source resolves forming tooling");
     check(materia.project.SceneSourceMap.SceneSourceMaps.sources(copied, "arm")[0] == "seat",
@@ -298,7 +299,7 @@ class SceneArtifactTests {
       publishedMotion);
     final moved = SceneArtifact.decode(SceneArtifact.encode(moving));
     final movedProject:materia.project.SceneArtifact.SceneArtifactProject = moved.project
-      ?? throw new Exception("Missing moved project");
+      ?? throw Exception("Missing moved project");
     check(movedProject.motions[0].joint == "hinge" && movedProject.motions[0].keys[1].position == 0.25,
       "published joint motion round trips");
     rejects(() -> SceneArtifact.encode(withData(moving, null, null, null, false, null, null, null, false, null, false,
@@ -452,8 +453,10 @@ class SceneArtifactTests {
     final sheetScene = withData(sheetBase, [stock], [withPart(sheetBase.parts[0], "body")], sheetDef, false, null, null,
       null, false, null, false, null, false, null, false, null, false, null, null, false, null, false, sheetProject);
     final sheetBytes = SceneArtifact.encode(sheetScene);
-    final sheetCopy = SceneArtifact.decode(sheetBytes), sheetView = SceneArtifact.decodeView(sheetBytes);
-    final copySheets = sheetCopy.sheets, viewSheets = sheetView.sheets;
+    final sheetCopy = SceneArtifact.decode(sheetBytes);
+    final sheetView = SceneArtifact.decodeView(sheetBytes);
+    final copySheets = sheetCopy.sheets;
+    final viewSheets = sheetView.sheets;
     check(copySheets != null && copySheets[0].occurrence == "arm" && copySheets[0].graph.thickness == 1,
       "typed authored sheet metadata round trips with its occurrence");
     check(viewSheets != null && copySheets != null && JsonWire.encode(viewSheets) == JsonWire.encode(copySheets),

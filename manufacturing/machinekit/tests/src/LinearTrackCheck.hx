@@ -19,13 +19,13 @@ class LinearTrackCheck {
     '$message: $actual, expected $expected');
 
   public static function run():Void {
-    var track = new LinearTrack(3000, 300);
+    final track = LinearTrack(3000, 300);
     check(!track.check().hasErrors(), "mechanics and powered drive validate");
     check(track.axisOvertravel("track") >= 50 - 1e-7, "guide blocks retain stated end clearance");
-    var export = new AssemblyModel();
+    var export = AssemblyModel();
     track.addTo(export, "");
     var definition = export.definition();
-    var couplings = definition.couplings;
+    final couplings = definition.couplings;
     if (couplings == null) throw "Linear track has no rack coupling";
     check(couplings.length == 1, "one physical rack coupling");
     // The pinion's shaft points along +Y and it rolls on the rack below it as the carriage runs along +X, so it turns
@@ -34,70 +34,70 @@ class LinearTrackCheck {
     check(definition.actuators != null
       && definition.actuators.length == 1 && definition.actuators[0].joint == "pinion-turn",
       "motor drives the pinion");
-    var state = new AssemblyState(definition);
+    var state = AssemblyState(definition);
     near(state.worldPose("carriage").x, 300, "initial track coordinate");
     near(state.joint("pinion-turn"), 15, "initial shaft follows the rack");
     endClearance(track, state);
-    var arm = new RobotArmFixture(false);
+    final arm = RobotArmFixture(false);
     track.includeArm("arm", arm);
     check(track.hasPort("arm/compressedAir"), "arm service boundary is preserved at the track boundary");
     check(track.subassemblies().length == 1 && track.subassemblies()[0].id == "arm", "arm remains one whole include");
-    export = new AssemblyModel();
+    export = AssemblyModel();
     track.addTo(export, "");
     definition = export.definition();
-    state = new AssemblyState(definition);
+    state = AssemblyState(definition);
     for (coordinate in [0.0, 3000.0]) {
       state.setJoint("track", coordinate);
-      var floor = state.worldConnector("arm/pedestal", "floor");
+      final floor = state.worldConnector("arm/pedestal", "floor");
       near(floor.x, coordinate, "track translates the arm floor");
       near(floor.z, track.mountZero.z, "arm floor sits on the adapter");
     }
     check(definition.actuators != null && definition.actuators.length == 7, "arm and track preserve all seven drives");
-    var scene = SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(track, "linear-track")));
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition
-      ?? throw new Exception("Missing assembly definition"),
+    final scene = SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(track, "linear-track")));
+    final converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition
+      ?? throw Exception("Missing assembly definition"),
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState);
-    var model = converted.model;
-    var rackMotorInterface = converted.jointInterfaces.filter(pair -> (pair.first == "rackSupport"
+    final model = converted.model;
+    final rackMotorInterface = converted.jointInterfaces.filter(pair -> (pair.first == "rackSupport"
       && pair.second == "motorPlate") || (pair.first == "motorPlate" && pair.second == "rackSupport"));
     check(rackMotorInterface.length == 1,
       "nested rack and motor mounts are clearance candidates across the track joint");
     check(model.validate().length == 0, "physical model validates");
-    var toolFrames = [for (frame in model.frames) if (frame.name == "arm/toolFlange robot flange") frame];
+    final toolFrames = [for (frame in model.frames) if (frame.name == "arm/toolFlange robot flange") frame];
     check(toolFrames.length == 1, "arm tool flange is a physical ownership frame");
-    var manipulator = new Manipulator(model, model.links[0].id, toolFrames[0].id);
+    final manipulator = Manipulator(model, model.links[0].id, toolFrames[0].id);
     check(manipulator.group.count() == 7 && manipulator.external[0], "whole arm ownership derives the external track");
     for (index in 1...7) check(!manipulator.external[index], "six arm joints retain arm ownership");
     check(manipulator.swivel == null, "six-axis arm on a track has no fabricated swivel");
-    var reference = [for (_ in 0...7) 0.0];
-    var collisionDescription = new collisionkit.CollisionDescription(0.003);
-    var collisionOptions = new robotkit.collision.RobotCollision.RobotCollisionOptions("cad-fixture");
+    final reference = [for (_ in 0...7) 0.0];
+    final collisionDescription = collisionkit.CollisionDescription(0.003);
+    final collisionOptions = robotkit.collision.RobotCollision.RobotCollisionOptions("cad-fixture");
     collisionOptions.reference = manipulator.stateOf(reference).q;
-    var collisionRobot = cadbridge.CadCollision.describeMechanism(collisionDescription, converted, collisionOptions);
-    var clearance = new CollisionClearance(manipulator,
+    final collisionRobot = cadbridge.CadCollision.describeMechanism(collisionDescription, converted, collisionOptions);
+    final clearance = CollisionClearance(manipulator,
       collisionDescription,
       reference,
-      () -> new NativeCollisionWorld(),
+      () -> NativeCollisionWorld(),
       collisionRobot.bodies);
     for (coordinate in [manipulator.group.limitsOf(0).lower, manipulator.group.limitsOf(0).upper]) {
-      var q = reference.copy();
+      final q = reference.copy();
       q[0] = coordinate;
-      var hit = clearance.violation(q);
+      final hit = clearance.violation(q);
       check(hit == null,
         'runtime end clearance at $coordinate m: ' + (hit
         == null ? "clear" : hit.a + " / " + hit.b + ": " + hit.distance + " m"));
     }
-    var limits = model.coupledLimits("track");
+    final limits = model.coupledLimits("track");
     check(limits.requireVelocity() > 0 && limits.requireAcceleration() > 0,
       "rack drive and moving arm mass derive track limits");
     println('Linear track: 3 m travel, arm ownership and end clearance; ${limits.requireVelocity() * 1000} mm/s, ${limits.requireAcceleration()} m/s²');
   }
 
   static function endClearance(track:LinearTrack, state:AssemblyState):Void {
-    var posed = new PosedParts();
+    final posed = PosedParts();
     defer posed.close();
-    var fixed = ["frameLeft", "frameRight", "frameEnd0", "frameEnd1", "rackSupport", "powerSupply", "driver"];
+    final fixed = ["frameLeft", "frameRight", "frameEnd0", "frameEnd1", "rackSupport", "powerSupply", "driver"];
     for (member in track.components()) {
       if (member.id != "rackSupport") {
         check(posed.overlap(track.component("rackSupport"),
@@ -108,7 +108,7 @@ class LinearTrackCheck {
           'real rack support clears ${member.id}, including fixed same-motion parts');
       }
     }
-    var moving = [
+    final moving = [
       "carriage",
       "armMount",
       "armAdapter",

@@ -9,7 +9,7 @@ import std.wire.WireFailure;
 class AssemblyMemberEvaluator implements DefinitionEvaluator implements DefinitionConnectorEvaluator {
   public static inline final RECIPE:String = "cadkit.assembly-member";
   public static inline final NESTED_RECIPE:String = "cadkit.assembly-nested";
-  static final shared = new AssemblyMemberEvaluator();
+  static final shared = AssemblyMemberEvaluator();
 
   /** Safe to call again, from any thread: it registers the same evaluator each time. */
   public static function register():Void {
@@ -21,23 +21,23 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
 
   public function evaluate(definition:Definition, instance:InstanceElement, output:String):Shape {
     if (definition.recipe != NESTED_RECIPE) return Shape.box(0.001, 0.001, 0.001);
-    var scopeProperty = definition.property("cadkit.assembly.subdefinition");
-    var ownerProperty = instance.property("cadkit.assembly.owner");
+    final scopeProperty = definition.property("cadkit.assembly.subdefinition");
+    final ownerProperty = instance.property("cadkit.assembly.owner");
     if (scopeProperty == null || ownerProperty == null) return Shape.box(0.001, 0.001, 0.001);
-    var scope = scopeProperty.value.asString();
-    var owner = ownerProperty.value.asReference();
+    final scope = scopeProperty.value.asString();
+    final owner = ownerProperty.value.asReference();
     var result:Null<Shape> = null;
     try {
       for (element in instance.document.allElements()) {
         if (element is InstanceElement) {
-          var childScope = element.property("cadkit.assembly.scope");
-          var childOwner = element.property("cadkit.assembly.owner");
+          final childScope = element.property("cadkit.assembly.scope");
+          final childOwner = element.property("cadkit.assembly.owner");
           if (childScope == null || childOwner == null || childScope.value != scope) continue;
-          var reference = childOwner.value.asReference();
+          final reference = childOwner.value.asReference();
           if (reference.documentId != owner.documentId || reference.targetId != owner.targetId) continue;
-          var childDefinition = instance.document.definition(element.definitionId);
-          var geometry = instance.document.definitionOutput(element, childDefinition.primaryGeometryOutput().name);
-          var placed = element.localPlacement.location.apply(geometry);
+          final childDefinition = instance.document.definition(element.definitionId);
+          final geometry = instance.document.definitionOutput(element, childDefinition.primaryGeometryOutput().name);
+          final placed = element.localPlacement.location.apply(geometry);
           if (result == null) {
             result = placed;
           }
@@ -53,7 +53,7 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
           }
         }
       }
-      if (result == null) throw new ParametricError('nested assembly "$scope" has no child instances');
+      if (result == null) throw ParametricError('nested assembly "$scope" has no child instances');
       return result;
     } catch (error:Exception) {
       result?.close();
@@ -75,12 +75,12 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
   }
 
   static function connectors(definition:Definition):Array<AssemblyConnector> {
-    var property = definition.property("cadkit.assembly.connectors");
+    final property = definition.property("cadkit.assembly.connectors");
     if (property == null) return [];
-    var encoded = property.value.asString();
+    final encoded = property.value.asString();
     return switch JsonWire.decode<Array<AssemblyConnector>>(encoded) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
   }
 }

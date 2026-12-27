@@ -24,10 +24,7 @@ import machinekit.component.MachineComponent;
  * keyway connector shares this convention, so mating the two with a fixed joint seats the key flush.
  */
 class ParallelKey extends MachineComponent {
-  static final table = new machinekit.cache.Once<Catalog<ParallelKeySpec>>();
-
-  public final spec:ParallelKeySpec;
-  public final length:Float;
+  static final table = machinekit.cache.Once<Catalog<ParallelKeySpec>>();
 
   static function rows():Array<ParallelKeySpec> return [
     {minShaft: 6, maxShaft: 8, width: 2, height: 2, shaftDepth: 1.2, hubDepth: 1.0},
@@ -40,7 +37,7 @@ class ParallelKey extends MachineComponent {
   ];
 
   public static function catalog():Catalog<ParallelKeySpec> {
-    return table.get(() -> new Catalog("parallel key",
+    return table.get(() -> Catalog("parallel key",
       spec -> '${spec.width}x${spec.height}',
       rows(),
       _ -> ({
@@ -52,10 +49,10 @@ class ParallelKey extends MachineComponent {
       })));
   }
 
-  public static function metric(size:String, length:Float):ParallelKey return new ParallelKey(catalog().get(size),
+  public static function metric(size:String, length:Float):ParallelKey return ParallelKey(catalog().get(size),
     length);
 
-  public static function custom(spec:ParallelKeySpec, length:Float):ParallelKey return new ParallelKey(spec,
+  public static function custom(spec:ParallelKeySpec, length:Float):ParallelKey return ParallelKey(spec,
     length,
     true);
 
@@ -63,13 +60,13 @@ class ParallelKey extends MachineComponent {
   public static function forShaft(shaftDiameter:Float, length:Float):ParallelKey {
     if (!(shaftDiameter > 0)) throw "Key needs a positive shaft diameter";
     for (designation in catalog().designations()) {
-      var spec = catalog().get(designation);
-      if (shaftDiameter >= spec.minShaft && shaftDiameter <= spec.maxShaft) return new ParallelKey(spec, length);
+      final spec = catalog().get(designation);
+      if (shaftDiameter >= spec.minShaft && shaftDiameter <= spec.maxShaft) return ParallelKey(spec, length);
     }
     throw 'No DIN 6885-1 key fits shaft diameter $shaftDiameter';
   }
 
-  private function new(spec:ParallelKeySpec, length:Float, codeOnly:Bool = false) {
+  private function new(public final spec:ParallelKeySpec, public final length:Float, codeOnly:Bool = false) {
     if (!(length > 0) || !Math.isFinite(length)) throw "Key needs a positive length";
     if (spec == null || !Math.isFinite(spec.minShaft)
       || !Math.isFinite(spec.maxShaft) || !(spec.minShaft > 0) || !(spec.maxShaft >= spec.minShaft) || !(spec.width > 0)
@@ -77,8 +74,8 @@ class ParallelKey extends MachineComponent {
       || !(spec.hubDepth <= spec.height)) {
       throw "Parallel key specification has inconsistent DIN 6885 dimensions";
     }
-    var size = '${Dimension.format(spec.width)}x${Dimension.format(spec.height)}';
-    var designation = 'DIN6885-B-${size}x${Dimension.format(length)}';
+    final size = '${Dimension.format(spec.width)}x${Dimension.format(spec.height)}';
+    final designation = 'DIN6885-B-${size}x${Dimension.format(length)}';
     super(codeOnly ? MachineComponent.customDesignation("PARALLEL-KEY", {
       spec: spec,
       length: length
@@ -86,10 +83,8 @@ class ParallelKey extends MachineComponent {
       'Form B parallel key $size, ${Dimension.format(length)} mm long',
       "steel C45",
       codeOnly);
-    this.spec = spec;
-    this.length = length;
-    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    if (codeOnly) addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "DIN 6885-1")));
     addConnector("seat", Face, AssemblyFrames.axial(0, 0, length / 2));
@@ -103,10 +98,10 @@ class ParallelKey extends MachineComponent {
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
     return b.label(b.boxBetween(-spec.width / 2, spec.width / 2, 0, spec.height, 0, length), "Key");
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.parallel-key",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.standard.parallel-key",
       [
         ComponentRecipeSupport.catalog("size", ParallelKey.catalog(), "2x2"),
         ComponentRecipeSupport.length("length", 10)
@@ -118,7 +113,7 @@ class ParallelKey extends MachineComponent {
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();
 
   override public function values():ComponentValues {
-    return new ComponentValues().set("size",
+    return ComponentValues().set("size",
       Token('${Dimension.format(this.spec.width)}x${Dimension.format(this.spec.height)}')).set("length",
       Number(this.length)).setToken("material",
       materialSpec());

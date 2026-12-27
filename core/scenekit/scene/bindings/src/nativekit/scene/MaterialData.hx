@@ -16,7 +16,7 @@ class MaterialData {
   }
 
   public static function opaque(red:Float, green:Float, blue:Float, alpha:Float = 1.0):MaterialData {
-    return new MaterialData().setBaseColor(red, green, blue, alpha);
+    return MaterialData().setBaseColor(red, green, blue, alpha);
   }
 
   public function setBaseColor(red:Float, green:Float, blue:Float, alpha:Float = 1.0):MaterialData {

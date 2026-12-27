@@ -5,7 +5,7 @@ import robotkit.execution.ProcessEventValue;
 
 /** Applies runtime output records to simulation tools at scheduled path time. */
 class ChannelToolAdapter {
-  final handlers:Map<String, FiredProcessEvent -> Void> = new Map();
+  final handlers:Map<String, FiredProcessEvent -> Void> = Map();
 
   public function new() {}
 
@@ -49,7 +49,7 @@ class ChannelToolAdapter {
   public function bindSurfaceTool(channel:String, tool:SurfaceTool):Void {
     if (tool == null) throw "Surface tool binding requires a tool";
     bind(channel, event -> {
-      var enabled = switch event.value {
+      final enabled = switch event.value {
         case Digital(value):
           value;
         case Analog(value):
@@ -75,7 +75,7 @@ class ChannelToolAdapter {
 
   public function apply(record:FiredProcessEvent):Void {
     if (record == null) throw "Process event record is required";
-    var handler = handlers.get(record.channel);
+    final handler = handlers.get(record.channel);
     if (handler == null) throw 'No tool bound to channel ${record.channel}';
     handler(record);
   }

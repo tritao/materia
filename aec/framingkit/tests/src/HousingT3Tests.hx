@@ -31,8 +31,8 @@ function problems(plan:Plan):String {
   Expect.equal([for (s in plan.levels[0].spaces) if (s.use == "bedroom" || s.use == "bath") s.label].join(", "),
     "Bedroom 3, Bedroom 1, Bathroom, WC, Bedroom 2");
   Expect.equal(problems(plan), "");
-  final frame = new ResolvedFraming(plan.building);
-  Expect.that(!new ConnectionAudit(frame).findings.exists(f -> f.severity == "error"));
+  final frame = ResolvedFraming(plan.building);
+  Expect.that(!ConnectionAudit(frame).findings.exists(f -> f.severity == "error"));
 }
 
 @:test function addedRoomsFollowTheSharedOnes():Void {
@@ -40,9 +40,9 @@ function problems(plan:Plan):String {
   final t3 = FramingPipeline.loadFile("../examples/housing-t3.hxon").unwrap();
   final deeper = t3.setLength("a2", "depth", 4500).unwrap();
   final plan = deeper.setLength("a2", "width", 3900).unwrap();
-  final wc = plan.levels[0].spaces.find(s -> s.id == "a8") ?? throw new Exception("Missing WC");
+  final wc = plan.levels[0].spaces.find(s -> s.id == "a8") ?? throw Exception("Missing WC");
   Expect.equal(wc.depth, 3000);
-  final bedroom = plan.levels[0].spaces.find(s -> s.id == "a7") ?? throw new Exception("Missing bedroom 3");
+  final bedroom = plan.levels[0].spaces.find(s -> s.id == "a7") ?? throw Exception("Missing bedroom 3");
   Expect.equal(bedroom.x, 8550);
   Expect.equal(problems(plan), "");
 }
@@ -51,10 +51,10 @@ function problems(plan:Plan):String {
   final plan = openVariant("housing-t3-panels.hxon");
   Expect.equal(plan.label, "Casa Pátio T3 · Workshop wall panels");
   Expect.equal(problems(plan), "");
-  final frame = new ResolvedFraming(plan.building);
-  Expect.equal(new ConnectionAudit(frame).errors, 0);
+  final frame = ResolvedFraming(plan.building);
+  Expect.equal(ConnectionAudit(frame).errors, 0);
   final panels = ShopPanel.all(frame).unwrap();
-  final lorry = new LorryLimits();
+  final lorry = LorryLimits();
   Expect.equal(panels.length, 29);
   Expect.that(!panels.exists(p -> lorry.carry(p.length, p.height, p.thickness) == "OVERSIZE"));
 }
@@ -63,8 +63,8 @@ function problems(plan:Plan):String {
   for (file in ["housing-t3-z-roof.hxon", "housing-t3-workshop.hxon"]) {
     final plan = openVariant(file);
     Expect.equal(problems(plan), "");
-    final frame = new ResolvedFraming(plan.building);
-    Expect.equal(new ConnectionAudit(frame).errors, 0);
+    final frame = ResolvedFraming(plan.building);
+    Expect.equal(ConnectionAudit(frame).errors, 0);
     final steel = PurlinRoof.resolve(plan.building)[0];
     Expect.that(Math.abs(steel.bay - 3600) < 1e-6);
     Expect.equal(steel.parts.count(p -> p.role == "girder"), 3);

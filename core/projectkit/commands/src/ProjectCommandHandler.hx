@@ -31,19 +31,15 @@ enum ProjectDocumentOrigin {
 
 /** One immutable state of an open project. A change makes another, which shares what it leaves alone. */
 class ProjectDocument {
-  public final origin:ProjectDocumentOrigin;
   /** The assembly as authored, with its nested assemblies. */
   public final definition:AssemblyDefinition;
   /** The assembly with its nested assemblies expanded. */
   public final flat:AssemblyDefinition;
-  public final presentation:AssemblyPresentation;
 
-  function new(origin:ProjectDocumentOrigin, definition:AssemblyDefinition, flat:AssemblyDefinition,
-      presentation:AssemblyPresentation) {
-    this.origin = origin;
+  function new(public final origin:ProjectDocumentOrigin, definition:AssemblyDefinition, flat:AssemblyDefinition,
+      public final presentation:AssemblyPresentation) {
     this.definition = definition;
     this.flat = flat;
-    this.presentation = presentation;
   }
 
   /** The document of a scene, whose records the caller must not change afterwards. */
@@ -67,13 +63,13 @@ class ProjectDocument {
       presentation:Null<AssemblyPresentation>):Result<ProjectDocument, CommandError> {
     // One that was just made has nothing to validate or show, and cannot be saved.
     if (origin.match(Definition) && definition.occurrences.length == 0)
-      return Ok(new ProjectDocument(origin, definition, definition, Presentations.assembled(definition)));
+      return Ok(ProjectDocument(origin, definition, definition, Presentations.assembled(definition)));
     try AssemblyDefinitionCodec.tryValidate(definition)
       .mapErr(error -> CommandError("invalid_assembly", AssemblyDefinitionErrors.format(error)));
     final shown = presentation ?? Presentations.assembled(definition);
     try PresentationCodec.validate(definition, shown) catch (error:Exception)
       return Err(CommandError("invalid_presentation", error.message));
-    return Ok(new ProjectDocument(origin, definition, AssemblyDefinitionFlattener.flattenView(definition), shown));
+    return Ok(ProjectDocument(origin, definition, AssemblyDefinitionFlattener.flattenView(definition), shown));
   }
 
   public function withPresentation(next:AssemblyPresentation):Result<ProjectDocument, CommandError>
@@ -258,7 +254,8 @@ class ProjectCommandHandler implements ProjectCommandService {
 
   public function inspectOccurrence(request:InspectOccurrenceRequest):Result<OccurrenceDetails, CommandError> {
     final open = try current();
-    final id = request.occurrence, flat = open.flat;
+    final id = request.occurrence;
+    final flat = open.flat;
     final item = try open.occurrence(id);
     final part = switch open.origin {
       case Hxon(_), Definition: null;
@@ -308,7 +305,8 @@ class ProjectCommandHandler implements ProjectCommandService {
   }
 
   public function save(request:SaveProjectRequest):Result<SavedProject, CommandError> {
-    final open = try current(), path = request.path;
+    final open = try current();
+    final path = request.path;
     final content = try open.encode(path, written);
     try (request.overwrite ? Files.writeAtomic(path, content) : Files.create(path,
       content)).mapErr(error -> switch error {
@@ -357,7 +355,7 @@ class ProjectCommandHandler implements ProjectCommandService {
       edit:PresentationEdit):Result<AssemblyPresentation, CommandError> return switch edit {
         case SaveView(view):
           // The caller keeps its own view, which it could change later.
-          final saved = new PresentationView(view.id, view.label, view.camera, view.visibility.copy(),
+          final saved = PresentationView(view.id, view.label, view.camera, view.visibility.copy(),
             view.sections.copy(),
             view.explode, Authored);
           saved.displayTransform = view.displayTransform;

@@ -14,21 +14,19 @@ import spatialkit.Transform3;
  * Jacobians, the swivel of a 7-DOF arm, a moving base) is the group's.
  */
 class Manipulator extends KinematicGroup {
-  public final baseLink:LinkId;
 
   public function new(robot:RobotModel,
-      baseLink:LinkId,
+      public final baseLink:LinkId,
       flangeFrame:FrameId,
       ?flangeTTcp:Transform3,
       ?compiled:KinematicModel,
       ?swivel:ArmSwivel,
       ?profile:robotkit.profile.RobotProfile) {
     super(robot, baseLink, flangeFrame, null, flangeTTcp, swivel, null, 0.3, compiled, profile);
-    this.baseLink = baseLink;
   }
 
   /** The same arm carrying a different tool; shares the compiled model. */
-  public function withTool(flangeTTcp:Transform3):Manipulator return new Manipulator(robot,
+  public function withTool(flangeTTcp:Transform3):Manipulator return Manipulator(robot,
     baseLink,
     flangeFrame,
     flangeTTcp,

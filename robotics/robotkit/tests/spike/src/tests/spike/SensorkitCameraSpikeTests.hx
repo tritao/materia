@@ -20,17 +20,17 @@ class SensorkitCameraSpikeTests {
     check(failed, "invalid sensorkit camera frame was accepted");
   }
   public static function run():Int {
-    var root = std.fs.Files.workingDirectory().toString();
+    final root = std.fs.Files.workingDirectory().toString();
     var prefix = root + "/robotics/robotkit";
     if (!std.fs.Files.metadata(prefix + "/tests/fixtures/sensorkit-camera.hmpk").isOk()) prefix = root + "/../..";
-    var wire = std.fs.Files.read(prefix + "/tests/fixtures/sensorkit-camera.hmpk").unwrap();
-    var model = new RobotModel("spike");
-    var link = model.addLink(new Link("base", "link/base"));
-    var mount = model.addFrame(new Frame("camera", link, "frame/front-camera"));
-    var sensor = model.addSensor(new Sensor("Front camera", "camera", 0, "front_camera"));
+    final wire = std.fs.Files.read(prefix + "/tests/fixtures/sensorkit-camera.hmpk").unwrap();
+    final model = RobotModel("spike");
+    final link = model.addLink(Link("base", "link/base"));
+    final mount = model.addFrame(Frame("camera", link, "frame/front-camera"));
+    final sensor = model.addSensor(Sensor("Front camera", "camera", 0, "front_camera"));
     sensor.frame = mount;
-    var ids:Map<String, String> = ["50" => "front_camera"];
-    var frame = SensorkitCameraAdapter.decode(wire, model, ids);
+    final ids:Map<String, String> = ["50" => "front_camera"];
+    final frame = SensorkitCameraAdapter.decode(wire, model, ids);
     check(frame.sensorId == "front_camera"
       && frame.frameId == "frame/front-camera" && frame.linkId == "link/base" && frame.kind == "camera",
       "model metadata lost");
@@ -39,12 +39,12 @@ class SensorkitCameraSpikeTests {
       Int64.fromFloat(1250000000.0)) == 0 && Int64.compare(frame.receivedTimestampNs,
       Int64.fromFloat(1375000000.0)) == 0,
       "simulation timestamps or clocks were mixed");
-    var image = frame.image;
+    final image = frame.image;
     check(image != null && image.width == 16 && image.height == 16 && image.encoding == "rgb8",
       "rendered RGBA camera conversion failed");
     if (image == null) throw "rendered RGBA camera image missing";
-    var rgb = image.bytes();
-    var center = (8 * 16 + 8) * 3;
+    final rgb = image.bytes();
+    final center = (8 * 16 + 8) * 3;
     check(rgb.get(center) > 200 && rgb.get(center + 1) < 40 && rgb.get(center + 2) < 40,
       "rendered triangle did not survive wire conversion");
     ids.remove("50");
@@ -55,18 +55,18 @@ class SensorkitCameraSpikeTests {
     reject(() -> SensorkitCameraAdapter.decode(MessagePackFrame.pack(SensorWireCodec.encodePackedFrameMessage(packed)),
       model,
       ids));
-    var modelPath = prefix + "/inference/tests/fixtures/detector.onnx";
-    var detector = new ObjectDetectorPipeline("spike",
+    final modelPath = prefix + "/inference/tests/fixtures/detector.onnx";
+    final detector = ObjectDetectorPipeline("spike",
       "detector",
       "front_camera",
       "fixture",
       modelPath,
       InferenceSession.modelDigest(modelPath));
-    var host = new PerceptionHost([detector]);
+    final host = PerceptionHost([detector]);
     host.submit(frame);
     var found = false;
     for (_ in 0...500) {
-      var observations = host.poll();
+      final observations = host.poll();
       if (observations.length > 0) {
         check(observations[0].detections.length == 1 && observations[0].sourceClockId == "sensorkit.sim",
           "detector result lost provenance");
@@ -75,12 +75,12 @@ class SensorkitCameraSpikeTests {
       }
       std.time.Clock.sleep(0.005);
     }
-    var sourcePixels = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire).unwrap()).data;
-    var widePixels = Bytes.alloc(640 * 480 * 4);
+    final sourcePixels = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire).unwrap()).data;
+    final widePixels = Bytes.alloc(640 * 480 * 4);
     for (y in 0...480) {
       for (x in 0...640) {
-        var source = (((y * 16 / 480).toInt() * 16) + (x * 16 / 640).toInt()) * 4;
-        var target = (y * 640 + x) * 4;
+        final source = (((y * 16 / 480).toInt() * 16) + (x * 16 / 640).toInt()) * 4;
+        final target = (y * 640 + x) * 4;
         for (channel in 0...4) widePixels.set(target + channel, sourcePixels.get(source + channel));
       }
     }
@@ -90,9 +90,9 @@ class SensorkitCameraSpikeTests {
     packed.stride = Int64.ofInt(640 * 4);
     packed.sequence = Int64.ofInt(2);
     packed.data = widePixels;
-    var wideWire = MessagePackFrame.pack(SensorWireCodec.encodePackedFrameMessage(packed));
-    var begin = std.time.Clock.unixTime();
-    var largeFrame = SensorkitCameraAdapter.decode(wideWire, model, ids);
+    final wideWire = MessagePackFrame.pack(SensorWireCodec.encodePackedFrameMessage(packed));
+    final begin = std.time.Clock.unixTime();
+    final largeFrame = SensorkitCameraAdapter.decode(wideWire, model, ids);
     for (_ in 0...9) SensorkitCameraAdapter.decode(wideWire, model, ids);
     println('sensorkit_camera_haxe_decode_640x480_mean_ms=' + (std.time.Clock.unixTime() - begin) * 100.0);
     check(largeFrame.image != null && largeFrame.image.width == 640 && largeFrame.image.height == 480,
@@ -100,7 +100,7 @@ class SensorkitCameraSpikeTests {
     host.submit(largeFrame);
     var wideFound = false;
     for (_ in 0...500) {
-      var observations = host.poll();
+      final observations = host.poll();
       if (observations.length > 0) {
         wideFound = true;
         break;

@@ -13,19 +13,20 @@ import app.ui.EditorSceneTree;
   }
 
   public static function main():Void {
-    var editor = new app.Main.ReferenceEditorApp();
-    var session = editor.session;
-    var fixture = "/tmp/materia-object-name-fixture-" + std.random.Random.fromEntropy().int(1000000000) + ".mtrg";
+    final editor = app.Main.ReferenceEditorApp();
+    final session = editor.session;
+    final fixture = "/tmp/materia-object-name-fixture-" + std.random.Random.fromEntropy().int(1000000000) + ".mtrg";
     try {
-      var vertices = std.bytes.Bytes.alloc(96), normals = std.bytes.Bytes.alloc(96);
-      var indices = std.bytes.Bytes.alloc(48);
+      final vertices = std.bytes.Bytes.alloc(96);
+      final normals = std.bytes.Bytes.alloc(96);
+      final indices = std.bytes.Bytes.alloc(48);
       vertices.setDouble(24, 1);
       vertices.setDouble(56, 1);
       vertices.setDouble(88, 1);
-      var triangles = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+      final triangles = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
       for (i in 0...4) normals.setDouble(i * 24 + 16, 1);
       for (i in 0...triangles.length) indices.setInt32(i * 4, triangles[i]);
-      var artifact:materia.project.SceneArtifact.SceneArtifactData = {
+      final artifact:materia.project.SceneArtifact.SceneArtifactData = {
         metresPerUnit: 1,
         parts: [{
           id: "internal-frame-id",
@@ -41,22 +42,22 @@ import app.ui.EditorSceneTree;
           faceRanges: []
         }]
       };
-      var bytes = materia.project.SceneArtifact.encode(artifact);
+      final bytes = materia.project.SceneArtifact.encode(artifact);
       std.fs.Files.write(fixture, bytes).unwrap();
-      var generated = new app.project.ProjectArtifactLoader().load(bytes);
+      final generated = app.project.ProjectArtifactLoader().load(bytes);
       session.openGeneratedProject(generated, fixture);
       editor.documentChanged();
-      var source = session.scene.records()[0];
+      final source = session.scene.records()[0];
       var tree = editor.treeModel;
-      var id = source.id;
+      final id = source.id;
       check(tree.displayLabel(id) == "Internal frame id", "A non-assembly artifact also uses the occurrence role");
       check(session.scene.objectDetail(id) == "Source steel frame · internal-frame-id",
         "Detail retains the part number and full occurrence path");
       check(session.scene.partNumbers.get(id) == "Source steel frame", "Part identity is separate from its role");
       session.scene.select(id);
-      var properties = session.scene.properties();
-      var numberFields = properties.filter(p -> p.label == "Part number");
-      var pathFields = properties.filter(p -> p.label == "Occurrence path");
+      final properties = session.scene.properties();
+      final numberFields = properties.filter(p -> p.label == "Part number");
+      final pathFields = properties.filter(p -> p.label == "Occurrence path");
       check(numberFields.length == 1 && numberFields[0].readOnly
         && (switch numberFields[0].readValue() {
           case Text(value): value == "Source steel frame";
@@ -69,7 +70,7 @@ import app.ui.EditorSceneTree;
           default: false;
         }),
           "Inspector exposes the occurrence path as read-only");
-      var item = session.scene.object(id);
+      final item = session.scene.object(id);
       if (item == null) throw "Missing test object";
       check(tree.visibilityLabel(id) == item.label, "Visibility and Rename use the same name");
       editor.startRename(id);
@@ -82,10 +83,10 @@ import app.ui.EditorSceneTree;
       ProjectDocumentSession.addDeltas(edits, id, session.scene.records()[0], source, true);
       check(edits.length == 1 && edits[0].property == "label" && edits[0].value == "My frame",
         "A rename persists as a label override on the stable ID");
-      var regenerated = session.scene.records()[0];
+      final regenerated = session.scene.records()[0];
       regenerated.label = "Updated source frame";
-      var diagnostics:Array<String> = [];
-      var restored = ProjectDocumentSession.applyDeltas(regenerated, id, edits, diagnostics, []);
+      final diagnostics:Array<String> = [];
+      final restored = ProjectDocumentSession.applyDeltas(regenerated, id, edits, diagnostics, []);
       check(restored.label == "My frame" && diagnostics.length == 0, "Rebuilding preserves the explicit name override");
       session.projectBaseline = [regenerated];
       session.scene.reconcileRecords([restored]);
@@ -112,7 +113,7 @@ import app.ui.EditorSceneTree;
           groupPath: role == "third/bolt" ? "separate" : "hardware"
         }], joints: []
       };
-      var shared = new app.project.ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(artifact));
+      final shared = app.project.ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(artifact));
       function roleLabel(role:String):String {
         for (record in shared.objects) {
           if (record.id == "project:" + role) return record.label;
@@ -123,9 +124,9 @@ import app.ui.EditorSceneTree;
         "Duplicate siblings are distinct without full paths");
       check(roleLabel("third/bolt") == "Bolt", "Labels in separate authored groups need no suffix");
       check(roleLabel("machine/rightHanger1") == "Right hanger 1", "Reused definitions still name the role");
-      var sharedState = shared.assemblyState;
+      final sharedState = shared.assemblyState;
       if (sharedState == null) throw "Missing shared assembly state";
-      var moved = app.project.MateriaProjectRunner.evaluateAssemblyState(shared, sharedState);
+      final moved = app.project.MateriaProjectRunner.evaluateAssemblyState(shared, sharedState);
       check(moved.partNumbers != null && moved.partNumbers.get("project:left/bolt") == "Source steel frame",
         "Assembly reevaluation retains source identity");
       session.openGeneratedProject(shared, fixture);

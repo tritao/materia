@@ -9,15 +9,15 @@ class ResonanceTests {
     if (!ok) throw message;
   }
   public static function run():Void {
-    var m = measurement();
+    final m = measurement();
     check(Math.abs(m.frequencyHz / 57 - 1) < 1e-5 && Math.abs(m.dampingRatio / 0.085 - 1) < 1e-4,
       "recover continuous natural frequency and damping, not PSD/shaper peak");
     check(m.fitError < 1e-5 && m.decaySource.contains("#sha256=") && !m.decaySource.startsWith("#sha256="),
       "verified free waveform and content-addressed provenance");
-    var y = KlipperResonance.measure("y", spectrum(37), decay(57, 0.085), 0, 0.2, "spectrum", "two-channel decay");
+    final y = KlipperResonance.measure("y", spectrum(37), decay(57, 0.085), 0, 0.2, "spectrum", "two-channel decay");
     check(Math.abs(y.frequencyHz / 37 - 1) < 1e-5 && Math.abs(y.dampingRatio / 0.11 - 1) < 1e-4,
       "the selected sensor channel, not the sum or the other axis, identifies the mode");
-    var noisy = KlipperResonance.measure("x",
+    final noisy = KlipperResonance.measure("x",
       spectrum(57),
       decay(57, 0.085, false, 0.05),
       0,

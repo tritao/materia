@@ -13,25 +13,25 @@ class CncTestCompiler {
   public function new(rig:CncTestRig) this.rig = rig;
 
   public function compileDetailed(source:String):CncTestCompileResult {
-    var ir = rig.compileDetailed(source);
-    var diagnostics = ir.diagnostics.copy();
+    final ir = rig.compileDetailed(source);
+    final diagnostics = ir.diagnostics.copy();
     var program:Null<MotionProgram> = null;
-    var sourceMap = new ToolpathSourceMap();
+    var sourceMap = ToolpathSourceMap();
     if (ir.program.ops.length > 0) {
       try {
-        var lowered = ToolpathMotion.lower(ir.program, rig.binding);
+        final lowered = ToolpathMotion.lower(ir.program, rig.binding);
         program = lowered.program;
         sourceMap = lowered.sourceMap;
         for (warning in lowered.diagnostics) {
-          diagnostics.push(new CncDiagnostic(Warning,
+          diagnostics.push(CncDiagnostic(Warning,
             warning.code,
             warning.provenance,
             warning.message));
         }
       } catch (error:Exception) {
-        diagnostics.push(new CncDiagnostic(Error,
+        diagnostics.push(CncDiagnostic(Error,
           "CNC_LOWER",
-          new toolpathkit.path.Provenance(1, 1, 0),
+          toolpathkit.path.Provenance(1, 1, 0),
           '$error'));
       }
     }
@@ -41,11 +41,11 @@ class CncTestCompiler {
     });
     warnings = [for (diagnostic in diagnostics) if (diagnostic.severity
       == Warning) 'G-code line ${diagnostic.span.line}: ${diagnostic.message}'];
-    return new CncTestCompileResult(program, ir.program.ops, sourceMap, diagnostics);
+    return CncTestCompileResult(program, ir.program.ops, sourceMap, diagnostics);
   }
 
   public function compile(source:String):MotionProgram {
-    var result = compileDetailed(source);
+    final result = compileDetailed(source);
     for (diagnostic in result.diagnostics) {
       if (diagnostic.severity == Error) throw diagnostic.toString();
     }
@@ -55,18 +55,9 @@ class CncTestCompiler {
 }
 
 class CncTestCompileResult {
-  public final program:Null<MotionProgram>;
-  public final ops:Array<ToolpathOp>;
-  public final sourceMap:ToolpathSourceMap;
-  public final diagnostics:Array<CncDiagnostic>;
 
-  public function new(program:Null<MotionProgram>,
-      ops:Array<ToolpathOp>,
-      sourceMap:ToolpathSourceMap,
-      diagnostics:Array<CncDiagnostic>) {
-    this.program = program;
-    this.ops = ops;
-    this.sourceMap = sourceMap;
-    this.diagnostics = diagnostics;
-  }
+  public function new(public final program:Null<MotionProgram>,
+      public final ops:Array<ToolpathOp>,
+      public final sourceMap:ToolpathSourceMap,
+      public final diagnostics:Array<CncDiagnostic>) {}
 }

@@ -10,13 +10,10 @@ import materia.assembly.AssemblyFrames;
 
 /** Reference tooling clamp. Dimensions are an assumed envelope, with no inferred holding rating. */
 class ToolClamp extends MachineComponent {
-  public final mode:ToolClampMode;
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(mode:ToolClampMode, width:Float = 50, depth:Float = 40, height:Float = 60) {
+  public function new(public final mode:ToolClampMode, public final width:Float = 50, public final depth:Float = 40,
+      public final height:Float = 60) {
     if (mode == null || !Math.isFinite(width) || !Math.isFinite(depth) || !Math.isFinite(height)
       || !(width > 0 && depth > 0 && height > 0)) {
       throw "Tool clamp needs a mode and positive dimensions";
@@ -25,11 +22,7 @@ class ToolClamp extends MachineComponent {
       "Reference press-brake tool clamp",
       "steel",
       true);
-    this.mode = mode;
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, height));
     addConnector("tool", Face, AssemblyFrames.axial(0, 0, 0));
@@ -49,13 +42,13 @@ class ToolClamp extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.pressbrake.tool-clamp", [
+    return recipe.get(() -> ComponentType("machinekit.pressbrake.tool-clamp", [
       ComponentRecipeSupport.choice("mode", ["Manual", "Powered"], "Manual"),
       ComponentRecipeSupport.length("width", 50),
       ComponentRecipeSupport.length("depth", 40),
       ComponentRecipeSupport.length("height", 60)
     ], v -> {
-      var mode = switch v.token("mode") {
+      final mode = switch v.token("mode") {
         case "Manual":
           ToolClampMode.Manual;
         case "Powered":
@@ -63,14 +56,14 @@ class ToolClamp extends MachineComponent {
         case value:
           throw 'Unknown tool clamp mode "$value"';
       };
-      return new ToolClamp(mode, v.number("width"), v.number("depth"), v.number("height"));
+      return ToolClamp(mode, v.number("width"), v.number("depth"), v.number("height"));
     }).numbered(v -> 'TOOL-CLAMP-${v.token("mode").toUpperCase()}-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}')
       .procured(_ -> NotSupplied));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setToken("mode",
+  override public function values():ComponentValues return ComponentValues().setToken("mode",
     '$mode').setNumber("width",
     width).setNumber("depth",
     depth).setNumber("height",

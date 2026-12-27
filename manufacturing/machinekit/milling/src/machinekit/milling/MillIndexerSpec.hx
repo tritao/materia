@@ -17,10 +17,10 @@ class MillIndexerSpec {
 
   /** Reads its own fields from `values`, which may be a member's full recipe inputs. */
   public function new(?values:ComponentValues) {
-    var own = new ComponentValues();
+    final own = ComponentValues();
     if (values != null) {
       for (parameter in parameters()) {
-        var value = values.get(parameter.name);
+        final value = values.get(parameter.name);
         if (value != null) own.set(parameter.name, value);
       }
     }
@@ -76,7 +76,7 @@ class MillIndexerSpec {
     number("motorHeight"));
 
   public static function parameters():Array<ComponentParameter> {
-    var out:Array<ComponentParameter> = [];
+    final out:Array<ComponentParameter> = [];
     for (row in defaults()) {
       out.push(P.quantity(row.name, row.value, row.unit));
       out.push(P.choice(row.name + "Basis", ["Catalog", "Measured", "Assumed", "Derived", "Stated"],
@@ -89,9 +89,9 @@ class MillIndexerSpec {
   /** A 180-class NC rotary (Lyndex-Nikken CNCZ180 class). The catalogue PDFs could not be retrieved, so the published
    * values come from a used-unit listing and every outline value is assumed until a vendor drawing replaces it. */
   public static function defaults():Array<MillIndexerField> {
-    var listing =
+    final listing =
       "Lyndex-Nikken CNCZ180 class, published in a used-unit listing (equipt.com 170737); confirm on the vendor drawing.";
-    var outline = "Assumed outline for a 180-class worm rotary; replace from the vendor drawing.";
+    final outline = "Assumed outline for a 180-class worm rotary; replace from the vendor drawing.";
     return [
       {name: "centreHeight", value: 135, unit: "mm", basis: Catalog, reason: listing + " 5.31 in."},
       {name: "faceDiameter", value: 180, unit: "mm", basis: Catalog, reason: listing + " 7 in face."},

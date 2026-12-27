@@ -13,11 +13,17 @@ import cadkit.parametric.recording.DocumentBuilder;
  */
 class Nema23Outline {
   public static function edges(half:Float, fillet:Float, hole:Float, relief:Float, inset:Float = 0):Array<ProfileEdge> {
-    var a = half - fillet, b = hole - relief - fillet, r = fillet - inset, rr = relief + inset, side = half - inset;
-    var result:Array<ProfileEdge> = [];
+    final a = half - fillet;
+    final b = hole - relief - fillet;
+    final r = fillet - inset;
+    final rr = relief + inset;
+    final side = half - inset;
+    final result:Array<ProfileEdge> = [];
     for (q in 0...4) {
-      var turn = q * Math.PI / 2, c = Math.cos(turn), s = Math.sin(turn);
-      function p(x:Float, y:Float):Vector return new Vector(x * c - y * s, x * s + y * c, 0);
+      final turn = q * Math.PI / 2;
+      final c = Math.cos(turn);
+      final s = Math.sin(turn);
+      function p(x:Float, y:Float):Vector return Vector(x * c - y * s, x * s + y * c, 0);
       result.push(Straight(p(side, 0), p(side, b)));
       result.push(Arc(p(a, b), r, turn, turn + Math.PI / 2, false));
       result.push(Straight(p(a, b + r), p(hole, hole - rr)));
@@ -31,6 +37,6 @@ class Nema23Outline {
 
   /** The outline's prism from z = top down by `depth`. */
   public static function prism(b:DocumentBuilder, edges:Array<ProfileEdge>, top:Float, depth:Float):Feature
-    return b.extrude(b.profile(edges, new Plane(new Vector(0, 0, top), Vector.X(), Vector.Z())), depth,
+    return b.extrude(b.profile(edges, Plane(Vector(0, 0, top), Vector.X(), Vector.Z())), depth,
       Vector.Z().scale(-1));
 }

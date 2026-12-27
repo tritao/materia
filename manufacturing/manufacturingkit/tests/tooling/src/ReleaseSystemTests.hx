@@ -60,7 +60,8 @@ class ReleaseSystemTests {
   };
 
   public static function run():Void {
-    var source = fixture(), copy = ReleaseSystems.copy(source);
+    var source = fixture();
+    var copy = ReleaseSystems.copy(source);
     check(copy.sealer.coats == 2 && copy.agent.coats == 5 && copy.pva != null && copy.pva.coats == 1,
       "The source declares the complete coat counts without library hardware defaults");
     check(ReleaseSystems.missing(copy).length == 0, "Known product/timing inputs have no missing-input records");
@@ -70,13 +71,13 @@ class ReleaseSystemTests {
     check(source.agent.coats == 5, "Typed process copies do not alias mutable choices");
     copy = withRelease(copy, null, null, null, true);
     check(ReleaseSystems.copy(copy).pva == null, "A declared process may omit the optional PVA film");
-    var reason = "Select sealer product and supply its datasheet";
+    final reason = "Select sealer product and supply its datasheet";
     copy = withRelease(copy, withSealer(copy.sealer,
       CastingTextInput.Unresolved(reason),
       null,
       CastingInput.Unresolved(reason),
       CastingInput.Unresolved(reason)));
-    var missing = ReleaseSystems.missing(copy);
+    final missing = ReleaseSystems.missing(copy);
     check(missing.length == 1 && missing[0].reason == reason && missing[0].blocks.length == 3,
       "One missing shop input reports every process step that it blocks");
     for (value in ReleaseSystems.safetyValues()) {
@@ -99,8 +100,8 @@ class ReleaseSystemTests {
     rejects(() -> ReleaseSystems.safety(materia.project.CanonicalJson.toJsonValue({kind: "probably-safe"})),
       "Unknown EPS release safety");
     rejects(() -> ReleaseSystems.covering("paint"), "Unknown EPS covering kind");
-    var baseRaw = ReleaseSystems.record(source);
-    var agentRaw = materia.casting.CastingRecordCodec.field(baseRaw, "agent");
+    final baseRaw = ReleaseSystems.record(source);
+    final agentRaw = materia.casting.CastingRecordCodec.field(baseRaw, "agent");
     var raw = materia.casting.CastingRecordCodec.withField(baseRaw, "agent",
       materia.casting.CastingRecordCodec.withField(agentRaw, "coats", 0));
     rejects(() -> ReleaseSystems.snapshot(raw), "Invalid release coat count");

@@ -42,21 +42,21 @@ class GantryWelderSceneFixture extends machinekit.gantry.Gantry {
   public static inline final CLAMP_Y:Float = 62;
 
   public final tool:machinekit.robotics.EndEffector;
-  public final feeder = new WireFeeder(150, 240, 180);
-  public final source = new WeldingPowerSource();
-  public final cylinder = new GasCylinder();
-  public final clamp = new WorkClamp();
+  public final feeder = WireFeeder(150, 240, 180);
+  public final source = WeldingPowerSource();
+  public final cylinder = GasCylinder();
+  public final clamp = WorkClamp();
   public final work:WeldingWorkpieceFixture;
 
   public function new(?workpiece:WeldingWorkpieceFixture) {
     final screw =
-      machinekit.gantry.GantrySpec.GantryDrive.Screw(new machinekit.motion.LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
+      machinekit.gantry.GantrySpec.GantryDrive.Screw(machinekit.motion.LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
       16,
       10,
       1,
       machinekit.motion.LeadScrewThread.LeadScrewHand.RightHand,
       SCREW_RACE_ROOT_DIAMETER));
-    super(new machinekit.gantry.GantrySpec(1200,
+    super(machinekit.gantry.GantrySpec(1200,
       1000,
       600,
       screw,
@@ -76,12 +76,12 @@ class GantryWelderSceneFixture extends machinekit.gantry.Gantry {
       100,
       500,
       250), "GWL");
-    var head:machinekit.gantry.RotaryHead = this.head ?? throw new Exception("Missing head");
-    tool = new ArmWeldingToolFixture().build(head.flange);
-    work = workpiece ?? new WeldingWorkpieceFixture();
+    final head:machinekit.gantry.RotaryHead = this.head ?? throw Exception("Missing head");
+    tool = ArmWeldingToolFixture().build(head.flange);
+    work = workpiece ?? WeldingWorkpieceFixture();
     group("Welding tool");
     include("tool", tool);
-    var flange = connector("toolFlange");
+    final flange = connector("toolFlange");
     addMate("torch-mount", "fixed", flange.instanceId, flange.connectorName, "tool/plate", "robot");
     exposeConnector("toolTcp", "tool/torch", "tcp");
     function at(x:Float, y:Float, z:Float):AssemblyFrame return AssemblyFrames.translation(x, y, z);
@@ -91,14 +91,14 @@ class GantryWelderSceneFixture extends machinekit.gantry.Gantry {
     addComponent("cylinder", cylinder, at(-800, 500, 0));
 
     group("Workholding");
-    addComponent("table", new ArmTable(900, 500, TABLE_TOP), at(600, TABLE_CENTRE_Y, 0));
-    var seatY = WORK_Y - TABLE_CENTRE_Y;
+    addComponent("table", ArmTable(900, 500, TABLE_TOP), at(600, TABLE_CENTRE_Y, 0));
+    final seatY = WORK_Y - TABLE_CENTRE_Y;
     addMemberConnector("table", "weldmentSeat", AssemblyFrames.axial(WORK_X - 600, seatY, TABLE_TOP));
-    var stop = WeldingWorkpieceFixture.PLATE_WIDTH / 2 + FIXTURE_SIZE / 2;
+    final stop = WeldingWorkpieceFixture.PLATE_WIDTH / 2 + FIXTURE_SIZE / 2;
     addMemberConnector("table", "fixtureNearSeat", AssemblyFrames.axial(WORK_X - 600, seatY - stop, TABLE_TOP));
     addMemberConnector("table", "fixtureFarSeat", AssemblyFrames.axial(WORK_X - 600, seatY + stop, TABLE_TOP));
-    var fixture =
-      new ArmBlock(WeldingWorkpieceFixture.PLATE_LENGTH, FIXTURE_SIZE, FIXTURE_SIZE, "steel", "Fixture", true);
+    final fixture =
+      ArmBlock(WeldingWorkpieceFixture.PLATE_LENGTH, FIXTURE_SIZE, FIXTURE_SIZE, "steel", "Fixture", true);
     addComponent("fixtureNear", fixture);
     addComponent("fixtureFar", fixture);
     addMate("fixture-near-mate", "fixed", "table", "fixtureNearSeat", "fixtureNear", "base");
@@ -145,24 +145,24 @@ class GantryWelderSceneFixture extends machinekit.gantry.Gantry {
   public function equipment():WeldingEquipmentData return WeldingEquipment.of(this, [weldment()]);
 
   public static function load():GeneratedAssemblyScene {
-    var cell = new GantryWelderSceneFixture();
+    final cell = GantryWelderSceneFixture();
     cell.check().throwIfErrors();
-    var scene = AssemblyPreview.scene(cell, "gantry-welder");
+    final scene = AssemblyPreview.scene(cell, "gantry-welder");
     scene.robotTools = RobotScene.robotTools(cell.tool, "tool", cell.equipment());
-    var weldment = cell.weldment();
-    var state = new AssemblyState(cell.definition());
-    var found = weldment.findIn(cell, cell.solvedPoses(state));
-    var arc = EndEffectorControls.derive(cell.tool, "tool").arcs[0];
-    var tip = state.worldConnector("tool/" + arc.member, arc.tcpConnector);
-    var work = AssemblyFrames.inverse(state.worldPose(weldment.reference));
-    var at = AssemblyFrames.transformPoint(work, tip.x, tip.y, tip.z);
-    var wire = AssemblyFrames.transformVector(AssemblyFrames.compose(work, tip), 0, 0, 1);
-    var home:machinekit.welding.WeldingMission.TorchPlace = {
-      position: new Vector(at.x, at.y, at.z),
-      wire: new Vector(wire.x, wire.y, wire.z)
+    final weldment = cell.weldment();
+    final state = AssemblyState(cell.definition());
+    final found = weldment.findIn(cell, cell.solvedPoses(state));
+    final arc = EndEffectorControls.derive(cell.tool, "tool").arcs[0];
+    final tip = state.worldConnector("tool/" + arc.member, arc.tcpConnector);
+    final work = AssemblyFrames.inverse(state.worldPose(weldment.reference));
+    final at = AssemblyFrames.transformPoint(work, tip.x, tip.y, tip.z);
+    final wire = AssemblyFrames.transformVector(AssemblyFrames.compose(work, tip), 0, 0, 1);
+    final home:machinekit.welding.WeldingMission.TorchPlace = {
+      position: Vector(at.x, at.y, at.z),
+      wire: Vector(wire.x, wire.y, wire.z)
     };
-    var feeder = cell.feeder;
-    var mission = WeldingMission.generate(weldment,
+    final feeder = cell.feeder;
+    final mission = WeldingMission.generate(weldment,
       found,
       {
         diameterMm: feeder.wireDiameterMm,
@@ -173,6 +173,6 @@ class GantryWelderSceneFixture extends machinekit.gantry.Gantry {
       scene.metresPerUnit,
       home);
     scene.missions = [{steps: mission.require()}];
-    return new ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    return ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
   }
 }

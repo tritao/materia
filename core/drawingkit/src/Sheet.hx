@@ -98,36 +98,25 @@ struct DrawingRevision {
 }
 
 class Viewport {
-  public final id:String;
-  public final x:Float;
-  public final y:Float;
   public final width:Float;
   public final height:Float;
-  public final scale:Int;
   public final transform:Null<ViewportTransform>;
   public final marks:Array<Mark> = [];
   public final markStyles:Map<Int, MarkStyle> = [];
-  final left:Float;
-  final top:Float;
 
   /** Paper content has no model scale, dimension margins or drawing caption unless `transform` is supplied. */
   public static function paper(id:String, x:Float, y:Float, content:PaperContent,
       ?transform:ViewportTransform):Viewport
-    return new Viewport(id, "", x, y, 1, 0, 0, 0, 0, content:, transform:);
+    return Viewport(id, "", x, y, 1, 0, 0, 0, 0, content:, transform:);
 
   /** Bounds are in model millimetres with Y up. Keep annotations in paper units. */
-  public function new(id:String, title:String, x:Float, y:Float, scale:Int,
-      left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0,
+  public function new(public final id:String, title:String, public final x:Float, public final y:Float,
+      public final scale:Int,
+      final left:Float, bottom:Float, right:Float, final top:Float, extraRight:Float = 0, extraBottom:Float = 0,
       ?content:PaperContent, ?captionInset:(Float) -> Float, ?transform:ViewportTransform) {
-    this.id = id;
-    this.x = x;
-    this.y = y;
-    this.scale = scale;
-    this.left = left;
-    this.top = top;
     final defaultFactor = scale > 0 ? 1.0 / scale : 1.0;
     this.transform = content == null
-      ? (transform ?? new ViewportTransform(defaultFactor, left, top, 6.0, 4.0))
+      ? (transform ?? ViewportTransform(defaultFactor, left, top, 6.0, 4.0))
       : transform;
     width = content?.width ?? Math.max(55, (right - left) / scale + 12 + extraRight);
     height = content?.height ?? (top - bottom) / scale + 27 + extraBottom;
@@ -190,7 +179,6 @@ class Viewport {
 class Sheet {
   public static inline final dark = "#203342";
   public static inline final accent = "#176a6a";
-  public final id:String;
   public final width:Int;
   public final height:Int;
   public final views:Array<Viewport> = [];
@@ -207,19 +195,18 @@ class Sheet {
     default: Err('Unknown sheet size "$format"');
   }
 
-  public function new(id:String, project:String, title:String, number:String, format:String, portrait:Bool,
+  public function new(public final id:String, project:String, title:String, number:String, format:String, portrait:Bool,
       ?block:TitleBlock, ?details:SheetDetails, ?revision:DrawingRevision, ?customSize:{w:Int, h:Int}) {
-    this.id = id;
     final paper = if (customSize != null) {
       if (customSize.w <= 0
         || customSize.h <= 0) {
-        throw new Exception('Sheet $number: Custom sheet size must be positive');
+        throw Exception('Sheet $number: Custom sheet size must be positive');
       }
       customSize;
     } else {
       switch size(format) {
         case Ok(dimensions): dimensions;
-        case Err(error): throw new Exception('Sheet $number: $error');
+        case Err(error): throw Exception('Sheet $number: $error');
       }
     };
     width = portrait ? paper.h : paper.w;
@@ -349,7 +336,8 @@ class Sheet {
 
   /** Search the free corners in reading order, with a 3 mm gap between drawings. */
   public function available(w:Float, h:Float):Null<PaperPosition> {
-    final xs = [12], ys = [12];
+    final xs = [12];
+    final ys = [12];
     for (v in views) {
       xs.push(Math.ceil(v.x + v.width + 3));
       ys.push(Math.ceil(v.y + v.height + 3));
@@ -361,7 +349,7 @@ class Sheet {
         if (x < 9 || y < 9 || x + w > width - 9 || y + h > height - 30) continue;
         if (!views.exists(v -> x < v.x + v.width + 3 && v.x < x + w + 3
           && y < v.y + v.height + 3 && v.y < y + h + 3)) {
-          return new PaperPosition(x, y);
+          return PaperPosition(x, y);
         }
       }
     }
@@ -388,7 +376,7 @@ class Sheet {
       }
       return Math.round(best);
     }
-    return new PaperPosition(axis(x, item.width, true), axis(y, item.height, false));
+    return PaperPosition(axis(x, item.width, true), axis(y, item.height, false));
   }
 
   public function viewportById(id:String):Null<Viewport> {

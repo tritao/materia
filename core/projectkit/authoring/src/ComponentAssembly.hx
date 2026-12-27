@@ -199,113 +199,49 @@ struct AuthoredAssignment {
 
 /** One `use` declaration binding a local alias to a component ID and optional version/digest pin. */
 class AssemblyUse {
-  public final alias:String;
-  public final componentId:String;
-  public final version:Null<String>;
-  public final sha256:Null<String>;
-  public final descriptor:Null<ComponentDescriptor>;
-  public final offset:Int;
 
-  public function new(alias:String, componentId:String, version:Null<String>, sha256:Null<String>,
-      descriptor:Null<ComponentDescriptor>, offset:Int) {
-    this.alias = alias;
-    this.componentId = componentId;
-    this.version = version;
-    this.sha256 = sha256;
-    this.descriptor = descriptor;
-    this.offset = offset;
-  }
+  public function new(public final alias:String, public final componentId:String, public final version:Null<String>,
+      public final sha256:Null<String>,
+      public final descriptor:Null<ComponentDescriptor>, public final offset:Int) {}
 }
 
 /** One assembly-level `param` declaration, optionally exported when the assembly is reused as a component. */
 class AssemblyParam {
-  public final name:String;
-  public final value:Null<Value>;
-  public final exported:Bool;
-  public final formula:Bool;
-  public final expression:Null<String>;
-  public final offset:Int;
   public final id:Null<String>;
 
-  public function new(name:String, value:Null<Value>, exported:Bool, formula:Bool, expression:Null<String>,
-      offset:Int, ?id:String) {
-    this.name = name;
-    this.value = value;
-    this.exported = exported;
-    this.formula = formula;
-    this.expression = expression;
-    this.offset = offset;
+  public function new(public final name:String, public final value:Null<Value>, public final exported:Bool,
+      public final formula:Bool, public final expression:Null<String>,
+      public final offset:Int, ?id:String) {
     this.id = id;
   }
 }
 
 /** One reusable `variant` preset targeting a `use` alias. */
 class AssemblyVariant {
-  public final id:String;
-  public final label:String;
-  public final alias:String;
-  public final authoredInputs:Map<String, AuthoredAssignment>;
-  public final offset:Int;
 
-  public function new(id:String, label:String, alias:String, authoredInputs:Map<String, AuthoredAssignment>,
-      offset:Int) {
-    this.id = id;
-    this.label = label;
-    this.alias = alias;
-    this.authoredInputs = authoredInputs;
-    this.offset = offset;
-  }
+  public function new(public final id:String, public final label:String, public final alias:String,
+      public final authoredInputs:Map<String, AuthoredAssignment>,
+      public final offset:Int) {}
 }
 
 /** One placed occurrence whose `use` package resolved against the scoped ComponentRegistry. */
 class ResolvedOccurrence {
-  public final id:String;
-  public final label:String;
-  public final alias:String;
-  public final componentId:String;
-  public final version:String;
-  public final sourceKind:ComponentSourceKind;
-  public final variantId:Null<String>;
-  public final pose:BlueprintPose;
-  public final hasExplicitPose:Bool;
-  public final descriptor:ComponentDescriptor;
-  public final authoredInputs:Map<String, AuthoredAssignment>;
-  public final resolvedInputs:Map<String, Value>;
-  public final hostInputs:Map<String, AuthoredAssignment>;
-  public final resolvedHost:Map<String, Value>;
-  public final interfaceState:InterfaceState;
-  public final blueprint:Null<Blueprint>;
-  public final hash:Null<String>;
   public final diagnostics:ReadonlyArray<ComponentDiagnostic>;
 
-  public function new(id:String, label:String, alias:String, componentId:String, version:String,
-      sourceKind:ComponentSourceKind, variantId:Null<String>, pose:BlueprintPose, descriptor:ComponentDescriptor,
-      authoredInputs:Map<String, AuthoredAssignment>, resolvedInputs:Map<String, Value>,
-      hostInputs:Map<String, AuthoredAssignment>, resolvedHost:Map<String, Value>, interfaceState:InterfaceState,
-      blueprint:Null<Blueprint>, hash:Null<String>, diagnostics:Array<ComponentDiagnostic>,
-      hasExplicitPose:Bool = true) {
-    this.id = id;
-    this.label = label;
-    this.alias = alias;
-    this.componentId = componentId;
-    this.version = version;
-    this.sourceKind = sourceKind;
-    this.variantId = variantId;
-    this.pose = pose;
-    this.hasExplicitPose = hasExplicitPose;
-    this.descriptor = descriptor;
-    this.authoredInputs = authoredInputs;
-    this.resolvedInputs = resolvedInputs;
-    this.hostInputs = hostInputs;
-    this.resolvedHost = resolvedHost;
-    this.interfaceState = interfaceState;
-    this.blueprint = blueprint;
-    this.hash = hash;
+  public function new(public final id:String, public final label:String, public final alias:String,
+      public final componentId:String, public final version:String,
+      public final sourceKind:ComponentSourceKind, public final variantId:Null<String>, public final pose:BlueprintPose,
+      public final descriptor:ComponentDescriptor,
+      public final authoredInputs:Map<String, AuthoredAssignment>, public final resolvedInputs:Map<String, Value>,
+      public final hostInputs:Map<String, AuthoredAssignment>, public final resolvedHost:Map<String, Value>,
+      public final interfaceState:InterfaceState,
+      public final blueprint:Null<Blueprint>, public final hash:Null<String>, diagnostics:Array<ComponentDiagnostic>,
+      public final hasExplicitPose:Bool = true) {
     this.diagnostics = diagnostics;
   }
 
   internal function withPose(nextPose:BlueprintPose):ResolvedOccurrence {
-    return new ResolvedOccurrence(id, label, alias, componentId, version, sourceKind, variantId, nextPose, descriptor,
+    return ResolvedOccurrence(id, label, alias, componentId, version, sourceKind, variantId, nextPose, descriptor,
       authoredInputs, resolvedInputs, hostInputs, resolvedHost, interfaceState, blueprint, hash,
       [for (d in diagnostics) d], hasExplicitPose);
   }
@@ -313,31 +249,12 @@ class ResolvedOccurrence {
 
 /** One placed occurrence whose package is missing or unresolved, preserved intact for editing and retry. */
 class UnresolvedOccurrence {
-  public final id:String;
-  public final label:String;
-  public final alias:String;
-  public final componentId:Null<String>;
-  public final version:Null<String>;
-  public final variantId:Null<String>;
-  public final pose:BlueprintPose;
-  public final authoredInputs:Map<String, AuthoredAssignment>;
-  public final hostInputs:Map<String, AuthoredAssignment>;
-  public final diagnostic:ComponentDiagnostic;
 
-  public function new(id:String, label:String, alias:String, componentId:Null<String>, version:Null<String>,
-      variantId:Null<String>, pose:BlueprintPose, authoredInputs:Map<String, AuthoredAssignment>,
-      hostInputs:Map<String, AuthoredAssignment>, diagnostic:ComponentDiagnostic) {
-    this.id = id;
-    this.label = label;
-    this.alias = alias;
-    this.componentId = componentId;
-    this.version = version;
-    this.variantId = variantId;
-    this.pose = pose;
-    this.authoredInputs = authoredInputs;
-    this.hostInputs = hostInputs;
-    this.diagnostic = diagnostic;
-  }
+  public function new(public final id:String, public final label:String, public final alias:String,
+      public final componentId:Null<String>, public final version:Null<String>,
+      public final variantId:Null<String>, public final pose:BlueprintPose,
+      public final authoredInputs:Map<String, AuthoredAssignment>,
+      public final hostInputs:Map<String, AuthoredAssignment>, public final diagnostic:ComponentDiagnostic) {}
 }
 
 /** One port-to-port mate connecting two occurrences (fixed or kinematic joint). */
@@ -373,7 +290,7 @@ struct AssemblyMate {
   public function axisVector():Array<Float> return [axisX, axisY, axisZ];
 
   internal function withValue(nextValue:Float):AssemblyMate {
-    return new AssemblyMate(id, label, from, to, kind, offset, axis, axisX, axisY, axisZ, min, max, nextValue, home,
+    return AssemblyMate(id, label, from, to, kind, offset, axis, axisX, axisY, axisZ, min, max, nextValue, home,
       align, roll, offsetX, offsetY, offsetZ);
   }
 }
@@ -440,29 +357,18 @@ class InsertComponentOptions {
   public final version:Null<String>;
   public final sha256:Null<String>;
   public final variantId:Null<String>;
-  public final x:Float;
-  public final y:Float;
-  public final z:Float;
-  public final yaw:Float;
-  public final pitch:Float;
-  public final roll:Float;
   public final inputs:Null<Map<String, Value>>;
   public final host:Null<Map<String, Value>>;
 
   public function new(?id:String, ?alias:String, ?version:String, ?sha256:String, ?variantId:String,
-      x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0, roll:Float = 0.0,
+      public final x:Float = 0.0, public final y:Float = 0.0, public final z:Float = 0.0, public final yaw:Float = 0.0,
+      public final pitch:Float = 0.0, public final roll:Float = 0.0,
       ?inputs:Map<String, Value>, ?host:Map<String, Value>) {
     this.id = id;
     this.alias = alias;
     this.version = version;
     this.sha256 = sha256;
     this.variantId = variantId;
-    this.x = x;
-    this.y = y;
-    this.z = z;
-    this.yaw = yaw;
-    this.pitch = pitch;
-    this.roll = roll;
     this.inputs = inputs;
     this.host = host;
   }
@@ -470,10 +376,6 @@ class InsertComponentOptions {
 
 /** Pure-data evaluated view of a fixed-grammar HXON assembly against a scoped ComponentRegistry. */
 class EvaluatedAssembly {
-  public final name:String;
-  public final lengthUnit:String;
-  public final source:String;
-  public final document:Document;
   public final uses:ReadonlyArray<AssemblyUse>;
   public final params:ReadonlyArray<AssemblyParam>;
   public final variants:ReadonlyArray<AssemblyVariant>;
@@ -494,15 +396,12 @@ class EvaluatedAssembly {
   internal final restPosesById:Map<String, BlueprintPose>;
   internal final rigidChildrenById:Map<String, Array<String>>;
 
-  internal function new(name:String, lengthUnit:String, source:String, document:Document, uses:Array<AssemblyUse>,
+  internal function new(public final name:String, public final lengthUnit:String, public final source:String,
+      public final document:Document, uses:Array<AssemblyUse>,
       params:Array<AssemblyParam>, variants:Array<AssemblyVariant>, resolved:Array<ResolvedOccurrence>,
       unresolved:Array<UnresolvedOccurrence>, mates:Array<AssemblyMate>, connections:Array<AssemblyConnection>,
       bomItems:Array<AssemblyBomItem>, ports:Array<AssemblyPromotedPort>, diagnostics:Array<ComponentDiagnostic>,
       ?restPoses:Map<String, BlueprintPose>, ?rigidChildren:Map<String, Array<String>>) {
-    this.name = name;
-    this.lengthUnit = lengthUnit;
-    this.source = source;
-    this.document = document;
     this.uses = uses;
     this.params = params;
     this.variants = variants;
@@ -513,35 +412,35 @@ class EvaluatedAssembly {
     this.bomItems = bomItems;
     this.ports = ports;
     this.diagnostics = diagnostics;
-    usesByAlias = new Map();
+    usesByAlias = Map();
     for (u in uses) {
       if (!usesByAlias.exists(u.alias)) usesByAlias.set(u.alias, u);
     }
-    paramsByName = new Map();
-    paramsById = new Map();
+    paramsByName = Map();
+    paramsById = Map();
     for (p in params) {
       if (!paramsByName.exists(p.name)) paramsByName.set(p.name, p);
       if (p.id != null && !paramsById.exists(p.id)) paramsById.set(p.id, p);
     }
-    variantsById = new Map();
+    variantsById = Map();
     for (v in variants) {
       if (!variantsById.exists(v.id)) variantsById.set(v.id, v);
     }
-    resolvedById = new Map();
+    resolvedById = Map();
     for (r in resolved) {
       if (!resolvedById.exists(r.id)) resolvedById.set(r.id, r);
     }
-    unresolvedById = new Map();
+    unresolvedById = Map();
     for (u in unresolved) {
       if (!unresolvedById.exists(u.id)) unresolvedById.set(u.id, u);
     }
-    restPosesById = new Map();
+    restPosesById = Map();
     if (restPoses != null) {
       for (k => p in restPoses) restPosesById.set(k, p);
     } else {
       for (r in resolved) restPosesById.set(r.id, r.pose);
     }
-    rigidChildrenById = new Map();
+    rigidChildrenById = Map();
     if (rigidChildren != null) {
       for (k => kids in rigidChildren) rigidChildrenById.set(k, kids.copy());
     }
@@ -573,7 +472,7 @@ class EvaluatedAssembly {
    * and summing their quantities.
    */
   public function billOfMaterials():Array<BomLine> {
-    final byPartNumber = new Map<String, {
+    final byPartNumber = Map<String, {
       partNumber:String,
       description:String,
       quantity:Float,
@@ -643,7 +542,7 @@ class EvaluatedAssembly {
     for (pn in orderedKeys) {
       final e = byPartNumber.get(pn);
       if (e != null) {
-        lines.push(new BomLine(e.partNumber, e.description, e.quantity, e.unit, e.category, e.manufacturer, e.sources));
+        lines.push(BomLine(e.partNumber, e.description, e.quantity, e.unit, e.category, e.manufacturer, e.sources));
       }
     }
     return lines;
@@ -670,17 +569,17 @@ class EvaluatedAssembly {
   public function rollupFacets():Array<BlueprintFacet> {
     final out:Array<BlueprintFacet> = [];
     for (line in billOfMaterials()) {
-      final fields = new Map<String, Value>();
+      final fields = Map<String, Value>();
       fields.set("partNumber", Text(line.partNumber));
       fields.set("description", Text(line.description));
       fields.set("quantity", Number(line.quantity, ""));
       fields.set("unit", Text(line.unit));
       fields.set("category", Text(line.category));
       if (line.manufacturer != null) fields.set("manufacturer", Text(line.manufacturer));
-      out.push(new BlueprintFacet("machinekit.purchasing", fields));
+      out.push(BlueprintFacet("machinekit.purchasing", fields));
     }
     for (conn in connections) {
-      final fields = new Map<String, Value>();
+      final fields = Map<String, Value>();
       if (conn.id != null) fields.set("id", Text(conn.id));
       fields.set("label", Text(conn.label));
       fields.set("kind", Text(conn.kind));
@@ -688,10 +587,10 @@ class EvaluatedAssembly {
       fields.set("to", Text(conn.to));
       if (conn.spec != null) fields.set("spec", Text(conn.spec));
       if (conn.length != null) fields.set("length", Number(conn.length, "length"));
-      out.push(new BlueprintFacet("assembly.connection", fields));
+      out.push(BlueprintFacet("assembly.connection", fields));
     }
     for (item in bomItems) {
-      final fields = new Map<String, Value>();
+      final fields = Map<String, Value>();
       if (item.id != null) fields.set("id", Text(item.id));
       fields.set("description", Text(item.description));
       fields.set("partNumber", Text(item.partNumber));
@@ -700,7 +599,7 @@ class EvaluatedAssembly {
       fields.set("category", Text(item.category));
       if (item.manufacturer != null) fields.set("manufacturer", Text(item.manufacturer));
       if (item.forOccurrence != null) fields.set("forOccurrence", Text(item.forOccurrence));
-      out.push(new BlueprintFacet("assembly.bomItem", fields));
+      out.push(BlueprintFacet("assembly.bomItem", fields));
     }
     return out;
   }
@@ -710,7 +609,7 @@ class EvaluatedAssembly {
       ?facets:Array<BlueprintFacet>):Blueprint {
     final children:Array<BlueprintChild> = [];
     for (occ in resolved) {
-      children.push(new BlueprintChild(occ.id, occ.componentId, occ.version, occ.resolvedInputs, occ.pose));
+      children.push(BlueprintChild(occ.id, occ.componentId, occ.version, occ.resolvedInputs, occ.pose));
     }
     final promoted:Array<BlueprintPort> = [];
     for (p in ports) {
@@ -720,7 +619,7 @@ class EvaluatedAssembly {
     if (facets != null) {
       for (f in facets) combinedFacets.push(f);
     }
-    return new Blueprint(componentId, version, SubAssembly(children), promoted, combinedFacets, diagnostics);
+    return Blueprint(componentId, version, SubAssembly(children), promoted, combinedFacets, diagnostics);
   }
 
   /**
@@ -828,13 +727,13 @@ class EvaluatedAssembly {
 class ComponentAssembly {
   static final parsedSchema = switch Schema.fromType<AssemblySchemaInput>("assembly") {
     case Ok(s): s;
-    case Err(error): throw new Exception('Invalid AssemblySchemaInput: $error');
+    case Err(error): throw Exception('Invalid AssemblySchemaInput: $error');
   };
 
   public static function schema():Schema return parsedSchema;
 
   /** Standard physical units supported in assembly expressions (canonical base units: mm, deg, W, Nm, kPa, rpm, ...). */
-  public static function context():Context return QuantityUnits.populateContext(new Context());
+  public static function context():Context return QuantityUnits.populateContext(Context());
 
   /** Canonical suffix (factor = 1.0) for encoding a quantity dimension back to HXON source. */
   public static function canonicalUnit(dimension:String):Null<String> {
@@ -1115,8 +1014,8 @@ class ComponentAssembly {
       final canReset = local != null && !local.formula && resettable;
       final value = occ.resolvedInputs.get(spec.name) ?? spec.defaultValue ?? Value.Nil;
       final control = occ.interfaceState.controls.get(spec.name)
-        ?? new FieldControl(spec.hints, true, true, spec.defaultValue);
-      result.push(new AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
+        ?? FieldControl(spec.hints, true, true, spec.defaultValue);
+      result.push(AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
     }
     return result;
   }
@@ -1124,7 +1023,7 @@ class ComponentAssembly {
   static function inspectUnresolvedOccurrence(assembly:EvaluatedAssembly,
       occ:UnresolvedOccurrence):Array<AssemblyParameterState> {
     final variant = occ.variantId == null ? null : assembly.variant(occ.variantId);
-    final names = new Map<String, Bool>();
+    final names = Map<String, Bool>();
     for (k in occ.authoredInputs.keys()) names.set(k, true);
     if (variant != null) {
       for (k in variant.authoredInputs.keys()) names.set(k, true);
@@ -1141,9 +1040,9 @@ class ComponentAssembly {
       final formula = local?.formula ?? inherited?.formula ?? false;
       final expr:Null<String> = local?.expression ?? inherited?.expression;
       final canReset = local != null && !local.formula;
-      final spec = new InputSpec(name, "Any");
-      final control = new FieldControl(new ParameterHints(), true, true, null);
-      result.push(new AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
+      final spec = InputSpec(name, "Any");
+      final control = FieldControl(ParameterHints(), true, true, null);
+      result.push(AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
     }
     return result;
   }
@@ -1158,21 +1057,21 @@ class ComponentAssembly {
       for (name in sorted) {
         final local = variant.authoredInputs.get(name);
         if (local == null) continue;
-        final spec = new InputSpec(name, "Any");
-        final control = new FieldControl(new ParameterHints(), true, true, null);
-        result.push(new AssemblyParameterState(spec, local.value, Authored, local.formula, local.expression,
+        final spec = InputSpec(name, "Any");
+        final control = FieldControl(ParameterHints(), true, true, null);
+        result.push(AssemblyParameterState(spec, local.value, Authored, local.formula, local.expression,
           !local.formula, control));
       }
       return result;
     }
 
-    final resolvedInputs = new Map<String, Value>();
+    final resolvedInputs = Map<String, Value>();
     for (spec in descriptor.inputs) {
       final local = variant.authoredInputs.get(spec.name);
       if (local != null) resolvedInputs.set(spec.name, local.value);
       else if (spec.defaultValue != null) resolvedInputs.set(spec.name, spec.defaultValue);
     }
-    final state = descriptor.describe(resolvedInputs, new Map());
+    final state = descriptor.describe(resolvedInputs, Map());
     final result:Array<AssemblyParameterState> = [];
     for (spec in descriptor.inputs) {
       final local = variant.authoredInputs.get(spec.name);
@@ -1182,8 +1081,8 @@ class ComponentAssembly {
       final expr = local?.expression;
       final resettable = spec.defaultValue != null || !spec.required;
       final canReset = local != null && !local.formula && resettable;
-      final control = state.controls.get(spec.name) ?? new FieldControl(spec.hints, true, true, spec.defaultValue);
-      result.push(new AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
+      final control = state.controls.get(spec.name) ?? FieldControl(spec.hints, true, true, spec.defaultValue);
+      result.push(AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
     }
     return result;
   }

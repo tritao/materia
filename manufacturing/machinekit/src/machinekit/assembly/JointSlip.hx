@@ -53,15 +53,8 @@ typedef JointSlipResult = {
 
 /** One hole of a connection in world coordinates, mm. */
 struct SlipPoint implements Hashable {
-  public final x:Float;
-  public final y:Float;
-  public final z:Float;
 
-  public function new(x:Float, y:Float, z:Float) {
-    this.x = x;
-    this.y = y;
-    this.z = z;
-  }
+  public function new(public final x:Float, public final y:Float, public final z:Float) {}
 }
 
 /** A bolted joint as the slip check sees it. */
@@ -114,8 +107,10 @@ class JointSlip {
 
   /** The tensile stress area of a coarse metric thread, mm2: pi/4 ((d2 + d3) / 2)^2 with d2 = d - 0.6495 p, d3 = d - 1.2269 p (ISO 898-1). */
   public static function stressArea(size:String):Float {
-    var spec = SocketHeadCapScrew.catalog().get(size);
-    var d2 = spec.diameter - 0.6495 * spec.pitch, d3 = spec.diameter - 1.2269 * spec.pitch, mean = (d2 + d3) / 2;
+    final spec = SocketHeadCapScrew.catalog().get(size);
+    final d2 = spec.diameter - 0.6495 * spec.pitch;
+    final d3 = spec.diameter - 1.2269 * spec.pitch;
+    final mean = (d2 + d3) / 2;
     return Math.PI / 4 * mean * mean;
   }
 
@@ -129,11 +124,11 @@ class JointSlip {
   /** One result per kind of load `load` declares (torque, shear), against the screws and pins of the joints it meets. */
   public static function check(load:JointLoad, screws:Array<SlipScrew>, pins:Array<SlipPin>,
       ?keys:Array<SlipKey>):Array<JointSlipResult> {
-    var out:Array<JointSlipResult> = [];
-    var mu = load.friction ?? FRICTION,
-      utilisation = load.utilisation ?? UTILISATION;
-    var yieldMpa = load.bearingYield ?? BEARING_YIELD;
-    var all:Array<SlipPoint> = [];
+    final out:Array<JointSlipResult> = [];
+    final mu = load.friction ?? FRICTION;
+    final utilisation = load.utilisation ?? UTILISATION;
+    final yieldMpa = load.bearingYield ?? BEARING_YIELD;
+    final all:Array<SlipPoint> = [];
     for (s in screws) {
       for (p in s.points) all.push(p);
     }
@@ -148,16 +143,21 @@ class JointSlip {
           KEY_SHEAR_STRENGTH * k.thickness * k.length);
       }
     }
-    var cx = 0.0, cy = 0.0, cz = 0.0;
+    var cx = 0.0;
+    var cy = 0.0;
+    var cz = 0.0;
     for (p in all) {
       cx += p.x / all.length;
       cy += p.y / all.length;
       cz += p.z / all.length;
     }
-    var centre = new SlipPoint(cx, cy, cz);
-    var leastPreload = Math.POSITIVE_INFINITY, nScrews = 0, sumF = 0.0, sumFr = 0.0;
+    final centre = SlipPoint(cx, cy, cz);
+    var leastPreload = Math.POSITIVE_INFINITY;
+    var nScrews = 0;
+    var sumF = 0.0;
+    var sumFr = 0.0;
     for (s in screws) {
-      var f = preload(s.size, s.propertyClass, utilisation);
+      final f = preload(s.size, s.propertyClass, utilisation);
       leastPreload = Math.min(leastPreload, f);
       for (p in s.points) {
         nScrews++;
@@ -165,28 +165,32 @@ class JointSlip {
         sumFr += f * distance(p, centre) / 1000;
       }
     }
-    var nPins = 0, sumR2 = 0.0, maxR = 0.0, pinForce = Math.POSITIVE_INFINITY;
+    var nPins = 0;
+    var sumR2 = 0.0;
+    var maxR = 0.0;
+    var pinForce = Math.POSITIVE_INFINITY;
     for (s in pins) {
-      var shear = PIN_SHEAR_STRENGTH * Math.PI / 4 * s.diameter * s.diameter,
-        bearing = yieldMpa * s.diameter * s.engagement;
+      final shear = PIN_SHEAR_STRENGTH * Math.PI / 4 * s.diameter * s.diameter;
+      final bearing = yieldMpa * s.diameter * s.engagement;
       pinForce = Math.min(pinForce, Math.min(shear, bearing));
       for (p in s.points) {
-        var r = distance(p, centre) / 1000;
+        final r = distance(p, centre) / 1000;
         nPins++;
         sumR2 += r * r;
         maxR = Math.max(maxR, r);
       }
     }
     function result(kind:String, cases:LoadCase):JointSlipResult {
-      var torque = kind == "torque";
-      var friction = mu * (torque ? sumFr : sumF);
+      final torque = kind == "torque";
+      final friction = mu * (torque ? sumFr : sumF);
       var pinCapacity = 0.0;
       if (nPins > 0) pinCapacity = torque ? (maxR > 1e-9 ? pinForce * sumR2 / maxR : 0.0) : pinForce * nPins;
-      var keyed = torque ? 0.0 : keyForce, located = pinCapacity + keyed;
-      var primary = nPins > 0 && keyed > 0 ? "pins+key" : nPins > 0 ? "pins" : keyed > 0 ? "key" : "friction",
-        capacity = located > 0 ? located : friction;
-      var peakFactor = capacity / cases.peak,
-        momentaryFactor = cases.momentary == null ? null : capacity / cases.momentary;
+      final keyed = torque ? 0.0 : keyForce;
+      final located = pinCapacity + keyed;
+      final primary = nPins > 0 && keyed > 0 ? "pins+key" : nPins > 0 ? "pins" : keyed > 0 ? "key" : "friction";
+      final capacity = located > 0 ? located : friction;
+      final peakFactor = capacity / cases.peak;
+      final momentaryFactor = cases.momentary == null ? null : capacity / cases.momentary;
       return {
         label: load.label, kind: kind, joints: [for (s in screws) s.id].concat([for (s in pins) s.id]), screws: nScrews,
         pins: nPins,
@@ -207,7 +211,7 @@ class JointSlip {
 
   /** One line of the report: the connection, its screws and pins, the capacity that counts and the factors. */
   public static function describe(slip:JointSlipResult):String {
-    var unit = slip.kind == "torque" ? "N m" : "N";
+    final unit = slip.kind == "torque" ? "N m" : "N";
     var text = '${slip.label}: ${slip.screws} screws';
     if (slip.screws > 0) {
       text +=
@@ -223,7 +227,8 @@ class JointSlip {
     }
     text +=
       '; ${slip.primary} ${Math.round(slip.capacity)} $unit against peak ${r(slip.peak)} = x${r(slip.peakFactor)}';
-    var momentary:Null<Float> = slip.momentary, factor:Null<Float> = slip.momentaryFactor;
+    final momentary:Null<Float> = slip.momentary;
+    final factor:Null<Float> = slip.momentaryFactor;
     if (momentary != null && factor != null) text += ', momentary ${r(momentary)} = x${r(factor)}';
     return text + (slip.passes ? "" : " FAILS");
   }

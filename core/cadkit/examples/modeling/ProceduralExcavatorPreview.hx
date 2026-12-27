@@ -6,12 +6,12 @@ import std.bytes.Bytes;
 /** Project entrypoint that exposes code-authored CAD parts as a scene artifact. */
 class ProceduralExcavatorPreview {
   public static function preview():Bytes {
-    var components = ProceduralExcavator.build();
-    var parts:Array<SceneArtifactPart> = [];
+    final components = ProceduralExcavator.build();
+    final parts:Array<SceneArtifactPart> = [];
     defer {
       for (component in components) component.close();
     }
-    var colors = [
+    final colors = [
       [0.77, 0.53, 0.26],
       [0.72, 0.31, 0.19],
       [0.35, 0.48, 0.63],
@@ -20,9 +20,9 @@ class ProceduralExcavatorPreview {
       [0.84, 0.76, 0.57]
     ];
     for (index in 0...components.length) {
-      var component = components[index];
-      var mesh = component.part.shape.tessellateRelative();
-      var color = colors[index % colors.length];
+      final component = components[index];
+      final mesh = component.part.shape.tessellateRelative();
+      final color = colors[index % colors.length];
       parts.push({
         id: "excavator/" + component.name,
         name: component.name,
@@ -43,7 +43,7 @@ class ProceduralExcavatorPreview {
         }]
       });
     }
-    var result = SceneArtifact.encode({
+    final result = SceneArtifact.encode({
       lengthUnit: "mm",
       metresPerUnit: LengthUnit.metresPerUnit("mm"),
       parts: parts,

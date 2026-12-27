@@ -11,12 +11,12 @@ import std.schema.HxonPath;
 
 class AssemblyHxonTests {
   static function check(condition:Bool, message:String):Void {
-    if (!condition) throw new Exception("AssemblyHxonTests failed: " + message);
+    if (!condition) throw Exception("AssemblyHxonTests failed: " + message);
   }
 
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 1e-6):Void {
     if (Math.abs(actual - expected) > tolerance)
-      throw new Exception('AssemblyHxonTests failed ($message): expected $expected, got $actual');
+      throw Exception('AssemblyHxonTests failed ($message): expected $expected, got $actual');
   }
 
   static function bracketSource():String return Embed.text("../../examples/bracket-assembly.assembly.hxon");

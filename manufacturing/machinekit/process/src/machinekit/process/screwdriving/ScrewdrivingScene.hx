@@ -17,8 +17,9 @@ import materia.project.ThreadRenderData;
 /** Fresh mission geometry from a qualified connection and the exported named thread packet. */
 class ScrewdrivingScene {
   static function hole(thread:ThreadRenderData, metres:Float):AssemblyFrame {
-    var x = thread.xDirection, z = thread.direction;
-    var y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    final x = thread.xDirection;
+    final z = thread.direction;
+    final y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
     return AssemblyFrames.fromRotationMatrix(thread.origin[0] * metres,
       thread.origin[1] * metres,
       thread.origin[2] * metres,
@@ -35,24 +36,24 @@ class ScrewdrivingScene {
       policy:TighteningPolicy,
       simulation:ScrewSimulationSettings,
       approach:Float = 0.04):SceneScrew {
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw '${fastening.name()}: screw mission needs an exported assembly';
-    var flat = AssemblyDefinitionFlattener.flatten(definition);
-    var state = new AssemblyState(flat, scene.assemblyState);
-    var screwId = prefix + fastening.screw.member,
-      frameId = prefix + fastening.threaded.member,
-      clampedId = prefix + fastening.clamped.member;
-    var members = [for (item in source.components()) if (item.id == fastening.screw.member) item.component];
+    final flat = AssemblyDefinitionFlattener.flatten(definition);
+    final state = AssemblyState(flat, scene.assemblyState);
+    final screwId = prefix + fastening.screw.member;
+    final frameId = prefix + fastening.threaded.member;
+    final clampedId = prefix + fastening.clamped.member;
+    final members = [for (item in source.components()) if (item.id == fastening.screw.member) item.component];
     final screw = members.length == 1 ? members[0] as? ScrewFastener : null;
     if (screw == null) throw '${fastening.name()}: driven component is missing';
-    var occurrences = [for (item in flat.occurrences) if (item.id == frameId) item];
+    final occurrences = [for (item in flat.occurrences) if (item.id == frameId) item];
     if (occurrences.length != 1) throw '${fastening.name()}: threaded occurrence "$frameId" is missing';
-    var clampedOccurrences = [for (item in flat.occurrences) if (item.id == clampedId) item];
+    final clampedOccurrences = [for (item in flat.occurrences) if (item.id == clampedId) item];
     if (clampedOccurrences.length != 1) throw '${fastening.name()}: clamped occurrence "$clampedId" is missing';
-    var packets:Array<ThreadRenderData> = [];
+    final packets:Array<ThreadRenderData> = [];
     for (part in scene.parts) {
       if (part.id == occurrences[0].definition) {
-        var threads = part.threads;
+        final threads = part.threads;
         if (threads
           != null) {
           for (thread in threads) {
@@ -62,28 +63,31 @@ class ScrewdrivingScene {
       }
     }
     if (packets.length != 1) throw '${fastening.name()}: exact named thread packet is missing or ambiguous';
-    var metres = scene.metresPerUnit, thread = packets[0];
-    var socket = screw.driveFrame(), target = state.worldPose(frameId);
-    var seat =
+    final metres = scene.metresPerUnit;
+    final thread = packets[0];
+    final socket = screw.driveFrame();
+    final target = state.worldPose(frameId);
+    final seat =
       AssemblyFrames.fromTransform(AssemblyFrames.toTransform(AssemblyFrames.compose(AssemblyFrames.inverse(target),
       AssemblyFrames.compose(state.worldPose(screwId), socket)),
       metres));
-    var lead = hole(thread, metres), axis = AssemblyFrames.transformVector(lead, 0, 0, 1);
-    var local = source.solvedPoses().get(fastening.threaded.member);
+    final lead = hole(thread, metres);
+    final axis = AssemblyFrames.transformVector(lead, 0, 0, 1);
+    final local = source.solvedPoses().get(fastening.threaded.member);
     if (local == null) throw '${fastening.name()}: source threaded pose is missing';
-    var tip = AssemblyFrames.transformPoint(AssemblyFrames.inverse(local),
+    final tip = AssemblyFrames.transformPoint(AssemblyFrames.inverse(local),
       fastening.tip.x,
       fastening.tip.y,
       fastening.tip.z);
-    var runDown = (tip.x
+    final runDown = (tip.x
       * metres - lead.x) * axis.x + (tip.y * metres - lead.y) * axis.y + (tip.z * metres - lead.z) * axis.z;
-    var entry:AssemblyFrame = new AssemblyFrame(seat.x - axis.x * runDown, seat.y - axis.y * runDown,
+    final entry:AssemblyFrame = AssemblyFrame(seat.x - axis.x * runDown, seat.y - axis.y * runDown,
       seat.z - axis.z * runDown, seat.qx, seat.qy, seat.qz, seat.qw);
-    var pickup =
+    final pickup =
       AssemblyFrames.fromTransform(AssemblyFrames.toTransform(AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(presenter)),
       AssemblyFrames.compose(state.worldPose(presentedScrew), socket)),
       metres));
-    var job:SceneScrew = {delivery: Presented,
+    final job:SceneScrew = {delivery: Presented,
       fastening: fastening.name(), screw: screwId, frame: frameId, threadFace: fastening.threaded.faceName,
       clamped: clampedId, presenter: presenter, presentSensor: presentSensor,
       socket: AssemblyFrames.fromTransform(AssemblyFrames.toTransform(socket,
@@ -101,11 +105,13 @@ class ScrewdrivingScene {
   }
 
   public static function stage(scene:SceneArtifactData, supplies:Array<ScrewStaging>):SceneArtifactData {
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Screw execution needs its CAD assembly";
-    var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(flat, scene.assemblyState);
-    var removed:Array<String> = [], removedSet:Map<String, Bool> = [];
-    var freed:Array<String> = [];
+    final flat = AssemblyDefinitionFlattener.flatten(definition);
+    final state = AssemblyState(flat, scene.assemblyState);
+    final removed:Array<String> = [];
+    final removedSet:Map<String, Bool> = [];
+    final freed:Array<String> = [];
     for (supply in supplies) {
       if (!removedSet.exists(supply.template)) {
         removedSet.set(supply.template, true);
@@ -113,12 +119,12 @@ class ScrewdrivingScene {
       }
       freed.push(supply.body);
     }
-    var stagedOccurrences = flat.occurrences.copy();
+    final stagedOccurrences = flat.occurrences.copy();
     for (supply in supplies) {
-      var bodyIndices = [for (i in 0...stagedOccurrences.length) if (stagedOccurrences[i].id == supply.body) i];
-      var originals = [for (item in stagedOccurrences) if (item.id == supply.like) item];
+      final bodyIndices = [for (i in 0...stagedOccurrences.length) if (stagedOccurrences[i].id == supply.body) i];
+      final originals = [for (item in stagedOccurrences) if (item.id == supply.like) item];
       if (originals.length != 1) throw 'Supply "${supply.body}" has no exact source component';
-      var pose = state.worldPose(supply.template);
+      final pose = state.worldPose(supply.template);
       if (bodyIndices.length == 0) {
         stagedOccurrences.push({
           id: supply.body,
@@ -127,7 +133,7 @@ class ScrewdrivingScene {
         });
       }
       else if (bodyIndices.length == 1) {
-        var existing = stagedOccurrences[bodyIndices[0]];
+        final existing = stagedOccurrences[bodyIndices[0]];
         stagedOccurrences[bodyIndices[0]] = {
           id: existing.id,
           definition: existing.definition,
@@ -145,12 +151,12 @@ class ScrewdrivingScene {
         throw 'Supply "${supply.body}" has ambiguous body identity';
       }
     }
-    var stagedJoints =
+    final stagedJoints =
       [for (joint in flat.joints) if (!freed.contains(joint.parent) && !freed.contains(joint.child)) joint];
-    var mates = flat.mates;
-    var stagedMates = mates == null ? null
+    final mates = flat.mates;
+    final stagedMates = mates == null ? null
       : [for (mate in mates) if (!freed.contains(mate.first) && !freed.contains(mate.second)) mate];
-    var stagedFlat:materia.assembly.AssemblyDefinition = {
+    final stagedFlat:materia.assembly.AssemblyDefinition = {
       schemaVersion: flat.schemaVersion,
       id: flat.id,
       lengthUnit: flat.lengthUnit,
@@ -190,12 +196,12 @@ class ScrewdrivingScene {
       wireCutting: scene.wireCutting
     };
     stagedScene = materia.project.SceneOccurrences.remove(stagedScene, removed);
-    var previous = stagedScene.assemblyState;
+    final previous = stagedScene.assemblyState;
     if (previous == null) throw "Screw execution lost its initial state";
     // Restore through the record boundary: driven follower coordinates are
     // observations, not independent commands (the shared main staging rule).
-    var joints = [for (joint in stagedFlat.joints) joint.id];
-    var execution = new AssemblyState(stagedFlat,
+    final joints = [for (joint in stagedFlat.joints) joint.id];
+    final execution = AssemblyState(stagedFlat,
       {
         schemaVersion: previous.schemaVersion,
         definition: stagedFlat.id,

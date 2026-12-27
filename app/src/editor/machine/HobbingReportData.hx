@@ -10,7 +10,7 @@ import std.Hashable;
 
 /** Presentation snapshot; numerical inspection and its qualification stay in GearKit. */
 class HobbingReportData implements Observable {
-  public var telemetry = new HobbingTelemetry();
+  public var telemetry = HobbingTelemetry();
   public var measurement:Null<GearMeasurement>;
 
   public function new() {}
@@ -42,7 +42,7 @@ class HobbingReportData implements Observable {
 
   /** Lossless sample coverage: every tooth, both trace families, raw and filtered deviations. */
   public function csv():String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("trace,tooth,flank,position_mm,raw_um,filtered_um\n");
     final measured = measurement;
     if (measured != null) {

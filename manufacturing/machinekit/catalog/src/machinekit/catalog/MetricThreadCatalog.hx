@@ -10,10 +10,10 @@ typedef MetricThreadRow = {
 
 /** ISO metric coarse thread lookup table (M3-M20), matching `SocketHeadCapScrew.catalog()`. */
 class MetricThreadCatalog {
-  static final table = new machinekit.cache.Once<Catalog<MetricThreadRow>>();
+  static final table = machinekit.cache.Once<Catalog<MetricThreadRow>>();
 
   public static function catalog():Catalog<MetricThreadRow> {
-    return table.get(() -> new Catalog("metric thread", row -> row.size, [
+    return table.get(() -> Catalog("metric thread", row -> row.size, [
       {size: "M3", diameter: 3.0, pitch: 0.5, tapDrill: 2.5},
       {size: "M4", diameter: 4.0, pitch: 0.7, tapDrill: 3.3},
       {size: "M5", diameter: 5.0, pitch: 0.8, tapDrill: 4.2},

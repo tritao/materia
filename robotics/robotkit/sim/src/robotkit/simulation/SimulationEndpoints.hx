@@ -7,16 +7,16 @@ import robotkit.runtime.RuntimeEndpoint;
     The shared Simulation constructs and drives their native owners. */
 class SimulationEndpoints {
   public static function beginEpoch(endpoint:RuntimeEndpoint):Void {
-    var native = endpoint as? NativeRuntimeEndpoint
-      ?? throw new Exception("SimulationEndpoints.beginEpoch requires NativeRuntimeEndpoint");
+    final native = endpoint as? NativeRuntimeEndpoint
+      ?? throw Exception("SimulationEndpoints.beginEpoch requires NativeRuntimeEndpoint");
     native.beginSourceEpoch();
   }
   public static function simulation(owner:Ownedrk_robot_runtime,
-      contacts:() -> Array<RobotContact>):RuntimeEndpoint return new NativeRuntimeEndpoint(owner,
-    new robotkit.time.SourceClock("robotkit.simulation"),
+      contacts:() -> Array<RobotContact>):RuntimeEndpoint return NativeRuntimeEndpoint(owner,
+    robotkit.time.SourceClock("robotkit.simulation"),
     contacts);
   public static function virtualDevice(owner:Ownedrk_robot_runtime,
-      contacts:() -> Array<RobotContact>):RuntimeEndpoint return new NativeRuntimeEndpoint(owner,
-    new robotkit.time.SourceClock("robotkit.device"),
+      contacts:() -> Array<RobotContact>):RuntimeEndpoint return NativeRuntimeEndpoint(owner,
+    robotkit.time.SourceClock("robotkit.device"),
     contacts);
 }

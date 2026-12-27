@@ -5,13 +5,8 @@ import machinekit.component.MachineComponent;
 
 /** A vacuum source delivering up to `ratedVacuumKpa` at `outputPort`. */
 class VacuumSourceFacet implements ComponentFacet {
-  public final ratedVacuumKpa:Null<Float>;
-  public final outputPort:String;
 
-  public function new(ratedVacuumKpa:Null<Float>, outputPort:String) {
-    this.ratedVacuumKpa = ratedVacuumKpa;
-    this.outputPort = outputPort;
-  }
+  public function new(public final ratedVacuumKpa:Null<Float>, public final outputPort:String) {}
 
   public function check(component:MachineComponent):Void {
     component.port(outputPort);

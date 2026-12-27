@@ -15,14 +15,17 @@ function withoutOverrides(source:String):String return (source.splitOnce('      
   + "    }\n  }\n}\n";
 
 function findStud(schedule:Array<MemberSchedule>, id:String):MemberSchedule
-  return schedule.find(entry -> entry.member.component.id == id) ?? throw new Exception('Missing member $id');
+  return schedule.find(entry -> entry.member.component.id == id) ?? throw Exception('Missing member $id');
 
 @:test function generatedStudOverridesUpdateOnlyTheirOwnLayoutAndCuts():Void {
-  final before = new ResolvedFraming(FramingPipeline.load(withoutOverrides(overrideSource())).unwrap().building);
-  final after = new ResolvedFraming(FramingPipeline.load(overrideSource()).unwrap().building);
-  final original = before.walls[0].schedule, edited = after.walls[0].schedule;
-  final movedId = "end-start/stud/1", suppressedId = "end-start/stud/2";
-  final old = findStud(original, movedId).member, moved = findStud(edited, movedId).member;
+  final before = ResolvedFraming(FramingPipeline.load(withoutOverrides(overrideSource())).unwrap().building);
+  final after = ResolvedFraming(FramingPipeline.load(overrideSource()).unwrap().building);
+  final original = before.walls[0].schedule;
+  final edited = after.walls[0].schedule;
+  final movedId = "end-start/stud/1";
+  final suppressedId = "end-start/stud/2";
+  final old = findStud(original, movedId).member;
+  final moved = findStud(edited, movedId).member;
   Expect.equal(old.component.along, 400.0);
   Expect.equal(moved.component.along, 500.0);
   Expect.equal(moved.mark(), old.mark());
@@ -56,7 +59,7 @@ function findStud(schedule:Array<MemberSchedule>, id:String):MemberSchedule
       window "Earlier window" #b2 { along = 750mm width = 200mm height = 1000mm sill = 900mm }
       panelBreak');
   final layout =
-    new ResolvedFraming(FramingPipeline.load(withoutOverrides(changed)).unwrap().building).walls[0].schedule;
+    ResolvedFraming(FramingPipeline.load(withoutOverrides(changed)).unwrap().building).walls[0].schedule;
   Expect.equal(findStud(layout, "end-start/stud/1").member.bayEnd, "b2/jamb-start");
   final error = switch FramingPipeline.load(changed) {
     case Err(reason): reason;
@@ -69,7 +72,7 @@ function findStud(schedule:Array<MemberSchedule>, id:String):MemberSchedule
   final plan = FramingPipeline.load(source).unwrap();
   Expect.equal(plan.setLength("c1", "along", 500).isErr(), true);
   final resized = archkit.WallEdit.resize(plan, "a1", false, 100).unwrap();
-  final run = new ResolvedFraming(resized.building).walls[0];
+  final run = ResolvedFraming(resized.building).walls[0];
   Expect.equal(run.wall.x + run.wall.startTrim + findStud(run.schedule, "end-start/stud/1").member.component.along,
     500.0);
   Expect.equal(FramingPipeline.load(source.replace("along = 500mm", "along = 4050mm")).isErr(), true);
@@ -96,7 +99,7 @@ function problem(result:Result<Plan, String>):String return switch result {
     + (fromSuppress == null ? "" : "      suppressStud" + fromSuppress.after);
   // Each member still exists in the same bay at 600 mm, as a different stud.
   final wide =
-    new ResolvedFraming(FramingPipeline.load(respaced(withoutOverrides(source))).unwrap().building).walls[0].schedule;
+    ResolvedFraming(FramingPipeline.load(respaced(withoutOverrides(source))).unwrap().building).walls[0].schedule;
   Expect.equal(findStud(wide, "end-start/stud/1").member.component.along, 600.0);
   Expect.equal(findStud(wide, "end-start/stud/1").member.bayEnd, "b1/jamb-start");
   for (text in [moveOnly, suppressOnly.replace("stud/2", "stud/1"), suppressOnly]) {
@@ -112,8 +115,8 @@ function problem(result:Result<Plan, String>):String return switch result {
 }
 
 @:test function olderOverridesKeepTheirLayoutAndWarn():Void {
-  final current = FramingPipeline.load(overrideSource()).unwrap(),
-    older = FramingPipeline.load(withoutWitness(overrideSource())).unwrap();
+  final current = FramingPipeline.load(overrideSource()).unwrap();
+  final older = FramingPipeline.load(withoutWitness(overrideSource())).unwrap();
   Expect.equal(SteelFraming.cutList(older.building), SteelFraming.cutList(current.building));
   Expect.equal(current.warnings(current.levels[0]).get("d1") == null, true);
   for (id in ["d1", "d2"])

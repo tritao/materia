@@ -21,16 +21,16 @@ import tests.HeadlessEditorProfile.Target;
   }
 
   static function install(editor:ReferenceEditorApp):Void {
-    var model = new cadkit.modeling.AssemblyModel("m");
+    final model = cadkit.modeling.AssemblyModel("m");
     model.add("base");
     model.ground("base");
-    var centers:Map<String, Array<Float>> = ["base" => [0, 0, 0]];
-    var data:Array<projectkit.scene.SceneObjectData> = [new projectkit.scene.SceneObjectData {
+    final centers:Map<String, Array<Float>> = ["base" => [0, 0, 0]];
+    final data:Array<projectkit.scene.SceneObjectData> = [projectkit.scene.SceneObjectData {
       id = "project:base", label = "Mission fixture", type = "rectangle", x = 0.0, y = 0.0, z = 0.0,
       width = 0.01, height = 0.01, depth = 0.01, collisionEnabled = false, dynamicBody = false,
       mass = 0.001, red = 0.5, green = 0.5, blue = 0.5, visible = true
     }];
-    var physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
+    final physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
       metresPerUnit: 1,
       parts: [{
         id: "base", materialId: "steel", volume: 0.000001, centerOfMass: [0, 0, 0],
@@ -68,16 +68,17 @@ import tests.HeadlessEditorProfile.Target;
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    var editor = new ReferenceEditorApp(fonts, output + "/mission-workspace.json", null, null, null, null, null, null,
+    final editor = ReferenceEditorApp(fonts, output + "/mission-workspace.json", null, null, null, null, null, null,
       true);
-    var frame = new LayoutFrame(900, 620);
+    final frame = LayoutFrame(900, 620);
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();
       try HeadlessEditorProfile.submit(editor, frame, frames, action, cycle)
       catch (error:Exception) throw "Mission retention " + action + "/" + cycle + ": " + '$error';
     }
     function text(value:String):Null<RenderNode> {
-      var root = editor.ui.root, found:Null<RenderNode> = null;
+      final root = editor.ui.root;
+      var found:Null<RenderNode> = null;
       if (root != null) {
         root.walk(node -> {
           if (node.text == value) found = node;
@@ -86,19 +87,22 @@ import tests.HeadlessEditorProfile.Target;
       return found;
     }
     function select(index:Int):Void {
-      var root = editor.ui.root, found:Null<RenderNode> = null;
+      final root = editor.ui.root;
+      var found:Null<RenderNode> = null;
       if (root != null) {
         root.walk(node -> {
-          var semantics = node.semantics;
+          final semantics = node.semantics;
           if (semantics != null && semantics.role == AccessibilityRole.CollectionItem
             && semantics.positionInSet == index + 1) {
             found = node;
           }
         });
       }
-      var row = found;
+      final row = found;
       if (row == null) throw "Mission row is not visible: " + index;
-      var bounds = row.globalBounds(), x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+      final bounds = row.globalBounds();
+      final x = bounds.x + bounds.width / 2;
+      final y = bounds.y + bounds.height / 2;
       var hit = false;
       for (node in editor.ui.events.hitTestPath(x, y)) {
         if (node == row) hit = true;
@@ -109,7 +113,8 @@ import tests.HeadlessEditorProfile.Target;
     }
     defer editor.dispose();
     // A new caller-provided card updates optional actions even when execution state has not changed.
-    var called = 0, tokens = editor.appearance.theme.tokens;
+    var called = 0;
+    final tokens = editor.appearance.theme.tokens;
     function card(?action:() -> Void):Void editor.ui
       .submit(app.editor.machine.MissionStatusView.build(editor.missionController, tokens, action), frame);
     card();
@@ -120,7 +125,7 @@ import tests.HeadlessEditorProfile.Target;
     HeadlessEditorProfile.click(editor, Target.button(["Show mission", "Show steps"]));
     if (called != 2) throw "Mission card retained an old caller callback";
     card();
-    var cardRoot = editor.ui.root;
+    final cardRoot = editor.ui.root;
     if (cardRoot != null && Target.button(["Show mission", "Show steps"]).find(cardRoot) != null)
       throw "Mission card did not remove its caller action";
     editor.workspace.setRoot(DockNode.Panel("mission"));
@@ -129,7 +134,7 @@ import tests.HeadlessEditorProfile.Target;
     for (cycle in 0...cycles) {
       editor.session.missions = [work("alpha"), work("beta")];
       step("mission-authored", cycle);
-      var before = text("MISSION");
+      final before = text("MISSION");
       step("mission-unchanged", cycle);
       if (before == null || (editor.ui.verifyRetentionEvery == 0 && text("MISSION") != before))
         throw "Unchanged mission panel rebuilt";
@@ -147,7 +152,7 @@ import tests.HeadlessEditorProfile.Target;
       if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
         throw "Mission fixture simulation failed: " + editor.simulation.error;
       step("mission-prepared", cycle);
-      var player = processkit.session.MissionSessionProvider.player(editor.simulation, "alpha");
+      final player = processkit.session.MissionSessionProvider.player(editor.simulation, "alpha");
       if (player == null) throw "Mission fixture player was not created";
       var ticks = 0;
       while (player.stepIndex < 14 && !player.finished && player.failure == null && ticks++ < 200) {
@@ -159,22 +164,23 @@ import tests.HeadlessEditorProfile.Target;
           + player.failure;
       }
       if (editor.missionPanel.scroll.offsetY <= 0) throw "Mission did not follow the current step";
-      var root = editor.ui.root, row:Null<RenderNode> = null;
+      final root = editor.ui.root;
+      var row:Null<RenderNode> = null;
       if (root != null) {
         root.walk(node -> {
-          var resolved = node.resolved;
+          final resolved = node.resolved;
           if (row == null && node.semantics != null && node.semantics.role == AccessibilityRole.CollectionItem
             && resolved != null) {
-            var clipped = resolved.clippedViewportBounds();
+            final clipped = resolved.clippedViewportBounds();
             if (clipped.width > 0 && clipped.height > 4) row = node;
           }
         });
       }
-      var scrollRow = row;
+      final scrollRow = row;
       if (scrollRow == null) throw "Mission has no visible scroll row";
-      var resolved = scrollRow.resolved;
+      final resolved = scrollRow.resolved;
       if (resolved == null) throw "Mission scroll row has no geometry";
-      var bounds = resolved.clippedViewportBounds();
+      final bounds = resolved.clippedViewportBounds();
       editor.ui.scroll(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0, -60);
       step("mission-manual-scroll", cycle);
       if (text("Follow current step") == null) throw "Mission manual scroll did not pause following";
@@ -197,7 +203,7 @@ import tests.HeadlessEditorProfile.Target;
       editor.session.missions = [work("alpha", true)];
       if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
         throw "Mission failure fixture did not prepare: " + editor.simulation.error;
-      var failing = processkit.session.MissionSessionProvider.player(editor.simulation, "alpha");
+      final failing = processkit.session.MissionSessionProvider.player(editor.simulation, "alpha");
       if (failing == null) throw "Mission failure fixture has no player";
       ticks = 0;
       while (failing.failure == null && ticks++ < 20) {

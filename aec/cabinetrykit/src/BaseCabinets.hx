@@ -53,11 +53,11 @@ class BaseCabinets implements WallContribution {
     final start = run.along - wall.startTrim;
     final span = run.count * 1.0 * width;
     if (run.count < 1 || start < 0 || start + span > wall.span() || height > storey.clearHeight)
-      throw new Exception('${name(run)} does not fit its host wall');
+      throw Exception('${name(run)} does not fit its host wall');
     for (opening in wall.openings) {
       final x = opening.along - wall.startTrim;
       if (opening.sill < height && x < start + span && x + opening.width > start)
-        throw new Exception('${name(run)} intersects opening #${opening.id}');
+        throw Exception('${name(run)} intersects opening #${opening.id}');
     }
     final sign = run.positiveSide ? 1 : -1;
     for (i in 0...run.count) {
@@ -104,9 +104,9 @@ class BaseCabinets implements WallContribution {
       along:Float, wallFace:Float, sign:Int):Void {
     for (panel in plan.panels) {
       final offset = sign * (wallFace + panel.y + panel.sizeY / 2);
-      final component = new WallComponent(id + "/" + panel.key, labelPrefix + " / " + panel.label, along + panel.x,
+      final component = WallComponent(id + "/" + panel.key, labelPrefix + " / " + panel.label, along + panel.x,
         panel.z, panel.sizeX, panel.sizeZ, panel.sizeY, offset:);
-      result.push(new CabinetPart(component, panel.cutLength, panel.cutWidth, panel.thickness, panel.material,
+      result.push(CabinetPart(component, panel.cutLength, panel.cutWidth, panel.thickness, panel.material,
         cabinet));
     }
   }
@@ -118,7 +118,7 @@ class BaseCabinets implements WallContribution {
 
   /** CSV cut list for all wall-hosted base cabinet runs in a `Building`. */
   public static function cutList(building:Building):String {
-    final csv = new StringBuilder();
+    final csv = StringBuilder();
     csv.append("storey,wall,part,material,length_mm,width_mm,thickness_mm\n");
     for (storey in building.storeys) {
       for (wall in storey.walls)
@@ -129,7 +129,7 @@ class BaseCabinets implements WallContribution {
 
   /** CSV cut list for one or more ADR-006 `KitchenCabinetBlueprint` entries using the exact same schema. */
   public static function cutListForBlueprints(entries:Array<BlueprintCabinetEntry>):String {
-    final csv = new StringBuilder();
+    final csv = StringBuilder();
     csv.append("storey,wall,part,material,length_mm,width_mm,thickness_mm\n");
     for (i in 0...entries.length) {
       final entry = entries[i];

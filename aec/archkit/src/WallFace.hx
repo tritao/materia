@@ -30,7 +30,7 @@ internal struct WallFace {
   /** Without a room to choose, the face is the one to the owner, or the interior one of an independent wall. */
   public static function of(wall:Wall):WallFace {
     final positive = wall.owner == "" ? !wall.exteriorPositive : wall.face == "east" || wall.face == "south";
-    return new WallFace(wall.x, wall.y, wall.vertical ? 0 : 1, wall.vertical ? 1 : 0, wall.length,
+    return WallFace(wall.x, wall.y, wall.vertical ? 0 : 1, wall.vertical ? 1 : 0, wall.length,
       wall.faceDepth(true), wall.faceDepth(false), positive ? 1 : -1);
   }
 
@@ -102,9 +102,11 @@ internal struct WallFace {
             return Err('Wall #$wall has no face to space #$space at #$id');
           final side = space == null || space == w.owner ? face.side : -face.side;
           if (along < 0 || along + width > w.length) return Err('#$id is beyond the end of wall #$wall');
-          final a = face.at(along, side, near), b = face.at(along + width, side, far);
-          final x = Math.round(Math.min(a.x, b.x)), y = Math.round(Math.min(a.y, b.y));
-          return Ok(new WallFootprint(level, x, y, w.vertical ? far - near : width, w.vertical ? width : far - near,
+          final a = face.at(along, side, near);
+          final b = face.at(along + width, side, far);
+          final x = Math.round(Math.min(a.x, b.x));
+          final y = Math.round(Math.min(a.y, b.y));
+          return Ok(WallFootprint(level, x, y, w.vertical ? far - near : width, w.vertical ? width : far - near,
             w.vertical ? (side > 0 ? West : East) : side > 0 ? North : South));
         }
       }

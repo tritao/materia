@@ -126,7 +126,7 @@ class PolicySpec {
   };
 
   function validate():Void {
-    var n = joints.length;
+    final n = joints.length;
     if (n == 0) throw 'policy spec "$name": no joints';
     if (defaultPose.length != n || kp.length != n
       || kd.length != n) {
@@ -145,7 +145,7 @@ class PolicySpec {
     }
     if (observation.length == 0) throw 'policy spec "$name": no observation terms';
     for (term in observation) {
-      var scale = switch term {
+      final scale = switch term {
         case AngularVelocity(s)
           | ProjectedGravity(s) | VelocityCommand(s) | JointPosition(s) | JointVelocity(s) | LastAction(s):
           s;
@@ -153,7 +153,7 @@ class PolicySpec {
           if (!(period > 0.0)) throw 'policy spec "$name": gait period must be positive';
           [1.0];
       };
-      var size = termSize(term);
+      final size = termSize(term);
       if (scale.length != 1
         && scale.length != size) {
         throw 'policy spec "$name": a scale needs 1 or $size values, got ${scale.length}';
@@ -167,40 +167,40 @@ class PolicySpec {
   public static function load(path:String):PolicySpec {
     final text = switch std.fs.Files.readText(path) {
       case Ok(content): content;
-      case Err(error): throw new Exception('policy spec: could not read $path: ${error.describe()}');
+      case Err(error): throw Exception('policy spec: could not read $path: ${error.describe()}');
     };
     if (path.toLowerCase().endsWith(".hxon")) {
       return switch PolicySpecHxon.parse(text) {
         case Ok(document): document.spec;
-        case Err(error): throw new Exception('policy spec $path: $error');
+        case Err(error): throw Exception('policy spec $path: $error');
       };
     }
     return parse(text);
   }
 
   public static function parse(text:String):PolicySpec {
-    var root = switch Json.parse(text) {
+    final root = switch Json.parse(text) {
       case Ok(value): value.asObject();
-      case Err(error): throw new Exception('policy spec: invalid JSON: $error');
+      case Err(error): throw Exception('policy spec: invalid JSON: $error');
     };
     if (root == null) throw "policy spec: root must be an object";
-    var version = optionalInt(root, "version", -1);
+    final version = optionalInt(root, "version", -1);
     if (version != VERSION) throw 'policy spec version $version is not supported (expected $VERSION)';
-    var source = new Map<String, String>();
-    var sourceFields = root.object("source");
+    final source = Map<String, String>();
+    final sourceFields = root.object("source");
     if (sourceFields != null) {
       for (entry in sourceFields) {
-        var str = entry.value.asText();
+        final str = entry.value.asText();
         source.set(entry.name, str ?? Json.print(entry.value));
       }
     }
-    var io = requireObject(root, "io");
-    var observation = requireArray(root, "observation");
-    var recurrent = root.array("recurrent");
-    var imu = requireObject(root, "imu");
-    var hold = root.object("hold");
-    var command = requireObject(root, "command");
-    return new PolicySpec({name: requireString(root, "name"),
+    final io = requireObject(root, "io");
+    final observation = requireArray(root, "observation");
+    final recurrent = root.array("recurrent");
+    final imu = requireObject(root, "imu");
+    final hold = root.object("hold");
+    final command = requireObject(root, "command");
+    return PolicySpec({name: requireString(root, "name"),
       source: source,
       model: requireString(root, "model"),
       controlPeriod: requireNumber(root, "controlPeriod"),
@@ -214,7 +214,7 @@ class PolicySpec {
       observationInput: requireString(io, "observation"),
       actionOutput: requireString(io, "action"),
       recurrent: recurrent == null ? [] : [for (item in recurrent) {
-        var entry = asObject(item, "recurrent item");
+        final entry = asObject(item, "recurrent item");
         {
           input: requireString(entry, "input"), output: requireString(entry, "output")
         };
@@ -227,11 +227,11 @@ class PolicySpec {
         },
         hold: hold == null ? null : {kp: requireNumber(hold, "kp"),
         kd: requireNumber(hold, "kd"),
-        pose: {var pose = new Map<String, Float>();
-    var poseFields = hold.object("pose");
+        pose: {final pose = Map<String, Float>();
+    final poseFields = hold.object("pose");
     if (poseFields != null) {
       for (entry in poseFields) {
-        var num = entry.value.asNumber();
+        final num = entry.value.asNumber();
         if (num == null) throw 'policy spec: hold pose "${entry.name}" must be a number';
         pose.set(entry.name, num);
       }
@@ -245,10 +245,10 @@ class PolicySpec {
   }
 
   static function parseTerm(raw:JsonValue):ObservationTerm {
-    var term = asObject(raw, "observation term");
-    var kind = requireString(term, "term");
-    var scaleField = term.field("scale");
-    var scale = scaleField != null ? floats(scaleField) : [1.0];
+    final term = asObject(raw, "observation term");
+    final kind = requireString(term, "term");
+    final scaleField = term.field("scale");
+    final scale = scaleField != null ? floats(scaleField) : [1.0];
     return switch kind {
       case "angularVelocity":
         AngularVelocity(scale);
@@ -270,68 +270,68 @@ class PolicySpec {
   }
 
   static function asObject(value:JsonValue, label:String):JsonObject {
-    var obj = value.asObject();
+    final obj = value.asObject();
     if (obj == null) throw 'policy spec: $label must be an object';
     return obj;
   }
 
   static function require(object:JsonObject, name:String):JsonValue {
-    var value = object.field(name);
+    final value = object.field(name);
     if (value == null) throw 'policy spec: missing "$name"';
     return value;
   }
 
   static function requireObject(object:JsonObject, name:String):JsonObject {
-    var value = require(object, name).asObject();
+    final value = require(object, name).asObject();
     if (value == null) throw 'policy spec: "$name" must be an object';
     return value;
   }
 
   static function requireArray(object:JsonObject, name:String):Array<JsonValue> {
-    var value = require(object, name).asList();
+    final value = require(object, name).asList();
     if (value == null) throw 'policy spec: "$name" must be an array';
     return value;
   }
 
   static function requireString(object:JsonObject, name:String):String {
-    var value = require(object, name).asText();
+    final value = require(object, name).asText();
     if (value == null) throw 'policy spec: "$name" must be a string';
     return value;
   }
 
   static function requireNumber(object:JsonObject, name:String):Float {
-    var value = require(object, name).asNumber();
+    final value = require(object, name).asNumber();
     if (value == null) throw 'policy spec: "$name" must be a number';
     return value;
   }
 
   static function optionalInt(object:JsonObject, name:String, fallback:Int):Int {
-    var value = object.field(name);
+    final value = object.field(name);
     if (value == null) return fallback;
-    var result = object.int(name);
+    final result = object.int(name);
     return result ?? fallback;
   }
 
   /** A JSON number or array of numbers. */
   static function floats(value:JsonValue):Array<Float> {
-    var list = value.asList();
+    final list = value.asList();
     if (list != null) {
       return [for (item in list) {
-        var n = item.asNumber();
+        final n = item.asNumber();
         if (n == null) throw "policy spec: expected number";
         n;
       }];
     }
-    var n = value.asNumber();
+    final n = value.asNumber();
     if (n == null) throw "policy spec: expected number or array of numbers";
     return [n];
   }
 
   static function strings(value:JsonValue):Array<String> {
-    var list = value.asList();
+    final list = value.asList();
     if (list == null) throw "policy spec: expected array of strings";
     return [for (item in list) {
-      var s = item.asText();
+      final s = item.asText();
       if (s == null) throw "policy spec: expected string";
       s;
     }];

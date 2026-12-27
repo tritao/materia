@@ -15,10 +15,7 @@ class CircleTool implements SketchHudTool {
   /** The radius the user typed and locked (sketch units); null while the cursor decides. */
   private var lockedRadius:Null<Float> = null;
 
-  final dimensioned:Bool;
-
-  public function new(mode:String = "center", dimensioned:Bool = false) {
-    this.dimensioned = dimensioned;
+  public function new(mode:String = "center", final dimensioned:Bool = false) {
     this.mode = mode;
   }
 
@@ -29,8 +26,10 @@ class CircleTool implements SketchHudTool {
     final radius = lockedRadius;
     if (mode != "center" || clicks.length != 1 || radius == null)
       return snap;
-    var dx = snap.x - clicks[0].x, dy = snap.y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
-    return length < 1e-12 ? new SketchSnap("free", clicks[0].x + radius, clicks[0].y) : new SketchSnap("free",
+    final dx = snap.x - clicks[0].x;
+    final dy = snap.y - clicks[0].y;
+    final length = Math.sqrt(dx * dx + dy * dy);
+    return length < 1e-12 ? SketchSnap("free", clicks[0].x + radius, clicks[0].y) : SketchSnap("free",
       clicks[0].x + dx / length * radius, clicks[0].y + dy / length * radius);
   }
 
@@ -38,10 +37,10 @@ class CircleTool implements SketchHudTool {
     final currentSnap = current;
     if (mode != "center" || clicks.length != 1 || currentSnap == null)
       return [];
-    var edge = rim(currentSnap);
-    var radius =
+    final edge = rim(currentSnap);
+    final radius =
       Math.sqrt((edge.x - clicks[0].x) * (edge.x - clicks[0].x) + (edge.y - clicks[0].y) * (edge.y - clicks[0].y));
-    return [new HudField("radius", "Radius", ParameterKind.Length, radius, lockedRadius != null)];
+    return [HudField("radius", "Radius", ParameterKind.Length, radius, lockedRadius != null)];
   }
 
   public function lockField(editor:SketchEditor, index:Int, input:DimensionInput):Void {
@@ -64,10 +63,10 @@ class CircleTool implements SketchHudTool {
   }
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    var snap = rim(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
+    final snap = rim(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
     current = snap;
     clicks.push(snap);
-    var needed = mode == "threePoint" ? 3 : 2;
+    final needed = mode == "threePoint" ? 3 : 2;
     if (clicks.length < needed)
       return;
     create(editor);
@@ -104,7 +103,7 @@ class CircleTool implements SketchHudTool {
     if (mode == "center") {
       if (clicks.length == 0)
         return null;
-      var radius = Math.sqrt((extra.x - clicks[0].x) * (extra.x - clicks[0].x) + (extra.y - clicks[0].y)
+      final radius = Math.sqrt((extra.x - clicks[0].x) * (extra.x - clicks[0].x) + (extra.y - clicks[0].y)
         * (extra.y - clicks[0].y));
       return radius > 0 ? [clicks[0].x, clicks[0].y, radius] : null;
     }
@@ -114,7 +113,7 @@ class CircleTool implements SketchHudTool {
   }
 
   public function preview():SketchPreview {
-    var result = new SketchPreview();
+    final result = SketchPreview();
     result.snap = current;
     final now = current;
     if (now != null) {
@@ -124,7 +123,7 @@ class CircleTool implements SketchHudTool {
       if (mode == "center" && clicks.length > 0)
         result.line(clicks[0].x, clicks[0].y, now.x, now.y);
     }
-    var circle = shape(current);
+    final circle = shape(current);
     if (circle != null) {
       for (value in circle)
         result.circles.push(value);
@@ -133,20 +132,20 @@ class CircleTool implements SketchHudTool {
   }
 
   private function create(editor:SketchEditor):Void {
-    var last = clicks[clicks.length - 1];
+    final last = clicks[clicks.length - 1];
     final circle = shape(last);
     if (circle == null)
       return;
-    var held = clicks.copy();
-    var centerSnap = held[0];
-    var asCenter = mode == "center";
-    var radiusLock = lockedRadius;
+    final held = clicks.copy();
+    final centerSnap = held[0];
+    final asCenter = mode == "center";
+    final radiusLock = lockedRadius;
     lockedRadius = null;
     editor.hud.reset();
     editor.edit("Circle", function(draft:ConstrainedSketch):Void {
-      var w = new SketchDraftWriter(draft);
-      var center = asCenter ? w.snapped(centerSnap) : w.point(circle[0], circle[1]);
-      var id = w.circle(center, circle[2]);
+      final w = SketchDraftWriter(draft);
+      final center = asCenter ? w.snapped(centerSnap) : w.point(circle[0], circle[1]);
+      final id = w.circle(center, circle[2]);
       final locked = radiusLock;
       if (locked != null)
         w.radius(id, locked);
@@ -156,7 +155,7 @@ class CircleTool implements SketchHudTool {
       }
       // Points the circle was drawn through, if they were existing points, stay on it.
       for (index in (asCenter ? 1 : 0)...held.length) {
-        var through = held[index].pointId;
+        final through = held[index].pointId;
         if (through != null && through != center)
           w.pointOn(through, id);
       }
@@ -165,12 +164,14 @@ class CircleTool implements SketchHudTool {
 
   /** The circle through three points as centre x, y and radius, or null when they are in line. */
   public static function circumcircle(ax:Float, ay:Float, bx:Float, by:Float, cx:Float, cy:Float):Null<Array<Float>> {
-    var d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+    final d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
     if (Math.abs(d) < 1e-12)
       return null;
-    var a2 = ax * ax + ay * ay, b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
-    var ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
-    var uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
+    final a2 = ax * ax + ay * ay;
+    final b2 = bx * bx + by * by;
+    final c2 = cx * cx + cy * cy;
+    final ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
+    final uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
     return [ux, uy, Math.sqrt((ax - ux) * (ax - ux) + (ay - uy) * (ay - uy))];
   }
 }

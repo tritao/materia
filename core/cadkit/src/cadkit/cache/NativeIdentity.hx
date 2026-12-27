@@ -31,11 +31,11 @@ class NativeIdentity {
   static function compute():Null<String> {
     // The first CadKit call loads the native library and with it OCCT's, so make it before asking what is loaded.
     Shape.occtVersion();
-    var cadkit = CodeIdentity.loadedLibrariesContent("libcadkit");
+    final cadkit = CodeIdentity.loadedLibrariesContent("libcadkit");
     if (cadkit == null) return off("the loaded CadKit library could not be identified");
-    var stamps:Array<String> = [];
+    final stamps:Array<String> = [];
     for (library in CodeIdentity.mappedLibraries("libTK")) {
-      var stamp = std.fs.Path.of(({var _p = std.fs.Path.of(({var _p = std.fs.Path.of(library).parent();
+      final stamp = std.fs.Path.of(({final _p = std.fs.Path.of(({final _p = std.fs.Path.of(library).parent();
       _p?.toString() ?? "";
       })).parent();
       _p?.toString() ?? "";

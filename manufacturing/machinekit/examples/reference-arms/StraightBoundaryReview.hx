@@ -20,14 +20,15 @@ private typedef BoundarySample = {
 /** Fast conservative map; exact CAD diagnostic checks remain independent. */
 class StraightBoundaryReview {
   static function digest(bytes:std.bytes.Bytes):String {
-    var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
+    final hash = std.crypto.Sha256.digest(bytes);
+    final out = StringBuilder();
     for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
   public static function run():Void {
-    var directory = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm";
-    var configPath = directory + "/clearance-review-config.json";
-    var config = StudyInput.read(configPath);
+    final directory = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm";
+    final configPath = directory + "/clearance-review-config.json";
+    final config = StudyInput.read(configPath);
     var label = "revised";
     for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--review-label=")) label = arg.substr(15);
@@ -38,14 +39,14 @@ class StraightBoundaryReview {
     })) {
       throw "Unknown boundary review label";
     }
-    var stem = directory + "/build/straight/" + (label == "baseline"
+    final stem = directory + "/build/straight/" + (label == "baseline"
       ? "clearance-baseline/" : "") + "zeroerr5-straight80" + (label == "baseline" ? "" : "-geometry") + ".mtrg";
-    var bytes = std.fs.Files.read(stem).unwrap();
+    final bytes = std.fs.Files.read(stem).unwrap();
     if (label == "baseline" && digest(bytes) != config.string("baselineArtifactSha256")) throw "Changed baseline arm";
-    var scene = SceneArtifact.decode(bytes);
-    var definition:materia.assembly.AssemblyDefinition = SceneDefinitions.of(scene);
-    var current = StudyInput.read(directory + "/build/straight/current.json");
-    var layoutHash = label == "baseline" ? StudyInput.text(config, "baselineLayoutSha256")
+    final scene = SceneArtifact.decode(bytes);
+    final definition:materia.assembly.AssemblyDefinition = SceneDefinitions.of(scene);
+    final current = StudyInput.read(directory + "/build/straight/current.json");
+    final layoutHash = label == "baseline" ? StudyInput.text(config, "baselineLayoutSha256")
       : std.crypto.Sha256
       .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(StudyInput.text(current, "layoutPath")).unwrap())).toHex();
     // Mapping probes deliberately extend outside the proposed planning window.
@@ -55,54 +56,60 @@ class StraightBoundaryReview {
         joint.limits.upper = null;
       }
     }
-    var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
+    final converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
-    var frames = [for (f in converted.model.frames) if (f.name == "toolFlange robot flange") f];
+    final frames = [for (f in converted.model.frames) if (f.name == "toolFlange robot flange") f];
     if (frames.length != 1) throw "Missing semantic flange";
-    var arm = new Manipulator(converted.model, converted.model.links[0].id, frames[0].id);
+    final arm = Manipulator(converted.model, converted.model.links[0].id, frames[0].id);
     if (arm.group.count() != 6) throw "Expected six joints";
-    var marginMm = StudyInput.number(config, "marginMm"),
-      coarseStepDeg = StudyInput.number(config, "coarseStepDeg"),
-      boundaryToleranceDeg = StudyInput.number(config, "boundaryToleranceDeg");
-    var builder = new CollisionSceneBuilder(arm, [for (_ in 0...6) 0.0], "arm", marginMm / 1000);
-    var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
-    var scans:Array<JsonObject> = [], queries = 0;
+    final marginMm = StudyInput.number(config, "marginMm");
+    final coarseStepDeg = StudyInput.number(config, "coarseStepDeg");
+    final boundaryToleranceDeg = StudyInput.number(config, "boundaryToleranceDeg");
+    final builder = CollisionSceneBuilder(arm, [for (_ in 0...6) 0.0], "arm", marginMm / 1000);
+    final clearance = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
+    final scans:Array<JsonObject> = [];
+    var queries = 0;
     {
       defer clearance.world.dispose();
-      var definitions = StudyInput.rows(config, "scans");
+      final definitions = StudyInput.rows(config, "scans");
       for (scan in definitions) {
-        var seed = StudyInput.numbers(scan, "seedRad"),
-          linkPairs = StudyInput.textTable(scan, "pairs"),
-          index = StudyInput.integer(scan, "joint");
-        var samples:Array<BoundarySample> = [],
-          boundaries:Array<JsonObject> = [],
-          cache:Map<String, BoundaryObservation> = [];
+        final seed = StudyInput.numbers(scan, "seedRad");
+        final linkPairs = StudyInput.textTable(scan, "pairs");
+        final index = StudyInput.integer(scan, "joint");
+        final samples:Array<BoundarySample> = [];
+        final boundaries:Array<JsonObject> = [];
+        final cache:Map<String, BoundaryObservation> = [];
         function at(angle:Float):BoundaryObservation {
-          var key = '$angle', known = cache.get(key);
+          final key = '$angle';
+          final known = cache.get(key);
           if (known != null) return known;
-          var q = seed.copy();
+          final q = seed.copy();
           q[index] = angle * Math.PI / 180;
-          var observations:Array<JsonObject> = [], clear = true;
+          final observations:Array<JsonObject> = [];
+          var clear = true;
           for (pair in linkPairs) {
-            var distance = clearance.distanceBetween(q, "arm/" + pair[0], "arm/" + pair[1]) * 1000;
+            final distance = clearance.distanceBetween(q, "arm/" + pair[0], "arm/" + pair[1]) * 1000;
             if (!Math.isFinite(distance)) throw "Invalid hull distance";
             observations.push(StudyReport.row(["a" => pair[0], "b" => pair[1], "distanceMm" => distance]));
             if (distance < marginMm) clear = false;
           }
           queries++;
-          var row:BoundaryObservation = {joints: q, clear: clear, pairs: observations};
+          final row:BoundaryObservation = {joints: q, clear: clear, pairs: observations};
           cache.set(key, row);
           return row;
         }
-        var range = StudyInput.numbers(config, "rangeDeg"),
-          count = Math.round((range[1] - range[0]) / coarseStepDeg);
+        final range = StudyInput.numbers(config, "rangeDeg");
+        final count = Math.round((range[1] - range[0]) / coarseStepDeg);
         for (i in 0...count + 1) {
-          var angle = range[0] + i * coarseStepDeg, row = at(angle);
+          final angle = range[0] + i * coarseStepDeg;
+          final row = at(angle);
           samples.push({angleDeg: angle, observation: row});
           if (i > 0 && row.clear != samples[i - 1].observation.clear) {
-            var low = samples[i - 1].angleDeg, high = angle, lowClear = samples[i - 1].observation.clear;
+            var low = samples[i - 1].angleDeg;
+            var high = angle;
+            final lowClear = samples[i - 1].observation.clear;
             while (high - low > boundaryToleranceDeg) {
-              var mid = (low + high) / 2;
+              final mid = (low + high) / 2;
               if (at(mid).clear == lowClear) low = mid;
               else high = mid;
             }
@@ -122,7 +129,7 @@ class StraightBoundaryReview {
         _ = std.io.Stdio.stdout().flush();
       }
     }
-    var report = {
+    final report = {
       status: "conditional_slices_checked",
       method: "enclosing_visual_hulls",
       layoutSha256: layoutHash,

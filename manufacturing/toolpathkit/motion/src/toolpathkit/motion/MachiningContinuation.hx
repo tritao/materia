@@ -8,17 +8,9 @@ import motionkit.program.MotionProgram;
   remainder at `resumeOp`, then the original's later ops.
  **/
 class MachiningContinuation {
-  public final program:MotionProgram;
-  public final opIndex:Int;
-  public final startDistance:Float;
-  public final resumeOp:Int;
 
-  public function new(program:MotionProgram, opIndex:Int, startDistance:Float, resumeOp:Int) {
-    this.program = program;
-    this.opIndex = opIndex;
-    this.startDistance = startDistance;
-    this.resumeOp = resumeOp;
-  }
+  public function new(public final program:MotionProgram, public final opIndex:Int, public final startDistance:Float,
+      public final resumeOp:Int) {}
 
   /** The original op and distance along it for `op` and `distance` of this program; op -1 while approaching. */
   public function originalAt(op:Int, distance:Float):{op:Int, distance:Float} {

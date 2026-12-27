@@ -92,7 +92,7 @@ typedef CastingDesignReport = {
  */
 class CastabilityAnalysis {
   static function sources(ids:Array<String>):Array<String> {
-    var out:Array<String> = [];
+    final out:Array<String> = [];
     for (id in ids) {
       if (!out.contains(id)) out.push(id);
     }
@@ -110,7 +110,7 @@ class CastabilityAnalysis {
       ?axis:SectionAxis,
       ?region:MoldBox,
       ?point:{x:Float, y:Float, z:Float}):CastabilityProposal {
-    var record:CastabilityProposal = {
+    final record:CastabilityProposal = {
       id: "proposal",
       rule: rule,
       sourceIds: sources(ids),
@@ -125,7 +125,7 @@ class CastabilityAnalysis {
       sourceParameterId: null,
       proposedValue: target
     };
-    var digest = ToolingCodec.digest(record);
+    final digest = ToolingCodec.digest(record);
     return {
       id: ToolingIds.derive("proposal-", digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(24))),
       rule: record.rule,
@@ -162,7 +162,8 @@ class CastabilityAnalysis {
       expectedProcessFingerprint:String,
       ?plannerChecks:Array<ToolingValidation>,
       ?aggregate:AggregateGate.AggregateReport):CastabilityReport {
-    var d = ToolingCodec.copy(document), spec = ProcessSpecs.copy(raw);
+    final d = ToolingCodec.copy(document);
+    final spec = ProcessSpecs.copy(raw);
     if (spec.recipeFingerprint != ToolingCodec.recipeFingerprint(d.recipe)) throw "Stale castability recipe";
     if ((sections != null && (fill == null
       || sections.sourceFingerprint != expectedSourceFingerprint || sections.spans.length == 0)) || (fill != null
@@ -173,14 +174,17 @@ class CastabilityAnalysis {
       && fill.processFingerprint != expectedProcessFingerprint) {
       throw "Mismatched castability fill process";
     }
-    var checks:Array<ToolingValidation> = [], proposals:Array<CastabilityProposal> = [];
-    var root = d.input.id, limits = spec.castability;
-    var levelOne = sourceReview(d);
+    var checks:Array<ToolingValidation> = [];
+    var proposals:Array<CastabilityProposal> = [];
+    final root = d.input.id;
+    final limits = spec.castability;
+    final levelOne = sourceReview(d);
     checks = checks.concat(levelOne.validation);
     proposals = proposals.concat(levelOne.proposals);
-    var minimum:Null<Float> = null, maximum:Null<Float> = null;
+    var minimum:Null<Float> = null;
+    var maximum:Null<Float> = null;
     if (sections == null) {
-      var geometry = materia.tooling.casting.CastingSourceRegions.derive(d);
+      final geometry = materia.tooling.casting.CastingSourceRegions.derive(d);
       var ids:Array<String> = [];
       for (check in geometry.validation) {
         if (check.status == Unsupported) {
@@ -200,7 +204,7 @@ class CastabilityAnalysis {
           []));
       }
     } else {
-      var spans = sections.spans.copy();
+      final spans = sections.spans.copy();
       spans.sort((a,
         b) -> a.thicknessMm != b.thicknessMm ? std.Comparison.compare(a.thicknessMm,
         b.thicknessMm) : std.Comparison.compare(a.id,
@@ -208,7 +212,7 @@ class CastabilityAnalysis {
       minimum = spans[0].thicknessMm;
       maximum = sections.maximumInscribedThicknessMm;
       if (spec.compound.thickness is Section(limit)) {
-        var bound = sections.junction;
+        final bound = sections.junction;
         if (bound.lowerDiameterMm > limit + 1e-7) {
           proposals.push(proposal("process.compound.datasheet",
             bound.witnessSourceIds,
@@ -270,11 +274,11 @@ class CastabilityAnalysis {
           pocket.proposedVentPoint));
       }
     }
-    var strategies = materia.tooling.casting.CastingStrategies.resolve(d);
+    final strategies = materia.tooling.casting.CastingStrategies.resolve(d);
     strategies.sort((a, b) -> std.Comparison.compare(a.featureId, b.featureId));
     for (strategy in strategies) {
-      var source = d.input.features.filter(feature -> feature.id == strategy.featureId)[0];
-      var parent = source.id;
+      final source = d.input.features.filter(feature -> feature.id == strategy.featureId)[0];
+      final parent = source.id;
       var rule = "process.castability.release." + parent;
       if (strategy.strategy == SacrificialEPS) {
         checks.push(FillAnalysis.check(rule,
@@ -288,8 +292,8 @@ class CastabilityAnalysis {
           ToolingReview,
           "Trial breakout through the declared opening after fixture release; record access, remaining foam and damage against this source revision."));
       } else if (strategy.strategy == ReusableFormer) {
-        var draftRule = "tooling.former.draft." + strategy.featureId;
-        var actual = plannerChecks?.filter(v -> v.rule == draftRule) ?? [];
+        final draftRule = "tooling.former.draft." + strategy.featureId;
+        final actual = plannerChecks?.filter(v -> v.rule == draftRule) ?? [];
         if (actual.length > 0) {
           for (check in actual) checks.push(check);
           rule = draftRule;
@@ -333,15 +337,17 @@ class CastabilityAnalysis {
 
   /** Source-only screening shared by design diagnostics and the mold review. */
   public static function sourceReview(document:ToolingDocument):CastingDesignReport {
-    var d = ToolingCodec.copy(document), limits = d.recipe.designReview;
-    var checks:Array<ToolingValidation> = [], proposals:Array<CastabilityProposal> = [];
-    var minimumCornerRadiusMm:Null<Float> = null,
-      minimumInsertEdgeMm:Null<Float> = null,
-      minimumEmbeddedDepthMm:Null<Float> = null,
-      minimumFixingAccessLandMm:Null<Float> = null,
-      liftingPointCount = materia.tooling.casting.CastHandling.liftingIds(d).length,
-      checkedRemovalDirections = 0,
-      blockedRemovalDirections = 0;
+    final d = ToolingCodec.copy(document);
+    final limits = d.recipe.designReview;
+    final checks:Array<ToolingValidation> = [];
+    var proposals:Array<CastabilityProposal> = [];
+    var minimumCornerRadiusMm:Null<Float> = null;
+    var minimumInsertEdgeMm:Null<Float> = null;
+    var minimumEmbeddedDepthMm:Null<Float> = null;
+    var minimumFixingAccessLandMm:Null<Float> = null;
+    final liftingPointCount = materia.tooling.casting.CastHandling.liftingIds(d).length;
+    var checkedRemovalDirections = 0;
+    var blockedRemovalDirections = 0;
     function report():CastingDesignReport {
       checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
       proposals.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -367,11 +373,11 @@ class CastabilityAnalysis {
         ?parameter:String,
         ?value:Float,
         minimum:Bool = true):Void {
-      var status = threshold
+      final status = threshold
         == null ? Pending : (minimum ? measured + 1e-7 >= threshold : measured <= threshold + 1e-7) ? Pass : Fail;
       checks.push(FillAnalysis.check(rule, [id], status, message, []));
       if (status != Pass) {
-        var proposal:CastabilityProposal = {
+        final proposal:CastabilityProposal = {
           id: "proposal",
           rule: rule,
           sourceIds: [id],
@@ -386,7 +392,7 @@ class CastabilityAnalysis {
           sourceParameterId: parameter,
           proposedValue: value
         };
-        var digest = ToolingCodec.digest(proposal);
+        final digest = ToolingCodec.digest(proposal);
         proposals.push({
           id: "proposal-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(24)),
           rule: proposal.rule,
@@ -404,11 +410,11 @@ class CastabilityAnalysis {
         });
       }
     }
-    var radiusByFeature = new Map<String, Float>();
+    final radiusByFeature = Map<String, Float>();
     for (feature in d.input.features) {
       if (feature.kind != InsertRecess) {
-        var parent = feature.id;
-        var radius = materia.casting.CastingProfileGeometry
+        final parent = feature.id;
+        final radius = materia.casting.CastingProfileGeometry
           .minimumInternalRadius(materia.casting.CastingFeatureContours.contour(feature));
         radiusByFeature.set(parent, radius);
       }
@@ -418,7 +424,7 @@ class CastabilityAnalysis {
         == null ? radius : Math.min(minimumCornerRadiusMm,
         radius);
     }
-    var parents = [for (parent in radiusByFeature.keys()) parent];
+    final parents = [for (parent in radiusByFeature.keys()) parent];
     std.Comparison.sort(parents);
     for (parent in parents) {
       finding("process.level1.corner-radius." + parent,
@@ -429,7 +435,7 @@ class CastabilityAnalysis {
         null,
         limits.minimumCornerRadiusMm);
     }
-    var liftCount = materia.tooling.casting.CastHandling.liftingIds(d).length;
+    final liftCount = materia.tooling.casting.CastHandling.liftingIds(d).length;
     finding("process.level1.lifting-points",
       d.input.id,
       liftCount,
@@ -439,17 +445,18 @@ class CastabilityAnalysis {
       null);
     // Geometry capability is separate from anchor bearing/capacity evidence.
     // Findings retain exact source IDs.
-    var support = materia.tooling.casting.CastingBoxSupport.check(d.input, "process.level1.geometry");
-    var unsupported = support.filter(check -> check.status == Unsupported);
-    var geometryOwners = new Map<String, Array<String>>(), geometryMessages = new Map<String, Array<String>>();
+    final support = materia.tooling.casting.CastingBoxSupport.check(d.input, "process.level1.geometry");
+    final unsupported = support.filter(check -> check.status == Unsupported);
+    final geometryOwners = Map<String, Array<String>>();
+    final geometryMessages = Map<String, Array<String>>();
     for (check in unsupported) {
-      var owners:Array<String> = [];
+      final owners:Array<String> = [];
       for (id in check.affectedIds) {
-        var parent = id;
+        final parent = id;
         if (!owners.contains(parent)) owners.push(parent);
       }
       std.Comparison.sort(owners);
-      var key = ToolingCodec.canonical(owners);
+      final key = ToolingCodec.canonical(owners);
       geometryOwners.set(key, owners);
       var messages = geometryMessages.get(key);
       if (messages == null) {
@@ -459,11 +466,12 @@ class CastabilityAnalysis {
       if (!messages.contains(check.message)) messages.push(check.message);
     }
     for (key => value in geometryOwners) {
-      var owners = value, messages = geometryMessages.get(key);
+      final owners = value;
+      final messages = geometryMessages.get(key);
       if (owners == null || messages == null) continue;
       std.Comparison.sort(messages);
-      var suffix = if (owners.length == 1) owners[0] else {
-        var keyHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
+      final suffix = if (owners.length == 1) owners[0] else {
+        final keyHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
         "group." + keyHash.slice(keyHash.startIndex(), keyHash.utf8Bytes().textIndex(20));
       };
       checks.push(FillAnalysis.check("process.level1.geometry." + suffix,
@@ -482,7 +490,7 @@ class CastabilityAnalysis {
     }
 
     for (insert in d.input.inserts) {
-      var dimensions = switch insert.body {
+      final dimensions = switch insert.body {
         case Primitive(materia.casting.CastingSolid.Box(width, depth, height)):
           {width: width, depth: depth, height: height};
         case _:
@@ -499,12 +507,12 @@ class CastabilityAnalysis {
         continue;
       }
       if (insert.holes.length > 0) {
-        var lands = [for (hole in insert.holes) materia.casting.InsertHoleGeometry.radialWall(dimensions.width,
+        final lands = [for (hole in insert.holes) materia.casting.InsertHoleGeometry.radialWall(dimensions.width,
           dimensions.depth,
           dimensions.height,
           hole)];
         std.Comparison.sort(lands);
-        var land = lands[0];
+        final land = lands[0];
         minimumFixingAccessLandMm = minimumFixingAccessLandMm == null
           ? land : Math.min(minimumFixingAccessLandMm,
           land);
@@ -522,8 +530,8 @@ class CastabilityAnalysis {
           "No source bore specifies fixing access; qualify an external attachment or revise the source interface.",
           []));
       }
-      var insertToMold = F.compose(d.setup.sourceToMold, insert.pose);
-      var axial = ![
+      final insertToMold = F.compose(d.setup.sourceToMold, insert.pose);
+      final axial = ![
         F.transformVector(insertToMold, 1, 0, 0),
         F.transformVector(insertToMold, 0, 1, 0),
         F.transformVector(insertToMold, 0, 0, 1)
@@ -538,11 +546,11 @@ class CastabilityAnalysis {
         }
         continue;
       }
-      var box = CastingMoldPlanner.box(dimensions.width, dimensions.depth, dimensions.height, insertToMold);
-      var edge = Math.min(Math.min(box.x - envelope.x, envelope.x + envelope.width - box.x - box.width),
+      final box = CastingMoldPlanner.box(dimensions.width, dimensions.depth, dimensions.height, insertToMold);
+      final edge = Math.min(Math.min(box.x - envelope.x, envelope.x + envelope.width - box.x - box.width),
         Math.min(box.y - envelope.y, envelope.y + envelope.depth - box.y - box.depth));
-      var wet = BoxAlgebra.intersection(box, envelope);
-      var embed = wet == null ? 0 : wet.width * wet.depth * wet.height / (dimensions.width * dimensions.depth);
+      final wet = BoxAlgebra.intersection(box, envelope);
+      final embed = wet == null ? 0 : wet.width * wet.depth * wet.height / (dimensions.width * dimensions.depth);
       minimumInsertEdgeMm = minimumInsertEdgeMm == null ? edge : Math.min(minimumInsertEdgeMm,
         edge);
       minimumEmbeddedDepthMm = minimumEmbeddedDepthMm == null
@@ -551,7 +559,7 @@ class CastabilityAnalysis {
       var proposed:Null<Float> = limits.minimumInsertEdgeMm == null ? null : dimensions.width - 2 * Math.max(0,
         limits.minimumInsertEdgeMm - edge);
       // Only propose a width change when it actually improves the limiting edge.
-      var candidateWidth = proposed;
+      final candidateWidth = proposed;
       if (candidateWidth != null) {
         for (hole in insert.holes) {
           if (materia.casting.InsertHoleGeometry.radialWall(candidateWidth,
@@ -563,31 +571,31 @@ class CastabilityAnalysis {
           }
         }
         if (proposed != null) {
-          var smaller = CastingMoldPlanner.box(proposed,
+          final smaller = CastingMoldPlanner.box(proposed,
             dimensions.depth,
             dimensions.height,
             F.compose(d.setup.sourceToMold, insert.pose));
-          var improved = Math.min(Math.min(smaller.x - envelope.x,
+          final improved = Math.min(Math.min(smaller.x - envelope.x,
             envelope.x + envelope.width - smaller.x - smaller.width),
             Math.min(smaller.y - envelope.y, envelope.y + envelope.depth - smaller.y - smaller.depth));
-          var requiredEdge = limits.minimumInsertEdgeMm;
+          final requiredEdge = limits.minimumInsertEdgeMm;
           if (requiredEdge != null && improved < requiredEdge - 1e-7) proposed = null;
         }
       }
       if (proposed != null) {
-        var features = materia.casting.CastingFeatureCodec.copy(d.input.features);
-        var recesses = features.filter(feature -> feature.owner == insert.id);
+        final features = materia.casting.CastingFeatureCodec.copy(d.input.features);
+        final recesses = features.filter(feature -> feature.owner == insert.id);
         if (recesses.length == 0 || recesses.any(feature -> !feature.adjustable
           .contains(materia.casting.CastingFeature.CastingDimension.Width))) {
           proposed = null;
         }
         else {
-          var solid =
+          final solid =
             materia.casting.CastingFeature.CastingGeometrySolid.Insert(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(proposed,
             dimensions.depth,
             dimensions.height)));
           for (i in 0...features.length) {
-            var feature = features[i];
+            final feature = features[i];
             if (feature.owner == insert.id) {
               features[i] = {
                 id: feature.id,
@@ -620,11 +628,11 @@ class CastabilityAnalysis {
         null);
 
     }
-    var requiredLifts = limits.minimumLiftingPoints;
+    final requiredLifts = limits.minimumLiftingPoints;
     if (requiredLifts != null && liftCount < requiredLifts && envelope != null) {
       // Embedded-anchor moments have their own exact analytic mass path;
       // needing native fill does not itself prevent a source mass estimate.
-      var massNeedsKernel = materia.tooling.casting.CastingBoxSupport.check(d.input,
+      final massNeedsKernel = materia.tooling.casting.CastingBoxSupport.check(d.input,
         "tooling.handling.geometry", false).any(check -> check.status == Unsupported);
       if (!massNeedsKernel || CastingMoldPlanner.geometry != null) {
         proposals = proposals.concat(liftingCandidates(d,
@@ -632,10 +640,10 @@ class CastabilityAnalysis {
           requiredLifts));
       }
     }
-    var resin = envelope == null || unsupported.length > 0 ? null : BoxAlgebra.subtract([envelope],
+    final resin = envelope == null || unsupported.length > 0 ? null : BoxAlgebra.subtract([envelope],
       [for (feature in d.input.features) CastingMoldPlanner.featureBox(d, feature)]);
     for (strategy in materia.tooling.casting.CastingStrategies.resolve(d)) {
-      var rule = "process.level1.removal-direction." + strategy.featureId;
+      final rule = "process.level1.removal-direction." + strategy.featureId;
       if (strategy.strategy != ReusableFormer || strategy.withdrawal == null || limits.removalClearanceMm == null) {
         checks.push(FillAnalysis.check(rule,
           [strategy.featureId],
@@ -652,7 +660,7 @@ class CastabilityAnalysis {
           []));
         continue;
       }
-      var direction = strategy.withdrawal;
+      final direction = strategy.withdrawal;
       if ([direction.x, direction.y, direction.z].count(v -> Math.abs(v) > 1e-7) != 1) {
         checks.push(FillAnalysis.check(rule,
           [strategy.featureId],
@@ -661,13 +669,18 @@ class CastabilityAnalysis {
           []));
         continue;
       }
-      var feature = d.input.features.filter(f -> f.id == strategy.featureId)[0],
-        box = CastingMoldPlanner.featureBox(d,
-          feature);
-      var clearance = limits.removalClearanceMm;
+      final feature = d.input.features.filter(f -> f.id == strategy.featureId)[0];
+      final box = CastingMoldPlanner.featureBox(d,
+        feature);
+      final clearance = limits.removalClearanceMm;
       if (clearance == null) continue;
-      var distance = envelope.width + envelope.depth + envelope.height + clearance;
-      var bx = box.x, by = box.y, bz = box.z, bw = box.width, bd = box.depth, bh = box.height;
+      final distance = envelope.width + envelope.depth + envelope.height + clearance;
+      var bx = box.x;
+      var by = box.y;
+      var bz = box.z;
+      var bw = box.width;
+      var bd = box.depth;
+      var bh = box.height;
       if (Math.abs(direction.x) < 1e-7) {
         bx -= clearance;
         bw += 2 * clearance;
@@ -680,7 +693,7 @@ class CastabilityAnalysis {
         bz -= clearance;
         bh += 2 * clearance;
       }
-      var sweep:MoldBox = {
+      final sweep:MoldBox = {
         x: bx + Math.min(0, direction.x * distance),
         y: by + Math.min(0, direction.y * distance),
         z: bz + Math.min(0, direction.z * distance),
@@ -688,7 +701,7 @@ class CastabilityAnalysis {
         depth: bd + Math.abs(direction.y * distance),
         height: bh + Math.abs(direction.z * distance)
       };
-      var blocked = resin.any(piece -> BoxAlgebra.intersection(piece, sweep) != null);
+      final blocked = resin.any(piece -> BoxAlgebra.intersection(piece, sweep) != null);
       checkedRemovalDirections++;
       if (blocked) blockedRemovalDirections++;
       checks.push(FillAnalysis.check(rule,
@@ -705,18 +718,20 @@ class CastabilityAnalysis {
    * Source authoring must verify material, access and actual anchor occupancy. */
   static function liftingCandidates(d:ToolingDocument, envelope:MoldBox, count:Int):Array<CastabilityProposal> {
     if (count > ToolingCodec.MAX_RECORDS) return []; // The source cannot contain more insert records.
-    var moments = materia.tooling.casting.CastHandling.moments(d);
-    var inverse = F.inverse(d.setup.sourceToMold), mold = moments.centerOfMassMoldMm;
-    var center = F.transformPoint(inverse, mold.x, mold.y, mold.z);
-    var source = CastingMoldPlanner.box(envelope.width,
+    final moments = materia.tooling.casting.CastHandling.moments(d);
+    final inverse = F.inverse(d.setup.sourceToMold);
+    final mold = moments.centerOfMassMoldMm;
+    final center = F.transformPoint(inverse, mold.x, mold.y, mold.z);
+    final source = CastingMoldPlanner.box(envelope.width,
       envelope.depth,
       envelope.height,
       F.compose(inverse, F.translation(envelope.x + envelope.width / 2, envelope.y + envelope.depth / 2, envelope.z)));
-    var result:Array<CastabilityProposal> = [];
+    final result:Array<CastabilityProposal> = [];
     for (location in materia.casting.InsertAnchorage.InsertAnchorSelection.liftingPositions(source, center, count)) {
-      var x = location.x, y = location.y;
-      var point = F.transformPoint(d.setup.sourceToMold, x, y, location.z);
-      var proposal:CastabilityProposal = {
+      final x = location.x;
+      final y = location.y;
+      final point = F.transformPoint(d.setup.sourceToMold, x, y, location.z);
+      final proposal:CastabilityProposal = {
         id: "proposal",
         rule: "process.level1.lifting-points",
         sourceIds: [d.input.id],
@@ -734,7 +749,7 @@ class CastabilityAnalysis {
         sourceParameterId: null,
         proposedValue: null
       };
-      var digest = ToolingCodec.digest(proposal);
+      final digest = ToolingCodec.digest(proposal);
       result.push({
         id: "proposal-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(24)),
         rule: proposal.rule,
@@ -758,24 +773,24 @@ class CastabilityAnalysis {
    * Unsupported mappings never become guessed source edits.
    */
   public static function apply(document:ToolingDocument, proposal:CastabilityProposal):ToolingDocument {
-    var available = sourceReview(document).proposals.filter(p -> p.id == proposal.id
+    final available = sourceReview(document).proposals.filter(p -> p.id == proposal.id
       && ToolingCodec.canonical(p) == ToolingCodec.canonical(proposal));
     if (available.length != 1 || proposal.sourceParameterId == null
       || proposal.proposedValue == null) {
       throw "Unmapped or stale source proposal";
     }
-    var d = ToolingCodec.copy(document);
-    var inserts = d.input.inserts.filter(i -> proposal.sourceParameterId
+    final d = ToolingCodec.copy(document);
+    final inserts = d.input.inserts.filter(i -> proposal.sourceParameterId
       == "input.inserts." + i.id + ".body.solid.width");
-    var proposedValue = proposal.proposedValue;
+    final proposedValue = proposal.proposedValue;
     if (proposedValue == null) throw "Unsupported accepted source parameter";
     if (inserts.length != 1 || proposedValue <= 0) throw "Unsupported accepted source parameter";
-    var insert = inserts[0];
-    var dimensions = InsertBodies.box(insert.body, insert.id);
-    var nextBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(proposedValue,
+    final insert = inserts[0];
+    final dimensions = InsertBodies.box(insert.body, insert.id);
+    final nextBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(proposedValue,
       dimensions.depth,
       dimensions.height));
-    var nextInserts = [for (item in d.input.inserts) item.id == insert.id ? {
+    final nextInserts = [for (item in d.input.inserts) item.id == insert.id ? {
       id: item.id,
       body: nextBody,
       holes: item.holes,
@@ -789,7 +804,7 @@ class CastabilityAnalysis {
       positionTolerance: item.positionTolerance,
       finish: item.finish
     } : item];
-    var nextFeatures = [for (feature in d.input.features) feature.owner == insert.id ? {
+    final nextFeatures = [for (feature in d.input.features) feature.owner == insert.id ? {
       id: feature.id,
       kind: feature.kind,
       geometry: {
@@ -802,7 +817,7 @@ class CastabilityAnalysis {
       owner: feature.owner,
       adjustable: feature.adjustable
     } : feature];
-    var nextInput:materia.tooling.casting.CastingToolingInput = {
+    final nextInput:materia.tooling.casting.CastingToolingInput = {
       id: d.input.id,
       revision: d.input.revision + 1,
       lengthUnit: d.input.lengthUnit,
@@ -816,7 +831,7 @@ class CastabilityAnalysis {
       liftingPoints: d.input.liftingPoints
     };
     materia.casting.CastingCavities.derive(nextInput.envelope, nextInput.features);
-    var nextSetup:materia.tooling.casting.CastingSetup = {
+    final nextSetup:materia.tooling.casting.CastingSetup = {
       id: d.setup.id,
       revision: d.setup.revision + 1,
       sourceFingerprint: ToolingCodec.inputFingerprint(nextInput),

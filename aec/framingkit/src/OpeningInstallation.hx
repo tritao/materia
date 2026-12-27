@@ -58,17 +58,21 @@ class OpeningInstallation {
     final out:Array<InstallationPart> = [];
     if (o.bracketPitch == 0) return out;
     final error = problem(w, o);
-    if (error != null) throw new Exception(error);
+    if (error != null) throw Exception(error);
     final a = w.assembly;
-    final start = o.along - w.startTrim, end = start + o.width;
+    final start = o.along - w.startTrim;
+    final end = start + o.width;
     final gap = o.installationGap * 1.0;
-    final front = o.exteriorReveal(a.thickness), back = front + o.depthIn(a.thickness);
-    final core = a.exteriorFinish, inner = core + a.coreThickness;
+    final front = o.exteriorReveal(a.thickness);
+    final back = front + o.depthIn(a.thickness);
+    final core = a.exteriorFinish;
+    final inner = core + a.coreThickness;
     final mid = (Math.max(front, core) + Math.min(back, inner)) / 2;
-    final base = o.cutBase(), head = 1.0 * o.sill + o.height;
+    final base = o.cutBase();
+    final head = 1.0 * o.sill + o.height;
     function add(role:String, key:String, material:String, plan:Bool, at:Float, length:Float,
         outline:Array<Array<Float>>):Void {
-      out.push(new InstallationPart('installation/${o.id}/$role/$key', role, material, plan, at, length, outline));
+      out.push(InstallationPart('installation/${o.id}/$role/$key', role, material, plan, at, length, outline));
     }
     function strip(role:String, material:String, low:Float, high:Float):Void {
       for (side in ["start", "end"]) {
@@ -148,7 +152,7 @@ class OpeningInstallation {
   }
 
   public static function csv(building:Building):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.append("storey,wall,opening,part,role,material,axis,station_mm,length_mm,volume_mm3,status\n");
     for (level in building.storeys) {
       for (w in level.walls) {

@@ -11,14 +11,9 @@ import haxeon.ui.widgets.collections.TreeView;
 
 /** Space belongs to the focused tree, not to the application's global shortcuts. */
 struct HierarchyTreeView implements View {
-  final tree:TreeView;
-  final toggle:() -> Void;
-  public function new(tree:TreeView, toggle:() -> Void) {
-    this.tree = tree;
-    this.toggle = toggle;
-  }
+  public function new(final tree:TreeView, final toggle:() -> Void) {}
   public function build(context:BuildContext):ViewRoot {
-    return new RootModifier().on(UiEventKind.KeyDown,
+    return RootModifier().on(UiEventKind.KeyDown,
       event -> handleKey(event, toggle)).on(UiEventKind.KeyRepeat,
       event -> {
         if (event.key == UiKey.Space && event.modifiers.isEmpty()) {

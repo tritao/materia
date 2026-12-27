@@ -40,8 +40,8 @@ class SheetStrokeSmoke {
   }
   public static function run():Int {
     checks = 0;
-    var setup = new ProcessBendRule(new ProcessTooling("acute", "v12", 0.5, Math.PI / 6, 12, Math.PI / 6, 0.5));
-    var stock = new SheetMaterial("stroke-steel",
+    final setup = ProcessBendRule(ProcessTooling("acute", "v12", 0.5, Math.PI / 6, 12, Math.PI / 6, 0.5));
+    final stock = SheetMaterial("stroke-steel",
       1.5, SheetDemoParts.kFactorsA(), setup, {uts: 400, yield: 250, youngs: 205000});
     for (sheet in [
       SheetDemoParts.p1(stock),
@@ -50,11 +50,11 @@ class SheetStrokeSmoke {
       SheetDemoParts.p4(stock),
       SheetDemoParts.p5(stock)
     ]) {
-      var developed = sheet.evaluate(sheet.flat());
-      var folded = sheet.evaluate(sheet.folded());
+      final developed = sheet.evaluate(sheet.flat());
+      final folded = sheet.evaluate(sheet.folded());
       check(sheet.material == stock, "manufacturing part owns explicitly selected stock");
       for (bend in sheet.bends()) {
-        var process = setup.predict(stock, bend.angle, bend.edgeA.span.length());
+        final process = setup.predict(stock, bend.angle, bend.edgeA.span.length());
         near(bend.radius, process.innerRadius, "manufacturing radius comes from selected process");
         near(developed.bend(bend.id).allowance,
           Math.abs(bend.angle) * (process.innerRadius + 0.38 * stock.thickness),
@@ -63,21 +63,22 @@ class SheetStrokeSmoke {
       }
     }
     for (sign in [1.0, -1.0]) {
-      var sheetPart = new SheetBuilder(stock), sheet = sheetPart.sheet;
-      var base = sheetPart.wall(WallOutline.rectangle(60, 100));
+      final sheetPart = SheetBuilder(stock);
+      final sheet = sheetPart.sheet;
+      final base = sheetPart.wall(WallOutline.rectangle(60, 100));
       sheetPart.flange(base, 1, 40, sign * Math.PI / 2, stock.defaultRadius(sign * Math.PI / 2));
       sheetPart.flange(base, 3, 40, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
-      var bend = sheet.bends()[0];
-      var second = sheet.bends()[1];
-      var process = setup.predict(stock, bend.angle, 100);
+      final bend = sheet.bends()[0];
+      final second = sheet.bends()[1];
+      final process = setup.predict(stock, bend.angle, 100);
       check(Math.abs(process.loadedAngle) > Math.abs(bend.angle), "physical springback needs overbend");
-      var flat = new SheetState().set(bend.id, 0).set(second.id, 0);
-      var length = sheet.evaluate(flat).bend(bend.id).allowance;
+      final flat = SheetState().set(bend.id, 0).set(second.id, 0);
+      final length = sheet.evaluate(flat).bend(bend.id).allowance;
       sheet.checkStroke(bend.id, process);
       for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) {
-        var state = new SheetState().set(bend.id, process.loadedAngle * fraction).set(second.id, second.angle);
-        var evaluation = sheet.evaluate(state);
-        var zone = evaluation.bend(bend.id);
+        final state = SheetState().set(bend.id, process.loadedAngle * fraction).set(second.id, second.angle);
+        final evaluation = sheet.evaluate(state);
+        final zone = evaluation.bend(bend.id);
         near(zone.allowance, length, "stroke conserves neutral length");
         near(zone.angle, process.loadedAngle * fraction, "stroke evaluates its measured angle");
         near(evaluation.bend(second.id).angle, second.angle, "other bend keeps its design angle");
@@ -87,9 +88,9 @@ class SheetStrokeSmoke {
             "loaded inner radius agrees with process");
         }
       }
-      var otherOverbend = new SheetState().set(bend.id, 0).set(second.id, second.angle * 1.01);
-      var actual = otherOverbend.copy().set(bend.id, process.loadedAngle);
-      var manufactured = sheet.evaluate(actual);
+      final otherOverbend = SheetState().set(bend.id, 0).set(second.id, second.angle * 1.01);
+      final actual = otherOverbend.copy().set(bend.id, process.loadedAngle);
+      final manufactured = sheet.evaluate(actual);
       near(manufactured.bend(second.id).angle, second.angle * 1.01, "actual prior bend can exceed its design target");
       near(manufactured.bend(bend.id).allowance, length, "actual angles preserve the blank");
       near(manufactured.bend(bend.id).curvedInnerRadius(),
@@ -97,22 +98,25 @@ class SheetStrokeSmoke {
         "actual loaded radius uses fixed neutral length");
       otherOverbend.set(second.id, 0);
       near(actual.angle(second.id), second.angle * 1.01, "a copied state owns its angle snapshot");
-      var fullTurn = flat.copy().set(bend.id, 2 * Math.PI);
+      final fullTurn = flat.copy().set(bend.id, 2 * Math.PI);
       diagnosis("sheet.angle-full-turn", () -> {
         sheet.evaluate(fullTurn);
       });
       diagnosis("sheet.invalid-state", () -> {
-        sheet.evaluate(new SheetState());
+        sheet.evaluate(SheetState());
       });
-      var unknown = flat.copy().set(9999, 0);
+      final unknown = flat.copy().set(9999, 0);
       diagnosis("sheet.missing-bend", () -> {
         sheet.evaluate(unknown);
       });
-      var reversed = flat.copy().set(bend.id, -bend.angle / 2);
+      final reversed = flat.copy().set(bend.id, -bend.angle / 2);
       near(sheet.evaluate(reversed).bend(bend.id).angle,
         -bend.angle / 2,
         "actual geometry records a bend in the wrong direction");
-      var t = process.targetAngle, l = process.loadedAngle, r = process.innerRadius, lr = process.loadedRadius;
+      final t = process.targetAngle;
+      final l = process.loadedAngle;
+      final r = process.innerRadius;
+      final lr = process.loadedRadius;
       diagnosis("sheet.stroke-nonfinite", () -> {
         sheet.checkStroke(bend.id, altered(process, t, Math.NaN, r, lr));
       });
@@ -140,11 +144,12 @@ class SheetStrokeSmoke {
       near(sheet.bend(bend.id).angle, sign * Math.PI / 2, "stroke leaves authored target intact");
       near(sheet.evaluate(flat).bend(bend.id).allowance, length, "stroke leaves developed blank intact");
     }
-    var sharpStock = new SheetMaterial("sharp-state", 1, new KFactorTable([0], [0.5]), null);
-    var sharpPart = new SheetBuilder(sharpStock), sharp = sharpPart.sheet;
-    var sharpBase = sharpPart.wall(WallOutline.rectangle(60, 100));
+    final sharpStock = SheetMaterial("sharp-state", 1, KFactorTable([0], [0.5]), null);
+    final sharpPart = SheetBuilder(sharpStock);
+    final sharp = sharpPart.sheet;
+    final sharpBase = sharpPart.wall(WallOutline.rectangle(60, 100));
     sharpPart.flange(sharpBase, 1, 40, Math.PI / 2, 0);
-    var negativeRadius = sharp.folded().set(sharp.bends()[0].id, Math.PI * 0.6);
+    final negativeRadius = sharp.folded().set(sharp.bends()[0].id, Math.PI * 0.6);
     diagnosis("sheet.negative-inner-radius", () -> {
       sharp.evaluate(negativeRadius);
     });

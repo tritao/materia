@@ -36,7 +36,7 @@ struct DeliveredOffer {
     final freight = (offer.freight ?? 0) / perEuro + shipping + charges;
     // Customs charges duty on the goods and their freight, then VAT on all three.
     final duty = (goods + freight - charges) * (offer.duty ?? 0) / 100;
-    return new DeliveredOffer(offer, supplier, need, packs, goods, freight, duty,
+    return DeliveredOffer(offer, supplier, need, packs, goods, freight, duty,
       (goods + freight + duty) * vat / 100, old);
   }
 
@@ -83,7 +83,8 @@ struct ProductSupply {
 
   /** The best offer from any market. */
   public function chosen():Null<DeliveredOffer> {
-    final local = best(true), imported = best(false);
+    final local = best(true);
+    final imported = best(false);
     return imported != null && imported.beats(local) ? imported : local;
   }
 
@@ -129,8 +130,6 @@ interface SupplyMeasures {
 
 /** The general bill of materials applied to one design: what to buy and from whom. */
 class SupplyPlan {
-  public final catalog:SupplyCatalog;
-  public final date:DateTime;
   public final parts:Array<PartSupply> = [];
   /** Things the design has that no item buys, such as a window of another size. */
   public final uncovered:Array<String> = [];
@@ -139,15 +138,13 @@ class SupplyPlan {
   final uncoveredItems:Array<{key:String, count:Float}> = [];
   final needs:Map<String, Float> = [];
 
-  function new(catalog:SupplyCatalog, date:DateTime) {
-    this.catalog = catalog;
-    this.date = date;
-  }
+  function new(public final catalog:SupplyCatalog, public final date:DateTime) {}
 
   /** Without `measures` every amount must be fixed, as in a list of equipment. */
   public static function read(catalog:SupplyCatalog, measures:Null<SupplyMeasures>,
       date:DateTime):Result<SupplyPlan, String> {
-    final plan = new SupplyPlan(catalog, date), used:Array<String> = [];
+    final plan = SupplyPlan(catalog, date);
+    final used:Array<String> = [];
     function quantity(item:SupplyItemInput):Result<Float, String> {
       if (item.per == "fixed") return Ok(item.amount);
       final value = measures?.find(item.per);
@@ -171,10 +168,10 @@ class SupplyPlan {
         final others = [for (id in item.alternatives) try plan.supply(id, need)];
         final cover:Null<Float> = item.cover == "" ? 0.0 : measures?.find(item.cover);
         if (cover == null) return Err('"${item.name()}" covers the unknown measure ${item.cover}');
-        items.push(new ItemSupply(item, need, try plan.supply(item.product, plan.needs.get(item.product) ?? need),
+        items.push(ItemSupply(item, need, try plan.supply(item.product, plan.needs.get(item.product) ?? need),
           others, cover));
       }
-      if (items.length > 0) plan.parts.push(new PartSupply(part, items));
+      if (items.length > 0) plan.parts.push(PartSupply(part, items));
     }
     if (measures != null) {
       for (key in measures.counted()) {
@@ -196,13 +193,14 @@ class SupplyPlan {
       final entry = try deliver(offer, need);
       if (entry != null) offers.push(entry);
     }
-    return Ok(new ProductSupply(product, need, offers));
+    return Ok(ProductSupply(product, need, offers));
   }
 
   /** Null for an offer without a price. */
   internal function deliver(offer:OfferInput, need:Float, shipping:Float = 0,
       charges:Float = 0):Result<Null<DeliveredOffer>, String> {
-    final supplier = catalog.supplier(offer.supplier), quote = offer.price;
+    final supplier = catalog.supplier(offer.supplier);
+    final quote = offer.price;
     if (supplier == null || quote == null) return Ok(null);
     var old = true;
     if (offer.date != "") {
@@ -221,13 +219,13 @@ class SupplyPlan {
 
   /** Builds a reconciled quantity account for this supply plan, flagging uncovered design items as `Unresolved`. */
   public function accounting(revision:String = "", option:String = "default"):Result<QuantityAccount, String> {
-    final account = new QuantityAccount(revision, option);
+    final account = QuantityAccount(revision, option);
     for (row in parts) {
       for (entry in row.items) {
         final product = entry.supply.product;
         final basis = entry.item.per == "fixed" && product.unit == "lot" ? QuantityBasis.Lot : QuantityBasis.Ordered;
-        try account.add(new AccountedItem('${row.part.name()}/${entry.item.name()}', product.name(),
-          new MeasuredQuantity(entry.need, product.unit, basis), SupplyStatus.Supplied(product.id())));
+        try account.add(AccountedItem('${row.part.name()}/${entry.item.name()}', product.name(),
+          MeasuredQuantity(entry.need, product.unit, basis), SupplyStatus.Supplied(product.id())));
       }
     }
     for (missing in uncoveredItems) {
@@ -235,8 +233,8 @@ class SupplyPlan {
         : missing.key.endsWith("_m2") ? "m²"
         : missing.key.endsWith("_m3") ? "m³"
         : missing.key.endsWith("_kg") ? "kg" : "unit";
-      try account.add(new AccountedItem('uncovered/${missing.key}', missing.key,
-        new MeasuredQuantity(missing.count, unit, QuantityBasis.Net), SupplyStatus.Unresolved));
+      try account.add(AccountedItem('uncovered/${missing.key}', missing.key,
+        MeasuredQuantity(missing.count, unit, QuantityBasis.Net), SupplyStatus.Unresolved));
     }
     try account.verify();
     return Ok(account);
@@ -259,12 +257,16 @@ class SupplyPlan {
 
   /** One line for each product bought in sheets. A product in several parts is ordered once. */
   function sheetRows():Array<String> {
-    final result:Array<String> = [], seen:Array<String> = [];
+    final result:Array<String> = [];
+    final seen:Array<String> = [];
     for (row in parts) {
       for (entry in row.items) {
-        final best = entry.supply.chosen(), id = entry.item.product;
+        final best = entry.supply.chosen();
+        final id = entry.item.product;
         if (best == null || seen.contains(id)) continue;
-        final offer = best.offer, width = offer.width, length = offer.length;
+        final offer = best.offer;
+        final width = offer.width;
+        final length = offer.length;
         if (width == null || length == null) continue;
         seen.push(id);
         final tall = [for (other in parts) for (item in other.items) if (item.item.product == id
@@ -285,7 +287,9 @@ class SupplyPlan {
       "",
       'Prices on ${day()}, delivered where the freight is known, including ${catalog.input.vat}% VAT.'
     ];
-    var sum = 0.0, priced = 0, count = 0;
+    var sum = 0.0;
+    var priced = 0;
+    var count = 0;
     for (row in parts) {
       out.push("");
       out.push('## ${cell(row.part.name())}');
@@ -293,9 +297,12 @@ class SupplyPlan {
       out.push("| Item | Need | Product | Best offer | From | Cost | Check | Alternatives |");
       out.push("| --- | ---: | --- | --- | --- | ---: | --- | --- |");
       for (entry in row.items) {
-        final product = entry.supply.product, best = entry.supply.chosen();
+        final product = entry.supply.product;
+        final best = entry.supply.chosen();
         count++;
-        var offer = "–", from = "–", cost = "–";
+        var offer = "–";
+        var from = "–";
+        var cost = "–";
         var check = entry.supply.gap();
         if (best != null) {
           final share = best.unit() * entry.need;

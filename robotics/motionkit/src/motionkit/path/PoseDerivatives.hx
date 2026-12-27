@@ -8,21 +8,14 @@ import std.collections.ReadonlyArray;
   base frame: linear in m/m and 1/m, angular in rad/m and rad/m².
  **/
 class PoseDerivatives {
-  public final linear:ReadonlyArray<Float>;
-  public final angular:ReadonlyArray<Float>;
-  public final linearSecond:ReadonlyArray<Float>;
-  public final angularSecond:ReadonlyArray<Float>;
 
-  public function new(linear:ReadonlyArray<Float>,
-      angular:ReadonlyArray<Float>, linearSecond:ReadonlyArray<Float>, angularSecond:ReadonlyArray<Float>) {
+  public function new(public final linear:ReadonlyArray<Float>,
+      public final angular:ReadonlyArray<Float>, public final linearSecond:ReadonlyArray<Float>,
+      public final angularSecond:ReadonlyArray<Float>) {
     requireVector(linear);
     requireVector(angular);
     requireVector(linearSecond);
     requireVector(angularSecond);
-    this.linear = linear;
-    this.angular = angular;
-    this.linearSecond = linearSecond;
-    this.angularSecond = angularSecond;
   }
 
   static function requireVector(vector:ReadonlyArray<Float>):Void {
@@ -34,14 +27,14 @@ class PoseDerivatives {
 
   /** Derivatives of a translation along `geometry` with a fixed orientation. */
   public static function ofGeometry(geometry:PathPrimitive, distance:Float):PoseDerivatives {
-    var tangent = geometry.tangentAt(distance);
-    var second = geometry is CircularSegment ? geometry.secondDerivativeAt(distance) : {
+    final tangent = geometry.tangentAt(distance);
+    final second = geometry is CircularSegment ? geometry.secondDerivativeAt(distance) : {
     // Planar primitives turn in their XY plane: the second derivative is
     // the curvature along the tangent's left normal.
-    var curvature = geometry.curvatureAt(distance);
+    final curvature = geometry.curvatureAt(distance);
     [-tangent[1] * curvature, tangent[0] * curvature, 0.0];
     };
-    return new PoseDerivatives(tangent, [0.0, 0.0, 0.0], second, [0.0, 0.0, 0.0]);
+    return PoseDerivatives(tangent, [0.0, 0.0, 0.0], second, [0.0, 0.0, 0.0]);
   }
 
   /**
@@ -50,26 +43,30 @@ class PoseDerivatives {
     For primitives with no closed form, such as interpolated orientations.
    **/
   public static function numeric(primitive:PosePrimitive, distance:Float):PoseDerivatives {
-    var length = primitive.length();
-    var step = Math.min(1e-5, length / 8.0);
+    final length = primitive.length();
+    final step = Math.min(1e-5, length / 8.0);
     // Three points inside the primitive around `distance`.
-    var middle = Math.max(step, Math.min(length - step, distance));
+    final middle = Math.max(step, Math.min(length - step, distance));
     // Clamped: at a primitive's end `(length - step) + step` can round one ulp past `length`.
-    var a = primitive.waypointAt(Math.max(0.0, middle - step)).pose;
-    var b = primitive.waypointAt(middle).pose;
-    var c = primitive.waypointAt(Math.min(length, middle + step)).pose;
-    var offset = distance - middle;
-    var linear:Array<Float> = [], linearSecond:Array<Float> = [];
-    var pa = a.positionArray(), pb = b.positionArray(), pc = c.positionArray();
+    final a = primitive.waypointAt(Math.max(0.0, middle - step)).pose;
+    final b = primitive.waypointAt(middle).pose;
+    final c = primitive.waypointAt(Math.min(length, middle + step)).pose;
+    final offset = distance - middle;
+    final linear:Array<Float> = [];
+    final linearSecond:Array<Float> = [];
+    final pa = a.positionArray();
+    final pb = b.positionArray();
+    final pc = c.positionArray();
     for (axis in 0...3) {
-      var second = (pa[axis] - 2.0 * pb[axis] + pc[axis]) / (step * step);
+      final second = (pa[axis] - 2.0 * pb[axis] + pc[axis]) / (step * step);
       linear.push((pc[axis] - pa[axis]) / (2.0 * step) + second * offset);
       linearSecond.push(second);
     }
-    var before = rotationRate(a, b, step), after = rotationRate(b, c, step);
-    var angularSecond = [for (axis in 0...3)(after[axis] - before[axis]) / step];
-    var angular = [for (axis in 0...3) 0.5 * (before[axis] + after[axis]) + angularSecond[axis] * offset];
-    return new PoseDerivatives(linear, angular, linearSecond, angularSecond);
+    final before = rotationRate(a, b, step);
+    final after = rotationRate(b, c, step);
+    final angularSecond = [for (axis in 0...3)(after[axis] - before[axis]) / step];
+    final angular = [for (axis in 0...3) 0.5 * (before[axis] + after[axis]) + angularSecond[axis] * offset];
+    return PoseDerivatives(linear, angular, linearSecond, angularSecond);
   }
 
   /** Base-frame rotation vector from `from` to `to`, per unit of `step`. */
@@ -85,9 +82,9 @@ class PoseDerivatives {
       z = -z;
       w = -w;
     }
-    var sine = Math.sqrt(x * x + y * y + z * z);
+    final sine = Math.sqrt(x * x + y * y + z * z);
     if (sine < 1e-15) return [0.0, 0.0, 0.0];
-    var angle = 2.0 * Math.atan2(sine, w);
+    final angle = 2.0 * Math.atan2(sine, w);
     return [x / sine * angle / step, y / sine * angle / step, z / sine * angle / step];
   }
 }

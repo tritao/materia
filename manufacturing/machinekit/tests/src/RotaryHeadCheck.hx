@@ -18,10 +18,10 @@ class RotaryHeadCheck {
       message:String):Void if (Math.abs(value - expected) > 1e-7) throw '$message: $value, expected $expected';
 
   static function powered(head:RotaryHead):MachineAssembly {
-    var machine = new MachineAssembly();
+    final machine = MachineAssembly();
     machine.addComponent("supply",
-      new PowerSupply(machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS,
-      new machinekit.power.DcCurrent(20),
+      PowerSupply(machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS,
+      machinekit.power.DcCurrent(20),
       head.rotaryJoints.length,
       120,
       60,
@@ -29,19 +29,19 @@ class RotaryHeadCheck {
       head.regenerativePower),
       AssemblyFrames.translation(-300, 0, 0));
     machine.include("head", head);
-    var drivers:Array<String> = [];
+    final drivers:Array<String> = [];
     for (index in 0...head.rotaryJoints.length) {
-      var id = 'driver$index';
+      final id = 'driver$index';
       machine.addComponent(id,
-        new MotorDriver("GENERIC-SERVO-AMP", head.driverPhaseCurrent),
+        MotorDriver("GENERIC-SERVO-AMP", head.driverPhaseCurrent),
         AssemblyFrames.translation(-250, index * 80, 0));
       machine.connectPorts('power$index', "supply", 'power${index + 1}', id, "power");
       drivers.push(id);
     }
     head.bindDrives(machine, "head", drivers);
-    var model = new AssemblyModel();
+    final model = AssemblyModel();
     machine.addTo(model, "");
-    var actuators = model.definition().actuators;
+    final actuators = model.definition().actuators;
     if (actuators == null) throw "Head drives are missing from the assembly export";
     if (actuators.length != head.rotaryJoints.length) throw "Each head joint must have its own derived drive";
     for (actuator in actuators) {
@@ -54,26 +54,26 @@ class RotaryHeadCheck {
   }
 
   public static function run():Void {
-    var c = new CHead();
+    final c = CHead();
     powered(c);
-    var state = new AssemblyState(c.definition());
-    var zeroPin = AssemblyFrames.transformVector(state.worldConnector("outputFlange", "face"), 1, 0, 0);
+    var state = AssemblyState(c.definition());
+    final zeroPin = AssemblyFrames.transformVector(state.worldConnector("outputFlange", "face"), 1, 0, 0);
     state.setJoint("c", Math.PI / 2);
     var face = state.worldConnector("outputFlange", "face");
     near(face.z, c.flangeZero.z, "C rotation keeps flange height");
-    var pin = AssemblyFrames.transformVector(face, 1, 0, 0);
+    final pin = AssemblyFrames.transformVector(face, 1, 0, 0);
     near(pin.x, -zeroPin.y, "C rotates the locating pin X");
     near(pin.y, zeroPin.x, "C rotates the locating pin Y");
-    var ca = new CaHead();
+    final ca = CaHead();
     powered(ca);
-    state = new AssemblyState(ca.definition());
+    state = AssemblyState(ca.definition());
     state.setJoint("a", Math.PI / 4);
     state.setJoint("c", Math.PI / 2);
     face = state.worldConnector("outputFlange", "face");
     near(face.x, RotaryHead.A_REACH / Math.sqrt(2), "C carries the tilted flange X");
     near(face.y, 0, "C carries the tilted flange Y");
     near(face.z, RotaryHead.A_AXIS + RotaryHead.A_REACH / Math.sqrt(2), "A pivots around its shaft");
-    var normal = AssemblyFrames.transformVector(face, 0, 1, 0);
+    final normal = AssemblyFrames.transformVector(face, 0, 1, 0);
     near(normal.x, 1 / Math.sqrt(2), "CA flange normal X");
     near(normal.y, 0, "CA flange normal Y");
     near(normal.z, 1 / Math.sqrt(2), "CA flange normal Z");
@@ -83,9 +83,9 @@ class RotaryHeadCheck {
   }
 
   static function integratedHeads():Void {
-    var plain = new Gantry(new GantrySpec(300, 300, 150));
+    final plain = Gantry(GantrySpec(300, 300, 150));
     for (selection in [GantryHead.C, GantryHead.CA]) {
-      var gantry = new Gantry(new GantrySpec(300,
+      final gantry = Gantry(GantrySpec(300,
         300,
         150,
         null,
@@ -100,16 +100,16 @@ class RotaryHeadCheck {
         selection,
         0.5,
         machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS));
-      var head = gantry.head;
+      final head = gantry.head;
       if (head == null || head.hasTilt != (selection == GantryHead.CA)) throw "GantrySpec selects its rotary head";
-      var flange = gantry.connector("toolFlange");
+      final flange = gantry.connector("toolFlange");
       if (flange.instanceId != "head/outputFlange"
         || flange.connectorName != "face") {
         throw "The tool must use the head's output flange";
       }
-      var model = new AssemblyModel();
+      final model = AssemblyModel();
       gantry.addTo(model, "");
-      var definition = model.definition();
+      final definition = model.definition();
       if (definition.actuators == null || definition.actuators.length
         != 4 + head.rotaryJoints.length) {
         throw "The rotary head and every translational motor need a cabinet drive";
@@ -120,8 +120,8 @@ class RotaryHeadCheck {
           throw "Integrated head limits come from its drive ratings";
         }
       }
-      var state = new AssemblyState(definition);
-      var zero = state.worldConnector("head/outputFlange", "face");
+      final state = AssemblyState(definition);
+      final zero = state.worldConnector("head/outputFlange", "face");
       near(zero.z, plain.flangeZero.z, "Frame elevation preserves the tool's nominal Z envelope");
       for (x in [0.0, 300.0]) {
         for (y in [0.0, 300.0]) {
@@ -131,27 +131,27 @@ class RotaryHeadCheck {
             state.setJoint("z", z);
             state.setJoint("head/c", Math.PI / 2);
             if (head.hasTilt) state.setJoint("head/a", Math.PI / 4);
-            var face = state.worldConnector("head/outputFlange", "face");
+            final face = state.worldConnector("head/outputFlange", "face");
             near(face.z,
               zero.z - z + (head.hasTilt ? RotaryHead.A_REACH * (1 - 1 / Math.sqrt(2)) : 0),
               "XYZ carries the rotating tool in Z");
-            var origin = state.worldPose("head/mount");
+            final origin = state.worldPose("head/mount");
             near(origin.x, x, "X carries the complete head");
             near(origin.y, gantry.flangeZero.y + y, "Y carries the complete head");
           }
         }
       }
       headClearance(gantry, state);
-      var report = gantry.check();
+      final report = gantry.check();
       report.throwIfErrors();
     }
   }
 
   /** Solid checks at XYZ corners and both rotary cable limits. */
   static function headClearance(gantry:Gantry, state:AssemblyState):Void {
-    var head:RotaryHead = gantry.head ?? throw new Exception("Missing head");
-    var parts = new PosedParts();
-    var carriers = [
+    final head:RotaryHead = gantry.head ?? throw Exception("Missing head");
+    final parts = PosedParts();
+    final carriers = [
       "frameFront",
       "frameBack",
       "frameLeft",
@@ -163,7 +163,7 @@ class RotaryHeadCheck {
       "xCarriage",
       "zCarriage"
     ];
-    var moving = [for (member in gantry.components()) if (member.id.startsWith("head/")) member];
+    final moving = [for (member in gantry.components()) if (member.id.startsWith("head/")) member];
     defer parts.close();
     for (x in [0.0, 300.0]) {
       for (y in [0.0, 300.0]) {
@@ -177,7 +177,7 @@ class RotaryHeadCheck {
               if (head.hasTilt) state.setJoint("head/a", a);
               for (member in moving) {
                 for (id in carriers) {
-                  var overlap = parts.overlap(member.component,
+                  final overlap = parts.overlap(member.component,
                     state.worldPose(member.id),
                     gantry.component(id),
                     state.worldPose(id));
@@ -192,14 +192,14 @@ class RotaryHeadCheck {
   }
 
   static function stopGeometry(head:CaHead):Void {
-    var a = head.rotaryJoints[1];
+    final a = head.rotaryJoints[1];
     if (a.hardStop == null || a.hardStop <= a.upper) throw "Cable-limited A travel needs clearance before its stop";
-    var hardStop:Float = a.hardStop;
-    var definition = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(head.definition()));
+    final hardStop:Float = a.hardStop;
+    final definition = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(head.definition()));
     for (i in 0...definition.joints.length) {
-      var joint = definition.joints[i];
+      final joint = definition.joints[i];
       if (joint.id == "a") {
-        var l = joint.limits;
+        final l = joint.limits;
         definition.joints[i] = {
           id: joint.id,
           type: joint.type,
@@ -232,16 +232,17 @@ class RotaryHeadCheck {
         };
       }
     }
-    var state = new AssemblyState(definition), parts = new PosedParts();
+    final state = AssemblyState(definition);
+    final parts = PosedParts();
     defer parts.close();
     for (side in [-1, 1]) {
       for (outside in [false, true]) {
         state.setJoint("a", side * (outside ? hardStop + 0.02 : a.upper));
-        var flange = parts.posed(head.flange, state.worldPose("outputFlange"));
-        var id = side > 0 ? "aStopNegative" : "aStopPositive";
-        var stop = parts.posed(head.component(id), state.worldPose(id));
-        var common = flange.intersect(stop);
-        var overlap = common.volume();
+        final flange = parts.posed(head.flange, state.worldPose("outputFlange"));
+        final id = side > 0 ? "aStopNegative" : "aStopPositive";
+        final stop = parts.posed(head.component(id), state.worldPose(id));
+        final common = flange.intersect(stop);
+        final overlap = common.volume();
         common.close();
         flange.close();
         stop.close();

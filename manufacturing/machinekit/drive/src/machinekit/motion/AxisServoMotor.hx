@@ -16,9 +16,9 @@ import materia.assembly.AssemblyFrames;
  * The rotating steel shaft is a separate part on the driven joint. */
 class AxisServoMotor extends ServoMotor {
   final source:ServoMotor;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public function new(designation:String) {
-    var selected = ServoMotor.model(designation);
+    final selected = ServoMotor.model(designation);
     if (selected.mounting() == null) throw 'Axis servo needs a declared flange: ' + designation;
     super(selected.rating, selected.ratingsBasis);
     source = selected;
@@ -26,7 +26,8 @@ class AxisServoMotor extends ServoMotor {
   override public function mounting():Null<MotorFlange> return source.mounting();
   /** The flange is another model of the selected motor, not a separate purchase. */
   override function get_bom():BomItem {
-    var item = super.get_bom(), purchased = source.bom;
+    final item = super.get_bom();
+    final purchased = source.bom;
     return {
       partNumber: item.partNumber,
       description: item.description,
@@ -48,7 +49,7 @@ class AxisServoMotor extends ServoMotor {
   }
   /** The selected motor's body with this flange and pilot added in front of its face. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var motor = source.record(b, detail);
+    final motor = source.record(b, detail);
     if (motor == null) throw 'Axis servo lost its mounting interface';
     return withInterface(b, motor);
   }
@@ -61,28 +62,29 @@ class AxisServoMotor extends ServoMotor {
    * flange along -Z), and the pilot turned round the shaft clearance.
    */
   function withInterface(b:DocumentBuilder, body:Feature):Feature {
-    var face = source.mounting();
+    final face = source.mounting();
     if (face == null) throw 'Axis servo lost its mounting interface';
-    var t = face.flangeThickness, w = face.face / 2;
-    var front = AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
-    var flange = b.label(b.holes(b.label(b.boxBetween(-w, w, -w, w, -t, 0), "Mounting flange"),
+    final t = face.flangeThickness;
+    final w = face.face / 2;
+    final front = AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
+    final flange = b.label(b.holes(b.label(b.boxBetween(-w, w, -w, w, -t, 0), "Mounting flange"),
       MountingHoles.placed(MountingHoles.clearance([for (hole in face.holes) {x: hole.x, y: -hole.y}],
       face.holeDiameter, t, "mount"), front)),
       "Mounting flange holes");
-    var pilot = b.label(new Outline((rating.shaftDiameter + 0.2) / 2, 0).line(face.pilotDiameter / 2, 0)
+    final pilot = b.label(Outline((rating.shaftDiameter + 0.2) / 2, 0).line(face.pilotDiameter / 2, 0)
       .line(face.pilotDiameter / 2, face.pilotHeight).line((rating.shaftDiameter + 0.2) / 2,
       face.pilotHeight).close().turned(b), "Pilot");
     return b.label(b.unionAll([body, flange, pilot]), "Motor with mounting interface");
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.axis-servo-motor",
+    return recipe.get(() -> ComponentType("machinekit.motion.axis-servo-motor",
       [P.choice("designation", [for (row in ServoMotor.ratings()) row.designation], "GENERIC-HV-SERVO-750W")],
-      v -> new AxisServoMotor(v.token("designation"))).numbered(ServoMotor.partNumberFor)
+      v -> AxisServoMotor(v.token("designation"))).numbered(ServoMotor.partNumberFor)
       .procured(ServoMotor.procurementFor).requiring(ServoMotor.requirementsFor));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function values():ComponentValues return new ComponentValues().setToken("designation",
+  override public function values():ComponentValues return ComponentValues().setToken("designation",
     source.rating.designation).setToken("material",
     materialSpec());
 }

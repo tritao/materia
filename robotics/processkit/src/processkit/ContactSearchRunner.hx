@@ -9,9 +9,7 @@ import std.Int64;
 
 /** Executes one prepared arc-off probe through the arm's exclusive servo owner. */
 class ContactSearchRunner {
-  public final servo:ServoSession;
   public final search:ContactSearch;
-  public final sensor:String;
   public private(set) var stopped:Bool = false;
   var sequence = 0;
   var previous:Null<Int64> = null;
@@ -20,8 +18,8 @@ class ContactSearchRunner {
   final sourceClock:String;
 
   /** A fresh servo session takes over after the caller approaches the CAD region with arc and wire off. */
-  public function new(servo:ServoSession,
-      sensor:String,
+  public function new(public final servo:ServoSession,
+      public final sensor:String,
       direction:Vec3,
       distance:Float,
       speed:Float,
@@ -38,13 +36,11 @@ class ContactSearchRunner {
       throw "Contact search runner needs a servo owner and the torch sensor";
     }
     if (servo.robot.snapshot().trajectoryActive) throw "Contact search cannot take over an active motion program";
-    this.servo = servo;
-    this.sensor = sensor;
     this.mappings = mappings;
-    var snapshot = servo.robot.snapshot();
+    final snapshot = servo.robot.snapshot();
     sourceClock = snapshot.sourceClockId;
-    var joints = [for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)];
-    search = new ContactSearch(servo.manipulator.tcpPose(joints).translation(),
+    final joints = [for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)];
+    search = ContactSearch(servo.manipulator.tcpPose(joints).translation(),
       direction,
       distance,
       speed,
@@ -60,24 +56,24 @@ class ContactSearchRunner {
   /** Contact is captured before braking from measured FK, rather than the stopping setpoint. */
   public function update():Void {
     if (stopped) return;
-    var snapshot = servo.robot.snapshot();
-    var now = snapshot.sourceTimestampNs;
+    final snapshot = servo.robot.snapshot();
+    final now = snapshot.sourceTimestampNs;
     if (snapshot.sourceClockId == sourceClock && previous != null && now == previous) return;
     previous = now;
     try {
       if (snapshot.sourceClockId != sourceClock) throw "Contact search joint clock changed epoch";
-      var joints = [for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)];
-      var point = servo.manipulator.tcpPose(joints).translation();
+      final joints = [for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)];
+      final point = servo.manipulator.tcpPose(joints).translation();
       var frame:Null<SensorFrame> = null;
       for (index in 0...snapshot.sensors.length) {
-        var candidate = snapshot.sensors.get(index);
+        final candidate = snapshot.sensors.get(index);
         if (candidate.sensorId == sensor) frame = candidate;
       }
       search.observe(now, snapshot.sourceClockId, point, frame, mappings);
       if (search.running()) {
-        var velocity = search.velocity();
+        final velocity = search.velocity();
         sequence++;
-        var rejected = servo.command(new Twist6(velocity.x, velocity.y, velocity.z, 0, 0, 0),
+        final rejected = servo.command(Twist6(velocity.x, velocity.y, velocity.z, 0, 0, 0),
           sequence,
           now + search.maxAgeNs);
         if (rejected != null) throw 'Contact search servo command rejected: $rejected';
@@ -86,9 +82,9 @@ class ContactSearchRunner {
       }
       if (!search.running() && stopDeadline == null) {
         var brakeSeconds = 0.0;
-        var indices = servo.manipulator.jointIndices();
+        final indices = servo.manipulator.jointIndices();
         for (joint in 0...indices.length) {
-          var acceleration = servo.manipulator.group.limitsOf(joint).maxAcceleration;
+          final acceleration = servo.manipulator.group.limitsOf(joint).maxAcceleration;
           if (acceleration != null && Math.isFinite(acceleration)
             && acceleration > 0) {
             brakeSeconds = Math.max(brakeSeconds,
@@ -101,7 +97,7 @@ class ContactSearchRunner {
         && now > stopDeadline) {
         throw "Contact search did not reach observed rest within its braking bound";
       }
-      var tick = servo.update();
+      final tick = servo.update();
       var observedRest = !snapshot.trajectoryActive;
       for (index in servo.manipulator.jointIndices()) {
         if (Math.abs(snapshot.velocities.get(index))

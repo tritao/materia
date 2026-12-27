@@ -83,14 +83,16 @@ class SheetPlanValidator {
         source,
         customMaterials);
     }
-    final messages:Array<String> = [], regions:Array<SheetCutRegion> = [], cutLines:Array<SheetCutLine> = [];
-    var kerfLossAreaMm2 = 0.0,
-      marginWasteAreaMm2 = 0.0,
-      discardedAreaMm2 = 0.0,
-      retainedAreaMm2 = 0.0,
-      partAreaMm2 = 0.0,
-      sourceAreaMm2 = 0.0,
-      areaBalanceErrorMm2 = 0.0;
+    final messages:Array<String> = [];
+    final regions:Array<SheetCutRegion> = [];
+    final cutLines:Array<SheetCutLine> = [];
+    var kerfLossAreaMm2 = 0.0;
+    var marginWasteAreaMm2 = 0.0;
+    var discardedAreaMm2 = 0.0;
+    var retainedAreaMm2 = 0.0;
+    var partAreaMm2 = 0.0;
+    var sourceAreaMm2 = 0.0;
+    var areaBalanceErrorMm2 = 0.0;
     function makeResult(msgs:Array<String>):SheetPlanValidation return {
       valid: msgs.length == 0,
       messages: msgs,
@@ -114,7 +116,8 @@ class SheetPlanValidator {
       customMaterials)) {
       messages.push("Sheet stock specification has an invalid identity or material");
     }
-    var planScale = 1.0, stockScale = 1.0;
+    var planScale = 1.0;
+    var stockScale = 1.0;
     try planScale = LengthUnit.metresPerUnit(plan.lengthUnit)
       * 1000 catch (_:Exception) messages.push('Unsupported cut-plan length unit "${plan.lengthUnit}"');
     try stockScale = LengthUnit.metresPerUnit(stock.lengthUnit)
@@ -138,13 +141,13 @@ class SheetPlanValidator {
       messages.push("Kerf and edge margin must be finite and non-negative");
     }
 
-    final requirementsById:Map<String, SheetPartRequirement> = new Map();
+    final requirementsById:Map<String, SheetPartRequirement> = Map();
     for (requirement in requirements) {
       if (!validRequirement(requirement, messages, customMaterials)) continue;
       if (requirementsById.exists(requirement.id)) messages.push('Duplicate requirement "${requirement.id}"');
       else requirementsById.set(requirement.id, requirement);
     }
-    final refsSeen:Map<String, Bool> = new Map();
+    final refsSeen:Map<String, Bool> = Map();
     if (plan.requirements.length
       != requirements.length) {
       messages.push("Cut plan requirement references do not match the current requirements");
@@ -166,7 +169,8 @@ class SheetPlanValidator {
         messages.push('Cut plan does not reference requirement "${requirement.id}"');
     }
 
-    var widthMm = stock.width * stockScale, heightMm = stock.height * stockScale;
+    var widthMm = stock.width * stockScale;
+    var heightMm = stock.height * stockScale;
     var thicknessMm = stock.thickness * stockScale;
     if (source != null) {
       if (source.stockSpecId != stock.id || source.materialId
@@ -185,18 +189,19 @@ class SheetPlanValidator {
       } catch (_:Exception) messages.push("Physical sheet has an unsupported length unit");
     }
     sourceAreaMm2 = widthMm * heightMm;
-    final kerfMm = plan.kerf * planScale, marginMm = plan.edgeMargin * planScale;
+    final kerfMm = plan.kerf * planScale;
+    final marginMm = plan.edgeMargin * planScale;
     if (!positiveFinite(widthMm) || !positiveFinite(heightMm) || marginMm * 2 >= widthMm || marginMm * 2 >= heightMm) {
       messages.push("Edge margins leave no usable sheet area");
       return makeResult(messages);
     }
-    final root:Rect = new Rect(x: marginMm, y: marginMm, width: widthMm - 2 * marginMm,
+    final root:Rect = Rect(x: marginMm, y: marginMm, width: widthMm - 2 * marginMm,
       height: heightMm - 2 * marginMm);
     marginWasteAreaMm2 = sourceAreaMm2 - root.width * root.height;
 
-    final active:Map<String, Rect> = new Map();
-    final allRegionIds:Map<String, Bool> = new Map();
-    final cutIds:Map<String, Bool> = new Map();
+    final active:Map<String, Rect> = Map();
+    final allRegionIds:Map<String, Bool> = Map();
+    final cutIds:Map<String, Bool> = Map();
     active.set("stock", root);
     allRegionIds.set("stock", true);
     for (cut in plan.cuts) {
@@ -227,7 +232,9 @@ class SheetPlanValidator {
         messages.push('Cut "${cut.id}" and its kerf do not fit inside region "${cut.regionId}"');
         continue;
       }
-      var first:Rect, second:Rect, cutLength:Float;
+      var first:Rect;
+      var second:Rect;
+      var cutLength:Float;
       if (cut.axis == "vertical") {
         first = parent with {width: split};
         second = parent with {x: parent.x + split + kerfMm, width: parent.width - split - kerfMm};
@@ -263,7 +270,8 @@ class SheetPlanValidator {
       kerfLossAreaMm2 += kerfMm * cutLength;
     }
 
-    final placementIds:Map<String, Bool> = new Map(), regionPlacements:Map<String, SheetPartPlacement> = new Map();
+    final placementIds:Map<String, Bool> = Map();
+    final regionPlacements:Map<String, SheetPartPlacement> = Map();
     final rectangles:Array<{placement:SheetPartPlacement, rect:Rect}> = [];
     for (placement in plan.placements) {
       if (placement == null || !validText(placement.id)
@@ -310,7 +318,8 @@ class SheetPlanValidator {
         : requirement.blankWidth - requirement.widthToleranceMinus) * reqScale;
       final maxHeight = (placement.rotation == 0 ? requirement.blankHeight + requirement.heightTolerancePlus
         : requirement.blankWidth + requirement.widthTolerancePlus) * reqScale;
-      final placedWidth = placement.width * planScale, placedHeight = placement.height * planScale;
+      final placedWidth = placement.width * planScale;
+      final placedHeight = placement.height * planScale;
       if (placedWidth < minWidth - COORDINATE_TOLERANCE_MM
         || placedWidth > maxWidth + COORDINATE_TOLERANCE_MM || placedHeight < minHeight - COORDINATE_TOLERANCE_MM
         || placedHeight > maxHeight + COORDINATE_TOLERANCE_MM) {
@@ -319,7 +328,7 @@ class SheetPlanValidator {
       // Keep expected values referenced here so NaN requirements cannot silently validate.
       if (!positiveFinite(expectedWidth) || !positiveFinite(expectedHeight))
         messages.push('Requirement "${requirement.id}" blank dimensions are invalid');
-      final rect:Rect = new Rect(x: placement.x * planScale,
+      final rect:Rect = Rect(x: placement.x * planScale,
         y: placement.y * planScale, width: placedWidth, height: placedHeight);
       if (rect.x < root.x - COORDINATE_TOLERANCE_MM || rect.y < root.y - COORDINATE_TOLERANCE_MM || rect.x + rect.width
         > root.x + root.width + COORDINATE_TOLERANCE_MM || rect.y + rect.height > root.y + root.height
@@ -334,12 +343,13 @@ class SheetPlanValidator {
     }
     for (i in 0...rectangles.length) {
       for (j in (i + 1)...rectangles.length) {
-        final a = rectangles[i], b = rectangles[j];
+        final a = rectangles[i];
+        final b = rectangles[j];
         if (overlaps(a.rect, b.rect)) messages.push('Placements "${a.placement.id}" and "${b.placement.id}" overlap');
       }
     }
 
-    final retainedIds:Map<String, Bool> = new Map();
+    final retainedIds:Map<String, Bool> = Map();
     for (id in plan.retainedRegionIds) {
       if (!validText(id) || retainedIds.exists(id)) messages.push("Cut plan has a missing or duplicate remnant region");
       else retainedIds.set(id, true);
@@ -347,7 +357,8 @@ class SheetPlanValidator {
     }
     var unretainedArea = 0.0;
     for (id => rect in active) {
-      final placement = regionPlacements.get(id), retained = retainedIds.exists(id);
+      final placement = regionPlacements.get(id);
+      final retained = retainedIds.exists(id);
       if (placement != null) {
         if (retained) messages.push('Placed part region "$id" cannot also be marked as a remnant');
         if (Math.abs(rect.x - placement.x * planScale) > COORDINATE_TOLERANCE_MM
@@ -372,7 +383,7 @@ class SheetPlanValidator {
       if (placement != null && !active.exists(placement.regionId))
         messages.push('Placement "${placement.id}" does not refer to a final cut region');
     }
-    final actualCounts:Map<String, Int> = new Map();
+    final actualCounts:Map<String, Int> = Map();
     for (placement in plan.placements) {
       if (placement != null && validText(placement.requirementId)) {
         final count = actualCounts.get(placement.requirementId);

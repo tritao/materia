@@ -13,14 +13,14 @@ import projectkit.presentation.Presentations;
  */
 class PendantPresentation {
   public static function build(definition:AssemblyDefinition, prefix:String = ""):AssemblyPresentation {
-    var result = Presentations.assembled(definition, -1.1, 0.35, "pendant");
+    final result = Presentations.assembled(definition, -1.1, 0.35, "pendant");
     // Only the pendant comes apart; a machine it is attached to stays as it is.
-    var ids = [for (part in AssemblyDefinitionFlattener.flattenView(definition).occurrences)
+    final ids = [for (part in AssemblyDefinitionFlattener.flattenView(definition).occurrences)
       if (part.id.startsWith(prefix)) part.id];
-    var all:Array<PartSelector> = [for (id in ids) {
+    final all:Array<PartSelector> = [for (id in ids) {
       occurrence: id, subtree: false
     }];
-    result.views.push(new PresentationView("exploded",
+    result.views.push(PresentationView("exploded",
       "Exploded",
       Frame(all, -1.1, 0.35, 1.15),
       [],
@@ -28,11 +28,11 @@ class PendantPresentation {
       1.0,
       Generated("pendant")));
     for (id in ids) {
-      var offset = lift(id.removePrefix(prefix));
+      final offset = lift(id.removePrefix(prefix));
       if (offset == null) continue;
       result.explode.push({
         select: {occurrence: id, subtree: false},
-        direction: new AssemblyVector(0, 0, offset.up ? 1 : -1),
+        direction: AssemblyVector(0, 0, offset.up ? 1 : -1),
         distance: offset.distance,
         stage: offset.stage,
         source: Generated("pendant")

@@ -7,17 +7,17 @@ import app.editor.RecipeDomain;
 
 class RecipeSceneSmoke {
   static function check(ok:Bool, message:String):Void {
-    if (!ok) throw new Exception(message);
+    if (!ok) throw Exception(message);
   }
 
   public static function run(path:String):Void {
-    final session = new ProjectDocumentSession(false);
+    final session = ProjectDocumentSession(false);
     defer session.dispose();
     final source = Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon");
     std.fs.Files.writeText(path, source).unwrap();
     session.open(path);
-    final project = session.mechanical ?? throw new Exception("Missing motor mount");
-    final domain = new RecipeDomain();
+    final project = session.mechanical ?? throw Exception("Missing motor mount");
+    final domain = RecipeDomain();
     final scene = session.scene;
     check(session.architecture == null && project.document == session.document && scene.items().length == 6
       && !session.isDirty() && !domain.allowsGenericObjectEdits(session), "Invalid assembly session");
@@ -28,10 +28,10 @@ class RecipeSceneSmoke {
     final beforePaint = scene.contentRevision;
     scene.prepareCadDetails();
     check(scene.contentRevision == beforePaint, "Rendering would mutate the assembly");
-    final plate = scene.object("recipe:c2") ?? throw new Exception("Missing carrier");
+    final plate = scene.object("recipe:c2") ?? throw Exception("Missing carrier");
     check(Math.abs(plate.x - 0.1) < 0.00001 && Math.abs(plate.y + 0.02) < 0.00001
       && Math.abs(plate.depth - 0.006) < 0.00001, "Wrong carrier placement or scale");
-    final tree = new EditorSceneTree(scene, null, domain.hierarchyProvider(session));
+    final tree = EditorSceneTree(scene, null, domain.hierarchyProvider(session));
     check(tree.childCount("scene") == 1 && tree.childCount("recipe-assembly") == 3
       && tree.childCount("recipe-type:a3") == 4, "Incorrect assembly hierarchy");
     tree.selectKey("recipe:c4");
@@ -51,7 +51,7 @@ class RecipeSceneSmoke {
     session.openExample(path);
     check(session.path == null && project.current.isClosed() && session.scene.items().length == 2,
       "Lost stack or leaked CAD");
-    final stack = session.mechanical ?? throw new Exception("Missing stack");
+    final stack = session.mechanical ?? throw Exception("Missing stack");
     session.newDocument();
     check(stack.current.isClosed() && session.mechanical == null, "Mechanical session survived replacement");
   }

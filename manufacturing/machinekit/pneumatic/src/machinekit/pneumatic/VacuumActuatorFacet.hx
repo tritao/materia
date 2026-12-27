@@ -5,11 +5,8 @@ import machinekit.component.MachineComponent;
 
 /** A part that makes vacuum while `inletPort` is supplied, so switching that supply switches the vacuum. */
 class VacuumActuatorFacet implements ComponentFacet {
-  public final inletPort:String;
 
-  public function new(inletPort:String) {
-    this.inletPort = inletPort;
-  }
+  public function new(public final inletPort:String) {}
 
   public function check(component:MachineComponent):Void {
     component.port(inletPort);

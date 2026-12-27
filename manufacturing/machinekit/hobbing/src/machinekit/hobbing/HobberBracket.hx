@@ -19,21 +19,21 @@ class HobberBracket extends MachineComponent {
     P.length("height", 100),
     P.flag("cantilever", false)
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.hobbing.hobber-bracket",
+    return recipe.get(() -> ComponentType("machinekit.hobbing.hobber-bracket",
       parameters(),
-      v -> new HobberBracket(v)).numbered(_ -> "HOBBER-BRACKET").procured(_ -> Make("welding and machining")));
+      v -> HobberBracket(v)).numbered(_ -> "HOBBER-BRACKET").procured(_ -> Make("welding and machining")));
   }
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     super("HOBBER-BRACKET", "Steel hobber carriage/support envelope", "steel", false, v);
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateBlock(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, []));
   }
   override public function componentType():Null<ComponentType> return recipeType();

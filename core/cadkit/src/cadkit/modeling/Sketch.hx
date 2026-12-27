@@ -8,17 +8,15 @@ import cadkit.modeling.Plane as Plane;
 
 /** Planar faces with a workplane, including disconnected regions and holes. */
 class Sketch extends Model {
-  public final plane:Plane;
 
-  public function new(shape:Shape, plane:Plane, operation:Null<Operation> = null) {
+  public function new(shape:Shape, public final plane:Plane, operation:Null<Operation> = null) {
     super(shape, operation);
-    this.plane = plane;
     try {
-      var count = shape.subshapeCount(CadKit.ShapeKind.Face);
+      final count = shape.subshapeCount(CadKit.ShapeKind.Face);
       if (count == 0 && !isEmpty()) throw "sketch requires planar faces";
       if (shape.subshapeCount(CadKit.ShapeKind.Solid) > 0) throw "sketch cannot contain solids";
       for (i in 0...count) {
-        var face = shape.subshape(CadKit.ShapeKind.Face, i);
+        final face = shape.subshape(CadKit.ShapeKind.Face, i);
         defer face.close();
         if (face.surfaceKind() != CadKit.SurfaceKind.Plane
           || Math.abs(Math.abs(Vector.fromNative(face.faceNormal()).dot(plane.normal)) - 1) > 1e-10
@@ -36,45 +34,45 @@ class Sketch extends Model {
   /** `sketch`, a single face, with that face named `id` (a sketch region). Takes ownership of `sketch`. */
   public static function named(sketch:Sketch, id:String):Sketch {
     defer sketch.close();
-    var result = new Sketch(sketch.shape.withElementNames(CadKit.ShapeKind.Face, [id]), sketch.plane);
+    final result = Sketch(sketch.shape.withElementNames(CadKit.ShapeKind.Face, [id]), sketch.plane);
     return result;
   }
 
   public static function face(outer:Curve, ?holes:Array<Curve>, ?plane:Plane):Sketch {
     if (holes == null) holes = [];
     if (plane == null) plane = Plane.XY();
-    var wires:Array<Curve> = [];
+    final wires:Array<Curve> = [];
     defer {
       for (wire in wires) wire.close();
     }
-    var boundary = outer.asWire();
+    final boundary = outer.asWire();
     wires.push(boundary);
-    var holeShapes:Array<Shape> = [];
+    final holeShapes:Array<Shape> = [];
     for (hole in holes) {
-      var wire = hole.asWire();
+      final wire = hole.asWire();
       wires.push(wire);
       holeShapes.push(wire.shape);
     }
-    var faceShape = Shape.fromOwnedHandle(CadKit.planarFaceChecked(boundary.shape.borrowHandle(),
+    final faceShape = Shape.fromOwnedHandle(CadKit.planarFaceChecked(boundary.shape.borrowHandle(),
       Model.refs(holeShapes)));
     // The face is a function of its boundary wire and its hole wires; the plane only validates it.
-    var faceKey = ShapeKey.op("planar-face", "", [boundary.shape].concat(holeShapes));
+    final faceKey = ShapeKey.op("planar-face", "", [boundary.shape].concat(holeShapes));
     faceShape.key = faceKey;
     faceShape.gap = faceKey == null ? ShapeKey.gapOf("planar-face", [boundary.shape].concat(holeShapes)) : null;
-    var result = new Sketch(faceShape, plane);
+    final result = Sketch(faceShape, plane);
     return result;
   }
 
   public static function polygon(points:Array<Vector>, ?plane:Plane):Sketch {
     if (plane == null) plane = Plane.XY();
-    var world:Array<Vector> = [];
+    final world:Array<Vector> = [];
     for (point in points) {
       if (Math.abs(point.z) > 1e-10) throw "sketch polygon points must lie in local XY";
       world.push(plane.toWorld(point));
     }
-    var wire = Curve.polyline(world, true);
+    final wire = Curve.polyline(world, true);
     defer wire.close();
-    var result = face(wire, [], plane);
+    final result = face(wire, [], plane);
     return result;
   }
 
@@ -85,13 +83,13 @@ class Sketch extends Model {
       alignY:Align = Center):Sketch {
     Model.positive(width);
     Model.positive(height);
-    var x = Model.alignment(width, alignX);
-    var y = Model.alignment(height, alignY);
+    final x = Model.alignment(width, alignX);
+    final y = Model.alignment(height, alignY);
     return polygon([
-      new Vector(x, y),
-      new Vector(x + width, y),
-      new Vector(x + width, y + height),
-      new Vector(x, y + height)
+      Vector(x, y),
+      Vector(x + width, y),
+      Vector(x + width, y + height),
+      Vector(x, y + height)
     ],
       plane);
   }
@@ -102,12 +100,12 @@ class Sketch extends Model {
     Model.positive(height);
     Model.positive(radius);
     if (radius * 2 >= Math.min(width, height)) throw "rounded rectangle radius must be below half its smaller side";
-    var resolvedPlane = plane ?? Plane.XY();
-    var hx = width / 2;
-    var hy = height / 2;
-    var k = radius * (1 - Math.sqrt(0.5));
-    function at(x:Float, y:Float):Vector return resolvedPlane.toWorld(new Vector(x, y));
-    var edges:Array<Curve> = [];
+    final resolvedPlane = plane ?? Plane.XY();
+    final hx = width / 2;
+    final hy = height / 2;
+    final k = radius * (1 - Math.sqrt(0.5));
+    function at(x:Float, y:Float):Vector return resolvedPlane.toWorld(Vector(x, y));
+    final edges:Array<Curve> = [];
     try {
       edges.push(Curve.named(Curve.line(at(-hx + radius, -hy), at(hx - radius, -hy)), "rounded.bottom"));
       edges.push(Curve.named(Curve.arc(at(hx - radius, -hy), at(hx - k, -hy + k), at(hx, -hy + radius)),
@@ -121,9 +119,9 @@ class Sketch extends Model {
       edges.push(Curve.named(Curve.line(at(-hx, hy - radius), at(-hx, -hy + radius)), "rounded.left"));
       edges.push(Curve.named(Curve.arc(at(-hx, -hy + radius), at(-hx + k, -hy + k), at(-hx + radius, -hy)),
         "rounded.corner-bl"));
-      var wire = Curve.wire(edges);
+      final wire = Curve.wire(edges);
       try {
-        var result = face(wire, [], resolvedPlane);
+        final result = face(wire, [], resolvedPlane);
         wire.close();
         for (edge in edges) edge.close();
         return result;
@@ -139,9 +137,9 @@ class Sketch extends Model {
 
   public static function circle(radius:Float, ?plane:Plane):Sketch {
     if (plane == null) plane = Plane.XY();
-    var curve = Curve.named(Curve.circle(radius, plane), "circle");
+    final curve = Curve.named(Curve.circle(radius, plane), "circle");
     defer curve.close();
-    var result = face(curve, [], plane);
+    final result = face(curve, [], plane);
     return result;
   }
 
@@ -152,25 +150,25 @@ class Sketch extends Model {
     if (length < width) throw "slot length must be at least its width";
     if (length == width) return circle(width / 2, plane);
     if (plane == null) plane = Plane.XY();
-    var r = width / 2;
-    var c = (length - width) / 2;
-    var edges:Array<Curve> = [];
+    final r = width / 2;
+    final c = (length - width) / 2;
+    final edges:Array<Curve> = [];
     var wire:Null<Curve> = null;
     try {
-      edges.push(Curve.named(Curve.line(plane.toWorld(new Vector(-c, -r)), plane.toWorld(new Vector(c, -r))),
+      edges.push(Curve.named(Curve.line(plane.toWorld(Vector(-c, -r)), plane.toWorld(Vector(c, -r))),
         "slot.bottom"));
-      edges.push(Curve.named(Curve.arc(plane.toWorld(new Vector(c, -r)),
-        plane.toWorld(new Vector(c + r, 0)),
-        plane.toWorld(new Vector(c, r))),
+      edges.push(Curve.named(Curve.arc(plane.toWorld(Vector(c, -r)),
+        plane.toWorld(Vector(c + r, 0)),
+        plane.toWorld(Vector(c, r))),
         "slot.right"));
-      edges.push(Curve.named(Curve.line(plane.toWorld(new Vector(c,
-        r)), plane.toWorld(new Vector(-c, r))), "slot.top"));
-      edges.push(Curve.named(Curve.arc(plane.toWorld(new Vector(-c, r)),
-        plane.toWorld(new Vector(-c - r, 0)),
-        plane.toWorld(new Vector(-c, -r))),
+      edges.push(Curve.named(Curve.line(plane.toWorld(Vector(c,
+        r)), plane.toWorld(Vector(-c, r))), "slot.top"));
+      edges.push(Curve.named(Curve.arc(plane.toWorld(Vector(-c, r)),
+        plane.toWorld(Vector(-c - r, 0)),
+        plane.toWorld(Vector(-c, -r))),
         "slot.left"));
       wire = Curve.wire(edges);
-      var result = face(wire, [], plane);
+      final result = face(wire, [], plane);
       wire.close();
       for (edge in edges) edge.close();
       return result;
@@ -182,10 +180,10 @@ class Sketch extends Model {
   }
 
   public function placed(location:Location):Sketch {
-    var world = location.compose(plane.location()).plane;
-    var op = location.applyOperation(shape);
+    final world = location.compose(plane.location()).plane;
+    final op = location.applyOperation(shape);
     try {
-      return new Sketch(op.resultShape(), world, op);
+      return Sketch(op.resultShape(), world, op);
     } catch (error:Exception) {
       op.close();
       throw error;
@@ -198,7 +196,7 @@ class Sketch extends Model {
       > 1e-7) {
       throw "sketches must be coplanar";
     }
-    var op = switch (mode) {
+    final op = switch (mode) {
       case Add:
         shape.fuseOperation(other.shape);
       case Subtract:
@@ -207,7 +205,7 @@ class Sketch extends Model {
         shape.commonOperation(other.shape);
     };
     try {
-      return new Sketch(op.resultShape(), plane, op);
+      return Sketch(op.resultShape(), plane, op);
     } catch (error:Exception) {
       op.close();
       throw error;
@@ -223,9 +221,9 @@ class Sketch extends Model {
   }
 
   public function sweep(path:Curve):Part {
-    var wire = path.asWire();
+    final wire = path.asWire();
     defer wire.close();
-    var result = Part.fromOperation(new Operation(CadKit.sweepOperationChecked(shape.borrowHandle(),
+    final result = Part.fromOperation(Operation(CadKit.sweepOperationChecked(shape.borrowHandle(),
       wire.shape.borrowHandle()), null, null, "sweep"));
     return result;
   }

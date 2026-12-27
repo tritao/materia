@@ -63,17 +63,6 @@ private enum DigTrenchStage {
  * "width" for this milestone's bounded scope; see ARCHITECTURE.md.
  */
 class DigTrench implements Skill {
-  public final manipulator:Manipulator;
-  public final robot:Robot;
-  public final heightMap:HeightMap;
-  public final frameId:String;
-  public final lineFrom:Vec2;
-  public final lineTo:Vec2;
-  public final width:Float;
-  public final depth:Float;
-  public final gradeTolerance:Float;
-  public final spec:DigTrenchSpec;
-  public final planRunner:ToolpathPlanRunner;
   /** Design surface used to clamp every executed cut. */
   public private(set) var designMap:Null<HeightMap>;
   /** Planar trench footprint used to reject sweep vertices outside the work region. */
@@ -85,7 +74,7 @@ class DigTrench implements Skill {
   /** Cumulative removed volume reported by `BucketSweep`, cubic meters. */
   public private(set) var totalRemovedVolume:Float = 0.0;
 
-  final lifecycle:SkillLifecycle = new SkillLifecycle();
+  final lifecycle:SkillLifecycle = SkillLifecycle();
   final initialSeed:Array<Float>;
   var stage:DigTrenchStage = PreparingCycle;
   var originalGroundZ:Float = 0.0;
@@ -95,18 +84,18 @@ class DigTrench implements Skill {
   var minObservedCutZ:Float = Math.POSITIVE_INFINITY;
   final jointIndices:Array<Int>;
 
-  public function new(manipulator:Manipulator,
-      robot:Robot,
-      heightMap:HeightMap,
-      frameId:String,
-      lineFrom:Vec2,
-      lineTo:Vec2,
-      width:Float,
-      depth:Float,
-      gradeTolerance:Float,
-      spec:DigTrenchSpec,
+  public function new(public final manipulator:Manipulator,
+      public final robot:Robot,
+      public final heightMap:HeightMap,
+      public final frameId:String,
+      public final lineFrom:Vec2,
+      public final lineTo:Vec2,
+      public final width:Float,
+      public final depth:Float,
+      public final gradeTolerance:Float,
+      public final spec:DigTrenchSpec,
       seed:Array<Float>,
-      planRunner:ToolpathPlanRunner,
+      public final planRunner:ToolpathPlanRunner,
       ?designMap:HeightMap,
       ?footprint:Polygon2,
       footprintTolerance:Float = -1.0) {
@@ -121,18 +110,7 @@ class DigTrench implements Skill {
       || gradeTolerance < 0.0) {
       throw "DigTrench grade tolerance must be finite and non-negative";
     }
-    this.manipulator = manipulator;
-    this.robot = robot;
-    this.heightMap = heightMap;
-    this.frameId = frameId;
-    this.lineFrom = lineFrom;
-    this.lineTo = lineTo;
-    this.width = width;
-    this.depth = depth;
-    this.gradeTolerance = gradeTolerance;
-    this.spec = spec;
     if (planRunner == null) throw "DigTrench needs a toolpath plan runner";
-    this.planRunner = planRunner;
     this.initialSeed = seed.copy();
     this.jointIndices = [for (target in manipulator.toJointTargets(seed)) target.joint];
     if (designMap != null) HeightMap.ensureSameGrid(heightMap, designMap);
@@ -187,14 +165,14 @@ class DigTrench implements Skill {
   /** Worst-case remaining cut (current elevation - design elevation) sampled along the line. */
   public function remainingDepthError():Float {
     var worst = 0.0;
-    var samples = spec.progressSamples < 1 ? 1 : spec.progressSamples;
+    final samples = spec.progressSamples < 1 ? 1 : spec.progressSamples;
     for (i in 0...(samples + 1)) {
-      var t = i / samples;
-      var x = lineFrom.x + (lineTo.x - lineFrom.x) * t;
-      var y = lineFrom.y + (lineTo.y - lineFrom.y) * t;
-      var current = heightMap.bilinearSample(x, y);
-      var target = designMap?.bilinearSample(x, y) ?? originalGroundZ - depth;
-      var remaining = current - target;
+      final t = i / samples;
+      final x = lineFrom.x + (lineTo.x - lineFrom.x) * t;
+      final y = lineFrom.y + (lineTo.y - lineFrom.y) * t;
+      final current = heightMap.bilinearSample(x, y);
+      final target = designMap?.bilinearSample(x, y) ?? originalGroundZ - depth;
+      final remaining = current - target;
       if (remaining > worst) worst = remaining;
     }
     return worst;
@@ -212,17 +190,17 @@ class DigTrench implements Skill {
       return;
     }
     try {
-      var currentZ = heightMap.bilinearSample(lineFrom.x, lineFrom.y);
-      var targetZ = designMap?.bilinearSample(lineFrom.x, lineFrom.y) ?? originalGroundZ - depth;
-      var remaining = currentZ - targetZ;
-      var cut = remaining < spec.maxCutPerPass ? remaining : spec.maxCutPerPass;
-      var plan = DigCyclePlanner.planCycle(frameId,
+      final currentZ = heightMap.bilinearSample(lineFrom.x, lineFrom.y);
+      final targetZ = designMap?.bilinearSample(lineFrom.x, lineFrom.y) ?? originalGroundZ - depth;
+      final remaining = currentZ - targetZ;
+      final cut = remaining < spec.maxCutPerPass ? remaining : spec.maxCutPerPass;
+      final plan = DigCyclePlanner.planCycle(frameId,
         lineFrom,
         lineTo,
         currentZ,
         cut,
         spec.clearanceZ,
-        new Vec2(spec.dumpX, spec.dumpY),
+        Vec2(spec.dumpX, spec.dumpY),
         spec.dumpZ,
         width * 0.5,
         spec.digPitch,
@@ -250,8 +228,8 @@ class DigTrench implements Skill {
       return;
     }
     if (planRunner.cuttingMoveActive()) {
-      var q = [for (joint in jointIndices) snapshot.positions.get(joint)];
-      var observed = manipulator.tcpPose(q);
+      final q = [for (joint in jointIndices) snapshot.positions.get(joint)];
+      final observed = manipulator.tcpPose(q);
       if (firstObservedCut == null) firstObservedCut = observed;
       lastObservedCut = observed;
       minObservedCutZ = Math.min(minObservedCutZ, observed.translation().z);
@@ -261,15 +239,16 @@ class DigTrench implements Skill {
         lifecycle.fail('dig cycle $cyclesCompleted plan failed: ${planRunner.failure()}');
         return;
       }
-      var sweep = currentSweep;
-      var from = firstObservedCut, to = lastObservedCut;
+      final sweep = currentSweep;
+      final from = firstObservedCut;
+      final to = lastObservedCut;
       if (sweep == null || from == null || to == null) {
         lifecycle.fail("DigTrench completed without an observed cut");
         return;
       }
       totalRemovedVolume += BucketSweep.apply(heightMap,
-        new Vec2(from.translation().x, from.translation().y),
-        new Vec2(to.translation().x, to.translation().y),
+        Vec2(from.translation().x, from.translation().y),
+        Vec2(to.translation().x, to.translation().y),
         sweep.sweepHalfWidth + 0.001,
         minObservedCutZ,
         designMap,
@@ -282,12 +261,12 @@ class DigTrench implements Skill {
   }
 
   function makeDesignMap():HeightMap {
-    var result = heightMap.copy();
-    var region = footprint;
+    final result = heightMap.copy();
+    final region = footprint;
     if (region == null) throw "DigTrench has no footprint for its generated design map";
     for (row in 0...result.rows) {
       for (col in 0...result.columns) {
-        var point = new Vec2(result.worldX(col), result.worldY(row));
+        final point = Vec2(result.worldX(col), result.worldY(row));
         if (region.containsOrWithin(point, 1e-9))
           result.setElevation(col, row, heightMap.elevationAt(col, row) - depth);
       }
@@ -296,15 +275,17 @@ class DigTrench implements Skill {
   }
 
   static function makeFootprint(from:Vec2, to:Vec2, halfWidth:Float):Polygon2 {
-    var dx = to.x - from.x, dy = to.y - from.y;
-    var length = Math.sqrt(dx * dx + dy * dy);
+    final dx = to.x - from.x;
+    final dy = to.y - from.y;
+    final length = Math.sqrt(dx * dx + dy * dy);
     if (!Math.isFinite(length) || length <= 1e-9) throw "DigTrench line must have non-zero length";
-    var normalX = -dy / length, normalY = dx / length;
-    return new Polygon2([
-      new Vec2(from.x - normalX * halfWidth, from.y - normalY * halfWidth),
-      new Vec2(to.x - normalX * halfWidth, to.y - normalY * halfWidth),
-      new Vec2(to.x + normalX * halfWidth, to.y + normalY * halfWidth),
-      new Vec2(from.x + normalX * halfWidth, from.y + normalY * halfWidth)
+    final normalX = -dy / length;
+    final normalY = dx / length;
+    return Polygon2([
+      Vec2(from.x - normalX * halfWidth, from.y - normalY * halfWidth),
+      Vec2(to.x - normalX * halfWidth, to.y - normalY * halfWidth),
+      Vec2(to.x + normalX * halfWidth, to.y + normalY * halfWidth),
+      Vec2(from.x + normalX * halfWidth, from.y + normalY * halfWidth)
     ]);
   }
 }

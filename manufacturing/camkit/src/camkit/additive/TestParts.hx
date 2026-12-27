@@ -13,9 +13,9 @@ class TestParts {
    * centre by (2, -1): for dimensional checks.
    */
   public static function calibrationCube(height:Float = 20.0):Part {
-    var cube = Part.box(20, 20, height);
-    var hole = Part.cylinderSpan(3, -1, height + 1, 2, -1);
-    var part = cube.subtract(hole);
+    final cube = Part.box(20, 20, height);
+    final hole = Part.cylinderSpan(3, -1, height + 1, 2, -1);
+    final part = cube.subtract(hole);
     cube.close();
     hole.close();
     return part;
@@ -26,15 +26,15 @@ class TestParts {
    * hole through both with a counterbore in the boss. It has arcs, an island, and sloped and flat skins.
    */
   public static function testTower():Part {
-    var block = Part.box(20, 20, 8);
-    var top = block.edges().extreme(Axis.Z(), true);
-    var chamfered = block.chamfer(top, 1.5);
+    final block = Part.box(20, 20, 8);
+    final top = block.edges().extreme(Axis.Z(), true);
+    final chamfered = block.chamfer(top, 1.5);
     top.close();
-    var boss = Part.cylinderSpan(5, 7.5, 12);
-    var body = chamfered.combine(boss);
-    var bore = Part.cylinderSpan(2, -1, 13);
-    var counterbore = Part.cylinderSpan(4, 10, 13);
-    var part = body.subtractAll([bore, counterbore]);
+    final boss = Part.cylinderSpan(5, 7.5, 12);
+    final body = chamfered.combine(boss);
+    final bore = Part.cylinderSpan(2, -1, 13);
+    final counterbore = Part.cylinderSpan(4, 10, 13);
+    final part = body.subtractAll([bore, counterbore]);
     for (piece in [block, chamfered, boss, body, bore, counterbore]) piece.close();
     return part;
   }

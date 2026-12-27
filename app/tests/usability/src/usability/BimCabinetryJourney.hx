@@ -33,18 +33,14 @@ class BimCabinetryJourney {
   static inline final TOOL_COUNT = "Number of cabinets to place";
   static inline final TOOL_SIDE = "Side of the wall for cabinets";
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
   final bim:BimPlanDriver;
 
-  function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-    bim = new BimPlanDriver(suite, editor);
+  function new(final suite:UsabilitySuite, final editor:UiDriver) {
+    bim = BimPlanDriver(suite, editor);
   }
 
   public static function run(suite:UsabilitySuite):Void {
-    final journey = new BimCabinetryJourney(suite, BimPlanDriver.openExample(suite, KITCHEN));
+    final journey = BimCabinetryJourney(suite, BimPlanDriver.openExample(suite, KITCHEN));
     journey.lookAround();
     journey.inspectRun();
     journey.inspectPanel();
@@ -206,13 +202,15 @@ class BimCabinetryJourney {
 
   /** A new wall takes cabinets with one click, which selects it. Undo empties it again, and Redo refills it. */
   function placeRunOnNewWall():Void {
-    final start = bim.building().accepted, y = 1200.0;
+    final start = bim.building().accepted;
+    final y = 1200.0;
     bim.chooseTool("Model", WALL_TOOL);
     bim.dragPlan(0.0, y, 3000.0, y);
     bim.checkAccepted("a second wall");
     final walls = bim.level().walls;
     UsabilitySuite.check(walls.length == 2, 'the drag draws one wall, got ${walls.length} walls');
-    final bare = bim.building().accepted, wall = walls[1].id;
+    final bare = bim.building().accepted;
+    final wall = walls[1].id;
 
     bim.chooseTool("Model", CABINETS_TOOL);
     editor.replaceText(TOOL_COUNT, "3");

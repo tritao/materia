@@ -8,8 +8,8 @@ class SheetBuilder {
   final identities:SheetIdentityLedger;
 
   public function new(material:SheetMaterial, ?placement:Location) {
-    sheet = new Sheet(material, placement);
-    identities = new SheetIdentityLedger();
+    sheet = Sheet(material, placement);
+    identities = SheetIdentityLedger();
   }
 
   /** Reserve the next wall or bend identity, for operations such as `SheetFlange.add` that derive a new graph. */
@@ -31,9 +31,9 @@ class SheetBuilder {
 
   /** Add an edge-to-edge rectangular wall; dimensions are straight leg and bend radius. */
   public function flange(parent:Wall, edge:Int, leg:Float, angle:Float, radius:Float = SheetDemoParts.RADIUS):Wall {
-    var width = parent.outline.segment(0, edge).length();
-    var child = wall(WallOutline.rectangle(leg, width));
-    bend(parent.id, new WallEdge(edge), child.id, new WallEdge(3), angle, radius);
+    final width = parent.outline.segment(0, edge).length();
+    final child = wall(WallOutline.rectangle(leg, width));
+    bend(parent.id, WallEdge(edge), child.id, WallEdge(3), angle, radius);
     return child;
   }
 }

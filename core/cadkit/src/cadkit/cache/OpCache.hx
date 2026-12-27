@@ -32,7 +32,7 @@ class OpCache {
   static function stats():Counters {
     var known = counters;
     if (known == null) {
-      known = new Counters();
+      known = Counters();
       counters = known;
     }
     return known;
@@ -41,7 +41,8 @@ class OpCache {
   /** The text every stored operation is keyed under besides its construction key; null while no trustworthy identity exists. */
   static function tierIdentity():Null<String> {
     if (!identityResolved) {
-      var native = NativeIdentity.get(), code = std.build.CodeIdentity.ofModule("cadkit.Shape");
+      final native = NativeIdentity.get();
+      final code = std.build.CodeIdentity.ofModule("cadkit.Shape");
       // The flag goes last: another thread that sees it set must also see the identity.
       identity = native == null || code == null ? null : "code:" + code + "|" + native;
       identityResolved = true;
@@ -79,27 +80,30 @@ class OpCache {
   }
 
   public static function construct(op:String, params:String, inputs:Array<Shape>, compute:() -> Shape):Shape {
-    var key = ShapeKey.op(op, params, inputs);
-    var counts = stats();
+    final key = ShapeKey.op(op, params, inputs);
+    final counts = stats();
     var size = 0;
     for (input in inputs) size += faces(input);
     if (key == null) {
-      var gap = ShapeKey.gapOf(op, inputs);
-      var began = std.time.Clock.unixTime();
-      var result = compute();
+      final gap = ShapeKey.gapOf(op, inputs);
+      final began = std.time.Clock.unixTime();
+      final result = compute();
       counts.unkeyed(gap, std.time.Clock.unixTime() - began, size);
       result.key = null;
       result.gap = gap;
       return result;
     }
-    var store = DiskStore.process(), tier = tierIdentity(), diskKey:Null<String> = null, stored:Null<Bytes> = null;
+    final store = DiskStore.process();
+    final tier = tierIdentity();
+    var diskKey:Null<String> = null;
+    var stored:Null<Bytes> = null;
     if (store != null && tier != null) {
       diskKey = "cadkit-op/1\n" + tier + "\n" + key;
       stored = store.read(diskKey);
       if (stored != null && isMarker(stored)) {
         // This result has no canonical form (see below): it is built every time, as the history-keeping operation would.
-        var began = std.time.Clock.unixTime();
-        var result = compute();
+        final began = std.time.Clock.unixTime();
+        final result = compute();
         counts.unkeyed(noCanonicalForm, std.time.Clock.unixTime() - began, size);
         result.key = null;
         result.gap = noCanonicalForm;
@@ -117,9 +121,9 @@ class OpCache {
         }
       }
     }
-    var began = std.time.Clock.unixTime();
-    var built = compute();
-    var bytesOutcome = simulateNoCanonicalForm
+    final began = std.time.Clock.unixTime();
+    final built = compute();
+    final bytesOutcome = simulateNoCanonicalForm
       ? std.Result.Err(ShapeBytesError.NoCanonicalForm(noCanonicalForm))
       : built.tryToBytes();
     var bytes:Bytes;
@@ -137,14 +141,14 @@ class OpCache {
         return built;
       case Err(other):
         built.close();
-        throw new Exception(Shape.formatBytesError(other));
+        throw Exception(Shape.formatBytesError(other));
     }
-    var canonical = switch Shape.tryFromBytes(bytes) {
+    final canonical = switch Shape.tryFromBytes(bytes) {
       case Ok(value):
         value;
       case Err(other):
         built.close();
-        throw new Exception(Shape.formatBytesError(other));
+        throw Exception(Shape.formatBytesError(other));
     };
     built.close();
     counts.miss(std.time.Clock.unixTime() - began, size);
@@ -165,14 +169,14 @@ class OpCache {
   }
 
   @:processWide("the identities of loaded modules, which cannot change, guarded")
-  static final queryIdentities = new std.thread.Guarded<Map<String, Null<String>>>([]);
+  static final queryIdentities = std.thread.Guarded<Map<String, Null<String>>>([]);
 
   /** The text a stored query is keyed under besides its shape key: the code of the module that computes it and the native build. */
   static function queryIdentity(module:String):Null<String> {
     return queryIdentities.with(map -> {
       if (map.exists(module)) return map.get(module);
-      var native = NativeIdentity.get(), code = std.build.CodeIdentity.ofModule(module);
-      var result = native == null || code == null ? null : "code:" + code + "|" + native;
+      final native = NativeIdentity.get(), code = std.build.CodeIdentity.ofModule(module);
+      final result = native == null || code == null ? null : "code:" + code + "|" + native;
       map.set(module, result);
       result;
     });
@@ -180,7 +184,8 @@ class OpCache {
 
   /** The store key of query `name` (implemented by `module`) of `shape` with `params`; null for an unkeyed shape or no trustworthy identity. For tests. */
   public static function queryKey(name:String, module:String, shape:Shape, params:String):Null<String> {
-    var key = shape.key, tier = queryIdentity(module);
+    final key = shape.key;
+    final tier = queryIdentity(module);
     return key == null || tier == null ? null : "cadkit-query/1\n" + name + "\n" + tier + "\n" + params + "\n" + key;
   }
 
@@ -200,10 +205,10 @@ class OpCache {
       compute:() -> T,
       encode:(T) -> Bytes,
       decode:(Bytes) -> T):T {
-    var store = DiskStore.process();
-    var diskKey = store == null ? null : queryKey(name, module, shape, params);
+    final store = DiskStore.process();
+    final diskKey = store == null ? null : queryKey(name, module, shape, params);
     if (store == null || diskKey == null) return compute();
-    var counts = stats();
+    final counts = stats();
     var stored = store.read(diskKey);
     if (stored != null && !DiskStore.verifying()) {
       var decoded:Null<{value:T}> = null;
@@ -216,10 +221,10 @@ class OpCache {
       }
       stored = null;
     }
-    var began = std.time.Clock.unixTime();
-    var value = compute();
-    var seconds = std.time.Clock.unixTime() - began;
-    var bytes = encode(value);
+    final began = std.time.Clock.unixTime();
+    final value = compute();
+    final seconds = std.time.Clock.unixTime() - began;
+    final bytes = encode(value);
     if (stored != null) {
       if (!same(stored,
         bytes)) {
@@ -235,8 +240,8 @@ class OpCache {
 
   /** Runs a history-keeping boolean (its result is built, uncached) and counts its time; `unkeyed` says whether an input had no key. */
   public static function historyOperation(op:String, gap:Null<String>, run:() -> Operation):Operation {
-    var began = std.time.Clock.unixTime();
-    var result = run();
+    final began = std.time.Clock.unixTime();
+    final result = run();
     stats().history(op, gap, std.time.Clock.unixTime() - began);
     return result;
   }
@@ -259,8 +264,8 @@ class OpCache {
 
   /** One line per category: keyed hits and misses, unkeyed booleans by reason, history-keeping booleans. */
   public static function report():Array<String> {
-    var s = stats().snapshot();
-    var lines = [
+    final s = stats().snapshot();
+    final lines = [
       'keyed booleans: ${s.hits} hits, ${s.misses} misses (${Math.round(s.missSeconds * 1000)} ms computing and canonicalising), ${s.verified} verified',
       'unkeyed booleans: ${s.unkeyedCount} (${Math.round(s.unkeyedSeconds * 1000)} ms)',
       'history booleans: ${s.historyKeyed} keyed + ${s.historyUnkeyed} unkeyed (${Math.round(s.historySeconds * 1000)} ms, not cached: callers keep the operation history)'
@@ -323,13 +328,13 @@ private class CountersState {
   public function new() {}
 
   public function queryEntry(name:String):OpQuery {
-    var entry = queries.get(name);
-    return entry ?? new OpQuery(0, 0, 0, 0.0);
+    final entry = queries.get(name);
+    return entry ?? OpQuery(0, 0, 0, 0.0);
   }
 }
 
 private class Counters {
-  final state = new std.thread.Guarded(new CountersState());
+  final state = std.thread.Guarded(CountersState());
 
   public function new() {}
 
@@ -342,8 +347,8 @@ private class Counters {
     state.withVoid(s -> {
       s.missCount++;
       s.missTime += seconds;
-      var entry = s.sizes.get(bucket(faces));
-      s.sizes.set(bucket(faces), entry == null ? new OpGap(1, seconds)
+      final entry = s.sizes.get(bucket(faces));
+      s.sizes.set(bucket(faces), entry == null ? OpGap(1, seconds)
         : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
     });
   }
@@ -354,8 +359,8 @@ private class Counters {
     state.withVoid(s -> {
       s.unkeyedCount++;
       s.unkeyedTime += seconds;
-      var entry = s.gaps.get(gap);
-      s.gaps.set(gap, entry == null ? new OpGap(1, seconds)
+      final entry = s.gaps.get(gap);
+      s.gaps.set(gap, entry == null ? OpGap(1, seconds)
         : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
     });
   }
@@ -364,8 +369,8 @@ private class Counters {
     state.withVoid(s -> {
       if (gap != null) {
         s.historyUnkeyed++;
-        var entry = s.historyGaps.get(gap);
-        s.historyGaps.set(gap, entry == null ? new OpGap(1, seconds)
+        final entry = s.historyGaps.get(gap);
+        s.historyGaps.set(gap, entry == null ? OpGap(1, seconds)
           : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
       } else {
         s.historyKeyed++;
@@ -376,21 +381,21 @@ private class Counters {
 
   public function queryHit(name:String):Void {
     state.withVoid(s -> {
-      var entry = s.queryEntry(name);
+      final entry = s.queryEntry(name);
       s.queries.set(name, entry with {hits: entry.hits + 1});
     });
   }
 
   public function queryMiss(name:String, seconds:Float):Void {
     state.withVoid(s -> {
-      var entry = s.queryEntry(name);
+      final entry = s.queryEntry(name);
       s.queries.set(name, entry with {misses: entry.misses + 1, seconds: entry.seconds + seconds});
     });
   }
 
   public function queryVerified(name:String):Void {
     state.withVoid(s -> {
-      var entry = s.queryEntry(name);
+      final entry = s.queryEntry(name);
       s.queries.set(name, entry with {verified: entry.verified + 1});
     });
   }

@@ -4,22 +4,16 @@ package gearkit;
     Positive shift thickens external teeth and thins internal teeth.
     Fillet defaults are design assumptions, not catalogue/standard claims. */
 class GearSpec {
-  public final module:Float;
-  public final teeth:Int;
-  public final faceWidth:Float;
-  public final form:ToothForm;
-  public final internal:Bool;
-  public final profileShift:Float;
   public final cutterTipRadius:Float;
   public final tipFilletRadius:Float;
   public final evaluation:Null<GearEvaluationRange>;
 
-  public function new(module:Float,
-      teeth:Int,
-      faceWidth:Float,
-      form:ToothForm,
-      internal:Bool = false,
-      profileShift:Float = 0,
+  public function new(public final module:Float,
+      public final teeth:Int,
+      public final faceWidth:Float,
+      public final form:ToothForm,
+      public final internal:Bool = false,
+      public final profileShift:Float = 0,
       ?cutterTipRadius:Float,
       ?tipFilletRadius:Float,
       ?evaluation:GearEvaluationRange) {
@@ -31,8 +25,8 @@ class GearSpec {
       || profileShift <= -2 || profileShift >= 2) {
       throw "profile shift must be finite and strictly between -2 and 2";
     }
-    var corner = cutterTipRadius ?? 0.38 * module;
-    var tip = tipFilletRadius ?? 0.05 * module;
+    final corner = cutterTipRadius ?? 0.38 * module;
+    final tip = tipFilletRadius ?? 0.05 * module;
     if (!Math.isFinite(corner)
       || corner <= 0 || corner >= module) {
       throw "cutter tip radius must be positive and less than module";
@@ -42,12 +36,6 @@ class GearSpec {
       throw "tip fillet radius must be non-negative and less than module";
     }
     if (!Math.isFinite(module * teeth)) throw "gear pitch diameter must be finite";
-    this.module = module;
-    this.teeth = teeth;
-    this.faceWidth = faceWidth;
-    this.form = form;
-    this.internal = internal;
-    this.profileShift = profileShift;
     this.cutterTipRadius = corner;
     this.tipFilletRadius = tip;
     this.evaluation = evaluation;

@@ -130,20 +130,20 @@ class Main {
   internal static function setLiveEditor(editor:Null<ReferenceEditorApp>):Void liveEditor = editor;
 
   public static function start(arguments:String):Void {
-    if (liveSession != null) throw new Exception("Materia development session is already active");
-    var values = JsonText.parse(arguments, "the live arguments").asList();
-    if (values == null) throw new Exception("Live arguments must be a JSON array");
-    var parsed:Array<String> = [];
+    if (liveSession != null) throw Exception("Materia development session is already active");
+    final values = JsonText.parse(arguments, "the live arguments").asList();
+    if (values == null) throw Exception("Live arguments must be a JSON array");
+    final parsed:Array<String> = [];
     for (value in values) {
-      var text = value.asText();
-      if (text == null) throw new Exception("Live arguments must be strings");
+      final text = value.asText();
+      if (text == null) throw Exception("Live arguments must be strings");
       parsed.push(text);
     }
     liveSession = open(parsed);
   }
 
   public static function tick():Int {
-    var current = liveSession;
+    final current = liveSession;
     if (current == null) return 0;
     if (current.tick()) return 1;
     return 0;
@@ -160,7 +160,7 @@ class Main {
   }
 
   public static function close():Int {
-    var current = liveSession;
+    final current = liveSession;
     liveSession = null;
     liveEditor = null;
     return current == null ? 0 : current.close();
@@ -174,14 +174,9 @@ class Main {
 
 /** A running editor that its embedder pumps: `tick` until it returns false, then `close`. */
 class EditorSession {
-  final step:() -> Bool;
-  final stop:() -> Void;
   var closed = false;
 
-  public function new(step:() -> Bool, stop:() -> Void) {
-    this.step = step;
-    this.stop = stop;
-  }
+  public function new(final step:() -> Bool, final stop:() -> Void) {}
 
   public function tick():Bool return !closed && step();
 
@@ -287,7 +282,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** The level Preview runs: the user's choice while the open project supports it, else the first level it supports. */
   public var previewFidelity:nativekit.sim.SimulationFidelity {
     get {
-      var chosen = chosenPreviewFidelity;
+      final chosen = chosenPreviewFidelity;
       if (chosen != null && simulation.previewBlock(chosen, session) == null) return chosen;
       for (level in FidelityPanel.LEVELS) {
         if (simulation.previewBlock(level, session) == null) return level;
@@ -304,7 +299,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public private(set) var previewTransport:Null<GeometryPreviewTransport> = null;
 
   function geometryPlaying():Bool {
-    var preview = kinematicPreview;
+    final preview = kinematicPreview;
     return preview != null && preview.cursor.playing;
   }
 
@@ -326,7 +321,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Closes the geometry preview. `reason` tells the user why, when they did not ask for it themselves. */
   public function closeGeometryPreview(?reason:String):Void {
-    var old = kinematicPreview;
+    final old = kinematicPreview;
     kinematicPreview = null;
     previewTransport = null;
     if (old != null) {
@@ -342,10 +337,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function openGeometryPreview():Void {
     if (simulation.isActive()) throw "Stop the current simulation before opening geometry preview";
     machineControlPanel.commitGesture();
-    var candidate = new ProjectKinematicPreview(session, scene, simulation.timestep);
+    final candidate = ProjectKinematicPreview(session, scene, simulation.timestep);
     closeGeometryPreview();
     kinematicPreview = candidate;
-    previewTransport = new GeometryPreviewTransport(candidate.cursor, log);
+    previewTransport = GeometryPreviewTransport(candidate.cursor, log);
     enterSimulationMode();
   }
 
@@ -354,7 +349,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
   /** Every tab, including a staged or restored one, uses this editor host's recipes. */
-  function createSession():ProjectDocumentSession return new ProjectDocumentSession(false, recipeRegistry);
+  function createSession():ProjectDocumentSession return ProjectDocumentSession(false, recipeRegistry);
 
   final openTabs:Array<app.editor.chrome.DocumentTabBar.DocumentTab> = [];
   var activeTabIndex:Int = 0;
@@ -410,7 +405,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function openProjectRoot(selection:DesignSelection):Void
     EditorSessionManager.openProjectRoot(this, selection);
 
-  final projectLinkEditor = new app.editor.ProjectLinkEditor();
+  final projectLinkEditor = app.editor.ProjectLinkEditor();
 
   function editProject(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
       change:projectkit.authoring.ProjectEdit):Void EditorSessionManager.editProject(this, project, link, change);
@@ -481,16 +476,16 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var sceneGeneration:Int = 0;
   @:allow(tests.BlueprintEditorTests) @:allow(tests.LinkedPartSuppressionTests) @:allow(tests.PatternEditorTests) @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor.HierarchyPanel) @:allow(app.editor
     .commands.SceneObjectCommands) var treeModel:EditorSceneTree;
-  internal final missionPanel = new app.editor.machine.MissionPanel();
+  internal final missionPanel = app.editor.machine.MissionPanel();
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
-  @:allow(tests.CncRetention) internal final cncPanel = new app.editor.machine.CncPanel();
-  public final drawingSession = new app.editor.cad.MechanicalDrawingSession();
+  @:allow(tests.CncRetention) internal final cncPanel = app.editor.machine.CncPanel();
+  public final drawingSession = app.editor.cad.MechanicalDrawingSession();
   @:allow(tests.MachineControlRetention) @:allow(app.editor
     .commands.EditorDocumentCommands) @:allow(app.workbench.SimulationWorkbench) final machineControlPanel =
-    new app.editor.machine.MachineControlPanel();
-  @:allow(tests.HeadlessEditorProfile) internal final inspectionCamera = new app.editor.machine.InspectionCameraPanel();
-  final sceneCard = new app.editor.viewport.SceneControlsCard();
+    app.editor.machine.MachineControlPanel();
+  @:allow(tests.HeadlessEditorProfile) internal final inspectionCamera = app.editor.machine.InspectionCameraPanel();
+  final sceneCard = app.editor.viewport.SceneControlsCard();
   var inspectionCameraRequested = false;
   static inline final MAX_LOG_LINES:Int = 1000;
   static inline final PRINTER_MIRRORING = "Mirror is on: the model follows the real printer.";
@@ -499,7 +494,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   final logLines:Array<String> = [];
   // The console view edits nothing: it is a read-only text area over this document, so its text is
   // selectable and copyable. logLengths holds each entry's code-point length for trimming old lines.
-  final consoleDocument:TextDocument = new TextDocument("");
+  final consoleDocument:TextDocument = TextDocument("");
   final logLengths:Array<Int> = [];
   /** The last edit or command that failed, shown in the status bar until one succeeds or the selection moves on. */
   internal var lastFailure:Null<String> = null;
@@ -550,16 +545,16 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var startLoadingElapsedSeconds:Int = 0;
   var startLoadingCancelling:Bool = false;
   var reportedMissionFailure:Null<String> = null;
-  final startExamples = new app.editor.chrome.ExampleBrowser();
+  final startExamples = app.editor.chrome.ExampleBrowser();
   var lastRecordedPath:Null<String> = null;
   // Each mode keeps the layout it was left in; the mode set itself is never persisted.
-  final modeSnapshots:Map<String, DockWorkspaceSnapshot> = new Map();
+  final modeSnapshots:Map<String, DockWorkspaceSnapshot> = Map();
   // Mode to return to when the simulation stops after Play switched into Simulate.
   var modeBeforePlay:Null<EditorMode> = null;
   var contextMenuVisible:Bool = false;
   @:allow(SceneAddMenuDiagnostics) @:allow(app.editor.HierarchyPanel) var hierarchyAddVisible:Bool = false;
   @:allow(app.editor.HierarchyPanel) var hierarchySearch:String = "";
-  public final extrusionBrowser = new app.editor.extrusion.ExtrusionBrowser();
+  public final extrusionBrowser = app.editor.extrusion.ExtrusionBrowser();
   var hierarchyMenuVisible:Bool = false;
   var hierarchyMenuX:Float = 0.0;
   var hierarchyMenuY:Float = 0.0;
@@ -601,10 +596,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** The inspector state of the object `key`, kept for the four most recently selected objects. */
   function inspectorState(key:String):PropertyInspectorController {
-    var recent = recentInspectors;
+    final recent = recentInspectors;
     for (index in 0...recent.length) {
       if (recent[index].key == key) {
-        var found = recent[index];
+        final found = recent[index];
         if (index > 0) {
           recent.splice(index, 1);
           recent.unshift(found);
@@ -612,7 +607,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         return found.state;
       }
     }
-    var made = new RecentInspector(key, new PropertyInspectorController());
+    final made = RecentInspector(key, PropertyInspectorController());
     recent.unshift(made);
     if (recent.length > 4) recent.pop();
     return made.state;
@@ -663,38 +658,38 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       ?recipeRegistry:machinekit.component.ComponentRegistry) {
     this.recipeRegistry = recipeRegistry;
     this.hostContext = hostContext;
-    var renderRoot:() -> View = () -> new Text("");
-    root = new TrackedScope("editor", () -> renderRoot());
+    var renderRoot:() -> View = () -> Text("");
+    root = TrackedScope("editor", () -> renderRoot());
     #if !wasm
     // The drivers for the live displays the editor knows how to fill (the web build has no native pendant core yet).
     machinekit.pendant.device.PendantDisplayDriver.register();
     machinekit.pendant.device.PendantLedDriver.register();
     #end
-    printerLink = new PrinterLink(hostContext?.events);
-    hxonWatcher = new HxonFileWatcher(() -> {
+    printerLink = PrinterLink(hostContext?.events);
+    hxonWatcher = HxonFileWatcher(() -> {
       final events = hostContext?.events;
       if (events != null) events.post(() -> {});
     });
     semanticRecordPath = recordPath;
     workspacePath = workspaceFile == null || workspaceFile == "" ? defaultWorkspacePath() : workspaceFile;
     preferences = AppPreferences.besideWorkspace(workspacePath);
-    thumbnails = new app.editor.chrome.DocumentThumbnails(workspacePath);
+    thumbnails = app.editor.chrome.DocumentThumbnails(workspacePath);
     sceneCard.attach(preferences.store);
-    appearance = new EditorAppearance(theme ?? savedThemeFor(preferences));
+    appearance = EditorAppearance(theme ?? savedThemeFor(preferences));
     if (fonts != null) HxonCodePanel.loadFont(fonts);
-    ui = new UiContext(null, fonts, appearance.theme);
+    ui = UiContext(null, fonts, appearance.theme);
     ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;
-    this.world = world ?? new RobotWorld();
-    simulation = new ApplicationSimulation(this.world, ApplicationSimulation.MUJOCO);
+    this.world = world ?? RobotWorld();
+    simulation = ApplicationSimulation(this.world, ApplicationSimulation.MUJOCO);
     simulation.backgroundPacing = hostContext != null;
-    session = new ProjectDocumentSession(demo, recipeRegistry);
-    storage = new FileDockWorkspacePersistence(workspacePath);
-    workspaceSaves = new WorkspaceSaveWorker(storage, WORKSPACE_KEY);
+    session = ProjectDocumentSession(demo, recipeRegistry);
+    storage = FileDockWorkspacePersistence(workspacePath);
+    workspaceSaves = WorkspaceSaveWorker(storage, WORKSPACE_KEY);
     antialiasing = preferences.antialiasing;
     session.beforeReplace = simulation.clear;
     if (setupScript != null) {
-      var scripted = session.openScript(setupScript);
+      final scripted = session.openScript(setupScript);
       simulation.setBackend(scripted.backend);
       simulation.setTimestep(scripted.timestep);
     }
@@ -711,7 +706,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         deferredProject = projectPath;
       }
       else {
-        var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
+        final generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         session.openGeneratedProject(generated, projectPath);
       }
     }
@@ -727,23 +722,23 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var onVariantApplied:() -> Void = () -> {};
     var onVariantBlocked:() -> Bool = () -> false;
     var onMissionSelect:(String) -> Void = _ -> {};
-    documents = new SceneDocumentController(session, (save, path, complete) -> {
-      var chooser = files;
+    documents = SceneDocumentController(session, (save, path, complete) -> {
+      final chooser = files;
       if (chooser == null) complete(null, "File dialogs require the desktop host");
       else chooser.choose(save, path, complete);
     }, () -> onDocumentChanged(), () -> onCommitDrag(), () -> onCancelDrag());
     #if !wasm
     if (files != null) documents.confirmUnsaved = files.confirmUnsaved;
     #end
-    projectVariants = new ProjectVariantController(session,
+    projectVariants = ProjectVariantController(session,
       simulation, documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(), () -> onVariantBlocked(),
       () -> hostContext?.events);
-    missionController = new MissionController(session, simulation, () -> onInvalidateView(),
+    missionController = MissionController(session, simulation, () -> onInvalidateView(),
       id -> onMissionSelect(id));
-    treeModel = new EditorSceneTree(session.scene, session.projectAssemblyDefinition,
+    treeModel = EditorSceneTree(session.scene, session.projectAssemblyDefinition,
       domains.find(d -> d.isActive(session))?.hierarchyProvider(session));
     workspace = createWorkspaceModel();
-    shortcutBindings = new ShortcutBindings(commands, preferences.store);
+    shortcutBindings = ShortcutBindings(commands, preferences.store);
 
     // Every non-nullable field is now initialized; bind live callbacks and finish setup.
     renderRoot = view;
@@ -785,7 +780,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (preferences.antialiasing != antialiasing) setAntialiasing(preferences.antialiasing, false);
     });
     preferences.store.onChanged(AppSettings.COLOR_SCHEME, _ -> {
-      var dark = preferences.store.getString(AppSettings.COLOR_SCHEME) == "dark";
+      final dark = preferences.store.getString(AppSettings.COLOR_SCHEME) == "dark";
       if (dark != appearance.dark) applyTheme(dark ? Theme.dark() : Theme.light());
     });
     preferences.store.onChanged("editors/3d", _ -> readViewSettings());
@@ -833,7 +828,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (activeHost != null) {
       final gpuHost = activeHost;
       simulation.laserRendererFactory = () -> nativekit.scene.SceneRenderer.createBorrowedId(gpuHost.gpuRendererId);
-      var viewport = new EditorPerspectiveViewport("scene-perspective", scene, gpuHost);
+      final viewport = EditorPerspectiveViewport("scene-perspective", scene, gpuHost);
       perspectiveViewport = viewport;
       viewport.selectionTree = treeModel;
       viewport.setSampleCount(antialiasing);
@@ -870,7 +865,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (workspace.isOpen(id)) workspace.close(id);
     }
     syncDomainLayout();
-    var initialViewport = perspectiveViewport;
+    final initialViewport = perspectiveViewport;
     if (designFailure != null) documents.fail(designFailure);
     else if (deferredProject != null) openProjectInBackground(deferredProject, projectVariant);
     else if (projectPath != null && initialViewport != null) {
@@ -882,9 +877,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     workspace.listen(queueWorkspaceSave);
     printerLink.onStatus = status -> SimulationSessionController.followPrinter(this, status);
     printerLink.onEvent = (text, failed) -> SimulationSessionController.printerReported(this, text, failed);
-    cncPanel.printerControls = new app.editor.machine.CncPanel.PrinterControls(printerLink, commands);
+    cncPanel.printerControls = app.editor.machine.CncPanel.PrinterControls(printerLink, commands);
     EditorSessionManager.installCommands(this);
-    shortcutBindings = new ShortcutBindings(commands, preferences.store);
+    shortcutBindings = ShortcutBindings(commands, preferences.store);
   }
 
   /**
@@ -897,9 +892,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (workspace.isOpen("start")) preferences.refreshRecentAvailability();
     projectVariants.update();
     updateProjectUiExtension();
-    var preview = kinematicPreview;
+    final preview = kinematicPreview;
     if (preview != null) {
-      activeFramePresentation = new ApplicationPresentationSnapshot(null,
+      activeFramePresentation = ApplicationPresentationSnapshot(null,
         [],
         preview.poses(),
         nativekit.sim.SimulationFidelity.Kinematic,
@@ -915,7 +910,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (viewport != null) {
       PresentationViewportController.configure(this);
       viewport.setPlacementOptions(gridSnapEnabled, gridSpacing, gridVisible);
-      var frame = currentFramePresentation(), active = simulation.isActive() || kinematicPreview != null;
+      final frame = currentFramePresentation();
+      final active = simulation.isActive() || kinematicPreview != null;
       if (syncedPerspectiveViewport != viewport || syncedPerspectiveFrame != frame
         || syncedPerspectiveActive != active) {
         viewport.setSimulationState(active,
@@ -926,11 +922,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         syncedPerspectiveFrame = frame;
         syncedPerspectiveActive = active;
       }
-      var mission = missionController.currentPlayer();
+      final mission = missionController.currentPlayer();
       viewport.setSimulationOverlays(simulationOverlaysVisible);
-      var inspectedSensor = ViewportAnnotations.panelVisible(workspace.root, "sensors") ? sensors.selected() : null;
-      var annotationSettings = preferences.store;
-      viewport.setAnnotations(new ViewportAnnotations(simulationOverlaysVisible,
+      final inspectedSensor = ViewportAnnotations.panelVisible(workspace.root, "sensors") ? sensors.selected() : null;
+      final annotationSettings = preferences.store;
+      viewport.setAnnotations(ViewportAnnotations(simulationOverlaysVisible,
         annotationSettings.getBool(AppSettings.SENSOR_MOUNTS),
         annotationSettings.getBool(AppSettings.SENSOR_READINGS),
         annotationSettings.getBool(AppSettings.LINK_FRAMES),
@@ -939,7 +935,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         inspectedSensor?.id,
         annotationSettings.getBool(AppSettings.COLLISION_DETAILS)));
       if (viewport.annotationsRequested()) {
-        var previewKey = session.generation + ":" + sensors.document.revision + ":" + scene.visualRevision;
+        final previewKey = session.generation + ":" + sensors.document.revision + ":" + scene.visualRevision;
         if (annotationPreviewKey != previewKey) {
           annotationPreview = ViewportRobotAnnotations.authored(sensors, session.liveAssemblyState,
             session.assemblyUnitMetres());
@@ -971,18 +967,18 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Build the shared view tree for one host frame, after `updatePresentation`. */
   public function view():View {
     if (componentLab != null) return componentLab.view(ui);
-    var workspaceView = new DockWorkspace(workspace, workspacePanelContents,
+    final workspaceView = DockWorkspace(workspace, workspacePanelContents,
       availableHeight: Math.max(0.0, viewportHeight - EditorChrome.TOOLBAR_HEIGHT - EditorChrome.STATUS_HEIGHT));
-    var layers:Array<StackChild> = [new StackChild("workspace",
+    final layers:Array<StackChild> = [StackChild("workspace",
       workspaceView,
       0.0,
       0.0,
       0,
       LayoutAxis.grow(),
       LayoutAxis.grow())];
-    var documentDialog = EditorMenus.makeDocumentDialog(this);
+    final documentDialog = EditorMenus.makeDocumentDialog(this);
     if (documentDialog != null) {
-      layers.push(new StackChild("document-dialog",
+      layers.push(StackChild("document-dialog",
         documentDialog,
         0.0,
         0.0,
@@ -990,19 +986,19 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         LayoutAxis.grow(),
         LayoutAxis.grow()));
     }
-    var shellStyle = fillStyle();
+    final shellStyle = fillStyle();
     shellStyle.background = appearance.canvas;
-    var shell = new AppShell(
-      new Stack(layers),
+    final shell = AppShell(
+      Stack(layers),
       // No hand-written key: the toolbar and its command buttons track the fields they read.
-      new ReadScope("editor-top-bar", context -> EditorChrome.topBar(this, context)),
+      ReadScope("editor-top-bar", context -> EditorChrome.topBar(this, context)),
       null,
       null,
       shellStyle,
       null,
-      new ReadScope("editor-status-bar", context -> statusBar(context))
+      ReadScope("editor-status-bar", context -> statusBar(context))
     );
-    var windowLayers:Array<StackChild> = [new StackChild("shell",
+    final windowLayers:Array<StackChild> = [StackChild("shell",
       shell,
       0.0,
       0.0,
@@ -1012,17 +1008,17 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (documentDialog == null) {
       for (layer in EditorMenus.layers(this)) windowLayers.push(layer);
     }
-    return new Stack(windowLayers);
+    return Stack(windowLayers);
   }
 
   /** The sketch command scope (its tool letters, Escape, undo) is active exactly while a sketch is being edited. */
   var sketchScopeActive:Bool = false;
   /** Which sections of the sketch panel are folded away (by name), and a revision for reactive rebuilds. */
-  var sketchFolded:Map<String, Bool> = new Map();
+  var sketchFolded:Map<String, Bool> = Map();
   var sketchPanelRevision:Int = 0;
 
   function syncSketchScope():Void {
-    var sketching = scene.hasActiveSketchEdit();
+    final sketching = scene.hasActiveSketchEdit();
     if (sketching == sketchScopeActive) return;
     sketchScopeActive = sketching;
     if (sketching) {
@@ -1084,14 +1080,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     syncPlanScope();
     perspectiveViewport?.advanceCamera();
     updatePresentation(frame.deltaSeconds);
-    var selectionKey = scene.treeSelectionKey();
+    final selectionKey = scene.treeSelectionKey();
     activeDomain()?.onSelectionChanged(session, selectionKey);
     if (selectionKey != lastRecordedSelection) {
       lastRecordedSelection = selectionKey;
       recordSemantic("selection", {id: selectionKey});
     }
     if (lastFailure != null && selectionKey != lastFailureSelection) lastFailure = null;
-    var saveError = workspaceSaves.takeError();
+    final saveError = workspaceSaves.takeError();
     if (saveError != null) log("Workspace save failed: " + saveError);
     viewportWidth = frame.width;
     viewportHeight = frame.height;
@@ -1122,8 +1118,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     SimulationSessionController.pollRuntime(this);
     if (!refinementFrameSubmitted) return;
     refinementFrameSubmitted = false;
-    var before = scene.visualRevision;
-    var needsFrame = scene.advanceCadMeshRefinement();
+    final before = scene.visualRevision;
+    final needsFrame = scene.advanceCadMeshRefinement();
     if ((needsFrame || scene.visualRevision != before) && hostContext != null) hostContext.requestFrame();
   }
 
@@ -1213,7 +1209,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     projectUiExtension?.dispose();
     sceneCollision?.dispose();
     sceneCollision = null;
-    var saveError = workspaceSaves.close();
+    final saveError = workspaceSaves.close();
     if (saveError != null) log("Workspace save failed: " + saveError);
     simulation.dispose();
     world.close();
@@ -1257,7 +1253,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function hasCharacterPreview():Bool return characterPreview != null;
 
   public function enableComponentLab(?storyId:String):Void {
-    componentLab = new ComponentLab(storyId);
+    componentLab = ComponentLab(storyId);
     invalidateView();
   }
 
@@ -1291,18 +1287,18 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function stopForVariants():Void _ = commands.execute("sim.stop");
 
   function updateReadOnlyRobots():Void {
-    var simulatedIds = simulation.simulatedRobotIds();
+    final simulatedIds = simulation.simulatedRobotIds();
     sensors.setReadOnlyRobots([for (id in world.robotIds()) if (!simulatedIds.contains(id)) id]);
   }
 
   function sceneAction(commandId:String, label:String, icon:Null<IconName>, ?classes:Array<StyleClass>):CommandButton {
-    var action = new CommandButton(commandId, commands, variant: commandId == "scene.apply-sketch"
+    final action = CommandButton(commandId, commands, variant: commandId == "scene.apply-sketch"
       ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: label, leadingIcon: icon, classes:);
     return action;
   }
 
   function startRename(id:String):Void {
-    var item = scene.object(id);
+    final item = scene.object(id);
     if (item == null || !canEditObjects()) return;
     renameId = id;
     renameValue = item.label;
@@ -1311,7 +1307,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function finishRename():Void {
-    var id = renameId;
+    final id = renameId;
     if (id == null) return;
     try {
       scene.setName(id, renameValue);
@@ -1328,7 +1324,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function savedTheme():Theme return savedThemeFor(preferences);
 
   function applyTheme(theme:Theme):Void {
-    appearance = new EditorAppearance(theme);
+    appearance = EditorAppearance(theme);
     ui.setTheme(appearance.theme);
 
     invalidateView();
@@ -1337,7 +1333,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Copies the saved grid and lighting settings into the fields the viewport and toolbar read. */
   function readViewSettings():Void {
-    var store = preferences.store;
+    final store = preferences.store;
     gridVisible = store.getBool(AppSettings.GRID_VISIBLE);
     cosmeticThreadsVisible = store.getBool(AppSettings.COSMETIC_THREADS);
     simulationOverlaysVisible = store.getBool(AppSettings.SIMULATION_OVERLAYS);
@@ -1346,7 +1342,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     gridSnapEnabled = store.getBool(AppSettings.GRID_SNAP);
     gridSpacing = store.getFloat(AppSettings.GRID_SPACING);
     lightingPreset = Math.max(0, AppSettings.LIGHTING_PRESETS.indexOf(store.getString(AppSettings.LIGHTING))).toInt();
-    var viewport = perspectiveViewport;
+    final viewport = perspectiveViewport;
     if (viewport != null) {
       viewport.setLightingPreset(lightingPreset);
       viewport.setCosmeticThreads(cosmeticThreadsVisible);
@@ -1356,9 +1352,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Opens the Editor Settings dialog on its first category. */
   public function openSettings():Void {
-    if (settingsPanel == null) settingsPanel = new SettingsPanelController(preferences.store, invalidateView);
+    if (settingsPanel == null) settingsPanel = SettingsPanelController(preferences.store, invalidateView);
     if (shortcutsPanel == null) {
-      shortcutsPanel = new ShortcutsPanelController(shortcutBindings,
+      shortcutsPanel = ShortcutsPanelController(shortcutBindings,
         invalidateView);
     }
     paletteVisible = false;
@@ -1381,11 +1377,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     invalidateView();
   }
 
-  static function textLines(lines:Array<String>):View return new Column([for (index in 0...lines.length)
-    new Keyed("line:" + index, new Text(lines[index]))]);
+  static function textLines(lines:Array<String>):View return Column([for (index in 0...lines.length)
+    Keyed("line:" + index, Text(lines[index]))]);
 
   @:allow(app.editor.ProjectUiExtension) static function actionRowStyle():LayoutStyle {
-    var style = new LayoutStyle {
+    final style = LayoutStyle {
       width = LayoutAxis.grow(),
       childGap = 4.0,
       wrapMode = LayoutWrapMode.Wrap,
@@ -1395,7 +1391,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   static function actionColumnStyle():LayoutStyle {
-    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4.0};
+    final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 4.0};
     return style;
   }
 
@@ -1403,15 +1399,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     return EditorToolbar.viewportWithControls(this, context, content, availableWidth);
 
   function gridSpacingLabel():String {
-    var tenths = Math.round(gridSpacing * 10.0);
+    final tenths = Math.round(gridSpacing * 10.0);
     return '${(tenths / 10).toInt()}' + "." + '${tenths % 10}';
   }
 
   function menuTriggerBounds(event:UiEvent):Rect {
-    var root = ui.root;
-    var node = root == null || event.currentTarget == null ? null : root.find(event.currentTarget);
-    var resolved = node?.resolved;
-    return resolved == null ? new Rect(event.x, event.y, 0.0, 0.0) : resolved.clippedViewportBounds();
+    final root = ui.root;
+    final node = root == null || event.currentTarget == null ? null : root.find(event.currentTarget);
+    final resolved = node?.resolved;
+    return resolved == null ? Rect(event.x, event.y, 0.0, 0.0) : resolved.clippedViewportBounds();
   }
 
   /**
@@ -1427,11 +1423,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     var collision = sceneCollision;
     if (collision == null) {
-      collision = new SceneCollision(() -> new collisionkit.native.NativeCollisionWorld());
+      collision = SceneCollision(() -> collisionkit.native.NativeCollisionWorld());
       sceneCollision = collision;
     }
     var pairs:Array<SceneCollisionPair>;
-    var frame = simulation.isActive() || kinematicPreview != null ? activeFramePresentation : null;
+    final frame = simulation.isActive() || kinematicPreview != null ? activeFramePresentation : null;
     try pairs = frame == null ? collision.query(scene, session,
       collisionNearMillimetres / 1000.0) : collision.query(scene,
       session,
@@ -1443,7 +1439,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         return integrityPairs;
       }
     collisionSummary = SceneCollision.summary(pairs, id -> {
-      var item = scene.object(id);
+      final item = scene.object(id);
       return item == null ? id : item.label;
     });
     return integrityPairs.length == 0 ? pairs : pairs.concat(integrityPairs);
@@ -1458,7 +1454,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   function perspectivePanel(context:BuildContext, availableWidth:Float):View {
     return perspectiveViewport
-      == null ? new Text("Perspective rendering requires the desktop GPU host.") : viewportWithControls(context,
+      == null ? Text("Perspective rendering requires the desktop GPU host.") : viewportWithControls(context,
       perspectiveViewport.view(),
       availableWidth);
   }
@@ -1466,7 +1462,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel) @:allow(app.editor
     .machine.MachineControlPanel) @:allow(app.editor.RecipeDomain) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) function sectionHeading(label:String,
       ?style:LayoutStyle):Text {
-    return new Text(label, style, appearance.theme.tokens.textSecondary,
+    return Text(label, style, appearance.theme.tokens.textSecondary,
       TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));
   }
 
@@ -1510,7 +1506,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   function refreshScriptMaterialization(message:String):Void {
     try {
-      var result = session.refreshScriptOverrides();
+      final result = session.refreshScriptOverrides();
       simulation.setBackend(result.backend);
       simulation.setTimestep(result.timestep);
       documentChanged();
@@ -1528,9 +1524,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function commitActiveDrag():Void {
     var changed = machineControlPanel.dragging();
     machineControlPanel.commitGesture();
-    var viewport = perspectiveViewport;
+    final viewport = perspectiveViewport;
     if (viewport != null && viewport.dragging()) {
-      var pointer = viewport.commitDrag();
+      final pointer = viewport.commitDrag();
       if (pointer != null) ui.pointerCancel(pointer.id, pointer.x, pointer.y);
       changed = true;
     }
@@ -1547,17 +1543,22 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Frames a new object that is partly outside the 3D view or too small in it to notice; otherwise the view stays. */
   function revealCreated(id:String):Void {
-    var viewport = perspectiveViewport, item = scene.object(id);
+    final viewport = perspectiveViewport;
+    final item = scene.object(id);
     if (viewport == null || item == null) return;
-    var size = Math.max(item.width, Math.max(item.height, item.depth));
-    var width = viewport.viewportWidth, height = viewport.viewportHeight, camera = viewport.camera;
-    var centre = camera.project(item.x, item.y, item.z, width, height);
+    final size = Math.max(item.width, Math.max(item.height, item.depth));
+    final width = viewport.viewportWidth;
+    final height = viewport.viewportHeight;
+    final camera = viewport.camera;
+    final centre = camera.project(item.x, item.y, item.z, width, height);
     if (centre != null) {
       // The view direction points back at the eye, so depth is measured against it.
-      var eye = camera.eyePosition(), back = camera.viewDirection();
-      var depth = camera.orthographic ? camera.distance
+      final eye = camera.eyePosition();
+      final back = camera.viewDirection();
+      final depth = camera.orthographic ? camera.distance
         : (eye[0] - item.x) * back[0] + (eye[1] - item.y) * back[1] + (eye[2] - item.z) * back[2];
-      var pixels = size / camera.pixelSizeAt(depth, height), half = pixels / 2;
+      final pixels = size / camera.pixelSizeAt(depth, height);
+      final half = pixels / 2;
       if (pixels >= MIN_CREATED_PIXELS && centre.x >= half && centre.x <= width - half && centre.y >= half
         && centre.y <= height - half) {
         return;
@@ -1573,7 +1574,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     machineControlPanel.cancelGesture();
     viewport = perspectiveViewport;
     if (viewport != null && viewport.dragging()) {
-      var pointer = viewport.cancelDrag();
+      final pointer = viewport.cancelDrag();
       if (pointer != null) ui.pointerCancel(pointer.id, pointer.x, pointer.y);
     }
 
@@ -1581,14 +1582,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   function updateCommandContext():Void {
     if (perspectiveViewport != null) {
-      var pointer = perspectiveViewport.cancelOffsetOnSelectionChange();
+      final pointer = perspectiveViewport.cancelOffsetOnSelectionChange();
       if (pointer != null) ui.pointerCancel(pointer.id, pointer.x, pointer.y);
     }
-    var extension = projectUiExtension;
+    final extension = projectUiExtension;
     if (extension != null) {
       try {
         extension.select(scene.selectedId);
-        var requested = extension.requestedSelection();
+        final requested = extension.requestedSelection();
         if (requested != null && scene.selectedId != requested) {
           scene.select(requested);
           return;
@@ -1596,7 +1597,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
       } catch (error:Exception) log("Project UI extension: " + '$error');
     }
-    var context = scene.context();
+    final context = scene.context();
     if (semanticRecordPath != null) {
       context.onPropertyEdit = edit -> {
         recordSemantic("property.edit", edit);
@@ -1626,17 +1627,17 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   function projectUiPanel():Null<View> {
     if (session.projectReference == null) return null;
-    if (projectUiError != null) return new Text("Project UI extension: " + projectUiError);
+    if (projectUiError != null) return Text("Project UI extension: " + projectUiError);
     return projectUiExtension?.panel(projectUiAction,
       label -> sectionHeading(label));
   }
 
   function projectUiAction(id:String):Void {
-    var extension = projectUiExtension;
+    final extension = projectUiExtension;
     if (extension == null) return;
     try {
       extension.action(id);
-      var selected = extension.requestedSelection();
+      final selected = extension.requestedSelection();
       if (selected != null && scene.selectedId != selected) scene.select(selected);
       syncProjectUi();
 
@@ -1661,7 +1662,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (semanticRecordPath == null) return;
     lastSemanticAction = {action: action, data: data};
     try {
-      var line = Json.print(CanonicalJson.toJsonValue({
+      final line = Json.print(CanonicalJson.toJsonValue({
         kind: "action",
         at: std.time.Clock.unixTime(),
         action: action,
@@ -1706,7 +1707,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** The current layout without the transient panels, for the per-mode memory and the workspace file. */
   function layoutSnapshot():DockWorkspaceSnapshot {
-    var snapshot = workspace.snapshot();
+    final snapshot = workspace.snapshot();
     var root = snapshot.root;
     var active = snapshot.activePanelId;
     for (id in TRANSIENT_PANELS) {
@@ -1714,12 +1715,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       // The tab that was in front goes with the panel; the model is what should be showing instead.
       if (active == id) active = root.contains("perspective") ? "perspective" : null;
     }
-    return new DockWorkspaceSnapshot(root, active);
+    return DockWorkspaceSnapshot(root, active);
   }
 
   function saveWorkspace():Void {
     try {
-      var error = workspaceSaves.saveNow(persistedWorkspace());
+      final error = workspaceSaves.saveNow(persistedWorkspace());
       if (error != null) log("Workspace save failed: " + error);
     } catch (error:Exception) log("Workspace save failed: " + '$error');
   }
@@ -1732,12 +1733,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function log(message:String):Void {
     if (logLines == null) return;
     logLines.push(message);
-    var before = consoleDocument.codepointCount;
+    final before = consoleDocument.codepointCount;
     consoleDocument.replace(before, before, "> " + message + "\n");
     logLengths.push(consoleDocument.codepointCount - before);
     while (logLines.length > MAX_LOG_LINES) {
       logLines.shift();
-      var dropped = logLengths.shift();
+      final dropped = logLengths.shift();
       if (dropped != null) consoleDocument.replace(0, dropped, "");
     }
   }
@@ -1767,7 +1768,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   @:allow(app.editor.machine.SensorPanel) @:allow(app.editor.InspectorPanel) @:allow(app.editor
     .cad.SheetWorkflowPanel) @:allow(app.workbench.CadWorkbench) @:allow(app.workbench.SimulationWorkbench) static function fillStyle():LayoutStyle {
-    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }
 
@@ -1777,9 +1778,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     // The page keeps the workspace with the editor's other files (app.project.BrowserFiles); it has no environment or home.
     return "build/reference-editor-workspace.json";
     #else
-    var configured = std.process.Environment.variable("REFERENCE_EDITOR_WORKSPACE");
+    final configured = std.process.Environment.variable("REFERENCE_EDITOR_WORKSPACE");
     if (configured != null && configured != "") return configured;
-    var directory = std.process.Environment.configurationDirectory();
+    final directory = std.process.Environment.configurationDirectory();
     if (directory == null) throw "No home directory to keep the editor's workspace in; set REFERENCE_EDITOR_WORKSPACE";
     return directory.join("Materia/workspace.json").toString();
     #end
@@ -1796,30 +1797,25 @@ private class FileDockWorkspacePersistence implements DockWorkspacePersistence {
   }
 
   public function save(key:String, value:String):Void {
-    var slash = path.findLast("/");
-    var backslash = path.findLast("\\");
-    var separator = slash == null ? backslash : backslash == null ? slash : slash.isBefore(backslash)
+    final slash = path.findLast("/");
+    final backslash = path.findLast("\\");
+    final separator = slash == null ? backslash : backslash == null ? slash : slash.isBefore(backslash)
       ? backslash : slash;
-    var directory = separator == null ? "" : path.slice(path.startIndex(), separator);
+    final directory = separator == null ? "" : path.slice(path.startIndex(), separator);
     if (directory != ""
       && !std.fs.Files.metadata(directory).isOk()) {
       FileAccess.createDirectory(directory);
     }
-    var temporary = path + ".tmp";
+    final temporary = path + ".tmp";
     FileAccess.writeText(temporary, value);
     if (std.fs.Files.rename(temporary, path) is Err(error)) {
-      throw new Exception('Could not replace $path: ${error.describe()}');
+      throw Exception('Could not replace $path: ${error.describe()}');
     }
   }
 }
 
 /** One recently selected object's inspector state (`ReferenceEditorApp.recentInspectors`). */
 private class RecentInspector {
-  public final key:String;
-  public final state:PropertyInspectorController;
 
-  public function new(key:String, state:PropertyInspectorController) {
-    this.key = key;
-    this.state = state;
-  }
+  public function new(public final key:String, public final state:PropertyInspectorController) {}
 }

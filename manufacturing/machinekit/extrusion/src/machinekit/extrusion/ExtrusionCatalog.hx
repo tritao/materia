@@ -28,7 +28,7 @@ typedef ExtrusionProfileSpec = {
  * Verification is per row; generic chambers, mass and stiffness are not vendor accurate.
  */
 class ExtrusionCatalog {
-  static final profiles = new machinekit.cache.Once<Catalog<ExtrusionProfileSpec>>();
+  static final profiles = machinekit.cache.Once<Catalog<ExtrusionProfileSpec>>();
 
   public static function seriesIds():Array<String> return ["I5", "I6", "I8", "B6", "B8", "B10"];
 
@@ -64,7 +64,7 @@ class ExtrusionCatalog {
 
   public static function catalog():Catalog<ExtrusionProfileSpec> {
     return profiles.get(() -> {
-      var entries:Array<ExtrusionProfileSpec> = [];
+      final entries:Array<ExtrusionProfileSpec> = [];
       for (id in seriesIds()) {
         for (size in [[1, 1], [1, 2], [1, 3], [1, 4], [2, 2], [2, 4]]) {
           entries.push({
@@ -86,10 +86,10 @@ class ExtrusionCatalog {
         }
       }
       for (id in SupplierSectionData.ids()) {
-        var row = SupplierSectionData.info(id);
+        final row = SupplierSectionData.info(id);
         entries.push({designation: id, series: "I5", columns: row.columns, rows: row.rows, openFaces: 15});
       }
-      return new Catalog("extrusion profile", p -> p.designation, entries,
+      return Catalog("extrusion profile", p -> p.designation, entries,
         p -> SupplierExtrusions.has(p.designation) ? SupplierExtrusions.metadata(p.designation) : metadata());
     });
   }

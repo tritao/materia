@@ -11,7 +11,7 @@ struct PanelLayer {
     var offset = 0.0;
     if (assembly != null) {
       for (layer in assembly.layers) {
-        parts.push(new PanelLayer(layer, offset, area * layer.thickness));
+        parts.push(PanelLayer(layer, offset, area * layer.thickness));
         offset += layer.thickness;
       }
     }

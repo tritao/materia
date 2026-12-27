@@ -11,14 +11,14 @@ class OpenProtocolStream {
   }
   public function next():Null<OpenProtocolFrame> {
     if (buffered.length < 4) return null;
-    var header = Bytes.alloc(4);
+    final header = Bytes.alloc(4);
     for (i in 0...4) header.set(i, buffered[i]);
-    var length = OpenProtocolFrame.number(header, 0, 4).toInt();
+    final length = OpenProtocolFrame.number(header, 0, 4).toInt();
     if (length < 20) throw "Open Protocol message is shorter than its header";
     if (buffered.length <= length) return null;
-    var bytes = Bytes.alloc(length + 1);
+    final bytes = Bytes.alloc(length + 1);
     for (i in 0...length + 1) bytes.set(i, buffered[i]);
-    var frame = OpenProtocolFrame.decode(bytes);
+    final frame = OpenProtocolFrame.decode(bytes);
     buffered.splice(0, length + 1);
     return frame;
   }

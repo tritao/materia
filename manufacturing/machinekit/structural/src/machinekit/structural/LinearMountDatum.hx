@@ -32,32 +32,24 @@ enum ReplicationAllowance {
  * are inferred from a rack/rail bounding box, and no part is created here.
  */
 class LinearMountDatum {
-  public final host:LinearMountHost;
   public final plane:AssemblyFrame;
-  public final sideBar:String;
-  public final receiver:String;
-  public final layer:String;
   public final pushes:Array<String>;
   public final locks:Array<String>;
   public final layerInputs:ReplicationLayerInputs;
   /** Cleats, carrier, washers and nuts owned by this mount, excluding the host. */
   public final otherMembers:Array<String>;
 
-  public function new(host:LinearMountHost,
+  public function new(public final host:LinearMountHost,
       plane:AssemblyFrame,
-      sideBar:String,
-      receiver:String,
-      layer:String,
+      public final sideBar:String,
+      public final receiver:String,
+      public final layer:String,
       pushes:Array<String>,
       locks:Array<String>,
       inputs:ReplicationLayerInputs,
       ?otherMembers:Array<String>) {
     machinekit.design.DesignGeometry.validateFrame(plane);
-    this.host = host;
     this.plane = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.identity(), plane);
-    this.sideBar = sideBar;
-    this.receiver = receiver;
-    this.layer = layer;
     this.pushes = pushes.copy();
     this.locks = locks.copy();
     this.otherMembers = otherMembers == null ? [] : otherMembers.copy();
@@ -95,11 +87,14 @@ class LinearMountDatum {
       throw "Replication maximum is below its minimum";
     }
     if (missing.length > 0) return AwaitLayerInputs(missing);
-    final fixture = inputs.fixtureErrorMm, cure = inputs.cureDistortionMm;
-    final minimum = inputs.minimumMm, maximum = inputs.maximumMm;
+    final fixture = inputs.fixtureErrorMm;
+    final cure = inputs.cureDistortionMm;
+    final minimum = inputs.minimumMm;
+    final maximum = inputs.maximumMm;
     if (fixture == null || cure == null || minimum == null || maximum == null) throw "Incomplete mount datum inputs";
     final error = fixture + cure;
-    final low = minimum + error, high = maximum - error;
+    final low = minimum + error;
+    final high = maximum - error;
     if (high < low) throw "Replication error envelope cannot fit the compound thickness range";
     return LayerInterval(low, high);
   }
@@ -134,7 +129,8 @@ class LinearMountDatum {
         }
     }
     for (id in [hostMember(), sideBar, receiver]) {
-      final c = require(id), material = materialkit.MaterialLibrary.require(c.materialId);
+      final c = require(id);
+      final material = materialkit.MaterialLibrary.require(c.materialId);
       if (material.physical.density < 7000 || !c.materialSpec().toLowerCase().contains("steel"))
         throw "Linear-mount clamp/load path must engage steel: " + id;
     }
@@ -169,8 +165,8 @@ class LinearMountDatum {
   public function addedMassKg(assembly:MachineAssembly):Float {
     validateMembers(assembly);
     final owned = [sideBar,
-      receiver, layer].concat(pushes).concat(locks).concat(otherMembers),
-      seen:Map<String, Bool> = [];
+      receiver, layer].concat(pushes).concat(locks).concat(otherMembers);
+    final seen:Map<String, Bool> = [];
     var mass = 0.0;
     for (id in owned) {
       if (id != hostMember() && !seen.exists(id)) {

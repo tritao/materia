@@ -63,7 +63,7 @@ class BlueprintInspectorSections {
     final dim = BlueprintQuantityInput.dimensionOfParam(param) ?? "";
     final clamped = Math.max(min, Math.min(max, currentNum));
 
-    return new MachineControlSlider(param.spec.name, clamped, min, max, step, next -> {
+    return MachineControlSlider(param.spec.name, clamped, min, max, step, next -> {
       if (!editable) return;
       final snapped = isInt ? Math.round(next) : next;
       session.clearParameterError(targetId, param.spec.name);
@@ -87,15 +87,15 @@ class BlueprintInspectorSections {
       case Metric: "Switch to Imperial";
       case Imperial: "Switch to Metric";
     };
-    return new Row([new Keyed("unit-info", new Column([
-      new Keyed("title", new Text("Display Units", null, tokens.textPrimary)),
-      new Keyed("summary", new Text(BlueprintQuantityInput.systemSummary(system), null, tokens.textSecondary, caption))
-    ], new LayoutStyle {
+    return Row([Keyed("unit-info", Column([
+      Keyed("title", Text("Display Units", null, tokens.textPrimary)),
+      Keyed("summary", Text(BlueprintQuantityInput.systemSummary(system), null, tokens.textSecondary, caption))
+    ], LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fit(),
       childGap = 1.0
     })),
-      new Keyed("toggle-units", new Button(nextLabel, null, () -> {
+      Keyed("toggle-units", Button(nextLabel, null, () -> {
         _ = session.toggleDisplayUnitSystem();
       }, enabled, ButtonVariant.Secondary, accessibilityLabel: "Toggle Display Unit System"))], rowStyle(6.0));
   }
@@ -113,14 +113,14 @@ class BlueprintInspectorSections {
     final lenUnit = BlueprintQuantityInput.displayUnit("length", unitSystem, "mm");
     final actionLabel = resolved.hasExplicitPose ? "Auto-Solve Pose" : "Pin Pose";
 
-    return new Column([new Keyed("pose-header", new Row([new Keyed("label", new Text("Pose", null, tokens.textPrimary)),
-      new Keyed("badge", badge(statusText, statusColor, tokens)),
-      new Keyed("action", new Button(actionLabel, null, () -> {
+    return Column([Keyed("pose-header", Row([Keyed("label", Text("Pose", null, tokens.textPrimary)),
+      Keyed("badge", badge(statusText, statusColor, tokens)),
+      Keyed("action", Button(actionLabel, null, () -> {
         if (resolved.hasExplicitPose) _ = session.clearPose(resolved.id);
         else _ = session.pinPose(resolved.id);
       }, enabled, ButtonVariant.Secondary, accessibilityLabel: '$actionLabel for ${resolved.label}'))], rowStyle(6.0))),
-        new Keyed("pose-coords",
-        new Text('($xStr, $yStr, $zStr) $lenUnit', null, tokens.textSecondary, caption))], cardStyle(tokens));
+        Keyed("pose-coords",
+        Text('($xStr, $yStr, $zStr) $lenUnit', null, tokens.textSecondary, caption))], cardStyle(tokens));
   }
 
   /**
@@ -138,20 +138,20 @@ class BlueprintInspectorSections {
     final clashPairs = session.integrityOverlay.clashPairs;
     final hasLiveClash = session.liveJointClashCheck && clashPairs.length > 0;
     final headerItems:Array<Keyed> = [
-      new Keyed("heading", new Text("Joints", null, tokens.textPrimary)),
-      new Keyed("count", badge('${joints.length} DOF', tokens.accent, tokens))
+      Keyed("heading", Text("Joints", null, tokens.textPrimary)),
+      Keyed("count", badge('${joints.length} DOF', tokens.accent, tokens))
     ];
     if (hasLiveClash) {
       final pairWord = clashPairs.length == 1 ? "pair" : "pairs";
       final volText = BlueprintQuantityInput.formatNumber(session.integrityOverlay.maxOverlapVolumeMm3(), 1);
-      headerItems.push(new Keyed("live-clash-badge",
+      headerItems.push(Keyed("live-clash-badge",
         badge('Clash (${clashPairs.length} $pairWord, $volText mm³)', tokens.danger, tokens)));
     } else if (session.liveJointClashCheck && hasDirty && session.liveJointCheckActive) {
-      headerItems.push(new Keyed("live-clear-badge", badge("Clear", tokens.success, tokens)));
+      headerItems.push(Keyed("live-clear-badge", badge("Clear", tokens.success, tokens)));
     }
 
-    final rows:Array<Keyed> = [new Keyed("joints-header", new Row(headerItems, rowStyle(6.0))),
-      new Keyed("joints-live-clash", new Checkbox("Live Clash Check", session.liveJointClashCheck, next -> {
+    final rows:Array<Keyed> = [Keyed("joints-header", Row(headerItems, rowStyle(6.0))),
+      Keyed("joints-live-clash", Checkbox("Live Clash Check", session.liveJointClashCheck, next -> {
         if (enabled) session.setLiveJointClashCheck(next);
       }, enabled:))];
 
@@ -159,38 +159,38 @@ class BlueprintInspectorSections {
       final pairNames = [for (pair in clashPairs) '${pair.a} / ${pair.b}'];
       final pairWord = clashPairs.length == 1 ? "pair" : "pairs";
       final volText = BlueprintQuantityInput.formatNumber(session.integrityOverlay.maxOverlapVolumeMm3(), 1);
-      rows.push(new Keyed("joints-clash-summary",
-        new Text('Clash detected (${clashPairs.length} $pairWord, $volText mm³): ${pairNames.join(", ")}', null,
+      rows.push(Keyed("joints-clash-summary",
+        Text('Clash detected (${clashPairs.length} $pairWord, $volText mm³): ${pairNames.join(", ")}', null,
         tokens.danger, caption)));
     }
 
     for (i in 0...joints.length) {
-      rows.push(new Keyed('joint-$i-${joints[i].key}',
+      rows.push(Keyed('joint-$i-${joints[i].key}',
         buildJointCard(session, joints[i], unitSystem, enabled, tokens, caption)));
     }
 
-    rows.push(new Keyed("joints-actions", new Row([new Keyed("home-all", new Button("Home All", null, () -> {
+    rows.push(Keyed("joints-actions", Row([Keyed("home-all", Button("Home All", null, () -> {
       _ = session.resetJointsToHome();
     }, enabled, ButtonVariant.Secondary)),
-      new Keyed("apply-file", new Button("Apply to File", null, () -> {
+      Keyed("apply-file", Button("Apply to File", null, () -> {
       _ = session.commitJointValues();
     }, enabled && hasDirty, ButtonVariant.Secondary))], rowStyle(6.0))));
 
-    return new Column(rows, compactColumnStyle(5.0));
+    return Column(rows, compactColumnStyle(5.0));
   }
 
   /** Assembly Mates list + Snap Fixed Mate (Auto-Pose) port-to-port creator. */
   public static function buildMatesSection(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
       enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View {
     final rows:Array<Keyed> = [
-      new Keyed("mates-header", new Row([
-        new Keyed("heading", new Text("Mates", null, tokens.textPrimary)),
-        new Keyed("count", badge('${assembly.mates.length}', tokens.info, tokens))
+      Keyed("mates-header", Row([
+        Keyed("heading", Text("Mates", null, tokens.textPrimary)),
+        Keyed("count", badge('${assembly.mates.length}', tokens.info, tokens))
       ], rowStyle(6.0)))
     ];
 
     if (assembly.mates.length == 0) {
-      rows.push(new Keyed("mates-empty", new Text("No mates authored.", null, tokens.textSecondary, caption)));
+      rows.push(Keyed("mates-empty", Text("No mates authored.", null, tokens.textSecondary, caption)));
     } else {
       for (i in 0...assembly.mates.length) {
         final mate = assembly.mates[i];
@@ -201,13 +201,13 @@ class BlueprintInspectorSections {
         final poseTag = toOcc == null ? ""
           : (toOcc.hasExplicitPose ? " · Pinned Pose" : " · Auto-Posed");
         final kindColor = mate.isKinematic() ? tokens.accent : tokens.info;
-        rows.push(new Keyed('mate-$i', new Column([new Keyed("top", new Row([
-          new Keyed("title", new Text(title, null, tokens.textPrimary)),
-          new Keyed("kind", badge(mate.kind, kindColor, tokens))
+        rows.push(Keyed('mate-$i', Column([Keyed("top", Row([
+          Keyed("title", Text(title, null, tokens.textPrimary)),
+          Keyed("kind", badge(mate.kind, kindColor, tokens))
         ], rowStyle(4.0))),
-          new Keyed("endpoints",
-          new Text('${mate.from} -> ${mate.to}$poseTag', null, tokens.textSecondary, wrap)),
-          new Keyed("actions", new Row([new Keyed("remove", new Button("Remove", null, () -> {
+          Keyed("endpoints",
+          Text('${mate.from} -> ${mate.to}$poseTag', null, tokens.textSecondary, wrap)),
+          Keyed("actions", Row([Keyed("remove", Button("Remove", null, () -> {
             _ = session.removeMate(mateIndex);
           }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Remove mate $title'))], rowStyle(4.0)))],
             cardStyle(tokens))));
@@ -215,26 +215,26 @@ class BlueprintInspectorSections {
     }
 
     final portRefs = session.availablePortRefs();
-    rows.push(new Keyed("snap-3d-card", buildPortSnap3dCard(session, portRefs.length >= 2, enabled, tokens, wrap,
+    rows.push(Keyed("snap-3d-card", buildPortSnap3dCard(session, portRefs.length >= 2, enabled, tokens, wrap,
       caption)));
     final defaults = resolveDefaultSnapPair(session, portRefs);
     if (defaults != null) {
       final fromRef = defaults.fromRef;
       final toRef = defaults.toRef;
-      final options = [for (ref in portRefs) new SelectOption<String>(ref, ref, ref)];
+      final options = [for (ref in portRefs) SelectOption<String>(ref, ref, ref)];
       final canSnap = enabled && splitPortRef(fromRef)?.occId != splitPortRef(toRef)?.occId;
 
-      rows.push(new Keyed("snap-card",
-        new Column([new Keyed("snap-title", new Text("Snap Fixed Mate (Auto-Pose)", null, tokens.textPrimary)),
-        new Keyed("snap-from-label", new Text("From port", null, tokens.textSecondary, caption)),
-        new Keyed("snap-from", new Select<String>(options, fromRef, next -> {
+      rows.push(Keyed("snap-card",
+        Column([Keyed("snap-title", Text("Snap Fixed Mate (Auto-Pose)", null, tokens.textPrimary)),
+        Keyed("snap-from-label", Text("From port", null, tokens.textSecondary, caption)),
+        Keyed("snap-from", Select<String>(options, fromRef, next -> {
           session.setSnapFromPort(next);
         }, selectStyle(), enabled, accessibilityLabel: "Snap mate from port")),
-          new Keyed("snap-to-label", new Text("To port (auto-positioned)", null, tokens.textSecondary, caption)),
-          new Keyed("snap-to", new Select<String>(options, toRef, next -> {
+          Keyed("snap-to-label", Text("To port (auto-positioned)", null, tokens.textSecondary, caption)),
+          Keyed("snap-to", Select<String>(options, toRef, next -> {
         session.setSnapToPort(next);
       }, selectStyle(), enabled, accessibilityLabel: "Snap mate to port")),
-        new Keyed("snap-action", new Button("Snap Fixed Mate (Auto-Pose)", null, () -> {
+        Keyed("snap-action", Button("Snap Fixed Mate (Auto-Pose)", null, () -> {
         final fromParsed = splitPortRef(fromRef);
         final toParsed = splitPortRef(toRef);
         if (fromParsed != null && toParsed != null) {
@@ -243,7 +243,7 @@ class BlueprintInspectorSections {
       }, canSnap, ButtonVariant.Secondary))], cardStyle(tokens))));
     }
 
-    return new Column(rows, compactColumnStyle(5.0));
+    return Column(rows, compactColumnStyle(5.0));
   }
 
   /** On-demand Physical Integrity section with red clash / amber floating-mate 3D highlight controls. */
@@ -255,62 +255,62 @@ class BlueprintInspectorSections {
     final statusColor = report == null ? tokens.border : (report.isOk() ? tokens.success : tokens.danger);
 
     final sectionRows:Array<Keyed> = [
-      new Keyed("integrity-header", new Row([
-        new Keyed("heading", new Text("Physical Integrity", null, tokens.textPrimary)),
-        new Keyed("badge", badge(statusLabel, statusColor, tokens))
+      Keyed("integrity-header", Row([
+        Keyed("heading", Text("Physical Integrity", null, tokens.textPrimary)),
+        Keyed("badge", badge(statusLabel, statusColor, tokens))
       ], rowStyle(6.0)))
     ];
 
     if (report == null) {
-      sectionRows.push(new Keyed("integrity-hint",
-        new Text("Run on-demand overlap and mate contact diagnostics.", null, tokens.textSecondary, caption)));
+      sectionRows.push(Keyed("integrity-hint",
+        Text("Run on-demand overlap and mate contact diagnostics.", null, tokens.textSecondary, caption)));
     } else if (report.isOk()) {
-      sectionRows.push(new Keyed("integrity-pass",
-        new Text('${report.occurrencesChecked} occurrences · 0 overlaps · ${report.mateContacts.length} mate contacts',
+      sectionRows.push(Keyed("integrity-pass",
+        Text('${report.occurrencesChecked} occurrences · 0 overlaps · ${report.mateContacts.length} mate contacts',
         null, tokens.textSecondary, caption)));
     } else {
       final errors = report.errors();
       final floatingLinks = overlay.floatingMateLinks;
-      sectionRows.push(new Keyed("integrity-fail",
-        new Text('${errors.length} issue(s) · ${report.overlaps.length} overlap(s) · '
+      sectionRows.push(Keyed("integrity-fail",
+        Text('${errors.length} issue(s) · ${report.overlaps.length} overlap(s) · '
         + '${floatingLinks.length} floating mate(s) · ${report.occurrencesChecked} occurrences checked', null,
         tokens.danger, caption)));
       for (i in 0...report.overlaps.length) {
         final ov = report.overlaps[i];
-        sectionRows.push(new Keyed('integrity-ov-$i',
-          new Text('Overlap: ${ov.a} / ${ov.b} (${BlueprintQuantityInput.formatNumber(ov.volume)} mm3)', null,
+        sectionRows.push(Keyed('integrity-ov-$i',
+          Text('Overlap: ${ov.a} / ${ov.b} (${BlueprintQuantityInput.formatNumber(ov.volume)} mm3)', null,
           tokens.danger, wrap)));
       }
       for (i in 0...floatingLinks.length) {
         final link = floatingLinks[i];
-        sectionRows.push(new Keyed('integrity-float-$i',
-          new Text('Floating mate: ${link.mateId} (${link.fromOccurrence} -> ${link.toOccurrence}, '
+        sectionRows.push(Keyed('integrity-float-$i',
+          Text('Floating mate: ${link.mateId} (${link.fromOccurrence} -> ${link.toOccurrence}, '
           + '${BlueprintQuantityInput.formatNumber(link.gapMm)} mm)', null, tokens.warning, wrap)));
       }
       final shownErrors = errors.length > 6 ? 6 : errors.length;
       for (i in 0...shownErrors) {
         final d = errors[i];
-        sectionRows.push(new Keyed('integrity-err-$i',
-          new Text('[${d.code}] ${d.message}', null, tokens.warning, wrap)));
+        sectionRows.push(Keyed('integrity-err-$i',
+          Text('[${d.code}] ${d.message}', null, tokens.warning, wrap)));
       }
       if (errors.length > shownErrors) {
-        sectionRows.push(new Keyed("integrity-more",
-          new Text('... and ${errors.length - shownErrors} more', null, tokens.textSecondary, caption)));
+        sectionRows.push(Keyed("integrity-more",
+          Text('... and ${errors.length - shownErrors} more', null, tokens.textSecondary, caption)));
       }
     }
 
     final highlightActive = overlay.enabled && overlay.active;
     final highlightBtnLabel = highlightActive ? "Clear Highlights" : "Highlight Issues in 3D";
-    final actions:Array<Keyed> = [new Keyed("check", new Button("Check Integrity", null, () -> {
+    final actions:Array<Keyed> = [Keyed("check", Button("Check Integrity", null, () -> {
       _ = session.runIntegrityCheck();
     }, enabled, ButtonVariant.Secondary)),
-      new Keyed("highlight-toggle", new Button(highlightBtnLabel, null, () -> {
+      Keyed("highlight-toggle", Button(highlightBtnLabel, null, () -> {
       if (highlightActive) session.clearIntegrityHighlights();
       else session.setIntegrityHighlightsEnabled(true);
     }, enabled && (highlightActive || overlay.hasIssues() || !overlay.enabled), ButtonVariant.Secondary))];
-    sectionRows.push(new Keyed("integrity-action", new Row(actions, rowStyle(6.0))));
+    sectionRows.push(Keyed("integrity-action", Row(actions, rowStyle(6.0))));
 
-    return new Column(sectionRows, compactColumnStyle(4.0));
+    return Column(sectionRows, compactColumnStyle(4.0));
   }
 
   /**
@@ -336,73 +336,73 @@ class BlueprintInspectorSections {
 
     final status = session.lastExportStatus;
     final rows:Array<Keyed> = [
-      new Keyed("export-header", new Row([
-        new Keyed("heading", new Text("Production Export", null, tokens.textPrimary)),
-        new Keyed("badge", badge("CAD · 2D · BOM · Sim", tokens.accent, tokens))
+      Keyed("export-header", Row([
+        Keyed("heading", Text("Production Export", null, tokens.textPrimary)),
+        Keyed("badge", badge("CAD · 2D · BOM · Sim", tokens.accent, tokens))
       ], rowStyle(6.0))),
-      new Keyed("export-cad-sim", new Row([
-        new Keyed("export-step", new Button("STEP", null, () -> trigger(Step), canExport, ButtonVariant.Secondary,
+      Keyed("export-cad-sim", Row([
+        Keyed("export-step", Button("STEP", null, () -> trigger(Step), canExport, ButtonVariant.Secondary,
           accessibilityLabel: "Export assembly STEP")),
-        new Keyed("export-stl", new Button("STL", null, () -> trigger(Stl), canExport, ButtonVariant.Secondary,
+        Keyed("export-stl", Button("STL", null, () -> trigger(Stl), canExport, ButtonVariant.Secondary,
           accessibilityLabel: "Export assembly STL")),
-        new Keyed("export-mjcf", new Button("MJCF", null, () -> trigger(Mjcf), canExport, ButtonVariant.Secondary,
+        Keyed("export-mjcf", Button("MJCF", null, () -> trigger(Mjcf), canExport, ButtonVariant.Secondary,
           accessibilityLabel: "Export MuJoCo MJCF"))
       ], rowStyle(4.0))),
-      new Keyed("export-drawings", new Row([
-        new Keyed("export-drawing-pdf", new Button("PDF", null, () -> trigger(DrawingPdf), canExport,
+      Keyed("export-drawings", Row([
+        Keyed("export-drawing-pdf", Button("PDF", null, () -> trigger(DrawingPdf), canExport,
           ButtonVariant.Secondary, accessibilityLabel: "Export 2D drawing PDF")),
-        new Keyed("export-drawing-svg", new Button("SVG", null, () -> trigger(DrawingSvg), canExport,
+        Keyed("export-drawing-svg", Button("SVG", null, () -> trigger(DrawingSvg), canExport,
           ButtonVariant.Secondary, accessibilityLabel: "Export 2D drawing SVG")),
-        new Keyed("export-drawing-dxf", new Button("DXF", null, () -> trigger(DrawingDxf), canExport,
+        Keyed("export-drawing-dxf", Button("DXF", null, () -> trigger(DrawingDxf), canExport,
           ButtonVariant.Secondary, accessibilityLabel: "Export 2D drawing DXF"))
       ], rowStyle(4.0))),
-      new Keyed("export-bom-bundle", new Row([
-        new Keyed("export-bom-json", new Button("BOM JSON", null, () -> trigger(BomJson), canExport,
+      Keyed("export-bom-bundle", Row([
+        Keyed("export-bom-json", Button("BOM JSON", null, () -> trigger(BomJson), canExport,
           ButtonVariant.Secondary, accessibilityLabel: "Export BOM JSON")),
-        new Keyed("export-bom-csv", new Button("BOM CSV", null, () -> trigger(BomCsv), canExport,
+        Keyed("export-bom-csv", Button("BOM CSV", null, () -> trigger(BomCsv), canExport,
           ButtonVariant.Secondary, accessibilityLabel: "Export BOM CSV")),
-        new Keyed("export-bundle", new Button("Export All", null, () -> trigger(Bundle), canExport,
+        Keyed("export-bundle", Button("Export All", null, () -> trigger(Bundle), canExport,
           ButtonVariant.Secondary, accessibilityLabel: "Export production bundle"))
       ], rowStyle(4.0)))
     ];
 
     if (status != null && status.trim() != "") {
       final isErr = status.startsWith("Export failed");
-      rows.push(new Keyed("export-status",
-        new Text(status, null, isErr ? tokens.danger : tokens.success, wrap)));
+      rows.push(Keyed("export-status",
+        Text(status, null, isErr ? tokens.danger : tokens.success, wrap)));
     } else if (!canExport && enabled) {
-      rows.push(new Keyed("export-hint",
-        new Text("Save the assembly or use the desktop file chooser to export production files.", null,
+      rows.push(Keyed("export-hint",
+        Text("Save the assembly or use the desktop file chooser to export production files.", null,
         tokens.textSecondary, caption)));
     }
 
-    return new Column(rows, compactColumnStyle(4.0));
+    return Column(rows, compactColumnStyle(4.0));
   }
 
   static function buildPortSnap3dCard(session:BlueprintAssemblySession, hasPorts:Bool, enabled:Bool,
       tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View {
     final tool = session.portSnapTool;
-    final snapRows:Array<Keyed> = [new Keyed("snap3d-head", new Row([
-      new Keyed("title", new Text("3D Port Snap", null, tokens.textPrimary)),
-      new Keyed("state", badge(tool.active ? "Active" : "Idle", tool.active ? tokens.accent : tokens.border, tokens))
+    final snapRows:Array<Keyed> = [Keyed("snap3d-head", Row([
+      Keyed("title", Text("3D Port Snap", null, tokens.textPrimary)),
+      Keyed("state", badge(tool.active ? "Active" : "Idle", tool.active ? tokens.accent : tokens.border, tokens))
     ], rowStyle(6.0))),
-      new Keyed("snap3d-toggle",
-      new Row([new Keyed("mode", new Button(tool.active ? "Cancel 3D Port Snap" : "Snap Port in 3D", null, () -> {
+      Keyed("snap3d-toggle",
+      Row([Keyed("mode", Button(tool.active ? "Cancel 3D Port Snap" : "Snap Port in 3D", null, () -> {
         _ = session.togglePortSnapMode();
       }, enabled && hasPorts, ButtonVariant.Secondary)),
-        new Keyed("align", new Button('Align: ${tool.alignModeLabel()}', null, () -> {
+        Keyed("align", Button('Align: ${tool.alignModeLabel()}', null, () -> {
       _ = tool.cycleAlignMode();
     }, enabled && hasPorts, ButtonVariant.Secondary)),
-      new Keyed("roll", new Button('Roll: ${Math.round(tool.rollDeg)}°', null, () -> {
+      Keyed("roll", Button('Roll: ${Math.round(tool.rollDeg)}°', null, () -> {
       _ = tool.stepRoll();
     }, enabled && hasPorts, ButtonVariant.Secondary))], rowStyle(4.0)))];
     if (tool.statusMessage != "") {
-      snapRows.push(new Keyed("snap3d-status", new Text(tool.statusMessage, null, tokens.textSecondary, wrap)));
+      snapRows.push(Keyed("snap3d-status", Text(tool.statusMessage, null, tokens.textSecondary, wrap)));
     } else if (!hasPorts) {
-      snapRows.push(new Keyed("snap3d-empty",
-        new Text("Add at least two components with ports to snap in 3D.", null, tokens.textSecondary, caption)));
+      snapRows.push(Keyed("snap3d-empty",
+        Text("Add at least two components with ports to snap in 3D.", null, tokens.textSecondary, caption)));
     }
-    return new Column(snapRows, cardStyle(tokens));
+    return Column(snapRows, cardStyle(tokens));
   }
 
   static function buildJointCard(session:BlueprintAssemblySession, joint:KinematicJointState,
@@ -414,20 +414,20 @@ class BlueprintInspectorSections {
     final maxText = BlueprintQuantityInput.formatQuantity(joint.sliderMax, dim, unitSystem, joint.unit, true);
     final range = joint.sliderMax - joint.sliderMin;
     final step = Math.max(0.1, range >= 20.0 ? 1.0 : range / 100.0);
-    final sliderStyle = new LayoutStyle {width = LayoutAxis.grow()};
+    final sliderStyle = LayoutStyle {width = LayoutAxis.grow()};
     final valueColor = joint.isPreviewDirty ? tokens.accent : tokens.textPrimary;
 
-    return new Column([new Keyed("head", new Row([
-      new Keyed("label", new Text(joint.label, null, tokens.textPrimary)),
-      new Keyed("kind", badge('${joint.kind} · ${joint.axis}', tokens.info, tokens)),
-      new Keyed("value", new Text(liveText, null, valueColor))
+    return Column([Keyed("head", Row([
+      Keyed("label", Text(joint.label, null, tokens.textPrimary)),
+      Keyed("kind", badge('${joint.kind} · ${joint.axis}', tokens.info, tokens)),
+      Keyed("value", Text(liveText, null, valueColor))
     ], rowStyle(6.0))),
-      new Keyed("slider", new Slider(joint.label, joint.previewValue, joint.sliderMin, joint.sliderMax, step, next -> {
+      Keyed("slider", Slider(joint.label, joint.previewValue, joint.sliderMin, joint.sliderMax, step, next -> {
         if (enabled) _ = session.setJointPreview(joint.key, next);
       }, sliderStyle, enabled)),
-        new Keyed("foot", new Row([new Keyed("limits",
-        new Text('$minText..$maxText · home $homeText', null, tokens.textSecondary, caption)),
-        new Keyed("home", new Button("Home", null, () -> {
+        Keyed("foot", Row([Keyed("limits",
+        Text('$minText..$maxText · home $homeText', null, tokens.textSecondary, caption)),
+        Keyed("home", Button("Home", null, () -> {
           _ = session.resetJointToHome(joint.key);
         }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Home ${joint.label}'))], rowStyle(6.0)))],
           cardStyle(tokens));
@@ -463,13 +463,13 @@ class BlueprintInspectorSections {
   }
 
   static function badge(label:String, accentTint:Color, tokens:ThemeTokens):View {
-    return new Row([
-      new Keyed("dot", new StyledBox(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
-      new Keyed("text", new Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
-    ], new LayoutStyle {
+    return Row([
+      Keyed("dot", StyledBox(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
+      Keyed("text", Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
+    ], LayoutStyle {
       width = LayoutAxis.fit(),
       height = LayoutAxis.fit(),
-      padding = new Insets(5.0, 2.0, 5.0, 2.0),
+      padding = Insets(5.0, 2.0, 5.0, 2.0),
       childGap = 4.0,
       background = tokens.surfaceSunken,
       radius = CornerRadii.all(tokens.radiusSmall)
@@ -477,7 +477,7 @@ class BlueprintInspectorSections {
   }
 
   static function rowStyle(gap:Float):LayoutStyle {
-    return new LayoutStyle {
+    return LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
       childGap = gap
@@ -485,7 +485,7 @@ class BlueprintInspectorSections {
   }
 
   static function compactColumnStyle(gap:Float):LayoutStyle {
-    return new LayoutStyle {
+    return LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
       childGap = gap
@@ -493,10 +493,10 @@ class BlueprintInspectorSections {
   }
 
   static function cardStyle(tokens:ThemeTokens):LayoutStyle {
-    return new LayoutStyle {
+    return LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
-      padding = new Insets(6.0, 6.0, 6.0, 6.0),
+      padding = Insets(6.0, 6.0, 6.0, 6.0),
       childGap = 4.0,
       background = tokens.surfaceRaised,
       radius = CornerRadii.all(tokens.radiusSmall)
@@ -504,7 +504,7 @@ class BlueprintInspectorSections {
   }
 
   static function selectStyle():LayoutStyle {
-    return new LayoutStyle {
+    return LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fixed(30.0)
     };

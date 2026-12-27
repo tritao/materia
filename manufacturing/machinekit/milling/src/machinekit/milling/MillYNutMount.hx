@@ -33,11 +33,11 @@ class MillYNutMount extends MachineComponent {
     P.flag("reinforced", false),
     P.flag("serviceAccess", false)
   ];
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.y-nut-mount",
+    return recipe.get(() -> ComponentType("machinekit.milling.y-nut-mount",
       parameters(),
-      v -> new MillYNutMount(v)).numbered(_ -> "MILL-Y-NUT-MOUNT"));
+      v -> MillYNutMount(v)).numbered(_ -> "MILL-Y-NUT-MOUNT"));
   }
   public function new(?v:ComponentValues) {
     v = P.resolve(parameters(), v);
@@ -51,8 +51,9 @@ class MillYNutMount extends MachineComponent {
     if (v.boolean("serviceAccess")) addFacet(makeInterfaces());
   }
   function makeInterfaces():machinekit.design.DesignInterfaces {
-    var holes:Array<machinekit.design.DesignInterfaces.HoleInterface> = [], i = 0;
-    for (p in new BallNut().boltPattern()) {
+    final holes:Array<machinekit.design.DesignInterfaces.HoleInterface> = [];
+    var i = 0;
+    for (p in BallNut().boltPattern()) {
       holes.push({
         id: 'flange${i++}',
         frame: AssemblyFrames.translation(p.x, p.y, 0),
@@ -88,7 +89,7 @@ class MillYNutMount extends MachineComponent {
         approach: null
       });
     }
-    var datums:Array<machinekit.design.DesignInterfaces.DesignDatum> = [{
+    final datums:Array<machinekit.design.DesignInterfaces.DesignDatum> = [{
       id: "mount",
       frame: AssemblyFrames.identity(),
       kind: AssemblyDatum
@@ -100,18 +101,20 @@ class MillYNutMount extends MachineComponent {
         kind: LocatingRegister
       });
     }
-    return new machinekit.design.DesignInterfaces(holes, datums, []);
+    return machinekit.design.DesignInterfaces(holes, datums, []);
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var up = Vector.Z();
+    final up = Vector.Z();
     function post(r:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):cadkit.parametric.Feature
-      return b.cylinderAlong(new Vector(x, y, 0), up, r, z0, z1);
-    var nut = new BallNut(), service = values().boolean("serviceAccess");
+      return b.cylinderAlong(Vector(x, y, 0), up, r, z0, z1);
+    final nut = BallNut();
+    final service = values().boolean("serviceAccess");
     if (!values().boolean("reinforced")) {
-      var tools:Array<cadkit.parametric.Feature> = [post(9, -1, 13)], labels = ["shaft clearance"];
+      final tools:Array<cadkit.parametric.Feature> = [post(9, -1, 13)];
+      final labels = ["shaft clearance"];
       for (k => p in nut.boltPattern()) {
         tools.push(post(2.75, -1, 13, p.x, p.y));
         labels.push('flange bolt ${k + 1}');
@@ -123,31 +126,31 @@ class MillYNutMount extends MachineComponent {
       return b.label(b.cutAll(b.label(b.boxBetween(-42, 42, -27, 27, 0, 12), "Plate"), tools, labels), "Bored plate");
     }
     // Shallow rear lip locates the nut flange without moving its axial seat.
-    var gap = service ? SERVICE_WIDTH : 10;
-    var register = b.label(b.cutAll(post(nut.flangeDiameter / 2 + 3.5, -1.5, 1), [
+    final gap = service ? SERVICE_WIDTH : 10;
+    final register = b.label(b.cutAll(post(nut.flangeDiameter / 2 + 3.5, -1.5, 1), [
       post(nut.flangeDiameter / 2 + 0.05, -2, 2),
       b.boxBetween(-gap / 2, gap / 2, 22, 34, -2, 1)
     ], [
       "register bore",
       "register gap"
     ]), "Flange register");
-    var pieces:Array<cadkit.parametric.Feature> = [
+    final pieces:Array<cadkit.parametric.Feature> = [
       b.label(b.boxBetween(-50, 50, -28, 64, 0, THICKNESS), "Plate"),
       register
     ];
     for (k => p in pilots()) pieces.push(b.label(post(3, -8, 1, p.x, p.y), 'Pilot ${k + 1}'));
-    var tools:Array<cadkit.parametric.Feature> = [post((nut.screwDiameter + 2) / 2, -1, THICKNESS + 1)],
-      labels = ["shaft clearance"];
+    var tools:Array<cadkit.parametric.Feature> = [post((nut.screwDiameter + 2) / 2, -1, THICKNESS + 1)];
+    var labels = ["shaft clearance"];
     if (service) {
       // Open, end-milled service slot, not a drilled hole tangent to an edge.
-      var root = SERVICE_BOTTOM + SERVICE_WIDTH / 2;
+      final root = SERVICE_BOTTOM + SERVICE_WIDTH / 2;
       tools.push(post(SERVICE_WIDTH / 2, -2, THICKNESS + 1, 0, root));
       labels.push("service slot root");
       tools.push(b.boxBetween(-SERVICE_WIDTH / 2, SERVICE_WIDTH / 2, root, root + 40, -2, THICKNESS + 1));
       labels.push("service slot");
-      var interfaces = machinekit.design.DesignInterfaces.of(this);
+      final interfaces = machinekit.design.DesignInterfaces.of(this);
       if (interfaces == null) throw "Missing design interfaces on MillYNutMount";
-      var drilling = interfaces.recordDrilling(b);
+      final drilling = interfaces.recordDrilling(b);
       tools = tools.concat(drilling.tools);
       labels = labels.concat(drilling.labels);
     } else {

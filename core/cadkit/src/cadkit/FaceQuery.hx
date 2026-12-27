@@ -6,7 +6,6 @@ import cadkit.Shape;
 
 /** Deterministic, lazy face selector. Returned faces are caller-owned. */
 class FaceQuery implements std.Disposable {
-  private final owner:Shape;
   private var hasSurface:Bool;
   private var wantedSurface:CadKit.SurfaceKind;
   private var hasNormal:Bool;
@@ -25,8 +24,7 @@ class FaceQuery implements std.Disposable {
   private var centerZ:Float;
   private var centerTolerance:Float;
 
-  private function new(owner:Shape) {
-    this.owner = owner;
+  private function new(private final owner:Shape) {
     hasSurface = false;
     wantedSurface = CadKit.SurfaceKind.Unknown;
     hasNormal = false;
@@ -47,7 +45,7 @@ class FaceQuery implements std.Disposable {
   }
 
   public static function from(shape:Shape):FaceQuery {
-    return new FaceQuery(shape.cloneShape());
+    return FaceQuery(shape.cloneShape());
   }
 
   /** Release the query owner without evaluating it. */
@@ -68,10 +66,10 @@ class FaceQuery implements std.Disposable {
   public function normalParallelTo(axis:CadKit.Vec3, tolerance:Float = 0.01):FaceQuery {
     validateParallelTolerance(tolerance);
     hasNormal = true;
-    var x = axis.get_x();
-    var y = axis.get_y();
-    var z = axis.get_z();
-    var lengthSquared = x * x + y * y + z * z;
+    final x = axis.get_x();
+    final y = axis.get_y();
+    final z = axis.get_z();
+    final lengthSquared = x * x + y * y + z * z;
     if (!Math.isFinite(lengthSquared) || lengthSquared <= 0.0) invalid("face selector axis is invalid");
     normalX = x;
     normalY = y;
@@ -106,19 +104,19 @@ class FaceQuery implements std.Disposable {
   }
 
   public function count():Int {
-    var values = all();
-    var result = values.length;
+    final values = all();
+    final result = values.length;
     for (value in values) value.close();
     return result;
   }
 
   public function all():Array<Face> {
     defer owner.close();
-    var values:Array<Face> = [];
-    var collection = owner.faces();
+    final values:Array<Face> = [];
+    final collection = owner.faces();
     try {
       for (index in 0...collection.count()) {
-        var candidate = collection.at(index);
+        final candidate = collection.at(index);
         values.push(candidate);
         if (!matches(candidate)) {
           values.pop();
@@ -138,29 +136,29 @@ class FaceQuery implements std.Disposable {
   }
 
   public function unique():Face {
-    var values = all();
+    final values = all();
     if (values.length == 1) return values[0];
     for (value in values) value.close();
-    if (values.length == 0) throw new SelectionError(SelectionErrorKind.Empty, "face selector matched no faces");
-    throw new SelectionError(SelectionErrorKind.Ambiguous, "face selector matched multiple faces");
+    if (values.length == 0) throw SelectionError(SelectionErrorKind.Empty, "face selector matched no faces");
+    throw SelectionError(SelectionErrorKind.Ambiguous, "face selector matched multiple faces");
   }
 
   private function matches(value:Face):Bool {
     if (hasSurface && value.surfaceKind() != wantedSurface) return false;
     if (hasNormal) {
-      var normal = value.normal();
+      final normal = value.normal();
       var dot = normal.get_x() * normalX + normal.get_y() * normalY + normal.get_z() * normalZ;
       if (dot < 0.0) dot = -dot;
-      var threshold = 1.0 - normalTolerance;
+      final threshold = 1.0 - normalTolerance;
       if (dot * dot < threshold * threshold * normalLengthSquared) return false;
     }
     if (hasMinimumArea && value.area() < minimumArea) return false;
     if (hasMaximumArea && value.area() > maximumArea) return false;
     if (hasCenter) {
-      var center = value.center();
-      var dx = center.get_x() - centerX;
-      var dy = center.get_y() - centerY;
-      var dz = center.get_z() - centerZ;
+      final center = value.center();
+      final dx = center.get_x() - centerX;
+      final dy = center.get_y() - centerY;
+      final dz = center.get_z() - centerZ;
       if (dx * dx + dy * dy + dz * dz > centerTolerance * centerTolerance) return false;
     }
     return true;
@@ -176,6 +174,6 @@ class FaceQuery implements std.Disposable {
 
   private function invalid(message:String):Void {
     owner.close();
-    throw new SelectionError(SelectionErrorKind.Invalid, message);
+    throw SelectionError(SelectionErrorKind.Invalid, message);
   }
 }

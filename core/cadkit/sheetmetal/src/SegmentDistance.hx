@@ -12,14 +12,14 @@ class SegmentDistance {
   }
   public static function point(curve:Segment, point:Vec2):Float {
     if (curve.isLine()) {
-      var fraction = curve.fractionAt(point);
+      final fraction = curve.fractionAt(point);
       return point.distanceTo(curve.point(Math.max(0, Math.min(1, fraction))));
     }
     var result = Math.min(point.distanceTo(curve.start), point.distanceTo(curve.end));
-    var center = curve.arcCenter();
-    var length = center.distanceTo(point);
+    final center = curve.arcCenter();
+    final length = center.distanceTo(point);
     if (length > 1e-12) {
-      var radial = new Vec2(center.x + (point.x - center.x) * curve.radius / length,
+      final radial = Vec2(center.x + (point.x - center.x) * curve.radius / length,
         center.y + (point.y - center.y) * curve.radius / length);
       if (onArc(curve, radial)) result = Math.min(result, point.distanceTo(radial));
     }
@@ -27,18 +27,18 @@ class SegmentDistance {
   }
   public static function toLine(curve:Segment, line:Segment):Float {
     if (!line.isLine()) {
-      throw new SheetDiagnosis("sheet.expected-fold-line",
+      throw SheetDiagnosis("sheet.expected-fold-line",
         "Distance target must be a straight fold line");
     }
     if (OutlineGeometry.intersections(curve, line).length > 0) return 0;
     var result = Math.min(Math.min(point(curve, line.start), point(curve, line.end)),
       Math.min(point(line, curve.start), point(line, curve.end)));
     if (!curve.isLine()) {
-      var center = curve.arcCenter();
-      var nx = -(line.end.y - line.start.y) / line.length();
-      var ny = (line.end.x - line.start.x) / line.length();
+      final center = curve.arcCenter();
+      final nx = -(line.end.y - line.start.y) / line.length();
+      final ny = (line.end.x - line.start.x) / line.length();
       for (sign in [-1.0, 1.0]) {
-        var radial = new Vec2(center.x + sign * nx * curve.radius, center.y + sign * ny * curve.radius);
+        final radial = Vec2(center.x + sign * nx * curve.radius, center.y + sign * ny * curve.radius);
         if (onArc(curve, radial)) result = Math.min(result, point(line, radial));
       }
     }
@@ -47,11 +47,11 @@ class SegmentDistance {
   public static function support(curve:Segment, direction:Vec2):Float {
     var result = Math.max(curve.start.x * direction.x + curve.start.y * direction.y,
       curve.end.x * direction.x + curve.end.y * direction.y);
-    var length = Math.sqrt(direction.x * direction.x + direction.y * direction.y);
-    if (length <= 1e-12) throw new SheetDiagnosis("sheet.invalid-direction", "Support direction must be nonzero");
+    final length = Math.sqrt(direction.x * direction.x + direction.y * direction.y);
+    if (length <= 1e-12) throw SheetDiagnosis("sheet.invalid-direction", "Support direction must be nonzero");
     if (!curve.isLine()) {
-      var center = curve.arcCenter();
-      var radial = new Vec2(center.x + curve.radius * direction.x / length,
+      final center = curve.arcCenter();
+      final radial = Vec2(center.x + curve.radius * direction.x / length,
         center.y + curve.radius * direction.y / length);
       if (onArc(curve, radial)) result = Math.max(result, radial.x * direction.x + radial.y * direction.y);
     }

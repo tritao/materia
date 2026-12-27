@@ -23,11 +23,11 @@ class CrossedRollerBearing extends MachineComponent {
     P.quantity("axialRunout", 0.002, "mm"),
     P.quantity("momentStiffness", 1000000, "N m/rad")
   ]);
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.motion.crossed-roller-bearing",
+    return recipe.get(() -> ComponentType("machinekit.motion.crossed-roller-bearing",
       parameters(),
-      v -> new CrossedRollerBearing(v))
+      v -> CrossedRollerBearing(v))
       .numbered(v -> 'CR-BEARING-ASSUMED-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("outside"))}x${Dimension.format(v.number("height"))}-${v.token("precisionClass")}')
       .procured(_ -> Buy(null, null, null)).requiring(v -> [
         machinekit.component.Procurement.ProcurementCodec.requirement("bore", "mm", null, null, v.number("bore")),
@@ -47,7 +47,7 @@ class CrossedRollerBearing extends MachineComponent {
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
+    final v = P.resolve(parameters(), overrides);
     super("CROSSED-ROLLER-" + Dimension.format(v.number("bore")) + "-"
       + Dimension.format(v.number("outside")) + "-"
       + Dimension.format(v.number("height")),
@@ -60,7 +60,7 @@ class CrossedRollerBearing extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
-    addFacet(new EngineeringMetadata(v));
+    addFacet(EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}]));
     if (parameterNumber("momentStiffness") <= 0) throw "bearing stiffness must be positive";
   }
@@ -79,7 +79,9 @@ class CrossedRollerBearing extends MachineComponent {
   /** Chamfered rings and shields with eight mounting holes through each ring, as RU-type units (`RingParts.bearing`). Envelope detail is the annulus, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var outside = parameterNumber("outside"), bore = parameterNumber("bore"), height = parameterNumber("height");
+    final outside = parameterNumber("outside");
+    final bore = parameterNumber("bore");
+    final height = parameterNumber("height");
     return detail == Envelope ? RingParts.annulus(b, outside, bore, height) : RingParts.bearing(b, outside, bore,
       height, 8);
   }

@@ -12,7 +12,7 @@ import materia.assembly.AssemblyFrames;
  * Origin at plate centre X/Y and bottom Z. Mounting holes are nominal clearances.
  */
 class MillZBearingPlate extends MachineComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.length("bearingTapDepth", 0),
     P.length("bearingPitch", 46),
@@ -30,19 +30,19 @@ class MillZBearingPlate extends MachineComponent {
     P.length("anchorSpacing", 180)
   ];
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.z-bearing-plate",
+    return recipe.get(() -> ComponentType("machinekit.milling.z-bearing-plate",
       parameters(),
-      v -> new MillZBearingPlate(v)).numbered(_ -> "MILL-Z-BEARING-PLATE"));
+      v -> MillZBearingPlate(v)).numbered(_ -> "MILL-Z-BEARING-PLATE"));
   }
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     if (v.number("width") <= v.number("anchorSpacing") + 12
       || v.number("height") < 20 || v.number("thickness") <= 0 || v.number("bearingZ") < 6
       || v.number("bearingZ") > v.number("height") - 6 || v.number("anchorZ") < 6 || v.number("anchorZ")
       > v.number("height") - 6) {
       throw "Bearing plate must retain material around its mounting holes";
     }
-    var cross = v.number("crossShaftZ");
+    final cross = v.number("crossShaftZ");
     if (cross > 0 && (cross < 18 || cross + 18 > v.number("height") || Math.abs(cross - v.number("bearingZ"))
       < 31)) {
       throw "Cross-axis shaft passage leaves insufficient bearing-plate material";
@@ -58,13 +58,17 @@ class MillZBearingPlate extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var t = parameterNumber("thickness"), w = parameterNumber("width"), h = parameterNumber("height");
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final t = parameterNumber("thickness");
+    final w = parameterNumber("width");
+    final h = parameterNumber("height");
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     function across(r:Float, from:Float, x:Float, z:Float, label:String):Void {
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, 0, z), cadkit.modeling.Vector.Y(), r, from, t / 2 + 1));
+      tools.push(b.cylinderAlong(cadkit.modeling.Vector(x, 0, z), cadkit.modeling.Vector.Y(), r, from, t / 2 + 1));
       labels.push(label);
     }
-    var tap = parameterNumber("bearingTapDepth"), pitch = parameterNumber("bearingPitch") / 2;
+    final tap = parameterNumber("bearingTapDepth");
+    final pitch = parameterNumber("bearingPitch") / 2;
     for (k => x in [-pitch, pitch]) {
       across(parameterNumber("bearingHole") / 2, tap > 0 ? t / 2 - tap : -t / 2 - 1, x, parameterNumber("bearingZ"),
         'bearing ${k + 1}');
@@ -76,19 +80,20 @@ class MillZBearingPlate extends MachineComponent {
     if (parameterNumber("crossShaftZ") > 0) across(12, -t / 2 - 1, 0, parameterNumber("crossShaftZ"), "cross shaft");
     if (values().boolean("guideRelief")) {
       for (k => side in [-1, 1]) {
-        var x = side * parameterNumber("guideSpacing") / 2, half = (parameterNumber("guideWidth") + 6) / 2;
+        final x = side * parameterNumber("guideSpacing") / 2;
+        final half = (parameterNumber("guideWidth") + 6) / 2;
         tools.push(b.boxBetween(x - half, x + half, -t / 2 - 1, -t / 2 + 6, -1, 18));
         labels.push('guide relief ${k + 1}');
       }
     }
     if (values().boolean("topAnchors")) {
       for (k => x in [-70.0, 70.0]) {
-        tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, 0, 0), cadkit.modeling.Vector.Z(), 2.5, h - 14,
+        tools.push(b.cylinderAlong(cadkit.modeling.Vector(x, 0, 0), cadkit.modeling.Vector.Z(), 2.5, h - 14,
           h + 1));
         labels.push('top anchor ${k + 1}');
       }
     }
-    var plate = b.label(b.boxBetween(-w / 2, w / 2, -t / 2, t / 2, 0, h), "Plate");
+    final plate = b.label(b.boxBetween(-w / 2, w / 2, -t / 2, t / 2, 0, h), "Plate");
     return b.label(b.cutAll(plate, tools, labels), "Bores and reliefs");
   }
 }

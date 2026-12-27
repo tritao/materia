@@ -22,20 +22,17 @@ class TimingPulley extends MachineComponent {
   override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
     return AssemblyFrames.identity();
 
-  public final beltProfile:TimingBeltProfile;
   public final pitch:Float;
   public final pitchLineDifferential:Float;
-  public final teeth:Int;
-  public final boreDiameter:Float;
-  public final thickness:Float;
   public final pitchDiameter:Float;
   public final outsideDiameter:Float;
   public final grooveDiameter:Float;
 
-  public function new(beltProfile:TimingBeltProfile, teeth:Int, boreDiameter:Float, thickness:Float) {
-    var dimensions = profileDimensions(beltProfile);
-    var pitch = dimensions.pitch;
-    var pld = dimensions.pld;
+  public function new(public final beltProfile:TimingBeltProfile, public final teeth:Int,
+      public final boreDiameter:Float, public final thickness:Float) {
+    final dimensions = profileDimensions(beltProfile);
+    final pitch = dimensions.pitch;
+    final pld = dimensions.pld;
     if (!(pitch > 0) || !Math.isFinite(pitch)) throw "Timing pulley needs a positive belt pitch";
     if (teeth < 8) throw "Timing pulley needs at least 8 teeth";
     if (!(boreDiameter > 0)) throw "Timing pulley needs a positive bore diameter";
@@ -45,28 +42,24 @@ class TimingPulley extends MachineComponent {
       || !(pld < 0.25 * pitch)) {
       throw "Timing pulley pitch line differential must be between 0 and a quarter pitch";
     }
-    var pitchDia = pitch * teeth / Math.PI;
-    var grooveDepth = 0.2 * pitch;
-    var outsideDia = pitchDia - 2 * pld;
-    var grooveDia = outsideDia - 2 * grooveDepth;
+    final pitchDia = pitch * teeth / Math.PI;
+    final grooveDepth = 0.2 * pitch;
+    final outsideDia = pitchDia - 2 * pld;
+    final grooveDia = outsideDia - 2 * grooveDepth;
     if (!(grooveDia
       > boreDiameter)) {
       throw "Timing pulley groove diameter must clear the bore; use more teeth or a smaller bore";
     }
-    var pitchText = Dimension.format(pitch);
+    final pitchText = Dimension.format(pitch);
     super('PULLEY-${dimensions.name}-${teeth}T',
       '${dimensions.name} timing pulley, $pitchText mm pitch, ${teeth} teeth',
       "aluminium 6061");
-    this.beltProfile = beltProfile;
     this.pitch = pitch;
     this.pitchLineDifferential = pld;
-    this.teeth = teeth;
-    this.boreDiameter = boreDiameter;
-    this.thickness = thickness;
     pitchDiameter = pitchDia;
     outsideDiameter = outsideDia;
     grooveDiameter = grooveDia;
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, thickness / 2));
@@ -100,7 +93,7 @@ class TimingPulley extends MachineComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var body = b.label(b.extrude(b.profile(edges(), null, [
+    final body = b.label(b.extrude(b.profile(edges(), null, [
       {name: "outsideDiameter", value: outsideDiameter},
       {name: "grooveDiameter",
         value: grooveDiameter}
@@ -114,13 +107,17 @@ class TimingPulley extends MachineComponent {
    * an arc on the outside circle.
    */
   function edges():Array<ProfileEdge> {
-    var ra = outsideDiameter / 2, rf = grooveDiameter / 2, centre = new Vector(0, 0, 0);
-    var angleStep = 2 * Math.PI / teeth;
-    var halfLand = 0.3 * angleStep / 2, halfGroove = 0.15 * angleStep / 2;
-    inline function polar(r:Float, angle:Float):Vector return new Vector(r * Math.cos(angle), r * Math.sin(angle));
-    var result:Array<ProfileEdge> = [];
+    final ra = outsideDiameter / 2;
+    final rf = grooveDiameter / 2;
+    final centre = Vector(0, 0, 0);
+    final angleStep = 2 * Math.PI / teeth;
+    final halfLand = 0.3 * angleStep / 2;
+    final halfGroove = 0.15 * angleStep / 2;
+    inline function polar(r:Float, angle:Float):Vector return Vector(r * Math.cos(angle), r * Math.sin(angle));
+    final result:Array<ProfileEdge> = [];
     for (i in 0...teeth) {
-      var center = i * angleStep, groove = 'g${i + 1}';
+      final center = i * angleStep;
+      final groove = 'g${i + 1}';
       result.push(Named('$groove.lead', Straight(polar(ra, center - halfLand), polar(rf, center - halfGroove))));
       result.push(Named('$groove.bottom', Arc(centre, rf, center - halfGroove, center + halfGroove, false)));
       result.push(Named('$groove.trail', Straight(polar(rf, center + halfGroove), polar(ra, center + halfLand))));
@@ -129,7 +126,7 @@ class TimingPulley extends MachineComponent {
     return result;
   }
 
-  private static final standardRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final standardRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function profileFromToken(value:String):TimingBeltProfile return switch value {
     case "GT2":
@@ -151,14 +148,14 @@ class TimingPulley extends MachineComponent {
   };
 
   public static function standardRecipeType():ComponentType {
-    return standardRecipeTypeCache.get(() -> new ComponentType("machinekit.transmission.timing-pulley",
+    return standardRecipeTypeCache.get(() -> ComponentType("machinekit.transmission.timing-pulley",
       [
         ComponentRecipeSupport.choice("profile", ["GT2", "HTD3M", "HTD5M", "HTD8M", "HTD14M", "T5", "XL"], "GT2"),
         ComponentRecipeSupport.count("teeth", 20),
         ComponentRecipeSupport.length("boreDiameter", 5),
         ComponentRecipeSupport.length("thickness", 6)
       ],
-      v -> new TimingPulley(profileFromToken(v.token("profile")),
+      v -> TimingPulley(profileFromToken(v.token("profile")),
       v.integer("teeth"),
       v.number("boreDiameter"),
       v.number("thickness"))).numbered(v -> 'PULLEY-${v.token("profile")}-${v.integer("teeth")}T-'
@@ -166,10 +163,10 @@ class TimingPulley extends MachineComponent {
       .procured(_ -> Buy(null, null, null)));
   }
 
-  private static final customRecipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final customRecipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function customRecipeType():ComponentType {
-    return customRecipeTypeCache.get(() -> new ComponentType("machinekit.transmission.custom-timing-pulley",
+    return customRecipeTypeCache.get(() -> ComponentType("machinekit.transmission.custom-timing-pulley",
       [
         ComponentRecipeSupport.choice("family", ["CUSTOM"], "CUSTOM"),
         ComponentRecipeSupport.length("pitch", 2),
@@ -178,7 +175,7 @@ class TimingPulley extends MachineComponent {
         ComponentRecipeSupport.length("boreDiameter", 5),
         ComponentRecipeSupport.length("thickness", 6)
       ],
-      v -> new TimingPulley(Custom(v.token("family"), v.number("pitch"), v.number("pitchLineDifferential")),
+      v -> TimingPulley(Custom(v.token("family"), v.number("pitch"), v.number("pitchLineDifferential")),
       v.integer("teeth"),
       v.number("boreDiameter"),
       v.number("thickness"))).numbered(v -> 'PULLEY-${v.token("family")}-P${Dimension.format(v.number("pitch"))}-'
@@ -202,8 +199,8 @@ class TimingPulley extends MachineComponent {
       default:
         false;
     }) {
-      var pulley:TimingPulley = this;
-      var values = new ComponentValues().setInteger("teeth", pulley.teeth).setNumber("boreDiameter",
+      final pulley:TimingPulley = this;
+      final values = ComponentValues().setInteger("teeth", pulley.teeth).setNumber("boreDiameter",
         pulley.boreDiameter).setNumber("thickness",
         pulley.thickness);
       switch pulley.beltProfile {
@@ -214,7 +211,7 @@ class TimingPulley extends MachineComponent {
       }
       return values.setToken("material", materialSpec());
     }
-    return new ComponentValues().setToken("profile",
+    return ComponentValues().setToken("profile",
       '${this.beltProfile}').setInteger("teeth", this.teeth).setNumber("boreDiameter",
       this.boreDiameter).setNumber("thickness",
       this.thickness).setToken("material",

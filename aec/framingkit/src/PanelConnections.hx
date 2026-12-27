@@ -25,8 +25,10 @@ class PanelConnections {
     final left = run.schedule.find(e -> e.member.component.id == prefix + "left-end");
     final right = run.schedule.find(e -> e.member.component.id == prefix + "right-end");
     if (left == null || right == null) return [];
-    final a = left.member, b = right.member;
-    final x = b.component.along, y = b.component.offset;
+    final a = left.member;
+    final b = right.member;
+    final x = b.component.along;
+    final y = b.component.offset;
     final gauge = b.component.section?.thickness ?? 0;
     if (!a.flipped || b.flipped || a.panel == b.panel || gauge <= 0 || a.component.section?.thickness != gauge
       || a.component.offset != y || a.component.depth != b.component.depth
@@ -36,7 +38,7 @@ class PanelConnections {
     final rule = run.wall.fastening ?? bimkit.core.WallFastening.defaults;
     final stations = row(left, right, rule);
     return [for (i in 0...stations.length)
-      WallFasteners.install(new Rivet(run.wall.id + "/fastener/panel/" + seam.id + "/" + (i + 1), x, y, stations[i], 0,
+      WallFasteners.install(Rivet(run.wall.id + "/fastener/panel/" + seam.id + "/" + (i + 1), x, y, stations[i], 0,
       0,
       gauge, gauge, b.component.id, a.component.id, dx: 1), rule)];
   }
@@ -44,7 +46,8 @@ class PanelConnections {
   /** Shared longitudinal layout for panel seams and perpendicular wall joints. */
   public static function row(left:MemberSchedule, right:MemberSchedule, rule:bimkit.core.WallFastening):Array<Float> {
     final inset = rule.endDistance;
-    final a = left.member, b = right.member;
+    final a = left.member;
+    final b = right.member;
     // Use the short points so both raked webs have material at the end fixings.
     function top(m:SteelFraming.CutMember):Float
       return m.component.base + m.length - Math.abs(m.headSlope) * m.component.width;
@@ -80,10 +83,10 @@ class PanelConnections {
   public static function apply(run:ResolvedWallFraming):Void {
     for (pin in plan(run)) {
       for (id in [pin.first, pin.second]) {
-        final entry = run.schedule.find(e -> e.member.component.id == id) ?? throw new Exception("Missing panel end");
+        final entry = run.schedule.find(e -> e.member.component.id == id) ?? throw Exception("Missing panel end");
         final m = entry.member;
-        final bore = new Bore(pin.id, 0, 0, 0, 0, x: pin.x - m.centerX(), dx: pin.dx);
-        entry.operations.push(new MachiningOperation(ConnectionHole, pin.z - m.component.base,
+        final bore = Bore(pin.id, 0, 0, 0, 0, x: pin.x - m.centerX(), dx: pin.dx);
+        entry.operations.push(MachiningOperation(ConnectionHole, pin.z - m.component.base,
           diameter: pin.spec().hole, bore:, mate: id == pin.first ? pin.second : pin.first));
       }
       run.rivets.push(pin);

@@ -63,31 +63,33 @@ class DriveFeedback {
       }
       if (!driveFound) throw 'Switch "${contact.id}" has no movable drive joint "${contact.driveJoint}"';
     }
-    var member = flat.member(contact.part);
-    var source = member as? machinekit.motion.SwitchPart ?? throw 'Part "${contact.part}" is not a switch';
-    var connector = source.tripConnector();
-    var hysteresis = source.switchHysteresis();
-    var repeatability = source.switchRepeatability();
+    final member = flat.member(contact.part);
+    final source = member as? machinekit.motion.SwitchPart ?? throw 'Part "${contact.part}" is not a switch';
+    final connector = source.tripConnector();
+    final hysteresis = source.switchHysteresis();
+    final repeatability = source.switchRepeatability();
     if (!Math.isFinite(hysteresis) || hysteresis < 0 || !Math.isFinite(repeatability)
       || repeatability < 0) {
       throw "Switch hysteresis and repeatability must be finite and non-negative";
     }
-    var base = state.worldConnector(edge.parent, edge.parentConnector);
-    var axis = AssemblyFrames.transformVector(base, edge.axis.x, edge.axis.y, edge.axis.z);
-    var norm = axis.x * axis.x + axis.y * axis.y + axis.z * axis.z;
+    final base = state.worldConnector(edge.parent, edge.parentConnector);
+    final axis = AssemblyFrames.transformVector(base, edge.axis.x, edge.axis.y, edge.axis.z);
+    final norm = axis.x * axis.x + axis.y * axis.y + axis.z * axis.z;
     if (!(norm > 0) || !Math.isFinite(norm)) throw "Switch joint has no finite direction";
-    var switchPoint = state.worldConnector(contact.part, connector);
-    var triggerPoint = state.worldConnector(contact.trigger, contact.triggerConnector);
-    var trip = state.joint(contact.joint) + ((switchPoint.x - triggerPoint.x) * axis.x
+    final switchPoint = state.worldConnector(contact.part, connector);
+    final triggerPoint = state.worldConnector(contact.trigger, contact.triggerConnector);
+    final trip = state.joint(contact.joint) + ((switchPoint.x - triggerPoint.x) * axis.x
       + (switchPoint.y - triggerPoint.y) * axis.y + (switchPoint.z - triggerPoint.z) * axis.z) / Math.sqrt(norm);
-    var movement = trip - state.joint(contact.joint), length = Math.sqrt(norm);
-    var dx = switchPoint.x - triggerPoint.x - axis.x * movement / length;
-    var dy = switchPoint.y - triggerPoint.y - axis.y * movement / length;
-    var dz = switchPoint.z - triggerPoint.z - axis.z * movement / length;
+    final movement = trip - state.joint(contact.joint);
+    final length = Math.sqrt(norm);
+    final dx = switchPoint.x - triggerPoint.x - axis.x * movement / length;
+    final dy = switchPoint.y - triggerPoint.y - axis.y * movement / length;
+    final dz = switchPoint.z - triggerPoint.z - axis.z * movement / length;
     if (dx * dx + dy * dy + dz * dz > 1e-10) throw 'Switch "${contact.id}" trigger path misses its trip connector';
     // The stated uncertainty band must leave room on both sides before an end stop.
-    var limits = edge.limits, room = limits.overtravel ?? 0.0;
-    var bound = contact.side < 0 ? limits.lower : limits.upper;
+    final limits = edge.limits;
+    final room = limits.overtravel ?? 0.0;
+    final bound = contact.side < 0 ? limits.lower : limits.upper;
     if (bound == null || !(room > 0) || !Math.isFinite(trip) || contact.side * (trip - bound)
       <= repeatability || contact.side * (trip - bound) + repeatability
       >= room) {
@@ -132,10 +134,10 @@ class DriveFeedback {
       || record.portName == null) {
       throw "Joint-switch source needs a sensor and a physical output terminal";
     }
-    var sensors = [for (sensor in flat.sensors) if (sensor.id == record.sensor) sensor];
+    final sensors = [for (sensor in flat.sensors) if (sensor.id == record.sensor) sensor];
     if (sensors.length != 1 || sensors[0].kind != "joint_switch")
       throw 'Source "${record.instanceId}/${record.portName}" does not supply a declared joint switch "${record.sensor}"';
-    var port = flat.member(record.instanceId).port(record.portName);
+    final port = flat.member(record.instanceId).port(record.portName);
     if (port.kind != machinekit.component.PortKind.Signal || port.role != machinekit.component.PortRole.Supply)
       throw 'Joint switch "${record.sensor}" needs a signal output at "${record.instanceId}/${record.portName}"';
     for (existing in flat.switchSources) {
@@ -149,7 +151,7 @@ class DriveFeedback {
     return {sensor: map(record.sensor), instanceId: map(record.instanceId), portName: record.portName};
 
   static function compileSensors(flat:FlatAssembly):Array<AssemblySensor> {
-    var result:Array<AssemblySensor> = [];
+    final result:Array<AssemblySensor> = [];
     for (record in flat.sensors) {
       if (record.kind == "joint_switch" || record.kind == "at_speed") {
         var edge:Null<materia.assembly.AssemblyDefinition.KinematicJoint> = null;
@@ -162,7 +164,9 @@ class DriveFeedback {
           throw 'Native sensor "${record.id}" needs a moving tree joint';
         }
         if (record.kind == "joint_switch") {
-          var lower = record.windowLower, upper = record.windowUpper, hysteresis = record.hysteresis;
+          final lower = record.windowLower;
+          final upper = record.windowUpper;
+          final hysteresis = record.hysteresis;
           if (lower == null || upper == null || !Math.isFinite(lower)
             || !Math.isFinite(upper) || lower > upper || hysteresis == null || !Math.isFinite(hysteresis)
             || hysteresis < 0) {
@@ -170,7 +174,7 @@ class DriveFeedback {
           }
           // Switch heads can sense a member while it compresses a real end stop.
           // `overtravel` is the mechanical room beyond the commanded joint limits.
-          var overtravel = edge.limits.overtravel ?? 0.0;
+          final overtravel = edge.limits.overtravel ?? 0.0;
           if ((edge.limits.lower != null
             && lower < edge.limits.lower - overtravel) || (edge.limits.upper != null && upper > edge.limits.upper
             + overtravel)) {
@@ -186,7 +190,7 @@ class DriveFeedback {
             hysteresis: hysteresis
           });
         } else {
-          var threshold = record.windowLower;
+          final threshold = record.windowLower;
           if (threshold == null || !(threshold > 0 && threshold < 1) || record.hysteresis == null
             || !(record.hysteresis >= 0 && record.hysteresis < 1) || !Math.isFinite(threshold
             + record.hysteresis)) {
@@ -202,7 +206,9 @@ class DriveFeedback {
           });
         }
       } else if (record.kind == "pressure_switch") {
-        var supply = record.occurrence, setpoint = record.windowLower, hysteresis = record.hysteresis;
+        final supply = record.occurrence;
+        final setpoint = record.windowLower;
+        final hysteresis = record.hysteresis;
         if (supply == null || flat.member(supply).pressureSource() == null)
           throw 'Pressure switch "${record.id}" needs a fluid supply';
         if (setpoint == null || hysteresis == null || !Math.isFinite(setpoint + hysteresis)
@@ -218,8 +224,10 @@ class DriveFeedback {
           hysteresis: hysteresis
         });
       } else {
-        var range = record.range, occurrence = record.occurrence, connector = record.connector;
-        var boxes = record.zoneBoxes;
+        final range = record.range;
+        final occurrence = record.occurrence;
+        final connector = record.connector;
+        final boxes = record.zoneBoxes;
         if (occurrence == null || connector == null) throw 'Volume sensor "${record.id}" needs a connector';
         if (record.kind == "robot_zone") {
           if (!materia.assembly.AssemblyDefinitionCodec
@@ -310,8 +318,8 @@ class DriveFeedback {
       };
 
   public static function copyMotor(motor:MotorRecord, map:(String) -> String):MotorRecord {
-    var process = motor.processVelocity;
-    var brake = motor.brake;
+    final process = motor.processVelocity;
+    final brake = motor.brake;
     return {
       actuator: map(motor.actuator),
       joint: map(motor.joint),
@@ -344,7 +352,7 @@ class DriveFeedback {
   };
 
   public static function copyBeltPath(path:BeltPathRecord, map:(String) -> String):BeltPathRecord {
-    var clamp = path.clamp;
+    final clamp = path.clamp;
     return {
       belt: map(path.belt),
       clamp: clamp == null ? null : {

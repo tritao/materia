@@ -1,13 +1,8 @@
 package nativekit.scene;
 
 private class SelectionEntry {
-  public final node:NodeId;
-  public var material:Null<Material>;
 
-  public function new(node:NodeId, material:Null<Material>) {
-    this.node = node;
-    this.material = material;
-  }
+  public function new(public final node:NodeId, public var material:Null<Material>) {}
 }
 
 /** Reusable set of subtrees to tint without replacing their surface materials. */
@@ -23,7 +18,7 @@ class SelectionSet {
         return this;
       }
     }
-    entries.push(new SelectionEntry(node, material));
+    entries.push(SelectionEntry(node, material));
     return this;
   }
 

@@ -22,7 +22,7 @@ class RuledSolidTests {
   }
 
   static function verify(part:Part, length:Float, label:String):RuledSolid {
-    var result = RuledSolid.fromPart(part, Plane.XZ(), 0, -length);
+    final result = RuledSolid.fromPart(part, Plane.XZ(), 0, -length);
     check(result.report.deviationBound <= 0.00005, '$label profiles reproduce CAD sections');
     check(result.a.station == 0 && result.b.station == -length, '$label station units and direction');
     check(result.attempts > 0 && result.attempts <= result.b.segments.length,
@@ -35,11 +35,11 @@ class RuledSolidTests {
 
   public static function run():Int {
     checks = 0;
-    var star = HotWireTestParts.starPrism();
+    final star = HotWireTestParts.starPrism();
     var result = verify(star, 0.3, "star");
     star.close();
     check(result.a.segments.length == 10, "star CAD section retains its exact ten lines");
-    var frustum = HotWireTestParts.frustum();
+    final frustum = HotWireTestParts.frustum();
     result = verify(frustum, 0.4, "frustum");
     check(Math.abs(result.a.signedArea - 0.04) < 1e-10 && Math.abs(result.b.signedArea - 0.01) < 1e-10,
       "extracted frustum areas are square metres");
@@ -47,20 +47,20 @@ class RuledSolidTests {
     refuses(() -> RuledSolid.fromPart(frustum, Plane.XZ(), 0, 0), "distinct finite stations");
     refuses(() -> RuledSolid.fromPart(frustum, Plane.XZ(), 0, -0.4, 0.00005, 9, 1), "budget");
     frustum.close();
-    var wing = HotWireTestParts.wingPanel();
+    final wing = HotWireTestParts.wingPanel();
     result = verify(wing, 0.6, "wing");
     wing.close();
     check(result.a.segments.length >= 100 && result.b.segments.length >= 100,
       "wing sections retain sampled spline/profile features");
-    var mixed = HotWireTestParts.mismatched();
+    final mixed = HotWireTestParts.mismatched();
     result = verify(mixed, 0.3, "circle-to-square loft");
     mixed.close();
 
     // Exact circular sections survive extraction. Their different sampling
     // counts must pair without roundoff-sized duplicate contour edges.
-    var a = Curve.circle(100.5);
-    var b = Curve.circle(25, Plane.XY().offset(400));
-    var cone = Part.loft([a, b], true);
+    final a = Curve.circle(100.5);
+    final b = Curve.circle(25, Plane.XY().offset(400));
+    final cone = Part.loft([a, b], true);
     a.close();
     b.close();
     result = RuledSolid.fromPart(cone, Plane.XY(), 0, 0.4);
@@ -78,16 +78,16 @@ class RuledSolidTests {
     check(result.report.deviationBound <= 0.00005, "conical solid validates with unequal polygon sample counts");
     cone.close();
 
-    var sphere = HotWireTestParts.notRuled();
+    final sphere = HotWireTestParts.notRuled();
     refuses(() -> RuledSolid.fromPart(sphere, Plane.XZ(), -0.025, -0.175), "measured deviation");
     check(sphere.volume() > 0, "failed correspondence search does not close the sphere");
     sphere.close();
-    var circle = new FoamProfile([Arc(new Vec3(0, 0, 0.2), 0.1, 0, 2 * Math.PI)]);
+    final circle = FoamProfile([Arc(Vec3(0, 0, 0.2), 0.1, 0, 2 * Math.PI)]);
     check(Math.abs(circle.length - 2 * Math.PI * 0.1) < 1e-12, "authored circle retains exact arc length");
     check(Math.abs(circle.pointAt(0.25).y - 0.1) < 1e-12 && circle.pointAt(0.25).z == 0.2,
       "profile fractions evaluate exact geometry in the station plane");
     refuses(() -> circle.sample(0.00001, 4), "point budget");
-    refuses(() -> new FoamProfile([Line(new Vec3(0, 0, 0), new Vec3(1, 0, 0))]), "closed and continuous");
+    refuses(() -> FoamProfile([Line(Vec3(0, 0, 0), Vec3(1, 0, 0))]), "closed and continuous");
     println('Solid-to-profile tests passed ($checks assertions)');
     return checks;
   }

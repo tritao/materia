@@ -2,7 +2,7 @@ package toolpathkit.tool;
 
 /** Tools referenced by controller-independent tool changes. */
 class ToolLibrary {
-  final tools:Map<Int, Tool> = new Map();
+  final tools:Map<Int, Tool> = Map();
 
   public function new() {}
 
@@ -12,7 +12,7 @@ class ToolLibrary {
   }
 
   public function tool(number:Int):Tool {
-    var result = tools.get(number);
+    final result = tools.get(number);
     if (result == null) throw 'Unknown tool $number';
     return result;
   }

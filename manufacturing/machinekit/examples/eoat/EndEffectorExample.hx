@@ -15,10 +15,10 @@ import materia.assembly.AssemblyFrames;
 /** Two interchangeable generic EOATs sharing one robot-side changer. */
 class EndEffectorExample {
   public static function build():EndEffectorSet {
-    var set = new EndEffectorSet();
+    final set = EndEffectorSet();
     set.group("Tool changer");
-    set.addComponent("adapter", new EndEffectorPlate(new RobotFlange(50)));
-    set.addComponent("master", new ToolChangerMaster(1));
+    set.addComponent("adapter", EndEffectorPlate(RobotFlange(50)));
+    set.addComponent("master", ToolChangerMaster(1));
     set.mount("adapter", "robot");
     set.addMate("master-mate", "fixed", "adapter", "tool", "master", "robot");
     set.exposePort("robotAir", "master", "airIn1");
@@ -36,14 +36,14 @@ class EndEffectorExample {
   }
 
   static function tool(reach:Float, cupDiameter:Float):EndEffector {
-    var result = new EndEffector();
+    final result = EndEffector();
     result.group("Tool interface");
-    result.addComponent("changer", new ToolChangerTool(1));
+    result.addComponent("changer", ToolChangerTool(1));
     result.group("Vacuum grip");
-    result.addComponent("bar", new FrameBar(30, 20, reach));
-    result.addComponent("manifold", new FluidManifold(Pneumatic, 1));
-    result.addComponent("generator", new VacuumGenerator());
-    result.addComponent("cup", new SuctionCup(cupDiameter, 18));
+    result.addComponent("bar", FrameBar(30, 20, reach));
+    result.addComponent("manifold", FluidManifold(Pneumatic, 1));
+    result.addComponent("generator", VacuumGenerator());
+    result.addComponent("cup", SuctionCup(cupDiameter, 18));
     result.mount("changer", "master");
     result.addMate("bar-mate", "fixed", "changer", "payload", "bar", "base");
     result.addMemberConnector("bar", "manifold-seat", AssemblyFrames.axial(-20, 0, 25));

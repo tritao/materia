@@ -57,7 +57,7 @@ typedef HxonBlockEntry = {
 class HxonLowererValues {
   public static function applyParamOverrides(root:Block, prefixOf:Map<Block, String>, params:Map<String, Value>,
       ctx:Context, bindings:Map<String, Expression>, aliases:Map<String, String>):Void {
-    final baseEval = new Evaluator(ctx, bindings, aliases);
+    final baseEval = Evaluator(ctx, bindings, aliases);
     for (child in root.children) {
       if (child.kind != "param") continue;
       final prefix = prefixOf.get(child) ?? HxonPath.blockPath(child);
@@ -103,7 +103,7 @@ class HxonLowererValues {
   public static function resolveSketchPlane(name:String, x:Float, y:Float, z:Float):Null<LoweredPlane3D> {
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return null;
     return switch PartFeatureSemantics.resolvePlaneBasis(name) {
-      case Ok(b): new LoweredPlane3D(x, y, z, b.xx, b.xy, b.xz, b.yx, b.yy, b.yz, b.nx, b.ny, b.nz);
+      case Ok(b): LoweredPlane3D(x, y, z, b.xx, b.xy, b.xz, b.yx, b.yy, b.yz, b.nx, b.ny, b.nz);
       case Err(_): null;
     };
   }
@@ -303,7 +303,7 @@ class HxonLowererValues {
   }
 
   public static function cloneBoxMeta(meta:HxonBoxTrackMeta):HxonBoxTrackMeta {
-    final copied = new Map<String, Array<HxonFaceHoleRecord>>();
+    final copied = Map<String, Array<HxonFaceHoleRecord>>();
     for (k => list in meta.faceHoles) copied.set(k, list.copy());
     return {
       xmin: meta.xmin,

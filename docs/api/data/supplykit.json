@@ -1034,6 +1034,12 @@
      "doc": "Reconciled quantity account for one revision and one chosen option.\nEnforces that every physical item appears at most once with one supply status and explicit unit and basis,\nthat every `Included` owner exists, and that waste allowances never stack on `Ordered` or `Lot` quantities.",
      "fields": [
       {
+       "name": "items",
+       "kind": "var",
+       "signature": ":Array<AccountedItem>",
+       "final": true
+      },
+      {
        "name": "revision",
        "kind": "var",
        "signature": ":String",
@@ -1043,12 +1049,6 @@
        "name": "option",
        "kind": "var",
        "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "items",
-       "kind": "var",
-       "signature": ":Array<AccountedItem>",
        "final": true
       },
       {
@@ -1508,12 +1508,6 @@
      "doc": "Compares a shared shipment with buying the same goods nearby. The freight is paid for whole loads, full or not.",
      "fields": [
       {
-       "name": "shipment",
-       "kind": "var",
-       "signature": ":ShipmentInput",
-       "final": true
-      },
-      {
        "name": "orders",
        "kind": "var",
        "signature": ":Array<ShipmentOrder>",
@@ -1525,6 +1519,12 @@
        "signature": ":Array<String>",
        "final": true,
        "doc": "Products left out, and why."
+      },
+      {
+       "name": "shipment",
+       "kind": "var",
+       "signature": ":ShipmentInput",
+       "final": true
       },
       {
        "name": "read",
@@ -1612,18 +1612,6 @@
      "doc": "Reconciled, domain-agnostic budget rollup combining materials, waste, labour, sundries, VAT,\nand a verified `QuantityAccount`.",
      "fields": [
       {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "option",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "lines",
        "kind": "var",
        "signature": ":ReadonlyArray<BudgetLine>",
@@ -1633,12 +1621,6 @@
        "name": "byCategory",
        "kind": "var",
        "signature": ":ReadonlyArray<BudgetCategoryRollup>",
-       "final": true
-      },
-      {
-       "name": "account",
-       "kind": "var",
-       "signature": ":QuantityAccount",
        "final": true
       },
       {
@@ -1705,6 +1687,24 @@
        "name": "grandTotalIncVat",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "account",
+       "kind": "var",
+       "signature": ":QuantityAccount",
        "final": true
       },
       {
@@ -2127,18 +2127,6 @@
      "doc": "The general bill of materials applied to one design: what to buy and from whom.",
      "fields": [
       {
-       "name": "catalog",
-       "kind": "var",
-       "signature": ":SupplyCatalog",
-       "final": true
-      },
-      {
-       "name": "date",
-       "kind": "var",
-       "signature": ":DateTime",
-       "final": true
-      },
-      {
        "name": "parts",
        "kind": "var",
        "signature": ":Array<PartSupply>",
@@ -2157,6 +2145,18 @@
        "signature": ":Array<String>",
        "final": true,
        "doc": "Items this design does not need."
+      },
+      {
+       "name": "catalog",
+       "kind": "var",
+       "signature": ":SupplyCatalog",
+       "final": true
+      },
+      {
+       "name": "date",
+       "kind": "var",
+       "signature": ":DateTime",
+       "final": true
       },
       {
        "name": "read",

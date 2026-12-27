@@ -26,16 +26,14 @@ import std.Int64;
 
 /** Known reachable poses isolate streamed follow control from sheet contact and collision planning. */
 private class ReachableFollowTarget implements BendFollowTarget {
-  final arm:Manipulator;
   final start:Array<Float>;
 
-  public function new(arm:Manipulator, start:Array<Float>) {
-    this.arm = arm;
+  public function new(final arm:Manipulator, start:Array<Float>) {
     this.start = start.copy();
   }
 
   public function atRamPosition(ramPositionMm:Float):Transform3 {
-    var q = start.copy();
+    final q = start.copy();
     q[0] += ramPositionMm * 0.001;
     return arm.tcpPose(q);
   }
@@ -50,37 +48,40 @@ class BendFollowRuntimeChecks {
     BendFollowChecks.run();
     BendingVacuumToolChecks.run();
     PressBrakeDeviceChecks.run();
-    var source = new CobotArm(Reach1300);
-    var scene = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(source,
+    final source = CobotArm(Reach1300);
+    final scene =
+      materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(source,
       "follow-arm")));
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Follow test arm scene missing assemblyDefinition";
     BendingCellMotion.configure(definition, "");
-    var converted = AssemblySimulationBridge.toRobotModel(definition,
+    final converted = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
-    var tip = converted.partLinks.get("toolFlange"), root = converted.partLinks.get("baseFlange");
+    final tip = converted.partLinks.get("toolFlange");
+    final root = converted.partLinks.get("baseFlange");
     if (tip == null || root == null) throw "Follow test arm lost its flange or base";
-    var frame = converted.model.addFrame(new Frame("follow-tcp", converted.model.links[tip.link]));
+    final frame = converted.model.addFrame(Frame("follow-tcp", converted.model.links[tip.link]));
     frame.position = [tip.offset.x, tip.offset.y, tip.offset.z];
     frame.rotation = [tip.offset.qx, tip.offset.qy, tip.offset.qz, tip.offset.qw];
-    var arm = new Manipulator(converted.model, converted.model.links[root.link].id, frame.id, null, null, null,
+    final arm = Manipulator(converted.model, converted.model.links[root.link].id, frame.id, null, null, null,
       converted.profile);
-    converted.model.addSensor(new robotkit.model.Sensor("measured-ram", "analog_input", 0.0, "measured-ram"));
-    var blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile);
-    blueprint.addChannel(new robotkit.execution.ProcessChannelDeclaration("fixture.hold",
+    converted.model.addSensor(robotkit.model.Sensor("measured-ram", "analog_input", 0.0, "measured-ram"));
+    final blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile);
+    blueprint.addChannel(robotkit.execution.ProcessChannelDeclaration("fixture.hold",
       robotkit.execution.ProcessEventValue.Digital(false), true));
-    var harness = new SimulationHarness(0.01);
-    var runtime = harness.simulation.addRobot(blueprint);
-    var robot = new SimulatedRobot("bend-follow", runtime, converted.model.name,
+    final harness = SimulationHarness(0.01);
+    final runtime = harness.simulation.addRobot(blueprint);
+    final robot = SimulatedRobot("bend-follow", runtime, converted.model.name,
       [for (link in converted.model.links) link.name], [for (joint in converted.model.joints) joint.name]);
     var tick = 0;
     for (_ in 0...20) harness.step(Int64.ofInt(++tick));
     runtime.publishSensorFrame("measured-ram", [182.25], Int64.ofInt(1), robot.snapshot().sourceTimestampNs,
       "cell.controller.tick");
-    var from = [for (i in 0...6) robot.snapshot().positions.get(i)], start = source.ready();
-    var span = 4.0;
-    var coefficients = [for (j in 0...6) {
-      var delta = start[j] - from[j];
+    final from = [for (i in 0...6) robot.snapshot().positions.get(i)];
+    final start = source.ready();
+    final span = 4.0;
+    final coefficients = [for (j in 0...6) {
+      final delta = start[j] - from[j];
       [
         from[j],
         0.0,
@@ -90,26 +91,26 @@ class BendFollowRuntimeChecks {
         6 * delta / Math.pow(span, 5)
       ];
     }];
-    var zero = [for (_ in 0...6) 0.0];
-    robot.submit(RobotCommand.ExecutionPlan(new ExecutionPlanSubmission(Int64.ofInt(1),
+    final zero = [for (_ in 0...6) 0.0];
+    robot.submit(RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1),
       Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision), 1, from, zero, zero,
-      [new TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(span * 1e9), coefficients)])));
+      [TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(span * 1e9), coefficients)])));
     for (_ in 0...450) harness.step(Int64.ofInt(++tick));
     var measured = false;
-    var snapshot = robot.snapshot();
+    final snapshot = robot.snapshot();
     for (index in 0...snapshot.sensors.length) {
-      var sensor = snapshot.sensors.get(index);
+      final sensor = snapshot.sensors.get(index);
       if (sensor.sensorId == "measured-ram" && sensor.values.length == 1 && sensor.values.get(0) == 182.25)
         measured = true;
     }
     if (!measured) throw "Native analog wire changed the measured ram value";
-    var follow = new BendFollow(robot, arm, new ReachableFollowTarget(arm, start),
-      new ServoPlanOptions(Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision)), 0.01, 20, 0.1,
+    final follow = BendFollow(robot, arm, ReachableFollowTarget(arm, start),
+      ServoPlanOptions(Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision)), 0.01, 20, 0.1,
       0.5);
     var worst = 0.0;
     for (sample in 0...400) {
       // The first half changes the measured coordinate; the second holds it steady.
-      var ram = sample < 200 ? sample * 0.02 : 4.0;
+      final ram = sample < 200 ? sample * 0.02 : 4.0;
       follow.update(ram);
       harness.step(Int64.ofInt(++tick));
       worst = Math.max(worst, follow.deviationMetres);
@@ -142,7 +143,8 @@ class BendFollowRuntimeChecks {
 
   static function checkRunner(robot:SimulatedRobot, arm:Manipulator, harness:SimulationHarness, initialTick:Int,
       revision:Int, calibrationRevision:Int):Void {
-    var input = new Map<String, EventValue>(), output = new Map<String, EventValue>();
+    final input = Map<String, EventValue>();
+    final output = Map<String, EventValue>();
     for (id in [
       PressBrakeChannels.READY,
       PressBrakeChannels.BACKGAUGE_IN_POSITION,
@@ -159,18 +161,19 @@ class BendFollowRuntimeChecks {
     for (bit in PressBrakeChannels.alarmCodeBits()) input.set(bit, Digital(false));
     input.set(PressBrakeChannels.RAM_POSITION_MM, Analog(0));
     input.set(PressBrakeChannels.CONFIGURED_STEP, Analog(1));
-    var device = new PressBrakeDevice(id -> input.get(id), (id, value) -> output.set(id, value));
-    var measured = robot.snapshot(), q = [for (index in arm.jointIndices()) measured.positions.get(index)];
-    var runner = new BendRunner(robot, arm, device, 2, new ReachableFollowTarget(arm, q),
-      new ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
-      new BendRunnerSettings(new Vec3(0, 0, 1), 0.001, 0.003, 10, 0.01, 20, 0.1, 0.5, 0.001, 0.00005, 0.0001),
+    final device = PressBrakeDevice(id -> input.get(id), (id, value) -> output.set(id, value));
+    final measured = robot.snapshot();
+    final q = [for (index in arm.jointIndices()) measured.positions.get(index)];
+    final runner = BendRunner(robot, arm, device, 2, ReachableFollowTarget(arm, q),
+      ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
+      BendRunnerSettings(Vec3(0, 0, 1), 0.001, 0.003, 10, 0.01, 20, 0.1, 0.5, 0.001, 0.00005, 0.0001),
       () -> true, () -> arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]),
-      Transform3.from(arm.tcpPose(q).translation().add(new Vec3(0, 0, 0.0001)), arm.tcpPose(q).rotation()),
-      new Vec3(0, 0, 0.001));
-    var clock = [initialTick];
+      Transform3.from(arm.tcpPose(q).translation().add(Vec3(0, 0, 0.0001)), arm.tcpPose(q).rotation()),
+      Vec3(0, 0, 0.001));
+    final clock = [initialTick];
 
     function step():Void {
-      var status = runner.update(robot.snapshot(), 0.01);
+      final status = runner.update(robot.snapshot(), 0.01);
       if (status is Failed(reason)) {
         throw 'Bend runner wire fixture: $reason';
       }
@@ -222,7 +225,7 @@ class BendFollowRuntimeChecks {
     if (!runner.registrationStopping()) throw "Confirmed fingers must expose their owned registration stop";
     var stopped = false;
     for (_ in 0...200) {
-      var current = robot.snapshot();
+      final current = robot.snapshot();
       step();
       if (digital(PressBrakeChannels.REQUEST_STROKE)) {
         if (current.trajectoryActive || current.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE)
@@ -267,7 +270,7 @@ class BendFollowRuntimeChecks {
       case Running:
       case _: throw "Bend runner finished before measured top";
     }
-    var withdrawalStart = arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]);
+    final withdrawalStart = arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]);
     input.set(PressBrakeChannels.AT_TOP, Digital(true));
     input.set(PressBrakeChannels.RAM_POSITION_MM, Analog(0));
     for (_ in 0...200) {
@@ -280,8 +283,8 @@ class BendFollowRuntimeChecks {
       case Succeeded:
       case _: throw "Bend runner did not finish its withdrawal and streamed brake after measured top";
     }
-    var withdrawn = arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]);
-    if (withdrawn.translation().sub(withdrawalStart.translation().add(new Vec3(0, 0, 0.001))).norm() > 0.0001)
+    final withdrawn = arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]);
+    if (withdrawn.translation().sub(withdrawalStart.translation().add(Vec3(0, 0, 0.001))).norm() > 0.0001)
       throw "Bend runner finished before the measured stock withdrawal reached its target";
     if (digital(PressBrakeChannels.REQUEST_OPEN) || !digital(PressBrakeChannels.HOLDING)
       || !digital(PressBrakeChannels.SAFETY_READY) || runner.maximumDeviationMetres >= 0.001) {
@@ -297,9 +300,9 @@ class BendFollowRuntimeChecks {
     }
     input.set(PressBrakeChannels.FINGER_LEFT, Digital(false));
     input.set(PressBrakeChannels.FINGER_RIGHT, Digital(false));
-    var missingContact = new BendRunner(robot, arm, device, 2, new ReachableFollowTarget(arm, q),
-      new ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
-      new BendRunnerSettings(new Vec3(0, 0, 1), 0.001, 0.00001, 10, 0.01, 20, 0.1, 0.5, 0.001, 0.00005, 0.0001),
+    final missingContact = BendRunner(robot, arm, device, 2, ReachableFollowTarget(arm, q),
+      ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
+      BendRunnerSettings(Vec3(0, 0, 1), 0.001, 0.00001, 10, 0.01, 20, 0.1, 0.5, 0.001, 0.00005, 0.0001),
       () -> true, () -> arm.tcpPose(q),
       arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]), Vec3.zero());
     missingContact.start();

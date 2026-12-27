@@ -8,34 +8,27 @@ class PoseArc implements PosePrimitive implements PosePositionBound {
     from,
     to,
     HermitePositionBound.circle(radius, (to - from) / radius));
-  public final start:PoseWaypoint;
-  public final via:PoseWaypoint;
-  public final end:PoseWaypoint;
-  public final policy:OrientationPolicy;
-  public final feed:Float;
   final center:Array<Float>;
   final u:Array<Float>;
   final v:Array<Float>;
   public final radius:Float;
   final sweep:Float;
 
-  public function new(start:PoseWaypoint, via:PoseWaypoint, end:PoseWaypoint, policy:OrientationPolicy, feed:Float) {
+  public function new(public final start:PoseWaypoint, public final via:PoseWaypoint, public final end:PoseWaypoint,
+      public final policy:OrientationPolicy, public final feed:Float) {
     if (start == null
       || via == null || end == null || policy == null || !Math.isFinite(feed) || feed <= 0.0) {
       throw "Invalid pose arc";
     }
-    this.start = start;
-    this.via = via;
-    this.end = end;
-    this.policy = policy;
-    this.feed = feed;
-    var a = [via.pose.x - start.pose.x, via.pose.y - start.pose.y, via.pose.z - start.pose.z];
-    var b = [end.pose.x - start.pose.x, end.pose.y - start.pose.y, end.pose.z - start.pose.z];
-    var aa = dot(a, a), ab = dot(a, b), bb = dot(b, b);
-    var denominator = aa * bb - ab * ab;
+    final a = [via.pose.x - start.pose.x, via.pose.y - start.pose.y, via.pose.z - start.pose.z];
+    final b = [end.pose.x - start.pose.x, end.pose.y - start.pose.y, end.pose.z - start.pose.z];
+    final aa = dot(a, a);
+    final ab = dot(a, b);
+    final bb = dot(b, b);
+    final denominator = aa * bb - ab * ab;
     if (denominator <= 1e-20) throw "Pose arc points must be non-collinear";
-    var alpha = bb * (aa - ab) / (2.0 * denominator);
-    var beta = aa * (bb - ab) / (2.0 * denominator);
+    final alpha = bb * (aa - ab) / (2.0 * denominator);
+    final beta = aa * (bb - ab) / (2.0 * denominator);
     center = [
       start.pose.x + alpha * a[0] + beta * b[0],
       start.pose.y + alpha * a[1] + beta * b[1],
@@ -44,8 +37,8 @@ class PoseArc implements PosePrimitive implements PosePositionBound {
     u = [start.pose.x - center[0], start.pose.y - center[1], start.pose.z - center[2]];
     radius = Math.sqrt(dot(u, u));
     for (i in 0...3) u[i] /= radius;
-    var normal = cross(a, b);
-    var normalLength = Math.sqrt(dot(normal, normal));
+    final normal = cross(a, b);
+    final normalLength = Math.sqrt(dot(normal, normal));
     for (i in 0...3) normal[i] /= normalLength;
     v = cross(normal, u);
     var viaAngle = Math.atan2(dot([via.pose.x - center[0], via.pose.y - center[1], via.pose.z - center[2]], v),
@@ -70,9 +63,11 @@ class PoseArc implements PosePrimitive implements PosePositionBound {
   public function orientationPolicy():OrientationPolicy return policy;
   public function derivativesAt(distance:Float):PoseDerivatives {
     if (!Math.isFinite(distance) || distance < 0 || distance > length()) throw "Pose-arc distance outside segment";
-    var angle = distance / radius, sine = Math.sin(angle), cosine = Math.cos(angle);
-    var angular = PoseMath.angularRates(start.pose, end.pose, distance / length(), policy, length());
-    return new PoseDerivatives([for (i in 0...3) -sine * u[i] + cosine * v[i]],
+    final angle = distance / radius;
+    final sine = Math.sin(angle);
+    final cosine = Math.cos(angle);
+    final angular = PoseMath.angularRates(start.pose, end.pose, distance / length(), policy, length());
+    return PoseDerivatives([for (i in 0...3) -sine * u[i] + cosine * v[i]],
       angular.first,
       [for (i in 0...3)(-cosine * u[i] - sine * v[i]) / radius],
       angular.second);
@@ -80,7 +75,8 @@ class PoseArc implements PosePrimitive implements PosePositionBound {
 
   public function waypointAt(distance:Float):PoseWaypoint {
     if (!Math.isFinite(distance) || distance < 0.0 || distance > length()) throw "Pose-arc distance outside segment";
-    var t = distance / length(), angle = t * sweep;
+    final t = distance / length();
+    final angle = t * sweep;
     return PoseMath.interpolate(start,
       end,
       t,

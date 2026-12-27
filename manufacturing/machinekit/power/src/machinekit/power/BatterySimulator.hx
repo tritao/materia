@@ -6,25 +6,20 @@ import std.Int64;
  * callers supply measured bus demand and charging power for each simulation tick.
  */
 class BatterySimulator {
-  public final batteryId:String;
-  public final storage:BatteryStorage;
-  public final initialChargeFraction:Float;
   public private(set) var supplyAvailable:Bool;
   public private(set) var chargeFraction:Float;
 
   var state:BatteryReading;
 
-  public function new(batteryId:String, storage:BatteryStorage, initialChargeFraction:Float = 1.0) {
+  public function new(public final batteryId:String, public final storage:BatteryStorage,
+      public final initialChargeFraction:Float = 1.0) {
     if (batteryId == null
       || batteryId == "" || storage == null || !Math.isFinite(initialChargeFraction) || initialChargeFraction < 0
       || initialChargeFraction > 1) {
       throw "Battery simulation needs a pack and valid initial charge";
     }
-    this.batteryId = batteryId;
-    this.storage = storage;
-    this.initialChargeFraction = initialChargeFraction;
     chargeFraction = initialChargeFraction;
-    var voltage = openCircuitVoltageFor(storage, chargeFraction);
+    final voltage = openCircuitVoltageFor(storage, chargeFraction);
     supplyAvailable = voltage >= storage.cutoffVoltage && chargeFraction > 0;
     state = observationFor(batteryId, storage, chargeFraction, voltage, 0, Int64.ofInt(0));
   }
@@ -43,18 +38,18 @@ class BatterySimulator {
     }
     if (chargerWatts > storage.maxChargePowerW) throw "Battery charger exceeds the pack's charge-power rating";
 
-    var openCircuit = openCircuitVoltage();
-    var power = loadWatts - chargerWatts * storage.chargeEfficiency;
+    final openCircuit = openCircuitVoltage();
+    final power = loadWatts - chargerWatts * storage.chargeEfficiency;
     var current = currentForPower(openCircuit, power, storage);
     var voltage = openCircuit - current * storage.internalResistanceOhms;
-    var currentAllowed = current
+    final currentAllowed = current
       >= 0 ? current <= storage.maxDischargeCurrentA : -current <= storage.maxChargePowerW / storage.emptyVoltage;
     supplyAvailable = currentAllowed && voltage >= storage.cutoffVoltage && (chargeFraction > 0 || current < 0);
 
     // A tripped pack exposes its sagged voltage, but stops integrating a load
     // it can no longer support. Charging remains possible below the cutoff.
     if ((current >= 0 && supplyAvailable) || current < 0) {
-      var storedWattHours = -openCircuit * current * durationSeconds / 3600.0;
+      final storedWattHours = -openCircuit * current * durationSeconds / 3600.0;
       chargeFraction = Math.max(0.0, Math.min(1.0, chargeFraction + storedWattHours / storage.capacityWh));
     }
     if (chargeFraction >= 1.0 && current < 0) {
@@ -70,7 +65,7 @@ class BatterySimulator {
 
   public function reset():Void {
     chargeFraction = initialChargeFraction;
-    var voltage = openCircuitVoltage();
+    final voltage = openCircuitVoltage();
     supplyAvailable = voltage >= storage.cutoffVoltage && chargeFraction > 0;
     state = observation(voltage, 0, Int64.ofInt(0));
   }
@@ -78,8 +73,8 @@ class BatterySimulator {
   static function currentForPower(openCircuitVolts:Float, powerWatts:Float, storage:BatteryStorage):Float {
     if (powerWatts == 0.0) return 0.0;
     // The denominator form avoids cancellation for small positive loads.
-    var resistance = storage.internalResistanceOhms;
-    var discriminant = openCircuitVolts * openCircuitVolts - 4.0 * resistance * powerWatts;
+    final resistance = storage.internalResistanceOhms;
+    final discriminant = openCircuitVolts * openCircuitVolts - 4.0 * resistance * powerWatts;
     if (discriminant < 0.0) return powerWatts / openCircuitVolts;
     return 2.0 * powerWatts / (openCircuitVolts + Math.sqrt(discriminant));
   }
@@ -94,7 +89,7 @@ class BatterySimulator {
       chargeFraction:Float,
       voltage:Float,
       current:Float,
-      timestampNs:Int64):BatteryReading return new BatteryReading(batteryId,
+      timestampNs:Int64):BatteryReading return BatteryReading(batteryId,
     chargeFraction,
     Math.max(0.0, voltage),
     current,

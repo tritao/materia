@@ -36,14 +36,14 @@ class SerialRuntimeEndpoint {
     }
     if (linkLossTimeoutNs == null) linkLossTimeoutNs = std.Int64.ofInt(500000000);
     if (clockSyncBoundNs == null) clockSyncBoundNs = std.Int64.ofInt(30000000);
-    var device = new rk_serial_device_desc();
+    final device = new rk_serial_device_desc();
     device.set_struct_size(rk_serial_device_desc.byteSize());
     device.set_actuator_count(binding.channels.length);
     device.set_feedback_count(binding.channels.length);
-    var controllerBytes = controllerHex.utf8Bytes();
+    final controllerBytes = controllerHex.utf8Bytes();
     for (i in 0...16) {
-      var pair = controllerHex.slice(controllerBytes.textIndex(i * 2), controllerBytes.textIndex(i * 2 + 2));
-      var byteValue = (switch Int.parse(pair.trim(), 16) {
+      final pair = controllerHex.slice(controllerBytes.textIndex(i * 2), controllerBytes.textIndex(i * 2 + 2));
+      final byteValue = (switch Int.parse(pair.trim(), 16) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -51,7 +51,7 @@ class SerialRuntimeEndpoint {
       device.set_controller(i, byteValue);
     }
     for (i in 0...binding.channels.length) {
-      var channel = binding.channels[i];
+      final channel = binding.channels[i];
       device.set_actuator_joint(i, channel.jointIndex);
       device.set_actuator_ratio(i, channel.ratio);
       device.set_actuator_offset(i, channel.offset);
@@ -62,7 +62,7 @@ class SerialRuntimeEndpoint {
       device.set_actuator_min_step_ticks(i, channel.minStepTicks);
       device.set_actuator_direction_setup_ticks(i, channel.directionSetupTicks);
       device.set_actuator_skew_bound(i, channel.skewBound);
-      var actuatorIdBytes = channel.actuatorId.utf8Bytes();
+      final actuatorIdBytes = channel.actuatorId.utf8Bytes();
       if (actuatorIdBytes.length > 63) throw "Serial actuator ID is longer than 63 characters";
       for (byte in 0...actuatorIdBytes.length) {
         device.set_actuator_ids(i * 64 + byte,
@@ -71,14 +71,14 @@ class SerialRuntimeEndpoint {
     }
     device.set_input_count(binding.inputs.length);
     for (i in 0...binding.inputs.length) {
-      var input = binding.inputs[i];
+      final input = binding.inputs[i];
       device.set_input_actuator(i, input.actuatorChannel);
       device.set_input_active_high(i, input.wiring.activeHigh ? 1 : 0);
-      var idBytes = input.wiring.switchId.utf8Bytes();
+      final idBytes = input.wiring.switchId.utf8Bytes();
       if (idBytes.length > 63) throw "Serial switch ID is longer than 63 characters";
       for (byte in 0...idBytes.length) device.set_input_switch_ids(i * 64 + byte, idBytes.get(byte));
     }
-    var result = RobotKitRuntime.rk_robot_runtime_create_serial6(blueprint.nativeValue(),
+    final result = RobotKitRuntime.rk_robot_runtime_create_serial6(blueprint.nativeValue(),
       devicePath,
       baud,
       device,
@@ -88,8 +88,8 @@ class SerialRuntimeEndpoint {
       clockSyncBoundNs,
       std.Int64.ofInt(100000));
     RobotRuntime.check(result.status, "serialEndpoint.create");
-    return new NativeRuntimeEndpoint(result.out_runtime,
-      new robotkit.time.SourceClock("robotkit.device." + controllerHex.toLowerCase()));
+    return NativeRuntimeEndpoint(result.out_runtime,
+      robotkit.time.SourceClock("robotkit.device." + controllerHex.toLowerCase()));
   }
 
   /** Create a runtime with its physical device switches published during observation. */
@@ -101,7 +101,7 @@ class SerialRuntimeEndpoint {
       baud:Int = 115200,
       ?linkLossTimeoutNs:Int64,
       ?clockSyncBoundNs:Int64):RobotRuntime {
-    var endpoint = create(blueprint,
+    final endpoint = create(blueprint,
       devicePath,
       controllerHex,
       binding,
@@ -109,9 +109,9 @@ class SerialRuntimeEndpoint {
       baud,
       linkLossTimeoutNs,
       clockSyncBoundNs);
-    var runtime = RobotRuntime.create(blueprint, endpoint);
+    final runtime = RobotRuntime.create(blueprint, endpoint);
     try {
-      var switches = new robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, binding);
+      final switches = robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, binding);
       runtime.installSensorPoller(snapshot -> switches.poll(snapshot));
       return runtime;
     } catch (error:Exception) {
@@ -126,7 +126,7 @@ class SerialRuntimeEndpoint {
       || devicePath.trim() == "") {
       throw "Identifying a serial device requires a device path";
     }
-    var result = RobotKitRuntime.rk_serial_device_identify(devicePath, baud);
+    final result = RobotKitRuntime.rk_serial_device_identify(devicePath, baud);
     RobotRuntime.check(result.status, "serialEndpoint.identify");
     var text = "";
     for (i in 0...16) text += std.text.Format.hex(result.out_controller.get_bytes(i), 2);

@@ -12,11 +12,12 @@ struct DimensionAxis {
 
   public function resized(pixels:Float, fromEnd:Bool):DimensionAxis {
     final shift = fromEnd ? span - pixels : 0.0;
-    return new DimensionAxis(x + (horizontal ? shift : 0), y - (horizontal ? 0 : shift), horizontal, pixels);
+    return DimensionAxis(x + (horizontal ? shift : 0), y - (horizontal ? 0 : shift), horizontal, pixels);
   }
 
   public function hit(px:Float, py:Float, minimum:Float):Bool {
-    final dx = Math.abs(px - centreX()), dy = Math.abs(py - centreY());
+    final dx = Math.abs(px - centreX());
+    final dy = Math.abs(py - centreY());
     return span >= minimum && (horizontal ? dy : dx) <= 11
       && (horizontal ? dx : dy) <= Math.min(42, span / 2);
   }

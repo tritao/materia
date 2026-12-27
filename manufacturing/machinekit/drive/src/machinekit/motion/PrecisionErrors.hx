@@ -8,16 +8,9 @@ import std.collections.ReadonlyArray;
 /** A stated error bound, not an injected waveform. Units and interpretation travel with it.
     Runout bounds are TIR; eccentricity and cogging are amplitudes. */
 class PrecisionError {
-  public final quantity:String;
-  public final bound:Float;
-  public final unit:String;
-  public final basis:ValueBasis;
-  public function new(quantity:String, bound:Float, unit:String, basis:ValueBasis) {
+  public function new(public final quantity:String, public final bound:Float, public final unit:String,
+      public final basis:ValueBasis) {
     if (quantity == "" || !Math.isFinite(bound) || bound < 0) throw "invalid precision error";
-    this.quantity = quantity;
-    this.bound = bound;
-    this.unit = unit;
-    this.basis = basis;
   }
 }
 
@@ -27,7 +20,7 @@ class PrecisionErrors implements ComponentFacet {
   public function new(entries:Array<PrecisionError>) this.entries = entries.copy();
   public function all():ReadonlyArray<PrecisionError> return entries;
   public function check(component:MachineComponent):Void {
-    var seen:Map<String, Bool> = [];
+    final seen:Map<String, Bool> = [];
     for (e in entries) {
       if (seen.exists(e.quantity)) throw "duplicate precision error";
       seen.set(e.quantity, true);
@@ -37,7 +30,7 @@ class PrecisionErrors implements ComponentFacet {
     .join(", ");
   public static function fromValues(values:machinekit.component.ComponentValues,
       errors:Array<{name:String,
-    unit:String}>):PrecisionErrors return new PrecisionErrors([for (e in errors) new PrecisionError(e.name,
+    unit:String}>):PrecisionErrors return PrecisionErrors([for (e in errors) PrecisionError(e.name,
     values.number(e.name),
     e.unit,
     machinekit.component.EngineeringMetadata.basis(values.token("errorsBasis")))]);
@@ -53,15 +46,15 @@ class PrecisionErrors implements ComponentFacet {
     var component:MachineComponent;
   }>;
   }):Array<{part:String, error:PrecisionError}> {
-    var result:Array<{part:String, error:PrecisionError}> = [];
+    final result:Array<{part:String, error:PrecisionError}> = [];
     for (m in assembly.components()) {
-      var f = of(m.component);
+      final f = of(m.component);
       if (f != null) {
         for (e in f.all()) result.push({part: m.id, error: e});
       }
     }
     result.sort((a, b) -> {
-      var order = std.Comparison.compare(a.part, b.part);
+      final order = std.Comparison.compare(a.part, b.part);
       return order == 0 ? std.Comparison.compare(a.error.quantity, b.error.quantity) : order;
     });
     return result;

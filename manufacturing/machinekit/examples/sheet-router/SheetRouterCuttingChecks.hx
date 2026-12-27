@@ -7,12 +7,12 @@ class SheetRouterCuttingChecks {
   static function main():Void run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
-    var c = SheetRouterCutting.cut("plywood-birch", 6, 6);
+    final c = SheetRouterCutting.cut("plywood-birch", 6, 6);
     check(Math.abs(c.feedMPerMinute - 5.4) < 1e-9, "18krpm * 2 * 0.15 = 5.4 m/min");
     check(Math.abs(c.powerW - 388.8) < 1e-6, "specific energy * removal rate");
-    var acrylic = SheetRouterCutting.cut("acrylic", 18, 6, 0.01);
+    final acrylic = SheetRouterCutting.cut("acrylic", 18, 6, 0.01);
     check(acrylic.meltingRisk, "acrylic under-chip melting risk");
-    var overload = RouterCut.evaluate("deep acrylic slot",
+    final overload = RouterCut.evaluate("deep acrylic slot",
       SheetRouterCutting.bit(),
       18000,
       0.18,
@@ -32,7 +32,7 @@ class SheetRouterCuttingChecks {
       refused = '$e'.contains("deep acrylic slot");
     }
     check(refused, "named spindle overload refused");
-    var clamped = RouterCut.evaluate("clamped",
+    final clamped = RouterCut.evaluate("clamped",
       SheetRouterCutting.bit(),
       30000,
       0.25,
@@ -49,7 +49,7 @@ class SheetRouterCuttingChecks {
       tooHeavy = '$e'.contains("acrylic profile");
     }
     check(tooHeavy, "full-depth acrylic rejected by process force limit");
-    var output = materia.project.CanonicalJson.write({
+    final output = materia.project.CanonicalJson.write({
       checks: 6,
       cut: c,
       forceEnvelopeN: SheetRouterCutting.forceEnvelopeN(),

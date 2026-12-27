@@ -9,7 +9,6 @@ import robotkit.model.ActuatorDrive.StepperDrive;
 
 class Actuator {
   public var assumptions:Array<QuantityAssumption> = [];
-  public final id:String;
   /** Assumed engineering inputs carried from the model's source. */
   public var assumed:Array<String> = [];
   /** Driver settings and input ceiling, required for stepper actuators. */
@@ -19,8 +18,6 @@ class Actuator {
   public var speedLimiter:String = "";
   /** Limits are in the actuator's effort and coordinate units, not joint units. */
   public var maxEffort:Null<Float>;
-  public var maxRate:Null<Float>;
-  public var transmission:Transmission;
   /**
    * Default servo gains in actuator units, such as an MJCF position
    * actuator's kp and kv: effort per unit of position and velocity error.
@@ -68,15 +65,15 @@ class Actuator {
    */
   public var fullStepsPerRevolution:Float {
     get {
-      var current = drive;
+      final current = drive;
       return current is StepperDrive ? current.fullStepsPerRevolution : 0.0;
     }
     set(value) {
-      var current = drive;
+      final current = drive;
       if (value > 0.0) {
         if (!(current is StepperDrive) || current.fullStepsPerRevolution != value) {
           drive = (current != null
-            && (current is StepperDrive)) ? new StepperDrive(value,
+            && (current is StepperDrive)) ? StepperDrive(value,
             current.rotorInertia,
             current.holdingTorque,
             current.curve) : StepperDrive.stepsOnly(value);
@@ -91,7 +88,8 @@ class Actuator {
    * holding torque; a servo's is its peak torque, and the drive's peak when none is set.
    */
   public function planningEffort():Null<Float> {
-    var current = drive, effort = maxEffort;
+    final current = drive;
+    final effort = maxEffort;
     if (processVelocity != null || (current != null && current.cylinder() != null)) return null;
     if (current == null || !(current is ServoDrive)) return effort;
     return effort == null ? current.peakTorque() : Math.min(effort, current.peakTorque());
@@ -99,28 +97,30 @@ class Actuator {
 
   /** Missing motor speed stays missing until a stated drive or driver supplies a cap. */
   public function planningRate():Null<Float> {
-    var current = drive, rate = maxRate;
+    final current = drive;
+    var rate = maxRate;
     if (processVelocity != null || (current != null && current.cylinder() != null)) return null;
     if (current != null && (current is ServoDrive)) {
       rate = rate == null ? current.maxSpeed() : Math.min(rate,
         current.maxSpeed());
     }
-    var setting = microsteps, inputRate = maxStepRate;
+    final setting = microsteps;
+    final inputRate = maxStepRate;
     if (fullStepsPerRevolution > 0 && setting != null && inputRate != null) {
-      var ceiling = inputRate * 2 * Math.PI / (fullStepsPerRevolution * setting);
+      final ceiling = inputRate * 2 * Math.PI / (fullStepsPerRevolution * setting);
       rate = rate == null ? ceiling : Math.min(rate, ceiling);
     }
     return rate;
   }
 
   public function requireRate():Float {
-    var value = planningRate();
+    final value = planningRate();
     if (value == null) throw 'Actuator "$id" has no planning speed';
     return value;
   }
 
   public function requireEffort():Float {
-    var value = planningEffort();
+    final value = planningEffort();
     if (value == null) throw 'Actuator "$id" has no planning effort';
     return value;
   }
@@ -128,10 +128,12 @@ class Actuator {
   /** The hardware ceiling that is active at the motor's planning rate. */
   public function rateLimiter():String {
     if (speedLimiter != "") return speedLimiter;
-    var input = maxStepRate, setting = microsteps;
+    final input = maxStepRate;
+    final setting = microsteps;
     if (input == null || setting == null || fullStepsPerRevolution <= 0) return "";
-    var ceiling = input * 2 * Math.PI / (fullStepsPerRevolution * setting);
-    var current = drive, motorRate = maxRate;
+    final ceiling = input * 2 * Math.PI / (fullStepsPerRevolution * setting);
+    final current = drive;
+    var motorRate = maxRate;
     if (current != null && (current is ServoDrive)) {
       motorRate = motorRate == null
         ? current.maxSpeed() : Math.min(motorRate,
@@ -142,7 +144,7 @@ class Actuator {
 
   /** The torque-speed curve the plan check holds this actuator to: its drive's, or flat at its effort and rate. */
   public function torqueCurve():TorqueSpeedCurve {
-    var current = drive;
+    final current = drive;
     if (current != null
       && (!(current is StepperDrive) || current.hasTorqueData())) {
       return current.curve;
@@ -150,7 +152,8 @@ class Actuator {
     return TorqueSpeedCurve.flat(requireEffort(), requireRate());
   }
 
-  public function new(id:String, maxEffort:Null<Float>, maxRate:Null<Float>, transmission:Transmission) {
+  public function new(public final id:String, maxEffort:Null<Float>, public var maxRate:Null<Float>,
+      public var transmission:Transmission) {
     if (id == null || id.trim() == "") throw "Actuator ID must be non-empty";
     if ((maxEffort != null && (!Math.isFinite(maxEffort) || maxEffort < 0.0)) || (maxRate != null
       && (!Math.isFinite(maxRate) || maxRate < 0.0))) {
@@ -164,9 +167,6 @@ class Actuator {
           throw "Simple transmission needs a joint ID, nonzero finite ratio and finite offset";
         }
     }
-    this.id = id;
     this.maxEffort = maxEffort;
-    this.maxRate = maxRate;
-    this.transmission = transmission;
   }
 }

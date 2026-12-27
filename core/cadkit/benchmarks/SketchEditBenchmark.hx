@@ -29,8 +29,8 @@ class SketchEditBenchmark {
 
   static function summarize(label:String, values:Array<Float>):Void {
     values.sort((first, second) -> std.Comparison.compare(first, second));
-    var p50 = values[((values.length - 1) * 0.50).toInt()];
-    var p95 = values[((values.length - 1) * 0.95).toInt()];
+    final p50 = values[((values.length - 1) * 0.50).toInt()];
+    final p95 = values[((values.length - 1) * 0.95).toInt()];
     println(label + "_ms p50="
       + milliseconds(p50) + " p95=" + milliseconds(p95) + " max=" + milliseconds(values[values.length - 1]));
   }
@@ -38,26 +38,26 @@ class SketchEditBenchmark {
   static function milliseconds(seconds:Float):String return '${Math.fround(seconds * 100000) / 100}';
 
   public static function main():Void {
-    var model = new ConstrainedSlottedBracket();
-    var authored = model.profile.sketch();
-    var session = new SketchSession(authored);
-    var solveTimes:Array<Float> = [];
+    final model = ConstrainedSlottedBracket();
+    final authored = model.profile.sketch();
+    final session = SketchSession(authored);
+    final solveTimes:Array<Float> = [];
     for (index in 0...(WARMUP + SAMPLES)) {
-      var width = 80 + (index % 7) * 0.25;
-      var started = std.time.Clock.unixTime();
+      final width = 80 + (index % 7) * 0.25;
+      final started = std.time.Clock.unixTime();
       if (!session.edit(draft -> setDimension(draft,
         "body.width", width))) {
         throw "benchmark sketch edit did not converge";
       }
-      var elapsed = std.time.Clock.unixTime() - started;
+      final elapsed = std.time.Clock.unixTime() - started;
       if (index >= WARMUP) solveTimes.push(elapsed);
     }
 
-    var recomputeTimes:Array<Float> = [];
-    var documentSolveTimes:Array<Float> = [];
-    var profileTimes:Array<Float> = [];
-    var fineTessellationTimes:Array<Float> = [];
-    var previewTessellationTimes:Array<Float> = [];
+    final recomputeTimes:Array<Float> = [];
+    final documentSolveTimes:Array<Float> = [];
+    final profileTimes:Array<Float> = [];
+    final fineTessellationTimes:Array<Float> = [];
+    final previewTessellationTimes:Array<Float> = [];
     for (index in 0...(WARMUP + SAMPLES)) {
       model.document.parameter("bracket.width").set(80 + (index % 7) * 0.25);
       model.document.recompute();
@@ -65,7 +65,7 @@ class SketchEditBenchmark {
       recomputeTimes.push(model.document.lastRecomputeSeconds);
       documentSolveTimes.push(model.document.lastSketchSolveSeconds);
       profileTimes.push(model.document.lastSketchProfileSeconds);
-      var shape = model.finish.currentShape();
+      final shape = model.finish.currentShape();
       if (shape == null) throw "the bracket has no shape after its recompute";
       var started = std.time.Clock.unixTime();
       shape.tessellate(0.1, 0.35);
@@ -75,9 +75,9 @@ class SketchEditBenchmark {
       previewTessellationTimes.push(std.time.Clock.unixTime() - started);
     }
 
-    var solved = session.solution;
+    final solved = session.solution;
     var cancellationChecks = 0;
-    var cancellationStarted = std.time.Clock.unixTime();
+    final cancellationStarted = std.time.Clock.unixTime();
     var cancelled = false;
     try {
       authored.solve(null, () -> {
@@ -117,7 +117,7 @@ class SketchEditBenchmark {
     previous solution.
    */
   static function scaling():Void {
-    var cases:Array<{points:Int, chained:Bool, redundant:Bool}> = [];
+    final cases:Array<{points:Int, chained:Bool, redundant:Bool}> = [];
     for (points in [48, 200, 1000]) {
       cases.push({points: points, chained: false, redundant: false});
       cases.push({points: points, chained: true, redundant: false});
@@ -126,28 +126,30 @@ class SketchEditBenchmark {
     cases.push({points: 200, chained: true, redundant: true});
     cases.push({points: 1000, chained: true, redundant: true});
     // The same redundant sketch through the dense QR: a rank tolerance below 1e-6 keeps dependencies off the sparse path.
-    var dense = rectangles(250, true, 10, new cadkit.sketch.SolverSettings(1e-8, 1e-7));
+    final dense = rectangles(250, true, 10, cadkit.sketch.SolverSettings(1e-8, 1e-7));
     dense.addConstraint(SketchConstraint.distance('r125.top-length', 'r125.p2', 'r125.p3', 10));
-    var denseStarted = std.time.Clock.unixTime();
-    var denseSolved = dense.solve();
+    final denseStarted = std.time.Clock.unixTime();
+    final denseSolved = dense.solve();
     println("scaling chained-redundant-dense-qr points=1000 cold_ms="
       + milliseconds(std.time.Clock.unixTime() - denseStarted) + " diagnostic=" + denseSolved.diagnostic.status);
     for (entry in cases) {
-      var points = entry.points, chained = entry.chained;
-      var sketch = rectangles((points / 4).toInt(), chained, 10);
+      final points = entry.points;
+      final chained = entry.chained;
+      final sketch = rectangles((points / 4).toInt(), chained, 10);
       if (entry.redundant) {
-        var middle = (points / 8).toInt();
+        final middle = (points / 8).toInt();
         sketch.addConstraint(SketchConstraint.distance('r$middle.top-length', 'r$middle.p2', 'r$middle.p3', 10));
       }
       var started = std.time.Clock.unixTime();
-      var solved = sketch.solve();
-      var cold = std.time.Clock.unixTime() - started;
+      final solved = sketch.solve();
+      final cold = std.time.Clock.unixTime() - started;
       setDimension(sketch, "r0.width", 10.5);
       started = std.time.Clock.unixTime();
-      var edited = sketch.solve(solved);
-      var edit = std.time.Clock.unixTime() - started;
+      final edited = sketch.solve(solved);
+      final edit = std.time.Clock.unixTime() - started;
       // A drag: successive edits, each seeded from the last solution.
-      var drag:Array<Float> = [], previous = edited;
+      final drag:Array<Float> = [];
+      var previous = edited;
       for (step in 0...20) {
         setDimension(sketch, "r0.width", 10.5 + 0.01 * (step + 1));
         started = std.time.Clock.unixTime();
@@ -156,7 +158,7 @@ class SketchEditBenchmark {
       }
       drag.sort((a, b) -> std.Comparison.compare(a, b));
       // The same drag without diagnosis, as an editor would run it before the solve on release.
-      var quick:Array<Float> = [];
+      final quick:Array<Float> = [];
       for (step in 0...20) {
         setDimension(sketch, "r0.width", 10.8 + 0.01 * (step + 1));
         started = std.time.Clock.unixTime();
@@ -174,13 +176,15 @@ class SketchEditBenchmark {
 
   static function rectangles(count:Int,
       chained:Bool, width:Float, ?settings:cadkit.sketch.SolverSettings):ConstrainedSketch {
-    var sketch = new ConstrainedSketch(null, "mm", settings);
+    final sketch = ConstrainedSketch(null, "mm", settings);
     for (r in 0...count) {
-      var p = [for (i in 0...4) 'r$r.p$i'], x = r * (width + (chained ? 0 : 5)), y = 0.0;
-      sketch.addPoint(new SketchPoint(p[0],
-        x + 0.1, y - 0.1)).addPoint(new SketchPoint(p[1], x + width - 0.2, y + 0.2)).addPoint(new SketchPoint(p[2],
+      final p = [for (i in 0...4) 'r$r.p$i'];
+      final x = r * (width + (chained ? 0 : 5));
+      final y = 0.0;
+      sketch.addPoint(SketchPoint(p[0],
+        x + 0.1, y - 0.1)).addPoint(SketchPoint(p[1], x + width - 0.2, y + 0.2)).addPoint(SketchPoint(p[2],
         x + width + 0.3,
-        y + 5.1)).addPoint(new SketchPoint(p[3],
+        y + 5.1)).addPoint(SketchPoint(p[3],
         x - 0.2,
         y + 4.9));
       sketch.addEntity(SketchEntity.line('r$r.bottom',

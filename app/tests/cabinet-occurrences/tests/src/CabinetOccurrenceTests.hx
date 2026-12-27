@@ -21,12 +21,13 @@ function kitchen(vertical:Bool = false, side:String = "positive"):Plan {
 }
 
 function view(plan:Plan, revision:Int = 0):CabinetRunView {
-  final storey = plan.levels[0], wall = storey.walls[0];
-  return new CabinetRunView(storey, wall, wall.cabinetRun ?? throw new Exception("Missing run"), 1, revision);
+  final storey = plan.levels[0];
+  final wall = storey.walls[0];
+  return CabinetRunView(storey, wall, wall.cabinetRun ?? throw Exception("Missing run"), 1, revision);
 }
 
 function select(run:CabinetRunView, component:String):CabinetPanel
-  return run.selected("hxon:a1:derived:" + component) ?? throw new Exception("Missing " + component);
+  return run.selected("hxon:a1:derived:" + component) ?? throw Exception("Missing " + component);
 
 function at(panel:CabinetPanel, x:Float, y:Float, z:Float):Bool {
   final p = panel.world;
@@ -35,7 +36,8 @@ function at(panel:CabinetPanel, x:Float, y:Float, z:Float):Bool {
 
 @:test function identicalBlanksAreSelectedApart():Void {
   final run = view(kitchen());
-  final first = select(run, "c1/cabinet/1/left"), second = select(run, "c1/cabinet/2/left");
+  final first = select(run, "c1/cabinet/1/left");
+  final second = select(run, "c1/cabinet/2/left");
   Expect.equal(first.part.blank(), second.part.blank());
   Expect.that(first.id != second.id);
   Expect.that(at(first, 259, 330, 360) && at(second, 859, 330, 360));
@@ -53,10 +55,14 @@ function at(panel:CabinetPanel, x:Float, y:Float, z:Float):Bool {
 @:test function everyPoseMatchesTheViewport():Void {
   for (vertical in [false, true]) {
     for (side in ["positive", "negative"]) {
-      final plan = kitchen(vertical, side), storey = plan.levels[0], wall = storey.walls[0], run = view(plan);
+      final plan = kitchen(vertical, side);
+      final storey = plan.levels[0];
+      final wall = storey.walls[0];
+      final run = view(plan);
       Expect.equal(run.panels.length, 24);
       for (panel in run.panels) {
-        final c = panel.part.component, along = c.along + c.width / 2;
+        final c = panel.part.component;
+        final along = c.along + c.width / 2;
         Expect.that(at(panel, vertical ? wall.x - c.offset : wall.left() + along,
           vertical ? wall.bottom() + along : wall.y + c.offset, storey.elevation + c.base + c.height / 2));
         // The turned box covers the same floor as the box that the viewport draws.
@@ -69,20 +75,24 @@ function at(panel:CabinetPanel, x:Float, y:Float, z:Float):Bool {
 }
 
 @:test function turningTheHostTurnsThePanels():Void {
-  final before = view(kitchen()), after = view(kitchen(true));
+  final before = view(kitchen());
+  final after = view(kitchen(true));
   Expect.that(at(select(after, "c1/cabinet/1/left"), -330, 259, 360));
   // Places inside the run stay as they were. Only the host frame turns.
-  final local = before.assembly.assemblies?.shift(), turned = after.assembly.assemblies?.shift();
-  if (local == null || turned == null) throw new Exception("Missing run definition");
+  final local = before.assembly.assemblies?.shift();
+  final turned = after.assembly.assemblies?.shift();
+  if (local == null || turned == null) throw Exception("Missing run definition");
   for (i in 0...24) Expect.equal(turned.occurrences[i].initialPose, local.occurrences[i].initialPose);
 }
 
 @:test function panelsReconcileWithCutRows():Void {
-  final plan = kitchen(), run = view(plan);
+  final plan = kitchen();
+  final run = view(plan);
   final rows = BaseCabinets.cutList(plan.building).trim().split("\n").slice(1);
   Expect.equal(rows.length, 24);
   for (i in 0...24) {
-    final id = run.panels[i].id, part = run.panels[i].part;
+    final id = run.panels[i].id;
+    final part = run.panels[i].part;
     Expect.equal(rows[i], [
       id.storey,
       id.host,
@@ -93,7 +103,7 @@ function at(panel:CabinetPanel, x:Float, y:Float, z:Float):Bool {
       '${part.thickness}'
     ].join(","));
   }
-  final definition = run.assembly.assemblies?.shift() ?? throw new Exception("Missing run definition");
+  final definition = run.assembly.assemblies?.shift() ?? throw Exception("Missing run definition");
   Expect.equal([for (blank in definition.definitions) {
     final key = Url.decodeComponent(blank.id).unwrap();
     key + " x" + run.panels.count(panel -> panel.part.blank() == key);
@@ -102,11 +112,14 @@ function at(panel:CabinetPanel, x:Float, y:Float, z:Float):Bool {
 
 /** Material volumes and cut rows are what the building buys. Turning its wall or viewing its panels buys nothing. */
 @:test function viewingAndTurningKeepPurchases():Void {
-  function volumes(plan:Plan):String return new QuantitySchedule(plan.building).materials.map(m -> m.label).join(",")
+  function volumes(plan:Plan):String return QuantitySchedule(plan.building).materials.map(m -> m.label).join(",")
     + [for (layer in bimkit.core.WallLayer.ordered(plan.levels[0].walls[0]))
     '${layer.volume(plan.levels[0].walls[0], plan.levels[0].clearHeight, null)}'].join(",");
-  final plan = kitchen(), turned = kitchen(true), source = plan.binding.document.source;
-  final cuts = BaseCabinets.cutList(plan.building), material = volumes(plan);
+  final plan = kitchen();
+  final turned = kitchen(true);
+  final source = plan.binding.document.source;
+  final cuts = BaseCabinets.cutList(plan.building);
+  final material = volumes(plan);
   _ = view(plan);
   Expect.equal(BaseCabinets.cutList(plan.building), cuts);
   Expect.equal(volumes(plan), material);
@@ -119,7 +132,8 @@ function at(panel:CabinetPanel, x:Float, y:Float, z:Float):Bool {
 @:test function extendingAndUndoingReadTheRunAgain():Void {
   final base = kitchen().setLength("a1", "endX", 3800).unwrap();
   final longer = Authoring.setProperty(base, "c1", "count", Number(5, "")).unwrap();
-  final before = view(base, 0), held = select(before, "c1/cabinet/2/left");
+  final before = view(base, 0);
+  final held = select(before, "c1/cabinet/2/left");
   final cuts = BaseCabinets.cutList(base.building);
 
   final extended = view(longer, 1);

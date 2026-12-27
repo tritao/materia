@@ -15,50 +15,51 @@ import std.text.StringBuilder;
 /** Exact static service CAD at previously solved tending joint configurations.
     Does not inherit their collision verdicts or claim a new reach certificate. */
 class DhExpertRouteAudit {
-  static var boundsCache:Map<Shape, {low:Vector, high:Vector}> = new Map();
+  static var boundsCache:Map<Shape, {low:Vector, high:Vector}> = Map();
   static function bounds(s:Shape):{low:Vector, high:Vector} {
     var b = boundsCache.get(s);
     if (b != null) return b;
-    var raw = s.bounds();
+    final raw = s.bounds();
     b = {low: Vector.fromNative(raw.get_min()), high: Vector.fromNative(raw.get_max())};
     boundsCache.set(s, b);
     return b;
   }
   static function bound(a:Shape, b:Shape):Float {
-    var x = bounds(a),
-      y = bounds(b),
-      dx = Math.max(0, Math.max(x.low.x - y.high.x, y.low.x - x.high.x)),
-      dy = Math.max(0,
-        Math.max(x.low.y - y.high.y, y.low.y - x.high.y)),
-      dz = Math.max(0,
-        Math.max(x.low.z - y.high.z, y.low.z - x.high.z));
+    final x = bounds(a);
+    final y = bounds(b);
+    final dx = Math.max(0, Math.max(x.low.x - y.high.x, y.low.x - x.high.x));
+    final dy = Math.max(0,
+      Math.max(x.low.y - y.high.y, y.low.y - x.high.y));
+    final dz = Math.max(0,
+      Math.max(x.low.z - y.high.z, y.low.z - x.high.z));
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
   static function hashFile(path:String):String {
-    var bytes = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), out = new StringBuilder();
+    final bytes = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap());
+    final out = StringBuilder();
     for (i in 0...bytes.length) out.append(std.text.Format.hex(bytes.get(i), 2));
     return out.toString();
   }
   static function n(v:Null<JsonValue>):Float return v == null ? Float.NaN : v.asNumber() ?? Float.NaN;
   static function f(v:Null<JsonObject>):AssemblyFrame {
     if (v == null) throw "Access report is missing a pose";
-    return new AssemblyFrame(n(v.field("x")), n(v.field("y")), n(v.field("z")), n(v.field("qx")), n(v.field("qy")),
+    return AssemblyFrame(n(v.field("x")), n(v.field("y")), n(v.field("z")), n(v.field("qx")), n(v.field("qy")),
       n(v.field("qz")), n(v.field("qw")));
   }
   static function place(s:Shape, p:AssemblyFrame):Shape {
-    var r = AssemblyFrames.toRotationMatrix(p);
-    var result = new Location(new Plane(new Vector(p.x, p.y, p.z),
-      new Vector(r[0], r[3], r[6]),
-      new Vector(r[2], r[5], r[8]))).apply(s);
-    var b = bounds(s),
-      low = new Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
-      high = new Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
+    final r = AssemblyFrames.toRotationMatrix(p);
+    final result = Location(Plane(Vector(p.x, p.y, p.z),
+      Vector(r[0], r[3], r[6]),
+      Vector(r[2], r[5], r[8]))).apply(s);
+    final b = bounds(s);
+    var low = Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY);
+    var high = Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
     for (x in [b.low.x, b.high.x]) {
       for (y in [b.low.y, b.high.y]) {
         for (z in [b.low.z, b.high.z]) {
-          var v = AssemblyFrames.transformPoint(p, x, y, z);
-          low = new Vector(Math.min(low.x, v.x), Math.min(low.y, v.y), Math.min(low.z, v.z));
-          high = new Vector(Math.max(high.x, v.x), Math.max(high.y, v.y), Math.max(high.z, v.z));
+          final v = AssemblyFrames.transformPoint(p, x, y, z);
+          low = Vector(Math.min(low.x, v.x), Math.min(low.y, v.y), Math.min(low.z, v.z));
+          high = Vector(Math.max(high.x, v.x), Math.max(high.y, v.y), Math.max(high.z, v.z));
         }
       }
     }
@@ -66,37 +67,46 @@ class DhExpertRouteAudit {
     return result;
   }
   public static function main():Void {
-    var directory = DhGripperPreview.directory() + "/build/expert";
-    var viseAccess = std.process.Environment.arguments().contains("--vise-access");
-    var currentAccess = viseAccess || std.process.Environment.arguments().contains("--current-access");
-    var sourceReport = DhGripperPreview.directory() + "/../machine-tending/build/" + (viseAccess
+    final directory = DhGripperPreview.directory() + "/build/expert";
+    final viseAccess = std.process.Environment.arguments().contains("--vise-access");
+    final currentAccess = viseAccess || std.process.Environment.arguments().contains("--current-access");
+    final sourceReport = DhGripperPreview.directory() + "/../machine-tending/build/" + (viseAccess
       ? "electric-expert-vise" : currentAccess ? "electric-expert-access" : "electric-access") + "/report.json";
-    var armDirectory = viseAccess ? "robot-source-vise" : currentAccess ? "robot-source-current" : "robot-source";
-    var text = std.fs.Files.readText(sourceReport).unwrap();
-    var report = cadkit.parametric.DocumentCodec.parseJsonObject(text), rows = report.array("results");
+    final armDirectory = viseAccess ? "robot-source-vise" : currentAccess ? "robot-source-current" : "robot-source";
+    final text = std.fs.Files.readText(sourceReport).unwrap();
+    final report = cadkit.parametric.DocumentCodec.parseJsonObject(text);
+    final rows = report.array("results");
     if (rows == null) throw "Access report has no results";
     if (currentAccess && std.process.Environment.arguments().contains("--approved-only")) {
-      var provenance = report.object("provenance");
+      final provenance = report.object("provenance");
       if (provenance == null || provenance.string("toolSha256") != hashFile(directory
         + "/dual-expert-tool.mtrg")) {
         throw "Access approvals were computed for different tool geometry; rerun Expert access study";
       }
     }
-    var arm = new CobotArm(Reach1300), model = new AssemblyModel("mm");
+    final arm = CobotArm(Reach1300);
+    final model = AssemblyModel("mm");
     arm.addTo(model, "");
-    var state = model.initialState("expert-service-audit"), placement = f(report.object("armPlacement"));
-    var services:Array<{id:String, shape:Shape}> = [];
-    var sourceHashes:Array<{id:String, sha256:String}> = [];
+    final state = model.initialState("expert-service-audit");
+    final placement = f(report.object("armPlacement"));
+    final services:Array<{id:String, shape:Shape}> = [];
+    final sourceHashes:Array<{id:String, sha256:String}> = [];
     for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) {
       if (file.endsWith(".step")) {
         services.push({id: file.substr(0, file.length - 5), shape: Shape.importStep(directory + "/" + file)});
         sourceHashes.push({id: file, sha256: hashFile(directory + "/" + file)});
       }
     }
-    var checks:Array<{pose:String,
-      service:String, arm:String, distanceMm:Float, distanceKind:String, overlapMm3:Float}> = [];
+    final checks:Array<{
+      pose:String,
+      service:String,
+      arm:String,
+      distanceMm:Float,
+      distanceKind:String,
+      overlapMm3:Float
+    }> = [];
     if (std.process.Environment.arguments().contains("--poses-only")) {
-      var prior =
+      final prior =
         cadkit.parametric.DocumentCodec
         .parseJsonObject(std.fs.Files.readText(directory + "/tool-cad-audit.json").unwrap());
       if (prior.string("sourceSceneSha256") != hashFile(directory
@@ -105,12 +115,12 @@ class DhExpertRouteAudit {
       }
     } else {
       // Independently check the installed service against actual retained tool CAD at three jaw openings.
-      var toolScene = SceneArtifact.decode(std.fs.Files.read(directory + "/dual-expert-tool.mtrg").unwrap());
-      var toolDefinition = toolScene.assemblyDefinition;
+      final toolScene = SceneArtifact.decode(std.fs.Files.read(directory + "/dual-expert-tool.mtrg").unwrap());
+      final toolDefinition = toolScene.assemblyDefinition;
       if (toolDefinition == null) throw "Retained Expert scene is missing assembly definition";
-      var ts = new AssemblyState(toolDefinition, toolScene.assemblyState);
-      var toolCad = new Map<String, Shape>();
-      var toolChecks:Array<{
+      final ts = AssemblyState(toolDefinition, toolScene.assemblyState);
+      final toolCad = Map<String, Shape>();
+      final toolChecks:Array<{
         openingMm:Float,
         service:String,
         tool:String,
@@ -130,7 +140,7 @@ class DhExpertRouteAudit {
           }
           var file = o.id == "adapter" ? "/build/dual/adapter.step" : "";
           if (o.id.startsWith("a-") || o.id.startsWith("b-")) {
-            var local = o.id.substr(2);
+            final local = o.id.substr(2);
             if (local == "blank-60") file = "/build/blank-60-local.step";
             if (local == "pgc-140-50") file = "/build/pgc-140-50-local.step";
             if (local == "jaw-left" || local == "jaw-right") file = "/build/" + local + ".step";
@@ -142,11 +152,13 @@ class DhExpertRouteAudit {
             raw = Shape.importStep(DhGripperPreview.directory() + file);
             toolCad.set(file, raw);
           }
-          var target = place(raw, ts.worldPose(o.id));
+          final target = place(raw, ts.worldPose(o.id));
           for (s in services) {
-            var lower = bound(s.shape, target), gap = lower > 5 ? lower : s.shape.distance(target), volume = 0.0;
+            final lower = bound(s.shape, target);
+            final gap = lower > 5 ? lower : s.shape.distance(target);
+            var volume = 0.0;
             if (gap < 0.01) {
-              var c = s.shape.common(target);
+              final c = s.shape.common(target);
               if (c.subshapeCount(CadKit.ShapeKind.Solid) > 0) volume = c.volume();
               c.close();
             }
@@ -176,14 +188,14 @@ class DhExpertRouteAudit {
       println("Retained tool CAD audit complete");
       return;
     }
-    var armParts:Array<{id:String, shape:Shape}> = [];
-    var armHashes:Array<{id:String, sha256:String}> = [];
+    final armParts:Array<{id:String, shape:Shape}> = [];
+    final armHashes:Array<{id:String, sha256:String}> = [];
     std.fs.Files.createDirectory(directory + "/" + armDirectory).unwrap();
     for (e in arm.components()) {
       if (e.id != "powerSupply" && !e.id.startsWith("driver")) {
-        var p = e.component.geometry();
+        final p = e.component.geometry();
         std.fs.Files
-          .createDirectory(({var _p = std.fs.Path.of(directory + "/" + armDirectory + "/" + e.id + ".step").parent();
+          .createDirectory(({final _p = std.fs.Path.of(directory + "/" + armDirectory + "/" + e.id + ".step").parent();
         _p?.toString() ?? "";
         })).unwrap();
         p.exportStep(directory + "/" + armDirectory + "/" + e.id + ".step");
@@ -192,16 +204,17 @@ class DhExpertRouteAudit {
         p.close();
       }
     }
-    var used = new Map<String, Bool>(), count = 0;
-    var configurations:Array<{pose:String, q:Array<Float>, wrist:AssemblyFrame}> = [];
+    final used = Map<String, Bool>();
+    var count = 0;
+    final configurations:Array<{pose:String, q:Array<Float>, wrist:AssemblyFrame}> = [];
     for (rowValue in rows) {
-      var row = rowValue.asObject();
+      final row = rowValue.asObject();
       if (row == null) throw "Access report result is not an object";
       if (!std.process.Environment.arguments().contains("--all-profiles")
         && row.string("profile") != "tending-top-entry") {
         continue;
       }
-      var q = row.array("q");
+      final q = row.array("q");
       if (q == null) throw "Access report result has no joints";
       if (q.length != 6) continue;
       if (std.process.Environment.arguments().contains("--approved-only")
@@ -209,36 +222,36 @@ class DhExpertRouteAudit {
         || row.string("ikStatus") != "sampled route solved and clear")) {
         continue;
       }
-      var key = materia.project.CanonicalJson.writeJson(JsonValue.List(q));
+      final key = materia.project.CanonicalJson.writeJson(JsonValue.List(q));
       if (used.exists(key)) continue;
       used.set(key, true);
       count++;
       for (i in 0...6) state.setJoint('j${i+1}', n(q[i]));
-      var wrist = AssemblyFrames.compose(placement, state.worldPose("toolFlange"));
+      final wrist = AssemblyFrames.compose(placement, state.worldPose("toolFlange"));
       if (currentAccess && std.process.Environment.arguments().contains("--approved-only")) {
-        var wanted = f(row.object("wrist")),
-          dx = wrist.x - wanted.x,
-          dy = wrist.y - wanted.y,
-          dz = wrist.z - wanted.z;
-        var dot = Math.abs(wrist.qx * wanted.qx + wrist.qy * wanted.qy + wrist.qz * wanted.qz + wrist.qw * wanted.qw);
+        final wanted = f(row.object("wrist"));
+        final dx = wrist.x - wanted.x;
+        final dy = wrist.y - wanted.y;
+        final dz = wrist.z - wanted.z;
+        final dot = Math.abs(wrist.qx * wanted.qx + wrist.qy * wanted.qy + wrist.qz * wanted.qz + wrist.qw * wanted.qw);
         if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 0.06 || 2 * Math.acos(Math.min(1,
           dot)) > 0.0003) {
           throw "Saved approved joints no longer reach the source wrist pose";
         }
       }
-      var name = '${row.string("profile")}/${row.string("station")}/${row.string("side")}';
+      final name = '${row.string("profile")}/${row.string("station")}/${row.string("side")}';
       configurations.push({pose: name, q: [for (v in q) n(v)], wrist: wrist});
       println("Expert service CAD check: " + name);
       _ = std.io.Stdio.stdout().flush();
       for (s in services) {
-        var tool = place(s.shape, wrist);
+        final tool = place(s.shape, wrist);
         for (a in armParts) {
-          var body = place(a.shape, AssemblyFrames.compose(placement, state.worldPose(a.id))),
-            lower = bound(tool, body),
-            gap = lower > 5 ? lower : tool.distance(body),
-            volume = 0.0;
+          final body = place(a.shape, AssemblyFrames.compose(placement, state.worldPose(a.id)));
+          final lower = bound(tool, body);
+          final gap = lower > 5 ? lower : tool.distance(body);
+          var volume = 0.0;
           if (gap < 0.01) {
-            var common = tool.common(body);
+            final common = tool.common(body);
             if (common.subshapeCount(CadKit.ShapeKind.Solid) > 0) volume = common.volume();
             common.close();
           }

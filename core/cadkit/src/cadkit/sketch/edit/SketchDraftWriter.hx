@@ -11,15 +11,12 @@ import cadkit.sketch.SketchPoint;
   one call each. It holds no state beyond the draft it writes to.
  */
 class SketchDraftWriter {
-  public final draft:ConstrainedSketch;
 
-  public function new(draft:ConstrainedSketch) {
-    this.draft = draft;
-  }
+  public function new(public final draft:ConstrainedSketch) {}
 
   /** An id starting with `prefix` that nothing in the draft uses. */
   public function fresh(prefix:String):String {
-    var taken = new Map<String, Bool>();
+    final taken = Map<String, Bool>();
     for (point in draft.points()) taken.set(point.id, true);
     for (entity in draft.entities()) taken.set(entity.id, true);
     for (constraint in draft.constraints()) taken.set(constraint.id, true);
@@ -31,8 +28,8 @@ class SketchDraftWriter {
   }
 
   public function point(x:Float, y:Float):String {
-    var id = fresh("p");
-    draft.addPoint(new SketchPoint(id, x, y));
+    final id = fresh("p");
+    draft.addPoint(SketchPoint(id, x, y));
     return id;
   }
 
@@ -43,7 +40,7 @@ class SketchDraftWriter {
   public function snapped(snap:SketchSnap):String {
     if (snap.pointId != null)
       return snap.pointId;
-    var id = point(snap.x, snap.y);
+    final id = point(snap.x, snap.y);
     if (snap.kind == "midpoint" && snap.entityId != null)
       add(SketchConstraint.midpoint(fresh("midpoint"), id, snap.entityId));
     else if (snap.kind == "curve" && snap.entityId != null)
@@ -58,34 +55,34 @@ class SketchDraftWriter {
   }
 
   public function line(start:String, end:String, construction:Bool = false):String {
-    var id = fresh("line");
+    final id = fresh("line");
     draft.addEntity(SketchEntity.line(id, start, end, construction));
     return id;
   }
 
   public function circle(center:String, radius:Float, construction:Bool = false):String {
-    var id = fresh("circle");
+    final id = fresh("circle");
     draft.addEntity(SketchEntity.circle(id, center, radius, construction));
     return id;
   }
 
   /** An ellipse about `center` whose major semi-axis ends at the point `majorEnd`, with minor semi-axis `minorRadius`. */
   public function ellipse(center:String, majorEnd:String, minorRadius:Float, construction:Bool = false):String {
-    var id = fresh("ellipse");
+    final id = fresh("ellipse");
     draft.addEntity(SketchEntity.ellipse(id, center, majorEnd, minorRadius, construction));
     return id;
   }
 
   /** A spline of the given degree with the control points `controls` (point ids). */
   public function spline(controls:Array<String>, degree:Int = 3, construction:Bool = false):String {
-    var id = fresh("spline");
+    final id = fresh("spline");
     draft.addEntity(SketchEntity.spline(id, controls, degree, construction));
     return id;
   }
 
   public function arc(center:String, start:String, end:String, clockwise:Bool = false,
       construction:Bool = false):String {
-    var id = fresh("arc");
+    final id = fresh("arc");
     draft.addEntity(SketchEntity.arc(id, center, start, end, clockwise, construction));
     return id;
   }

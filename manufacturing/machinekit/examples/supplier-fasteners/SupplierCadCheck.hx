@@ -24,29 +24,32 @@ private typedef FaceCylinder = {face:Int, radius:Float, origin:Array<Float>, dir
 class SupplierCadCheck {
   static function vector(v:CadKit.Vec3):Array<Float> return [v.get_x(), v.get_y(), v.get_z()];
   public static function main() {
-    var path = std.process.Environment.variable("MATERIA_CAD_FILE"),
-      resultPath = std.process.Environment.variable("MATERIA_CAD_RESULT");
+    final path = std.process.Environment.variable("MATERIA_CAD_FILE");
+    final resultPath = std.process.Environment.variable("MATERIA_CAD_RESULT");
     if (path == null || resultPath == null) {
       println("CAD validation worker ready");
       return;
     }
-    var shape = Shape.importStep(path);
+    final shape = Shape.importStep(path);
     defer shape.close();
-    var bounds = shape.bounds(), low = vector(bounds.get_min()), high = vector(bounds.get_max());
-    var solidCount = shape.subshapeCount(CadKit.ShapeKind.Solid);
-    var faceCount = shape.subshapeCount(CadKit.ShapeKind.Face);
-    var valid = CadKit.shapeValidChecked(shape.borrowHandle()) != 0;
+    final bounds = shape.bounds();
+    final low = vector(bounds.get_min());
+    final high = vector(bounds.get_max());
+    final solidCount = shape.subshapeCount(CadKit.ShapeKind.Solid);
+    final faceCount = shape.subshapeCount(CadKit.ShapeKind.Face);
+    final valid = CadKit.shapeValidChecked(shape.borrowHandle()) != 0;
     var invalidSolids = 0;
-    var solidGeometry:Array<SolidGeometry> = [];
+    final solidGeometry:Array<SolidGeometry> = [];
     for (i in 0...solidCount) {
-      var solid = shape.subshape(CadKit.ShapeKind.Solid, i);
+      final solid = shape.subshape(CadKit.ShapeKind.Solid, i);
       if (CadKit.shapeValidChecked(solid.borrowHandle()) == 0) invalidSolids++;
-      var box = solid.bounds();
-      var solidPlanes:Array<SolidPlane> = [], solidCylinders:Array<SolidCylinder> = [];
+      final box = solid.bounds();
+      final solidPlanes:Array<SolidPlane> = [];
+      final solidCylinders:Array<SolidCylinder> = [];
       if (solid.volume() > 10000 && solid.subshapeCount(CadKit.ShapeKind.Face)
         < 8000) {
         for (j in 0...solid.subshapeCount(CadKit.ShapeKind.Face)) {
-          var face = solid.subshape(CadKit.ShapeKind.Face, j);
+          final face = solid.subshape(CadKit.ShapeKind.Face, j);
           if (face.surfaceKind() == CadKit.SurfaceKind.Plane && face.faceArea() > 10) {
             solidPlanes.push({
               centre: vector(face.center()),
@@ -55,7 +58,8 @@ class SupplierCadCheck {
             });
           }
           if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
-            var a = face.faceAxis(), b = face.bounds();
+            final a = face.faceAxis();
+            final b = face.bounds();
             solidCylinders.push({
               radius: a.get_radius(),
               origin: vector(a.get_origin()),
@@ -77,13 +81,14 @@ class SupplierCadCheck {
       });
       solid.close();
     }
-    var cylinders:Array<FaceCylinder> = [], planes:Array<FacePlane> = [];
+    final cylinders:Array<FaceCylinder> = [];
+    final planes:Array<FacePlane> = [];
     // Small models get full analytic-surface evidence. Large assemblies retain bounds/topology.
     if (faceCount <= 2000) {
       for (i in 0...faceCount) {
-        var face = shape.subshape(CadKit.ShapeKind.Face, i);
+        final face = shape.subshape(CadKit.ShapeKind.Face, i);
         if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
-          var axis = face.faceAxis();
+          final axis = face.faceAxis();
           cylinders.push({
             face: i,
             radius: axis.get_radius(),
@@ -97,12 +102,12 @@ class SupplierCadCheck {
         face.close();
       }
     }
-    var volume = shape.volume();
+    final volume = shape.volume();
     var usable = valid && solidCount > 0 && invalidSolids == 0 && volume > 0 && Math.isFinite(volume);
     for (i in 0...3) {
       if (!Math.isFinite(low[i]) || !Math.isFinite(high[i]) || high[i] <= low[i]) usable = false;
     }
-    var result = {
+    final result = {
       status: usable ? "valid_solid_geometry" : "geometry_review_required",
       lengthUnit: "mm",
       low: low,

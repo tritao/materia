@@ -83,25 +83,26 @@ class SampledReference {
       v:Float,
       samples:Int):SpanBounds {
     if (samples < 1) throw "sampled reference needs at least one sample step";
-    var path = new SampledPath(geometry);
-    var section = new Section(profile);
-    var rho = path.length / (2 * samples) * (1 + 1e-9);
-    var inner:Array<Span> = [], outer:Array<Span> = [];
+    final path = SampledPath(geometry);
+    final section = Section(profile);
+    final rho = path.length / (2 * samples) * (1 + 1e-9);
+    final inner:Array<Span> = [];
+    final outer:Array<Span> = [];
     for (i in 0...samples + 1) {
-      var t = i / samples;
-      var d = Math.abs(u - (alongX ? path.y(t) : path.x(t)));
+      final t = i / samples;
+      final d = Math.abs(u - (alongX ? path.y(t) : path.x(t)));
       if (d > section.reach + rho) continue;
-      var h = v - path.z(t);
-      var centre = alongX ? path.x(t) : path.y(t);
-      var radius = section.radius(h);
+      final h = v - path.z(t);
+      final centre = alongX ? path.x(t) : path.y(t);
+      final radius = section.radius(h);
       if (radius >= d) {
-        var half = Math.sqrt(radius * radius - d * d);
+        final half = Math.sqrt(radius * radius - d * d);
         inner.push({lo: centre - half, hi: centre + half});
         outer.push({lo: centre - half, hi: centre + half});
       }
-      var grown = section.grown(h, rho);
+      final grown = section.grown(h, rho);
       if (grown >= d) {
-        var half = Math.sqrt(grown * grown - d * d);
+        final half = Math.sqrt(grown * grown - d * d);
         outer.push({lo: centre - half, hi: centre + half});
       }
     }
@@ -111,18 +112,20 @@ class SampledReference {
   /** Bounds on the set of heights that `geometry` sweeps `profile` through along the ray at (x, y). */
   public static function sweep(profile:CutterProfile, geometry:PathGeometry, x:Float, y:Float, samples:Int):SpanBounds {
     if (samples < 1) throw "sampled reference needs at least one sample step";
-    var path = new SampledPath(geometry);
-    var section = new Section(profile);
+    final path = SampledPath(geometry);
+    final section = Section(profile);
     // Relative margin for rounding in the pose positions.
-    var rho = path.length / (2 * samples) * (1 + 1e-9);
-    var inner:Array<Span> = [], outer:Array<Span> = [];
+    final rho = path.length / (2 * samples) * (1 + 1e-9);
+    final inner:Array<Span> = [];
+    final outer:Array<Span> = [];
     for (i in 0...samples + 1) {
-      var t = i / samples;
-      var dx = x - path.x(t), dy = y - path.y(t);
-      var d = Math.sqrt(dx * dx + dy * dy);
+      final t = i / samples;
+      final dx = x - path.x(t);
+      final dy = y - path.y(t);
+      final d = Math.sqrt(dx * dx + dy * dy);
       if (d > section.reach + rho) continue;
-      var tipZ = path.z(t);
-      var pose = section.inside(d);
+      final tipZ = path.z(t);
+      final pose = section.inside(d);
       for (span in pose) inner.push({lo: span.lo + tipZ, hi: span.hi + tipZ});
       for (span in pose) outer.push({lo: span.lo + tipZ, hi: span.hi + tipZ});
       if (rho > 0) {
@@ -153,9 +156,10 @@ class SampledReference {
       u:Float,
       v:Float,
       samples:Int):SpanBounds {
-    var inner = merge(initial), outer = merge(initial);
+    var inner = merge(initial);
+    var outer = merge(initial);
     for (move in moves) {
-      var swept = sweepAlong(axis, move.profile, move.geometry, u, v, samples);
+      final swept = sweepAlong(axis, move.profile, move.geometry, u, v, samples);
       inner = subtract(inner, swept.outer);
       outer = subtract(outer, swept.inner);
     }
@@ -192,13 +196,13 @@ class SampledReference {
 
   /** Sorted, disjoint union; touching spans join. */
   public static function merge(spans:Array<Span>):Array<Span> {
-    var sorted = [for (span in spans) if (span.hi >= span.lo) {
+    final sorted = [for (span in spans) if (span.hi >= span.lo) {
       lo: span.lo, hi: span.hi
     }];
     sorted.sort((a, b) -> std.Comparison.compare(a.lo, b.lo));
-    var merged:Array<Span> = [];
+    final merged:Array<Span> = [];
     for (span in sorted) {
-      var last = merged.length == 0 ? null : merged[merged.length - 1];
+      final last = merged.length == 0 ? null : merged[merged.length - 1];
       if (last != null && span.lo <= last.hi)
         merged[merged.length - 1] = {lo: last.lo, hi: Math.max(last.hi, span.hi)};
       else merged.push({lo: span.lo, hi: span.hi});
@@ -208,8 +212,8 @@ class SampledReference {
 
   /** `a` minus the open interior of `b`: a closed set minus a closed set, closed again. */
   public static function subtract(a:Array<Span>, b:Array<Span>):Array<Span> {
-    var cut = merge(b);
-    var result:Array<Span> = [];
+    final cut = merge(b);
+    final result:Array<Span> = [];
     for (span in merge(a)) {
       var lo = span.lo;
       var alive = true;
@@ -255,10 +259,8 @@ class SampledReference {
 /** A tool-tip path with constant-speed parameter t in [0, 1]. */
 private class SampledPath {
   public final length:Float;
-  final geometry:PathGeometry;
 
-  public function new(geometry:PathGeometry) {
-    this.geometry = geometry;
+  public function new(final geometry:PathGeometry) {
     length = switch geometry {
       case Ruled(_, _):
         throw "Point-tool reference cannot certify a wire slab";
@@ -313,12 +315,10 @@ private class SampledPath {
 private class Section {
   /** No part of the tool is further than this from its axis. */
   public final reach:Float;
-  final profile:CutterProfile;
   final height:Float;
   final top:Float;
 
-  public function new(profile:CutterProfile) {
-    this.profile = profile;
+  public function new(final profile:CutterProfile) {
     height = profile.height();
     top = profile.topRadius();
     var widest = 0.0;
@@ -339,7 +339,7 @@ private class Section {
     contributes the heights in its range where its radius reaches d.
    **/
   public function inside(d:Float):Array<Span> {
-    var spans:Array<Span> = [];
+    final spans:Array<Span> = [];
     for (segment in profile.segments) {
       switch segment {
         case Line(r0, z0, r1, z1, _):
@@ -349,7 +349,7 @@ private class Section {
             if (r0 >= d) spans.push({lo: z0, hi: z1});
           } else {
             // r(z) = r0 + (r1 - r0) s with s = (z - z0) / (z1 - z0) in [0, 1].
-            var s = (d - r0) / (r1 - r0);
+            final s = (d - r0) / (r1 - r0);
             if (r1 > r0) {
               if (s <= 1) spans.push({lo: z0 + (z1 - z0) * Math.max(0.0, s), hi: z1});
             } else if (s >= 0) {
@@ -357,14 +357,14 @@ private class Section {
             }
           }
         case Arc(cr, cz, r0, z0, r1, z1, _):
-          var arc = ArcGeometry.of(cr, cz, r0, z0, r1, z1);
+          final arc = ArcGeometry.of(cr, cz, r0, z0, r1, z1);
           // Points of the arc with cr + R cos(a) >= d.
-          var k = (d - cr) / arc.radius;
+          final k = (d - cr) / arc.radius;
           if (k > 1) continue;
-          var half = k <= -1 ? Math.PI : Math.acos(k);
+          final half = k <= -1 ? Math.PI : Math.acos(k);
           for (turn in -1...2) {
-            var lo = Math.max(arc.low, -half + 2 * Math.PI * turn);
-            var hi = Math.min(arc.high, half + 2 * Math.PI * turn);
+            final lo = Math.max(arc.low, -half + 2 * Math.PI * turn);
+            final hi = Math.min(arc.high, half + 2 * Math.PI * turn);
             if (lo <= hi) spans.push(arc.heights(lo, hi));
           }
       }
@@ -377,7 +377,7 @@ private class Section {
     mirrored section: the profile, its mirror image and the flat top.
    **/
   public function near(d:Float, rho:Float):Array<Span> {
-    var spans:Array<Span> = [];
+    final spans:Array<Span> = [];
     for (mirror in [1.0, -1.0]) {
       for (segment in profile.segments) {
         switch segment {
@@ -407,9 +407,9 @@ private class Section {
           else widest = Math.max(widest, r0 + (r1 - r0) * (h - z0) / (z1 - z0));
         case Arc(cr, cz, r0, z0, r1, z1, _):
           if (h < Math.min(z0, z1) || h > Math.max(z0, z1)) continue;
-          var arc = ArcGeometry.of(cr, cz, r0, z0, r1, z1);
+          final arc = ArcGeometry.of(cr, cz, r0, z0, r1, z1);
           // Points cz + R sin(a) = h, on either side of the centre.
-          var a = Math.asin(Math.max(-1.0, Math.min(1.0, (h - cz) / arc.radius)));
+          final a = Math.asin(Math.max(-1.0, Math.min(1.0, (h - cz) / arc.radius)));
           for (angle in [a, Math.PI - a]) {
             if (arc.covers(angle)) {
               widest = Math.max(widest,
@@ -451,12 +451,13 @@ private class Section {
     clamped to the heights in reach.
    **/
   static function grownLine(r0:Float, z0:Float, r1:Float, z1:Float, h:Float, rho:Float):Float {
-    var lo = Math.max(z0, h - rho), hi = Math.min(z1, h + rho);
+    final lo = Math.max(z0, h - rho);
+    final hi = Math.min(z1, h + rho);
     if (lo > hi) return -1;
     if (z1 == z0) return Math.max(r0, r1) + lift(rho, z0 - h);
-    var slope = (r1 - r0) / (z1 - z0);
+    final slope = (r1 - r0) / (z1 - z0);
     // d/dz: slope - (z - h) / sqrt(rho² - (z - h)²) = 0.
-    var z = Math.max(lo, Math.min(hi, h + rho * slope / Math.sqrt(1 + slope * slope)));
+    final z = Math.max(lo, Math.min(hi, h + rho * slope / Math.sqrt(1 + slope * slope)));
     return r0 + slope * (z - z0) + lift(rho, z - h);
   }
 
@@ -474,10 +475,10 @@ private class Section {
     var widest = -1.0;
     if (Math.abs(z0 - h) <= rho) widest = Math.max(widest, r0 + lift(rho, z0 - h));
     if (Math.abs(z1 - h) <= rho) widest = Math.max(widest, r1 + lift(rho, z1 - h));
-    var dz = h - arc.cz;
+    final dz = h - arc.cz;
     for (circle in [arc.radius + rho, arc.radius - rho]) {
       if (circle <= 0 || Math.abs(dz) > circle) continue;
-      var dr = Math.sqrt(circle * circle - dz * dz);
+      final dr = Math.sqrt(circle * circle - dz * dz);
       for (side in [dr, -dr]) {
         if (arc.covers(Math.atan2(dz, side))) widest = Math.max(widest, cr + side);
       }
@@ -492,14 +493,15 @@ private class Section {
   static function capsule(ar:Float, az:Float, br:Float, bz:Float, d:Float, rho:Float, spans:Array<Span>):Void {
     disk(ar, az, rho, d, spans);
     disk(br, bz, rho, d, spans);
-    var length = Math.sqrt((br - ar) * (br - ar) + (bz - az) * (bz - az));
+    final length = Math.sqrt((br - ar) * (br - ar) + (bz - az) * (bz - az));
     if (length == 0) return;
-    var ur = (br - ar) / length, uz = (bz - az) / length;
+    final ur = (br - ar) / length;
+    final uz = (bz - az) / length;
     // Points (d, z) with 0 <= u.(p - A) <= length and -rho <= n.(p - A) <= rho.
-    var clip = new Clip();
-    var along = ur * (d - ar) - uz * az;
+    final clip = Clip();
+    final along = ur * (d - ar) - uz * az;
     clip.within(along, uz, 0, length);
-    var across = -uz * (d - ar) - ur * az;
+    final across = -uz * (d - ar) - ur * az;
     clip.within(across, ur, -rho, rho);
     if (clip.lo <= clip.hi) spans.push({lo: clip.lo, hi: clip.hi});
   }
@@ -516,25 +518,29 @@ private class Section {
       spans:Array<Span>):Void {
     disk(r0, z0, rho, d, spans);
     disk(r1, z1, rho, d, spans);
-    var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
-    var outerR = radius + rho, innerR = radius - rho;
-    var dr = d - cr;
+    final radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
+    final outerR = radius + rho;
+    final innerR = radius - rho;
+    final dr = d - cr;
     if (Math.abs(dr) > outerR) return;
-    var h = Math.sqrt(outerR * outerR - dr * dr);
-    var rings:Array<Span> = [];
+    final h = Math.sqrt(outerR * outerR - dr * dr);
+    final rings:Array<Span> = [];
     if (innerR <= 0 || Math.abs(dr) >= innerR) {
       rings.push({lo: cz - h, hi: cz + h});
     } else {
-      var g = Math.sqrt(innerR * innerR - dr * dr);
+      final g = Math.sqrt(innerR * innerR - dr * dr);
       rings.push({lo: cz - h, hi: cz - g});
       rings.push({lo: cz + g, hi: cz + h});
     }
     // The wedge swept by a minor arc is convex: the two half-planes on the
     // arc's side of its end radii.
-    var ar = r0 - cr, az = z0 - cz, br = r1 - cr, bz = z1 - cz;
-    var turn = ar * bz - az * br >= 0 ? 1.0 : -1.0;
+    final ar = r0 - cr;
+    final az = z0 - cz;
+    final br = r1 - cr;
+    final bz = z1 - cz;
+    final turn = ar * bz - az * br >= 0 ? 1.0 : -1.0;
     for (ring in rings) {
-      var clip = new Clip {lo = ring.lo, hi = ring.hi};
+      final clip = Clip {lo = ring.lo, hi = ring.hi};
       // cross(A, p - c) * turn >= 0 and cross(p - c, B) * turn >= 0, with
       // p - c = (dr, z - cz) and cross(u, v) = u.r v.z - u.z v.r.
       clip.within(turn * (-ar * cz - az * dr), turn * ar, 0, Math.POSITIVE_INFINITY);
@@ -544,9 +550,9 @@ private class Section {
   }
 
   static function disk(cr:Float, cz:Float, rho:Float, d:Float, spans:Array<Span>):Void {
-    var dr = d - cr;
+    final dr = d - cr;
     if (Math.abs(dr) > rho) return;
-    var h = Math.sqrt(rho * rho - dr * dr);
+    final h = Math.sqrt(rho * rho - dr * dr);
     spans.push({lo: cz - h, hi: cz + h});
   }
 }
@@ -566,7 +572,8 @@ private class Clip {
       }
       return;
     }
-    var a = (min - offset) / slope, b = (max - offset) / slope;
+    final a = (min - offset) / slope;
+    final b = (max - offset) / slope;
     lo = Math.max(lo, Math.min(a, b));
     hi = Math.min(hi, Math.max(a, b));
   }
@@ -574,31 +581,22 @@ private class Clip {
 
 /** A profile arc as a centre, radius and angle range [low, high]. */
 private class ArcGeometry {
-  public final cz:Float;
-  public final radius:Float;
-  public final low:Float;
-  public final high:Float;
 
-  function new(cz:Float, radius:Float, low:Float, high:Float) {
-    this.cz = cz;
-    this.radius = radius;
-    this.low = low;
-    this.high = high;
-  }
+  function new(public final cz:Float, public final radius:Float, public final low:Float, public final high:Float) {}
 
   public static function of(cr:Float, cz:Float, r0:Float, z0:Float, r1:Float, z1:Float):ArcGeometry {
-    var start = Math.atan2(z0 - cz, r0 - cr);
+    final start = Math.atan2(z0 - cz, r0 - cr);
     var sweep = Math.atan2(z1 - cz, r1 - cr) - start;
     while (sweep > Math.PI) sweep -= 2 * Math.PI;
     while (sweep <= -Math.PI) sweep += 2 * Math.PI;
-    var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
-    return new ArcGeometry(cz, radius, Math.min(start, start + sweep), Math.max(start, start + sweep));
+    final radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
+    return ArcGeometry(cz, radius, Math.min(start, start + sweep), Math.max(start, start + sweep));
   }
 
   /** True when angle `a`, taken modulo a turn, lies in [low, high]. */
   public function covers(a:Float):Bool {
     for (turn in -2...3) {
-      var turned = a + 2 * Math.PI * turn;
+      final turned = a + 2 * Math.PI * turn;
       if (turned >= low - 1e-12 && turned <= high + 1e-12) return true;
     }
     return false;
@@ -606,12 +604,14 @@ private class ArcGeometry {
 
   /** Range of cz + R sin(a) for a in [lo, hi]. */
   public function heights(lo:Float, hi:Float):Span {
-    var a = cz + radius * Math.sin(lo), b = cz + radius * Math.sin(hi);
-    var min = Math.min(a, b), max = Math.max(a, b);
+    final a = cz + radius * Math.sin(lo);
+    final b = cz + radius * Math.sin(hi);
+    var min = Math.min(a, b);
+    var max = Math.max(a, b);
     for (turn in -2...3) {
-      var top = Math.PI / 2 + 2 * Math.PI * turn;
+      final top = Math.PI / 2 + 2 * Math.PI * turn;
       if (top >= lo && top <= hi) max = cz + radius;
-      var bottom = -Math.PI / 2 + 2 * Math.PI * turn;
+      final bottom = -Math.PI / 2 + 2 * Math.PI * turn;
       if (bottom >= lo && bottom <= hi) min = cz - radius;
     }
     return {lo: min, hi: max};

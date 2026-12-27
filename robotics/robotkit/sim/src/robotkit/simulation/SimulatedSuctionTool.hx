@@ -33,17 +33,10 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   /** Assumed tilt of the sealed body against the cup that a bellows cup still seals through, in radians (5 degrees). */
   public static inline final SEAL_TILT:Float = 0.0873;
 
-  public final simulation:Simulation;
-  public final runtime:RobotRuntime;
-  public final robotIndex:Int;
-  public final linkIndex:Int;
-  public final channel:Null<String>;
   public final sensorId:Null<String>;
-  public final sealedKpa:Float;
   /** Root under a retained suction seal, or null; the press may own its motion. */
   public private(set) var held:Null<SimObject> = null;
 
-  final payloads:Array<SimulatedSuctionPayload>;
   var sequence:Int = 0;
   var scripted = false;
   /** The payload, body index in its contact objects, and that body's pose in the cup link's frame when it sealed. */
@@ -54,13 +47,13 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   final holdGap:Null<Float>;
   var sealedOffset:Null<Transform3> = null;
 
-  public function new(simulation:Simulation,
-      runtime:RobotRuntime,
-      robotIndex:Int,
-      linkIndex:Int,
-      channel:Null<String>,
-      payloads:Array<SimulatedSuctionPayload>,
-      sealedKpa:Float = 80.0,
+  public function new(public final simulation:Simulation,
+      public final runtime:RobotRuntime,
+      public final robotIndex:Int,
+      public final linkIndex:Int,
+      public final channel:Null<String>,
+      final payloads:Array<SimulatedSuctionPayload>,
+      public final sealedKpa:Float = 80.0,
       ?sensorId:String,
       ?contactFrames:Array<SuctionContactFrame>,
       ?holdGap:Float) {
@@ -68,14 +61,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
       || (!Math.isFinite(sealedKpa) || !(sealedKpa > 0))) {
       throw "Simulated suction tool needs a simulation, robot, link, channel, payloads and a positive vacuum";
     }
-    this.simulation = simulation;
-    this.runtime = runtime;
-    this.robotIndex = robotIndex;
-    this.linkIndex = linkIndex;
-    this.channel = channel;
-    this.payloads = payloads;
     this.sensorId = sensorId;
-    this.sealedKpa = sealedKpa;
     if (contactFrames != null && contactFrames.length == 0) throw "Suction needs at least one declared contact face";
     if (contactFrames != null) {
       for (face in contactFrames) {
@@ -93,7 +79,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
 
   /** Root whose motion this tool currently owns, or null during another carrier's hold. */
   @:borrowed public function carriedObject():Null<SimObject> {
-    var object = held;
+    final object = held;
     return (object != null
       && Int64.compare(simulation.objectCarrier(object).rawValue,
       simulation.linkBody(robotIndex, linkIndex).rawValue) == 0) ? object : null;
@@ -106,8 +92,8 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   }
 
   public function afterSimulationStep(sourceTimestampNs:Int64):Void {
-    var control = channel;
-    var on = control == null ? scripted : switch runtime.channelValue(control) {
+    final control = channel;
+    final on = control == null ? scripted : switch runtime.channelValue(control) {
       case Digital(value):
         value;
       case _:
@@ -115,13 +101,13 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     };
     if (on && held == null) seal();
     else if (!on && held != null) release();
-    var object = held;
+    final object = held;
     // When another carrier lets go, the seal resumes only while the sealed body is still where the cup sealed it.
     if (on && object != null && Int64.compare(simulation.objectCarrier(object).rawValue, Int64.ofInt(0)) == 0) {
       if (stillSealed()) carry(object, simulation.objectPose(object));
       else held = null;
     }
-    var sensor = sensorId;
+    final sensor = sensorId;
     if (sensor != null) {
       runtime.publishSensorFrame(sensor,
         [held == null ? 0.0 : sealedKpa],
@@ -133,7 +119,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
 
   /** The session reset restored every object and the robot's channels: forget what was held. */
   public function reset():Void {
-    var object = held;
+    final object = held;
     if (object != null) simulation.unbindObjectFromLink(object);
     held = null;
     scripted = false;
@@ -141,23 +127,24 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   }
 
   function seal():Void {
-    var touched = candidate();
+    final touched = candidate();
     if (touched == null) return;
-    var link = simulation.linkPose(robotIndex, linkIndex);
-    var object = touched.payload.rootObject();
-    var pose = simulation.objectPose(object);
-    var contactPose = simulation.objectPose(touched.contactObject);
+    final link = simulation.linkPose(robotIndex, linkIndex);
+    final object = touched.payload.rootObject();
+    final pose = simulation.objectPose(object);
+    final contactPose = simulation.objectPose(touched.contactObject);
     // The part stays where it is: moving it off the cup would drive it into whatever it rests on. Only a tool that
     // declares a gap eases it there, along the contact normal.
     var away = touched.normal;
-    var toObject = new Vec3(contactPose.x - link.position[0],
+    final toObject = Vec3(contactPose.x - link.position[0],
       contactPose.y - link.position[1],
       contactPose.z - link.position[2]);
-    if (away.dot(toObject) < 0.0) away = new Vec3(-away.x, -away.y, -away.z);
+    if (away.dot(toObject) < 0.0) away = Vec3(-away.x, -away.y, -away.z);
     // A fixture or another tool retains motion ownership during a newly observed handoff seal.
-    var free = Int64.compare(simulation.objectCarrier(object).rawValue, Int64.ofInt(0)) == 0;
-    var gap = holdGap, shift = free && gap != null ? Math.max(0.0, gap - touched.distance) : 0.0;
-    var seated = new Transform3(pose.x + away.x * shift,
+    final free = Int64.compare(simulation.objectCarrier(object).rawValue, Int64.ofInt(0)) == 0;
+    final gap = holdGap;
+    final shift = free && gap != null ? Math.max(0.0, gap - touched.distance) : 0.0;
+    final seated = Transform3(pose.x + away.x * shift,
       pose.y + away.y * shift,
       pose.z + away.z * shift,
       pose.qx,
@@ -170,7 +157,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     sealedIndex = touched.payload.contactObjects().indexOf(touched.contactObject);
     sealedOffset = relativePose(link.position,
       link.rotation,
-      new Transform3(contactPose.x + away.x * shift,
+      Transform3(contactPose.x + away.x * shift,
       contactPose.y + away.y * shift,
       contactPose.z + away.z * shift,
       contactPose.qx,
@@ -181,14 +168,17 @@ class SimulatedSuctionTool implements SimulationStepObserver {
 
   /** Whether the sealed body, as the payload resolves it now, is still within seal reach and tilt of where it sealed. */
   function stillSealed():Bool {
-    var payload = sealedPayload, offset = sealedOffset;
+    final payload = sealedPayload;
+    final offset = sealedOffset;
     if (payload == null || offset == null) return false;
-    var objects = payload.contactObjects();
+    final objects = payload.contactObjects();
     if (sealedIndex < 0 || sealedIndex >= objects.length) return false;
-    var link = simulation.linkPose(robotIndex, linkIndex);
-    var now = relativePose(link.position, link.rotation, simulation.objectPose(objects[sealedIndex]));
-    var dx = now.x - offset.x, dy = now.y - offset.y, dz = now.z - offset.z;
-    var dot = Math.abs(now.qx * offset.qx + now.qy * offset.qy + now.qz * offset.qz + now.qw * offset.qw);
+    final link = simulation.linkPose(robotIndex, linkIndex);
+    final now = relativePose(link.position, link.rotation, simulation.objectPose(objects[sealedIndex]));
+    final dx = now.x - offset.x;
+    final dy = now.y - offset.y;
+    final dz = now.z - offset.z;
+    final dot = Math.abs(now.qx * offset.qx + now.qy * offset.qy + now.qz * offset.qz + now.qw * offset.qw);
     return Math.sqrt(dx * dx + dy * dy + dz * dz) <= REACH && 2 * Math.acos(Math.min(1.0, dot)) <= SEAL_TILT;
   }
 
@@ -200,7 +190,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
 
   /** Resume an existing seal when a press lets go, using the measured root pose. */
   function carry(object:SimObject, pose:Transform3):Void {
-    var link = simulation.linkPose(robotIndex, linkIndex);
+    final link = simulation.linkPose(robotIndex, linkIndex);
     simulation.holdObjectOnLink(object, robotIndex, linkIndex, relativePose(link.position, link.rotation, pose));
   }
 
@@ -210,21 +200,21 @@ class SimulatedSuctionTool implements SimulationStepObserver {
       || held != null) {
       throw "Suction attach needs an unoccupied tool and a part pose";
     }
-    var link = simulation.linkPose(robotIndex, linkIndex);
+    final link = simulation.linkPose(robotIndex, linkIndex);
     simulation.holdObjectOnLink(object, robotIndex, linkIndex, relativePose(link.position, link.rotation, worldPose));
     held = object;
   }
 
   /** Changes the held part's pose through the existing link attachment. */
   public function placeHeld(worldPose:Transform3):Void {
-    var object = held;
+    final object = held;
     if (object == null) throw "Suction placement needs a held part";
-    var link = simulation.linkPose(robotIndex, linkIndex);
+    final link = simulation.linkPose(robotIndex, linkIndex);
     simulation.holdObjectOnLink(object, robotIndex, linkIndex, relativePose(link.position, link.rotation, worldPose));
   }
 
   public function release():Void {
-    var object = carriedObject();
+    final object = carriedObject();
     held = null;
     forgetSeal();
     if (object != null) simulation.releaseObject(object);
@@ -241,12 +231,12 @@ class SimulatedSuctionTool implements SimulationStepObserver {
       }
       var sealingNormal = contact.normal;
       if (contactFrames != null) {
-        var faceNormal = contactFaceNormal(contact);
+        final faceNormal = contactFaceNormal(contact);
         if (faceNormal == null) continue;
         sealingNormal = faceNormal;
       }
       for (payload in payloads) {
-        var root = payload.rootObject();
+        final root = payload.rootObject();
         if (root.motion != MotionType.Dynamic) continue;
         for (object in payload.contactObjects()) {
           if (Int64.compare(object.handle.rawValue, contact.otherObject) != 0) continue;
@@ -260,14 +250,14 @@ class SimulatedSuctionTool implements SimulationStepObserver {
 
   /** A nearby side or mounting contact cannot seal a declared cup face. */
   function contactFaceNormal(contact:RobotContact):Null<Vec3> {
-    var frames = contactFrames;
+    final frames = contactFrames;
     if (frames == null) return null;
-    var link = simulation.linkPose(robotIndex, contact.linkIndex);
-    var worldFromLink = Transform3.fromArrays(link.position, link.rotation);
+    final link = simulation.linkPose(robotIndex, contact.linkIndex);
+    final worldFromLink = Transform3.fromArrays(link.position, link.rotation);
     for (face in frames) {
       if (face.linkIndex == contact.linkIndex) {
-        var world = worldFromLink.compose(face.linkFromContact);
-        var axis = world.rotation().rotate(new Vec3(0, 1, 0));
+        final world = worldFromLink.compose(face.linkFromContact);
+        final axis = world.rotation().rotate(Vec3(0, 1, 0));
         if (Math.abs(contact.normal.dot(axis)) < Math.cos(SEAL_TILT)) continue;
         if (Math.abs(contact.position.sub(world.translation()).dot(axis)) > REACH) continue;
         return axis;
@@ -278,7 +268,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
 
   /** The object's pose in the frame of the link that carries it. */
   static function relativePose(linkPosition:Array<Float>, linkRotation:Array<Float>, object:Transform3):Transform3 {
-    var link = new Transform3(linkPosition[0],
+    final link = Transform3(linkPosition[0],
       linkPosition[1],
       linkPosition[2],
       linkRotation[0],

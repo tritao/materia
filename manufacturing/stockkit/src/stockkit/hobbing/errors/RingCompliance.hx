@@ -5,15 +5,10 @@ package stockkit.hobbing.errors;
     Mandrel support is a separately stated generalized stiffness in parallel.
     Higher modes, local tooth bending, contact lift-off and dynamics are omitted. */
 class RingCompliance {
-  public final radius:Float;
-  public final wall:Float;
-  public final width:Float;
-  public final youngs:Float;
-  public final supportStiffness:Float;
   public final ringStiffness:Float;
   public final stiffness:Float;
-  public final basis:String;
-  public function new(radius:Float, wall:Float, width:Float, youngs:Float, supportStiffness:Float, basis:String) {
+  public function new(public final radius:Float, public final wall:Float, public final width:Float,
+      public final youngs:Float, public final supportStiffness:Float, public final basis:String) {
     for (v in [radius, wall, width, youngs]) {
       if (!Math.isFinite(v) || v <= 0) throw "invalid ring geometry/material";
     }
@@ -21,12 +16,6 @@ class RingCompliance {
       || basis == null || basis == "") {
       throw "thin ring needs explicit support stiffness and basis";
     }
-    this.radius = radius;
-    this.wall = wall;
-    this.width = width;
-    this.youngs = youngs;
-    this.supportStiffness = supportStiffness;
-    this.basis = basis;
     ringStiffness = 9 * Math.PI * youngs * (width * wall * wall * wall / 12) / (radius * radius * radius);
     stiffness = ringStiffness + supportStiffness;
   }
@@ -35,8 +24,8 @@ class RingCompliance {
     return force / stiffness;
   }
   public function source(part:String, force:(Float) -> Float):HobbingErrorSource {
-    var source = HobbingErrorSource.wall(part, stiffness, force);
-    return new HobbingErrorSource(source.id,
+    final source = HobbingErrorSource.wall(part, stiffness, force);
+    return HobbingErrorSource(source.id,
       part,
       'n=2 ring: R=$radius mm, wall=$wall mm, width=$width mm, E=$youngs N/mm²; '
       + 'support $supportStiffness N/mm ($basis); local quasistatic recession only',

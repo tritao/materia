@@ -8,13 +8,14 @@ import materia.project.SceneArtifact;
  */
 class CabinetBackplateCell {
   public static function scene():SceneArtifact.SceneArtifactData {
-    var layout = new CabinetBackplateLayout(), product = layout.product;
+    final layout = CabinetBackplateLayout();
+    final product = layout.product;
     var scene = CabinetScrewdrivingCell.scene(false, true, product.modules, false, true);
-    var loose = [for (id in product.modules) if (id != "controller") "work/" + id];
+    final loose = [for (id in product.modules) if (id != "controller") "work/" + id];
     scene = AssemblyStaging.freeAtCurrentPose(scene, loose);
-    var def = scene.assemblyDefinition;
+    final def = scene.assemblyDefinition;
     if (def == null) throw "Backplate cell lost its CAD assembly";
-    var state = new AssemblyState(def, scene.assemblyState);
+    final state = AssemblyState(def, scene.assemblyState);
     for (id in product.modules) {
       if (id != "controller") state.setRootPose("work/" + id, layout.presentation(id));
     }

@@ -38,7 +38,7 @@ class DocumentModelingSmoke {
   }
 
   static function shapeOf(feature:Feature):Shape {
-    var shape = feature.currentShape();
+    final shape = feature.currentShape();
     if (shape == null) throw "expected feature shape";
     return shape;
   }
@@ -48,25 +48,25 @@ class DocumentModelingSmoke {
   }
 
   public static function run():Void {
-    var document = new Document();
-    var disc = document.add(new SketchFeature("circle", 2));
-    var wire = document.add(new WireFeature(disc));
-    var top = document.add(PlaceFeature.offset(wire, 0, 0, 5));
-    var loft = document.add(new LoftFeature([wire, top]));
-    var path = document.add(new PolylineFeature([new Vector(), new Vector(0, 0, 5)]));
-    var sweep = document.add(new SweepFeature(disc, path));
-    var offset = document.add(new OffsetFeature(wire, 1));
-    var target = document.add(new SketchFeature("rectangle", 20, 20));
-    var projected = document.add(new ProjectFeature(top, target, new Vector(0, 0, -1)));
-    var box = document.add(BlockFeature.corner(10, 10, 10));
-    var shell = document.add(new ShellFeature(box,
+    final document = Document();
+    final disc = document.add(SketchFeature("circle", 2));
+    final wire = document.add(WireFeature(disc));
+    final top = document.add(PlaceFeature.offset(wire, 0, 0, 5));
+    final loft = document.add(LoftFeature([wire, top]));
+    final path = document.add(PolylineFeature([Vector(), Vector(0, 0, 5)]));
+    final sweep = document.add(SweepFeature(disc, path));
+    final offset = document.add(OffsetFeature(wire, 1));
+    final target = document.add(SketchFeature("rectangle", 20, 20));
+    final projected = document.add(ProjectFeature(top, target, Vector(0, 0, -1)));
+    final box = document.add(BlockFeature.corner(10, 10, 10));
+    final shell = document.add(ShellFeature(box,
       -1,
-      new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1)));
-    document.add(new ChamferFeature(box,
+      SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1)));
+    document.add(ChamferFeature(box,
       0.5,
       null,
       null,
-      new SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), 4)));
+      SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), 4)));
     document.recompute();
     near(shapeOf(loft).volume(), 20 * Math.PI);
     near(shapeOf(sweep).volume(), 20 * Math.PI);
@@ -75,10 +75,10 @@ class DocumentModelingSmoke {
       "operation provenance");
     check(projected.provenance == null, "projection must not invent history");
     for (i in 0...document.featureCount()) valid(shapeOf(document.featureAt(i)));
-    var offsetEdge = shapeOf(offset).subshape(CadKit.ShapeKind.Edge, 0);
+    final offsetEdge = shapeOf(offset).subshape(CadKit.ShapeKind.Edge, 0);
     near(offsetEdge.edgeLength(), 6 * Math.PI);
     offsetEdge.close();
-    var projectionEdge = shapeOf(projected).subshape(CadKit.ShapeKind.Edge, 0);
+    final projectionEdge = shapeOf(projected).subshape(CadKit.ShapeKind.Edge, 0);
     near(projectionEdge.edgeLength(), 4 * Math.PI);
     projectionEdge.close();
     var transaction = document.beginTransaction();
@@ -97,19 +97,19 @@ class DocumentModelingSmoke {
     check(document.redo(), "advanced redo");
     document.recompute();
     near(shapeOf(sweep).volume(), 63 * Math.PI);
-    var serialized = DocumentCodec.encode(document);
-    var loaded = DocumentCodec.decode(serialized);
+    final serialized = DocumentCodec.encode(document);
+    final loaded = DocumentCodec.decode(serialized);
     check(loaded.featureCount() == document.featureCount(), "feature graph roundtrip");
     for (i in 0...document.featureCount()) {
-      var original = shapeOf(document.featureAt(i));
-      var restored = shapeOf(loaded.featureAt(i));
+      final original = shapeOf(document.featureAt(i));
+      final restored = shapeOf(loaded.featureAt(i));
       valid(restored);
       near(restored.area(), original.area());
       near(restored.volume(), original.volume());
     }
     loaded.close();
-    var committed = shapeOf(loft);
-    var committedDisc = shapeOf(disc);
+    final committed = shapeOf(loft);
+    final committedDisc = shapeOf(disc);
     var failed = false;
     transaction = document.beginTransaction();
     disc.width.set(4);
@@ -118,7 +118,7 @@ class DocumentModelingSmoke {
     try {
       document.recompute();
     } catch (error:Exception) {
-      var failure = cast(error, RecomputeError);
+      final failure = cast(error, RecomputeError);
       failed = failure.feature.toInt() == offset.id.toInt();
     }
     check(failed && committed == loft.currentShape() && committedDisc == disc.currentShape() && !committed.isClosed(),
@@ -128,50 +128,50 @@ class DocumentModelingSmoke {
     check(document.undo(), "failed parameter undo");
     document.recompute();
     valid(shapeOf(offset));
-    var ambiguous = new SelectionRecipe("face", "plane", Vector.Z(), "all", Vector.Z(), 1);
+    final ambiguous = SelectionRecipe("face", "plane", Vector.Z(), "all", Vector.Z(), 1);
     var reported = false;
     try {
-      var values = ambiguous.resolve(shapeOf(box));
+      final values = ambiguous.resolve(shapeOf(box));
       for (value in values) value.close();
     } catch (error:Exception) {
-      var failure = cast(error, ParametricError);
+      final failure = cast(error, ParametricError);
       reported = failure.referenceState == ReferenceState.Ambiguous;
     }
     check(reported, "ambiguous selector must fail explicitly");
-    var missing = new SelectionRecipe("edge", "circle", null, "all", Vector.Z(), 1);
+    final missing = SelectionRecipe("edge", "circle", null, "all", Vector.Z(), 1);
     reported = false;
     try {
-      var values = missing.resolve(shapeOf(box));
+      final values = missing.resolve(shapeOf(box));
       for (value in values) value.close();
     } catch (error:Exception) {
-      var failure = cast(error, ParametricError);
+      final failure = cast(error, ParametricError);
       reported = failure.referenceState == ReferenceState.Unresolved;
     }
     check(reported, "missing selector must fail explicitly");
     document.close();
 
-    var splitDocument = new Document();
-    var splitBase = splitDocument.add(BlockFeature.corner(10, 10, 10));
-    var splitTool = splitDocument.add(BlockFeature.corner(2, 20, 20));
-    var splitPlacement = splitDocument.add(PlaceFeature.offset(splitTool, 20, -5, -5));
-    var splitCut = splitDocument.add(new BooleanFeature(splitBase, splitPlacement, BooleanOperation.Cut));
-    var splitFinish = splitDocument.add(new FilletFeature(splitCut,
+    final splitDocument = Document();
+    final splitBase = splitDocument.add(BlockFeature.corner(10, 10, 10));
+    final splitTool = splitDocument.add(BlockFeature.corner(2, 20, 20));
+    final splitPlacement = splitDocument.add(PlaceFeature.offset(splitTool, 20, -5, -5));
+    final splitCut = splitDocument.add(BooleanFeature(splitBase, splitPlacement, BooleanOperation.Cut));
+    final splitFinish = splitDocument.add(FilletFeature(splitCut,
       0.5,
       null,
       null,
-      new SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), 4)));
-    var booleanShell = splitDocument.add(new ShellFeature(splitCut,
+      SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), 4)));
+    final booleanShell = splitDocument.add(ShellFeature(splitCut,
       -1,
-      new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1)));
+      SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1)));
     splitDocument.recompute();
     near(shapeOf(booleanShell).volume(), 424);
-    var oldFinish = splitFinish.currentShape();
+    final oldFinish = splitFinish.currentShape();
     splitPlacement.x.set(4);
     reported = false;
     try {
       splitDocument.recompute();
     } catch (error:Exception) {
-      var failure = cast(error, RecomputeError);
+      final failure = cast(error, RecomputeError);
       reported = failure.referenceState == ReferenceState.Ambiguous;
     }
     check(reported && oldFinish == splitFinish.currentShape(),
@@ -186,7 +186,7 @@ class DocumentModelingSmoke {
     try {
       splitDocument.recompute();
     } catch (error:Exception) {
-      var failure = cast(error, RecomputeError);
+      final failure = cast(error, RecomputeError);
       reported = failure.referenceState == ReferenceState.Unresolved;
     }
     check(reported, "removed geometry must reject missing selections");
@@ -195,15 +195,15 @@ class DocumentModelingSmoke {
     valid(shapeOf(splitFinish));
     splitDocument.close();
 
-    var plate = new EditableMountingPlate();
+    final plate = EditableMountingPlate();
     near(shapeOf(plate.finish).volume(), plateVolume(80, 50));
     plate.resize(100, 60, 70, 40);
     near(shapeOf(plate.finish).volume(), plateVolume(100, 60));
-    var holeFaces = shapeOf(plate.holes).faces();
+    final holeFaces = shapeOf(plate.holes).faces();
     check(holeFaces.count() == 4, "grid face count");
     for (i in 0...holeFaces.count()) {
-      var face = holeFaces.at(i);
-      var center = face.center();
+      final face = holeFaces.at(i);
+      final center = face.center();
       near(Math.abs(center.get_x()), 35);
       near(Math.abs(center.get_y()), 20);
       face.close();
@@ -216,7 +216,7 @@ class DocumentModelingSmoke {
     check(plate.document.redo(), "plate grouped redo");
     plate.document.recompute();
     near(shapeOf(plate.finish).volume(), plateVolume(100, 60));
-    var oldShape = plate.finish.currentShape();
+    final oldShape = plate.finish.currentShape();
     failed = false;
     try {
       plate.resize(-1, 60, 70, 40);
@@ -225,10 +225,10 @@ class DocumentModelingSmoke {
     }
     check(failed && plate.outline.width.value == 100 && oldShape == plate.finish.currentShape(),
       "failed edit rolls back parameters");
-    var restored = DocumentCodec.decode(DocumentCodec.encode(plate.document));
-    var restoredOutline = cast(restored.featureAt(0), SketchFeature);
-    var restoredGrid = cast(restored.featureAt(2), GridFeature);
-    var restoredFinish = cast(restored.featureAt(5), FilletFeature);
+    final restored = DocumentCodec.decode(DocumentCodec.encode(plate.document));
+    final restoredOutline = cast(restored.featureAt(0), SketchFeature);
+    final restoredGrid = cast(restored.featureAt(2), GridFeature);
+    final restoredFinish = cast(restored.featureAt(5), FilletFeature);
     check(restoredFinish.selection != null && restoredFinish.selection.expectedCount == 4,
       "selection recipe persistence");
     transaction = restored.beginTransaction();
@@ -248,7 +248,7 @@ class DocumentModelingSmoke {
     // Serialized rules and dependencies must reject malformed input.
     failed = false;
     try {
-      var bad = DocumentCodec.decode(serialized.replace('"position":"max"', '"position":"unknown"'));
+      final bad = DocumentCodec.decode(serialized.replace('"position":"max"', '"position":"unknown"'));
       bad.close();
     } catch (_:Exception) {
       failed = true;
@@ -256,7 +256,7 @@ class DocumentModelingSmoke {
     check(failed, "invalid serialized selector");
     failed = false;
     try {
-      var bad = DocumentCodec.decode(serialized.replace('"sections":[2,3]', '"sections":[2,999]'));
+      final bad = DocumentCodec.decode(serialized.replace('"sections":[2,3]', '"sections":[2,999]'));
       bad.close();
     } catch (_:Exception) {
       failed = true;

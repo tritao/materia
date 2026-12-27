@@ -2,24 +2,13 @@ package app.ui;
 
 /** Visibility of inspection aids, independent of machine geometry and playback. */
 class ViewportAnnotations {
-  public final enabled:Bool;
-  public final sensors:Bool;
-  public final readings:Bool;
-  public final links:Bool;
-  public final throughGeometry:Bool;
-  public final collisions:Bool;
   public final robotId:Null<String>;
   public final sensorId:Null<String>;
 
-  public function new(enabled:Bool = true, sensors:Bool = false, readings:Bool = false, links:Bool = false,
-      throughGeometry:Bool = false, ?robotId:String,
-      ?sensorId:String, collisions:Bool = false) {
-    this.enabled = enabled;
-    this.sensors = sensors;
-    this.readings = readings;
-    this.links = links;
-    this.throughGeometry = throughGeometry;
-    this.collisions = collisions;
+  public function new(public final enabled:Bool = true, public final sensors:Bool = false,
+      public final readings:Bool = false, public final links:Bool = false,
+      public final throughGeometry:Bool = false, ?robotId:String,
+      ?sensorId:String, public final collisions:Bool = false) {
     this.robotId = robotId;
     this.sensorId = sensorId;
   }

@@ -8,19 +8,9 @@ import collisionkit.CollisionWorld;
 import spatialkit.Transform3;
 
 private class CellBody {
-  public final index:Int;
-  public var pose:Transform3;
-  public var parent:Null<String>;
-  public var relative:Transform3;
-  public final fixed:Bool;
 
-  public function new(index:Int, pose:Transform3, parent:Null<String>, relative:Transform3, fixed:Bool) {
-    this.index = index;
-    this.pose = pose;
-    this.parent = parent;
-    this.relative = relative;
-    this.fixed = fixed;
-  }
+  public function new(public final index:Int, public var pose:Transform3, public var parent:Null<String>,
+      public var relative:Transform3, public final fixed:Bool) {}
 }
 
 /**
@@ -29,7 +19,6 @@ private class CellBody {
  * Robot reach/IK remains the caller's robot-model responsibility.
  */
 class KinematicCell implements std.Disposable {
-  final world:CollisionWorld;
   final margins:CollisionMargins;
   final bodies:Map<String, CellBody> = [];
   var disposed = false;
@@ -38,9 +27,8 @@ class KinematicCell implements std.Disposable {
   var posesDirty = false;
   public private(set) var timeSeconds = 0.0;
 
-  public function new(world:CollisionWorld, clearanceM:Float) {
+  public function new(final world:CollisionWorld, clearanceM:Float) {
     if (world == null || world.bodyCount() != 0) throw "Kinematic cell requires an empty collision world";
-    this.world = world;
     margins = CollisionMargins.uniform(clearanceM);
   }
 
@@ -64,7 +52,7 @@ class KinematicCell implements std.Disposable {
     if (primitives != null) {
       for (piece in primitives) {
         validate(piece.pose);
-        var values = switch piece.geometry {
+        final values = switch piece.geometry {
           case Box(x, y, z): [x, y, z];
           case Sphere(r): [r];
           case Capsule(r, h) | Cylinder(r, h):
@@ -78,7 +66,7 @@ class KinematicCell implements std.Disposable {
         }
       }
     }
-    var index = world.addBody(0);
+    final index = world.addBody(0);
     world.setBodyStatic(index, fixed);
     world.setBodyPose(index, pose);
     if (hulls != null) {
@@ -87,12 +75,12 @@ class KinematicCell implements std.Disposable {
     if (primitives != null) {
       for (piece in primitives) world.add(index, piece.pose, piece.geometry);
     }
-    bodies.set(id, new CellBody(index, pose, null, Transform3.identity(), fixed));
+    bodies.set(id, CellBody(index, pose, null, Transform3.identity(), fixed));
   }
 
   public function pose(id:String):Transform3 {
-    var body = get(id);
-    var parentId = body.parent;
+    final body = get(id);
+    final parentId = body.parent;
     return parentId == null ? body.pose : pose(parentId).compose(body.relative);
   }
 
@@ -109,10 +97,10 @@ class KinematicCell implements std.Disposable {
 
   public function observeAll(observations:Array<{id:String, pose:Transform3}>):Void {
     live();
-    var seen:Map<String, Bool> = [];
+    final seen:Map<String, Bool> = [];
     for (observation in observations) {
       validate(observation.pose);
-      var body = get(observation.id);
+      final body = get(observation.id);
       if (seen.exists(observation.id) || body.fixed || body.parent != null)
         throw "External poses need distinct free movable roots";
       seen.set(observation.id, true);
@@ -141,15 +129,18 @@ class KinematicCell implements std.Disposable {
     validate(parentMate);
     if (!Math.isFinite(positionLimitM) || positionLimitM <= 0 || !Math.isFinite(angleLimitRad) || angleLimitRad <= 0)
       throw "Attachment requires positive finite mating limits";
-    var body = get(child), ancestor:Null<String> = parent;
+    final body = get(child);
+    var ancestor:Null<String> = parent;
     get(parent);
     if (body.fixed) throw "A fixed cell body cannot be transferred";
     while (ancestor != null) {
       if (ancestor == child) throw "Cell attachment would create a cycle";
       ancestor = get(ancestor).parent;
     }
-    var before = pose(child), destination = pose(parent), a = before.compose(childMate);
-    var b = destination.compose(parentMate);
+    final before = pose(child);
+    final destination = pose(parent);
+    final a = before.compose(childMate);
+    final b = destination.compose(parentMate);
     if (a.translation().sub(b.translation()).norm() > positionLimitM
       || a.rotation().angularDistance(b.rotation()) > angleLimitRad) {
       throw "Cell attachment mating frames exceed their limits";
@@ -161,7 +152,8 @@ class KinematicCell implements std.Disposable {
 
   /** Release ownership at the current world pose; the shared clock is unchanged. */
   public function detach(child:String):Void {
-    var body = get(child), before = pose(child);
+    final body = get(child);
+    final before = pose(child);
     body.parent = null;
     body.pose = before;
     posesDirty = true;
@@ -180,23 +172,26 @@ class KinematicCell implements std.Disposable {
       ?onStep:(Float) -> Void):Void {
     live();
     validate(target);
-    var body = get(id), start = pose(id);
+    final body = get(id);
+    final start = pose(id);
     if (body.fixed || body.parent != null) throw "Only a free movable root can be commanded";
     if (start.rotation().angularDistance(target.rotation()) > 1e-8)
       throw "Cell translation cannot certify an attitude change";
     if (!Math.isFinite(durationSeconds) || durationSeconds <= 0 || !Math.isFinite(maximumStepM) || maximumStepM <= 0)
       throw "Cell motion requires positive finite duration and step length";
-    var delta = target.translation().sub(start.translation()), length = delta.norm();
-    var samples = Math.max(1, Math.ceil(length / maximumStepM));
+    final delta = target.translation().sub(start.translation());
+    final length = delta.norm();
+    final samples = Math.max(1, Math.ceil(length / maximumStepM));
     if (!Math.isFinite(samples) || samples > 1000000) throw "Cell motion exceeds one million edge checks";
-    var count = samples.toInt(), dt = durationSeconds / count;
+    final count = samples.toInt();
+    final dt = durationSeconds / count;
     for (step in 1...count + 1) {
       synchronize();
-      var inflation = [for (_ in 0...world.bodyCount()) 0.0];
+      final inflation = [for (_ in 0...world.bodyCount()) 0.0];
       for (name in bodies.keys()) {
         if (root(name) == id) inflation[get(name).index] = length / count;
       }
-      var violation = world.violation(margins, inflation);
+      final violation = world.violation(margins, inflation);
       if (violation != null) throw 'Kinematic path blocked by objects ${violation.a}/${violation.b}';
       body.pose = Transform3.from(start.translation().add(delta.scale(step / count)), start.rotation());
       posesDirty = true;
@@ -215,7 +210,7 @@ class KinematicCell implements std.Disposable {
 
   public function check():Void {
     synchronize();
-    var violation = world.violation(margins);
+    final violation = world.violation(margins);
     if (violation != null) throw 'Cell collision between objects ${violation.a}/${violation.b}';
   }
 
@@ -227,7 +222,7 @@ class KinematicCell implements std.Disposable {
   }
 
   function root(id:String):String {
-    var p = get(id).parent;
+    final p = get(id).parent;
     return p == null ? id : root(p);
   }
 
@@ -240,7 +235,7 @@ class KinematicCell implements std.Disposable {
 
   function get(id:String):CellBody {
     live();
-    var result = bodies.get(id);
+    final result = bodies.get(id);
     if (result == null) throw 'Unknown cell body "$id"';
     return result;
   }

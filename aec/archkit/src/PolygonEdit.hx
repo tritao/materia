@@ -4,12 +4,10 @@ import bimkit.core.PolygonRoom;
 import bimkit.core.PolygonRoom.Corner;
 
 private class Vertex {
-  public final p:Corner;
   public final ids:Array<String> = [];
   public var x:Float;
   public var y:Float;
-  public function new(p:Corner) {
-    this.p = p;
+  public function new(public final p:Corner) {
     x = p.x;
     y = p.y;
   }
@@ -17,14 +15,7 @@ private class Vertex {
 
 private typedef Edge = {a:Vertex, b:Vertex}
 private class Link {
-  public final edge:Edge;
-  public final v:Vertex;
-  public var t:Float;
-  public function new(edge:Edge, v:Vertex, t:Float) {
-    this.edge = edge;
-    this.v = v;
-    this.t = t;
-  }
+  public function new(public final edge:Edge, public final v:Vertex, public var t:Float) {}
 }
 private typedef WallLock = {id:String, prev:Vertex, pivot:Vertex, end:Vertex, radians:Float, length:Float}
 
@@ -34,8 +25,10 @@ internal class PolygonEdit {
   static function fraction(e:Edge, p:Vertex):Float return projection(e, p.p.x, p.p.y);
 
   static function projection(e:Edge, px:Float, py:Float):Float {
-    final x = e.b.p.x - e.a.p.x, y = e.b.p.y - e.a.p.y;
-    final u = px - e.a.p.x, v = py - e.a.p.y;
+    final x = e.b.p.x - e.a.p.x;
+    final y = e.b.p.y - e.a.p.y;
+    final u = px - e.a.p.x;
+    final v = py - e.a.p.y;
     if (Math.abs(x * v - y * u) > 0.0001 * Math.sqrt(x * x + y * y)) return Math.NaN;
     return (u * x + v * y) / (x * x + y * y);
   }
@@ -51,12 +44,14 @@ internal class PolygonEdit {
     var i = 0;
     while (i < runs.length) {
       final r = runs[i];
-      final u = fraction(e, r.a), v = fraction(e, r.b);
+      final u = fraction(e, r.a);
+      final v = fraction(e, r.b);
       if (!u.isFinite() || !v.isFinite() || Math.max(u, v) <= 0 || Math.min(u, v) >= 1) {
         i++;
         continue;
       }
-      final first = u < v ? r.a : r.b, last = u < v ? r.b : r.a;
+      final first = u < v ? r.a : r.b;
+      final last = u < v ? r.b : r.a;
       e = {a: Math.min(u, v) < 0 ? first : e.a, b: Math.max(u, v) > 1 ? last : e.b};
       runs.splice(i, 1);
       i = 0;
@@ -94,7 +89,7 @@ internal class PolygonEdit {
         final key = p.x + "," + p.y;
         var v = vertices.get(key);
         if (v == null) {
-          v = new Vertex(p);
+          v = Vertex(p);
           vertices.set(key, v);
         }
         v.ids.push(p.id);
@@ -105,7 +100,8 @@ internal class PolygonEdit {
       for (i in 0...ring.length) {
         final next = ring[(i + 1) % ring.length];
         addRun(runs, {a: ring[i], b: next});
-        final key = room.corners[i].id, degrees = plan.angleLock(key);
+        final key = room.corners[i].id;
+        final degrees = plan.angleLock(key);
         final length = plan.lengthLock(key);
         if (degrees != 0 || length != 0) {
           locks.push({
@@ -144,20 +140,22 @@ internal class PolygonEdit {
             continue;
           }
           if (v == target && axis == "drag") {
-            final dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
-            final link = new Link(e, v, t);
+            final dx = e.b.x - e.a.x;
+            final dy = e.b.y - e.a.y;
+            final link = Link(e, v, t);
             try slide(link, ((mm - e.a.x) * dx + (dragY - e.a.y) * dy) / (dx * dx + dy * dy),
               'Keep junction #$id between the wall endpoints');
             links.push(link);
             continue;
           }
           if (v == target) {
-            final a = axis == "x" ? e.a.x : e.a.y, b = axis == "x" ? e.b.x : e.b.y;
+            final a = axis == "x" ? e.a.x : e.a.y;
+            final b = axis == "x" ? e.b.x : e.b.y;
             if (a == b && mm != a) return Err('Keep junction #$id on its wall or edit the wall endpoints');
             if (a != b) t = (mm - a) / (b - a);
             if (t <= 0 || t >= 1) return Err('Keep junction #$id between the wall endpoints');
           }
-          links.push(new Link(e, v, t));
+          links.push(Link(e, v, t));
         }
       }
     }
@@ -166,8 +164,11 @@ internal class PolygonEdit {
     for (pass in 0...links.length + 1) {
       var changed = false;
       for (link in links) {
-        final a = link.edge.a, b = link.edge.b, v = link.v;
-        final x = a.x + (b.x - a.x) * link.t, y = a.y + (b.y - a.y) * link.t;
+        final a = link.edge.a;
+        final b = link.edge.b;
+        final v = link.v;
+        final x = a.x + (b.x - a.x) * link.t;
+        final y = a.y + (b.y - a.y) * link.t;
         if (Math.abs(x - v.x) < 0.000001 && Math.abs(y - v.y) < 0.000001) continue;
         v.x = x;
         v.y = y;
@@ -197,9 +198,12 @@ internal class PolygonEdit {
 
   // The host's integer points lie at multiples of 1/gcd(dx,dy).
   static function slide(link:Link, t:Float, conflict:String):Result<Void, String> {
-    final a = link.edge.a, b = link.edge.b;
-    final x = b.x - a.x, y = b.y - a.y;
-    var n = Math.abs(Math.round(x)), m = Math.abs(Math.round(y));
+    final a = link.edge.a;
+    final b = link.edge.b;
+    final x = b.x - a.x;
+    final y = b.y - a.y;
+    var n = Math.abs(Math.round(x));
+    var m = Math.abs(Math.round(y));
     while (m > 0) {
       final rest = n % m;
       n = m;
@@ -218,7 +222,8 @@ internal class PolygonEdit {
     final squared = dx * dx + dy * dy;
     if (squared == 0) return Err("The host wall has collapsed");
     final foot = ((ax - px) * dx + (ay - py) * dy) / squared;
-    final x = px + foot * dx - ax, y = py + foot * dy - ay;
+    final x = px + foot * dx - ax;
+    final y = py + foot * dy - ay;
     final gap = length * length - x * x - y * y;
     if (gap < -0.000001) return Err("The requested length cannot reach the adjoining wall");
     final offset = Math.sqrt(Math.max(0, gap) / squared);
@@ -235,18 +240,24 @@ internal class PolygonEdit {
 
   static function keepLength(lock:WallLock, target:Vertex, axis:String, host:Null<Link>, ux:Float,
       uy:Float):Result<Void, String> {
-    final a = lock.pivot, b = lock.end, length = lock.length;
+    final a = lock.pivot;
+    final b = lock.end;
+    final length = lock.length;
     final conflict = 'Edit conflicts with the locked length at #${lock.id}';
     if (b == target) {
       if (axis == "drag" && host == null && lock.radians == 0) {
-        final dx = b.x - a.x, dy = b.y - a.y, radius = Math.sqrt(dx * dx + dy * dy);
+        final dx = b.x - a.x;
+        final dy = b.y - a.y;
+        final radius = Math.sqrt(dx * dx + dy * dy);
         if (radius == 0) return Err(conflict);
-        final x = dx * length / radius, y = dy * length / radius;
+        final x = dx * length / radius;
+        final y = dy * length / radius;
         // The closest rounded pair can fall outside the locked length's rounding band.
         var best = 9.0;
         for (i in -2...3) {
           for (j in -2...3) {
-            final u = Math.round(x) + 1.0 * i, v = Math.round(y) + 1.0 * j;
+            final u = Math.round(x) + 1.0 * i;
+            final v = Math.round(y) + 1.0 * j;
             final d = (u - x) * (u - x) + (v - y) * (v - y);
             if (d >= best || Math.round(Math.sqrt(u * u + v * v)) != length) continue;
             best = d;
@@ -266,7 +277,8 @@ internal class PolygonEdit {
       if (axis == "x") b.y = Math.round(a.y + (b.y < a.y ? -distance : distance));
       else b.x = Math.round(a.x + (b.x < a.x ? -distance : distance));
     } else if (host != null) {
-      final p = host.edge.a, q = host.edge.b;
+      final p = host.edge.a;
+      final q = host.edge.b;
       final t = try intersection(a.x, a.y, p.x, p.y, q.x - p.x, q.y - p.y, length, host.t);
       try slide(host, t, conflict);
     } else if (lock.radians != 0) {
@@ -287,10 +299,14 @@ internal class PolygonEdit {
     for (_ in 0...limit) {
       var changed = false;
       for (lock in locks) {
-        final p = lock.prev, a = lock.pivot, b = lock.end;
+        final p = lock.prev;
+        final a = lock.pivot;
+        final b = lock.end;
         final direction = Math.atan2(p.y - a.y, p.x - a.x) + lock.radians;
-        final ux = Math.cos(direction), uy = Math.sin(direction);
-        final dx = b.x - a.x, dy = b.y - a.y;
+        final ux = Math.cos(direction);
+        final uy = Math.sin(direction);
+        final dx = b.x - a.x;
+        final dy = b.y - a.y;
         final angleOK = lock.radians == 0
           || Math.abs(Math.atan2(ux * dy - uy * dx, ux * dx + uy * dy)) <= Math.PI / 3600;
         final lengthOK = lock.length == 0 || Math.round(Math.sqrt(dx * dx + dy * dy)) == lock.length;
@@ -311,8 +327,10 @@ internal class PolygonEdit {
           if (Math.abs(component) < 0.000001) return Err(conflict);
           length = (axis == "x" ? dx : dy) / component;
         } else if (host != null) {
-          final start = host.edge.a, end = host.edge.b;
-          final x = end.x - start.x, y = end.y - start.y;
+          final start = host.edge.a;
+          final end = host.edge.b;
+          final x = end.x - start.x;
+          final y = end.y - start.y;
           final det = ux * y - uy * x;
           if (Math.abs(det) < 0.000001) return Err(conflict);
           length = ((start.x - a.x) * y - (start.y - a.y) * x) / det;
@@ -322,18 +340,23 @@ internal class PolygonEdit {
           changed = true;
           continue;
         } else {
-          final x = b.p.x - a.p.x, y = b.p.y - a.p.y;
+          final x = b.p.x - a.p.x;
+          final y = b.p.y - a.p.y;
           length = Math.sqrt(x * x + y * y);
         }
-        final x = a.x + length * ux, y = a.y + length * uy;
+        final x = a.x + length * ux;
+        final y = a.y + length * uy;
         if (length <= 0 || Math.abs(x) > 2147483647 || Math.abs(y) > 2147483647) return Err(conflict);
         b.x = Math.round(x);
         b.y = Math.round(y);
         changed = true;
       }
       for (link in links) {
-        final a = link.edge.a, b = link.edge.b, v = link.v;
-        final x = a.x + (b.x - a.x) * link.t, y = a.y + (b.y - a.y) * link.t;
+        final a = link.edge.a;
+        final b = link.edge.b;
+        final v = link.v;
+        final x = a.x + (b.x - a.x) * link.t;
+        final y = a.y + (b.y - a.y) * link.t;
         if (Math.abs(v.x - x) < 0.000001 && Math.abs(v.y - y) < 0.000001) continue;
         v.x = x;
         v.y = y;
@@ -346,38 +369,50 @@ internal class PolygonEdit {
 
   static function position(angle:PolygonAngle, value:Float, resize:Bool, locked:Float, host:Null<Edge>,
       vertices:Map<String, Vertex>):Result<Void, String> {
-    final w = angle.wall, a = w.start, b = w.end;
+    final w = angle.wall;
+    final a = w.start;
+    final b = w.end;
     final direction = angle.direction(resize ? angle.degrees : value);
-    var ux = Math.cos(direction), uy = Math.sin(direction);
+    var ux = Math.cos(direction);
+    var uy = Math.sin(direction);
     var length = resize ? value : locked > 0 ? locked : w.length();
     if (host != null && resize) {
       // Intersect the length circle with the host segment. Prefer the
       // intersection closest to the old junction when there are two.
-      final p = host.a.p, q = host.b.p;
-      final dx = q.x - p.x, dy = q.y - p.y;
+      final p = host.a.p;
+      final q = host.b.p;
+      final dx = q.x - p.x;
+      final dy = q.y - p.y;
       final chosen = try intersection(a.x, a.y, p.x, p.y, dx, dy, length, projection(host, b.x, b.y));
       ux = (p.x + chosen * dx - a.x) / length;
       uy = (p.y + chosen * dy - a.y) / length;
     } else if (host != null) {
       // A branch must terminate on its host. The intersection sets its length.
-      final p = host.a.p, q = host.b.p;
-      final dx = q.x - p.x, dy = q.y - p.y;
+      final p = host.a.p;
+      final q = host.b.p;
+      final dx = q.x - p.x;
+      final dy = q.y - p.y;
       final det = ux * dy - uy * dx;
       if (Math.abs(det) < 0.000001) return Err("The wall would be parallel to its host");
       length = ((p.x - a.x) * dy - (p.y - a.y) * dx) / det;
       if (length <= 0) return Err("The wall would point away from its host");
     }
-    final x = a.x + length * ux, y = a.y + length * uy;
+    final x = a.x + length * ux;
+    final y = a.y + length * uy;
     if (Math.abs(x) > 2147483647 || Math.abs(y) > 2147483647) return Err("Wall endpoint is out of range");
     // Search a 5 mm neighbourhood for the nearest endpoint that also puts
     // every attached corner on the grid. Never move a branch off its host.
-    var best = 25.000001, mx = 0.0, my = 0.0;
+    var best = 25.000001;
+    var mx = 0.0;
+    var my = 0.0;
     for (i in -5...6) {
       for (j in -5...6) {
-        final u = Math.round(x) + 1.0 * i, v = Math.round(y) + 1.0 * j;
+        final u = Math.round(x) + 1.0 * i;
+        final v = Math.round(y) + 1.0 * j;
         final d = (u - x) * (u - x) + (v - y) * (v - y);
         if (d >= best || Math.abs(u) > 2147483647 || Math.abs(v) > 2147483647) continue;
-        final dx = u - a.x, dy = v - a.y;
+        final dx = u - a.x;
+        final dy = v - a.y;
         if ((resize || locked > 0)
           && Math.round(Math.sqrt(dx * dx + dy * dy)) != Math.round(resize ? value : locked)) {
           continue;
@@ -390,7 +425,8 @@ internal class PolygonEdit {
         var valid = true;
         for (point in vertices) {
           final weight = point.x;
-          final ox = weight * (u - b.x), oy = weight * (v - b.y);
+          final ox = weight * (u - b.x);
+          final oy = weight * (v - b.y);
           if (Math.abs(ox - Math.round(ox)) > 0.000001 || Math.abs(oy - Math.round(oy)) > 0.000001) {
             valid = false;
             break;

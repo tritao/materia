@@ -33,10 +33,10 @@ class BlueprintMjcfExport {
   /** Measure OCCT collision proxy boxes (hash-deduplicated) and resolved port frames for articulation. */
   public static function collectOcctSimInputs(assembly:EvaluatedAssembly,
       compiledOf:(String) -> Null<CompiledBlueprint>):BlueprintSimInputs {
-    final proxyBoxByHash = new Map<String, AssemblyProxyBox>();
-    final compiledBoundsByOccId = new Map<String, AssemblyProxyBox>();
-    final resolvedPortPoses = new Map<String, BlueprintPose>();
-    final portsByBodyId = new Map<String, Map<String, BlueprintPose>>();
+    final proxyBoxByHash = Map<String, AssemblyProxyBox>();
+    final compiledBoundsByOccId = Map<String, AssemblyProxyBox>();
+    final resolvedPortPoses = Map<String, BlueprintPose>();
+    final portsByBodyId = Map<String, Map<String, BlueprintPose>>();
 
     for (occ in assembly.resolved) {
       final compiled = compiledOf(occ.id);
@@ -52,13 +52,13 @@ class BlueprintMjcfExport {
         final dx = Math.max(MIN_PROXY_THICKNESS_MM, high.get_x() - low.get_x());
         final dy = Math.max(MIN_PROXY_THICKNESS_MM, high.get_y() - low.get_y());
         final dz = Math.max(MIN_PROXY_THICKNESS_MM, high.get_z() - low.get_z());
-        proxyBox = new AssemblyProxyBox(Length.mm(cx).toM(), Length.mm(cy).toM(), Length.mm(cz).toM(),
+        proxyBox = AssemblyProxyBox(Length.mm(cx).toM(), Length.mm(cy).toM(), Length.mm(cz).toM(),
           Length.mm(dx * 0.5).toM(), Length.mm(dy * 0.5).toM(), Length.mm(dz * 0.5).toM());
         proxyBoxByHash.set(compiled.blueprintHash, proxyBox);
       }
       compiledBoundsByOccId.set(occ.id, proxyBox);
 
-      final bodyPorts = new Map<String, BlueprintPose>();
+      final bodyPorts = Map<String, BlueprintPose>();
       for (portName => resolvedPort in compiled.ports) {
         resolvedPortPoses.set('${occ.id}.$portName', resolvedPort.pose);
         bodyPorts.set(portName, resolvedPort.pose);

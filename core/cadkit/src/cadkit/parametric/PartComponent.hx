@@ -45,7 +45,7 @@ class PartComponent {
 
     final exportedParams:Array<PartInterfaceParam> = [];
     final exportedParamIds:Array<String> = [];
-    final seenNames = new Map<String, Bool>();
+    final seenNames = Map<String, Bool>();
 
     for (p in basePart.param) {
       if (!p.export) continue;
@@ -82,8 +82,8 @@ class PartComponent {
     final ctx = Units.metricMm();
     var current = try DocumentHxonSchema.open(source, ctx);
 
-    final selectedKeys = new Map<String, Bool>();
-    final selectedNames = new Map<String, Bool>();
+    final selectedKeys = Map<String, Bool>();
+    final selectedNames = Map<String, Bool>();
     for (rawKey in exportedParamIds) {
       final trimmed = rawKey.trim();
       if (trimmed == "") return Err("Exported parameter ID must not be empty");

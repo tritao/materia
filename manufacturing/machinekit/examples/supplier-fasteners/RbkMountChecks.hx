@@ -21,29 +21,33 @@ class RbkMountChecks {
     if (!ok) throw message;
   }
   static function overlap(shape:Part, probe:Part):Float {
-    var common = shape.shape.common(probe.shape);
-    var volume = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0.0 : common.volume();
+    final common = shape.shape.common(probe.shape);
+    final volume = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0.0 : common.volume();
     common.close();
     probe.close();
     return volume;
   }
   static function vertical(radius:Float, x:Float, z:Float, height:Float):Part {
-    return machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), radius,
+    return machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(Vector(x, 0, z), Vector.Y(), radius,
       -0.1, height));
   }
   public static function main():Void {
     var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) root = std.fs.Files.workingDirectory().toString();
-    var dir = root + "/build/suppliers/vallder/";
+    final dir = root + "/build/suppliers/vallder/";
     machinekit.catalog.SupplierLibraries.setVallderDirectory(dir);
-    var registry = MachineKitComponents.defaultRegistry();
-    var persistenceOnly = std.process.Environment.arguments().contains("--persistence-only");
+    final registry = MachineKitComponents.defaultRegistry();
+    final persistenceOnly = std.process.Environment.arguments().contains("--persistence-only");
     check(registry.has(MotorMount.recipeType().id), "Motor-mount recipe is registered");
-    var report:Array<JsonValue> = [], assembly = new MachineAssembly(), failures = 0, index = 0;
+    final report:Array<JsonValue> = [];
+    final assembly = MachineAssembly();
+    var failures = 0;
+    var index = 0;
     for (model in MotorMount.rbkModels()) {
-      var mount = MotorMount.of(model, null, "vallder"), meta = mount.spec;
+      final mount = MotorMount.of(model, null, "vallder");
+      final meta = mount.spec;
       if (persistenceOnly) {
-        var normalized = mount.geometry();
+        final normalized = mount.geometry();
         check(shaftAxisMatches(normalized, meta), "Shaft datum matches the CAD bearing bore axis");
         normalized.close();
         assembly.addComponent("mount-" + model, mount, AssemblyFrames.translation(index * 180, 0, 0));
@@ -52,16 +56,18 @@ class RbkMountChecks {
         index++;
         continue;
       }
-      var shape = mount.geometry();
+      final shape = mount.geometry();
       check(shaftAxisMatches(shape, meta), "Shaft datum matches the CAD bearing bore axis");
-      var bounds = shape.shape.bounds();
+      final bounds = shape.shape.bounds();
       check(shape.valid(), "Normalized RBK topology is valid");
-      var motorFace = false, baseFace = false;
-      var verticalCircles:Array<EdgeCircle> = [];
+      var motorFace = false;
+      var baseFace = false;
+      final verticalCircles:Array<EdgeCircle> = [];
       for (i in 0...shape.shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-        var edge = shape.shape.subshape(CadKit.ShapeKind.Edge, i);
+        final edge = shape.shape.subshape(CadKit.ShapeKind.Edge, i);
         if (edge.curveKind() == CadKit.CurveKind.Circle) {
-          var axis = edge.edgeAxis(), origin = axis.get_origin();
+          final axis = edge.edgeAxis();
+          final origin = axis.get_origin();
           if (Math.abs(axis.get_direction().get_y()) > 0.999) {
             verticalCircles.push({
               x: origin.get_x(),
@@ -74,9 +80,10 @@ class RbkMountChecks {
         edge.close();
       }
       for (i in 0...shape.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-        var face = shape.shape.subshape(CadKit.ShapeKind.Face, i);
+        final face = shape.shape.subshape(CadKit.ShapeKind.Face, i);
         if (face.surfaceKind() == CadKit.SurfaceKind.Plane && face.faceArea() > 500) {
-          var centre = face.center(), normal = face.faceNormal();
+          final centre = face.center();
+          final normal = face.faceNormal();
           if (Math.abs(centre.get_z()) < 0.001 && normal.get_z() < -0.999) motorFace = true;
           if (Math.abs(centre.get_y()) < 0.001 && normal.get_y() < -0.999) baseFace = true;
         }
@@ -84,11 +91,11 @@ class RbkMountChecks {
       }
       check(motorFace && baseFace, "Connector datum planes match CAD faces");
       check(Math.abs(bounds.get_min().get_y() + mount.underhang) < 0.001, "Flange underhang is explicit");
-      var holes = meta.baseHoles;
+      final holes = meta.baseHoles;
       for (i in 0...holes.length) {
-        var hole = holes[i],
-          volume = overlap(shape,
-            vertical(hole.diameter / 2 - 0.15, hole.x, hole.z, bounds.get_max().get_y() + 1));
+        final hole = holes[i];
+        final volume = overlap(shape,
+          vertical(hole.diameter / 2 - 0.15, hole.x, hole.z, bounds.get_max().get_y() + 1));
         check(circleAt(verticalCircles, hole.x, hole.z, hole.diameter / 2),
           "Base datum matches an actual CAD bore edge");
         if (hole.counterboreDiameter != null) {
@@ -105,11 +112,11 @@ class RbkMountChecks {
         }));
         if (volume > 0.0001) failures++;
       }
-      var extra = meta.auxiliaryHoles;
+      final extra = meta.auxiliaryHoles;
       for (i in 0...extra.length) {
-        var h = extra[i],
-          volume = overlap(shape,
-            vertical(h.diameter / 2 - 0.15, h.x, h.z, bounds.get_max().get_y() + 1));
+        final h = extra[i];
+        final volume = overlap(shape,
+          vertical(h.diameter / 2 - 0.15, h.x, h.z, bounds.get_max().get_y() + 1));
         check(circleAt(verticalCircles, h.x, h.z, h.diameter / 2), "Auxiliary datum matches an actual CAD bore edge");
         report.push(CanonicalJson.toJsonValue({
           model: model,
@@ -120,37 +127,38 @@ class RbkMountChecks {
         }));
         if (volume > 0.0001) failures++;
       }
-      var positions = meta.motorBolts;
+      final positions = meta.motorBolts;
       for (i in 0...positions.length) {
-        var p = positions[i];
-        var bore = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ((meta.threadRootRadius ?? 0) - 0.1,
+        final p = positions[i];
+        final bore = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ((meta.threadRootRadius ?? 0) - 0.1,
           0.1, Math.min(8, meta.flange - 0.1), p.x, meta.shaftHeight + p.y));
-        var volume = overlap(shape, bore);
+        final volume = overlap(shape, bore);
         report.push(CanonicalJson.toJsonValue({model: model, feature: "motorBolt" + (i + 1),
           intersection_mm3: volume}));
         if (volume > 0.0001) failures++;
       }
-      var pilot = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(mount.pilotDiameter / 2 - 0.1, 0.1,
+      final pilot = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(mount.pilotDiameter / 2 - 0.1, 0.1,
         1.5, 0, mount.shaftHeight));
-      var pilotVolume = overlap(shape, pilot);
+      final pilotVolume = overlap(shape, pilot);
       report.push(CanonicalJson.toJsonValue({model: model, feature: "pilot", intersection_mm3: pilotVolume}));
       if (pilotVolume > 0.0001) failures++;
-      var motor = NemaStepper.frame(model.endsWith("57") ? 23 : 34);
-      var rawMotor = motor.geometry(), placedMotor = rawMotor.translated(new Vector(0, mount.shaftHeight, 0));
+      final motor = NemaStepper.frame(model.endsWith("57") ? 23 : 34);
+      final rawMotor = motor.geometry();
+      final placedMotor = rawMotor.translated(Vector(0, mount.shaftHeight, 0));
       rawMotor.close();
-      var motorVolume = overlap(shape, placedMotor);
+      final motorVolume = overlap(shape, placedMotor);
       report.push(CanonicalJson.toJsonValue({model: model, feature: "motor-envelope", intersection_mm3: motorVolume}));
       if (motorVolume > 0.001) failures++;
-      var base = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-60, 60, -6, 0, meta.flange + 1,
+      final base = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-60, 60, -6, 0, meta.flange + 1,
         meta.flange + 131));
-      var baseVolume = overlap(shape, base);
+      final baseVolume = overlap(shape, base);
       report.push(CanonicalJson.toJsonValue({model: model, feature: "relieved-base", intersection_mm3: baseVolume}));
       if (baseVolume > 0.001) failures++;
       assembly.addComponent("mount-" + model, mount, AssemblyFrames.translation(index * 180, 0, 0));
       assembly.addComponent("motor-" + model, motor);
       assembly.addMate("motor-mate-" + model, "fixed", "mount-" + model, "motor", "motor-" + model, "mountFace");
-      var geometry = shape.volume(),
-        roundtrip = registry.byId(MotorMount.recipeType().id).create(mount.values()).geometry();
+      final geometry = shape.volume();
+      final roundtrip = registry.byId(MotorMount.recipeType().id).create(mount.values()).geometry();
       check(roundtrip.valid() && Math.abs(roundtrip.volume() - geometry) < 0.001,
         "Pinned recipe recreates normalized geometry");
       roundtrip.close();
@@ -167,9 +175,12 @@ class RbkMountChecks {
         "  ")).unwrap();
     }
     check(failures == 0, "RBK hole/pilot/motor/base checks need review; see rbk-interface-checks.json");
-    var saved = assembly.encode(), loaded = MachineAssembly.decode(saved), poses = loaded.solvedPoses();
+    final saved = assembly.encode();
+    final loaded = MachineAssembly.decode(saved);
+    final poses = loaded.solvedPoses();
     for (model in MotorMount.rbkModels()) {
-      var mountPose = poses.get("mount-" + model), motorPose = poses.get("motor-" + model);
+      final mountPose = poses.get("mount-" + model);
+      final motorPose = poses.get("motor-" + model);
       check(mountPose != null && motorPose != null && Math.abs(motorPose.z - mountPose.z) < 0.000001
         && Math.abs(motorPose.y - mountPose.y - MotorMount.of(model).shaftHeight) < 0.000001,
         "Named motor connector solves at the face plane and correct shaft height");
@@ -181,11 +192,13 @@ class RbkMountChecks {
       }
     }
     check(!saved.contains(dir), "Saved RBK recipe has no absolute cache path");
-    var document = new Document(), original = MotorMount.of("RBK12-57", null, "vallder");
-    var instance = document.createInstance("RBK",
+    final document = Document();
+    final original = MotorMount.of("RBK12-57", null, "vallder");
+    final instance = document.createInstance("RBK",
       MachineKitDocuments.define(document, MotorMount.recipeType(), original.values()));
-    var volume = instance.shape().volume(), reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var editable = cast(reloaded.element(instance.id), cadkit.parametric.InstanceElement);
+    final volume = instance.shape().volume();
+    final reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
+    final editable = cast(reloaded.element(instance.id), cadkit.parametric.InstanceElement);
     check(Math.abs(editable.shape().volume() - volume) < 0.001, "RBK document reload preserves geometry");
     editable.setTypedOverride("model", "RBK15-57");
     check(Math.abs(editable.connector("motor").location.plane.origin.y - 28) < 0.000001
@@ -211,9 +224,10 @@ class RbkMountChecks {
   static function shaftAxisMatches(part:Part, meta:MotorMountSpec):Bool {
     var matched = false;
     for (i in 0...part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = part.shape.subshape(CadKit.ShapeKind.Face, i);
+      final face = part.shape.subshape(CadKit.ShapeKind.Face, i);
       if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
-        var axis = face.faceAxis(), origin = axis.get_origin();
+        final axis = face.faceAxis();
+        final origin = axis.get_origin();
         if (Math.abs(axis.get_radius() - meta.shaftBore / 2) < 0.001 && Math.abs(axis.get_direction().get_z()) > 0.999
           && Math.abs(origin.get_x()) < 0.001 && Math.abs(origin.get_y() - meta.shaftHeight) < 0.001) {
           matched = true;

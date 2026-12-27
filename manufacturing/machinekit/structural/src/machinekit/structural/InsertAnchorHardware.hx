@@ -19,40 +19,41 @@ private class HoleClearanceFailure extends Exception {
 @:allow(machinekit.structural.InsertAnchorCadReview)
 @:allow(machinekit.structural.InsertAnchorPatternSolver)
 class InsertAnchorHardware {
-  static final holeClearance = new machinekit.cache.Memo<Null<String>>("anchor-hole-clearance", 512);
+  static final holeClearance = machinekit.cache.Memo<Null<String>>("anchor-hole-clearance", 512);
 
   static function backPattern(source:CastInsert,
       thread:cadkit.threads.ThreadSpec,
       rules:InsertAnchorRules,
       points:Array<InsertBackAnchorChoice>):CastInsert {
-    var spec = source.insertSpec();
+    final spec = source.insertSpec();
     switch spec.anchorage {
       case Undeclared:
       default:
         throw "Source anchorage is already declared";
     }
-    var manufacturing = switch spec.origin {
+    final manufacturing = switch spec.origin {
       case Fabricated(plan):
         plan;
       case Catalogue(_):
         throw "A catalogue insert cannot acquire fabricated back holes";
     };
-    var steel = switch materia.casting.InsertFinishing.assess(spec.body, spec.interfaces) {
+    final steel = switch materia.casting.InsertFinishing.assess(spec.body, spec.interfaces) {
       case Resolved(result):
         result;
       case Invalid(reason), Unsupported(reason):
         throw "Resolve source anchor stock before authoring back holes: " + reason;
     };
-    var stock = materia.casting.InsertFinishing.box(steel);
+    final stock = materia.casting.InsertFinishing.box(steel);
     if (stock == null) throw "Unsupported non-box source back-hole pattern";
-    var choice = InsertHoles.metricThread(thread), anchors:Array<InsertAnchorChoice> = [];
+    final choice = InsertHoles.metricThread(thread);
+    final anchors:Array<InsertAnchorChoice> = [];
     for (point in points) {
       materia.casting.CastingFeatureCodec.identifier(point.id);
       if (!Math.isFinite(point.xMm + point.yMm)) throw "Anchor coordinates must be finite: " + point.id;
       if (spec.holes.any(hole -> hole.id == point.id)) throw "Duplicate source anchor hole: " + point.id;
-      var baseHole = InsertHoles.records(InsertHoles.tappedBlind(choice, stock.height,
+      final baseHole = InsertHoles.records(InsertHoles.tappedBlind(choice, stock.height,
         source.insertMaterial().grade))[0];
-      var hole:materia.casting.InsertHole = {
+      final hole:materia.casting.InsertHole = {
         id: point.id,
         frame: F.translation(point.xMm, point.yMm, stock.z),
         diameter: baseHole.diameter,
@@ -80,12 +81,13 @@ class InsertAnchorHardware {
         locking: point.locking
       });
     }
-    var selected = choose(spec, rules, anchors), values = source.values().copy();
+    final selected = choose(spec, rules, anchors);
+    final values = source.values().copy();
     values.setToken("holes", InsertHoles.fromNeutral(spec.holes)).setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin)))
       .setToken("anchorage",
       materia.project.CanonicalJson.write(C.record(selected)));
-    return new CastInsert(values);
+    return CastInsert(values);
   }
 
   static function demand(spec:InsertSpec,
@@ -93,10 +95,10 @@ class InsertAnchorHardware {
       factor:Float,
       liftingShareN:Float,
       anchorHoleIds:Array<String>):InsertAnchorDemand {
-    var occupied = C.occupiedHoleIds(spec.anchorage).concat(anchorHoleIds);
-    var loads:Array<{holeId:String, preloadN:Float}> = [];
+    final occupied = C.occupiedHoleIds(spec.anchorage).concat(anchorHoleIds);
+    final loads:Array<{holeId:String, preloadN:Float}> = [];
     for (hole in spec.holes) {
-      var thread = hole.thread;
+      final thread = hole.thread;
       if (thread != null && !occupied.contains(hole.id)) {
         loads.push({
           holeId: hole.id,
@@ -116,16 +118,16 @@ class InsertAnchorHardware {
 
   static function choose(spec:InsertSpec,
       rules:InsertAnchorRules, choices:Array<InsertAnchorChoice>):InsertAnchorage {
-    var anchors:Array<InsertBoltAnchor> = [];
+    final anchors:Array<InsertBoltAnchor> = [];
     for (choice in choices) {
-      var holes = spec.holes.filter(hole -> hole.id == choice.holeId);
+      final holes = spec.holes.filter(hole -> hole.id == choice.holeId);
       if (holes.length != 1
         || holes[0].thread == null) {
         throw "Anchor choice requires a declared source tap: " + choice.id;
       }
-      var thread = holes[0].thread;
+      final thread = holes[0].thread;
       if (thread == null) throw "Missing source anchor thread";
-      var screw = HexFlangeBolt.metric(thread.designation, choice.lengthMm, Steel88);
+      final screw = HexFlangeBolt.metric(thread.designation, choice.lengthMm, Steel88);
       anchors.push({
         id: choice.id,
         holeId: choice.holeId,
@@ -134,32 +136,33 @@ class InsertAnchorHardware {
         locking: choice.locking
       });
     }
-    var result = C.copy(Bolted(rules, anchors));
+    final result = C.copy(Bolted(rules, anchors));
     C.references(result, spec.body, spec.holes, spec.origin, spec.interfaces);
     return result;
   }
 
   static function components(spec:InsertSpec):Array<InsertAnchorComponent> {
-    var record = InsertSpecCodec.record(spec);
-    var source = InsertSpecCodec.snapshot(record), result:Array<InsertAnchorComponent> = [];
+    final record = InsertSpecCodec.record(spec);
+    final source = InsertSpecCodec.snapshot(record);
+    final result:Array<InsertAnchorComponent> = [];
     checkedHoleClearance(materia.project.CanonicalJson.write(record), source);
-    var holes = materia.casting.InsertStages.holes(source, materia.casting.InsertStages.InsertStage.BeforeCasting);
+    final holes = materia.casting.InsertStages.holes(source, materia.casting.InsertStages.InsertStage.BeforeCasting);
     if (source.anchorage is Bolted(_, anchors)) {
       for (anchor in anchors) {
-        var matches = holes.filter(hole -> hole.id == anchor.holeId);
+        final matches = holes.filter(hole -> hole.id == anchor.holeId);
         if (matches.length != 1) throw "Missing physical pre-cast anchor hole: " + anchor.id;
-        var hole = matches[0],
-          service = source.holes.filter(h -> h.id == anchor.holeId)[0],
-          bearing = C.bearingFrame(service,
-            anchor);
-        var screw = HexFlangeBolt.metric(anchor.screw.thread.designation, anchor.screw.lengthMm, Steel88);
+        final hole = matches[0];
+        final service = source.holes.filter(h -> h.id == anchor.holeId)[0];
+        final bearing = C.bearingFrame(service,
+          anchor);
+        final screw = HexFlangeBolt.metric(anchor.screw.thread.designation, anchor.screw.lengthMm, Steel88);
         if (!sameScrew(screwRecord(screw),
           anchor.screw)) {
           throw "Anchor hardware differs from selected standard components: " + anchor.id;
         }
-        var headInRaw = F.compose(F.inverse(hole.frame), bearing);
+        final headInRaw = F.compose(F.inverse(hole.frame), bearing);
         if (headInRaw.z > 1e-8) throw "Anchor flange intersects pre-cast steel: " + anchor.id;
-        var failures = materia.casting.ThreadedFastenerFit.checkIntervals(service,
+        final failures = materia.casting.ThreadedFastenerFit.checkIntervals(service,
           service.frame,
           {shankLength: anchor.screw.lengthMm, threadedLength: anchor.screw.threadedLengthMm, bearingFrame: bearing},
           anchor.id).concat(materia.casting.ThreadedFastenerFit.checkIntervals(hole,
@@ -186,7 +189,7 @@ class InsertAnchorHardware {
       b:materia.casting.InsertHole):Float return InsertAnchorSelection.requiredHoleLigament(a, b);
 
   static function checkedHoleClearance(key:String, spec:InsertSpec):Void {
-    var reason = holeClearance.get(key, () -> {
+    final reason = holeClearance.get(key, () -> {
       try {
         checkHoleClearance(spec);
         return null;
@@ -198,14 +201,14 @@ class InsertAnchorHardware {
   }
 
   static function checkHoleClearance(spec:InsertSpec):Void {
-    var occupied = C.occupiedHoleIds(spec.anchorage);
+    final occupied = C.occupiedHoleIds(spec.anchorage);
     if (occupied.length == 0) return;
-    var shapes:Map<String, Part> = [];
+    final shapes:Map<String, Part> = [];
     @:borrowed function envelope(hole:materia.casting.InsertHole):Part {
-      var cached = shapes.get(hole.id);
+      final cached = shapes.get(hole.id);
       if (cached != null) return cached;
-      var shape = machinekit.component.PartRecordings.evaluate(b -> {
-        var features:Array<cadkit.parametric.Feature> = [];
+      final shape = machinekit.component.PartRecordings.evaluate(b -> {
+        final features:Array<cadkit.parametric.Feature> = [];
         function add(radius:Float, from:Float, to:Float):Void
           features.push(b.placeFrame(b.cylinderZ(radius, from, to), hole.frame));
         add((hole.thread?.majorDiameter ?? hole.diameter) / 2, 0, hole.depth);
@@ -220,23 +223,27 @@ class InsertAnchorHardware {
       for (shape in shapes) shape.close();
     }
     for (id in occupied) {
-      var hole = spec.holes.filter(candidate -> candidate.id == id)[0];
+      final hole = spec.holes.filter(candidate -> candidate.id == id)[0];
       for (other in spec.holes) {
         if (other.id != id) {
-          var minimum = requiredHoleLigament(hole, other);
-          var first = envelope(hole), second = envelope(other);
-          var firstBounds = first.shape.bounds(), secondBounds = second.shape.bounds();
-          var a = firstBounds.get_min(), b = firstBounds.get_max();
-          var c = secondBounds.get_min(), d = secondBounds.get_max();
-          var dx = Math.max(0, Math.max(a.get_x() - d.get_x(), c.get_x() - b.get_x()));
-          var dy = Math.max(0, Math.max(a.get_y() - d.get_y(), c.get_y() - b.get_y()));
-          var dz = Math.max(0, Math.max(a.get_z() - d.get_z(), c.get_z() - b.get_z()));
+          final minimum = requiredHoleLigament(hole, other);
+          final first = envelope(hole);
+          final second = envelope(other);
+          final firstBounds = first.shape.bounds();
+          final secondBounds = second.shape.bounds();
+          final a = firstBounds.get_min();
+          final b = firstBounds.get_max();
+          final c = secondBounds.get_min();
+          final d = secondBounds.get_max();
+          final dx = Math.max(0, Math.max(a.get_x() - d.get_x(), c.get_x() - b.get_x()));
+          final dy = Math.max(0, Math.max(a.get_y() - d.get_y(), c.get_y() - b.get_y()));
+          final dz = Math.max(0, Math.max(a.get_z() - d.get_z(), c.get_z() - b.get_z()));
           // Box distance is a lower bound: only definitely separated holes
           // bypass the exact solid distance, including rotated bore spans.
           if (Math.sqrt(dx * dx + dy * dy + dz * dz) >= minimum) continue;
-          var measured = first.distance(second);
+          final measured = first.distance(second);
           if (measured + 1e-7 < minimum) {
-            throw new HoleClearanceFailure("Anchor "
+            throw HoleClearanceFailure("Anchor "
               + id + ": source hole " + other.id + " clearance " + measured + " mm; requires " + minimum + " mm");
           }
         }
@@ -245,7 +252,8 @@ class InsertAnchorHardware {
   }
 
   static function sameScrew(a:InsertAnchorScrew, b:InsertAnchorScrew):Bool {
-    var x = a.thread, y = b.thread;
+    final x = a.thread;
+    final y = b.thread;
     return a.partNumber == b.partNumber && a.lengthMm == b.lengthMm && a.threadedLengthMm == b.threadedLengthMm
       && a.headHeightMm == b.headHeightMm && a.headAcrossFlatsMm == b.headAcrossFlatsMm
       && a.flangeDiameterMm == b.flangeDiameterMm && a.flangeThicknessMm == b.flangeThicknessMm
@@ -273,13 +281,13 @@ class InsertAnchorHardware {
   static function minimumClearancePadSide(diameter:Float,
       thickness:Float,
       material:materia.casting.InsertMaterial):Float {
-    var central = machinekit.design.ThreadedHolePolicy.clearance(diameter);
+    final central = machinekit.design.ThreadedHolePolicy.clearance(diameter);
     for (size in availableSizes()) {
       var hole:materia.casting.InsertHole;
       try hole = holeForStock(size, thickness, material) catch (_:Exception) continue;
-      var nominal = HexFlangeBolt.catalog().get(size);
-      var edge = Math.max(hole.limits.minWall + nominal.diameter / 2, nominal.flangeDiameter / 2);
-      var separation = diameter / 2 + nominal.diameter / 2 + Math.max(central.minWall, hole.limits.minWall);
+      final nominal = HexFlangeBolt.catalog().get(size);
+      final edge = Math.max(hole.limits.minWall + nominal.diameter / 2, nominal.flangeDiameter / 2);
+      final separation = diameter / 2 + nominal.diameter / 2 + Math.max(central.minWall, hole.limits.minWall);
       return Math.max(diameter + 2 * central.minWall, 2 * (edge + separation / Math.sqrt(2)));
     }
     throw "No standard blind anchor thread fits the clearance-pad thickness";
@@ -292,21 +300,21 @@ class InsertAnchorHardware {
         x:Float,
         y:Float
       } {
-    var sized = InsertAnchorPatternSolver.derive(id, source, rule, FootprintOnly, liftingShareN).insertSpec();
-    var raw = switch materia.casting.InsertFinishing.assess(sized.body, sized.interfaces) {
+    final sized = InsertAnchorPatternSolver.derive(id, source, rule, FootprintOnly, liftingShareN).insertSpec();
+    final raw = switch materia.casting.InsertFinishing.assess(sized.body, sized.interfaces) {
       case Resolved(result):
         result;
       case Invalid(reason), Unsupported(reason):
         throw [for (issue in reason) issue.message].join("; ");
     };
-    var stock = materia.casting.InsertFinishing.box(raw);
+    final stock = materia.casting.InsertFinishing.box(raw);
     if (stock == null) throw "Anchor outer land requires rectangular source steel: " + id;
     var landX = 0.0, landY = 0.0;
     switch sized.anchorage {
       case Bolted(rules, anchors):
         for (anchor in anchors) {
-          var hole = sized.holes.filter(h -> h.id == anchor.holeId)[0];
-          var margin = anchor.screw.flangeDiameterMm / 2 + rules.minimumCoverMm;
+          final hole = sized.holes.filter(h -> h.id == anchor.holeId)[0];
+          final margin = anchor.screw.flangeDiameterMm / 2 + rules.minimumCoverMm;
           landX = Math.max(landX,
             Math.max(stock.x - hole.frame.x + margin, hole.frame.x + margin - stock.x - stock.width));
           landY = Math.max(landY,
@@ -319,31 +327,32 @@ class InsertAnchorHardware {
   }
 
   static function availableSizes():Array<String> {
-    var catalog = HexFlangeBolt.catalog();
-    var sizes = catalog.designations().copy();
+    final catalog = HexFlangeBolt.catalog();
+    final sizes = catalog.designations().copy();
     sizes.sort((a, b) -> std.Comparison.compare(catalog.get(a).diameter, catalog.get(b).diameter));
     return sizes;
   }
 
   static function holeForStock(size:String,
       thickness:Float, material:materia.casting.InsertMaterial):materia.casting.InsertHole {
-    var nominal = HexFlangeBolt.catalog().get(size);
-    var thread = machinekit.standard.FastenerThreads.coarse(nominal.diameter).mating();
+    final nominal = HexFlangeBolt.catalog().get(size);
+    final thread = machinekit.standard.FastenerThreads.coarse(nominal.diameter).mating();
     return InsertHoles.records(InsertHoles.tappedBlind(InsertHoles.metricThread(thread), thickness, material))[0];
   }
 
   static function embeddedSolids(rows:Array<EmbeddedInsertAnchors>,
       screws:PosedParts):Array<machinekit.structural.BoxMaterialVolume.KeyedSolid> {
-    var result:Array<machinekit.structural.BoxMaterialVolume.KeyedSolid> = [];
+    final result:Array<machinekit.structural.BoxMaterialVolume.KeyedSolid> = [];
     for (row in rows) {
       var components:Array<InsertAnchorComponent>;
       try components = InsertAnchorHardware.components(row.spec) catch (error:Exception) throw "Insert "
         + row.owner + ": " + '$error';
       for (hardware in components) {
-        var pose = F.compose(row.pose, hardware.pose), screw = hardware.part;
+        final pose = F.compose(row.pose, hardware.pose);
+        final screw = hardware.part;
         result.push({key: "anchor|" + screw.geometryKey() + "|" + materia.project.CanonicalJson.write(pose),
           build: () -> {
-            var occupancy = screws.posed(screw, pose);
+            final occupancy = screws.posed(screw, pose);
             occupancy.shape.setThreadedFaces([]);
             return occupancy;
           }
@@ -354,7 +363,8 @@ class InsertAnchorHardware {
   }
 
   static function embeddedParts(rows:Array<EmbeddedInsertAnchors>):Array<Part> {
-    var result:Array<Part> = [], cache = new PosedParts();
+    final result:Array<Part> = [];
+    final cache = PosedParts();
     try {
       for (row in rows) {
         var components:Array<InsertAnchorComponent>;
@@ -362,7 +372,7 @@ class InsertAnchorHardware {
           + row.owner + ": " + '$error';
         for (hardware in components) {
           // Named by the insert and its role, so every anchor's faces are told apart on the casting.
-          var posed = cache.posed(hardware.part, F.compose(row.pose, hardware.pose));
+          final posed = cache.posed(hardware.part, F.compose(row.pose, hardware.pose));
           var occupancy:Part;
           {
             defer posed.close();

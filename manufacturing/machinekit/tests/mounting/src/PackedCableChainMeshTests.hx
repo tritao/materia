@@ -10,25 +10,36 @@ class PackedCableChainMeshTests {
   }
   static function near(a:Float, b:Float, s:String):Void check(Math.abs(a - b) < 1e-4, s + ": " + a + " vs " + b);
   public static function main():Void {
-    var chain = new CableChain(), mesh = new PackedCableChainMesh(), positions = mesh.positions, normals = mesh.normals;
+    final chain = CableChain();
+    final mesh = PackedCableChainMesh();
+    final positions = mesh.positions;
+    final normals = mesh.normals;
     for (position in [0.0, 1.0, 700.0, 1400.0, 2100.0, 2799.0, 2800.0]) {
       mesh.update(chain, position, 1, [0.0, 0.0, 0.0]);
       check(mesh.positions == positions && mesh.normals == normals, "vertex and normal storage reused");
       var volume = 0.0;
       for (i in 0...(mesh.indexCount / 3).toInt()) {
-        var a = mesh.indices.getInt32(i * 12) * 12,
-          b = mesh.indices.getInt32(i * 12 + 4) * 12,
-          c = mesh.indices.getInt32(i * 12 + 8) * 12;
-        var ax = positions.getFloat(a), ay = positions.getFloat(a + 4), az = positions.getFloat(a + 8);
-        var bx = positions.getFloat(b), by = positions.getFloat(b + 4), bz = positions.getFloat(b + 8);
-        var cx = positions.getFloat(c), cy = positions.getFloat(c + 4), cz = positions.getFloat(c + 8);
+        final a = mesh.indices.getInt32(i * 12) * 12;
+        final b = mesh.indices.getInt32(i * 12 + 4) * 12;
+        final c = mesh.indices.getInt32(i * 12 + 8) * 12;
+        final ax = positions.getFloat(a);
+        final ay = positions.getFloat(a + 4);
+        final az = positions.getFloat(a + 8);
+        final bx = positions.getFloat(b);
+        final by = positions.getFloat(b + 4);
+        final bz = positions.getFloat(b + 8);
+        final cx = positions.getFloat(c);
+        final cy = positions.getFloat(c + 4);
+        final cz = positions.getFloat(c + 8);
         volume += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6;
       }
       check(volume > 0, "closed hollow mesh has outward winding");
-      var body = chain.geometryAt(position);
+      final body = chain.geometryAt(position);
       {
         defer body.close();
-        var bounds = body.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
+        final bounds = body.shape.bounds();
+        final lo = bounds.get_min();
+        final hi = bounds.get_max();
         near(mesh.minimum[0], lo.get_x(), "native X min");
         near(mesh.maximum[0], hi.get_x(), "native X max");
         near(mesh.minimum[1], lo.get_y(), "native Y min");
@@ -38,10 +49,11 @@ class PackedCableChainMeshTests {
         // 32 chordal bend facets approximate the native loft; account for that discretization.
         check(Math.abs(volume / body.volume() - 1) < 0.015, "native hollow volume agrees within bend discretization");
       }
-      var path = chain.path(position), end = chain.movingFrame(position);
+      final path = chain.path(position);
+      final end = chain.movingFrame(position);
       near(path[path.length - 1].y, end.y, "moving centreline end follows source connector");
       near(path[path.length - 1].z, end.z, "moving centreline height follows source connector");
-      var frame = F.fromRotationMatrix(100, 200, 300, [0, 0, 1, 1, 0, 0, 0, 1, 0]);
+      final frame = F.fromRotationMatrix(100, 200, 300, [0, 0, 1, 1, 0, 0, 0, 1, 0]);
       mesh.update(chain, position, 0.001, [0.1, 0.2, 0.3], frame);
       for (i in 0...mesh.vertexCount) {
         for (axis in 0...3) {
@@ -50,11 +62,11 @@ class PackedCableChainMeshTests {
         }
       }
     }
-    var routed = new machinekit.gantry.GantryCableChain(chain, "host", "carrier", "y");
-    var registry = machinekit.component.MachineKitComponents.standard();
-    var rebuilt = registry.byId(machinekit.gantry.GantryCableChain.recipeType().id).create(routed.values());
+    final routed = machinekit.gantry.GantryCableChain(chain, "host", "carrier", "y");
+    final registry = machinekit.component.MachineKitComponents.standard();
+    final rebuilt = registry.byId(machinekit.gantry.GantryCableChain.recipeType().id).create(routed.values());
     check((rebuilt is machinekit.gantry.GantryCableChain), "routed chain recipe survives reload");
-    var copy = cast(rebuilt, machinekit.gantry.GantryCableChain);
+    final copy = cast(rebuilt, machinekit.gantry.GantryCableChain);
     check(copy.fixedHost == "host" && copy.movingHost == "carrier" && copy.axis == "y",
       "end bindings survive recipe reload");
     println('PackedCableChainMeshTests: $checks assertions passed');

@@ -4,12 +4,8 @@ package cadkit.sketch;
 class SplineEnd {
   /** The index of the first control point the coefficients are for. */
   public final first:Int;
-  public final c1:Array<Float>;
-  public final c2:Array<Float>;
 
-  public function new(first:Int, c1:Array<Float>, c2:Array<Float>) {
+  public function new(first:Int, public final c1:Array<Float>, public final c2:Array<Float>) {
     this.first = first;
-    this.c1 = c1;
-    this.c2 = c2;
   }
 }

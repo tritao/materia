@@ -29,9 +29,9 @@ class MotorShaftBearings {
   public final shaft:SteppedShaft;
 
   public function new() {
-    plate = new MotorPlate(motor, PLATE_THICKNESS);
+    plate = MotorPlate(motor, PLATE_THICKNESS);
     screw = plate.mountScrew();
-    shaft = new SteppedShaft([
+    shaft = SteppedShaft([
       {diameter: bearing.bore, length: COLLAR_LENGTH},
       {diameter: 6, length: SHAFT_LENGTH - COLLAR_LENGTH}
     ],
@@ -41,13 +41,13 @@ class MotorShaftBearings {
   }
 
   public function assembly(?instances:Map<String, InstanceElement>):AssemblyModel {
-    var model = new AssemblyModel();
+    final model = AssemblyModel();
     if (instances == null) instances = [];
     add(model, "motor", motor, instances);
     add(model, "plate", plate, instances);
     model.mate("plate-mount", "fixed", "motor", "mountFace", "plate", "motor");
     for (i in 1...5) {
-      var id = 'screw$i';
+      final id = 'screw$i';
       add(model, id, screw, instances);
       model.mate('$id-seat', "fixed", "plate", 'bolt$i', id, "head");
     }
@@ -68,13 +68,13 @@ class MotorShaftBearings {
       id:String,
       component:MachineComponent,
       instances:Map<String, InstanceElement>):Void {
-    var instance = instances.get(id);
+    final instance = instances.get(id);
     if (instance == null) component.addTo(model, id);
     else MachineKitDocumentAssembly.add(model, id, instance);
   }
 
   public function bom():Bom {
-    var result = new Bom();
+    final result = Bom();
     result.addComponent(motor);
     result.addComponent(plate);
     result.addComponent(screw, 4);
@@ -87,7 +87,7 @@ class MotorShaftBearings {
 
   /** Instance id to component, for geometry generation by a preview or exporter. */
   public function components():Array<{id:String, component:MachineComponent}> {
-    var result:Array<{id:String, component:MachineComponent}> = [
+    final result:Array<{id:String, component:MachineComponent}> = [
       {id: "motor", component: motor},
       {id: "plate", component: plate},
       {id: "shaft", component: shaft},

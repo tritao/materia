@@ -7,6 +7,6 @@ class Patterns {
   /** `pattern` compiled; throws, naming it, when its syntax is wrong. */
   public static function compile(pattern:String):Regex return switch Regex.compile(pattern) {
     case Ok(regex): regex;
-    case Err(error): throw new Exception('Invalid pattern "$pattern": $error');
+    case Err(error): throw Exception('Invalid pattern "$pattern": $error');
   };
 }

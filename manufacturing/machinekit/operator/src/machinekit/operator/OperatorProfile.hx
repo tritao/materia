@@ -11,34 +11,32 @@ class OperatorProfile {
   public static inline final PENDANT_POSITIONS:Int = 11;
   public static inline final KEYS:Int = 3;
 
-  public final name:String;
   public final axes:Array<OperatorAxis>;
   /** Axis id at pendant position i + 1, or null when that position is unused. */
   public final pendantAxes:Array<Null<String>>;
   public final keys:Array<OperatorKey>;
   public final modes:Array<OperatorMode>;
-  public final hasSpindle:Bool;
   /** True when the machine has a powered door the operator can open and close from the pendant. */
   public final hasDoor:Bool;
   public final jogRules:Array<JogRule>;
 
-  public function new(name:String,
+  public function new(public final name:String,
       axes:Array<OperatorAxis>,
       pendantAxes:Array<Null<String>>,
       keys:Array<OperatorKey>,
       modes:Array<OperatorMode>,
-      hasSpindle:Bool,
+      public final hasSpindle:Bool,
       hasDoor:Bool,
       jogRules:Array<JogRule>) {
     requireId(name, "profile name");
     if (axes == null || axes.length == 0) throw "A profile needs at least one axis";
-    var ids:Array<String> = [];
+    final ids:Array<String> = [];
     for (axis in axes) {
       if (axis == null || ids.contains(axis.id)) throw "Axis ids must be unique";
       ids.push(axis.id);
     }
     if (pendantAxes == null || pendantAxes.length != PENDANT_POSITIONS) throw "The pendant axis map needs 11 positions";
-    var mapped:Array<String> = [];
+    final mapped:Array<String> = [];
     for (id in pendantAxes) {
       if (id == null) continue;
       if (!ids.contains(id)) throw 'Pendant position names unknown axis $id';
@@ -57,12 +55,10 @@ class OperatorProfile {
       if (rule == null) throw "Missing jog rule";
       if (!ids.contains(rule.axis)) throw 'Jog rule names unknown axis ${rule.axis}';
     }
-    this.name = name;
     this.axes = axes.copy();
     this.pendantAxes = pendantAxes.copy();
     this.keys = keys.copy();
     this.modes = modes.copy();
-    this.hasSpindle = hasSpindle;
     this.hasDoor = hasDoor;
     this.jogRules = jogRules.copy();
   }
@@ -77,14 +73,14 @@ class OperatorProfile {
   /** Label the pendant's OLED shows for a switch position 1 to 11, or "" when unused. */
   public function pendantLabel(position:Int):String {
     if (position < 1 || position > PENDANT_POSITIONS) throw "Pendant position out of range";
-    var id = pendantAxes[position - 1];
+    final id = pendantAxes[position - 1];
     return id == null ? "" : axis(id).label;
   }
 
   public static function requireId(value:String, what:String):Void {
     if (value == null || value == "") throw 'Invalid $what';
     for (c in value.codePoints()) {
-      var ok = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 46 || c == 95;
+      final ok = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 46 || c == 95;
       if (!ok) throw 'Invalid $what: lowercase letters, digits, - . _ only';
     }
   }

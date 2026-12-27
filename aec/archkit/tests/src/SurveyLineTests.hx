@@ -3,7 +3,7 @@ import archkit.Survey;
 import std.test.Expect;
 import terrainkit.Terrain;
 
-function measured(plan:Plan):Terrain return plan.building.terrain ?? throw new Exception("Missing survey");
+function measured(plan:Plan):Terrain return plan.building.terrain ?? throw Exception("Missing survey");
 
 function linePlan(text:String):Plan {
   return Survey.importText(Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap(), text).unwrap();
@@ -20,7 +20,7 @@ function linePlan(text:String):Plan {
   Expect.that(site.elevationAt(1000, 5500) != null);
   final level = terrainkit.Earthworks.create(site, [], 1000).unwrap();
   Expect.that(Math.abs(level.fillM3 - 64) < 1e-8);
-  final cut = new bimkit.core.Orthographic(plot.building, Cut(true, 5500));
+  final cut = bimkit.core.Orthographic(plot.building, Cut(true, 5500));
   Expect.that(cut.ground.length > 0 && !cut.ground.exists(s -> s.u > 3000 || s.endU > 3000));
   Expect.that(Survey.remove(plot, ids[0]).isErr());
   Expect.that(Survey.setPath(plot, 0, [ids[3], ids[6]]).isErr());
@@ -65,7 +65,9 @@ function linePlan(text:String):Plan {
   final again = measured(Plan.load(plan.binding.document.source).unwrap());
   Expect.equal(again.areaM2, site.areaM2);
   for (face in site.faces) {
-    final a = site.vertices[face.a], b = site.vertices[face.b], c = site.vertices[face.c];
+    final a = site.vertices[face.a];
+    final b = site.vertices[face.b];
+    final c = site.vertices[face.c];
     Expect.that((b.x - a.x) * (c.y - a.y) > (b.y - a.y) * (c.x - a.x));
   }
 }
@@ -109,7 +111,8 @@ function linePlan(text:String):Plan {
   final site = measured(second);
   Expect.equal(site.areaM2, 35.0);
   for (line in site.breaklines) {
-    final a = line[0], b = line[1];
+    final a = line[0];
+    final b = line[1];
     Expect.that(site.faces.exists(f -> [f.a, f.b, f.c].contains(a) && [f.a, f.b, f.c].contains(b)));
   }
   final clockwise = [points[0].id, points[40].id, points[47].id, points[7].id];
@@ -122,7 +125,7 @@ function linePlan(text:String):Plan {
   final building = Plan.load(Embed.text("../../examples/raft-foundation.hxon")).unwrap();
   final text = Embed.text("../../examples/mapped-survey.dxf");
   final data = archkit.SurveyImport.read(building, text, "/private/site.dxf").unwrap();
-  final layers = (data.drawing ?? throw new Exception("No DXF")).layers;
+  final layers = (data.drawing ?? throw Exception("No DXF")).layers;
   data.units = "cm";
   for (item in layers) {
     item.role = switch item.name {
@@ -316,7 +319,7 @@ function linePlan(text:String):Plan {
   final data = archkit.SurveyImport.read(plan, Embed.text("../../examples/land-controls.csv"), "check.csv",
     true).unwrap();
   data.refresh();
-  final report = data.check ?? throw new Exception(data.error);
+  final report = data.check ?? throw Exception(data.error);
   Expect.equal(report.covered, 3);
   Expect.equal(report.samples.length, 5);
   Expect.equal(report.worst, 1);
@@ -332,7 +335,7 @@ function linePlan(text:String):Plan {
   Expect.that(data.check == null && data.error != "");
   final gap = archkit.SurveyImport.read(plan, "5 5 100", "single.xyz", true).unwrap();
   gap.refresh();
-  final none = gap.check ?? throw new Exception(gap.error);
+  final none = gap.check ?? throw Exception(gap.error);
   Expect.that(none.maximum == null && none.meanAbsolute == null && none.worst == -1);
   Expect.that(archkit.SurveyImport.read(plan, "5 5 100", "single.xyz").isErr());
   final duplicate = archkit.SurveyImport.read(plan, "A 1 1 100\nB 1 1 101", "check.txt", true).unwrap();
@@ -346,7 +349,7 @@ function linePlan(text:String):Plan {
   final data = archkit.SurveyImport.read(moved, "north,id,z,east\n1000,P1,101975,2000", "check.csv", true).unwrap();
   data.units = "mm";
   data.refresh();
-  final report = data.check ?? throw new Exception(data.error);
+  final report = data.check ?? throw Exception(data.error);
   Expect.that(Math.abs((report.samples[0].delta ?? 0) - 25) < 1e-6);
   Expect.equal(report.samples[0].label, "P1");
 }

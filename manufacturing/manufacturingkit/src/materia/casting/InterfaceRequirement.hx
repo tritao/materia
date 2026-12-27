@@ -57,13 +57,13 @@ typedef InterfaceRequirement = {
  */
 class InterfaceRequirements {
   public static function snapshot(raw:std.json.JsonValue):Array<InterfaceRequirement> {
-    var rows = raw.asList();
+    final rows = raw.asList();
     if (rows == null) throw "Invalid interface requirement list";
     if (rows.length > 512) throw "Too many interface requirements";
-    var result:Array<InterfaceRequirement> = [];
-    var seen:Map<String, Bool> = [];
+    final result:Array<InterfaceRequirement> = [];
+    final seen:Map<String, Bool> = [];
     for (rowValue in rows) {
-      var row = CastingRecordCodec.requireObject(rowValue, "interface requirement");
+      final row = CastingRecordCodec.requireObject(rowValue, "interface requirement");
       CastingRecordCodec.jsonFields(row,
         [
           "id",
@@ -76,14 +76,14 @@ class InterfaceRequirements {
           "datumReference",
           "relationshipIds"
         ]);
-      var id = CastingRecordCodec.jsonString(row, "id");
+      final id = CastingRecordCodec.jsonString(row, "id");
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate interface requirement: " + id;
       seen.set(id, true);
-      var g = CastingRecordCodec.requireFieldObject(row, "geometry", "interface geometry");
+      final g = CastingRecordCodec.requireFieldObject(row, "geometry", "interface geometry");
       CastingRecordCodec.jsonFields(g, ["kind", "frame"]);
-      var frame = CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(g, "frame"));
-      var geometry:PrecisionGeometry = switch CastingRecordCodec.jsonString(g, "kind") {
+      final frame = CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(g, "frame"));
+      final geometry:PrecisionGeometry = switch CastingRecordCodec.jsonString(g, "kind") {
         case "plane":
           Plane(frame);
         case "line":
@@ -91,24 +91,24 @@ class InterfaceRequirements {
         default:
           throw "Unknown precision geometry: " + id;
       };
-      var route = readRoute(CastingRecordCodec.jsonString(row, "route"));
-      var finishes:Array<InterfaceFinish> = [];
+      final route = readRoute(CastingRecordCodec.jsonString(row, "route"));
+      final finishes:Array<InterfaceFinish> = [];
       for (value in CastingRecordCodec.jsonArray(row, "permittedFinishes")) {
-        var text = value.asText();
+        final text = value.asText();
         if (text == null) throw "Invalid permitted interface finish: " + id;
-        var finish = readFinish(text);
+        final finish = readFinish(text);
         if (finishes.contains(finish)) throw "Duplicate permitted interface finish: " + id;
         if (!permits(route, finish)) throw "Interface finish conflicts with its route: " + id;
         finishes.push(finish);
       }
       if (finishes.length == 0) throw "Interface requires permitted finishes: " + id;
       finishes.sort((a, b) -> std.Comparison.compare((a:String), (b:String)));
-      var allowance = CastingRecordCodec.jsonNumber(row, "allowanceMm");
-      var tolerance = CastingRecordCodec.jsonNumber(row, "positionToleranceMm");
+      final allowance = CastingRecordCodec.jsonNumber(row, "allowanceMm");
+      final tolerance = CastingRecordCodec.jsonNumber(row, "positionToleranceMm");
       if (!row.has("finishingProcessErrorMm"))
         throw "Missing finishing process error allocation: " + id;
-      var errRaw = CastingRecordCodec.jsonField(row, "finishingProcessErrorMm");
-      var error = CastingInput.CastingInputs.number(errRaw ?? std.json.JsonValue.Null);
+      final errRaw = CastingRecordCodec.jsonField(row, "finishingProcessErrorMm");
+      final error = CastingInput.CastingInputs.number(errRaw ?? std.json.JsonValue.Null);
       if (error is Known(value)) {
         if (value < 0) throw "Invalid finishing process error allocation: " + id;
       }
@@ -129,9 +129,9 @@ class InterfaceRequirements {
             throw "Assembly-adjusted reference requires line geometry: " + id;
           }
       }
-      var datum = CastingRecordCodec.jsonString(row, "datumReference");
+      final datum = CastingRecordCodec.jsonString(row, "datumReference");
       CastingFeatureCodec.identifier(datum);
-      var relationships = CastingRecordCodec.jsonIdentifiers(row, "relationshipIds");
+      final relationships = CastingRecordCodec.jsonIdentifiers(row, "relationshipIds");
       result.push({
         id: id,
         geometry: geometry,
@@ -152,7 +152,7 @@ class InterfaceRequirements {
     return rawRecords(copy(requirements));
 
   static function rawRecords(requirements:Array<InterfaceRequirement>):Array<std.json.JsonValue> {
-    var result:Array<std.json.JsonValue> = [];
+    final result:Array<std.json.JsonValue> = [];
     for (r in requirements) {
       result.push(materia.project.CanonicalJson.toJsonValue({
         id: r.id,

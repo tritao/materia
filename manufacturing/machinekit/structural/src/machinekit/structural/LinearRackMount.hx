@@ -49,19 +49,15 @@ typedef RackConnectionScreen = {
  * replication and source-hole derivation. Dimensions are engineering inputs.
  * Host face is explicit; this factory never guesses a side from a bounding box. */
 class LinearRackMount {
-  public final mount:RackMount;
-  public final members:Array<String>;
   public final receiverFrames:Array<AssemblyFrame>;
   public final connectionScreens:Array<RackConnectionScreen>;
-  function new(mount:RackMount, members:Array<String>, frames:Array<AssemblyFrame>,
+  function new(public final mount:RackMount, public final members:Array<String>, frames:Array<AssemblyFrame>,
       screens:Array<RackConnectionScreen>) {
-    this.mount = mount;
-    this.members = members;
     receiverFrames = frames;
     connectionScreens = screens;
   }
   static function hole(id:String, diameter:Float, depth:Float, frame:AssemblyFrame):InsertHole {
-    var h = InsertHoles.records(InsertHoles.through(diameter, depth))[0];
+    final h = InsertHoles.records(InsertHoles.through(diameter, depth))[0];
     return {
       id: id,
       frame: frame,
@@ -90,30 +86,33 @@ class LinearRackMount {
       hostFace:AssemblyFrame,
       serviceFace:AssemblyFrame):LinearRackMount {
     RackGeometry.relation(pinion, rack, 1);
-    var up = F.transformVector(hostFace, 0, 1, 0), wheel = RackGeometry.pinion(pinion);
-    var upArray = [up.x, up.y, up.z];
-    var backDistance = wheel.diameter / 2 + rack.section.spec.pitchHeightMm;
-    var datum = AxisBuilder.orient(pinionPose.x - backDistance * up.x,
+    final up = F.transformVector(hostFace, 0, 1, 0);
+    final wheel = RackGeometry.pinion(pinion);
+    final upArray = [up.x, up.y, up.z];
+    final backDistance = wheel.diameter / 2 + rack.section.spec.pitchHeightMm;
+    final datum = AxisBuilder.orient(pinionPose.x - backDistance * up.x,
       pinionPose.y - backDistance * up.y,
       pinionPose.z - backDistance * up.z,
       upArray,
       direction);
-    var tube = builder.component(tubeId) as? RectTubeMember
-      ?? throw new Exception("Rack cleats require an explicit RHS host");
-    var tubeDrilling = tube.drilling.copy(), padDrilling:Array<InsertHole> = [];
+    final tube = builder.component(tubeId) as? RectTubeMember
+      ?? throw Exception("Rack cleats require an explicit RHS host");
+    final tubeDrilling = tube.drilling.copy();
+    var padDrilling:Array<InsertHole> = [];
     var pad:Null<MachinedPlate> = null;
     if (host != tubeId) {
-      var hostPad = builder.component(host) as? MachinedPlate
-        ?? throw new Exception("Rack pad must be explicit plate stock");
+      final hostPad = builder.component(host) as? MachinedPlate
+        ?? throw Exception("Rack pad must be explicit plate stock");
       pad = hostPad;
       if (hostPad is MountDrilledPlate) padDrilling = hostPad.holes();
     }
-    var tentative = RackMesh.layout(axis, direction, pinion, pinionPose, datum, rack).pose;
-    var tubeInverse = F.inverse(builder.zeroPose(tubeId));
+    final tentative = RackMesh.layout(axis, direction, pinion, pinionPose, datum, rack).pose;
+    final tubeInverse = F.inverse(builder.zeroPose(tubeId));
     // The caller owns the accessible side: +Z points into the RHS and +Y
     // along its length. A service face is never inferred from a box.
-    var serviceLocal = F.compose(tubeInverse, serviceFace), serviceNormal = F.transformVector(serviceLocal, 0, 0, 1);
-    var serviceAlong = F.transformVector(serviceFace, 0, 1, 0);
+    final serviceLocal = F.compose(tubeInverse, serviceFace);
+    final serviceNormal = F.transformVector(serviceLocal, 0, 0, 1);
+    final serviceAlong = F.transformVector(serviceFace, 0, 1, 0);
     if (Math.abs(Math.abs(serviceLocal.x) - tube.profile.width / 2) > 1e-6
       || Math.abs(serviceLocal.y) > 1e-6 || Math.abs(serviceNormal.x + serviceLocal.x / (tube.profile.width / 2)) > 1e-6
       || Math.abs(serviceNormal.y) + Math.abs(serviceNormal.z) > 1e-6 || Math.abs(serviceAlong.x
@@ -121,31 +120,31 @@ class LinearRackMount {
       > 1e-6) {
       throw "Rack service face must be the declared neutral-height RHS side, inward and along travel";
     }
-    var first = F.transformPoint(F.compose(tubeInverse, tentative), 0, 0, 0);
-    var last = F.transformPoint(F.compose(tubeInverse, tentative), 0, 0, rack.length);
-    var tubeDirection = F.transformVector(tubeInverse, direction[0], direction[1], direction[2]);
+    final first = F.transformPoint(F.compose(tubeInverse, tentative), 0, 0, 0);
+    final last = F.transformPoint(F.compose(tubeInverse, tentative), 0, 0, rack.length);
+    final tubeDirection = F.transformVector(tubeInverse, direction[0], direction[1], direction[2]);
     if (Math.abs(tubeDirection.z - 1) > 1e-9) throw "Rack mount requires host length along positive axis travel";
     // Retain the conservative 29 mm host end margin of the prototype;
     // the outer base bolt is 12 mm inboard from each rack end. Service
     // entry is now at section centre on the declared side face.
-    var pitch = Math.PI * wheel.moduleSize;
-    var low = Math.ceil((17 - Math.min(first.z, last.z)) / pitch) * pitch;
-    var high = Math.floor((tube.length - 17 - Math.max(first.z, last.z)) / pitch) * pitch;
+    final pitch = Math.PI * wheel.moduleSize;
+    final low = Math.ceil((17 - Math.min(first.z, last.z)) / pitch) * pitch;
+    final high = Math.floor((tube.length - 17 - Math.max(first.z, last.z)) / pitch) * pitch;
     if (low > high) throw "Rack sections and end anchors cannot fit the declared tube";
-    var phaseOffset = Math.max(low, Math.min(0, high));
-    var placed = RackMesh.layout(axis, direction, pinion, pinionPose, datum, rack, phaseOffset).pose;
+    final phaseOffset = Math.max(low, Math.min(0, high));
+    final placed = RackMesh.layout(axis, direction, pinion, pinionPose, datum, rack, phaseOffset).pose;
     if (pad != null) {
-      var padInverse = F.inverse(builder.zeroPose(host));
-      var p0 = F.transformPoint(F.compose(padInverse, placed), 0, 0, 0),
-        p1 = F.transformPoint(F.compose(padInverse, placed),
-          0,
-          0,
-          rack.length);
+      final padInverse = F.inverse(builder.zeroPose(host));
+      final p0 = F.transformPoint(F.compose(padInverse, placed), 0, 0, 0);
+      final p1 = F.transformPoint(F.compose(padInverse, placed),
+        0,
+        0,
+        rack.length);
       // Extend only mounting stock, preserving its centre/height and every
       // rail datum. Frame tubes are not lengthened to accommodate racks.
-      var depth = 5 * Math.ceil(Math.max(pad.depth, 2 * (Math.max(Math.abs(p0.y), Math.abs(p1.y)) + 2)) / 5);
+      final depth = 5 * Math.ceil(Math.max(pad.depth, 2 * (Math.max(Math.abs(p0.y), Math.abs(p1.y)) + 2)) / 5);
       if (depth > pad.depth) {
-        var widened = new MachinedPlate(pad.drawingNumber,
+        final widened = MachinedPlate(pad.drawingNumber,
           "extended rail/rack datum pad",
           pad.width,
           depth,
@@ -154,30 +153,31 @@ class LinearRackMount {
         pad = widened;
       }
     }
-    var source = MountedElement.of(rack), length = rack.section.spec.lengthMm;
+    final source = MountedElement.of(rack);
+    final length = rack.section.spec.lengthMm;
     // Independent receivers must not butt into a tolerance-dependent
     // load path. The sourced racks retain their 500 mm joint pitch;
     // finished receiver stock stops 1 mm short at each end.
-    var receiverLength = length - 2;
+    final receiverLength = length - 2;
     if (rackId == null
       || rackId.trim() == "") {
       throw "Rack support requires the installed rack occurrence identity";
     }
     if (length != 500) throw "This five-cleat layout requires 500 mm source sections";
-    var washer = FlatWasher.metric("M6"),
-      members:Array<String> = [],
-      links:Array<RackContactLink> = [],
-      frames:Array<AssemblyFrame> = [],
-      screens:Array<RackConnectionScreen> = [];
-    var parents:Map<String, String> = [];
+    final washer = FlatWasher.metric("M6");
+    final members:Array<String> = [];
+    final links:Array<RackContactLink> = [];
+    final frames:Array<AssemblyFrame> = [];
+    final screens:Array<RackConnectionScreen> = [];
+    final parents:Map<String, String> = [];
     function attach(name:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
       builder.place(name, part, pose);
       members.push(name);
       parents.set(name, parent);
     }
-    var unknown =
+    final unknown =
       materia.casting.CastingInput.Unresolved("Transfer drill after alignment; measured fabrication error pending");
-    var allocation:machinekit.structural.InsertMountPattern.MountHoleErrorAllocation = {
+    final allocation:machinekit.structural.InsertMountPattern.MountHoleErrorAllocation = {
       placementOffsetMm: unknown,
       placementAngleRad: unknown,
       assemblyAdjustmentMm: unknown,
@@ -187,26 +187,27 @@ class LinearRackMount {
       requiredMarginMm: unknown
     };
     for (sectionIndex in 0...rack.count) {
-      var prefix = id + 'Section${sectionIndex+1}',
-        sectionPose = F.compose(placed,
-          F.translation(0, 0, sectionIndex * length));
-      var localRack = F.fromRotationMatrix(rack.section.spec.pitchHeightMm - rack.section.spec.holeHeightMm,
+      final prefix = id + 'Section${sectionIndex+1}';
+      final sectionPose = F.compose(placed,
+        F.translation(0, 0, sectionIndex * length));
+      final localRack = F.fromRotationMatrix(rack.section.spec.pitchHeightMm - rack.section.spec.holeHeightMm,
         length / 2,
         18 + 2 * washer.thickness + rack.section.spec.faceWidthMm,
         [0, 1, 0, 0, 0, -1, -1, 0, 0]);
-      var frame = F.compose(sectionPose, F.inverse(localRack));
+      final frame = F.compose(sectionPose, F.inverse(localRack));
       frames.push(frame);
-      var localRun = F.compose(F.inverse(frame), placed);
-      var sectionConnectors = source.connectors.filter(c -> c.name.startsWith('section${sectionIndex+1}-'));
+      final localRun = F.compose(F.inverse(frame), placed);
+      final sectionConnectors = source.connectors.filter(c -> c.name.startsWith('section${sectionIndex+1}-'));
       // Section translation is along the receiver's Y axis. Use the first
       // section frame for the common transverse height, avoiding cancellation
       // from a large along-axis translation in later sections.
-      var hostLocal = F.transformPoint(F.inverse(F.compose(placed, F.inverse(localRack))),
+      final hostLocal = F.transformPoint(F.inverse(F.compose(placed, F.inverse(localRack))),
         hostFace.x + 4 * up.x,
         hostFace.y + 4 * up.y,
         hostFace.z + 4 * up.z);
-      var baseX = hostLocal.x, cleatHeight = 13 - baseX;
-      var derived = MountHoleDerivation.derive({
+      final baseX = hostLocal.x;
+      final cleatHeight = 13 - baseX;
+      final derived = MountHoleDerivation.derive({
         x: -13.0,
         y: -receiverLength / 2,
         z: 0.0,
@@ -225,19 +226,20 @@ class LinearRackMount {
         source.bore.reference,
         [TransferAfterCasting],
         allocation);
-      var holes = derived.holes.copy(), anchors = [-220.0, -125.0, 0.0, 125.0, 220.0];
-      var locating:Array<{frame:AssemblyFrame, id:String}> = [];
+      final holes = derived.holes.copy();
+      final anchors = [-220.0, -125.0, 0.0, 125.0, 220.0];
+      final locating:Array<{frame:AssemblyFrame, id:String}> = [];
       if (rack.finishPinDiameter > 0) {
         for (pin in 1...3) {
-          var sourceConnector = 'section${sectionIndex+1}-pinPilot$pin';
-          var connector = F.compose(localRun, rack.connector(sourceConnector).frame);
-          var normal = F.transformVector(connector, 0, 1, 0);
+          final sourceConnector = 'section${sectionIndex+1}-pinPilot$pin';
+          final connector = F.compose(localRun, rack.connector(sourceConnector).frame);
+          final normal = F.transformVector(connector, 0, 1, 0);
           if (Math.abs(normal.x) + Math.abs(normal.y) > 1e-8
             || Math.abs(normal.z - 1) > 1e-8) {
             throw "Rack pilot is not normal to its receiver";
           }
-          var entry = F.fromRotationMatrix(connector.x, connector.y, 18, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
-          var h = hole('locating-' + sourceConnector, rack.finishPinDiameter, 11, entry);
+          final entry = F.fromRotationMatrix(connector.x, connector.y, 18, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
+          final h = hole('locating-' + sourceConnector, rack.finishPinDiameter, 11, entry);
           holes.push({
             id: h.id,
             frame: h.frame,
@@ -257,7 +259,7 @@ class LinearRackMount {
       }
       for (i in 0...anchors.length) {
         for (y in [-14.0, 14.0]) {
-          var h =
+          final h =
             InsertHoles.records(InsertHoles.tappedBlind(InsertHoles.metricThread(FastenerThreads.coarse(6).mating()),
             18))[0];
           holes.push({
@@ -280,7 +282,7 @@ class LinearRackMount {
       // It stays 5 mm below the rack back; only the push screws touch the
       // rack. It is not a fixed locating lip. No hidden nuts occupy the pad.
       for (y in derived.holes.map(h -> h.frame.y)) {
-        var h =
+        final h =
           InsertHoles.records(InsertHoles.tappedThrough(InsertHoles.metricThread(FastenerThreads.coarse(4).mating()),
           6))[0];
         holes.push({
@@ -303,49 +305,52 @@ class LinearRackMount {
       // finished steel between every pair of axial bores/major threads.
       for (a in 0...holes.length) {
         for (b in a + 1...holes.length) {
-          var holeA = holes[a],
-            second = holes[b],
-            fa = F.transformVector(holeA.frame, 0, 0, 1),
-            fb = F.transformVector(second.frame,
-              0,
-              0,
-              1);
+          final holeA = holes[a];
+          final second = holes[b];
+          final fa = F.transformVector(holeA.frame, 0, 0, 1);
+          final fb = F.transformVector(second.frame,
+            0,
+            0,
+            1);
           if (Math.abs(fa.z) < 0.999 || Math.abs(fb.z) < 0.999) continue;
-          var firstThread = holeA.thread, secondThread = second.thread;
-          var ra = (firstThread?.majorDiameter ?? holeA.diameter) / 2;
-          var rb = (secondThread?.majorDiameter ?? second.diameter) / 2;
+          final firstThread = holeA.thread;
+          final secondThread = second.thread;
+          final ra = (firstThread?.majorDiameter ?? holeA.diameter) / 2;
+          final rb = (secondThread?.majorDiameter ?? second.diameter) / 2;
           if (Math.sqrt(Math.pow(holeA.frame.x - second.frame.x, 2) + Math.pow(holeA.frame.y - second.frame.y,
             2)) < ra + rb + 4) {
             throw "Receiver bores violate the 4 mm net-ligament rule: " + holeA.id + " / " + second.id;
           }
         }
       }
-      var receiver = new LinearMountSteel(LinearMountSteel.receiver(26, receiverLength, 18,
+      final receiver = LinearMountSteel(LinearMountSteel.receiver(26, receiverLength, 18,
         derived).values().setNumber("flangeWidth",
         36.6).setNumber("flangeThickness",
         6).setToken("holes",
         InsertHoles.fromNeutral(holes)).setToken("partId", prefix + "Receiver"));
-      var receiverId = prefix + "Receiver";
+      final receiverId = prefix + "Receiver";
       attach(receiverId, receiver, frame, prefix + "Cleat1");
       // One side-wall window per section. Feed the covered cassettes
       // end-first, turn at the tube's neutral height, slide at most 220 mm
       // and lift with guide rods/magnet. Legs below the tube cannot block
       // this route; no underside socket windows are needed with cages.
-      var serviceCentre = F.transformPoint(F.inverse(serviceFace), frame.x, frame.y, frame.z);
-      var window = F.compose(tubeInverse, F.compose(serviceFace, F.translation(0, serviceCentre.y, 0)));
+      final serviceCentre = F.transformPoint(F.inverse(serviceFace), frame.x, frame.y, frame.z);
+      final window = F.compose(tubeInverse, F.compose(serviceFace, F.translation(0, serviceCentre.y, 0)));
       tubeDrilling.push(hole(prefix + "-cassette-entry", 24, tube.profile.wall, window));
       for (pin in locating) {
         // 6 h6 ground C45 pin; match-ream both parts to 6 H7 only after
         // push-screw adjustment and joint-gauge pitch setting. It is a
         // locating fit, not credited with carrying the cutting load.
-        var start = pin.frame, pinAxis = F.transformVector(start, 0, -1, 0);
-        var pinLength = 30.0, engagement = pinLength - rack.section.spec.faceWidthMm - 2 * washer.thickness;
+        final start = pin.frame;
+        final pinAxis = F.transformVector(start, 0, -1, 0);
+        final pinLength = 30.0;
+        final engagement = pinLength - rack.section.spec.faceWidthMm - 2 * washer.thickness;
         if (engagement < 6
           || engagement > 9) {
           throw "Rack locating pin lacks receiver engagement or blind-tip clearance";
         }
         attach(prefix + pin.id,
-          new machinekit.motion.SteppedShaft([{diameter: 6.0, length: pinLength}]),
+          machinekit.motion.SteppedShaft([{diameter: 6.0, length: pinLength}]),
           F.compose(frame,
           AxisBuilder.orient(start.x, start.y, start.z, [0.0, 1, 0], [pinAxis.x, pinAxis.y, pinAxis.z])),
           receiverId);
@@ -358,19 +363,20 @@ class LinearRackMount {
       }
       // x in this frame is radial up, z is outward from the receiver.
       for (i in 0...derived.holes.length) {
-        var h = derived.holes[i],
-          seat = F.compose(localRun,
-            F.compose(sectionConnectors[i].frame, F.translation(0, -source.bore.counterboreDepth, 0)));
-        var screw = MountServiceScrews.select(h.id,
+        final h = derived.holes[i];
+        final seat = F.compose(localRun,
+          F.compose(sectionConnectors[i].frame, F.translation(0, -source.bore.counterboreDepth, 0)));
+        final screw = MountServiceScrews.select(h.id,
           source,
           seat,
           InsertHoles.facet(holes, 26, receiverLength, 18).holes[i],
           h.frame,
           [20, 25, 30]);
-        var screwFrame = F.compose(frame, F.compose(seat, F.inverse(screw.connector("head").frame)));
+        final screwFrame = F.compose(frame, F.compose(seat, F.inverse(screw.connector("head").frame)));
         // Two sourced 1.6 mm washers retain the pitch/mesh plane while
         // opening the old 1.1 mm pinion-face clearance to 2.7 mm.
-        var spacer = prefix + 'Spacer${i+1}', inner = spacer + "Inner";
+        final spacer = prefix + 'Spacer${i+1}';
+        final inner = spacer + "Inner";
         attach(inner, washer, F.compose(frame, F.translation(h.frame.x, h.frame.y, 18)), receiverId);
         attach(spacer, washer, F.compose(frame, F.translation(h.frame.x, h.frame.y, 18 + washer.thickness)), inner);
         attach(prefix + 'RackBolt${i+1}', screw, screwFrame, receiverId);
@@ -379,19 +385,19 @@ class LinearRackMount {
         links.push({first: inner, second: receiverId});
       }
       for (i in 0...anchors.length) {
-        var localCleat = new LinearMountCleat(new ComponentValues().setNumber("height", cleatHeight).setToken("endBias",
+        final localCleat = LinearMountCleat(ComponentValues().setNumber("height", cleatHeight).setToken("endBias",
           i == 0 ? "front" : i == anchors.length - 1 ? "back" : "middle"));
-        var cleatId = prefix + 'Cleat${i+1}';
-        var screen = localCleat.connection(1000, 400, 400);
+        final cleatId = prefix + 'Cleat${i+1}';
+        final screen = localCleat.connection(1000, 400, 400);
         screens.push({id: cleatId, loadsN: {tangential: 1000, radial: 400, axial: 400}, result: screen});
         if (!screen.pass) throw "Rack cleat connection fails the stated envelope: " + cleatId;
-        var local = F.fromRotationMatrix(baseX, anchors[i], 0, [0, 0, 1, 0, 1, 0, -1, 0, 0]),
-          cleatFrame = F.compose(frame,
-            local);
+        final local = F.fromRotationMatrix(baseX, anchors[i], 0, [0, 0, 1, 0, 1, 0, -1, 0, 0]);
+        final cleatFrame = F.compose(frame,
+          local);
         attach(cleatId, localCleat, cleatFrame, cleatId + "Replication");
-        var layerId = cleatId + "Replication";
+        final layerId = cleatId + "Replication";
         attach(layerId,
-          new LinearMountReplication(new ComponentValues().setNumber("width",
+          LinearMountReplication(ComponentValues().setNumber("width",
           LinearMountCleat.BASE_WIDTH).setNumber("length",
           LinearMountCleat.BODY_LENGTH).setNumber("thickness",
           4)),
@@ -400,7 +406,7 @@ class LinearRackMount {
         links.push({first: receiverId, second: cleatId});
         links.push({first: cleatId, second: layerId});
         links.push({first: layerId, second: host});
-        var cleatElement = new MountedElement(localCleat,
+        final cleatElement = MountedElement(localCleat,
           [localCleat.connector("base--18"), localCleat.connector("base-18")],
           {
             diameter: 6.6,
@@ -409,14 +415,14 @@ class LinearRackMount {
             reference: "LinearMountCleat engineering drawing; recessed M6 base pair"
           },
           FastenerThreads.coarse(6).mating());
-        var cassette = LinearMountNutCassette.fromElement(cleatElement,
+        final cassette = LinearMountNutCassette.fromElement(cleatElement,
           F.translation(-LinearMountCleat.BOLT_X, 0, 0),
           58,
           18,
           true);
-        var underside = -(4 + (pad?.height ?? 0) + tube.profile.wall);
-        var cassetteFrame = F.compose(cleatFrame, F.translation(LinearMountCleat.BOLT_X, 0, underside - 10));
-        var cassetteId = cleatId + "NutCassette";
+        final underside = -(4 + (pad?.height ?? 0) + tube.profile.wall);
+        final cassetteFrame = F.compose(cleatFrame, F.translation(LinearMountCleat.BOLT_X, 0, underside - 10));
+        final cassetteId = cleatId + "NutCassette";
         attach(cassetteId, cassette, cassetteFrame, tubeId);
         attach(cassetteId + "Cover", cassette.cover(), F.compose(cassetteFrame, F.translation(0, 0, -2)), cassetteId);
         for (h in cassette.coverThreads()) {
@@ -431,10 +437,10 @@ class LinearRackMount {
           throw "Captive-nut cassette cannot be inserted and turned inside the host";
         }
         for (webIndex in 0...2) {
-          var y = webIndex == 0 ? -14.0 : 14.0;
-          var screw = SocketHeadCapScrew.metric("M6",
-            LinearMountCleat.WEB_BOLT_LENGTH, Steel109),
-            flat = FlatWasher.metric("M6");
+          final y = webIndex == 0 ? -14.0 : 14.0;
+          final screw = SocketHeadCapScrew.metric("M6",
+            LinearMountCleat.WEB_BOLT_LENGTH, Steel109);
+          final flat = FlatWasher.metric("M6");
           attach(cleatId + "WebWasher" + (webIndex + 1),
             flat,
             F.compose(cleatFrame,
@@ -446,14 +452,14 @@ class LinearRackMount {
             AxisBuilder.orient(LinearMountCleat.webBoltSeat(), y, cleatHeight - 10, [0.0, 1, 0], [1.0, 0, 0])),
             cleatId + "WebWasher" + (webIndex + 1));
         }
-        var layerHoles:Array<InsertHole> = [];
+        final layerHoles:Array<InsertHole> = [];
         for (baseIndex in 0...2) {
-          var y = baseIndex == 0 ? -18.0 : 18.0;
-          var boltId = cleatId + "BaseBolt" + (baseIndex + 1),
-            seat = F.compose(cleatFrame,
-              F.translation(LinearMountCleat.BOLT_X, y, LinearMountCleat.BASE - 8 + 1.6));
-          var topPoint = F.transformPoint(cleatFrame, LinearMountCleat.BOLT_X, y, -4);
-          var top = AxisBuilder.orient(topPoint.x,
+          final y = baseIndex == 0 ? -18.0 : 18.0;
+          final boltId = cleatId + "BaseBolt" + (baseIndex + 1);
+          final seat = F.compose(cleatFrame,
+            F.translation(LinearMountCleat.BOLT_X, y, LinearMountCleat.BASE - 8 + 1.6));
+          final topPoint = F.transformPoint(cleatFrame, LinearMountCleat.BOLT_X, y, -4);
+          final top = AxisBuilder.orient(topPoint.x,
             topPoint.y,
             topPoint.z,
             [direction[0], direction[1], direction[2]],
@@ -468,7 +474,7 @@ class LinearRackMount {
               pad.height,
               F.compose(F.inverse(builder.zeroPose(host)), top)));
           }
-          var layerHole = hole(boltId + "-compound",
+          final layerHole = hole(boltId + "-compound",
             6.6,
             4,
             F.compose(F.inverse(builder.zeroPose(layerId)), F.compose(top, F.translation(0, 0, -4))));
@@ -495,31 +501,35 @@ class LinearRackMount {
               overrides: layerHole.limits.overrides.concat([{name: "minWall", value: 1.5}])
             }
           });
-          var back = F.compose(builder.zeroPose(tubeId), F.compose(localTop, F.translation(0, 0, tube.profile.wall)));
-          var dx = back.x - seat.x, dy = back.y - seat.y, dz = back.z - seat.z;
-          var grip = -(dx * up.x + dy * up.y + dz * up.z), nut = HexNut.metric("M6"), flat = FlatWasher.metric("M6");
-          var boltLength = 5 * Math.ceil((grip + flat.thickness + nut.height + 2) / 5);
+          final back = F.compose(builder.zeroPose(tubeId), F.compose(localTop, F.translation(0, 0, tube.profile.wall)));
+          final dx = back.x - seat.x;
+          final dy = back.y - seat.y;
+          final dz = back.z - seat.z;
+          final grip = -(dx * up.x + dy * up.y + dz * up.z);
+          final nut = HexNut.metric("M6");
+          final flat = FlatWasher.metric("M6");
+          final boltLength = 5 * Math.ceil((grip + flat.thickness + nut.height + 2) / 5);
           if (boltLength - grip > 15) throw "Host bolt tip obstructs the neutral-height cassette transfer corridor";
-          var screw = SocketHeadCapScrew.metric("M6", boltLength, Steel109);
+          final screw = SocketHeadCapScrew.metric("M6", boltLength, Steel109);
           if (boltLength - screw.threadLength > grip + flat.thickness) throw "Host bolt plain shank reaches its nut";
           attach(boltId + "HeadWasher",
             flat,
             F.compose(cleatFrame, F.translation(LinearMountCleat.BOLT_X, y, LinearMountCleat.BASE - 8)),
             cleatId);
           attach(boltId, screw, seat, boltId + "HeadWasher");
-          var down = AxisBuilder.orient(back.x, back.y, back.z, direction, [-up.x, -up.y, -up.z]);
+          final down = AxisBuilder.orient(back.x, back.y, back.z, direction, [-up.x, -up.y, -up.z]);
           attach(boltId + "Washer", flat, down, tubeId);
           attach(boltId + "Nut", nut, F.compose(down, F.translation(0, 0, flat.thickness)), boltId + "Washer");
         }
         builder.replaceComponent(layerId,
-          new LinearMountReplication(new ComponentValues().setNumber("width",
+          LinearMountReplication(ComponentValues().setNumber("width",
           LinearMountCleat.BASE_WIDTH).setNumber("length",
           LinearMountCleat.BODY_LENGTH).setNumber("thickness",
           4).setToken("holes",
           InsertHoles.fromNeutral(layerHoles))));
       }
     }
-    var drilledTube = new RectTubeMember(tube.profile.width,
+    final drilledTube = RectTubeMember(tube.profile.width,
       tube.profile.height,
       tube.profile.wall,
       tube.length,
@@ -528,7 +538,7 @@ class LinearRackMount {
     builder.replaceComponent(tubeId, drilledTube);
     if (pad != null) {
       builder.replaceComponent(host,
-        new MountDrilledPlate(new ComponentValues().setNumber("width", pad.width).setNumber("depth",
+        MountDrilledPlate(ComponentValues().setNumber("width", pad.width).setNumber("depth",
         pad.depth).setNumber("height",
         pad.height).setToken("hostMaterial",
         pad.materialSpec()).setToken("holes",
@@ -536,13 +546,13 @@ class LinearRackMount {
         "RACK-" + host)));
     }
     for (name in members) {
-      var parent = parents.get(name);
+      final parent = parents.get(name);
       if (parent == null) throw 'Missing rack mount parent for "$name"';
       builder.connect(parent, name);
       builder.addMate(name + "-mount", "fixed", parent, "to-" + name, name, "attach-" + name);
     }
-    var localDatum = F.compose(F.inverse(builder.zeroPose(host)), datum);
-    return new LinearRackMount(new RackMount(host, localDatum, id + "Section1Spacer1", links, phaseOffset),
+    final localDatum = F.compose(F.inverse(builder.zeroPose(host)), datum);
+    return LinearRackMount(RackMount(host, localDatum, id + "Section1Spacer1", links, phaseOffset),
       members,
       frames,
       screens);

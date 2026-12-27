@@ -19,16 +19,16 @@ class MachineGroupTreeTests {
     if (!ok) throw message;
   }
   static function records(machine:MachineAssembly):Array<SceneObjectData> return [for (member in machine.components())
-    new SceneObjectData {
+    SceneObjectData {
       id = "project:" + member.id, label = member.id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0,
       width = 1.0, height = 1.0, depth = 1.0, collisionEnabled = false, dynamicBody = false, mass = 1.0,
       red = 0.5, green = 0.5, blue = 0.5, visible = true
     }];
   static function isolatedRoundTrip(scene:EditorScene, definition:materia.assembly.AssemblyDefinition,
       members:Array<String>, label:String):Void {
-    var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final saved = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
     defer saved.dispose();
-    new EditorSceneTree(saved, definition);
+    EditorSceneTree(saved, definition);
     for (item in saved.items()) {
       expect(saved.isVisible(item.id) == (members.contains(item.id)),
         label + " persists " + item.id);
@@ -36,22 +36,24 @@ class MachineGroupTreeTests {
   }
   static function verify(machine:MachineAssembly, name:String, group:String, fixed:String, moving:String):Void {
     expect(machine.checkGroups().items.length == 0, name + " every member has functional ownership");
-    var model = new cadkit.modeling.AssemblyModel("mm");
+    final model = cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
-    var definition = model.definition(name.toLowerCase().split(" ").join("-"));
+    final definition = model.definition(name.toLowerCase().split(" ").join("-"));
     machinekit.assembly.AssemblyPreview.preserveOwnership(definition, machine.definition());
-    var scene = new EditorScene(records(machine)), tree = new EditorSceneTree(scene, definition);
+    final scene = EditorScene(records(machine));
+    final tree = EditorSceneTree(scene, definition);
     defer scene.dispose();
-    var key = tree.assemblyKey(group), members = tree.visibilityMembers(key);
+    final key = tree.assemblyKey(group);
+    final members = tree.visibilityMembers(key);
     expect(members.contains("project:" + fixed) && members.contains("project:" + moving),
       name + " group contains fixed and moving parts");
     tree.toggleVisibility(key);
     expect(!scene.isVisible("project:" + fixed) && !scene.info("project:" + moving).visible(),
       name + " group hide reaches viewport visibility");
-    var restored = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final restored = EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
     {
       defer restored.dispose();
-      var restoredTree = new EditorSceneTree(restored, definition);
+      final restoredTree = EditorSceneTree(restored, definition);
       expect(!restored.isVisible("project:" + moving) && !restoredTree.visibilityState(key).own,
         name + " hidden group persists");
       restoredTree.toggleVisibility(key);
@@ -70,7 +72,7 @@ class MachineGroupTreeTests {
     evidence.push(name + " functional tree");
     function list(parent:String, depth:Int):Void {
       for (index in 0...tree.childCount(parent)) {
-        var child = tree.childKeyAt(parent, index);
+        final child = tree.childKeyAt(parent, index);
         if (!tree.isGroup(child)) continue;
         evidence.push("".padStart(depth * 2,
           " ") + tree.visibilityLabel(child) + " (" + tree.visibilityMembers(child).length + ")");
@@ -79,12 +81,13 @@ class MachineGroupTreeTests {
     }
     list("scene", 0);
     for (selection in machine.sets()) {
-      var set = tree.setKey(selection.id);
+      final set = tree.setKey(selection.id);
       expect(tree.visibilityMembers(set).length == selection.members.length,
         name + " editor preserves derived membership " + selection.id);
       evidence.push("  " + selection.label + ": " + selection.members.join(", "));
     }
-    var selection = machine.sets().filter(s -> s.id == "kind:Purchased")[0], set = tree.setKey(selection.id);
+    final selection = machine.sets().filter(s -> s.id == "kind:Purchased")[0];
+    final set = tree.setKey(selection.id);
     tree.showAll();
     tree.toggleVisibility(tree.setKey("all"));
     tree.selectKey(set);
@@ -94,21 +97,22 @@ class MachineGroupTreeTests {
   public static function run(?reportPath:String):Void {
     checks = 0;
     evidence = [];
-    verify(new FlexsplineHobber(), "Hobber", "X axis", "railXLeft", "Xbridge");
-    var reference = new BenchMill(false, false);
+    verify(FlexsplineHobber(), "Hobber", "X axis", "railXLeft", "Xbridge");
+    final reference = BenchMill(false, false);
     verify(reference, "Legacy mill", "X axis", "railXFront", "table");
-    var layout = MillFramePreview.layout(reference), z = MillFramePreview.zLayout(reference, layout);
-    var xy = new machinekit.milling.MillXYStageLayout(layout, z.spindleY, BenchMill.RAIL);
-    var frame = BenchMillFrame.create(layout, z, xy);
+    final layout = MillFramePreview.layout(reference);
+    final z = MillFramePreview.zLayout(reference, layout);
+    final xy = machinekit.milling.MillXYStageLayout(layout, z.spindleY, BenchMill.RAIL);
+    final frame = BenchMillFrame.create(layout, z, xy);
     verify(MillFramePreview.concept(reference, frame), "Framed mill", "XY stage/xyStage/X axis", "xyStage/railXFront",
       "xyStage/table");
-    var report = evidence.join("\n") + "\n";
+    final report = evidence.join("\n") + "\n";
     if (reportPath != null) std.fs.Files.writeText(reportPath, report).unwrap();
     else println(report);
     println("Real-machine editor tree: " + checks + " checks passed");
   }
   public static function main():Void {
-    var args = std.process.Environment.arguments();
+    final args = std.process.Environment.arguments();
     run(args.length > 0 ? args[0] : null);
   }
 }

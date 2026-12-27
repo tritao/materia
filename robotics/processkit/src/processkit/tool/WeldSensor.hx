@@ -32,7 +32,7 @@ class WeldSensor {
   public static inline final COUNT:Int = WeldContract.SENSOR_COUNT;
 
   /** A supply with no arc, no current and no touch, reporting `fault`. */
-  public static function idle(fault:Int = WeldFault.None):WeldReading return new WeldReading(arc: false,
+  public static function idle(fault:Int = WeldFault.None):WeldReading return WeldReading(arc: false,
     currentA: 0, voltageV: 0, touch: false, fault:, powerW: 0);
 
   public static function values(reading:WeldReading):Array<Float> return [
@@ -62,7 +62,7 @@ class WeldSensor {
 
   public static function reading(values:Array<Float>):WeldReading {
     if (values == null || values.length != COUNT) throw 'A tool_weld frame has $COUNT values';
-    return new WeldReading(arc: values[ARC] != 0.0,
+    return WeldReading(arc: values[ARC] != 0.0,
       currentA: values[CURRENT],
       voltageV: values[VOLTAGE],
       touch: values[TOUCH] != 0.0,

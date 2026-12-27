@@ -14,15 +14,16 @@ class MotionAxisCouplings {
   public static function derived(axes:Array<MotionAxisBlueprint>,
       runtime:RobotRuntimeBlueprint,
       jointNames:Array<String>):CouplingProjection {
-    var owned = [for (_ in jointNames) false];
+    final owned = [for (_ in jointNames) false];
     for (axis in axes) {
       for (id in axis.jointIds) owned[jointNames.indexOf(id)] = true;
     }
-    var termsOf = [for (joint in 0...runtime.jointCount) [for (term in runtime.couplings) if (term.follower == joint) {
-      leader: term.leader, follower: joint, ratio: term.ratio, offset: term.offset
-    }]];
-    var included = owned.copy();
-    var remaining = [for (joint in 0...runtime.jointCount) if (!owned[joint] && termsOf[joint].length > 0) joint];
+    final termsOf =
+      [for (joint in 0...runtime.jointCount) [for (term in runtime.couplings) if (term.follower == joint) {
+        leader: term.leader, follower: joint, ratio: term.ratio, offset: term.offset
+      }]];
+    final included = owned.copy();
+    final remaining = [for (joint in 0...runtime.jointCount) if (!owned[joint] && termsOf[joint].length > 0) joint];
     var progress = true;
     while (remaining.length > 0 && progress) {
       progress = false;
@@ -57,17 +58,20 @@ class MotionAxisCouplings {
       || jointNames.length != runtime.jointCount) {
       throw "Coupled motion mapping requires full runtime joint names";
     }
-    var owners = [for (_ in jointNames) -1];
-    var scales = [for (_ in jointNames) 0.0], offsets = [for (_ in jointNames) 0.0];
-    var ids:Array<Array<String>> = [], ratios:Array<Array<Float>> = [], zeros:Array<Array<Float>> = [];
+    final owners = [for (_ in jointNames) -1];
+    final scales = [for (_ in jointNames) 0.0];
+    final offsets = [for (_ in jointNames) 0.0];
+    final ids:Array<Array<String>> = [];
+    final ratios:Array<Array<Float>> = [];
+    final zeros:Array<Array<Float>> = [];
     for (i in 0...axes.length) {
-      var axis = axes[i];
+      final axis = axes[i];
       if (axis == null) throw "Null logical motion axis";
       ids.push(axis.jointIds.copy());
       ratios.push(axis.jointScales.copy());
       zeros.push(axis.jointOffsets.copy());
       for (k in 0...axis.jointIds.length) {
-        var joint = jointNames.indexOf(axis.jointIds[k]);
+        final joint = jointNames.indexOf(axis.jointIds[k]);
         if (joint < 0 || owners[joint] >= 0) throw "Motion joint mapping is missing or shared between axes";
         owners[joint] = i;
         scales[joint] = axis.jointScales[k];
@@ -79,7 +83,12 @@ class MotionAxisCouplings {
     for (_ in 0...runtime.jointCount) {
       var changed = false;
       for (joint in 0...runtime.jointCount) {
-        var hasTerms = false, ready = true, multiple = false, owner = -1, ratio = 0.0, zero = 0.0;
+        var hasTerms = false;
+        var ready = true;
+        var multiple = false;
+        var owner = -1;
+        var ratio = 0.0;
+        var zero = 0.0;
         for (term in runtime.couplings) {
           if (term.follower == joint) {
             hasTerms = true;
@@ -119,7 +128,7 @@ class MotionAxisCouplings {
       }
       if (!changed) break;
     }
-    return [for (i in 0...axes.length) new MotionAxisBlueprint(axes[i].id,
+    return [for (i in 0...axes.length) MotionAxisBlueprint(axes[i].id,
       ids[i],
       axes[i].lowerLimit,
       axes[i].upperLimit,

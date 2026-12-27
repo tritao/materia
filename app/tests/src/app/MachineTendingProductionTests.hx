@@ -55,19 +55,22 @@ class MachineTendingProductionTests {
     final cell = MachineTendingProjectTests.openTendingCell(root,
       scope == TendingCheck.OffsetTrays ? "offset-trays" : null,
       scope == TendingCheck.Performance);
-    final session = cell.session, simulation = cell.simulation;
+    final session = cell.session;
+    final simulation = cell.simulation;
     try {
-      final mission = processkit.session.MissionSessionProvider.player(simulation),
-        cnc = CncSessionProvider.player(simulation);
+      final mission = processkit.session.MissionSessionProvider.player(simulation);
+      final cnc = CncSessionProvider.player(simulation);
       if (mission == null || cnc == null) throw "Playable tending project lost its mission or CNC player";
       final jawDefinition = requiredAssemblyDefinition(session.projectAssemblyDefinition);
       checkJawOccurrencePoses(session,
         simulation,
         jawDefinition,
-        new AssemblyState(jawDefinition, session.projectAssemblyState),
+        AssemblyState(jawDefinition, session.projectAssemblyState),
         "mill/mill/vise");
       if (scope == TendingCheck.Performance) {
-        var feedSeconds = 0.0, physicsSeconds = 0.0, presentationSeconds = 0.0;
+        var feedSeconds = 0.0;
+        var physicsSeconds = 0.0;
+        var presentationSeconds = 0.0;
         simulation.start();
         for (_ in 0...200) {
           var started = std.time.Clock.unixTime();
@@ -116,7 +119,8 @@ class MachineTendingProductionTests {
         final drives = [for (drive in cnc.robot.blueprint.cylinderDrives) if (cnc.robot.model.joints[drive.joint].id
           == "mill/mill/vise/jaw") drive];
         if (drives.length != 1) throw "Vise seating fixture needs one real cylinder";
-        final drive = drives[0], retract = drive.channelB;
+        final drive = drives[0];
+        final retract = drive.channelB;
         if (retract == null) throw "Vise seating fixture needs two valve coils";
         cnc.robot.runtime.writeDigitalOutput(drive.channelA, false);
         cnc.robot.runtime.writeDigitalOutput(retract, true);
@@ -126,7 +130,7 @@ class MachineTendingProductionTests {
         final blankPart = mission.assemblyParts.get("project:infeed/blank-0-0");
         final center = blankPart.center;
         final at = AssemblyFrames.transformPoint(seat, center[0], center[1], center[2]);
-        freeBlank.setPoseForNextTick(new spatialkit.Transform3(at.x,
+        freeBlank.setPoseForNextTick(spatialkit.Transform3(at.x,
           at.y,
           at.z + 0.001,
           seat.qx,
@@ -140,8 +144,8 @@ class MachineTendingProductionTests {
         for (_ in 0...100) nativeSession.step();
         final after = mission.handling.partFrame("infeed/blank-0-0");
         final jawTravel = cnc.robot.runtime.snapshot().q.get(drive.joint) - openJaw;
-        final normal = new spatialkit.Quat(after.qx,
-          after.qy, after.qz, after.qw).conjugate().rotate(new spatialkit.Vec3(0,
+        final normal = spatialkit.Quat(after.qx,
+          after.qy, after.qz, after.qw).conjugate().rotate(spatialkit.Vec3(0,
           0,
           1));
         println('vise contact seating: before=${[before.x,before.y,before.z,before.qx,before.qy,before.qz,before.qw]} '
@@ -171,16 +175,16 @@ class MachineTendingProductionTests {
         }
         check(Math.abs(clampForce - drive.extensionForce) <= drive.extensionForce * 0.1,
           'the moving jaw presses the real blank with p·A within 10% (${clampForce} N against ${drive.extensionForce} N)');
-        var cut = BearingBlockJob.peakToothForce(new BenchMill(true, false)),
-          viseOccurrence = station.occurrence,
-          handling = mission.handling,
-          blankInVise =
-            () -> AssemblyFrames.compose(AssemblyFrames.inverse(handling.designFrame(viseOccurrence)),
-            handling.partFrame("infeed/blank-0-0")),
-          held = blankInVise(),
-          viseHeld = handling.designFrame(viseOccurrence),
-          worst = 0.0,
-          deflection = 0.0;
+        final cut = BearingBlockJob.peakToothForce(BenchMill(true, false));
+        final viseOccurrence = station.occurrence;
+        final handling = mission.handling;
+        final blankInVise =
+          () -> AssemblyFrames.compose(AssemblyFrames.inverse(handling.designFrame(viseOccurrence)),
+          handling.partFrame("infeed/blank-0-0"));
+        final held = blankInVise();
+        final viseHeld = handling.designFrame(viseOccurrence);
+        var worst = 0.0;
+        var deflection = 0.0;
         var stillGripped = true;
         function distance(a:AssemblyFrame,
             b:AssemblyFrame):Float
@@ -213,7 +217,7 @@ class MachineTendingProductionTests {
       final blankVisuals = simulation.capturePresentationSnapshot().environment;
       final blankPose = [for (entry in blankVisuals) if (entry.id == "project:infeed/blank-0-0") entry];
       if (blankPose.length != 1) throw "Tending cell could not capture its initial blank pose";
-      final originalBlank = new spatialkit.Transform3(blankPose[0].position[0],
+      final originalBlank = spatialkit.Transform3(blankPose[0].position[0],
         blankPose[0].position[1],
         blankPose[0].position[2],
         blankPose[0].rotation[0],
@@ -257,7 +261,8 @@ class MachineTendingProductionTests {
           }
         }
         if (clampConfirmed < 0) throw "Tending route has no physical clamp confirmation";
-        var routeTicks = 0, checkedPayloadCarrier = false;
+        var routeTicks = 0;
+        var checkedPayloadCarrier = false;
         while (mission.stepIndex <= clampConfirmed && mission.failure == null && routeTicks < routeTickBudget) {
           advanceRoute();
           routeTicks++;
@@ -318,8 +323,8 @@ class MachineTendingProductionTests {
           && cnc.completedStocks.length == 0,
           "The startup route reaches machining readiness with the door closed and the gripper empty");
         final placed = mission.handling.partFrame("infeed/blank-0-0");
-        final stockAxis = new spatialkit.Quat(placed.qx,
-          placed.qy, placed.qz, placed.qw).conjugate().rotate(new spatialkit.Vec3(0,
+        final stockAxis = spatialkit.Quat(placed.qx,
+          placed.qy, placed.qz, placed.qw).conjugate().rotate(spatialkit.Vec3(0,
           0,
           1));
         check(stockAxis.z >= 1 - 1e-6,
@@ -329,7 +334,7 @@ class MachineTendingProductionTests {
         session.dispose();
         return;
       }
-      blank.setPoseForNextTick(new spatialkit.Transform3(3.0, 3.0, 3.0));
+      blank.setPoseForNextTick(spatialkit.Transform3(3.0, 3.0, 3.0));
       check(simulation.emergencyStopRobot(mission.robotId()),
         "the tending cell accepts a targeted emergency stop for its robot");
       for (_ in 0...5) {
@@ -399,7 +404,8 @@ class MachineTendingProductionTests {
       final firstPickStep = mission.mission.steps[firstPick];
       final originalPickTimeout = firstPickStep.timeoutSeconds;
       final retryLimit = originalPickTimeout == null ? 2000 : (originalPickTimeout / simulation.timestep).toInt() + 1;
-      var closeTicks = 0, closeRequested = false;
+      var closeTicks = 0;
+      var closeRequested = false;
       while (mission.failure == null && !closeRequested && closeTicks < retryLimit) {
         simulation.step();
         closeTicks++;
@@ -414,7 +420,7 @@ class MachineTendingProductionTests {
       check(closeRequested && mission.stepIndex == firstPick && mission.failure == null,
         'the missing-grasp injection waits for the real close command after planning '
         + '(failure=${mission.failure}, ticks=$closeTicks/$retryLimit)');
-      blank.setPoseForNextTick(new spatialkit.Transform3(3.0, 3.0, 3.0));
+      blank.setPoseForNextTick(spatialkit.Transform3(3.0, 3.0, 3.0));
       for (_ in 0...retryLimit) {
         if (mission.failure != null) break;
         simulation.step();
@@ -425,7 +431,8 @@ class MachineTendingProductionTests {
       blank.setPoseForNextTick(originalBlank);
       check(simulation.retryFailedStep(),
         "restoring the missing workpiece makes the failed pick recoverable without clearing other controllers");
-      var retryTicks = 0, retryOpened = false;
+      var retryTicks = 0;
+      var retryOpened = false;
       while ((mission.failure != null || mission.stepIndex <= firstPick) && retryTicks < retryLimit) {
         simulation.step();
         retryTicks++;
@@ -447,7 +454,7 @@ class MachineTendingProductionTests {
       final carriedVisuals = simulation.capturePresentationSnapshot().environment;
       final carriedPose = [for (entry in carriedVisuals) if (entry.id == "project:infeed/blank-0-0") entry];
       if (carriedPose.length != 1) throw "The first blank disappeared before the part-drop fault check";
-      final beforeDrop = new spatialkit.Transform3(carriedPose[0].position[0],
+      final beforeDrop = spatialkit.Transform3(carriedPose[0].position[0],
         carriedPose[0].position[1],
         carriedPose[0].position[2],
         carriedPose[0].rotation[0],
@@ -490,7 +497,7 @@ class MachineTendingProductionTests {
       // A stopped arm has moved during its controlled stop. Reseat the operator-
       // recovered blank at the current TCP using its measured grasp transform.
       final restoredBlank = gripperTcpPose().compose(gripperToBlank);
-      blank.setPoseForNextTick(new spatialkit.Transform3(restoredBlank.translation().x,
+      blank.setPoseForNextTick(spatialkit.Transform3(restoredBlank.translation().x,
         restoredBlank.translation().y,
         restoredBlank.translation().z,
         restoredBlank.rotation().x,
@@ -516,7 +523,7 @@ class MachineTendingProductionTests {
         // The operator supports the recovered blank while closing the jaws.
         // Entering the width switch's band alone does not establish a grasp.
         if (settledGripSeconds == 0.0) {
-          blank.setPoseForNextTick(new spatialkit.Transform3(restoredBlank.translation().x,
+          blank.setPoseForNextTick(spatialkit.Transform3(restoredBlank.translation().x,
             restoredBlank.translation().y,
             restoredBlank.translation().z,
             restoredBlank.rotation().x,
@@ -582,7 +589,8 @@ class MachineTendingProductionTests {
             false;
         };
       }
-      var doorCommand = -1, doorWait = -1;
+      var doorCommand = -1;
+      var doorWait = -1;
       for (index in 0...mission.mission.steps.length) {
         final step = mission.mission.steps[index];
         if (step.kind == "signal" && step.signal != null && step.signal.name == RobotInterfaceChannels.REQUEST_DOOR_OPEN
@@ -629,7 +637,7 @@ class MachineTendingProductionTests {
       // cylinder must meet real contact and fail to reach the open limit switch.
       final doorStop = jammedSession.createObject(nativekit.sim.MotionType.Static,
         nativekit.sim.SimShape.box(stopHalf[0], stopHalf[1], stopHalf[2]),
-        new spatialkit.Transform3(stopCenter[0],
+        spatialkit.Transform3(stopCenter[0],
         stopCenter[1],
         stopCenter[2],
         doorFrame.rotation[0],
@@ -721,7 +729,8 @@ class MachineTendingProductionTests {
         "cycle-interlock recovery clears the PLC alarm and resumes the same mission step");
       println('tending recovery: physical door jam and CNC interlock passed at ${Present.of(simulation.activeSession()).simulationTime()} s');
 
-      var clampCommand = -1, clampWait = -1;
+      var clampCommand = -1;
+      var clampWait = -1;
       for (index in 0...mission.mission.steps.length) {
         final step = mission.mission.steps[index];
         if (step.kind == "signal" && step.signal != null && step.signal.name == RobotInterfaceChannels.REQUEST_CLAMP
@@ -768,14 +777,14 @@ class MachineTendingProductionTests {
       final seatedImages = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id
         == "project:infeed/blank-0-0") entry];
       if (seatedImages.length != 1) throw "The first blank has no physical vise pose for clamp recovery";
-      final seatedPose = new spatialkit.Transform3(seatedImages[0].position[0],
+      final seatedPose = spatialkit.Transform3(seatedImages[0].position[0],
         seatedImages[0].position[1],
         seatedImages[0].position[2],
         seatedImages[0].rotation[0],
         seatedImages[0].rotation[1],
         seatedImages[0].rotation[2],
         seatedImages[0].rotation[3]);
-      blank.setPoseForNextTick(new spatialkit.Transform3(3.0, 3.0, 3.0));
+      blank.setPoseForNextTick(spatialkit.Transform3(3.0, 3.0, 3.0));
       for (_ in 0...30) {
         if (mission.failure != null) break;
         simulation.step();
@@ -807,8 +816,12 @@ class MachineTendingProductionTests {
       println('tending recovery: missing-part clamp passed at ${Present.of(simulation.activeSession()).simulationTime()} s');
       final productionStart = Present.of(simulation.activeSession()).simulationTime();
       for (evidence in carryEvidence) evidence.restart();
-      var ticks = 0, spindleTicks = 0, observedStocks = 0, maxSimultaneousHeld = 0;
-      var cellTicks = 0, cellSpindleTicks = 0;
+      var ticks = 0;
+      var spindleTicks = 0;
+      var observedStocks = 0;
+      var maxSimultaneousHeld = 0;
+      var cellTicks = 0;
+      var cellSpindleTicks = 0;
       var fourthOutfeedTime = 0.0;
       // MT13 removed the presence heads. Measure physical occupancy independently of camera registration,
       // using the real pocket frames and the free workpiece collision bodies.
@@ -816,13 +829,14 @@ class MachineTendingProductionTests {
       for (step in mission.mission.steps) {
         final at = step.at;
         if (step.kind != "place" || at == null || !at.occurrence.startsWith("outfeedTray/")) continue;
-        final connector = mission.handling.connectorFrame(at), scale = mission.handling.metres;
-        final seat = AssemblyFrames.compose(mission.handling.designFrame(at.occurrence), new AssemblyFrame(connector.x
+        final connector = mission.handling.connectorFrame(at);
+        final scale = mission.handling.metres;
+        final seat = AssemblyFrames.compose(mission.handling.designFrame(at.occurrence), AssemblyFrame(connector.x
           * scale, connector.y * scale, connector.z * scale, connector.qx, connector.qy, connector.qz, connector.qw));
         final centre = AssemblyFrames.compose(seat,
           AssemblyFrames.translation(0, 0, BenchMill.STOCK_HEIGHT * scale / 2));
         outfeedVolumes.push({
-          pose: new spatialkit.Transform3(centre.x, centre.y, centre.z, centre.qx, centre.qy, centre.qz, centre.qw),
+          pose: spatialkit.Transform3(centre.x, centre.y, centre.z, centre.qx, centre.qy, centre.qz, centre.qw),
           half: [
             BenchMill.STOCK_WIDTH * scale * 0.45,
             BenchMill.STOCK_DEPTH * scale * 0.45,
@@ -861,7 +875,8 @@ class MachineTendingProductionTests {
           occurrence: "mill/mill/vise/body",
           connector: "seat"
         });
-        var nearest = "", offset = Math.POSITIVE_INFINITY;
+        var nearest = "";
+        var offset = Math.POSITIVE_INFINITY;
         for (name in blankNames) {
           final frame = Present.of(mission).handling.partFrame(name);
           final distance = Math.sqrt(Math.pow(frame.x - seat.x, 2) + Math.pow(frame.y - seat.y,
@@ -904,11 +919,16 @@ class MachineTendingProductionTests {
           }));
         }
       }
-      var phaseStep = mission.stepIndex, phaseStart = productionStart;
+      var phaseStep = mission.stepIndex;
+      var phaseStart = productionStart;
       final exchangeOnly = scope == TendingCheck.Exchange;
-      var lastCycleStart = 0.0, lastCycleTime = 0.0, wasCycleActive = false;
+      var lastCycleStart = 0.0;
+      var lastCycleTime = 0.0;
+      var wasCycleActive = false;
       final cycleTimes:Array<Float> = [];
-      var normalDoorClosing = false, normalDoorCloses = 0, normalDoorCloseTicks = 0;
+      var normalDoorClosing = false;
+      var normalDoorCloses = 0;
+      var normalDoorCloseTicks = 0;
       final expectedRemoval = MachineTendingProjectTests.expectedBearingBlockRemoval();
       // Conservative collision paths can take longer than the former exchange
       // prototype. Bound this replay by its remaining authored step budgets.

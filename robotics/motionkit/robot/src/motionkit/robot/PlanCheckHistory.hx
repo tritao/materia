@@ -9,7 +9,6 @@ import std.collections.ReadonlyArray;
  * checker per sampling point, and no native plan/trajectory ownership.
  */
 @:allow(motionkit.robot.PlanCheck) class PlanCheckHistory {
-  final initial:PlanCheck;
   final publicationIdentity:{};
   final planId:Int64;
   final modelRevision:Int64;
@@ -20,8 +19,7 @@ import std.collections.ReadonlyArray;
   final events:ReadonlyArray<TimedEvent>;
   final changes:Array<Array<{time:Float, direction:Float}>>;
 
-  function new(initial:PlanCheck, plan:ExecutionPlan) {
-    this.initial = initial;
+  function new(final initial:PlanCheck, plan:ExecutionPlan) {
     publicationIdentity = plan.publicationIdentity;
     planId = plan.planId;
     modelRevision = plan.modelRevision;
@@ -29,9 +27,10 @@ import std.collections.ReadonlyArray;
     trajectoryRevision = plan.trajectoryRevision;
     duration = plan.durationSeconds;
     events = plan.events;
-    var starts = plan.segmentStarts(), durations = plan.segmentDurations();
+    final starts = plan.segmentStarts();
+    final durations = plan.segmentDurations();
     if (starts.length() == 0) throw "PlanCheck history requires a nonempty certified plan";
-    var last = starts.length() - 1;
+    final last = starts.length() - 1;
     endNs = starts.get(last) + durations.get(last);
     changes = [for (_ in initial.lastDirection) []];
   }
@@ -51,15 +50,18 @@ import std.collections.ReadonlyArray;
       endNs) > 0) {
       throw "PlanCheck history does not cover the certified source clock";
     }
-    var result = initial.checkpoint(), time = Int64.toFloat(clock) * 1e-9;
+    final result = initial.checkpoint();
+    final time = Int64.toFloat(clock) * 1e-9;
     for (event in events) {
       if (Int64.compare(event.timeNs, clock) > 0) break;
       result.gears.observe(event.channel, event.value);
     }
     for (axis in 0...changes.length) {
-      var entries = changes[axis], lo = 0, hi = entries.length;
+      final entries = changes[axis];
+      var lo = 0;
+      var hi = entries.length;
       while (lo < hi) {
-        var mid = lo + ((hi - lo) / 2).toInt();
+        final mid = lo + ((hi - lo) / 2).toInt();
         if (entries[mid].time <= time) lo = mid + 1;
         else hi = mid;
       }

@@ -25,38 +25,38 @@ class MachinesWebConfiguratorTests {
   static function asObject(value:JsonValue):JsonObject {
     return switch value {
       case Object(o): o;
-      default: throw new Exception('Expected JSON object, got $value');
+      default: throw Exception('Expected JSON object, got $value');
     };
   }
 
   static function asList(value:JsonValue):Array<JsonValue> {
     return switch value {
       case List(items): items;
-      default: throw new Exception('Expected JSON list, got $value');
+      default: throw Exception('Expected JSON list, got $value');
     };
   }
 
   static function getBool(obj:JsonObject, key:String):Bool {
     final v = obj.bool(key);
-    if (v == null) throw new Exception('Expected bool field "$key"');
+    if (v == null) throw Exception('Expected bool field "$key"');
     return v;
   }
 
   static function getString(obj:JsonObject, key:String):String {
     final v = obj.string(key);
-    if (v == null) throw new Exception('Expected string field "$key"');
+    if (v == null) throw Exception('Expected string field "$key"');
     return v;
   }
 
   static function getInt(obj:JsonObject, key:String):Int {
     final v = obj.int(key);
-    if (v == null) throw new Exception('Expected int field "$key"');
+    if (v == null) throw Exception('Expected int field "$key"');
     return v;
   }
 
   static function getFloat(obj:JsonObject, key:String):Float {
     final v = obj.number(key);
-    if (v == null) throw new Exception('Expected float field "$key"');
+    if (v == null) throw Exception('Expected float field "$key"');
     return v;
   }
 
@@ -69,7 +69,7 @@ class MachinesWebConfiguratorTests {
         return asObject(o.field("pose") ?? Null);
       }
     }
-    throw new Exception('Occurrence "$occId" not found in previewScene');
+    throw Exception('Occurrence "$occId" not found in previewScene');
   }
 
   static function findOccParam(snapshot:JsonObject, occId:String, paramName:String):JsonObject {
@@ -83,7 +83,7 @@ class MachinesWebConfiguratorTests {
         if (getString(p, "name") == paramName) return p;
       }
     }
-    throw new Exception('Parameter "$paramName" on #$occId not found');
+    throw Exception('Parameter "$paramName" on #$occId not found');
   }
 
   static function testAllTwentyMachinesLoadPinnedWithBomAndPreview():Void {
@@ -313,20 +313,20 @@ class MachinesWebConfiguratorTests {
   static function testLinearAndCircularPatternEncoding():Void {
     // 1. BlueprintFeature encoding: 1D centered linear_pattern + 2D grid linear_pattern
     final linProg = FeatureGraphProgramEncoder.encodeFeatures([
-      new BlueprintFeature("rib", "box", [
+      BlueprintFeature("rib", "box", [
         "x" => Number(8.0, "length"),
         "y" => Number(40.0, "length"),
         "z" => Number(15.0, "length"),
         "oz" => Number(8.0, "length")
       ]),
-      new BlueprintFeature("ribs", "linear_pattern", [
+      BlueprintFeature("ribs", "linear_pattern", [
         "source" => Text("rib"),
         "count" => Number(4.0, ""),
         "direction" => List([Number(1.0, ""), Number(0.0, ""), Number(0.0, "")]),
         "spacing" => Number(30.0, "length"),
         "centered" => Boolean(true)
       ]),
-      new BlueprintFeature("grid", "linear_pattern", [
+      BlueprintFeature("grid", "linear_pattern", [
         "source" => Text("rib"),
         "count_x" => Number(3.0, ""),
         "count_y" => Number(2.0, ""),
@@ -358,17 +358,17 @@ class MachinesWebConfiguratorTests {
 
     // 2. BlueprintFeature encoding: circular_pattern (oriented and non-oriented) + boolean cut
     final circProg = FeatureGraphProgramEncoder.encodeFeatures([
-      new BlueprintFeature("flange", "cylinder", [
+      BlueprintFeature("flange", "cylinder", [
         "radius" => Number(45.0, "length"),
         "from" => Number(0.0, "length"),
         "to" => Number(12.0, "length")
       ]),
-      new BlueprintFeature("bolt", "cylinder", [
+      BlueprintFeature("bolt", "cylinder", [
         "radius" => Number(4.0, "length"),
         "from" => Number(-2.0, "length"),
         "to" => Number(14.0, "length")
       ]),
-      new BlueprintFeature("bolt_ring", "circular_pattern", [
+      BlueprintFeature("bolt_ring", "circular_pattern", [
         "source" => Text("bolt"),
         "count" => Number(6.0, ""),
         "angle" => Number(360.0, ""),
@@ -378,11 +378,11 @@ class MachinesWebConfiguratorTests {
         "radial" => List([Number(1.0, ""), Number(0.0, ""), Number(0.0, "")]),
         "orient" => Boolean(true)
       ]),
-      new BlueprintFeature("drilled", "cut", [
+      BlueprintFeature("drilled", "cut", [
         "first" => Text("flange"),
         "second" => Text("bolt_ring")
       ]),
-      new BlueprintFeature("unoriented_ring", "circular_pattern", [
+      BlueprintFeature("unoriented_ring", "circular_pattern", [
         "source" => Text("bolt"),
         "count" => Number(4.0, ""),
         "radius" => Number(20.0, "length"),
@@ -450,7 +450,7 @@ class MachinesWebConfiguratorTests {
   static function testProfileBulgeArcsRoundedRectAndSlotEncoding():Void {
     // 1. rounded_rect extrude with inner slot cutout descriptor
     final rrProg = FeatureGraphProgramEncoder.encodeFeatures([
-      new BlueprintFeature("plate", "extrude", [
+      BlueprintFeature("plate", "extrude", [
         "shape" => Text("rounded_rect"),
         "width" => Number(60.0, "length"),
         "height" => Number(40.0, "length"),
@@ -478,13 +478,13 @@ class MachinesWebConfiguratorTests {
 
     // 2. slot extrude + circle extrude
     final slotProg = FeatureGraphProgramEncoder.encodeFeatures([
-      new BlueprintFeature("slot_body", "extrude", [
+      BlueprintFeature("slot_body", "extrude", [
         "shape" => Text("slot"),
         "length" => Number(50.0, "length"),
         "width" => Number(16.0, "length"),
         "height" => Number(8.0, "length")
       ]),
-      new BlueprintFeature("disc", "extrude", [
+      BlueprintFeature("disc", "extrude", [
         "shape" => Text("circle"),
         "diameter" => Number(30.0, "length"),
         "height" => Number(6.0, "length")
@@ -517,7 +517,7 @@ class MachinesWebConfiguratorTests {
 
     // 3. Bulge-arc 2D polyline extrude (capsule with bulge = 1.0 semicircles)
     final bulgeProg = FeatureGraphProgramEncoder.encodeFeatures([
-      new BlueprintFeature("capsule", "extrude", [
+      BlueprintFeature("capsule", "extrude", [
         "points" => List([
           List([Number(-10.0, "length"), Number(-8.0, "length"), Number(0.0, "")]),
           List([Number(10.0, "length"), Number(-8.0, "length"), Number(1.0, "")]),
@@ -573,7 +573,7 @@ class MachinesWebConfiguratorTests {
 
     // 5. Multi-section loft encoding & JSON serialization (`profileLoopZ`)
     final loftProg = FeatureGraphProgramEncoder.encodeFeatures([
-      new BlueprintFeature("duct", "loft", [
+      BlueprintFeature("duct", "loft", [
         "ruled" => Boolean(true),
         "sections" => List([
           Record([
@@ -601,7 +601,7 @@ class MachinesWebConfiguratorTests {
 
     // 6. 3D hollow pipe Sweep & Shell encoding + JSON wire serialization (`pathXyz`, `pathPointCounts`)
     final sweepProg = FeatureGraphProgramEncoder.encodeFeatures([
-      new BlueprintFeature("pipe", "sweep", [
+      BlueprintFeature("pipe", "sweep", [
         "shape" => Text("circle"),
         "radius" => Number(10.0, "length"),
         "holes" => List([
@@ -627,12 +627,12 @@ class MachinesWebConfiguratorTests {
     }
 
     final shellProg = FeatureGraphProgramEncoder.encodeFeatures([
-      new BlueprintFeature("box", "box", [
+      BlueprintFeature("box", "box", [
         "x" => Number(60.0, "length"),
         "y" => Number(40.0, "length"),
         "z" => Number(30.0, "length")
       ]),
-      new BlueprintFeature("enclosure", "shell", [
+      BlueprintFeature("enclosure", "shell", [
         "source" => Text("box"),
         "thickness" => Number(3.0, "length"),
         "openFaces" => Text("top")
@@ -648,20 +648,20 @@ class MachinesWebConfiguratorTests {
 
     // 7. Mirror (KEEP_ORIGINAL), tapered drafted Extrude (`p1`), and Draft encoding!
     final mirDraftProg = FeatureGraphProgramEncoder.encodeFeatures([
-      new BlueprintFeature("taper", "extrude", [
+      BlueprintFeature("taper", "extrude", [
         "shape" => Text("rect"),
         "width" => Number(40.0, "length"),
         "height" => Number(40.0, "length"),
         "amount" => Number(20.0, "length"),
         "draft" => Number(10.0 * (Math.PI / 180.0), "angle")
       ]),
-      new BlueprintFeature("sym", "mirror", [
+      BlueprintFeature("sym", "mirror", [
         "source" => Text("taper"),
         "plane" => Text("YZ"),
         "offset" => Number(25.0, "length"),
         "keepOriginal" => Boolean(true)
       ]),
-      new BlueprintFeature("dr", "draft", [
+      BlueprintFeature("dr", "draft", [
         "source" => Text("sym"),
         "angle" => Number(5.0 * (Math.PI / 180.0), "angle"),
         "pull" => List([Number(0.0, ""), Number(0.0, ""), Number(1.0, "")])
@@ -681,19 +681,19 @@ class MachinesWebConfiguratorTests {
 
     // 8. Parametric Helix Sweep + Structural Rib (closed gusset + open L-web) encoding!
     final helixRibProg = FeatureGraphProgramEncoder.encodeFeatures([
-      new BlueprintFeature("spring", "helix", [
+      BlueprintFeature("spring", "helix", [
         "radius" => Number(15.0, "length"),
         "turns" => Number(2.0, ""),
         "pitch" => Number(10.0, "length"),
         "wireRadius" => Number(2.0, "length"),
         "segmentsPerTurn" => Number(24.0, "")
       ]),
-      new BlueprintFeature("plate", "box", [
+      BlueprintFeature("plate", "box", [
         "x" => Number(60.0, "length"),
         "y" => Number(40.0, "length"),
         "z" => Number(5.0, "length")
       ]),
-      new BlueprintFeature("web", "rib", [
+      BlueprintFeature("web", "rib", [
         "target" => Text("plate"),
         "path" => List([
           List([Number(-20.0, "length"), Number(0.0, "length")]),
@@ -733,19 +733,19 @@ class MachinesWebConfiguratorTests {
       + '}\n';
     final helixDesc = switch PurePartComponent.describe("web.helix.spring", helixPartSrc, "1.0.0") {
       case Ok(d): d;
-      case Err(e): throw new Exception('PurePartComponent.describe helix failed: $e');
+      case Err(e): throw Exception('PurePartComponent.describe helix failed: $e');
     };
     final helixBp = switch helixDesc.build(["coil_radius" => Number(18.0, "length")]) {
       case Ok(bp): bp;
-      case Err(e): throw new Exception('helix blueprint build failed: $e');
+      case Err(e): throw Exception('helix blueprint build failed: $e');
     };
     final helixSource = switch helixBp.body {
       case HxonPart(_, src, _): src;
-      default: throw new Exception("expected HxonPart body for helix blueprint");
+      default: throw Exception("expected HxonPart body for helix blueprint");
     };
     final helixLowered = switch FeatureGraphLowerer.lowerHxonPart(helixSource) {
       case Ok(p): p;
-      case Err(e): throw new Exception('helix lowerHxonPart failed: $e');
+      case Err(e): throw Exception('helix lowerHxonPart failed: $e');
     };
     Expect.that(helixLowered != null);
     if (helixLowered != null) {
@@ -777,19 +777,19 @@ class MachinesWebConfiguratorTests {
       + '}\n';
     final ribDesc = switch PurePartComponent.describe("web.rib.plate", ribPartSrc, "1.0.0") {
       case Ok(d): d;
-      case Err(e): throw new Exception('PurePartComponent.describe rib failed: $e');
+      case Err(e): throw Exception('PurePartComponent.describe rib failed: $e');
     };
     final ribBp = switch ribDesc.build(["rib_depth" => Number(16.0, "length")]) {
       case Ok(bp): bp;
-      case Err(e): throw new Exception('rib blueprint build failed: $e');
+      case Err(e): throw Exception('rib blueprint build failed: $e');
     };
     final ribSource = switch ribBp.body {
       case HxonPart(_, src, _): src;
-      default: throw new Exception("expected HxonPart body for rib blueprint");
+      default: throw Exception("expected HxonPart body for rib blueprint");
     };
     final ribLowered = switch FeatureGraphLowerer.lowerHxonPart(ribSource) {
       case Ok(p): p;
-      case Err(e): throw new Exception('rib lowerHxonPart failed: $e');
+      case Err(e): throw Exception('rib lowerHxonPart failed: $e');
     };
     Expect.that(ribLowered != null);
     if (ribLowered != null) {
@@ -803,13 +803,13 @@ class MachinesWebConfiguratorTests {
 
   static function main():Int {
     return TestRun.run([
-      new TestCase("allTwentyMachinesLoadPinnedWithBomAndPreview", testAllTwentyMachinesLoadPinnedWithBomAndPreview),
-      new TestCase("typedUnitEditsAndDimensionMismatchRejection", testTypedUnitEditsAndDimensionMismatchRejection),
-      new TestCase("assemblyParamFormulaPropagationAndMatedPoses", testAssemblyParamFormulaPropagationAndMatedPoses),
-      new TestCase("liveKinematicJointScrubbing", testLiveKinematicJointScrubbing),
-      new TestCase("wasmJsonDispatchRoundTrip", testWasmJsonDispatchRoundTrip),
-      new TestCase("linearAndCircularPatternEncoding", testLinearAndCircularPatternEncoding),
-      new TestCase("profileBulgeArcsRoundedRectAndSlotEncoding", testProfileBulgeArcsRoundedRectAndSlotEncoding)
+      TestCase("allTwentyMachinesLoadPinnedWithBomAndPreview", testAllTwentyMachinesLoadPinnedWithBomAndPreview),
+      TestCase("typedUnitEditsAndDimensionMismatchRejection", testTypedUnitEditsAndDimensionMismatchRejection),
+      TestCase("assemblyParamFormulaPropagationAndMatedPoses", testAssemblyParamFormulaPropagationAndMatedPoses),
+      TestCase("liveKinematicJointScrubbing", testLiveKinematicJointScrubbing),
+      TestCase("wasmJsonDispatchRoundTrip", testWasmJsonDispatchRoundTrip),
+      TestCase("linearAndCircularPatternEncoding", testLinearAndCircularPatternEncoding),
+      TestCase("profileBulgeArcsRoundedRectAndSlotEncoding", testProfileBulgeArcsRoundedRectAndSlotEncoding)
     ]);
   }
 }

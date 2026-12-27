@@ -29,12 +29,12 @@ typedef WristPlugStudy = {
 class WristPlugCandidate {
   static function vector(v:CadKit.Vec3):Array<Float> return [v.get_x(), v.get_y(), v.get_z()];
   public static function pose(shape:Shape, f:AssemblyFrame):Shape {
-    var m = AssemblyFrames.toRotationMatrix(f);
-    return new Location(new Plane(new Vector(f.x,
-      f.y, f.z), new Vector(m[0], m[3], m[6]), new Vector(m[2], m[5], m[8]))).apply(shape);
+    final m = AssemblyFrames.toRotationMatrix(f);
+    return Location(Plane(Vector(f.x,
+      f.y, f.z), Vector(m[0], m[3], m[6]), Vector(m[2], m[5], m[8]))).apply(shape);
   }
   static function rendered(id:String, name:String, shape:Shape, color:Array<Float>):SceneArtifactPart {
-    var m = shape.tessellate(0.1);
+    final m = shape.tessellate(0.1);
     return {
       id: id,
       name: name,
@@ -56,12 +56,12 @@ class WristPlugCandidate {
     };
   }
   static function writeScene(file:String, parts:Array<SceneArtifactPart>):Void {
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     for (p in parts) {
       model.add(p.id);
       model.ground(p.id);
     }
-    var definition = model.definition("unqualified-wrist-plug-layout");
+    final definition = model.definition("unqualified-wrist-plug-layout");
     for (d in definition.definitions) d.collisionHulls = [];
     std.fs.Files.write(file,
       SceneArtifact.encode({
@@ -74,12 +74,13 @@ class WristPlugCandidate {
       })).unwrap();
   }
   static function collisionMesh(mesh:cadkit.Mesh, scale:Float):CollisionGeometry {
-    var vertices:Array<Float> = [], indices:Array<Int> = [];
+    final vertices:Array<Float> = [];
+    final indices:Array<Int> = [];
     for (i in 0...mesh.vertexCount * 3) vertices.push(mesh.vertices.getDouble(i * 8) * scale);
     for (i in 0...mesh.indexCount) indices.push(mesh.indices.getInt32(i * 4));
     return Mesh(vertices, indices);
   }
-  static function cp(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
+  static function cp(f:AssemblyFrame):Transform3 return Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
   public static function layout(root:String, directory:String, plug:Shape, study:Null<WristPlugStudy> = null):Void {
     if (study == null) {
       study = {
@@ -93,35 +94,42 @@ class WristPlugCandidate {
         inspectMatingZone: true
       };
     }
-    var config:WristPlugStudy = study;
-    var robot = new ReferenceRobot(root + "/fairino5_v6"), profile = robot.wristInterfaces[0];
-    var binding = ReferenceWristInterfaces.requireObservedGeometry(profile, "rs485");
-    var frame = binding.observedFrame;
-    var nominal:AssemblyFrame = new AssemblyFrame(frame.x * 1000, frame.y * 1000, frame.z * 1000, frame.qx, frame.qy,
+    final config:WristPlugStudy = study;
+    final robot = ReferenceRobot(root + "/fairino5_v6");
+    final profile = robot.wristInterfaces[0];
+    final binding = ReferenceWristInterfaces.requireObservedGeometry(profile, "rs485");
+    final frame = binding.observedFrame;
+    final nominal:AssemblyFrame = AssemblyFrame(frame.x * 1000, frame.y * 1000, frame.z * 1000, frame.qx, frame.qy,
       frame.qz, frame.qw);
-    var file = root + "/" + binding.sourceStep;
+    final file = root + "/" + binding.sourceStep;
     if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
       != binding.sourceStepSha256) {
       throw "Changed robot STEP";
     }
-    var step = Shape.importStep(file), terminal = step.subshape(CadKit.ShapeKind.Solid, 36);
-    var shift = new Vector(820, -50, -102), wrist = terminal.translate(shift.native());
+    final step = Shape.importStep(file);
+    final terminal = step.subshape(CadKit.ShapeKind.Solid, 36);
+    final shift = Vector(820, -50, -102);
+    final wrist = terminal.translate(shift.native());
     terminal.close();
     // Exclude the complete mating/coupling region; its overlap is not evidence of a housing clash.
-    var envelope = plug.bounds(), low = envelope.get_min(), high = envelope.get_max();
+    final envelope = plug.bounds();
+    final low = envelope.get_min();
+    final high = envelope.get_max();
     if (high.get_z() <= config.externalBodyStartZMm) throw "Exterior cutoff excludes the whole connector";
-    var clip = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.get_x() - 1, high.get_x() + 1,
+    final clip = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.get_x() - 1, high.get_x() + 1,
       low.get_y() - 1, high.get_y() + 1, config.externalBodyStartZMm, high.get_z() + 1));
-    var body = plug.common(clip.shape);
+    final body = plug.common(clip.shape);
     clip.close();
-    var bodyBounds = body.bounds();
+    final bodyBounds = body.bounds();
     if (body.subshapeCount(CadKit.ShapeKind.Solid) != 1) throw "Exterior region must remain one solid";
     // The axial cutoff must preserve the complete sideways elbow/strain-relief extent.
-    var envelopeMesh = plug.tessellate(0.1), bodyLow = bodyBounds.get_min(), bodyHigh = bodyBounds.get_max();
+    final envelopeMesh = plug.tessellate(0.1);
+    final bodyLow = bodyBounds.get_min();
+    final bodyHigh = bodyBounds.get_max();
     for (i in 0...envelopeMesh.vertexCount) {
-      var x = envelopeMesh.vertices.getDouble(i * 24),
-        y = envelopeMesh.vertices.getDouble(i * 24 + 8),
-        z = envelopeMesh.vertices.getDouble(i * 24 + 16);
+      final x = envelopeMesh.vertices.getDouble(i * 24);
+      final y = envelopeMesh.vertices.getDouble(i * 24 + 8);
+      final z = envelopeMesh.vertices.getDouble(i * 24 + 16);
       if (z < config.externalBodyStartZMm) continue;
       if (x < bodyLow.get_x() - 0.001
         || x > bodyHigh.get_x() + 0.001 || y < bodyLow.get_y() - 0.001 || y > bodyHigh.get_y() + 0.001
@@ -147,29 +155,34 @@ class WristPlugCandidate {
       println("Exterior envelope guard passed for " + config.id + "; sideways elbow and strain relief retained");
       return;
     }
-    var cad:Array<JsonObject> = [], nominalPlug:Null<Shape> = null;
+    final cad:Array<JsonObject> = [];
+    var nominalPlug:Null<Shape> = null;
     for (offset in config.offsetsMm) {
-      var angle = config.preferredClockDeg * Math.PI / 180;
-      var at = AssemblyFrames.compose(nominal,
-        new AssemblyFrame(0, 0, offset, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2)));
-      var exterior = pose(body, at), complete = pose(plug, at), checks:Array<JsonObject> = [];
+      final angle = config.preferredClockDeg * Math.PI / 180;
+      final at = AssemblyFrames.compose(nominal,
+        AssemblyFrame(0, 0, offset, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2)));
+      final exterior = pose(body, at);
+      final complete = pose(plug, at);
+      final checks:Array<JsonObject> = [];
       for (i in 0...step.subshapeCount(CadKit.ShapeKind.Solid)) {
-        var original = step.subshape(CadKit.ShapeKind.Solid, i), obstacle = original.translate(shift.native());
+        final original = step.subshape(CadKit.ShapeKind.Solid, i);
+        final obstacle = original.translate(shift.native());
         original.close();
-        var eb = exterior.bounds(),
-          ob = obstacle.bounds(),
-          el = eb.get_min(),
-          eh = eb.get_max(),
-          ol = ob.get_min(),
-          oh = ob.get_max();
-        var dx = Math.max(0, Math.max(el.get_x() - oh.get_x(), ol.get_x() - eh.get_x()));
-        var dy = Math.max(0, Math.max(el.get_y() - oh.get_y(), ol.get_y() - eh.get_y()));
-        var dz = Math.max(0, Math.max(el.get_z() - oh.get_z(), ol.get_z() - eh.get_z()));
-        var bound = Math.sqrt(dx * dx + dy * dy + dz * dz),
-          exact = config.separationBoundMm <= 0 || bound < config.separationBoundMm;
-        var gap = exact ? exterior.distance(obstacle) : bound, volume = 0.0;
+        final eb = exterior.bounds();
+        final ob = obstacle.bounds();
+        final el = eb.get_min();
+        final eh = eb.get_max();
+        final ol = ob.get_min();
+        final oh = ob.get_max();
+        final dx = Math.max(0, Math.max(el.get_x() - oh.get_x(), ol.get_x() - eh.get_x()));
+        final dy = Math.max(0, Math.max(el.get_y() - oh.get_y(), ol.get_y() - eh.get_y()));
+        final dz = Math.max(0, Math.max(el.get_z() - oh.get_z(), ol.get_z() - eh.get_z()));
+        final bound = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        final exact = config.separationBoundMm <= 0 || bound < config.separationBoundMm;
+        final gap = exact ? exterior.distance(obstacle) : bound;
+        var volume = 0.0;
         if (exact && gap < 0.0001) {
-          var shared = exterior.common(obstacle);
+          final shared = exterior.common(obstacle);
           if (shared.subshapeCount(CadKit.ShapeKind.Solid) > 0) volume = shared.volume();
           shared.close();
         }
@@ -181,10 +194,11 @@ class WristPlugCandidate {
         ]));
         obstacle.close();
       }
-      var wholeGap:Null<Float> = null, wholeVolume:Null<Float> = null;
+      var wholeGap:Null<Float> = null;
+      var wholeVolume:Null<Float> = null;
       if (config.inspectMatingZone) {
         wholeGap = complete.distance(wrist);
-        var wholeCommon = complete.common(wrist);
+        final wholeCommon = complete.common(wrist);
         wholeVolume = wholeCommon.subshapeCount(CadKit.ShapeKind.Solid) > 0 ? wholeCommon.volume() : 0;
         wholeCommon.close();
       }
@@ -215,42 +229,46 @@ class WristPlugCandidate {
       exterior.close();
     }
     if (nominalPlug == null) throw "Missing nominal plug shape";
-    var requiredNominalPlug:Shape = nominalPlug;
-    var combined = Shape.compound([wrist, requiredNominalPlug]);
+    final requiredNominalPlug:Shape = nominalPlug;
+    final combined = Shape.compound([wrist, requiredNominalPlug]);
     combined.exportStep(directory + "/fr5-and-candidate-nominal.step");
     combined.close();
     requiredNominalPlug.close();
-    var world = new NativeCollisionWorld(), objects:Array<{id:String, body:Int, object:Int}> = [];
+    final world = NativeCollisionWorld();
+    final objects:Array<{id:String, body:Int, object:Int}> = [];
     for (part in robot.scene.parts) {
-      var vertices:Array<Float> = [], indices:Array<Int> = [];
+      final vertices:Array<Float> = [];
+      final indices:Array<Int> = [];
       for (i in 0...part.vertexCount * 3) vertices.push(part.vertices.getDouble(i * 8));
       for (i in 0...part.indexCount) indices.push(part.indices.getInt32(i * 4));
-      var rb = world.addBody(objects.length);
+      final rb = world.addBody(objects.length);
       objects.push({id: part.id, body: rb, object: world.add(rb, Transform3.identity(), Mesh(vertices, indices))});
     }
-    var candidateBody = world.addBody(objects.length),
-      candidateObject = world.add(candidateBody,
-        Transform3.identity(),
-        collisionMesh(body.tessellate(0.1), 0.001));
-    var definition = robot.scene.assemblyDefinition;
+    final candidateBody = world.addBody(objects.length);
+    final candidateObject = world.add(candidateBody,
+      Transform3.identity(),
+      collisionMesh(body.tessellate(0.1), 0.001));
+    final definition = robot.scene.assemblyDefinition;
     if (definition == null) throw "Missing robot assembly definition";
-    var state = new AssemblyState(definition), joints = [for (j in robot.manifest.joints) if (j.type != "fixed") j];
-    var screens:Array<JsonObject> = [];
+    final state = AssemblyState(definition);
+    final joints = [for (j in robot.manifest.joints) if (j.type != "fixed") j];
+    final screens:Array<JsonObject> = [];
     for (probeIndex in 0...robot.manifest.probes.length) {
-      var probe = robot.manifest.probes[probeIndex];
+      final probe = robot.manifest.probes[probeIndex];
       for (i in 0...joints.length) state.setJoint(joints[i].id, probe.q[i]);
       for (object in objects) world.setBodyPose(object.body, cp(state.worldPose(object.id)));
       for (offset in config.offsetsMm) {
         for (clock in config.clocksDeg) {
-          var angle = clock * Math.PI / 180;
-          var local = AssemblyFrames.compose(frame,
-            new AssemblyFrame(0, 0, offset * 0.001, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2)));
+          final angle = clock * Math.PI / 180;
+          final local = AssemblyFrames.compose(frame,
+            AssemblyFrame(0, 0, offset * 0.001, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2)));
           world.setBodyPose(candidateBody,
             cp(AssemblyFrames.compose(robot.linkPose(state, binding.parentLink), local)));
-          var pairs = [for (o in objects) new CollisionPair(candidateObject, o.object, candidateBody, o.body)];
-          var distances = world.pairDistances(pairs), results:Array<JsonObject> = [];
+          final pairs = [for (o in objects) CollisionPair(candidateObject, o.object, candidateBody, o.body)];
+          final distances = world.pairDistances(pairs);
+          final results:Array<JsonObject> = [];
           for (i in 0...distances.length) {
-            var distance = distances[i].distance;
+            final distance = distances[i].distance;
             if (!Math.isFinite(distance)) throw "Nonfinite mesh distance";
             results.push(StudyReport.row(["link" => objects[i].id, "surfaceDistanceMm" => distance * 1000]));
           }
@@ -294,12 +312,15 @@ class WristPlugCandidate {
       directory:String,
       name:String = "Binder five-pin M12-A straight plug candidate"):Shape {
     std.fs.Files.createDirectory(directory).unwrap();
-    var source = Shape.importStep(file), bounds = source.bounds();
-    var cylinders:Array<JsonObject> = [], planes:Array<JsonObject> = [];
+    final source = Shape.importStep(file);
+    final bounds = source.bounds();
+    final cylinders:Array<JsonObject> = [];
+    final planes:Array<JsonObject> = [];
     for (i in 0...source.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = source.subshape(CadKit.ShapeKind.Face, i), fb = face.bounds();
+      final face = source.subshape(CadKit.ShapeKind.Face, i);
+      final fb = face.bounds();
       if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
-        var axis = face.faceAxis();
+        final axis = face.faceAxis();
         cylinders.push(StudyReport.row([
           "face" => i,
           "radius" => axis.get_radius(),
@@ -321,10 +342,10 @@ class WristPlugCandidate {
       }
       face.close();
     }
-    var mesh = source.tessellate(0.1);
+    final mesh = source.tessellate(0.1);
     std.fs.Files.write(directory + "/plug.vertices", mesh.vertices).unwrap();
     std.fs.Files.write(directory + "/plug.indices", mesh.indices).unwrap();
-    var part:SceneArtifactPart = {
+    final part:SceneArtifactPart = {
       id: "binder-candidate",
       name: name,
       red: 0.2,
@@ -343,10 +364,10 @@ class WristPlugCandidate {
         faceIndex: r.faceIndex, firstIndex: r.firstIndex, indexCount: r.indexCount
       }]
     };
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     model.add(part.id);
     model.ground(part.id);
-    var definition = model.definition("binder-plug-candidate");
+    final definition = model.definition("binder-plug-candidate");
     for (d in definition.definitions) d.collisionHulls = [];
     std.fs.Files.write(directory + "/supplier-plug.mtrg",
       SceneArtifact.encode({
@@ -370,14 +391,14 @@ class WristPlugCandidate {
     return source;
   }
   public static function main():Void {
-    var root = ReferenceAssetLocation.DIRECTORY;
-    var file = root + "/cad/binder-m12-candidate/binder-7734290000200050500.step";
-    var directory = root + "/wrist-plug-candidate";
+    final root = ReferenceAssetLocation.DIRECTORY;
+    final file = root + "/cad/binder-m12-candidate/binder-7734290000200050500.step";
+    final directory = root + "/wrist-plug-candidate";
     if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
       != "a732683ed40958c19c86017b76da9bcf731ece1b4655a8ea8e82e2a6e9f377c1") {
       throw "Changed Binder STEP candidate";
     }
-    var source = inspectFile(file, directory);
+    final source = inspectFile(file, directory);
     if (source.subshapeCount(CadKit.ShapeKind.Solid) != 1
       || source.subshapeCount(CadKit.ShapeKind.Face) != 308) {
       throw "Changed Binder candidate topology";

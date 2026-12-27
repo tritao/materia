@@ -9,11 +9,9 @@ class OffsetFingerSpec {
   public static final MIN_GAP = 26.0;
   public static final MAX_GAP = 76.0;
   public static final GRIP_GAP = 60.0;
-  public final left:Bool;
   public final mountX:Float;
   public final mountZ:Float;
-  public function new(left:Bool) {
-    this.left = left;
+  public function new(public final left:Bool) {
     mountX = left ? 193.003081202068 : 196.003081202068;
     mountZ = CENTRE_Z + (left ? -13.2 : 13.2);
   }

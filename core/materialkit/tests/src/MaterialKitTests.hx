@@ -3,7 +3,7 @@ import materialkit.MaterialProperties;
 import std.test.Expect;
 
 @:test function catalogIdentity():Void {
-  final ids = new Map<String, Bool>();
+  final ids = Map<String, Bool>();
   for (item in MaterialLibrary.all()) {
     Expect.that(item.id != "" && !ids.exists(item.id));
     ids.set(item.id, true);

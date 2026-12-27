@@ -21,32 +21,28 @@ import std.json.JsonValue;
 
 /** A feature type defined outside CadKit: a vertical drill at the source's origin corner, `depth` deep. */
 class CornerDrillFeature extends Feature {
-  public final source:Feature;
   public var radius:Parameter {
     get {
-      var value = _radius;
+      final value = _radius;
       if (value == null) throw "CornerDrillFeature.radius not initialized";
       return value;
     }
   }
   public var depth:Parameter {
     get {
-      var value = _depth;
+      final value = _depth;
       if (value == null) throw "CornerDrillFeature.depth not initialized";
       return value;
     }
   }
-  public final note:String;
   var _radius:Null<Parameter> = null;
   var _depth:Null<Parameter> = null;
 
-  public function new(source:Feature, radius:Float, depth:Float, note:String) {
+  public function new(public final source:Feature, radius:Float, depth:Float, public final note:String) {
     super();
-    this.source = source;
-    this.note = note;
-    this._radius = new Parameter(this, "drill.radius", radius, 0.0, false, Math.POSITIVE_INFINITY,
+    this._radius = Parameter(this, "drill.radius", radius, 0.0, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    this._depth = new Parameter(this, "drill.depth", depth, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    this._depth = Parameter(this, "drill.depth", depth, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
 
   override public function serializationType():String return "test-corner-drill";
@@ -56,8 +52,8 @@ class CornerDrillFeature extends Feature {
   override public function dependencyFeatures():ReadonlyArray<Feature> return [source];
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var tool = Shape.cylinder(radius.value, depth.value);
-    var result = context.shape(source).cutOperation(tool);
+    final tool = Shape.cylinder(radius.value, depth.value);
+    final result = context.shape(source).cutOperation(tool);
     tool.close();
     return EvaluationResult.fromOperation(result);
   }
@@ -69,17 +65,17 @@ class CornerDrillCodec implements FeatureCodec {
   public function type():String return "test-corner-drill";
 
   public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var drill = cast(feature, CornerDrillFeature);
+    final drill = cast(feature, CornerDrillFeature);
     return JsonObject.of([
-      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(drill.source)))),
-      new JsonField("radius", JsonValue.Number(drill.radius.value)),
-      new JsonField("depth", JsonValue.Number(drill.depth.value)),
-      new JsonField("note", JsonValue.Text(drill.note))
+      JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(drill.source)))),
+      JsonField("radius", JsonValue.Number(drill.radius.value)),
+      JsonField("depth", JsonValue.Number(drill.depth.value)),
+      JsonField("note", JsonValue.Text(drill.note))
     ]);
   }
 
   public function decode(data:JsonObject,
-      context:FeatureCodecContext):Feature return new CornerDrillFeature(context.feature(context.integer(data,
+      context:FeatureCodecContext):Feature return CornerDrillFeature(context.feature(context.integer(data,
     "source")),
     context.number(data, "radius"),
     context.number(data, "depth"),
@@ -121,7 +117,7 @@ class FeatureRegistrySmoke {
   }
 
   static function shapeOf(feature:Feature):Shape {
-    var shape = feature.currentShape();
+    final shape = feature.currentShape();
     if (shape == null) throw "FeatureRegistrySmoke: expected feature shape";
     return shape;
   }
@@ -131,20 +127,20 @@ class FeatureRegistrySmoke {
 
   public static function run():Void {
     // Unknown types fail to decode, naming the type; this runs before registration on purpose.
-    var probe = new Document();
-    var box = probe.add(BlockFeature.corner(20, 20, 10));
-    probe.add(new CornerDrillFeature(box, 4, 10, "probe"));
+    final probe = Document();
+    final box = probe.add(BlockFeature.corner(20, 20, 10));
+    probe.add(CornerDrillFeature(box, 4, 10, "probe"));
     throws(() -> DocumentCodec.encode(probe), "unsupported feature type: test-corner-drill",
       "encoding an unregistered type");
     probe.close();
 
-    var codec = new CornerDrillCodec();
+    final codec = CornerDrillCodec();
     FeatureTypeRegistry.register(codec);
     FeatureTypeRegistry.register(codec);
     check(FeatureTypeRegistry.isRegistered("test-corner-drill"), "type is registered");
-    throws(() -> FeatureTypeRegistry.register(new RivalCodec()), "already registered: test-corner-drill",
+    throws(() -> FeatureTypeRegistry.register(RivalCodec()), "already registered: test-corner-drill",
       "a second codec");
-    throws(() -> FeatureTypeRegistry.register(new ConstrainedSketchNameCodec()),
+    throws(() -> FeatureTypeRegistry.register(ConstrainedSketchNameCodec()),
       "feature type is already registered: constrained-sketch",
       "a name CadKit registers itself");
 
@@ -164,45 +160,45 @@ class FeatureRegistrySmoke {
     ]) {
       check(FeatureTypeRegistry.isRegistered(type), '$type is registered');
     }
-    throws(() -> FeatureTypeRegistry.register(new SheetNameCodec()), "already registered: sheet-base",
+    throws(() -> FeatureTypeRegistry.register(SheetNameCodec()), "already registered: sheet-base",
       "a sheet-metal name");
 
-    var document = new Document();
-    var plate = document.add(BlockFeature.corner(20, 20, 10));
-    var drill = document.add(new CornerDrillFeature(plate, 4, 10, "keeps its own data"));
-    var radius = document.defineParameter("drill.r", 4);
+    final document = Document();
+    final plate = document.add(BlockFeature.corner(20, 20, 10));
+    final drill = document.add(CornerDrillFeature(plate, 4, 10, "keeps its own data"));
+    final radius = document.defineParameter("drill.r", 4);
     radius.bind(drill.parameter("drill.radius"));
     document.setOutput(drill);
     document.recompute();
-    var volume = shapeOf(document.outputFeature()).volume();
+    final volume = shapeOf(document.outputFeature()).volume();
     check(Math.abs(volume - expectedVolume(20, 20, 10, 4)) < 1e-6, 'drilled volume $volume');
 
-    var rows = TimelineModel.of(document);
+    final rows = TimelineModel.of(document);
     check(rows.count(row -> row.label == "Corner drill") == 1, "the history row uses the codec's label");
 
-    var text = DocumentCodec.encode(document);
+    final text = DocumentCodec.encode(document);
     check(text.contains('"type":"test-corner-drill"'), "saved under its type");
     check(text.contains('"note":"keeps its own data"'), "payload saved");
     document.close();
 
-    var restored = DocumentCodec.decode(text);
-    var restoredDrill = restored.outputFeature() as? CornerDrillFeature;
+    final restored = DocumentCodec.decode(text);
+    final restoredDrill = restored.outputFeature() as? CornerDrillFeature;
     if (restoredDrill == null) throw "FeatureRegistrySmoke: not restored as the registered class";
     check(restoredDrill.note == "keeps its own data", "payload restored");
     check(restoredDrill.source == restored.featureAt(0), "dependency restored by id");
-    var again = shapeOf(restored.outputFeature()).volume();
+    final again = shapeOf(restored.outputFeature()).volume();
     check(Math.abs(again - volume) < 1e-6, 'restored volume $again vs $volume');
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
 
     // The named parameter binding survives the round trip and drives the registered feature.
     restored.parameter("drill.r").set(6);
     restored.recompute();
-    var bigger = shapeOf(restored.outputFeature()).volume();
+    final bigger = shapeOf(restored.outputFeature()).volume();
     check(Math.abs(bigger - expectedVolume(20, 20, 10, 6)) < 1e-6, 'recomputed volume $bigger');
     restored.close();
 
     // A document naming a type nobody registered is rejected, not skipped.
-    var unknown = text.replace('"type":"test-corner-drill"', '"type":"test-unknown"');
+    final unknown = text.replace('"type":"test-corner-drill"', '"type":"test-unknown"');
     throws(() -> DocumentCodec.decode(unknown), "unsupported feature type: test-unknown", "decoding an unknown type");
 
     println("FeatureRegistrySmoke: registered type saves, restores, recomputes and labels its row");

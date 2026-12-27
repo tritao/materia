@@ -17,13 +17,13 @@ class VirtualPendantTests {
 
   /** The pendant layout's display: one display on the glass, framed on the active area, bound to the pendant's joints. */
   static function checkModelDisplay():Void {
-    var module = new machinekit.hmi.OledModule();
+    final module = machinekit.hmi.OledModule();
     var plainBodies = 0;
-    var moduleBodies = module.bodies();
+    final moduleBodies = module.bodies();
     if (moduleBodies != null) {
       for (body in moduleBodies) {
         if (body.id == "glass") {
-          var plain = body.solid();
+          final plain = body.solid();
           check(cadkit.threads.Details.renderData(plain.shape).length == 0, "an undriven module's glass is plain");
           plain.close();
           plainBodies++;
@@ -31,22 +31,22 @@ class VirtualPendantTests {
       }
     }
     check(plainBodies == 1, "the module has a glass body");
-    var layout = machinekit.pendant.ReferencePendant.layout();
+    final layout = machinekit.pendant.ReferencePendant.layout();
     var oled:Null<machinekit.hmi.OledModule> = null;
     for (placed in layout.controls) {
       if (placed.id == "display") oled = cast(placed.part, machinekit.hmi.OledModule);
     }
     if (oled == null) throw "the layout has a display";
     var found = 0;
-    var oledBodies = oled.bodies();
+    final oledBodies = oled.bodies();
     if (oledBodies != null) {
       for (body in oledBodies) {
         if (body.id != "glass") continue;
-        var glass = body.solid();
-        var details = cadkit.threads.Details.renderData(glass.shape);
+        final glass = body.solid();
+        final details = cadkit.threads.Details.renderData(glass.shape);
         glass.close();
         check(details.length == 1, "the glass has one detail");
-        var d = details[0];
+        final d = details[0];
         check(d.kind == materia.project.SurfaceDetailRenderData.SurfaceDetailKinds.DISPLAY, "it is a display");
         check(d.source == PendantDisplaySignals.SOURCE, "it names the pendant OLED source");
         check(d.profile == machinekit.pendant.PendantMachine.reference().profile, "it names its operator profile");
@@ -54,8 +54,8 @@ class VirtualPendantTests {
         // x to the right and z toward the operator, so y is up; the active area is centred on the module's origin.
         check(Math.abs(d.xDirection[0] - 1) < 1e-9 && Math.abs(d.direction[2] - 1) < 1e-9, "the picture reads upright");
         check(Math.abs(d.origin[0]) < 1e-6 && Math.abs(d.origin[1]) < 1e-6, "centred on the module's origin");
-        var joints = [for (j in machinekit.pendant.ReferencePendant.assembly().definition().joints) j.id => true];
-        var expected = [
+        final joints = [for (j in machinekit.pendant.ReferencePendant.assembly().definition().joints) j.id => true];
+        final expected = [
           PendantDisplaySignals.AXIS,
           PendantDisplaySignals.STEP,
           PendantDisplaySignals.WHEEL,
@@ -76,7 +76,7 @@ class VirtualPendantTests {
 
   /** A model whose joints are all at rest, as a display driver reads them. */
   static function restingInputs():materia.project.LiveDisplay.LiveInputs {
-    return new RestingInputs();
+    return RestingInputs();
   }
 
   static function brightest(rgba:Bytes):Int {
@@ -87,15 +87,15 @@ class VirtualPendantTests {
 
   /** The display driver follows the pendant's own timeline: labels arrive, then it dims and blanks, whenever it is next called. */
   static function checkDriverTimeline():Void {
-    var bindings = new Map<String, String>();
+    final bindings = Map<String, String>();
     for (binding in machinekit.pendant.ReferencePendant.displayBindings()) bindings.set(binding.signal, binding.joint);
-    var config = new materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
+    final config = materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
       machinekit.pendant.PendantMachine.reference().profile,
       bindings);
-    var driver = new machinekit.pendant.device.PendantDisplayDriver(config);
+    final driver = machinekit.pendant.device.PendantDisplayDriver(config);
     defer driver.dispose();
-    var inputs = restingInputs();
-    var first = driver.advance(0, inputs);
+    final inputs = restingInputs();
+    final first = driver.advance(0, inputs);
     check(first != null && first.length == 128 * 64 * 4, "the driver draws a first picture");
     var now = 0;
     var changes = 0;
@@ -106,35 +106,35 @@ class VirtualPendantTests {
     check(changes >= 3, "the link comes up and the labels arrive while it runs: " + changes + " pictures");
     check(driver.advance(3000, inputs) == null, "nothing changes while nothing happens");
     // Pushing the E-stop's head opens the chain the pendant reads back, and it says so; releasing it clears the alert.
-    var estopJoint = bindings.get(PendantDisplaySignals.ESTOP);
+    final estopJoint = bindings.get(PendantDisplaySignals.ESTOP);
     if (estopJoint == null) throw "the layout binds the E-stop joint";
-    var stopped = driver.advance(3010, new PressedInputs(estopJoint));
+    final stopped = driver.advance(3010, PressedInputs(estopJoint));
     check(stopped != null, "pushing the E-stop changes the picture");
     check(driver.advance(3020, inputs) != null, "releasing the E-stop changes it back");
     // The editor draws nothing for a while: the next call finds the display dimmed, and later blank.
-    var dimmed = driver.advance(15000, inputs);
+    final dimmed = driver.advance(15000, inputs);
     check(dimmed != null && brightest(dimmed) > 0 && brightest(dimmed) < 120, "dimmed after ten seconds idle");
-    var blank = driver.advance(70000, inputs);
+    final blank = driver.advance(70000, inputs);
     check(blank != null && brightest(blank) == 0, "blank after a minute idle");
   }
 
   /** Every output of one pendant shares one simulation, which stops with its last user. */
   static function checkSharedDevice():Void {
-    var bindings = new Map<String, String>();
+    final bindings = Map<String, String>();
     for (binding in machinekit.pendant.ReferencePendant.displayBindings()) bindings.set(binding.signal, binding.joint);
-    var config = new materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
+    final config = materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
       machinekit.pendant.PendantMachine.reference().profile,
       bindings);
-    var before = machinekit.pendant.device.PendantDevice.active();
-    var a = new machinekit.pendant.device.PendantDisplayDriver(config);
+    final before = machinekit.pendant.device.PendantDevice.active();
+    final a = machinekit.pendant.device.PendantDisplayDriver(config);
     defer a.dispose();
-    var b = new machinekit.pendant.device.PendantDisplayDriver(config);
+    final b = machinekit.pendant.device.PendantDisplayDriver(config);
     defer b.dispose();
     check(machinekit.pendant.device.PendantDevice.active() == before + 1,
       "two outputs of one pendant run one simulation");
-    var inputs = restingInputs();
-    var pa = a.advance(100, inputs);
-    var pb = b.advance(100, inputs);
+    final inputs = restingInputs();
+    final pa = a.advance(100, inputs);
+    final pb = b.advance(100, inputs);
     check(pa != null && pb != null && pa.compare(pb) == 0, "both see the same picture");
     a.release();
     check(machinekit.pendant.device.PendantDevice.active() == before + 1, "it keeps running for the one left");
@@ -146,31 +146,31 @@ class VirtualPendantTests {
 
   /** A key's cap is lit by the pendant's own LED bits: the Stop key lights while the E-stop chain reads open. */
   static function checkKeyLed():Void {
-    var bindings = new Map<String, String>();
+    final bindings = Map<String, String>();
     for (binding in machinekit.pendant.ReferencePendant.displayBindings()) bindings.set(binding.signal, binding.joint);
-    var config = new materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.LED_SOURCE,
+    final config = materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.LED_SOURCE,
       machinekit.pendant.PendantMachine.reference().profile,
       bindings,
       PendantDisplaySignals.STOP);
-    var led = new machinekit.pendant.device.PendantLedDriver(config);
+    final led = machinekit.pendant.device.PendantLedDriver(config);
     defer led.dispose();
-    var inputs = restingInputs();
+    final inputs = restingInputs();
     var now = 0;
-    var picture = led.advance(now, inputs);
+    final picture = led.advance(now, inputs);
     if (picture == null) throw "the LED draws a first picture";
     check(picture.length == led.width() * led.height() * 4, "the LED draws a first picture");
-    var unlit = picture.get(0);
+    final unlit = picture.get(0);
     while (now < 1000) {
       now += 16;
       led.advance(now, inputs);
     }
-    var estopJoint = bindings.get(PendantDisplaySignals.ESTOP);
+    final estopJoint = bindings.get(PendantDisplaySignals.ESTOP);
     if (estopJoint == null) throw "the layout binds the E-stop joint";
-    var stopped = new PressedInputs(estopJoint);
+    final stopped = PressedInputs(estopJoint);
     var lit:Null<Bytes> = null;
     for (_ in 0...20) {
       now += 16;
-      var next = led.advance(now, stopped);
+      final next = led.advance(now, stopped);
       if (next != null) lit = next;
     }
     check(lit != null && lit.get(0) > unlit * 2,
@@ -180,15 +180,15 @@ class VirtualPendantTests {
 
   /** Turning the wheel with an axis selected asks the model to move the joint the model binds to that axis. */
   static function checkWheelJogsBoundJoint():Void {
-    var bindings = new Map<String, String>();
+    final bindings = Map<String, String>();
     for (binding in machinekit.pendant.ReferencePendant.displayBindings()) bindings.set(binding.signal, binding.joint);
     bindings.set(PendantDisplaySignals.jog("x"), "machine/x");
-    var config = new materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
+    final config = materia.project.LiveDisplay.LiveDisplayConfig(PendantDisplaySignals.SOURCE,
       machinekit.pendant.PendantMachine.reference().profile,
       bindings);
-    var driver = new machinekit.pendant.device.PendantDisplayDriver(config);
+    final driver = machinekit.pendant.device.PendantDisplayDriver(config);
     defer driver.dispose();
-    var wheel = new WheelInputs(bindings);
+    final wheel = WheelInputs(bindings);
     var now = 0;
     while (now < 2000) {
       now += 16;
@@ -216,8 +216,8 @@ class VirtualPendantTests {
     checkKeyLed();
     checkSharedDevice();
     checkDriverTimeline();
-    var pendant = new VirtualPendant(0);
-    var pixels = pendant.pixels(0);
+    final pendant = VirtualPendant(0);
+    final pixels = pendant.pixels(0);
     check(pixels.length == VirtualPendant.WIDTH * VirtualPendant.HEIGHT, "the OLED is 128x64");
     check(lit(pixels) > 100, "NO LINK is drawn");
     check(pendant.checksum(0) != 0, "the frame has a checksum");
@@ -234,12 +234,12 @@ class VirtualPendantTests {
     pendant.close();
 
     // A controller attached, with a profile compiled the way the host does: the link comes up and the screen changes.
-    var compiled = machinekit.operator.PendantCompiler.compile(machinekit.operator.ReferenceOperatorProfiles.hobber(),
+    final compiled = machinekit.operator.PendantCompiler.compile(machinekit.operator.ReferenceOperatorProfiles.hobber(),
       [1, 10, 100],
       50,
       250);
-    var linked = new VirtualPendant(0);
-    var bare = linked.checksum(0);
+    final linked = VirtualPendant(0);
+    final bare = linked.checksum(0);
     linked.attachController(0, compiled.profile, compiled.reasons, compiled.labels);
     var now = 0;
     while (now < 2000) {
@@ -266,11 +266,9 @@ private class RestingInputs implements materia.project.LiveDisplay.LiveInputs {
 
 /** Every joint at rest except one that is pressed. */
 private class PressedInputs extends RestingInputs {
-  final joint:String;
 
-  public function new(joint:String) {
+  public function new(final joint:String) {
     super();
-    this.joint = joint;
   }
 
   override public function pressed(id:String):Bool return id == joint;
@@ -293,7 +291,7 @@ private class WheelInputs implements materia.project.LiveDisplay.LiveInputs {
 
   /** The joint `signal` is bound to; a pendant that leaves a control unbound fails the test here. */
   static function bound(bindings:Map<String, String>, signal:String):String {
-    var joint = bindings.get(signal);
+    final joint = bindings.get(signal);
     if (joint == null) throw 'No joint is bound to $signal';
     return joint;
   }

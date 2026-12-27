@@ -25,11 +25,11 @@ class ProjectSourceLoader {
 
   /** Paths have already been checked by SceneArtifactProgram; bound reads before allocating. */
   public static function programReader(artifactPath:String):(String) -> Bytes {
-    var parent = std.fs.Path.of(FileAccess.canonical(artifactPath).toString()).parent();
-    var root = parent?.toString() ?? "";
+    final parent = std.fs.Path.of(FileAccess.canonical(artifactPath).toString()).parent();
+    final root = parent?.toString() ?? "";
     return function(relative:String):Bytes {
-      var path = root + "/" + relative;
-      var metadata = switch std.fs.Files.metadata(path) {
+      final path = root + "/" + relative;
+      final metadata = switch std.fs.Files.metadata(path) {
         case Ok(m): m;
         case Err(_): null;
       };
@@ -53,7 +53,7 @@ class ProjectSourceLoader {
       control.throwIfCancelled();
       control.phase("Reading the artifact");
     }
-    var metadata = switch std.fs.Files.metadata(path) {
+    final metadata = switch std.fs.Files.metadata(path) {
       case Ok(m): m;
       case Err(_): null;
     };
@@ -62,8 +62,8 @@ class ProjectSourceLoader {
       || metadata.size.toFloat() > 150000000) {
       throw "Project artifact is missing or too large";
     }
-    var bytes = FileAccess.read(path);
-    var generated = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader(path)).load(bytes, control);
+    final bytes = FileAccess.read(path);
+    final generated = ProjectArtifactLoader(PreparedSceneCaches.current(), programReader(path)).load(bytes, control);
     if (variantId != null && generated.projectVariant
       != variantId) {
       throw "A prebuilt artifact cannot select a different source project variant";

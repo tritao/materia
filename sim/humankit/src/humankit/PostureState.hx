@@ -6,8 +6,6 @@ package humankit;
  * crouch or kneel (its asset has no clip for it) ignores the ask.
  */
 class PostureState {
-  final character:HumanCharacter;
-  final posture:HumanPosture;
   var leanGoal:Float = 0.0;
   var leanNow:Float = 0.0;
   var hingeGoal:Float = 0.0;
@@ -17,10 +15,7 @@ class PostureState {
   var kneelGoal:Float = 0.0;
   var kneelNow:Float = 0.0;
 
-  public function new(character:HumanCharacter, posture:HumanPosture) {
-    this.character = character;
-    this.posture = posture;
-  }
+  public function new(final character:HumanCharacter, final posture:HumanPosture) {}
 
   /** Where the torso is asked to lean; it eases there. Zero stands upright. */
   public function setLean(angle:Float):Void leanGoal = Math.max(0.0, Math.min(posture.maxLean, angle));
@@ -100,10 +95,11 @@ class PostureState {
    * Each moves the same share of what it has to go, so the two arrive together.
    */
   function moveSpine(seconds:Float):Void {
-    var leanGap = leanGoal - leanNow, hingeGap = hingeGoal - hingeNow;
-    var total = Math.abs(leanGap) + Math.abs(hingeGap);
-    var budget = posture.leanRate * seconds;
-    var share = total <= budget || total <= 0.0 ? 1.0 : budget / total;
+    final leanGap = leanGoal - leanNow;
+    final hingeGap = hingeGoal - hingeNow;
+    final total = Math.abs(leanGap) + Math.abs(hingeGap);
+    final budget = posture.leanRate * seconds;
+    final share = total <= budget || total <= 0.0 ? 1.0 : budget / total;
     leanNow = share >= 1.0 ? leanGoal : leanNow + leanGap * share;
     hingeNow = share >= 1.0 ? hingeGoal : hingeNow + hingeGap * share;
     character.setSpineLean(leanNow);
@@ -111,13 +107,13 @@ class PostureState {
   }
 
   function moveKneel(seconds:Float):Void {
-    var step = posture.kneelRate * seconds;
+    final step = posture.kneelRate * seconds;
     kneelNow = Math.abs(kneelGoal - kneelNow) <= step ? kneelGoal : kneelNow + (kneelGoal > kneelNow ? step : -step);
     if (character.canKneel() && Math.abs(character.kneel() - kneelNow) > 1e-9) character.setKneel(kneelNow);
   }
 
   function moveCrouch(seconds:Float):Void {
-    var step = posture.crouchRate * seconds;
+    final step = posture.crouchRate * seconds;
     crouchNow = Math.abs(crouchGoal - crouchNow)
       <= step ? crouchGoal : crouchNow + (crouchGoal > crouchNow ? step : -step);
     if (character.canCrouch() && Math.abs(character.crouch() - crouchNow) > 1e-9) character.setCrouch(crouchNow);

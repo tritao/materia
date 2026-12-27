@@ -32,7 +32,7 @@ struct Dormer {
     }
     if (overhang < 0 || (overhang > 0 && overhang < 30)) return Err("Use zero or at least 30 mm of dormer overhang");
     if (junction != "box") {
-      final result = new DormerJunction(this, host, thickness).opening(surface);
+      final result = DormerJunction(this, host, thickness).opening(surface);
       if (junction == "intersect" || result.isOk()) return result;
     }
     return Ok(opening(host));
@@ -40,7 +40,7 @@ struct Dormer {
 
   public function opening(host:HostPlane):RoofOpening {
     final acrossX = Math.abs(host.dy) > Math.abs(host.dx);
-    return new RoofOpening(id, x, y, acrossX ? width : depth, acrossX ? depth : width);
+    return RoofOpening(id, x, y, acrossX ? width : depth, acrossX ? depth : width);
   }
 
   public function build(host:HostPlane, thickness:Int, parts:Array<RoofTrim>, cut:RoofOpening):Result<Void, String> {
@@ -55,12 +55,14 @@ struct Dormer {
     }) || (form != "flat" && (pitch <= 0 || pitch > 200))) {
       return Err("Choose gable, shed or flat with a pitched slope between 1 and 200 percent");
     }
-    final t = walls.thickness, f = frame.thickness;
+    final t = walls.thickness;
+    final f = frame.thickness;
     if (t <= 0 || f <= 0 || glass.thickness <= 0 || glass.thickness > t || cover.thickness <= 0
       || width <= 2 * t + 2 * f + 200 || depth <= 2 * t || height <= 2 * f + 300) {
       return Err("Increase dormer dimensions to fit the walls and window");
     }
-    final slope = Math.abs(rate), sign = rate > 0 ? 1 : -1;
+    final slope = Math.abs(rate);
+    final sign = rate > 0 ? 1 : -1;
     final half = width / 2;
     final centre = alongX ? x : y;
     final front = (alongX ? y : x) - sign * depth / 2;
@@ -75,18 +77,18 @@ struct Dormer {
     // Local u is across the face and v runs uphill from the front.
     function v(d:Float):Float return front + sign * d;
     function lengthwise(l:Float, h:Float, a:Float, b:Float, lo:Float, hi:Float, lower:Float, upper:Float):RoofPrism {
-      return new RoofPrism(alongX, centre + l, centre + h, [
+      return RoofPrism(alongX, centre + l, centre + h, [
         {u: v(a), z: lo + lower * a}, {u: v(b), z: lo + lower * b},
         {u: v(b), z: hi + upper * b}, {u: v(a), z: hi + upper * a}
       ]);
     }
     function transverse(a:Float, b:Float, path:Array<ProfilePoint>):RoofPrism {
       final points = [for (p in path) {u: centre + p.u, z: p.z}];
-      return new RoofPrism(!alongX, Math.min(v(a), v(b)), Math.max(v(a), v(b)), points);
+      return RoofPrism(!alongX, Math.min(v(a), v(b)), Math.max(v(a), v(b)), points);
     }
     function part(suffix:String, name:String, layer:Layer, solids:Array<RoofPrism>):Void {
       final key = suffix == "" ? id : id + ":derived:" + suffix;
-      parts.push(new RoofTrim(key, label + " " + name, layer, new RoofPanels([]), 0, solids));
+      parts.push(RoofTrim(key, label + " " + name, layer, RoofPanels([]), 0, solids));
     }
 
     final inner = half - t;
@@ -113,7 +115,7 @@ struct Dormer {
           {u: -inner, z: z}
         ]));
       }
-      new DormerJunction(this, host, thickness).build(parts, shell);
+      DormerJunction(this, host, thickness).build(parts, shell);
     } else {
       shell.push(lengthwise(-half, -inner, 0, depth, base, eave, slope, shed));
       shell.push(lengthwise(inner, half, 0, depth, base, eave, slope, shed));

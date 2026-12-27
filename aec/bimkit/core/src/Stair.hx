@@ -35,7 +35,7 @@ struct RailingSpec {
   public final guardHeight:Int;
 
   public static function preset(sides:String, material:String, style:String, guard:Bool):RailingSpec
-    return new RailingSpec(sides, material, 40, style, 120, 16, guard, 1100);
+    return RailingSpec(sides, material, 40, style, 120, 16, guard, 1100);
 
   public function includes(left:Bool):Bool return railSides == "both" || railSides == (left ? "left" : "right");
 }
@@ -44,23 +44,16 @@ struct RailingSpec {
 class StairStrip {
   public final part:FootprintPart;
   public final regions:Array<FootprintPart>;
-  public final vertical:Bool;
-  public final sign:Int;
-  public final offset:Int;
-  public final steps:Int;
   public final run:Int;
   public final width:Int;
   public final going:Float;
   public final start:Int;
 
-  public function new(p:FootprintPart, vertical:Bool, sign:Int, offset:Int, steps:Int, covered:Int,
+  public function new(p:FootprintPart, public final vertical:Bool, public final sign:Int, public final offset:Int,
+      public final steps:Int, covered:Int,
       ?regions:Array<FootprintPart>) {
     this.regions = regions ?? [p];
     part = p;
-    this.vertical = vertical;
-    this.sign = sign;
-    this.offset = offset;
-    this.steps = steps;
     run = vertical ? p.depth : p.width;
     width = vertical ? p.width : p.depth;
     going = run / steps;
@@ -79,7 +72,7 @@ class StairStrip {
 
   public function span(a:Int, b:Int):FootprintPart {
     final pos = Math.round(at(sign > 0 ? a : b));
-    return new FootprintPart(part.id, vertical ? part.x : pos, vertical ? pos : part.y,
+    return FootprintPart(part.id, vertical ? part.x : pos, vertical ? pos : part.y,
       vertical ? width : b - a, vertical ? b - a : width);
   }
 }
@@ -169,7 +162,7 @@ class Stair {
     final sign = s.direction == "north" || s.direction == "east" ? 1 : -1;
     final turn = s.winders == 0 ? 1 : s.winders * (s.layout.startsWith("u-") ? 2 : 1);
     final split = s.layout == "straight" ? n : Math.ceil((n + 1 - turn) / 2);
-    final first = new StairStrip(span(s, 0, s.run), vertical, sign, 0, split - 1, covered);
+    final first = StairStrip(span(s, 0, s.run), vertical, sign, 0, split - 1, covered);
     if (split == n) return [first];
     final w = s.width;
     final side = (s.layout.endsWith("left") ? 1 : -1) * (vertical ? -sign : sign);
@@ -183,7 +176,7 @@ class Stair {
     final across = vertical ? corner.x : corner.y;
     final along = vertical ? corner.y : corner.x;
     function rect(a:Int, b:Int, da:Int, db:Int):FootprintPart {
-      return vertical ? new FootprintPart(s.id, b, a, db, da) : new FootprintPart(s.id, a, b, da, db);
+      return vertical ? FootprintPart(s.id, b, a, db, da) : FootprintPart(s.id, a, b, da, db);
     }
     final breadth = back ? 2 * quarter : quarter;
     final outer = across - (side < 0 ? breadth - w : 0);
@@ -202,8 +195,8 @@ class Stair {
     final after = split - 1 + turn;
     return [
       first,
-      new StairStrip(platform, vertical, sign, split - 1, turn, covered < after ? 0 : covered, regions),
-      new StairStrip(next, back ? vertical : !vertical, back ? -sign : side, after, n - after - 1, covered)
+      StairStrip(platform, vertical, sign, split - 1, turn, covered < after ? 0 : covered, regions),
+      StairStrip(next, back ? vertical : !vertical, back ? -sign : side, after, n - after - 1, covered)
     ];
   }
 
@@ -211,7 +204,7 @@ class Stair {
     final vertical = s.direction == "north" || s.direction == "south";
     final first = s.direction == "north" || s.direction == "east" ? start : -end;
     final half = Math.floor(s.width / 2);
-    return new FootprintPart(s.id, s.x + (vertical ? -half : first), s.y + (vertical ? first : -half),
+    return FootprintPart(s.id, s.x + (vertical ? -half : first), s.y + (vertical ? first : -half),
       vertical ? s.width : end - start, vertical ? end - start : s.width);
   }
 
@@ -224,7 +217,8 @@ class Stair {
     while (i < levels.length && levels[i].id != s.base) i++;
     if (i < 0 || i + 1 >= levels.length || levels[i + 1].id != s.top)
       return Err("Choose a lower floor with a storey directly above");
-    final low = levels[i], high = levels[i + 1];
+    final low = levels[i];
+    final high = levels[i + 1];
     if ((switch s.direction {
       case "east" | "west" | "north" | "south": false;
       default: true;
@@ -315,7 +309,7 @@ class Stair {
     if (a == null) return Err("Flights and landings must fit inside one room part");
     if (b == null) return Err("Draw a room on the level above, over the stair");
     if (b.latticePattern != "") return Err("Stair openings require a slab or solid-web joists");
-    final stair = new Stair(s, low, high, n, strips, a.id, b);
+    final stair = Stair(s, low, high, n, strips, a.id, b);
     if (stair.guards.exists(g -> !b.space.parts.exists(p -> covers(p, g))))
       return Err("Leave slab space for the opening guard");
     for (level in [low, high]) {
@@ -381,21 +375,23 @@ class Stair {
         }
         continue;
       }
-      final x = p.x.max(o.x), y = p.y.max(o.y);
-      final right = p.east().min(o.east()), top = p.north().min(o.north());
+      final x = p.x.max(o.x);
+      final y = p.y.max(o.y);
+      final right = p.east().min(o.east());
+      final top = p.north().min(o.north());
       var first = true;
       function add(side:String, a:Int, b:Int, w:Int, h:Int):Void {
         if (w <= 0 || h <= 0) return;
         final key = first ? slab.id : slab.id + "-" + spec.id + (index == 0 ? "" : "-" + index) + "-" + side;
         first = false;
-        panels.push(new Slab(key, slab.space, slab.thickness, new FootprintPart(p.id, a, b, w, h)));
+        panels.push(Slab(key, slab.space, slab.thickness, FootprintPart(p.id, a, b, w, h)));
       }
       add("west", p.x, p.y, x - p.x, p.depth);
       add("east", right, p.y, p.east() - right, p.depth);
       add("south", x, p.y, right - x, y - p.y);
       add("north", x, top, right - x, p.north() - top);
     }
-    return new Storey(level.id, level.label, level.elevation, level.height, level.clearHeight,
+    return Storey(level.id, level.label, level.elevation, level.height, level.clearHeight,
       level.spaces, level.boundaries, panels, level.walls, level.polygons, level.ceilings, level.frameFixings);
   }
 }

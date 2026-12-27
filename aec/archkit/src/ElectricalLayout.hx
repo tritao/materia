@@ -141,18 +141,18 @@ class ElectricalLayout {
       if (device.device == "" || device.device == "spare") continue;
       final up = tracePath(feeds, device);
       if (device.joint == "") {
-        result.push(new CableTrace(s.system, device, up[up.length - 1].a, traceMetres(up)));
+        result.push(CableTrace(s.system, device, up[up.length - 1].a, traceMetres(up)));
         continue;
       }
       final joint = runs.find(c -> c.b.id == device.joint)?.b
-        ?? throw new Exception('Missing joint of #${device.id}');
+        ?? throw Exception('Missing joint of #${device.id}');
       final other = tracePath(feeds, joint);
       // Both routes lead to the board. The cable leaves out the part they share.
       while (up.length > 0 && other.length > 0 && up[up.length - 1].b.id == other[other.length - 1].b.id) {
         _ = up.pop();
         _ = other.pop();
       }
-      result.push(new CableTrace(s.system, device, joint, traceMetres(up) + traceMetres(other)));
+      result.push(CableTrace(s.system, device, joint, traceMetres(up) + traceMetres(other)));
     }
     return result;
   }

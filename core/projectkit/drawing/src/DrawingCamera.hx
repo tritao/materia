@@ -4,15 +4,8 @@ import std.Observable;
 
 /** Immutable world-to-canvas transform. Model Y increases upwards. */
 class DrawingFrame {
-  public final scale:Float;
-  public final originX:Float;
-  public final originY:Float;
 
-  public function new(scale:Float, originX:Float, originY:Float) {
-    this.scale = scale;
-    this.originX = originX;
-    this.originY = originY;
-  }
+  public function new(public final scale:Float, public final originX:Float, public final originY:Float) {}
 
   public function x(value:Float):Float return originX + value * scale;
   public function y(value:Float):Float return originY - value * scale;
@@ -78,8 +71,9 @@ class DrawingCamera implements Observable {
       // Never farther out than the whole drawing, which already shows every wall of a building of one room.
       scale *= Math.max(1, Math.min(CLOSE_UP, near / whole));
     }
-    final x = region?.x ?? (left + right) / 2, y = region?.y ?? (bottom + top) / 2;
-    return new DrawingFrame(scale, width / 2 + dx - x * scale, height / 2 + dy + y * scale);
+    final x = region?.x ?? (left + right) / 2;
+    final y = region?.y ?? (bottom + top) / 2;
+    return DrawingFrame(scale, width / 2 + dx - x * scale, height / 2 + dy + y * scale);
   }
 
   public function pan(x:Float, y:Float):Void {

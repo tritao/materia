@@ -101,7 +101,8 @@ class SurfaceDetailRenderDataValues {
         if (!Math.isFinite(value)) throw 'Surface detail ${detail.faceName} frame is non-finite';
       }
     }
-    var x = detail.xDirection, z = detail.direction;
+    final x = detail.xDirection;
+    final z = detail.direction;
     if (Math.abs(x[0] * x[0] + x[1] * x[1] + x[2] * x[2] - 1) > 1e-6
       || Math.abs(z[0] * z[0] + z[1] * z[1] + z[2] * z[2] - 1) > 1e-6 || Math.abs(x[0] * z[0]
       + x[1] * z[1] + x[2] * z[2]) > 1e-6) {

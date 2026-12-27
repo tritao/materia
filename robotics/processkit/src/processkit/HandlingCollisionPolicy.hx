@@ -15,7 +15,7 @@ class HandlingCollisionPolicy {
     for (tool in tools) {
       for (target in targets) {
         if (tool != target) {
-          var pressure = pads.contains(tool) && pressureTargets.contains(target);
+          final pressure = pads.contains(tool) && pressureTargets.contains(target);
           scene.pair(scene.description.objects[tool].name,
             scene.description.objects[target].name,
             pressure ? CollisionPairRule.Allow : CollisionPairRule.Default,

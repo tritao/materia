@@ -68,16 +68,14 @@ class WireCutProgramPlayer extends ToolpathPlayer {
   public final wireVisuals:WireVisuals;
   public final stockVisuals:WireStockVisuals;
   public final offcuts:WireOffcutPhysics;
-  final project:ProjectDocumentSession;
   var previewAt:Float = -1;
   var commandedKind:MoveKind = Rapid;
   var commandedOp:Int = -1;
-  var commandedProvenance = new Provenance(0, 0, 0);
-  final kindByLine = new Map<Int, MoveKind>();
+  var commandedProvenance = Provenance(0, 0, 0);
+  final kindByLine = Map<Int, MoveKind>();
   final guideObserver:WireGuideObserver;
   final job:SceneWireCutting;
   final environment:WireCutEnvironment;
-  final simulation:Simulation;
   final blueprint:MotionSystemBlueprint;
   final bindingRef:BindingRef;
   var binding:ToolpathMotionBinding;
@@ -90,81 +88,88 @@ class WireCutProgramPlayer extends ToolpathPlayer {
   var outputChangedAt = 0.0;
   var lastHeatTime:Float = -1;
 
-  public function new(loaded:WireCutJob, robot:AssemblyRobot, simulation:Simulation,
-      project:ProjectDocumentSession, session:SimSession, objects:Array<GripObject>, ?check:PlanCheckOptions) {
+  public function new(loaded:WireCutJob, robot:AssemblyRobot, final simulation:Simulation,
+      final project:ProjectDocumentSession, session:SimSession, objects:Array<GripObject>, ?check:PlanCheckOptions) {
     // A rejected later document edit must not rewrite this live player's
     // tolerances, heat readiness or source configuration.
-    var cloned = SceneWireCuttingCodec.decode(SceneWireCuttingCodec.encode(loaded.specification));
-    var localConfig = new WireCutConfiguration(cloned);
-    var localGuideObserver = new WireGuideObserver(cloned, localConfig.geometry, robot, simulation, project);
-    var localEnvironment = new WireCutEnvironment(cloned, project);
-    var heaters = robot.heaters, controller = cloned.program.controller;
-    var definition = project.projectAssemblyDefinition, physical = project.projectPhysical;
+    final cloned = SceneWireCuttingCodec.decode(SceneWireCuttingCodec.encode(loaded.specification));
+    final localConfig = WireCutConfiguration(cloned);
+    final localGuideObserver = WireGuideObserver(cloned, localConfig.geometry, robot, simulation, project);
+    final localEnvironment = WireCutEnvironment(cloned, project);
+    final heaters = robot.heaters;
+    final controller = cloned.program.controller;
+    final definition = project.projectAssemblyDefinition;
+    final physical = project.projectPhysical;
     if (heaters == null || controller == null || definition == null || physical == null)
       throw "Wire playback needs its cutter and sensorless output";
-    var localCheck = check?.copy() ?? new PlanCheckOptions();
-    var model = DeviceBinding.planningModel(robot.model, controller.stepTickHz);
-    var axes:Array<MotionAxisBlueprint> = [], jointMap = new Map<String, Int>(), rapid = 0.0;
+    final localCheck = check?.copy() ?? PlanCheckOptions();
+    final model = DeviceBinding.planningModel(robot.model, controller.stepTickHz);
+    final axes:Array<MotionAxisBlueprint> = [];
+    final jointMap = Map<String, Int>();
+    var rapid = 0.0;
     for (id in cloned.axes) {
-      var limits = model.coupledLimits(id, localCheck.steady), origin = robot.jointPlacements.get(id);
+      final limits = model.coupledLimits(id, localCheck.steady);
+      final origin = robot.jointPlacements.get(id);
       if (origin == null) throw 'Wire axis "$id" has no physical datum';
-      var index = [for (i in 0...model.joints.length) if (model.joints[i].id == id) i];
+      final index = [for (i in 0...model.joints.length) if (model.joints[i].id == id) i];
       if (index.length != 1) throw 'Wire axis "$id" is not in this controller';
-      var bounds = model.joints[index[0]].limits;
+      final bounds = model.joints[index[0]].limits;
       if (!(bounds.lower < bounds.upper)) throw 'Wire axis "$id" needs finite travel';
-      var lower = bounds.lower + origin, upper = bounds.upper + origin;
+      final lower = bounds.lower + origin;
+      final upper = bounds.upper + origin;
       jointMap.set(id, index[0]);
-      axes.push(new MotionAxisBlueprint(id, [id], lower, upper,
+      axes.push(MotionAxisBlueprint(id, [id], lower, upper,
         limits.requireVelocity(), limits.requireAcceleration(), HomingDatum.forAxis(model, id, lower, upper),
         [1.0], [-origin]));
       rapid = Math.max(rapid, limits.requireVelocity());
     }
-    var localBlueprint = new MotionSystemBlueprint(model, robot.blueprint, axes, session.fixedTimestep());
-    var initialMachine = localConfig.newMachine(rapid);
-    var initialBinding = new ToolpathMotionBinding(initialMachine, localBlueprint);
-    initialBinding.compiler.planCheck = new PlanCheck(model, [for (joint in model.joints) joint.id], localCheck);
-    var localBindingRef = new BindingRef(initialBinding);
-    var localAxisJoints = [for (i in 0...model.joints.length) i];
-    var robotIndex = robot.parts[0].robotIndex;
-    var localEncoders = new EncoderMonitor(model, [for (_ in model.joints) 0.0]);
-    var localSlip = new StepperSlip(robot.robot.description().couplings, jointMap,
+    final localBlueprint = MotionSystemBlueprint(model, robot.blueprint, axes, session.fixedTimestep());
+    final initialMachine = localConfig.newMachine(rapid);
+    final initialBinding = ToolpathMotionBinding(initialMachine, localBlueprint);
+    initialBinding.compiler.planCheck = PlanCheck(model, [for (joint in model.joints) joint.id], localCheck);
+    final localBindingRef = BindingRef(initialBinding);
+    final localAxisJoints = [for (i in 0...model.joints.length) i];
+    final robotIndex = robot.parts[0].robotIndex;
+    final localEncoders = EncoderMonitor(model, [for (_ in model.joints) 0.0]);
+    final localSlip = StepperSlip(robot.robot.description().couplings, jointMap,
       (joint, offset) -> simulation.setJointSlip(robotIndex, joint, offset));
-    var inputRef = new InputRef(_ -> null);
-    var makeMotion = () -> {
-      var revision = robot.runtime.snapshot();
-      var next = new ToolpathMotionBinding(localConfig.newMachine(rapid), localBlueprint,
+    final inputRef = InputRef(_ -> null);
+    final makeMotion = () -> {
+      final revision = robot.runtime.snapshot();
+      final next = ToolpathMotionBinding(localConfig.newMachine(rapid), localBlueprint,
         revision.modelRevision, revision.calibrationRevision);
-      next.compiler.planCheck = new PlanCheck(model, [for (joint in model.joints) joint.id], localCheck);
+      next.compiler.planCheck = PlanCheck(model, [for (joint in model.joints) joint.id], localCheck);
       localBindingRef.value = next;
-      var map = next.solver.affineMap();
+      final map = next.solver.affineMap();
       if (map == null) throw "Wire playback needs its affine drive map";
-      var tolerances = [for (i in localAxisJoints) {
+      final tolerances = [for (i in localAxisJoints) {
         var scale = 0.0;
         for (column in map.columns) scale += Math.abs(column[i]);
         Math.max(1e-9, cloned.tolerance * scale);
       }];
-      var made = new ManipulatorMotion(robot.robot, next.compiler, channel -> inputRef.fn(channel),
+      final made = ManipulatorMotion(robot.robot, next.compiler, channel -> inputRef.fn(channel),
         () -> robot.runtime.pollEvents(), localAxisJoints, tolerances);
       made.slip = localSlip;
       return made;
     };
-    var makeHoming = () -> {
-      var homes = [for (contact in robot.blueprint.switches) if (contact.role == "home") contact];
+    final makeHoming = () -> {
+      final homes = [for (contact in robot.blueprint.switches) if (contact.role == "home") contact];
       if (homes.length == 0) return null;
-      var made = new MotionSystem(robot.robot, localBlueprint);
-      var cold = localConfig.newWireBinding(), stock = localEnvironment.stock;
-      var boxes = stock.fixtures.copy();
-      boxes.push(new Fixture("stock", stock.minX, stock.maxX, stock.minY, stock.maxY, stock.bottom, stock.top));
+      final made = MotionSystem(robot.robot, localBlueprint);
+      final cold = localConfig.newWireBinding();
+      final stock = localEnvironment.stock;
+      final boxes = stock.fixtures.copy();
+      boxes.push(Fixture("stock", stock.minX, stock.maxX, stock.minY, stock.maxY, stock.bottom, stock.top));
       var radius = 0.0;
       for (wire in cloned.wires) radius = Math.max(radius, wire.diameter / 2);
-      var checked = (trajectory:motionkit.trajectory.Trajectory) -> {
-        var physicalSolver = localBindingRef.value.solver as? WireAxisKinematics
-          ?? throw new Exception("Wire cut player requires WireAxisKinematics");
-        var process = cold.process;
+      final checked = (trajectory:motionkit.trajectory.Trajectory) -> {
+        final physicalSolver = localBindingRef.value.solver as? WireAxisKinematics
+          ?? throw Exception("Wire cut player requires WireAxisKinematics");
+        final process = cold.process;
         if (process == null) throw "Cold homing lost its certificate budgets";
         var cells = 0;
         for (segment in trajectory.segments()) {
-          var power = WireTrajectoryChecks.normalizedPower(segment.coefficients,
+          final power = WireTrajectoryChecks.normalizedPower(segment.coefficients,
             Int64.toFloat(segment.durationNs) * 1e-9, physicalSolver);
           if (cells >= process.maxCells)
             throw "WIRE_CLEARANCE_BUDGET: homing trajectory exhausted its certificate budget";
@@ -178,18 +183,18 @@ class WireCutProgramPlayer extends ToolpathPlayer {
       }, null, [[cloned.axes[1], cloned.axes[3]], [cloned.axes[0], cloned.axes[2]]], checked);
       return made;
     };
-    var hasHomes = [for (contact in robot.blueprint.switches) if (contact.role == "home") contact].length > 0;
+    final hasHomes = [for (contact in robot.blueprint.switches) if (contact.role == "home") contact].length > 0;
     var initialSeed:Array<Float>;
     if (!hasHomes) {
-      var positions = robot.robot.snapshot().setpointPositions;
+      final positions = robot.robot.snapshot().setpointPositions;
       initialSeed = [for (index in localAxisJoints) positions.get(index)];
     } else {
-      var map = localBindingRef.value.solver.affineMap();
+      final map = localBindingRef.value.solver.affineMap();
       if (map == null) throw "Wire home needs its affine drive map";
-      var stations = localConfig.geometry.stationPoints([for (axis in axes) axis.homePosition]);
+      final stations = localConfig.geometry.stationPoints([for (axis in axes) axis.homePosition]);
       initialSeed = map.mapCoordinates(stations, true);
     }
-    var initialCompiled = compileSeed(cloned.program.source, localConfig, localEnvironment,
+    final initialCompiled = compileSeed(cloned.program.source, localConfig, localEnvironment,
       localBindingRef.value, initialSeed);
     super(robot, session, cloned.program.source, cloned.program.loop == true, localCheck, {
       solver: initialBinding.solver,
@@ -203,8 +208,6 @@ class WireCutProgramPlayer extends ToolpathPlayer {
       encoders: localEncoders
     });
     job = cloned;
-    this.simulation = simulation;
-    this.project = project;
     configuration = localConfig;
     guideObserver = localGuideObserver;
     environment = localEnvironment;
@@ -216,33 +219,33 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     initial = initialSeed.copy();
     authored = initialCompiled.authored;
     for (line => value in initialCompiled.kindByLine) {
-      var kind = value;
+      final kind = value;
       if (kind != null) kindByLine.set(line, kind);
     }
     plant = configuration.newPlant();
-    heating = new WireHeating(plant, heaters, configuration.heaterName);
+    heating = WireHeating(plant, heaters, configuration.heaterName);
     readyAt = session.simulationTime() + 0.15;
-    var placement = new AssemblyState(definition, project.projectAssemblyState);
-    var poses:Array<WireStockPose> = [for (source in loaded.stockSources) {
-      var pose = placement.worldPose(source.occurrence);
+    final placement = AssemblyState(definition, project.projectAssemblyState);
+    final poses:Array<WireStockPose> = [for (source in loaded.stockSources) {
+      final pose = placement.worldPose(source.occurrence);
       {
         position: [pose.x * physical.metresPerUnit, pose.y * physical.metresPerUnit, pose.z * physical.metresPerUnit],
         rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
       };
     }];
-    cutting = new WireCuttingStock({specification: job, stockSources: loaded.stockSources, target: loaded.target},
+    cutting = WireCuttingStock({specification: job, stockSources: loaded.stockSources, target: loaded.target},
       configuration, poses);
     var materialBodies:WireOffcutPhysics;
-    try materialBodies = new WireOffcutPhysics(cutting, session, objects)
+    try materialBodies = WireOffcutPhysics(cutting, session, objects)
     catch (error:Exception) {
       cutting.dispose();
       throw error;
     }
     offcuts = materialBodies;
-    wireVisuals = new WireVisuals(project.scene, [for (wire in job.wires) wire.id],
+    wireVisuals = WireVisuals(project.scene, [for (wire in job.wires) wire.id],
       [for (wire in job.wires) wire.diameter], job.supply.ambient,
       Math.max(job.supply.nominalCelsius, job.heatTransfer.cuttingOnsetCelsius));
-    stockVisuals = new WireStockVisuals(project.scene);
+    stockVisuals = WireStockVisuals(project.scene);
   }
 
   /**
@@ -250,14 +253,14 @@ class WireCutProgramPlayer extends ToolpathPlayer {
    * remains in the simulation and tracking report, outside the path seed.
    */
   override function compileFromRobot():Void {
-    var positions = robot.robot.snapshot().setpointPositions;
+    final positions = robot.robot.snapshot().setpointPositions;
     compileFromJoints([for (index in axisJoints) positions.get(index)]);
   }
 
   function jointsAtMotionEnd():Array<Float> {
     var joints = motion.commandedPositions();
     if (joints == null) {
-      var held = robot.robot.snapshot().setpointPositions;
+      final held = robot.robot.snapshot().setpointPositions;
       joints = [for (index in axisJoints) held.get(index)];
     }
     return joints.copy();
@@ -270,21 +273,21 @@ class WireCutProgramPlayer extends ToolpathPlayer {
         sourceMap:ToolpathSourceMap,
         kindByLine:Map<Int, MoveKind>
       } {
-    var physical = binding.solver as? WireAxisKinematics
-      ?? throw new Exception("Wire cut player requires WireAxisKinematics");
-    var controller = configuration.newController();
-    var imported = CncCompiler.compileHotWire(source, controller, physical.logical(joints));
-    var errors = [for (diagnostic in imported.diagnostics) if (diagnostic.severity == Error) diagnostic.toString()];
+    final physical = binding.solver as? WireAxisKinematics
+      ?? throw Exception("Wire cut player requires WireAxisKinematics");
+    final controller = configuration.newController();
+    final imported = CncCompiler.compileHotWire(source, controller, physical.logical(joints));
+    final errors = [for (diagnostic in imported.diagnostics) if (diagnostic.severity == Error) diagnostic.toString()];
     if (errors.length > 0) throw 'The wire program: ${errors.join("; ")}';
-    var settings = controller.hotwire;
+    final settings = controller.hotwire;
     if (settings == null) throw "Wire controller lost its guide frame";
-    var ops = [for (op in imported.program.ops) switch op {
+    final ops = [for (op in imported.program.ops) switch op {
       case Heat(_, setpoint, wait, provenance): Heat(configuration.heaterName, setpoint, wait, provenance);
       case _: op;
     }];
-    var compiled = new ToolpathProgram(ops, imported.program.tools,
-      [new Setup("1", new Vec3(0, 0, 0), environment.stock, settings.frame, settings.wires)]);
-    var kinds = new Map<Int, MoveKind>();
+    final compiled = ToolpathProgram(ops, imported.program.tools,
+      [Setup("1", Vec3(0, 0, 0), environment.stock, settings.frame, settings.wires)]);
+    final kinds = Map<Int, MoveKind>();
     for (op in compiled.ops) {
       switch op {
         case Move(kind, _, _, _, provenance), MachineMove(kind, _, _, _, provenance):
@@ -301,21 +304,21 @@ class WireCutProgramPlayer extends ToolpathPlayer {
 
   function compileFromJoints(joints:Array<Float>):Void {
     initial = joints.copy();
-    var result = compileSeed(source, configuration, environment, binding, joints);
+    final result = compileSeed(source, configuration, environment, binding, joints);
     authored = result.authored;
     program = result.program;
     sourceMap = result.sourceMap;
     kindByLine.clear();
     for (line => value in result.kindByLine) {
-      var kind = value;
+      final kind = value;
       if (kind != null) kindByLine.set(line, kind);
     }
   }
 
   function runPass():Bool {
-    var compiled = authored;
+    final compiled = authored;
     if (compiled == null) throw "Wire program has not been compiled";
-    var checked = binding.compileDetailed(compiled, initial, motion.compilationPlanId());
+    final checked = binding.compileDetailed(compiled, initial, motion.compilationPlanId());
     sourceMap = checked.sourceMap;
     program = checked.program;
     certifiedPlanCount = 0;
@@ -358,11 +361,12 @@ class WireCutProgramPlayer extends ToolpathPlayer {
 
   function feedProgram():Void {
     if (failure != null || waiting()) return;
-    var homeView = homing;
+    final homeView = homing;
     if (!homingComplete && homeView != null) {
       try {
         if (!homingStarted) {
-          var seen = robot.robot.snapshot(), available = new Map<String, Bool>();
+          final seen = robot.robot.snapshot();
+          final available = Map<String, Bool>();
           for (frame in seen.sensors.toArray()) available.set(frame.sensorId, true);
           for (contact in robot.blueprint.switches) {
             if (contact.role == "home" && !available.exists(contact.id)) return;
@@ -389,7 +393,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     if (!prepare()) return;
     var clock = Clock.unixTime();
     beforeStep();
-    var passFinished = started && motion.completed && !passCounted;
+    final passFinished = started && motion.completed && !passCounted;
     exchangeSignals(passFinished);
     if (passFinished) {
       passes++;
@@ -406,22 +410,22 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     }
     motion.update(session.fixedTimestep());
     if (encoders.readings.length > 0) {
-      var seen = robot.robot.snapshot();
+      final seen = robot.robot.snapshot();
       encoders.observe(seen.positions.toArray(), seen.setpointPositions.toArray(), session.simulationTime());
       for (axis in 0...axisJoints.length) {
-        var joint = axisJoints[axis];
+        final joint = axisJoints[axis];
         axisTrackingPeak[axis] = Math.max(axisTrackingPeak[axis],
           Math.abs(seen.positions.get(joint) - seen.setpointPositions.get(joint)));
       }
     }
-    var spent = Clock.unixTime() - clock;
+    final spent = Clock.unixTime() - clock;
     motionSeconds += spent;
     slowestUpdate = Math.max(slowestUpdate, spent);
-    var motionFailure = motion.failure;
+    final motionFailure = motion.failure;
     if (motionFailure != null && !stoppedOnPurpose()) fail(failureReason(motionFailure));
-    var progress = motion.progress();
-    var at = originalAt(progress.op, progress.pathDistance);
-    var provenance = at.op < 0 ? null : sourceMap.provenanceAt(at.op, at.distance);
+    final progress = motion.progress();
+    final at = originalAt(progress.op, progress.pathDistance);
+    final provenance = at.op < 0 ? null : sourceMap.provenanceAt(at.op, at.distance);
     currentLine = provenance?.line ?? 0;
     afterStep(at, provenance, passFinished);
   }
@@ -429,7 +433,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
   override function afterStep(at:{op:Int, distance:Float}, provenance:Null<Provenance>, passFinished:Bool):Void {
     if (passFinished) cutting.flush();
     if (provenance != null) {
-      var kind = kindByLine.get(provenance.line);
+      final kind = kindByLine.get(provenance.line);
       if (kind != null) commandedKind = kind;
       commandedOp = at.op;
       commandedProvenance = provenance;
@@ -438,7 +442,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
 
   /** Flush preview material and publish its matching bodies before capture. */
   public function prepareMaterialPreview():Void {
-    var now = session.simulationTime();
+    final now = session.simulationTime();
     if (previewAt < 0 || now - previewAt >= 0.25) {
       try {
         for (stock in cutting.stocks) stock.requestPreview();
@@ -478,13 +482,13 @@ class WireCutProgramPlayer extends ToolpathPlayer {
   }
 
   function observeHeat():Void {
-    var now = session.simulationTime();
+    final now = session.simulationTime();
     if (now < lastHeatTime) throw "Wire heat observation clock moved backwards";
     heating.step(lastHeatTime < 0 ? 0 : now - lastHeatTime);
     lastHeatTime = now;
-    var outputs = robot.heaters;
+    final outputs = robot.heaters;
     if (outputs == null) throw "Wire output disappeared during playback";
-    var reportedDuty = outputs.reading(configuration.heaterName).duty;
+    final reportedDuty = outputs.reading(configuration.heaterName).duty;
     if (reportedDuty != outputDuty) {
       outputDuty = reportedDuty;
       outputChangedAt = session.simulationTime();
@@ -507,13 +511,13 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     commandedKind = Rapid;
     commandedOp = -1;
     offcuts.reset();
-    commandedProvenance = new Provenance(0, 0, 0);
+    commandedProvenance = Provenance(0, 0, 0);
     lastHeatTime = -1;
-    var heaters = robot.heaters;
+    final heaters = robot.heaters;
     if (heaters == null) throw "Wire output disappeared during reset";
     heaters.reset();
     plant = configuration.newPlant();
-    heating = new WireHeating(plant, heaters, configuration.heaterName);
+    heating = WireHeating(plant, heaters, configuration.heaterName);
     readyAt = session.simulationTime() + 0.15;
     synchronised = false;
     outputDuty = 0;
@@ -549,17 +553,11 @@ class WireCutProgramPlayer extends ToolpathPlayer {
 }
 
 private class BindingRef {
-  public var value:ToolpathMotionBinding;
 
-  public function new(value:ToolpathMotionBinding) {
-    this.value = value;
-  }
+  public function new(public var value:ToolpathMotionBinding) {}
 }
 
 private class InputRef {
-  public var fn:(String) -> Null<EventValue>;
 
-  public function new(fn:(String) -> Null<EventValue>) {
-    this.fn = fn;
-  }
+  public function new(public var fn:(String) -> Null<EventValue>) {}
 }

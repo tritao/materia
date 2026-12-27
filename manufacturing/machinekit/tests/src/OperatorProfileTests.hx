@@ -15,10 +15,10 @@ class OperatorProfileTests {
       ?keys:Array<OperatorKey>,
       ?rules:Array<JogRule>,
       hasDoor = false,
-      spindle = true):OperatorProfile return new OperatorProfile("test",
-    [new OperatorAxis("x", "X"), new OperatorAxis("z", "Z")],
+      spindle = true):OperatorProfile return OperatorProfile("test",
+    [OperatorAxis("x", "X"), OperatorAxis("z", "Z")],
     pendant ?? ["x", "z", null, null, null, null, null, null, null, null, null],
-    keys ?? [new OperatorKey(Unused, ""), new OperatorKey(Unused, ""), new OperatorKey(Unused, "")],
+    keys ?? [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
     [Auto, Jog],
     spindle,
     hasDoor,
@@ -26,8 +26,8 @@ class OperatorProfileTests {
 
   public static function run():Void {
     for (p in [ReferenceOperatorProfiles.drillTap(), ReferenceOperatorProfiles.hobber()]) {
-      var bytes = OperatorProfileCodec.encode(p);
-      var back = OperatorProfileCodec.decode(bytes);
+      final bytes = OperatorProfileCodec.encode(p);
+      final back = OperatorProfileCodec.decode(bytes);
       if ('${OperatorProfileCodec.toRecord(back)}'
         != '${OperatorProfileCodec.toRecord(p)}') {
         throw 'Round trip changed ${p.name}';
@@ -35,7 +35,7 @@ class OperatorProfileTests {
       if (materia.project.CanonicalJson.write(OperatorProfileCodec.toRecord(back)) != bytes.toString())
         throw "Encoding is not stable";
     }
-    var hobber = ReferenceOperatorProfiles.hobber();
+    final hobber = ReferenceOperatorProfiles.hobber();
     if (hobber.pendantLabel(5) != "B hob" || hobber.pendantLabel(7) != "") throw "Pendant labels";
     if (hobber.jogRules.length != 2 || hobber.jogRules[0].blockedWhen != GearboxEngaged) throw "Hobber jog rules";
     if (!ReferenceOperatorProfiles.drillTap().hasDoor) throw "The drill-tap has a door";
@@ -45,40 +45,40 @@ class OperatorProfileTests {
     rejects("short pendant map", () -> profile(["x", "z"]));
     rejects("door key without a door",
       () -> profile(null,
-      [new OperatorKey(DoorToggle, "Door"), new OperatorKey(Unused, ""), new OperatorKey(Unused, "")]));
+      [OperatorKey(DoorToggle, "Door"), OperatorKey(Unused, ""), OperatorKey(Unused, "")]));
     rejects("spindle key without spindle",
       () -> profile(null,
-      [new OperatorKey(SpindleJog, "Spin"), new OperatorKey(Unused, ""), new OperatorKey(Unused, "")],
+      [OperatorKey(SpindleJog, "Spin"), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
       null,
       false,
       false));
-    rejects("rule with unknown axis", () -> profile(null, null, [new JogRule("q", DoorOpen, "Blocked")]));
-    rejects("long axis label", () -> new OperatorAxis("x", "ABCDEFGHIJKLM"));
-    rejects("long key label", () -> new OperatorKey(Mist, "Mist on"));
-    rejects("labelled unused key", () -> new OperatorKey(Unused, "No"));
-    rejects("non-ASCII label", () -> new OperatorAxis("x", "Ä"));
+    rejects("rule with unknown axis", () -> profile(null, null, [JogRule("q", DoorOpen, "Blocked")]));
+    rejects("long axis label", () -> OperatorAxis("x", "ABCDEFGHIJKLM"));
+    rejects("long key label", () -> OperatorKey(Mist, "Mist on"));
+    rejects("labelled unused key", () -> OperatorKey(Unused, "No"));
+    rejects("non-ASCII label", () -> OperatorAxis("x", "Ä"));
     rejects("no jog mode",
-      () -> new OperatorProfile("t",
-      [new OperatorAxis("x", "X")],
+      () -> OperatorProfile("t",
+      [OperatorAxis("x", "X")],
       ["x", null, null, null, null, null, null, null, null, null, null],
-      [new OperatorKey(Unused, ""), new OperatorKey(Unused, ""), new OperatorKey(Unused, "")],
+      [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
       [Auto],
       false,
       false,
       []));
 
-    var record = materia.casting.CastingRecordCodec.withField(OperatorProfileCodec.toRecord(hobber), "schemaVersion",
+    final record = materia.casting.CastingRecordCodec.withField(OperatorProfileCodec.toRecord(hobber), "schemaVersion",
       2);
     rejects("other schema version", () -> OperatorProfileCodec.fromRecord(record));
-    var extra = materia.casting.CastingRecordCodec.withField(OperatorProfileCodec.toRecord(hobber), "legacy", true);
+    final extra = materia.casting.CastingRecordCodec.withField(OperatorProfileCodec.toRecord(hobber), "legacy", true);
     rejects("unknown field", () -> OperatorProfileCodec.fromRecord(extra));
-    var broken = materia.casting.CastingRecordCodec.withField(OperatorProfileCodec.toRecord(hobber), "pendantAxes",
+    final broken = materia.casting.CastingRecordCodec.withField(OperatorProfileCodec.toRecord(hobber), "pendantAxes",
       ["x"]);
     rejects("decode validates", () -> OperatorProfileCodec.fromRecord(broken));
-    var baseRec = OperatorProfileCodec.toRecord(hobber);
-    var jogRules = materia.casting.CastingRecordCodec.array(baseRec, "jogRules");
-    var badRule = materia.casting.CastingRecordCodec.withField(jogRules[0], "blockedWhen", "unknown");
-    var condition = materia.casting.CastingRecordCodec.withField(baseRec, "jogRules", [badRule]);
+    final baseRec = OperatorProfileCodec.toRecord(hobber);
+    final jogRules = materia.casting.CastingRecordCodec.array(baseRec, "jogRules");
+    final badRule = materia.casting.CastingRecordCodec.withField(jogRules[0], "blockedWhen", "unknown");
+    final condition = materia.casting.CastingRecordCodec.withField(baseRec, "jogRules", [badRule]);
     rejects("unknown condition name", () -> OperatorProfileCodec.fromRecord(condition));
     trace("operator profile tests passed");
   }

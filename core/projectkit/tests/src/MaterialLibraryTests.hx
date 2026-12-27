@@ -61,7 +61,7 @@ class MaterialLibraryTests {
     final foamEncoded = JsonWire.encode([MaterialLibrary.require("eps"), MaterialLibrary.require("copper")]);
     final foamDecoded:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(foamEncoded) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     check(foamDecoded.length == 2 && foamDecoded[0].physical.conductive == false
       && foamDecoded[1].physical.conductive == true, "material conductive flag survives typed wire round trip");
@@ -110,7 +110,7 @@ class MaterialLibraryTests {
     final encoded = JsonWire.encode(sheetGrades);
     final decoded:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(encoded) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     check(decoded.length == 2, "typed material array round trip");
     final decodedSheet = decoded[0].sheet;

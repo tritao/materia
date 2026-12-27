@@ -3,7 +3,7 @@ package machinekit.cache;
 import std.thread.Guarded;
 
 private class MemoState<V> {
-  public final index:Map<String, MemoEntry<V>> = new Map();
+  public final index:Map<String, MemoEntry<V>> = Map();
   /** Most recently used first; `oldest` is evicted first. */
   public var newest:Null<MemoEntry<V>> = null;
   public var oldest:Null<MemoEntry<V>> = null;
@@ -24,14 +24,15 @@ private class MemoState<V> {
   public function link(entry:MemoEntry<V>):Void {
     entry.older = newest;
     entry.newer = null;
-    var head = newest;
+    final head = newest;
     if (head != null) head.newer = entry;
     newest = entry;
     if (oldest == null) oldest = entry;
   }
 
   public function unlink(entry:MemoEntry<V>):Void {
-    var newer = entry.newer, older = entry.older;
+    final newer = entry.newer;
+    final older = entry.older;
     if (newer != null) newer.older = older else newest = older;
     if (older != null) older.newer = newer else oldest = newer;
     entry.newer = null;
@@ -63,8 +64,6 @@ private class MemoState<V> {
  * Lazily built single values (a recipe, a catalogue, an axis) use `Once` instead.
  */
 class Memo<V> implements MemoTable {
-  public final name:String;
-  final capacity:Int;
   final copyOut:(V) -> V;
   final release:Null<(V) -> Void>;
   final state:Guarded<MemoState<V>>;
@@ -73,24 +72,22 @@ class Memo<V> implements MemoTable {
    * `copyOut` gives each caller its own value (identity when omitted: the value must then never be changed by anyone);
    * `release` frees a value the memo drops (native handles).
    */
-  public function new(name:String, capacity:Int, ?copyOut:(V) -> V, ?release:(V) -> Void) {
+  public function new(public final name:String, final capacity:Int, ?copyOut:(V) -> V, ?release:(V) -> Void) {
     if (name == null || name == "" || capacity < 1) throw "Memo requires a name and a positive capacity";
-    this.name = name;
-    this.capacity = capacity;
     this.copyOut = copyOut ?? (value -> value);
     this.release = release;
-    state = new Guarded(new MemoState<V>());
+    state = Guarded(MemoState<V>());
     Memos.register(this);
   }
 
   /** The value for `key`, computing it with `compute` when it is not kept (and keeping it). */
   public function get(key:Null<String>, compute:() -> V):V {
     if (key == null) return compute();
-    var found = lookup(key);
+    final found = lookup(key);
     if (found != null) return found.value;
-    var began = std.time.Clock.unixTime();
-    var value = compute();
-    var seconds = std.time.Clock.unixTime() - began;
+    final began = std.time.Clock.unixTime();
+    final value = compute();
+    final seconds = std.time.Clock.unixTime() - began;
     return keep(key, value, seconds);
   }
 
@@ -99,11 +96,11 @@ class Memo<V> implements MemoTable {
 
   function lookup(key:String, count:Bool = true):Null<MemoFound<V>> {
     return state.with(s -> {
-      var entry = s.index.get(key);
+      final entry = s.index.get(key);
       if (entry != null) {
         if (count) s.hitCount += 1;
         s.touch(entry);
-        return new MemoFound<V>(count ? copyOut(entry.value) : entry.value);
+        return MemoFound<V>(count ? copyOut(entry.value) : entry.value);
       }
       if (count) s.missCount += 1;
       null;
@@ -111,22 +108,22 @@ class Memo<V> implements MemoTable {
   }
 
   function keep(key:String, value:V, seconds:Float):V {
-    var dropped:Array<V> = [];
-    var result = state.with(s -> {
+    final dropped:Array<V> = [];
+    final result = state.with(s -> {
       s.computeSeconds += seconds;
-      var raced = s.index.get(key);
+      final raced = s.index.get(key);
       if (raced != null) {
         // Another thread kept this key while this one computed it: keep the first, release this one.
         s.touch(raced);
         dropped.push(value);
         return copyOut(raced.value);
       }
-      var entry = new MemoEntry<V>(key, value);
+      final entry = MemoEntry<V>(key, value);
       s.index.set(key, entry);
       s.link(entry);
       s.size += 1;
       while (s.size > capacity) {
-        var last = s.oldest;
+        final last = s.oldest;
         if (last == null) break;
         s.unlink(last);
         s.index.remove(last.key);
@@ -144,8 +141,8 @@ class Memo<V> implements MemoTable {
 
   /** Drops (and releases) every kept value and zeroes the counters: for tests. */
   public function clear():Void {
-    var dropped = state.with(s -> {
-      var out = [for (entry in s.index) entry.value];
+    final dropped = state.with(s -> {
+      final out = [for (entry in s.index) entry.value];
       s.index.clear();
       s.newest = null;
       s.oldest = null;
@@ -202,14 +199,10 @@ interface MemoTable {
 }
 
 private class MemoEntry<V> {
-  public final key:String;
-  public final value:V;
   public var newer:Null<MemoEntry<V>>;
   public var older:Null<MemoEntry<V>>;
 
-  public function new(key:String, value:V) {
-    this.key = key;
-    this.value = value;
+  public function new(public final key:String, public final value:V) {
     newer = null;
     older = null;
   }

@@ -16,16 +16,9 @@ import std.collections.ReadonlyArray;
  */
 class RobotSnapshot {
   static final EMPTY_FLOATS:ReadonlyArray<Float> = ReadonlyArray.fromArray([]);
-  public final robotId:Int64;
   public final modelRevision:Int64;
   public final calibrationRevision:Int64;
-  public final sequence:Int64;
-  public final sourceTimestampNs:Int64;
   public final receivedTimestampNs:Int64;
-  public final mode:Int;
-  public final safety:Int;
-  public final endpoint:Int;
-  public final faultCode:Int;
   public final q:ImmutableFloatArray;
   public final dq:ImmutableFloatArray;
   public final effort:ImmutableFloatArray;
@@ -43,13 +36,13 @@ class RobotSnapshot {
   /** Where the runtime holds each joint and anchors the next plan (the last commanded position). */
   public final setpoint:ImmutableFloatArray;
 
-  public function new(robotId:Int64,
-      sequence:Int64,
-      sourceTimestampNs:Int64,
-      mode:Int,
-      safety:Int,
-      endpoint:Int,
-      faultCode:Int,
+  public function new(public final robotId:Int64,
+      public final sequence:Int64,
+      public final sourceTimestampNs:Int64,
+      public final mode:Int,
+      public final safety:Int,
+      public final endpoint:Int,
+      public final faultCode:Int,
       q:ReadonlyArray<Float>,
       dq:ReadonlyArray<Float>,
       effort:ReadonlyArray<Float>,
@@ -73,20 +66,13 @@ class RobotSnapshot {
       ?effortOwned:ImmutableFloatArray,
       ?setpointOwned:ImmutableFloatArray,
       ?sensorsOwned:ImmutableSensorArray) {
-    this.robotId = robotId;
     this.modelRevision = modelRevision ?? Int64.ofInt(0);
     this.calibrationRevision = calibrationRevision ?? Int64.ofInt(0);
-    this.sequence = sequence;
-    this.sourceTimestampNs = sourceTimestampNs;
     this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
-    this.mode = mode;
-    this.safety = safety;
-    this.endpoint = endpoint;
-    this.faultCode = faultCode;
     this.q = qOwned ?? ImmutableFloatArray.copyOf(q);
     this.dq = dqOwned ?? ImmutableFloatArray.copyOf(dq);
     this.effort = effortOwned ?? ImmutableFloatArray.copyOf(effort);
-    this.sensors = sensorsOwned ?? new ImmutableSensorArray(sensors);
+    this.sensors = sensorsOwned ?? ImmutableSensorArray(sensors);
     this.trajectoryQueueDepth = trajectoryQueueDepth ?? 0;
     this.trajectoryActive = trajectoryActive == true;
     this.trajectoryTimeNs = trajectoryTimeNs ?? Int64.ofInt(0);
@@ -104,7 +90,7 @@ class RobotSnapshot {
   @:allow(robotkit.runtime.RobotRuntime) static function fromNative(value:rk_robot_snapshot,
       layout:Array<RobotRuntimeSensorBlueprint>,
       sourceClockId:String):RobotSnapshot {
-    var count = value.get_joint_count();
+    final count = value.get_joint_count();
     var positionsOwned:ImmutableFloatArray;
     var velocitiesOwned:ImmutableFloatArray;
     var effortsOwned:ImmutableFloatArray;
@@ -115,10 +101,10 @@ class RobotSnapshot {
       effortsOwned = ImmutableFloatArray.EMPTY;
       setpointOwned = ImmutableFloatArray.EMPTY;
     } else {
-      var positions:Array<Float> = [];
-      var velocities:Array<Float> = [];
-      var efforts:Array<Float> = [];
-      var setpoint:Array<Float> = [];
+      final positions:Array<Float> = [];
+      final velocities:Array<Float> = [];
+      final efforts:Array<Float> = [];
+      final setpoint:Array<Float> = [];
       positions.resize(count);
       velocities.resize(count);
       efforts.resize(count);
@@ -134,26 +120,26 @@ class RobotSnapshot {
       effortsOwned = ImmutableFloatArray.wrapOwned(efforts);
       setpointOwned = ImmutableFloatArray.wrapOwned(setpoint);
     }
-    var sensorCount = value.get_sensor_count();
+    final sensorCount = value.get_sensor_count();
     if (sensorCount > layout.length) throw "Runtime published more sensor slots than its compiled blueprint";
     var frames:Null<Array<SensorFrame>> = null;
     for (i in 0...sensorCount) {
-      var sample = value.get_sensors(i);
+      final sample = value.get_sensors(i);
       if (sample.get_sequence() == Int64.ofInt(0)) continue;
       if (frames == null) frames = [];
-      var config = layout[i];
-      var valueCount = sample.get_value_count();
+      final config = layout[i];
+      final valueCount = sample.get_value_count();
       var valuesOwned:ImmutableFloatArray;
       if (valueCount == 0) {
         valuesOwned = ImmutableFloatArray.EMPTY;
       } else {
-        var offset = sample.get_value_offset();
-        var values:Array<Float> = [];
+        final offset = sample.get_value_offset();
+        final values:Array<Float> = [];
         values.resize(valueCount);
         for (j in 0...valueCount) values[j] = value.get_sensor_values(offset + j);
         valuesOwned = ImmutableFloatArray.wrapOwned(values);
       }
-      frames.push(new SensorFrame(config.id,
+      frames.push(SensorFrame(config.id,
         config.kind,
         config.frameId,
         sample.get_sequence(),
@@ -175,7 +161,7 @@ class RobotSnapshot {
       for (config in layout) {
         if (config.kind == "joint_encoder") {
           if (frames == null) frames = [];
-          frames.push(new SensorFrame(config.id,
+          frames.push(SensorFrame(config.id,
             config.kind,
             config.frameId,
             value.get_sequence(),
@@ -193,7 +179,7 @@ class RobotSnapshot {
         }
       }
     }
-    var sensorsOwned = frames == null ? ImmutableSensorArray.EMPTY : ImmutableSensorArray.wrapOwned(frames);
+    final sensorsOwned = frames == null ? ImmutableSensorArray.EMPTY : ImmutableSensorArray.wrapOwned(frames);
     return fromOwned(Int64.ofInt(0),
       value.get_sequence(),
       value.get_source_timestamp_ns(),
@@ -246,7 +232,7 @@ class RobotSnapshot {
       committedUntilNs:Int64,
       queueEndTimeNs:Int64,
       setpoint:ImmutableFloatArray):RobotSnapshot {
-    return new RobotSnapshot(robotId,
+    return RobotSnapshot(robotId,
       sequence,
       sourceTimestampNs,
       mode,

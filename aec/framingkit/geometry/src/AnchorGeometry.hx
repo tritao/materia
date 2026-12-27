@@ -8,14 +8,15 @@ import framingkit.ConnectionPattern.Rivet;
 /** Local origin is the top of the supporting panel. */
 class AnchorGeometry {
   public static function hardware(a:BaseAnchor):Part {
-    if (!a.concrete()) return CassetteGeometry.rivet(new Rivet(a.id, 0, 0, 0, 0, 1, a.upper, a.lower));
+    if (!a.concrete()) return CassetteGeometry.rivet(Rivet(a.id, 0, 0, 0, 0, 1, a.upper, a.lower));
     return bolt(a.upper, 0);
   }
 
   public static function bearing(a:framingkit.FrameBearing):Part {
     if (a.beam()) return bolt(a.gauge, 0);
-    if (!a.hanger()) return CassetteGeometry.rivet(new Rivet(a.id, 0, 0, 0, 0, 1, a.gauge, a.other));
-    final hi = a.drop + a.other, lo = -a.gauge;
+    if (!a.hanger()) return CassetteGeometry.rivet(Rivet(a.id, 0, 0, 0, 0, 1, a.gauge, a.other));
+    final hi = a.drop + a.other;
+    final lo = -a.gauge;
     final rod = Part.cylinderSpan(a.diameter() / 2, lo - 12, hi + 12);
     defer rod.close();
     final lower = Part.cylinderSpan(12, lo - 2, lo);
@@ -60,10 +61,10 @@ class AnchorGeometry {
     defer close(courses);
     var volume = 0.0;
     for (box in s.boxes) {
-      if (box.path != null) throw new Exception("Unsupported polygon anchor course");
+      if (box.path != null) throw Exception("Unsupported polygon anchor course");
       final block = Part.box(box.east - box.west, box.north - box.south, box.top - box.bottom, Min, Min, Min);
       defer block.close();
-      courses.push(block.translated(new cadkit.modeling.Vector(box.west, box.south, box.bottom - s.bottom)));
+      courses.push(block.translated(cadkit.modeling.Vector(box.west, box.south, box.bottom - s.bottom)));
       volume += box.volume();
     }
     final stock = Part.fuseAll(courses);
@@ -72,7 +73,7 @@ class AnchorGeometry {
     defer close(tools);
     final z = s.top - s.bottom;
     for (a in anchors) {
-      if (a.supportId != s.id || !s.covers(a.x, a.y)) throw new Exception('Invalid concrete support for ${a.id}');
+      if (a.supportId != s.id || !s.covers(a.x, a.y)) throw Exception('Invalid concrete support for ${a.id}');
       tools.push(Part.cylinderSpan(BaseAnchor.bit / 2, z - BaseAnchor.drillDepth, z + 1, a.x, a.y));
     }
     final cut = stock.subtractAll(tools);
@@ -81,7 +82,7 @@ class AnchorGeometry {
     final expected = volume - tools.length * Math.PI * BaseAnchor.bit * BaseAnchor.bit / 4 * BaseAnchor.drillDepth;
     if (!Math.isFinite(net.volume()) || Math.abs(net.volume() - expected) > 0.01) {
       net.close();
-      throw new Exception("Incomplete or overlapping foundation bores");
+      throw Exception("Incomplete or overlapping foundation bores");
     }
     return net;
   }

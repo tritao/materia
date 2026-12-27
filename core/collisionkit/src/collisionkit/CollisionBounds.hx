@@ -6,17 +6,16 @@ import spatialkit.Transform3;
 class CollisionBounds {
   public final centre:{x:Float, y:Float, z:Float};
   public final halfExtents:{x:Float, y:Float, z:Float};
-  public final radius:Float;
 
-  function new(lo:Array<Float>, hi:Array<Float>, radius:Float) {
+  function new(lo:Array<Float>, hi:Array<Float>, public final radius:Float) {
     centre = {x: (lo[0] + hi[0]) / 2, y: (lo[1] + hi[1]) / 2, z: (lo[2] + hi[2]) / 2};
     halfExtents = {x: (hi[0] - lo[0]) / 2, y: (hi[1] - lo[1]) / 2, z: (hi[2] - lo[2]) / 2};
-    this.radius = radius;
   }
 
   /** Eight conservative corners, using the same bounds as placement and motion queries. */
   public function corners():Array<Float> {
-    var c = centre, h = halfExtents;
+    final c = centre;
+    final h = halfExtents;
     return [for (i in 0...8) for (a in 0...3)(a
       == 0 ? c.x : a == 1 ? c.y : c.z) + ((i & (1 << a)) == 0 ? -1 : 1) * (a == 0 ? h.x : a == 1 ? h.y : h.z)];
   }
@@ -35,7 +34,9 @@ class CollisionBounds {
       case Convex(points) | Mesh(points, _):
         var far = 0.0;
         for (i in 0...(points.length / 3).toInt()) {
-          var x = points[3 * i], y = points[3 * i + 1], z = points[3 * i + 2];
+          final x = points[3 * i];
+          final y = points[3 * i + 1];
+          final z = points[3 * i + 2];
           far = Math.max(far, Math.sqrt(x * x + y * y + z * z));
         }
         far;
@@ -53,16 +54,16 @@ class CollisionBounds {
       pose.z, pose.qx, pose.qy, pose.qz, pose.qw]) {
       if (!Math.isFinite(v)) throw "Collision bounds pose must be finite";
     }
-    var norm = pose.qx * pose.qx + pose.qy * pose.qy + pose.qz * pose.qz + pose.qw * pose.qw;
+    final norm = pose.qx * pose.qx + pose.qy * pose.qy + pose.qz * pose.qz + pose.qw * pose.qw;
     if (Math.abs(norm - 1) > 1e-6) throw "Collision bounds rotation must be unit";
     var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     function point(x:Float, y:Float, z:Float):Void {
       if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) throw "Collision bounds point must be finite";
-      var tx = 2 * (pose.qy * z - pose.qz * y),
-        ty = 2 * (pose.qz * x - pose.qx * z),
-        tz = 2 * (pose.qx * y - pose.qy * x);
-      var p = [
+      final tx = 2 * (pose.qy * z - pose.qz * y);
+      final ty = 2 * (pose.qz * x - pose.qx * z);
+      final tz = 2 * (pose.qx * y - pose.qy * x);
+      final p = [
         pose.x + x + pose.qw * tx + pose.qy * tz - pose.qz * ty,
         pose.y + y + pose.qw * ty + pose.qz * tx - pose.qx * tz,
         pose.z + z + pose.qw * tz + pose.qx * ty - pose.qy * tx
@@ -94,20 +95,20 @@ class CollisionBounds {
       case Capsule(r, h), Cylinder(r, h):
         positive(r);
         positive(h);
-        var axis = [
+        final axis = [
           2 * (pose.qx * pose.qz + pose.qw * pose.qy),
           2 * (pose.qy * pose.qz - pose.qw * pose.qx),
           1 - 2 * (pose.qx * pose.qx + pose.qy * pose.qy)
         ];
-        var capsule = switch geometry {
+        final capsule = switch geometry {
           case Capsule(_, _):
             true;
           case _:
             false;
         };
-        var c = [pose.x, pose.y, pose.z];
+        final c = [pose.x, pose.y, pose.z];
         for (a in 0...3) {
-          var extent = h * Math.abs(axis[a]) + r * (capsule ? 1 : Math.sqrt(Math.max(0, 1 - axis[a] * axis[a])));
+          final extent = h * Math.abs(axis[a]) + r * (capsule ? 1 : Math.sqrt(Math.max(0, 1 - axis[a] * axis[a])));
           lo[a] = c[a] - extent;
           hi[a] = c[a] + extent;
         }
@@ -115,7 +116,9 @@ class CollisionBounds {
       case Convex(points), Mesh(points, _):
         if (points == null || points.length < 3 || points.length % 3 != 0) throw "Collision bounds need XYZ points";
         for (i in 0...(points.length / 3).toInt()) {
-          var x = points[3 * i], y = points[3 * i + 1], z = points[3 * i + 2];
+          final x = points[3 * i];
+          final y = points[3 * i + 1];
+          final z = points[3 * i + 2];
           point(x, y, z);
           radius = Math.max(radius, Math.sqrt(x * x + y * y + z * z));
         }
@@ -141,6 +144,6 @@ class CollisionBounds {
       lo[a] -= inflation;
       hi[a] += inflation;
     }
-    return new CollisionBounds(lo, hi, radius + inflation);
+    return CollisionBounds(lo, hi, radius + inflation);
   }
 }

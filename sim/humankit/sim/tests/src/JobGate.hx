@@ -20,9 +20,9 @@ class JobGate {
   public static inline final CAPPED_CLEARANCE = -0.05;
   static inline final BELLY_FRONT = 0.12;
 
-  public final quality:MotionQuality = new MotionQuality();
+  public final quality:MotionQuality = MotionQuality();
   /** The body's feet, balance and jerk over the run; see `Naturalness`. */
-  public final naturalness:humankit.quality.Naturalness = new humankit.quality.Naturalness();
+  public final naturalness:humankit.quality.Naturalness = humankit.quality.Naturalness();
   /**
    * The furthest a planted foot may slide, and the least margin the centre of mass may keep inside the feet, in metres.
    * Measured on the sweeps with the bundled worker: 0.05 m of slide and a mass on the edge of its feet; the library
@@ -32,10 +32,6 @@ class JobGate {
   public var supportLimit:Float = -0.10;
   public private(set) var clearance:Float = Math.POSITIVE_INFINITY;
   public private(set) var lean:Float = 0.0;
-  final worker:HumanWorker;
-  final session:SimSession;
-  final surfaces:Array<HumanTargetBox>;
-  final limbs:Array<HumanLimb>;
   /** Whether the hand has held something yet: reaching before that is a pick, and after letting go a retreat. */
   var gripped:Bool = false;
   var lastHeading:Null<Float> = null;
@@ -45,12 +41,8 @@ class JobGate {
   final phases:Array<String> = [];
 
   /** `limbs` are the hands that do the work: one for a one-handed job, both for a two-handed one. */
-  public function new(worker:HumanWorker, session:SimSession, limbs:Array<HumanLimb>, surfaces:Array<HumanTargetBox>) {
-    this.worker = worker;
-    this.session = session;
-    this.limbs = limbs;
-    this.surfaces = surfaces;
-  }
+  public function new(final worker:HumanWorker, final session:SimSession, final limbs:Array<HumanLimb>,
+      final surfaces:Array<HumanTargetBox>) {}
 
   /** What the worker was doing at a sample, for a report. */
   public function phaseAt(sample:Int):String return sample >= 1 && sample <= phases.length ? phases[sample - 1] : "?";
@@ -59,10 +51,12 @@ class JobGate {
   public function stepAt(sample:Int):Int return sample >= 1 && sample <= steps.length ? steps[sample - 1] : -1;
 
   public function sample():Void {
-    final body = worker.body, pose = body.character.pose;
+    final body = worker.body;
+    final pose = body.character.pose;
     // A turn clip turns the body in model space and the root takes the turn up at its end, a jump of the whole pose
     // in the model's frame that is no motion of the arms; the root turning by more than a procedural turn can in one tick marks it.
-    final root = body.rootTransform(), heading = Math.atan2(root[1], root[0]);
+    final root = body.rootTransform();
+    final heading = Math.atan2(root[1], root[0]);
     if (lastHeading != null && Math.abs(Math.atan2(Math.sin(heading - lastHeading),
       Math.cos(heading - lastHeading))) > 0.3) {
       quality.breakContinuity();
@@ -106,7 +100,8 @@ class JobGate {
   public function check(label:String, failures:Array<String>, posture:Bool = true, ?minElbow:Float):Void {
     final elbowLimit = minElbow ?? MotionQualityTests.MIN_ELBOW_ANGLE;
     for (side in [MotionQuality.RIGHT, MotionQuality.LEFT]) {
-      final arm = quality.arm(side), name = side == MotionQuality.RIGHT ? "right" : "left";
+      final arm = quality.arm(side);
+      final name = side == MotionQuality.RIGHT ? "right" : "left";
       if (arm.planeTurnRate > MotionQualityTests.MAX_PLANE_TURN)
         failures.push('$label: the $name elbow turned its bend plane at ${r(arm.planeTurnRate)} rad/s at sample ${arm.planeTurnAt} (${phaseAt(arm.planeTurnAt)})');
       if (arm.maxHandSpeed > MotionQualityTests.MAX_HAND_SPEED)

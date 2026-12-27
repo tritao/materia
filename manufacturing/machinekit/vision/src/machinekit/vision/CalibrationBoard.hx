@@ -16,32 +16,20 @@ import materia.assembly.AssemblyFrames;
  * right along +X. Origin at the centre of the plate's underside; `mount` there.
  */
 class CalibrationBoard extends MachineComponent {
-  public final columns:Int;
-  public final rows:Int;
-  public final squareMm:Float;
-  public final markerMm:Float;
-  public final dictionary:Int;
-  public final thicknessMm:Float;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(columns:Int,
-      rows:Int,
-      squareMm:Float,
-      markerMm:Float,
-      dictionary:Int = 1,
-      thicknessMm:Float = 3) {
+  public function new(public final columns:Int,
+      public final rows:Int,
+      public final squareMm:Float,
+      public final markerMm:Float,
+      public final dictionary:Int = 1,
+      public final thicknessMm:Float = 3) {
     if (columns < 3 || rows < 3 || !(squareMm > 0) || !(markerMm > 0 && markerMm < squareMm) || dictionary < 1
       || dictionary > 3 || !(thicknessMm > 0)) {
       throw "Calibration board needs 3 or more squares a side and markers smaller than its squares";
     }
     super('CHARUCO-${columns}x$rows-${squareMm}MM', "ChArUco calibration board", "aluminium 6061");
-    this.columns = columns;
-    this.rows = rows;
-    this.squareMm = squareMm;
-    this.markerMm = markerMm;
-    this.dictionary = dictionary;
-    this.thicknessMm = thicknessMm;
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
@@ -50,7 +38,8 @@ class CalibrationBoard extends MachineComponent {
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var width = columns * squareMm, height = rows * squareMm;
+    final width = columns * squareMm;
+    final height = rows * squareMm;
     return b.label(b.boxBetween(-width / 2, width / 2, -height / 2, height / 2, 0, thicknessMm), "Board");
   }
 
@@ -69,7 +58,7 @@ class CalibrationBoard extends MachineComponent {
     }];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.vision.calibration-board",
+    return recipe.get(() -> ComponentType("machinekit.vision.calibration-board",
       [
         ComponentRecipeSupport.count("columns", 5),
         ComponentRecipeSupport.count("rows", 4),
@@ -78,7 +67,7 @@ class CalibrationBoard extends MachineComponent {
         ComponentRecipeSupport.count("dictionary", 1),
         ComponentRecipeSupport.length("thickness", 3)
       ],
-      v -> new CalibrationBoard(v.integer("columns"), v.integer("rows"), v.number("square"), v.number("marker"),
+      v -> CalibrationBoard(v.integer("columns"), v.integer("rows"), v.number("square"), v.number("marker"),
       v.integer("dictionary"), v.number("thickness")),
       false,
       false)
@@ -88,7 +77,7 @@ class CalibrationBoard extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setInteger("columns", columns)
+  override public function values():ComponentValues return ComponentValues().setInteger("columns", columns)
     .setInteger("rows", rows).setNumber("square", squareMm).setNumber("marker", markerMm)
     .setInteger("dictionary", dictionary).setNumber("thickness", thicknessMm).setToken("material", materialSpec());
 }

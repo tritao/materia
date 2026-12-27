@@ -12,24 +12,25 @@ class SheetRouterServiceTable extends machinekit.routing.VacuumTable {
   }
   override public function componentType():Null<machinekit.component.ComponentType> {
     if (serviceRecipe == null) {
-      serviceRecipe = new machinekit.component.ComponentType("sheet-router-service-table",
+      serviceRecipe = machinekit.component.ComponentType("sheet-router-service-table",
         machinekit.routing.VacuumTable.recipeType().parameters(),
-        v -> new SheetRouterServiceTable(v)).numbered(_ -> "SHEET-ROUTER-SERVICE-TABLE")
+        v -> SheetRouterServiceTable(v)).numbered(_ -> "SHEET-ROUTER-SERVICE-TABLE")
         .procured(_ -> Buy(null, null, null))
         .requiringInputs(["width", "length", "height", "columns", "rows", "zonePortDiameter"], [], []);
     }
     return serviceRecipe;
   }
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var original = super.record(b, detail);
+    final original = super.record(b, detail);
     if (original == null) return null;
-    var plugs:Array<Feature> = [], tools:Array<Feature> = [];
+    final plugs:Array<Feature> = [];
+    final tools:Array<Feature> = [];
     for (i in 0...zoneCount()) {
-      var p = zoneFrame(i);
+      final p = zoneFrame(i);
       plugs.push(b.cylinderZ(n("zonePortDiameter") / 2, 0, n("wall"), p.x, p.y));
       tools.push(b.cylinderZ(n("zonePortDiameter") / 2, -1, n("wall") + 1, p.x, p.y + portOffsetY));
     }
-    var filled = b.label(b.unionAll([original].concat(plugs)), "Plugged table");
+    final filled = b.label(b.unionAll([original].concat(plugs)), "Plugged table");
     return b.label(b.cutAll(filled, tools), "Offset ports");
   }
 }

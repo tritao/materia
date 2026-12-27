@@ -17,7 +17,7 @@ class TwoRobotSetupScript implements SetupScript {
   public function reference():String return REFERENCE;
   public function version():Int return 1;
   public function evaluate(output:ScriptedSetup):Void {
-    var configuration = new SensorConfiguration();
+    final configuration = SensorConfiguration();
     configureRobot(configuration, 0.25);
     configuration.setRobotPose("materia/robot", [-1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]);
     configuration.selectRobot("materia/robot-b");
@@ -28,7 +28,7 @@ class TwoRobotSetupScript implements SetupScript {
     output.define(reference(),
       version(),
       configuration,
-      [new SceneObjectData {
+      [SceneObjectData {
         id = "moving-obstacle",
         label = "Moving obstacle",
         type = "rectangle",
@@ -50,25 +50,27 @@ class TwoRobotSetupScript implements SetupScript {
       0.01);
   }
   static function configureRobot(configuration:SensorConfiguration, mountX:Float):Void {
-    var model = configuration.model, base = model.links[0], arm = model.addLink(new Link("Arm", "arm"));
-    var joint = new Joint("Arm joint", JointType.Revolute, base, arm, "joint/arm");
+    final model = configuration.model;
+    final base = model.links[0];
+    final arm = model.addLink(Link("Arm", "arm"));
+    final joint = Joint("Arm joint", JointType.Revolute, base, arm, "joint/arm");
     joint.limits.lower = -1.2;
     joint.limits.upper = 1.2;
     joint.limits.velocity = 2.0;
     joint.limits.effort = 5.0;
     model.addJoint(joint);
-    var mount = model.addFrame(new Frame("Arm sensors", arm, "arm/sensors"));
+    final mount = model.addFrame(Frame("Arm sensors", arm, "arm/sensors"));
     mount.position = [mountX, 0.0, 0.0];
-    var lidar = model.sensors[0];
+    final lidar = model.sensors[0];
     lidar.frame = mount;
     lidar.updateRate = 20.0;
     lidar.rayCount = 32;
     lidar.maxRange = 12.0;
-    var imu = configuration.add("imu");
+    final imu = configuration.add("imu");
     imu.frame = mount;
     imu.updateRate = 100.0;
     imu.noiseStddev = 0.002;
-    var encoder = configuration.add("joint_encoder");
+    final encoder = configuration.add("joint_encoder");
     encoder.frame = mount;
     encoder.updateRate = 100.0;
   }

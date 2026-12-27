@@ -4,28 +4,22 @@ import cadkit.modeling.Vector;
 
 /** An isolated DC supply whose input is explicitly wired to the floating pack. */
 class IsolatedDcConverter extends PowerSupply {
-  public final inputVolts:Float;
-  public final efficiency:Float;
-  public final massKg:Float;
-  public function new(inputVolts:Float,
+  public function new(public final inputVolts:Float,
       outputVolts:Float,
       outputAmps:Float,
       outlets:Int,
       width:Float = 120,
       height:Float = 60,
       depth:Float = 30,
-      efficiency:Float = 0.95,
-      massKg:Float = 2,
+      public final efficiency:Float = 0.95,
+      public final massKg:Float = 2,
       regenerativePower:Float = 0) {
     if (!Math.isFinite(inputVolts) || inputVolts <= 0 || !Math.isFinite(efficiency) || efficiency <= 0
       || efficiency > 1 || !Math.isFinite(massKg) || massKg <= 0) {
       throw "Invalid isolated DC converter ratings";
     }
-    super(new DcVoltage(outputVolts), new DcCurrent(outputAmps), outlets, width, height, depth, regenerativePower);
-    this.inputVolts = inputVolts;
-    this.efficiency = efficiency;
-    this.massKg = massKg;
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+    super(DcVoltage(outputVolts), DcCurrent(outputAmps), outlets, width, height, depth, regenerativePower);
+    addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("inputVoltage", "V", null, null, inputVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("outputVoltage", "V", null, null, outputVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("outputCurrent", "A", outputAmps),
@@ -38,12 +32,12 @@ class IsolatedDcConverter extends PowerSupply {
     ]));
     addPort({name: "dc", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: true});
     for (index in 1...outlets + 1) addConversion("dc", 'power$index');
-    declareMass(massKg, new Vector(0, 0, depth / 2));
+    declareMass(massKg, Vector(0, 0, depth / 2));
   }
   override function get_bom():machinekit.component.BomItem {
-    var item = super.get_bom();
-    var f = machinekit.component.Dimension.format;
-    var partNumber = 'DCDC-${f(inputVolts)}-${f(voltage.volts())}V${f(current.amps())}A-${outlets}O-'
+    final item = super.get_bom();
+    final f = machinekit.component.Dimension.format;
+    final partNumber = 'DCDC-${f(inputVolts)}-${f(voltage.volts())}V${f(current.amps())}A-${outlets}O-'
       + '${f(width)}x${f(height)}x${f(depth)}-R${f(regenerativePower)}-E${f(efficiency * 100)}';
     return {
       partNumber: partNumber,
@@ -65,7 +59,7 @@ class IsolatedDcConverter extends PowerSupply {
     };
   }
   override public function revisionFingerprint():Null<String> {
-    var key = machinekit.component.ComponentNumberKey.encode;
+    final key = machinekit.component.ComponentNumberKey.encode;
     return machinekit.component.BomRevision.fingerprint([
       "isolated-dc-converter",
       materialSpec(),

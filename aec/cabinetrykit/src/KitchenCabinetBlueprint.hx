@@ -37,17 +37,17 @@ class KitchenCabinetBlueprint {
   public static function descriptor():ComponentDescriptor {
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<KitchenCabinetBlueprintParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid KitchenCabinetBlueprintParams: $error');
+      case Err(error): throw Exception('Invalid KitchenCabinetBlueprintParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, [], build, describe);
+    return ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, [], build, describe);
   }
 
   /** Canonical default parameters for a cabinet kind (`base`, `sink_base`, `hob_base`, `tall`, `wall_unit`). */
   public static function defaultParams(kind:String = "base"):KitchenCabinetBlueprintParams {
     return switch kind {
-      case "wall_unit": new KitchenCabinetBlueprintParams(kind: "wall_unit", depth: 350mm, plinthHeight: 0mm);
-      case "tall": new KitchenCabinetBlueprintParams(kind: "tall", height: 2100mm);
-      default: new KitchenCabinetBlueprintParams(kind:);
+      case "wall_unit": KitchenCabinetBlueprintParams(kind: "wall_unit", depth: 350mm, plinthHeight: 0mm);
+      case "tall": KitchenCabinetBlueprintParams(kind: "tall", height: 2100mm);
+      default: KitchenCabinetBlueprintParams(kind:);
     };
   }
 
@@ -63,12 +63,12 @@ class KitchenCabinetBlueprint {
   /** Render a single-cabinet CNC CSV cut list directly from blueprint parameters. */
   public static function cutList(params:KitchenCabinetBlueprintParams, id:String = "cabinet/1",
       label:String = "Kitchen Cabinet", storey:String = "", wall:String = ""):String
-    return BaseCabinets.cutListForBlueprints([new BlueprintCabinetEntry(id, label, params, storey, wall)]);
+    return BaseCabinets.cutListForBlueprints([BlueprintCabinetEntry(id, label, params, storey, wall)]);
 
   static function describe(inputs:Map<String, Value>, _host:Map<String, Value>):InterfaceState {
     final kind = readText(inputs, "kind") ?? "base";
     final defaults = defaultParams(kind);
-    final controls = new Map<String, FieldControl>();
+    final controls = Map<String, FieldControl>();
 
     final minWidth = switch kind {
       case "hob_base": 600.0;
@@ -78,23 +78,23 @@ class KitchenCabinetBlueprint {
     final isWall = kind == "wall_unit";
     final isTall = kind == "tall";
 
-    controls.set("width", new FieldControl(new ParameterHints([], minWidth, 1200.0), true, true,
+    controls.set("width", FieldControl(ParameterHints([], minWidth, 1200.0), true, true,
       Number(defaults.width.toMm(), "length")));
     controls.set("depth",
-      new FieldControl(new ParameterHints([], isWall ? 280.0 : 500.0, isWall ? 420.0 : 700.0), true, true,
+      FieldControl(ParameterHints([], isWall ? 280.0 : 500.0, isWall ? 420.0 : 700.0), true, true,
       Number(defaults.depth.toMm(), "length")));
     controls.set("height",
-      new FieldControl(new ParameterHints([], isTall ? 1800.0 : 360.0, isTall ? 2400.0 : 1200.0), true, true,
+      FieldControl(ParameterHints([], isTall ? 1800.0 : 360.0, isTall ? 2400.0 : 1200.0), true, true,
       Number(defaults.height.toMm(), "length")));
     controls.set("plinthHeight",
-      new FieldControl(new ParameterHints([], isWall ? 0.0 : 50.0, isWall ? 0.0 : 200.0), !isWall, !isWall,
+      FieldControl(ParameterHints([], isWall ? 0.0 : 50.0, isWall ? 0.0 : 200.0), !isWall, !isWall,
       Number(defaults.plinthHeight.toMm(), "length")));
 
     final findings:Array<ComponentDiagnostic> = [];
     if (decodeParams(inputs) is Ok(params)) {
       collectFindings(params, findings);
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(inputs:Map<String, Value>, _host:Map<String, Value>):Result<Blueprint, String> {
@@ -122,7 +122,7 @@ class KitchenCabinetBlueprint {
 
     final cutout = cab.cutout;
     if (cutout != null) {
-      features.push(new BlueprintFeature(cutout.id, "cut", [
+      features.push(BlueprintFeature(cutout.id, "cut", [
         "target" => Text("carcass"),
         "x" => Number(cutout.x, "length"),
         "y" => Number(cutout.y, "length"),
@@ -179,7 +179,7 @@ class KitchenCabinetBlueprint {
     }
 
     final facets:Array<BlueprintFacet> = [
-      new BlueprintFacet("cabinetrykit.cabinetry", [
+      BlueprintFacet("cabinetrykit.cabinetry", [
         "kind" => Text(params.kind),
         "width" => Number(widthMm, "length"),
         "depth" => Number(depthMm, "length"),
@@ -197,12 +197,12 @@ class KitchenCabinetBlueprint {
         "frontAreaM2" => Number(cab.frontAreaM2, "area"),
         "edgeBandingM" => Number(cab.edgeBandingM, "length")
       ]),
-      new BlueprintFacet("archkit.ifc", [
+      BlueprintFacet("archkit.ifc", [
         "entity" => Text("IfcFurniture"),
         "predefinedType" => Text("USERDEFINED"),
         "objectType" => Text('kitchen_cabinet.${params.kind}')
       ]),
-      new BlueprintFacet("cabinetrykit.supply", [
+      BlueprintFacet("cabinetrykit.supply", [
         "category" => Text("cabinetry"),
         "sku" => Text(cab.sku),
         "unit" => Text("ea"),
@@ -217,7 +217,7 @@ class KitchenCabinetBlueprint {
       ])
     ];
 
-    return Ok(new Blueprint(ID, VERSION, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, VERSION, FeatureGraph(features), ports, facets, findings));
   }
 
   static function decodeParams(inputs:Map<String, Value>):Result<KitchenCabinetBlueprintParams, String> {
@@ -228,17 +228,17 @@ class KitchenCabinetBlueprint {
     final widthMm = params.width.toMm();
     final depthMm = params.depth.toMm();
     if (params.kind == "sink_base" && widthMm < 600.0) {
-      out.push(new ComponentDiagnostic("kitchen-cabinet.sink-width", "width",
+      out.push(ComponentDiagnostic("kitchen-cabinet.sink-width", "width",
         'Sink base width (${widthMm} mm) only accommodates a compact single bowl', Warning));
     }
     if (params.kind == "hob_base" && depthMm < 580.0) {
-      out.push(new ComponentDiagnostic("kitchen-cabinet.hob-depth", "depth",
+      out.push(ComponentDiagnostic("kitchen-cabinet.hob-depth", "depth",
         'Hob base depth (${depthMm} mm) may restrict rear ventilation clearance', Warning));
     }
   }
 
   static function boxFeature(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(x, "length"),
       "y" => Number(y, "length"),
       "z" => Number(z, "length"),

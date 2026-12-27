@@ -18,7 +18,7 @@ class JointGroup {
       || jointIds.length != limits.length) {
       throw "Joint group requires matching, non-empty joint ID and limit lists";
     }
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (id in jointIds) {
       if (id == null || id == "") throw "Joint group entries require a non-empty joint ID";
       if (seen.exists(id)) throw 'Joint group contains joint "$id" more than once';
@@ -41,9 +41,9 @@ class JointGroup {
       != limits.length) {
       throw 'Joint group requires ${limits.length} values, got ${q?.length ?? 0}';
     }
-    var result:Array<Float> = [];
+    final result:Array<Float> = [];
     for (index in 0...q.length) {
-      var limit = limits[index];
+      final limit = limits[index];
       var value = q[index];
       if (limit.lower < limit.upper) {
         if (value < limit.lower) value = limit.lower;

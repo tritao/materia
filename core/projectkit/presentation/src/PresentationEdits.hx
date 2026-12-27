@@ -28,9 +28,9 @@ class PresentationEdits {
     procedures: []
   };
   public static function decode(text:String):AuthoredPresentation {
-    var value:AuthoredPresentation = switch JsonWire.decode<AuthoredPresentation>(text) {
+    final value:AuthoredPresentation = switch JsonWire.decode<AuthoredPresentation>(text) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): throw WireFailure(error);
     };
     if (value.schemaVersion != 1 || value.views == null
       || value.explode == null || value.procedures == null) {
@@ -73,14 +73,14 @@ class PresentationEdits {
     return value;
   }
   public static function encode(value:AuthoredPresentation):String {
-    var text = JsonWire.encode(value);
+    final text = JsonWire.encode(value);
     decode(text);
     return text;
   }
   public static function merge(definition:AssemblyDefinition,
       generated:Null<AssemblyPresentation>,
       authored:Null<AuthoredPresentation>):AssemblyPresentation {
-    var base = generated ?? Presentations.assembled(definition);
+    final base = generated ?? Presentations.assembled(definition);
     var views = base.views.copy();
     var explode = base.explode.copy();
     var procedures = base.procedures.copy();
@@ -95,7 +95,7 @@ class PresentationEdits {
       }
       procedures = procedures.concat(authored.procedures);
     }
-    var result:AssemblyPresentation = {
+    final result:AssemblyPresentation = {
       schemaVersion: base.schemaVersion,
       definition: base.definition,
       defaultView: base.defaultView,

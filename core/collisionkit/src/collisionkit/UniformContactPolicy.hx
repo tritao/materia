@@ -9,19 +9,19 @@ package collisionkit;
  * assigning new margin classes. Transfer-capable source descriptions stay separate.
  */
 class UniformContactPolicy {
-  final description:CollisionDescription;
   final isolated:Map<Int, Int> = [];
 
-  public function new(description:CollisionDescription) {
+  public function new(final description:CollisionDescription) {
     if (description == null) throw "Uniform contacts need a completed query description";
-    this.description = description;
   }
 
   function marginGroup(body:Int):Int {
-    var known = isolated.get(body);
+    final known = isolated.get(body);
     if (known != null) return known;
-    var previous = description.bodies[body], air = description.margins, contact = description.contactMargins;
-    var next = description.groupCount();
+    final previous = description.bodies[body];
+    final air = description.margins;
+    final contact = description.contactMargins;
+    final next = description.groupCount();
     for (group in 0...next) {
       description.setGroupMargins(next,
         group,
@@ -32,7 +32,7 @@ class UniformContactPolicy {
       next,
       air.between(previous.group, previous.group),
       contact.between(previous.group, previous.group));
-    description.bodies[body] = new DescribedBody(previous.name, next, previous.fixed, previous.pose);
+    description.bodies[body] = DescribedBody(previous.name, next, previous.fixed, previous.pose);
     isolated.set(body, next);
     return next;
   }
@@ -45,10 +45,12 @@ class UniformContactPolicy {
       margin:Float = 0):Bool {
     if (first == null || second == null || first == second || !Math.isFinite(margin) || margin < 0)
       throw "Uniform contacts need distinct member identities and a finite nonnegative margin";
-    var a = [for (i in 0...description.objects.length) if (description.objects[i].member == first) i];
-    var b = [for (i in 0...description.objects.length) if (description.objects[i].member == second) i];
+    final a = [for (i in 0...description.objects.length) if (description.objects[i].member == first) i];
+    final b = [for (i in 0...description.objects.length) if (description.objects[i].member == second) i];
     if (a.length == 0 || b.length == 0) return false;
-    var x = description.objects[a[0]].body, y = description.objects[b[0]].body, shared = x < 0 || y < 0 || x == y;
+    final x = description.objects[a[0]].body;
+    final y = description.objects[b[0]].body;
+    var shared = x < 0 || y < 0 || x == y;
     for (i in a) {
       if (description.objects[i].body != x) shared = true;
     }
@@ -64,12 +66,13 @@ class UniformContactPolicy {
     if (shared) {
       for (i in a) {
         for (j in b) {
-          var authored = description.objectRule(i, j);
+          final authored = description.objectRule(i, j);
           if (authored == null || authored.rule == CollisionPairRule.Default) {
             description.setObjectRule(i, j, rule,
               reason);
           }
-          var air = description.objectMargin(i, j), contact = description.objectMargin(i, j, true);
+          final air = description.objectMargin(i, j);
+          final contact = description.objectMargin(i, j, true);
           description.setObjectMargins(i, j, air ?? margin, contact ?? margin);
         }
       }

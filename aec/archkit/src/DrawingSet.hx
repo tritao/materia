@@ -55,25 +55,25 @@ class DrawingSet {
   static inline final BOTTOM = 33;
 
   static final FORMATS = [
-    new SetFormat("A3", 50, true),
-    new SetFormat("A3", 100, false),
-    new SetFormat("A3", 200, false),
-    new SetFormat("A1", 200, false),
-    new SetFormat("A1", 500, false),
-    new SetFormat("A1", 1000, false),
-    new SetFormat("A1", 2000, false),
-    new SetFormat("A1", 5000, false)
+    SetFormat("A3", 50, true),
+    SetFormat("A3", 100, false),
+    SetFormat("A3", 200, false),
+    SetFormat("A1", 200, false),
+    SetFormat("A1", 500, false),
+    SetFormat("A1", 1000, false),
+    SetFormat("A1", 2000, false),
+    SetFormat("A1", 5000, false)
   ];
 
   static final TABLE_FORMATS = [
-    new SetFormat("A3", 1, true),
-    new SetFormat("A2", 1, true),
-    new SetFormat("A1", 1, true),
-    new SetFormat("A0", 1, true),
-    new SetFormat("A3", 1, false),
-    new SetFormat("A2", 1, false),
-    new SetFormat("A1", 1, false),
-    new SetFormat("A0", 1, false)
+    SetFormat("A3", 1, true),
+    SetFormat("A2", 1, true),
+    SetFormat("A1", 1, true),
+    SetFormat("A0", 1, true),
+    SetFormat("A3", 1, false),
+    SetFormat("A2", 1, false),
+    SetFormat("A1", 1, false),
+    SetFormat("A0", 1, false)
   ];
 
   static function quote(s:String):String return Json.print(Text(s));
@@ -94,7 +94,7 @@ class DrawingSet {
       }
     }
 
-    final plans = [for (l in plan.levels) if (!shown.exists(l.id)) new SetView(l.id, l.label, true)];
+    final plans = [for (l in plan.levels) if (!shown.exists(l.id)) SetView(l.id, l.label, true)];
     final fronts:Array<SetView> = [];
     final added:Array<StructureEdit> = [];
     final fresh = Authoring.allocator(plan);
@@ -103,7 +103,8 @@ class DrawingSet {
     for (side in [South, East, North, West]) {
       final facing = elevations.filter(e -> e.side == side);
       if (facing.exists(e -> shown.exists(e.id))) continue;
-      var id:String, name:String;
+      var id:String;
+      var name:String;
       if (facing.length > 0) {
         id = facing[0].id;
         name = facing[0].name;
@@ -113,7 +114,7 @@ class DrawingSet {
         added.push(Insert(root,
           'elevation ${quote(name)} #$id { from = ${quote(NamedElevation.title(side).toLowerCase())} }'));
       }
-      fronts.push(new SetView(id, name.toLowerCase().contains("elevation") ? name : name + " elevation", false));
+      fronts.push(SetView(id, name.toLowerCase().contains("elevation") ? name : name + " elevation", false));
     }
     final sections = NamedSection.list(plan);
     if (sections.length == 0) {
@@ -123,7 +124,7 @@ class DrawingSet {
         'section ${quote(cut.name)} #${cut.id} { plane = "${cut.alongX ? "xz" : "yz"}" offset = ${cut.offset}mm }'));
     }
     final cuts = [for (s in sections) if (!shown.exists(s.id))
-      new SetView(s.id, s.name.toLowerCase().contains("section") ? s.name : "Section " + s.name, false)];
+      SetView(s.id, s.name.toLowerCase().contains("section") ? s.name : "Section " + s.name, false)];
     if (plans.length + fronts.length + cuts.length == 0)
       return Err("Every floor plan, elevation and section is already on a sheet");
 
@@ -191,7 +192,7 @@ class DrawingSet {
       final lower = l.label.toLowerCase();
       final sheetTitle = lower.contains("plan") ? l.label
         : lower.contains("floor") ? l.label + " plan" : l.label + " floor plan";
-      groups.push([new SetView(l.id, l.label, true)]);
+      groups.push([SetView(l.id, l.label, true)]);
       titles.push(sheetTitle);
       baseSerials.push(101);
       tableFlags.push(false);
@@ -199,7 +200,7 @@ class DrawingSet {
 
     // 2. Dedicated roof plan sheet when the building has roofs.
     if (plan.building.roofs.length > 0 && !shown.exists(Sheets.roofPlanView)) {
-      groups.push([new SetView(Sheets.roofPlanView, "Roof plan", false)]);
+      groups.push([SetView(Sheets.roofPlanView, "Roof plan", false)]);
       titles.push("Roof plan");
       baseSerials.push(151);
       tableFlags.push(false);
@@ -211,7 +212,8 @@ class DrawingSet {
     for (side in [South, East, North, West]) {
       final facing = elevations.filter(e -> e.side == side);
       if (facing.exists(e -> shown.exists(e.id))) continue;
-      var id:String, name:String;
+      var id:String;
+      var name:String;
       if (facing.length > 0) {
         id = facing[0].id;
         name = facing[0].name;
@@ -221,7 +223,7 @@ class DrawingSet {
         added.push(Insert(root,
           'elevation ${quote(name)} #$id { from = ${quote(NamedElevation.title(side).toLowerCase())} }'));
       }
-      fronts.push(new SetView(id, name.toLowerCase().contains("elevation") ? name : name + " elevation", false));
+      fronts.push(SetView(id, name.toLowerCase().contains("elevation") ? name : name + " elevation", false));
     }
     if (fronts.length > 0) {
       groups.push(fronts);
@@ -245,7 +247,7 @@ class DrawingSet {
       }
     }
     final cuts = [for (s in sections) if (!shown.exists(s.id))
-      new SetView(s.id, s.name.toLowerCase().contains("section") ? s.name : "Section " + s.name, false)];
+      SetView(s.id, s.name.toLowerCase().contains("section") ? s.name : "Section " + s.name, false)];
     if (cuts.length > 0) {
       groups.push(cuts);
       titles.push(cuts.length == 1 ? "Section" : "Sections");
@@ -269,14 +271,14 @@ class DrawingSet {
     for (s in plan.binding.value.schedule) usedScheduleNames.set(s.header.labels[0].trim().toLowerCase(), true);
     function ensureSchedule(type:String, baseTitle:String):SetView {
       final existing = plan.binding.value.schedule.find(s -> s.type == type && (s.level ?? "") == "");
-      if (existing != null) return new SetView(existing.header.id ?? "", existing.header.labels[0], false);
+      if (existing != null) return SetView(existing.header.id ?? "", existing.header.labels[0], false);
       var title = baseTitle;
       var suffix = 2;
       while (usedScheduleNames.exists(title.toLowerCase())) title = '$baseTitle ${suffix++}';
       usedScheduleNames.set(title.toLowerCase(), true);
       final id = fresh();
       added.push(Insert(root, 'schedule ${quote(title)} #$id {\n  type = ${quote(type)}\n  groupBy = "storey"\n}'));
-      return new SetView(id, title, false);
+      return SetView(id, title, false);
     }
     if (hasRooms) {
       final roomView = ensureSchedule("rooms", "Room schedule");
@@ -335,7 +337,8 @@ class DrawingSet {
 
   static function crossMiddle(plan:Plan, id:String, alongX:Bool, name:String):NamedSection {
     final b = PlanDrawing.bounds(plan.levels, null, false);
-    final low = alongX ? b.south : b.west, high = alongX ? b.north : b.east;
+    final low = alongX ? b.south : b.west;
+    final high = alongX ? b.north : b.east;
     final centre = low + ((high - low) >> 1);
     function blocked(at:Int):Bool
       return plan.levels.exists(l -> l.walls.exists(w -> w.vertical != alongX
@@ -351,7 +354,7 @@ class DrawingSet {
         break;
       }
     }
-    return new NamedSection(id, name, alongX, offset);
+    return NamedSection(id, name, alongX, offset);
   }
 
   /** One layout for each group, supporting both scaled drawing groups and 1:1 schedule table groups. */
@@ -368,7 +371,7 @@ class DrawingSet {
         final id = fresh();
         keys.set(key, id);
         trials.push(Insert(binding.document.roots[0],
-          sheetText(id, fresh, "Trial", "trial " + id, format, [for (v in groups[i]) new SetPlace(v, LEFT, TOP)])));
+          sheetText(id, fresh, "Trial", "trial " + id, format, [for (v in groups[i]) SetPlace(v, LEFT, TOP)])));
       }
     }
     final measured = try Plan.resolve(try binding.restructure(trials), 0, framing);
@@ -380,11 +383,11 @@ class DrawingSet {
         final key = keys.get('$i/${format.scale}');
         if (key == null) break;
         final trial = try Sheets.compose(measured, key);
-        final sizes = [for (v in trial.views) new SetSize(Math.ceil(v.width), Math.ceil(v.height))];
+        final sizes = [for (v in trial.views) SetSize(Math.ceil(v.width), Math.ceil(v.height))];
         final paper = try Sheet.size(format.paper);
         final pages = pack(groups[i], sizes, paper.w - LEFT - RIGHT, paper.h - TOP - BOTTOM);
         if (pages == null || (format.single && pages.length > 1)) continue;
-        layout = new SetLayout(format, pages);
+        layout = SetLayout(format, pages);
         break;
       }
       if (layout == null && groups[i].length > 0) return Err("The building is too large for a drawing set on A1 paper");
@@ -398,7 +401,8 @@ class DrawingSet {
     return sheet.viewport.length == 0 && sheet.header.labels[0] == "New sheet";
 
   static function freeName(name:String, used:Array<NamedElevation>):String {
-    var result = name, n = 2;
+    var result = name;
+    var n = 2;
     while (used.exists(e -> e.name.trim() == result)) result = '$name ${n++}';
     return result;
   }
@@ -410,7 +414,8 @@ class DrawingSet {
   static function middle(plan:Plan, id:String):NamedSection {
     final b = PlanDrawing.bounds(plan.levels, null, false);
     final alongX = b.east - b.west >= b.north - b.south;
-    final low = alongX ? b.south : b.west, high = alongX ? b.north : b.east;
+    final low = alongX ? b.south : b.west;
+    final high = alongX ? b.north : b.east;
     final centre = low + ((high - low) >> 1);
     function blocked(at:Int):Bool
       return plan.levels.exists(l -> l.walls.exists(w -> w.vertical != alongX
@@ -426,7 +431,7 @@ class DrawingSet {
         break;
       }
     }
-    return new NamedSection(id, "A", alongX, offset);
+    return NamedSection(id, "A", alongX, offset);
   }
 
   static function sheetText(id:String, fresh:() -> String, title:String, number:String, format:SetFormat,
@@ -454,7 +459,7 @@ class DrawingSet {
         final id = fresh();
         keys.set(key, id);
         trials.push(Insert(binding.document.roots[0],
-          sheetText(id, fresh, "Trial", "trial " + id, format, [for (v in groups[i]) new SetPlace(v, LEFT, TOP)])));
+          sheetText(id, fresh, "Trial", "trial " + id, format, [for (v in groups[i]) SetPlace(v, LEFT, TOP)])));
       }
     }
     final measured = try Plan.resolve(try binding.restructure(trials), 0, framing);
@@ -465,11 +470,11 @@ class DrawingSet {
         final key = keys.get('$i/${format.scale}');
         if (key == null) break;
         final trial = try Sheets.compose(measured, key);
-        final sizes = [for (v in trial.views) new SetSize(Math.ceil(v.width), Math.ceil(v.height))];
+        final sizes = [for (v in trial.views) SetSize(Math.ceil(v.width), Math.ceil(v.height))];
         final paper = try Sheet.size(format.paper);
         final pages = pack(groups[i], sizes, paper.w - LEFT - RIGHT, paper.h - TOP - BOTTOM);
         if (pages == null || (format.single && pages.length > 1)) continue;
-        layout = new SetLayout(format, pages);
+        layout = SetLayout(format, pages);
         break;
       }
       if (layout == null && groups[i].length > 0) return Err("The building is too large for a drawing set on A1 paper");
@@ -482,7 +487,7 @@ class DrawingSet {
   static function pack(views:Array<SetView>, sizes:Array<SetSize>, width:Int,
       height:Int):Null<Array<Array<SetPlace>>> {
     final pages:Array<Array<SetRow>> = [];
-    var row = new SetRow();
+    var row = SetRow();
     var used = 0;
     for (i in 0...views.length) {
       final size = sizes[i];
@@ -494,7 +499,7 @@ class DrawingSet {
         row.height = taller;
       } else {
         used += row.height + GAP;
-        row = new SetRow();
+        row = SetRow();
         row.width = size.width;
         row.height = size.height;
         if (pages.length == 0 || used + size.height > height) {
@@ -506,7 +511,8 @@ class DrawingSet {
       row.items.push(i);
     }
     return [for (rows in pages) {
-      var wide = 0, tall = (rows.length - 1) * GAP;
+      var wide = 0;
+      var tall = (rows.length - 1) * GAP;
       for (r in rows) {
         wide = wide.max(r.width);
         tall += r.height;
@@ -516,7 +522,7 @@ class DrawingSet {
       for (r in rows) {
         var x = LEFT + ((width - wide) >> 1);
         for (i in r.items) {
-          places.push(new SetPlace(views[i], x, y + r.height - sizes[i].height));
+          places.push(SetPlace(views[i], x, y + r.height - sizes[i].height));
           x += sizes[i].width + GAP;
         }
         y += r.height + GAP;

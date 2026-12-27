@@ -50,7 +50,8 @@ class PairedHomingTests {
   }
 
   public static function run():Void {
-    var f = new PairedHomingFixture(), c = f.cycle();
+    var f = PairedHomingFixture();
+    var c = f.cycle();
     slow(f, c);
     f.next([-0.001, 0.019], [true, false], [2, 0], false);
     c.update(0.01);
@@ -60,7 +61,7 @@ class PairedHomingTests {
     c.update(0.01);
     check(c.status() == "Approach" && f.plan.length == 1 && f.plan[0].joint == 1,
       "Only the uncaptured tower moves after the stop drains");
-    var stops = f.stops;
+    final stops = f.stops;
     f.next([-0.001, 0.01], [true, false], [2, 0], false);
     c.update(0.01);
     check(c.status() == "Approach" && f.stops == stops, "An existing capture does not interrupt the remaining tower");
@@ -68,7 +69,7 @@ class PairedHomingTests {
     c.update(0.01);
     finish(f, c);
 
-    f = new PairedHomingFixture();
+    f = PairedHomingFixture();
     c = f.cycle();
     slow(f, c);
     f.next([-0.001, 0.001], [true, false], [2, 0], false);
@@ -78,7 +79,7 @@ class PairedHomingTests {
     check(f.latches.length == 0, "A second edge during deceleration waits for rest");
     finish(f, c);
 
-    f = new PairedHomingFixture();
+    f = PairedHomingFixture();
     f.positions = [-0.001, 0.019];
     f.active = [true, false];
     f.edges = [1, 0];
@@ -89,7 +90,7 @@ class PairedHomingTests {
     check(c.status() == "Fault" && f.stops == 1, "Cancellation stops the complete pair");
 
     for (kind in 0...5) {
-      f = new PairedHomingFixture();
+      f = PairedHomingFixture();
       c = f.cycle();
       slow(f, c);
       f.next([-0.001, 0.019], [true, false], kind == 2 ? [0, 0] : kind == 3 ? [1, 0] : [2, 0], false);
@@ -101,7 +102,7 @@ class PairedHomingTests {
       check(rejected && c.status() == "Fault" && f.stops >= 2,
         "Stale state, changed clocks, reset/old edges and missing captures fault and stop both towers");
     }
-    f = new PairedHomingFixture();
+    f = PairedHomingFixture();
     f.captured = false;
     c = f.cycle();
     slow(f, c);
@@ -109,21 +110,21 @@ class PairedHomingTests {
     var samplingRejected = false;
     try c.update(0.02) catch (_:Exception) samplingRejected = true;
     check(samplingRejected && c.status() == "Fault", "Sampled contacts retain their owner-period precision budget");
-    var axes = new PairedHomingFixture().axes();
+    final axes = PairedHomingFixture().axes();
     var rejected = false;
-    try new PairedHomingCycle(new PairedHomingFixture(), [[axes[0], axes[0]]]) catch (_:Exception) rejected = true;
+    try PairedHomingCycle(PairedHomingFixture(), [[axes[0], axes[0]]]) catch (_:Exception) rejected = true;
     check(rejected, "Paired homing refuses duplicate independent coordinates");
-    var dependent = new HomingAxis("dependent", 2,
-      [new JointSwitch("h2", "j2", "frame", "home", -1, -0.001, 0.0002, 0.00001, 3, null, ["j0"])],
+    final dependent = HomingAxis("dependent", 2,
+      [JointSwitch("h2", "j2", "frame", "home", -1, -0.001, 0.0002, 0.00001, 3, null, ["j0"])],
       0.1, 1, 0, 0.1, 0.01, 0, 0.01);
     rejected = false;
-    try new PairedHomingCycle(new PairedHomingFixture(), [[axes[0], dependent]]) catch (_:Exception) rejected = true;
+    try PairedHomingCycle(PairedHomingFixture(), [[axes[0], dependent]]) catch (_:Exception) rejected = true;
     check(rejected, "A member cannot home concurrently with its prerequisite");
     rejected = false;
-    try new PairedHomingCycle(new PairedHomingFixture(), [[dependent, axes[1]]]) catch (_:Exception) rejected = true;
+    try PairedHomingCycle(PairedHomingFixture(), [[dependent, axes[1]]]) catch (_:Exception) rejected = true;
     check(rejected, "A missing prerequisite cannot be silently reordered");
     {
-      f = new PairedHomingFixture();
+      f = PairedHomingFixture();
       c = f.cycle();
       c.start();
       // Neither an asserted contact nor a closing counter may be reused as a
@@ -132,7 +133,7 @@ class PairedHomingTests {
       c.update(0.01);
       f.next(f.positions, f.active, f.edges, true);
       c.update(0.01);
-      var target = [for (t in f.plan) t.position];
+      final target = [for (t in f.plan) t.position];
       f.next([target[0] + 0.001, target[1] + 0.001], [false, false], f.edges, true);
       rejected = false;
       try c.update(0.01) catch (_:Exception) rejected = true;
@@ -156,11 +157,11 @@ private class PairedHomingFixture implements HomingGroupDriver {
   var ready:Bool = true;
   public function new() {}
   public function axes():Array<HomingAxis> return [
-    for (i in 0...2) new HomingAxis("a" + i, i,
-      [new JointSwitch("h" + i, "j" + i, "frame", "home", -1, -0.001, 0.0002, 0.00001, i + 1)],
+    for (i in 0...2) HomingAxis("a" + i, i,
+      [JointSwitch("h" + i, "j" + i, "frame", "home", -1, -0.001, 0.0002, 0.00001, i + 1)],
       0.1, 1, 0, 0.1, 0.01, 0, 0.01)
   ];
-  public function cycle():PairedHomingCycle return new PairedHomingCycle(this, [axes()]);
+  public function cycle():PairedHomingCycle return PairedHomingCycle(this, [axes()]);
   public function next(p:Array<Float>, a:Array<Bool>, e:Array<Int>, rest:Bool):Void {
     tick++;
     positions = p.copy();
@@ -169,16 +170,17 @@ private class PairedHomingFixture implements HomingGroupDriver {
     ready = rest;
   }
   public function finish():Void {
-    var p = positions.copy();
+    final p = positions.copy();
     for (t in plan) p[t.joint] = t.position;
     next(p, [false, false], edges, true);
   }
   public function observe(joint:Int):HomingObservation {
-    var time = Int64.ofInt(tick * 10000000), seq = Int64.ofInt(tick);
-    var edge:Null<Float> = captured && edges[joint] > 0 && !omitEdge ? -0.001 : null;
-    var count:Null<Int> = captured ? edges[joint] : null;
-    return new HomingObservation(positions[joint], 0,
-      [new HomingSwitchObservation("h" + joint, active[joint], seq, time, clock, edge, count, captured)],
+    final time = Int64.ofInt(tick * 10000000);
+    final seq = Int64.ofInt(tick);
+    final edge:Null<Float> = captured && edges[joint] > 0 && !omitEdge ? -0.001 : null;
+    final count:Null<Int> = captured ? edges[joint] : null;
+    return HomingObservation(positions[joint], 0,
+      [HomingSwitchObservation("h" + joint, active[joint], seq, time, clock, edge, count, captured)],
       time, clock, ready);
   }
   public function moveGroup(targets:Array<HomingGroupTarget>, v:Float, a:Float):Void {

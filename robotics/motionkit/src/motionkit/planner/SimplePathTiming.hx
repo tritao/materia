@@ -7,38 +7,36 @@ import std.Int64;
 /** Deterministic reference timer using conservative trapezoids in path distance. */
 class SimplePathTiming implements PathTimingBackend {
   public function boundsJerk():Bool return false;
-  public final samplePeriodSeconds:Float;
   @:allow(motionkit.planner.SimpleTimingSpan, motionkit.planner.SimpleTimingProfile)
   static inline final EPSILON:Float = 1e-12;
   @:allow(motionkit.planner.SimpleTimingSpan, motionkit.planner.SimpleTimingProfile)
   static final LARGE_LIMIT:Float = Math.POSITIVE_INFINITY;
 
-  public function new(samplePeriodSeconds:Float = 0.01) {
+  public function new(public final samplePeriodSeconds:Float = 0.01) {
     if (!Math.isFinite(samplePeriodSeconds)
       || samplePeriodSeconds <= 0.0) {
       throw "Simple path-timing sample period must be finite and positive";
     }
-    this.samplePeriodSeconds = samplePeriodSeconds;
   }
 
   public function time(path:JointPathSamples, limits:PathTimingLimits):TimedPath {
     if (path == null || limits == null) throw "Path timing requires a path and limits";
     if (limits.maxVelocity.length != path.jointCount) throw "Path timing joint-limit count does not match the path";
-    var spanCount = path.s.length - 1;
+    final spanCount = path.s.length - 1;
     if (limits.speedCaps.length != 0
       && limits.speedCaps.length != spanCount) {
       throw "Path timing needs one speed cap per path span";
     }
 
-    var bindings:Array<BindingConstraint> = [];
-    var spans:Array<SimpleTimingSpan> = [];
+    final bindings:Array<BindingConstraint> = [];
+    final spans:Array<SimpleTimingSpan> = [];
     for (index in 0...spanCount) spans.push(buildSpan(path, limits, index, bindings));
 
     if (limits.startPathSpeed > spans[0].speedLimit + EPSILON || limits.endPathSpeed
       > spans[spanCount - 1].speedLimit + EPSILON) {
       throw "Path timing endpoint speed exceeds its span limit";
     }
-    var speeds:Array<Float> = [for (_ in 0...(spanCount + 1)) LARGE_LIMIT];
+    final speeds:Array<Float> = [for (_ in 0...(spanCount + 1)) LARGE_LIMIT];
     speeds[0] = limits.startPathSpeed;
     speeds[spanCount] = limits.endPathSpeed;
     for (boundary in 1...spanCount) {
@@ -47,7 +45,7 @@ class SimplePathTiming implements PathTimingBackend {
     }
 
     for (index in 0...spanCount) {
-      var reachable = spans[index].reachableSpeed(speeds[index]);
+      final reachable = spans[index].reachableSpeed(speeds[index]);
       if (index + 1 == spanCount) {
         if (speeds[index + 1]
           > reachable + 1e-9) {
@@ -59,8 +57,8 @@ class SimplePathTiming implements PathTimingBackend {
     }
     var offset = 0;
     while (offset < spanCount) {
-      var index = spanCount - 1 - offset;
-      var reachable = spans[index].reachableSpeed(speeds[index + 1]);
+      final index = spanCount - 1 - offset;
+      final reachable = spans[index].reachableSpeed(speeds[index + 1]);
       if (index == 0) {
         if (speeds[0] > reachable
           + 1e-9) {
@@ -72,18 +70,18 @@ class SimplePathTiming implements PathTimingBackend {
       offset++;
     }
 
-    var profiles:Array<SimpleTimingProfile> = [];
+    final profiles:Array<SimpleTimingProfile> = [];
     var totalDuration = 0.0;
     for (index in 0...spanCount) {
-      var profile = new SimpleTimingProfile(spans[index], speeds[index], speeds[index + 1]);
+      final profile = SimpleTimingProfile(spans[index], speeds[index], speeds[index + 1]);
       profile.startTime = totalDuration;
       totalDuration += profile.duration;
       profiles.push(profile);
     }
     if (!Math.isFinite(totalDuration) || totalDuration <= 0.0) throw "Path timing produced an invalid duration";
 
-    var times:Array<Float> = [0.0, totalDuration];
-    var regularCount = Math.ceil(totalDuration / samplePeriodSeconds);
+    final times:Array<Float> = [0.0, totalDuration];
+    final regularCount = Math.ceil(totalDuration / samplePeriodSeconds);
     for (sample in 0...(regularCount + 1)) times.push(Math.min(totalDuration, sample * samplePeriodSeconds));
     for (profile in profiles) {
       times.push(profile.startTime);
@@ -92,7 +90,7 @@ class SimplePathTiming implements PathTimingBackend {
       times.push(profile.startTime + profile.duration);
     }
     times.sort(function(left:Float, right:Float):Int return left < right ? -1 : (left > right ? 1 : 0));
-    var uniqueTimes:Array<Float> = [];
+    final uniqueTimes:Array<Float> = [];
     for (value in times) {
       if (uniqueTimes.length == 0
         || value - uniqueTimes[uniqueTimes.length - 1] > 1e-8) {
@@ -101,14 +99,14 @@ class SimplePathTiming implements PathTimingBackend {
     }
     if (uniqueTimes[uniqueTimes.length - 1] != totalDuration) uniqueTimes.push(totalDuration);
 
-    var positions:Array<Array<Float>> = [];
+    final positions:Array<Array<Float>> = [];
     for (value in uniqueTimes) positions.push(path.positionAt(distanceAtTime(profiles, value, totalDuration)));
-    var trajectory = Trajectory.fromPositionSamples(uniqueTimes, positions);
-    var duration = trajectory.durationSeconds();
-    return new TimedPath(trajectory, function(distance:Float):Float {
+    final trajectory = Trajectory.fromPositionSamples(uniqueTimes, positions);
+    final duration = trajectory.durationSeconds();
+    return TimedPath(trajectory, function(distance:Float):Float {
       // The tolerances of the native time law: a path's length and its samples' last distance
       // are computed apart, and may differ in their last bits.
-      var scale = Math.max(1.0, Math.abs(distance));
+      final scale = Math.max(1.0, Math.abs(distance));
       if (!Math.isFinite(distance) || distance < path.start() - 1e-12 * scale
         || distance > path.end() + 1e-8 * scale) {
         throw "Path distance is outside the timed path";
@@ -133,16 +131,16 @@ class SimplePathTiming implements PathTimingBackend {
       || limits.speedCaps[index] == 0.0) ? LARGE_LIMIT : limits.speedCaps[index];
     var bindingJoint = -1;
     var bindingKind = BindingConstraintKind.SpeedCap;
-    var qPrime:Array<Float> = [];
-    var qDoublePrime:Array<Float> = [];
+    final qPrime:Array<Float> = [];
+    final qDoublePrime:Array<Float> = [];
     for (joint in 0...path.jointCount) {
-      var first = Math.max(Math.abs(path.qPrime[index][joint]), Math.abs(path.qPrime[index + 1][joint]));
-      var second = Math.max(Math.abs(path.qDoublePrime[index][joint]),
+      final first = Math.max(Math.abs(path.qPrime[index][joint]), Math.abs(path.qPrime[index + 1][joint]));
+      final second = Math.max(Math.abs(path.qDoublePrime[index][joint]),
         Math.abs(path.qDoublePrimeBefore[index + 1][joint]));
       qPrime.push(first);
       qDoublePrime.push(second);
       if (first > EPSILON) {
-        var velocityBound = limits.maxVelocity[joint] / first;
+        final velocityBound = limits.maxVelocity[joint] / first;
         if (velocityBound < speedLimit) {
           speedLimit = velocityBound;
           bindingJoint = joint;
@@ -150,7 +148,7 @@ class SimplePathTiming implements PathTimingBackend {
         }
       }
       if (second > EPSILON) {
-        var accelerationBound = Math.sqrt(limits.maxAcceleration[joint] / second);
+        final accelerationBound = Math.sqrt(limits.maxAcceleration[joint] / second);
         if (accelerationBound < speedLimit) {
           speedLimit = accelerationBound;
           bindingJoint = joint;
@@ -162,8 +160,8 @@ class SimplePathTiming implements PathTimingBackend {
       || speedLimit >= LARGE_LIMIT) {
       throw 'Path timing span $index needs motion derivatives or an authored speed cap';
     }
-    bindings.push(new BindingConstraint(index, bindingJoint, bindingKind, speedLimit));
-    return new SimpleTimingSpan(index,
+    bindings.push(BindingConstraint(index, bindingJoint, bindingKind, speedLimit));
+    return SimpleTimingSpan(index,
       path.s[index],
       path.s[index + 1],
       speedLimit,
@@ -187,30 +185,16 @@ class SimplePathTiming implements PathTimingBackend {
 }
 
 private class SimpleTimingSpan {
-  public final index:Int;
-  public final startS:Float;
-  public final endS:Float;
   public final length:Float;
-  public final speedLimit:Float;
-  public final qPrime:Array<Float>;
-  public final qDoublePrime:Array<Float>;
-  public final maxAcceleration:Array<Float>;
 
-  public function new(index:Int,
-      startS:Float,
-      endS:Float,
-      speedLimit:Float,
-      qPrime:Array<Float>,
-      qDoublePrime:Array<Float>,
-      maxAcceleration:Array<Float>) {
-    this.index = index;
-    this.startS = startS;
-    this.endS = endS;
+  public function new(public final index:Int,
+      public final startS:Float,
+      public final endS:Float,
+      public final speedLimit:Float,
+      public final qPrime:Array<Float>,
+      public final qDoublePrime:Array<Float>,
+      public final maxAcceleration:Array<Float>) {
     this.length = endS - startS;
-    this.speedLimit = speedLimit;
-    this.qPrime = qPrime;
-    this.qDoublePrime = qDoublePrime;
-    this.maxAcceleration = maxAcceleration;
   }
 
   /**
@@ -221,11 +205,12 @@ private class SimpleTimingSpan {
    **/
   public function reachableSpeed(knownSpeed:Float):Float {
     if (accelerationFor(knownSpeed) >= SimplePathTiming.LARGE_LIMIT) return speedLimit;
-    var known = knownSpeed * knownSpeed, reachable = speedLimit * speedLimit;
+    final known = knownSpeed * knownSpeed;
+    var reachable = speedLimit * speedLimit;
     for (joint in 0...qPrime.length) {
-      var denominator = qPrime[joint] + 2.0 * qDoublePrime[joint] * length;
+      final denominator = qPrime[joint] + 2.0 * qDoublePrime[joint] * length;
       if (denominator <= SimplePathTiming.EPSILON) continue;
-      var squared = (known
+      final squared = (known
         * denominator + 2.0 * length * maxAcceleration[joint]) / (denominator + 2.0 * length * qDoublePrime[joint]);
       reachable = Math.min(reachable, Math.max(known, squared));
     }
@@ -235,8 +220,8 @@ private class SimpleTimingSpan {
   public function accelerationFor(referenceSpeed:Float):Float {
     var result = SimplePathTiming.LARGE_LIMIT;
     for (joint in 0...qPrime.length) {
-      var numerator = maxAcceleration[joint] - qDoublePrime[joint] * referenceSpeed * referenceSpeed;
-      var denominator = qPrime[joint] + 2.0 * qDoublePrime[joint] * length;
+      final numerator = maxAcceleration[joint] - qDoublePrime[joint] * referenceSpeed * referenceSpeed;
+      final denominator = qPrime[joint] + 2.0 * qDoublePrime[joint] * length;
       if (denominator > SimplePathTiming.EPSILON) result = Math.min(result, Math.max(0.0, numerator) / denominator);
     }
     return result;
@@ -244,9 +229,6 @@ private class SimpleTimingSpan {
 }
 
 private class SimpleTimingProfile {
-  public final span:SimpleTimingSpan;
-  public final startSpeed:Float;
-  public final endSpeed:Float;
   public final peakSpeed:Float;
   public final acceleration:Float;
   public final accelerationTime:Float;
@@ -257,11 +239,8 @@ private class SimpleTimingProfile {
   public final duration:Float;
   public var startTime:Float = 0.0;
 
-  public function new(span:SimpleTimingSpan, startSpeed:Float, endSpeed:Float) {
-    this.span = span;
-    this.startSpeed = startSpeed;
-    this.endSpeed = endSpeed;
-    var reference = Math.max(startSpeed, endSpeed);
+  public function new(public final span:SimpleTimingSpan, public final startSpeed:Float, public final endSpeed:Float) {
+    final reference = Math.max(startSpeed, endSpeed);
     var chosenAcceleration = span.accelerationFor(reference);
     if (chosenAcceleration >= SimplePathTiming.LARGE_LIMIT) chosenAcceleration = Math.max(span.speedLimit, 1.0);
     if (chosenAcceleration <= SimplePathTiming.EPSILON) {
@@ -279,8 +258,8 @@ private class SimpleTimingProfile {
       duration = cruiseTime;
     } else {
       acceleration = chosenAcceleration;
-      var accelToLimit = (span.speedLimit * span.speedLimit - startSpeed * startSpeed) / (2.0 * acceleration);
-      var decelFromLimit = (span.speedLimit * span.speedLimit - endSpeed * endSpeed) / (2.0 * acceleration);
+      final accelToLimit = (span.speedLimit * span.speedLimit - startSpeed * startSpeed) / (2.0 * acceleration);
+      final decelFromLimit = (span.speedLimit * span.speedLimit - endSpeed * endSpeed) / (2.0 * acceleration);
       var chosenPeak = span.speedLimit;
       if (accelToLimit + decelFromLimit > span.length) {
         // Reachability leaves the faster end speed attainable; this keeps rounding from losing it.
@@ -292,7 +271,7 @@ private class SimpleTimingProfile {
       accelerationTime = Math.max(0.0, (peakSpeed - startSpeed) / acceleration);
       decelerationTime = Math.max(0.0, (peakSpeed - endSpeed) / acceleration);
       accelerationDistance = (startSpeed + peakSpeed) * accelerationTime * 0.5;
-      var decelerationDistance = (endSpeed + peakSpeed) * decelerationTime * 0.5;
+      final decelerationDistance = (endSpeed + peakSpeed) * decelerationTime * 0.5;
       cruiseDistance = Math.max(0.0, span.length - accelerationDistance - decelerationDistance);
       cruiseTime = cruiseDistance <= SimplePathTiming.EPSILON ? 0.0 : cruiseDistance / peakSpeed;
       duration = accelerationTime + cruiseTime + decelerationTime;
@@ -304,7 +283,7 @@ private class SimpleTimingProfile {
     if (time < accelerationTime) return startSpeed * time + 0.5 * acceleration * time * time;
     if (time < accelerationTime + cruiseTime) return accelerationDistance + peakSpeed * (time - accelerationTime);
     if (time >= duration) return span.length;
-    var decelerationTimeNow = time - accelerationTime - cruiseTime;
+    final decelerationTimeNow = time - accelerationTime - cruiseTime;
     return accelerationDistance + cruiseDistance
       + peakSpeed * decelerationTimeNow - 0.5 * acceleration * decelerationTimeNow * decelerationTimeNow;
   }
@@ -320,7 +299,7 @@ private class SimpleTimingProfile {
       < accelerationDistance + cruiseDistance) {
       return accelerationTime + (distance - accelerationDistance) / peakSpeed;
     }
-    var intoDeceleration = distance - accelerationDistance - cruiseDistance;
+    final intoDeceleration = distance - accelerationDistance - cruiseDistance;
     return accelerationTime + cruiseTime + (peakSpeed - Math.sqrt(Math.max(0.0,
       peakSpeed * peakSpeed - 2.0 * acceleration * intoDeceleration))) / acceleration;
   }

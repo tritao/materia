@@ -15,9 +15,7 @@ import std.bytes.Bytes;
 class FakeModbusServer {
   /** Electrical contact supplied by the CAD harness; the server owns the arc and watchdog. */
   public var grounded:Bool = true;
-  public final map:ModbusWelderMap;
-  final transport:TransportHandle;
-  final stream = new ModbusFrameStream();
+  final stream = ModbusFrameStream();
   final registers:Array<Int> = [];
   public private(set) var requests = 0;
   public private(set) var received = 0;
@@ -27,9 +25,7 @@ class FakeModbusServer {
   public private(set) var wire = 0.0;
   var expires = -1.0;
   var disconnected = false;
-  public function new(map:ModbusWelderMap, transport:TransportHandle) {
-    this.map = map;
-    this.transport = transport;
+  public function new(public final map:ModbusWelderMap, final transport:TransportHandle) {
     for (_ in 0...65536) registers.push(0);
   }
   public function register(address:Int):Int return registers[address];
@@ -45,15 +41,16 @@ class FakeModbusServer {
     }
     updateModel(now);
     if (!disconnected) {
-      var bytes = TransportInterop.receive(transport, 2048);
+      final bytes = TransportInterop.receive(transport, 2048);
       received += bytes.length;
       if (bytes.length > 0) stream.feed(bytes);
       while (true) {
-        var request = stream.next();
+        final request = stream.next();
         if (request == null) break;
         if (request.unit != map.unit || request.pdu.length < 5) throw "Invalid fake Modbus request";
         requests++;
-        var address = ModbusFrame.word(request.pdu, 1), argument = ModbusFrame.word(request.pdu, 3);
+        final address = ModbusFrame.word(request.pdu, 1);
+        final argument = ModbusFrame.word(request.pdu, 3);
         var reply:Bytes;
         if (request.pdu.get(0) == 6) {
           registers[address] = argument;
@@ -78,7 +75,7 @@ class FakeModbusServer {
         } else {
           throw "Unsupported fake Modbus function";
         }
-        TransportInterop.send(transport, new ModbusFrame(request.transaction, map.unit, reply).encode());
+        TransportInterop.send(transport, ModbusFrame(request.transaction, map.unit, reply).encode());
       }
     }
     updateModel(now);
@@ -92,9 +89,9 @@ class FakeModbusServer {
     arc = expires > now && !supplyFault && (registers[map.arcAddress] & map.arcMask) != 0;
     wire = arc ? map.wire.decode(registers[map.wire.address]) : 0.0;
     if (modelEnabled) {
-      var established = arc && grounded;
-      var current = established ? wire * 30.0 : 0.0;
-      var voltage = established ? map.voltage.decode(registers[map.voltage.address]) : 0.0;
+      final established = arc && grounded;
+      final current = established ? wire * 30.0 : 0.0;
+      final voltage = established ? map.voltage.decode(registers[map.voltage.address]) : 0.0;
       registers[map.statusAddress] = (established ? map.establishedMask : 0) | (supplyFault ? map.faultMask : 0);
       registers[map.current.address] = map.current.encode(current);
       registers[map.measuredVoltage.address] = map.measuredVoltage.encode(voltage);
@@ -105,15 +102,11 @@ class FakeModbusServer {
 
 /** Independent fake hardware clock, including while its host is compiling or planning. */
 class FakeModbusOwner {
-  final server:FakeModbusServer;
-  final clock:() -> Float;
-  final mutex = new Mutex();
-  final ended = new Semaphore();
+  final mutex = Mutex();
+  final ended = Semaphore();
   var closing = false;
   var failure:Null<String> = null;
-  public function new(server:FakeModbusServer, clock:() -> Float) {
-    this.server = server;
-    this.clock = clock;
+  public function new(final server:FakeModbusServer, final clock:() -> Float) {
     Thread.spawn("FakeModbusServer", run);
   }
   public function grounded(value:Bool):Void {
@@ -133,19 +126,19 @@ class FakeModbusOwner {
   }
   public function arc():Bool {
     mutex.acquire();
-    var value = server.arc;
+    final value = server.arc;
     mutex.release();
     return value;
   }
   public function wire():Float {
     mutex.acquire();
-    var value = server.wire;
+    final value = server.wire;
     mutex.release();
     return value;
   }
   public function fault():Null<String> {
     mutex.acquire();
-    var value = failure;
+    final value = failure;
     mutex.release();
     return value;
   }

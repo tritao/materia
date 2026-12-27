@@ -13,16 +13,24 @@ class MeshingAnalysis {
       contactThreshold:Float,
       thetaSamples:Int = 48,
       minThicknessFraction:Float = 0.05):MeshingReport {
-    var input = pair.input, space = pair.space(), kin = pair.kinematics, report = new MeshingReport();
-    var m = input.module, zf = input.flexTeeth, zc = input.circularTeeth;
-    var rTip = pair.circularTipRadius(), rRoot = pair.circularRootRadius();
+    final input = pair.input;
+    final space = pair.space();
+    final kin = pair.kinematics;
+    final report = MeshingReport();
+    final m = input.module;
+    final zf = input.flexTeeth;
+    final zc = input.circularTeeth;
+    final rTip = pair.circularTipRadius();
+    final rRoot = pair.circularRootRadius();
     report.name = input.name;
     report.contactThreshold = contactThreshold;
     report.fitBound = space.deviationBound;
     report.minThickness = minThicknessFraction * m;
-    var points = pair.boundary(64);
-    var major = kin.poseAt(0, 0), minor = kin.poseAt(0, Math.PI / 2);
-    var reach = 0.0, minorTip = 0.0;
+    final points = pair.boundary(64);
+    final major = kin.poseAt(0, 0);
+    final minor = kin.poseAt(0, Math.PI / 2);
+    var reach = 0.0;
+    var minorTip = 0.0;
     for (p in points) {
       reach = Math.max(reach, major.apply(p).norm());
       minorTip = Math.max(minorTip, minor.apply(p).norm());
@@ -30,18 +38,20 @@ class MeshingAnalysis {
     report.rootClearance = rRoot - reach;
     report.minorTipClearance = rTip - minorTip;
     // Circular-spline tooth thickness from the derived space.
-    var thin = Math.POSITIVE_INFINITY, thinAt = rTip, derivedTip = space.maxRadius();
-    var n = 400;
+    var thin = Math.POSITIVE_INFINITY;
+    var thinAt = rTip;
+    var derivedTip = space.maxRadius();
+    final n = 400;
     for (i in 0...n + 1) {
-      var r = space.minRadius() + (space.maxRadius() - space.minRadius()) * i / n;
-      var t = space.toothThickness(r);
+      final r = space.minRadius() + (space.maxRadius() - space.minRadius()) * i / n;
+      final t = space.toothThickness(r);
       if (t < thin) {
         thin = t;
         thinAt = r;
       }
     }
     for (i in 0...n + 1) {
-      var r = space.maxRadius() - (space.maxRadius() - space.minRadius()) * i / n;
+      final r = space.maxRadius() - (space.maxRadius() - space.minRadius()) * i / n;
       if (space.toothThickness(r) >= report.minThickness) derivedTip = r;
       else break;
     }
@@ -51,19 +61,30 @@ class MeshingAnalysis {
     // Scan one circular pitch of wave-generator angle with every tooth. Each sample point is classified
     // by its region on the tooth: flank (the working involute or arc between the root join and the tip
     // blend start), tip (tip blend and land: edge contact) or root blend.
-    var profile = pair.profile;
-    var regions = [for (p in points) profile.regionAt(p.norm())];
-    var pitch = 2 * Math.PI / zc, worst = 0.0;
-    var flankSum = 0, flankMax = 0, tipSum = 0, tipMax = 0;
+    final profile = pair.profile;
+    final regions = [for (p in points) profile.regionAt(p.norm())];
+    final pitch = 2 * Math.PI / zc;
+    var worst = 0.0;
+    var flankSum = 0;
+    var flankMax = 0;
+    var tipSum = 0;
+    var tipMax = 0;
     for (s in 0...thetaSamples) {
-      var theta = pitch * s / thetaSamples, flankEngaged = 0, tipContact = 0;
+      final theta = pitch * s / thetaSamples;
+      var flankEngaged = 0;
+      var tipContact = 0;
       for (j in 0...zf) {
-        var delta = kin.sectionAngle(j, theta), pose = kin.pose(j, theta);
-        var folded = delta - Math.PI * Math.round(delta / Math.PI);
-        var flankMin = Math.POSITIVE_INFINITY, tipMin = Math.POSITIVE_INFINITY, rootMin = Math.POSITIVE_INFINITY;
-        var closest = Math.POSITIVE_INFINITY, closestRegion = ToothRegion.Root;
+        final delta = kin.sectionAngle(j, theta);
+        final pose = kin.pose(j, theta);
+        final folded = delta - Math.PI * Math.round(delta / Math.PI);
+        var flankMin = Math.POSITIVE_INFINITY;
+        var tipMin = Math.POSITIVE_INFINITY;
+        var rootMin = Math.POSITIVE_INFINITY;
+        var closest = Math.POSITIVE_INFINITY;
+        var closestRegion = ToothRegion.Root;
         for (i in 0...points.length) {
-          var q = pose.apply(points[i]), r = q.norm();
+          final q = pose.apply(points[i]);
+          final r = q.norm();
           var c:Float;
           if (r > rRoot) c = rRoot - r;
           else if (r < derivedTip || r > space.maxRadius()) continue;
@@ -93,7 +114,7 @@ class MeshingAnalysis {
         report.minFlankClearance = Math.min(report.minFlankClearance, flankMin);
         report.minTipClearance = Math.min(report.minTipClearance, tipMin);
         report.minRootBlendClearance = Math.min(report.minRootBlendClearance, rootMin);
-        var toothMin = Math.min(flankMin, Math.min(tipMin, rootMin));
+        final toothMin = Math.min(flankMin, Math.min(tipMin, rootMin));
         if (-toothMin > worst) {
           worst = -toothMin;
           report.penetrationTooth = j;

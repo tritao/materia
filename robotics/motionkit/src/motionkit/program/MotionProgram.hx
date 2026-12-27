@@ -9,11 +9,11 @@ class MotionProgram {
   public final configuration:Null<motionkit.kinematics.SixAxisConfiguration>;
 
   public function new(ops:Array<MotionOp>, ?configuration:motionkit.kinematics.SixAxisConfiguration) {
-    var error = validate(ops);
+    final error = validate(ops);
     if (error != null) throw error;
     this.ops = ops.copy();
     this.configuration = configuration == null
-      ? null : new motionkit.kinematics.SixAxisConfiguration(configuration.shoulder,
+      ? null : motionkit.kinematics.SixAxisConfiguration(configuration.shoulder,
       configuration.elbow,
       configuration.wrist,
       configuration.turns);
@@ -23,9 +23,9 @@ class MotionProgram {
   public static function validate(ops:Array<MotionOp>):Null<String> {
     if (ops == null || ops.length == 0) return "Motion program needs at least one operation";
     for (index in 0...ops.length) {
-      var op = ops[index];
+      final op = ops[index];
       if (op == null) return 'Motion program op $index is null';
-      var error = validateOp(op, index, ops);
+      final error = validateOp(op, index, ops);
       if (error != null) return error;
     }
     return null;
@@ -34,7 +34,7 @@ class MotionProgram {
   static function validateOp(op:MotionOp, index:Int, ops:Array<MotionOp>):Null<String> {
     return switch op {
       case MoveJ(target, limits, blend):
-        var targetError = validateTarget(target, index);
+        final targetError = validateTarget(target, index);
         if (targetError != null) targetError;
         else if (limits == null) 'Motion program op $index needs motion limits';
         else validateBlend(blend, index, ops);

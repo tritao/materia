@@ -21,7 +21,7 @@ class MotorMountEdit {
     return assembly;
   }
 
-  final seats = new Map<String, Result<Array<MotorScrewSeat>, String>>();
+  final seats = Map<String, Result<Array<MotorScrewSeat>, String>>();
 
   /** The motor screw seats of occurrence `plate`, or why it has none. */
   public function screwSeats(plate:String):Result<Array<MotorScrewSeat>, String> {
@@ -47,14 +47,14 @@ class MotorMountEdit {
     if (size != seat.size) return Err('Seat $connector takes ${seat.size} screws only');
     if (!seat.lengths.contains(length))
       return Err('Choose a ${seat.size} length of ${seat.lengths.join(", ")} mm');
-    final insert = new HardwareInsert(source, plate);
+    final insert = HardwareInsert(source, plate);
     final alias = insert.recipe("screw", SocketHeadCapScrew.recipeType());
     final member = insert.screw(alias, size, length);
     insert.mate(plate, connector, member, "head");
     return insert.apply();
   }
 
-  final boltSeatCache = new Map<String, Result<Array<MotorBoltSeat>, String>>();
+  final boltSeatCache = Map<String, Result<Array<MotorBoltSeat>, String>>();
 
   /** Whether `plate` sits on a drilled motor flange, so `boltSeats` applies rather than `screwSeats`. */
   public function throughBolted(plate:String):Bool
@@ -81,7 +81,7 @@ class MotorMountEdit {
     if (seat == null) return Err('No bolt seat "$connector" on #$plate');
     if (seat.occupant != null) return Err('Seat $connector already holds #${seat.occupant}');
     final hardware = seat.hardware;
-    final insert = new HardwareInsert(source, plate);
+    final insert = HardwareInsert(source, plate);
     final washer = insert.recipe("washer", machinekit.standard.FlatWasher.recipeType());
     final screw = insert.recipe("screw", SocketHeadCapScrew.recipeType());
     final nut = insert.recipe("nut", machinekit.standard.HexNut.recipeType());

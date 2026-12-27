@@ -18,14 +18,14 @@ import std.schema.Schema;
 import std.test.Expect;
 
 function servoDescriptor(id:String = "acme.servo", version:String = "1.0", bodyScale:Float = 1.0):ComponentDescriptor {
-  return new ComponentDescriptor(id, "Servo Motor", version, Code, [
-    new InputSpec("power", "quantity:power", Number(400.0, "power"), "W", new ParameterHints([], 50.0, 5000.0)),
-    new InputSpec("shaft", "quantity:length", Number(14.0, "length"), "mm", new ParameterHints([], 6.0, 60.0)),
-    new InputSpec("sealing", "String", Text("IP65"), null, new ParameterHints(["IP54", "IP65", "IP67"])),
-    new InputSpec("frame", "String", Text("60mm"), null,
-      new ParameterHints(["40mm", "60mm", "80mm"], null, null, true)),
-    new InputSpec("torque", "quantity:torque", Number(1.27, "torque"), "Nm", new ParameterHints([], 0.1, 50.0)),
-    new InputSpec("cableLength", "Null<quantity:length>", null, "mm", new ParameterHints(), "", false)
+  return ComponentDescriptor(id, "Servo Motor", version, Code, [
+    InputSpec("power", "quantity:power", Number(400.0, "power"), "W", ParameterHints([], 50.0, 5000.0)),
+    InputSpec("shaft", "quantity:length", Number(14.0, "length"), "mm", ParameterHints([], 6.0, 60.0)),
+    InputSpec("sealing", "String", Text("IP65"), null, ParameterHints(["IP54", "IP65", "IP67"])),
+    InputSpec("frame", "String", Text("60mm"), null,
+      ParameterHints(["40mm", "60mm", "80mm"], null, null, true)),
+    InputSpec("torque", "quantity:torque", Number(1.27, "torque"), "Nm", ParameterHints([], 0.1, 50.0)),
+    InputSpec("cableLength", "Null<quantity:length>", null, "mm", ParameterHints(), "", false)
   ], [], (inputs, _) -> {
     final power = switch inputs.get("power") {
       case Number(n, _): n;
@@ -40,18 +40,18 @@ function servoDescriptor(id:String = "acme.servo", version:String = "1.0", bodyS
       default: 1.27;
     };
     final cable = inputs.get("cableLength") ?? Value.Nil;
-    Ok(new Blueprint(id, version, FeatureGraph([
-      new BlueprintFeature("body", "box", [
+    Ok(Blueprint(id, version, FeatureGraph([
+      BlueprintFeature("body", "box", [
         "x" => Number(60.0 * bodyScale, "length"),
         "y" => Number(60.0 * bodyScale, "length"),
         "z" => Number(120.0 * bodyScale, "length")
       ]),
-      new BlueprintFeature("shaft", "cylinder", ["diameter" => Number(shaft, "length")])
+      BlueprintFeature("shaft", "cylinder", ["diameter" => Number(shaft, "length")])
     ]), [
       BlueprintPort.datum("shaft", "machinekit.shaft", BlueprintPose.translate(0, 0, 120 * bodyScale)),
       BlueprintPort.topology("flange", "machinekit.flange", "body", Face, "front")
     ], [
-      new BlueprintFacet("machinekit.motor-rating", [
+      BlueprintFacet("machinekit.motor-rating", [
         "power" => Number(power, "power"),
         "torque" => Number(torque, "torque"),
         "cableLength" => cable
@@ -65,19 +65,19 @@ function servoDescriptor(id:String = "acme.servo", version:String = "1.0", bodyS
     // Dynamic catalog choices & bounds based on power rating.
     final frames = power >= 750.0 ? ["60mm", "80mm"] : ["40mm", "60mm", "80mm"];
     final maxShaft = power >= 750.0 ? 32.0 : 24.0;
-    new InterfaceState([
-      "frame" => new FieldControl(new ParameterHints(frames, null, null, true), true, true, Text(frames[0])),
-      "shaft" => new FieldControl(new ParameterHints([], 6.0, maxShaft), true, true, Number(14.0, "length"))
+    InterfaceState([
+      "frame" => FieldControl(ParameterHints(frames, null, null, true), true, true, Text(frames[0])),
+      "shaft" => FieldControl(ParameterHints([], 6.0, maxShaft), true, true, Number(14.0, "length"))
     ], []);
   });
 }
 
 function lugDescriptor():ComponentDescriptor {
-  return new ComponentDescriptor("acme.lug", "Pivot Lug", "1.0", HxonPart, [
-    new InputSpec("width", "quantity:length", Number(40.0, "length"), "mm", new ParameterHints([], 10.0, 200.0)),
-    new InputSpec("thickness", "quantity:length", Number(12.0, "length"), "mm", new ParameterHints([], 4.0, 40.0))
+  return ComponentDescriptor("acme.lug", "Pivot Lug", "1.0", HxonPart, [
+    InputSpec("width", "quantity:length", Number(40.0, "length"), "mm", ParameterHints([], 10.0, 200.0)),
+    InputSpec("thickness", "quantity:length", Number(12.0, "length"), "mm", ParameterHints([], 4.0, 40.0))
   ], [], (inputs, _) -> {
-    Ok(new Blueprint("acme.lug", "1.0", HxonPart("lug-doc", 'part "Lug" {}', inputs), [
+    Ok(Blueprint("acme.lug", "1.0", HxonPart("lug-doc", 'part "Lug" {}', inputs), [
       BlueprintPort.datum("base", "cadkit.mount", BlueprintPose.identity()),
       BlueprintPort.topology("bore", "cadkit.axis", "hole_pin", Axis, "center")
     ], [], []));
@@ -85,28 +85,28 @@ function lugDescriptor():ComponentDescriptor {
 }
 
 function bearingDescriptor():ComponentDescriptor {
-  return new ComponentDescriptor("supplier.bearing", "608 Bearing", "1.0", PinnedAsset, [
-    new InputSpec("lubrication", "String", Text("grease"), null, new ParameterHints(["grease", "oil", "dry"]))
+  return ComponentDescriptor("supplier.bearing", "608 Bearing", "1.0", PinnedAsset, [
+    InputSpec("lubrication", "String", Text("grease"), null, ParameterHints(["grease", "oil", "dry"]))
   ], [], (inputs, _) -> {
     final lube = switch inputs.get("lubrication") {
       case Text(s): s;
       default: "grease";
     };
-    Ok(new Blueprint("supplier.bearing", "1.0", PinnedAsset("assets/608.step", "deadbeef01234567", "step"), [
+    Ok(Blueprint("supplier.bearing", "1.0", PinnedAsset("assets/608.step", "deadbeef01234567", "step"), [
       BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),
       BlueprintPort.datum("outer", "machinekit.housing", BlueprintPose.translate(0, 0, 7))
     ], [
-      new BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
+      BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
     ], []));
   });
 }
 
 function windowAssemblyDescriptor():ComponentDescriptor {
-  return new ComponentDescriptor("archkit.window-unit", "Window Assembly", "1.0", Assembly, [
-    new InputSpec("width", "quantity:length", Number(1200.0, "length"), "mm", new ParameterHints([], 400.0, 3000.0)),
-    new InputSpec("style", "String", Text("fixed"), null, new ParameterHints(["fixed", "casement"]))
+  return ComponentDescriptor("archkit.window-unit", "Window Assembly", "1.0", Assembly, [
+    InputSpec("width", "quantity:length", Number(1200.0, "length"), "mm", ParameterHints([], 400.0, 3000.0)),
+    InputSpec("style", "String", Text("fixed"), null, ParameterHints(["fixed", "casement"]))
   ], [
-    new HostInputSpec("wallDepth", "quantity:length", true, "Thickness of the hosting wall")
+    HostInputSpec("wallDepth", "quantity:length", true, "Thickness of the hosting wall")
   ], (inputs, host) -> {
     final w = switch inputs.get("width") {
       case Number(n, _): n;
@@ -116,13 +116,13 @@ function windowAssemblyDescriptor():ComponentDescriptor {
       case Number(n, _): n;
       default: 200.0;
     };
-    Ok(new Blueprint("archkit.window-unit", "1.0", SubAssembly([
-      new BlueprintChild("frame", "archkit.frame", "1.0",
+    Ok(Blueprint("archkit.window-unit", "1.0", SubAssembly([
+      BlueprintChild("frame", "archkit.frame", "1.0",
         ["width" => Number(w, "length"), "depth" => Number(depth, "length")], BlueprintPose.identity())
     ]), [
       BlueprintPort.datum("opening", "archkit.wall-opening", BlueprintPose.identity())
     ], [
-      new BlueprintFacet("archkit.schedule", [
+      BlueprintFacet("archkit.schedule", [
         "width" => Number(w, "length"),
         "wallDepth" => Number(depth, "length")
       ])
@@ -133,14 +133,14 @@ function windowAssemblyDescriptor():ComponentDescriptor {
       default: "fixed";
     };
     final maxW = style == "casement" ? 1800.0 : 3000.0;
-    new InterfaceState([
-      "width" => new FieldControl(new ParameterHints([], 400.0, maxW), true, true, Number(1200.0, "length"))
+    InterfaceState([
+      "width" => FieldControl(ParameterHints([], 400.0, maxW), true, true, Number(1200.0, "length"))
     ], []);
   });
 }
 
 function fullRegistry():ComponentRegistry {
-  final reg = new ComponentRegistry();
+  final reg = ComponentRegistry();
   reg.register(servoDescriptor()).unwrap();
   reg.register(lugDescriptor()).unwrap();
   reg.register(bearingDescriptor()).unwrap();
@@ -154,29 +154,29 @@ function fullRegistry():ComponentRegistry {
 
   // Insert all 4 ComponentSourceKinds through ONE insertComponent path.
   final s1 = ComponentAssembly.insertComponent(source, reg, "acme.servo", "Main Servo",
-    new InsertComponentOptions("c1", null, null, null, null, 0, 0, 0, 0, 0, 0,
+    InsertComponentOptions("c1", null, null, null, null, 0, 0, 0, 0, 0, 0,
     ["power" => Number(750.0, "power"), "torque" => Number(2.4, "torque")])).unwrap();
   source = s1.source;
 
   final s2 = ComponentAssembly.insertComponent(source, reg, "acme.lug", "Pivot Lug",
-    new InsertComponentOptions("c2", null, null, null, null, 120, 0, 0, 90, 0, 0,
+    InsertComponentOptions("c2", null, null, null, null, 120, 0, 0, 90, 0, 0,
     ["width" => Number(55.0, "length")])).unwrap();
   source = s2.source;
 
   final s3 = ComponentAssembly.insertComponent(source, reg, "supplier.bearing", "Shaft Bearing",
-    new InsertComponentOptions("c3", null, null, "deadbeef01234567", null, 120, 0, 20, 0, 0, 0,
+    InsertComponentOptions("c3", null, null, "deadbeef01234567", null, 120, 0, 20, 0, 0, 0,
     ["lubrication" => Text("oil")])).unwrap();
   source = s3.source;
 
   final s4 = ComponentAssembly.insertComponent(source, reg, "archkit.window-unit", "Inspection Window",
-    new InsertComponentOptions("c4", null, null, null, null, 0, 500, 0, 0, 0, 0,
+    InsertComponentOptions("c4", null, null, null, null, 0, 500, 0, 0, 0, 0,
     ["style" => Text("casement"), "width" => Number(1400.0, "length")],
     ["wallDepth" => Number(250.0, "length")])).unwrap();
   source = s4.source;
 
   // Inserting a second servo reuses the existing `use "servo"` declaration (no duplicate `use`).
   final s5 = ComponentAssembly.insertComponent(source, reg, "acme.servo", "Aux Servo",
-    new InsertComponentOptions("c5")).unwrap();
+    InsertComponentOptions("c5")).unwrap();
   source = s5.source;
   Expect.equal(s5.alias, s1.alias);
   Expect.that(source.startsWith("// Mixed ADR-006 assembly"));
@@ -189,13 +189,13 @@ function fullRegistry():ComponentRegistry {
   Expect.equal(opened.unresolved.length, 0);
 
   final occServo = opened.occurrence("c1");
-  if (occServo == null) throw new Exception("Missing c1");
+  if (occServo == null) throw Exception("Missing c1");
   final occLug = opened.occurrence("c2");
-  if (occLug == null) throw new Exception("Missing c2");
+  if (occLug == null) throw Exception("Missing c2");
   final occBearing = opened.occurrence("c3");
-  if (occBearing == null) throw new Exception("Missing c3");
+  if (occBearing == null) throw Exception("Missing c3");
   final occWindow = opened.occurrence("c4");
-  if (occWindow == null) throw new Exception("Missing c4");
+  if (occWindow == null) throw Exception("Missing c4");
 
   Expect.that(occServo.sourceKind.match(Code));
   Expect.that(occLug.sourceKind.match(HxonPart));
@@ -287,7 +287,7 @@ function fullRegistry():ComponentRegistry {
   // Cross-block formulas evaluated with metric units (W, mm, deg, Nm).
   final c1 = opened.occurrence("c1");
   final c3 = opened.occurrence("c3");
-  if (c1 == null || c3 == null) throw new Exception("Missing c1 or c3");
+  if (c1 == null || c3 == null) throw Exception("Missing c1 or c3");
   Expect.that(Math.abs(c1.pose.ox - 100.0) < 1e-6); // param.span.value / 2 = 100mm
   Expect.that(c1.resolvedInputs.get("power")?.match(Number(800.0, "power")) == true);
   Expect.that(c3.resolvedInputs.get("width")?.match(Number(64.0, "length")) == true); // 16mm * 4
@@ -364,7 +364,7 @@ function fullRegistry():ComponentRegistry {
 }
 
 @:test function missingPackageOpensEditsAndRecoversLosslessly():Void {
-  final partial = new ComponentRegistry();
+  final partial = ComponentRegistry();
   partial.register(servoDescriptor()).unwrap();
 
   final source =
@@ -402,7 +402,7 @@ assembly "Workcell" {
   Expect.that(!opened.hasErrors()); // missing package is a non-fatal Warning diagnostic
 
   final missing = opened.unresolvedOccurrence("c2");
-  if (missing == null) throw new Exception("Missing unresolved c2");
+  if (missing == null) throw Exception("Missing unresolved c2");
   Expect.equal(missing.diagnostic.code, "assembly.missingPackage");
   Expect.equal(missing.diagnostic.severity, Warning);
   Expect.equal(missing.componentId ?? "", "vendor.gripper");
@@ -425,16 +425,16 @@ assembly "Workcell" {
 
   // Fork registry and add vendor.gripper@2.1 -> reopens and resolves cleanly!
   final complete = partial.fork();
-  final gripper = new ComponentDescriptor("vendor.gripper", "Pneumatic Gripper", "2.1", PinnedAsset, [
-    new InputSpec("stroke", "quantity:length", Number(20.0, "length"), "mm"),
-    new InputSpec("force", "quantity:force", Number(50.0, "force"), "N")
+  final gripper = ComponentDescriptor("vendor.gripper", "Pneumatic Gripper", "2.1", PinnedAsset, [
+    InputSpec("stroke", "quantity:length", Number(20.0, "length"), "mm"),
+    InputSpec("force", "quantity:force", Number(50.0, "force"), "N")
   ], [
-    new HostInputSpec("supplyBar", "Float", true)
+    HostInputSpec("supplyBar", "Float", true)
   ], (inputs, host) -> {
-    Ok(new Blueprint("vendor.gripper", "2.1", PinnedAsset("vendor/gripper.step", "cafe1234", "step"), [
+    Ok(Blueprint("vendor.gripper", "2.1", PinnedAsset("vendor/gripper.step", "cafe1234", "step"), [
       BlueprintPort.datum("base", "machinekit.flange", BlueprintPose.identity())
     ], [
-      new BlueprintFacet("vendor.pneumatic", [
+      BlueprintFacet("vendor.pneumatic", [
         "stroke" => inputs.get("stroke") ?? Value.Nil,
         "force" => inputs.get("force") ?? Value.Nil,
         "supplyBar" => host.get("supplyBar") ?? Value.Nil
@@ -451,7 +451,7 @@ assembly "Workcell" {
   Expect.equal(recovered.unresolved.length, 0);
   Expect.equal(recovered.resolved.length, 2);
   final c2 = recovered.occurrence("c2");
-  if (c2 == null) throw new Exception("Missing recovered c2");
+  if (c2 == null) throw Exception("Missing recovered c2");
   Expect.that(c2.resolvedInputs.get("stroke")?.match(Number(40.0, "length")) == true);
   Expect.that(c2.resolvedInputs.get("force")?.match(Number(95.0, "force")) == true);
   Expect.that(c2.resolvedHost.get("supplyBar")?.match(Number(6.0, "")) == true);
@@ -470,7 +470,7 @@ assembly "Workcell" {
 }
 
 @:test function scopedRegistryIsolationProducesDistinctBlueprintsAndHashes():Void {
-  final base = new ComponentRegistry();
+  final base = ComponentRegistry();
   final regA = base.fork();
   final regB = base.fork();
 
@@ -572,13 +572,13 @@ assembly "Workcell" {
 }
 
 function gasSupplyDescriptor():ComponentDescriptor {
-  return new ComponentDescriptor("acme.gas-cylinder", "Shielding Gas Cylinder", "1.0", PinnedAsset, [], [], (_, _) -> {
-    Ok(new Blueprint("acme.gas-cylinder", "1.0", PinnedAsset("assets/gas.step", "aa11bb22", "step"), [
+  return ComponentDescriptor("acme.gas-cylinder", "Shielding Gas Cylinder", "1.0", PinnedAsset, [], [], (_, _) -> {
+    Ok(Blueprint("acme.gas-cylinder", "1.0", PinnedAsset("assets/gas.step", "aa11bb22", "step"), [
       BlueprintPort.datum("outlet", "fluid.gas", BlueprintPose.translate(0, 0, 1200), [
         "service" => Text("fluid.gas")
       ])
     ], [
-      new BlueprintFacet("supplykit.item", [
+      BlueprintFacet("supplykit.item", [
         "partNumber" => Text("SUP-GAS-50L"),
         "description" => Text("50L Ar/CO2 Cylinder"),
         "quantity" => Number(1.0, ""),
@@ -591,9 +591,9 @@ function gasSupplyDescriptor():ComponentDescriptor {
 }
 
 function welderHeadDescriptor():ComponentDescriptor {
-  return new ComponentDescriptor("acme.welder-head", "Welder Head", "1.0", Code, [], [], (_, _) -> {
-    Ok(new Blueprint("acme.welder-head", "1.0", FeatureGraph([
-      new BlueprintFeature("body", "box", ["x" => Number(200.0, "length")])
+  return ComponentDescriptor("acme.welder-head", "Welder Head", "1.0", Code, [], [], (_, _) -> {
+    Ok(Blueprint("acme.welder-head", "1.0", FeatureGraph([
+      BlueprintFeature("body", "box", ["x" => Number(200.0, "length")])
     ]), [
       BlueprintPort.datum("gas_in", "fluid.gas", BlueprintPose.identity(), [
         "service" => Text("fluid.gas")
@@ -605,7 +605,7 @@ function welderHeadDescriptor():ComponentDescriptor {
         "domain" => Text("signal.io")
       ])
     ], [
-      new BlueprintFacet("machinekit.purchasing", [
+      BlueprintFacet("machinekit.purchasing", [
         "partNumber" => Text("MK-HEAD-350A"),
         "description" => Text("350A MIG Welder Head"),
         "quantity" => Number(1.0, ""),
@@ -618,15 +618,15 @@ function welderHeadDescriptor():ComponentDescriptor {
 }
 
 @:test function connectionsValidationMissingPackagePreservationAndLosslessHelpers():Void {
-  final reg = new ComponentRegistry();
+  final reg = ComponentRegistry();
   reg.register(gasSupplyDescriptor()).unwrap();
   reg.register(welderHeadDescriptor()).unwrap();
 
   var source = '// Keep header comment intact\nassembly "Service Cell" {\n  length_unit = "mm"\n}\n';
   source = ComponentAssembly.insertComponent(source, reg, "acme.gas-cylinder", "Gas Bottle",
-    new InsertComponentOptions("gas", "gas")).unwrap().source;
+    InsertComponentOptions("gas", "gas")).unwrap().source;
   source = ComponentAssembly.insertComponent(source, reg, "acme.welder-head", "Torch Head",
-    new InsertComponentOptions("head", "head")).unwrap().source;
+    InsertComponentOptions("head", "head")).unwrap().source;
 
   // Losslessly add valid connection and bomItem blocks.
   final c1 = ComponentAssembly.addConnection(source, "Shielding Gas Hose", "fluid.gas", "gas.outlet", "head.gas_in",
@@ -680,7 +680,7 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.that(metaMismatch.diagnostics.exists(d -> d.code == "assembly.connectionKindMismatch"));
 
   // Missing-package occurrence preserves connections & bomItems cleanly without errors!
-  final partialReg = new ComponentRegistry();
+  final partialReg = ComponentRegistry();
   partialReg.register(gasSupplyDescriptor()).unwrap();
   final partialEval = ComponentAssembly.open(source, partialReg).unwrap();
   Expect.that(!partialEval.hasErrors());
@@ -700,19 +700,19 @@ function welderHeadDescriptor():ComponentDescriptor {
 }
 
 @:test function unifiedBillOfMaterialsAggregatesFacetsAndBomItems():Void {
-  final reg = new ComponentRegistry();
+  final reg = ComponentRegistry();
   reg.register(gasSupplyDescriptor()).unwrap();
   reg.register(welderHeadDescriptor()).unwrap();
 
   var source = 'assembly "BOM Aggregation" {\n  length_unit = "mm"\n}\n';
   // Two welder heads with identical part number MK-HEAD-350A -> should group to quantity 2.0.
   source = ComponentAssembly.insertComponent(source, reg, "acme.welder-head", "Head A",
-    new InsertComponentOptions("h1", "head")).unwrap().source;
+    InsertComponentOptions("h1", "head")).unwrap().source;
   source = ComponentAssembly.insertComponent(source, reg, "acme.welder-head", "Head B",
-    new InsertComponentOptions("h2", "head")).unwrap().source;
+    InsertComponentOptions("h2", "head")).unwrap().source;
   // One gas cylinder via supplykit.item facet -> SUP-GAS-50L qty 1.0.
   source = ComponentAssembly.insertComponent(source, reg, "acme.gas-cylinder", "Gas Bottle",
-    new InsertComponentOptions("g1", "gas")).unwrap().source;
+    InsertComponentOptions("g1", "gas")).unwrap().source;
 
   // Assembly-level bomItems: two separate tip packs sharing TIP-M6-1.2 plus one extra gas cylinder line.
   source = ComponentAssembly.addBomItem(source, "M6 Contact Tips", "TIP-M6-1.2", 10.0, "ea", "consumable", "Binzel",
@@ -1006,10 +1006,10 @@ function welderHeadDescriptor():ComponentDescriptor {
 
   final leftOcc = opened.occurrence("left");
   final rightOcc = opened.occurrence("right");
-  if (leftOcc == null || rightOcc == null) throw new Exception("Missing left/right occurrences");
+  if (leftOcc == null || rightOcc == null) throw Exception("Missing left/right occurrences");
   final leftBp = leftOcc.blueprint;
   final rightBp = rightOcc.blueprint;
-  if (leftBp == null || rightBp == null) throw new Exception("Missing left/right blueprints");
+  if (leftBp == null || rightBp == null) throw Exception("Missing left/right blueprints");
 
   // SubAssembly body has 3 children with parameter-driven poses & inputs.
   switch leftBp.body {
@@ -1087,14 +1087,14 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.equal(implicitDesc.inputs[0].name, "w");
 
   // Cycle protection: direct self-reference A -> A and mutual cycle B -> C -> B fail cleanly without stack overflow.
-  final cycleReg = new ComponentRegistry();
+  final cycleReg = ComponentRegistry();
   final selfSrc =
     'assembly "Self" {
   use "self" { component = "cycle.self" version = "1.0" }
   component "Loop" #l1 { of = "self" }
 }';
   final selfDesc = ComponentAssembly.registerSubAssembly(cycleReg, "cycle.self", "1.0", selfSrc).unwrap();
-  final selfBuilt = selfDesc.build(new Map());
+  final selfBuilt = selfDesc.build(Map());
   Expect.that(selfBuilt.isErr());
   final selfOpened = ComponentAssembly.open(selfSrc, cycleReg).unwrap();
   Expect.that(selfOpened.hasErrors());
@@ -1112,17 +1112,17 @@ function welderHeadDescriptor():ComponentDescriptor {
 }';
   final descA = ComponentAssembly.registerSubAssembly(cycleReg, "cycle.a", "1.0", mutualA).unwrap();
   _ = ComponentAssembly.registerSubAssembly(cycleReg, "cycle.b", "1.0", mutualB).unwrap();
-  Expect.that(descA.build(new Map()).isErr());
+  Expect.that(descA.build(Map()).isErr());
   final mutualOpened = ComponentAssembly.open(mutualA, cycleReg).unwrap();
   Expect.that(mutualOpened.hasErrors());
   Expect.that(mutualOpened.diagnostics.exists(d -> d.code == "assembly.circularReference"));
 }
 
 @:test function kinematicMatesValidationAndForwardKinematicsPosePropagation():Void {
-  final reg = new ComponentRegistry();
-  final linkDesc = new ComponentDescriptor("kin.link", "Rigid Link", "1.0", Code, [], [], (_, _) -> {
-    Ok(new Blueprint("kin.link", "1.0", FeatureGraph([
-      new BlueprintFeature("body", "box", [
+  final reg = ComponentRegistry();
+  final linkDesc = ComponentDescriptor("kin.link", "Rigid Link", "1.0", Code, [], [], (_, _) -> {
+    Ok(Blueprint("kin.link", "1.0", FeatureGraph([
+      BlueprintFeature("body", "box", [
         "x" => Number(100.0, "length"),
         "y" => Number(20.0, "length"),
         "z" => Number(20.0, "length")
@@ -1202,7 +1202,7 @@ function welderHeadDescriptor():ComponentDescriptor {
   final carrP = eval.occurrence("carriage")?.pose;
   final armP = eval.occurrence("arm")?.pose;
   final toolP = eval.occurrence("tool")?.pose;
-  if (baseP == null || carrP == null || armP == null || toolP == null) throw new Exception("Missing kinematic poses");
+  if (baseP == null || carrP == null || armP == null || toolP == null) throw Exception("Missing kinematic poses");
 
   Expect.that(Math.abs(baseP.ox) < 1e-6 && Math.abs(baseP.oy) < 1e-6);
   Expect.that(Math.abs(carrP.ox - 150.0) < 1e-6 && Math.abs(carrP.oy) < 1e-6);
@@ -1258,19 +1258,19 @@ function welderHeadDescriptor():ComponentDescriptor {
 }
 
 @:test function rigidPortToPortMateSolvingMultiHopParametricKinematicAndDiagnostics():Void {
-  final reg = new ComponentRegistry();
+  final reg = ComponentRegistry();
 
   // Parametric column/frame whose `top` port moves with `height` and is rotated +90deg around Z
   // (local X -> +Y, local Y -> -X, local Z -> +Z) at (10, 20, height).
-  final frameDesc = new ComponentDescriptor("rigid.frame", "Parametric Frame", "1.0", Code, [
-    new InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
+  final frameDesc = ComponentDescriptor("rigid.frame", "Parametric Frame", "1.0", Code, [
+    InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
   ], [], (inputs, _) -> {
     final h = switch inputs.get("height") {
       case Number(n, _): n;
       default: 100.0;
     };
-    final topPose = new BlueprintPose(10.0, 20.0, h, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
-    Ok(new Blueprint("rigid.frame", "1.0", FeatureGraph([]), [
+    final topPose = BlueprintPose(10.0, 20.0, h, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    Ok(Blueprint("rigid.frame", "1.0", FeatureGraph([]), [
       BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
       BlueprintPort.datum("top", "rigid.mount", topPose),
       BlueprintPort.datum("side", "rigid.mount", BlueprintPose.translate(50.0, 0.0, h / 2.0))
@@ -1279,26 +1279,26 @@ function welderHeadDescriptor():ComponentDescriptor {
 
   // Adapter with NON-IDENTITY `mount` port at (5, -10, 15) rotated +90deg around Z, and `out` port at (5, -10, 55)
   // with identity orientation.
-  final adapterDesc = new ComponentDescriptor("rigid.adapter", "Offset Adapter", "1.0", Code, [], [], (_, _) -> {
-    final mountPose = new BlueprintPose(5.0, -10.0, 15.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+  final adapterDesc = ComponentDescriptor("rigid.adapter", "Offset Adapter", "1.0", Code, [], [], (_, _) -> {
+    final mountPose = BlueprintPose(5.0, -10.0, 15.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
     final outPose = BlueprintPose.translate(5.0, -10.0, 55.0);
-    Ok(new Blueprint("rigid.adapter", "1.0", FeatureGraph([]), [
+    Ok(Blueprint("rigid.adapter", "1.0", FeatureGraph([]), [
       BlueprintPort.datum("mount", "rigid.mount", mountPose),
       BlueprintPort.datum("out", "rigid.mount", outPose)
     ], [], []));
   });
 
   // Sensor with base at (0, 0, -5) and tip at (0, 0, 25).
-  final sensorDesc = new ComponentDescriptor("rigid.sensor", "End Sensor", "1.0", Code, [], [], (_, _) -> {
-    Ok(new Blueprint("rigid.sensor", "1.0", FeatureGraph([]), [
+  final sensorDesc = ComponentDescriptor("rigid.sensor", "End Sensor", "1.0", Code, [], [], (_, _) -> {
+    Ok(Blueprint("rigid.sensor", "1.0", FeatureGraph([]), [
       BlueprintPort.datum("base", "rigid.mount", BlueprintPose.translate(0.0, 0.0, -5.0)),
       BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 25.0))
     ], [], []));
   });
 
   // Rigid link for kinematic + rigid mate composition.
-  final linkDesc = new ComponentDescriptor("rigid.link", "Rigid Link", "1.0", Code, [], [], (_, _) -> {
-    Ok(new Blueprint("rigid.link", "1.0", FeatureGraph([]), [
+  final linkDesc = ComponentDescriptor("rigid.link", "Rigid Link", "1.0", Code, [], [], (_, _) -> {
+    Ok(Blueprint("rigid.link", "1.0", FeatureGraph([]), [
       BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
       BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(100.0, 0.0, 0.0))
     ], [], []));
@@ -1388,7 +1388,7 @@ function welderHeadDescriptor():ComponentDescriptor {
   //   adapter.mount = T(5, -10, 15) * Rz(90)
   //   inv(adapter.mount) = Rz(-90) * T(-5, 10, -15)
   //   adapter.pose = T(110, 70, 110) * Rz(90) * Rz(-90) * T(-5, 10, -15) = T(105, 80, 95) * I!
-  final adapterP = eval1.occurrence("adapter")?.pose ?? throw new Exception("Missing adapter pose");
+  final adapterP = eval1.occurrence("adapter")?.pose ?? throw Exception("Missing adapter pose");
   Expect.that(Math.abs(adapterP.ox - 105.0) < 1e-6);
   Expect.that(Math.abs(adapterP.oy - 80.0) < 1e-6);
   Expect.that(Math.abs(adapterP.oz - 95.0) < 1e-6);
@@ -1399,7 +1399,7 @@ function welderHeadDescriptor():ComponentDescriptor {
   //   adapter.out in world = T(105, 80, 95) * T(5, -10, 55) = T(110, 70, 150)
   //   sensor.base = T(0, 0, -5) -> inv = T(0, 0, +5)
   //   sensor.pose = T(110, 70, 155)!
-  final sensorP = eval1.occurrence("sensor")?.pose ?? throw new Exception("Missing sensor pose");
+  final sensorP = eval1.occurrence("sensor")?.pose ?? throw Exception("Missing sensor pose");
   Expect.that(Math.abs(sensorP.ox - 110.0) < 1e-6);
   Expect.that(Math.abs(sensorP.oy - 70.0) < 1e-6);
   Expect.that(Math.abs(sensorP.oz - 155.0) < 1e-6);
@@ -1417,13 +1417,13 @@ function welderHeadDescriptor():ComponentDescriptor {
 
   // Reversed fixed mate (`side_sensor.base -> frame.side`):
   //   frame.side in world = (100+50, 50, 10+50) = (150, 50, 60); sensor.base = (0,0,-5) -> (150, 50, 65).
-  final sideP = eval1.occurrence("side_sensor")?.pose ?? throw new Exception("Missing side_sensor pose");
+  final sideP = eval1.occurrence("side_sensor")?.pose ?? throw Exception("Missing side_sensor pose");
   Expect.that(Math.abs(sideP.ox - 150.0) < 1e-6);
   Expect.that(Math.abs(sideP.oy - 50.0) < 1e-6);
   Expect.that(Math.abs(sideP.oz - 65.0) < 1e-6);
 
   // Explicit pose override stays untouched at (500, 600, 700)!
-  final manualP = eval1.occurrence("manual_sensor")?.pose ?? throw new Exception("Missing manual_sensor pose");
+  final manualP = eval1.occurrence("manual_sensor")?.pose ?? throw Exception("Missing manual_sensor pose");
   Expect.that(Math.abs(manualP.ox - 500.0) < 1e-6 && Math.abs(manualP.oy - 600.0) < 1e-6
     && Math.abs(manualP.oz - 700.0) < 1e-6);
 
@@ -1431,9 +1431,9 @@ function welderHeadDescriptor():ComponentDescriptor {
   final tallerSource = ComponentAssembly.setInput(chainSource, "frame", "height", Number(240.0, "length")).unwrap();
   final evalTaller = ComponentAssembly.open(tallerSource, reg).unwrap();
   Expect.that(!evalTaller.hasErrors());
-  final tallAdapterP = evalTaller.occurrence("adapter")?.pose ?? throw new Exception("Missing tall adapter");
-  final tallSensorP = evalTaller.occurrence("sensor")?.pose ?? throw new Exception("Missing tall sensor");
-  final tallSideP = evalTaller.occurrence("side_sensor")?.pose ?? throw new Exception("Missing tall side sensor");
+  final tallAdapterP = evalTaller.occurrence("adapter")?.pose ?? throw Exception("Missing tall adapter");
+  final tallSensorP = evalTaller.occurrence("sensor")?.pose ?? throw Exception("Missing tall sensor");
+  final tallSideP = evalTaller.occurrence("side_sensor")?.pose ?? throw Exception("Missing tall side sensor");
   Expect.that(Math.abs(tallAdapterP.oz - 235.0) < 1e-6); // shifted +140mm automatically!
   Expect.that(Math.abs(tallSensorP.oz - 295.0) < 1e-6); // grandchild shifted +140mm automatically!
   Expect.that(Math.abs(tallSideP.oz - 135.0) < 1e-6); // frame.side at height/2=120 -> 10+120+5 = 135!
@@ -1488,8 +1488,8 @@ function welderHeadDescriptor():ComponentDescriptor {
   //   arm=(100, 0, 0, X->+Y), tool=(100, 100, 0, X->+Y), cap=(100, 200, 0, X->+Y), cap_tip=(100, 300, 0)!
   final krRotated = krEval.withJointValues(["j_pivot" => 90.0], reg).unwrap();
   Expect.that(!krRotated.hasErrors());
-  final rTool = krRotated.occurrence("tool")?.pose ?? throw new Exception("Missing rotated tool");
-  final rCap = krRotated.occurrence("cap")?.pose ?? throw new Exception("Missing rotated cap");
+  final rTool = krRotated.occurrence("tool")?.pose ?? throw Exception("Missing rotated tool");
+  final rCap = krRotated.occurrence("cap")?.pose ?? throw Exception("Missing rotated cap");
   Expect.that(Math.abs(rTool.ox - 100.0) < 1e-6 && Math.abs(rTool.oy - 100.0) < 1e-6);
   Expect.that(Math.abs(rCap.ox - 100.0) < 1e-6 && Math.abs(rCap.oy - 200.0) < 1e-6);
   Expect.that(Math.abs(rCap.xy - 1.0) < 1e-6);
@@ -1559,26 +1559,26 @@ function welderHeadDescriptor():ComponentDescriptor {
   final overrideEval = ComponentAssembly.open(overrideChildSrc, reg).unwrap();
   Expect.that(!overrideEval.hasErrors());
   Expect.equal(overrideEval.diagnostics.length, 0);
-  final midP = overrideEval.occurrence("mid")?.pose ?? throw new Exception("Missing mid pose");
+  final midP = overrideEval.occurrence("mid")?.pose ?? throw Exception("Missing mid pose");
   Expect.that(Math.abs(midP.ox - 100.0) < 1e-6 && Math.abs(midP.oy) < 1e-6 && Math.abs(midP.xx - 1.0) < 1e-6);
 }
 
 @:test function clearPoseSnapMateAndSetMateValues():Void {
-  final reg = new ComponentRegistry();
-  final frameDesc = new ComponentDescriptor("snap.frame", "Frame", "1.0", Code, [
-    new InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
+  final reg = ComponentRegistry();
+  final frameDesc = ComponentDescriptor("snap.frame", "Frame", "1.0", Code, [
+    InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
   ], [], (inputs, _) -> {
     final h = switch inputs.get("height") {
       case Number(n, _): n;
       default: 100.0;
     };
-    Ok(new Blueprint("snap.frame", "1.0", FeatureGraph([]), [
+    Ok(Blueprint("snap.frame", "1.0", FeatureGraph([]), [
       BlueprintPort.datum("base", "cadkit.frame", BlueprintPose.identity()),
       BlueprintPort.datum("top", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, h))
     ], [], []));
   });
-  final headDesc = new ComponentDescriptor("snap.head", "Head", "1.0", Code, [], [], (_, _) -> {
-    Ok(new Blueprint("snap.head", "1.0", FeatureGraph([]), [
+  final headDesc = ComponentDescriptor("snap.head", "Head", "1.0", Code, [], [], (_, _) -> {
+    Ok(Blueprint("snap.head", "1.0", FeatureGraph([]), [
       BlueprintPort.datum("mount", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, -10.0)),
       BlueprintPort.datum("tip", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, 25.0))
     ], [], []));
@@ -1640,7 +1640,7 @@ assembly "Snap Test" {
   Expect.equal(snappedEval.mates[0].kind, "fixed");
   Expect.that(snappedEval.occurrence("head")?.hasExplicitPose == false);
   // base.top world = (50, 20, 120); head.mount local = (0, 0, -10) -> head.pose = (50, 20, 130) (0.000mm gap!)
-  final headPose = snappedEval.occurrence("head")?.pose ?? throw new Exception("Missing snapped head pose");
+  final headPose = snappedEval.occurrence("head")?.pose ?? throw Exception("Missing snapped head pose");
   Expect.that(Math.abs(headPose.ox - 50.0) < 1e-6);
   Expect.that(Math.abs(headPose.oy - 20.0) < 1e-6);
   Expect.that(Math.abs(headPose.oz - 130.0) < 1e-6);
@@ -1649,7 +1649,7 @@ assembly "Snap Test" {
   final resized = ComponentAssembly.setInput(snapped.source, "base", "height", Number(260.0, "length")).unwrap();
   final resizedEval = ComponentAssembly.open(resized, reg).unwrap();
   Expect.that(!resizedEval.hasErrors());
-  final resizedHead = resizedEval.occurrence("head")?.pose ?? throw new Exception("Missing resized head pose");
+  final resizedHead = resizedEval.occurrence("head")?.pose ?? throw Exception("Missing resized head pose");
   Expect.that(Math.abs(resizedHead.ox - 50.0) < 1e-6);
   Expect.that(Math.abs(resizedHead.oy - 20.0) < 1e-6);
   Expect.that(Math.abs(resizedHead.oz - 270.0) < 1e-6);
@@ -1708,20 +1708,20 @@ assembly "Kin" {
 }
 
 @:test function rigidMateAlignmentRollAndOffset():Void {
-  final reg = new ComponentRegistry();
+  final reg = ComponentRegistry();
 
   // Parametric base block with top port at (0, 0, height) rotated +90deg around Z so local +X -> world +Y, +Y -> -X, +Z -> +Z.
-  final baseDesc = new ComponentDescriptor("align.base", "Align Base", "1.0", Code, [
-    new InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
+  final baseDesc = ComponentDescriptor("align.base", "Align Base", "1.0", Code, [
+    InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
   ], [], (inputs, _) -> {
     final h = switch inputs.get("height") {
       case Number(n, _): n;
       default: 100.0;
     };
-    final topPort = new BlueprintPose(0.0, 0.0, h, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    final topPort = BlueprintPose(0.0, 0.0, h, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
     final leftRail = BlueprintPose.translate(-50.0, 0.0, h);
     final rightRail = BlueprintPose.translate(50.0, 0.0, h);
-    Ok(new Blueprint("align.base", "1.0", FeatureGraph([]), [
+    Ok(Blueprint("align.base", "1.0", FeatureGraph([]), [
       BlueprintPort.datum("top", "rigid.mount", topPort),
       BlueprintPort.datum("left_rail", "rigid.mount", leftRail),
       BlueprintPort.datum("right_rail", "rigid.mount", rightRail)
@@ -1729,16 +1729,16 @@ assembly "Kin" {
   });
 
   // Tool with outward +Z mount port at (0, 0, 10) and tip port at (20, 0, -30).
-  final toolDesc = new ComponentDescriptor("align.tool", "Align Tool", "1.0", Code, [], [], (_, _) -> {
-    Ok(new Blueprint("align.tool", "1.0", FeatureGraph([]), [
+  final toolDesc = ComponentDescriptor("align.tool", "Align Tool", "1.0", Code, [], [], (_, _) -> {
+    Ok(Blueprint("align.tool", "1.0", FeatureGraph([]), [
       BlueprintPort.datum("mount", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 10.0)),
       BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(20.0, 0.0, -30.0))
     ], [], []));
   });
 
   // Link with base at identity and tip at (0, 0, 50).
-  final linkDesc = new ComponentDescriptor("align.link", "Align Link", "1.0", Code, [], [], (_, _) -> {
-    Ok(new Blueprint("align.link", "1.0", FeatureGraph([]), [
+  final linkDesc = ComponentDescriptor("align.link", "Align Link", "1.0", Code, [], [], (_, _) -> {
+    Ok(Blueprint("align.link", "1.0", FeatureGraph([]), [
       BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
       BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 50.0))
     ], [], []));
@@ -1851,48 +1851,48 @@ assembly "Kin" {
   // #t_f2f with align="face_to_face":
   //   M = diag(1, -1, -1) -> world target frame: X=(0,1,0), Y=(1,0,0), Z=(0,0,-1) at (10, 20, 130).
   //   tool.mount = T(0,0,10) -> inv = T(0,0,-10) along Z=(0,0,-1) => origin shifts by (0,0,+10) -> (10, 20, 140)!
-  final pF2f = ev.occurrence("t_f2f")?.pose ?? throw new Exception("Missing t_f2f");
+  final pF2f = ev.occurrence("t_f2f")?.pose ?? throw Exception("Missing t_f2f");
   Expect.that(Math.abs(pF2f.ox - 10.0) < 1e-6 && Math.abs(pF2f.oy - 20.0) < 1e-6 && Math.abs(pF2f.oz - 140.0) < 1e-6);
   Expect.that(Math.abs(pF2f.xx) < 1e-6 && Math.abs(pF2f.xy - 1.0) < 1e-6 && Math.abs(pF2f.zz + 1.0) < 1e-6);
 
   // #t_f2f_r90 with align="face_to_face", roll=90deg:
   //   base.top * rotZ(90) * flipX180 = Rz(90)*Rz(90)*flipX180 = Rz(180)*flipX180 = diag(-1, 1, -1)!
-  final pF2f90 = ev.occurrence("t_f2f_r90")?.pose ?? throw new Exception("Missing t_f2f_r90");
+  final pF2f90 = ev.occurrence("t_f2f_r90")?.pose ?? throw Exception("Missing t_f2f_r90");
   Expect.that(Math.abs(pF2f90.ox - 10.0) < 1e-6 && Math.abs(pF2f90.oy - 20.0) < 1e-6
     && Math.abs(pF2f90.oz - 140.0) < 1e-6);
   Expect.that(Math.abs(pF2f90.xx + 1.0) < 1e-6 && Math.abs(pF2f90.yy - 1.0) < 1e-6
     && Math.abs(pF2f90.zz + 1.0) < 1e-6);
 
   // #t_roll_neg90: base.top (Rz(+90)) * Rz(-90) = identity orientation at (10, 20, 130)!
-  final pNeg90 = ev.occurrence("t_roll_neg90")?.pose ?? throw new Exception("Missing t_roll_neg90");
+  final pNeg90 = ev.occurrence("t_roll_neg90")?.pose ?? throw Exception("Missing t_roll_neg90");
   Expect.that(Math.abs(pNeg90.xx - 1.0) < 1e-6 && Math.abs(pNeg90.yy - 1.0) < 1e-6
     && Math.abs(pNeg90.zz - 1.0) < 1e-6);
 
   // #t_roll_rad (pi/2 rad = +90deg) and #t_roll_bare (180 deg) on identity-oriented base.left_rail (-40, 20, 130).
-  final pRad = ev.occurrence("t_roll_rad")?.pose ?? throw new Exception("Missing t_roll_rad");
+  final pRad = ev.occurrence("t_roll_rad")?.pose ?? throw Exception("Missing t_roll_rad");
   Expect.that(Math.abs(pRad.ox - (-40.0)) < 1e-6 && Math.abs(pRad.xy - 1.0) < 1e-6 && Math.abs(pRad.yx + 1.0) < 1e-6);
-  final pBare = ev.occurrence("t_roll_bare")?.pose ?? throw new Exception("Missing t_roll_bare");
+  final pBare = ev.occurrence("t_roll_bare")?.pose ?? throw Exception("Missing t_roll_bare");
   Expect.that(Math.abs(pBare.xx + 1.0) < 1e-6 && Math.abs(pBare.yy + 1.0) < 1e-6 && Math.abs(pBare.zz - 1.0) < 1e-6);
 
   // #t_scalar_off: +15mm along base.top +Z -> (10, 20, 145).
-  final pScalar = ev.occurrence("t_scalar_off")?.pose ?? throw new Exception("Missing t_scalar_off");
+  final pScalar = ev.occurrence("t_scalar_off")?.pose ?? throw Exception("Missing t_scalar_off");
   Expect.that(Math.abs(pScalar.ox - 10.0) < 1e-6 && Math.abs(pScalar.oy - 20.0) < 1e-6
     && Math.abs(pScalar.oz - 145.0) < 1e-6);
 
   // #t_vec_off: [10, -20, 5] in base.top local frame (X=(0,1,0), Y=(-1,0,0), Z=(0,0,1)):
   //   world delta = 10*(0,1,0) + (-20)*(-1,0,0) + 5*(0,0,1) = (+20, +10, +5) -> (30, 30, 135)!
-  final pVec = ev.occurrence("t_vec_off")?.pose ?? throw new Exception("Missing t_vec_off");
+  final pVec = ev.occurrence("t_vec_off")?.pose ?? throw Exception("Missing t_vec_off");
   Expect.that(Math.abs(pVec.ox - 30.0) < 1e-6 && Math.abs(pVec.oy - 30.0) < 1e-6 && Math.abs(pVec.oz - 135.0) < 1e-6);
 
   // #t_comp_off: offsetX=4, offsetY=-6, offsetZ=8 from base.left_rail (-40, 20, 130) -> (-36, 14, 138).
-  final pComp = ev.occurrence("t_comp_off")?.pose ?? throw new Exception("Missing t_comp_off");
+  final pComp = ev.occurrence("t_comp_off")?.pose ?? throw Exception("Missing t_comp_off");
   Expect.that(Math.abs(pComp.ox - (-36.0)) < 1e-6 && Math.abs(pComp.oy - 14.0) < 1e-6
     && Math.abs(pComp.oz - 138.0) < 1e-6);
 
   // #t_grand: t_f2f at (10, 20, 140) with X=(0,1,0), Y=(1,0,0), Z=(0,0,-1);
   //   t_f2f.tip = (20, 0, -30) -> world = (10, 20+20, 140+30) = (10, 40, 170) with Z=(0,0,-1);
   //   +5mm along tip +Z (world -Z) -> (10, 40, 165)!
-  final pGrand = ev.occurrence("t_grand")?.pose ?? throw new Exception("Missing t_grand");
+  final pGrand = ev.occurrence("t_grand")?.pose ?? throw Exception("Missing t_grand");
   Expect.that(Math.abs(pGrand.ox - 10.0) < 1e-6 && Math.abs(pGrand.oy - 40.0) < 1e-6
     && Math.abs(pGrand.oz - 165.0) < 1e-6);
 
@@ -1933,7 +1933,7 @@ assembly "Kin" {
   //   With base at (10,20,30), base.top=(10,20,130, Rz(90)), offset=[10,-20,5] -> world (30,30,135);
   //   Rz(90)*Rz(90)*flipX180 = diag(-1,1,-1) == yaw=180, roll=180;
   //   tool.mount=(0,0,10) -> tool.pose = (30, 30, 145, diag(-1,1,-1))!
-  final pRevBase = evRev.occurrence("base")?.pose ?? throw new Exception("Missing reversed base");
+  final pRevBase = evRev.occurrence("base")?.pose ?? throw Exception("Missing reversed base");
   Expect.that(Math.abs(pRevBase.ox - 10.0) < 1e-6 && Math.abs(pRevBase.oy - 20.0) < 1e-6
     && Math.abs(pRevBase.oz - 30.0) < 1e-6);
   Expect.that(Math.abs(pRevBase.xx - 1.0) < 1e-6 && Math.abs(pRevBase.yy - 1.0) < 1e-6
@@ -2052,35 +2052,35 @@ assembly "Kin" {
   Expect.equal(pDouble?.expression ?? "", "#p_power.value * 2");
   switch pDouble?.value {
     case Number(n, "power"): Expect.that(Math.abs(n - 1000.0) < 1e-6);
-    default: throw new Exception("Expected derived_power == 1000W");
+    default: throw Exception("Expected derived_power == 1000W");
   }
 
   // Verify evaluated cross-component poses & inputs.
-  final frame = ev.occurrence("frame") ?? throw new Exception("Missing frame");
-  final mirror = ev.occurrence("mirror") ?? throw new Exception("Missing mirror");
-  final drive = ev.occurrence("drive") ?? throw new Exception("Missing drive");
+  final frame = ev.occurrence("frame") ?? throw Exception("Missing frame");
+  final mirror = ev.occurrence("mirror") ?? throw Exception("Missing mirror");
+  final drive = ev.occurrence("drive") ?? throw Exception("Missing drive");
   Expect.that(Math.abs(mirror.pose.ox - 170.0) < 1e-6); // 50 + 120
   Expect.that(Math.abs(mirror.pose.oz - 35.0) < 1e-6); // 25 + 10
   Expect.that(Math.abs(drive.pose.ox - 50.0) < 1e-6);
   switch frame.resolvedInputs.get("width") {
     case Number(n, "length"): Expect.that(Math.abs(n - 120.0) < 1e-6); // 200 - 80
-    default: throw new Exception("Expected frame.width == 120mm");
+    default: throw Exception("Expected frame.width == 120mm");
   }
   switch mirror.resolvedInputs.get("width") {
     case Number(n, "length"): Expect.that(Math.abs(n - 120.0) < 1e-6);
-    default: throw new Exception("Expected mirror.width == 120mm");
+    default: throw Exception("Expected mirror.width == 120mm");
   }
   switch mirror.resolvedInputs.get("thickness") {
     case Number(n, "length"): Expect.that(Math.abs(n - 20.0) < 1e-6); // 16 + 4
-    default: throw new Exception("Expected mirror.thickness == 20mm");
+    default: throw Exception("Expected mirror.thickness == 20mm");
   }
   switch drive.resolvedInputs.get("power") {
     case Number(n, "power"): Expect.that(Math.abs(n - 1000.0) < 1e-6); // inherited #v_heavy -> #p_double -> 1000W
-    default: throw new Exception("Expected drive.power == 1000W");
+    default: throw Exception("Expected drive.power == 1000W");
   }
   switch drive.resolvedInputs.get("shaft") {
     case Number(n, "length"): Expect.that(Math.abs(n - 22.0) < 1e-6); // 20 + 2
-    default: throw new Exception("Expected drive.shaft == 22mm");
+    default: throw Exception("Expected drive.shaft == 22mm");
   }
 
   // Formula detection on ReferencePath: formula == true, canReset == false, expression preserved.
@@ -2114,15 +2114,15 @@ assembly "Kin" {
   Expect.that(!evUpdated.hasErrors());
   switch evUpdated.occurrence("frame")?.resolvedInputs?.get("width") {
     case Number(n, "length"): Expect.that(Math.abs(n - 180.0) < 1e-6); // 260 - 80
-    default: throw new Exception("Expected propagated frame.width == 180mm");
+    default: throw Exception("Expected propagated frame.width == 180mm");
   }
   switch evUpdated.occurrence("mirror")?.resolvedInputs?.get("width") {
     case Number(n, "length"): Expect.that(Math.abs(n - 180.0) < 1e-6);
-    default: throw new Exception("Expected propagated mirror.width == 180mm");
+    default: throw Exception("Expected propagated mirror.width == 180mm");
   }
   switch evUpdated.occurrence("drive")?.resolvedInputs?.get("power") {
     case Number(n, "power"): Expect.that(Math.abs(n - 1200.0) < 1e-6); // 600 * 2
-    default: throw new Exception("Expected propagated drive.power == 1200W");
+    default: throw Exception("Expected propagated drive.power == 1200W");
   }
 
   // makeUnique preserves #id.field formulas in forked variants.
@@ -2143,7 +2143,7 @@ assembly "Kin" {
   component "Lug" #c1 { of = "lug" set "width" { value = #no_such_param.value } }
 }';
   switch ComponentAssembly.open(missingIdSrc, reg) {
-    case Ok(_): throw new Exception("Expected open() to reject dangling #no_such_param.value");
+    case Ok(_): throw Exception("Expected open() to reject dangling #no_such_param.value");
     case Err(msg): Expect.that(msg.contains("#no_such_param"), msg);
   }
 
@@ -2155,7 +2155,7 @@ assembly "Kin" {
   component "Child" #child { of = "lug" x = #base.nonexistent }
 }';
   switch ComponentAssembly.open(badFieldSrc, reg) {
-    case Ok(_): throw new Exception("Expected open() to reject unknown field #base.nonexistent");
+    case Ok(_): throw Exception("Expected open() to reject unknown field #base.nonexistent");
     case Err(msg): Expect.that(msg.contains("nonexistent"), msg);
   }
 
@@ -2167,7 +2167,7 @@ assembly "Kin" {
   component "B" #b { of = "lug" x = #a.x + 10mm }
 }';
   switch ComponentAssembly.open(cyclicSrc, reg) {
-    case Ok(_): throw new Exception("Expected open() to reject cyclic #id.field reference");
+    case Ok(_): throw Exception("Expected open() to reject cyclic #id.field reference");
     case Err(msg): Expect.that(msg.contains("Cyclic"), msg);
   }
 
@@ -2179,7 +2179,7 @@ assembly "Kin" {
   component "Follower" #follower { of = "lug" x = #base.x + 20mm }
 }';
   switch ComponentAssembly.removeComponent(depPoseSrc, "base", true) {
-    case Ok(_): throw new Exception("Expected removeComponent to refuse deleting referenced #base");
+    case Ok(_): throw Exception("Expected removeComponent to refuse deleting referenced #base");
     case Err(msg): Expect.that(msg.contains("#base"), msg);
   }
 
@@ -2190,7 +2190,7 @@ assembly "Kin" {
   component "Follower" #follower { of = "lug" set "width" { value = #base_w.value } }
 }';
   switch ComponentAssembly.removeComponent(depChildSetSrc, "base", true) {
-    case Ok(_): throw new Exception("Expected removeComponent to refuse deleting parent of referenced #base_w");
+    case Ok(_): throw Exception("Expected removeComponent to refuse deleting parent of referenced #base_w");
     case Err(msg): Expect.that(msg.contains("#base_w"), msg);
   }
 
@@ -2254,24 +2254,24 @@ assembly "Kin" {
 
   final ev = ComponentAssembly.open(parentSource, reg).unwrap();
   Expect.that(!ev.hasErrors());
-  final u1 = ev.occurrence("u1") ?? throw new Exception("Missing u1");
-  final bp = u1.blueprint ?? throw new Exception("Missing sub-assembly blueprint");
+  final u1 = ev.occurrence("u1") ?? throw Exception("Missing u1");
+  final bp = u1.blueprint ?? throw Exception("Missing sub-assembly blueprint");
   switch bp.body {
     case SubAssembly(children):
       Expect.equal(children.length, 2);
-      final driveChild = children.find(c -> c.id == "drive") ?? throw new Exception("Missing drive child");
+      final driveChild = children.find(c -> c.id == "drive") ?? throw Exception("Missing drive child");
       Expect.that(Math.abs(driveChild.pose.ox - 45.0) < 1e-6); // 90 / 2
       switch driveChild.inputs.get("power") {
         case Number(n, "power"): Expect.that(Math.abs(n - 900.0) < 1e-6);
-        default: throw new Exception("Expected propagated power == 900W");
+        default: throw Exception("Expected propagated power == 900W");
       }
-      final mountChild = children.find(c -> c.id == "mount") ?? throw new Exception("Missing mount child");
+      final mountChild = children.find(c -> c.id == "mount") ?? throw Exception("Missing mount child");
       switch mountChild.inputs.get("width") {
         case Number(n, "length"): Expect.that(Math.abs(n - 90.0) < 1e-6);
-        default: throw new Exception("Expected propagated width == 90mm");
+        default: throw Exception("Expected propagated width == 90mm");
       }
     default:
-      throw new Exception("Expected SubAssembly body");
+      throw Exception("Expected SubAssembly body");
   }
 
   // Lockfile capture & verify is clean and deterministic with #id.field sub-assembly formulas.
@@ -2288,10 +2288,10 @@ assembly "Kin" {
   final partRefB =
     'part "Plate" { param "w" #p_width { value = 80mm } block "B" #b1 { x = #p_width.value y = 10mm z = 5mm } }';
   final partRefC = 'part "Plate" { param "w" #p_w { value = 80mm } block "B" #b1 { x = #p_w.other y = 10mm z = 5mm } }';
-  final bpA = new Blueprint("hash.test", "1.0", HxonPart("d", partRefA, new Map()), [], [], []);
-  final bpAComment = new Blueprint("hash.test", "1.0", HxonPart("d", partRefAComment, new Map()), [], [], []);
-  final bpB = new Blueprint("hash.test", "1.0", HxonPart("d", partRefB, new Map()), [], [], []);
-  final bpC = new Blueprint("hash.test", "1.0", HxonPart("d", partRefC, new Map()), [], [], []);
+  final bpA = Blueprint("hash.test", "1.0", HxonPart("d", partRefA, Map()), [], [], []);
+  final bpAComment = Blueprint("hash.test", "1.0", HxonPart("d", partRefAComment, Map()), [], [], []);
+  final bpB = Blueprint("hash.test", "1.0", HxonPart("d", partRefB, Map()), [], [], []);
+  final bpC = Blueprint("hash.test", "1.0", HxonPart("d", partRefC, Map()), [], [], []);
   Expect.that(BlueprintHash.canonical(bpA).contains('RefP("p_w",["value"])'));
   Expect.equal(BlueprintHash.digest(bpA), BlueprintHash.digest(bpAComment));
   Expect.that(BlueprintHash.digest(bpA) != BlueprintHash.digest(bpB));
@@ -2344,7 +2344,7 @@ assembly "Kin" {
   Expect.equal(ev.useByAlias("drv")?.componentId ?? "", "acme.servo");
 
   // Default z = 10cm (100mm) applies to authored-pose component #m1.
-  final m1 = ev.occurrence("m1") ?? throw new Exception("Missing m1");
+  final m1 = ev.occurrence("m1") ?? throw Exception("Missing m1");
   Expect.that(Math.abs(m1.pose.oz - 100.0) < 1e-6);
 
   // Mate inherited align, normalized 3-vector axis, rad->deg roll, and mixed-unit 3-vector offset.
@@ -2396,11 +2396,11 @@ assembly "Kin" {
 }';
   final subDesc = ComponentAssembly.asDescriptor("acme.sub-defaults", "1.0.0", subDefaults, reg).unwrap();
   Expect.equal(subDesc.inputs.length, 1);
-  final spanSpec = subDesc.input("span") ?? throw new Exception("Missing span");
+  final spanSpec = subDesc.input("span") ?? throw Exception("Missing span");
   Expect.equal(spanSpec.type, "quantity:length");
   switch spanSpec.defaultValue {
     case Number(v, "length"): Expect.that(Math.abs(v - 250.0) < 1e-6);
-    default: throw new Exception("Expected 25cm == 250mm");
+    default: throw Exception("Expected 25cm == 250mm");
   }
 }
 
@@ -2413,7 +2413,8 @@ assembly "Kin" {
   Expect.equal(reparsed.root, "assembly");
   Expect.equal(derived.kinds().join(","), reparsed.kinds().join(","));
   for (kind in derived.kinds()) {
-    final a = derived.rule(kind), b = reparsed.rule(kind);
+    final a = derived.rule(kind);
+    final b = reparsed.rule(kind);
     Expect.that(a != null && b != null, kind);
     if (a == null || b == null) continue;
     Expect.equal(a.labels, b.labels);
@@ -2537,7 +2538,7 @@ assembly "Kin" {
   Files.writeText(Path.of(consumerSubDir).join("station.assembly.hxon").toString(), localSubAsm).unwrap();
   Files.writeText(consumerPath, consumerAsm).unwrap();
 
-  final registry = new ComponentRegistry();
+  final registry = ComponentRegistry();
   ComponentProjectDiscovery.registerProjectContext(registry, consumerDir, consumerAsm, consumerPath).unwrap();
   Expect.that(registry.has("projects.robot-arm"), "sibling machine registered transitively from local sub-assembly");
   Expect.that(registry.has("project.pick-cell.station"), "local sub-assembly resolved after sibling registration");

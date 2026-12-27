@@ -63,12 +63,12 @@ class MachineIntegrityHarness {
       if (parent == null) break;
       current = parent;
     }
-    throw new Exception("Could not locate Materia repository root containing materia.workspace.toml");
+    throw Exception("Could not locate Materia repository root containing materia.workspace.toml");
   }
 
   public static function buildRegistry(baseDir:Path, ?parts:Array<RepoFileSpec>,
       ?subAssemblies:Array<RepoFileSpec>):ComponentRegistry {
-    final registry = new ComponentRegistry();
+    final registry = ComponentRegistry();
     MachineKitBlueprints.registerAll(registry).unwrap();
     if (parts != null) {
       for (part in parts) {
@@ -92,7 +92,7 @@ class MachineIntegrityHarness {
     final report = BlueprintIntegrity.check(evaluated, registry, {floorZ: spec.floorZ ?? 0.0});
     if (!report.isOk()) {
       final msgs = [for (e in report.errors()) '${e.code} (${e.subject}): ${e.message}'];
-      throw new Exception('${spec.name} sub-assembly failed:\n  ' + msgs.join("\n  "));
+      throw Exception('${spec.name} sub-assembly failed:\n  ' + msgs.join("\n  "));
     }
     Expect.equal(report.occurrencesChecked, spec.expectedOccurrences);
     Expect.equal(report.overlaps.length, 0);
@@ -120,7 +120,7 @@ class MachineIntegrityHarness {
     final evaluated = ComponentAssembly.open(assemblySource, registry).unwrap();
     if (evaluated.hasErrors()) {
       final msgs = [for (d in evaluated.diagnostics) if (d.severity == Error) d.describe()];
-      throw new Exception('${spec.name}: assembly errors: ' + msgs.join("; "));
+      throw Exception('${spec.name}: assembly errors: ' + msgs.join("; "));
     }
     Expect.equal(evaluated.unresolved.length, 0);
     Expect.equal(evaluated.resolved.length, spec.expectedOccurrences);
@@ -134,7 +134,7 @@ class MachineIntegrityHarness {
       .unwrap();
     if (!lockCheck.clean) {
       final findings = [for (f in lockCheck.findings) f.message].join("; ");
-      throw new Exception('${spec.name}: lockfile drift: $findings');
+      throw Exception('${spec.name}: lockfile drift: $findings');
     }
 
     final subOcc = spec.subAssemblyOccurrence;
@@ -160,7 +160,7 @@ class MachineIntegrityHarness {
       : BlueprintIntegrity.check(evaluated, registry);
     if (!report.isOk()) {
       final msgs = [for (e in report.errors()) '${e.code} (${e.subject}): ${e.message}'];
-      throw new Exception('${spec.name}: BlueprintIntegrity failed:\n  ' + msgs.join("\n  "));
+      throw Exception('${spec.name}: BlueprintIntegrity failed:\n  ' + msgs.join("\n  "));
     }
     Expect.equal(report.occurrencesChecked, spec.expectedOccurrences);
     Expect.equal(report.overlaps.length, 0);
@@ -178,7 +178,7 @@ class MachineIntegrityHarness {
         : BlueprintIntegrity.checkSweep(evaluated, registry, samples)).unwrap();
       if (!sweep.isOk()) {
         final msgs = [for (e in sweep.errors()) '${e.code} (${e.subject}): ${e.message}'];
-        throw new Exception('${spec.name}: BlueprintIntegrity.checkSweep failed:\n  ' + msgs.join("\n  "));
+        throw Exception('${spec.name}: BlueprintIntegrity.checkSweep failed:\n  ' + msgs.join("\n  "));
       }
       Expect.equal(sweep.jointsSwept, spec.expectedKinematicJoints);
       Expect.equal(sweep.samplesChecked, spec.expectedKinematicJoints * samples);

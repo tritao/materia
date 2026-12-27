@@ -16,21 +16,18 @@ typedef TendingGuardedActionResult = {
 /** Contact supervisor over an already approved path, with latched stop/hold on failure. */
 class TendingGuardedAction {
   public final expected:Array<String>;
-  public final maxTravelMm:Float;
-  public final timeoutSeconds:Float;
   public final forceLimitN:Null<Float>;
   public final speedLimitMmPerSecond:Null<Float>;
-  public final requireContactAtArrival:Bool;
   public private(set) var stopped:Bool = false;
   public private(set) var complete:Bool = false;
   public private(set) var failure:Null<String> = null;
   var elapsed:Float = 0;
   public function new(expected:Array<String>,
-      maxTravelMm:Float,
-      timeoutSeconds:Float,
+      public final maxTravelMm:Float,
+      public final timeoutSeconds:Float,
       ?forceLimitN:Float,
       ?speedLimitMmPerSecond:Float,
-      requireContactAtArrival:Bool = true) {
+      public final requireContactAtArrival:Bool = true) {
     if (expected.length == 0 || !Math.isFinite(maxTravelMm) || maxTravelMm <= 0 || !Math.isFinite(timeoutSeconds)
       || timeoutSeconds <= 0) {
       throw "Guarded action needs contact identities and finite bounds";
@@ -42,11 +39,8 @@ class TendingGuardedAction {
       }
     }
     this.expected = expected.copy();
-    this.maxTravelMm = maxTravelMm;
-    this.timeoutSeconds = timeoutSeconds;
     this.forceLimitN = forceLimitN;
     this.speedLimitMmPerSecond = speedLimitMmPerSecond;
-    this.requireContactAtArrival = requireContactAtArrival;
   }
   public function hasForceAndSpeedLimits():Bool return forceLimitN != null && speedLimitMmPerSecond != null;
   public function observe(dt:Float,
@@ -103,18 +97,18 @@ class TendingGuardedAction {
     speedLimitMmPerSecond: speedLimitMmPerSecond
   };
   public static function checks():Int {
-    var good = new TendingGuardedAction(["stock/seat"], 10, 5);
+    final good = TendingGuardedAction(["stock/seat"], 10, 5);
     good.observe(0.01, 10, ["stock/seat"], 0, true, false);
     if (!good.complete
       || good.hasForceAndSpeedLimits()) {
       throw "Model contact completion or hardware qualification is wrong";
     }
-    var separated = new TendingGuardedAction(["stock/seat"], 10, 5);
+    final separated = TendingGuardedAction(["stock/seat"], 10, 5);
     separated.observe(0.01, 10, [], 0, true, true);
     if (!separated.complete) throw "Guarded separation did not complete";
     for (mode in 0...10) {
       // Force/speed values are fault-test fixtures, never a hardware configuration.
-      var guard = new TendingGuardedAction(["stock/seat"],
+      final guard = TendingGuardedAction(["stock/seat"],
         10,
         5,
         mode >= 5 ? 10 : null,
@@ -131,14 +125,14 @@ class TendingGuardedAction {
       guard.observe(0.01, 0, ["stock/seat"], 0, true, false, 0, 0);
       if (!guard.stopped) throw "Guarded failure retried itself";
     }
-    var stuck = new TendingGuardedAction(["stock/seat"], 10, 5);
+    final stuck = TendingGuardedAction(["stock/seat"], 10, 5);
     stuck.observe(0.01, 10, ["stock/seat"], 0, true, true);
     if (!stuck.stopped) throw "Guarded separation accepted persistent contact";
-    var carried = new TendingGuardedAction(["stock/seat"], 10, 5, null, null, false);
+    final carried = TendingGuardedAction(["stock/seat"], 10, 5, null, null, false);
     carried.observe(0.01, 10, [], 0, true, false);
     if (!carried.complete) throw "A fully gripped placement requires support force before release";
     for (contact in ["wrong fixture", "stock/seat"]) {
-      var placement = new TendingGuardedAction(["stock/seat"], 10, 5, null, null, false);
+      final placement = TendingGuardedAction(["stock/seat"], 10, 5, null, null, false);
       placement.observe(0.01, 10, [contact], contact == "stock/seat" ? 0.002 : 0, true, false);
       if (!placement.stopped) throw "Optional pre-release contact bypassed collision supervision";
     }

@@ -9,24 +9,21 @@ import nativekit.ffi.NativeKitGpu;
  * The renderer and snapshot remain owned by the caller.
  */
 class SceneInteraction implements std.Disposable {
-  final owner:Ownednkscene_interaction;
   var disposed:Bool = false;
 
-  private function new(owner:Ownednkscene_interaction) {
-    this.owner = owner;
-  }
+  private function new(final owner:Ownednkscene_interaction) {}
 
   public static function create():SceneInteraction {
-    var made = NativeKitSceneInteraction.nkscene_interaction_create();
+    final made = NativeKitSceneInteraction.nkscene_interaction_create();
     check(made.status, "sceneInteraction.create");
-    return new SceneInteraction(made.out_interaction);
+    return SceneInteraction(made.out_interaction);
   }
 
   /** Replaces any pending request with a new asynchronous GPU hover query. */
   public function requestHover(renderer:SceneRenderer,
       snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):Void {
     ensureLive();
-    var result = NativeKitSceneInteraction.nkscene_interaction_request_hover(owner.borrow(),
+    final result = NativeKitSceneInteraction.nkscene_interaction_request_hover(owner.borrow(),
       renderer.nativeExecutor(),
       renderer.nativePlan(),
       snapshot.nativeHandle(),
@@ -40,7 +37,7 @@ class SceneInteraction implements std.Disposable {
   /** Polls the current hover request without blocking. */
   public function pollHover(renderer:SceneRenderer, snapshot:SceneSnapshot):InteractionHoverResult {
     ensureLive();
-    var result = NativeKitSceneInteraction.nkscene_interaction_poll_hover(owner.borrow(),
+    final result = NativeKitSceneInteraction.nkscene_interaction_poll_hover(owner.borrow(),
       renderer.nativeExecutor(),
       renderer.nativePlan(),
       snapshot.nativeHandle());
@@ -51,7 +48,7 @@ class SceneInteraction implements std.Disposable {
       case 1:
         Pending;
       case 2:
-        Ready(new PickResult(result.out_result));
+        Ready(PickResult(result.out_result));
       case 3:
         Stale;
       default:
@@ -90,18 +87,18 @@ class SceneInteraction implements std.Disposable {
 
   public function hovered():Null<PickResult> {
     ensureLive();
-    var result = NativeKitSceneInteraction.nkscene_interaction_get_hover(owner.borrow());
+    final result = NativeKitSceneInteraction.nkscene_interaction_get_hover(owner.borrow());
     check(result.status, "sceneInteraction.hovered");
-    return result.out_has_hover == 0 ? null : new PickResult(result.out_result);
+    return result.out_has_hover == 0 ? null : PickResult(result.out_result);
   }
 
   public function selected():Array<NodeId> {
     ensureLive();
-    var count = NativeKitSceneInteraction.nkscene_interaction_get_selection_count(owner.borrow());
+    final count = NativeKitSceneInteraction.nkscene_interaction_get_selection_count(owner.borrow());
     check(count.status, "sceneInteraction.selected");
-    var result:Array<NodeId> = [];
+    final result:Array<NodeId> = [];
     for (index in 0...std.Int64.toInt(count.out_count)) {
-      var value = NativeKitSceneInteraction.nkscene_interaction_get_selected(owner.borrow(), index);
+      final value = NativeKitSceneInteraction.nkscene_interaction_get_selected(owner.borrow(), index);
       check(value.status, "sceneInteraction.selectedNode");
       result.push(NodeId.fromNative(value.out_node));
     }
@@ -110,7 +107,7 @@ class SceneInteraction implements std.Disposable {
 
   /** Converts the current native selection into the existing view presentation set. */
   public function selectionSet():SelectionSet {
-    var result = new SelectionSet();
+    final result = SelectionSet();
     for (node in selected()) result.add(node);
     return result;
   }
@@ -122,13 +119,13 @@ class SceneInteraction implements std.Disposable {
 
   /** Applies the current hover as a higher-priority material layer. */
   public function applyHover(view:SceneView, highlight:Material):SceneView {
-    var pick = hovered();
+    final pick = hovered();
     return view.applyHover(pick?.node(), highlight);
   }
 
   public function isSelected(node:NodeId):Bool {
     ensureLive();
-    var result = NativeKitSceneInteraction.nkscene_interaction_is_selected(owner.borrow(), node.nativeValue());
+    final result = NativeKitSceneInteraction.nkscene_interaction_is_selected(owner.borrow(), node.nativeValue());
     check(result.status, "sceneInteraction.isSelected");
     return result.out_selected != 0;
   }

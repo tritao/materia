@@ -7,22 +7,15 @@ import std.rpc.ServiceDispatch.ProgressReporter;
 
 /** A session with the world and the scene it runs in, which it owns. */
 private class HeadlessSimulation implements std.Disposable {
-  public final session:SimSession;
   public final bodies:Map<String, SimObject> = [];
-  final scene:Scene;
-  final world:SimWorld;
 
-  function new(scene:Scene, world:SimWorld, session:SimSession) {
-    this.scene = scene;
-    this.world = world;
-    this.session = session;
-  }
+  function new(final scene:Scene, final world:SimWorld, public final session:SimSession) {}
 
   public static function create(timestep:Float, gravity:Float):HeadlessSimulation {
     final scene = Scene.create();
     try {
-      final world = new SimWorld(scene, {timestep: timestep, gravity: [0.0, 0.0, gravity]});
-      try return new HeadlessSimulation(scene, world, new SimSession(scene, world.nativeHandle()))
+      final world = SimWorld(scene, {timestep: timestep, gravity: [0.0, 0.0, gravity]});
+      try return HeadlessSimulation(scene, world, SimSession(scene, world.nativeHandle()))
       catch (error:Exception) {
         world.dispose();
         throw error;
@@ -76,7 +69,9 @@ class SimulationCommandHandler implements SimulationCommandService implements st
 
   public function addBody(request:AddBodyRequest):Result<SimulatedBody, SimulationCommandError> {
     final open = try current();
-    final id = request.body, mass = request.mass, at = request.pose;
+    final id = request.body;
+    final mass = request.mass;
+    final at = request.pose;
     if (id == "" || open.bodies.exists(id)) {
       return Err(SimulationCommandError("body_exists",
         id == "" ? "A body needs an ID" : 'There is already a body "$id"'));
@@ -84,7 +79,7 @@ class SimulationCommandHandler implements SimulationCommandService implements st
     if (request.motion == Dynamic && mass == null)
       return Err(SimulationCommandError("missing_mass", 'Dynamic body "$id" needs a mass'));
     final object = try attempt(() -> {
-      final pose = Transform3.checked(new Transform3(at.x, at.y, at.z, at.qx, at.qy, at.qz, at.qw), "Body pose");
+      final pose = Transform3.checked(Transform3(at.x, at.y, at.z, at.qx, at.qy, at.qz, at.qw), "Body pose");
       final shape = switch request.shape {
         case Box(size): SimShape.box(size.x / 2, size.y / 2, size.z / 2);
         case Sphere(size): SimShape.sphere(size.radius);
@@ -122,7 +117,8 @@ class SimulationCommandHandler implements SimulationCommandService implements st
     final open = try current();
     if (request.ticks < 1 || request.ticks > MAX_TICKS)
       return Err(SimulationCommandError("invalid_ticks", 'A step is 1 to $MAX_TICKS ticks'));
-    final ticks = request.ticks, stride = Math.ceil(ticks / MAX_REPORTS);
+    final ticks = request.ticks;
+    final stride = Math.ceil(ticks / MAX_REPORTS);
     var done = 0;
     while (done < ticks) {
       final next = (done + stride).min(ticks);

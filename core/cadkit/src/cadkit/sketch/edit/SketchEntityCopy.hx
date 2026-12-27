@@ -12,7 +12,7 @@ class SketchEntityCopy {
   private static function copiedPoint(names:Map<String, String>, id:Null<String>):String {
     if (id == null)
       throw "entity is missing a point reference";
-    var mapped = names.get(id);
+    final mapped = names.get(id);
     if (mapped == null)
       throw "point " + id + " was not copied";
     return mapped;
@@ -20,23 +20,23 @@ class SketchEntityCopy {
 
   public static function make(w:SketchDraftWriter, entity:SketchEntity, names:Map<String, String>, radius:Float,
       reflected:Bool = false):String {
-    var first = copiedPoint(names, entity.first);
+    final first = copiedPoint(names, entity.first);
     switch entity.kind {
       case "line": return w.line(first, copiedPoint(names, entity.second), entity.construction);
       case "circle": return w.circle(first, radius, entity.construction);
       case "spline":
-        var id = w.fresh("spline");
+        final id = w.fresh("spline");
         w.draft.addEntity(SketchEntity.spline(id, [for (control in entity.controls) copiedPoint(names, control)],
           entity.degree, entity.construction));
         return id;
       case "conic":
-        var id = w.fresh("conic");
+        final id = w.fresh("conic");
         w.draft.addEntity(SketchEntity.conic(id, first, copiedPoint(names, entity.second),
           copiedPoint(names, entity.third), radius, entity.construction));
         return id;
       case "ellipse": return w.ellipse(first, copiedPoint(names, entity.second), radius, entity.construction);
       case "ellipseArc":
-        var id = w.fresh("ellipse");
+        final id = w.fresh("ellipse");
         w.draft.addEntity(SketchEntity.ellipseArc(id, first, copiedPoint(names, entity.second), radius,
           copiedPoint(names, entity.third), copiedPoint(names, entity.fourth),
           reflected ? !entity.clockwise : entity.clockwise, entity.construction));

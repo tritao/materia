@@ -40,12 +40,12 @@ class GripChecks {
   }
 
   static function box(x:Float, y:Float, z:Float, width:Float, length:Float, height:Float):ConvexPrism
-    return new ConvexPrism("wall-probe", [
-      new Vector(x, y, z),
-      new Vector(x + width, y, z),
-      new Vector(x + width, y + length, z),
-      new Vector(x, y + length, z)
-    ], new Vector(0, 0, height));
+    return ConvexPrism("wall-probe", [
+      Vector(x, y, z),
+      Vector(x + width, y, z),
+      Vector(x + width, y + length, z),
+      Vector(x, y + length, z)
+    ], Vector(0, 0, height));
 
   static function diagnosis(code:String, action:() -> Void):SheetDiagnosis {
     checks++;
@@ -65,16 +65,19 @@ class GripChecks {
 
   public static function run():Void {
     checks = 0;
-    var wallQuery = new PressWallPrismQuery();
-    var ring = new WallOutline([Segment.arc(new Vec2(0, 0), 5, 0, 2 * Math.PI)],
-      [[Segment.arc(new Vec2(0, 0), 2, 0, -2 * Math.PI)]]);
-    var material = box(2.5, -0.1, -1, 0.2, 0.2, 0.5), cavity = box(-0.1, -0.1, -1, 0.2, 0.2, 0.5);
-    var tangent = box(5, -0.1, -1, 1, 0.2, 0.5), penetrating = box(4.999, -0.01, -1, 1, 0.02, 0.5);
-    var surface = box(2.5, -0.1, 0, 0.2, 0.2, 1), below = box(2.5, -0.1, -3, 0.2, 0.2, 0.5);
-    var transforms = [
+    final wallQuery = PressWallPrismQuery();
+    final ring = WallOutline([Segment.arc(Vec2(0, 0), 5, 0, 2 * Math.PI)],
+      [[Segment.arc(Vec2(0, 0), 2, 0, -2 * Math.PI)]]);
+    final material = box(2.5, -0.1, -1, 0.2, 0.2, 0.5);
+    final cavity = box(-0.1, -0.1, -1, 0.2, 0.2, 0.5);
+    final tangent = box(5, -0.1, -1, 1, 0.2, 0.5);
+    final penetrating = box(4.999, -0.01, -1, 1, 0.02, 0.5);
+    final surface = box(2.5, -0.1, 0, 0.2, 0.2, 1);
+    final below = box(2.5, -0.1, -3, 0.2, 0.2, 0.5);
+    final transforms = [
       Location.identity(),
-      Location.translation(new Vector(31, 17, 23)).compose(Location.rotation(new Axis(new Vector(),
-        new Vector(1, 2, 3)), 0.7))
+      Location.translation(Vector(31, 17, 23)).compose(Location.rotation(Axis(Vector(),
+        Vector(1, 2, 3)), 0.7))
     ];
     for (placement in transforms) {
       check(wallQuery.overlap(ring, 1.5, placement, material.placed(placement)),
@@ -89,28 +92,32 @@ class GripChecks {
         "Gripper contact with a curved wall surface is not volume overlap");
       check(!wallQuery.overlap(ring, 1.5, placement, below.placed(placement)), "Finite stock thickness is respected");
     }
-    var press = new PressBrake(true, null, null, 30),
-      geometry = PressGeometry.of(press),
-      station = press.toolLayout.stations()[0];
-    var stock = new SheetMaterial("grip-steel", 1.5, SheetDemoParts.kFactorsA(),
-      new ProcessBendRule(station.processTooling()), {uts: 400, yield: 250, youngs: 205000});
-    var part = new SheetBuilder(stock), sheet = part.sheet, root = part.wall(WallOutline.rectangle(60, 100));
+    final press = PressBrake(true, null, null, 30);
+    final geometry = PressGeometry.of(press);
+    final station = press.toolLayout.stations()[0];
+    final stock = SheetMaterial("grip-steel", 1.5, SheetDemoParts.kFactorsA(),
+      ProcessBendRule(station.processTooling()), {uts: 400, yield: 250, youngs: 205000});
+    final part = SheetBuilder(stock);
+    final sheet = part.sheet;
+    final root = part.wall(WallOutline.rectangle(60, 100));
     part.flange(root, 1, 40, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
-    var planner = new BendSetup(geometry),
-      bend = sheet.bends()[0],
-      setup = planner.plan(sheet, sheet.flat(), bend.id, station, new BendOrientation(true, false, -10),
-        new GaugeEdge(bend.wallB, new WallEdge(1)), new AirBending());
-    var withdrawal = new BackgaugeStroke(setup.registration, 20), envelope = new GripperBox(10, 10, 15);
-    var geometric = new GeometricGripCheck(geometry, envelope, new CoalPrismQuery()), checker:GripCheck = geometric;
-    var grip = new SheetGrip(root.id, new Vec2(10, 50), true);
+    final planner = BendSetup(geometry);
+    final bend = sheet.bends()[0];
+    final setup = planner.plan(sheet, sheet.flat(), bend.id, station, BendOrientation(true, false, -10),
+      GaugeEdge(bend.wallB, WallEdge(1)), AirBending());
+    final withdrawal = BackgaugeStroke(setup.registration, 20);
+    final envelope = GripperBox(10, 10, 15);
+    final geometric = GeometricGripCheck(geometry, envelope, CoalPrismQuery());
+    final checker:GripCheck = geometric;
+    final grip = SheetGrip(root.id, Vec2(10, 50), true);
     check(envelope.supported(sheet, grip), "The complete patch lies on the chosen wall");
     accept(checker, sheet, setup, grip, withdrawal);
     checks++;
-    var underside = new SheetGrip(root.id, new Vec2(10, 50), false);
+    final underside = SheetGrip(root.id, Vec2(10, 50), false);
     accept(checker, sheet, setup, underside, withdrawal);
     checks++;
-    var unsupportedGrip = new SheetGrip(root.id, new Vec2(1, 50), true);
-    var outcomes = geometric.checkCandidates(sheet, setup, [grip, unsupportedGrip, underside], withdrawal);
+    final unsupportedGrip = SheetGrip(root.id, Vec2(1, 50), true);
+    final outcomes = geometric.checkCandidates(sheet, setup, [grip, unsupportedGrip, underside], withdrawal);
     check(outcomes.length == 3, "Batched grip clearance returns one typed result per authored candidate");
     switch outcomes[0] {
       case GripAccepted(value): check(BendTimeModel.sameGrip(value, grip),
@@ -129,35 +136,37 @@ class GripChecks {
       case GripRejected(_, failure): throw failure;
     }
     for (pose in setup.stroke()) {
-      var frame = underside.frame(sheet, pose),
-        expected = pose.wall(root.id).plane.toWorld(new Vector(10, 50, -stock.thickness));
+      final frame = underside.frame(sheet, pose);
+      final expected = pose.wall(root.id).plane.toWorld(Vector(10, 50, -stock.thickness));
       check(frame.plane.origin.subtract(expected).length() < 1e-8
         && Math.abs(frame.plane.normal.dot(pose.wall(root.id).plane.normal) + 1) < 1e-8,
         "Underside grip follows the stock face and points away from material through the stroke");
     }
-    check(!envelope.supported(sheet, new SheetGrip(root.id, new Vec2(1, 50), true)),
+    check(!envelope.supported(sheet, SheetGrip(root.id, Vec2(1, 50), true)),
       "Patch crossing a wall boundary is refused");
-    var oversized:GripCheck = new GeometricGripCheck(geometry, new GripperBox(10, 10, 350), new CoalPrismQuery());
-    var interference = diagnosis("press.grip-collision", () -> {
-      accept(oversized, sheet, setup, new SheetGrip(root.id, new Vec2(30, 50), true), withdrawal);
+    final oversized:GripCheck = GeometricGripCheck(geometry, GripperBox(10, 10, 350), CoalPrismQuery());
+    final interference = diagnosis("press.grip-collision", () -> {
+      accept(oversized, sheet, setup, SheetGrip(root.id, Vec2(30, 50), true), withdrawal);
     });
     check(interference.elements.contains("machine:ram"), "Gripper collision names the actual ram body");
-    var candidates = geometric.candidates(sheet), repeated = geometric.candidates(sheet);
+    final candidates = geometric.candidates(sheet);
+    final repeated = geometric.candidates(sheet);
     check(candidates.length > 0 && candidates.length == repeated.length, "Supported grip candidates are deterministic");
     for (i in 0...candidates.length) {
-      var a = candidates[i], b = repeated[i];
+      final a = candidates[i];
+      final b = repeated[i];
       check(a.wall == b.wall && a.center.x == b.center.x && a.center.y == b.center.y && a.faceA == b.faceA,
         "Candidate order and authored coordinates are stable");
     }
-    sheet.cutHole(root.id, [Segment.arc(new Vec2(30, 50), 1, 0, -2 * Math.PI)]);
-    var curvedSetup = planner.plan(sheet, sheet.flat(), bend.id, station, new BendOrientation(true, false, -10),
-      new GaugeEdge(bend.wallB, new WallEdge(1)), new AirBending());
-    accept(checker, sheet, curvedSetup, grip, new BackgaugeStroke(curvedSetup.registration, 20));
+    sheet.cutHole(root.id, [Segment.arc(Vec2(30, 50), 1, 0, -2 * Math.PI)]);
+    final curvedSetup = planner.plan(sheet, sheet.flat(), bend.id, station, BendOrientation(true, false, -10),
+      GaugeEdge(bend.wallB, WallEdge(1)), AirBending());
+    accept(checker, sheet, curvedSetup, grip, BackgaugeStroke(curvedSetup.registration, 20));
     checks++;
-    sheet.cutHole(root.id, [Segment.arc(new Vec2(12, 52), 1, 0, -2 * Math.PI)]);
+    sheet.cutHole(root.id, [Segment.arc(Vec2(12, 52), 1, 0, -2 * Math.PI)]);
     check(!envelope.supported(sheet, grip),
       "An off-center hole invalidates the patch despite solid material at its center");
-    var unsupported = diagnosis("press.grip-support", () -> {
+    final unsupported = diagnosis("press.grip-support", () -> {
       accept(checker, sheet, curvedSetup, grip, withdrawal);
     });
     check(unsupported.elements.contains("wall:" + root.id), "Unsupported grip names the authored wall");

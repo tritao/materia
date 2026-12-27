@@ -30,7 +30,7 @@ struct OpeningTag {
       final gap = size * (paper ? 0.2 : 0.45);
       final offset = (depth / 2 + o.sillProjection) * scale + half + gap;
       if (plan.marks.moved(o.id)) {
-        tags.push(new OpeningTag(o.id, text, cx + plan.marks.x(o.id) * scale, cy - plan.marks.y(o.id) * scale, width,
+        tags.push(OpeningTag(o.id, text, cx + plan.marks.x(o.id) * scale, cy - plan.marks.y(o.id) * scale, width,
           height, cx, cy, true));
         return;
       }
@@ -41,7 +41,7 @@ struct OpeningTag {
         final y = cy + ny * distance;
         if (tags.exists(t -> Math.abs(t.x - x) < (t.width + width) / 2 + gap && Math.abs(t.y - y) < height + gap))
           continue;
-        tags.push(new OpeningTag(o.id, text, x, y, width, height, cx, cy, false));
+        tags.push(OpeningTag(o.id, text, x, y, width, height, cx, cy, false));
         break;
       }
     }

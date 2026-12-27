@@ -22,7 +22,7 @@ class Memos {
   static function sharedLock():std.thread.Mutex {
     var known = lock;
     if (known == null) {
-      known = new std.thread.Mutex();
+      known = std.thread.Mutex();
       lock = known;
     }
     return known;
@@ -30,13 +30,13 @@ class Memos {
 
   /** Native solids, each caller getting its own deep copy (see `Memo`). */
   public static function parts(name:String,
-      capacity:Int):machinekit.cache.Memo<Part> return new machinekit.cache.Memo<Part>(name, capacity,
-    part -> new Part(independent(part.shape)),
+      capacity:Int):machinekit.cache.Memo<Part> return machinekit.cache.Memo<Part>(name, capacity,
+    part -> Part(independent(part.shape)),
     part -> part.close());
 
   /** Native shapes, each caller getting its own deep copy (see `Memo`). */
   public static function shapes(name:String,
-      capacity:Int):machinekit.cache.Memo<Shape> return new machinekit.cache.Memo<Shape>(name, capacity,
+      capacity:Int):machinekit.cache.Memo<Shape> return machinekit.cache.Memo<Shape>(name, capacity,
     shape -> independent(shape),
     shape -> shape.close());
 
@@ -45,11 +45,11 @@ class Memos {
    * moved by nothing with copying asked for (OCCT's transform with `copy`), which rebuilds every vertex, edge and face and drops
    * any triangulation; the coordinates are unchanged to the bit.
    */
-  public static function independent(shape:Shape):Shape return shape.translate(new cadkit.modeling.Vector(0, 0,
+  public static function independent(shape:Shape):Shape return shape.translate(cadkit.modeling.Vector(0, 0,
     0).native());
 
   public static function register(table:MemoTable):Void {
-    var held = sharedLock();
+    final held = sharedLock();
     held.acquire();
     defer held.release();
     var known = tables;
@@ -62,15 +62,15 @@ class Memos {
 
   /** The memos so far, as a copy: each has a lock of its own, which is not taken under this one. */
   static function registered():Array<MemoTable> {
-    var held = sharedLock();
+    final held = sharedLock();
     held.acquire();
     defer held.release();
-    var known = tables;
+    final known = tables;
     return known?.copy() ?? [];
   }
 
   public static function all():Array<MemoStats> {
-    var result = [for (table in registered()) table.stats()];
+    final result = [for (table in registered()) table.stats()];
     result.sort((a, b) -> std.Comparison.compare(a.name, b.name));
     return result;
   }

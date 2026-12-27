@@ -10,8 +10,8 @@ import materia.casting.CastingProfile.CastingSegment;
 class CastingFeatureContours {
   public static function contour(feature:CastingFeature):Array<CastingSegment> {
     try {
-      var radius = feature.cornerRadius;
-      var raw = switch feature.geometry.solid {
+      final radius = feature.cornerRadius;
+      final raw = switch feature.geometry.solid {
         case Cut(solid):
           switch solid {
             case Box(width, depth, _):

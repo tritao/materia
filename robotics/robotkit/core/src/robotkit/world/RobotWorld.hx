@@ -24,7 +24,7 @@ import std.thread.Guarded;
 class RobotWorld implements std.Disposable {
   final ownerThread:RobotThreadToken;
   final robotMap:Map<RobotId, Robot>;
-  final pendingEvents = new Guarded<Array<RobotWorldEvent>>([]);
+  final pendingEvents = Guarded<Array<RobotWorldEvent>>([]);
   final observers:Array<(RobotWorldEvent) -> Void> = [];
 
   var sequence:Int = 0;
@@ -33,7 +33,7 @@ class RobotWorld implements std.Disposable {
 
   public function new() {
     ownerThread = RobotThreadToken.current();
-    robotMap = new Map<RobotId, Robot>();
+    robotMap = Map<RobotId, Robot>();
   }
 
   /** Takes ownership of the robot until detach() or close(). */
@@ -63,7 +63,7 @@ class RobotWorld implements std.Disposable {
   /** Returns attached IDs in deterministic lexical order. */
   public function robotIds():Array<RobotId> {
     ensureOwner();
-    var result:Array<RobotId> = [];
+    final result:Array<RobotId> = [];
     for (id in robotMap.keys()) result.push(id);
     result.sort((left, right) -> std.Comparison.compare(left, right));
     return result;
@@ -79,7 +79,7 @@ class RobotWorld implements std.Disposable {
   public function detach(id:RobotId):Null<Robot> {
     ensureOpen();
     ensureOwner();
-    var robot = robotMap.get(id);
+    final robot = robotMap.get(id);
     if (robot == null) return null;
     robotMap.remove(id);
     robot.setChangeListener(null);
@@ -95,8 +95,8 @@ class RobotWorld implements std.Disposable {
     ensureOwner();
     if (listener == null) throw "RobotWorld subscription requires a listener";
     observers.push(listener);
-    return new RobotWorldSubscription(() -> {
-      var index = observers.indexOf(listener);
+    return RobotWorldSubscription(() -> {
+      final index = observers.indexOf(listener);
       if (index >= 0) observers.splice(index, 1);
     });
   }
@@ -105,7 +105,7 @@ class RobotWorld implements std.Disposable {
   public function discover():Array<RobotDescription> {
     ensureOpen();
     ensureOwner();
-    var result:Array<RobotDescription> = [];
+    final result:Array<RobotDescription> = [];
     for (robot in allRobots()) result.push(robot.description());
     return result;
   }
@@ -131,7 +131,7 @@ class RobotWorld implements std.Disposable {
     }
     var total = 0;
     for (_ in robotMap.keys()) total++;
-    return new RobotHealthSummary(total, ready, connecting, disconnected, faulted);
+    return RobotHealthSummary(total, ready, connecting, disconnected, faulted);
   }
 
   /** Copies all robot observations into one deterministic world snapshot. */
@@ -139,17 +139,17 @@ class RobotWorld implements std.Disposable {
     ensureOpen();
     ensureOwner();
     pump();
-    var source = new Map<RobotId, RobotSnapshot>();
-    var sourceTimestampNs = std.Int64.ofInt(0);
+    final source = Map<RobotId, RobotSnapshot>();
+    final sourceTimestampNs = std.Int64.ofInt(0);
     for (robot in allRobots()) {
-      var value = robot.snapshot();
+      final value = robot.snapshot();
       source.set(robot.id(), value);
     }
     // Some adapters discover a new sample while they are being observed. Apply
     // that notification before publishing the snapshot so its sequence describes
     // the state that was actually returned.
     pump();
-    return new WorldSnapshot(sequence, topologyRevision, sourceTimestampNs, source, NativeKit.nk_time_now_ns());
+    return WorldSnapshot(sequence, topologyRevision, sourceTimestampNs, source, NativeKit.nk_time_now_ns());
   }
 
   /** Enqueues an adapter notification for application by the world owner. */
@@ -165,7 +165,7 @@ class RobotWorld implements std.Disposable {
     ensureOwner();
     var applied = 0;
     while (true) {
-      var event:Null<RobotWorldEvent> = pendingEvents.with(queue -> queue.length == 0 ? null : queue.shift());
+      final event:Null<RobotWorldEvent> = pendingEvents.with(queue -> queue.length == 0 ? null : queue.shift());
       if (event == null) break;
       switch event {
         case RobotChanged(id):
@@ -211,7 +211,7 @@ class RobotWorld implements std.Disposable {
     if (robotMap.keys().hasNext() == false) return Disconnected;
     var hasConnecting = false;
     for (robot in allRobots()) {
-      var robotStatus = robot.status();
+      final robotStatus = robot.status();
       switch (robotStatus) {
         case Fault:
           return Fault;
@@ -262,15 +262,15 @@ class RobotWorld implements std.Disposable {
   }
 
   function requireRobot(id:RobotId):Robot {
-    var robot = robotMap.get(id);
+    final robot = robotMap.get(id);
     if (robot == null) throw 'RobotWorld does not contain "$id"';
     return robot;
   }
 
   function allRobots():Array<Robot> {
-    var result:Array<Robot> = [];
+    final result:Array<Robot> = [];
     for (id in robotIds()) {
-      var robot = robotMap.get(id);
+      final robot = robotMap.get(id);
       if (robot != null) result.push(robot);
     }
     return result;

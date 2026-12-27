@@ -20,7 +20,7 @@ import machinekit.process.program.MachineProgramSessionProvider;
 /** Built-in CNC / Machining workbench: stock cutting, printing, wire-cut, press-brake, and hobbing providers. */
 class CncWorkbench {
   public static function create():Workbench {
-    return new DeclaredWorkbench(new WorkbenchDescriptor("cnc", "CNC", Machining,
+    return DeclaredWorkbench(WorkbenchDescriptor("cnc", "CNC", Machining,
       "Run machining programs and prints, and cut stock", true, [
         "scene.create-stock-simulation",
         "printer.connect",
@@ -40,21 +40,21 @@ class CncWorkbench {
       ], [
         Cad,
         Assembly
-      ]), MachiningCommands.register, [new StockSimulationKind()], [
-        new SheetStockSessionProvider(),
-        new CncSessionProvider(),
-        new PressBrakeSessionProvider(),
-        new PrintSessionProvider(),
-        new WireCutSessionProvider(),
-        new MachineProgramSessionProvider(),
-        new MachineDigitalProgramSessionProvider(),
-        new HobbingSessionProvider(),
-        new EnclosureGuardSessionProvider()
-      ], [new DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)], (_workspace, contents, host) -> {
+      ]), MachiningCommands.register, [StockSimulationKind()], [
+        SheetStockSessionProvider(),
+        CncSessionProvider(),
+        PressBrakeSessionProvider(),
+        PrintSessionProvider(),
+        WireCutSessionProvider(),
+        MachineProgramSessionProvider(),
+        MachineDigitalProgramSessionProvider(),
+        HobbingSessionProvider(),
+        EnclosureGuardSessionProvider()
+      ], [DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)], (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
           contents.push(DockPanelContent.observing("cnc", _ -> {
-            var _ = host.printerRevision;
-            var hasPrinter = host.printerLink.active() || host.printerLink.error != null
+            final _ = host.printerRevision;
+            final hasPrinter = host.printerLink.active() || host.printerLink.error != null
               || host.printerLink.errorMessage() != null;
             return host.cncPanel.build(host.simulation,
               host.appearance.theme.tokens,

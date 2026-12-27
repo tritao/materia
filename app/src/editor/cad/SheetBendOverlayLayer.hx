@@ -15,11 +15,8 @@ import haxeon.ui.Path.PathBuilder;
  * active sheet-metal flat pattern onto `EditorPerspectiveViewport`.
  */
 class SheetBendOverlayLayer implements ViewportOverlayLayer {
-  final scene:EditorScene;
 
-  public function new(scene:EditorScene) {
-    this.scene = scene;
-  }
+  public function new(final scene:EditorScene) {}
 
   public function key():String {
     final overlay = SceneCadFeatures.activeSheetFlatOverlay(scene);
@@ -34,11 +31,11 @@ class SheetBendOverlayLayer implements ViewportOverlayLayer {
     final item = overlay.item;
     final flat = overlay.flat;
     for (bend in flat.bends()) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       var visible = false;
       for (line in bend.lines()) {
-        final a = flat.plane.toWorld(new Vector(line.start.x, line.start.y, 0));
-        final b = flat.plane.toWorld(new Vector(line.end.x, line.end.y, 0));
+        final a = flat.plane.toWorld(Vector(line.start.x, line.start.y, 0));
+        final b = flat.plane.toWorld(Vector(line.end.x, line.end.y, 0));
         final projected = camera.projectSegment(item.x + a.x * 0.001,
           item.y + a.y * 0.001,
           item.z + a.z * 0.001,

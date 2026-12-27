@@ -32,7 +32,7 @@ import std.test.Expect;
   final linked = OpeningAlignment.link(gap, "d5", "d2").unwrap();
   final moved = linked.setLength("d2", "along", 2200).unwrap();
   final copy = Authoring.storey(moved, "20", true).unwrap();
-  final cuts = copy.levels[2].walls.find(w -> w.openings.length == 2) ?? throw new Exception("Missing host");
+  final cuts = copy.levels[2].walls.find(w -> w.openings.length == 2) ?? throw Exception("Missing host");
   Expect.equal(OpeningAlignment.find(copy, cuts.openings[1].id)?.driver ?? "", cuts.openings[0].id);
   Expect.equal(OpeningAlignment.find(copy, cuts.openings[0].id)?.driver ?? "", "d2");
   Expect.equal(cuts.openings[1].along, 4900);
@@ -45,11 +45,11 @@ import std.test.Expect;
   final key = linked.constraints().entries("d6")[0].id;
   final shifted = DrivingDimension.setOffset(linked, key, -250).unwrap();
   final moved = shifted.setLength("d4", "along", 1300).unwrap();
-  final cuts = moved.levels[1].walls.find(w -> w.openings.length == 2) ?? throw new Exception("Missing host");
+  final cuts = moved.levels[1].walls.find(w -> w.openings.length == 2) ?? throw Exception("Missing host");
   Expect.equal(cuts.openings[1].along, 5800);
   Expect.that(DrivingDimension.setOffset(moved, key, 1.5).isErr());
   final positive = DrivingDimension.setOffset(moved, key, 300).unwrap();
-  Expect.equal((OpeningAlignment.find(positive, "d6") ?? throw new Exception("Missing dimension")).offset.amount,
+  Expect.equal((OpeningAlignment.find(positive, "d6") ?? throw Exception("Missing dimension")).offset.amount,
     300.0);
   Expect.that(Plan.load(positive.binding.document.source).isOk());
 }

@@ -9,7 +9,6 @@ import std.collections.ReadonlyArray;
 /** Authored constraint system. Successful solutions are snapshots and never mutate this model. */
 class ConstrainedSketch {
   public final plane:Plane;
-  public final units:String;
   public final settings:SolverSettings;
   private final pointValues:Array<SketchPoint>;
   private final entityValues:Array<SketchEntity>;
@@ -19,17 +18,16 @@ class ConstrainedSketch {
   /** Every point, entity and constraint id in use, so an id is checked and a sketch copied in time linear in its size. */
   private final usedIds:HashMap<String, Bool>;
 
-  public function new(?plane:Plane, units:String = "mm", ?settings:SolverSettings) {
+  public function new(?plane:Plane, public final units:String = "mm", ?settings:SolverSettings) {
     if (LengthUnit.tryMillimetresPerUnit(units) == null)
       throw "unsupported sketch length unit: " + units;
     this.plane = plane ?? Plane.XY();
-    this.units = units;
-    this.settings = settings ?? new SolverSettings();
+    this.settings = settings ?? SolverSettings();
     pointValues = [];
     entityValues = [];
     constraintValues = [];
     committed = null;
-    usedIds = new HashMap();
+    usedIds = HashMap();
   }
 
   public function patterns():Array<SketchPattern> return patternValues.copy();
@@ -83,7 +81,7 @@ class ConstrainedSketch {
   public function lastSolution():Null<SolvedSketch> return committed;
   /** An independent copy. The ids were checked when they were added, so copying them again needs no checks. */
   public function copy():ConstrainedSketch {
-    var result = new ConstrainedSketch(plane, units, settings);
+    final result = ConstrainedSketch(plane, units, settings);
     result.pointValues.reserve(pointValues.length);
     result.entityValues.reserve(entityValues.length);
     result.constraintValues.reserve(constraintValues.length);
@@ -103,7 +101,7 @@ class ConstrainedSketch {
 
   /** The same sketch on another plane (its coordinates are unchanged: they are measured in the plane). */
   public function withPlane(next:Plane):ConstrainedSketch {
-    var result = new ConstrainedSketch(next, units, settings);
+    final result = ConstrainedSketch(next, units, settings);
     result.pointValues.reserve(pointValues.length);
     result.entityValues.reserve(entityValues.length);
     result.constraintValues.reserve(constraintValues.length);
@@ -189,13 +187,13 @@ class ConstrainedSketch {
     (`SolveDiagnostic.diagnosed` is then false); solve normally on release.
    */
   public function solve(?seed:SolvedSketch, ?cancellationCheck:() -> Bool, diagnose:Bool = true):SolvedSketch {
-    var start = seed ?? committed;
+    final start = seed ?? committed;
     var candidate:SolvedSketch;
     try {
       candidate = SketchSolver.solve(this, start, cancellationCheck, diagnose);
     } catch (error:SketchSolveError) {
       // A solve that stalls after dimensions moved a long way may reach the end by walking there.
-      var walked = (start != null
+      final walked = (start != null
         && (error.diagnostic.status == "conflicting" || error.diagnostic.status == "nonconvergent"))
         ? SketchContinuation.solve(this, start, cancellationCheck, diagnose) : null;
       if (walked == null)
@@ -204,7 +202,7 @@ class ConstrainedSketch {
     }
     if (start != null && diagnose && SketchContinuation.moved(this, start) && flipped(start, candidate)) {
       // It converged, but to the mirror image of the shape it started from: walk instead, and keep what the walk finds.
-      var walked = SketchContinuation.solve(this, start, cancellationCheck, diagnose);
+      final walked = SketchContinuation.solve(this, start, cancellationCheck, diagnose);
       if (walked != null)
         candidate = walked;
     }
@@ -214,20 +212,21 @@ class ConstrainedSketch {
 
   /** Whether `after` faces the other way from `before` somewhere that mattered (see `SketchChirality`). */
   private function flipped(before:SolvedSketch, after:SolvedSketch):Bool {
-    var beforeSignature = signatureOf(before), afterSignature = signatureOf(after);
+    final beforeSignature = signatureOf(before);
+    final afterSignature = signatureOf(after);
     return beforeSignature != null && afterSignature != null
       && SketchChirality.flipped(beforeSignature, afterSignature);
   }
 
   private function signatureOf(solved:SolvedSketch):Null<Map<String, Float>> {
-    var coordinates = new Map<String, Array<Float>>();
+    final coordinates = Map<String, Array<Float>>();
     for (point in pointValues) {
-      var resolved = solved.tryViewPoint(point.id);
+      final resolved = solved.tryViewPoint(point.id);
       if (resolved != null) coordinates.set(point.id, resolved);
     }
-    var radii = new Map<String, Float>();
+    final radii = Map<String, Float>();
     for (entity in entityValues) {
-      var resolved = solved.tryRadius(entity.id);
+      final resolved = solved.tryRadius(entity.id);
       if (resolved != null) radii.set(entity.id, resolved);
     }
     return SketchChirality.signature(this, coordinates, radii);
@@ -241,7 +240,7 @@ class ConstrainedSketch {
    */
   public function drag(targets:Map<String, Array<Float>>, ?seed:SolvedSketch,
       ?cancellationCheck:() -> Bool):SolvedSketch {
-    var candidate = SketchSolver.solve(this, seed ?? committed, cancellationCheck, false, targets);
+    final candidate = SketchSolver.solve(this, seed ?? committed, cancellationCheck, false, targets);
     committed = candidate;
     return candidate;
   }

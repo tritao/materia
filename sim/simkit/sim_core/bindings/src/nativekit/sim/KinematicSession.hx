@@ -15,14 +15,14 @@ class KinematicSession<T> implements std.Disposable {
   public function new(sample:(Int64) -> T) {
     if (sample == null) throw "Kinematic replay needs a timed-state source";
     this.sample = sample;
-    modelLayers = new SimulationModelLayers(0);
+    modelLayers = SimulationModelLayers(0);
     SimulationAcceptance.observe(fidelity);
   }
 
   /** Declare the minimum semantics before evaluating an acceptance property. */
   public function acceptance(name:String, minimum:SimulationFidelity):SimulationCheck {
     SimulationAcceptance.observe(fidelity);
-    return new SimulationCheck(name, minimum, fidelity);
+    return SimulationCheck(name, minimum, fidelity);
   }
 
   public function simulationTimeNs():Int64 return timeNs;
@@ -30,10 +30,10 @@ class KinematicSession<T> implements std.Disposable {
   public function simulationTime():Float return Int64.toFloat(timeNs) * 1e-9;
 
   public function seek(time:Int64):T {
-    var evaluate = sample;
+    final evaluate = sample;
     if (evaluate == null) throw "Kinematic session has been disposed";
     if (Int64.compare(time, Int64.ofInt(0)) < 0) throw "Negative kinematic replay time";
-    var state = evaluate(time);
+    final state = evaluate(time);
     timeNs = time;
     return state;
   }

@@ -28,7 +28,7 @@ class MachineFixture {
    * of Z because a restart first retracts there, slowly.
    */
   public static function program():String {
-    var lines = ["G21 G90 G17 G54", "G0 G43 H1 Z6", "X0 Y0", "G1 Z5 F600"];
+    final lines = ["G21 G90 G17 G54", "G0 G43 H1 Z6", "X0 Y0", "G1 Z5 F600"];
     for (pass in 0...PASSES) {
       lines.push('G1 X${pass % 2 == 0 ? 60 : 0} F${pass == 0 ? 300 : 3000}');
       lines.push('G1 Y${(pass + 1) * 4}');
@@ -38,7 +38,7 @@ class MachineFixture {
   }
 
   public static function write(path:String):Void {
-    var machine = new MachineAssembly();
+    final machine = MachineAssembly();
     function block(id:String, width:Float, depth:Float, height:Float):Void
       machine.addComponent(id, ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: width, depth: depth, height: height},
         "steel"));
@@ -54,7 +54,7 @@ class MachineFixture {
     machine.addMate("plate-seat", "fixed", "base", "vise", "plate", "mount");
     function slide(id:String, parent:String, child:String, axis:Int, lower:Float, upper:Float, at:Float):Void {
       machine.addMateOnAxis(id, "prismatic", parent, "rail", child, "mount",
-        new AssemblyVector(axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0), at,
+        AssemblyVector(axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0), at,
         {lower: lower, upper: upper, velocity: 100, effort: 500, acceleration: 1000});
       machine.setJointJerkLimit(id, 20000, "test fixture");
     }
@@ -62,7 +62,7 @@ class MachineFixture {
     slide("x", "gantry", "carriage", 0, 0, TRAVEL, START);
     slide("z", "carriage", "spindle", 2, -60, 0, 0);
 
-    var scene = AssemblyPreview.scene(machine, "usability-mill");
+    final scene = AssemblyPreview.scene(machine, "usability-mill");
     scene.machining = {
       kinematicPreview: true,
       mission: {id: "face-plate", label: JOB},

@@ -67,17 +67,12 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   public private(set) var planningIkSolves:Int = 0;
   public private(set) var runCount:Int = 0;
   public private(set) var runIndex:Int = 0;
-  final group:Manipulator;
   final checked:processkit.WeldingPlanRunner.WeldPlanning;
   final clearance:Null<ClearanceWorld>;
-  final channels:WelderChannels;
-  final eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool};
-  final feedback = new TrackingFeedback();
+  final feedback = TrackingFeedback();
   final outputs:ChannelWelderOutputs;
   final sequence:WeldServoSequence;
-  final maxRestarts:Int;
   final viewRolls:Array<Float>;
-  final wireDiameterMeters:Float;
   var phase:TrackingPhase = Idle;
   var problem:Null<WeldPathProblem> = null;
   var original:Null<WeldPathProblem> = null;
@@ -94,42 +89,37 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   /** The mounted profiler must retain its authored transverse sheet orientation. */
   public static final ORIENTATION_POLICY:OrientationPolicy = OrientationPolicy.Interpolated;
 
-  public function new(robot:Robot, group:Manipulator, sensorFrame:String,
+  public function new(robot:Robot, final group:Manipulator, sensorFrame:String,
       capture:() -> Null<LaserProfileCapture>,
-      eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channels:WelderChannels,
-      limits:PlanningLimits, wireDiameterMeters:Float, ?clearance:ClearanceWorld, maxRestarts:Int = 3,
+      final eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, final channels:WelderChannels,
+      limits:PlanningLimits, final wireDiameterMeters:Float, ?clearance:ClearanceWorld, final maxRestarts:Int = 3,
       ?viewRolls:Array<Float>, ?seamLimits:processkit.perception.LaserSeamEstimator.LaserSeamLimits) {
     if (robot == null || group == null || eventSource == null || channels == null || limits == null || maxRestarts < 0)
       throw "Tracked welding needs its robot, arm, observation, events, channels and planning limits";
     if (!Math.isFinite(wireDiameterMeters) || wireDiameterMeters <= 0)
       throw "Tracked welding needs its CAD wire diameter";
-    this.wireDiameterMeters = wireDiameterMeters;
     limits.requireGroup(group);
-    this.group = group;
-    this.channels = channels;
-    this.eventSource = eventSource;
     this.clearance = clearance;
-    this.maxRestarts = maxRestarts;
     this.viewRolls = viewRolls?.copy() ?? [0.0];
     checked = WeldingPlanRunner.planningWithLimits(group, limits, clearance);
-    var inputFn = (channel:String) -> channel == WeldEngagementPolicy.ARC_ESTABLISHED
+    final inputFn = (channel:String) -> channel == WeldEngagementPolicy.ARC_ESTABLISHED
       ? EventValue.Digital(feedback.value.arc) : null;
-    motion = new ManipulatorMotion(robot, checked.compiler, inputFn, eventSource, group.jointIndices());
-    var servo = new ServoSession(robot, group, 0.01, 1e-3, 1e-4,
-      new ServoPlanOptions(limits.modelRevision, limits.calibrationRevision, 0.02, limits.acceleration,
+    motion = ManipulatorMotion(robot, checked.compiler, inputFn, eventSource, group.jointIndices());
+    final servo = ServoSession(robot, group, 0.01, 1e-3, 1e-4,
+      ServoPlanOptions(limits.modelRevision, limits.calibrationRevision, 0.02, limits.acceleration,
       limits.velocity));
-    var driveCheck = servo.planCheck;
+    final driveCheck = servo.planCheck;
     if (driveCheck == null) throw "Tracked welding servo has no plan check";
     driveCheck.options.rejects = true;
     servo.clearance = clearance;
     servo.clearanceContactAt = (q, bound) -> {
-      var currentProblem = problem;
+      final currentProblem = problem;
       return currentProblem != null && currentProblem.contactNeighborhood(checked.compiler.solver.forward(q), bound);
     };
-    tracking = new WeldTrackingMotion(servo, new LaserSeamTracker(sensorFrame, WeldingPlanRunner.FRAME,
-      robot.snapshot().sourceClockId, 0.1, new processkit.perception.LaserSeamEstimator(seamLimits)), capture);
-    outputs = new ChannelWelderOutputs(channels);
-    sequence = new WeldServoSequence(servo, inputFn);
+    tracking = WeldTrackingMotion(servo, LaserSeamTracker(sensorFrame, WeldingPlanRunner.FRAME,
+      robot.snapshot().sourceClockId, 0.1, processkit.perception.LaserSeamEstimator(seamLimits)), capture);
+    outputs = ChannelWelderOutputs(channels);
+    sequence = WeldServoSequence(servo, inputFn);
   }
 
   public function running():Bool return phase != Idle && phase != Done && phase != Failed;
@@ -140,7 +130,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
 
   public function run(plan:WeldPlan):Void {
     if (running() || motion.running || !tracking.atRest()) {
-      var snapshot = motion.robot.snapshot();
+      final snapshot = motion.robot.snapshot();
       throw 'Tracked welding requires a stopped, released arm: session=${snapshot.sessionState}, '
         + 'trajectory=${snapshot.trajectoryActive}/${snapshot.trajectoryQueueDepth}, '
         + 'joint velocities=${[for (index in group.jointIndices()) snapshot.velocities.get(index)]}';
@@ -149,8 +139,9 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
       if (segment.joint == null)
         throw "Tracked welding requires the CAD joint's two faces and root line";
     }
-    var began = std.time.Clock.unixTime(), before = group.numericSolveCount();
-    var parts = checked.checkedRuns(plan, positions(), ORIENTATION_POLICY, viewRolls, configuration,
+    final began = std.time.Clock.unixTime();
+    final before = group.numericSolveCount();
+    final parts = checked.checkedRuns(plan, positions(), ORIENTATION_POLICY, viewRolls, configuration,
       portion -> WeldContactPath.interiorEnds(portion, wireDiameterMeters));
     pendingRuns = [for (part in parts) WeldContactPath.interiorEnds(plan.portion(part.from, part.to),
       wireDiameterMeters)];
@@ -168,29 +159,31 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   /** One owner survives the pass; each checked run releases at native idle,
    * then replans from the observed posture before another measured alignment. */
   function beginRun():Void {
-    var plan = pendingRuns.shift();
+    final plan = pendingRuns.shift();
     if (plan == null) throw "Tracked welding has no pending run";
     runIndex++;
-    var began = std.time.Clock.unixTime(), before = group.numericSolveCount();
-    var selection = checked.checked(plan, positions(), ORIENTATION_POLICY, viewRolls, configuration);
+    final began = std.time.Clock.unixTime();
+    final before = group.numericSolveCount();
+    final selection = checked.checked(plan, positions(), ORIENTATION_POLICY, viewRolls, configuration);
     original = selection.problem;
     problem = selection.problem;
     replaceSchedule(selection.problem, selection.curves);
-    var program = new WeldPathProgram(selection.problem, selection.curves, channels);
+    final program = WeldPathProgram(selection.problem, selection.curves, channels);
     distance = 0.0;
     lastCorrection = Vec3.zero();
-    var parameters = selection.problem.plan.parameters, travel = parameters.travelSpeed;
-    var exit = WeldEngagementPolicy.crater(parameters, channels);
+    final parameters = selection.problem.plan.parameters;
+    final travel = parameters.travelSpeed;
+    final exit = WeldEngagementPolicy.crater(parameters, channels);
     exit.push(MotionOp.SetOutput(channels.arc, EventValue.Digital(false)));
-    var recipe = new ProcessRecipe(travel * 0.5, travel * 2, travel, 0.0, OrientationPolicy.Interpolated, 0.001,
+    final recipe = ProcessRecipe(travel * 0.5, travel * 2, travel, 0.0, OrientationPolicy.Interpolated, 0.001,
       parameters.wireSpeed / travel, 0.0, WeldingPlanRunner.BACKOFF, FeedChangePolicy.Reject,
-      new ProcessEngagement(WeldEngagementPolicy.ignition(parameters, channels), exit,
+      ProcessEngagement(WeldEngagementPolicy.ignition(parameters, channels), exit,
       WeldEngagementPolicy.ignition(parameters, channels, true)), WeldingPlanRunner.APPROACH_SPEED,
       WeldingPlanRunner.PREPARE_TIMEOUT);
-    var trackedState = tracking.processMotionState();
-    final run = new ProcessRun(recipe, selection.problem.seam,
-      new WelderProcessDevice(outputs, feedback, channels, {voltage: parameters.voltage}), channels.wireSpeed,
-      new ProcessMotionState(() -> !motion.running && trackedState.readyForRecovery()));
+    final trackedState = tracking.processMotionState();
+    final run = ProcessRun(recipe, selection.problem.seam,
+      WelderProcessDevice(outputs, feedback, channels, {voltage: parameters.voltage}), channels.wireSpeed,
+      ProcessMotionState(() -> !motion.running && trackedState.readyForRecovery()));
     current = run;
     run.start();
     phase = Preparing;
@@ -205,8 +198,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   public function update(dtSeconds:Float, reading:WeldReading):Void {
     if (!running()) return;
     feedback.value = reading;
-    var process = current;
-    var selected = problem;
+    final process = current;
+    final selected = problem;
     if (process == null || selected == null) throw "Tracked welding has no active run";
     try {
       if (!Math.isFinite(dtSeconds) || dtSeconds <= 0) throw "Tracked welding update needs a positive duration";
@@ -214,7 +207,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
         case Preparing:
           process.update(distance, dtSeconds);
           if (process.state == ProcessRunState.Failed) {
-            var reason = process.failure;
+            final reason = process.failure;
             throw reason ?? "Tracked welding preparation failed";
           }
           if (process.state == ProcessRunState.Ready) launchApproach();
@@ -227,7 +220,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
             return;
           }
           if (motion.completed && tracking.atRest()) {
-            var batch = eventSource();
+            final batch = eventSource();
             if (batch.overflow) throw "Tracked welding output records were lost at handoff";
             tracking.start();
             waiting = 0.0;
@@ -239,7 +232,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
             interrupt();
             return;
           }
-          var aligned = track(distance, 0.0);
+          final aligned = track(distance, 0.0);
           waiting += dtSeconds;
           if (aligned != null && aligned.atTarget) {
             sequence.start(WeldEngagementPolicy.ignition(selected.plan.parameters, channels, recoveringEntry));
@@ -265,18 +258,18 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
             phase = Depositing;
           }
         case Depositing:
-          var timed = schedule;
+          final timed = schedule;
           if (timed == null) throw "Tracked welding has no active schedule";
-          var elapsed = Int64.toFloat(tracking.servo.nowNs()) * 1e-9 - depositionEpoch;
+          final elapsed = Int64.toFloat(tracking.servo.nowNs()) * 1e-9 - depositionEpoch;
           distance = timed.distanceAt(elapsed);
           process.update(distance);
           if (process.state == ProcessRunState.ControlledInterruption) {
             interrupt();
             return;
           }
-          var atEnd = elapsed >= timed.durationSeconds;
-          var result = track(distance, atEnd ? 0.0 : selected.plan.parameters.travelSpeed);
-          var batch = eventSource();
+          final atEnd = elapsed >= timed.durationSeconds;
+          final result = track(distance, atEnd ? 0.0 : selected.plan.parameters.travelSpeed);
+          final batch = eventSource();
           if (batch.overflow) throw "Tracked welding output records were lost";
           if (atEnd) {
             if (result != null && result.atTarget) {
@@ -298,7 +291,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
           if (tracking.releaseUpdate()) launchExit();
           else if (waiting > WeldingPlanRunner.CLEAR_TIMEOUT)
             throw "Tracking motion did not release at native idle";
-          var batch = eventSource();
+          final batch = eventSource();
           if (batch.overflow) throw "Tracked welding output records were lost during release";
         case Exiting:
           motion.update(dtSeconds);
@@ -314,17 +307,18 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
           waiting += dtSeconds;
           process.update(process.interruptedAt);
           if (process.state == ProcessRunState.Recovery && tracking.atRest() && !motion.running) {
-            var baseProblem = original;
+            final baseProblem = original;
             if (baseProblem == null) throw "Tracked welding lost its original problem";
-            var resumed = baseProblem.recovery(process.preparedStart());
-            var began = std.time.Clock.unixTime(), before = group.numericSolveCount();
-            var choice = WeldingPlanRunner.selectProblem(checked.compiler, clearance, resumed, positions(),
+            final resumed = baseProblem.recovery(process.preparedStart());
+            final began = std.time.Clock.unixTime();
+            final before = group.numericSolveCount();
+            final choice = WeldingPlanRunner.selectProblem(checked.compiler, clearance, resumed, positions(),
               configuration);
             problem = resumed;
             distance = resumed.startDistance;
             overlapEnd = process.interruptedAt;
             replaceSchedule(resumed, choice.curves);
-            pendingApproach = new WeldPathProgram(resumed, choice.curves, channels, process.interruptedAt);
+            pendingApproach = WeldPathProgram(resumed, choice.curves, channels, process.interruptedAt);
             planningSeconds += std.time.Clock.unixTime() - began;
             planningIkSolves += group.numericSolveCount() - before;
             launchApproach();
@@ -338,14 +332,14 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   }
 
   function launchApproach():Void {
-    var source = pendingApproach;
+    final source = pendingApproach;
     if (source == null) throw "Tracked welding has no pending approach";
-    var compiled = source.compileApproach(checked.compiler, group, positions(), motion.compilationPlanId(),
+    final compiled = source.compileApproach(checked.compiler, group, positions(), motion.compilationPlanId(),
       clearance, configuration);
-    var process = current;
+    final process = current;
     if (process == null) throw "Tracked welding has no active process";
     recoveringEntry = process.state == ProcessRunState.Recovery;
-    var currentProblem = problem;
+    final currentProblem = problem;
     if (currentProblem == null) throw "Tracked welding has no active problem";
     process.activatePrepared(currentProblem.startDistance);
     outputs.drain();
@@ -355,41 +349,46 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   }
 
   function track(at:Float, feed:Float):Null<processkit.WeldTrackingMotion.WeldTrackingTick> {
-    var selected = problem;
+    final selected = problem;
     if (selected == null) throw "Tracked welding has no active problem";
-    var local = Math.max(0.0, Math.min(selected.seam.length(), at - selected.startDistance));
-    var reference = selected.seam.poseAt(local);
-    var nearest:Null<WeldSegment> = null, best = Math.POSITIVE_INFINITY, fraction = 0.0;
+    final local = Math.max(0.0, Math.min(selected.seam.length(), at - selected.startDistance));
+    final reference = selected.seam.poseAt(local);
+    var nearest:Null<WeldSegment> = null;
+    var best = Math.POSITIVE_INFINITY;
+    var fraction = 0.0;
     for (segment in selected.plan.segments) {
-      var delta = segment.stop.translation().sub(segment.start.translation()), length2 = delta.dot(delta);
-      var along = Math.max(0.0,
+      final delta = segment.stop.translation().sub(segment.start.translation());
+      final length2 = delta.dot(delta);
+      final along = Math.max(0.0,
         Math.min(1.0, reference.translation().sub(segment.start.translation()).dot(delta) / length2));
-      var error = reference.translation().sub(segment.start.translation().add(delta.scale(along))).norm();
+      final error = reference.translation().sub(segment.start.translation().add(delta.scale(along))).norm();
       if (error < best) {
         nearest = segment;
         best = error;
         fraction = along;
       }
     }
-    var nearestSegment = nearest;
+    final nearestSegment = nearest;
     if (nearestSegment == null) throw "Tracked welding seam has no segments";
-    var joint = nearestSegment.joint;
+    final joint = nearestSegment.joint;
     if (joint == null) throw "Tracked welding segment has no joint geometry";
-    var tangent = joint.stop.sub(joint.start).normalized();
-    var root = joint.start.add(joint.stop.sub(joint.start).scale(fraction));
-    var offset = 0.0, linear = Vec3.zero(), angular = Vec3.zero();
+    final tangent = joint.stop.sub(joint.start).normalized();
+    final root = joint.start.add(joint.stop.sub(joint.start).scale(fraction));
+    var offset = 0.0;
+    var linear = Vec3.zero();
+    var angular = Vec3.zero();
     for (primitive in selected.seam.primitives) {
       if (local <= offset + primitive.length() + 1e-12) {
-        var derivatives = primitive.derivativesAt(Math.max(0.0, Math.min(primitive.length(), local - offset)));
+        final derivatives = primitive.derivativesAt(Math.max(0.0, Math.min(primitive.length(), local - offset)));
         linear = vector(derivatives.linear).scale(feed);
         angular = vector(derivatives.angular).scale(feed);
         break;
       }
       offset += primitive.length();
     }
-    var timed = schedule;
-    var following = phase == Depositing;
-    var elapsed = Int64.toFloat(tracking.servo.nowNs()) * 1e-9 - depositionEpoch;
+    final timed = schedule;
+    final following = phase == Depositing;
+    final elapsed = Int64.toFloat(tracking.servo.nowNs()) * 1e-9 - depositionEpoch;
     var future:(Float) -> WeldTrackingReference;
     var events:Null<(Float, Float) -> Array<robotkit.execution.ProcessTimedEvent>>;
     if (following && timed != null) {
@@ -397,46 +396,46 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
       final activeProblem = selected;
       future = advance -> activeSchedule.referenceAt(elapsed + advance);
       events = (advance, period) -> [
-        new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), channels.wireSpeed,
+        robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), channels.wireSpeed,
           robotkit.execution.ProcessEventValue.Analog(WeldWireRate.forProgress(activeProblem.plan.parameters,
           activeSchedule.distanceAt(elapsed + advance), activeSchedule.distanceAt(elapsed + advance + period), period,
           recoveringEntry ? overlapEnd : 0.0)))
       ];
     } else {
-      future = advance -> (new WeldTrackingReference(pose: reference, linear:, angular:));
+      future = advance -> (WeldTrackingReference(pose: reference, linear:, angular:));
       events = null;
     }
-    var result = tracking.update(reference, tangent, joint.faceA, joint.faceB, linear, angular, root, future, events);
+    final result = tracking.update(reference, tangent, joint.faceA, joint.faceB, linear, angular, root, future, events);
     if (tracking.failure != null) throw tracking.failure;
     if (result != null) lastCorrection = result.correction;
     return result;
   }
 
   function launchExit():Void {
-    var selected = problem;
+    final selected = problem;
     if (selected == null) throw "Tracked welding has no active problem";
-    var start = checked.compiler.solver.forward(positions());
-    var lifted = start.translation().sub(start.rotation().rotate(new Vec3(0, 0, 1)).scale(WeldingPlanRunner.LIFT));
-    var lift = new Transform3(lifted.x, lifted.y, lifted.z, start.qx, start.qy, start.qz, start.qw);
-    var burnbackLine = line(start, lift, Math.max(WeldingPlanRunner.LIFT / selected.plan.parameters.burnback, 0.01));
-    var burnback = new PosePath(WeldingPlanRunner.FRAME, [burnbackLine],
-      [new PathEvent(burnbackLine.length(), channels.arc, EventValue.Digital(false))]);
-    var ops:Array<MotionOp> = [
+    final start = checked.compiler.solver.forward(positions());
+    final lifted = start.translation().sub(start.rotation().rotate(Vec3(0, 0, 1)).scale(WeldingPlanRunner.LIFT));
+    final lift = Transform3(lifted.x, lifted.y, lifted.z, start.qx, start.qy, start.qz, start.qw);
+    final burnbackLine = line(start, lift, Math.max(WeldingPlanRunner.LIFT / selected.plan.parameters.burnback, 0.01));
+    final burnback = PosePath(WeldingPlanRunner.FRAME, [burnbackLine],
+      [PathEvent(burnbackLine.length(), channels.arc, EventValue.Digital(false))]);
+    final ops:Array<MotionOp> = [
       MotionOp.FollowPath(burnback, burnback.frameId, burnback.primitives[0].speedLimit(), burnback.events)
     ];
-    var retreat = selected.retreat;
-    var target = new Transform3(retreat.x + lastCorrection.x, retreat.y + lastCorrection.y,
+    final retreat = selected.retreat;
+    final target = Transform3(retreat.x + lastCorrection.x, retreat.y + lastCorrection.y,
       retreat.z + lastCorrection.z, retreat.qx, retreat.qy, retreat.qz, retreat.qw);
     if (motionkit.path.PoseMath.distance(lift, target) > 1e-10) {
-      ops.push(MotionOp.FollowPath(new PosePath(WeldingPlanRunner.FRAME,
+      ops.push(MotionOp.FollowPath(PosePath(WeldingPlanRunner.FRAME,
         [line(lift, target, WeldingPlanRunner.APPROACH_SPEED)]), WeldingPlanRunner.FRAME,
         WeldingPlanRunner.APPROACH_SPEED, []));
     }
-    var planner = new StructuredJointPathPlanner(group, null, null, clearance, 8, false, null, null, null, 0, null,
+    final planner = StructuredJointPathPlanner(group, null, null, clearance, 8, false, null, null, null, 0, null,
       selected.contact, selected.contactNeighborhood);
-    var compiler = checked.compiler.withJointPathPlanner(planner);
-    var program = new MotionProgram(ops, configuration);
-    var compiled = compiler.compile(program, positions(), motion.compilationPlanId());
+    final compiler = checked.compiler.withJointPathPlanner(planner);
+    final program = MotionProgram(ops, configuration);
+    final compiled = compiler.compile(program, positions(), motion.compilationPlanId());
     motion.runCompiled(compiled);
     phase = Exiting;
   }
@@ -472,28 +471,28 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   }
 
   function replaceSchedule(problem:WeldPathProblem, curves:Array<motionkit.planner.JointPathSamples>):Void {
-    var old = schedule;
+    final old = schedule;
     old?.dispose();
     schedule = null;
-    schedule = new WeldTrackingSchedule(problem, curves, checked.compiler, group);
+    schedule = WeldTrackingSchedule(problem, curves, checked.compiler, group);
   }
 
   public function dispose():Void {
     abort();
     tracking.servo.dispose();
-    var old = schedule;
+    final old = schedule;
     old?.dispose();
     schedule = null;
   }
 
   function positions():Array<Float> {
-    var values = motion.robot.snapshot().positions;
+    final values = motion.robot.snapshot().positions;
     return [for (index in group.jointIndices()) values.get(index)];
   }
 
-  static function vector(values:ReadonlyArray<Float>):Vec3 return new Vec3(values[0], values[1], values[2]);
+  static function vector(values:ReadonlyArray<Float>):Vec3 return Vec3(values[0], values[1], values[2]);
 
   static function line(from:Transform3, to:Transform3, feed:Float):PoseLine
-    return new PoseLine(new PoseWaypoint(from, 0.00005, 0.002), new PoseWaypoint(to, 0.00005, 0.002),
+    return PoseLine(PoseWaypoint(from, 0.00005, 0.002), PoseWaypoint(to, 0.00005, 0.002),
       OrientationPolicy.Interpolated, 0.1, feed);
 }

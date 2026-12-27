@@ -17,17 +17,19 @@ class CeilingLayout {
     final spacing = try Plan.mm(spec.spacing, id, true);
     final elevation = try Plan.mm(spec.elevation, id, true);
     final insulation = try Plan.mm(spec.insulation, id);
-    final ceiling = new Ceiling(id, elevation, spec.lining, insulation, spec.direction);
+    final ceiling = Ceiling(id, elevation, spec.lining, insulation, spec.direction);
     if (insulation < 0 || insulation > system.web || elevation < ceiling.board()
       || elevation + system.web > level.clearHeight) {
       return Err('Ceiling #$id exceeds the clear height or cavity depth');
     }
     var parts:Array<FootprintPart> = [];
     if (spec.source == "") {
-      final x = try Plan.mm(spec.x, id), y = try Plan.mm(spec.y, id);
-      final w = try Plan.mm(spec.width, id, true), d = try Plan.mm(spec.depth, id, true);
+      final x = try Plan.mm(spec.x, id);
+      final y = try Plan.mm(spec.y, id);
+      final w = try Plan.mm(spec.width, id, true);
+      final d = try Plan.mm(spec.depth, id, true);
       if (x > 2147483647 - w || y > 2147483647 - d) return Err('Ceiling #$id exceeds coordinate range');
-      parts.push(new FootprintPart(id, x, y, w, d));
+      parts.push(FootprintPart(id, x, y, w, d));
     } else {
       if (spec.x.amount != 0 || spec.y.amount != 0 || spec.width.amount != 0 || spec.depth.amount != 0)
         return Err('Ceiling #$id mixes a source with explicit bounds');
@@ -58,8 +60,8 @@ class CeilingLayout {
     for (i in 0...parts.length) {
       final p = parts[i];
       final key = i == 0 ? id : id + "-bay-" + (i + 1);
-      final zone = new Space(key, spec.header.labels[0], "ceiling", p.x, p.y, p.width, p.depth);
-      final panel = new Slab(key, zone, system.web.toInt(), p, floorProfile: spec.profile, joistSpacing: spacing,
+      final zone = Space(key, spec.header.labels[0], "ceiling", p.x, p.y, p.width, p.depth);
+      final panel = Slab(key, zone, system.web.toInt(), p, floorProfile: spec.profile, joistSpacing: spacing,
         ceiling:, turned:, frameCuts: cuts);
       final error = framing?.floorFramingProblem(panel);
       if (error != null) return Err('Ceiling #$id has a bay too small for the selected framing');

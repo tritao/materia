@@ -89,9 +89,9 @@ class KlipperConfig {
   public static function number(value:Float):String {
     if (!Math.isFinite(value)) throw "A config value must be finite";
     // Rounded to six decimals in floating point: Math.round returns an Int, which a limit in mm/s^2 times 1e6 overflows.
-    var magnitude = Math.abs(value) * 1e6 + 0.5;
-    var rounded = (value < 0.0 ? -1.0 : 1.0) * (magnitude - magnitude % 1.0) / 1e6;
-    var text = '${rounded == 0.0 ? 0.0 : rounded}';
+    final magnitude = Math.abs(value) * 1e6 + 0.5;
+    final rounded = (value < 0.0 ? -1.0 : 1.0) * (magnitude - magnitude % 1.0) / 1e6;
+    final text = '${rounded == 0.0 ? 0.0 : rounded}';
     return text.removeSuffix(".0");
   }
 
@@ -100,9 +100,9 @@ class KlipperConfig {
 
   /** The pins a board must supply, each with what it is for, in the order the file uses them. */
   public static function pins(printer:KlipperPrinter):Array<{pin:String, meaning:String}> {
-    var result:Array<{pin:String, meaning:String}> = [{pin: "PIN_MCU_SERIAL", meaning: "the board's serial device"}];
+    final result:Array<{pin:String, meaning:String}> = [{pin: "PIN_MCU_SERIAL", meaning: "the board's serial device"}];
     for (stepper in printer.steppers) {
-      var upper = stepper.name.toUpperCase();
+      final upper = stepper.name.toUpperCase();
       result.push({pin: 'PIN_${upper}_STEP', meaning: 'step of stepper_${stepper.name}'});
       result.push({pin: 'PIN_${upper}_DIR', meaning: 'direction of stepper_${stepper.name}'});
       result.push({pin: 'PIN_${upper}_ENABLE', meaning: 'enable of stepper_${stepper.name}'});
@@ -137,7 +137,7 @@ class KlipperConfig {
         throw "Klipper thermistor pull-up must be finite and positive";
       }
     }
-    var lines:Array<String> = [
+    final lines:Array<String> = [
       "# Klipper configuration for " + printer.name + ", generated from its model.",
       "# Every PIN_* below is a placeholder for the board's pin; see the pin report.",
       ""
@@ -161,8 +161,8 @@ class KlipperConfig {
         ["square_corner_velocity", number(printer.squareCornerVelocity)]
       ]);
     for (stepper in printer.steppers) {
-      var upper = stepper.name.toUpperCase();
-      var entries = [
+      final upper = stepper.name.toUpperCase();
+      final entries = [
         ["step_pin", 'PIN_${upper}_STEP'],
         ["dir_pin", 'PIN_${upper}_DIR'],
         ["enable_pin", '!PIN_${upper}_ENABLE'],
@@ -181,7 +181,7 @@ class KlipperConfig {
       section("tmc2209 stepper_" + stepper.name,
         [["uart_pin", 'PIN_${upper}_UART'], ["run_current", number(stepper.runCurrent)]]);
     }
-    var extruder = printer.extruder;
+    final extruder = printer.extruder;
     section("extruder",
       [
         ["step_pin", "PIN_EXTRUDER_STEP"],
@@ -207,7 +207,7 @@ class KlipperConfig {
         ["pressure_advance_smooth_time", number(extruder.pressureAdvanceSmoothTime)]
       ]);
     section("tmc2209 extruder", [["uart_pin", "PIN_EXTRUDER_UART"], ["run_current", number(extruder.runCurrent)]]);
-    var bed = printer.bed;
+    final bed = printer.bed;
     section("heater_bed",
       [
         ["heater_pin", "PIN_BED_HEATER"],
@@ -221,7 +221,7 @@ class KlipperConfig {
         ["min_temp", number(bed.minTemp)],
         ["max_temp", number(bed.maxTemp)]
       ]);
-    var probe = printer.probe;
+    final probe = printer.probe;
     section("probe",
       [
         ["pin", "PIN_PROBE"],
@@ -247,24 +247,25 @@ class KlipperConfig {
    * `key: value` or `key = value`; comments start with `#` or `;`). Enough to read back what `render` writes.
    */
   public static function parse(text:String):Map<String, Map<String, String>> {
-    var result = new Map<String, Map<String, String>>();
+    final result = Map<String, Map<String, String>>();
     var current:Null<Map<String, String>> = null;
     for (raw in text.split("\n")) {
-      var line = raw.trim();
+      final line = raw.trim();
       if (line == "" || line.startsWith("#") || line.startsWith(";")) continue;
       if (line.startsWith("[")) {
         if (!line.endsWith("]")) throw 'Config section header "$line" is not closed';
-        var name = line.removePrefix("[").removeSuffix("]");
-        var existing = result.get(name);
-        var sectionMap = existing ?? new Map<String, String>();
+        final name = line.removePrefix("[").removeSuffix("]");
+        final existing = result.get(name);
+        final sectionMap = existing ?? Map<String, String>();
         current = sectionMap;
         result.set(name, sectionMap);
         continue;
       }
-      var section = current;
+      final section = current;
       if (section == null) throw 'Config line "$line" is outside any section';
-      var colon = line.find(":"), equals = line.find("=");
-      var at = colon == null ? equals : (equals == null ? colon : (colon.isBefore(equals) ? colon : equals));
+      final colon = line.find(":");
+      final equals = line.find("=");
+      final at = colon == null ? equals : (equals == null ? colon : (colon.isBefore(equals) ? colon : equals));
       if (at == null || at.equals(line.startIndex())) throw 'Config line "$line" has no key';
       section.set(line.slice(line.startIndex(), at).trim(), line.slice(line.indexAfter(at)).trim());
     }

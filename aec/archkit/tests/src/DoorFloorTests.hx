@@ -17,7 +17,7 @@ function entrance(plan:Plan, id:String):Opening {
       }
     }
   }
-  throw new Exception('Missing opening #$id');
+  throw Exception('Missing opening #$id');
 }
 
 @:test function doorOnFinishedFloor():Void {

@@ -36,14 +36,15 @@ private class BlockPlanSegments implements TrajectoryStream.StreamSegments {
     starts.push(totalDurationNs);
     firstSegments.push(total);
     total += view.count();
-    var last = view.count() - 1;
+    final last = view.count() - 1;
     totalDurationNs = Int64.add(totalDurationNs, Int64.add(view.starts.get(last), view.durations.get(last)));
   }
 
   public function owner(index:Int):Int {
-    var lo = 0, hi = firstSegments.length;
+    var lo = 0;
+    var hi = firstSegments.length;
     while (lo + 1 < hi) {
-      var mid = (lo + hi) >> 1;
+      final mid = (lo + hi) >> 1;
       if (firstSegments[mid] <= index) lo = mid;
       else hi = mid;
     }
@@ -53,7 +54,7 @@ private class BlockPlanSegments implements TrajectoryStream.StreamSegments {
   public function local(index:Int):Int return index - firstSegments[owner(index)];
 
   public function limit(index:Int):Int {
-    var at = owner(index);
+    final at = owner(index);
     return firstSegments[at] + arrays[at].count();
   }
 
@@ -61,31 +62,30 @@ private class BlockPlanSegments implements TrajectoryStream.StreamSegments {
   public function jointCount():Int return arrays.length == 0 ? 0 : arrays[0].robotJointCount();
 
   public function startNs(index:Int):Int64 {
-    var at = owner(index);
+    final at = owner(index);
     return Int64.add(starts[at], arrays[at].starts.get(index - firstSegments[at]));
   }
 
   public function durationNsAt(index:Int):Int64 {
-    var at = owner(index);
+    final at = owner(index);
     return arrays[at].durations.get(index - firstSegments[at]);
   }
 
   public function durationNs(index:Int):Int64 return durationNsAt(index);
 
   public function degree(index:Int):Int {
-    var at = owner(index);
+    final at = owner(index);
     return arrays[at].degrees.get(index - firstSegments[at]);
   }
 
   public function coefficient(index:Int, joint:Int, power:Int):Float {
-    var at = owner(index);
+    final at = owner(index);
     return arrays[at].coefficient(index - firstSegments[at], joint, power);
   }
 }
 
 /** Submits a validated plan (or exact-stop block) in bounded chunks and tracks its owner-clock progress. */
 class PlanExecutor {
-  public final robot:Robot;
   public final jointIndices:Array<Int>;
   public var elapsedSeconds:Float {
     get return block == null ? stream.elapsedSeconds
@@ -100,7 +100,7 @@ class PlanExecutor {
   final springFrequencies:Null<Array<Float>>;
   var plan:Null<ExecutionPlan>;
   var block:Null<ProgramBlock> = null;
-  var sequence = new BlockPlanSegments();
+  var sequence = BlockPlanSegments();
   /** Current authored plan in block streaming mode, derived from the scheduled owner clock. */
   public private(set) var planIndex:Int = 0;
   /** The active plan's segments, read in place over the robot's joints. */
@@ -123,7 +123,7 @@ class PlanExecutor {
   var pendingRestart:Null<PlanExecutor> = null;
   var pendingFeedOverride:Null<Float> = null;
 
-  public function new(robot:Robot,
+  public function new(public final robot:Robot,
       ?jointIndices:Array<Int>,
       ?session:MotionSession,
       ?completionPositionTolerance:Array<Float>,
@@ -131,12 +131,11 @@ class PlanExecutor {
       ?pathClock:PublishedPathClockSettings) {
     if (robot == null || !robot.capabilities().execution.plans)
       throw "PlanExecutor requires execution plan and trajectory queue support";
-    this.robot = robot;
     ownsSession = session == null;
-    this.session = session ?? new MotionSession();
-    stream = new TrajectoryStream(robot, true, pathClock);
+    this.session = session ?? MotionSession();
+    stream = TrajectoryStream(robot, true, pathClock);
     this.jointIndices = jointIndices?.copy() ?? [for (i in 0...robot.description().joints.length) i];
-    var frequencies = springFrequencies;
+    final frequencies = springFrequencies;
     if (frequencies != null && frequencies.length
       != this.jointIndices.length) {
       throw "PlanExecutor needs a spring frequency for each plan joint";
@@ -186,7 +185,7 @@ class PlanExecutor {
       throw "PlanExecutor needs one inactive nonempty program block";
     fixedPositions = robot.snapshot().setpointPositions.toArray();
     this.block = block;
-    sequence = new BlockPlanSegments();
+    sequence = BlockPlanSegments();
     planIndex = 0;
     plan = block.plans[0];
     this.endsAtRest = endsAtRest;
@@ -205,14 +204,14 @@ class PlanExecutor {
   }
 
   public function refresh():Void {
-    var source = block;
+    final source = block;
     if (source == null) return;
     for (index in sequence.plans.length...source.plans.length) {
-      var next = source.plans[index];
+      final next = source.plans[index];
       if (next.jointCount != jointIndices.length) throw "PlanExecutor plan and robot joint map disagree";
       if (ExecutionPlan.COEFFICIENT_STRIDE != SegmentArrays.STRIDE)
         throw "MotionKit and RobotKit disagree on the segment coefficient layout";
-      sequence.add(next, new SegmentArrays(next.segmentStarts(), next.segmentDurations(),
+      sequence.add(next, SegmentArrays(next.segmentStarts(), next.segmentDurations(),
         next.segmentDegrees(), next.segmentCoefficients(), jointIndices, fixedPositions,
         robot.description().couplings));
     }
@@ -221,7 +220,7 @@ class PlanExecutor {
 
   /** Wait for the planning worker before advancing simulation into an empty tail. */
   public function needsPlans(dt:Float):Bool {
-    var source = block;
+    final source = block;
     return source != null && !source.complete
       && Int64.toFloat(sequence.totalDurationNs) * 1e-9 - stream.elapsedSeconds
       <= TrajectoryStream.MIN_LEAD_SECONDS + 2 * dt;
@@ -233,7 +232,7 @@ class PlanExecutor {
       != jointIndices.length) {
       throw "PlanExecutor plan and robot joint map disagree";
     }
-    var sourceUnchecked = plan.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
+    final sourceUnchecked = plan.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
       == TrajectoryCoreConstants.MK_CHECK_UNCHECKED;
     if (stream.pathClock != null
       && sourceUnchecked) {
@@ -245,7 +244,7 @@ class PlanExecutor {
       != SegmentArrays.STRIDE) {
       throw "MotionKit and RobotKit disagree on the segment coefficient layout";
     }
-    var arrays = new SegmentArrays(plan.segmentStarts(),
+    final arrays = SegmentArrays(plan.segmentStarts(),
       plan.segmentDurations(),
       plan.segmentDegrees(),
       plan.segmentCoefficients(),
@@ -258,7 +257,7 @@ class PlanExecutor {
     jerkUnchecked = sourceUnchecked;
     completed = false;
     settlingSinceNs = null;
-    stream.beginSegments(new TrajectoryStream.NativeStreamSegments(arrays), plan.durationSeconds);
+    stream.beginSegments(TrajectoryStream.NativeStreamSegments(arrays), plan.durationSeconds);
     deferredRefill = false;
   }
 
@@ -269,9 +268,9 @@ class PlanExecutor {
    */
   public function restartHeld(candidate:ExecutionPlan, endsAtRest:Bool = true):Bool {
     session.requireReady();
-    var clock = stream.pathClock;
-    var observation = robot.snapshot();
-    var isHeld = switch (session.state) {
+    final clock = stream.pathClock;
+    final observation = robot.snapshot();
+    final isHeld = switch (session.state) {
       case Held: true;
       default: false;
     };
@@ -282,7 +281,7 @@ class PlanExecutor {
     }
     var work = pendingRestart;
     if (work == null) {
-      work = new PlanExecutor(robot, jointIndices, session, completionPositionTolerance, springFrequencies, clock);
+      work = PlanExecutor(robot, jointIndices, session, completionPositionTolerance, springFrequencies, clock);
       work.preparePlan(candidate, endsAtRest);
       work.heldRestart = {planId: observation.activePlanId, timeNs: observation.trajectoryTimeNs};
       pendingRestart = work;
@@ -293,7 +292,7 @@ class PlanExecutor {
     }
     work.fill();
     if (!work.stream.submitted) return false;
-    var feed = pendingFeedOverride;
+    final feed = pendingFeedOverride;
     pendingRestart = null;
     clear();
     plan = work.plan;
@@ -314,8 +313,8 @@ class PlanExecutor {
   /** False while a hold or resume command still needs an owner tick before another plan can start. */
   public function update():Bool {
     refresh();
-    var awaitingResume = deferredRefill;
-    var observation = sync();
+    final awaitingResume = deferredRefill;
+    final observation = sync();
     stream.observe(session, observation);
     if (session.isStopping()) {
       if (TrajectoryStream.atRest(observation)) {
@@ -329,7 +328,7 @@ class PlanExecutor {
     }
     // A host may poll more often than the owner or transport publishes.
     // Keep waiting for native activation instead of counting host updates.
-    var isRunning = switch (session.state) {
+    final isRunning = switch (session.state) {
       case Running: true;
       default: false;
     };
@@ -377,7 +376,7 @@ class PlanExecutor {
     })) {
       return false;
     }
-    var activeBlock = block;
+    final activeBlock = block;
     if (activeBlock != null && plan != null) {
       while (planIndex + 1 < sequence.plans.length
         && stream.elapsedSeconds >= Int64.toFloat(sequence.starts[planIndex + 1]) * 1e-9) {
@@ -385,19 +384,21 @@ class PlanExecutor {
       }
       plan = sequence.plans[planIndex];
     }
-    var active = plan;
+    final active = plan;
     if (active == null) return !awaitingResume;
-    var finalPlan = activeBlock != null ? sequence.plans[sequence.plans.length - 1] : active;
-    var finalEndsAtRest = activeBlock != null ? (finalPlan.endsAtRest && endsAtRest) : endsAtRest;
-    var blockReady = activeBlock == null || activeBlock.complete;
-    var finished = blockReady && stream.finishedProgram(observation, finalEndsAtRest);
-    var outside = finished ? outsideBand(finalPlan, observation) : -1;
+    final finalPlan = activeBlock != null ? sequence.plans[sequence.plans.length - 1] : active;
+    final finalEndsAtRest = activeBlock != null ? (finalPlan.endsAtRest && endsAtRest) : endsAtRest;
+    final blockReady = activeBlock == null || activeBlock.complete;
+    final finished = blockReady && stream.finishedProgram(observation, finalEndsAtRest);
+    final outside = finished ? outsideBand(finalPlan, observation) : -1;
     if (finished && outside >= 0) {
-      var since = settlingSinceNs;
+      final since = settlingSinceNs;
       if (since == null) settlingSinceNs = observation.sourceTimestampNs;
       else if (Int64.toFloat(Int64.sub(observation.sourceTimestampNs, since)) * 1e-9 > SETTLE_TIMEOUT_SECONDS) {
-        var index = jointIndices[outside], tolerance = completionPositionTolerance;
-        var error = observation.positions.get(index) - finalPlan.evaluate(finalPlan.durationSeconds).positions[outside];
+        final index = jointIndices[outside];
+        final tolerance = completionPositionTolerance;
+        final error = observation.positions.get(index)
+          - finalPlan.evaluate(finalPlan.durationSeconds).positions[outside];
         throw 'Joint "${robot.description().joints[index]}" stayed $error from the end of its plan, outside its '
           + '${tolerance == null ? 0.0 : tolerance[outside]} in-position band, $SETTLE_TIMEOUT_SECONDS s after the plan ran out';
       }
@@ -407,7 +408,7 @@ class PlanExecutor {
       completed = true;
       plan = null;
       block = null;
-      sequence = new BlockPlanSegments();
+      sequence = BlockPlanSegments();
       planIndex = 0;
       planArrays = null;
       deferredRefill = false;
@@ -424,16 +425,16 @@ class PlanExecutor {
 
   /** The first plan joint outside its completion band at rest, or -1 when all are inside (or the plan does not end at rest). */
   function outsideBand(active:ExecutionPlan, observation:RobotSnapshot):Int {
-    var tolerance = completionPositionTolerance;
+    final tolerance = completionPositionTolerance;
     if (!endsAtRest || tolerance == null) return -1;
-    var target = active.evaluate(active.durationSeconds).positions;
+    final target = active.evaluate(active.durationSeconds).positions;
     for (joint in 0...jointIndices.length) {
-      var index = jointIndices[joint];
-      var error = observation.positions.get(index) - target[joint];
+      final index = jointIndices[joint];
+      final error = observation.positions.get(index) - target[joint];
       // A joint on a spring (a belt carriage) swings through its band, so it is settled when the amplitude its energy allows,
       // sqrt(x^2 + (v / w)^2) with w the spring's frequency, is inside the band; one with no spring is where it is.
-      var frequency = springFrequencies == null ? 0.0 : springFrequencies[joint];
-      var amplitude = frequency > 0.0
+      final frequency = springFrequencies == null ? 0.0 : springFrequencies[joint];
+      final amplitude = frequency > 0.0
         ? Math.sqrt(error * error + Math.pow(observation.velocities.get(index) / frequency,
         2)) : Math.abs(error);
       if (amplitude > tolerance[joint]) return joint;
@@ -442,7 +443,7 @@ class PlanExecutor {
   }
 
   public function hold():Void {
-    var pending = pendingRestart;
+    final pending = pendingRestart;
     if (pending != null) {
       pendingRestart = null;
       pending.clear();
@@ -459,7 +460,7 @@ class PlanExecutor {
    */
   public function ownerFinishedAtRest():Bool {
     if (plan == null || !endsAtRest) return false;
-    var observation = robot.snapshot();
+    final observation = robot.snapshot();
     return observation.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE && stream.finishedProgram(observation);
   }
 
@@ -471,7 +472,7 @@ class PlanExecutor {
       return;
     }
     if (stream.pathClock != null && plan != null && session.state == Held) {
-      var source = heldSource();
+      final source = heldSource();
       if (source == null || !endsAtRest || Int64.compare(source.timeNs,
         motionkit.trajectory.Trajectory.nanoseconds(source.plan.durationSeconds)) != 0) {
         throw "Moving published paths resume through a certified rest-start publication";
@@ -485,8 +486,8 @@ class PlanExecutor {
       return;
     }
     if (session.resume() && plan != null) {
-      var observation = robot.snapshot();
-      var activeBlock = block;
+      final observation = robot.snapshot();
+      final activeBlock = block;
       if ((activeBlock == null || activeBlock.complete) && stream.finishedProgram(observation)) {
         // A hold can settle exactly at the plan's end. There is no path left for
         // the runtime to resume; retire it so the next program block can start.
@@ -494,7 +495,7 @@ class PlanExecutor {
         completed = true;
         plan = null;
         block = null;
-        sequence = new BlockPlanSegments();
+        sequence = BlockPlanSegments();
         planIndex = 0;
         planArrays = null;
         if (ownsSession) session.completed();
@@ -516,7 +517,7 @@ class PlanExecutor {
   }
 
   function publishFeedOverride():Void {
-    var scale = pendingFeedOverride;
+    final scale = pendingFeedOverride;
     // A pending restart owns an immutable Held revision. Publish operator
     // intent against the admitted replacement, never its retiring source.
     if (scale == null || pendingRestart != null || plan == null || !stream.submitted) return;
@@ -541,7 +542,7 @@ class PlanExecutor {
   public function reset():Void {
     if (!session.isFaulted()) return;
     robot.resetSafety();
-    var snapshot = robot.snapshot();
+    final snapshot = robot.snapshot();
     if (snapshot.faultCode != 0) {
       session.observe(snapshot);
       throw 'Motion runtime fault ${snapshot.faultCode} remains after reset';
@@ -551,12 +552,12 @@ class PlanExecutor {
   }
 
   public function clear():Void {
-    var pending = pendingRestart;
+    final pending = pendingRestart;
     pendingRestart = null;
     pending?.clear();
     plan = null;
     block = null;
-    sequence = new BlockPlanSegments();
+    sequence = BlockPlanSegments();
     planIndex = 0;
     planArrays = null;
     stream.clear();
@@ -571,11 +572,11 @@ class PlanExecutor {
    * queued successor is proved by its tag, never inferred from queue order.
    */
   public function heldSource():Null<{plan:ExecutionPlan, timeNs:Int64}> {
-    var active = plan;
+    final active = plan;
     if (stream.pathClock == null || active == null || session.state != Held) return null;
-    var observation = robot.snapshot();
+    final observation = robot.snapshot();
     if (observation.sessionState != RobotKitRuntimeConstants.RK_SESSION_HELD) return null;
-    var source = stream.observedSourceTimeNs(observation);
+    final source = stream.observedSourceTimeNs(observation);
     return source == null ? null : {plan: active, timeNs: source};
   }
 
@@ -591,7 +592,7 @@ class PlanExecutor {
       do {
         previous = stream.nextSegment;
         stream.fill(session, buildChunk, (first, last, error) -> {
-          var snapshot = robot.snapshot();
+          final snapshot = robot.snapshot();
           return 'plan chunk [$first,$last] of ${planArrays?.count() ?? 0}, '
             + 'events=$lastChunkEvents, jerkUnchecked=$jerkUnchecked, safety=${snapshot.safety}, '
             + 'active=${snapshot.trajectoryActive}, queue=${snapshot.trajectoryQueueDepth}: $error';
@@ -603,7 +604,7 @@ class PlanExecutor {
       return;
     }
     stream.fill(session, buildChunk, (first, last, error) -> {
-      var snapshot = robot.snapshot();
+      final snapshot = robot.snapshot();
       return 'plan chunk [$first,$last] of ${planArrays?.count() ?? 0}, '
         + 'events=$lastChunkEvents, jerkUnchecked=$jerkUnchecked, safety=${snapshot.safety}, '
         + 'active=${snapshot.trajectoryActive}, queue=${snapshot.trajectoryQueueDepth}: $error';
@@ -615,9 +616,12 @@ class PlanExecutor {
 
   function buildChunk(first:Int, last:Int, tag:Int64, startNs:Int64, endNs:Int64):ExecutionPlanSubmission {
     if (block != null) {
-      var at = sequence.owner(first), active = sequence.plans[at], arrays = sequence.arrays[at];
-      var localFirst = sequence.local(first), localLast = localFirst + (last - first);
-      var offset = sequence.starts[at];
+      final at = sequence.owner(first);
+      final active = sequence.plans[at];
+      final arrays = sequence.arrays[at];
+      final localFirst = sequence.local(first);
+      final localLast = localFirst + (last - first);
+      final offset = sequence.starts[at];
       planArrays = arrays;
       planEvents = active.events;
       jerkUnchecked = active.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
@@ -626,9 +630,10 @@ class PlanExecutor {
         Int64.sub(startNs, offset), Int64.sub(endNs, offset), chunkEvents, active.endsAtRest && endsAtRest,
         jerkUnchecked);
     }
-    var active = plan, arrays = planArrays;
+    final active = plan;
+    final arrays = planArrays;
     if (active == null || arrays == null) throw "PlanExecutor needs an active plan";
-    var restart = heldRestart;
+    final restart = heldRestart;
     return stream.programSubmission(active,
       arrays,
       first,
@@ -652,12 +657,12 @@ class PlanExecutor {
 
   function eventsFor(source:ReadonlyArray<TimedEvent>, startNs:Int64, endNs:Int64,
       finalChunk:Bool):Array<ProcessTimedEvent> {
-    var events:Array<ProcessTimedEvent> = [];
+    final events:Array<ProcessTimedEvent> = [];
     for (event in source) {
       if (Int64.compare(event.timeNs,
         startNs) >= 0 && (Int64.compare(event.timeNs, endNs) < 0 || (finalChunk && Int64.compare(event.timeNs,
         endNs) <= 0))) {
-        var value = switch event.value {
+        final value = switch event.value {
           case Digital(enabled):
             ProcessEventValue.Digital(enabled);
           case Analog(number):
@@ -665,7 +670,7 @@ class PlanExecutor {
           case Process(command, argument):
             ProcessEventValue.Process(command, argument);
         };
-        var hold = switch event.holdPolicy {
+        final hold = switch event.holdPolicy {
           case Keep:
             ProcessHoldPolicy.Keep;
           case SafeWhileHeld:
@@ -673,7 +678,7 @@ class PlanExecutor {
           case RestoreOnResume:
             ProcessHoldPolicy.RestoreOnResume;
         };
-        events.push(new ProcessTimedEvent(Int64.sub(event.timeNs, startNs), event.channel, value, hold));
+        events.push(ProcessTimedEvent(Int64.sub(event.timeNs, startNs), event.channel, value, hold));
       }
     }
     lastChunkEvents = events.length;

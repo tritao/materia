@@ -34,12 +34,16 @@ class WireKerfForecast {
     // Stationary output/dwell phases produce no cutting observations. In-stock
     // dwells refuse: this forecast has no transient melt-back law.
     WireCompiledClearance.validate(compiled, solver, binding, sources, initialJoints);
-    var result:Array<WireKerfObservation> = [], index = 0;
-    var geometry = WireTrajectoryChecks.installedWires(binding)[0], reversed = geometry.stationA > geometry.stationB;
+    final result:Array<WireKerfObservation> = [];
+    var index = 0;
+    final geometry = WireTrajectoryChecks.installedWires(binding)[0];
+    final reversed = geometry.stationA > geometry.stationB;
     for (block in compiled.blocks) {
       for (i in 0...block.plans.length) {
-        var plan = block.plans[i], op = block.opIndices[i], times = block.pathTimes[i];
-        var distances = block.pathDistances[i];
+        final plan = block.plans[i];
+        final op = block.opIndices[i];
+        final times = block.pathTimes[i];
+        final distances = block.pathDistances[i];
         if (WireCompiledClearance.isStationary(sources, op)) {
           index++;
           continue;
@@ -53,18 +57,18 @@ class WireKerfForecast {
             throw "Wire kerf forecast has an invalid compiled path/time map";
           }
         }
-        var phases:Array<{from:Float, to:Float, startDistance:Float, endDistance:Float,
+        final phases:Array<{from:Float, to:Float, startDistance:Float, endDistance:Float,
           context:WireMotionContext}> = [];
         for (entry in sources.entries) {
-          var wireContext = entry.wire;
+          final wireContext = entry.wire;
           if (entry.opIndex == op && wireContext != null) {
             if (!Math.isFinite(entry.startDistance) || !Math.isFinite(entry.endDistance) || entry.startDistance < 0
               || entry.endDistance < entry.startDistance || !Math.isFinite(wireContext.watts)
               || wireContext.watts < 0) {
               throw "Wire kerf forecast has an invalid process phase";
             }
-            var from = timeAt(times, distances, entry.startDistance, plan.durationSeconds);
-            var to = timeAt(times, distances, entry.endDistance, plan.durationSeconds);
+            final from = timeAt(times, distances, entry.startDistance, plan.durationSeconds);
+            final to = timeAt(times, distances, entry.endDistance, plan.durationSeconds);
             if (to > from) {
               phases.push({
                 from: from,
@@ -85,19 +89,19 @@ class WireKerfForecast {
         }
         if (through < plan.durationSeconds - 1e-12) throw "Wire kerf forecast has incomplete process phase coverage";
         for (phase in phases) {
-          var context = phase.context;
+          final context = phase.context;
           if (context.rapid() || context.watts <= 0) continue;
-          var steps = Math.max(2, Math.ceil((phase.to - phase.from) / stepSeconds));
+          final steps = Math.max(2, Math.ceil((phase.to - phase.from) / stepSeconds));
           if (!Math.isFinite(steps) || steps + 1 > maxSamples - result.length)
             throw "Wire kerf forecast sample budget exhausted";
-          var stepCount = steps.toInt();
-          var powers = powerPerLength(context);
+          final stepCount = steps.toInt();
+          final powers = powerPerLength(context);
           for (j in 0...stepCount + 1) {
-            var at = j == stepCount ? phase.to : phase.from + (phase.to - phase.from) * j / steps;
-            var state = plan.evaluate(at);
-            var distance = Math.max(0, Math.min(phase.endDistance - phase.startDistance,
+            final at = j == stepCount ? phase.to : phase.from + (phase.to - phase.from) * j / steps;
+            final state = plan.evaluate(at);
+            final distance = Math.max(0, Math.min(phase.endDistance - phase.startDistance,
               distanceAt(times, distances, at, plan.durationSeconds) - phase.startDistance));
-            result.push(new WireKerfObservation(planIndex: index,
+            result.push(WireKerfObservation(planIndex: index,
               timeSeconds: at,
               sourceDistance: distance,
               source: context.source,
@@ -117,8 +121,8 @@ class WireKerfForecast {
     if (distance >= distances[distances.length - 1]) return duration;
     for (i in 1...distances.length) {
       if (distance <= distances[i]) {
-        var length = distances[i] - distances[i - 1],
-          fraction = length > 0 ? (distance - distances[i - 1]) / length : 0;
+        final length = distances[i] - distances[i - 1];
+        final fraction = length > 0 ? (distance - distances[i - 1]) / length : 0;
         return times[i - 1] + fraction * (times[i] - times[i - 1]);
       }
     }
@@ -130,7 +134,8 @@ class WireKerfForecast {
     if (time >= duration) return distances[distances.length - 1];
     for (i in 1...times.length) {
       if (time <= times[i]) {
-        var dt = times[i] - times[i - 1], fraction = dt > 0 ? (time - times[i - 1]) / dt : 0;
+        final dt = times[i] - times[i - 1];
+        final fraction = dt > 0 ? (time - times[i - 1]) / dt : 0;
         return distances[i - 1] + fraction * (distances[i] - distances[i - 1]);
       }
     }

@@ -16,18 +16,20 @@ class CastingLiftingPoints {
     }];
 
   public static function snapshot(raw:std.json.JsonValue):Array<CastingLiftingPoint> {
-    var rows = raw.asList();
+    final rows = raw.asList();
     if (rows == null) throw "Invalid source lifting-point list";
-    var result:Array<CastingLiftingPoint> = [];
-    var ids = new Map<String, Bool>(), holes = new Map<String, Bool>();
+    final result:Array<CastingLiftingPoint> = [];
+    final ids = Map<String, Bool>();
+    final holes = Map<String, Bool>();
     for (rowValue in rows) {
-      var row = CastingRecordCodec.requireObject(rowValue, "source lifting point");
+      final row = CastingRecordCodec.requireObject(rowValue, "source lifting point");
       CastingRecordCodec.jsonFields(row, ["id", "insertId", "holeId"]);
-      var id = CastingRecordCodec.jsonString(row, "id"), insert = CastingRecordCodec.jsonString(row, "insertId");
-      var hole = CastingRecordCodec.jsonString(row, "holeId");
+      final id = CastingRecordCodec.jsonString(row, "id");
+      final insert = CastingRecordCodec.jsonString(row, "insertId");
+      final hole = CastingRecordCodec.jsonString(row, "holeId");
       for (value in [id, insert, hole]) CastingFeatureCodec.identifier(value);
       if (ids.exists(id)) throw "Duplicate source lifting point: " + id;
-      var key = insert + "/" + hole;
+      final key = insert + "/" + hole;
       if (holes.exists(key)) throw "Duplicate source lifting thread: " + key;
       ids.set(id, true);
       holes.set(key, true);
@@ -40,14 +42,14 @@ class CastingLiftingPoints {
   public static function validate(points:Array<CastingLiftingPoint>,
       inserts:Array<{id:String, role:InsertSpec.InsertRole, spec:InsertSpec}>):Void {
     for (point in points) {
-      var rows = inserts.filter(insert -> insert.id == point.insertId);
+      final rows = inserts.filter(insert -> insert.id == point.insertId);
       if (rows.length != 1 || rows[0].role
         != InsertSpec.InsertRole.LiftingMount) {
         throw "Lifting point needs a source lifting insert: " + point.id;
       }
-      var spec = rows[0].spec;
-      var occupied = InsertAnchorage.InsertAnchorageCodec.occupiedHoleIds(spec.anchorage);
-      var holes = spec.holes.filter(hole -> hole.id == point.holeId);
+      final spec = rows[0].spec;
+      final occupied = InsertAnchorage.InsertAnchorageCodec.occupiedHoleIds(spec.anchorage);
+      final holes = spec.holes.filter(hole -> hole.id == point.holeId);
       if (holes.length != 1 || holes[0].thread == null
         || occupied.contains(point.holeId)) {
         throw "Lifting point needs a source service thread: " + point.id;

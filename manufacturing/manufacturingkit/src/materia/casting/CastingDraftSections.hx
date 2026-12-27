@@ -34,7 +34,7 @@ class CastingDraftSections {
       || !Math.isFinite(degrees) || degrees < 0 || degrees >= 45) {
       throw "Invalid draft section: " + featureId;
     }
-    var opening = CastingProfile.CastingProfileCodec
+    final opening = CastingProfile.CastingProfileCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue(profile));
     materia.assembly.AssemblyCodec.validateFrame(pose);
     try return {
@@ -50,8 +50,10 @@ class CastingDraftSections {
    * design errors, while these unrealized axes/openings stay Unsupported.
    */
   public static function unsupportedReason(body:Array<CastingPrism>, feature:CastingFeature):Null<String> {
-    var axis = feature.draft.axis, local = F.transformVector(F.inverse(feature.geometry.pose), axis.x, axis.y, axis.z);
-    var components = [local.x, local.y, local.z], dimension = -1;
+    final axis = feature.draft.axis;
+    final local = F.transformVector(F.inverse(feature.geometry.pose), axis.x, axis.y, axis.z);
+    final components = [local.x, local.y, local.z];
+    var dimension = -1;
     for (index in 0...3) {
       if (Math.abs(Math.abs(components[index]) - 1) < EPS) dimension = index;
     }
@@ -61,12 +63,13 @@ class CastingDraftSections {
       default:
         if (dimension != 2) return "Unsupported draft axis transverse to a profile prism";
     }
-    var faces = CastingCavities.boundary(body), planes:Array<Float> = [];
+    final faces = CastingCavities.boundary(body);
+    final planes:Array<Float> = [];
     for (opening in feature.openings) {
       if (opening.kind == CastingOpeningKind.BodyFace) {
-        var normal = CastingCavities.bodyFaceNormal(body, opening.target);
+        final normal = CastingCavities.bodyFaceNormal(body, opening.target);
         if (normal.x * axis.x + normal.y * axis.y + normal.z * axis.z < 1 - EPS) continue;
-        var point = faces.filter(face -> face.id == opening.target)[0].points[0];
+        final point = faces.filter(face -> face.id == opening.target)[0].points[0];
         planes.push(point.x * axis.x + point.y * axis.y + point.z * axis.z);
       }
     }
@@ -81,24 +84,31 @@ class CastingDraftSections {
   }
 
   static function build(body:Array<CastingPrism>, feature:CastingFeature):DraftedCastingSections {
-    var axis = feature.draft.axis, local = F.transformVector(F.inverse(feature.geometry.pose), axis.x, axis.y, axis.z);
-    var components = [local.x, local.y, local.z], dimension = -1;
+    final axis = feature.draft.axis;
+    final local = F.transformVector(F.inverse(feature.geometry.pose), axis.x, axis.y, axis.z);
+    final components = [local.x, local.y, local.z];
+    var dimension = -1;
     for (index in 0...3) {
       if (Math.abs(Math.abs(components[index]) - 1) < EPS) dimension = index;
     }
     if (dimension < 0) throw "Unsupported draft axis oblique to the feature extrusion";
-    var sign = components[dimension] > 0 ? 1.0 : -1.0;
-    var u = [0.0, 0.0, 0.0], v = [0.0, 0.0, 0.0], w = [0.0, 0.0, 0.0];
+    final sign = components[dimension] > 0 ? 1.0 : -1.0;
+    final u = [0.0, 0.0, 0.0];
+    final v = [0.0, 0.0, 0.0];
+    final w = [0.0, 0.0, 0.0];
     u[(dimension + 1) % 3] = 1;
     v[(dimension + 2) % 3] = sign;
     w[dimension] = sign;
-    var center = [0.0, 0.0, 0.0], length = 0.0, profile:Array<CastingSegment>;
+    final center = [0.0, 0.0, 0.0];
+    var length = 0.0;
+    var profile:Array<CastingSegment>;
     switch feature.geometry.solid {
       case Cut(CastingSolid.Box(width, depth, height)):
-        var sizes = [width, depth, height];
+        final sizes = [width, depth, height];
         center[2] = height / 2;
         length = sizes[dimension];
-        var transverseWidth = sizes[(dimension + 1) % 3], transverseDepth = sizes[(dimension + 2) % 3];
+        final transverseWidth = sizes[(dimension + 1) % 3];
+        final transverseDepth = sizes[(dimension + 2) % 3];
         profile = feature.cornerRadius == 0 ? CastingProfiles.rectangle(
           -transverseWidth / 2,
           -transverseDepth / 2,
@@ -115,9 +125,9 @@ class CastingDraftSections {
         center[2] = length / 2;
         profile = CastingFeatureContours.contour(feature);
         if (sign < 0) {
-          var reversed:Array<CastingSegment> = [];
+          final reversed:Array<CastingSegment> = [];
           for (index in 0...profile.length) {
-            var segment = profile[profile.length - 1 - index];
+            final segment = profile[profile.length - 1 - index];
             reversed.push({
               kind: segment.kind,
               start: {x: segment.end.x, y: -segment.end.y},
@@ -129,22 +139,23 @@ class CastingDraftSections {
           profile = reversed;
         }
     }
-    var localPose = F.fromRotationMatrix(center[0] - w[0] * length / 2,
+    final localPose = F.fromRotationMatrix(center[0] - w[0] * length / 2,
       center[1] - w[1] * length / 2,
       center[2] - w[2] * length / 2,
       [u[0], v[0], w[0], u[1], v[1], w[1], u[2], v[2], w[2]]);
-    var pose = F.compose(feature.geometry.pose, localPose), planes:Array<Float> = [];
+    final pose = F.compose(feature.geometry.pose, localPose);
+    final planes:Array<Float> = [];
     for (opening in feature.openings) {
       if (opening.kind == CastingOpeningKind.BodyFace) {
-        var normal = CastingCavities.bodyFaceNormal(body, opening.target);
+        final normal = CastingCavities.bodyFaceNormal(body, opening.target);
         if (normal.x * axis.x + normal.y * axis.y + normal.z * axis.z < 1 - EPS) continue;
-        var face = CastingCavities.boundary(body).filter(face -> face.id == opening.target)[0];
-        var point = face.points[0];
+        final face = CastingCavities.boundary(body).filter(face -> face.id == opening.target)[0];
+        final point = face.points[0];
         planes.push((point.x - pose.x) * axis.x + (point.y - pose.y) * axis.y + (point.z - pose.z) * axis.z);
       }
     }
     if (planes.length == 0) throw "Unsupported draft without a declared planar withdrawal opening";
-    var depth = planes[0];
+    final depth = planes[0];
     for (plane in planes) {
       if (Math.abs(plane - depth)
         > EPS) {

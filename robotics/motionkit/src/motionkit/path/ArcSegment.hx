@@ -6,24 +6,19 @@ import std.collections.ReadonlyArray;
 class ArcSegment implements PathPrimitive {
   public function kind():PathPrimitiveKind return PathPrimitiveKind.Arc;
   public final center:PathPoint;
-  public final radius:Float;
-  public final startAngle:Float;
-  public final sweepAngle:Float;
   public final start:PathPoint;
   public final end:PathPoint;
   final arcLength:Float;
 
-  public function new(center:PathPoint, radius:Float, startAngle:Float, sweepAngle:Float, ?z:Float) {
+  public function new(center:PathPoint, public final radius:Float, public final startAngle:Float,
+      public final sweepAngle:Float, ?z:Float) {
     if (center == null) throw "Arc segment needs a center";
-    var planeZ = z ?? center.z;
+    final planeZ = z ?? center.z;
     if (!Math.isFinite(radius) || radius < 0.0 || !Math.isFinite(startAngle) || !Math.isFinite(sweepAngle)
       || !Math.isFinite(planeZ)) {
       throw "Arc segment geometry must be finite and non-negative where required";
     }
-    this.center = new PathPoint(center.x, center.y, planeZ);
-    this.radius = radius;
-    this.startAngle = startAngle;
-    this.sweepAngle = sweepAngle;
+    this.center = PathPoint(center.x, center.y, planeZ);
     this.start = pointOnArc(this.center, radius, startAngle);
     this.end = pointOnArc(this.center, radius, startAngle + sweepAngle);
     arcLength = Math.abs(sweepAngle) * radius;
@@ -36,7 +31,7 @@ class ArcSegment implements PathPrimitive {
       || distance < 0.0 || distance > arcLength) {
       throw "Arc-segment distance is outside its length";
     }
-    var alpha = arcLength <= 0.0 ? 0.0 : distance / arcLength;
+    final alpha = arcLength <= 0.0 ? 0.0 : distance / arcLength;
     return pointAtAngle(startAngle + sweepAngle * alpha);
   }
 
@@ -46,8 +41,8 @@ class ArcSegment implements PathPrimitive {
       throw "Arc-segment distance is outside its length";
     }
     if (arcLength <= 0.0) return [0.0, 0.0, 0.0];
-    var angle = startAngle + sweepAngle * (distance / arcLength);
-    var direction = sweepAngle < 0.0 ? -1.0 : 1.0;
+    final angle = startAngle + sweepAngle * (distance / arcLength);
+    final direction = sweepAngle < 0.0 ? -1.0 : 1.0;
     return [-Math.sin(angle) * direction, Math.cos(angle) * direction, 0.0];
   }
 
@@ -62,7 +57,7 @@ class ArcSegment implements PathPrimitive {
 
   function pointAtAngle(angle:Float):PathPoint return pointOnArc(center, radius, angle);
 
-  static function pointOnArc(center:PathPoint, radius:Float, angle:Float):PathPoint return new PathPoint(center.x
+  static function pointOnArc(center:PathPoint, radius:Float, angle:Float):PathPoint return PathPoint(center.x
     + radius * Math.cos(angle),
     center.y + radius * Math.sin(angle),
     center.z);

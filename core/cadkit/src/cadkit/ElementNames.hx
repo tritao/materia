@@ -28,8 +28,8 @@ class ElementNames {
   /** How `reference` matches each of `candidates`. */
   public static function match(reference:String, candidates:ReadonlyArray<String>):Array<ElementMatch> {
     if (candidates.length == 0) return [];
-    var bytes = CadKit.elementNameMatchBytesChecked(reference, candidates.join("\n"));
-    return [for (index in 0...candidates.length) new ElementMatch(bytes.getInt32(index * 16),
+    final bytes = CadKit.elementNameMatchBytesChecked(reference, candidates.join("\n"));
+    return [for (index in 0...candidates.length) ElementMatch(bytes.getInt32(index * 16),
       bytes.getDouble(index * 16 + 8))];
   }
 
@@ -41,13 +41,13 @@ class ElementNames {
     replace (a feature's name for `f3`). Display only: never store or parse it.
    */
   public static function label(name:String):String {
-    var bytes = CadKit.elementNameLabelBytesChecked(name);
+    final bytes = CadKit.elementNameLabelBytesChecked(name);
     return bytes.length == 0 ? "" : bytes.getString(0, bytes.length);
   }
 
   /** The tag that created the named element (`f7` in `f7:fillet(...)`), or "" when it has none. */
   public static function creatorTag(name:String):String {
-    var bytes = CadKit.elementNameTagBytesChecked(name);
+    final bytes = CadKit.elementNameTagBytesChecked(name);
     return bytes.length == 0 ? "" : bytes.getString(0, bytes.length);
   }
 }

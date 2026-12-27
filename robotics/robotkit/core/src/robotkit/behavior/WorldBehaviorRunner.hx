@@ -5,26 +5,24 @@ import std.Int64;
 
 /** Runs identical application behavior against simulated or remote adapters. */
 class WorldBehaviorRunner {
-  public final behavior:WorldBehavior;
   var hasObservation:Bool = false;
   var lastObservationKey:String = "";
   var lastEventOrdinal:Int64 = Int64.ofInt(0);
 
-  public function new(behavior:WorldBehavior) {
+  public function new(public final behavior:WorldBehavior) {
     if (behavior == null) throw "WorldBehaviorRunner requires a behavior";
-    this.behavior = behavior;
   }
 
   public function update(robot:Robot):Int {
-    var snapshot = robot.snapshot();
-    var key = observationKey(snapshot);
-    var events = robot.events(lastEventOrdinal, 256);
+    final snapshot = robot.snapshot();
+    final key = observationKey(snapshot);
+    final events = robot.events(lastEventOrdinal, 256);
     if (hasObservation && key == lastObservationKey && events.length == 0) return 0;
     if (events.length > 0) lastEventOrdinal = robotkit.core.RobotEventRing.ordinalOf(events[events.length - 1]);
     hasObservation = true;
     lastObservationKey = key;
-    var commands:Array<robotkit.core.RobotCommand> = [];
-    behavior.update(new WorldBehaviorContext(snapshot, events, commands, robot.streams().latestFrames()));
+    final commands:Array<robotkit.core.RobotCommand> = [];
+    behavior.update(WorldBehaviorContext(snapshot, events, commands, robot.streams().latestFrames()));
     for (command in commands) robot.submit(command);
     return commands.length;
   }

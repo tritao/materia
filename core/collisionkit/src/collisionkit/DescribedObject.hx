@@ -9,32 +9,20 @@ import spatialkit.Transform3;
  * "decomposed piece"), for the report's assumptions (CL-D8).
  */
 class DescribedObject {
-  public final name:String;
   /** Physical source member shared by all of its convex pieces; never inferred from the display name. */
   public final member:String;
   /** Tool identity is independent of margin classes and carrier ownership. */
   public final tool:Bool;
-  public final body:Int;
-  public final offset:Transform3;
-  public final geometry:CollisionGeometry;
-  public final inflation:Float;
-  public final source:String;
 
-  public function new(name:String,
-      body:Int,
-      offset:Transform3,
-      geometry:CollisionGeometry,
-      inflation:Float,
-      source:String,
+  public function new(public final name:String,
+      public final body:Int,
+      public final offset:Transform3,
+      public final geometry:CollisionGeometry,
+      public final inflation:Float,
+      public final source:String,
       ?member:String,
       tool:Bool = false) {
-    this.name = name;
     this.tool = tool;
     this.member = member ?? name;
-    this.body = body;
-    this.offset = offset;
-    this.geometry = geometry;
-    this.inflation = inflation;
-    this.source = source;
   }
 }

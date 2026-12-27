@@ -11,8 +11,6 @@ package processkit.work;
  * pattern across cells rather than a single scalar.
  */
 class DeviationMap {
-  public final surface:WorkSurface;
-  public final cellSize:Float;
 
   final columns:Int;
   final rowsCount:Int;
@@ -21,17 +19,15 @@ class DeviationMap {
   final sum:Array<Float>;
   final count:Array<Int>;
 
-  public function new(surface:WorkSurface, cellSize:Float) {
+  public function new(public final surface:WorkSurface, public final cellSize:Float) {
     if (surface == null) throw "Deviation map requires a work surface";
     if (!Math.isFinite(cellSize) || cellSize <= 0.0) throw "Deviation map cell size must be positive and finite";
-    this.surface = surface;
-    this.cellSize = cellSize;
-    var bounds = surface.boundary.bounds();
+    final bounds = surface.boundary.bounds();
     this.originX = bounds.minX;
     this.originY = bounds.minY;
     this.columns = Math.ceil((bounds.maxX - bounds.minX) / cellSize);
     this.rowsCount = Math.ceil((bounds.maxY - bounds.minY) / cellSize);
-    var total = columns * rowsCount;
+    final total = columns * rowsCount;
     sum = [for (_ in 0...total) 0.0];
     count = [for (_ in 0...total) 0];
   }
@@ -42,7 +38,7 @@ class DeviationMap {
       || !Math.isFinite(y) || !Math.isFinite(deviation)) {
       throw "Deviation map sample must be finite";
     }
-    var index = cellIndex(x, y);
+    final index = cellIndex(x, y);
     if (index < 0) return;
     sum[index] += deviation;
     count[index]++;
@@ -55,13 +51,13 @@ class DeviationMap {
   }
 
   public function hasSample(x:Float, y:Float):Bool {
-    var index = cellIndex(x, y);
+    final index = cellIndex(x, y);
     return index >= 0 && count[index] > 0;
   }
 
   /** Mean accumulated deviation of the cell containing `(x, y)`; 0.0 if outside the grid or unsampled. */
   public function deviationAt(x:Float, y:Float):Float {
-    var index = cellIndex(x, y);
+    final index = cellIndex(x, y);
     if (index < 0 || count[index] == 0) return 0.0;
     return sum[index] / count[index];
   }
@@ -70,7 +66,7 @@ class DeviationMap {
     var maxValue = 0.0;
     for (i in 0...sum.length) {
       if (count[i] > 0) {
-        var value = Math.abs(sum[i] / count[i]);
+        final value = Math.abs(sum[i] / count[i]);
         if (value > maxValue) maxValue = value;
       }
     }
@@ -90,8 +86,8 @@ class DeviationMap {
   }
 
   function cellIndex(x:Float, y:Float):Int {
-    var col = Math.floor((x - originX) / cellSize);
-    var row = Math.floor((y - originY) / cellSize);
+    final col = Math.floor((x - originX) / cellSize);
+    final row = Math.floor((y - originY) / cellSize);
     if (col < 0 || row < 0 || col >= columns || row >= rowsCount) return -1;
     return row * columns + col;
   }

@@ -50,7 +50,6 @@ class CharacterPreview implements SessionParticipant {
   /** Where a held prop is gripped, as a fraction of its length from its origin. */
   static inline final GRIP_FRACTION:Float = 0.4;
 
-  final path:String;
   final clipName:Null<String>;
   final asset:AnimationAsset;
   final rig:Null<HumanoidRig>;
@@ -76,7 +75,6 @@ class CharacterPreview implements SessionParticipant {
   /** The humanoid's rest pose and collision proxy, or null for other assets. */
   final restPose:Null<HumanPose>;
   final proxy:Null<HumanBodyProxy>;
-  final display:HumanDisplay;
   var view:Null<HumanBodyView> = null;
   var session:Null<SimSession> = null;
   var actor:Null<HumanActor> = null;
@@ -89,18 +87,16 @@ class CharacterPreview implements SessionParticipant {
    * given, needs an open (non-looping) route: the character reaches its
    * right hand for it once the walk arrives.
    */
-  public function new(path:String,
+  public function new(final path:String,
       ?clipName:String,
       ?propPath:String,
-      display:HumanDisplay = Mesh,
+      final display:HumanDisplay = Mesh,
       ?route:Array<Array<Float>>,
       ?reachTarget:Array<Float>,
       ?reachClip:String) {
-    this.path = path;
-    this.display = display;
     loopRoute = route == null;
     this.route = route ?? [for (index in 0...48) {
-      var turn = index * Math.PI * 2.0 / 48;
+      final turn = index * Math.PI * 2.0 / 48;
       [PATH_RADIUS * Math.cos(turn), PATH_RADIUS * Math.sin(turn)];
     }];
     if (this.route.length < 2) throw "A character route needs at least two points";
@@ -120,12 +116,13 @@ class CharacterPreview implements SessionParticipant {
       println('materia: $path is not a humanoid rig; previewing it as a plain model');
     }
     rig = detected;
-    var measuredPose:Null<HumanPose> = null, measuredProxy:Null<HumanBodyProxy> = null;
+    var measuredPose:Null<HumanPose> = null;
+    var measuredProxy:Null<HumanBodyProxy> = null;
     if (detected != null) {
-      var rest = new AnimationInstance(asset);
-      var bounds = rest.bounds();
+      final rest = AnimationInstance(asset);
+      final bounds = rest.bounds();
       walkSpeed = WALK_HEIGHTS_PER_SECOND * Math.max(bounds[5] - bounds[2], 0.1);
-      measuredPose = new HumanPose(detected, rest.readJointMatrices());
+      measuredPose = HumanPose(detected, rest.readJointMatrices());
       rest.dispose();
       measuredProxy = HumanBodyProxy.standard(measuredPose,
         HumanDescription.measure(measuredPose, bounds[5] - bounds[2]));
@@ -147,13 +144,14 @@ class CharacterPreview implements SessionParticipant {
   public function join(joined:SimSession):Void {
     session = joined;
     simulationTime = 0.0;
-    var body = proxy, rest = restPose;
-    var character = human;
+    final body = proxy;
+    final rest = restPose;
+    final character = human;
     if (body == null || rest == null) {
       actor = null;
       return;
     }
-    actor = new HumanActor(joined, body, character?.pose ?? rest, rootMatrix());
+    actor = HumanActor(joined, body, character?.pose ?? rest, rootMatrix());
   }
 
   public function leave():Void {
@@ -168,7 +166,7 @@ class CharacterPreview implements SessionParticipant {
   public function reset():Void {
     angle = 0.0;
     simulationTime = 0.0;
-    var walking = walker;
+    final walking = walker;
     walking?.restart(0.0, 0.0, 0.0);
     startWalk();
   }
@@ -178,18 +176,19 @@ class CharacterPreview implements SessionParticipant {
    * and gives its actor the keyframe for the tick about to complete.
    */
   public function feed():Void {
-    var active = session, character = human;
+    final active = session;
+    final character = human;
     if (active == null || character == null) return;
-    var step = active.fixedTimestep();
+    final step = active.fixedTimestep();
     simulationTime = active.simulationTime() + step;
     animate(step);
-    var body = actor;
+    final body = actor;
     body?.pushPose(simulationTime, character.pose, rootMatrix());
   }
 
   /** Shows the character where the session has put it, once per frame. */
   public function present():Void {
-    var scene = owner;
+    final scene = owner;
     if (scene != null) publish(scene);
   }
 
@@ -201,8 +200,8 @@ class CharacterPreview implements SessionParticipant {
   public function advance(scene:EditorScene):Void {
     if (owner != scene) attach(scene);
     if (session != null) return;
-    var now = std.time.Clock.unixTime();
-    var elapsed = lastTime < 0.0 ? 0.0 : Math.min(now - lastTime, 0.1);
+    final now = std.time.Clock.unixTime();
+    final elapsed = lastTime < 0.0 ? 0.0 : Math.min(now - lastTime, 0.1);
     lastTime = now;
     animate(elapsed);
     publish(scene);
@@ -210,11 +209,11 @@ class CharacterPreview implements SessionParticipant {
 
   /** Moves the animation on by `elapsed` seconds; nothing is written to the scene. */
   function animate(elapsed:Float):Void {
-    var character = human;
-    var walking = walker;
+    final character = human;
+    final walking = walker;
     if (character != null) {
       if (walking != null) {
-        var task = reachTask;
+        final task = reachTask;
         if (task != null) task.advance(elapsed);
         else walking.advance(elapsed);
       } else {
@@ -222,8 +221,8 @@ class CharacterPreview implements SessionParticipant {
       }
       character.publish();
     } else {
-      var presented = model;
-      var activePlayer = player;
+      final presented = model;
+      final activePlayer = player;
       if (presented == null || activePlayer == null) return;
       activePlayer.advance(elapsed);
       presented.update();
@@ -234,28 +233,28 @@ class CharacterPreview implements SessionParticipant {
   /** Writes the current animation into the scene. */
   function publish(scene:EditorScene):Void {
     var root:NodeId;
-    var character = human;
-    var walking = walker;
+    final character = human;
+    final walking = walker;
     if (character != null) {
       if (walking != null) {
-        var transaction = scene.runtimeContentScene().beginTransaction();
+        final transaction = scene.runtimeContentScene().beginTransaction();
         defer transaction.dispose();
         transaction.setTransform(character.root, matrixTransform(walking.rootTransform()));
         transaction.commit();
       }
       root = character.root;
     } else {
-      var presented = model;
+      final presented = model;
       if (presented == null) return;
       root = presented.root;
     }
     if (moving) {
-      var transaction = scene.runtimeContentScene().beginTransaction();
+      final transaction = scene.runtimeContentScene().beginTransaction();
       defer transaction.dispose();
       transaction.setTransform(root, pathTransform());
       transaction.commit();
     }
-    var drawn = view;
+    final drawn = view;
     if (drawn != null && character != null) drawn.update(character.pose);
     scene.publishRuntimeNodes(updatedNodes);
   }
@@ -264,45 +263,45 @@ class CharacterPreview implements SessionParticipant {
     // A replaced editor scene disposed the previous nodes with it.
     releaseInstances();
     owner = scene;
-    var sceneKit = scene.runtimeContentScene();
+    final sceneKit = scene.runtimeContentScene();
     var root:NodeId;
     if (rig != null) {
-      var created = new HumanCharacter(sceneKit, asset, rig, null, "Character preview");
+      final created = HumanCharacter(sceneKit, asset, rig, null, "Character preview");
       if (prop != null) created.attach(prop, HumanBone.HandR, HumanGrip.handle(gripPoint(prop)), "Held prop");
       human = created;
       player = created.player;
       instance = created.instance;
       updatedNodes = created.changedNodes();
       root = created.root;
-      var body = proxy;
+      final body = proxy;
       if (display != Mesh && body != null) {
         // The capsules or skeleton replace the skinned mesh; held props stay.
-        var drawn = new HumanBodyView(sceneKit, created.root, body, created.pose);
+        final drawn = HumanBodyView(sceneKit, created.root, body, created.pose);
         drawn.show(display);
         view = drawn;
         updatedNodes = updatedNodes.concat(drawn.nodes());
-        var hide = sceneKit.beginTransaction();
+        final hide = sceneKit.beginTransaction();
         defer hide.dispose();
         for (node in created.model.primitiveNodes) hide.setVisibility(node, false);
         hide.commit();
       }
     } else {
-      var created = new AnimationInstance(asset);
+      final created = AnimationInstance(asset);
       instance = created;
-      player = new ClipPlayer(created);
-      var presented = new SkinnedModel(sceneKit, created, null, "Character preview");
+      player = ClipPlayer(created);
+      final presented = SkinnedModel(sceneKit, created, null, "Character preview");
       model = presented;
       updatedNodes = [presented.root].concat(presented.primitiveNodes);
       root = presented.root;
     }
-    var character = human;
+    final character = human;
     if (character != null && (clipName == null || clipName.toLowerCase().contains("walk"))) {
-      walker = new HumanWalker(character, clipName ?? "walk");
+      walker = HumanWalker(character, clipName ?? "walk");
       startWalk();
     } else {
       startClip();
     }
-    var transaction = sceneKit.beginTransaction();
+    final transaction = sceneKit.beginTransaction();
     defer transaction.dispose();
     transaction.setTransform(root, matrixTransform(rootMatrix()));
     transaction.commit();
@@ -310,10 +309,10 @@ class CharacterPreview implements SessionParticipant {
 
   /** Starts (or restarts) the walk, wrapped in a HumanReachTask when a reach target was given. */
   function startWalk():Void {
-    var created = walker;
+    final created = walker;
     if (created == null) return;
     if (reachTarget != null) {
-      reachTask = new HumanReachTask(created,
+      reachTask = HumanReachTask(created,
         route,
         walkSpeed,
         HumanLimb.ArmR,
@@ -331,31 +330,32 @@ class CharacterPreview implements SessionParticipant {
 
   /** Grips a prop part-way along its +X extent. */
   static function gripPoint(prop:AnimationAsset):Float {
-    var rest = new AnimationInstance(prop);
-    var bounds = rest.bounds();
+    final rest = AnimationInstance(prop);
+    final bounds = rest.bounds();
     rest.dispose();
     return bounds[0] + (bounds[3] - bounds[0]) * GRIP_FRACTION;
   }
 
   function startClip():Void {
-    var activePlayer = player;
-    var activeInstance = instance;
+    final activePlayer = player;
+    final activeInstance = instance;
     if (activePlayer == null || activeInstance == null) return;
-    var name = clipName ?? "walk";
+    final name = clipName ?? "walk";
     if (!activePlayer.playNamed(name, 0.0) && asset.clipNames.length > 0) {
       if (clipName != null) println('materia: $path has no clip "$clipName"; playing "${asset.clipNames[0]}"');
       activePlayer.play(0, 0.0);
     }
-    var current = activePlayer.currentClip();
+    final current = activePlayer.currentClip();
     moving = current >= 0 && asset.clipNames[current].toLowerCase().contains("walk");
-    var bounds = activeInstance.bounds();
+    final bounds = activeInstance.bounds();
     walkSpeed = WALK_HEIGHTS_PER_SECOND * Math.max(bounds[5] - bounds[2], 0.1);
   }
 
   /** Places the character on the circle, facing along it; AnimKit characters face +X. */
   function pathTransform():Transform {
     if (!moving) return Transform.identity().translated(0.0, -PATH_RADIUS, 0.0);
-    var c = Math.cos(angle), s = Math.sin(angle);
+    final c = Math.cos(angle);
+    final s = Math.sin(angle);
     // Tangent of a counter-clockwise circle is (-sin, cos); +Z stays up.
     return Transform.identity().set(0, -s).set(1, c).set(4, -c).set(5, -s).translated(PATH_RADIUS * c,
       PATH_RADIUS * s,
@@ -364,26 +364,27 @@ class CharacterPreview implements SessionParticipant {
 
   /** The character root's placement as a column-major matrix. */
   function rootMatrix():Array<Float> {
-    var walking = walker;
+    final walking = walker;
     if (walking != null) return walking.rootTransform();
     if (rig != null) {
       // A humanoid not yet walking stands at the route's start, facing along it.
-      var heading = Math.atan2(route[1][1] - route[0][1], route[1][0] - route[0][0]);
-      var c = Math.cos(heading), s = Math.sin(heading);
+      final heading = Math.atan2(route[1][1] - route[0][1], route[1][0] - route[0][0]);
+      final c = Math.cos(heading);
+      final s = Math.sin(heading);
       return [c, s, 0.0, 0.0, -s, c, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, route[0][0], route[0][1], 0.0, 1.0];
     }
-    var transform = pathTransform();
+    final transform = pathTransform();
     return [for (index in 0...16) transform.element(index)];
   }
 
   static function matrixTransform(matrix:Array<Float>):Transform {
-    var transform = Transform.identity();
+    final transform = Transform.identity();
     for (index in 0...16) transform.set(index, matrix[index]);
     return transform;
   }
 
   function releaseInstances():Void {
-    var character = human;
+    final character = human;
     if (character != null) character.dispose();
     else instance?.dispose();
     human = null;

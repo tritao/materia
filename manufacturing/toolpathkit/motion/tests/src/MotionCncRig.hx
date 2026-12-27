@@ -4,7 +4,7 @@ import toolpathkit.motion.MachineBinding;
 
 /** CNC controller and physical binding for integration tests pending relocation. */
 class MotionCncRig {
-  public final controller:CncController = new CncController();
+  public final controller:CncController = CncController();
   public final binding:MachineBinding;
   public final start:Vec3;
 
@@ -15,14 +15,14 @@ class MotionCncRig {
       rapidSpeed:Float,
       ?initialPosition:Array<Float>,
       positionTolerance:Float = 0.0005) {
-    binding = new MachineBinding(frameId,
+    binding = MachineBinding(frameId,
       xAxisId,
       yAxisId,
       zAxisId,
       rapidSpeed,
-      new toolpathkit.motion.ToolpathChannels(""),
+      toolpathkit.motion.ToolpathChannels(""),
       positionTolerance);
-    var initial = initialPosition ?? [0.0, 0.0, 0.0];
-    start = new Vec3(initial[0], initial[1], initial[2]);
+    final initial = initialPosition ?? [0.0, 0.0, 0.0];
+    start = Vec3(initial[0], initial[1], initial[2]);
   }
 }

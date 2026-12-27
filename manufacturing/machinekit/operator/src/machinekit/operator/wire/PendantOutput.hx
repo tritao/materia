@@ -28,7 +28,7 @@ class PendantOutput {
 
   public function encode():Bytes {
     check();
-    var out = Bytes.alloc(SIZE);
+    final out = Bytes.alloc(SIZE);
     var offset = 0;
     out.set(offset + 0, (leds >> 0) & 0xFF);
     offset += 1;
@@ -45,7 +45,7 @@ class PendantOutput {
 
   public static function decode(input:Bytes):PendantOutput {
     if (input == null || input.length != SIZE) throw "PendantOutput must be 24 bytes";
-    var value = new PendantOutput();
+    final value = PendantOutput();
     var offset = 0;
     var ledsRaw = 0;
     ledsRaw |= input.get(offset + 0) << 0;

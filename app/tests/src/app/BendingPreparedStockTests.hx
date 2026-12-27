@@ -16,29 +16,29 @@ import std.time.Clock;
 /** The desktop's background preparation must publish the same physical stock it built. */
 class BendingPreparedStockTests {
   public static function main():Void {
-    var root = Files.workingDirectory().toString();
-    var args = Environment.arguments();
-    var generated = args.length > 0
-      ? new ProjectArtifactLoader(PreparedSceneCaches.current()).load(Files.read(args[0]).unwrap())
+    final root = Files.workingDirectory().toString();
+    final args = Environment.arguments();
+    final generated = args.length > 0
+      ? ProjectArtifactLoader(PreparedSceneCaches.current()).load(Files.read(args[0]).unwrap())
       : MateriaProjectRunner.loadProject(root
       + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon");
     run(root, generated);
   }
 
   public static function run(root:String, generated:GeneratedAssemblyScene):Void {
-    var project = new ProjectDocumentSession(false);
-    var simulation = new ApplicationSimulation(new robotkit.world.RobotWorld());
+    final project = ProjectDocumentSession(false);
+    final simulation = ApplicationSimulation(robotkit.world.RobotWorld());
     var prepared:Null<ApplicationSimulation> = null;
     try {
       project.openGeneratedProject(generated,
         root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxon");
       simulation.setBackend(ApplicationSimulation.MUJOCO);
-      var job = new SimulationBuildJob(simulation, project.sensors, project.scene, project);
+      final job = SimulationBuildJob(simulation, project.sensors, project.scene, project);
       while (!job.isFinished()) Clock.sleep(0.005);
       prepared = job.take();
-      var stock = SheetStockSessionProvider.stock(prepared, "project:blank");
+      final stock = SheetStockSessionProvider.stock(prepared, "project:blank");
       if (stock == null) throw "Background preparation did not build the physical stock";
-      var rootObject = stock.sheet.root;
+      final rootObject = stock.sheet.root;
       simulation.installPrepared(prepared, project.scene);
       if (SheetStockSessionProvider.stock(simulation, stock.id) != stock)
         throw "Installing the background scene must retain its physical stock";
@@ -52,17 +52,17 @@ class BendingPreparedStockTests {
         || SheetStockSessionProvider.stock(simulation, stock.id) != stock) {
         throw "Desktop reset must preserve the installed stock identity";
       }
-      var view = simulation.capturePresentationSnapshot();
+      final view = simulation.capturePresentationSnapshot();
       if (view.sheets.length != 1 || view.sheets[0].id != stock.id
         || view.sheets[0].meshes.length != stock.sheet.physicalParts().length) {
         throw "Presentation must capture every physical sheet patch";
       }
-      var capturedCount = view.sheets[0].meshes.length;
-      var mesh = view.sheets[0].meshes[0];
-      stock.presentSnapshot(new SheetStockPresentation(stock.id, [mesh, mesh]));
+      final capturedCount = view.sheets[0].meshes.length;
+      final mesh = view.sheets[0].meshes[0];
+      stock.presentSnapshot(SheetStockPresentation(stock.id, [mesh, mesh]));
       if (project.scene.runtimePartNodes(stock.id).length != 2)
         throw "Sheet presentation must upload every patch in a complete frame";
-      stock.presentSnapshot(new SheetStockPresentation(stock.id, [mesh]));
+      stock.presentSnapshot(SheetStockPresentation(stock.id, [mesh]));
       if (project.scene.runtimePartNodes(stock.id).length != 1)
         throw "A patch-count change must retain unchanged geometry when replacing the viewport parts";
       stock.presentSnapshot(view.sheets[0]);
@@ -70,14 +70,14 @@ class BendingPreparedStockTests {
         throw "A complete frame must restore all patches after skipped presentations";
       simulation.backgroundPacing = true;
       simulation.start();
-      var until = Clock.unixTime() + 1.0;
+      final until = Clock.unixTime() + 1.0;
       while (Clock.unixTime() < until) {
         simulation.pump();
         Clock.sleep(0.005);
       }
       simulation.stop();
       if (simulation.error != null) throw simulation.error;
-      var played = simulation.capturePresentationSnapshot();
+      final played = simulation.capturePresentationSnapshot();
       if (played.simulationTime <= view.simulationTime || played.sheets.length != 1)
         throw "Background playback must advance physics and publish sheet geometry";
       if (view.sheets[0].meshes.length != capturedCount)

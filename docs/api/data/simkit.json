@@ -7,7 +7,7 @@
     {
      "name": "Body",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/Body.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/Body.hx",
      "implements": [
       "Disposable"
      ],
@@ -39,7 +39,7 @@
     {
      "name": "BodyState",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/BodyState.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/BodyState.hx",
      "doc": "Immutable copy of one simulated body's state.",
      "fields": [
       {
@@ -125,7 +125,7 @@
     {
      "name": "Joint",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/Joint.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/Joint.hx",
      "implements": [
       "Disposable"
      ],
@@ -199,7 +199,7 @@
     {
      "name": "JointState",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/JointState.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/JointState.hx",
      "doc": "Immutable copy of one simulated joint's state.",
      "fields": [
       {
@@ -243,7 +243,7 @@
     {
      "name": "JointTargetMode",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/JointTargetMode.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/JointTargetMode.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -279,7 +279,7 @@
     {
      "name": "JointType",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/JointType.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/JointType.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -311,7 +311,7 @@
      "params": [
       "T"
      ],
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/KinematicSession.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/KinematicSession.hx",
      "implements": [
       "Disposable"
      ],
@@ -366,7 +366,7 @@
     {
      "name": "MotionType",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/MotionType.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/MotionType.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -395,7 +395,7 @@
     {
      "name": "MujocoSimWorld",
      "kind": "class",
-     "file": "sim/simkit/sim_mujoco/bindings/haxe/nativekit/sim/MujocoSimWorld.hx",
+     "file": "sim/simkit/sim_mujoco/bindings/src/nativekit/sim/MujocoSimWorld.hx",
      "implements": [
       "Disposable"
      ],
@@ -511,7 +511,7 @@
     {
      "name": "SceneChanges",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SceneChanges.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SceneChanges.hx",
      "implements": [
       "Disposable"
      ],
@@ -543,7 +543,7 @@
     {
      "name": "Shape",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/Shape.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/Shape.hx",
      "implements": [
       "Disposable"
      ],
@@ -570,7 +570,7 @@
     {
      "name": "ShapeType",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/ShapeType.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/ShapeType.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -627,7 +627,7 @@
     {
      "name": "SimActor",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimActor.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimActor.hx",
      "implements": [
       "Disposable"
      ],
@@ -668,7 +668,7 @@
     {
      "name": "SimBodyOptions",
      "kind": "typedef",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimBodyOptions.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimBodyOptions.hx",
      "fields": [
       {
        "name": "collisionLayer",
@@ -700,7 +700,7 @@
     {
      "name": "SimContact",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimContact.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimContact.hx",
      "doc": "One measured world contact, including object/object and robot/object pairs. SI units.",
      "fields": [
       {
@@ -751,7 +751,7 @@
     {
      "name": "SimContactFilter",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimContactFilter.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimContactFilter.hx",
      "underlying": "Int",
      "doc": "Selects how a shape participates in simulation contacts.",
      "fields": [
@@ -784,7 +784,7 @@
     {
      "name": "SimContactSurface",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimContactSurface.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimContactSurface.hx",
      "doc": "Contact response for an environment shape. Lengths are seconds and friction is dimensionless.",
      "fields": [
       {
@@ -832,7 +832,7 @@
     {
      "name": "SimFixedJoint",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimFixedJoint.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimFixedJoint.hx",
      "implements": [
       "Disposable"
      ],
@@ -849,7 +849,7 @@
     {
      "name": "SimFrame",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimFrame.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimFrame.hx",
      "implements": [
       "Disposable"
      ],
@@ -896,7 +896,7 @@
     {
      "name": "SimInertialProperties",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimInertialProperties.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimInertialProperties.hx",
      "doc": "Local centre in metres and centroidal row-major inertia in kg m².",
      "fields": [
       {
@@ -909,7 +909,7 @@
     {
      "name": "SimJointOptions",
      "kind": "typedef",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimJointOptions.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimJointOptions.hx",
      "fields": [
       {
        "name": "armature",
@@ -959,18 +959,12 @@
     {
      "name": "SimObject",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimObject.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimObject.hx",
      "implements": [
       "Disposable"
      ],
      "doc": "One environment body owned by a session.",
      "fields": [
-      {
-       "name": "handle",
-       "kind": "var",
-       "signature": ":nksim_object",
-       "final": true
-      },
       {
        "name": "initialConfiguration",
        "kind": "var",
@@ -987,6 +981,12 @@
        "kind": "var",
        "signature": "(default, null):SimShape",
        "doc": "The collision shape the object was created with."
+      },
+      {
+       "name": "handle",
+       "kind": "var",
+       "signature": ":nksim_object",
+       "final": true
       },
       {
        "name": "reconfigure",
@@ -1047,7 +1047,7 @@
     {
      "name": "SimObjectConfiguration",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimObjectConfiguration.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimObjectConfiguration.hx",
      "doc": "Creation-time physical description, independent of later geometry changes.\nApplying it restores properties, while native pose/twist and reset poses\nremain owned by the object. Contact arrays are copied on capture.",
      "fields": [
       {
@@ -1100,7 +1100,7 @@
     {
      "name": "SimPoseNative",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimPoseNative.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimPoseNative.hx",
      "doc": "Converts between `spatialkit.Transform3` and the native `nksim_pose` FFI struct.",
      "fields": [
       {
@@ -1127,7 +1127,7 @@
     {
      "name": "SimSession",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimSession.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimSession.hx",
      "implements": [
       "Disposable"
      ],
@@ -1394,7 +1394,7 @@
     {
      "name": "SimShape",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimShape.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimShape.hx",
      "doc": "A collision shape for session objects; actors currently use primitives.",
      "fields": [
       {
@@ -1482,7 +1482,7 @@
     {
      "name": "SimSnapshot",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimSnapshot.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimSnapshot.hx",
      "implements": [
       "Disposable"
      ],
@@ -1514,7 +1514,7 @@
     {
      "name": "SimWorld",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimWorld.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimWorld.hx",
      "implements": [
       "Disposable"
      ],
@@ -1623,7 +1623,7 @@
     {
      "name": "SimWorldOptions",
      "kind": "typedef",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimWorldOptions.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimWorldOptions.hx",
      "fields": [
       {
        "name": "arenaMemoryBytes",
@@ -1703,7 +1703,7 @@
     {
      "name": "SimulationAcceptance",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimulationAcceptance.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimulationAcceptance.hx",
      "doc": "Harness boundary for a declared acceptance case. `Model` means model/data only:\nconstructing a simulation is then an error. Mixed cases may explicitly retain\nTest comparisons, but those observations never satisfy engineering minima.",
      "fields": [
       {
@@ -1730,7 +1730,7 @@
     {
      "name": "SimulationCheck",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimulationCheck.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimulationCheck.hx",
      "doc": "One acceptance assertion bound to the concrete session that produced its\nevidence. Test is diagnostic and cannot satisfy an engineering requirement.\nNumeric enum values are deliberately not compared as an accuracy ordering.",
      "fields": [
       {
@@ -1783,7 +1783,7 @@
     {
      "name": "SimulationFidelity",
      "kind": "abstract",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimulationFidelity.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimulationFidelity.hx",
      "underlying": "Int",
      "doc": "Simulation semantics, independent of the numerical backend. A level that\nthe backend has not implemented is rejected when the world is constructed.",
      "fields": [
@@ -1824,7 +1824,7 @@
     {
      "name": "SimulationModelLayers",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimulationModelLayers.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimulationModelLayers.hx",
      "doc": "Immutable layer selection read from the session's world. Backend capabilities\nstill govern individual observations; a layer is not a sensor capability.",
      "fields": [
       {
@@ -1857,7 +1857,7 @@
     {
      "name": "SimulationRequirement",
      "kind": "enum",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimulationRequirement.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/SimulationRequirement.hx",
      "doc": "Every acceptance case names its evidence contract. Model is an explicit\nsimulation-free check, never an absent or unclassified fidelity value.",
      "fields": [
       {
@@ -1875,7 +1875,7 @@
     {
      "name": "StepResult",
      "kind": "class",
-     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/StepResult.hx",
+     "file": "sim/simkit/sim_core/bindings/src/nativekit/sim/StepResult.hx",
      "doc": "Result of one deterministic fixed-timestep simulation tick.",
      "fields": [
       {
@@ -2898,12 +2898,6 @@
      "doc": "Pure-data compiled SI articulation ready for SimKit / MuJoCo instantiation or inspection.",
      "fields": [
       {
-       "name": "assemblyName",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "bodies",
        "kind": "var",
        "signature": ":ReadonlyArray<AssemblyBodySpec>",
@@ -2925,6 +2919,12 @@
        "name": "warnings",
        "kind": "var",
        "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":String",
        "final": true
       },
       {
@@ -3048,6 +3048,280 @@
       }
      ],
      "doc": "Configuration options for compiling and instantiating an `EvaluatedAssembly` in SimKit / MuJoCo."
+    }
+   ]
+  },
+  {
+   "name": "simkit.blueprint",
+   "types": [
+    {
+     "name": "BlueprintGeometryCache",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/src/BlueprintSimulationBridge.hx",
+     "doc": "Content-hash cache of tessellated `GeometryData`, bounding boxes, mass properties, and\nconvex collision hulls reused across `BlueprintSimulationBridge.prepare(...)` calls.\n\nHolds only managed geometry buffers (zero native OCCT handles), so live Manifold parameter\ndrags, kinematic joint drags, and single-part edits skip OCCT re-tessellation, convex-hull\nrecomputation, and mass-property queries for every unchanged occurrence.",
+     "fields": [
+      {
+       "name": "hits",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "occtTessellations",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "previewBuilds",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "articulationCompiles",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "poseOnlySyncs",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "size",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "resetStats",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "recordPoseOnlySync",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMjcfExport",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/src/BlueprintMjcfExport.hx",
+     "doc": "SimKit-backed articulation compilation and MuJoCo MJCF export for evaluated ADR-006\nblueprint assemblies. Lives in `simkit-blueprint` so `core/componentkit/commands`\nstays completely free of `simkit` dependencies.",
+     "fields": [
+      {
+       "name": "DEFAULT_DENSITY_KG_M3",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MIN_PROXY_THICKNESS_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "collectOcctSimInputs",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>):BlueprintSimInputs",
+       "static": true,
+       "doc": "Measure OCCT collision proxy boxes (hash-deduplicated) and resolved port frames for articulation."
+      },
+      {
+       "name": "compileArticulation",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledBoundsByOccId:Map<String, AssemblyProxyBox>, resolvedPortPoses:Map<String, BlueprintPose>):Result<AssemblySimModel, String>",
+       "static": true,
+       "doc": "Compile rigid-body rest poses, masses, OCCT-measured proxy bounds, and kinematic joints via Layer 3 `simkit-assembly`."
+      },
+      {
+       "name": "exportMjcf",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledOf:(String) -> Null<CompiledBlueprint>, slug:String, outputPath:String, ?precompiledSimModel:AssemblySimModel):Result<BlueprintMjcfExportSummary, String>",
+       "static": true,
+       "doc": "Export a MuJoCo MJCF `.xml` simulation model (reusing `precompiledSimModel` when supplied)."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSceneSource",
+     "kind": "interface",
+     "file": "sim/simkit/blueprint/src/BlueprintSimulationBridge.hx",
+     "doc": "Headless read-only contract implemented by live blueprint assembly sessions for scene/sim projection.",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": "(default, null):Null<EvaluatedAssembly>"
+      },
+      {
+       "name": "registry",
+       "kind": "var",
+       "signature": "(default, null):ComponentRegistry"
+      },
+      {
+       "name": "fastPreviewActive",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "previewMesh",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Null<FastPreviewMesh>"
+      },
+      {
+       "name": "compiled",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Null<CompiledBlueprint>"
+      },
+      {
+       "name": "displayPose",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence):BlueprintPose"
+      },
+      {
+       "name": "resolvePortPosesForOccurrence",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence):Map<String, BlueprintPose>"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSimInputs",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/src/BlueprintMjcfExport.hx",
+     "fields": [
+      {
+       "name": "compiledBoundsByOccId",
+       "kind": "var",
+       "signature": ":Map<String, AssemblyProxyBox>"
+      },
+      {
+       "name": "portsByBodyId",
+       "kind": "var",
+       "signature": ":Map<String, Map<String, BlueprintPose>>"
+      },
+      {
+       "name": "resolvedPortPoses",
+       "kind": "var",
+       "signature": ":Map<String, BlueprintPose>"
+      }
+     ],
+     "doc": "OCCT-measured collision bounds and resolved port frames for Layer 3 articulation compilation."
+    },
+    {
+     "name": "BlueprintSimulationBridge",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/src/BlueprintSimulationBridge.hx",
+     "doc": "Projects a live ADR-006 `BlueprintAssemblySession` into local-frame `EditorScene` geometry,\nLayer 3 `simkit.assembly.AssemblySimModel` (compiled via `AssemblyArticulationCompiler` with\nreal OCCT-measured collision bounds and resolved port frames), `AssemblyDefinition`,\n`AssemblyStateRecord`, and `AssemblyPhysicalData` for Machine Control and MuJoCo Play.",
+     "fields": [
+      {
+       "name": "OBJECT_PREFIX",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "objectId",
+       "kind": "method",
+       "signature": "(occurrenceId:String):String",
+       "static": true
+      },
+      {
+       "name": "compileArticulation",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledBoundsByOccId:Map<String, AssemblyProxyBox>, resolvedPortPoses:Map<String, BlueprintPose>):Result<AssemblySimModel, String>",
+       "static": true,
+       "doc": "Compile rigid-body rest poses, masses, OCCT-measured proxy bounds, and kinematic tree joints\nthrough Layer 3 `simkit-assembly` (`AssemblyArticulationCompiler`) using Materia's canonical\nphysical defaults (`DEFAULT_DENSITY`, `minMassKg`, `maxMassKg`)."
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(session:BlueprintSceneSource, generation:Int, ?geometryCache:BlueprintGeometryCache, skipSimulationCompile:Bool = false):PreparedBlueprintScene",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PreparedBlueprintScene",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/src/BlueprintSimulationBridge.hx",
+     "fields": [
+      {
+       "name": "assemblyDefinition",
+       "kind": "var",
+       "signature": ":Null<AssemblyDefinition>"
+      },
+      {
+       "name": "assemblyState",
+       "kind": "var",
+       "signature": ":Null<AssemblyStateRecord>"
+      },
+      {
+       "name": "localCentersByDefinition",
+       "kind": "var",
+       "signature": ":Map<String, Array<Float>>"
+      },
+      {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Map<String, GeometryData>"
+      },
+      {
+       "name": "metresPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "physical",
+       "kind": "var",
+       "signature": ":Null<AssemblyPhysicalData>"
+      },
+      {
+       "name": "records",
+       "kind": "var",
+       "signature": ":Array<SceneObjectData>"
+      },
+      {
+       "name": "simModel",
+       "kind": "var",
+       "signature": ":Null<AssemblySimModel>"
+      }
+     ]
+    },
+    {
+     "name": "SimkitMjcfExportCapability",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/src/BlueprintMjcfExport.hx",
+     "implements": [
+      "BlueprintMjcfExportCapability"
+     ],
+     "doc": "Extension capability wiring `BlueprintMjcfExport` into `ExtensionCatalog` for headless CLI/MCP export.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "exportMjcf",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledOf:(String) -> Null<CompiledBlueprint>, slug:String, outputPath:String):Result<BlueprintMjcfExportSummary, String>"
+      }
+     ]
     }
    ]
   }

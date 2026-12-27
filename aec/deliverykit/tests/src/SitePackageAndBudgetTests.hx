@@ -37,9 +37,9 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.equal(budget.housingCount, 2);
   Expect.equal(budget.generalCount, 1);
 
-  final house1 = budget.buildings.find(b -> b.id == "house-1") ?? throw new Exception("Missing house-1");
-  final house2 = budget.buildings.find(b -> b.id == "house-2") ?? throw new Exception("Missing house-2");
-  final warehouse = budget.buildings.find(b -> b.id == "warehouse-1") ?? throw new Exception("Missing warehouse-1");
+  final house1 = budget.buildings.find(b -> b.id == "house-1") ?? throw Exception("Missing house-1");
+  final house2 = budget.buildings.find(b -> b.id == "house-2") ?? throw Exception("Missing house-2");
+  final warehouse = budget.buildings.find(b -> b.id == "warehouse-1") ?? throw Exception("Missing warehouse-1");
 
   Expect.equal(house1.kind, BuildingBudgetKind.Housing);
   Expect.equal(house2.kind, BuildingBudgetKind.Housing);
@@ -52,13 +52,13 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   near(warehouse.footprintM2, 500.0, 1.0);
 
   // Combined totals equal exact sum of the three buildings without duplicating housing cost lines.
-  final h1Plan = doc.plans.get("house-1") ?? throw new Exception("Missing house-1 plan");
-  final h2Plan = doc.plans.get("house-2") ?? throw new Exception("Missing house-2 plan");
+  final h1Plan = doc.plans.get("house-1") ?? throw Exception("Missing house-1 plan");
+  final h2Plan = doc.plans.get("house-2") ?? throw Exception("Missing house-2 plan");
   final h1Measures = HousingMeasures.read(h1Plan).unwrap();
   final h2Measures = HousingMeasures.read(h2Plan).unwrap();
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  final h1Cost = new HousingCost(h1Measures, prices);
-  final h2Cost = new HousingCost(h2Measures, prices);
+  final h1Cost = HousingCost(h1Measures, prices);
+  final h2Cost = HousingCost(h2Measures, prices);
   near(budget.totalSelfEur, h1Cost.get("self_house") + h2Cost.get("self_house") + warehouse.selfHouseEur);
   near(budget.totalHiredEur, h1Cost.get("hired_house") + h2Cost.get("hired_house") + warehouse.hiredHouseEur);
   near(budget.totalSteelKg, h1Measures.get("steel_kg") + h2Measures.get("steel_kg") + warehouse.steelKg, 0.1);
@@ -109,7 +109,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.equal(pack.buildingChecks.count(b -> !b.applicable), 1);
 
   for (name in ["index.md", "site-check.txt", "site-budget.csv", "site-accounting.csv", "earthworks.csv"]) {
-    final file = pack.file(name) ?? throw new Exception('Missing package file $name');
+    final file = pack.file(name) ?? throw Exception('Missing package file $name');
     Expect.that(file.text.trim() != "", name);
   }
   final checkText = pack.file("site-check.txt")?.text ?? "";

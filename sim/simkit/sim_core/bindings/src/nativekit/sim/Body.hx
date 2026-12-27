@@ -5,14 +5,9 @@ import NativeKitSim;
 
 /** Owns one body handle. The body remains bound to its scene node. */
 class Body implements std.Disposable {
-  final world:SimWorld;
-  final value:nksim_body;
   var disposed:Bool = false;
 
-  @:allow(nativekit.sim.SimWorld) private function new(world:SimWorld, value:nksim_body) {
-    this.world = world;
-    this.value = value;
-  }
+  @:allow(nativekit.sim.SimWorld) private function new(final world:SimWorld, final value:nksim_body) {}
 
   public function nativeHandle():nksim_body {
     ensureLive();
@@ -21,9 +16,9 @@ class Body implements std.Disposable {
 
   public function state():BodyState {
     ensureLive();
-    var state = new nksim_body_state();
+    final state = new nksim_body_state();
     state.set_struct_size(nksim_body_state.byteSize());
-    var result = NativeKitSim.nksim_body_get_state(world.nativeHandle(), value, state);
+    final result = NativeKitSim.nksim_body_get_state(world.nativeHandle(), value, state);
     SimWorld.check(result.status, "body.state");
     return BodyState.fromNative(state);
   }

@@ -6,23 +6,12 @@ import robotkit.model.RobotModel;
 
 /** A named pose from robotkit_mjcf_import's poses.json: an MJCF keyframe. */
 class Pose {
-  public final name:String;
-  public final rootPosition:Array<Float>;
-  public final rootRotation:Array<Float>;
-  final joints:Map<String, Float>;
-  final actuatorTargets:Map<String, Float>;
 
-  public function new(name:String,
-      rootPosition:Array<Float>,
-      rootRotation:Array<Float>,
-      joints:Map<String, Float>,
-      actuatorTargets:Map<String, Float>) {
-    this.name = name;
-    this.rootPosition = rootPosition;
-    this.rootRotation = rootRotation;
-    this.joints = joints;
-    this.actuatorTargets = actuatorTargets;
-  }
+  public function new(public final name:String,
+      public final rootPosition:Array<Float>,
+      public final rootRotation:Array<Float>,
+      final joints:Map<String, Float>,
+      final actuatorTargets:Map<String, Float>) {}
 
   /** Joint positions in model joint order; joints the pose omits stay at zero. */
   public function jointPositions(model:RobotModel):Array<Float> return [for (joint in model.joints)
@@ -33,13 +22,13 @@ class Pose {
     ? actuatorTargets.get(actuatorId) : 0.0;
 
   public static function load(path:String, name:String):Pose {
-    var root = JsonText.parse(FileAccess.readText(path), path).asObject();
-    var poses = root?.array("poses");
+    final root = JsonText.parse(FileAccess.readText(path), path).asObject();
+    final poses = root?.array("poses");
     if (poses == null) throw 'no poses array in $path';
     for (rawPose in poses) {
-      var pose = rawPose.asObject();
+      final pose = rawPose.asObject();
       if (pose == null || pose.string("name") != name) continue;
-      return new Pose(name,
+      return Pose(name,
         floats(pose.field("rootPosition")),
         floats(pose.field("rootRotation")),
         values(pose.field("joints")),
@@ -49,21 +38,21 @@ class Pose {
   }
 
   static function floats(value:Null<std.json.JsonValue>):Array<Float> {
-    var items = value?.asList();
+    final items = value?.asList();
     if (items == null) return [];
     return [for (item in items) {
-      var n = item.asNumber();
+      final n = item.asNumber();
       if (n == null) throw "expected number in pose";
       n;
     }];
   }
 
   static function values(value:Null<std.json.JsonValue>):Map<String, Float> {
-    var result = new Map<String, Float>();
-    var obj = value?.asObject();
+    final result = Map<String, Float>();
+    final obj = value?.asObject();
     if (obj != null) {
       for (entry in obj) {
-        var n = entry.value.asNumber();
+        final n = entry.value.asNumber();
         if (n == null) throw 'expected number for ${entry.name}';
         result.set(entry.name, n);
       }

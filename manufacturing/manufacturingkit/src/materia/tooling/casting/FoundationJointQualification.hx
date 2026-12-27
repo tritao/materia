@@ -11,12 +11,13 @@ import materia.tooling.ToolingValidation.ToolingReadiness;
  */
 class FoundationJointQualification {
   public static function missingSource(input:CastingToolingInput):Null<ToolingValidation> {
-    var missing:Array<String> = [], context = input.interfaceContext;
+    final missing:Array<String> = [];
+    final context = input.interfaceContext;
     for (insert in input.inserts) {
       if (insert.role == materia.casting.InsertSpec.InsertRole.ColumnMount) {
         var found = false;
         if (context != null) {
-          var bindings = context.inserts.filter(binding -> binding.id == insert.id);
+          final bindings = context.inserts.filter(binding -> binding.id == insert.id);
           if (bindings.length
             == 1) {
             for (instance in context.foundationJoints) {
@@ -41,7 +42,8 @@ class FoundationJointQualification {
   }
   public static function analyze(input:CastingToolingInput,
       processes:Array<CastingMoldPlan.FoundationJointProcess>):Array<ToolingValidation> {
-    var context = input.interfaceContext, result:Array<ToolingValidation> = [];
+    final context = input.interfaceContext;
+    final result:Array<ToolingValidation> = [];
     for (process in processes) {
       if (context == null || context.foundationJoints.count(j -> j.id
         == process.jointId) != 1) {
@@ -50,11 +52,11 @@ class FoundationJointQualification {
     }
     if (context == null) return result;
     for (instance in context.foundationJoints) {
-      var prefix = "tooling.foundation-joint."
-        + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex(),
-        ids = [input.id];
+      final prefix = "tooling.foundation-joint."
+        + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex();
+      final ids = [input.id];
       for (finding in FoundationJointAnalysis.check(context.jointSources, instance.joint)) {
-        var status = finding.passed ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail;
+        final status = finding.passed ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail;
         result.push({
           rule: prefix + "." + finding.code + "." + finding.subject,
           affectedIds: ids.copy(),
@@ -73,7 +75,7 @@ class FoundationJointQualification {
           + ": finite joint contact, jack restraint and the complete anchor/grout stack are not geometrically qualified.",
         evidence: []
       });
-      var choices = processes.filter(process -> process.jointId == instance.id);
+      final choices = processes.filter(process -> process.jointId == instance.id);
       result.push(ToolingReadiness.pending(prefix + ".process",
         ids,
         instance.id + ": " + (choices.length
@@ -84,7 +86,8 @@ class FoundationJointQualification {
     return result;
   }
   public static function source(input:CastingToolingInput):Array<ToolingValidation> {
-    var result = analyze(input, []), missing = missingSource(input);
+    final result = analyze(input, []);
+    final missing = missingSource(input);
     if (missing != null) result.push(missing);
     result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;
@@ -92,10 +95,11 @@ class FoundationJointQualification {
   public static function validate(input:CastingToolingInput,
       processes:Array<CastingMoldPlan.FoundationJointProcess>,
       actual:Array<ToolingValidation>):Void {
-    var expected = analyze(input, processes), missing = missingSource(input);
+    final expected = analyze(input, processes);
+    final missing = missingSource(input);
     if (missing != null) expected.push(missing);
     expected.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
-    var stored = actual.filter(check -> check.rule.startsWith("tooling.foundation-joint."));
+    final stored = actual.filter(check -> check.rule.startsWith("tooling.foundation-joint."));
     stored.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     if (materia.tooling.ToolingCodec.canonical(expected) != materia.tooling.ToolingCodec.canonical(stored)) {
       throw "Foundation joint validation differs from source and process choices";

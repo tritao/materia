@@ -15,36 +15,38 @@ class HgFamilyChecks {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var rows:Array<std.json.JsonValue> = [], assembly = new MachineAssembly();
+    final rows:Array<std.json.JsonValue> = [];
+    final assembly = MachineAssembly();
     for (size in [15, 20, 25, 30, 35, 45]) {
-      var model = "HGR" + size + "R",
-        rail = LinearRail.metric("HGH" + size + "CA", 237, LinearRail.MEASURED),
-        part = rail.geometry();
+      final model = "HGR" + size + "R";
+      final rail = LinearRail.metric("HGH" + size + "CA", 237, LinearRail.MEASURED);
+      final part = rail.geometry();
       check(part.solidCount() == 1 && part.volume() > 0, "Solid rail " + model);
-      var reference = new Part(LinearRailBlock.supplierCad(model)),
-        lo = HgReferenceData.low(model),
-        hi = HgReferenceData.high(model);
+      final reference = Part(LinearRailBlock.supplierCad(model));
+      final lo = HgReferenceData.low(model);
+      final hi = HgReferenceData.high(model);
       // Reference holes are symmetric; regenerate at exactly the reference positions for equivalence.
-      var referenceLength = hi[2] - lo[2],
-        shortRail = LinearRail.metric("HGH" + size + "CA",
-          referenceLength,
-          LinearRail.MEASURED);
+      final referenceLength = hi[2] - lo[2];
+      final shortRail = LinearRail.metric("HGH" + size + "CA",
+        referenceLength,
+        LinearRail.MEASURED);
       shortRail.holePositions.truncate(0);
-      var pitch = shortRail.spec.railHolePitch,
-        first = referenceLength / 2 - Math.floor(referenceLength / 2 / pitch) * pitch;
+      final pitch = shortRail.spec.railHolePitch;
+      final first = referenceLength / 2 - Math.floor(referenceLength / 2 / pitch) * pitch;
       for (i in 0...(referenceLength / pitch).toInt() + 1) {
         if (first + i * pitch
           < referenceLength) {
           shortRail.holePositions.push(first + i * pitch);
         }
       }
-      var generated = shortRail.geometry(), translated = reference.translated(new Vector(0, 0, -lo[2]));
+      final generated = shortRail.geometry();
+      final translated = reference.translated(Vector(0, 0, -lo[2]));
       reference.close();
-      var missing = translated.subtract(generated),
-        extra = generated.subtract(translated),
-        difference = missing.volume() + extra.volume();
+      final missing = translated.subtract(generated);
+      final extra = generated.subtract(translated);
+      final difference = missing.volume() + extra.volume();
       // HGR20 supplier STEP d6 vs table d6.1: documented discrepancy, not geometry scaling.
-      var expected = size
+      final expected = size
         == 20 ? shortRail.holePositions.length * Math.PI * (6.1 * 6.1 - 6 * 6) / 4 * (17.5 - 8.5) : 0.0;
       check(Math.abs(difference - expected) < 0.05, "Rail source equivalence " + model + ": " + difference);
       missing.close();
@@ -52,41 +54,41 @@ class HgFamilyChecks {
       translated.close();
       generated.close();
       for (z in rail.holePositions) {
-        var tool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(0, 0, z), Vector.Y(),
-          rail.spec.railBore.through / 2 - 0.02, -rail.spec.railHeight - 1, 1)),
-          common = part.intersect(tool);
+        final tool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(Vector(0, 0, z), Vector.Y(),
+          rail.spec.railBore.through / 2 - 0.02, -rail.spec.railHeight - 1, 1));
+        final common = part.intersect(tool);
         check(common.volume() < 0.001, "Rail drill axes " + model);
         common.close();
         tool.close();
       }
       assembly.addComponent(model, rail, F.translation((size - 15) * 15, 0, 0));
       for (prefix in ["HGH", "HGW"]) {
-        var name = prefix + size + (prefix == "HGH" ? "CA" : "CC"),
-          block = LinearRailBlock.metric(name,
-            LinearRailBlock.SUPPLIER),
-          body = block.geometry();
+        final name = prefix + size + (prefix == "HGH" ? "CA" : "CC");
+        final block = LinearRailBlock.metric(name,
+          LinearRailBlock.SUPPLIER);
+        final body = block.geometry();
         check(body.volume() > 0, "Detailed block " + name);
-        var position = prefix == "HGH" ? 60.0 : 160.0,
-          posed = body.translated(new Vector(0,
-            0, position)),
-          common = part.intersect(posed),
-          overlap = common.volume();
+        final position = prefix == "HGH" ? 60.0 : 160.0;
+        final posed = body.translated(Vector(0,
+          0, position));
+        final common = part.intersect(posed);
+        final overlap = common.volume();
         check(overlap < 0.01, "Matching running section " + name + ": " + overlap);
         common.close();
         posed.close();
         for (c in block.connectors()) {
           if (c.name.startsWith("mount")) {
-            var top = block.spec.blockHeight - block.spec.railHeight;
+            final top = block.spec.blockHeight - block.spec.railHeight;
             // Probe the centre of each tapped hole, with positive material control alongside it.
-            var bore = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0,
-              c.frame.z), Vector.Y(), 0.8, top - 2, top + 1)),
-              hit = body.intersect(bore);
+            final bore = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(Vector(c.frame.x, 0,
+              c.frame.z), Vector.Y(), 0.8, top - 2, top + 1));
+            final hit = body.intersect(bore);
             check(hit.volume() < 0.001, "Mount axis " + name + " " + c.name);
             hit.close();
             bore.close();
-            var wall = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x
-              + (c.frame.x > 0 ? -8 : 8), 0, c.frame.z), Vector.Y(), 1, top - 2, top - 0.5)),
-              solid = body.intersect(wall);
+            final wall = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(Vector(c.frame.x
+              + (c.frame.x > 0 ? -8 : 8), 0, c.frame.z), Vector.Y(), 1, top - 2, top - 0.5));
+            final solid = body.intersect(wall);
             check(solid.volume() > 0.1, "Mount material control " + name);
             solid.close();
             wall.close();
@@ -105,7 +107,7 @@ class HgFamilyChecks {
       rows.push(materia.project.CanonicalJson.toJsonValue({model: model, referenceDifferenceMm3: difference}));
       part.close();
     }
-    var output = std.process.Environment.variable("MATERIA_ROOT") + "/build/suppliers/vallder/hg-reference/";
+    final output = std.process.Environment.variable("MATERIA_ROOT") + "/build/suppliers/vallder/hg-reference/";
     std.fs.Files.writeText(output + "family-checks.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({checks: checks, models: rows}), "  ")).unwrap();
     std.fs.Files.write(output + "family.mtrg",

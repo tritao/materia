@@ -20,7 +20,7 @@ class WireSet {
     if (offsets.length == 0) throw "Wire set needs a base wire";
     values = offsets.copy();
     for (i in 0...values.length) {
-      var point = values[i];
+      final point = values[i];
       if (!Math.isFinite(point.x) || !Math.isFinite(point.y) || !Math.isFinite(point.z) || Math.abs(point.z) > 1e-12)
         throw "Wire set offsets must be finite and transverse to the wire";
       if (i == 0 && Math.sqrt(point.x * point.x + point.y * point.y) > 1e-12)
@@ -31,5 +31,5 @@ class WireSet {
     }
   }
 
-  public static function single():WireSet return new WireSet([new Vec3(0, 0, 0)]);
+  public static function single():WireSet return WireSet([Vec3(0, 0, 0)]);
 }

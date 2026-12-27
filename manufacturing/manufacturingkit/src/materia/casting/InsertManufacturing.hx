@@ -56,32 +56,33 @@ class InsertManufacturingCodec {
   };
 
   public static function snapshot(raw:std.json.JsonValue):InsertManufacturing {
-    var obj = CastingRecordCodec.requireObject(raw, "insert manufacturing");
+    final obj = CastingRecordCodec.requireObject(raw, "insert manufacturing");
     CastingRecordCodec.jsonFields(obj,
       ["material", "blank", "holeRoutes", "mountingRequirements", "inspections", "processReference"]);
-    var blankRaw = CastingRecordCodec.requireFieldObject(obj, "blank", "insert blank");
-    var blank:InsertBlank = switch CastingRecordCodec.jsonString(blankRaw, "kind") {
+    final blankRaw = CastingRecordCodec.requireFieldObject(obj, "blank", "insert blank");
+    final blank:InsertBlank = switch CastingRecordCodec.jsonString(blankRaw, "kind") {
       case "unselected":
         CastingRecordCodec.jsonFields(blankRaw, ["kind"]);
         Unselected;
       case "stock":
         CastingRecordCodec.jsonFields(blankRaw, ["kind", "reference", "solid", "partToStock"]);
-        var solidRaw = CastingRecordCodec.jsonField(blankRaw, "solid");
+        final solidRaw = CastingRecordCodec.jsonField(blankRaw, "solid");
         Stock(text(blankRaw, "reference"),
           CastingSolid.CastingSolidCodec.snapshot(solidRaw ?? std.json.JsonValue.Null),
           CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(blankRaw, "partToStock")));
       default:
         throw "Unknown insert blank kind";
     };
-    var routes:Array<{holeId:String, route:InsertHoleRoute}> = [], seen:Map<String, Bool> = [];
+    final routes:Array<{holeId:String, route:InsertHoleRoute}> = [];
+    final seen:Map<String, Bool> = [];
     for (rowValue in limited(obj, "holeRoutes")) {
-      var row = CastingRecordCodec.requireObject(rowValue, "insert manufacturing hole route");
+      final row = CastingRecordCodec.requireObject(rowValue, "insert manufacturing hole route");
       CastingRecordCodec.jsonFields(row, ["holeId", "route"]);
-      var id = CastingRecordCodec.jsonString(row, "holeId");
+      final id = CastingRecordCodec.jsonString(row, "holeId");
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate insert manufacturing hole route: " + id;
       seen.set(id, true);
-      var route:InsertHoleRoute = switch CastingRecordCodec.jsonString(row, "route") {
+      final route:InsertHoleRoute = switch CastingRecordCodec.jsonString(row, "route") {
         case "before-casting":
           InsertHoleRoute.BeforeCasting;
         case "transfer-after-casting":
@@ -92,11 +93,12 @@ class InsertManufacturingCodec {
       routes.push({holeId: id, route: route});
     }
     routes.sort((a, b) -> std.Comparison.compare(a.holeId, b.holeId));
-    var inspections:Array<InsertInspection> = [], keys:Map<String, Bool> = [];
+    final inspections:Array<InsertInspection> = [];
+    final keys:Map<String, Bool> = [];
     for (rowValue in limited(obj, "inspections")) {
-      var row = CastingRecordCodec.requireObject(rowValue, "insert inspection");
-      var kind = CastingRecordCodec.jsonString(row, "kind");
-      var inspection:InsertInspection = switch kind {
+      final row = CastingRecordCodec.requireObject(rowValue, "insert inspection");
+      final kind = CastingRecordCodec.jsonString(row, "kind");
+      final inspection:InsertInspection = switch kind {
         case "material-identity":
           CastingRecordCodec.jsonFields(row, ["kind"]);
           MaterialIdentity;
@@ -118,19 +120,19 @@ class InsertManufacturingCodec {
         default:
           throw "Unknown insert inspection kind";
       };
-      var key = inspectionKey(inspection);
+      final key = inspectionKey(inspection);
       if (keys.exists(key)) throw "Duplicate insert manufacturing inspection: " + key;
       keys.set(key, true);
       inspections.push(inspection);
     }
     inspections.sort((a, b) -> std.Comparison.compare(inspectionKey(a), inspectionKey(b)));
-    var refRaw = CastingRecordCodec.jsonField(obj, "processReference");
-    var reference = CastingInput.CastingInputs.text(refRaw ?? std.json.JsonValue.Null);
+    final refRaw = CastingRecordCodec.jsonField(obj, "processReference");
+    final reference = CastingInput.CastingInputs.text(refRaw ?? std.json.JsonValue.Null);
     if (reference is Known(value)) {
       validText(value);
     }
-    var materialRaw = CastingRecordCodec.jsonField(obj, "material");
-    var reqRaw = CastingRecordCodec.jsonField(obj, "mountingRequirements");
+    final materialRaw = CastingRecordCodec.jsonField(obj, "material");
+    final reqRaw = CastingRecordCodec.jsonField(obj, "mountingRequirements");
     return {
       material: InsertMaterial.InsertMaterials.snapshot(materialRaw ?? std.json.JsonValue.Null),
       blank: blank,
@@ -148,7 +150,7 @@ class InsertManufacturingCodec {
       || plan.holeRoutes == null || plan.mountingRequirements == null) {
       throw "Invalid insert manufacturing lists";
     }
-    var copy = snapshot(materia.project.CanonicalJson.toJsonValue({
+    final copy = snapshot(materia.project.CanonicalJson.toJsonValue({
       material: plan.material,
       blank: blankRecord(plan.blank),
       holeRoutes: plan.holeRoutes,
@@ -169,10 +171,11 @@ class InsertManufacturingCodec {
   public static function references(plan:InsertManufacturing,
       holes:Array<InsertHole>,
       interfaces:Array<InterfaceRequirement>):Void {
-    var holeIds = [for (hole in holes) hole.id], interfaceIds = [for (requirement in interfaces) requirement.id];
+    final holeIds = [for (hole in holes) hole.id];
+    final interfaceIds = [for (requirement in interfaces) requirement.id];
     InsertMountHoleRequirement.InsertMountHoleRequirements.references(plan.mountingRequirements, holes);
     for (requirement in plan.mountingRequirements) {
-      var expected:Null<InsertHoleRoute> = switch HoleClearanceBudget.HoleClearanceBudgets.choose(requirement.budget,
+      final expected:Null<InsertHoleRoute> = switch HoleClearanceBudget.HoleClearanceBudgets.choose(requirement.budget,
         requirement.permittedRoutes) {
           case UsePreCast(_):
             InsertHoleRoute.BeforeCasting;
@@ -181,7 +184,7 @@ class InsertManufacturingCodec {
           case AwaitInputs(_), ChangeDesign(_):
             null;
         };
-      var choices = plan.holeRoutes.filter(choice -> choice.holeId == requirement.holeId);
+      final choices = plan.holeRoutes.filter(choice -> choice.holeId == requirement.holeId);
       if (expected == null ? choices.length != 0 : choices.length != 1 || choices[0].route
         != expected) {
         throw "Manufacturing hole route differs from clearance budget: " + requirement.holeId;
@@ -201,7 +204,7 @@ class InsertManufacturingCodec {
           }
         case FaceFlatness(id, _):
           if (!interfaceIds.contains(id)) throw "Inspection names unknown source interface: " + id;
-          var requirement = interfaces.filter(requirement -> requirement.id == id)[0];
+          final requirement = interfaces.filter(requirement -> requirement.id == id)[0];
           if (requirement.geometry is Line(_)) {
             throw "Flatness inspection requires a plane: " + id;
           }
@@ -255,17 +258,17 @@ class InsertManufacturingCodec {
       "face-flatness/" + id;
   };
   static function identifier(obj:std.json.JsonObject, field:String):String {
-    var id = CastingRecordCodec.jsonString(obj, field);
+    final id = CastingRecordCodec.jsonString(obj, field);
     CastingFeatureCodec.identifier(id);
     return id;
   }
   static function tolerance(obj:std.json.JsonObject):Float {
-    var value = CastingRecordCodec.jsonNumber(obj, "toleranceMm");
+    final value = CastingRecordCodec.jsonNumber(obj, "toleranceMm");
     if (value <= 0) throw "Insert inspection tolerance must be positive";
     return value;
   }
   static function limited(obj:std.json.JsonObject, field:String):Array<std.json.JsonValue> {
-    var rows = CastingRecordCodec.jsonArray(obj, field);
+    final rows = CastingRecordCodec.jsonArray(obj, field);
     if (rows.length > 512) throw "Too many insert manufacturing records: " + field;
     return rows;
   }
@@ -276,7 +279,7 @@ class InsertManufacturingCodec {
     }
   }
   static function text(obj:std.json.JsonObject, field:String):String {
-    var value = CastingRecordCodec.jsonString(obj, field);
+    final value = CastingRecordCodec.jsonString(obj, field);
     validText(value);
     return value;
   }

@@ -17,13 +17,9 @@ import spatialkit.Transform3;
  * following check with it.
  */
 class ReachabilityResult {
-  public final reachableFraction:Float;
-  public final firstFailureIndex:Int;
   public final finalQ:Array<Float>;
 
-  public function new(reachableFraction:Float, firstFailureIndex:Int, finalQ:Array<Float>) {
-    this.reachableFraction = reachableFraction;
-    this.firstFailureIndex = firstFailureIndex;
+  public function new(public final reachableFraction:Float, public final firstFailureIndex:Int, finalQ:Array<Float>) {
     this.finalQ = finalQ.copy();
   }
 
@@ -52,7 +48,7 @@ class ReachabilityChecker {
       orientationTolerance:Float = 1e-3,
       maxIterations:Int = 100,
       damping:Float = 0.02):IKResult {
-    var options = new IkOptions(positionTolerance, orientationTolerance, maxIterations, damping);
+    final options = IkOptions(positionTolerance, orientationTolerance, maxIterations, damping);
     options.method = IkMethod.Reaching;
     return manipulator.solve(target, seed, options);
   }
@@ -84,10 +80,10 @@ class ReachabilityChecker {
     var reachableCount = 0;
     var firstFailure = -1;
     for (index in 0...toolpath.points.length) {
-      var point = toolpath.points[index];
-      var target = base_T_work.compose(point.work_T_tcp);
+      final point = toolpath.points[index];
+      final target = base_T_work.compose(point.work_T_tcp);
       // The first point is the approach from the seed posture; the following ones continue from the previous solution.
-      var ik = index == 0 ? solveApproach(manipulator,
+      final ik = index == 0 ? solveApproach(manipulator,
         target,
         seedQ,
         positionTolerance,
@@ -95,9 +91,9 @@ class ReachabilityChecker {
         maxIterations,
         damping) : manipulator.solve(target,
         seedQ,
-        new IkOptions(positionTolerance, orientationTolerance, maxIterations, damping));
+        IkOptions(positionTolerance, orientationTolerance, maxIterations, damping));
       lastQ = ik.q;
-      var clear = ik.converged && (toolClearance == null
+      final clear = ik.converged && (toolClearance == null
         || (reachableCount == 0 && !checkApproach ? toolClearance.violation(ik.q) == null : toolClearance.sweep(seedQ,
         ik.q,
         false,
@@ -107,8 +103,8 @@ class ReachabilityChecker {
         seedQ = ik.q;
       } else if (firstFailure < 0) firstFailure = index;
     }
-    var total = toolpath.points.length;
-    var fraction = total == 0 ? 1.0 : reachableCount / total;
-    return new ReachabilityResult(fraction, firstFailure, lastQ);
+    final total = toolpath.points.length;
+    final fraction = total == 0 ? 1.0 : reachableCount / total;
+    return ReachabilityResult(fraction, firstFailure, lastQ);
   }
 }

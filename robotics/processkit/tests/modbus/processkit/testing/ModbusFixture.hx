@@ -11,32 +11,25 @@ import processkit.modbus.ModbusWelderMap;
 /** Start each scenario with live outputs so the welder must actively clear them on startup. */
 class ModbusFixture {
   public var stage:String = "writes";
-  public final runtime:Runtime;
-  public final client:ModbusTcpClient;
-  public final fake:FakeModbusServer;
 
-  function new(runtime:Runtime, client:ModbusTcpClient, fake:FakeModbusServer) {
-    this.runtime = runtime;
-    this.client = client;
-    this.fake = fake;
-  }
+  function new(public final runtime:Runtime, public final client:ModbusTcpClient, public final fake:FakeModbusServer) {}
 
   public static function run(port:Int, scenario:(ModbusFixture) -> Void):Void {
-    var runtime = Runtime.start();
-    var listener = TransportInterop.listen(port);
-    var accepted:Array<TransportHandle> = [];
-    var subscription = runtime.events.listen((event:PlatformEvent) -> {
+    final runtime = Runtime.start();
+    final listener = TransportInterop.listen(port);
+    final accepted:Array<TransportHandle> = [];
+    final subscription = runtime.events.listen((event:PlatformEvent) -> {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue
             == listener.borrow().rawValue) {
-            accepted.push(new TransportHandle(data.getInt32(4)));
+            accepted.push(TransportHandle(data.getInt32(4)));
           }
         case _:
           return;
       }
     });
-    var client = new ModbusTcpClient("127.0.0.1", port, 1, 0.3);
+    final client = ModbusTcpClient("127.0.0.1", port, 1, 0.3);
     var deadline = std.time.Clock.unixTime() + 2.0;
     while (accepted.length == 0 && std.time.Clock.unixTime() < deadline) {
       runtime.events.poll();
@@ -49,25 +42,25 @@ class ModbusFixture {
       runtime.dispose();
       throw "Modbus fake accept timed out";
     }
-    var map = new ModbusWelderMap(1,
+    final map = ModbusWelderMap(1,
       100,
       1,
-      new ModbusRegister(101, 0.01),
-      new ModbusRegister(102, 0.01),
+      ModbusRegister(101, 0.01),
+      ModbusRegister(102, 0.01),
       200,
       1,
       2,
       4,
-      new ModbusRegister(201, 0.1),
-      new ModbusRegister(202, 0.01),
-      new ModbusRegister(203),
+      ModbusRegister(201, 0.1),
+      ModbusRegister(202, 0.01),
+      ModbusRegister(203),
       103,
       1000);
-    var fake = new FakeModbusServer(map, accepted[0]);
+    final fake = FakeModbusServer(map, accepted[0]);
     var failure:Null<String> = null;
-    var fixture = new ModbusFixture(runtime, client, fake);
+    final fixture = ModbusFixture(runtime, client, fake);
     try {
-      var done:Array<Int> = [];
+      final done:Array<Int> = [];
       client.write(map.leaseAddress, map.leaseMs, () -> done.push(1));
       client.write(map.wire.address, map.wire.encode(8), () -> done.push(2));
       client.write(map.voltage.address, map.voltage.encode(24), () -> done.push(3));
@@ -86,7 +79,7 @@ class ModbusFixture {
       if (fake.register(map.voltage.address) != 2400) throw "Modbus voltage scale failed";
       fixture.stage = "feedback";
       fake.setRegister(map.statusAddress, map.establishedMask | map.faultMask);
-      var feedback:Array<Int> = [];
+      final feedback:Array<Int> = [];
       client.read(map.statusAddress, 1, (values:Array<Int>) -> feedback.push(values[0]));
       deadline = std.time.Clock.unixTime() + 2.0;
       while (feedback.length == 0 && std.time.Clock.unixTime() < deadline) {

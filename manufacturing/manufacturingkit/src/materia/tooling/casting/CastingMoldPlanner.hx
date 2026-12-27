@@ -27,16 +27,16 @@ typedef CastingMoldAssessment = {
 @:allow(materia.tooling.casting) class CastingMoldPlanner {
   /** Construction identity includes the source and its declared or recipe-derived choices. */
   public static function fingerprint(plan:CastingMoldPlan):String {
-    var recipe = plan.document.recipe;
-    var choices:std.json.JsonValue = switch plan.construction {
+    final recipe = plan.document.recipe;
+    final choices:std.json.JsonValue = switch plan.construction {
       case SharedBridges:
         MoldOptions.record(plan.options);
       case SinglePocket:
         std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("mode", std.json.JsonValue.Text("auto")),
-          new std.json.JsonField("embedDepth", std.json.JsonValue.Number(recipe.panel.measuredThickness / 3)),
-          new std.json.JsonField("fitClearance", std.json.JsonValue.Number(recipe.jointClearance)),
-          new std.json.JsonField("adhesiveThickness", std.json.JsonValue.Number(recipe.adhesiveLineThickness))
+          std.json.JsonField("mode", std.json.JsonValue.Text("auto")),
+          std.json.JsonField("embedDepth", std.json.JsonValue.Number(recipe.panel.measuredThickness / 3)),
+          std.json.JsonField("fitClearance", std.json.JsonValue.Number(recipe.jointClearance)),
+          std.json.JsonField("adhesiveThickness", std.json.JsonValue.Number(recipe.adhesiveLineThickness))
         ]));
     };
     return ToolingCodec.digest({
@@ -69,13 +69,14 @@ typedef CastingMoldAssessment = {
     return CastingMoldSupport.featureBox(d, f);
 
   public static function assess(document:ToolingDocument, authored:CastingMoldOptions):CastingMoldAssessment {
-    var d = ToolingCodec.copy(document), options = MoldOptions.copy(authored);
+    final d = ToolingCodec.copy(document);
+    final options = MoldOptions.copy(authored);
     var checks = sourceSupport(d.input);
     // Hardware qualifications affect readiness, not whether the source cavity
     // can be panelled. Exact hardware is realized and checked by the CAD bridge.
     var unsupported = checks.filter(check -> check.rule.startsWith("tooling.feature.box-geometry")
       && check.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported);
-    var regionTooling = unsupported.length > 0 && CastingMoldSupport.canPlanRegions(d);
+    final regionTooling = unsupported.length > 0 && CastingMoldSupport.canPlanRegions(d);
     if (regionTooling) {
       checks = checks.filter(check -> !unsupported.contains(check));
       checks.push(materia.tooling.process.FillAnalysis.check("tooling.feature.box-geometry",
@@ -86,7 +87,7 @@ typedef CastingMoldAssessment = {
       unsupported = [];
     }
     if (unsupported.length > 0) {
-      var changes:Array<DesignChangeRequest> =
+      final changes:Array<DesignChangeRequest> =
         [for (check in unsupported) if (d.input.features.any(feature -> check.affectedIds.contains(feature.id))) {
           id: materia.tooling.ToolingIds.derive("geometry-", check.affectedIds.join("-")),
           kind: DesignChangeKind.ReleaseAlternative, sourceIds: check.affectedIds.copy(), reason: check.message
@@ -106,7 +107,7 @@ typedef CastingMoldAssessment = {
         fabrication: materia.tooling.ToolingValidation.ToolingReadiness.evaluate(checks)
       };
     }
-    var result = CastingMoldAssembly.build(d, options, checks);
+    final result = CastingMoldAssembly.build(d, options, checks);
     return {
       sourceFingerprint: result.sourceFingerprint,
       plan: result,
@@ -117,8 +118,8 @@ typedef CastingMoldAssessment = {
   }
 
   public static function plan(document:ToolingDocument, authored:CastingMoldOptions):CastingMoldPlan {
-    var assessment = assess(document, authored);
-    var plan = assessment.plan;
+    final assessment = assess(document, authored);
+    final plan = assessment.plan;
     if (plan == null) throw [for (check in assessment.validation) check.message].join("\n");
     return plan;
   }

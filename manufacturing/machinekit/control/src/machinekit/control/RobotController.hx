@@ -7,7 +7,7 @@ import materia.project.CabinetKind;
 
 /** Robot cabinet with one drive reference per axis and separately wired digital I/O. */
 class RobotController extends ControllerCabinet {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public function new(axes:Int = 6,
       inputs:Int = 16,
@@ -17,21 +17,21 @@ class RobotController extends ControllerCabinet {
       analogOutputs:Int = 0) super(CabinetKind.Robot, axes, inputs, outputs, valves, analogInputs, analogOutputs);
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.control.robot-controller", [
+    return recipe.get(() -> ComponentType("machinekit.control.robot-controller", [
       ComponentRecipeSupport.count("axes", 6),
       ComponentRecipeSupport.count("inputs", 16),
       ComponentRecipeSupport.count("outputs", 16),
       ComponentRecipeSupport.count("valves", 4),
       ComponentRecipeSupport.count("analogInputs", 0),
       ComponentRecipeSupport.count("analogOutputs", 0)
-    ], v -> new RobotController(v.integer("axes"),
+    ], v -> RobotController(v.integer("axes"),
       v.integer("inputs"),
       v.integer("outputs"),
       v.integer("valves"),
       v.integer("analogInputs"),
       v.integer("analogOutputs")))
       .numbered(v -> {
-        var analog = v.integer("analogInputs") + v.integer("analogOutputs") > 0
+        final analog = v.integer("analogInputs") + v.integer("analogOutputs") > 0
           ? '-A${v.integer("analogInputs")}-${v.integer("analogOutputs")}' : "";
         return 'ROBOT-CTRL-ASSUMED-${v.integer("axes")}A-${v.integer("inputs")}I-${v.integer("outputs")}O-${v.integer("valves")}V$analog';
       })
@@ -40,7 +40,7 @@ class RobotController extends ControllerCabinet {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setInteger("axes",
+  override public function values():ComponentValues return ComponentValues().setInteger("axes",
     axes).setInteger("inputs",
     inputs).setInteger("outputs",
     outputs).setInteger("valves",

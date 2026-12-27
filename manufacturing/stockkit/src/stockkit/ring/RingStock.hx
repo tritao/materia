@@ -7,16 +7,11 @@ import stockkit.StockMesh;
 /** Circumferential stock for gear cutting. Millimetres, radians; unlike Cartesian Stock's metres.
     Exact angular interval endpoints at cell-centred (r,z) samples. No angle raster. */
 class RingStock implements gearkit.GearRings implements std.Disposable {
-  public final grid:RingGrid;
-  final owner:Ownedsk_ring_stock_handle;
   var disposed = false;
-  function new(grid:RingGrid, owner:Ownedsk_ring_stock_handle) {
-    this.grid = grid;
-    this.owner = owner;
-  }
+  function new(public final grid:RingGrid, final owner:Ownedsk_ring_stock_handle) {}
 
   public static function annulus(grid:RingGrid):RingStock {
-    var g = new sk_ring_grid();
+    final g = new sk_ring_grid();
     g.set_struct_size(sk_ring_grid.byteSize());
     g.set_radial_count(grid.radialCount);
     g.set_axial_count(grid.axialCount);
@@ -24,9 +19,9 @@ class RingStock implements gearkit.GearRings implements std.Disposable {
     g.set_radius_max(grid.radiusMax);
     g.set_z_min(grid.zMin);
     g.set_z_max(grid.zMax);
-    var result = StockKitNative.sk_ring_stock_create(g);
+    final result = StockKitNative.sk_ring_stock_create(g);
     check(result.status, "annulus");
-    return new RingStock(grid, result.out_stock);
+    return RingStock(grid, result.out_stock);
   }
 
   /** Cylindrical tooth band plus a continuous wall. wallThickness is measured BELOW
@@ -36,15 +31,15 @@ class RingStock implements gearkit.GearRings implements std.Disposable {
       radialSpacing:Float = 0.005,
       axialSpacing:Float = 0.1):RingStock {
     if (!Math.isFinite(wallThickness) || wallThickness <= 0) throw "gear blank wall must be finite and positive";
-    var inner = spec.internal ? spec.tipRadius() : spec.rootRadius() - wallThickness;
-    var outer = spec.internal ? spec.rootRadius() + wallThickness : spec.tipRadius();
-    return annulus(new RingGrid(inner, outer, 0, spec.faceWidth, radialSpacing, axialSpacing));
+    final inner = spec.internal ? spec.tipRadius() : spec.rootRadius() - wallThickness;
+    final outer = spec.internal ? spec.rootRadius() + wallThickness : spec.tipRadius();
+    return annulus(RingGrid(inner, outer, 0, spec.faceWidth, radialSpacing, axialSpacing));
   }
 
   public function radii():Array<Float> return [for (i in 0...grid.radialCount) grid.radius(i)];
   public function axialPositions():Array<Float> return [for (i in 0...grid.axialCount) grid.z(i)];
   public function boundaries(radial:Int, axial:Int):Array<Float> {
-    var result:Array<Float> = [];
+    final result:Array<Float> = [];
     for (a in circle(radial, axial)) {
       result.push(a.lo);
       result.push(a.hi);
@@ -60,9 +55,9 @@ class RingStock implements gearkit.GearRings implements std.Disposable {
     alive();
     grid.radius(radialIndex);
     grid.z(axialIndex);
-    var result = StockKitNative.sk_ring_stock_read_circle(owner.borrow(), radialIndex, axialIndex);
+    final result = StockKitNative.sk_ring_stock_read_circle(owner.borrow(), radialIndex, axialIndex);
     check(result.status, "circle");
-    return [for (v in result.out_intervals) new RingInterval(v.get_lo(),
+    return [for (v in result.out_intervals) RingInterval(v.get_lo(),
       v.get_hi(),
       v.get_lo_gash(),
       v.get_lo_pass(),
@@ -72,14 +67,14 @@ class RingStock implements gearkit.GearRings implements std.Disposable {
   /** Entire batch is validated before native mutation; array order determines overlapping sources. */
   public function cutRegion(cuts:Array<RingCut>):Void {
     alive();
-    var native:Array<sk_ring_cut> = [];
+    final native:Array<sk_ring_cut> = [];
     for (c in cuts) {
       grid.radius(c.radialIndex);
       if (c.axialFirst >= grid.axialCount
         || c.axialCount > grid.axialCount - c.axialFirst) {
         throw "ring cut axial range is outside grid";
       }
-      var v = new sk_ring_cut();
+      final v = new sk_ring_cut();
       v.set_struct_size(sk_ring_cut.byteSize());
       v.set_radial_index(c.radialIndex);
       v.set_axial_first(c.axialFirst);
@@ -101,9 +96,9 @@ class RingStock implements gearkit.GearRings implements std.Disposable {
   }
   public function snapshot():RingSnapshot {
     alive();
-    var result = StockKitNative.sk_ring_stock_snapshot(owner.borrow());
+    final result = StockKitNative.sk_ring_stock_snapshot(owner.borrow());
     check(result.status, "snapshot");
-    return new RingSnapshot(result.out_snapshot);
+    return RingSnapshot(result.out_snapshot);
   }
   public function restore(snapshot:RingSnapshot):Void {
     alive();
@@ -111,56 +106,56 @@ class RingStock implements gearkit.GearRings implements std.Disposable {
   }
   public function bytes():Float {
     alive();
-    var result = StockKitNative.sk_ring_stock_get_info(owner.borrow());
+    final result = StockKitNative.sk_ring_stock_get_info(owner.borrow());
     check(result.status, "info");
     return std.Int64.toFloat(result.out_info.get_bytes());
   }
   public function intervalCount():Float {
     alive();
-    var result = StockKitNative.sk_ring_stock_get_info(owner.borrow());
+    final result = StockKitNative.sk_ring_stock_get_info(owner.borrow());
     check(result.status, "info");
     return std.Int64.toFloat(result.out_info.get_interval_count());
   }
   public function compareStock(target:RingStock):RingComparison {
     alive();
     target.alive();
-    var result = StockKitNative.sk_ring_stock_compare(owner.borrow(),
+    final result = StockKitNative.sk_ring_stock_compare(owner.borrow(),
       target.owner.borrow(),
       grid.radialCount * grid.axialCount);
     check(result.status, "compareStock");
-    return new RingComparison(grid,
+    return RingComparison(grid,
       [for (v in result.out_comparisons) v.get_leftover()],
       [for (v in result.out_comparisons) v.get_gouge()]);
   }
   /** Geometric comparison against the complete GearKit tooth, root and tip fillets included. */
   public function compare(target:GearSpec):RingComparison {
     alive();
-    var reference = RingGearTarget.create(grid, target);
+    final reference = RingGearTarget.create(grid, target);
     defer reference.dispose();
-    var result = compareStock(reference);
+    final result = compareStock(reference);
     return result;
   }
   /** Boundary of the piecewise-cell solid. Angular chords only affect display.
       Streams use mm; convert to metres when passing to the existing app scene. */
   public function contour(maxAngle:Float = 0.05):StockMesh {
     alive();
-    var created = StockKitNative.sk_ring_stock_contour(owner.borrow(), maxAngle);
+    final created = StockKitNative.sk_ring_stock_contour(owner.borrow(), maxAngle);
     check(created.status, "contour");
-    var mesh = created.out_mesh;
+    final mesh = created.out_mesh;
     defer mesh.close();
-    var handle = mesh.borrow();
-    var info = StockKitNative.sk_mesh_get_info(handle);
-    var positions = StockKitNative.sk_mesh_copy_positions(handle);
-    var normals = StockKitNative.sk_mesh_copy_normals(handle);
-    var indices = StockKitNative.sk_mesh_copy_indices(handle);
-    var colors = StockKitNative.sk_mesh_copy_colors(handle);
-    var sources = StockKitNative.sk_mesh_copy_triangle_sources(handle);
+    final handle = mesh.borrow();
+    final info = StockKitNative.sk_mesh_get_info(handle);
+    final positions = StockKitNative.sk_mesh_copy_positions(handle);
+    final normals = StockKitNative.sk_mesh_copy_normals(handle);
+    final indices = StockKitNative.sk_mesh_copy_indices(handle);
+    final colors = StockKitNative.sk_mesh_copy_colors(handle);
+    final sources = StockKitNative.sk_mesh_copy_triangle_sources(handle);
     for (status in [info.status,
       positions.status, normals.status, indices.status, colors.status, sources.status]) {
       check(status,
         "contour streams");
     }
-    var result = new StockMesh(info.out_info.get_vertex_count(),
+    final result = StockMesh(info.out_info.get_vertex_count(),
       info.out_info.get_triangle_count(),
       positions.output,
       normals.output,

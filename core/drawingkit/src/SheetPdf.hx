@@ -73,7 +73,7 @@ class SheetPdf {
           ? entryName.substring(0, entryName.length - 4)
           : entryName;
         final pdfBytes = buildPdf([pages[i]], pageTitle, font, compressedIcc, now);
-        entries.push(new ZipEntry(entryName, pdfBytes));
+        entries.push(ZipEntry(entryName, pdfBytes));
       }
       PdfZip.build(entries, now);
     };
@@ -153,7 +153,7 @@ class SheetPdf {
     final firstPageId = 12;
     final totalObjects = firstPageId - 1 + pages.length * 2;
 
-    final out = new BytesBuffer(16384);
+    final out = BytesBuffer(16384);
     final offsets:Array<Int> = [];
     offsets.resize(totalObjects + 1, 0);
 
@@ -182,7 +182,7 @@ class SheetPdf {
       '<< /Type /Catalog /Pages $pagesId 0 R /Metadata $metadataId 0 R /OutputIntents [ $outputIntentId 0 R ] >>');
 
     // 2: Pages
-    final kidsBuf = new StringBuilder();
+    final kidsBuf = StringBuilder();
     for (i in 0...pages.length) {
       if (i > 0) kidsBuf.append(" ");
       kidsBuf.append('${firstPageId + i * 2} 0 R');
@@ -256,7 +256,7 @@ class SheetPdf {
 
   static function renderPageStream(page:Sheet, font:PdfFont, directGids:Map<Int, Int>,
       fallbackGids:Map<Int, Int>):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     final pageH = page.height * 1.0;
 
     inline function toX(mmX:Float):Float return mmX * PT_PER_MM;
@@ -518,23 +518,23 @@ class SheetPdf {
         final r = hexByte(hex, 0);
         final g = hexByte(hex, 2);
         final b = hexByte(hex, 4);
-        if (r >= 0 && g >= 0 && b >= 0) return new RgbColor(r / 255.0, g / 255.0, b / 255.0);
+        if (r >= 0 && g >= 0 && b >= 0) return RgbColor(r / 255.0, g / 255.0, b / 255.0);
       } else if (hex.length == 3) {
         final r = hexNibble(hex.charCodeAt(0) ?? -1);
         final g = hexNibble(hex.charCodeAt(1) ?? -1);
         final b = hexNibble(hex.charCodeAt(2) ?? -1);
-        if (r >= 0 && g >= 0 && b >= 0) return new RgbColor((r * 17) / 255.0, (g * 17) / 255.0, (b * 17) / 255.0);
+        if (r >= 0 && g >= 0 && b >= 0) return RgbColor((r * 17) / 255.0, (g * 17) / 255.0, (b * 17) / 255.0);
       }
       return null;
     }
     return switch s {
-      case "black": new RgbColor(0.0, 0.0, 0.0);
-      case "white": new RgbColor(1.0, 1.0, 1.0);
-      case "red": new RgbColor(1.0, 0.0, 0.0);
-      case "green": new RgbColor(0.0, 0.50196, 0.0);
-      case "blue": new RgbColor(0.0, 0.0, 1.0);
-      case "gray" | "grey": new RgbColor(0.50196, 0.50196, 0.50196);
-      default: new RgbColor(0.0, 0.0, 0.0);
+      case "black": RgbColor(0.0, 0.0, 0.0);
+      case "white": RgbColor(1.0, 1.0, 1.0);
+      case "red": RgbColor(1.0, 0.0, 0.0);
+      case "green": RgbColor(0.0, 0.50196, 0.0);
+      case "blue": RgbColor(0.0, 0.0, 1.0);
+      case "gray" | "grey": RgbColor(0.50196, 0.50196, 0.50196);
+      default: RgbColor(0.0, 0.0, 0.0);
     };
   }
 
@@ -587,7 +587,7 @@ class SheetPdf {
       }
     }
     if (!ascii) return PdfFont.encodeUtf16BeHexString(text);
-    final out = new StringBuilder();
+    final out = StringBuilder();
     out.appendChar("(".code);
     for (cp in text.codePoints()) {
       if (cp == "\\".code || cp == "(".code || cp == ")".code) out.appendChar("\\".code);
@@ -601,7 +601,7 @@ class SheetPdf {
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;");
 
   static function buildXmpMetadata(title:String, xmpDate:String):Bytes {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     // Standard XMP packet header with UTF-8 BOM (EF BB BF).
     out.append('<?xpacket begin="');
     out.appendChar(0xFEFF);

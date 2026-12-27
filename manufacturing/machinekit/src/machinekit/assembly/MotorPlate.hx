@@ -28,26 +28,25 @@ typedef ProfilePlateMount = {
 class MotorPlate extends MachineComponent {
   public static inline final MINIMUM_ENGAGEMENT_DIAMETERS:Float = 1.3;
   public static inline final TIP_CLEARANCE:Float = 0.5;
-  public final motor:MachineComponent;
   public final flange:MotorFlange;
   final axis:AxisMotor;
-  public final thickness:Float;
   public final size:Float;
-  public final margin:Float;
   final profileMount:Null<ProfilePlateMount>;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(motor:MachineComponent, thickness:Float, margin:Float = 10, ?profileMount:ProfilePlateMount) {
+  public function new(public final motor:MachineComponent, public final thickness:Float, public final margin:Float = 10,
+      ?profileMount:ProfilePlateMount) {
     if (!Math.isFinite(thickness) || thickness <= 0
       || !Math.isFinite(margin) || margin < 0) {
       throw "Motor plate needs a positive thickness and nonnegative margin";
     }
-    var axis = AxisMotor.of(motor), flange = axis.flange;
+    final axis = AxisMotor.of(motor);
+    final flange = axis.flange;
     if (flange.thread == null && flange.screw == null && !(flange.holeDiameter
       > 0)) {
       throw 'Motor ${motor.designation} flange declares neither a thread nor clearance holes';
     }
-    var plateSize = flange.face + 2 * margin;
+    final plateSize = flange.face + 2 * margin;
     if (!Math.isFinite(plateSize)) throw "Motor plate size must be finite";
     if (profileMount != null) validateProfileMount(flange, boltRadius(flange), plateSize, profileMount);
     super(machinekit.component.PartNumbers.bounded('PLATE-${motor.designation}-${Dimension.format(thickness)}' + (margin
@@ -55,11 +54,8 @@ class MotorPlate extends MachineComponent {
       : '-${profileMount.systemId}-${profileMount.railSpacing}x${profileMount.alongPitch}-D${profileMount.holeDiameter}')),
       'Motor plate for ${motor.designation}',
       "aluminium 6061");
-    this.motor = motor;
     this.axis = axis;
     this.flange = flange;
-    this.thickness = thickness;
-    this.margin = margin;
     this.profileMount = profileMount == null ? null : {
       systemId: profileMount.systemId,
       railSpacing: profileMount.railSpacing,
@@ -67,7 +63,7 @@ class MotorPlate extends MachineComponent {
       holeDiameter: profileMount.holeDiameter
     };
     size = plateSize;
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
     addConnector("motor", Mount, AssemblyFrames.axial(0, 0, 0));
     var i = 1;
     for (point in flange.holes) addConnector('bolt${i++}', Face, AssemblyFrames.axial(point.x, point.y, thickness));
@@ -91,7 +87,7 @@ class MotorPlate extends MachineComponent {
    * Grid spacing is a nominal interface candidate, not supplier fit certification.
    */
   static function validateProfileMount(flange:MotorFlange, motorRadius:Float, size:Float, m:ProfilePlateMount):Void {
-    var pitch = switch m.systemId {
+    final pitch = switch m.systemId {
       case "TSLOT-30-SLOT8":
         30.0;
       case "TSLOT-40-SLOT8":
@@ -104,7 +100,7 @@ class MotorPlate extends MachineComponent {
       > 0.000001) {
       throw "Profile rail spacing must be a positive multiple of its grid pitch";
     }
-    var radius = m.holeDiameter / 2;
+    final radius = m.holeDiameter / 2;
     if (Math.max(m.railSpacing, m.alongPitch) / 2 + radius + 2 > size / 2 || m.alongPitch
       < m.holeDiameter + 2) {
       throw "Profile holes need 2 mm edge and inter-hole ligaments; increase plate margin";
@@ -127,7 +123,7 @@ class MotorPlate extends MachineComponent {
     }
   }
   public function profileHolePositions():Array<{x:Float, y:Float}> {
-    var m = profileMount;
+    final m = profileMount;
     if (m == null) return [];
     return [for (x in [-m.railSpacing / 2, m.railSpacing / 2]) for (y in [-m.alongPitch / 2, m.alongPitch / 2]) {
       x: x, y: y
@@ -141,9 +137,10 @@ class MotorPlate extends MachineComponent {
 
   /** The largest metric screw size a drilled flange's holes clear. */
   static function throughSize(flange:MotorFlange):String {
-    var best:Null<String> = null, bestDiameter = 0.0;
+    var best:Null<String> = null;
+    var bestDiameter = 0.0;
     for (size in SocketHeadCapScrew.catalog().designations().copy()) {
-      var spec = SocketHeadCapScrew.catalog().get(size);
+      final spec = SocketHeadCapScrew.catalog().get(size);
       if (spec.clearanceMedium <= flange.holeDiameter && spec.diameter > bestDiameter) {
         best = size;
         bestDiameter = spec.diameter;
@@ -170,7 +167,7 @@ class MotorPlate extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.assembly.motor-plate", [
+    return recipe.get(() -> ComponentType("machinekit.assembly.motor-plate", [
       P.choice("motor", motorModels(), "17HS19-1684S1"),
       P.length("thickness", 6),
       P.length("margin", 10),
@@ -193,16 +190,16 @@ class MotorPlate extends MachineComponent {
           holeDiameter: v.number("profileHoleDiameter")
         };
       }
-      return new MotorPlate(namedMotor(v.token("motor")), v.number("thickness"), v.number("margin"), mount);
+      return MotorPlate(namedMotor(v.token("motor")), v.number("thickness"), v.number("margin"), mount);
     }).numbered(v -> 'MOTOR-PLATE-${v.token("motor")}-T${Dimension.format(v.number("thickness"))}'
       + (v.token("profileSystem") == "None" ? "" : '-${v.token("profileSystem")}')));
   }
   override public function componentType():Null<ComponentType> return motorModel() != null ? recipeType() : null;
   override public function values():ComponentValues {
-    var model = motorModel();
+    final model = motorModel();
     if (model == null) throw "Custom/generic motor plate requires an explicit interface recipe";
-    var m = profileMount;
-    return new ComponentValues().setToken("motor",
+    final m = profileMount;
+    return ComponentValues().setToken("motor",
       model).setNumber("thickness", thickness).setNumber("margin", margin).setToken("profileSystem",
       m?.systemId ?? "None").setNumber("railSpacing",
       m?.railSpacing ?? 0).setNumber("alongPitch",
@@ -214,8 +211,8 @@ class MotorPlate extends MachineComponent {
   /** The motor screws into a tapped flange, by the MotorShaftBearings rule: 0.5 mm tip clearance and at least 1.3 diameters of engagement. */
   public function mountScrew():SocketHeadCapScrew {
     if (flange.thread != null) {
-      var depth:Float = flange.threadDepth ?? 0;
-      var screw = SocketHeadCapScrew.metric(flange.thread, Math.ffloor(thickness + depth - TIP_CLEARANCE));
+      final depth:Float = flange.threadDepth ?? 0;
+      final screw = SocketHeadCapScrew.metric(flange.thread, Math.ffloor(thickness + depth - TIP_CLEARANCE));
       if (screw.length - thickness
         < MINIMUM_ENGAGEMENT_DIAMETERS * screw.diameter) {
         throw "Mount screw engagement is too short";
@@ -231,12 +228,12 @@ class MotorPlate extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var plate = b.label(b.boxBetween(-size / 2, size / 2, -size / 2, size / 2, 0, thickness), "Plate");
+    final plate = b.label(b.boxBetween(-size / 2, size / 2, -size / 2, size / 2, 0, thickness), "Plate");
     if (detail == Envelope) return plate;
     var holes = [machinekit.component.MountingHoles.bore("pilot", pilotBoreDiameter(), thickness)]
       .concat(machinekit.component.MountingHoles.clearance([for (p in flange.holes) {x: p.x, y: p.y}],
       boltBoreDiameter(), thickness));
-    var m = profileMount;
+    final m = profileMount;
     if (m != null) {
       holes = holes.concat(machinekit.component.MountingHoles.clearance([for (p in profileHolePositions()) {
         x: p.x,

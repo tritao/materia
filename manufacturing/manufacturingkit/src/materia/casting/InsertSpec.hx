@@ -17,17 +17,17 @@ typedef InsertSpec = {
 /** Source and tooling use the same body and holes; document codecs own versions. */
 class InsertSpecCodec {
   public static function snapshot(raw:std.json.JsonValue):InsertSpec {
-    var obj = CastingRecordCodec.requireObject(raw, "insert spec");
+    final obj = CastingRecordCodec.requireObject(raw, "insert spec");
     CastingRecordCodec.jsonFields(obj, ["body", "holes", "origin", "interfaces", "anchorage"]);
-    var bodyRaw = CastingRecordCodec.jsonField(obj, "body");
-    var holesRaw = CastingRecordCodec.jsonField(obj, "holes");
-    var interfacesRaw = CastingRecordCodec.jsonField(obj, "interfaces");
-    var anchorageRaw = CastingRecordCodec.jsonField(obj, "anchorage");
-    var body = InsertBodyCodec.snapshot(bodyRaw ?? std.json.JsonValue.Null);
-    var holes = InsertHole.InsertHoleCodec.snapshot(holesRaw ?? std.json.JsonValue.Null);
-    var interfaces = InterfaceRequirement.InterfaceRequirements.snapshot(interfacesRaw ?? std.json.JsonValue.Null);
-    var origin = InsertOrigin.InsertOriginCodec.snapshot(CastingRecordCodec.jsonField(obj, "origin"), body, holes);
-    var anchorage = InsertAnchorage.InsertAnchorageCodec.snapshot(anchorageRaw ?? std.json.JsonValue.Null);
+    final bodyRaw = CastingRecordCodec.jsonField(obj, "body");
+    final holesRaw = CastingRecordCodec.jsonField(obj, "holes");
+    final interfacesRaw = CastingRecordCodec.jsonField(obj, "interfaces");
+    final anchorageRaw = CastingRecordCodec.jsonField(obj, "anchorage");
+    final body = InsertBodyCodec.snapshot(bodyRaw ?? std.json.JsonValue.Null);
+    final holes = InsertHole.InsertHoleCodec.snapshot(holesRaw ?? std.json.JsonValue.Null);
+    final interfaces = InterfaceRequirement.InterfaceRequirements.snapshot(interfacesRaw ?? std.json.JsonValue.Null);
+    final origin = InsertOrigin.InsertOriginCodec.snapshot(CastingRecordCodec.jsonField(obj, "origin"), body, holes);
+    final anchorage = InsertAnchorage.InsertAnchorageCodec.snapshot(anchorageRaw ?? std.json.JsonValue.Null);
     InsertAnchorage.InsertAnchorageCodec.references(anchorage, body, holes, origin, interfaces);
     if (origin is Fabricated(manufacturing)) {
       InsertManufacturing.InsertManufacturingCodec.references(manufacturing, holes, interfaces);
@@ -67,16 +67,16 @@ class InsertBodyCodec {
   public static function encode(body:InsertBody):String return materia.project.CanonicalJson.write(record(body));
   public static function decode(text:String):InsertBody return snapshot(CastingRecordCodec.parseJsonValue(text));
   public static function snapshot(raw:std.json.JsonValue):InsertBody {
-    var obj = CastingRecordCodec.requireObject(raw, "insert body");
-    var result = switch CastingRecordCodec.jsonString(obj, "kind") {
+    final obj = CastingRecordCodec.requireObject(raw, "insert body");
+    final result = switch CastingRecordCodec.jsonString(obj, "kind") {
       case "primitive":
         CastingRecordCodec.jsonFields(obj, ["kind", "solid"]);
-        var solid = CastingRecordCodec.jsonField(obj, "solid");
+        final solid = CastingRecordCodec.jsonField(obj, "solid");
         Primitive(CastingSolid.CastingSolidCodec.snapshot(solid ?? std.json.JsonValue.Null));
       case "crimped-socket":
         CastingRecordCodec.jsonFields(obj, ["kind", "mouth", "tail"]);
-        var mouth = CastingRecordCodec.jsonField(obj, "mouth");
-        var tail = CastingRecordCodec.requireFieldObject(obj, "tail", "insert crimped tail");
+        final mouth = CastingRecordCodec.jsonField(obj, "mouth");
+        final tail = CastingRecordCodec.requireFieldObject(obj, "tail", "insert crimped tail");
         CastingRecordCodec.jsonFields(tail, ["length", "width", "thickness", "wave", "blend"]);
         CrimpedSocket(CastingSolid.CastingSolidCodec.snapshot(mouth ?? std.json.JsonValue.Null),
           {
@@ -115,7 +115,7 @@ class InsertBodyCodec {
         CastingSolid.CastingSolidCodec.validate(solid);
       case CrimpedSocket(mouth, tail):
         CastingSolid.CastingSolidCodec.validate(mouth);
-        var dimensions = switch mouth {
+        final dimensions = switch mouth {
           case Cylinder(diameter, height):
             {diameter: diameter, height: height};
           default:
@@ -157,7 +157,7 @@ class InsertBodyCodec {
    * second planar receiver. Frames describe the source body without changing
    * its geometry or the authored hole coordinates. */
   public static function planarEndFrames(body:InsertBody):Array<materia.assembly.AssemblyRecord.AssemblyFrame> {
-    var frames = [materia.assembly.AssemblyFrames.translation(0, 0, height(body))];
+    final frames = [materia.assembly.AssemblyFrames.translation(0, 0, height(body))];
     if (body is Primitive(_)) {
       frames.push(materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
     }

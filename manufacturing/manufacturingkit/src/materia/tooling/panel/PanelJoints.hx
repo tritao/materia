@@ -167,27 +167,31 @@ class PanelJoints {
       || s.tabs.length > 16 || !Math.isFinite(s.clearance) || s.clearance < 0) {
       throw "Invalid tab joint";
     }
-    var fixed = blank(materia.tooling.ToolingIds.derive("", s.id, "-bed"),
+    final fixed = blank(materia.tooling.ToolingIds.derive("", s.id, "-bed"),
       s.fixedWidth,
       s.fixedHeight,
       s.fixedStock,
       s.routerDiameter,
       s.minimumLigament);
-    var t = s.fixedStock.measuredThickness, mt = s.movingStock.measuredThickness;
-    var lining = s.liningAllowance ?? 0.0;
-    var machining = s.machiningAllowance ?? 0.0;
+    final t = s.fixedStock.measuredThickness;
+    final mt = s.movingStock.measuredThickness;
+    final lining = s.liningAllowance ?? 0.0;
+    final machining = s.machiningAllowance ?? 0.0;
     validateClearance(s.clearance, s.movingStock.thicknessVariation, lining, machining);
-    var movingBase = blank(materia.tooling.ToolingIds.derive("", s.id, "-wall"),
+    final movingBase = blank(materia.tooling.ToolingIds.derive("", s.id, "-wall"),
       s.movingWidth,
       s.bodyHeight + t,
       s.movingStock,
       s.routerDiameter,
       s.minimumLigament);
-    var tabs = s.tabs.copy();
+    final tabs = s.tabs.copy();
     tabs.sort((a, b) -> std.Comparison.compare(a.center, b.center));
-    var points = [{x: 0.0, y: t}], last = 0.0;
+    final points = [{x: 0.0, y: t}];
+    var last = 0.0;
     for (i in 0...tabs.length) {
-      var tab = tabs[i], left = tab.center - tab.width / 2, right = tab.center + tab.width / 2;
+      final tab = tabs[i];
+      final left = tab.center - tab.width / 2;
+      final right = tab.center + tab.width / 2;
       if (!Math.isFinite(tab.center) || !Math.isFinite(tab.width) || tab.width < s.routerDiameter + s.minimumLigament
         || left - last < s.minimumLigament + s.routerDiameter || s.movingWidth - right
         < s.minimumLigament + s.routerDiameter) {
@@ -214,7 +218,7 @@ class PanelJoints {
     points.push({x: s.movingWidth, y: t});
     points.push({x: s.movingWidth, y: t + s.bodyHeight});
     points.push({x: 0, y: t + s.bodyHeight});
-    var moving:PanelPlan = {
+    final moving:PanelPlan = {
       id: movingBase.id,
       revision: movingBase.revision,
       stock: movingBase.stock,
@@ -233,7 +237,7 @@ class PanelJoints {
       labelX: movingBase.labelX,
       labelY: movingBase.labelY
     };
-    var joint:PanelJoint = {
+    final joint:PanelJoint = {
       id: s.id,
       kind: TabSlot,
       fixedId: fixed.id,
@@ -267,9 +271,11 @@ class PanelJoints {
       router:Float = 6,
       ligament:Float = 6):PanelJointPair {
     validateClearance(clearance, stock.thicknessVariation, 0, 0);
-    var t = stock.measuredThickness, depth = t / 2;
+    final t = stock.measuredThickness;
+    final depth = t / 2;
     if (depth < ligament || t < router) throw "Rebate leaves insufficient shelf";
-    var fixedBase = blank(materia.tooling.ToolingIds.derive("", id, "-shelf"), width, height, stock, router, ligament);
+    final fixedBase = blank(materia.tooling.ToolingIds.derive("", id, "-shelf"), width, height, stock, router,
+      ligament);
     fixedBase.operations.push(operation("edge-rebate",
       Rebate,
       PanelContours.rectangle(width - t - clearance, 0, t + clearance, height),
@@ -277,7 +283,7 @@ class PanelJoints {
       router,
       MachiningSide.PositiveZ,
       false));
-    var fixed:PanelPlan = {
+    final fixed:PanelPlan = {
       id: fixedBase.id,
       revision: fixedBase.revision,
       stock: fixedBase.stock,
@@ -289,13 +295,13 @@ class PanelJoints {
       labelX: fixedBase.labelX,
       labelY: fixedBase.labelY
     };
-    var moving = blank(materia.tooling.ToolingIds.derive("", id, "-return"),
+    final moving = blank(materia.tooling.ToolingIds.derive("", id, "-return"),
       height,
       wallHeight,
       stock,
       router,
       ligament);
-    var joint:PanelJoint = {
+    final joint:PanelJoint = {
       id: id,
       kind: PanelJointKind.Rebate,
       fixedId: fixed.id,
@@ -338,29 +344,30 @@ class PanelJoints {
       || pinDiameter <= 0 || !Math.isFinite(boltHole) || boltHole <= 0) {
       throw "Invalid pin/bolt fit";
     }
-    var l = layout ?? {
+    final l = layout ?? {
       width: 180.0, height: 110.0, primary: {x: 40.0, y: 35.0}, secondary: {x: 140.0, y: 35.0}, bolt: {
         x: 90.0,
         y: 65.0
       }
     };
-    var dx = l.secondary.x - l.primary.x, dy = l.secondary.y - l.primary.y;
+    final dx = l.secondary.x - l.primary.x;
+    final dy = l.secondary.y - l.primary.y;
     if (!Math.isFinite(dx)
       || !Math.isFinite(dy) || Math.sqrt(dx * dx + dy * dy) < 1e-7) {
       throw "Pin centers must be distinct";
     }
-    var angle = Math.atan2(dy, dx);
-    var fixed = blank(materia.tooling.ToolingIds.derive("",
-      id, "-lower"), l.width, l.height, stock, router, ligament),
-      moving = blank(materia.tooling.ToolingIds.derive("", id, "-upper"),
-        l.width,
-        l.height,
-        stock,
-        router,
-        ligament),
-      t = stock.measuredThickness;
+    final angle = Math.atan2(dy, dx);
+    final fixed = blank(materia.tooling.ToolingIds.derive("",
+      id, "-lower"), l.width, l.height, stock, router, ligament);
+    final moving = blank(materia.tooling.ToolingIds.derive("", id, "-upper"),
+      l.width,
+      l.height,
+      stock,
+      router,
+      ligament);
+    final t = stock.measuredThickness;
     for (p in [fixed, moving]) {
-      var d = pinDiameter + clearance;
+      final d = pinDiameter + clearance;
       p.operations.push(operation("primary-pin", Drill, PanelContours.circle(l.primary.x, l.primary.y, d / 2), t, d));
       p.operations.push(operation("secondary-pin",
         p == fixed ? Drill : InsideProfile,
@@ -377,7 +384,7 @@ class PanelJoints {
         t,
         boltHole));
     }
-    var joint:PanelJoint = {
+    final joint:PanelJoint = {
       id: id,
       kind: PinBolt,
       fixedId: fixed.id,

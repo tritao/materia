@@ -63,21 +63,21 @@ class ArchitectureInspector {
     final loc = sourceLinkTarget(state, selected);
     if (loc == null) return null;
     final caption = loc.imported ? '${loc.describe()} · imported' : loc.describe();
-    final rowStyle = new LayoutStyle {
+    final rowStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fit(),
-      padding = new Insets(8.0, 5.0, 8.0, 5.0),
+      padding = Insets(8.0, 5.0, 8.0, 5.0),
       childGap = 8.0,
       childAlignY = LayoutAlignmentY.Center,
       background = tokens.surfaceRaised,
       radius = CornerRadii.all(tokens.radiusSmall)
     };
-    final buttonStyle = new LayoutStyle {height = LayoutAxis.fixed(24.0), padding = new Insets(8.0, 0.0, 8.0, 0.0)};
-    return new Row([new Keyed("source-label", new SizedBox(new MiddleEllipsisText(caption, false,
+    final buttonStyle = LayoutStyle {height = LayoutAxis.fixed(24.0), padding = Insets(8.0, 0.0, 8.0, 0.0)};
+    return Row([Keyed("source-label", SizedBox(MiddleEllipsisText(caption, false,
       TextStyleOverride.combine(TextStyleOverride.text(Length.px(11.0)),
       TextStyleOverride.foreground(tokens.textSecondary))),
       LayoutAxis.grow(48.0, 0.0, 1.0, 0.0), LayoutAxis.fit())),
-      new Keyed("show-in-hxon", new Button("Show in HXON", buttonStyle, () -> {
+      Keyed("show-in-hxon", Button("Show in HXON", buttonStyle, () -> {
         final open = openCode;
         final jumped = state.focusBlock(loc.blockId, open == null);
         if (jumped && open != null) open();
@@ -157,7 +157,7 @@ class ArchitectureInspector {
   /** Create a `HxonSchemaFieldPolicy` pre-wired to `plan`'s bound schema, document, evaluator, and draft lock. */
   public static function schemaPolicy(state:ArchitectureSession, plan:Plan,
       escaping onCommit:(Block, String, FieldRule, PropertyValue) -> PropertyEditResult):HxonSchemaFieldPolicy {
-    final policy = new HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model,
+    final policy = HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model,
       plan.binding.context, b -> blockKey(plan, b), onCommit);
     policy.readOnlyAll = state.draft != state.accepted;
     return policy;
@@ -212,7 +212,8 @@ class ArchitectureInspector {
   static function nameField(state:ArchitectureSession, selected:String):Null<PropertyDescriptor> {
     if (state.drainEdit != null || state.tool == "Terrain" || state.tool == "Place") return null;
     final plan = state.plan;
-    var id = ArchitectureGeometry.sourceId(selected), label = "Name";
+    var id = ArchitectureGeometry.sourceId(selected);
+    var label = "Name";
     if (!selected.startsWith("hxon:")) {
       final room = state.code.localRoom;
       id = room == "" ? plan.levels[state.floorIndex].id : room;
@@ -233,7 +234,7 @@ class ArchitectureInspector {
     final block = plan.binding.document.byId(id);
     if (block == null || block.labels.length == 0 || !NAMED.contains(block.kind)) return null;
     final name = block.labels[0];
-    final options = new PropertyDescriptorOptions {category = category ?? name,
+    final options = PropertyDescriptorOptions {category = category ?? name,
       recordHistory = false,
       readOnly = state.draft != state.accepted,
       commit = (_, value, _) -> {
@@ -244,7 +245,7 @@ class ArchitectureInspector {
         };
       }
     };
-    return new PropertyDescriptor("name." + id, label, PropertyType.Text, () -> PropertyValue.Text(name), (_, _) -> {},
+    return PropertyDescriptor("name." + id, label, PropertyType.Text, () -> PropertyValue.Text(name), (_, _) -> {},
       options);
   }
 
@@ -255,7 +256,7 @@ class ArchitectureInspector {
    */
   public static function sections(state:ArchitectureSession, selected:String):Array<PropertyInspectorSection> {
     final categories:Array<String> = [];
-    final groups = new Map<String, Array<PropertyDescriptor>>();
+    final groups = Map<String, Array<PropertyDescriptor>>();
     for (property in properties(state, selected)) {
       final category = property.category == "" ? "General" : property.category;
       final group = groups.get(category);
@@ -273,7 +274,7 @@ class ArchitectureInspector {
       if (category == FOUNDATIONS) return column;
       return !overview || category == shown || !state.plan.levels.exists(l -> l.label == category);
     }
-    return [for (category in categories) new PropertyInspectorSection("category:" + category, category,
+    return [for (category in categories) PropertyInspectorSection("category:" + category, category,
       groups.get(category) ?? [], startsOpen(category))];
   }
 
@@ -288,7 +289,7 @@ class ArchitectureInspector {
     if (!plan.binding.model.hasBinding(key)) return Nil;
     return switch plan.binding.model.resolve(key) {
       case Ok(found): found;
-      case Err(reason): throw new Exception('Could not resolve $key: $reason');
+      case Err(reason): throw Exception('Could not resolve $key: $reason');
     };
   }
 
@@ -421,28 +422,28 @@ class ArchitectureInspector {
       deckSurface:Bool):Null<Array<PropertyOption>> {
     final opts:Array<PropertyOption> = [];
     if (name == "floorProfile") {
-      opts.push(new PropertyOption("none", "No framing"));
-      for (p in framingkit.SteelPreset.floors()) opts.push(new PropertyOption(p.profile, p.profile));
+      opts.push(PropertyOption("none", "No framing"));
+      for (p in framingkit.SteelPreset.floors()) opts.push(PropertyOption(p.profile, p.profile));
       return opts;
     }
     if (name == "latticePattern" || name == "cassettePattern") {
-      opts.push(new PropertyOption("none", name == "cassettePattern" ? "No cassettes" : "Solid web"));
-      for (p in framingkit.LatticeJoist.patterns()) opts.push(new PropertyOption(p, p));
+      opts.push(PropertyOption("none", name == "cassettePattern" ? "No cassettes" : "Solid web"));
+      for (p in framingkit.LatticeJoist.patterns()) opts.push(PropertyOption(p, p));
       return opts;
     }
     if (boardMaterial) {
-      opts.push(new PropertyOption("none", "Unlinked"));
+      opts.push(PropertyOption("none", "Unlinked"));
       for (m in plan.binding.value.material)
-        opts.push(new PropertyOption("project:" + m.header.id, m.header.labels[0]));
+        opts.push(PropertyOption("project:" + m.header.id, m.header.labels[0]));
       for (m in materialkit.MaterialLibrary.all())
-        opts.push(new PropertyOption("catalog:" + m.id, m.name + " · Catalog"));
+        opts.push(PropertyOption("catalog:" + m.id, m.name + " · Catalog"));
       return opts;
     }
     if (deckSurface) {
-      opts.push(new PropertyOption("none", "Bare slab"));
+      opts.push(PropertyOption("none", "Bare slab"));
       for (a in plan.binding.value.assembly) {
         if (a.layer.length > 0 && a.wallContribution == "")
-          opts.push(new PropertyOption(a.header.id ?? "", a.header.labels[0]));
+          opts.push(PropertyOption(a.header.id ?? "", a.header.labels[0]));
       }
       return opts;
     }
@@ -454,7 +455,7 @@ class ArchitectureInspector {
       default: BimEnumSchema.choices(block.kind, name, upstand != null, scuppers);
     };
     if (choices.length == 0) return [];
-    for (choice in choices) opts.push(new PropertyOption(choice, choice));
+    for (choice in choices) opts.push(PropertyOption(choice, choice));
     return opts;
   }
 
@@ -600,7 +601,7 @@ class ArchitectureInspector {
     final scuppers = (roof?.spec?.trim?.drainage?.scupperEdge ?? "") != "";
     final hasOpeningType = opening && archkit.OpeningTypes.typeId(block) != "";
 
-    final policy = new HxonSchemaFieldPolicy(schema, plan.binding.document, plan.binding.model, plan.binding.context,
+    final policy = HxonSchemaFieldPolicy(schema, plan.binding.document, plan.binding.model, plan.binding.context,
       b -> b.kind + ".id_" + (b.id ?? id), (b, name, _, value) -> {
         if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the object again");
         write(state, id, name, value);
@@ -619,7 +620,7 @@ class ArchitectureInspector {
       final field = b.field(name);
       final parameter = switch contract.inspect(plan.binding.document, plan.binding.model, id, name) {
         case Ok(found): found;
-        case Err(reason): throw new Exception('Could not read $name of #$id: $reason');
+        case Err(reason): throw Exception('Could not read $name of #$id: $reason');
       };
       final suffix = inherited ? (field == null ? " (type)" : " (override)") : "";
       return ComponentInspector.scalar(contract, parameter, key, OpeningFields.label(name) + suffix,
@@ -714,7 +715,8 @@ class ArchitectureInspector {
 
   static function appendSurfacePicker(state:ArchitectureSession, plan:Plan, result:Array<PropertyDescriptor>,
       room:String, level:bimkit.core.Storey, field:String):Void {
-    final ceiling = field == "ceilingAssembly", skirting = field == "skirtingAssembly";
+    final ceiling = field == "ceilingAssembly";
+    final skirting = field == "skirtingAssembly";
     final category = skirting ? "Skirting" : ceiling ? "Suspended ceiling" : "Floor finish";
     final key = (skirting ? "skirting." : ceiling ? "ceiling." : "finish.") + room;
     final parts = (skirting ? plan.building.skirtings : ceiling
@@ -725,7 +727,7 @@ class ArchitectureInspector {
     final label = skirting ? "Skirting assembly" : ceiling ? "Ceiling assembly" : "Floor assembly";
     final block = plan.binding.document.byId(room);
     if (block != null) {
-      final thicknesses = new Map<String, Float>();
+      final thicknesses = Map<String, Float>();
       for (a in plan.binding.value.assembly) {
         if (a.layer.length > 0 && (!skirting || a.layer.length == 1)
           && a.wallContribution == "") {
@@ -763,7 +765,7 @@ class ArchitectureInspector {
         final floor = plan.building.floorFinishes.get(room);
         final clear = skirting
           ? parts[0].height : parts[0].bottom - level.elevation - (floor == null ? 0 : floor[0].height);
-        final height = new PropertyDescriptorOptions {category,
+        final height = PropertyDescriptorOptions {category,
           unit = "mm",
           step = 10,
           recordHistory = false,
@@ -777,7 +779,7 @@ class ArchitectureInspector {
             };
           }
         };
-        result.push(new PropertyDescriptor(key + ".clear", skirting ? "Height" : "Clear height", PropertyType.Float,
+        result.push(PropertyDescriptor(key + ".clear", skirting ? "Height" : "Clear height", PropertyType.Float,
           () -> PropertyValue.Float(clear), (_, _) -> {}, height));
         if (skirting) {
           var length = 0.0;
@@ -829,12 +831,14 @@ class ArchitectureInspector {
     reading(result, id + ".peak", "Highest point", (r.peak() + (parapet?.height ?? 0)) + " mm", "Roof measurements");
     if (parapet != null) {
       for (run in bimkit.core.Parapet.edges(r.surface)) {
-        final options = new PropertyDescriptorOptions {
+        final options = PropertyDescriptorOptions {
           category = "Parapet edges",
           recordHistory = false,
           readOnly = state.draft != state.accepted
         };
-        final name = run.name, gaps = parapet.open, enabled = !gaps.contains(name);
+        final name = run.name;
+        final gaps = parapet.open;
+        final enabled = !gaps.contains(name);
         options.commit = (_, value, _) -> {
           if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the roof again");
           final open = gaps.filter(side -> side != name);
@@ -846,7 +850,7 @@ class ArchitectureInspector {
             ? Applied : Rejected(state.message);
         };
         final length = Math.abs(run.b.x - run.a.x) + Math.abs(run.b.y - run.a.y);
-        result.push(new PropertyDescriptor("roof." + id + ".parapet." + name, name + " · " + length / 1000 + " m",
+        result.push(PropertyDescriptor("roof." + id + ".parapet." + name, name + " · " + length / 1000 + " m",
           PropertyType.Bool, () -> PropertyValue.Bool(enabled), (_, _) -> {}, options));
       }
     }
@@ -860,7 +864,8 @@ class ArchitectureInspector {
       reading(result, part.id + ".volume", part.label + " volume",
         Math.fround(part.volume() / 1000) / 1000000 + " m³", group);
       if (part.runs.length > 0) {
-        var length = 0.0, count = 0;
+        var length = 0.0;
+        var count = 0;
         for (run in part.runs) {
           length += run.end - run.start;
           if (run.outlet != null) count++;
@@ -885,7 +890,7 @@ class ArchitectureInspector {
     for (length in [false, true]) {
       for (end in r.ends) {
         if (length || (r.spec.form == "hip" && end.gableId == null)) {
-          final options = new PropertyDescriptorOptions {
+          final options = PropertyDescriptorOptions {
             category = (length ? "Edge overhangs" : "Edge pitches") + " · auto to inherit",
             recordHistory = false,
             unit = length ? "mm" : "%"
@@ -913,7 +918,7 @@ class ArchitectureInspector {
           final key = "roof." + id + "." + end.owner + "." + end.face + (length ? ".overhang" : ".pitch");
           final label = end.face + " #" + end.owner + (computed ? " (fx)" : custom == null ? " (auto)" : "");
           final amount = custom ?? (length ? r.spec.overhang : r.spec.pitch);
-          result.push(new PropertyDescriptor(key, label, PropertyType.Text, () -> PropertyValue.Text('${amount}'),
+          result.push(PropertyDescriptor(key, label, PropertyType.Text, () -> PropertyValue.Text('${amount}'),
             (_, _) -> {}, options));
         }
       }
@@ -935,9 +940,9 @@ class ArchitectureInspector {
     }
     for (part in polygon.parts) {
       if (part.id == id && !part.floor) {
-        final angle = new archkit.PolygonAngle(polygon, part);
+        final angle = archkit.PolygonAngle(polygon, part);
         function toggle(isLength:Bool, on:Bool):Void {
-          final lock = new PropertyDescriptorOptions {category = part.start.label,
+          final lock = PropertyDescriptorOptions {category = part.start.label,
             recordHistory = false,
             readOnly = state.draft != state.accepted,
             commit = (_, value, _) -> {
@@ -949,13 +954,13 @@ class ArchitectureInspector {
               };
             }
           };
-          result.push(new PropertyDescriptor((isLength ? "polygon.lengthLock." : "polygon.lock.") + id,
+          result.push(PropertyDescriptor((isLength ? "polygon.lengthLock." : "polygon.lock.") + id,
             isLength ? "Lock length" : "Lock angle", PropertyType.Bool, () -> PropertyValue.Bool(on), (_, _) -> {},
             lock));
         }
         final fixedLength = plan.lengthLock(part.start.id) != 0;
         toggle(true, fixedLength);
-        final length = new PropertyDescriptorOptions {category = part.start.label,
+        final length = PropertyDescriptorOptions {category = part.start.label,
           unit = "mm",
           step = 10,
           recordHistory = false,
@@ -968,11 +973,11 @@ class ArchitectureInspector {
             };
           }
         };
-        result.push(new PropertyDescriptor("polygon.length." + id, "Length", PropertyType.Float,
+        result.push(PropertyDescriptor("polygon.length." + id, "Length", PropertyType.Float,
           () -> PropertyValue.Float(Math.round(part.length())), (_, _) -> {}, length));
         final locked = plan.angleLock(part.start.id) != 0;
         toggle(false, locked);
-        final options = new PropertyDescriptorOptions {category = part.start.label,
+        final options = PropertyDescriptorOptions {category = part.start.label,
           unit = "°",
           step = 1,
           recordHistory = false,
@@ -985,7 +990,7 @@ class ArchitectureInspector {
             };
           }
         };
-        result.push(new PropertyDescriptor("polygon.angle." + id, "Start angle", PropertyType.Float,
+        result.push(PropertyDescriptor("polygon.angle." + id, "Start angle", PropertyType.Float,
           () -> PropertyValue.Float(angle.shown()), (_, _) -> {}, options));
         inspectBlock(state, plan, schema, revision, result, part.start.id, false, true);
         inspectBlock(state, plan, schema, revision, result, part.end.id);
@@ -998,10 +1003,11 @@ class ArchitectureInspector {
       result:Array<PropertyDescriptor>, l:bimkit.core.Storey, w:bimkit.core.Wall, id:String):Void {
     final run = w.cabinetRun;
     final cabinets = run == null || selected == "hxon:" + id ? null
-      : new CabinetRunView(l, w, run, state.generation(), revision);
+      : CabinetRunView(l, w, run, state.generation(), revision);
     final panel = cabinets?.selected(selected);
     if (run != null && cabinets != null && panel != null) {
-      final part = panel.part, at = panel.world;
+      final part = panel.part;
+      final at = panel.world;
       reading(result, "cabinet.panel", "Panel", part.component.label.split(" / ").pop() ?? "", "Cabinet panel");
       reading(result, "cabinet.number", "Cabinet", part.cabinet + " of " + run.count, "Cabinet panel");
       reading(result, "cabinet.blank", "Blank", part.length + " × " + part.width + " × " + part.thickness + " mm",
@@ -1100,7 +1106,7 @@ class ArchitectureInspector {
     for (level in plan.building.storeys) {
       for (panel in level.ceilings) {
         if (panel.id == id) {
-          final spec = panel.ceiling ?? throw new Exception("Missing ceiling");
+          final spec = panel.ceiling ?? throw Exception("Missing ceiling");
           inspect(spec.source);
           for (input in plan.binding.value.level) {
             for (c in input.ceiling) {
@@ -1189,7 +1195,7 @@ class ArchitectureInspector {
                 "Dormer measurements");
               final host = switch bimkit.core.RoofOpening.plane(r.surface, d.x, d.y) {
                 case Ok(found): found;
-                case Err(reason): throw new Exception('Dormer ${d.id} has no host plane: $reason');
+                case Err(reason): throw Exception('Dormer ${d.id} has no host plane: $reason');
               };
               final acrossX = Math.abs(host.dy) > Math.abs(host.dx);
               final span = acrossX ? cut.north() - cut.south() : cut.right() - cut.left();
@@ -1345,14 +1351,14 @@ class ArchitectureInspector {
     for (i in 0...faces.length) {
       final face = faces[i];
       final measure = plan.enclosureMeasure(level, face);
-      final options = new PropertyDescriptorOptions {
+      final options = PropertyDescriptorOptions {
         category = "Detected enclosures",
         description = areaText(face.areaM2) + " axis",
         readOnly = true,
         recordHistory = false
       };
       final text = areaText(measure.areaM2) + " usable";
-      result.push(new PropertyDescriptor("enclosure." + state.floorIndex + "." + i, "Enclosure " + (i + 1),
+      result.push(PropertyDescriptor("enclosure." + state.floorIndex + "." + i, "Enclosure " + (i + 1),
         PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, options));
     }
     for (l in plan.building.storeys) inspect(l.id);

@@ -49,9 +49,6 @@ class StockSimulationSession implements std.Disposable {
   /** Deviation below this counts as on target, in metres. */
   static inline final TOLERANCE = 0.00001;
 
-  public final width:Float;
-  public final height:Float;
-  public final depth:Float;
   /** The program as G-code, one entry per line. */
   public final gcode:Array<String>;
   public final moves:Array<CutMove>;
@@ -63,21 +60,18 @@ class StockSimulationSession implements std.Disposable {
   final target:Stock;
   var disposed = false;
 
-  public function new(width:Float, height:Float, depth:Float) {
+  public function new(public final width:Float, public final height:Float, public final depth:Float) {
     if (!(width > 0.01) || !(height > 0.01) || !(depth > 0.003) || width > 0.5 || height > 0.5
       || depth > 0.2) {
       throw "Stock simulation needs a block between 10 × 10 × 3 mm and 500 × 500 × 200 mm";
     }
-    this.width = width;
-    this.height = height;
-    this.depth = depth;
-    var program = demoProgram(width, height, depth);
-    var controller = new CncController(LinuxCnc, program.program.tools);
-    var setup = new Setup("1", new Vec3(0, 0, 0), new SetupStock(0, width, 0, height, 0, -depth, program.safeZ));
-    var authored = new ToolpathProgram(program.program.ops, program.program.tools, [setup]);
-    var text = CncWriter.write(authored, controller);
+    final program = demoProgram(width, height, depth);
+    final controller = CncController(LinuxCnc, program.program.tools);
+    final setup = Setup("1", Vec3(0, 0, 0), SetupStock(0, width, 0, height, 0, -depth, program.safeZ));
+    final authored = ToolpathProgram(program.program.ops, program.program.tools, [setup]);
+    final text = CncWriter.write(authored, controller);
     gcode = text.split("\n");
-    var compiled = CncCompiler.compileDetailed(text, controller);
+    final compiled = CncCompiler.compileDetailed(text, controller);
     if (compiled.diagnostics.length > 0) throw "Stock simulation program does not compile: " + compiled.diagnostics[0];
     if (compiled.program.ops.length
       != program.program.ops.length) {
@@ -85,20 +79,21 @@ class StockSimulationSession implements std.Disposable {
     }
     // Compiled ops follow the CAM ops one for one; each CAM op records its operation number.
     operations = [for (op in program.program.ops) {
-      var index = provenanceOf(op).operationIndex;
+      final index = provenanceOf(op).operationIndex;
       index ?? 0;
     }];
     // Work coordinates put the block's top corner at the origin; the object centres the
     // block, so object = work - (width / 2, height / 2, -depth / 2).
-    moves = CutMoves.fromProgram(compiled.program, new Vec3(width / 2, height / 2, -depth / 2));
+    moves = CutMoves.fromProgram(compiled.program, Vec3(width / 2, height / 2, -depth / 2));
     // Rays at cell centres, so none lies exactly on the program's millimetre-round walls,
     // where cut stock and the finished part's mesh could disagree about which side it is on.
-    var lattice = StockLattice.covering(-width / 2, -height / 2, -depth / 2, width / 2, height / 2, depth / 2, SPACING);
-    timeline = new StockTimeline(Stock.box(lattice, -width / 2, -height / 2, -depth / 2, width / 2, height / 2,
+    final lattice = StockLattice.covering(-width / 2, -height / 2, -depth / 2, width / 2, height / 2, depth / 2,
+      SPACING);
+    timeline = StockTimeline(Stock.box(lattice, -width / 2, -height / 2, -depth / 2, width / 2, height / 2,
       depth / 2),
       moves,
       250);
-    var part = finishedPart(width, height, depth, program);
+    final part = finishedPart(width, height, depth, program);
     var builtTarget:Stock;
     try {
       builtTarget = stockkit.cad.CadStock.fromMesh(lattice, part.shape.tessellate(1e-6, 0.1));
@@ -127,8 +122,8 @@ class StockSimulationSession implements std.Disposable {
 
   /** The stock as it is now, in the object's frame, coloured by the current mode. */
   public function geometry():GeometryData {
-    var stock = timeline.stock;
-    var mesh = colorBy == "operation" ? stock.contour(0,
+    final stock = timeline.stock;
+    final mesh = colorBy == "operation" ? stock.contour(0,
       0,
       stock.tilesX(),
       stock.tilesY(),
@@ -137,7 +132,7 @@ class StockSimulationSession implements std.Disposable {
       stock.tilesX(),
       stock.tilesY(),
       ByDeviation(target, TOLERANCE, ON_TARGET, LEFTOVER, GOUGE));
-    var geometry = new GeometryData();
+    final geometry = GeometryData();
     geometry.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, mesh.positions, mesh.vertexCount,
       12);
     geometry.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, mesh.normals, mesh.vertexCount, 12);
@@ -154,16 +149,16 @@ class StockSimulationSession implements std.Disposable {
     that made it becomes `picked`, or null for untouched stock.
    **/
   public function pick(triangle:Int):Null<CutMove> {
-    var mesh = lastMesh;
+    final mesh = lastMesh;
     if (mesh == null || triangle < 0 || triangle >= mesh.triangleCount) return picked = null;
-    var source = mesh.sourceAt(triangle);
+    final source = mesh.sourceAt(triangle);
     return picked = source < 0 ? null : timeline.stock.history[source];
   }
 
   /** "Operation 1 · line 42: G1 X12 Y8" for a move. */
   public function describe(move:CutMove):String {
-    var line = move.provenance.line;
-    var text = line >= 1 && line <= gcode.length ? gcode[line - 1].trim() : "";
+    final line = move.provenance.line;
+    final text = line >= 1 && line <= gcode.length ? gcode[line - 1].trim() : "";
     return 'Operation ${operationOf(move)} · line $line: $text';
   }
 
@@ -255,37 +250,37 @@ class StockSimulationSession implements std.Disposable {
     holeDiameter:Float,
     holeDepth:Float
   } {
-    var size = Math.min(width, height);
-    var margin = 0.15 * size;
-    var outer = [margin, margin, width - margin, height - margin];
-    var bossHalfX = 0.15 * (width - 2 * margin), bossHalfY = 0.15 * (height - 2 * margin);
-    var boss = [width / 2 - bossHalfX, height / 2 - bossHalfY, width / 2 + bossHalfX, height / 2 + bossHalfY];
-    var diameter = Math.max(0.002, Math.min(0.006, size / 15));
-    var pocketDepth = Math.min(0.5 * depth, 0.004);
-    var mill = Tool.shaped(1, 0.0, CutterProfile.flat(diameter, 0.02).withShank(diameter, 0.02));
-    var drillDiameter = Math.max(0.0015, diameter / 2);
-    var drill = Tool.shaped(2, 0.0, CutterProfile.vee(drillDiameter, 118 * Math.PI / 180, 0.02));
-    var holeDepth = Math.min(0.8 * depth, 0.008);
-    var inset = margin / 2;
-    var holes = [
-      new Vec3(inset, inset, 0),
-      new Vec3(width - inset, inset, 0),
-      new Vec3(width - inset, height - inset, 0),
-      new Vec3(inset, height - inset, 0)
+    final size = Math.min(width, height);
+    final margin = 0.15 * size;
+    final outer = [margin, margin, width - margin, height - margin];
+    final bossHalfX = 0.15 * (width - 2 * margin), bossHalfY = 0.15 * (height - 2 * margin);
+    final boss = [width / 2 - bossHalfX, height / 2 - bossHalfY, width / 2 + bossHalfX, height / 2 + bossHalfY];
+    final diameter = Math.max(0.002, Math.min(0.006, size / 15));
+    final pocketDepth = Math.min(0.5 * depth, 0.004);
+    final mill = Tool.shaped(1, 0.0, CutterProfile.flat(diameter, 0.02).withShank(diameter, 0.02));
+    final drillDiameter = Math.max(0.0015, diameter / 2);
+    final drill = Tool.shaped(2, 0.0, CutterProfile.vee(drillDiameter, 118 * Math.PI / 180, 0.02));
+    final holeDepth = Math.min(0.8 * depth, 0.008);
+    final inset = margin / 2;
+    final holes = [
+      Vec3(inset, inset, 0),
+      Vec3(width - inset, inset, 0),
+      Vec3(width - inset, height - inset, 0),
+      Vec3(inset, height - inset, 0)
     ];
-    var mm = 1000.0;
+    final mm = 1000.0;
     function rectangle(r:Array<Float>):Curve return Curve.polyline([
-      new Vector(r[0] * mm, r[1] * mm),
-      new Vector(r[2] * mm, r[1] * mm),
-      new Vector(r[2] * mm, r[3] * mm),
-      new Vector(r[0] * mm, r[3] * mm)
+      Vector(r[0] * mm, r[1] * mm),
+      Vector(r[2] * mm, r[1] * mm),
+      Vector(r[2] * mm, r[3] * mm),
+      Vector(r[0] * mm, r[3] * mm)
     ],
       true);
-    var outerCurve = rectangle(outer), bossCurve = rectangle(boss);
-    var sketch = Sketch.face(outerCurve, [bossCurve]);
-    var face = sketch.shape.faces().at(0);
-    var safeZ = 0.005;
-    var program = new CamJob(safeZ, 10000).pocketFace(face,
+    final outerCurve = rectangle(outer), bossCurve = rectangle(boss);
+    final sketch = Sketch.face(outerCurve, [bossCurve]);
+    final face = sketch.shape.faces().at(0);
+    final safeZ = 0.005;
+    final program = CamJob(safeZ, 10000).pocketFace(face,
       mill,
       -pocketDepth,
       0.005,
@@ -330,30 +325,30 @@ class StockSimulationSession implements std.Disposable {
     holeDiameter:Float,
     holeDepth:Float
   }):Part {
-    var parts:Array<Part> = [];
+    final parts:Array<Part> = [];
     // `parts` owns what this returns.
     @:borrowed function place(part:Part, x:Float, y:Float, z:Float):Part {
-      var placed = part.translated(new Vector(x, y, z));
+      final placed = part.translated(Vector(x, y, z));
       parts.push(part);
       parts.push(placed);
       return placed;
     }
-    var ox = -width / 2, oy = -height / 2, top = depth / 2;
-    var outer = program.outer, boss = program.boss;
-    var result = place(Part.box(width, height, depth, Min, Min, Min), ox, oy, -depth / 2);
-    var cavity = place(Part.box(outer[2] - outer[0], outer[3] - outer[1], program.pocketDepth + 0.001, Min, Min, Min),
+    final ox = -width / 2, oy = -height / 2, top = depth / 2;
+    final outer = program.outer, boss = program.boss;
+    final result = place(Part.box(width, height, depth, Min, Min, Min), ox, oy, -depth / 2);
+    final cavity = place(Part.box(outer[2] - outer[0], outer[3] - outer[1], program.pocketDepth + 0.001, Min, Min, Min),
       ox + outer[0],
       oy + outer[1],
       top - program.pocketDepth);
-    var island = place(Part.box(boss[2] - boss[0], boss[3] - boss[1], program.pocketDepth + 0.002, Min, Min, Min),
+    final island = place(Part.box(boss[2] - boss[0], boss[3] - boss[1], program.pocketDepth + 0.002, Min, Min, Min),
       ox + boss[0],
       oy + boss[1],
       top - program.pocketDepth - 0.001);
-    var pocket = cavity.subtract(island);
+    final pocket = cavity.subtract(island);
     parts.push(pocket);
     var next = result.subtract(pocket);
     for (hole in program.holes) {
-      var cylinder = Part.cylinderSpan(program.holeDiameter / 2,
+      final cylinder = Part.cylinderSpan(program.holeDiameter / 2,
         top - program.holeDepth,
         top + 0.001,
         ox + hole.x,

@@ -10,13 +10,13 @@ class CollisionHullFacet implements ComponentFacet {
     this.hulls = [for (hull in hulls) hull.copy()];
   }
   public static function fromBoxes(boxes:Array<Array<Float>>):CollisionHullFacet {
-    var hulls:Array<Array<Float>> = [];
+    final hulls:Array<Array<Float>> = [];
     for (box in boxes) {
       if (box.length != 6) throw "Collision box needs six bounds";
       for (axis in 0...3) {
         if (!(box[axis] < box[axis + 3])) throw "Collision box needs positive volume";
       }
-      var hull:Array<Float> = [];
+      final hull:Array<Float> = [];
       for (x in [box[0], box[3]]) {
         for (y in [box[1], box[4]]) {
           for (z in [box[2], box[5]]) {
@@ -28,7 +28,7 @@ class CollisionHullFacet implements ComponentFacet {
       }
       hulls.push(hull);
     }
-    return new CollisionHullFacet(hulls);
+    return CollisionHullFacet(hulls);
   }
   /** Rectangular collision proxy with circumscribed square cutouts around round openings. */
   public static function aroundCircularOpenings(width:Float,
@@ -42,8 +42,12 @@ class CollisionHullFacet implements ComponentFacet {
       || centers.length == 0) {
       throw "Collision plate needs positive dimensions, depth, and round openings";
     }
-    var minX = -width / 2, maxX = width / 2, minY = -height / 2, maxY = height / 2;
-    var xs = [minX, maxX], ys = [minY, maxY];
+    final minX = -width / 2;
+    final maxX = width / 2;
+    final minY = -height / 2;
+    final maxY = height / 2;
+    var xs = [minX, maxX];
+    var ys = [minY, maxY];
     for (center in centers) {
       if (center == null || !Math.isFinite(center.x)
         || !Math.isFinite(center.y) || center.x - radius < minX || center.x + radius > maxX || center.y - radius < minY
@@ -59,10 +63,14 @@ class CollisionHullFacet implements ComponentFacet {
     ys.sort(compareCoordinate);
     xs = uniqueCoordinates(xs);
     ys = uniqueCoordinates(ys);
-    var boxes:Array<Array<Float>> = [];
+    final boxes:Array<Array<Float>> = [];
     for (xi in 0...(xs.length - 1)) {
       for (yi in 0...(ys.length - 1)) {
-        var x0 = xs[xi], x1 = xs[xi + 1], y0 = ys[yi], y1 = ys[yi + 1], cutout = false;
+        final x0 = xs[xi];
+        final x1 = xs[xi + 1];
+        final y0 = ys[yi];
+        final y1 = ys[yi + 1];
+        var cutout = false;
         for (center in centers) {
           if (x0 >= center.x - radius - 1e-9
             && x1 <= center.x + radius + 1e-9 && y0 >= center.y - radius - 1e-9 && y1 <= center.y + radius + 1e-9) {
@@ -81,9 +89,10 @@ class CollisionHullFacet implements ComponentFacet {
       merged = false;
       for (i in 0...boxes.length) {
         for (j in (i + 1)...boxes.length) {
-          var a = boxes[i], b = boxes[j];
+          final a = boxes[i];
+          final b = boxes[j];
           for (axis in 0...2) {
-            var other = 1 - axis;
+            final other = 1 - axis;
             if (a[other] != b[other] || a[other + 3] != b[other + 3] || a[2] != b[2] || a[5] != b[5]) continue;
             if (a[axis + 3] != b[axis] && b[axis + 3] != a[axis]) continue;
             a[axis] = Math.min(a[axis], b[axis]);
@@ -101,7 +110,7 @@ class CollisionHullFacet implements ComponentFacet {
   }
   static function compareCoordinate(a:Float, b:Float):Int return a < b ? -1 : a > b ? 1 : 0;
   static function uniqueCoordinates(values:Array<Float>):Array<Float> {
-    var unique:Array<Float> = [];
+    final unique:Array<Float> = [];
     for (value in values) {
       if (unique.length == 0
         || Math.abs(value - unique[unique.length - 1]) > 1e-9) {
@@ -116,7 +125,7 @@ class CollisionHullFacet implements ComponentFacet {
       || lower >= upper) {
       throw "Collision prism needs a bounded convex profile and positive depth";
     }
-    var hull:Array<Float> = [];
+    final hull:Array<Float> = [];
     for (z in [lower, upper]) {
       for (point in points) {
         hull.push(point.x);
@@ -129,7 +138,7 @@ class CollisionHullFacet implements ComponentFacet {
   /** Inscribed cylinder proxy, retaining the exact axial limits and cardinal radii. */
   public static function cylinder(radius:Float, lower:Float, upper:Float):Array<Float> {
     if (!Math.isFinite(radius) || radius <= 0) throw "Collision cylinder needs a positive radius";
-    return prism([for (i in 0...32) new Vector(radius * Math.cos(i * 2 * Math.PI / 32),
+    return prism([for (i in 0...32) Vector(radius * Math.cos(i * 2 * Math.PI / 32),
       radius * Math.sin(i * 2 * Math.PI / 32))],
       lower,
       upper);
@@ -144,14 +153,16 @@ class CollisionHullFacet implements ComponentFacet {
       || angularDeflection <= 0) {
       throw "Collision extrusion needs positive finite tessellation deflections";
     }
-    var mesh = part.shape.tessellate(linearDeflection, angularDeflection), hulls:Array<Array<Float>> = [];
-    var vertices:Array<Vector> = [], vertexIds = new Map<String, Int>();
+    final mesh = part.shape.tessellate(linearDeflection, angularDeflection);
+    final hulls:Array<Array<Float>> = [];
+    final vertices:Array<Vector> = [];
+    final vertexIds = Map<String, Int>();
     var regions:Array<Array<Int>> = [];
     for (i in 0...(mesh.indices.length / 12).toInt()) {
-      var triangle:Array<Vector> = [];
+      final triangle:Array<Vector> = [];
       for (j in 0...3) {
-        var offset = mesh.indices.getInt32((i * 3 + j) * 4) * 24;
-        triangle.push(new Vector(mesh.vertices.getDouble(offset),
+        final offset = mesh.indices.getInt32((i * 3 + j) * 4) * 24;
+        triangle.push(Vector(mesh.vertices.getDouble(offset),
           mesh.vertices.getDouble(offset + 8),
           mesh.vertices.getDouble(offset + 16)));
       }
@@ -159,8 +170,8 @@ class CollisionHullFacet implements ComponentFacet {
         || Math.abs(triangle[1].z - upper) > 1e-6 || Math.abs(triangle[2].z - upper) > 1e-6) {
         continue;
       }
-      var ids = [for (point in triangle) collisionVertex(point, vertices, vertexIds)];
-      var region = convexHullIndices(ids, vertices);
+      final ids = [for (point in triangle) collisionVertex(point, vertices, vertexIds)];
+      final region = convexHullIndices(ids, vertices);
       if (region.length == 3 && polygonArea(region, vertices) > 1e-10) regions.push(region);
     }
     if (regions.length == 0) throw "Collision extrusion has no triangles on its authored top cap";
@@ -176,21 +187,21 @@ class CollisionHullFacet implements ComponentFacet {
       while (start < region.length - 1) {
         var end = start + 30;
         if (end >= region.length) end = region.length - 1;
-        var wedge = [region[0]];
+        final wedge = [region[0]];
         for (index in start...(end + 1)) wedge.push(region[index]);
         hulls.push(prism([for (index in wedge) vertices[index]], lower, upper));
         start = end;
       }
     }
-    return new CollisionHullFacet(hulls);
+    return CollisionHullFacet(hulls);
   }
 
   static function collisionVertex(point:Vector, vertices:Array<Vector>, ids:Map<String, Int>):Int {
-    var key = '${(point.x * 1e6).round().toInt64()}' + ":" + '${(point.y * 1e6).round().toInt64()}';
-    var existing = ids.get(key);
+    final key = '${(point.x * 1e6).round().toInt64()}' + ":" + '${(point.y * 1e6).round().toInt64()}';
+    final existing = ids.get(key);
     if (existing != null) return existing;
-    var index = vertices.length;
-    vertices.push(new Vector(point.x, point.y));
+    final index = vertices.length;
+    vertices.push(Vector(point.x, point.y));
     ids.set(key, index);
     return index;
   }
@@ -198,25 +209,27 @@ class CollisionHullFacet implements ComponentFacet {
   /** Greedily merge adjacent cap triangles when their union remains exactly convex. */
   static function mergeConvexRegions(regions:Array<Array<Int>>, vertices:Array<Vector>):Array<Array<Int>> {
     while (true) {
-      var sharedEdges = new Map<String, Int>(), merged = false;
+      final sharedEdges = Map<String, Int>();
+      var merged = false;
       for (regionIndex in 0...regions.length) {
-        var region = regions[regionIndex];
+        final region = regions[regionIndex];
         for (edgeIndex in 0...region.length) {
-          var first = region[edgeIndex], second = region[(edgeIndex + 1) % region.length];
-          var key = first < second ? '$first:$second' : '$second:$first';
-          var previous = sharedEdges.get(key);
+          final first = region[edgeIndex];
+          final second = region[(edgeIndex + 1) % region.length];
+          final key = first < second ? '$first:$second' : '$second:$first';
+          final previous = sharedEdges.get(key);
           if (previous == null) {
             sharedEdges.set(key, regionIndex);
             continue;
           }
           if (previous == regionIndex) continue;
-          var union = regions[previous].copy();
+          final union = regions[previous].copy();
           for (index in region) {
             if (!union.contains(index)) union.push(index);
           }
-          var hull = convexHullIndices(union, vertices);
-          var combinedArea = polygonArea(regions[previous], vertices) + polygonArea(region, vertices);
-          var hullArea = polygonArea(hull, vertices);
+          final hull = convexHullIndices(union, vertices);
+          final combinedArea = polygonArea(regions[previous], vertices) + polygonArea(region, vertices);
+          final hullArea = polygonArea(hull, vertices);
           if (hull.length >= 3 && Math.abs(hullArea - combinedArea) <= (1 + combinedArea) * 1e-9) {
             regions[previous] = hull;
             regions.splice(regionIndex, 1);
@@ -233,12 +246,12 @@ class CollisionHullFacet implements ComponentFacet {
 
   /** Stable monotone-chain hull of unique cap vertices, counter-clockwise. */
   static function convexHullIndices(indices:Array<Int>, vertices:Array<Vector>):Array<Int> {
-    var sorted:Array<Int> = [];
+    final sorted:Array<Int> = [];
     for (index in indices) {
       if (!sorted.contains(index)) sorted.push(index);
     }
     sorted.sort((left, right) -> {
-      var a = vertices[left], b = vertices[right];
+      final a = vertices[left], b = vertices[right];
       if (a.x < b.x) return -1;
       if (a.x > b.x) return 1;
       if (a.y < b.y) return -1;
@@ -246,7 +259,7 @@ class CollisionHullFacet implements ComponentFacet {
       return 0;
     });
     if (sorted.length <= 2) return sorted;
-    var lower:Array<Int> = [];
+    final lower:Array<Int> = [];
     for (index in sorted) {
       while (lower.length >= 2 && cross(vertices[lower[lower.length - 2]],
         vertices[lower[lower.length - 1]],
@@ -255,10 +268,10 @@ class CollisionHullFacet implements ComponentFacet {
       }
       lower.push(index);
     }
-    var upper:Array<Int> = [];
+    final upper:Array<Int> = [];
     var cursor = sorted.length - 1;
     while (cursor >= 0) {
-      var index = sorted[cursor];
+      final index = sorted[cursor];
       while (upper.length >= 2 && cross(vertices[upper[upper.length - 2]],
         vertices[upper[upper.length - 1]],
         vertices[index]) <= 1e-10) {
@@ -277,7 +290,8 @@ class CollisionHullFacet implements ComponentFacet {
 
   static function polygonArea(region:Array<Int>, vertices:Array<Vector>):Float {
     if (region.length < 3) return 0;
-    var origin = vertices[region[0]], twice = 0.0;
+    final origin = vertices[region[0]];
+    var twice = 0.0;
     for (index in 1...(region.length - 1)) twice += cross(origin, vertices[region[index]], vertices[region[index + 1]]);
     return Math.abs(twice) * 0.5;
   }

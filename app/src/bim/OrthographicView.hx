@@ -28,7 +28,7 @@ import projectkit.drawing.DrawingCamera;
 import projectkit.drawing.DrawingCamera.DrawingFrame;
 
 class OrthographicState implements Disposable {
-  public final surface = new DrawingSurface();
+  public final surface = DrawingSurface();
   public var panning = false;
   public var x:Float = 0;
   public var y:Float = 0;
@@ -46,7 +46,7 @@ class OrthographicState implements Disposable {
     if (value != null && previous == building && side == from) return value;
     previous = building;
     side = from;
-    final result = new Orthographic(building, Exterior(from));
+    final result = Orthographic(building, Exterior(from));
     cached = result;
     return result;
   }
@@ -61,7 +61,7 @@ class OrthographicState implements Disposable {
     side = null;
     alongX = settings.alongX;
     offset = settings.offset;
-    final result = new Section(building, alongX, offset);
+    final result = Section(building, alongX, offset);
     cached = result;
     return result;
   }
@@ -69,9 +69,7 @@ class OrthographicState implements Disposable {
 
 /** Drawing coordinates are always horizontal millimetres and absolute Z. */
 struct OrthographicView implements Stateful<OrthographicState> {
-  public static final Kind = new StyleType("architecture-orthographic");
-  final editor:ArchitectureSession;
-  final scene:EditorScene;
+  public static final Kind = StyleType("architecture-orthographic");
   final exterior:Bool;
   final camera:DrawingCamera;
   static inline final gutter = 88;
@@ -80,15 +78,13 @@ struct OrthographicView implements Stateful<OrthographicState> {
   static inline final DASH = 9.0;
   static inline final DASH_PERIOD = 14.0;
 
-  public function new(editor:ArchitectureSession, scene:EditorScene) {
-    this.editor = editor;
-    this.scene = scene;
+  public function new(final editor:ArchitectureSession, final scene:EditorScene) {
     exterior = editor.tool == "Elevation";
     camera = exterior ? editor.elevation.camera : editor.section.camera;
   }
 
   public function kind():StyleType return Kind;
-  public function createState(context:BuildContext):OrthographicState return new OrthographicState();
+  public function createState(context:BuildContext):OrthographicState return OrthographicState();
 
   function drawing(state:OrthographicState):Orthographic {
     final building = editor.plan.building;
@@ -97,14 +93,14 @@ struct OrthographicView implements Stateful<OrthographicState> {
 
   function frame(cut:Orthographic, width:Float, height:Float):DrawingFrame {
     final f = camera.frame(cut.left, cut.bottom, cut.right, cut.top, width - gutter, height - footer, 44);
-    return new DrawingFrame(f.scale, f.originX + gutter, f.originY);
+    return DrawingFrame(f.scale, f.originX + gutter, f.originY);
   }
 
   public function body(context:BuildContext, state:OrthographicState):ViewRoot {
-    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     final node = context.createNode(context.rootId("section"), LayoutVisualKind.Custom, style);
     node.focusable = true;
-    node.semantics = new Semantics(AccessibilityRole.Image,
+    node.semantics = Semantics(AccessibilityRole.Image,
       exterior ? archkit.NamedElevation.title(editor.elevation.side) + " elevation" : "Section view");
     final tokens = context.theme.tokens;
     final fonts = context.fonts;
@@ -161,17 +157,22 @@ struct OrthographicView implements Stateful<OrthographicState> {
     var travelled = 0.0;
     var visible = false;
     for (s in pieces) {
-      final x = f.x(s.u), y = f.y(s.z), dx = f.x(s.endU) - x, dy = f.y(s.endZ) - y;
+      final x = f.x(s.u);
+      final y = f.y(s.z);
+      final dx = f.x(s.endU) - x;
+      final dy = f.y(s.endZ) - y;
       final length = Math.sqrt(dx * dx + dy * dy);
       if (length == 0) continue;
       // Only the part in view gets dashes, however far the camera is zoomed in.
-      var from = 0.0, to = 1.0;
+      var from = 0.0;
+      var to = 1.0;
       for (side in [{at: x, run: dx, low: gutter * 1.0, high: width}, {at: y, run: dy, low: 0.0, high: height}]) {
         if (side.run == 0) {
           if (side.at < side.low || side.at > side.high) to = -1;
           continue;
         }
-        final a = (side.low - side.at) / side.run, b = (side.high - side.at) / side.run;
+        final a = (side.low - side.at) / side.run;
+        final b = (side.high - side.at) / side.run;
         from = Math.max(from, Math.min(a, b));
         to = Math.min(to, Math.max(a, b));
       }
@@ -194,7 +195,8 @@ struct OrthographicView implements Stateful<OrthographicState> {
   /** Names the two ground lines of a section, each beside a sample of its stroke. */
   static function terrainLegend(surface:DrawingSurface, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens,
       stage:String, width:Float):Void {
-    final left = gutter + 10.0, sample = 2 * DASH_PERIOD + DASH;
+    final left = gutter + 10.0;
+    final sample = 2 * DASH_PERIOD + DASH;
     final entries = [{text: "Existing", dashed: true}, {text: stage, dashed: false}];
     var longest = 0;
     for (entry in entries) {
@@ -203,10 +205,13 @@ struct OrthographicView implements Stateful<OrthographicState> {
     }
     final box = sample + 24 + longest * 6.5;
     if (left + box > width) return;
-    canvas.fillRect(new Rect(left, 8, box, 40), t.surfaceSunken);
+    canvas.fillRect(Rect(left, 8, box, 40), t.surfaceSunken);
     for (i in 0...entries.length) {
-      final entry = entries[i], y = 18.0 + i * 18, x = left + 6, room = entry.text.codePointCount() * 6.5;
-      final path = new PathBuilder();
+      final entry = entries[i];
+      final y = 18.0 + i * 18;
+      final x = left + 6;
+      final room = entry.text.codePointCount() * 6.5;
+      final path = PathBuilder();
       if (entry.dashed) {
         for (k in 0...3) path.moveTo(x + k * DASH_PERIOD, y).lineTo(x + k * DASH_PERIOD + DASH, y);
       }
@@ -228,14 +233,14 @@ struct OrthographicView implements Stateful<OrthographicState> {
     final cut = drawing(state);
     final f = frame(cut, width, height);
     final h = height - footer;
-    canvas.fillRect(new Rect(0, 0, width, height), t.surfaceSunken);
+    canvas.fillRect(Rect(0, 0, width, height), t.surfaceSunken);
     canvas.save();
-    canvas.clip(new Rect(gutter, 0, width - gutter, h));
+    canvas.clip(Rect(gutter, 0, width - gutter, h));
     if (camera.grid) surface.grid(canvas, f, width, h, 100, t.separator);
     for (level in model.storeys) {
       final y = f.y(level.elevation);
       if (y < 0 || y > h) continue;
-      for (i in 0...Math.ceil(width / 9)) canvas.fillRect(new Rect(gutter + i * 9, y, 5, 1), t.borderStrong);
+      for (i in 0...Math.ceil(width / 9)) canvas.fillRect(Rect(gutter + i * 9, y, 5, 1), t.borderStrong);
     }
     final error = exterior ? editor.elevation.error : editor.section.error;
     var caption = exterior ? archkit.NamedElevation.title(editor.elevation.side) + " elevation"
@@ -262,7 +267,7 @@ struct OrthographicView implements Stateful<OrthographicState> {
         };
       final outline = face.outline;
       if (outline != null) {
-        final path = new PathBuilder();
+        final path = PathBuilder();
         path.moveTo(f.x(outline[0].u), f.y(outline[0].z));
         for (i in 1...outline.length) path.lineTo(f.x(outline[i].u), f.y(outline[i].z));
         final shape = path.close().build();
@@ -270,25 +275,26 @@ struct OrthographicView implements Stateful<OrthographicState> {
         canvas.strokeTransient(shape, t.textPrimary, 1);
         continue;
       }
-      final w = face.right - face.left, d = face.top - face.bottom;
-      final r = new Rect(f.x(face.left), f.y(face.top), Math.max(1, w * f.scale), Math.max(1, d * f.scale));
+      final w = face.right - face.left;
+      final d = face.top - face.bottom;
+      final r = Rect(f.x(face.left), f.y(face.top), Math.max(1, w * f.scale), Math.max(1, d * f.scale));
       canvas.fillRect(r, selected ? t.accent : color);
       canvas.drawRectBorder(r, 1, t.textPrimary);
       if ((face.kind == Window || face.kind == Door) && r.width > 8 && r.height > 8) {
         final inset = Math.min(5, Math.max(2, 60 * f.scale));
         if (r.width > inset * 2 && r.height > inset * 2) {
-          canvas.drawRectBorder(new Rect(r.x + inset, r.y + inset, r.width - inset * 2, r.height - inset * 2), 1,
+          canvas.drawRectBorder(Rect(r.x + inset, r.y + inset, r.width - inset * 2, r.height - inset * 2), 1,
             t.textPrimary);
         }
       }
       if (selected && !exterior) caption = caption + "   ·   Cut " + w + " × " + d + " mm";
     }
     if (cut.ground.length > 0) {
-      final path = new PathBuilder();
+      final path = PathBuilder();
       if (dashGround(path, cut, f, width, h)) canvas.strokeTransient(path.build(), TerrainComparison.existing(), 2);
     }
     if (cut.proposed.length > 0) {
-      final proposed = new PathBuilder();
+      final proposed = PathBuilder();
       for (s in cut.proposed) {
         proposed.moveTo(f.x(s.u), f.y(s.z));
         proposed.lineTo(f.x(s.endU), f.y(s.endZ));
@@ -301,10 +307,11 @@ struct OrthographicView implements Stateful<OrthographicState> {
       for (concrete in [false, true]) {
         for (hit in cut.channelConflicts) {
           if (hit.concrete == concrete) {
-            final path = new PathBuilder();
+            final path = PathBuilder();
             for (i in 0...hit.path.length) {
               final p = hit.path[i];
-              final x = f.x(editor.section.alongX ? p.x : p.y), y = f.y(p.z);
+              final x = f.x(editor.section.alongX ? p.x : p.y);
+              final y = f.y(p.z);
               if (i == 0) path.moveTo(x, y);
               else path.lineTo(x, y);
             }
@@ -343,7 +350,7 @@ struct OrthographicView implements Stateful<OrthographicState> {
       surface.label(canvas, fonts, l.elevation + " mm", gutter / 2, y + 7, gutter - 10, t.textSecondary, 11);
       last = y;
     }
-    canvas.fillRect(new Rect(0, h, width, 1), t.separator);
+    canvas.fillRect(Rect(0, h, width, 1), t.separator);
     surface.label(canvas, fonts, error == "" ? caption : error, width / 2, h + 16,
       width - 12, error == "" ? t.textSecondary : t.danger);
   }

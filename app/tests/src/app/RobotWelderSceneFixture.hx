@@ -10,7 +10,7 @@ import std.bytes.Bytes;
 /** In-process fixed and mobile robot welding scene fixtures for app/MuJoCo tests. */
 class RobotWelderSceneFixture {
   static function loadBytes(bytes:Bytes):GeneratedAssemblyScene
-    return new ProjectArtifactLoader(PreparedSceneCaches.current()).load(bytes);
+    return ProjectArtifactLoader(PreparedSceneCaches.current()).load(bytes);
 
   public static function loadCell():GeneratedAssemblyScene return loadBytes(RobotWelderPreviewFixture.cell());
   public static function loadSeam():GeneratedAssemblyScene return loadBytes(RobotWelderPreviewFixture.seamCell());

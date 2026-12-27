@@ -10,22 +10,20 @@ import machinekit.hmi.PanelSolid;
  * same values, so editing the plate in the Inspector regenerates the whole pendant. The material is fixed in code.
  */
 class PendantCasePlate extends PanelSolid {
-  public final size:PendantSize;
 
-  public function new(size:PendantSize) {
+  public function new(public final size:PendantSize) {
     super("PENDANT-PLATE", "pendant face plate", null, "PA12 nylon", b -> {
       // The recipe's inputs (the case's width, height, thickness, wall and depth) are declared before the plate draws.
       PendantCaseDocument.recordPlate(b, ReferencePendant.pendantCase(size), true);
     });
-    this.size = size;
   }
 
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> {
-      var reference = ReferencePendant.size();
-      return new ComponentType("machinekit.pendant.plate",
+      final reference = ReferencePendant.size();
+      return ComponentType("machinekit.pendant.plate",
         [
           ComponentRecipeSupport.length("width", reference.width),
           ComponentRecipeSupport.length("height", reference.height),
@@ -33,7 +31,7 @@ class PendantCasePlate extends PanelSolid {
           ComponentRecipeSupport.length("wall", reference.wall),
           ComponentRecipeSupport.length("depth", reference.depth)
         ],
-        v -> new PendantCasePlate(sizeOf(v)),
+        v -> PendantCasePlate(sizeOf(v)),
         false,
         false,
         null,
@@ -52,7 +50,7 @@ class PendantCasePlate extends PanelSolid {
 
   override public function componentType():Null<ComponentType> return recipeType();
 
-  override public function values():ComponentValues return new ComponentValues().setNumber("width",
+  override public function values():ComponentValues return ComponentValues().setNumber("width",
     size.width).setNumber("height",
     size.height).setNumber("thickness", size.thickness).setNumber("wall", size.wall).setNumber("depth", size.depth);
 }

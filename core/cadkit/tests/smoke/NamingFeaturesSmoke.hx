@@ -35,16 +35,16 @@ import cadkit.parametric.features.WireFeature;
  */
 class NamingFeaturesSmoke {
   public static function run():Void {
-    var failures:Array<String> = [];
+    final failures:Array<String> = [];
     for (model in MODELS) {
-      var document = new Document();
-      var output = build(model, document);
+      final document = Document();
+      final output = build(model, document);
       document.recompute();
-      var shape = output.currentShape();
+      final shape = output.currentShape();
       if (shape == null) throw 'NamingFeaturesSmoke: $model produced no shape';
-      var names = shape.elementNames(CadKit.ShapeKind.Face);
-      var seen:Map<String, Bool> = [];
-      var bad:Array<String> = [];
+      final names = shape.elementNames(CadKit.ShapeKind.Face);
+      final seen:Map<String, Bool> = [];
+      final bad:Array<String> = [];
       for (name in names) {
         if (!ElementNames.isStrong(name) || seen.exists(name)) bad.push(name);
         seen.set(name, true);
@@ -85,54 +85,54 @@ class NamingFeaturesSmoke {
   ];
 
   static function build(model:String, d:Document):Feature {
-    var top = new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
+    final top = SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
     if (model == "box") return d.add(BlockFeature.corner(10, 20, 30));
     if (model == "cylinder") return d.add(CylinderAlongFeature.upZ(5, 10));
-    if (model == "fillet") return d.add(new FilletFeature(d.add(BlockFeature.corner(10, 20, 30)), 1));
-    if (model == "chamfer") return d.add(new ChamferFeature(d.add(BlockFeature.corner(10, 20, 30)), 1));
+    if (model == "fillet") return d.add(FilletFeature(d.add(BlockFeature.corner(10, 20, 30)), 1));
+    if (model == "chamfer") return d.add(ChamferFeature(d.add(BlockFeature.corner(10, 20, 30)), 1));
     if (model == "fuse" || model == "cut" || model == "common") {
-      var a = d.add(BlockFeature.corner(20, 20, 10));
-      var b = d.add(PlaceFeature.offset(d.add(CylinderAlongFeature.upZ(4, 30)), 10, 10, -5));
-      return d.add(new BooleanFeature(a,
+      final a = d.add(BlockFeature.corner(20, 20, 10));
+      final b = d.add(PlaceFeature.offset(d.add(CylinderAlongFeature.upZ(4, 30)), 10, 10, -5));
+      return d.add(BooleanFeature(a,
         b,
         model == "fuse" ? BooleanOperation.Fuse : model == "cut" ? BooleanOperation.Cut : BooleanOperation.Common));
     }
     if (model == "extrude rectangle") {
-      return d.add(ExtrudeFeature.along(d.add(new SketchFeature("rectangle", 20, 10)),
+      return d.add(ExtrudeFeature.along(d.add(SketchFeature("rectangle", 20, 10)),
         5,
         Vector.Z()));
     }
     if (model == "extrude circle") {
-      return d.add(ExtrudeFeature.along(d.add(new SketchFeature("circle", 4)),
+      return d.add(ExtrudeFeature.along(d.add(SketchFeature("circle", 4)),
         5,
         Vector.Z()));
     }
     if (model == "extrude slot") {
-      return d.add(ExtrudeFeature.along(d.add(new SketchFeature("slot", 20, 6)),
+      return d.add(ExtrudeFeature.along(d.add(SketchFeature("slot", 20, 6)),
         5,
         Vector.Z()));
     }
     if (model == "revolve") {
-      var plane = new Plane(new Vector(15, 0, 0), Vector.X(), new Vector(0, -1, 0));
-      return d.add(new RevolveFeature(d.add(new SketchFeature("rectangle", 10, 20, plane)), 0, 0, 0, 0, 0, 1, Math.PI));
+      final plane = Plane(Vector(15, 0, 0), Vector.X(), Vector(0, -1, 0));
+      return d.add(RevolveFeature(d.add(SketchFeature("rectangle", 10, 20, plane)), 0, 0, 0, 0, 0, 1, Math.PI));
     }
     if (model == "loft") {
-      var wire = d.add(new WireFeature(d.add(new SketchFeature("rectangle", 10, 10))));
-      return d.add(new LoftFeature([wire, d.add(PlaceFeature.offset(wire, 0, 0, 5))]));
+      final wire = d.add(WireFeature(d.add(SketchFeature("rectangle", 10, 10))));
+      return d.add(LoftFeature([wire, d.add(PlaceFeature.offset(wire, 0, 0, 5))]));
     }
     if (model == "sweep") {
-      var path = d.add(new PolylineFeature([new Vector(), new Vector(0, 0, 10), new Vector(10, 0, 20)]));
-      return d.add(new SweepFeature(d.add(new SketchFeature("rectangle", 2, 2)), path));
+      final path = d.add(PolylineFeature([Vector(), Vector(0, 0, 10), Vector(10, 0, 20)]));
+      return d.add(SweepFeature(d.add(SketchFeature("rectangle", 2, 2)), path));
     }
-    if (model == "shell") return d.add(new ShellFeature(d.add(BlockFeature.corner(10, 10, 10)), -1, top));
+    if (model == "shell") return d.add(ShellFeature(d.add(BlockFeature.corner(10, 10, 10)), -1, top));
     if (model == "pocket") {
-      var box = d.add(BlockFeature.corner(20, 30, 10));
-      var profile = d.add(new cadkit.parametric.features.ConstrainedSketchFeature(rectangle(8,
+      final box = d.add(BlockFeature.corner(20, 30, 10));
+      final profile = d.add(cadkit.parametric.features.ConstrainedSketchFeature(rectangle(8,
         6), box, top, Vector.X()));
       return d.add(PocketFeature.blind(box, profile, 3));
     }
     if (model == "hole" || model == "counterbore" || model == "countersink" || model == "counterbore pattern") {
-      var target = d.add(BlockFeature.corner(30, 30, 10));
+      final target = d.add(BlockFeature.corner(30, 30, 10));
       var tool:Feature = model == "hole" ? d.add(HoleFeature.plain(target,
         top, Vector.X(), "blind", 0, 0, 4, 3)) : model == "countersink" ? d.add(HoleFeature.countersink(target,
         top,
@@ -154,7 +154,7 @@ class NamingFeaturesSmoke {
         8,
         2));
       if (model == "counterbore pattern") {
-        tool = d.add(new LinearPatternFeature(tool,
+        tool = d.add(LinearPatternFeature(tool,
           2,
           16,
           Vector.X(),
@@ -162,53 +162,53 @@ class NamingFeaturesSmoke {
           16,
           Vector.Y()));
       }
-      return d.add(new BooleanFeature(target, tool, BooleanOperation.Cut));
+      return d.add(BooleanFeature(target, tool, BooleanOperation.Cut));
     }
-    var plate = d.add(BlockFeature.corner(80, 80, 10));
-    var boss = d.add(PlaceFeature.offset(d.add(CylinderAlongFeature.upZ(3, 5)), 40, 40, 10));
+    final plate = d.add(BlockFeature.corner(80, 80, 10));
+    final boss = d.add(PlaceFeature.offset(d.add(CylinderAlongFeature.upZ(3, 5)), 40, 40, 10));
     if (model == "linear pattern") {
-      return d.add(new BooleanFeature(plate,
-        d.add(new LinearPatternFeature(boss, 3, 15, Vector.X())),
+      return d.add(BooleanFeature(plate,
+        d.add(LinearPatternFeature(boss, 3, 15, Vector.X())),
         BooleanOperation.Fuse));
     }
     if (model == "polar pattern") {
-      return d.add(new PolarPatternFeature(d.add(CylinderAlongFeature.upZ(2, 5)),
+      return d.add(PolarPatternFeature(d.add(CylinderAlongFeature.upZ(2, 5)),
         4,
         20,
         2 * Math.PI,
-        new Vector(),
+        Vector(),
         Vector.Z(),
         Vector.X()));
     }
     if (model == "grid") {
-      return d.add(new BooleanFeature(plate,
-        d.add(new GridFeature(boss, 2, 2, 15, 15)),
+      return d.add(BooleanFeature(plate,
+        d.add(GridFeature(boss, 2, 2, 15, 15)),
         BooleanOperation.Fuse));
     }
-    var offCenter = d.add(PlaceFeature.offset(d.add(BlockFeature.corner(10, 10, 10)), 5, 0, 0));
-    if (model == "mirror both") return d.add(new MirrorFeature(offCenter, new Vector(), Vector.X(), "both"));
+    final offCenter = d.add(PlaceFeature.offset(d.add(BlockFeature.corner(10, 10, 10)), 5, 0, 0));
+    if (model == "mirror both") return d.add(MirrorFeature(offCenter, Vector(), Vector.X(), "both"));
     if (model == "mirror fuse") {
-      return d.add(new MirrorFeature(d.add(PlaceFeature.offset(d.add(BlockFeature.corner(10, 10, 10)), -2, 0, 0)),
-        new Vector(),
+      return d.add(MirrorFeature(d.add(PlaceFeature.offset(d.add(BlockFeature.corner(10, 10, 10)), -2, 0, 0)),
+        Vector(),
         Vector.X(),
         "fuse"));
     }
-    if (model == "rotation") return d.add(new RotationFeature(offCenter, new Vector(), Vector.Z(), Math.PI / 2));
-    var first = d.add(CylinderAlongFeature.upZ(2, 5));
-    var second = d.add(PlaceFeature.offset(d.add(CylinderAlongFeature.upZ(2, 5)), 10, 0, 0));
-    return d.add(new ToolCollectionFeature([first, second], ["first", "second"]));
+    if (model == "rotation") return d.add(RotationFeature(offCenter, Vector(), Vector.Z(), Math.PI / 2));
+    final first = d.add(CylinderAlongFeature.upZ(2, 5));
+    final second = d.add(PlaceFeature.offset(d.add(CylinderAlongFeature.upZ(2, 5)), 10, 0, 0));
+    return d.add(ToolCollectionFeature([first, second], ["first", "second"]));
   }
 
   static function rectangle(width:Float, height:Float):cadkit.sketch.ConstrainedSketch {
-    var sketch = new cadkit.sketch.ConstrainedSketch();
-    var corners = [
+    final sketch = cadkit.sketch.ConstrainedSketch();
+    final corners = [
       [-width / 2, -height / 2],
       [width / 2, -height / 2],
       [width / 2, height / 2],
       [-width / 2, height / 2]
     ];
     for (index in 0...4) {
-      sketch.addPoint(new cadkit.sketch.SketchPoint("p" + index, corners[index][0], corners[index][1]));
+      sketch.addPoint(cadkit.sketch.SketchPoint("p" + index, corners[index][0], corners[index][1]));
       sketch.addConstraint(cadkit.sketch.SketchConstraint.fixed("fixed" + index, "p" + index));
     }
     for (index in 0...4) {

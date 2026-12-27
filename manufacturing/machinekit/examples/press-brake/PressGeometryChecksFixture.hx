@@ -15,72 +15,73 @@ import std.collections.ReadonlyArray;
 /** Independent reference dimensions; production geometry comes only from the assembly. */
 class PressGeometryChecksFixture {
   static function member(id:String, motion:Int, pieces:ReadonlyArray<ConvexPrism>):PressMachineMember
-    return new PressMachineMember(id, pieces, (ram, x, r, depth) -> Location.translation(switch motion {
-      case 1: new Vector(0, 0, -ram);
-      case 2: new Vector(0, x, 0);
-      case 3: new Vector(0, x, r);
-      case _: new Vector();
+    return PressMachineMember(id, pieces, (ram, x, r, depth) -> Location.translation(switch motion {
+      case 1: Vector(0, 0, -ram);
+      case 2: Vector(0, x, 0);
+      case 3: Vector(0, x, r);
+      case _: Vector();
     }));
 
   /** Independent reference fixture for the fixed WC67Y-class dimensions in the plan. */
   public static function reference(layout:ToolLayout, withR:Bool = true, fingerHalfSpacing:Float = 300):PressGeometry {
     if (layout == null || layout.bedLength != 1600 || layout.stations().length == 0)
       throw "Reference press geometry needs tooling on the 1600 mm bed";
-    var stations:Array<PressStationGeometry> = [];
+    final stations:Array<PressStationGeometry> = [];
     var fingerTop = Math.POSITIVE_INFINITY;
     for (station in layout.stations()) {
-      var dieTop = 800 + ToolProfiles.height(station.dies.profile);
+      final dieTop = 800 + ToolProfiles.height(station.dies.profile);
       fingerTop = Math.min(fingerTop, dieTop);
-      stations.push(new PressStationGeometry(station.id, dieTop, 0, dieTop + 80));
+      stations.push(PressStationGeometry(station.id, dieTop, 0, dieTop + 80));
     }
-    var members = [
+    final members = [
       member("bed", 0,
-        PressCollisionGeometry.box(MachineMember("bed"), "bed", new PressEnvelope(-800, -90, 600, 800, 90, 800),
-        new Vector()).pieces()),
+        PressCollisionGeometry.box(MachineMember("bed"), "bed", PressEnvelope(-800, -90, 600, 800, 90, 800),
+        Vector()).pieces()),
       member("gaugeX", 2,
-        PressCollisionGeometry.box(MachineMember("gaugeX"), "gaugeX", new PressEnvelope(-400, -40, 660, 400, 40, 720),
-        new Vector()).pieces())
+        PressCollisionGeometry.box(MachineMember("gaugeX"), "gaugeX", PressEnvelope(-400, -40, 660, 400, 40, 720),
+        Vector()).pieces())
     ];
     if (withR) {
       members.push(member("gaugeR", 3,
         PressCollisionGeometry.box(MachineMember("gaugeR"), "gaugeR",
-        new PressEnvelope(-400, 20, fingerTop - 40, 400, 60, fingerTop), new Vector()).pieces()));
+        PressEnvelope(-400, 20, fingerTop - 40, 400, 60, fingerTop), Vector()).pieces()));
     }
     for (side in [-1, 1]) {
-      var id = side < 0 ? "frameLeft" : "frameRight", center = side * 825;
-      var boxes = [
-        new PressEnvelope(center - 25, -100, 0, center + 25, 230, 800),
-        new PressEnvelope(center - 25, 230, 0, center + 25, 500, 1600),
-        new PressEnvelope(center - 25, -100, 1120, center + 25, 230, 1600)
+      final id = side < 0 ? "frameLeft" : "frameRight";
+      final center = side * 825;
+      final boxes = [
+        PressEnvelope(center - 25, -100, 0, center + 25, 230, 800),
+        PressEnvelope(center - 25, 230, 0, center + 25, 500, 1600),
+        PressEnvelope(center - 25, -100, 1120, center + 25, 230, 1600)
       ];
-      var pieces:Array<ConvexPrism> = [];
+      final pieces:Array<ConvexPrism> = [];
       for (box in boxes) {
         for (piece in PressCollisionGeometry.box(MachineMember(id), id + ":volume:" + pieces.length,
-          box, new Vector()).pieces()) {
+          box, Vector()).pieces()) {
           pieces.push(piece);
         }
       }
       members.push(member(id, 0, pieces));
     }
     members.unshift(member("ram", 1,
-      PressCollisionGeometry.box(MachineMember("ram"), "ram", new PressEnvelope(-775, -25, 1120, 775, 25, 1340),
-      new Vector()).pieces()));
+      PressCollisionGeometry.box(MachineMember("ram"), "ram", PressEnvelope(-775, -25, 1120, 775, 25, 1340),
+      Vector()).pieces()));
     for (side in [-1, 1]) {
-      var id = side < 0 ? "fingerLeft" : "fingerRight";
+      final id = side < 0 ? "fingerLeft" : "fingerRight";
       members.push(member(id, 3,
         PressCollisionGeometry.box(MachineMember(id), id,
-        new PressEnvelope(side * fingerHalfSpacing - 10, 0, fingerTop - 20, side * fingerHalfSpacing + 10, 60,
+        PressEnvelope(side * fingerHalfSpacing - 10, 0, fingerTop - 20, side * fingerHalfSpacing + 10, 60,
         fingerTop + 1),
-        new Vector()).pieces()));
+        Vector()).pieces()));
     }
-    return new PressGeometry(1600, 800, 320, 230, 40 * 1000 * 9.80665, StopControlled, layout,
-      new PressEnvelope(-775, -25, 1120, 775, 25, 1340), new PressTravel(0, 100), new PressTravel(0, 500),
-      new PressTravel(0, withR ? 120 : 0), stations, [
-        new PressEnvelope(-fingerHalfSpacing - 10, 0, fingerTop - 20, -fingerHalfSpacing + 10, 60, fingerTop + 1),
-        new PressEnvelope(fingerHalfSpacing - 10, 0, fingerTop - 20, fingerHalfSpacing + 10, 60, fingerTop + 1)
+    return PressGeometry(1600, 800, 320, 230, 40 * 1000 * 9.80665, StopControlled, layout,
+      PressEnvelope(-775, -25, 1120, 775, 25, 1340), PressTravel(0, 100), PressTravel(0, 500),
+      PressTravel(0, withR ? 120 : 0), stations, [
+        PressEnvelope(-fingerHalfSpacing - 10, 0, fingerTop - 20, -fingerHalfSpacing + 10, 60, fingerTop + 1),
+        PressEnvelope(fingerHalfSpacing - 10, 0, fingerTop - 20, fingerHalfSpacing + 10, 60, fingerTop + 1)
       ], [
-        new PressFingerDatum("fingerLeft", -fingerHalfSpacing, 0, fingerTop),
-        new PressFingerDatum("fingerRight", fingerHalfSpacing, 0, fingerTop)
-      ], members, new PressTravel(0, 100));
+        PressFingerDatum("fingerLeft", -fingerHalfSpacing, 0, fingerTop),
+        PressFingerDatum("fingerRight", fingerHalfSpacing, 0, fingerTop)
+      ], members, PressTravel(0, 100));
   }
 }

@@ -10,26 +10,20 @@ import robotkit.runtime.RobotRuntime;
 
 /** The CAD mission drives the real TCP adapter; the fake, when used, owns its independent watchdog. */
 class ModbusWelderSupply implements SimulationWelderSupply {
-  public final welder:WelderDeviceOwner;
   final bridge:WelderRuntimeBinding;
-  final clock:() -> Float;
-  final pollOwner:(Bool) -> Void;
 
-  public function new(welder:WelderDeviceOwner,
+  public function new(public final welder:WelderDeviceOwner,
       runtime:RobotRuntime,
       channels:WelderChannels,
       sensorId:String,
-      clock:() -> Float,
-      pollOwner:(Bool) -> Void) {
-    this.welder = welder;
-    this.clock = clock;
-    this.pollOwner = pollOwner;
-    bridge = new WelderRuntimeBinding(runtime, new WelderChannelBinding(channels, welder, welder, (_:Float) -> {}),
+      final clock:() -> Float,
+      final pollOwner:(Bool) -> Void) {
+    bridge = WelderRuntimeBinding(runtime, WelderChannelBinding(channels, welder, welder, (_:Float) -> {}),
       sensorId, "robotkit.simulation");
   }
   public function observe(dt:Float, timestamp:Int64, grounded:Bool):WeldReading {
     pollOwner(grounded);
-    var frame = bridge.update(clock(), timestamp);
+    final frame = bridge.update(clock(), timestamp);
     return WeldSensor.reading(frame.values.toArray());
   }
   public function safe():Void {

@@ -41,8 +41,10 @@ class WeldTrackingGpuTests {
   }
 
   public static function run(gpu:Renderer):Void {
-    var renderer = SceneRenderer.create(gpu.nativeHandle()), scene = Scene.create();
-    var geometry = scene.createGeometry(), mesh = new GeometryData();
+    final renderer = SceneRenderer.create(gpu.nativeHandle());
+    final scene = Scene.create();
+    final geometry = scene.createGeometry();
+    final mesh = GeometryData();
     for (y in [-0.1, 0.001, 0.1]) {
       for (z in [-0.1, 0.1]) mesh.addVertex(0.202 + Math.abs(y - 0.001), y, z);
     }
@@ -52,46 +54,51 @@ class WeldTrackingGpuTests {
     mesh.addTriangle(2, 3, 5);
     mesh.setBounds(0.202, -0.1, -0.1, 0.303, 0.1, 0.1);
     scene.setGeometryData(geometry, mesh);
-    var material = scene.createMaterial();
+    final material = scene.createMaterial();
     scene.setMaterialData(material, MaterialData.opaque(0.5, 0.5, 0.5));
-    var transaction = scene.beginTransaction(), node = transaction.createNode();
+    final transaction = scene.beginTransaction();
+    final node = transaction.createNode();
     transaction.setGeometry(node, geometry);
     transaction.setMaterial(node, material);
     transaction.commit();
     var snapshot = scene.snapshot();
-    var model = new RobotModel("Observed Cartesian fixture"), base = model.addLink(new Link("base")), parent = base;
-    var axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    final model = RobotModel("Observed Cartesian fixture");
+    final base = model.addLink(Link("base"));
+    var parent = base;
+    final axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     for (i in 0...3) {
-      var child = model.addLink(new Link('axis$i'));
-      var joint = new Joint('q$i', JointType.Prismatic, parent, child) {
+      final child = model.addLink(Link('axis$i'));
+      final joint = Joint('q$i', JointType.Prismatic, parent, child) {
         axis = axes[i],
-        limits = new JointLimits(-0.1, 0.1, 0.1, 100, 1.0)
+        limits = JointLimits(-0.1, 0.1, 0.1, 100, 1.0)
       };
       if (i == 0) joint.parentFramePosition = [0.2, 0, 0];
       model.addJoint(joint);
       parent = child;
     }
-    model.addFrame(new Frame("tcp", parent));
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    blueprint.addChannel(new ProcessChannelDeclaration("fixture.arc", ProcessEventValue.Digital(false)));
-    blueprint.addChannel(new ProcessChannelDeclaration("fixture.wire", ProcessEventValue.Analog(0.0)));
-    blueprint.addChannel(new ProcessChannelDeclaration("fixture.voltage", ProcessEventValue.Analog(0.0)));
-    var harness = new SimulationHarness(0.01), runtime = harness.simulation.addRobot(blueprint), tick = 0;
+    model.addFrame(Frame("tcp", parent));
+    final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
+    blueprint.addChannel(ProcessChannelDeclaration("fixture.arc", ProcessEventValue.Digital(false)));
+    blueprint.addChannel(ProcessChannelDeclaration("fixture.wire", ProcessEventValue.Analog(0.0)));
+    blueprint.addChannel(ProcessChannelDeclaration("fixture.voltage", ProcessEventValue.Analog(0.0)));
+    final harness = SimulationHarness(0.01);
+    final runtime = harness.simulation.addRobot(blueprint);
+    var tick = 0;
     for (_ in 0...20) harness.step(Int64.ofInt(++tick));
-    var robot = new SimulatedRobot("observed",
+    final robot = SimulatedRobot("observed",
       runtime,
       model.name,
       [for (link in model.links) link.id],
       [for (joint in model.joints) joint.id]);
-    var arm = new Manipulator(model, base.id, "tcp");
-    var servo = new ServoSession(robot,
+    final arm = Manipulator(model, base.id, "tcp");
+    final servo = ServoSession(robot,
       arm,
       0.01,
       1e-3,
       1e-4,
-      new ServoPlanOptions(Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision), 0.02));
+      ServoPlanOptions(Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision), 0.02));
     function box(z0:Float, z1:Float, size:Float):Array<Float> {
-      var vertices:Array<Float> = [];
+      final vertices:Array<Float> = [];
       for (x in [-size, size]) {
         for (y in [-size, size]) {
           for (z in [z0, z1]) {
@@ -103,82 +110,84 @@ class WeldTrackingGpuTests {
       }
       return vertices;
     }
-    var bodies = new collisionkit.CollisionDescription(0.003);
+    final bodies = collisionkit.CollisionDescription(0.003);
     bodies.append(robotkit.collision.CollisionClearance.convex("head", parent.id, box(-0.001, 0.001, 0.001)));
     bodies.append(robotkit.collision.CollisionClearance.convex("wall", base.id, box(0.020, 0.021, 1.0)));
-    var clearance = new robotkit.collision.CollisionClearance(arm,
+    final clearance = robotkit.collision.CollisionClearance(arm,
       bodies,
       [0.0, 0.0, 0.0],
-      () -> new collisionkit.native.NativeCollisionWorld());
+      () -> collisionkit.native.NativeCollisionWorld());
     servo.clearance = clearance;
-    var calibration = new LaserCalibration(128,
+    final calibration = LaserCalibration(128,
       64,
       0.4,
       0.01,
       1,
-      new LaserPoint(0, 0, 1),
+      LaserPoint(0, 0, 1),
       0,
-      new LaserPoint(0, -1, 0),
+      LaserPoint(0, -1, 0),
       0.01);
-    var clock = robot.snapshot().sourceClockId;
-    var source = new SceneLaserSource<Transform3>(new SceneLaserProfiler(calibration, 1), "camera", clock, 50, 0.02);
+    final clock = robot.snapshot().sourceClockId;
+    final source = SceneLaserSource<Transform3>(SceneLaserProfiler(calibration, 1), "camera", clock, 50, 0.02);
     var latest:Null<LaserProfileCapture> = null;
     var available = true;
-    var owner = new WeldTrackingMotion(servo,
-      new LaserSeamTracker("camera", "base", clock, 0.1),
+    final owner = WeldTrackingMotion(servo,
+      LaserSeamTracker("camera", "base", clock, 0.1),
       () -> available ? latest : null);
-    var tangent = new Vec3(0, 0, 1), a = new Vec3(1, -1, 0), b = new Vec3(1, 1, 0);
+    final tangent = Vec3(0, 0, 1);
+    final a = Vec3(1, -1, 0);
+    final b = Vec3(1, 1, 0);
     function pose():Transform3 return arm.tcpPose([for (i in 0...3) robot.snapshot().positions.get(i)]);
     function advance(z:Float, feed:Float, allowClearanceFailure:Bool = false):Null<WeldTrackingTick> {
-      var now = Int64.toFloat(robot.snapshot().sourceTimestampNs) * 1e-9;
+      final now = Int64.toFloat(robot.snapshot().sourceTimestampNs) * 1e-9;
       if (source.captureDue(now)) {
-        var camera = Transform3.from(pose().translation().add(new Vec3(-0.2, 0, 0)), Quat.identity());
-        var p = camera.translation();
-        source.capture(now, renderer, snapshot, Transform.identity().translated(p.x, p.y, p.z), new SceneView(),
+        final camera = Transform3.from(pose().translation().add(Vec3(-0.2, 0, 0)), Quat.identity());
+        final p = camera.translation();
+        source.capture(now, renderer, snapshot, Transform.identity().translated(p.x, p.y, p.z), SceneView(),
           camera);
       }
       for (packet in source.deliver(now)) {
-        var points = packet.profile.points;
-        var noisy = [
-          for (i in 0...points.length) new LaserPoint(points[i].x + 0.00002 * Math.sin(i * 3.7),
+        final points = packet.profile.points;
+        final noisy = [
+          for (i in 0...points.length) LaserPoint(points[i].x + 0.00002 * Math.sin(i * 3.7),
             points[i].y,
             points[i].z)
         ];
-        var profile = new LaserProfile(packet.profile.frame,
+        final profile = LaserProfile(packet.profile.frame,
           packet.profile.sequence,
           packet.profile.captureTime,
           packet.profile.deliveryTime,
           packet.profile.clock,
           noisy);
-        latest = new LaserProfileCapture(profile, calibration, packet.context, "base", profile.captureTime, clock);
+        latest = LaserProfileCapture(profile, calibration, packet.context, "base", profile.captureTime, clock);
       }
-      var result = owner.update(Transform3.from(new Vec3(0.2, 0, z), Quat.identity()),
+      final result = owner.update(Transform3.from(Vec3(0.2, 0, z), Quat.identity()),
         tangent,
         a,
         b,
-        new Vec3(0, 0, feed),
+        Vec3(0, 0, feed),
         Vec3.zero());
       harness.step(Int64.ofInt(++tick));
       check(owner.failure == null || allowClearanceFailure, 'Observed motion failed: ${owner.failure}');
       return result;
     }
-    var recoveryState = owner.processMotionState();
+    final recoveryState = owner.processMotionState();
     check(recoveryState.readyForRecovery(), "Unacquired observed-rest owner allows process recovery");
     owner.start();
     check(!recoveryState.readyForRecovery(), "Acquired owner blocks recovery even before its first motion");
     var aligned = false;
     for (_ in 0...300) {
-      var result = advance(0, 0);
+      final result = advance(0, 0);
       if (result != null && result.atTarget) {
         aligned = true;
         break;
       }
     }
-    check(aligned && pose().translation().sub(new Vec3(0.202, 0.001, 0)).norm() < 0.0001,
+    check(aligned && pose().translation().sub(Vec3(0.202, 0.001, 0)).norm() < 0.0001,
       "Executed pre-alignment must reach the measured rendered corner");
-    var alignmentError = pose().translation().sub(new Vec3(0.202, 0.001, 0)).norm();
-    var channels = {arc: "fixture.arc", wireSpeed: "fixture.wire", voltage: "fixture.voltage"};
-    var parameters:processkit.skill.WeldPlan.WeldParameters = {
+    final alignmentError = pose().translation().sub(Vec3(0.202, 0.001, 0)).norm();
+    final channels = {arc: "fixture.arc", wireSpeed: "fixture.wire", voltage: "fixture.voltage"};
+    final parameters:processkit.skill.WeldPlan.WeldParameters = {
       wireSpeed: 8.0,
       voltage: 24.0,
       travelSpeed: 0.005,
@@ -187,7 +196,7 @@ class WeldTrackingGpuTests {
       craterDwell: 0.10,
       burnback: 0.05
     };
-    var engagement = new processkit.WeldServoSequence(servo,
+    final engagement = processkit.WeldServoSequence(servo,
       channel -> channel == processkit.WeldEngagementPolicy.ARC_ESTABLISHED
       ? switch runtime.channelValue("fixture.arc") {
         case Digital(value): motionkit.event.EventValue.Digital(value);
@@ -197,7 +206,7 @@ class WeldTrackingGpuTests {
       runtime.pollEvents();
       engagement.start(ops);
       for (_ in 0...100) {
-        var applied = runtime.pollEvents();
+        final applied = runtime.pollEvents();
         check(!applied.overflow, "Servo engagement event records must not overflow");
         engagement.update(applied);
         advance(z, 0);
@@ -235,10 +244,10 @@ class WeldTrackingGpuTests {
     check(lostRecords && engagement.failure != null, "Lost output acknowledgments must fail the servo engagement");
     runtime.pollEvents();
     engagement.start(processkit.WeldEngagementPolicy.ignition(parameters, channels));
-    var ignitionStart = Int64.toFloat(servo.nowNs()) * 1e-9;
+    final ignitionStart = Int64.toFloat(servo.nowNs()) * 1e-9;
     var firstArc:Null<Float> = null;
     for (_ in 0...100) {
-      var records = runtime.pollEvents();
+      final records = runtime.pollEvents();
       engagement.update(records);
       advance(0, 0);
       if (firstArc == null && switch runtime.channelValue("fixture.arc") {
@@ -249,7 +258,7 @@ class WeldTrackingGpuTests {
       }
       if (engagement.completed) break;
     }
-    var arcTime = firstArc;
+    final arcTime = firstArc;
     check(engagement.completed && arcTime != null,
       'Shared servo ignition sequence must execute its output and finish pooling: complete=${engagement.completed}, firstArc=$firstArc, failure=${engagement.failure}');
     if (arcTime == null) throw "Expected acknowledged arc timestamp";
@@ -264,7 +273,7 @@ class WeldTrackingGpuTests {
     var progress = 0.0;
     for (i in 0...200) {
       if (i == 60) {
-        var moved = scene.beginTransaction();
+        final moved = scene.beginTransaction();
         moved.setTransform(node, Transform.identity().translated(0.001, 0, 0));
         moved.commit();
         snapshot.dispose();
@@ -277,12 +286,12 @@ class WeldTrackingGpuTests {
       "Live executed motion must follow the rendered displacement");
     check(Math.abs(pose().translation().z - progress) < 0.0001,
       "Measured correction must preserve authored along-seam progress");
-    var trackingError = pose().translation().sub(new Vec3(0.203, 0.001, progress)).norm();
+    final trackingError = pose().translation().sub(Vec3(0.203, 0.001, progress)).norm();
     check(switch runtime.channelValue("fixture.arc") {
       case Digital(value): value;
       case _: false;
     }, "Outputs must execute in the tracking owner's stream");
-    var craterStart = Int64.toFloat(servo.nowNs()) * 1e-9;
+    final craterStart = Int64.toFloat(servo.nowNs()) * 1e-9;
     runEngagement(processkit.WeldEngagementPolicy.crater(parameters, channels), progress);
     check(Int64.toFloat(servo.nowNs()) * 1e-9 - craterStart >= parameters.craterDwell,
       "Shared servo crater fill must keep its authored dwell");
@@ -295,11 +304,11 @@ class WeldTrackingGpuTests {
       default: false;
     }, "Crater wire stop must leave the arc up for the motion owner's burnback");
     available = false;
-    owner.update(Transform3.from(new Vec3(0.2, 0, progress), Quat.identity()),
+    owner.update(Transform3.from(Vec3(0.2, 0, progress), Quat.identity()),
       tangent,
       a,
       b,
-      new Vec3(0, 0, 0.005),
+      Vec3(0, 0, 0.005),
       Vec3.zero());
     check(owner.failure != null, "Missing observation must fail active tracking");
     harness.step(Int64.ofInt(++tick));
@@ -320,7 +329,7 @@ class WeldTrackingGpuTests {
       }
     }
     check(reacquired, "A new motion acquisition must receive a capture from its own epoch");
-    var recoveryIgnitionStart = Int64.toFloat(servo.nowNs()) * 1e-9;
+    final recoveryIgnitionStart = Int64.toFloat(servo.nowNs()) * 1e-9;
     runEngagement(processkit.WeldEngagementPolicy.ignition(parameters, channels, true), progress);
     check(Int64.toFloat(servo.nowNs()) * 1e-9 - recoveryIgnitionStart < parameters.startDwell,
       "Shared recovery ignition must omit another pooling dwell");
@@ -336,7 +345,7 @@ class WeldTrackingGpuTests {
     // Keep returning the same delivered packet while control commands remain live.
     for (_ in 0...30) {
       if (owner.failure != null) break;
-      owner.update(Transform3.from(new Vec3(0.2, 0, progress), Quat.identity()),
+      owner.update(Transform3.from(Vec3(0.2, 0, progress), Quat.identity()),
         tangent,
         a,
         b,
@@ -356,7 +365,7 @@ class WeldTrackingGpuTests {
     for (_ in 0...50) {
       if (advance(progress, 0) != null) break;
     }
-    servo.queueEvents([new ProcessTimedEvent(Int64.ofInt(0), "fixture.arc", ProcessEventValue.Digital(true))]);
+    servo.queueEvents([ProcessTimedEvent(Int64.ofInt(0), "fixture.arc", ProcessEventValue.Digital(true))]);
     var minimumGap = 1.0;
     for (_ in 0...500) {
       progress += 0.005 * 0.01;

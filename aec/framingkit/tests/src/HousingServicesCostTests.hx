@@ -18,7 +18,7 @@ import std.test.Expect;
   for (i in 0...models.length) {
     final plan = FramingPipeline.load(models[i]).unwrap();
     final m = HousingMeasures.read(plan).unwrap();
-    final review = new ServiceReview(ServiceLayout.resolve(plan).unwrap());
+    final review = ServiceReview(ServiceLayout.resolve(plan).unwrap());
     Expect.equal(ElectricalLayout.csv(plan), devices);
     Expect.equal(review.peak, 10);
     Expect.that(Math.abs(review.longest - 18.68) < 1e-6);
@@ -27,7 +27,7 @@ import std.test.Expect;
     Expect.that(Math.abs((review.circuitMetres.get("02") ?? 0) - (i == 0 ? 43.52 : 35.04)) < 1e-6);
     Expect.that(Math.abs(m.get("extract_m") - (i == 2 ? 4.739 : 5.739)) < 1e-6);
     Expect.that(Math.abs(m.get("hot_m") - (i == 2 ? 13.154394 : 13.88)) < 1e-6);
-    final cost = new HousingCost(m, prices);
+    final cost = HousingCost(m, prices);
     Expect.equal(cost.get("services_package"), cost.get("06"));
     Expect.equal(cost.get("self_house"), [125169.11, 124713.11, 124612.2][i]);
   }

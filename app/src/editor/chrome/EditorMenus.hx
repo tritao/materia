@@ -34,7 +34,7 @@ import haxeon.ui.widgets.text.TextField;
 class EditorMenus {
   /** The open menus, popups and dialogs over the workspace, in stacking order. A document dialog replaces them all. */
   public static function layers(app:ReferenceEditorApp):Array<StackChild> {
-    var layers:Array<StackChild> = [];
+    final layers:Array<StackChild> = [];
     if (app.toolbarMenuVisible) layers.push(moreActionsLayer(app));
     if (app.contextMenuVisible) layers.push(sceneContextLayer(app));
     if (app.hierarchyAddVisible) layers.push(addObjectLayer(app));
@@ -78,29 +78,29 @@ class EditorMenus {
     ]) {
       ids.push(id);
     }
-    var items = [for (id in ids) commandItem(app, id)];
+    final items = [for (id in ids) commandItem(app, id)];
     items.push(MenuItem.section("panels-heading", "Panels", true));
     for (entry in EditorWorkspaceLayout.GENERAL_PANELS)
       items.push(commandItem(app, "workspace.show." + entry.name, app.workspace.get(entry.panel)?.title));
     items.push(commandItem(app, "workspace.reset", null, true));
-    var toolbarMenu = new Menu(items, Math.max(8.0, app.viewportWidth - 228.0), EditorChrome.FILE_BAR_HEIGHT, () -> {
+    final toolbarMenu = Menu(items, Math.max(8.0, app.viewportWidth - 228.0), EditorChrome.FILE_BAR_HEIGHT, () -> {
       app.toolbarMenuVisible = false;
       app.invalidateView();
     });
-    return new StackChild("editor-more-menu", toolbarMenu, 0.0, 0.0, 25);
+    return StackChild("editor-more-menu", toolbarMenu, 0.0, 0.0, 25);
   }
 
   /** The context menu of the 3D view. */
   static function sceneContextLayer(app:ReferenceEditorApp):StackChild {
-    var items = [
+    final items = [
       commandItem(app, "scene.frame-selected"),
       commandItem(app, "scene.fit-all"),
-      new MenuItem("visibility",
+      MenuItem("visibility",
         "Show / hide",
         () -> app.treeModel.toggleVisibility(app.treeModel.selectionKey()),
         !app.documents.blocked(), null, true),
-      new MenuItem("isolate", "Isolate selected", () -> app.treeModel.isolateSelected(), !app.documents.blocked()),
-      new MenuItem("show-all", "Show all", () -> app.treeModel.showAll(), !app.documents.blocked()),
+      MenuItem("isolate", "Isolate selected", () -> app.treeModel.isolateSelected(), !app.documents.blocked()),
+      MenuItem("show-all", "Show all", () -> app.treeModel.showAll(), !app.documents.blocked()),
       commandItem(app, "scene.duplicate", null, true),
       commandItem(app, "scene.delete"),
       commandItem(app, "scene.add-face-hole"),
@@ -110,81 +110,81 @@ class EditorMenus {
       commandItem(app, "assembly.mate-perpendicular"),
       commandItem(app, "assembly.convert-to-joint")
     ];
-    var menu = new Menu(items, app.contextMenuX, app.contextMenuY, () -> {
+    final menu = Menu(items, app.contextMenuX, app.contextMenuY, () -> {
       app.contextMenuVisible = false;
       app.invalidateView();
     });
-    return new StackChild("scene-context-menu", menu, 0.0, 0.0, 25);
+    return StackChild("scene-context-menu", menu, 0.0, 0.0, 25);
   }
 
   /** The Add object menu of the hierarchy. */
   static function addObjectLayer(app:ReferenceEditorApp):StackChild {
-    var items = SceneAddMenu.items(app.commands, app.ui.commandContext, app.invalidateView);
-    var addMenu = new Menu(items, app.hierarchyAddX, app.hierarchyAddY, () -> {
+    final items = SceneAddMenu.items(app.commands, app.ui.commandContext, app.invalidateView);
+    final addMenu = Menu(items, app.hierarchyAddX, app.hierarchyAddY, () -> {
       app.hierarchyAddVisible = false;
       app.invalidateView();
     });
-    return new StackChild("hierarchy-add-menu", addMenu, 0.0, 0.0, 25);
+    return StackChild("hierarchy-add-menu", addMenu, 0.0, 0.0, 25);
   }
 
   /** The menu of one hierarchy row. */
   static function hierarchyObjectLayer(app:ReferenceEditorApp):StackChild {
-    var sceneLink = app.projectVariants.navigation(app.treeModel.selectionKey());
-    var copiedItem = SceneTreeReference.capture(app.treeModel, app.treeModel.selectionKey(),
+    final sceneLink = app.projectVariants.navigation(app.treeModel.selectionKey());
+    final copiedItem = SceneTreeReference.capture(app.treeModel, app.treeModel.selectionKey(),
       app.session.projectReference ?? app.session.path, app.session.projectVariant);
-    var objectItems = SceneTreeReference.copyItems(copiedItem, text -> {
+    final objectItems = SceneTreeReference.copyItems(copiedItem, text -> {
       app.ui.clipboard.writeText(text);
       app.hierarchyMenuVisible = false;
       app.invalidateView();
-    }).concat([new MenuItem("visibility",
+    }).concat([MenuItem("visibility",
       "Show / hide (Space)",
       () -> app.treeModel.toggleVisibility(app.treeModel.selectionKey()),
-      !app.documents.blocked(), null, true), new MenuItem("isolate",
+      !app.documents.blocked(), null, true), MenuItem("isolate",
       "Isolate selected",
       () -> app.treeModel.isolateSelected(),
-      !app.documents.blocked()), new MenuItem("show-all",
+      !app.documents.blocked()), MenuItem("show-all",
       "Show all",
       () -> app.treeModel.showAll(),
-      !app.documents.blocked()), new MenuItem("rename",
+      !app.documents.blocked()), MenuItem("rename",
       "Rename (F2)",
       () -> app.startRename(app.treeModel.selectionKey()),
       app.canEditObjects() && app.scene.object(app.treeModel.selectionKey()) != null),
-      new MenuItem("reset-name", "Reset name", () -> {
+      MenuItem("reset-name", "Reset name", () -> {
         app.session.resetName(app.treeModel.selectionKey());
         app.hierarchyMenuVisible = false;
         app.invalidateView();
       }, app.canEditObjects() && app.scene.object(app.treeModel.selectionKey()) != null
-        && app.session.generatedName(app.treeModel.selectionKey()) != null), new MenuItem("duplicate",
+        && app.session.generatedName(app.treeModel.selectionKey()) != null), MenuItem("duplicate",
         "Duplicate",
         () -> app.commands.execute("scene.duplicate"),
-        {var command = app.commands.get("scene.duplicate");
+        {final command = app.commands.get("scene.duplicate");
     command != null && command.isEnabled(app.ui.commandContext);
-    }), new MenuItem("delete",
+    }), MenuItem("delete",
       "Delete",
       () -> app.commands.execute("scene.delete"),
-      {var command = app.commands.get("scene.delete");
+      {final command = app.commands.get("scene.delete");
     command != null && command.isEnabled(app.ui.commandContext);
-    }), new MenuItem("frame",
+    }), MenuItem("frame",
       "Frame selected",
       () -> app.commands.execute("scene.frame-selected"),
       app.scene.object(app.scene.selectedId) != null)]);
     if (sceneLink != null) {
-      objectItems.unshift(new MenuItem("open-linked-scene", sceneLink.label, () -> {
+      objectItems.unshift(MenuItem("open-linked-scene", sceneLink.label, () -> {
         app.projectVariants.navigate(sceneLink);
         app.hierarchyMenuVisible = false;
         app.invalidateView();
       }, app.projectVariants.snapshot().switchAllowed));
     }
-    var objectMenu = new Menu(objectItems, app.hierarchyMenuX, app.hierarchyMenuY, () -> {
+    final objectMenu = Menu(objectItems, app.hierarchyMenuX, app.hierarchyMenuY, () -> {
       app.hierarchyMenuVisible = false;
       app.invalidateView();
     });
-    return new StackChild("hierarchy-object-menu", objectMenu, 0.0, 0.0, 26);
+    return StackChild("hierarchy-object-menu", objectMenu, 0.0, 0.0, 26);
   }
 
   /** The Rename object dialog. */
   static function renameLayer(app:ReferenceEditorApp):StackChild {
-    return new StackChild("hierarchy-rename-dialog",
+    return StackChild("hierarchy-rename-dialog",
       renameDialog(app),
       0.0,
       0.0,
@@ -199,7 +199,7 @@ class EditorMenus {
     app.treeModel.onVisibilityChanged = () -> {
       app.invalidateView();
     };
-    return new StackChild("component-visibility",
+    return StackChild("component-visibility",
       VisibilityPanel.popup(app.treeModel, app.visibilityPopupX,
       app.visibilityPopupY, app.viewportWidth, app.viewportHeight, !app.documents.blocked(), () -> {
         app.visibilityPopupVisible = false;
@@ -209,7 +209,7 @@ class EditorMenus {
 
   /** The View options menu: grid, lighting and display. */
   static function viewOptionsLayer(app:ReferenceEditorApp):StackChild {
-    var items:Array<MenuItem> = [];
+    final items:Array<MenuItem> = [];
     function section(key:String, label:String, ids:Array<String>):Void {
       items.push(MenuItem.section(key, label, items.length > 0));
       for (id in ids) items.push(commandItem(app, id));
@@ -232,48 +232,48 @@ class EditorMenus {
       "scene.toggle-collision-details",
       "scene.toggle-annotations-through-geometry"
     ]);
-    var options = new Menu(items, app.viewportOptionsX, app.viewportOptionsY, () -> {
+    final options = Menu(items, app.viewportOptionsX, app.viewportOptionsY, () -> {
       app.viewportOptionsVisible = false;
       app.invalidateView();
     });
-    return new StackChild("viewport-options-menu", options, 0.0, 0.0, 25);
+    return StackChild("viewport-options-menu", options, 0.0, 0.0, 25);
   }
 
   /** The view angle menu. */
   static function viewAngleLayer(app:ReferenceEditorApp):StackChild {
-    var angleMenu = new Menu([new MenuItem("default", "Default perspective", () -> {
+    final angleMenu = Menu([MenuItem("default", "Default perspective", () -> {
       app.perspectiveViewport?.resetView();
     }),
-      new MenuItem("iso", "Isometric", () -> {
+      MenuItem("iso", "Isometric", () -> {
       app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.ISO);
     }),
-      new MenuItem("top", "Top view", () -> {
+      MenuItem("top", "Top view", () -> {
       app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.TOP);
     }),
-      new MenuItem("bottom", "Bottom view", () -> {
+      MenuItem("bottom", "Bottom view", () -> {
       app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.BOTTOM);
     }),
-      new MenuItem("front", "Front view", () -> {
+      MenuItem("front", "Front view", () -> {
       app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.FRONT);
     }),
-      new MenuItem("back", "Back view", () -> {
+      MenuItem("back", "Back view", () -> {
       app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.BACK);
     }),
-      new MenuItem("right", "Right view", () -> {
+      MenuItem("right", "Right view", () -> {
       app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.RIGHT);
     }),
-      new MenuItem("left", "Left view", () -> {
+      MenuItem("left", "Left view", () -> {
       app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.LEFT);
     })], app.viewAngleMenuX, app.viewAngleMenuY, () -> {
       app.viewAngleMenuVisible = false;
       app.invalidateView();
     });
-    return new StackChild("view-angle-menu", angleMenu, 0.0, 0.0, 25);
+    return StackChild("view-angle-menu", angleMenu, 0.0, 0.0, 25);
   }
 
   /** The Editor Settings dialog. */
   static function settingsLayer(app:ReferenceEditorApp, panel:SettingsPanelController):StackChild {
-    return new StackChild("editor-settings-dialog",
+    return StackChild("editor-settings-dialog",
       settingsDialog(app, panel),
       0.0,
       0.0,
@@ -284,42 +284,42 @@ class EditorMenus {
 
   /** The command palette. */
   static function paletteLayer(app:ReferenceEditorApp):StackChild {
-    var palette = new CommandPalette(app.commands, app.ui.commandContext, 0.0, 0.0, "", () -> {
+    final palette = CommandPalette(app.commands, app.ui.commandContext, 0.0, 0.0, "", () -> {
       app.paletteVisible = false;
       app.invalidateView();
     }, _ -> {
       app.log("Command executed from palette");
       app.invalidateView();
     }, centered: true);
-    return new StackChild("command-palette",
+    return StackChild("command-palette",
       palette, 0.0, 0.0, 1000, LayoutAxis.grow(), LayoutAxis.grow());
   }
 
   /** A menu item that runs a registered command, with its enablement, check mark and current shortcut. */
   static function commandItem(app:ReferenceEditorApp, id:String, ?label:String, separatorBefore:Bool = false):MenuItem {
-    var command = app.commands.get(id);
+    final command = app.commands.get(id);
     if (command == null) throw 'Unknown menu command "$id"';
-    var shortcuts = app.commands.shortcutsFor(id);
-    return new MenuItem(id, label ?? command.label, () -> app.commands.executeContext(id, app.ui.commandContext),
+    final shortcuts = app.commands.shortcutsFor(id);
+    return MenuItem(id, label ?? command.label, () -> app.commands.executeContext(id, app.ui.commandContext),
       command.isEnabled(app.ui.commandContext), shortcuts.length == 0 ? null : shortcuts[0].label(), separatorBefore,
       false, command.isChecked(app.ui.commandContext));
   }
 
   static function settingsDialog(app:ReferenceEditorApp, panel:SettingsPanelController):View {
-    var body = new LayoutStyle {
+    final body = LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fixed(Math.max(240.0, Math.min(640.0, app.viewportHeight - 200.0))),
       direction = LayoutDirection.TopToBottom
     };
-    var close = new Button("Close", null, app.closeSettings);
-    var closeRow = new LayoutStyle {width = LayoutAxis.grow(), childDistribution = LayoutDistribution.Center};
-    var content = new Column([
-      new Keyed("panel",
-        new Column([new Keyed("tabs",
-        new Tabs([
-          new TabItem("general", "General", new SettingsPanel(panel)),
-          new TabItem("shortcuts", "Shortcuts",
-            app.shortcutsPanel == null ? new Text("") : new ShortcutsPanel(app.shortcutsPanel))
+    final close = Button("Close", null, app.closeSettings);
+    final closeRow = LayoutStyle {width = LayoutAxis.grow(), childDistribution = LayoutDistribution.Center};
+    final content = Column([
+      Keyed("panel",
+        Column([Keyed("tabs",
+        Tabs([
+          TabItem("general", "General", SettingsPanel(panel)),
+          TabItem("shortcuts", "Shortcuts",
+            app.shortcutsPanel == null ? Text("") : ShortcutsPanel(app.shortcutsPanel))
         ],
         app.settingsTab,
         app.showSettingsTab,
@@ -330,65 +330,65 @@ class EditorMenus {
         null,
         TabsSelectionMode.Controlled))],
         body)),
-      new Keyed("actions", new Row([new Keyed("close", close)], closeRow))
+      Keyed("actions", Row([Keyed("close", close)], closeRow))
     ],
       ReferenceEditorApp.actionColumnStyle());
-    return new Dialog("Editor Settings",
+    return Dialog("Editor Settings",
       content,
       app.closeSettings,
       Math.max(360.0, Math.min(960.0, app.viewportWidth - 80.0)));
   }
 
   static function renameDialog(app:ReferenceEditorApp):View {
-    var fieldStyle = new LayoutStyle();
+    final fieldStyle = LayoutStyle();
     fieldStyle.width = LayoutAxis.stretch();
-    var field = new TextField(app.renameValue, value -> app.renameValue = value, style: fieldStyle,
+    final field = TextField(app.renameValue, value -> app.renameValue = value, style: fieldStyle,
       label: "Object name", onSubmit: _ -> app.finishRename());
-    var confirm = new Button("Rename", null, app.finishRename, null, ButtonVariant.Primary);
-    var content = new Column([
-      new Keyed("name", field),
-      new Keyed("actions",
-        new Row([
-          new Keyed("save", confirm),
-          new Keyed("cancel", new Button("Cancel", null, () -> app.renameId = null))
+    final confirm = Button("Rename", null, app.finishRename, null, ButtonVariant.Primary);
+    final content = Column([
+      Keyed("name", field),
+      Keyed("actions",
+        Row([
+          Keyed("save", confirm),
+          Keyed("cancel", Button("Cancel", null, () -> app.renameId = null))
         ],
         ReferenceEditorApp.actionRowStyle()))
     ],
       ReferenceEditorApp.actionColumnStyle());
-    return new Dialog("Rename object", content, () -> app.renameId = null, 360.0);
+    return Dialog("Rename object", content, () -> app.renameId = null, 360.0);
   }
 
   /** Asks before another tab takes over: the simulation belongs to the active document and does not outlive the switch. */
   static function makeTabSwitchDialog(app:ReferenceEditorApp):View {
-    var keep = () -> app.resolvePendingTab(false);
-    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = new Insets(16, 16, 16, 16)};
-    return new Dialog("Stop simulation and switch?", new Column([
-      new Keyed("message", new Text("Switching tabs stops the simulation of " + app.session.label()
+    final keep = () -> app.resolvePendingTab(false);
+    final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = Insets(16, 16, 16, 16)};
+    return Dialog("Stop simulation and switch?", Column([
+      Keyed("message", Text("Switching tabs stops the simulation of " + app.session.label()
         + " and discards its progress. The document itself does not change.", null, null,
         TextStyleOverride.paragraph(TextWrap.WordCharacter))),
-      new Keyed("buttons", new Row([
-        new Keyed("switch", new Button("Stop and switch", null, () -> app.resolvePendingTab(true), null,
+      Keyed("buttons", Row([
+        Keyed("switch", Button("Stop and switch", null, () -> app.resolvePendingTab(true), null,
           ButtonVariant.Primary)),
-        new Keyed("keep", new Button("Keep running", null, keep))
+        Keyed("keep", Button("Keep running", null, keep))
       ]))
     ], style), keep, 520.0, dismissOnOutside: false);
   }
 
   public static function makeDocumentDialog(app:ReferenceEditorApp):Null<View> {
-    var _ = app.printerRevision;
-    var asked = app.printerLink.confirmation;
+    final _ = app.printerRevision;
+    final asked = app.printerLink.confirmation;
     if (asked != null && !app.documents.needsConfirmation() && !app.documents.needsTrustConfirmation()
       && app.documents.error == null) {
-      var close = () -> {
+      final close = () -> {
         app.printerLink.dismissConfirmation();
         app.reportedPrinterConfirmation = null;
         app.printerRevision++;
         app.invalidateView();
       };
-      var body = new LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = new Insets(16, 16, 16, 16)};
-      return new Dialog(asked.title, new Column([new Keyed("message", new Text(asked.detail)),
-        new Keyed("buttons", new Row([new Keyed("dismiss", new Button("Go back", null, close)),
-        new Keyed("confirm", new Button(asked.confirmLabel, null, () -> {
+      final body = LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = Insets(16, 16, 16, 16)};
+      return Dialog(asked.title, Column([Keyed("message", Text(asked.detail)),
+        Keyed("buttons", Row([Keyed("dismiss", Button("Go back", null, close)),
+        Keyed("confirm", Button(asked.confirmLabel, null, () -> {
           app.printerLink.confirm();
           app.reportedPrinterConfirmation = app.printerLink.confirmation;
           app.printerRevision++;
@@ -397,8 +397,8 @@ class EditorMenus {
     }
     if (!app.documents.needsConfirmation() && !app.documents.needsTrustConfirmation() && app.documents.error == null)
       return app.pendingTab == null ? null : makeTabSwitchDialog(app);
-    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = new Insets(16, 16, 16, 16)};
-    var buttons:Array<Keyed> = [];
+    final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = Insets(16, 16, 16, 16)};
+    final buttons:Array<Keyed> = [];
     var title = "Unsaved changes";
     var message = "Save changes to " + app.session.label() + " before continuing?";
     var dismiss = () -> app.documents.resolve("cancel");
@@ -406,17 +406,18 @@ class EditorMenus {
       title = "Run project code?";
       message = "Opening this file runs registered code: " + app.documents.trustReference;
       dismiss = () -> app.documents.resolveTrust(false);
-      var run = new Button("Run code and open", null, () -> app.documents.resolveTrust(true), null,
+      final run = Button("Run code and open", null, () -> app.documents.resolveTrust(true), null,
         ButtonVariant.Primary);
-      buttons.push(new Keyed("run", run));
-      buttons.push(new Keyed("cancel", new Button("Cancel", null, dismiss)));
+      buttons.push(Keyed("run", run));
+      buttons.push(Keyed("cancel", Button("Cancel", null, dismiss)));
     } else if (app.documents.error != null) {
       title = "Scene document error";
       message = app.documents.error;
       dismiss = app.documents.dismissError;
-      buttons.push(new Keyed("close", new Button("Close", null, app.documents.dismissError)));
+      buttons.push(Keyed("close", Button("Close", null, app.documents.dismissError)));
     } else {
-      final unfinished = app.documents.unfinishedEdit(), codeProblem = app.documents.codeProblem;
+      final unfinished = app.documents.unfinishedEdit();
+      final codeProblem = app.documents.codeProblem;
       if (unfinished != null) {
         title = "Unfinished edit";
         message = 'The edit to "$unfinished" is not applied. Apply it before saving ' + app.session.label() + "?";
@@ -425,26 +426,26 @@ class EditorMenus {
         message = 'The text in Code cannot be saved: $codeProblem\n\nThe last valid version of ' + app.session.label()
           + " can be saved without that text.";
       }
-      var save = codeProblem != null
-        ? new Button("Save last valid version", null, () -> app.documents.resolve("save-valid"), null,
+      final save = codeProblem != null
+        ? Button("Save last valid version", null, () -> app.documents.resolve("save-valid"), null,
         ButtonVariant.Primary)
-        : new Button(unfinished == null ? "Save" : "Apply and save", null, () -> app.documents.resolve("save"), null,
+        : Button(unfinished == null ? "Save" : "Apply and save", null, () -> app.documents.resolve("save"), null,
         ButtonVariant.Primary);
-      buttons.push(new Keyed("save", save));
+      buttons.push(Keyed("save", save));
       if (unfinished != null) {
-        buttons.push(new Keyed("discard-edit",
-          new Button("Discard edit and save", null, () -> app.documents.resolve("discard-edit"))));
+        buttons.push(Keyed("discard-edit",
+          Button("Discard edit and save", null, () -> app.documents.resolve("discard-edit"))));
       }
       if (!app.documents.confirmingSave()) {
-        buttons.push(new Keyed("discard",
-          new Button(unfinished == null && codeProblem == null ? "Discard" : "Don't save", null,
+        buttons.push(Keyed("discard",
+          Button(unfinished == null && codeProblem == null ? "Discard" : "Don't save", null,
           () -> app.documents.resolve("discard"))));
       }
-      buttons.push(new Keyed("cancel", new Button("Cancel", null, dismiss)));
+      buttons.push(Keyed("cancel", Button("Cancel", null, dismiss)));
     }
-    var content = new Column([new Keyed("message", new Text(message)), new Keyed("buttons", new Row(buttons))],
+    final content = Column([Keyed("message", Text(message)), Keyed("buttons", Row(buttons))],
       style);
-    var dialog = new Dialog(title, content, dismiss, 520.0, dismissOnOutside: false);
+    final dialog = Dialog(title, content, dismiss, 520.0, dismissOnOutside: false);
     return dialog;
   }
 }

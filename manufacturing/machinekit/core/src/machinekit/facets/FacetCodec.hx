@@ -225,7 +225,7 @@ class FacetCodec {
 
   public static function decodePose(fields:Map<String, Value>, key:String):Result<BlueprintPose, String> {
     final map = try requireRecord(fields, key);
-    final pose = new BlueprintPose(try requireNumber(map, "ox"), try requireNumber(map, "oy"),
+    final pose = BlueprintPose(try requireNumber(map, "ox"), try requireNumber(map, "oy"),
       try requireNumber(map, "oz"), try requireNumber(map, "xx"), try requireNumber(map, "xy"),
       try requireNumber(map, "xz"), try requireNumber(map, "yx"), try requireNumber(map, "yy"),
       try requireNumber(map, "yz"), try requireNumber(map, "zx"), try requireNumber(map, "zy"),

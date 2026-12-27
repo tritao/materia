@@ -1,9 +1,9 @@
 /** Checked cabinet images preserve measurements and reject missing or mistyped wires. */
 class PressBrakeDeviceChecks {
   public static function run():Void {
-    var values = new Map<String, motionkit.event.EventValue>();
+    final values = Map<String, motionkit.event.EventValue>();
     for (channel in processkit.pressbrake.PressBrakeChannels.declarations()) {
-      var safe = switch channel.safeValue {
+      final safe = switch channel.safeValue {
         case Digital(on): motionkit.event.EventValue.Digital(on);
         case Analog(number): motionkit.event.EventValue.Analog(number);
         case _: throw "Press output declaration is not scalar";
@@ -14,29 +14,29 @@ class PressBrakeDeviceChecks {
     values.set(processkit.pressbrake.PressBrakeChannels.CONFIGURED_STEP, Analog(3));
     values.set(processkit.pressbrake.PressBrakeChannels.FINGER_LEFT, Digital(true));
     values.set(processkit.pressbrake.PressBrakeChannels.FINGER_RIGHT, Digital(false));
-    var requests = new Map<String, motionkit.event.EventValue>();
-    var device = new processkit.pressbrake.PressBrakeDevice(channel -> values.get(channel),
+    final requests = Map<String, motionkit.event.EventValue>();
+    final device = processkit.pressbrake.PressBrakeDevice(channel -> values.get(channel),
       (channel, value) -> requests.set(channel, value));
-    var feedback = device.feedback();
+    final feedback = device.feedback();
     if (feedback.ramPositionMm != 182.25 || feedback.configuredStep != 3 || !feedback.alarm || feedback.alarmCode != 19
       || !feedback.fingerLeft || feedback.fingerRight) {
       throw "Press device did not preserve measured travel and safe runtime alarm";
     }
-    device.request(new processkit.pressbrake.PressBrakeRobotRequest(true, false, false, 3, false, true));
-    var stepOk = switch requests.get(processkit.pressbrake.PressBrakeChannels.PROGRAM_STEP) {
+    device.request(processkit.pressbrake.PressBrakeRobotRequest(true, false, false, 3, false, true));
+    final stepOk = switch requests.get(processkit.pressbrake.PressBrakeChannels.PROGRAM_STEP) {
       case Analog(v): v == 3;
       case _: false;
     };
-    var strokeOk = switch requests.get(processkit.pressbrake.PressBrakeChannels.REQUEST_STROKE) {
+    final strokeOk = switch requests.get(processkit.pressbrake.PressBrakeChannels.REQUEST_STROKE) {
       case Digital(v): v;
       case _: false;
     };
-    var holdingOk = switch requests.get(processkit.pressbrake.PressBrakeChannels.HOLDING) {
+    final holdingOk = switch requests.get(processkit.pressbrake.PressBrakeChannels.HOLDING) {
       case Digital(v): v;
       case _: false;
     };
     if (!stepOk || !strokeOk || !holdingOk) throw "Press device lost the selected bend or robot hold request";
-    var sampled = processkit.pressbrake.PressBrakeDevice.requestFromInputs(channel -> requests.get(channel));
+    final sampled = processkit.pressbrake.PressBrakeDevice.requestFromInputs(channel -> requests.get(channel));
     if (!sampled.requestStroke || !sampled.holding || sampled.clear || sampled.programStep != 3)
       throw "Press request wire round-trip changed the robot image";
     requests.set(processkit.pressbrake.PressBrakeChannels.PROGRAM_STEP, Analog(1.5));

@@ -71,7 +71,7 @@ class MillFrameLayout {
   public function new(interfaces:MillFrameInterfaces, ?options:MillFrameOptions) {
     if (interfaces == null) throw "Mill frame needs axis interfaces";
     if (options == null) options = {};
-    yTravel = options.yTravel ?? new MillYTravel();
+    yTravel = options.yTravel ?? MillYTravel();
     yRailSpacing = interfaces.yRailSpacing;
     yRailStart = interfaces.yRailStart;
     yRailLength = interfaces.yRailLength;
@@ -154,7 +154,7 @@ class MillFrameLayout {
     railPlane = baseHeight;
     columnMountPlane = railPlane + columnJointGapMm;
     yDriveTrough = options.yDriveTrough;
-    var trough = yDriveTrough;
+    final trough = yDriveTrough;
     if (trough != null && (!(trough.width > 0) || !(trough.depth > 0) || trough.depth >= baseHeight - roof
       || trough.rearY <= front + wall || trough.rearY >= columnFront
       || trough.width + 2 * wall >= yRailSpacing - seatWidth)) {

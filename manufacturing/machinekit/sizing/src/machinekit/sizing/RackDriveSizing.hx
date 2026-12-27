@@ -35,15 +35,15 @@ class RackDriveSizing {
       beltMPerN:Float = 0):RackCompliance {
     rack.relation(pinion);
     if (!Math.isFinite(beltMPerN) || beltMPerN < 0) throw "Invalid belt compliance";
-    var radius = pinion.pitchDiameter() / 2000;
-    var mesh = 1 / (rack.n("meshStiffness") * 1000);
-    var gear = reducer == null ? 0 : radius * radius / reducer.n("torsionalStiffness");
+    final radius = pinion.pitchDiameter() / 2000;
+    final mesh = 1 / (rack.n("meshStiffness") * 1000);
+    final gear = reducer == null ? 0 : radius * radius / reducer.n("torsionalStiffness");
     // Radial displacement of a spring hinge maps to tangential lost travel by tan(alpha_t).
-    var radial = preload == null
+    final radial = preload == null
       ? 0 : preload.n("springRate") * 1000 * Math.pow(preload.n("springArm") / preload.n("leverArm"),
       2);
-    var hinge = preload == null ? 0 : Math.pow(Math.tan(pinion.transversePressureAngle()), 2) / radial;
-    var backlash = (rack.n("backlash") + pinion.n("backlash")) / 1000 + (reducer
+    final hinge = preload == null ? 0 : Math.pow(Math.tan(pinion.transversePressureAngle()), 2) / radial;
+    final backlash = (rack.n("backlash") + pinion.n("backlash")) / 1000 + (reducer
       == null ? 0 : radius * reducer.backlashRadians());
     return {
       meshMPerN: mesh,
@@ -75,26 +75,31 @@ class RackDriveSizing {
       throw "Invalid tooth load";
     }
     if (!Math.isFinite(preloadN) || preloadN < 0) throw "Invalid tooth preload";
-    var beta = pinion.n("helixAngle"), normal = pinion.n("pressureAngle"), angle = pinion.transversePressureAngle();
-    var z = pinion.parameterCount("teeth") / Math.pow(Math.cos(beta), 3);
-    var lewis = Math.PI * (0.154 - 0.912 / z), width = pinion.n("faceWidth"), moduleSize = pinion.n("normalModule");
+    final beta = pinion.n("helixAngle");
+    final normal = pinion.n("pressureAngle");
+    final angle = pinion.transversePressureAngle();
+    final z = pinion.parameterCount("teeth") / Math.pow(Math.cos(beta), 3);
+    final lewis = Math.PI * (0.154 - 0.912 / z);
+    final width = pinion.n("faceWidth");
+    final moduleSize = pinion.n("normalModule");
     // The empirical Lewis factor here is valid only for the assumed 20-degree full-depth system.
     if (Math.abs(normal - 20 * Math.PI / 180) > 1e-8
       || lewis <= 0) {
       throw "Lewis screen supports 20 degree full-depth teeth";
     }
-    var drivenNormal = tangentialN / (Math.cos(angle) * Math.cos(beta));
+    final drivenNormal = tangentialN / (Math.cos(angle) * Math.cos(beta));
     // With radial preload and closed opposing flanks, N+/- satisfy radial
     // equilibrium and their tangential difference transmits the drive force.
     // Without enough preload only the driving flank remains in contact.
-    var normalN = Math.max(drivenNormal, (preloadN / (Math.sin(angle) * Math.cos(beta)) + drivenNormal) / 2);
-    var flankTangential = normalN * Math.cos(angle) * Math.cos(beta);
-    var bending = loadFactor * flankTangential / (width * moduleSize * lewis);
-    var curvature = pinion.pitchDiameter() / 2 * Math.sin(angle); // rack flank is a plane
-    var reducedE = 210000 / (2 * (1 - 0.3 * 0.3));
-    var contact = Math.sqrt(loadFactor * normalN * reducedE / (Math.PI * width * curvature));
-    var separating = Math.abs(pinion.separatingForce(tangentialN)), axial = Math.abs(pinion.axialThrust(tangentialN));
-    var failures:Array<String> = [];
+    final normalN = Math.max(drivenNormal, (preloadN / (Math.sin(angle) * Math.cos(beta)) + drivenNormal) / 2);
+    final flankTangential = normalN * Math.cos(angle) * Math.cos(beta);
+    final bending = loadFactor * flankTangential / (width * moduleSize * lewis);
+    final curvature = pinion.pitchDiameter() / 2 * Math.sin(angle); // rack flank is a plane
+    final reducedE = 210000 / (2 * (1 - 0.3 * 0.3));
+    final contact = Math.sqrt(loadFactor * normalN * reducedE / (Math.PI * width * curvature));
+    final separating = Math.abs(pinion.separatingForce(tangentialN));
+    final axial = Math.abs(pinion.axialThrust(tangentialN));
+    final failures:Array<String> = [];
     if (bending > 200) failures.push("pinion: Lewis bending exceeds assumed 200 MPa");
     if (contact > 700) failures.push("pinion: Hertz contact exceeds assumed 700 MPa");
     return {

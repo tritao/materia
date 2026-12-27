@@ -18,22 +18,18 @@ class ProfileMember extends MachineComponent {
   override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component.ComponentView
     .lengthAlongZ();
 
-  public final profile:StructuralProfile;
-  public final length:Float;
-  static final tslotRecipe = new machinekit.cache.Once<ComponentType>();
-  static final drawingRecipe = new machinekit.cache.Once<ComponentType>();
+  static final tslotRecipe = machinekit.cache.Once<ComponentType>();
+  static final drawingRecipe = machinekit.cache.Once<ComponentType>();
 
-  public function new(profile:StructuralProfile, length:Float, material:String = "steel") {
+  public function new(public final profile:StructuralProfile, public final length:Float, material:String = "steel") {
     if (profile == null || !(length > 0)
       || !Math.isFinite(length)) {
       throw "Structural member needs a profile and a finite positive length";
     }
     super(machinekit.component.PartNumbers.bounded('${profile.profileDesignation()}-L${Dimension.format(length)}'),
       profile.profileDescription(), material);
-    this.profile = profile;
-    this.length = length;
-    if (!hasPortableRecipe(profile)) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+    if (!hasPortableRecipe(profile)) addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
@@ -44,7 +40,7 @@ class ProfileMember extends MachineComponent {
 
   /** Shared modular T-slot members, optionally carrying a complete measured section variant. */
   public static function tslotRecipeType():ComponentType {
-    return tslotRecipe.get(() -> new ProfileMemberRecipeType("machinekit.structural.tslot-member", [
+    return tslotRecipe.get(() -> ProfileMemberRecipeType("machinekit.structural.tslot-member", [
       ComponentRecipeSupport.choice("system", ["TSLOT-30-SLOT8", "TSLOT-40-SLOT8"], "TSLOT-40-SLOT8"),
       ComponentRecipeSupport.length("width", 40),
       ComponentRecipeSupport.length("height", 40),
@@ -52,7 +48,7 @@ class ProfileMember extends MachineComponent {
       ComponentRecipeSupport.optionalText("section")
     ], v -> {
       final section = v.optionalToken("section");
-      return new ProfileMember(TSlotExtrusion.forSystem(v.token("system"),
+      return ProfileMember(TSlotExtrusion.forSystem(v.token("system"),
         v.number("width"),
         v.number("height"),
         section == null ? null : DrawingExtrusionProfile.fromText(section)),
@@ -68,12 +64,12 @@ class ProfileMember extends MachineComponent {
 
   /** Section-defined members such as slotted plates; exact lines/arcs/holes travel with the assembly. */
   public static function drawingRecipeType():ComponentType {
-    return drawingRecipe.get(() -> new ProfileMemberRecipeType("machinekit.structural.drawing-profile-member",
+    return drawingRecipe.get(() -> ProfileMemberRecipeType("machinekit.structural.drawing-profile-member",
       [
         ComponentRecipeSupport.text("section", DrawingExtrusionProfile.defaultSectionText()),
         ComponentRecipeSupport.length("length", 100)
       ],
-      v -> new ProfileMember(DrawingExtrusionProfile.fromText(v.token("section")), v.number("length"))).numbered(v -> {
+      v -> ProfileMember(DrawingExtrusionProfile.fromText(v.token("section")), v.number("length"))).numbered(v -> {
         final section = DrawingExtrusionProfile.fromText(v.token("section"));
         return 'DRAWN-${section.sectionId}-L${Dimension.format(v.number("length"))}' + materialSuffix(v);
       }).procured(_ -> Buy(null, null, null)));
@@ -93,7 +89,7 @@ class ProfileMember extends MachineComponent {
   }
 
   override public function values():ComponentValues {
-    final values = new ComponentValues().setNumber("length", length).setToken("material", materialSpec());
+    final values = ComponentValues().setNumber("length", length).setToken("material", materialSpec());
     if (profile is DrawingExtrusionProfile) return values.setToken("section", profile.sectionText());
     final slot = profile as? TSlotExtrusion;
     if (slot != null && portableSlot(slot)) {
@@ -121,13 +117,15 @@ class ProfileMember extends MachineComponent {
     }
     for (face in 0...4) {
       if (slot.sectionVariantId == null && slot.modeledSlotDepth(face) != expected.modeledSlotDepth(face)) return false;
-      final a = slot.slotPositions(face), b = expected.slotPositions(face);
+      final a = slot.slotPositions(face);
+      final b = expected.slotPositions(face);
       if (a.length != b.length) return false;
       for (i in 0...a.length) {
         if (a[i] != b[i]) return false;
       }
     }
-    final a = slot.boreCentres(), b = expected.boreCentres();
+    final a = slot.boreCentres();
+    final b = expected.boreCentres();
     if (a.length != b.length) return false;
     for (i in 0...a.length) {
       if (a[i].x != b[i].x || a[i].y != b[i].y) return false;

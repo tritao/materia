@@ -5,8 +5,8 @@ import std.test.Expect;
 
 @:test function pairedWallStrapsFollowStudsAndHardware():Void {
   final frame =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap().building);
-  final audit = new ConnectionAudit(frame);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap().building);
+  final audit = ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
   for (run in frame.walls) {
@@ -17,7 +17,7 @@ import std.test.Expect;
     for (strip in strips) {
       Expect.equal(strip.operations.length, studs.length);
       for (op in strip.operations) {
-        final pin = run.rivets.find(p -> p.id == (op.bore?.id ?? "")) ?? throw new Exception("Missing strap rivet");
+        final pin = run.rivets.find(p -> p.id == (op.bore?.id ?? "")) ?? throw Exception("Missing strap rivet");
         Expect.equal(pin.code, run.wall.id == "a2" ? "R48" : "R40");
         Expect.equal(pin.front, run.wall.id == "a2" ? 1.0 : 1.2);
         Expect.equal(pin.back, 1.5);
@@ -26,7 +26,7 @@ import std.test.Expect;
     }
     final lost = strips[0].operations[0].bore?.id ?? "";
     strips[0].operations.splice(0, 1);
-    Expect.equal(new ConnectionAudit(frame).findings.exists(f -> f.code == "HOLE_PATTERN" && f.connection == lost),
+    Expect.equal(ConnectionAudit(frame).findings.exists(f -> f.code == "HOLE_PATTERN" && f.connection == lost),
       true);
   }
 }
@@ -44,6 +44,6 @@ import std.test.Expect;
   ]) {
     Expect.equal(FramingPipeline.load(bad).isErr(), true);
   }
-  final bridge = new ResolvedFraming(FramingPipeline.load(src.replace('"falling"', '"none"')).unwrap().building);
+  final bridge = ResolvedFraming(FramingPipeline.load(src.replace('"falling"', '"none"')).unwrap().building);
   Expect.equal(bridge.walls[1].schedule.count(e -> e.member.strap != null), 1);
 }

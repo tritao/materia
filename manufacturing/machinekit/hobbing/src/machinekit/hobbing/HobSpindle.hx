@@ -76,17 +76,17 @@ class HobSpindle extends MachineAssembly {
   public final belt:TimingBelt;
   /** Motor turns per spindle turn (the belt's reduction as the transmission solves it). */
   public private(set) var ratio:Float = 0.0;
-  static final centresCache = new machinekit.cache.Once<Float>();
+  static final centresCache = machinekit.cache.Once<Float>();
 
   /** Whole-tooth belt centre distance, nearest the nominal, mm. */
   public static function centres():Float {
     return centresCache.get(() -> {
-      var nominal = NOMINAL_CENTRES, pitch = 5.0;
-      var target = Math.round(TimingBelt.twoPulley(HTD5M, SPINDLE_TEETH, MOTOR_TEETH, nominal,
+      final nominal = NOMINAL_CENTRES, pitch = 5.0;
+      final target = Math.round(TimingBelt.twoPulley(HTD5M, SPINDLE_TEETH, MOTOR_TEETH, nominal,
         BELT_WIDTH).length / pitch) * pitch;
       var lo = nominal - 5, hi = nominal + 5;
       for (_ in 0...40) {
-        var mid = (lo + hi) / 2;
+        final mid = (lo + hi) / 2;
         if (TimingBelt.twoPulley(HTD5M, SPINDLE_TEETH, MOTOR_TEETH, mid, BELT_WIDTH).length < target) lo = mid;
         else hi = mid;
       }
@@ -103,8 +103,11 @@ class HobSpindle extends MachineAssembly {
   public function new(?motor:ServoMotor, ?arbor:HobArbor, clocking:Int = MOTOR_CLOCKING) {
     super();
     this.motor = motor ?? LeadshineServo.driven(MOTOR);
-    this.arbor = arbor ?? new HobArbor();
-    var face = this.motor.rating, c = centres(), h = motorHeight(), front = pulleyFront(face.shaftLength);
+    this.arbor = arbor ?? HobArbor();
+    final face = this.motor.rating;
+    final c = centres();
+    final h = motorHeight();
+    final front = pulleyFront(face.shaftLength);
     // The motor shaft must carry its pulley and the cartridge stub reach past it.
     if (front > -ENCODER_LENGTH - 1 || front - PULLEY_WIDTH < SHAFT_REAR || face.bodyDiameter > 80
       || face.shaftDiameter > 19
@@ -112,13 +115,13 @@ class HobSpindle extends MachineAssembly {
       || this.arbor.parameterNumber("bore") != 0) {
       throw "spindle reference seats do not fit installed parts";
     }
-    encoder = new ShaftEncoder(ENCODER_COUNTS, true, false, ENCODER_DIAMETER, ENCODER_LENGTH, ENCODER_BORE);
-    motorEncoder = new ShaftEncoder(this.motor.rating.encoderCounts, true);
-    spindlePulley = new TimingPulley(HTD5M, SPINDLE_TEETH, 20, PULLEY_WIDTH);
-    motorPulley = new TimingPulley(HTD5M, MOTOR_TEETH, face.shaftDiameter, PULLEY_WIDTH);
+    encoder = ShaftEncoder(ENCODER_COUNTS, true, false, ENCODER_DIAMETER, ENCODER_LENGTH, ENCODER_BORE);
+    motorEncoder = ShaftEncoder(this.motor.rating.encoderCounts, true);
+    spindlePulley = TimingPulley(HTD5M, SPINDLE_TEETH, 20, PULLEY_WIDTH);
+    motorPulley = TimingPulley(HTD5M, MOTOR_TEETH, face.shaftDiameter, PULLEY_WIDTH);
     belt = TimingBelt.twoPulley(HTD5M, SPINDLE_TEETH, MOTOR_TEETH, c, BELT_WIDTH, BELT_CORD_RIGIDITY);
-    addComponent("housing", new SpindleHousing());
-    addComponent("shaft", new HobSpindlePart());
+    addComponent("housing", SpindleHousing());
+    addComponent("shaft", HobSpindlePart());
     addMemberConnector("shaft", "toolFace", F.axial(0, 0, 180));
     // Internal bearings and drawbar are included in the purchase; the journal
     // joint exposes its rotor without inventing a manufacturer bearing design.
@@ -129,7 +132,7 @@ class HobSpindle extends MachineAssembly {
       "gaugeLine",
       "shaft",
       "toolFace",
-      new AssemblyVector(0, 1, 0),
+      AssemblyVector(0, 1, 0),
       0,
       {
         lower: null,
@@ -145,17 +148,19 @@ class HobSpindle extends MachineAssembly {
         }] : [])
       });
     // The spindle encoder stands on the housing rear face (stator), its housing toward -z, and reads the shaft through its bore.
-    var back = F.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
+    final back = F.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
     fixed("encoder", encoder, back, "housing");
     // The cartridge pulley on the shaft stub behind the encoder; its rear face is 2 mm short of the stub's end.
     fixed("spindlePulley", spindlePulley, F.fromRotationMatrix(0, 0, front, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]), "shaft");
     // The servo stands above the cartridge (spindle -y is up), shaft toward the rear, its flange face on the cradle wall.
-    var spin = clocking * Math.PI / 2, cs = Math.cos(spin), sn = Math.sin(spin);
-    var motorPose = F.compose(F.fromRotationMatrix(MOTOR_OFFSET, -h, MOTOR_FACE_Z, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]),
+    final spin = clocking * Math.PI / 2;
+    final cs = Math.cos(spin);
+    final sn = Math.sin(spin);
+    final motorPose = F.compose(F.fromRotationMatrix(MOTOR_OFFSET, -h, MOTOR_FACE_Z, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]),
       F.fromRotationMatrix(0, 0, 0, [cs, -sn, 0, sn, cs, 0, 0, 0, 1]));
     addComponent("motor", this.motor, motorPose);
     rotating("motorShaft", this.motor.shaft(), motorPose, "motor", "motor-turn", this.motor.rating.maxSpeed);
-    var motorFrame = F.fromRotationMatrix(MOTOR_OFFSET, -h, front, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
+    final motorFrame = F.fromRotationMatrix(MOTOR_OFFSET, -h, front, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
     fixed("motorPulley", motorPulley, motorFrame, "motorShaft");
     // The motor's own encoder sits on its rear face.
     fixed("motorEncoder", motorEncoder, F.compose(motorPose, F.fromRotationMatrix(0, 0, -face.bodyLength, [
@@ -170,7 +175,8 @@ class HobSpindle extends MachineAssembly {
       -1
     ])), "motor");
     // The belt's x runs from the cartridge pulley to the servo's, tilted from straight up by the offset; its z is toward the rear.
-    var ux = MOTOR_OFFSET / c, uy = -h / c;
+    final ux = MOTOR_OFFSET / c;
+    final uy = -h / c;
     // The closed belt path has a stationary envelope. Its material travels around the pulleys; fixing the whole
     // loop to a pulley would orbit its mass and collision hull about B and strike the bed during approach.
     fixed("belt", belt, F.fromRotationMatrix(0, 0, front - 1.5, [ux, uy, 0, uy, -ux, 0, 0, 0, -1]), "housing");
@@ -187,11 +193,11 @@ class HobSpindle extends MachineAssembly {
       Transmission.BeltReduction("belt", "spindlePulley", "motorPulley"), Same);
     addComponent("arbor", this.arbor);
     addMate("arbor-mount", Fixed, "shaft", "toolFace", "arbor", "gaugeLine");
-    fixed("pullStud", new HobSpindlePart(new ComponentValues().setToken("role", "pullStud")), F.translation(0, 0, 180),
+    fixed("pullStud", HobSpindlePart(ComponentValues().setToken("role", "pullStud")), F.translation(0, 0, 180),
       "arbor");
     // The hob is clamped against the arbor shoulder by an M16x1 fine nut.
     // Nut thickness and wrench size are explicit project inputs, not vendor data.
-    fixed("hobLocknut", new FinePitchNut(16, 1, 24, 8), F.translation(0, 0, 180 + this.arbor.hobEnd()), "arbor");
+    fixed("hobLocknut", FinePitchNut(16, 1, 24, 8), F.translation(0, 0, 180 + this.arbor.hobEnd()), "arbor");
     // The servo's flange holes are on the 80-frame 90 mm PCD; the motor's own screws are not modelled (the generic motor body is an
     // envelope that hides the real recessed corners).
     var flange = this.motor.mounting();
@@ -210,8 +216,8 @@ class HobSpindle extends MachineAssembly {
   /** `part` at `pose` (spindle frame), fixed to `parent`. */
   function fixed(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
     addComponent(id, part, pose);
-    var positions = solvedPoses();
-    var parentPose = positions.get(parent);
+    final positions = solvedPoses();
+    final parentPose = positions.get(parent);
     if (parentPose == null) throw 'Missing solved pose for "$parent"';
     addMemberConnector(parent, 'to-$id', F.compose(F.inverse(parentPose), pose));
     addMemberConnector(id, "seat", F.identity());
@@ -221,12 +227,13 @@ class HobSpindle extends MachineAssembly {
   function rotating(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String, joint:String,
       speed:Float):Void {
     addComponent(id, part, pose);
-    var positions = solvedPoses(), frame = F.translation(pose.x, pose.y, pose.z);
-    var parentPose = positions.get(parent);
+    final positions = solvedPoses();
+    final frame = F.translation(pose.x, pose.y, pose.z);
+    final parentPose = positions.get(parent);
     if (parentPose == null) throw 'Missing solved pose for "$parent"';
     addMemberConnector(parent, 'to-$id', F.compose(F.inverse(parentPose), frame));
     addMemberConnector(id, "seat", F.compose(F.inverse(pose), frame));
-    addMateOnAxis(joint, Continuous, parent, 'to-$id', id, "seat", new AssemblyVector(0, 0, 1), 0, {
+    addMateOnAxis(joint, Continuous, parent, 'to-$id', id, "seat", AssemblyVector(0, 0, 1), 0, {
       lower: null,
       upper: null,
       velocity: speed,

@@ -25,8 +25,6 @@ class SimulatedSheetStock implements SessionMember {
   public final sheet:SimulatedSheet;
   final visualOffset:Transform3;
   final previewCentre:Vec3;
-  public final session:SimSession;
-  final scene:EditorScene;
   var shown:Bool = false;
   var captured:Array<{object:SimObject, pose:Transform3}> = [];
   var capturedMeshes:Array<GeometryData> = [];
@@ -36,35 +34,34 @@ class SimulatedSheetStock implements SessionMember {
   public function new(record:SceneArtifactSheet,
       object:SceneObjectData,
       project:ProjectDocumentSession,
-      session:SimSession,
-      scene:EditorScene) {
-    this.session = session;
-    this.scene = scene;
+      public final session:SimSession,
+      final scene:EditorScene) {
     refreshDistance = record.maximumErrorMm * 0.0001;
     id = "project:" + record.occurrence;
-    var assembly = project.projectAssemblyDefinition, physical = project.projectPhysical;
+    final assembly = project.projectAssemblyDefinition;
+    final physical = project.projectPhysical;
     if (object.id != id || !object.dynamicBody || assembly == null || physical == null)
       throw "Physical sheet stock needs its dynamic project occurrence and material data";
-    var occurrences = [for (item in AssemblyDefinitionFlattener.flattenView(assembly).occurrences)
+    final occurrences = [for (item in AssemblyDefinitionFlattener.flattenView(assembly).occurrences)
       if (item.id == record.occurrence) item];
     if (occurrences.length != 1) throw 'Physical sheet stock "$id" has no unique occurrence';
-    var definition = occurrences[0].definition;
-    var parts = [for (part in physical.parts) if (part.id == definition) part];
-    var centre = project.assemblyPreviewCenter(definition);
+    final definition = occurrences[0].definition;
+    final parts = [for (part in physical.parts) if (part.id == definition) part];
+    final centre = project.assemblyPreviewCenter(definition);
     if (parts.length != 1 || centre == null) throw 'Physical sheet stock "$id" has no unique material or preview frame';
-    var graph = SheetDefinitionCodec.restore(record.graph);
-    var initial = graph.flat();
+    final graph = SheetDefinitionCodec.restore(record.graph);
+    final initial = graph.flat();
     for (angle in record.initialAngles) {
       _ = initial.set(angle.bend, angle.angle);
     }
-    var rotation = object.rotation ?? [0.0, 0.0, 0.0, 1.0];
-    var visual = Transform3.from(new Vec3(object.x, object.y, object.z),
-      new Quat(rotation[0], rotation[1], rotation[2], rotation[3]));
-    var scale = physical.metresPerUnit;
-    previewCentre = new Vec3(centre[0] * scale, centre[1] * scale, centre[2] * scale);
-    var placement = visual.compose(Transform3.from(new Vec3(-centre[0] * scale, -centre[1] * scale, -centre[2] * scale),
+    final rotation = object.rotation ?? [0.0, 0.0, 0.0, 1.0];
+    final visual = Transform3.from(Vec3(object.x, object.y, object.z),
+      Quat(rotation[0], rotation[1], rotation[2], rotation[3]));
+    final scale = physical.metresPerUnit;
+    previewCentre = Vec3(centre[0] * scale, centre[1] * scale, centre[2] * scale);
+    final placement = visual.compose(Transform3.from(Vec3(-centre[0] * scale, -centre[1] * scale, -centre[2] * scale),
       Quat.identity()));
-    sheet = new SimulatedSheet(session, graph, initial, placement, parts[0].density, record.maximumErrorMm);
+    sheet = SimulatedSheet(session, graph, initial, placement, parts[0].density, record.maximumErrorMm);
     if (Math.abs(sheet.mass - object.mass) > Math.max(1e-8, sheet.mass * 1e-6)) {
       sheet.dispose();
       throw 'Physical sheet stock "$id" mass disagrees with its authored graph and material';
@@ -74,19 +71,20 @@ class SimulatedSheetStock implements SessionMember {
 
   /** Preserve the generated preview's origin instead of confusing it with the first wall's centre of mass. */
   public function visualPose(root:Transform3):{position:Array<Float>, rotation:Array<Float>} {
-    var pose = root.compose(visualOffset), p = pose.translation(), q = pose.rotation();
+    final pose = root.compose(visualOffset), p = pose.translation(), q = pose.rotation();
     return {position: [p.x, p.y, p.z], rotation: [q.x, q.y, q.z, q.w]};
   }
 
   /** Actual stock geometry in its occurrence frame, using fresh physical child handles. */
   public function collisionPieces():Array<Array<Float>> {
-    var frame = occurrenceFrame(), result:Array<Array<Float>> = [];
+    final frame = occurrenceFrame();
+    final result:Array<Array<Float>> = [];
     for (part in sheet.physicalParts()) {
-      var pose = frame.inverse().compose(session.objectPose(part.object));
+      final pose = frame.inverse().compose(session.objectPose(part.object));
       for (piece in part.geometry.pieces()) {
-        var vertices:Array<Float> = [];
+        final vertices:Array<Float> = [];
         for (point in piece.vertices()) {
-          var actual = pose.transformPoint(point.x * 0.001, point.y * 0.001, point.z * 0.001);
+          final actual = pose.transformPoint(point.x * 0.001, point.y * 0.001, point.z * 0.001);
           for (coordinate in [actual.x, actual.y, actual.z]) vertices.push(coordinate);
         }
         result.push(vertices);
@@ -96,7 +94,7 @@ class SimulatedSheetStock implements SessionMember {
   }
 
   public function occurrencePose():{position:Array<Float>, rotation:Array<Float>} {
-    var frame = occurrenceFrame(), p = frame.translation(), q = frame.rotation();
+    final frame = occurrenceFrame(), p = frame.translation(), q = frame.rotation();
     return {position: [p.x, p.y, p.z], rotation: [q.x, q.y, q.z, q.w]};
   }
 
@@ -118,12 +116,13 @@ class SimulatedSheetStock implements SessionMember {
 
   /** Read native poses only on the physics owner; the UI receives ordinary immutable mesh data. */
   public function capturePresentation():SheetStockPresentation {
-    var root = session.objectPose(sheet.root).compose(visualOffset);
-    var parts = sheet.physicalParts();
-    var meshes:Array<GeometryData> = [];
-    var next:Array<{object:SimObject, pose:Transform3}> = [];
+    final root = session.objectPose(sheet.root).compose(visualOffset);
+    final parts = sheet.physicalParts();
+    final meshes:Array<GeometryData> = [];
+    final next:Array<{object:SimObject, pose:Transform3}> = [];
     for (i in 0...parts.length) {
-      var part = parts[i], pose = root.inverse().compose(session.objectPose(part.object));
+      final part = parts[i];
+      final pose = root.inverse().compose(session.objectPose(part.object));
       if (i < captured.length && i < capturedMeshes.length && captured[i].object == part.object
         && captured[i].pose.translation().sub(pose.translation()).norm() <= refreshDistance
         && captured[i].pose.rotation().angularDistance(pose.rotation()) <= 1e-8) {
@@ -131,11 +130,12 @@ class SimulatedSheetStock implements SessionMember {
         next.push(captured[i]);
         continue;
       }
-      var mesh = new FlatMesh();
+      final mesh = FlatMesh();
       for (piece in part.geometry.pieces()) {
-        var points = [for (point in piece.vertices()) pose.transformPoint(point.x * 0.001,
+        final points = [for (point in piece.vertices()) pose.transformPoint(point.x * 0.001,
           point.y * 0.001, point.z * 0.001)];
-        var count = Math.floor(points.length / 2), centre = Vec3.zero();
+        final count = Math.floor(points.length / 2);
+        var centre = Vec3.zero();
         for (point in points) centre = centre.add(point);
         centre = centre.scale(1.0 / points.length);
         for (j in 1...count - 1) {
@@ -143,7 +143,7 @@ class SimulatedSheetStock implements SessionMember {
           triangle(mesh, points[count], points[count + j], points[count + j + 1], centre);
         }
         for (j in 0...count) {
-          var k = (j + 1) % count;
+          final k = (j + 1) % count;
           triangle(mesh, points[j], points[k], points[count + k], centre);
           triangle(mesh, points[j], points[count + k], points[count + j], centre);
         }
@@ -153,14 +153,15 @@ class SimulatedSheetStock implements SessionMember {
     }
     captured = next;
     capturedMeshes = meshes;
-    return new SheetStockPresentation(id, meshes);
+    return SheetStockPresentation(id, meshes);
   }
 
   /** Upload on the UI owner. Full frames remain correct even when intermediate captures were skipped. */
   public function presentSnapshot(snapshot:SheetStockPresentation):Void {
     if (snapshot.id != id) throw "Sheet presentation belongs to another stock";
-    var meshes = snapshot.meshes, changed = new Map<Int, GeometryData>();
-    var replaceAll = !shown || presentedMeshes.length != meshes.length;
+    final meshes = snapshot.meshes;
+    final changed = Map<Int, GeometryData>();
+    final replaceAll = !shown || presentedMeshes.length != meshes.length;
     for (i in 0...meshes.length) {
       if (replaceAll || presentedMeshes[i] != meshes[i]) changed.set(i, meshes[i]);
     }
@@ -179,7 +180,7 @@ class SimulatedSheetStock implements SessionMember {
     var normal = b.sub(a).cross(c.sub(a));
     if (normal.norm() <= 1e-18) return;
     if (normal.dot(a.sub(centre)) < 0) normal = normal.scale(-1);
-    var unit = normal.normalized();
+    final unit = normal.normalized();
     mesh.triangle([a.x, a.y, a.z], [b.x, b.y, b.z], [c.x, c.y, c.z], [unit.x, unit.y, unit.z]);
   }
 
@@ -192,11 +193,9 @@ class SimulatedSheetStock implements SessionMember {
 
 /** Physical sheet stock carrier: its wall and bend bodies change on springback, so every query resolves them afresh. */
 class SheetStockCarrier extends NativePartFixture implements SimulationPartCarrier {
-  final stock:SimulatedSheetStock;
 
-  public function new(simulation:Simulation, stock:SimulatedSheetStock) {
+  public function new(simulation:Simulation, final stock:SimulatedSheetStock) {
     super(simulation, null, stock.sheet.root);
-    this.stock = stock;
   }
 
   public function pose():{position:Array<Float>, rotation:Array<Float>} return stock.occurrencePose();

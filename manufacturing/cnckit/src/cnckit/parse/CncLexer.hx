@@ -14,20 +14,20 @@ import cnckit.CncDialect;
  **/
 class CncLexer {
   public static function parse(source:String, dialect:CncDialect = LinuxCnc):CncParseResult {
-    var printer = dialect == Printer;
-    var blocks:Array<CncBlock> = [];
-    var diagnostics:Array<CncDiagnostic> = [];
-    var lines = source.split("\n");
+    final printer = dialect == Printer;
+    final blocks:Array<CncBlock> = [];
+    final diagnostics:Array<CncDiagnostic> = [];
+    final lines = source.split("\n");
     for (index in 0...lines.length) {
-      var line = lines[index];
+      final line = lines[index];
       if (line.trim() == "%") continue;
       try {
-        var block = printer ? lexPrinterLine(line, index + 1) : lexLine(line, index + 1);
-        var slash = line.splitOnce("/");
+        final block = printer ? lexPrinterLine(line, index + 1) : lexLine(line, index + 1);
+        final slash = line.splitOnce("/");
         if (slash != null && slash.before.trim() == "") {
-          diagnostics.push(new CncDiagnostic(Warning,
+          diagnostics.push(CncDiagnostic(Warning,
             "CNC_BLOCK_DELETE_IGNORED",
-            new Provenance(index + 1, slash.before.byteLength() + 1, 1),
+            Provenance(index + 1, slash.before.byteLength() + 1, 1),
             "block-delete marker ignored; block executed"));
         }
         if (block.words.length > 0 || block.command != null || block.comments.length > 0) blocks.push(block);
@@ -35,20 +35,21 @@ class CncLexer {
         diagnostics.push(error);
       }
     }
-    return new CncParseResult(blocks, diagnostics);
+    return CncParseResult(blocks, diagnostics);
   }
 
   public static function lexLine(line:String, lineNumber:Int):CncBlock {
-    var words:Array<CncWord> = [];
-    var bytes = line.utf8Bytes(), len = bytes.length;
+    final words:Array<CncWord> = [];
+    final bytes = line.utf8Bytes();
+    final len = bytes.length;
     var index = 0;
     while (index < len && (bytes.get(index) == " ".code || bytes.get(index) == "\t".code)) index++;
     if (index < len && bytes.get(index) == "/".code) index++;
     while (index < len) {
-      var code = bytes.get(index);
+      final code = bytes.get(index);
       if (code == ";".code) break;
       if (code == "(".code) {
-        var close = findByte(bytes, ")".code, index + 1);
+        final close = findByte(bytes, ")".code, index + 1);
         if (close < 0) fail(lineNumber, index + 1, 1, "unclosed comment");
         index = close + 1;
         continue;
@@ -58,15 +59,18 @@ class CncLexer {
         continue;
       }
       if (!isLetter(code)) {
-        var at = bytes.textIndex(index);
+        final at = bytes.textIndex(index);
         fail(lineNumber, index + 1, 1, 'unexpected character "${line.slice(at, line.indexAfter(at))}"');
       }
-      var letter = String.fromCharCode(code).toUpperCase(), column = index + 1;
+      final letter = String.fromCharCode(code).toUpperCase();
+      final column = index + 1;
       index++;
-      var start = index, digits = 0, dots = 0;
+      final start = index;
+      var digits = 0;
+      var dots = 0;
       if (index < len && (bytes.get(index) == "+".code || bytes.get(index) == "-".code)) index++;
       while (index < len) {
-        var currentCode = bytes.get(index);
+        final currentCode = bytes.get(index);
         if (currentCode >= 48 && currentCode <= 57) {
           digits++;
           index++;
@@ -78,36 +82,37 @@ class CncLexer {
         }
       }
       if (digits == 0 || dots > 1) fail(lineNumber, column, index - column + 1, 'invalid $letter number');
-      var number = Float.parse(line.slice(bytes.textIndex(start), bytes.textIndex(index)).trim()).unwrapOr(Float.NaN);
+      final number = Float.parse(line.slice(bytes.textIndex(start), bytes.textIndex(index)).trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(number)) fail(lineNumber, column, index - column + 1, 'non-finite $letter number');
-      words.push(new CncWord(letter, number, new Provenance(lineNumber, column, index - column + 1)));
+      words.push(CncWord(letter, number, Provenance(lineNumber, column, index - column + 1)));
     }
-    return new CncBlock(words, new Provenance(lineNumber, 1, len));
+    return CncBlock(words, Provenance(lineNumber, 1, len));
   }
 
   /** A printer line: words, then comments and extended commands as data. */
   public static function lexPrinterLine(line:String, lineNumber:Int):CncBlock {
-    var words:Array<CncWord> = [];
-    var comments:Array<CncComment> = [];
-    var bytes = line.utf8Bytes(), len = bytes.length;
+    final words:Array<CncWord> = [];
+    final comments:Array<CncComment> = [];
+    final bytes = line.utf8Bytes();
+    final len = bytes.length;
     var index = 0;
     while (index < len && (bytes.get(index) == " ".code || bytes.get(index) == "\t".code)) index++;
     // A Klipper extended command: a name of two or more letters or underscores, then KEY=value arguments.
     if (index + 1 < len && isLetter(bytes.get(index)) && isNameStart(bytes.get(index + 1))) {
       var end = index;
       while (end < len && isNameChar(bytes.get(end))) end++;
-      var command = line.slice(bytes.textIndex(index), bytes.textIndex(end)).toUpperCase();
-      var semicolon = findByte(bytes, ";".code, end);
-      var body = semicolon < 0
+      final command = line.slice(bytes.textIndex(index), bytes.textIndex(end)).toUpperCase();
+      final semicolon = findByte(bytes, ";".code, end);
+      final body = semicolon < 0
         ? line.slice(bytes.textIndex(end))
         : line.slice(bytes.textIndex(end), bytes.textIndex(semicolon));
       if (semicolon >= 0) {
-        comments.push(new CncComment(line.slice(bytes.textIndex(semicolon + 1)).trim(),
-          new Provenance(lineNumber, semicolon + 1, len - semicolon)));
+        comments.push(CncComment(line.slice(bytes.textIndex(semicolon + 1)).trim(),
+          Provenance(lineNumber, semicolon + 1, len - semicolon)));
       }
-      var arguments = new Map<String, String>();
+      final arguments = Map<String, String>();
       for (token in splitArguments(body)) {
-        var pair = token.splitOnce("=");
+        final pair = token.splitOnce("=");
         if (pair == null || pair.before == "") {
           fail(lineNumber,
             index + 1,
@@ -117,21 +122,21 @@ class CncLexer {
         }
         arguments.set(pair.before.toUpperCase(), unquote(pair.after));
       }
-      return new CncBlock([], new Provenance(lineNumber, 1, len), comments, command, arguments);
+      return CncBlock([], Provenance(lineNumber, 1, len), comments, command, arguments);
     }
     while (index < len) {
-      var code = bytes.get(index);
+      final code = bytes.get(index);
       if (code == ";".code) {
-        comments.push(new CncComment(line.slice(bytes.textIndex(index + 1)).trim(),
-          new Provenance(lineNumber, index + 1, len - index)));
+        comments.push(CncComment(line.slice(bytes.textIndex(index + 1)).trim(),
+          Provenance(lineNumber, index + 1, len - index)));
         break;
       }
       if (code == "*".code) break; // checksum
       if (code == "(".code) {
-        var close = findByte(bytes, ")".code, index + 1);
+        final close = findByte(bytes, ")".code, index + 1);
         if (close < 0) fail(lineNumber, index + 1, 1, "unclosed comment");
-        comments.push(new CncComment(line.slice(bytes.textIndex(index + 1), bytes.textIndex(close)).trim(),
-          new Provenance(lineNumber, index + 1, close - index + 1)));
+        comments.push(CncComment(line.slice(bytes.textIndex(index + 1), bytes.textIndex(close)).trim(),
+          Provenance(lineNumber, index + 1, close - index + 1)));
         index = close + 1;
         continue;
       }
@@ -140,25 +145,28 @@ class CncLexer {
         continue;
       }
       if (!isLetter(code)) {
-        var at = bytes.textIndex(index);
+        final at = bytes.textIndex(index);
         fail(lineNumber, index + 1, 1, 'unexpected character "${line.slice(at, line.indexAfter(at))}"');
       }
-      var letter = String.fromCharCode(code).toUpperCase(), column = index + 1;
+      final letter = String.fromCharCode(code).toUpperCase();
+      final column = index + 1;
       index++;
       if (index < len && bytes.get(index) == '"'.code) {
-        var close = findByte(bytes, '"'.code, index + 1);
+        final close = findByte(bytes, '"'.code, index + 1);
         if (close < 0) fail(lineNumber, column, len - column + 1, 'unclosed $letter string');
-        words.push(new CncWord(letter,
+        words.push(CncWord(letter,
           0.0,
-          new Provenance(lineNumber, column, close - column + 1),
+          Provenance(lineNumber, column, close - column + 1),
           line.slice(bytes.textIndex(index + 1), bytes.textIndex(close))));
         index = close + 1;
         continue;
       }
-      var start = index, digits = 0, dots = 0;
+      final start = index;
+      var digits = 0;
+      var dots = 0;
       if (index < len && (bytes.get(index) == "+".code || bytes.get(index) == "-".code)) index++;
       while (index < len) {
-        var currentCode = bytes.get(index);
+        final currentCode = bytes.get(index);
         if (currentCode >= 48 && currentCode <= 57) {
           digits++;
           index++;
@@ -170,23 +178,23 @@ class CncLexer {
         }
       }
       if (digits == 0 || dots > 1) fail(lineNumber, column, index - column + 1, 'invalid $letter number');
-      var number = Float.parse(line.slice(bytes.textIndex(start), bytes.textIndex(index)).trim()).unwrapOr(Float.NaN);
+      final number = Float.parse(line.slice(bytes.textIndex(start), bytes.textIndex(index)).trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(number)) fail(lineNumber, column, index - column + 1, 'non-finite $letter number');
-      var word = new CncWord(letter, number, new Provenance(lineNumber, column, index - column + 1));
+      final word = CncWord(letter, number, Provenance(lineNumber, column, index - column + 1));
       words.push(word);
       // The rest of a display message is text, not words.
       if (letter == "M" && (number == 117 || number == 118)) {
-        var message = line.slice(bytes.textIndex(index)).trim();
+        final message = line.slice(bytes.textIndex(index)).trim();
         if (message != "") {
-          comments.push(new CncComment(message,
-            new Provenance(lineNumber, index + 1, len - index)));
+          comments.push(CncComment(message,
+            Provenance(lineNumber, index + 1, len - index)));
         }
         break;
       }
     }
     // Line numbers only order a host's stream.
-    var kept = [for (word in words) if (word.letter != "N") word];
-    return new CncBlock(kept, new Provenance(lineNumber, 1, len), comments);
+    final kept = [for (word in words) if (word.letter != "N") word];
+    return CncBlock(kept, Provenance(lineNumber, 1, len), comments);
   }
 
   static function findByte(bytes:Utf8Bytes, target:Int, from:Int):Int {
@@ -202,7 +210,11 @@ class CncLexer {
 
   /** Whitespace-separated arguments, where a quoted value or a bracketed list may hold spaces. */
   static function splitArguments(body:String):Array<String> {
-    var tokens:Array<String> = [], current = new StringBuilder(), quote = 0, depth = 0, any = false;
+    final tokens:Array<String> = [];
+    var current = StringBuilder();
+    var quote = 0;
+    var depth = 0;
+    var any = false;
     for (code in body.codePoints()) {
       if (quote != 0) {
         current.appendChar(code);
@@ -219,7 +231,7 @@ class CncLexer {
       if (code == "]".code) depth--;
       if ((code == " ".code || code == "\t".code || code == "\r".code) && depth <= 0) {
         if (any) tokens.push(current.toString());
-        current = new StringBuilder();
+        current = StringBuilder();
         any = false;
         continue;
       }
@@ -231,7 +243,7 @@ class CncLexer {
   }
 
   static function unquote(value:String):String {
-    var bytes = value.utf8Bytes();
+    final bytes = value.utf8Bytes();
     if (bytes.length >= 2 && (bytes.get(0) == '"'.code
       || bytes.get(0) == "'".code)
       && bytes.get(bytes.length - 1) == bytes.get(0)) {
@@ -241,8 +253,8 @@ class CncLexer {
     return value;
   }
 
-  static function fail(line:Int, column:Int, length:Int, message:String):Void throw new CncDiagnostic(Error,
+  static function fail(line:Int, column:Int, length:Int, message:String):Void throw CncDiagnostic(Error,
     "CNC_LEX",
-    new Provenance(line, column, length),
+    Provenance(line, column, length),
     message);
 }

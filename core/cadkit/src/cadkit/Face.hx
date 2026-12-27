@@ -4,13 +4,8 @@ import CadKit;
 
 /** Semantic wrapper around an owning face subshape handle. */
 class Face implements std.Disposable {
-  private final shape:Shape;
-  public final index:Int;
 
-  public function new(shape:Shape, index:Int = -1) {
-    this.shape = shape;
-    this.index = index;
-  }
+  public function new(private final shape:Shape, public final index:Int = -1) {}
 
   public function surfaceKind():CadKit.SurfaceKind {
     return shape.surfaceKind();

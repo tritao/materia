@@ -12,14 +12,15 @@ class TerminalPresentationTests {
   }
   public static function main():Void run(true);
   public static function run(returnDriver:Bool):Void {
-    var product = new CabinetProduct(), scene = CabinetClosureCell.scene();
-    var def = scene.assemblyDefinition;
+    final product = CabinetProduct();
+    final scene = CabinetClosureCell.scene();
+    final def = scene.assemblyDefinition;
     if (def == null) throw "Missing closure definition";
-    var state = new AssemblyState(def, scene.assemblyState);
+    final state = AssemblyState(def, scene.assemblyState);
     for (id in product.modules) {
       if (id != "controller" && id != "terminals") {
-        var targetBase = AssemblyFrames.compose(state.worldPose("work/backplate"), product.plate.connector(id).frame);
-        var target:AssemblyFrame = new AssemblyFrame(targetBase.x, targetBase.y,
+        final targetBase = AssemblyFrames.compose(state.worldPose("work/backplate"), product.plate.connector(id).frame);
+        final target:AssemblyFrame = AssemblyFrame(targetBase.x, targetBase.y,
           targetBase.z + CabinetBackplateLayout.CONTACT_GAP_MM, targetBase.qx, targetBase.qy, targetBase.qz,
           targetBase.qw);
         state.setRootPose("work/" + id,
@@ -27,7 +28,7 @@ class TerminalPresentationTests {
           AssemblyFrames.inverse(product.member(id).component.connector("mount").frame)));
       }
     }
-    var updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
+    final updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
@@ -49,9 +50,9 @@ class TerminalPresentationTests {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    var assets = CabinetToolExchange.prepare(updatedScene, CabinetToolSet.cabinetTools()),
-      assembly = new CabinetBackplateAssembly(assets),
-      owner = assembly.owner;
+    final assets = CabinetToolExchange.prepare(updatedScene, CabinetToolSet.cabinetTools());
+    final assembly = CabinetBackplateAssembly(assets);
+    final owner = assembly.owner;
     defer assembly.dispose();
     for (id in product.modules) {
       if (id != "controller" && id != "terminals") {

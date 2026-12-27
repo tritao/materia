@@ -84,7 +84,7 @@ class InsertHoleCodec {
 
   /** Thread-only design rules are absent on plain bores, never unknown on taps. */
   public static function threadLimits(hole:InsertHole):{minEngagement:Float, minTipGap:Float} {
-    var threaded = hole.limits.threaded;
+    final threaded = hole.limits.threaded;
     if (hole.thread == null
       || threaded == null) {
       throw "Threaded hole requires resolved engagement and tip gap: " + hole.id;
@@ -93,12 +93,13 @@ class InsertHoleCodec {
   }
 
   public static function snapshot(raw:std.json.JsonValue):Array<InsertHole> {
-    var rows = raw.asList();
+    final rows = raw.asList();
     if (rows == null) throw "Invalid insert hole list";
     if (rows.length > 256) throw "Too many insert holes";
-    var result:Array<InsertHole> = [], ids = new Map<String, Bool>();
+    final result:Array<InsertHole> = [];
+    final ids = Map<String, Bool>();
     for (rowValue in rows) {
-      var row = CastingRecordCodec.requireObject(rowValue, "insert hole");
+      final row = CastingRecordCodec.requireObject(rowValue, "insert hole");
       CastingRecordCodec.jsonFields(row,
         [
           "id",
@@ -114,11 +115,12 @@ class InsertHoleCodec {
           "relief",
           "limits"
         ]);
-      var t = CastingRecordCodec.jsonField(row, "thread"), cb = CastingRecordCodec.jsonField(row, "counterbore");
-      var thread:Null<InsertThread> = t == null ? null : InsertThreadCodec.snapshot(t);
+      final t = CastingRecordCodec.jsonField(row, "thread");
+      final cb = CastingRecordCodec.jsonField(row, "counterbore");
+      final thread:Null<InsertThread> = t == null ? null : InsertThreadCodec.snapshot(t);
       var counterbore:Null<InsertCounterbore> = null;
       if (cb != null) {
-        var cbObj = CastingRecordCodec.requireObject(cb, "insert counterbore");
+        final cbObj = CastingRecordCodec.requireObject(cb, "insert counterbore");
         CastingRecordCodec.jsonFields(cbObj, ["diameter", "depth"]);
         counterbore = {
           diameter: CastingRecordCodec.jsonNumber(cbObj, "diameter"),
@@ -152,7 +154,7 @@ class InsertHoleCodec {
       if (h.extent != Through && h.extent != Blind) throw "Invalid insert hole extent";
       if (!Math.isFinite(h.clearanceDiameter) || h.clearanceDiameter < (h.thread?.majorDiameter ?? h.diameter))
         throw "Invalid insert bolt clearance diameter: " + h.id;
-      var thread = h.thread;
+      final thread = h.thread;
       if (thread != null) {
         if (thread.designation == "" || thread.toleranceClass == ""
           || thread.majorDiameter <= 0 || thread.pitch <= 0 || thread.starts < 1) {
@@ -162,8 +164,8 @@ class InsertHoleCodec {
           || h.threadDepth <= 0 || h.threadDepth > h.depth) {
           throw "Invalid usable insert thread depth: " + h.id;
         }
-        var counterbore = h.counterbore;
-        var threadStart = counterbore?.depth ?? 0.0;
+        final counterbore = h.counterbore;
+        final threadStart = counterbore?.depth ?? 0.0;
         if (threadLimits(h).minEngagement
           > threadDepth(h) - threadStart + 1e-8) {
           throw "Insert thread cannot meet engagement rule: " + h.id;
@@ -173,7 +175,7 @@ class InsertHoleCodec {
           throw "Invalid insert tapping geometry";
         }
       } else if (h.tapDrill != null || h.threadDepth != null) throw "Tap drill requires a thread specification";
-      var r = h.relief;
+      final r = h.relief;
       if (r != null) {
         if (thread == null || h.extent != Blind || h.counterbore != null
           || r.start <= 0 || r.start >= h.depth || Math.abs(r.start - threadDepth(h)) > 1e-8
@@ -181,7 +183,7 @@ class InsertHoleCodec {
           throw "Invalid insert thread relief: " + h.id;
         }
       }
-      var cb = h.counterbore;
+      final cb = h.counterbore;
       if (cb != null) {
         if (!Math.isFinite(cb.diameter + cb.depth)
           || cb.diameter <= h.diameter || cb.depth <= 0 || cb.depth >= h.depth) {
@@ -195,7 +197,7 @@ class InsertHoleCodec {
 
   static function relief(raw:Null<std.json.JsonValue>):Null<InsertBoreRelief> {
     if (raw == null) return null;
-    var obj = CastingRecordCodec.requireObject(raw, "insert thread relief");
+    final obj = CastingRecordCodec.requireObject(raw, "insert thread relief");
     CastingRecordCodec.jsonFields(obj, ["diameter", "start"]);
     return {
       diameter: CastingRecordCodec.jsonNumber(obj, "diameter"),
@@ -205,20 +207,20 @@ class InsertHoleCodec {
 
   static function limits(raw:Null<std.json.JsonValue>, threaded:Bool):InsertHoleLimits {
     if (raw == null) throw "Invalid insert hole limits";
-    var obj = CastingRecordCodec.requireObject(raw, "insert hole limits");
-    var names = ["policyId", "threaded", "minBack", "minWall", "minClearance", "overrides"];
+    final obj = CastingRecordCodec.requireObject(raw, "insert hole limits");
+    final names = ["policyId", "threaded", "minBack", "minWall", "minClearance", "overrides"];
     CastingRecordCodec.jsonFields(obj, names);
     var threadedLimits:Null<{minEngagement:Float, minTipGap:Float}> = null;
     if (threaded) {
-      var rules = CastingRecordCodec.requireFieldObject(obj, "threaded", "threaded insert limits");
+      final rules = CastingRecordCodec.requireFieldObject(obj, "threaded", "threaded insert limits");
       CastingRecordCodec.jsonFields(rules, ["minEngagement", "minTipGap"]);
-      var engagement = CastingRecordCodec.jsonNumber(rules, "minEngagement"),
-        tip = CastingRecordCodec.jsonNumber(rules, "minTipGap");
+      final engagement = CastingRecordCodec.jsonNumber(rules, "minEngagement");
+      final tip = CastingRecordCodec.jsonNumber(rules, "minTipGap");
       if (engagement <= 0 || tip <= 0) throw "Invalid threaded insert limits";
       threadedLimits = {minEngagement: engagement, minTipGap: tip};
     } else if (CastingRecordCodec.jsonField(obj, "threaded") != null)
       throw "Plain insert bore cannot carry thread limits";
-    var result:InsertHoleLimits = {
+    final result:InsertHoleLimits = {
       policyId: CastingRecordCodec.jsonString(obj, "policyId"),
       threaded: threadedLimits,
       minBack: CastingRecordCodec.jsonNumber(obj, "minBack"),
@@ -234,15 +236,16 @@ class InsertHoleCodec {
     ]) {
       if (!Math.isFinite(pair.value) || pair.value <= 0) throw "Invalid insert hole limit: " + pair.name;
     }
-    var overridesRaw = CastingRecordCodec.jsonField(obj, "overrides");
-    var rows = overridesRaw?.asList();
+    final overridesRaw = CastingRecordCodec.jsonField(obj, "overrides");
+    final rows = overridesRaw?.asList();
     if (rows == null) throw "Invalid insert hole limit overrides";
-    var seen = new Map<String, Bool>();
+    final seen = Map<String, Bool>();
     for (rowValue in rows) {
-      var row = CastingRecordCodec.requireObject(rowValue, "insert hole limit override");
+      final row = CastingRecordCodec.requireObject(rowValue, "insert hole limit override");
       CastingRecordCodec.jsonFields(row, ["name", "value"]);
-      var name = CastingRecordCodec.jsonString(row, "name"), value = CastingRecordCodec.jsonNumber(row, "value");
-      var expected:Null<Float> = switch name {
+      final name = CastingRecordCodec.jsonString(row, "name");
+      final value = CastingRecordCodec.jsonNumber(row, "value");
+      final expected:Null<Float> = switch name {
         case "minEngagement": result.threaded?.minEngagement;
         case "minTipGap": result.threaded?.minTipGap;
         case "minBack": result.minBack;

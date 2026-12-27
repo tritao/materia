@@ -51,7 +51,7 @@ typedef FoundationJointReference = materia.assembly.AssemblyFeatureReference;
 
 class FoundationJoints {
   public static function snapshot(raw:std.json.JsonValue):FoundationJoint {
-    var obj = CastingRecordCodec.requireObject(raw, "foundation joint");
+    final obj = CastingRecordCodec.requireObject(raw, "foundation joint");
     CastingRecordCodec.jsonFields(obj,
       [
         "id",
@@ -65,7 +65,7 @@ class FoundationJoints {
         "anchors",
         "cureBeforeTorque"
       ]);
-    var route:FoundationJointRoute = switch CastingRecordCodec.jsonString(obj, "route") {
+    final route:FoundationJointRoute = switch CastingRecordCodec.jsonString(obj, "route") {
       case "grouted":
         FoundationJointRoute.Grouted;
       case "replicated":
@@ -73,7 +73,7 @@ class FoundationJoints {
       default:
         throw "Unknown foundation joint route";
     };
-    var result:FoundationJoint = {
+    final result:FoundationJoint = {
       id: id(obj, "id"),
       lowerBody: path(obj, "lowerBody"),
       upperBody: path(obj, "upperBody"),
@@ -92,19 +92,22 @@ class FoundationJoints {
     }
     if (CastingRecordCodec.jsonOptionalBool(obj, "cureBeforeTorque") != true)
       throw "Foundation joint requires cure before final torque";
-    var ids:Map<String, Bool> = [], pairs:Map<String, Bool> = [];
+    var ids:Map<String, Bool> = [];
+    final pairs:Map<String, Bool> = [];
     for (rowValue in bounded(obj, "seats")) {
-      var row = CastingRecordCodec.requireObject(rowValue, "foundation joint seat");
+      final row = CastingRecordCodec.requireObject(rowValue, "foundation joint seat");
       CastingRecordCodec.jsonFields(row, ["id", "lower", "upper"]);
-      var lowerRaw = CastingRecordCodec.jsonField(row, "lower");
-      var upperRaw = CastingRecordCodec.jsonField(row, "upper");
-      var seat:FoundationJointSeat = {
+      final lowerRaw = CastingRecordCodec.jsonField(row, "lower");
+      final upperRaw = CastingRecordCodec.jsonField(row, "upper");
+      final seat:FoundationJointSeat = {
         id: id(row, "id"),
         lower: reference(lowerRaw ?? std.json.JsonValue.Null),
         upper: reference(upperRaw ?? std.json.JsonValue.Null)
       };
       unique(ids, seat.id, "seat");
-      var lower = key(seat.lower), upper = key(seat.upper), pair = lower + "|" + upper;
+      final lower = key(seat.lower);
+      final upper = key(seat.upper);
+      final pair = lower + "|" + upper;
       if (lower == upper || pairs.exists(pair)) throw "Duplicate or self-referenced foundation joint seat";
       pairs.set(pair, true);
       result.seats.push(seat);
@@ -112,11 +115,11 @@ class FoundationJoints {
     ids = [];
     var screws:Map<String, Bool> = [];
     for (rowValue in bounded(obj, "jacks")) {
-      var row = CastingRecordCodec.requireObject(rowValue, "foundation joint jack");
+      final row = CastingRecordCodec.requireObject(rowValue, "foundation joint jack");
       CastingRecordCodec.jsonFields(row, ["id", "screw", "bearing", "receiver"]);
-      var bearingRaw = CastingRecordCodec.jsonField(row, "bearing");
-      var receiverRaw = CastingRecordCodec.jsonField(row, "receiver");
-      var jack:FoundationJointJack = {
+      final bearingRaw = CastingRecordCodec.jsonField(row, "bearing");
+      final receiverRaw = CastingRecordCodec.jsonField(row, "receiver");
+      final jack:FoundationJointJack = {
         id: id(row, "id"),
         screw: path(row, "screw"),
         bearing: reference(bearingRaw ?? std.json.JsonValue.Null),
@@ -129,10 +132,10 @@ class FoundationJoints {
     ids = [];
     screws = [];
     for (rowValue in bounded(obj, "anchors")) {
-      var row = CastingRecordCodec.requireObject(rowValue, "foundation joint anchor");
+      final row = CastingRecordCodec.requireObject(rowValue, "foundation joint anchor");
       CastingRecordCodec.jsonFields(row, ["id", "screw", "target", "through"]);
-      var targetRaw = CastingRecordCodec.jsonField(row, "target");
-      var anchor:FoundationJointAnchor = {
+      final targetRaw = CastingRecordCodec.jsonField(row, "target");
+      final anchor:FoundationJointAnchor = {
         id: id(row, "id"),
         screw: path(row, "screw"),
         target: reference(targetRaw ?? std.json.JsonValue.Null),
@@ -140,9 +143,9 @@ class FoundationJoints {
       };
       unique(ids, anchor.id, "anchor");
       unique(screws, anchor.screw, "anchor screw");
-      var holes:Map<String, Bool> = [key(anchor.target) => true];
+      final holes:Map<String, Bool> = [key(anchor.target) => true];
       for (value in bounded(row, "through")) {
-        var hole = reference(value);
+        final hole = reference(value);
         unique(holes, key(hole), "anchor hole");
         anchor.through.push(hole);
       }
@@ -162,12 +165,12 @@ class FoundationJoints {
 
   /** Definition IDs remain local. Every assembly-member reference is remapped. */
   public static function remap(authored:FoundationJoint, map:(String) -> String):FoundationJoint {
-    var joint = snapshot(materia.project.CanonicalJson.toJsonValue(authored));
-    var remapRef = (ref:FoundationJointReference) -> ({
+    final joint = snapshot(materia.project.CanonicalJson.toJsonValue(authored));
+    final remapRef = (ref:FoundationJointReference) -> ({
       member: map(ref.member),
       feature: ref.feature
     }:FoundationJointReference);
-    var remapped:FoundationJoint = {
+    final remapped:FoundationJoint = {
       id: joint.id,
       lowerBody: map(joint.lowerBody),
       upperBody: map(joint.upperBody),
@@ -198,7 +201,7 @@ class FoundationJoints {
 
   static function key(r:FoundationJointReference):String return r.member + "/" + r.feature;
   static function reference(raw:std.json.JsonValue):FoundationJointReference {
-    var obj = CastingRecordCodec.requireObject(raw, "foundation joint reference");
+    final obj = CastingRecordCodec.requireObject(raw, "foundation joint reference");
     CastingRecordCodec.jsonFields(obj, ["member", "feature"]);
     return {member: path(obj, "member"), feature: id(obj, "feature")};
   }
@@ -207,17 +210,17 @@ class FoundationJoints {
     ids.set(id, true);
   }
   static function id(obj:std.json.JsonObject, name:String):String {
-    var value = CastingRecordCodec.jsonString(obj, name);
+    final value = CastingRecordCodec.jsonString(obj, name);
     CastingFeatureCodec.identifier(value);
     return value;
   }
   static function path(obj:std.json.JsonObject, name:String):String {
-    var value = CastingRecordCodec.jsonString(obj, name);
+    final value = CastingRecordCodec.jsonString(obj, name);
     CastingRecordCodec.referencePath(value);
     return value;
   }
   static function bounded(obj:std.json.JsonObject, name:String):Array<std.json.JsonValue> {
-    var rows = CastingRecordCodec.jsonArray(obj, name);
+    final rows = CastingRecordCodec.jsonArray(obj, name);
     if (rows.length > 256) throw "Too many foundation joint records: " + name;
     return rows;
   }

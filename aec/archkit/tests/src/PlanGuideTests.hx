@@ -13,7 +13,7 @@ import std.test.Expect;
 }
 
 @:test function snapToGuides():Void {
-  final lines = [new PlanGuide(true, 1125), new PlanGuide(false, 725)];
+  final lines = [PlanGuide(true, 1125), PlanGuide(false, 725)];
   final level = Authoring.template("Empty").unwrap().levels[0];
   final pick = archkit.PolygonSnap.pick(level, 1128, 720, 1, 100, null, null, lines);
   Expect.that(pick.x == 1125 && pick.y == 725);
@@ -23,7 +23,7 @@ import std.test.Expect;
   Expect.that(PlanGuide.nearest(lines, 1128, 724, 6, true)?.vertical == true);
   final plan = Authoring.wall(Authoring.template("Empty").unwrap(), "10", 0, 0, 1000, 0, "e1").unwrap();
   final storey = plan.levels[0];
-  final group = new archkit.TransformSnap(storey, [storey.walls[0].id], false, "");
+  final group = archkit.TransformSnap(storey, [storey.walls[0].id], false, "");
   final both = group.pick(129, 721, 1, true, "", lines);
   Expect.that(both.dx == 125 && both.dy == 725);
   final axis = group.pick(129, 0, 1, true, "X", lines);

@@ -11,8 +11,8 @@ class DocumentRelationships {
       typeName:String,
       source:ElementReference,
       target:ElementReference):Relationship {
-    var result = installRelationship(doc, doc.newRelationshipId(), typeName, source, target);
-    doc.recordDocumentChange(new RelationshipCreateChange(doc, result, doc.relationships.length - 1));
+    final result = installRelationship(doc, doc.newRelationshipId(), typeName, source, target);
+    doc.recordDocumentChange(RelationshipCreateChange(doc, result, doc.relationships.length - 1));
     return result;
   }
 
@@ -22,12 +22,12 @@ class DocumentRelationships {
       source:ElementReference,
       target:ElementReference):Relationship {
     doc.ensureOpen();
-    if (id == null) throw new ParametricError("relationship ID must not be null");
+    if (id == null) throw ParametricError("relationship ID must not be null");
     validateRelationshipEndpoint(doc, source);
     validateRelationshipEndpoint(doc, target);
     if (doc.issuedRelationshipIds.exists(id.value))
-      throw new ParametricError("duplicate or previously issued relationship ID: " + id.value);
-    var result = new Relationship(doc, id, typeName, source, target);
+      throw ParametricError("duplicate or previously issued relationship ID: " + id.value);
+    final result = Relationship(doc, id, typeName, source, target);
     doc.relationships.push(id.value, result);
     doc.issuedRelationshipIds.set(id.value, true);
     return result;
@@ -41,20 +41,20 @@ class DocumentRelationships {
   }
 
   public static function removeRelationship(doc:Document, id:RelationshipId):Void {
-    var target = doc.relationship(id);
-    var index = doc.relationships.indexOf(target);
+    final target = doc.relationship(id);
+    final index = doc.relationships.indexOf(target);
     restoreRelationshipRemoval(doc, target);
-    doc.recordDocumentChange(new RelationshipRemoveChange(doc, target, index));
+    doc.recordDocumentChange(RelationshipRemoveChange(doc, target, index));
   }
 
   public static function restoreRelationshipInsertion(doc:Document, relationship:Relationship, index:Int):Void {
     if (relationship == null || relationship.document != doc
       || doc.relationships.exists(relationship.id.value)) {
-      throw new ParametricError("cannot restore relationship");
+      throw ParametricError("cannot restore relationship");
     }
     validateRelationshipEndpoint(doc, relationship.source);
     validateRelationshipEndpoint(doc, relationship.target);
-    var insertion = index < 0 ? 0 : (index > doc.relationships.length ? doc.relationships.length : index);
+    final insertion = index < 0 ? 0 : (index > doc.relationships.length ? doc.relationships.length : index);
     doc.relationships.insert(relationship.id.value, insertion, relationship);
     for (property in relationship.properties()) DocumentElements.validatePropertyReferences(doc, property);
   }
@@ -71,11 +71,11 @@ class DocumentRelationships {
     validateOwnedRelationship(doc, relationship);
     validateRelationshipEndpoint(doc, source);
     validateRelationshipEndpoint(doc, target);
-    var beforeSource = relationship.source;
-    var beforeTarget = relationship.target;
+    final beforeSource = relationship.source;
+    final beforeTarget = relationship.target;
     if (sameElementReference(beforeSource, source) && sameElementReference(beforeTarget, target)) return;
     relationship.restoreEndpoints(source, target);
-    doc.recordDocumentChange(new RelationshipEndpointsChange(doc,
+    doc.recordDocumentChange(RelationshipEndpointsChange(doc,
       relationship, beforeSource, beforeTarget, source, target));
   }
 
@@ -96,15 +96,15 @@ class DocumentRelationships {
   static function validateOwnedRelationship(doc:Document, relationship:Relationship):Void {
     if (relationship == null || relationship.document != doc || doc.relationships.get(relationship.id.value)
       != relationship) {
-      throw new ParametricError("relationship belongs to another document or has been removed");
+      throw ParametricError("relationship belongs to another document or has been removed");
     }
   }
 
   public static function validateRelationshipEndpoint(doc:Document, reference:ElementReference):Void {
-    if (reference == null) throw new ParametricError("relationship endpoint must not be null");
+    if (reference == null) throw ParametricError("relationship endpoint must not be null");
     if (reference.documentId.value == doc.id.value && doc.elements.get(reference.elementId.value)
       == null) {
-      throw new ParametricError("relationship endpoint is unresolved: " + reference.elementId.value);
+      throw ParametricError("relationship endpoint is unresolved: " + reference.elementId.value);
     }
   }
 
@@ -112,18 +112,18 @@ class DocumentRelationships {
     validateOwnedRelationship(doc, target);
     DocumentElements.validateProperty(property);
     DocumentElements.validatePropertyReferences(doc, property);
-    var before = target.property(property.name);
+    final before = target.property(property.name);
     if (property.sameValue(before)) return;
     target.restoreProperty(property.name, property);
-    doc.recordDocumentChange(new RelationshipPropertyChange(doc, target, property.name, before, property));
+    doc.recordDocumentChange(RelationshipPropertyChange(doc, target, property.name, before, property));
   }
 
   public static function removeRelationshipProperty(doc:Document, target:Relationship, name:String):Void {
     validateOwnedRelationship(doc, target);
-    var before = target.property(name);
+    final before = target.property(name);
     if (before == null) return;
     target.restoreProperty(name, null);
-    doc.recordDocumentChange(new RelationshipPropertyChange(doc, target, name, before, null));
+    doc.recordDocumentChange(RelationshipPropertyChange(doc, target, name, before, null));
   }
 
   public static function restoreRelationshipProperty(doc:Document,
@@ -132,7 +132,7 @@ class DocumentRelationships {
       value:Null<TypedProperty>):Void {
     validateOwnedRelationship(doc, target);
     if (value != null) {
-      if (value.name != name) throw new ParametricError("property key and value name do not match");
+      if (value.name != name) throw ParametricError("property key and value name do not match");
       DocumentElements.validatePropertyReferences(doc, value);
     }
     target.restoreProperty(name, value);

@@ -57,7 +57,7 @@ class SceneView {
 
   /** Enables bounds culling and applies a column-major world-to-clip matrix. */
   public function setViewProjection(transform:Transform):SceneView {
-    var camera = new nkscene_render_camera();
+    final camera = new nkscene_render_camera();
     camera.set_enabled(1);
     camera.set_view_projection(transform.nativeValue());
     value.set_camera(camera);
@@ -201,7 +201,7 @@ class SceneView {
   /** Adds a conservative node-level section plane. Kept side is normal * p + distance >= 0. */
   public function addClipPlane(normalX:Float,
       normalY:Float, normalZ:Float, distance:Float, enabled:Bool = true):SceneView {
-    var plane = new nkscene_render_clip_plane();
+    final plane = new nkscene_render_clip_plane();
     plane.set_normal(0, normalX);
     plane.set_normal(1, normalY);
     plane.set_normal(2, normalZ);
@@ -219,7 +219,7 @@ class SceneView {
   }
 
   public function setVisibility(node:NodeId, visible:Bool):SceneView {
-    var stable = node.stableValue();
+    final stable = node.stableValue();
     for (override in visibilityOverrides) {
       if (override.get_node().get_value() == stable) {
         override.set_visible(visible ? 1 : 0);
@@ -227,7 +227,7 @@ class SceneView {
         return this;
       }
     }
-    var override = new nkscene_render_visibility_override();
+    final override = new nkscene_render_visibility_override();
     override.set_node(node.nativeValue());
     override.set_visible(visible ? 1 : 0);
     visibilityOverrides.push(override);
@@ -248,7 +248,7 @@ class SceneView {
   /** Adds or replaces a runtime world-space pose without changing the scene snapshot. */
   public function setPose(node:NodeId, transform:Transform):SceneView {
     // Materialize only for the incremental editing API, never for bulk publication.
-    var packed = packedPoses;
+    final packed = packedPoses;
     if (packed != null) {
       poseOverrides = [];
       for (index in 0...packed.length) poseOverrides.push(packed.copy(index));
@@ -262,7 +262,7 @@ class SceneView {
         return this;
       }
     }
-    var override = new nkscene_render_pose_override();
+    final override = new nkscene_render_pose_override();
     override.set_node(node.nativeValue());
     override.set_world_transform(transform.nativeValue());
     poseOverrides.push(override);
@@ -275,7 +275,7 @@ class SceneView {
   public function replacePoses(nodes:Array<NodeId>, transforms:Array<Transform>):SceneView {
     if (nodes.length != transforms.length) throw "Pose node/transform count mismatch";
     // Each view owns its publication; another view cannot overwrite this storage.
-    var replacements = new nkscene_render_pose_overrideBuffer(nodes.length);
+    final replacements = new nkscene_render_pose_overrideBuffer(nodes.length);
     for (index in 0...nodes.length) {
       replacements.set_node(index, nodes[index].nativeValue());
       replacements.set_world_transform(index, transforms[index].nativeValue());
@@ -330,8 +330,8 @@ class SceneView {
         return this;
       }
     }
-    var override = new nkscene_render_source_visibility_override();
-    var sourceValue = new nkscene_entity_id();
+    final override = new nkscene_render_source_visibility_override();
+    final sourceValue = new nkscene_entity_id();
     sourceValue.set_value(source);
     override.set_source(sourceValue);
     override.set_visible(visible ? 1 : 0);
@@ -349,8 +349,8 @@ class SceneView {
         return this;
       }
     }
-    var override = new nkscene_render_source_material_override();
-    var sourceValue = new nkscene_entity_id();
+    final override = new nkscene_render_source_material_override();
+    final sourceValue = new nkscene_entity_id();
     sourceValue.set_value(source);
     override.set_source(sourceValue);
     override.set_material(material.id());
@@ -369,7 +369,7 @@ class SceneView {
       }
     }
     if (isolated) {
-      var sourceValue = new nkscene_entity_id();
+      final sourceValue = new nkscene_entity_id();
       sourceValue.set_value(source);
       isolatedSources.push(sourceValue);
     }
@@ -379,7 +379,7 @@ class SceneView {
 
   /** Adds or removes an explicit node from the isolation set. */
   public function setIsolatedNode(node:NodeId, isolated:Bool):SceneView {
-    var stable = node.stableValue();
+    final stable = node.stableValue();
     for (index in 0...isolatedNodes.length) {
       if (isolatedNodes[index].get_value() == stable) {
         if (!isolated) isolatedNodes.splice(index, 1);
@@ -482,7 +482,7 @@ class SceneView {
   public function hoverOverrideValues():ReadonlyArray<nkscene_render_material_override> return hoverOverrides;
 
   public function poseOverrideCount():Int {
-    var packed = packedPoses;
+    final packed = packedPoses;
     return packed?.length ?? poseOverrides.length;
   }
 
@@ -512,14 +512,15 @@ class SceneView {
   public function nativeValue():nkscene_render_view return value;
 
   function setMaterialOverride(overrides:Array<nkscene_render_material_override>, node:NodeId, material:Material):Void {
-    var stable = node.stableValue(), materialValue = material.id();
+    final stable = node.stableValue();
+    final materialValue = material.id();
     for (override in overrides) {
       if (override.get_node().get_value() == stable) {
         override.set_material(materialValue);
         return;
       }
     }
-    var override = new nkscene_render_material_override();
+    final override = new nkscene_render_material_override();
     override.set_node(node.nativeValue());
     override.set_material(materialValue);
     overrides.push(override);

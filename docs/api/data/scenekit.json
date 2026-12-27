@@ -7,7 +7,7 @@
     {
      "name": "Bounds",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/Bounds.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Bounds.hx",
      "doc": "Read-only axis-aligned bounds captured by a scene snapshot.",
      "fields": [
       {
@@ -57,7 +57,7 @@
     {
      "name": "Camera",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/Camera.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Camera.hx",
      "implements": [
       "Disposable"
      ],
@@ -84,7 +84,7 @@
     {
      "name": "CameraData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/CameraData.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/CameraData.hx",
      "doc": "Value builder for a perspective or orthographic scene camera.",
      "fields": [
       {
@@ -107,7 +107,7 @@
     {
      "name": "ChangeSet",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/ChangeSet.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/ChangeSet.hx",
      "implements": [
       "Disposable"
      ],
@@ -139,7 +139,7 @@
     {
      "name": "DepthPrecision",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/DepthPrecision.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/DepthPrecision.hx",
      "doc": "What sizes a perspective near plane: the depth buffer's resolution, the\nviewport's pixel height, and how deep the surface being looked at lies.",
      "fields": [
       {
@@ -149,6 +149,13 @@
        "static": true,
        "final": true,
        "doc": "Largest depth step at the focus, in pixel footprints there."
+      },
+      {
+       "name": "focusDepth",
+       "kind": "var",
+       "signature": ":Null<() -> Float>",
+       "final": true,
+       "doc": "View depth of the looked-at surface, which is searched for only when it can move the near plane; absent, zero or\nless falls back to the orbit distance."
       },
       {
        "name": "depthBits",
@@ -161,13 +168,6 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
-      },
-      {
-       "name": "focusDepth",
-       "kind": "var",
-       "signature": ":Null<() -> Float>",
-       "final": true,
-       "doc": "View depth of the looked-at surface, which is searched for only when it can move the near plane; absent, zero or\nless falls back to the orbit distance."
       },
       {
        "name": "new",
@@ -185,7 +185,7 @@
     {
      "name": "Geometry",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/Geometry.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Geometry.hx",
      "implements": [
       "Disposable"
      ],
@@ -212,7 +212,7 @@
     {
      "name": "GeometryData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/GeometryData.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/GeometryData.hx",
      "doc": "Owns the backing arrays used to describe one geometry resource.",
      "fields": [
       {
@@ -321,7 +321,7 @@
     {
      "name": "GeometryStream",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/GeometryData.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/GeometryData.hx",
      "doc": "Borrowed vertex stream; callers must keep its bytes immutable.",
      "fields": [
       {
@@ -359,7 +359,7 @@
     {
      "name": "Image",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/Image.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Image.hx",
      "implements": [
       "Disposable"
      ],
@@ -386,7 +386,7 @@
     {
      "name": "ImageData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/ImageData.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/ImageData.hx",
      "doc": "Value builder for one scene-owned image asset.",
      "fields": [
       {
@@ -409,7 +409,7 @@
     {
      "name": "Light",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/Light.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Light.hx",
      "implements": [
       "Disposable"
      ],
@@ -436,7 +436,7 @@
     {
      "name": "LightData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/LightData.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/LightData.hx",
      "doc": "Value builder for a directional, point, or spot scene light.",
      "fields": [
       {
@@ -474,7 +474,7 @@
     {
      "name": "Material",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/Material.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Material.hx",
      "implements": [
       "Disposable"
      ],
@@ -501,7 +501,7 @@
     {
      "name": "MaterialData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/MaterialData.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/MaterialData.hx",
      "doc": "Fluent value builder for one material resource.",
      "fields": [
       {
@@ -590,7 +590,7 @@
     {
      "name": "NodeId",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/NodeId.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/NodeId.hx",
      "doc": "Stable identity for one positioned item in a scene hierarchy.",
      "fields": [
       {
@@ -609,7 +609,7 @@
     {
      "name": "PerspectiveCamera",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/PerspectiveCamera.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PerspectiveCamera.hx",
      "doc": "Testable orbit camera state shared by perspective input and rendering.",
      "fields": [
       {
@@ -874,7 +874,7 @@
     {
      "name": "PerspectivePlanePoint",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/PerspectiveCamera.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PerspectiveCamera.hx",
      "fields": [
       {
        "name": "x",
@@ -904,7 +904,7 @@
     {
      "name": "PerspectiveRay",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/PerspectiveCamera.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PerspectiveCamera.hx",
      "fields": [
       {
        "name": "originX",
@@ -952,7 +952,7 @@
     {
      "name": "PerspectiveScreenPoint",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/PerspectiveCamera.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PerspectiveCamera.hx",
      "fields": [
       {
        "name": "x",
@@ -982,7 +982,7 @@
     {
      "name": "PickPollResult",
      "kind": "enum",
-     "file": "core/scenekit/scene_render/bindings/haxe/nativekit/scene/PickPollResult.hx",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/PickPollResult.hx",
      "doc": "Result of polling an asynchronous GPU pick request.",
      "fields": [
       {
@@ -1010,7 +1010,7 @@
     {
      "name": "PickRequest",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/haxe/nativekit/scene/PickRequest.hx",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/PickRequest.hx",
      "implements": [
       "Disposable"
      ],
@@ -1038,7 +1038,7 @@
     {
      "name": "PickResult",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/PickResult.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PickResult.hx",
      "doc": "Typed Haxe result for one renderer picking query.",
      "fields": [
       {
@@ -1089,7 +1089,7 @@
     {
      "name": "RenderedSceneImage",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/haxe/nativekit/scene/SceneRenderer.hx",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneRenderer.hx",
      "doc": "What a `SceneRenderer`'s image steps last rendered.",
      "fields": [
       {
@@ -1137,7 +1137,7 @@
     {
      "name": "Sampler",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/Sampler.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Sampler.hx",
      "implements": [
       "Disposable"
      ],
@@ -1164,7 +1164,7 @@
     {
      "name": "SamplerData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/SamplerData.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/SamplerData.hx",
      "doc": "Value builder for scene sampler state.",
      "fields": [
       {
@@ -1192,7 +1192,7 @@
     {
      "name": "Scene",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/Scene.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Scene.hx",
      "implements": [
       "Disposable"
      ],
@@ -1317,7 +1317,7 @@
     {
      "name": "SceneFrame",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/SceneFrame.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/SceneFrame.hx",
      "implements": [
       "Disposable"
      ],
@@ -1358,7 +1358,7 @@
     {
      "name": "SceneNode",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/SceneNode.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/SceneNode.hx",
      "doc": "Immutable node state captured by a scene snapshot.",
      "fields": [
       {
@@ -1426,7 +1426,7 @@
     {
      "name": "SceneRenderer",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/haxe/nativekit/scene/SceneRenderer.hx",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneRenderer.hx",
      "implements": [
       "Disposable"
      ],
@@ -1548,7 +1548,7 @@
     {
      "name": "SceneSession",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/haxe/nativekit/scene/SceneSession.hx",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneSession.hx",
      "implements": [
       "Disposable"
      ],
@@ -1635,7 +1635,7 @@
     {
      "name": "SceneSnapshot",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/SceneSnapshot.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/SceneSnapshot.hx",
      "implements": [
       "Disposable"
      ],
@@ -1711,7 +1711,7 @@
     {
      "name": "SceneView",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/haxe/nativekit/scene/SceneView.hx",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneView.hx",
      "doc": "Immutable-at-render-boundary view configuration with typed overrides.",
      "fields": [
       {
@@ -2035,7 +2035,7 @@
     {
      "name": "SceneViewFilter",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/haxe/nativekit/scene/SceneViewFilter.hx",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneViewFilter.hx",
      "doc": "Native scene-view presentation filter.\n\nSourceEntityFilter remains available as a compatibility subclass for code\nwritten before this value had its SceneView-oriented name.",
      "fields": [
       {
@@ -2117,7 +2117,7 @@
     {
      "name": "SceneViewPolicy",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/haxe/nativekit/scene/SceneViewPolicy.hx",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneViewPolicy.hx",
      "doc": "Reusable base presentation rules for a SceneView.\n\nPolicies are composable: apply them in order and a later rule for the same\nnode replaces an earlier rule in the same layer. ScenePresentation applies\nselection and hover from SceneInteraction into SceneView's transient layers.",
      "fields": [
       {
@@ -2232,7 +2232,7 @@
     {
      "name": "SelectionSet",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/SelectionSet.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/SelectionSet.hx",
      "doc": "Reusable set of subtrees to tint without replacing their surface materials.",
      "fields": [
       {
@@ -2270,7 +2270,7 @@
     {
      "name": "SourceEntityFilter",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/haxe/nativekit/scene/SourceEntityFilter.hx",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SourceEntityFilter.hx",
      "extends": [
       "SceneViewFilter"
      ],
@@ -2286,7 +2286,7 @@
     {
      "name": "SpatialIndex",
      "kind": "class",
-     "file": "core/scenekit/scene_render/bindings/haxe/nativekit/scene/SpatialIndex.hx",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SpatialIndex.hx",
      "implements": [
       "Disposable"
      ],
@@ -2360,7 +2360,7 @@
     {
      "name": "Texture",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/Texture.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Texture.hx",
      "implements": [
       "Disposable"
      ],
@@ -2387,7 +2387,7 @@
     {
      "name": "TextureData",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/TextureData.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/TextureData.hx",
      "doc": "Value builder connecting a scene texture to an image asset.",
      "fields": [
       {
@@ -2400,7 +2400,7 @@
     {
      "name": "Transaction",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/Transaction.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Transaction.hx",
      "implements": [
       "Disposable"
      ],
@@ -2509,7 +2509,7 @@
     {
      "name": "Transform",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/Transform.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/Transform.hx",
      "doc": "Small value builder for column-major scene transforms.",
      "fields": [
       {
@@ -2567,7 +2567,7 @@
     {
      "name": "TransformUpdate",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/TransformUpdate.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/TransformUpdate.hx",
      "doc": "One node transform in a bulk transaction update.",
      "fields": [
       {
@@ -2580,7 +2580,7 @@
     {
      "name": "VisibilityFilter",
      "kind": "class",
-     "file": "core/scenekit/scene/bindings/haxe/nativekit/scene/VisibilityFilter.hx",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/VisibilityFilter.hx",
      "doc": "Reusable per-node visibility policy for a SceneView.",
      "fields": [
       {
@@ -2623,7 +2623,7 @@
     {
      "name": "GizmoBasis",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/GizmoBasis.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/GizmoBasis.hx",
      "doc": "Immutable right-handed orthonormal movement axes; scale never changes handle size or snap units.",
      "fields": [
       {
@@ -2677,15 +2677,9 @@
     {
      "name": "GizmoCamera",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/GizmoCamera.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/GizmoCamera.hx",
      "doc": "Frozen perspective pose, suitable for capture from PerspectiveCamera's public eye/target/FOV.",
      "fields": [
-      {
-       "name": "eye",
-       "kind": "var",
-       "signature": ":Vec3",
-       "final": true
-      },
       {
        "name": "forward",
        "kind": "var",
@@ -2700,6 +2694,12 @@
       },
       {
        "name": "up",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "eye",
        "kind": "var",
        "signature": ":Vec3",
        "final": true
@@ -2763,7 +2763,7 @@
     {
      "name": "GizmoPoint",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/GizmoPoint.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/GizmoPoint.hx",
      "doc": "Logical viewport pixels and positive eye-space depth.",
      "fields": [
       {
@@ -2794,7 +2794,7 @@
     {
      "name": "GizmoShapeHit",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/GizmoShapeHit.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/GizmoShapeHit.hx",
      "doc": "Shared capsule/convex-pad hit geometry in logical pixels.",
      "fields": [
       {
@@ -2808,21 +2808,9 @@
     {
      "name": "RotationDrag",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/RotationDrag.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/RotationDrag.hx",
      "doc": "Signed angle about a frozen World axis, unwrapped across the atan2 boundary.",
      "fields": [
-      {
-       "name": "handle",
-       "kind": "var",
-       "signature": ":TranslationHandle",
-       "final": true
-      },
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":Vec3",
-       "final": true
-      },
       {
        "name": "lastDegrees",
        "kind": "var",
@@ -2832,6 +2820,18 @@
        "name": "closed",
        "kind": "var",
        "signature": "(default, null):Bool"
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "handle",
+       "kind": "var",
+       "signature": ":TranslationHandle",
+       "final": true
       },
       {
        "name": "update",
@@ -2853,9 +2853,15 @@
     {
      "name": "RotationGizmo",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/RotationGizmo.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/RotationGizmo.hx",
      "doc": "Frozen axis rings. Perspective logical pixels; no scene, source or UI ownership.",
      "fields": [
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":GizmoBasis",
+       "final": true
+      },
       {
        "name": "camera",
        "kind": "var",
@@ -2866,12 +2872,6 @@
        "name": "pivot",
        "kind": "var",
        "signature": ":Vec3",
-       "final": true
-      },
-      {
-       "name": "basis",
-       "kind": "var",
-       "signature": ":GizmoBasis",
        "final": true
       },
       {
@@ -2899,19 +2899,19 @@
     {
      "name": "RotationShape",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/RotationShape.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/RotationShape.hx",
      "doc": "Owned projected ring polyline used identically by drawing and picking.",
      "fields": [
-      {
-       "name": "handle",
-       "kind": "var",
-       "signature": ":TranslationHandle",
-       "final": true
-      },
       {
        "name": "label",
        "kind": "var",
        "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "handle",
+       "kind": "var",
+       "signature": ":TranslationHandle",
        "final": true
       },
       {
@@ -2934,15 +2934,9 @@
     {
      "name": "ScaleDrag",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/ScaleDrag.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/ScaleDrag.hx",
      "doc": "Absolute dimensionless factor from pointer-down; invalid/zero/negative factors retain the last proposal.",
      "fields": [
-      {
-       "name": "handle",
-       "kind": "var",
-       "signature": ":ScaleHandle",
-       "final": true
-      },
       {
        "name": "lastFactor",
        "kind": "var",
@@ -2952,6 +2946,12 @@
        "name": "closed",
        "kind": "var",
        "signature": "(default, null):Bool"
+      },
+      {
+       "name": "handle",
+       "kind": "var",
+       "signature": ":ScaleHandle",
+       "final": true
       },
       {
        "name": "update",
@@ -2978,7 +2978,7 @@
     {
      "name": "ScaleGizmo",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/ScaleGizmo.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/ScaleGizmo.hx",
      "doc": "Positive local-axis and uniform scale factors, using frozen screen geometry.",
      "fields": [
       {
@@ -3036,7 +3036,7 @@
     {
      "name": "ScaleHandle",
      "kind": "enum",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/ScaleHandle.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/ScaleHandle.hx",
      "doc": "Local axis factors or uniform scaling about the selected pivot.",
      "fields": [
       {
@@ -3064,19 +3064,19 @@
     {
      "name": "ScaleShape",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/ScaleShape.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/ScaleShape.hx",
      "doc": "Owned axis shaft or center pad; drawing and picking use the same points.",
      "fields": [
-      {
-       "name": "handle",
-       "kind": "var",
-       "signature": ":ScaleHandle",
-       "final": true
-      },
       {
        "name": "label",
        "kind": "var",
        "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "handle",
+       "kind": "var",
+       "signature": ":ScaleHandle",
        "final": true
       },
       {
@@ -3099,15 +3099,9 @@
     {
      "name": "TranslationDrag",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/TranslationDrag.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/TranslationDrag.hx",
      "doc": "Frozen constraint producing absolute World displacement from pointer-down.",
      "fields": [
-      {
-       "name": "handle",
-       "kind": "var",
-       "signature": ":TranslationHandle",
-       "final": true
-      },
       {
        "name": "lastDelta",
        "kind": "var",
@@ -3117,6 +3111,12 @@
        "name": "closed",
        "kind": "var",
        "signature": "(default, null):Bool"
+      },
+      {
+       "name": "handle",
+       "kind": "var",
+       "signature": ":TranslationHandle",
+       "final": true
       },
       {
        "name": "update",
@@ -3138,15 +3138,9 @@
     {
      "name": "TranslationGizmo",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/TranslationGizmo.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/TranslationGizmo.hx",
      "doc": "Immutable translation layout and synchronous handle picker. No scene or UI ownership.",
      "fields": [
-      {
-       "name": "camera",
-       "kind": "var",
-       "signature": ":GizmoCamera",
-       "final": true
-      },
       {
        "name": "basis",
        "kind": "var",
@@ -3154,15 +3148,21 @@
        "final": true
       },
       {
-       "name": "pivot",
-       "kind": "var",
-       "signature": ":Vec3",
-       "final": true
-      },
-      {
        "name": "worldSize",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":GizmoCamera",
+       "final": true
+      },
+      {
+       "name": "pivot",
+       "kind": "var",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -3220,7 +3220,7 @@
     {
      "name": "TranslationHandle",
      "kind": "enum",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/TranslationHandle.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/TranslationHandle.hx",
      "fields": [
       {
        "name": "AxisX",
@@ -3257,7 +3257,7 @@
     {
      "name": "TranslationShape",
      "kind": "class",
-     "file": "core/scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/TranslationShape.hx",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/TranslationShape.hx",
      "doc": "Two points draw an axis; four draw a plane pad. Picking uses these same primitives.",
      "fields": [
       {

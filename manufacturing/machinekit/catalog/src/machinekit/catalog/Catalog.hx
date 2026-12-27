@@ -4,15 +4,14 @@ import std.collections.ReadonlyArray;
 
 /** Designation-keyed table of standard sizes, kept separate from geometry code. */
 class Catalog<T> implements CatalogIndex {
-  public final kind:String;
   final entries:Map<String, T> = [];
   final metadataEntries:Map<String, CatalogMetadata> = [];
   final order:Array<String> = [];
 
-  public function new(kind:String, designation:(T) -> String, rows:Array<T>, metadata:(T) -> CatalogMetadata) {
-    this.kind = kind;
+  public function new(public final kind:String, designation:(T) -> String, rows:Array<T>,
+      metadata:(T) -> CatalogMetadata) {
     for (row in rows) {
-      var key = designation(row);
+      final key = designation(row);
       if (entries.exists(key)) throw 'Duplicate $kind "$key"';
       entries.set(key, row);
       metadataEntries.set(key, metadata(row));
@@ -21,14 +20,14 @@ class Catalog<T> implements CatalogIndex {
   }
 
   public function get(designation:String):T {
-    var entry = entries.get(designation);
+    final entry = entries.get(designation);
     if (entry == null) throw 'Unknown $kind "$designation"; known: ${order.join(", ")}';
     return entry;
   }
 
   public function metadata(designation:String):CatalogMetadata {
     get(designation);
-    var entry = metadataEntries.get(designation);
+    final entry = metadataEntries.get(designation);
     if (entry == null) throw 'Unknown $kind "$designation"; known: ${order.join(", ")}';
     return entry;
   }

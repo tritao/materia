@@ -46,7 +46,7 @@ class LevelingFootCodec {
   public static inline final VERSION = 1;
 
   public static function encode(spec:LevelingFootSpec):String {
-    var record:JsonValue = switch spec {
+    final record:JsonValue = switch spec {
       case Foot(d, h, thread, bottom, top, mount, envelope, collar):
         positive([d, h, top, mount]);
         if (!Math.isFinite(bottom) || bottom < 0
@@ -54,9 +54,9 @@ class LevelingFootCodec {
           throw "Foot stem must meet the pad and contain the mounting datum";
         }
         if (thread.majorDiameter >= d) throw "Foot stem must be smaller than its pad";
-        var c:JsonValue = switch collar {
+        final c:JsonValue = switch collar {
           case NoCollar:
-            JsonValue.Object(JsonObject.of([new std.json.JsonField("kind", JsonValue.Text("none"))]));
+            JsonValue.Object(JsonObject.of([std.json.JsonField("kind", JsonValue.Text("none"))]));
           case RoundCollar(cd, ch, z):
             positive([cd, ch]);
             if (!Math.isFinite(z)
@@ -64,47 +64,47 @@ class LevelingFootCodec {
               throw "Foot collar must surround the stem";
             }
             JsonValue.Object(JsonObject.of([
-              new std.json.JsonField("kind", JsonValue.Text("round")),
-              new std.json.JsonField("diameter", JsonValue.Number(cd)),
-              new std.json.JsonField("height", JsonValue.Number(ch)),
-              new std.json.JsonField("bottom", JsonValue.Number(z))
+              std.json.JsonField("kind", JsonValue.Text("round")),
+              std.json.JsonField("diameter", JsonValue.Number(cd)),
+              std.json.JsonField("height", JsonValue.Number(ch)),
+              std.json.JsonField("bottom", JsonValue.Number(z))
             ]));
         };
         JsonValue.Object(JsonObject.of([
-          new std.json.JsonField("kind", JsonValue.Text("foot")),
-          new std.json.JsonField("diameter", JsonValue.Number(d)),
-          new std.json.JsonField("height", JsonValue.Number(h)),
-          new std.json.JsonField("thread", threadJson(thread)),
-          new std.json.JsonField("stemBottom", JsonValue.Number(bottom)),
-          new std.json.JsonField("stemTop", JsonValue.Number(top)),
-          new std.json.JsonField("mountHeight", JsonValue.Number(mount)),
-          new std.json.JsonField("envelope", JsonValue.Text(envelopeToken(envelope))),
-          new std.json.JsonField("collar", c)
+          std.json.JsonField("kind", JsonValue.Text("foot")),
+          std.json.JsonField("diameter", JsonValue.Number(d)),
+          std.json.JsonField("height", JsonValue.Number(h)),
+          std.json.JsonField("thread", threadJson(thread)),
+          std.json.JsonField("stemBottom", JsonValue.Number(bottom)),
+          std.json.JsonField("stemTop", JsonValue.Number(top)),
+          std.json.JsonField("mountHeight", JsonValue.Number(mount)),
+          std.json.JsonField("envelope", JsonValue.Text(envelopeToken(envelope))),
+          std.json.JsonField("collar", c)
         ]));
       case Pad(d, h):
         positive([d, h]);
         JsonValue.Object(JsonObject.of([
-          new std.json.JsonField("kind", JsonValue.Text("pad")),
-          new std.json.JsonField("diameter", JsonValue.Number(d)),
-          new std.json.JsonField("height", JsonValue.Number(h))
+          std.json.JsonField("kind", JsonValue.Text("pad")),
+          std.json.JsonField("diameter", JsonValue.Number(d)),
+          std.json.JsonField("height", JsonValue.Number(h))
         ]));
       case Screw(thread, length, envelope):
         positive([length]);
         JsonValue.Object(JsonObject.of([
-          new std.json.JsonField("kind", JsonValue.Text("screw")),
-          new std.json.JsonField("thread", threadJson(thread)),
-          new std.json.JsonField("length", JsonValue.Number(length)),
-          new std.json.JsonField("envelope", JsonValue.Text(envelopeToken(envelope)))
+          std.json.JsonField("kind", JsonValue.Text("screw")),
+          std.json.JsonField("thread", threadJson(thread)),
+          std.json.JsonField("length", JsonValue.Number(length)),
+          std.json.JsonField("envelope", JsonValue.Text(envelopeToken(envelope)))
         ]));
       case Plate(w, d, h, bore):
         positive([w, d, h, bore]);
         if (bore >= Math.min(w, d)) throw "Foot plate bore must leave a bearing land";
         JsonValue.Object(JsonObject.of([
-          new std.json.JsonField("kind", JsonValue.Text("plate")),
-          new std.json.JsonField("width", JsonValue.Number(w)),
-          new std.json.JsonField("depth", JsonValue.Number(d)),
-          new std.json.JsonField("thickness", JsonValue.Number(h)),
-          new std.json.JsonField("clearanceDiameter", JsonValue.Number(bore))
+          std.json.JsonField("kind", JsonValue.Text("plate")),
+          std.json.JsonField("width", JsonValue.Number(w)),
+          std.json.JsonField("depth", JsonValue.Number(d)),
+          std.json.JsonField("thickness", JsonValue.Number(h)),
+          std.json.JsonField("clearanceDiameter", JsonValue.Number(bore))
         ]));
       case Nut(profile, height, thread):
         positive([height]);
@@ -122,33 +122,33 @@ class LevelingFootCodec {
         }
         if (nutSize <= thread.majorDiameter) throw "Foot nut must leave material around its thread";
         JsonValue.Object(JsonObject.of([
-          new std.json.JsonField("kind", JsonValue.Text("nut")),
-          new std.json.JsonField("profile", JsonValue.Object(JsonObject.of([
-            new std.json.JsonField("kind", JsonValue.Text(nutKind)),
-            new std.json.JsonField("size", JsonValue.Number(nutSize))
+          std.json.JsonField("kind", JsonValue.Text("nut")),
+          std.json.JsonField("profile", JsonValue.Object(JsonObject.of([
+            std.json.JsonField("kind", JsonValue.Text(nutKind)),
+            std.json.JsonField("size", JsonValue.Number(nutSize))
           ]))),
-          new std.json.JsonField("height", JsonValue.Number(height)),
-          new std.json.JsonField("thread", threadJson(thread))
+          std.json.JsonField("height", JsonValue.Number(height)),
+          std.json.JsonField("thread", threadJson(thread))
         ]));
     };
     return materia.project.CanonicalJson.write(JsonValue.Object(JsonObject.of([
-      new std.json.JsonField("version", JsonValue.Integer(std.Int64.ofInt(VERSION))),
-      new std.json.JsonField("part", record)
+      std.json.JsonField("version", JsonValue.Integer(std.Int64.ofInt(VERSION))),
+      std.json.JsonField("part", record)
     ])));
   }
 
   public static function decode(text:String):LevelingFootSpec {
-    var root = JsonText.parse(text, "leveling foot record").asObject();
+    final root = JsonText.parse(text, "leveling foot record").asObject();
     if (root == null) throw "Foot record must be an object";
     fields(root, ["version", "part"]);
     if (number(root, "version") != VERSION) throw "Unsupported leveling-foot schema version";
-    var p = requireObject(root, "part");
-    var spec:LevelingFootSpec = switch token(p, "kind") {
+    final p = requireObject(root, "part");
+    final spec:LevelingFootSpec = switch token(p, "kind") {
       case "foot":
         fields(p,
           ["kind", "diameter", "height", "thread", "stemBottom", "stemTop", "mountHeight", "envelope", "collar"]);
-        var c = requireObject(p, "collar");
-        var collar:FootCollar = switch token(c, "kind") {
+        final c = requireObject(p, "collar");
+        final collar:FootCollar = switch token(c, "kind") {
           case "none":
             fields(c, ["kind"]);
             NoCollar;
@@ -177,9 +177,9 @@ class LevelingFootCodec {
         Plate(number(p, "width"), number(p, "depth"), number(p, "thickness"), number(p, "clearanceDiameter"));
       case "nut":
         fields(p, ["kind", "profile", "height", "thread"]);
-        var profileObj = requireObject(p, "profile");
+        final profileObj = requireObject(p, "profile");
         fields(profileObj, ["kind", "size"]);
-        var profile:FootNutProfile = switch token(profileObj, "kind") {
+        final profile:FootNutProfile = switch token(profileObj, "kind") {
           case "round":
             Round(number(profileObj, "size"));
           case "hexagon":
@@ -202,8 +202,8 @@ class LevelingFootCodec {
     }
     if (t.externalMinorDiameter() <= 0) throw "Foot thread must have a positive root diameter";
     return JsonValue.Object(JsonObject.of([
-      new std.json.JsonField("diameter", JsonValue.Number(t.majorDiameter)),
-      new std.json.JsonField("pitch", JsonValue.Number(t.pitch))
+      std.json.JsonField("diameter", JsonValue.Number(t.majorDiameter)),
+      std.json.JsonField("pitch", JsonValue.Number(t.pitch))
     ]));
   }
   static function readThread(p:JsonObject):ThreadSpec {
@@ -230,7 +230,7 @@ class LevelingFootCodec {
     }
   }
   static function requireObject(p:JsonObject, key:String):JsonObject {
-    var obj = p.object(key);
+    final obj = p.object(key);
     if (obj == null) throw "Foot record must be an object";
     return obj;
   }
@@ -241,12 +241,12 @@ class LevelingFootCodec {
     }
   }
   static function token(obj:JsonObject, key:String):String {
-    var value = obj.string(key);
+    final value = obj.string(key);
     if (value == null) throw 'Foot $key must be a token';
     return value;
   }
   static function number(obj:JsonObject, key:String):Float {
-    var value = obj.number(key);
+    final value = obj.number(key);
     if (value == null || !Math.isFinite(value)) throw 'Foot $key must be a finite number';
     return value;
   }

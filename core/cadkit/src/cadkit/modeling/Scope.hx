@@ -40,9 +40,9 @@ class Scope implements std.Disposable {
   }
 
   public static function run<T:Model>(callback:(Scope) -> T):T {
-    var scope = new Scope();
+    final scope = Scope();
     defer scope.close();
-    var result = callback(scope);
+    final result = callback(scope);
     scope.release(result);
     return result;
   }

@@ -2,20 +2,16 @@ package cadkit.parametric;
 
 /** A feature failed while a document was being recomputed. */
 class RecomputeError extends Exception {
-  public final feature:FeatureId;
-  public final cause:Exception;
   public final referenceState:Null<ReferenceState>;
 
-  public function new(feature:FeatureId, cause:Exception) {
-    this.feature = feature;
-    this.cause = cause;
+  public function new(public final feature:FeatureId, public final cause:Exception) {
     var state:Null<ReferenceState> = null;
     final parametric = cause as? ParametricError;
     if (parametric != null) {
       state = parametric.referenceState;
     }
     referenceState = state;
-    var stateSuffix = state == null ? "" : " [" + '$state' + "]";
+    final stateSuffix = state == null ? "" : " [" + '$state' + "]";
     super("feature " + feature.toInt() + " failed" + stateSuffix + ": " + '$cause');
   }
 }

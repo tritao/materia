@@ -59,11 +59,11 @@ class ExtrusionFrameBlueprint {
   static final FOOT_UNIT_MASS:Mass = Mass.kg(0.15);
 
   static final SERIES:Array<ExtrusionSeriesRow> = [
-    new ExtrusionSeriesRow("2020", Length.mm(20.0), Length.mm(6.0), Area.mm2(165.0), Mass.kg(0.45), Length.mm(25.0),
+    ExtrusionSeriesRow("2020", Length.mm(20.0), Length.mm(6.0), Area.mm2(165.0), Mass.kg(0.45), Length.mm(25.0),
       Length.mm(26.0), "M5", Length.mm(5.5)),
-    new ExtrusionSeriesRow("3030", Length.mm(30.0), Length.mm(8.0), Area.mm2(350.0), Mass.kg(0.95), Length.mm(30.0),
+    ExtrusionSeriesRow("3030", Length.mm(30.0), Length.mm(8.0), Area.mm2(350.0), Mass.kg(0.95), Length.mm(30.0),
       Length.mm(36.0), "M6", Length.mm(6.6)),
-    new ExtrusionSeriesRow("4040", Length.mm(40.0), Length.mm(8.0), Area.mm2(610.0), Mass.kg(1.65), Length.mm(35.0),
+    ExtrusionSeriesRow("4040", Length.mm(40.0), Length.mm(8.0), Area.mm2(610.0), Mass.kg(1.65), Length.mm(35.0),
       Length.mm(44.0), "M8", Length.mm(9.0))
   ];
 
@@ -105,9 +105,9 @@ class ExtrusionFrameBlueprint {
     final ver = version ?? DEFAULT_VERSION;
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<ExtrusionFrameParams>()) {
       case Ok(specs): specs;
-      case Err(error): throw new Exception('Invalid ExtrusionFrameParams: $error');
+      case Err(error): throw Exception('Invalid ExtrusionFrameParams: $error');
     };
-    return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -134,20 +134,20 @@ class ExtrusionFrameBlueprint {
       ((hasLevelingFeet ? row.footHeight : Length.zero()) + row.profile * 2.0 + Length.mm(20.0)).toMm());
 
     final controls:Map<String, FieldControl> = [
-      "width" => new FieldControl(new ParameterHints([], 200.0, 3000.0, false), true, true,
+      "width" => FieldControl(ParameterHints([], 200.0, 3000.0, false), true, true,
         Number(800.0, Length.DIMENSION)),
-      "depth" => new FieldControl(new ParameterHints([], 200.0, 3000.0, false), true, true,
+      "depth" => FieldControl(ParameterHints([], 200.0, 3000.0, false), true, true,
         Number(1000.0, Length.DIMENSION)),
-      "height" => new FieldControl(new ParameterHints([], minHeight, 2000.0, false), true, true,
+      "height" => FieldControl(ParameterHints([], minHeight, 2000.0, false), true, true,
         Number(750.0, Length.DIMENSION)),
-      "series" => new FieldControl(new ParameterHints(seriesChoices(), null, null, true), true, true, Text("4040")),
-      "hasLevelingFeet" => new FieldControl(new ParameterHints(), true, true, Boolean(true)),
-      "hasCrossBrace" => new FieldControl(new ParameterHints(), true, true, Boolean(needBrace))
+      "series" => FieldControl(ParameterHints(seriesChoices(), null, null, true), true, true, Text("4040")),
+      "hasLevelingFeet" => FieldControl(ParameterHints(), true, true, Boolean(true)),
+      "hasCrossBrace" => FieldControl(ParameterHints(), true, true, Boolean(needBrace))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
     if (row == null) {
-      findings.push(new ComponentDiagnostic("extrusion-frame.series.unknown", "series",
+      findings.push(ComponentDiagnostic("extrusion-frame.series.unknown", "series",
         'Unknown extrusion series "$series"', Error));
     } else {
       final braceWarn = crossBraceFinding(width, depth, hasCrossBrace);
@@ -155,7 +155,7 @@ class ExtrusionFrameBlueprint {
       final lightWarn = lightDutyFinding(width, depth, height, row);
       if (lightWarn != null) findings.push(lightWarn);
     }
-    return new InterfaceState(controls, findings);
+    return InterfaceState(controls, findings);
   }
 
   static function build(version:String, inputs:Map<String, Value>,
@@ -229,14 +229,14 @@ class ExtrusionFrameBlueprint {
     final topRailLeftPose = BlueprintPose.translate(-postX, 0.0, round3(heightMm));
     final topRailRightPose = BlueprintPose.translate(postX, 0.0, round3(heightMm));
     final topCenterPose = BlueprintPose.translate(0.0, 0.0, round3(heightMm));
-    final frontRailPose = new BlueprintPose(0.0, round3(-halfD), round3(heightMm - p * 0.5), 1.0, 0.0, 0.0, 0.0,
+    final frontRailPose = BlueprintPose(0.0, round3(-halfD), round3(heightMm - p * 0.5), 1.0, 0.0, 0.0, 0.0,
       0.0, 1.0, 0.0, -1.0, 0.0);
-    final rearRailPose = new BlueprintPose(0.0, round3(halfD), round3(heightMm - p * 0.5), -1.0, 0.0, 0.0, 0.0,
+    final rearRailPose = BlueprintPose(0.0, round3(halfD), round3(heightMm - p * 0.5), -1.0, 0.0, 0.0, 0.0,
       0.0, 1.0, 0.0, 1.0, 0.0);
     final baseCenterPose = BlueprintPose.identity();
-    final cabinetInPose = new BlueprintPose(0.0, round3(halfD), round3(footH + p * 0.5), -1.0, 0.0, 0.0, 0.0, 0.0,
+    final cabinetInPose = BlueprintPose(0.0, round3(halfD), round3(footH + p * 0.5), -1.0, 0.0, 0.0, 0.0, 0.0,
       1.0, 0.0, 1.0, 0.0);
-    final chillerOutPose = new BlueprintPose(round3(halfW), 0.0, round3(footH + p * 0.5), 0.0, 1.0, 0.0, 0.0, 0.0,
+    final chillerOutPose = BlueprintPose(round3(halfW), 0.0, round3(footH + p * 0.5), 0.0, 1.0, 0.0, 0.0, 0.0,
       1.0, 1.0, 0.0, 0.0);
 
     final ports:Array<BlueprintPort> = [
@@ -277,10 +277,10 @@ class ExtrusionFrameBlueprint {
 
     final railHoleSpan = Length.mm(innerY * 0.75);
     final railHoles:Array<BoltHole2D> = [
-      new BoltHole2D(Length.zero(), -railHoleSpan / 2.0),
-      new BoltHole2D(Length.zero(), -railHoleSpan / 6.0),
-      new BoltHole2D(Length.zero(), railHoleSpan / 6.0),
-      new BoltHole2D(Length.zero(), railHoleSpan / 2.0)
+      BoltHole2D(Length.zero(), -railHoleSpan / 2.0),
+      BoltHole2D(Length.zero(), -railHoleSpan / 6.0),
+      BoltHole2D(Length.zero(), railHoleSpan / 6.0),
+      BoltHole2D(Length.zero(), railHoleSpan / 2.0)
     ];
 
     final leftBoltedFace = BoltedFaceFacet.tapped("top_rail_left", topRailLeftPose, railHoles, row.boltSize,
@@ -296,7 +296,7 @@ class ExtrusionFrameBlueprint {
     final facets:Array<BlueprintFacet> = [
       leftBoltedFace.toFacet(),
       rightBoltedFace.toFacet(),
-      new BlueprintFacet("machinekit.frame-spec", [
+      BlueprintFacet("machinekit.frame-spec", [
         "series" => Text(row.series),
         "width" => Number(round3(widthMm), Length.DIMENSION),
         "depth" => Number(round3(depthMm), Length.DIMENSION),
@@ -309,7 +309,7 @@ class ExtrusionFrameBlueprint {
         "hasCrossBrace" => Boolean(params.hasCrossBrace),
         "memberCount" => Number(memberCount, "")
       ]),
-      new BlueprintFacet("machinekit.purchasing", [
+      BlueprintFacet("machinekit.purchasing", [
         "policy" => Text("make-assembly"),
         "category" => Text("frame"),
         "manufacturer" => Text("MachineKit Structural"),
@@ -321,7 +321,7 @@ class ExtrusionFrameBlueprint {
         "cornerBracketCount" => Number(params.hasCrossBrace ? 20.0 : 16.0, ""),
         "mass" => Number(round3(mass.toKg()), Mass.DIMENSION)
       ]),
-      new BlueprintFacet("materialkit.material", [
+      BlueprintFacet("materialkit.material", [
         "id" => Text("aluminum-6063-t5"),
         "frame" => Text("aluminum-6063-t5"),
         "finish" => Text("clear-anodized")
@@ -334,13 +334,13 @@ class ExtrusionFrameBlueprint {
     final lightWarn = lightDutyFinding(width, depth, height, row);
     if (lightWarn != null) findings.push(lightWarn);
 
-    return Ok(new Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
+    return Ok(Blueprint(ID, version, FeatureGraph(features), ports, facets, findings));
   }
 
   static function crossBraceFinding(width:Length, depth:Length,
       hasCrossBrace:Bool):Null<ComponentDiagnostic> {
     if (hasCrossBrace || !recommendsCrossBrace(width, depth)) return null;
-    return new ComponentDiagnostic("extrusion-frame.cross-brace.recommended", "hasCrossBrace",
+    return ComponentDiagnostic("extrusion-frame.cross-brace.recommended", "hasCrossBrace",
       'Center cross-brace recommended when width (${width.toMm()} mm) > 1000 mm or depth (${depth.toMm()} mm) > 1200 mm',
       Warning);
   }
@@ -350,7 +350,7 @@ class ExtrusionFrameBlueprint {
     if (row.series != "2020") return null;
     final maxDim = width.max(depth.max(height));
     if (maxDim <= LIGHT_DUTY_SPAN_THRESHOLD) return null;
-    return new ComponentDiagnostic("extrusion-frame.series.light-duty", "series",
+    return ComponentDiagnostic("extrusion-frame.series.light-duty", "series",
       '2020 profile over ${maxDim.toMm()} mm span may deflect; consider "3030" or "4040"', Warning);
   }
 
@@ -361,7 +361,7 @@ class ExtrusionFrameBlueprint {
   }
 
   static function box(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature {
-    return new BlueprintFeature(id, "box", [
+    return BlueprintFeature(id, "box", [
       "x" => Number(round3(x), Length.DIMENSION),
       "y" => Number(round3(y), Length.DIMENSION),
       "z" => Number(round3(z), Length.DIMENSION),
@@ -373,7 +373,7 @@ class ExtrusionFrameBlueprint {
 
   static function cylinderZ(id:String, ox:Float, oy:Float, fromZ:Float, toZ:Float,
       diameter:Float):BlueprintFeature {
-    return new BlueprintFeature(id, "cylinder", [
+    return BlueprintFeature(id, "cylinder", [
       "diameter" => Number(round3(diameter), Length.DIMENSION),
       "ox" => Number(round3(ox), Length.DIMENSION),
       "oy" => Number(round3(oy), Length.DIMENSION),

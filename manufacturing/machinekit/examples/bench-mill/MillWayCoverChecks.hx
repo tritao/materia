@@ -37,9 +37,9 @@ class MillWayCoverChecks {
   }
 
   static function pose(mill:BenchMill, axis:String, value:Float, member:String):AssemblyFrame {
-    var model = new AssemblyModel("mm");
+    final model = AssemblyModel("mm");
     mill.addTo(model, "");
-    var state = new AssemblyState(model.definition("mill-covers"));
+    final state = AssemblyState(model.definition("mill-covers"));
     state.setJoint(axis, value);
     state.forwardKinematics();
     return state.worldPose(member);
@@ -47,33 +47,38 @@ class MillWayCoverChecks {
 
   /** Validate the declared host thread and foot bearing material in the actual drilled CAD, not just the face records. */
   static function mountMaterial(mill:BenchMill, mounts:Array<String>):Void {
-    var derived = mill.derivedFasteners();
+    final derived = mill.derivedFasteners();
     if (derived == null) throw "Missing mounting joints";
-    var poses = mill.solvedPoses();
-    var parts = new Map<String, machinekit.component.MachineComponent>();
+    final poses = mill.solvedPoses();
+    final parts = Map<String, machinekit.component.MachineComponent>();
     for (m in mill.components()) parts.set(m.id, m.component);
-    var cache = new machinekit.assembly.PosedParts();
+    final cache = machinekit.assembly.PosedParts();
     defer cache.close();
     for (joint in derived.joints) {
       if (mounts.contains(joint.clampedMember)) {
-        var host = parts.get(joint.receivingMember), clamped = parts.get(joint.clampedMember);
-        var hostPose = poses.get(joint.receivingMember);
+        final host = parts.get(joint.receivingMember);
+        final clamped = parts.get(joint.clampedMember);
+        final hostPose = poses.get(joint.receivingMember);
         if (host == null || clamped == null || hostPose == null) throw 'Missing fastener joint data for ${joint.id}';
-        var face = host.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
-        var world = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
+        final face = host.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
+        final world = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
         for (hole in joint.hostHoles) {
           for (zone in ["thread wall", "grip", "head bearing"]) {
-            var thread = zone == "thread wall", from = thread ? 0.01 : -joint.grip + 0.01;
-            var to = thread ? joint.threadDepth - 0.01 : zone == "grip" ? -0.01 : -joint.grip + 0.2;
-            var inner = thread ? joint.tapDrill / 2 + 0.1 : 2.8, outer = thread ? joint.tapDrill / 2 + 3 : 4.25;
-            var tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cutAll(b.cylinderZ(outer, from,
+            final thread = zone == "thread wall";
+            final from = thread ? 0.01 : -joint.grip + 0.01;
+            final to = thread ? joint.threadDepth - 0.01 : zone == "grip" ? -0.01 : -joint.grip + 0.2;
+            final inner = thread ? joint.tapDrill / 2 + 0.1 : 2.8;
+            final outer = thread ? joint.tapDrill / 2 + 3 : 4.25;
+            final tool =
+              machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cutAll(b.cylinderZ(outer, from,
               to, hole.x, hole.y), [b.cylinderZ(inner, from - 1, to + 1, hole.x, hole.y)]), world));
-            var expected = tool.shape.volume();
-            var id = thread ? joint.receivingMember : joint.clampedMember;
-            var member = parts.get(id), pose = poses.get(id);
+            final expected = tool.shape.volume();
+            final id = thread ? joint.receivingMember : joint.clampedMember;
+            final member = parts.get(id);
+            final pose = poses.get(id);
             if (member == null || pose == null) throw 'Missing posed member $id';
-            var body = cache.posed(member, pose);
-            var actual = machinekit.assembly.PosedParts.commonVolume(body, machinekit.assembly.PosedParts.boxOf(body),
+            final body = cache.posed(member, pose);
+            final actual = machinekit.assembly.PosedParts.commonVolume(body, machinekit.assembly.PosedParts.boxOf(body),
               tool,
               machinekit.assembly.PosedParts.boxOf(tool));
             body.close();
@@ -87,20 +92,23 @@ class MillWayCoverChecks {
   }
 
   public static function main():Void {
-    var mill = new BenchMill(false, false);
+    final mill = BenchMill(false, false);
     var members:Array<String> = [];
     for (entry in covers) {
-      var cover = mill.coverOf(entry.id), plan = cover.plan;
+      final cover = mill.coverOf(entry.id);
+      final plan = cover.plan;
       println('${entry.id}: ${plan.row.id}, ${plan.folds} folds, folds to ${r(plan.compressed)} mm in ${r(plan.space)}, reaches ${r(plan.extended)} mm, '
         + '${plan.levels} skins, flanges ${r(2 * plan.plateHalf())} x ${r(plan.outerHeight())} mm');
       check(plan.compressed <= plan.space + 1e-9,
         '${entry.id} folds to ${plan.compressed} mm but only ${plan.space} mm is free at the near stop');
       check(Math.abs(plan.extended - plan.space - plan.stroke) < 1e-9, '${entry.id} must reach the far stop');
       // Posed at the near stop and the far stop, the flanges stand the space and the extended length apart.
-      var spec = [for (s in mill.specs) if (s.id == entry.axis) s][0];
-      var near = cover.foldedAt, far = near == spec.lower ? spec.upper : spec.lower;
-      var apart = (value:Float) -> {
-        var a = pose(mill, entry.axis, value, cover.fixedMember), b = pose(mill, entry.axis, value, cover.movingMember);
+      final spec = [for (s in mill.specs) if (s.id == entry.axis) s][0];
+      final near = cover.foldedAt;
+      final far = near == spec.lower ? spec.upper : spec.lower;
+      final apart = (value:Float) -> {
+        final a = pose(mill, entry.axis, value, cover.fixedMember);
+        final b = pose(mill, entry.axis, value, cover.movingMember);
         return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
       };
       check(Math.abs(apart(near) - plan.space) < 0.01,
@@ -112,7 +120,7 @@ class MillWayCoverChecks {
       members.push("carrier" + entry.id.substr(5));
     }
     // Every combination of the three axes at their ends and middles: the covers pass each other and the head at every one of them.
-    var states = new Array<Map<String, Float>>();
+    final states = Array<Map<String, Float>>();
     for (x in [0.0, 125, 250]) {
       for (y in [0.0, 75, 150]) {
         for (z in [-250.0, -125, 0]) {
@@ -124,51 +132,54 @@ class MillWayCoverChecks {
         }
       }
     }
-    var started = std.time.Clock.unixTime();
-    var report = AssemblyIntegrity.check(mill, {sweepStates: states});
-    var related = [for (item in report.errors()) if (mentions(item.message, members)) item];
+    final started = std.time.Clock.unixTime();
+    final report = AssemblyIntegrity.check(mill, {sweepStates: states});
+    final related = [for (item in report.errors()) if (mentions(item.message, members)) item];
     println('integrity: ${report.errors().length} findings in ${report.statesChecked} states, ${related.length} on the covers, ${Math.round(std.time.Clock.unixTime() - started)} s');
     for (item in related) println("  " + item.code + ": " + item.message);
     check(related.length == 0,
       "the covers are clear of the whole mill in every state: " + [for (item in related) item.message].join("; "));
     // Freeze the measured covered design's full finding set, including volumes and distances. The default has one design;
     // a second, uncovered machine must not survive just to supply a regression comparison.
-    var baseline =
+    final baseline =
       cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText("cover-integrity-baseline.json").unwrap());
-    var findings = baseline.array("findings"), baselineStates = baseline.int("statesChecked");
+    final findings = baseline.array("findings");
+    final baselineStates = baseline.int("statesChecked");
     if (findings == null || baselineStates == null)
       throw "cover-integrity-baseline.json needs a findings list and a whole statesChecked";
-    var expected = [for (finding in findings) {
-      var text = finding.asText();
+    final expected = [for (finding in findings) {
+      final text = finding.asText();
       if (text == null) throw "cover-integrity-baseline.json findings must be text";
       text;
     }];
-    var actual = [for (item in report.errors()) item.code + " " + item.message];
+    final actual = [for (item in report.errors()) item.code + " " + item.message];
     actual.sort((a, b) -> std.Comparison.compare(a, b));
-    var added = [for (finding in actual) if (!expected.contains(finding)) finding];
-    var missing = [for (finding in expected) if (!actual.contains(finding)) finding];
+    final added = [for (finding in actual) if (!expected.contains(finding)) finding];
+    final missing = [for (finding in expected) if (!actual.contains(finding)) finding];
     check(report.statesChecked == baselineStates, "the regression baseline checks every requested state");
     check(actual.length == expected.length && added.length == 0 && missing.length == 0,
       "integrity findings changed; added: " + added.join("; ") + "; missing: " + missing.join("; "));
     println('integrity baseline: ${expected.length} exact findings unchanged');
     // The flange screws are derived (the mill's constructor throws without them) and fit: the covers go on after everything they surround.
-    var derived = mill.derivedFasteners();
+    final derived = mill.derivedFasteners();
     if (derived == null) throw "The mill derived no fasteners";
-    var screws = AssemblyIntegrity.fasteners(mill, {fittedBefore: mill.coverInstallationOrder()});
-    var screwFindings = [for (item in screws.errors()) if (mentions(item.message, members)) item];
+    final screws = AssemblyIntegrity.fasteners(mill, {fittedBefore: mill.coverInstallationOrder()});
+    final screwFindings = [for (item in screws.errors()) if (mentions(item.message, members)) item];
     for (item in screwFindings) println("  " + item.code + ": " + item.message);
     check(screwFindings.length == 0,
       "the cover flange screws fit: " + [for (item in screwFindings) item.message].join("; "));
-    var flangeJoints =
+    final flangeJoints =
       [for (joint in derived.joints) if (joint.clampedMember.startsWith("cover")) joint].length;
     check(flangeJoints == 2 * covers.length,
       'each cover has a fixed and a moving flange bolted on, found $flangeJoints flange joints');
-    var mounts =
+    final mounts =
       [for (entry in mill.components()) if ((entry.component is machinekit.cover.WayCoverMount)) entry.id];
     check(mounts.length == 8, "six fixed end walls and two moving head carriers");
     var mountJoints = 0;
     for (id in mounts) {
-      var joints = [for (joint in derived.joints) if (joint.clampedMember == id) joint], count = 0, pins = 0;
+      final joints = [for (joint in derived.joints) if (joint.clampedMember == id) joint];
+      var count = 0;
+      var pins = 0;
       for (joint in joints) count += joint.count;
       for (joint in derived.dowels) {
         if (joint.memberA == id || joint.memberB == id) pins += joint.count;
@@ -190,13 +201,13 @@ class MillWayCoverChecks {
     }
     check(declared == 1, "one guarded channel is declared");
     // The BOM: a cover is one line (the whole cover is one purchase) and the wipers another.
-    var lines = mill.billOfMaterials().lines();
-    var coverLines = [for (line in lines) if (line.partNumber.startsWith("WAYCOVER-")
+    final lines = mill.billOfMaterials().lines();
+    final coverLines = [for (line in lines) if (line.partNumber.startsWith("WAYCOVER-")
       && !line.partNumber.endsWith("-M")) line];
     var coverQuantity = 0;
     for (line in coverLines) coverQuantity += line.quantity;
     check(coverQuantity == covers.length, 'six covers are bought, the BOM has $coverQuantity');
-    var wipers = [for (line in lines) if (line.partNumber.startsWith("WIPER-")) line];
+    final wipers = [for (line in lines) if (line.partNumber.startsWith("WIPER-")) line];
     check(wipers.length == 1 && wipers[0].quantity == 24, "24 block end wipers on the twelve guide blocks");
     println("mill way covers: six covers fit, reach, sweep clear, bolt on and drain; BOM has the covers and 24 wipers");
   }

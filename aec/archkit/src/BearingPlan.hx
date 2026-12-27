@@ -17,10 +17,10 @@ struct BearingPlan {
     final lines:Array<BearingPlan> = [];
     for (r in level.polygons) {
       for (s in r.supports)
-        lines.push(new BearingPlan(s.owner.id, s.start.x, s.start.y, s.end.x, s.end.y, s.included(), s));
+        lines.push(BearingPlan(s.owner.id, s.start.x, s.start.y, s.end.x, s.end.y, s.included(), s));
     }
     for (w in level.walls) {
-      lines.push(new BearingPlan(w.id, w.x, w.y, w.endX(), w.endY(),
+      lines.push(BearingPlan(w.id, w.x, w.y, w.endX(), w.endY(),
         w.bearing == "yes" || (w.bearing == "auto" && !w.independent() && w.neighbor == "")));
     }
     return lines;
@@ -30,10 +30,12 @@ struct BearingPlan {
     var best = radius * radius;
     var hit:Null<BearingPlan> = null;
     for (s in lines(level)) {
-      final dx = s.endX - s.x, dy = s.endY - s.y;
+      final dx = s.endX - s.x;
+      final dy = s.endY - s.y;
       final t = ((x - s.x) * dx + (y - s.y) * dy) / (dx * dx + dy * dy);
       if (t <= 0 || t >= 1) continue;
-      final u = x - s.x - t * dx, v = y - s.y - t * dy;
+      final u = x - s.x - t * dx;
+      final v = y - s.y - t * dy;
       if (u * u + v * v < best) {
         best = u * u + v * v;
         hit = s;

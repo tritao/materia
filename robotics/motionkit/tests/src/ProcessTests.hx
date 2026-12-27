@@ -58,40 +58,40 @@ class ProcessTests extends MotionKitTestSupport {
   }
 
   public function testPoseProcessPath():Void {
-    var a = new PoseWaypoint(new Transform3(), 0.001, 0.01);
-    var b = new PoseWaypoint(new Transform3(1.0, 0.0, 0.0), 0.002, 0.02);
-    var path = new PosePath("work", [new PoseLine(a, b, OrientationPolicy.Interpolated, 0.1, 0.2)]);
+    final a = PoseWaypoint(Transform3(), 0.001, 0.01);
+    final b = PoseWaypoint(Transform3(1.0, 0.0, 0.0), 0.002, 0.02);
+    final path = PosePath("work", [PoseLine(a, b, OrientationPolicy.Interpolated, 0.1, 0.2)]);
     near(path.length(), 1.0, "line length", 1e-9);
     near(path.poseAt(0.5).x, 0.5, "line midpoint", 1e-9);
     near(path.waypointAt(1.0).positionTolerance, 0.002, "endpoint tolerance", 1e-9);
-    var arc = new PoseArc(new PoseWaypoint(new Transform3(1, 0, 0), 0.001, 0.01),
-      new PoseWaypoint(new Transform3(0, 1, 0), 0.001, 0.01),
-      new PoseWaypoint(new Transform3(-1, 0, 0), 0.001, 0.01),
+    final arc = PoseArc(PoseWaypoint(Transform3(1, 0, 0), 0.001, 0.01),
+      PoseWaypoint(Transform3(0, 1, 0), 0.001, 0.01),
+      PoseWaypoint(Transform3(-1, 0, 0), 0.001, 0.01),
       OrientationPolicy.Interpolated,
       0.2);
     near(arc.length(), Math.PI, "semicircle length", 1e-9);
     near(arc.waypointAt(arc.length() / 2).pose.y, 1.0, "arc through via", 1e-9);
-    var rotated = new PoseLine(a,
-      new PoseWaypoint(new Transform3(0, 0, 0, 0, 0, 1, 0), 0.001, 0.01),
+    final rotated = PoseLine(a,
+      PoseWaypoint(Transform3(0, 0, 0, 0, 0, 1, 0), 0.001, 0.01),
       OrientationPolicy.Interpolated,
       0.1,
       0.2);
     near(rotated.length(), 0.1 * Math.PI, "rotation metric", 1e-9);
-    var points = [false, true, false, true, false, true, false];
-    var toolpoints:Array<ToolpathPoint> = [];
+    final points = [false, true, false, true, false, true, false];
+    final toolpoints:Array<ToolpathPoint> = [];
     for (i in 0...points.length) {
-      toolpoints.push(new ToolpathPoint(Transform3.from(new Vec3(i * 0.1, 0, 0), Quat.identity()),
+      toolpoints.push(ToolpathPoint(Transform3.from(Vec3(i * 0.1, 0, 0), Quat.identity()),
         0.2,
         points[i]));
     }
-    var converted = ToolpathPosePath.convert(new Toolpath("work", toolpoints), "sprayer.flow");
+    final converted = ToolpathPosePath.convert(Toolpath("work", toolpoints), "sprayer.flow");
     check(converted.events.length == 6, "three process spans have six events");
     near(converted.events[0].distance, 0.1, "first process transition", 1e-9);
     near(converted.events[5].distance, 0.6, "last process transition", 1e-9);
   }
 
   public function testMotionEventContracts():Void {
-    var pathEvent = new PathEvent(0.25, "sprayer.flow", EventValue.Analog(0.4), 0.02, HoldPolicy.SafeWhileHeld);
+    final pathEvent = PathEvent(0.25, "sprayer.flow", EventValue.Analog(0.4), 0.02, HoldPolicy.SafeWhileHeld);
     near(pathEvent.distance, 0.25, "path event retains its authored distance");
     near(pathEvent.leadSeconds, 0.02, "path event retains its actuator lead");
     check(pathEvent.channel == "sprayer.flow", "path event retains its channel");
@@ -102,7 +102,7 @@ class ProcessTests extends MotionKitTestSupport {
         false;
     }, "path event retains its typed value");
 
-    var timed = new TimedEvent(Int64.parseString("123456789"),
+    final timed = TimedEvent(Int64.parseString("123456789"),
       "sprayer.enabled",
       EventValue.Digital(true),
       HoldPolicy.RestoreOnResume);
@@ -115,7 +115,7 @@ class ProcessTests extends MotionKitTestSupport {
         false;
     }, "timed event retains a digital value");
 
-    var channel = new ChannelDeclaration("sprayer.flow", ChannelKind.Analog, EventValue.Analog(0.0));
+    final channel = ChannelDeclaration("sprayer.flow", ChannelKind.Analog, EventValue.Analog(0.0));
     check(channel.id == "sprayer.flow", "channel declaration retains its stable ID");
     check(switch channel.safeValue {
       case Analog(value):
@@ -124,25 +124,25 @@ class ProcessTests extends MotionKitTestSupport {
         false;
     }, "channel declaration retains its safe value");
 
-    throws(() -> new PathEvent(-0.1, "sprayer.flow", EventValue.Analog(0.0)),
+    throws(() -> PathEvent(-0.1, "sprayer.flow", EventValue.Analog(0.0)),
       "path event rejects a negative distance");
-    throws(() -> new PathEvent(0.0, " ", EventValue.Digital(false)), "path event rejects an empty channel");
-    throws(() -> new PathEvent(0.0, "sprayer.flow", EventValue.Analog(Math.NaN)),
+    throws(() -> PathEvent(0.0, " ", EventValue.Digital(false)), "path event rejects an empty channel");
+    throws(() -> PathEvent(0.0, "sprayer.flow", EventValue.Analog(Math.NaN)),
       "path event rejects a non-finite analog value");
-    throws(() -> new PathEvent(0.0, "sprayer.command", EventValue.Process("", 0.0)),
+    throws(() -> PathEvent(0.0, "sprayer.command", EventValue.Process("", 0.0)),
       "path event rejects an empty process command");
-    throws(() -> new TimedEvent(Int64.ofInt(-1), "sprayer.enabled", EventValue.Digital(false)),
+    throws(() -> TimedEvent(Int64.ofInt(-1), "sprayer.enabled", EventValue.Digital(false)),
       "timed event rejects a negative path time");
-    throws(() -> new ChannelDeclaration("sprayer.flow", ChannelKind.Analog, EventValue.Digital(false)),
+    throws(() -> ChannelDeclaration("sprayer.flow", ChannelKind.Analog, EventValue.Digital(false)),
       "channel declaration rejects a mismatched safe value");
   }
 
   public function testLinearAxisCompilesToRobotModel():Void {
-    var axis = new LinearAxis(23, 10, 80);
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.1, 0.4);
+    final axis = LinearAxis(23, 10, 80);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.1, 0.4);
     check(blueprint.model.links.length == 3, "linear axis compiles frame, carriage and screw rigid bodies");
     check(blueprint.model.joints.length == 2, "linear axis compiles travel and motor shaft joints");
-    var joint = blueprint.model.joints[0];
+    final joint = blueprint.model.joints[0];
     check(joint.id == "x/carriage-slide" && joint.name == "x/carriage-slide", "linear axis uses a stable joint ID");
     check(joint.type == robotkit.model.JointType.Prismatic, "linear axis is prismatic");
     near(joint.limits.upper, 0.08, "MachineKit stroke becomes the logical upper limit");
@@ -151,7 +151,7 @@ class ProcessTests extends MotionKitTestSupport {
       "compiled axis keeps the motor-derived rate");
     check(blueprint.model.actuators.length == 1 && blueprint.model.actuators[0].id.contains(axis.motor.designation),
       "compiled actuator retains motor identity");
-    var expectedRatio = 2.0
+    final expectedRatio = 2.0
       * Math.PI / (axis.nut.travelPerRevolution() * MachineKitRobotCompiler.MILLIMETRES_TO_METRES);
     check(switch blueprint.model.actuators[0].transmission {
       case SimpleTransmission(jointId, ratio, offset):
@@ -166,29 +166,29 @@ class ProcessTests extends MotionKitTestSupport {
   }
 
   public function testLeadScrewActuatorRateLimitsPlans():Void {
-    var axis = new LinearAxis(23, 10, 80);
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.1, 0.4);
-    var actuator = blueprint.model.actuators[0];
-    var ratio = Math.abs(blueprint.model.couplings[0].ratio);
+    final axis = LinearAxis(23, 10, 80);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.1, 0.4);
+    final actuator = blueprint.model.actuators[0];
+    final ratio = Math.abs(blueprint.model.couplings[0].ratio);
     actuator.maxRate = 0.02 * ratio;
     blueprint.model.materializeLimits();
-    var limited = RobotRuntimeCompiler.compile(blueprint.model, new robotkit.profile.RobotProfile());
+    final limited = RobotRuntimeCompiler.compile(blueprint.model, robotkit.profile.RobotProfile());
     near(limited.joints[0].requireRate(), 0.02, "lead-screw motor rate converts to the tighter joint-space limit");
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(limited);
-    var plan = new ExecutionPlanSubmission(Int64.ofInt(1),
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(limited);
+    final plan = ExecutionPlanSubmission(Int64.ofInt(1),
       Int64.ofInt(limited.revision),
       Int64.ofInt(limited.calibrationRevision),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
       [0.0],
       [0.0],
       [0.0],
-      [new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[0.0, 0.03]])]);
+      [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[0.0, 0.03]])]);
     var rejectedForLimit = false;
     try runtime.submitPlan(plan, 1) catch (error:Exception) {
       if ((error is RobotRuntimeError)) {
-        var nativeError = cast(error, RobotRuntimeError);
+        final nativeError = cast(error, RobotRuntimeError);
         rejectedForLimit = nativeError.status == RobotKitRuntimeConstants.RK_ERROR_LIMIT;
       }
     }
@@ -197,17 +197,17 @@ class ProcessTests extends MotionKitTestSupport {
   }
 
   public function testCompiledAxisRunsThroughSimulation():Void {
-    var axis = new LinearAxis(23, 10, 80);
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.1, 0.4);
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot("single-axis",
+    final axis = LinearAxis(23, 10, 80);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.1, 0.4);
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = SimulatedRobot("single-axis",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var machine = MotionSystem.fromBlueprint(robot, blueprint);
+    final machine = MotionSystem.fromBlueprint(robot, blueprint);
 
     machine.home();
     check(machine.isMoving(), "home creates a motion command");
@@ -215,7 +215,7 @@ class ProcessTests extends MotionKitTestSupport {
     simulationHarness.step(Int64.ofInt(0));
     check(!machine.isMoving(), "zero-distance home completes deterministically");
 
-    machine.moveAxes([new AxisTarget("x", 0.04)], new MotionOptions(0.08, 0.4));
+    machine.moveAxes([AxisTarget("x", 0.04)], MotionOptions(0.08, 0.4));
     var tick = 1;
     while (machine.isMoving()) {
       machine.update();
@@ -223,29 +223,29 @@ class ProcessTests extends MotionKitTestSupport {
       if (tick > 1000) throw "single-axis trajectory did not complete";
     }
     for (_ in 0...4) simulationHarness.step(Int64.ofInt(tick++));
-    var snapshot = robot.snapshot();
+    final snapshot = robot.snapshot();
     near(snapshot.positions.get(0), 0.04, "simulated robot reaches the MotionKit axis target", 1e-5);
     simulationHarness.dispose();
   }
 
   public function testHomingAndJogging():Void {
-    var axis = new LinearAxis(23, 10, 80);
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.1, 0.4);
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot("jog-axis",
+    final axis = LinearAxis(23, 10, 80);
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.1, 0.4);
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = SimulatedRobot("jog-axis",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var machine = MotionSystem.fromBlueprint(robot, blueprint);
+    final machine = MotionSystem.fromBlueprint(robot, blueprint);
 
     machine.home();
     runMotion(machine, simulationHarness);
     near(robot.snapshot().positions.get(0), 0.0, "homing returns the axis to its authored home", 1e-5);
 
-    var forward = planned(machine.jog("x", 0.02, 1.0));
+    final forward = planned(machine.jog("x", 0.02, 1.0));
     near(forward.evaluate(0.0).velocities[0], 0.0, "jog starts at rest");
     near(forward.evaluate(forward.durationSeconds()).velocities[0], 0.0, "jog ends at rest");
     for (sample in trajectoryStates(forward)) {
@@ -261,9 +261,9 @@ class ProcessTests extends MotionKitTestSupport {
     runMotion(machine, simulationHarness);
     near(robot.snapshot().positions.get(0), 0.015, "negative jog follows the same logical axis API", 1e-5);
 
-    var jogging = machine.axis("x");
+    final jogging = machine.axis("x");
     if (jogging == null) throw "compiled axis has no logical x mapping";
-    var clamped = planned(machine.jog("x", jogging.maxVelocity, 2.0));
+    final clamped = planned(machine.jog("x", jogging.maxVelocity, 2.0));
     near(clamped.evaluate(clamped.durationSeconds()).positions[0],
       0.08,
       "jog clamps its endpoint to the authored upper limit");
@@ -277,32 +277,32 @@ class ProcessTests extends MotionKitTestSupport {
   }
 
   public function testCompiledXYZGantryRunsThroughSimulation():Void {
-    var assembly = new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(80, 60, 40));
-    var blueprint = MachineKitRobotCompiler.compileGantry(assembly, 0.1, 0.4);
+    final assembly = machinekit.gantry.Gantry(machinekit.gantry.GantrySpec(80, 60, 40));
+    final blueprint = MachineKitRobotCompiler.compileGantry(assembly, 0.1, 0.4);
     check(blueprint.model.joints.length == blueprint.model.couplings.length + 3
       && blueprint.model.actuators.length == 4,
       "physical gantry retains XYZ, four motor shafts and its passive idlers");
     for (i in 0...3) {
-      var joint = blueprint.model.joints[i];
+      final joint = blueprint.model.joints[i];
       check(joint.id == ["x", "y", "z"][i], "physical gantry uses stable XYZ leader IDs");
       check(joint.type == robotkit.model.JointType.Prismatic, "XYZ leaders are prismatic");
-      var limits = blueprint.model.coupledLimits(joint.id);
+      final limits = blueprint.model.coupledLimits(joint.id);
       near(blueprint.axes[i].maxVelocity,
         Math.min(0.1, limits.requireVelocity()),
         "logical job ceiling respects the physical drive");
     }
-    var gantry = RobotKinematics.compile(blueprint.model);
-    var flange = [for (frame in blueprint.model.frames) if (frame.flangeIncludePath != null) frame][0];
-    var carriage = gantry.bodyIndex(flange.link.id);
-    var gantrySnapshot = KinematicSnapshot.of(new KinematicState(gantry));
-    var tip = gantrySnapshot.framePose(gantry.frameIndex(flange.id));
+    final gantry = RobotKinematics.compile(blueprint.model);
+    final flange = [for (frame in blueprint.model.frames) if (frame.flangeIncludePath != null) frame][0];
+    final carriage = gantry.bodyIndex(flange.link.id);
+    final gantrySnapshot = KinematicSnapshot.of(KinematicState(gantry));
+    final tip = gantrySnapshot.framePose(gantry.frameIndex(flange.id));
     near(tip.x, assembly.flangeZero.x * 0.001, "physical flange zero X");
     near(tip.y, assembly.flangeZero.y * 0.001, "physical flange zero Y");
     near(tip.z, assembly.flangeZero.z * 0.001, "physical flange zero Z");
     check(gantry.dofCount() == 3, "four driven shafts retain three independent coordinates");
-    var flatJacobian = gantrySnapshot.bodyJacobian(carriage);
+    final flatJacobian = gantrySnapshot.bodyJacobian(carriage);
     for (axis in 0...3) {
-      var column = gantry.dofIndex(["x", "y", "z"][axis]);
+      final column = gantry.dofIndex(["x", "y", "z"][axis]);
       for (row in 0...6) {
         near(flatJacobian[row * gantry.dofCount() + column],
           row == axis ? (axis == 2 ? -1.0 : 1.0) : 0.0,
@@ -310,96 +310,96 @@ class ProcessTests extends MotionKitTestSupport {
       }
     }
 
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime);
-    var robot = new SimulatedRobot("xyz-gantry",
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime);
+    final robot = SimulatedRobot("xyz-gantry",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var machine = MotionSystem.fromBlueprint(robot, blueprint);
+    final machine = MotionSystem.fromBlueprint(robot, blueprint);
     check(machine.axis("x") != null && machine.axis("y") != null && machine.axis("z") != null,
       "XYZ gantry exposes all logical axes");
 
     homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
-    var home = robot.snapshot();
-    var homePositions = home.positions.toArray();
+    final home = robot.snapshot();
+    final homePositions = home.positions.toArray();
     for (axisBlueprint in blueprint.axes) {
-      var axis = machine.axis(axisBlueprint.id);
+      final axis = machine.axis(axisBlueprint.id);
       if (axis == null) throw 'XYZ gantry has no logical axis "${axisBlueprint.id}"';
       near(axis.logicalPosition(home.setpointPositions.toArray()),
         axisBlueprint.homePosition,
         'XYZ gantry holds ${axisBlueprint.id} at its authored reference');
-      var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, axisBlueprint.jointIds[0]);
+      final load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, axisBlueprint.jointIds[0]);
       if (load == null || !(load.stepResolution() > 0)) throw "Gantry home fixture needs a modelled stepper resolution";
-      var halfStep = 0.5 * load.stepResolution() / Math.abs(axis.jointScale(0));
+      final halfStep = 0.5 * load.stepResolution() / Math.abs(axis.jointScale(0));
       near(axis.logicalPosition(homePositions),
         axisBlueprint.homePosition,
         'XYZ gantry home counter is within its nearest emitted step on ${axisBlueprint.id}',
         halfStep + 64 * 2.220446049250313e-16);
     }
-    throws(() -> machine.moveAxes([new AxisTarget("x", 0.081)]), "XYZ gantry rejects an out-of-range axis target");
+    throws(() -> machine.moveAxes([AxisTarget("x", 0.081)]), "XYZ gantry rejects an out-of-range axis target");
 
-    machine.moveAxes([new AxisTarget("x", 0.02), new AxisTarget("y", 0.01), new AxisTarget("z", 0.015)],
-      new MotionOptions(0.08, 0.4));
+    machine.moveAxes([AxisTarget("x", 0.02), AxisTarget("y", 0.01), AxisTarget("z", 0.015)],
+      MotionOptions(0.08, 0.4));
     runMotion(machine, simulationHarness);
-    var firstMove = robot.snapshot();
+    final firstMove = robot.snapshot();
     near(firstMove.positions.get(0), 0.02, "XYZ gantry reaches X axis target", 1e-5);
     near(firstMove.positions.get(1), 0.01, "XYZ gantry reaches Y axis target", 1e-5);
     near(firstMove.positions.get(2), 0.015, "XYZ gantry reaches Z axis target", 1e-5);
 
-    var linear = planned(machine.moveLinear(Pose.xyz(0.03, 0.02, 0.025), Feed.mmPerSecond(50)));
-    var midpoint = linear.evaluate(linear.durationSeconds() * 0.5);
+    final linear = planned(machine.moveLinear(Pose.xyz(0.03, 0.02, 0.025), Feed.mmPerSecond(50)));
+    final midpoint = linear.evaluate(linear.durationSeconds() * 0.5);
     // moveLinear begins at the measured counter, which need not equal the last ideal target.
-    var xAlpha = (midpoint.positions[0] - firstMove.positions.get(0)) / (0.03 - firstMove.positions.get(0));
-    var yAlpha = (midpoint.positions[1] - firstMove.positions.get(1)) / (0.02 - firstMove.positions.get(1));
-    var zAlpha = (midpoint.positions[2] - firstMove.positions.get(2)) / (0.025 - firstMove.positions.get(2));
+    final xAlpha = (midpoint.positions[0] - firstMove.positions.get(0)) / (0.03 - firstMove.positions.get(0));
+    final yAlpha = (midpoint.positions[1] - firstMove.positions.get(1)) / (0.02 - firstMove.positions.get(1));
+    final zAlpha = (midpoint.positions[2] - firstMove.positions.get(2)) / (0.025 - firstMove.positions.get(2));
     near(xAlpha, yAlpha, "Cartesian move preserves the X/Y line", 1e-5);
     near(xAlpha, zAlpha, "Cartesian move preserves the X/Z line", 1e-5);
     runMotion(machine, simulationHarness);
-    var linearMove = robot.snapshot();
+    final linearMove = robot.snapshot();
     near(linearMove.positions.get(0), 0.03, "Cartesian move reaches X target", 1e-5);
     near(linearMove.positions.get(1), 0.02, "Cartesian move reaches Y target", 1e-5);
     near(linearMove.positions.get(2), 0.025, "Cartesian move reaches Z target", 1e-5);
 
-    var cornerPath = GeometricPath.lines([
-      new PathPoint(linearMove.positions.get(0), linearMove.positions.get(1), linearMove.positions.get(2)),
-      new PathPoint(0.04, 0.02, 0.025),
-      new PathPoint(0.04, 0.03, 0.025)
+    final cornerPath = GeometricPath.lines([
+      PathPoint(linearMove.positions.get(0), linearMove.positions.get(1), linearMove.positions.get(2)),
+      PathPoint(0.04, 0.02, 0.025),
+      PathPoint(0.04, 0.03, 0.025)
     ]);
-    var cornerMove = machine.movePath(cornerPath, PathPlanningOptions.exactStopMode(), new MotionOptions(0.05, 0.2));
+    final cornerMove = machine.movePath(cornerPath, PathPlanningOptions.exactStopMode(), MotionOptions(0.05, 0.2));
     check(cornerMove.segments().length > 1, "MotionSystem exposes buffered line-path planning");
-    var axisSolver = new AxisKinematics(blueprint);
-    var ids = [for (joint in blueprint.model.joints) joint.id];
-    var scales = [for (_ in ids) 0.0];
+    final axisSolver = AxisKinematics(blueprint);
+    final ids = [for (joint in blueprint.model.joints) joint.id];
+    final scales = [for (_ in ids) 0.0];
     for (axis in blueprint.axes) {
       for (slot in 0...axis.jointIds.length) {
         scales[ids.indexOf(axis.jointIds[slot])] =
           Math.abs(axis.jointScales[slot]);
       }
     }
-    var velocity = [for (joint in blueprint.model.joints) joint.limits.requireVelocity()];
-    var acceleration = [for (joint in blueprint.model.joints) joint.limits.requireAcceleration()];
-    var jerk = [for (scale in scales) 10.0 * scale];
-    var limits = new ValidationLimits(ids.length,
+    final velocity = [for (joint in blueprint.model.joints) joint.limits.requireVelocity()];
+    final acceleration = [for (joint in blueprint.model.joints) joint.limits.requireAcceleration()];
+    final jerk = [for (scale in scales) 10.0 * scale];
+    final limits = ValidationLimits(ids.length,
       Int64.ofInt(blueprint.runtime.revision),
       Int64.ofInt(blueprint.runtime.calibrationRevision));
     for (joint in 0...ids.length) {
-      var bound = blueprint.model.joints[joint].limits;
+      final bound = blueprint.model.joints[joint].limits;
       limits.position(joint, bound.lower, bound.upper);
       limits.velocity(joint, velocity[joint]);
       limits.acceleration(joint, acceleration[joint]);
       limits.jerk(joint, jerk[joint]);
     }
-    var compiler = new ProgramCompiler(axisSolver,
+    final compiler = ProgramCompiler(axisSolver,
       limits,
       "work",
       velocity,
       acceleration,
       jerk,
       [for (_ in jerk) "ProcessTests explicit scenario jerk input"],
-      new StartTolerances([for (scale in scales) 0.02 * scale],
+      StartTolerances([for (scale in scales) 0.02 * scale],
       [for (scale in scales) 0.02 * scale],
       [for (scale in scales) 0.02 * scale]),
       null,
@@ -412,30 +412,30 @@ class ProcessTests extends MotionKitTestSupport {
       [for (scale in scales) 0.5 * scale],
       ids,
       blueprint.model.couplings);
-    var pose = (point:PathPoint) -> new PoseWaypoint(new Transform3(point.x, point.y, point.z), 0.005, 0.02);
-    var programPath = new PosePath("work",
+    final pose = (point:PathPoint) -> PoseWaypoint(Transform3(point.x, point.y, point.z), 0.005, 0.02);
+    final programPath = PosePath("work",
       [
-        new PoseLine(pose(new PathPoint(0.03, 0.02, 0.025)),
-          pose(new PathPoint(0.04, 0.02, 0.025)),
+        PoseLine(pose(PathPoint(0.03, 0.02, 0.025)),
+          pose(PathPoint(0.04, 0.02, 0.025)),
           OrientationPolicy.Fixed,
           0.1,
           0.05),
-        new PoseLine(pose(new PathPoint(0.04, 0.02, 0.025)),
-          pose(new PathPoint(0.04, 0.03, 0.025)),
+        PoseLine(pose(PathPoint(0.04, 0.02, 0.025)),
+          pose(PathPoint(0.04, 0.03, 0.025)),
           OrientationPolicy.Fixed,
           0.1,
           0.05)
       ]);
-    var compiled = compiler.compile(new MotionProgram([MotionOp.FollowPath(programPath, "work", 0.05, [])]),
+    final compiled = compiler.compile(MotionProgram([MotionOp.FollowPath(programPath, "work", 0.05, [])]),
       robot.snapshot().positions.toArray(),
       Int64.ofInt(700));
     // The sharp corner is an exact stop: each side of it is its own plan.
-    var programPlans = compiled.blocks[0].plans;
+    final programPlans = compiled.blocks[0].plans;
     check(programPlans.length == 2 && compiled.blocks[0].opIndices.join(",") == "0,0",
       "a followed path stops at its sharp corner, in two plans of one op");
-    var programPlan = programPlans[programPlans.length - 1];
-    var programEnd = programPlan.evaluate(programPlan.durationSeconds).positions;
-    var movePathEnd = cornerMove.evaluate(cornerMove.durationSeconds()).positions;
+    final programPlan = programPlans[programPlans.length - 1];
+    final programEnd = programPlan.evaluate(programPlan.durationSeconds).positions;
+    final movePathEnd = cornerMove.evaluate(cornerMove.durationSeconds()).positions;
     for (joint in 0...3) {
       near(programEnd[joint],
         movePathEnd[joint],
@@ -444,22 +444,22 @@ class ProcessTests extends MotionKitTestSupport {
     }
     compiled.dispose();
     runMotion(machine, simulationHarness);
-    var cornerEnd = robot.snapshot();
+    final cornerEnd = robot.snapshot();
     near(cornerEnd.positions.get(0), 0.04, "line path reaches its X endpoint", 1e-5);
     near(cornerEnd.positions.get(1), 0.03, "line path reaches its Y endpoint", 1e-5);
     simulationHarness.dispose();
   }
 
   public function testMachineKitLeadScrewThroughVirtualDevice():Void {
-    var screw = new LeadScrewThread(MetricTrapezoidal, 10, 2, 4);
-    var axis = new LinearAxis(23, 10, 80, null, 30, screw);
+    final screw = LeadScrewThread(MetricTrapezoidal, 10, 2, 4);
+    final axis = LinearAxis(23, 10, 80, null, 30, screw);
     near(axis.nut.travelPerRevolution(), -8.0, "four-start right-hand screw moves -8 mm per positive revolution");
-    var blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.01, 0.04);
-    var ratio = 2.0 * Math.PI / (axis.nut.travelPerRevolution() * MachineKitRobotCompiler.MILLIMETRES_TO_METRES);
-    var options = new VirtualDeviceOptions();
+    final blueprint = MachineKitRobotCompiler.compileLinearAxis(axis, "x", 0.01, 0.04);
+    final ratio = 2.0 * Math.PI / (axis.nut.travelPerRevolution() * MachineKitRobotCompiler.MILLIMETRES_TO_METRES);
+    final options = VirtualDeviceOptions();
     // 200 full steps at 16 microsteps a turn.
-    var binding = DeviceBinding.bind(blueprint.model,
-      new DeviceLayout([for (index in 0...blueprint.model.actuators.length) new robotkit.device.DeviceChannel(index,
+    final binding = DeviceBinding.bind(blueprint.model,
+      DeviceLayout([for (index in 0...blueprint.model.actuators.length) robotkit.device.DeviceChannel(index,
       blueprint.model.actuators[index].id,
       1,
       2)]),
@@ -472,16 +472,16 @@ class ProcessTests extends MotionKitTestSupport {
     check(blueprint.model.joints[binding.channels[0].feedbackJointIndex].id == blueprint.axes[0].jointIds[1],
       "the virtual channel retains the physical motor feedback joint");
     options.actuators = binding.virtualActuators();
-    var simulationHarness = new SimulationHarness(0.01);
-    var simulation = simulationHarness.simulation;
-    var runtime = simulation.addRobot(blueprint.runtime, null, options);
+    final simulationHarness = SimulationHarness(0.01);
+    final simulation = simulationHarness.simulation;
+    final runtime = simulation.addRobot(blueprint.runtime, null, options);
     for (tick in 1...21) simulationHarness.step(Int64.ofInt(tick));
-    var robot = new SimulatedRobot("lead-screw-virtual",
+    final robot = SimulatedRobot("lead-screw-virtual",
       runtime,
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
-    var machine = MotionSystem.fromBlueprint(robot, blueprint);
+    final machine = MotionSystem.fromBlueprint(robot, blueprint);
     var carriage = -1;
     for (index in 0...blueprint.model.links.length) {
       if (blueprint.model.links[index].id
@@ -490,14 +490,14 @@ class ProcessTests extends MotionKitTestSupport {
       }
     }
     if (carriage < 0) throw "compiled axis has no physical carriage";
-    var before = simulation.linkPose(0, carriage);
-    machine.moveAxes([new AxisTarget("x", 0.02)], new MotionOptions(0.01, 0.04));
+    final before = simulation.linkPose(0, carriage);
+    machine.moveAxes([AxisTarget("x", 0.02)], MotionOptions(0.01, 0.04));
     runMotion(machine, simulationHarness);
     for (_ in 0...20) simulationHarness.step();
-    var finalJoint = robot.snapshot().positions.get(0);
+    final finalJoint = robot.snapshot().positions.get(0);
     check(Math.abs(finalJoint - 0.02) <= 1.0 / 400000.0 + 1e-6,
       "MachineKit lead screw follows the virtual RKD6 step position");
-    var after = simulation.linkPose(0, carriage);
+    final after = simulation.linkPose(0, carriage);
     check(Math.abs(after.position[2] - before.position[2] - 0.02) <= 1.0 / 400000.0 + 1e-6,
       "lead screw step position moves the SimKit carriage");
     simulationHarness.dispose();

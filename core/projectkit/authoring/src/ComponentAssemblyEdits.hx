@@ -61,7 +61,7 @@ internal class ComponentAssemblyEdits {
         source:String
       }, String> {
     if (label.trim() == "") return Err("Component label must not be empty");
-    final opts = options ?? new InsertComponentOptions();
+    final opts = options ?? InsertComponentOptions();
     final descriptor = try registry.resolve(componentId, opts.version);
     final doc = try Document.parse(source).mapErr(e -> e.describe(source));
     if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
@@ -72,7 +72,7 @@ internal class ComponentAssemblyEdits {
     final pinSha = (opts.sha256 != null && opts.sha256.trim() != "") ? opts.sha256 : null;
 
     // Inspect existing `use` declarations.
-    final existingUses = new Map<String, {componentId:String, version:Null<String>}>();
+    final existingUses = Map<String, {componentId:String, version:Null<String>}>();
     var reusedAlias:Null<String> = null;
     for (child in root.children) {
       if (child.kind != "use" || child.labels.length != 1) continue;
@@ -126,7 +126,7 @@ internal class ComponentAssemblyEdits {
 
     final edits:Array<StructureEdit> = [];
     if (needUse) {
-      final useBuf = new StringBuilder();
+      final useBuf = StringBuilder();
       useBuf.append('use ${Json.print(Text(alias))} {\n');
       useBuf.append('  component = ${Json.print(Text(descriptor.id))}\n');
       useBuf.append('  version = ${Json.print(Text(pinVersion))}\n');
@@ -135,7 +135,7 @@ internal class ComponentAssemblyEdits {
       edits.push(Insert(root, useBuf.toString()));
     }
 
-    final compBuf = new StringBuilder();
+    final compBuf = StringBuilder();
     compBuf.append('component ${Json.print(Text(label))} #$occId {\n');
     compBuf.append('  of = ${Json.print(Text(alias))}\n');
     if (opts.variantId != null && opts.variantId.trim() != "")
@@ -224,7 +224,7 @@ internal class ComponentAssemblyEdits {
     }
 
     final displayLabel = (label != null && label.trim() != "") ? label.trim() : id;
-    final compBuf = new StringBuilder();
+    final compBuf = StringBuilder();
     compBuf.append('component ${Json.print(Text(displayLabel))} #$id {\n');
     compBuf.append('  of = ${Json.print(Text(cleanAlias))}\n');
     if (resolvedVariantId != null)
@@ -462,7 +462,7 @@ internal class ComponentAssemblyEdits {
     if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
       return Err("Expected one assembly root block");
 
-    final matched = new Map<String, Bool>();
+    final matched = Map<String, Bool>();
     final mateCount = [for (c in doc.roots[0].children) if (c.kind == "mate") c].length;
     for (mateIdx in 0...mateCount) {
       final mates = [for (c in doc.roots[0].children) if (c.kind == "mate") c];
@@ -550,7 +550,7 @@ internal class ComponentAssemblyEdits {
       freshId(doc, "m");
     };
 
-    final buf = new StringBuilder();
+    final buf = StringBuilder();
     if (label != null && label.trim() != "") {
       buf.append('mate ${Json.print(Text(label.trim()))} #$mateId {\n');
     } else {
@@ -746,7 +746,7 @@ internal class ComponentAssemblyEdits {
       freshId(doc, "conn");
     };
 
-    final buf = new StringBuilder();
+    final buf = StringBuilder();
     buf.append('connection ${Json.print(Text(label))} #$connId {\n');
     buf.append('  kind = ${Json.print(Text(kind))}\n');
     buf.append('  from = ${Json.print(Text(from))}\n');
@@ -788,7 +788,7 @@ internal class ComponentAssemblyEdits {
       freshId(doc, "bom");
     };
 
-    final buf = new StringBuilder();
+    final buf = StringBuilder();
     buf.append('bomItem ${Json.print(Text(description))} #$bomId {\n');
     buf.append('  partNumber = ${Json.print(Text(partNumber))}\n');
     buf.append('  quantity = ${formatNumber(quantity)}\n');
@@ -872,7 +872,7 @@ internal class ComponentAssemblyEdits {
     final ofField = parent.field("of");
     if (ofField == null) return Err('Variant #$currentVariantId is missing its "of" alias');
 
-    final buf = new StringBuilder();
+    final buf = StringBuilder();
     buf.append('variant ${Json.print(Text(label))} #$newVariantId {\n');
     buf.append('  of = ${ofField.text()}\n');
     for (child in parent.children) {
@@ -931,17 +931,17 @@ internal class ComponentAssemblyEdits {
    * block in that snapshot without collisions.
    */
   internal static function blockPaths():(Block) -> String {
-    final cache = new Map<Block, String>();
+    final cache = Map<Block, String>();
     return block -> {
       if (block.kind == "assembly") {
         cache.set(block, "assembly");
-        final usedTop = new Map<String, Bool>();
+        final usedTop = Map<String, Bool>();
         for (child in block.children) {
           var prefix = topLevelPath(child);
           if (usedTop.exists(prefix)) prefix = prefix + "_dup_" + child.start;
           usedTop.set(prefix, true);
           cache.set(child, prefix);
-          final usedGrand = new Map<String, Bool>();
+          final usedGrand = Map<String, Bool>();
           for (grand in child.children) {
             final seg = grand.labels.length > 0 ? sanitizeIdent(grand.labels[0]) : ("at_" + grand.start);
             var gPath = prefix + "." + grand.kind + "." + seg;
@@ -1051,7 +1051,7 @@ internal class ComponentAssemblyEdits {
   }
 
   internal static function sanitizeIdent(text:String):String {
-    final out = new StringBuilder();
+    final out = StringBuilder();
     for (c in text.codePoints()) {
       final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)
         || (c >= "A".code && c <= "Z".code) || c == "_".code;

@@ -20,48 +20,38 @@ import materia.assembly.AssemblyFrames;
  * face to put against the motor's back) and `axis`.
  */
 class ShaftEncoder extends MachineComponent implements EncoderPart {
-  public final countsPerRevolution:Float;
-  public final absolute:Bool;
-  public final hasIndex:Bool;
-  public final bodyDiameter:Float;
-  public final bodyLength:Float;
   /** Diameter of the hollow bore the shaft passes through (0.16 of the body unless given). */
   public final boreDiameter:Float;
 
-  public function new(countsPerRevolution:Float,
-      absolute:Bool = false,
-      hasIndex:Bool = true,
-      bodyDiameter:Float = 38.0,
-      bodyLength:Float = 22.0,
+  public function new(public final countsPerRevolution:Float,
+      public final absolute:Bool = false,
+      public final hasIndex:Bool = true,
+      public final bodyDiameter:Float = 38.0,
+      public final bodyLength:Float = 22.0,
       boreDiameter:Float = 0.0) {
     if (!(countsPerRevolution > 0)
       || !Math.isFinite(countsPerRevolution)) {
       throw "Shaft encoder needs a positive count per revolution";
     }
     if (!(bodyDiameter > 0) || !(bodyLength > 0)) throw "Shaft encoder needs a positive body size";
-    var bore = boreDiameter > 0 ? boreDiameter : bodyDiameter * 0.16;
+    final bore = boreDiameter > 0 ? boreDiameter : bodyDiameter * 0.16;
     if (!(bore < bodyDiameter * 0.8)) throw "Shaft encoder bore must leave a wall";
-    var size = '${Dimension.format(bodyDiameter)}x${Dimension.format(bodyLength)}'
+    final size = '${Dimension.format(bodyDiameter)}x${Dimension.format(bodyLength)}'
       + (boreDiameter > 0 ? '-B${Dimension.format(boreDiameter)}' : "");
     super('ENCODER-${Dimension.format(countsPerRevolution)}${absolute ? "A" : "I"}${hasIndex ? "Z" : ""}-$size',
       'Shaft encoder, ${Dimension.format(countsPerRevolution)} counts per revolution, ${absolute ? "absolute" : "incremental"}'
       + (hasIndex ? " with index" : ""),
       "aluminium 6061");
-    this.countsPerRevolution = countsPerRevolution;
-    this.absolute = absolute;
-    this.hasIndex = hasIndex;
-    this.bodyDiameter = bodyDiameter;
-    this.bodyLength = bodyLength;
     this.boreDiameter = bore;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
   }
 
-  static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.shaft-encoder",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.motion.shaft-encoder",
       [
         ComponentRecipeSupport.scalar("countsPerRevolution", 4096),
         ComponentRecipeSupport.flag("absolute", false),
@@ -70,7 +60,7 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
         ComponentRecipeSupport.length("bodyLength", 22),
         ComponentRecipeSupport.length("boreDiameter", 0.16 * 38)
       ],
-      v -> new ShaftEncoder(v.number("countsPerRevolution"),
+      v -> ShaftEncoder(v.number("countsPerRevolution"),
       v.boolean("absolute"),
       v.boolean("index"),
       v.number("bodyDiameter"),
@@ -92,7 +82,7 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
 
   override public function componentType():Null<ComponentType> return isExactly(ShaftEncoder) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+  override public function values():machinekit.component.ComponentValues return machinekit.component.ComponentValues()
     .setNumber("countsPerRevolution",
     countsPerRevolution).setBoolean("absolute",
     absolute).setBoolean("index",
@@ -103,7 +93,7 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
     materialSpec());
 
   public function encoder(id:String, joint:String):AssemblyEncoder {
-    var kind = absolute ? "absolute" : "incremental";
+    final kind = absolute ? "absolute" : "incremental";
     return hasIndex ? {
       id: id,
       joint: joint,
@@ -126,12 +116,15 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var d = bodyDiameter, l = bodyLength, flange = Math.min(2.5, l * 0.15), cover = Math.min(3, l * 0.15);
+    final d = bodyDiameter;
+    final l = bodyLength;
+    final flange = Math.min(2.5, l * 0.15);
+    final cover = Math.min(3, l * 0.15);
     if (detail == Envelope) return RingParts.annulus(b, d, 0, l);
     return RoundHousing.record(b, [
-      new HousingStep(z0: 0, z1: flange, diameter: d),
-      new HousingStep(z0: flange, z1: l - cover, diameter: d * 0.94),
-      new HousingStep(z0: l - cover, z1: l, diameter: d * 0.88)
+      HousingStep(z0: 0, z1: flange, diameter: d),
+      HousingStep(z0: flange, z1: l - cover, diameter: d * 0.94),
+      HousingStep(z0: l - cover, z1: l, diameter: d * 0.88)
     ], boreDiameter, 0, 3, d * 0.82, Math.max(2, d * 0.07));
   }
 

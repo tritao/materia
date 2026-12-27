@@ -79,7 +79,7 @@ class PrinterOps {
     provenance:Provenance,
     message:String
   }> {
-    var findings:Array<{provenance:Provenance, message:String}> = [];
+    final findings:Array<{provenance:Provenance, message:String}> = [];
     var hot = false, depositing = false;
     for (op in ops) {
       switch op {

@@ -29,22 +29,22 @@ class MarkerLayoutRegistration {
   public static function register(model:CameraModel, layout:Array<MarkerCorners>, observed:Array<MarkerObservation>,
       minimumMarkers:Int):Null<MarkerRegistration> {
     if (minimumMarkers < 1) throw "Marker registration needs at least one marker";
-    var objects:Array<{x:Float, y:Float, z:Float}> = [];
-    var pixels:Array<{x:Float, y:Float}> = [];
+    final objects:Array<{x:Float, y:Float, z:Float}> = [];
+    final pixels:Array<{x:Float, y:Float}> = [];
     var used = 0;
     for (marker in layout) {
       if (marker.corners.length != 4) throw 'Marker ${marker.id} needs four corners';
-      var seen = [for (observation in observed) if (observation.id == marker.id) observation];
+      final seen = [for (observation in observed) if (observation.id == marker.id) observation];
       if (seen.length != 1) continue;
       used++;
       for (index in 0...4) {
-        var corner = marker.corners[index];
+        final corner = marker.corners[index];
         objects.push({x: corner.x, y: corner.y, z: corner.z});
         pixels.push(seen[0].corners[index]);
       }
     }
     if (used < minimumMarkers) return null;
-    var estimate = model.solvePnP(objects, pixels);
+    final estimate = model.solvePnP(objects, pixels);
     var squares = 0.0;
     for (error in estimate.reprojectionErrors) squares += error * error;
     return {
@@ -61,7 +61,7 @@ class MarkerLayoutRegistration {
    * frame is `face` (as a printed pattern's: +X into the face, image right along -Y, image down along -Z).
    */
   public static function squareCorners(id:Int, face:Transform3, size:Float):MarkerCorners {
-    var h = size / 2;
+    final h = size / 2;
     // Top-left, top-right, bottom-right, bottom-left: image left is +Y and image up is +Z.
     return {
       id: id,

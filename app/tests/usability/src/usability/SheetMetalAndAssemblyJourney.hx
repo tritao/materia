@@ -36,13 +36,7 @@ class SheetMetalAndAssemblyJourney {
   static inline final CREATE_FLANGE = "Create edge flange";
   static inline final PROCEDURE = "Cover service";
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
-
-  function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-  }
+  function new(final suite:UsabilitySuite, final editor:UiDriver) {}
 
   public static function run(suite:UsabilitySuite):Void {
     foldSheet(suite);
@@ -55,7 +49,7 @@ class SheetMetalAndAssemblyJourney {
   }
 
   static function foldSheet(suite:UsabilitySuite):Void {
-    final journey = new SheetMetalAndAssemblyJourney(suite,
+    final journey = SheetMetalAndAssemblyJourney(suite,
       suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
     journey.startProfile();
     journey.createBase();
@@ -74,7 +68,7 @@ class SheetMetalAndAssemblyJourney {
   }
 
   static function layerWall(suite:UsabilitySuite):Void {
-    final journey = new SheetMetalAndAssemblyJourney(suite,
+    final journey = SheetMetalAndAssemblyJourney(suite,
       BimPlanDriver.openExample(suite, UsabilitySuite.BUILDING));
     journey.editWallLayers();
     journey.lookInTheDark("wall layers");
@@ -194,7 +188,8 @@ class SheetMetalAndAssemblyJourney {
     editor.click("Frame", AccessibilityRole.Button);
     waitForCamera();
     final feature = app.model.SceneCadFeatures.selectedSheetFeature(editor.app.scene) ?? throw "No sheet is selected";
-    final graph = feature.sheet(), box = graph.evaluate(graph.folded()).bounds();
+    final graph = feature.sheet();
+    final box = graph.evaluate(graph.folded()).bounds();
     final shown = editor.require(UiDriver.MODEL_VIEW, AccessibilityRole.Image).viewportBounds();
     final ray = view.camera.screenRay(shown.width / 2, shown.height / 2, shown.width, shown.height);
     final acrossX = Math.abs(ray.directionX) > Math.abs(ray.directionY);
@@ -215,7 +210,8 @@ class SheetMetalAndAssemblyJourney {
    * a cutting plan is beside it.
    */
   static function openAssembly(suite:UsabilitySuite, stock:Bool = false):SheetMetalAndAssemblyJourney {
-    final folder = suite.newFolder(), path = folder + "/guarded-base.mtrg";
+    final folder = suite.newFolder();
+    final path = folder + "/guarded-base.mtrg";
     writeAssembly(path);
     if (stock) {
       std.fs.Files.writeText(path + ".sheet.json",
@@ -223,28 +219,28 @@ class SheetMetalAndAssemblyJourney {
     }
     final editor = suite.launchDocument(folder, path);
     editor.waitFor("the assembly to open", _ -> editor.visible("Assembly view", AccessibilityRole.ComboBox));
-    return new SheetMetalAndAssemblyJourney(suite, editor);
+    return SheetMetalAndAssemblyJourney(suite, editor);
   }
 
   static function writeAssembly(path:String):Void {
-    final machine = new MachineAssembly();
+    final machine = MachineAssembly();
     machine.addComponent("base", ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: 80, depth: 60, height: 20}, "steel"));
     machine.addComponent("cover", ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: 40, depth: 60, height: 10}, "steel"));
     machine.addMemberConnector("base", "guide", AssemblyFrames.translation(0, 0, 20));
-    machine.addMateOnAxis("slide", "prismatic", "base", "guide", "cover", "mount", new AssemblyVector(1, 0, 0), 0,
+    machine.addMateOnAxis("slide", "prismatic", "base", "guide", "cover", "mount", AssemblyVector(1, 0, 0), 0,
       {lower: 0, upper: 40, velocity: 100, effort: 500, acceleration: 1000});
     final scene = AssemblyPreview.scene(machine, "guarded-base");
     final definition = scene.assemblyDefinition ?? throw "The scene has no assembly";
     final assembled = Presentations.assembled(definition);
     final cover:PartSelector = {occurrence: "cover", subtree: false};
-    final inside = new PresentationView("inside", "See inside", assembled.views[0].camera,
+    final inside = PresentationView("inside", "See inside", assembled.views[0].camera,
       [{select: cover, mode: Transparent}], [], 0, Generated("usability"));
     final presentation:AssemblyPresentation = {
       schemaVersion: assembled.schemaVersion,
       definition: assembled.definition,
       defaultView: assembled.defaultView,
       views: assembled.views.concat([inside]),
-      explode: [{select: cover, direction: new AssemblyVector(0, 0, 1), distance: 50, stage: 1}],
+      explode: [{select: cover, direction: AssemblyVector(0, 0, 1), distance: 50, stage: 1}],
       procedures: [coverService(cover)]
     };
     std.fs.Files.write(path, SceneArtifact.encode({
@@ -281,7 +277,7 @@ class SheetMetalAndAssemblyJourney {
         view: "inside",
         highlight: [cover],
         action: Remove(cover, {
-          path: [new AssemblyVector(0, 0, 0), new AssemblyVector(0, 0, 50)],
+          path: [AssemblyVector(0, 0, 0), AssemblyVector(0, 0, 50)],
           evidence: Illustrative
         })
       }

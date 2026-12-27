@@ -36,7 +36,6 @@ class ArchitectureSession implements Observable implements std.Disposable {
   /** Optional UI hook to reveal/activate the HXON Code dock tab when focusing a block. */
   public var openCodePanel:Null<() -> Void> = null;
   public private(set) var plan:Plan;
-  internal final session:ProjectDocumentSession;
 
   public function revision():Int return session.document.revision;
 
@@ -400,14 +399,14 @@ class ArchitectureSession implements Observable implements std.Disposable {
       : 'Not applied: $draftError  ·  Fix it in Code, or choose Revert there (Redo brings the text back)';
   }
 
-  public final code = new HxonCodeState();
-  public final section = new SectionSettings();
-  public final elevation = new ElevationSettings();
-  public final quantities = new QuantityPanel();
-  public final delivery = new AecDeliveryState();
-  public final sheets = new SheetSettings();
-  public final sheetCamera = new projectkit.drawing.DrawingCamera();
-  public final camera = new projectkit.drawing.DrawingCamera();
+  public final code = HxonCodeState();
+  public final section = SectionSettings();
+  public final elevation = ElevationSettings();
+  public final quantities = QuantityPanel();
+  public final delivery = AecDeliveryState();
+  public final sheets = SheetSettings();
+  public final sheetCamera = projectkit.drawing.DrawingCamera();
+  public final camera = projectkit.drawing.DrawingCamera();
 
   /** Whether the plan pane has room for labels on its level buttons. The toolbar's layout sets it. */
   public var widePlan:Bool = false;
@@ -655,16 +654,16 @@ class ArchitectureSession implements Observable implements std.Disposable {
     if (simpleMode && !SIMPLE_TOOLS.contains(tool)) setTool("Select");
   }
 
-  public final ribbon = new app.editor.chrome.RibbonBar.RibbonModel();
+  public final ribbon = app.editor.chrome.RibbonBar.RibbonModel();
   public var fitScene:Bool = false;
-  public final guides = new ConstructionGuides();
-  public final wallTools = new WallTools();
-  public final wallLengthInput = new SizeInput("");
+  public final guides = ConstructionGuides();
+  public final wallTools = WallTools();
+  public final wallLengthInput = SizeInput("");
   public var wallLength:String {
     get return wallLengthInput.digits();
   }
   public var wallAssembly:String = "";
-  public var groupEdit = new TransformSelection();
+  public var groupEdit = TransformSelection();
   public var planClipboard:Null<{level:String, ids:Array<String>}>;
   public var polygonDraft:Array<{x:Int, y:Int}> = [];
 
@@ -684,20 +683,20 @@ class ArchitectureSession implements Observable implements std.Disposable {
   public var stairGuard:Bool = true;
   public var stairStyle:String = "solid";
   public var stairLayout:String = "straight";
-  public final stairWidthInput = new SizeInput("1000");
+  public final stairWidthInput = SizeInput("1000");
   public var stairWidth:String {
     get return stairWidthInput.digits();
   }
   public var stairRisers:String = "";
-  public final stairHeadroomInput = new SizeInput("2000");
+  public final stairHeadroomInput = SizeInput("2000");
   public var stairHeadroom:String {
     get return stairHeadroomInput.digits();
   }
-  public final roomWidthInput = new SizeInput("");
+  public final roomWidthInput = SizeInput("");
   public var roomWidth:String {
     get return isPresetSize(roomWidthInput, roomPreset.width) ? "" : roomWidthInput.digits();
   }
-  public final roomDepthInput = new SizeInput("");
+  public final roomDepthInput = SizeInput("");
   public var roomDepth:String {
     get return isPresetSize(roomDepthInput, roomPreset.depth) ? "" : roomDepthInput.digits();
   }
@@ -718,7 +717,8 @@ class ArchitectureSession implements Observable implements std.Disposable {
 
   /** The room that `stroke` draws with the active preset, or places where it was a click. */
   function presetRoom(stroke:PlanCreation):Result<Plan, String> {
-    final freeWidth = roomWidth == "", freeDepth = roomDepth == "";
+    final freeWidth = roomWidth == "";
+    final freeDepth = roomDepth == "";
     final scale = stroke.frame.view.scale;
     final clicked = (!freeWidth || isClick(stroke.x - stroke.startX, scale))
       && (!freeDepth || isClick(stroke.y - stroke.startY, scale));
@@ -729,25 +729,26 @@ class ArchitectureSession implements Observable implements std.Disposable {
       || y == stroke.startY) {
       return stroke.result();
     }
-    final left = x.min(stroke.startX), bottom = y.min(stroke.startY);
+    final left = x.min(stroke.startX);
+    final bottom = y.min(stroke.startY);
     final level = plan.levels[floorIndex];
     return archkit.Authoring.room(plan, level.id, left, bottom, x.max(stroke.startX) - left,
       y.max(stroke.startY) - bottom, roomPreset.nameOn(level), roomPreset.use);
   }
-  public final beamWidthInput = new SizeInput("250");
+  public final beamWidthInput = SizeInput("250");
   public var beamWidth:String {
     get return beamWidthInput.digits();
   }
-  public final beamDepthInput = new SizeInput("450");
+  public final beamDepthInput = SizeInput("450");
   public var beamDepth:String {
     get return beamDepthInput.digits();
   }
   public private(set) var beamStart:Null<String>;
-  public final columnWidthInput = new SizeInput("300");
+  public final columnWidthInput = SizeInput("300");
   public var columnWidth:String {
     get return columnWidthInput.digits();
   }
-  public final columnDepthInput = new SizeInput("300");
+  public final columnDepthInput = SizeInput("300");
   public var columnDepth:String {
     get return columnDepthInput.digits();
   }
@@ -770,7 +771,8 @@ class ArchitectureSession implements Observable implements std.Disposable {
       beamStart = start == null ? id : null;
       return;
     }
-    final width = PlanCreation.dimension(beamWidth), depth = PlanCreation.dimension(beamDepth);
+    final width = PlanCreation.dimension(beamWidth);
+    final depth = PlanCreation.dimension(beamDepth);
     if (width <= 0 || depth <= 0) {
       status = "Enter a positive beam width and depth in mm";
       return;
@@ -810,7 +812,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
     lineDraft = [];
     surveyPoint = "";
     roofPlacement = "";
-    groupEdit = new TransformSelection();
+    groupEdit = TransformSelection();
     wallTools.clear();
     tool = name;
     if (name == "Quantities") quantities.refresh(plan, session.scene);
@@ -971,7 +973,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
     beamStart = null;
     polygonDraft = [];
     wallStart = null;
-    groupEdit = new TransformSelection();
+    groupEdit = TransformSelection();
     wallTools.clear();
     floorIndex = index;
     if (plan.levels[index].id == referenceId) referenceId = "";
@@ -1001,7 +1003,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
       return;
     }
     if (selected.startsWith("arch:space:")) {
-      var split = selected.removePrefix("arch:space:").splitOnce(":");
+      final split = selected.removePrefix("arch:space:").splitOnce(":");
       if (split != null && split.before != "") selectFloor(split.before);
       return;
     }
@@ -1054,7 +1056,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
     }
   }
 
-  public final openingLibrary = new OpeningLibrary();
+  public final openingLibrary = OpeningLibrary();
   public private(set) var doorType = "";
   public private(set) var windowType = "";
 
@@ -1079,7 +1081,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
     final door = tool == "Door";
     return archkit.OpeningSpec.resolve(plan, door, door ? doorType : windowType);
   }
-  public final assemblies = new AssemblyPanel();
+  public final assemblies = AssemblyPanel();
   public private(set) var pending:Bool = false;
   var deadline:Float = 0;
   static inline final CODE_EDIT = "architecture-code";
@@ -1098,7 +1100,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
   public function currentScene():EditorScene return session.scene;
 
   public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext
-    return new WorkbenchContext(Architecture, session.scene, this, files);
+    return WorkbenchContext(Architecture, session.scene, this, files);
 
   public function refreshView():Bool {
     try geometry.prepare(live, plan.building, session.scene, shownServices()) catch (error:Exception) {
@@ -1125,7 +1127,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
     if (!servicesVisible) return null;
     return switch archkit.ServiceLayout.routes(of ?? plan) {
       case Ok(routes): routes.points.length == 0 ? null : routes;
-      case Err(reason): throw new Exception(reason);
+      case Err(reason): throw Exception(reason);
     };
   }
 
@@ -1168,27 +1170,26 @@ class ArchitectureSession implements Observable implements std.Disposable {
       .mapErr(error -> error.removePrefix(normalized + ": "));
   }
 
-  public function new(session:ProjectDocumentSession, source:String, ?sourcePath:String,
+  public function new(internal final session:ProjectDocumentSession, source:String, ?sourcePath:String,
       ?blueprintCache:CompiledBlueprintCache) {
-    this.session = session;
     this.sourcePath = sourcePath;
     final owns = blueprintCache == null;
-    final cache = blueprintCache ?? new CompiledBlueprintCache();
-    geometry = new ArchitectureGeometry(workbenches);
+    final cache = blueprintCache ?? CompiledBlueprintCache();
+    geometry = ArchitectureGeometry(workbenches);
     plan = switch loadPlan(source, sourcePath, framingkit.authoring.FramingAuthoring.extension()) {
       case Ok(loaded): loaded;
       case Err(reason):
         if (owns) cache.dispose();
-        throw new Exception('Could not load the building: $reason');
+        throw Exception('Could not load the building: $reason');
     };
-    live = try new LiveModel(plan.building, cache) catch (error:Exception) {
+    live = try LiveModel(plan.building, cache) catch (error:Exception) {
       if (owns) cache.dispose();
       throw error;
     };
     this.ownsBlueprintCache = owns;
     this.blueprintCache = cache;
     draft = source;
-    checks = new BuildingChecks(this);
+    checks = BuildingChecks(this);
     syncCodeContext();
     for (plugin in BuiltinWorkbenches.architecture(this)) registerWorkbench(plugin);
     chooseAssembly();
@@ -1382,7 +1383,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
     sheets.reconcile(plan, candidate);
     section.reconcile(plan, candidate);
     elevation.reconcile(plan, candidate);
-    groupEdit = new TransformSelection();
+    groupEdit = TransformSelection();
     wallTools.clear();
     planClipboard = null;
     plan = candidate;
@@ -1451,10 +1452,11 @@ class ArchitectureSession implements Observable implements std.Disposable {
 
   /** Consecutive Code changes merge until they are applied. Returns false when the history cannot hold the edit. */
   function transact(target:Plan, text:String, code:Bool):Bool {
-    final prior = plan, before = draft;
+    final prior = plan;
+    final before = draft;
     function undo():Void restore(prior, before);
     var edit:Null<EditOperation> = null;
-    final operation = new EditOperation(code ? "Edit code" : editLabel(plan, target), () -> restore(target, text), undo,
+    final operation = EditOperation(code ? "Edit code" : editLabel(plan, target), () -> restore(target, text), undo,
       code ? CODE_EDIT : null,
       later -> {
         edit?.replaceActions(() -> later.apply(), undo);

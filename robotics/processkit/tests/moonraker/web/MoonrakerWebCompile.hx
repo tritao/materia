@@ -3,9 +3,9 @@ import processkit.moonraker.MoonrakerClient;
 import processkit.moonraker.MoonrakerSocket;
 class MoonrakerWebCompile {
   static function main() {
-    var runtime = Runtime.start();
-    var http = new MoonrakerClient("127.0.0.1", 7125, runtime.events);
-    var socket = new MoonrakerSocket("127.0.0.1", 7125, runtime.events);
+    final runtime = Runtime.start();
+    final http = MoonrakerClient("127.0.0.1", 7125, runtime.events);
+    final socket = MoonrakerSocket("127.0.0.1", 7125, runtime.events);
     socket.subscribe();
     http.status(value -> trace(value.state));
     while (runtime.events.poll()) {}

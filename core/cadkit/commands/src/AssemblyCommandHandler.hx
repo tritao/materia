@@ -71,7 +71,8 @@ class AssemblyHistory implements AssemblyDocument {
   public function redo():Bool return step(future, past);
 
   function step(from:Array<AssemblyDefinition>, to:Array<AssemblyDefinition>):Bool {
-    final open = definition, next = from.pop();
+    final open = definition;
+    final next = from.pop();
     if (next == null) return false;
     if (open != null) to.push(open);
     definition = next;
@@ -84,7 +85,7 @@ class AssemblyCommandHandler implements AssemblyCommandService {
   final document:AssemblyDocument;
 
   /** Edits the assembly of `document`, or one of its own when left out. */
-  public function new(?document:AssemblyDocument) this.document = document ?? new AssemblyHistory();
+  public function new(?document:AssemblyDocument) this.document = document ?? AssemblyHistory();
 
   function current():Result<AssemblyDefinition, CadCommandError> {
     final open = document.current();
@@ -116,7 +117,8 @@ class AssemblyCommandHandler implements AssemblyCommandService {
   public function listOccurrences():Result<AssemblySummary, CadCommandError> return Ok(summarize(try current()));
 
   public function inspectOccurrence(request:AssemblyOccurrenceRequest):Result<AssemblyOccurrenceDetails, CadCommandError> {
-    final open = try placed(), id = request.occurrence;
+    final open = try placed();
+    final id = request.occurrence;
     return try attempt("invalid_assembly", () -> {
       final state = AssemblyState.fromModel(CompiledAssembly.snapshot(open)), flat = state.definition;
       final occurrence = flat.occurrences.find(item -> item.id == id);
@@ -131,7 +133,9 @@ class AssemblyCommandHandler implements AssemblyCommandService {
   }
 
   public function setOccurrence(request:SetAssemblyOccurrenceRequest):Result<AssemblyOccurrenceSummary, CadCommandError> {
-    final open = try current(), id = request.occurrence, given = request.component;
+    final open = try current();
+    final id = request.occurrence;
+    final given = request.component;
     final old = open.occurrences.find(item -> item.id == id);
     if (old == null && given == null)
       return Err(CadCommandError("missing_component", 'New occurrence "$id" needs a component'));
@@ -157,7 +161,8 @@ class AssemblyCommandHandler implements AssemblyCommandService {
   }
 
   public function setConnector(request:SetAssemblyConnectorRequest):Result<AssemblySummary, CadCommandError> {
-    final open = try current(), id = request.component;
+    final open = try current();
+    final id = request.component;
     final component = open.definitions.find(item -> item.id == id);
     if (component == null) return Err(CadCommandError("unknown_component", 'No component "$id"'));
     // A frame given here is no longer the one its geometry reference resolved to.
@@ -167,7 +172,8 @@ class AssemblyCommandHandler implements AssemblyCommandService {
   }
 
   public function setMate(request:SetAssemblyMateRequest):Result<AssemblyMateRecord, CadCommandError> {
-    final open = try current(), axis = request.axis ?? AssemblyAxis(0, 0, 1);
+    final open = try current();
+    final axis = request.axis ?? AssemblyAxis(0, 0, 1);
     for (id in [request.first, request.second]) {
       if (!open.occurrences.exists(item -> item.id == id))
         return Err(CadCommandError("unknown_occurrence", 'No occurrence "$id"'));
@@ -175,7 +181,7 @@ class AssemblyCommandHandler implements AssemblyCommandService {
     final mate:AssemblyMate = {
       id: request.mate, kind: kindOf(request.kind), first: request.first, firstConnector: request.firstConnector,
       second: request.second, secondConnector: request.secondConnector,
-      axis: new AssemblyVector(axis.x, axis.y, axis.z),
+      axis: AssemblyVector(axis.x, axis.y, axis.z),
       value: request.value
     };
     try change(open with {mates: placeById(open.mates ?? [], mate, item -> item.id)});
@@ -183,7 +189,8 @@ class AssemblyCommandHandler implements AssemblyCommandService {
   }
 
   public function removeMate(request:RemoveAssemblyMateRequest):Result<AssemblySummary, CadCommandError> {
-    final open = try current(), mates = open.mates ?? [];
+    final open = try current();
+    final mates = open.mates ?? [];
     final kept = mates.filter(item -> item.id != request.mate);
     if (kept.length == mates.length) return Err(CadCommandError("unknown_mate", 'No mate "${request.mate}"'));
     return change(open with {mates: kept}).map(summarize);
@@ -288,5 +295,5 @@ class AssemblyCommandHandler implements AssemblyCommandService {
     return AssemblyPose(frame.x, frame.y, frame.z, frame.qx, frame.qy, frame.qz, frame.qw);
 
   static function frameOf(pose:AssemblyPose):AssemblyFrame
-    return new AssemblyFrame(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw);
+    return AssemblyFrame(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw);
 }

@@ -56,33 +56,34 @@ class HobberPartTests {
     check(failed, label);
   }
   static function members():Array<MachineComponent> return [
-    new TorqueMotor(),
-    new AngularContactBearing(),
-    new CrossedRollerBearing(),
-    new RotaryEncoderRing(),
-    new HobSpindlePart(),
-    new HobSpindlePart(new ComponentValues().setToken("role", "pullStud")),
-    new FlexsplineCupBlank(),
-    new MandrelSleeve(),
-    new Hob(),
-    new HobArbor(),
-    new OutboardSupport(),
-    new ExpandingMandrel(),
-    new RotaryClamp(),
-    new TablePlaten(),
-    new TableHousing(),
-    new SpindleHousing(),
-    new SwivelHousing(),
-    new MineralCasting(),
-    new CastInsert(new ComponentValues().setToken("role", "generic-mount"))
+    TorqueMotor(),
+    AngularContactBearing(),
+    CrossedRollerBearing(),
+    RotaryEncoderRing(),
+    HobSpindlePart(),
+    HobSpindlePart(ComponentValues().setToken("role", "pullStud")),
+    FlexsplineCupBlank(),
+    MandrelSleeve(),
+    Hob(),
+    HobArbor(),
+    OutboardSupport(),
+    ExpandingMandrel(),
+    RotaryClamp(),
+    TablePlaten(),
+    TableHousing(),
+    SpindleHousing(),
+    SwivelHousing(),
+    MineralCasting(),
+    CastInsert(ComponentValues().setToken("role", "generic-mount"))
   ];
   public static function run():Void {
-    final registry = HobberComponents.registry(), parts = members();
+    final registry = HobberComponents.registry();
+    final parts = members();
     rejects(() -> ManufacturingRoute.foldedSheet(0, 1, 2), "formed sheet rejects zero thickness");
     rejects(() -> ManufacturingRoute.foldedSheet(2, 0, 2), "formed sheet needs bends");
     for (role in HobberChipCover.MADE) {
-      final guard = new HobberChipCover(HobberSkeleton.reference(), new ComponentValues().setToken("role", role)),
-        shape = guard.geometry();
+      final guard = HobberChipCover(HobberSkeleton.reference(), ComponentValues().setToken("role", role));
+      final shape = guard.geometry();
       check(shape.solidCount() == 1 && shape.volume() > 0, "one connected sheet " + role);
       final sheetRoute:Null<ManufacturingRoute> = ManufacturingRoute.of(guard);
       check(sheetRoute != null && sheetRoute.setups == 0, "sheet production does not invent machining setups " + role);
@@ -99,13 +100,13 @@ class HobberPartTests {
       check(!HobberChipCover.recipeType().materialEditable, "guard steel fixed for stated mass " + role);
       shape.close();
     }
-    final plug = new machinekit.standard.PanelHolePlug();
+    final plug = machinekit.standard.PanelHolePlug();
     final plugMetadata = EngineeringMetadata.of(plug);
     check(plugMetadata != null && plugMetadata.ratingsBasis == Assumed, "panel plug procurement envelope is assumed");
     check(plug.fastensByForm() && plug.mountingFace() != null, "panel plug has a retained port interface");
     check(HobberChipCover.plugs(HobberSkeleton.reference()).length == 4, "all four foot tool ports close with plugs");
     check(HobberChipCover.coverage(HobberSkeleton.reference()).length > 0, "end overlaps checked at overtravel");
-    final supportBearing = new SpindleBearing();
+    final supportBearing = SpindleBearing();
     near(supportBearing.row.bore, 15, 0, "SKF 7002 journal size");
     near(supportBearing.row.outside, 32, 0, "SKF 7002 housing size");
     near(supportBearing.row.width, 9, 0, "SKF 7002 width");
@@ -119,11 +120,12 @@ class HobberPartTests {
     final bearingRecipe = supportBearing.componentType();
     check(bearingRecipe != null && !bearingRecipe.materialEditable,
       "SKF steel bearing cannot become another material under same SKU");
-    final supportRecipe = OutboardSupport.recipeType(), interfaceRecipe = OutboardBearingPart.recipeType();
+    final supportRecipe = OutboardSupport.recipeType();
+    final interfaceRecipe = OutboardBearingPart.recipeType();
     check(!supportRecipe.materialEditable && !interfaceRecipe.materialEditable,
       "precision support retains specified steel and thermal design");
     for (role in ["sleeve", "gland", "cap", "innerSpacer"]) {
-      final part = new OutboardBearingPart(new ComponentValues().setToken("role", role));
+      final part = OutboardBearingPart(ComponentValues().setToken("role", role));
       final solid = part.geometry();
       check(solid.volume() > 0 && Math.isFinite(solid.volume()), "outboard " + role + " solid valid");
       check(solid.solidCount() == 1, "outboard " + role + " one made part");
@@ -132,26 +134,26 @@ class HobberPartTests {
       solid.close();
     }
 
-    final rendered = new Hob(new ComponentValues().setBoolean("renderTeeth", true));
+    final rendered = Hob(ComponentValues().setBoolean("renderTeeth", true));
     check(ComponentDisplayMesh.of(rendered) != null, "detailed display has the CAD tessellation facet");
-    final detailed = new Hob(new ComponentValues().setBoolean("renderTeeth", true).setBoolean("detailed", true));
+    final detailed = Hob(ComponentValues().setBoolean("renderTeeth", true).setBoolean("detailed", true));
     check(ComponentDisplayMesh.of(detailed) == null,
       "detailed CAD uses its existing mesh without rebuilding the solid");
-    final journal = new BallScrew(200,
-      60),
-      rebuiltJournal = cast(BallScrew.ballRecipeType().create(journal.values()), BallScrew);
+    final journal = BallScrew(200,
+      60);
+    final rebuiltJournal = cast(BallScrew.ballRecipeType().create(journal.values()), BallScrew);
     near(rebuiltJournal.inputJournalLength, 60, 0, "custom bearing journal survives recipe reconstruction");
     near(journal.axialComplianceBetween(40, 80),
       20 / (200000 * Math.PI * 12 * 12 / 4) + 20 / (200000 * Math.PI * 13 * 13 / 4),
       1e-15,
       "axial load crosses the actual machined journal/race boundary");
-    near(cast(BallScrew.ballRecipeType().create(new ComponentValues().setNumber("length",
+    near(cast(BallScrew.ballRecipeType().create(ComponentValues().setNumber("length",
       200)), BallScrew).inputJournalLength,
       50,
       0,
       "old screw values retain the 50 mm journal");
-    rejects(() -> new BallScrew(200, 24), "journal too short for bearing seat refused");
-    rejects(() -> new BallScrew(200, 190), "journal leaving no race refused");
+    rejects(() -> BallScrew(200, 24), "journal too short for bearing seat refused");
+    rejects(() -> BallScrew(200, 190), "journal leaving no race refused");
     for (p in parts) {
       final type = p.componentType();
       if (type == null) throw "missing recipe";
@@ -159,7 +161,8 @@ class HobberPartTests {
       final rebuilt = type.create(p.values());
       check(type.key(p.values()) == type.key(rebuilt.values()), 'recipe roundtrip ${p.designation}');
       check(p.bom.quantity == 1 && p.bom.material != null && p.bom.typeId == type.id, 'BOM ${p.designation}');
-      final errors = PrecisionErrors.of(p), copyErrors = PrecisionErrors.of(rebuilt);
+      final errors = PrecisionErrors.of(p);
+      final copyErrors = PrecisionErrors.of(rebuilt);
       if ((p is MineralCasting) || (p is CastInsert)) {
         check(errors == null && copyErrors == null,
           "structural parts have no motion error assumptions");
@@ -169,13 +172,13 @@ class HobberPartTests {
           'error bounds roundtrip ${p.designation}');
       }
     }
-    near(new MineralCastBed(HobberSkeleton.reference()).body.parameterNumber("depth"), 800, 0,
+    near(MineralCastBed(HobberSkeleton.reference()).body.parameterNumber("depth"), 800, 0,
       "current bed uses moving-column footprint");
-    near(new MineralCastBed(HobberSkeleton.reference()).body.parameterNumber("width"),
+    near(MineralCastBed(HobberSkeleton.reference()).body.parameterNumber("width"),
       HobberSkeleton.reference().xNominal().bedLength,
       0,
       "bed radial length covers loading retract");
-    final column = new MineralCastColumn(HobberSkeleton.reference());
+    final column = MineralCastColumn(HobberSkeleton.reference());
     near(column.body.parameterNumber("height"), 500, 0, "moving column height");
     check(!column.components().any(entry -> entry.id == "basePlate"),
       "column sole uses separate supported corners, without the replaced rear strip");
@@ -199,9 +202,9 @@ class HobberPartTests {
         case _: throw "Column sole lacks declared bolted cast anchors: " + pad.id;
       }
     }
-    final largeBearing = new CrossedRollerBearing(new ComponentValues().setNumber("outside", 180).setNumber("bore",
+    final largeBearing = CrossedRollerBearing(ComponentValues().setNumber("outside", 180).setNumber("bore",
       150));
-    check(largeBearing.bom.partNumber != new CrossedRollerBearing().bom.partNumber,
+    check(largeBearing.bom.partNumber != CrossedRollerBearing().bom.partNumber,
       "compact swivel bearing has a distinct BOM size");
     for (p in parts) {
       final metadata = EngineeringMetadata.of(p);
@@ -216,24 +219,28 @@ class HobberPartTests {
           "engineering metadata persists independently of geometry");
       }
     }
-    final motor = new TorqueMotor(), actuator = motor.actuator("table", "C", 48, 1);
+    final motor = TorqueMotor();
+    final actuator = motor.actuator("table", "C", 48, 1);
     near(motor.jointTorque(7), 7, 0, "direct drive has no reduction");
     near(actuator.maxEffort, 30, 1e-12, "peak torque limits joint effort");
     near(actuator.maxRate, 120 * 2 * Math.PI / 60, 1e-12, "motor max speed limits joint speed");
     check(actuator.ratedTorque == 10 && actuator.assumed != null,
       "continuous and assumed ratings survive motor export");
     check(motor.parameterCount("poleCount") == 24 && motor.coggingTorque == 0.03, "poles and cogging carried by motor");
-    final encoder = new RotaryEncoderRing();
+    final encoder = RotaryEncoderRing();
     near(encoder.quantum(), 2 * Math.PI / 8388608, 1e-16, "23-bit encoder quantum");
     near(encoder.angularAccuracy, 2 * Math.PI / (180 * 3600), 1e-16, "encoder accuracy radians");
-    final table = new RotaryTable(), spindle = new HobSpindle(), head = new SwivelHead();
+    final table = RotaryTable();
+    final spindle = HobSpindle();
+    final head = SwivelHead();
     final assemblies:Array<MachineAssembly> = [table, spindle, head];
     for (assembly in assemblies) {
       assembly.validate();
-      final saved = assembly.encode(), restored = MachineAssembly.decode(saved, registry);
+      final saved = assembly.encode();
+      final restored = MachineAssembly.decode(saved, registry);
       check(assembly.components().length == restored.components().length, "all assembly members survive save/load");
-      final originalErrors = PrecisionErrors.inAssembly(assembly),
-        restoredErrors = PrecisionErrors.inAssembly(restored);
+      final originalErrors = PrecisionErrors.inAssembly(assembly);
+      final restoredErrors = PrecisionErrors.inAssembly(restored);
       check(originalErrors.length > 0 && originalErrors.length == restoredErrors.length,
         "error sources carried into assembly description");
       for (i in 0...originalErrors.length) {
@@ -244,10 +251,10 @@ class HobberPartTests {
       check(assembly.billOfMaterials().lines().length == restored.billOfMaterials().lines().length,
         "subassembly BOM survives");
     }
-    final editedBearing = new CrossedRollerBearing(new ComponentValues().setNumber("radialRunout",
+    final editedBearing = CrossedRollerBearing(ComponentValues().setNumber("radialRunout",
       0.007).setToken("errorsBasis",
       "Stated"));
-    final editedErrors = MachineAssembly.decode(new RotaryTable(null, editedBearing).encode(), registry);
+    final editedErrors = MachineAssembly.decode(RotaryTable(null, editedBearing).encode(), registry);
     final changed = PrecisionErrors.inAssembly(editedErrors).filter(e -> e.part == "bearing"
       && e.error.quantity == "radialRunout");
     check(changed.length == 1 && changed[0].error.bound == 0.007 && changed[0].error.basis == Stated,
@@ -256,8 +263,8 @@ class HobberPartTests {
     check(c.type == Continuous && c.limits.velocity == table.motor.maxSpeed
       && c.limits.effort == table.motor.peakTorque,
       "C limits from installed motor");
-    final faster = new TorqueMotor(new ComponentValues().setNumber("peakTorque", 42).setNumber("maxSpeed", 20));
-    final edited = new RotaryTable(faster);
+    final faster = TorqueMotor(ComponentValues().setNumber("peakTorque", 42).setNumber("maxSpeed", 20));
+    final edited = RotaryTable(faster);
     check(edited.definition().joints.filter(j -> j.id == "C")[0].limits.effort == 42,
       "edited motor changes derived C limit");
     final spindleServo = cast(spindle.motor, machinekit.motion.LeadshineServo);
@@ -277,14 +284,14 @@ class HobberPartTests {
       && spindle.motorEncoder.countsPerRevolution == spindle.motor.rating.encoderCounts,
       "B master is the cartridge's own 19-bit absolute encoder; the servo keeps its own for the drive loop");
     near(spindle.ratio, 1.0, 1e-9, "the belt turns the motor once per spindle turn");
-    final spindleState = new cadkit.modeling.AssemblyState(spindle.definition());
-    final beltBefore = spindleState.worldPose("belt"),
-      pulleyBefore = spindleState.worldPose("spindlePulley"),
-      motorBefore = spindleState.worldPose("motorPulley");
+    final spindleState = cadkit.modeling.AssemblyState(spindle.definition());
+    final beltBefore = spindleState.worldPose("belt");
+    final pulleyBefore = spindleState.worldPose("spindlePulley");
+    final motorBefore = spindleState.worldPose("motorPulley");
     spindleState.setJoint("B", Math.PI / 3);
-    final beltAfter = spindleState.worldPose("belt"),
-      pulleyAfter = spindleState.worldPose("spindlePulley"),
-      motorAfter = spindleState.worldPose("motorPulley");
+    final beltAfter = spindleState.worldPose("belt");
+    final pulleyAfter = spindleState.worldPose("spindlePulley");
+    final motorAfter = spindleState.worldPose("motorPulley");
     final beltDot = beltBefore.qx * beltAfter.qx + beltBefore.qy * beltAfter.qy
       + beltBefore.qz * beltAfter.qz + beltBefore.qw * beltAfter.qw;
     check(Math.abs(beltBefore.x - beltAfter.x) + Math.abs(beltBefore.y - beltAfter.y)
@@ -308,7 +315,8 @@ class HobberPartTests {
       "pulley bores are the motor shaft and the Ø20 stub");
     check(HobSpindle.pulleyFront(spindle.motor.rating.shaftLength) - HobSpindle.PULLEY_WIDTH >= HobSpindle.SHAFT_REAR,
       "the cartridge stub reaches past the pulley");
-    final cradle = new HobberMotorCradle(HobberSkeleton.reference()), cradleHoles = cradle.holes();
+    final cradle = HobberMotorCradle(HobberSkeleton.reference());
+    final cradleHoles = cradle.holes();
     check(ManufacturingRoute.of(cradle) != null
       && cradleHoles.count(h -> h.kind == "tapped") == 1
       && !cradleHoles.any(h -> h.kind == "dowel")
@@ -316,9 +324,9 @@ class HobberPartTests {
       && cradleHoles.count(h -> h.kind == "clearance" && h.thread == "M6"
       && h.slotLength == 2 * HobSpindle.TENSION_TRAVEL) == 4,
       "the servo cradle is a routed milled part with the jack screw's tapped M8, no floor bolts or dowels of its own (the machine derives them) and the flange's four M6 vertical slots");
-    final purchase = Bt30SpindleData.catalog(),
-      row = purchase.get(Bt30SpindleData.DESIGNATION),
-      meta = purchase.metadata(Bt30SpindleData.DESIGNATION);
+    final purchase = Bt30SpindleData.catalog();
+    final row = purchase.get(Bt30SpindleData.DESIGNATION);
+    final meta = purchase.metadata(Bt30SpindleData.DESIGNATION);
     near(row.number("outside"), 80, 0, "selected BT30 cartridge has the catalogue 80 mm body");
     near(row.number("maxRpm"), 6000, 0, "option A has catalogue 6000 rpm maximum");
     check(meta.source == Bt30SpindleData.SOURCE, "cartridge provenance follows the selected listing");
@@ -345,8 +353,8 @@ class HobberPartTests {
     near(spindle.arbor.parameterNumber("supportDiameter"), 15, 0, "outboard journal is 15 mm");
     near(spindle.arbor.parameterNumber("supportLength"), 29, 0,
       "outboard journal carries pair, inner spacer and M15 nut");
-    final arb = spindle.arbor.geometry(),
-      rotor = spindle.components().filter(member -> member.id == "shaft")[0].component.geometry();
+    final arb = spindle.arbor.geometry();
+    final rotor = spindle.components().filter(member -> member.id == "shaft")[0].component.geometry();
     check(arb.solidCount() == 1, "BT30 arbor face key is rooted in one connected solid");
     // Cross-section probes prove the male taper has material immediately inside
     // its surface and none outside, independently of the generator's profile.
@@ -357,7 +365,8 @@ class HobberPartTests {
           (radius - 0.1) * Math.cos(a), (radius - 0.1) * Math.sin(a)));
         final outside = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(0.03, z, z + 0.05,
           (radius + 0.1) * Math.cos(a), (radius + 0.1) * Math.sin(a)));
-        final hit = arb.intersect(inside), miss = arb.intersect(outside);
+        final hit = arb.intersect(inside);
+        final miss = arb.intersect(outside);
         check(hit.volume() > 0.0001, "BT30 male taper material inside the nominal cone");
         check(miss.volume() < 1e-8, "BT30 male taper clears outside the nominal cone");
         hit.close();
@@ -384,12 +393,13 @@ class HobberPartTests {
       1e-6,
       "arbor includes the complete BT30 taper behind the gauge face");
     arborBounds.close();
-    rejects(() -> new SpindleHousing(new ComponentValues().setNumber("height", 190)),
+    rejects(() -> SpindleHousing(ComponentValues().setNumber("height", 190)),
       "unsupported cartridge dimensions refused");
     final a = head.definition().joints.filter(j -> j.id == "A")[0];
     check(a.limits.lower == -Math.PI / 4 && a.limits.upper == Math.PI / 4, "swivel range");
     near(head.clamp.holdingTorque(), 100, 0, "stationary clamp rating separate from drive effort");
-    final hob = new Hob(), hobType = hob.componentType();
+    final hob = Hob();
+    final hobType = hob.componentType();
     if (hobType == null) throw "missing hob componentType";
     final rebuilt = cast(hobType.create(hob.values()), Hob);
     final original = hob.design.rakeFaceRegion(3);
@@ -410,48 +420,48 @@ class HobberPartTests {
       CrossedRollerBearing.catalog(),
       RotaryEncoderRing.catalog()
     ]) {
-      final designation = catalog.designations()[0],
-        entry = catalog.get(designation),
-        metadata = catalog.metadata(designation);
+      final designation = catalog.designations()[0];
+      final entry = catalog.get(designation);
+      final metadata = catalog.metadata(designation);
       check(entry.token("ratingsBasis") == "Assumed" && entry.token("errorsBasis") == "Assumed",
         "reference catalogue row explicitly assumed");
       final fields = metadata.verifiedFields;
       check(fields != null && fields.length == 0, "no unverified fields called catalogue facts");
     }
     rejects(() -> {
-      new RotaryTable(new TorqueMotor(new ComponentValues().setNumber("outside", 200)));
+      RotaryTable(TorqueMotor(ComponentValues().setNumber("outside", 200)));
     }, "incompatible motor envelope rejected");
     rejects(() -> {
-      new TorqueMotor(new ComponentValues().setNumber("peakTorque", 1));
+      TorqueMotor(ComponentValues().setNumber("peakTorque", 1));
     }, "peak below continuous torque rejected");
     rejects(() -> {
-      new TorqueMotor(new ComponentValues().setNumber("maxSpeed", Math.NaN));
+      TorqueMotor(ComponentValues().setNumber("maxSpeed", Math.NaN));
     }, "nonfinite motor speed rejected");
     rejects(() -> {
-      new AngularContactBearing(new ComponentValues().setNumber("bore", 100));
+      AngularContactBearing(ComponentValues().setNumber("bore", 100));
     }, "bearing walls must exist");
     rejects(() -> {
-      new RotaryEncoderRing(new ComponentValues().setInteger("countsPerRevolution", 0));
+      RotaryEncoderRing(ComponentValues().setInteger("countsPerRevolution", 0));
     }, "zero encoder counts rejected");
     rejects(() -> {
-      new ExpandingMandrel(new ComponentValues().setNumber("oilPressure", 20000000));
+      ExpandingMandrel(ComponentValues().setNumber("oilPressure", 20000000));
     }, "mandrel overpressure rejected");
     rejects(() -> {
-      new CrossedRollerBearing(new ComponentValues().setNumber("radialRunout", -1));
+      CrossedRollerBearing(ComponentValues().setNumber("radialRunout", -1));
     }, "negative error bounds rejected");
     rejects(() -> {
-      new TorqueMotor(new ComponentValues().setToken("ratingsBasis", "Catalog"));
+      TorqueMotor(ComponentValues().setToken("ratingsBasis", "Catalog"));
     }, "catalogue claim requires source");
     final foundations:Array<MineralFoundation> = [
-      new MineralCastBed(HobberSkeleton.reference()),
-      new MineralCastColumn(HobberSkeleton.reference())
+      MineralCastBed(HobberSkeleton.reference()),
+      MineralCastColumn(HobberSkeleton.reference())
     ];
     for (foundation in foundations) {
       foundation.validate();
       check(!FoundationIntegrity.check(foundation).hasErrors(), "insert positions and face planes conform");
-      final weight = foundation.castingByWeight(),
-        shape = foundation.body.geometry(),
-        mass = foundation.body.massProperties();
+      final weight = foundation.castingByWeight();
+      final shape = foundation.body.geometry();
+      final mass = foundation.body.massProperties();
       near(weight.kg, shape.volume() * 2400e-9, 1e-8, "casting purchased by native volume/density mass");
       final tensor = mass.inertia;
       if (tensor == null) throw "casting inertia absent";
@@ -461,7 +471,7 @@ class HobberPartTests {
       check(foundation.body.bom.description.contains(" kg"), "casting BOM shows purchasing weight");
       final bad = FoundationIntegrity.checkMounts(foundation, [{name: "bad rail mount", parent: "casting"}]);
       check(bad.hasErrors() && bad.items[0].subject == "bad rail mount", "bad precision mount named");
-      final fixture = new MachineAssembly();
+      final fixture = MachineAssembly();
       fixture.include("foundation", foundation);
       fixture.addComponent("rail", LinearRail.metric("HGH15CA", 200));
       fixture.addMate("rail mount", "fixed", "foundation/railLeft", "top", "rail", "base");
@@ -477,7 +487,8 @@ class HobberPartTests {
       fixture.addMate("rogue rail mount", "fixed", "foundation/casting", "top", "rogueRail", "base");
       check(FoundationIntegrity.checkMounts(fixture, []).items.count(i -> i.subject == "rogue rail mount") == 1,
         "unlisted precision mount on casting is detected");
-      final poses = foundation.solvedPoses(), pose = poses.get("railLeft");
+      final poses = foundation.solvedPoses();
+      final pose = poses.get("railLeft");
       if (pose == null) throw "missing rail insert";
       poses.set("railLeft",
         materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.translation(0, 0, 0.03), pose));
@@ -511,11 +522,11 @@ class HobberPartTests {
       }
       println('${p.designation}: volume_mm3=${shape.volume()}');
     }
-    final assemblies:Array<MachineAssembly> = [new RotaryTable(), new HobSpindle(), new SwivelHead()];
+    final assemblies:Array<MachineAssembly> = [RotaryTable(), HobSpindle(), SwivelHead()];
     for (assembly in assemblies) {
-      final poses = assembly.solvedPoses(),
-        members = assembly.components(),
-        cache = new machinekit.assembly.PosedParts();
+      final poses = assembly.solvedPoses();
+      final members = assembly.components();
+      final cache = machinekit.assembly.PosedParts();
       final housing = members.filter(m -> m.id == "housing")[0];
       function requirePose(id:String):materia.assembly.AssemblyRecord.AssemblyFrame {
         final pose = poses.get(id);
@@ -553,10 +564,11 @@ class HobberPartTests {
       machinekit.cover.WayCoverSection.WayCoverRole.Fixed,
       machinekit.cover.WayCoverSection.WayCoverRole.Moving
     ]) {
-      final original = new machinekit.cover.WayCoverSection(p.row, role,
+      final original = machinekit.cover.WayCoverSection(p.row, role,
         role == machinekit.cover.WayCoverSection.WayCoverRole.Fixed ? p.fixedLevel() : p.movingLevel(), p.width,
         p.height, p.stroke, p.space, p.shape);
-      final made = new HobberZBellowsPart(original.values()), shape = made.geometry();
+      final made = HobberZBellowsPart(original.values());
+      final shape = made.geometry();
       final b = machinekit.assembly.PosedParts.boxOf(shape);
       check(shape.solidCount() == 1, "Z bellows end remains connected after flange trimming");
       check(b.maxY <= p.shape.hostMax + 1e-6, "Z bellows flange stays behind Z saddle");

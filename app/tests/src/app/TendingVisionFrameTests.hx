@@ -15,39 +15,43 @@ import std.bytes.Bytes;
 @:access(processkit.session.MissionPerception)
 class TendingVisionFrameTests {
   public static function run(root:String):Void {
-    var cell = MachineTendingProjectTests.openTendingCell(root, "offset-trays");
+    final cell = MachineTendingProjectTests.openTendingCell(root, "offset-trays");
     defer {
       cell.simulation.dispose();
       cell.session.dispose();
     }
-    var mission = processkit.session.MissionSessionProvider.player(cell.simulation);
+    final mission = processkit.session.MissionSessionProvider.player(cell.simulation);
     if (mission == null) throw "Vision frame fixture lost its mission";
     MachineTendingProjectTests.checkTendingHandlingOrientations(mission);
-    var handling = mission.handling, perception = handling.perception;
+    final handling = mission.handling;
+    final perception = handling.perception;
     if (perception == null) throw "Vision frame fixture lost its perception";
-    var places = [
+    final places = [
       for (step in mission.mission.steps)
         if (step.kind == "place" && step.at != null && step.at.occurrence.startsWith("outfeedTray/"))
         step
     ];
     if (places.length != 4) throw "Vision frame fixture needs four deliveries";
-    var step = places[0], at = step.at, channel = step.tool;
+    final step = places[0];
+    final at = step.at;
+    final channel = step.tool;
     if (at == null || channel == null) throw "Vision frame fixture lost its selected place/tool";
-    var truth = handling.designFrame(at.occurrence);
-    var delta = new AssemblyFrame(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(0.1), Math.cos(0.1));
-    var estimated = AssemblyFrames.compose(delta, truth);
-    var connector = handling.connectorFrame(at);
+    final truth = handling.designFrame(at.occurrence);
+    final delta = AssemblyFrame(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(0.1), Math.cos(0.1));
+    final estimated = AssemblyFrames.compose(delta, truth);
+    final connector = handling.connectorFrame(at);
     perception.registeredPlaces.set(MissionPerception.key(at), AssemblyFrames.compose(estimated, connector));
     handling.heldToolRotations.set(channel, Quat.identity());
     handling.heldToolYaws.remove(channel);
     // A null roll leaves just the registered carrier and the retained grasp rotation.
-    var place:materia.project.SceneArtifact.SceneArtifactMissionStep = {kind: "place", at: at, tool: channel};
-    var orientation = handling.orientation(place, channel);
+    final place:materia.project.SceneArtifact.SceneArtifactMissionStep = {kind: "place", at: at, tool: channel};
+    final orientation = handling.orientation(place, channel);
     if (orientation == null) throw "Gripper placement lost its orientation callback";
-    var actual = orientation(), expected = new Quat(estimated.qx, estimated.qy, estimated.qz, estimated.qw);
+    final actual = orientation();
+    final expected = Quat(estimated.qx, estimated.qy, estimated.qz, estimated.qw);
     ProjectSourceTestSupport.check(actual.angularDistance(expected) < 1e-7,
       "Placement follows registered heading instead of physical truth");
-    var physical = new Quat(truth.qx, truth.qy, truth.qz, truth.qw);
+    final physical = Quat(truth.qx, truth.qy, truth.qz, truth.qw);
     ProjectSourceTestSupport.check(actual.angularDistance(physical) > 0.19,
       "The orientation fixture distinguishes registration from truth");
     perception.registeredPlaces.remove(MissionPerception.key(at));
@@ -55,22 +59,23 @@ class TendingVisionFrameTests {
       "Unregistered placements retain their ordinary carrier heading");
     // Advance the camera clock without running or triggering the mission.
     Present.of(cell.simulation.activeSession()).step();
-    var looks = [for (planned in mission.mission.steps) if (planned.kind == "look"
+    final looks = [for (planned in mission.mission.steps) if (planned.kind == "look"
       && planned.look != null) planned.look];
     if (looks.length == 0) throw "Vision frame fixture needs a look";
     checkFrames(perception, looks[0]);
   }
 
   static function checkFrames(perception:MissionPerception, view:materia.project.SceneArtifact.SceneArtifactLook):Void {
-    var runtime = perception.robot.runtime, snapshot = perception.robot.robot.snapshot();
-    var model = perception.sensor(view.camera).camera;
+    final runtime = perception.robot.runtime;
+    final snapshot = perception.robot.robot.snapshot();
+    final model = perception.sensor(view.camera).camera;
     if (model == null || Int64.compare(snapshot.sourceTimestampNs, Int64.ofInt(0)) <= 0)
       throw "Frame pairing fixture needs camera intrinsics and an advanced clock";
-    var rgb = new CameraImage(model.width, model.height, "rgb8", Bytes.alloc(model.width * model.height * 3));
-    var depth = new CameraImage(model.width, model.height, "depth32f", Bytes.alloc(model.width * model.height * 4));
+    final rgb = CameraImage(model.width, model.height, "rgb8", Bytes.alloc(model.width * model.height * 3));
+    final depth = CameraImage(model.width, model.height, "depth32f", Bytes.alloc(model.width * model.height * 4));
     var sequence = Int64.ofInt(0);
     for (id in [SimulatedCameras.COLOR, SimulatedCameras.DEPTH]) {
-      var prior = perception.latest(view.camera + "/" + id);
+      final prior = perception.latest(view.camera + "/" + id);
       if (prior != null && Int64.compare(prior.sequence, sequence) > 0) sequence = prior.sequence;
     }
     function publish(id:String, number:Int, stamp:Int64):Void
@@ -80,12 +85,12 @@ class TendingVisionFrameTests {
         stamp,
         snapshot.sourceClockId,
         id == SimulatedCameras.COLOR ? rgb : depth);
-    var trigger = perception.trigger;
+    final trigger = perception.trigger;
     perception.trigger = _ -> {};
     try {
-      var look = new LookSkill(perception, view);
+      final look = LookSkill(perception, view);
       look.start();
-      var earlier = Int64.sub(snapshot.sourceTimestampNs, Int64.ofInt(1));
+      final earlier = Int64.sub(snapshot.sourceTimestampNs, Int64.ofInt(1));
       publish(SimulatedCameras.COLOR, 1, earlier);
       publish(SimulatedCameras.DEPTH, 1, earlier);
       look.update(snapshot, 0.01);

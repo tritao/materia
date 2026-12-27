@@ -45,7 +45,8 @@ struct RoofFaceEdgeRef {
   public final end:RoofLocalPoint;
 
   public function length():Float {
-    final du = end.u - start.u, dv = end.v - start.v;
+    final du = end.u - start.u;
+    final dv = end.v - start.v;
     return Math.sqrt(du * du + dv * dv);
   }
 }
@@ -106,8 +107,6 @@ struct RoofFaceOpening {
 
 /** One planar face of a roof with a canonical right-handed local frame, classified edges and openings. */
 class RoofFaceNode {
-  public final roof:Roof;
-  public final index:Int;
   public final id:String;
   public final vertices:Array<Int>;
   public final worldPolygon:Array<Vec3>;
@@ -124,26 +123,27 @@ class RoofFaceNode {
   public final edges:Array<RoofFaceEdgeRef> = [];
   public final openings:Array<RoofFaceOpening> = [];
 
-  public function new(roof:Roof, index:Int, vertices:Array<Int>) {
-    this.roof = roof;
-    this.index = index;
+  public function new(public final roof:Roof, public final index:Int, vertices:Array<Int>) {
     this.id = '${roof.spec.id}/face/$index';
     this.vertices = vertices.copy();
     worldPolygon = [for (vi in vertices) Vec3.fromVertex(roof.surface.vertices[vi])];
-    if (worldPolygon.length < 3) throw new Exception('Roof face $id needs at least three vertices');
+    if (worldPolygon.length < 3) throw Exception('Roof face $id needs at least three vertices');
 
     // Newell normal is robust on convex and concave planar polygons alike.
-    var nx = 0.0, ny = 0.0, nz = 0.0;
+    var nx = 0.0;
+    var ny = 0.0;
+    var nz = 0.0;
     for (i in 0...worldPolygon.length) {
-      final p = worldPolygon[i], q = worldPolygon[(i + 1) % worldPolygon.length];
+      final p = worldPolygon[i];
+      final q = worldPolygon[(i + 1) % worldPolygon.length];
       nx += (p.y - q.y) * (p.z + q.z);
       ny += (p.z - q.z) * (p.x + q.x);
       nz += (p.x - q.x) * (p.y + q.y);
     }
     final mag = Math.sqrt(nx * nx + ny * ny + nz * nz);
-    if (!mag.isFinite() || mag < 1e-9) throw new Exception('Degenerate roof face $id');
+    if (!mag.isFinite() || mag < 1e-9) throw Exception('Degenerate roof face $id');
     final flip = nz < 0 ? -1.0 : 1.0;
-    normal = new Vec3(flip * nx / mag, flip * ny / mag, flip * nz / mag);
+    normal = Vec3(flip * nx / mag, flip * ny / mag, flip * nz / mag);
     area = mag / 2;
 
     final horiz = Math.sqrt(normal.x * normal.x + normal.y * normal.y);
@@ -156,18 +156,21 @@ class RoofFaceNode {
       slope = horiz / normal.z;
       pitchDeg = Math.atan(slope) * 180 / Math.PI;
       // Right-handed frame: x runs horizontally along the eave, y climbs straight up the slope.
-      x = new Vec3(-normal.y / horiz, normal.x / horiz, 0.0);
+      x = Vec3(-normal.y / horiz, normal.x / horiz, 0.0);
       y = normal.cross(x).normalized();
     }
 
     final anchor = worldPolygon[0];
     final rawU:Array<Float> = [];
     final rawV:Array<Float> = [];
-    var minU = Math.POSITIVE_INFINITY, maxU = Math.NEGATIVE_INFINITY;
-    var minV = Math.POSITIVE_INFINITY, maxV = Math.NEGATIVE_INFINITY;
+    var minU = Math.POSITIVE_INFINITY;
+    var maxU = Math.NEGATIVE_INFINITY;
+    var minV = Math.POSITIVE_INFINITY;
+    var maxV = Math.NEGATIVE_INFINITY;
     for (p in worldPolygon) {
       final d = p.subtract(anchor);
-      final u = d.dot(x), v = d.dot(y);
+      final u = d.dot(x);
+      final v = d.dot(y);
       rawU.push(u);
       rawV.push(v);
       minU = Math.min(minU, u);
@@ -186,24 +189,24 @@ class RoofFaceNode {
     origin = cornerOrigin ?? anchor.add(x.scale(minU)).add(y.scale(minV));
     length = maxU - minU;
     width = maxV - minV;
-    localPolygon = [for (i in 0...worldPolygon.length) new RoofLocalPoint(rawU[i] - minU, rawV[i] - minV)];
+    localPolygon = [for (i in 0...worldPolygon.length) RoofLocalPoint(rawU[i] - minU, rawV[i] - minV)];
   }
 
-  public function pose():MemberPose return new MemberPose(origin, x, normal);
+  public function pose():MemberPose return MemberPose(origin, x, normal);
 
   public function point(u:Float, v:Float, w:Float = 0):Vec3
     return origin.add(x.scale(u)).add(y.scale(v)).add(normal.scale(w));
 
   public function toLocal(world:Vec3):Vec3 {
     final d = world.subtract(origin);
-    return new Vec3(d.dot(x), d.dot(y), d.dot(normal));
+    return Vec3(d.dot(x), d.dot(y), d.dot(normal));
   }
 
   /** Intersect a vertical line at plan coordinates (px, py) with this face plane and return face-local (u, v). */
   public function projectPlan(px:Float, py:Float):RoofLocalPoint {
     final pz = origin.z - (normal.x * (px - origin.x) + normal.y * (py - origin.y)) / normal.z;
-    final local = toLocal(new Vec3(px, py, pz));
-    return new RoofLocalPoint(local.x, local.y);
+    final local = toLocal(Vec3(px, py, pz));
+    return RoofLocalPoint(local.x, local.y);
   }
 
   /** Test whether plan coordinates (px, py) lie inside this face's plan polygon. */
@@ -253,17 +256,17 @@ typedef RoofFaceGraph = RoofTopology;
     Provides shared faces, classified edges (Ridge, Hip, Valley, Eave, HighEave, Rake, Seam),
     single-owner edge joints, edit-stable face-local frames, and projected face openings. */
 class RoofTopology {
-  public final roof:Roof;
   public final faces:Array<RoofFaceNode> = [];
   public final edges:Array<RoofJointEdge> = [];
   public final openings:Array<RoofFaceOpening> = [];
 
-  public static function from(roof:Roof):RoofTopology return new RoofTopology(roof);
+  public static function from(roof:Roof):RoofTopology return RoofTopology(roof);
 
   static function edgeKey(a:Int, b:Int):String return a.min(b) + ":" + a.max(b);
 
   static function splitSegment(a:Int, b:Int, vertices:Array<RoofVertex>):Array<Int> {
-    final p = Vec3.fromVertex(vertices[a]), q = Vec3.fromVertex(vertices[b]);
+    final p = Vec3.fromVertex(vertices[a]);
+    final q = Vec3.fromVertex(vertices[b]);
     final dir = q.subtract(p);
     final lenSq = dir.dot(dir);
     if (lenSq < 1e-12) return [a, b];
@@ -302,10 +305,9 @@ class RoofTopology {
     case Perimeter: Seam;
   };
 
-  public function new(roof:Roof) {
-    this.roof = roof;
+  public function new(public final roof:Roof) {
     final surface = roof.surface;
-    for (i in 0...surface.faces.length) faces.push(new RoofFaceNode(roof, i + 1, surface.faces[i]));
+    for (i in 0...surface.faces.length) faces.push(RoofFaceNode(roof, i + 1, surface.faces[i]));
 
     // Index surface edges by undirected vertex pair for O(1) lookup.
     final surfaceEdgeByKey:Map<String, RoofEdge> = [];
@@ -320,10 +322,12 @@ class RoofTopology {
       final ring = faces[i].vertices;
       final faceIndex = i + 1;
       for (j in 0...ring.length) {
-        final a = ring[j], b = ring[(j + 1) % ring.length];
+        final a = ring[j];
+        final b = ring[(j + 1) % ring.length];
         final chain = splitSegment(a, b, surface.vertices);
         for (k in 1...chain.length) {
-          final u = chain[k - 1], v = chain[k];
+          final u = chain[k - 1];
+          final v = chain[k];
           final key = edgeKey(u, v);
           faceSubEdges[i].push({u: u, v: v, key: key});
           final list = incidences.get(key);
@@ -340,7 +344,7 @@ class RoofTopology {
     // Build single-owner joint edges.
     final edgeIndexByKey:Map<String, Int> = [];
     for (key in orderedKeys) {
-      final refs = incidences.get(key) ?? throw new Exception('Missing edge incidences for $key');
+      final refs = incidences.get(key) ?? throw Exception('Missing edge incidences for $key');
       refs.sort((a, b) -> std.Comparison.compare(a.faceIndex, b.faceIndex));
       final primary = refs[0];
       final secondary = refs.length > 1 ? refs[1] : null;
@@ -359,7 +363,7 @@ class RoofTopology {
       }
       final idx = edges.length;
       edgeIndexByKey.set(key, idx);
-      edges.push(new RoofJointEdge(idx, '${roof.spec.id}/edge/${idx + 1}', primary.u, primary.v, p, q,
+      edges.push(RoofJointEdge(idx, '${roof.spec.id}/edge/${idx + 1}', primary.u, primary.v, p, q,
         q.subtract(p).length(), role, primary.faceIndex, secondary?.faceIndex, dihedralDeg));
     }
 
@@ -367,19 +371,19 @@ class RoofTopology {
     for (i in 0...faces.length) {
       final node = faces[i];
       for (sub in faceSubEdges[i]) {
-        final idx = edgeIndexByKey.get(sub.key) ?? throw new Exception('Missing joint edge ${sub.key}');
+        final idx = edgeIndexByKey.get(sub.key) ?? throw Exception('Missing joint edge ${sub.key}');
         final edge = edges[idx];
         final sLocal = node.toLocal(Vec3.fromVertex(surface.vertices[sub.u]));
         final eLocal = node.toLocal(Vec3.fromVertex(surface.vertices[sub.v]));
-        node.edges.push(new RoofFaceEdgeRef(idx, edge.role, edge.isOwner(node.index), edge.otherFace(node.index),
-          new RoofLocalPoint(sLocal.x, sLocal.y), new RoofLocalPoint(eLocal.x, eLocal.y)));
+        node.edges.push(RoofFaceEdgeRef(idx, edge.role, edge.isOwner(node.index), edge.otherFace(node.index),
+          RoofLocalPoint(sLocal.x, sLocal.y), RoofLocalPoint(eLocal.x, eLocal.y)));
       }
     }
 
     // Extract and project openings onto their host roof faces.
     for (cut in roof.openings) {
       final host = faces.find(f -> f.containsPlan(cut.x, cut.y));
-      if (host == null) throw new Exception('Opening #${cut.id} does not lie on any face of roof #${roof.spec.id}');
+      if (host == null) throw Exception('Opening #${cut.id} does not lie on any face of roof #${roof.spec.id}');
       final dormer = roof.spec.dormers.find(d -> d.id == cut.id);
       final kind:RoofOpeningKind = dormer != null ? Dormer
         : roof.spec.skylights.exists(s -> s.id == cut.id) ? Skylight
@@ -387,15 +391,17 @@ class RoofTopology {
       final center = host.projectPlan(cut.x, cut.y);
       final poly = [for (pt in cut.polygon()) host.projectPlan(pt.x, pt.y)];
       final env = [for (pt in cut.envelope()) host.projectPlan(pt.x, pt.y)];
-      var minU = Math.POSITIVE_INFINITY, maxU = Math.NEGATIVE_INFINITY;
-      var minV = Math.POSITIVE_INFINITY, maxV = Math.NEGATIVE_INFINITY;
+      var minU = Math.POSITIVE_INFINITY;
+      var maxU = Math.NEGATIVE_INFINITY;
+      var minV = Math.POSITIVE_INFINITY;
+      var maxV = Math.NEGATIVE_INFINITY;
       for (pt in env) {
         minU = Math.min(minU, pt.u);
         maxU = Math.max(maxU, pt.u);
         minV = Math.min(minV, pt.v);
         maxV = Math.max(maxV, pt.v);
       }
-      final projected = new RoofFaceOpening(cut.id, kind, host.index, cut.round, cut, dormer, center.u, center.v,
+      final projected = RoofFaceOpening(cut.id, kind, host.index, cut.round, cut, dormer, center.u, center.v,
         poly, env, minU, maxU, minV, maxV);
       host.openings.push(projected);
       openings.push(projected);
@@ -404,7 +410,7 @@ class RoofTopology {
 
   public function face(index:Int):RoofFaceNode {
     if (index < 1 || index > faces.length)
-      throw new Exception('Roof face index $index out of bounds for #${roof.spec.id}');
+      throw Exception('Roof face index $index out of bounds for #${roof.spec.id}');
     return faces[index - 1];
   }
 

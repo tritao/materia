@@ -12,7 +12,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Assumed catalogue-class zoned vacuum plenum table. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class VacuumTable extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("width", 1600),
     P.length("length", 2600),
@@ -53,8 +53,8 @@ class VacuumTable extends AssumedCatalogComponent {
     }
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.routing.vacuum-table",
-      inputs(), v -> new VacuumTable(v)).numbered(_ -> "ROUTER-VACUUM-TABLE").procured(_ -> Buy(null, null,
+    return recipe.get(() -> ComponentType("machinekit.routing.vacuum-table",
+      inputs(), v -> VacuumTable(v)).numbered(_ -> "ROUTER-VACUUM-TABLE").procured(_ -> Buy(null, null,
       null)).requiringInputs([
         "width",
         "length",
@@ -72,39 +72,49 @@ class VacuumTable extends AssumedCatalogComponent {
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var width = n("width"), length = n("length"), height = n("height"), wall = n("wall");
-    var w = width / parameterCount("columns"), l = length / parameterCount("rows");
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    final width = n("width");
+    final length = n("length");
+    final height = n("height");
+    final wall = n("wall");
+    final w = width / parameterCount("columns");
+    final l = length / parameterCount("rows");
+    final tools:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
     for (i in 0...zoneCount()) {
-      var f = zoneFrame(i);
+      final f = zoneFrame(i);
       tools.push(b.boxBetween(f.x - w / 2 + wall, f.x + w / 2 - wall, f.y - l / 2 + wall, f.y + l / 2 - wall, wall,
         height - wall));
       labels.push('plenum ${i + 1}');
     }
     if (detail == Preview) {
       for (i in 0...zoneCount()) {
-        var f = zoneFrame(i), gw = n("grooveWidth"), pitch = n("gridPitch"), floor = height - n("grooveDepth");
-        var hx = w / 2 - wall, hy = l / 2 - wall;
-        var nx = ((w - 2 * wall) / pitch).toInt(), ny = ((l - 2 * wall) / pitch).toInt();
+        final f = zoneFrame(i);
+        final gw = n("grooveWidth");
+        final pitch = n("gridPitch");
+        final floor = height - n("grooveDepth");
+        final hx = w / 2 - wall;
+        final hy = l / 2 - wall;
+        final nx = ((w - 2 * wall) / pitch).toInt();
+        final ny = ((l - 2 * wall) / pitch).toInt();
         if (nx + ny > 0) {
-          var islands:Array<cadkit.parametric.Feature> =
+          final islands:Array<cadkit.parametric.Feature> =
             [for (x in between(f.x - hx, f.x + hx, [for (k in 0...nx) f.x + (k - (nx - 1) / 2) * pitch], gw))
             for (y in between(f.y - hy, f.y + hy, [for (k in 0...ny) f.y + (k - (ny - 1) / 2) * pitch], gw))
             b.boxBetween(x.from, x.to, y.from, y.to, floor - 1,
             height + 2)];
-          var pocket = b.boxBetween(f.x - hx, f.x + hx, f.y - hy, f.y + hy, floor, height + 1);
+          final pocket = b.boxBetween(f.x - hx, f.x + hx, f.y - hy, f.y + hy, floor, height + 1);
           tools.push(b.label(islands.length == 0 ? pocket : b.cutAll(pocket, islands,
             [for (k in 0...islands.length) 'island ${k + 1}']),
             'Groove grid ${i + 1}'));
           labels.push('groove grid ${i + 1}');
         }
         // A nominal through-port ties each zone's top grid to its plenum.
-        tools.push(b.cylinderAlong(new cadkit.modeling.Vector(f.x, f.y, 0), cadkit.modeling.Vector.Z(),
+        tools.push(b.cylinderAlong(cadkit.modeling.Vector(f.x, f.y, 0), cadkit.modeling.Vector.Z(),
           n("zonePortDiameter") / 2, -1, height + 1));
         labels.push('port ${i + 1}');
       }
     }
-    var table = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, height), "Table");
+    final table = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, height), "Table");
     return b.label(b.cutAll(table, tools, labels), "Plenums, grooves and ports");
   }
 
@@ -125,12 +135,13 @@ class VacuumTable extends AssumedCatalogComponent {
   /** Separate catalogue parts so the machine's BOM includes every valve. */
   public function zoneValve(index:Int):VacuumZoneValve {
     zoneFrame(index);
-    return new VacuumZoneValve(new ComponentValues().setNumber("bore", n("zonePortDiameter")));
+    return VacuumZoneValve(ComponentValues().setNumber("bore", n("zonePortDiameter")));
   }
   public function zoneCount():Int return parameterCount("columns") * parameterCount("rows");
   public function zoneFrame(index:Int):materia.assembly.AssemblyRecord.AssemblyFrame {
     require(index >= 0 && index < zoneCount(), "zone index outside table");
-    var c = index % parameterCount("columns"), r = (index / parameterCount("columns")).toInt();
+    final c = index % parameterCount("columns");
+    final r = (index / parameterCount("columns")).toInt();
     return F.axial((c + 0.5) * n("width") / parameterCount("columns") - n("width") / 2,
       (r + 0.5) * n("length") / parameterCount("rows") - n("length") / 2,
       n("height"));

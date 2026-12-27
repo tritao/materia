@@ -25,10 +25,6 @@ private typedef BeltAttachment = {
 }
 
 private class BeltDisplay {
-  public final visual:SceneArtifactBeltVisual;
-  public final part:AssemblyPart;
-  public final attachments:Array<BeltAttachment>;
-  public final driver:Int;
   /** The belt's parts on its current route; null until it is first shown. */
   public var parts:Null<TimingBeltParts> = null;
   public var route:Array<BeltWrap> = [];
@@ -36,12 +32,8 @@ private class BeltDisplay {
   /** Attachment centres in the belt frame at the last presentation, by wrap. */
   public final currentX:Array<Float>;
   public final currentY:Array<Float>;
-  public function new(visual:SceneArtifactBeltVisual,
-      part:AssemblyPart, attachments:Array<BeltAttachment>, driver:Int) {
-    this.visual = visual;
-    this.part = part;
-    this.attachments = attachments;
-    this.driver = driver;
+  public function new(public final visual:SceneArtifactBeltVisual,
+      public final part:AssemblyPart, public final attachments:Array<BeltAttachment>, public final driver:Int) {
     currentX = [for (_ in attachments) 0.0];
     currentY = [for (_ in attachments) 0.0];
   }
@@ -49,34 +41,29 @@ private class BeltDisplay {
 
 /** Shows each belt running from its own physical attachments and driver, as rigid parts rebuilt only for a new route. */
 class BeltVisuals {
-  final project:ProjectDocumentSession;
-  final robot:AssemblyRobot;
   final displays:Array<BeltDisplay> = [];
-  final simulation:robotkit.simulation.Simulation;
   final driverPositions:Array<Float>;
   final scale:Float;
   // Display-only tolerance in millimetres, well below a pixel; physics retains its full precision.
   static inline final DISPLAY_TOLERANCE:Float = 0.01;
   public private(set) var updates:Int = 0;
 
-  public function new(project:ProjectDocumentSession,
-      robot:AssemblyRobot,
-      simulation:robotkit.simulation.Simulation,
+  public function new(final project:ProjectDocumentSession,
+      final robot:AssemblyRobot,
+      final simulation:robotkit.simulation.Simulation,
       belts:Array<SceneArtifactBeltVisual>) {
-    this.project = project;
-    this.robot = robot;
-    this.simulation = simulation;
     driverPositions = [for (_ in 0...robot.model.joints.length) 0.0];
-    var definition = project.projectAssemblyDefinition, physical = project.projectPhysical;
+    var definition = project.projectAssemblyDefinition;
+    final physical = project.projectPhysical;
     if (definition == null || physical == null) throw "Belt visuals need a physical assembly";
     definition = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
     scale = physical.metresPerUnit;
     for (visual in belts) {
-      var attachments:Array<BeltAttachment> = [];
+      final attachments:Array<BeltAttachment> = [];
       for (wrap in visual.wraps) {
-        var occurrence = [for (value in definition.occurrences) if (value.id == wrap.occurrence) value][0];
-        var component = [for (value in definition.definitions) if (value.id == occurrence.definition) value][0];
-        var connector = [for (value in component.connectors) if (value.name == wrap.connector) value][0];
+        final occurrence = [for (value in definition.occurrences) if (value.id == wrap.occurrence) value][0];
+        final component = [for (value in definition.definitions) if (value.id == occurrence.definition) value][0];
+        final connector = [for (value in component.connectors) if (value.name == wrap.connector) value][0];
         attachments.push({
           part: robot.part(project.assemblySceneId(wrap.occurrence)),
           x: connector.frame.x * scale,
@@ -84,8 +71,9 @@ class BeltVisuals {
           z: connector.frame.z * scale
         });
       }
-      var driver = [for (i in 0...robot.model.joints.length) if (robot.model.joints[i].id == visual.driverJoint) i][0];
-      displays.push(new BeltDisplay(visual, robot.part(project.assemblySceneId(visual.occurrence)), attachments,
+      final driver =
+        [for (i in 0...robot.model.joints.length) if (robot.model.joints[i].id == visual.driverJoint) i][0];
+      displays.push(BeltDisplay(visual, robot.part(project.assemblySceneId(visual.occurrence)), attachments,
         driver));
     }
   }
@@ -99,9 +87,9 @@ class BeltVisuals {
   }
 
   function frame(part:AssemblyPart, poses:Null<SimulationPresentationSnapshot>):AssemblyFrame {
-    var link = poses?.linkPose(part.robotIndex, part.linkIndex);
+    final link = poses?.linkPose(part.robotIndex, part.linkIndex);
     if (link == null) {
-      var pose = simulation.linkPose(part.robotIndex, part.linkIndex);
+      final pose = simulation.linkPose(part.robotIndex, part.linkIndex);
       return AssemblyRobot.composeFrame(pose.position, pose.rotation, part.offset);
     }
     return AssemblyRobot.composeFrame(link.position, link.rotation, part.offset);
@@ -111,36 +99,37 @@ class BeltVisuals {
     // Belt phase needs only joint positions. A full robot snapshot would also copy sensors just
     // before the presentation path captures those same sensor streams for the world view.
     robot.runtime.copyJointPositionsInto(driverPositions);
-    var moved:Map<String, Map<Int, Transform>> = new Map();
+    final moved:Map<String, Map<Int, Transform>> = Map();
     var count = 0;
     for (display in displays) {
-      var visual = display.visual;
-      var inverseFrame = AssemblyFrames.inverse(frame(display.part, poses));
+      final visual = display.visual;
+      final inverseFrame = AssemblyFrames.inverse(frame(display.part, poses));
       var routeChanged = display.parts == null;
       for (i in 0...display.attachments.length) {
-        var attachment = display.attachments[i];
+        final attachment = display.attachments[i];
         // The pulley centre in the belt's own frame, in display units.
-        var connector = AssemblyFrames.translation(attachment.x, attachment.y, attachment.z);
-        var local = AssemblyFrames.compose(inverseFrame,
+        final connector = AssemblyFrames.translation(attachment.x, attachment.y, attachment.z);
+        final local = AssemblyFrames.compose(inverseFrame,
           AssemblyFrames.compose(frame(attachment.part, poses), connector));
-        var x = display.currentX[i] = local.x / scale;
-        var y = display.currentY[i] = local.y / scale;
+        final x = display.currentX[i] = local.x / scale;
+        final y = display.currentY[i] = local.y / scale;
         if (display.parts != null && (Math.abs(x - display.route[i].x) > DISPLAY_TOLERANCE
           || Math.abs(y - display.route[i].y) > DISPLAY_TOLERANCE)) {
           routeChanged = true;
         }
       }
-      var side = visual.wraps[visual.driverWrap].side;
+      final side = visual.wraps[visual.driverWrap].side;
       var phase = driverPositions[display.driver] * visual.wraps[visual.driverWrap].radius * side * visual.driverSign;
       phase -= visual.pitch * Math.floor(phase / visual.pitch);
-      var phaseDelta = Math.abs(phase - display.phase);
+      final phaseDelta = Math.abs(phase - display.phase);
       if (!routeChanged && Math.min(phaseDelta, visual.pitch - phaseDelta) <= DISPLAY_TOLERANCE) continue;
-      var id = project.assemblySceneId(visual.occurrence), parts = display.parts;
+      final id = project.assemblySceneId(visual.occurrence);
+      var parts = display.parts;
       try {
         if (routeChanged || parts == null) {
           display.parts = null;
           parts = route(display, side);
-          var meshes:Map<Int, GeometryData> = new Map();
+          final meshes:Map<Int, GeometryData> = Map();
           for (index in 0...parts.meshes.length) meshes.set(index, geometry(parts.meshes[index]));
           project.scene.setRuntimeGeometryParts(id, parts.meshes.length, meshes);
           display.parts = parts;
@@ -171,20 +160,21 @@ class BeltVisuals {
 
   /** The belt's parts for where its attachments are now. */
   function route(display:BeltDisplay, side:Int):TimingBeltParts {
-    var visual = display.visual, wraps:Array<BeltWrap> = [];
+    final visual = display.visual;
+    final wraps:Array<BeltWrap> = [];
     for (i in 0...display.attachments.length) {
-      var wrap = visual.wraps[i];
-      wraps.push(new BeltWrap(display.currentX[i], display.currentY[i], wrap.radius, wrap.side));
+      final wrap = visual.wraps[i];
+      wraps.push(BeltWrap(display.currentX[i], display.currentY[i], wrap.radius, wrap.side));
     }
-    var belt = new TimingBelt(machinekit.transmission.TimingBeltProfile.Custom("CUSTOM", visual.pitch, 0.0),
+    final belt = TimingBelt(machinekit.transmission.TimingBeltProfile.Custom("CUSTOM", visual.pitch, 0.0),
       visual.width,
       wraps);
     display.route = wraps;
-    return new TimingBeltParts(belt, side, visual.thickness, scale);
+    return TimingBeltParts(belt, side, visual.thickness, scale);
   }
 
   static function geometry(mesh:BeltPartMesh):GeometryData {
-    var result = new GeometryData();
+    final result = GeometryData();
     result.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, mesh.positions, mesh.vertexCount,
       12);
     result.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, mesh.normals, mesh.vertexCount, 12);

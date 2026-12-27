@@ -7,7 +7,7 @@
     {
      "name": "AxisTarget",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/AxisTarget.hx",
+     "file": "robotics/motionkit/src/motionkit/AxisTarget.hx",
      "doc": "A machine-coordinate target for one logical motion axis.",
      "fields": [
       {
@@ -32,7 +32,7 @@
     {
      "name": "Feed",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/Feed.hx",
+     "file": "robotics/motionkit/src/motionkit/Feed.hx",
      "doc": "A feed rate expressed in MotionKit's SI metres-per-second units.",
      "fields": [
       {
@@ -63,9 +63,15 @@
     {
      "name": "MotionOptions",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/MotionOptions.hx",
+     "file": "robotics/motionkit/src/motionkit/MotionOptions.hx",
      "doc": "Per-command limits. Zero means use the compiled machine limit. A `planned`\njoint move goes around obstacles: the compiler's motion planner finds its\npath (COLLISION.md CL7).",
      "fields": [
+      {
+       "name": "planned",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
       {
        "name": "maxVelocity",
        "kind": "var",
@@ -85,12 +91,6 @@
        "final": true
       },
       {
-       "name": "planned",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(maxVelocity:Float = 0.0, maxAcceleration:Float = 0.0, maxJerk:Float = 0.0, planned:Bool = false)"
@@ -100,7 +100,7 @@
     {
      "name": "Pose",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/Pose.hx",
+     "file": "robotics/motionkit/src/motionkit/Pose.hx",
      "doc": "Root-package convenience constructors for Cartesian motion targets.",
      "fields": [
       {
@@ -119,7 +119,7 @@
     {
      "name": "MotionAxis",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/axis/MotionAxis.hx",
+     "file": "robotics/motionkit/src/motionkit/axis/MotionAxis.hx",
      "doc": "Runtime-resolved logical axis over one or more RobotKit joints.",
      "fields": [
       {
@@ -211,43 +211,13 @@
     {
      "name": "MotionAxisBlueprint",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/axis/MotionAxisBlueprint.hx",
+     "file": "robotics/motionkit/src/motionkit/axis/MotionAxisBlueprint.hx",
      "doc": "Stable logical-axis mapping authored separately from runtime joint indices.\nMultiple joint IDs are supported so dual-motor axes do not need a different\npublic MotionSystem API later.",
      "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
       {
        "name": "jointIds",
        "kind": "var",
        "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "lowerLimit",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "upperLimit",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxVelocity",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxAcceleration",
-       "kind": "var",
-       "signature": ":Float",
        "final": true
       },
       {
@@ -276,6 +246,36 @@
        "doc": "Explicit task-to-joint maps override model transmissions; deprecated."
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lowerLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "upperLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxVelocity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxAcceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(id:String, jointIds:Array<String>, lowerLimit:Float, upperLimit:Float, maxVelocity:Float = 0.0, maxAcceleration:Float = 0.0, ?homePosition:Float, ?jointScales:Array<Float>, ?jointOffsets:Array<Float>)"
@@ -290,7 +290,7 @@
     {
      "name": "ChannelDeclaration",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/event/ChannelDeclaration.hx",
+     "file": "robotics/motionkit/src/motionkit/event/ChannelDeclaration.hx",
      "doc": "Deployment declaration for one process-output channel and its safe value.",
      "fields": [
       {
@@ -321,7 +321,7 @@
     {
      "name": "ChannelKind",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/event/ChannelKind.hx",
+     "file": "robotics/motionkit/src/motionkit/event/ChannelKind.hx",
      "doc": "Value kind accepted by a declared process channel.",
      "fields": [
       {
@@ -344,7 +344,7 @@
     {
      "name": "EventValue",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/event/EventValue.hx",
+     "file": "robotics/motionkit/src/motionkit/event/EventValue.hx",
      "doc": "Typed process output carried by a path or timed event.",
      "fields": [
       {
@@ -367,7 +367,7 @@
     {
      "name": "EventValueTools",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/event/EventValueTools.hx",
+     "file": "robotics/motionkit/src/motionkit/event/EventValueTools.hx",
      "doc": "Shared validation for event values at immutable container boundaries.",
      "fields": [
       {
@@ -387,7 +387,7 @@
     {
      "name": "HoldPolicy",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/event/HoldPolicy.hx",
+     "file": "robotics/motionkit/src/motionkit/event/HoldPolicy.hx",
      "doc": "Output behavior while the trajectory clock is held.",
      "fields": [
       {
@@ -410,9 +410,15 @@
     {
      "name": "PathEvent",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/event/PathEvent.hx",
+     "file": "robotics/motionkit/src/motionkit/event/PathEvent.hx",
      "doc": "Immutable process event attached to authored path progress.",
      "fields": [
+      {
+       "name": "holdPolicy",
+       "kind": "var",
+       "signature": ":HoldPolicy",
+       "final": true
+      },
       {
        "name": "distance",
        "kind": "var",
@@ -438,12 +444,6 @@
        "final": true
       },
       {
-       "name": "holdPolicy",
-       "kind": "var",
-       "signature": ":HoldPolicy",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(distance:Float, channel:String, value:EventValue, leadSeconds:Float = 0.0, ?holdPolicy:HoldPolicy)"
@@ -453,9 +453,15 @@
     {
      "name": "TimedEvent",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/event/TimedEvent.hx",
+     "file": "robotics/motionkit/src/motionkit/event/TimedEvent.hx",
      "doc": "Immutable process event lowered onto the trajectory clock.",
      "fields": [
+      {
+       "name": "holdPolicy",
+       "kind": "var",
+       "signature": ":HoldPolicy",
+       "final": true
+      },
       {
        "name": "timeNs",
        "kind": "var",
@@ -475,12 +481,6 @@
        "final": true
       },
       {
-       "name": "holdPolicy",
-       "kind": "var",
-       "signature": ":HoldPolicy",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(timeNs:std.Int64, channel:String, value:EventValue, ?holdPolicy:HoldPolicy)"
@@ -495,7 +495,7 @@
     {
      "name": "AffineCoordinates",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/AffineJointMap.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/AffineJointMap.hx",
      "doc": "The path coordinates an `AffineJointMap` is over.",
      "fields": [
       {
@@ -515,7 +515,7 @@
     {
      "name": "AffineJointMap",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/AffineJointMap.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/AffineJointMap.hx",
      "doc": "What a solver declares when its joint positions are an exact affine function of the path's coordinates (a Cartesian,\nCoreXY or gantry machine's tool position; a hot-wire cutter's two stations' points):\n`joint[j] = offsets[j] + sum over c of columns[c][j] * coordinate[c]`, with no tolerance of its own. For tool-point\nmaps, the forward witness states tool position as an affine function of every joint vector, including independently\nrounded follower rows, supplying the units and conditioning of a Cartesian lowering budget. Joints the position does\nnot move (an extruder driven by path distance, the motor behind it) have zero columns.",
      "fields": [
       {
@@ -585,7 +585,7 @@
     {
      "name": "IkTolerance",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/IkTolerance.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/IkTolerance.hx",
      "doc": "Accuracy and deterministic numerical-solver policy for one IK request.",
      "fields": [
       {
@@ -628,7 +628,7 @@
     {
      "name": "KinematicsSolver",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/KinematicsSolver.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/KinematicsSolver.hx",
      "doc": "Transport-neutral forward, inverse, differential and path kinematics contract.",
      "fields": [
       {
@@ -680,7 +680,7 @@
     {
      "name": "PathDriveLimits",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/PathDriveLimits.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/PathDriveLimits.hx",
      "doc": "Planned process speed on each outgoing sample span, and physical drive\nacceleration limits. A fixed process feed is a shape constraint; an air\nfeed is a cap and may be lowered by its physical time law.",
      "fields": [
       {
@@ -717,31 +717,13 @@
     {
      "name": "PathRequest",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/PathRequest.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/PathRequest.hx",
      "doc": "What `KinematicsSolver.solvePath` is asked for: one joint configuration\nper sample of a Cartesian path (`poses` at `distances`), starting at\n`startQ`, no joint moving more than `maxJump` between neighbouring\nsamples. A search weighs each joint's motion by `1 / velocity` (its speed\nlimit) and keeps at most `maxCandidates` configurations per sample.",
      "fields": [
-      {
-       "name": "distances",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "poses",
-       "kind": "var",
-       "signature": ":Array<Transform3>",
-       "final": true
-      },
       {
        "name": "startQ",
        "kind": "var",
        "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "tolerance",
-       "kind": "var",
-       "signature": ":IkTolerance",
        "final": true
       },
       {
@@ -757,12 +739,6 @@
        "final": true
       },
       {
-       "name": "maxCandidates",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "drives",
        "kind": "var",
        "signature": ":Null<PathDriveLimits>",
@@ -774,6 +750,30 @@
        "signature": ":Array<OrientationPolicy>",
        "final": true,
        "doc": "One hard orientation policy per sample."
+      },
+      {
+       "name": "distances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Array<Transform3>",
+       "final": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":IkTolerance",
+       "final": true
+      },
+      {
+       "name": "maxCandidates",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "new",
@@ -791,19 +791,19 @@
     {
      "name": "PathSolution",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/PathSolution.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/PathSolution.hx",
      "doc": "A solved path: one configuration per sample (null where unreachable), and for a redundant solver\nhow its redundancy changes along it, d(values)/ds per sample in the order of the solver's\nredundancy values (a 7-axis arm's swivel), exact from the curve the resolver chose rather than\ndifferenced from the solved samples; null when the solver has no redundancy or the route has no\nsuch curve.",
      "fields": [
-      {
-       "name": "configurations",
-       "kind": "var",
-       "signature": ":Array<Null<Array<Float>>>",
-       "final": true
-      },
       {
        "name": "redundancyRates",
        "kind": "var",
        "signature": ":Null<Array<Array<Float>>>",
+       "final": true
+      },
+      {
+       "name": "configurations",
+       "kind": "var",
+       "signature": ":Array<Null<Array<Float>>>",
        "final": true
       },
       {
@@ -816,7 +816,7 @@
     {
      "name": "RedundantPathSolver",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/RedundantPathSolver.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/RedundantPathSolver.hx",
      "extends": [
       "KinematicsSolver"
      ],
@@ -832,7 +832,7 @@
     {
      "name": "RuledKinematics",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/RuledKinematics.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/RuledKinematics.hx",
      "extends": [
       "KinematicsSolver"
      ],
@@ -859,9 +859,16 @@
     {
      "name": "SixAxisConfiguration",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/SixAxisConfiguration.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/SixAxisConfiguration.hx",
      "doc": "Geometric configuration and physical joint turn counts.\nEAIK's normalized geometric bits: shoulder 2, elbow 1, wrist 4.\nLabels are derived from compiled geometry, independently of solution order.",
      "fields": [
+      {
+       "name": "turns",
+       "kind": "var",
+       "signature": ":Null<Array<Int>>",
+       "final": true,
+       "doc": "Null on a geometric-only pin; six values on every labelled IK result."
+      },
       {
        "name": "shoulder",
        "kind": "var",
@@ -879,13 +886,6 @@
        "kind": "var",
        "signature": ":String",
        "final": true
-      },
-      {
-       "name": "turns",
-       "kind": "var",
-       "signature": ":Null<Array<Int>>",
-       "final": true,
-       "doc": "Null on a geometric-only pin; six values on every labelled IK result."
       },
       {
        "name": "new",
@@ -913,7 +913,7 @@
     {
      "name": "Twist6",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/Twist6.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/Twist6.hx",
      "doc": "Immutable linear and angular tool velocity in one reference frame.",
      "fields": [
       {
@@ -967,7 +967,7 @@
     {
      "name": "WireKinematics",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/WireKinematics.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/WireKinematics.hx",
      "implements": [
       "RuledKinematics"
      ],
@@ -1116,7 +1116,7 @@
     {
      "name": "WireSetKinematics",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/WireSetKinematics.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/WireSetKinematics.hx",
      "implements": [
       "RuledKinematics"
      ],
@@ -1209,7 +1209,7 @@
     {
      "name": "WireTower",
      "kind": "typedef",
-     "file": "robotics/motionkit/haxe/motionkit/kinematics/WireKinematics.hx",
+     "file": "robotics/motionkit/src/motionkit/kinematics/WireKinematics.hx",
      "fields": [
       {
        "name": "plane",
@@ -1237,7 +1237,7 @@
     {
      "name": "QuinticPolynomial",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/math/QuinticPolynomial.hx",
+     "file": "robotics/motionkit/src/motionkit/math/QuinticPolynomial.hx",
      "doc": "Shared normalized quintics and Bernstein controls for path interpolation and geometric bounds.",
      "fields": [
       {
@@ -1307,7 +1307,7 @@
     {
      "name": "ArcSegment",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/ArcSegment.hx",
+     "file": "robotics/motionkit/src/motionkit/path/ArcSegment.hx",
      "implements": [
       "PathPrimitive"
      ],
@@ -1315,6 +1315,18 @@
      "fields": [
       {
        "name": "center",
+       "kind": "var",
+       "signature": ":PathPoint",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":PathPoint",
+       "final": true
+      },
+      {
+       "name": "end",
        "kind": "var",
        "signature": ":PathPoint",
        "final": true
@@ -1335,18 +1347,6 @@
        "name": "sweepAngle",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":PathPoint",
-       "final": true
-      },
-      {
-       "name": "end",
-       "kind": "var",
-       "signature": ":PathPoint",
        "final": true
       },
       {
@@ -1386,7 +1386,7 @@
     {
      "name": "BlendContinuity",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/path/BlendContinuity.hx",
+     "file": "robotics/motionkit/src/motionkit/path/BlendContinuity.hx",
      "doc": "Geometric continuity required at a moving process-path junction.",
      "fields": [
       {
@@ -1406,14 +1406,8 @@
     {
      "name": "BlendedGeometry",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/CornerBlender.hx",
+     "file": "robotics/motionkit/src/motionkit/path/CornerBlender.hx",
      "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":GeometricPath",
-       "final": true
-      },
       {
        "name": "diagnostics",
        "kind": "var",
@@ -1448,6 +1442,12 @@
        "final": true
       },
       {
+       "name": "path",
+       "kind": "var",
+       "signature": ":GeometricPath",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(path:GeometricPath, diagnostics:Array<String>, sourcePrimitiveIndices:Array<Int>, diagnosticCorners:Array<Int>, startTrims:Array<Float>, endTrims:Array<Float>)"
@@ -1457,7 +1457,7 @@
     {
      "name": "CircularPlane",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/path/CircularPlane.hx",
+     "file": "robotics/motionkit/src/motionkit/path/CircularPlane.hx",
      "doc": "Ordered plane axes followed by the axial direction.",
      "fields": [
       {
@@ -1480,22 +1480,28 @@
     {
      "name": "CircularSegment",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/CircularSegment.hx",
+     "file": "robotics/motionkit/src/motionkit/path/CircularSegment.hx",
      "implements": [
       "PathPrimitive"
      ],
      "doc": "Circle in a principal plane, optionally rising along its normal axis.",
      "fields": [
       {
-       "name": "center",
+       "name": "start",
        "kind": "var",
        "signature": ":PathPoint",
        "final": true
       },
       {
-       "name": "plane",
+       "name": "end",
        "kind": "var",
-       "signature": ":CircularPlane",
+       "signature": ":PathPoint",
+       "final": true
+      },
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":PathPoint",
        "final": true
       },
       {
@@ -1517,21 +1523,15 @@
        "final": true
       },
       {
+       "name": "plane",
+       "kind": "var",
+       "signature": ":CircularPlane",
+       "final": true
+      },
+      {
        "name": "axialRise",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":PathPoint",
-       "final": true
-      },
-      {
-       "name": "end",
-       "kind": "var",
-       "signature": ":PathPoint",
        "final": true
       },
       {
@@ -1583,7 +1583,7 @@
     {
      "name": "CornerBlender",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/CornerBlender.hx",
+     "file": "robotics/motionkit/src/motionkit/path/CornerBlender.hx",
      "doc": "Planar blends with the continuity required by the timing law, bounded by authored deviation.",
      "fields": [
       {
@@ -1627,7 +1627,7 @@
     {
      "name": "Direction3",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/Direction3.hx",
+     "file": "robotics/motionkit/src/motionkit/path/Direction3.hx",
      "implements": [
       "Equatable"
      ],
@@ -1672,7 +1672,7 @@
     {
      "name": "DistanceDrive",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/DistanceDrive.hx",
+     "file": "robotics/motionkit/src/motionkit/path/DistanceDrive.hx",
      "doc": "A joint driven by distance along a path rather than by the pose: an extruder's gear turning so much per metre of\nbead. Between nominal intervals the rate is not a step but a ramp, so the joint's velocity stays continuous and its\nacceleration finite, and the ramps are shaped so that the filament fed over every run equals the nominal feed\nexactly:\n- a run that begins at rest (after a travel, or at the start of its plan) climbs 0 -> 1.5 rate -> rate over two ramp\nlengths (area 2 rate ramp, as the step it replaces);\n- a run that ends does the same backwards;\n- a change of rate in the middle of a run is a linear ramp centred on the change.\nThe profile is piecewise linear in the rate, so the joint's position is piecewise quadratic between the stations\nand a quintic Hermite fit through the stations is exact. Timing sees the joint's speed and acceleration limits\nlike any other joint's.",
      "fields": [
       {
@@ -1690,17 +1690,17 @@
        "doc": "The nominal intervals, in order, rebased so that the path starts at 0."
       },
       {
-       "name": "pathLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "ramp",
        "kind": "var",
        "signature": ":Float",
        "final": true,
        "doc": "The ramp length the profile aims for, metres."
+      },
+      {
+       "name": "pathLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "new",
@@ -1754,7 +1754,7 @@
     {
      "name": "DriveInterval",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/DistanceDrive.hx",
+     "file": "robotics/motionkit/src/motionkit/path/DistanceDrive.hx",
      "doc": "A stretch of a path along which the driven joint turns at a nominal rate per metre of path.",
      "fields": [
       {
@@ -1786,7 +1786,7 @@
     {
      "name": "FixedWeaveFrame",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/FixedWeaveFrame.hx",
+     "file": "robotics/motionkit/src/motionkit/path/FixedWeaveFrame.hx",
      "implements": [
       "WeaveFrame"
      ],
@@ -1806,7 +1806,7 @@
     {
      "name": "GeometricPath",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/GeometricPath.hx",
+     "file": "robotics/motionkit/src/motionkit/path/GeometricPath.hx",
      "implements": [
       "MotionPath"
      ],
@@ -1863,7 +1863,7 @@
     {
      "name": "HermitePositionBound",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/HermitePositionBound.hx",
+     "file": "robotics/motionkit/src/motionkit/path/HermitePositionBound.hx",
      "doc": "Endpoint interpolation error plus a continuous remainder supplied by the primitive's exact geometry.",
      "fields": [
       {
@@ -1884,7 +1884,7 @@
     {
      "name": "LineSegment",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/LineSegment.hx",
+     "file": "robotics/motionkit/src/motionkit/path/LineSegment.hx",
      "implements": [
       "PathPrimitive"
      ],
@@ -1945,7 +1945,7 @@
     {
      "name": "NativeJointPath",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/NativeJointPath.hx",
+     "file": "robotics/motionkit/src/motionkit/path/NativeJointPath.hx",
      "implements": [
       "Disposable"
      ],
@@ -2002,7 +2002,7 @@
     {
      "name": "OrientationPolicy",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/path/OrientationPolicy.hx",
+     "file": "robotics/motionkit/src/motionkit/path/OrientationPolicy.hx",
      "implements": [
       "Equatable"
      ],
@@ -2039,7 +2039,7 @@
     {
      "name": "PathPoint",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PathPoint.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PathPoint.hx",
      "implements": [
       "Hashable"
      ],
@@ -2083,7 +2083,7 @@
     {
      "name": "PathPrimitive",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/path/PathPrimitive.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PathPrimitive.hx",
      "doc": "Geometric path primitive parameterized by travelled arc length.",
      "fields": [
       {
@@ -2118,7 +2118,7 @@
     {
      "name": "PathPrimitiveKind",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/path/PathPrimitiveKind.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PathPrimitiveKind.hx",
      "doc": "Stable type dispatch for primitives stored through PathPrimitive.",
      "fields": [
       {
@@ -2146,7 +2146,7 @@
     {
      "name": "PathTimeLaw",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PathTimeLaw.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PathTimeLaw.hx",
      "implements": [
       "Disposable"
      ],
@@ -2225,7 +2225,7 @@
     {
      "name": "PathTimeStage",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PathTimeLaw.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PathTimeLaw.hx",
      "doc": "One distance Taylor polynomial, with derivatives at its start in seconds.",
      "fields": [
       {
@@ -2286,13 +2286,19 @@
     {
      "name": "PoseArc",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PoseArc.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PoseArc.hx",
      "implements": [
       "PosePrimitive",
       "PosePositionBound"
      ],
      "doc": "Circular TCP arc through three non-collinear points in three dimensions.",
      "fields": [
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "start",
        "kind": "var",
@@ -2319,12 +2325,6 @@
       },
       {
        "name": "feed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "radius",
        "kind": "var",
        "signature": ":Float",
        "final": true
@@ -2380,7 +2380,7 @@
     {
      "name": "PoseDerivatives",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PoseDerivatives.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PoseDerivatives.hx",
      "doc": "First and second derivatives of a pose with respect to path distance, in the\nbase frame: linear in m/m and 1/m, angular in rad/m and rad/m².",
      "fields": [
       {
@@ -2431,13 +2431,19 @@
     {
      "name": "PoseGeometry",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PoseGeometry.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PoseGeometry.hx",
      "implements": [
       "PosePrimitive",
       "PosePositionBound"
      ],
      "doc": "Fixed-orientation pose path retaining its exact typed geometry.",
      "fields": [
+      {
+       "name": "orientation",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
       {
        "name": "geometry",
        "kind": "var",
@@ -2460,12 +2466,6 @@
        "name": "orientationTolerance",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "orientation",
-       "kind": "var",
-       "signature": ":Transform3",
        "final": true
       },
       {
@@ -2519,7 +2519,7 @@
     {
      "name": "PoseLine",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PoseLine.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PoseLine.hx",
      "implements": [
       "PosePrimitive",
       "PosePositionBound"
@@ -2607,7 +2607,7 @@
     {
      "name": "PoseMath",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PoseMath.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PoseMath.hx",
      "fields": [
       {
        "name": "distance",
@@ -2639,18 +2639,12 @@
     {
      "name": "PosePath",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PosePath.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PosePath.hx",
      "implements": [
       "MotionPath"
      ],
      "doc": "Ordered path in one explicit frame, measured in metres of path progress.",
      "fields": [
-      {
-       "name": "frameId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
       {
        "name": "primitives",
        "kind": "var",
@@ -2685,6 +2679,12 @@
        "kind": "var",
        "signature": "(default, null):Null<DistanceDrive>",
        "doc": "A joint driven by distance along the path (an extruder), if any."
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "new",
@@ -2760,7 +2760,7 @@
     {
      "name": "PosePositionBound",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/path/PosePositionBound.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PosePositionBound.hx",
      "doc": "Optional continuous position bound for a Cartesian quintic interpolating part of this primitive.\nControls are three rows of six Bernstein ordinates on [from,to]. Infinity means no proof.",
      "fields": [
       {
@@ -2773,7 +2773,7 @@
     {
      "name": "PosePrimitive",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/path/PosePrimitive.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PosePrimitive.hx",
      "fields": [
       {
        "name": "length",
@@ -2816,7 +2816,7 @@
     {
      "name": "PoseSampling",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PoseSampling.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PoseSampling.hx",
      "doc": "Shared authored grid density for selection and retained execution.",
      "fields": [
       {
@@ -2831,7 +2831,7 @@
     {
      "name": "PoseSlice",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PoseSlice.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PoseSlice.hx",
      "implements": [
       "PosePrimitive",
       "PosePositionBound"
@@ -2907,7 +2907,7 @@
     {
      "name": "PoseWaypoint",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PoseWaypoint.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PoseWaypoint.hx",
      "doc": "Authored pose and maximum Cartesian and angular error, in metres and radians.",
      "fields": [
       {
@@ -2938,7 +2938,7 @@
     {
      "name": "PoseWeave",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/PoseWeave.hx",
+     "file": "robotics/motionkit/src/motionkit/path/PoseWeave.hx",
      "implements": [
       "PosePrimitive"
      ],
@@ -3038,7 +3038,7 @@
     {
      "name": "QuinticBlend",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/QuinticBlend.hx",
+     "file": "robotics/motionkit/src/motionkit/path/QuinticBlend.hx",
      "implements": [
       "PathPrimitive"
      ],
@@ -3111,7 +3111,7 @@
     {
      "name": "RuledPathPrimitive",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/path/RuledPathPrimitive.hx",
+     "file": "robotics/motionkit/src/motionkit/path/RuledPathPrimitive.hx",
      "extends": [
       "PosePrimitive"
      ],
@@ -3149,7 +3149,7 @@
     {
      "name": "WeaveDirection",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/WeaveDirection.hx",
+     "file": "robotics/motionkit/src/motionkit/path/WeaveDirection.hx",
      "doc": "Lateral material-frame axis and its seam-distance derivatives, in the base frame.",
      "fields": [
       {
@@ -3180,7 +3180,7 @@
     {
      "name": "WeaveFrame",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/path/WeaveFrame.hx",
+     "file": "robotics/motionkit/src/motionkit/path/WeaveFrame.hx",
      "doc": "Material frame independent of the torch's orientation and roll.",
      "fields": [
       {
@@ -3193,7 +3193,7 @@
     {
      "name": "WeavePath",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/WeavePath.hx",
+     "file": "robotics/motionkit/src/motionkit/path/WeavePath.hx",
      "doc": "Add a lateral weave without changing authored length, feed or event distances.",
      "fields": [
       {
@@ -3207,7 +3207,7 @@
     {
      "name": "WeavePattern",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/path/WeavePattern.hx",
+     "file": "robotics/motionkit/src/motionkit/path/WeavePattern.hx",
      "fields": [
       {
        "name": "Sine",
@@ -3230,21 +3230,9 @@
     {
      "name": "WeaveProfile",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/WeaveProfile.hx",
+     "file": "robotics/motionkit/src/motionkit/path/WeaveProfile.hx",
      "doc": "A spatial weave; edge holds consume forward progress, leaving frequency unchanged.",
      "fields": [
-      {
-       "name": "pattern",
-       "kind": "var",
-       "signature": ":WeavePattern",
-       "final": true
-      },
-      {
-       "name": "amplitude",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
       {
        "name": "period",
        "kind": "var",
@@ -3253,6 +3241,18 @@
       },
       {
        "name": "hold",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pattern",
+       "kind": "var",
+       "signature": ":WeavePattern",
+       "final": true
+      },
+      {
+       "name": "amplitude",
        "kind": "var",
        "signature": ":Float",
        "final": true
@@ -3292,7 +3292,7 @@
     {
      "name": "WeaveSample",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/path/WeaveSample.hx",
+     "file": "robotics/motionkit/src/motionkit/path/WeaveSample.hx",
      "doc": "Offset and exact first/second derivatives with respect to seam progress.",
      "fields": [
       {
@@ -3328,7 +3328,7 @@
     {
      "name": "AffinePathTiming",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/AffinePathTiming.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/AffinePathTiming.hx",
      "implements": [
       "StreamingPathTimingBackend"
      ],
@@ -3374,21 +3374,21 @@
     {
      "name": "BindingConstraint",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/BindingConstraint.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/BindingConstraint.hx",
      "doc": "Constraint that sets a reference timing span's path-speed bound.",
      "fields": [
-      {
-       "name": "spanIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
       {
        "name": "jointIndex",
        "kind": "var",
        "signature": ":Int",
        "final": true,
        "doc": "-1 identifies an authored speed cap."
+      },
+      {
+       "name": "spanIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "kind",
@@ -3412,7 +3412,7 @@
     {
      "name": "BindingConstraintKind",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/planner/BindingConstraint.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/BindingConstraint.hx",
      "fields": [
       {
        "name": "JointVelocity",
@@ -3439,7 +3439,7 @@
     {
      "name": "BoxClearanceSpace",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/planner/BoxClearanceSpace.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/BoxClearanceSpace.hx",
      "extends": [
       "PlannerSpace"
      ],
@@ -3456,7 +3456,7 @@
     {
      "name": "CachedPlannerSpace",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/CachedPlannerSpace.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/CachedPlannerSpace.hx",
      "implements": [
       "PlannerSpace"
      ],
@@ -3514,7 +3514,7 @@
     {
      "name": "JointPathClearanceProof",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/planner/JointPathClearanceProof.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/JointPathClearanceProof.hx",
      "doc": "Immutable evidence for a particular curve and a bounded lowering error.",
      "fields": [
       {
@@ -3527,7 +3527,7 @@
     {
      "name": "JointPathPolynomial",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/JointPathPolynomial.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/JointPathPolynomial.hx",
      "doc": "The normalized quintic Hermite polynomial consumed by native path.cpp.",
      "fields": [
       {
@@ -3566,7 +3566,7 @@
     {
      "name": "JointPathSamples",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/JointPathSamples.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/JointPathSamples.hx",
      "doc": "Joint path q(s) and its first two path derivatives at monotonic samples.",
      "fields": [
       {
@@ -3651,7 +3651,7 @@
     {
      "name": "MotionPlan",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/MotionPlan.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/MotionPlan.hx",
      "doc": "A planned path, or why there is none, with what planning cost.",
      "fields": [
       {
@@ -3669,6 +3669,13 @@
        "doc": "Why planning failed (\"\" when it did not): the start or goal in collision, named, or no path found."
       },
       {
+       "name": "edgeChecks",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Edges checked, and the time spent in the space's checks and in planning overall."
+      },
+      {
        "name": "iterations",
        "kind": "var",
        "signature": ":Int",
@@ -3679,13 +3686,6 @@
        "kind": "var",
        "signature": ":Int",
        "final": true
-      },
-      {
-       "name": "edgeChecks",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Edges checked, and the time spent in the space's checks and in planning overall."
       },
       {
        "name": "checkSeconds",
@@ -3720,7 +3720,7 @@
     {
      "name": "MotionPlanner",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/planner/MotionPlanner.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/MotionPlanner.hx",
      "doc": "Plans a collision-free path in joint space between two configurations\n(COLLISION.md CL-D7, CL7). The path is a list of waypoints, start and goal\nincluded, whose straight edges have been checked; a timed path must follow\nthem (rest to rest with phase synchronization).",
      "fields": [
       {
@@ -3733,7 +3733,7 @@
     {
      "name": "PathLoweringBudget",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathLoweringBudget.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathLoweringBudget.hx",
      "doc": "A caller may tighten a backend's interpolation allowance, never enlarge it.",
      "fields": [
       {
@@ -3747,21 +3747,21 @@
     {
      "name": "PathPieceMetadata",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathPieceMetadata.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathPieceMetadata.hx",
      "doc": "Immutable authored piece identity and its circular angular rate per metre.",
      "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
       {
        "name": "angularRate",
        "kind": "var",
        "signature": ":Float",
        "final": true,
        "doc": "Zero for non-circular pieces; the native closure residual still bounds every path term."
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "new",
@@ -3779,7 +3779,7 @@
     {
      "name": "PathPlanningOptions",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathPlanningOptions.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathPlanningOptions.hx",
      "doc": "Corner policy for geometric-path planning.",
      "fields": [
       {
@@ -3822,7 +3822,7 @@
     {
      "name": "PathSourceBlock",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathTimingSource.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathTimingSource.hx",
      "fields": [
       {
        "name": "beginDistance",
@@ -3882,7 +3882,7 @@
     {
      "name": "PathTimingBackend",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathTimingBackend.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathTimingBackend.hx",
      "fields": [
       {
        "name": "boundsJerk",
@@ -3901,7 +3901,7 @@
     {
      "name": "PathTimingClockReserve",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathTimingClockReserve.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathTimingClockReserve.hx",
      "doc": "A snapshot of physical row claims and the complete controlled-clock\nderivative envelope. Operating source limits remain independent. Motor\naugmentation precedes this snapshot; it never retains predecessor plans.",
      "fields": [
       {
@@ -3943,7 +3943,7 @@
     {
      "name": "PathTimingLimits",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathTimingLimits.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathTimingLimits.hx",
      "doc": "Joint limits, optional per-span feed caps, and endpoint path speeds.",
      "fields": [
       {
@@ -3991,6 +3991,13 @@
        "doc": "Empty means no authored feed caps; zero in one span means uncapped."
       },
       {
+       "name": "positionBounds",
+       "kind": "var",
+       "signature": ":Array<{lower:Float, upper:Float}>",
+       "final": true,
+       "doc": "Hard position bounds used during representation refinement; infinite pair is unclaimed."
+      },
+      {
        "name": "startPathSpeed",
        "kind": "var",
        "signature": ":Float",
@@ -4009,13 +4016,6 @@
        "final": true
       },
       {
-       "name": "positionBounds",
-       "kind": "var",
-       "signature": ":Array<{lower:Float, upper:Float}>",
-       "final": true,
-       "doc": "Hard position bounds used during representation refinement; infinite pair is unclaimed."
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(maxVelocity:Array<Float>, maxAcceleration:Array<Float>, ?speedCaps:Array<Float>, startPathSpeed:Float = 0.0, endPathSpeed:Float = 0.0, requireFeasiblePath:Bool = false, ?maxJerk:Array<Float>, ?jerkProvenance:Array<String>, ?positionBounds:Array<{lower:Float, upper:Float}>, ?clockAdmission:ClockStepAdmission, ?clockReserve:PathTimingClockReserve)"
@@ -4025,7 +4025,7 @@
     {
      "name": "PathTimingPreview",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathTimingStream.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathTimingStream.hx",
      "implements": [
       "Disposable"
      ],
@@ -4115,7 +4115,7 @@
     {
      "name": "PathTimingSnapshot",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathTimingSnapshot.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathTimingSnapshot.hx",
      "implements": [
       "Disposable"
      ],
@@ -4197,7 +4197,7 @@
     {
      "name": "PathTimingSource",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathTimingSource.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathTimingSource.hx",
      "implements": [
       "Disposable"
      ],
@@ -4277,7 +4277,7 @@
     {
      "name": "PathTimingStream",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathTimingStream.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathTimingStream.hx",
      "implements": [
       "Disposable"
      ],
@@ -4329,7 +4329,7 @@
     {
      "name": "PlannerQueryKey",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PlannerQueryKey.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PlannerQueryKey.hx",
      "doc": "Exact IEEE-754 keys: nearby configurations must never share collision answers.",
      "fields": [
       {
@@ -4343,7 +4343,7 @@
     {
      "name": "PlannerRandom",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/RrtConnect.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/RrtConnect.hx",
      "doc": "A seeded generator (xorshift32), so plans repeat exactly.",
      "fields": [
       {
@@ -4362,7 +4362,7 @@
     {
      "name": "PlannerSpace",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PlannerSpace.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PlannerSpace.hx",
      "doc": "The configuration space a `MotionPlanner` searches: joint bounds, which\nconfigurations are valid, and which straight edges are clear. Edge checks\ncome in batches, so a space backed by native collision checks makes one\ncall for many edges (COLLISION.md CL-D7).",
      "fields": [
       {
@@ -4397,15 +4397,9 @@
     {
      "name": "PlannerTree",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PlannerTree.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PlannerTree.hx",
      "doc": "A search tree with its nodes stored flat (one array of coordinates, one of\nparents) and nearest-neighbour queries by a k-d tree over the nodes it was\nlast built from, plus a scan of those added since (COLLISION.md CL-D7). The\nk-d tree is rebuilt whenever the tree doubles past `kdThreshold` nodes.",
      "fields": [
-      {
-       "name": "dimension",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
       {
        "name": "coordinates",
        "kind": "var",
@@ -4422,6 +4416,12 @@
        "name": "count",
        "kind": "var",
        "signature": "(default, null):Int"
+      },
+      {
+       "name": "dimension",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "new",
@@ -4460,7 +4460,7 @@
     {
      "name": "RetainedPathLaw",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathTimingSnapshot.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathTimingSnapshot.hx",
      "doc": "One independently owned law and its epoch in the streamed source clock.",
      "fields": [
       {
@@ -4491,7 +4491,7 @@
     {
      "name": "RrtConnect",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/RrtConnect.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/RrtConnect.hx",
      "implements": [
       "MotionPlanner"
      ],
@@ -4561,7 +4561,7 @@
     {
      "name": "SavedPathValidation",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/SavedPathValidation.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/SavedPathValidation.hx",
      "doc": "A saved route is only a proposal: endpoints, bounds, points and whole edges are rechecked.",
      "fields": [
       {
@@ -4575,7 +4575,7 @@
     {
      "name": "SimplePathTiming",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/SimplePathTiming.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/SimplePathTiming.hx",
      "implements": [
       "PathTimingBackend"
      ],
@@ -4609,7 +4609,7 @@
     {
      "name": "StreamingPathTimingBackend",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/planner/StreamingPathTimingBackend.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/StreamingPathTimingBackend.hx",
      "extends": [
       "PathTimingBackend"
      ],
@@ -4631,20 +4631,20 @@
     {
      "name": "TimedPath",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/TimedPath.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/TimedPath.hx",
      "doc": "Lowered trajectory plus its exact path-distance timing contract.",
      "fields": [
-      {
-       "name": "trajectory",
-       "kind": "var",
-       "signature": ":Trajectory",
-       "final": true
-      },
       {
        "name": "bindingConstraints",
        "kind": "var",
        "signature": "(get, never):Array<BindingConstraint>",
        "doc": "Which limit bound each stage of the time law; read lazily, and only while the time law is still held."
+      },
+      {
+       "name": "trajectory",
+       "kind": "var",
+       "signature": ":Trajectory",
+       "final": true
       },
       {
        "name": "new",
@@ -4709,7 +4709,7 @@
     {
      "name": "TimedPathSeries",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/TimedPathSeries.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/TimedPathSeries.hx",
      "implements": [
       "Disposable"
      ],
@@ -4785,7 +4785,7 @@
     {
      "name": "TimingStreamStep",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/planner/PathTimingStream.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/PathTimingStream.hx",
      "fields": [
       {
        "name": "Waiting",
@@ -4807,18 +4807,12 @@
     {
      "name": "ToppraPathTiming",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/planner/ToppraPathTiming.hx",
+     "file": "robotics/motionkit/src/motionkit/planner/ToppraPathTiming.hx",
      "implements": [
       "StreamingPathTimingBackend"
      ],
      "doc": "Reachability timing using the native TOPP-RA Seidel LP backend.",
      "fields": [
-      {
-       "name": "loweringTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
       {
        "name": "windowedPaths",
        "kind": "var",
@@ -4829,6 +4823,12 @@
        "name": "boundaryLowerings",
        "kind": "var",
        "signature": "(default, null):Int"
+      },
+      {
+       "name": "loweringTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "boundsJerk",
@@ -4868,7 +4868,7 @@
     {
      "name": "Blend",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/program/Blend.hx",
+     "file": "robotics/motionkit/src/motionkit/program/Blend.hx",
      "doc": "Junction policy requested between consecutive motion operations.",
      "fields": [
       {
@@ -4892,7 +4892,7 @@
     {
      "name": "InputPredicate",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/program/InputPredicate.hx",
+     "file": "robotics/motionkit/src/motionkit/program/InputPredicate.hx",
      "doc": "Serializable condition used by a WaitInput barrier.",
      "fields": [
       {
@@ -4905,7 +4905,7 @@
     {
      "name": "MotionOp",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/program/MotionOp.hx",
+     "file": "robotics/motionkit/src/motionkit/program/MotionOp.hx",
      "doc": "Controller-independent requested motion and program barriers.",
      "fields": [
       {
@@ -4949,7 +4949,7 @@
     {
      "name": "MotionPath",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/program/MotionPath.hx",
+     "file": "robotics/motionkit/src/motionkit/program/MotionPath.hx",
      "doc": "Authored path data accepted by FollowPath implementations.",
      "fields": [
       {
@@ -4962,7 +4962,7 @@
     {
      "name": "MotionProgram",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/program/MotionProgram.hx",
+     "file": "robotics/motionkit/src/motionkit/program/MotionProgram.hx",
      "doc": "Ordered motion request with structural validation and a copied operation list.",
      "fields": [
       {
@@ -4995,7 +4995,7 @@
     {
      "name": "MoveTarget",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/program/MoveTarget.hx",
+     "file": "robotics/motionkit/src/motionkit/program/MoveTarget.hx",
      "doc": "Joint-space or framed Cartesian endpoint for a MoveJ operation.",
      "fields": [
       {
@@ -5030,25 +5030,13 @@
     {
      "name": "AnalyticBranch",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/AnalyticIk.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/AnalyticIk.hx",
      "doc": "A geometric branch and its legal periodic lift; singularities stay explicit.",
      "fields": [
       {
        "name": "q",
        "kind": "var",
        "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "branch",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "singular",
-       "kind": "var",
-       "signature": ":Bool",
        "final": true
       },
       {
@@ -5065,6 +5053,18 @@
        "final": true
       },
       {
+       "name": "branch",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "singular",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(q:Array<Float>, branch:Int, singular:Bool, singularityKnown:Bool = true, ?configuration:SixAxisConfiguration)"
@@ -5074,7 +5074,7 @@
     {
      "name": "AnalyticIk",
      "kind": "interface",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/AnalyticIk.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/AnalyticIk.hx",
      "doc": "Geometric branch enumeration, independent of timing and process runners.",
      "fields": [
       {
@@ -5102,7 +5102,7 @@
     {
      "name": "AnalyticPathRefiner",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/AnalyticPathRefiner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/AnalyticPathRefiner.hx",
      "doc": "Analytic refinement on one geometric branch. Branch-transition\nsegmentation is handled separately.",
      "fields": [
       {
@@ -5166,7 +5166,7 @@
     {
      "name": "ArrayStreamSegments",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TrajectoryStream.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryStream.hx",
      "implements": [
       "StreamSegments"
      ],
@@ -5212,7 +5212,7 @@
     {
      "name": "AxisJointPathPlanner",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/AxisJointPathPlanner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/AxisJointPathPlanner.hx",
      "implements": [
       "JointPathPlanner"
      ],
@@ -5281,18 +5281,12 @@
     {
      "name": "AxisKinematics",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/AxisKinematics.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/AxisKinematics.hx",
      "implements": [
       "KinematicsSolver"
      ],
      "doc": "Exact Cartesian kinematics for an XYZ machine's logical axis mapping.",
      "fields": [
-      {
-       "name": "blueprint",
-       "kind": "var",
-       "signature": ":MotionSystemBlueprint",
-       "final": true
-      },
       {
        "name": "x",
        "kind": "var",
@@ -5309,6 +5303,12 @@
        "name": "z",
        "kind": "var",
        "signature": ":MotionAxis",
+       "final": true
+      },
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":MotionSystemBlueprint",
        "final": true
       },
       {
@@ -5376,7 +5376,7 @@
     {
      "name": "AxisPlanRequest",
      "kind": "typedef",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/AxisPlanner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/AxisPlanner.hx",
      "fields": [
       {
        "name": "options",
@@ -5393,7 +5393,7 @@
     {
      "name": "AxisPlanner",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/AxisPlanner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/AxisPlanner.hx",
      "doc": "Joint-axis planner with immutable machine configuration and no request state.",
      "fields": [
       {
@@ -5427,7 +5427,7 @@
     {
      "name": "BlockedLadderEdge",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/StructuredLadder.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StructuredLadder.hx",
      "doc": "Candidate indices are local to adjacent source layers.",
      "fields": [
       {
@@ -5458,7 +5458,7 @@
     {
      "name": "BranchIk",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/BranchIk.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/BranchIk.hx",
      "doc": "Selects an FK-verified model-derived family; unsupported geometry stays explicit.",
      "fields": [
       {
@@ -5472,8 +5472,15 @@
     {
      "name": "CandidateLayer",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CandidateProblem.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CandidateProblem.hx",
      "fields": [
+      {
+       "name": "lattice",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true,
+       "doc": "The orientation lattice's centre: the target, turned to the predicted\nspin about a hard tool axis or into the start's frame for a free task."
+      },
       {
        "name": "distance",
        "kind": "var",
@@ -5499,13 +5506,6 @@
        "final": true
       },
       {
-       "name": "lattice",
-       "kind": "var",
-       "signature": ":Transform3",
-       "final": true,
-       "doc": "The orientation lattice's centre: the target, turned to the predicted\nspin about a hard tool axis or into the start's frame for a free task."
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(distance:Float, target:Transform3, freedom:OrientationPolicy, candidates:Array<LatticeCandidate>, lattice:Transform3)"
@@ -5515,7 +5515,7 @@
     {
      "name": "CandidateProblem",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CandidateProblem.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CandidateProblem.hx",
      "doc": "Candidate ladder construction; discrete selection and timing are separate.",
      "fields": [
       {
@@ -5628,32 +5628,8 @@
     {
      "name": "CandidateSamplingOptions",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CandidateProblem.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CandidateProblem.hx",
      "fields": [
-      {
-       "name": "rollCount",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "tiltRings",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "azimuthCount",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "pinStart",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
       {
        "name": "externalRanges",
        "kind": "var",
@@ -5680,6 +5656,30 @@
        "doc": "What an external axis without an explicit range does: false holds it at\nthe seed (station-holding moves); true searches its whole planning range\non a grid half its per-sample jump apart, or one turn for an unlimited\nrotary axis, anchored at each sample on the least-motion continuation\nfrom the start. A prismatic axis without finite limits needs a range."
       },
       {
+       "name": "rollCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "tiltRings",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "azimuthCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "pinStart",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8, pinStart:Bool = true, ?externalRanges:Array<ExternalAxisRange>, ?externalRule:(Int, Float, Transform3) -> Array<ExternalAxisRange>, ?configuration:SixAxisConfiguration, searchExternals:Bool = false)"
@@ -5701,7 +5701,7 @@
     {
      "name": "CartesianAdmittance",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CartesianAdmittance.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CartesianAdmittance.hx",
      "doc": "Explicit six-axis virtual mass/damper admittance. `target` and the wrench\npassed to `step` are the environment-on-tool wrench at the TCP, expressed in\nthe same caller-selected control axes. `step` returns a TCP velocity\ncorrection in those axes; callers own sensor transforms, freshness, travel\nlimits and ServoSession deadlines.",
      "fields": [
       {
@@ -5756,7 +5756,7 @@
     {
      "name": "CartesianAnalyticIk",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CartesianAnalyticIk.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CartesianAnalyticIk.hx",
      "implements": [
       "AnalyticIk"
      ],
@@ -5804,7 +5804,7 @@
     {
      "name": "CartesianCandidateSampler",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CartesianCandidateSampler.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CartesianCandidateSampler.hx",
      "doc": "One native Cartesian orientation/branch/lift call, with model-derived limits.",
      "fields": [
       {
@@ -5840,7 +5840,7 @@
     {
      "name": "ClearanceEvent",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TrajectoryClearanceProof.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryClearanceProof.hx",
      "doc": "A change to the cell at a time of one compiled motion (seconds from its start; COLLISION.md CL-D9).",
      "fields": [
       {
@@ -5872,7 +5872,7 @@
     {
      "name": "CoarseSearchOptions",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/StructuredLadder.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StructuredLadder.hx",
      "doc": "Approximate corridor optimization; disconnected corridors widen or revert to full search.",
      "fields": [
       {
@@ -5909,36 +5909,12 @@
     {
      "name": "CollisionPlannerSpace",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CollisionPlannerSpace.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CollisionPlannerSpace.hx",
      "implements": [
       "BoxClearanceSpace"
      ],
      "doc": "A `PlannerSpace` over a collisionkit world (COLLISION.md CL-D5, CL-D7):\na model's bodies in a built description, checked against the world with\n`margins` (the safety margins plus the planner's slack).\n\nAn edge is clear when its midpoint is clear with each body inflated by its\n`MotionReach` bound over half the edge's per-joint travel: then no point\nof any body comes closer along the whole edge. Otherwise it is halved, to\n`depthLimit`; an edge whose midpoint collides as it is, or that is still\nopen at the limit, is blocked. Each bounded batch of pending intervals\nuses one native call for the inflated checks and one for flagged\nmidpoints as they are.\n\nThe same inflated check proves a whole box of configurations clear: every\nconfiguration within the per-joint travel of the centre stays inside the\ninflated bodies (`boxesClear`).",
      "fields": [
-      {
-       "name": "bodies",
-       "kind": "var",
-       "signature": ":ModelBodies",
-       "final": true
-      },
-      {
-       "name": "build",
-       "kind": "var",
-       "signature": ":CollisionBuild",
-       "final": true
-      },
-      {
-       "name": "description",
-       "kind": "var",
-       "signature": ":CollisionDescription",
-       "final": true
-      },
-      {
-       "name": "margins",
-       "kind": "var",
-       "signature": ":CollisionMargins",
-       "final": true
-      },
       {
        "name": "reach",
        "kind": "var",
@@ -5967,6 +5943,30 @@
        "kind": "var",
        "signature": "(default, null):Int",
        "doc": "Halvings run for the edges checked so far (diagnostics)."
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":CollisionDescription",
+       "final": true
+      },
+      {
+       "name": "build",
+       "kind": "var",
+       "signature": ":CollisionBuild",
+       "final": true
+      },
+      {
+       "name": "bodies",
+       "kind": "var",
+       "signature": ":ModelBodies",
+       "final": true
+      },
+      {
+       "name": "margins",
+       "kind": "var",
+       "signature": ":CollisionMargins",
+       "final": true
       },
       {
        "name": "blockedState",
@@ -6028,7 +6028,7 @@
     {
      "name": "CompiledProgram",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CompiledProgram.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CompiledProgram.hx",
      "implements": [
       "Disposable"
      ],
@@ -6068,7 +6068,7 @@
     {
      "name": "ConfigurationConstraint",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ConfigurationConstraint.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ConfigurationConstraint.hx",
      "doc": "Verify a physical state using labelled IK, including external-group adapters.",
      "fields": [
       {
@@ -6108,7 +6108,7 @@
     {
      "name": "ConjunctionPlannerSpace",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ConjunctionPlannerSpace.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ConjunctionPlannerSpace.hx",
      "implements": [
       "PlannerSpace"
      ],
@@ -6151,7 +6151,7 @@
     {
      "name": "ConstrainedRefinement",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ConstrainedRefinement.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ConstrainedRefinement.hx",
      "doc": "Native banded QP over redundancy values and path derivatives. The caller\nstates the whole problem as linear bounds and squared linear costs at the\nknots; exact IK then checks the resulting geometry. Drive limits apply only\nto a timed path, and an infinite limit leaves that coordinate's rates free.",
      "fields": [
       {
@@ -6178,7 +6178,7 @@
     {
      "name": "CoordinatedShaping",
      "kind": "typedef",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramShaping.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramShaping.hx",
      "fields": [
       {
        "name": "delay",
@@ -6211,7 +6211,7 @@
     {
      "name": "CouplingProjection",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CouplingProjection.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CouplingProjection.hx",
      "doc": "The couplings of a machine as one projection: a follower joint is the sum of its terms, `ratio * leader + offset`, taken\nfrom joints that are complete before it. Built once from the model's terms: the followers come in dependency order (each\nafter the joints it follows), their terms grouped, and a cycle is an error (a joint cannot follow itself). Everything\nthat sets followers from their leaders (positions, rates, a trajectory's coefficients, the limits a follower inherits)\nwalks this one order.",
      "fields": [
       {
@@ -6293,7 +6293,7 @@
     {
      "name": "CubicRedundancyCurve",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CubicRedundancyCurve.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CubicRedundancyCurve.hx",
      "implements": [
       "RedundancyCurve"
      ],
@@ -6314,7 +6314,7 @@
     {
      "name": "DistanceDriveColumns",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/DistanceDriveColumns.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/DistanceDriveColumns.hx",
      "doc": "The process coordinate and its followers, applied after any geometric IK/refinement.",
      "fields": [
       {
@@ -6366,7 +6366,7 @@
     {
      "name": "EaikAnalyticIk",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/EaikAnalyticIk.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/EaikAnalyticIk.hx",
      "implements": [
       "AnalyticIk"
      ],
@@ -6414,18 +6414,12 @@
     {
      "name": "EaikChain",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/EaikChain.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/EaikChain.hx",
      "implements": [
       "Disposable"
      ],
      "doc": "Immutable compiled 6R geometry, independent of recipe or arm dimensions.",
      "fields": [
-      {
-       "name": "group",
-       "kind": "var",
-       "signature": ":KinematicGroup",
-       "final": true
-      },
       {
        "name": "armIndices",
        "kind": "var",
@@ -6456,6 +6450,12 @@
        "signature": "(get, never):mk_eaik_handle"
       },
       {
+       "name": "group",
+       "kind": "var",
+       "signature": ":KinematicGroup",
+       "final": true
+      },
+      {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void",
@@ -6476,7 +6476,7 @@
     {
      "name": "EaikConfiguration",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/EaikConfiguration.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/EaikConfiguration.hx",
      "doc": "Geometric labels do not depend on EAIK's solution ordering.",
      "fields": [
       {
@@ -6506,7 +6506,7 @@
     {
      "name": "EaikKinematics",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/EaikKinematics.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/EaikKinematics.hx",
      "implements": [
       "KinematicsSolver",
       "AnalyticIk"
@@ -6589,7 +6589,7 @@
     {
      "name": "ExternalAxisGrid",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ExternalAxisGrid.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ExternalAxisGrid.hx",
      "doc": "Native external-cell product. Omitted axes are held at the sample's seed.",
      "fields": [
       {
@@ -6616,7 +6616,7 @@
     {
      "name": "ExternalAxisRange",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ExternalAxisGrid.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ExternalAxisGrid.hx",
      "fields": [
       {
        "name": "joint",
@@ -6652,7 +6652,7 @@
     {
      "name": "ExternalCell",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ExternalAxisGrid.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ExternalAxisGrid.hx",
      "fields": [
       {
        "name": "q",
@@ -6676,7 +6676,7 @@
     {
      "name": "ExternalSpacing",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CandidateProblem.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CandidateProblem.hx",
      "doc": "One external coordinate's grid at a sample: index k is lower + k * cell.",
      "fields": [
       {
@@ -6714,7 +6714,7 @@
     {
      "name": "GearCheckState",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/GearCheckState.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/GearCheckState.hx",
      "doc": "Planning mirror of the runtime event protocol. Process speed channels provide master velocity.\nA process spindle's acceleration envelope must be declared explicitly for torque checks.",
      "fields": [
       {
@@ -6749,7 +6749,7 @@
     {
      "name": "HandlingPlanRunner",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HandlingPlanRunner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HandlingPlanRunner.hx",
      "implements": [
       "HandlingRunner"
      ],
@@ -6813,18 +6813,6 @@
        "final": true
       },
       {
-       "name": "motion",
-       "kind": "var",
-       "signature": ":ManipulatorMotion",
-       "final": true
-      },
-      {
-       "name": "channel",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "configuration",
        "kind": "var",
        "signature": ":Null<SixAxisConfiguration>"
@@ -6835,6 +6823,32 @@
        "signature": ":Array<Float>",
        "final": true,
        "doc": "The arm's home joints, in its chain order, and the tool's pose there in the base frame."
+      },
+      {
+       "name": "openBeforePick",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Open a physical gripper and allow its valve/stroke dwell before approaching a new part."
+      },
+      {
+       "name": "pickupLiftAxis",
+       "kind": "var",
+       "signature": ":Null<Vec3>",
+       "final": true,
+       "doc": "Optional arm-base lift direction after sealing; approach still follows the contact normal."
+      },
+      {
+       "name": "motion",
+       "kind": "var",
+       "signature": ":ManipulatorMotion",
+       "final": true
+      },
+      {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "homePose",
@@ -6871,20 +6885,6 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
-      },
-      {
-       "name": "openBeforePick",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Open a physical gripper and allow its valve/stroke dwell before approaching a new part."
-      },
-      {
-       "name": "pickupLiftAxis",
-       "kind": "var",
-       "signature": ":Null<Vec3>",
-       "final": true,
-       "doc": "Optional arm-base lift direction after sealing; approach still follows the contact normal."
       },
       {
        "name": "gripperTolerance",
@@ -6968,31 +6968,13 @@
     {
      "name": "HomingAxis",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingAxis.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingAxis.hx",
      "doc": "Physical limits and home switches for one independent coordinate, in SI units.",
      "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
       {
        "name": "switches",
        "kind": "var",
        "signature": ":Array<JointSwitch>",
-       "final": true
-      },
-      {
-       "name": "acceleration",
-       "kind": "var",
-       "signature": ":Float",
        "final": true
       },
       {
@@ -7057,12 +7039,6 @@
        "final": true
       },
       {
-       "name": "timestep",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "lowerTravel",
        "kind": "var",
        "signature": ":Float",
@@ -7070,6 +7046,30 @@
       },
       {
        "name": "upperTravel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "timestep",
        "kind": "var",
        "signature": ":Float",
        "final": true
@@ -7084,7 +7084,7 @@
     {
      "name": "HomingCycle",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingCycle.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingCycle.hx",
      "implements": [
       "HomingProcedure"
      ],
@@ -7140,7 +7140,7 @@
     {
      "name": "HomingDatum",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingDatum.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingDatum.hx",
      "doc": "Absolute logical home at the wired end, with drive/switch uncertainty inside travel.",
      "fields": [
       {
@@ -7155,7 +7155,7 @@
     {
      "name": "HomingDriver",
      "kind": "interface",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingDriver.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingDriver.hx",
      "doc": "The runtime boundary used by homing; all commands are classified as homing motion.",
      "fields": [
       {
@@ -7195,7 +7195,7 @@
     {
      "name": "HomingDynamics",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingDynamics.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingDynamics.hx",
      "doc": "Planning contract in SI units. Command/observation latency is included in switch braking room.",
      "fields": [
       {
@@ -7254,7 +7254,7 @@
     {
      "name": "HomingGroupDriver",
      "kind": "interface",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingGroupDriver.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingGroupDriver.hx",
      "extends": [
       "HomingDriver"
      ],
@@ -7275,7 +7275,7 @@
     {
      "name": "HomingGroupTarget",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingGroupDriver.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingGroupDriver.hx",
      "fields": [
       {
        "name": "joint",
@@ -7299,7 +7299,7 @@
     {
      "name": "HomingObservation",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingDriver.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingDriver.hx",
      "doc": "Observed joint state and held controller target, with fresh switch readings.",
      "fields": [
       {
@@ -7310,12 +7310,6 @@
        "doc": "The whole endpoint has drained its stop and is stationary for calibration."
       },
       {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "setpointPosition",
        "kind": "var",
        "signature": ":Float",
@@ -7323,15 +7317,21 @@
        "doc": "Coordinate held by the endpoint after its motion drains. Mechanical\nfollowing error remains in position; it must not change the reference."
       },
       {
-       "name": "velocity",
+       "name": "switches",
+       "kind": "var",
+       "signature": ":Array<HomingSwitchObservation>",
+       "final": true
+      },
+      {
+       "name": "position",
        "kind": "var",
        "signature": ":Float",
        "final": true
       },
       {
-       "name": "switches",
+       "name": "velocity",
        "kind": "var",
-       "signature": ":Array<HomingSwitchObservation>",
+       "signature": ":Float",
        "final": true
       },
       {
@@ -7356,7 +7356,7 @@
     {
      "name": "HomingProcedure",
      "kind": "interface",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingProcedure.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingProcedure.hx",
      "doc": "Owner-driven reference procedure; ordinary motion cannot interrupt it.",
      "fields": [
       {
@@ -7399,7 +7399,7 @@
     {
      "name": "HomingSequence",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingSequence.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingSequence.hx",
      "doc": "Machine-authored dependency graph. The shared endpoint executes one ready coordinate at a time.",
      "fields": [
       {
@@ -7413,9 +7413,16 @@
     {
      "name": "HomingSwitchObservation",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/HomingDriver.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingDriver.hx",
      "doc": "One fresh digital home signal with an optional captured closing-edge counter coordinate.",
      "fields": [
+      {
+       "name": "capturesEdges",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True only when the source promises hardware/endpoint crossing capture."
+      },
       {
        "name": "id",
        "kind": "var",
@@ -7426,12 +7433,6 @@
        "name": "active",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "edgePosition",
-       "kind": "var",
-       "signature": ":Null<Float>",
        "final": true
       },
       {
@@ -7453,17 +7454,16 @@
        "final": true
       },
       {
+       "name": "edgePosition",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
        "name": "closingEdges",
        "kind": "var",
        "signature": ":Null<Int>",
        "final": true
-      },
-      {
-       "name": "capturesEdges",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "True only when the source promises hardware/endpoint crossing capture."
       },
       {
        "name": "new",
@@ -7475,24 +7475,12 @@
     {
      "name": "JointCurveClearance",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointCurveClearance.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/JointCurveClearance.hx",
      "implements": [
       "JointPathClearanceProof"
      ],
      "doc": "Continuous quintic-path certificate, with hull displacement reserved for\nnative lowering. Bernstein subdivision bounds every configuration between\nsamples; it never treats a sampled chord sweep as a continuous proof.",
      "fields": [
-      {
-       "name": "world",
-       "kind": "var",
-       "signature": ":ClearanceWorld",
-       "final": true
-      },
-      {
-       "name": "contact",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
       {
        "name": "policy",
        "kind": "var",
@@ -7518,6 +7506,18 @@
        "name": "failure",
        "kind": "var",
        "signature": "(default, null):Null<ClearanceViolation>"
+      },
+      {
+       "name": "world",
+       "kind": "var",
+       "signature": ":ClearanceWorld",
+       "final": true
+      },
+      {
+       "name": "contact",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
       },
       {
        "name": "new",
@@ -7550,7 +7550,7 @@
     {
      "name": "JointCurveTask",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointCurveTask.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/JointCurveTask.hx",
      "doc": "Continuous task bounds for the actual quintic, including native lowering.\nThe linearized FK residual is a Bernstein polynomial. Rigid-chain Taylor\nremainders, authored arc curvature and lowering displacement bound the rest.\nUnsupported primitives or an inconclusive bound retain dense checking.",
      "fields": [
       {
@@ -7584,7 +7584,7 @@
     {
      "name": "JointDerivatives",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathDifferential.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathDifferential.hx",
      "fields": [
       {
        "name": "first",
@@ -7608,7 +7608,7 @@
     {
      "name": "JointKinematics",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointKinematics.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/JointKinematics.hx",
      "implements": [
       "KinematicsSolver"
      ],
@@ -7668,7 +7668,7 @@
     {
      "name": "JointLift",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointLifts.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/JointLifts.hx",
      "fields": [
       {
        "name": "q",
@@ -7692,7 +7692,7 @@
     {
      "name": "JointLifts",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointLifts.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/JointLifts.hx",
      "doc": "Native finite-limit filtering and complete periodic lifts of a geometric branch.",
      "fields": [
       {
@@ -7710,7 +7710,7 @@
     {
      "name": "JointMargins",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointMargins.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/JointMargins.hx",
      "doc": "Revolute joint limit margin and full-turn winding helpers shared across reach studies.",
      "fields": [
       {
@@ -7739,7 +7739,7 @@
     {
      "name": "JointMotionPolicy",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointMotionPolicy.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/JointMotionPolicy.hx",
      "doc": "Requested joint planning rates, in radians or metres per second powers.\nThese are software planning settings, not hardware ratings. Mechanical\nvelocity and acceleration ceilings still constrain every joint.",
      "fields": [
       {
@@ -7788,7 +7788,7 @@
     {
      "name": "JointMotionRates",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointMotionPolicy.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/JointMotionPolicy.hx",
      "fields": [
       {
        "name": "velocity",
@@ -7818,7 +7818,7 @@
     {
      "name": "JointPathPlanner",
      "kind": "interface",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointPathPlanner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/JointPathPlanner.hx",
      "doc": "Select/refine geometry. The caller owns the returned curve and may apply process columns before timing.",
      "fields": [
       {
@@ -7873,7 +7873,7 @@
     {
      "name": "JointPathPreferences",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointPathPreferences.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/JointPathPreferences.hx",
      "doc": "Immutable request preferences; FK always uses the planning worker's group.\nA preference is a cost per metre of path, so resampling a path does not\nchange how strongly it is preferred.",
      "fields": [
       {
@@ -7938,7 +7938,7 @@
     {
      "name": "JointPathTiming",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/JointPathTiming.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/JointPathTiming.hx",
      "doc": "Time certified straight joint edges with synchronized, jerk-limited stops.",
      "fields": [
       {
@@ -7997,7 +7997,7 @@
     {
      "name": "JointRangeBound",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TrajectoryClearanceProof.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryClearanceProof.hx",
      "doc": "Each joint's range over a time interval of a polynomial trajectory: the\nsegments it overlaps are restricted to the interval and enclosed by their\nBernstein control points, so the range is a true bound at any interval size.",
      "fields": [
       {
@@ -8023,7 +8023,7 @@
     {
      "name": "KinematicProgramReplay",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/KinematicProgramReplay.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/KinematicProgramReplay.hx",
      "implements": [
       "Disposable"
      ],
@@ -8089,7 +8089,7 @@
     {
      "name": "KinematicReplaySample",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/KinematicReplaySample.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/KinematicReplaySample.hx",
      "doc": "Owned polynomial sample, valid after its native window is retired. Events\nbelong exactly to this timestamp. elapsedNs excludes planning wall time.",
      "fields": [
       {
@@ -8163,8 +8163,20 @@
     {
      "name": "LadderSelection",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/StructuredLadder.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StructuredLadder.hx",
      "fields": [
+      {
+       "name": "diagnostic",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "closestClearance",
+       "kind": "var",
+       "signature": ":Null<ClearanceViolation>",
+       "final": true
+      },
       {
        "name": "candidates",
        "kind": "var",
@@ -8190,18 +8202,6 @@
        "final": true
       },
       {
-       "name": "diagnostic",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "closestClearance",
-       "kind": "var",
-       "signature": ":Null<ClearanceViolation>",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(candidates:Array<LatticeCandidate>, cost:Float, failedSample:Int = -1, failedDistance:Float = 0, ?diagnostic:String, ?closestClearance:ClearanceViolation)"
@@ -8216,8 +8216,13 @@
     {
      "name": "LatticeCandidate",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/CartesianCandidateSampler.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CartesianCandidateSampler.hx",
      "fields": [
+      {
+       "name": "configuration",
+       "kind": "var",
+       "signature": "(get, set):Null<SixAxisConfiguration>"
+      },
       {
        "name": "q",
        "kind": "var",
@@ -8273,11 +8278,6 @@
        "final": true
       },
       {
-       "name": "configuration",
-       "kind": "var",
-       "signature": "(get, set):Null<SixAxisConfiguration>"
-      },
-      {
        "name": "labelArm",
        "kind": "method",
        "signature": "(indices:Array<Int>):Void",
@@ -8293,7 +8293,7 @@
     {
      "name": "LazyCollisionLadder",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/LazyCollisionLadder.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/LazyCollisionLadder.hx",
      "doc": "Check only winning routes and disable colliding sample candidates.\nFailed sweeps exclude transitions; final sweeps report sampled clearance.",
      "fields": [
       {
@@ -8313,7 +8313,7 @@
     {
      "name": "LinearPathPlanRequest",
      "kind": "typedef",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathPlanner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathPlanner.hx",
      "fields": [
       {
        "name": "feed",
@@ -8335,7 +8335,7 @@
     {
      "name": "ManipulatorKinematics",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ManipulatorKinematics.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ManipulatorKinematics.hx",
      "implements": [
       "RedundantPathSolver"
      ],
@@ -8373,16 +8373,16 @@
        "doc": "Clearance (`q` order, each joint's units) the path planner prefers an arm\njoint to keep from both of its limits. Only a shortfall costs, so the\nplanner raises the smallest margins first. Null or zero: no preference."
       },
       {
-       "name": "differentialDamping",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "lastFailure",
        "kind": "var",
        "signature": ":Null<String>",
        "doc": "Residuals from the last failed solve, for planner diagnostics."
+      },
+      {
+       "name": "differentialDamping",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "new",
@@ -8450,21 +8450,9 @@
     {
      "name": "ManipulatorMotion",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ManipulatorMotion.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ManipulatorMotion.hx",
      "doc": "Runs manipulator programs and evaluates host-side barriers. A program is\nplanned as it runs, on a worker thread about `LOOKAHEAD_SECONDS` of motion\nahead of the machine, so neither starting a long program nor running it\nwaits for planning; only if execution catches up with planning does an\nupdate wait for the next plan.",
      "fields": [
-      {
-       "name": "robot",
-       "kind": "var",
-       "signature": ":Robot",
-       "final": true
-      },
-      {
-       "name": "compiler",
-       "kind": "var",
-       "signature": ":ProgramCompiler",
-       "final": true
-      },
       {
        "name": "completed",
        "kind": "var",
@@ -8524,6 +8512,18 @@
        "kind": "var",
        "signature": "(default, null):Float",
        "doc": "Speed of every path, as a fraction of its programmed speed."
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":Robot",
+       "final": true
+      },
+      {
+       "name": "compiler",
+       "kind": "var",
+       "signature": ":ProgramCompiler",
+       "final": true
       },
       {
        "name": "planningMetrics",
@@ -8623,7 +8623,7 @@
     {
      "name": "ManipulatorPlannerSpace",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ManipulatorPlannerSpace.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ManipulatorPlannerSpace.hx",
      "implements": [
       "BoxClearanceSpace",
       "Disposable"
@@ -8685,9 +8685,21 @@
     {
      "name": "ManipulatorProgress",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ManipulatorProgress.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ManipulatorProgress.hx",
      "doc": "Position in the authored program and current path.",
      "fields": [
+      {
+       "name": "barrier",
+       "kind": "var",
+       "signature": ":Null<ProgramBarrier>",
+       "final": true
+      },
+      {
+       "name": "guarantees",
+       "kind": "var",
+       "signature": ":Null<ValidationGuarantees>",
+       "final": true
+      },
       {
        "name": "block",
        "kind": "var",
@@ -8707,18 +8719,6 @@
        "final": true
       },
       {
-       "name": "barrier",
-       "kind": "var",
-       "signature": ":Null<ProgramBarrier>",
-       "final": true
-      },
-      {
-       "name": "guarantees",
-       "kind": "var",
-       "signature": ":Null<ValidationGuarantees>",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(block:Int, op:Int, pathDistance:Float, ?guarantees:ValidationGuarantees, ?barrier:ProgramBarrier)"
@@ -8728,24 +8728,12 @@
     {
      "name": "ManipulatorServo",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ManipulatorServo.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ManipulatorServo.hx",
      "implements": [
       "Disposable"
      ],
      "doc": "Bounded differential IK for live servoing (jogging, teleoperation): each\ntick turns a requested tool twist (at the TCP, in the group's reference\nframe) into joint velocities for the next period `dt`. It is\nkinematicskit's `DifferentialIk` on the group's tool `FrameVelocityTask`,\nnatively on ProxQP:\n\nminimize ½‖W·(J·Δ − twist·dt)‖² + ½λ²‖Δ‖²   subject to `StepLimits`\n\n`angularLength` gives angular error its metre-per-radian scale in W;\nthe default preserves the unit-weight metric.\n\nwith the group's position limits, its velocity limits (`velocityLimits`\noverrides them) and, given `previousVelocity`, its acceleration limits\n(`accelerationLimits` overrides them), so the step also never approaches a\nstop faster than it can brake. `limitGain` and `ramped` are StepLimits'\n(a ramped step is a streamed plan chunk). If the QP does not solve, the\ndamped step clamped into the same bounds is used, and the answer says so.\n\nWith `avoidance` set, each tick asks it for the pairs near the arm at `q`\n(bodies of the group's model; another robot or the environment is -1) and\nadds their velocity-damper rows (`kinematicskit.AvoidanceRows`, closing at\nmost `avoidanceSpeed`): the servo stops short of obstacles and slides\nalong them instead of finding out afterwards (COLLISION.md CL5).\n\nKeep one per arm and reuse it: the QP warm-starts from the previous tick.",
      "fields": [
-      {
-       "name": "manipulator",
-       "kind": "var",
-       "signature": ":KinematicGroup",
-       "final": true
-      },
-      {
-       "name": "damping",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
       {
        "name": "avoidance",
        "kind": "var",
@@ -8757,6 +8745,18 @@
        "kind": "var",
        "signature": ":Float",
        "doc": "The speed avoidance rows let a pair close at, far from its safety margin."
+      },
+      {
+       "name": "manipulator",
+       "kind": "var",
+       "signature": ":KinematicGroup",
+       "final": true
+      },
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "new",
@@ -8779,7 +8779,7 @@
     {
      "name": "MergeErrorBudget",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/MergeErrorBudget.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/MergeErrorBudget.hx",
      "doc": "Joint-position allowances; the shared native merger derives derivative bounds for each actual candidate duration.\nWith e(0)=e(T)=0, |e'|<=2*epsilon/T or |e''|<=8*epsilon/T^2 each implies |e|<=epsilon\nfor a continuously differentiable error (piecewise bounded second derivative suffices).\nThe native merger also checks position error directly, including numerical roundoff.",
      "fields": [
       {
@@ -8804,7 +8804,7 @@
     {
      "name": "MotionAxisCouplings",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/MotionAxisCouplings.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/MotionAxisCouplings.hx",
      "doc": "Expand independent task axes through the compiled physical coupling graph.",
      "fields": [
       {
@@ -8825,7 +8825,7 @@
     {
      "name": "MotionFilterSettings",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TimedMotionTransforms.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TimedMotionTransforms.hx",
      "doc": "The settings of the transforms, from the compiler.",
      "fields": [
       {
@@ -8865,7 +8865,7 @@
     {
      "name": "MotionProgramSkill",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/MotionProgramSkill.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/MotionProgramSkill.hx",
      "implements": [
       "Skill"
      ],
@@ -8906,7 +8906,7 @@
     {
      "name": "MotionRequest",
      "kind": "enum",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/MotionRequest.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/MotionRequest.hx",
      "doc": "Inputs to execute after a controlled stop, captured at command time.",
      "fields": [
       {
@@ -8939,7 +8939,7 @@
     {
      "name": "MotionRequestCapture",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/MotionRequestCapture.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/MotionRequestCapture.hx",
      "doc": "Copies caller-owned command inputs before a stop can defer execution.",
      "fields": [
       {
@@ -8995,7 +8995,7 @@
     {
      "name": "MotionSession",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/MotionSession.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/MotionSession.hx",
      "doc": "Motion lifecycle. The runtime owns physical rest; only update() may complete\na hold or stop after a snapshot confirms rest.\n\nState       Event                   Result\nIdle        begin/hold              Running/Held\nRunning     hold                    Holding\nHolding     rest                    Held\nHolding     resume                  Holding (resume pending)\nHeld        resume                  Running\nRunning     replace/abort          Stopping(Replan/Discard)\nStopping    hold/resume             Stopping (no runtime command)\nStopping    rest                    Idle, then pending requests may begin\nAny         runtime fault/rejection Faulted\nFaulted     reset                   Idle, after runtime safety reset\nThe same transitions govern axis motion and manipulator programs. A program\nwaiting for a controlled stop is owned by its caller, not by this session.",
      "fields": [
       {
@@ -9124,15 +9124,9 @@
     {
      "name": "MotionSystem",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/MotionSystem.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/MotionSystem.hx",
      "doc": "Semantic machine-axis view over an ordinary RobotKit robot.\n\nThe view owns planning and buffered-execution state, while the Robot still\nowns snapshots, transport, safety, and lifecycle. Immediate and queued\nmotions use the same RobotCommand boundary.\n\nEvery change of speed stays within the joints' acceleration limits: a hold\nslows along the path, a resume speeds back up along it, and a new immediate\nmove while moving first brings the machine to rest along its current path,\nthen plans from where it stopped.",
      "fields": [
-      {
-       "name": "robot",
-       "kind": "var",
-       "signature": ":Robot",
-       "final": true
-      },
       {
        "name": "planCheck",
        "kind": "var",
@@ -9178,6 +9172,12 @@
        "name": "lastPathPlanningDiagnostics",
        "kind": "var",
        "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":Robot",
+       "final": true
       },
       {
        "name": "fromBlueprint",
@@ -9344,31 +9344,13 @@
     {
      "name": "MotionSystemBlueprint",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/MotionSystemBlueprint.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/MotionSystemBlueprint.hx",
      "doc": "Compiled RobotKit model plus the semantic logical-axis view.",
      "fields": [
-      {
-       "name": "model",
-       "kind": "var",
-       "signature": ":RobotModel",
-       "final": true
-      },
-      {
-       "name": "runtime",
-       "kind": "var",
-       "signature": ":RobotRuntimeBlueprint",
-       "final": true
-      },
       {
        "name": "axes",
        "kind": "var",
        "signature": ":Array<MotionAxisBlueprint>",
-       "final": true
-      },
-      {
-       "name": "fixedTimestepSeconds",
-       "kind": "var",
-       "signature": ":Float",
        "final": true
       },
       {
@@ -9397,6 +9379,24 @@
        "doc": "Owner period used for replacement lead; defaults to fixedTimestepSeconds."
       },
       {
+       "name": "model",
+       "kind": "var",
+       "signature": ":RobotModel",
+       "final": true
+      },
+      {
+       "name": "runtime",
+       "kind": "var",
+       "signature": ":RobotRuntimeBlueprint",
+       "final": true
+      },
+      {
+       "name": "fixedTimestepSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(model:RobotModel, runtime:RobotRuntimeBlueprint, axes:Array<MotionAxisBlueprint>, fixedTimestepSeconds:Float = 0.01)"
@@ -9418,7 +9418,7 @@
     {
      "name": "MotorSpaceConstraints",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/MotorSpaceConstraints.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/MotorSpaceConstraints.hx",
      "doc": "Physical derivative limits in motor coordinates, including shared CoreXY drives.",
      "fields": [
       {
@@ -9517,7 +9517,7 @@
     {
      "name": "NativeCandidateBatch",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/NativeCandidateBatch.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/NativeCandidateBatch.hx",
      "doc": "Copy one already-generated native layer and release its temporary storage.",
      "fields": [
       {
@@ -9531,7 +9531,7 @@
     {
      "name": "NativeStreamSegments",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TrajectoryStream.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryStream.hx",
      "implements": [
       "StreamSegments"
      ],
@@ -9583,22 +9583,22 @@
     {
      "name": "NumericBranchIk",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/NumericBranchIk.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/NumericBranchIk.hx",
      "implements": [
       "AnalyticIk"
      ],
      "doc": "Explicit fallback for geometry without a supported analytic family.\nNumeric branch IDs identify seeds, not persistent geometric branches.",
      "fields": [
       {
-       "name": "group",
-       "kind": "var",
-       "signature": ":KinematicGroup",
-       "final": true
-      },
-      {
        "name": "diagnostic",
        "kind": "var",
        "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "group",
+       "kind": "var",
+       "signature": ":KinematicGroup",
        "final": true
       },
       {
@@ -9637,7 +9637,7 @@
     {
      "name": "OrientationCell",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/OrientationLattice.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/OrientationLattice.hx",
      "fields": [
       {
        "name": "pose",
@@ -9673,7 +9673,7 @@
     {
      "name": "OrientationDifferential",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/OrientationDifferential.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/OrientationDifferential.hx",
      "doc": "Analytic second-order quaternion composition for a moving orientation\ncentre, a spline swing vector, and periodic roll. Angular rates are spatial\n(expressed in the same reference frame as the centre quaternion).",
      "fields": [
       {
@@ -9694,7 +9694,7 @@
     {
      "name": "OrientationLattice",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/OrientationLattice.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/OrientationLattice.hx",
      "doc": "Native orientation cells, shared by geometric candidate families.",
      "fields": [
       {
@@ -9721,7 +9721,7 @@
     {
      "name": "OrientationMotion",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/OrientationDifferential.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/OrientationDifferential.hx",
      "fields": [
       {
        "name": "rotation",
@@ -9751,7 +9751,7 @@
     {
      "name": "PairedHomingCycle",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PairedHomingCycle.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PairedHomingCycle.hx",
      "implements": [
       "HomingProcedure"
      ],
@@ -9807,7 +9807,7 @@
     {
      "name": "PathDifferential",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathDifferential.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathDifferential.hx",
      "doc": "Differential q'(s), q''(s) at an analytically solved configuration.\nJ comes from compiled kinematics. J' is its centred directional difference\nalong q'; joint derivatives themselves are solved from the task relation.",
      "fields": [
       {
@@ -9821,13 +9821,20 @@
     {
      "name": "PathExecutionContext",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathExecutionContext.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathExecutionContext.hx",
      "implements": [
       "ExecutionPlanContext",
       "Disposable"
      ],
      "doc": "Flat progress metadata for one materialized publication. Geometry is owned\nby ExecutionPlan, not reconstructed from the generating path on restart.\nNo previous plan, planner, generating limits or filter history is retained.",
      "fields": [
+      {
+       "name": "retimingBudget",
+       "kind": "var",
+       "signature": ":Null<RetimingErrorBudget>",
+       "final": true,
+       "doc": "Immutable reserved/consumed geometry allowance in each joint's own units."
+      },
       {
        "name": "path",
        "kind": "var",
@@ -9859,23 +9866,16 @@
        "final": true
       },
       {
-       "name": "blendTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "shaped",
        "kind": "var",
        "signature": ":Bool",
        "final": true
       },
       {
-       "name": "retimingBudget",
+       "name": "blendTolerance",
        "kind": "var",
-       "signature": ":Null<RetimingErrorBudget>",
-       "final": true,
-       "doc": "Immutable reserved/consumed geometry allowance in each joint's own units."
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "new",
@@ -9933,7 +9933,7 @@
     {
      "name": "PathMergeBudget",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathMergeBudget.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathMergeBudget.hx",
      "doc": "Spend only the path allowance not already used by geometry and native lowering: the tool point's on Cartesian axes,\nand on a wire machine that of whichever station is further off.",
      "fields": [
       {
@@ -9966,7 +9966,7 @@
     {
      "name": "PathPlanRequest",
      "kind": "typedef",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathPlanner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathPlanner.hx",
      "fields": [
       {
        "name": "motionOptions",
@@ -9988,7 +9988,7 @@
     {
      "name": "PathPlanner",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathPlanner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathPlanner.hx",
      "doc": "Cartesian planner with immutable machine configuration and no request state.",
      "fields": [
       {
@@ -10011,7 +10011,7 @@
     {
      "name": "PathSample",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathSampler.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathSampler.hx",
      "doc": "A joint-space sample of a path: where, on which primitive, and the primitive arriving there.",
      "fields": [
       {
@@ -10049,7 +10049,7 @@
     {
      "name": "PathSampler",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathSampler.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathSampler.hx",
      "doc": "Geometry-only sampling before inverse kinematics and timing. No compiler or solver state is retained.",
      "fields": [
       {
@@ -10120,14 +10120,8 @@
     {
      "name": "PendingMotion",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramCompiler.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramCompiler.hx",
      "fields": [
-      {
-       "name": "opIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
       {
        "name": "startQ",
        "kind": "var",
@@ -10138,24 +10132,6 @@
        "name": "endQ",
        "kind": "var",
        "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "trajectory",
-       "kind": "var",
-       "signature": ":Trajectory",
-       "final": true
-      },
-      {
-       "name": "events",
-       "kind": "var",
-       "signature": ":Array<TimedEvent>",
-       "final": true
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Null<PosePath>",
        "final": true
       },
       {
@@ -10193,12 +10169,6 @@
        "name": "authoredPolyline",
        "kind": "var",
        "signature": ":Null<Array<Transform3>>",
-       "final": true
-      },
-      {
-       "name": "blendTolerance",
-       "kind": "var",
-       "signature": ":Float",
        "final": true
       },
       {
@@ -10279,6 +10249,36 @@
        "signature": ":Null<PathMergeBudget>"
       },
       {
+       "name": "opIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "trajectory",
+       "kind": "var",
+       "signature": ":Trajectory",
+       "final": true
+      },
+      {
+       "name": "events",
+       "kind": "var",
+       "signature": ":Array<TimedEvent>",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<PosePath>",
+       "final": true
+      },
+      {
+       "name": "blendTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(opIndex:Int, startQ:ReadonlyArray<Float>, endQ:Array<Float>, trajectory:Trajectory, events:Array<TimedEvent>, path:Null<PosePath>, distances:Null<Array<Float>>, ?times:Array<Float>, ?authoredPolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?taskSampleDistances:Array<Float>, ?checkDistances:Array<Float>, ?checkTimes:Array<Float>)"
@@ -10294,7 +10294,7 @@
     {
      "name": "PlanCertification",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanCertification.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PlanCertification.hx",
      "doc": "Certifies transformed motion and owns any execution plan until all checks succeed.",
      "fields": [
       {
@@ -10313,7 +10313,7 @@
     {
      "name": "PlanCertificationContext",
      "kind": "typedef",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanCertification.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PlanCertification.hx",
      "fields": [
       {
        "name": "clearanceDepthLimit",
@@ -10411,7 +10411,7 @@
     {
      "name": "PlanCheck",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanCheck.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PlanCheck.hx",
      "doc": "Checks polynomial motion against the drives of the machine it is for:\nthe torque each motor would need along the plan against what its drive can give (a stepper's\npull-out curve, a servo's peak and rated torque), and how far the axes' drives stretch or lag\nunder the plan's forces. It reads the plan's polynomial segments, so the same check serves a\nsimulation and a device.\n\nRack drives use the same load Jacobian as screws and belts; assembled mesh, reducer and hinge\nallowances reach the accuracy check through the coupling compliance and backlash.\nThe model's actuators, couplings, masses and inertias supply everything: see `DriveLoads`. Joint\n`jointIds[i]` is plan joint `i`; axes the plan does not move are not checked.",
      "fields": [
       {
@@ -10483,7 +10483,7 @@
     {
      "name": "PlanCheckHistory",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanCheckHistory.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PlanCheckHistory.hx",
      "doc": "Immutable after certification. Stores direction changes, rather than one\nchecker per sampling point, and no native plan/trajectory ownership.",
      "fields": [
       {
@@ -10497,7 +10497,7 @@
     {
      "name": "PlanCheckOptions",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanCheck.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PlanCheck.hx",
      "doc": "What a plan check assumes about the machine and how much it asks of the drives. The friction\nand force defaults are assumptions, not datasheet values: a hobby-class CNC's linear rails drag\na few newtons, and a cutting force depends on the tool, the material and the feed, so a machine\nthat wants either states it.",
      "fields": [
       {
@@ -10568,7 +10568,7 @@
     {
      "name": "PlanCheckSummary",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanCheckSummary.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PlanCheckSummary.hx",
      "doc": "What the plan checks of a run found, added up: the findings and how near the drives came to their limits.",
      "fields": [
       {
@@ -10654,15 +10654,9 @@
     {
      "name": "PlanExecutor",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanExecutor.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PlanExecutor.hx",
      "doc": "Submits a validated plan (or exact-stop block) in bounded chunks and tracks its owner-clock progress.",
      "fields": [
-      {
-       "name": "robot",
-       "kind": "var",
-       "signature": ":Robot",
-       "final": true
-      },
       {
        "name": "jointIndices",
        "kind": "var",
@@ -10698,6 +10692,12 @@
        "static": true,
        "final": true,
        "doc": "How long a plan that ends at rest may wait for its joints to come inside their completion bands after its\ntrajectory has run out, s: a controller's in-position check timeout. A joint that cannot reach its end (a drive\ntoo soft for its load, an unmodelled force, a band finer than the drive holds) faults instead of waiting forever."
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":Robot",
+       "final": true
       },
       {
        "name": "new",
@@ -10797,7 +10797,7 @@
     {
      "name": "PlanTagCounter",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanTagCounter.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PlanTagCounter.hx",
      "doc": "Hands out the tags that name submitted plans, each to one caller. Streams and drivers of every robot in the process draw\nfrom one counter per kind of plan, on whichever thread they run, so a tag never names two plans.",
      "fields": [
       {
@@ -10823,7 +10823,7 @@
     {
      "name": "PlanValidator",
      "kind": "interface",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanValidator.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PlanValidator.hx",
      "doc": "An admission check on the actual timed plan, before any segment is sent.",
      "fields": [
       {
@@ -10842,7 +10842,7 @@
     {
      "name": "PlanningLimits",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanningLimits.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PlanningLimits.hx",
      "doc": "One snapshot of drive-derived planning limits, in the planner's joint order.",
      "fields": [
       {
@@ -10939,7 +10939,7 @@
     {
      "name": "PlanningResult",
      "kind": "typedef",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PlanningResult.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PlanningResult.hx",
      "fields": [
       {
        "name": "diagnostics",
@@ -10962,7 +10962,7 @@
     {
      "name": "PosePathRefinement",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PosePathRefinement.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PosePathRefinement.hx",
      "doc": "Task data from authored primitives, retaining both sides of path knots.\nThe path must already be expressed in the group's task reference frame.",
      "fields": [
       {
@@ -10986,7 +10986,7 @@
     {
      "name": "PreparedProgramPath",
      "kind": "typedef",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramCompiler.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramCompiler.hx",
      "fields": [
       {
        "name": "distances",
@@ -11024,7 +11024,7 @@
     {
      "name": "PressureAdvanceLimits",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PressureAdvanceLimits.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PressureAdvanceLimits.hx",
      "doc": "Conservative planning bounds for the box average and endpoint taper used by `Trajectory.advanceJoint`.\nThe executed quintic approximation must still pass continuous trajectory validation.",
      "fields": [
       {
@@ -11038,7 +11038,7 @@
     {
      "name": "ProgramBarrier",
      "kind": "enum",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramBarrier.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramBarrier.hx",
      "doc": "Host-side condition between independently executable plan blocks.",
      "fields": [
       {
@@ -11056,7 +11056,7 @@
     {
      "name": "ProgramBlock",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramBlock.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramBlock.hx",
      "doc": "Exact-stop plans followed by an optional host-side barrier. A block being\nplanned is open: plans are added as they are made, and it is complete once\nits barrier (or the program's end) is reached.",
      "fields": [
       {
@@ -11144,7 +11144,7 @@
     {
      "name": "ProgramBlocks",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramBlocks.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramBlocks.hx",
      "implements": [
       "ProgramSink",
       "Disposable"
@@ -11232,13 +11232,19 @@
     {
      "name": "ProgramCompilation",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramCompilation.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramCompilation.hx",
      "implements": [
       "ProgramPlanningWork",
       "Disposable"
      ],
      "doc": "A program being planned one op at a time, so execution can start on the\nfirst plans while later ones are still to be made. Each step delivers what\nit plans to `sink`, which owns the plans from then on; a compilation owns\nonly the motion it has not finished planning.",
      "fields": [
+      {
+       "name": "done",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether every op is planned."
+      },
       {
        "name": "compiler",
        "kind": "var",
@@ -11256,12 +11262,6 @@
        "kind": "var",
        "signature": ":ProgramSink",
        "final": true
-      },
-      {
-       "name": "done",
-       "kind": "var",
-       "signature": "(default, null):Bool",
-       "doc": "Whether every op is planned."
       },
       {
        "name": "new",
@@ -11296,31 +11296,13 @@
     {
      "name": "ProgramCompiler",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramCompiler.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramCompiler.hx",
      "doc": "Lowers an authored program to validated, exact-stop plans.",
      "fields": [
-      {
-       "name": "solver",
-       "kind": "var",
-       "signature": ":KinematicsSolver",
-       "final": true
-      },
-      {
-       "name": "limits",
-       "kind": "var",
-       "signature": ":ValidationLimits",
-       "final": true
-      },
       {
        "name": "timing",
        "kind": "var",
        "signature": ":PathTimingBackend",
-       "final": true
-      },
-      {
-       "name": "frameId",
-       "kind": "var",
-       "signature": ":String",
        "final": true
       },
       {
@@ -11361,12 +11343,6 @@
        "final": true
       },
       {
-       "name": "cartesianResolution",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "maxJointJump",
        "kind": "var",
        "signature": ":Float",
@@ -11377,18 +11353,6 @@
        "name": "perJointMaxJump",
        "kind": "var",
        "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "orientationTolerance",
-       "kind": "var",
-       "signature": ":Float",
        "final": true
       },
       {
@@ -11526,6 +11490,42 @@
        "final": true
       },
       {
+       "name": "solver",
+       "kind": "var",
+       "signature": ":KinematicsSolver",
+       "final": true
+      },
+      {
+       "name": "limits",
+       "kind": "var",
+       "signature": ":ValidationLimits",
+       "final": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cartesianResolution",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "timingSections",
        "kind": "method",
        "signature": "(path:PosePath):Array<{offset:Float, path:PosePath}>",
@@ -11583,7 +11583,7 @@
     {
      "name": "ProgramJointMoves",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramJointMoves.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramJointMoves.hx",
      "doc": "Joint-space move resolution, free moves, planned routes, and fly-by chaining for `ProgramCompiler`.",
      "fields": [
       {
@@ -11676,7 +11676,7 @@
     {
      "name": "ProgramPathLowering",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramPathLowering.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramPathLowering.hx",
      "doc": "Cartesian path sampling, differential kinematics, timing, and event lowering for `ProgramCompiler`.",
      "fields": [
       {
@@ -11773,7 +11773,7 @@
     {
      "name": "ProgramPlanBuilder",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramPlanBuilder.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramPlanBuilder.hx",
      "doc": "Segment merging, retiming budget, restart assembly, and certification handoff for `ProgramCompiler`.",
      "fields": [
       {
@@ -11808,7 +11808,7 @@
     {
      "name": "ProgramPlanner",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramPlanner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramPlanner.hx",
      "implements": [
       "Disposable"
      ],
@@ -11901,7 +11901,7 @@
     {
      "name": "ProgramPlanningWork",
      "kind": "interface",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramPlanningWork.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramPlanningWork.hx",
      "extends": [
       "Disposable"
      ],
@@ -11922,7 +11922,7 @@
     {
      "name": "ProgramSectionLowering",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramSectionLowering.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramSectionLowering.hx",
      "doc": "Program op lowering, path section sequencing, and streaming advancement for `ProgramCompiler`.",
      "fields": [
       {
@@ -11991,7 +11991,7 @@
     {
      "name": "ProgramShaping",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramShaping.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramShaping.hx",
      "doc": "Input shaping coordination and per-motion filter settings for `ProgramCompiler`.",
      "fields": [
       {
@@ -12018,7 +12018,7 @@
     {
      "name": "ProgramSink",
      "kind": "interface",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ProgramSink.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramSink.hx",
      "doc": "Receives what a ProgramCompilation plans, in program order.",
      "fields": [
       {
@@ -12050,25 +12050,13 @@
     {
      "name": "PublishedPathClockSettings",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PublishedPathClockSettings.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PublishedPathClockSettings.hx",
      "doc": "Deployment clock and publication reserve. Certification uses the actual\nsubmitted coefficients and physical drive bounds in the native owner.",
      "fields": [
       {
        "name": "ownerPeriodNs",
        "kind": "var",
        "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "widthPeriods",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "derivativeMargin",
-       "kind": "var",
-       "signature": ":Float",
        "final": true
       },
       {
@@ -12083,6 +12071,18 @@
        "signature": ":Float",
        "final": true,
        "doc": "Source-time lookahead reserved for a normal-planner rest start."
+      },
+      {
+       "name": "widthPeriods",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "derivativeMargin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "new",
@@ -12128,7 +12128,7 @@
     {
      "name": "PublishedPathRestart",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PublishedPathRestart.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PublishedPathRestart.hx",
      "doc": "Normal-planner rest start of already materialized geometry. The source is\ncopied, never regenerated or shaped again. The caller retains the original\nprogram windows until restartHeld admits this separately certified revision.",
      "fields": [
       {
@@ -12142,7 +12142,7 @@
     {
      "name": "PublishedPathTiming",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PublishedPathTiming.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PublishedPathTiming.hx",
      "implements": [
       "StreamingPathTimingBackend"
      ],
@@ -12181,7 +12181,7 @@
     {
      "name": "QueuedMotionRequest",
      "kind": "enum",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/QueuedMotionRequest.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/QueuedMotionRequest.hx",
      "doc": "Queued command payloads held behind a replacement stop.",
      "fields": [
       {
@@ -12209,7 +12209,7 @@
     {
      "name": "RedundancyCurve",
      "kind": "interface",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RedundancyCurve.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RedundancyCurve.hx",
      "doc": "Smooth redundancy geometry shared by refinement and differentiation.",
      "fields": [
       {
@@ -12222,7 +12222,7 @@
     {
      "name": "RedundancyParameterization",
      "kind": "interface",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RedundancyParameterization.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RedundancyParameterization.hx",
      "doc": "Names the motion a group has left once its tool pose is fixed, so\n`RedundancyResolver` can choose it along a whole path: the swivel of a\n7-axis arm. External axes are lattice coordinates of the structured ladder\ninstead.",
      "fields": [
       {
@@ -12290,7 +12290,7 @@
     {
      "name": "RedundancyPoses",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RedundancyPoses.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RedundancyPoses.hx",
      "doc": "Options helper shared by the redundancy parameterizations.",
      "fields": [
       {
@@ -12304,7 +12304,7 @@
     {
      "name": "RedundancyResolver",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RedundancyResolver.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RedundancyResolver.hx",
      "doc": "Chooses a group's redundancy along a whole path (KINEMATICS.md KK-D19),\nfor any `RedundancyParameterization`:\n\n1. A beam search over a redundancy lattice. Each of a sample's candidates\ncontinues to the next sample with its redundancy held, and moved one\nlattice step up or down in each value (the step is the\nparameterization's rate times the distance between the samples); where\na limit blocks the held value, it continues with the redundancy as a\npreference. Every new configuration gets its cheapest cost from the\nstart over all the previous candidates it can follow (no joint moving\nmore than `maxJump`; each DOF's motion weighed by its cost factor over\nits speed), and the `maxCandidates` cheapest, one per lattice cell,\ngo on. Cheap routes survive whichever way they move; the route is read\nback through each candidate's best predecessor.\n2. Smooth the route's redundancy (a Gaussian over about an eighth of the\nsamples, the first pinned, the values reflected through each end so a\nsteady trend stays straight there) and re-solve every sample exactly there, so\nthe joints do not step between lattice cells. If a sample does not\nsolve or a joint would jump, the route stands as found.",
      "fields": [
       {
@@ -12335,7 +12335,7 @@
     {
      "name": "RedundancySpline",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RedundancySpline.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RedundancySpline.hx",
      "implements": [
       "RedundancyCurve"
      ],
@@ -12356,7 +12356,7 @@
     {
      "name": "RefinedCollision",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/LazyCollisionLadder.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/LazyCollisionLadder.hx",
      "doc": "A refined sample failure or the sweep arriving at that sample.",
      "fields": [
       {
@@ -12387,21 +12387,9 @@
     {
      "name": "RefinementTarget",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/AnalyticPathRefiner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/AnalyticPathRefiner.hx",
      "doc": "Centre rates are six-dimensional spatial derivatives: linear then angular.",
      "fields": [
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":Transform3",
-       "final": true
-      },
-      {
-       "name": "freedom",
-       "kind": "var",
-       "signature": ":OrientationPolicy",
-       "final": true
-      },
       {
        "name": "velocity",
        "kind": "var",
@@ -12421,6 +12409,18 @@
        "final": true
       },
       {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "freedom",
+       "kind": "var",
+       "signature": ":OrientationPolicy",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(pose:Transform3, freedom:OrientationPolicy, velocity:Array<Float>, acceleration:Array<Float>, ?accelerationBefore:Array<Float>)"
@@ -12430,7 +12430,7 @@
     {
      "name": "RetimingErrorBudget",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RetimingErrorBudget.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RetimingErrorBudget.hx",
      "doc": "Flat geometry proof: per-joint reserved allowance and the accumulated\nuniform error of materialized restarts. No preceding trajectory is retained.",
      "fields": [
       {
@@ -12495,7 +12495,7 @@
     {
      "name": "RevoluteReachBound",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RevoluteReachBound.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RevoluteReachBound.hx",
      "doc": "A necessary reach condition, independent of joint limits and IK seeds.\nFixed spans between revolute pivots retain their length at every posture.\nUnsupported chains deliberately have no bound.",
      "fields": [
       {
@@ -12515,7 +12515,7 @@
     {
      "name": "RigidCollisionQuery",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RigidCollisionQuery.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RigidCollisionQuery.hx",
      "doc": "A query-only projection of immutable geometry. Shapes sharing a kinematic\nframe can use one collision body, so their relative motion inflation is zero.\nEvery original object/body pair rule is retained explicitly where remapping\nchanges its meaning: internal collisions are still checked at full margin.\nObject ids, members, geometry and sparse margins stay unchanged. Do not use\nthis projected description for independent body transfers; rebuild from the\nsource description after any ownership/configuration change.",
      "fields": [
       {
@@ -12529,7 +12529,7 @@
     {
      "name": "RuledJointPathPlanner",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RuledJointPathPlanner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RuledJointPathPlanner.hx",
      "implements": [
       "JointPathPlanner"
      ],
@@ -12598,7 +12598,7 @@
     {
      "name": "RuntimeHomingDriver",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RuntimeHomingDriver.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RuntimeHomingDriver.hx",
      "implements": [
       "HomingGroupDriver"
      ],
@@ -12657,7 +12657,7 @@
     {
      "name": "RuntimeHomingObserver",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RuntimeHomingObserver.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RuntimeHomingObserver.hx",
      "doc": "Reads homing observations from the same immutable snapshot as the robot's joint state.\nPosition snapshots use runtime logical coordinates, while switch captures use\nphysical endpoint coordinates. Explicit translations handle those two source\ndomains separately; velocities remain unchanged.",
      "fields": [
       {
@@ -12675,7 +12675,7 @@
     {
      "name": "SelectedJointPathPlanner",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/SelectedJointPathPlanner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/SelectedJointPathPlanner.hx",
      "implements": [
       "JointPathPlanner"
      ],
@@ -12738,7 +12738,7 @@
     {
      "name": "SerialCandidateSampler",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/SerialCandidateSampler.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/SerialCandidateSampler.hx",
      "doc": "Combined native serial-arm sampling, including model-derived external transforms.",
      "fields": [
       {
@@ -12756,7 +12756,7 @@
     {
      "name": "SerialCellModel",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/SerialCellModel.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/SerialCellModel.hx",
      "doc": "Exports external space screws in the group's root frame, once per model.",
      "fields": [
       {
@@ -12793,7 +12793,7 @@
     {
      "name": "ServoChunkClearance",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ServoChunkClearance.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ServoChunkClearance.hx",
      "doc": "Certifies each quadratic servo chunk with joint interval bounds and\nper-body displacement inflation and a synchronized abort braking reserve;\nuncertain intervals are subdivided.",
      "fields": [
       {
@@ -12807,15 +12807,9 @@
     {
      "name": "ServoPlan",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ServoPlan.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ServoPlan.hx",
      "doc": "The plan stream `ServoSession` keeps on robots that execute plans rather\nthan joint targets (the virtual device), and the host's copy of its end.\n\nEach chunk is one control period appended at the end of the queue: every\narm joint ramps at constant acceleration from its velocity there to the\nservo's next velocity (other joints hold still), so chunks join with\ncontinuous position and velocity and a step in acceleration (they are\njerk-unchecked). Chunks do not end at rest while servoing; a braking\nstream's last chunk does. Should the host stall, the queue runs dry while\nmoving, and the runtime or device brakes each joint at its limit.",
      "fields": [
-      {
-       "name": "options",
-       "kind": "var",
-       "signature": ":ServoPlanOptions",
-       "final": true
-      },
       {
        "name": "accelerationLimits",
        "kind": "var",
@@ -12867,6 +12861,12 @@
        "final": true
       },
       {
+       "name": "options",
+       "kind": "var",
+       "signature": ":ServoPlanOptions",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(options:ServoPlanOptions, manipulator:Manipulator, jointCount:Int)"
@@ -12911,21 +12911,9 @@
     {
      "name": "ServoPlanOptions",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ServoPlan.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ServoPlan.hx",
      "doc": "Settings for servoing through streamed plan chunks (see `ServoSession`).",
      "fields": [
-      {
-       "name": "modelRevision",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "calibrationRevision",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
       {
        "name": "leadSeconds",
        "kind": "var",
@@ -12948,6 +12936,18 @@
        "doc": "Optional planning velocity cap for each arm joint; clamped to each joint's model limit."
       },
       {
+       "name": "modelRevision",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "calibrationRevision",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(modelRevision:std.Int64, calibrationRevision:std.Int64, leadSeconds:Float = 0.04, ?accelerationLimits:Array<Float>, ?velocityLimits:Array<Float>)"
@@ -12957,18 +12957,12 @@
     {
      "name": "ServoSession",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ServoSession.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ServoSession.hx",
      "implements": [
       "Disposable"
      ],
      "doc": "Live Cartesian servoing of an arm (jogging, teleoperation) as a cyclic\nreference (motionkit/plans/LANE_D_REDUNDANCY_SERVO.md, LD-D3), not a queue\nof trajectories to replace:\n\n- an operator submits tool twists (base frame, at the TCP) with a sequence\nand a deadline on the robot's clock; older sequences, non-finite twists\nand already-passed deadlines are rejected;\n- every robot tick, `update` reads the snapshot, takes one bounded,\nacceleration-limited `ManipulatorServo` step towards the live twist and\nsubmits the resulting joint velocities;\n- when the deadline passes without a newer command (or on `stop`), the\ntwist becomes zero and the arm brakes to rest within its acceleration\nlimits, so a lost operator leaves the arm standing, not moving on.\n\nThe clock is the snapshot's `sourceTimestampNs`. The joint targets carry\nthe deadline too (braking ones a two-period keepalive), so if the host\nstalls, the runtime brakes each joint to zero within its own acceleration\nlimit. That brake is plain per joint, so the tool leaves its line and a\njoint may reach its limit; while `update` runs, the session's brake keeps\nthe servo's limits. Joint targets are sticky in the runtime, so braking\nends with exact zeros, sent without a deadline.\n\nWith `ServoPlanOptions` the session drives robots that execute plans\ninstead (the virtual device): `update` keeps a short stream of one-period\n`ServoPlan` chunks queued ahead of execution, each stepping the servo from\nthe state at the end of the queue (so the servo acts `leadSeconds` ahead).\nBraking ends the stream with a chunk at rest. A stalled host lets the\nqueue run dry within the lead, and the runtime or device then brakes\nevery joint at its acceleration limit (reporting an underflow).",
      "fields": [
-      {
-       "name": "robot",
-       "kind": "var",
-       "signature": ":Robot",
-       "final": true
-      },
       {
        "name": "planCheck",
        "kind": "var",
@@ -12997,6 +12991,12 @@
        "kind": "var",
        "signature": ":Null<(Array<Float>, Float) -> Bool>",
        "doc": "Contact permission must cover the complete chunk and its braking envelope."
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":Robot",
+       "final": true
       },
       {
        "name": "manipulator",
@@ -13069,7 +13069,7 @@
     {
      "name": "ServoStep",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ManipulatorServo.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ManipulatorServo.hx",
      "doc": "One servo tick's answer.",
      "fields": [
       {
@@ -13094,12 +13094,6 @@
        "doc": "Why the QP stopped (`KinematicsKitNativeConstants.KK_QP_*`), or -1 when it threw."
       },
       {
-       "name": "iterations",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "limited",
        "kind": "var",
        "signature": ":Array<Int>",
@@ -13120,6 +13114,12 @@
        "final": true
       },
       {
+       "name": "iterations",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(velocity:Array<Float>, fallback:Bool, qpStatus:Int, iterations:Int, limited:Array<Int>, ?avoided:Array<AvoidancePair>, ?relaxed:Array<AvoidancePair>)"
@@ -13129,7 +13129,7 @@
     {
      "name": "ServoTick",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ServoSession.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ServoSession.hx",
      "doc": "What one servo tick did.",
      "fields": [
       {
@@ -13169,7 +13169,7 @@
     {
      "name": "SessionState",
      "kind": "enum",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/SessionState.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/SessionState.hx",
      "implements": [
       "Equatable"
      ],
@@ -13209,7 +13209,7 @@
     {
      "name": "SplineSample",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/RedundancySpline.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RedundancySpline.hx",
      "fields": [
       {
        "name": "value",
@@ -13239,7 +13239,7 @@
     {
      "name": "StartTolerances",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/StartTolerances.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StartTolerances.hx",
      "doc": "Per-joint runtime start-state tolerances in solver joint order.",
      "fields": [
       {
@@ -13281,7 +13281,7 @@
     {
      "name": "StepperSlip",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/StepperSlip.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StepperSlip.hx",
      "doc": "Carries out what a plan check predicts for steppers: where the motors of an axis would lose sync, the\nsimulated axis falls behind its command and keeps the error, as a stepper that lost steps does. The\nslip is a per-joint offset applied to the commands in the simulation's endpoint, not a change to the\nplan, so the runtime and a monitor still see the commanded positions and the machine the real ones.\n\nA plan the check passes has no slip, so it never changes what the machine does. The caller feeds it\neach plan's check when the plan starts and the plan's elapsed time as it runs. Joints coupled to a\nslipping axis get the offset through their couplings.",
      "fields": [
       {
@@ -13337,7 +13337,7 @@
     {
      "name": "StopDisposition",
      "kind": "enum",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/StopDisposition.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StopDisposition.hx",
      "fields": [
       {
        "name": "Discard",
@@ -13354,7 +13354,7 @@
     {
      "name": "StreamSegments",
      "kind": "interface",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TrajectoryStream.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryStream.hx",
      "doc": "The segments a stream submits: their timing, and each one's degree and coefficients.",
      "fields": [
       {
@@ -13392,19 +13392,19 @@
     {
      "name": "StreamingPathGeometry",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/StreamingPathMotion.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StreamingPathMotion.hx",
      "doc": "Immutable geometry metadata needed by both initial and resumed publications.",
      "fields": [
-      {
-       "name": "jointPath",
-       "kind": "var",
-       "signature": ":JointPathSamples",
-       "final": true
-      },
       {
        "name": "distances",
        "kind": "var",
        "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "jointPath",
+       "kind": "var",
+       "signature": ":JointPathSamples",
        "final": true
       },
       {
@@ -13423,7 +13423,7 @@
     {
      "name": "StreamingPathMotion",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/StreamingPathMotion.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StreamingPathMotion.hx",
      "implements": [
       "Disposable"
      ],
@@ -13456,7 +13456,7 @@
     {
      "name": "StructuredJointPathPlanner",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/StructuredJointPathPlanner.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StructuredJointPathPlanner.hx",
      "implements": [
       "JointPathPlanner"
      ],
@@ -13569,7 +13569,7 @@
     {
      "name": "StructuredLadder",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/StructuredLadder.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StructuredLadder.hx",
      "doc": "Native structured selection over all candidates retained by CandidateProblem.",
      "fields": [
       {
@@ -13596,24 +13596,24 @@
     {
      "name": "SwivelParameterization",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/SwivelParameterization.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/SwivelParameterization.hx",
      "implements": [
       "RedundancyParameterization"
      ],
      "doc": "A 7-axis arm's redundancy: its swivel angle (`robotkit.manipulation.ArmSwivel`).",
      "fields": [
       {
-       "name": "group",
-       "kind": "var",
-       "signature": ":KinematicGroup",
-       "final": true
-      },
-      {
        "name": "rate",
        "kind": "var",
        "signature": ":Float",
        "final": true,
        "doc": "Swivel resolution per metre of path (radians)."
+      },
+      {
+       "name": "group",
+       "kind": "var",
+       "signature": ":KinematicGroup",
+       "final": true
       },
       {
        "name": "new",
@@ -13685,7 +13685,7 @@
     {
      "name": "TimedMotion",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TimedMotionTransforms.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TimedMotionTransforms.hx",
      "implements": [
       "Disposable"
      ],
@@ -13733,7 +13733,7 @@
     {
      "name": "TimedMotionBuffer",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TimedMotionBuffer.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TimedMotionBuffer.hx",
      "implements": [
       "Disposable"
      ],
@@ -13820,18 +13820,12 @@
     {
      "name": "TimedMotionChunk",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TimedMotionBuffer.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TimedMotionBuffer.hx",
      "implements": [
       "Disposable"
      ],
      "doc": "Independently owned output and speculative retained context.",
      "fields": [
-      {
-       "name": "trajectory",
-       "kind": "var",
-       "signature": ":Trajectory",
-       "final": true
-      },
       {
        "name": "startNs",
        "kind": "var",
@@ -13842,6 +13836,12 @@
        "name": "endNs",
        "kind": "var",
        "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "trajectory",
+       "kind": "var",
+       "signature": ":Trajectory",
        "final": true
       },
       {
@@ -13867,7 +13867,7 @@
     {
      "name": "TimedMotionHistory",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TimedMotionHistory.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TimedMotionHistory.hx",
      "implements": [
       "Disposable"
      ],
@@ -13940,7 +13940,7 @@
     {
      "name": "TimedMotionSettings",
      "kind": "typedef",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TimedMotionTransforms.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TimedMotionTransforms.hx",
      "fields": [
       {
        "name": "filters",
@@ -13962,7 +13962,7 @@
     {
      "name": "TimedMotionTransforms",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TimedMotionTransforms.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TimedMotionTransforms.hx",
      "doc": "The transforms a lowered path's timed motion goes through on its way to a plan: the pressure advance (the driven joint\nruns ahead of itself), the coupled joints projected again after each, the input shaper (cut after the advance's own cuts\nare merged away, so it works on the plan's segments), and the merge of runs of segments for the link. It returns the\nmotion that is executed, its merged form, and owns the intermediate trajectories' disposal.",
      "fields": [
       {
@@ -13977,7 +13977,7 @@
     {
      "name": "TimingSectionCursor",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/PathSampler.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathSampler.hx",
      "doc": "Lazily constructs only the current exact-stop section and its local drive.",
      "fields": [
       {
@@ -14000,9 +14000,15 @@
     {
      "name": "ToolFreedom",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/ToolFreedom.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ToolFreedom.hx",
      "doc": "The hard tool task shared by pose IK, differential IK and path checks.",
      "fields": [
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "target",
        "kind": "var",
@@ -14013,12 +14019,6 @@
        "name": "orientation",
        "kind": "var",
        "signature": ":FrameOrientation",
-       "final": true
-      },
-      {
-       "name": "orientationTolerance",
-       "kind": "var",
-       "signature": ":Float",
        "final": true
       },
       {
@@ -14069,7 +14069,7 @@
     {
      "name": "TrajectoryClearance",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TrajectoryClearance.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryClearance.hx",
      "doc": "Sweep the generated joint curve, retaining CollisionClearance's sampled sweep contract.",
      "fields": [
       {
@@ -14083,7 +14083,7 @@
     {
      "name": "TrajectoryClearanceProof",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TrajectoryClearanceProof.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryClearanceProof.hx",
      "doc": "A conservative clearance check of a timed trajectory (COLLISION.md CL-D5,\nCL4b), for joint moves and generated entry, exit and hold moves, whose\ntimed joint path need not be straight.\n\nOver a time interval of half-length h around t, joint j moves at most\n`velocity[j] * h` from q(t), since the validated plan keeps every joint\nwithin its velocity limit. A polynomial `Trajectory` also gives each\njoint's actual range over the interval (the Bernstein hull of its segments\nthere), which is far tighter where the motion is slow, typically next to\nthe work at the ends of an entry. Each joint uses the smaller of the two\nbounds; the world's displacement bounds turn them into per-body inflation. The interval is clear when q(t) is\nclear with the inflation; otherwise it is bisected, down to `depthLimit`.\nAt each midpoint the configuration is also checked as it is: a violation\nthere is a real one, found between the sampled check's samples.\n\nChanges (`ClearanceEvent`) are applied in time order through the world's\n`ClearanceScene`, and no interval crosses one.\n\nContact: with a contact policy over configurations (`contactAt`) the\nbound needs the whole interval to be in the contact zone, which only a\nneighbourhood policy (`neighbourhood`, given the TCP's displacement bound)\ncan say; without one the bound uses the stricter margins, and the\nmidpoint check uses `contactAt`.",
      "fields": [
       {
@@ -14142,7 +14142,7 @@
     {
      "name": "TrajectoryStream",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/TrajectoryStream.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryStream.hx",
      "doc": "Bounded owner-clock stream shared by machine motion and validated programs.",
      "fields": [
       {
@@ -14385,12 +14385,18 @@
     {
      "name": "WireAxisKinematics",
      "kind": "class",
-     "file": "robotics/motionkit/robot/haxe/motionkit/robot/WireAxisKinematics.hx",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/WireAxisKinematics.hx",
      "implements": [
       "RuledKinematics"
      ],
      "doc": "Four logical tower axes over the model's actual carriages, motors and\nfollowers. WireKinematics owns the line geometry and spring; this adapter\nowns the model's joint scales, offsets, limits and coupling consistency.",
      "fields": [
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<MotionAxis>",
+       "final": true
+      },
       {
        "name": "blueprint",
        "kind": "var",
@@ -14401,12 +14407,6 @@
        "name": "wire",
        "kind": "var",
        "signature": ":RuledKinematics",
-       "final": true
-      },
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<MotionAxis>",
        "final": true
       },
       {
@@ -14489,7 +14489,7 @@
     {
      "name": "CollisionPairRecord",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/ValidationReport.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ValidationReport.hx",
      "doc": "The pair and segment a clearance check names; object ids are -1 when unknown.",
      "fields": [
       {
@@ -14544,7 +14544,7 @@
     {
      "name": "ExecutionPlan",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/ExecutionPlan.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ExecutionPlan.hx",
      "extends": [
       "NativeSpanOwner"
      ],
@@ -14553,12 +14553,6 @@
      ],
      "doc": "Validated, immutable native trajectory with explicit start-state\nassumptions. Its segments stay in native memory: the `segment*` spans read\nthem in place while the plan is alive, and `segments()` copies them out.",
      "fields": [
-      {
-       "name": "report",
-       "kind": "var",
-       "signature": ":ValidationReport",
-       "final": true
-      },
       {
        "name": "checked",
        "kind": "var",
@@ -14635,6 +14629,12 @@
        "name": "events",
        "kind": "var",
        "signature": "(get, never):ReadonlyArray<TimedEvent>"
+      },
+      {
+       "name": "report",
+       "kind": "var",
+       "signature": ":ValidationReport",
+       "final": true
       },
       {
        "name": "COEFFICIENT_STRIDE",
@@ -14777,7 +14777,7 @@
     {
      "name": "ExecutionPlanContext",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/ExecutionPlanContext.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ExecutionPlanContext.hx",
      "extends": [
       "Disposable"
      ],
@@ -14793,15 +14793,9 @@
     {
      "name": "InputShaper",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/InputShaper.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/InputShaper.hx",
      "doc": "An input shaper: a short sequence of impulses that a motion is convolved with so that it excites little vibration in\na mode of the given frequency and damping. The frequency and damping ratio are the machine's data: the resonance of\nthe belt springs and the mass they carry.",
      "fields": [
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":InputShaperKind",
-       "final": true
-      },
       {
        "name": "frequency",
        "kind": "var",
@@ -14820,6 +14814,12 @@
        "name": "impulses",
        "kind": "var",
        "signature": ":ShaperImpulses",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":InputShaperKind",
        "final": true
       },
       {
@@ -14846,7 +14846,7 @@
     {
      "name": "InputShaperKind",
      "kind": "enum",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/InputShaper.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/InputShaper.hx",
      "doc": "The impulse sequences input shaping offers (Singhose's names, with the formulas Klipper's shapers use).",
      "fields": [
       {
@@ -14878,7 +14878,7 @@
     {
      "name": "MotionLimits",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/MotionLimits.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/MotionLimits.hx",
      "doc": "Scalar limits used by a trajectory planner.\n\nA zero value means that the caller has not supplied a usable limit yet; a\nplanner must resolve it from the machine or reject the request. Jerk is\ncarried from the beginning so planners can add S-curve profiles without\nchanging the public motion API.",
      "fields": [
       {
@@ -14909,7 +14909,7 @@
     {
      "name": "PathDerivativeEstimate",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/PathDerivativeEstimate.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/PathDerivativeEstimate.hx",
      "doc": "The shared path derivative source for STOP and hold-lead calculations.",
      "fields": [
       {
@@ -14952,15 +14952,9 @@
     {
      "name": "PlanCheckResult",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/PlanDiagnostic.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/PlanDiagnostic.hx",
      "doc": "What checking one plan found: its diagnostics and how near the limits it came.",
      "fields": [
-      {
-       "name": "diagnostics",
-       "kind": "var",
-       "signature": ":Array<PlanDiagnostic>",
-       "final": true
-      },
       {
        "name": "speedLimits",
        "kind": "var",
@@ -14975,12 +14969,6 @@
        "doc": "The largest torque a motor needed over what its drive gives at that speed (1 is exactly at the limit); 0 when no motor is checked."
       },
       {
-       "name": "worstMotor",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "worstDeviation",
        "kind": "var",
        "signature": ":Float",
@@ -14988,17 +14976,29 @@
        "doc": "The largest deviation an axis's drive allows, in metres (radians for a turning axis)."
       },
       {
-       "name": "worstAxis",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "slips",
        "kind": "var",
        "signature": ":Array<PlanSlip>",
        "final": true,
        "doc": "Where steppers over their curve would lose sync, for a simulation to carry out; empty when none would."
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Array<PlanDiagnostic>",
+       "final": true
+      },
+      {
+       "name": "worstMotor",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "worstAxis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "new",
@@ -15016,15 +15016,9 @@
     {
      "name": "PlanDiagnostic",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/PlanDiagnostic.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/PlanDiagnostic.hx",
      "doc": "One finding of a plan check: which op of the program, which motor or axis, where in the plan,\nand how far over its limit. A check reports its worst sample for each motor and kind, with how\nmany samples were over.",
      "fields": [
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":PlanDiagnosticKind",
-       "final": true
-      },
       {
        "name": "opIndex",
        "kind": "var",
@@ -15087,6 +15081,12 @@
        "doc": "Assumed model inputs behind this finding."
       },
       {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":PlanDiagnosticKind",
+       "final": true
+      },
+      {
        "name": "quantities",
        "kind": "method",
        "signature": "(kind:PlanDiagnosticKind):Array<String>",
@@ -15120,7 +15120,7 @@
     {
      "name": "PlanDiagnosticKind",
      "kind": "abstract",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/PlanDiagnostic.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/PlanDiagnostic.hx",
      "underlying": "String",
      "doc": "What a plan check found wrong with a plan, as a name that stays the same in logs and tests.",
      "fields": [
@@ -15168,7 +15168,7 @@
     {
      "name": "PlanLimitError",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/PlanLimitError.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/PlanLimitError.hx",
      "extends": [
       "Exception"
      ],
@@ -15190,15 +15190,9 @@
     {
      "name": "PlanSlip",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/PlanDiagnostic.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/PlanDiagnostic.hx",
      "doc": "How far an axis falls behind its command in a plan because its stepper motors lost sync: the\ndistance lost along the axis at the plan times where it was losing (signed along the motion,\nconstant between those times' ends), and the whole-plan total as full steps of the first motor.",
      "fields": [
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
       {
        "name": "motors",
        "kind": "var",
@@ -15214,17 +15208,23 @@
        "doc": "Plan times (s) and the cumulative distance lost then, in the axis's units; both rise together."
       },
       {
-       "name": "lost",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
        "name": "steps",
        "kind": "var",
        "signature": ":Float",
        "final": true,
        "doc": "Full steps of the first motor the plan loses, a positive count."
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lost",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
        "name": "new",
@@ -15248,7 +15248,7 @@
     {
      "name": "ShaperImpulses",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/ShaperImpulses.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ShaperImpulses.hx",
      "doc": "The impulses a joint's motion is convolved with: the shaped motion is the sum of the original motion delayed by each\ndelay and weighted by its amplitude. The amplitudes are positive and add up to 1, so the shaped motion stays within the\noriginal's velocity and acceleration and only its timing changes: it ends `tail()` later and lags `meanDelay()` on\naverage.",
      "fields": [
       {
@@ -15317,7 +15317,7 @@
     {
      "name": "TimedJointTrajectory",
      "kind": "interface",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/TimedJointTrajectory.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/TimedJointTrajectory.hx",
      "doc": "Read-only timed joint motion. The caller retains ownership of its native storage.",
      "fields": [
       {
@@ -15335,7 +15335,7 @@
     {
      "name": "Trajectory",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/Trajectory.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/Trajectory.hx",
      "implements": [
       "TimedJointTrajectory",
       "Disposable"
@@ -15533,7 +15533,7 @@
     {
      "name": "TrajectoryState",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/TrajectoryState.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/TrajectoryState.hx",
      "doc": "Analytic state of a native polynomial trajectory at one instant.",
      "fields": [
       {
@@ -15570,7 +15570,7 @@
     {
      "name": "TrajectoryStateBuffer",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/TrajectoryStateBuffer.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/TrajectoryStateBuffer.hx",
      "doc": "One shared native output buffer for trajectory and plan evaluations.\n\nA `mk_trajectory_state` is 2 KB because its arrays are sized for `MK_MAX_JOINTS`, however many joints a\nrobot has. Allocating and zeroing one per evaluation dominated a simulation tick, so evaluations borrow\nthis buffer instead: `acquire`, make the native call, `copyOut`, and always `release`. The native call\nsets `joint_count` and writes only that many entries, and `copyOut` reads no more than that, so stale\nentries beyond it are never observed.",
      "fields": [
       {
@@ -15612,7 +15612,7 @@
     {
      "name": "ValidationCheck",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/ValidationReport.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ValidationReport.hx",
      "fields": [
       {
        "name": "status",
@@ -15690,9 +15690,16 @@
     {
      "name": "ValidationGuarantees",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/ValidationGuarantees.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ValidationGuarantees.hx",
      "doc": "Per-check validation claims; sampled checks are not continuous proofs.",
      "fields": [
+      {
+       "name": "collision",
+       "kind": "var",
+       "signature": ":ValidationGuarantee",
+       "final": true,
+       "doc": "Clearance against the cell (COLLISION.md CL4b); unchecked without a clearance world."
+      },
       {
        "name": "jointPosition",
        "kind": "var",
@@ -15730,13 +15737,6 @@
        "final": true
       },
       {
-       "name": "collision",
-       "kind": "var",
-       "signature": ":ValidationGuarantee",
-       "final": true,
-       "doc": "Clearance against the cell (COLLISION.md CL4b); unchecked without a clearance world."
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(jointPosition:ValidationGuarantee, jointVelocity:ValidationGuarantee, jointAcceleration:ValidationGuarantee, jerk:ValidationGuarantee, continuity:ValidationGuarantee, taskSpace:ValidationGuarantee, collision:ValidationGuarantee)"
@@ -15746,7 +15746,7 @@
     {
      "name": "ValidationLimits",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/ValidationLimits.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ValidationLimits.hx",
      "doc": "Explicit claims about one native trajectory. Each derivative claim carries its presence separately from its value.",
      "fields": [
       {
@@ -15843,7 +15843,7 @@
     {
      "name": "ValidationReport",
      "kind": "class",
-     "file": "robotics/motionkit/haxe/motionkit/trajectory/ValidationReport.hx",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ValidationReport.hx",
      "doc": "Snapshot of native extrema and their claimed limits.",
      "fields": [
       {

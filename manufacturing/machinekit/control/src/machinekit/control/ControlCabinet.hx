@@ -12,7 +12,7 @@ import materia.assembly.AssemblyFrames as F;
 /** Assumed catalogue-class control cabinet with DIN rows and derived I/O. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class ControlCabinet extends AssumedCatalogComponent {
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
     P.length("width", 800),
     P.length("depth", 300),
@@ -39,9 +39,9 @@ class ControlCabinet extends AssumedCatalogComponent {
     }
   }
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.control.control-cabinet",
+    return recipe.get(() -> ComponentType("machinekit.control.control-cabinet",
       inputs(),
-      v -> new ControlCabinet(v),
+      v -> ControlCabinet(v),
       false,
       false,
       ["inputs", "outputs", "analogOutputs"])
@@ -56,15 +56,19 @@ class ControlCabinet extends AssumedCatalogComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var w = n("width"), d = n("depth"), h = n("height"), wall = n("wall"), rows = parameterCount("dinRows");
+    final w = n("width");
+    final d = n("depth");
+    final h = n("height");
+    final wall = n("wall");
+    final rows = parameterCount("dinRows");
     // Open at the front (+y): the interior runs out through it.
-    var shell = b.label(b.cutAll(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h),
+    final shell = b.label(b.cutAll(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h),
       [b.boxBetween(-w / 2 + wall, w / 2 - wall, -d / 2 + wall, d / 2 + wall,
       wall, h - wall)]), "Shell");
-    var back = -d / 2 + wall;
-    var pieces:Array<cadkit.parametric.Feature> = [shell];
+    final back = -d / 2 + wall;
+    final pieces:Array<cadkit.parametric.Feature> = [shell];
     for (i in 0...rows) {
-      var z = (i + 1) * h / (rows + 1) - 17.5;
+      final z = (i + 1) * h / (rows + 1) - 17.5;
       pieces.push(b.boxBetween(-w / 2 + 2 * wall, w / 2 - 2 * wall, back, back + 7.5, z, z + 35));
     }
     return b.label(b.unionAll(pieces), "DIN rails");
@@ -72,7 +76,7 @@ class ControlCabinet extends AssumedCatalogComponent {
   /** Build-time count from actual components; channels remain named for SR17 wiring. */
   public static function forParts(parts:Array<{id:String,
     part:AssumedCatalogComponent}>, ?dimensions:ComponentValues):ControlCabinet {
-    var v = dimensions?.copy() ?? new ComponentValues(),
+    var v = dimensions?.copy() ?? ComponentValues(),
       inputs = 0,
       outputs = 0,
       analog = 0,
@@ -83,12 +87,12 @@ class ControlCabinet extends AssumedCatalogComponent {
         throw "Cabinet component ids must be unique and nonempty";
       }
       seen.set(entry.id, true);
-      var channels = entry.part.io();
+      final channels = entry.part.io();
       inputs += channels.inputs.length;
       outputs += channels.outputs.length;
       analog += channels.analogOutputs.length;
     }
-    return new ControlCabinet(v.setInteger("inputs", inputs).setInteger("outputs", outputs).setInteger("analogOutputs",
+    return ControlCabinet(v.setInteger("inputs", inputs).setInteger("outputs", outputs).setInteger("analogOutputs",
       analog));
   }
 

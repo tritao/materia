@@ -6,7 +6,7 @@ import materia.tooling.ToolingValidation;
 /** Use the same code/subject/severity vocabulary as machinekit.design. */
 class ToolingDiagnostics {
   public static function fromValidation(records:Array<ToolingValidation>):Diagnostics {
-    var result = new Diagnostics();
+    final result = Diagnostics();
     for (record in records) {
       if (record.status != "pass") {
         for (id in record.affectedIds) {

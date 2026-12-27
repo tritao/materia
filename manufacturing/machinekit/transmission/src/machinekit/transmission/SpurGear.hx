@@ -36,10 +36,6 @@ class SpurGear extends MachineComponent {
   /** Involute points each flank spline passes through. */
   static inline final FLANK_SAMPLES:Int = 6;
 
-  public final moduleSize:Float;
-  public final teeth:Int;
-  public final pressureAngle:Float;
-  public final faceWidth:Float;
   /** Profile-shift coefficient x, in module units. */
   public final profileShift:Float;
   /** Tangential backlash allowance at the pitch circle, in millimetres. */
@@ -53,10 +49,10 @@ class SpurGear extends MachineComponent {
   public final rootDiameter:Float;
   public final tipToothThickness:Float;
 
-  public function new(moduleSize:Float,
-      teeth:Int,
-      faceWidth:Float,
-      pressureAngle:Float = STANDARD_PRESSURE_ANGLE,
+  public function new(public final moduleSize:Float,
+      public final teeth:Int,
+      public final faceWidth:Float,
+      public final pressureAngle:Float = STANDARD_PRESSURE_ANGLE,
       profileShift:Float = 0,
       backlash:Float = 0,
       boreDiameter:Float = 0) {
@@ -74,36 +70,33 @@ class SpurGear extends MachineComponent {
         == 0 ? "Unshifted spur gear would require undercut; use a positive profile shift or more teeth"
         : "Spur gear profile shift is insufficient to avoid undercut";
     }
-    var pitchDiameter = moduleSize * teeth;
-    var baseDiameter = pitchDiameter * Math.cos(pressureAngle);
-    var outsideDiameter = pitchDiameter + 2 * moduleSize * (1 + profileShift);
-    var rootDiameter = pitchDiameter - 2 * moduleSize * (1.25 - profileShift);
+    final pitchDiameter = moduleSize * teeth;
+    final baseDiameter = pitchDiameter * Math.cos(pressureAngle);
+    final outsideDiameter = pitchDiameter + 2 * moduleSize * (1 + profileShift);
+    final rootDiameter = pitchDiameter - 2 * moduleSize * (1.25 - profileShift);
     if (!(rootDiameter > 0)) throw "Spur gear root diameter must be positive; use a larger module or more teeth";
-    var toothThickness = Math.PI * moduleSize / 2 + 2 * moduleSize * profileShift * Math.tan(pressureAngle) - backlash;
+    final toothThickness = Math.PI * moduleSize / 2 + 2 * moduleSize * profileShift * Math.tan(pressureAngle)
+      - backlash;
     if (!(toothThickness > 0)) throw "Spur gear backlash leaves no tooth thickness";
     if (!Math.isFinite(boreDiameter) || boreDiameter < 0 || boreDiameter
       >= rootDiameter) {
       throw "Spur gear bore must be non-negative and leave material inside the tooth roots";
     }
-    var tipToothThickness = outsideDiameter * (toothThickness / pitchDiameter + involuteRollAngle(pitchDiameter / 2,
+    final tipToothThickness = outsideDiameter * (toothThickness / pitchDiameter + involuteRollAngle(pitchDiameter / 2,
       baseDiameter / 2) - involuteRollAngle(outsideDiameter / 2,
       baseDiameter / 2));
     if (!Math.isFinite(tipToothThickness)
       || tipToothThickness < 0.25 * moduleSize) {
       throw "Spur gear tip tooth thickness must be at least 0.25 module";
     }
-    var moduleText = Dimension.format(moduleSize);
-    var shiftSuffix = profileShift == 0 ? "" : '-X${Dimension.format(profileShift)}';
-    var backlashSuffix = backlash == 0 ? "" : '-B${Dimension.format(backlash)}';
-    var boreSuffix = boreDiameter == 0 ? "" : "-D" + Dimension.format(boreDiameter);
-    var designation = 'SPUR-M$moduleText-${teeth}T$shiftSuffix$backlashSuffix$boreSuffix';
-    var description =
+    final moduleText = Dimension.format(moduleSize);
+    final shiftSuffix = profileShift == 0 ? "" : '-X${Dimension.format(profileShift)}';
+    final backlashSuffix = backlash == 0 ? "" : '-B${Dimension.format(backlash)}';
+    final boreSuffix = boreDiameter == 0 ? "" : "-D" + Dimension.format(boreDiameter);
+    final designation = 'SPUR-M$moduleText-${teeth}T$shiftSuffix$backlashSuffix$boreSuffix';
+    final description =
       'Spur gear module $moduleText, ${teeth} teeth${profileShift == 0 ? "" : ", profile shift ${Dimension.format(profileShift)}"}${backlash == 0 ? "" : ", backlash ${Dimension.format(backlash)} mm"}';
     super(designation, description, "steel");
-    this.moduleSize = moduleSize;
-    this.teeth = teeth;
-    this.pressureAngle = pressureAngle;
-    this.faceWidth = faceWidth;
     this.profileShift = profileShift;
     this.backlash = backlash;
     this.boreDiameter = boreDiameter;
@@ -113,7 +106,7 @@ class SpurGear extends MachineComponent {
     this.rootDiameter = rootDiameter;
     this.tipToothThickness = tipToothThickness;
     if (isExactly(SpurGear)) {
-      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      addFacet(machinekit.component.EngineeringMetadata(ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     }
     addConnector("axis", ConnectorRole.Axis, AssemblyFrames.axial(0, 0, faceWidth / 2));
@@ -123,7 +116,7 @@ class SpurGear extends MachineComponent {
   /** Conservative no-undercut full-depth limit: ceil(2 / sin(pressureAngle)^2). */
   public static function minimumUnshiftedTeeth(pressureAngle:Float):Int {
     if (!validPressureAngle(pressureAngle)) throw "Spur gear pressure angle must be between 14.5 and 25 degrees";
-    var sine = Math.sin(pressureAngle);
+    final sine = Math.sin(pressureAngle);
     return Math.ceil(2 / (sine * sine));
   }
 
@@ -143,34 +136,37 @@ class SpurGear extends MachineComponent {
    */
   public function centerDistance(other:SpurGear):Float {
     if (moduleSize != other.moduleSize) {
-      throw new machinekit.transmission.TransmissionDesignError("Meshing gears have different modules; update the driven gear to match the driver");
+      throw machinekit.transmission.TransmissionDesignError("Meshing gears have different modules; update the driven gear to match the driver");
     }
     if (Math.abs(pressureAngle - other.pressureAngle) > 1e-10) {
-      throw new machinekit.transmission.TransmissionDesignError("Meshing gears have different pressure angles; update the driven gear to match the driver");
+      throw machinekit.transmission.TransmissionDesignError("Meshing gears have different pressure angles; update the driven gear to match the driver");
     }
-    var teethSum = teeth + other.teeth;
-    var shiftedInvolute = involuteRollAngle(pitchDiameter / 2,
+    final teethSum = teeth + other.teeth;
+    final shiftedInvolute = involuteRollAngle(pitchDiameter / 2,
       baseDiameter / 2) + 2 * (profileShift + other.profileShift) * Math.tan(pressureAngle) / teethSum;
     if (shiftedInvolute < -1e-12 || !Math.isFinite(shiftedInvolute)) {
-      throw new machinekit.transmission.TransmissionDesignError("Gear profile shifts cannot mesh; choose compatible profile shifts");
+      throw machinekit.transmission.TransmissionDesignError("Gear profile shifts cannot mesh; choose compatible profile shifts");
     }
-    var operatingAngle = solveInvolute(shiftedInvolute);
+    final operatingAngle = solveInvolute(shiftedInvolute);
     return (pitchDiameter + other.pitchDiameter) / 2 * Math.cos(pressureAngle) / Math.cos(operatingAngle);
   }
 
   /** Solve tan(angle)-angle = value on [0, pi/2) with safeguarded Newton steps. */
   static function solveInvolute(value:Float):Float {
     if (value <= 0) return 0;
-    var lower = 0.0, upper = Math.PI / 2 - 1e-8, angle = STANDARD_PRESSURE_ANGLE;
+    var lower = 0.0;
+    var upper = Math.PI / 2 - 1e-8;
+    var angle = STANDARD_PRESSURE_ANGLE;
     for (_ in 0...64) {
-      var tangent = Math.tan(angle), error = tangent - angle - value;
+      final tangent = Math.tan(angle);
+      final error = tangent - angle - value;
       if (Math.abs(error) <= 1e-14) return angle;
       if (error < 0) {
         lower = angle;
       } else {
         upper = angle;
       }
-      var derivative = tangent * tangent;
+      final derivative = tangent * tangent;
       var next = derivative > 1e-14 ? angle - error / derivative : (lower + upper) / 2;
       if (!Math.isFinite(next) || next <= lower || next >= upper) next = (lower + upper) / 2;
       angle = next;
@@ -185,27 +181,27 @@ class SpurGear extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var outline = b.profile(edges(), null, [
+    final outline = b.profile(edges(), null, [
       {name: "pitchDiameter", value: pitchDiameter},
       {name: "baseDiameter", value: baseDiameter},
       {name: "outsideDiameter", value: outsideDiameter},
       {name: "rootDiameter", value: rootDiameter}
     ]);
-    var body = b.label(b.extrude(outline, faceWidth), "Gear");
+    final body = b.label(b.extrude(outline, faceWidth), "Gear");
     if (boreDiameter == 0) return body;
-    var bore = b.cylinderZ(boreDiameter / 2, -0.1, faceWidth + 0.1);
+    final bore = b.cylinderZ(boreDiameter / 2, -0.1, faceWidth + 0.1);
     return b.label(b.cutAll(body, [bore], ["Bore"]), "Bored gear");
   }
 
-  private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
+  private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
-    return recipeTypeCache.get(() -> new ComponentType("machinekit.transmission.spur-gear",
+    return recipeTypeCache.get(() -> ComponentType("machinekit.transmission.spur-gear",
       [
         ComponentRecipeSupport.length("moduleSize", 2),
         ComponentRecipeSupport.count("teeth", 20),
         ComponentRecipeSupport.length("faceWidth", 10),
-        new ComponentParameter("pressureAngle",
+        ComponentParameter("pressureAngle",
           Angle,
           Number(STANDARD_PRESSURE_ANGLE),
           "rad",
@@ -215,7 +211,7 @@ class SpurGear extends MachineComponent {
         ComponentRecipeSupport.length("backlash", 0),
         ComponentRecipeSupport.length("boreDiameter", 0)
       ],
-      v -> new SpurGear(v.number("moduleSize"),
+      v -> SpurGear(v.number("moduleSize"),
       v.integer("teeth"),
       v.number("faceWidth"),
       v.number("pressureAngle"),
@@ -227,7 +223,7 @@ class SpurGear extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return isExactly(SpurGear) ? recipeType() : null;
 
-  override public function values():ComponentValues return new ComponentValues().setNumber("moduleSize",
+  override public function values():ComponentValues return ComponentValues().setNumber("moduleSize",
     moduleSize).setInteger("teeth",
     teeth).setNumber("faceWidth",
     faceWidth).setNumber("pressureAngle",
@@ -244,36 +240,41 @@ class SpurGear extends MachineComponent {
    * radial lines `t<k>.root-left` and `t<k>.root-right` where the root lies inside the base circle.
    */
   function edges():Array<ProfileEdge> {
-    var rb = baseDiameter / 2, rp = pitchDiameter / 2, ra = outsideDiameter / 2, rf = rootDiameter / 2;
-    var rStart = Math.max(rb, rf);
-    var halfToothAngle = pitchToothThickness() / (2 * rp);
-    var tPitch = Math.sqrt(Math.pow(rp / rb, 2) - 1);
-    var involuteAnglePitch = tPitch - Math.atan2(tPitch, 1);
-    var angleStep = 2 * Math.PI / teeth;
-    var centre = new Vector(0, 0, 0);
-    inline function polar(r:Float, angle:Float):Vector return new Vector(r * Math.cos(angle), r * Math.sin(angle));
+    final rb = baseDiameter / 2;
+    final rp = pitchDiameter / 2;
+    final ra = outsideDiameter / 2;
+    final rf = rootDiameter / 2;
+    final rStart = Math.max(rb, rf);
+    final halfToothAngle = pitchToothThickness() / (2 * rp);
+    final tPitch = Math.sqrt(Math.pow(rp / rb, 2) - 1);
+    final involuteAnglePitch = tPitch - Math.atan2(tPitch, 1);
+    final angleStep = 2 * Math.PI / teeth;
+    final centre = Vector(0, 0, 0);
+    inline function polar(r:Float, angle:Float):Vector return Vector(r * Math.cos(angle), r * Math.sin(angle));
     inline function angleOf(point:Vector):Float return Math.atan2(point.y, point.x);
     function rightFlank(center:Float):Array<Vector> return [for (s in 0...FLANK_SAMPLES) {
-      var r = rStart + (ra - rStart) * s / (FLANK_SAMPLES - 1);
+      final r = rStart + (ra - rStart) * s / (FLANK_SAMPLES - 1);
       polar(r, center - halfToothAngle + (involuteRollAngle(r, rb) - involuteAnglePitch));
     }];
-    var result:Array<ProfileEdge> = [], firstStart = rightFlank(0)[0];
+    final result:Array<ProfileEdge> = [];
+    final firstStart = rightFlank(0)[0];
     for (i in 0...teeth) {
-      var center = i * angleStep, tooth = 't${i + 1}';
-      var right = rightFlank(center);
+      final center = i * angleStep;
+      final tooth = 't${i + 1}';
+      final right = rightFlank(center);
       if (i == 0) right[0] = firstStart;
-      var left = [for (s in 0...FLANK_SAMPLES) {
-        var r = rStart + (ra - rStart) * (FLANK_SAMPLES - 1 - s) / (FLANK_SAMPLES - 1);
+      final left = [for (s in 0...FLANK_SAMPLES) {
+        final r = rStart + (ra - rStart) * (FLANK_SAMPLES - 1 - s) / (FLANK_SAMPLES - 1);
         polar(r, center + halfToothAngle - (involuteRollAngle(r, rb) - involuteAnglePitch));
       }];
       result.push(Named('$tooth.right', Spline(right)));
       result.push(Named('$tooth.tip', Arc(centre, ra, angleOf(right[right.length - 1]), angleOf(left[0]), false)));
       result.push(Named('$tooth.left', Spline(left)));
-      var next = i == teeth - 1 ? firstStart : rightFlank(center + angleStep)[0];
-      var leftEnd = left[left.length - 1];
+      final next = i == teeth - 1 ? firstStart : rightFlank(center + angleStep)[0];
+      final leftEnd = left[left.length - 1];
       if (rf < rStart) {
-        var rootA = polar(rf, center + halfToothAngle + involuteAnglePitch);
-        var rootB = polar(rf, center + angleStep - halfToothAngle - involuteAnglePitch);
+        final rootA = polar(rf, center + halfToothAngle + involuteAnglePitch);
+        final rootB = polar(rf, center + angleStep - halfToothAngle - involuteAnglePitch);
         result.push(Named('$tooth.root-left', Straight(leftEnd, rootA)));
         result.push(Named('$tooth.root', Arc(centre, rf, angleOf(rootA), angleOf(rootB), false)));
         result.push(Named('$tooth.root-right', Straight(rootB, next)));
@@ -286,7 +287,7 @@ class SpurGear extends MachineComponent {
 
   /** Involute roll angle (t - atan t) of the point at radius `r` on a circle of base radius `rb`. */
   static function involuteRollAngle(r:Float, rb:Float):Float {
-    var t = r > rb ? Math.sqrt(Math.pow(r / rb, 2) - 1) : 0;
+    final t = r > rb ? Math.sqrt(Math.pow(r / rb, 2) - 1) : 0;
     return t - Math.atan2(t, 1);
   }
 }

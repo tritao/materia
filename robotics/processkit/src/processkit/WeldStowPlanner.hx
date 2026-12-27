@@ -27,19 +27,19 @@ class WeldStowPlanner {
       != from.length) {
       throw "Weld stow needs matching arm, compiler, live clearance and endpoint configurations";
     }
-    var lower = [for (joint in 0...arm.group.count()) arm.group.limitsOf(joint).lower];
-    var upper = [for (joint in 0...arm.group.count()) arm.group.limitsOf(joint).upper];
+    final lower = [for (joint in 0...arm.group.count()) arm.group.limitsOf(joint).lower];
+    final upper = [for (joint in 0...arm.group.count()) arm.group.limitsOf(joint).upper];
 
     function clearMove(start:Array<Float>, end:Array<Float>):Bool {
       if (clearance.violation(start) != null) return false;
-      var program = new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(end),
-        new MotionOptions(), Blend.ExactStop)]);
+      final program = MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(end),
+        MotionOptions(), Blend.ExactStop)]);
       var compiled:Null<motionkit.robot.CompiledProgram> = null;
       try {
         compiled = compiler.compile(program, start, Int64.ofInt(1));
         for (block in compiled.blocks) {
           for (trajectory in block.plans) {
-            var proof = motionkit.robot.TrajectoryClearanceProof.run(clearance, trajectory, compiler.maxVelocity,
+            final proof = motionkit.robot.TrajectoryClearanceProof.run(clearance, trajectory, compiler.maxVelocity,
               false);
             if (!proof.closed
               || proof.failure != null) {
@@ -55,9 +55,9 @@ class WeldStowPlanner {
       }
     }
 
-    var route = JointRoute.plan(from, to, lower, upper, clearMove);
-    return new MotionProgram([for (index in 1...route.length) MotionOp.MoveJ(MoveTarget.JointTarget(route[index]),
-      new MotionOptions(),
+    final route = JointRoute.plan(from, to, lower, upper, clearMove);
+    return MotionProgram([for (index in 1...route.length) MotionOp.MoveJ(MoveTarget.JointTarget(route[index]),
+      MotionOptions(),
       Blend.ExactStop)]);
   }
 }

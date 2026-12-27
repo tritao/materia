@@ -4,13 +4,13 @@ import processkit.testing.ModbusFixture;
 class ModbusTcpTests {
   public static function run():Void {
     ModbusFixture.run(36277, fixture -> {
-      var runtime = fixture.runtime;
-      var client = fixture.client;
-      var fake = fixture.fake;
-      var map = fake.map;
+      final runtime = fixture.runtime;
+      final client = fixture.client;
+      final fake = fixture.fake;
+      final map = fake.map;
       fixture.stage = "welder adapter";
       fake.modelEnabled = true;
-      var welder = new ModbusWelder(client, map);
+      final welder = ModbusWelder(client, map);
       var deadline = std.time.Clock.unixTime() + 3.0;
       while (!welder.initialized && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();

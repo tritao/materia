@@ -39,13 +39,13 @@ class WireKerf {
     this.velocities = velocities.copy();
     direction = [for (i in 0...3) positions[i + 3] - positions[i]];
     length = norm(direction);
-    var normalLength = norm(stationNormal);
+    final normalLength = norm(stationNormal);
     if (!(length > 0) || !Math.isFinite(length) || !(normalLength > 0) || !Math.isFinite(normalLength)) {
       throw "Wire kerf needs distinct guides and a finite nonzero station normal";
     }
-    var n = [for (value in stationNormal) value / normalLength];
-    var unit = [for (value in direction) value / length];
-    var along = Math.abs(unit[0] * n[0] + unit[1] * n[1] + unit[2] * n[2]);
+    final n = [for (value in stationNormal) value / normalLength];
+    final unit = [for (value in direction) value / length];
+    final along = Math.abs(unit[0] * n[0] + unit[1] * n[1] + unit[2] * n[2]);
     tilt = Math.atan2(norm(cross(unit, n)), along);
     HotWireMaterial.checkTilt(tilt);
   }
@@ -56,11 +56,11 @@ class WireKerf {
       || powerPerLength < 0 || !Math.isFinite(wireDiameter) || wireDiameter <= 0 || wireDiameter > material.maxKerf) {
       throw "Wire kerf needs a guide-span fraction, material, nonnegative cutting power and a covered diameter";
     }
-    var point = [for (i in 0...3)(1 - fraction) * positions[i] + fraction * positions[i + 3]];
-    var velocity = [for (i in 0...3)(1 - fraction) * velocities[i] + fraction * velocities[i + 3]];
-    var normal = norm(cross(velocity, [for (value in direction) value / length]));
+    final point = [for (i in 0...3)(1 - fraction) * positions[i] + fraction * positions[i + 3]];
+    final velocity = [for (i in 0...3)(1 - fraction) * velocities[i] + fraction * velocities[i + 3]];
+    final normal = norm(cross(velocity, [for (value in direction) value / length]));
     if (!Math.isFinite(normal)) throw "Wire normal cutting speed overflow";
-    return new WireKerfSample(position: point,
+    return WireKerfSample(position: point,
       velocity:,
       normalSpeed: normal,
       tilt:,
@@ -75,24 +75,24 @@ class WireKerf {
   public function range(from:Float, to:Float, material:HotWireMaterial, powerPerLength:Float,
       wireDiameter:Float):WireKerfRange {
     if (from > to) throw "Wire kerf range needs ordered guide-span fractions";
-    var a = at(from, material, powerPerLength, wireDiameter);
-    var b = at(to, material, powerPerLength, wireDiameter);
-    var unit = [for (value in direction) value / length];
-    var va = cross(a.velocity, unit);
-    var vb = cross(b.velocity, unit);
-    var delta = [for (i in 0...3) vb[i] - va[i]];
-    var squared = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2];
-    var t = squared > 0 ? Math.max(0,
+    final a = at(from, material, powerPerLength, wireDiameter);
+    final b = at(to, material, powerPerLength, wireDiameter);
+    final unit = [for (value in direction) value / length];
+    final va = cross(a.velocity, unit);
+    final vb = cross(b.velocity, unit);
+    final delta = [for (i in 0...3) vb[i] - va[i]];
+    final squared = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2];
+    final t = squared > 0 ? Math.max(0,
       Math.min(1, -(va[0] * delta[0] + va[1] * delta[1] + va[2] * delta[2]) / squared)) : 0;
     var minimum = norm([for (i in 0...3) va[i] + t * delta[i]]);
     var maximum = Math.max(a.normalSpeed, b.normalSpeed);
     if (!Math.isFinite(minimum) || !Math.isFinite(maximum) || !Math.isFinite(squared)) {
       throw "Wire kerf range arithmetic overflow";
     }
-    var roundoff = 128 * 2.220446049250313e-16 * Math.max(1e-12, maximum);
+    final roundoff = 128 * 2.220446049250313e-16 * Math.max(1e-12, maximum);
     minimum = Math.max(0, Math.min(minimum, maximum) - roundoff);
     maximum += roundoff;
-    return new WireKerfRange(minNormalSpeed: minimum,
+    return WireKerfRange(minNormalSpeed: minimum,
       maxNormalSpeed: maximum,
       minKerf: Math.max(wireDiameter, material.kerf(powerPerLength, maximum, tilt)),
       maxKerf: Math.max(wireDiameter, material.kerf(powerPerLength, minimum, tilt)));

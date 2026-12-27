@@ -6,19 +6,15 @@ import machinekit.component.MachineComponent;
 
 /** A box between two corners that states its bolted faces, optionally with a vertical bore; for tests of covers and removals. */
 class TestSlab extends MachineComponent {
-  final min:Array<Float>;
-  final max:Array<Float>;
   final faces:Array<BoltedFace>;
   final bore:Null<{x:Float, y:Float, diameter:Float}>;
 
-  public function new(name:String, min:Array<Float>, max:Array<Float>, ?faces:Array<BoltedFace>, ?bore:{
+  public function new(name:String, final min:Array<Float>, final max:Array<Float>, ?faces:Array<BoltedFace>, ?bore:{
     x:Float,
     y:Float,
     diameter:Float
   }) {
     super("TEST-SLAB-" + name, "Test slab " + name, "steel", true);
-    this.min = min;
-    this.max = max;
     this.faces = faces ?? [];
     this.bore = bore;
   }

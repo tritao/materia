@@ -52,7 +52,7 @@ class HxonSourceLinks {
     final imported = doc.files.length > 0 && block.file != doc.files[0];
     final file = block.file.path != "" ? block.file.path : (imported ? "" : (fallbackPath ?? ""));
     final label = block.labels.length > 0 ? block.labels[0] : "";
-    return new HxonSourceLocation(block.id ?? fallbackId, block.kind, label, file, imported, from.line, from.column,
+    return HxonSourceLocation(block.id ?? fallbackId, block.kind, label, file, imported, from.line, from.column,
       to.line, to.column, range.start, range.end);
   }
 
@@ -82,7 +82,7 @@ class HxonSourceLinks {
       final file = block.file != "" ? block.file : mainPath;
       final imported = resolveImport != null && block.file != "" && block.file != mainPath;
       final label = block.labels.length > 0 ? block.labels[0] : "";
-      return new HxonSourceLocation(clean, block.kind, label, file, imported, block.line, block.column, block.endLine,
+      return HxonSourceLocation(clean, block.kind, label, file, imported, block.line, block.column, block.endLine,
         block.endColumn, block.start, block.end);
     }
     return null;

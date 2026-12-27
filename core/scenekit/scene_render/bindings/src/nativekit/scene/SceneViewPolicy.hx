@@ -18,7 +18,7 @@ class SceneViewPolicy {
   final sourceMaterialValues:Array<Material> = [];
 
   public function new() {
-    visibility = new VisibilityFilter();
+    visibility = VisibilityFilter();
   }
 
   public function setVisibility(node:NodeId, visible:Bool):SceneViewPolicy {
@@ -37,7 +37,7 @@ class SceneViewPolicy {
   public function showSubtree(node:NodeId):SceneViewPolicy return show(node);
 
   public function setMaterial(node:NodeId, material:Material):SceneViewPolicy {
-    var stable = node.stableValue();
+    final stable = node.stableValue();
     for (index in 0...materialNodes.length) {
       if (materialNodes[index].stableValue() == stable) {
         materialValues[index] = material;

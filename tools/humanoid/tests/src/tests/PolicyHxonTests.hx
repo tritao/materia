@@ -11,12 +11,12 @@ import std.schema.HxonPath;
 /** HXON policy specification tests: JSON parity, dimensional units, lossless edits, and structural rename. */
 class PolicyHxonTests {
   static function check(condition:Bool, message:String):Void {
-    if (!condition) throw new Exception("PolicyHxonTests failed: " + message);
+    if (!condition) throw Exception("PolicyHxonTests failed: " + message);
   }
 
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 1e-12):Void {
     if (Math.abs(actual - expected) > tolerance)
-      throw new Exception('PolicyHxonTests failed ($message): expected $expected, got $actual');
+      throw Exception('PolicyHxonTests failed ($message): expected $expected, got $actual');
   }
 
   static function g1JsonPath():String return Files.robotkit("policy/models/unitree-g1/policy.json");
@@ -45,7 +45,7 @@ class PolicyHxonTests {
       case [GaitPhase(pa), GaitPhase(pb)]:
         near(pa, pb, 'obs[$index].gaitPhase.period');
       default:
-        throw new Exception('PolicyHxonTests failed: observation term mismatch at index $index');
+        throw Exception('PolicyHxonTests failed: observation term mismatch at index $index');
     }
   }
 
@@ -109,15 +109,15 @@ class PolicyHxonTests {
     final q = [for (i in 0...12) jsonSpec.defaultPose[i] + 0.01 * (i + 1)];
     final dq = [for (i in 0...12) 0.1 * (i + 1)];
     final lastAction = [for (i in 0...12) 0.5 - 0.1 * i];
-    final observed:Observed = new Observed(q:,
+    final observed:Observed = Observed(q:,
       dq:,
       angularVelocity: [1.0, -2.0, 4.0],
       down: [0.0, 0.1, -0.99],
-      command: new VelocityCommand(vx: 0.5, vy: -0.25, wz: 1.0),
+      command: VelocityCommand(vx: 0.5, vy: -0.25, wz: 1.0),
       lastAction:,
       gaitTime: 0.2);
-    final obsJson = new ObservationBuilder(jsonSpec).build(observed);
-    final obsHxon = new ObservationBuilder(hxonSpec).build(observed);
+    final obsJson = ObservationBuilder(jsonSpec).build(observed);
+    final obsHxon = ObservationBuilder(hxonSpec).build(observed);
     floatArraysEqual(obsHxon, obsJson, "ObservationBuilder output");
 
     // Verify PolicySpecHxon.loadFile matches PolicySpec.load
@@ -203,7 +203,7 @@ policy "unit-test-biped" #a001 {
       case GaitPhase(period):
         near(period, 0.8, "800ms -> 0.8s");
       default:
-        throw new Exception("expected GaitPhase");
+        throw Exception("expected GaitPhase");
     }
 
     final hold = spec.hold;

@@ -7,16 +7,13 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Mounting plate, centred in X/Y with its bottom at Z=0. */
 class MachinedPlate extends MachineComponent {
-  public final width:Float;
-  public final depth:Float;
-  public final height:Float;
   public final motor:Null<MachineComponent>;
   public final motorFace:Null<AssemblyFrame>;
   public function new(drawing:Null<String>,
       name:String,
-      width:Float,
-      depth:Float,
-      height:Float,
+      public final width:Float,
+      public final depth:Float,
+      public final height:Float,
       ?motor:MachineComponent,
       ?motorFace:AssemblyFrame) {
     for (value in [width,
@@ -24,7 +21,7 @@ class MachinedPlate extends MachineComponent {
       if (!Math.isFinite(value) || value <= 0) throw "Gantry plate dimensions must be positive";
     }
     if ((motor == null) != (motorFace == null)) throw "A motor mounting plate needs its motor face";
-    var dimensions = [width, depth, height];
+    final dimensions = [width, depth, height];
     if (motorFace != null) {
       for (value in [
         motorFace.x,
@@ -38,25 +35,22 @@ class MachinedPlate extends MachineComponent {
         dimensions.push(value);
       }
     }
-    var identity:Array<Null<String>> = [
+    final identity:Array<Null<String>> = [
       dimensions.map(machinekit.component.ComponentNumberKey.encode).join(":"),
       motor?.designation ?? "none",
       motor?.bom?.fingerprint ?? "none"
     ];
-    var key = materia.project.CanonicalJson.write(identity);
+    final key = materia.project.CanonicalJson.write(identity);
     super(drawing ?? machinekit.component.PartNumbers.geometry("GANTRY", name, key),
       "Gantry " + name,
       "aluminium 6061",
       true);
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
     this.motor = motor;
     this.motorFace = motorFace;
     if (drawing != null) declareDrawingNumber(drawing);
     if (isExactly(MachinedPlate)) {
-      addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
+      addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     }
   }
@@ -64,9 +58,9 @@ class MachinedPlate extends MachineComponent {
   public static function frameKey(frame:AssemblyFrame):String return machinekit.component.FrameMath.frameKey(frame);
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null) return null;
-    var values = [drawingNumber, materialSpec(), number(width), number(depth), number(height)];
+    final values = [drawingNumber, materialSpec(), number(width), number(depth), number(height)];
     if (motor != null && motorFace != null) {
-      var motorRevision = motor.bom.fingerprint;
+      final motorRevision = motor.bom.fingerprint;
       if (motorRevision == null) return null;
       values.push(motorRevision);
       values.push(frameKey(motorFace));
@@ -75,10 +69,11 @@ class MachinedPlate extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var plate = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate");
-    var mounted = motor, face = motorFace;
+    final plate = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate");
+    final mounted = motor;
+    final face = motorFace;
     if (mounted == null || face == null || detail == Envelope) return plate;
-    var holes = machinekit.component.MountingHoles
+    final holes = machinekit.component.MountingHoles
       .placed(machinekit.contracts.AxisMotor.of(mounted).mountingHoles(width + depth + height), face);
     return b.label(b.holes(plate, holes), "Motor mounting");
   }

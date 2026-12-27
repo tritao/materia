@@ -20,13 +20,14 @@ class ComparisonReview {
   }
   public static function fingerprint(scene:SceneArtifactData):String return SceneArtifact.digest(scene);
   static function task(id:String):Void {
-    var scene = ComparisonProject.source(id), sourceHash = fingerprint(scene);
+    final scene = ComparisonProject.source(id);
+    final sourceHash = fingerprint(scene);
     ComparisonProject.withTool(scene);
-    var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
+    final converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
-    var frames = [for (frame in converted.model.frames) if (frame.name.endsWith(" robot flange")) frame];
+    final frames = [for (frame in converted.model.frames) if (frame.name.endsWith(" robot flange")) frame];
     check(frames.length == 1, "One flange per source arm");
-    var windows:Array<String> = [];
+    final windows:Array<String> = [];
     for (joint in converted.model.joints) {
       if (joint.limits.lower < -1e8 || joint.limits.upper > 1e8) {
         joint.limits.lower = -Math.PI;
@@ -34,13 +35,14 @@ class ComparisonReview {
         windows.push(joint.id);
       }
     }
-    var arm = new Manipulator(converted.model,
+    final arm = Manipulator(converted.model,
       converted.model.links[0].id,
       frames[0].id,
-      Transform3.from(new Vec3(0, 0, 0.15), Quat.identity()));
+      Transform3.from(Vec3(0, 0, 0.15), Quat.identity()));
     check(arm.group.count() == 6, "Six joints per comparison arm");
-    var solver = new ReferenceKinematics(arm), tolerance = new IkTolerance(1e-6, 1e-6, 500, 0.005);
-    var target = new Transform3(0.45, 0.15, 0.45, 1, 0, 0, 0);
+    final solver = ReferenceKinematics(arm);
+    final tolerance = IkTolerance(1e-6, 1e-6, 500, 0.005);
+    final target = Transform3(0.45, 0.15, 0.45, 1, 0, 0, 0);
     var initial:Null<Array<Float>> = null;
     for (seed in [
       [0.2, -0.8, 1.0, 0.1, -0.6, 0.2],
@@ -52,30 +54,33 @@ class ComparisonReview {
       if (initial != null) break;
     }
     if (initial == null) throw id + " cannot reach comparison task";
-    var samples:Array<Array<Float>> = [], maxPosition = 0.0, maxAngle = 0.0, maxJump = 0.0;
+    final samples:Array<Array<Float>> = [];
+    var maxPosition = 0.0;
+    var maxAngle = 0.0;
+    var maxJump = 0.0;
     for (i in 0...21) {
-      var wanted = new Transform3(0.45 + 0.001 * i, 0.15, 0.45, 1, 0, 0, 0);
-      var q = solver.solvePose(wanted, i == 0 ? initial : samples[i - 1], tolerance);
+      final wanted = Transform3(0.45 + 0.001 * i, 0.15, 0.45, 1, 0, 0, 0);
+      final q = solver.solvePose(wanted, i == 0 ? initial : samples[i - 1], tolerance);
       if (q == null) throw id + " lost Cartesian sample " + i;
-      var actual = solver.forward(q);
+      final actual = solver.forward(q);
       maxPosition = Math.max(maxPosition, PoseMath.distance(wanted, actual));
       maxAngle = Math.max(maxAngle, PoseMath.angle(wanted, actual));
       check(maxPosition <= 1e-6 && maxAngle <= 1e-6, id + " Cartesian residual");
       for (j in 0...6) {
-        var limits = arm.group.limitsOf(j);
+        final limits = arm.group.limitsOf(j);
         check(q[j] >= limits.lower - 1e-8 && q[j] <= limits.upper + 1e-8, id + " joint limit");
         if (i > 0) maxJump = Math.max(maxJump, Math.abs(q[j] - samples[i - 1][j]));
       }
       samples.push(q);
     }
     check(maxJump < 0.1, id + " Cartesian branch jump");
-    var builder = new robotkit.collision.CollisionSceneBuilder(arm, samples[0], id, 0.0005);
-    var world = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
-    var violations:Array<std.json.JsonObject> = [];
+    final builder = robotkit.collision.CollisionSceneBuilder(arm, samples[0], id, 0.0005);
+    final world = builder.clearance(() -> collisionkit.native.NativeCollisionWorld());
+    final violations:Array<std.json.JsonObject> = [];
     {
       defer world.world.dispose();
       for (i in 0...samples.length) {
-        var found = world.violation(samples[i]);
+        final found = world.violation(samples[i]);
         if (found != null) {
           violations.push(StudyReport.row([
             "sample" => i,
@@ -87,7 +92,7 @@ class ComparisonReview {
         }
       }
     }
-    var output = {
+    final output = {
       model: id,
       sourceFingerprint: sourceHash,
       samples: samples,
@@ -108,14 +113,14 @@ class ComparisonReview {
       + " common-tool task: " + samples.length + " samples, " + violations.length + " sampled hull violations");
   }
   static function meshExport(scene:SceneArtifactData, stem:String):Void {
-    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
-    var entries:Array<std.json.JsonObject> = [];
+    final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
+    final entries:Array<std.json.JsonObject> = [];
     for (part in scene.parts) {
       std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".vertices", part.vertices).unwrap();
       std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".indices", part.indices).unwrap();
     }
     for (occurrence in SceneDefinitions.of(scene).occurrences) {
-      var part = [for (p in scene.parts) if (p.id == occurrence.definition) p][0];
+      final part = [for (p in scene.parts) if (p.id == occurrence.definition) p][0];
       check(part != null, "Comparison occurrence lacks geometry");
       entries.push(StudyReport.row([
         "id" => occurrence.id,
@@ -128,67 +133,69 @@ class ComparisonReview {
   }
   static function validate(scene:SceneArtifactData, mounting:String):Void {
     // Validate the saved binary, rather than only the in-memory construction.
-    var decoded = SceneArtifact.decode(SceneArtifact.encode(scene));
-    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(decoded), decoded.assemblyState);
+    final decoded = SceneArtifact.decode(SceneArtifact.encode(scene));
+    final state = cadkit.modeling.AssemblyState(SceneDefinitions.of(decoded), decoded.assemblyState);
     for (id in IDS) {
-      var source = ComparisonProject.withTool(ComparisonProject.source(id));
-      var original = new cadkit.modeling.AssemblyState(SceneDefinitions.of(source));
-      var moving = [for (j in SceneDefinitions.of(source).joints) if (j.type != "fixed") j];
+      final source = ComparisonProject.withTool(ComparisonProject.source(id));
+      final original = cadkit.modeling.AssemblyState(SceneDefinitions.of(source));
+      final moving = [for (j in SceneDefinitions.of(source).joints) if (j.type != "fixed") j];
       for (sample in [0, 20]) {
-        var q = ComparisonProject.taskSamples(id)[sample];
+        final q = ComparisonProject.taskSamples(id)[sample];
         for (i in 0...moving.length) original.setJoint(moving[i].id, q[i]);
         for (i in 0...moving.length) state.setJoint(id + "/" + moving[i].id, q[i]);
-        var incoming:Map<String, Bool> = [];
+        final incoming:Map<String, Bool> = [];
         for (joint in SceneDefinitions.of(source).joints) incoming.set(joint.child, true);
-        var roots =
+        final roots =
           [for (o in SceneDefinitions.of(source).occurrences) if (!incoming.exists(o.id)) o];
         check(roots.length == 1, "Comparison source must have one tree root");
-        var root = roots[0];
-        var rootPose = state.worldPose(id + "/" + root.id);
-        var sourceRoot = original.worldPose(root.id);
-        var scaledRoot = new AssemblyFrame(sourceRoot.x * source.metresPerUnit, sourceRoot.y * source.metresPerUnit,
+        final root = roots[0];
+        final rootPose = state.worldPose(id + "/" + root.id);
+        final sourceRoot = original.worldPose(root.id);
+        final scaledRoot = AssemblyFrame(sourceRoot.x * source.metresPerUnit, sourceRoot.y * source.metresPerUnit,
           sourceRoot.z * source.metresPerUnit, sourceRoot.qx, sourceRoot.qy, sourceRoot.qz, sourceRoot.qw);
         // Independent fixture specification: display stations along global X.
-        var station = IDS.indexOf(id) - 1;
-        var mount = switch mounting {
+        final station = IDS.indexOf(id) - 1;
+        final mount = switch mounting {
           case "floor":
-            new AssemblyFrame(station * 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+            AssemblyFrame(station * 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0);
           case "wall":
-            new AssemblyFrame(station * 1.2, 0.0, 1.1, Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5));
+            AssemblyFrame(station * 1.2, 0.0, 1.1, Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5));
           case "ceiling":
-            new AssemblyFrame(station * 1.2, 0.0, 1.5, 1.0, 0.0, 0.0, 0.0);
+            AssemblyFrame(station * 1.2, 0.0, 1.5, 1.0, 0.0, 0.0, 0.0);
           default:
             throw "Unknown mounting";
         };
-        var expectedRoot = AssemblyFrames.compose(mount, scaledRoot);
+        final expectedRoot = AssemblyFrames.compose(mount, scaledRoot);
         check(Math.abs(rootPose.x - expectedRoot.x) < 1e-9
           && Math.abs(rootPose.y - expectedRoot.y) < 1e-9 && Math.abs(rootPose.z - expectedRoot.z) < 1e-9,
           "Root mounting translation");
-        var tip = AssemblyFrames.transformPoint(state.worldPose(id + "/comparison-tool"), 0, 0, 0.15);
-        var wantedTip = AssemblyFrames.transformPoint(mount, 0.45 + 0.001 * sample, 0.15, 0.45);
+        final tip = AssemblyFrames.transformPoint(state.worldPose(id + "/comparison-tool"), 0, 0, 0.15);
+        final wantedTip = AssemblyFrames.transformPoint(mount, 0.45 + 0.001 * sample, 0.15, 0.45);
         check(Math.abs(tip.x - wantedTip.x) < 1e-6
           && Math.abs(tip.y - wantedTip.y) < 1e-6 && Math.abs(tip.z - wantedTip.z) < 1e-6,
           "Saved common TCP placement " + id);
         for (o in SceneDefinitions.of(source).occurrences) {
-          var before = original.worldPose(o.id);
-          var scaled = new AssemblyFrame(before.x * source.metresPerUnit, before.y * source.metresPerUnit,
+          final before = original.worldPose(o.id);
+          final scaled = AssemblyFrame(before.x * source.metresPerUnit, before.y * source.metresPerUnit,
             before.z * source.metresPerUnit, before.qx, before.qy, before.qz, before.qw);
-          var expected = AssemblyFrames.compose(mount, scaled), actual = state.worldPose(id + "/" + o.id);
-          var a = AssemblyFrames.transformPoint(actual, 0.017, -0.011, 0.007),
-            b = AssemblyFrames.transformPoint(expected,
-              0.017,
-              -0.011,
-              0.007);
+          final expected = AssemblyFrames.compose(mount, scaled);
+          final actual = state.worldPose(id + "/" + o.id);
+          final a = AssemblyFrames.transformPoint(actual, 0.017, -0.011, 0.007);
+          final b = AssemblyFrames.transformPoint(expected,
+            0.017,
+            -0.011,
+            0.007);
           check(Math.abs(a.x - b.x) < 1e-8 && Math.abs(a.y - b.y) < 1e-8 && Math.abs(a.z - b.z) < 1e-8,
             mounting + " merged pose " + o.id);
-          var ar = AssemblyFrames.toRotationMatrix(actual), br = AssemblyFrames.toRotationMatrix(expected);
+          final ar = AssemblyFrames.toRotationMatrix(actual);
+          final br = AssemblyFrames.toRotationMatrix(expected);
           for (i in 0...9) check(Math.abs(ar[i] - br[i]) < 1e-8, "Merged orientation differs");
         }
       }
       for (part in source.parts) {
-        var matches = [for (p in decoded.parts) if (p.id == id + "/" + part.id) p];
+        final matches = [for (p in decoded.parts) if (p.id == id + "/" + part.id) p];
         check(matches.length == 1, "Missing saved geometry " + id + "/" + part.id);
-        var merged = matches[0];
+        final merged = matches[0];
         check(part.vertices.length == part.vertexCount * 24 && merged.vertices.length == merged.vertexCount * 24,
           "Unexpected mesh stream size for " + part.id);
         check(part.vertexCount > 0, "Empty source geometry " + part.id);
@@ -207,12 +214,12 @@ class ComparisonReview {
     }
   }
   public static function run():Void {
-    var directory = ComparisonProject.ROOT + "/comparison";
+    final directory = ComparisonProject.ROOT + "/comparison";
     std.fs.Files.createDirectory(directory).unwrap();
     for (id in IDS) task(id);
     for (mounting in ["floor", "wall", "ceiling"]) {
-      var scene = ComparisonProject.scene(mounting);
-      var occurrences = SceneDefinitions.of(scene).occurrences.length;
+      final scene = ComparisonProject.scene(mounting);
+      final occurrences = SceneDefinitions.of(scene).occurrences.length;
       check(scene.parts.length == 82 && occurrences == 137,
         'Unexpected combined geometry count: ${scene.parts.length} parts and $occurrences occurrences, expected 82 and 137');
       check([for (j in SceneDefinitions.of(scene).joints) if (j.type != "fixed") j].length
@@ -220,7 +227,7 @@ class ComparisonReview {
         "Unexpected combined joint count");
       validate(scene, mounting);
       std.fs.Files.write(directory + "/" + mounting + ".mtrg", SceneArtifact.encode(scene)).unwrap();
-      var meshDirectory = directory + "/" + mounting;
+      final meshDirectory = directory + "/" + mounting;
       std.fs.Files.createDirectory(meshDirectory).unwrap();
       meshExport(scene, meshDirectory);
       println(mounting + ": saved and checked " + scene.parts.length

@@ -30,7 +30,7 @@ class StockPreviewWorker implements std.Disposable {
   public final source:Stock;
   final coloring:StockColoring;
   final chunkTiles:Int;
-  final monitor = new Monitor(new StockPreviewState());
+  final monitor = Monitor(StockPreviewState());
   /** The worker's own stock and its contoured chunks. */
   var display:Null<Stock> = null;
   var preview:Null<StockPreview> = null;
@@ -53,7 +53,7 @@ class StockPreviewWorker implements std.Disposable {
     });
     if (!started) return false;
     // Only colouring by source reads the moves; the rest would copy the whole history.
-    var withHistory = switch coloring {
+    final withHistory = switch coloring {
       case BySource(_, _):
         true;
       case _:
@@ -146,7 +146,7 @@ class StockPreviewWorker implements std.Disposable {
       var shown = display;
       if (shown == null) {
         // Any stock on the lattice will do: the snapshot replaces all of it.
-        var lattice = taken.lattice;
+        final lattice = taken.lattice;
         shown = Stock.box(lattice,
           lattice.x(0), lattice.y(0), lattice.z(0), lattice.x(1), lattice.y(1), lattice.z(1));
         display = shown;
@@ -154,17 +154,17 @@ class StockPreviewWorker implements std.Disposable {
       shown.restore(taken);
       var contoured = preview;
       if (contoured == null) {
-        contoured = new StockPreview(shown, coloring, chunkTiles);
+        contoured = StockPreview(shown, coloring, chunkTiles);
         preview = contoured;
       }
-      var chunks = contoured.update(revisions);
-      var meshes:Array<StockMesh> = [];
+      final chunks = contoured.update(revisions);
+      final meshes:Array<StockMesh> = [];
       for (chunk in chunks) {
-        var mesh = contoured.meshes[chunk];
+        final mesh = contoured.meshes[chunk];
         if (mesh == null) throw 'Missing stock preview mesh for chunk $chunk';
         meshes.push(mesh);
       }
-      update = new StockPreviewUpdate(chunks, meshes, contoured.chunksX, contoured.chunksY);
+      update = StockPreviewUpdate(chunks, meshes, contoured.chunksX, contoured.chunksY);
     } catch (error:Exception) {
       problem = '$error';
     }
@@ -178,7 +178,7 @@ class StockPreviewWorker implements std.Disposable {
   }
 
   function finish():Void {
-    var shown = display;
+    final shown = display;
     shown?.dispose();
     monitor.withVoid((s, cond) -> {
       s.stopped = true;

@@ -53,18 +53,14 @@ class BimRenovationJourney {
     {x: 7000.0, y: 3000.0}
   ];
 
-  final suite:UsabilitySuite;
-  final editor:UiDriver;
   final bim:BimPlanDriver;
 
-  function new(suite:UsabilitySuite, editor:UiDriver) {
-    this.suite = suite;
-    this.editor = editor;
-    bim = new BimPlanDriver(suite, editor);
+  function new(final suite:UsabilitySuite, final editor:UiDriver) {
+    bim = BimPlanDriver(suite, editor);
   }
 
   public static function run(suite:UsabilitySuite):Void {
-    var journey = new BimRenovationJourney(suite, suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
+    final journey = BimRenovationJourney(suite, suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
     journey.drawRoom();
     journey.splitRoom();
     journey.mergeRooms();
@@ -209,8 +205,10 @@ class BimRenovationJourney {
   function moveRoom():Void {
     bim.chooseTool("Modify", TRANSFORM);
     UsabilitySuite.check(UsabilitySuite.comboValue(editor, MODE) == "Move", "a new transform is a move again");
-    final room = rooms()[1], from = room.y;
-    final x = room.labelPart.x + room.labelPart.width / 2, y = room.labelPart.y + room.labelPart.depth / 2;
+    final room = rooms()[1];
+    final from = room.y;
+    final x = room.labelPart.x + room.labelPart.width / 2;
+    final y = room.labelPart.y + room.labelPart.depth / 2;
     bim.dragPlan(x, y, x, y + 1000);
     UsabilitySuite.check(editor.fieldValue(OFFSET_Y) != "0", "the toolbar shows how far the room was dragged");
     UsabilitySuite.check(rooms()[1].y == from, "nothing moves before Enter");
@@ -383,7 +381,7 @@ class BimRenovationJourney {
   /** Chooses from a list, which then shows the choice. */
   function pick(list:String, option:String):Void {
     bim.pick(list, option);
-    var shown = UsabilitySuite.comboValue(editor, list);
+    final shown = UsabilitySuite.comboValue(editor, list);
     UsabilitySuite.check(shown == option, '"$list" shows "$option", got "$shown"');
   }
 
@@ -403,7 +401,7 @@ class BimRenovationJourney {
       '$message: expected $expected $what, got $found. ${bim.building().message}');
 
   function checkTool(expected:String, message:String):Void {
-    var tool = bim.building().tool;
+    final tool = bim.building().tool;
     UsabilitySuite.check(tool == expected, '$message: expected the $expected tool, got $tool');
   }
 
@@ -412,7 +410,7 @@ class BimRenovationJourney {
 
   /** The building refused the last edit, and the window says why. */
   function checkRefused(reason:String):Void {
-    var message = bim.building().message;
+    final message = bim.building().message;
     UsabilitySuite.check(message == reason, 'the refusal is "$reason", got "$message"');
     UsabilitySuite.check(editor.shows(reason), '"$reason" can be read');
   }

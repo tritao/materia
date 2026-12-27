@@ -44,23 +44,23 @@ class AssemblyRelations {
 
   internal function new(assembly:RecipeAssembly, entries:Array<AssemblyViewOccurrence>) {
     final rules:Array<AssemblyRelation> = [];
-    final joints = new Map<String, RelationJoint>();
+    final joints = Map<String, RelationJoint>();
     for (joint in assembly.prismatic) {
       joints.set(joint.mate.id,
-        new RelationJoint(joint.id, AssemblyJointType.Prismatic));
+        RelationJoint(joint.id, AssemblyJointType.Prismatic));
     }
-    for (joint in assembly.revolute) joints.set(joint.mate.id, new RelationJoint(joint.id, AssemblyJointType.Revolute));
+    for (joint in assembly.revolute) joints.set(joint.mate.id, RelationJoint(joint.id, AssemblyJointType.Revolute));
     for (entry in entries) {
       incoming.set(entry.path, []);
       outgoing.set(entry.path, []);
       for (driver in entry.directed) {
         final kind = driver.orientation ? Concentric(driver.axes, joints.get(driver.relation)) : Face(driver.axes[0]);
-        rules.push(new AssemblyRelation(driver.relation, kind, driver.parent, [entry.path]));
+        rules.push(AssemblyRelation(driver.relation, kind, driver.parent, [entry.path]));
       }
     }
-    for (mate in assembly.fixed) rules.push(new AssemblyRelation(mate.id, Fixed, mate.parent, [mate.child]));
+    for (mate in assembly.fixed) rules.push(AssemblyRelation(mate.id, Fixed, mate.parent, [mate.child]));
     for (pattern in assembly.patterns) {
-      rules.push(new AssemblyRelation(pattern.id, Pattern, pattern.seed,
+      rules.push(AssemblyRelation(pattern.id, Pattern, pattern.seed,
         [for (slot in pattern.slots) pattern.path(slot)]));
     }
     rules.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -72,7 +72,7 @@ class AssemblyRelations {
   }
 
   static function lookup(index:Map<String, Array<AssemblyRelation>>, path:String):Array<AssemblyRelation>
-    return index.get(path) ?? throw new Exception("Unknown occurrence path " + path);
+    return index.get(path) ?? throw Exception("Unknown occurrence path " + path);
 
   public function dependsOn(path:String):ReadonlyArray<AssemblyRelation> return lookup(incoming, path);
 
@@ -101,12 +101,13 @@ class AssemblyRelations {
 
   /** Split `downstream` by distance. An occurrence that is both a direct and an indirect dependent is direct. */
   public function impact(path:String):EditImpact {
-    final children = new Map<String, Bool>();
+    final children = Map<String, Bool>();
     for (rule in usedBy(path)) {
       for (child in rule.children) children.set(child, true);
     }
-    final direct:Array<String> = [], transitive:Array<String> = [];
+    final direct:Array<String> = [];
+    final transitive:Array<String> = [];
     for (child in downstream(path))(children.exists(child) ? direct : transitive).push(child);
-    return new EditImpact(direct, transitive);
+    return EditImpact(direct, transitive);
   }
 }

@@ -21,7 +21,7 @@ import machinekit.component.MachineComponent;
 class MillZMotorChair extends MachineComponent {
   public static inline final BAR:Float = 40;
   public static inline final SHELF:Float = 20;
-  static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final recipe = machinekit.cache.Once<ComponentType>();
 
   public static function parameters():Array<ComponentParameter>
     return [
@@ -46,13 +46,13 @@ class MillZMotorChair extends MachineComponent {
     ];
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> new ComponentType("machinekit.milling.z-motor-chair", parameters(),
-      v -> new MillZMotorChair(v))
+    return recipe.get(() -> ComponentType("machinekit.milling.z-motor-chair", parameters(),
+      v -> MillZMotorChair(v))
       .numbered(_ -> "MILL-Z-MOTOR-CHAIR"));
   }
 
   public function new(?values:ComponentValues) {
-    var v = P.resolve(parameters(), values);
+    final v = P.resolve(parameters(), values);
     if (v.number("width") <= v.number("spacing") + 24 || v.number("stemWidth") >= v.number("spacing") - 30
       || v.number("height") <= v.number("columnTop") + SHELF || v.number("shelfWidth") <= v.number("footSpacing") + 30
       || v.number("stemDown") <= 0 || v.number("supportZ") >= 0 || v.number("supportZ") < -v.number("stemDown")) {
@@ -67,30 +67,32 @@ class MillZMotorChair extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var t = parameterNumber("thickness"),
-      h = parameterNumber("height"),
-      axis = parameterNumber("axis"),
-      depth = parameterNumber("shelfDepth"),
-      shelfBottom = h - SHELF;
+    final t = parameterNumber("thickness");
+    final h = parameterNumber("height");
+    final axis = parameterNumber("axis");
+    final depth = parameterNumber("shelfDepth");
+    final shelfBottom = h - SHELF;
     /** A plate centred on X. */
     function plate(width:Float, y0:Float, y1:Float, z0:Float, z1:Float, label:String):Feature
       return b.label(b.boxBetween(-width / 2, width / 2, y0, y1, z0, z1), label);
-    var stem = parameterNumber("stemWidth");
-    var pieces = [
+    final stem = parameterNumber("stemWidth");
+    final pieces = [
       plate(parameterNumber("width"), -t, 0, 0, BAR, "Bar"),
       plate(stem, -t, 0, -parameterNumber("stemDown"), 0, "Stem"),
       plate(stem, -t, 0, BAR, shelfBottom, "Upright"),
       plate(parameterNumber("shelfWidth"), -t, depth, shelfBottom, h, "Shelf")
     ];
     for (side in [-1, 1]) {
-      var x = side * parameterNumber("footSpacing") / 2;
+      final x = side * parameterNumber("footSpacing") / 2;
       pieces.push(b.label(b.boxBetween(x - 20, x + 20, 5, depth - 5, parameterNumber("columnTop"), shelfBottom),
         side < 0 ? "Left foot" : "Right foot"));
     }
-    var tools:Array<Feature> = [
+    final tools:Array<Feature> = [
       b.label(b.cylinderZ(parameterNumber("pilot") / 2 + 0.2, shelfBottom - 1, h + 1, 0, axis), "Motor pilot")
     ];
-    var motorPitch = parameterNumber("motorPitch") / 2, motorHole = parameterNumber("motorHole") / 2, i = 0;
+    final motorPitch = parameterNumber("motorPitch") / 2;
+    final motorHole = parameterNumber("motorHole") / 2;
+    var i = 0;
     for (x in [-1, 1]) {
       for (y in [-1, 1]) {
         tools.push(b.label(b.cylinderZ(motorHole, shelfBottom - 1, h + 1, x * motorPitch, axis + y * motorPitch),
@@ -99,7 +101,7 @@ class MillZMotorChair extends MachineComponent {
     }
     /** A hole through the plates that lie against the column. */
     function anchor(radius:Float, x:Float, z:Float, label:String):Feature
-      return b.label(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), radius, -t - 1, 1), label);
+      return b.label(b.cylinderAlong(Vector(x, 0, z), Vector.Y(), radius, -t - 1, 1), label);
     i = 0;
     for (x in [-1, 1]) {
       for (z in [-1, 1]) {

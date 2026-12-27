@@ -14,18 +14,18 @@ class MobileWelderChecks {
   static function main():Void run();
   public static function run(checkDefault:Bool = true):Void {
     if (checkDefault) MobileBaseChecks.run();
-    final defaultBase = new MobileBaseFixture(new RobotArmFixture(false));
+    final defaultBase = MobileBaseFixture(RobotArmFixture(false));
     if (!defaultBase.hasPort("compressedAir")) throw "Suction tool services must still pass through";
-    final welding = new RobotArmFixture(false, new ArmWeldingToolFixture());
-    welding.replaceComponent("powerSupply", new IsolatedDcConverter(48, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500));
-    final robot = new MobileBaseFixture(welding,
+    final welding = RobotArmFixture(false, ArmWeldingToolFixture());
+    welding.replaceComponent("powerSupply", IsolatedDcConverter(48, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500));
+    final robot = MobileBaseFixture(welding,
       48,
       {
         length: 2400,
         width: 1000,
         payloadX: 700,
         batteryX: -600,
-        battery: new BatteryPack(48, 25000, 1000, 600, 180, 230, 4)
+        battery: BatteryPack(48, 25000, 1000, 600, 180, 230, 4)
       });
     if (robot.hasPort("compressedAir")
       || !robot.hasPort("torchPower")) {
@@ -41,7 +41,7 @@ class MobileWelderChecks {
       > 1e-6) {
       throw "Changing deck dimensions must preserve the drive geometry";
     }
-    final carrier = new MobileWeldingRobotFixture();
+    final carrier = MobileWeldingRobotFixture();
     final diagnostics = carrier.check();
     diagnostics.throwIfErrors();
     if (carrier.upstream("source", "mains").port.instanceId != "battery") throw "Welding source is not battery fed";
@@ -63,7 +63,7 @@ class MobileWelderChecks {
       if (parents.get(name) != "deck") throw 'Equipment $name is not carried';
     }
     final poses = carrier.solvedPoses();
-    final parts = new PosedParts();
+    final parts = PosedParts();
     final placed:Array<{id:String, part:Part, box:machinekit.assembly.PosedParts.PartBox}> = [];
     {
       defer {
@@ -105,14 +105,14 @@ class MobileWelderChecks {
     println('Carried mass ${mass.mass.roundTo(1)} kg; equipment footprint and clearance passed');
     final scene = SceneArtifact.decode(MobileWelderPreviewFixture.cell());
     final drive:materia.project.SceneArtifact.SceneArtifactMobileBase = scene.mobileBase
-      ?? throw new Exception("Missing mobile base");
+      ?? throw Exception("Missing mobile base");
     if (scene.mobileBase == null || scene.robotTools == null
       || scene.robotTools.length != 1 || scene.robotTools[0].kind != "torch" || scene.mobileBase.footprintLength
       != carrier.length / 1000) {
       throw "The mobile scene lost its CAD drive or torch";
     }
     final definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition
-      ?? throw new Exception("Missing assembly definition");
+      ?? throw Exception("Missing assembly definition");
     final count = materia.assembly.AssemblyDefinitionFlattener.flatten(definition).occurrences.length;
     final physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
     final converted = AssemblySimulationBridge.toRobotModel(definition,
@@ -138,7 +138,7 @@ class MobileWelderChecks {
       scene.mobileBase) catch (_:Exception) rejected = true;
     if (!rejected) throw "A genuinely dynamic part must still reject a fixed joint";
     final baseMobile:materia.project.SceneArtifact.SceneArtifactMobileBase = scene.mobileBase
-      ?? throw new Exception("Missing mobile base");
+      ?? throw Exception("Missing mobile base");
     final wrong:materia.project.SceneArtifact.SceneArtifactMobileBase = {
       leftWheel: baseMobile.leftWheel,
       rightWheel: baseMobile.rightWheel,
@@ -161,7 +161,7 @@ class MobileWelderChecks {
     final robotTools = scene.robotTools;
     if (robotTools == null) throw "Missing robot tools";
     final torch:materia.project.SceneArtifact.SceneArtifactTorch = robotTools[0].torch
-      ?? throw new Exception("Missing torch");
+      ?? throw Exception("Missing torch");
     if (!torch.groundedWork.contains("work/basePlate") || torch.groundedWork.contains("robot/basePlate"))
       throw "The work clamp must ground the work, not the floating chassis";
     if (drive.maxLinearAcceleration >= MobileBaseFixture.MAX_LINEAR_ACCELERATION)

@@ -5,13 +5,8 @@ import TrajectoryCore;
 import motionkit.robot.CartesianCandidateSampler.LatticeCandidate;
 
 private class JointBin {
-  public var lower:Float;
-  public var upper:Float;
 
-  public function new(lower:Float, upper:Float) {
-    this.lower = lower;
-    this.upper = upper;
-  }
+  public function new(public var lower:Float, public var upper:Float) {}
 }
 
 /** Native structured selection over all candidates retained by CandidateProblem. */
@@ -25,11 +20,11 @@ class StructuredLadder {
       ?coarse:CoarseSearchOptions,
       ?blockedEdges:Array<BlockedLadderEdge>):Array<LadderSelection> {
     if (problem == null || count < 1) throw "Alternative starts require a problem and positive count";
-    var routes:Array<LadderSelection> = [];
-    var excluded = new Map<LatticeCandidate, Bool>();
-    var baseCost:(Int, LatticeCandidate) -> Float = stateCost ?? ((_, _) -> 0.0);
+    final routes:Array<LadderSelection> = [];
+    final excluded = Map<LatticeCandidate, Bool>();
+    final baseCost:(Int, LatticeCandidate) -> Float = stateCost ?? ((_, _) -> 0.0);
     for (_ in 0...count) {
-      var route = search(problem,
+      final route = search(problem,
         weights,
         rollWeight,
         (sample, candidate) -> sample == 0 && excluded.exists(candidate) ? Math.POSITIVE_INFINITY : baseCost(sample,
@@ -39,7 +34,7 @@ class StructuredLadder {
       if (route.diagnostic != null) break;
       routes.push(route);
       // Different IK records can describe the same physical entry (wrap/branch degeneracy).
-      var chosen = route.candidates[0];
+      final chosen = route.candidates[0];
       for (candidate in problem.samples[0].candidates) {
         var same = true;
         for (joint in 0...chosen.q.length) {
@@ -100,19 +95,22 @@ class StructuredLadder {
         // Values inside a jump-width bin cannot be separated by a legal
         // disconnection. Retain its extremes, rather than sorting one value
         // for every periodic lift at every path sample.
-        var bins = new Map<Int, JointBin>(), compact = true;
-        var width = problem.request.maxJump[joint];
+        final bins = Map<Int, JointBin>();
+        var compact = true;
+        final width = problem.request.maxJump[joint];
         for (layer in problem.samples) {
           for (candidate in layer.candidates) {
             if (allowed(candidate) && compact) {
-              var value = candidate.q[joint], scaled = value / width;
+              final value = candidate.q[joint];
+              final scaled = value / width;
               if (!Math.isFinite(scaled) || scaled < -2147483648.0 || scaled >= 2147483647.0) {
                 compact = false;
                 continue;
               }
-              var index = Math.floor(scaled), bin = bins.get(index);
+              final index = Math.floor(scaled);
+              final bin = bins.get(index);
               if (bin == null) {
-                bins.set(index, new JointBin(value, value));
+                bins.set(index, JointBin(value, value));
               }
               else {
                 bin.lower = Math.min(bin.lower, value);
@@ -126,7 +124,7 @@ class StructuredLadder {
         for (bin in bins) {
           if (bin.upper - bin.lower > width + 1e-12) compact = false;
         }
-        var values:Array<Float> = [];
+        final values:Array<Float> = [];
         if (compact) {
           for (bin in bins) {
             values.push(bin.lower);
@@ -141,7 +139,7 @@ class StructuredLadder {
           }
         }
         values.sort((a, b) -> std.Comparison.compare(a, b));
-        var boundaries:Array<Float> = [];
+        final boundaries:Array<Float> = [];
         for (i in 1...values.length) {
           if (values[i] - values[i - 1]
             > problem.request.maxJump[joint] + 1e-12) {
@@ -149,12 +147,13 @@ class StructuredLadder {
           }
         }
         if (boundaries.length == 0) continue;
-        var best:Null<LadderSelection> = null, failure:Null<LadderSelection> = null;
+        var best:Null<LadderSelection> = null;
+        var failure:Null<LadderSelection> = null;
         for (part in 0...boundaries.length + 1) {
-          var lower = part == 0 ? Math.NEGATIVE_INFINITY : boundaries[part - 1];
-          var upper = part == boundaries.length ? Math.POSITIVE_INFINITY : boundaries[part];
-          var axis = joint;
-          var result = searchRegion(problem,
+          final lower = part == 0 ? Math.NEGATIVE_INFINITY : boundaries[part - 1];
+          final upper = part == boundaries.length ? Math.POSITIVE_INFINITY : boundaries[part];
+          final axis = joint;
+          final result = searchRegion(problem,
             weights,
             rollWeight,
             stateCost,
@@ -170,9 +169,9 @@ class StructuredLadder {
           if (best != null && result.cost == best.cost) {
             // Native DP breaks ties by the lowest final index, then predecessor.
             for (reverse in 0...result.candidates.length) {
-              var sample = result.candidates.length - 1 - reverse;
-              var a = problem.samples[sample].candidates.indexOf(result.candidates[sample]);
-              var b = problem.samples[sample].candidates.indexOf(best.candidates[sample]);
+              final sample = result.candidates.length - 1 - reverse;
+              final a = problem.samples[sample].candidates.indexOf(result.candidates[sample]);
+              final b = problem.samples[sample].candidates.indexOf(best.candidates[sample]);
               if (a != b) {
                 replace = a < b;
                 break;
@@ -187,12 +186,13 @@ class StructuredLadder {
       }
       throw "Connected ladder exceeds the FFI packet limit; native streaming candidate search is required";
     }
-    var profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
-      == "1",
-      packingStarted = profiling ? std.time.Clock.unixTime() : 0.0;
-    var path = problem.request, n = path.startQ.length;
+    final profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+      == "1";
+    final packingStarted = profiling ? std.time.Clock.unixTime() : 0.0;
+    final path = problem.request;
+    final n = path.startQ.length;
     if (weights != null && weights.length != n) throw "Ladder weight count must match joints";
-    var request = new mk_ladder_request();
+    final request = new mk_ladder_request();
     request.set_struct_size(mk_ladder_request.byteSize());
     request.set_joint_count(n);
     request.set_external_count(problem.externalJoints.length);
@@ -216,20 +216,21 @@ class StructuredLadder {
       request.set_weights(j, weights == null ? 1.0 : weights[j]);
       request.set_start_joints(j, path.startQ[j]);
     }
-    var samples:Array<mk_configuration_sample> = [],
-      joints:Array<Float> = [],
-      coordinates:Array<Int> = [],
-      costs:Array<Float> = [];
-    var originals:Array<LatticeCandidate> = [];
-    var localMaps:Array<Array<Int>> = [];
+    final samples:Array<mk_configuration_sample> = [];
+    final joints:Array<Float> = [];
+    final coordinates:Array<Int> = [];
+    final costs:Array<Float> = [];
+    final originals:Array<LatticeCandidate> = [];
+    final localMaps:Array<Array<Int>> = [];
     for (i in 0...problem.samples.length) {
-      var layer = problem.samples[i];
-      var sample = new mk_configuration_sample();
+      final layer = problem.samples[i];
+      final sample = new mk_configuration_sample();
       sample.set_struct_size(mk_configuration_sample.byteSize());
       sample.set_distance(layer.distance);
       sample.set_first_candidate(originals.length);
       samples.push(sample);
-      var localMap:Array<Int> = [], localCount = 0;
+      final localMap:Array<Int> = [];
+      var localCount = 0;
       localMaps.push(localMap);
       for (c in layer.candidates) {
         if (!allowed(c)) {
@@ -251,7 +252,7 @@ class StructuredLadder {
       }
       sample.set_candidate_count(localCount);
     }
-    var exclusions:Array<mk_ladder_edge> = [];
+    final exclusions:Array<mk_ladder_edge> = [];
     if (blockedEdges != null) {
       for (edge in blockedEdges) {
         if (edge == null || edge.sample < 1 || edge.sample >= problem.samples.length || edge.from < 0
@@ -259,9 +260,10 @@ class StructuredLadder {
           || edge.to >= problem.samples[edge.sample].candidates.length) {
           throw "Blocked ladder edge must address adjacent candidate layers";
         }
-        var from = localMaps[edge.sample - 1][edge.from], to = localMaps[edge.sample][edge.to];
+        final from = localMaps[edge.sample - 1][edge.from];
+        final to = localMaps[edge.sample][edge.to];
         if (from < 0 || to < 0) continue;
-        var record = new mk_ladder_edge();
+        final record = new mk_ladder_edge();
         record.set_struct_size(mk_ladder_edge.byteSize());
         record.set_sample(edge.sample);
         record.set_from_candidate(from);
@@ -269,19 +271,19 @@ class StructuredLadder {
         exclusions.push(record);
       }
     }
-    var packingSeconds = profiling ? std.time.Clock.unixTime() - packingStarted : 0.0;
-    var costStarted = profiling ? std.time.Clock.unixTime() : 0.0;
+    final packingSeconds = profiling ? std.time.Clock.unixTime() - packingStarted : 0.0;
+    final costStarted = profiling ? std.time.Clock.unixTime() : 0.0;
     for (i in 0...samples.length) {
-      var sample = samples[i];
+      final sample = samples[i];
       for (index in sample.get_first_candidate()...sample.get_first_candidate()
         + sample.get_candidate_count()) {
         costs.push(stateCost == null ? 0.0 : stateCost(i,
           originals[index]));
       }
     }
-    var costSeconds = profiling ? std.time.Clock.unixTime() - costStarted : 0.0;
-    var nativeStarted = profiling ? std.time.Clock.unixTime() : 0.0;
-    var result = MotionKitNative.mk_search_ladder_compact_filtered(request,
+    final costSeconds = profiling ? std.time.Clock.unixTime() - costStarted : 0.0;
+    final nativeStarted = profiling ? std.time.Clock.unixTime() : 0.0;
+    final result = MotionKitNative.mk_search_ladder_compact_filtered(request,
       samples,
       joints,
       coordinates,
@@ -290,19 +292,19 @@ class StructuredLadder {
     if (profiling) {
       println("PROCESS_PATH_LADDER_PROFILE "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(samples.length))),
-          new std.json.JsonField("candidates", std.json.JsonValue.Integer(std.Int64.ofInt(originals.length))),
-          new std.json.JsonField("packetBytes",
+          std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(samples.length))),
+          std.json.JsonField("candidates", std.json.JsonValue.Integer(std.Int64.ofInt(originals.length))),
+          std.json.JsonField("packetBytes",
             std.json.JsonValue.Integer(std.Int64.ofInt(originals.length * packetCandidateBytes(problem)))),
-          new std.json.JsonField("packingSeconds", std.json.JsonValue.Number(packingSeconds)),
-          new std.json.JsonField("stateCostSeconds", std.json.JsonValue.Number(costSeconds)),
-          new std.json.JsonField("nativeCallSeconds",
+          std.json.JsonField("packingSeconds", std.json.JsonValue.Number(packingSeconds)),
+          std.json.JsonField("stateCostSeconds", std.json.JsonValue.Number(costSeconds)),
+          std.json.JsonField("nativeCallSeconds",
             std.json.JsonValue.Number(std.time.Clock.unixTime() - nativeStarted))
         ]))));
     }
     if (result.status == TrajectoryCoreConstants.MK_ERROR_GENERATION) {
-      var report = result.out_result;
-      return new LadderSelection([],
+      final report = result.out_result;
+      return LadderSelection([],
         report.get_cost(),
         report.get_failed_sample(),
         report.get_failed_distance(),
@@ -310,26 +312,18 @@ class StructuredLadder {
         == 1 ? "no candidates (unreachable or joint limits)" : "no legal edges (jump or disabled states)");
     }
     if (result.status != TrajectoryCoreConstants.MK_OK) throw 'Native structured ladder failed: ${result.status}';
-    return new LadderSelection([for (index in result.out_indices) originals[index]], result.out_result.get_cost());
+    return LadderSelection([for (index in result.out_indices) originals[index]], result.out_result.get_cost());
   }
 }
 class LadderSelection {
-  public final candidates:Array<LatticeCandidate>;
-  public final cost:Float;
-  public final failedSample:Int;
-  public final failedDistance:Float;
   public final diagnostic:Null<String>;
   public final closestClearance:Null<robotkit.manipulation.ClearanceViolation>;
-  public function new(candidates:Array<LatticeCandidate>,
-      cost:Float,
-      failedSample:Int = -1,
-      failedDistance:Float = 0,
+  public function new(public final candidates:Array<LatticeCandidate>,
+      public final cost:Float,
+      public final failedSample:Int = -1,
+      public final failedDistance:Float = 0,
       ?diagnostic:String,
       ?closestClearance:robotkit.manipulation.ClearanceViolation) {
-    this.candidates = candidates;
-    this.cost = cost;
-    this.failedSample = failedSample;
-    this.failedDistance = failedDistance;
     this.diagnostic = diagnostic;
     this.closestClearance = closestClearance;
   }
@@ -338,30 +332,16 @@ class LadderSelection {
 
 /** Approximate corridor optimization; disconnected corridors widen or revert to full search. */
 class CoarseSearchOptions {
-  public final sampleStride:Int;
-  public final latticeStride:Int;
-  public final radius:Int;
-  public final widenings:Int;
-  public function new(sampleStride:Int = 10, latticeStride:Int = 4, radius:Int = 2, widenings:Int = 2) {
+  public function new(public final sampleStride:Int = 10, public final latticeStride:Int = 4,
+      public final radius:Int = 2, public final widenings:Int = 2) {
     if (sampleStride < 1
       || latticeStride < 1 || radius < 1 || widenings < 0 || widenings > 16) {
       throw "Invalid coarse ladder resolution";
     }
-    this.sampleStride = sampleStride;
-    this.latticeStride = latticeStride;
-    this.radius = radius;
-    this.widenings = widenings;
   }
 }
 
 /** Candidate indices are local to adjacent source layers. */
 class BlockedLadderEdge {
-  public final sample:Int;
-  public final from:Int;
-  public final to:Int;
-  public function new(sample:Int, from:Int, to:Int) {
-    this.sample = sample;
-    this.from = from;
-    this.to = to;
-  }
+  public function new(public final sample:Int, public final from:Int, public final to:Int) {}
 }

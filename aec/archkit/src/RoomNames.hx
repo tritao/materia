@@ -5,8 +5,8 @@ import bimkit.core.Storey;
 
 /** Per-storey names. Older automatic labels are presented without changing their HXON blocks. */
 class RoomNames {
-  final used = new Map<String, Bool>();
-  final aliases = new Map<String, String>();
+  final used = Map<String, Bool>();
+  final aliases = Map<String, String>();
   var number = 1;
 
   public function new(level:Storey) {

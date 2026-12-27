@@ -35,10 +35,10 @@ class PathSampler {
     task-velocity discontinuities, each timed from rest to rest), with each section's distance along it.
    **/
   public static function timingSections(path:PosePath):Array<{path:PosePath, offset:Float}> {
-    var result:Array<{path:PosePath, offset:Float}> = [];
-    var cursor = new TimingSectionCursor(path);
+    final result:Array<{path:PosePath, offset:Float}> = [];
+    final cursor = TimingSectionCursor(path);
     while (cursor.hasNext()) {
-      var section = cursor.next();
+      final section = cursor.next();
       result.push({path: section.path, offset: section.offset});
     }
     return result;
@@ -52,17 +52,18 @@ class PathSampler {
    **/
   public static function samples(path:PosePath,
       cartesianResolution:Float, angularResolution:Float, exact:Bool):Array<PathSample> {
-    var first = path.primitives[0];
+    final first = path.primitives[0];
     // On a machine whose joints are an exact affine map of the pose a straight piece needs no samples inside it.
-    var samples:Array<PathSample> = [new PathSample(distance: 0.0, primitive: first, local: 0.0, arriving: null)];
+    final samples:Array<PathSample> = [PathSample(distance: 0.0, primitive: first, local: 0.0, arriving: null)];
     var start = 0.0;
     // A distance-driven joint changes its rate's slope at its stations: they are sampled too.
-    var stations = path.drive?.stations() ?? [];
+    final stations = path.drive?.stations() ?? [];
     var stationAt = 0;
     for (k in 0...path.primitives.length) {
-      var primitive = path.primitives[k], length = primitive.length();
-      var pieces = motionkit.path.PoseSampling.pieces(primitive, cartesianResolution, angularResolution, exact);
-      var locals = [for (piece in 1...pieces) length * piece / pieces];
+      final primitive = path.primitives[k];
+      final length = primitive.length();
+      final pieces = motionkit.path.PoseSampling.pieces(primitive, cartesianResolution, angularResolution, exact);
+      final locals = [for (piece in 1...pieces) length * piece / pieces];
       while (stationAt < stations.length && stations[stationAt] <= start + 1e-12) stationAt++;
       var extra = stationAt;
       while (extra < stations.length && stations[extra] < start + length - 1e-12) {
@@ -74,21 +75,22 @@ class PathSampler {
       locals.push(length);
       var previous = 0.0;
       for (index in 0...locals.length) {
-        var local = locals[index], last = index == locals.length - 1;
+        final local = locals[index];
+        final last = index == locals.length - 1;
         if (!last && local - previous <= 1e-12) continue;
         previous = local;
-        var next = last && k + 1 < path.primitives.length ? path.primitives[k + 1] : null;
-        samples.push(next == null ? new PathSample(distance: start + local, primitive:, local:,
+        final next = last && k + 1 < path.primitives.length ? path.primitives[k + 1] : null;
+        samples.push(next == null ? PathSample(distance: start + local, primitive:, local:,
           arriving: null)
-          : new PathSample(distance: start + length, primitive: next, local: 0.0, arriving: {
+          : PathSample(distance: start + length, primitive: next, local: 0.0, arriving: {
             primitive: primitive,
             local: length
           }));
       }
       start += length;
     }
-    var tail = samples[samples.length - 1];
-    samples[samples.length - 1] = new PathSample(distance: path.length(),
+    final tail = samples[samples.length - 1];
+    samples[samples.length - 1] = PathSample(distance: path.length(),
       primitive: tail.primitive,
       local: tail.local,
       arriving: tail.arriving);
@@ -97,7 +99,7 @@ class PathSampler {
 
   /** A path has one coordinate domain throughout. */
   public static function ruled(path:PosePath):Bool {
-    var value = (path.primitives[0] is RuledPathPrimitive);
+    final value = (path.primitives[0] is RuledPathPrimitive);
     for (primitive in path.primitives) {
       if ((primitive is RuledPathPrimitive) != value)
         throw "A path cannot mix tool-point and ruled-station coordinates";
@@ -119,8 +121,10 @@ class PathSampler {
    */
   public static function stationTurn(before:PosePrimitive, after:PosePrimitive):Float {
     if (!(before is RuledPathPrimitive) || !(after is RuledPathPrimitive)) return 0;
-    var a = before, b = after;
-    var arriving = stationValues(a.stationRatesAt(a.length())), leaving = stationValues(b.stationRatesAt(0));
+    final a = before;
+    final b = after;
+    final arriving = stationValues(a.stationRatesAt(a.length()));
+    final leaving = stationValues(b.stationRatesAt(0));
     var turn = 0.0;
     for (i in 0...6) turn = Math.max(turn, Math.abs(arriving[i] - leaving[i]));
     return turn;
@@ -132,10 +136,11 @@ class PathSampler {
    */
   public static function stationFeed(primitive:PosePrimitive, distance:Float, feed:Float):Float {
     if (!(primitive is RuledPathPrimitive)) return feed;
-    var wire = primitive, rates = stationValues(wire.stationRatesAt(distance));
-    var a = rates[0] * rates[0] + rates[1] * rates[1] + rates[2] * rates[2];
-    var b = rates[3] * rates[3] + rates[4] * rates[4] + rates[5] * rates[5];
-    var fastest = Math.sqrt(Math.max(a, b));
+    final wire = primitive;
+    final rates = stationValues(wire.stationRatesAt(distance));
+    final a = rates[0] * rates[0] + rates[1] * rates[1] + rates[2] * rates[2];
+    final b = rates[3] * rates[3] + rates[4] * rates[4] + rates[5] * rates[5];
+    final fastest = Math.sqrt(Math.max(a, b));
     if (!(fastest > 0) || !Math.isFinite(fastest)) throw "Ruled motion needs a finite nonzero station speed";
     return feed / fastest;
   }
@@ -155,12 +160,12 @@ class TimingSectionCursor {
         end = k;
         break;
       }
-      var before = source.primitives[k - 1], after = source.primitives[k];
-      var arriving = before.derivativesAt(before.length()), leaving = after.derivativesAt(0.0);
-      var beforeAngular = ToolFreedom.requiredAngular(before.endWaypoint().pose,
+      final before = source.primitives[k - 1], after = source.primitives[k];
+      final arriving = before.derivativesAt(before.length()), leaving = after.derivativesAt(0.0);
+      final beforeAngular = ToolFreedom.requiredAngular(before.endWaypoint().pose,
         arriving.angular,
         before.orientationPolicy());
-      var afterAngular = ToolFreedom.requiredAngular(after.startWaypoint().pose,
+      final afterAngular = ToolFreedom.requiredAngular(after.startWaypoint().pose,
         leaving.angular,
         after.orientationPolicy());
       var turn = PathSampler.stationTurn(before, after);

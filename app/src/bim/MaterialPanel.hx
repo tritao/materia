@@ -36,7 +36,7 @@ private struct Problem implements View {
   public function new(message:String) this.message = message;
 
   public function build(context:BuildContext):ViewRoot
-    return new Text(message, null, context.theme.tokens.danger,
+    return Text(message, null, context.theme.tokens.danger,
       TextStyleOverride.paragraph(TextWrap.Word)).build(context);
 }
 
@@ -153,27 +153,27 @@ class MaterialPanel implements Observable {
 
   /** Fills a narrow dock and stops growing in a wide one. */
   static function field():LayoutStyle {
-    final style = new LayoutStyle {width = LayoutAxis.grow(0, 320), height = LayoutAxis.fixed(30)};
+    final style = LayoutStyle {width = LayoutAxis.grow(0, 320), height = LayoutAxis.fixed(30)};
     return style;
   }
 
   static function barStyle():LayoutStyle {
-    return new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
+    return LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
   }
 
   static function pushRow(rows:Array<Keyed>, key:String, children:Array<Keyed>):Void {
-    rows.push(new Keyed(key, new Row(children, barStyle())));
+    rows.push(Keyed(key, Row(children, barStyle())));
   }
 
   static function pushText(rows:Array<Keyed>, key:String, label:String):Void {
-    rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
+    rows.push(Keyed(key, Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
   }
 
   static function pushSwatch(rows:Array<Keyed>, hex:String):Void {
     if (MaterialLibrary.rgb(hex) is Ok(rgb)) {
       final paint = field();
       paint.background = Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, 1);
-      rows.push(new Keyed("swatch", new Row([], paint)));
+      rows.push(Keyed("swatch", Row([], paint)));
     }
   }
 
@@ -181,24 +181,24 @@ class MaterialPanel implements Observable {
     final missing = editing != "" && !exists(plan, editing);
     final submit = (_:String) -> save(editor);
     function problem(key:String, message:Null<String>, typed:Bool):Void
-      if (message != null && (tried || typed)) rows.push(new Keyed(key, new Problem(message)));
+      if (message != null && (tried || typed)) rows.push(Keyed(key, Problem(message)));
     pushText(rows, "heading", editing == "" ? "New material" : "Edit shared material  #" + editing);
     if (missing) pushText(rows, "missing", "This material is no longer in the project. Saving adds it again.");
     pushText(rows, "nameLabel", "Material name");
-    rows.push(new Keyed("name", new TextField(name, s -> name = s, field(), "Material name", onSubmit: submit)));
+    rows.push(Keyed("name", TextField(name, s -> name = s, field(), "Material name", onSubmit: submit)));
     problem("nameProblem", nameProblem(), given[0] != "");
     pushText(rows, "colorLabel", "Color · #RRGGBB");
-    rows.push(new Keyed("color", new TextField(color, s -> color = s, field(), "Color", onSubmit: submit)));
+    rows.push(Keyed("color", TextField(color, s -> color = s, field(), "Color", onSubmit: submit)));
     problem("colorProblem", colorProblem(), color != given[1]);
     pushSwatch(rows, color.trim());
     pushText(rows, "densityLabel", "Density · kg/m³");
-    rows.push(new Keyed("density", new TextField(density, s -> density = s, field(), "Density", onSubmit: submit)));
+    rows.push(Keyed("density", TextField(density, s -> density = s, field(), "Density", onSubmit: submit)));
     problem("densityProblem", typedDensity() == null ? "Enter a positive density, such as 1800." : null,
       density != given[2]);
     pushRow(rows, "apply", [
-      new Keyed("save", new Button(editing == "" || missing ? "Create" : "Save", null, () -> save(editor),
+      Keyed("save", Button(editing == "" || missing ? "Create" : "Save", null, () -> save(editor),
         variant: asked == null ? ButtonVariant.Primary : ButtonVariant.Secondary)),
-      new Keyed("cancel", new Button("Cancel", null, close))
+      Keyed("cancel", Button("Cancel", null, close))
     ]);
     pushText(rows, "keys", "Enter saves. Escape cancels.");
   }
@@ -207,29 +207,29 @@ class MaterialPanel implements Observable {
       items:Array<archkit.BuildingInput.MaterialInput>,
       item:Null<archkit.BuildingInput.MaterialInput>, matches:Array<materialkit.MaterialDef>,
       shared:Null<materialkit.MaterialDef>, id:String, rows:Array<Keyed>):Void {
-    final reference = new materialkit.MaterialRef(catalog ? Catalog : Project, id).key();
+    final reference = materialkit.MaterialRef(catalog ? Catalog : Project, id).key();
     final count = MaterialLibrary.users(plan, reference);
     if (shared != null) {
-      final options = [for (m in matches) new SelectOption<String>(m.id, m.name, m.id)];
-      rows.push(new Keyed("catalogList",
-        new Select<String>(options, id, s -> selected = s, field(), accessibilityLabel: "Catalog material")));
+      final options = [for (m in matches) SelectOption<String>(m.id, m.name, m.id)];
+      rows.push(Keyed("catalogList",
+        Select<String>(options, id, s -> selected = s, field(), accessibilityLabel: "Catalog material")));
       pushSwatch(rows, "#" + std.text.Format.hex(materialkit.MaterialProperties.rgb(shared), 6));
       pushText(rows, "details", shared.id + " · " + shared.physical.density + " kg/m³");
       pushText(rows, "spec", shared.physical.spec + " · read-only");
     } else if (item != null) {
-      final options = [for (m in items) new SelectOption<String>(m.header.id ?? "",
+      final options = [for (m in items) SelectOption<String>(m.header.id ?? "",
         m.header.labels[0] + "  #" + m.header.id, m.header.id ?? "")];
-      rows.push(new Keyed("library",
-        new Select<String>(options, id, s -> selected = s, field(), accessibilityLabel: "Material")));
+      rows.push(Keyed("library",
+        Select<String>(options, id, s -> selected = s, field(), accessibilityLabel: "Material")));
       pushSwatch(rows, item.color);
       pushText(rows, "details", item.color + " · " + item.density + " kg/m³");
-      final remove = new Button("Delete", null, () -> editor.create(MaterialLibrary.remove(plan, id)), count == 0);
+      final remove = Button("Delete", null, () -> editor.create(MaterialLibrary.remove(plan, id)), count == 0);
       final inUse = "To delete this material, unlink it everywhere it is used first.";
       pushRow(rows, "manage", [
-        new Keyed("edit", new Button("Edit material", null,
+        Keyed("edit", Button("Edit material", null,
           () -> start(id, item.header.labels[0], item.color, '${item.density}'))),
-        new Keyed("delete",
-          count == 0 ? remove : new Tooltip(remove, new Text(inUse), placement: TooltipPlacement.Below))
+        Keyed("delete",
+          count == 0 ? remove : Tooltip(remove, Text(inUse), placement: TooltipPlacement.Below))
       ]);
       if (count > 0) pushText(rows, "inUse", inUse);
     }
@@ -241,10 +241,10 @@ class MaterialPanel implements Observable {
         final title = a.header.labels[0] + " / " + part.header.labels[0];
         if (part.header.id == target) {
           pushText(rows, "target", "Selected layer · " + title);
-          pushRow(rows, "assign", [new Keyed("link", new Button(linked ? "Linked" : "Link material", null, () -> {
+          pushRow(rows, "assign", [Keyed("link", Button(linked ? "Linked" : "Link material", null, () -> {
             if (editor.create(MaterialLibrary.assign(plan, target, reference))) open = false;
           }, !linked)),
-            new Keyed("unlink", new Button("Unlink", null, () -> {
+            Keyed("unlink", Button("Unlink", null, () -> {
             if (editor.create(MaterialLibrary.assign(plan, target, ""))) open = false;
           }, part.material != ""))]);
         }
@@ -256,7 +256,7 @@ class MaterialPanel implements Observable {
   public function build(editor:ArchitectureSession):View {
     final plan = editor.plan;
     final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 8};
+    final stack = LayoutStyle {width = LayoutAxis.stretch(), padding = Insets(10, 10, 10, 10), childGap = 8};
     final items = plan.binding.value.material;
     final item = items.length == 0 ? null : (items.find(m -> m.header.id == selected) ?? items[0]);
     final query = search.trim().toLowerCase();
@@ -266,17 +266,17 @@ class MaterialPanel implements Observable {
     final id = shared != null ? shared.id : item == null ? "" : (item.header.id ?? "");
     final pending = editor.draft != editor.accepted;
     pushRow(rows, "top", [
-      new Keyed("back", new Button("Assemblies", null, () -> leave(() -> open = false))),
-      new Keyed("new", new Button("New material", null, () -> start("", "", "#", ""), !pending && !form))
+      Keyed("back", Button("Assemblies", null, () -> leave(() -> open = false))),
+      Keyed("new", Button("New material", null, () -> start("", "", "#", ""), !pending && !form))
     ]);
     if (!pending && !form) {
-      pushRow(rows, "source", [new Keyed("local", new Button("Project", null, () -> catalog = false, catalog)),
-        new Keyed("catalog", new Button("Shared catalog", null, () -> {
+      pushRow(rows, "source", [Keyed("local", Button("Project", null, () -> catalog = false, catalog)),
+        Keyed("catalog", Button("Shared catalog", null, () -> {
           catalog = true;
           search = "";
         }, !catalog))]);
       if (catalog) {
-        rows.push(new Keyed("search", new TextField(search, s -> search = s, field(),
+        rows.push(Keyed("search", TextField(search, s -> search = s, field(),
           "Search catalog", placeholder: "Search name, ID or specification")));
       }
     }
@@ -284,8 +284,8 @@ class MaterialPanel implements Observable {
     if (form && asked != null) {
       pushText(rows, "leave", 'Discard the unsaved changes to ${name.trim() == "" ? "this material" : name.trim()}?');
       pushRow(rows, "leave-actions",
-        [new Keyed("keep", new Button("Keep editing", null, () -> leaving = null, variant: ButtonVariant.Primary)),
-        new Keyed("discard", new Button("Discard changes", null, () -> {
+        [Keyed("keep", Button("Keep editing", null, () -> leaving = null, variant: ButtonVariant.Primary)),
+        Keyed("discard", Button("Discard changes", null, () -> {
           close();
           asked();
         }))]);
@@ -300,14 +300,14 @@ class MaterialPanel implements Observable {
       pushText(rows, "empty", "Create a project material or choose from the shared catalog.");
     else appendMaterialDetails(editor, plan, items, item, matches, shared, id, rows);
     if (editor.message != "") pushText(rows, "status", editor.message);
-    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    return new RootModifier().on(UiEventKind.KeyDown, event -> {
+    final viewport = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    return RootModifier().on(UiEventKind.KeyDown, event -> {
       if (!form || event.defaultPrevented || event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
       event.preventDefault();
       event.stopPropagation();
       // A second Escape answers the question the safe way.
       if (leaving != null) leaving = null;
       else leave(() -> {});
-    }).modify(new ScrollView(new Column(rows, stack), viewport));
+    }).modify(ScrollView(Column(rows, stack), viewport));
   }
 }

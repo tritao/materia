@@ -12,7 +12,7 @@ import std.bytes.Bytes;
 /** One explicitly qualified M6 cycle fixture, with the identified CAD screw staged in the presenter. */
 class ScrewdrivingOnePreviewFixture {
   public static function scene():SceneArtifactData {
-    var cell = new ScrewdrivingCellFixture(new machinekit.screwdriving.ScrewdriverBit(HexSocket(5), 45, 6, 0.05),
+    final cell = ScrewdrivingCellFixture(machinekit.screwdriving.ScrewdriverBit(HexSocket(5), 45, 6, 0.05),
       0,
       machinekit.standard.DeepGrooveBearing.metric("6003"));
     cell.work.declareFastening("flange/screw1",
@@ -20,7 +20,7 @@ class ScrewdrivingOnePreviewFixture {
       {minimum: 0.2, maximum: 1.0},
       {torqueNm: 9.9, source: "simulation-reference:robot-screwdriver/M6"});
     ScrewdrivingChecksFixture.check(cell);
-    var found = [for (item in cell.work.fastenings().require()) if (item.screw.member == "flange/screw1") item];
+    final found = [for (item in cell.work.fastenings().require()) if (item.screw.member == "flange/screw1") item];
     if (found.length != 1) throw "Drive-one cell needs its named screw1 fastening";
     var scene = AssemblyPreview.scene(cell, "screwdriving-one");
     scene = {
@@ -46,7 +46,7 @@ class ScrewdrivingOnePreviewFixture {
       wireCutting: scene.wireCutting
     };
     SceneArtifact.assignToolControllers(scene);
-    var job = ScrewdrivingScene.fromFastening(cell.work,
+    final job = ScrewdrivingScene.fromFastening(cell.work,
       found[0],
       "work/",
       scene,
@@ -64,13 +64,13 @@ class ScrewdrivingOnePreviewFixture {
         maximumStroke: 18
       },
       {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.2, stiffnessNmPerRad: 40, stripTorque: 22});
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "Drive-one scene lost its assembly";
     var flat = AssemblyDefinitionFlattener.flatten(definition);
-    var state = new AssemblyState(flat, scene.assemblyState);
+    final state = AssemblyState(flat, scene.assemblyState);
     ScrewdrivingExecutionFixture.align(cell, state, "presenter/screw");
-    var alignedState = state.record();
-    var pickupBody = state.worldPose("presenter/screw");
+    final alignedState = state.record();
+    final pickupBody = state.worldPose("presenter/screw");
     scene = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
@@ -94,8 +94,8 @@ class ScrewdrivingOnePreviewFixture {
       wireCutting: scene.wireCutting
     };
     scene = materia.project.SceneOccurrences.remove(scene, ["presenter/screw"]);
-    flat = scene.assemblyDefinition ?? throw new Exception("Drive-one scene lost its assembly");
-    var updatedOccurrences = [for (item in flat.occurrences) {
+    flat = scene.assemblyDefinition ?? throw Exception("Drive-one scene lost its assembly");
+    final updatedOccurrences = [for (item in flat.occurrences) {
       if (item.id == job.screw) {
         ({
           id: item.id,
@@ -113,7 +113,7 @@ class ScrewdrivingOnePreviewFixture {
         item;
       }
     }];
-    var mates = flat.mates;
+    final mates = flat.mates;
     flat = {
       schemaVersion: flat.schemaVersion,
       id: flat.id,
@@ -131,9 +131,9 @@ class ScrewdrivingOnePreviewFixture {
       sensors: flat.sensors,
       switches: flat.switches
     };
-    var previous = scene.assemblyState;
+    final previous = scene.assemblyState;
     if (previous == null) throw "Drive-one scene lost its starting state";
-    var execution = new AssemblyState(flat);
+    final execution = AssemblyState(flat);
     for (coordinate in previous.jointCoordinates) execution.setJoint(coordinate.joint, coordinate.value);
     for (root in previous.rootPoses) {
       if (root.occurrence != job.screw) {
@@ -142,14 +142,14 @@ class ScrewdrivingOnePreviewFixture {
       }
     }
     var controllerId:Null<String> = null;
-    var controllers = scene.controllers;
+    final controllers = scene.controllers;
     if (controllers != null && controllers.length > 0) {
-      var owners = [for (controller in controllers) if (controller.kind == "robot"
+      final owners = [for (controller in controllers) if (controller.kind == "robot"
         && controller.joints.contains("arm/j1")) controller];
       if (owners.length != 1) throw "Drive-one cell needs its declared arm controller";
       controllerId = owners[0].id;
     }
-    var primaryMission:materia.project.SceneArtifact.SceneArtifactMission = controllerId == null ? {
+    final primaryMission:materia.project.SceneArtifact.SceneArtifactMission = controllerId == null ? {
       steps: [{
         kind: "screw",
         screw: materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)
@@ -189,7 +189,7 @@ class ScrewdrivingOnePreviewFixture {
   public static function one():Bytes return SceneArtifact.encode(scene());
 
   public static function check():Void {
-    var restored = SceneArtifact.decode(ScrewdrivingOnePreviewFixture.one());
+    final restored = SceneArtifact.decode(ScrewdrivingOnePreviewFixture.one());
     if (restored.missions == null
       || restored.missions[0].steps[0].screw == null) {
       throw "Drive-one scene lost its fastening";
